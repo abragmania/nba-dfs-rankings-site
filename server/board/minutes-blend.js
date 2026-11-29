@@ -109,7 +109,8 @@ export function predictorFigures(pred, playing, starters) {
   for (const m of pred.men) if (on.has(m.key)) { byId.set(m.key, res.byKey.get(m.key).minutes); if (profile.byId.has(m.id)) known.add(m.key); }
   // the lock five (Adam 10:06 AM 11-25): the predictor runs on tonight's starters, which are the pages' confirmed five whenever one is applied; which it was is said (G62)
   const conf = pred.confirmed_five ?? null, five = !conf ? "guess" : conf.length === starters.length && conf.every((id) => starters.includes(id)) ? "confirmed" : "not the confirmed five";
-  return { byId, known, notes: { posMissing: res.notes.posMissing ?? 0, capUsed: res.notes.capUsed ?? null, chartOor: res.notes.chartOor ?? 0, chartMoved: (res.notes.chartMoved ?? []).filter((k) => on.has(k)), five } };
+  return { byId, known, notes: { posMissing: res.notes.posMissing ?? 0, capUsed: res.notes.capUsed ?? null, chartOor: res.notes.chartOor ?? 0, chartMoved: (res.notes.chartMoved ?? []).filter((k) => on.has(k)),
+    returnHeld: (res.notes.returnHeld ?? []).filter((k) => on.has(k)), five } }; // the men the return prior held (predictor-return.js; code review 11-29, item 6)
 }
 
 /**
@@ -185,7 +186,9 @@ export function blendPlan(plan, men, input) {
   const engineHad = rows.filter((r) => !isNum(r.e.auto) && isNum(r.v)).map((r) => r.m.name); // our engine had no figure, another model has one (review item 6)
   const keptNotes = engineHad.length && !none.length ? plan.notes.filter((n) => !/nothing is handed out while .* no figure|has no figure of ours \(your typed/.test(n)) : plan.notes;
   const gaps = { ...(input.predictor?.gaps ?? {}), pos_missing: pred.notes?.posMissing ?? 0, cap_raised: pred.notes?.capUsed ?? null, five: pred.notes?.five ?? null,
-    chart_moved: (pred.notes?.chartMoved ?? []).map((k) => men.find((m) => m.id === k)?.name ?? k) }; // the men the depth-chart prior lowered, by name (code review 11-25, item 3)
+    chart_moved: (pred.notes?.chartMoved ?? []).map((k) => men.find((m) => m.id === k)?.name ?? k), // the men the depth-chart prior lowered, by name (code review 11-25, item 3)
+    // the men the return prior held, by name, only when there are any (code review 11-29, item 6)
+    ...(pred.notes?.returnHeld?.length ? { return_held: pred.notes.returnHeld.map((k) => men.find((m) => m.id === k)?.name ?? k) } : {}) };
   const notes = blendNotes({ members, lacking, missing: pred.missing ?? null, gaps, rows, fit, res, floors, none, engineHad, total });
   const nameOf = (id) => rows.find((r) => r.id === id).m.name;
   return { ...plan, byId, total: none.length ? null : total, notes: [...keptNotes, ...notes],
