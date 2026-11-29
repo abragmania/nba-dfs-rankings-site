@@ -1,12 +1,13 @@
 {
-  "publishedAt": "2026-11-29T16:33:53.062Z",
-  "sourceCommit": "cef86cfc581b59f2279e057d8f5ab208e5178e51",
+  "publishedAt": "2026-11-29T16:40:25.887Z",
+  "sourceCommit": "77578db42c2007f91eb9dfabc0b83ce97d738b63",
   "latest": {
-    "slate": "2026-11-27-main",
-    "players": 244,
-    "pulled_at": "2026-11-27T18:50:16-05:00"
+    "slate": "2026-11-29-main",
+    "players": 140,
+    "pulled_at": "2026-11-29T11:36:40-05:00"
   },
   "slates": [
+    "2026-11-29-main",
     "2026-11-27-main",
     "2026-11-25-main",
     "2026-11-24-main",
@@ -66,15 +67,15 @@
     "log": 0,
     "usage": 0,
     "kept": 944,
-    "none": 124
+    "none": 126
   },
   "pull_facts": {
-    "slate": "2026-11-27-main",
-    "bbm_checked_at": "2026-11-28T01:55:02.000Z",
+    "slate": "2026-11-29-main",
+    "bbm_checked_at": "2026-11-29T16:36:40.000Z",
     "nba_edition": {
-      "label": "6:15 PM",
-      "published_at": "2026-11-27T23:15:04.000Z",
-      "seen_at": "2026-11-27T23:27:01.000Z"
+      "label": "11:30 AM",
+      "published_at": "2026-11-29T16:30:04.000Z",
+      "seen_at": "2026-11-29T16:36:40.000Z"
     },
     "last_read": {
       "read_at": "2026-11-27T23:28:30.091Z",
