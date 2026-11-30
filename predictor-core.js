@@ -236,6 +236,8 @@ function roleWords(m, role, line, noLine) {
   return `new in the five, leans to starter level${noLine ? " (no league spot-start line learned yet)" : ""}`;
 }
 const where = (m) => (m.carried ? `for ${m.carried}` : "here"); // a carried man's counts are his other team's (minutes-predictor.js carryTraded; code review 11-27, item 5)
+// The last-season prior's weight in his figures (server/minutes/last-prior.js, the feeding step "last season's boxes"), in his why line while it is a tenth or more of his games (G62)
+const lastWords = (m) => (m?.last?.k > 0 && m.last.k / (m.games + m.last.k) >= 0.1 ? `last season's ${m.last.games} games (${m.last.team}) count as ${Math.round(m.last.k * 100) / 100} of his games` : "");
 const spotStarterWords = (m) => `spot starter (${m.starts} of ${m.games} games started ${where(m)})`;
 /** A man in the five who started under SPOT_SHARE_WORDS of his games here and has no role target, named in his why line (G62; Adam 4:50 PM 11-25): his starter base is his own starts' mean shrunk to his all-games mean. */
 function spotNamed(profile, id, five) {
@@ -318,7 +320,7 @@ export function projectTeam(profile0, { starters = [], out = new Set(), roster =
     bbr_id: id,
     min: out.has(id) ? 0 : Math.round((fit.get(id) || 0) * 1000) / 1000,
     slot: out.has(id) ? "out" : five.has(id) ? "starter" : "bench",
-    why: whyOf(profile, id, out, base, extra, short, adj(id), [targets.words.get(id) ?? spotNamed(profile, id, five),
+    why: whyOf(profile, id, out, base, extra, short, adj(id), [lastWords(profile.byId.get(id)), targets.words.get(id) ?? spotNamed(profile, id, five),
       oorIds.has(id) ? "out of the rotation on the depth chart, leans lower" : "", share.has(id) ? availWords(profile, id, share.get(id)) : "", allocManWords(profile, id, a, nextOf, alloc, five),
       held.has(id) ? returnWords(rets.get(id)) : ""].filter(Boolean).join(", ")),
   }));
@@ -353,7 +355,10 @@ function outShares(profile, { healthy, out, roster, base, pos, targets, five, us
 function allocManWords(profile, id, a, nextOf, alloc, five) {
   if (!alloc || !profile.byId.has(id)) return "";
   const m = profile.byId.get(id), n = nextOf.get(id)?.length ?? 0;
-  return [!five.has(id) && (m.benched ?? 0) > 0 ? `sat ${m.benched} of ${m.games + m.benched} games he was available for ${m.carried ? `with ${m.carried}${m.satHere ? ` and here (${m.satHere} here)` : ""}` : "here"}, counted as 0` : "",
+  // a man filled from last season alone (last-prior.js lastEntry, last.k null): only his sat games here this season, never mixed with last season's count (code review 11-29, item 6)
+  const sat = m.last && m.last.k === null ? `sat ${m.satHere ?? m.benched} game${(m.satHere ?? m.benched) === 1 ? "" : "s"} here this season, counted as 0`
+    : `sat ${m.benched} of ${m.games + m.benched} games he was available for ${m.carried ? `with ${m.carried}${m.satHere ? ` and here (${m.satHere} here)` : ""}` : "here"}, counted as 0`;
+  return [!five.has(id) && (m.benched ?? 0) > 0 ? sat : "",
     n ? `next up at his position for ${n} man${n === 1 ? "" : "s"} out, by who played ahead of whom here` : "", allocWords(id, a)].filter(Boolean).join(", ");
 }
 
@@ -396,7 +401,8 @@ export function profileToJson(p) {
     // the allocation's inputs (predictor-alloc.js): its setting, the team curve and the pecking table
     ...(p.allocPrior !== undefined ? { allocPrior: p.allocPrior } : {}), ...(p.curve ? { curve: p.curve } : {}), ...(p.peck ? { peck: [...p.peck].map(([a, row]) => [a, [...row]]) } : {}),
     ...(p.with ? { with: [...p.with].map(([a, row]) => [a, [...row]]) } : {}),
-    ...(p.returnPrior !== undefined ? { returnPrior: p.returnPrior } : {}), ...(p.ret ? { ret: returnToJson(p.ret) } : {}) }; // the return prior's setting and the men's return states (predictor-return.js)
+    ...(p.returnPrior !== undefined ? { returnPrior: p.returnPrior } : {}), ...(p.ret ? { ret: returnToJson(p.ret) } : {}), // the return prior's setting and the men's return states (predictor-return.js)
+    ...(p.lastPrior !== undefined ? { lastPrior: p.lastPrior } : {}) }; // the last-season prior's setting (server/minutes/last-prior.js); its blended and filled men ride in order
 }
 
 /** The profile back from profileToJson's form, as projectTeam reads it. Pure. */
@@ -406,5 +412,5 @@ export function profileFromJson(j) {
     ...(j.availPrior !== undefined ? { availPrior: j.availPrior } : {}), ...(j.spot ? { spot: j.spot } : {}),
     ...(j.allocPrior !== undefined ? { allocPrior: j.allocPrior } : {}), ...(j.curve ? { curve: j.curve } : {}), ...(j.peck ? { peck: new Map(j.peck.map(([a, row]) => [a, new Map(row)])) } : {}),
     ...(j.with ? { with: new Map(j.with.map(([a, row]) => [a, new Map(row)])) } : {}),
-    ...(j.returnPrior !== undefined ? { returnPrior: j.returnPrior } : {}), ...(j.ret ? { ret: returnFromJson(j.ret) } : {}) };
+    ...(j.returnPrior !== undefined ? { returnPrior: j.returnPrior } : {}), ...(j.ret ? { ret: returnFromJson(j.ret) } : {}), ...(j.lastPrior !== undefined ? { lastPrior: j.lastPrior } : {}) };
 }

@@ -53,6 +53,9 @@ function gapNotes(gaps) {
   if (g.chart_no_id?.length) out.push(`${menWord(g.chart_no_id.length)} on the depth chart ${has(g.chart_no_id.length)} no box-score id, so the predictor's lean from the chart cannot reach ${g.chart_no_id.length === 1 ? "him" : "them"}: ${g.chart_no_id.join(", ")}`);
   if (g.chart_moved?.length) out.push(`the predictor's figure for ${listWords(g.chart_moved)} lean${g.chart_moved.length === 1 ? "s" : ""} lower: the depth chart has ${g.chart_moved.length === 1 ? "him" : "them"} out of the rotation`);
   if (g.return_held?.length) out.push(`the predictor's figure for ${listWords(g.return_held)} ${g.return_held.length === 1 ? "is" : "are"} held lower: back from an absence, in the first games back`); // the return prior (code review 11-29, item 6)
+  // the last-season prior (server/minutes/last-prior.js, the feeding step "last season's boxes"): off for a bad setting or a missing or refused file, and the men its file could not use (G62)
+  if (g.last_problem) out.push(`the predictor reads no last-season minutes (${g.last_problem}), so its figures rest on this season's games alone`);
+  if (g.last_unused?.count) out.push(`${menWord(g.last_unused.count)} in last season's minutes file could not be used by the predictor (first: ${g.last_unused.first})`);
   if (g.five === "not the confirmed five") out.push("the predictor ran on tonight's starters, which are not the lineup pages' confirmed five (a Starter mark or our engine's call)");
   return out.map((n) => `Minutes blend: ${n}`);
 }
@@ -94,7 +97,9 @@ export function blendSummary(teamBlends) {
     // the lock five and the depth-chart prior (11-25): how many teams ran on a confirmed five (of those whose input says), and the teams with no chart
     five_said: g("five").filter(([, v]) => v).length, five_confirmed: g("five").filter(([, v]) => v === "confirmed").length, chart_missing: g("chart_problem").filter(([, v]) => v).map(([t]) => t),
     chart_moved: g("chart_moved").reduce((s, [, v]) => s + (v?.length ?? 0), 0), chart_no_id: g("chart_no_id").reduce((s, [, v]) => s + (v?.length ?? 0), 0), // code review 11-25, item 3
-    ...(g("return_held").some(([, v]) => v?.length) ? { return_held: g("return_held").reduce((s, [, v]) => s + (v?.length ?? 0), 0) } : {}) }; // the return prior's held men, only when any (11-29, item 6)
+    ...(g("return_held").some(([, v]) => v?.length) ? { return_held: g("return_held").reduce((s, [, v]) => s + (v?.length ?? 0), 0) } : {}), // the return prior's held men, only when any (11-29, item 6)
+    // the last-season prior's problem and the men its file could not use (one file for the slate), only when any
+    ...(g("last_problem").some(([, v]) => v) ? { last_problem: g("last_problem").find(([, v]) => v)[1] } : {}), ...(g("last_unused").some(([, v]) => v?.count) ? { last_unused: Math.max(...g("last_unused").map(([, v]) => v?.count ?? 0)) } : {}) };
   return { members, teams: on.length, predictor_missing: on.filter(([, b]) => b.predictor_missing).map(([team, b]) => ({ team, why: b.predictor_missing })), lacking,
     none: on.reduce((s, [, b]) => s + (b.none?.length ?? 0), 0), moved: on.reduce((s, [, b]) => s + (b.moved?.length ?? 0), 0), predictor_gaps };
 }
@@ -118,6 +123,8 @@ export function blendFootText(s) {
     ...(pg.chart_missing?.length ? [`the predictor has no depth chart for ${pg.chart_missing.join(", ")}`] : []),
     ...(pg.chart_moved > 0 ? [`the depth chart lowered the predictor's figure for ${menWord(pg.chart_moved)} out of the rotation (each team's notes name them)`] : []),
     ...(pg.return_held > 0 ? [`the predictor held ${menWord(pg.return_held)} back from an absence lower (each team's notes name them)`] : []),
+    ...(pg.last_problem ? [`the predictor reads no last-season minutes (${pg.last_problem})`] : []),
+    ...(pg.last_unused > 0 ? [`${menWord(pg.last_unused)} in last season's minutes file could not be used by the predictor`] : []),
     ...(pg.chart_no_id > 0 ? [`${menWord(pg.chart_no_id)} on the depth charts ${has(pg.chart_no_id)} no box-score id, so the predictor's lean from the chart cannot reach ${pg.chart_no_id === 1 ? "him" : "them"}`] : []),
     ...(s.moved > 0 ? [`the starter line or Adam's floors moved ${menWord(s.moved)} half a minute or more (each team's notes name them)`] : [])];
   return `Our minutes: ${listWords(s.members.map((m) => LABEL[m]))} averaged, fitted to ${TEAM}${gaps.length ? `; ${gaps.join("; ")}` : ""}`;
