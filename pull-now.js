@@ -191,6 +191,9 @@ export function buildSources({ slateName = null, slate = null, entry = null, bbm
     row("Projected ownership", hasOwn ? twogunStamp(ownRaw, refMs) : null, null),
     row("Newest saved pull", etStamp(Date.parse(a.pull_started))),
   ];
+  // Phase 2 (Adam's public-sources order, go 11-30): slate.json's sentence when a part fell back to TwoGun (DraftKings' or ESPN's read not usable), else its note on men on one side only.
+  const pub = [slate?.sources?.fallback, slate?.sources?.public_note].find((t) => typeof t === "string" && t);
+  if (pub) rows.push(row("Public sources", null, pub));
   if (slate && !hasOwn) rows[2].note = "not pulled yet (TwoGun has not posted it)";
   else if (hasOwn && !rows[2].text) rows[2].note = "unknown (no time saved for the ownership)";
   const news = (label, text, miss) => row(label, text, text ? null : noNews ?? miss);
