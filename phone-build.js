@@ -1,0 +1,50 @@
+// The phone view's Build screen markup (phone design C): the Locked and Excl. chips with an x, then the built lineups, each a header and eight two-line slots.
+// Pure strings, tested in node. Every click is the desktop's own: a chip's x is data-unpick (board.js, picks.unpick), a slot opens the card with data-dk-id.
+import { esc, ICON } from "./board-util.js";
+import { SLOTS } from "./slots.js";
+import { isOutNow } from "./card-row.js";
+import { unavailableMen, unavailableLabel } from "./lineups-tab.js";
+import { pickChips, lineupFigures, slotView, CHIP_MAX } from "./phone-model.js";
+
+const chipHtml = (c, kind) => `<span class="ph-chip ${kind}"><b>${esc(c.name)}</b><button type="button" data-unpick="${esc(c.id)}" aria-label="Remove ${esc(c.name)} from ${kind === "lk" ? "Locked" : "Excluded"}" title="${kind === "lk" ? "Unlock" : "Un-exclude"} ${esc(c.name)}">${ICON.x}</button></span>`;
+
+/** One chip row: its label, the chips, and "+N" (which opens the rest, data-ph-more). */
+function rowHtml(label, key, ids, byId, open) {
+  const r = pickChips(ids, byId, { open });
+  const more = r.more > 0 ? `<button type="button" class="ph-chip more" data-ph-more="${key}" title="Show the rest">+${r.more}</button>` : open && r.chips.length > CHIP_MAX ? `<button type="button" class="ph-chip more" data-ph-more="${key}" title="Show fewer">less</button>` : "";
+  const gone = r.gone ? `<span class="ph-note">${r.gone} saved on this slate no longer</span>` : "";
+  return `<div class="ph-prow"><span class="ph-plab">${label}</span><div class="ph-pchips">${r.chips.length ? r.chips.map((c) => chipHtml(c, key === "lk" ? "lk" : "ex")).join("") : `<span class="ph-none">none</span>`}${more}${gone}</div></div>`;
+}
+
+/** The Locked and Excl. rows for the open mode's picks ({ locked, excluded, unreadable }); open: { lk, ex } which lists are expanded. An unreadable save is said, never shown as none (G62). */
+export function pickRowsHtml(picks, byId, open = {}) {
+  if (picks?.unreadable) return `<div class="ph-picks"><div class="ph-warn">His locks and excludes could not be read: ${esc(picks.unreadable)}</div></div>`;
+  return `<div class="ph-picks">${rowHtml("Locked", "lk", picks?.locked ?? [], byId, open.lk === true)}${rowHtml("Excl.", "ex", picks?.excluded ?? [], byId, open.ex === true)}</div>`;
+}
+
+/** The note when hand-picked men sit in the working lineup: Build keeps them in every lineup though this screen does not list them (G62). A Clear button is the panel's own (phone.js clicks it). */
+export const handNoteHtml = (n) => (n > 0 ? `<div class="ph-hand">${n} hand-picked ${n === 1 ? "man is" : "men are"} kept in every lineup (from the Player list on a wider screen). <button type="button" data-ph-clearwork>Clear</button></div>` : "");
+
+function slotHtml(slot, p, colourOf, locked, when, from) {
+  const v = slotView(slot, p, when);
+  if (v.stale) return `<div class="ph-slot stale"><span class="ph-sp">${esc(slot)}</span><span class="ph-sn"><span class="ph-l1"><b class="ph-nm">${esc(v.name)}</b><span class="ph-tm">${esc(v.matchup)}</span></span></span></div>`;
+  const c = colourOf(p.team), out = isOutNow(p);
+  return `<button type="button" class="ph-slot${locked.has(p.dk_id) ? " lk" : ""}${out ? " out" : ""}" data-dk-id="${esc(p.dk_id)}" data-ph-from="${esc(from)}" style="--t1:${c.t1}"><span class="ph-sp">${esc(slot)}</span><span class="ph-sn">`
+    + `<span class="ph-l1"><b class="ph-nm">${esc(v.name)}</b>${out ? `<i class="ph-out">OUT</i>` : ""}<span class="ph-tm">${esc(v.matchup)}</span><span class="ph-sal">${v.sal}</span></span>`
+    + `<span class="ph-l2"><span>Proj <b>${v.proj}</b></span><span>Own <b>${v.own}</b></span><span>Val <b class="val">${v.val}</b></span></span></span></button>`;
+}
+
+/** One built lineup: { n, mode, men } (men seated, SLOTS order). */
+export function lineupHtml(l, { colourOf, locked = new Set(), when = () => null }) {
+  const f = lineupFigures(l.men), bad = unavailableMen(l.men);
+  return `<div class="ph-lu"><div class="ph-luh"><b class="ph-lun">#${esc(l.n)} ${esc(l.mode)}</b><span>${f.salary}</span><span>${f.projection}</span><span class="ph-luo">${f.own}</span></div>`
+    + (bad.length ? `<div class="ph-bad">${bad.map((b) => esc(unavailableLabel(b))).join(" · ")}</div>` : "")
+    + l.men.map((p, i) => slotHtml(SLOTS[i], p, colourOf, locked, when, `Lineup #${l.n} · slot ${SLOTS[i]}`)).join("") + `</div>`;
+}
+
+/** The "Built lineups" block: a heading with the count, then every lineup; a line saying none when there are none. */
+export function builtHtml(lineups, ctx) {
+  const head = `<div class="ph-bh"><b>Built lineups</b><span>${lineups.length ? `${lineups.length} · tap a slot` : ""}</span></div>`;
+  if (!lineups.length) return `${head}<div class="ph-empty">No lineups built yet. Set the count and press Build lineups.</div>`;
+  return head + lineups.map((l) => lineupHtml(l, ctx)).join("");
+}

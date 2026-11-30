@@ -44,6 +44,7 @@ import { createFullScreen } from "./board-fullscreen.js";
 import { topHtml, gamesHtml, headTitle as viewHeadTitle, chipsHtml } from "./board-views.js";
 import { createNoPicks, noChipHtml, combineSettled, LATE } from "./no-picks.js";
 import { createWaitParts, sendHold, waitToBuild } from "./build-progress.js";
+import { createPhone } from "./phone.js";
 
 const $ = (id) => document.getElementById(id);
 const TABS = ["ALL", "PG", "SG", "SF", "PF", "C", "G", "F"];
@@ -336,10 +337,7 @@ const checkAll = async () => { await syncSlates(); if (!loadsOpen) await refresh
 const pullNow = createPullNow({ reload: () => checkAll(),runner: globalThis.nbadfsSitePull ?? null, firstTipMs: () => firstTipOf(S.players, slateRefMs(S.name) ?? Date.now()) }); // the header's Pull now (pull-now.js); new numbers land through the refresh above
 
 // ---------- header ----------
-/** The box score line lives under Sources and pull times and in Data warnings, nothing at the top; a box-score change only redraws the Sources list (the site, which has no box freshness, shows none). */
-function renderBoxNote() {
-  renderSources();
-}
+const renderBoxNote = () => renderSources(); // the box score line lives under Sources and pull times and in Data warnings, nothing at the top; a box-score change only redraws that list (the site, with no box freshness, shows none)
 function renderTop() {
   const s = S.slate; if (!s) return;
   $("top").innerHTML = topHtml({ s, slates: S.slates, name: S.name, view: S.view, news: S.news, consoleOn: scenarioConsole.isOn(), scenarioOn: scenarioTab.isOn(), logOn: logTab.isOn(), panel, pullNow, theme, when });
@@ -458,6 +456,7 @@ function renderAll() { renderTop(); renderDropNote(); renderBoxNote(); renderGam
 
 // Lock, Exclude and un-pick clicks, with the In / Out / All toast (pick-clicks.js).
 const picks = createPickClicks({ S, api, toast, livePicks, shown, savePicks, panel, loadSlate: (n) => loadSlate(n) });
+createPhone({ S, panel, visible, shown, livePicks, colourOf, when }); // under 600 px wide the board is the phone view (phone.js, Adam 3:01 PM 11-30); at 600 and up it does nothing
 
 /** The figures a build scores from Adam's overrides, as one string: the panel compares it before and after a build to say
  *  "built before your last projection or ownership change" (stars leave it unchanged). */

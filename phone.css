@@ -1,0 +1,225 @@
+/* The phone view (Adam picked design C, 3:01 PM 11-30): everything here applies only while phone.js has put body.phone on the page, under 600 px wide; the rules before the
+   body.phone ones only hide what phone.js makes. G71: sizes in rem off the 16px root board.css gives under 900 px; a thumb target is 2.75rem (44 px) or more. */
+#phone,#phTabs{display:none}
+
+/* ---------- the page ---------- */
+body.phone{display:flex;flex-direction:column;padding:0 0.75rem calc(4.5rem + env(safe-area-inset-bottom));background-image:none}
+/* notes, the board's self-check and the sources list go to the foot of the page (G64), under the screen on show */
+body.phone>div:has(>.syncnote){order:80;font-size:0.6875rem}
+body.phone .bcheck{order:81}
+body.phone #sources{order:82}
+body.phone .games,body.phone .pool,body.phone .lsw-note{display:none}
+body.phone main.work{display:none}
+body.phone.ph-build main.work{display:block}
+body.phone.ph-build #phone,body.phone.ph-players #phone{display:block}
+body.phone.ph-build #phPlayers,body.phone.ph-players #phBuild{display:none}
+body.phone .updline{text-align:left;margin:0.375rem 0}
+body.phone .dropnote{margin:0.375rem 0}
+
+/* ---------- the compact top: brand, Pull now, slate and the pull status (the header's own controls, restyled) ---------- */
+body.phone .top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0.5rem 0.75rem;align-items:center;padding:0.75rem 0 0.625rem;white-space:normal}
+body.phone .top .vtabs,body.phone .top .stamps,body.phone .top .notes,body.phone .top #lsBtn,body.phone .top .themes,body.phone .top .lswnav,body.phone .top .brand small{display:none}
+body.phone .top .brand{grid-column:1;grid-row:1;font-size:1.25rem;gap:0.5rem}
+body.phone .top .pullnow{grid-column:2;grid-row:1;justify-self:end;min-width:8rem;min-height:2.75rem;padding:0 1rem;font-weight:700}
+body.phone .top select.slate{grid-column:1 / -1;grid-row:2;max-width:none;width:100%;min-height:2.75rem;min-width:0;text-overflow:ellipsis}
+body.phone .top .pnbox{display:contents}
+body.phone .top .pnstat{grid-column:1 / -1;grid-row:3;position:static;justify-self:start;min-width:0;max-width:100%}
+body.phone .top:has(.pnstat.fred) .pnstat{justify-self:stretch} /* a failed pull's long sentence gets the full width */
+body.phone .top:has(.pnstat.fred) .pnsum{width:100%;justify-content:space-between;text-align:left}
+body.phone .top .pnsum{min-height:2.5rem;font-size:0.8125rem;white-space:normal;text-align:left}
+body.phone .top .pnline{grid-column:1 / -1;grid-row:4;font-size:0.75rem}
+body.phone .top .pnpanel{left:0;right:0;width:auto;max-width:none;top:calc(100% + 0.25rem);z-index:20}
+
+/* ---------- the bottom tab bar ---------- */
+body.phone #phTabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:14;background:var(--p);border-top:0.125rem solid var(--am);padding-bottom:env(safe-area-inset-bottom)}
+#phTabs button{min-height:3.5rem;border:0;background:none;color:var(--mu);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.0625rem;font:600 0.75rem "JetBrains Mono",monospace;padding:0.25rem 0}
+#phTabs button i{font-style:normal;font-size:1.125rem;line-height:1}
+#phTabs button.on{background:var(--am);color:#000}
+
+/* ---------- the Build screen: the optimizer panel's own Cash / GPP, Lineups box and Build button in one row ---------- */
+body.phone.ph-build #opt{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:0.5rem;align-items:stretch;padding:0.5rem;margin:0.5rem 0;border:1px solid var(--ln);box-shadow:none;background:var(--p)}
+body.phone.card-docked.ph-build aside.opt{display:grid}
+body.phone #opt .oh,body.phone #opt .cntrow,body.phone #opt .act,body.phone #opt .gorun{display:contents}
+body.phone #opt .oh h3,body.phone #opt .setop,body.phone #opt .lu,body.phone #opt .opentab,body.phone #opt .act .two{display:none}
+body.phone #opt .seg{grid-row:1;grid-column:1;border:1px solid var(--ln)}
+body.phone #opt .seg button{min-height:2.75rem;min-width:2.75rem;padding:0 0.5rem;font-size:0.8125rem}
+body.phone #opt .cntrow label{grid-row:1;grid-column:2;display:flex;align-items:stretch;gap:0;font-size:0;color:inherit;border:1px solid var(--ln)}
+body.phone #opt .cntrow input{width:2.75rem;height:auto;min-height:2.75rem;border:0;font-size:1rem;font-weight:700;text-align:center;padding:0;background:var(--p2)}
+body.phone #opt .ph-step{width:2.75rem;min-height:2.75rem;border:0;background:none;color:var(--tx);font-size:1.25rem;font-weight:700;padding:0}
+body.phone #opt .go{grid-row:1;grid-column:3;min-height:2.75rem;width:auto;padding:0 0.375rem;font-size:0.8125rem;white-space:nowrap;overflow:hidden}
+body.phone #opt .go svg{display:none}
+body.phone #opt .golabel{overflow:hidden;text-overflow:ellipsis}
+body.phone #opt .cntmsg,body.phone #opt .gomsg,body.phone #opt .actnote,body.phone #opt .limcount,body.phone #opt .act>*:not(.gorun),body.phone #opt .gorun>:not(.go),body.phone #opt .setmsg{grid-column:1 / -1;margin:0;font-size:0.75rem}
+body.phone #opt .gorun button.stop{width:100%;min-height:2.75rem}
+body.phone #opt .actnote .sk{min-height:2.75rem}
+
+/* the Locked and Excl. chips and the built lineups */
+.ph-picks{display:grid;gap:0.5rem;margin:0.5rem 0 0.75rem;padding:0.5rem;border:1px solid var(--ln);background:var(--p)}
+.ph-prow{display:flex;align-items:center;gap:0.625rem}
+.ph-plab{flex:none;width:3.25rem;color:var(--mu);font-size:0.8125rem}
+.ph-pchips{display:flex;flex-wrap:wrap;gap:0.375rem;min-width:0}
+.ph-chip{display:inline-flex;align-items:center;gap:0.25rem;min-height:2.75rem;padding:0 0 0 0.625rem;border:1px solid var(--am);color:var(--am);font-size:0.8125rem;background:none;max-width:100%}
+.ph-chip b{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.ph-chip button{display:grid;place-items:center;width:2.75rem;height:2.75rem;margin:0;padding:0;border:0;background:none;color:inherit}
+.ph-chip.ex{border-color:var(--rd);color:var(--rd);background:color-mix(in srgb,var(--rd) 8%,transparent)}
+.ph-chip.more{padding:0 0.75rem;cursor:pointer;color:var(--mu);border-color:var(--ln)}
+.ph-none,.ph-note{color:var(--dim);font-size:0.75rem}
+.ph-warn{color:var(--rd);font-size:0.8125rem;white-space:normal}
+.ph-hand{margin:0 0 0.75rem;padding:0.5rem 0.625rem;border:1px solid var(--am);color:var(--am);font-size:0.75rem;white-space:normal;display:flex;align-items:center;gap:0.5rem;justify-content:space-between}
+.ph-hand button{flex:none;min-height:2.75rem;padding:0 0.875rem;background:none;border:1px solid var(--am);color:var(--am);font-weight:700}
+.ph-bh{display:flex;justify-content:space-between;align-items:baseline;margin:0.5rem 0 0.375rem}
+.ph-bh b{font:700 1.0625rem "Space Grotesk",sans-serif}.ph-bh span{color:var(--mu);font-size:0.8125rem}
+.ph-empty{padding:1.25rem 0.5rem;color:var(--dim);text-align:center;font-size:0.8125rem}
+.ph-lu{margin:0 0 0.875rem;border:1px solid var(--ln);background:var(--p)}
+.ph-luh{display:flex;justify-content:space-between;align-items:baseline;gap:0.5rem;padding:0.625rem 0.625rem;border-bottom:1px solid var(--ln);font-size:0.8125rem;font-weight:700;white-space:nowrap}
+.ph-luh .ph-lun{color:var(--am)}.ph-luh .ph-luo{color:var(--mu);font-weight:500}
+.ph-bad{padding:0.375rem 0.625rem;color:var(--rd);font-size:0.75rem;border-bottom:1px solid var(--ln);white-space:normal}
+.ph-slot{display:flex;align-items:flex-start;gap:0.625rem;width:100%;min-height:3.5rem;padding:0.5rem 0.625rem;border:0;border-bottom:1px solid #18181c;background:none;color:var(--tx);text-align:left;font:inherit}
+.ph-slot:last-child{border-bottom:0}
+.ph-slot.lk{background:color-mix(in srgb,var(--gr) 8%,transparent)}
+.ph-slot.out{background:color-mix(in srgb,var(--rd) 10%,transparent)}
+.ph-slot.stale{color:var(--mu)}
+.ph-sp{flex:none;width:2.25rem;padding-top:0.125rem;color:var(--am);font-weight:800;font-size:0.8125rem}
+.ph-slot.lk .ph-sp{color:var(--gr)}
+.ph-sn{flex:1;min-width:0;display:grid;gap:0.1875rem}
+.ph-l1{display:flex;align-items:baseline;gap:0.5rem;min-width:0}
+.ph-nm{font:700 1rem "Space Grotesk",sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:0 1 auto}
+.ph-tm{margin-left:auto;min-width:6.25rem;padding-left:0.4375rem;border-left:0.1875rem solid var(--t1,var(--ln));font-weight:700;font-size:0.8125rem;white-space:nowrap;flex:none}
+.ph-sal{flex:none;min-width:4.25rem;text-align:right;font-weight:700;font-size:0.875rem}
+.ph-out{font-style:normal;font-size:0.625rem;font-weight:800;color:#000;background:var(--rd);padding:0 0.25rem}
+.ph-l2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 0.5rem;color:var(--mu);font-size:0.8125rem;white-space:nowrap}
+.ph-l2 b,.ph-l3 b{color:var(--tx);font-weight:700}
+.ph-l2 b.val,.ph-l3 b.val{color:var(--gr)}
+
+/* ---------- the Players screen ---------- */
+.ph-search{display:block;width:100%;min-height:2.75rem;margin:0.5rem 0;padding:0 0.75rem;background:var(--p);border:1px solid var(--ln);font-size:1rem}
+.ph-search:focus{outline:none;border-color:var(--am)}
+.ph-chips{display:flex;align-items:center;gap:0.375rem;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:0 -0.75rem;padding:0.125rem 0.75rem}
+.ph-chips::-webkit-scrollbar{display:none}
+.ph-lab{flex:none;color:var(--mu);font-size:0.8125rem;margin-right:0.125rem}
+.ph-div{flex:none;width:1px;height:1.75rem;background:var(--ln);margin:0 0.25rem}
+.ph-c{flex:none;min-height:2.75rem;min-width:2.75rem;padding:0 0.875rem;border:1px solid var(--ln);background:var(--p);color:var(--mu);font-weight:700;font-size:0.875rem}
+.ph-c.on{background:var(--am);border-color:var(--am);color:#000}
+.ph-count{margin:0.5rem 0 0.25rem;color:var(--dim);font-size:0.75rem;white-space:normal}
+.ph-count button{min-height:2.5rem;padding:0 0.75rem;margin-left:0.25rem;background:none;border:1px solid var(--am);color:var(--am);font-weight:700}
+.ph-pr{display:grid;grid-template-columns:minmax(0,1fr) 2.75rem 2.75rem;align-items:center;border-bottom:1px solid var(--ln);content-visibility:auto;contain-intrinsic-size:auto 5.75rem}
+.ph-pr.lk{background:color-mix(in srgb,var(--gr) 7%,transparent)}
+.ph-pr.ex .ph-nm{text-decoration:line-through}.ph-pr.ex .ph-main{opacity:.45}
+.ph-main{display:grid;gap:0.1875rem;min-width:0;padding:0.5rem 0.25rem 0.5rem 0;border:0;background:none;color:var(--tx);text-align:left;font:inherit;min-height:3.5rem}
+.ph-main .ph-l1{justify-content:space-between}
+.ph-main .ph-nm{flex:1 1 auto}
+.ph-pos{flex:none;color:var(--am);font-weight:700;font-size:0.75rem}
+.ph-main .ph-sal{min-width:0}
+.ph-main .ph-l2{display:flex;align-items:center;gap:0.5rem}
+.ph-main .ph-tm{margin-left:0;min-width:0;padding-left:0.4375rem}
+.ph-tip{color:var(--mu);font-size:0.75rem}
+.ph-l3{display:flex;gap:0.75rem;color:var(--mu);font-size:0.8125rem;white-space:nowrap}
+.ph-star,.ph-lock{display:grid;place-items:center;width:2.75rem;height:2.75rem;border:0;background:none;color:var(--mu);font-size:1.375rem;padding:0}
+.ph-star.on{color:var(--am)}
+.ph-lock{color:var(--mu)}.ph-lock.on{color:var(--gr)}
+.ph-lock svg{width:1.125rem;height:1.125rem}
+
+/* ---------- Lineups, Console and Log: the existing views, fitted to the width ---------- */
+body.phone #lineups,body.phone #console,body.phone #log{max-width:100%;overflow-x:auto}
+body.phone #lineups .lt-body,body.phone #lineups .lt-cards{max-width:100%}
+body.phone #log .lg-bar,body.phone #log .lg-teams,body.phone #log .lg-bys{flex-wrap:wrap}
+/* Lineups: the summary is two columns on hairlines, the exposure table keeps Exposure, Player, Own, Salary and its buttons */
+body.phone #lineups .lt-sum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--ln);border:1px solid var(--ln)}
+body.phone #lineups .lt-sum div{background:var(--p);border:0;padding:0.5rem 0.75rem}
+body.phone #lineups .lt-sum div:last-child:nth-child(odd){grid-column:1 / -1}
+body.phone #lineups .lt-sum small{white-space:normal}
+body.phone #lineups .lt-ex .ext :is(th,td):is(:nth-child(3),:nth-child(4),:nth-child(5),:nth-child(7),:nth-child(8)){display:none} /* Pos, Team, Own, Points and Value: Own is on every slot of the Build screen */
+body.phone #lineups .lt-ex .ext .ex-n,body.phone #lineups .lt-ex .ext td.ex-name .logo,body.phone #lineups .lt-ex .ext td.ex-name .chipx{display:none}
+body.phone #lineups .lt-ex .ext{width:100%;font-size:0.75rem}
+body.phone #lineups .lt-ex .ext :is(td,th){padding-left:0.125rem;padding-right:0.125rem}
+body.phone #lineups .lt-ex .ext :is(th.ex-pct,td.ex-pct){width:2.75rem;min-width:0;text-align:left;font-size:0.6875rem}
+body.phone #lineups .lt-ex .ext td.ex-name{padding-right:0}
+body.phone #lineups .lt-ex .ext td.ex-name .exn>.pn.pn{font-size:0.8125rem;white-space:normal;text-align:left;max-width:7.5rem}
+body.phone #lineups .lt-ex .ext :is(th.ex-fig,th.ex-own,td.ex-fig,td.ex-own){width:auto}
+body.phone #lineups .lt-ex .ext td.ex-f{white-space:nowrap;padding-right:0}
+body.phone #lineups .lt-ex .ext td.ex-f .xf{min-width:2.75rem;padding:0 0.25rem;font-size:0.625rem}
+body.phone #lineups .lt-ex .ext th.sortable{padding-right:0.5rem}
+body.phone #lineups .lt-ex .ext td.ex-name>.exn{min-width:0}
+body.phone #lineups .lt-ex .ext td.ex-name{white-space:normal}
+body.phone #lineups .xf{min-height:2.75rem;min-width:2.75rem}
+body.phone :is(#lineups,#console,#log) :is(button,input):not(.pn,.nm,.ca-tm){min-height:2.75rem}
+body.phone .top .pnsum{min-height:2.75rem}
+/* Console: a row is two lines, time, tag and team first, then the news wrapped under them */
+body.phone #console .ca-list{overflow-x:visible}
+body.phone #console .ca-list .ca-row:not(.ca-c){min-width:0;grid-template-columns:auto auto minmax(0,1fr);gap:0.25rem 0.625rem;padding:0.5rem 0.625rem;align-items:center}
+body.phone #console .ca-row .ca-tm{justify-self:start}
+body.phone #console .ca-list .ca-row:not(.ca-c)>:is(.ca-who,.ca-m,.ca-re,.ca-srcs){grid-column:1 / -1;text-align:left;justify-content:flex-start}
+body.phone #console .ca-row .ca-m.ca-none,body.phone #console .ca-row .ca-re:empty{display:none}
+/* Log: a row is two or three lines, time, team and player first, then what changed with from to, then why */
+body.phone #log .lg-panel{overflow-x:visible}
+body.phone #log .lg-t,body.phone #log .lg-t tbody{display:block;width:100%}
+body.phone #log .lg-t thead,body.phone #log .lg-t colgroup{display:none}
+body.phone #log .lg-t tbody tr{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:0.125rem 0.625rem;align-items:baseline;padding:0.5rem 0.625rem;border-bottom:1px solid var(--ln)}
+body.phone #log .lg-t td{display:block;padding:0;border:0;white-space:normal;overflow:visible;text-overflow:clip;min-width:0}
+body.phone #log .lg-t td.lg-n:not(.lg-mv){display:none}
+body.phone #log .lg-t td.lg-bw{grid-column:4;grid-row:1}
+body.phone #log .lg-t td.lg-wh{grid-column:1 / span 2;grid-row:2;color:var(--tx)}
+body.phone #log .lg-t td.lg-ft{grid-column:3;grid-row:2}
+body.phone #log .lg-t td.lg-mv{grid-column:4;grid-row:2}
+body.phone #log .lg-t td.lg-why{grid-column:1 / -1;grid-row:3;color:var(--dim);font-size:0.6875rem}
+body.phone #log .lg-t tbody tr.lg-big td:first-child{box-shadow:none}
+body.phone #log .lg-t tbody tr.lg-big{box-shadow:inset 0.25rem 0 0 var(--am)}
+
+/* ---------- the player card, full screen ---------- */
+body.phone.card-docked{padding-left:0.75rem;padding-right:0.75rem;overflow:hidden}
+body.phone .card{left:0;right:0;width:auto;border-left:0;z-index:30}
+body.phone .card .ch{display:grid;grid-template-columns:auto minmax(0,1fr) 2.75rem;align-items:center;padding:0.5rem 0.75rem 0.75rem;gap:0.25rem 0.75rem}
+body.phone #card .ch .close{grid-column:1 / 3;grid-row:1}
+body.phone #card .ch .ph-cstar{grid-column:3;grid-row:1}
+body.phone #card .ch>.logo,body.phone #card .ch>.chipx{grid-column:1;grid-row:2}
+body.phone #card .ch>.id{grid-column:2 / 4;grid-row:2}
+body.phone #card .ch .close{order:-1;flex:1 1 0;min-width:0;justify-content:flex-start;height:2.75rem;border:0;padding:0;font-size:0;color:var(--am);background:none}
+body.phone .card .ch .close kbd{display:none}
+body.phone .card .ch .close::before{content:attr(data-ph-back);font:700 1rem "JetBrains Mono",monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.phone #card .ch .ph-cstar{order:-1;flex:none;width:2.75rem;height:2.75rem;border:0;background:none;color:var(--mu);font-size:1.5rem;padding:0}
+body.phone #card .ch .ph-cstar.on{color:var(--am)}
+body.phone .card .ph-csal{font-weight:700;color:var(--tx)}
+body.phone .card .ph-cgame{margin-top:0.25rem;font-size:0.8125rem;color:var(--mu)}
+body.phone .card .ch .id{flex:1 1 0}
+body.phone .card .nm2{font-size:1.5rem;white-space:normal}
+body.phone .card .ch .l2{flex-wrap:wrap;white-space:normal;gap:0.25rem 0.625rem;font-size:0.8125rem}
+body.phone .card .ch .l2 .ptm{color:var(--tx);font-weight:700;padding-left:0.4375rem;border-left:0.1875rem solid var(--t1)}
+body.phone .card .ch .acts{position:fixed;left:0;right:0;bottom:0;z-index:2;display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;padding:0.75rem 0.75rem calc(0.75rem + env(safe-area-inset-bottom));background:var(--p);border-top:0.125rem solid var(--am)}
+body.phone #card .ch .acts button{justify-content:center;min-height:2.75rem;font-size:1rem;padding:0 0.75rem}
+body.phone .card .ch .acts .a-lk{background:var(--am);color:#000;border-color:var(--am)!important}
+body.phone .card .ch .acts .a-lk.on{background:var(--gr);border-color:var(--gr)!important}
+body.phone .card .ch .acts .a-ex.on{background:color-mix(in srgb,var(--rd) 30%,transparent)}
+body.phone .card .pbody{padding-bottom:6rem}
+body.phone .card .psec,body.phone .card .two,body.phone .card .psrc{margin:0 0.75rem}
+body.phone .card .logscroll,body.phone .card .psec{overflow-x:auto}
+/* the middle: Numbers without Value and Own (the tiles say them), a table that fits, News before the console's explanation */
+body.phone .card .cs-line .cs-p:is(:nth-child(2),:nth-child(3)){display:none}
+body.phone .card .cs-tbl{width:100%;table-layout:fixed;font-size:0.75rem}
+body.phone .card .cs-tbl :is(th,td){padding:0.25rem 0.125rem;text-align:right;white-space:nowrap;overflow:hidden}
+body.phone .card .cs-tbl th:first-child{width:3.75rem;text-align:left}
+body.phone .card .cs-tbl td i{display:block;font-size:0.625rem}
+body.phone .card .two{display:flex;flex-direction:column;gap:0.75rem}
+body.phone #card .crole,body.phone #card .crole .crr:has(.crb){display:contents}
+body.phone #card .crole .crb{display:flex;align-items:center;gap:0.5rem}
+body.phone #card .crole .crr:has(.crb)>.crf{order:5;font-size:0.75rem}
+body.phone #card .crole .sec .hint{display:none}
+body.phone .card .two [data-cnews]{order:3}
+body.phone #card .two .crs{order:5;margin:0;font-size:0.75rem}
+body.phone .card .two::after{content:attr(data-ph-hint);order:7;color:var(--dim);font-size:0.6875rem}
+body.phone .card .news>.miss{display:none} /* the dash before the news sentence is the board's missing-figure mark: the sentence says it */
+/* the game log: Date, Opp, Min, Pts and DK */
+body.phone .card table.log :is(th,td):is(:nth-child(3),:nth-child(4),:nth-child(n+7):nth-child(-n+13)){display:none}
+body.phone .card table.log{width:100%}
+/* controls: thumb size, unselected ones legible */
+body.phone #card .crole .seg button.rs{min-height:2.75rem;min-width:2.75rem;color:var(--tx);font-size:0.875rem}
+body.phone #card .crole .seg button.rs:disabled{opacity:0.7}
+body.phone #card .crole .crb .mstep .msb{height:2.75rem;min-width:2.75rem;color:var(--tx)}
+body.phone #card .crole .crb input{height:2.75rem;min-width:3.5rem;font-size:1rem;color:var(--tx)}
+body.phone #card .ue-seg button{min-height:2.75rem;color:var(--tx)}
+body.phone #card .ue-seg button.on{color:#000}
+.phtiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0.5rem;margin:0 0.75rem}
+.phtile{border:1px solid var(--ln);background:var(--bg);padding:0.5rem 0.75rem}
+.phtile small{display:block;color:var(--mu);font-size:0.75rem;text-transform:uppercase;letter-spacing:0.0625rem}
+.phtile b{font:700 1.875rem "Space Grotesk",sans-serif}
+.phtile.t2 b{color:var(--gr)}.phtile.t3 b{color:var(--am)}
+body.phone .toast{bottom:calc(4.75rem + env(safe-area-inset-bottom));z-index:40}

@@ -555,7 +555,7 @@ export function createPanel({ el, lineupsEl = null, onView = () => {}, onTabs = 
     setSlate: (name, view = null) => { const was = P.mode; setSlate(X, name, view); if (P.mode !== was) onMode(P.mode); },
     memory: () => ({ mode: P.mode, expSort: P.expSort, expPos: P.expPos }),
     mode: () => P.mode,
-    builtCount: () => entriesOf(P).build.length,
+    builtCount: () => entriesOf(P).build.length, built: () => entriesOf(P).build, // built: the open mode's latest build, one entry per lineup ({ n, mode, ids }); the phone Build screen lists them (phone.js)
     inLineup: () => (ctx().name ? shownIds(P, ctx()) : null),
     blocked: () => blockedRows(X),
     rowClick: (id) => rowClick(X, id, own),
