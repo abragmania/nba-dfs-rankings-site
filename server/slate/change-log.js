@@ -37,15 +37,28 @@ const statusOf = (p) => (p.his === "out" ? "Out" : p.play_unknown === true ? "un
 const unjudged = (p, wide) => wide ?? (ENGINE_FAILED.test(p.ours?.missing ?? "") ? p.ours.missing : null);
 
 /**
- * The figures logged per man from the board's effective rows (effective-players.js mergedFor): { id: { t, n, min, cash, gpp, play, role, w, x? } }; w is his status words, never compared; x is why
- * the engine could not judge him (his figures are then not diffed). wide: an engine-wide problem (boardRows), or null. Pure.
+ * What fed a man's figures, kept only to word a pull's cause (Adam 11:35 AM 11-30: "what's causing these changes?"): never diffed into a line of its own, never changes which lines are written.
+ * { p: TwoGun's projection, m: TwoGun's minutes, g: his game, t, s, f: TwoGun's line for it (total, spread, favourite) }. TwoGun's figures are the slate's own players' (slate.json, what
+ * minutes/board.js applyOurs keeps as tg_projection and tg_minutes on our source; on TwoGun's source the slate's own, before Adam's overrides or an Out's 0), else the row's tg_ fields. Pure.
  */
-export function figuresOf(rows, wide = null) {
+function inputsOf(p, own, games) {
+  const s = own?.get(String(p.dk_id)) ?? null, g = p.game ?? s?.game ?? null, tg = g ? games?.get(g) ?? null : null;
+  return { p: num(s ? s.projection : p.tg_projection), m: num(s ? s.minutes : p.tg_minutes), g, t: num(tg?.total), s: num(tg?.spread), f: typeof tg?.favourite === "string" ? tg.favourite : null };
+}
+
+/**
+ * The figures logged per man from the board's effective rows (effective-players.js mergedFor): { id: { t, n, min, cash, gpp, play, role, w, i, x? } }; w is his status words, never compared; i is
+ * what fed his figures (inputsOf), never compared; x is why the engine could not judge him (his figures are then not diffed). wide: an engine-wide problem (boardRows), or null. slate: the
+ * slate's own { games, players } (boardRows' `own`), for TwoGun's figures and game lines; none: the rows' tg_ fields, and no game line. Pure.
+ */
+export function figuresOf(rows, wide = null, slate = null) {
   const out = {};
+  const own = slate?.players ? new Map(slate.players.filter((s) => s?.dk_id != null).map((s) => [String(s.dk_id), s])) : null;
+  const games = new Map((slate?.games ?? []).filter((g) => g?.game).map((g) => [g.game, g.twogun ?? null]));
   for (const p of rows ?? []) {
     if (p?.dk_id == null) continue;
     const proj = num(p.projection), x = unjudged(p, wide);
-    out[String(p.dk_id)] = { t: p.team ?? null, n: p.name ?? null, min: num(p.minutes), cash: p.modes?.Cash ? num(p.modes.Cash.projection) : proj, gpp: p.modes?.GPP ? num(p.modes.GPP.projection) : proj, play: statusOf(p), role: p.role_tonight ?? null, w: p.ours?.marks?.status?.text ?? null, ...(x ? { x } : {}) };
+    out[String(p.dk_id)] = { t: p.team ?? null, n: p.name ?? null, min: num(p.minutes), cash: p.modes?.Cash ? num(p.modes.Cash.projection) : proj, gpp: p.modes?.GPP ? num(p.modes.GPP.projection) : proj, play: statusOf(p), role: p.role_tonight ?? null, w: p.ours?.marks?.status?.text ?? null, i: inputsOf(p, own, games), ...(x ? { x } : {}) };
   }
   return out;
 }
@@ -73,13 +86,56 @@ const causeWords = (n, mv) => mv.map((m) => (m.kind === "out_in" ? `${n} ${m.to}
 /** A name or chart key reduced to its letters and digits ("Karl-Anthony Towns", "karl-anthony-towns", "karlanthonytowns" -> "karlanthonytowns"), to match a writer that names men by chart key. Pure. */
 export const keyOfName = (n) => String(n ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "");
 
-/** The state a man keeps after one record: a field that moved takes the new value; one that did not keeps the logged one, unless the logged one is missing. Pure. */
+/**
+ * The state a man keeps after one record: a field that moved takes the new value; one that did not keeps the logged one, unless the logged one is missing. What fed his figures (i) is taken new
+ * whenever a line is written for him, so the next line's cause runs from the same moment as its figures; otherwise each logged input stays, a missing one filled. Pure.
+ */
 function keptState(a, b, mv) {
   const kept = { t: b.t, n: b.n, w: b.w };
   for (const f of ["play", "role", "min", "cash", "gpp"]) kept[f] = a[f] === null || a[f] === undefined ? b[f] : a[f];
   for (const m of mv) { if (m.field === "both") { kept.cash = b.cash; kept.gpp = b.gpp; } else kept[m.field] = b[m.field]; }
+  if (b.i) kept.i = mv.length || !a.i ? b.i : Object.fromEntries(Object.keys(b.i).map((k) => [k, a.i[k] ?? b.i[k]]));
   return kept;
 }
+
+const d1 = (v) => (v < 0 ? `−${(-v).toFixed(1)}` : v.toFixed(1)); // one decimal, a true minus sign
+/** A TwoGun spread as said: "DET −2.5", the bare number when the favourite is not named, "PK" only for a spread of 0, "—" when missing (R1: never PK for a missing one). Pure. */
+const spreadText = (f, s) => (typeof s !== "number" ? "—" : s === 0 ? "PK" : f ? `${f} ${d1(s)}` : d1(s));
+
+/**
+ * What in a man's inputs moved from the logged state `a` to the board `b` (figuresOf entries), at most three parts, most telling first: TwoGun's minutes, his game's TwoGun line, TwoGun's
+ * projection, then that his minutes held. Nothing moved: that TwoGun's figures did not change, and only that (what else moved him is not checked here). Null when nothing in them can be
+ * compared (a state written before 11-30 has no inputs): the caller keeps its old words, never a made-up "unchanged". Pure.
+ */
+export function causeParts(a, b) {
+  const x = a?.i, y = b?.i;
+  if (!x || !y) return null;
+  const both = (k) => typeof x[k] === "number" && typeof y[k] === "number", parts = [], game = [];
+  let known = false;
+  if (both("m")) { known = true; if (moved(x.m, y.m)) parts.push(`TwoGun's minutes ${d1(x.m)}→${d1(y.m)}`); }
+  if (y.g && x.g === y.g) {
+    if (both("t")) { known = true; if (moved(x.t, y.t)) game.push(`total ${d1(x.t)}→${d1(y.t)}`); }
+    if (both("s")) {
+      known = true;
+      if (moved(x.s, y.s) || x.f !== y.f) game.push(`spread ${spreadText(x.f, x.s)}→${x.f && x.f === y.f && x.s !== 0 && y.s !== 0 ? d1(y.s) : spreadText(y.f, y.s)}`);
+    }
+  }
+  if (game.length) parts.push(`TwoGun's ${y.g} ${game.join(", ")}`);
+  if (both("p")) { known = true; if (moved(x.p, y.p)) parts.push(`TwoGun's projection ${d1(x.p)}→${d1(y.p)}`); }
+  if (!known) return null;
+  if (!parts.length) return ["no change in TwoGun's figures (our minutes engine or its feeds moved him)"];
+  if (parts.length < 3 && typeof a.min === "number" && typeof b.min === "number" && !moved(a.min, b.min)) parts.push(parts[0].startsWith("TwoGun's minutes") ? "our minutes unchanged" : "minutes unchanged");
+  return parts.slice(0, 3);
+}
+
+/**
+ * A record's words for one man of the writer's own: with w.head (a pull), the cause from his inputs first and the writer's own words (the pull's stamp, R1) after it; else, or with no cause
+ * to say, or when he went In or Out or his role changed (TwoGun's figures do not explain those; the review of 11-30), w.why. Pure.
+ */
+const causeWhy = (w, a, b, mv) => {
+  const parts = w.head && !mv.some((m) => m.kind === "out_in" || m.kind === "role") ? causeParts(a, b) : null;
+  return parts ? `${w.head}: ${parts.join("; ")} [${w.why}]` : w.why;
+};
 
 /** The writer's own men: those it named (by id, or by chart key matched to a name). Pure. */
 function namedMen(w, next) {
@@ -91,7 +147,8 @@ function namedMen(w, next) {
 /**
  * The lines one record makes, and the state after it. Pure.
  * prev, next: figuresOf answers. w: { at, by, why, subjects (Map id -> { why?, kind? }), keys (Map chart key -> the same), teams (the teams the writer can move; null: every team, undefined: the named men's
- * teams, else every team), allBy (every moved man in scope is the writer's) }. A writer that named its men owns only them; one that named none owns every man in scope whose In/Out or role moved.
+ * teams, else every team), allBy (every moved man in scope is the writer's), head (a pull's: each own man's words then name what in his inputs moved, causeParts; not on an In/Out or role move, nor on the engine's lines) }. A writer that named its men owns only
+ * them; one that named none owns every man in scope whose In/Out or role moved. Every line carries min_from and min_to, his minutes logged before and on the board now.
  * The other movers in scope are "engine" with the cause named; a man outside scope is "engine" with DRIFT_WHY. A man the engine could not judge (x) keeps his state and is counted in `unjudged`.
  * Returns { lines, men, unjudged: [x], added: [names], gone: [names] }: added, men new to the state (their own base); gone, men the rows no longer hold (their state kept, marked gone, counted once).
  */
@@ -107,7 +164,7 @@ export function diffFigures(prev, next, w) {
     if (!a) { const { x, ...base } = b; men[id] = base; added.push(b.n ?? id); continue; } // a man new to the state is his own base
     const mv = movesOf(a, b);
     men[id] = keptState(a, b, mv);
-    if (mv.length) all.push({ id, b, mv });
+    if (mv.length) all.push({ id, a, b, mv });
   }
   for (const [id, a] of Object.entries(prev ?? {})) if (!next[id]) { men[id] = { ...a, gone: true }; if (!a.gone) gone.push(a.n ?? id); }
   for (const id of Object.keys(men)) if (men[id].gone === undefined) delete men[id].gone;
@@ -115,13 +172,15 @@ export function diffFigures(prev, next, w) {
   const causeOf = new Map(); // team -> words of the writer's own men on it
   for (const x of all) if (subjects.has(x.id)) causeOf.set(x.b.t, [...(causeOf.get(x.b.t) ?? []), causeWords(x.b.n, x.mv)]);
   const lines = [];
-  for (const { id, b, mv } of all) {
+  for (const { id, a, b, mv } of all) {
     const own = inScope(b.t) && (w.allBy || subjects.has(id)), s = subjects.get(id) ?? {};
     const cause = causeOf.get(b.t)?.slice(0, 3).join(", ");
-    const why = !inScope(b.t) ? DRIFT_WHY : own ? cut(`${s.why ?? w.why}`) : cut(`engine re-plan after ${cause ? `${cause} (${w.by}: ${w.why})` : `${w.by}: ${w.why}`}`);
+    // the engine's lines keep the writer's short words, so the 400-character cut never takes the pull's stamp off the end (the review of 11-30)
+    const why = !inScope(b.t) ? DRIFT_WHY : own ? cut(`${s.why ?? causeWhy(w, a, b, mv)}`) : cut(`engine re-plan after ${cause ? `${cause} (${w.by}: ${w.why})` : `${w.by}: ${w.why}`}`);
     for (const m of mv) {
       const words = own && m.kind === "out_in" && m.to === "Out" && b.w && !String(why).includes(b.w) ? cut(`${why}: ${b.w}`) : why;
-      lines.push({ at: w.at, team: b.t, dk_id: id, name: b.n, kind: own && s.kind && m.kind === "projection" ? s.kind : m.kind, ...(m.mode ? { mode: m.mode } : {}), from: m.from, to: m.to, by: own ? w.by : "engine", why: words });
+      // min_from, min_to: his minutes in the logged state and on the board now, beside every line (Adam 11:35 AM 11-30: "minutes before, minutes after"); a missing one stays null (R1)
+      lines.push({ at: w.at, team: b.t, dk_id: id, name: b.n, kind: own && s.kind && m.kind === "projection" ? s.kind : m.kind, ...(m.mode ? { mode: m.mode } : {}), from: m.from, to: m.to, min_from: a.min ?? null, min_to: b.min ?? null, by: own ? w.by : "engine", why: words });
     }
   }
   return { lines, men, unjudged: [...unjudgedWhy], added, gone };
@@ -155,16 +214,16 @@ export function appendLines(slate, lines, root = dataDir()) {
 const startLine = (at, by, why) => ({ at, team: null, dk_id: null, name: null, kind: "start", from: null, to: null, by, why: cut(why) });
 
 /**
- * One record after a writer's write. board: { rows, wide } (boardRows: the board's effective rows now, and an engine-wide problem or null). w: as diffFigures. opts.before: figuresOf the board just
+ * One record after a writer's write. board: { rows, wide, own } (boardRows: the board's effective rows now, an engine-wide problem or null, the slate's own games and players for figuresOf). w: as diffFigures. opts.before: figuresOf the board just
  * before the write, for a slate with no state yet (the door snapshots it), so his first change is logged; with neither, only the base is set (a "start" line). An engine-wide problem logs nothing,
  * keeps the state and says why at the foot. Never throws: a failure warns, is kept for the foot, and answers { lines: [], failed }. Lines are appended before the state is written.
  */
 export function recordChanges(slate, board, w, { nowMs = Date.now(), root = dataDir(), before = null } = {}) {
-  const at = new Date(nowMs).toISOString(), { rows, wide = null } = Array.isArray(board) ? { rows: board } : board;
+  const at = new Date(nowMs).toISOString(), { rows, wide = null, own = null } = Array.isArray(board) ? { rows: board } : board;
   try {
     if (!BY.includes(w.by)) throw new Error(`"${w.by}" is not a writer the log knows`);
     if (wide) { noteProblem(slate, `nothing was logged for ${w.by} (${w.why}): our minutes engine could not judge the board (${wide})`, nowMs); return { lines: [], unjudged: [wide] }; }
-    const next = figuresOf(rows);
+    const next = figuresOf(rows, null, own);
     let st = null, unread = null;
     try { st = readState(slate, root); } catch (e) { unread = e.message; }
     const base = st?.men ?? before;
@@ -190,15 +249,16 @@ export function recordChanges(slate, board, w, { nowMs = Date.now(), root = data
 }
 
 /**
- * The board's effective rows as the Player list builds them: { rows, wide } with `ourPlayers` (the engine's figures, or none: the slate's own) and Adam's overrides merged; wide: an engine-wide
- * problem (the projection setting unreadable, or the engine not running), else null. Null when there is no slate. Throws on an unreadable overrides file.
+ * The board's effective rows as the Player list builds them: { rows, wide, own } with `ourPlayers` (the engine's figures, or none: the slate's own) and Adam's overrides merged; wide: an engine-wide
+ * problem (the projection setting unreadable, or the engine not running), else null; own: the slate's own { games, players } (TwoGun's figures and game lines, for the words only). Null when
+ * there is no slate. Throws on an unreadable overrides file.
  */
 export function boardRows(slate, ourPlayers = null) {
   const data = readSlate(slate);
   if (!data) return null;
   const ours = ourPlayers ? ourPlayers(slate, data) : data;
   const wide = ours.proj_source === "unknown" || /^Our minutes engine could not run/.test(ours.proj_problem ?? "") ? ours.proj_problem ?? "the projection source is unknown" : null;
-  return { rows: mergedFor(slate, ours.players ?? [], readOverrides(slate)), wide };
+  return { rows: mergedFor(slate, ours.players ?? [], readOverrides(slate)), wide, own: { games: data.games ?? [], players: data.players ?? [] } };
 }
 
 /** recordChanges on the board as it is now (boardRows). opts.before: the door's snapshot for a slate with no state. Never throws. */
@@ -218,7 +278,7 @@ export function snapshotIfNew(slate, ourPlayers = null, root = dataDir()) {
   try {
     if (hasState(slate, root)) return null;
     const board = boardRows(slate, ourPlayers);
-    return board && !board.wide ? figuresOf(board.rows) : null;
+    return board && !board.wide ? figuresOf(board.rows, null, board.own) : null;
   } catch (e) { warn("change log: the board before a first change could not be read; that change sets the base", { slate, error: e.message }); return null; }
 }
 

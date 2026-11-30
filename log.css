@@ -15,10 +15,17 @@ body.log-on .games,body.log-on main.work,body.log-on #dropnote,body.log-on #line
 #log .lg-by:last-child{border-right:0}
 #log .lg-by.on{background:var(--am);color:#000}
 #log .lg-t{border-collapse:collapse;width:100%;table-layout:fixed;font-variant-numeric:tabular-nums}
-#log .lg-t .c-at{width:6.5rem}#log .lg-t .c-tm{width:5rem}#log .lg-t .c-nm{width:12.5rem}#log .lg-t .c-wh{width:9.5rem}#log .lg-t .c-ft{width:10rem}#log .lg-t .c-bw{width:7.25rem}
+#log .lg-t .c-at{width:6.5rem}#log .lg-t .c-tm{width:5rem}#log .lg-t .c-nm{width:12.5rem}#log .lg-t .c-wh{width:9.5rem}#log .lg-t .c-ft{width:10rem}#log .lg-t .c-mb{width:5.75rem}#log .lg-t .c-ma{width:5.25rem}#log .lg-t .c-mv{width:4rem}#log .lg-t .c-bw{width:7.25rem}
 #log .lg-t th{color:var(--mu);font-weight:400;text-align:left;padding:0.4rem 0.6rem;border-bottom:1px solid var(--ln);font-size:0.6875rem;letter-spacing:0.03em;white-space:nowrap;position:sticky;top:0;background:var(--p)}
 #log .lg-t td{text-align:left;padding:0.3rem 0.6rem;border-bottom:1px solid color-mix(in srgb,var(--ln) 60%,transparent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:0.8125rem}
+#log .lg-t .lg-n{text-align:right}
+#log .lg-mv{font-weight:600}
+/* A change's size (log-view.js changeSize, Adam 11:35 AM 11-30): big rows a warm tint and a strong left bar, small rows muted (lower contrast, nothing hidden); --am is each theme's own amber (R9). */
+#log .lg-t tbody tr.lg-big td{background:color-mix(in srgb,var(--am) 11%,transparent)}
+#log .lg-t tbody tr.lg-big td:first-child{box-shadow:inset 0.25rem 0 0 var(--am)}
+#log .lg-t tbody tr.lg-small td{opacity:0.58}
 #log .lg-t tbody tr:hover td{background:var(--p2)}
+#log .lg-t tbody tr.lg-big:hover td{background:color-mix(in srgb,var(--am) 18%,var(--p2))}
 #log .lg-at{color:var(--mu)}
 #log .lg-tm .logo{display:inline-block;vertical-align:-0.2rem;margin-right:0.35rem}
 #log .lg-tm b{font-weight:600}
