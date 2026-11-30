@@ -53,6 +53,12 @@ function gapNotes(gaps) {
   if (g.chart_no_id?.length) out.push(`${menWord(g.chart_no_id.length)} on the depth chart ${has(g.chart_no_id.length)} no box-score id, so the predictor's lean from the chart cannot reach ${g.chart_no_id.length === 1 ? "him" : "them"}: ${g.chart_no_id.join(", ")}`);
   if (g.chart_moved?.length) out.push(`the predictor's figure for ${listWords(g.chart_moved)} lean${g.chart_moved.length === 1 ? "s" : ""} lower: the depth chart has ${g.chart_moved.length === 1 ? "him" : "them"} out of the rotation`);
   if (g.return_held?.length) out.push(`the predictor's figure for ${listWords(g.return_held)} ${g.return_held.length === 1 ? "is" : "are"} held lower: back from an absence, in the first games back`); // the return prior (code review 11-29, item 6)
+  // the chance-to-play estimate (predictor-play.js; Adam's ok of 7:44 PM 11-29): the men it set to 0, and those under its cut it kept so the team keeps its usual count of men who play (G62)
+  const call = (c) => `${c.name} (about ${Math.round(c.p * 100)}%, played ${c.played} of the ${c.avail} games he was available for here)`;
+  const cut = (g.play_calls ?? []).filter((c) => c.cut), kept = (g.play_calls ?? []).filter((c) => !c.cut);
+  if (cut.length) out.push(`the predictor has ${listWords(cut.map(call))} at 0: ${cut.length === 1 ? "his" : "their"} chance to play is under its cut, so ${cut.length === 1 ? "his minutes go" : "their minutes go"} to the men who play`);
+  if (g.play_problem) out.push(`the predictor's chance-to-play estimate is off (${g.play_problem}), so its fringe men keep their hedged figures`); // code review 11-29, item 2
+  if (kept.length) out.push(`the predictor kept ${listWords(kept.map(call))} though under its chance-to-play cut: the team would have fewer healthy men with a figure than it usually plays`);
   // the last-season prior (server/minutes/last-prior.js, the feeding step "last season's boxes"): off for a bad setting or a missing or refused file, and the men its file could not use (G62)
   if (g.last_problem) out.push(`the predictor reads no last-season minutes (${g.last_problem}), so its figures rest on this season's games alone`);
   if (g.last_unused?.count) out.push(`${menWord(g.last_unused.count)} in last season's minutes file could not be used by the predictor (first: ${g.last_unused.first})`);
@@ -98,6 +104,8 @@ export function blendSummary(teamBlends) {
     five_said: g("five").filter(([, v]) => v).length, five_confirmed: g("five").filter(([, v]) => v === "confirmed").length, chart_missing: g("chart_problem").filter(([, v]) => v).map(([t]) => t),
     chart_moved: g("chart_moved").reduce((s, [, v]) => s + (v?.length ?? 0), 0), chart_no_id: g("chart_no_id").reduce((s, [, v]) => s + (v?.length ?? 0), 0), // code review 11-25, item 3
     ...(g("return_held").some(([, v]) => v?.length) ? { return_held: g("return_held").reduce((s, [, v]) => s + (v?.length ?? 0), 0) } : {}), // the return prior's held men, only when any (11-29, item 6)
+    ...(g("play_calls").some(([, v]) => v?.some((c) => c.cut)) ? { play_cut: g("play_calls").reduce((s, [, v]) => s + (v?.filter((c) => c.cut).length ?? 0), 0) } : {}), // the chance-to-play estimate's men set to 0, only when any
+    ...(g("play_problem").some(([, v]) => v) ? { play_problem: g("play_problem").find(([, v]) => v)[1] } : {}), // its mistyped switch (one for the slate), only then
     // the last-season prior's problem and the men its file could not use (one file for the slate), only when any
     ...(g("last_problem").some(([, v]) => v) ? { last_problem: g("last_problem").find(([, v]) => v)[1] } : {}), ...(g("last_unused").some(([, v]) => v?.count) ? { last_unused: Math.max(...g("last_unused").map(([, v]) => v?.count ?? 0)) } : {}) };
   return { members, teams: on.length, predictor_missing: on.filter(([, b]) => b.predictor_missing).map(([team, b]) => ({ team, why: b.predictor_missing })), lacking,
@@ -123,6 +131,8 @@ export function blendFootText(s) {
     ...(pg.chart_missing?.length ? [`the predictor has no depth chart for ${pg.chart_missing.join(", ")}`] : []),
     ...(pg.chart_moved > 0 ? [`the depth chart lowered the predictor's figure for ${menWord(pg.chart_moved)} out of the rotation (each team's notes name them)`] : []),
     ...(pg.return_held > 0 ? [`the predictor held ${menWord(pg.return_held)} back from an absence lower (each team's notes name them)`] : []),
+    ...(pg.play_problem ? [`the predictor's chance-to-play estimate is off (${pg.play_problem})`] : []),
+    ...(pg.play_cut > 0 ? [`the predictor set ${menWord(pg.play_cut)} under its chance-to-play cut to 0 (each team's notes name them)`] : []),
     ...(pg.last_problem ? [`the predictor reads no last-season minutes (${pg.last_problem})`] : []),
     ...(pg.last_unused > 0 ? [`${menWord(pg.last_unused)} in last season's minutes file could not be used by the predictor`] : []),
     ...(pg.chart_no_id > 0 ? [`${menWord(pg.chart_no_id)} on the depth charts ${has(pg.chart_no_id)} no box-score id, so the predictor's lean from the chart cannot reach ${pg.chart_no_id === 1 ? "him" : "them"}`] : []),
