@@ -58,6 +58,8 @@ function gapNotes(gaps) {
   const cut = (g.play_calls ?? []).filter((c) => c.cut), kept = (g.play_calls ?? []).filter((c) => !c.cut);
   if (cut.length) out.push(`the predictor has ${listWords(cut.map(call))} at 0: ${cut.length === 1 ? "his" : "their"} chance to play is under its cut, so ${cut.length === 1 ? "his minutes go" : "their minutes go"} to the men who play`);
   if (g.play_problem) out.push(`the predictor's chance-to-play estimate is off (${g.play_problem}), so its fringe men keep their hedged figures`); // code review 11-29, item 2
+  // the learner's past-game roster (server/minutes/predictor-roster.js; Adam's yes of 8:26 PM 11-29): off for a mistyped switch, named (G62)
+  if (g.roster_problem) out.push(`the predictor's learner has its past-game roster fix off (${g.roster_problem}), so it learns from past games with their inactive men left off the roster`);
   if (kept.length) out.push(`the predictor kept ${listWords(kept.map(call))} though under its chance-to-play cut: the team would have fewer healthy men with a figure than it usually plays`);
   // the last-season prior (server/minutes/last-prior.js, the feeding step "last season's boxes"): off for a bad setting or a missing or refused file, and the men its file could not use (G62)
   if (g.last_problem) out.push(`the predictor reads no last-season minutes (${g.last_problem}), so its figures rest on this season's games alone`);
@@ -106,6 +108,7 @@ export function blendSummary(teamBlends) {
     ...(g("return_held").some(([, v]) => v?.length) ? { return_held: g("return_held").reduce((s, [, v]) => s + (v?.length ?? 0), 0) } : {}), // the return prior's held men, only when any (11-29, item 6)
     ...(g("play_calls").some(([, v]) => v?.some((c) => c.cut)) ? { play_cut: g("play_calls").reduce((s, [, v]) => s + (v?.filter((c) => c.cut).length ?? 0), 0) } : {}), // the chance-to-play estimate's men set to 0, only when any
     ...(g("play_problem").some(([, v]) => v) ? { play_problem: g("play_problem").find(([, v]) => v)[1] } : {}), // its mistyped switch (one for the slate), only then
+    ...(g("roster_problem").some(([, v]) => v) ? { roster_problem: g("roster_problem").find(([, v]) => v)[1], roster_problem_teams: g("roster_problem").filter(([, v]) => v).length } : {}), // the learner's past-game roster, as above
     // the last-season prior's problem and the men its file could not use (one file for the slate), only when any
     ...(g("last_problem").some(([, v]) => v) ? { last_problem: g("last_problem").find(([, v]) => v)[1] } : {}), ...(g("last_unused").some(([, v]) => v?.count) ? { last_unused: Math.max(...g("last_unused").map(([, v]) => v?.count ?? 0)) } : {}) };
   return { members, teams: on.length, predictor_missing: on.filter(([, b]) => b.predictor_missing).map(([team, b]) => ({ team, why: b.predictor_missing })), lacking,
@@ -132,6 +135,7 @@ export function blendFootText(s) {
     ...(pg.chart_moved > 0 ? [`the depth chart lowered the predictor's figure for ${menWord(pg.chart_moved)} out of the rotation (each team's notes name them)`] : []),
     ...(pg.return_held > 0 ? [`the predictor held ${menWord(pg.return_held)} back from an absence lower (each team's notes name them)`] : []),
     ...(pg.play_problem ? [`the predictor's chance-to-play estimate is off (${pg.play_problem})`] : []),
+    ...(pg.roster_problem ? [`the predictor's learner has its past-game roster fix off for ${pg.roster_problem_teams} team${pg.roster_problem_teams === 1 ? "" : "s"} (${pg.roster_problem})`] : []),
     ...(pg.play_cut > 0 ? [`the predictor set ${menWord(pg.play_cut)} under its chance-to-play cut to 0 (each team's notes name them)`] : []),
     ...(pg.last_problem ? [`the predictor reads no last-season minutes (${pg.last_problem})`] : []),
     ...(pg.last_unused > 0 ? [`${menWord(pg.last_unused)} in last season's minutes file could not be used by the predictor`] : []),
