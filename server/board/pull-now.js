@@ -36,14 +36,17 @@ function savedClauses(saved) {
 /**
  * The one line a finished run shows. r: { state: "pulled" | "unchanged" | "older" | "no_board" | "failed" | "unknown" | "busy" | "missing",
  * at (Eastern clock words of the run's end), board (TwoGun's stamp text), players, minutesMoved, why, saved ({ state: "pushed" | "local" | "none" |
- * "unknown", why, carried, left, missing, hook, note }), others ([{ slate, board }]: another night's new pull), alsoFailed (step names) }.
+ * "unknown", why, carried, left, missing, hook, note }), others ([{ slate, board }]: another night's new pull), alsoFailed (step names), cut ({ step, capS, notRebuilt }: the run was stopped after its pull finished;
+ * notRebuilt: before the slate step finished), sitePublish (why the cycle's publish step warned) }.
  * Minute moves are named only when this pull moved someone; a missing figure is said missing, never a zero. Every time is Eastern. Pure.
  */
 export function pullLine(r) {
   const board = boardShort(r?.board);
   const newsWords = r?.news?.status === "failed" ? ` Lineup news not applied: ${bare(r.news.note) ?? "no reason given"}; the board stays on TwoGun's numbers.` : r?.news?.status === "skipped" && !r.news.locked ? ` Lineup news not applied: ${bare(r.news.note) ?? "no reason given"}.` : r?.news?.applied?.length ? ` Lineup news applied: ${plural(r.news.applied.length, "change", "changes")}.` : "";
   const backWords = `${r?.news?.reversed?.length ? ` Put back in, no source has him Out: ${r.news.reversed.join(", ")}.` : ""}${r?.news?.heldBack?.length ? ` Not put back in: ${r.news.heldBack.map((h) => `${h.name} (${bare(h.why)})`).join("; ")}.` : ""}`;
-  const tail = `${r?.alsoFailed?.length ? ` Also failed: ${r.alsoFailed.join(", ")}.` : ""}${newsWords}${backWords}`;
+  const cutWords = r?.cut ? ` The pull step had finished, but the run was stopped at its ${r.cut.capS ?? 180} s limit${r.cut.step ? ` during the ${r.cut.step} step` : ""}, so ${r.cut.step ? "that step and the ones after it" : "the steps after it"} did not finish${r.cut.notRebuilt ? "; the board was not rebuilt, so its figures are from the earlier build" : ""}.` : ""; // server/pullnow/core.js parseCycle: a cut run whose pull had finished (G62)
+  const siteWords = r?.sitePublish ? ` Site not updated: ${bare(r.sitePublish)}.` : ""; // the cycle's publish step warned (core.js publishWarning)
+  const tail = `${r?.alsoFailed?.length ? ` Also failed: ${r.alsoFailed.join(", ")}.` : ""}${cutWords}${siteWords}${newsWords}${backWords}`;
   const others = r?.others?.length ? `; also saved ${r.others.map((o) => `${o.slate}${o.board ? ` (board ${boardShort(o.board)})` : ""}`).join(", ")}` : "";
   const saved = savedClauses(r?.saved);
   switch (r?.state) {
@@ -56,7 +59,7 @@ export function pullLine(r) {
     case "older": return `Checked ${r.at ?? "(time missing)"}, no new board (TwoGun's ${board ?? ""} board is older than the newest saved pull)${others}${saved}.${tail}`.replace("TwoGun's  board", "TwoGun's board");
     case "no_board": return `Checked ${r.at ?? "(time missing)"}: TwoGun has no board for today yet${others}${saved}.${tail}`;
     case "busy": return `Already pulling${r.why ? ` (${bare(r.why)})` : ""}.`;
-    case "missing": return `Not pulled: ${bare(r.why) ?? "the TwoGun sign-in is missing on this computer"}.`;
+    case "missing": return `Not pulled: ${bare(r.why) ?? "the TwoGun sign-in is missing on this computer"}.${cutWords}${siteWords}`;
     case "unknown": return `Pull outcome unknown: ${bare(r.why) ?? "the run did not report back"}. Check the board's Pulled time.`;
     default: return `Pull failed${r?.at ? ` at ${r.at}` : ""}: ${bare(r?.why) ?? "no reason was given"}${others}${saved}.${tail}`;
   }
@@ -133,7 +136,7 @@ export function newestTime(text, field) {
 }
 
 const GOOD_RESULT = new Set(["pulled", "unchanged", "older", "no_board"]);
-export const resultWords = (r) => ({ pulled: "new board", unchanged: "no new board", older: "no new board", no_board: "no new board", failed: "failed", missing: "failed", finished: "finished, board unknown", busy: "unknown", unknown: "unknown" })[r] ?? "unknown";
+export const resultWords = (r) => ({ pulled: "new board", unchanged: "no new board", older: "no new board", no_board: "no new board", failed: "failed", missing: "failed", not_published: "saved, site not updated", finished: "finished, board unknown", busy: "unknown", unknown: "unknown" })[r] ?? "unknown";
 /** " · automatic" for a pull the app ran by itself (server/pullnow/auto-pull.js), else "". Pure. */
 export const autoWords = (last) => (last?.auto ? " · automatic" : "");
 export const whereWords = (w) => (["desktop", "laptop", "cloud", "this computer"].includes(w) ? w : "where unknown");
@@ -154,10 +157,10 @@ export function cloudState(runs, nowMs) {
   return { cloud: "running", cloudDetail: r.status === "in_progress" ? "running" : "queued", cloudStartedMs: started };
 }
 
-/** The newest completed run of the cloud job as the lastRun input of cloudLast: { doneMs, createdMs, conclusion } or null. Callers map their shape first. Pure. */
+/** The newest completed run of the cloud job as the lastRun input of cloudLast: { doneMs, createdMs, conclusion, id (when the run had one) } or null. Callers map their shape first. Pure. */
 export function newestDone(runs) {
   const done = (runs ?? []).filter((r) => r?.status === "completed" && Number.isFinite(r.doneMs)).sort((a, b) => b.doneMs - a.doneMs)[0];
-  return done ? { doneMs: done.doneMs, createdMs: done.createdMs, conclusion: done.conclusion ?? null } : null;
+  return done ? { doneMs: done.doneMs, createdMs: done.createdMs, conclusion: done.conclusion ?? null, ...(done.id !== undefined && done.id !== null ? { id: done.id } : {}) } : null; // id: the site reads that run's steps (site-pull.js)
 }
 
 /**
@@ -238,6 +241,7 @@ export function statusView(s) {
 // ---------- the freshness tag: one coloured word for "am I current?" (green / amber / red), beside the Pull now button ----------
 export const FRESH_WINDOW_MS = 2 * 3_600_000; // the age limits bite only in the 2 hours before the first tip (and after it)
 export const FRESH_AMBER_MS = 30 * 60_000;
+export const PRESS_SKEW_MS = 5_000; // how much later than a press a pull's stamp must be to end that press's red (clocks of the browser and of the app or GitHub differ a little)
 export const FRESH_RED_MS = 60 * 60_000;
 const FRESH_REASON_MAX = 60;
 
@@ -260,7 +264,7 @@ const shortReason = (t) => { const x = String(t ?? "").replace(/\s+/g, " ").trim
 
 /**
  * The freshness tag from the pull status: { level: "green" | "amber" | "red" | "busy" | "unk", text, title, cls }. Red: any step failed (the last pull's result or note,
- * or this page's own failed press), or the last pull is over 60 min old inside the 2 hours before the first tip (firstTipMs, null = no age limit). Amber: the light
+ * or this page's own failed press until a later good pull), or the last pull is over 60 min old inside the 2 hours before the first tip (firstTipMs, null = no age limit). Amber: the light
  * check names a change since the pull, or the pull is 30 to 60 min old in that window. Green otherwise. A pull running, a missing status or no known last pull keep
  * the plain words of statusView. s.nowMs is the clock. Pure.
  */
@@ -273,7 +277,11 @@ export function freshnessOf(s) {
   const detail = `Last pull ${etStamp(last.atMs) ?? "at an unknown time"} (${ageW}) · ${whereWords(last.where)}${autoWords(last)} · ${resultWords(last.result)}`;
   const mk = (level, text, extra) => ({ level, text, title: [extra, detail, base.title].filter(Boolean).join(". "), cls: `f${level}` });
   const noteWhy = last.why && !/^not put back in/i.test(last.why) ? last.why : null; // men held back is information, not a failure
-  const pressWhy = s.lineCls === "bad" && s.line ? String(s.line).replace(/^Pull failed(?: at .*? ET)?: /, "") : null;
+  // A failed or unknown press's red ends only at a later pull that went well, clearly after the press (PRESS_SKEW_MS: the browser's clock against the app's or GitHub's);
+  // a site publish after it ends only the "saved, site not updated" kind. The press's words stay in the panel's last press.
+  const later = (ms) => Number.isFinite(s.lineAtMs) && Number.isFinite(ms) && ms > s.lineAtMs + PRESS_SKEW_MS;
+  const pressOver = (GOOD_RESULT.has(last.result) && later(last.atMs)) || (s.lineKind === "saved" && later(st.publishedMs));
+  const pressWhy = s.lineCls === "bad" && s.line && !pressOver ? String(s.line).replace(/^Pull failed(?: at .*? ET)?: /, "") : null;
   const badResult = !GOOD_RESULT.has(last.result) && last.result !== "finished";
   const why = noteWhy ?? pressWhy ?? (badResult ? (last.result === "failed" || last.result === "missing" ? "the pull failed" : "the outcome is unknown") : null);
   if (why) return mk("red", `Pull had a problem: ${shortReason(why)}`, `Pull had a problem: ${String(why).replace(/\s+/g, " ").trim()}`);
@@ -488,6 +496,7 @@ export function createPullNow({ doc = globalThis.document, now = Date.now, every
       if (s.status?.running) s.status = { ...s.status, running: { ...s.status.running, local: null, cloud: s.status.running.cloud === "running" ? "idle" : s.status.running.cloud } }; // this run is over; the read below says what else runs
       draw();
     }
+    s.lineAtMs = now(); s.lineKind = result.state; // when and of what kind this press's words were: a later good pull (or, for "saved", a publish) ends their red (freshnessOf)
     show(result.line, CALM.has(result.state) ? "" : "bad", runner?.actions?.(result) ?? []);
     if (shouldReload(result)) await reload?.();
     if (pollMs) await poll(true);
