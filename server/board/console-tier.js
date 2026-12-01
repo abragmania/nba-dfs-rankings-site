@@ -5,7 +5,7 @@
 // Typed minutes (Adam 1:33 PM 11-17, as on the board): the plan is worked as if nothing were typed, then a typed man's figure, or a standing minutes override in force, is simply replaced by his number;
 // nobody else moves for it, so the team may come to more or less than 240, said plainly (tiers.js typedTotalNote). Outs and his marks still redistribute.
 import { roleFigure, tierPlan, ovMinutesIn, typedTotalNote, ROLE_OF_TIER } from "./tiers.js";
-import { fiveWithMarks, realFive, starterFig, marksNote, markOut, newsFlips, newsFlipTimes } from "./role-marks.js";
+import { fiveWithMarks, realFive, starterFig, marksNote, markOut, newsFlips, newsFlipTimes, newerThanFive } from "./role-marks.js";
 import { typedVerdicts, unstampedNote, heldNote } from "./typed-aside.js";
 import { isNum } from "./figures.js";
 import { blendPlan } from "./minutes-blend.js";
@@ -131,6 +131,9 @@ export function tierScenario(team, outSet, flips = {}, typed = {}, edits = false
   // his Minutes-page typed minutes count on every source, as the board's engine reads them (figures.js); a number he typed in the Console wins over them (the lead, 11-17)
   // his standing marks always count, as on the board (Adam 10:25 AM 11-18); without his edits the lineup news's own flips still count, as the board's engine reads them, so the whole team is built on the five they make (Adam 9:30 AM 11-20)
   const block = new Set(consoleIds ?? Object.keys(edits ? typed : {})); // a man with a Console number, kept or set aside, never takes his Minutes-page number (the money review of 11-20, finding 7)
+  // Adam's q12 (5:42 PM 12-01): a news flip older than the applied confirmed five that disagrees with it is set aside, the five stands, as on the board (role-marks.js newerThanFive)
+  const nAt = newsFlipTimes(team.news, flips), nRoles = Object.fromEntries(Object.keys(nAt).map((id) => [id, flips[id]])), q12 = newerThanFive(nRoles, (id) => nAt[id], team.tier?.confirmed ?? null);
+  if (q12.dropped.length) { flips = { ...flips }; for (const id of q12.dropped) delete flips[id]; }
   const T = team.tier, byNews = newsFlips(team.news, flips), mark = withStanding(team, edits ? flips : byNews), page = Object.fromEntries(Object.entries(T.minutes_page?.typed ?? {}).filter(([id]) => !block.has(id))), typedNow = { ...page, ...(edits ? typed : {}) };
   const known = (id) => Object.hasOwn(T.men, id);
   const { gone, order, five, base, conf, notes, fixed } = tierFive(team, outSet, mark);
@@ -153,7 +156,7 @@ export function tierScenario(team, outSet, flips = {}, typed = {}, edits = false
   const hasSrc = Object.values(T.depth?.votes ?? {}).some((v) => v?.src !== undefined); // the sources' places per man (pos-consensus.js src); an older cached payload has none, said on a no-game man's row (tiers.js srcFields)
   const mkMen = (ids) => ids.map((id) => {
     const m = T.men[id];
-    return { id, key: id, chart_rank: Number.isFinite(m.chart_rank) ? m.chart_rank : undefined, ...(m.chart_moved === true ? { chart_moved: true } : {}), replaced: m.replaced ?? null, name: m.name, lid: m.matched ? id : null, off_chart: m.off_chart === true, tg: m.tg, chart_usual: m.chart_usual ?? null, chart_games: m.chart_games ?? null, seen_played: m.seen_played === true, positions: ch ? chartPos(id) : m.positions ?? [], ...(ch ? { depth: { pos: ch.posOf.get(m.key) ?? null, rank: places.get(m.key)?.rank ?? null, idx: places.get(m.key)?.idx ?? null, src: hasSrc ? T.depth.votes[m.key]?.src ?? {} : undefined }, chart_top: topKeys.has(m.key), healthy: hOf(m.key) } : {}), starter_flag: m.starter_flag === true, in_five: five.has(id), top5: m.top5 === true, put_in: m.put_in === true || (m.feed_out === true && !gone.has(id)) /* a man our feeds have Out playing in this scenario is put back In, as on the board */, replaces: five.has(id) && !m.top5 ? outStarters : [], last_mpg: m.last_mpg, last_games: m.last_games, last_gs: m.last_gs ?? null,
+    return { id, key: id, chart_rank: Number.isFinite(m.chart_rank) ? m.chart_rank : undefined, ...(m.chart_moved === true ? { chart_moved: true } : {}), replaced: m.replaced ?? null, name: m.name, lid: m.matched ? id : null, off_chart: m.off_chart === true, tg: m.tg, chart_usual: m.chart_usual ?? null, chart_games: m.chart_games ?? null, seen_played: m.seen_played === true, positions: ch ? chartPos(id) : m.positions ?? [], ...(ch ? { depth: { pos: ch.posOf.get(m.key) ?? null, rank: places.get(m.key)?.rank ?? null, idx: places.get(m.key)?.idx ?? null, src: hasSrc ? T.depth.votes[m.key]?.src ?? {} : undefined }, chart_top: topKeys.has(m.key), healthy: hOf(m.key) } : {}), starter_flag: m.starter_flag === true, in_five: five.has(id), top5: m.top5 === true, put_in: m.put_in === true || (m.feed_out === true && !gone.has(id)) /* a man our feeds have Out playing in this scenario is put back In, as on the board */, replaces: five.has(id) && !m.top5 ? outStarters : [], last_mpg: m.last_mpg, last_games: m.last_games, last_gs: m.last_gs ?? null, last_starts: m.last_starts ?? null,
       last_unknown: m.last_unknown === true, last_missing: m.last_missing === true, out_season: m.out_season, out_recent: m.out_recent, ov: { usual: m.ov?.usual ?? undefined, cap: m.ov?.cap ?? undefined, minutes: m.ov?.minutes ?? undefined, meta: m.ov?.meta ?? {} }, mr: m.mr ?? null, tier_force: FORCE[mark[id]], tier_force_by: FORCE[mark[id]] && Object.hasOwn(byNews, id) && mark[id] === byNews[id] && (team.role_marks ?? T.role_marks ?? {})[id] !== byNews[id] ? "news" : undefined }; // the news's call only where it won over his mark
   });
   const why = T.confirmed ? (conf.ids.length ? null : "the lineup pages' five are all Out in this scenario") : T.five_why;
@@ -182,6 +185,7 @@ export function tierScenario(team, outSet, flips = {}, typed = {}, edits = false
   const totalNote = typedTotalNote(swaps);
   if (totalNote) notes.push(totalNote);
   for (const id of gone) if (!known(id) || !order.includes(id)) roles[id] = outSet.has(id) ? "out" : "oor";
+  if (q12.dropped.length) notes.push(`${q12.dropped.length} lineup news role call${q12.dropped.length === 1 ? "" : "s"} older than the confirmed five ${q12.dropped.length === 1 ? "was" : "were"} set aside, the five is newer: ${q12.dropped.map((id) => `${T.men[id]?.name ?? id} (${nRoles[id]})`).join(", ")}`);
   const named = fixed.length ? [`${fixed.length} Out ${fixed.length === 1 ? "man has" : "men have"} no row in the console and stay${fixed.length === 1 ? "s" : ""} Out: ${fixed.map((o) => o.name).join(", ")}`] : [];
   return { minutes, roles, five: [...five], notes: [...plan.notes, ...T.notes, ...notes, ...named], total_note: totalNote ?? plan.notes.find((n) => /minutes are not given|short of|over 240/.test(n)) ?? null, tier_of: ROLE_OF_TIER };
 }

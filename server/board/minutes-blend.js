@@ -38,6 +38,27 @@ export function blendMan(figs, members = BLEND_MEMBERS) {
 }
 
 /**
+ * Path sweep 12-01 (the lead's 4:57 PM order, "fix the order of steps"): the team must come down by `need`: the lift a model gave a man above our engine's own figure for him (x.eng) goes first, in
+ * the engine's trim order (Adam 9:50 AM 11-18: the plain bench, then Bench+ men, then starters; x.tier), each group in proportion to its men's lifts; past every lift, all are cut in proportion to
+ * what is left of them. So a floor, or a man only our engine has, never takes from a healthy teammate's own engine figure while a lift is there to give. Map id -> value, or null when nothing need
+ * come down (the plain proportional fit then). Pure.
+ */
+function shrinkByLift(free, need) {
+  if (!(need > EPS) || !free.some((x) => isNum(x.eng))) return null;
+  const v = (x) => Math.max(x.v, 0), lift = (x) => (isNum(x.eng) ? Math.max(0, v(x) - x.eng) : 0), out = new Map(free.map((x) => [x.id, v(x)]));
+  let left = need;
+  for (const tier of ["bench", "bench_plus", "starter", null]) {
+    const g = free.filter((x) => (tier === null ? !["bench", "bench_plus", "starter"].includes(x.tier) : x.tier === tier) && lift(x) > 0), s = g.reduce((a, x) => a + lift(x), 0);
+    if (s <= EPS || left <= EPS) continue;
+    const take = Math.min(left, s);
+    for (const x of g) out.set(x.id, out.get(x.id) - (take * lift(x)) / s);
+    left -= take;
+  }
+  if (left > EPS) { const tot = [...out.values()].reduce((a, b) => a + b, 0), k = tot > 0 ? Math.max(0, tot - left) / tot : 0; for (const [id, val] of out) out.set(id, val * k); }
+  return out;
+}
+
+/**
  * Fits the free men's values in proportion to `target`, each between his floor (none: 0) and his cap: Map id -> minutes. items: [{ id, v, cap, floor }]. In rounds, the side further out of bounds
  * is held first (the men past their caps at them, or the men under their floors at them) and the rest refitted to what is left. What the caps cannot hold stays short; floors past it stay over. Pure.
  */
@@ -47,7 +68,8 @@ export function fitCapped(items, target) {
   for (const x of items) if (!free.includes(x)) out.set(x.id, 0);
   for (let guard = 0; guard < 60 && free.length; guard++) {
     const left = Math.max(0, target - [...mine].reduce((s, id) => s + out.get(id), 0)), tot = free.reduce((s, x) => s + Math.max(x.v, 0), 0);
-    const val = (x) => (tot > 0 ? (Math.max(x.v, 0) / tot) * left : 0);
+    const cutTo = shrinkByLift(free, tot - left); // path sweep 12-01 (the lead's 4:57 PM order): coming down, the models' lifts above our engine go first (shrinkByLift)
+    const val = (x) => (cutTo ? cutTo.get(x.id) : tot > 0 ? (Math.max(x.v, 0) / tot) * left : 0);
     const over = free.filter((x) => val(x) > x.cap + EPS), under = free.filter((x) => val(x) < floorOf(x) - EPS);
     if (!over.length && !under.length) { for (const x of free) out.set(x.id, val(x)); return out; }
     const ov = over.reduce((s, x) => s + val(x) - x.cap, 0), un = under.reduce((s, x) => s + floorOf(x) - val(x), 0), capSide = ov >= un, fix = capSide ? over : under;
@@ -61,7 +83,7 @@ export function fitCapped(items, target) {
 /** One round of the fit: the fixed and held men as they are, the free men fitted to what is left: { fit, clamped (what the kept men add past the target, 0 when none) }. Pure. */
 function fitRound(men, fixed, held, target) {
   const left = target - [...fixed.values(), ...held.values()].reduce((s, v) => s + v, 0);
-  const free = men.filter((m) => !fixed.has(m.id) && !held.has(m.id)).map((m) => ({ id: m.id, v: m.v, cap: m.cap, floor: m.floor }));
+  const free = men.filter((m) => !fixed.has(m.id) && !held.has(m.id)).map((m) => ({ id: m.id, v: m.v, cap: m.cap, floor: m.floor, eng: m.eng, tier: m.tier })); // eng, tier: the lift above our engine goes first, in the trim order, when the team comes down (shrinkByLift)
   return { fit: new Map([...fixed, ...held, ...fitCapped(free, Math.max(0, left))]), clamped: left < -EPS ? -left : 0 }; // review item 5: never a negative share; the excess is named
 }
 
@@ -145,16 +167,20 @@ function keptWhy(e) {
 
 /** The blend's rows for the fit: one per playing man of the plan, with his figures, caps, floor and what keeps him. */
 function blendRows(plan, men, input, members, pred) {
-  const lacking = Object.fromEntries(members.map((m) => [m, []])), rows = [];
+  const lacking = Object.fromEntries(members.map((m) => [m, []])), rows = [], noProfile = [];
   for (const m of men.filter((x) => plan.byId.has(x.id))) {
     const e = plan.byId.get(m.id), tg = input.tg?.[m.id];
-    const figs = { engine: isNum(e.auto) ? e.auto : null, twogun: !m.put_in && isNum(tg) && tg > 0 ? tg : null, predictor: pred.known?.has(m.id) ? pred.byId.get(m.id) : null };
+    // path sweep 12-01 (the lead's 4:57 PM order, "fix the order of steps"): a man the predictor has no box-score games for counts at the predictor's own figure for him (0: its 240 went to the men it
+    // knows), not as missing, so his engine-only figure never pushes the average past 240 and the fit never scales his healthy teammates down; named in the team's notes (G62)
+    const own = pred.known?.has(m.id) ? pred.byId.get(m.id) : isNum(e.auto) && pred.byId?.has(m.id) && isNum(pred.byId.get(m.id)) ? pred.byId.get(m.id) : null;
+    if (isNum(own) && !pred.known?.has(m.id)) noProfile.push(m.name);
+    const figs = { engine: isNum(e.auto) ? e.auto : null, twogun: !m.put_in && isNum(tg) && tg > 0 ? tg : null, predictor: own };
     const b = blendMan(figs, members), kept = keptWhy(e);
     for (const k of b.lacking) lacking[k].push(m.name);
     const floor = (e.tier === "starter" || e.tier === "bench_plus") && isNum(e.floor) ? e.floor : null; // Adam 11-17 and 11-18: the starter floor, the Bench+ average
     rows.push({ m, e, figs, b, kept, id: m.id, v: b.value, ...capsOf(e), floor, tier: e.tier, fixed: kept ? e.auto : null, eng: isNum(e.auto) ? e.auto : null, top: b.used.length ? Math.max(...b.used.map((k) => figs[k])) : null });
   }
-  return { rows, lacking };
+  return { rows, lacking, noProfile };
 }
 
 /** The men a floor moved: at their floor after the fit and MOVE_SAID or more above where the fit without floors had them. Pure. */
@@ -178,7 +204,7 @@ export function blendPlan(plan, men, input, { allow = BLEND_MEMBERS } = {}) {
   const { members, ignored } = membersOf(input.members, allow), playing = men.map((m) => m.id).filter((id) => plan.byId.has(id)), opts = { starterLine: [true, false, "hold"].includes(input.starter_line) ? input.starter_line : STARTER_LINE };
   const starters = playing.filter((id) => plan.byId.get(id).tier === "starter");
   const pred = members.includes("predictor") ? predictorFigures(input.predictor, playing, starters) : { byId: new Map(), known: new Set() };
-  const { rows, lacking } = blendRows(plan, men, input, members, pred);
+  const { rows, lacking, noProfile } = blendRows(plan, men, input, members, pred);
   const fitted = rows.filter((r) => isNum(r.v) || isNum(r.fixed)), none = rows.filter((r) => !isNum(r.v) && !isNum(r.fixed)); // review item 6: a man no model has is fitted around
   const res = fitted.length ? fitWithCaps(fitted, opts) : { fit: new Map(), above: [], past: [], moved: [], clamped: 0 }, fit = res.fit;
   const floors = floorMoves(fitted, fit, opts), total = [...fit.values()].reduce((s, v) => s + v, 0), byId = new Map(plan.byId);
@@ -195,6 +221,7 @@ export function blendPlan(plan, men, input, { allow = BLEND_MEMBERS } = {}) {
     ...(pred.notes?.returnHeld?.length ? { return_held: pred.notes.returnHeld.map((k) => men.find((m) => m.id === k)?.name ?? k) } : {}),
     ...(pred.notes?.playCalls?.length ? { play_calls: pred.notes.playCalls.map((c) => ({ ...c, name: men.find((m) => m.id === c.key)?.name ?? c.key })) } : {}) }; // the chance-to-play estimate, only when it set or kept someone
   const notes = blendNotes({ members, lacking, missing: pred.missing ?? null, gaps, rows, fit, res, floors, none, engineHad, total, ignored });
+  if (noProfile.length) notes.push(`Minutes blend: ${noProfile.length} m${noProfile.length === 1 ? "an has" : "en have"} no box-score games for the predictor, which gives ${noProfile.length === 1 ? "him" : "them"} ${noProfile.length === 1 ? "its own figure" : "its own figures"} (0 unless it places ${noProfile.length === 1 ? "him" : "them"}), so ${noProfile.length === 1 ? "his" : "their"} minutes are the average of both models and the team stays at 240 without cutting the others: ${noProfile.join(", ")}`);
   const nameOf = (id) => rows.find((r) => r.id === id).m.name;
   return { ...plan, byId, total: none.length ? null : total, notes: [...keptNotes, ...notes],
     blend: { members: [...members], lacking, predictor_missing: pred.missing ?? null, predictor_gaps: gaps, none: none.map((r) => r.m.name), moved: [...movedOf.values()].map((x) => ({ name: nameOf(x.id), kind: x.kind, from: x.from, to: x.to })),

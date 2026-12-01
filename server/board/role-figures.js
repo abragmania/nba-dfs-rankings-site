@@ -1,6 +1,6 @@
 // A man's own figure in a role (Adam 3:38 PM 12-01, through the lead: "the 'move' shouldn't matter the ROLE should matter"): one method for every man, so his minutes follow his final role and never the
 // path that put him there. Split out of tiers.js (at its line ceiling). Pure; runs in the browser too (the console page), so nothing is imported. Tests: tests/role_figures.test.mjs.
-//  - His own games in the role, when he has enough of them (a start or more as a starter, STARTER_MIN_GAMES; ROLE_MIN_GAMES off the bench): their mean.
+//  - His own games in the role, when he has ROLE_MIN_GAMES of them: their mean. As a starter with fewer (q7, Adam 5:03 PM 12-01): his starts this season and last pooled, when the pool holds 5.
 //  - Fewer: all his games this season, each moved into the role by the league's ratio between a starter's and a bench man's minutes (leagueRoleRatio): a start counts as start / ratio off the bench, a
 //    bench game as bench x ratio as a starter. Never a flat league figure that ignores the man.
 //  - No game at all, or no ratio on file: none here (tiers.js's earlier paths stand, said).
@@ -8,7 +8,7 @@
 //    figure and his plain-bench spot's (the lead's 4:18 PM ruling); a starter never below his own figure off the bench, nor, when the plan places him on the bench too (a man moved into the five), that spot's.
 
 export const ROLE_MIN_GAMES = 5; // the games off the bench his own Bench+ mean needs (Adam's "min 5 games", 11-18)
-export const STARTER_MIN_GAMES = 1; // a starter's own mean stands on any number of starts (Adam 11-17, tiers.js rule 2): a man starting lately keeps his recent starts' level
+export const STARTER_MIN_GAMES = ROLE_MIN_GAMES; // q7 (Adam 5:03 PM 12-01): under 5 starts this season, his starts pooled with last season's, else the ratio (replaces 11-17's "any number of starts")
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const r1 = (v) => Math.round(v * 10) / 10;
 const sum = (a) => a.reduce((s, v) => s + v, 0);
@@ -39,10 +39,16 @@ const RATIO_STEPS = [ROLE_MIN_GAMES, 3, 1], RATIO_MIN_MEN = 20, RATIO_LAST_MEN =
  * His own figure as a starter ("starter") or off the bench ("bench"): { value, n (his games used), nRole (his games in the role), source: "role" | "ratio" | "none", words }. rows: [{ min, started }] (a game
  * with no start flag is not read); ratio: leagueRoleRatio's answer or null. Pure.
  */
-export function ownRoleFigure(rows, role, ratio) {
+export function ownRoleFigure(rows, role, ratio, last = null) {
   const start = role === "starter", mine = rows.filter((r) => r.started === start).map((r) => r.min), other = rows.filter((r) => r.started === !start).map((r) => r.min);
   const where = start ? "as a starter" : "off the bench";
-  if (mine.length >= (start ? STARTER_MIN_GAMES : ROLE_MIN_GAMES)) return { value: sum(mine) / mine.length, n: mine.length, nRole: mine.length, source: "role", words: `mean ${r1(sum(mine) / mine.length)} over ${mine.length} games ${where} this season` };
+  if (mine.length >= ROLE_MIN_GAMES) return { value: sum(mine) / mine.length, n: mine.length, nRole: mine.length, source: "role", words: `mean ${r1(sum(mine) / mine.length)} over ${mine.length} games ${where} this season` };
+  // q7 (Adam 5:03 PM 12-01): under 5 starts this season, his starts this season and last season pooled, game by game (last: { n, sum }, regular season, overtime-scaled; last-starts.js), when the pool holds 5
+  const ln = start && isNum(last?.n) && last.n > 0 && isNum(last?.sum) ? last.n : 0;
+  if (ln && mine.length + ln >= ROLE_MIN_GAMES) {
+    const n = mine.length + ln, value = (sum(mine) + last.sum) / n;
+    return { value, n, nRole: mine.length, source: "role", pooled: true, words: `mean ${r1(value)} over ${n} starts, this season and last (${mine.length} this season, ${ln} last season)` };
+  }
   const R = isNum(ratio?.value) && ratio.value > 0 ? Math.max(1, ratio.value) : null, n = mine.length + other.length; // never under 1 (code review 12-01, item 1)
   if (!n) return { value: null, n: 0, nRole: 0, source: "none", words: "no game this season" };
   if (!R || !other.length) { // no ratio, or every game of his in the role: his own mean there, however few

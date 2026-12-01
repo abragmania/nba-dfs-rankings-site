@@ -249,6 +249,21 @@ export function newsFlips(news, flips) {
 /** Whose Starter call a man's is, for trimToFive's note (the review of 11-20: a news call is never named as his): news (newsFlips's, by id), standing (his standing marks, by id). Returns whoseOf(id). Pure. */
 export const whoseCall = (news, standing) => (id) => (news?.[id] === "starter" && standing?.[id] !== "starter" ? "The lineup news's Starter call" : "Your Starter mark");
 
+/**
+ * Adam's q12 ruling (5:42 PM 12-01, "of course newer wins!"): a lineup-news role call that disagrees with the applied confirmed five (a Starter call on a man out of it, a Bench or Bench+ call on a man
+ * in it) and is older than the five's read is dropped, so the five stands; a newer call stands; with either time unknown the call stands, as before. His own marks are not news calls and never pass here.
+ * roles: { id: role } (the news's calls); atOf(id): the call's ISO time; conf: { ids, kind, at } (the applied five; only kind "confirmed" counts) or null. Returns { roles, dropped: [ids] }. Pure.
+ */
+export function newerThanFive(roles, atOf, conf) {
+  const t = Date.parse(conf?.at ?? ""), ids = new Set((conf?.ids ?? []).map(String)), out = {}, dropped = [];
+  for (const [id, r] of Object.entries(roles ?? {})) {
+    const clash = r === "starter" ? !ids.has(id) : ids.has(id), n = Date.parse(atOf(id) ?? "");
+    if (conf?.kind === "confirmed" && clash && Number.isFinite(t) && Number.isFinite(n) && n < t) { dropped.push(id); continue; }
+    out[id] = r;
+  }
+  return { roles: out, dropped };
+}
+
 /** When each of those calls was made (its news entry's time, the newest when two name him): { id: at }. Pure. */
 export function newsFlipTimes(news, flips) {
   const out = {};

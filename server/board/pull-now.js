@@ -136,7 +136,7 @@ export function newestTime(text, field) {
 }
 
 const GOOD_RESULT = new Set(["pulled", "unchanged", "older", "no_board"]);
-export const resultWords = (r) => ({ pulled: "new board", unchanged: "no new board", older: "no new board", no_board: "no new board", failed: "failed", missing: "failed", not_published: "saved, site not updated", finished: "finished, board unknown", busy: "unknown", unknown: "unknown" })[r] ?? "unknown";
+export const resultWords = (r) => ({ pulled: "new board", unchanged: "no new board", older: "no new board", no_board: "no new board", failed: "failed", missing: "failed", not_published: "saved, site not updated", finished: "done", busy: "unknown", unknown: "unknown" })[r] ?? "unknown";
 /** " · automatic" for a pull the app ran by itself (server/pullnow/auto-pull.js), else "". Pure. */
 export const autoWords = (last) => (last?.auto ? " · automatic" : "");
 export const whereWords = (w) => (["desktop", "laptop", "cloud", "this computer"].includes(w) ? w : "where unknown");
@@ -322,8 +322,10 @@ function panelHtml(s) {
   out.push("<h5>Most recent pull</h5>");
   out.push(st.last ? kv("When", dayHtml(etStamp(st.last.atMs) ?? "unknown")) + kv("Where", esc(whereWords(st.last.where))) + kv("Result", esc(resultWords(st.last.result))) + (st.last.auto ? kv("Started by", esc(`the app itself: ${st.last.auto.label ?? "automatic pull"}`)) : "") + (st.last.why ? kv("Note", esc(st.last.why), "pnmiss") : "") : kv("When", "unknown", "pnmiss"));
   if (st.syncNotes?.length) { // files both computers changed, resolved when GitHub's data came down (Pull now's, the lineup check's and sync_down's): whose copy stayed and where the other is kept; newest first
-    out.push("<h5>Last sync</h5>");
-    for (const e of st.syncNotes) { out.push(kv("When", dayHtml(etStamp(e.atMs) ?? "unknown"))); for (const l of e.lines) out.push(`<div class="pnread">${esc(l)}</div>`); }
+    // one line, the newest sync only (Adam 4:57 PM 12-01: the file-by-file log was unreadable; rule R17); the files are the row's hover. A bring-down that did not happen stays visible, red (G62).
+    const e = st.syncNotes[0], miss = e.lines.filter((l) => /not brought down|refus/i.test(l)), files = e.lines.length - miss.length;
+    out.push("<h5>Last sync</h5>", `<div class="pnrow" title="${esc(e.lines.join("\n"))}"><span>${dayHtml(etStamp(e.atMs) ?? "unknown")}</span><b>${esc(files ? `${files} file${files === 1 ? "" : "s"} matched with the cloud` : "nothing to match")}</b></div>`);
+    for (const l of miss) out.push(`<div class="pnread pnmiss">${esc(l)}</div>`);
   }
   out.push("<h5>Running now</h5>");
   out.push(kv("This computer", run.local ? esc(`yes, since ${etClock(run.local.startedMs)}`) : s.running ? "yes, started here" : "no"));
@@ -369,7 +371,8 @@ export function badgeView(light) {
   const text = light.site ? `The lineup read has ${n} ${n === 1 ? "man" : "men"} Out that the board still plays: ${words}` : `${n} change${n === 1 ? "" : "s"} since your pull: ${words}`;
   const unread = (light.unknown ?? []).map((u) => u.source);
   const kept = changes.filter((c) => c.kept).map((c) => `${c.text}: ${c.kept}`); // an Out kept from a source no longer fresh says so
-  return { text, title: [`${text}. Press to pull.`, kept.length ? `Kept Outs: ${kept.join("; ")}.` : null, light.note ?? null, unread.length ? `Not read: ${unread.join(", ")}` : null].filter(Boolean).join(" ") };
+  const details = changes.filter((c) => c.detail).map((c) => `${c.text}: ${c.detail}`); // a change's men and figures (ownership moved)
+  return { text, title: [`${text}. Press to pull.`, kept.length ? `Kept Outs: ${kept.join("; ")}.` : null, details.length ? `${details.join("; ")}.` : null, light.note ?? null, unread.length ? `Not read: ${unread.join(", ")}` : null].filter(Boolean).join(" ") };
 }
 
 /**

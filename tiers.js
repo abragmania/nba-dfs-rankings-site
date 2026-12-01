@@ -42,6 +42,7 @@ import { withBenchFloors } from "./bench-floor.js";
 import { restrictionStep } from "./minutes-restriction.js";
 import { overNotes, benchOverNotes, fillNotes } from "./tier-notes.js"; // moved out unchanged, 12-01 (the 600-line ceiling)
 import { ownRoleFigure } from "./role-figures.js";
+import { plainFloored, startCapped, ownBenchFloored, benchFloored } from "./role-floors.js"; // moved out, 12-01 (the 600-line ceiling)
 
 export { shareOut, MINUTES_CAP, benchPlusBy, benchMean, BENCH_PLUS_MEAN, BENCH_PLUS_MIN_GAMES };
 
@@ -192,7 +193,7 @@ function planOnce({ flagged = false, benchFloors = null, men, rowsOf, games, out
   const fiveFigs = boxNote ? [] : men.filter((m) => m.in_five && m.lid && !(m.replaces ?? []).length).map((m) => roleFigure(rowsOf(m.lid) ?? [], "starter", null)).filter((r) => r.source === "role").map((r) => r.value);
   // the review of 11-18 (money): bench spots with no usable game (every game left out for a missing start flag) are no spots: each bench man keeps his own mean, as with no game on file
   const spots0 = boxNote ? null : spotsIn !== undefined ? spotsIn : spotsOf(games), spots = spots0 && spots0.games > 0 ? spots0 : null;
-  const c = { flagged, roleMeans, bpStd: benchPlusStd, ratio: benchPlusStd?.ratio ?? null, rowsOf, boxNote, since, teamGames, chartNeedsOutMost, outs: outs.map((o) => ({ ...o })), spots, unflagged: spots0?.unflagged ?? 0, medianStarter: quantile(fiveFigs, 0.5), unmatched: [], chartMen: [], chartFall: [], noLast: [], noRatio: [] };
+  const c = { flagged, roleMeans, bpStd: benchPlusStd, ratio: benchPlusStd?.ratio ?? null, rowsOf, boxNote, since, teamGames, chartNeedsOutMost, outs: outs.map((o) => ({ ...o })), spots, unflagged: spots0?.unflagged ?? 0, medianStarter: quantile(fiveFigs, 0.5), unmatched: [], chartMen: [], chartFall: [], noLast: [], noRatio: [], noLastStarts: [] };
   const xs = men.map((m) => manBase(m, c));
   for (const x of xs) if (benchFloors?.has(x.m.id) && x.tier === "starter") x.benchFloor = benchFloors.get(x.m.id); // tierPlan: his figure off the bench in this team view
   placeBench(xs, spots, c);
@@ -249,7 +250,7 @@ function manBase(m, c) {
   const tier = m.tier_force ?? (m.in_five ? "starter" : bp.ok ? "bench_plus" : "bench"), marked = m.tier_force !== undefined && m.tier_force !== null;
   const role = tier === "starter" ? "starter" : "bench";
   // Adam 3:38 PM 12-01 (through the lead): one method for every man, his own games in the role, else all his games moved by the league's ratio between the roles (role-figures.js); "ratio" reads as "role" below
-  const own = (r) => { const o = ownRoleFigure(rows, r, c.ratio); return o.source === "none" ? { value: null, n: 0, source: "none" } : { ...o, source: "role", how: o.source }; };
+  const own = (r) => { const o = ownRoleFigure(rows, r, c.ratio, r === "starter" ? m.last_starts : null); return o.source === "none" ? { value: null, n: 0, source: "none" } : { ...o, source: "role", how: o.source }; };
   let f = own(role);
   // his own figure off the bench, only on BENCH_PLUS_MIN_GAMES games there or the league ratio (never a mean of one or two games): a starter's floor (rule b) and a Bench+ man's figure
   const ob = own("bench"), obOk = ob.source === "role" && (ob.how === "ratio" || ob.n >= BENCH_PLUS_MIN_GAMES || (isNum(c.ratio?.value) && ob.nRole === ob.n)); // with the ratio on file, every game of his off the bench counts
@@ -268,7 +269,8 @@ function manBase(m, c) {
   else if (f.source === "none" && usable) f = { value: m.chart_usual, n: 0, source: "chart", degraded: true };
   // with no game of his, his chart's usual is his own figure in every role (so Bench+ and Bench stay in order, rule b)
   // code review 12-01, item 5 (G62): with no league ratio on file, a man whose role needs it is counted for the team's note
-  if (!isNum(c.ratio?.value) && !boxNote && rows.length && ((tier === "starter" && !rows.some((r) => r.started === true)) || (tier === "bench_plus" && ob.n < BENCH_PLUS_MIN_GAMES))) c.noRatio.push(m.name);
+  if (c.bpStd?.last_starts_problem && tier === "starter" && rows.filter((r) => r.started === true).length < BENCH_PLUS_MIN_GAMES) c.noLastStarts.push(m.name); // q7: last season's starts unread (G62)
+  if (!isNum(c.ratio?.value) && !boxNote && rows.length && ((tier === "starter" && !f.pooled && rows.filter((r) => r.started === true).length < BENCH_PLUS_MIN_GAMES) || (tier === "bench_plus" && ob.n < BENCH_PLUS_MIN_GAMES))) c.noRatio.push(m.name);
   const ownB = obOk ? ob : f.source === "chart" && !rows.length ? { ...f, how: "chart", words: `his depth chart's usual ${r1(f.value)} (no game this season)` } : null, bpOwn = tier === "starter" ? ownB : null;
   const blend = boxNote ? null : seasonBlend(rows.map((r) => r.min)), isProm = isPromoted(m, c.flagged); // a man promoted into the five: placed as if on the bench too (shadowOf); his figure is his own starter figure like any man's (12-01)
   return { m, rows, blend, offBlend: c.roleMeans ? null : blend, isProm, recent, returning, noFile, tier, role, f, bpOwn, ownB, sOwn: tier !== "starter" && rows.some((r) => r.started === true) ? own("starter") : null, noGames, tail, lastRole, chartOk, boxNote, teamGames, bp, marked }; // offBlend: the 3:11 PM 11-18 base, ROLE_MEANS_ON off
@@ -418,40 +420,6 @@ function starterFigure(x, c) {
   return benchFloored(x, ownBenchFloored(x, starterBase(x, c)));
 }
 
-/** The lead's 4:18 PM 12-01 ruling (Bench+ >= Bench, the spot rule of Adam 11-17 and 3:34 PM 11-18 kept): a Bench+ man never below the figure of the spot he would hold as a plain bench man (x.plainFig); his floor; said. */
-function plainFloored(x, r) {
-  const lo = x.plainFig;
-  if (!r || !isNum(lo) || !isNum(r.value) || r.value >= lo - EPS) return r;
-  return { ...r, value: lo, floorAt: lo, label: { ...r.label, bench_floor: r1(lo) }, words: `${r.words}; never less than he would get as a plain bench man (bench spot ${x.plainSpot}: ${r1(lo)}), so ${r1(lo)}` };
-}
-
-/**
- * The lead's 4:38 PM 12-01 ruling ("a man never gains minutes by being benched"): a bench or Bench+ man with starts this season (x.sOwn, his own starter figure) is capped at it, the spot floor under the
- * cap; a bench man with no start is unchanged (his spot's figure, Adam 11-17 and 3:34 PM 11-18). Also his floor when lowered; said. null stays null.
- */
-function startCapped(x, r) {
-  const hi = x.sOwn?.value;
-  if (!r || !isNum(hi) || !isNum(r.value) || r.value <= hi + EPS) return r;
-  return { ...r, value: hi, floorAt: isNum(r.floorAt) ? Math.min(r.floorAt, hi) : r.floorAt, label: { ...r.label, value: r1(hi), start_cap: r1(r.value) }, words: `${r.words}; never more than his own figure as a starter, ${r1(hi)} (${x.sOwn.words}): nobody gains minutes by being benched, so ${r1(hi)}` };
-}
-
-/** Rule b of the lead's 3:38 PM 12-01 note: his figure as a starter never below his own figure off the bench (x.bpOwn, the same method); also his trim floor; said. */
-function ownBenchFloored(x, r) {
-  // a starter the plan also places on the bench (the shadow placement, x.benchFig: a man moved into the five; Adam 4:02 PM 11-18) is never below that spot's figure either (code review 12-01, item 2:
-  // Starter >= Bench+ >= Bench for him); a regular starter has no bench place in the plan, so only his own figure off the bench floors him
-  const own = x.bpOwn?.value, spot = isNum(x.benchFig) && x.benchFig > 0 ? x.benchFig : null, lo = Math.max(isNum(own) ? own : -Infinity, isNum(spot) ? spot : -Infinity);
-  if (!isNum(lo) || !isNum(r.value) || r.value >= lo - EPS) return r;
-  const why = isNum(spot) && spot >= lo - EPS ? `the figure he would have off the bench, bench spot ${x.benchSpot} (${r1(spot)})` : `his own figure off the bench, ${x.bpOwn.how === "ratio" ? x.bpOwn.words : `${r1(lo)} (${x.bpOwn.words})`}`;
-  return { ...r, value: lo, floorAt: lo, label: { ...r.label, bench_floor: r1(lo) }, words: `${r.words}; never less than ${why}, so ${r1(lo)}` };
-}
-
-/** Adam 4:02 PM 11-18 (path sweep 11-20): a man moved into the five (movedIn) takes at least x.benchFloor, his figure off the bench in this team view (tierPlan), also his trim floor; said; missing stays missing. */
-function benchFloored(x, r) {
-  const lo = x.benchFloor;
-  if (!isNum(lo) || !isNum(r.value)) return r;
-  if (r.value >= lo - EPS) return { ...r, floorAt: Math.max(isNum(r.floorAt) ? r.floorAt : r.value, lo) };
-  return { ...r, value: lo, floorAt: lo, label: { ...r.label, bench_floor: r1(lo) }, words: `${r.words}; never less than he would get off the bench tonight: ${r1(lo)} (his figure there with the team fill), so ${r1(lo)}` };
-}
 
 function starterBase(x, c) {
   const { m, f } = x, bl = startingBlend(x);
@@ -460,9 +428,9 @@ function starterBase(x, c) {
   }
   if (f.source === "role") {
     const keep = f.value > MINUTES_CAP && f.how !== "ratio"; // only his own starter mean above 36 is kept past the cap
-    const noStarts = f.how === "ratio" && f.nRole === 0; // code review 12-01, item 5: a starter with no start keeps his "No starts" mark, saying how his figure is made
-    return { value: f.value, cap: keep ? f.value : MINUTES_CAP, source: "role", basis: (m.replaces ?? []).length ? "replaces" : "starter", n: f.n, ...(noStarts ? { mark: `his ${f.n} games off the bench moved by the league's ratio ${f.ratio.toFixed(2)}` } : {}), label: f.how === "ratio" ? { kind: "ratio", role: "starter", value: r1(f.value), n: f.n, ratio: f.ratio } : { kind: "starts", value: r1(f.value), n: f.n },
-      words: f.how === "ratio" ? `Starter: ${f.words}` : `Starter: mean ${r1(f.value)} over ${plural(f.n, "start")} this season${keep ? `, above ${MINUTES_CAP}: his own starter mean, so he keeps it` : ""}` };
+    const noStarts = (f.how === "ratio" || f.pooled) && f.nRole === 0; // code review 12-01, item 5: a starter with no start keeps his "No starts" mark, saying how his figure is made
+    return { value: f.value, cap: keep ? f.value : MINUTES_CAP, source: "role", basis: (m.replaces ?? []).length ? "replaces" : "starter", n: f.n, ...(noStarts ? { mark: f.pooled ? `his ${f.n} starts last season` : `his ${f.n} games off the bench moved by the league's ratio ${f.ratio.toFixed(2)}` } : {}), label: f.how === "ratio" ? { kind: "ratio", role: "starter", value: r1(f.value), n: f.n, ratio: f.ratio } : { kind: "starts", value: r1(f.value), n: f.n },
+      words: f.how === "ratio" || f.pooled ? `Starter: ${f.words}` : `Starter: mean ${r1(f.value)} over ${plural(f.n, "start")} this season${keep ? `, above ${MINUTES_CAP}: his own starter mean, so he keeps it` : ""}` };
   }
   const via = viaOf(x, c), tg = `TwoGun has ${isNum(m.tg) ? m.tg : "none"} (not used)`;
   if (via) return { value: via.v, cap: MINUTES_CAP, source: via.source, basis: via.source, n: 0, mark: via.mark, label: via.source === "replaces" ? { kind: "paired", value: r1(via.v), name: x.pair.out.name, pos: x.pair.pos } : { kind: "median", value: r1(via.v) }, words: `Starter, no starts this season: ${via.words}: ${r1(via.v)}; ${tg}` };
@@ -496,6 +464,9 @@ function benchPlusFigure(x) {
 }
 
 const stdFigure /* Q14 (Adam 3:52 PM 11-20): a Bench+ man with under BENCH_PLUS_MIN_GAMES games off the bench takes the one standard Bench+ figure, the league median of this season's Bench+ men; his floor */ = (x, std) => ({ value: std.value, cap: MINUTES_CAP, source: "standard", basis: "bench_plus_std", n: std.n, label: { kind: "std", value: r1(std.value), n: std.n }, words: `${prefixOf(x)}Bench+${x.marked ? `, ${markWord(x)}` : ""}: ${x.bp.words}, so the standard Bench+ figure ${r1(std.value)}: league median of ${std.n} Bench+ men` });
+/** The lead's 4:57 PM 12-01 ruling: a man with starts this season, on the bench (Bench+ or Bench), takes his own figure off the bench (x.ownB: 5+ games there, else his games by the league ratio); startCapped caps it. */
+const benchedOwn = (x) => ({ value: x.ownB.value, cap: MINUTES_CAP, source: "role", basis: x.tier, n: x.ownB.n, label: { kind: x.ownB.how === "ratio" ? "ratio" : "own", role: x.tier, value: r1(x.ownB.value), n: x.ownB.n },
+  words: `${prefixOf(x)}${tierWords[x.tier]}${x.marked ? `, ${markWord(x)}` : ""}: a man with starts this season, on his own figure off the bench, ${x.ownB.how === "ratio" ? x.ownB.words : `${r1(x.ownB.value)} (${x.ownB.words})`}${x.spot ? `; his bench spot ${x.spot} (${r1(x.spotFig)}) is his place in the order, not his figure` : ""}` });
 /** Whose mark forced his tier (m.tier_force_by): the lineup news's role call (Adam 9:30 AM 11-20) or his own. */
 const markWord = (x) => (x.m.tier_force_by === "news" ? "the lineup news's call" : "your mark");
 const prefixOf = (x) => (x.returning ? `${x.returning}; ` : x.noFile ? "last season's minutes are not on file, so he cannot be recognized as a returning rotation man; " : "");
@@ -522,7 +493,9 @@ function ownLabel(x) {
 function manFinish(x, c) {
   const { m, tier, role, rows } = x, ov = m.ov ?? {};
   // the lead's 3:38 PM 12-01 note: a Bench+ man on his own figure off the bench (role-figures.js; Q14's flat standard only with no game and no chart usual of his); a plain bench man on his spot (Adam 11-17, 3:34 PM 11-18)
-  const fig = (tier === "starter" ? starterFigure(x, c) : tier === "bench_plus" ? startCapped(x, plainFloored(x, (x.offBlend || x.ownB?.source === "role" ? benchPlusFigure(x) : x.f.source === "chart" ? ownFigure(x) : isNum(c.bpStd?.value) ? stdFigure(x, c.bpStd) : x.spot ? spotFigure(x, c) : null) ?? ownFigure(x))) : x.spot ? startCapped(x, spotFigure(x, c)) : null) ?? ownFigure(x);
+  // the lead's 4:57 PM 12-01 ruling: a benched man with starts of his own (Bench+ or Bench) takes his own figure off the bench, no spot and no spot floor, capped at his starter figure; with no
+  // start, Bench+ keeps the spot floor and Bench its spot (Adam 11-17, 3:34 PM 11-18)
+  const fig = (tier === "starter" ? starterFigure(x, c) : x.sOwn && x.ownB?.source === "role" ? startCapped(x, benchedOwn(x)) : tier === "bench_plus" ? startCapped(x, plainFloored(x, (x.offBlend || x.ownB?.source === "role" ? benchPlusFigure(x) : x.f.source === "chart" ? ownFigure(x) : isNum(c.bpStd?.value) ? stdFigure(x, c.bpStd) : x.spot ? spotFigure(x, c) : null) ?? ownFigure(x))) : x.spot ? startCapped(x, spotFigure(x, c)) : null) ?? ownFigure(x);
   let value = fig.value, cap = fig.cap, limited = false, words = fig.words, capped = 0;
   if (tier === "bench") words += x.marked ? `; Bench: ${markWord(x)}` : `; Bench: ${x.bp.words}`; // Adam 10:25 AM 11-18: why he is not Bench+
   const used = [], meta = ov.meta ?? {}, skipped = [], ovNow = {};
@@ -577,7 +550,8 @@ function flagOf(x, fig, value, overridden, ovCap) {
 /** The team's notes on the men and the bench spots (G62: every man the plan could not read is named). */
 function planNotes(c, xs, known) {
   const notes = [], { noLast, chartMen, chartFall, unmatched, spots, noRatio } = c, many = (n) => (n === 1 ? "man" : "men");
-  if (noRatio.length) notes.push(`No league ratio between a starter's and a bench man's minutes on file (${c.ratio?.missing ?? "none was sent with this team"}), so ${noRatio.length} ${many(noRatio.length)} use their own few games or the earlier stand-ins: ${noRatio.join(", ")}`);
+  if (c.noLastStarts.length) notes.push(`${c.bpStd.last_starts_problem}, so ${c.noLastStarts.length} ${many(c.noLastStarts.length)} with under 5 starts this season ${c.noLastStarts.length === 1 ? "is" : "are"} not pooled with last season's starts: ${c.noLastStarts.join(", ")}`);
+  if (noRatio.length) notes.push(`No league ratio between a starter's and a bench man's minutes on file (${c.ratio?.missing ?? "none was sent with this team"}), so ${noRatio.length} ${many(noRatio.length)} ${noRatio.length === 1 ? "uses his" : "use their"} own few games or the earlier stand-ins: ${noRatio.join(", ")}`);
   if (chartFall.length) notes.push(`${chartFall.length} ${many(chartFall.length)} with no figure of ours for ${chartFall.length === 1 ? "his" : "their"} role take${chartFall.length === 1 ? "s" : ""} the depth chart's usual (this season blended with last; Adam 1:44 PM 12-01): ${chartFall.join(", ")}`);
   if (noLast.length) notes.push(`${noLast.length} ${many(noLast.length)} Out for most of this season ha${noLast.length === 1 ? "s" : "ve"} no row in last season's totals, so cannot be recognized as returning: ${noLast.join(", ")}`);
   if (chartMen.length) notes.push(`${chartMen.length} ${many(chartMen.length)} with no game this season take${chartMen.length === 1 ? "s" : ""} their depth chart's usual instead of TwoGun's: ${chartMen.join(", ")}`);
