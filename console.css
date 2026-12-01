@@ -39,7 +39,7 @@ body.console-on .games,body.console-on main.work,body.console-on #dropnote{displ
   .note{margin:0.625rem 0 0.75rem;color:var(--mu);font-size:0.8125rem}
   .cfoot{margin:0.75rem 0 0;padding:0.5rem 0.125rem 0;border-top:1px solid var(--ln);color:var(--mu);font-size:0.78125rem;line-height:1.5} /* a failed refresh of the inputs, at the page's foot (console.js readFootHtml, G64) */
   /* the table column is exactly the table's width (--tw, the row tracks below); the side column takes the rest */
-  .wrap{--wm:4rem;--wd:4rem;--ws:2.25rem;--wo:2.75rem;--wb:9rem;--wp:10.5rem;
+  .wrap{--wm:4rem;--wd:4rem;--ws:2.25rem;--wo:2.75rem;--wb:9rem;--wp:12.75rem;
     --tw:calc(2.25rem + var(--wp) + 3.75rem + var(--wm) + var(--wd) + 3.25rem + 3.5rem + 3rem + 3.25rem + 3.5rem + 3.5rem + var(--wb) + var(--ws) + 2.125rem + var(--wo) + 14 * var(--cg) + 1.5rem + 0.125rem);
     display:grid;grid-template-columns:var(--tw) minmax(22.5rem,1fr);gap:1rem;align-items:start}
   .wrap.mk-m{--wm:8rem}.wrap.mk-d{--wd:8rem}.wrap.mk-r{--ws:6.5rem}.wrap.mk-o{--wo:5.75rem} /* a column widens for its undo chips only on a team that has one */
