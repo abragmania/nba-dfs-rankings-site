@@ -10,12 +10,12 @@ import { EPS, buildBound } from "./bound.js";
 import { readExposure, countLimits, limitStart, buildLimited } from "./exposure.js";
 import { fastLineup, checkFastLineup, jitter, seededRandom } from "./fast-search.js";
 import { isNum, byIdOrder, buildContext, baseState, canFinish, solve } from "./exact-search.js"; // the exact search, split out (global rule: files over 600 lines)
-import { outFor } from "../board/figures.js";
+import { outFor, OUT_WHY, UNKNOWN_WHY } from "../board/figures.js";
 import { readOwnRules, ruleCounts, ruleMet, ruleWords, noFigureNote, liftForHeld } from "../board/own-rules.js";
 
 const N = SLOTS.length;
-/** The reason a man not playing is in the skipped list. */
-export const OUT_WHY = "Out";
+/** The reasons a man not playing, or whose playing is not known, is in the skipped list: one copy in board/figures.js, which the page's skipped words read too (card-row.js skippedWords). */
+export { OUT_WHY, UNKNOWN_WHY };
 /** The note when every man this run may use (pool and locked or pinned men) is from one game. */
 export const ONE_GAME_NOTE = "Every player this run can use is from one game; DraftKings needs players from at least two games.";
 /** Search steps allowed per lineup before the run stops and says the lineup is not proven best; settings.maxSteps overrides. */
@@ -117,8 +117,7 @@ function readSettings(mode, settings, slateTeams, slateGames) {
 /** A man our minutes engine has not playing (our own injury feeds: figures.js outFor; TwoGun's status is never read, Adam 11-19), unless he put him In himself; his own Out always holds. Whatever his projection, the
  *  pool never holds him (RULES R4); a man the caller locks, hand-picks or pins is its explicit choice and is named in the run's note instead. */
 export const isNotPlaying = (p) => outFor(p, { engine: true });
-/** A man whose playing is not known (minutes/board.js applyOurs play_unknown: no engine row, or no feed of ours can judge his team): never in the pool unless he put him In (review 11-19, money). */
-export const UNKNOWN_WHY = "whether he plays is not known";
+/** A man whose playing is not known (minutes/board.js applyOurs play_unknown: no engine row, or no feed of ours can judge his team): never in the pool unless he put him In (review 11-19, money); skipped with UNKNOWN_WHY. */
 const playUnknown = (p) => p?.play_unknown === true && p?.his !== "in";
 
 /** What a man lacks for this run, as phrases ("no salary"); empty when he is eligible. */

@@ -74,7 +74,7 @@ export function createPhone(ctx) {
       else if (d.phStep) stepCount(Number(d.phStep));
       else if (d.phMore) { open[d.phMore] = !open[d.phMore]; drawn.build = ""; schedule(); }
       else if (t.hasAttribute("data-ph-clearwork")) $("opt")?.querySelector('[data-op="clearwork"]')?.click(); // the panel's own Clear lineup
-      else if (t.hasAttribute("data-ph-clearf")) $("clearF")?.click(); // the board's own Clear filters
+      else if (t.hasAttribute("data-ph-clearf")) { $("clearF")?.click(); if (S.poolView !== "in") document.querySelector('#phChips [data-pview="in"]')?.click(); } // the board's own Clear filters, then its own In (Clear filters keeps the view)
     });
   }
 

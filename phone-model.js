@@ -4,8 +4,9 @@
 import { esc, money } from "./board-util.js";
 import { totals } from "./card-row.js";
 
-/** Under this width the board is the phone view (phone.js); at 600 and up nothing changes. */
-export const PHONE_QUERY = "(max-width:599px)";
+/** Under this width the board is the phone view (phone.js); at 600 and up nothing changes, except a touch screen under 500 px tall (a phone turned on its side, 844 x 390), which keeps the phone
+ *  view and its bottom tabs (walk-through 12-01, item 3). */
+export const PHONE_QUERY = "(max-width:599px), (pointer:coarse) and (max-height:500px)";
 /** The sort chips: the table column key each one sorts on (the desktop's own data-sort) and its label. */
 export const SORT_CHIPS = Object.freeze([["projection", "Proj"], ["value", "Val"], ["proj_own", "Own"], ["salary", "Salary"]]);
 /** The position chips: the desktop's tab values (board.js TABS). */
@@ -43,7 +44,7 @@ export function lineupFigures(men) {
   return {
     salary: t.salary == null ? dashOf("a man's salary is missing") : esc(money(t.salary)),
     projection: t.projection == null ? dashOf("a man's projection is missing") : `${esc(t.projection.toFixed(1))} pts`,
-    own: t.own == null ? dashOf("a man's ownership is missing") : `Own ${esc(Math.round(t.own))}%`,
+    own: t.own == null ? dashOf("a man's ownership is missing") : `Own ${esc(Math.round(t.own))}% total`,
   };
 }
 
@@ -53,10 +54,10 @@ export function slotView(slot, p, when = () => null) {
   return { slot, stale: false, id: p.dk_id, name: shortName(p.name), matchup: matchupText(p), tip: p.tip ? when(p.tip) : null, sal: salText(p), proj: projText(p), own: ownText(p), val: valText(p) };
 }
 
-/** The sort chip's state against the page's sort { key, dir }: lit, with an arrow (down = high to low). */
+/** The sort chip's state against the page's sort { key, dir }: lit, with an arrow (▼ = high to low, ▲ = low to high). */
 export function sortChip(sort, key) {
   const on = sort?.key === key;
-  return { on, arrow: on ? (sort.dir < 0 ? "▾" : "▴") : "" };
+  return { on, arrow: on ? (sort.dir < 0 ? "▼" : "▲") : "" };
 }
 
 /** The Locked or Excluded men as chips: the first `max` (or all when open) with their names, and how many more. ids: his saved picks; a man not on the slate is left out and counted in `gone`. */
@@ -74,6 +75,18 @@ export function hiddenFilters(f) {
   if (f?.game) w.push("one game");
   if (f?.minSal !== "" && f?.minSal != null || f?.maxSal !== "" && f?.maxSal != null) w.push("a salary range");
   return w;
+}
+
+/** Every filter narrowing the Players list but the search (its box shows it) and the default All / In: the position, Out or All, then the wider screen's filters; [] with none. f: the board's state. */
+export function filterWords(f) {
+  return [...(f?.tab && f.tab !== "ALL" ? [f.tab] : []), ...(f?.poolView === "out" ? ["Out"] : f?.poolView === "all" ? ["In and Out"] : []), ...hiddenFilters(f)];
+}
+
+/** How many of a built lineup's men have no row the build answered with (an entry with no build at all, or a man missing from its rows), so the Build screen shows them with the
+ *  board's current figures and says so on the lineup, never silently (G62). e: a lineups-tab.js entriesOf build entry { ids, b }. Pure. */
+export function notKeptOf(e) {
+  const kept = new Set((e?.b?.lineups ?? []).flatMap((l) => (l.men ?? []).map((m) => String(m?.dk_id))));
+  return (e?.ids ?? []).filter((id) => !kept.has(String(id))).length;
 }
 
 /** The card header's game line from the slate's game for his team: "7:00 PM ET · O/U 218.5 · DET -2.5". A missing figure is a dash, never blank (G62); null with no game. */

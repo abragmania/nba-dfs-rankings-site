@@ -157,24 +157,10 @@ export function cloudState(runs, nowMs) {
   return { cloud: "running", cloudDetail: r.status === "in_progress" ? "running" : "queued", cloudStartedMs: started };
 }
 
-/** The newest completed run of the cloud job as the lastRun input of cloudLast: { doneMs, createdMs, conclusion, id (when the run had one) } or null. Callers map their shape first. Pure. */
+/** The newest completed run of the cloud job, the run input of cloud-run.js cloudEntries: { doneMs, createdMs, conclusion, id (when the run had one) } or null. Callers map their shape first. Pure. */
 export function newestDone(runs) {
   const done = (runs ?? []).filter((r) => r?.status === "completed" && Number.isFinite(r.doneMs)).sort((a, b) => b.doneMs - a.doneMs)[0];
   return done ? { doneMs: done.doneMs, createdMs: done.createdMs, conclusion: done.conclusion ?? null, ...(done.id !== undefined && done.id !== null ? { id: done.id } : {}) } : null; // id: the site reads that run's steps (site-pull.js)
-}
-
-/**
- * The cloud's most recent pull entry: the newest finished run's end, with its result: a failed run is "failed"; otherwise the last-read record's status
- * when that read happened during the run, else "unknown". A read outside every run (a later run still going, or no run list) is its own entry; the newest
- * entry wins. Null when neither is known. Pure.
- */
-export function cloudLast({ run = null, read = null }) {
-  const readOk = Boolean(read) && Number.isFinite(read.readMs);
-  const entries = [];
-  const within = run && readOk && Number.isFinite(run.createdMs) && Number.isFinite(run.doneMs) && read.readMs >= run.createdMs && read.readMs <= run.doneMs;
-  if (run && Number.isFinite(run.doneMs)) entries.push({ atMs: run.doneMs, where: "cloud", result: run.conclusion === "failure" ? "failed" : within ? read.status ?? "unknown" : "unknown" });
-  if (readOk && !within) entries.push({ atMs: read.readMs, where: "cloud", result: read.status ?? "unknown" }); // a read outside any listed run (one still running, or older)
-  return entries.sort((a, b) => b.atMs - a.atMs)[0] ?? null;
 }
 
 /**
@@ -193,7 +179,7 @@ export function buildSources({ slateName = null, slate = null, entry = null, bbm
     row("TwoGun board", twogunStamp(a.board_updated, refMs)),
     row("TwoGun injuries", twogunStamp(a.injury_report, refMs)),
     row("Projected ownership", hasOwn ? twogunStamp(ownRaw, refMs) : null, null),
-    row("Newest saved pull", etStamp(Date.parse(a.pull_started))),
+    { ...row("Newest saved pull", etStamp(Date.parse(a.pull_started))), atMs: Date.parse(a.pull_started) }, // atMs: the phone's collapsed bar says "pulled 11:14 AM" from it (pulledWords)
   ];
   // Phase 2 (Adam's public-sources order, go 11-30): slate.json's sentence when a part fell back to TwoGun (DraftKings' or ESPN's read not usable), else its note on men on one side only.
   const pub = [slate?.sources?.fallback, slate?.sources?.public_note].find((t) => typeof t === "string" && t);
@@ -214,7 +200,7 @@ export function buildSources({ slateName = null, slate = null, entry = null, bbm
     if (Array.isArray(entry.pulls)) rows.push({ label: "Pulls saved for this slate", text: String(entry.pulls.length), note: null });
     for (const item of entry.missing ?? []) rows.push({ label: item, text: null, note: "not pulled yet", group: "later" });
   }
-  return rows.map((r) => ({ label: r.label, text: r.text, note: r.text ? r.note : r.note ?? none, ...(r.group ? { group: r.group } : {}) }));
+  return rows.map((r) => ({ label: r.label, text: r.text, note: r.text ? r.note : r.note ?? none, ...(r.group ? { group: r.group } : {}), ...(Number.isFinite(r.atMs) ? { atMs: r.atMs } : {}) }));
 }
 
 /** Whether a pull is running anywhere we can see, and why, from the module's state. { busy, why }. Pure. */
@@ -260,7 +246,22 @@ export function ageWords(ms) {
   return `${h} h${r ? ` ${r} min` : ""} ago`;
 }
 
-const shortReason = (t) => { const x = String(t ?? "").replace(/\s+/g, " ").trim().replace(/\.+$/, ""); const c = x.charAt(0).toUpperCase() + x.slice(1); return c.length > FRESH_REASON_MAX ? `${c.slice(0, FRESH_REASON_MAX - 1).trimEnd()}…` : c; };
+/** A reason short enough for the one-line tag: whole when it fits; else cut at its last clause end (", " "; " " (") that leaves at least half the room, so it reads whole
+ *  ("No TwoGun sign-in is saved on this machine", walk-through 12-01, item 5); else cut with "…". The whole reason stays in the tag's title and the dropdown. Pure. */
+export function shortReason(t) {
+  const x = String(t ?? "").replace(/\s+/g, " ").trim().replace(/\.+$/, ""), c = x.charAt(0).toUpperCase() + x.slice(1);
+  if (c.length <= FRESH_REASON_MAX) return c;
+  const ends = [...c.slice(0, FRESH_REASON_MAX + 1).matchAll(/[,;] | \(/g)].map((m) => m.index).filter((i) => i >= FRESH_REASON_MAX / 2);
+  return ends.length ? c.slice(0, ends.at(-1)) : `${c.slice(0, FRESH_REASON_MAX - 1).trimEnd()}…`;
+}
+
+/** " · pulled 11:14 AM": the newest saved pull's time (the status's "Newest saved pull" row), for the phone's collapsed bar in every state but green, whose words already carry a time; "" when none is known. Pure. */
+export function pulledWords(st, nowMs = Date.now()) {
+  const ms = (st?.sources ?? []).find((r) => r?.label === "Newest saved pull")?.atMs;
+  if (!Number.isFinite(ms)) return "";
+  const t = (nowMs - ms >= 24 * 3_600_000 ? etStamp(ms) : etClock(ms))?.replace(/ ET$/, "");
+  return t ? ` · pulled ${t}` : "";
+}
 
 /**
  * The freshness tag from the pull status: { level: "green" | "amber" | "red" | "busy" | "unk", text, title, cls }. Red: any step failed (the last pull's result or note,
@@ -345,8 +346,8 @@ function panelHtml(s) {
 
 /** The status summary line and, when open, its panel. Always drawn (its box is reserved), so a header redraw keeps it. Pure. */
 export function statHtml(s) {
-  const f = freshnessOf(s), v = { summary: f.text, title: f.title, cls: f.cls };
-  return `<span id="pullNowStat" class="pnstat${v.cls ? ` ${v.cls}` : ""}"><button type="button" class="pnsum" data-pn-toggle aria-expanded="${s.open ? "true" : "false"}"${v.title ? ` title="${esc(v.title)}"` : ""}><i class="pndot"></i><span class="pnsumtext">${dayHtml(v.summary)}</span>${anyAmber(footSectionsOf(s)) ? '<i class="pnwarn" title="A section under Details needs a look"></i>' : ""}<span class="pncaret"></span></button>${s.open ? panelHtml(s) : ""}</span>`;
+  const f = freshnessOf(s), v = { summary: f.text, title: f.title, cls: f.cls }, at = f.level === "green" ? "" : pulledWords(s.status, s.nowMs || Date.now()); // at: shown on the phone only (phone.css .pnat)
+  return `<span id="pullNowStat" class="pnstat${v.cls ? ` ${v.cls}` : ""}"><button type="button" class="pnsum" data-pn-toggle aria-expanded="${s.open ? "true" : "false"}"${v.title ? ` title="${esc(v.title)}"` : ""}><i class="pndot"></i><span class="pnsumtext">${dayHtml(v.summary)}${at ? `<span class="pnat">${esc(at)}</span>` : ""}</span>${anyAmber(footSectionsOf(s)) ? '<i class="pnwarn" title="A section under Details needs a look"></i>' : ""}<span class="pncaret"></span></button>${s.open ? panelHtml(s) : ""}</span>`;
 }
 
 /** The Pull now button's extra class from the tag: " fa" (amber outline) or " fr" (red outline), else "". Pure. */
@@ -406,6 +407,10 @@ export function lineHtml(s) {
 /** Whether the board should take the new numbers in place: only when the run says new numbers landed. Pure. */
 export const shouldReload = (r) => r?.state === "pulled" || Boolean(r?.news?.applied?.length || r?.news?.reversed?.length); // news that moved a number on an unchanged board reaches the page too
 const CALM = new Set(["pulled", "unchanged", "older", "no_board", "saved"]); // the line's plain colour; anything else is red
+/** The press's first words when the status says no TwoGun sign-in is saved here (status.js signIn): the run still reads the injury report and the lineup pages, which need none. */
+export const NO_SIGN_IN_LINE = "Not pulled: no TwoGun sign-in is saved on this machine. Still reading the injury report and lineup news…";
+/** The press's words before its answer: NO_SIGN_IN_LINE only on the app (no runner) when the status says no sign-in is saved and no refusal is due (a refused press runs nothing, so it reads nothing); else null. Pure. */
+export const earlyLine = (status, runner = null) => (!runner && status?.signIn === false && !status?.pressRefusal ? NO_SIGN_IN_LINE : null);
 
 /**
  * Wires the button. deps: { doc, now, every, stop, reload() (the board's in-page refresh), runner (the site's, when set: site-src/site-pull.js;
@@ -482,7 +487,9 @@ export function createPullNow({ doc = globalThis.document, now = Date.now, every
   async function press() {
     if (s.running || busyOf(s).busy) return;
     s.running = true; s.startedMs = now(); s.label = runner?.label ?? "Pulling…";
-    draw();
+    drawStat(); // the summary says "Pulling…" from the press, not from the next status read
+    const early = earlyLine(s.status, runner);
+    if (early) show(early, "bad"); // said at once, not after the run's other reads (walk-through 12-01, item 5); the run's own line replaces it
     timer = every?.(draw, 1000) ?? null;
     let result;
     try {
@@ -494,7 +501,7 @@ export function createPullNow({ doc = globalThis.document, now = Date.now, every
       if (timer !== null) stop?.(timer);
       timer = null;
       if (s.status?.running) s.status = { ...s.status, running: { ...s.status.running, local: null, cloud: s.status.running.cloud === "running" ? "idle" : s.status.running.cloud } }; // this run is over; the read below says what else runs
-      draw();
+      drawStat(); // the summary's "Pulling… don't press" ends with the answer, not at the next status read (walk-through 12-01, item 5)
     }
     s.lineAtMs = now(); s.lineKind = result.state; // when and of what kind this press's words were: a later good pull (or, for "saved", a publish) ends their red (freshnessOf)
     show(result.line, CALM.has(result.state) ? "" : "bad", runner?.actions?.(result) ?? []);

@@ -25,21 +25,25 @@ export function pickRowsHtml(picks, byId, open = {}) {
 /** The note when hand-picked men sit in the working lineup: Build keeps them in every lineup though this screen does not list them (G62). A Clear button is the panel's own (phone.js clicks it). */
 export const handNoteHtml = (n) => (n > 0 ? `<div class="ph-hand">${n} hand-picked ${n === 1 ? "man is" : "men are"} kept in every lineup (from the Player list on a wider screen). <button type="button" data-ph-clearwork>Clear</button></div>` : "");
 
-function slotHtml(slot, p, colourOf, locked, when, from) {
+/** live: the board's rows now (a Map by dk_id) when the men carry their figures as built: whether a man is Out, or off the board, is read there; null reads the man himself. */
+function slotHtml(slot, p0, colourOf, locked, when, from, live = null) {
+  const p = p0 && !p0.stale && live && !live.has(p0.dk_id) ? { ...p0, stale: true } : p0;
   const v = slotView(slot, p, when);
   if (v.stale) return `<div class="ph-slot stale"><span class="ph-sp">${esc(slot)}</span><span class="ph-sn"><span class="ph-l1"><b class="ph-nm">${esc(v.name)}</b><span class="ph-tm">${esc(v.matchup)}</span></span></span></div>`;
-  const c = colourOf(p.team), out = isOutNow(p);
+  const c = colourOf(p.team), out = isOutNow(live?.get(p.dk_id) ?? p);
   return `<button type="button" class="ph-slot${locked.has(p.dk_id) ? " lk" : ""}${out ? " out" : ""}" data-dk-id="${esc(p.dk_id)}" data-ph-from="${esc(from)}" style="--t1:${c.t1}"><span class="ph-sp">${esc(slot)}</span><span class="ph-sn">`
     + `<span class="ph-l1"><b class="ph-nm">${esc(v.name)}</b>${out ? `<i class="ph-out">OUT</i>` : ""}<span class="ph-tm">${esc(v.matchup)}</span><span class="ph-sal">${v.sal}</span></span>`
     + `<span class="ph-l2"><span>Proj <b>${v.proj}</b></span><span>Own <b>${v.own}</b></span><span>Val <b class="val">${v.val}</b></span></span></span></button>`;
 }
 
-/** One built lineup: { n, mode, men } (men seated, SLOTS order). */
-export function lineupHtml(l, { colourOf, locked = new Set(), when = () => null }) {
-  const f = lineupFigures(l.men), bad = unavailableMen(l.men);
+/** One built lineup: { n, mode, men, notKept } (men seated, SLOTS order, each with his figures as built; notKept: how many show the board's current figures instead). live: the board's rows now, for the Out banner and tags (as the Lineups tab's card reads them), or null. */
+export function lineupHtml(l, { colourOf, locked = new Set(), when = () => null, live = null }) {
+  const now = live ? l.men.map((p) => (p && !p.stale ? live.get(p.dk_id) ?? { dk_id: p.dk_id, stale: true, name: p.name } : p)) : l.men;
+  const f = lineupFigures(l.men), bad = unavailableMen(now);
   return `<div class="ph-lu"><div class="ph-luh"><b class="ph-lun">#${esc(l.n)} ${esc(l.mode)}</b><span>${f.salary}</span><span>${f.projection}</span><span class="ph-luo">${f.own}</span></div>`
     + (bad.length ? `<div class="ph-bad">${bad.map((b) => esc(unavailableLabel(b))).join(" · ")}</div>` : "")
-    + l.men.map((p, i) => slotHtml(SLOTS[i], p, colourOf, locked, when, `Lineup #${l.n} · slot ${SLOTS[i]}`)).join("") + `</div>`;
+    + (l.notKept ? `<div class="ph-cur">${l.notKept >= l.men.length ? "Figures are the board's current ones (built figures not kept)" : `${l.notKept} ${l.notKept === 1 ? "man shows" : "men show"} the board's current figures (built figures not kept)`}</div>` : "") // G62: never a silent mix (phone-draw.js notKeptOf)
+    + l.men.map((p, i) => slotHtml(SLOTS[i], p, colourOf, locked, when, `Lineup #${l.n} · slot ${SLOTS[i]}`, live)).join("") + `</div>`;
 }
 
 /** The "Built lineups" block: a heading with the count, then every lineup; a line saying none when there are none. */

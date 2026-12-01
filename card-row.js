@@ -5,7 +5,7 @@
 // A missing figure is the board's dash with a reason, never zero (RULES R1). Pure: no DOM, tested in node.
 import { esc, money, dec1, logo, statusBadge, restDot } from "./board-util.js";
 import { SALARY_CAP } from "./slots.js";
-import { outFor } from "./figures.js";
+import { outFor, OUT_WHY, UNKNOWN_WHY } from "./figures.js";
 
 /** A lineup's totals from the slate's current figures; each is null when any man (or his figure) is missing (RULES R1). */
 export function totals(men) {
@@ -57,6 +57,15 @@ export const shortName = (name) => { const t = String(name ?? "").trim().split(/
 
 /** A note's list of men as card links; a man with no dk_id or no name stays plain text. */
 export const nameLinks = (men) => men.map((p) => (p.dk_id != null && p.name ? nameLink(p, "il") : esc(p.name ?? p.dk_id))).join(", ");
+
+/** The "N men skipped" button's few words of why, counted by the optimizer's reasons (figures.js OUT_WHY and UNKNOWN_WHY); every other reason (a missing figure, no DraftKings id) is
+ *  "other (see list)", the list it opens naming each: "25 men skipped: 23 Out, 2 other (see list)". Pure. */
+export function skippedWords(skipped) {
+  const n = skipped.length, by = { out: 0, unknown: 0, other: 0 };
+  for (const s of skipped) by[s?.why === OUT_WHY ? "out" : s?.why === UNKNOWN_WHY ? "unknown" : "other"]++;
+  const parts = [[by.out, "Out"], [by.unknown, "playing unknown"], [by.other, "other (see list)"]].filter(([k]) => k).map(([k, w]) => `${k} ${w}`);
+  return `${n} ${n === 1 ? "man" : "men"} skipped: ${parts.join(", ")}`;
+}
 
 /** The list a "men skipped" note opens; a man with a dk_id is a card link. */
 export function skippedList(skipped) {

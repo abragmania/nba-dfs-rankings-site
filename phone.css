@@ -1,6 +1,8 @@
 /* The phone view (Adam picked design C, 3:01 PM 11-30): everything here applies only while phone.js has put body.phone on the page, under 600 px wide; the rules before the
    body.phone ones only hide what phone.js makes. G71: sizes in rem off the 16px root board.css gives under 900 px; a thumb target is 2.75rem (44 px) or more. */
 #phone,#phTabs{display:none}
+.top .pnat{display:none} /* the pull time in a problem or busy summary: the phone's collapsed bar only (walk-through 12-01, item 4) */
+html:has(body.phone){font-size:16px} /* a phone on its side (844 x 390 and wider) keeps the phone view's 16px root (G71: the phone view is its own) */
 
 /* ---------- the page ---------- */
 body.phone{display:flex;flex-direction:column;padding:0 0.75rem calc(4.5rem + env(safe-area-inset-bottom));background-image:none}
@@ -27,6 +29,9 @@ body.phone .top .pnstat{grid-column:1 / -1;grid-row:3;position:static;justify-se
 body.phone .top:has(.pnstat.fred) .pnstat{justify-self:stretch} /* a failed pull's long sentence gets the full width */
 body.phone .top:has(.pnstat.fred) .pnsum{width:100%;justify-content:space-between;text-align:left}
 body.phone .top .pnsum{min-height:2.5rem;font-size:0.8125rem;white-space:normal;text-align:left}
+body.phone .top .pnat{display:inline;font-weight:500;white-space:nowrap}
+body.phone .top .pnsumtext{flex:1 1 auto} /* the words start at the dot, at any width (a phone on its side too) */
+body.phone .top .pnsecs{white-space:normal} /* a section's summary (the source not read, named) wraps rather than cut */
 body.phone .top .pnline{grid-column:1 / -1;grid-row:4;font-size:0.75rem}
 body.phone .top .pnpanel{left:0;right:0;width:auto;max-width:none;top:calc(100% + 0.25rem);z-index:20}
 
@@ -74,6 +79,7 @@ body.phone #opt .actnote .sk{min-height:2.75rem}
 .ph-luh{display:flex;justify-content:space-between;align-items:baseline;gap:0.5rem;padding:0.625rem 0.625rem;border-bottom:1px solid var(--ln);font-size:0.8125rem;font-weight:700;white-space:nowrap}
 .ph-luh .ph-lun{color:var(--am)}.ph-luh .ph-luo{color:var(--mu);font-weight:500}
 .ph-bad{padding:0.375rem 0.625rem;color:var(--rd);font-size:0.75rem;border-bottom:1px solid var(--ln);white-space:normal}
+.ph-cur{padding:0.375rem 0.625rem;color:var(--am);font-size:0.75rem;border-bottom:1px solid var(--ln);white-space:normal}
 .ph-slot{display:flex;align-items:flex-start;gap:0.625rem;width:100%;min-height:3.5rem;padding:0.5rem 0.625rem;border:0;border-bottom:1px solid #18181c;background:none;color:var(--tx);text-align:left;font:inherit}
 .ph-slot:last-child{border-bottom:0}
 .ph-slot.lk{background:color-mix(in srgb,var(--gr) 8%,transparent)}
@@ -94,14 +100,18 @@ body.phone #opt .actnote .sk{min-height:2.75rem}
 /* ---------- the Players screen ---------- */
 .ph-search{display:block;width:100%;min-height:2.75rem;margin:0.5rem 0;padding:0 0.75rem;background:var(--p);border:1px solid var(--ln);font-size:1rem}
 .ph-search:focus{outline:none;border-color:var(--am)}
-.ph-chips{display:flex;align-items:center;gap:0.375rem;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:0 -0.75rem;padding:0.125rem 0.75rem}
-.ph-chips::-webkit-scrollbar{display:none}
+/* the chips wrap in their groups (sort; positions; In / Out / All), never off the screen's edge (walk-through 12-01, item 1) */
+.ph-chips{display:grid;gap:0.375rem;max-width:36rem}
+.ph-crow{display:flex;flex-wrap:wrap;align-items:center;gap:0.375rem}
+.ph-pos{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:0.25rem}
+.ph-views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0.25rem}
 .ph-lab{flex:none;color:var(--mu);font-size:0.8125rem;margin-right:0.125rem}
-.ph-div{flex:none;width:1px;height:1.75rem;background:var(--ln);margin:0 0.25rem}
-.ph-c{flex:none;min-height:2.75rem;min-width:2.75rem;padding:0 0.875rem;border:1px solid var(--ln);background:var(--p);color:var(--mu);font-weight:700;font-size:0.875rem}
+.ph-c{flex:none;min-height:2.75rem;min-width:2.75rem;padding:0 0.75rem;border:1px solid var(--ln);background:var(--p);color:var(--mu);font-weight:700;font-size:0.875rem;white-space:nowrap}
+.ph-pos .ph-c,.ph-views .ph-c{min-width:0;padding:0 0.25rem}
 .ph-c.on{background:var(--am);border-color:var(--am);color:#000}
-.ph-count{margin:0.5rem 0 0.25rem;color:var(--dim);font-size:0.75rem;white-space:normal}
-.ph-count button{min-height:2.5rem;padding:0 0.75rem;margin-left:0.25rem;background:none;border:1px solid var(--am);color:var(--am);font-weight:700}
+.ph-count{display:flex;flex-wrap:wrap;align-items:center;gap:0.25rem 0.75rem;margin:0.5rem 0 0.25rem;color:var(--dim);font-size:0.75rem;white-space:normal}
+.ph-fline{display:inline-flex;align-items:center;gap:0.5rem;color:var(--am);font-weight:700}
+.ph-count button{min-height:2.5rem;padding:0 0.75rem;background:none;border:1px solid var(--am);color:var(--am);font-weight:700}
 .ph-pr{display:grid;grid-template-columns:minmax(0,1fr) 2.75rem 2.75rem;align-items:center;border-bottom:1px solid var(--ln);content-visibility:auto;contain-intrinsic-size:auto 5.75rem}
 .ph-pr.lk{background:color-mix(in srgb,var(--gr) 7%,transparent)}
 .ph-pr.ex .ph-nm{text-decoration:line-through}.ph-pr.ex .ph-main{opacity:.45}
@@ -146,6 +156,18 @@ body.phone :is(#lineups,#console,#log) :is(button,input):not(.pn,.nm,.ca-tm){min
 body.phone .top .pnsum{min-height:2.75rem}
 /* Console: a row is two lines, time, tag and team first, then the news wrapped under them */
 body.phone #console .ca-list{overflow-x:visible}
+/* the team card: the sync line, Undo, Redo and the help on their own wrapping row; the Starting five head wraps, so no chip is cut (walk-through 12-01, item 2) */
+body.phone #console .thead .acts{flex:1 1 100%;justify-content:flex-start}
+body.phone #console .thead .acts .sync{flex:1 1 100%;white-space:normal}
+body.phone #console .cn h3{flex-wrap:wrap;white-space:normal;row-gap:0.25rem}
+body.phone #console .cn h3 em{flex:none;overflow:visible}
+body.phone #console .cn h3 em.n{flex:1 1 auto;min-width:0;white-space:normal}
+/* a man's row: Salary, Value and the two Avg Min figures were all placed on the projection's cell and drew over it; each gets its own labelled place (found by the 12-01 walk-through's console screen) */
+body.phone #console .row:has(>.sal){grid-template-areas:"ps who pj" "ps m d" "ps tgm tgp" "ps sal val" "ps avs avl" "ps why why" "ps s o"}
+body.phone #console .row>.sal{grid-area:sal;text-align:left}body.phone #console .row>.val{grid-area:val}
+body.phone #console .row>.avs{grid-area:avs;text-align:left}body.phone #console .row>.avl{grid-area:avl}
+body.phone #console .row>:is(.sal,.val,.avs,.avl)::before{color:var(--mu);font-weight:400;margin-right:0.375rem}
+body.phone #console .row>.sal::before{content:"Salary"}body.phone #console .row>.val::before{content:"Value"}body.phone #console .row>.avs::before{content:"Avg min"}body.phone #console .row>.avl::before{content:"Last 10"}
 body.phone #console .ca-list .ca-row:not(.ca-c){min-width:0;grid-template-columns:auto auto minmax(0,1fr);gap:0.25rem 0.625rem;padding:0.5rem 0.625rem;align-items:center}
 body.phone #console .ca-row .ca-tm{justify-self:start}
 body.phone #console .ca-list .ca-row:not(.ca-c)>:is(.ca-who,.ca-m,.ca-re,.ca-srcs){grid-column:1 / -1;text-align:left;justify-content:flex-start}

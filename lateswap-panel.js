@@ -4,7 +4,7 @@
 // comes from the server (GET /api/now), so a test clock there reaches the page too. Outside the mode none of this runs.
 import { esc, isoToEastern, ICON } from "./board-util.js";
 import { SLOTS } from "./slots.js";
-import { cardRowHtml, nameLink, nameLinks, skippedList } from "./card-row.js";
+import { cardRowHtml, nameLink, nameLinks, skippedList, skippedWords } from "./card-row.js";
 import { slateRefMs, startedSplit, pinsOf, pinTo, unpin, clockNow, nextTipDelay, snapshot, carryForward, lateEntries, startedSince, rememberSlots, goneSlots, goneRefusal } from "./lateswap.js";
 import { savedCall } from "./saved-panel.js";
 
@@ -177,8 +177,7 @@ export function lsNotesHtml(P, c, v) {
   if (res?.noLate?.ignored?.length) out.push(`<div class="actnote">Late swap NO ignored: ${esc(res.noLate.ignored.join("; "))}</div>`);
   if (res?.note) out.push(`<div class="actnote wrap${res.partial?.reason === "failed" ? " err" : ""}">${esc(res.note)}${res.kept ? ` ${KEPT_NOTE}` : ""}</div>`);
   if (res?.skipped?.length) {
-    const n = res.skipped.length;
-    out.push(`<div class="actnote"><button class="sk" data-op="skipped">${n} ${n === 1 ? "man" : "men"} skipped ${P.showSkipped ? "▾" : "▸"}</button></div>`);
+    out.push(`<div class="actnote"><button class="sk" data-op="skipped">${esc(skippedWords(res.skipped))} ${P.showSkipped ? "▾" : "▸"}</button></div>`);
     if (P.showSkipped) out.push(skippedList(res.skipped));
   }
   return out.join("");

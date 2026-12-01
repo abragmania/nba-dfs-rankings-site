@@ -212,13 +212,13 @@ td.gp.val{font-weight:400;color:color-mix(in srgb,var(--tx) 72%,var(--mu))}
    fixed width, whatever the pull is doing. The chip's words are cut with an ellipsis (the full text is its hover and the dropdown); the long result line and the badge are not drawn here, they are the dropdown's
    "This page's last press" and its chip. A red or amber state changes colour only, never the box. */
 @media (min-width:901px){
-  .top .pngroup{flex:none;margin-left:auto;width:18.5rem;flex-direction:column;align-items:flex-start;gap:0.0625rem}
+  .top .pngroup{flex:none;width:18.5rem;flex-direction:column;align-items:flex-start;gap:0.0625rem} /* right after the header's last control, not pushed to the right edge (Adam 11:45 AM 12-01) */
   .top .pnbox{width:100%;max-width:none;min-width:0;flex:none}
   .top .pnstat,.top .pnbox:has(.pnstat[class*=" f"]){width:100%;max-width:none}
   .top .pnsum{max-width:100%;min-width:0}
   .top .pnsumtext{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .top .pnline{display:none}
-  .top .pnpanel{left:auto;right:0;max-width:min(35rem,calc(100vw - 2rem))} /* opens leftward from the chip, which sits at the right of the header: never past the window's edge */
+  .top .pnpanel{left:auto;right:0;max-width:min(35rem,calc(100vw - 2rem))} /* opens leftward from the chip's right edge: never past the window's edge */
   .top .pullnow{width:100%;min-width:0}
   .top .pnstat .pnsum{padding:0.0625rem 0.5rem;border:1px solid transparent} /* every state has the same box, so the header never changes height while a pull runs */
 }
@@ -275,6 +275,9 @@ tr.excl td{opacity:.3}tr.excl .name{text-decoration:line-through}
 .top .pnsecb .pnrow b.pnmiss{color:var(--am)}
 .top .pnsecb .pnrow>span:empty{display:none}
 .top .pnsecb .pnrow>span:empty+b{text-align:left}
+.top .pnsecb .pnrow.pnnote{justify-content:flex-start;gap:0.75rem;padding:0.125rem 0}
+.top .pnsecb .pnrow.pnnote>span{flex:none;min-width:5.5rem}
+.top .pnsecb .pnrow.pnnote>b{flex:1 1 0;min-width:0;text-align:left;overflow-wrap:break-word} /* a note: its tab, a gap, then the line wrapping under itself (walk-through 12-01, item 6) */
 .top .pnlook{display:flex;flex-wrap:wrap;gap:0.5rem}
 .top .pnacts{display:flex;flex-wrap:wrap;gap:0.375rem;margin-top:0.25rem}
 .top .pnwarn{flex:none;width:0.4375rem;height:0.4375rem;border-radius:50%;background:var(--am);box-shadow:0 0 0 0.125rem color-mix(in srgb,var(--am) 30%,transparent)}

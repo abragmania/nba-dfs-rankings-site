@@ -6,7 +6,7 @@
 // lateswap-panel.js, the working lineup (row and slot clicks, Build keeping the hand-picked men) in work-panel.js.
 import { esc, ICON, keepFocus } from "./board-util.js";
 import { SLOTS, arrangeForLateSwap, checkLineup } from "./slots.js";
-import { totals, capLine, cardRowHtml, skippedList, lineupTag, lineupRefusals, isOutNow } from "./card-row.js";
+import { totals, capLine, cardRowHtml, skippedList, skippedWords, lineupTag, lineupRefusals, isOutNow } from "./card-row.js";
 import { KEPT_NOTE, lsView, startSlots, lsLineupHtml, lsNotesHtml, enterLateSwap, lsPin, lsUnpin, lsBuild, refresh, runClock, lsDownloadRefusal, lsClick } from "./lateswap-panel.js";
 import { readSettings, loadRaw, readRaw, pinRaw, saveRaw, addLowRule, readOverridesByMode, perModeOverrides, overridesKey, settingsHtml, countHtml, slateGames, liveOverrides } from "./settings-panel.js";
 import { savedClick, readSaved, retrySaved, pickedSaved, savedName, loadSavedNames, savedNameKey, savedNameBlur, savedNameInput } from "./saved-panel.js";
@@ -161,8 +161,7 @@ function notesHtml(P, c) {
   if (res.lineups.length && res.limAt != null && limitsMoved(res.limAt, limitsKey(P, c), c.byId)) out.push(`<div class="actnote">Built before your last Min % or Max % change; build again.</div>`);
   if (res.note) out.push(`<div class="actnote wrap${res.partial?.reason === "failed" ? " err" : ""}">${esc(res.note)}${res.kept ? ` ${KEPT_NOTE}` : ""}</div>`);
   if (res.skipped.length) {
-    const n = res.skipped.length;
-    out.push(`<div class="actnote"><button class="sk" data-op="skipped">${n} ${n === 1 ? "man" : "men"} skipped ${P.showSkipped ? "▾" : "▸"}</button></div>`);
+    out.push(`<div class="actnote"><button class="sk" data-op="skipped">${esc(skippedWords(res.skipped))} ${P.showSkipped ? "▾" : "▸"}</button></div>`); // how many, and why in a few words (walk-through 12-01, item 7)
     if (P.showSkipped) out.push(skippedList(res.skipped));
   }
   return out.join("");

@@ -8,6 +8,9 @@ export const isPlain = (v) => v != null && typeof v === "object" && !Array.isArr
 export const isOut = (status) => /^(out|o)$/i.test(String(status ?? "").trim());
 /** Out or Doubtful (D, DOUBTFUL): the board's "sitting" statuses. Doubtful is a flag only; only isOut removes a man from a lineup. */
 export const isSitting = (status) => isOut(status) || /^(d|doubtful)$/i.test(String(status ?? "").trim());
+/** The optimizer's skipped-list reasons (lineup/optimize.js re-exports them): a man Out tonight, and a man whose playing is not known. One copy, read by the page too (card-row.js skippedWords). */
+export const OUT_WHY = "Out";
+export const UNKNOWN_WHY = "whether he plays is not known";
 /**
  * Whether a man is Out for a lineup: his own call first (p.his, stamped by server/slate/out-pool.js from his console and Minutes-page marks: "in" beats every outside Out, "out" beats every outside In),
  * else, with `engine`, our minutes engine's playing === false (its Outs come from our own injury feeds only). TwoGun's injury status never counts (Adam 11-19, 3:18 PM ET: "DO NOT TRUST TWOGUN").

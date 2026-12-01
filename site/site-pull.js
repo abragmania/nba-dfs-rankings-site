@@ -1,8 +1,11 @@
 // The public site's Pull now: the board's button (server/board/pull-now.js) runs this instead of the app's POST /api/pull-now. It starts the
 // cloud job (.github/workflows/cloud-pull.yml, quick: pull, slate, news, save, publish) through GitHub's API with a fine-grained key Adam
 // pastes once (Actions read and write on abragmania/NBADFSRankings only), kept in this browser's localStorage and sent only to api.github.com
-// in a header, never in an address and never logged. It follows the run every 5 seconds for up to 15 minutes. Whether the run published is read
-// from the site repo's baked/meta.json (published after the run started, from a new commit), never from a step's conclusion; then the slate on
+// in a header, never in an address and never logged. It follows the run every 5 seconds for up to 15 minutes. Whether a press's run published is read
+// from the site repo's baked/meta.json (published after the run started, from a new commit), never from a step's conclusion. The status block's result
+// for a finished run its read does not cover (server/board/cloud-run.js, shared with the app) takes the reason a run's steps name for not publishing, and
+// calls a run published only when its steps claim it AND the site's meta shows a publish at or after the run's start (the publish step runs with
+// continue-on-error, so its "success" alone proves nothing); else unknown, saying why. Then the slate on
 // show is read from the site repo's freshly pushed baked files through GitHub's contents API (no wait for Pages) and the board takes them in
 // place through its own refresh. Once a dispatch is sent, no GitHub error is called a failure: the job may be running. Pure parts tested in node.
 import { adoptFresh } from "./static-api.js";
@@ -51,29 +54,9 @@ export function pickRun(runs, knownIds) {
   return (runs ?? []).filter((r) => r?.event === "workflow_dispatch" && !known.has(r.id)).sort((a, b) => b.id - a.id)[0] ?? null;
 }
 
-/** Where a finished run ended. run: GitHub's run; jobs: its jobs list (only to name a failed step). { done, ok, why }. Pure. */
-export function runVerdict(run, jobs) {
-  if (!run || run.status !== "completed") return { done: false, ok: false, why: null };
-  if (run.conclusion === "success") return { done: true, ok: true, why: null };
-  const bad = (jobs ?? []).flatMap((j) => j?.steps ?? []).find((s) => s?.conclusion === "failure");
-  const why = run.conclusion === "cancelled" ? "the run was cancelled (a newer run may have replaced it while it waited)" : bad ? `the step "${bad.name}" failed` : `the run ended ${run.conclusion ?? "without a result"}`;
-  return { done: true, ok: false, why };
-}
-
-/** The prefix of the cloud job's step that carries why the site was not updated in its name (.github/workflows/cloud-pull.yml, after "publish the site"). */
-export const NOT_PUBLISHED = "Site not published — ";
-/**
- * Why a finished run did not update the site, from its jobs' step names (G62: the refusal reaches the pull line, not only the run log): the NOT_PUBLISHED step's reason, the missing site key,
- * or null when the run names none (or GitHub showed the step name unexpanded). Pure.
- */
-export function notPublishedWhy(jobs) {
-  const steps = (jobs ?? []).flatMap((j) => j?.steps ?? []).filter((s) => s?.conclusion !== "skipped");
-  const named = steps.find((s) => typeof s?.name === "string" && s.name.startsWith(NOT_PUBLISHED));
-  const why = named ? named.name.slice(NOT_PUBLISHED.length).trim() : "";
-  if (why && !why.includes("${{")) return why.replace(/^The public site was not published:\s*/, "").replace(/\s*Nothing was published\.?$/, "").replace(/\.+$/, ""); // publish.mjs's own frame, said once by the line
-  if (steps.some((s) => s?.name === "no site key")) return "the SITE_PUSH_TOKEN secret is not set, so the cloud job cannot publish the site";
-  return null;
-}
+// A finished run's result (runVerdict, notPublishedWhy, siteCaughtUp, runJobsNeeded, siteCloudEntries) is one copy with the app's status: server/board/cloud-run.js.
+import { runVerdict, NOT_PUBLISHED, notPublishedWhy, siteCaughtUp, runJobsNeeded, cloudEntries as siteCloudEntries } from "../server/board/cloud-run.js";
+export { runVerdict, NOT_PUBLISHED, notPublishedWhy, siteCaughtUp, runJobsNeeded, siteCloudEntries };
 
 /**
  * The pull line when the run finished and saved but the site was not seen to publish: the run's reason when it named one; "could not read the run's
@@ -95,43 +78,6 @@ export function pressSiteWhy({ jobs = null, jobsWhy = null, site = "not_seen", m
   if (why) return { why, readWhy: null };
   if (site === "unknown") return { why: null, readWhy: metaWhy ?? "the site's baked/meta.json could not be read" };
   return { why: null, readWhy: null };
-}
-
-/**
- * Whether the site has published since a run that succeeded ended: that run's own result then no longer colours the status (the press's own line keeps
- * it). Never for a failed or cancelled run: it stays, with its step, until a newer run finishes (newestDone). Pure.
- */
-export const siteCaughtUp = (run, publishedMs) => run?.conclusion === "success" && Number.isFinite(publishedMs) && Number.isFinite(run?.doneMs) && publishedMs > run.doneMs;
-const readWithin = (run, read) => Boolean(run && read) && [read.readMs, run.createdMs, run.doneMs].every(Number.isFinite) && read.readMs >= run.createdMs && read.readMs <= run.doneMs;
-
-/** Whether the status needs the newest finished run's steps to state its result: a failed run (to name its step), or one the published read does not cover. Pure. */
-export function runJobsNeeded({ run = null, read = null, publishedMs = NaN } = {}) {
-  if (!run || !Number.isFinite(run.doneMs) || siteCaughtUp(run, publishedMs)) return false;
-  return run.conclusion !== "success" || !readWithin(run, read);
-}
-
-/**
- * The status's cloud entries (12-01: a finished run that did not publish read "The outcome is unknown" until another run published). run: newestDone's
- * { doneMs, createdMs, conclusion }; read: the published last read { readMs, status }; publishedMs: the site's publish; jobs (or jobsWhy) when
- * runJobsNeeded. The run's entry: failed with its step (kept until a newer run); a run that succeeded is dropped once the site published after it,
- * else the read's status when the read happened during it ("finished" when that read has no status), "not_published" with the run's own reason, or
- * unknown saying what could not be read or that it named no reason (a publish in its window may be another machine's, so it proves nothing). The
- * read is its own entry unless the run's entry carries it. [{ atMs, where, result, why? }]. Pure.
- */
-export function siteCloudEntries({ run = null, read = null, publishedMs = NaN, jobs = null, jobsWhy = null } = {}) {
-  const out = [], within = readWithin(run, read);
-  let carried = false;
-  if (run && Number.isFinite(run.doneMs) && !siteCaughtUp(run, publishedMs)) {
-    const at = { atMs: run.doneMs, where: "cloud" };
-    const named = jobs ? notPublishedWhy(jobs) : null;
-    if (run.conclusion !== "success") out.push({ ...at, result: "failed", why: `cloud pull: ${runVerdict({ status: "completed", conclusion: run.conclusion }, jobs ?? []).why}` });
-    else if (within) { out.push({ ...at, result: read.status ?? "finished" }); carried = true; }
-    else if (!jobs) out.push({ ...at, result: "unknown", why: `could not read the run's result: ${jobsWhy ?? "GitHub's list of its steps was not read"}` });
-    else if (named) out.push({ ...at, result: "not_published", why: `site not updated: ${named}` });
-    else out.push({ ...at, result: "unknown", why: "the run gave no reason for the site not updating, and the site's newest read is not from this run" });
-  }
-  if (!carried && read && Number.isFinite(read.readMs)) out.push({ atMs: read.readMs, where: "cloud", result: read.status ?? "unknown" });
-  return out;
 }
 
 /**
@@ -351,7 +297,7 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
     const pub = Date.parse(meta?.publishedAt);
     const lastRead = { readMs: Date.parse(facts?.last_read?.read_at), status: facts?.last_read?.status ?? null };
     const steps = cloudRun && runJobsNeeded({ run: cloudRun, read: lastRead, publishedMs: pub }) ? await runJobs(key, cloudRun.id ?? null, cloudRun.doneMs) : { jobs: null, jobsWhy: null }; // the run's own reason, never "unknown" for a run that named one
-    found.push(...siteCloudEntries({ run: cloudRun, read: lastRead, publishedMs: pub, ...steps }));
+    found.push(...siteCloudEntries({ run: cloudRun, read: lastRead, publishedMs: pub, publishedWhy: metaWhy, ...steps }));
     const sources = buildSources({ slateName: name, slate, entry, bbm: news?.bbm ?? null, nba: news?.nba ?? null, noNews, refMs: nowMs });
     if (!Number.isNaN(pub)) sources.push({ label: "Site published", text: etStamp(pub), note: null });
     const left = Array.isArray(meta?.skipped) ? meta.skipped.filter((s) => typeof s?.slate === "string") : [];

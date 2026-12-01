@@ -14,8 +14,8 @@ export function sourcesSection(sources, extra = []) {
   if (!real.length && !extra.length && !later.length) return null;
   const row = (r) => (r.text ? { k: r.label, v: r.text, small: r.note ?? "" } : { k: r.label, v: r.note ?? "unknown", bad: r.group !== "later" });
   const rows = [...real.map(row), ...later.map(row), ...extra.map(([k, v, bad]) => ({ k, v, bad: Boolean(bad) }))];
-  const missing = rows.filter((r) => r.bad).length;
-  return section("sources", "Sources", missing > 0, `${rows.length - missing} of ${rows.length} read${missing ? `, ${missing} missing or a problem` : ""}`, rows);
+  const bad = rows.filter((r) => r.bad), missing = bad.length, named = bad.slice(0, 2).map((r) => r.k).join(", ") + (missing > 2 ? ` +${missing - 2} more` : "");
+  return section("sources", "Sources", missing > 0, missing ? `Not read: ${named} · ${rows.length - missing} of ${rows.length} read` : `${rows.length} of ${rows.length} read`, rows); // the missing one named first, so a cut summary still names it (walk-through 12-01, item 6)
 }
 
 /** Board checks: the self-check's head, minutes line and notes, the Out men he put In, the men who could not join the pool. Null when the server gave no answer (the public site). */
@@ -62,9 +62,9 @@ export const anyAmber = (sections) => (sections ?? []).some((s) => s?.amber);
 
 /** The sections as html: a button line (dot, name, one-line summary) per section, its rows only while its key is in `open`. fmt escapes a value (pull-now.js hides the weekday on a phone). Pure. */
 export function sectionsHtml(sections, open = [], fmt = esc) {
-  const row = (r) => `<div class="pnrow"><span>${r.k ? esc(r.k) : ""}</span><b${r.bad ? ' class="pnmiss"' : ""}>${fmt(r.v)}${r.small ? ` <small>${esc(r.small)}</small>` : ""}</b></div>`;
+  const row = (r, note) => `<div class="pnrow${note ? " pnnote" : ""}"><span>${r.k ? esc(r.k) : ""}</span><b${r.bad ? ' class="pnmiss"' : ""}>${fmt(r.v)}${r.small ? ` <small>${esc(r.small)}</small>` : ""}</b></div>`;
   return (sections ?? []).map((s) => {
     const on = open.includes(s.key);
-    return `<div class="pnsec"><button type="button" class="pnsech" data-pn-sec="${esc(s.key)}" aria-expanded="${on}"><span class="pnsecn">${esc(s.name)}</span><span class="pnsecs ${s.amber ? "amber" : "ok"}">${esc(s.summary)}</span></button>${on ? `<div class="pnsecb">${s.rows.map(row).join("")}</div>` : ""}</div>`;
+    return `<div class="pnsec"><button type="button" class="pnsech" data-pn-sec="${esc(s.key)}" aria-expanded="${on}"><span class="pnsecn">${esc(s.name)}</span><span class="pnsecs ${s.amber ? "amber" : "ok"}">${esc(s.summary)}</span></button>${on ? `<div class="pnsecb">${s.rows.map((r) => row(r, s.key === "notes")).join("")}</div>` : ""}</div>`; // a note is a line of text, its tab's name before it (board.css .pnnote), not a key and a value
   }).join("");
 }

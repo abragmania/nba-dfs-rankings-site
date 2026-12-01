@@ -185,7 +185,7 @@ const range = (vals, f) => {
 export function summaryCells(list, { view }) {
   const n = list.length;
   const avg = n && list.every((e) => e.t.own != null) ? `${Math.round(list.reduce((t, e) => t + e.t.own, 0) / n)}%` : null;
-  const cells = [["Lineups", String(n)], ["Projection", range(list.map((e) => e.t.projection), (v) => v.toFixed(1))], ["Salary", range(list.map((e) => e.t.salary), money)], ["Avg total ownership (8 men)", avg]];
+  const cells = [["Lineups", String(n)], ["Projection", range(list.map((e) => e.t.projection), (v) => v.toFixed(1))], ["Salary", range(list.map((e) => e.t.salary), money)], ["Avg lineup ownership", avg]];
   if (view === "build") {
     const latest = Math.max(...list.map((e) => e.builtAt).filter(Number.isFinite));
     return [...cells, ["Builds", String(new Set(list.map((e) => e.bid)).size)], ["Modes", [...new Set(list.map((e) => e.mode))].join(", ") || null], ["Latest", Number.isFinite(latest) ? isoToEastern(new Date(latest).toISOString()) : null]];

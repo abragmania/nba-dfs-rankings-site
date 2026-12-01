@@ -202,8 +202,26 @@ export const noteList = (notes) => {
   footNotes.set("Console", notes.filter((n) => !warn.includes(n)), warn); // only a warning stays under the team; every other note is the pull dropdown's Notes (Adam 12-01, G62)
   return warn.length ? `<section class="box"><ul class="notes">${warn.map((n) => `<li>${esc(n).replace(/ (\S+)$/, "&nbsp;$1")}</li>`).join("")}</ul></section>` : "";
 };
-/** Whether a foot note repeats one already listed: the first 12 characters, except the minutes blend's notes, which all open "Minutes blend:" and differ only after it, so each is kept unless repeated whole (G62). */
-export const sameNote = (x, n) => (/^Minutes blend:/.test(n) ? x === n : x.slice(0, 12) === n.slice(0, 12));
+/**
+ * The engine's roles note as its sentences: split at a line break, or at ". " before a capital, but never after a list number ("1. Quenton"), an initial or a name's
+ * suffix ("T.J. McConnell", "Kelly Oubre Jr. 16.9"), so a numbered list stays one note (walk-through 12-01, item 6). Pure.
+ */
+export function noteSentences(text) {
+  const out = [];
+  for (const line of String(text ?? "").split(/\n+/)) {
+    const parts = line.split(/(?<=\.)\s+(?=[A-Z])/);
+    let cur = "";
+    for (const p of parts) {
+      const glue = cur && /(?:^|[\s(:,])\d{1,3}\.$|(?:^|[\s(:,.])[A-Z]\.$|(?:^|\s)(?:Jr|Sr|St|Mr|vs|II|III|IV)\.$/.test(cur); // a list number (not "6.7."), an initial ("T.J."), a suffix
+      cur = cur ? (glue ? `${cur} ${p}` : (out.push(cur), p)) : p;
+    }
+    if (cur) out.push(cur);
+  }
+  return out.map((s) => s.trim()).filter(Boolean);
+}
+/** Whether a foot note repeats one already listed: the whole text, so a long note (a numbered list kept whole by noteSentences) is never dropped for sharing its opening
+ *  words with another (code review 12-01, G62); only the "Starters:" sentences keep their old fold on the first 12 characters, one starters line per team. */
+export const sameNote = (x, n) => x === n || (/^Starters: /.test(n) && x.slice(0, 12) === n.slice(0, 12));
 const shortNote =(n) => (/^Starters by TwoGun's flag and Tonight's minutes: no depth chart for (?:[A-Z]{2,4}|this team)\.$/.test(n) ? "No depth chart: starters by TwoGun's flag and minutes." : n);
 
 /**
@@ -236,7 +254,7 @@ function teamBody(model, code, news, view = {}) {
   if (starters.length > 5) notes.push(`${starters.length} starters marked: unmark one.`);
   else if (starters.length < 5) notes.push(`Only ${starters.length} starters: mark a man S.`);
   const disagree = disagreeNote(N?.team?.five, T.tier?.confirmed); // the foot says what was really used when the header says the sources disagree
-  for (const n of String(res.roles_note ?? "").split(/\n+|(?<=\.)\s+/).filter(Boolean).map(shortNote).map((x) => (disagree && /^Starters: the lineup pages' (?:agreed|confirmed) five/.test(x) ? disagree : x))) if (!notes.some((x) => sameNote(x, n)) && !/starters marked|Only \d starters/.test(n)) notes.push(n);
+  for (const n of noteSentences(res.roles_note).map(shortNote).map((x) => (disagree && /^Starters: the lineup pages' (?:agreed|confirmed) five/.test(x) ? disagree : x))) if (!notes.some((x) => sameNote(x, n)) && !/starters marked|Only \d starters/.test(n)) notes.push(n);
   const vals = playing.map((r) => valuePer1k(r.proj, r.p.salary)).filter((v) => v !== null), vr = vals.length ? { lo: Math.min(...vals), hi: Math.max(...vals) } : null;
   const noSal = playing.filter((r) => !salaryText(r.p));
   if (noSal.length) notes.push(`${noSal.length} ${noSal.length === 1 ? "man has" : "men have"} no salary on this slate, so ${noSal.length === 1 ? "his Value shows" : "their Value shows"} a dash: ${noSal.map((r) => r.p.name).join(", ")}`);

@@ -1,11 +1,12 @@
 // The phone view's DOM steps, apart from its controller (phone.js): the optimizer panel's own controls made thumb size, the Build and Players screens drawn from the
 // board's own state, and the card's tiles. Each takes the board's handles (ctx) and draws only when its markup changed. No second copy of any action (phone.js header).
 import { esc } from "./board-util.js";
-import { hiddenFilters, SORT_CHIPS, gameLine, shortHead, salText } from "./phone-model.js";
+import { filterWords, notKeptOf, SORT_CHIPS, gameLine, shortHead, salText } from "./phone-model.js";
 import { pickRowsHtml, handNoteHtml, builtHtml } from "./phone-build.js";
-import { chipsRowHtml, listHtml, countLine, tilesHtml } from "./phone-players.js";
+import { chipsRowHtml, filterLineHtml, listHtml, countLine, tilesHtml } from "./phone-players.js";
 import { poolCounts } from "./pool-view.js";
 import { lateSwapOrder } from "./panel.js";
+import { builtFigures } from "./lineups-list.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -52,21 +53,30 @@ export function tuneCard(S, when, from) {
 
 /** The Build screen: his Locked and Excl. chips, a note for hand-picked men Build keeps, and the open mode's built lineups. drawn: what is on the page now; open: which chip lists are expanded. */
 export function drawBuild({ S, panel, livePicks, colourOf, when }, drawn, open) {
-  const picks = livePicks(), locked = new Set(picks.locked), byId = S.byId;
-  const men = (ids) => lateSwapOrder(ids.map((id) => byId.get(id) ?? { dk_id: id, stale: true, name: S.known.get(id)?.name ?? null }));
-  const lineups = panel.built().map((e) => ({ n: e.n, mode: e.mode, men: men(e.ids) }));
+  const picks = livePicks(), locked = new Set(picks.locked), byId = S.byId, frozen = new Map();
+  // A built lineup keeps the figures it was built with, as the Lineups tab's cards do (lineups-tab.js viewModel, builtFigures): a later pull or news read moves the board, not a built
+  // lineup's numbers (walk-through 12-01, item C). Only whether a man is Out now is read from the board (lineupHtml's live).
+  const asBuilt = (e) => { if (!frozen.has(e.bid)) frozen.set(e.bid, e.b?.lineups ? builtFigures(e.b.lineups, byId) : byId); return frozen.get(e.bid); };
+  const men = (e) => { const f = asBuilt(e); return lateSwapOrder(e.ids.map((id) => f.get(id) ?? { dk_id: id, stale: true, name: S.known.get(id)?.name ?? null })); };
+  const lineups = panel.built().map((e) => ({ n: e.n, mode: e.mode, men: men(e), notKept: notKeptOf(e) }));
   const hand = [...(panel.inLineup() ?? [])].filter((id) => !locked.has(id)).length;
-  const html = pickRowsHtml(picks, byId, open) + handNoteHtml(hand) + builtHtml(lineups, { colourOf, locked, when });
+  const html = pickRowsHtml(picks, byId, open) + handNoteHtml(hand) + builtHtml(lineups, { colourOf, locked, when, live: byId });
   if (html !== drawn.build) { $("phBuild").innerHTML = html; drawn.build = html; }
 }
 
-/** The Players screen: the chip row (its swipe keeps its place), the count line and the rows the table would show, in the table's own order and view. */
+/** How many men the list holds with the search set aside (every other filter kept): the board's own visible(), run once with no search and the search put back. */
+function visibleWithout(S, visible) {
+  const q = S.q;
+  try { S.q = ""; return visible().length; } finally { S.q = q; }
+}
+
+/** The Players screen: the chip groups, the count line with every filter on named (and a Clear), and the rows the table would show, in the table's own order and view. */
 export function drawPlayers({ S, visible, shown, colourOf, when }, drawn) {
   const sp = shown(), rows = visible(), sortKey = S.sort.key, label = SORT_CHIPS.find(([k]) => k === sortKey)?.[1] ?? (sortKey === "name" ? "name" : "");
-  const chips = chipsRowHtml({ sort: S.sort, tab: S.tab, view: S.poolView, counts: poolCounts(S.players, sp) });
-  const strip = $("phChips");
-  if (chips !== drawn.chips) { const x = strip.scrollLeft; strip.innerHTML = chips; strip.scrollLeft = x; drawn.chips = chips; }
-  const hid = hiddenFilters(S), count = `${countLine(rows.length, label)}${hid.length ? ` · narrowed by ${hid.join(", ")} (set on a wider screen) <button type="button" data-ph-clearf>Clear</button>` : ""}`;
+  const counts = poolCounts(S.players, sp), chips = chipsRowHtml({ sort: S.sort, tab: S.tab, view: S.poolView, counts });
+  if (chips !== drawn.chips) { $("phChips").innerHTML = chips; drawn.chips = chips; }
+  const of = S.q ? visibleWithout(S, visible) : null; // while searching, the list's count without the search stays beside the matches (walk-through 12-01, item 7)
+  const fl = filterLineHtml(filterWords(S)), count = `<span>${esc(countLine(rows.length, label, { q: S.q, of }))}</span>${fl ? `<span class="ph-fline">${fl}</span>` : ""}`;
   if (count !== drawn.count) { $("phCount").innerHTML = count; drawn.count = count; }
   const list = listHtml(rows, { lock: new Set(sp.locked), ex: new Set(sp.excluded), colourOf, when });
   if (list !== drawn.list) { $("phList").innerHTML = list; drawn.list = list; }
