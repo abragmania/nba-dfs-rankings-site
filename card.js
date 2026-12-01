@@ -146,7 +146,7 @@ export function cardHtml(p, log, { dash, colourOf, picks, figs = null, usage = {
     const games = log.data.games, recent = games.slice(0, LAST_N), s = summarise(recent); // the log is the whole season, newest first
     if (!s) return `<div class="sec">Last 10 games</div><div class="cardmsg">${esc(p.name)} has no regular-season games this season yet (${esc(log.data.source)} lists none).</div>`;
     return `<div class="psec"><h3>Last ${s.n === LAST_N ? LAST_N : s.n} game${s.n === 1 ? "" : "s"} (DK pts)</h3>${barChartHtml(recent)}</div>`
-      + `<div class="sec">This season's games<span class="hint">${games.length} game${games.length === 1 ? "" : "s"}, newest first</span></div><div class="logscroll">${logTable(games)}</div>${usgNoteHtml(games)}${startsNoteHtml(games)}`;
+      + `<div class="sec">This season's games</div><div class="logscroll">${logTable(games)}</div>${usgNoteHtml(games)}${startsNoteHtml(games)}`;
   };
   const startsNoteHtml = (games) => { const n = startsNoteText(games), f = log.data.starts?.first; return n ? `<div class="gsnote"${f ? ` title="${esc(`First unreadable box score file: ${f.file} (${f.why})`)}"` : ""}>${esc(n)}</div>` : ""; };
   const usgNoteHtml = (games) => { const n = usgNote(games, usage); return n ? `<div class="ue-warn logwarn">${esc(n)}</div>` : ""; };

@@ -237,17 +237,10 @@ body.light .cedit.ctyped{background:#9a5b0018}
 body.console-on .syncnote{display:none}
 .pbadge{padding:0.25rem 0.625rem;color:var(--am);font-size:0.7188rem;border-right:1px solid var(--ln)}
 .pbadge:last-child{border-right:0}
-.bcheck{margin:1rem 0.75rem 0;color:var(--mu);font-size:0.75rem;display:grid;gap:0.1875rem}
-.bcheck[hidden],body.lineups-on .bcheck,body.news-on .bcheck,body.console-on .bcheck{display:none}
+.bcheck{margin:0.5rem 0 0;color:var(--mu);font-size:0.75rem;display:grid;gap:0.1875rem} /* the warning strip under the header, on every tab (Adam 12-01) */
+.bcheck[hidden]{display:none}
 .bcheck .bc-head{color:var(--tx)}
 .bcheck .bc-bad,.bcheck .bc-conflict{color:var(--am)}
-.bcheck+.sources{margin-top:0.5rem}
-.sources{margin:1rem 0.75rem 1.5rem;color:var(--mu);font-size:0.75rem}
-.sources summary{cursor:pointer;padding:0.25rem 0;user-select:none}
-.sources ul{list-style:none;margin:0.375rem 0 0;padding:0;display:grid;grid-template-columns:max-content 1fr;gap:0.1875rem 1.125rem}
-.sources li{display:contents}
-.sources li b{color:var(--tx);font-weight:500}
-.sources li b.miss{color:var(--am)}
 /* Min cell: ours and TwoGun 10+ minutes apart (Adam 11-12); --rd reads on both themes */
 .gapw{font-style:normal;font-weight:800;font-size:0.8125rem;color:var(--rd);margin-right:0.25rem;cursor:help}
 .chip.gapchip{margin-right:0.375rem;border-color:var(--rd);color:var(--rd)}.chip.gapchip b{color:var(--rd);margin-left:0.125rem}

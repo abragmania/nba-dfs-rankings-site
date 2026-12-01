@@ -8,6 +8,7 @@ import { FN, fmtv } from "./console-cmd.js";
 import { isNum as num } from "./figures.js";
 import { MINUTE_SOURCES, SOURCE_LABEL, defaultSourceOf } from "./depth-chart.js";
 import { ROLES, ROLE_LABEL, ROLE_SHORT } from "./console-roles.js";
+import { whyHtml } from "./foot-notes.js";
 
 export const COLS = ["m", "u", "d", "p"];
 export const MISS = "—";
@@ -79,6 +80,11 @@ export function roleLines(G, code, R) {
   const moved = G.roleMoves?.team === code && G.roleMoves.moved.length ? `<div class="rmv">To keep five starters: ${G.roleMoves.moved.map((m) => `<b>${esc(R.rows.find((r) => r.id === m.id)?.p.name ?? m.id)}</b> ${esc(ROLE_LABEL[m.from])} to ${esc(ROLE_LABEL[m.to])}`).join(", ")}. <kbd>Ctrl+Z</kbd> undoes it.</div>` : "";
   return moved + usageLine(R) + (R.roles_note ? `<div class="rnote">${esc(R.roles_note)}</div>` : "");
 }
+/** The notes under the team's table as one line (Adam 12-01: no standing multi-line block): one note is shown as it is; several are "N notes" with an "i" that reveals them all. Pure. */
+export function notesLine(list) {
+  const l = list.filter(Boolean);
+  return l.length < 2 ? l.map((t) => `<div class="rnote">${esc(t)}</div>`).join("") : `<div class="rnote">${l.length} notes on these figures${whyHtml(l.join(" "))}</div>`;
+}
 /** When a man typed or flipped to 0 minutes hands his usage out, his teammates' DK/min move with it: said once on the team. */
 function usageLine(R) {
   const gave = R.rows.filter((r) => !r.out && (r.pinned.m || r.pinned.r) && r.min === 0 && num(r.p.usg) && r.p.usg > 0);
@@ -123,7 +129,7 @@ export function teamHtml(model, G, code, colour) {
     return `<tr${r.out ? ' class="out"' : ""}>${roleCell(code, r)}${nameCell(T, p)}${usual}${c.m}${chg(r.min, tonightMin(T, p), "x-chg")}${basisCell(r)}${oursCell(r)}${usualU}${c.u}${chg(r.usg, tonightUsg(T, p), "x-uchg")}${c.d}${c.p}</tr>`;
   }).join("");
   const list = `<div class="tlx"><table class="tl">${COLGROUP}<thead>${GROUP_ROW}${HEAD_ROW}</thead><tbody>${rows}</tbody><tfoot><tr><td class="x-fteam">Team</td><td></td><td></td>${minTotalCell(R.totals.min)}<td></td><td></td><td></td><td class="gs"></td>${totalCell(R.totals.usg, TEAM_USAGE, R.totals.usg_why)}<td></td><td class="gs"></td>${projTotal(R, tonightTotal(T))}</tr></tfoot></table></div>`;
-  return `<div class="cwork"><div class="panel main" style="--t1:${colour}">${teamHead(T, S, code, key)}${roleLines(G, code, R)}${list}${missLines(R.totals)}${R.handout_note ? `<div class="rnote">${esc(R.handout_note)}</div>` : ""}${outPinsNote(T, S) ? `<div class="rnote">${esc(outPinsNote(T, S))}</div>` : ""}${R.injured_note ? `<div class="rnote">${esc(R.injured_note)}</div>` : ""}</div>${compareHtml(T, S, key, colour)}</div>`;
+  return `<div class="cwork"><div class="panel main" style="--t1:${colour}">${teamHead(T, S, code, key)}${roleLines(G, code, R)}${list}${missLines(R.totals)}${notesLine([R.handout_note, outPinsNote(T, S), R.injured_note])}</div>${compareHtml(T, S, key, colour)}</div>`;
 }
 
 /** The switch button's hover text; the default is the source the board shows (inputs' source_default), marked in its title. */

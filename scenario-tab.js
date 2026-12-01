@@ -7,6 +7,7 @@ import { esc } from "./board-util.js";
 import { boardTeam, runWhatIf, setEdit, emptyEdits, whatIfName, whatifId, editCount, MAX_SITTERS } from "./whatif-model.js";
 import { teamVerdicts, feedOutsFor, fiveFor, teamTipped } from "./whatif-rule.js";
 import { chipName } from "./console-model.js";
+import { footNotes, splitLines, whyHtml } from "./foot-notes.js";
 import { barHtml, savedHtml, summaryHtml, fullHtml, rippleHtml, footHtml } from "./scenario-view.js";
 
 const ET = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
@@ -74,9 +75,11 @@ function render(c) {
   const name = whatIfName(T, res.sitters, G.starts), list = savedList(c, G.team);
   const bar = barHtml({ teams, team: G.team, men: playing, outs: G.outs, adding: G.adding, starts: G.starts, startMen, nameOf: (id) => chipName(T, T.byId[id]), view: G.view, armed: w.armed, save: saveOf(c, w, name), many: G.outs.length > 1 });
   const saved = savedHtml(list.map((x) => ({ ...x, last: c.status?.teams?.[G.team]?.[x.id] ?? null, ...(x.id === G.confirmDrop ? { name: `Delete ${x.name}?` } : {}) })), w.saved?.id ?? null);
-  const body = G.outs.length ? `${summaryHtml(G.team, res.summary)}${G.view === "ripple" ? rippleHtml(res.rows) : fullHtml(res.rows)}` : `<div class="sn-empty">Pick a man who sits, under WHAT IF, to see where his minutes and usage go.</div>`;
+  const [what, ...notes] = G.outs.length ? footLines(c, bt, res, w) : [], { warn, rest } = splitLines(notes); // the index 0 and 1 explanation is an "i" at the summary; warnings stay under the table; the rest is the dropdown's Notes (Adam 12-01)
+  footNotes.set("Scenario", rest, warn);
+  const body = G.outs.length ? `${summaryHtml(G.team, res.summary).replace(/<\/div>$/, `${whyHtml(what)}</div>`)}${G.view === "ripple" ? rippleHtml(res.rows) : fullHtml(res.rows)}` : `<div class="sn-empty">Pick a man who sits, under WHAT IF, to see where his minutes and usage go.</div>`;
   const focus = document.activeElement?.closest?.("#scenario [data-sn]") ? { sn: document.activeElement.dataset.sn, k: document.activeElement.dataset.k, id: document.activeElement.dataset.id } : null;
-  c.el.innerHTML = `<div class="sn-panel">${bar}${saved}${body}${footHtml(G.outs.length ? footLines(c, bt, res, w) : [])}</div>`;
+  c.el.innerHTML = `<div class="sn-panel">${bar}${saved}${body}${warn.length ? footHtml(warn) : ""}</div>`;
   if (focus?.sn === "edit") c.el.querySelector(`input[data-sn="edit"][data-k="${focus.k}"][data-id="${CSS.escape(focus.id ?? "")}"]`)?.focus();
 }
 

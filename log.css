@@ -1,6 +1,6 @@
 /* The Log tab (log-tab.js, log-view.js). G71: every size in rem off the root, which grows with the width (board.css); the 1920 page is the design.
    Every colour is a theme variable or mixed from one, so Dark, Navy and Light all read (R9). Everything sits under #log. */
-body.log-on .games,body.log-on main.work,body.log-on #dropnote,body.log-on #lineups,body.log-on #console,body.log-on #scenario,body.log-on .bcheck,body.log-on #updline,body.log-on #sources{display:none}
+body.log-on .games,body.log-on main.work,body.log-on #dropnote,body.log-on #lineups,body.log-on #console,body.log-on #scenario,body.log-on #updline{display:none}
 #log{margin:1rem 0 0}
 #log .lg-panel{background:var(--p);border:1px solid var(--ln)}
 #log .lg-bar{display:flex;align-items:center;gap:0.75rem;padding:0.6rem 0.9rem;border-bottom:1px solid var(--ln);white-space:nowrap}

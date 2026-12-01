@@ -5,6 +5,7 @@
 // this module's state each time; the line's box is always there, its width fixed, so nothing moves when its words change.
 import { esc, shortTime, tipMs } from "./board-util.js";
 import { lastName } from "./console-model.js";
+import { sourcesSection, sectionsHtml, anyAmber } from "./foot-sections.js";
 import { staleOf, withFreshness, claimsFor, outVsFive, keptWords, LINEUP_KEYS } from "./lineup-proposals.js";
 
 /** TwoGun's board stamp as the page shows every time: Eastern ("Fri, Nov 6, 2:37 PM CT" -> "3:37 PM ET"). Null when missing. Pure. */
@@ -300,6 +301,9 @@ export function autoPullRows(a, kv) {
   return out;
 }
 
+/** Every dropdown section from the module's state: Sources first (the status read's per-source rows, plus the page's own Lock, Projection and Numbers), then what the page handed in (setFoot). Pure. */
+export const footSectionsOf = (s) => [sourcesSection(s.status?.sources, s.footExtra ?? []), ...(s.foot ?? [])].filter(Boolean);
+
 function panelHtml(s) {
   const st = s.status;
   const kv = (k, v, cls = "") => `<div class="pnrow"><span>${esc(k)}</span><b${cls ? ` class="${cls}"` : ""}>${v}</b></div>`;
@@ -315,11 +319,7 @@ function panelHtml(s) {
   out.push("<h5>Running now</h5>");
   out.push(kv("This computer", run.local ? esc(`yes, since ${etClock(run.local.startedMs)}`) : s.running ? "yes, started here" : "no"));
   out.push(kv("Cloud job", run.cloud === "running" ? esc(`${run.cloudDetail ?? "running"}${run.cloudStartedMs ? `, started ${etClock(run.cloudStartedMs)}` : ""}`) : run.cloud === "idle" ? "no" : esc(`unknown (${run.cloudWhy ?? "GitHub could not be read"})`), run.cloud === "unknown" ? "pnmiss" : ""));
-  const rowOf = (r) => kv(r.label, r.text ? `${dayHtml(r.text)}${r.note ? ` <small>${esc(r.note)}</small>` : ""}` : esc(r.note ?? "unknown"), r.text || r.group === "later" ? "" : "pnmiss");
-  out.push("<h5>Newest update per source</h5>");
-  for (const r of (st.sources ?? []).filter((x) => x.group !== "later")) out.push(rowOf(r));
-  const later = (st.sources ?? []).filter((x) => x.group === "later");
-  if (later.length) { out.push("<h5>Later tonight</h5>"); for (const r of later) out.push(rowOf(r)); }
+  out.push("<h5>Details</h5>", sectionsHtml(footSectionsOf(s), s.secOpen, dayHtml)); // Sources (the status rows), Board checks, Box scores, Site build, Notes: one line each until tapped (Adam 12-01)
   if (st.light) {
     out.push("<h5>Light check</h5>", kv("Checked", dayHtml(etStamp(st.light.atMs) ?? "unknown")));
     for (const u of st.light.unknown ?? []) out.push(kv(u.source, esc(`not read (${u.why})`), "pnmiss"));
@@ -329,6 +329,8 @@ function panelHtml(s) {
   if (st.autoPull) out.push(...autoPullRows(st.autoPull, kv));
   if (st.activeRefusal) out.push(`<div class="pnread pnmiss">${esc(`Automatic pulls, the light check and the lineup check are off: ${st.activeRefusal}`)}</div>`); // this computer is not the active machine (data/config/active-machine.json; server/pullnow/route.js activeGate); the site has no such block: it runs no checks of its own
   if (s.line) out.push(`<h5>This page's last press</h5><div class="pnlast">${esc(s.line)}</div>`);
+  if (s.actions?.length) out.push(`<div class="pnacts">${s.actions.map((a, i) => `<button type="button" class="pnact" data-pn-action="${i}">${esc(a.label)}</button>`).join("")}</div>`); // the press's own buttons (the site's), no longer under the chip on a wide screen
+  if (s.look) out.push(`<div class="pnlookbox"><h5>Look</h5><div class="pnlook">${s.look}</div></div>`); // the Dark / Light and Black / Navy switch (theme.js), moved off the top line
   out.push(`<div class="pnread">Status read ${esc(etClock(st.readAtMs) ?? "at an unknown time")}${s.statusErr ? esc(`; the latest read failed (${s.statusErr}), so this is the earlier one`) : ""}</div>`);
   return `<div class="pnpanel" role="region" aria-label="Pull status">${out.join("")}</div>`;
 }
@@ -336,7 +338,7 @@ function panelHtml(s) {
 /** The status summary line and, when open, its panel. Always drawn (its box is reserved), so a header redraw keeps it. Pure. */
 export function statHtml(s) {
   const f = freshnessOf(s), v = { summary: f.text, title: f.title, cls: f.cls };
-  return `<span id="pullNowStat" class="pnstat${v.cls ? ` ${v.cls}` : ""}"><button type="button" class="pnsum" data-pn-toggle aria-expanded="${s.open ? "true" : "false"}"${v.title ? ` title="${esc(v.title)}"` : ""}><i class="pndot"></i><span class="pnsumtext">${dayHtml(v.summary)}</span><span class="pncaret"></span></button>${s.open ? panelHtml(s) : ""}</span>`;
+  return `<span id="pullNowStat" class="pnstat${v.cls ? ` ${v.cls}` : ""}"><button type="button" class="pnsum" data-pn-toggle aria-expanded="${s.open ? "true" : "false"}"${v.title ? ` title="${esc(v.title)}"` : ""}><i class="pndot"></i><span class="pnsumtext">${dayHtml(v.summary)}</span>${anyAmber(footSectionsOf(s)) ? '<i class="pnwarn" title="A section under Details needs a look"></i>' : ""}<span class="pncaret"></span></button>${s.open ? panelHtml(s) : ""}</span>`;
 }
 
 /** The Pull now button's extra class from the tag: " fa" (amber outline) or " fr" (red outline), else "". Pure. */
@@ -402,10 +404,10 @@ const CALM = new Set(["pulled", "unchanged", "older", "no_board", "saved"]); // 
  * else the app's POST /api/pull-now), fetchImpl }. Clicks are taken at the document, since the header is redrawn whole.
  */
 export const STATUS_POLL_MS = 15_000; // the status is read at most this often, and only while the page is visible
-export function createPullNow({ doc = globalThis.document, now = Date.now, every = globalThis.setInterval?.bind(globalThis), stop = globalThis.clearInterval?.bind(globalThis), reload, runner = null, fetchImpl = (...a) => fetch(...a), pollMs = doc === globalThis.document ? STATUS_POLL_MS : 0, firstTipMs = null } = {}) {
-  const s = { running: false, startedMs: 0, nowMs: 0, label: "Pulling…", siteTitle: runner?.title ?? null, line: "", lineCls: "", actions: [], status: null, statusErr: null, open: false };
-  let timer = null, polling = null, lastPollMs = -Infinity, lastLineHtml = null;
-  const tick = () => { s.nowMs = now(); s.firstTipMs = firstTipMs?.() ?? null; }; // the clock and the first tip the tag's ages are read against (redrawn at every status read, so the ages move with it)
+export function createPullNow({ doc = globalThis.document, now = Date.now, every = globalThis.setInterval?.bind(globalThis), stop = globalThis.clearInterval?.bind(globalThis), reload, runner = null, fetchImpl = (...a) => fetch(...a), pollMs = doc === globalThis.document ? STATUS_POLL_MS : 0, firstTipMs = null, lookHtml = null } = {}) {
+  const s = { running: false, startedMs: 0, nowMs: 0, label: "Pulling…", siteTitle: runner?.title ?? null, line: "", lineCls: "", actions: [], status: null, statusErr: null, open: false, secOpen: [], foot: [], footExtra: [] };
+  let timer = null, polling = null, lastPollMs = -Infinity, lastLineHtml = null, lastFoot = "";
+  const tick = () => { s.nowMs = now(); s.firstTipMs = firstTipMs?.() ?? null; s.look = lookHtml?.() ?? ""; }; // the clock and the first tip the tag's ages are read against (redrawn at every status read, so the ages move with it)
   const draw = () => {
     tick();
     const btn = doc?.getElementById("pullNowBtn");
@@ -495,6 +497,8 @@ export function createPullNow({ doc = globalThis.document, now = Date.now, every
   doc?.addEventListener?.("click", (e) => {
     if (e.target?.closest?.("#pullNowBtn, #pullNowBadge")) { press(); return; } // the badge is Pull now: the same function and the same lock
     if (e.target?.closest?.("[data-pn-toggle]")) { s.open = !s.open; drawStat(); return; }
+    const sec = e.target?.closest?.("[data-pn-sec]")?.dataset.pnSec;
+    if (sec) { s.secOpen = s.secOpen.includes(sec) ? s.secOpen.filter((k) => k !== sec) : [...s.secOpen, sec]; drawStat(); return; } // a section opens and shuts here; a status read redraws the panel with the same ones open
     if (s.open && !e.target?.closest?.(".pnpanel")) { s.open = false; drawStat(); }
     const act = e.target?.closest?.("[data-pn-action]");
     if (act) { const a = s.actions[Number(act.dataset.pnAction)]; if (a) show(a.run() ?? "", "", []); }
@@ -505,5 +509,11 @@ export function createPullNow({ doc = globalThis.document, now = Date.now, every
     every?.(() => poll(), pollMs);
     poll(true);
   }
-  return { html: () => pullNowHtml({ ...s, nowMs: now(), firstTipMs: firstTipMs?.() ?? null }), press, state: () => ({ ...s }), show, poll };
+  return { html: () => pullNowHtml({ ...s, nowMs: now(), firstTipMs: firstTipMs?.() ?? null, look: lookHtml?.() ?? "" }), press, state: () => ({ ...s }), show, poll,
+    /** The page's own sections and Sources rows (board.js): redrawn only when they changed, so a tap in the open panel is never lost to a refresh. */
+    setFoot(sections, extra = []) {
+      const key = JSON.stringify([sections, extra]);
+      if (key === lastFoot) return;
+      lastFoot = key; s.foot = sections; s.footExtra = extra; drawStat();
+    } };
 }

@@ -26,6 +26,7 @@
 <body>
 <script>try { var t = localStorage.getItem("nbaboard.theme"); if (t === "light" || t === "navy") document.body.classList.add(t); } catch (e) { /* no storage: the default look, as board.js says */ }</script>
 <header class="top" id="top"></header>
+<div class="bcheck" id="bcheck" role="status" hidden></div>
 <section class="games" id="games"></section>
 <div class="dropnote" id="dropnote" hidden></div>
 <div class="updline" id="updline" hidden></div>
@@ -56,8 +57,6 @@
 <section id="console" hidden></section>
 <section id="scenario" hidden></section>
 <section id="log" hidden></section>
-<div class="bcheck" id="bcheck" role="status" hidden></div>
-<details class="sources" id="sources" hidden></details>
 <div class="toast" id="toast" hidden></div>
 <script type="module" src="site/site.js"></script>
 <script type="module" src="board.js"></script>

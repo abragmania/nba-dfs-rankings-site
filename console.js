@@ -22,6 +22,7 @@ import { clearQueued } from "./instant-pins.js";
 import { replayTeam, rebaseHistory, replayHistory, BESIDE } from "./console-replay.js";
 import { setPick } from "./console-picks.js";
 import { offWhy } from "./console-tipped.js";
+import { footNotes, splitLines } from "./foot-notes.js";
 
 /** A console write of his minutes or DK/min on a man: a board number for the same man and kind not yet sent is older and dropped first, and one being
  *  written now lands before this one (instant-pins.js clearQueued), so the console's is the last word (review 11-21 F10, as card-role.js does). */
@@ -136,7 +137,9 @@ function pageHtml(c, news) {
   const G = c.G;
   const team = depthHtml(c.model, G.cur, { games: c.inputs.games, colourOf: (t) => teamColour(c, t), when: tipWhen(c.slate), slate: c.slate, sync: c.sync, canUndo: G.hi > 0, canRedo: G.hi < G.hist.length - 1, saveErr: Object.values(c.saveErrs).join(" ") || null, news, help: G.help, chartSel: G.chartSel ?? null, showInj: showInjured(c), readOnly: c.readOnly, whatifs: c.whatifs?.teams?.[G.cur]?.whatifs ?? [], whatifsErr: c.whatifsErr ?? null, off: offWhy(c.inputs, G.cur) }); // off: the team's game has started, its edit controls drawn disabled (console-tipped.js)
   const held = sendFootText(c.sync), foot = `${held ? `<p class="cfoot">${esc(held)}</p>` : ""}${readFootHtml(c.readFail, c.inputsAt)}`; // a send the moving numbers held back, and a failed refresh: at the page's foot, under either view (G64)
-  if (G.view !== "all") return `${withAllChip(team, false)}${roleMarksFootHtml(c.model.TEAMS[G.cur], c.model.ST[G.cur], G.cur, c.readOnly === true || offWhy(c.inputs, G.cur) !== null)}${saveNotesFootHtml([...(c.saveNotes[G.cur] ?? []), ...(c.replayNotes?.[G.cur] ?? []), ...(c.lockNotes?.[G.cur] ?? [])])}${foot}`; // his standing role marks, at the foot (G64)
+  const sn = splitLines([...(c.saveNotes[G.cur] ?? []), ...(c.replayNotes?.[G.cur] ?? []), ...(c.lockNotes?.[G.cur] ?? [])]); // the save, replay and lock notes: warnings stay at the foot, the rest is the dropdown's Notes (Adam 12-01)
+  footNotes.set("Console saves", sn.rest, sn.warn);
+  if (G.view !== "all") return `${withAllChip(team, false)}${roleMarksFootHtml(c.model.TEAMS[G.cur], c.model.ST[G.cur], G.cur, c.readOnly === true || offWhy(c.inputs, G.cur) !== null)}${saveNotesFootHtml(sn.warn)}${foot}`; // his standing role marks, at the foot (G64)
   const words = !news ? "No lineup news is wired on this page." : news.state === "loading" ? "Reading the lineup news..." : news.state !== "ok" ? `Lineup news not read: ${news.why}` : null;
   const body = words ? `<section class="ca"><header class="ca-h"><h1>Tonight's lineup news</h1></header><div class="ca-empty">${esc(words)}</div></section>` : landingHtml(news.V, G.newsTeam ?? "", c.inputs.games.flatMap((g) => [g.away, g.home]));
   return `${withAllChip(teamBarOf(team), true)}${body}${foot}`;

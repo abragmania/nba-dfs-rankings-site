@@ -3,6 +3,7 @@
 // Out, each row with his minutes, DK/min, projection, TwoGun's minutes and projection, the basis of his minutes, an S toggle and an Out toggle, and an undo chip on every
 // mark he made. A side column holds the team total, the notes and which minutes feed the optimizer. Pure strings, tested in node.
 import { oursUse } from "./console-ours.js";
+import { footNotes, isWarning } from "./foot-notes.js";
 import { valuePer1k } from "./figures.js";
 import { recentOf, RECENT_GAMES } from "./tiers.js";
 import { esc, logo, nameOpen, consoleNameOpen, mrChip } from "./board-util.js";
@@ -196,7 +197,11 @@ export function disagreeNote(five, confirmed) {
   return `Starters: ${used.length === 1 ? `${used[0]}'s five` : `the five ${used.join(" and ")} agree on`} is used${differs.length ? `; ${differs.join(" and ")} differ${differs.length === 1 ? "s" : ""}` : ""}`;
 }
 /** The team's notes at the foot of its block (global rule: explanations go at the bottom). The last word is held to the line before it with a no-break space, so a lone "0" never wraps. */
-export const noteList = (notes) => (notes.length ? `<section class="box"><ul class="notes">${notes.map((n) => `<li${WARN_NOTE.test(n) ? "" : ' class="info"'}>${esc(n).replace(/ (\S+)$/, "&nbsp;$1")}</li>`).join("")}</ul></section>` : "");
+export const noteList = (notes) => {
+  const warn = notes.filter((n) => WARN_NOTE.test(n) || isWarning(n));
+  footNotes.set("Console", notes.filter((n) => !warn.includes(n)), warn); // only a warning stays under the team; every other note is the pull dropdown's Notes (Adam 12-01, G62)
+  return warn.length ? `<section class="box"><ul class="notes">${warn.map((n) => `<li>${esc(n).replace(/ (\S+)$/, "&nbsp;$1")}</li>`).join("")}</ul></section>` : "";
+};
 /** Whether a foot note repeats one already listed: the first 12 characters, except the minutes blend's notes, which all open "Minutes blend:" and differ only after it, so each is kept unless repeated whole (G62). */
 export const sameNote = (x, n) => (/^Minutes blend:/.test(n) ? x === n : x.slice(0, 12) === n.slice(0, 12));
 const shortNote =(n) => (/^Starters by TwoGun's flag and Tonight's minutes: no depth chart for (?:[A-Z]{2,4}|this team)\.$/.test(n) ? "No depth chart: starters by TwoGun's flag and minutes." : n);

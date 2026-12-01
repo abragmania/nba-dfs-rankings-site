@@ -6,7 +6,6 @@ import { badgeHtml } from "./sources-panel.js";
 import { noteLists as dataNotes, warningCount } from "./box-note.js";
 import { hasResettable } from "./player-table.js";
 import { borderStyle } from "./game-borders.js";
-import { themeHtml } from "./theme.js";
 import { poolSwitchHtml, poolCounts, DEFAULT_POOL_VIEW } from "./pool-view.js";
 
 export function slateLabel(name) {
@@ -28,8 +27,7 @@ export function topHtml({ s, slates, name, view, news, consoleOn, scenarioOn, lo
 ${badges ? `<div class="stamps">${badges}</div>` : ""}
 ${count ? `<div class="notes"><button id="notesBtn" title="${count} data warning${count === 1 ? "" : "s"} on this slate">Data warnings</button><div class="list" id="notesList" hidden>${list("Conflicts", n.conflicts)}${list("Missing", n.missing)}${list("Box scores", n.boxes)}</div></div>` : ""}
 ${pullNow.html()}
-<button id="lsBtn" class="lsw${panel.lateSwap() ? " on" : ""}" title="${panel.lateSwap() ? "Leave late swap mode" : "Late swap: men whose game has started stay in their slot; pin others to a slot and fill the open ones"}"${panel.running() ? " disabled" : ""}>${ICON.lock} Pin slots</button>
-${themeHtml(theme)}`;
+<button id="lsBtn" class="lsw${panel.lateSwap() ? " on" : ""}" title="${panel.lateSwap() ? "Leave late swap mode" : "Late swap: men whose game has started stay in their slot; pin others to a slot and fill the open ones"}"${panel.running() ? " disabled" : ""}>${ICON.lock} Pin slots</button>`; // the Dark / Light and Black / Navy switch is in the pull dropdown (pull-now.js, Look): the top line keeps Pull now in one fixed place (Adam 12-01)
 }
 
 /** The games strip (numbers light up by tier, see highlight.js: game totals in house amber, team totals in the team's own colour). */

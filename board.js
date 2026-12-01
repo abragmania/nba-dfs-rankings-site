@@ -2,8 +2,10 @@
 // Every figure is read from the slate file or its route as given; a missing one is shown as an em dash with a title, never zero.
 import { paletteOf, teamColors } from "./teams.js";
 import { assignColours } from "./colours.js";
-import { sourceRows, sourcesHtml } from "./sources-panel.js";
-import { checkFootHtml, hisPoolHtml, outPoolHtml } from "./board-check-foot.js";
+import { sourceRows } from "./sources-panel.js";
+import { warnFootHtml } from "./board-check-foot.js";
+import { footSections } from "./foot-sections.js";
+import { footNotes, installWhy } from "./foot-notes.js";
 import { shownPicks } from "./excluded.js";
 import { esc, logo, tipWhen, tipMs, slateRefMs, shortTime, topStamps, keepFocus, remScale } from "./board-util.js";
 import { createPanel } from "./panel.js";
@@ -27,7 +29,7 @@ import { createPullNow, firstTipOf } from "./pull-now.js";
 import { noFilters, filtersOn, filterPlayers, salaryRange, teamsOf, actsOnMan, clearSearch, clearSearchOnClick, clearViewFilters } from "./filters.js";
 import { limitPatch } from "./row-limits.js";
 import { loadView, saveView, DEFAULT_SORT } from "./view-memory.js";
-import { loadTheme, saveTheme, themeClasses } from "./theme.js";
+import { loadTheme, saveTheme, themeClasses, themeHtml } from "./theme.js";
 import { createConsole } from "./console.js";
 import { createScenarioTab } from "./scenario-tab.js";
 import { createLogTab } from "./log-tab.js";
@@ -230,19 +232,15 @@ function renderUpdLine() {
   el.title = full;
 }
 const numbersLine = () => (S.upd.updatedMs == null || !S.slate ? "" : statusLine({ ...S.upd, pull: pullOf(S.slate).label, consoleOpen: scenarioConsole.isOn() && S.consolePull !== pullOf(S.slate).key }));
-/** The collapsed "Sources and pull times" list at the foot of the page: the stamps, projection source, numbers line and box score line. */
+/** The page's foot (Adam 12-01): only what he must act on stays here (the self-check's failures, men who could not join the pool, an unreadable picks file); every other line is a section of the pull dropdown (foot-sections.js). */
 function renderSources() {
-  const el = $("sources"), s = S.slate, bc = $("bcheck");
-  const foot = checkFootHtml(s?.board_check) + hisPoolHtml(s?.his_in_pool) + outPoolHtml(s?.out_pool); // the board's self-check (G65): only what he must act on, at the foot of the Player list only (board.css hides it on the other tabs)
-  bc.innerHTML = foot; bc.hidden = !foot; // the explaining note lines are never on the page (Adam 11-19); they stay in the API answer
-  if (!s) { el.hidden = true; return; }
-  const t = (raw) => when(raw) ?? null;
-  const { board, injuries } = topStamps(s);
-  const box = boxNote(s.box_freshness), missed = absenceNote(s.absence_state); // the missed-games line (server/boxes/absence.js) sits with the box score line at the foot
-  el.hidden = false;
-  const carried = carriedRows(); // his locks, excludes and working lineup from before Cash and GPP were kept apart, counted (G62) at the foot (G64)
+  const s = S.slate, bc = $("bcheck"), carried = s ? carriedRows() : []; // his locks, excludes and working lineup from before Cash and GPP were kept apart, counted (G62)
   S.carriedShown = JSON.stringify(carried);
-  el.innerHTML = sourcesHtml(sourceRows({ board: t(board), injuries: t(injuries), pulled: t(s.as_of?.pull_started), lock: t(s.lock), slate: s, numbers: numbersLine() }), [...(box.text ? [["Box scores", box.text, true]] : []), ...(missed.text ? [["Games missed", missed.text.replace(/^Games missed: /, ""), true]] : []), ...carried]);
+  const warn = s ? warnFootHtml(s.board_check, s.his_in_pool, s.out_pool, carried) : "";
+  bc.innerHTML = warn; bc.hidden = !warn; // the explaining note lines are never on the page (Adam 11-19); they are in the dropdown's Board checks and Notes
+  if (!s) { pullNow.setFoot([], []); return; }
+  const lines = sourceRows({ lock: when(s.lock) ?? null, slate: s, numbers: numbersLine() }).filter((r) => ["Lock", "Projection", "Numbers"].includes(r[0])); // the stamps are the status read's rows (one source of truth)
+  pullNow.setFoot(footSections({ bc: s.board_check, hisPool: s.his_in_pool, outPool: s.out_pool, box: boxNote(s.box_freshness), missed: absenceNote(s.absence_state), hasBox: s.box_freshness != null, carried, tabs: footNotes.all(), site: Boolean(globalThis.nbadfsSitePull) }), lines);
 }
 /** What names men, against the rows now (slate-refresh.js rosterCleanup): a man off the slate leaves the picks and the working lineup, named; a filter on a team or game gone ends. */
 function settleRoster() {
@@ -334,7 +332,8 @@ async function syncSlates() {
   finally { syncing = false; }
 }
 const checkAll = async () => { await syncSlates(); if (!loadsOpen) await refresher.tick(); };
-const pullNow = createPullNow({ reload: () => checkAll(),runner: globalThis.nbadfsSitePull ?? null, firstTipMs: () => firstTipOf(S.players, slateRefMs(S.name) ?? Date.now()) }); // the header's Pull now (pull-now.js); new numbers land through the refresh above
+const pullNow = createPullNow({ lookHtml: () => themeHtml(theme), reload: () => checkAll(),runner: globalThis.nbadfsSitePull ?? null, firstTipMs: () => firstTipOf(S.players, slateRefMs(S.name) ?? Date.now()) }); // the header's Pull now (pull-now.js); new numbers land through the refresh above
+footNotes.onChange(() => renderSources()); installWhy(); // a tab's background lines change the dropdown's Notes (foot-notes.js); one handler for every tap-to-reveal "i"
 
 // ---------- header ----------
 const renderBoxNote = () => renderSources(); // the box score line lives under Sources and pull times and in Data warnings, nothing at the top; a box-score change only redraws that list (the site, with no box freshness, shows none)

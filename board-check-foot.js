@@ -27,6 +27,15 @@ export function checkFootHtml(bc) {
   return linesHtml(checkActionLines(bc));
 }
 
+/** What stays visible at the page's foot (Adam 12-01: the rest moved into the pull dropdown, foot-sections.js): the self-check's failures and conflicts (its head line only with one), the men who could not join the pool,
+ *  and a picks or lineup file that could not be read (carried rows [name, text, bad]). "" when there is nothing to act on. Defined below hisPoolLines and outPoolLines; a function, so called after the module loads. */
+export function warnFootHtml(bc, hisPool, outPool, carried = []) {
+  const act = bc?.failure_lines?.length || bc?.conflict_lines?.length;
+  const check = checkFootLines(bc).filter((l) => l.cls === "bad" || l.cls === "conflict" || (act && l.cls === "head"));
+  const trouble = carried.filter((r) => r[2]).map(([k, v]) => ({ cls: "bad", text: `${k}: ${v}` }));
+  return linesHtml([...check, ...hisPoolLines(hisPool).filter((l) => l.cls !== "note"), ...outPoolLines(outPool), ...trouble]);
+}
+
 /** The foot's lines for the Out men he put In (slate.his_in_pool, server/slate/out-pool.js): who was brought into the pool, and who could not be and why (G62: said, never a silent hide). Empty with nothing to say. */
 export function hisPoolLines(pool) {
   if (!pool || typeof pool !== "object") return [];

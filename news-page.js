@@ -4,6 +4,7 @@
 import { esc, logo, nameOpen, outNameOpen } from "./board-util.js";
 import { teamColors } from "./teams.js";
 import { timeLabel } from "./news-model.js";
+import { footNotes, splitLines } from "./foot-notes.js";
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const dash = '<span class="nwd">—</span>';
@@ -112,5 +113,7 @@ export function newsPageHtml({ model, proposals, team = null }) {
   const teams = [...new Set([...model.games.flatMap((g) => [g.away.code, g.home.code]), ...(model.orphans ?? []).map((o) => o.team)])].sort();
   const note = !model.hasRead ? "No lineup read yet: the starting fives are TwoGun's and no lineup news is proposed."
     : model.stale ? "The lineup read is too old to act on: the starting fives are TwoGun's and nothing is proposed from it." : "";
-  return `${note ? `<div class="nwnote">${esc(note)}</div>` : ""}<div class="nw"><main class="nwmain">${gamesHtml(model, team)}</main>${logHtml({ feed: model.log, proposals, team, teams })}</div>${footHtml(model.foot)}`;
+  const { warn, rest } = splitLines(model.foot ?? []); // a lineup-check line that says something was not read stays; the rest is the dropdown's Notes (Adam 12-01)
+  footNotes.set("Lineup check", rest, warn);
+  return `${note ? `<div class="nwnote">${esc(note)}</div>` : ""}<div class="nw"><main class="nwmain">${gamesHtml(model, team)}</main>${logHtml({ feed: model.log, proposals, team, teams })}</div>${footHtml(warn)}`;
 }

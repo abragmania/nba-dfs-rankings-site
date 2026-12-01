@@ -6,6 +6,7 @@ import { stepHtml, stepMinutes, wholeText } from "./min-step.js";
 import { ROLES, ROLE_LABEL, ROLE_SHORT } from "./console-roles.js";
 import { PIN_MAX } from "./override-limits.js";
 import { isNum } from "./figures.js";
+import { whyHtml } from "./foot-notes.js";
 import { basisText, medianFlag, tgMinHtml } from "./console-render.js";
 import { typedText } from "./console-model.js";
 import { clearQueued } from "./instant-pins.js";
@@ -20,7 +21,7 @@ const MISS = "—";
 
 /** The block for one man. v: manView's answer, or null when he is on no team of the console; state: { loading, error, said, notes, refusal, busy }. */
 export function roleBoxHtml(v, state = {}) {
-  const head = `<div class="sec">Role and minutes${v ? `<span class="hint">the console's ${esc(v.team)} scenario numbers; a change here goes to the board by itself</span>` : ""}</div>`;
+  const head = `<div class="sec">Role and minutes${v ? whyHtml(`The console's ${v.team} scenario numbers; a change here goes to the board by itself.`) : ""}</div>`;
   if (state.loading) return `${head}<div class="cardmsg">Loading the console…</div>`;
   if (state.error) return `${head}<div class="cardmsg err">The console could not load, so his role and minutes cannot be set here: ${esc(state.error)}</div>`;
   if (!v) return `${head}<div class="cardmsg">He is on no team of this slate's console.</div>`;

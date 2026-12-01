@@ -3,12 +3,16 @@
 // Nothing here writes. On the public site the same route answers from the baked log (site-src/static-api.js).
 import { esc } from "./board-util.js";
 import { barHtml, tableHtml, footHtml, footLines, filterRows, chipTeams } from "./log-view.js";
+import { footNotes, splitLines, whyHtml } from "./foot-notes.js";
 
 /** Draws the table and foot for the filters on show; the bar is drawn once per load, so the search box keeps its focus. */
 function drawBody(c) {
   const all = c.data?.rows ?? [], rows = filterRows(all, { q: c.q, teams: c.on, by: c.by }), d = c.data ?? {};
   c.el.querySelector(".lg-body").innerHTML = tableHtml(rows, rows[0]?.at ?? null);
-  c.el.querySelector(".lg-foot").outerHTML = footHtml(footLines({ shown: rows.length, total: d.total ?? filterRows(all).length, bad: d.bad ?? 0, repeats: d.repeats ?? 0, older: d.older ?? 0, marks: all.filter((r) => r.kind === "start" || r.kind === "roster"), state: d.state, writeProblem: d.write_problem ?? null }));
+  const [shown, ...more] = footLines({ shown: rows.length, total: d.total ?? filterRows(all).length, bad: d.bad ?? 0, repeats: d.repeats ?? 0, older: d.older ?? 0, marks: all.filter((r) => r.kind === "start" || r.kind === "roster"), state: d.state, writeProblem: d.write_problem ?? null });
+  const how = more.filter((l) => /^(Logged|Highlighted):/.test(l)), { warn, rest } = splitLines(more.filter((l) => !how.includes(l))); // the two explanations are an "i" by the count; warnings stay; the rest is the dropdown's Notes (Adam 12-01)
+  footNotes.set("Log", rest, warn);
+  c.el.querySelector(".lg-foot").outerHTML = footHtml([shown, ...warn]).replace("</div>", `${whyHtml(how.join(" "))}</div>`);
   for (const b of c.el.querySelectorAll("[data-lgteam]")) b.classList.toggle("on", b.dataset.lgteam === "" ? !c.on.size : c.on.has(b.dataset.lgteam));
   for (const b of c.el.querySelectorAll("[data-lgby]")) b.classList.toggle("on", b.dataset.lgby === c.by);
 }

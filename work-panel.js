@@ -320,12 +320,10 @@ export function workLineupHtml(P, c, { slotRow, capLine, dash }) {
   const rows = SLOTS.map((s, i) => slotRow(s, v.men[i], v.kind[i] === "lock" || c.picks.locked.includes(v.men[i]?.dk_id), dash, { click: v.men[i] ? i : null, hand: v.kind[i] === "hand", colourOf: c.colourOf, emptyLabel: P.workReady ? "Empty" : "Not loaded", wk: true, when }));
   const heads = `<div class="wkh"><span>Slot</span><span class="wkhp">Player</span><span>Salary</span><span>Proj</span><span>Value</span><span>Own%</span><span></span></div>`;
   const perOpen = perOpenSlot(P.workReady, v.men, v.unplaced);
-  const hint = filled || !P.workReady ? "" : `<div class="capt"><span class="none">Click a row to add him; Build keeps your picks and fills the rest.</span></div>`;
   return `<div class="luh"><span>${title}</span><span class="luhr">${right}${clear}</span></div>${heads}${rows.join("")}`
     + capLine(v.men.filter(Boolean), { dash, unknown: !P.workReady, perOpen, valueTot: totalValue(v.men.filter(Boolean)) }) // an unread lineup is unknown, never $0 or a partial sum
     + (v.unplaced.length ? `<div class="capt"><span class="none">No open slot for: ${nameLinks(v.unplaced)}</span></div>` : "")
-    + (P.workLeft?.length ? `<div class="capt"><span class="none">Left, no longer on the slate: ${P.workLeft.map(esc).join(", ")}</span></div>` : "")
-    + hint;
+    + (P.workLeft?.length ? `<div class="capt"><span class="none">Left, no longer on the slate: ${P.workLeft.map(esc).join(", ")}</span></div>` : "");
 }
 
 /** The working lineup a build sends as handPicks (8 entries, id or null: the 8 slots go as they are and are checked; only the ids reach the optimizer); null when nobody is

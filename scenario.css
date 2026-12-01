@@ -1,6 +1,6 @@
 /* The Scenario tab (layout A of the 11-19 mock-ups; scenario-tab.js). G71: every size in rem off the root, which grows with the width (board.css); the 1920 page is the design.
    Every colour is a theme variable or mixed from one, so Dark, Navy and Light all read (R9). Everything sits under #scenario. */
-body.scenario-on .games,body.scenario-on main.work,body.scenario-on #dropnote,body.scenario-on #lineups,body.scenario-on #console,body.scenario-on .bcheck,body.scenario-on #updline,body.scenario-on #sources{display:none}
+body.scenario-on .games,body.scenario-on main.work,body.scenario-on #dropnote,body.scenario-on #lineups,body.scenario-on #console,body.scenario-on #updline{display:none}
 #scenario{margin:1rem 0 0}
 #scenario .sn-panel{background:var(--p);border:1px solid var(--ln)}
 #scenario .sn-bar{display:flex;align-items:center;gap:0.75rem;padding:0.6rem 0.9rem;border-bottom:1px solid var(--ln);white-space:nowrap;flex-wrap:wrap;row-gap:0.4rem}

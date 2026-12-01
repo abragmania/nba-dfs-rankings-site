@@ -4,6 +4,7 @@
 import { esc, logo } from "./board-util.js";
 import { CONFLICT_HOLD_MIN } from "./news-facts.js";
 import { timeLabel } from "./news-model.js";
+import { footNotes, splitLines } from "./foot-notes.js";
 
 const KIND_TITLE = { OUT: "Out", Q: "Questionable", D: "Doubtful", P: "Probable", IN: "Playing / available", START: "Starting", BENCH: "Out of the starting five", NOTE: "Note", INFO: "Note", CHECK: "The sources disagree" };
 const REACT = {
@@ -43,7 +44,9 @@ export function withAllChip(html, on) {
 export const teamBarOf = (html) => (/<nav class="teams"[\s\S]*?<\/nav>/.exec(html)?.[0] ?? "").replace(/class="tm on"/g, 'class="tm"');
 
 /** The muted foot: the check's own lines, what was folded and why, what is under watch, who was read when. One paragraph; "" is never returned for a read (it always says when the sources were read). */
-export function footHtml(V, day = null) {
+export const footHtml = (V, day = null) => `<p class="ca-foot">${footBits(V, day).map(esc).join(" ")}</p>`;
+/** The same lines one by one (G62: each count and reason): the page shows only the warnings among them, the rest is the dropdown's Notes (Adam 12-01). Pure. */
+export function footBits(V, day = null) {
   const { F, model, problem } = V, bits = [];
   bits.push(...(model.foot ?? []).map((l) => (/[.!?]$/.test(l) ? l : `${l}.`)));
   const fl = F.folded;
@@ -57,7 +60,13 @@ export function footHtml(V, day = null) {
   if (problem) bits.push(`Source disagreements could not be checked (${problem}).`);
   const A = model.asOf ?? {}, at = (ms) => timeLabel(ms, { day }) ?? "not read";
   bits.push(`Sources read: Monster ${at(A.monster)} · RotoWire ${at(A.rotowire)} · RotoGrinders ${at(A.rotogrinders)}.`);
-  return `<p class="ca-foot">${bits.map(esc).join(" ")}</p>`;
+  return bits;
+}
+/** What the All teams page keeps in view: only the warning lines, as one muted paragraph; "" with none. The rest goes to footNotes under "News". */
+export function newsFootHtml(V, day = null) {
+  const { warn, rest } = splitLines(footBits(V, day));
+  footNotes.set("News", rest, warn);
+  return warn.length ? `<p class="ca-foot">${warn.map(esc).join(" ")}</p>` : "";
 }
 
 /** The team codes of the slate in game order, then any team with players but no game row (so none vanishes from the filter). */
@@ -77,5 +86,5 @@ export function landingHtml(V, filter = "", order = []) {
   const shown = sel ? V.F.facts.filter((f) => f.team === sel) : V.F.facts;
   const rows = shown.map((f) => factRow(f)).join("") || `<div class="ca-empty">${sel ? `No lineup news for ${esc(sel)} tonight.` : "No lineup news tonight."}</div>`;
   return `<section class="ca"><header class="ca-h"><h1>Tonight's lineup news</h1><span class="ca-n">newest first · ${sel ? `${esc(sel)} only · ` : ""}${plural(shown.length, "item")}</span></header>`
-    + `<div class="ca-chips">${chips}</div><div class="ca-list">${rows}</div>${footHtml(V, V.model.day)}</section>`;
+    + `<div class="ca-chips">${chips}</div><div class="ca-list">${rows}</div>${newsFootHtml(V, V.model.day)}</section>`;
 }
