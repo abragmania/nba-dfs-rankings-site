@@ -64,6 +64,7 @@ export function shortBasis(l) {
     starts: () => `Starts avg ${v}${g}`, blend: () => `Blend ${v}${g}`, paired: () => `${poss(lastName(l.name))} starts (${l.pos}) ${v}`, median: () => `Team starter avg ${v}`, spot: () => `Bench ${l.spot}: ${v}`, off_chart: () => `Off chart: ${v}`,
     own: () => `${l.returning ? "Returning" : ROLE_SHORT[l.role] ?? "Own"} avg ${v}${g}`, chart: () => `Chart usual ${v}`, twogun: () => (v === null ? "TwoGun: none" : `TwoGun ${v}`), override: () => `Your usual ${v}`,
     ov_minutes: () => `Your override ${v}`, typed: () => "Yours", none: () => "No figure", std: () => `B+ standard ${v}`, // std: Q14's standard Bench+ figure (tiers.js stdFigure)
+    ratio: () => `${ROLE_SHORT[l.role] ?? "Own"} by league ratio ${v}${g}`, // role-figures.js: under 5 games in the role, all his games moved by the league's ratio (12-01)
   }[l.kind];
   if (!words) return null;
   const delta = [l.bench_floor > 0 ? `floor ${f1(l.bench_floor)} off the bench` : "", l.fill > 0 ? `+${f1(l.fill)} fill` : "", l.trim > 0 ? `${MINUS}${f1(l.trim)} trim` : "", l.capped > 0 ? `${MINUS}${f1(l.capped)} cap` : ""].filter(Boolean).join(" ");
