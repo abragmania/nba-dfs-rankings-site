@@ -106,14 +106,19 @@ const siteOf = (slate) => loadOnce(`slates/${slate}/site.json`, async () => {
 // ---------- files newer than Pages serves: the site's Pull now (site-pull.js) read them from the site repo the moment the cloud job pushed ----------
 const adopted = new Map(); // site path -> text
 const fileOf = (rel) => (rel === "slates.json" ? `${DATA}/manifest.json` : `${DATA}/${rel.replace(/^slates\//, "")}`);
-/** Puts files read straight from the site repo in place of what Pages still serves, so the board's next check takes them in place. */
+/**
+ * Puts files read straight from the site repo in place of what Pages still serves, so the board's next check takes them in place. A site.json also lays its baseline (his overrides and
+ * saved work) as siteOf does; it is read before anything is taken, so one that is not JSON throws with nothing adopted and the press says the new numbers could not be read (G62).
+ */
 export function adoptFresh(files) {
-  for (const [rel, text] of Object.entries(files ?? {})) {
-    if (typeof text !== "string") continue;
+  const entries = Object.entries(files ?? {}).filter(([, text]) => typeof text === "string");
+  const sites = entries.flatMap(([rel, text]) => { const m = /^slates\/([^/]+)\/site\.json$/.exec(rel); return m ? [[m[1], JSON.parse(text)]] : []; });
+  for (const [rel, text] of entries) {
     adopted.set(rel, text);
     once.set(rel, Promise.resolve(text));
     seed(fileOf(rel), text);
   }
+  for (const [slate, site] of sites) seedBaseline(slate, site);
 }
 const stampOfMoves = (text) => { try { return String(JSON.parse(text)?.stamp ?? "").split("|")[0]; } catch { return ""; } };
 const PULL_STAMP = /^\d{4}-\d{2}-\d{2}T\d{6}[+-]\d{4}$/;

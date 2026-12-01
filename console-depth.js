@@ -83,15 +83,15 @@ export function flagChips(flag, limit) {
   return out;
 }
 
-/** Where his minutes come from: { tag (ch: the engine, tg: TwoGun's, you: typed), text, delta, title (the full why), chips }. */
+/** Where his minutes come from: { tag (ch: the engine, tg: TwoGun's, you: typed), text, delta, title (null for the engine's: its why sentence is never on the page, Adam 1:38 PM 12-01; the API answer keeps it), chips (warnings) }. */
 function basisOf(r, T, S) {
   const p = r.p;
   if (r.pinned.m) return { tag: "you", text: "Yours", delta: "", title: "minutes typed by you", chips: [] };
   if (r.min_from_ours || ((S.source ?? defaultSourceOf(T)) !== "twogun" && r.min_basis)) {
     const s = shortBasis(r.min_label) ?? { text: "Minutes engine", delta: "" };
-    return { tag: "ch", ...s, title: `${r.min_basis ?? "the minutes engine"}${s.ceil ? `; ${s.ceil}` : ""}`, chips: flagChips(r.min_flag, r.min_label?.limit) };
+    return { tag: "ch", ...s, title: null, chips: flagChips(r.min_flag, r.min_label?.limit) };
   }
-  if (r.min_basis) return { tag: "tg", text: "Role figure", delta: "", title: r.min_basis, chips: [] };
+  if (r.min_basis) return { tag: "tg", text: "Role figure", delta: "", title: null, chips: [] };
   if (isNum(r.min) && isNum(p.min) && Math.abs(r.min - p.min) < 0.05) return { tag: "tg", text: "TwoGun", delta: "", title: p.starter ? "TwoGun starter" : "TwoGun projection", chips: [] };
   if (isNum(r.min) && isNum(p.min)) {
     const d = r.min - p.min, why = outsOf(keyOf(S.outs)).filter((id) => !T.tonight.includes(id)).map((id) => T.byId[id]?.name).filter(Boolean);
@@ -164,7 +164,7 @@ function manRow(team, r, T, S, mk, rank, N, vr, off = null) { // off: the team's
 <span class="who">${consoleNameOpen(p, p.name, "span", "nm")}<span class="pp">${esc(p.pos ?? "")}</span>${nameChip(N, p)}${mrChip(T.tier?.men?.[r.id]?.mr, "nwc nchip mrc")}</span>
 ${salCell(p)}${numBox(team, r, "m", mk?.m, off)}${numBox(team, r, "d", mk?.d, off)}
 <span class="r">${proj}</span>${tgCell(p.tg_proj, "projection", "tgp")}${valCell(r, vr)}${tgCell(p.tg_min, "minutes", "tgm")}${avgCell(av.season, av.whySeason, av.nSeason, "avs")}${avgCell(av.last10, av.whyLast, av.nLast, "avl")}
-<span class="why" title="${esc(b.title)}"><span class="bw k-${b.tag}">${esc(b.text)}</span>${b.delta ? `<span class="bd">${esc(b.delta)}</span>` : ""}${b.chips.map((c) => `<span class="fc ${c.cls}" title="${esc(c.title)}">${esc(c.word)}</span>`).join("")}</span>
+<span class="why"${b.title ? ` title="${esc(b.title)}"` : ""}><span class="bw k-${b.tag}">${esc(b.text)}</span>${b.delta ? `<span class="bd">${esc(b.delta)}</span>` : ""}${b.chips.map((c) => `<span class="fc ${c.cls}" title="${esc(c.title)}">${esc(c.word)}</span>`).join("")}</span>
 <span class="tgl"><button class="tg s${starter ? " on" : ""}" type="button" data-s="${esc(r.id)}" data-team="${esc(team)}"${hover(off, starter ? "Starting. Click to send him to the bench" : "Click to mark him a starter (S)")}>S</button><span class="cs">${rmark}</span></span>
 <span class="tgl"><button class="tg bp${r.role === "bench_plus" ? " on" : ""}" type="button" data-dbp="1" data-id="${esc(r.id)}" data-team="${esc(team)}"${off ? hover(off) : starter ? ' disabled title="A starter is not Bench+"' : ` title="${r.role === "bench_plus" ? "Bench+ tonight. Click to make him plain Bench" : "Click to make him Bench+ tonight: he goes to the head of the bench order"}"`}>B+</button></span>
 <span class="tgl"><button class="tg o" type="button" data-out="${esc(r.id)}" data-team="${esc(team)}"${hover(off, "Click to mark him Out")}>Out</button><span class="cs">${omark}</span></span>

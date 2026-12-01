@@ -87,21 +87,43 @@ function rowIdentities(data) {
     const mtime = fs.statSync(file).mtimeMs, hit = rowCache.get(file);
     if (hit?.mtime === mtime) return hit.men;
     const d = JSON.parse(fs.readFileSync(file, "utf8")), row = Array.isArray(d) ? d[0] : d;
-    if (!isPlain(row) || !Array.isArray(row.players)) return { why: `${from}/board_row.json has no players` };
+    if (!isPlain(row) || !Array.isArray(row.players)) return { why: "the board row saved with this pull lists no players" };
     const men = new Map(row.players.filter((p) => isPlain(p) && p.id != null).map((p) => [String(p.id), identityOf(p)]));
     rowCache.set(file, { mtime, men });
     return men;
-  } catch (e) { return { why: `${from}/board_row.json could not be read (${e.message.slice(0, 80)})` }; }
+  } catch (e) { return { why: rowReadWhy(e) }; } // one plain line, no file path (R17)
+}
+
+/** Why the board row saved with the slate's pull could not be read, in one plain line: not here (a pull or publish still arriving), or the error's code. Pure. */
+export function rowReadWhy(e) {
+  if (e?.code === "ENOENT") return "this pull's board row has not arrived yet; reload in a minute";
+  return `the board row saved with this pull could not be read (${e?.code ?? String(e?.message ?? "unknown error").slice(0, 60)})`;
+}
+
+/**
+ * The men the slate's read may add to the pool, as identities: Map id -> identityOf, or { why }. A slate built from DraftKings' group carries its out men's DraftKings identities itself
+ * (slate.json out_pool_men, server/sources/public-slate.js), so no file is read and none can drop a man (Adam 12:57 PM 12-01: "don't fucking drop anyone!"); an older or TwoGun-built
+ * slate reads its board row (rowIdentities).
+ */
+function poolIdentities(data) {
+  if (!Array.isArray(data?.out_pool_men)) return rowIdentities(data);
+  return new Map(data.out_pool_men.filter((p) => isPlain(p) && p.id != null).map((p) => [String(p.id), identityOf(p)]));
+}
+
+/** Why a row man's identity cannot make a pool row (no position, roster slots, salary, or team and game), or null when it can. One copy for poolRow and the site press's player count (site-pull.js figuresOf). Pure. */
+export function poolRowWhy(p) {
+  const miss = [];
+  if (typeof p?.pos !== "string" || !p.pos) miss.push("position");
+  if (!Array.isArray(p?.slots) || !p.slots.length) miss.push("roster slots");
+  if (!Number.isInteger(p?.sal) || p.sal <= 0) miss.push("salary");
+  if (typeof p?.team !== "string" || typeof p?.game !== "string") miss.push("team or game");
+  return miss.length ? `the board row holds no ${miss.join(" and no ")} for him` : null;
 }
 
 /** One pool row from a row man's identity, or { why }. The tip is his game's, as a teammate or opponent on the slate writes it. No figure of TwoGun's comes with him. */
 function poolRow(p, data) {
-  const miss = [];
-  if (typeof p.pos !== "string" || !p.pos) miss.push("position");
-  if (!Array.isArray(p.slots) || !p.slots.length) miss.push("roster slots");
-  if (!Number.isInteger(p.sal) || p.sal <= 0) miss.push("salary");
-  if (typeof p.team !== "string" || typeof p.game !== "string") miss.push("team or game");
-  if (miss.length) return { why: `the board row holds no ${miss.join(" and no ")} for him` };
+  const why = poolRowWhy(p);
+  if (why) return { why };
   const tip = (data.players ?? []).find((q) => q.game === p.game)?.tip ?? null;
   return { row: {
     dk_id: String(p.id), name: p.name, team: p.team, opponent: p.opp ?? null, game: p.game, positions: p.pos.split("/"), roster_positions: p.slots, tip,
@@ -111,14 +133,18 @@ function poolRow(p, data) {
 }
 
 /**
- * NOBODY is left out of the player pool (Adam 11-19, 4:18 PM ET): every man the board row lists who is not on the slate's board is added to players (out_pool) from his identity (identityOf), and our
+ * NOBODY is left out of the player pool (Adam 11-19, 4:18 PM ET; 12:57 PM 12-01): every man of the slate's out_pool_men (else of its board row) who is not on the slate's board is added to players (out_pool) from his identity (identityOf), and our
  * minutes engine decides from our own injury feeds whether he plays; a man not playing is excluded with a projection of 0, never dropped (board-excluded.js). A man the row cannot give is named in
  * data.out_pool.unbuildable with the reason (G62). A read already joined, or a man already on players, is not added twice. Never throws.
  */
-export function joinRowMen(data) {
+export function joinRowMen(data, { offList = [] } = {}) {
   if (!data || !Array.isArray(data.players) || data.out_pool) return data;
-  const men = rowIdentities(data);
-  if (men.why) return { ...data, out_pool: { joined: [], unbuildable: [], ...(typeof data.built_from === "string" || !/^none/i.test(String(data.sources?.minutes ?? "none")) ? { why: men.why } : {}) } }; // only a DraftKings CSV night (no board row and its minutes source none) has nobody to add and says nothing; a board night always says why (review 11-19)
+  const men = poolIdentities(data);
+  if (men.why) {
+    const say = typeof data.built_from === "string" || !/^none/i.test(String(data.sources?.minutes ?? "none")); // only a DraftKings CSV night (no board row and its minutes source none) has nobody to add and says nothing; a board night always says why (review 11-19)
+    // offList: the men the slate's out list names (outNames: name and team only), so the men left out are counted and named in the dropdown's Board checks (review 12-01, item 1; G62)
+    return { ...data, out_pool: { joined: [], unbuildable: say ? offList.map((m) => ({ name: m.name, team: m.team, why: men.why })) : [], ...(say ? { why: men.why } : {}) } };
+  }
   const onSlate = new Set(data.players.map((p) => String(p.dk_id))), players = [...data.players], joined = [], unbuildable = [];
   for (const [id, p] of men) {
     if (onSlate.has(id)) continue;
@@ -130,6 +156,8 @@ export function joinRowMen(data) {
 }
 /** The old name, kept for its callers. */
 export const joinOutList = joinRowMen;
+/** Who the slate's out list names, as name and team only (never TwoGun's status, reason or minutes: the identity boundary above), read before statusFree empties the list. Pure. */
+export const outNames = (data) => (Array.isArray(data?.out) ? data.out : []).filter(isPlain).map((m) => ({ name: typeof m.name === "string" ? m.name : null, team: typeof m.team === "string" ? m.team : null }));
 
 /**
  * The slate data with his marks on it: p.his on each man he called, p.news_role on each man the lineup news's role flip still holds on an applied team (hisCalls newsRoles), and the Out-list men he put In (or typed a number on) added to players as Out men. Adds slate.his_in_pool
@@ -149,11 +177,11 @@ export function applyHis(slate, data) {
   const players = data.players.map((p) => { const id = String(p.dk_id), n = news(id); return calls.outs.has(id) ? { ...p, his: "out", ...n } : calls.ins.has(id) ? { ...p, his: "in", ...n } : n ? { ...p, ...n } : p; });
   const added = [], unbuildable = [];
   if (wantIn.length || wantTyped.length) {
-    const men = rowIdentities(data);
+    const men = poolIdentities(data);
     for (const id of [...wantIn, ...wantTyped]) {
       const p = men.why ? null : men.get(id) ?? null;
       const hisOut = calls.outs.has(id), hisIn = !hisOut && calls.ins.has(id);
-      const made = p ? poolRow(p, data) : { why: men.why ?? "the slate's board row holds no man with that DraftKings id (a stale mark from an earlier pull)" };
+      const made = p ? poolRow(p, data) : { why: men.why ?? (Array.isArray(data.out_pool_men) ? "he is not on DraftKings' slate" : "the slate's board row holds no man with that DraftKings id (a stale mark from an earlier pull)") }; // a slate built from DraftKings' group holds every man it lists (review 12-01, item 3)
       if (made.row) { players.push({ ...made.row, ...(hisOut ? { his: "out" } : hisIn ? { his: "in" } : {}) }); onSlate.add(id); added.push({ dk_id: id, name: made.row.name }); continue; }
       unbuildable.push({ dk_id: id, name: p?.name ?? null, why: made.why, typed: !hisIn && !hisOut });
     }

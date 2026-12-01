@@ -1,10 +1,11 @@
-// The minutes blend (Adam 9:49 AM 11-25, "let's do it"): the board's minutes are the plain average of our minutes engine, TwoGun's minutes and the minutes predictor, the three-way figure the
-// nightly scoreboard graded best (data/cache/minutes-score/latest.json, 22 nights through 11-23: three-way 4.73 average miss against engine 4.91, TwoGun 5.21, predictor 5.34).
-// One copy, run by the board's engine (server/minutes/personal-view.js teamPlan), the Console in the browser (console-tier.js tierScenario) and so the scoreboard's `board` column
-// (tools/minutes_backtest.mjs, through the engine). The models are one list, BLEND_MEMBERS: dropping TwoGun later is one line (Adam wants to, 11-25).
+// The minutes blend (Adam 9:49 AM 11-25, "let's do it"; TwoGun dropped 1:36 PM 12-01, "drop twogun but continue showing his minutes projection"): the board's minutes are the plain average of
+// our minutes engine and the minutes predictor, fitted to 240. The nightly scoreboard (data/cache/minutes-score/latest.json, 27 nights to 11-30) had engine+predictor 4.48 average miss against
+// the engine+TwoGun+predictor average 4.51 and the board 4.54. TwoGun's minutes are no input to any figure here: blendInput still ships them and each man's `models` still records them (shown
+// beside ours), but no member reads them. One copy, run by the board's engine (server/minutes/personal-view.js teamPlan), the Console in the browser (console-tier.js tierScenario) and so the
+// scoreboard's `board` column (tools/minutes_backtest.mjs, through the engine). The models are one list, BLEND_MEMBERS.
 // Rules (the lead's rulings of 11-25 and the code review of 11-25):
-//  1. Per man playing: the average of the members that have him. Our engine has him when its plan gives a figure; TwoGun only when its minutes are above 0, and never for a man Adam put back In
-//     (his rule: such a man plays on our figure, never TwoGun's); the predictor when his box-score id is in its team profile. Who lacks a model is counted in the team's notes (G62).
+//  1. Per man playing: the average of the members that have him. Our engine has him when its plan gives a figure; the predictor when his box-score id is in its team profile (a "twogun" member,
+//     only in an older input or a test, has him when TwoGun's minutes are above 0 and Adam has not put him back In). Who lacks a model is counted in the team's notes (G62).
 //     A man no model has keeps no figure, said; the others are fitted without him (review item 6).
 //  2. The predictor runs on tonight's five (the plan's starters) and the men not playing, as the scoreboard ran it; a team it cannot run for averages the other members, said in the notes, and
 //     what it ran short of (set-aside boxes, positions, raised caps, men off the board it counts as playing) is named (review item 3).
@@ -20,7 +21,7 @@ import { predictTeamMinutes, profileFromJson, chartFromJson } from "./predictor-
 import { blendNotes, manWords } from "./minutes-blend-words.js";
 
 export { blendSummary, blendFootText } from "./minutes-blend-words.js";
-export const BLEND_MEMBERS = Object.freeze(["engine", "twogun", "predictor"]);
+export const BLEND_MEMBERS = Object.freeze(["engine", "predictor"]); // Adam 1:36 PM 12-01: TwoGun out of the blend, its minutes still shown
 /**
  * The starter line, OFF (code review 11-25, item 2: kept only if it does not worsen the board's average miss). Scored 11-25 on the 22 nights with a box score (3,634 men, box-score actuals, the board
  * column as of lock): line on 4.685, bench hold only ("hold") 4.685, line off 4.679 (our engine alone 4.910, TwoGun 5.215, the predictor 5.337). The input's starter_line (true, false or "hold";
@@ -168,11 +169,13 @@ function floorMoves(rows, fit, opts) {
 /**
  * The plan with the blend on (rules 1-3): each playing man's `auto` becomes his blended, fitted figure, with `engine_auto` (the engine's own), `models` ({ member: figure or null }), `blend_used` and a why
  * line added; the plan's notes gain the blend's notes and `blend` sums it up ({ members, lacking: { member: [names] }, predictor_missing, predictor_gaps, none, moved }). input: blendInput's answer
- * ({ off: true } or none leaves the plan as it is; starter_line false turns the starter line off). men: the plan's input men ({ id, name, put_in }). plan: tiers.js tierPlan's answer. Pure.
+ * ({ off: true } or none leaves the plan as it is; starter_line false turns the starter line off). men: the plan's input men ({ id, name, put_in }). plan: tiers.js tierPlan's answer.
+ * allow: the models the blend may run, BLEND_MEMBERS; only tests pass another list (the blend's mechanics on other members). An input naming a model outside it (a stale Console page, a baked
+ * or cached input from before 12-01 naming TwoGun) runs without it and says so in one team note and `blend.ignored`, so the board and the Console can never blend differently (code review 12-01). Pure.
  */
-export function blendPlan(plan, men, input) {
+export function blendPlan(plan, men, input, { allow = BLEND_MEMBERS } = {}) {
   if (!input || input.off) return plan;
-  const members = input.members ?? BLEND_MEMBERS, playing = men.map((m) => m.id).filter((id) => plan.byId.has(id)), opts = { starterLine: [true, false, "hold"].includes(input.starter_line) ? input.starter_line : STARTER_LINE };
+  const { members, ignored } = membersOf(input.members, allow), playing = men.map((m) => m.id).filter((id) => plan.byId.has(id)), opts = { starterLine: [true, false, "hold"].includes(input.starter_line) ? input.starter_line : STARTER_LINE };
   const starters = playing.filter((id) => plan.byId.get(id).tier === "starter");
   const pred = members.includes("predictor") ? predictorFigures(input.predictor, playing, starters) : { byId: new Map(), known: new Set() };
   const { rows, lacking } = blendRows(plan, men, input, members, pred);
@@ -191,8 +194,19 @@ export function blendPlan(plan, men, input) {
     // the men the return prior held, by name, only when there are any (code review 11-29, item 6)
     ...(pred.notes?.returnHeld?.length ? { return_held: pred.notes.returnHeld.map((k) => men.find((m) => m.id === k)?.name ?? k) } : {}),
     ...(pred.notes?.playCalls?.length ? { play_calls: pred.notes.playCalls.map((c) => ({ ...c, name: men.find((m) => m.id === c.key)?.name ?? c.key })) } : {}) }; // the chance-to-play estimate, only when it set or kept someone
-  const notes = blendNotes({ members, lacking, missing: pred.missing ?? null, gaps, rows, fit, res, floors, none, engineHad, total });
+  const notes = blendNotes({ members, lacking, missing: pred.missing ?? null, gaps, rows, fit, res, floors, none, engineHad, total, ignored });
   const nameOf = (id) => rows.find((r) => r.id === id).m.name;
   return { ...plan, byId, total: none.length ? null : total, notes: [...keptNotes, ...notes],
-    blend: { members: [...members], lacking, predictor_missing: pred.missing ?? null, predictor_gaps: gaps, none: none.map((r) => r.m.name), moved: [...movedOf.values()].map((x) => ({ name: nameOf(x.id), kind: x.kind, from: x.from, to: x.to })) } };
+    blend: { members: [...members], lacking, predictor_missing: pred.missing ?? null, predictor_gaps: gaps, none: none.map((r) => r.m.name), moved: [...movedOf.values()].map((x) => ({ name: nameOf(x.id), kind: x.kind, from: x.from, to: x.to })),
+      ...(ignored.length ? { ignored } : {}) } };
+}
+
+/**
+ * The members a blend runs: the input's list kept to `allow` (BLEND_MEMBERS), in the input's order; none given, `allow` itself. ignored: the input's models outside `allow` (said by the caller, G62).
+ * An input whose models are all outside `allow` runs `allow`. Pure.
+ */
+export function membersOf(asked, allow = BLEND_MEMBERS) {
+  if (!Array.isArray(asked)) return { members: [...allow], ignored: [] };
+  const kept = asked.filter((m) => allow.includes(m)), ignored = asked.filter((m) => !allow.includes(m));
+  return { members: kept.length ? kept : [...allow], ignored };
 }

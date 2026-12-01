@@ -7,6 +7,7 @@ import { noteLists as dataNotes, warningCount } from "./box-note.js";
 import { hasResettable } from "./player-table.js";
 import { borderStyle } from "./game-borders.js";
 import { poolSwitchHtml, poolCounts, DEFAULT_POOL_VIEW } from "./pool-view.js";
+import { PAST_SLATE_WORDS } from "./slate-refresh.js"; // a past slate opened by its address: named in the menu, never shown as another night (Adam 1:20 PM 12-01)
 
 export function slateLabel(name) {
   const m = name.match(/^(\d{4})-(\d{2})-(\d{2})-(.+)$/);
@@ -22,7 +23,7 @@ export function topHtml({ s, slates, name, view, news, consoleOn, scenarioOn, lo
   const n = dataNotes(s); const count = warningCount(n);
   const list = (h, a) => (a.length ? `<h4>${h}</h4><ul>${a.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "");
   return `<div class="brand"><span class="mk"></span>NBA_BOARD<small>dk classic</small></div>
-<select class="slate" id="slateSel">${slates.map((x) => `<option value="${esc(x.slate)}"${x.slate === name ? " selected" : ""}>${esc(slateLabel(x.slate))}${x.slate === name ? ` · ${s.games.length} game${s.games.length === 1 ? "" : "s"}` : ""}</option>`).join("")}</select>
+<select class="slate" id="slateSel">${slates.some((x) => x.slate === name) ? "" : `<option value="${esc(name)}" selected>${esc(slateLabel(name))} · ${s.games.length} game${s.games.length === 1 ? "" : "s"} · ${PAST_SLATE_WORDS}</option>`}${slates.map((x) => `<option value="${esc(x.slate)}"${x.slate === name ? " selected" : ""}>${esc(slateLabel(x.slate))}${x.slate === name ? ` · ${s.games.length} game${s.games.length === 1 ? "" : "s"}` : ""}</option>`).join("")}</select>
 <span class="vtabs"><button data-view="list" class="${view === "lineups" || consoleOn || scenarioOn || logOn ? "" : "on"}">Player list</button><button data-view="lineups" class="${view === "lineups" && !consoleOn && !scenarioOn && !logOn ? "on" : ""}">Lineups${panel.builtCount() ? ` <b>${panel.builtCount()}</b>` : ""}</button><button id="csBtn" class="${consoleOn ? "on" : ""}${news?.need ? " need" : ""}" title="${news?.need ? "Lineup news that needs your look (open the Console: All teams)" : consoleOn ? "Back to the board" : "Scenario console: minutes and usage when men sit, and tonight's lineup news"}">Console${news?.n ? ` <b>${news.n}</b>` : ""}</button>${scenarioOn === undefined ? "" : `<button id="snBtn" class="${scenarioOn ? "on" : ""}" title="${scenarioOn ? "Back to the board" : "What if a man sits: where his minutes and usage go in our engine, with your edits saved and armed"}">Scenario</button>`}${logOn === undefined ? "" : `<button id="lgBtn" class="${logOn ? "on" : ""}" title="${logOn ? "Back to the board" : "Every change to a man's projection, minutes, In or Out and role on this slate, and who made it"}">Log</button>`}</span>
 ${badges ? `<div class="stamps">${badges}</div>` : ""}
 ${count ? `<div class="notes"><button id="notesBtn" title="${count} data warning${count === 1 ? "" : "s"} on this slate">Data warnings</button><div class="list" id="notesList" hidden>${list("Conflicts", n.conflicts)}${list("Missing", n.missing)}${list("Box scores", n.boxes)}</div></div>` : ""}

@@ -10,6 +10,11 @@ const r1 = (v) => Math.round(v * 10) / 10;
 const listWords = (a) => (a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a.at(-1)}`);
 const menWord = (n) => `${n} m${n === 1 ? "an" : "en"}`;
 const has = (n) => (n === 1 ? "has" : "have");
+/** What a man or team lacking `gone` takes instead: "<the one other model>'s figure" with two members (engine and predictor since Adam 1:36 PM 12-01), else "the average of the other models". Pure. */
+export function restWords(members, gone) {
+  const rest = members.filter((m) => m !== gone);
+  return rest.length === 1 ? `${LABEL[rest[0]] ?? rest[0]}'s figure` : "the average of the other models";
+}
 const MOVE_WORDS = {
   lift: "the starter line lifted him: a starter is not left below a plain bench man (up to his own highest model figure)",
   hold: "the starter line held him: a plain bench man is not above the lowest starter, unless our engine's own figure for him is",
@@ -69,14 +74,17 @@ function gapNotes(gaps) {
 }
 
 /** The team's notes on the blend (G62: the foot). ctx: blendPlan's members, lacking, missing, gaps, rows, fit, res, floors, none, engineHad, total. Pure. */
-export function blendNotes({ members, lacking, missing, gaps, rows, fit, res, floors, none, engineHad, total }) {
+export function blendNotes({ members, lacking, missing, gaps, rows, fit, res, floors, none, engineHad, total, ignored = [] }) {
   const notes = [], nameOf = (id) => rows.find((r) => r.id === id).m.name, said = (xs) => listWords(xs.map((x) => `${nameOf(x.id)} ${r1(x.from)} to ${r1(x.to)}`));
-  if (missing && members.includes("predictor")) notes.push(`Minutes blend: the minutes predictor could not run for this team (${missing}), so its men's minutes average ${listWords(members.filter((m) => m !== "predictor").map((m) => LABEL[m]))}`);
-  for (const m of members) if (lacking[m]?.length && !(m === "predictor" && missing)) notes.push(`Minutes blend: ${menWord(lacking[m].length)} ${has(lacking[m].length)} ${LACK[m]} and take${lacking[m].length === 1 ? "s" : ""} the average of the other models: ${lacking[m].join(", ")}`);
+  // a stale input naming a model no longer in the blend (code review 12-01): run without it, said once (G62)
+  if (ignored.length) notes.push(`Minutes blend: this team's input named ${listWords(ignored.map((m) => LABEL[m] ?? m))}, no longer in the blend (Adam 1:36 PM 12-01), so ${ignored.length === 1 ? "it was" : "they were"} left out and its men's minutes ${members.length === 1 ? `are ${LABEL[members[0]] ?? members[0]}'s` : `average ${listWords(members.map((m) => LABEL[m] ?? m))}`}`);
+  const others = (gone) => members.filter((m) => m !== gone).map((m) => LABEL[m]);
+  if (missing && members.includes("predictor")) notes.push(`Minutes blend: the minutes predictor could not run for this team (${missing}), so its men's minutes ${others("predictor").length === 1 ? `are ${others("predictor")[0]}'s` : `average ${listWords(others("predictor"))}`}`);
+  for (const m of members) if (lacking[m]?.length && !(m === "predictor" && missing)) notes.push(`Minutes blend: ${menWord(lacking[m].length)} ${has(lacking[m].length)} ${LACK[m]} and take${lacking[m].length === 1 ? "s" : ""} ${restWords(members, m)}: ${lacking[m].join(", ")}`);
   if (members.includes("predictor") && !missing) notes.push(...gapNotes(gaps));
   if (none.length) notes.push(`Minutes blend: ${listWords(none.map((r) => r.m.name))} ${has(none.length)} no figure from any model, so ${none.length === 1 ? "his minutes are" : "their minutes are"} missing; the others are fitted to ${TEAM} without ${none.length === 1 ? "him" : "them"}`);
   const filled = engineHad.filter((n) => !none.some((r) => r.m.name === n));
-  if (filled.length) notes.push(`Minutes blend: our engine had no figure for ${listWords(filled)}; ${filled.length === 1 ? "his figure is" : "theirs are"} the average of the other models, and the team is fitted to ${TEAM} with ${filled.length === 1 ? "him" : "them"}`);
+  if (filled.length) notes.push(`Minutes blend: our engine had no figure for ${listWords(filled)}; ${filled.length === 1 ? "his figure is" : "theirs are"} ${restWords(members, "engine")}, and the team is fitted to ${TEAM} with ${filled.length === 1 ? "him" : "them"}`);
   if (fit.size && Math.abs(total - TEAM) > 0.05) notes.push(`Minutes blend: this team adds to ${r1(total)}, not ${TEAM}: ${shortWhy(total, rows, fit, res.clamped ?? 0)}`);
   const low = rows.filter((r) => r.tier === "starter" && fit.has(r.id)).sort((a, b) => fit.get(a.id) - fit.get(b.id))[0];
   if (res.above.length && low) notes.push(`Minutes blend: ${listWords(res.above.map((id) => `${nameOf(id)} ${r1(fit.get(id))}`))} stay${res.above.length === 1 ? "s" : ""} above the lowest starter (${low.m.name} ${r1(fit.get(low.id))}): a bench man is held at the lowest starter, never below our engine's own figure for him`);
@@ -111,16 +119,19 @@ export function blendSummary(teamBlends) {
     ...(g("roster_problem").some(([, v]) => v) ? { roster_problem: g("roster_problem").find(([, v]) => v)[1], roster_problem_teams: g("roster_problem").filter(([, v]) => v).length } : {}), // the learner's past-game roster, as above
     // the last-season prior's problem and the men its file could not use (one file for the slate), only when any
     ...(g("last_problem").some(([, v]) => v) ? { last_problem: g("last_problem").find(([, v]) => v)[1] } : {}), ...(g("last_unused").some(([, v]) => v?.count) ? { last_unused: Math.max(...g("last_unused").map(([, v]) => v?.count ?? 0)) } : {}) };
+  const ignoredTeams = on.filter(([, b]) => b.ignored?.length); // stale inputs naming a model no longer in the blend (code review 12-01), only when any
   return { members, teams: on.length, predictor_missing: on.filter(([, b]) => b.predictor_missing).map(([team, b]) => ({ team, why: b.predictor_missing })), lacking,
-    none: on.reduce((s, [, b]) => s + (b.none?.length ?? 0), 0), moved: on.reduce((s, [, b]) => s + (b.moved?.length ?? 0), 0), predictor_gaps };
+    none: on.reduce((s, [, b]) => s + (b.none?.length ?? 0), 0), moved: on.reduce((s, [, b]) => s + (b.moved?.length ?? 0), 0), predictor_gaps,
+    ...(ignoredTeams.length ? { ignored: { models: [...new Set(ignoredTeams.flatMap(([, b]) => b.ignored))], teams: ignoredTeams.map(([t]) => t) } } : {}) };
 }
 
 /** The foot's words for the summary: what the minutes are, then who lacks a model, what the predictor ran short of and how many men a rule moved (the teams' notes name the men); "" with none. Pure. */
 export function blendFootText(s) {
   if (!s) return "";
   const pg = s.predictor_gaps ?? {};
-  const gaps = [...(s.predictor_missing.length ? [`the predictor could not run for ${s.predictor_missing.map((p) => p.team).join(", ")}, so those teams average the other models`] : []),
-    ...s.members.filter((m) => s.lacking[m] > 0).map((m) => `${menWord(s.lacking[m])} ${has(s.lacking[m])} ${LACK[m]}, so ${s.lacking[m] === 1 ? "his figure averages" : "theirs average"} the other models`),
+  const one = (gone) => s.members.filter((m) => m !== gone).length === 1; // two members: "is <the other>'s figure", never "averages the other models" (Adam 1:36 PM 12-01)
+  const gaps = [...(s.predictor_missing.length ? [`the predictor could not run for ${s.predictor_missing.map((p) => p.team).join(", ")}, so those teams ${one("predictor") ? `take ${restWords(s.members, "predictor")}` : "average the other models"}`] : []),
+    ...s.members.filter((m) => s.lacking[m] > 0).map((m) => `${menWord(s.lacking[m])} ${has(s.lacking[m])} ${LACK[m]}, so ${one(m) ? `${s.lacking[m] === 1 ? "his figure is" : "theirs are"} ${restWords(s.members, m)}` : `${s.lacking[m] === 1 ? "his figure averages" : "theirs average"} the other models`}`),
     ...(s.none > 0 ? [`${menWord(s.none)} ${has(s.none)} no figure from any model`] : []),
     ...(pg.set_aside > 0 ? [`${pg.set_aside} box score${pg.set_aside === 1 ? " was" : "s were"} set aside for the predictor`] : []),
     ...(pg.pos_problem ? [`for the predictor, ${pg.pos_problem}`] : []),
@@ -140,6 +151,7 @@ export function blendFootText(s) {
     ...(pg.last_problem ? [`the predictor reads no last-season minutes (${pg.last_problem})`] : []),
     ...(pg.last_unused > 0 ? [`${menWord(pg.last_unused)} in last season's minutes file could not be used by the predictor`] : []),
     ...(pg.chart_no_id > 0 ? [`${menWord(pg.chart_no_id)} on the depth charts ${has(pg.chart_no_id)} no box-score id, so the predictor's lean from the chart cannot reach ${pg.chart_no_id === 1 ? "him" : "them"}`] : []),
-    ...(s.moved > 0 ? [`the starter line or Adam's floors moved ${menWord(s.moved)} half a minute or more (each team's notes name them)`] : [])];
+    ...(s.moved > 0 ? [`the starter line or Adam's floors moved ${menWord(s.moved)} half a minute or more (each team's notes name them)`] : []),
+    ...(s.ignored?.teams?.length ? [`the inputs of ${s.ignored.teams.length} team${s.ignored.teams.length === 1 ? "" : "s"} (${s.ignored.teams.join(", ")}) named ${listWords(s.ignored.models.map((m) => LABEL[m] ?? m))}, no longer in the blend, so it was left out`] : [])];
   return `Our minutes: ${listWords(s.members.map((m) => LABEL[m]))} averaged, fitted to ${TEAM}${gaps.length ? `; ${gaps.join("; ")}` : ""}`;
 }

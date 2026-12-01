@@ -29,6 +29,7 @@ import {
   checkWorking, readWorking, saveWorking,
 } from "./slate/store.js";
 import { replacedWords } from "./slate/mode-file.js";
+import { currentSlates } from "./slate/current-slate.js";
 import { readSpots, readSpotsShown, writeSpots, checkSpotsBody, applySpots, vacateSpots } from "./slate/spots.js";
 import { readSaved } from "./slate/lateswap-store.js";
 import { heldSpotNames } from "./lateswap/maps.js";
@@ -340,7 +341,11 @@ async function route(req, res, opts) {
   if (opts.changeLog) watchWrite(req, res, p, boardDoor({ ourPlayers: (s, d) => (opts.ourProjection ? opts.ourProjection(s, d, { nowMs: opts.now(), readOnly: true }) : d), now: opts.now })); // the change log (slate/change-log.js): a writer's change is logged after its answer, the engine read only
   if (p === "/api/slates") {
     if (req.method !== "GET") return fail(res, 405, "METHOD", "GET only.");
-    return send(res, 200, { slates: listSlates() });
+    // The menu offers the current slate alone (Adam 1:20 PM 12-01): the newest name, manifest line or slate folder, with a slate.json, by the bake's own rule (slate/current-slate.js).
+    const root = path.join(dataDir(), "slates");
+    let folders = [];
+    try { folders = fs.readdirSync(root); } catch (e) { if (e.code !== "ENOENT") throw e; } // no slates folder: the manifest's answer alone
+    return send(res, 200, { slates: currentSlates(listSlates(), { folders, hasFile: (s) => fs.existsSync(path.join(root, s, "slate.json")) }) });
   }
   if (p === "/api/player-log") return handlePlayerLog(req, res, url);
   if (p === "/api/now") {

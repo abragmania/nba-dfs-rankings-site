@@ -27,13 +27,13 @@ export function checkFootHtml(bc) {
   return linesHtml(checkActionLines(bc));
 }
 
-/** What stays visible at the page's foot (Adam 12-01: the rest moved into the pull dropdown, foot-sections.js): the self-check's failures and conflicts (its head line only with one), the men who could not join the pool,
- *  and a picks or lineup file that could not be read (carried rows [name, text, bad]). "" when there is nothing to act on. Defined below hisPoolLines and outPoolLines; a function, so called after the module loads. */
-export function warnFootHtml(bc, hisPool, outPool, carried = []) {
+/** What stays visible at the page's foot (Adam 12-01: the rest moved into the pull dropdown, foot-sections.js): the self-check's failures and conflicts (its head line only with one), an In call that cannot be built with,
+ *  and a picks or lineup file that could not be read (carried rows [name, text, bad]). "" when there is nothing to act on. No line about the pool's out men: every man is in the pool (Adam 12:57 PM 12-01). Defined below hisPoolLines; a function, so called after the module loads. */
+export function warnFootHtml(bc, hisPool, carried = []) {
   const act = bc?.failure_lines?.length || bc?.conflict_lines?.length;
   const check = checkFootLines(bc).filter((l) => l.cls === "bad" || l.cls === "conflict" || (act && l.cls === "head"));
   const trouble = carried.filter((r) => r[2]).map(([k, v]) => ({ cls: "bad", text: `${k}: ${v}` }));
-  return linesHtml([...check, ...hisPoolLines(hisPool).filter((l) => l.cls !== "note"), ...outPoolLines(outPool), ...trouble]);
+  return linesHtml([...check, ...hisPoolLines(hisPool).filter((l) => l.cls !== "note"), ...trouble]);
 }
 
 /** The foot's lines for the Out men he put In (slate.his_in_pool, server/slate/out-pool.js): who was brought into the pool, and who could not be and why (G62: said, never a silent hide). Empty with nothing to say. */
@@ -51,7 +51,15 @@ export function hisPoolHtml(pool) {
   return linesHtml(hisPoolLines(pool).filter((l) => l.cls !== "note"));
 }
 
-/** The foot's lines for the board row's men who could not join the player pool (slate.out_pool.unbuildable, out-pool.js joinRowMen; Adam 11-19): one each with why (G62). Empty with none. */
-export const outPoolLines = (pool) => [...(pool?.why ? [{ cls: "bad", text: "The men TwoGun's board does not show could not be added to the player pool: " + pool.why }] : []), ...(Array.isArray(pool?.unbuildable) ? pool.unbuildable.map((m) => ({ cls: "bad", text: `${m.name ?? "A man"}${m.team ? ` (${m.team})` : ""} is on TwoGun's board row but not in the player pool: ${m.why}` })) : [])]
-/** Their html; "" when there are none. */
-export const outPoolHtml = (pool) => linesHtml(outPoolLines(pool));
+// The board row's out men are never a line on the page (Adam 12:57 PM 12-01: "don't fucking drop anyone! just leave the motehrfcukers unprojected"): a slate built from DraftKings' group
+// holds every man it lists. On the board-row path (a TwoGun-built or older slate) a man can still be left out, so one count line goes to the dropdown's Board checks (review 12-01, item 1; G62, R17).
+
+/** The dropdown's one count line for the men the read could not add to the pool (slate.out_pool, out-pool.js joinRowMen): { cls: "bad", n, text } naming each, or null with none. Pure. */
+export function outPoolCountLine(pool) {
+  const men = Array.isArray(pool?.unbuildable) ? pool.unbuildable : [];
+  if (!men.length && !pool?.why) return null;
+  const whys = [...new Set([pool?.why, ...men.map((m) => m?.why)].filter((w) => typeof w === "string" && w))];
+  const who = men.map((m) => `${m?.name ?? "a man"}${m?.team ? ` (${m.team})` : ""}`).join(", ");
+  const head = men.length ? `${men.length} ${men.length === 1 ? "man" : "men"} could not be added to the pool` : "The men TwoGun's board does not show could not be added to the pool";
+  return { cls: "bad", n: men.length || 1, text: `${head}: ${whys.join("; ")}${who ? ` — ${who}` : ""}` };
+}

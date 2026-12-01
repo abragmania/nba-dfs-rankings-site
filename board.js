@@ -236,7 +236,7 @@ const numbersLine = () => (S.upd.updatedMs == null || !S.slate ? "" : statusLine
 function renderSources() {
   const s = S.slate, bc = $("bcheck"), carried = s ? carriedRows() : []; // his locks, excludes and working lineup from before Cash and GPP were kept apart, counted (G62)
   S.carriedShown = JSON.stringify(carried);
-  const warn = s ? warnFootHtml(s.board_check, s.his_in_pool, s.out_pool, carried) : "";
+  const warn = s ? warnFootHtml(s.board_check, s.his_in_pool, carried) : "";
   bc.innerHTML = warn; bc.hidden = !warn; // the explaining note lines are never on the page (Adam 11-19); they are in the dropdown's Board checks and Notes
   if (!s) { pullNow.setFoot([], []); return; }
   const lines = sourceRows({ lock: when(s.lock) ?? null, slate: s, numbers: numbersLine() }).filter((r) => ["Lock", "Projection", "Numbers"].includes(r[0])); // the stamps are the status read's rows (one source of truth)

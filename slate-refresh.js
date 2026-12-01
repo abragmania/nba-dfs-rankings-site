@@ -10,8 +10,15 @@ export const CHECK_MS = 60_000;
 /** The newest slate's name in a list of { slate } (names sort by date), or null for none. Pure. */
 export const newestSlate = (slates) => (Array.isArray(slates) && slates.length ? slates.map((x) => String(x.slate)).reduce((a, b) => (b > a ? b : a)) : null);
 
-/** The slate to open: the one a `?slate=` names when it is a real slate (a deliberate older pick), else the newest. Pure. */
-export const pickSlate = (slates, want) => (slates.some((x) => x.slate === want) ? want : newestSlate(slates));
+const SLATE_NAME = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+$/;
+/**
+ * The slate to open: the one a `?slate=` names, else the newest. The menu offers the current slate only (Adam 1:20 PM 12-01), so a past slate is opened by its address alone and
+ * is never swapped for another night: any well-formed name is opened, and one that does not exist fails with the app's own "No such slate." (review 12-01, round 2). Pure.
+ */
+export const pickSlate = (slates, want) => (slates.some((x) => x.slate === want) || (typeof want === "string" && SLATE_NAME.test(want)) ? want : newestSlate(slates));
+
+/** The words the slate menu gives a slate it no longer lists (a past slate opened by its address). */
+export const PAST_SLATE_WORDS = "a past slate, no longer in the menu";
 
 /** The address bar's query for the slate on show: no `?slate=` for the newest (a refresh on a later day opens that day's), `?slate=` for an older one; the console view rides along. Pure. */
 export function slateQuery(name, slates, consoleOn = false, path = "/") {
@@ -25,13 +32,14 @@ export function slateQuery(name, slates, consoleOn = false, path = "/") {
 /**
  * What a fresh slate list means for the page. before: the list the page knew; fresh: the list just read; showing: the slate on show.
  * { slates, switchTo }: switchTo is the new newest slate when one appeared and he was on the previous newest; null otherwise (an older pick stays, the menu still gains the new slate).
- * An unreadable or empty fresh list changes nothing. Pure.
+ * A past slate opened by its address (never in the list) stays on show. An unreadable or empty fresh list changes nothing. Pure.
  */
 export function followNewest({ before, fresh, showing }) {
   if (!Array.isArray(fresh) || !fresh.length) return { slates: before, switchTo: null };
   if (JSON.stringify(fresh) === JSON.stringify(before)) return { slates: before, switchTo: null }; // nothing changed: the same list object, so no redraw
   const was = newestSlate(before), now = newestSlate(fresh);
-  if (!fresh.some((x) => x.slate === showing)) return { slates: fresh, switchTo: now }; // the slate on show left the list: the newest
+  const listed = Array.isArray(before) && before.some((x) => x.slate === showing);
+  if (!fresh.some((x) => x.slate === showing)) return { slates: fresh, switchTo: listed ? now : null }; // the slate on show left the list: the newest; a past slate he opened by its address stays
   return { slates: fresh, switchTo: was !== null && now > was && showing === was ? now : null };
 }
 

@@ -50,16 +50,16 @@ const nameCell = (T, p) => `<td class="nm x-name" title="${esc(p.name)}">${conso
 export function basisText(r) {
   if (r.out) return "out";
   if (r.pinned.m) return "typed by you";
-  if (r.pinned.r) return r.min_basis ?? "role figure";
+  if (r.pinned.r) return "role figure"; // never the engine's why sentence on a page (Adam 1:38 PM 12-01; it stays in the API answer)
   if (r.min_from_ours) return "ours"; // the chart's basis is in the Ours column's tooltip and this cell's
   const tg = r.p ? (r.p.out ? 0 : r.p.min) : null; // an untouched man the hand-outs moved off TwoGun's figure is the model's
   return num(tg) && num(r.min) && Math.abs(r.min - tg) > 0.05 ? "model (hand-outs)" : "TwoGun";
 }
 /** Adam's flag (11-06): a flipped man on a position median, not his own figure, so he knows to adjust it. Gone once he types the minutes. */
 export const medianFlag = (r) => (r.min_median && !r.pinned.m ? `<span class="mdf" title="A position median, not his own figure: type his minutes if you know better">median — adjust?</span>` : "");
-/** The minutes engine's figure for him beside TwoGun's; amber and starred when the engine flagged it, the why and the flag on hover. */
-const oursCell = (r) => (num(r.ours_min) ? `<td class="mu x-ours${r.ours_flag ? " mdn" : ""}" title="${esc(r.ours_basis)}${r.ours_flag ? ` | ${esc(r.ours_flag.text)}` : ""}">${f1(r.ours_min)}${r.ours_flag ? "*" : ""}</td>` : `<td class="mu x-ours">${dash(r.ours_basis ?? "no minutes engine inputs for this team")}</td>`);
-const basisCell = (r) => `<td class="bs x-from${r.pinned.m ? " pin" : r.pinned.r ? " rb" : ""}" title="${esc(r.min_from_ours ? `ours: ${r.min_basis}` : basisText(r))}">${medianFlag(r)}${esc(basisText(r))}</td>`;
+/** The minutes engine's figure for him beside TwoGun's; amber and starred when the engine flagged it, the flag (a warning) on hover. Its why sentence is never on the page (Adam 1:38 PM 12-01: no per-man notes; the API answer keeps it). */
+const oursCell = (r) => (num(r.ours_min) ? `<td class="mu x-ours${r.ours_flag ? " mdn" : ""}"${r.ours_flag ? ` title="${esc(r.ours_flag.text)}"` : ""}>${f1(r.ours_min)}${r.ours_flag ? "*" : ""}</td>` : `<td class="mu x-ours">${dash(r.ours_basis ?? "no minutes engine inputs for this team")}</td>`);
+const basisCell = (r) => `<td class="bs x-from${r.pinned.m ? " pin" : r.pinned.r ? " rb" : ""}" title="${esc(basisText(r))}">${medianFlag(r)}${esc(basisText(r))}</td>`;
 
 /** How far a usage total may sit off 100 and read as rounding. A working value. */
 const BOARD_ROUNDING = 1;

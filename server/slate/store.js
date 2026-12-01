@@ -7,7 +7,7 @@ import { writeFileAtomic } from "../../site/shim/atomic.js";
 import { SLOTS, checkLineup, setKey, arrangeForLateSwap } from "../board/slots.js";
 import { slateRefMs } from "../board/board-util.js";
 import { noNamesOk, noOf, NO_NAMES_RULE } from "../board/recent-builds.js";
-import { applyHis, joinRowMen, statusFree } from "./out-pool.js";
+import { applyHis, joinRowMen, statusFree, outNames } from "./out-pool.js";
 import { MODES as SPLIT_MODES, readModeFile, saveModeFile, modeTrouble, badBase } from "./mode-file.js";
 
 export const SLATE_NAME = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+$/;
@@ -42,7 +42,8 @@ export function readSlate(slate) {
 export function readSlateAsBuilt(slate) {
   const file = slateFile(slate);
   if (!fs.existsSync(file)) return null;
-  return joinRowMen(statusFree(readJson(file))); // TwoGun's statuses and Out list never leave this read (out-pool.js statusFree); every row man is in the pool
+  const raw = readJson(file);
+  return joinRowMen(statusFree(raw), { offList: outNames(raw) }); // TwoGun's statuses and Out list never leave this read (out-pool.js statusFree); every row man is in the pool; a man who cannot be is named by name and team (review 12-01, item 1)
 }
 
 // ---------- picks: cache/picks/<slate>.json, kept per mode (Adam 11-14; his yes 5:14 PM ET 11-19 and "yes go" 12:42 PM ET 11-20: Cash and

@@ -1,7 +1,7 @@
 // The pull dropdown's background sections (Adam 10:00 AM 12-01, his yes to the draft): Sources, Board checks, Box scores, Site build, Notes. Each is one line with a green or amber
 // dot until tapped (G64: explanations and counts leave the main view; G62: every count and every reason is still here, none dropped). Pure (tested in node, tests/foot_dropdown.test.mjs);
 // pull-now.js draws them and board.js hands in the facts. A section: { key, name, amber, summary, rows: [{ k, v, bad, small }] }.
-import { checkFootLines, hisPoolLines, outPoolLines } from "./board-check-foot.js";
+import { checkFootLines, hisPoolLines, outPoolCountLine } from "./board-check-foot.js";
 import { isWarning } from "./foot-notes.js";
 import { esc } from "./board-util.js";
 
@@ -18,11 +18,12 @@ export function sourcesSection(sources, extra = []) {
   return section("sources", "Sources", missing > 0, missing ? `Not read: ${named} · ${rows.length - missing} of ${rows.length} read` : `${rows.length} of ${rows.length} read`, rows); // the missing one named first, so a cut summary still names it (walk-through 12-01, item 6)
 }
 
-/** Board checks: the self-check's head, minutes line and notes, the Out men he put In, the men who could not join the pool. Null when the server gave no answer (the public site). */
-export function boardChecksSection(bc, hisPool, outPool, { site = false } = {}) {
+/** Board checks: the self-check's head, minutes line and notes, the Out men he put In, and one count line for men the read could not add to the pool (outPoolCountLine; never on the page, Adam 12:57 PM 12-01). Null when the server gave no answer (the public site). */
+export function boardChecksSection(bc, hisPool, { site = false, outPool = null } = {}) {
   if (!bc || typeof bc !== "object") return null;
-  const lines = [...checkFootLines(site ? { ...bc, exempt_lines: [] } : bc), ...hisPoolLines(hisPool), ...outPoolLines(outPool)];
-  const fails = bc.failure_lines?.length ?? 0, conflicts = bc.conflict_lines?.length ?? 0, pool = [...hisPoolLines(hisPool), ...outPoolLines(outPool)].filter((l) => l.cls === "bad").length;
+  const left = outPoolCountLine(outPool);
+  const lines = [...checkFootLines(site ? { ...bc, exempt_lines: [] } : bc), ...hisPoolLines(hisPool), ...(left ? [left] : [])];
+  const fails = bc.failure_lines?.length ?? 0, conflicts = bc.conflict_lines?.length ?? 0, pool = hisPoolLines(hisPool).filter((l) => l.cls === "bad").length + (left?.n ?? 0);
   const amber = Boolean(bc.problem) || fails > 0 || conflicts > 0 || pool > 0;
   const summary = bc.problem ? "the self-check could not run" : amber ? [fails ? plural(fails, "figure") + " off" : "", conflicts ? `${conflicts} to settle` : "", pool ? plural(pool, "man", "men") + " not in the pool" : ""].filter(Boolean).join(" · ") : `all ${bc.men ?? "?"} men pass`;
   return section("checks", "Board checks", amber, summary, lines.map((l) => ({ v: l.text, bad: l.cls === "bad" || l.cls === "conflict" })));
@@ -53,8 +54,8 @@ export function notesSection(carried, tabs) {
 }
 
 /** All the sections the page owns, in order, the nulls dropped (Sources is added by pull-now.js from the status it holds). */
-export function footSections({ bc, hisPool, outPool, box, missed, hasBox, carried, tabs, site }) {
-  return [boardChecksSection(bc, hisPool, outPool, { site }), boxSection(box, missed, hasBox), siteSection(bc, site), notesSection(carried, tabs)].filter(Boolean);
+export function footSections({ bc, hisPool, outPool = null, box, missed, hasBox, carried, tabs, site }) {
+  return [boardChecksSection(bc, hisPool, { site, outPool }), boxSection(box, missed, hasBox), siteSection(bc, site), notesSection(carried, tabs)].filter(Boolean);
 }
 
 /** Whether any section is amber (the pull chip's small dot). */

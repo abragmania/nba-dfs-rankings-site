@@ -200,10 +200,54 @@ export const addMove = (moves, move) => [...(moves ?? []).filter((m) => m.key !=
  * The bench in Adam's order (2:14 PM 11-17): men = [{ key, bplus (Bench+ tonight), blend (his blend of last 10 and season minutes a game, bench-blend.js benchBlend; null with no game) }] off the five; places:
  * depthPlaces. Bench+ first, then rank 1 (the 2nds), rank 2 (the 3rds) and on, then the men with no position; inside a group the higher blend first (Adam 11:40 AM 11-18; none last), then the chart's own
  * order. Returns the men in that order, each with `group` (0 Bench+, n the rank, 99 no position). Pure.
+ * A man with no game this season (Adam 1:19 PM 12-01 on a call-up, his ruling of 11-30: minutes like any other man) is placed in his level by the depth sources, never simply last. He is marked by `nog`
+ * (given only when his games were read and there are none: a matched man, the box scores read; the review of 12-01, finding 1: a man whose games were not read keeps the order above): { why: null | "moved"
+ * (your move on the standing chart names him: that place decides, tiers.js byStanding; finding 2) | "unread" (the read carries no sources' places; finding 5) }. m.src is the mean of the sources' places
+ * for a man at his column (0 the top; null: none places him there) and m.srcBy each source's ({ espn?, lineups? }; pos-consensus.js teamConsensus src). He goes in right after the last man of his level with a
+ * game (in their minutes order) whom the sources place at or above him or do not place (finding 3; a tie goes to the man with games, as minutes break every tie in a level), ahead of them all when there is
+ * none; several such men are each placed against the men with games only. A man the sources do not place at his column, or marked "moved" or "unread", goes last in his level. Each man with `nog` comes
+ * out with `nogame`: { by (his place, null: not placed), why, srcBy, after (the man he follows, null: none), of (men of his level with a game) }; noGameWords says it.
  */
 export function benchOrder(men, places) {
   const groupOf = (m) => (m.bplus ? 0 : places.get(m.key)?.rank ?? 99);
   const blend = (m) => (typeof m.blend === "number" && Number.isFinite(m.blend) ? m.blend : -1);
   // the last tie-break is the name (when given), never the list's order: the board's engine and the console list the men in different orders and must agree
-  return men.map((m, i) => ({ ...m, group: groupOf(m), i })).sort((a, b) => a.group - b.group || blend(b) - blend(a) || (places.get(a.key)?.idx ?? 99) - (places.get(b.key)?.idx ?? 99) || String(a.name ?? "").localeCompare(String(b.name ?? "")) || a.i - b.i);
+  const tie = (a, b) => (places.get(a.key)?.idx ?? 99) - (places.get(b.key)?.idx ?? 99) || String(a.name ?? "").localeCompare(String(b.name ?? "")) || a.i - b.i;
+  const all = men.map((m, i) => ({ ...m, group: groupOf(m), i }));
+  return [...new Set(all.map((m) => m.group))].sort((a, b) => a - b).flatMap((g) => levelOrder(all.filter((m) => m.group === g), blend, tie));
+}
+
+/** One level of benchOrder: the men with a game by blend, each placeable man with none at his depth sources' place among them (benchOrder's rule), every other man with no blend last as before. Pure. */
+function levelOrder(level, blend, tie) {
+  const rk = (m) => (typeof m.src === "number" && Number.isFinite(m.src) ? m.src : null), placeable = (m) => blend(m) < 0 && Boolean(m.nog) && !m.nog.why && rk(m) !== null;
+  const played = level.filter((m) => blend(m) >= 0).sort((a, b) => blend(b) - blend(a) || tie(a, b));
+  const at = level.filter(placeable).map((m) => ({ m, k: played.reduce((k, p, i) => (rk(p) === null || rk(p) <= rk(m) ? i + 1 : k), 0) })).sort((a, b) => a.k - b.k || rk(a.m) - rk(b.m) || tie(a.m, b.m));
+  const out = [];
+  for (let i = 0; i <= played.length; i++) {
+    for (const a of at) if (a.k === i) out.push({ ...a.m, nogame: { by: rk(a.m), why: null, srcBy: a.m.srcBy ?? null, after: i ? played[i - 1].name ?? played[i - 1].key : null, of: played.length } });
+    if (i < played.length) out.push(played[i]);
+  }
+  const rest = level.filter((m) => blend(m) < 0 && !placeable(m)).sort(tie).map((m) => (m.nog ? { ...m, nogame: { by: null, why: m.nog.why ?? null, srcBy: null, after: null, of: played.length } } : m));
+  return [...out, ...rest];
+}
+
+const SRC_WORD = { espn: "ESPN's", lineups: "Lineups.com's" };
+/** The sources' places in words: "ESPN's depth chart places him 5th at C"; two that differ: "ESPN's depth chart places him 2nd at C and Lineups.com's 3rd (2.5 on average)". Pure. */
+function srcWords(by, mean, pos) {
+  const ks = Object.keys(by ?? {}).filter((s) => SRC_WORD[s] && Number.isInteger(by[s]));
+  if (!ks.length) return `the depth sources place him ${Math.round((mean + 1) * 10) / 10} at ${pos} on average`;
+  if (ks.length === 1 || ks.every((s) => by[s] === by[ks[0]])) return `${ks.map((s) => SRC_WORD[s]).join(" and ")} depth chart${ks.length > 1 ? "s place" : " places"} him ${ordinal(by[ks[0]] + 1)} at ${pos}`;
+  return `${SRC_WORD[ks[0]]} depth chart places him ${ordinal(by[ks[0]] + 1)} at ${pos} and ${ks.slice(1).map((s) => `${SRC_WORD[s]} ${ordinal(by[s] + 1)}`).join(" and ")} (${Math.round((mean + 1) * 10) / 10} on average)`;
+}
+
+/** How benchOrder placed a man with no game this season in his level (e: its entry, e.pos his column), for his row; null for any other man. Pure. */
+export function noGameWords(e) {
+  const n = e?.nogame;
+  if (!n) return null;
+  if (n.why === "moved") return "no game this season; your move on the standing chart names him, so that place decides, not the depth sources: last in his level unless his standing place is higher";
+  if (n.why === "unread") return "no game this season; this read carries no depth sources' places (made before they were kept), so last in his level";
+  if (n.by === null) return `no game this season and no depth source places him${e.pos ? ` at ${e.pos}` : ""}, so last in his level`;
+  const men = `${n.of} ${n.of === 1 ? "man" : "men"}`;
+  const where = !n.of ? "no man of his level has a game" : n.after === null ? `ahead of the ${men} of his level with a game, all placed lower` : `after ${n.after}, the last of the ${men} of his level with a game whom they place as high or higher or do not place (a tie goes to the man with games)`;
+  return `no game this season, so placed in his level by the depth sources: ${srcWords(n.srcBy, n.by, e.pos)}, ${where}`;
 }

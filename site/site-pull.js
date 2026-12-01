@@ -9,6 +9,7 @@
 // show is read from the site repo's freshly pushed baked files through GitHub's contents API (no wait for Pages) and the board takes them in
 // place through its own refresh. Once a dispatch is sent, no GitHub error is called a failure: the job may be running. Pure parts tested in node.
 import { adoptFresh } from "./static-api.js";
+import { poolRowWhy } from "../server/slate/out-pool.js";
 import { pullLine, buildSources, etStamp, cloudState, newestDone, publishedChanges } from "../server/board/pull-now.js";
 
 export const DATA_REPO = "abragmania/NBADFSRankings";
@@ -91,21 +92,80 @@ export function siteVerdict({ before, after, runStartedAt }) {
   return "not_seen";
 }
 
-/** The line's figures from the new baked slate and pull-moves files. Pure. */
-export function figuresOf(slateText, movesText) {
-  let slate = null, moves = null;
+/**
+ * Whether the status must read the site repo's own baked/meta.json (GitHub's contents API, current the moment the cloud job pushed) because the copy Pages serves may lag: the newest
+ * finished run succeeded and Pages' copy shows no publish since that run began. Pages takes a minute or more to serve a push, and in that minute its older copy made a run that
+ * published read "the site shows no publish since the run started", red (Adam's 12:47 PM press, run 46707159987, 12-01). Pure.
+ */
+export function freshMetaNeeded({ run = null, publishedMs = NaN } = {}) {
+  if (!run || run.conclusion !== "success" || !Number.isFinite(run.doneMs) || !Number.isFinite(run.createdMs)) return false;
+  return !(Number.isFinite(publishedMs) && publishedMs >= run.createdMs);
+}
+
+/** Of Pages' copy of baked/meta.json and the site repo's own, the one published later (a missing or unreadable time counts as never); Pages' when neither is newer. Pure. */
+export function newerMeta(pages, fresh) {
+  const t = (m) => { const v = Date.parse(m?.publishedAt ?? ""); return Number.isNaN(v) ? -Infinity : v; };
+  return fresh && typeof fresh === "object" && t(fresh) > t(pages) ? fresh : pages;
+}
+
+/**
+ * The line's figures from the new baked slate, pull-moves and row-men files. players: the pool as the app's line counts it (its read of the slate, out-pool.js joinRowMen): the slate's men and
+ * its out men (out_pool_men, else the board row's men when row-men.json is for the slate's own pull), each once; the 12:47 PM 12-01 press said 173 where the pool held 209. Pure.
+ */
+export function figuresOf(slateText, movesText, rowMenText = null) {
+  let slate = null, moves = null, rowMen = null;
   try { slate = JSON.parse(slateText); } catch { slate = null; }
   try { moves = JSON.parse(movesText); } catch { moves = null; }
+  try { rowMen = rowMenText ? JSON.parse(rowMenText) : null; } catch { rowMen = null; }
   const ready = moves?.pull_changes?.state === "ready";
+  const extra = Array.isArray(slate?.out_pool_men) ? slate.out_pool_men : rowMen?.from === slate?.built_from && Array.isArray(rowMen?.players) ? rowMen.players : [];
+  const on = new Set((Array.isArray(slate?.players) ? slate.players : []).map((p) => String(p?.dk_id)));
+  const added = new Set(extra.filter((p) => p?.id != null && !on.has(String(p.id)) && !poolRowWhy(p)).map((p) => String(p.id))); // a man the join refuses is not in the app's count either
   return {
     board: slate?.as_of?.board_updated ?? null,
-    players: Array.isArray(slate?.players) ? slate.players.length : null,
+    players: Array.isArray(slate?.players) ? slate.players.length + added.size : null,
     minutesMoved: ready ? Object.values(moves.moves ?? {}).filter((m) => m?.min).length : null,
   };
 }
 
-/** The four baked files of a slate the board reads, by their site path. Pure. */
-export const slateFiles = (slate) => ["slate.json", "figures.json", "console-inputs.json", "pull-moves.json"].map((f) => `slates/${slate}/${f}`);
+/**
+ * The baked files of a slate the board reads, by their site path. All of one publish, taken together (G62): row-men.json is the pool join's board row and counts only when it is
+ * the adopted slate's own pull (static-api.js rowMenOf), so leaving it to Pages dropped the men TwoGun's board does not show (12-01 12:49 PM press: 209 men became 173); site.json
+ * carries our figures and Adam's baseline for that pull. Pure.
+ */
+export const slateFiles = (slate) => ["slate.json", "figures.json", "console-inputs.json", "pull-moves.json", "site.json", "row-men.json"].map((f) => `slates/${slate}/${f}`);
+
+const PULL_OF = /(\d{4}-\d{2}-\d{2}T\d{6}[+-]\d{4})/;
+const pullIn = (s) => PULL_OF.exec(String(s ?? ""))?.[1] ?? null;
+/** The pull a baked file says it is of, or null when it names none (figures, console inputs, site.json carry none: the commit they were read at vouches for them). Pure. */
+function pullOfFile(rel, text) {
+  let d;
+  try { d = JSON.parse(text); } catch { return null; }
+  if (rel.endsWith("/slate.json")) return pullIn(d?.built_from);
+  if (rel.endsWith("/pull-moves.json")) return pullIn(String(d?.stamp ?? "").split("|")[0]);
+  if (rel.endsWith("/row-men.json")) return pullIn(d?.from);
+  return null;
+}
+
+/**
+ * Which of a publish's files a press takes (review 12-01, item 2): every file read, except one that names another pull than the slate's (pull-moves.json, row-men.json), which would mix two
+ * publishes. A file not read (404) or left out is named in one sentence for the press line, as is a read made file by file when the site's newest commit could not be pinned. slate.json is
+ * required (the caller refuses without it). texts: rel -> text or null. Returns { take: rel -> text, note: string or null }. Pure.
+ */
+export function pressTake(slate, texts, { pinned = true, pinWhy = null } = {}) {
+  const want = pullOfFile(`slates/${slate}/slate.json`, texts[`slates/${slate}/slate.json`]);
+  const take = {}, missing = [], other = [];
+  for (const [rel, text] of Object.entries(texts)) {
+    const name = rel.replace(`slates/${slate}/`, "");
+    if (text === null || text === undefined) { missing.push(name); continue; }
+    const pull = pullOfFile(rel, text);
+    if (want && pull && pull !== want) { other.push(name); continue; }
+    take[rel] = text;
+  }
+  const parts = [missing.length ? `${missing.join(", ")} (not in the publish)` : null, other.length ? `${other.join(", ")} (of another pull)` : null].filter(Boolean);
+  const said = [parts.length ? `Not taken: ${parts.join("; ")}; the board keeps the site's earlier copy of each until Pages catches up.` : null, pinned ? null : `The files were read one by one, not from one commit (${pinWhy ?? "the site's newest commit could not be read"}).`].filter(Boolean);
+  return { take, note: said.length ? said.join(" ") : null };
+}
 
 const metaUrl = new URL("../baked/meta.json", import.meta.url).href;
 const etNow = (ms) => new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }).format(ms).replace(/[  ]/g, " ") + " ET";
@@ -128,11 +188,17 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
     }
     return r;
   };
-  const siteFile = async (key, rel) => {
-    const r = await gh(key, `${API}/repos/${SITE_REPO}/contents/baked/${rel}?ref=main`, { headers: { Accept: "application/vnd.github.raw+json" } }).catch((e) => { if (e.status === 404) return null; throw e; });
+  const siteFile = async (key, rel, ref = "main") => {
+    const r = await gh(key, `${API}/repos/${SITE_REPO}/contents/baked/${rel}?ref=${encodeURIComponent(ref)}`, { headers: { Accept: "application/vnd.github.raw+json" } }).catch((e) => { if (e.status === 404) return null; throw e; });
     return r ? r.text() : null;
   };
-  const siteMeta = async (key) => { const t = await siteFile(key, "meta.json"); try { return t ? JSON.parse(t) : null; } catch { return null; } };
+  const siteMeta = async (key, ref = "main") => { const t = await siteFile(key, "meta.json", ref); try { return t ? JSON.parse(t) : null; } catch { return null; } };
+  /** The site repo's newest commit, so a press reads its meta and every file at that one commit (a cloud push between two reads cannot mix pulls). Throws when it cannot be read. */
+  const siteHead = async (key) => {
+    const sha = (await (await gh(key, `${API}/repos/${SITE_REPO}/commits/main`, { headers: { Accept: "application/vnd.github.sha" } })).text()).trim();
+    if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error("GitHub's answer for the site's newest commit was not a commit id");
+    return sha;
+  };
   const runsUrl = `${API}/repos/${DATA_REPO}/actions/workflows/${WORKFLOW}/runs?event=workflow_dispatch&per_page=10`;
   const listRuns = async (key) => (await (await gh(key, runsUrl)).json())?.workflow_runs ?? [];
   let lastKeyProblem = false;
@@ -157,6 +223,20 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
     } catch (e) {
       return fail(`GitHub's list of the run's steps could not be read (${e.message})`);
     }
+  };
+
+  // The site repo's own meta for a finished run (freshMetaNeeded): kept for that run once it shows a publish at or after the run's start (it cannot change back); else, or when it
+  // could not be read, asked again no sooner than JOBS_RETRY_MS. A press that saw its run publish seeds it (afterSuccess), so the status after the press asks GitHub nothing more.
+  const metaKept = new Map();
+  const metaKey = (id, doneMs) => `${id ?? ""}@${doneMs ?? ""}`;
+  /** The site repo's meta for the run, or null when it could not be read (the status then goes by Pages' copy and says what it can). Never throws. */
+  const runMeta = async (key, run) => {
+    const k = metaKey(run.id, run.doneMs), held = metaKept.get(k);
+    if (held && (held.done || now() - held.atMs < JOBS_RETRY_MS)) return held.meta;
+    let meta = held?.meta ?? null;
+    try { meta = (await siteMeta(key)) ?? meta; } catch (e) { console.warn(`The site repo's meta could not be read for the pull status (${e.message}); Pages' copy is used.`); }
+    metaKept.set(k, { meta, atMs: now(), done: Date.parse(meta?.publishedAt ?? "") >= run.createdMs });
+    return meta;
   };
 
   async function run({ progress } = {}) {
@@ -222,9 +302,10 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
 
   /** The run succeeded: did it publish? Judged by the site repo's meta, never a step's conclusion; then the published slate is taken in place, or the run's step names say why the site was not updated. */
   async function afterSuccess(key, before, theRun, runId) {
-    let after = null, metaWhy = null;
+    let after = null, metaWhy = null, sha = null, pinWhy = null;
+    try { sha = await siteHead(key); } catch (e) { pinWhy = `the site's newest commit could not be read: ${e.message}`; }
     try {
-      after = await siteMeta(key);
+      after = await siteMeta(key, sha ?? "main");
       if (!after) metaWhy = "the site's baked/meta.json is missing or not readable JSON";
     } catch (e) { after = null; metaWhy = `the site's baked/meta.json could not be read (${e.message})`; }
     const site = siteVerdict({ before, after, runStartedAt: theRun?.run_started_at ?? theRun?.created_at });
@@ -233,22 +314,23 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
       const w = pressSiteWhy({ jobs, jobsWhy, site, metaWhy });
       return { state: "saved", line: savedLine(etNow(now()), w.why, w.readWhy) };
     }
-    return takePublished(key, after);
+    metaKept.set(metaKey(runId, Date.parse(theRun?.updated_at)), { meta: after, atMs: now(), done: true }); // the status after the press reads this publish, not Pages' older copy (freshMetaNeeded)
+    return takePublished(key, after, sha, pinWhy);
   }
 
-  /** The slate to take: the one on show, or the publish's newest when that is a later day (the board then switches to it, so it needs its files). */
-  async function takePublished(key, after) {
+  /** The slate to take: the one on show, or the publish's newest when that is a later day (the board then switches to it, so it needs its files). Every file is read at the commit `sha` (null: main, said). */
+  async function takePublished(key, after, sha = null, pinWhy = null) {
     const shown = slateOnShow?.() || null, latest = typeof after?.latest?.slate === "string" ? after.latest.slate : null;
     const slate = latest && (!shown || latest > shown) ? latest : shown;
     const rels = slate ? [...slateFiles(slate), "slates.json"] : [];
     try {
       if (!slate) throw new Error("no slate is on show");
-      const texts = await Promise.all(rels.map((rel) => siteFile(key, rel)));
-      const files = Object.fromEntries(rels.map((rel, i) => [rel, texts[i]]).filter(([, t]) => t !== null));
-      if (!files[`slates/${slate}/slate.json`]) throw new Error(`the site has no slate.json for ${slate}`);
+      const texts = await Promise.all(rels.map((rel) => siteFile(key, rel, sha ?? "main")));
+      if (!texts[0]) throw new Error(`the site has no slate.json for ${slate}`);
+      const { take: files, note } = pressTake(slate, Object.fromEntries(rels.map((rel, i) => [rel, texts[i]])), { pinned: Boolean(sha), pinWhy });
       adopt(files);
-      const f = figuresOf(files[`slates/${slate}/slate.json`], files[`slates/${slate}/pull-moves.json`]);
-      return { state: "pulled", line: pullLine({ state: "pulled", at: etNow(now()), ...f, saved: { state: "pushed" } }) };
+      const f = figuresOf(files[`slates/${slate}/slate.json`], files[`slates/${slate}/pull-moves.json`], files[`slates/${slate}/row-men.json`]);
+      return { state: "pulled", line: `${pullLine({ state: "pulled", at: etNow(now()), ...f, saved: { state: "pushed" } })}${note ? ` ${note}` : ""}` };
     } catch (e) {
       return { state: "saved", line: `Pulled and published at ${etNow(now())}; the new numbers could not be read here (${e.message}); they arrive within minutes.` };
     }
@@ -273,14 +355,6 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
     const key = store.get(), nowMs = now();
     let meta = null, metaWhy = null;
     try { meta = await jsonOf(metaUrl, { cache: "no-cache" }); } catch (e) { metaWhy = `the site's baked/meta.json could not be read (${e.message})`; }
-    const name = slateOnShow?.() || meta?.latest?.slate || null;
-    const [slate, list] = await Promise.all([name ? jsonOf(`/api/slate/${encodeURIComponent(name)}`).catch(() => null) : null, jsonOf("/api/slates").catch(() => null)]);
-    const entry = list?.slates?.find((e) => e?.slate === name) ?? null;
-    const facts = meta?.pull_facts && typeof meta.pull_facts === "object" ? meta.pull_facts : null;
-    const ed = facts?.nba_edition ?? null;
-    const factsFit = facts && (!name || facts.slate === name);
-    const noNews = factsFit ? null : facts ? `unknown (the site's news times are for ${facts.slate ?? "another slate"})` : `unknown (${metaWhy ?? "the last publish carries no per-source times; the next publish adds them"})`;
-    const news = factsFit ? { bbm: { checkedMs: Date.parse(facts.bbm_checked_at) || null, changedMs: null, changedWhy: "unknown (the change log stays on the computer)" }, nba: { edition: ed ? { label: ed.label ?? null, publishedMs: Date.parse(ed.published_at) } : null, checkedMs: Date.parse(ed?.seen_at) || null } } : null;
     let running = { local: null, cloud: "unknown", cloudWhy: "no GitHub key is kept in this browser, so the cloud job cannot be seen" }, cloudRun = null;
     if (key) {
       try {
@@ -291,6 +365,18 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
         running = { local: null, cloud: "unknown", cloudWhy: e.message };
       }
     }
+    if (freshMetaNeeded({ run: cloudRun, publishedMs: Date.parse(meta?.publishedAt) })) { // Pages may still serve the publish before this run's: the site repo's own copy says (12-01)
+      const fresh = await runMeta(key, cloudRun);
+      if (newerMeta(meta, fresh) === fresh) { meta = fresh; metaWhy = null; }
+    }
+    const name = slateOnShow?.() || meta?.latest?.slate || null;
+    const [slate, list] = await Promise.all([name ? jsonOf(`/api/slate/${encodeURIComponent(name)}`).catch(() => null) : null, jsonOf("/api/slates").catch(() => null)]);
+    const entry = list?.slates?.find((e) => e?.slate === name) ?? null;
+    const facts = meta?.pull_facts && typeof meta.pull_facts === "object" ? meta.pull_facts : null;
+    const ed = facts?.nba_edition ?? null;
+    const factsFit = facts && (!name || facts.slate === name);
+    const noNews = factsFit ? null : facts ? `unknown (the site's news times are for ${facts.slate ?? "another slate"})` : `unknown (${metaWhy ?? "the last publish carries no per-source times; the next publish adds them"})`;
+    const news = factsFit ? { bbm: { checkedMs: Date.parse(facts.bbm_checked_at) || null, changedMs: null, changedWhy: "unknown (the change log stays on the computer)" }, nba: { edition: ed ? { label: ed.label ?? null, publishedMs: Date.parse(ed.published_at) } : null, checkedMs: Date.parse(ed?.seen_at) || null } } : null;
     const found = [];
     const savedMs = Date.parse(slate?.as_of?.pull_started ?? meta?.latest?.pulled_at ?? "");
     if (!Number.isNaN(savedMs)) found.push({ atMs: savedMs, where: null, result: "pulled" }); // a saved pull is a new board; this site cannot tell where it ran
