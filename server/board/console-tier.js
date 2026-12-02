@@ -6,6 +6,7 @@
 // nobody else moves for it, so the team may come to more or less than 240, said plainly (tiers.js typedTotalNote). Outs and his marks still redistribute.
 import { roleFigure, tierPlan, ovMinutesIn, typedTotalNote, ROLE_OF_TIER } from "./tiers.js";
 import { fiveWithMarks, realFive, starterFig, marksNote, markOut, newsFlips, newsFlipTimes, newerThanFive } from "./role-marks.js";
+import { recentOuts, floorsFrom, floorsNow, liftToFloors, outFloorNote, refFive } from "./out-floor.js";
 import { typedVerdicts, unstampedNote, heldNote } from "./typed-aside.js";
 import { isNum } from "./figures.js";
 import { blendPlan } from "./minutes-blend.js";
@@ -52,7 +53,7 @@ export function tierFive(team, outSet, markIn = {}) {
   const T = team.tier, known = (id) => Object.hasOwn(T.men, id), onTeam = new Set(team.men.map((p) => p.id)), mark = withStanding(team, markIn);
   const fixed = (T.base_outs ?? []).filter((o) => !onTeam.has(o.id)); // Out men the console has no row for: Out in every scenario, named
   const gone = new Set([...outSet, ...Object.entries(mark).filter(([, r]) => r === "oor").map(([id]) => id)]);
-  const order = T.order.filter((id) => known(id) && onTeam.has(id) && !gone.has(id));
+  const oo = outOrder(T, outSet), order = oo.order.filter((id) => known(id) && onTeam.has(id) && !gone.has(id)); // a starter he toggles Out: his place filled as the board fills it (tier-inputs.js outOrders)
   const off = new Set(Object.entries(mark).filter(([, r]) => r === "bench" || r === "bench_plus").map(([id]) => id));
   const pool = order.filter((id) => !off.has(id)), want = Object.entries(mark).filter(([id, r]) => r === "starter" && pool.includes(id)).map(([id]) => id);
   const conf = T.confirmed ? { ids: T.confirmed.ids.filter((id) => pool.includes(id)), kind: T.confirmed.kind } : null;
@@ -66,7 +67,33 @@ export function tierFive(team, outSet, markIn = {}) {
     whoseOf: (id) => (his[id] === "starter" ? "Your Starter mark" : "The lineup news's Starter call"), ...pickLook(team, mark, standing, his) }); // role-marks.js: the one rule the board's engine runs too (personal-view.js markedFive); the five before any mark
   const real = T.confirmed?.ids?.length ? T.confirmed.ids : allTops ?? order.filter(flag), mnote = marksNote(his, real, fv.five, (id) => T.men[id]?.name ?? id);
   const base = mnote ? { ...fv.base, note: [fv.base.note, mnote].filter(Boolean).join("; ") } : fv.base;
-  return { gone, order, five: fv.five, base, conf, notes: fv.notes, fixed, claims: fv.claims };
+  return { gone, order, five: fv.five, base, conf, notes: oo.note ? [...fv.notes, oo.note] : fv.notes, fixed, claims: fv.claims, replaced: oo.replaced };
+}
+
+/**
+ * Tonight's order on the Console with the standing starters he toggles Out (12-01, R18: the CHA parity break seen at 629e0f51): the board's order with that man put Out by the Minutes page (T.out_orders,
+ * built by the board's engine, its rotation step filling his place), each man the payload's order has that it lacks put back after the man above him there (a man the engine has Out whom he toggled In);
+ * with two or more toggled, each place is filled as the board fills it for that man alone, said. No out order for a man: the payload's order without him, as before, said (G62). Returns { order, replaced:
+ * { id: { name } } (each man promoted into a toggled starter's place), note }. Pure.
+ */
+export function outOrder(T, outSet) {
+  const engineOut = new Set((T.engine_outs ?? []).map(String)), toggled = [...outSet].map(String).filter((id) => !engineOut.has(id) && T.out_orders?.[id]);
+  const usable = toggled.filter((id) => Array.isArray(T.out_orders[id].order)), broken = toggled.filter((id) => !usable.includes(id)), nm = (id) => T.men?.[id]?.name ?? id;
+  const note = broken.length ? `the board's order with ${broken.map(nm).join(", ")} Out could not be read (${T.out_orders[broken[0]].missing ?? "no order"}), so ${broken.length === 1 ? "his place is" : "their places are"} filled from the next man down` : null;
+  if (!usable.length) return { order: T.order, replaced: {}, note };
+  if (usable.length === 1) {
+    const id = usable[0], o = T.out_orders[id], order = [...o.order];
+    T.order.forEach((x, i) => { if (x !== id && !order.includes(x)) { const above = T.order.slice(0, i).reverse().find((y) => order.includes(y)); order.splice(above === undefined ? 0 : order.indexOf(above) + 1, 0, x); } });
+    return { order, replaced: { ...o.replaced }, note };
+  }
+  let order = [...T.order];
+  const replaced = {};
+  for (const id of T.order.filter((x) => usable.includes(x))) {
+    const p = Object.entries(T.out_orders[id].replaced ?? {}).find(([, r]) => r.name === nm(id))?.[0], at = order.indexOf(id);
+    if (p && order.includes(p) && order.indexOf(p) > at) { order = order.filter((x) => x !== p); order.splice(order.indexOf(id), 0, p); replaced[p] = { name: nm(id) }; }
+    order = order.filter((x) => x !== id);
+  }
+  return { order, replaced, note: [note, `${usable.length} starters toggled Out: each place is filled as the board fills it for that man alone`].filter(Boolean).join("; ") };
 }
 /** His picks of whom a Starter mark replaces (the page's live list team.role_picks beside the page's marks, else the inputs'; role-marks.js picksById) for fiveWithMarks: pickOf on his own standing Starter marks only,
  *  pickAtOf (ms: when his pick was made, its own time, never the mark's (the review of 11-21, money): a pick that differs from the inputs' was made on this page, its page stamp (team.pick_at, console-moves.js
@@ -93,12 +120,23 @@ function pageVerdicts(team, plan, consoleIds, flips, order) {
  * markAt(id) (ms: his standing mark's time; for a mark made on this page since its inputs were read, the page's own stamp of it (team.mark_at, console-moves.js stampFlips), else Infinity; NaN unknown), byNews(id).
  * flips: { id: role }.
  */
+/**
+ * Adam's q12 on the Console (code review 12-01, finding 2): the flips that are the lineup news's call only, older than the applied confirmed five and against it, set aside: { dropped: [ids], roles }.
+ * A flip is his own, and stays, when his stamp of it in this scenario (team.stamps.r[scenario_key][id]) is later than the news entry's time, or it is a mark made on this page. Pure.
+ */
+export function q12Drops(team, flips) {
+  const nAt = newsFlipTimes(team.news, flips), his = (id) => Date.parse(team.stamps?.r?.[team.scenario_key ?? ""]?.[id] ?? ""), page = team.role_marks ?? {}, saved = team.tier?.role_marks ?? {};
+  const newsOnly = Object.keys(nAt).filter((id) => !(his(id) > Date.parse(nAt[id])) && !(Object.hasOwn(page, id) && page[id] === flips[id] && page[id] !== saved[id]));
+  const roles = Object.fromEntries(newsOnly.map((id) => [id, flips[id]]));
+  return { ...newerThanFive(roles, (id) => nAt[id], team.tier?.confirmed ?? null), roles };
+}
+
 /** The later of two times in ms, either NaN (unknown): the known one; NaN when neither is. */
 const later = (a, b) => (Number.isFinite(a) ? (Number.isFinite(b) ? Math.max(a, b) : a) : b);
 export function callTimes(team, flips = {}) {
   const T = team.tier ?? {}, newsAt = newsFlipTimes(team.news, flips), page = team.role_marks, saved = T.role_marks ?? {};
   return {
-    flipAt: (id) => Date.parse(newsAt[id] ?? team.stamps?.r?.[team.scenario_key ?? ""]?.[id] ?? ""),
+    flipAt: (id) => later(Date.parse(newsAt[id] ?? ""), Date.parse(team.stamps?.r?.[team.scenario_key ?? ""]?.[id] ?? "")), // the later of the news's time and his own stamp of the flip (code review 12-01, finding 2: his later click is his call)
     markAt: (id) => (page && Object.hasOwn(page, id) && page[id] !== saved[id] ? (Number.isFinite(Date.parse(team.mark_at?.[id] ?? "")) ? Date.parse(team.mark_at[id]) : Infinity) : later(Date.parse(team.mark_at?.[id] ?? ""), Date.parse(T.role_marks_at?.[id] ?? ""))), // equal to the inputs': the later of the page's stamp and the saved time (the review of 11-21)
     byNews: (id) => Object.hasOwn(newsAt, id),
   };
@@ -127,16 +165,16 @@ export function withStanding(team, mark = {}) {
  * outSet: the scenario's Outs; flips: { id: role } (his marks: starter, bench_plus, bench, oor); typed: { id: minutes } (each replaces that man's figure; nobody else moves, the total is said). A man the engine has no inputs for has no entry
  * (the caller leaves his minutes missing) and is counted in the notes. With `edits` false his flips and typed minutes are ignored (the plain Ours column), but the lineup news's own flips (role-marks.js newsFlips over team.news) still count. His standing minutes override replaces any man's figure, Bench included, as figures.js does; his standing role marks (role-marks.js) always count.
  */
-export function tierScenario(team, outSet, flips = {}, typed = {}, edits = false, consoleIds = null) { // consoleIds: every man with a Console number on this scenario, kept or set aside (pageVerdicts)
+export function tierScenario(team, outSet, flips = {}, typed = {}, edits = false, consoleIds = null, opts = {}) { // consoleIds: every man with a Console number on this scenario, kept or set aside (pageVerdicts); opts.planOnly: the plan's byId only (the Out floor's put-back plans)
   // his Minutes-page typed minutes count on every source, as the board's engine reads them (figures.js); a number he typed in the Console wins over them (the lead, 11-17)
   // his standing marks always count, as on the board (Adam 10:25 AM 11-18); without his edits the lineup news's own flips still count, as the board's engine reads them, so the whole team is built on the five they make (Adam 9:30 AM 11-20)
   const block = new Set(consoleIds ?? Object.keys(edits ? typed : {})); // a man with a Console number, kept or set aside, never takes his Minutes-page number (the money review of 11-20, finding 7)
-  // Adam's q12 (5:42 PM 12-01): a news flip older than the applied confirmed five that disagrees with it is set aside, the five stands, as on the board (role-marks.js newerThanFive)
-  const nAt = newsFlipTimes(team.news, flips), nRoles = Object.fromEntries(Object.keys(nAt).map((id) => [id, flips[id]])), q12 = newerThanFive(nRoles, (id) => nAt[id], team.tier?.confirmed ?? null);
+  // Adam's q12 (5:42 PM 12-01): a news flip older than the applied confirmed five that disagrees with it is set aside, the five stands, as on the board (role-marks.js newerThanFive); never his own (q12Drops)
+  const q12 = q12Drops(team, flips), nRoles = q12.roles;
   if (q12.dropped.length) { flips = { ...flips }; for (const id of q12.dropped) delete flips[id]; }
   const T = team.tier, byNews = newsFlips(team.news, flips), mark = withStanding(team, edits ? flips : byNews), page = Object.fromEntries(Object.entries(T.minutes_page?.typed ?? {}).filter(([id]) => !block.has(id))), typedNow = { ...page, ...(edits ? typed : {}) };
   const known = (id) => Object.hasOwn(T.men, id);
-  const { gone, order, five, base, conf, notes, fixed } = tierFive(team, outSet, mark);
+  const { gone, order, five: five0, base, conf, notes, fixed, replaced: promoted } = tierFive(team, outSet, mark), five = opts.fiveIds ? new Set(opts.fiveIds.map(String)) : five0; // fiveIds: the Out floor's put-back five (out-floor.js refFive)
   const ch = pageChart(team, order), cv = ch ? chartView(team, ch, order) : null, places = cv ? depthPlaces(cv.view, new Set([...five].map((id) => keyOfId(T, id)).filter(Boolean))) : null, topKeys = cv ? new Set(columnTops(cv.view)) : null;
   const chartPos = (id) => { const p = ch.posOf.get(keyOfId(T, id)); return p ? [p] : []; }; // Adam 11-17: our chart's position, never DraftKings'
   const outs = [...gone].filter(known).map((id) => ({ name: T.men[id].name, lid: id, positions: ch ? chartPos(id) : T.men[id].positions ?? [], starter: T.men[id].top5 === true, avg: mean(T.men[id].rows), starter_fig: roleFigure(T.men[id].rows.map(([min, s]) => ({ min, started: s === 1 })), "starter", null).value }))
@@ -156,7 +194,7 @@ export function tierScenario(team, outSet, flips = {}, typed = {}, edits = false
   const hasSrc = Object.values(T.depth?.votes ?? {}).some((v) => v?.src !== undefined); // the sources' places per man (pos-consensus.js src); an older cached payload has none, said on a no-game man's row (tiers.js srcFields)
   const mkMen = (ids) => ids.map((id) => {
     const m = T.men[id];
-    return { id, key: id, chart_rank: Number.isFinite(m.chart_rank) ? m.chart_rank : undefined, ...(m.chart_moved === true ? { chart_moved: true } : {}), replaced: m.replaced ?? null, name: m.name, lid: m.matched ? id : null, off_chart: m.off_chart === true, tg: m.tg, chart_usual: m.chart_usual ?? null, chart_games: m.chart_games ?? null, seen_played: m.seen_played === true, positions: ch ? chartPos(id) : m.positions ?? [], ...(ch ? { depth: { pos: ch.posOf.get(m.key) ?? null, rank: places.get(m.key)?.rank ?? null, idx: places.get(m.key)?.idx ?? null, src: hasSrc ? T.depth.votes[m.key]?.src ?? {} : undefined }, chart_top: topKeys.has(m.key), healthy: hOf(m.key) } : {}), starter_flag: m.starter_flag === true, in_five: five.has(id), top5: m.top5 === true, put_in: m.put_in === true || (m.feed_out === true && !gone.has(id)) /* a man our feeds have Out playing in this scenario is put back In, as on the board */, replaces: five.has(id) && !m.top5 ? outStarters : [], last_mpg: m.last_mpg, last_games: m.last_games, last_gs: m.last_gs ?? null, last_starts: m.last_starts ?? null,
+    return { id, key: id, chart_rank: Number.isFinite(m.chart_rank) ? m.chart_rank : undefined, ...(m.chart_moved === true ? { chart_moved: true } : {}), replaced: promoted?.[id] ?? m.replaced ?? null, name: m.name, lid: m.matched ? id : null, off_chart: m.off_chart === true, tg: m.tg, chart_usual: m.chart_usual ?? null, chart_games: m.chart_games ?? null, seen_played: m.seen_played === true, positions: ch ? chartPos(id) : m.positions ?? [], ...(ch ? { depth: { pos: ch.posOf.get(m.key) ?? null, rank: places.get(m.key)?.rank ?? null, idx: places.get(m.key)?.idx ?? null, src: hasSrc ? T.depth.votes[m.key]?.src ?? {} : undefined }, chart_top: topKeys.has(m.key), healthy: hOf(m.key) } : {}), starter_flag: m.starter_flag === true, in_five: five.has(id), top5: m.top5 === true, put_in: m.put_in === true || (m.feed_out === true && !gone.has(id)) /* a man our feeds have Out playing in this scenario is put back In, as on the board */, replaces: five.has(id) && !m.top5 ? outStarters : [], last_mpg: m.last_mpg, last_games: m.last_games, last_gs: m.last_gs ?? null, last_starts: m.last_starts ?? null, ...(m.last_starts_unmatched === true ? { last_starts_unmatched: true } : {}),
       last_unknown: m.last_unknown === true, last_missing: m.last_missing === true, out_season: m.out_season, out_recent: m.out_recent, ov: { usual: m.ov?.usual ?? undefined, cap: m.ov?.cap ?? undefined, minutes: m.ov?.minutes ?? undefined, meta: m.ov?.meta ?? {} }, mr: m.mr ?? null, tier_force: FORCE[mark[id]], tier_force_by: FORCE[mark[id]] && Object.hasOwn(byNews, id) && mark[id] === byNews[id] && (team.role_marks ?? T.role_marks ?? {})[id] !== byNews[id] ? "news" : undefined }; // the news's call only where it won over his mark
   });
   const why = T.confirmed ? (conf.ids.length ? null : "the lineup pages' five are all Out in this scenario") : T.five_why;
@@ -166,6 +204,20 @@ export function tierScenario(team, outSet, flips = {}, typed = {}, edits = false
   const planMen = mkMen(order);
   const plan = blendPlan(tierPlan({ men: planMen, rowsOf: (id) => T.men[id].rows.map(([min, s, date]) => ({ min, started: s === 1 ? true : s === 0 ? false : null, date })), games: null, since: T.since, teamGames: T.team_games, benchSpots: T.bench_spots ?? null, benchPlusStd: T.bench_plus_std ?? null, outs, boxNote: T.box_note,
     five: { ...base, ids: five, why }, typed: typedOf }), planMen, T.blend); // Adam 9:49 AM 11-25: the minutes blend, the same code and input the board's engine runs (minutes-blend.js)
+  if (opts.planOnly) return { byId: plan.byId };
+  { // Adam's 6:21 PM 12-01 ruling (out-floor.js): the team planned again with each recent Out man put back, on the one five rule both engines run (refFive), as the board's engine (engine.js outFloorFor)
+    // code review 12-01, finding 8: only the scenario's Out men (outSet), never a man his Out-of-rotation mark took off, as the board's engine (recentOutMen reads the Out men only)
+    const mine = recentOuts([...outSet].map(String).filter((id) => known(id) && gone.has(id)), (id) => T.men[id].rows.map(([min, , date]) => ({ min, date })), T.since);
+    const menOf = new Map(planMen.map((m) => [m.id, m])), info = (id) => { const m = menOf.get(id); return m ? { top5: m.top5 === true, pos: m.healthy?.pos ?? m.depth?.pos ?? null, rank: m.chart_rank ?? null } : null; };
+    const outOf = (id) => { const o = outs.find((x) => String(x.lid) === id); return { id, starter: o?.starter === true, pos: o?.healthy?.pos ?? null }; };
+    const byTier = floorsFrom(mine.map((id) => tierScenario(team, new Set([...outSet].filter((x) => String(x) !== id)), flips, typed, edits, consoleIds, { planOnly: true, fiveIds: refFive([...five], outOf(id), info, T.pages_five ?? null, planMen.map((m) => m.id), mark) }).byId)); // mark: his marks and the news's flips as tierFive read them (finding 6)
+    const outNames = mine.map((id) => T.men[id].name);
+    if (byTier.size) {
+      const res = liftToFloors(plan.byId, floorsNow(byTier, plan.byId), outNames);
+      plan.byId = res.byId;
+      if (res.lifted.length) notes.push(outFloorNote(outNames, res, (id) => T.men[id]?.name ?? id));
+    }
+  }
   const pv = pageVerdicts(team, plan, [...block], flips, order), unst = unstampedNote(pv.unstamped), held = heldNote(pv.held); // Adam 9:46 AM 11-20: his Minutes-page numbers a later role change set aside, as the board's engine judges them
   for (const id of Object.keys(pv.aside)) typedOf.delete(id);
   if (unst) notes.push(unst);

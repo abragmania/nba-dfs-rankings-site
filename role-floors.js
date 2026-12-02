@@ -1,8 +1,50 @@
 // The floors and caps between a man's role figures (rule b of the lead's 3:38 PM 12-01 note: Starter >= Bench+ >= Bench before the fill to 240), moved out of tiers.js unchanged on 12-01 (its 600-line
-// ceiling), then the lead's 4:57 PM ruling: the spot floor never applies to a man with starts of his own. Pure; runs in the browser too (the console page). Each takes tiers.js's man x and a figure r
+// ceiling), then the lead's 4:57 PM ruling: the spot floor never applies to a man with starts of his own. Pure; runs in the browser too (the console page; it imports only team-fill.js). Each takes tiers.js's man x and a figure r
 // ({ value, floorAt, label, words, ... }) and returns the figure, raised or lowered and said, or r as it was. Tests: tests/role_figures.test.mjs and the tiers tests through tierPlan.
 
+import { fillTeam, MINUTES_CAP } from "./team-fill.js";
+
 const EPS = 1e-9;
+
+/**
+ * The lead's 6:21 PM 12-01 order (item 2, "his leftover stays with the bench"): the team fill (team-fill.js fillTeam) with each benched man who has starts of his own held at his own starter figure
+ * (sCaps: Map id -> that figure; his fill ceiling and +1 rounds both), and what he can no longer take kept with the other bench men, Bench+ first, then the plain bench, in proportion to their figures up to
+ * each one's cap, never handed to a starter: every starter's fill is what it was without the caps (Adam 3:02 PM 11-18: a starter is never moved by what the bench cannot take). What no bench man has room
+ * for stays with the starters, as before (G62: `kept` counts it). items, teamMinutes, hold: fillTeam's. Returns fillTeam's answer, plus kept (the minutes moved back to the bench). Pure.
+ */
+export function fillKeepingBench(items, teamMinutes, hold, sCaps) {
+  const capOf = (x) => (sCaps?.has(x.id) ? Math.max(sCaps.get(x.id), x.figure) : null);
+  const capped = items.map((x) => (capOf(x) === null ? x : { ...x, ceiling: Math.min(x.ceiling, capOf(x)), max: Math.min(x.max ?? Infinity, capOf(x)) }));
+  const fill = fillTeam(capped, teamMinutes, hold);
+  if (!items.some((x) => capOf(x) !== null) || !(fill.gap > EPS)) return { ...fill, kept: 0 };
+  const open = fillTeam(items, teamMinutes, hold), add = (f, id) => (f.prop.get(id) ?? 0) + (f.plus.get(id) ?? 0);
+  let extra = 0;
+  const was = new Map(); // each starter's fill under the caps, so what the bench has no room for goes back exactly where the capped fill had put it
+  for (const x of items.filter((y) => y.starter)) { const d = add(fill, x.id) - add(open, x.id); if (d > EPS) { extra += d; was.set(x.id, { prop: fill.prop.get(x.id) ?? 0, plus: fill.plus.get(x.id) ?? 0, d }); fill.prop.set(x.id, open.prop.get(x.id) ?? 0); fill.plus.set(x.id, open.plus.get(x.id) ?? 0); } }
+  let left = extra;
+  const total = (x) => x.figure + add(fill, x.id), lowStarter = () => Math.min(...items.filter((y) => y.starter).map(total)); // R15: a plain bench man never above the team's lowest healthy starter
+  // code review 12-01, finding 4: each Bench+ man up to his own fill ceiling, each plain bench man up to his cap and the lowest starter (R15); round after round until nobody has room
+  const roomOf = (x) => Math.max(0, (x.bplus ? Math.min(x.ceiling, x.max ?? Infinity, MINUTES_CAP) : Math.min(x.max ?? MINUTES_CAP, MINUTES_CAP, lowStarter())) - total(x));
+  for (const group of [items.filter((x) => x.bplus && capOf(x) === null && !x.limited), items.filter((x) => !x.starter && !x.bplus && capOf(x) === null && !x.limited)]) {
+    for (let k = 0; k <= group.length && left > EPS; k++) {
+      const g = group.filter((x) => roomOf(x) > EPS), w = g.reduce((s, x) => s + Math.max(x.figure, 0.1), 0);
+      if (!g.length) break;
+      let given = 0;
+      for (const x of g) { const take = Math.min(roomOf(x), (left * Math.max(x.figure, 0.1)) / w); fill.prop.set(x.id, (fill.prop.get(x.id) ?? 0) + take); given += take; }
+      left -= given;
+    }
+  }
+  if (left > EPS) { // no bench room for it: back to the starters, each his share of what the caps had sent him (all of it: his capped fill as it was)
+    const k = left / extra;
+    for (const [id, w] of was) { fill.prop.set(id, (fill.prop.get(id) ?? 0) + k * (w.prop - (open.prop.get(id) ?? 0))); fill.plus.set(id, (fill.plus.get(id) ?? 0) + k * (w.plus - (open.plus.get(id) ?? 0))); }
+  }
+  // the notes' lists on the final totals (code review 12-01, finding 4): past the cap, past his own ceiling, a plain bench man past the lowest starter
+  const hardOf = (x) => Math.max(x.hard ?? x.ceiling, x.ceiling), low = lowStarter(), got = (x) => add(fill, x.id) > EPS;
+  fill.over = items.filter((x) => got(x) && total(x) > hardOf(x) + EPS).map((x) => ({ id: x.id, total: total(x) }));
+  fill.pastCeiling = items.filter((x) => got(x) && total(x) > x.ceiling + EPS && total(x) <= hardOf(x) + EPS && (x.starter || x.bplus)).map((x) => ({ id: x.id, total: total(x) }));
+  fill.passed = items.filter((x) => got(x) && !x.starter && !x.bplus && total(x) > low + EPS).map((x) => ({ id: x.id, total: total(x) }));
+  return { ...fill, kept: extra - Math.max(0, left) };
+}
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const r1 = (v) => Math.round(v * 10) / 10;
 

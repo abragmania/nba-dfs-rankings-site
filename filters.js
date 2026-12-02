@@ -23,7 +23,8 @@ export function clearSearch(state, input, redraw) {
 
 /** Adam 11-27 (2:08 PM): after he has typed in the search box, his next click anywhere outside it empties the box and shows the full list; the click still does its own work (this listener sits on the document, so it runs after the click's own handlers). Typing alone never clears. */
 export function clearSearchOnClick(doc, state, input, redraw) {
-  doc.addEventListener("click", (e) => { if (e.target !== input && !input.contains?.(e.target)) clearSearch(state, input, redraw); });
+  // never on the list's own rows: his click into a man's Min box or its - / + kept emptying the search and dropping the man (Adam 6:29 PM 12-01)
+  doc.addEventListener("click", (e) => { if (e.target !== input && !input.contains?.(e.target) && !e.target.closest?.("#tbody")) clearSearch(state, input, redraw); });
 }
 
 /** Adam 11-27 (2:08 PM, asked again): a finished build (Build or Make N, either mode, late swap too) takes every view filter off so the full list shows: position tab, game tile, Locked / Excluded / Starred / Min gap, team chips, salary boxes, the search, and the In / Out / All switch back to its default. His locks, stars, NOs, excludes, overrides and lineups are not filters and are never touched here. Returns whether anything was on. */

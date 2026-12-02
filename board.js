@@ -502,7 +502,7 @@ const editors = createEditors({
   save: (kind, id, v, settle) => (kind === "min" || kind === "max" ? (limitPatch($("tbody"), kind, id, v), rowPatch.forget(id), panel.setLimit(kind, id, v, settle)) : kind === "cmin" || kind === "crate" ? boardMarks.setPin(id, kind === "cmin" ? "m" : "d", v) : saveOverride({ [kind]: { [id]: v } }, kind === "proj" ? "the projection" : "the ownership")),
 });
 // The thumbs pairs: one listener on the table body serves them all. A press works its steps out from the row as shown and shows them at once (instant-overrides.js bumpOf), so quick presses stack.
-$("tbody").addEventListener("click", (e) => { const btn = e.target.closest?.(".bump-ctl .bump-btn"); const b = btn && !btn.disabled ? bumpOf(btn.dataset.action, S.byId.get(btn.dataset.id)) : null; if (b) { dropSearch(); saveOverride(bumpPatch(b.id, b.steps), "the projection bump"); } });
+$("tbody").addEventListener("click", (e) => { const btn = e.target.closest?.(".bump-ctl .bump-btn"); const b = btn && !btn.disabled ? bumpOf(btn.dataset.action, S.byId.get(btn.dataset.id)) : null; if (b) { saveOverride(bumpPatch(b.id, b.steps), "the projection bump"); } }); // a bump keeps the search: he presses it more than once (Adam 6:29 PM 12-01)
 $("tbody").addEventListener("change", (e) => rowPatch.forget(e.target.closest?.("tr[data-row]")?.dataset.row)); // a slot picker changed by hand is drawn fresh next time
 
 // A click on a player row (Adam, 5:34 PM ET 2026-10-29): the man goes into the working lineup, or out when he is in it.
