@@ -138,7 +138,7 @@ body.phone #lineups .lt-sum{display:grid;grid-template-columns:repeat(2,minmax(0
 body.phone #lineups .lt-sum div{background:var(--p);border:0;padding:0.5rem 0.75rem}
 body.phone #lineups .lt-sum div:last-child:nth-child(odd){grid-column:1 / -1}
 body.phone #lineups .lt-sum small{white-space:normal}
-body.phone #lineups .lt-ex .ext :is(th,td):is(:nth-child(3),:nth-child(4),:nth-child(5),:nth-child(7),:nth-child(8)){display:none} /* Pos, Team, Own, Points and Value: Own is on every slot of the Build screen */
+body.phone #lineups .lt-ex .ext :is(th,td):is(:nth-child(3),:nth-child(4),:nth-child(7),:nth-child(8)){display:none} /* Pos, Team, Points and Value; Own % shows (Adam 4:59 PM 12-02) */
 body.phone #lineups .lt-ex .ext .ex-n,body.phone #lineups .lt-ex .ext td.ex-name .logo,body.phone #lineups .lt-ex .ext td.ex-name .chipx{display:none}
 body.phone #lineups .lt-ex .ext{width:100%;font-size:0.75rem}
 body.phone #lineups .lt-ex .ext :is(td,th){padding-left:0.125rem;padding-right:0.125rem}
