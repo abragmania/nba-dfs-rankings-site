@@ -1,0 +1,80 @@
+// The board's ownership (Adam 9:58 AM 12-02, "Q17 ok"; named AB-Own% by Adam 10:24 AM 12-02; made the main ownership by Adam 2:23 PM 12-02: "let's use AB-Own% and put Twogun next to
+// it (so, reversing current setup)"). Each build of the slate's players (server/slate/effective-players.js, which the board, the optimizer, late swap and the console all read) reads the
+// saved fit (fit-file.js) and lays our ownership on every man (live.js): our_own with its hover our_own_note, and proj_own becomes it (his typed number still wins; TwoGun's when ours is
+// blank for him, counted at the foot), TwoGun's own kept as tg_own (the TG Own% column). The board's build (server/server.js builtSlate) adds the foot line as own_model { line, warn,
+// state }. The public site runs these same steps on the fit baked with the slate, so both show one number. refit (the app only, server/ownership/refit.js) starts a fit in the background
+// when a contest-results file has landed that the fit has not seen, and works out the board's optimal-lineup share in the background when the saved one is not for this board's
+// figures (the lead 12-02: never block a board build on it).
+import { readFit, readShare, shareRetryDue } from "./fit-file.js";
+import { applyOwnership, ownFoot, sharePool, pickShare, asMainOwn, tgOwnOf } from "./live.js";
+import { FEATURES } from "./model-core.js";
+import { error } from "../../site/shim/log.js";
+
+const NEEDS_OPT = FEATURES.includes("opt_share");
+const isNum = (v) => typeof v === "number" && Number.isFinite(v);
+
+/** Our ownership for these players: { read, fit, state (the refit's), result (live.js applyOwnership's) }. refit as withOurOwnership takes it. */
+function ownershipOf(players, games, slate, refit) {
+  const read = readFit();
+  const fit = read.fit ?? null;
+  let share = null, want = null;
+  if (NEEDS_OPT && fit) {
+    try {
+      const pool = sharePool(players);
+      share = pickShare(readShare(slate), pool);
+      // a run that failed for these figures is not run again (its note stands), unless it was a time limit, a stopped thread or a failed save and the note is 10 minutes old (round 2)
+      if (share.state !== "fresh" && (share.state !== "failed" || shareRetryDue(share.note, Date.now())) && pool.men.length) want = { slate, key: pool.key, men: pool.men };
+    } catch (e) { share = { state: "problem", byId: null, why: `the optimal-lineup share could not be read (${e.message.slice(0, 120)})` }; error("the optimal-lineup share could not be read", { slate, message: e.message }); }
+  }
+  let state = null;
+  if (refit) {
+    try { state = refit(fit, { share: want }); } catch (e) { state = { failed: `it could not be started (${e.message.slice(0, 120)})` }; error("the ownership refit could not be started", { message: e.message }); }
+  }
+  let result;
+  try { result = applyOwnership(players, games, fit?.model ?? null, { fallback: fit?.fallback ?? null, share }); } catch (e) {
+    error("our ownership could not be worked out", { slate, message: e.message });
+    result = { state: "error", byId: new Map(), why: e.message.slice(0, 160) };
+  }
+  return { read, fit, state, result };
+}
+
+/** Each man with our_own, our_own_note, and AB-Own% as his ownership (live.js asMainOwn). blank: the hover for a man with none. */
+const laidOn = (players, result, blank) => players.map((p) => {
+  const o = result.byId.get(String(p.dk_id));
+  return asMainOwn({ ...p, our_own: o?.own ?? null, our_own_note: o?.note ?? blank }, o?.own);
+});
+
+/**
+ * The players with AB-Own% as their ownership, for every reader of the slate's players (server/slate/effective-players.js). No refit, no foot: the board's build adds those. The list
+ * carries ownModel (not a field of any man, so never sent): { state, share_state, line }, the read it was made on, for a build's answer and foot (ownBuildNote; code review 12-02).
+ */
+export function withMainOwnership(players, games, slate) {
+  if (!Array.isArray(players)) return players;
+  const { read, result, state } = ownershipOf(players, games, slate, null), foot = ownFoot(result, read, state);
+  const out = laidOn(players, result, foot.blank);
+  Object.defineProperty(out, "ownModel", { value: { state: result.state, share_state: result.share_state ?? null, share_used: result.share_used ?? null, line: foot.line }, enumerable: false });
+  return out;
+}
+
+/**
+ * A build's own words on the ownership it was built on (code review 12-02), or null when it was AB-Own% with the share for these figures: TwoGun's Own % when AB-Own% was blank,
+ * or AB-Own% without the share (or with an earlier board's share). own: withMainOwnership's ownModel. Pure.
+ */
+export function ownBuildNote(own) {
+  if (!own) return null;
+  if (own.state !== "ok") return `These lineups were built on TwoGun's Own % (and your typed numbers): AB-Own% was blank for this build (${own.line.replace(/^AB-Own: /, "")}).`;
+  if (own.share_state && own.share_state !== "fresh") return `These lineups were built on AB-Own% ${own.share_used ? "with the optimal-lineup share from this board's earlier figures" : "without the optimal-lineup share"} (${{ failed: "its run failed for these figures", problem: "its saved file could not be read", stale: "it was not yet worked out for these figures" }[own.share_state] ?? "it was not yet worked out for these figures"}).`;
+  return null;
+}
+
+/** slateData with our_own and our_own_note on each player, AB-Own% as each one's ownership, and own_model on the slate. refit(fit, { share }) -> { running } | { failed } | null, or null (the tests and the site). */
+export function withOurOwnership(slateData, { refit = null } = {}) {
+  if (!Array.isArray(slateData?.players)) return slateData;
+  const { read, state, result } = ownershipOf(slateData.players, slateData.games, slateData.slate, refit);
+  const foot = ownFoot(result, read, state);
+  const players = laidOn(slateData.players, result, foot.blank);
+  // Adam 2:23 PM 12-02: a man with no AB-Own% whose Own % is TwoGun's, counted at the foot (G62); his own typed number is his and not counted
+  const tgOnly = players.filter((p) => p.our_own == null && p.ovr?.proj_own == null && isNum(tgOwnOf(p))).length;
+  const line = tgOnly ? `${foot.line}; Own % is TwoGun's for ${tgOnly} ${tgOnly === 1 ? "man" : "men"} with no AB-Own` : foot.line;
+  return { ...slateData, players, own_model: { line, warn: foot.warn, state: result.state } };
+}

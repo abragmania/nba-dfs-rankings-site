@@ -533,6 +533,5 @@ export function createPullNow({ doc = globalThis.document, now = Date.now, every
     setFoot(sections, extra = []) {
       const key = JSON.stringify([sections, extra]);
       if (key === lastFoot) return;
-      lastFoot = key; s.foot = sections; s.footExtra = extra; drawStat();
-    } };
+      lastFoot = key; s.foot = sections; s.footExtra = extra; drawStat();    } };
 }

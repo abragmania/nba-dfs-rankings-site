@@ -53,6 +53,8 @@ import { lateswapHandler } from "./slate/lateswap-route.js";
 import { runAndLogOnChange, handleBoardCheck } from "../site/shim/site-data.js";
 import { handleChangeLog } from "./slate/change-log.js";
 import { watchWrite, boardDoor } from "./slate/change-log-hook.js";
+import { withOurOwnership, withMainOwnership } from "./ownership/board-own.js";
+import { refitOwnership } from "../site/shim/app-only.js"; // app only (the site's stand-in is site-src/shim/app-only.js)
 
 const BOARD_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "board");
 // A kept build of 150 lineups measured about 36 KB on the 2026-11-07 slate; a bigger slate's skipped list can pass 64 KB, so the
@@ -184,7 +186,7 @@ async function handleOverrides(req, res, slate, opts) {
   // A write that fails after the copy aside leaves that copy in the history folder and answers 500 (the request's own error path): the file on disk is still the
   // old one, whole, so nothing is lost; the next change in that mode copies it aside again.
   const written = writeOverrides(slate, next, { his: new Date().toISOString() }); // his click: sets his_at
-  send(res, 200, { overrides: publicOverrides(written), players: mergedFor(slate, base.players ?? [], written), marks: marksTrouble(written), ...(replaced ? { replaced_unreadable: replacedMarksWords(mode, replaced) } : {}) });
+  send(res, 200, { overrides: publicOverrides(written), players: withMainOwnership(mergedFor(slate, base.players ?? [], written), base.games ?? slateData.games, slate), marks: /* AB-Own% as Own %, as the board's rows (Adam 2:23 PM 12-02) */ marksTrouble(written), ...(replaced ? { replaced_unreadable: replacedMarksWords(mode, replaced) } : {}) });
 }
 
 /** GET the slate's saved lineups; POST { slots, mode } saves one, POST { batch: [{ slots, mode }] } saves many (Save all), each checked
@@ -323,7 +325,8 @@ function builtSlate(res, slate, opts) {
   const players = effectivePlayers(res, slate, ours); // the board shows the effective figures, each with its base
   if (!players) return null;
   const usual = withUsualMinutes(slate, { ...ours, players, marks: marksFoot(slate) }, { nowMs: opts.now() }); // each man's usual minutes, the console's figure; marks: each mode's thumbs and stars carried, unreadable or replaced, for the page foot (slate/mode-marks.js)
-  return withBoxFreshness(withAbsence(slate, withRest(slate, withPullMoves(slate, withOurMinutes(slate, usual), { nowMs: opts.now() })), { nowMs: opts.now() }), { nowMs: opts.now() }); /* TwoGun status-change times are never stamped (Adam 11-19) */ // who the newest pull moved against the one before it; absence: how many games each injured man has missed (server/boxes/absence.js); box_freshness: whether the stored box scores are behind the schedule
+  const shown = withBoxFreshness(withAbsence(slate, withRest(slate, withPullMoves(slate, withOurMinutes(slate, usual), { nowMs: opts.now() })), { nowMs: opts.now() }), { nowMs: opts.now() }); /* TwoGun status-change times are never stamped (Adam 11-19) */ // who the newest pull moved against the one before it; absence: how many games each injured man has missed (server/boxes/absence.js); box_freshness: whether the stored box scores are behind the schedule
+  return withOurOwnership(shown, { refit: opts.ownershipRefit }); // AB-Own% as each man's Own %, TwoGun's beside it, and the foot line (Adam 9:58 AM 12-02, "Q17 ok"; the ownership the optimizer reads since Adam 2:23 PM 12-02, through effectivePlayers)
 }
 
 /** Decodes a path segment; a malformed escape (%E0) comes back as "" so the slate-name check refuses it with 400. */
@@ -371,7 +374,7 @@ async function route(req, res, opts) {
   const depth = depthHandler(p); // the saved depth charts (slate/depth-store.js)
   if (depth) return depth.handler(req, res, depth.team, { send, fail, readJson, now: opts.now, syncBusy: () => syncBusyNow(opts) });
   const cons = consoleHandler(p); // the scenario console (slate/console-route.js)
-  if (cons) return cons.handler(req, res, safeDecode(cons.encodedSlate), { send, fail, readJson, openSlate, syncBusy: () => syncBusyNow(opts), usageTable: opts.usageTable, benchPlus: consoleBenchPlus, now: opts.now, effectivePlayers: (res, slate, slateData) => effectivePlayers(res, slate, slateData, opts), ourPlayers: (slate, slateData) => withOurs(slate, slateData, opts) });
+  if (cons) return cons.handler(req, res, safeDecode(cons.encodedSlate), { send, fail, readJson, openSlate, syncBusy: () => syncBusyNow(opts), usageTable: opts.usageTable, benchPlus: consoleBenchPlus, now: opts.now, effectivePlayers: (res, slate, slateData) => effectivePlayers(res, slate, slateData, opts), ourPlayers: (slate, slateData) => withOurs(slate, slateData, opts), sendAfterSave: opts.sendAfterSave === true });
   const wif = whatifHandler(p); // the Scenario tab's saved what-ifs, and the send right after each of his writes (slate/whatif-route.js; Adam 11-19 and 1:37 PM 11-20)
   if (wif) return wif.handler(req, res, safeDecode(wif.encodedSlate), { send, fail, readJson, openSlate, syncBusy: () => syncBusyNow(opts), usageTable: opts.usageTable, ourPlayers: (slate, slateData) => withOurs(slate, slateData, opts), now: opts.now });
   const lsw = lateswapHandler(p); // the Late swap screen (slate/lateswap-route.js)
@@ -458,9 +461,10 @@ async function route(req, res, opts) {
  *  ourProjection: (slate, slateData, { nowMs }) -> slateData with our minutes engine's figures (minutes/board.js withOurProjection, which reads the projection setting); off unless given,
  *  so the tests and the public site keep the slate's own (TwoGun's) figures. The app below turns it on.
  *  primeTotals: (slate, { nowMs }) -> fetches missing league totals for the engine once (minutes/inputs.js); off unless given, so the tests never reach Basketball-Reference.
- *  changeLog: true logs each projection change a write makes (slate/change-log.js); off unless given, so the site and the tests that do not ask write no log. */
-export function makeServer({ optimizeTimeoutMs = OPTIMIZE_CEILING_MS, optimizeUrl = OPTIMIZE_URL, seasonFigures = null, nowMs = null, answerStartMs = ANSWER_START_MS, answerKeepaliveMs = ANSWER_KEEPALIVE_MS, setTimer = setTimeout, usageTable = null, pullNowDeps = null, pullNowState = { running: null }, ourProjection = null, primeTotals: prime = null, syncBusy = null, changeLog = false } = {}) {
-  const opts = { optimizeTimeoutMs, optimizeUrl, answerStartMs, answerKeepaliveMs, setTimer, build: null, seasonFigures, usageTable, ourProjection, primeTotals: prime, syncBusy, changeLog, now: () => nowMs ?? Date.now(), injected: nowMs != null, pullNow: pullNowState, pullNowDeps };
+ *  changeLog: true logs each projection change a write makes (slate/change-log.js); off unless given, so the site and the tests that do not ask write no log.
+ *  ownershipRefit: (fit) -> the refit's state, starting a fit of our ownership model when new contest results landed (ownership/refit.js); off unless given, so the tests and the site never start one. */
+export function makeServer({ optimizeTimeoutMs = OPTIMIZE_CEILING_MS, optimizeUrl = OPTIMIZE_URL, seasonFigures = null, nowMs = null, answerStartMs = ANSWER_START_MS, answerKeepaliveMs = ANSWER_KEEPALIVE_MS, setTimer = setTimeout, usageTable = null, pullNowDeps = null, pullNowState = { running: null }, ourProjection = null, primeTotals: prime = null, syncBusy = null, changeLog = false, ownershipRefit = null, sendAfterSave = false } = {}) { // sendAfterSave: R19 12-02, the server sends a team right after his save (console-route.js sendSaved); the app turns it on
+  const opts = { optimizeTimeoutMs, optimizeUrl, answerStartMs, answerKeepaliveMs, setTimer, build: null, seasonFigures, usageTable, ourProjection, primeTotals: prime, syncBusy, changeLog, ownershipRefit, sendAfterSave, now: () => nowMs ?? Date.now(), injected: nowMs != null, pullNow: pullNowState, pullNowDeps };
   return http.createServer((req, res) => {
     route(req, res, opts).catch((e) => {
       error("request failed", { url: req.url, message: e.message });
@@ -484,7 +488,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (now.ms != null && (!process.env.NBADFS_DATA_DIR || port === 8693)) { error("NBADFS_NOW needs NBADFS_DATA_DIR set and a port other than 8693; not starting."); process.exit(1); }
   if (now.ms != null) info(`Late swap test clock: now is ${new Date(now.ms).toISOString()} (NBADFS_NOW)`);
   const pullNowState = { running: null };
-  makeServer({ seasonFigures: withSeasonFigures, usageTable: seasonUsageTable, nowMs: now.ms, pullNowState, ourProjection: withOurProjection, primeTotals, changeLog: true, syncBusy: async () => (await routeModule("pullnow")).syncBusy(dataDir()) }).listen(port, "127.0.0.1", () => {
+  makeServer({ seasonFigures: withSeasonFigures, usageTable: seasonUsageTable, nowMs: now.ms, pullNowState, ourProjection: withOurProjection, primeTotals, changeLog: true, ownershipRefit: refitOwnership, sendAfterSave: true, syncBusy: async () => (await routeModule("pullnow")).syncBusy(dataDir()) }).listen(port, "127.0.0.1", () => {
     info(`NBA board on http://127.0.0.1:${port}`);
     startSnapshotRefresh({ now: () => now.ms ?? Date.now() }); // keeps each team's figures saved for its tip (minutes/refresh.js)
     routeModule("pullnow").then(({ startLightCheckIfAllowed }) => startLightCheckIfAllowed({ state: pullNowState, port })).catch((e) => error("the light check could not start", { error: e.message })); // only in the real app: port 8693, on the default data folder or the live copy's NBADFS_DATA_DIR (route.js startLightCheckIfAllowed decides)

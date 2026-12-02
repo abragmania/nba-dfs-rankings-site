@@ -1,6 +1,6 @@
 // GPP ownership rules, the one copy (pure ES module: the board page and the optimizer both load it). A rule is
 // { dir: "min" | "max", side: "under" | "over", count, pct }: at least or at most `count` men strictly under (<) or strictly
-// over (>) `pct` percent projected owned (the man's proj_own, TwoGun's OWN). Every rule binds at once and one man counts toward
+// over (>) `pct` percent projected owned (the man's proj_own: AB-Own% since Adam 2:23 PM 12-02, his typed Own % first, TwoGun's where AB-Own% is blank). Every rule binds at once and one man counts toward
 // each rule he meets. A man with no figure counts toward no rule, on either side of any line.
 import { SLOTS } from "./slots.js";
 

@@ -2,8 +2,7 @@
 // tip; a team switcher with logos; then the Starters (the men starting, a position on every row), the Bench in rotation order and the men
 // Out, each row with his minutes, DK/min, projection, TwoGun's minutes and projection, the basis of his minutes, an S toggle and an Out toggle, and an undo chip on every
 // mark he made. A side column holds the team total, the notes and which minutes feed the optimizer. Pure strings, tested in node.
-import { oursUse } from "./console-ours.js";
-import { footNotes, isWarning } from "./foot-notes.js";
+import { oursUse } from "./console-ours.js";import { footNotes, isWarning } from "./foot-notes.js";
 import { valuePer1k } from "./figures.js";
 import { recentOf, RECENT_GAMES } from "./tiers.js";
 import { esc, logo, nameOpen, consoleNameOpen, mrChip } from "./board-util.js";

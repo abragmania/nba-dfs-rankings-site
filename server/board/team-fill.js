@@ -144,14 +144,24 @@ export function fillTeam(men, teamMinutes, hold = false) {
   } else if (gap < -EPS) {
     // Adam 9:50 AM 11-18: the plain bench first (toward 0), then Bench+ men down toward their floors (their typical minutes), then starters above their floors
     const bench = free.filter((x) => !x.starter && x.bplus !== true), plus = free.filter((x) => !x.starter && x.bplus === true), starters = free.filter((x) => x.starter);
-    const b = shareOut(bench.map((x) => ({ id: x.id, w: x.figure, room: Math.max(0, x.figure) })), -gap);
+    // the lead's ruling of 12-02: a plain bench man with a floor (his spot rose tonight, tiers.js) gives nothing below it; the trim takes from the men who did not move
+    const b = shareOut(bench.map((x) => ({ id: x.id, w: x.figure, room: Math.max(0, x.figure - (x.floor ?? 0)) })), -gap);
     const above = (x) => Math.max(0, x.figure - (x.floor ?? (x.bplus === true ? x.figure : 0))), none = (left) => ({ added: new Map(), left }); // a Bench+ man with no floor given keeps his figure
     const bp = b.left > EPS ? shareOut(plus.map((x) => ({ id: x.id, w: above(x), room: above(x) })), b.left) : none(b.left);
     const s = bp.left > EPS ? shareOut(starters.map((x) => ({ id: x.id, w: above(x), room: above(x) })), bp.left) : none(bp.left);
     // review of 11-18 (lead): still over with the plain bench at 0 and every starter and Bench+ man at his floor: all of them give in proportion to their figures down to the total exactly (named), the team never stays over
-    const kept = (x) => Math.max(0, x.figure - (bp.added.get(x.id) ?? 0) - (s.added.get(x.id) ?? 0)), forced = s.left > EPS ? shareOut([...plus, ...starters].map((x) => ({ id: x.id, w: kept(x), room: kept(x) })), s.left) : none(s.left);
-    for (const [kind, mp] of [["bench", b.added], ["bench_plus", bp.added], ["starter", s.added], ["forced", forced.added]]) for (const [id, v] of mp) if (v > EPS) { res.cut.set(id, (res.cut.get(id) ?? 0) + v); res.how.set(id, res.how.get(id) && kind === "forced" ? "forced" : kind); }
-    res.trimmed = { bench: -gap - b.left, bench_plus: b.left - bp.left, starter: bp.left - s.left, forced: s.left - forced.left };
+    // the lead's 12-02 afternoon round (10-30 BKN, Randle Out: four starters forced under their starter figures while seven men moved up the bench held theirs): a plain bench man's floor for
+    // his new spot gives before any starter or Bench+ man goes below his own floor
+    // keep: a man Adam put back In plays, never trimmed to 0 here (tiers.js)
+    // review 12-02: a moved-up man gives no lower than his usual spot's figure (usualFig, what he had before moving) here; the rest is spread over everyone below
+    const benchLeft = (x) => Math.max(0, x.figure - (b.added.get(x.id) ?? 0)), roomUp = (x) => Math.max(0, benchLeft(x) - (x.usualFig ?? 0));
+    const rb = s.left > EPS ? shareOut(bench.filter((x) => x.keep !== true).map((x) => ({ id: x.id, w: roomUp(x), room: roomUp(x) })), s.left) : none(s.left);
+    const kept = (x) => (x.starter || x.bplus === true ? Math.max(0, x.figure - (bp.added.get(x.id) ?? 0) - (s.added.get(x.id) ?? 0)) : Math.max(0, benchLeft(x) - (rb.added.get(x.id) ?? 0)));
+    const forced = rb.left > EPS ? shareOut([...plus, ...starters, ...bench.filter((x) => x.keep !== true)].map((x) => ({ id: x.id, w: kept(x), room: kept(x) })), rb.left) : none(rb.left);
+    for (const [kind, mp] of [["bench", b.added], ["bench_plus", bp.added], ["starter", s.added], ["spot", rb.added], ["forced", forced.added]]) for (const [id, v] of mp) if (v > EPS) { res.cut.set(id, (res.cut.get(id) ?? 0) + v); res.how.set(id, res.how.get(id) && kind === "forced" ? "forced" : kind); }
+    res.spotTrim = [...rb.added].filter(([, v]) => v > EPS); // named in the team's notes (tier-notes.js overNotes)
+    // spot: what the men moved up the bench gave from their new spot's figure (its own kind, so no note calls it the plain bench's proportional trim)
+    res.trimmed = { bench: -gap - b.left, bench_plus: b.left - bp.left, starter: bp.left - s.left, spot: s.left - rb.left, forced: rb.left - forced.left };
     res.untrimmed = forced.left;
   }
   return res;

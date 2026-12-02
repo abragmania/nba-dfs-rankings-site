@@ -73,12 +73,12 @@ export const LOCKED_WHY = "the slate is locked";
  * After lock only teams whose game has not tipped are sent (openAfterLock); the held teams left as they stood are `tipped`.
  * Returns { teams, tipped, sent, wrote, missing, stored: [{ team, why }] (held teams on the Console's numbers, not the engine's, with kind "choice" or "conflict"), failed }. Nothing is written when `failed` (a scenario key that no longer fits); a failed send puts the team records back and throws.
  */
-export function sendHeld({ slate, inputs, model, file, overrides, players, extra = [], usageReady = true, writeSend = writeApply, atIso, clock = () => Date.now() }) {
+export function sendHeld({ slate, inputs, model, file, overrides, players, extra = [], usageReady = true, writeSend = writeApply, atIso, clock = () => Date.now(), only = null }) { // only: these teams alone (a send right after his save, resendHeld)
   const unknown = sourceRefusal(inputs);
   if (unknown) return { teams: [], blocked: [], sent: 0, wrote: false, missing: [], stored: [], failed: unknown }; // fails closed: the board is blank, so no held number is re-sent (recorded in resend.json by the caller)
   const held = new Set([...Object.keys(file.applied?.keys ?? {}), ...Object.entries(model.ST).filter(([, S]) => Object.values(S.news ?? {}).some((e) => e.state === "applied")).map(([t]) => t), ...extra]);
   // Adam 11-18: after lock a held team whose game has tipped keeps its numbers as they stood. The tip is judged again with a fresh clock here, at the start of the write: from here to writeSend nothing is awaited.
-  const open = openAfterLock(inputs), openNow = openAt(slate, clock()), every = [...held].filter((t) => model.ST[t]).sort();
+  const open = openAfterLock(inputs), openNow = openAt(slate, clock()), every = [...held].filter((t) => model.ST[t] && (!only || only.includes(t))).sort();
   const isOpen = (t) => (!open || open.has(t)) && (!openNow || openNow.has(t));
   const all = every.filter(isOpen), tipped = every.filter((t) => !isOpen(t));
   // A usage table that is not ready blocks the RESEND of held teams (their scenario maths needs it; the earlier numbers stay): only teams the news moved this pass (`extra`) are still sent, so a news Out lands.
@@ -137,26 +137,35 @@ export function recordBlocked(slate, why, { nowMs, usage = null, pull = null, mi
  * { status: "ok" | "skipped" | "blocked", note, sent, teams }. `usage`: seasonUsageTable's answer, which must be "ready" (any other state is a block: the scenario maths needs it, and the earlier numbers stay);
  * `ourPlayers`: the engine's door (default minutes/board.js withOurProjection).
  */
-export function resendHeld(slate, { usage, nowMs = Date.now(), ourPlayers = withOurProjection, writeSend = writeApply } = {}) {
+export function resendHeld(slate, { usage, nowMs = Date.now(), ourPlayers = withOurProjection, writeSend = writeApply, only = null, prepared = null } = {}) { // prepared: { inputs, base } built by the caller beforehand (console-route.js sendSaved yields between them)
+  // only (R19, 12-02: his typed minutes always win): the team he just saved, sent at once by the server so a reload never outruns the page's own send; it writes no pass record (resend.json is the pull's)
   const slateData = readSlate(slate);
   if (!slateData) return { status: "skipped", note: `${slate} has no slate file`, sent: 0, teams: [] };
   const file = readScenarios(slate);
-  if (!heldTeams(file).size) return { status: "skipped", note: "no team is held, so nothing is stored to refresh", sent: 0, teams: [] };
+  if (!only && !heldTeams(file).size) return { status: "skipped", note: "no team is held, so nothing is stored to refresh", sent: 0, teams: [] };
   if (usage?.state !== "ready") {
     const why = usageWhy(usage);
-    recordBlocked(slate, why, { nowMs, usage });
-    return { status: "blocked", note: `${why}; held numbers are not refreshed until the next pull`, sent: 0, teams: [...heldTeams(file)].sort() };
+    if (!only) recordBlocked(slate, why, { nowMs, usage });
+    return { status: "blocked", note: `${why}; held numbers are not refreshed until the next pull`, sent: 0, teams: only ?? [...heldTeams(file)].sort() };
   }
-  const inputs = buildInputs(slate, slateData, { usage, nowMs });
+  const inputs = prepared?.inputs ?? buildInputs(slate, slateData, { usage, nowMs });
   if (!mayResend(inputs)) {
     const why = inputs.locked === true ? LOCKED_WHY : "this is not the newest slate";
-    recordBlocked(slate, why, { nowMs, usage, pull: inputs.basis?.pull ?? null });
-    return { status: "blocked", note: `${why}, so nothing is re-sent by itself`, sent: 0, teams: [...heldTeams(file)].sort() };
+    if (!only) recordBlocked(slate, why, { nowMs, usage, pull: inputs.basis?.pull ?? null });
+    return { status: "blocked", note: `${why}, so nothing is re-sent by itself`, sent: 0, teams: only ?? [...heldTeams(file)].sort() };
   }
   const overrides = readOverrides(slate);
-  const { players, note } = basePlayers(slate, slateData, nowMs, ourPlayers);
+  const { players, note } = prepared?.base ?? basePlayers(slate, slateData, nowMs, ourPlayers);
   const model = buildModel(inputs, file.teams, file.applied?.keys);
-  const r = sendHeld({ slate, inputs, model, file, overrides, players, writeSend, atIso: new Date(nowMs).toISOString(), clock: clockFrom(nowMs) });
+  const r = sendHeld({ slate, inputs, model, file, overrides, players, writeSend, atIso: new Date(nowMs).toISOString(), clock: clockFrom(nowMs), extra: only ?? [], only });
+  // `only` (code review 12-02): what this send could not refresh (r.missing) or left on the Console's numbers (r.stored) is not recorded here: the page's own send that follows says it, and an
+  // earlier pass's blocked record left standing clears at the next pass, which writes its own
+  if (only) {
+    if (r.failed) return { status: "blocked", note: r.failed, sent: 0, teams: r.teams };
+    if (r.tipped?.length) return { status: "blocked", note: `${r.tipped.join(", ")} ha${r.tipped.length === 1 ? "s" : "ve"} tipped, so ${r.tipped.length === 1 ? "its" : "their"} numbers stand as at the tip`, sent: 0, teams: r.teams };
+    if (!r.teams.length) return { status: "skipped", note: `${only.join(", ")}: no scenario of the Console's to send (not on this slate's Console)`, sent: 0, teams: [] };
+    return { status: "ok", note: `${r.teams.join(", ")} sent after his save, ${r.sent} number${r.sent === 1 ? "" : "s"} moved`, sent: r.sent, teams: r.teams };
+  }
   if (r.failed) {
     recordBlocked(slate, r.failed, { nowMs, usage, pull: inputs.basis?.pull ?? null });
     return { status: "blocked", note: r.failed, sent: 0, teams: r.teams };

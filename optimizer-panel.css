@@ -88,17 +88,26 @@
 /* A narrow optimizer panel (the 1920 laptop, about 530px): tighter columns, no position badge, and a long name (over 20 letters) shows its first name as an initial, so the last name and "Empty" always show. */
 .lu.wk{container-type:inline-size}
 @container (max-width:40rem){
-  .lu.wk .wkh,.lu.wk .wkr,.lu.wk .cap .capt{--wkc:2.125rem 1.375rem minmax(0,1fr) 4rem 2.625rem 2.5rem 3.5rem 1.25rem;--wkg:0.3125rem;--wkp:0.375rem}
+  .lu.wk .wkh,.lu.wk .wkr,.lu.wk .cap .capt{--wkc:2.125rem 1.375rem minmax(0,1fr) 3.75rem 2.5rem 2.5rem 3.125rem 1.25rem;--wkg:0.3125rem;--wkp:0.375rem}
+  .lu.wk{padding-left:0.75rem;padding-right:0.75rem}
+  /* Every name and game line in full (Adam 10:36 AM 12-02: "N. Alexan...", "ATL vs IND . 8:0..."): two lines in a row. The name has the whole width on the first line (logo, name, lock); the matchup runs under the logo and name, the four figures sit beside it on the second line. The slot badge spans both. */
+  .lu.wk .wkr:has(.sn1){grid-template-rows:auto auto;align-content:center;row-gap:0.125rem}
+  .lu.wk .wkr:has(.sn1) .sn{display:contents}
+  .lu.wk .wkr:has(.sn1) .sl{grid-row:1 / span 2;align-self:center}
+  .lu.wk .wkr:has(.sn1) .logo,.lu.wk .wkr:has(.sn1) .chipx{grid-row:1;grid-column:2}
+  .lu.wk .wkr:has(.sn1) .sn1{grid-row:1;grid-column:3 / 8;min-width:0}
+  .lu.wk .wkr:has(.sn1) .sn small{grid-row:2;grid-column:2 / 4;margin-top:0;min-width:0}
+  .lu.wk .wkr:has(.sn1) .ss,.lu.wk .wkr:has(.sn1) .sp,.lu.wk .wkr:has(.sn1) .sv,.lu.wk .wkr:has(.sn1) .so{grid-row:2}
+  .lu.wk .wkr:has(.sn1) .lkb,.lu.wk .wkr:has(.sn1) .lkd{grid-row:1;grid-column:8}
   .lu.wk .wkr .inj1{display:none}.lu.wk .wkr .inj2{display:inline-flex;margin-right:0.3125rem;vertical-align:middle} /* the injury letter moves to the matchup line: the name keeps the room */
   .lu.wk .wkh{height:1.375rem;font-size:0.625rem;letter-spacing:0.0375rem}
-  .lu.wk .wkr{height:3.125rem}
+  .lu.wk .wkr{height:3.5rem}
   .lu.wk .wkr .sl{font-size:0.875rem;padding:0.5rem 0}
   .lu.wk .wkr .logo.sm,.lu.wk .wkr .chipx.sm{width:1.375rem;height:1.375rem}
   .lu.wk .wkr .pos{display:none}
   .lu.wk .wkr .pn,.opt .lu.wk .wkr .pn{font-size:0.9375rem}
-  .lu.wk .wkr .pn .ns{display:inline}.lu.wk .wkr .pn .nf{display:none} /* a long name shows its first name as an initial here: the last name always stays whole */
   .lu.wk .wkr .sn small{font-size:0.7188rem}
-  .lu.wk .wkr .ss,.lu.wk .wkr .sp,.lu.wk .wkr .sv,.lu.wk .wkr .so{font-size:1rem}
+  .lu.wk .wkr .ss,.lu.wk .wkr .sp,.lu.wk .wkr .sv,.lu.wk .wkr .so{font-size:0.9375rem}
   .lu.wk .wkr .lkb,.lu.wk .wkr .lkd{width:1.25rem;height:1.25rem}
   .lu.wk .wkr .sl{font-size:0.8125rem}
   .lu.wk .wkr.empty .sn b{font-size:1.0625rem}

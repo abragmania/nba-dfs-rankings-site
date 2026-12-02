@@ -2,8 +2,7 @@
 // dot until tapped (G64: explanations and counts leave the main view; G62: every count and every reason is still here, none dropped). Pure (tested in node, tests/foot_dropdown.test.mjs);
 // pull-now.js draws them and board.js hands in the facts. A section: { key, name, amber, summary, rows: [{ k, v, bad, small }] }.
 import { checkFootLines, hisPoolLines, outPoolCountLine } from "./board-check-foot.js";
-import { isWarning } from "./foot-notes.js";
-import { esc } from "./board-util.js";
+import { isWarning } from "./foot-notes.js";import { esc } from "./board-util.js";
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const section = (key, name, amber, summary, rows) => ({ key, name, amber: Boolean(amber), summary, rows });
@@ -26,7 +25,7 @@ export function boardChecksSection(bc, hisPool, { site = false, outPool = null }
   const fails = bc.failure_lines?.length ?? 0, conflicts = bc.conflict_lines?.length ?? 0, pool = hisPoolLines(hisPool).filter((l) => l.cls === "bad").length + (left?.n ?? 0);
   const amber = Boolean(bc.problem) || fails > 0 || conflicts > 0 || pool > 0;
   const summary = bc.problem ? "the self-check could not run" : amber ? [fails ? plural(fails, "figure") + " off" : "", conflicts ? `${conflicts} to settle` : "", pool ? plural(pool, "man", "men") + " not in the pool" : ""].filter(Boolean).join(" · ") : `all ${bc.men ?? "?"} men pass`;
-  return section("checks", "Board checks", amber, summary, lines.map((l) => ({ v: l.text, bad: l.cls === "bad" || l.cls === "conflict" })));
+  return { ...section("checks", "Board checks", amber, summary, lines.map((l) => ({ v: l.text, bad: l.cls === "bad" || l.cls === "conflict" }))) }; // the lines live only here: no dot on the Player list, the Console or the pull chip (Adam 11:06 AM 12-02)
 }
 
 /** Box scores: the stale or unknown line (also a Data warnings entry) and the games-missed line. has: whether the page was given a box freshness at all (the public site is not). Null without. */
@@ -53,9 +52,12 @@ export function notesSection(carried, tabs) {
   return section("notes", "Notes", false,`${plural(rows.length, "line")} (${[...by].map(([k, n]) => `${k} ${n}`).join(", ")})`, rows);
 }
 
-/** All the sections the page owns, in order, the nulls dropped (Sources is added by pull-now.js from the status it holds). */
-export function footSections({ bc, hisPool, outPool = null, box, missed, hasBox, carried, tabs, site }) {
-  return [boardChecksSection(bc, hisPool, { site, outPool }), boxSection(box, missed, hasBox), siteSection(bc, site), notesSection(carried, tabs)].filter(Boolean);
+/** The AB-Own% column's foot line (the slate's own_model, server/ownership/live.js ownFoot) as a Notes entry under the Player list: a warning when the column is blank or a night went unread. Pure. */
+export const ownNotes = (own) => (own?.line ? [{ tab: "Player list", warn: own.warn ? [own.line] : [], rest: own.warn ? [] : [own.line] }] : []);
+
+/** All the sections the page owns, in order, the nulls dropped (Sources is added by pull-now.js from the status it holds). own: the slate's own_model. */
+export function footSections({ bc, hisPool, outPool = null, box, missed, hasBox, carried, tabs, site, own = null }) {
+  return [boardChecksSection(bc, hisPool, { site, outPool }), boxSection(box, missed, hasBox), siteSection(bc, site), notesSection(carried, [...(tabs ?? []), ...ownNotes(own)])].filter(Boolean);
 }
 
 /** Whether any section is amber (the pull chip's small dot). */

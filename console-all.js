@@ -1,7 +1,7 @@
 // The Console's "All teams" news page and the cleaned fact rows (Adam 2:58-3:25 PM 11-17: "on the all teams page, I just want a list of news -- with the option to filter by team"; the News tab is gone).
 // Pure strings, tested in node; console.js puts them on the page and owns the clicks (data-ca-filter, data-ca-dismiss, data-team-go, data-go-all). The facts are news-facts.js's, the data newsModel's:
 // no second source. Main view: the list and its team filter only; every count of what was folded, unusable or still being watched is one muted line at the foot (G62, G64). Look: console-all.css (ca-).
-import { esc, logo } from "./board-util.js";
+import { esc } from "./board-util.js"; // no team logos on the news page's rows and filter chips: they were taken for the top-level team switcher (Adam 10:56 AM 12-02)
 import { CONFLICT_HOLD_MIN } from "./news-facts.js";
 import { timeLabel } from "./news-model.js";
 import { footNotes, splitLines } from "./foot-notes.js";
@@ -29,7 +29,7 @@ export function factRow(f, { team = true, compact = false } = {}) {
   const who = f.plain != null
     ? `<span class="ca-who" title="${esc(f.title ?? f.plain)}"><span class="ca-d">${esc(f.plain)}</span>${f.sides?.length ? `<span class="ca-sides">${f.sides.map((s) => `<span>${esc(s)}</span>`).join("")}</span>` : ""}</span>`
     : `<span class="ca-who" title="${esc(f.title ?? "")}"><b>${esc(f.name ?? "")}</b>${f.detail ? ` <span class="ca-d">${esc(f.detail)}</span>` : ""}</span>`;
-  const tm = f.team ? `<button type="button" class="ca-tm" data-team-go="${esc(f.team)}" title="Open ${esc(f.team)}'s console page">${logo(f.team, "xs")}<b>${esc(f.team)}</b></button>` : '<span class="ca-tm ca-none">—</span>';
+  const tm = f.team ? `<button type="button" class="ca-tm" data-team-go="${esc(f.team)}" title="Open ${esc(f.team)}'s console page"><b>${esc(f.team)}</b></button>` : '<span class="ca-tm ca-none">—</span>';
   const time = `<time>${esc(f.time ?? "—")}</time>`;
   if (compact) return `<div class="ca-row ca-c${f.conflict ? " ca-conf" : ""}" data-team="${esc(f.team ?? "")}">${time}${chip}${who}${f.conflict ? "" : minsHtml(f.mins)}<span class="ca-sub">${react}${chipsHtml(f.srcs)}</span></div>`;
   return `<div class="ca-row${f.conflict ? " ca-conf" : ""}" data-team="${esc(f.team ?? "")}">${time}${chip}${team ? tm : ""}${who}${f.conflict ? "<span></span>" : minsHtml(f.mins)}<span class="ca-re">${react}</span><span class="ca-srcs">${chipsHtml(f.srcs)}</span></div>`;
@@ -82,7 +82,7 @@ export function landingHtml(V, filter = "", order = []) {
   const teams = teamsOf(V.model, order), sel = teams.includes(filter) ? filter : "";
   const count = (t) => V.F.facts.filter((f) => f.team === t).length, all = V.F.facts.length;
   const chips = [`<button type="button" class="ca-chip${sel ? "" : " on"}" data-ca-filter="">All <b>${all}</b></button>`,
-    ...teams.map((t) => `<button type="button" class="ca-chip${t === sel ? " on" : ""}${count(t) ? "" : " ca-quiet"}" data-ca-filter="${esc(t)}" title="${esc(t)}: ${plural(count(t), "item")}">${logo(t, "xs")}${esc(t)} <b>${count(t)}</b></button>`)].join("");
+    ...teams.map((t) => `<button type="button" class="ca-chip${t === sel ? " on" : ""}${count(t) ? "" : " ca-quiet"}" data-ca-filter="${esc(t)}" title="${esc(t)}: ${plural(count(t), "item")}">${esc(t)} <b>${count(t)}</b></button>`)].join("");
   const shown = sel ? V.F.facts.filter((f) => f.team === sel) : V.F.facts;
   const rows = shown.map((f) => factRow(f)).join("") || `<div class="ca-empty">${sel ? `No lineup news for ${esc(sel)} tonight.` : "No lineup news tonight."}</div>`;
   return `<section class="ca"><header class="ca-h"><h1>Tonight's lineup news</h1><span class="ca-n">newest first · ${sel ? `${esc(sel)} only · ` : ""}${plural(shown.length, "item")}</span></header>`

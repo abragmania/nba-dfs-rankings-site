@@ -1,0 +1,120 @@
+// Our ownership model's fit as saved (Adam 9:58 AM 12-02, "Q17 ok": our own projected ownership on the board beside TwoGun's Own %): data/cache/ownership/fit.json, written by
+// tools/ownership_fit.mjs from every night's largest contest (data/slates/<night>/standings/*-ownership.json), read by the board on each build (server/ownership/board-own.js).
+// The file is checked here at the boundary: a fit that fails its check is a named problem, never a guess. The public site carries the same fit (site-src/bake.mjs publicFitFile),
+// without the machine's file list, so both read one model and show one number.
+import fs from "../../site/shim/fs.js";
+import path from "../../site/shim/path.js";
+import { dataDir } from "../../site/shim/log.js";
+import { FEATURES, FEATURE_SETS } from "./model-core.js";
+
+export const FIT_FORMAT = 2; // 2: the model reads the optimal-lineup share and carries a fallback without it (the lead 12-02)
+export const SHARE_FORMAT = 1;
+/** The fit's file under a data folder. */
+export const fitPath = (root = dataDir()) => path.join(root, "cache", "ownership", "fit.json");
+/** One night's saved model input, so a refit computes only the nights it has not seen (tools/ownership_fit.mjs). */
+export const nightPath = (slate, root = dataDir()) => path.join(root, "cache", "ownership", "nights", `${slate}.json`);
+/** A board's optimal-lineup share as last worked out (server/ownership/refit.js writes it; the public site carries it baked inside the slate's fit file). */
+export const sharePath = (slate, root = dataDir()) => path.join(root, "cache", "ownership", "shares", `${slate}.json`);
+/** The last failed share run's key and why, beside the share (never over it): code review 12-02. */
+export const failedPath = (slate, root = dataDir()) => path.join(root, "cache", "ownership", "shares", `${slate}.failed.json`);
+
+const isNum = (v) => typeof v === "number" && Number.isFinite(v);
+const numList = (v, n) => Array.isArray(v) && v.length === n && v.every(isNum);
+const usableModel = (m, n) => m && numList(m.w, n) && numList(m.mu, n) && numList(m.sd, n) && m.sd.every((s) => s > 0);
+
+/**
+ * A parsed fit file checked: { fit } or { problem } in words with no file path. A stub the public site carries for a fit the app could not read ({ problem }) gives that same problem,
+ * so the site says what the app says. Pure.
+ */
+export function checkFit(d) {
+  if (!d || typeof d !== "object") return { problem: "the fit file is not a JSON object" };
+  if (typeof d.problem === "string") return { problem: d.problem };
+  if (d.format !== FIT_FORMAT) return { problem: `the fit file's format is ${JSON.stringify(d.format)}, not ${FIT_FORMAT}` };
+  if (!Array.isArray(d.features) || d.features.join(",") !== FEATURES.join(",")) return { problem: "the fit was made for other features than the model reads now; it is made again when the next contest results land" };
+  if (!usableModel(d.model, FEATURES.length)) return { problem: "the fit file's model has no usable weights" };
+  const fb = d.fallback;
+  if (!fb || !Array.isArray(fb.features) || fb.features.join(",") !== FEATURE_SETS.base.join(",") || !usableModel(fb, FEATURE_SETS.base.length)) return { problem: "the fit file has no usable model for a board whose optimal-lineup share is not worked out yet" };
+  if (!Array.isArray(d.nights) || !d.nights.length || !d.nights.every((x) => typeof x?.slate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x?.date ?? ""))) return { problem: "the fit file lists no nights it was fit on" };
+  if (!Number.isInteger(d.failed_count) || d.failed_count < 0) return { problem: "the fit file has no count of the nights it could not read" };
+  return { fit: d };
+}
+
+/** The fit as saved: { fit }, { none: true } when no fit has been made on this machine, or { problem }. */
+export function readFit(root = dataDir()) {
+  let text;
+  try { text = fs.readFileSync(fitPath(root), "utf8"); } catch (e) {
+    if (e?.code === "ENOENT") return { none: true };
+    return { problem: `the fit file could not be read (${e?.code ?? "unknown error"})` }; // the code only: the message carries this machine's path
+  }
+  let d;
+  try { d = JSON.parse(text); } catch { return { problem: "the fit file is not readable JSON" }; }
+  return checkFit(d);
+}
+
+/** A parsed share file checked: { share } or { problem } in words. { format, slate, key, runs, share: { dk_id: 0..1 } }. Pure. */
+export function checkShare(d, slate) {
+  if (d && typeof d === "object" && typeof d.problem === "string") return { problem: d.problem }; // the public site's stub for a file the app could not read: the same words
+  if (!d || typeof d !== "object" || d.format !== SHARE_FORMAT) return { problem: "the optimal-lineup share file is not in the format this app reads" };
+  if (d.slate !== slate || typeof d.key !== "string" || !d.key) return { problem: "the optimal-lineup share file names another board" };
+  if (!d.share || typeof d.share !== "object" || !Object.values(d.share).every((v) => isNum(v) && v >= 0 && v <= 1)) return { problem: "the optimal-lineup share file has a share that is not 0 to 1" };
+  return { share: d };
+}
+
+/** A parsed failed-run file checked: { failed: { key, why, retry, at } } or { problem }. retry: whether the run may be tried again once the note is SHARE_RETRY_MS old. Pure. */
+export function checkFailed(d, slate) {
+  if (!d || typeof d !== "object" || d.format !== SHARE_FORMAT || d.slate !== slate || typeof d.key !== "string" || !d.key || typeof d.why !== "string") return { problem: "the optimal-lineup share's failure note is not in the format this app reads" };
+  return { failed: { key: d.key, why: d.why, retry: d.retry === true, at: typeof d.at === "string" ? d.at : null } };
+}
+
+/** code review 12-02 round 2: a time limit, a stopped thread or a failed save may be tried again after this; the optimizer refusing the night never is. */
+export const SHARE_RETRY_MS = 10 * 60_000;
+/** Whether a failed run's figures may be run again now: a retryable failure whose note is at least SHARE_RETRY_MS old (a note with no readable time: yes). Pure. */
+export const shareRetryDue = (f, nowMs) => Boolean(f?.retry) && !(Date.parse(f.at ?? "") > nowMs - SHARE_RETRY_MS);
+
+/** One JSON file read and checked: null with no file, else check(parsed) or { problem }. */
+function readChecked(file, what, check) {
+  let text;
+  try { text = fs.readFileSync(file, "utf8"); } catch (e) {
+    if (e?.code === "ENOENT") return null;
+    return { problem: `the optimal-lineup share ${what} could not be read (${e?.code ?? "unknown error"})` };
+  }
+  let d;
+  try { d = JSON.parse(text); } catch { return { problem: `the optimal-lineup share ${what} is not readable JSON` }; }
+  return check(d);
+}
+
+/**
+ * The board's optimal-lineup share as saved, and the last failed run's key and why (code review 12-02: a failed run is said where Adam looks): { share, failed } (either null), { none:
+ * true } with neither file, or { problem } when the share file cannot be used. A failure note that cannot be read counts as none: the next run for those figures writes it again.
+ */
+export function readShare(slate, root = dataDir()) {
+  const s = readChecked(sharePath(slate, root), "file", (d) => checkShare(d, slate));
+  if (s?.problem) return { problem: s.problem };
+  const f = readChecked(failedPath(slate, root), "failure note", (d) => checkFailed(d, slate));
+  const failed = f?.failed ?? null;
+  return !s && !failed ? { none: true } : { share: s?.share ?? null, failed };
+}
+
+/** What the public site carries: the fit without this machine's file list (seen) or the unread nights' reasons (failed; their count stays), or the problem alone. null with no fit. Pure. */
+export function publicFit(read) {
+  if (read?.none) return null;
+  if (read?.problem) return { problem: read.problem };
+  const { seen: _seen, failed: _failed, ...rest } = read.fit;
+  return rest;
+}
+
+/**
+ * The slate's fit file as the public site carries it (site-src/bake.mjs): publicFit, with the board's optimal-lineup share as this machine has it under `share` (its problem alone when
+ * it could not be read; nothing with none), so the site's board reads the share the app's board reads. null with no fit. Pure but for the reads.
+ */
+export function bakedFit(slate, root = dataDir()) {
+  const fit = publicFit(readFit(root));
+  if (!fit || fit.problem) return fit;
+  const s = readShare(slate, root);
+  if (s.none) return fit;
+  if (s.problem) return { ...fit, share: { problem: s.problem } };
+  return { ...fit, ...(s.share ? { share: s.share } : {}), ...(s.failed ? { share_failed: { format: SHARE_FORMAT, slate, key: s.failed.key, why: s.failed.why, retry: s.failed.retry, ...(s.failed.at ? { at: s.failed.at } : {}) } } : {}) };
+}
+
+/** The contest-results files the fit has not seen as they are now (new, or changed since), sorted; sigs and seen as refit.js standingsSigs gives them. A file gone since the fit is no reason to refit. Pure. */
+export const unseenFiles = (sigs, seen) => Object.keys(sigs ?? {}).filter((k) => seen?.[k] !== sigs[k]).sort();

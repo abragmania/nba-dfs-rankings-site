@@ -52,7 +52,20 @@ async function bakedFigures(slate) {
   return { ...slate, players: slate.players.map((p) => ({ ...p, ...(f?.players?.[p.dk_id] ?? blank) })), ...(f?.season_figures ? { season_figures: f.season_figures } : {}) };
 }
 
-const SLATE_FILES = ["slate.json", "figures.json", "console-inputs.json", "pull-moves.json", "site.json", "row-men.json", "minutes-edits.json"];
+const SLATE_FILES = ["slate.json", "figures.json", "console-inputs.json", "pull-moves.json", "site.json", "row-men.json", "minutes-edits.json", "ownership-fit.json"];
+/**
+ * Our ownership model's fit as baked with the slate (site-src/bake.mjs), put where the app's read of it looks (server/ownership/fit-file.js fitPath): the AB-Own% column is the app's own step on it. None baked: none here either, as on a machine with no fit.
+ * The board's optimal-lineup share rides inside it (fit-file.js bakedFit) and goes where the app's read of it looks (fit-file.js sharePath), so the site's board reads the share the app's read.
+ */
+const ownFitOf = (slate) => loadOnce(`slates/${slate}/ownership-fit.json`, () => readBaked(`slates/${slate}/ownership-fit.json`)).then((text) => {
+  const file = "/data/cache/ownership/fit.json", shareFile = `/data/cache/ownership/shares/${slate}.json`, failedFile = `/data/cache/ownership/shares/${slate}.failed.json`;
+  if (text !== null) seed(file, text);
+  else dropKept(file);
+  let baked = null;
+  try { baked = text === null ? null : JSON.parse(text); } catch { baked = null; } // an unreadable fit text is the fit read's to name (fit-file.js readFit)
+  for (const [f, v] of [[shareFile, baked?.share], [failedFile, baked?.share_failed]]) { if (v) seed(f, JSON.stringify(v)); else dropKept(f); } // the share and a failed run's note, as the app's board reads them
+  return text;
+});
 
 /**
  * The board row's men as baked (row-men.json, site-src/bake.mjs rowMenFile), put where the app's pool join reads its raw pull (out-pool.js), so every row man is in the
@@ -214,7 +227,7 @@ async function loadFor(pathname) {
   if (m[2] === "/pull-stamp") return freshStamp(slate);
   if (m[2] === "/news-lineups") return freshLineups(slate);
   if (m[2] === "/change-log") return Promise.all([seedBaked(`slates/${slate}/slate.json`, `${DATA}/${slate}/slate.json`), freshChangeLog(slate)]); // the route answers only for a slate on the site
-  const jobs = [seedBaked(`slates/${slate}/slate.json`, `${DATA}/${slate}/slate.json`).then((t) => { rosterOf(slate, t); return rowMenOf(slate, t).then(() => t); }), seedBaked(`slates/${slate}/pull-moves.json`, `${DATA}/${slate}/pull-moves.json`), figuresOf(slate), siteOf(slate), editsOf(slate)];
+  const jobs = [seedBaked(`slates/${slate}/slate.json`, `${DATA}/${slate}/slate.json`).then((t) => { rosterOf(slate, t); return rowMenOf(slate, t).then(() => t); }), seedBaked(`slates/${slate}/pull-moves.json`, `${DATA}/${slate}/pull-moves.json`), figuresOf(slate), siteOf(slate), editsOf(slate), ownFitOf(slate)];
   if (m[2] === undefined || m[0].startsWith("/api/board-check/")) jobs.push(freshLineups(slate)); // the board and its self-check read the lineup read (board-check.js), so it is in memory before the first board read, not only after the bar's own ask
   if (/^\/console/.test(m[2] ?? "")) jobs.push(seedBaked(`slates/${slate}/console-inputs.json`, `${DATA}/${slate}/console-inputs.json`));
   return Promise.all(jobs);

@@ -14,6 +14,12 @@
 //     his Bench+ average (tiers.js rules 2 and 3b, Adam 11-17 and 11-18). Kept as the engine has them, outside the blend: a standing usual override, a cap override at or below his figure and a
 //     minutes restriction in the news (tiers.js rules 4 and 4b; review item 10). The starter line (fitTeamBlend) is off by default (STARTER_LINE: it scored worse); on, every man it or a floor
 //     moves MOVE_SAID or more is named on his row and in the team's notes (review item 2). Typed minutes and standing minutes overrides replace a man's figure after this, as before (figures.js).
+//  4. Adam 9:29 AM 12-02 ("minutes by role ... without any ... auto-reversions to season average"): the predictor learns from history and sees none of his marks, chart drags or the engine's spots, so
+//     (a) a man whose role tonight differs from his usual one (roleChangeWhy, from our engine's inputs, never TwoGun's flags) keeps our engine's figure, outside the blend, the fit working around him;
+//     (b) a plain bench man whose role changed has a role floor, our engine's figure for his spot before the fill (kept apart from the entry's `floor`, so the Out floor's room is unchanged), for
+//     the checks below; no other plain bench man has one (the lead's ruling of 12-02, from the replay);
+//     (c) a man the predictor has no games for is lacking there, never averaged with its 0; (d) a benched man with starts never above his own starter figure (sCap, capsOf);
+//     (e) the final figures are checked (roleBreaches: rule R15, the start cap, the role floors), each breach named in the team's notes and carried on `role_check` for the board's self-check.
 // The input (server/minutes/predictor-inputs.js blendInput) is plain JSON, so the server and the page read the same numbers. Pure; tests/minutes_blend.test.mjs. Words: minutes-blend-words.js.
 import { isNum } from "./figures.js";
 import { MINUTES_CAP } from "./team-fill.js";
@@ -143,9 +149,42 @@ export function predictorFigures(pred, playing, starters) {
  */
 export function capsOf(e) {
   const ceil = isNum(e.ceiling) ? e.ceiling : MINUTES_CAP, auto = isNum(e.auto) ? e.auto : 0;
-  if (Array.isArray(e.used) && e.used.includes("cap") && isNum(e.ceiling)) return { cap: e.ceiling, wide: e.ceiling };
+  // Adam 9:29 AM 12-02 (item 3; the lead's 4:38 PM 12-01 ruling, "nobody gains minutes by being benched"): a benched man with starts is never fitted above his own starter figure (e.sCap), nor above our engine's figure when that is higher
+  const hi = e.tier !== "starter" && isNum(e.sCap) ? Math.max(e.sCap, auto) : Infinity, held = (c) => ({ cap: Math.min(c.cap, hi), wide: Math.min(c.wide, hi) });
+  if (Array.isArray(e.used) && e.used.includes("cap") && isNum(e.ceiling)) return held({ cap: e.ceiling, wide: e.ceiling });
   const cap = Math.min(ceil, MINUTES_CAP);
-  return { cap: e.tier === "starter" && auto > MINUTES_CAP ? Math.max(cap, auto) : cap, wide: Math.max(ceil, auto, cap) };
+  return held({ cap: e.tier === "starter" && auto > MINUTES_CAP ? Math.max(cap, auto) : cap, wide: Math.max(ceil, auto, cap) });
+}
+
+/**
+ * Adam 9:29 AM 12-02 (item 1): why a playing man's role tonight differs from his usual one, from our engine's inputs (the plan's men and entry), never TwoGun's flags; null when it does not or cannot be
+ * told. m: the plan's input man (tier_force, chart_moved, in_five, healthy { starter, pos, rank }, top5, depth { pos, rank }); e: his plan entry. His usual starter role is the healthy chart's (our chart with
+ * tonight's Out men in their places), else the standing top five; with neither on him, a starter or a benched starter is not called. Pure.
+ */
+export function roleChangeWhy(m, e) {
+  return roleHold(m, e)?.why ?? null;
+}
+
+/**
+ * roleChangeWhy's answer with how he is held: { why, kind }. kind "role" (a mark, a move into or out of the five): our engine's figure for his role stands, outside the blend; kind "spot" (a move along
+ * the bench: his drag or standing move, a spot earlier than his usual one, a rise in his column; the lead's ruling of 12-02): blended as any man, never below our engine's figure for his new spot (his
+ * role floor) in the fit, the Out floor or the board's self-check, so the fit and the Out floor take from him only what is above it. null with no change. Pure.
+ */
+export function roleHold(m, e) {
+  if (!m || !e || !isNum(e.auto)) return null;
+  const role = (why) => ({ why, kind: "role" }), spot = (why) => ({ why, kind: "spot" });
+  if (m.tier_force !== undefined && m.tier_force !== null) return role(m.tier_force_by === "news" ? "the lineup news's role call" : "your role mark");
+  const usual = m.healthy ? m.healthy.starter === true : typeof m.top5 === "boolean" ? m.top5 : null;
+  if (usual === false && e.tier === "starter") return role("moved into tonight's five");
+  if (usual === true && e.tier !== "starter") return role("a usual starter on the bench tonight");
+  if (e.tier === "starter") return null;
+  if (m.chart_moved === true) return spot("your depth-chart move names him");
+  if (m.depth_moved === true) return spot("your drag on our depth chart moves him");
+  // the lead's ruling of 12-02: a bench spot earlier than his usual one (tiers.js usual_spot, the healthy chart with the recent Out men back) is a role change whatever column moved
+  if (Number.isFinite(e.spot) && Number.isFinite(e.usual_spot) && e.spot < e.usual_spot) return spot(`moved up the bench (spot ${e.usual_spot} to ${e.spot})`);
+  const now = m.depth?.rank, was = m.healthy?.rank; // bench places in his column, the five left out (depth-cols.js depthPlaces): higher tonight than on the healthy chart = men above him are Out or in the five
+  if (Number.isFinite(now) && Number.isFinite(was) && now < was && m.depth.pos === m.healthy.pos) return spot(`risen on our depth chart tonight (${m.depth.pos} bench ${was} to ${now})`);
+  return null;
 }
 
 /** The fit under the caps; when the team cannot reach 240 under them, again with the wide caps, the men then past 36 in `past` (named in the notes). rows: blendPlan's. Pure. */
@@ -167,20 +206,32 @@ function keptWhy(e) {
 
 /** The blend's rows for the fit: one per playing man of the plan, with his figures, caps, floor and what keeps him. */
 function blendRows(plan, men, input, members, pred) {
-  const lacking = Object.fromEntries(members.map((m) => [m, []])), rows = [], noProfile = [];
+  const lacking = Object.fromEntries(members.map((m) => [m, []])), rows = [];
   for (const m of men.filter((x) => plan.byId.has(x.id))) {
     const e = plan.byId.get(m.id), tg = input.tg?.[m.id];
-    // path sweep 12-01 (the lead's 4:57 PM order, "fix the order of steps"): a man the predictor has no box-score games for counts at the predictor's own figure for him (0: its 240 went to the men it
-    // knows), not as missing, so his engine-only figure never pushes the average past 240 and the fit never scales his healthy teammates down; named in the team's notes (G62)
-    const own = pred.known?.has(m.id) ? pred.byId.get(m.id) : isNum(e.auto) && pred.byId?.has(m.id) && isNum(pred.byId.get(m.id)) ? pred.byId.get(m.id) : null;
-    if (isNum(own) && !pred.known?.has(m.id)) noProfile.push(m.name);
+    // Adam 9:29 AM 12-02 (item 2, replacing the path sweep of 12-01): a man the predictor has no box-score games for (an injury returner, a call-up, a new signing) is lacking there, so his figure is our
+    // engine's alone, never averaged with the predictor's 0; the lifts the predictor gave his teammates come off first when the team comes down (shrinkByLift); named in the team's notes (G62)
+    const own = pred.known?.has(m.id) && isNum(pred.byId.get(m.id)) ? pred.byId.get(m.id) : null;
     const figs = { engine: isNum(e.auto) ? e.auto : null, twogun: !m.put_in && isNum(tg) && tg > 0 ? tg : null, predictor: own };
-    const b = blendMan(figs, members), kept = keptWhy(e);
+    const b = blendMan(figs, members), engineKept = keptWhy(e), hold = engineKept ? null : roleHold(m, e), role = hold?.why ?? null;
+    // Adam 9:29 AM 12-02 (item 1): a role change tonight keeps our engine's figure for that role, outside the blend; the fit works around him. A move along the bench (the lead's ruling of 12-02) is
+    // blended, held at his role floor below
+    const kept = engineKept ?? (hold?.kind === "role" ? `his role tonight is not his usual one (${role}), so our engine's figure for his role stands, outside the blend (Adam 9:29 AM 12-02)` : null);
     for (const k of b.lacking) lacking[k].push(m.name);
-    const floor = (e.tier === "starter" || e.tier === "bench_plus") && isNum(e.floor) ? e.floor : null; // Adam 11-17 and 11-18: the starter floor, the Bench+ average
-    rows.push({ m, e, figs, b, kept, id: m.id, v: b.value, ...capsOf(e), floor, tier: e.tier, fixed: kept ? e.auto : null, eng: isNum(e.auto) ? e.auto : null, top: b.used.length ? Math.max(...b.used.map((k) => figs[k])) : null });
+    // Adam 11-17 and 11-18: the starter floor, the Bench+ average; Adam 9:29 AM 12-02 with the lead's rulings of 12-02: the plain bench's spot figure only for a man whose role or spot changed (the
+    // replay: on every plain bench man it held deep men the chance-to-play estimate rightly had near 0, all men 4.50 to 4.74), so the fit, the Out floor and the board's self-check hold him to it
+    const floor0 = (e.tier === "starter" || e.tier === "bench_plus") && isNum(e.floor) ? e.floor : role ? roleFloorOf(e) : null;
+    // never above our engine's own final figure (its trim past every floor, said in its notes, MEM 11-18): the floors then add to no more than the engine's 240, so the fit always reaches it
+    // the review of 12-02: a man Adam put back In never below his bar (tiers.js put_in_bar: the lower of his place's figure and the lowest rotation spot, above 0)
+    const floor1 = isNum(e.put_in_bar) ? Math.max(floor0 ?? 0, e.put_in_bar) : floor0, floor = isNum(floor1) && isNum(e.auto) ? Math.min(floor1, e.auto) : floor1;
+    rows.push({ m, e, figs, b, kept, role, spot: hold?.kind === "spot", id: m.id, v: b.value, ...capsOf(e), floor, tier: e.tier, fixed: kept ? e.auto : null, eng: isNum(e.auto) ? e.auto : null, top: b.used.length ? Math.max(...b.used.map((k) => figs[k])) : null });
   }
-  return { rows, lacking, noProfile };
+  return { rows, lacking };
+}
+
+/** Adam 9:29 AM 12-02 (item 1; read only for a man whose role changed, the lead's ruling of 12-02): a plain bench man's role floor, our engine's figure for his spot before the fill (e.figure), never above its final figure (a team over 240 trims the plain bench first); null for any other man or with no figure. Pure. */
+export function roleFloorOf(e) {
+  return e.tier === "bench" && isNum(e.figure) && isNum(e.auto) ? Math.min(e.figure, e.auto) : null;
 }
 
 /** The men a floor moved: at their floor after the fit and MOVE_SAID or more above where the fit without floors had them. Pure. */
@@ -189,7 +240,40 @@ function floorMoves(rows, fit, opts) {
   if (!withFloor.length) return [];
   const loose = fitWithCaps(rows.map((r) => ({ ...r, floor: null })), opts).fit;
   return withFloor.filter((r) => Math.abs(fit.get(r.id) - r.floor) < 0.05 && fit.get(r.id) - loose.get(r.id) >= MOVE_SAID)
-    .map((r) => ({ id: r.id, kind: r.tier === "starter" ? "starter floor" : "Bench+ average", from: loose.get(r.id), to: fit.get(r.id) }));
+    .map((r) => ({ id: r.id, kind: r.tier === "starter" ? "starter floor" : r.tier === "bench" ? SPOT_FLOOR : "Bench+ average", from: loose.get(r.id), to: fit.get(r.id) }));
+}
+const SPOT_FLOOR = "bench spot"; // the lead's ruling of 12-02: a plain bench man moved along the bench, held at our engine's figure for his new spot (worded here; minutes-blend-words.js words the other floors)
+const SPOT_WORDS = "kept at our engine's figure for his new bench spot (the lead's ruling of 12-02: a man moved up the bench never below it)";
+const r1 = (v) => Math.round(v * 10) / 10;
+const SAY = 0.05; // a breach smaller than this is rounding, not said
+const listOf = (xs) => xs.join(", ");
+
+/**
+ * Adam 9:29 AM 12-02 (item 4): the blend's final figures against the role rules: rule R15 (no plain bench man above the team's lowest starter), the start cap (a benched man with starts never above his own
+ * starter figure, e.sCap) and each man's role floor (the starter floor, the Bench+ average, the plain bench's spot figure). rows: blendRows'; valOf(row) -> his final figure or null. Returns { notes (one per
+ * kind of breach, the men named, G62), check: Map id -> role_check { floor, start_cap, plain, engine_above_low (our engine's own figure for him already above its lowest starter's) } }. Pure.
+ */
+export function roleBreaches(rows, valOf) {
+  const starters = rows.filter((r) => r.tier === "starter" && isNum(valOf(r))), low = starters.length ? starters.reduce((a, r) => (valOf(r) < valOf(a) ? r : a)) : null;
+  const engStarters = rows.filter((r) => r.tier === "starter" && isNum(r.eng)), engLow = engStarters.length ? Math.min(...engStarters.map((r) => r.eng)) : null;
+  const check = new Map(), above = [], overCap = [], under = [];
+  for (const r of rows) {
+    const v = valOf(r), plain = r.tier === "bench", cap = r.tier !== "starter" && isNum(r.e.sCap) ? r.e.sCap : null, floor = isNum(r.floor) ? r.floor : null;
+    const engAbove = plain && isNum(r.eng) && engLow !== null && r.eng > engLow + SAY;
+    // Adam 11:41 AM 12-02 (R15 read again): a plain bench man may sit above the lowest starter on his own role figure (his spot's or his own games' figure before the fill, e.figure); only minutes
+    // added on top of it (the fill, an Out man's share, a model's lift) may not take him there. own: that figure, for the board's self-check and the path sweep
+    const own = plain && isNum(r.e.figure) ? r.e.figure : null;
+    check.set(r.id, { floor, start_cap: cap, plain, engine_above_low: engAbove, ...(plain ? { own } : {}), ...(isNum(r.e.put_in_bar) ? { put_in_bar: r.e.put_in_bar } : {}) });
+    if (!isNum(v)) continue;
+    if (plain && low && v > Math.max(valOf(low), own ?? -Infinity) + SAY) above.push(`${r.m.name} ${r1(v)}${engAbove ? " (our engine had him above its lowest starter too)" : ""}`);
+    if (cap !== null && v > cap + SAY) overCap.push(`${r.m.name} ${r1(v)} (his starter figure ${r1(cap)})`);
+    if (floor !== null && v < floor - SAY) under.push(`${r.m.name} ${r1(v)} (his floor ${r1(floor)})`);
+  }
+  const notes = [];
+  if (above.length) notes.push(`Minutes blend: plain bench men above the team's lowest starter (${low.m.name} ${r1(valOf(low))}; rule R15): ${listOf(above)}`); // one wording for any count, the R15 sentence the path sweep reads (tools/path_sweep_checks.mjs SENTENCES.r15)
+  if (overCap.length) notes.push(`Minutes blend: benched ${overCap.length === 1 ? "man" : "men"} with starts above ${overCap.length === 1 ? "his" : "their"} own starter figure (nobody gains minutes by being benched): ${listOf(overCap)}`);
+  if (under.length) notes.push(`Minutes blend: below ${under.length === 1 ? "his" : "their"} role floor (the starter floor, the Bench+ average or the bench spot's figure): ${listOf(under)}`);
+  return { notes, check };
 }
 
 /**
@@ -204,14 +288,16 @@ export function blendPlan(plan, men, input, { allow = BLEND_MEMBERS } = {}) {
   const { members, ignored } = membersOf(input.members, allow), playing = men.map((m) => m.id).filter((id) => plan.byId.has(id)), opts = { starterLine: [true, false, "hold"].includes(input.starter_line) ? input.starter_line : STARTER_LINE };
   const starters = playing.filter((id) => plan.byId.get(id).tier === "starter");
   const pred = members.includes("predictor") ? predictorFigures(input.predictor, playing, starters) : { byId: new Map(), known: new Set() };
-  const { rows, lacking, noProfile } = blendRows(plan, men, input, members, pred);
+  const { rows, lacking } = blendRows(plan, men, input, members, pred);
   const fitted = rows.filter((r) => isNum(r.v) || isNum(r.fixed)), none = rows.filter((r) => !isNum(r.v) && !isNum(r.fixed)); // review item 6: a man no model has is fitted around
   const res = fitted.length ? fitWithCaps(fitted, opts) : { fit: new Map(), above: [], past: [], moved: [], clamped: 0 }, fit = res.fit;
   const floors = floorMoves(fitted, fit, opts), total = [...fit.values()].reduce((s, v) => s + v, 0), byId = new Map(plan.byId);
-  const movedOf = new Map([...res.moved, ...floors].map((x) => [x.id, x]));
+  const movedOf = new Map([...res.moved, ...floors].map((x) => [x.id, x])), valOf = (r) => (isNum(r.fixed) ? r.fixed : fit.has(r.id) ? fit.get(r.id) : null);
+  const breaches = roleBreaches(rows, valOf); // Adam 9:29 AM 12-02 (item 4): checked on the blend's final figures, named in the notes and carried for the board's self-check
   for (const r of rows) {
-    const v = isNum(r.fixed) ? r.fixed : fit.has(r.id) ? fit.get(r.id) : null;
-    byId.set(r.id, { ...r.e, auto: v, engine_auto: r.e.auto, models: r.figs, blend_used: r.kept ? ["engine"] : r.b.used, why: manWords(r, v, movedOf.get(r.id)) });
+    const v = valOf(r), mv = movedOf.get(r.id), atSpot = mv?.kind === SPOT_FLOOR;
+    const why = `${manWords(r, v, atSpot ? undefined : mv)}${r.spot ? `; ${r.role}` : ""}${atSpot ? `; ${r1(mv.from)} to ${r1(mv.to)}: ${SPOT_WORDS}` : ""}`;
+    byId.set(r.id, { ...r.e, auto: v, engine_auto: r.e.auto, models: r.figs, blend_used: r.kept ? ["engine"] : r.b.used, why, role_check: breaches.check.get(r.id) });
   }
   const engineHad = rows.filter((r) => !isNum(r.e.auto) && isNum(r.v)).map((r) => r.m.name); // our engine had no figure, another model has one (review item 6)
   const keptNotes = engineHad.length && !none.length ? plan.notes.filter((n) => !/nothing is handed out while .* no figure|has no figure of ours \(your typed/.test(n)) : plan.notes;
@@ -220,9 +306,13 @@ export function blendPlan(plan, men, input, { allow = BLEND_MEMBERS } = {}) {
     // the men the return prior held, by name, only when there are any (code review 11-29, item 6)
     ...(pred.notes?.returnHeld?.length ? { return_held: pred.notes.returnHeld.map((k) => men.find((m) => m.id === k)?.name ?? k) } : {}),
     ...(pred.notes?.playCalls?.length ? { play_calls: pred.notes.playCalls.map((c) => ({ ...c, name: men.find((m) => m.id === c.key)?.name ?? c.key })) } : {}) }; // the chance-to-play estimate, only when it set or kept someone
-  const notes = blendNotes({ members, lacking, missing: pred.missing ?? null, gaps, rows, fit, res, floors, none, engineHad, total, ignored });
-  if (noProfile.length) notes.push(`Minutes blend: ${noProfile.length} m${noProfile.length === 1 ? "an has" : "en have"} no box-score games for the predictor, which gives ${noProfile.length === 1 ? "him" : "them"} ${noProfile.length === 1 ? "its own figure" : "its own figures"} (0 unless it places ${noProfile.length === 1 ? "him" : "them"}), so ${noProfile.length === 1 ? "his" : "their"} minutes are the average of both models and the team stays at 240 without cutting the others: ${noProfile.join(", ")}`);
-  const nameOf = (id) => rows.find((r) => r.id === id).m.name;
+  const notes = blendNotes({ members, lacking, missing: pred.missing ?? null, gaps, rows, fit, res, floors: floors.filter((x) => x.kind !== SPOT_FLOOR), none, engineHad, total, ignored });
+  const spotMen = rows.filter((r) => r.spot).map((r) => `${r.m.name} (${r.role})`); // the lead's ruling of 12-02, named (G62)
+  if (spotMen.length) notes.push(`Minutes blend: ${spotMen.length === 1 ? "1 man moved along the bench tonight is" : `${spotMen.length} men moved along the bench tonight are`} never below our engine's figure for ${spotMen.length === 1 ? "his" : "their"} new spot, in the fit and the Out floor (the lead's ruling of 12-02): ${listOf(spotMen)}`);
+  // Adam 9:29 AM 12-02: the role changes kept as our engine has them and every breach of the role rules, named (G62); a man the predictor lacks is in its `lacking` line above
+  const roleMen = rows.filter((r) => r.role && r.kept).map((r) => `${r.m.name} (${r.role})`), nameOf = (id) => rows.find((r) => r.id === id).m.name;
+  if (roleMen.length) notes.push(`Minutes blend: ${roleMen.length === 1 ? "1 man whose role tonight is not his usual one keeps" : `${roleMen.length} men whose role tonight is not their usual one keep`} our engine's figure for that role, outside the blend, the others fitted around ${roleMen.length === 1 ? "him" : "them"} (Adam 9:29 AM 12-02): ${listOf(roleMen)}`);
+  notes.push(...breaches.notes);
   return { ...plan, byId, total: none.length ? null : total, notes: [...keptNotes, ...notes],
     blend: { members: [...members], lacking, predictor_missing: pred.missing ?? null, predictor_gaps: gaps, none: none.map((r) => r.m.name), moved: [...movedOf.values()].map((x) => ({ name: nameOf(x.id), kind: x.kind, from: x.from, to: x.to })),
       ...(ignored.length ? { ignored } : {}) } };

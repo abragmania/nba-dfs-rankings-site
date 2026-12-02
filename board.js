@@ -240,7 +240,7 @@ function renderSources() {
   bc.innerHTML = warn; bc.hidden = !warn; // the explaining note lines are never on the page (Adam 11-19); they are in the dropdown's Board checks and Notes
   if (!s) { pullNow.setFoot([], []); return; }
   const lines = sourceRows({ lock: when(s.lock) ?? null, slate: s, numbers: numbersLine() }).filter((r) => ["Lock", "Projection", "Numbers"].includes(r[0])); // the stamps are the status read's rows (one source of truth)
-  pullNow.setFoot(footSections({ bc: s.board_check, hisPool: s.his_in_pool, outPool: s.out_pool, box: boxNote(s.box_freshness), missed: absenceNote(s.absence_state), hasBox: s.box_freshness != null, carried, tabs: footNotes.all(), site: Boolean(globalThis.nbadfsSitePull) }), lines);
+  pullNow.setFoot(footSections({ bc: s.board_check, hisPool: s.his_in_pool, outPool: s.out_pool, box: boxNote(s.box_freshness), missed: absenceNote(s.absence_state), hasBox: s.box_freshness != null, carried, tabs: footNotes.all(), site: Boolean(globalThis.nbadfsSitePull), own: s.own_model }), lines); // own: the AB-Own% column's foot line
 }
 /** What names men, against the rows now (slate-refresh.js rosterCleanup): a man off the slate leaves the picks and the working lineup, named; a filter on a team or game gone ends. */
 function settleRoster() {

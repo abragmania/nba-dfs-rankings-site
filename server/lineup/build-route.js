@@ -14,6 +14,11 @@ import { DEFAULT_COUNT } from "../board/slots.js";
 import { ONE_GAME_NOTE, MAX_SEED, isSeed } from "./optimize.js";
 import { APP_MAX_STEPS, newJob, runOptimize, keepAnswerOpen, partialResult } from "./build-run.js";
 import { noForBuild } from "./no-list.js";
+import { ownBuildNote } from "../ownership/board-own.js";
+import { noOwnershipKnown } from "../ownership/live.js";
+
+/** Whether a build's search reads ownership: GPP with a total-ownership cap or ownership rules (optimize.js reads them in GPP only). Pure. */
+export const readsOwnership = (mode, settings) => { const lo = settings?.lowOwned; return mode === "GPP" && (settings?.maxTotalOwn != null || (Array.isArray(lo) ? lo.length > 0 : lo != null)); };
 
 export const LATE_ONE_GAME_NOTE = "Only one game left unstarted; DraftKings needs players from at least two games, so pin or keep a started man.";
 
@@ -81,6 +86,9 @@ export async function handleOptimize(req, res, slate, opts) {
   excluded = nb.excluded;
   if (lateOut) lateOut.no = nb.late;
   const settings = { ...body.settings, ...(nb.exposure !== (body.settings?.exposure ?? null) ? { exposure: nb.exposure } : {}), maxSteps: body.settings?.maxSteps ?? APP_MAX_STEPS };
+  // Global rule (an empty or cold authoritative read is unknown, never zero; the lead 12-02): a GPP build whose cap or ownership rules read ownership, on a night where no man
+  // playing has one above 0, refuses rather than count every man as 0%. Cash and GPP builds without them are unaffected.
+  if (readsOwnership(body.mode, settings) && noOwnershipKnown(players)) return fail(res, 409, "NO_OWNERSHIP", "No ownership is known for tonight yet, so ownership rules cannot be applied. Build without the ownership cap and rules, or type an Own % for the men you want counted.");
   // A rerun names the seed it was given back; a new variance build (GPP, variancePct above 0: the only draw optimize makes) draws one, any other build needs none (null),
   // so a build without variance answers the same record every time (the site's build matches the app's digit for digit). No secret: Math.random, which the site has too.
   const varied = body.mode === "GPP" && typeof settings.variancePct === "number" && settings.variancePct > 0;
@@ -99,12 +107,12 @@ export async function handleOptimize(req, res, slate, opts) {
   } catch (e) {
     error("optimizer failed", { slate, message: e.message, finished_lineups: job.lineups.length });
     // Lineups finished before the failure are whole and stay; only when there are none is the build a failure.
-    if (job.lineups.length) return answerBuild(res, slate, { result: partialResult("failed", job, settings.count ?? DEFAULT_COUNT, undefined, args) }, lateOut, noOut, rerun);
+    if (job.lineups.length) return answerBuild(res, slate, { result: partialResult("failed", job, settings.count ?? DEFAULT_COUNT, undefined, args) }, lateOut, noOut, rerun, players.ownModel);
     return answerBuildFail(res, 500, "OPTIMIZER_FAILED", "The optimizer failed on this slate and built nothing. The server log has the details.");
   } finally {
     endKeepalive();
   }
-  return answerBuild(res, slate, out, lateOut, noOut, rerun);
+  return answerBuild(res, slate, out, lateOut, noOut, rerun, players.ownModel);
 }
 
 /** What a build needs to be made again (the 11-13 audit: a variance build could not be reproduced): its seed (null for a build with no variance, which draws
@@ -136,8 +144,9 @@ export function answerBuildFail(res, status, code, message) {
 
 /** A build's answer from runOptimize's outcome. `noOut` ({ applied: { ids, names } | null, note }) is the NO list this build left
  *  out: the answer carries it as `no` (each lineup's heading line, stored with the build), and its note joins the build's note. `rerun` (rerunOf) goes on the
- *  answer as it is, so the build can be made again. */
-export function answerBuild(res, slate, out, lateOut, noOut = null, rerun = null) {
+ *  answer as it is, so the build can be made again. own (the players' ownModel, board-own.js withMainOwnership; code review 12-02): the answer carries it as own_model { state,
+ *  share_state }, and a build made on TwoGun's Own % or on AB-Own% without the share for these figures says so in its note (ownBuildNote). */
+export function answerBuild(res, slate, out, lateOut, noOut = null, rerun = null, own = null) {
   if (out.cancelled) return res.destroy(); // nobody is waiting for this answer
   const err = out.result.error;
   if (err && optimizeErrorKind(err) === "slate") {
@@ -149,7 +158,10 @@ export function answerBuild(res, slate, out, lateOut, noOut = null, rerun = null
   // In late swap the one-game case means the started games took the rest out: say so in those words.
   const result = !noOut?.applied && !noOut?.note ? out.result : { ...out.result, ...(noOut.applied ? { no: noOut.applied } : {}), note: [out.result.note, noOut.note].filter(Boolean).join(" ") || null };
   const answered = !lateOut ? result : { ...result, note: result.note === ONE_GAME_NOTE ? LATE_ONE_GAME_NOTE : result.note, late_swap: lateOut };
-  const body = rerun ? { ...answered, rerun } : answered;
+  // the note only when the search read ownership (a GPP build with a total-ownership cap or ownership rules); a build that never read it is not changed by which ownership it was
+  const ownNote = answered.lineups?.length && readsOwnership(rerun?.mode, rerun?.settings) ? ownBuildNote(own) : null;
+  const owned = own ? { ...answered, own_model: { state: own.state, share_state: own.share_state }, ...(ownNote ? { note: [answered.note, ownNote].filter(Boolean).join(" ") } : {}) } : answered;
+  const body = rerun ? { ...owned, rerun } : owned;
   if (res.headersSent) return res.end(JSON.stringify(body)); // a long build's 200 has started (build-run.js)
   return send(res, 200, body);
 }

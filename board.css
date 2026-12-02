@@ -36,7 +36,7 @@ button{cursor:pointer}
 .slate{background:var(--p2);border:1px solid var(--ln);padding:0.25rem 0.625rem;font-weight:700}
 .games{display:grid;grid-template-columns:repeat(auto-fill,14.75rem);justify-content:start;gap:0.5rem;margin:0.5rem 0 0.5rem}
 .games:empty{display:none}
-.game{padding:0.3125rem 0.4375rem 0.3125rem;border:1px solid var(--ln);background:var(--p);cursor:pointer;min-width:0}
+.game{padding:0.3125rem 0.4375rem 0.3125rem;border:1px solid var(--ln);background:var(--p);cursor:pointer;min-width:0;zoom:var(--gz,1)} /* one row always (games-fit.js sets --gz): the box's contents scale down with many games */
 .game:hover{background:var(--p2)}
 .game.sel{background:linear-gradient(180deg,#1a1405,var(--p));box-shadow:inset 0 0.125rem 0 var(--am)}
 /* Lineup-confirmed border (Adam 11-13): 1px, the away half left and the home half right; green = five confirmed, amber = not. The card colour is the padding-box layer. */
@@ -116,14 +116,15 @@ td.pl{text-align:left;padding-left:0.375rem;padding-right:0.75rem}
 .l2{font-size:0.6875rem;line-height:0.8125rem;color:var(--dim);margin-top:0}
 /* The Player column is as wide as the longest name with its chips: a long matchup or "moved since the pull" line wraps inside that width instead of stretching the column (it pushed Salary far from the names). */
 #tbody td.pl .l2{white-space:nowrap}
-/* Figure columns: one even gap everywhere (the same padding both sides, no minimum width); the season figures add room for the LY/1g/2g marker (below). */
-td.num,th.num{padding-left:0.5rem;padding-right:0.5rem}
+/* Figure columns: one even gap everywhere (the same padding both sides, no minimum width); the season figures add room for the LY/1g/2g marker (below). 0.375rem (was 0.5rem) since the
+   AB-Own% column (Adam 9:58 AM 12-02): the table keeps its room beside the optimizer's 28.75rem at 1920 and 2560; the sort arrow still hangs inside the two paddings (0.75rem). */
+td.num,th.num{padding-left:0.375rem;padding-right:0.375rem}
 /* Position column (player-table.js pos): quiet left-aligned text, a gap before Salary. */
 td.posc,th.posc{text-align:left;padding-left:0.5rem;padding-right:0.5rem}
 td.posc{color:var(--mu);font-size:0.75rem;font-weight:600}
 /* Salary closes the left half; the Projections / Tonight group opens after a wider gap so the divider never crowds it. */
 td.sal,th.sal{padding-right:1.125rem}
-td.num.gd,th.num.gd{padding-left:1rem}
+td.num.gd,th.num.gd{padding-left:0.875rem} /* 0.875rem (was 1rem) with the AB-Own% column (Adam 9:58 AM 12-02): the table's room at 2560 */
 td.alt{color:var(--mu);font-weight:400}td.alt.dim{color:var(--dim)} /* Ours beside Min (player-table.js min_other): the other source, so a shade quieter than Min; blank and dimmer with no figure */
 td.sal{color:var(--mu)}
 /* Two groups of figures (player-table.js famOf). Projections (Proj, Val, Own, Min, Ours, DK/m TON): tonight's numbers, one tinted band down header and rows,
@@ -212,7 +213,7 @@ td.gp.val{font-weight:400;color:color-mix(in srgb,var(--tx) 72%,var(--mu))}
    fixed width, whatever the pull is doing. The chip's words are cut with an ellipsis (the full text is its hover and the dropdown); the long result line and the badge are not drawn here, they are the dropdown's
    "This page's last press" and its chip. A red or amber state changes colour only, never the box. */
 @media (min-width:901px){
-  .top .pngroup{flex:none;width:18.5rem;flex-direction:column;align-items:flex-start;gap:0.0625rem} /* right after the header's last control, not pushed to the right edge (Adam 11:45 AM 12-01) */
+  .top .pngroup{flex:none;width:23rem;flex-direction:column;align-items:flex-start;gap:0.0625rem} /* right after the header's last control, not pushed to the right edge (Adam 11:45 AM 12-01) */
   .top .pnbox{width:100%;max-width:none;min-width:0;flex:none}
   .top .pnstat,.top .pnbox:has(.pnstat[class*=" f"]){width:100%;max-width:none}
   .top .pnsum{max-width:100%;min-width:0}
@@ -222,7 +223,7 @@ td.gp.val{font-weight:400;color:color-mix(in srgb,var(--tx) 72%,var(--mu))}
   .top .pullnow{width:100%;min-width:0}
   .top .pnstat .pnsum{padding:0.0625rem 0.5rem;border:1px solid transparent} /* every state has the same box, so the header never changes height while a pull runs */
 }
-@media (min-width:2641px){.top .pngroup{flex-direction:row;align-items:center;width:30rem;gap:0.5rem}.top .pullnow{width:8.5rem;flex:none}.top .pnbox{width:auto;flex:1 1 0}}
+@media (min-width:2641px){.top .pngroup{flex-direction:row;align-items:center;width:33rem;gap:0.5rem}.top .pullnow{width:8.5rem;flex:none}.top .pnbox{width:auto;flex:1 1 0}}
 @media (max-width:900px){
   .top .pngroup{display:contents}
   .top .pullnow{order:0}

@@ -20,6 +20,7 @@ export const COLUMNS = [
   { key: "minutes", label: "Min" },
   { key: "dk_tonight", label: "DK/min Tonight" },
   { key: "proj_own", label: "Own %" },
+  { key: "tg_own", label: "TG Own%" }, // TwoGun's projected ownership beside Own %, read-only, now that Own % is AB-Own% (Adam 2:23 PM 12-02: "let's use AB-Own% and put Twogun next to it"; server/ownership/live.js asMainOwn)
   { key: "min_other", label: "TG Min" },
   // Stats, what happened; DK/min Season meets DK/min Tonight at the family boundary.
   { key: "dk_per_min", label: "DK/min Season" },
@@ -32,16 +33,16 @@ export const COLUMNS = [
 const BY_KEY = new Map(COLUMNS.map((c) => [c.key, c]));
 const STANDARD = COLUMNS.map((c) => c.key);
 
-/** The remembered state's version. 6 (Adam 2:29 PM 11-18): Pos before Salary, then Proj, Value, Min, DK/min, Own %, TG Min, and Chg removed; 5 (Adam 4:34 PM 11-17): Proj, Min, DK/min, Value, Own %, TG Min; 4 (Adam, 11-13): the five controls first, then Player, the limits last; 3 (11-09) put projections, stats, then controls. A state from before 6 takes the standard's
+/** The remembered state's version. 8 (Adam 2:23 PM 12-02): Own % is AB-Own%, and TG Own% (TwoGun's) takes AB-Own%'s place after it; 7 (Adam 9:58 AM 12-02): AB-Own% after Own %, so it shows for him; 6 (Adam 2:29 PM 11-18): Pos before Salary, then Proj, Value, Min, DK/min, Own %, TG Min, and Chg removed; 5 (Adam 4:34 PM 11-17): Proj, Min, DK/min, Value, Own %, TG Min; 4 (Adam, 11-13): the five controls first, then Player, the limits last; 3 (11-09) put projections, stats, then controls. A state from before the current version takes the standard's
  *  order once (its ticks kept, so what he hid stays hidden) and can be reordered from the Columns list afterwards. 2 (11-07) put Min and DK/m TON beside Val. */
-export const COLUMNS_VERSION = 6;
+export const COLUMNS_VERSION = 8;
 const BESIDE_VAL = ["minutes", "min_other", "dk_tonight"];
 
 /** The standard's order with every column ticked. */
 export const defaultColumns = () => ({ v: COLUMNS_VERSION, order: [...STANDARD], hidden: [] });
 
 /** A remembered state made safe: unknown and repeated keys dropped, a column it does not know put back after its standard
- *  neighbour, a required column never hidden. A state from before version 6 takes the standard's order, once, with its ticks kept
+ *  neighbour, a required column never hidden. A state from before COLUMNS_VERSION takes the standard's order, once, with its ticks kept
  *  (before version 2 Min and DK/m TON were also ticked on). Anything that is not a state gives the standard's. */
 export function cleanColumns(saved) {
   if (!saved || typeof saved !== "object" || !Array.isArray(saved.order)) return defaultColumns();

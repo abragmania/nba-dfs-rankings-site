@@ -1,0 +1,336 @@
+// Our projected-ownership model for DraftKings classic NBA, graded against TwoGun's projected ownership on the nights we hold actual ownership (Adam 5:04 PM 12-01: "Shouldn't we take
+// some sort of shot at an ownership model? (Even if it's just better than twogun, taht wuould be helpful -- he's not very good at ownership)"; ruled it goes on the board only if it beats
+// TwoGun). Pure functions only (features, fit, predict, leave-one-night-out, grade): tools/ownership_backtest.mjs reads the data and prints the grade, tools/ownership_fit.mjs fits the live model
+// and server/ownership/live.js applies it to the board (Adam 9:58 AM 12-02, "Q17 ok": our own column beside TwoGun's Own %). The one copy; it lived in tools/ until the board needed it.
+// The model: a conditional logit per slate (each man's share of the slate's 800% is a softmax of a linear score), fit by Newton's method on the multinomial log-loss with an L2 penalty
+// toward a prior (zero for the standalone model; TwoGun's own ownership, coefficient 1, for the correction model), its penalty chosen by an inner leave-one-night-out on the training
+// nights only. A man our feeds have Out at lock is predicted 0%. Every prediction is normalized to 800% with no man over 100%.
+import { nameKey, soleNear } from "../lib/names.js";
+
+export const TOTAL = 800; // 8 roster slots, each 100% of lineups
+export const CAP = 100;
+// Adam 1:47-1:49 PM 12-02: "i dont understand why our minutes or twoguns minutes would have ANYTHING to do with ownership; projections will drive ownership", "% of optimizations they
+// land in", "position scarcity", "projections per salary, projections vs position": no minutes input; the optimal-lineup share (opt-share.js), the value and projection ranks on the
+// slate, and his value and projection against the men at his positions (within his salary band, and his projection over all salaries).
+export const ALL_FEATURES = Object.freeze(["value", "proj", "salary", "implied", "value_x_games", "proj_x_games", "opt_share", "opt_log", "value_rank", "proj_rank",
+  "pos_band_value_rank", "pos_band_value_gap", "pos_proj_rank", "pos_proj_gap", "pos_band_proj_rank", "pos_band_proj_gap"]);
+/** The graded feature sets: base, the slate's own figures with no minutes input; field, base plus the optimal-lineup share and the ranks and gaps. */
+export const FEATURE_SETS = Object.freeze({ base: Object.freeze(ALL_FEATURES.slice(0, 6)), field: ALL_FEATURES });
+/** The set the live column reads (the fit file records it; server/ownership/fit-file.js checks it): field (the lead 12-02, on the grade: 2.45 / 8.35 against base's 2.48 / 8.60). */
+export const FEATURES = FEATURE_SETS.field;
+export const POSITIONS = Object.freeze(["PG", "SG", "SF", "PF", "C"]); // DraftKings' own positions; G, F and UTIL are slots, not positions
+export const BAND_EDGES = Object.freeze([4000, 6000, 8000]); // salary bands: under $4K, $4K-6K, $6K-8K, $8K and up
+const VALUE_GAP_CLIP = 3; // value points per $1K; a man alone at his position in his band reads as this far ahead
+const PROJ_GAP_CLIP = 15; // fantasy points
+const OPT_FLOOR = 0.02; // log(share + this): a man in no optimal lineup stays finite
+export const LAMBDAS = Object.freeze([0.0001, 0.001, 0.01, 0.1, 1, 10]); // the first grade (12-02) chose the grid's ends on every fold, so it spans further
+export const ALPHAS = Object.freeze([0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1]);
+export const SHAPES = Object.freeze(["twogun", "standalone", "correction", "blend"]);
+export const TG_OFFSET = 0.5; // log(TwoGun's own + 0.5): a man TwoGun has at 0% stays finite
+const BIG = 10; // the grade's "owned 10%+" line
+const BASE_GAMES = 6;
+
+/** Water-fill to `total` with no value over `cap`: negatives and non-numbers count 0; all zero spreads evenly. Pure. */
+export function normalize800(vals, { total = TOTAL, cap = CAP } = {}) {
+  const v = vals.map((x) => (Number.isFinite(x) && x > 0 ? x : 0)), out = new Array(v.length).fill(0);
+  if (!v.length) return out;
+  if (cap * v.length < total) throw new Error(`${v.length} men cannot hold ${total}% at ${cap}% each`);
+  let free = v.map((_, i) => i), rest = total;
+  while (free.length) {
+    const s = free.reduce((a, i) => a + v[i], 0);
+    const k = s > 0 ? rest / s : null;
+    const share = (i) => (k == null ? rest / free.length : v[i] * k);
+    const over = free.filter((i) => share(i) > cap);
+    if (!over.length) { for (const i of free) out[i] = share(i); return out; }
+    for (const i of over) out[i] = cap;
+    rest -= cap * over.length;
+    const gone = new Set(over);
+    free = free.filter((i) => !gone.has(i));
+  }
+  return out;
+}
+
+/**
+ * The actual ownership joined to the board men: exact name key (names.js nameKey, one board man only), else the near-name rule over the whole board (soleNear: exactly one unjoined man
+ * fits; the ownership file carries no team, so the team step of the rule cannot run and each near join is listed), else unmatched with why. A board man no row joins is 0% (no lineup had him).
+ * rows: [{ name, pct }]. Returns { actual: [pct per board man], exact, near: [{ name, board }], unmatched: [{ name, pct, why }], unmatched_pct, shared: [board indexes whose name key
+ * another board man shares: no row joins them, so the caller leaves them ungraded and counts them] }. Pure.
+ */
+export function matchOwnership(boardNames, rows) {
+  const byKey = new Map();
+  boardNames.forEach((n, i) => { const k = nameKey(n); byKey.set(k, byKey.has(k) ? -1 : i); });
+  const shared = boardNames.map((n, i) => (byKey.get(nameKey(n)) === -1 ? i : -1)).filter((i) => i >= 0);
+  const actual = new Array(boardNames.length).fill(0), hit = new Array(boardNames.length).fill(false), rest = [], unmatched = [], near = [];
+  let exact = 0;
+  for (const r of rows) {
+    const i = byKey.get(nameKey(r.name));
+    if (i === -1) unmatched.push({ name: r.name, pct: r.pct, why: "two board men share his name" });
+    else if (i != null && hit[i]) unmatched.push({ name: r.name, pct: r.pct, why: "a second ownership row with the same name" });
+    else if (i != null) { actual[i] = r.pct; hit[i] = true; exact++; } else rest.push(r);
+  }
+  const taken = new Set(rows.map((r) => nameKey(r.name)));
+  for (const r of rest) {
+    const cands = boardNames.map((name, i) => ({ name, i })).filter((c) => !hit[c.i]);
+    const s = soleNear(cands, r.name, { nameOf: (c) => c.name, idOf: (c) => c.i, taken: [...taken].filter((k) => k !== nameKey(r.name)) });
+    if (s?.hit) { actual[s.hit.i] = r.pct; hit[s.hit.i] = true; near.push({ name: r.name, board: s.hit.name }); continue; }
+    unmatched.push({ name: r.name, pct: r.pct, why: s?.ambiguous ? `more than one board man has a near name (${s.ambiguous.join(", ")})` : "not on TwoGun's board as of the pre-lock read" });
+  }
+  return { actual, exact, near, unmatched, unmatched_pct: Math.round(unmatched.reduce((a, u) => a + u.pct, 0) * 100) / 100, shared };
+}
+
+const mean = (a) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0);
+
+/** His salary band: 0 under $4K, 1 for $4K-6K, 2 for $6K-8K, 3 for $8K and up. Pure. */
+export const bandOf = (salary) => BAND_EDGES.filter((e) => salary >= e).length;
+/** His DraftKings positions (PG, SG, SF, PF, C) from the row's positions, else from his roster slots; [] with none. Pure. */
+export const positionsOf = (m) => [...new Set([...(Array.isArray(m?.positions) && m.positions.length ? m.positions : m?.roster_positions ?? [])].filter((p) => POSITIONS.includes(p)))];
+
+/**
+ * Each value's rank in its group, 1 the highest (tied values share the better rank), and how far it is above the best other value at or below it (a tie: 0; the last of several: 0;
+ * a man alone in his group: `alone`). vals: numbers. Returns [{ rank, gap }]. Pure.
+ */
+export function rankGap(vals, alone = 0) {
+  const sorted = [...vals].sort((a, b) => b - a), at = new Map(); // value -> { first: its first place high to low, count }: one sort, so a board build stays quick
+  sorted.forEach((v, k) => { const e = at.get(v); if (e) e.count++; else at.set(v, { first: k, count: 1 }); });
+  return vals.map((v) => {
+    const e = at.get(v), next = sorted[e.first + e.count];
+    return { rank: e.first + 1, gap: vals.length === 1 ? alone : e.count > 1 || next === undefined ? 0 : v - next };
+  });
+}
+
+/**
+ * The slate-relative inputs of the men playing (Out men: null), each { value_rank, proj_rank, pos_band_value, pos_proj, pos_band_proj } with the last three { rank, gap } at the
+ * position where his rank is best (then the larger gap): value per $1K among the men at his position in his salary band (the scarcity Adam named), and projection among the men at
+ * his position over all salaries and within his band. men: [{ salary, proj, positions, out }]. Pure.
+ */
+export function slateRanks(men) {
+  const live = men.map((m, i) => (m.out ? -1 : i)).filter((i) => i >= 0), val = (m) => m.proj / (m.salary / 1000);
+  const vr = rankGap(live.map((i) => val(men[i]))), pr = rankGap(live.map((i) => men[i].proj));
+  const out = men.map(() => null);
+  live.forEach((i, k) => { out[i] = { value_rank: vr[k].rank, proj_rank: pr[k].rank, pos_band_value: null, pos_proj: null, pos_band_proj: null }; });
+  const pos = new Map(live.map((i) => [i, positionsOf(men[i])]));
+  const group = (key, figure, alone, field) => {
+    const groups = new Map();
+    for (const i of live) for (const p of pos.get(i)) { const g = key(p, men[i]); groups.set(g, [...(groups.get(g) ?? []), i]); }
+    for (const ids of groups.values()) {
+      const rg = rankGap(ids.map((i) => figure(men[i])), alone);
+      ids.forEach((i, k) => { const cur = out[i][field]; if (!cur || rg[k].rank < cur.rank || (rg[k].rank === cur.rank && rg[k].gap > cur.gap)) out[i][field] = rg[k]; });
+    }
+  };
+  group((p, m) => `${p}|${bandOf(m.salary)}`, val, VALUE_GAP_CLIP, "pos_band_value");
+  group((p) => p, (m) => m.proj, PROJ_GAP_CLIP, "pos_proj");
+  group((p, m) => `${p}|${bandOf(m.salary)}`, (m) => m.proj, PROJ_GAP_CLIP, "pos_band_proj");
+  return out;
+}
+
+/**
+ * One man's feature row (ALL_FEATURES order): value (TwoGun's projection per $1K), projection /10, salary /1000, his team's implied points less the slate's mean /10 (0 when none), value and
+ * projection times log(games / 6) (slate size), his optimal-lineup share and log(share + 0.02) (0 when the night has none), then log of each rank (1 the best: 0) and each gap
+ * (value gaps clipped to 3, projection gaps to 15 and /10). A man at no known position reads rank 1 with no gap at his position. m: { salary, proj, implied, opt_share };
+ * r: slateRanks' entry; ctx: { games, impliedMean }. Pure.
+ */
+export function featureRow(m, r, ctx) {
+  const value = m.proj / (m.salary / 1000), proj = m.proj / 10, lg = Math.log(ctx.games / BASE_GAMES);
+  const implied = Number.isFinite(m.implied) && Number.isFinite(ctx.impliedMean) ? (m.implied - ctx.impliedMean) / 10 : 0;
+  const share = Number.isFinite(m.opt_share) ? m.opt_share : 0, lr = (x) => Math.log(x?.rank ?? 1), gap = (x, clip, scale) => Math.min(clip, Math.max(0, x?.gap ?? 0)) / scale;
+  return [value, proj, m.salary / 1000, implied, value * lg, proj * lg, share, Math.log(share + OPT_FLOOR), Math.log(r.value_rank), Math.log(r.proj_rank),
+    lr(r.pos_band_value), gap(r.pos_band_value, VALUE_GAP_CLIP, 1), lr(r.pos_proj), gap(r.pos_proj, PROJ_GAP_CLIP, 10), lr(r.pos_band_proj), gap(r.pos_band_proj, PROJ_GAP_CLIP, 10)];
+}
+
+/**
+ * A night ready to fit: { night, games, men: [{ ...man, x: the features named (an Out man: zeros, never read), lt: log(tg_own + 0.5) }], actual }. input: { night, games, men: [{ name,
+ * team, salary, proj, tg_own, implied, positions, opt_share, out }], actual: [pct per man] (the graded contest), secondary }; features: names from ALL_FEATURES (default the live set). Pure.
+ */
+export function prepareNight(input, { features = FEATURES } = {}) {
+  const at = features.map((f) => ALL_FEATURES.indexOf(f));
+  if (at.some((j) => j < 0)) throw new Error(`unknown ownership feature: ${features.filter((f, k) => at[k] < 0).join(", ")}`);
+  const imp = input.men.map((m) => m.implied).filter(Number.isFinite), ctx = { games: input.games, impliedMean: imp.length ? mean(imp) : null }, rk = slateRanks(input.men);
+  return { ...input, men: input.men.map((m, i) => { const x = rk[i] ? featureRow(m, rk[i], ctx) : null; return { ...m, x: at.map((j) => (x ? x[j] : 0)), lt: Math.log(m.tg_own + TG_OFFSET) }; }) };
+}
+
+const designOf = (m, useTg) => (useTg ? [m.lt, ...m.x] : m.x);
+/** Column means and spreads over the training rows of men not Out; column 0 of the correction model (TwoGun's log ownership) is left as is (mean 0, spread 1), so its prior of 1 means TwoGun. */
+function scaling(nights, useTg) {
+  const rows = nights.flatMap((n) => n.men.filter((m) => !m.out).map((m) => designOf(m, useTg))), d = rows[0]?.length ?? 0, mu = [], sd = [];
+  for (let j = 0; j < d; j++) {
+    if (useTg && j === 0) { mu.push(0); sd.push(1); continue; }
+    const c = rows.map((r) => r[j]), m = mean(c), s = Math.sqrt(mean(c.map((x) => (x - m) ** 2)));
+    mu.push(m); sd.push(s > 1e-9 ? s : 1);
+  }
+  return { mu, sd };
+}
+
+/** Solve A x = b by Gaussian elimination with partial pivoting (A small and positive definite here). Pure. */
+export function solve(A, b) {
+  const n = b.length, M = A.map((r, i) => [...r, b[i]]);
+  for (let c = 0; c < n; c++) {
+    let p = c;
+    for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+    [M[c], M[p]] = [M[p], M[c]];
+    if (Math.abs(M[c][c]) < 1e-12) throw new Error("singular system in the ownership fit");
+    for (let r = c + 1; r < n; r++) { const f = M[r][c] / M[c][c]; for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k]; }
+  }
+  const x = new Array(n).fill(0);
+  for (let r = n - 1; r >= 0; r--) { let s = M[r][n]; for (let k = r + 1; k < n; k++) s -= M[r][k] * x[k]; x[r] = s / M[r][r]; }
+  return x;
+}
+
+/** Each night's design rows (scaled) and target shares over the men not Out (the actual normalized to sum 1); a night whose men not Out hold no ownership is left out. */
+function fitData(nights, useTg, sc) {
+  return nights.map((n) => {
+    const keep = n.men.map((m, i) => (m.out ? -1 : i)).filter((i) => i >= 0), tot = keep.reduce((s, i) => s + n.actual[i], 0);
+    return { X: keep.map((i) => designOf(n.men[i], useTg).map((v, j) => (v - sc.mu[j]) / sc.sd[j])), t: keep.map((i) => n.actual[i] / (tot || 1)), ok: tot > 0 };
+  }).filter((d) => d.ok);
+}
+
+const softmax = (f) => { const mx = Math.max(...f), e = f.map((v) => Math.exp(v - mx)), s = e.reduce((a, v) => a + v, 0); return e.map((v) => v / s); };
+const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
+
+/** The penalized loss, gradient and Hessian at w: mean over nights of -sum t log s, plus lambda * |w - prior|^2. */
+function lossGradHess(data, w, prior, lambda) {
+  const d = w.length, g = new Array(d).fill(0), H = Array.from({ length: d }, () => new Array(d).fill(0)), N = data.length || 1;
+  let loss = 0;
+  for (const { X, t } of data) {
+    const s = softmax(X.map((x) => dot(x, w))), m = new Array(d).fill(0);
+    X.forEach((x, i) => { loss -= t[i] * Math.log(Math.max(s[i], 1e-300)); for (let j = 0; j < d; j++) { g[j] += ((s[i] - t[i]) * x[j]) / N; m[j] += s[i] * x[j]; } });
+    X.forEach((x, i) => { for (let a = 0; a < d; a++) for (let b = a; b < d; b++) H[a][b] += (s[i] * x[a] * x[b]) / N; });
+    for (let a = 0; a < d; a++) for (let b = a; b < d; b++) H[a][b] -= (m[a] * m[b]) / N;
+  }
+  for (let a = 0; a < d; a++) { for (let b = 0; b < a; b++) H[a][b] = H[b][a]; H[a][a] += 2 * lambda; g[a] += 2 * lambda * (w[a] - prior[a]); loss += lambda * (w[a] - prior[a]) ** 2 * N; }
+  return { loss: loss / N, g, H };
+}
+
+/**
+ * Fit on the training nights only: { useTg, lambda, w, mu, sd, iters }. useTg: the correction model (TwoGun's log ownership first, prior coefficient 1, the rest 0), else the standalone
+ * model (prior 0). Newton steps with step halving while the loss rises; stops when a step moves no weight by 1e-7. Pure.
+ */
+export function fitModel(train, { useTg = false, lambda = 0.01, maxIter = 60 } = {}) {
+  if (!train.length) throw new Error("no training night");
+  const sc = scaling(train, useTg), data = fitData(train, useTg, sc), d = sc.mu.length;
+  const prior = new Array(d).fill(0);
+  if (useTg) prior[0] = 1;
+  let w = [...prior], cur = lossGradHess(data, w, prior, lambda), iters = 0;
+  for (; iters < maxIter; iters++) {
+    const step = solve(cur.H, cur.g);
+    let k = 1, next = null, wn = null;
+    for (let h = 0; h < 30; h++, k /= 2) { wn = w.map((v, j) => v - k * step[j]); next = lossGradHess(data, wn, prior, lambda); if (next.loss <= cur.loss + 1e-12) break; }
+    const moved = Math.max(...step.map((s) => Math.abs(k * s)));
+    w = wn; cur = next;
+    if (moved < 1e-7) break;
+  }
+  return { useTg, lambda, w, mu: sc.mu, sd: sc.sd, iters };
+}
+
+/** The model's ownership for every man of a night: softmax of the scaled score over the men not Out, an Out man 0, normalized to 800% with none over 100%. Pure. */
+export function predictModel(model, night) {
+  const live = night.men.map((m, i) => (m.out ? -1 : i)).filter((i) => i >= 0);
+  const f = live.map((i) => dot(designOf(night.men[i], model.useTg).map((v, j) => (v - model.mu[j]) / model.sd[j]), model.w));
+  const out = new Array(night.men.length).fill(0), shared = normalize800(softmax(f)); // code review 12-02: only the men playing share the 800%; an Out man stays 0
+  live.forEach((i, k) => { out[i] = shared[k]; });
+  return out;
+}
+
+/** Leave one night out: for each night, predictHeldOut(train, test) with train every other night (never the test night). [{ night, pred }]. Pure. */
+export function leaveOneOut(nights, predictHeldOut) {
+  return nights.map((test) => ({ night: test.night, pred: predictHeldOut(nights.filter((n) => n !== test), test) }));
+}
+
+/** Pooled mean absolute error over every man of the given nights (preds: [pred arrays] in the same order). Pure. */
+export function pooledMae(nights, preds) {
+  let s = 0, n = 0;
+  nights.forEach((night, k) => night.actual.forEach((a, i) => { s += Math.abs(preds[k][i] - a); n++; }));
+  return n ? s / n : null;
+}
+
+/** TwoGun's blend weight applied: alpha * TwoGun + (1 - alpha) * ours, an Out man 0, normalized to 800. Pure. */
+export function blendPred(night, ours, alpha) {
+  return normalize800(night.men.map((m, i) => (m.out ? 0 : alpha * m.tg_own + (1 - alpha) * ours[i])));
+}
+
+/** The penalty chosen by leave-one-out inside the training nights (the held-out night never seen): { lambda, mae, oof: [pred per training night] }. */
+export function tuneLambda(train, useTg, lambdas = LAMBDAS) {
+  let best = null;
+  for (const lambda of lambdas) {
+    const oof = leaveOneOut(train, (tr, te) => predictModel(fitModel(tr, { useTg, lambda }), te)).map((r) => r.pred), mae = pooledMae(train, oof);
+    if (!best || mae < best.mae) best = { lambda, mae, oof };
+  }
+  return best;
+}
+
+/**
+ * Every shape's prediction for one held-out night from the training nights alone: twogun (as published), standalone, correction, blend (TwoGun and the standalone model, its weight
+ * chosen on the standalone model's inner out-of-fold predictions). Returns { preds: { shape: [pct] }, info: { lambda_standalone, lambda_correction, alpha } }. Pure.
+ */
+export function foldPredict(train, test, { lambdas = LAMBDAS, alphas = ALPHAS } = {}) {
+  const ts = tuneLambda(train, false, lambdas), tc = tuneLambda(train, true, lambdas);
+  let alpha = null, am = Infinity;
+  for (const a of alphas) { const m = pooledMae(train, train.map((n, k) => blendPred(n, ts.oof[k], a))); if (m < am) { am = m; alpha = a; } }
+  const standalone = predictModel(fitModel(train, { useTg: false, lambda: ts.lambda }), test);
+  const correction = predictModel(fitModel(train, { useTg: true, lambda: tc.lambda }), test);
+  return { preds: { twogun: test.men.map((m) => m.tg_own), standalone, correction, blend: blendPred(test, standalone, alpha) }, info: { lambda_standalone: ts.lambda, lambda_correction: tc.lambda, alpha } };
+}
+
+/** Average ranks (ties share their mean rank), 1-based. Pure. */
+export function ranks(v) {
+  const idx = v.map((x, i) => i).sort((a, b) => v[a] - v[b]), r = new Array(v.length);
+  for (let i = 0; i < idx.length;) {
+    let j = i;
+    while (j + 1 < idx.length && v[idx[j + 1]] === v[idx[i]]) j++;
+    for (let k = i; k <= j; k++) r[idx[k]] = (i + j) / 2 + 1;
+    i = j + 1;
+  }
+  return r;
+}
+
+/** Spearman's rank correlation (Pearson on average ranks); null under 3 men or with no spread. Pure. */
+export function spearman(a, b) {
+  if (a.length < 3) return null;
+  const ra = ranks(a), rb = ranks(b), ma = mean(ra), mb = mean(rb);
+  let sab = 0, saa = 0, sbb = 0;
+  for (let i = 0; i < ra.length; i++) { sab += (ra[i] - ma) * (rb[i] - mb); saa += (ra[i] - ma) ** 2; sbb += (rb[i] - mb) ** 2; }
+  return saa && sbb ? sab / Math.sqrt(saa * sbb) : null;
+}
+
+const r2 = (v) => (v == null ? null : Math.round(v * 100) / 100);
+/** One night graded: { n, mae, n10 (men owned 10%+), mae10, rho, sumAbs, sumAbs10 } for pred against actual. Pure. */
+export function gradeNight(pred, actual) {
+  let s = 0, s10 = 0, n10 = 0;
+  actual.forEach((a, i) => { const e = Math.abs(pred[i] - a); s += e; if (a >= BIG) { s10 += e; n10++; } });
+  return { n: actual.length, mae: actual.length ? s / actual.length : null, n10, mae10: n10 ? s10 / n10 : null, rho: spearman(pred, actual), sumAbs: s, sumAbs10: s10 };
+}
+
+/** The 10 worst misses over every night: [{ night, name, team, pred, actual, miss (pred - actual) }]. results: [{ night, men, actual, preds }]. Pure. */
+export function worstMisses(results, shape, k = 10) {
+  return results.flatMap((r) => r.men.map((m, i) => ({ night: r.night, name: m.name, team: m.team, pred: r2(r.preds[shape][i]), actual: r2(r.actual[i]), miss: r2(r.preds[shape][i] - r.actual[i]) })))
+    .sort((a, b) => Math.abs(b.miss) - Math.abs(a.miss) || a.name.localeCompare(b.name)).slice(0, k);
+}
+
+/** Pooled grade of one shape over the results' main contests (key "actual") or their secondary contests. Pure. */
+function pooled(results, shape, pick) {
+  let s = 0, n = 0, s10 = 0, n10 = 0;
+  for (const r of results) for (const actual of pick(r)) { const g = gradeNight(r.preds[shape], actual); s += g.sumAbs; n += g.n; s10 += g.sumAbs10; n10 += g.n10; }
+  return { n, mae: n ? r2(s / n) : null, n10, mae10: n10 ? r2(s10 / n10) : null };
+}
+
+/**
+ * The whole grade: per shape the pooled error over all men and over men owned 10%+, the mean nightly rank correlation, the nights it beat TwoGun (lower error, all men and 10%+), the
+ * 10 worst misses, and the secondary contests' pooled error; per night every shape's error. results: [{ night, men, actual, secondary: [[pct]], preds: { shape: [pct] } }]. Pure.
+ */
+export function gradeAll(results, shapes = SHAPES) {
+  const byNight = results.map((r) => ({ night: r.night, ...Object.fromEntries(shapes.map((s) => { const g = gradeNight(r.preds[s], r.actual); return [s, { mae: r2(g.mae), mae10: r2(g.mae10), n10: g.n10, rho: r2(g.rho) }]; })) }));
+  const summary = {};
+  for (const s of shapes) {
+    const rhos = byNight.map((b) => b[s].rho).filter((x) => x != null);
+    const wins = byNight.filter((b) => b[s].mae < b.twogun.mae).length, wins10 = byNight.filter((b) => b[s].mae10 != null && b.twogun.mae10 != null && b[s].mae10 < b.twogun.mae10).length;
+    summary[s] = { ...pooled(results, s, (r) => [r.actual]), rho: r2(mean(rhos)), nights: byNight.length, wins_vs_twogun: wins, wins10_vs_twogun: wins10,
+      secondary: pooled(results, s, (r) => r.secondary ?? []), worst: worstMisses(results, s) };
+  }
+  return { by_night: byNight, summary };
+}
+
+/** The best of our shapes by the grade: the lowest pooled error over all men (then over men owned 10%+), and whether it beats TwoGun on both. Pure. */
+export function pickBest(summary, shapes = SHAPES.filter((s) => s !== "twogun")) {
+  const best = [...shapes].sort((a, b) => summary[a].mae - summary[b].mae || summary[a].mae10 - summary[b].mae10)[0], tg = summary.twogun;
+  return { best, beats_twogun_all: summary[best].mae < tg.mae, beats_twogun_10: summary[best].mae10 < tg.mae10,
+    all_gain_pct: r2((100 * (tg.mae - summary[best].mae)) / tg.mae), ten_gain_pct: r2((100 * (tg.mae10 - summary[best].mae10)) / tg.mae10) };
+}

@@ -8,8 +8,9 @@
 // so overlapping POSTs each apply onto the other's saved result. Like the overrides route they carry no lock check: late swap builds
 // read the overrides after the main lock.
 import { refuseCrossSiteRead } from "../lib/origin.js";
-import { error } from "../../site/shim/log.js";
-import { SLATE_NAME } from "./store.js";
+import { error, info } from "../../site/shim/log.js";
+import { resendHeld } from "./resend.js";
+import { SLATE_NAME, readSlate } from "./store.js";
 import { buildInputs } from "../../site/shim/app-only.js";
 import { readScenarios, writeScenarios, checkTeamBody } from "./scenarios.js";
 import { planApply, applyRecord, reverseChanges, checkKeys, checkTeams, sourceRefusal } from "./console-apply.js";
@@ -99,8 +100,36 @@ async function handleSave(req, res, slate, ctx) {
     // `auto`: no click of his started this save (a load, a pull, the lineup bar's news), so his_at is carried and only a click moves it.
     const written = writeScenarios(slate, { ...file, teams: { ...file.teams, [checked.team]: checked.record } }, { his: read.body.auto === true ? null : hisNow(ctx), team: checked.team });
     ctx.send(res, 200, { saved: checked.team, his_at: written.teams[checked.team]?.his_at ?? null, file_his_at: written.his_at ?? null, seen: recordSig(readScenarios(slate).teams[checked.team]) }); // seen: as read back, the stamps block rejoined
+    if (sendsAfterSave(read.body, ctx)) setImmediate(() => sendSaved(slate, checked.team, ctx)); // R19 (12-02): his save reaches the board even when he reloads before the page's own send ends
   } catch (e) {
     if (!answerFileError(res, ctx, slate, e)) throw e;
+  }
+}
+
+/**
+ * R19 (12-02, his typed minutes always win): right after his own save, the server sends that team's on-screen scenario itself (resend.js resendHeld, `only`), synchronous from its read to its
+ * write, so a reload that outruns the page's own preview-and-send never leaves the board on the old figure. Waits while GitHub's data comes down and when the usage table is not ready (the page's
+ * own send stays the path then); a failure is logged, never thrown (the page's send follows). Each outcome is logged with its elapsed ms.
+ */
+export const sendsAfterSave = (body, ctx) => body?.auto !== true && ctx?.sendAfterSave === true; // his own click only, and only in the app (server.js sendAfterSave)
+export async function sendSaved(slate, team, ctx, { send = resendHeld, build = buildInputs, base = basePlayers, read = readSlate, log = { info, error } } = {}) { // the injected steps and log are for its test
+  const t0 = Date.now(), tick = () => new Promise((r) => setImmediate(r));
+  try {
+    if ((await ctx.syncBusy?.()) ?? null) { log.info("his save: the server's send skipped while GitHub's data comes down; the page's own send follows", { slate, team }); return; }
+    const usage = await usageState(ctx), nowMs = ctx.now(), slateData = read(slate);
+    if (!slateData || usage?.state !== "ready") { log.info("his save: the server's send waits for the page's", { slate, team, why: !slateData ? "no slate file" : `the usage table is ${usage?.state ?? "missing"}` }); return; }
+    // code review 12-02 (measured 3.9 to 6.9 s on 2026-12-02-main): the two big builds run with a yield before and after each, so a reload's requests are answered between them, never behind the
+    // whole send; scenarios and overrides are read only in the last step (resendHeld), synchronous from that read to its write as before
+    await tick();
+    const inputs = build(slate, slateData, { usage, nowMs });
+    await tick();
+    const prepared = { inputs, base: base(slate, slateData, nowMs, ctx.ourPlayers) };
+    await tick();
+    const r = send(slate, { usage, nowMs, ourPlayers: ctx.ourPlayers, only: [team], prepared });
+    // the page's own send that follows may meet a 409 (CONSOLE_MOVED: this send changed what it saw); it previews again and finds nothing left to move
+    log.info(r.status === "ok" ? "his save: sent by the server" : "his save: the server's send waits for the page's", { slate, team, why: r.note, ms: Date.now() - t0 });
+  } catch (e) {
+    log.error("his save: the server's send failed; the page's own send follows", { slate, team, message: e.message, ms: Date.now() - t0 });
   }
 }
 

@@ -7,6 +7,7 @@ import { readOverrides, mergeOverrides } from "./overrides.js";
 import { MARK_MODES, marksOrNone, marksTrouble } from "./mode-marks.js";
 import { withModes } from "../board/mode-rows.js";
 import { fail } from "./http-helpers.js";
+import { withMainOwnership } from "../ownership/board-own.js";
 
 /** The teams the board is held for, for mergeOverrides' guard on the teams it is not (R4); null when the scenarios file cannot be read, so no comparison is made (the board foot names held numbers a resend did not refresh). */
 function heldFor(slate) {
@@ -47,7 +48,8 @@ export function marksFoot(slate) {
  */
 export function effectivePlayers(res, slate, slateData, opts = null, mode = null) {
   try {
-    return mergedFor(slate, withOurs(slate, slateData, opts).players ?? [], readOverrides(slate), { mode });
+    // Adam 2:23 PM 12-02: AB-Own% is the ownership every reader uses (his typed Own % first, TwoGun's when ours is blank), TwoGun's kept as tg_own (server/ownership/board-own.js)
+    return withMainOwnership(mergedFor(slate, withOurs(slate, slateData, opts).players ?? [], readOverrides(slate), { mode }), slateData?.games, slate);
   } catch (e) {
     if (!e?.code?.startsWith?.("OVERRIDES_")) throw e;
     error("overrides unreadable", { slate, mode, message: e.message });

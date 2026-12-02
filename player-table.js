@@ -8,8 +8,7 @@ import { rowPin } from "./lateswap-panel.js";
 import { limitCellHtml } from "./row-limits.js";
 import { tonightRate, isNum, projAside } from "./figures.js";
 import { starterChipHtml, undoChipHtml, asideChipHtml } from "./board-marks.js";
-import { stepHtml, wholeText } from "./min-step.js";
-import { tgMin } from "./lineup-proposals.js";
+import { stepHtml, wholeText } from "./min-step.js";import { tgMin } from "./lineup-proposals.js";
 import { noCellHtml, noTagHtml } from "./no-picks.js";
 
 /** Whether the board's minutes `v` are the figure a set-aside gives (aside.fig: the Console's, or the engine's for a Minutes-page number), within a hundredth: only then is the number shown as set aside. */
@@ -30,11 +29,13 @@ export const FIG_COLS = {
   usage: { key: "usage", label: "Usage %", cls: "num fig", title: "no usage rate from the server", head: "Usage rate (usage %), 2026-27 regular season" },
   projection: { key: "projection", label: "Proj", cls: "num proj", title: "no projection in this pull", head: "Projected DraftKings points tonight. Min and DK/min are the boxes you type in; the thumbs raise and lower this figure" },
   value: { key: "value", label: "Value", cls: "num val", title: "no value in this pull", head: "Value: projected points per $1,000 of salary" },
-  proj_own: { key: "proj_own", label: "Own %", cls: "num own", title: "no projected ownership in this pull", head: "Projected ownership: the share of lineups that will hold him (click a figure to type your own)" },
+  // Adam 2:23 PM 12-02 ("let's use AB-Own% and put Twogun next to it"): Own % is AB-Own% (server/ownership/live.js asMainOwn), his typed number first; the optimizer reads it.
+  proj_own: { key: "proj_own", label: "Own %", cls: "num own", title: "no projected ownership in this pull", head: "Own %: AB-Own%, our projected ownership (70% TwoGun's and 30% our model, fit on past contests' actual ownership, scaled so the slate holds 800%); TwoGun's where ours is blank. The optimizer's ownership rules and totals read it (click a figure to type your own)" },
+  tg_own: { key: "tg_own", label: "TG Own%", cls: "num own alt", title: "no TwoGun ownership for him", head: "TG Own%: TwoGun's projected ownership, for reference. Read-only" },
 };
 /** The three groups of figure columns (Adam, 11-09): "p" tonight's projections, tinted as one band; "s" stats, what happened, quieter; "c" the controls.
  *  Sal, Star and Player belong to none. A column that opens a group after another group or after Sal gets the divider. */
-const FAM = { projection: "p", value: "p", proj_own: "p", minutes: "p", min_other: "p", dk_tonight: "p", dk_per_min: "s", usage: "s", min_usual: "s", thumbs: "c", lock: "c", no: "c", exclude: "c", min_pct: "c", max_pct: "c" };
+const FAM = { projection: "p", value: "p", proj_own: "p", tg_own: "p", minutes: "p", min_other: "p", dk_tonight: "p", dk_per_min: "s", usage: "s", min_usual: "s", thumbs: "c", lock: "c", no: "c", exclude: "c", min_pct: "c", max_pct: "c" };
 /** The band names over the projection and stats families. */
 const BAND = { p: "Projections / Tonight", s: "Season" };
 export const famOf = (k) => FAM[k] ?? "";
@@ -180,11 +181,15 @@ function figCell(k, p, x) {
   if (k === "dk_tonight") return tonightCell(p, col, dash, withWhy, x.mark?.d, x.off);
   if (k === "value" || k === "proj_own") {
     const own = k === "proj_own", typed = own && p.ovr?.proj_own != null;
-    const edit = own ? ` data-edit="own" data-id="${esc(p.dk_id)}" title="${esc(withWhy(typed ? `Your number. Base ${p.base?.proj_own == null ? "none" : p.base.proj_own.toFixed(1) + "%"}; click to change it, or reset the row` : "Click to type your own projected ownership"))}"` : "";
+    const abWhy = p.our_own != null ? `AB-Own%: ${p.our_own_note ?? "our projected ownership"}` : p.tg_own != null ? `TwoGun's: ${p.our_own_note ?? "no AB-Own for him"}` : ""; // Adam 2:23 PM 12-02: what the figure under his number is
+    const edit = own ? ` data-edit="own" data-id="${esc(p.dk_id)}" title="${esc(withWhy(typed ? `Your number. Base ${p.base?.proj_own == null ? "none" : p.base.proj_own.toFixed(1) + "%"}${abWhy ? ` (${abWhy})` : ""}; click to change it, or reset the row` : `${abWhy ? `${abWhy}. ` : ""}Click to type your own projected ownership`))}"` : "";
     const vcls = `v${own ? " ov-own" : ""}${typed ? " ov-typed" : ""}`;
     const moved = !own && p.base && p.base.value !== p.value ? ` title="${esc(withWhy(`From the ${p.ovr?.projection != null ? (p.auto?.proj && !p.ovr?.steps ? "console" : "typed") : "bumped"} projection; base ${p.base.value == null ? "none" : p.base.value.toFixed(2)}`))}"` : "";
     if (v == null) return `<td class="${col.cls}"><span class="${vcls}"${edit}>${dash(col.title)}</span></td>`;
     return `<td class="${col.cls}"${moved}><span class="${vcls}"${edit}>${k === "value" ? v.toFixed(2) : v.toFixed(1) + "%"}</span></td>`;
+  }
+  if (k === "tg_own") { // read-only, Own %'s number format: TwoGun's own figure beside ours (Adam 2:23 PM 12-02)
+    return v == null ? `<td class="${col.cls}"><span class="v">${dash(col.title)}</span></td>` : `<td class="${col.cls}" title="${esc(withWhy("TwoGun's projected ownership"))}"><span class="v">${v.toFixed(1)}%</span></td>`;
   }
   if (k === "min_other") {
     const o = minOtherOf(p, x.minSource);

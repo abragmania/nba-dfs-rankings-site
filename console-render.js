@@ -1,7 +1,6 @@
 // The console's HTML: the team table with its compare block, slate sweep and side readout. There is no picker bar or Apply box: each change sends itself (console-auto.js).
 // Strings only; console.js puts them on the page. A missing figure is the one mark saying why, never zero.
-import { oursUse } from "./console-ours.js";
-import { esc, isoToEastern, consoleNameOpen } from "./board-util.js";
+import { oursUse } from "./console-ours.js";import { esc, isoToEastern, consoleNameOpen } from "./board-util.js";
 import { keyOf, outsOf, handoutShares, teamFor, TEAM_USAGE } from "./console-engine.js";
 import { calc, chipName, dcls, f1, fullLabel, label, outPinsNote, savedFor, sgn, tableName, tonightMin, tonightProj, tonightUsg, usualMin, usualProj } from "./console-model.js";
 import { FN, fmtv } from "./console-cmd.js";

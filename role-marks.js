@@ -78,6 +78,8 @@ export function marksOfSlate(marks, slate, today = null) {
 
 /** The Eastern day (YYYY-MM-DD) of an ISO time or ms, or "an unknown day". Pure. */
 export const etDay = (at) => { const d = new Date(at); return Number.isFinite(d.getTime()) ? d.toLocaleDateString("en-CA", { timeZone: "America/New_York" }) : "an unknown day"; };
+/** The keys of the men his depth-chart drags move that were made on `night` (YYYY-MM-DD, Eastern): a role change tonight; an older or unstamped drag is not (code review 12-02; his usual spot already sits on the dragged chart). Pure. */
+export const draggedTonight = (moves, night) => new Set((moves ?? []).filter((m) => typeof m.at === "string" && night && etDay(m.at) === night).map((m) => m.key));
 
 /** The team's note on marks of another slate still in force there, not used on this one (G62), or null: "2 of your role marks were made on 2026-11-20-main and are not used on this slate". kept: marksOfSlate's. Pure. */
 export function otherSlateMarksNote(kept) {
@@ -141,8 +143,8 @@ export function picksById(marks, men) {
  * so a man marked Starter takes that place (path sweep 11-20: a swap of one man to Starter and one to Bench always leaves five). Omitted: as before, read on the pool.
  * Returns { base (chooseFive's, with the fill), five: Set of ids, notes, claims (trimToFive's) }. Pure.
  */
-export function fiveWithMarks({ pool, conf, tops, fill, flag, want, realIds = null, posOf = () => null, figOf = () => 0, orderOf = null, atOf = () => NaN, nameOf = (id) => id, whoseOf = () => "Your Starter mark", pickOf = () => null, pickAtOf = () => NaN, callAtOf = () => NaN }) { // whoseOf(id): whose Starter call it is, for the note; pickOf, pickAtOf, callAtOf: trimToFive's
-  const base0 = chooseFive(pool.map((id) => ({ id, starter_flag: flag(id) })), conf, tops, fill), isReal = (id) => (realIds ? realIds.includes(id) : conf?.ids?.length ? conf.ids.includes(id) : tops?.length ? tops.includes(id) : flag(id)); // chooseFive ignores an empty pages' five
+export function fiveWithMarks({ pool, conf, tops, fill, flag, want, realIds = null, promotedOf = () => false, posOf = () => null, figOf = () => 0, orderOf = null, atOf = () => NaN, nameOf = (id) => id, whoseOf = () => "Your Starter mark", pickOf = () => null, pickAtOf = () => NaN, callAtOf = () => NaN }) { // whoseOf(id): whose Starter call it is, for the note; pickOf, pickAtOf, callAtOf: trimToFive's
+  const base0 = chooseFive(pool.map((id) => ({ id, starter_flag: flag(id), promoted: promotedOf(id) })), conf, tops, fill), isReal = (id) => (realIds ? realIds.includes(id) : conf?.ids?.length ? conf.ids.includes(id) : tops?.length ? tops.includes(id) : flag(id)); // chooseFive ignores an empty pages' five
   let base = base0;
   if (want.length) {
     // a short five fills position for position first (fill, as chooseFive does), then tonight's order
@@ -229,10 +231,11 @@ function ruleClaim(id, out, want, { posOf, figOf, orderOf, atOf }) {
  * The five he would have with no mark, as chooseFive reads it before the fill (fiveWithMarks realIds): the lineup pages' five (conf, before the men marked off leave it), else the chart's tops over tonight's
  * men before any mark (tops), else the first five TwoGun flags on tonight's order with the men marked off still in it (order). Ids as strings. Pure.
  */
-export function realFive({ order, conf, tops, flag }) {
+export function realFive({ order, conf, tops, flag, promotedOf = () => false }) {
   if (conf?.ids?.length) return conf.ids.map(String);
   if (tops?.length) return tops.map(String).slice(0, 5);
-  return order.map(String).filter(flag).slice(0, 5);
+  const fl = order.map(String).filter(flag); // promoted men last among the flags, as chooseFive (12-02 afternoon round)
+  return [...fl.filter((id) => !promotedOf(id)), ...fl.filter((id) => promotedOf(id))].slice(0, 5);
 }
 
 /**
@@ -277,18 +280,26 @@ function eachNewsFlip(news, flips, fn) {
 /**
  * His standing marks by id under the news's role calls (newsFlips, by id): { marks (merged), over: [{ id, mark, news }] (a news call that reads over a standing mark of his, for the team's note), byNews: Set of ids
  * whose role is the news's call }. The newer call wins, read from the times (the money review of 11-20, finding 4: never from the order the files were written): marksAt(id) and newsAt(id) are ISO times; a news
- * call reads over his mark only when it is later, or when either time is unknown (as before the times). The Console merges the same way (console-tier.js withStanding). Pure.
+ * call reads over his mark only when it is later (Adam 11-19). When either time cannot be read his mark stands (Adam 9:29 AM 12-02, item 3: no auto-reversion off his call), listed in `held` for the team's
+ * note (newsHeldNote, G62). The Console merges the same way (console-tier.js withStanding). Pure.
  */
 export function withNewsRoles(marks, news, { marksAt = () => null, newsAt = () => null } = {}) {
-  const out = { ...(marks ?? {}) }, over = [], byNews = new Set();
+  const out = { ...(marks ?? {}) }, over = [], byNews = new Set(), held = [];
   for (const [id, role] of Object.entries(news ?? {})) {
     const had = marks?.[id], m = Date.parse(marksAt(id) ?? ""), n = Date.parse(newsAt(id) ?? "");
-    if (had !== undefined && had !== role && Number.isFinite(m) && Number.isFinite(n) && n <= m) continue; // his mark is the newer call
+    if (had !== undefined && had !== role && !(Number.isFinite(m) && Number.isFinite(n))) { held.push({ id, mark: had, news: role }); continue; } // a time unread: his mark stands (item 3, 12-02)
+    if (had !== undefined && had !== role && n <= m) continue; // his mark is the newer call
     out[id] = role;
     if (had !== role) byNews.add(id);
     if (had !== undefined && had !== role) over.push({ id, mark: had, news: role });
   }
-  return { marks: out, over, byNews };
+  return { marks: out, over, byNews, held };
+}
+
+/** The team's note on news role calls his mark held because a time could not be read (withNewsRoles `held`, console-tier.js tierScenario), or null. nameOf(id). Pure. */
+export function newsHeldNote(held, nameOf) {
+  if (!held?.length) return null;
+  return `The lineup news's role call${held.length === 1 ? "" : "s"} against your mark${held.length === 1 ? "" : "s"} ${held.length === 1 ? "has" : "have"} no readable time beside ${held.length === 1 ? "it" : "them"}, so your mark${held.length === 1 ? " stands" : "s stand"} (Adam 9:29 AM 12-02): ${held.map((o) => `${nameOf(o.id)} your ${WORD[o.mark] ?? o.mark} over the news's ${WORD[o.news] ?? o.news}`).join(", ")}`;
 }
 
 /** The team's note on news role calls over his standing marks (G62: said where he looks), or null. over: withNewsRoles's; nameOf(id). Pure. */

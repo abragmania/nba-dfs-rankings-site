@@ -9,10 +9,13 @@ const benchAs = (m) => ({ ...m, in_five: false, replaces: [], ...(m.depth !== un
 /** The stand-in in the five in m's place (his depth as a man of the five; m's Out starters his to replace). */
 const startAs = (s, m) => ({ ...s, in_five: true, replaces: m.replaces ?? [], ...(s.depth !== undefined ? { depth: { pos: s.depth.pos ?? null, rank: null, idx: s.depth.idx ?? null, src: s.depth.src } } : {}) });
 
-/** The man who would start in m's place were m on the bench: a healthy starter left out of the five, else the first man off the bench at m's position, else the first man off the bench; none marked; null with none. */
+/** The man who would start in m's place were m on the bench: a healthy starter left out of the five, else a standing top-five man left out of it (the lead's ruling (b), 12-02: the man m's move
+ *  displaced, so m's figure off the bench is the one he had before the move), else the first man off the bench at m's position, else the first man off the bench; none marked; null with none. */
 export function standIn(men, m, spotOf) {
   const free = men.filter((y) => !y.in_five && y.tier_force == null && Number.isFinite(spotOf(y.id))).sort((a, b) => spotOf(a.id) - spotOf(b.id)), posOf = (y) => y.healthy?.pos ?? y.depth?.pos ?? (y.positions ?? [])[0] ?? null;
-  return free.find((y) => y.healthy?.starter === true) ?? free.find((y) => posOf(y) !== null && posOf(y) === posOf(m)) ?? free[0] ?? null;
+  // a standing top-five man out of the five next (the lead's 12-02 review: 11-02 DAL, the Starter mark on Sasser took Naji Marshall's place, so with no mark Marshall starts)
+  // with no chart, the five came from the starter flags: the flagged man out of it is who started before the move
+  return free.find((y) => y.healthy?.starter === true) ?? free.find((y) => y.top5 === true) ?? (men.some((y) => y.healthy) ? null : free.find((y) => y.starter_flag === true)) ?? free.find((y) => y.top5 === true) ?? free.find((y) => posOf(y) !== null && posOf(y) === posOf(m)) ?? free[0] ?? null;
 }
 
 /**

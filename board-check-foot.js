@@ -30,10 +30,9 @@ export function checkFootHtml(bc) {
 /** What stays visible at the page's foot (Adam 12-01: the rest moved into the pull dropdown, foot-sections.js): the self-check's failures and conflicts (its head line only with one), an In call that cannot be built with,
  *  and a picks or lineup file that could not be read (carried rows [name, text, bad]). "" when there is nothing to act on. No line about the pool's out men: every man is in the pool (Adam 12:57 PM 12-01). Defined below hisPoolLines; a function, so called after the module loads. */
 export function warnFootHtml(bc, hisPool, carried = []) {
-  const act = bc?.failure_lines?.length || bc?.conflict_lines?.length;
-  const check = checkFootLines(bc).filter((l) => l.cls === "bad" || l.cls === "conflict" || (act && l.cls === "head"));
+  // Nothing of the self-check is on the page (Adam 10:33 AM 12-02: "takling up a lot of space in the player list is not it"): its failures and conflicts are the amber count on the pull button and the dropdown's Board checks lines (foot-sections.js, pull-now.js). bc stays a parameter for the callers.
   const trouble = carried.filter((r) => r[2]).map(([k, v]) => ({ cls: "bad", text: `${k}: ${v}` }));
-  return linesHtml([...check, ...hisPoolLines(hisPool).filter((l) => l.cls !== "note"), ...trouble]);
+  return linesHtml([...hisPoolLines(hisPool).filter((l) => l.cls !== "note"), ...trouble]);
 }
 
 /** The foot's lines for the Out men he put In (slate.his_in_pool, server/slate/out-pool.js): who was brought into the pool, and who could not be and why (G62: said, never a silent hide). Empty with nothing to say. */
