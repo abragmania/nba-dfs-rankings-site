@@ -25,8 +25,13 @@ export function renderTab(X, c, own) {
   spotCount(el);
   if (el.addEventListener && !countHooked.has(el)) { countHooked.add(el); el.addEventListener("scroll", (e) => { if (e.target?.classList?.contains("lt-spotbtns")) spotCount(el); }, true); }
   refit(el);
+  if (!sized.has(el) && typeof ResizeObserver !== "undefined") new ResizeObserver(() => sizeBoxes(el)).observe(el); // the tab shown, or its top area changed height, after the draw: sized again (Adam 12-02)
   sized.add(el);
-  if (!resizeHooked && typeof window !== "undefined" && window.addEventListener) { resizeHooked = true; window.addEventListener("resize", () => sized.forEach((x) => { sizeBoxes(x); placeSpotMenu(x); spotCount(x); })); }
+  if (!resizeHooked && typeof window !== "undefined" && window.addEventListener) { resizeHooked = true; window.addEventListener("resize", () => sized.forEach((x) => { sizeBoxes(x); placeSpotMenu(x); spotCount(x); }));
+    // The boxes reach the window's bottom wherever the page is scrolled (Adam 12-02): sized from their on-screen top, again on each scroll (one frame at a time).
+    let queued = false;
+    window.addEventListener("scroll", () => { if (queued) return; queued = true; (window.requestAnimationFrame || ((f) => setTimeout(f, 16)))(() => { queued = false; sized.forEach((x) => { if (x.isConnected !== false) sizeBoxes(x); }); }); }, { passive: true });
+  }
 }
 const sized = new Set(); // the tab elements drawn, sized again when the window changes size
 let resizeHooked = false;
@@ -60,7 +65,7 @@ export function spotCount(el) {
 }
 const countHooked = new WeakSet();
 
-/** The most height a scrolling box may take, its top `docTop` px down the page on a screen `viewH` px tall: the room left below its
+/** The most height a scrolling box may take, its top `docTop` px down the screen (its on-screen top, negative once scrolled past: the box's bottom stays at the window's) on a screen `viewH` px tall: the room left below its
  *  top, so at the top of the page the whole box is on screen. A box so far down that less than `least` is left (Compare's lower
  *  tables) takes a screen less two gaps, and is reached by scrolling the page. */
 export function boxHeight(docTop, viewH, { gap = 12, least = 320 } = {}) {
@@ -75,7 +80,7 @@ export function sizeBoxes(el) {
   const wide = window.matchMedia?.("(min-width:600px)").matches ?? true;
   const s = remScale();
   for (const b of el.querySelectorAll(SCROLL_BOXES.join(","))) {
-    b.style.maxHeight = wide ? `${boxHeight(b.getBoundingClientRect().top + window.scrollY, window.innerHeight, { gap: 12 * s, least: 320 * s })}px` : "";
+    b.style.maxHeight = wide ? `${boxHeight(b.getBoundingClientRect().top, window.innerHeight, { gap: 12 * s, least: 320 * s })}px` : "";
   }
 }
 
