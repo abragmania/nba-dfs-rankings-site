@@ -267,7 +267,9 @@ export function foldPredict(train, test, { lambdas = LAMBDAS, alphas = ALPHAS } 
   for (const a of alphas) { const m = pooledMae(train, train.map((n, k) => blendPred(n, ts.oof[k], a))); if (m < am) { am = m; alpha = a; } }
   const standalone = predictModel(fitModel(train, { useTg: false, lambda: ts.lambda }), test);
   const correction = predictModel(fitModel(train, { useTg: true, lambda: tc.lambda }), test);
-  return { preds: { twogun: test.men.map((m) => m.tg_own), standalone, correction, blend: blendPred(test, standalone, alpha) }, info: { lambda_standalone: ts.lambda, lambda_correction: tc.lambda, alpha } };
+  // trainBlend: each training night's blend from its inner out-of-fold model, so a later step can read the range the training nights span (tools/ownership_backtest.mjs constrainedFold)
+  return { preds: { twogun: test.men.map((m) => m.tg_own), standalone, correction, blend: blendPred(test, standalone, alpha) }, info: { lambda_standalone: ts.lambda, lambda_correction: tc.lambda, alpha },
+    trainBlend: train.map((n, k) => blendPred(n, ts.oof[k], alpha)) };
 }
 
 /** Average ranks (ties share their mean rank), 1-based. Pure. */

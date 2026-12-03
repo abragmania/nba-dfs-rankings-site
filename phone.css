@@ -103,7 +103,7 @@ body.phone #opt .actnote .sk{min-height:2.75rem}
 /* the chips wrap in their groups (sort; positions; In / Out / All), never off the screen's edge (walk-through 12-01, item 1) */
 .ph-chips{display:grid;gap:0.375rem;max-width:36rem}
 .ph-crow{display:flex;flex-wrap:wrap;align-items:center;gap:0.375rem}
-.ph-pos{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:0.25rem}
+.ph-crow.ph-pos{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:0.25rem} /* the chip row only: a player row's position span has the same class and was a width-hungry 8-column grid that squeezed a name to nothing next to SF/PF (Adam 12-02) */
 .ph-views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0.25rem}
 .ph-lab{flex:none;color:var(--mu);font-size:0.8125rem;margin-right:0.125rem}
 .ph-c{flex:none;min-height:2.75rem;min-width:2.75rem;padding:0 0.75rem;border:1px solid var(--ln);background:var(--p);color:var(--mu);font-weight:700;font-size:0.875rem;white-space:nowrap}
@@ -269,7 +269,7 @@ body.phone .toast{bottom:calc(4.75rem + env(safe-area-inset-bottom));z-index:40}
   .ph-main .ph-l3 b,.ph-main .ph-sal,.ph-main .ph-pos{font-size:0.9375rem}.ph-main .ph-pos{color:var(--am)}
   .ph-main .ph-sal{color:var(--tx);font-weight:700}
   .ph-chips{max-width:none;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:1rem}
-  .ph-chips .ph-pos{grid-template-columns:repeat(8,minmax(0,6rem))}.ph-chips .ph-views{grid-template-columns:repeat(3,minmax(0,8rem))}
+  .ph-chips .ph-crow.ph-pos{grid-template-columns:repeat(8,minmax(0,6rem))}.ph-chips .ph-views{grid-template-columns:repeat(3,minmax(0,8rem))}
   /* Build and Lineups: the built lineups two to a row */
   #phBuild{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:0.75rem;align-items:start}
   #phBuild>:not(.ph-lu){grid-column:1 / -1}
@@ -291,6 +291,8 @@ body.phone .toast{bottom:calc(4.75rem + env(safe-area-inset-bottom));z-index:40}
 /* Console, a tablet on its end (600 to 899 px): one line of Pos, Player, Salary, Min, Proj, TG Proj, Value and the buttons; DK/min, TG Min and the two Avg Min under it, labelled; the basis under the name */
 @media (min-width:600px) and (max-width:899px){
   body.phone #console .hd,body.phone #console .row:has(>.sal){grid-template-columns:2rem minmax(0,1fr) 4rem 8rem 3.25rem 3.5rem 3.25rem 2.75rem 2.75rem 2.75rem}
+  body.phone #console .row.tot{grid-template-columns:2rem minmax(0,1fr) 4rem 8rem;grid-template-areas:none;padding:0.5rem 0.75rem}
+  body.phone #console .row.tot>*{grid-area:auto}body.phone #console .row.tot .mt{width:auto;justify-self:start;padding:0}
   body.phone #console .hd>span:nth-child(n+6):nth-child(-n+8){grid-column:auto}
   body.phone #console .row:has(>.sal){grid-template-areas:"ps who sal m pj tgp val ts bp o" "ps why d d tgm tgm avs avs avl avl";row-gap:0.125rem;padding-top:0.5rem;padding-bottom:0.5rem}
   body.phone #console .row:has(>.sal)>.tgl:nth-last-child(3){grid-area:ts}
@@ -308,6 +310,8 @@ body.phone .toast{bottom:calc(4.75rem + env(safe-area-inset-bottom));z-index:40}
 @media (min-width:900px){
   body.phone #console .hd,body.phone #console .row:has(>.sal){grid-template-columns:2rem minmax(9rem,1.1fr) 4rem 8rem 3.5rem 3.25rem 3.5rem 3.25rem 3.25rem 3.25rem 3.25rem minmax(7rem,1fr) 2.75rem 2.75rem 2.75rem}
   body.phone #console .hd>span:is(:nth-child(5),:nth-child(9),:nth-child(10),:nth-child(11),:nth-child(12)){display:block}
+  body.phone #console .row.tot{grid-template-columns:2rem minmax(9rem,1.1fr) 4rem 8rem;grid-template-areas:none;padding:0.5rem 0.75rem}
+  body.phone #console .row.tot>*{grid-area:auto}body.phone #console .row.tot .mt{width:auto;justify-self:start;padding:0}
   body.phone #console .hd{font-size:0.625rem}
   body.phone #console .row:has(>.sal){grid-template-areas:none;padding-top:0.25rem;padding-bottom:0.25rem}
   body.phone #console .row:has(>.sal)>*{grid-area:auto}

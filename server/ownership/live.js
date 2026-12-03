@@ -10,6 +10,11 @@
 // is not saved for its figures reads the share saved for its earlier figures when that holds every man, else the fit's fallback model without the share; the foot line says which.
 import { prepareNight, predictModel, normalize800, TOTAL, CAP, FEATURES, FEATURE_SETS } from "./model-core.js";
 import { shareKey } from "./opt-share.js";
+import { constrainOwnership, impliedSpend, outsideRange } from "./constrain.js";
+
+/** Adam 3:37 PM 12-02 (Q23): the blend is moved to obey what real lineups force (constrain.js); on, as it graded better than the blend alone (the lead's rule). */
+export const CONSTRAIN = true;
+const money = (v) => `$${Math.round(v).toLocaleString("en-US")}`;
 import { outFor } from "../board/figures.js";
 
 /** TwoGun's weight in the blend: the shape graded best on 19 nights (2.48 mean miss against TwoGun's 2.68) and approved by Adam 9:58 AM 12-02. */
@@ -92,7 +97,7 @@ function impliedOf(games) {
  * Returns { state, byId: Map dk_id -> { own, note }, share_state, share_why, ...counts }: state "ok"; "no_fit"; "no_tg" (no man has TwoGun's ownership); "refused" (more than half
  * the men playing lack a figure, too few men hold 800%, or no share and no fallback: why).
  */
-export function applyOwnership(players, games, model, { fallback = null, share = null } = {}) {
+export function applyOwnership(players, games, model, { fallback = null, share = null, spend = null, spendRange = null, constrain = CONSTRAIN } = {}) {
   const byId = new Map(), list = players ?? [];
   if (!model) return { state: "no_fit", byId };
   const out = list.map(outTonight), implied = impliedOf(games);
@@ -122,20 +127,41 @@ export function applyOwnership(players, games, model, { fallback = null, share =
   const liveVals = live.map((r) => (oursOf.has(r) ? BLEND_TG * r.tg + (1 - BLEND_TG) * oursOf.get(r) : r.tg)), above = liveVals.filter((v) => isNum(v) && v > 0).length;
   if (above * CAP < TOTAL) return { state: "refused", byId: new Map(), ...counts, share_state: shareState, why: `only ${above} ${above === 1 ? "man has" : "men have"} an ownership above 0, too few to share ${TOTAL}%` };
   const liveShare = normalize800(liveVals), at = new Map(live.map((r, k) => [r, liveShare[k]]));
-  const shared = kept.map((r) => (r.out ? 0 : at.get(r)));
+  const blended = kept.map((r) => (r.out ? 0 : at.get(r)));
+  // Adam 3:37 PM 12-02 (Q23): then moved the least it can to obey what real lineups force: 800%, the field's average lineup spend (the fit's nights), each position group's bounds
+  // the lead's guard 12-02: only when the blend's implied spend lies inside the range the fit was graded on (spendRange); outside it the blend stands, said at the foot
+  const keptMen = kept.map((r) => ({ salary: r.p.salary, positions: r.p.positions, roster_positions: r.p.roster_positions, out: r.out }));
+  const outside = constrain && spend != null ? outsideRange(impliedSpend(keptMen, blended), spendRange) : null;
+  const c = constrain && !outside ? constrainOwnership(keptMen, blended, { spend }) : null;
+  const shared = c?.converged ? c.own : blended, fitWords = c?.converged ? `fitted to what real lineups hold (${TOTAL}% in all${spend ? `, the field's ${money(spend)} average lineup` : ""})` : `scaled with the slate to ${TOTAL}%`;
   kept.forEach((r, k) => {
-    const note = r.out ? "Out tonight: 0%" : oursOf.has(r) ? `${Math.round(BLEND_TG * 100)}% of TwoGun's ${f1(r.tg)} and ${Math.round((1 - BLEND_TG) * 100)}% of our model's ${f1(oursOf.get(r))}, scaled with the slate to ${TOTAL}%`
-      : `TwoGun's ${f1(r.tg)}, scaled with the slate: ${r.miss.join(" and ")} for him, so our model could not run`;
+    const note = r.out ? "Out tonight: 0%" : oursOf.has(r) ? `${Math.round(BLEND_TG * 100)}% of TwoGun's ${f1(r.tg)} and ${Math.round((1 - BLEND_TG) * 100)}% of our model's ${f1(oursOf.get(r))}, ${fitWords}`
+      : `TwoGun's ${f1(r.tg)}, ${c?.converged ? fitWords : "scaled with the slate"}: ${r.miss.join(" and ")} for him, so our model could not run`;
     byId.set(String(r.p.dk_id), { own: r2(shared[k]), note });
   });
   for (const r of noTg) byId.set(String(r.p.dk_id), { own: null, note: "TwoGun gave no ownership for him, and AB-Own starts from TwoGun's" });
-  return { state: "ok", byId, ...counts, share_state: shareState, share_why: share?.why ?? null, share_used: Boolean(byShare) };
+  const constraint = outside ? { settled: true, skipped: outside, spend, bound: [] } : c ? { settled: c.converged, spend: spend ?? null, bound: c.bound, why: c.why ?? null, no_salary: c.no_salary ?? 0 } : null;
+  return { state: "ok", byId, ...counts, share_state: shareState, share_why: share?.why ?? null, share_used: Boolean(byShare), constraint };
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 /** "2026-11-23" -> "Nov 23". Pure. */
 export const dayWords = (ymd) => { const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(ymd ?? ""); return m ? `${MONTHS[Number(m[1]) - 1]} ${Number(m[2])}` : String(ymd); };
 const men = (n) => `${n} ${n === 1 ? "man" : "men"}`;
+/** The foot's words for the step that fits the blend to what real lineups hold (constrain.js), when it did not settle or ran without the field's spend; "" when it did all it does. Pure. */
+function constraintWords(c, fit = null) {
+  if (!c) return "";
+  if (c.skipped) return `tonight's board implies ${money(c.skipped.implied)} a lineup, outside the ${money(c.skipped.min)}-${money(c.skipped.max)} the fit was graded on, so AB-Own% is not adjusted to the field's spend`;
+  if (!c.settled) return `the step that fits it to what real lineups hold could not settle (${c.why ?? "its bounds could not all be met"}), so it is the model's blend scaled to ${TOTAL}%`;
+  // code review 12-02: what the step could not use, counted (G62)
+  const parts = [];
+  if (c.spend == null) parts.push(fit?.spend_problem ? `the field's average lineup spend could not be used (${fit.spend_problem}), so only 800% and the position bounds were applied` : "the field's average lineup spend is not known on this machine (no contest export was read), so only 800% and the position bounds were applied");
+  const without = fit?.spend?.nights_without?.length ?? 0;
+  if (c.spend != null && without) parts.push(`the field's spend leaves out ${without} night${without === 1 ? "" : "s"} with no usable contest export (${fit.spend.nights_without.map((n) => n.slate).join(", ")})`);
+  if (c.no_salary) parts.push(`${men(c.no_salary)} without a salary held out of the spend step`);
+  return parts.join("; ");
+}
+
 /** The foot's words for the optimal-lineup share this build read (the same in the app and on the site: from the saved share alone, never from whether a run is going). Pure. */
 function shareWords(result) {
   if (result.share_state === "stale") return "the optimal-lineup share is from this board's earlier figures (the app works it out again for the new ones)";
@@ -161,6 +187,6 @@ export function ownFoot(result, read, refit = null) {
   if (result.state === "error") return { line: `AB-Own: blank: it could not be worked out (${result.why})`, warn: true, blank: "AB-Own could not be worked out" };
   const why = Object.entries(result.fell_back_why ?? {}).map(([w, n]) => `${w} ${n}`).join(", ");
   const extra = [result.no_tg ? `${men(result.no_tg)} had no TwoGun ownership, so none is shown` : "",
-    result.no_implied ? `read as no change, as in the fit: no implied points ${result.no_implied}` : "", shareWords(result)].filter(Boolean).map((t) => `; ${t}`).join("");
-  return { line: `AB-Own: ${fitWords}; ${men(result.fell_back)} fell back to TwoGun's${why ? ` (${why})` : ""}${extra}${unread}${after}`, warn: Boolean(unread) || warnRefit || result.share_state === "problem" || result.share_state === "failed", blank: "TwoGun gave no ownership for him" };
+    result.no_implied ? `read as no change, as in the fit: no implied points ${result.no_implied}` : "", shareWords(result), constraintWords(result.constraint, fit)].filter(Boolean).map((t) => `; ${t}`).join("");
+  return { line: `AB-Own: ${fitWords}; ${men(result.fell_back)} fell back to TwoGun's${why ? ` (${why})` : ""}${extra}${unread}${after}`, warn: Boolean(unread) || warnRefit || result.share_state === "problem" || result.share_state === "failed" || result.constraint?.settled === false || Boolean(result.constraint?.skipped) || Boolean(fit.spend_problem), blank: "TwoGun gave no ownership for him" };
 }

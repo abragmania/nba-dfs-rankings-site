@@ -7,7 +7,7 @@ import path from "../../site/shim/path.js";
 import { dataDir } from "../../site/shim/log.js";
 import { FEATURES, FEATURE_SETS } from "./model-core.js";
 
-export const FIT_FORMAT = 2; // 2: the model reads the optimal-lineup share and carries a fallback without it (the lead 12-02)
+export const FIT_FORMAT = 3; // 2: the model reads the optimal-lineup share and carries a fallback without it (the lead 12-02); 3: the field's average lineup spend (Adam 3:37 PM 12-02)
 export const SHARE_FORMAT = 1;
 /** The fit's file under a data folder. */
 export const fitPath = (root = dataDir()) => path.join(root, "cache", "ownership", "fit.json");
@@ -36,7 +36,18 @@ export function checkFit(d) {
   if (!fb || !Array.isArray(fb.features) || fb.features.join(",") !== FEATURE_SETS.base.join(",") || !usableModel(fb, FEATURE_SETS.base.length)) return { problem: "the fit file has no usable model for a board whose optimal-lineup share is not worked out yet" };
   if (!Array.isArray(d.nights) || !d.nights.length || !d.nights.every((x) => typeof x?.slate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x?.date ?? ""))) return { problem: "the fit file lists no nights it was fit on" };
   if (!Number.isInteger(d.failed_count) || d.failed_count < 0) return { problem: "the fit file has no count of the nights it could not read" };
-  return { fit: d };
+  // the field's average lineup spend over the fit's nights (constrain.js), or null when no contest export could be read (then only 800% and the position bounds are applied).
+  // code review 12-02: a spend part that cannot be used never refuses the fit; the fit is read with no spend and the reason (spend_problem), which the foot shows
+  const why = spendProblem(d.spend);
+  return { fit: why ? { ...d, spend: null, spend_problem: why } : d };
+}
+
+/** Why a fit's spend part cannot be used, or null (null itself is fine: no export was read). The lead's guard 12-02 needs the graded range beside it. Pure. */
+export function spendProblem(sp) {
+  if (sp === null || sp === undefined) return null;
+  if (!(sp && isNum(sp.mean) && sp.mean >= 40000 && sp.mean <= 50000 && Number.isInteger(sp.nights) && sp.nights > 0)) return "the fit file's field spend is not a usable figure";
+  if (!(isNum(sp.blend_min) && isNum(sp.blend_max) && sp.blend_min > 0 && sp.blend_min <= sp.blend_max)) return "the fit file has no range of graded spends for the spend step";
+  return null;
 }
 
 /** The fit as saved: { fit }, { none: true } when no fit has been made on this machine, or { problem }. */

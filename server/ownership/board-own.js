@@ -31,7 +31,7 @@ function ownershipOf(players, games, slate, refit) {
     try { state = refit(fit, { share: want }); } catch (e) { state = { failed: `it could not be started (${e.message.slice(0, 120)})` }; error("the ownership refit could not be started", { message: e.message }); }
   }
   let result;
-  try { result = applyOwnership(players, games, fit?.model ?? null, { fallback: fit?.fallback ?? null, share }); } catch (e) {
+  try { result = applyOwnership(players, games, fit?.model ?? null, { fallback: fit?.fallback ?? null, share, spend: fit?.spend?.mean ?? null, spendRange: fit?.spend ? [fit.spend.blend_min, fit.spend.blend_max] : null }); } catch (e) {
     error("our ownership could not be worked out", { slate, message: e.message });
     result = { state: "error", byId: new Map(), why: e.message.slice(0, 160) };
   }
