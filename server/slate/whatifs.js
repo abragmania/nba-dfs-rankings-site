@@ -8,6 +8,7 @@ import fs from "../../site/shim/fs.js";
 import path from "../../site/shim/path.js";
 import { dataDir, warn } from "../../site/shim/log.js";
 import { writeFileAtomic } from "../../site/shim/atomic.js";
+import { BadInputError } from "../lib/bad-input.js";
 import { isNum, isPlain } from "../board/figures.js";
 import { PIN_MAX } from "../board/override-limits.js";
 import { badTypedStamp } from "../board/typed-aside.js";
@@ -22,8 +23,8 @@ const TEAM = /^[A-Z]{2,4}$/;
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
 const FIELDS = ["id", "name", "outs", "names", "starts", "edits", "stamps", "armed", "saved_at", "base"];
 
-export class WhatifsError extends Error {
-  constructor(code, message) { super(message); this.code = code; }
+export class WhatifsError extends BadInputError { // a bad-input error (lib/bad-input.js): a read's catch takes it, a code fault passes through
+  constructor(code, message) { super(message, { code }); }
 }
 
 export const whatifsFile = (slate) => path.join(dataDir(), "slates", slate, "whatifs.json");

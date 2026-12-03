@@ -5,6 +5,7 @@ import fs from "../../site/shim/fs.js";
 import path from "../../site/shim/path.js";
 import { dataDir, warn } from "../../site/shim/log.js";
 import { writeFileAtomic } from "../../site/shim/atomic.js";
+import { throwIfCodeFault } from "../lib/bad-input.js";
 import { slateRefMs, tipMs } from "../board/board-util.js";
 
 /** The copy's file name beside a live file: "scenarios.json" -> "prelock-scenarios.json". */
@@ -27,7 +28,7 @@ export function keepPrelockCopy({ live, copy, lockMs, nowMs, stampKey }) {
 /** The slate's lock in ms from its slate.json, NaN when it cannot be read. */
 export function slateLockMs(slate, root = dataDir()) {
   const ref = slateRefMs(slate);
-  try { const s = JSON.parse(fs.readFileSync(path.join(root, "slates", slate, "slate.json"), "utf8")); return ref === null || typeof s?.lock !== "string" ? NaN : tipMs(s.lock, ref + 6 * 3600e3); } catch { return NaN; }
+  try { const s = JSON.parse(fs.readFileSync(path.join(root, "slates", slate, "slate.json"), "utf8")); return ref === null || typeof s?.lock !== "string" ? NaN : tipMs(s.lock, ref + 6 * 3600e3); } catch (e) { throwIfCodeFault(e); return NaN; } // an unreadable slate.json is no lock time; a fault in tipMs is thrown (lib/bad-input.js)
 }
 
 /** Before a write of the slate's `name` (scenarios.json, overrides.json, stamped updated_at): keeps prelock-<name>. A copy that cannot be kept is logged, never a stop to the write. */

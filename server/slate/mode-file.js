@@ -8,6 +8,7 @@
 import fs from "../../site/shim/fs.js";
 import path from "../../site/shim/path.js";
 import { writeFileAtomic } from "../../site/shim/atomic.js";
+import { throwIfCodeFault } from "../lib/bad-input.js";
 
 export const MODES = Object.freeze(["Cash", "GPP"]);
 const plain = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -37,7 +38,7 @@ export function readModeFile(file, rel, parse) {
       if (split && one === undefined) { out[m] = { fields: parse(null), saved_at: null, carried: false, replaced: null }; continue; }
       if (!plain(one)) throw new Error(`"${m}" is not an object`);
       out[m] = { fields: parse(one), saved_at: typeof one.saved_at === "string" ? one.saved_at : null, carried: split ? one.carried === true : true, replaced: split && plain(one.replaced) ? one.replaced : null };
-    } catch (e) { out[m] = { unreadable: `${rel}${split ? ` (${m})` : ""}: ${e.message}` }; }
+    } catch (e) { out[m] = { unreadable: `${rel}${split ? ` (${m})` : ""}: ${throwIfCodeFault(e).message}` }; } // a mode's part that fails its check is named; a fault in our code is thrown (lib/bad-input.js)
   }
   return out;
 }

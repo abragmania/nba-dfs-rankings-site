@@ -7,6 +7,7 @@
 import fs from "../../site/shim/fs.js";
 import path from "../../site/shim/path.js";
 import { dataDir, warn } from "../../site/shim/log.js";
+import { throwIfCodeFault } from "../lib/bad-input.js";
 import { nameKey } from "../lib/names.js";
 import { isNum, isPlain } from "../board/figures.js";
 import { outsOf, keyOf } from "../board/console-engine.js";
@@ -49,13 +50,13 @@ export function hisCalls(slate) {
       const flips = S.pins[keyOf(S.outs)]?.r, at = newsFlipTimes(rec?.news, flips);
       for (const [id, role] of Object.entries(newsFlips(rec?.news, flips))) newsRoles.set(id, { role, at: at[id] ?? null });
     }
-  } catch (e) { problems.push(`scenarios.json: ${e.message}`); warn("his-marks: scenarios unreadable", { slate, message: e.message }); }
+  } catch (e) { throwIfCodeFault(e); problems.push(`scenarios.json: ${e.message}`); warn("his-marks: scenarios unreadable", { slate, message: e.message }); }
   try {
     for (const rec of Object.values(minutesEdits(slate))) {
       for (const id of rec?.in ?? []) ins.add(String(id));
       for (const id of rec?.out ?? []) outs.add(String(id));
     }
-  } catch (e) { problems.push(e.message); warn("his-marks: minutes edits unreadable", { slate, message: e.message }); }
+  } catch (e) { throwIfCodeFault(e); problems.push(e.message); warn("his-marks: minutes edits unreadable", { slate, message: e.message }); }
   for (const id of outs) ins.delete(id); // a man marked both ways: his Out stands
   return { ins, outs, newsRoles, problems };
 }
@@ -91,7 +92,7 @@ function rowIdentities(data) {
     const men = new Map(row.players.filter((p) => isPlain(p) && p.id != null).map((p) => [String(p.id), identityOf(p)]));
     rowCache.set(file, { mtime, men });
     return men;
-  } catch (e) { return { why: rowReadWhy(e) }; } // one plain line, no file path (R17)
+  } catch (e) { throwIfCodeFault(e); return { why: rowReadWhy(e) }; } // one plain line, no file path (R17); a fault in identityOf is thrown, never a row not read (lib/bad-input.js)
 }
 
 /** Why the board row saved with the slate's pull could not be read, in one plain line: not here (a pull or publish still arriving), or the error's code. Pure. */
@@ -170,7 +171,7 @@ export function applyHis(slate, data) {
   const joinedIds = new Map(data.players.filter((p) => p.out_pool).map((p) => [xId(p.name), String(p.dk_id)])); // a console mark made on an Out-list man before he joined the pool carries his "x-name" id
   if (joinedIds.size) { for (const k of ["ins", "outs"]) calls[k] = new Set([...calls[k]].map((id) => joinedIds.get(id) ?? id)); for (const id of calls.outs) calls.ins.delete(id); calls.newsRoles = new Map([...calls.newsRoles].map(([id, r]) => [joinedIds.get(id) ?? id, r])); }
   let typed = [];
-  try { const his = hisNumbers(readOverrides(slate)); typed = [...new Set([...his.proj, ...his.own])]; } catch (e) { warn("his-marks: overrides unreadable", { slate, message: e.message }); }
+  try { const his = hisNumbers(readOverrides(slate)); typed = [...new Set([...his.proj, ...his.own])]; } catch (e) { throwIfCodeFault(e); warn("his-marks: overrides unreadable", { slate, message: e.message }); }
   const wantIn = [...calls.ins].filter((id) => !onSlate.has(id)), wantTyped = typed.filter((id) => !onSlate.has(id) && !calls.ins.has(id));
   if (!calls.ins.size && !calls.outs.size && !calls.newsRoles.size && !wantTyped.length && !problems.length) return data;
   const news = (id) => (calls.newsRoles.has(id) ? { news_role: calls.newsRoles.get(id).role, news_role_at: calls.newsRoles.get(id).at } : null); // the board's engine reads it over his older standing mark (personal-view.js planInputs); its time judges his typed minutes (typed-aside.js)

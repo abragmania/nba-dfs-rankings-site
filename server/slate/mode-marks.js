@@ -14,6 +14,7 @@
 import fs from "../../site/shim/fs.js";
 import path from "../../site/shim/path.js";
 import { BUMP_MAX_STEPS } from "../board/override-limits.js";
+import { throwIfCodeFault } from "../lib/bad-input.js";
 
 export const MARK_MODES = Object.freeze(["Cash", "GPP"]);
 const OWN = "Cash"; // the one mode with an entry of its own; GPP's set is the top level
@@ -45,7 +46,7 @@ export function badModes(modes) {
 /** The stored `modes` (already past badModes) read: { Cash?: { bump, stars, replaced? } | { unreadable: why, raw } }. */
 export function readModes(modes) {
   if (!modes || !Object.hasOwn(modes, OWN)) return {};
-  try { return { [OWN]: parseMarks(modes[OWN]) }; } catch (e) { return { [OWN]: { unreadable: `the ${OWN} part ${e.message}`, raw: modes[OWN] } }; }
+  try { return { [OWN]: parseMarks(modes[OWN]) }; } catch (e) { return { [OWN]: { unreadable: `the ${OWN} part ${throwIfCodeFault(e).message}`, raw: modes[OWN] } }; } // a part that fails its check is named; a code fault is thrown (lib/bad-input.js)
 }
 
 /** The `modes` as written: a readable Cash entry checked again (a bad one throws, code OVERRIDES_INVALID), an unreadable one as it was stored. */
@@ -73,7 +74,7 @@ export function marksOf(o, mode) {
   if (mode === OWN && split) {
     const e = o.modes[OWN];
     let why = e?.unreadable ?? null, own = null;
-    if (!why) { try { own = parseMarks(e); } catch (err) { why = `the ${OWN} part ${err.message}`; } }
+    if (!why) { try { own = parseMarks(e); } catch (err) { why = `the ${OWN} part ${throwIfCodeFault(err).message}`; } }
     if (why) throw coded("OVERRIDES_UNREADABLE", `This slate's ${OWN} thumbs and stars could not be read (${why}), so nothing that needs them was worked out. A thumb or star change in ${OWN} starts them again; the old file is kept in the slate's history folder first.`);
     return { bump: own.bump, stars: own.stars, carried: false };
   }

@@ -4,6 +4,7 @@ import fs from "../../site/shim/fs.js";
 import path from "../../site/shim/path.js";
 import { dataDir } from "../../site/shim/log.js";
 import { writeFileAtomic } from "../../site/shim/atomic.js";
+import { BadInputError, asBadInput } from "../lib/bad-input.js";
 import { SLOTS, checkLineup, setKey, arrangeForLateSwap } from "../board/slots.js";
 import { slateRefMs } from "../board/board-util.js";
 import { noNamesOk, noOf, NO_NAMES_RULE } from "../board/recent-builds.js";
@@ -19,8 +20,9 @@ export const dataRoot = dataDir;
 const slateFile = (slate) => path.join(dataRoot(), "slates", slate, "slate.json");
 const picksFile = (slate) => path.join(dataRoot(), "cache", "picks", `${slate}.json`);
 
+/** A JSON file: an unreadable file or bad JSON is bad input (lib/bad-input.js), with the same message and code as before, so its readers' catches take only that. */
 function readJson(file) {
-  return JSON.parse(fs.readFileSync(file, "utf8"));
+  return asBadInput(path.basename(file), () => JSON.parse(fs.readFileSync(file, "utf8")));
 }
 
 /** The manifest's slate lines, newest name first. A missing manifest is an empty list; an unreadable one throws. */
@@ -28,7 +30,7 @@ export function listSlates() {
   const file = path.join(dataRoot(), "slates", "manifest.json");
   if (!fs.existsSync(file)) return [];
   const manifest = readJson(file);
-  if (!manifest || !Array.isArray(manifest.slates)) throw new Error("manifest.json has no slates list");
+  if (!manifest || !Array.isArray(manifest.slates)) throw new BadInputError("manifest.json has no slates list", { source: "manifest.json" });
   return [...manifest.slates].sort((a, b) => String(b.slate).localeCompare(String(a.slate)));
 }
 

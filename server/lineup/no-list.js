@@ -10,6 +10,7 @@ import fs from "../../site/shim/fs.js";
 import path from "../../site/shim/path.js";
 import { dataRoot } from "../slate/store.js";
 import { writeFileAtomic } from "../../site/shim/atomic.js";
+import { throwIfCodeFault } from "../lib/bad-input.js";
 import { laterThan, badBase } from "../slate/mode-file.js";
 import { refuseCrossSiteRead } from "../lib/origin.js";
 import { countLimits } from "./exposure.js";
@@ -58,7 +59,7 @@ export function readAllNo(slate, slateData) {
       out.bases[kind] = r.saved_at ?? null; // each kind file's saved_at: the page sends it back as `base` (saveNo; 11-13 audit, state 3)
       out.dropped.push(...r.dropped);
       if (r.saved_at && (!out.saved_at || r.saved_at > out.saved_at)) out.saved_at = r.saved_at;
-    } catch (e) { out.unreadable[kind] = `The ${kind === "late" ? "late swap " : ""}NO list could not be read: ${e.message}`; }
+    } catch (e) { throwIfCodeFault(e); out.unreadable[kind] =`The ${kind === "late" ? "late swap " : ""}NO list could not be read: ${e.message}`; }
   }
   return out;
 }
@@ -87,7 +88,7 @@ export function checkNoBody(body, slateData) {
 export function saveNo(slate, slateData, mode, ids, base = undefined) { // base: the kind file's saved_at as the page last saw it; another page's save since throws CHANGED_ELSEWHERE, nothing written (11-13 audit, state 3)
   const kind = kindOf(mode), lists = KINDS[kind].lists;
   let cur, replaced = null;
-  try { cur = readNoKind(slate, slateData, kind); } catch (e) { cur = emptyOf(kind); replaced = e.message; }
+  try { cur = readNoKind(slate, slateData, kind); } catch (e) { throwIfCodeFault(e); cur = emptyOf(kind); replaced = e.message; } // a code fault never replaces his list as if it were damaged
   if (base !== undefined && replaced) throw Object.assign(new Error(`The NO list could not be read (${replaced}), so a change made on a copy of it was not written; reset it from the red chip.`), { code: "NO_UNREADABLE" }); // only a save with no base (the reset) replaces it (review of 11-21, finding 7)
   if (base !== undefined && base !== (cur.saved_at ?? null)) throw Object.assign(new Error("The NO list was saved from another page since this one read it."), { code: "CHANGED_ELSEWHERE" });
   const next = Object.fromEntries(lists.map((m) => [m, m === mode ? ids : cur[m]]));

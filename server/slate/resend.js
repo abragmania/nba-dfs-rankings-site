@@ -7,6 +7,7 @@
 import fs from "../../site/shim/fs.js";
 import path from "../../site/shim/path.js";
 import { dataDir, warn } from "../../site/shim/log.js";
+import { throwIfCodeFault } from "../lib/bad-input.js"; // a file that cannot be read is warned; a fault in our code is thrown
 import { writeFileAtomic } from "../../site/shim/atomic.js";
 import { buildInputs } from "../../site/shim/app-only.js";
 import { openTeams } from "./slate-times.js";
@@ -27,7 +28,7 @@ export const openAfterLock = (inputs) => (inputs?.locked === true ? new Set(Arra
 /** The slate's teams still to tip at atMs from its slate.json (slate-times.js openTeams), or null when the file cannot be read (the inputs' own answer then stands). */
 function openAt(slate, atMs) {
   let sd = null;
-  try { sd = readSlate(slate); } catch (e) { warn("resend: the slate file could not be read for the tip check at the write", { slate, error: e.message }); }
+  try { sd = readSlate(slate); } catch (e) { throwIfCodeFault(e); warn("resend: the slate file could not be read for the tip check at the write", { slate, error: e.message }); }
   return sd ? new Set(openTeams(slate, sd, atMs)) : null;
 }
 
@@ -123,7 +124,7 @@ export function sendHeld({ slate, inputs, model, file, overrides, players, extra
 export function recordBlocked(slate, why, { nowMs, usage = null, pull = null, missing = [], stored = [] } = {}) {
   if (why === LOCKED_WHY) return null;
   let file;
-  try { file = readScenarios(slate); } catch (e) { warn("resend: the scenarios file could not be read for the record", { slate, error: e.message }); return null; }
+  try { file = readScenarios(slate); } catch (e) { throwIfCodeFault(e); warn("resend: the scenarios file could not be read for the record", { slate, error: e.message }); return null; }
   const teams = [...heldTeams(file)].sort();
   if (!teams.length) return null;
   const rec = { at: new Date(nowMs ?? Date.now()).toISOString(), pull, status: "blocked", why, teams, sent: 0, usage_state: usage?.state ?? null, usage_message: usage?.message ?? null, missing, stored, base_note: null };

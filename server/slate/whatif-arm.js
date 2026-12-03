@@ -11,6 +11,7 @@ import { readWhatifs, teamWhatifs, readStatus, writeStatus } from "./whatifs.js"
 import { readSlate } from "./store.js";
 import { buildInputs } from "../../site/shim/app-only.js";
 import { readScenarios } from "./scenarios.js";
+import { throwIfCodeFault } from "../lib/bad-input.js"; // a what-ifs or scenarios file that cannot be read is named; a fault in our code is thrown
 import { readOverrides } from "./overrides.js";
 import { basePlayers } from "./base-players.js";
 import { withOurProjection } from "../../site/shim/app-only.js";
@@ -43,7 +44,7 @@ function judgeTeam(code, saved, { inputs, model, records, atIso, usageReady, jud
  */
 export function armWhatifs({ slate, inputs, model, records = {}, nowMs, usageReady = true, read = readWhatifs, judge = teamVerdicts }) {
   let doc;
-  try { doc = read(slate); } catch (e) { return { teams: [], notes: [`what-ifs not checked: ${e.message}`], failed: e.message, commit: () => false }; }
+  try { doc = read(slate); } catch (e) { throwIfCodeFault(e); return { teams: [], notes: [`what-ifs not checked: ${e.message}`], failed: e.message, commit: () => false }; }
   const atIso = new Date(nowMs).toISOString(), was = readStatus(slate), words = {}, teams = [], notes = [];
   const codes = [...new Set([...Object.keys(doc.teams), ...Object.entries(model.ST).filter(([, S]) => S.whatif_used).map(([c]) => c)])].sort();
   for (const code of codes) {
@@ -70,7 +71,7 @@ export function armWhatifs({ slate, inputs, model, records = {}, nowMs, usageRea
 /** The what-ifs in use on the slate's teams, for a waiting note (round 2, finding 5): "; in use, its numbers stay on the board until the table loads: ORL If Wagner sits", or why they could not be read. */
 function inUseWords(slate) {
   let teams;
-  try { teams = readScenarios(slate).teams; } catch (e) { return `; the what-ifs in use could not be read (${e.message})`; }
+  try { teams = readScenarios(slate).teams; } catch (e) { throwIfCodeFault(e); return `; the what-ifs in use could not be read (${e.message})`; }
   const on = Object.entries(teams).filter(([, rec]) => rec?.whatif_used).map(([t, rec]) => `${t} ${rec.whatif_used.name}`);
   return on.length ? `; in use, ${on.length === 1 ? "its numbers stay" : "their numbers stay"} on the board until the table loads: ${on.join(", ")}` : "";
 }

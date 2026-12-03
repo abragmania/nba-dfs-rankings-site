@@ -10,10 +10,12 @@ import { writeFileAtomic } from "../../site/shim/atomic.js";
 import { refuseCrossSiteRead, refuseNonJsonPost } from "../lib/origin.js";
 import { badChart } from "../board/depth-chart.js";
 import { slateRefMs, tipMs } from "../board/board-util.js";
+import { BadInputError, badInputOnly, outsideOnly } from "../lib/bad-input.js";
 
 const TEAM = /^[A-Z]{2,4}$/;
-export class DepthError extends Error {
-  constructor(code, message) { super(message); this.code = code; }
+/** A named refusal of the depth store; a bad-input error (lib/bad-input.js), so a read's catch takes it and a code fault passes through. */
+export class DepthError extends BadInputError {
+  constructor(code, message) { super(message, { code }); }
 }
 
 export const depthDir = (root = dataDir()) => path.join(root, "depth");
@@ -78,7 +80,7 @@ export function readSlateCharts(slate, teams, { lock = null, nowMs = Date.now(),
       const own = readChartFile(t, slateChartFile(slate, t, root));
       if (own) charts[t] = own; else problems[t] = NO_COPY;
     } catch (e) {
-      problems[t] = e.message;
+      problems[t] = badInputOnly(e).message; // a bad chart file is named for its team; a fault in our code is thrown (lib/bad-input.js)
     }
   }
   return { charts, problems, lock_problem: state.problem };
@@ -107,7 +109,7 @@ export function freezeSlateCharts(slate, teams, { lock, nowMs = Date.now(), root
         removed.push(t);
       }
     } catch (e) {
-      problems[t] = e.message;
+      problems[t] = outsideOnly(e).message; // a bad chart or a failed write is named; a fault in our code is thrown (lib/bad-input.js)
     }
   }
   return { written, removed, problems, locked: false, lock_problem: null };
@@ -142,7 +144,7 @@ function refreshOpenSlates(team, chart, nowMs, root) {
       writeFileAtomic(slateChartFile(slate, team, root), JSON.stringify(chart, null, 1) + "\n");
       refreshed.push(slate);
     } catch (e) {
-      problems.push(`${slate}: ${e.message}`); // a failed copy write is always named, whatever its code
+      problems.push(`${slate}: ${outsideOnly(e).message}`); // a failed copy write is always named, whatever its code; a fault in our code is thrown (lib/bad-input.js)
     }
   }
   return { refreshed, problems };

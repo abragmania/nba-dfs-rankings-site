@@ -9,6 +9,7 @@ import { readFit, readShare, shareRetryDue } from "./fit-file.js";
 import { applyOwnership, ownFoot, sharePool, pickShare, asMainOwn, tgOwnOf, tgWeightOf } from "./live.js";
 import { FEATURES } from "./model-core.js";
 import { error } from "../../site/shim/log.js";
+import { throwIfCodeFault } from "../lib/bad-input.js"; // the share read names a file it cannot use; a fault in our code is thrown, never a share not read
 
 const NEEDS_OPT = FEATURES.includes("opt_share");
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
@@ -24,7 +25,7 @@ function ownershipOf(players, games, slate, refit) {
       share = pickShare(readShare(slate), pool);
       // a run that failed for these figures is not run again (its note stands), unless it was a time limit, a stopped thread or a failed save and the note is 10 minutes old (round 2)
       if (share.state !== "fresh" && (share.state !== "failed" || shareRetryDue(share.note, Date.now())) && pool.men.length) want = { slate, key: pool.key, men: pool.men };
-    } catch (e) { share = { state: "problem", byId: null, why: `the optimal-lineup share could not be read (${e.message.slice(0, 120)})` }; error("the optimal-lineup share could not be read", { slate, message: e.message }); }
+    } catch (e) { throwIfCodeFault(e); share = { state: "problem", byId: null, why: `the optimal-lineup share could not be read (${e.message.slice(0, 120)})` }; error("the optimal-lineup share could not be read", { slate, message: e.message }); }
   }
   let state = null;
   if (refit) {

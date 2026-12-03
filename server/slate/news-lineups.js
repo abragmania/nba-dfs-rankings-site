@@ -6,6 +6,7 @@ import { dataRoot, readSlateAsBuilt } from "./store.js";
 import { nameKey, soleNear } from "../lib/names.js";
 import { readLook } from "./lineup-look.js";
 import { warn } from "../../site/shim/log.js";
+import { throwIfCodeFault } from "../lib/bad-input.js";
 import { withCardStatus } from "../board/news-claims.js";
 import { readOverrides, hisNumbers } from "./overrides.js";
 import { readScenarios, heldTeams } from "./scenarios.js";
@@ -23,7 +24,7 @@ export function cardContext(slate, local) {
     try {
       const o = readOverrides(slate), sent = new Set(o.auto?.min ?? []);
       ctx.typed = new Set([...hisNumbers(o).proj, ...Object.keys(o.min ?? {}).filter((id) => !sent.has(id))]); // a board number he typed, or a minutes number no send of news or the engine wrote
-    } catch (e) { problem(`the overrides could not be read (${e.message?.slice(0, 80)}), so his typed numbers are not checked`); }
+    } catch (e) { throwIfCodeFault(e); problem(`the overrides could not be read (${e.message?.slice(0, 80)}), so his typed numbers are not checked`); }
     try { // his console work on a team he has applied: minutes or DK/min he typed and men he marked S, on the scenario the team is on (Adam 11-13: a Doubtful man's typed minutes stand)
       const file = readScenarios(slate), held = heldTeams(file);
       for (const [team, rec] of Object.entries(file.teams ?? {})) {
@@ -31,7 +32,7 @@ export function cardContext(slate, local) {
         const mine = (rec?.pins ?? {})[keyOf(outsOf(rec?.on ?? rec?.tonight ?? ""))] ?? {};
         for (const id of [...Object.keys(mine.m ?? {}), ...Object.keys(mine.d ?? {}), ...Object.keys(mine.r ?? {}).filter((i) => mine.r[i] === "starter")]) ctx.typed.add(String(id));
       }
-    } catch (e) { problem(`the console work could not be read (${e.message?.slice(0, 80)}), so his typed minutes and S marks are not checked`); }
+    } catch (e) { throwIfCodeFault(e); problem(`the console work could not be read (${e.message?.slice(0, 80)}), so his typed minutes and S marks are not checked`); }
   }
   return ctx;
 }
@@ -93,7 +94,7 @@ export function readNewsLineups(slate, { look: withLook = true, cards = true, ca
       if (Array.isArray(f?.finds)) { latest.found_by_check = f.finds; if (f.last_check) latest.last_check = f.last_check; } else latest.found_unreadable = "lineup-finds.json has no finds list";
     } catch (e) { if (e.code !== "ENOENT") latest.found_unreadable = `lineup-finds.json could not be read (${e.name})`; }
     let built = null, poolProblem = null;
-    try { built = readSlateAsBuilt(slate); } catch (e) { poolProblem = `the slate file could not be read (${e.name}), so the Out-list men who joined the pool are not tied to the lineup read`; warn(`lineup read: ${poolProblem}`, { slate }); } // G62: said at the foot of the News tab
+    try { built = readSlateAsBuilt(slate); } catch (e) { throwIfCodeFault(e); poolProblem = `the slate file could not be read (${e.name}), so the Out-list men who joined the pool are not tied to the lineup read`; warn(`lineup read: ${poolProblem}`, { slate }); } // G62: said at the foot of the News tab
     latest = withPoolIds(latest, built?.players);
     const look = withLook && !latest.prelock_copy ? readLook(slate, dataRoot()) : {}; // the copy kept before lock takes no later look
     if (Object.keys(look).length || latest.look === undefined) latest.look = look; // the site has no cache file: the look baked into the copy stands
@@ -103,6 +104,7 @@ export function readNewsLineups(slate, { look: withLook = true, cards = true, ca
     if (ctx.problems.length || poolProblem) out.card_status_problems = [...ctx.problems, ...(poolProblem ? [poolProblem] : [])];
     return { state: "ok", latest: out };
   } catch (e) {
+    throwIfCodeFault(e); // a file that cannot be read or parsed is unreadable, named; a fault in our code stops the read, never reads as no lineup news (lib/bad-input.js)
     return { state: "unreadable", why: `latest.json could not be read (${e.name})` };
   }
 }

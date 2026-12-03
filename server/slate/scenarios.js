@@ -5,6 +5,7 @@ import fs from "../../site/shim/fs.js";
 import path from "../../site/shim/path.js";
 import { dataDir } from "../../site/shim/log.js";
 import { writeFileAtomic } from "../../site/shim/atomic.js";
+import { BadInputError } from "../lib/bad-input.js";
 import { keepSlatePrelock } from "./prelock-copy.js";
 import { PIN_MAX, SHARE_MAX, COMBO_MAX } from "../board/override-limits.js";
 import { EMPTY_RECORD, isNum, isPlain } from "../board/figures.js";
@@ -45,8 +46,8 @@ function badStamps(st) {
   return null;
 }
 
-export class ScenariosError extends Error {
-  constructor(code, message) { super(message); this.code = code; }
+export class ScenariosError extends BadInputError { // a bad-input error (lib/bad-input.js): a read's catch takes it, a code fault passes through
+  constructor(code, message) { super(message, { code }); }
 }
 
 export const validKey = (k) => k === "" || (typeof k === "string" && k.length <= 400 && k.split("+").every((id) => ID.test(id)));

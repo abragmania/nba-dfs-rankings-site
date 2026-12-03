@@ -8,6 +8,7 @@
 import fs from "../../site/shim/fs.js";
 import path from "../../site/shim/path.js";
 import { dataDir, warn } from "../../site/shim/log.js";
+import { throwIfCodeFault } from "../lib/bad-input.js";
 import { isNum } from "../board/figures.js";
 
 export const OWN_MINUTES_FORMAT = "nba-own-minutes/4"; // 4 (11-25): each man's figure is the minutes blend, with each model's figure (models, blend_used); a format-3 record (the engine alone) still reads
@@ -52,6 +53,7 @@ export function withOurMinutes(slate, slateData) {
     const gaps = recordGaps(doc);
     return { ...base, ...(gaps ? { min_ours_problem: gaps } : {}), players: (slateData.players ?? []).map((p) => ({ ...p, ...ourFigure(by.get(String(p.dk_id)), doc, p.team) })) };
   } catch (e) {
+    throwIfCodeFault(e); // a record that cannot be read is said; a fault in our code is thrown, never an Ours column left blank (lib/bad-input.js)
     warn(`board our minutes: ${e.message}`, { slate });
     // A record that cannot be read is a problem (the board lists it under Data warnings); a record not made yet is only quiet.
     return { ...blank("our own minutes could not be read for this slate"), min_ours_problem: `Our own minutes (the Ours column) could not be read for this slate: ${e.message}` };

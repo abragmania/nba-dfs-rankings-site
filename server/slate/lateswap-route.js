@@ -18,6 +18,7 @@
 // overlapping POSTs each apply onto the other's saved result. Every answer carries ms, the time the server spent on it.
 import { refuseCrossSiteRead } from "../lib/origin.js";
 import { error } from "../../site/shim/log.js";
+import { throwIfCodeFault } from "../lib/bad-input.js"; // a kept upload that cannot be read is logged and shown blank; a fault in our code is thrown (lib/bad-input.js)
 import { SLATE_NAME, readLineups, readSlate, readPicks } from "./store.js";
 import { hisProblem } from "./out-pool.js";
 import { readSaved, writeSaved, saveUpload, saveExport, listUploads, readUpload } from "./lateswap-store.js";
@@ -63,7 +64,7 @@ function slateNow(res, ctx, name, slateData) {
 /** The kept uploads for the Upload screen: entries, the spots that file's lineups would make (the engine's own proposal), and a note. */
 const uploadsView = (slate) => listUploads(slate).slice(0, 8).map((u) => {
   let entries = null, spots = [];
-  try { const r = readEntries(readUpload(slate, u.file)); entries = r.ok ? r.entries.length : null; spots = r.ok ? [...new Set(suggestShell(r.entries, Object.fromEntries(r.entries.map((e) => [e.entryId, null]))).pairs.map((p) => p[1]))] : []; } catch (e) { error("kept upload unreadable", { slate, file: u.file, message: e.message }); }
+  try { const r = readEntries(readUpload(slate, u.file)); entries = r.ok ? r.entries.length : null; spots = r.ok ? [...new Set(suggestShell(r.entries, Object.fromEntries(r.entries.map((e) => [e.entryId, null]))).pairs.map((p) => p[1]))] : []; } catch (e) { throwIfCodeFault(e); error("kept upload unreadable", { slate, file: u.file, message: e.message }); }
   return { ...u, entries, spots };
 });
 

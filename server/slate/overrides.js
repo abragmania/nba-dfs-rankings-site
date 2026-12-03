@@ -18,6 +18,7 @@ import fs from "../../site/shim/fs.js";
 import path from "../../site/shim/path.js";
 import { dataDir } from "../../site/shim/log.js";
 import { writeFileAtomic } from "../../site/shim/atomic.js";
+import { BadInputError } from "../lib/bad-input.js";
 import { keepSlatePrelock } from "./prelock-copy.js";
 import { BUMP_STEP_PCT, BUMP_MAX_STEPS, PROJ_MAX, OWN_MAX } from "../board/override-limits.js";
 import { isNum, isPlain, round2, projAside, outFor } from "../board/figures.js";
@@ -35,10 +36,9 @@ const SECTIONS = ["proj", "own", "bump", "stars"];
 const MINUTES_MAX = 240;
 
 /** An overrides error: code OVERRIDES_UNREADABLE (the file), OVERRIDES_INVALID (a value) or BUMP_NO_PROJECTION (a bump with nothing to scale). */
-export class OverridesError extends Error {
+export class OverridesError extends BadInputError { // a bad-input error (lib/bad-input.js): a read's catch takes it, a code fault passes through
   constructor(code, message) {
-    super(message);
-    this.code = code;
+    super(message, { code });
   }
 }
 
