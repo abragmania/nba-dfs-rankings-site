@@ -183,6 +183,7 @@ async function load(c, name) {
   if (c.slate !== name) keepDropped(c, c.slate, c.pending); // his changes on the slate left that have not reached its board go when it is opened again (round 2, item 2)
   Object.assign(c, { slate: name, loadError: null, model: null, newsRead: null, usageTries: 0, saveErrs: {}, saveNotes: {}, replayNotes: {}, lockNotes: {}, replays: {}, sync: { state: "ok", at: null, seq: c.sendSeq ?? 0 }, touched: new Set(), pending: new Set(), readFail: null, inputsAt: null }); // another slate: nothing changed on it yet; the send count goes on (console-auto.js)
   c.E("app").innerHTML = `<div class="fatalc dimc">Loading ${esc(name)}...</div>`;
+  c.chartRead = c.chartSaved; // a load reads the inputs whole: no chart save of this page is ahead of it (console-auto.js chartAhead)
   try {
     const out = await c.api(`/api/slate/${encodeURIComponent(name)}/console`);
     if (name !== c.slate) return;
@@ -220,13 +221,15 @@ const readFailMsg = (why) => `The console could not read the new inputs, so the 
  * send finds a newer pull, and when the board's check sees a new pull, position read or Ours minutes record (pull-moves.js pullStamp, console onPull). A failed read keeps the last good chart, says so
  * at the page's foot (readFootHtml) and tries again after READ_RETRY_MS, one timer at a time.
  */
-async function refresh(c) {
+async function refresh(c, { players = false } = {}) {
   const name = c.slate;
   try {
     await c.saveQueue; // his own saves have landed, so what the server holds is comparable
-    const gen = c.saveGen;
-    const out = await c.api(`/api/slate/${encodeURIComponent(name)}/console`);
+    const gen = c.saveGen, chartAt = c.chartSaved; // the chart saves this read sees (console-auto.js chartAhead)
+    const out = await c.api(`/api/slate/${encodeURIComponent(name)}/console${players ? "?players=1" : ""}`); // players: the board's rows too, after his own chart move (Adam 12-02)
     if (name !== c.slate || !c.model) return;
+    c.chartRead = chartAt;
+    if (Array.isArray(out.players)) c.onPlayers(out.players); // the board shows his chart move or role mark now, before the send's own preview
     await readNews(c);
     await readWhatifs(c); // never rejects
     if (name !== c.slate || !c.model) return;
@@ -422,7 +425,7 @@ export function createConsole({ el, api, toast, colourOf, onPlayers, onWork, new
     readOnly: typeof document !== "undefined" && document.documentElement?.classList?.contains("is-site") === true, // the public site: the depth chart is read-only (its routes are the app's only)
   };
   c.api = noteSaves(c, api); // a chart save's notes go to the team's foot
-  c.auto = createAutoApply(c, { refreshInputs: () => refresh(c), onState: () => { if (c.on) render(c); else c.onWork?.(); } }); // the board shows the send's state too
+  c.auto = createAutoApply(c, { refreshInputs: (o) => refresh(c, o), onState: () => { if (c.on) render(c); else c.onWork?.(); } }); // the board shows the send's state too
   c.restoreRow = (team, id) => restoreRow(c, team, id); // the player card's restore of a Minutes-page number (console-card.js restoreCard)
   // A save the server refused as CHANGED_ELSEWHERE (console-moves.js saveDirty): read the disk's work now, which this page takes for that team, and save what is still its own.
   c.onConflict = () => { clearTimeout(c.conflictTimer); c.conflictTimer = setTimeout(async () => { await refresh(c); saveDirty(c); }, 0); };

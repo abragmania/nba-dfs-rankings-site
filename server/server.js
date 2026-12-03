@@ -20,7 +20,7 @@ import { OPTIMIZE_CEILING_MS, ANSWER_START_MS, ANSWER_KEEPALIVE_MS } from "./lin
 import { handleOptimize, handleBuildProgress, handleBuildStop } from "./lineup/build-route.js";
 import { handleNo } from "./lineup/no-list.js";
 import { send, fail, readJson, openSlate } from "./slate/http-helpers.js";
-import { mergedFor, effectivePlayers, withOurs, marksFoot } from "./slate/effective-players.js";
+import { mergedFor, effectivePlayers, effectiveRows, withOurs, marksFoot } from "./slate/effective-players.js";
 
 export { LATE_ONE_GAME_NOTE } from "./lineup/build-route.js";
 export { mergedFor } from "./slate/effective-players.js";
@@ -374,7 +374,8 @@ async function route(req, res, opts) {
   const depth = depthHandler(p); // the saved depth charts (slate/depth-store.js)
   if (depth) return depth.handler(req, res, depth.team, { send, fail, readJson, now: opts.now, syncBusy: () => syncBusyNow(opts) });
   const cons = consoleHandler(p); // the scenario console (slate/console-route.js)
-  if (cons) return cons.handler(req, res, safeDecode(cons.encodedSlate), { send, fail, readJson, openSlate, syncBusy: () => syncBusyNow(opts), usageTable: opts.usageTable, benchPlus: consoleBenchPlus, now: opts.now, effectivePlayers: (res, slate, slateData) => effectivePlayers(res, slate, slateData, opts), ourPlayers: (slate, slateData) => withOurs(slate, slateData, opts), sendAfterSave: opts.sendAfterSave === true });
+  if (cons) return cons.handler(req, res, safeDecode(cons.encodedSlate), { send, fail, readJson, openSlate, syncBusy: () => syncBusyNow(opts), usageTable: opts.usageTable, benchPlus: consoleBenchPlus, now: opts.now, effectivePlayers: (res, slate, slateData) => effectivePlayers(res, slate, slateData, opts), ourPlayers: (slate, slateData, read) => withOurs(slate, slateData, opts, read), sendAfterSave: opts.sendAfterSave === true,
+    mergedPlayers: (res, slate, ours) => effectivePlayers(res, slate, ours), effectiveRows: (slate, ours) => effectiveRows(slate, ours) }); // ours: withOurs' answer this request already made (one engine read per Console request, Adam 12-02), the overrides merged onto it as builtSlate does
   const wif = whatifHandler(p); // the Scenario tab's saved what-ifs, and the send right after each of his writes (slate/whatif-route.js; Adam 11-19 and 1:37 PM 11-20)
   if (wif) return wif.handler(req, res, safeDecode(wif.encodedSlate), { send, fail, readJson, openSlate, syncBusy: () => syncBusyNow(opts), usageTable: opts.usageTable, ourPlayers: (slate, slateData) => withOurs(slate, slateData, opts), now: opts.now });
   const lsw = lateswapHandler(p); // the Late swap screen (slate/lateswap-route.js)

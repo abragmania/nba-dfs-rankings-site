@@ -46,16 +46,26 @@ export function badSeen(seen, one) {
 const movedTeams = (seen, file) => Object.entries(seen ?? {}).filter(([t, s]) => s !== recordSig(file.teams[t])).map(([t]) => t).sort();
 const movedWords = (teams, did) => `${teams.join(", ")}'s saved work changed since this page read it (the lineup news, a pull or another page wrote it), so nothing was ${did} over it.`;
 
-/** Inputs for a request, or null after answering 500 for a row that cannot be read (never older figures in its place). */
-async function inputsFor(res, ctx, slate, slateData) {
+/** Inputs for a request, or null after answering 500 for a row that cannot be read (never older figures in its place). keep: given the engine read the inputs were made on (console-inputs.js buildInputs). */
+async function inputsFor(res, ctx, slate, slateData, { nowMs = null, keep = null } = {}) {
   const usage = await usageState(ctx);
   try {
-    return buildInputs(slate, slateData, { usage, nowMs: ctx.now() });
+    return buildInputs(slate, slateData, { usage, nowMs: nowMs ?? ctx.now(), keep });
   } catch (e) {
     error("console inputs unreadable", { slate, message: e.message });
     ctx.fail(res, 500, "CONSOLE_INPUTS", `The console's inputs could not be read: ${e.message}`);
     return null;
   }
+}
+
+/** The board's projections (withOurs' answer) on the engine read the request's inputs were made on (keep, nowMs), so a Console request runs the engine once (Adam 12-02: a send took about 5 s); the
+ *  engine reads by itself when the inputs kept none (the site's stand-in). Null when the server wires no engine door (ctx.ourPlayers). */
+const oursOn = (ctx, slate, slateData, keep, nowMs) => (ctx.ourPlayers ? ctx.ourPlayers(slate, slateData, keep?.inp ? { nowMs, inp: keep.inp } : { nowMs }) : null);
+/** The board's rows on `ours` (the overrides merged, as effectivePlayers builds them; server.js effectiveRows), or null, a failure logged: for an answer that stands without them (an idle preview, the
+ *  console read, his save), whose page then keeps the rows it has, as before. */
+function rowsOn(ctx, slate, ours, what) {
+  if (!ours || !ctx.effectiveRows) return null;
+  try { return ctx.effectiveRows(slate, ours); } catch (e) { error(`console: the board's rows could not be built for ${what}`, { slate, message: e.message }); return null; }
 }
 
 const publicPlan = ({ changes, rows, min_moves, flag_moves, holds, teams, refused, kept, missing, clamped, back_on_zero, not_on_board, back_in, orphaned_pins, unchanged, basis }) => ({ changes, rows, min_moves, flag_moves, holds, teams, refused, kept, missing, clamped, back_on_zero, not_on_board, back_in, orphaned_pins, unchanged, basis });
@@ -69,12 +79,16 @@ async function handleRead(req, res, slate, ctx) {
   if (refused) return ctx.fail(res, refused.status, refused.code, refused.message);
   const slateData = ctx.openSlate(req, res, slate, "The console's data");
   if (!slateData) return;
-  const inputs = await inputsFor(res, ctx, slate, slateData);
+  const nowMs = ctx.now(), keep = {};
+  const inputs = await inputsFor(res, ctx, slate, slateData, { nowMs, keep });
   if (!inputs) return;
   ctx.benchPlus?.(slate, inputs); // each charted team's Bench+ suggestions (minutes/route.js consoleBenchPlus; app only, never throws)
+  // ?players=1: the page's read right after its own depth-chart or role-mark save (console-auto.js sendWith) takes the board's rows too, made on the same engine read, so the board shows the move
+  // without waiting for a send (a chart move changes the engine's figures, which no send carries)
+  const players = new URL(req.url ?? "/", "http://console").searchParams.get("players") === "1" ? rowsOn(ctx, slate, oursOn(ctx, slate, slateData, keep, nowMs), "the console read") : null;
   try {
     const file = readScenarios(slate);
-    ctx.send(res, 200, { inputs, scenarios: { teams: file.teams, applied: appliedView(file.applied, readOverrides(slate)), his_at: file.his_at ?? null } }); // his_at: the stamp the page sends back as `base`, so a stale page cannot write over a brought-down record
+    ctx.send(res, 200, { inputs, scenarios: { teams: file.teams, applied: appliedView(file.applied, readOverrides(slate)), his_at: file.his_at ?? null }, ...(players ? { players } : {}) }); // his_at: the stamp the page sends back as `base`, so a stale page cannot write over a brought-down record
   } catch (e) {
     if (!answerFileError(res, ctx, slate, e)) throw e;
   }
@@ -99,8 +113,17 @@ async function handleSave(req, res, slate, ctx) {
     if (read.body.seen !== undefined && movedTeams({ [checked.team]: read.body.seen }, file).length) return ctx.fail(res, 409, "CHANGED_ELSEWHERE", movedWords([checked.team], "written"));
     // `auto`: no click of his started this save (a load, a pull, the lineup bar's news), so his_at is carried and only a click moves it.
     const written = writeScenarios(slate, { ...file, teams: { ...file.teams, [checked.team]: checked.record } }, { his: read.body.auto === true ? null : hisNow(ctx), team: checked.team });
-    ctx.send(res, 200, { saved: checked.team, his_at: written.teams[checked.team]?.his_at ?? null, file_his_at: written.his_at ?? null, seen: recordSig(readScenarios(slate).teams[checked.team]) }); // seen: as read back, the stamps block rejoined
-    if (sendsAfterSave(read.body, ctx)) setImmediate(() => sendSaved(slate, checked.team, ctx)); // R19 (12-02): his save reaches the board even when he reloads before the page's own send ends
+    const answer = { saved: checked.team, his_at: written.teams[checked.team]?.his_at ?? null, file_his_at: written.his_at ?? null, seen: recordSig(readScenarios(slate).teams[checked.team]) }; // seen: as read back, the stamps block rejoined
+    // R19 (12-02): his save reaches the board even when he reloads before the page's own send ends. Adam 12-02 (a send took about 5 s): the server's send is made before this answer, which carries
+    // the board's rows it left, so the board shows his change as the save lands; the page's own preview that follows finds it sent. The save itself is written above whatever the send does.
+    if (!sendsAfterSave(read.body, ctx)) return ctx.send(res, 200, answer);
+    // the review of 86bfc02d: a burst of saves runs one server send, not one per save. `latest`: no newer save of the team has landed since this one (the record on disk is still this one), checked
+    // before the send's build and again at its write. `more`: the page has a newer save of the team queued behind this one (console-moves.js saveDirty), so this one is answered at once and its send
+    // waits in the background, going only if that newer save never lands (R19: a reload before it still sends this one); the last save of the burst sends before its answer, rows and all.
+    const latest = () => recordSig(readScenarios(slate).teams[checked.team]) === answer.seen;
+    if (read.body.more === true) { ctx.send(res, 200, answer); setImmediate(() => sendSaved(slate, checked.team, ctx, { latest })); return; }
+    const sent = await sendSaved(slate, checked.team, ctx, { latest });
+    ctx.send(res, 200, sent ? { ...answer, players: sent.players, applied: sent.applied } : answer);
   } catch (e) {
     if (!answerFileError(res, ctx, slate, e)) throw e;
   }
@@ -110,28 +133,43 @@ async function handleSave(req, res, slate, ctx) {
  * R19 (12-02, his typed minutes always win): right after his own save, the server sends that team's on-screen scenario itself (resend.js resendHeld, `only`), synchronous from its read to its
  * write, so a reload that outruns the page's own preview-and-send never leaves the board on the old figure. Waits while GitHub's data comes down and when the usage table is not ready (the page's
  * own send stays the path then); a failure is logged, never thrown (the page's send follows). Each outcome is logged with its elapsed ms.
+ * Returns { players, applied } after a send that went (Adam 12-02, a send took about 5 s: the save's answer carries the board's rows as this send left them, built synchronously after its write on the
+ * same engine read), else null. The inputs and the board's base share one engine read (console-inputs.js buildInputs keep), so the send runs the engine once.
  */
 export const sendsAfterSave = (body, ctx) => body?.auto !== true && ctx?.sendAfterSave === true; // his own click only, and only in the app (server.js sendAfterSave)
-export async function sendSaved(slate, team, ctx, { send = resendHeld, build = buildInputs, base = basePlayers, read = readSlate, log = { info, error } } = {}) { // the injected steps and log are for its test
+export async function sendSaved(slate, team, ctx, { send = resendHeld, build = buildInputs, base = basePlayers, read = readSlate, held = heldView, latest = () => true, log = { info, error } } = {}) { // the injected steps and log are for its test; latest: false once a newer save of the team has landed (handleSave)
   const t0 = Date.now(), tick = () => new Promise((r) => setImmediate(r));
+  let r;
+  let ours = null;
   try {
-    if ((await ctx.syncBusy?.()) ?? null) { log.info("his save: the server's send skipped while GitHub's data comes down; the page's own send follows", { slate, team }); return; }
+    if ((await ctx.syncBusy?.()) ?? null) { log.info("his save: the server's send skipped while GitHub's data comes down; the page's own send follows", { slate, team }); return null; }
     const usage = await usageState(ctx), nowMs = ctx.now(), slateData = read(slate);
-    if (!slateData || usage?.state !== "ready") { log.info("his save: the server's send waits for the page's", { slate, team, why: !slateData ? "no slate file" : `the usage table is ${usage?.state ?? "missing"}` }); return; }
+    if (!slateData || usage?.state !== "ready") { log.info("his save: the server's send waits for the page's", { slate, team, why: !slateData ? "no slate file" : `the usage table is ${usage?.state ?? "missing"}` }); return null; }
+    const newer = () => { if (latest()) return false; log.info("his save: a newer save of the team has landed, which sends instead", { slate, team, ms: Date.now() - t0 }); return true; };
+    if (newer()) return null;
     // code review 12-02 (measured 3.9 to 6.9 s on 2026-12-02-main): the two big builds run with a yield before and after each, so a reload's requests are answered between them, never behind the
     // whole send; scenarios and overrides are read only in the last step (resendHeld), synchronous from that read to its write as before
     await tick();
-    const inputs = build(slate, slateData, { usage, nowMs });
+    const keep = {}, inputs = build(slate, slateData, { usage, nowMs, keep });
     await tick();
-    const prepared = { inputs, base: base(slate, slateData, nowMs, ctx.ourPlayers) };
+    const ourPlayers = ctx.ourPlayers ? (s, d, o) => (ours = ctx.ourPlayers(s, d, keep.inp ? { nowMs, inp: keep.inp } : o)) : undefined; // the base on the inputs' engine read, kept for the answer's rows
+    const prepared = { inputs, base: base(slate, slateData, nowMs, ourPlayers) };
     await tick();
-    const r = send(slate, { usage, nowMs, ourPlayers: ctx.ourPlayers, only: [team], prepared });
-    // the page's own send that follows may meet a 409 (CONSOLE_MOVED: this send changed what it saw); it previews again and finds nothing left to move
+    if (newer()) return null; // nothing awaits from this check to the send's write
+    r = send(slate, { usage, nowMs, ourPlayers: ctx.ourPlayers, only: [team], prepared });
     log.info(r.status === "ok" ? "his save: sent by the server" : "his save: the server's send waits for the page's", { slate, team, why: r.note, ms: Date.now() - t0 });
   } catch (e) {
     log.error("his save: the server's send failed; the page's own send follows", { slate, team, message: e.message, ms: Date.now() - t0 });
+    return null;
   }
+  if (r?.status !== "ok") return null;
+  // nothing awaits between the send's write and these reads, so the rows are the ones it left
+  const players = rowsOn(ctx, slate, ours, "his save's answer");
+  if (!players) return null;
+  try { return { players, applied: held(slate) }; } catch (e) { log.error("his save: sent, but the Apply record could not be read for the answer", { slate, team, message: e.message }); return null; }
 }
+/** The slate's Apply record as the page reads it (appliedView), from the files now. */
+const heldView = (slate) => appliedView(readScenarios(slate).applied, readOverrides(slate));
 
 /** The record first, so a failed overrides write has nothing of its own to reverse; on that failure the record goes back as it was. The one path that writes a send, a press's or the server's news (news-apply.js). */
 export function writeApply(slate, file, overrides, rec, players, his = null) {
@@ -150,7 +188,8 @@ async function handleApply(req, res, slate, ctx) {
   if (!slateData) return;
   const read = await ctx.readJson(req, res);
   if (!read) return;
-  const inputs = await inputsFor(res, ctx, slate, slateData);
+  const nowMs = ctx.now(), keep = {};
+  const inputs = await inputsFor(res, ctx, slate, slateData, { nowMs, keep });
   if (!inputs) return;
   const unknown = sourceRefusal(inputs);
   if (unknown) return ctx.fail(res, 409, "CONSOLE_SOURCE_UNKNOWN", `Nothing was sent: ${unknown}.`);
@@ -163,14 +202,21 @@ async function handleApply(req, res, slate, ctx) {
   if (!teams.ok) return ctx.fail(res, 400, "BAD_SCENARIO", teams.message);
   const seenWhy = badSeen(read.body.seen, false);
   if (seenWhy) return ctx.fail(res, 400, "BAD_SCENARIO", seenWhy);
-  const players = basePlayers(slate, slateData, ctx.now(), ctx.ourPlayers).players; // the board's own figures (the engine's on), the same base the server's resend plans against
-  const shown = () => (ctx.effectivePlayers ? ctx.effectivePlayers(res, slate, slateData) : mergeOverrides(players, readOverrides(slate))); // the answer's players are built as the board builds them (null after a 500)
+  // the board's own figures (the engine's on), the same base the server's resend plans against, on the engine read the inputs were made on (one engine run per request, Adam 12-02)
+  const ours = oursOn(ctx, slate, slateData, keep, nowMs), players = basePlayers(slate, slateData, nowMs, ctx.ourPlayers ? () => ours : undefined).players;
+  // the answer's players are built as the board builds them (null after a 500): the overrides merged onto those same figures (server.js mergedPlayers), the engine not run again
+  const shown = () => (ctx.mergedPlayers && ours ? ctx.mergedPlayers(res, slate, ours) : ctx.effectivePlayers ? ctx.effectivePlayers(res, slate, slateData) : mergeOverrides(players, readOverrides(slate)));
   if (read.body?.preview !== true && await syncRefusal(res, ctx)) return; // asked before the files are read: a send waits while GitHub's data comes down
   const his = read.body?.auto === true ? null : hisNow(ctx); // `auto`: no click of his started this send (a load, a pull, the lineup bar's news), so his_at is carried; only a click moves it
   try {
     const file = readScenarios(slate), overrides = readOverrides(slate);
     const plan = planApply(inputs, file, overrides, players, checked.keys, teams.only);
-    if (read.body.preview === true) return ctx.send(res, 200, { ...publicPlan(plan), usage: inputs.usage });
+    if (read.body.preview === true) {
+      // a preview with nothing to send is the page's last word on this send (console-auto.js previewAndSend): it carries the board's rows, so the board shows what the server's own send after his
+      // save, or a chart move, already changed (Adam 12-02); a preview that leads to a send carries none (the send's answer does)
+      const idle = !plan.changes.length && !plan.min_moves && !plan.flag_moves && !plan.holds, rows = idle ? rowsOn(ctx, slate, ours, "an idle preview") : null;
+      return ctx.send(res, 200, { ...publicPlan(plan), usage: inputs.usage, ...(rows ? { players: rows } : {}) });
+    }
     if (inputs.usage.state === "loading") return ctx.fail(res, 409, "USAGE_LOADING", "The usage table is still loading; try again in a moment.");
     if (read.body.basis !== plan.basis) return ctx.fail(res, 409, "CONSOLE_MOVED", "The numbers moved since the preview, so nothing was sent. Look again.");
     // A page that read the scenarios file before GitHub's data came down (or another page wrote) must not send over what is there now.

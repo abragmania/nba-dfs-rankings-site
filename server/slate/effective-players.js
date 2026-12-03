@@ -48,8 +48,7 @@ export function marksFoot(slate) {
  */
 export function effectivePlayers(res, slate, slateData, opts = null, mode = null) {
   try {
-    // Adam 2:23 PM 12-02: AB-Own% is the ownership every reader uses (his typed Own % first, TwoGun's when ours is blank), TwoGun's kept as tg_own (server/ownership/board-own.js)
-    return withMainOwnership(mergedFor(slate, withOurs(slate, slateData, opts).players ?? [], readOverrides(slate), { mode }), slateData?.games, slate);
+    return effectiveRows(slate, slateData, opts, mode);
   } catch (e) {
     if (!e?.code?.startsWith?.("OVERRIDES_")) throw e;
     error("overrides unreadable", { slate, mode, message: e.message });
@@ -58,5 +57,13 @@ export function effectivePlayers(res, slate, slateData, opts = null, mode = null
   }
 }
 
-/** The slate with our minutes engine's figures (server/minutes/board.js) when the server has it wired (opts.ourProjection; the app does, the tests and the site do not); otherwise as built. */
-export const withOurs = (slate, slateData, opts) => (opts?.ourProjection ? opts.ourProjection(slate, slateData, { nowMs: opts.now() }) : slateData);
+/** effectivePlayers' rows, throwing what it answers as a 500 (an unreadable overrides file): for a caller that has no answer of its own to fail (console-route.js sendSaved). Pass the slate already
+ *  carrying our figures (withOurs' answer) with opts null to merge onto it without running the engine again. */
+export function effectiveRows(slate, slateData, opts = null, mode = null) {
+  // Adam 2:23 PM 12-02: AB-Own% is the ownership every reader uses (his typed Own % first, TwoGun's when ours is blank), TwoGun's kept as tg_own (server/ownership/board-own.js)
+  return withMainOwnership(mergedFor(slate, withOurs(slate, slateData, opts).players ?? [], readOverrides(slate), { mode }), slateData?.games, slate);
+}
+
+/** The slate with our minutes engine's figures (server/minutes/board.js) when the server has it wired (opts.ourProjection; the app does, the tests and the site do not); otherwise as built.
+ *  read: { nowMs, inp } of a request that read the engine already (console-route.js: one engine read per Console request, Adam 12-02); without it the engine reads at opts.now(). */
+export const withOurs = (slate, slateData, opts, read = null) => (opts?.ourProjection ? opts.ourProjection(slate, slateData, read?.inp ? { nowMs: read.nowMs, inp: read.inp } : { nowMs: opts.now() }) : slateData);

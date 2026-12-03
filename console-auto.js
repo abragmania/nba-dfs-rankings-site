@@ -159,7 +159,10 @@ export async function previewAndSend(c, teams, check = null, auto = false, clock
     const plan = await post(c, { ...body, preview: true });
     if (slate !== c.slate) return null;
     check?.(plan);
-    if (!plan.changes.length && !plan.min_moves && !plan.flag_moves && !plan.holds) return { plan, out: null };
+    if (!plan.changes.length && !plan.min_moves && !plan.flag_moves && !plan.holds) { // nothing to send: the board takes the rows the preview carries (the server's send after his save, or a chart move, already moved them; Adam 12-02)
+      if (Array.isArray(plan.players)) c.onPlayers(plan.players);
+      return { plan, out: null };
+    }
     try {
       const out = await post(c, { ...body, basis: plan.basis, file_base: c.serverFileHisAt ?? null, ...seenOf(c, teams) }); // seen: each team's record as this page last saw it, so a server write since (news, what-if, resend) refuses this send
       if (slate !== c.slate) return null;
@@ -173,6 +176,16 @@ export async function previewAndSend(c, teams, check = null, auto = false, clock
       if (round >= MOVED_ROUNDS || clock() - started >= MOVED_CAP_MS) throw Object.assign(new Error(`the numbers moved under the send ${round} times in a row`), { code: "CONSOLE_MOVED", capped: true, rounds: round });
     }
   }
+}
+
+/**
+ * Whether a depth-chart move or role mark this page saved has landed since its last read of the inputs (c.chartSaved counts the saves that landed, console-moves.js saveDepth and saveRoles; c.chartRead
+ * is the count a read started from, console.js refresh), once the saves queued now have landed. The chart is an input of the engine's figures (the inputs' tier basis), so the page reads the inputs
+ * again before its preview (sendWith). False on a page that never saved one.
+ */
+export async function chartAhead(c) {
+  await c.saveQueue; // the chart save of the move that started this send is in the queue: it counts once it lands
+  return c.chartSaved !== undefined && c.chartSaved !== (c.chartRead ?? 0);
 }
 
 /** When a send the moving numbers held back goes again (c.sync.moved), or that it is stuck and his next change is the retry. Pure. */
@@ -242,6 +255,12 @@ export function createAutoApply(c, { refreshInputs, onState }) {
     if (!teams.length) { settle(null, teams, was); return null; }
     c.sendSeq = (c.sendSeq ?? 0) + 1; // this send starts now: it carries every mark written before this line (previewAndSend saves them first)
     set("sending");
+    if (await chartAhead(c)) { // Adam 12-02: his own chart move or role mark has landed, so the inputs are read again first, with the board's rows, rather than after a preview the server would refuse (CONSOLE_OLD_PULL)
+      await refreshInputs({ players: true });
+      if (slate !== c.slate) { keepDropped(c, slate, teams); return null; } // the slate changed under it: kept to go again on that slate (round 2, item 2)
+      teams = teamsOf();
+      if (!teams.length) { settle(null, teams, was); return null; }
+    }
     let res;
     try {
       try {

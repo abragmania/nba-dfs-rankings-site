@@ -107,9 +107,10 @@ export function saveDirty(c, auto = c.autoMove === true) {
     c.saveGen = (c.saveGen ?? 0) + 1; // a save of his own is under way: a read of the server's records during it is not comparable (console.js refresh)
     c.saveQueue = c.saveQueue.then(async () => {
       try {
-        const out = await c.api(`/api/slate/${encodeURIComponent(name)}/scenarios`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ team: code, record: JSON.parse(text), base: c.serverHisAt?.[code] ?? null, ...seenOf(c, [code], true), ...(auto ? { auto: true } : {}) }) });
+        const out = await c.api(`/api/slate/${encodeURIComponent(name)}/scenarios`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ team: code, record: JSON.parse(text), base: c.serverHisAt?.[code] ?? null, ...seenOf(c, [code], true), ...(auto ? { auto: true } : {}), ...(c.lastSaved[code] !== text ? { more: true } : {}) }) }); // more: a newer save of the team is queued behind this one, so the server sends that one, not this (console-route.js handleSave)
         (c.serverSeen ??= {})[code] = canonRecord(JSON.parse(text)); // what the server holds for the team is now what this page wrote
         if (out && name === c.slate) { (c.serverHisAt ??= {})[code] = out.his_at ?? null; if (out.file_his_at !== undefined) c.serverFileHisAt = out.file_his_at; }
+        if (Array.isArray(out?.players) && name === c.slate) { if (out.applied !== undefined) c.applied = out.applied; c.onPlayers?.(out.players); } // the server sent his save before answering (console-route.js sendSaved): the board shows it now (Adam 12-02)
         if (c.saveErrs[code] && name === c.slate) { delete c.saveErrs[code]; c.drawBar(); }
         if (name === c.slate) savedAfterReplay(c, code);
       } catch (e) {
@@ -177,6 +178,7 @@ export function saveDepth(c) {
     c.saveQueue = c.saveQueue.then(async () => {
       try {
         await c.api(`/api/minutes/${encodeURIComponent(name)}/team/${encodeURIComponent(code)}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "depth", moves: JSON.parse(text) }) });
+        if (name === c.slate) c.chartSaved = (c.chartSaved ?? 0) + 1; // the engine's figures moved: the send reads the inputs again before its preview (console-auto.js chartAhead)
         if (c.saveErrs[`chart ${code}`] && name === c.slate) { delete c.saveErrs[`chart ${code}`]; c.drawBar(); }
       } catch (e) {
         if (name !== c.slate || lockedSay(c, code, "depth chart", e)) return; // the game has started: one foot line, no banner or toast (console-tipped.js)
@@ -210,6 +212,7 @@ export function saveRoles(c) {
       try {
         const r = await c.api(`/api/minutes/${encodeURIComponent(name)}/team/${encodeURIComponent(code)}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "role", marks, base }) });
         if (typeof r?.stamp === "string") c.rolesBase[code] = r.stamp;
+        if (name === c.slate) c.chartSaved = (c.chartSaved ?? 0) + 1; // the engine's figures moved: the send reads the inputs again before its preview (console-auto.js chartAhead)
         if (c.saveErrs[`roles ${code}`] && name === c.slate) { delete c.saveErrs[`roles ${code}`]; c.drawBar(); }
       } catch (e) {
         if (name !== c.slate || lockedSay(c, code, "role mark", e)) return; // the game has started: one foot line, no banner or toast (console-tipped.js)
