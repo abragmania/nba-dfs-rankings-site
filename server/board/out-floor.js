@@ -29,11 +29,14 @@ export const OUT_FLOOR_MAX = 4;
  * The recent Out men put back: { kept (ids, in the order given), dropped (ids) }: the OUT_FLOOR_MAX whose last game with minutes is newest (ties: the higher mean minutes, then id), the rest dropped and named by the caller (outFloorGapNotes).
  * rowsOf(id) -> his games [{ min, date }]. Pure.
  */
-export function capOuts(ids, rowsOf, max = OUT_FLOOR_MAX) {
+export function capOuts(ids, rowsOf, max = OUT_FLOOR_MAX, ownCall = () => false) {
   if (ids.length <= max) return { kept: [...ids], dropped: [] };
   const played = (id) => (rowsOf(id) ?? []).filter((g) => g.min > 0), last = (id) => played(id).reduce((a, g) => (String(g.date) > a ? String(g.date) : a), "");
   const mean = (id) => { const p = played(id); return p.length ? p.reduce((s, g) => s + g.min, 0) / p.length : 0; }; // a tie on the date (men of the same last game): the bigger role first (ATL 11-18, Jalen Wilson)
-  const top = new Set([...ids].sort((a, b) => (last(a) !== last(b) ? (last(b) > last(a) ? 1 : -1) : mean(b) - mean(a) || String(a).localeCompare(String(b)))).slice(0, max).map(String));
+  // builder A2, 12-02 (11-14 CLE, Khalifa Diop Out by the Minutes page past four recent feed Outs: no floor from him, Bryant 36 to 29.9; Adam 12-02: no healthy teammate loses minutes when a man goes
+  // Out): a man Out by Adam's own call (ownCall) is kept first, the others by their newest game
+  const own = (id) => (ownCall(id) ? 1 : 0);
+  const top = new Set([...ids].sort((a, b) => own(b) - own(a) || (last(a) !== last(b) ? (last(b) > last(a) ? 1 : -1) : mean(b) - mean(a) || String(a).localeCompare(String(b)))).slice(0, max).map(String));
   return { kept: ids.filter((id) => top.has(String(id))), dropped: ids.filter((id) => !top.has(String(id))) };
 }
 /** The team's notes for what the floor did not do (G62), one wording for both engines: dropped (names past the cap); failed ([{ name, why }]: a put-back plan that threw). [] with neither. Pure. */
@@ -78,9 +81,16 @@ export function refFive(five, out, info, pages = null, playing = null, marks = n
   if (pg.length === 5 && agrees && pg.every((id) => id === String(out?.id) || (playing ?? ids).map(String).includes(id))) return pg;
   // the lead's review of 12-02 (11-09 CHA, Grayson Allen Out; Adam's no-loss rule first): with tonight's five from TwoGun's flags (out.flagFive), a flagged Out man off the standing top five takes back
   // the place of the five's man with no flag, as the run with him playing sets it (tiers.js chooseFive)
-  const byFlag = !out?.starter && out?.flagFive === true && out?.flag === true;
-  if (!(out?.starter || byFlag) || OFF.has(mk[String(out.id)])) return ids;
-  const moved = ids.filter((id) => (byFlag ? info(id)?.flag !== true : !info(id)?.top5) && mk[id] !== "starter"); // a man he marked Starter keeps his place (finding 6: his marks hold in the put-back plan too)
+  // builder A2, 12-02 (11-07 WAS, Trae Young Out: the flag five's Ayton left the put-back five for the fill man Carrington, so George's floor fell 34.3 to 33.8; 11-04 ATL, Jalen Johnson, a standing
+  // starter with no flag, sat with him in): with tonight's five from the flags, the flags alone say who starts with him back, standing starter or not: a flagged man takes back the place of a man of the
+  // five with no flag (six flags: the one lowest on the standing chart), a man with no flag sits
+  // The review of 7f4ca52b (fault 1): a man Out by our feeds is never flagged (the slate keeps him only in its Out list: 11-25 Anunoby, Mobley), so the flags decide only for a man Out by Adam's own
+  // call (out.feed_out !== true); a feed Out goes by the standing-starter rule (out.starter)
+  const byFlag = out?.flagFive === true && out?.feed_out !== true;
+  if ((byFlag ? out?.flag !== true : !out?.starter) || OFF.has(mk[String(out.id)])) return ids;
+  if (byFlag && ids.length < 5) return [...ids, String(out.id)]; // a short five: he simply joins it
+  let moved = ids.filter((id) => (byFlag ? info(id)?.flag !== true : !info(id)?.top5) && mk[id] !== "starter"); // a man he marked Starter keeps his place (finding 6: his marks hold in the put-back plan too)
+  if (!moved.length && byFlag) moved = ids.filter((id) => mk[id] !== "starter");
   if (!moved.length) return ids;
   const at = moved.filter((id) => out.pos && info(id)?.pos === out.pos), pool = at.length ? at : moved;
   // the one lowest on the standing chart leaves; a man with no place on it counts as lowest (code review 12-01, finding 6)

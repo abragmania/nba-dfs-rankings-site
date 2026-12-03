@@ -35,7 +35,7 @@
 // RECENT_GAMES, BENCH_PLUS_*, FAR_BELOW* are working values Adam may tune. Typed minutes and standing minutes overrides are applied after this (figures.js), never rescaled.
 import { isNum } from "./figures.js";
 import { MINUTES_CAP, GAME_MAX, benchSpots as spotsOf, shareOut, fillTeam, ownCeiling, seasonBlend, ordinal } from "./team-fill.js";
-import { benchOrder, noGameWords } from "./depth-cols.js";
+import { benchOrder, noGameWords, flagOrder } from "./depth-cols.js";
 import { benchPlusBy, benchMean, BENCH_PLUS_MEAN, BENCH_PLUS_MIN_GAMES } from "./bench-plus-rule.js";
 import { benchBlend } from "./bench-blend.js";
 import { withBenchFloors } from "./bench-floor.js";
@@ -86,7 +86,7 @@ export function chooseFive(order, confirmed, chartTops = null, fill = []) {
   } else if (chartTops?.length) { // Adam 11-17: with no five from the pages, the top man at each position on our depth chart starts (never TwoGun's flags)
     ids = chartTops.map(String).filter((id) => here.has(id)).slice(0, 5); kind = "chart";
   } else { // the last fallback, kept (Adam 9:29 AM 12-02, item 6): no pages' five and no depth view, so TwoGun's flags pick who starts, never anyone's minutes; planOnce's "Starters: expected, TwoGun's starter flags" note says so
-    const fl = order.filter((o) => o.starter_flag), flagged = [...fl.filter((o) => !o.promoted), ...fl.filter((o) => o.promoted)].map((o) => String(o.id)); // a man promoted into an Out man's place goes last among the flags: a bench man's Out never changes who starts (12-02 afternoon round, 11-05 ORL)
+    const flagged = flagOrder(order.filter((o) => o.starter_flag)); // a man promoted into an Out man's place keeps his own place among the flags: a bench man's Out never changes who starts (12-02 afternoon round, 11-05 ORL; builder A2, 11-04 ATL)
     ids = flagged.slice(0, 5);
     if (flagged.length > 5) note = `TwoGun flags ${flagged.length} starters; the first 5 on tonight's order are used`;
   }
@@ -197,9 +197,9 @@ function planOnce({ flagged = false, benchFloors = null, men, rowsOf, games, out
   const fiveFigs = boxNote ? [] : men.filter((m) => m.in_five && m.lid && !(m.replaces ?? []).length).map((m) => roleFigure(rowsOf(m.lid) ?? [], "starter", null)).filter((r) => r.source === "role").map((r) => r.value);
   // the review of 11-18 (money): bench spots with no usable game (every game left out for a missing start flag) are no spots: each bench man keeps his own mean, as with no game on file
   const spots0 = boxNote ? null : spotsIn !== undefined ? spotsIn : spotsOf(games), spots = spots0 && spots0.games > 0 ? spots0 : null;
-  const c = { flagged, roleMeans, bpStd: benchPlusStd, ratio: benchPlusStd?.ratio ?? null, rowsOf, boxNote, since, teamGames, chartNeedsOutMost, outs: outs.map((o) => ({ ...o })), spots, unflagged: spots0?.unflagged ?? 0, medianStarter: quantile(fiveFigs, 0.5), unmatched: [], chartMen: [], chartFall: [], chartRoleOff: [], meet: [], putIn: [], blowKept: [], blowUnknown: [], noLast: [], noRatio: [], noLastStarts: [], noBbrStarts: [] };
+  const c = { flagged, fiveKind: five?.kind ?? null, roleMeans, bpStd: benchPlusStd, ratio: benchPlusStd?.ratio ?? null, rowsOf, boxNote, since, teamGames, chartNeedsOutMost, outs: outs.map((o) => ({ ...o })), spots, unflagged: spots0?.unflagged ?? 0, medianStarter: quantile(fiveFigs, 0.5), unmatched: [], chartMen: [], chartFall: [], chartRoleOff: [], meet: [], putIn: [], blowKept: [], blowUnknown: [], noLast: [], noRatio: [], noLastStarts: [], noBbrStarts: [] };
   const xs = men.map((m) => manBase(m, c));
-  for (const x of xs) if (benchFloors?.has(x.m.id) && x.tier === "starter") x.benchFloor = benchFloors.get(x.m.id); // tierPlan: his figure off the bench in this team view
+  for (const x of xs) if (benchFloors?.has(x.m.id) && (x.tier === "starter" || x.tier === "bench_plus")) x.benchFloor = benchFloors.get(x.m.id); // tierPlan: his figure off the bench in this team view (a Bench+ man his mark moved up: as a plain bench man, builder A2 12-02)
   placeBench(xs, spots, c);
   pairReplaced(xs, outs);
   for (const x of xs) by.set(x.m.id, manFinish(x, c));
@@ -207,7 +207,7 @@ function planOnce({ flagged = false, benchFloors = null, men, rowsOf, games, out
   const all = [...by.values()], known = all.filter((x) => isNum(x.figure)), missing = all.filter((x) => !isNum(x.figure));
   // the lead's 6:21 PM 12-01 order: a benched man with starts takes fill only to his own starter figure, what he cannot take staying with the bench (role-floors.js fillKeepingBench)
   const sCaps = new Map(known.filter((x) => isNum(x.sCap)).map((x) => [x.m.id, x.sCap]));
-  const fill = fillKeepingBench(known.map((x) => ({ id: x.m.id, starter: x.tier === "starter", bplus: x.tier === "bench_plus", keep: x.m.put_in === true && x.tier === "bench", usualFig: isNum(x.usualSpot) && c.spots ? c.spots.figs[x.usualSpot - 1] ?? 0 : 0, figure: x.figure, ceiling: x.fillCeiling, hard: x.ceiling, floor: x.floor, limited: x.limited, max: x.max })), TEAM_MINUTES, missing.length > 0, sCaps);
+  const fill = fillKeepingBench(known.map((x) => ({ id: x.m.id, starter: x.tier === "starter", bplus: x.tier === "bench_plus", keep: x.m.put_in === true && x.tier === "bench", usualFig: x.heldOwn ? x.figure /* a benched starter gives no more than the forced trim takes (builder A2) */ : isNum(x.usualSpot) && c.spots ? c.spots.figs[x.usualSpot - 1] ?? 0 : 0, figure: x.figure, ceiling: x.fillCeiling, hard: x.ceiling, floor: x.floor, limited: x.limited, max: x.max })), TEAM_MINUTES, missing.length > 0, sCaps);
   if (fill.kept > 0.05) notes.push(`${r1(fill.kept)} minutes of the fill a benched man with starts could not take (he never passes his own starter figure on the bench) stayed with the bench, never handed to a starter`);
   notes.push(...planNotes(c, xs, known), ...fillNotes(fill, missing, outs, TEAM_MINUTES, typedIn, new Map(known.map((x) => [x.m.id, x.m.name]))), ...overNotes(fill, known, TEAM_MINUTES));
   const out = new Map(), sumOf = (mp) => [...mp.values()].reduce((s, v) => s + v, 0);
@@ -339,7 +339,7 @@ function placeBench(xs, spots, c) {
     if (x.tier === "starter") { x.benchSpot = j + 1; x.benchFig = spots.figs[j] ?? 0; return; }
     x.spot = k + 1; x.spotFig = spots.figs[k] ?? 0; x.order = o; x.plainSpot = x.spot; x.plainFig = x.spotFig; k++; // no Bench+-first order here: his plain-bench spot is his spot
   });
-  setRankUsualSpots(xs, c.outs, { recentOf, rowsOf: c.rowsOf, since: c.since, read: !c.boxNote }, (x) => benchOrderKey(x.m.off_chart === true, x.rows, x.recent)); // the full sweep of 12-02: his usual spot here too
+  setRankUsualSpots(xs, c.outs, { recentOf, rowsOf: c.rowsOf, since: c.since, read: !c.boxNote, flagFive: c.fiveKind === "expected" /* builder A2, 12-02 */ }, (x) => benchOrderKey(x.m.off_chart === true, x.rows, x.recent)); // the full sweep of 12-02: his usual spot here too
 }
 
 /**
@@ -535,7 +535,7 @@ function manFinish(x, c) {
   // the lead's ruling (c), 12-02: a man put back In with under 5 games this season on last season's role mean, else the team's lowest rotation spot (put-in.js); never past his starter figure
   const pin = putInApplies(x) ? putInFigure(x, c.spots, MINUTES_CAP) : null;
   if (putInApplies(x)) c.putIn.push(pin ? `${m.name} ${r1(pin.value)} (${pin.label.role ? `last season ${pin.label.role === "starter" ? "as a starter" : "off the bench"}, ${pin.n} games` : "the team's lowest rotation spot"})` : `${m.name} (neither on file: his place's figure stands)`);
-  const fig = pin ? startCapped(x, pin) : startCapped(x, putInNeverZero(x, (tier === "starter" ? starterFigure(x, c) : x.benchedStarter && x.ownB?.source === "role" ? startCapped(x, benchedOwn(x)) : tier === "bench_plus" ? startCapped(x, plainFloored(x.benchedStarter ? x : { ...x, sOwn: null }, (x.offBlend || x.ownB?.source === "role" ? benchPlusFigure(x) : x.f.source === "chart" ? ownFigure(x) : isNum(c.bpStd?.value) ? stdFigure(x, c.bpStd) : x.spot ? spotFigure(x, c) : null) ?? ownFigure(x))) : x.spot ? startCapped(x, spotFigure(x, c)) : null) ?? ownFigure(x), c.spots)); // putInNeverZero: put back In, he plays (the 12-02 afternoon round)
+  const fig = pin ? startCapped(x, pin) : startCapped(x, putInNeverZero(x, (tier === "starter" ? starterFigure(x, c) : x.benchedStarter && x.ownB?.source === "role" ? startCapped(x, benchFloored(x, benchedOwn(x))) /* a Bench+ mark up from the plain bench: his blended plain-bench figure (bench-floor.js; 11-06 CHA Sion James) */ : tier === "bench_plus" ? startCapped(x, benchFloored(x, plainFloored(x.benchedStarter ? x : { ...x, sOwn: null }, (x.offBlend || x.ownB?.source === "role" ? benchPlusFigure(x) : x.f.source === "chart" ? ownFigure(x) : isNum(c.bpStd?.value) ? stdFigure(x, c.bpStd) : x.spot ? spotFigure(x, c) : null) ?? ownFigure(x)))) : x.spot ? startCapped(x, spotFigure(x, c)) : null) ?? ownFigure(x), c.spots)); // putInNeverZero: put back In, he plays (the 12-02 afternoon round)
   let value = fig.value, cap = fig.cap, limited = false, words = fig.words, capped = 0;
   if (tier === "bench") words += x.marked ? `; Bench: ${markWord(x)}` : `; Bench: ${x.bp.words}`; // Adam 10:25 AM 11-18: why he is not Bench+
   const used = [], meta = ov.meta ?? {}, skipped = [], ovNow = {};
@@ -569,13 +569,13 @@ function manFinish(x, c) {
   value = R.value; cap = R.cap; limited = R.limited; words += R.words;
   const ceilSaid = R.fillCeiling < fillCeiling - EPS ? `ceiling ${r1(R.fillCeiling)}: his minutes restriction (${ceilWords})` : ceilWords;
   // the lead's ruling of 12-02: a plain bench man whose spot rose tonight (usual-spot.js spotRose) is never trimmed below his new spot's figure; the trim takes from the men who did not move
-  const overridden = used.includes("usual"), floored = tier === "starter" || tier === "bench_plus" || (!overridden && (spotRose(x) || x.m.put_in === true)); // put_in: Adam put him back In, so he plays: the trim never takes him to 0 (the 12-02 afternoon round, CLE Tomlin) // a Bench+ man's figure before the fill is his floor, whatever its source (Adam 9:50 AM 11-18; review: a spot-figure Bench+ man too)
+  const overridden = used.includes("usual"), heldOwn = !overridden && !pin && tier === "bench" && x.benchedStarter && x.ownB?.source === "role", floored = tier === "starter" || tier === "bench_plus" || heldOwn || (!overridden && (spotRose(x) || x.m.put_in === true)); // heldOwn (builder A2, 12-02; Adam 12-02, minutes follow role): a benched starter on his own figure off the bench holds it as the Bench+ men hold theirs, so the trim of a team over 240 never lands on him alone (11-04 NOP, Matkovic benched: 13.9 trimmed to 9.8 while every other man held) // put_in: Adam put him back In, so he plays: the trim never takes him to 0 (the 12-02 afternoon round, CLE Tomlin) // a Bench+ man's figure before the fill is his floor, whatever its source (Adam 9:50 AM 11-18; review: a spot-figure Bench+ man too)
   const label = { ...(overridden ? { kind: "override", value: r1(ovNow.usual) } : fig.label), ceil: r1(R.fillCeiling), ceil_words: ceilSaid, ceil_top: isNum(ovNow.cap) ? 0 : oc.top, ceil_of: oc.of, capped: capped > EPS && !limOv ? r1(capped) : 0, limit: limOv ? r1(cap) : null, ...(m.mr ? { mr: { cap: m.mr.cap, cut: r1(R.cut) } } : {}) };
   // the lead's ruling (a), 12-02: his starter and bench figures pin each other (the bench floor of a starter, or the starter cap of a bench man), so a role move between them leaves his minutes as they are; named
   if (!overridden && isNum(fig.value) && (tier === "starter" ? isNum(fig.label?.bench_floor) : isNum(fig.label?.start_cap))) c.meet.push(`${m.name}: his starter and bench figures meet at ${r1(fig.value)}`);
   if (!overridden && fig.source === "chart" && fig.degraded) c.chartFall.push(`${m.name} ${r1(fig.value)}`);
   else if (!overridden && fig.source === "chart") c.chartMen.push(`${m.name} (chart ${r1(fig.value)}, TwoGun ${isNum(m.tg) ? m.tg : "none"})`);
-  return { m, tier, recent: x.recent, skipped, minutes_gate: minutesGate, sCap: tier !== "starter" && !overridden && isNum(x.sOwn?.value) ? x.sOwn.value : tier !== "starter" && !overridden && isNum(x.sMark?.value) ? x.sMark.value : null /* item 2 (6:21 PM 12-01): his fill stops at his own starter figure */, figure: value, computed: fig.value, ceiling: cap, fillCeiling: R.fillCeiling, computed_ceiling: fig.cap, floor: floored && isNum(value) ? (isNum(fig.floorAt) ? Math.min(value, fig.floorAt) : value) : null, limited, max: R.max, mr: m.mr ?? null, mr_cut: R.cut, capped: isNum(ovNow.cap) ? 0 : capped, spot: x.spot ?? null, usualSpot: x.usualSpot ?? null, putInBar: putInBar({ ...x, marked: x.marked }, value, c.spots),
+  return { m, tier, recent: x.recent, skipped, minutes_gate: minutesGate, sCap: tier !== "starter" && !overridden && isNum(x.sOwn?.value) ? x.sOwn.value : tier !== "starter" && !overridden && isNum(x.sMark?.value) ? x.sMark.value : null /* item 2 (6:21 PM 12-01): his fill stops at his own starter figure */, figure: value, computed: fig.value, ceiling: cap, fillCeiling: R.fillCeiling, computed_ceiling: fig.cap, floor: floored && isNum(value) ? (isNum(fig.floorAt) ? Math.min(value, fig.floorAt) : value) : null, limited, max: R.max, mr: m.mr ?? null, mr_cut: R.cut, capped: isNum(ovNow.cap) ? 0 : capped, spot: x.spot ?? null, usualSpot: x.usualSpot ?? null, heldOwn, putInBar: putInBar({ ...x, marked: x.marked }, value, c.spots),
     basis: overridden ? "override" : fig.basis, label, words, used, flag: flagOf(x, fig, value, overridden, used.includes("cap") ? cap : null), n: fig.n, source: fig.source, returning: Boolean(x.returning) || fig.source === "chart" };
 }
 

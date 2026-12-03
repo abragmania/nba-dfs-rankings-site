@@ -75,10 +75,18 @@ export function ownBenchFloored(x, r) {
   return { ...r, value: lo, floorAt: lo, label: { ...r.label, bench_floor: r1(lo) }, words: `${r.words}; never less than ${why}, so ${r1(lo)}` };
 }
 
-/** Adam 4:02 PM 11-18 (path sweep 11-20): a man moved into the five (movedIn) takes at least x.benchFloor, his figure off the bench in this team view (tierPlan), also his trim floor; said; missing stays missing. */
+/**
+ * Adam 4:02 PM 11-18 (path sweep 11-20): a man moved into the five (movedIn) takes at least x.benchFloor, his figure off the bench in this team view (tierPlan), also his trim floor; said; missing stays missing.
+ * Builder A2, 12-02 (Adam 12-02: nobody is worse off for any promotion): that figure is the higher of our engine's and the blended one he would show there (bench-floor.js usualFloor), and a Bench+ man his
+ * mark moved up from the plain bench takes his figure as that plain bench man the same way.
+ */
 export function benchFloored(x, r) {
   const lo = x.benchFloor;
+  // builder A2, 12-02 (11-14 CLE, Khalifa Diop: 25.26 off the bench, moved into the five by Tyson's Out with no starter figure of ours, went to 0; Adam 12-02: no healthy teammate loses minutes when a man
+  // goes Out, over every other rule): with no starter figure, his own figure off the bench tonight is the one figure of ours for him, used and said, never a guess (RULES R1)
+  if (isNum(lo) && lo > 0 && x.tier === "starter" && !isNum(r.value)) return { ...r, value: lo, cap: isNum(r.cap) ? r.cap : MINUTES_CAP, floorAt: lo, label: { ...r.label, bench_floor: r1(lo) }, markKind: "no_starts_starter", mark: `no starter figure of ours, so his figure off the bench tonight, ${r1(lo)} (a man moved into the five never gets less)`, words: `Starter: no starter figure of ours, so his figure off the bench tonight, ${r1(lo)} (with the team fill, as shown): a man moved into the five never gets less` };
   if (!isNum(lo) || !isNum(r.value)) return r;
   if (r.value >= lo - EPS) return { ...r, floorAt: Math.max(isNum(r.floorAt) ? r.floorAt : r.value, lo) };
-  return { ...r, value: lo, floorAt: lo, label: { ...r.label, bench_floor: r1(lo) }, words: `${r.words}; never less than he would get off the bench tonight: ${r1(lo)} (his figure there with the team fill), so ${r1(lo)}` };
+  const where = x.tier === "bench_plus" ? "as a plain bench man tonight" : "off the bench tonight";
+  return { ...r, value: lo, floorAt: lo, label: { ...r.label, bench_floor: r1(lo) }, words: `${r.words}; never less than he would get ${where}: ${r1(lo)} (his figure there with the team fill), so ${r1(lo)}` };
 }

@@ -5,6 +5,7 @@
 //  news's own flips (newsFlips) read over it on the board's engine and in the console's whole team plan too, so the team is rebuilt on the five they make (Adam 9:30 AM 11-20).
 //  Runs in the browser too (the console page), so nothing is imported from tools/ or server/minutes/.
 import { chooseFive, roleFigure } from "./tiers.js";
+import { flagOrder } from "./depth-cols.js";
 
 /** The figure fiveWithMarks compares starters by (Q13): his mean over his starts, else his mean over all his games, else 0. rows: [{ min, started }]. Pure; one copy for both engines. */
 export const starterFig = (rows) => roleFigure(rows, "starter", null).value ?? (rows.length ? rows.reduce((s, r) => s + r.min, 0) / rows.length : 0);
@@ -143,8 +144,8 @@ export function picksById(marks, men) {
  * so a man marked Starter takes that place (path sweep 11-20: a swap of one man to Starter and one to Bench always leaves five). Omitted: as before, read on the pool.
  * Returns { base (chooseFive's, with the fill), five: Set of ids, notes, claims (trimToFive's) }. Pure.
  */
-export function fiveWithMarks({ pool, conf, tops, fill, flag, want, realIds = null, promotedOf = () => false, posOf = () => null, figOf = () => 0, orderOf = null, atOf = () => NaN, nameOf = (id) => id, whoseOf = () => "Your Starter mark", pickOf = () => null, pickAtOf = () => NaN, callAtOf = () => NaN }) { // whoseOf(id): whose Starter call it is, for the note; pickOf, pickAtOf, callAtOf: trimToFive's
-  const base0 = chooseFive(pool.map((id) => ({ id, starter_flag: flag(id), promoted: promotedOf(id) })), conf, tops, fill), isReal = (id) => (realIds ? realIds.includes(id) : conf?.ids?.length ? conf.ids.includes(id) : tops?.length ? tops.includes(id) : flag(id)); // chooseFive ignores an empty pages' five
+export function fiveWithMarks({ pool, conf, tops, fill, flag, want, realIds = null, promotedOf = () => false, rankOf = () => null, posOf = () => null, figOf = () => 0, orderOf = null, atOf = () => NaN, nameOf = (id) => id, whoseOf = () => "Your Starter mark", pickOf = () => null, pickAtOf = () => NaN, callAtOf = () => NaN }) { // whoseOf(id): whose Starter call it is, for the note; pickOf, pickAtOf, callAtOf: trimToFive's // rankOf(id): his standing chart place (depth-cols.js flagOrder)
+  const base0 = chooseFive(pool.map((id) => ({ id, starter_flag: flag(id), promoted: promotedOf(id), rank: rankOf(id) })), conf, tops, fill), isReal = (id) => (realIds ? realIds.includes(id) : conf?.ids?.length ? conf.ids.includes(id) : tops?.length ? tops.includes(id) : flag(id)); // chooseFive ignores an empty pages' five
   let base = base0;
   if (want.length) {
     // a short five fills position for position first (fill, as chooseFive does), then tonight's order
@@ -231,11 +232,23 @@ function ruleClaim(id, out, want, { posOf, figOf, orderOf, atOf }) {
  * The five he would have with no mark, as chooseFive reads it before the fill (fiveWithMarks realIds): the lineup pages' five (conf, before the men marked off leave it), else the chart's tops over tonight's
  * men before any mark (tops), else the first five TwoGun flags on tonight's order with the men marked off still in it (order). Ids as strings. Pure.
  */
-export function realFive({ order, conf, tops, flag, promotedOf = () => false }) {
+export function realFive({ order, conf, tops, flag, promotedOf = () => false, rankOf = () => null }) {
   if (conf?.ids?.length) return conf.ids.map(String);
   if (tops?.length) return tops.map(String).slice(0, 5);
-  const fl = order.map(String).filter(flag); // promoted men last among the flags, as chooseFive (12-02 afternoon round)
-  return [...fl.filter((id) => !promotedOf(id)), ...fl.filter((id) => promotedOf(id))].slice(0, 5);
+  // a promoted man at his own place among the flags, as chooseFive (12-02 afternoon round; builder A2, depth-cols.js flagOrder)
+  return flagOrder(order.map(String).filter(flag).map((id) => ({ id, promoted: promotedOf(id), rank: rankOf(id) }))).slice(0, 5);
+}
+
+/**
+ * The five he would have with no mark, the short five's fill included (chooseFive fills it from `fill`, then tonight's order): tiers.js's was_starter, whom a mark moved down out of the five, so his fill
+ * never takes him past his own starter figure (builder A2, 12-02: 11-09 TOR, Jamison Battle, a fill starter of a four-flag five, marked Bench+ went 23.58 to 36 on the Bench+ fill; Adam 12-02: nobody is
+ * better off for a move down). realFive's arguments, plus fill: [ids]. Ids as strings. Pure.
+ */
+export function unmarkedFive(args, fill = []) {
+  // the review of 7f4ca52b (fault 2): the pages' five may name a man Out tonight; only the men playing count, so the fill takes his place on both engines
+  const here = args.order.map(String), real = realFive(args).filter((id) => here.includes(id));
+  if (real.length >= 5) return real;
+  return [...real, ...[...new Set([...fill.map(String), ...here])].filter((id) => here.includes(id) && !real.includes(id)).slice(0, 5 - real.length)];
 }
 
 /**

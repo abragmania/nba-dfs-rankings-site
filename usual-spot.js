@@ -49,7 +49,10 @@ export function benchOrders(xs, outs, h, plainId = null) { // plainId: a Bench+ 
  */
 export function setRankUsualSpots(xs, outs, h, orderKey) {
   const rank = (r, i) => (Number.isFinite(r) ? r : 1e6 + i);
-  const here = xs.map((x, i) => ({ id: x.m.id, r: rank(x.m.chart_rank, i), o: orderKey(x), i })).filter((e, i) => xs[i].tier !== "starter" || xs[i].m.top5 === false);
+  // builder A2, 12-02 (11-07 GSW, two starters Out: Gui Santos, a standing top-five man on the bench with them in, filled the five by TwoGun's flags, and Horford's rise from spot 4 to 3 went unseen): with the
+  // five from TwoGun's flags (h.flagFive), a man in it with no flag of his own is a fill man, back on the bench here too
+  const back5 = (x) => x.m.top5 === false || (h.flagFive === true && x.m.starter_flag !== true);
+  const here = xs.map((x, i) => ({ id: x.m.id, r: rank(x.m.chart_rank, i), o: orderKey(x), i })).filter((e, i) => xs[i].tier !== "starter" || back5(xs[i]));
   const back = (outs ?? []).filter((o) => o.starter !== true && o.mark !== "oor" && Number.isFinite(o.chart_rank)).filter((o) => { const rows = !h.read ? [] : o.lid ? h.rowsOf(o.lid) ?? [] : null; return (rows ? h.recentOf(rows, h.since).n : o.recent ?? 0) > 0; })
     .map((o, i) => ({ id: `out:${o.name}`, r: o.chart_rank, o: { group: 0, key: 0 }, i: 1e5 + i }));
   const order = [...here, ...back].sort((a, b) => a.o.group - b.o.group || (a.o.group === 0 ? a.r - b.r : b.o.key - a.o.key) || a.i - b.i).map((e) => e.id);

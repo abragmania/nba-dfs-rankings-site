@@ -5,7 +5,7 @@
 // Typed minutes (Adam 1:33 PM 11-17, as on the board): the plan is worked as if nothing were typed, then a typed man's figure, or a standing minutes override in force, is simply replaced by his number;
 // nobody else moves for it, so the team may come to more or less than 240, said plainly (tiers.js typedTotalNote). Outs and his marks still redistribute.
 import { roleFigure, tierPlan, ovMinutesIn, typedTotalNote, ROLE_OF_TIER } from "./tiers.js";
-import { draggedTonight, fiveWithMarks, realFive, starterFig, marksNote, markOut, newsFlips, newsFlipTimes, newerThanFive, newsHeldNote } from "./role-marks.js";
+import { draggedTonight, fiveWithMarks, realFive, unmarkedFive, starterFig, marksNote, markOut, newsFlips, newsFlipTimes, newerThanFive, newsHeldNote } from "./role-marks.js";
 import { floorsFrom, floorsNow, liftToFloors, outFloorNote, refFive, capOuts, outFloorGapNotes, floorOutIds } from "./out-floor.js";
 import { typedVerdicts, unstampedNote, heldNote } from "./typed-aside.js";
 import { isNum } from "./figures.js";
@@ -64,12 +64,15 @@ export function tierFive(team, outSet, markIn = {}) {
   const standing = team.role_marks ?? T.role_marks ?? {}, news = newsFlips(team.news, mark), his = Object.fromEntries(Object.entries(mark).filter(([id, r]) => !(news[id] === r && standing[id] !== r))); // the note names his own marks only, never the news's calls
   const promotedOf = (id) => Boolean(oo.replaced?.[id] ?? T.men[id]?.replaced); // a man put in an Out man's place, as the board's planInputs (12-02 afternoon round)
   let realIds = []; // the five with no mark, as the board's markedFive: who a mark moved down (tiers.js was_starter)
-  const flag = (id) => T.men[id].starter_flag === true, fv = fiveWithMarks({ pool, conf, tops, fill, flag, want, promotedOf, realIds: (realIds = realFive({ order, conf: T.confirmed, tops: allTops, flag, promotedOf })),
+  const rankOf = (id) => (Number.isFinite(T.men[id]?.chart_rank) ? T.men[id].chart_rank : null); // his standing chart place, as the board's (depth-cols.js flagOrder)
+  const flag = (id) => T.men[id].starter_flag === true, fv = fiveWithMarks({ pool, conf, tops, fill, flag, want, promotedOf, rankOf, realIds: (realIds = realFive({ order, conf: T.confirmed, tops: allTops, flag, promotedOf, rankOf })),
     posOf: (id) => (ch ? ch.posOf.get(keyOfId(T, id)) ?? null : null), figOf: (id) => starterFig(T.men[id].rows.map(([min, s]) => ({ min, started: s === 1 ? true : s === 0 ? false : null }))), nameOf: (id) => T.men[id]?.name ?? id,
     whoseOf: (id) => (his[id] === "starter" ? "Your Starter mark" : "The lineup news's Starter call"), ...pickLook(team, mark, standing, his) }); // role-marks.js: the one rule the board's engine runs too (personal-view.js markedFive); the five before any mark
   const real = T.confirmed?.ids?.length ? T.confirmed.ids : allTops ?? order.filter(flag), mnote = marksNote(his, real, fv.five, (id) => T.men[id]?.name ?? id);
   const base = mnote ? { ...fv.base, note: [fv.base.note, mnote].filter(Boolean).join("; ") } : fv.base;
-  return { gone, order, five: fv.five, base, conf, notes: oo.note ? [...fv.notes, oo.note] : fv.notes, fixed, claims: fv.claims, replaced: oo.replaced, real: realIds.map(String) };
+  // was_starter (tiers.js): the five with no mark, its short-five fill included, as the board's markedFive (role-marks.js unmarkedFive; builder A2, 12-02)
+  const fillAll = cvAll && T.confirmed ? shortFiveFill(cvAll.view, new Set(T.confirmed.ids.map((id) => keyOfId(T, id)).filter(Boolean))).map((k) => cvAll.idOf.get(k)).filter(Boolean) : [];
+  return { gone, order, five: fv.five, base, conf, notes: oo.note ? [...fv.notes, oo.note] : fv.notes, fixed, claims: fv.claims, replaced: oo.replaced, real: unmarkedFive({ order, conf: T.confirmed, tops: allTops, flag, promotedOf, rankOf }, fillAll) };
 }
 
 /**
@@ -214,14 +217,14 @@ export function tierScenario(team, outSet, flips = {}, typed = {}, edits = false
   if (noRow.length) notes.push(`${listed(noRow, (id) => team.men.find((p) => p.id === id).name)} typed, but has no minutes engine inputs: ${noRow.length === 1 ? "his" : "their"} typed minutes stand and nobody else's minutes move for them`);
   const planMen = mkMen(order);
   const plan = blendPlan(tierPlan({ men: planMen, rowsOf: (id) => T.men[id].rows.map(([min, s, date, margin]) => ({ min, started: s === 1 ? true : s === 0 ? false : null, date, margin: margin ?? null })), games: null, since: T.since, teamGames: T.team_games, benchSpots: T.bench_spots ?? null, benchPlusStd: T.bench_plus_std ?? null, outs, boxNote: T.box_note,
-    five: { ...base, ids: five, why }, typed: typedOf }), planMen, T.blend); // Adam 9:49 AM 11-25: the minutes blend, the same code and input the board's engine runs (minutes-blend.js)
+    five: { ...base, ids: five, why }, typed: typedOf, blend: (p, ms) => blendPlan(p, ms, T.blend) /* a promoted man's usual-role figure as shown, as the board's (bench-floor.js, builder A2 12-02) */ }), planMen, T.blend); // Adam 9:49 AM 11-25: the minutes blend, the same code and input the board's engine runs (minutes-blend.js)
   { // Adam's 6:21 PM 12-01 ruling (out-floor.js): the team planned again with each recent Out man put back, on the one five rule both engines run (refFive), as the board's engine (engine.js outFloorFor)
     // code review 12-01, finding 8: only the scenario's Out men (outSet), never a man his Out-of-rotation mark took off, as the board's engine (recentOutMen reads the Out men only)
     // the lead's 12-02 item: each put-back plan runs this floor too for the recent Out men still Out in it (the shown figure from the run without that Out), the board's recursion; memo by men put back and five
-    const rowsOfOut = (id) => T.men[id].rows.map(([min, , date]) => ({ min, date })), cap = capOuts(floorOutIds([...outSet].map(String).filter((id) => known(id) && gone.has(id)), rowsOfOut, T.since, (id) => T.men[id].feed_out !== true), rowsOfOut), mine = cap.kept; // feed_out false: Out by his own call (the lead's ruling of 12-02), as the board's engine // code review 12-02: at most OUT_FLOOR_MAX, as the board's engine
+    const rowsOfOut = (id) => T.men[id].rows.map(([min, , date]) => ({ min, date })), cap = capOuts(floorOutIds([...outSet].map(String).filter((id) => known(id) && gone.has(id)), rowsOfOut, T.since, (id) => T.men[id].feed_out !== true), rowsOfOut, undefined, (id) => T.men[id].feed_out !== true), mine = cap.kept; // his own Outs kept first (builder A2, 12-02), as the board's // feed_out false: Out by his own call (the lead's ruling of 12-02), as the board's engine // code review 12-02: at most OUT_FLOOR_MAX, as the board's engine
     const menOf = new Map(planMen.map((m) => [m.id, m])), info = (id) => { const m = menOf.get(id); return m ? { top5: m.top5 === true, flag: m.starter_flag === true, pos: m.healthy?.pos ?? m.depth?.pos ?? null, rank: m.chart_rank ?? null } : null; };
     // flag, flagFive: as the board's putBackFive (out-floor.js refFive, the lead's review of 12-02: 11-09 CHA)
-    const outOf = (id) => { const o = outs.find((x) => String(x.lid) === id); return { id, starter: o?.starter === true, pos: o?.healthy?.pos ?? null, flag: T.men[id]?.starter_flag === true, flagFive: base?.kind === "expected" }; };
+    const outOf = (id) => { const o = outs.find((x) => String(x.lid) === id); return { id, starter: o?.starter === true, pos: o?.healthy?.pos ?? null, flag: T.men[id]?.starter_flag === true, flagFive: base?.kind === "expected", feed_out: T.men[id]?.feed_out === true }; }; // feed_out: the review of 7f4ca52b, fault 1, as the board's putBackFive
     const memo = opts.memo ?? new Map(), back = opts.back ?? [], failed = [];
     const byTier = floorsFrom(mine.map((id) => {
       const five2 = refFive([...five], outOf(id), info, T.pages_five ?? null, planMen.map((m) => m.id), mark), back2 = [...back, id].map(String).sort(), key = `${back2.join(",")}|${[...five2].map(String).sort().join(",")}`; // mark: his marks and the news's flips as tierFive read them (finding 6)

@@ -144,6 +144,21 @@ export const shortFiveFill = (view, five) => POSITIONS.filter((p) => !view[p].so
 export const columnTops = (view) => POSITIONS.map((p) => view[p][0]).filter(Boolean);
 
 /**
+ * TwoGun's flagged men in the order the flag five reads them (tiers.js chooseFive, role-marks.js realFive): tonight's order, except that a man the rotation step promoted into an Out man's place goes back to
+ * his own place among them, by his standing chart place (rank), before the first unpromoted flagged man below him there; with no rank, last. So a man's Out moves nobody across the five's line by the
+ * promotion alone (builder A2, 12-02: 11-04 ATL, Jalen Johnson Out, a usual starter on the bench, promoted Dort to the top of the order, and "promoted last" then dropped Dort from the five he held with
+ * Johnson in; Adam 12-02: no healthy teammate loses minutes when a man goes Out). fl: [{ id, promoted, rank }] in tonight's order. Returns the ids as strings. Pure.
+ */
+export function flagOrder(fl) {
+  const out = fl.filter((o) => !o.promoted);
+  for (const p of fl.filter((o) => o.promoted)) {
+    const i = Number.isFinite(p.rank) ? out.findIndex((o) => !o.promoted && Number.isFinite(o.rank) && o.rank > p.rank) : -1;
+    if (i < 0) out.push(p); else out.splice(i, 0, p);
+  }
+  return out.map((o) => String(o.id));
+}
+
+/**
  * Each present man's place: Map key -> { pos (null: no position), idx (his place in his column, 0 the top), rank (off the five: 1 + the men above him in his column who are not in the five, so the first man
  * behind the five is 1, a "2nd"; null in the five or with no position), tag ("S" in the five, else "2nd", "3rd", ...; "" with no position) }. five: Set of keys starting tonight. Pure.
  */

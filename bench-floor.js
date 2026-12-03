@@ -18,19 +18,45 @@ export function standIn(men, m, spotOf) {
   return free.find((y) => y.healthy?.starter === true) ?? free.find((y) => y.top5 === true) ?? (men.some((y) => y.healthy) ? null : free.find((y) => y.starter_flag === true)) ?? free.find((y) => y.top5 === true) ?? free.find((y) => posOf(y) !== null && posOf(y) === posOf(m)) ?? free[0] ?? null;
 }
 
+/** A man his mark (or the news's call) puts on Bench+ (args.men's tier_force), as the Bench+ rule would place him with no mark: the plan then says whether that is a plain bench man (a move up). */
+const unmarked = (m) => { const { tier_force: _t, tier_force_by: _b, ...rest } = m; return rest; };
+
 /**
- * The plan with each moved man's bench floor (tiers.js tierPlan). args: tierPlan's; flagged: tiers.js's; planOnce(args) -> plan (tiers.js's one pass; reads args.benchFloors: Map id -> floor); isPromoted(m, flagged).
- * A moved man with no man to start in his place (standIn null) gets no floor, said in the team's notes (G62). Returns the plan.
+ * His floor from the plan of the team with him in his usual role (men: that plan's men): the higher of our engine's figure for him there and, with args.blend (the minutes blend the caller runs on the
+ * plan, minutes-blend.js blendPlan), the blended figure he would show there (builder A2, 12-02; Adam 12-02: nobody is worse off for any promotion, a man moved up a role ends at or above his shown minutes
+ * before the move). null when neither is a number.
+ */
+function usualFloor(args, flagged, planOnce, men, id) {
+  const plan = planOnce({ ...args, flagged, men }), eng = plan.byId.get(id)?.auto;
+  let shown = null;
+  if (typeof args.blend === "function") shown = args.blend(plan, men)?.byId?.get(id)?.auto ?? null;
+  const vs = [eng, shown].filter(Number.isFinite);
+  return { floor: vs.length ? Math.max(...vs) : null, shown: Number.isFinite(shown) ? shown : null, tier: plan.byId.get(id)?.tier ?? null };
+}
+
+/**
+ * The plan with each moved man's bench floor (tiers.js tierPlan). args: tierPlan's (args.blend: optional, (plan, men) -> the blended plan); flagged: tiers.js's; planOnce(args) -> plan (tiers.js's one pass; reads
+ * args.benchFloors: Map id -> floor); isPromoted(m, flagged). A man moved into the five takes his figure with him on the bench and the stand-in starting; a man his mark puts on Bench+ whom the Bench+ rule
+ * makes a plain bench man takes his figure as that plain bench man (builder A2, 12-02: 11-12 PHI, Jabari Walker marked Bench+ fell 15.39 to 15.29). A moved man with no man to start in his place (standIn
+ * null) gets no floor, said in the team's notes (G62). Returns the plan.
  */
 export function withBenchFloors(args, flagged, planOnce, isPromoted) {
-  const moved = args.men.filter((m) => movedIn(m, flagged, isPromoted));
-  if (!moved.length) return planOnce({ ...args, flagged });
+  const moved = args.men.filter((m) => movedIn(m, flagged, isPromoted)), marked = args.men.filter((m) => m.tier_force === "bench_plus" && m.in_five !== true && m.was_starter !== true); // was_starter: a mark that moved him down out of the five is no move up
+  if (!moved.length && !marked.length) return planOnce({ ...args, flagged });
   const first = planOnce({ ...args, flagged }), spotOf = (id) => first.byId.get(id)?.spot ?? Infinity, benchFloors = new Map(), noStandIn = [];
   for (const m of moved) {
     const s = standIn(args.men, m, spotOf);
     if (!s) { noStandIn.push(m.name); continue; }
-    const off = planOnce({ ...args, flagged, men: args.men.map((y) => (y === m ? benchAs(m) : y === s ? startAs(s, m) : y)) }).byId.get(m.id);
-    if (Number.isFinite(off?.auto)) benchFloors.set(m.id, off.auto);
+    // builder A2, 12-02 (11-14 CLE, Diop marked Starter; 11-18 PHI, Philon in a confirmed five): the man his move put on the bench is not always the stand-in the rule names, so the first man off
+    // the bench tonight stands in too, and the higher of the two figures is his floor (nobody is worse off for a promotion)
+    const first1 = args.men.filter((y) => !y.in_five && y.tier_force == null && Number.isFinite(spotOf(y.id))).sort((a, b) => spotOf(a.id) - spotOf(b.id))[0];
+    const offs = [s, ...(first1 && first1 !== s ? [first1] : [])].map((t) => usualFloor(args, flagged, planOnce, args.men.map((y) => (y === m ? benchAs(m) : y === t ? startAs(t, m) : y)), m.id).floor).filter(Number.isFinite);
+    if (offs.length) benchFloors.set(m.id, Math.max(...offs));
+  }
+  for (const m of marked) {
+    const off = usualFloor(args, flagged, planOnce, args.men.map((y) => (y === m ? unmarked(m) : y)), m.id);
+    // only a move up (the Bench+ rule would leave him a plain bench man), and only the blended figure he would show there: our engine's own Bench+ floors stand as they were (plainFloored)
+    if (off.tier === "bench" && Number.isFinite(off.shown)) benchFloors.set(m.id, off.shown);
   }
   const plan = benchFloors.size ? planOnce({ ...args, flagged, benchFloors }) : first;
   if (noStandIn.length) plan.notes.push(`No man off the bench could start in the place of ${noStandIn.join(", ")}, so ${noStandIn.length === 1 ? "his" : "their"} figure off the bench is not known and no bench floor is set (Adam 4:02 PM 11-18)`);
