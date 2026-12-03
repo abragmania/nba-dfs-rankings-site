@@ -10,8 +10,8 @@
 //  4. hidden_by_lower_source / conflict: board-check-sources.js.
 //  5. team_240: each team's playing minutes, as shown, add to TEAM_MINUTES within TEAM_TOL.
 //  6. Adam 9:29 AM 12-02 (minutes by role): the shown minutes against the role rules, after the blend and the Out floor's lift: bench_above_starter (rule R15: no plain bench man above the team's lowest
-//     starter by minutes added on top of his own role figure, ours.role_check.own; his own figure may put him there, Adam 11:41 AM 12-02), start_cap (a benched man with starts never above his own starter figure) and role_floor (every man at or above his role floor: the starter floor, the Bench+ average, the plain bench's
-//     spot figure), the last two from ours.role_check (minutes-blend.js roleBreaches). Exempt, named: minutes typed by you and a standing minutes override of yours (R15's own exception), and a plain bench
+//     starter by minutes added on top of his own role figure, ours.role_check.own; his own figure may put him there, Adam 11:41 AM 12-02), start_cap (a benched man with starts never above his own starter figure) and role_floor (every man at or above his role floor: a moved plain bench man's
+//     spot figure or a put-back man's bar; no starter floor or Bench+ average since Adam's yes to Q26, 8:53 PM 12-02, as the blend holds neither), the last two from ours.role_check (minutes-blend.js roleBreaches). Exempt, named: minutes typed by you and a standing minutes override of yours (R15's own exception), and a plain bench
 //     man our engine itself had above its lowest starter (its team note names him), and a man moved up the bench who gave to the Out floor below his new spot's figure (role_check.gave; the lead's ruling
 //     of 12-02: Adam's no-loss rule first, out-floor.js names him). A man with no role_check (a view saved before 12-02) is counted not checked (G62).
 import { isNum, round2 } from "../board/figures.js";
@@ -135,7 +135,7 @@ function checkRoles(players, c) {
       if (!rc) { un.add("role_floor", "no role check is on file for him (a view saved before the role checks of 12-02), so his start cap and role floor are not checked", p.name); continue; }
       if (isNum(rc.start_cap) && o.minutes > rc.start_cap + MIN_TOL) breach("start_cap", p, o.minutes, rc.start_cap, `${f1(o.minutes)} min on the bench, over his starter figure ${f1(rc.start_cap)}`);
       if (isNum(rc.floor) && o.minutes < rc.floor - MIN_TOL && rc.gave === true) ex.add("role_floor", "gave to the Out floor below his new spot's figure (the lead's ruling of 12-02: Adam's rule first, no healthy teammate loses minutes when a man goes Out), named in the team's notes", p.name);
-      else if (isNum(rc.floor) && o.minutes < rc.floor - MIN_TOL) breach("role_floor", p, o.minutes, rc.floor, `${f1(o.minutes)} min, under his ${o.tier === "starter" ? "starter figure" : o.tier === "bench_plus" ? "Bench+ figure" : "bench spot's"} ${f1(rc.floor)}`);
+      else if (isNum(rc.floor) && o.minutes < rc.floor - MIN_TOL) breach("role_floor", p, o.minutes, rc.floor, `${f1(o.minutes)} min, under his ${o.tier !== "bench" ? "put-back bar" : "bench spot's"} ${f1(rc.floor)}`); // Q26 (12-02): a starter's or Bench+ man's floor is only his put-back bar
     }
   }
 }

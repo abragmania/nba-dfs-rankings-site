@@ -17,9 +17,9 @@ export function restWords(members, gone) {
 }
 const MOVE_WORDS = {
   lift: "the starter line lifted him: a starter is not left below a plain bench man (up to his own highest model figure)",
-  hold: "the starter line held him: a plain bench man is not above the lowest starter, unless our engine's own figure for him is",
-  "starter floor": "kept at his starter floor (Adam 11-17: a starter never below his starter figure)",
-  "Bench+ average": "kept at his Bench+ average (Adam 11-18: a Bench+ man never below it)",
+  hold: "rule R15 held him: a plain bench man is not above the lowest starter past his own role figure (Adam 11:41 AM 12-02), unless our engine's own figure for him is", // the review of 692ea0ba: R15 a hold in the fit
+  // Adam's yes to Q26 (8:53 PM 12-02): the starter floor and the Bench+ average are no floors in the blend any more; a man Adam put back In is still held at his bar (the review of 12-02)
+  "put-back bar": "kept at his put-back bar (the review of 12-02: a man you put back In plays, never below it)",
 };
 
 /** One man's why line with the blend: the engine's words, then the members used with their figures, the average, his figure after the fit, and any rule that moved him (review item 2). Pure. */
@@ -35,10 +35,10 @@ export function manWords(r, v, move) {
 /** Why the team does not add to 240 after the fit (review item 5), from what the fit had to work with. Pure. */
 function shortWhy(total, rows, fit, clamped) {
   const free = rows.filter((r) => !isNum(r.fixed) && fit.has(r.id));
-  if (total > TEAM) return clamped > 0.05 ? `the figures kept as set (standing overrides, cap limits, minutes restrictions) and the men the starter line held add to ${r1(TEAM + clamped)} by themselves, so the others take only their floors`
-    : "the starter floors and Bench+ averages of the men left to fit add to more than what the kept figures leave";
+  if (total > TEAM) return clamped > 0.05 ? `the figures kept as set (standing overrides, cap limits, minutes restrictions) and the men the starter line or rule R15 held add to ${r1(TEAM + clamped)} by themselves, so the others take only their floors`
+    : "the floors of the men left to fit (a moved bench man's spot figure, a put-back man's bar) add to more than what the kept figures leave"; // Q26 (12-02): no starter floor or Bench+ average
   if (!free.length) return "every man's figure is kept as set (standing overrides, cap limits, minutes restrictions)";
-  return free.every((r) => fit.get(r.id) >= r.cap - 0.05) ? "every man left to fit is at his cap" : "the men left to fit have no more to take (at their caps or held by the starter line)";
+  return free.every((r) => fit.get(r.id) >= r.cap - 0.05) ? "every man left to fit is at his cap" : "the men left to fit have no more to take (at their caps or held by the starter line or rule R15)";
 }
 
 /** What the predictor ran short of, as notes (review item 3; G62). gaps: blendInput's predictor gaps with the run's pos_missing and cap_raised. Pure. */
@@ -93,11 +93,11 @@ export function blendNotes({ members, lacking, missing, gaps, rows, fit, res, fl
   if (filled.length) notes.push(`Minutes blend: our engine had no figure for ${listWords(filled)}; ${filled.length === 1 ? "his figure is" : "theirs are"} ${restWords(members, "engine")}, and the team is fitted to ${TEAM} with ${filled.length === 1 ? "him" : "them"}`);
   if (fit.size && Math.abs(total - TEAM) > 0.05) notes.push(`Minutes blend: this team adds to ${r1(total)}, not ${TEAM}: ${shortWhy(total, rows, fit, res.clamped ?? 0)}`);
   const low = rows.filter((r) => r.tier === "starter" && fit.has(r.id)).sort((a, b) => fit.get(a.id) - fit.get(b.id))[0];
-  if (res.above.length && low) notes.push(`Minutes blend: ${listWords(res.above.map((id) => `${nameOf(id)} ${r1(fit.get(id))}`))} stay${res.above.length === 1 ? "s" : ""} above the lowest starter (${low.m.name} ${r1(fit.get(low.id))}): a bench man is held at the lowest starter, never below our engine's own figure for him`);
+  if (res.above.length && low) notes.push(`Minutes blend: ${listWords(res.above.map((id) => `${nameOf(id)} ${r1(fit.get(id))}`))} stay${res.above.length === 1 ? "s" : ""} above the lowest starter (${low.m.name} ${r1(fit.get(low.id))}): a bench man is held at the lowest starter or his own role figure, and one our engine itself had above its lowest starter keeps his blend`);
   if (res.past.length) notes.push(`Minutes blend: ${TEAM} cannot be reached with every man at ${MINUTES_CAP} or under: ${listWords(res.past.map((id) => `${nameOf(id)} ${r1(fit.get(id))}`))} go${res.past.length === 1 ? "es" : ""} past it, up to our engine's ceiling for him`);
   const lifts = res.moved.filter((x) => x.kind === "lift"), holds = res.moved.filter((x) => x.kind === "hold");
   if (lifts.length) notes.push(`Minutes blend: the starter line lifted ${said(lifts)}: a starter is not left below a plain bench man`);
-  if (holds.length) notes.push(`Minutes blend: the starter line held ${said(holds)}: a plain bench man is not above the lowest starter`);
+  if (holds.length) notes.push(`Minutes blend: rule R15 held ${said(holds)}: a plain bench man is not above the lowest starter past his own role figure`);
   if (floors.length) notes.push(`Minutes blend: Adam's floors kept ${listWords(floors.map((x) => `${nameOf(x.id)} at his ${x.kind} ${r1(x.to)} (the fit had ${r1(x.from)})`))}; the others' minutes are fitted around them`);
   return notes;
 }
@@ -170,7 +170,7 @@ export function blendFootText(s) {
     ...(pg.role_table ? [roleTableWords(pg.role_table)] : []),
     ...(pg.role_moved > 0 ? [`the predictor's role input moved ${menWord(pg.role_moved)} (each team's notes name them)`] : []),
     ...(pg.chart_no_id > 0 ? [`${menWord(pg.chart_no_id)} on the depth charts ${has(pg.chart_no_id)} no box-score id, so the predictor's lean from the chart cannot reach ${pg.chart_no_id === 1 ? "him" : "them"}`] : []),
-    ...(s.moved > 0 ? [`the starter line or Adam's floors moved ${menWord(s.moved)} half a minute or more (each team's notes name them)`] : []),
+    ...(s.moved > 0 ? [`the starter line, rule R15 or a floor moved ${menWord(s.moved)} half a minute or more (each team's notes name them)`] : []),
     ...(s.ignored?.teams?.length ? [`the inputs of ${s.ignored.teams.length} team${s.ignored.teams.length === 1 ? "" : "s"} (${s.ignored.teams.join(", ")}) named ${listWords(s.ignored.models.map((m) => LABEL[m] ?? m))}, no longer in the blend, so it was left out`] : [])];
   return `Our minutes: ${listWords(s.members.map((m) => LABEL[m]))} averaged, fitted to ${TEAM}${gaps.length ? `; ${gaps.join("; ")}` : ""}`;
 }
