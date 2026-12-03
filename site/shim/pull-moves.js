@@ -8,10 +8,17 @@ import { appliedMinuteMisses } from "../../server/slate/minute-misses.js";
 const bakedFile = (slate) => `${dataDir()}/slates/${slate}/pull-moves.json`;
 const baked = (slate) => (fs.existsSync(bakedFile(slate)) ? JSON.parse(fs.readFileSync(bakedFile(slate))) : null);
 
-/** The board's once-a-minute check: the stamp baked at publish (static-api.js reads the file afresh for this route). Null with no slate. */
+/** The publish the page's files came from (static-api.js PUBLISH_FILE, from baked/meta.json), or null when it has not been read. */
+const publishOf = () => { try { const f = `${dataDir()}/site-publish.json`; return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f))?.publish ?? null : null; } catch { return null; } }; // a file this page wrote itself; unreadable is "not read", the pull stamp stands alone
+/**
+ * The board's once-a-minute check: the stamp baked at publish (static-api.js reads the file afresh for this route), with the publish after it (Adam 8:01 PM 12-02): any new publish
+ * moves the stamp, so the board reads the slate again in place. The parity check compares only the part before the first "|" (site_parity_core.mjs). Null with no slate.
+ */
 export function pullStamp(slate) {
   const b = baked(slate);
-  return b ? { stamp: b.stamp, news: b.news ?? null } : null;
+  if (!b) return null;
+  const pub = publishOf();
+  return { stamp: pub ? `${b.stamp}|pub:${pub}` : b.stamp, news: b.news ?? null };
 }
 
 /** The app's check on this visitor's own applied record (his scenarios file in this browser), with the app's helper. An unreadable file is said. */

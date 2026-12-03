@@ -22,6 +22,8 @@ export function totalValue(men) {
 
 /** Whether a man's own row has him Out (his own In or Out call first, figures.js outFor). Pure. */
 export const isOutNow = (p) => outFor(p, { engine: true });
+/** The red OUT tag after an Out man's name on a lineup row (Adam 8:01 PM 12-02); a span, as the Lineups tab's cards hide a row's <i> and <small>. */
+export const OUT_TAG = `<span class="otag" title="Out now: our feeds, the news or your own mark">OUT</span>`;
 
 /**
  * What has become of a man on a frozen lineup card, from the board now; null when nothing has. p: his row as the card holds it; live: dk_id to the row on the board;
@@ -104,7 +106,8 @@ function wkRowHtml({ slot, p, dash, colourOf, cls, attrs, ctl, note, emptyLabel,
   const matchup = p.oppText ? esc(p.oppText) : dash("no opponent in this slate file");
   const t = p.tip ? (when ? when(p.tip) : p.tip) : null;
   const tip = t ? esc(t) : dash("no tip time in this slate file");
-  return row(colourOf ? " tm" : "", teamAttr(p.team, colourOf), `${logo(p.team, "sm")}<div class="sn"><div class="sn1">${wkName(p)}${restDot(p)}${p.positions?.length ? `<span class="pos">${esc(p.positions.join("/"))}</span>` : ""}<span class="inj1">${statusBadge(p)}</span></div><small><span class="inj2">${statusBadge(p)}</span>${esc(p.team)} ${matchup} · ${tip}${note ? ` · ${esc(note)}` : ""}</small></div>`
+  const out = isOutNow(p); // the working lineup holds his live row: Out now is read off it (Adam 8:01 PM 12-02)
+  return row(`${colourOf ? " tm" : ""}${out ? " isout" : ""}`, teamAttr(p.team, colourOf), `${logo(p.team, "sm")}<div class="sn"><div class="sn1">${wkName(p)}${out ? OUT_TAG : ""}${restDot(p)}${p.positions?.length ? `<span class="pos">${esc(p.positions.join("/"))}</span>` : ""}<span class="inj1">${statusBadge(p)}</span></div><small><span class="inj2">${statusBadge(p)}</span>${esc(p.team)} ${matchup} · ${tip}${note ? ` · ${esc(note)}` : ""}</small></div>`
     + f("ss", p.salary == null ? null : money(p.salary), "no salary in this slate file")
     + f("sp", p.projection == null ? null : p.projection.toFixed(1), "no projection in this pull")
     + f("sv", p.value == null ? null : p.value.toFixed(2), "no value in this pull")
@@ -132,10 +135,11 @@ export function gameStampHtml(p, { when = null, started = null, dash }) {
  * control cell's markup ("" for an empty one); null draws no control column (the result cards). `cls` and `attrs` add the
  * caller's classes and attributes; `note` follows the matchup on the second line. colourOf(team) gives the team treatment.
  * `emptyLabel` is what an open slot reads (`Empty` unless the lineup's own state is not known yet). `stamp` is the game stamp
- * (gameStampHtml) a lead-logo row carries after its name; "" draws none.
+ * (gameStampHtml) a lead-logo row carries after its name; "" draws none. `out`: the man is Out now by the board's own truth (Adam 8:01 PM 12-02): his name in red and the OUT tag.
  */
-export function cardRowHtml({ slot, p, dash, colourOf = null, cls = "", attrs = "", ctl = null, note = "", emptyLabel = "Empty", lead = "slot", corr = null, wk = false, when = null, stamp = "" }) {
+export function cardRowHtml({ slot, p, dash, colourOf = null, cls = "", attrs = "", ctl = null, note = "", emptyLabel = "Empty", lead = "slot", corr = null, wk = false, when = null, stamp = "", out = false }) {
   if (wk) return wkRowHtml({ slot, p, dash, colourOf, cls, attrs, ctl, note, emptyLabel, when });
+  if (out && p && !p.stale) cls = `${cls}${cls ? " " : ""}isout`;
   // lead "logo" (the Lineups tab's cards): the same boxed slot first, then the logo; the compact grid and hidden position/matchup are lineups.css.
   const logoLead = lead === "logo";
   const row = (extra, style, body) => `<div class="crow${logoLead ? " lead" : ""}${ctl == null ? " noctl" : ""}${cls ? ` ${cls}` : ""}${extra}"${attrs}${style}><span class="sl">${esc(slot)}</span>${body}</div>`;
@@ -148,7 +152,7 @@ export function cardRowHtml({ slot, p, dash, colourOf = null, cls = "", attrs = 
     return row(" stale", "", `<span></span><div class="sn"><b>${p?.name ? `${esc(p.name)} · ${esc(note || "off the slate")}` : "Not on this slate"}</b>${id}</div>${ctlCell}${fig("ss", "Sal", gone)}${fig("sp", "Proj", gone)}${fig("so", "Own", gone)}`);
   }
   const matchup = p.oppText ? esc(p.oppText) : dash("no opponent in this slate file");
-  return row(colourOf ? " tm" : "", teamAttr(p.team, colourOf), `${logo(p.team, "sm")}<div class="sn"><div class="sn1">${nameLink(p, "", shortName(p.name))}${restDot(p)}${p.positions?.length ? `<span class="pos">${esc(p.positions.join("/"))}</span>` : ""}${statusBadge(p)}${chip}${stamp}</div><small>${esc(p.team)} ${matchup}${note ? ` · ${esc(note)}` : ""}</small></div>${ctlCell}`
+  return row(colourOf ? " tm" : "", teamAttr(p.team, colourOf), `${logo(p.team, "sm")}<div class="sn"><div class="sn1">${nameLink(p, "", shortName(p.name))}${out ? OUT_TAG : ""}${restDot(p)}${p.positions?.length ? `<span class="pos">${esc(p.positions.join("/"))}</span>` : ""}${statusBadge(p)}${chip}${stamp}</div><small>${esc(p.team)} ${matchup}${note ? ` · ${esc(note)}` : ""}</small></div>${ctlCell}`
     + fig("ss", "Sal", p.salary == null ? dash("no salary in this slate file") : money(p.salary))
     + fig("sp", "Proj", p.projection == null ? dash("no projection in this pull") : p.projection.toFixed(1))
     + fig("so", "Own", p.proj_own == null ? dash("no projected ownership in this pull") : p.proj_own.toFixed(1) + "%"));

@@ -11,11 +11,13 @@ import { planInOrder, orderSummary } from "./assign-order.js";
 import { compareClick, freshCompare } from "./lineups-compare.js";
 import { keepRecent, compactRow, toRecord, fromRecord, mergeBuilds, withoutLineup } from "./recent-builds.js";
 import { byIdInMode } from "./mode-rows.js";
+import { outTimesOf } from "./out-flags.js";
 
 /** Draws the tab (nothing when the page has no tab element, as in the panel's own tests). */
 export function renderTab(X, c, own) {
   const el = X.lel;
   if (!el) return;
+  readOutTimes(X, c, own);
   const seat = (men) => own.lateSwapSeat(men);
   const key = `${X.P.lt?.view ?? ""}|${X.P.lt?.show ?? "cards"}`; // the same list as last time: its boxes keep their place
   // The boxes are sized before their scroll is put back: a box with no height limit yet has nothing to scroll.
@@ -32,6 +34,19 @@ export function renderTab(X, c, own) {
     let queued = false;
     window.addEventListener("scroll", () => { if (queued) return; queued = true; (window.requestAnimationFrame || ((f) => setTimeout(f, 16)))(() => { queued = false; sized.forEach((x) => { if (x.isConnected !== false) sizeBoxes(x); }); }); }, { passive: true });
   }
+}
+/**
+ * When each man went Out (out-flags.js outTimesOf, from the change log), for the cards' "built before the 7:00 PM news" (Adam 8:02 PM 12-02): read while the tab is on show, once per
+ * board refresh (refreshGen moves with every new slate read) and slate; the tab is drawn again when it lands. A failed read leaves no mark (the OUT flags stand on their own), says so in
+ * one line at the tab's foot (P.outAtWhy, G62) and is tried again only on the next refresh (review 12-02).
+ */
+function readOutTimes(X, c, own) {
+  const P = X.P, key = `${c.name}|${c.refreshGen}`;
+  if (!c.name || P.outAtKey === key || !X.isLineupsView?.()) return;
+  P.outAtKey = key;
+  X.api(`/api/slate/${encodeURIComponent(c.name)}/change-log`)
+    .then((r) => { if (X.ctx().name !== c.name) return; P.outAt = outTimesOf(r?.rows); P.outAtWhy = null; own.render(X); })
+    .catch((e) => { if (X.ctx().name !== c.name) return; console.warn(`When each man went Out could not be read (${e.message})`); P.outAt = null; P.outAtWhy = String(e.message ?? e).slice(0, 160); own.render(X); });
 }
 const sized = new Set(); // the tab elements drawn, sized again when the window changes size
 let resizeHooked = false;
@@ -472,6 +487,7 @@ export function tabClick(X, d, own) {
     }
     case "spotmovex": P.spotMove = null; redraw(); return true;
     case "ltspot": P.lt.spot = d.s; redraw(); return true;
+    case "ltout": P.lt = { ...P.lt, outOnly: P.lt.outOnly !== true }; P.swap = null; redraw(); return true; // the lineups holding a man who is now Out, alone, and back (out-flags.js)
     case "ltview": P.lt = { ...P.lt, view: d.v, men: [], without: [] }; P.swap = null; redraw(); return true;
     case "opentab": P.lt = { ...P.lt, view: "build", men: [], without: [] }; redraw(); X.onView("lineups"); return true; // the panel's "N lineups built: open Lineups"
     case "bremove": {

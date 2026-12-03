@@ -4,7 +4,7 @@
 // A lineup here is { key, name, mode, men } (men in slot order; a null or stale man makes every total that needs him a dash, RULES R1).
 // A figure the lineups do not carry shows a dash, never a stand-in. Cash only: the GPP items (stack, men under 5% / 10% own) are hidden.
 import { esc, money, nameOpen } from "./board-util.js";
-import { totals } from "./card-row.js";
+import { totals, OUT_TAG } from "./card-row.js";
 import { gameStacks } from "./corr.js";
 import { SLOTS, SALARY_CAP } from "./slots.js";
 
@@ -106,7 +106,7 @@ export function sortedRows(lineups, state) {
   });
 }
 
-function tableHtml(lineups, state, dash, gpp) {
+function tableHtml(lineups, state, dash, gpp, out = null) {
   // The Mode column is dropped when every name already says its mode ("Lineup 1, Cash"); a name that does not keeps it.
   const nameSaysMode = lineups.every((l) => new RegExp(`\\b${l.mode}\\b`, "i").test(nameOf(l)));
   const cols = COLS.filter((c) => (gpp || !c.gpp) && !(c.k === "mode" && nameSaysMode));
@@ -131,6 +131,7 @@ function tableHtml(lineups, state, dash, gpp) {
       if (c.gpp && r.l.mode === "Cash") return `<td class="${c.text ? "tx" : "n"} na"><span title="A GPP figure: a Cash lineup has none">GPP only</span></td>`;
       let cell = v == null ? dash(`no ${c.label.toLowerCase()}: a figure is missing for this lineup`) : c.fmt(v, r.s);
       if (c.k === "name" && r.l.same) cell += ` <span class="same" title="This ${esc(r.l.mode)} lineup holds exactly the men of ${esc(r.l.same)}">same as ${esc(r.l.same)}</span>`;
+      if (c.k === "name" && out && (r.l.men ?? []).some((p) => p && out.has(p.dk_id))) cell += OUT_TAG; // the lineup holds a man who is now Out
       return `<td class="${c.text ? "tx" : "n"}${best.get(c.k) === v && v != null ? " best" : ""}${zero.has(c.k) ? " zero" : ""}">${cell}</td>`;
     }).join("");
     return `<tr class="${state.col === r.l.key ? "hl" : ""}" data-op="cmp" data-a="col" data-key="${esc(r.l.key)}"><td class="pk"><input type="checkbox" data-op="cmp" data-a="pick" data-key="${esc(r.l.key)}"${picked ? " checked" : ""} aria-label="Pick ${esc(nameOf(r.l))} for head to head" title="Pick for head to head"></td>${tds}</tr>`;
@@ -153,15 +154,16 @@ export function playerGrid(lineups) {
   return [...by.values()].sort((a, b) => b.count - a.count || (b.p.projection ?? -1) - (a.p.projection ?? -1) || String(a.p.name).localeCompare(String(b.p.name)));
 }
 
-const manCells = (p, dash) => `<td class="tx mn">${nameOpen(p.name, p.dk_id)}</td><td class="tx">${esc(p.team ?? "")}</td>`
+// out: the dk_ids Out now by the board's own truth (lineups-tab.js passes them; Adam 8:01 PM 12-02): his name red with the OUT tag.
+const manCells = (p, dash, out = null) => `<td class="tx mn${out?.has(p.dk_id) ? " isout" : ""}">${nameOpen(p.name, p.dk_id)}${out?.has(p.dk_id) ? OUT_TAG : ""}</td><td class="tx">${esc(p.team ?? "")}</td>`
   + `<td class="n">${num(p.salary) ? money(p.salary) : dash("no salary for this man")}</td><td class="n">${num(p.projection) ? f1(p.projection) : dash("no projection for this man")}</td><td class="n">${num(p.proj_own) ? p.proj_own.toFixed(1) + "%" : dash("no projected ownership for this man")}</td>`;
 
-function gridHtml(lineups, state, dash) {
+function gridHtml(lineups, state, dash, out = null) {
   const rows = playerGrid(lineups);
   const n = lineups.length;
   const tags = tagsOf(lineups);
   const head = lineups.map((l, i) => `<th class="g${state.col === l.key ? " hl" : ""}${l.mode === "Cash" ? " gc" : ""}"><button data-op="cmp" data-a="col" data-key="${esc(l.key)}" title="${esc(nameOf(l))}${l.same ? `, same as ${esc(l.same)}` : ""}">${tags[i]}</button></th>`).join("");
-  const body = rows.map((r) => `<tr class="${r.count === n && n > 1 ? "all" : ""}">${manCells(r.p, dash)}<td class="n ct">${r.count}</td>${lineups.map((l, i) => `<td class="g${r.in[i] ? " in" : ""}${state.col === l.key ? " hl" : ""}"></td>`).join("")}</tr>`).join("");
+  const body = rows.map((r) => `<tr class="${r.count === n && n > 1 ? "all" : ""}">${manCells(r.p, dash, out)}<td class="n ct">${r.count}</td>${lineups.map((l, i) => `<td class="g${r.in[i] ? " in" : ""}${state.col === l.key ? " hl" : ""}"></td>`).join("")}</tr>`).join("");
   return `<div class="cp-scroll"><table class="cp-t cp-g"><thead><tr><th class="tx">Man</th><th class="tx">Team</th><th class="n">Salary</th><th class="n">Proj</th><th class="n">Own</th><th class="n">In</th>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 
@@ -187,14 +189,14 @@ export function headToHead(sel) {
   return { rows, tots, diffs };
 }
 
-function h2hHtml(lineups, state, dash) {
+function h2hHtml(lineups, state, dash, out = null) {
   const sel = h2hLineups(lineups, state);
   if (sel.length < 2) return `<div class="cp-none">Head to head needs two lineups.</div>`;
   const { rows, tots, diffs } = headToHead(sel);
   const tag = new Map(lineups.map((l, i) => [l.key, tagsOf(lineups)[i]]));
   const head = sel.map((l) => `<th class="n" title="${esc(nameOf(l))}">${tag.get(l.key)}<small>${esc(nameOf(l))}</small></th>`).join("");
   const slotOf = (l, id) => { const k = (l.men ?? []).findIndex((p) => p && !p.stale && idOf(p) === id); return k >= 0 && l.men.length === SLOTS.length ? SLOTS[k] : "●"; };
-  const body = rows.map((r) => `<tr class="${r.shared ? "shared" : "diff"}">${manCells(r.p, dash)}${sel.map((l, i) => `<td class="n${r.in[i] ? " in" : ""}">${r.in[i] ? esc(slotOf(l, r.id)) : ""}</td>`).join("")}</tr>`).join("");
+  const body = rows.map((r) => `<tr class="${r.shared ? "shared" : "diff"}">${manCells(r.p, dash, out)}${sel.map((l, i) => `<td class="n${r.in[i] ? " in" : ""}">${r.in[i] ? esc(slotOf(l, r.id)) : ""}</td>`).join("")}</tr>`).join("");
   const foot = (label, key, fmt, dflt) => `<tr class="tot"><td class="tx" colspan="5">${label}</td>${sel.map((l, i) => {
     const v = tots[i][key], d = diffs[i][dflt];
     if (v == null) return `<td class="n">${dash(`a figure is missing in ${nameOf(l)}`)}</td>`;
@@ -208,14 +210,14 @@ function h2hHtml(lineups, state, dash) {
  * Routes: every control carries data-op="cmp" and data-a (sort | pick | col), plus data-k (a column key) or data-key (a lineup key).
  */
 export function compareHtml(lineups, state = freshCompare(), ctx = {}) {
-  const dash = ctx.dash ?? defaultDash;
+  const dash = ctx.dash ?? defaultDash, out = ctx.out ?? null; // out: the dk_ids Out now (a Set), or null
   if (!lineups?.length) return `<div class="cp"><div class="cp-none">No lineups to compare.</div></div>`;
   const gpp = hasGpp(lineups);
   const picks = state.picks.filter((k) => lineups.some((l) => l.key === k)).length;
   // The grid and head to head sit side by side where the page is wide, so both are in view at once; narrower pages stack them.
-  return `<div class="cp"><section><h3>Lineups against each other</h3><div class="cp-sub">Click a heading to sort, click it again to reverse. Tick two or more lineups for head to head; the best figure in a column is shaded when it tells the lineups apart.</div>${tableHtml(lineups, state, dash, gpp)}</section>`
-    + `<div class="cp-row"><section class="cp-gsec"><h3>Who is in which lineup</h3><div class="cp-sub">Men in every lineup are dimmed: they do not separate the lineups. C1, C2 are the Cash lineups and G1, G2 the GPP ones, in the order shown. Click a lineup number to highlight its column.</div>${gridHtml(lineups, state, dash)}</section>`
-    + `<section class="cp-hsec"><h3>Head to head</h3><div class="cp-sub">${picks >= 2 ? `The ${picks} lineups ticked above.` : "The top-projected lineup and the next one that holds different men; tick lineups above to pick others."}${picks ? ` <button class="cp-clear" data-op="cmp" data-a="clear">Clear ticks</button>` : ""}</div>${h2hHtml(lineups, state, dash)}</section></div></div>`;
+  return `<div class="cp"><section><h3>Lineups against each other</h3><div class="cp-sub">Click a heading to sort, click it again to reverse. Tick two or more lineups for head to head; the best figure in a column is shaded when it tells the lineups apart.</div>${tableHtml(lineups, state, dash, gpp, out)}</section>`
+    + `<div class="cp-row"><section class="cp-gsec"><h3>Who is in which lineup</h3><div class="cp-sub">Men in every lineup are dimmed: they do not separate the lineups. C1, C2 are the Cash lineups and G1, G2 the GPP ones, in the order shown. Click a lineup number to highlight its column.</div>${gridHtml(lineups, state, dash, out)}</section>`
+    + `<section class="cp-hsec"><h3>Head to head</h3><div class="cp-sub">${picks >= 2 ? `The ${picks} lineups ticked above.` : "The top-projected lineup and the next one that holds different men; tick lineups above to pick others."}${picks ? ` <button class="cp-clear" data-op="cmp" data-a="clear">Clear ticks</button>` : ""}</div>${h2hHtml(lineups, state, dash, out)}</section></div></div>`;
 }
 
 /** A click on a Compare control (its dataset); returns the new state (the same object when it is not ours). */

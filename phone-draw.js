@@ -58,7 +58,7 @@ export function drawBuild({ S, panel, livePicks, colourOf, when }, drawn, open) 
   // lineup's numbers (walk-through 12-01, item C). Only whether a man is Out now is read from the board (lineupHtml's live).
   const asBuilt = (e) => { if (!frozen.has(e.bid)) frozen.set(e.bid, e.b?.lineups ? builtFigures(e.b.lineups, byId) : byId); return frozen.get(e.bid); };
   const men = (e) => { const f = asBuilt(e); return lateSwapOrder(e.ids.map((id) => f.get(id) ?? { dk_id: id, stale: true, name: S.known.get(id)?.name ?? null })); };
-  const lineups = panel.built().map((e) => ({ n: e.n, mode: e.mode, men: men(e), notKept: notKeptOf(e) }));
+  const lineups = panel.built().map((e) => ({ n: e.n, mode: e.mode, men: men(e), notKept: notKeptOf(e), builtAt: e.builtAt })); // builtAt: the card's "built 6:52 PM" (Adam 8:02 PM 12-02)
   const hand = [...(panel.inLineup() ?? [])].filter((id) => !locked.has(id)).length;
   const html = pickRowsHtml(picks, byId, open) + handNoteHtml(hand) + builtHtml(lineups, { colourOf, locked, when, live: byId });
   if (html !== drawn.build) { $("phBuild").innerHTML = html; drawn.build = html; }

@@ -4,6 +4,7 @@ import { esc, ICON } from "./board-util.js";
 import { SLOTS } from "./slots.js";
 import { isOutNow } from "./card-row.js";
 import { unavailableMen, unavailableLabel } from "./lineups-tab.js";
+import { madeText } from "./out-flags.js";
 import { pickChips, lineupFigures, slotView, CHIP_MAX } from "./phone-model.js";
 
 const chipHtml = (c, kind) => `<span class="ph-chip ${kind}"><b>${esc(c.name)}</b><button type="button" data-unpick="${esc(c.id)}" aria-label="Remove ${esc(c.name)} from ${kind === "lk" ? "Locked" : "Excluded"}" title="${kind === "lk" ? "Unlock" : "Un-exclude"} ${esc(c.name)}">${ICON.x}</button></span>`;
@@ -39,8 +40,8 @@ function slotHtml(slot, p0, colourOf, locked, when, from, live = null) {
 /** One built lineup: { n, mode, men, notKept } (men seated, SLOTS order, each with his figures as built; notKept: how many show the board's current figures instead). live: the board's rows now, for the Out banner and tags (as the Lineups tab's card reads them), or null. */
 export function lineupHtml(l, { colourOf, locked = new Set(), when = () => null, live = null }) {
   const now = live ? l.men.map((p) => (p && !p.stale ? live.get(p.dk_id) ?? { dk_id: p.dk_id, stale: true, name: p.name } : p)) : l.men;
-  const f = lineupFigures(l.men), bad = unavailableMen(now);
-  return `<div class="ph-lu"><div class="ph-luh"><b class="ph-lun">#${esc(l.n)} ${esc(l.mode)}</b><span>${f.salary}</span><span>${f.projection}</span><span class="ph-luo">${f.own}</span></div>`
+  const f = lineupFigures(l.men), bad = unavailableMen(now), made = madeText({ kind: "build", builtAt: l.builtAt });
+  return `<div class="ph-lu"><div class="ph-luh"><b class="ph-lun">#${esc(l.n)} ${esc(l.mode)}</b>${made ? `<span class="ph-made">${esc(made)}</span>` : ""}<span>${f.salary}</span><span>${f.projection}</span><span class="ph-luo">${f.own}</span></div>`
     + (bad.length ? `<div class="ph-bad">${bad.map((b) => esc(unavailableLabel(b))).join(" · ")}</div>` : "")
     + (l.notKept ? `<div class="ph-cur">${l.notKept >= l.men.length ? "Figures are the board's current ones (built figures not kept)" : `${l.notKept} ${l.notKept === 1 ? "man shows" : "men show"} the board's current figures (built figures not kept)`}</div>` : "") // G62: never a silent mix (phone-draw.js notKeptOf)
     + l.men.map((p, i) => slotHtml(SLOTS[i], p, colourOf, locked, when, `Lineup #${l.n} · slot ${SLOTS[i]}`, live)).join("") + `</div>`;

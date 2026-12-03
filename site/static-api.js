@@ -156,16 +156,61 @@ export function keepAdopted(slate, pagesText) {
   }
   return mine;
 }
+// ---------- the publish the page's files came from (Adam 8:01 PM 12-02: an open site page kept a man the app had Out) ----------
+// baked/meta.json (under a kilobyte, written by every publish: tools/publish.mjs meta) is read before the slate's first files and on every once-a-minute check. A new publish
+// lets the slate's files go, whatever its pull stamp says (the console's inputs and his saved work are not in that stamp), and the shim's pull-stamp answer carries the publish
+// (shim/pull-moves.js), so the board's check reads the slate again in place. A visitor's own changes are his browser's (layers.js) and stay.
+export const PUBLISH_FILE = "/data/site-publish.json";
+let pubHeld = null; // { key: "<commit>@<published time>", ms } of the files in hand; null until read
+let pubWarned = null; // the last reason meta.json could not be used, said once (G62: the check goes on by the pull stamp alone)
+/** { key: "<commit, 12 characters>@<publishedAt>", ms } from meta.json's text, or null when it does not say both or its time does not read. Pure. */
+export function publishOf(text) {
+  let m;
+  try { m = JSON.parse(text); } catch { return null; }
+  const ms = Date.parse(m?.publishedAt ?? "");
+  return typeof m?.sourceCommit === "string" && typeof m?.publishedAt === "string" && Number.isFinite(ms) ? { key: `${m.sourceCommit.slice(0, 12)}@${m.publishedAt}`, ms } : null;
+}
+/**
+ * What a new read of the publish does: { held, letGo }. A read that says nothing keeps what is held; the first read is taken as the files' own; a read published earlier than the one held
+ * (a cache serving an older publish) is passed over; a newer one is taken only once the pull stamp read with it is at least as new as the one held (stampOk), else the next check tries
+ * again (review 12-02). Pure.
+ */
+export function nextPublish(held, read, stampOk = true) {
+  if (read == null || (held != null && (read.key === held.key || read.ms < held.ms || !stampOk))) return { held, letGo: false };
+  return { held: read, letGo: held != null };
+}
+const warnPublish = (why) => { if (pubWarned === why) return; pubWarned = why; console.warn(`The site's publish stamp ${why}; new numbers are found by the pull stamp alone until it reads.`); };
+/** baked/meta.json's publish, or null (missing, unreadable or not well formed: warned once per reason). */
+async function readPublish() {
+  let text;
+  try { text = await readBaked("meta.json"); } catch (e) { warnPublish(`could not be read (${e.message})`); return null; }
+  if (text === null) { warnPublish("is not on the site (baked/meta.json answered 404)"); return null; }
+  const read = publishOf(text);
+  if (!read) warnPublish("does not read (baked/meta.json has no commit or publish time)");
+  return read;
+}
+/** Takes a publish read (nextPublish) and lets the slate's files go when it is new; an adopted file (site Pull now) is newer than Pages and stands. */
+function takePublish(slate, read, stampOk) {
+  const n = nextPublish(pubHeld, read, stampOk);
+  if (n.letGo && slate && !adopted.has(`slates/${slate}/pull-moves.json`)) for (const f of SLATE_FILES) if (f !== "pull-moves.json") once.delete(`slates/${slate}/${f}`);
+  pubHeld = n.held;
+  if (pubHeld) seed(PUBLISH_FILE, JSON.stringify({ publish: pubHeld.key }));
+}
+/** The publish of the files about to be read, taken once before the slate's first files (never later than them, so a publish landing in between is found by the next check). */
+const firstPublish = (slate) => (pubHeld == null ? loadOnce("meta.json", async () => { takePublish(slate, await readPublish(), true); return pubHeld?.key ?? null; }) : null);
+
 /**
  * The board's once-a-minute check reads the baked pull stamp afresh, so a publish made while the page is open reaches it: when the stamp has
  * moved to a pull at least as new as the one held, the slate's files are let go and the board's next read of the slate takes the new ones, as a
- * new pull does in the app. A file older than the one held (a cache serving an earlier publish) never replaces it.
+ * new pull does in the app. A file older than the one held (a cache serving an earlier publish) never replaces it. The publish itself is read first (readPublish) and taken with the stamp (takePublish).
  */
 async function freshStamp(slate) {
+  const pub = await readPublish(); // read before the pull stamp: the publish is taken only once the stamp read after it is at least as new as the one held
   const rel = `slates/${slate}/pull-moves.json`;
   const text = keepAdopted(slate, await readBaked(rel));
   if (text === null) return null;
   const held = once.has(rel) ? await once.get(rel).catch(() => null) : null;
+  takePublish(slate, pub, held === null || atLeastAsNew(text, held));
   if (held !== null && held !== text) {
     if (!atLeastAsNew(text, held)) return held; // older than what the board shows: keep what is held
     for (const f of SLATE_FILES) once.delete(`slates/${slate}/${f}`);
@@ -226,6 +271,7 @@ async function loadFor(pathname) {
   if (!/^[a-z0-9-]+$/.test(slate)) return null;
   if (m[2] === "/pull-stamp") return freshStamp(slate);
   if (m[2] === "/news-lineups") return freshLineups(slate);
+  await firstPublish(slate); // the publish these files come from, read before them
   if (m[2] === "/change-log") return Promise.all([seedBaked(`slates/${slate}/slate.json`, `${DATA}/${slate}/slate.json`), freshChangeLog(slate)]); // the route answers only for a slate on the site
   const jobs = [seedBaked(`slates/${slate}/slate.json`, `${DATA}/${slate}/slate.json`).then((t) => { rosterOf(slate, t); return rowMenOf(slate, t).then(() => t); }), seedBaked(`slates/${slate}/pull-moves.json`, `${DATA}/${slate}/pull-moves.json`), figuresOf(slate), siteOf(slate), editsOf(slate), ownFitOf(slate)];
   if (m[2] === undefined || m[0].startsWith("/api/board-check/")) jobs.push(freshLineups(slate)); // the board and its self-check read the lineup read (board-check.js), so it is in memory before the first board read, not only after the bar's own ask

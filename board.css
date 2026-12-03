@@ -241,6 +241,9 @@ td.gp.val{font-weight:400;color:color-mix(in srgb,var(--tx) 72%,var(--mu))}
 /* A man on a frozen lineup card, or in a late swap slot, whom a new pull took off the slate or marked Out. */
 .crow.gonetag small{color:var(--rd)}
 .lu .crow.gonetag .sn small{display:block}
+/* A man who is Out now on any lineup row, Compare included (Adam 8:01 PM 12-02): his name in red and the OUT tag (card-row.js OUT_TAG). */
+.crow.isout .pn,.crow.isout .pn span,td.isout .pn,td.isout button{color:var(--rd)}
+.otag{flex:none;display:inline-block;margin-left:0.3125rem;padding:0 0.3125rem;background:var(--rd);color:#fff;font:800 0.5938rem/1.5 "JetBrains Mono",monospace;letter-spacing:.05em;vertical-align:middle}
 /* A late swap row also holds the slot picker: its slot says the position and the figures read by their format, so the name keeps the room. */
 .lu .crow.lslot .sn1 .pos,.lu .crow.lslot .ss i,.lu .crow.lslot .sp i,.lu .crow.lslot .so i{display:none}
 td.val .v,td.own .v{display:inline-block}

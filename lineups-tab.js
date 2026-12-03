@@ -7,7 +7,6 @@
 import { esc, money, isoToEastern, nameOpen, outNameOpen, slateRefMs, shortTime } from "./board-util.js";
 import { SLOTS } from "./slots.js";
 import { cardRowHtml, capLine, totals, lineupTag, isOutNow, gameStampHtml } from "./card-row.js";
-import { outFor } from "./figures.js";
 import { gameStacks } from "./corr.js";
 import { exposureRows, exposureHtml, starredCounts, starStripHtml, setKey, savedKey, savedKeys, builtFigures } from "./lineups-list.js";
 import { swapButtonHtml, swapPanelHtml, swapOptions, lineupStarted } from "./swap-list.js";
@@ -17,13 +16,14 @@ import { NAME_MAX, savedLetterOf } from "./saved-panel.js";
 import { HINT } from "./cell-editor.js";
 import { MAX_SPOTS } from "./spot-name.js";
 import { byIdInMode } from "./mode-rows.js";
+import { outMenOf, liveMenOf, outKeys, madeText, beforeNewsText, outBarHtml, unavailableMen, unavailableLabel } from "./out-flags.js";
 
 export const SORTS = [["proj", "Projection", "Most projected points first"], ["sal", "Salary", "Most salary used first"], ["own", "Ownership", "Lowest total ownership first"], ["new", "Newest", "Newest first (a build's own order)"]];
 /** The arrow on the sort in force: up is low to high, down is high to low (Projection and Salary start down, Ownership starts up). */
 export const sortArrow = (key, rev) => ((key === "own") !== !!rev ? "▲" : "▼");
 
 /** The tab's own state: view null means "this build when there is one, else saved". */
-export const freshLt = () => ({ view: null, show: "cards", q: "", sort: "proj", rev: false, men: [], without: [], spot: "All", replace: false, openOther: [] });
+export const freshLt = () => ({ view: null, show: "cards", q: "", sort: "proj", rev: false, men: [], without: [], spot: "All", replace: false, openOther: [], outOnly: false });
 
 // ---- spots (Adam's contest entries; spots.json on the server): a saved lineup holds none, one or several ----
 const SPOT_COLOURS = ["#7ee787", "#79c0ff", "#d2a8ff", "#f778ba", "#56d4dd", "#b6e354", "#9ea8ff", "#e6edf3"]; // eight, so a card's spots never share one
@@ -63,17 +63,9 @@ export const outNameSet = (outList) => new Set((outList ?? []).map((o) => normNa
 /** The same from the page's context: the slate's out list, and the Set of Out names the board keeps (slate-refresh.js outNamesOf). */
 export const outNamesOfCtx = (c) => new Set([...outNameSet(c.outList), ...[...(c.outNames ?? [])].map(normName)]);
 
-/** The men of a lineup who cannot play tonight (Adam's ruling): Out, or no longer on the board. Questionable does not count. Each
- *  is { name, why }. men: slate players, or { dk_id, stale, name?, out? } stubs for a man who left the players (his name kept with
- *  the saved lineup; out when the slate's out list names him). */
-export function unavailableMen(men) {
-  return men.filter((p) => p && (p.stale || outFor(p, { engine: true })))
-    .map((p) => (!p.stale ? { name: p.name, id: p.dk_id, why: "Out" }
-      : p.name ? { name: p.name, id: p.dk_id, team: p.team, why: p.out ? "Out" : "off the board", stale: true } : { name: `a man off the board (id ${p.dk_id})`, why: "off the board", unnamed: true }));
-}
-/** One unavailable man in words: "Name is Out", "Name is off the board". */
-export const unavailableLabel = (b) => (b.unnamed ? b.name : `${b.name} is ${b.why === "Out" ? "Out" : "off the board"}`);
-const badTag = (men) => { const bad = unavailableMen(men); return bad.length ? `<div class="lt-bad" title="This lineup holds a man who cannot play">${bad.map((b) => (b.unnamed ? esc(unavailableLabel(b)) : `${b.stale ? (b.why === "Out" && b.team ? outNameOpen(b.name, b.team) : esc(b.name)) : nameOpen(b.name, b.id)} is ${b.why === "Out" ? "Out" : "off the board"}`)).join(" · ")}</div>` : ""; };
+export { unavailableMen, unavailableLabel }; // their one copy is out-flags.js (no import cycle, review 12-02); kept here for the files that read them from this one
+// before: "built before the 7:00 PM news" (out-flags.js beforeNewsText), beside the names, when the man went Out after the card was made (Adam 8:02 PM 12-02).
+const badTag = (men, before = "") => { const bad = unavailableMen(men); return bad.length ? `<div class="lt-bad" title="This lineup holds a man who cannot play">${bad.map((b) => (b.unnamed ? esc(unavailableLabel(b)) : `${b.stale ? (b.why === "Out" && b.team ? outNameOpen(b.name, b.team) : esc(b.name)) : nameOpen(b.name, b.id)} is ${b.why === "Out" ? "Out" : "off the board"}`)).join(" · ")}${before ? `<em class="lt-before">${esc(before)}</em>` : ""}</div>` : ""; };
 
 function spotMenuHtml(e, { spots, saved, names, warn, text }) {
   const id = esc(e.id);
@@ -198,37 +190,39 @@ export function summaryCells(list, { view }) {
 
 const summaryHtml = (cells, dash) => `<div class="lt-sum">${cells.map(([l, v]) => `<div><small>${esc(l)}</small><b>${v == null ? dash(`no ${l.toLowerCase()} to show`) : esc(v)}</b></div>`).join("")}</div>`;
 
-function cardHtml(e, { byId, dash, colourOf, chipWhen, swap, locked, savedSet, names, edit, spots, spotMenu, saved, spotWarn, spotsReady, spotText, tagOf, live, held = null }) {
+function cardHtml(e, { byId, dash, colourOf, chipWhen, swap, locked, savedSet, names, edit, spots, spotMenu, saved, spotWarn, spotsReady, spotText, tagOf, live, held = null, outAt = null }) {
   const spotCtx = { spots, spotMenu, saved, names, warn: spotWarn, ready: spotsReady, text: spotText };
   // The red banner reads the board now: a built card holds its men as built, so a man who went Out since is found by his live row.
-  const bannerMen = e.kind === "build" && live ? e.men.map((p) => (p && !p.stale ? (live.get(p.dk_id) ?? { dk_id: p.dk_id, stale: true, name: p.name }) : p)) : e.men;
+  const bannerMen = liveMenOf(e, live), outMen = outMenOf(bannerMen), hot = outMen.length ? " hot" : ""; // hot: the card's Late swap button stands out while it holds an Out man
+  const before = outMen.length ? beforeNewsText(e, outMen, outAt) : "", made = madeText(e);
   const open = swap.open?.key === e.key ? swap.open.id : null;
   const stacks = e.mode === "GPP" ? gameStacks(e.men) : new Map(); // game stacks are a GPP idea: a Cash lineup shows no CORR chip (Adam)
   const rows = SLOTS.map((s, k) => {
     const p = e.men[k], lk = e.kind === "build" && locked.has(p?.dk_id), tag = tagOf(e.kind, p);
     const star = p?.dk_id != null && live?.get(p.dk_id)?.starred === true; // the star on the board now, not the one a frozen build row carried
-    return cardRowHtml({ slot: s, p, dash, colourOf, lead: "logo", stamp: p && !p.stale ? gameStampHtml(p, { when: chipWhen, started: swap.ctx?.started ?? null, dash }) : "", cls: `lr${lk ? " locked" : ""}${tag ? " gonetag" : ""}${heldRow(p, held) ? " held" : ""}${star ? " starred" : ""}`, note: [lk ? "locked" : "", tag ?? ""].filter(Boolean).join(" · "), corr: stacks.get(p?.dk_id) ?? null, ctl: swapButtonHtml(p, e.key, swap.ctx, open, lineupStarted(e.men, swap.ctx)) })
+    const isOut = tag === "Out" || tag === "now Out"; // an Out man's row drops its CORR chip: his stack is gone, and his name keeps the room for the OUT tag
+    return cardRowHtml({ slot: s, p, dash, colourOf, lead: "logo", out: isOut, stamp: p && !p.stale ? gameStampHtml(p, { when: chipWhen, started: swap.ctx?.started ?? null, dash }) : "", cls: `lr${lk ? " locked" : ""}${tag ? " gonetag" : ""}${heldRow(p, held) ? " held" : ""}${star ? " starred" : ""}`, note: [lk ? "locked" : "", tag ?? ""].filter(Boolean).join(" · "), corr: isOut ? null : stacks.get(p?.dk_id) ?? null, ctl: swapButtonHtml(p, e.key, swap.ctx, open, lineupStarted(e.men, swap.ctx)) })
       + (open && p?.dk_id === open ? swapPanelHtml(swapOptions(e.ids, open, swap.ctx), e.key, dash) : "");
   }).join("");
   const foot = capLine(e.men.map((p) => (p?.stale ? null : p)), { dash, short: true });
   if (e.kind === "build") {
     const isSaved = savedSet.has(savedKey(e.mode, e.ids));
     const at = `data-b="${esc(e.bid)}" data-i="${e.i}"`;
-    const btns = `<button class="sm" data-op="lscard" ${at} title="Start late swap from this lineup">Late swap</button>${isSaved ? `<button class="sm on" disabled>Saved ✓</button>` : `<button class="sm" data-op="savecard" ${at}>Save</button>`}<button class="sm x" data-op="discard" ${at} title="Take this lineup off the list">Discard</button>`;
-    return `<div class="lc${isSaved ? " savedc" : ""}"><div class="lch"><span>Lineup ${e.n}${sameTag(e)}</span><span class="lcb">${btns}</span></div>${noLineHtml(e.b?.no)}${badTag(bannerMen)}${rows}${foot}</div>`;
+    const btns = `<button class="sm${hot}" data-op="lscard" ${at} title="Start late swap from this lineup">Late swap</button>${isSaved ? `<button class="sm on" disabled>Saved ✓</button>` : `<button class="sm" data-op="savecard" ${at}>Save</button>`}<button class="sm x" data-op="discard" ${at} title="Take this lineup off the list">Discard</button>`;
+    return `<div class="lc${isSaved ? " savedc" : ""}"><div class="lch"><span>Lineup ${e.n}${sameTag(e)}${made ? ` <em class="lt-made">${esc(made)}</em>` : ""}</span><span class="lcb">${btns}</span></div>${noLineHtml(e.b?.no)}${badTag(bannerMen, before)}${rows}${foot}</div>`;
   }
   const at = stampET(e.savedAt);
   const name = names?.[e.id], dflt = `Lineup ${savedLetterOf(e.l, saved)}`;
   const title = edit?.id === e.id
     ? `<input class="lt-name" data-svname="${esc(e.id)}" maxlength="${NAME_MAX}" value="${esc(edit.text)}" placeholder="${esc(dflt)}" aria-label="Name this lineup" autocomplete="off">`
     : `<span>${esc(name ?? dflt)}</span><button class="rn" data-op="svrename" data-id="${esc(e.id)}" title="Rename this lineup">✎</button>`;
-  const btns = `<button class="sm" data-op="lssaved" data-id="${esc(e.id)}" title="Start late swap from this lineup">Late swap</button><button class="sm" data-op="load" data-id="${esc(e.id)}" title="Make it the working lineup">Load</button>`
+  const btns = `<button class="sm${hot}" data-op="lssaved" data-id="${esc(e.id)}" title="Start late swap from this lineup">Late swap</button><button class="sm" data-op="load" data-id="${esc(e.id)}" title="Make it the working lineup">Load</button>`
     + (e.swapped ? `<button class="sm" data-op="savesw" data-id="${esc(e.id)}" title="Save this swapped lineup as a new saved lineup">Save</button>` : "")
     + `<button class="sm" data-op="ltdl" data-k="${esc(e.key)}" title="Download this lineup for DraftKings">Download</button><button class="sm x" data-op="del" data-id="${esc(e.id)}">Delete</button>`;
   const heldNow = heldSpots(spots, e.id);
   const note = e.swapped ? `<div class="lt-sw">Swapped on this page only; it is not saved until you press Save.${spotsReady && heldNow.length ? ` ${esc(heldNow.join(", "))} still ${heldNow.length === 1 ? "has" : "have"} the saved men, not this swap.` : ""}</div>` : "";
   const ill = e.legal === false ? `<div class="lt-sw ill" title="${esc((e.reasons ?? []).join(" "))}">${e.stale ? "Off this slate" : "Not legal now"}</div>` : "";
-  return `<div class="lc svc${e.swapped ? " swapped" : ""}"><div class="lch"><span class="lt-title">${title}</span><span class="lcb">${btns}</span></div>${edit?.id === e.id ? `<div class="lt-sw ed-hint">${HINT}</div>` : ""}${noLineHtml(e.l?.no)}<div class="lt-at"><span class="md${e.mode === "Cash" ? " cash" : ""}">${esc(e.mode)}</span>${sameTag(e)} <span class="lt-time">${at ? `Saved ${esc(at)}` : dash("no time on this saved lineup")}</span>${spotChipHtml(e, spotCtx)}</div>${badTag(bannerMen)}${note}${ill}${rows}${foot}</div>`;
+  return `<div class="lc svc${e.swapped ? " swapped" : ""}"><div class="lch"><span class="lt-title">${title}</span><span class="lcb">${btns}</span></div>${edit?.id === e.id ? `<div class="lt-sw ed-hint">${HINT}</div>` : ""}${noLineHtml(e.l?.no)}<div class="lt-at"><span class="md${e.mode === "Cash" ? " cash" : ""}">${esc(e.mode)}</span>${sameTag(e)} <span class="lt-time">${at ? `Saved ${esc(at)}` : dash("no time on this saved lineup")}</span>${spotChipHtml(e, spotCtx)}</div>${badTag(bannerMen, before)}${note}${ill}${rows}${foot}</div>`;
 }
 
 /** The muted line under a lineup's heading naming the men its build left out by NO (Adam 4:50 PM 11-19): "NO: Boozer, Coward",
@@ -282,13 +276,14 @@ export function viewModel(P, c, seat) {
     if (x) e.same = x.kind === "build" ? `Cash ${x.n}` : `Cash ${savedLabel(x.l, P.svNames, P.saved)}`;
   }
   const inMode = bySpot(all, P.spots, spotOf(P, view));
-  const sorted = sortEntries(filterEntries(inMode, { q: P.lt.q, men: P.lt.men ?? [], without: P.lt.without ?? [] }, false), P.lt.sort, P.lt.rev);
+  const outIn = outKeys(inMode, c.byId); // the lineups holding a man who is now Out (out-flags.js), counted at the top; outOnly shows only them (Adam 8:01 PM 12-02)
+  const sorted = sortEntries(filterEntries(P.lt.outOnly ? inMode.filter((e) => outIn.has(e.key)) : inMode, { q: P.lt.q, men: P.lt.men ?? [], without: P.lt.without ?? [] }, false), P.lt.sort, P.lt.rev);
   // Builds stay newest first whatever the sort: the sort orders the lineups inside each build.
   const at = new Map((P.builds ?? []).map((b, i) => [b.id, i]));
   const shown = view === "build" ? [...sorted].sort((a, b) => at.get(a.bid) - at.get(b.bid)) : sorted;
   // The other mode's saved lineups (and any with no mode), drawn collapsed below the saved list; the spot filter, player filter and sort apply as in the list.
   const others = view !== "saved" ? [] : Object.entries(lists.other).filter(([, list]) => list.length).map(([key, list]) => ({ key, n: list.length, shown: sortEntries(filterEntries(bySpot(list.map((e) => prep(e, { byId: c.byId, seat, outNames, knownName: c.knownName })), P.spots, spotOf(P, view)), { q: P.lt.q, men: P.lt.men ?? [], without: P.lt.without ?? [] }, false), P.lt.sort, P.lt.rev) }));
-  return { lists, view, all, inMode, shown, others };
+  return { lists, view, all, inMode, shown, others, outN: outIn.size };
 }
 
 /** Compare mode (Adam, 11-11): a held man's row is dimmed so only the men who differ stand out. `held` is the dimmed set, or null when off. */
@@ -326,7 +321,7 @@ function otherSavedHtml(groups, ctxOf, open) {
  * c: { byId, picks, picksOf?, colourOf, name }; env: { dash, seat, swapCtx (the mode on show), swapCtxOf? (mode -> that mode's, swap-list.js swapContextFor) }.
  */
 export function lineupsTabHtml(P, c, { dash, seat, swapCtx, swapCtxOf = null, notes = "" }) {
-  const { lists, view, all, inMode, shown, others } = viewModel(P, c, seat);
+  const { lists, view, all, inMode, shown, others, outN } = viewModel(P, c, seat);
   const chipRef = slateRefMs(c.name) ?? Date.now(); // a card's tip is Eastern, read against the slate's own date
   const chipWhen = (s) => (shortTime(s, chipRef) ?? "").replace(/ ([AP]M) ET$/, (_, ap) => ap.toLowerCase()); // "7:00 PM ET" -> "7:00pm"
   const run = P.running ? (() => { const m = buildMessage(P.build); return `<div class="lt-run lt-build"><span class="gomsg${m.err ? " err" : ""}">${esc(m.text)}</span>${P.build?.shown ? `<button class="ol stop" data-op="stop"${P.build.stopping ? " disabled" : ""}>Stop</button>` : ""}</div>`; })() : "";
@@ -369,12 +364,12 @@ export function lineupsTabHtml(P, c, { dash, seat, swapCtx, swapCtxOf = null, no
     const rows = exposureRows(shown.map((e) => e.ids), figures);
     const sort = P.expSort.key === "diff" ? { key: "pct", dir: -1 } : P.expSort; // the Diff column is gone (11-19): a remembered sort on it falls back to Exposure
     const ex = shown.length ? exposureHtml(rows, sort, dash, men, P.expPos, grayOn) : "";
-    const ctx = { byId: figures, live: c.byId, tagOf, spotText: P.spotText ?? null, dash, colourOf: c.colourOf, chipWhen, swap: { ctx: swapCtx, open: P.swap ?? null }, locked: new Set(c.picks.locked), savedSet, names: P.svNames, edit: P.svEdit, spots: P.spots ?? {}, spotMenu: P.spotMenu ?? null, saved: P.saved ?? [], spotWarn: P.spotWarn ?? null, spotsReady: P.spotsReady === true, held: grayOn ? new Set(men) : null };
+    const ctx = { byId: figures, live: c.byId, tagOf, spotText: P.spotText ?? null, dash, colourOf: c.colourOf, chipWhen, swap: { ctx: swapCtx, open: P.swap ?? null }, locked: new Set(c.picks.locked), savedSet, names: P.svNames, edit: P.svEdit, spots: P.spots ?? {}, spotMenu: P.spotMenu ?? null, saved: P.saved ?? [], spotWarn: P.spotWarn ?? null, spotsReady: P.spotsReady === true, held: grayOn ? new Set(men) : null, outAt: P.outAt ?? null };
     const counted = countedText(shown.length, inMode.length, men, without);
     const nameList = (ids) => ids.map((id) => esc(figures.get(id)?.name ?? id)).join(", ");
     const none = men.length || without.length
       ? `<div class="lt-empty">No lineup ${[men.length ? `holds all of ${nameList(men)}` : "", without.length ? `${men.length ? "and " : ""}leaves out ${nameList(without)}` : ""].filter(Boolean).join(" ")}. <button class="ol sm lt-clear" data-op="menclear">Clear all</button></div>`
-      : `<div class="lt-empty">No lineup matches this filter.</div>`;
+      : P.lt.outOnly ? `<div class="lt-empty">No lineup here holds a man who is now Out. <button class="ol sm" data-op="ltout">Show all</button></div>` : `<div class="lt-empty">No lineup matches this filter.</div>`;
     let lastBuild = null;
     const shownIn = new Map();
     for (const e of shown) if (e.kind === "build") shownIn.set(e.bid, (shownIn.get(e.bid) ?? 0) + 1);
@@ -387,7 +382,7 @@ export function lineupsTabHtml(P, c, { dash, seat, swapCtx, swapCtxOf = null, no
     if (P.lt.show === "compare") {
       // Compare lays the same filtered lineups side by side (lineups-compare.js); nothing shown says so, with Clear all in view.
       const cmp = compareLineups(shown, P);
-      body = chips + (shown.length ? compareHtml(cmp, P.cmp ?? freshCompare(), { dash }) : `<div class="lt-body"><div class="lt-cards">${none}</div></div>`);
+      body = chips + (shown.length ? compareHtml(cmp, P.cmp ?? freshCompare(), { dash, out: new Set([...c.byId.values()].filter(isOutNow).map((p) => p.dk_id)) }) : `<div class="lt-body"><div class="lt-cards">${none}</div></div>`);
     } else {
       body = `${chips}<div class="lt-body"><div class="lt-ex"><div class="lt-exh" title="Exposure · ${view === "build" ? "recently generated" : "saved"} · ${counted}">Exposure · ${view === "build" ? "recently generated" : "saved"} · ${counted}</div>${ex}</div>`
         + `<div class="lt-cards">${shown.length ? cards : none}</div></div>`;
@@ -403,7 +398,7 @@ export function lineupsTabHtml(P, c, { dash, seat, swapCtx, swapCtxOf = null, no
   const undo = view === "saved" && P.spotUndo ? `<div class="lt-run"><span>${esc(P.spotUndo.text)}</span><button class="ol sm" data-op="orderundo">Undo</button><button class="ol sm" data-op="orderokay">Keep</button></div>` : "";
   // The panel's notes and stale warnings sit at the foot of the tab; they belong to the last build made on this page in the panel's mode, not to every build below.
   const noted = notes ? `<div class="lt-notes"><em>The last ${esc(P.mode)} build made on this page:</em>${notes}</div>` : "";
-  const otherBase = { byId: c.byId, live: c.byId, tagOf: (kind, p) => (isOutNow(p) ? "now Out" : lineupTag(p, c.byId, c.outNames)), spotText: P.spotText ?? null, dash, colourOf: c.colourOf, chipWhen, savedSet, names: P.svNames, edit: P.svEdit, spots: P.spots ?? {}, spotMenu: P.spotMenu ?? null, saved: P.saved ?? [], spotWarn: P.spotWarn ?? null, spotsReady: P.spotsReady === true, held: null };
+  const otherBase = { byId: c.byId, live: c.byId, tagOf: (kind, p) => (isOutNow(p) ? "now Out" : lineupTag(p, c.byId, c.outNames)), spotText: P.spotText ?? null, dash, colourOf: c.colourOf, chipWhen, savedSet, names: P.svNames, edit: P.svEdit, spots: P.spots ?? {}, spotMenu: P.spotMenu ?? null, saved: P.saved ?? [], spotWarn: P.spotWarn ?? null, spotsReady: P.spotsReady === true, held: null, outAt: P.outAt ?? null };
   // Each other-mode group swaps and marks locks with its own mode's picks and NO (review 11-20, money; Adam 11-14/11-20: Cash and GPP keep separate picks).
   // And each is drawn on its own mode's figures (thumbs and stars per mode, Adam 1:24 PM 11-20; mode-rows.js): its totals, its stars, its swaps.
   const otherCtx = (key) => {
@@ -413,5 +408,7 @@ export function lineupsTabHtml(P, c, { dash, seat, swapCtx, swapCtxOf = null, no
   const otherHtml = others.length && !readErr ? otherSavedHtml(others, otherCtx, P.lt.openOther ?? []) : "";
   const away = lists.buildOther ? `<div class="lt-away">The ${esc(lists.buildOther.mode)} build (${lists.buildOther.n} lineup${lists.buildOther.n === 1 ? "" : "s"}) is under ${esc(lists.buildOther.mode)}.</div>` : "";
   const stars = starStripHtml(starredCounts(inMode.map((e) => e.ids), c.byId)); // every starred man and how many of these lineups hold him
-  return `${run}${view === "build" ? readNote : ow + undo + mv}<div class="lt-top">${strip}<span class="lt-acts">${saveAll}${dl}</span></div>${top}${stars}${body}${otherHtml}${away}${view === "build" ? noted : ""}`;
+  const outBar = readErr ? "" : outBarHtml(outN, P.lt.outOnly === true); // a warning he acts on, one line (R17), over the cards
+  const outWhy = P.outAtWhy ? `<div class="lt-notes">When each man went Out could not be read (${esc(P.outAtWhy)}), so no card says "built before the news"; it is read again with the next new numbers.</div>` : ""; // G62, at the foot (lineups-panel.js readOutTimes)
+  return `${run}${view === "build" ? readNote : ow + undo + mv}<div class="lt-top">${strip}<span class="lt-acts">${saveAll}${dl}</span></div>${outBar}${top}${stars}${body}${otherHtml}${away}${view === "build" ? noted : ""}${outWhy}`;
 }

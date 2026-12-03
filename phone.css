@@ -78,6 +78,8 @@ body.phone #opt .actnote .sk{min-height:2.75rem}
 .ph-lu{margin:0 0 0.875rem;border:1px solid var(--ln);background:var(--p)}
 .ph-luh{display:flex;justify-content:space-between;align-items:baseline;gap:0.5rem;padding:0.625rem 0.625rem;border-bottom:1px solid var(--ln);font-size:0.8125rem;font-weight:700;white-space:nowrap}
 .ph-luh .ph-lun{color:var(--am)}.ph-luh .ph-luo{color:var(--mu);font-weight:500}
+.ph-luh:has(.ph-made){flex-wrap:wrap;row-gap:0.125rem}
+.ph-luh .ph-made{order:9;flex-basis:100%;color:var(--mu);font-weight:500;font-size:0.6875rem} /* "built 6:52 PM" on its own line under the figures (Adam 8:02 PM 12-02) */
 .ph-bad{padding:0.375rem 0.625rem;color:var(--rd);font-size:0.75rem;border-bottom:1px solid var(--ln);white-space:normal}
 .ph-cur{padding:0.375rem 0.625rem;color:var(--am);font-size:0.75rem;border-bottom:1px solid var(--ln);white-space:normal}
 .ph-slot{display:flex;align-items:flex-start;gap:0.625rem;width:100%;min-height:3.5rem;padding:0.5rem 0.625rem;border:0;border-bottom:1px solid #18181c;background:none;color:var(--tx);text-align:left;font:inherit}

@@ -43,9 +43,12 @@ export function followNewest({ before, fresh, showing }) {
   return { slates: fresh, switchTo: was !== null && now > was && showing === was ? now : null };
 }
 
-/** What a check's stamp asks for. "none": nothing new. "wait": new, but a build is running, so the next check takes it. "fetch": get the slate. */
-export function decideCheck({ stamp, lastStamp, busy }) {
-  if (stamp === lastStamp) return "none";
+/**
+ * What a check's stamp asks for. "none": nothing new. "wait": new, but a build is running, so the next check takes it. "fetch": get the slate. A moved news stamp is a fetch too (Adam 8:01 PM 12-02:
+ * a man our engine put Out from a lineup read stayed In on open pages): the engine's Outs follow the lineup read, so the rows must be read again, not only the News tab. Pure.
+ */
+export function decideCheck({ stamp, lastStamp, busy, news = null, lastNews = null }) {
+  if (stamp === lastStamp && news === lastNews) return "none";
   return busy ? "wait" : "fetch";
 }
 
@@ -164,12 +167,12 @@ export function statusLine(s) {
 
 /**
  * One check at a time. deps: api(url), name() (the slate on show), busy() (a build running, a form holding focus, a press under way), saves() (a count that moves with every override write), apply(slate) (draws it),
- * status({ failed }) after each check, onNews() (the lineup read moved and the slate did not: the News tab and the S chips are read again and the board rows are not redrawn; while busy it waits for the next check). A slate that changed, or an override written, while the fetch was out is thrown away and the next check fetches again: an older
+ * status({ failed }) after each check. A moved news stamp (the lineup read moved) is a fetch like a moved slate stamp (decideCheck, 12-02): the rows take the engine's Outs, and the full draw reads the news itself; while busy it waits for the next check. A slate that changed, or an override written, while the fetch was out is thrown away and the next check fetches again: an older
  * answer must never cover a newer saved number. A failure changes nothing on screen but the line. onBoxes(slate) (the app's box score check, box-note.js) starts after every
  * check's own work, whatever the stamp says, since a gap appears at 6 AM or is filled by hand with no new pull; it is not awaited (a slow answer never holds a refresh), one
  * runs at a time, and it should not throw (its own failure is an "unknown" answer); if it does, the line says so.
  */
-export function createRefresher({ api, name, busy, saves, apply, status, onNews = null, onBoxes = null, now = Date.now }) {
+export function createRefresher({ api, name, busy, saves, apply, status, onBoxes = null, now = Date.now }) {
   let lastStamp = null, lastNews = null, running = false, boxing = null;
   const stampUrl = (slate) => `/api/slate/${encodeURIComponent(slate)}/pull-stamp`;
   return {
@@ -184,7 +187,7 @@ export function createRefresher({ api, name, busy, saves, apply, status, onNews 
       try {
         const { stamp, news = null } = await api(stampUrl(slate));
         if (slate !== name()) return;
-        const act = decideCheck({ stamp, lastStamp, busy: busy() });
+        const act = decideCheck({ stamp, lastStamp, busy: busy(), news, lastNews });
         if (act === "wait") { status({ failed: null, waiting: true }); return; }
         if (act === "fetch") {
           const at = saves();
@@ -193,11 +196,8 @@ export function createRefresher({ api, name, busy, saves, apply, status, onNews 
           if (at !== saves() || busy()) { status({ failed: null, waiting: true }); return; }
           const problem = freshProblem(fresh);
           if (problem) throw new Error(problem);
-          apply(fresh); // a new slate also reads the lineup news again, so the news stamp is taken with it
+          apply(fresh); // a new slate also reads the lineup news again (the News tab, the S chips, the console's inputs), so the news stamp is taken with it
           lastStamp = stamp; lastNews = news; // only once it is on screen: a failed draw fetches again
-        } else if (news !== lastNews && onNews && !busy()) {
-          await onNews();
-          if (slate === name()) lastNews = news;
         }
         status({ failed: null });
       } catch (e) {

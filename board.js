@@ -310,7 +310,6 @@ const refresher = createRefresher({
     S.slate = { ...S.slate, box_freshness: f };
     renderBoxNote(); drawTop();
   },
-  onNews: () => Promise.all([scenarioConsole.onPull(S.name).catch((e) => toast(`The console could not read the new inputs: ${e.message}`, "err")).then(() => lineupBar.refresh()), boardMarks.refresh()]), // the console's inputs first, so the bar's chart order is from this read; a lineup-only update: the News tab and the S chips; the rows redraw for the chips only, and wait while a form has focus (boardMarks' onChange)
 });
 document.addEventListener("focusout", () => setTimeout(() => { if (S.rowsLater && S.slate && !formHasFocus()) { S.rowsLater = false; renderRows(); } }, 0)); // the redraw that waited for him to leave the form
 /** Re-reads the slate list: a slate that appeared joins the menu, and the board moves to it when he was on the previous newest (slate-refresh.js followNewest); an older pick stays. */
