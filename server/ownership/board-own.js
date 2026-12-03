@@ -6,7 +6,7 @@
 // when a contest-results file has landed that the fit has not seen, and works out the board's optimal-lineup share in the background when the saved one is not for this board's
 // figures (the lead 12-02: never block a board build on it).
 import { readFit, readShare, shareRetryDue } from "./fit-file.js";
-import { applyOwnership, ownFoot, sharePool, pickShare, asMainOwn, tgOwnOf } from "./live.js";
+import { applyOwnership, ownFoot, sharePool, pickShare, asMainOwn, tgOwnOf, tgWeightOf } from "./live.js";
 import { FEATURES } from "./model-core.js";
 import { error } from "../../site/shim/log.js";
 
@@ -31,7 +31,7 @@ function ownershipOf(players, games, slate, refit) {
     try { state = refit(fit, { share: want }); } catch (e) { state = { failed: `it could not be started (${e.message.slice(0, 120)})` }; error("the ownership refit could not be started", { message: e.message }); }
   }
   let result;
-  try { result = applyOwnership(players, games, fit?.model ?? null, { fallback: fit?.fallback ?? null, share, spend: fit?.spend?.mean ?? null, spendRange: fit?.spend ? [fit.spend.blend_min, fit.spend.blend_max] : null }); } catch (e) {
+  try { result = applyOwnership(players, games, fit?.model ?? null, { fallback: fit?.fallback ?? null, share, spend: fit?.spend?.mean ?? null, spendRange: fit?.spend ? [fit.spend.blend_min, fit.spend.blend_max] : null, blendTg: tgWeightOf(fit).weight, fallbackBlendTg: tgWeightOf(fit, { fallback: true }).weight }); } catch (e) {
     error("our ownership could not be worked out", { slate, message: e.message });
     result = { state: "error", byId: new Map(), why: e.message.slice(0, 160) };
   }

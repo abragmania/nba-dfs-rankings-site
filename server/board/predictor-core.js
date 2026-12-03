@@ -8,6 +8,7 @@
 import { ALLOC_PRIOR, benchBase, nextUp, allocate, allocWords, fitTo, contextShift } from "./predictor-alloc.js";
 import { RETURN_PRIOR, RETURN_PRIOR_DEFAULT_ON, returnCap, returnWords, returnToJson, returnFromJson } from "./predictor-return.js";
 import { playCuts, playWords, playToJson, playFromJson } from "./predictor-play.js"; // the chance-to-play estimate (Adam's ok of 7:44 PM 11-29)
+import { roleGroups, applyRoles, roleWords as roleWordsOf } from "./predictor-role.js"; // the role input (Adam's yes to Q20, 11:54 AM 12-02)
 
 export { ALLOC_PRIOR, benchBase, nextUp, allocate, aheadShare, contextShift, fitTo } from "./predictor-alloc.js";
 export { RETURN_PRIOR, RETURN_PRIOR_DEFAULT_ON, returnState, returnStates, returnCap, returnFor, returnSettingOf } from "./predictor-return.js";
@@ -291,7 +292,7 @@ const fitWith = (items, profile, cfg, five, capOf, ctx) => (cfg ? allocate(items
 // playPrior: the chance-to-play estimate's setting (predictor-play.js playCuts, over the profile's states profile.play), or null for off; the profile's own, else off (a profile carries it only when on).
 export function projectTeam(profile0, { starters = [], out = new Set(), roster = [], pos = new Map(), adjust = profile0.adjust ?? null, rolePrior = profile0.rolePrior === undefined ? DEFAULT_ROLE_PRIOR : profile0.rolePrior, chart = null, chartPrior = DEFAULT_CHART_PRIOR,
   availPrior = profile0.availPrior === undefined ? DEFAULT_AVAIL_PRIOR : profile0.availPrior, allocPrior = profile0.allocPrior === undefined ? DEFAULT_ALLOC_PRIOR : profile0.allocPrior,
-  returnPrior = profile0.returnPrior === undefined ? DEFAULT_RETURN_PRIOR : profile0.returnPrior, playPrior = profile0.playPrior ?? null } = {}) {
+  returnPrior = profile0.returnPrior === undefined ? DEFAULT_RETURN_PRIOR : profile0.returnPrior, playPrior = profile0.playPrior ?? null, roleLearn = profile0.roleLearn ?? null } = {}) {
   const useChart = Boolean(chart && chartPrior), profile = useChart ? withChart(profile0, chart, chartPrior) : profile0, alloc = allocPrior ?? null;
   const five = new Set(starters);
   const healthy = roster.filter((id) => !out.has(id));
@@ -318,18 +319,23 @@ export function projectTeam(profile0, { starters = [], out = new Set(), roster =
   // a carried man (traded or signed, minutes-predictor.js carryTraded) Out is no absence his new teammates' games hold: never in the usual rotation here (code review 11-27, item 1)
   const ctx = { outs: roster.filter((id) => out.has(id) && profile.byId.has(id) && !profile.byId.get(id).carried).map((id) => ({ id, own: own(id, profile.usual.has(id)) })), pos, overlap: posOverlap };
   const holds = (f) => [...f.values()].reduce((s, x) => s + x, 0) >= TEAM_MIN - 1e-6;
-  let a = fitWith(items, profile, alloc, five, (x) => Math.min(x.cap, x.ret), ctx), short = null;
+  const capAt = (step) => (step === null ? (x) => Math.min(x.cap, x.ret) : step === FALLBACK_MIN ? (x) => Math.min(Math.max(x.cap, FALLBACK_MIN), x.ret) : (x) => Math.min(MAX_MIN, x.ret));
+  let a = fitWith(items, profile, alloc, five, capAt(null), ctx), short = null;
   // ceilings cannot hold 240: each man's cap rises to 36 (his own ceiling when higher) first, and only if that cannot hold 240 either to 48 (review 11-18: IND's 11-02 man projected 48)
-  if (!holds(a.fit)) { short = FALLBACK_MIN; a = fitWith(items, profile, alloc, five, (x) => Math.min(Math.max(x.cap, FALLBACK_MIN), x.ret), ctx); }
-  if (!holds(a.fit)) { short = MAX_MIN; a = fitWith(items, profile, alloc, five, (x) => Math.min(MAX_MIN, x.ret), ctx); }
-  const fit = a.fit, held = new Set([...rets].filter(([id, c]) => (fit.get(id) ?? 0) >= c.cap - 1e-6).map(([id]) => id)); // the men the return cap held (their why lines and the notes)
+  if (!holds(a.fit)) { short = FALLBACK_MIN; a = fitWith(items, profile, alloc, five, capAt(short), ctx); }
+  if (!holds(a.fit)) { short = MAX_MIN; a = fitWith(items, profile, alloc, five, capAt(short), ctx); }
+  // the role input (predictor-role.js; Adam's yes to Q20, 11:54 AM 12-02): each man's figure moved by what men in his role tonight played against the predictor here, the team back at 240
+  // each man held to the cap the fit above used for him (code review of 12-02, item 3)
+  const groups = roleLearn ? roleGroups(profile, { five, healthy, team: roster }, roleLearn) : null, itemOf = new Map(items.map((x) => [x.id, x])), capFit = capAt(short);
+  const rl = groups ? applyRoles(a.fit, groups, profile.roleBias ?? null, roleLearn, (id) => capFit(itemOf.get(id)), fitTo) : { fit: a.fit, moved: new Map() };
+  const fit = rl.fit, held = new Set([...rets].filter(([id, c]) => (fit.get(id) ?? 0) >= c.cap - 1e-6).map(([id]) => id)); // the men the return cap held (their why lines and the notes)
   const rows = roster.map((id) => ({
     bbr_id: id,
     min: out.has(id) ? 0 : Math.round((fit.get(id) || 0) * 1000) / 1000,
     slot: out.has(id) ? "out" : five.has(id) ? "starter" : "bench",
     why: whyOf(profile, id, out, base, extra, short, adj(id), [lastWords(profile.byId.get(id)), targets.words.get(id) ?? spotNamed(profile, id, five),
       oorIds.has(id) ? "out of the rotation on the depth chart, leans lower" : "", share.has(id) ? availWords(profile, id, share.get(id)) : "", allocManWords(profile, id, a, nextOf, alloc, five),
-      held.has(id) ? returnWords(rets.get(id)) : "", playWords(plays.get(id), plays, playPrior)].filter(Boolean).join(", ")),
+      held.has(id) ? returnWords(rets.get(id)) : "", playWords(plays.get(id), plays, playPrior), roleWordsOf(groups?.get(id), rl.moved.get(id))].filter(Boolean).join(", ")),
   }));
   const diff = Math.round((TEAM_MIN - rows.reduce((s, r) => s + r.min, 0)) * 1000) / 1000;
   const top = rows.filter((r) => r.min > 0 && !held.has(r.bbr_id)).sort((a, b) => b.min - a.min).find((r) => r.min + diff <= MAX_MIN); // never past a man's return cap
@@ -338,6 +344,7 @@ export function projectTeam(profile0, { starters = [], out = new Set(), roster =
     returnHeld: held.size, returnHeldIds: [...held],
     // the chance-to-play estimate's calls with their counts, only when on (off is as before): the blend's team notes name each man with them, as his why line does here
     ...(playPrior ? { playCalls: [...plays].map(([id, c]) => ({ id, cut: c.cut, p: c.p, played: c.st.p, avail: c.st.n })) } : {}),
+    ...(groups ? { roleMoved: rl.moved.size, roleMovedIds: [...rl.moved.keys()], roleTable: Boolean(profile.roleBias) } : {}), // the role input, only when on: the men it moved (predictor-role.js)
     ...(alloc ? { rotation: a.size, deepBench: a.deep.size, deepPot: Math.round(a.pot * 10) / 10 } : {}) };
   return rows;
 }
@@ -396,6 +403,7 @@ export function predictTeamMinutes(profile, { men, five, out, pos = new Map(), p
     notes: { posMissing: rows.notes.posMissing.length, ceilingsShort: rows.notes.ceilingsShort, capUsed: rows.notes.capUsed ?? null, chartOor: rows.notes.chartOor ?? 0,
       chartMoved: men.filter((m) => (rows.notes.chartOorIds ?? []).includes(m.id)).map((m) => m.key),
       returnHeld: men.filter((m) => (rows.notes.returnHeldIds ?? []).includes(m.id)).map((m) => m.key), // the men the return prior held (predictor-return.js), their keys
+      ...(rows.notes.roleMovedIds ? { roleMoved: men.filter((m) => rows.notes.roleMovedIds.includes(m.id)).map((m) => m.key) } : {}), // the men the role input moved (predictor-role.js), only when on
       // the men the chance-to-play estimate set to 0, and those under its cut it kept, their keys (predictor-play.js), only when it is on
       ...(rows.notes.playCalls ? { playCalls: men.flatMap((m) => rows.notes.playCalls.filter((c) => c.id === m.id).map(({ id, ...c }) => ({ key: m.key, ...c }))) } : {}) } };
 }
@@ -414,7 +422,8 @@ export function profileToJson(p) {
     ...(p.with ? { with: [...p.with].map(([a, row]) => [a, [...row]]) } : {}),
     ...(p.returnPrior !== undefined ? { returnPrior: p.returnPrior } : {}), ...(p.ret ? { ret: returnToJson(p.ret) } : {}), // the return prior's setting and the men's return states (predictor-return.js)
     ...(p.lastPrior !== undefined ? { lastPrior: p.lastPrior } : {}), // the last-season prior's setting (server/minutes/last-prior.js); its blended and filled men ride in order
-    ...(p.playPrior ? { playPrior: p.playPrior, play: playToJson(p.play) } : {}) }; // the chance-to-play estimate's setting and states, only when on (predictor-play.js)
+    ...(p.playPrior ? { playPrior: p.playPrior, play: playToJson(p.play) } : {}), // the chance-to-play estimate's setting and states, only when on (predictor-play.js)
+    ...(p.roleLearn ? { roleLearn: p.roleLearn, roleBias: p.roleBias ?? null } : {}) }; // the role input's setting and the league's learned table, plain numbers, only when on (predictor-role.js)
 }
 
 /** The profile back from profileToJson's form, as projectTeam reads it. Pure. */
@@ -425,5 +434,5 @@ export function profileFromJson(j) {
     ...(j.allocPrior !== undefined ? { allocPrior: j.allocPrior } : {}), ...(j.curve ? { curve: j.curve } : {}), ...(j.peck ? { peck: new Map(j.peck.map(([a, row]) => [a, new Map(row)])) } : {}),
     ...(j.with ? { with: new Map(j.with.map(([a, row]) => [a, new Map(row)])) } : {}),
     ...(j.returnPrior !== undefined ? { returnPrior: j.returnPrior } : {}), ...(j.ret ? { ret: returnFromJson(j.ret) } : {}), ...(j.lastPrior !== undefined ? { lastPrior: j.lastPrior } : {}),
-    ...(j.playPrior ? { playPrior: j.playPrior, play: playFromJson(j.play) } : {}) };
+    ...(j.playPrior ? { playPrior: j.playPrior, play: playFromJson(j.play) } : {}), ...(j.roleLearn ? { roleLearn: j.roleLearn, roleBias: j.roleBias ?? null } : {}) };
 }

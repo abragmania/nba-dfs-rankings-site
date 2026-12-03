@@ -140,6 +140,7 @@ export function predictorFigures(pred, playing, starters) {
   const conf = pred.confirmed_five ?? null, five = !conf ? "guess" : conf.length === starters.length && conf.every((id) => starters.includes(id)) ? "confirmed" : "not the confirmed five";
   return { byId, known, notes: { posMissing: res.notes.posMissing ?? 0, capUsed: res.notes.capUsed ?? null, chartOor: res.notes.chartOor ?? 0, chartMoved: (res.notes.chartMoved ?? []).filter((k) => on.has(k)),
     returnHeld: (res.notes.returnHeld ?? []).filter((k) => on.has(k)), five, // the men the return prior held (predictor-return.js; code review 11-29, item 6)
+    ...(res.notes.roleMoved ? { roleMoved: res.notes.roleMoved.filter((k) => on.has(k)) } : {}), // the men the role input moved (predictor-role.js; code review of 12-02, item 1), only when it is on
     ...(res.notes.playCalls ? { playCalls: res.notes.playCalls.filter((c) => on.has(c.key)) } : {}) } }; // the chance-to-play estimate's men with their counts (predictor-play.js), only when on
 }
 
@@ -305,6 +306,7 @@ export function blendPlan(plan, men, input, { allow = BLEND_MEMBERS } = {}) {
     chart_moved: (pred.notes?.chartMoved ?? []).map((k) => men.find((m) => m.id === k)?.name ?? k), // the men the depth-chart prior lowered, by name (code review 11-25, item 3)
     // the men the return prior held, by name, only when there are any (code review 11-29, item 6)
     ...(pred.notes?.returnHeld?.length ? { return_held: pred.notes.returnHeld.map((k) => men.find((m) => m.id === k)?.name ?? k) } : {}),
+    ...(pred.notes?.roleMoved?.length ? { role_moved: pred.notes.roleMoved.map((k) => men.find((m) => m.id === k)?.name ?? k) } : {}), // the role input's men, by name, only when any (code review of 12-02, item 1)
     ...(pred.notes?.playCalls?.length ? { play_calls: pred.notes.playCalls.map((c) => ({ ...c, name: men.find((m) => m.id === c.key)?.name ?? c.key })) } : {}) }; // the chance-to-play estimate, only when it set or kept someone
   const notes = blendNotes({ members, lacking, missing: pred.missing ?? null, gaps, rows, fit, res, floors: floors.filter((x) => x.kind !== SPOT_FLOOR), none, engineHad, total, ignored });
   const spotMen = rows.filter((r) => r.spot).map((r) => `${r.m.name} (${r.role})`); // the lead's ruling of 12-02, named (G62)

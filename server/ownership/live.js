@@ -1,5 +1,5 @@
-// Our projected ownership on tonight's board (Adam 9:58 AM 12-02, "Q17 ok"): the graded shape, 0.7 x TwoGun's ownership + 0.3 x our standalone per-slate model
-// (server/ownership/model-core.js, fit by tools/ownership_fit.mjs), normalized to 800% with nobody over 100%, an Out man 0. Read from what the board holds at that moment: TwoGun's own
+// Our projected ownership on tonight's board (Adam 9:58 AM 12-02, "Q17 ok"): a mix of TwoGun's ownership and our standalone per-slate model (server/ownership/model-core.js,
+// fit by tools/ownership_fit.mjs), TwoGun's weight set by the fit's own grade (Adam 8:48 PM 12-02, Q25; 0.7 for a fit without one), normalized to 800% with nobody over 100%, an Out man 0. Read from what the board holds at that moment: TwoGun's own
 // ownership and projection and the salary (never Adam's typed numbers), his positions, the implied points and the slate's game count; no minutes figure of any source (Adam 1:49 PM
 // 12-02: "projections will drive ownership"; it also kept the public site apart from the app, which alone held the usual minutes). Who is Out is still read, an Out man being 0.
 // A man missing a figure the model reads gets TwoGun's ownership, counted (G62); with no TwoGun ownership above 0 for any man playing, AB-Own is blank, with the reason. Since Adam
@@ -17,8 +17,21 @@ export const CONSTRAIN = true;
 const money = (v) => `$${Math.round(v).toLocaleString("en-US")}`;
 import { outFor } from "../board/figures.js";
 
-/** TwoGun's weight in the blend: the shape graded best on 19 nights (2.48 mean miss against TwoGun's 2.68) and approved by Adam 9:58 AM 12-02. */
+/**
+ * TwoGun's weight in the blend when the fit carries none (a fit from before 12-02 evening): the shape graded best on 19 nights and approved by Adam 9:58 AM 12-02. Since Adam
+ * 8:48 PM 12-02 (Q25) each refit sets it from its own grade (tools/ownership_fit.mjs blend_tg: 0 once ours alone beats TwoGun alone).
+ */
 export const BLEND_TG = 0.7;
+/**
+ * TwoGun's weight for the fit's model (fallback: for its model without the share): { weight, source: "grade" (the fit's own, its grade's date) or "fixed" (BLEND_TG, why) }.
+ * Never substitutes silently (code review 12-02): the why goes to the foot. Pure.
+ */
+export function tgWeightOf(fit, { fallback = false } = {}) {
+  const src = fallback ? fit?.fallback : fit, g = src?.grade, w = src?.blend_tg;
+  if (isNum(w) && w >= 0 && w <= 1) return { weight: w, source: "grade", date: typeof g?.date === "string" ? g.date : null };
+  const why = g?.problem ? `this fit's grade could not set it: ${g.problem}` : w != null ? "this fit's weight is not a number from 0 to 1" : "this fit carries no weight of its own";
+  return { weight: BLEND_TG, source: "fixed", why };
+}
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const r2 = (v) => Math.round(v * 100) / 100;
 const f1 = (v) => `${v.toFixed(1)}%`;
@@ -63,7 +76,8 @@ function missingOf(p) {
 
 /**
  * The men the board's optimal lineups are drawn from, as opt-share.js takes them, and the board's share key: every man playing with a salary, TwoGun projection, game, roster slots
- * and TwoGun ownership (the pool the fit's nights were worked on: tools/ownership_backtest.mjs boardMen). Pure.
+ * and TwoGun ownership: our model is fitted only on men TwoGun lists (the pool the fit's nights were worked on: tools/ownership_backtest.mjs boardMen), so it stays so even when
+ * TwoGun's weight in the mix is 0 (code review 12-02). Pure.
  */
 export function sharePool(players) {
   const men = (players ?? []).filter((p) => !outTonight(p) && !missingOf(p).length && isNum(tgOwnOf(p)))
@@ -97,19 +111,22 @@ function impliedOf(games) {
  * Returns { state, byId: Map dk_id -> { own, note }, share_state, share_why, ...counts }: state "ok"; "no_fit"; "no_tg" (no man has TwoGun's ownership); "refused" (more than half
  * the men playing lack a figure, too few men hold 800%, or no share and no fallback: why).
  */
-export function applyOwnership(players, games, model, { fallback = null, share = null, spend = null, spendRange = null, constrain = CONSTRAIN } = {}) {
-  const byId = new Map(), list = players ?? [];
+export function applyOwnership(players, games, model, { fallback = null, share = null, spend = null, spendRange = null, constrain = CONSTRAIN, blendTg = BLEND_TG, fallbackBlendTg = BLEND_TG } = {}) {
+  // TwoGun's weight in the mix (Q25: the fit's own grade sets one for each model; 0: TwoGun's number no longer used): the fallback's wherever the share is not used (code review 12-02)
+  const usesShare = !NEEDS_OPT || Boolean(share?.byId), valid = (w) => (isNum(w) && w >= 0 && w <= 1 ? w : BLEND_TG), W = valid(usesShare ? blendTg : fallbackBlendTg);
+  const byId = new Map(), list = players ?? [], weightInfo = { weight_used: W, weight_model: usesShare ? "main" : "fallback" };
   if (!model) return { state: "no_fit", byId };
   const out = list.map(outTonight), implied = impliedOf(games);
   const rows = list.map((p, i) => ({ p, out: out[i], tg: tgOwnOf(p), miss: out[i] ? [] : missingOf(p) }));
   const playing = rows.filter((r) => !r.out), noTg = playing.filter((r) => !isNum(r.tg)), back = playing.filter((r) => isNum(r.tg) && r.miss.length), modelled = playing.filter((r) => isNum(r.tg) && !r.miss.length);
   // code review 12-02 (rounds 1 and 2): with no modelled man whose TwoGun ownership is above 0 there is nothing to blend from; blank with its reason, never an even spread
-  if (!modelled.some((r) => r.tg > 0)) return { state: "no_tg", byId, men: list.length };
+  if (!modelled.some((r) => r.tg > 0)) return { state: "no_tg", byId, men: list.length, ...weightInfo };
   const why = {};
   for (const r of back) for (const w of r.miss) why[w] = (why[w] ?? 0) + 1;
   const counts = { men: list.length, out: list.length - playing.length, fell_back: back.length, fell_back_why: why, no_tg: noTg.length, modelled: modelled.length,
-    no_implied: modelled.filter((r) => !implied.has(r.p.team)).length };
-  if ((back.length + noTg.length) * 2 > playing.length) return { state: "refused", byId, ...counts, why: `${back.length + noTg.length} of the ${playing.length} men playing lack a figure the model reads` };
+    no_implied: modelled.filter((r) => !implied.has(r.p.team)).length, ...weightInfo };
+  // at TwoGun's weight 0 the gates stay (our model is fitted only on men TwoGun lists; code review 12-02), said in those words
+  if ((back.length + noTg.length) * 2 > playing.length) return { state: "refused", byId, ...counts, why: W === 0 ? `${back.length + noTg.length} of the ${playing.length} men playing are not listed by TwoGun with every figure, and our model is fitted only on men TwoGun lists` : `${back.length + noTg.length} of the ${playing.length} men playing lack a figure the model reads` };
   if (modelled.length * CAP < TOTAL) return { state: "refused", byId, ...counts, why: `only ${modelled.length} men have every figure, too few to share ${TOTAL}%` };
   // code review 12-02: the model reads the night's game count; with none on the board it would give NaN, so the column is refused, said
   if (!(games ?? []).length) return { state: "refused", byId, ...counts, why: "the slate's games are not on the board, so the model cannot read the night" };
@@ -118,13 +135,13 @@ export function applyOwnership(players, games, model, { fallback = null, share =
   const use = !NEEDS_OPT || byShare ? { model, features: FEATURES } : { model: fallback, features: FEATURE_SETS.base };
   const night = prepareNight({ night: "live", games: (games ?? []).length, actual: [], men: modelled.map(({ p, tg }) => ({ name: p.name, team: p.team, salary: p.salary, proj: tgProjOf(p), tg_own: tg,
     implied: implied.get(p.team) ?? null, positions: p.positions ?? null, roster_positions: p.roster_positions ?? null, opt_share: byShare ? byShare.get(String(p.dk_id)) ?? 0 : null, out: false })) }, { features: use.features });
-  // code review 12-02: our model's figures scaled to TwoGun's total over the same men before the blend, so the 0.7 / 0.3 mix weighs the two shapes alike, never the two totals
+  // code review 12-02: our model's figures scaled to TwoGun's total over the same men before the mix, so TwoGun's weight weighs the two shapes alike, never the two totals
   const ours0 = predictModel({ ...use.model, useTg: false }, night), sumOurs = ours0.reduce((s, v) => s + (isNum(v) ? v : 0), 0), sumTg = modelled.reduce((s, r) => s + r.tg, 0);
   const ours = sumOurs > 0 ? ours0.map((v) => (isNum(v) ? (v * sumTg) / sumOurs : v)) : ours0, oursOf = new Map(modelled.map((r, k) => [r, ours[k]]));
   const kept = rows.filter((r) => r.out || isNum(r.tg)), live = kept.filter((r) => !r.out);
   // code review 12-02: only the men playing share the 800%; an Out man is set to 0 after, so no spread can reach him; and with fewer than 8 values above 0 the 800% would be
   // spread evenly over men at 0 (normalize800's leftover), so the column is refused, said (round 2)
-  const liveVals = live.map((r) => (oursOf.has(r) ? BLEND_TG * r.tg + (1 - BLEND_TG) * oursOf.get(r) : r.tg)), above = liveVals.filter((v) => isNum(v) && v > 0).length;
+  const liveVals = live.map((r) => (oursOf.has(r) ? W * r.tg + (1 - W) * oursOf.get(r) : r.tg)), above = liveVals.filter((v) => isNum(v) && v > 0).length;
   if (above * CAP < TOTAL) return { state: "refused", byId: new Map(), ...counts, share_state: shareState, why: `only ${above} ${above === 1 ? "man has" : "men have"} an ownership above 0, too few to share ${TOTAL}%` };
   const liveShare = normalize800(liveVals), at = new Map(live.map((r, k) => [r, liveShare[k]]));
   const blended = kept.map((r) => (r.out ? 0 : at.get(r)));
@@ -135,13 +152,29 @@ export function applyOwnership(players, games, model, { fallback = null, share =
   const c = constrain && !outside ? constrainOwnership(keptMen, blended, { spend }) : null;
   const shared = c?.converged ? c.own : blended, fitWords = c?.converged ? `fitted to what real lineups hold (${TOTAL}% in all${spend ? `, the field's ${money(spend)} average lineup` : ""})` : `scaled with the slate to ${TOTAL}%`;
   kept.forEach((r, k) => {
-    const note = r.out ? "Out tonight: 0%" : oursOf.has(r) ? `${Math.round(BLEND_TG * 100)}% of TwoGun's ${f1(r.tg)} and ${Math.round((1 - BLEND_TG) * 100)}% of our model's ${f1(oursOf.get(r))}, ${fitWords}`
+    const note = r.out ? "Out tonight: 0%" : oursOf.has(r) ? `${W === 0 ? `our model's ${f1(oursOf.get(r))} (TwoGun's ${f1(r.tg)} is no longer used)` : `${Math.round(W * 100)}% of TwoGun's ${f1(r.tg)} and ${Math.round((1 - W) * 100)}% of our model's ${f1(oursOf.get(r))}`}, ${fitWords}`
       : `TwoGun's ${f1(r.tg)}, ${c?.converged ? fitWords : "scaled with the slate"}: ${r.miss.join(" and ")} for him, so our model could not run`;
     byId.set(String(r.p.dk_id), { own: r2(shared[k]), note });
   });
-  for (const r of noTg) byId.set(String(r.p.dk_id), { own: null, note: "TwoGun gave no ownership for him, and AB-Own starts from TwoGun's" });
+  for (const r of noTg) byId.set(String(r.p.dk_id), { own: null, note: W === 0 ? "TwoGun does not list him, and our model is fitted only on men TwoGun lists" : "TwoGun gave no ownership for him, and AB-Own starts from TwoGun's" });
   const constraint = outside ? { settled: true, skipped: outside, spend, bound: [] } : c ? { settled: c.converged, spend: spend ?? null, bound: c.bound, why: c.why ?? null, no_salary: c.no_salary ?? 0 } : null;
   return { state: "ok", byId, ...counts, share_state: shareState, share_why: share?.why ?? null, share_used: Boolean(byShare), constraint };
+}
+
+/**
+ * Adam 8:48 PM 12-02 (Q25): the grade and weight in one clause (the foot's and the fit tool's sentence's own words), for the fit's model or its fallback: "graded Dec 3: ours 2.31
+ * vs TwoGun 2.36 (10%+: 7.90 vs 8.02); TwoGun's weight 60% (from the Dec 3 grade)", the mix's error when the weight is 0, the nights the grade left out with why, and TwoGun's
+ * fixed 70% with why when the fit sets none. Code review 12-02: the weight is always named; a grade whose date is not YYYY-MM-DD or whose figures are not numbers is not shown. Pure.
+ */
+export function gradeClause(fit, { fallback = false } = {}) {
+  const t = tgWeightOf(fit, { fallback }), g = (fallback ? fit?.fallback : fit)?.grade, f2 = (v) => v.toFixed(2);
+  const ok = g && /^\d{4}-\d{2}-\d{2}$/.test(g.date ?? "") && [g.ours?.mae, g.twogun?.mae, g.ours?.mae10, g.twogun?.mae10].every(isNum);
+  const left = g?.left_out?.length ? `, ${g.left_out.length} night${g.left_out.length === 1 ? "" : "s"} left out of it (${g.left_out.map((n) => `${dayWords(n.night)}: ${n.why}`).join("; ")})` : "";
+  const graded = ok ? `graded ${dayWords(g.date)}: ours ${f2(g.ours.mae)} vs TwoGun ${f2(g.twogun.mae)} (10%+: ${f2(g.ours.mae10)} vs ${f2(g.twogun.mae10)})${t.weight === 0 && isNum(g.mix?.mae) ? `, mix ${f2(g.mix.mae)}` : ""}${left}; `
+    : g?.problem && /^\d{4}-\d{2}-\d{2}$/.test(g.date ?? "") ? `the ${dayWords(g.date)} grade could not be used${left}; ` : "";
+  const weight = t.source === "grade" ? `TwoGun's weight ${Math.round(t.weight * 100)}%${t.date && /^\d{4}-\d{2}-\d{2}$/.test(t.date) ? ` (from the ${dayWords(t.date)} grade)` : ""}${t.weight === 0 ? ": TwoGun's number is no longer used" : ""}`
+    : `TwoGun's fixed ${Math.round(t.weight * 100)}% (${t.why})`;
+  return `${graded}${weight}`;
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -173,20 +206,26 @@ function shareWords(result) {
 
 /**
  * The foot line and the blank cell's reason: { line, warn, blank }. result: applyOwnership's; read: readFit's; refit: the app's refit state ({ running } | { failed } | null). The line
- * Adam asked for (named AB-Own by Adam 10:24 AM 12-02): "AB-Own: fit on N nights of contest results (newest <date>); M men fell back to TwoGun's", with what else could not be used after it. Pure.
+ * Adam asked for (named AB-Own by Adam 10:24 AM 12-02): "AB-Own: fit on N nights of contest results (newest <date>); M men fell back to TwoGun's", with what else could not be used after it,
+ * and the grade and TwoGun's weight of the model this read used (gradeClause; Q25). Pure.
  */
 export function ownFoot(result, read, refit = null) {
   const fit = read?.fit, after = refit?.running ? "; it is being fitted again on new contest results now" : refit?.failed ? `; fitting it again on new contest results failed (${refit.failed})` : "";
   const warnRefit = Boolean(refit?.failed);
   if (read?.problem) return { line: `AB-Own: blank: ${read.problem}${after}`, warn: true, blank: `AB-Own is blank: ${read.problem}` };
   if (!fit) return { line: `AB-Own: blank: no fit on this machine yet${refit?.running ? "; it is being fitted on the contest results now and shows on a later read" : refit?.failed ? `; fitting it on the contest results failed (${refit.failed})` : " (it is fitted when contest results land)"}`, warn: true, blank: "AB-Own is blank: no fit on this machine yet" };
-  const fitWords = `fit on ${fit.nights.length} night${fit.nights.length === 1 ? "" : "s"} of contest results (newest ${dayWords(fit.nights.map((x) => x.date).sort().at(-1))})`;
+  const fallbackUsed = result.weight_model === "fallback", weight = tgWeightOf(fit, { fallback: fallbackUsed }), zero = result.weight_used === 0;
+  const fitWords = `fit on ${fit.nights.length} night${fit.nights.length === 1 ? "" : "s"} of contest results (newest ${dayWords(fit.nights.map((x) => x.date).sort().at(-1))}); ${gradeClause(fit, { fallback: fallbackUsed })}`;
   const unread = fit.failed_count ? `; ${fit.failed_count} night${fit.failed_count === 1 ? "" : "s"} of contest results could not be read for the fit` : "";
-  if (result.state === "no_tg") return { line: `AB-Own: blank tonight: TwoGun's ownership is missing or 0 for every man playing, and AB-Own starts from it (${fitWords})${after}`, warn: true, blank: "TwoGun's ownership is missing or 0 for every man playing, and AB-Own starts from it" };
+  const gradeWarn = weight.source === "fixed" && Boolean((fallbackUsed ? fit.fallback : fit)?.grade?.problem);
+  if (result.state === "no_tg") {
+    const reason = zero ? "TwoGun lists no man playing with ownership above 0, and our model is fitted only on men TwoGun lists" : "TwoGun's ownership is missing or 0 for every man playing, and AB-Own starts from it";
+    return { line: `AB-Own: blank tonight: ${reason} (${fitWords})${after}`, warn: true, blank: reason };
+  }
   if (result.state === "refused") return { line: `AB-Own: blank tonight: ${result.why} (${fitWords})${after}`, warn: true, blank: `AB-Own is blank tonight: ${result.why}` };
   if (result.state === "error") return { line: `AB-Own: blank: it could not be worked out (${result.why})`, warn: true, blank: "AB-Own could not be worked out" };
   const why = Object.entries(result.fell_back_why ?? {}).map(([w, n]) => `${w} ${n}`).join(", ");
-  const extra = [result.no_tg ? `${men(result.no_tg)} had no TwoGun ownership, so none is shown` : "",
+  const extra = [result.no_tg ? (zero ? `${men(result.no_tg)} TwoGun does not list, so none is shown (our model is fitted only on men TwoGun lists)` : `${men(result.no_tg)} had no TwoGun ownership, so none is shown`) : "",
     result.no_implied ? `read as no change, as in the fit: no implied points ${result.no_implied}` : "", shareWords(result), constraintWords(result.constraint, fit)].filter(Boolean).map((t) => `; ${t}`).join("");
-  return { line: `AB-Own: ${fitWords}; ${men(result.fell_back)} fell back to TwoGun's${why ? ` (${why})` : ""}${extra}${unread}${after}`, warn: Boolean(unread) || warnRefit || result.share_state === "problem" || result.share_state === "failed" || result.constraint?.settled === false || Boolean(result.constraint?.skipped) || Boolean(fit.spend_problem), blank: "TwoGun gave no ownership for him" };
+  return { line: `AB-Own: ${fitWords}; ${men(result.fell_back)} fell back to TwoGun's${why ? ` (${why})` : ""}${extra}${unread}${after}`, warn: Boolean(unread) || warnRefit || result.share_state === "problem" || result.share_state === "failed" || result.constraint?.settled === false || Boolean(result.constraint?.skipped) || Boolean(fit.spend_problem) || gradeWarn, blank: zero ? "TwoGun does not list him, and our model is fitted only on men TwoGun lists" : "TwoGun gave no ownership for him" };
 }

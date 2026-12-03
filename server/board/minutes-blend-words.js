@@ -69,6 +69,12 @@ function gapNotes(gaps) {
   // the last-season prior (server/minutes/last-prior.js, the feeding step "last season's boxes"): off for a bad setting or a missing or refused file, and the men its file could not use (G62)
   if (g.last_problem) out.push(`the predictor reads no last-season minutes (${g.last_problem}), so its figures rest on this season's games alone`);
   if (g.last_unused?.count) out.push(`${menWord(g.last_unused.count)} in last season's minutes file could not be used by the predictor (first: ${g.last_unused.first})`);
+  // the role input (server/board/predictor-role.js; Adam's yes to Q20, 11:54 AM 12-02; code review of 12-02, items 1 and 5): off for a mistyped switch or a learning that stopped, a table with nothing
+  // learned yet, teams whose games it could not read, and the men it moved (G62); a table learned whole is said once, in the foot
+  if (g.roles_problem) out.push(`the predictor's role input is off (${g.roles_problem}), so its figures do not learn from tonight's roles`);
+  if (g.role_table && !g.role_table.groups) out.push("the predictor's role input has learned nothing yet (no role group in the season's games before tonight), so it moves nobody");
+  if (g.role_table?.failed?.length) out.push(`the predictor's role input could not learn from ${g.role_table.failed.length} team${g.role_table.failed.length === 1 ? "'s" : "s'"} games (${g.role_table.failed.join(", ")}), so its table comes from the other ${g.role_table.teams} team${g.role_table.teams === 1 ? "" : "s"}`);
+  if (g.role_moved?.length) out.push(`the predictor's role input moved ${listWords(g.role_moved)}: what men in ${g.role_moved.length === 1 ? "his" : "their"} role tonight played against the predictor here (each why line says his role and by how much)`);
   if (g.five === "not the confirmed five") out.push("the predictor ran on tonight's starters, which are not the lineup pages' confirmed five (a Starter mark or our engine's call)");
   return out.map((n) => `Minutes blend: ${n}`);
 }
@@ -118,11 +124,21 @@ export function blendSummary(teamBlends) {
     ...(g("play_problem").some(([, v]) => v) ? { play_problem: g("play_problem").find(([, v]) => v)[1] } : {}), // its mistyped switch (one for the slate), only then
     ...(g("roster_problem").some(([, v]) => v) ? { roster_problem: g("roster_problem").find(([, v]) => v)[1], roster_problem_teams: g("roster_problem").filter(([, v]) => v).length } : {}), // the learner's past-game roster, as above
     // the last-season prior's problem and the men its file could not use (one file for the slate), only when any
-    ...(g("last_problem").some(([, v]) => v) ? { last_problem: g("last_problem").find(([, v]) => v)[1] } : {}), ...(g("last_unused").some(([, v]) => v?.count) ? { last_unused: Math.max(...g("last_unused").map(([, v]) => v?.count ?? 0)) } : {}) };
+    ...(g("last_problem").some(([, v]) => v) ? { last_problem: g("last_problem").find(([, v]) => v)[1] } : {}), ...(g("last_unused").some(([, v]) => v?.count) ? { last_unused: Math.max(...g("last_unused").map(([, v]) => v?.count ?? 0)) } : {}),
+    // the role input (code review of 12-02, item 1): its problem (one for the slate), its league table (one for the slate), the men it moved, each only when any
+    ...(g("roles_problem").some(([, v]) => v) ? { roles_problem: g("roles_problem").find(([, v]) => v)[1] } : {}), ...(g("role_table").some(([, v]) => v) ? { role_table: g("role_table").find(([, v]) => v)[1] } : {}),
+    ...(g("role_moved").some(([, v]) => v?.length) ? { role_moved: g("role_moved").reduce((s, [, v]) => s + (v?.length ?? 0), 0) } : {}) };
   const ignoredTeams = on.filter(([, b]) => b.ignored?.length); // stale inputs naming a model no longer in the blend (code review 12-01), only when any
   return { members, teams: on.length, predictor_missing: on.filter(([, b]) => b.predictor_missing).map(([team, b]) => ({ team, why: b.predictor_missing })), lacking,
     none: on.reduce((s, [, b]) => s + (b.none?.length ?? 0), 0), moved: on.reduce((s, [, b]) => s + (b.moved?.length ?? 0), 0), predictor_gaps,
     ...(ignoredTeams.length ? { ignored: { models: [...new Set(ignoredTeams.flatMap(([, b]) => b.ignored))], teams: ignoredTeams.map(([t]) => t) } } : {}) };
+}
+
+/** The role input's league table in the foot's words (code review of 12-02, item 1): what it learned from, or that it has learned nothing yet, and the teams it could not read. Pure. */
+function roleTableWords(t) {
+  const failed = t.failed?.length ? `; it could not learn from ${t.failed.length} team${t.failed.length === 1 ? "'s" : "s'"} games (${t.failed.join(", ")})` : "";
+  if (!t.groups) return `the predictor's role input has learned nothing yet, so it moves nobody${failed}`;
+  return `the predictor's role input learned from ${t.men.toLocaleString("en-US")} man-games of ${t.teams} team${t.teams === 1 ? "" : "s"} in ${t.groups} role group${t.groups === 1 ? "" : "s"}${failed}`;
 }
 
 /** The foot's words for the summary: what the minutes are, then who lacks a model, what the predictor ran short of and how many men a rule moved (the teams' notes name the men); "" with none. Pure. */
@@ -150,6 +166,9 @@ export function blendFootText(s) {
     ...(pg.play_cut > 0 ? [`the predictor set ${menWord(pg.play_cut)} under its chance-to-play cut to 0 (each team's notes name them)`] : []),
     ...(pg.last_problem ? [`the predictor reads no last-season minutes (${pg.last_problem})`] : []),
     ...(pg.last_unused > 0 ? [`${menWord(pg.last_unused)} in last season's minutes file could not be used by the predictor`] : []),
+    ...(pg.roles_problem ? [`the predictor's role input is off (${pg.roles_problem})`] : []),
+    ...(pg.role_table ? [roleTableWords(pg.role_table)] : []),
+    ...(pg.role_moved > 0 ? [`the predictor's role input moved ${menWord(pg.role_moved)} (each team's notes name them)`] : []),
     ...(pg.chart_no_id > 0 ? [`${menWord(pg.chart_no_id)} on the depth charts ${has(pg.chart_no_id)} no box-score id, so the predictor's lean from the chart cannot reach ${pg.chart_no_id === 1 ? "him" : "them"}`] : []),
     ...(s.moved > 0 ? [`the starter line or Adam's floors moved ${menWord(s.moved)} half a minute or more (each team's notes name them)`] : []),
     ...(s.ignored?.teams?.length ? [`the inputs of ${s.ignored.teams.length} team${s.ignored.teams.length === 1 ? "" : "s"} (${s.ignored.teams.join(", ")}) named ${listWords(s.ignored.models.map((m) => LABEL[m] ?? m))}, no longer in the blend, so it was left out`] : [])];

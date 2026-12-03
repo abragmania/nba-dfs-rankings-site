@@ -257,15 +257,20 @@ export function tuneLambda(train, useTg, lambdas = LAMBDAS) {
   return best;
 }
 
+/** The standalone model's prediction for one held-out night from its training nights alone, the penalty chosen by leave one night out inside them: { pred, ts (tuneLambda's) }. Pure. */
+export function standaloneFor(train, test, lambdas = LAMBDAS) {
+  const ts = tuneLambda(train, false, lambdas);
+  return { pred: predictModel(fitModel(train, { useTg: false, lambda: ts.lambda }), test), ts };
+}
+
 /**
  * Every shape's prediction for one held-out night from the training nights alone: twogun (as published), standalone, correction, blend (TwoGun and the standalone model, its weight
  * chosen on the standalone model's inner out-of-fold predictions). Returns { preds: { shape: [pct] }, info: { lambda_standalone, lambda_correction, alpha } }. Pure.
  */
 export function foldPredict(train, test, { lambdas = LAMBDAS, alphas = ALPHAS } = {}) {
-  const ts = tuneLambda(train, false, lambdas), tc = tuneLambda(train, true, lambdas);
+  const { pred: standalone, ts } = standaloneFor(train, test, lambdas), tc = tuneLambda(train, true, lambdas);
   let alpha = null, am = Infinity;
   for (const a of alphas) { const m = pooledMae(train, train.map((n, k) => blendPred(n, ts.oof[k], a))); if (m < am) { am = m; alpha = a; } }
-  const standalone = predictModel(fitModel(train, { useTg: false, lambda: ts.lambda }), test);
   const correction = predictModel(fitModel(train, { useTg: true, lambda: tc.lambda }), test);
   // trainBlend: each training night's blend from its inner out-of-fold model, so a later step can read the range the training nights span (tools/ownership_backtest.mjs constrainedFold)
   return { preds: { twogun: test.men.map((m) => m.tg_own), standalone, correction, blend: blendPred(test, standalone, alpha) }, info: { lambda_standalone: ts.lambda, lambda_correction: tc.lambda, alpha },
@@ -328,6 +333,56 @@ export function gradeAll(results, shapes = SHAPES) {
       secondary: pooled(results, s, (r) => r.secondary ?? []), worst: worstMisses(results, s) };
   }
   return { by_night: byNight, summary };
+}
+
+/**
+ * Each night's standalone prediction strictly leave one night out, the penalty chosen again inside each outer fold on its training nights only: foldPredict's standalone path
+ * (standaloneFor), without its correction model, which the grade does not read. features: the set the nights were prepared with. Returns [pred per night]. Pure.
+ */
+export function nestedStandalone(nights, { lambdas = LAMBDAS } = {}) {
+  return leaveOneOut(nights, (train, test) => standaloneFor(train, test, lambdas).pred).map((r) => r.pred);
+}
+
+/** Why a night cannot grade TwoGun (an empty or cold read is unknown, never zero; code review 12-02), or null: fewer than 8 men playing with TwoGun above 0, or TwoGun's total over them under 400%. Pure. */
+export function emptyTgRead(night) {
+  const tg = night.men.filter((m) => !m.out).map((m) => m.tg_own).filter((v) => Number.isFinite(v));
+  const above = tg.filter((v) => v > 0).length, total = tg.reduce((a, v) => a + v, 0);
+  if (above < 8) return `only ${above} men playing have TwoGun's ownership above 0`;
+  if (total < 400) return `TwoGun's ownership over the men playing totals ${Math.round(total)}%, under 400%`;
+  return null;
+}
+
+export const DROP_MIN_NIGHTS = 19; // the lead's threshold after the 12-02 code review: TwoGun is dropped only on at least this many graded nights
+export const DROP_MARGIN = 0.01; // ... and only when ours is at least 1% lower on both errors
+
+/**
+ * Each refit's own grade (Adam 8:48 PM 12-02, Q25: "re-grade daily"; when TwoGun's number is dropped is the lead's rule after the 12-02 code review). preds: each night's standalone
+ * prediction strictly out of sample (nestedStandalone). Over the nights whose TwoGun read is usable (emptyTgRead; the others left out, counted with why), pooled over all men and
+ * over men owned 10%+: TwoGun as the board uses it (twogun: weight 1, Out men 0, scaled to 800%; twogun_raw as published), ours alone (weight 0) and the mix at each weight of the
+ * grid. The weight on TwoGun: 0 when TwoGun is dropped (at least DROP_MIN_NIGHTS nights graded and ours at least DROP_MARGIN lower on both errors), else the grid's best mix
+ * with TwoGun in it (a weight above 0; all men, then 10%+), with why it was not dropped. A figure that is not a finite number gives weight null and a problem. Errors to hundredths. Pure.
+ */
+export function gradeMix(nights, preds, { alphas = ALPHAS, minNights = DROP_MIN_NIGHTS, margin = DROP_MARGIN } = {}) {
+  const leftOut = [], used = [];
+  nights.forEach((n, k) => { const why = emptyTgRead(n); if (why) leftOut.push({ night: n.night, why }); else used.push(k); });
+  const score = (pick) => {
+    let s = 0, n = 0, s10 = 0, n10 = 0;
+    for (const k of used) { const g = gradeNight(pick(k), nights[k].actual); s += g.sumAbs; n += g.n; s10 += g.sumAbs10; n10 += g.n10; }
+    return { mae: n ? s / n : null, mae10: n10 ? s10 / n10 : null, n, n10 };
+  };
+  const round = (x) => ({ ...x, mae: r2(x.mae), mae10: r2(x.mae10) });
+  const twogun = score((k) => blendPred(nights[k], preds[k], 1)), twogunRaw = score((k) => nights[k].men.map((m) => m.tg_own)), ours = score((k) => blendPred(nights[k], preds[k], 0));
+  // the mix kept when TwoGun is not dropped is the grid's best with TwoGun in it (a weight above 0): a 0 is reached only through the drop rule below (code review 12-02)
+  let mix = null;
+  for (const a of alphas.filter((x) => x > 0)) { const m = { ...score((k) => blendPred(nights[k], preds[k], a)), alpha: a }; if (!mix || m.mae < mix.mae || (m.mae === mix.mae && m.mae10 < mix.mae10)) mix = m; }
+  const base = { nights: used.length, left_out: leftOut, twogun: round(twogun), twogun_raw: round(twogunRaw), ours: round(ours), mix: round(mix) };
+  // a prediction or actual that is not a number would be read as 0 by the 800% scaling, so it is caught here, never graded
+  const unreadable = used.some((k) => nights[k].men.some((m, i) => !m.out && (!Number.isFinite(preds[k]?.[i]) || !Number.isFinite(nights[k].actual[i]))));
+  const figures = unreadable ? [NaN] : [twogun.mae, twogun.mae10, ours.mae, ours.mae10, mix.mae, mix.mae10];
+  if (!used.length || !figures.every(Number.isFinite)) return { ...base, alpha: null, dropped: false, problem: !used.length ? "no night had a usable TwoGun read to grade" : unreadable ? "the grade has a figure that is not a number" : !Number.isFinite(twogun.mae10) || !Number.isFinite(ours.mae10) ? "no man was owned 10%+ on the graded nights, so the 10%+ error is unknown" : "the grade has a figure that is not a number" };
+  const lower = (a, b) => a <= (1 - margin) * b;
+  const why = used.length < minNights ? `only ${used.length} nights graded, under ${minNights}` : !lower(ours.mae, twogun.mae) ? "ours is not 1% lower than TwoGun on all men" : !lower(ours.mae10, twogun.mae10) ? "ours is not 1% lower than TwoGun on men owned 10%+" : null;
+  return { ...base, alpha: why ? mix.alpha : 0, dropped: !why, why };
 }
 
 /** The best of our shapes by the grade: the lowest pooled error over all men (then over men owned 10%+), and whether it beats TwoGun on both. Pure. */
