@@ -4,7 +4,7 @@
 // a healthy starter benched tonight put at the top of his column's bench, and the Out men and the men moved into tonight's five taken out, so an Out man's spot goes to the next man in the team's order
 // and everyone below moves up one (MIA 11-18: Wiggins Out had jumped Fontecchio from spot 10 to 3, the 2nds' level, because he shared Wiggins' column). A man whose spot tonight is earlier than his usual
 // one has risen; tiers.js holds him at his new spot's figure through the trim, and the minutes blend never below it. An Out man counts only with a game in the team's last RECENT_GAMES (one Out all season
-// is no change tonight; out-floor.js recentOuts alike) and never when marked out of the rotation. Pure; runs in the browser too (the console page). Tests: tests/usual_spot.test.mjs.
+// is no change tonight) and never when marked out of the rotation. Pure; runs in the browser too (the console page). Tests: tests/usual_spot.test.mjs.
 import { benchOrder } from "./depth-cols.js";
 import { benchPlusBy } from "./bench-plus-rule.js";
 

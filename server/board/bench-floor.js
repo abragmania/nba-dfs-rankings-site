@@ -31,7 +31,7 @@ function usualFloor(args, flagged, planOnce, men, id) {
   let shown = null;
   if (typeof args.blend === "function") shown = args.blend(plan, men)?.byId?.get(id)?.auto ?? null;
   const vs = [eng, shown].filter(Number.isFinite);
-  return { floor: vs.length ? Math.max(...vs) : null, shown: Number.isFinite(shown) ? shown : null, tier: plan.byId.get(id)?.tier ?? null };
+  return { floor: vs.length ? Math.max(...vs) : null, shown: Number.isFinite(shown) ? shown : null, eng: Number.isFinite(eng) ? eng : null, tier: plan.byId.get(id)?.tier ?? null };
 }
 
 /**
@@ -42,23 +42,28 @@ function usualFloor(args, flagged, planOnce, men, id) {
  */
 export function withBenchFloors(args, flagged, planOnce, isPromoted) {
   const moved = args.men.filter((m) => movedIn(m, flagged, isPromoted)), marked = args.men.filter((m) => m.tier_force === "bench_plus" && m.in_five !== true && m.was_starter !== true); // was_starter: a mark that moved him down out of the five is no move up
+  // Q34's guard for a role his marks moved (up or down) is judged on the team with no mark at all, one shared pass (console-tier.js noMarkGuard, the lead's ruling of 12-03); these floors are our engine's own
   if (!moved.length && !marked.length) return planOnce({ ...args, flagged });
-  const first = planOnce({ ...args, flagged }), spotOf = (id) => first.byId.get(id)?.spot ?? Infinity, benchFloors = new Map(), noStandIn = [];
+  const first = planOnce({ ...args, flagged }), spotOf = (id) => first.byId.get(id)?.spot ?? Infinity, benchFloors = new Map(), noStandIn = [], unmarkedOf = new Map();
   for (const m of moved) {
     const s = standIn(args.men, m, spotOf);
-    if (!s) { noStandIn.push(m.name); continue; }
+    if (!s) { noStandIn.push(m.name); unmarkedOf.set(m.id, { fig: null, dir: "up" }); continue; }
     // builder A2, 12-02 (11-14 CLE, Diop marked Starter; 11-18 PHI, Philon in a confirmed five): the man his move put on the bench is not always the stand-in the rule names, so the first man off
     // the bench tonight stands in too, and the higher of the two figures is his floor (nobody is worse off for a promotion)
     const first1 = args.men.filter((y) => !y.in_five && y.tier_force == null && Number.isFinite(spotOf(y.id))).sort((a, b) => spotOf(a.id) - spotOf(b.id))[0];
-    const offs = [s, ...(first1 && first1 !== s ? [first1] : [])].map((t) => usualFloor(args, flagged, planOnce, args.men.map((y) => (y === m ? benchAs(m) : y === t ? startAs(t, m) : y)), m.id).floor).filter(Number.isFinite);
-    if (offs.length) benchFloors.set(m.id, Math.max(...offs));
+    const offs = [s, ...(first1 && first1 !== s ? [first1] : [])].map((t) => usualFloor(args, flagged, planOnce, args.men.map((y) => (y === m ? benchAs(m) : y === t ? startAs(t, m) : y)), m.id));
+    const floors = offs.map((o) => o.floor).filter(Number.isFinite), shown = offs.map((o) => o.shown).filter(Number.isFinite);
+    if (floors.length) benchFloors.set(m.id, Math.max(...floors));
+    // Q34: the blend never puts him below what he shows off the bench; every man moved in is stamped (fig null without the blend)
+    unmarkedOf.set(m.id, { fig: shown.length ? Math.max(...shown) : null, dir: "up" });
   }
   for (const m of marked) {
     const off = usualFloor(args, flagged, planOnce, args.men.map((y) => (y === m ? unmarked(m) : y)), m.id);
     // only a move up (the Bench+ rule would leave him a plain bench man), and only the blended figure he would show there: our engine's own Bench+ floors stand as they were (plainFloored)
-    if (off.tier === "bench" && Number.isFinite(off.shown)) benchFloors.set(m.id, off.shown);
+    if (off.tier === "bench" && Number.isFinite(off.shown)) { benchFloors.set(m.id, off.shown); unmarkedOf.set(m.id, { fig: off.shown, dir: "up" }); }
   }
   const plan = benchFloors.size ? planOnce({ ...args, flagged, benchFloors }) : first;
+  for (const [id, u] of unmarkedOf) if (plan.byId.has(id)) plan.byId.set(id, { ...plan.byId.get(id), unmarked: u }); // read by the minutes blend (minutes-blend.js blendRows); a man his marks moved takes the no-mark pass's instead
   if (noStandIn.length) plan.notes.push(`No man off the bench could start in the place of ${noStandIn.join(", ")}, so ${noStandIn.length === 1 ? "his" : "their"} figure off the bench is not known and no bench floor is set (Adam 4:02 PM 11-18)`);
   return plan;
 }

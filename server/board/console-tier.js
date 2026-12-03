@@ -5,8 +5,7 @@
 // Typed minutes (Adam 1:33 PM 11-17, as on the board): the plan is worked as if nothing were typed, then a typed man's figure, or a standing minutes override in force, is simply replaced by his number;
 // nobody else moves for it, so the team may come to more or less than 240, said plainly (tiers.js typedTotalNote). Outs and his marks still redistribute.
 import { roleFigure, tierPlan, ovMinutesIn, typedTotalNote, ROLE_OF_TIER } from "./tiers.js";
-import { draggedTonight, fiveWithMarks, realFive, unmarkedFive, starterFig, marksNote, markOut, newsFlips, newsFlipTimes, newerThanFive, newsHeldNote } from "./role-marks.js";
-import { floorsFrom, floorsNow, liftToFloors, outFloorNote, refFive, capOuts, outFloorGapNotes, floorOutIds } from "./out-floor.js";
+import { draggedTonight, fiveWithMarks, realFive, unmarkedFive, starterFig, marksNote, markOut, newsFlips, newsFlipTimes, newerThanFive, newsHeldNote, newsOverNote } from "./role-marks.js";
 import { typedVerdicts, unstampedNote, heldNote } from "./typed-aside.js";
 import { isNum } from "./figures.js";
 import { blendPlan } from "./minutes-blend.js";
@@ -107,7 +106,7 @@ export function outOrder(T, outSet) {
 function pickLook(team, mark, standing, his) {
   const T = team.tier, picks = (team.role_marks ? team.role_picks : T.role_picks) ?? {}, saved = T.role_picks ?? {}, t = callTimes(team, mark), ms = (iso) => Date.parse(iso ?? "");
   const pickAtOf = (id) => ((picks[id] ?? null) !== (saved[id] ?? null) ? (Number.isFinite(ms(team.pick_at?.[id])) ? ms(team.pick_at[id]) : Infinity) : later(ms(team.pick_at?.[id]), ms(T.role_picks_at?.[id]))); // equal to the inputs': the later of the page's stamp and the saved time (changed away and back before a read, the server stamped it again)
-  return { pickOf: (id) => (standing[id] === "starter" && his[id] === "starter" ? picks[id] ?? null : null), pickAtOf, callAtOf: (id) => (Object.hasOwn(standing, id) && standing[id] === mark[id] ? t.markAt(id) : t.flipAt(id)), nameOf: (id) => T.men[id]?.name ?? T.depth?.names?.[id] ?? id };
+  return { pickOf: (id) => (standing[id] === "starter" && his[id] === "starter" ? picks[id] ?? null : null), pickAtOf, callAtOf: (id) => (Object.hasOwn(standing, id) && standing[id] === mark[id] ? t.markAt(id) : t.flipAt(id)), nameOf: (id) => T.men[id]?.name ?? T.role_pick_names?.[id] ?? T.depth?.names?.[id] ?? id }; // role_pick_names: a picked man off tonight's board, by his chart name (tier-core.js)
 }
 /**
  * His Minutes-page typed numbers (T.minutes_page, stamped by their log) judged against the plan's roles (typed-aside.js), the men with a Console number (kept or set aside, consoleIds) left out, so setting a
@@ -177,8 +176,11 @@ export function withStanding(team, mark = {}) {
  * One scenario worked by the engine: { minutes: { id: { min, basis (the engine's why), median: false, tier, flag, label (tiers.js's short basis; kind "typed" or "ov_minutes" for his own number) } }, roles: { id: "starter" | "bench_plus" | "bench" | "oor" }, five: [ids], notes: [text], total_note }.
  * outSet: the scenario's Outs; flips: { id: role } (his marks: starter, bench_plus, bench, oor); typed: { id: minutes } (each replaces that man's figure; nobody else moves, the total is said). A man the engine has no inputs for has no entry
  * (the caller leaves his minutes missing) and is counted in the notes. With `edits` false his flips and typed minutes are ignored (the plain Ours column), but the lineup news's own flips (role-marks.js newsFlips over team.news) still count. His standing minutes override replaces any man's figure, Bench included, as figures.js does; his standing role marks (role-marks.js) always count.
+ * The one minutes calculation (Adam 12:42-12:43 PM 12-03, "Shouldnt' we make it calculate ONCE", "Yes, build it"): the board's engine runs this same function on the same inputs for tonight
+ * (server/minutes/one-plan.js), so the board and the Console show one result. opts.full adds what the board reads beyond the minutes: { plan (the blended plan: byId, notes, pot, total, blend),
+ * engine (tiers.js tierPlan's own plan, before the blend), men (the plan's input men), args (tierPlan's input), typed (his Minutes-page numbers judged: kept, aside, unstamped, held), five_kind }.
  */
-export function tierScenario(team, outSet, flips = {}, typed = {}, edits = false, consoleIds = null, opts = {}) { // consoleIds: every man with a Console number on this scenario, kept or set aside (pageVerdicts); opts.planOnly: the plan's byId only (the Out floor's put-back plans)
+export function tierScenario(team, outSet, flips = {}, typed = {}, edits = false, consoleIds = null, opts = {}) { // consoleIds: every man with a Console number on this scenario, kept or set aside (pageVerdicts)
   // his Minutes-page typed minutes count on every source, as the board's engine reads them (figures.js); a number he typed in the Console wins over them (the lead, 11-17)
   // his standing marks always count, as on the board (Adam 10:25 AM 11-18); without his edits the lineup news's own flips still count, as the board's engine reads them, so the whole team is built on the five they make (Adam 9:30 AM 11-20)
   const block = new Set(consoleIds ?? Object.keys(edits ? typed : {})); // a man with a Console number, kept or set aside, never takes his Minutes-page number (the money review of 11-20, finding 7)
@@ -186,8 +188,8 @@ export function tierScenario(team, outSet, flips = {}, typed = {}, edits = false
   const q12 = q12Drops(team, flips), nRoles = q12.roles;
   if (q12.dropped.length) { flips = { ...flips }; for (const id of q12.dropped) delete flips[id]; }
   const T = team.tier, byNews = newsFlips(team.news, flips), mark = withStanding(team, edits ? flips : byNews), page = Object.fromEntries(Object.entries(T.minutes_page?.typed ?? {}).filter(([id]) => !block.has(id))), typedNow = { ...page, ...(edits ? typed : {}) };
-  const known = (id) => Object.hasOwn(T.men, id), heldNote0 = timeHeldNote(team, edits ? flips : byNews);
-  const { gone, order, five: five0, base, conf, notes, fixed, replaced: promoted, real: realFiveIds } = tierFive(team, outSet, mark), five = opts.fiveIds ? new Set(opts.fiveIds.map(String)) : five0; // fiveIds: the Out floor's put-back five (out-floor.js refFive)
+  const known = (id) => Object.hasOwn(T.men, id), heldNote0 = timeHeldNote(team, edits ? flips : byNews), overNote = newsOverMarkNote(team, byNews, mark);
+  const { gone, order, five, base, conf, notes, fixed, replaced: promoted, real: realFiveIds } = tierFive(team, outSet, mark);
   const ch = pageChart(team, order), cv = ch ? chartView(team, ch, order) : null, places = cv ? depthPlaces(cv.view, new Set([...five].map((id) => keyOfId(T, id)).filter(Boolean))) : null, topKeys = cv ? new Set(columnTops(cv.view)) : null;
   const chartPos = (id) => { const p = ch.posOf.get(keyOfId(T, id)); return p ? [p] : []; }; // Adam 11-17: our chart's position, never DraftKings'
   const outs = [...gone].filter(known).map((id) => ({ name: T.men[id].name, lid: id, positions: ch ? chartPos(id) : T.men[id].positions ?? [], starter: T.men[id].top5 === true, ...(Number.isFinite(T.men[id].chart_rank) ? { chart_rank: T.men[id].chart_rank } : {}), avg: mean(T.men[id].rows), starter_fig: roleFigure(T.men[id].rows.map(([min, s]) => ({ min, started: s === 1 })), "starter", null).value }))
@@ -216,38 +218,18 @@ export function tierScenario(team, outSet, flips = {}, typed = {}, edits = false
   const typedOf = new Map(typedIn), noRow = typedIn.filter(([t]) => !order.includes(t)).map(([t]) => t), listed = (ids, f) => ids.map((id) => f(id)).join(", ");
   if (noRow.length) notes.push(`${listed(noRow, (id) => team.men.find((p) => p.id === id).name)} typed, but has no minutes engine inputs: ${noRow.length === 1 ? "his" : "their"} typed minutes stand and nobody else's minutes move for them`);
   const planMen = mkMen(order);
-  const plan = blendPlan(tierPlan({ men: planMen, rowsOf: (id) => T.men[id].rows.map(([min, s, date, margin]) => ({ min, started: s === 1 ? true : s === 0 ? false : null, date, margin: margin ?? null })), games: null, since: T.since, teamGames: T.team_games, benchSpots: T.bench_spots ?? null, benchPlusStd: T.bench_plus_std ?? null, outs, boxNote: T.box_note,
-    five: { ...base, ids: five, why }, typed: typedOf, blend: (p, ms) => blendPlan(p, ms, T.blend) /* a promoted man's usual-role figure as shown, as the board's (bench-floor.js, builder A2 12-02) */ }), planMen, T.blend); // Adam 9:49 AM 11-25: the minutes blend, the same code and input the board's engine runs (minutes-blend.js)
-  { // Adam's 6:21 PM 12-01 ruling (out-floor.js): the team planned again with each recent Out man put back, on the one five rule both engines run (refFive), as the board's engine (engine.js outFloorFor)
-    // code review 12-01, finding 8: only the scenario's Out men (outSet), never a man his Out-of-rotation mark took off, as the board's engine (recentOutMen reads the Out men only)
-    // the lead's 12-02 item: each put-back plan runs this floor too for the recent Out men still Out in it (the shown figure from the run without that Out), the board's recursion; memo by men put back and five
-    const rowsOfOut = (id) => T.men[id].rows.map(([min, , date]) => ({ min, date })), cap = capOuts(floorOutIds([...outSet].map(String).filter((id) => known(id) && gone.has(id)), rowsOfOut, T.since, (id) => T.men[id].feed_out !== true), rowsOfOut, undefined, (id) => T.men[id].feed_out !== true), mine = cap.kept; // his own Outs kept first (builder A2, 12-02), as the board's // feed_out false: Out by his own call (the lead's ruling of 12-02), as the board's engine // code review 12-02: at most OUT_FLOOR_MAX, as the board's engine
-    const menOf = new Map(planMen.map((m) => [m.id, m])), info = (id) => { const m = menOf.get(id); return m ? { top5: m.top5 === true, flag: m.starter_flag === true, pos: m.healthy?.pos ?? m.depth?.pos ?? null, rank: m.chart_rank ?? null } : null; };
-    // flag, flagFive: as the board's putBackFive (out-floor.js refFive, the lead's review of 12-02: 11-09 CHA)
-    const outOf = (id) => { const o = outs.find((x) => String(x.lid) === id); return { id, starter: o?.starter === true, pos: o?.healthy?.pos ?? null, flag: T.men[id]?.starter_flag === true, flagFive: base?.kind === "expected", feed_out: T.men[id]?.feed_out === true }; }; // feed_out: the review of 7f4ca52b, fault 1, as the board's putBackFive
-    const memo = opts.memo ?? new Map(), back = opts.back ?? [], failed = [];
-    const byTier = floorsFrom(mine.map((id) => {
-      const five2 = refFive([...five], outOf(id), info, T.pages_five ?? null, planMen.map((m) => m.id), mark), back2 = [...back, id].map(String).sort(), key = `${back2.join(",")}|${[...five2].map(String).sort().join(",")}`; // mark: his marks and the news's flips as tierFive read them (finding 6)
-      // code review 12-02: a put-back plan that throws sets no floor from that man, named (outFloorGapNotes), as the board's engine
-      if (!memo.has(key)) { try { memo.set(key, tierScenario(team, new Set([...outSet].filter((x) => String(x) !== id)), flips, typed, edits, consoleIds, { planOnly: true, fiveIds: five2, memo, back: back2 }).byId); } catch (e) { memo.set(key, { failed: e.message }); } }
-      const got = memo.get(key);
-      if (got?.failed) { failed.push({ name: T.men[id].name, why: got.failed }); return null; }
-      return got;
-    }).filter(Boolean));
-    const outNames = mine.map((id) => T.men[id].name);
-    if (byTier.size) {
-      const res = liftToFloors(plan.byId, floorsNow(byTier, plan.byId), outNames);
-      plan.byId = res.byId;
-      if ((res.lifted.length || res.stuck?.length) && !opts.planOnly) notes.push(outFloorNote(outNames, res, (id) => T.men[id]?.name ?? id)); // stuck: nobody had room, named (code review 12-02)
-    }
-    if (!opts.planOnly) notes.push(...outFloorGapNotes(cap.dropped.map((id) => T.men[id].name), failed));
-  }
-  if (opts.planOnly) return { byId: plan.byId };
+  // Adam 12:44 PM 12-03 (the Out floor dropped): an Out man's minutes go out through the engine's own rules only, his spot to the next man up (R15), the team at 240; no second plan with him put back
+  const args = { men: planMen, rowsOf: (id) => T.men[id].rows.map(([min, s, date, margin]) => ({ min, started: s === 1 ? true : s === 0 ? false : null, date, margin: margin ?? null })), games: null, since: T.since, teamGames: T.team_games, benchSpots: T.bench_spots ?? null, benchPlusStd: T.bench_plus_std ?? null, outs, boxNote: T.box_note,
+    five: { ...base, ids: five, why }, typed: typedOf, blend: (p, ms) => blendPlan(p, ms, T.blend) /* a promoted man's usual-role figure as shown (bench-floor.js, builder A2 12-02) */ };
+  const engine = tierPlan(args);
+  if (!opts.noMark && Object.keys(mark).length) noMarkGuard(engine, team, outSet); // Q34 judged on the team with no mark at all (the lead's ruling of 12-03, option a)
+  const plan = blendPlan(engine, planMen, T.blend); // Adam 9:49 AM 11-25: the minutes blend (minutes-blend.js), on the one plan the board and the Console share
   const pv = pageVerdicts(team, plan, [...block], flips, order), unst = unstampedNote(pv.unstamped), held = heldNote(pv.held); // Adam 9:46 AM 11-20: his Minutes-page numbers a later role change set aside, as the board's engine judges them
   for (const id of Object.keys(pv.aside)) typedOf.delete(id);
   if (unst) notes.push(unst);
   if (held) notes.push(held);
-  if (heldNote0) notes.push(heldNote0); // item 3 (12-02): news calls his mark held for an unread time, as the board's team notes say (G62)
+  if (heldNote0) notes.push(heldNote0); // item 3 (12-02): news calls his mark held for an unread time, said in the team's notes (G62)
+  if (overNote) notes.push(overNote); // a news call newer than his standing mark stands, said (G62)
   const minutes = {}, roles = {}, swaps = [];
   for (const id of order) {
     const e = plan.byId.get(id), ov = T.men[id].ov?.minutes, ovm = ovMinutesIn(ov, e), t = typedOf.get(id);
@@ -264,6 +246,34 @@ export function tierScenario(team, outSet, flips = {}, typed = {}, edits = false
   if (totalNote) notes.push(totalNote);
   for (const id of gone) if (!known(id) || !order.includes(id)) roles[id] = outSet.has(id) ? "out" : "oor";
   if (q12.dropped.length) notes.push(`${q12.dropped.length} lineup news role call${q12.dropped.length === 1 ? "" : "s"} older than the confirmed five ${q12.dropped.length === 1 ? "was" : "were"} set aside, the five is newer: ${q12.dropped.map((id) => `${T.men[id]?.name ?? id} (${nRoles[id]})`).join(", ")}`);
-  const named = fixed.length ? [`${fixed.length} Out ${fixed.length === 1 ? "man has" : "men have"} no row in the console and stay${fixed.length === 1 ? "s" : ""} Out: ${fixed.map((o) => o.name).join(", ")}`] : [];
-  return { minutes, roles, five: [...five], notes: [...plan.notes, ...T.notes, ...notes, ...named], total_note: totalNote ?? plan.notes.find((n) => /minutes are not given|short of|over 240/.test(n)) ?? null, tier_of: ROLE_OF_TIER };
+  // the Console's own words on Out men it has no row for; the board's run (opts.full) has every board man, so an Out man off the board is simply Out there, never a missing Console row
+  const named = fixed.length && !opts.full ? [`${fixed.length} Out ${fixed.length === 1 ? "man has" : "men have"} no row in the console and stay${fixed.length === 1 ? "s" : ""} Out: ${fixed.map((o) => o.name).join(", ")}`] : [];
+  const allNotes = [...new Set([...plan.notes, ...T.notes, ...notes, ...named])]; // a note two steps make alike is said once
+  const out = { minutes, roles, five: [...five], notes: allNotes, total_note: totalNote ?? plan.notes.find((n) => /minutes are not given|short of|over 240/.test(n)) ?? null, tier_of: ROLE_OF_TIER };
+  return opts.full ? { ...out, plan, engine, men: planMen, args, typed: pv, five_kind: base?.kind ?? null } : out;
+}
+
+const TIER_RANK = { starter: 3, bench_plus: 2, bench: 1 };
+/**
+ * Q34 (Adam 9:30 AM 12-03), judged as the lead ruled on 12-03 (option a: "his figure with no mark" is the team with every mark removed, his and the lineup news's role calls alike, the board as
+ * Adam sees it before he clicks anything): one shared pass of this same calculation with no mark on the team, the same Outs; each man whose role the marks moved (his own mark or a teammate's: 11-02 ORL,
+ * Jamal Cain to Starter beside Jase Richardson's Bench mark, 28.87 with no mark) takes his blended figure there as `unmarked` ({ fig, dir: "up" | "down", no_mark: true }), so the minutes blend holds a man
+ * moved up never below it plus MARK_STEP and a man moved down never above it (the lower of it and our engine's own figure there) less MARK_STEP (minutes-blend.js blendRows). A man whose role the marks did not move keeps what bench-floor.js gave him. Mutates engine.byId.
+ */
+function noMarkGuard(engine, team, outSet) {
+  const nm = tierScenario({ ...team, role_marks: {}, role_picks: {}, news: null, tier: { ...team.tier, role_marks: {}, role_picks: {} } }, outSet, {}, {}, false, null, { full: true, noMark: true }).plan;
+  for (const [id, e] of engine.byId) {
+    const u = nm.byId.get(id), now = TIER_RANK[e.tier], was = TIER_RANK[u?.tier];
+    if (!u || !isNum(u.auto) || !now || !was || now === was) continue;
+    // moved down: the lower of what he shows with no mark and our engine's own figure there, as before 12-03 (the full sweep of 12-03, 11-16 PHI Dean Wade B+ -> B: 29.27 shown against his old role's 25.81)
+    const fig = now > was ? u.auto : Math.min(u.auto, isNum(u.engine_auto) ? u.engine_auto : u.auto);
+    engine.byId.set(id, { ...e, unmarked: { fig, dir: now > was ? "up" : "down", no_mark: true } });
+  }
+}
+
+/** The team's note on the lineup news's role calls that read over his standing marks, the newer call (role-marks.js newsOverNote, Adam 11-19), or null. byNews: the news's calls in play; mark: the calls in force. */
+function newsOverMarkNote(team, byNews, mark) {
+  const standing = team.role_marks ?? team.tier?.role_marks ?? {};
+  const over = Object.entries(byNews ?? {}).filter(([id, role]) => role !== "oor" && Object.hasOwn(standing, id) && standing[id] !== role && mark[id] === role).map(([id, role]) => ({ id, mark: standing[id], news: role }));
+  return newsOverNote(over, (id) => team.tier?.men?.[id]?.name ?? id);
 }
