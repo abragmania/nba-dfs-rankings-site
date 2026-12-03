@@ -150,7 +150,7 @@ body.console-on .games,body.console-on main.work,body.console-on #dropnote{displ
   .dc-ord{padding:0.375rem 0.75rem;font-size:0.7813rem;color:var(--mu);border-top:1px solid var(--ln2)}.dc-ord b{color:var(--tx);margin-right:0.375rem}.dc-ord span{color:var(--dim);font-size:0.75rem;margin-left:0.875rem}
   @media (max-width:1300px){.wrap{grid-template-columns:minmax(0,1fr)}}
   /* phone: each man is a short card */
-  @media (max-width:899px){
+  @media (max-width:899px), (pointer:coarse) and (max-width:1399px){ /* the stacked row also on a touch tablet in the phone view (Adam 7:00 PM 12-02) */
     .thead{flex-wrap:wrap}.logo.xl{width:2.75rem;height:2.75rem}.thead h1{font-size:1.25rem}
     .hd{display:none}
     .row{grid-template-columns:1.875rem minmax(0,1fr) auto;grid-template-areas:"ps who pj" "ps m d" "ps tgm tgp" "ps why why" "ps s o";row-gap:0.375rem;padding:0.5rem 0.625rem}
@@ -225,7 +225,7 @@ body.light #console .nwc.pr{color:#2f9b66} /* Probable: darkened from the News t
 #card .crole .rs{display:inline-flex;align-items:center;justify-content:center;height:1.5rem;min-width:2.125rem;padding:0 0.375rem;background:transparent;border:1px solid var(--ln,#333);margin-left:-0.0625rem;font-size:0.7188rem;font-weight:800;line-height:1;color:var(--mu,#999);cursor:pointer}
 #card .crole .mdf{display:inline-block;margin-right:0.375rem;padding:0 0.25rem;font-size:0.625rem;font-weight:800;color:var(--p,#000);background:var(--am,#ffb000)}
 #card .crole .crn{margin:0.375rem 0 0;padding-left:1.125rem;font-size:0.7188rem;color:var(--mu,#999)}
-@media (max-width:899px){
+@media (max-width:899px), (pointer:coarse) and (max-width:1399px){
   #card .crole .rs,#card .crole .crb input{height:2.25rem;min-width:2.5rem}
   /* The card's header on a narrow card: name and Close on the first line, Lock and Exclude on their own, then the figures. */
   #card .ch .close{order:3}

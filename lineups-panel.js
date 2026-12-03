@@ -77,7 +77,8 @@ export function boxHeight(docTop, viewH, { gap = 12, least = 320 } = {}) {
  *  boxes do not scroll (lineups.css) and keep no limit. Browser only. */
 export function sizeBoxes(el) {
   if (typeof window === "undefined" || !el.querySelectorAll) return;
-  const wide = window.matchMedia?.("(min-width:600px)").matches ?? true;
+  // The phone view in one column (a phone, or a tablet under 900 px, Adam 7:00 PM 12-02) sets no box height: a screen-high exposure table pushed the lineups a screen below a player filter (phone.css caps the table, the lineups flow).
+  const wide = (window.matchMedia?.("(min-width:600px)").matches ?? true) && !(document.body?.classList.contains("phone") && window.innerWidth < 900);
   const s = remScale();
   for (const b of el.querySelectorAll(SCROLL_BOXES.join(","))) {
     b.style.maxHeight = wide ? `${boxHeight(b.getBoundingClientRect().top, window.innerHeight, { gap: 12 * s, least: 320 * s })}px` : "";

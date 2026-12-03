@@ -211,7 +211,7 @@ body.light #lsw .go{color:#fff}
 #lsw .lpick{width:100%;height:2.5rem}#lsw .lrow>.redflag,#lsw .lrow>.alert{grid-column:1 / -1;margin:0}
 #lsw .tabq{margin-bottom:0.75rem}
 /* Phone: the two-column blocks stack. */
-@media (max-width:599px){
+@media (max-width:599px), (pointer:coarse) and (max-width:1399px){ /* the phone view (phone-model.js PHONE_QUERY): a touch tablet gets it too */
   #lsw .up-grid,#lsw .maps,#lsw .hints{grid-template-columns:minmax(0,1fr)}
   #lsw .how{grid-row:auto}
   #lsw .colgrid{grid-template-columns:repeat(4,1fr)}

@@ -152,6 +152,13 @@ body.phone #lineups .lt-ex .ext th.sortable{padding-right:0.5rem}
 body.phone #lineups .lt-ex .ext td.ex-name>.exn{min-width:0}
 body.phone #lineups .lt-ex .ext td.ex-name{white-space:normal}
 body.phone #lineups .xf{min-height:2.75rem;min-width:2.75rem}
+/* Tablet (Adam 7:00 PM 12-02): the exposure table holds every man of the build, so on one column it pushed the lineups a screen and more below a player filter; it is a box of its own height with its own scroll, the lineups right under it. 900 px and up: the table beside the lineups. */
+body.phone #lineups .lt-ex{max-height:min(22rem,45dvh);overflow-y:auto;overscroll-behavior:contain}
+body.phone #lineups .lt-cards{max-height:none;overflow-y:visible}
+body.phone #lineups{width:100%;box-sizing:border-box} /* the .opt width the desktop gives the tab left a tablet's Lineups 150 px short of the right edge */
+@media (min-width:900px){body.phone .top{grid-template-columns:auto minmax(0,1fr) auto}body.phone .top .brand{grid-column:1;grid-row:1}body.phone .top select.slate{grid-column:2;grid-row:1}body.phone .top .pullnow{grid-column:3;grid-row:1}} /* a tablet on its side: brand, slate and Pull now on one line */
+@media (min-width:600px){body.phone #lineups .lt-sum{grid-template-columns:repeat(4,minmax(0,1fr))}body.phone #lineups .lt-acts{flex-direction:row;flex-wrap:wrap}body.phone #lineups .lt-dl{width:auto;flex:1 1 12rem}}
+@media (min-width:900px){body.phone #lineups .lt-body{grid-template-columns:24rem minmax(0,1fr)}} /* beside the lineups the table and the lineups are boxes sized to the screen again (lineups-panel.js sizeBoxes) */
 body.phone :is(#lineups,#console,#log) :is(button,input):not(.pn,.nm,.ca-tm){min-height:2.75rem}
 body.phone .top .pnsum{min-height:2.75rem}
 /* Console: a row is two lines, time, tag and team first, then the news wrapped under them */

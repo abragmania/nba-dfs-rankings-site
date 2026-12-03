@@ -184,7 +184,7 @@ body.fs-list #thead th:last-child,body.fs-list #tbody td:last-child{width:auto} 
   .search,.search.salb,#clearF{min-height:2rem}
 }
 /* On a phone the bar is too tall to stay on screen: it scrolls away and the table's own box takes the screen. */
-@media (max-width:599px){
+@media (max-width:599px), (pointer:coarse) and (max-width:1399px){ /* the phone view (phone-model.js PHONE_QUERY): a touch tablet gets it too */
   .top .lsw,.top .vtabs button,.top .themes button,.tabs button{min-height:2.25rem}
   .games{grid-template-columns:repeat(auto-fill,minmax(10.5rem,1fr))!important;justify-content:stretch} /* Adam 11-21: games-fit.js sets an inline column width that outranks a plain rule, so !important; fixed 14.75rem cards ran off an iPhone */
   .top .vtabs{flex-wrap:wrap}.top .vtabs button{flex:1 1 auto}

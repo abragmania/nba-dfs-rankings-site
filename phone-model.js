@@ -5,8 +5,8 @@ import { esc, money } from "./board-util.js";
 import { totals } from "./card-row.js";
 
 /** Under this width the board is the phone view (phone.js); at 600 and up nothing changes, except a touch screen under 500 px tall (a phone turned on its side, 844 x 390), which keeps the phone
- *  view and its bottom tabs (walk-through 12-01, item 3). */
-export const PHONE_QUERY = "(max-width:599px), (pointer:coarse) and (max-height:500px)";
+ *  view and its bottom tabs (walk-through 12-01, item 3), and a touch tablet (an iPad, either way up) under 1400 px wide (Adam 7:00 PM 12-02); a mouse at any width keeps the desktop. */
+export const PHONE_QUERY = "(max-width:599px), (pointer:coarse) and (max-height:500px), (pointer:coarse) and (max-width:1399px)";
 /** The sort chips: the table column key each one sorts on (the desktop's own data-sort) and its label. */
 export const SORT_CHIPS = Object.freeze([["projection", "Proj"], ["value", "Val"], ["proj_own", "Own"], ["salary", "Salary"]]);
 /** The position chips: the desktop's tab values (board.js TABS). */

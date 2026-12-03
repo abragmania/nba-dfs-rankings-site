@@ -57,7 +57,7 @@ body.light #console .ca-k-P,body.light #console .ca-k-IN,body.light #console .ca
 #console .cn .ca-feed h3{white-space:nowrap}
 
 /* Phone (Adam 11-21): the 7-column All-teams row is wider than an iPhone; the list scrolls sideways inside its own box instead of widening the page. */
-@media (max-width:599px){
+@media (max-width:599px), (pointer:coarse) and (max-width:1399px){ /* the phone view (phone-model.js PHONE_QUERY): a touch tablet gets it too */
   #console .ca-list{overflow-x:auto}
   #console .ca-list .ca-row:not(.ca-c){min-width:62rem}
 }
