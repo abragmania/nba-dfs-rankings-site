@@ -21,7 +21,8 @@ export const fig = (v, f, why) => (num(v) ? esc(f(v)) : dashOf(why));
 export const projText = (p) => fig(p?.projection, (v) => v.toFixed(1), "no projection in this pull");
 export const minText = (p) => fig(p?.minutes, (v) => String(Math.round(v)), "no minutes in this pull");
 export const ownText = (p) => fig(p?.proj_own, (v) => `${v.toFixed(1)}%`, "no projected ownership in this pull");
-export const valText = (p) => fig(p?.value, (v) => v.toFixed(2), "no value in this pull");
+export const tgOwnText = (p) => fig(p?.tg_own, (v) => `${v.toFixed(1)}%`, "no TwoGun ownership for him"); // TwoGun's own beside Own % (Adam 2:23 PM 12-02), shown on a tablet's wider row (phone.css, 12-02 tablet layout)
+export const valText =(p) => fig(p?.value, (v) => v.toFixed(2), "no value in this pull");
 export const salText = (p) => fig(p?.salary, money, "no salary in this slate file");
 export const posOf = (p) => (Array.isArray(p?.positions) ? p.positions.join("/") : "");
 
