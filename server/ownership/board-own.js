@@ -6,7 +6,8 @@
 // when a contest-results file has landed that the fit has not seen, and works out the board's optimal-lineup share in the background when the saved one is not for this board's
 // figures (the lead 12-02: never block a board build on it).
 import { readFit, readShare, shareRetryDue } from "./fit-file.js";
-import { applyOwnership, ownFoot, sharePool, pickShare, asMainOwn, tgOwnOf, tgWeightOf } from "./live.js";
+import { applyOwnership, ownFoot, sharePool, pickShare, asMainOwn, tgOwnOf, tgWeightOf, NEEDS_PAST } from "./live.js";
+import { readPast, checkPast } from "./past.js";
 import { FEATURES } from "./model-core.js";
 import { error } from "../../site/shim/log.js";
 import { throwIfCodeFault } from "../lib/bad-input.js"; // the share read names a file it cannot use; a fault in our code is thrown, never a share not read
@@ -27,12 +28,20 @@ function ownershipOf(players, games, slate, refit) {
       if (share.state !== "fresh" && (share.state !== "failed" || shareRetryDue(share.note, Date.now())) && pool.men.length) want = { slate, key: pool.key, men: pool.men };
     } catch (e) { throwIfCodeFault(e); share = { state: "problem", byId: null, why: `the optimal-lineup share could not be read (${e.message.slice(0, 120)})` }; error("the optimal-lineup share could not be read", { slate, message: e.message }); }
   }
+  // his past (past.js; the lead 12-03): the public site's baked table rides in its fit (fit-file.js bakedFit), else it is read here from the committed box scores and slates
+  let past = null;
+  if (NEEDS_PAST && fit) {
+    try {
+      const c = fit.past?.slate === slate ? checkPast(fit.past, slate) : null;
+      past = c ? c.past ?? { problem: c.problem } : readPast(slate);
+    } catch (e) { past = { problem: `his past could not be read (${e.message.slice(0, 120)})` }; error("the ownership model's past inputs could not be read", { slate, message: e.message }); }
+  }
   let state = null;
   if (refit) {
     try { state = refit(fit, { share: want }); } catch (e) { state = { failed: `it could not be started (${e.message.slice(0, 120)})` }; error("the ownership refit could not be started", { message: e.message }); }
   }
   let result;
-  try { result = applyOwnership(players, games, fit?.model ?? null, { fallback: fit?.fallback ?? null, share, spend: fit?.spend?.mean ?? null, spendRange: fit?.spend ? [fit.spend.blend_min, fit.spend.blend_max] : null, blendTg: tgWeightOf(fit).weight, fallbackBlendTg: tgWeightOf(fit, { fallback: true }).weight }); } catch (e) {
+  try { result = applyOwnership(players, games, fit?.model ?? null, { fallback: fit?.fallback ?? null, share, past, spend: fit?.spend?.mean ?? null, spendRange: fit?.spend ? [fit.spend.blend_min, fit.spend.blend_max] : null, blendTg: tgWeightOf(fit).weight, fallbackBlendTg: tgWeightOf(fit, { fallback: true }).weight }); } catch (e) {
     error("our ownership could not be worked out", { slate, message: e.message });
     result = { state: "error", byId: new Map(), why: e.message.slice(0, 160) };
   }

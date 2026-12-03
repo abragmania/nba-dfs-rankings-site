@@ -1,0 +1,106 @@
+// The slot-scarcity, raw-points, punt and past inputs of our ownership model (Adam 9:30-9:31 AM 12-03: "people are optimizzing for raw points", "use positional scarcity as an input",
+// "EVERYONE has to play a SF, so you can't treat PG and SF the same? (SF is usually a more scarce position)"; the lead 12-03: punts, the stars they pay for, last games, names).
+// Every DraftKings classic lineup fills PG, SG, SF, PF, C, G, F and UTIL, so each man is read against the men who could fill the same DraftKings slot (his roster eligibility,
+// roster_positions: the slot rules, not the board's consensus positions) at his salary or less: how far his projection is ahead of the best of them, per slot, so an SF ahead of every
+// cheaper SF reads apart from a PG ahead of every cheaper PG. Each input here was kept because it lowered the held-out error inside AB-Own% (the lead 12-03, 23 nights, strictly leave
+// one night out); those graded and not kept (each slot's eligibility and thinness, projection bends, slate size times the share, the game total and spread, bends in the share, the salary
+// change) are named in the 12-03 builder report. Pure functions only; server/ownership/model-core.js prepareNight reads them by name (EXTRA_FEATURES), the board, the site and the fit alike.
+
+export const PRIMARY = Object.freeze(["PG", "SG", "SF", "PF", "C"]); // the slots one position fills; G, F and UTIL are their unions
+const GAP_CLIP = 15; // fantasy points: a man with no cheaper option at a slot reads as this far ahead
+const SUB_WITHIN = 3; // fantasy points: a cheaper man at the slot within this of his projection is a near substitute
+const PUNT_SALARY = 4.5; // $K: a punt (the field's salary savers)
+const STAR_SALARY = 8; // $K
+const PAST_CLIP = 3; // tens of points: a past figure further from tonight's projection reads as this far
+const isNum = (v) => typeof v === "number" && Number.isFinite(v);
+
+/** The inputs that read his past (server/ownership/past.js): the board reads the past table only when the live set names one. */
+export const PAST_FEATURES = Object.freeze(["recent_last", "recent_3", "star_avg", "avg_vs_proj", "proj_jump", "punt_jump", "new_starter"]);
+
+/** His DraftKings slot positions (PG, SG, SF, PF, C) from roster_positions only (G, F, UTIL dropped); [] with none. Pure. */
+export const slotsOf = (m) => [...new Set((Array.isArray(m?.roster_positions) ? m.roster_positions : []).filter((p) => PRIMARY.includes(p)))];
+
+/** The inputs this file adds, in the order extraFeatures gives them. */
+export const EXTRA_FEATURES = Object.freeze([
+  // slot scarcity: his lead in projection over the best cheaper man at each slot he can fill (/10, clipped to 15 points; 0 at a slot he cannot fill or where he is behind), the
+  // largest of them (negative when he is behind at every slot), how many near substitutes he has at his thinnest slot, how many slots he can fill, and his projection's and value's
+  // rank at his best slot
+  "gap_PG", "gap_SG", "gap_SF", "gap_PF", "gap_C", "slot_gap", "slot_subs", "slot_flex", "slot_proj_rank", "slot_value_rank",
+  // bends (hinges) in value and salary: where ownership turns
+  "value_h45", "value_h55", "value_h65", "sal_h4", "sal_h6", "sal_h8", "sal_h10",
+  // a punt's value, and a star's salary times the night's punt strength (strong punts free the cap for stars)
+  "punt_value", "star_x_punt",
+  ...PAST_FEATURES,
+]);
+
+/** Each value's rank among vals, 1 the highest (ties share the better rank). Pure. */
+function rankOf(vals) {
+  const sorted = [...vals].sort((a, b) => b - a), first = new Map();
+  sorted.forEach((v, k) => { if (!first.has(v)) first.set(v, k); });
+  return vals.map((v) => first.get(v) + 1);
+}
+
+/**
+ * The slot reads of the men playing (Out men: null): per slot he can fill, { gap, subs, proj_rank, value_rank }, with gap his projection less the best projection of another man
+ * eligible there at his salary or less (none: GAP_CLIP), subs the cheaper-or-equal men there within SUB_WITHIN points of him, and his projection's and value's rank at the slot.
+ * men: [{ salary, proj, roster_positions, out }]. Returns [ { [slot]: read } | null ]. Pure.
+ */
+export function slotReads(men) {
+  const live = men.map((m, i) => (m.out ? -1 : i)).filter((i) => i >= 0), val = (i) => men[i].proj / (men[i].salary / 1000);
+  const bySlot = men.map((m) => (m.out ? null : {}));
+  for (const s of PRIMARY) {
+    const ids = live.filter((i) => slotsOf(men[i]).includes(s));
+    if (!ids.length) continue;
+    const pr = rankOf(ids.map((i) => men[i].proj)), vr = rankOf(ids.map(val));
+    // in salary order, so "at his salary or less" is a running best: men of one salary see each other
+    const order = [...ids].sort((a, b) => men[a].salary - men[b].salary);
+    ids.forEach((i, k) => {
+      let best = -Infinity, subs = 0;
+      for (const j of order) {
+        if (men[j].salary > men[i].salary) break;
+        if (j === i) continue;
+        if (men[j].proj > best) best = men[j].proj;
+        if (men[j].proj >= men[i].proj - SUB_WITHIN) subs++;
+      }
+      bySlot[i][s] = { gap: best === -Infinity ? GAP_CLIP : Math.max(-GAP_CLIP, Math.min(GAP_CLIP, men[i].proj - best)), subs, proj_rank: pr[k], value_rank: vr[k] };
+    });
+  }
+  return bySlot;
+}
+
+/** The night's punt strength: the mean value (points per $1K) of the three best-valued men playing under PUNT_SALARY ($K), 0 with none. Pure. */
+export function puntStrength(men) {
+  const v = men.filter((m) => !m.out && m.salary / 1000 < PUNT_SALARY).map((m) => m.proj / (m.salary / 1000)).sort((a, b) => b - a).slice(0, 3);
+  return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0;
+}
+
+const clip = (x) => Math.max(-PAST_CLIP, Math.min(PAST_CLIP, x));
+/**
+ * His past inputs in PAST_FEATURES order: last game's and last three games' DraftKings points less tonight's projection, his season average (tonight's projection when he has none:
+ * no name to chase), it less tonight's projection, tonight's projection less his usual one, that jump again for a punt, and newly starting (TwoGun's starter flag tonight, and he did
+ * not start his last game). A figure unknown reads as no change (0). m: { last_dk, last3_dk, avg_dk, usual_proj, starter, started_last }; P his projection, s his salary in $K. Pure.
+ */
+function pastOf(m, P, s) {
+  const jump = isNum(m.usual_proj) ? clip((P - m.usual_proj) / 10) : 0;
+  return [isNum(m.last_dk) ? clip((m.last_dk - P) / 10) : 0, isNum(m.last3_dk) ? clip((m.last3_dk - P) / 10) : 0, (isNum(m.avg_dk) ? m.avg_dk : P) / 10,
+    isNum(m.avg_dk) ? clip((m.avg_dk - P) / 10) : 0, jump, s < PUNT_SALARY ? Math.max(0, jump) : 0, m.starter === true && m.started_last === false ? 1 : 0];
+}
+
+/**
+ * Each man's EXTRA_FEATURES row (Out men: null). men: [{ salary, proj, roster_positions, out, and his past (past.js pastRow) and starter }]. A man with no DraftKings slot reads 0 at
+ * every slot input (the caller counts him: live.js missingOf, tools/ownership_backtest.mjs boardMen). Pure.
+ */
+export function extraFeatures(men) {
+  const bySlot = slotReads(men), punt = puntStrength(men);
+  return men.map((m, i) => {
+    const r = bySlot[i];
+    if (!r) return null;
+    const slots = Object.keys(r), s = m.salary / 1000, v = m.proj / s, P = m.proj, h = (x, k) => Math.max(0, x - k);
+    const gapAt = (p) => (r[p] ? Math.max(0, r[p].gap) / 10 : 0), best = (f) => Math.min(...slots.map((p) => r[p][f]));
+    return [gapAt("PG"), gapAt("SG"), gapAt("SF"), gapAt("PF"), gapAt("C"), slots.length ? Math.max(...slots.map((p) => r[p].gap)) / 10 : 0,
+      slots.length ? Math.log(1 + best("subs")) : 0, Math.max(0, slots.length - 1), slots.length ? Math.log(best("proj_rank")) : 0, slots.length ? Math.log(best("value_rank")) : 0,
+      h(v, 4.5), h(v, 5.5), h(v, 6.5), h(s, 4), h(s, 6), h(s, 8), h(s, 10),
+      s < PUNT_SALARY ? h(v, 4.5) : 0, (h(s, STAR_SALARY) * punt) / 10,
+      ...pastOf(m, P, s)];
+  });
+}

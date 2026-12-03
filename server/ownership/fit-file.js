@@ -6,6 +6,7 @@ import fs from "../../site/shim/fs.js";
 import path from "../../site/shim/path.js";
 import { dataDir } from "../../site/shim/log.js";
 import { FEATURES, FEATURE_SETS } from "./model-core.js";
+import { readPast } from "./past.js";
 
 export const FIT_FORMAT = 3; // 2: the model reads the optimal-lineup share and carries a fallback without it (the lead 12-02); 3: the field's average lineup spend (Adam 3:37 PM 12-02)
 export const SHARE_FORMAT = 1;
@@ -119,8 +120,10 @@ export function publicFit(read) {
  * it could not be read; nothing with none), so the site's board reads the share the app's board reads. null with no fit. Pure but for the reads.
  */
 export function bakedFit(slate, root = dataDir()) {
-  const fit = publicFit(readFit(root));
-  if (!fit || fit.problem) return fit;
+  const fit0 = publicFit(readFit(root));
+  if (!fit0 || fit0.problem) return fit0;
+  // his past (past.js), read here from the committed files as the app's board reads them, so the site reads the same table (server/ownership/board-own.js); a problem rides as itself
+  const fit = { ...fit0, past: readPast(slate, root) };
   const s = readShare(slate, root);
   if (s.none) return fit;
   if (s.problem) return { ...fit, share: { problem: s.problem } };

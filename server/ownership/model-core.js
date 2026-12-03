@@ -6,18 +6,28 @@
 // toward a prior (zero for the standalone model; TwoGun's own ownership, coefficient 1, for the correction model), its penalty chosen by an inner leave-one-night-out on the training
 // nights only. A man our feeds have Out at lock is predicted 0%. Every prediction is normalized to 800% with no man over 100%.
 import { nameKey, soleNear } from "../lib/names.js";
+import { EXTRA_FEATURES, extraFeatures } from "./features.js";
 
 export const TOTAL = 800; // 8 roster slots, each 100% of lineups
 export const CAP = 100;
 // Adam 1:47-1:49 PM 12-02: "i dont understand why our minutes or twoguns minutes would have ANYTHING to do with ownership; projections will drive ownership", "% of optimizations they
 // land in", "position scarcity", "projections per salary, projections vs position": no minutes input; the optimal-lineup share (opt-share.js), the value and projection ranks on the
 // slate, and his value and projection against the men at his positions (within his salary band, and his projection over all salaries).
-export const ALL_FEATURES = Object.freeze(["value", "proj", "salary", "implied", "value_x_games", "proj_x_games", "opt_share", "opt_log", "value_rank", "proj_rank",
+/** The inputs featureRow gives, in its order. */
+export const ROW_FEATURES = Object.freeze(["value", "proj", "salary", "implied", "value_x_games", "proj_x_games", "opt_share", "opt_log", "value_rank", "proj_rank",
   "pos_band_value_rank", "pos_band_value_gap", "pos_proj_rank", "pos_proj_gap", "pos_band_proj_rank", "pos_band_proj_gap"]);
-/** The graded feature sets: base, the slate's own figures with no minutes input; field, base plus the optimal-lineup share and the ranks and gaps. */
-export const FEATURE_SETS = Object.freeze({ base: Object.freeze(ALL_FEATURES.slice(0, 6)), field: ALL_FEATURES });
-/** The set the live column reads (the fit file records it; server/ownership/fit-file.js checks it): field (the lead 12-02, on the grade: 2.45 / 8.35 against base's 2.48 / 8.60). */
-export const FEATURES = FEATURE_SETS.field;
+/** Every input a feature set may name: featureRow's, then the slot-scarcity and other inputs of features.js (Adam 9:30-9:31 AM 12-03). */
+export const ALL_FEATURES = Object.freeze([...ROW_FEATURES, ...EXTRA_FEATURES]);
+/**
+ * The graded feature sets: base, the slate's own figures with no minutes input; field, base plus the optimal-lineup share and the ranks and gaps; scarcity, field plus the slot-scarcity
+ * inputs by DraftKings slot, the value and salary bends, the punts and his past (features.js; Adam 9:30-9:31 AM 12-03, the lead 12-03).
+ */
+export const FEATURE_SETS = Object.freeze({ base: Object.freeze(ROW_FEATURES.slice(0, 6)), field: ROW_FEATURES, scarcity: ALL_FEATURES });
+/**
+ * The set the live column reads (the fit file records it; server/ownership/fit-file.js checks it): scarcity (the lead 12-03: chosen among the graded sets on the nights' own leave-one-
+ * night-out error, as the fit chooses its penalty; held out inside AB-Own% on 23 nights, per-game reads, it beat field's 2.18 / 7.33, figures in the 12-03 builder report).
+ */
+export const FEATURES = FEATURE_SETS.scarcity;
 export const POSITIONS = Object.freeze(["PG", "SG", "SF", "PF", "C"]); // DraftKings' own positions; G, F and UTIL are slots, not positions
 export const BAND_EDGES = Object.freeze([4000, 6000, 8000]); // salary bands: under $4K, $4K-6K, $6K-8K, $8K and up
 const VALUE_GAP_CLIP = 3; // value points per $1K; a man alone at his position in his band reads as this far ahead
@@ -145,7 +155,11 @@ export function prepareNight(input, { features = FEATURES } = {}) {
   const at = features.map((f) => ALL_FEATURES.indexOf(f));
   if (at.some((j) => j < 0)) throw new Error(`unknown ownership feature: ${features.filter((f, k) => at[k] < 0).join(", ")}`);
   const imp = input.men.map((m) => m.implied).filter(Number.isFinite), ctx = { games: input.games, impliedMean: imp.length ? mean(imp) : null }, rk = slateRanks(input.men);
-  return { ...input, men: input.men.map((m, i) => { const x = rk[i] ? featureRow(m, rk[i], ctx) : null; return { ...m, x: at.map((j) => (x ? x[j] : 0)), lt: Math.log(m.tg_own + TG_OFFSET) }; }) };
+  const ex = at.some((j) => j >= ROW_FEATURES.length) ? extraFeatures(input.men) : null; // features.js, worked out only when the set names one of its inputs
+  return { ...input, men: input.men.map((m, i) => {
+    const x = rk[i] ? featureRow(m, rk[i], ctx) : null, full = x && ex ? [...x, ...ex[i]] : x;
+    return { ...m, x: at.map((j) => (full ? full[j] : 0)), lt: Math.log(m.tg_own + TG_OFFSET) };
+  }) };
 }
 
 const designOf = (m, useTg) => (useTg ? [m.lt, ...m.x] : m.x);
@@ -179,7 +193,7 @@ export function solve(A, b) {
 function fitData(nights, useTg, sc) {
   return nights.map((n) => {
     const keep = n.men.map((m, i) => (m.out ? -1 : i)).filter((i) => i >= 0), tot = keep.reduce((s, i) => s + n.actual[i], 0);
-    return { X: keep.map((i) => designOf(n.men[i], useTg).map((v, j) => (v - sc.mu[j]) / sc.sd[j])), t: keep.map((i) => n.actual[i] / (tot || 1)), ok: tot > 0 };
+    return { X: keep.map((i) => Float64Array.from(designOf(n.men[i], useTg), (v, j) => (v - sc.mu[j]) / sc.sd[j])), t: keep.map((i) => n.actual[i] / (tot || 1)), ok: tot > 0 };
   }).filter((d) => d.ok);
 }
 
@@ -188,34 +202,60 @@ const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
 
 /** The penalized loss, gradient and Hessian at w: mean over nights of -sum t log s, plus lambda * |w - prior|^2. */
 function lossGradHess(data, w, prior, lambda) {
-  const d = w.length, g = new Array(d).fill(0), H = Array.from({ length: d }, () => new Array(d).fill(0)), N = data.length || 1;
+  // code review 12-03 (the refit's 30-minute limit): plain loops over typed rows; each night's sums are made whole, then divided by the night count once (the same sums, rounded
+  // in another order: weights agree to about 1e-13; with the warm starts the grade took 133 s against 499 s on 23 nights, the same TwoGun weight and errors)
+  const d = w.length, g = new Array(d).fill(0), H = Array.from({ length: d }, () => new Float64Array(d)), N = data.length || 1;
+  const gn = new Float64Array(d), hn = Array.from({ length: d }, () => new Float64Array(d)), m = new Float64Array(d);
   let loss = 0;
   for (const { X, t } of data) {
-    const s = softmax(X.map((x) => dot(x, w))), m = new Array(d).fill(0);
-    X.forEach((x, i) => { loss -= t[i] * Math.log(Math.max(s[i], 1e-300)); for (let j = 0; j < d; j++) { g[j] += ((s[i] - t[i]) * x[j]) / N; m[j] += s[i] * x[j]; } });
-    X.forEach((x, i) => { for (let a = 0; a < d; a++) for (let b = a; b < d; b++) H[a][b] += (s[i] * x[a] * x[b]) / N; });
-    for (let a = 0; a < d; a++) for (let b = a; b < d; b++) H[a][b] -= (m[a] * m[b]) / N;
+    const s = softmax(X.map((x) => dot(x, w)));
+    gn.fill(0); m.fill(0);
+    for (const r of hn) r.fill(0);
+    for (let i = 0; i < X.length; i++) {
+      const x = X[i], si = s[i], di = si - t[i];
+      loss -= t[i] * Math.log(Math.max(si, 1e-300));
+      for (let j = 0; j < d; j++) { gn[j] += di * x[j]; m[j] += si * x[j]; }
+      for (let a = 0; a < d; a++) { const Ha = hn[a], sa = si * x[a]; for (let b = a; b < d; b++) Ha[b] += sa * x[b]; }
+    }
+    for (let a = 0; a < d; a++) {
+      const Ha = hn[a], Ho = H[a], ma = m[a];
+      g[a] += gn[a] / N;
+      for (let b = a; b < d; b++) Ho[b] += (Ha[b] - ma * m[b]) / N;
+    }
   }
   for (let a = 0; a < d; a++) { for (let b = 0; b < a; b++) H[a][b] = H[b][a]; H[a][a] += 2 * lambda; g[a] += 2 * lambda * (w[a] - prior[a]); loss += lambda * (w[a] - prior[a]) ** 2 * N; }
   return { loss: loss / N, g, H };
+}
+
+/** The penalized loss alone at w (lossGradHess's loss without the gradient and Hessian: the step halving reads only this, so a fit with many inputs stays quick). */
+function lossAt(data, w, prior, lambda) {
+  const N = data.length || 1;
+  let loss = 0;
+  for (const { X, t } of data) {
+    const f = X.map((x) => dot(x, w)), mx = Math.max(...f), lse = mx + Math.log(f.reduce((a, v) => a + Math.exp(v - mx), 0));
+    f.forEach((v, i) => { if (t[i] > 0) loss -= t[i] * Math.max(v - lse, Math.log(1e-300)); });
+  }
+  for (let a = 0; a < w.length; a++) loss += lambda * (w[a] - prior[a]) ** 2 * N;
+  return loss / N;
 }
 
 /**
  * Fit on the training nights only: { useTg, lambda, w, mu, sd, iters }. useTg: the correction model (TwoGun's log ownership first, prior coefficient 1, the rest 0), else the standalone
  * model (prior 0). Newton steps with step halving while the loss rises; stops when a step moves no weight by 1e-7. Pure.
  */
-export function fitModel(train, { useTg = false, lambda = 0.01, maxIter = 60 } = {}) {
+export function fitModel(train, { useTg = false, lambda = 0.01, maxIter = 60, start = null } = {}) {
   if (!train.length) throw new Error("no training night");
   const sc = scaling(train, useTg), data = fitData(train, useTg, sc), d = sc.mu.length;
   const prior = new Array(d).fill(0);
   if (useTg) prior[0] = 1;
-  let w = [...prior], cur = lossGradHess(data, w, prior, lambda), iters = 0;
+  // start: the weights of the same nights' fit at a nearby penalty (nestedFolds), so Newton starts close and needs fewer steps; the loss is convex, so it ends at the same weights
+  let w = Array.isArray(start) && start.length === d && start.every(Number.isFinite) ? [...start] : [...prior], cur = lossGradHess(data, w, prior, lambda), iters = 0;
   for (; iters < maxIter; iters++) {
     const step = solve(cur.H, cur.g);
-    let k = 1, next = null, wn = null;
-    for (let h = 0; h < 30; h++, k /= 2) { wn = w.map((v, j) => v - k * step[j]); next = lossGradHess(data, wn, prior, lambda); if (next.loss <= cur.loss + 1e-12) break; }
+    let k = 1, wn = null;
+    for (let h = 0; h < 30; h++, k /= 2) { wn = w.map((v, j) => v - k * step[j]); if (lossAt(data, wn, prior, lambda) <= cur.loss + 1e-12) break; }
     const moved = Math.max(...step.map((s) => Math.abs(k * s)));
-    w = wn; cur = next;
+    w = wn; cur = lossGradHess(data, w, prior, lambda);
     if (moved < 1e-7) break;
   }
   return { useTg, lambda, w, mu: sc.mu, sd: sc.sd, iters };
@@ -339,8 +379,33 @@ export function gradeAll(results, shapes = SHAPES) {
  * Each night's standalone prediction strictly leave one night out, the penalty chosen again inside each outer fold on its training nights only: foldPredict's standalone path
  * (standaloneFor), without its correction model, which the grade does not read. features: the set the nights were prepared with. Returns [pred per night]. Pure.
  */
-export function nestedStandalone(nights, { lambdas = LAMBDAS } = {}) {
-  return leaveOneOut(nights, (train, test) => standaloneFor(train, test, lambdas).pred).map((r) => r.pred);
+export function nestedStandalone(nights, { lambdas = LAMBDAS, warm = true } = {}) {
+  return nestedFolds(nights, { lambdas, warm }).map((f) => f.pred);
+}
+
+/**
+ * nestedStandalone with each fold's workings: [{ pred, lambda, mae, oof }] per night, as standaloneFor gives them for that night held out (lambda its chosen penalty, mae and oof its inner
+ * leave-one-out grade and predictions over the other nights in their order). The same fits, each made once: the model on every night but j and k is the inner fit of outer fold k for
+ * night j and of outer fold j for night k (the same nights in the same order, so the same numbers), which halves the refit's work (its 30-minute limit, refit.js). Pure.
+ */
+export function nestedFolds(nights, { lambdas = LAMBDAS, warm = true } = {}) {
+  const pair = new Map(), key = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+  // warm (code review 12-03, the refit's time): a pair's fit at each penalty starts from its fit at the penalty before it in the grid, the same nights; off, every fit starts at 0
+  const fitPair = (a, b, lambda) => {
+    const k = `${key(a, b)}|${lambda}`, at = lambdas.indexOf(lambda), before = warm && at > 0 ? pair.get(`${key(a, b)}|${lambdas[at - 1]}`) : null;
+    if (!pair.has(k)) pair.set(k, fitModel(nights.filter((_, i) => i !== a && i !== b), { useTg: false, lambda, start: before?.w ?? null }));
+    return pair.get(k);
+  };
+  return nights.map((test, k) => {
+    const others = nights.map((_, i) => i).filter((i) => i !== k), train = others.map((i) => nights[i]);
+    let best = null;
+    for (const lambda of lambdas) {
+      const oof = others.map((j) => predictModel(fitPair(j, k, lambda), nights[j])), mae = pooledMae(train, oof);
+      if (!best || mae < best.mae) best = { lambda, mae, oof };
+    }
+    for (const j of others) if (j < k) for (const lambda of lambdas) pair.delete(`${key(j, k)}|${lambda}`); // fold k is the last to read the pairs of the nights before it
+    return { pred: predictModel(fitModel(train, { useTg: false, lambda: best.lambda }), test), ...best };
+  });
 }
 
 /** Why a night cannot grade TwoGun (an empty or cold read is unknown, never zero; code review 12-02), or null: fewer than 8 men playing with TwoGun above 0, or TwoGun's total over them under 400%. Pure. */
