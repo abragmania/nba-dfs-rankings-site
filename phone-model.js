@@ -53,7 +53,7 @@ export function lineupFigures(men) {
 /** One slot's words, from the man in it (a stub with stale: true is off the board). slot: PG..UTIL. */
 export function slotView(slot, p, when = () => null) {
   if (!p || p.stale) return { slot, stale: true, name: p?.name ? shortName(p.name) : `id ${p?.dk_id ?? "?"}`, matchup: "off the board" };
-  return { slot, stale: false, id: p.dk_id, name: shortName(p.name), matchup: matchupText(p), tip: p.tip ? when(p.tip) : null, sal: salText(p), proj: projText(p), own: ownText(p), val: valText(p) };
+  return { slot, stale: false, id: p.dk_id, name: shortName(p.name), full: String(p.name ?? ""), /* full: the Build slot shows the whole name (walk-through 12-04 item 4: "D. Mitchell" was Davion or Donovan) */ matchup: matchupText(p), tip: p.tip ? when(p.tip) : null, sal: salText(p), proj: projText(p), own: ownText(p), val: valText(p) };
 }
 
 /** The sort chip's state against the page's sort { key, dir }: lit, with an arrow (▼ = high to low, ▲ = low to high). */

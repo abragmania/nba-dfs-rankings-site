@@ -2,7 +2,7 @@
 // is an em dash with a title, never zero. Times show in Eastern.
 import { esc, logo, shortTime, nameOpen, restDot } from "./board-util.js";
 import { teamColors } from "./teams.js";
-import { gameStacks } from "./corr.js";
+import { chipStacks } from "./corr.js";
 
 export { esc, nameOpen };
 export const money = (n) => (Number.isFinite(n) ? `${n < 0 ? "-" : ""}$${Math.abs(n).toLocaleString("en-US")}` : "—");
@@ -45,7 +45,7 @@ export function gameChip(man, games) {
 }
 
 /** CORR chips of a lineup: Map dk_id -> { n, colour } (corr.js). */
-export const stacksOf = (spot) => (spot.mode === "Cash" ? new Map() : gameStacks(spot.slots.map((s) => s.man).filter(Boolean))); // nothing GPP-specific on Cash: no CORR chips there
+export const stacksOf = (spot, M) => (spot.mode === "Cash" ? new Map() : chipStacks(spot.slots.map((s) => s.man).filter(Boolean), M?.games?.length)); // nothing GPP-specific on Cash: no CORR chips there; none on a slate under CORR_MIN_GAMES games (Adam 1:52 PM 12-04)
 export const corrChip = (st) => (st ? `<span class="corr" style="color:${st.colour};border-color:${st.colour}88;background:${st.colour}18" title="Game stack: this lineup holds men from both teams of this game">CORR</span>` : "");
 
 /** A man who is Out or gone from the board and has not started (the engine's own test, outAlert): his own row wears a red OUT chip. */

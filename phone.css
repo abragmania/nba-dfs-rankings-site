@@ -32,11 +32,25 @@ body.phone .top .pnat{display:inline;font-weight:500;white-space:nowrap}
 body.phone .top .pnsumtext{flex:1 1 auto} /* the words start at the dot, at any width (a phone on its side too) */
 body.phone .top .pnsecs{white-space:normal} /* a section's summary (the source not read, named) wraps rather than cut */
 body.phone .top .pnline{grid-column:1 / -1;grid-row:4;font-size:0.75rem}
-body.phone .top .pnpanel{left:0;right:0;width:auto;max-width:none;top:calc(100% + 0.25rem);z-index:20}
+/* the pull status (Stale ...) is one small line at the page foot, not a banner in the header (walk-through 12-04, item 5); the header's copy shows only while a pull runs; its panel opens over the screen wherever the page is scrolled */
+body.phone .top .pnstat:not(.busy){min-height:0;height:0;overflow:visible}
+body.phone .top .pnstat:not(.busy) .pnsum{display:none}
+body.phone .top .pnpanel{position:fixed;left:0.75rem;right:0.75rem;width:auto;max-width:none;top:0.75rem;max-height:calc(100dvh - 5.5rem);overflow-y:auto;z-index:25}
+#phStat{display:none}
+body.phone #phStat:not([hidden]){display:block;order:80;margin:0.5rem 0 0;padding:0.25rem 0;border:0;background:none;color:var(--mu);font:500 0.6875rem "JetBrains Mono",monospace;text-align:left;white-space:normal;min-height:2.75rem}
+body.phone #phStat.fred{color:var(--rd)}body.phone #phStat.famber{color:var(--am)}body.phone #phStat.fgreen{color:var(--gr)}
+body.phone .syncnote.err{padding:0.25rem 0;border:0;background:none;font-size:0.6875rem} /* the lineup news notice: a small line at the foot too (item 5) */
 
 /* ---------- the bottom tab bar ---------- */
-body.phone #phTabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:14;background:var(--p);border-top:0.125rem solid var(--am);padding-bottom:env(safe-area-inset-bottom)}
+body.phone #phTabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:14;background:var(--p);border-top:0.125rem solid var(--am);padding-bottom:env(safe-area-inset-bottom)}
 #phTabs button{min-height:3.5rem;border:0;background:none;color:var(--mu);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.0625rem;font:600 0.75rem "JetBrains Mono",monospace;padding:0.25rem 0}
+#phTabs button span{max-width:100%;overflow:hidden;text-overflow:clip}
+/* the More sheet: Scenario, Entries and Data warnings, over the bar's right end */
+#phMore{display:none}
+body.phone #phMore:not([hidden]){display:grid;gap:0.5rem;position:fixed;right:0.5rem;bottom:calc(4rem + env(safe-area-inset-bottom));z-index:15;width:min(20rem,calc(100% - 1rem));max-height:60dvh;overflow-y:auto;padding:0.5rem;background:var(--p);border:0.125rem solid var(--am)}
+#phMore button{min-height:2.75rem;border:1px solid var(--ln);background:var(--p2,var(--p));color:var(--tx);font:700 0.9375rem "JetBrains Mono",monospace;text-align:left;padding:0 0.75rem}
+#phMore .ph-wlist{font-size:0.75rem;color:var(--mu);white-space:normal;padding:0 0.25rem}
+#phMore .ph-wlist h4{margin:0.5rem 0 0.25rem;color:var(--tx)}#phMore .ph-wlist ul{margin:0;padding-left:1rem}
 #phTabs button i{font-style:normal;font-size:1.125rem;line-height:1}
 #phTabs button.on{background:var(--am);color:#000}
 
@@ -98,6 +112,11 @@ body.phone #opt .actnote .sk{min-height:2.75rem}
 .ph-l2 b,.ph-l3 b{color:var(--tx);font-weight:700}
 .ph-l2 b.val,.ph-l3 b.val{color:var(--gr)}
 
+/* a Build slot shows the whole name, wrapped to a second line rather than cut (walk-through 12-04, item 4) */
+.ph-slot .ph-nm{font-size:0.875rem;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.15;overflow-wrap:anywhere;flex:1 1 auto}
+.ph-slot .ph-l1{align-items:center}
+.ph-slot .ph-tm{min-width:5.25rem}
+
 /* ---------- the Players screen ---------- */
 .ph-search{display:block;width:100%;min-height:2.75rem;margin:0.5rem 0;padding:0 0.75rem;background:var(--p);border:1px solid var(--ln);font-size:1rem}
 .ph-search:focus{outline:none;border-color:var(--am)}
@@ -145,7 +164,7 @@ body.phone #lineups .lt-ex .ext{width:100%;font-size:0.75rem}
 body.phone #lineups .lt-ex .ext :is(td,th){padding-left:0.125rem;padding-right:0.125rem}
 body.phone #lineups .lt-ex .ext :is(th.ex-pct,td.ex-pct){width:2.75rem;min-width:0;text-align:left;font-size:0.6875rem}
 body.phone #lineups .lt-ex .ext td.ex-name{padding-right:0}
-body.phone #lineups .lt-ex .ext td.ex-name .exn>.pn.pn{font-size:0.8125rem;white-space:normal;text-align:left;max-width:7.5rem}
+body.phone #lineups .lt-ex .ext td.ex-name .exn>.pn.pn{font-size:0.8125rem;white-space:normal;text-align:left;max-width:5rem} /* 5 rem: the table fits the 390 px phone, its w/o button no longer cut (walk-through 12-04, item 4) */
 body.phone #lineups .lt-ex .ext :is(th.ex-fig,th.ex-own,td.ex-fig,td.ex-own){width:auto}
 body.phone #lineups .lt-ex .ext td.ex-f{white-space:nowrap;padding-right:0}
 body.phone #lineups .lt-ex .ext td.ex-f .xf{min-width:2.75rem;padding:0 0.25rem;font-size:0.625rem}
@@ -160,7 +179,31 @@ body.phone #lineups{width:100%;box-sizing:border-box} /* the .opt width the desk
 @media (min-width:900px){body.phone .top{grid-template-columns:auto minmax(0,1fr) auto}body.phone .top .brand{grid-column:1;grid-row:1}body.phone .top select.slate{grid-column:2;grid-row:1}body.phone .top .pullnow{grid-column:3;grid-row:1}} /* a tablet on its side: brand, slate and Pull now on one line */
 @media (min-width:600px){body.phone #lineups .lt-sum{grid-template-columns:repeat(4,minmax(0,1fr))}body.phone #lineups .lt-acts{flex-direction:row;flex-wrap:wrap}body.phone #lineups .lt-dl{width:auto;flex:1 1 12rem}}
 @media (min-width:900px){body.phone #lineups .lt-body{grid-template-columns:24rem minmax(0,1fr)}} /* beside the lineups the table and the lineups are boxes sized to the screen again (lineups-panel.js sizeBoxes) */
+/* Lineups under 900 px (walk-through 12-04, item 3): the lineup cards come first, Save all and Download right above them, then the figure tiles, then the exposure table
+   (the table and tiles were 3,100 px of the way down the phone before the first card). The two wrappers go to display:contents so their parts order against the tab's own rows. */
+@media (max-width:899px){
+  body.phone #lineups:not([hidden]){display:flex;flex-direction:column}
+  body.phone #lineups>*{order:4}
+  body.phone #lineups .lt-top,body.phone #lineups .lt-body{display:contents}
+  body.phone #lineups>:is(.lt-run,.lt-sw,.lt-ordwarn,.spwarn){order:0}
+  body.phone #lineups>:is(.lt-bar,.lt-stars,.lt-outbar,.outbar){order:1}
+  body.phone #lineups .lt-acts{order:3;display:flex;flex-direction:row;flex-wrap:nowrap;gap:0.5rem;margin:0 0 0.5rem}
+  body.phone #lineups .lt-acts .lt-dl{flex:1 1 0;min-width:0;width:auto;padding:0 0.375rem;font-size:0.75rem;line-height:1.15;white-space:normal}
+  body.phone #lineups .lt-cards{order:4}
+  body.phone #lineups .lt-sum{order:5;margin-top:0.75rem}
+  body.phone #lineups .lt-ex{order:6;margin-top:0.75rem}
+  body.phone #lineups>:is(.lt-other,.lt-away,.lt-notes){order:7}
+}
 body.phone :is(#lineups,#console,#log) :is(button,input):not(.pn,.nm,.ca-tm){min-height:2.75rem}
+/* A lineup card's names are whole on a touch screen (walk-through 12-04, item 4): 13 px, wrapped inside the row, never cut to an initial ("D. Mitchell" was Davion or Donovan); lineups-panel.js fitNames leaves them be; the game stamp drops under the name when the row is short */
+body.phone #lineups .crow.lead .pn{font-size:0.8125rem;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.15;overflow-wrap:anywhere}
+body.phone #lineups .crow.lead .sn1{flex-wrap:wrap;row-gap:0}
+body.phone #lineups .crow .corr{display:none} /* the CORR game-stack chip (card-row.js, lineups.css .corr) is dropped on the phone and iPad: it took the name's room (Adam 1:51 PM 12-04, item 11) */
+body.phone #lineups .crow.lead{min-height:2.25rem}
+/* every card row alike (Adam 2:04 PM 12-04): the name on the first line, the game stamp ("@MIA 7:30pm") always on its own line under it, both left-aligned, the whole row centred against the slot, logo and figures */
+body.phone #lineups .crow.lead{align-items:center}
+body.phone #lineups .crow.lead .sn{align-self:center}
+body.phone #lineups .crow.lead .gmx{flex:1 1 100%;order:2;margin-left:0;text-align:left;font-size:0.75rem;line-height:1.15}
 body.phone .top .pnsum{min-height:2.75rem}
 /* Console: a row is two lines, time, tag and team first, then the news wrapped under them */
 body.phone #console .ca-list{overflow-x:visible}
@@ -292,6 +335,9 @@ body.phone .toast{bottom:calc(4.75rem + env(safe-area-inset-bottom));z-index:40}
 }
 /* Console, a tablet on its end (600 to 899 px): one line of Pos, Player, Salary, Min, Proj, TG Proj, Value and the buttons; DK/min, TG Min and the two Avg Min under it, labelled; the basis under the name */
 @media (min-width:600px) and (max-width:899px){
+  /* Players on an iPad upright (walk-through 12-04, item 2): the figure columns are narrower so the name and game column has the room (43 of 78 names were cut at 820) */
+  .ph-main{grid-template-columns:minmax(0,1fr) 2.25rem 3.75rem repeat(6,3.5rem);column-gap:0.25rem}
+  .ph-main .ph-l3>span{white-space:nowrap}
   body.phone #console .hd,body.phone #console .row:has(>.sal){grid-template-columns:2rem minmax(0,1fr) 4rem 8rem 3.25rem 3.5rem 3.25rem 2.75rem 2.75rem 2.75rem}
   body.phone #console .row.tot{grid-template-columns:2rem minmax(0,1fr) 4rem 8rem;grid-template-areas:none;padding:0.5rem 0.75rem}
   body.phone #console .row.tot>*{grid-area:auto}body.phone #console .row.tot .mt{width:auto;justify-self:start;padding:0}

@@ -33,7 +33,7 @@ function slotHtml(slot, p0, colourOf, locked, when, from, live = null) {
   if (v.stale) return `<div class="ph-slot stale"><span class="ph-sp">${esc(slot)}</span><span class="ph-sn"><span class="ph-l1"><b class="ph-nm">${esc(v.name)}</b><span class="ph-tm">${esc(v.matchup)}</span></span></span></div>`;
   const c = colourOf(p.team), out = isOutNow(live?.get(p.dk_id) ?? p);
   return `<button type="button" class="ph-slot${locked.has(p.dk_id) ? " lk" : ""}${out ? " out" : ""}" data-dk-id="${esc(p.dk_id)}" data-ph-from="${esc(from)}" style="--t1:${c.t1}"><span class="ph-sp">${esc(slot)}</span><span class="ph-sn">`
-    + `<span class="ph-l1"><b class="ph-nm">${esc(v.name)}</b>${out ? `<i class="ph-out">OUT</i>` : ""}<span class="ph-tm">${esc(v.matchup)}</span><span class="ph-sal">${v.sal}</span></span>`
+    + `<span class="ph-l1"><b class="ph-nm">${esc(v.full || v.name)}</b>${out ? `<i class="ph-out">OUT</i>` : ""}<span class="ph-tm">${esc(v.matchup)}</span><span class="ph-sal">${v.sal}</span></span>`
     + `<span class="ph-l2"><span>Proj <b>${v.proj}</b></span><span>Own <b>${v.own}</b></span><span>Val <b class="val">${v.val}</b></span></span></span></button>`;
 }
 

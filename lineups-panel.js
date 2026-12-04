@@ -2,6 +2,7 @@
 // clicks, its filter box, the swap on a built or a saved lineup, the spots and the downloads. The panel's own steps (render, the
 // CSV writer, the seat, late swap, the build notes) come in as `own`, so this file never imports panel.js back.
 import { keepFocus, remScale } from "./board-util.js";
+import { PHONE_QUERY } from "./phone-model.js";
 import { lineupRefusals, isOutNow } from "./card-row.js";
 import { lineupsTabHtml, viewModel, builtAtText, viewOf, entriesOf, unavailableMen, unavailableLabel, savedLabel, heldSpots, outNamesOfCtx, SORTS, nextLtSort, nextManFilter } from "./lineups-tab.js";
 import { swapContext, swapContextFor, swapOptions, swapIds, startedByTip, useWait } from "./swap-list.js";
@@ -137,6 +138,10 @@ export function keepScroll(el, same, draw) {
  *  name is measured before any is changed: a change between two measures makes the browser lay the page out again, which at 150
  *  cards (1,200 names) took about 200 ms a draw. Each name's box is its own grid cell, so shortening one never moves another. */
 export function fitNames(el) {
+  if (globalThis.matchMedia?.(PHONE_QUERY).matches) { // the phone view wraps a whole name inside the row (phone.css, walk-through 12-04 item 4): never an initial there
+    for (const b of el.querySelectorAll?.(".crow .pn[data-short]") ?? []) if (b.textContent === b.dataset.short && b.title) b.textContent = b.title.replace(/^Open (.*)'s card$/, "$1");
+    return 0;
+  }
   const names = [...(el.querySelectorAll?.(".crow .pn[data-short]") ?? [])].filter((b) => b.textContent !== b.dataset.short);
   const cut = names.filter((b) => isCut(b));
   for (const b of cut) b.textContent = b.dataset.short;

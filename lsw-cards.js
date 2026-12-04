@@ -24,8 +24,8 @@ ${opts.swap ? `<span class="gmc">${gameChip(m, M.games)}</span><span class="tpc"
 }
 
 /** Game-stack chips for the card foot: "ATL@WAS x2" in each stack's colour. */
-export function stackChips(spot) {
-  const st = stacksOf(spot), by = new Map();
+export function stackChips(spot, M) {
+  const st = stacksOf(spot, M), by = new Map();
   for (const s of spot.slots) { const k = st.get(s.dk_id); if (k && s.man) by.set(s.man.game, { ...k, n: (by.get(s.man.game)?.n ?? 0) + 1 }); }
   return [...by].map(([g, k]) => `<span class="cc" style="color:${k.colour};border-color:${k.colour}88;background:${k.colour}14">${esc(g)} ×${k.n}</span>`).join("");
 }
@@ -34,7 +34,7 @@ const badge = (spot, held) => (spot.alert ? '<span class="bd out">OUT</span>' : 
 
 /** The card of one spot for the All entries screen. o: this session's outcome for the spot (or null). */
 export function spotCardHtml(spot, M, o = null, opts = {}) {
-  const c = spotColour(spot.name, M.spots), stacks = stacksOf(spot);
+  const c = spotColour(spot.name, M.spots), stacks = stacksOf(spot, M);
   if (spot.blank) return `<article class="scard flag blankc" style="--sc:${c}" data-spotcard="${esc(spot.name)}"><header class="sh"><span class="sc plain" style="--sc:${c}">${esc(spot.name)}</span><span class="e"><b>${spot.nEntries}</b> ${spot.nEntries === 1 ? "entry" : "entries"} · fees <b>${feeText(spot.fees)}</b></span><span class="grow"></span><span class="noteR">No lineup assigned: give it one in tab 2; its entries are left out of every file.</span></header></article>`;
   const held = spot.entries.some((e) => e.held);
   const cap = Number.isFinite(spot.salary) ? SALARY_CAP - spot.salary : null;
@@ -45,7 +45,7 @@ export function spotCardHtml(spot, M, o = null, opts = {}) {
   return `<article class="scard${spot.alert ? " outc" : ""}${spot.changed ? " chg" : ""}${spot.amber || held ? " flag" : ""}" style="--sc:${c}" data-spotcard="${esc(spot.name)}">
 <header class="sh"><button class="sc" data-lsw="openSpot" data-spot="${esc(spot.name)}" title="Open this spot">${esc(spot.name)}</button><span class="e"><b>${spot.nEntries}</b> ${spot.nEntries === 1 ? "entry" : "entries"} · fees <b>${feeText(spot.fees)}</b></span><span class="grow"></span>${badge(spot, held)}</header>
 ${spot.slots.map((s) => slotRowHtml(spot, s, M, stacks, { swap: false })).join("")}
-<div class="sf"><span class="pj">${f1(spot.projection)}</span>${was}<span>salary <b>${money(spot.salary)}</b></span><span>left <b>${money(cap)}</b></span><span class="grow"></span>${stackChips(spot)}</div>
+<div class="sf"><span class="pj">${f1(spot.projection)}</span>${was}<span>salary <b>${money(spot.salary)}</b></span><span>left <b>${money(cap)}</b></span><span class="grow"></span>${stackChips(spot, M)}</div>
 ${outFlag(spot)}${dup}${notes}${flags}
 <div class="ctr">${spot.contests.map((n) => `<span>${esc(n)}</span>`).join("") || '<span class="muted">no entries in this spot</span>'}</div>
 </article>`;

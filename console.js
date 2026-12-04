@@ -50,6 +50,15 @@ export function readFootHtml(fail, goodMs) {
 }
 
 /** A team's colour for its switcher button and header rule. On the light console a pale colour would vanish, so it is darkened to read. */
+/** The card's Console button points at the man (walk-through 12-04, item 7): his row on the team page is scrolled to the middle and lit for 2.5 seconds (console.css .cn-hit). The page draws a moment after the jump, so it looks for the row for up to about a second. */
+function pointAtMan(root, id, tries = 0) {
+  const row = root?.querySelector?.(`.row[data-row="${CSS.escape(String(id))}"]`);
+  if (!row) { if (tries < 60) requestAnimationFrame(() => pointAtMan(root, id, tries + 1)); return; }
+  row.scrollIntoView({ block: "center" });
+  row.classList.add("cn-hit");
+  setTimeout(() => row.classList.remove("cn-hit"), 2500);
+}
+
 function teamColour(c, team) {
   const colour = c.colourOf(team);
   const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(colour);
@@ -460,9 +469,10 @@ export function createConsole({ el, api, toast, colourOf, onPlayers, onWork, new
     hide() { c.on = false; el.hidden = true; },
     isOn: () => c.on,
     /** The player card's Console button (L10): the page of one team, through the same jumpTeam the team bar's data-team-go runs. False when the console holds no model or no such team (the board says so). */
-    goTeam(code) {
+    goTeam(code, manId = null) {
       if (!c.model?.TEAMS?.[code]) return false;
       jumpTeam(c, code);
+      if (manId != null) pointAtMan(c.el, manId);
       return true;
     },
     /** The console's send line, idle once every send queued now has ended (console-auto.js): a build waits on it (board.js settled, review 11-21 F3). */

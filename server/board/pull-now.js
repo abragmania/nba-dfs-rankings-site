@@ -9,6 +9,16 @@ import { sourcesSection, sectionsHtml, anyAmber } from "./foot-sections.js";
 import { staleOf, withFreshness, claimsFor, outVsFive, keptWords, LINEUP_KEYS } from "./lineup-proposals.js";
 import { uploadBlockHtml, postSalaryFile, pickCsv } from "./salary-upload-ui.js"; // the dropdown's Upload salary file, app only (Adam 1:18 PM 12-04)
 
+/** An open pull panel stays inside the window (walk-through 12-04, item 9): the panel opens leftward from the chip's right edge, so when the header wraps and the Pull now group lands at the left it ran off the left edge. Measured after each draw and moved sideways by the shortfall. Only a real browser measures (a stand-in document has no layout). */
+function keepPanelInWindow(doc, margin = 8) {
+  const panel = doc?.querySelector?.(".pnpanel"), win = doc?.defaultView;
+  if (!panel?.getBoundingClientRect || !win?.innerWidth) return;
+  panel.style.transform = "";
+  const r = panel.getBoundingClientRect(), room = doc.documentElement?.clientWidth || win.innerWidth;
+  const dx = r.left < margin ? margin - r.left : r.right > room - margin ? room - margin - r.right : 0;
+  if (dx) panel.style.transform = `translateX(${Math.round(dx)}px)`;
+}
+
 /** TwoGun's board stamp as the page shows every time: Eastern ("Fri, Nov 6, 2:37 PM CT" -> "3:37 PM ET"). Null when missing. Pure. */
 export function boardShort(text, refMs = Date.now()) {
   if (typeof text !== "string" || !text.trim()) return null;
@@ -445,6 +455,7 @@ export function createPullNow({ doc = globalThis.document, now = Date.now, every
     const line = doc?.getElementById("pullNowLine"), lineNow = lineHtml(s);
     if (line?.parentNode && lineNow !== lastLineHtml) { line.outerHTML = lineNow; lastLineHtml = lineNow; } // the badge lives in the line's box
     draw();
+    keepPanelInWindow(doc);
   };
   const appStatus = async () => {
     const slate = new URLSearchParams(globalThis.location?.search ?? "").get("slate");

@@ -20,6 +20,7 @@ import { createPickClicks } from "./pick-clicks.js";
 import { fitGameStrip } from "./games-fit.js";
 import { createEditors } from "./cell-editor.js";
 import { askConfirm, CONFIRM } from "./confirm.js";
+import { loadWithRetry } from "./load-retry.js";
 import { columnsControl, sortNote } from "./columns.js";
 import { headHtml, rowHtml, SORT_KEYS, comparePlayers, minSourceOf, gapChipHtml } from "./player-table.js";
 import { boxNote, absenceNote, freshBoxes } from "./box-note.js";
@@ -535,7 +536,7 @@ document.addEventListener("click", (e) => {
   else if (d.sort) { S.sort = S.sort.key === d.sort ? { key: d.sort, dir: -S.sort.dir } : { key: d.sort, dir: d.sort === "name" ? 1 : -1 }; renderHead(); renderRows(); }
   else if (d.tab) { S.tab = d.tab; renderTabs(); renderRows(); }
   else if (d.game) { S.game = S.game === d.game ? null : d.game; renderGames(); renderRows(); }
-  else if (d.cardConsole) { card.close(); if (scenarioTab.isOn()) setScenario(false); Promise.resolve(scenarioConsole.isOn() ? null : setConsole(true)).then(() => scenarioConsole.goTeam(d.cardConsole) || toast(`The Console holds no page for ${d.cardConsole} yet.`)); } // the card's Console button (L10, Adam 10:17 AM 12-04): the team bar's jump, console.js goTeam
+  else if (d.cardConsole) { const manId = $("card")?.querySelector(".acts [data-lock],.acts [data-excl]")?.dataset.lock ?? null; card.close();if (scenarioTab.isOn()) setScenario(false); Promise.resolve(scenarioConsole.isOn() ? null : setConsole(true)).then(() => scenarioConsole.goTeam(d.cardConsole, manId) || toast(`The Console holds no page for ${d.cardConsole} yet.`)); } // the card's Console button (L10, Adam 10:17 AM 12-04): the team bar's jump, console.js goTeam
   else if (d.dkId) { const man = S.byId.get(d.dkId); if (man) card.open(man); else toast("He is not in the slate on this page."); }
   else if (d.outName) { const on = S.players.find((p) => p.name === d.outName && p.team === d.outTeam); if (on) card.open(on); else toast("He is not on this slate."); }
   else if (d.no) toggleNo(d.no);
@@ -585,9 +586,8 @@ window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer
 document.fonts?.ready.then(fixTableWidth);
 
 const fail = (e) => { document.querySelector(".work").innerHTML = `<div class="fatal">Could not load the board: ${esc(e.message)}</div>`; };
-(async () => {
-  applyTheme();
-  try {
+applyTheme();
+loadWithRetry(async () => { // one automatic second try, then a Retry button (load-retry.js, walk-through 12-04 item 8)
     S.slates = (await api("/api/slates")).slates;
     if (!S.slates.length) throw new Error("No slates in the archive yet.");
     const query = new URLSearchParams(location.search), want = query.get("slate"), openConsole = query.get("view") === "console";
@@ -595,5 +595,4 @@ const fail = (e) => { document.querySelector(".work").innerHTML = `<div class="f
     if (openConsole) setConsole(true);
     else if (query.get("view") === "scenario") setScenario(true); else if (query.get("view") === "log") logTab.toggle(true);
     setInterval(() => checkAll(), CHECK_MS);
-  } catch (e) { fail(e); }
-})();
+}, { box: document.querySelector(".work"), firstLoad: () => !S.slate });

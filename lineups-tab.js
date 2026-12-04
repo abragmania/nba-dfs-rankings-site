@@ -7,7 +7,7 @@
 import { esc, money, isoToEastern, nameOpen, outNameOpen, slateRefMs, shortTime } from "./board-util.js";
 import { SLOTS } from "./slots.js";
 import { cardRowHtml, capLine, totals, lineupTag, isOutNow, gameStampHtml } from "./card-row.js";
-import { gameStacks } from "./corr.js";
+import { chipStacks, gameCountOf } from "./corr.js";
 import { exposureRows, exposureHtml, starredCounts, starStripHtml, setKey, savedKey, savedKeys, builtFigures } from "./lineups-list.js";
 import { swapButtonHtml, swapPanelHtml, swapOptions, lineupStarted } from "./swap-list.js";
 import { buildMessage } from "./build-progress.js";
@@ -196,7 +196,7 @@ function cardHtml(e, { byId, dash, colourOf, chipWhen, swap, locked, savedSet, n
   const bannerMen = liveMenOf(e, live), outMen = outMenOf(bannerMen), hot = outMen.length ? " hot" : ""; // hot: the card's Late swap button stands out while it holds an Out man
   const before = outMen.length ? beforeNewsText(e, outMen, outAt) : "", made = madeText(e);
   const open = swap.open?.key === e.key ? swap.open.id : null;
-  const stacks = e.mode === "GPP" ? gameStacks(e.men) : new Map(); // game stacks are a GPP idea: a Cash lineup shows no CORR chip (Adam)
+  const stacks = e.mode === "GPP" ? chipStacks(e.men, gameCountOf(live ?? byId)) : new Map(); // game stacks are a GPP idea: a Cash lineup shows no CORR chip (Adam); none on a slate under CORR_MIN_GAMES games (Adam 1:52 PM 12-04)
   const rows = SLOTS.map((s, k) => {
     const p = e.men[k], lk = e.kind === "build" && locked.has(p?.dk_id), tag = tagOf(e.kind, p);
     const star = p?.dk_id != null && live?.get(p.dk_id)?.starred === true; // the star on the board now, not the one a frozen build row carried

@@ -2,6 +2,7 @@
 // before and after figures. A started man is dimmed and locked in his exact slot. A swap is only a request: the engine accepts or refuses it.
 import { esc, money, f1, signed, tint, feeText, spotColour, stacksOf, tipHtml, ICON_LOCK, outFlag, outChip, nameOpen, poolFor } from "./lsw-common.js";
 import { slotRowHtml, stackChips, delta } from "./lsw-cards.js";
+import { corrOn } from "./corr.js";
 import { logo, shortTime } from "./board-util.js";
 import { SALARY_CAP } from "./slots.js";
 
@@ -39,7 +40,7 @@ const stat = (label, big, sub) => `<div class="stat"><small>${label}</small><div
 export function spotHtml(M, L) {
   const spot = M.spots.find((s) => s.name === L.spot) ?? M.spots[0];
   if (!spot) return '<div class="rs">No spots yet.</div>';
-  const stacks = stacksOf(spot), c = spotColour(spot.name, M.spots);
+  const stacks = stacksOf(spot, M), c = spotColour(spot.name, M.spots);
   const nChg = spot.slots.filter((s) => s.changed).length;
   const locked = spot.slots.filter((s) => s.frozen).length;
   const men = spot.slots.map((s) => s.man).filter((m) => m && !m.missing);
@@ -62,7 +63,7 @@ ${stat("Locked / open slots", `<b>${locked}</b> / <b class="am">${spot.slots.len
 <div class="spotgrid"><section class="scard${spot.changed ? " chg" : ""}${spot.amber ? " flag" : ""}" style="--sc:${c}">
 <div class="sr hd"><span>Slot</span><span>Player</span><span>Game</span><span>Status</span><span class="sa">Salary</span><span class="pj">Proj</span><span class="ow">Own</span><span></span></div>
 ${spot.slots.map((s) => slotRowHtml(spot, s, M, stacks, { swap: true, selected: L.swapSlot })).join("")}
-<div class="sf">${spot.mode === "Cash" ? "" : `<b>CORR</b>${stackChips(spot) || '<span class="muted">no game stacks</span>'}`}<span class="grow"></span><span class="muted">tinted by team</span></div>
+<div class="sf">${spot.mode === "Cash" || !corrOn(M.games?.length) ? "" : `<b>CORR</b>${stackChips(spot, M) ||'<span class="muted">no game stacks</span>'}`}<span class="grow"></span><span class="muted">tinted by team</span></div>
 ${outFlag(spot)}${spot.flags.filter((f) => !spot.alert?.men.some((m) => m.text === f)).map((f) => `<div class="rs">${esc(f)}</div>`).join("")}${outBy?.status === "flagged" ? `<div class="rs">${esc(outBy.reason)}</div>` : ""}</section>${swapPanel(spot, M, L)}</div>
 <div class="spotfoot"><section class="mapcol"><div class="mh"><span class="t">What changed since the upload</span></div>
 ${changes.map((s) => `<div class="chrow"><span class="slt">${esc(s.slot)}</span><span class="out">${logo(s.was?.team ?? "", "sm")}<s>${esc(s.at_upload_name ?? "—")}</s></span><span>→</span><span class="in">${s.man?.team ? logo(s.man.team, "sm") : ""}${esc(s.man?.name ?? "—")}</span></div>`).join("") || '<div class="rs dim">Nothing changed from the upload.</div>'}</section>

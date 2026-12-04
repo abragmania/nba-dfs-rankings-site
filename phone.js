@@ -5,7 +5,8 @@
 import { PHONE_QUERY } from "./phone-model.js";
 import { tuneOpt, stepCount, tuneCard, drawBuild, drawPlayers } from "./phone-draw.js";
 
-const TABS = [["build", "Build", "⚙"], ["players", "Players", "☰"], ["lineups", "Lineups", "▤"], ["console", "Console", "▣"], ["log", "Log", "≡"]];
+// More (walk-through 12-04, item 1): Scenario, Entries and Data warnings had no button on a touch screen (the header's are hidden); More opens a small sheet over the bar whose buttons press those header controls.
+const TABS = [["build", "Build", "⚙"], ["players", "Players", "☰"], ["lineups", "Lineups", "▤"], ["console", "Console", "▣"], ["log", "Log", "≡"], ["more", "More", "⋯"]];
 
 /** ctx: { S (the board's state), panel, visible() (the rows the table shows), shown() (his picks as the list shows them), livePicks(), colourOf(team), when(tip) }. */
 export function createPhone(ctx) {
@@ -16,18 +17,51 @@ export function createPhone(ctx) {
   /** The screen on show: the header's own tabs decide Lineups, Console and Log; the player list's view is Build or Players. */
   function tabNow() {
     const c = body.classList;
-    return c.contains("log-on") ? "log" : c.contains("console-on") || c.contains("scenario-on") ? "console" : c.contains("lineups-on") ? "lineups" : sub;
+    return c.contains("log-on") ? "log" : c.contains("lsw-on") || c.contains("scenario-on") ? "more" : c.contains("console-on") ? "console" : c.contains("lineups-on") ? "lineups" : sub;
+  }
+  let moreOpen = false;
+  const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
+  /** The More sheet: a button for each of the header's controls that exists on this page now (a slate with no data warnings has no Data warnings button). */
+  function drawMore() {
+    const sheet = $("phMore"); if (!sheet) return;
+    const sn = $("snBtn"), en = document.querySelector("[data-lswtab]"), nb = $("notesBtn"), nl = $("notesList");
+    sheet.hidden = !moreOpen;
+    if (!moreOpen) return;
+    const warn = nb ? `<button type="button" data-ph-act="warnings" aria-expanded="${!nl?.hidden}">${esc(nb.title || "Data warnings")}</button>${nl && !nl.hidden ? `<div class="ph-wlist">${nl.innerHTML}</div>` : ""}` : "";
+    sheet.innerHTML = `${sn ? `<button type="button" data-ph-act="scenario">Scenario</button>` : ""}${en ? `<button type="button" data-ph-act="entries">Entries</button>` : ""}${warn}`;
+  }
+  /** The pull status ("Stale: last pull 42 h ago ...") is one small line at the page foot on a touch screen (walk-through 12-04, item 5; global rule G64); the header's own copy is hidden by phone.css except while a pull runs. */
+  function drawFoot() {
+    const f = $("phStat"); if (!f) return;
+    const st = document.querySelector("#top .pnstat"), txt = document.querySelector("#top .pnsumtext")?.textContent.trim() ?? "";
+    const busy = st?.classList.contains("busy");
+    f.hidden = !txt || !!busy;
+    if (f.hidden) return;
+    const cls = ["fred", "famber", "fgreen", "unk"].find((k) => st.classList.contains(k)) ?? "";
+    f.className = `ph-stat${cls ? ` ${cls}` : ""}`;
+    if (f.textContent !== `● ${txt}`) f.textContent = `● ${txt}`;
+  }
+  function act(a) {
+    const click = (sel) => document.querySelector(sel)?.click();
+    if (a === "warnings") { click("#notesBtn"); drawMore(); return; }
+    if (a === "pullstat") { click("#top [data-pn-toggle]"); return; } // the foot line opens the header's own pull panel (phone.css puts the panel over the screen)
+    moreOpen = false;
+    if (a === "scenario" && !body.classList.contains("scenario-on")) click("#snBtn");
+    else if (a === "entries" && !body.classList.contains("lsw-on")) click("[data-lswtab]");
+    drawMore(); sync(); schedule();
   }
   const setCls = (name, on) => { if (body.classList.contains(name) !== on) body.classList.toggle(name, on); };
   function sync() {
     if (!mq.matches) { setCls("ph-build", false); setCls("ph-players", false); return; } // a wide screen carries none of the phone's classes
     const t = tabNow();
     setCls("ph-build", t === "build"); setCls("ph-players", t === "players");
-    for (const b of $("phTabs").children) { const on = b.dataset.phTab === t; b.classList.toggle("on", on); b.setAttribute("aria-current", on ? "page" : "false"); }
+    for (const b of $("phTabs").children) { const on = moreOpen ? b.dataset.phTab === "more" : b.dataset.phTab === t; b.classList.toggle("on", on); b.setAttribute("aria-current", on ? "page" : "false"); }
   }
   /** A tab press is the header's own control clicked, so every close, redraw and remembered place is the desktop's own. */
   function go(tab) {
     const cur = tabNow(), click = (sel) => document.querySelector(sel)?.click();
+    if (tab === "more") { moreOpen = !moreOpen; drawMore(); sync(); return; }
+    if (moreOpen) { moreOpen = false; drawMore(); }
     if (tab === "build" || tab === "players") { sub = tab; if (cur !== "build" && cur !== "players") click('#top [data-view="list"]'); else window.scrollTo(0, 0); }
     else if (tab === "lineups") { if (cur !== "lineups") click('#top [data-view="lineups"]'); }
     else if (tab === "console") { if (cur !== "console") click("#csBtn"); }
@@ -52,6 +86,15 @@ export function createPhone(ctx) {
     root.id = "phone";
     root.innerHTML = `<div id="phBuild" class="ph-screen"></div><div id="phPlayers" class="ph-screen"><input id="phSearch" class="ph-search" type="search" placeholder="Search players" autocomplete="off" enterkeyhint="search" aria-label="Search players"><div id="phChips" class="ph-chips"></div><div id="phCount" class="ph-count"></div><div id="phList" class="ph-list"></div></div>`;
     $("lineups").before(root);
+    const sheet = document.createElement("div");
+    sheet.id = "phMore"; sheet.hidden = true; sheet.setAttribute("role", "menu"); sheet.setAttribute("aria-label", "More screens");
+    body.append(sheet);
+    const foot = document.createElement("button");
+    foot.id = "phStat"; foot.type = "button"; foot.hidden = true; foot.dataset.phAct = "pullstat"; foot.title = "Pull status: tap for the details";
+    body.append(foot);
+    const top = $("top");
+    if (top) new MutationObserver(drawFoot).observe(top, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["class"] });
+    drawFoot();
     const nav = document.createElement("nav");
     nav.id = "phTabs"; nav.setAttribute("aria-label", "Board screens");
     nav.innerHTML = TABS.map(([k, label, icon]) => `<button type="button" data-ph-tab="${k}"><i aria-hidden="true">${icon}</i><span>${label}</span></button>`).join("");
@@ -67,10 +110,11 @@ export function createPhone(ctx) {
     document.addEventListener("click", (e) => { const m = e.target.closest?.("[data-dk-id]"); if (m) from = m.dataset.phFrom ?? null; }, true);
     document.addEventListener("click", (e) => {
       if (!mq.matches) return;
-      const t = e.target.closest?.("[data-ph-tab],[data-ph-step],[data-ph-more],[data-ph-clearwork],[data-ph-clearf]");
+      const t = e.target.closest?.("[data-ph-tab],[data-ph-act],[data-ph-step],[data-ph-more],[data-ph-clearwork],[data-ph-clearf]");
       if (!t) return;
       const d = t.dataset;
       if (d.phTab) go(d.phTab);
+      else if (d.phAct) act(d.phAct);
       else if (d.phStep) stepCount(Number(d.phStep));
       else if (d.phMore) { open[d.phMore] = !open[d.phMore]; drawn.build = ""; schedule(); }
       else if (t.hasAttribute("data-ph-clearwork")) $("opt")?.querySelector('[data-op="clearwork"]')?.click(); // the panel's own Clear lineup

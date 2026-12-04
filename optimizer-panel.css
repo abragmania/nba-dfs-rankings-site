@@ -260,6 +260,7 @@ tr.started td.ctl button{visibility:hidden}
 .toast{position:fixed;left:50%;bottom:1.5rem;transform:translateX(-50%);background:var(--p2);border:1px solid var(--am);color:var(--am);font-weight:700;font-size:0.75rem;padding:0.5rem 0.875rem;z-index:16;white-space:normal;max-width:min(26.25rem,90vw);pointer-events:none}
 .toast.err{background:var(--rd);border-color:var(--rd);color:#000}
 .fatal{padding:2.5rem;color:var(--rd)}
+.fatal button{margin-left:0.75rem;min-height:2.75rem;padding:0 1.25rem;background:none;border:1px solid var(--am);color:var(--am);font-weight:700;cursor:pointer}
 /* One scale for the whole page on a wide screen: header, games strip, table and optimizer grow together; every box keeps its natural width. */
 /* No page zoom: the type is set in real pixels so a very large monitor shows a dense page (the board's JS reads body zoom as 1). */
 /* The page fits a laptop width (standard A15): the panel's column gives way first (.work), then it goes over the table, where its band has no table beside it to stay with. */

@@ -27,3 +27,19 @@ export function gameStacks(men) {
   }
   return out;
 }
+
+/** The fewest games a slate needs before any CORR chip is drawn (Adam 1:52 PM 12-04): on a short slate nearly every lineup is a stack, so the chip says nothing. One number, every view. */
+export const CORR_MIN_GAMES = 5;
+/** Whether CORR chips show on a slate of nGames games; an unknown count (not a finite number) shows none. Pure. */
+export const corrOn = (nGames) => Number.isFinite(nGames) && nGames >= CORR_MIN_GAMES;
+const counted = new WeakMap();
+/** How many different games the men in `players` (a Map's values or an array of board rows) play in; cached on a Map (the board's byId) so a screen of 150 cards counts once. */
+export function gameCountOf(players) {
+  const src = players instanceof Map ? players : null;
+  if (src && counted.has(src)) return counted.get(src);
+  const n = new Set([...(src ? src.values() : players)].map((p) => p?.game).filter((g) => g != null && g !== "")).size;
+  if (src) counted.set(src, n);
+  return n;
+}
+/** The game stacks of one lineup as the CORR chips draw them: the stacks when the slate has CORR_MIN_GAMES games or more, else none. */
+export const chipStacks = (men, nGames) => (corrOn(nGames) ? gameStacks(men) : new Map());

@@ -265,5 +265,7 @@ body.light #console .nwc.pr{color:#2f9b66} /* Probable: darkened from the News t
 #console .rpk-b:disabled,#card .crole .rpk-b:disabled{opacity:1}
 /* A team whose game has started (console-tipped.js): its edit controls are drawn disabled, each hover saying why, so nothing is refused (Adam 11-21: no refusal boxes). */
 #console .tg:disabled,#console .rv:disabled,#card .crole .rs:disabled{opacity:.45;cursor:default}
+/* the player card's Console button lights the man's row for a moment (walk-through 12-04, item 7) */
+#console .row.cn-hit{outline:0.125rem solid var(--am);outline-offset:-0.125rem;background:color-mix(in srgb,var(--am) 22%,transparent);transition:background 0.4s}
 #console input.fin[readonly]{cursor:default;opacity:.7}
 #console .rpk-b:disabled:not(.on),#card .crole .rpk-b:disabled:not(.on){opacity:.45;cursor:default}
