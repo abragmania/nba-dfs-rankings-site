@@ -6,8 +6,8 @@
 //  1. A bench man's own figure counts the games the coach sat him (listed did-not-play) as 0 (benchBase): his minutes when available, never only when he played. The five keep their starter base
 //     (the confirmed five is the five, Adam 4:50 PM 11-25). Every man's figure then moves toward his minutes with tonight's team playing (contextShift, the teammates whose absences his mean holds).
 //     This superseded the availability prior (deleted 12-04 with the other switched-off priors).
-//  2. An Out man's minutes go to his teammates as before (splitOut: learned absorption blended with the position prior), with a lean to the man next up at his position by the pecking order learned
-//     from the boxes (nextUp: who played ahead of whom in games both were available), unless the depth chart names his backup.
+//  2. An Out man's minutes go to his teammates as before (splitOut: learned absorption blended with the position prior, with a lean to his depth chart backup). The lean to the man next up by
+//     the learned pecking order (nextUp) was cut 12-04 (Adam 2:42 PM 12-04; back-test 4.486 / 449 to 4.482 / 447 for the predictor).
 //  3. The rotation is the five and the bench men with the highest figures, as many as the team's usual rotation (profile.depth, men with 10+ minutes a game, plus cfg.rot). The deep bench (the rest)
 //     shares what such men play here (profile.curve's slots past the rotation, times cfg.pot: garbage time and foul trouble), never more than their own figures; the rotation is fitted to what is
 //     left of 240, each man held to his cap (his ceiling, then 36, then 48 as before). A deep man rises into the rotation only when his figure does: when men ahead of him are Out and their minutes
@@ -20,29 +20,26 @@ const TEAM = 240;
 // (rot 0, pot 1) 4.592 / 241 and 4.509 / 215; pot 1.6 to 3 brought the 10+ misses to 203-214, rot 1 the average to 4.47-4.51; picked rot 1, pot 2.5, ctx 0.5, ck 6: 4.507 / 203 and 4.490 / 204
 // (4.510 / 203 and 4.491 / 203 once nextUp kept to the Out man's own position first).
 // k 2 or 8, lean 0 or 2 and ctx 0.3 moved neither by more than 0.01 or two misses; ctx 1 was worse (4.616 / 223); rise 0 (no position rule for a deep man) 4.508 / 204 and 4.491 / 203, kept on as
-// Adam asked. See ALLOC_DEFAULT_ON in predictor-core.js for the grade on all 24 nights.
+// Adam asked. See the allocation's note in predictor-core.js for the grade on all 24 nights.
 // k: games' weight pulling a bench man's availability mean to his all-games mean times his share of games played; rot: men added to the usual rotation size; pot: the deep bench's pot scale;
-// lean: how much more of an Out man's position-prior share the man next up at his position gets; rise: 1 for the position rule (rotationOf), 0 for the bench by figure; ctx, ck: contextShift;
-// zr: 1 weighs a bench man's bench games and the games he sat by recency in benchBase (minutes-predictor.js recencySetting), 0 counts them.
+// rise: 1 for the position rule (rotationOf), 0 for the bench by figure; ctx, ck: contextShift. (zr, weighing a bench man's games sat by recency in benchBase, was never on and was cut 12-04.)
 // Refit on all 24 nights with recency on (Adam 2:09 PM 11-27, "let it learn from all the nights"; tools/minutes_backtest.mjs, 11-27; predictor, three-way blend, board): lean 1 to 0.5 took
 // 4.588 / 380, 4.503 / 373, 4.539 / 385 to 4.584 / 377, 4.502 / 372, 4.538 / 385 (later 12 nights predictor 4.671 / 181 to 4.665 / 177, blend 4.526 / 167 to 4.524 / 166). Tried and left: lean 0
 // (4.580 / 376, 4.500 / 373: it drops the pecking order's lean Adam asked for, 3:00 PM 11-25; the lead's call), lean 2 (4.594 / 384), pot 2 (4.561 / 378 but the blend 374) and pot 2.25 with lean
 // 0.5 (4.573 / 376 but the blend 373), zr 1 (4.584 / 382), ctx 0.7 (4.589 / 380); before recency, k 2 or 8, rot 0 or 2, ctx 0.3 or 0.7 and pot 3: none lowered the predictor's and the blend's
 // average and 10+ misses together.
-export const ALLOC_PRIOR = Object.freeze({ k: 4, rot: 1, pot: 2.5, lean: 0.5, rise: 1, ctx: 0.5, ck: 6, zr: 0 });
+export const ALLOC_PRIOR = Object.freeze({ k: 4, rot: 1, pot: 2.5, rise: 1, ctx: 0.5, ck: 6 });
 
 /**
  * A bench man's own figure, the games the coach sat him counted as 0 (step 1): his bench mean over his bench games plus the games he was listed did-not-play after his first game here, shrunk by
- * cfg.k games toward (target, else his all-games mean) times his share of games played. 0 with no games here. Pure.
+ * cfg.k games toward his all-games mean times his share of games played. 0 with no games here. Pure.
  */
-export function benchBase(profile, id, target, cfg) {
+export function benchBase(profile, id, cfg) {
   const m = profile.byId.get(id);
   if (!m) return 0;
-  const n = m.roleN.b, z = m.benched ?? 0, share = m.games / (m.games + z), prior = (target ?? m.pref) * share;
-  // cfg.zr 1: his bench games and the games he sat weigh by recency (minutes-predictor.js recencySetting), so a man the coach has sat lately counts nearer 0 (Adam 2:08 PM 11-27, refine)
-  const rz = cfg.zr && Number.isFinite(m.benchR) && Number.isFinite(m.benchedR) && m.benchR + m.benchedR > 0, nr = rz ? m.benchR : n, zr = rz ? m.benchedR : z;
-  const own = n + z > 0 ? (nr * m.roleMean.b) / (nr + zr) : prior, w = n + z + cfg.k;
-  return w > 0 ? ((n + z) * own + cfg.k * prior) / w : prior; // w is 0 only with no games and k 0, which allocSetting refuses (code review 11-27, item 5): never 0 / 0
+  const n = m.roleN.b, z = m.benched ?? 0, share = m.games / (m.games + z), prior = m.pref * share;
+  const own = n + z > 0 ? (n * m.roleMean.b) / (n + z) : prior, w = n + z + cfg.k;
+  return w > 0 ? ((n + z) * own + cfg.k * prior) / w : prior; // w is 0 only with no games and k 0 (code review 11-27, item 5): never 0 / 0
 }
 
 /**
@@ -61,25 +58,6 @@ export function contextShift(profile, id, team, { pos, overlap }, cfg) {
     shift -= cfg.ctx * overlap(pos.get(id), pos.get(u)) * (nA / (nW + nA)) * (mA - mW) * (nA / (nA + cfg.ck));
   }
   return shift;
-}
-
-/** How often a played more than b in games both were available here (learnPecking), shrunk to even: (ahead + 0.5) / (games + 1). Pure. */
-export function aheadShare(profile, a, b) {
-  const c = profile.peck?.get(a)?.get(b) ?? [0, 0];
-  return (c[0] + 0.5) / (c[1] + 1);
-}
-
-/**
- * The man next up for an Out man u's minutes (step 2): among tonight's healthy men nearest his position (his own position when any is there, else an adjacent one: overlap 0.5) who are on the bench
- * or took a start tonight (not usual starters in the five), the one who played ahead of the others most often here. null with none, or with no pecking table. overlap: predictor-core.js posOverlap. Pure.
- */
-export function nextUp(profile, u, healthy, { pos, five, overlap }) {
-  if (!profile.peck) return null;
-  const near = healthy.filter((j) => j !== u && profile.byId.has(j) && overlap(pos.get(u), pos.get(j)) >= 0.5 && !(five.has(j) && profile.usual.has(j)));
-  const best = Math.max(0, ...near.map((j) => overlap(pos.get(u), pos.get(j)))), cands = near.filter((j) => overlap(pos.get(u), pos.get(j)) === best);
-  if (!cands.length) return null;
-  const score = (j) => cands.reduce((s, k) => s + (k === j ? 0 : aheadShare(profile, j, k)), 0);
-  return cands.map((j) => ({ j, s: score(j) })).sort((a, b) => b.s - a.s || (a.j < b.j ? -1 : 1))[0].j;
 }
 
 /** Fits the free men to `total`: scale in proportion; a man who would pass his cap stays at it and the rest take the remainder. Map id -> minutes. Pure. */

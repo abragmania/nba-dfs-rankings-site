@@ -19,7 +19,7 @@ import { BENCH_PLUS_MEAN, BENCH_PLUS_MIN_GAMES } from "./bench-plus-rule.js";
 // k: games' weight shrinking a group's correction toward 0; w: the share of the correction applied; oor: the sat share above which a bench man is out of the rotation; say: minutes moved before his
 // why line names it; reg: in the learning view, a did-not-play man averaging this or more when he plays counts Out (tonight such a man sitting is on the injury report: the replay of 12-02 had 0.11
 // healthy men a team-night who sat after a 15+ figure, the boxes 0.29 did-not-play men a team-game averaging 15+); mid: the median's share of a group's correction, the mean the rest (roleBias).
-// Set on the replay of 12-02 (predictor-roles-learn.js ROLES_DEFAULT_ON's note has the grade, the held-out check and every value tried).
+// Set on the replay of 12-02 (predictor-roles-learn.js's header note has the grade, the held-out check and every value tried).
 export const ROLE_LEARN = Object.freeze({ k: 150, w: 1, oor: 0.5, say: 0.3, reg: 15, mid: 1 });
 
 /** His role group's key from his tier and spot move (the learned table's rows). Pure. */

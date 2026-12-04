@@ -1,7 +1,9 @@
 // One team's minutes plan (Adam 1:49 PM 12-03 and 10:42-10:55 AM 12-04): each man's figure is the minutes predictor's (predictor-core.js, run here on tonight's five and Outs with the board's
 // rule 3 as its Out split), then minutes-rules.js's fit to 240 and the 36 cap. Replaces the tier engine (tiers.js and its floors, holds and guards) and the minutes blend (minutes-blend.js), 12-04.
 // The board's engine (server/minutes/one-plan.js) and the Console (console-tier.js tierScenario, in the browser) both run this one function, so a man's minutes are the same on both.
-// A man the predictor has no box-score games for takes his depth chart's usual, else his minutes are missing, named (never TwoGun's, Adam 1:36 PM 12-01; never a stand-in, R1).
+// A man the predictor has no box-score games for keeps the predictor's own figure (in the five, a starter's level: predictor-core.js fewGames), named and flagged; never the depth chart's usual
+// (Adam 2:42-2:43 PM 12-04) and never TwoGun's (Adam 1:36 PM 12-01; never a stand-in, R1). Only when the predictor could not run for the team does each man take his chart's usual; with no
+// figure at all his minutes are missing, named.
 // Every rule that moved a man is named on his why line with how much (G62). Pure; tests/minutes_rules.test.mjs.
 import { predictTeamMinutes, profileFromJson, chartFromJson } from "./predictor-core.js";
 import { columnSplit, fitTeam, capOf, belowIn, MINUTES_CAP, TEAM_MINUTES, GAME_MAX } from "./minutes-rules.js";
@@ -76,10 +78,10 @@ export function runPredictor(pred, { playing, five, places, outKeyOf, marks = {}
     return healthy.map((k) => r.add.get(k) ?? 0);
   };
   const force = new Map(Object.entries(marks).filter(([, r]) => r === "bench_plus" || r === "bench").map(([id, r]) => [id, r === "bench_plus" ? "bp" : "b"]));
-  const res = predictTeamMinutes(profile, { men: pred.men.map((m) => ({ key: m.key, id: m.id })), five: [...five], out, pos: new Map(pred.pos ?? []), chart: chartFromJson(pred.chart ?? null), chartPrior: pred.chart_prior ?? null, outSplit, forceRole: force });
+  const res = predictTeamMinutes(profile, { men: pred.men.map((m) => ({ key: m.key, id: m.id })), five: [...five], out, pos: new Map(pred.pos ?? []), chart: chartFromJson(pred.chart ?? null), outSplit, forceRole: force });
   const byId = new Map(), why = new Map(), known = new Set();
   for (const m of pred.men) if (on.has(m.key)) { byId.set(m.key, res.byKey.get(m.key).minutes); why.set(m.key, res.byKey.get(m.key).why); if (profile.byId.has(m.id)) known.add(m.key); }
-  return { byId, why, known, split, unplaced, gaps: runGaps(pred, res.notes, on, five, nameOf) };
+  return { byId, why, known, split, unplaced, empty: !(profile.games > 0), gaps: runGaps(pred, res.notes, on, five, nameOf) }; // empty: no box-score game of this team's yet
 }
 
 /** What the predictor's run itself ran short of, added to its input's gaps for the team's notes and the foot (G62; carried by the blend until 12-04): positions missing, caps raised, whether it ran on
@@ -94,7 +96,7 @@ function runGaps(pred, notes, on, five, nameOf) {
 /** The TwoGun-far-lower flag (Adam 2:00 PM 11-17): a warning on his row, both figures shown, ours stands. */
 const flagOf = (m, v) => (isNum(m.tg) && isNum(v) && m.tg < v * (1 - FAR_BELOW) && v - m.tg >= FAR_BELOW_MIN ? { kind: "twogun_far_below", twogun: m.tg, own: r1(v), text: `TwoGun far lower: TwoGun has ${m.tg}, ours ${r1(v)}` } : null);
 
-/** Each man's figure before rule 4 and its words: { v, source ("predictor" | "override" | "chart" | "none"), words, flag, used, skipped, gate, limit }. */
+/** Each man's figure before rule 4 and its words: { v, source ("predictor" | "override" | "chart" (the predictor could not run) | "none"), words, flag, used, skipped, gate, limit }. */
 function startOf(m, tier, rows, P) {
   const role = tier === "starter" ? "starter" : "bench", used = [], skipped = [];
   const gate = (f) => { const v = m.ov?.[f]; if (!isNum(v)) return null; const g = ovGate(v, m.ov.meta?.[f], rows, role); if (g.ok) { used.push(f); return v; } skipped.push({ field: f, text: g.text }); return null; };
@@ -102,11 +104,13 @@ function startOf(m, tier, rows, P) {
   const known = !P.missing && P.known.has(m.id), pv = !P.missing ? P.byId.get(m.id) : null;
   if (isNum(usual)) return { v: usual, source: "override", words: `your standing usual override, ${r1(usual)}`, used, skipped, limit, gate: mg };
   if (known && isNum(pv)) return { v: pv, source: "predictor", words: `predicted ${r1(pv)} (${P.why.get(m.id)})`, used, skipped, limit, gate: mg };
-  if (isNum(m.chart_usual) && m.chart_usual > 0) return { v: m.chart_usual, source: "chart", words: `no box-score games for the predictor: his depth chart's usual ${r1(m.chart_usual)}`, used, skipped, limit, gate: mg,
+  // the depth chart's usual minutes are never a stand-in for the predictor's figure (Adam 2:42-2:43 PM 12-04: not one of the five rules, R20-R24; the back-test, 30 nights, board 4.639 to 4.429
+  // without it); only when the predictor could not run for the team, or has no game of the team's yet, does a man take his chart's usual, so the team is not left blank (G62: degrade before refusing)
+  if ((P.missing || P.empty) && isNum(m.chart_usual) && m.chart_usual > 0) return { v: m.chart_usual, source: "chart", words: `no box-score games for the predictor: his depth chart's usual ${r1(m.chart_usual)}`, used, skipped, limit, gate: mg,
     flag: { kind: "no_games_chart", twogun: m.tg ?? null, own: r1(m.chart_usual), text: `No games for the predictor: his depth chart's usual ${r1(m.chart_usual)} is used` } };
-  if (isNum(pv)) return { v: pv, source: "predictor", words: `predicted ${r1(pv)} with no box-score games of his for this team and no depth chart usual (${P.why.get(m.id)})`, used, skipped, limit, gate: mg,
-    flag: { kind: "no_role_games", twogun: m.tg ?? null, own: r1(pv), text: `No games for this team this season and no depth chart usual: the predictor's ${r1(pv)} stands; check him` } };
-  const why = P.missing ? `the predictor could not run (${P.missing})` : "no box-score games for the predictor and no depth chart usual";
+  if (isNum(pv)) return { v: pv, source: "predictor", words: `predicted ${r1(pv)} with no box-score games of his for this team (${P.why.get(m.id)})`, used, skipped, limit, gate: mg,
+    flag: { kind: "no_role_games", twogun: m.tg ?? null, own: r1(pv), text: `No games for this team this season: the predictor's ${r1(pv)} stands; check him` } };
+  const why = P.missing ? `the predictor could not run (${P.missing})` : "no box-score games for the predictor";
   return { v: null, source: "none", words: `${why}: his minutes are missing`, used, skipped, limit, gate: mg, flag: { kind: m.lid ? "no_figure" : "not_matched", twogun: m.tg ?? null, own: null, text: `No figure of ours: ${why}` } };
 }
 
@@ -147,13 +151,14 @@ export function minutesPlan({ men, rowsOf, five, pred, places = null, outKeyOf =
   notes.push(...planNotes(P, F, starts, nameOf), ...(P.missing ? [] : gapNotes(P.gaps)));
   const total = F.none.length ? null : [...F.fit.values()].reduce((a, b) => a + b, 0);
   return { byId, notes, total, pot: { gap: 0, given: (P.split ?? []).reduce((a, x) => a + x.total, 0) },
-    blend: { members: [...BOARD_MEMBERS], lacking: { predictor: [...starts.values()].filter((x) => x.s.source !== "predictor").map((x) => x.m.name), rules: [] }, predictor_missing: P.missing ?? null, predictor_gaps: P.missing ? null : P.gaps } }; // the foot's summary (predictor-foot.js blendSummary)
+    blend: { members: [...BOARD_MEMBERS], lacking: { predictor: P.missing ? [] : men.filter((m) => !P.known.has(m.id)).map((m) => m.name) }, predictor_missing: P.missing ?? null, predictor_gaps: P.missing ? null : P.gaps } }; // the foot's summary (predictor-foot.js blendSummary); lacking: the men with no box-score games for the predictor (an override man with games is not one, fixed 12-04)
 }
 
 /** The team's notes on the rules (G62): each Out man's minutes and where they went, men the predictor lacks, the caps raised, a man with no figure. */
 function planNotes(P, F, starts, nameOf) {
   const notes = [];
   if (P.missing) notes.push(`The minutes predictor could not run for this team (${P.missing}): each man takes his depth chart's usual where it has one, else his minutes are missing`);
+  else if (P.empty) notes.push("The minutes predictor has no box-score game of this team's yet: each man takes his depth chart's usual where it has one");
   for (const sp of P.split ?? []) {
     if (sp.total < 0.05) continue;
     if (sp.coach) { notes.push(`${sp.out} Out: his ${r1(sp.total)} minutes split as his coach has split them (${[...sp.coach].sort((a, b) => b[1] - a[1]).map(([id, v]) => `${nameOf(id)} ${signed(v)}`).join(", ")}) (rule 3)`); continue; }
@@ -161,10 +166,8 @@ function planNotes(P, F, starts, nameOf) {
     notes.push(`${sp.out} Out: his ${r1(sp.total)} minutes ${col.length ? `go down his ${sp.pos} column (${col.join(", ")})` : sp.pos ? `find nobody healthy under 36 in his ${sp.pos} column` : "have no column on our chart"}${sp.wide >= 0.05 ? `; ${r1(sp.wide)} spread team-wide by the predictor's shares` : ""} (rule 3)`);
   }
   if (P.unplaced?.length) notes.push(`${P.unplaced.length} Out ${P.unplaced.length === 1 ? "man has" : "men have"} no place on our depth chart, so ${P.unplaced.length === 1 ? "his minutes go" : "their minutes go"} team-wide by the predictor's shares: ${P.unplaced.join(", ")}`);
-  const lack = [...starts.values()].filter((x) => x.s.source === "chart").map((x) => `${x.m.name} (chart ${r1(x.s.v)})`);
-  if (lack.length) notes.push(`No box-score games for the predictor, so the depth chart's usual is used: ${lack.join(", ")}`);
   const thin = [...starts.values()].filter((x) => x.s.flag?.kind === "no_role_games").map((x) => `${x.m.name} ${r1(x.s.v)}`);
-  if (thin.length) notes.push(`No games for this team this season and no depth chart usual, so the predictor's figure stands, to check: ${thin.join(", ")}`);
+  if (thin.length) notes.push(`No games for this team this season, so the predictor's figure stands (a starter's level in the five), to check: ${thin.join(", ")}`);
   const none = [...starts.values()].filter((x) => x.s.source === "none").map((x) => x.m.name);
   if (none.length) notes.push(`No figure of ours, so the team is fitted to 240 without ${none.length === 1 ? "him" : "them"} and its total is not worked: ${none.join(", ")}`);
   if (F.raised) notes.push(`The caps could not hold 240, so they rose to 48 for this team: ${[...starts.values()].filter((x) => (F.fit.get(x.m.id) ?? 0) > x.cap + 0.05).map((x) => `${x.m.name} ${r1(F.fit.get(x.m.id))}`).join(", ")}`);
