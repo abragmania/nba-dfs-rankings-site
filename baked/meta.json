@@ -1,27 +1,31 @@
 {
-  "publishedAt": "2026-12-04T20:49:17.136Z",
-  "sourceCommit": "bcc7a655c6889b51fe947b50b0ace9798d5d0a4c",
+  "publishedAt": "2026-12-04T21:08:51.615Z",
+  "sourceCommit": "9239477ddf71ca41646b52577cea73b1d512afba",
   "latest": {
-    "slate": "2026-12-03-main",
-    "players": 104,
-    "pulled_at": "2026-12-03T19:27:52-05:00"
+    "slate": "2026-12-04-main",
+    "players": 70,
+    "pulled_at": "2026-12-04T16:06:38-05:00"
   },
   "slates": [
-    "2026-12-03-main"
+    "2026-12-04-main"
   ],
   "skipped": [],
   "console_missing": [],
   "files_missing": [],
   "cards": {
-    "log": 0,
-    "usage": 89,
-    "kept": 97,
-    "none": 22
+    "log": 61,
+    "usage": 61,
+    "kept": 0,
+    "none": 18
   },
   "pull_facts": {
-    "slate": "2026-12-03-main",
-    "bbm_checked_at": "2026-12-04T02:15:30.000Z",
-    "nba_edition": null,
+    "slate": "2026-12-04-main",
+    "bbm_checked_at": "2026-12-04T21:06:38.000Z",
+    "nba_edition": {
+      "label": "4:00 PM",
+      "published_at": "2026-12-04T21:00:04.000Z",
+      "seen_at": "2026-12-04T21:06:38.000Z"
+    },
     "last_read": {
       "read_at": "2026-12-02T23:53:58.701Z",
       "status": "unchanged"
