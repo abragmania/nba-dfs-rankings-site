@@ -69,6 +69,11 @@ export const hisProblem = (data) => (data?.his_in_pool?.problems?.length ? `Your
  * other (his call, status, DraftKings status, reason, minutes or projection never pass). Every other module reads a row man only through identityOf (tests/feeds_decide_out.test.mjs checks the code).
  */
 export const IDENTITY_KEYS = Object.freeze(["id", "name", "team", "opp", "game", "pos", "slots", "sal"]);
+/**
+ * True when a row man's id is a DraftKings id (digits after trimming). A blank, null or junk id ("", "N/A") is refused, so a man the slate build left out for having no
+ * DraftKings id (tools/twogun_row.mjs splitNoId, named on the status row) never joins the pool through the board-row fallback, on the app or the site (code review 12-04). Pure.
+ */
+export const hasDkId = (p) => p?.id != null && /^\d+$/.test(String(p.id).trim());
 /** A row man's identity: IDENTITY_KEYS only. Pure. */
 export const identityOf = (p) => Object.fromEntries(IDENTITY_KEYS.filter((k) => isPlain(p) && Object.hasOwn(p, k)).map((k) => [k, p[k]]));
 /** The slate with every status TwoGun wrote stripped: players[].injury_status, status_since and tg_status removed, and TwoGun's Out list (slate.out) emptied. Pure. */
@@ -89,7 +94,7 @@ function rowIdentities(data) {
     if (hit?.mtime === mtime) return hit.men;
     const d = JSON.parse(fs.readFileSync(file, "utf8")), row = Array.isArray(d) ? d[0] : d;
     if (!isPlain(row) || !Array.isArray(row.players)) return { why: "the board row saved with this pull lists no players" };
-    const men = new Map(row.players.filter((p) => isPlain(p) && p.id != null).map((p) => [String(p.id), identityOf(p)]));
+    const men = new Map(row.players.filter((p) => isPlain(p) && hasDkId(p)).map((p) => [String(p.id).trim(), identityOf(p)]));
     rowCache.set(file, { mtime, men });
     return men;
   } catch (e) { throwIfCodeFault(e); return { why: rowReadWhy(e) }; } // one plain line, no file path (R17); a fault in identityOf is thrown, never a row not read (lib/bad-input.js)
@@ -108,7 +113,7 @@ export function rowReadWhy(e) {
  */
 function poolIdentities(data) {
   if (!Array.isArray(data?.out_pool_men)) return rowIdentities(data);
-  return new Map(data.out_pool_men.filter((p) => isPlain(p) && p.id != null).map((p) => [String(p.id), identityOf(p)]));
+  return new Map(data.out_pool_men.filter((p) => isPlain(p) && hasDkId(p)).map((p) => [String(p.id).trim(), identityOf(p)]));
 }
 
 /** Why a row man's identity cannot make a pool row (no position, roster slots, salary, or team and game), or null when it can. One copy for poolRow and the site press's player count (site-pull.js figuresOf). Pure. */

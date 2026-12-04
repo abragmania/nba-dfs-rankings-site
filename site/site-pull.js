@@ -9,7 +9,7 @@
 // show is read from the site repo's freshly pushed baked files through GitHub's contents API (no wait for Pages) and the board takes them in
 // place through its own refresh. Once a dispatch is sent, no GitHub error is called a failure: the job may be running. Pure parts tested in node.
 import { adoptFresh } from "./static-api.js";
-import { poolRowWhy } from "../server/slate/out-pool.js";
+import { poolRowWhy, hasDkId } from "../server/slate/out-pool.js";
 import { pullLine, buildSources, etStamp, cloudState, newestDone, publishedChanges } from "../server/board/pull-now.js";
 
 export const DATA_REPO = "abragmania/NBADFSRankings";
@@ -120,7 +120,7 @@ export function figuresOf(slateText, movesText, rowMenText = null) {
   const ready = moves?.pull_changes?.state === "ready";
   const extra = Array.isArray(slate?.out_pool_men) ? slate.out_pool_men : rowMen?.from === slate?.built_from && Array.isArray(rowMen?.players) ? rowMen.players : [];
   const on = new Set((Array.isArray(slate?.players) ? slate.players : []).map((p) => String(p?.dk_id)));
-  const added = new Set(extra.filter((p) => p?.id != null && !on.has(String(p.id)) && !poolRowWhy(p)).map((p) => String(p.id))); // a man the join refuses is not in the app's count either
+  const added = new Set(extra.filter((p) => hasDkId(p) && !on.has(String(p.id).trim()) && !poolRowWhy(p)).map((p) => String(p.id).trim())); // a man the join refuses (no salary, or no DraftKings id: out-pool.js hasDkId) is not in the app's count either
   return {
     board: slate?.as_of?.board_updated ?? null,
     players: Array.isArray(slate?.players) ? slate.players.length + added.size : null,
