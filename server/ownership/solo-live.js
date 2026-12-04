@@ -122,14 +122,13 @@ export function soloGradeWords(solo) {
 
 /**
  * What the fit and grade left out, in words (code review 12-04; G62): the nights with too few men carrying our projection (left out of AB-Own-Solo%'s fit and grade), the nights whose
- * TwoGun read was empty or cold (left out of the grade, so never counted toward the drop rule), and the game lines while too few nights have ESPN's. "" with none. Pure.
+ * TwoGun read was empty or cold (left out of the grade, so never counted toward the drop rule), and the fit's nights by game-line source (Adam 10:27 AM 12-04). "" with none. Pure.
  */
 function soloLeftWords(solo) {
   const parts = [], s = (n) => (n === 1 ? "" : "s"), list = (a) => `${a.slice(0, 5).join(", ")}${a.length > 5 ? ` and ${a.length - 5} more` : ""}`;
   const thin = Array.isArray(solo?.left_out) ? solo.left_out : [], cold = Array.isArray(solo?.grade?.left_out) ? solo.grade.left_out : [], gl = solo?.game_lines;
   if (thin.length) parts.push(`${thin.length} night${s(thin.length)} left out of AB-Own-Solo%'s fit and grade, too few men with our projection (${list(thin.map((l) => l.slate))})`);
   if (cold.length) parts.push(`${cold.length} night${s(cold.length)} left out of the grade, TwoGun's read empty or cold (${list(cold.map((l) => `${l.night}: ${l.why}`))})`);
-  if (gl && gl.read === false) parts.push(gl.espn_nights >= gl.needed ? `game lines are not read yet, and ${gl.espn_nights} nights now have ESPN's lines, enough to add them back`
-    : `game lines are not read yet: ${gl.espn_nights} of ${gl.nights} nights have ESPN's lines (TwoGun's are never used), and they come in at ${gl.needed}`);
+  if (Number.isInteger(gl?.espn_nights) && Number.isInteger(gl?.twogun_nights)) parts.push(`game lines: ${gl.espn_nights} night${s(gl.espn_nights)} ESPN, ${gl.twogun_nights} TwoGun`);
   return parts.map((t) => `; ${t}`).join("");
 }

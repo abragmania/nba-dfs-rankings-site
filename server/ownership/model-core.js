@@ -46,12 +46,10 @@ export const soloSet = (groups) => Object.freeze([...SOLO_CORE, ...Object.keys(S
  * per-game reads, 23 nights, 12-03): value, game totals, injuries, recency and star. Not shipped: raw points (its drop changed nothing), positional scarcity and the optimal-lineup
  * share on our projection (their drop lowered the error on men owned 10%+), and injury timing (its drop moved the error by under 0.01, and its news log is on one machine only, so
  * the public site could not read it). The figures are in the 12-03 builder report.
- * Game lines (the "game" group) are left out until SOLO_GAME_MIN_NIGHTS nights with contest results read ESPN's lines (code review 12-04: the nights before 2026-11-30 carry only
- * TwoGun's lines, which AB-Own-Solo% never reads, so its game weights cannot be fitted or graded on them); the fit counts those nights and its words say when there are enough.
+ * The game group is fitted on the line each night carried, ESPN's or TwoGun's (Adam 10:27 AM 12-04: "they're Vegas-issued lines"); the live board reads ESPN's only, and the fit
+ * counts its nights by source (tools/ownership_fit.mjs gameLinesOf), named at the foot.
  */
-export const SOLO_SHIPPED = Object.freeze(["value", "injury", "recency", "star"]);
-/** The nights with ESPN's game lines the "game" group waits for: half the fit's 30-night window, so its weights rest mostly on nights whose lines are known (the builder's pick, 12-04). */
-export const SOLO_GAME_MIN_NIGHTS = 15;
+export const SOLO_SHIPPED = Object.freeze(["value", "game", "injury", "recency", "star"]);
 export const SOLO_FEATURES = soloSet(SOLO_SHIPPED);
 /** AB-Own-Solo%'s model while the board's share on our projection is not worked out: the same groups without the share. */
 export const SOLO_FALLBACK = soloSet(SOLO_SHIPPED.filter((g) => g !== "share"));
