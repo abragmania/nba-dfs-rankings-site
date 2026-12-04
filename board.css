@@ -283,7 +283,6 @@ tr.excl td{opacity:.3}tr.excl .name{text-decoration:line-through}
 .top .pnsecb .pnrow.pnnote{justify-content:flex-start;gap:0.75rem;padding:0.125rem 0}
 .top .pnsecb .pnrow.pnnote>span{flex:none;min-width:5.5rem}
 .top .pnsecb .pnrow.pnnote>b{flex:1 1 0;min-width:0;text-align:left;overflow-wrap:break-word} /* a note: its tab, a gap, then the line wrapping under itself (walk-through 12-01, item 6) */
-.top .pnlook{display:flex;flex-wrap:wrap;gap:0.5rem}
 .top .pnacts{display:flex;flex-wrap:wrap;gap:0.375rem;margin-top:0.25rem}
 .top .pnwarn{flex:none;width:0.4375rem;height:0.4375rem;border-radius:50%;background:var(--am);box-shadow:0 0 0 0.125rem color-mix(in srgb,var(--am) 30%,transparent)}
 /* tap-to-reveal: an "i" beside a figure and its one line (foot-notes.js whyHtml); button only, since the Console's Basis cell is also class "why" */

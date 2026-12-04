@@ -341,7 +341,6 @@ function panelHtml(s) {
   if (st.activeRefusal) out.push(`<div class="pnread pnmiss">${esc(`Automatic pulls, the light check and the lineup check are off: ${st.activeRefusal}`)}</div>`); // this computer is not the active machine (data/config/active-machine.json; server/pullnow/route.js activeGate); the site has no such block: it runs no checks of its own
   if (s.line) out.push(`<h5>This page's last press</h5><div class="pnlast">${esc(s.line)}</div>`);
   if (s.actions?.length) out.push(`<div class="pnacts">${s.actions.map((a, i) => `<button type="button" class="pnact" data-pn-action="${i}">${esc(a.label)}</button>`).join("")}</div>`); // the press's own buttons (the site's), no longer under the chip on a wide screen
-  if (s.look) out.push(`<div class="pnlookbox"><h5>Look</h5><div class="pnlook">${s.look}</div></div>`); // the Dark / Light and Black / Navy switch (theme.js), moved off the top line
   out.push(`<div class="pnread">Status read ${esc(etClock(st.readAtMs) ?? "at an unknown time")}${s.statusErr ? esc(`; the latest read failed (${s.statusErr}), so this is the earlier one`) : ""}</div>`);
   return `<div class="pnpanel" role="region" aria-label="Pull status">${out.join("")}</div>`;
 }
@@ -420,10 +419,10 @@ export const earlyLine = (status, runner = null) => (!runner && status?.signIn =
  * else the app's POST /api/pull-now), fetchImpl }. Clicks are taken at the document, since the header is redrawn whole.
  */
 export const STATUS_POLL_MS = 15_000; // the status is read at most this often, and only while the page is visible
-export function createPullNow({ doc = globalThis.document, now = Date.now, every = globalThis.setInterval?.bind(globalThis), stop = globalThis.clearInterval?.bind(globalThis), reload, runner = null, fetchImpl = (...a) => fetch(...a), pollMs = doc === globalThis.document ? STATUS_POLL_MS : 0, firstTipMs = null, lookHtml = null } = {}) {
+export function createPullNow({ doc = globalThis.document, now = Date.now, every = globalThis.setInterval?.bind(globalThis), stop = globalThis.clearInterval?.bind(globalThis), reload, runner = null, fetchImpl = (...a) => fetch(...a), pollMs = doc === globalThis.document ? STATUS_POLL_MS : 0, firstTipMs = null } = {}) {
   const s = { running: false, startedMs: 0, nowMs: 0, label: "Pulling…", siteTitle: runner?.title ?? null, line: "", lineCls: "", actions: [], status: null, statusErr: null, open: false, secOpen: [], foot: [], footExtra: [] };
   let timer = null, polling = null, lastPollMs = -Infinity, lastLineHtml = null, lastFoot = "";
-  const tick = () => { s.nowMs = now(); s.firstTipMs = firstTipMs?.() ?? null; s.look = lookHtml?.() ?? ""; }; // the clock and the first tip the tag's ages are read against (redrawn at every status read, so the ages move with it)
+  const tick = () => { s.nowMs = now(); s.firstTipMs = firstTipMs?.() ?? null; }; // the clock and the first tip the tag's ages are read against (redrawn at every status read, so the ages move with it)
   const draw = () => {
     tick();
     const btn = doc?.getElementById("pullNowBtn");
@@ -528,7 +527,7 @@ export function createPullNow({ doc = globalThis.document, now = Date.now, every
     every?.(() => poll(), pollMs);
     poll(true);
   }
-  return { html: () => pullNowHtml({ ...s, nowMs: now(), firstTipMs: firstTipMs?.() ?? null, look: lookHtml?.() ?? "" }), press, state: () => ({ ...s }), show, poll,
+  return { html: () => pullNowHtml({ ...s, nowMs: now(), firstTipMs: firstTipMs?.() ?? null }), press, state: () => ({ ...s }), show, poll,
     /** The page's own sections and Sources rows (board.js): redrawn only when they changed, so a tap in the open panel is never lost to a refresh. */
     setFoot(sections, extra = []) {
       const key = JSON.stringify([sections, extra]);

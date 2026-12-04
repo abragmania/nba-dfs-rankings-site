@@ -24,7 +24,6 @@ body.phone .top .brand{grid-column:1;grid-row:1;font-size:1.25rem;gap:0.5rem}
 body.phone .top .pullnow{grid-column:2;grid-row:1;justify-self:end;min-width:8rem;min-height:2.75rem;padding:0 1rem;font-weight:700}
 body.phone .top select.slate{grid-column:1 / -1;grid-row:2;max-width:none;width:100%;min-height:2.75rem;min-width:0;text-overflow:ellipsis}
 body.phone .top .pnbox{display:contents}
-body.phone .top .pnlookbox{display:none} /* the phone hides the theme switch (it is the dropdown's Look row on a wide screen) */
 body.phone .top .pnstat{grid-column:1 / -1;grid-row:3;position:static;justify-self:start;min-width:0;max-width:100%}
 body.phone .top:has(.pnstat.fred) .pnstat{justify-self:stretch} /* a failed pull's long sentence gets the full width */
 body.phone .top:has(.pnstat.fred) .pnsum{width:100%;justify-content:space-between;text-align:left}

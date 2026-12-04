@@ -29,7 +29,7 @@ import { createPullNow, firstTipOf } from "./pull-now.js";
 import { noFilters, filtersOn, filterPlayers, salaryRange, teamsOf, actsOnMan, clearSearch, clearSearchOnClick, clearViewFilters } from "./filters.js";
 import { limitPatch } from "./row-limits.js";
 import { loadView, saveView, DEFAULT_SORT } from "./view-memory.js";
-import { loadTheme, saveTheme, themeClasses, themeHtml } from "./theme.js";
+import { loadTheme, saveTheme, themeClasses } from "./theme.js";
 import { createConsole } from "./console.js";
 import { createScenarioTab } from "./scenario-tab.js";
 import { createLogTab } from "./log-tab.js";
@@ -331,7 +331,7 @@ async function syncSlates() {
   finally { syncing = false; }
 }
 const checkAll = async () => { await syncSlates(); if (!loadsOpen) await refresher.tick(); };
-const pullNow = createPullNow({ lookHtml: () => themeHtml(theme), reload: () => checkAll(),runner: globalThis.nbadfsSitePull ?? null, firstTipMs: () => firstTipOf(S.players, slateRefMs(S.name) ?? Date.now()) }); // the header's Pull now (pull-now.js); new numbers land through the refresh above
+const pullNow = createPullNow({ reload: () => checkAll(),runner: globalThis.nbadfsSitePull ?? null, firstTipMs: () => firstTipOf(S.players, slateRefMs(S.name) ?? Date.now()) }); // the header's Pull now (pull-now.js); new numbers land through the refresh above
 footNotes.onChange(() => renderSources()); installWhy(); // a tab's background lines change the dropdown's Notes (foot-notes.js); one handler for every tap-to-reveal "i"
 
 // ---------- header ----------
