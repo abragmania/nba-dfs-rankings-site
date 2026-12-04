@@ -8,7 +8,7 @@
 //     a look-back override line is checked.
 //  3. stored_override: a number a send wrote (listed in auto.proj / auto.min) must equal what the engine computes now; Adam's own number passes. A man Out has his stored minutes set aside, said.
 //  4. hidden_by_lower_source / conflict: board-check-sources.js.
-//  5. team_240: each team's playing minutes, as shown, add to TEAM_MINUTES within TEAM_TOL.
+//  5. team_240: each team's playing minutes, as shown, add to TEAM_MINUTES within TEAM_TOL. A team off only by his own marks (the Console's "Without your marks" total is within TEAM_TOL) is exempt, named with what they add (Adam 10:16 AM 12-04); marksOf supplies it (board-check-marks.js).
 //  6. Adam 9:29 AM 12-02 (minutes by role): the shown minutes against the role rules, after the blend: bench_above_starter (rule R15: no plain bench man above the team's lowest
 //     starter by minutes added on top of his own role figure, ours.role_check.own; his own figure may put him there, Adam 11:41 AM 12-02), start_cap (a benched man with starts never above his own starter figure) and role_floor (every man at or above his role floor: a man moved into the five's
 //     starter figure, a moved plain bench man's spot figure or a put-back man's bar; no floor for a man in his own role since Adam's yes to Q26, 8:53 PM 12-02), the last two from ours.role_check (minutes-blend.js roleBreaches). Exempt, named: minutes typed by you and a standing minutes override of yours (R15's own exception), and a plain bench
@@ -100,7 +100,20 @@ function playsOf(p, slate) {
   return isNum(p.minutes) ? p.minutes > 0 && p.ours?.playing !== false : null; // null: no minutes shown, cannot tell
 }
 
-/** Check 5: each team's playing minutes, as shown, add to 240 within TEAM_TOL. */
+/**
+ * Check 5's decision for a team whose shown total is off TEAM_MINUTES by more than TEAM_TOL (Adam 10:16 AM 12-04: his own minutes and marks are not an alert).
+ * m: the Console's team figures for the team, { without } (the "Without your marks" total) or { problem }, or null when no source of them is wired. Pure.
+ * Returns { kind: "fail" } (the team is off even without his marks, or no source is wired: as before), { kind: "unknown", why } (G62: said as unchecked) or { kind: "exempt", add, without, line }.
+ */
+export function teamMarksVerdict(team, sum, m) {
+  if (m == null) return { kind: "fail" };
+  if (!isNum(m.without)) return { kind: "unknown", why: `${team}'s total is ${f1(sum)} minutes, not ${TEAM_MINUTES}, and what his marks add could not be worked out (${m.problem ?? "the Console's figure for the team is missing"})` };
+  if (Math.abs(m.without - TEAM_MINUTES) > TEAM_TOL) return { kind: "fail" };
+  const add = sum - m.without;
+  return { kind: "exempt", add, without: m.without, line: `${team}: your marks add ${add >= 0 ? "+" : "-"}${f1(Math.abs(add))} minutes (${f1(sum)} shown; ${f1(m.without)} without them)` };
+}
+
+/** Check 5: each team's playing minutes, as shown, add to 240 within TEAM_TOL; a team off only by his own marks is left out, named (c.marksOf: team -> { without } | { problem }, asked only for a team off 240). */
 function checkTeams(players, slate, c) {
   const teams = new Map();
   for (const p of players) {
@@ -110,7 +123,11 @@ function checkTeams(players, slate, c) {
   }
   for (const [team, t] of teams) {
     if (t.missing.length) { c.un.add("team_240", `${team}'s total cannot be added: ${t.missing.length} playing ${t.missing.length === 1 ? "man has" : "men have"} no minutes`, team); continue; }
-    if (Math.abs(t.sum - TEAM_MINUTES) > TEAM_TOL) c.bad.push({ check: "team_240", dk_id: null, name: null, team, shown: round2(t.sum), expected: TEAM_MINUTES, why: `${team}'s playing men add to ${f1(t.sum)} minutes, not ${TEAM_MINUTES} (allowed: within ${TEAM_TOL})` });
+    if (Math.abs(t.sum - TEAM_MINUTES) <= TEAM_TOL) continue;
+    const v = teamMarksVerdict(team, t.sum, c.marksOf ? c.marksOf(team) : null);
+    if (v.kind === "exempt") { c.ex.add("team_240", v.line); continue; } // the line names the team: "1 left out of team 240: CHI: your marks add +7.6 minutes (...)"
+    if (v.kind === "unknown") { c.un.add("team_240", v.why); continue; }
+    c.bad.push({ check: "team_240", dk_id: null, name: null, team, shown: round2(t.sum), expected: TEAM_MINUTES, why: `${team}'s playing men add to ${f1(t.sum)} minutes, not ${TEAM_MINUTES} (allowed: within ${TEAM_TOL})` });
   }
 }
 
@@ -188,11 +205,11 @@ export const exemptLine = (u) => `${u.count} left out of ${u.check.replace(/_/g,
  * Runs the checks. slate: what /api/slate returns; overrides: that slate's overrides record (readOverrides shape); lineups: readNewsLineups' answer or null; nowMs: the clock.
  * Returns { slate, checked_at, men, checks, failures, conflicts, unchecked, exempt, *_lines, ok }. ok: nothing failed, conflicted or was left unchecked. A missing input is counted, never a throw.
  */
-export function checkBoard({ slate, overrides = null, overridesProblem = null, lineups = null, resend = null, depth = null, nowMs = Date.now() }) {
+export function checkBoard({ slate, overrides = null, overridesProblem = null, lineups = null, resend = null, depth = null, marksOf = null, nowMs = Date.now() }) {
   const players = Array.isArray(slate?.players) ? slate.players : [], un = makeGroups(), ex = makeGroups(), bad = [], conflicts = [];
   const o = { proj: {}, min: {}, ...(overrides ?? {}), bump: marksOrNone(overrides, "GPP").bump }; // the board's shared rows carry GPP's thumbs (none while they cannot be read: effective-players.js mergedFor), so the check uses the same
   const known = new Map(players.map((p) => [String(p.dk_id), p.name]));
-  const c = { o, bad, un, ex, flagged: o.auto !== undefined, auto: { proj: new Set(o.auto?.proj ?? []), min: new Set(o.auto?.min ?? []), pin: new Set(o.auto?.pin ?? []) }, held: new Set(resend?.held ?? []), nameOf: (id) => known.get(String(id)) ?? `id ${id} (no longer on the board)` };
+  const c = { o, bad, un, ex, flagged: o.auto !== undefined, auto: { proj: new Set(o.auto?.proj ?? []), min: new Set(o.auto?.min ?? []), pin: new Set(o.auto?.pin ?? []) }, held: new Set(resend?.held ?? []), marksOf, nameOf: (id) => known.get(String(id)) ?? `id ${id} (no longer on the board)` };
   if (!overrides) un.add("stored_override", overridesProblem ?? "the slate's overrides were not given to the check");
   if (!players.length) un.add("projection_math", "the slate has no players");
   else if (slate.proj_source !== "ours") {
