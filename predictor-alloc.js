@@ -5,7 +5,7 @@
 // deep bench. The allocation, as projectTeam runs it (predictor-core.js) when the setting is on:
 //  1. A bench man's own figure counts the games the coach sat him (listed did-not-play) as 0 (benchBase): his minutes when available, never only when he played. The five keep their starter base
 //     (the confirmed five is the five, Adam 4:50 PM 11-25). Every man's figure then moves toward his minutes with tonight's team playing (contextShift, the teammates whose absences his mean holds).
-//     This supersedes the availability prior (predictor-core.js AVAIL_PRIOR): with the allocation on it is not applied.
+//     This superseded the availability prior (deleted 12-04 with the other switched-off priors).
 //  2. An Out man's minutes go to his teammates as before (splitOut: learned absorption blended with the position prior), with a lean to the man next up at his position by the pecking order learned
 //     from the boxes (nextUp: who played ahead of whom in games both were available), unless the depth chart names his backup.
 //  3. The rotation is the five and the bench men with the highest figures, as many as the team's usual rotation (profile.depth, men with 10+ minutes a game, plus cfg.rot). The deep bench (the rest)

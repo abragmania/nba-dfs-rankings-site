@@ -1,6 +1,7 @@
-// Adam 10:25 AM 11-18: "bench+ = averaged 20min or more in games off the bench this season (as a starting point)", "min 5 games". Pure; tiers.js re-exports it; tests/bench_plus_split.test.mjs.
+// Adam 10:25 AM 11-18: "bench+ = averaged 20min or more in games off the bench this season (as a starting point)", "min 5 games". Pure; minutes-plan.js reads it for the role word, the
+// predictor's role input for its group; tests/minutes_rules.test.mjs.
 //  A game counts off the bench only when its box says he did not start (started false); a game with no start flag is left out and counted, never read as a bench game (the review of 11-18).
-import { MINUTES_CAP } from "./team-fill.js";
+import { MINUTES_CAP } from "./minutes-rules.js";
 
 export const BENCH_PLUS_MEAN = 20;
 export const BENCH_PLUS_MIN_GAMES = 5;

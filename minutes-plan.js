@@ -1,0 +1,180 @@
+// One team's minutes plan (Adam 1:49 PM 12-03 and 10:42-10:55 AM 12-04): each man's figure is the minutes predictor's (predictor-core.js, run here on tonight's five and Outs with the board's
+// rule 3 as its Out split), then minutes-rules.js's fit to 240 and the 36 cap. Replaces the tier engine (tiers.js and its floors, holds and guards) and the minutes blend (minutes-blend.js), 12-04.
+// The board's engine (server/minutes/one-plan.js) and the Console (console-tier.js tierScenario, in the browser) both run this one function, so a man's minutes are the same on both.
+// A man the predictor has no box-score games for takes his depth chart's usual, else his minutes are missing, named (never TwoGun's, Adam 1:36 PM 12-01; never a stand-in, R1).
+// Every rule that moved a man is named on his why line with how much (G62). Pure; tests/minutes_rules.test.mjs.
+import { predictTeamMinutes, profileFromJson, chartFromJson } from "./predictor-core.js";
+import { columnSplit, fitTeam, capOf, belowIn, MINUTES_CAP, TEAM_MINUTES, GAME_MAX } from "./minutes-rules.js";
+import { benchPlusBy } from "./bench-plus-rule.js";
+import { gapNotes, BOARD_MEMBERS } from "./predictor-foot.js";
+
+const isNum = (v) => typeof v === "number" && Number.isFinite(v);
+const r1 = (v) => Math.round(v * 10) / 10;
+const signed = (v) => `${v > 0 ? "+" : "−"}${r1(Math.abs(v))}`;
+export const ROLE_OF_TIER = { starter: "starter", bench_plus: "B+", bench: "bench" };
+// Rule 3's switch (Adam rules which ships, 12-04): "column" sends an Out man's minutes down his position chart column (minutes-rules.js columnSplit); "predictor" keeps the predictor's own split
+// by this coach's history (learned absorption with its position prior), the column left to break nothing. The input may carry its own (predictor-inputs.js out_split, NBADFS_OUT_SPLIT for a replay).
+export const OUT_SPLIT = "predictor"; // Adam 11:26 AM 12-04 ("ok"): the predictor's own split ships; "column" kept for the replay
+export const FAR_BELOW = 0.4, FAR_BELOW_MIN = 8; // the TwoGun-far-lower flag (Adam 2:00 PM 11-17): a warning, never a limit
+
+export const RECENT_GAMES = 10; // the Console's Avg Min (Last 10) column
+/** A man's recent games: his own games dated on or after `since` (the date of the team's RECENT_GAMES-th last game; null: none): { n, total, avg (when he played) }. Pure. */
+export function recentOf(rows, since) {
+  const mine = since ? rows.filter((r) => r.date >= since) : [], total = mine.reduce((s, r) => s + r.min, 0);
+  return { n: mine.length, total, avg: mine.length ? total / mine.length : null };
+}
+
+/** A man's mean over his starts this season (rows: [{ min, started }]), or null. */
+export const starterMean = (rows) => { const s = (rows ?? []).filter((r) => r.started === true).map((r) => r.min); return s.length ? s.reduce((a, b) => a + b, 0) / s.length : null; };
+
+/**
+ * The role a standing override applies in (Adam 11-12): its stored role, else the role he held most before the set date (started in more than half: starter), else null (any role). Pure.
+ */
+export function overrideRole(meta, rows) {
+  if (meta?.role === "starter" || meta?.role === "bench") return meta.role;
+  const before = meta?.set ? rows.filter((r) => r.date < meta.set) : [];
+  return before.length ? (before.filter((r) => r.started).length * 2 > before.length ? "starter" : "bench") : null;
+}
+/** Whether a standing override applies in tonight's role: { ok, for_role, text (when it does not) }. Pure. */
+export function ovGate(value, meta, rows, role) {
+  const forRole = overrideRole(meta, rows);
+  if (!forRole || forRole === role) return { ok: true, for_role: forRole, text: null };
+  return { ok: false, for_role: forRole, text: `your override of ${value} is for his ${forRole} role; tonight he ${role === "starter" ? "starts" : "is on the bench"}` };
+}
+/** A standing minutes override in force for his plan entry e (its role gate passed), else null. */
+export const ovMinutesIn = (ov, e) => (isNum(ov) && e && e.minutes_gate?.ok !== false ? ov : null);
+
+/** His role word: starter (in the five), bench_plus (his Bench+ mark, else the Bench+ rule of Adam 10:25 AM 11-18 with no Bench mark), else bench. */
+export function tierOf(m, inFive, rows) {
+  if (inFive) return "starter";
+  if (m.tier_force === "bench_plus") return "bench_plus";
+  if (m.tier_force === "bench") return "bench";
+  return benchPlusBy(rows).ok ? "bench_plus" : "bench";
+}
+
+/**
+ * The predictor run for the team with rule 3 as its Out split: { byId: Map id -> minutes, why: Map id -> words, known: Set ids it has games for, split: [{ out (name), col: Map id -> minutes,
+ * wide: Map id -> minutes, pos, total }], unplaced: [names of Out men with no column] } or { missing }. pred: predictor-inputs.js's team input; playing: [{ id, key }]; five: ids; places: Map chart
+ * key -> { pos, idx } (depth-cols.js healthyPlaces), null with no chart; outKeyOf(predictor key) -> the Out man's chart key or null; marks: { id: role }. Pure.
+ */
+export function runPredictor(pred, { playing, five, places, outKeyOf, marks = {}, nameOf }) {
+  if (!pred || pred.missing) return { missing: pred?.missing ?? "no predictor input was made" };
+  const profile = profileFromJson(pred.profile), on = new Set(playing.map((x) => x.id));
+  const out = new Set([...pred.men.filter((m) => !String(m.key).startsWith("out:") && !on.has(m.key)).map((m) => m.key), ...(pred.off_out ?? [])]);
+  const split = [], unplaced = [], mode = pred.out_split === "predictor" || pred.out_split === "column" ? pred.out_split : OUT_SPLIT;
+  const outSplit = (u, healthy, share, nowOf) => {
+    const give = share.reduce((s, x) => s + x, 0);
+    if (mode === "predictor") { // the coach's own split, as the predictor learned it, recorded for the notes and his teammates' rows; nothing moved
+      split.push({ out: nameOf(u), pos: null, total: give, coach: new Map(healthy.map((k, i) => [k, share[i]]).filter(([, v]) => v >= 0.05)), col: new Map(), wide: 0 });
+      return share;
+    }
+    const below = places ? belowIn(places, outKeyOf(u), playing) : null, w = new Map(healthy.map((k, i) => [k, share[i]]));
+    if (!below) unplaced.push(nameOf(u));
+    const r = columnSplit({ give, below: (below ?? []).filter((k) => w.has(k)), all: healthy, weight: (k) => w.get(k), now: nowOf, cap: MINUTES_CAP });
+    const colIds = new Set(below ?? []);
+    split.push({ out: nameOf(u), pos: places?.get(outKeyOf(u))?.pos ?? null, total: give, col: new Map([...r.add].filter(([k]) => colIds.has(k))), wide: r.wide });
+    return healthy.map((k) => r.add.get(k) ?? 0);
+  };
+  const force = new Map(Object.entries(marks).filter(([, r]) => r === "bench_plus" || r === "bench").map(([id, r]) => [id, r === "bench_plus" ? "bp" : "b"]));
+  const res = predictTeamMinutes(profile, { men: pred.men.map((m) => ({ key: m.key, id: m.id })), five: [...five], out, pos: new Map(pred.pos ?? []), chart: chartFromJson(pred.chart ?? null), chartPrior: pred.chart_prior ?? null, outSplit, forceRole: force });
+  const byId = new Map(), why = new Map(), known = new Set();
+  for (const m of pred.men) if (on.has(m.key)) { byId.set(m.key, res.byKey.get(m.key).minutes); why.set(m.key, res.byKey.get(m.key).why); if (profile.byId.has(m.id)) known.add(m.key); }
+  return { byId, why, known, split, unplaced, gaps: runGaps(pred, res.notes, on, five, nameOf) };
+}
+
+/** What the predictor's run itself ran short of, added to its input's gaps for the team's notes and the foot (G62; carried by the blend until 12-04): positions missing, caps raised, whether it ran on
+ *  the lineup pages' confirmed five, the men the depth chart lowered and the men the role input moved, by name. Pure. */
+function runGaps(pred, notes, on, five, nameOf) {
+  const conf = pred.confirmed_five ?? null, mine = (keys) => (keys ?? []).filter((k) => on.has(k)).map(nameOf);
+  return { ...(pred.gaps ?? {}), pos_missing: notes?.posMissing ?? 0, cap_raised: notes?.capUsed ?? null,
+    five: !conf ? "guess" : conf.length === five.size && conf.every((id) => five.has(id)) ? "confirmed" : "not the confirmed five", chart_moved: mine(notes?.chartMoved),
+    ...(notes?.roleMoved?.length ? { role_moved: mine(notes.roleMoved) } : {}) };
+}
+
+/** The TwoGun-far-lower flag (Adam 2:00 PM 11-17): a warning on his row, both figures shown, ours stands. */
+const flagOf = (m, v) => (isNum(m.tg) && isNum(v) && m.tg < v * (1 - FAR_BELOW) && v - m.tg >= FAR_BELOW_MIN ? { kind: "twogun_far_below", twogun: m.tg, own: r1(v), text: `TwoGun far lower: TwoGun has ${m.tg}, ours ${r1(v)}` } : null);
+
+/** Each man's figure before rule 4 and its words: { v, source ("predictor" | "override" | "chart" | "none"), words, flag, used, skipped, gate, limit }. */
+function startOf(m, tier, rows, P) {
+  const role = tier === "starter" ? "starter" : "bench", used = [], skipped = [];
+  const gate = (f) => { const v = m.ov?.[f]; if (!isNum(v)) return null; const g = ovGate(v, m.ov.meta?.[f], rows, role); if (g.ok) { used.push(f); return v; } skipped.push({ field: f, text: g.text }); return null; };
+  const usual = gate("usual"), limit = gate("cap"), mg = isNum(m.ov?.minutes) ? ovGate(m.ov.minutes, m.ov.meta?.minutes, rows, role) : null;
+  const known = !P.missing && P.known.has(m.id), pv = !P.missing ? P.byId.get(m.id) : null;
+  if (isNum(usual)) return { v: usual, source: "override", words: `your standing usual override, ${r1(usual)}`, used, skipped, limit, gate: mg };
+  if (known && isNum(pv)) return { v: pv, source: "predictor", words: `predicted ${r1(pv)} (${P.why.get(m.id)})`, used, skipped, limit, gate: mg };
+  if (isNum(m.chart_usual) && m.chart_usual > 0) return { v: m.chart_usual, source: "chart", words: `no box-score games for the predictor: his depth chart's usual ${r1(m.chart_usual)}`, used, skipped, limit, gate: mg,
+    flag: { kind: "no_games_chart", twogun: m.tg ?? null, own: r1(m.chart_usual), text: `No games for the predictor: his depth chart's usual ${r1(m.chart_usual)} is used` } };
+  if (isNum(pv)) return { v: pv, source: "predictor", words: `predicted ${r1(pv)} with no box-score games of his for this team and no depth chart usual (${P.why.get(m.id)})`, used, skipped, limit, gate: mg,
+    flag: { kind: "no_role_games", twogun: m.tg ?? null, own: r1(pv), text: `No games for this team this season and no depth chart usual: the predictor's ${r1(pv)} stands; check him` } };
+  const why = P.missing ? `the predictor could not run (${P.missing})` : "no box-score games for the predictor and no depth chart usual";
+  return { v: null, source: "none", words: `${why}: his minutes are missing`, used, skipped, limit, gate: mg, flag: { kind: m.lid ? "no_figure" : "not_matched", twogun: m.tg ?? null, own: null, text: `No figure of ours: ${why}` } };
+}
+
+/**
+ * The plan: { byId: Map id -> entry, notes, total (null when a man has no figure), pot: { gap, given }, blend (the foot's summary: { members, lacking, predictor_missing }), order }. men: the
+ * Console's plan men ([{ id, key, name, tg, mr, ov, chart_usual, lid, tier_force }]); rowsOf(id) -> [{ min, started, date }]; five: Set ids; pred: the predictor's team input; places, outKeyOf:
+ * runPredictor's; marks: { id: role }. Each entry: { tier, auto, computed (his figure before rule 4), ceiling, computed_ceiling, raised_ceiling, why, label, flag, restriction, used, skipped, minutes_gate, models,
+ * source }. Pure.
+ */
+export function minutesPlan({ men, rowsOf, five, pred, places = null, outKeyOf = () => null, marks = {}, nameOf: nameOf0 = null }) {
+  const names = new Map(men.map((m) => [m.id, m.name])), nameOf = (k) => names.get(k) ?? nameOf0?.(k) ?? String(k).replace(/^out:/, "");
+  const P = runPredictor(pred, { playing: men.map((m) => ({ id: m.id, key: m.key })), five, places, outKeyOf, marks, nameOf });
+  const rows = new Map(men.map((m) => [m.id, rowsOf(m.id)])), notes = [], starts = new Map();
+  for (const m of men) {
+    const tier = tierOf(m, five.has(m.id), rows.get(m.id)), s = startOf(m, tier, rows.get(m.id), P);
+    const mr = m.mr && isNum(m.mr.cap) ? m.mr : null;
+    starts.set(m.id, { m, tier, s, mr, cap: capOf({ starterMean: tier === "starter" ? starterMean(rows.get(m.id)) : null, restriction: mr?.cap, limit: s.limit }) });
+  }
+  const hardOf = (x) => Math.min(isNum(x.mr?.cap) ? x.mr.cap : Infinity, isNum(x.s.limit) ? x.s.limit : Infinity); // a restriction or his cap override: never raised to 48 (R23)
+  const F = fitTeam([...starts.values()].map((x) => ({ id: x.m.id, v: x.s.v, cap: x.cap, ...(Number.isFinite(hardOf(x)) ? { hard: hardOf(x) } : {}) })), TEAM_MINUTES);
+  const colOf = new Map();
+  for (const sp of P.split ?? []) { for (const [id, v] of sp.coach ?? sp.col) colOf.set(id, [...(colOf.get(id) ?? []), { from: sp.out, pos: sp.pos, v, coach: Boolean(sp.coach) }]); }
+  const byId = new Map();
+  for (const { m, tier, s, mr, cap } of starts.values()) {
+    const auto = isNum(s.v) ? F.fit.get(m.id) : null, fit = isNum(auto) ? auto - s.v : 0, col = (colOf.get(m.id) ?? []).filter((x) => x.v >= 0.05);
+    const why = [s.words[0].toUpperCase() + s.words.slice(1)];
+    if (col.length) why.push(`of it ${col.map((x) => `${signed(x.v)} from ${x.from} Out, ${x.coach ? "as his coach has split such minutes" : `the next down his ${x.pos} column`}`).join(", ")} before the predictor's own fit (rule 3)`);
+    if (isNum(auto) && Math.abs(fit) >= 0.05) why.push(`${signed(fit)} in the fit to 240 (rule 4)${auto >= cap - 1e-6 ? `, held at ${mr && cap === mr.cap ? `his minutes restriction (${r1(cap)})` : isNum(s.limit) && cap === s.limit ? `your cap override (${r1(cap)})` : `the ${r1(cap)} cap`}` : ""}`);
+    if (isNum(auto)) why.push(`= ${r1(auto)}`);
+    const restriction = mr ? { ...mr, cut: isNum(s.v) && s.v > mr.cap ? r1(s.v - mr.cap) : 0, words: mr.words ?? `Minutes restriction (${mr.cap})` } : null;
+    // raised_ceiling: when the team's caps rose to 48 (planNotes says so), the cap the fit held him to instead (fitTeam's own: 48 or his own higher, never past a restriction or his cap override), for
+    // the board's self-check (board-check.js minutes_ceiling); null when they did not rise
+    const raised = F.raised ? Math.min(Math.max(cap, GAME_MAX), hardOf({ mr, s })) : null;
+    byId.set(m.id, { tier, auto, computed: s.v, ceiling: cap, computed_ceiling: cap, raised_ceiling: raised, why: why.join("; "), source: s.source, flag: s.flag ?? flagOf(m, auto), restriction, used: s.used, skipped: s.skipped,
+      minutes_gate: s.gate, models: { predictor: !P.missing && P.known.has(m.id) ? P.byId.get(m.id) : null }, blend_used: null, basis: s.source,
+      label: { kind: s.source === "predictor" ? "predictor" : s.source === "override" ? "override" : s.source === "chart" ? "chart" : "none", value: isNum(s.v) ? r1(s.v) : null, out: col.reduce((a, x) => a + x.v, 0), fit: r1(fit), ...(isNum(s.limit) ? { limit: s.limit } : {}) } });
+  }
+  notes.push(...planNotes(P, F, starts, nameOf), ...(P.missing ? [] : gapNotes(P.gaps)));
+  const total = F.none.length ? null : [...F.fit.values()].reduce((a, b) => a + b, 0);
+  return { byId, notes, total, pot: { gap: 0, given: (P.split ?? []).reduce((a, x) => a + x.total, 0) },
+    blend: { members: [...BOARD_MEMBERS], lacking: { predictor: [...starts.values()].filter((x) => x.s.source !== "predictor").map((x) => x.m.name), rules: [] }, predictor_missing: P.missing ?? null, predictor_gaps: P.missing ? null : P.gaps } }; // the foot's summary (predictor-foot.js blendSummary)
+}
+
+/** The team's notes on the rules (G62): each Out man's minutes and where they went, men the predictor lacks, the caps raised, a man with no figure. */
+function planNotes(P, F, starts, nameOf) {
+  const notes = [];
+  if (P.missing) notes.push(`The minutes predictor could not run for this team (${P.missing}): each man takes his depth chart's usual where it has one, else his minutes are missing`);
+  for (const sp of P.split ?? []) {
+    if (sp.total < 0.05) continue;
+    if (sp.coach) { notes.push(`${sp.out} Out: his ${r1(sp.total)} minutes split as his coach has split them (${[...sp.coach].sort((a, b) => b[1] - a[1]).map(([id, v]) => `${nameOf(id)} ${signed(v)}`).join(", ")}) (rule 3)`); continue; }
+    const col = [...sp.col].filter(([, v]) => v >= 0.05).map(([id, v]) => `${nameOf(id)} ${signed(v)}`);
+    notes.push(`${sp.out} Out: his ${r1(sp.total)} minutes ${col.length ? `go down his ${sp.pos} column (${col.join(", ")})` : sp.pos ? `find nobody healthy under 36 in his ${sp.pos} column` : "have no column on our chart"}${sp.wide >= 0.05 ? `; ${r1(sp.wide)} spread team-wide by the predictor's shares` : ""} (rule 3)`);
+  }
+  if (P.unplaced?.length) notes.push(`${P.unplaced.length} Out ${P.unplaced.length === 1 ? "man has" : "men have"} no place on our depth chart, so ${P.unplaced.length === 1 ? "his minutes go" : "their minutes go"} team-wide by the predictor's shares: ${P.unplaced.join(", ")}`);
+  const lack = [...starts.values()].filter((x) => x.s.source === "chart").map((x) => `${x.m.name} (chart ${r1(x.s.v)})`);
+  if (lack.length) notes.push(`No box-score games for the predictor, so the depth chart's usual is used: ${lack.join(", ")}`);
+  const thin = [...starts.values()].filter((x) => x.s.flag?.kind === "no_role_games").map((x) => `${x.m.name} ${r1(x.s.v)}`);
+  if (thin.length) notes.push(`No games for this team this season and no depth chart usual, so the predictor's figure stands, to check: ${thin.join(", ")}`);
+  const none = [...starts.values()].filter((x) => x.s.source === "none").map((x) => x.m.name);
+  if (none.length) notes.push(`No figure of ours, so the team is fitted to 240 without ${none.length === 1 ? "him" : "them"} and its total is not worked: ${none.join(", ")}`);
+  if (F.raised) notes.push(`The caps could not hold 240, so they rose to 48 for this team: ${[...starts.values()].filter((x) => (F.fit.get(x.m.id) ?? 0) > x.cap + 0.05).map((x) => `${x.m.name} ${r1(F.fit.get(x.m.id))}`).join(", ")}`);
+  if (F.short >= 0.05) notes.push(`This team is short of 240 by ${r1(F.short)}: nobody can take more under the caps`);
+  return notes;
+}
+
+/** A man's predictor key for an Out man's chart key (rule 3): board men by DraftKings id, off-board men ("out:<name key>") by name against the Out list. outs: [{ lid, name, name_key, key }];
+ *  name_key is the server's (tier-core.js), as this module runs in the browser too and never loads server/lib (code review of 12-04). An Out man with none has no column: his minutes go team-wide, named. */
+export function outKeys(outs, keyOfId) {
+  const byName = new Map(outs.filter((o) => o.key && o.name_key).map((o) => [`out:${o.name_key}`, o.key]));
+  return (k) => (String(k).startsWith("out:") ? byName.get(k) ?? null : keyOfId(k));
+}

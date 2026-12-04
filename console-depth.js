@@ -4,7 +4,7 @@
 // mark he made. A side column holds the team total, the notes and which minutes feed the optimizer. Pure strings, tested in node.
 import { oursUse } from "./console-ours.js";import { footNotes, isWarning } from "./foot-notes.js";
 import { valuePer1k } from "./figures.js";
-import { recentOf, RECENT_GAMES } from "./tiers.js";
+import { recentOf, RECENT_GAMES } from "./minutes-plan.js";
 import { esc, logo, nameOpen, consoleNameOpen, mrChip } from "./board-util.js";
 import { calc, outPinsNote } from "./console-model.js";
 import { stepHtml, wholeText } from "./min-step.js";
@@ -63,10 +63,10 @@ export function shortBasis(l) {
     starts: () => `Starts avg ${v}${g}`, blend: () => `Blend ${v}${g}`, paired: () => `${poss(lastName(l.name))} starts (${l.pos}) ${v}`, median: () => `Team starter avg ${v}`, spot: () => `Bench ${l.spot}: ${v}`, off_chart: () => `Off chart: ${v}`,
     own: () => `${l.returning ? "Returning" : ROLE_SHORT[l.role] ?? "Own"} avg ${v}${g}`, chart: () => `Chart usual ${v}`, twogun: () => (v === null ? "TwoGun: none" : `TwoGun ${v}`), override: () => `Your usual ${v}`,
     ov_minutes: () => `Your override ${v}`, typed: () => "Yours", none: () => "No figure", std: () => `B+ standard ${v}`, // std: Q14's standard Bench+ figure (tiers.js stdFigure)
-    ratio: () => `${ROLE_SHORT[l.role] ?? "Own"} by league ratio ${v}${g}`, // role-figures.js: under 5 games in the role, all his games moved by the league's ratio (12-01)
+    predictor: () => `Predicted ${v}`, // minutes-plan.js (12-04): the predictor's figure, then the rules
   }[l.kind];
   if (!words) return null;
-  const delta = [l.bench_floor > 0 ? `floor ${f1(l.bench_floor)} off the bench` : "", l.fill > 0 ? `+${f1(l.fill)} fill` : "", l.trim > 0 ? `${MINUS}${f1(l.trim)} trim` : "", l.capped > 0 ? `${MINUS}${f1(l.capped)} cap` : ""].filter(Boolean).join(" ");
+  const delta = [l.out >= 0.05 ? `(+${f1(l.out)} from Out)` : "", l.fit >= 0.05 ? `+${f1(l.fit)} fit` : l.fit <= -0.05 ? `${MINUS}${f1(-l.fit)} fit` : ""].filter(Boolean).join(" ");
   return { text: words(), delta: l.kind === "typed" ? "" : delta, ceil: l.ceil_words ?? "" }; // Adam 3:03 PM 11-18: his ceiling and its basis, said in the row's tooltip
 }
 

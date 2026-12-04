@@ -29,15 +29,15 @@ export function roleKey(tier, up) {
 }
 
 const WORDS = { s: "usual starter", sn: "new in the five", down: "usual starter on the bench", bp: "Bench+", b: "plain bench", oor: "out of the rotation" };
-/** A man with real games for this team: not carried from another team or filled from last season alone (minutes-predictor.js carryTraded, last-prior.js lastEntry). Pure. */
-const ownHere = (m) => Boolean(m) && !m.carried && m.last?.k !== null && (m.games ?? 0) > 0;
+/** A man with real games for this team: not carried from another team (minutes-predictor.js carryTraded). Pure. */
+const ownHere = (m) => Boolean(m) && !m.carried && (m.games ?? 0) > 0;
 
 /**
  * Each healthy man's role tonight: Map id -> { tier, spot, usual, up, key }. profile: the team's profile (byId with pref, games, roleN, benchN and benchAvg (his real games off the bench here and
  * their plain mean), benched, carried, last; usual); five: Set of ids; healthy: ids playing; team: ids on the team tonight (healthy and Out); cfg: ROLE_LEARN's shape. A man without real games here
  * has no role (not in the map) and holds no bench spot. Pure.
  */
-export function roleGroups(profile, { five, healthy, team = healthy }, cfg = ROLE_LEARN) {
+export function roleGroups(profile, { five, healthy, team = healthy, force = null }, cfg = ROLE_LEARN) { // force: Map id -> "bp" | "b", his Bench+ or Bench mark on a man off the five (the board's rule 2)
   const out = new Map(), mine = (id) => ownHere(profile.byId.get(id)), pref = (id) => profile.byId.get(id).pref;
   const byPref = (ids) => [...ids].sort((a, b) => pref(b) - pref(a) || (a < b ? -1 : 1));
   const notUsual = (id) => mine(id) && !profile.usual.has(id);
@@ -48,7 +48,9 @@ export function roleGroups(profile, { five, healthy, team = healthy }, cfg = ROL
     const benchN = m.benchN ?? m.roleN?.b ?? 0;
     let tier;
     if (five.has(id)) tier = profile.usual.has(id) ? "s" : "sn";
+    else if (force?.get(id) === "bp") tier = "bp";
     else if (profile.usual.has(id)) tier = "down";
+    else if (force?.get(id) === "b") tier = (m.benched ?? 0) / (m.games + (m.benched ?? 0)) > cfg.oor ? "oor" : "b";
     else if (benchN >= BENCH_PLUS_MIN_GAMES && (m.benchAvg ?? m.roleMean?.b ?? 0) >= BENCH_PLUS_MEAN) tier = "bp";
     else if ((m.benched ?? 0) / (m.games + (m.benched ?? 0)) > cfg.oor) tier = "oor";
     else tier = "b";

@@ -3,17 +3,14 @@
 //  1. projection_math: a playing man's projection = effectiveProjection(minutes x the engine's DK/min (ours.rate), no typed number, his bump steps), within PROJ_TOL. Exempt only a number typed on the board:
 //     in overrides.proj and in neither auto.proj nor auto.pin (the test hisNumbers uses in overrides.js). A bump is checked, never exempt. A file with no auto flags is from before them: its stored figures are
 //     exempt but named "stored before the auto flags existed", never "typed by you".
-//  2. minutes_ceiling: the engine's minutes are no higher than his role ceiling (ours.ceiling, structured, from tiers.js). The Out men's pot is NEVER allowed past it: tiers.js shareOut gives each man
-//     room = ceiling - figure - already added, so what nobody can take is left unassigned. Exempt only typed minutes (marks.minutes by "you", undo true) and a standing minutes override in use (ours.standing_min);
-//     a look-back override line is checked.
+//  2. minutes_ceiling: the engine's minutes are no higher than his cap (ours.ceiling: minutes-plan.js, rule 4 of RULES.md R23: 36, his own starter mean above it, a restriction or his cap override).
+//     A man on a team whose caps rose to 48 to reach 240 (the plan's "rose to 48" note) is checked against that raised cap (ours.raised_ceiling) instead; when he is above his usual cap he is
+//     counted and named as left out of it (G62). Exempt only typed minutes (marks.minutes by "you", undo true) and a standing minutes override in use (ours.standing_min).
 //  3. stored_override: a number a send wrote (listed in auto.proj / auto.min) must equal what the engine computes now; Adam's own number passes. A man Out has his stored minutes set aside, said.
 //  4. hidden_by_lower_source / conflict: board-check-sources.js.
 //  5. team_240: each team's playing minutes, as shown, add to TEAM_MINUTES within TEAM_TOL. A team off only by his own marks (the Console's "Without your marks" total is within TEAM_TOL) is exempt, named with what they add (Adam 10:16 AM 12-04); marksOf supplies it (board-check-marks.js).
-//  6. Adam 9:29 AM 12-02 (minutes by role): the shown minutes against the role rules, after the blend: bench_above_starter (rule R15: no plain bench man above the team's lowest
-//     starter by minutes added on top of his own role figure, ours.role_check.own; his own figure may put him there, Adam 11:41 AM 12-02), start_cap (a benched man with starts never above his own starter figure) and role_floor (every man at or above his role floor: a man moved into the five's
-//     starter figure, a moved plain bench man's spot figure or a put-back man's bar; no floor for a man in his own role since Adam's yes to Q26, 8:53 PM 12-02), the last two from ours.role_check (minutes-blend.js roleBreaches). Exempt, named: minutes typed by you and a standing minutes override of yours (R15's own exception), and a plain bench
-//     man our engine itself had above its lowest starter (its team note names him). A view saved at a tip before Adam dropped the Out floor (12:44 PM 12-03) may carry role_check.lifted or .gave: those
-//     men stay exempt as they were. A man with no role_check (a view saved before 12-02) is counted not checked (G62).
+//  The role checks of 12-02 (bench_above_starter, start_cap, role_floor) went with the tier engine and rule R15 (retired 12-04, the minutes rebuild: the predictor plus RULES.md R20-R24 set no role
+//  floor or bench order), so nothing of the plan is judged against them.
 import { isNum, round2 } from "../board/figures.js";
 import { effectiveProjection, PROJ_TOL, MIN_TOL } from "./overrides.js";
 import { marksOrNone } from "./mode-marks.js";
@@ -22,7 +19,7 @@ import { checkHiddenByLowerSource } from "./board-check-sources.js";
 export { PROJ_TOL, MIN_TOL }; // one copy, in overrides.js (the board's own stale test uses them too)
 export const TEAM_MINUTES = 240; // regulation; overtime is never counted (the engine's box minutes are overtime-scaled to 240)
 export const TEAM_TOL = 5; // the engine lands within 0.02 of 240 unless nobody can take the pot; 5 minutes (about 2%) leaves room for a typed whole-minute number and still catches a missing starter (about 20)
-export const CHECKS = ["projection_math", "minutes_ceiling", "stored_override", "hidden_by_lower_source", "team_240", "bench_above_starter", "start_cap", "role_floor"];
+export const CHECKS = ["projection_math", "minutes_ceiling", "stored_override", "hidden_by_lower_source", "team_240"];
 
 const has = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
 const f1 = (v) => (Math.round(v * 10) / 10).toFixed(1);
@@ -67,8 +64,14 @@ function checkCeiling(players, c) {
     if (!ours || ours.playing === false || !isNum(ours.minutes)) continue; // no minutes: check 1 counts him
     if (ours.marks?.minutes?.by === "you" && ours.marks.minutes.undo === true) { ex.add("minutes_ceiling", "minutes typed by you", p.name); continue; }
     if (ours.standing_min === true) { ex.add("minutes_ceiling", "a standing minutes override of yours is in use", p.name); continue; }
-    if (!isNum(ours.ceiling)) { un.add("minutes_ceiling", "no role ceiling is on file for him (a man with no games in his role, or a view saved before ceilings were kept)", p.name); continue; }
-    if (ours.minutes > ours.ceiling + MIN_TOL) bad.push(fail("minutes_ceiling", p, ours.minutes, ours.ceiling, `${p.name} has ${f1(ours.minutes)} minutes, above his role ceiling of ${f1(ours.ceiling)} (${ours.tier ?? "no tier"})`));
+    if (!isNum(ours.ceiling)) { un.add("minutes_ceiling", "no minutes cap is on file for him (a view saved before caps were kept)", p.name); continue; }
+    if (ours.minutes <= ours.ceiling + MIN_TOL) continue;
+    if (isNum(ours.raised_ceiling)) { // his team's caps rose to 48 to reach 240 (the plan's note): judged against the raised cap, named (G62)
+      if (ours.minutes > ours.raised_ceiling + MIN_TOL) bad.push(fail("minutes_ceiling", p, ours.minutes, ours.raised_ceiling, `${p.name} has ${f1(ours.minutes)} minutes, above his raised cap of ${f1(ours.raised_ceiling)} (his team's caps rose to reach 240)`));
+      else ex.add("minutes_ceiling", "his team's caps rose to 48 to reach 240 (said in the team's notes), so he is checked against the raised cap", `${p.name} (${p.team})`);
+      continue;
+    }
+    bad.push(fail("minutes_ceiling", p, ours.minutes, ours.ceiling, `${p.name} has ${f1(ours.minutes)} minutes, above his cap of ${f1(ours.ceiling)} (${ours.tier ?? "no tier"})`));
   }
 }
 
@@ -128,32 +131,6 @@ function checkTeams(players, slate, c) {
     if (v.kind === "exempt") { c.ex.add("team_240", v.line); continue; } // the line names the team: "1 left out of team 240: CHI: your marks add +7.6 minutes (...)"
     if (v.kind === "unknown") { c.un.add("team_240", v.why); continue; }
     c.bad.push({ check: "team_240", dk_id: null, name: null, team, shown: round2(t.sum), expected: TEAM_MINUTES, why: `${team}'s playing men add to ${f1(t.sum)} minutes, not ${TEAM_MINUTES} (allowed: within ${TEAM_TOL})` });
-  }
-}
-
-const TYPED_WHY = "minutes typed by you or a standing minutes override of yours (rule R15's own exception)";
-/** Check 6 (Adam 9:29 AM 12-02): the shown minutes against the role rules, per team; a breach on a man with his own typed or standing minutes is exempt, named. */
-function checkRoles(players, c) {
-  const { bad, un, ex } = c, teams = new Map(), own = (o) => (o.marks?.minutes?.by === "you" && o.marks.minutes.undo === true) || o.standing_min === true;
-  for (const p of players) if (p.ours && p.ours.playing !== false && isNum(p.ours.minutes)) teams.set(p.team, [...(teams.get(p.team) ?? []), p]); // no minutes: check 1 counts him
-  const breach = (check, p, shown, expected, why) => (own(p.ours) ? ex.add(check, TYPED_WHY, p.name) : bad.push(fail(check, p, shown, expected, why)));
-  for (const men of teams.values()) {
-    const starters = men.filter((p) => p.ours.tier === "starter" && !own(p.ours)), low = starters.length ? starters.reduce((a, p) => (p.ours.minutes < a.ours.minutes ? p : a)) : null;
-    for (const p of men) {
-      const o = p.ours, rc = o.role_check;
-      // Adam 11:41 AM 12-02 (R15 read again): his own role figure (rc.own, before the fill) may put him above the lowest starter; only minutes added on top of it fail
-      const ownFig = isNum(rc?.own) ? rc.own : null;
-      if (o.tier === "bench" && low && o.minutes > low.ours.minutes + MIN_TOL && ownFig !== null && o.minutes <= ownFig + MIN_TOL) ex.add("bench_above_starter", "his own role figure puts him above the lowest starter (Adam 11:41 AM 12-02: R15 holds only the minutes added on top)", p.name);
-      else if (o.tier === "bench" && low && o.minutes > low.ours.minutes + MIN_TOL) {
-        if (rc?.lifted === true && !own(o)) ex.add("bench_above_starter", "the Out floor lifted him to his figure with a recent Out man playing (Adam's no-loss rule), named in the team's notes", p.name);
-        else if (rc?.engine_above_low === true && !own(o)) ex.add("bench_above_starter", "our engine's own figure for him was already above its lowest starter's (240 could not be reached otherwise, or his own figure was), named in the team's notes", p.name);
-        else breach("bench_above_starter", p, o.minutes, Math.max(low.ours.minutes, ownFig ?? -Infinity), `${f1(o.minutes)} min on the plain bench, over his team's lowest starter (${low.name} ${f1(low.ours.minutes)}${ownFig !== null ? `) and his own role figure (${f1(ownFig)}` : ""}; rule R15)`);
-      }
-      if (!rc) { un.add("role_floor", "no role check is on file for him (a view saved before the role checks of 12-02), so his start cap and role floor are not checked", p.name); continue; }
-      if (isNum(rc.start_cap) && o.minutes > rc.start_cap + MIN_TOL) breach("start_cap", p, o.minutes, rc.start_cap, `${f1(o.minutes)} min on the bench, over his starter figure ${f1(rc.start_cap)}`);
-      if (isNum(rc.floor) && o.minutes < rc.floor - MIN_TOL && rc.gave === true) ex.add("role_floor", "gave to the Out floor below his new spot's figure (the lead's ruling of 12-02: Adam's rule first, no healthy teammate loses minutes when a man goes Out), named in the team's notes", p.name);
-      else if (isNum(rc.floor) && o.minutes < rc.floor - MIN_TOL) breach("role_floor", p, o.minutes, rc.floor, `${f1(o.minutes)} min, under his ${isNum(rc.put_in_bar) && Math.abs(rc.floor - rc.put_in_bar) < 0.01 ? "put-back bar" : o.tier === "starter" ? "starter figure" : o.tier === "bench" ? "bench spot's" : "role floor"} ${f1(rc.floor)}`); // Q26 (12-02): a moved-in starter's figure, a moved bench man's spot, or the put-back bar
-    }
   }
 }
 
@@ -218,7 +195,6 @@ export function checkBoard({ slate, overrides = null, overridesProblem = null, l
   } else {
     checkProjection(players, c);
     checkCeiling(players, c);
-    checkRoles(players, c); // Adam 9:29 AM 12-02: under TwoGun's minutes the role rules have nothing of ours to judge; the minutes_ceiling line above already says so
   }
   checkStored(players, c);
   if (resend) checkResend(players, c, resend);

@@ -5,7 +5,7 @@
 // { key, pos, after, before, at } puts the man in column `pos` directly below `after` (null: at the top) or, when `after` is not in that column, directly above `before` (null: at the bottom). His
 // moves are standing (they carry to later nights) and win over every source; only his newest move per man is kept (addMove), so the list never grows past the team's men.
 // Bench order (Adam 2:14 PM): Bench+ men first, then every 2nd, then every 3rd and below, ties broken by a blend of last 10 and season minutes a game (Adam 11:40 AM 11-18, bench-blend.js); men with no position after them.
-import { ordinal } from "./team-fill.js";
+const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
 
 export const POSITIONS = ["PG", "SG", "SF", "PF", "C"];
 /** A position source's label in plain words: "ESPN", "Lineups.com", "Basketball-Reference" (Adam 5:17 PM 12-03: no file names or URLs in a note he reads). */

@@ -109,6 +109,3 @@ export const fiveIsSet = (team) => oursUse(team).ok || chartUse(team).ok;
 
 /** Whether the roles come from the engine: it has inputs and Ours feeds the optimizer. With the TwoGun source the roles come from console-roles.js resolveFromChart (the engine's five where the team has its inputs, the chart's otherwise), so a confirmed new starter can still be flipped and sent (news-apply). */
 export const rolesFromEngine = (team) => oursUse(team).ok && sourceOf(team) !== "twogun";
-
-/** The roles of a scenario from the engine: { id: "starter" | "bench_plus" | "bench" | "oor" | "out" }. */
-export const tierRoles = (team, outSet, flips) => tierScenario(team, outSet, flips, {}, true).roles;
