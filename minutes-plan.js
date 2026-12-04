@@ -90,7 +90,7 @@ function runGaps(pred, notes, on, five, nameOf) {
   const conf = pred.confirmed_five ?? null, mine = (keys) => (keys ?? []).filter((k) => on.has(k)).map(nameOf);
   return { ...(pred.gaps ?? {}), pos_missing: notes?.posMissing ?? 0, cap_raised: notes?.capUsed ?? null,
     five: !conf ? "guess" : conf.length === five.size && conf.every((id) => five.has(id)) ? "confirmed" : "not the confirmed five", chart_moved: mine(notes?.chartMoved),
-    ...(notes?.roleMoved?.length ? { role_moved: mine(notes.roleMoved) } : {}) };
+    ...(notes?.roleMoved?.length ? { role_moved: mine(notes.roleMoved) } : {}), ...(notes?.unrotated?.length ? { unrotated: notes.unrotated.map(nameOf) } : {}) }; // R22's degrade (G62)
 }
 
 /** The TwoGun-far-lower flag (Adam 2:00 PM 11-17): a warning on his row, both figures shown, ours stands. */

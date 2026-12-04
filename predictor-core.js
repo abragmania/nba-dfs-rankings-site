@@ -175,7 +175,7 @@ export function projectTeam(profile0, { starters = [], out = new Set(), roster =
   // a carried man (traded or signed, minutes-predictor.js carryTraded) Out is no absence his new teammates' games hold: never in the usual rotation here (code review 11-27, item 1)
   const ctx = { outs: roster.filter((id) => out.has(id) && profile.byId.has(id) && !profile.byId.get(id).carried).map((id) => ({ id, own: own(id, profile.usual.has(id)) })), pos, overlap: posOverlap };
   const takes = takersOf({ healthy, base, profile, alloc, five, ctx, oor: chart?.oor ?? null }); // R22: only the rotation takes an Out man's minutes
-  const extra = outShares(profile, { healthy, out, roster, base, pos, useChart, chart, chartPrior, alloc, own, outSplit, takes });
+  const { extra, unrotated } = outShares(profile, { healthy, out, roster, base, pos, useChart, chart, chartPrior, alloc, own, outSplit, takes });
   const posMissing = pos.size ? [...healthy, ...roster.filter((id) => out.has(id) && profile.byId.has(id))].filter((id) => !pos.has(id)) : [];
   const items = healthy.map((id) => ({ id, min: base.get(id) + extra.get(id), own: base.get(id), cap: Math.max(profile.byId.get(id)?.ceiling ?? 0, few.get(id)?.v ?? 0) })); // his cap in the fit: his ceiling (topQuarterMean), 0 with no games here; never under his R25 figure
   const holds = (f) => [...f.values()].reduce((s, x) => s + x, 0) >= TEAM_MIN - 1e-6;
@@ -201,31 +201,33 @@ export function projectTeam(profile0, { starters = [], out = new Set(), roster =
   const diff = Math.round((TEAM_MIN - rows.reduce((s, r) => s + r.min, 0)) * 1000) / 1000;
   const top = rows.filter((r) => r.min > 0).sort((a, b) => b.min - a.min).find((r) => r.min + diff <= MAX_MIN);
   if (top && diff) top.min = Math.round((top.min + diff) * 1000) / 1000;
-  rows.notes = { posMissing, ceilingsShort: short !== null, capUsed: short, fewGames: few.size, chartOor: oorIds.size, chartOorIds: [...oorIds],
+  rows.notes = { posMissing, ceilingsShort: short !== null, capUsed: short, fewGames: few.size, chartOor: oorIds.size, chartOorIds: [...oorIds], unrotatedIds: unrotated,
     ...(groups ? { roleMoved: rl.moved.size, roleMovedIds: [...rl.moved.keys()], roleTable: Boolean(profile.roleBias) } : {}), // the role input, only when on: the men it moved (predictor-role.js)
     ...(alloc ? { rotation: a.size, deepBench: a.deep.size, deepPot: Math.round(a.pot * 10) / 10 } : {}) };
   return rows;
 }
 
-// The Out men's minutes split across the healthy men (splitOut): Map id -> minutes. The lean goes to the depth chart's backup when the chart prior names one (the pecking order's lean, cut 12-04).
+// The Out men's minutes split across the healthy men (splitOut): { extra: Map id -> minutes, unrotated: the Out men (ids) whose minutes no rotation man could take, split as the coach has, deep
+// bench included (rotationOnly's degrade, named in the team's notes, G62) }. The lean goes to the depth chart's backup when the chart prior names one (the pecking order's lean, cut 12-04).
 function outShares(profile, { healthy, out, roster, base, pos, useChart, chart, chartPrior, alloc, own, outSplit = null, takes = () => true }) {
-  const extra = new Map(healthy.map((id) => [id, 0]));
+  const extra = new Map(healthy.map((id) => [id, 0])), unrotated = [];
   const outKnown = roster.filter((id) => out.has(id) && profile.byId.has(id) && !profile.byId.get(id).carried); // a carried man's old-team minutes are none of this team's to split (code review 11-27, item 1)
   for (const u of outKnown) {
     const chartUp = useChart ? chart.backup?.get(u) ?? null : null, lean = chartUp !== null ? chartPrior.backup ?? 0 : 0;
     const full = alloc && !profile.usual.has(u) ? own(u, false) : null;
-    const share0 = rotationOnly(splitOut(profile, u, healthy, base, pos, chartUp, lean, full), healthy, takes);
+    const { share: share0, degraded } = rotationOnly(splitOut(profile, u, healthy, base, pos, chartUp, lean, full), healthy, takes);
+    if (degraded) unrotated.push(u);
     const share = outSplit ? outSplit(u, healthy, share0, (j) => base.get(j) + extra.get(j)) : share0; // the board's rule 3 (minutes-plan.js): the coach's split as is, or down his column in these proportions
     healthy.forEach((j, i) => extra.set(j, extra.get(j) + share[i]));
   }
-  return extra;
+  return { extra, unrotated };
 }
 
 /** R22 (Adam 4:20 PM 12-04): one Out man's split (share, per healthy man) kept only for the men who take it (takes(id)), in the coach's proportions among them, the same total; with none of them
- *  given anything the split stays as it was (degrade, never drop the minutes). Pure. */
+ *  given anything the split stays as it was (degrade, never drop the minutes) and degraded is true, so the team's notes say so (G62). Returns { share, degraded }. Pure. */
 export function rotationOnly(share, healthy, takes) {
   const total = share.reduce((s, x) => s + x, 0), kept = healthy.map((id, i) => (takes(id) ? share[i] : 0)), k = kept.reduce((s, x) => s + x, 0);
-  return k > 1e-9 ? kept.map((x) => (x * total) / k) : share;
+  return k > 1e-9 ? { share: kept.map((x) => (x * total) / k), degraded: false } : { share, degraded: total > 1e-9 };
 }
 
 // The allocation's words for his why line (G62): deep bench and its pot, a deep man risen into an Out man's place, a bench man's games sat counted; "" with the allocation off.
@@ -263,6 +265,7 @@ export function predictTeamMinutes(profile, { men, five, out, pos = new Map(), p
   return { byKey: new Map(men.map((m) => [m.key, { minutes: byId.get(m.id).min, why: byId.get(m.id).why }])),
     notes: { posMissing: rows.notes.posMissing.length, ceilingsShort: rows.notes.ceilingsShort, capUsed: rows.notes.capUsed ?? null, chartOor: rows.notes.chartOor ?? 0,
       chartMoved: men.filter((m) => (rows.notes.chartOorIds ?? []).includes(m.id)).map((m) => m.key),
+      unrotated: men.filter((m) => (rows.notes.unrotatedIds ?? []).includes(m.id)).map((m) => m.key), // R22's degrade: the Out men no rotation man could take (rotationOnly)
       ...(rows.notes.roleMovedIds ? { roleMoved: men.filter((m) => rows.notes.roleMovedIds.includes(m.id)).map((m) => m.key) } : {}) } }; // the men the role input moved (predictor-role.js), only when on
 }
 

@@ -24,6 +24,7 @@ export function gapNotes(gaps) {
   // the depth-chart prior and the lock five (Adam 10:06 AM 11-25)
   if (g.chart_problem) out.push(`the predictor has no depth chart for this team (${g.chart_problem}), so its lean from the chart is off`);
   if (g.chart_no_id?.length) out.push(`${menWord(g.chart_no_id.length)} on the depth chart ${has(g.chart_no_id.length)} no box-score id, so the predictor's lean from the chart cannot reach ${g.chart_no_id.length === 1 ? "him" : "them"}: ${g.chart_no_id.join(", ")}`);
+  for (const u of g.unrotated ?? []) out.push(`no rotation man could take ${u}'s minutes; they were split as his coach has split them, deep bench included`); // R22's degrade (G62; predictor-core.js rotationOnly)
   if (g.chart_moved?.length) out.push(`the predictor's figure for ${listWords(g.chart_moved)} lean${g.chart_moved.length === 1 ? "s" : ""} lower: the depth chart has ${g.chart_moved.length === 1 ? "him" : "them"} out of the rotation`);
   // the role input (server/board/predictor-role.js; Adam's yes to Q20, 11:54 AM 12-02; code review of 12-02, items 1 and 5): off for a learning that stopped, a table with nothing
   // learned yet, teams whose games it could not read, and the men it moved (G62); a table learned whole is said once, in the foot
