@@ -15,7 +15,7 @@ import { MINUTE_SOURCES, SOURCE_LABEL, defaultSourceOf } from "./depth-chart.js"
 import { syncWords } from "./console-auto.js";
 import { nameChip, outNote, stripHtml } from "./console-news.js";
 import { absenceRow } from "./absence-view.js";
-import { chartModel, chartHtml, sourcesNote } from "./console-chart.js";
+import { chartModel, chartHtml, sourcesNote, isSourceNote } from "./console-chart.js";
 import { pickChoices, pickLineHtml } from "./console-picks.js";
 
 export const TEAM_NAMES = {
@@ -197,9 +197,9 @@ export function disagreeNote(five, confirmed) {
   return `Starters: ${used.length === 1 ? `${used[0]}'s five` : `the five ${used.join(" and ")} agree on`} is used${differs.length ? `; ${differs.join(" and ")} differ${differs.length === 1 ? "s" : ""}` : ""}`;
 }
 /** The team's notes at the foot of its block (global rule: explanations go at the bottom). The last word is held to the line before it with a no-break space, so a lone "0" never wraps. */
-export const noteList = (notes) => {
+export const noteList = (notes, foot = []) => { // foot: the position-source notes (console-chart.js isSourceNote): never under the team, whatever their words, only at the page's foot (Adam 5:17 PM 12-03, G64; the pull dropdown's Notes keeps them, G62)
   const warn = notes.filter((n) => WARN_NOTE.test(n) || isWarning(n));
-  footNotes.set("Console", notes.filter((n) => !warn.includes(n)), warn); // only a warning stays under the team; every other note is the pull dropdown's Notes (Adam 12-01, G62)
+  footNotes.set("Console", [...notes.filter((n) => !warn.includes(n)), ...foot], warn); // only a warning stays under the team; every other note is the pull dropdown's Notes (Adam 12-01, G62)
   return warn.length ? `<section class="box"><ul class="notes">${warn.map((n) => `<li>${esc(n).replace(/ (\S+)$/, "&nbsp;$1")}</li>`).join("")}</ul></section>` : "";
 };
 /**
@@ -267,7 +267,8 @@ function teamBody(model, code, news, view = {}) {
   const outPins = outPinsNote(T, S); // his typed numbers on a man Tonight has Out: kept, not used (G62, round 2 item 3)
   if (outPins) notes.push(outPins);
   if (res.injured_note) notes.push(res.injured_note); // one note per team, added whole (G68)
-  if (cm) { for (const n of cm.notes) notes.push(n); const sn = sourcesNote(cm, view.when ?? (() => null)); if (sn) notes.push(sn); } // the chart's sources and what they could not place, at the foot (G64)
+  const footOnly = []; // the chart's position sources (what each read and what it could not place), at the page's foot and never under the team (G64, Adam 5:17 PM 12-03)
+  if (cm) { for (const n of cm.notes) (isSourceNote(n) ? footOnly : notes).push(n); const sn = sourcesNote(cm, view.when ?? (() => null)); if (sn) footOnly.push(sn); }
   const auto = calc(T, { ...S, pins: {} }, T.tonight).totals, picks = pickChoices(T, S); // whom each Starter mark of his replaces, one line under his row (console-picks.js)
   const typedAdd = (res.totals.min ?? 0) - (auto.min ?? 0);
   const main = `<section class="box"><h2>Starters <small>${starters.length} &middot; ${f1(sumMin(starters))} min</small></h2>${HEAD("Pos")}${starters.map((r) => manRow(code, r, T, S, marks[r.id], cpos(r), N, vr, off) + pickLineHtml(code, r.id, picks[r.id], { off })).join("") || `<div class="none">Nobody is starting. Mark five men S.</div>`}</section>
@@ -281,7 +282,7 @@ function teamBody(model, code, news, view = {}) {
 ${Math.abs(typedAdd) >= 0.05 ? `<div class="warn"><span>Your marks add</span><b>${typedAdd > 0 ? "+" : ""}${f1(typedAdd)}</b></div>` : ""}
 <div><span>Team projection</span><b>${f1(res.totals.proj) ?? "—"} pts</b></div></div>
 </section>
-${cm ? "" : outBox}${srcBox}${noteList(notes)}`;
+${cm ? "" : outBox}${srcBox}${noteList(notes, footOnly)}`;
   // the columns that carry an undo chip on this team widen for it (console.css .wrap.mk-*); every other team keeps them tight
   const chipCols = ["m", "d", "r", "out"].filter((k) => playing.some((r) => marks[r.id]?.[k])).map((k) => ` mk-${k === "out" ? "o" : k}`).join("");
   return { main, side, chipCols, marks: Object.keys(marks).length, starterIds: starters.map((r) => r.id) };

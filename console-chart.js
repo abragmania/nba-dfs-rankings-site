@@ -3,7 +3,7 @@
 // (console-tier.js pageChart: the payload's seed with his moves), so what it shows is what the minutes use, save the display-only move of a starter into a column with none (balanceFive). On the public site it is read-only (no handles, no bar). Pure strings, tested in node.
 import { esc } from "./board-util.js";
 import { pageChart, chartView } from "./console-tier.js";
-import { POSITIONS, depthPlaces, fillNote, shiftNote, tonightCols } from "./depth-cols.js";
+import { POSITIONS, depthPlaces, fillNote, shiftNote, tonightCols, shortSource, plainWhy } from "./depth-cols.js";
 
 const FILL_NOTE = /Our chart had no healthy man at /;
 
@@ -22,10 +22,10 @@ export function chartModel(T, S, rows) {
   if (!ch) return null;
   const { view, idOf } = chartView(team, ch, playing.map((r) => r.id));
   const byId = new Map(rows.map((r) => [r.id, r])), five = new Set(playing.filter((r) => r.role === "starter").map((r) => T.tier.men[r.id].key)), places = depthPlaces(view, five);
-  const names = playing.map((r) => r.p?.name ?? T.tier.men[r.id].name), short = (n) => (names.filter((x) => lastName(x) === lastName(n)).length > 1 ? n : lastName(n));
   const D = T.tier.depth, manOf = (k) => {
     const id = idOf.get(k), r = byId.get(id), name = r?.p?.name ?? T.tier.men[id]?.name ?? k;
-    return { id, key: k, name: short(name), full: name, min: r?.min ?? null, tag: places.get(k)?.tag ?? "", starter: five.has(k), bplus: r?.role === "bench_plus", words: D.votes?.[k]?.words ?? "no position source names him" };
+    return { id, key: k, name, full: name, // the chip shows his full name (Adam 5:19 PM 12-03: Jaren Jackson Jr. was not found as "Jackson")
+ min: r?.min ?? null, tag: places.get(k)?.tag ?? "", starter: five.has(k), bplus: r?.role === "bench_plus", words: D.votes?.[k]?.words ?? "no position source names him" };
   };
   const cols = POSITIONS.map((p) => { const men = view[p].map(manOf); return { pos: p, men, sum: men.reduce((s, m) => s + (isNum(m.min) ? m.min : 0), 0) }; });
   // the engine's bench spot, then the chart's own place (Bench+ first, then the 2nds, the 3rds; his place in the column), then name: never his minutes, so a typed number moves nobody (Adam 6:28 PM 11-18;
@@ -56,7 +56,7 @@ function healthyView(T, team, rows, idOf, manOf, D, view, five) {
   const man = (k) => {
     if (playingKeys.has(k)) return manOf(k);
     const r = outRow.get(k), full = r?.p?.name ?? nameOfKey.get(k) ?? D.names?.[k] ?? k;
-    return { id: null, key: k, name: lastName(full), full, min: null, tag: "OUT", starter: false, bplus: false, absent: true, words: r ? "Out tonight" : "Not on tonight's player list (out for the season, suspended or otherwise away)" };
+    return { id: null, key: k, name: full, full, min: null, tag: "OUT", starter: false, bplus: false, absent: true, words: r ? "Out tonight" : "Not on tonight's player list (out for the season, suspended or otherwise away)" };
   };
   // tonight's starter(s) of each column, straight from tonight's balanced view (balanceFive, the one copy of the rule: review of 11-18, finding 3), so both views always agree
   const starts = Object.fromEntries(POSITIONS.map((p) => [p, view[p].filter((k) => five.has(k))])), forOf = new Map(), full = (k) => man(k).full;
@@ -70,17 +70,23 @@ function healthyView(T, team, rows, idOf, manOf, D, view, five) {
     const men = [...head, ...starts[p].map((k) => ({ ...manOf(k), forName: forOf.get(k) ?? null })), ...hv[p].filter((k) => !tops.has(k) && k !== lead).map(man)];
     return { pos: p, men, sum: men.reduce((t, m) => t + (isNum(m.min) ? m.min : 0), 0) };
   });
-  const bare = rows.filter((r) => r.out && !keyOfId(r.id)).map((r) => { const full = r.p?.name ?? r.id; return { id: null, key: `out:${r.id}`, name: lastName(full), full, min: null, tag: "OUT", starter: false, bplus: false, absent: true, words: "Out tonight; no position source or minutes inputs name him" }; }); // an Out man the chart and the engine hold nothing on (out for the season): kept, under No position (G62)
+  const bare = rows.filter((r) => r.out && !keyOfId(r.id)).map((r) => { const full = r.p?.name ?? r.id; return { id: null, key: `out:${r.id}`, name: full, full, min: null, tag: "OUT", starter: false, bplus: false, absent: true, words: "Out tonight; no position source or minutes inputs name him" }; }); // an Out man the chart and the engine hold nothing on (out for the season): kept, under No position (G62)
   const none = [...hv.none.filter((k) => !tops.has(k)).map(man), ...bare];
   return { cols, none, absent: [...cols.flatMap((c) => c.men), ...none].filter((m) => m.absent).length };
 }
 
+/**
+ * What opens the man's player card from his chip (Adam 5:19 PM 12-03): the board's own click reads data-dk-id (a man on the board) or data-out-name and data-out-team (an Out-list man), board.js, so the
+ * chip opens the same card as a name in the Player list. A click only: a drag never fires one, so dragging still moves him and a plain click opens the card (and selects him for the bar).
+ */
+export const cardAttrs = (code, m) => (m.id != null && !String(m.id).startsWith("x-") ? ` data-dk-id="${esc(m.id)}"` : ` data-out-name="${esc(m.full)}" data-out-team="${esc(code)}"`);
+
 /** One chip. sel: the selected man's id; ro: read-only. */
 function chip(code, m, sel, ro) {
-  if (m.absent) return `<div class="dc dc-out dc-ro" data-dout="${esc(m.key)}" data-team="${esc(code)}" title="${esc(`${m.full}: ${m.words}. Shown on the healthy chart only; he is not in tonight's minutes`)}"><span class="dc-nn">${esc(m.name)}</span><span class="dc-tag">OUT</span><span class="dc-mm">out${m.normal ? ` <i class="dc-ns">starter</i>` : ""}</span></div>`;
+  if (m.absent) return `<div class="dc dc-out dc-ro"${cardAttrs(code, m)} data-dout="${esc(m.key)}" data-team="${esc(code)}" title="${esc(`${m.full}: ${m.words}. Shown on the healthy chart only; he is not in tonight's minutes`)}"><span class="dc-nn">${esc(m.name)}</span><span class="dc-tag">OUT</span><span class="dc-mm">out${m.normal ? ` <i class="dc-ns">starter</i>` : ""}</span></div>`;
   const cls = `dc${m.starter ? " dc-st" : ""}${m.id === sel ? " dc-sel" : ""}${ro ? " dc-ro" : ""}`; // every class here is dc-: the board's own .st, .sel and .on must not reach the chart
   const handle = ro ? "" : `<span class="dc-gr" aria-hidden="true">&#10303;</span>`;
-  return `<div class="${cls}"${ro ? "" : ` draggable="true" tabindex="0"`} data-dchip="${esc(m.id)}" data-team="${esc(code)}" title="${esc(`${m.full}: ${m.words}${ro ? "" : ". Drag him, or click him and use the bar below"}`)}">${handle}<span class="dc-nn">${esc(m.name)}</span><span class="dc-tag">${esc(m.tag)}</span><span class="dc-mm">${f1(m.min)} min${m.bplus ? ` <i class="dc-bp dc-on">B+</i>` : ""}</span>${m.forName ? `<span class="dc-for">for ${esc(lastName(m.forName))}</span>` : ""}</div>`;
+  return `<div class="${cls}"${ro ? "" : ` draggable="true" tabindex="0"`} ${cardAttrs(code, m)} data-dchip="${esc(m.id)}" data-team="${esc(code)}" title="${esc(`${m.full}: ${m.words}${ro ? ". Click for his card" : ". Click for his card, or drag him to move him"}`)}">${handle}<span class="dc-nn">${esc(m.name)}</span><span class="dc-tag">${esc(m.tag)}</span><span class="dc-mm">${f1(m.min)} min${m.bplus ? ` <i class="dc-bp dc-on">B+</i>` : ""}</span>${m.forName ? `<span class="dc-for">for ${esc(lastName(m.forName))}</span>` : ""}</div>`;
 }
 
 /** The selected man's bar: his name, up and down, his position and the Bench+ toggle (read-only: none). */
@@ -107,8 +113,11 @@ export function chartHtml(code, cm, { sel = null, ro = false, showInj = false, r
   return `<section class="box dchart"><h2>Depth chart <span class="dc-hr"><small>${roWhy ? esc(roWhy) : ro ? "our chart, as Adam set it" : inj ? "healthy chart: absent men greyed; switch off to drag" : "drag a man within or between columns; starter on top"}</small>${toggle}</span></h2><div class="dcols">${cols}</div>${none}${ro ? "" : selBar(code, cm, sel)}${order}</section>`;
 }
 
-/** The sources' line for the page's foot notes (G64: stamps at the foot): "Positions: ESPN depth chart 3:40 PM; Lineups.com depth chart not read (403 ...); ...". when: ISO -> short time. */
+/** The sources' line for the page's foot (G64: stamps at the foot), in plain words (Adam 5:17 PM 12-03): "Positions: ESPN read 3:40 PM; Lineups.com not read (refused, 403); Basketball-Reference read 3:41 PM". when: ISO -> short time. */
 export function sourcesNote(cm, when) {
   if (!cm?.sources?.length) return null;
-  return `Positions (never DraftKings'): ${cm.sources.map((s) => (s.state === "ok" ? `${s.label} ${s.carried ? `${s.day}` : when(s.fetched_at) ?? s.fetched_at}${s.stamp ? ` (its stamp ${when(s.stamp) ?? s.stamp})` : ""}${s.why ? ` [${s.why}]` : ""}` : `${s.label} not used (${s.why ?? "not read"})`)).join("; ")}`;
+  const noUrl = (t) => String(t).replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " ").trim();
+  return `Positions: ${cm.sources.map((s) => (s.state === "ok" ? `${shortSource(s.label)} ${s.carried ? `carried from ${s.day}` : `read ${when(s.fetched_at) ?? s.fetched_at}`}${s.stamp ? ` (page stamped ${when(s.stamp) ?? s.stamp})` : ""}${s.why && noUrl(s.why) ? ` (${noUrl(s.why)})` : ""}` : `${shortSource(s.label)} not read (${plainWhy(s.why)})`)).join("; ")}`;
 }
+/** Whether a chart note is a position-source note (the "<team> positions:" lines of depthNotes and the sources line): the Console keeps these at the foot, never under the team (G64). */
+export const isSourceNote = (n) => /^(?:\S+ positions: |Positions: )/.test(String(n));

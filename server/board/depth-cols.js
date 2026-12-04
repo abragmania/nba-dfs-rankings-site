@@ -8,6 +8,14 @@
 import { ordinal } from "./team-fill.js";
 
 export const POSITIONS = ["PG", "SG", "SF", "PF", "C"];
+/** A position source's label in plain words: "ESPN", "Lineups.com", "Basketball-Reference" (Adam 5:17 PM 12-03: no file names or URLs in a note he reads). */
+export const shortSource = (label) => String(label ?? "").replace(/ depth chart| per game/, "");
+/** Why a source was not read, in plain words (G62 keeps the reason): a refusal (401, 403, 429, 451) reads "refused, 403"; any URL is dropped. Pure. */
+export function plainWhy(why) {
+  const w = String(why ?? "not read").replace(/https?:\/\/\S+/g, "").replace(/tonight's read failed \((.*)\)/, "$1").replace(/\s+/g, " ").trim();
+  const st = /\b(401|403|429|451)\b/.exec(w);
+  return st ? `refused, ${st[1]}` : w || "not read";
+}
 export const MOVES_MAX = 80; // more moves than this on one team is refused (a team has at most about 20 men)
 const KEY = /^[a-z0-9-]{1,80}$/, ISO = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/;
 const isPlain = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
