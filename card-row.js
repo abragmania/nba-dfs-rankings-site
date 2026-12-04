@@ -5,7 +5,9 @@
 // A missing figure is the board's dash with a reason, never zero (RULES R1). Pure: no DOM, tested in node.
 import { esc, money, dec1, logo, statusBadge, restDot } from "./board-util.js";
 import { SALARY_CAP } from "./slots.js";
-import { outFor, OUT_WHY, UNKNOWN_WHY } from "./figures.js";
+import { outFor, OUT_WHY, UNKNOWN_WHY, valuePer1k } from "./figures.js";
+/** A man's Value as the Player list shows it: his row's value, else projection per $1,000 (figures.js valuePer1k, the one copy). */
+const valueOf = (p) => (typeof p.value === "number" ? p.value : valuePer1k(p.projection, p.salary));
 
 /** A lineup's totals from the slate's current figures; each is null when any man (or his figure) is missing (RULES R1). */
 export function totals(men) {
@@ -149,12 +151,13 @@ export function cardRowHtml({ slot, p, dash, colourOf = null, cls = "", attrs = 
   if (p === null || p.stale) {
     const gone = dash("this player is no longer on this slate");
     const id = p?.dk_id == null ? "" : `<small>DraftKings id ${esc(p.dk_id)}</small>`;
-    return row(" stale", "", `<span></span><div class="sn"><b>${p?.name ? `${esc(p.name)} · ${esc(note || "off the slate")}` : "Not on this slate"}</b>${id}</div>${ctlCell}${fig("ss", "Sal", gone)}${fig("sp", "Proj", gone)}${fig("so", "Own", gone)}`);
+    return row(" stale", "", `<span></span><div class="sn"><b>${p?.name ? `${esc(p.name)} · ${esc(note || "off the slate")}` : "Not on this slate"}</b>${id}</div>${ctlCell}${fig("ss", "Sal", gone)}${fig("sp", "Proj", gone)}${logoLead ? fig("sv", "Val", gone) : ""}${fig("so", "Own", gone)}`);
   }
   const matchup = p.oppText ? esc(p.oppText) : dash("no opponent in this slate file");
   return row(colourOf ? " tm" : "", teamAttr(p.team, colourOf), `${logo(p.team, "sm")}<div class="sn"><div class="sn1">${nameLink(p, "", shortName(p.name))}${out ? OUT_TAG : ""}${restDot(p)}${p.positions?.length ? `<span class="pos">${esc(p.positions.join("/"))}</span>` : ""}${statusBadge(p)}${chip}${stamp}</div><small>${esc(p.team)} ${matchup}${note ? ` · ${esc(note)}` : ""}</small></div>${ctlCell}`
     + fig("ss", "Sal", p.salary == null ? dash("no salary in this slate file") : money(p.salary))
     + fig("sp", "Proj", p.projection == null ? dash("no projection in this pull") : p.projection.toFixed(1))
+    + (logoLead ? fig("sv", "Val", valueOf(p) == null ? dash("no value in this pull") : valueOf(p).toFixed(2)) : "") // the Lineups card's Value (Adam 2:13 PM 12-04): shown on the phone and iPad only (phone.css), same figure and form as the Player list's Val
     + fig("so", "Own", p.proj_own == null ? dash("no projected ownership in this pull") : p.proj_own.toFixed(1) + "%"));
 }
 
