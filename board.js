@@ -134,9 +134,10 @@ function setConsole(open) {
   const q = new URLSearchParams(location.search);
   if (open) q.set("view", "console"); else q.delete("view");
   history.replaceState(null, "", `?${q}`);
-  if (open) { S.consolePull = pullOf(S.slate).key; scenarioConsole.show(S.name); } else { scenarioConsole.hide(); fixTableWidth(); }
+  let shown; if (open) { S.consolePull = pullOf(S.slate).key; shown = scenarioConsole.show(S.name); } else { scenarioConsole.hide(); fixTableWidth(); }
   renderTop();
   renderUpdLine();
+  return shown; // the card's Console button waits on it; show() never rejects
 }
 
 /** The page's two tabs: the player list (with the working lineup and Build) and the Lineups tab (the built and saved lineups). */
@@ -517,7 +518,7 @@ $("tbody").addEventListener("click", (e) => {
 
 // ---------- events ----------
 document.addEventListener("click", (e) => {
-  const t = e.target.closest("[data-sort],[data-tab],[data-game],[data-dk-id],[data-out-i],[data-out-name],[data-lock],[data-excl],[data-unpick],[data-chip],[data-view],[data-theme],[data-star],[data-reset],[data-edit],[data-unmark],[data-mrestore],[data-mstep],[data-fteam],[data-shade],[data-no],[data-nox],[data-noclear],[data-noretry],[data-pview],#ovReset,#clearF,#notesBtn,#lsBtn,#csBtn,#snBtn,#lgBtn,#outTog");
+  const t = e.target.closest("[data-sort],[data-tab],[data-game],[data-card-console],[data-dk-id],[data-out-i],[data-out-name],[data-lock],[data-excl],[data-unpick],[data-chip],[data-view],[data-theme],[data-star],[data-reset],[data-edit],[data-unmark],[data-mrestore],[data-mstep],[data-fteam],[data-shade],[data-no],[data-nox],[data-noclear],[data-noretry],[data-pview],#ovReset,#clearF,#notesBtn,#lsBtn,#csBtn,#snBtn,#lgBtn,#outTog");
   if (!t) { const l = $("notesList"); if (l && !e.target.closest(".notes")) l.hidden = true; return; }
   const d = t.dataset;
   if (actsOnMan(d)) dropSearch(); // lock, NO, exclude, star: the search box empties (Adam 11-14)
@@ -534,6 +535,7 @@ document.addEventListener("click", (e) => {
   else if (d.sort) { S.sort = S.sort.key === d.sort ? { key: d.sort, dir: -S.sort.dir } : { key: d.sort, dir: d.sort === "name" ? 1 : -1 }; renderHead(); renderRows(); }
   else if (d.tab) { S.tab = d.tab; renderTabs(); renderRows(); }
   else if (d.game) { S.game = S.game === d.game ? null : d.game; renderGames(); renderRows(); }
+  else if (d.cardConsole) { card.close(); if (scenarioTab.isOn()) setScenario(false); Promise.resolve(scenarioConsole.isOn() ? null : setConsole(true)).then(() => scenarioConsole.goTeam(d.cardConsole) || toast(`The Console holds no page for ${d.cardConsole} yet.`)); } // the card's Console button (L10, Adam 10:17 AM 12-04): the team bar's jump, console.js goTeam
   else if (d.dkId) { const man = S.byId.get(d.dkId); if (man) card.open(man); else toast("He is not in the slate on this page."); }
   else if (d.outName) { const on = S.players.find((p) => p.name === d.outName && p.team === d.outTeam); if (on) card.open(on); else toast("He is not on this slate."); }
   else if (d.no) toggleNo(d.no);

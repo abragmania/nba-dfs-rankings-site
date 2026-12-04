@@ -139,8 +139,8 @@ export const hasResettable = (p) => boardTyped(p);
 export const SORT_KEYS = ["name", ...Object.keys(FIG_COLS)];
 const CTL_HEAD = { star: "Star", lock: "Lock", no: "NO: builds in this mode leave him out", exclude: "Exclude" };
 const LIMIT_HEAD = {
-  min_pct: ["Min Exp %", "Min Exp %: the least share of the optimizer's lineups he must be in (type a percent in the box)"],
-  max_pct: ["Max Exp %", "Max Exp %: the most share of the optimizer's lineups he may be in (type a percent in the box)"],
+  min_pct: ["Min %","Min Exp %: the least share of the optimizer's lineups he must be in (type a percent in the box)"],
+  max_pct: ["Max %","Max Exp %: the most share of the optimizer's lineups he may be in (type a percent in the box)"],
 };
 
 /** The header row. sort: { key, dir }; headTitle(col) is a season-figure column's tooltip. */

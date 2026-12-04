@@ -44,7 +44,14 @@ export const starterChipHtml = (chip) => (chip ? `<span class="schip ${chip.stat
 /** His typed minutes a later role change set aside (typed-aside.js): a small restore button in the undo chip's place; its hover says what happened. Nothing when none is set aside. */
 export const asideChipHtml = (id, mark, off = null) => (mark?.aside ? `<button class="cundo" type="button" data-mrestore="${esc(id)}" title="${esc(off ?? `${mark.aside.words.charAt(0).toUpperCase()}${mark.aside.words.slice(1)}. Click to use it again`)}"${off ? " disabled" : ""}>&#8617;</button>` : "");
 /** An undo chip on a Min (m) or DK/m TON (d) cell: one click drops his typed number. off: his team's game has started (console-tipped.js startedWhy): disabled, the hover saying why. */
-export const undoChipHtml = (id, kind, mark, off = null) => (mark ? `<button class="cundo" type="button" data-unmark="${kind}" data-id="${esc(id)}" title="${esc(off ?? `Your typed ${kind === "m" ? "minutes" : "DK/min"}. ${liveText(kind, mark)}. Click to drop it`)}"${off ? " disabled" : ""}>&#8634;</button>` : "");
+/** The figure the chip goes back to (the engine's: mark.live), as the cell shows it: whole minutes, DK/min to two places; "" when there is none (Adam 5:25 PM 12-03: the chip says what it reverts to). */
+const revertFig = (kind, mark) => (typeof mark.live !== "number" ? "" : kind === "m" ? String(Math.round(mark.live)) : mark.live.toFixed(2));
+export const undoChipHtml = (id, kind, mark, off = null) => {
+  if (!mark) return "";
+  const fig = revertFig(kind, mark), what = kind === "m" ? "minutes" : "DK/min";
+  const hover = fig ? `Your typed ${what}; the engine has ${fig}. Click to go back` : `Your typed ${what}; the engine has no figure. Click to drop it`;
+  return `<button class="cundo" type="button" data-unmark="${kind}" data-id="${esc(id)}" title="${esc(off ?? hover)}"${off ? " disabled" : ""}>&#8634;</button>`; // arrow only (Adam 10:39 AM 12-04: no old figure on the cell); the figure is in the hover
+};
 
 /**
  * deps: { api, slate() -> the slate on show, console (boardView, setMark, dropMark, syncState), toast, pullAt() -> the pull's time text, onChange() (redraw rows),

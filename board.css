@@ -150,7 +150,7 @@ td.gp.val{font-weight:400;color:color-mix(in srgb,var(--tx) 72%,var(--mu))}
   .tabs button{padding:0.25rem 0.5rem}
   .search{width:8.625rem;padding:0.25rem 0.375rem}
   .cnt{margin-left:0;min-width:0}
-  #tbody td.lim,#thead th.lim{width:2.6875rem;min-width:3.875rem;padding:0 0.1875rem}
+  #tbody td.lim,#thead th.lim{width:2.5rem;min-width:3.25rem;padding:0 0.1875rem} /* L10: "Min %" / "Max %" headers, narrower so the table fits the pool at 1920 */
   #tbody .limb{width:2.3125rem;padding:0 0.1875rem}
 }
 .updline{margin:0.25rem 0 0.5rem;font-size:0.6875rem;color:var(--mu);text-align:right}

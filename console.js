@@ -459,6 +459,12 @@ export function createConsole({ el, api, toast, colourOf, onPlayers, onWork, new
     },
     hide() { c.on = false; el.hidden = true; },
     isOn: () => c.on,
+    /** The player card's Console button (L10): the page of one team, through the same jumpTeam the team bar's data-team-go runs. False when the console holds no model or no such team (the board says so). */
+    goTeam(code) {
+      if (!c.model?.TEAMS?.[code]) return false;
+      jumpTeam(c, code);
+      return true;
+    },
     /** The console's send line, idle once every send queued now has ended (console-auto.js): a build waits on it (board.js settled, review 11-21 F3). */
     idle: () => c.auto.idle(),
     /** An in-place pull refresh landed on the open page (board.js applyFresh: a new pull, position read or Ours minutes record moves the board's stamp), console open or not: the work loads if it has not
