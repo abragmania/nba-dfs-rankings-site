@@ -5,7 +5,7 @@
 import fs from "../../site/shim/fs.js";
 import path from "../../site/shim/path.js";
 import { dataDir } from "../../site/shim/log.js";
-import { FEATURES, FEATURE_SETS } from "./model-core.js";
+import { FEATURES, FEATURE_SETS, SOLO_FEATURES, SOLO_FALLBACK } from "./model-core.js";
 import { readPast } from "./past.js";
 
 export const FIT_FORMAT = 3; // 2: the model reads the optimal-lineup share and carries a fallback without it (the lead 12-02); 3: the field's average lineup spend (Adam 3:37 PM 12-02)
@@ -15,9 +15,10 @@ export const fitPath = (root = dataDir()) => path.join(root, "cache", "ownership
 /** One night's saved model input, so a refit computes only the nights it has not seen (tools/ownership_fit.mjs). */
 export const nightPath = (slate, root = dataDir()) => path.join(root, "cache", "ownership", "nights", `${slate}.json`);
 /** A board's optimal-lineup share as last worked out (server/ownership/refit.js writes it; the public site carries it baked inside the slate's fit file). */
-export const sharePath = (slate, root = dataDir()) => path.join(root, "cache", "ownership", "shares", `${slate}.json`);
+/** kind: "" for AB-Own%'s share (on TwoGun's projection), "solo" for AB-Own-Solo%'s (on ours, Adam 1:10 PM 12-03). */
+export const sharePath = (slate, root = dataDir(), kind = "") => path.join(root, "cache", "ownership", "shares", `${slate}${kind ? `.${kind}` : ""}.json`);
 /** The last failed share run's key and why, beside the share (never over it): code review 12-02. */
-export const failedPath = (slate, root = dataDir()) => path.join(root, "cache", "ownership", "shares", `${slate}.failed.json`);
+export const failedPath = (slate, root = dataDir(), kind = "") => path.join(root, "cache", "ownership", "shares", `${slate}${kind ? `.${kind}` : ""}.failed.json`);
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const numList = (v, n) => Array.isArray(v) && v.length === n && v.every(isNum);
@@ -39,8 +40,22 @@ export function checkFit(d) {
   if (!Number.isInteger(d.failed_count) || d.failed_count < 0) return { problem: "the fit file has no count of the nights it could not read" };
   // the field's average lineup spend over the fit's nights (constrain.js), or null when no contest export could be read (then only 800% and the position bounds are applied).
   // code review 12-02: a spend part that cannot be used never refuses the fit; the fit is read with no spend and the reason (spend_problem), which the foot shows
-  const why = spendProblem(d.spend);
-  return { fit: why ? { ...d, spend: null, spend_problem: why } : d };
+  const why = spendProblem(d.spend), solo = checkSolo(d.solo);
+  return { fit: { ...d, ...(why ? { spend: null, spend_problem: why } : {}), solo: solo.solo, ...(solo.problem ? { solo_problem: solo.problem } : {}) } };
+}
+
+/**
+ * AB-Own-Solo%'s part of the fit checked (Adam 1:10 PM 12-03): { solo } or { solo: null, problem }; a fit made before it has none (no problem: the column says it is not fitted yet).
+ * A part that cannot be used blanks only AB-Own-Solo%, never AB-Own%. Pure.
+ */
+export function checkSolo(s) {
+  if (s === undefined || s === null) return { solo: null };
+  if (typeof s?.problem === "string") return { solo: null, problem: s.problem }; // the fit could not make it (tools/ownership_fit.mjs), said as the fit said it
+  if (!s || typeof s !== "object" || !Array.isArray(s.features) || s.features.join(",") !== SOLO_FEATURES.join(",")) return { solo: null, problem: "AB-Own-Solo%'s fit was made for other inputs than the model reads now; it is made again when the next contest results land" };
+  if (!usableModel(s, SOLO_FEATURES.length)) return { solo: null, problem: "AB-Own-Solo%'s fit has no usable weights" };
+  const fb = s.fallback, fbOk = fb && Array.isArray(fb.features) && fb.features.join(",") === SOLO_FALLBACK.join(",") && usableModel(fb, SOLO_FALLBACK.length);
+  const range = Array.isArray(s.spend_range) && s.spend_range.length === 2 && s.spend_range.every(isNum) && s.spend_range[0] <= s.spend_range[1] ? s.spend_range : null;
+  return { solo: { ...s, fallback: fbOk ? fb : null, spend_range: range } };
 }
 
 /** Why a fit's spend part cannot be used, or null (null itself is fine: no export was read). The lead's guard 12-02 needs the graded range beside it. Pure. */
@@ -99,10 +114,10 @@ function readChecked(file, what, check) {
  * The board's optimal-lineup share as saved, and the last failed run's key and why (code review 12-02: a failed run is said where Adam looks): { share, failed } (either null), { none:
  * true } with neither file, or { problem } when the share file cannot be used. A failure note that cannot be read counts as none: the next run for those figures writes it again.
  */
-export function readShare(slate, root = dataDir()) {
-  const s = readChecked(sharePath(slate, root), "file", (d) => checkShare(d, slate));
+export function readShare(slate, root = dataDir(), kind = "") {
+  const s = readChecked(sharePath(slate, root, kind), "file", (d) => checkShare(d, slate));
   if (s?.problem) return { problem: s.problem };
-  const f = readChecked(failedPath(slate, root), "failure note", (d) => checkFailed(d, slate));
+  const f = readChecked(failedPath(slate, root, kind), "failure note", (d) => checkFailed(d, slate));
   const failed = f?.failed ?? null;
   return !s && !failed ? { none: true } : { share: s?.share ?? null, failed };
 }
@@ -123,11 +138,14 @@ export function bakedFit(slate, root = dataDir()) {
   const fit0 = publicFit(readFit(root));
   if (!fit0 || fit0.problem) return fit0;
   // his past (past.js), read here from the committed files as the app's board reads them, so the site reads the same table (server/ownership/board-own.js); a problem rides as itself
-  const fit = { ...fit0, past: readPast(slate, root) };
-  const s = readShare(slate, root);
-  if (s.none) return fit;
-  if (s.problem) return { ...fit, share: { problem: s.problem } };
-  return { ...fit, ...(s.share ? { share: s.share } : {}), ...(s.failed ? { share_failed: { format: SHARE_FORMAT, slate, key: s.failed.key, why: s.failed.why, retry: s.failed.retry, ...(s.failed.at ? { at: s.failed.at } : {}) } } : {}) };
+  // the two shares (AB-Own%'s and AB-Own-Solo%'s, Adam 1:10 PM 12-03), each as the app's board reads it: share / share_failed and solo_share / solo_share_failed
+  const shareOf = (kind, at) => {
+    const s = readShare(slate, root, kind);
+    if (s.none) return {};
+    if (s.problem) return { [at]: { problem: s.problem } };
+    return { ...(s.share ? { [at]: s.share } : {}), ...(s.failed ? { [`${at}_failed`]: { format: SHARE_FORMAT, slate, key: s.failed.key, why: s.failed.why, retry: s.failed.retry, ...(s.failed.at ? { at: s.failed.at } : {}) } } : {}) };
+  };
+  return { ...fit0, past: readPast(slate, root), ...shareOf("", "share"), ...shareOf("solo", "solo_share") };
 }
 
 /** The contest-results files the fit has not seen as they are now (new, or changed since), sorted; sigs and seen as refit.js standingsSigs gives them. A file gone since the fit is no reason to refit. Pure. */

@@ -60,6 +60,20 @@ export function outsideRange(implied, range) {
   return implied < range[0] || implied > range[1] ? { implied, min: range[0], max: range[1] } : null;
 }
 
+/**
+ * A held-out night's prediction moved to obey 800%, the field's spend and the position bounds (Adam 3:37 PM 12-02): the spend target is the training nights' mean measured spend, never
+ * the held-out night's. trainBlend: each training night's out-of-fold prediction, whose implied spends give the range the step runs inside (the lead's guard 12-02; live: the fit's).
+ * Returns { pred, info: { spend, converged, iters, bound } }; a step that does not settle keeps the prediction, said. Pure. (Moved here from tools/ownership_backtest.mjs 12-03.)
+ */
+export function constrainedFold(train, test, blend, trainBlend = null) {
+  const spends = train.map((n) => n.spend).filter((v) => typeof v === "number"), spend = spends.length ? spends.reduce((a, b) => a + b, 0) / spends.length : null;
+  const implied = trainBlend ? trainBlend.map((b, k) => impliedSpend(train[k].men, b)) : [], range = implied.length ? [Math.min(...implied), Math.max(...implied)] : null;
+  const outside = outsideRange(impliedSpend(test.men, blend), range);
+  if (outside) return { pred: blend, info: { spend: spend == null ? null : Math.round(spend), skipped: `implied ${Math.round(outside.implied)} outside ${Math.round(outside.min)}-${Math.round(outside.max)}`, converged: true, iters: 0, bound: [] } };
+  const c = constrainOwnership(test.men, blend, { spend });
+  return { pred: c.converged ? c.own : blend, info: { spend: spend == null ? null : Math.round(spend), converged: c.converged, iters: c.iters, bound: c.bound, before_spend: c.before.spend == null ? null : Math.round(c.before.spend) } };
+}
+
 /** The average lineup spend x implies over the men idx (each with a salary), in dollars: 8 slots x their ownership-weighted mean salary ($K). Pure. */
 const spendOf = (x, s, idx) => { const w = sumOf(x, idx); return w > 0 ? (8000 * idx.reduce((a, i) => a + x[i] * s[i], 0)) / w : null; };
 const sumOf = (x, idx) => idx.reduce((a, i) => a + x[i], 0);

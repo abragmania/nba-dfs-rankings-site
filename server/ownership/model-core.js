@@ -6,7 +6,7 @@
 // toward a prior (zero for the standalone model; TwoGun's own ownership, coefficient 1, for the correction model), its penalty chosen by an inner leave-one-night-out on the training
 // nights only. A man our feeds have Out at lock is predicted 0%. Every prediction is normalized to 800% with no man over 100%.
 import { nameKey, soleNear } from "../lib/names.js";
-import { EXTRA_FEATURES, extraFeatures } from "./features.js";
+import { EXTRA_FEATURES, extraFeatures, SOLO_EXTRA, soloFeatures } from "./features.js";
 
 export const TOTAL = 800; // 8 roster slots, each 100% of lineups
 export const CAP = 100;
@@ -16,13 +16,45 @@ export const CAP = 100;
 /** The inputs featureRow gives, in its order. */
 export const ROW_FEATURES = Object.freeze(["value", "proj", "salary", "implied", "value_x_games", "proj_x_games", "opt_share", "opt_log", "value_rank", "proj_rank",
   "pos_band_value_rank", "pos_band_value_gap", "pos_proj_rank", "pos_proj_gap", "pos_band_proj_rank", "pos_band_proj_gap"]);
-/** Every input a feature set may name: featureRow's, then the slot-scarcity and other inputs of features.js (Adam 9:30-9:31 AM 12-03). */
-export const ALL_FEATURES = Object.freeze([...ROW_FEATURES, ...EXTRA_FEATURES]);
+/** Every input a feature set may name: featureRow's, then the slot-scarcity and other inputs of features.js (Adam 9:30-9:31 AM 12-03), then AB-Own-Solo%'s (Adam 1:10 PM 12-03). */
+export const ALL_FEATURES = Object.freeze([...ROW_FEATURES, ...EXTRA_FEATURES, ...SOLO_EXTRA]);
 /**
  * The graded feature sets: base, the slate's own figures with no minutes input; field, base plus the optimal-lineup share and the ranks and gaps; scarcity, field plus the slot-scarcity
  * inputs by DraftKings slot, the value and salary bends, the punts and his past (features.js; Adam 9:30-9:31 AM 12-03, the lead 12-03).
  */
-export const FEATURE_SETS = Object.freeze({ base: Object.freeze(ROW_FEATURES.slice(0, 6)), field: ROW_FEATURES, scarcity: ALL_FEATURES });
+export const FEATURE_SETS = Object.freeze({ base: Object.freeze(ROW_FEATURES.slice(0, 6)), field: ROW_FEATURES, scarcity: Object.freeze([...ROW_FEATURES, ...EXTRA_FEATURES]) });
+/**
+ * AB-Own-Solo%'s input groups (Adam 1:10 PM 12-03, the six he named, then the optimal-lineup share and the recency and star inputs the lead asked to keep if they still help), each read
+ * on our own projection, with salary always in (SOLO_CORE). Graded alone and dropped from the whole by tools/ownership_backtest.mjs --solo.
+ */
+export const SOLO_GROUPS = Object.freeze({
+  raw: Object.freeze(["proj", "proj_x_games", "proj_rank", "slot_proj_rank", "proj_h3", "proj_h4", "proj_h5"]),
+  value: Object.freeze(["value", "value_x_games", "value_rank", "slot_value_rank", "value_h45", "value_h55", "value_h65", "sal_h4", "sal_h6", "sal_h8", "sal_h10", "punt_value"]),
+  scarcity: Object.freeze(["gap_PG", "gap_SG", "gap_SF", "gap_PF", "gap_C", "slot_gap", "slot_subs", "slot_flex", "pos_band_value_rank", "pos_band_value_gap", "pos_proj_rank", "pos_proj_gap", "pos_band_proj_rank", "pos_band_proj_gap"]),
+  game: Object.freeze(["implied", "game_total", "team_fav"]),
+  injury: Object.freeze(["inj_gain", "inj_outs", "inj_freed", "new_starter"]),
+  timing: Object.freeze(["inj_late", "inj_late_gain"]),
+  share: Object.freeze(["opt_share", "opt_log"]),
+  recency: Object.freeze(["recent_last", "recent_3"]),
+  star: Object.freeze(["star_avg", "avg_vs_proj", "star_x_punt"]),
+});
+export const SOLO_CORE = Object.freeze(["salary"]);
+/** A solo feature set from group names: salary, then each group's inputs in SOLO_GROUPS order. Pure. */
+export const soloSet = (groups) => Object.freeze([...SOLO_CORE, ...Object.keys(SOLO_GROUPS).filter((g) => groups.includes(g)).flatMap((g) => SOLO_GROUPS[g])]);
+/**
+ * The groups AB-Own-Solo% reads live (the fit file records its inputs; fit-file.js checkSolo checks them): the groups whose drop raised the held-out error (tools/ownership_solo.mjs,
+ * per-game reads, 23 nights, 12-03): value, game totals, injuries, recency and star. Not shipped: raw points (its drop changed nothing), positional scarcity and the optimal-lineup
+ * share on our projection (their drop lowered the error on men owned 10%+), and injury timing (its drop moved the error by under 0.01, and its news log is on one machine only, so
+ * the public site could not read it). The figures are in the 12-03 builder report.
+ * Game lines (the "game" group) are left out until SOLO_GAME_MIN_NIGHTS nights with contest results read ESPN's lines (code review 12-04: the nights before 2026-11-30 carry only
+ * TwoGun's lines, which AB-Own-Solo% never reads, so its game weights cannot be fitted or graded on them); the fit counts those nights and its words say when there are enough.
+ */
+export const SOLO_SHIPPED = Object.freeze(["value", "injury", "recency", "star"]);
+/** The nights with ESPN's game lines the "game" group waits for: half the fit's 30-night window, so its weights rest mostly on nights whose lines are known (the builder's pick, 12-04). */
+export const SOLO_GAME_MIN_NIGHTS = 15;
+export const SOLO_FEATURES = soloSet(SOLO_SHIPPED);
+/** AB-Own-Solo%'s model while the board's share on our projection is not worked out: the same groups without the share. */
+export const SOLO_FALLBACK = soloSet(SOLO_SHIPPED.filter((g) => g !== "share"));
 /**
  * The set the live column reads (the fit file records it; server/ownership/fit-file.js checks it): scarcity (the lead 12-03: chosen among the graded sets on the nights' own leave-one-
  * night-out error, as the fit chooses its penalty; held out inside AB-Own% on 23 nights, per-game reads, it beat field's 2.18 / 7.33, figures in the 12-03 builder report).
@@ -155,9 +187,10 @@ export function prepareNight(input, { features = FEATURES } = {}) {
   const at = features.map((f) => ALL_FEATURES.indexOf(f));
   if (at.some((j) => j < 0)) throw new Error(`unknown ownership feature: ${features.filter((f, k) => at[k] < 0).join(", ")}`);
   const imp = input.men.map((m) => m.implied).filter(Number.isFinite), ctx = { games: input.games, impliedMean: imp.length ? mean(imp) : null }, rk = slateRanks(input.men);
-  const ex = at.some((j) => j >= ROW_FEATURES.length) ? extraFeatures(input.men) : null; // features.js, worked out only when the set names one of its inputs
+  const exAt = ROW_FEATURES.length, soloAt = exAt + EXTRA_FEATURES.length; // features.js blocks, each worked out only when the set names one of its inputs
+  const ex = at.some((j) => j >= exAt) ? extraFeatures(input.men) : null, so = at.some((j) => j >= soloAt) ? soloFeatures(input.men, input.absent ?? null) : null;
   return { ...input, men: input.men.map((m, i) => {
-    const x = rk[i] ? featureRow(m, rk[i], ctx) : null, full = x && ex ? [...x, ...ex[i]] : x;
+    const x = rk[i] ? featureRow(m, rk[i], ctx) : null, full = x ? [...x, ...(ex ? ex[i] : new Array(EXTRA_FEATURES.length).fill(0)), ...(so ? so[i] : [])] : null;
     return { ...m, x: at.map((j) => (full ? full[j] : 0)), lt: Math.log(m.tg_own + TG_OFFSET) };
   }) };
 }

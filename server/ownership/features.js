@@ -33,6 +33,53 @@ export const EXTRA_FEATURES = Object.freeze([
   ...PAST_FEATURES,
 ]);
 
+/**
+ * The inputs AB-Own-Solo% adds (Adam 1:10 PM 12-03: "test different coefficient of different variables? (1) Raw points (2) Value (3) Positional scarcity (4) Game totals (5) Injuries
+ * (5a) Injury announcement timing"), in soloFeatures' order: bends in the projection (tens of points), the game total and his team's line (ESPN's on the live board), the injury inputs
+ * (his projection against his last five games, his teammates Out tonight who played his team's last game and the minutes they free), and the timing inputs (those freed minutes when
+ * the Out was known under LATE_MIN minutes before his game's tip, and that times his gain).
+ */
+export const SOLO_EXTRA = Object.freeze(["proj_h3", "proj_h4", "proj_h5", "game_total", "team_fav", "inj_gain", "inj_outs", "inj_freed", "inj_late", "inj_late_gain"]);
+export const LATE_MIN = 180; // minutes before his game's tip: an Out known later than this is late news
+const ROTATION_MIN = 15; // minutes in the team's last game: a man Out tonight who played this many counts among inj_outs
+const TOTAL_MID = 225; // points: the game total read as its distance from this, in tens
+
+/** His team's game line from a slate's game: { implied, total, spread (his team's: negative when favoured) }, each null unknown. Pure. */
+export function lineOf(g, team) {
+  const spread = isNum(g?.spread) && typeof g?.favourite === "string" ? (g.favourite === team ? g.spread : -g.spread) : null;
+  return { implied: isNum(g?.implied?.[team]) ? g.implied[team] : null, total: isNum(g?.total) ? g.total : null, spread };
+}
+
+/**
+ * The men of each team's newest game (past.js team_last) who are not playing tonight: { team: [{ name, min, known_min }] }. Not playing: no man of tonight's board playing for the team
+ * has his box name key (an Out man on the board, or a man off it; our engine decides who plays, so no TwoGun list is read). known: (team, name) -> minutes before his game's tip his Out
+ * was known, or null (out-timing.js; null when not given). men: [{ team, out, box_key }]. Pure.
+ */
+export function absentOf(men, teamLast, known = null) {
+  const playing = new Map(), out = {};
+  for (const m of men) if (!m.out && m.box_key) playing.set(m.team, new Set([...(playing.get(m.team) ?? []), m.box_key]));
+  for (const t of new Set(men.map((m) => m.team))) {
+    const here = playing.get(t) ?? new Set();
+    out[t] = (teamLast?.[t] ?? []).filter((r) => isNum(r.min) && r.min > 0 && !here.has(r.key)).map((r) => ({ name: r.name, min: r.min, known_min: known ? known(t, r.name) : null }));
+  }
+  return out;
+}
+
+/**
+ * Each man's SOLO_EXTRA row (Out men: null). men: [{ team, salary, proj, out, game_total, team_spread (his team's, negative when favoured), last5_dk }]; absent: absentOf's (none: no
+ * man is read as freeing minutes). A figure unknown reads as no change (0). Pure.
+ */
+export function soloFeatures(men, absent = null) {
+  return men.map((m) => {
+    if (m.out) return null;
+    const P = m.proj, h = (x, k) => Math.max(0, x - k), outs = absent?.[m.team] ?? [];
+    const freed = outs.reduce((a, o) => a + o.min, 0) / 48, late = outs.filter((o) => isNum(o.known_min) && o.known_min < LATE_MIN).reduce((a, o) => a + o.min, 0) / 48;
+    const gain = isNum(m.last5_dk) ? clip((P - m.last5_dk) / 10) : 0;
+    return [h(P / 10, 3), h(P / 10, 4), h(P / 10, 5), isNum(m.game_total) ? (m.game_total - TOTAL_MID) / 10 : 0, isNum(m.team_spread) ? -m.team_spread / 10 : 0,
+      gain, outs.filter((o) => o.min >= ROTATION_MIN).length, freed, late, late * Math.max(0, gain)];
+  });
+}
+
 /** Each value's rank among vals, 1 the highest (ties share the better rank). Pure. */
 function rankOf(vals) {
   const sorted = [...vals].sort((a, b) => b - a), first = new Map();

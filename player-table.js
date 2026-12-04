@@ -30,12 +30,15 @@ export const FIG_COLS = {
   projection: { key: "projection", label: "Proj", cls: "num proj", title: "no projection in this pull", head: "Projected DraftKings points tonight. Min and DK/min are the boxes you type in; the thumbs raise and lower this figure" },
   value: { key: "value", label: "Value", cls: "num val", title: "no value in this pull", head: "Value: projected points per $1,000 of salary" },
   // Adam 2:23 PM 12-02 ("let's use AB-Own% and put Twogun next to it"): Own % is AB-Own% (server/ownership/live.js asMainOwn), his typed number first; the optimizer reads it.
-  proj_own: { key: "proj_own", label: "Own %", cls: "num own", title: "no projected ownership in this pull", head: "Own %: AB-Own%, our projected ownership (70% TwoGun's and 30% our model, fit on past contests' actual ownership, scaled so the slate holds 800%); TwoGun's where ours is blank. The optimizer's ownership rules and totals read it (click a figure to type your own)" },
+  proj_own: { key: "proj_own", label: "Own %", cls: "num own", title: "no projected ownership in this pull", head: "Own %: AB-Own%, our projected ownership (a mix of TwoGun's and our model, TwoGun's weight set by the daily grade, fit on past contests' actual ownership, then fitted to what real lineups hold); TwoGun's where ours is blank. The optimizer's ownership rules and totals read it (click a figure to type your own)" },
+  // Adam 1:10 PM 12-03 ("AB-Own-Solo% is without [TwoGun]"): our model alone on our own projection, five and the game lines, read-only; the optimizer keeps reading Own %. The header is
+  // the short "Solo %" so the table keeps Max Exp % in view at 1920 (the hover and the Columns list carry the full name)
+  solo_own: { key: "solo_own", label: "Solo %", cls: "num own alt", title: "no AB-Own-Solo% for him", head: "AB-Own-Solo%: our projected ownership from our model alone, with nothing of TwoGun's (our projection, our five, the game lines, his past, the optimal lineups on our projection), fitted to what real lineups hold. Read-only; the optimizer reads Own %" },
   tg_own: { key: "tg_own", label: "TG Own%", cls: "num own alt", title: "no TwoGun ownership for him", head: "TG Own%: TwoGun's projected ownership, for reference. Read-only" },
 };
 /** The three groups of figure columns (Adam, 11-09): "p" tonight's projections, tinted as one band; "s" stats, what happened, quieter; "c" the controls.
  *  Sal, Star and Player belong to none. A column that opens a group after another group or after Sal gets the divider. */
-const FAM = { projection: "p", value: "p", proj_own: "p", tg_own: "p", minutes: "p", min_other: "p", dk_tonight: "p", dk_per_min: "s", usage: "s", min_usual: "s", thumbs: "c", lock: "c", no: "c", exclude: "c", min_pct: "c", max_pct: "c" };
+const FAM = { projection: "p", value: "p", proj_own: "p", solo_own: "p", tg_own: "p", minutes: "p", min_other: "p", dk_tonight: "p", dk_per_min: "s", usage: "s", min_usual: "s", thumbs: "c", lock: "c", no: "c", exclude: "c", min_pct: "c", max_pct: "c" };
 /** The band names over the projection and stats families. */
 const BAND = { p: "Projections / Tonight", s: "Season" };
 export const famOf = (k) => FAM[k] ?? "";
@@ -190,6 +193,9 @@ function figCell(k, p, x) {
   }
   if (k === "tg_own") { // read-only, Own %'s number format: TwoGun's own figure beside ours (Adam 2:23 PM 12-02)
     return v == null ? `<td class="${col.cls}"><span class="v">${dash(col.title)}</span></td>` : `<td class="${col.cls}" title="${esc(withWhy("TwoGun's projected ownership"))}"><span class="v">${v.toFixed(1)}%</span></td>`;
+  }
+  if (k === "solo_own") { // read-only: our model alone (Adam 1:10 PM 12-03), its why in the hover
+    return v == null ? `<td class="${col.cls}"><span class="v">${dash(p.solo_own_note ?? col.title)}</span></td>` : `<td class="${col.cls}" title="${esc(withWhy(`AB-Own-Solo%: ${p.solo_own_note ?? "our model alone"}`))}"><span class="v">${v.toFixed(1)}%</span></td>`;
   }
   if (k === "min_other") {
     const o = minOtherOf(p, x.minSource);

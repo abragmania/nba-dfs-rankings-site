@@ -43,6 +43,7 @@ export function cardTilesHtml(p, log, { dash }) {
   const sal = isNum(p.salary) ? money(p.salary) : p.salary_text ? esc(p.salary_text) : dash(off ?? "no salary in this slate file");
   const lf = logFigures(log), tg = tgMin(p), ton = dkTonight(p), tgp = tgProj(p), chg = minChg(p);
   const line = [pair("Salary", sal), pair("Value", num(p.value, (v) => `${v.toFixed(2)}x`, "no value in this pull")), pair("Own", num(p.proj_own, (v) => `${v.toFixed(1)}%`, "no projected ownership in this pull")),
+    pair("Solo Own", num(p.solo_own, (v) => `${v.toFixed(1)}%`, p.solo_own_note ?? "no AB-Own-Solo% for him")), // AB-Own-Solo%, our model alone (Adam 1:10 PM 12-03)
     pair("TG Own", num(p.tg_own, (v) => `${v.toFixed(1)}%`, "no TwoGun ownership for him")), // Own is AB-Own% now, TwoGun's beside it (Adam 2:23 PM 12-02, "let's use AB-Own% and put Twogun next to it")
     pair("Usage", num(p.usage, (v) => `${v.toFixed(1)}%`, p.usage_note ?? "no usage rate from the server")), pair("Games", lf.why ? dash(lf.why) : String(lf.n))].join("");
   const pw = isNum(p.projection) ? figSourceWord(p, "proj") : "", mw = isNum(p.minutes) ? figSourceWord(p, "min") : "";

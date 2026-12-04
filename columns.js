@@ -20,6 +20,7 @@ export const COLUMNS = [
   { key: "minutes", label: "Min" },
   { key: "dk_tonight", label: "DK/min Tonight" },
   { key: "proj_own", label: "Own %" },
+  { key: "solo_own", label: "AB-Own-Solo%" }, // our model alone, nothing of TwoGun's, read-only beside Own % (AB-Own%) and TG Own% (Adam 1:10 PM 12-03); a remembered state gets it after Own % (cleanColumns)
   { key: "tg_own", label: "TG Own%" }, // TwoGun's projected ownership beside Own %, read-only, now that Own % is AB-Own% (Adam 2:23 PM 12-02: "let's use AB-Own% and put Twogun next to it"; server/ownership/live.js asMainOwn)
   { key: "min_other", label: "TG Min" },
   // Stats, what happened; DK/min Season meets DK/min Tonight at the family boundary.

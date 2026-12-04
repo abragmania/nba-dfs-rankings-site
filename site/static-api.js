@@ -63,7 +63,8 @@ const ownFitOf = (slate) => loadOnce(`slates/${slate}/ownership-fit.json`, () =>
   else dropKept(file);
   let baked = null;
   try { baked = text === null ? null : JSON.parse(text); } catch { baked = null; } // an unreadable fit text is the fit read's to name (fit-file.js readFit)
-  for (const [f, v] of [[shareFile, baked?.share], [failedFile, baked?.share_failed]]) { if (v) seed(f, JSON.stringify(v)); else dropKept(f); } // the share and a failed run's note, as the app's board reads them
+  const soloFile = `/data/cache/ownership/shares/${slate}.solo.json`, soloFailed = `/data/cache/ownership/shares/${slate}.solo.failed.json`; // AB-Own-Solo%'s share (Adam 1:10 PM 12-03)
+  for (const [f, v] of [[shareFile, baked?.share], [failedFile, baked?.share_failed], [soloFile, baked?.solo_share], [soloFailed, baked?.solo_share_failed]]) { if (v) seed(f, JSON.stringify(v)); else dropKept(f); } // the shares and a failed run's note, as the app's board reads them
   return text;
 });
 
