@@ -130,7 +130,7 @@ export function minutesPlan({ men, rowsOf, five, pred, places = null, outKeyOf =
     starts.set(m.id, { m, tier, s, mr, cap: capOf({ starterMean: tier === "starter" ? starterMean(rows.get(m.id)) : null, restriction: mr?.cap, limit: s.limit }) });
   }
   const hardOf = (x) => Math.min(isNum(x.mr?.cap) ? x.mr.cap : Infinity, isNum(x.s.limit) ? x.s.limit : Infinity); // a restriction or his cap override: never raised to 48 (R23)
-  const F = fitTeam([...starts.values()].map((x) => ({ id: x.m.id, v: x.s.v, cap: x.cap, ...(Number.isFinite(hardOf(x)) ? { hard: hardOf(x) } : {}) })), TEAM_MINUTES);
+  const F = fitTeam([...starts.values()].map((x) => ({ id: x.m.id, v: x.s.v, cap: x.cap, starter: x.tier === "starter", ...(Number.isFinite(hardOf(x)) ? { hard: hardOf(x) } : {}) })), TEAM_MINUTES);
   const colOf = new Map();
   for (const sp of P.split ?? []) { for (const [id, v] of sp.coach ?? sp.col) colOf.set(id, [...(colOf.get(id) ?? []), { from: sp.out, pos: sp.pos, v, coach: Boolean(sp.coach) }]); }
   const byId = new Map();

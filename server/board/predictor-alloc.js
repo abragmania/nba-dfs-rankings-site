@@ -60,8 +60,25 @@ export function contextShift(profile, id, team, { pos, overlap }, cfg) {
   return shift;
 }
 
-/** Fits the free men to `total`: scale in proportion; a man who would pass his cap stays at it and the rest take the remainder. Map id -> minutes. Pure. */
-export function fitTo(items, capOf, total = TEAM) {
+/**
+ * R23, over 240 (Adam 4:20 PM 12-04): when the men's figures, each held to his cap, add to more than `total`, the excess comes off the bench first (firm(x) false), each bench man in proportion
+ * to his figure; a firm man (a starter) keeps his figure. Only when the bench cannot absorb it all (the bench at 0) do the firm men share the rest in proportion. items: [{ id, min }]. Returns
+ * Map id -> minutes, or null when the team is not over `total` (the caller's proportional fit then runs as before). The one copy: the predictor's fitTo and the board's rule fit
+ * (minutes-rules.js fitTeam) both call it. Pure; tests/minutes_alloc.test.mjs.
+ */
+export function benchFirst(items, capOf, total, firm) {
+  const held = items.filter((x) => x.min > 0).map((x) => ({ id: x.id, v: Math.min(x.min, capOf(x)), firm: Boolean(firm(x)) }));
+  const sum = held.reduce((s, x) => s + x.v, 0), excess = sum - total;
+  if (!(excess > 1e-9)) return null;
+  const bSum = held.filter((x) => !x.firm).reduce((s, x) => s + x.v, 0), sSum = sum - bSum;
+  const bCut = bSum > 0 ? Math.min(1, excess / bSum) : 0, sCut = excess > bSum && sSum > 0 ? (excess - bSum) / sSum : 0;
+  return new Map(held.map((x) => [x.id, x.v * (1 - (x.firm ? sCut : bCut))]));
+}
+
+/** Fits the free men to `total`: scale in proportion; a man who would pass his cap stays at it and the rest take the remainder. firm(x): a starter, for R23's over-240 rule (benchFirst); none: proportional both ways. Map id -> minutes. Pure. */
+export function fitTo(items, capOf, total = TEAM, firm = null) {
+  const over = firm ? benchFirst(items, capOf, total, firm) : null;
+  if (over) return over;
   const fixed = new Map();
   let free = items.filter((x) => x.min > 0);
   for (let guard = 0; guard < 20 && free.length; guard++) {
@@ -79,10 +96,9 @@ export function fitTo(items, capOf, total = TEAM) {
  * Step 3: { fit: Map id -> minutes, deep: Set of deep-bench ids, size (the rotation tonight), pot (the deep bench's minutes) }. items: [{ id, min (his figure with his share of the Out men), cap }];
  * five: tonight's five (always in the rotation). A profile without the team curve (an old saved one) gets the plain fit to 240 and no deep bench. Pure.
  */
-export function allocate(items, profile, cfg, five, capOf, ctx = null) {
-  if (!Array.isArray(profile.curve)) return { fit: fitTo(items, capOf), deep: new Set(), size: items.length, pot: 0, rose: new Map() };
-  const size = Math.max(items.filter((x) => five.has(x.id)).length, Math.min(items.length, Math.round(profile.depth + cfg.rot)));
-  const { rot, rose } = rotationOf(items, five, size, ctx), inRot = new Set(rot.map((x) => x.id));
+export function allocate(items, profile, cfg, five, capOf, ctx = null, firm = null) {
+  if (!Array.isArray(profile.curve)) return { fit: fitTo(items, capOf, TEAM, firm), deep: new Set(), size: items.length, pot: 0, rose: new Map() };
+  const { rot, rose } = rotationOf(items, five, rotationSize(items, profile, cfg, five), ctx), inRot = new Set(rot.map((x) => x.id));
   // the pot holds the deep men's whole figures (tried 11-27: keeping what reaches a deep man from tonight's Out men whole, outside the pot, was 4.507 / 203 to 4.511 / 204 on the first 12 nights)
   // the pot is the curve's slots past tonight's rotation as built (rot.length: the five and the usual men can pass `size` when a deep man starts), never past `size` (code review 11-27, item 2)
   const deep = items.filter((x) => !inRot.has(x.id)), want = deep.reduce((s, x) => s + x.min, 0);
@@ -90,8 +106,19 @@ export function allocate(items, profile, cfg, five, capOf, ctx = null) {
   const scale = want > pot && want > 0 ? pot / want : 1;
   const fit = new Map(deep.map((x) => [x.id, Math.min(capOf(x), x.min * scale)]));
   const left = TEAM - [...fit.values()].reduce((s, x) => s + x, 0);
-  for (const [id, v] of fitTo(rot, capOf, left)) fit.set(id, v);
+  for (const [id, v] of fitTo(rot, capOf, left, firm)) fit.set(id, v);
   return { fit, deep: new Set(deep.map((x) => x.id)), size: rot.length, pot: Math.min(pot, want), rose };
+}
+
+const rotationSize = (items, profile, cfg, five) => Math.max(items.filter((x) => five.has(x.id)).length, Math.min(items.length, Math.round(profile.depth + cfg.rot)));
+
+/**
+ * R22, who takes an Out man's minutes (Adam 4:20 PM 12-04): the ids of tonight's rotation as step 3 builds it (rotationOf), read on the men's own figures before any Out man's minutes reach them,
+ * so the deep bench takes none. null when the allocation has no team curve (an old saved profile): every healthy man then. Pure.
+ */
+export function rotationIds(items, profile, cfg, five, ctx = null) {
+  if (!Array.isArray(profile.curve)) return null;
+  return new Set(rotationOf(items, five, rotationSize(items, profile, cfg, five), ctx).rot.map((x) => x.id));
 }
 
 const byMin = (xs) => [...xs].sort((a, b) => b.min - a.min || (a.id < b.id ? -1 : 1));

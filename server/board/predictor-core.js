@@ -8,10 +8,10 @@
 // The switched-off priors (the spot-start line, availability, return from absence, chance to play, last season and the learner's past-game roster) were deleted on 12-04 with the minutes
 // rebuild (Adam 10:42-10:55 AM 12-04: the predictor plus five plain rules); each was off by default after its replay, and ARCHIVE.md keeps their grades. The settings that were always on became
 // plain constants the same day (Adam 2:42 PM 12-04); a test or a replay tool passes another value as an argument (null for off).
-import { ALLOC_PRIOR, benchBase, allocate, allocWords, fitTo, contextShift } from "./predictor-alloc.js";
+import { ALLOC_PRIOR, benchBase, allocate, allocWords, fitTo, contextShift, rotationIds } from "./predictor-alloc.js";
 import { ROLE_LEARN, roleGroups, applyRoles, roleWords as roleWordsOf } from "./predictor-role.js"; // the role input (Adam's yes to Q20, 11:54 AM 12-02)
 
-export { ALLOC_PRIOR, benchBase, allocate, contextShift, fitTo } from "./predictor-alloc.js";
+export { ALLOC_PRIOR, benchBase, allocate, contextShift, fitTo, benchFirst } from "./predictor-alloc.js";
 export const TEAM_MIN = 240;
 export const MAX_MIN = 48;
 const FALLBACK_MIN = 36; // the first cap tried when the men's ceilings cannot hold 240
@@ -108,7 +108,7 @@ const spotStarterWords = (m) => `spot starter (${m.starts} of ${m.games} games s
 function spotNamed(profile, id, five) {
   const m = profile.byId.get(id);
   if (!m || !five.has(id) || !(m.startShare < SPOT_SHARE_WORDS)) return "";
-  return `${spotStarterWords(m)}, starter base ${m.roleN.s ? "from his own starts, pulled to his all-games mean" : "his all-games mean"}`;
+  return `${spotStarterWords(m)}${starterUsual(profile, id) === null ? ", starter base his all-games mean" : ""}`;
 }
 
 // One Out man's base minutes split across the healthy men by weight (never to one man). lean: his chart backup's position-prior weight times (1 + lean), 0 for none (the depth-chart prior).
@@ -126,11 +126,28 @@ function splitOut(profile, u, healthy, base, pos, backup = null, lean = 0, full 
   return healthy.map((j, i) => (wSum ? uBase * (w[i] / wSum) : 0));
 }
 
-// Fit to 240 (the allocation off): scale the free men proportionally; a man who would pass his cap stays at it and the rest take the remainder (predictor-alloc.js fitTo, one copy).
-const fitTeam = (items, capOf) => fitTo(items, capOf, TEAM_MIN);
+// The fit: the top-down allocation when its setting is on (predictor-alloc.js allocate, Adam 12:14 PM 11-27), else the plain fit to 240 with no deep bench (predictor-alloc.js fitTo, one copy:
+// proportional, a man who would pass his cap held at it).
+// firm: R23's over-240 rule, the starters held and the bench giving first (predictor-alloc.js benchFirst).
+const fitWith = (items, profile, cfg, five, capOf, ctx, firm = null) => (cfg ? allocate(items, profile, cfg, five, capOf, cfg.rise ? ctx : null, firm)
+  : { fit: fitTo(items, capOf, TEAM_MIN, firm), deep: new Set(), size: items.length, pot: 0, rose: new Map() });
 
-// The fit: the top-down allocation when its setting is on (predictor-alloc.js allocate, Adam 12:14 PM 11-27), else the plain fit to 240 with no deep bench.
-const fitWith = (items, profile, cfg, five, capOf, ctx) => (cfg ? allocate(items, profile, cfg, five, capOf, cfg.rise ? ctx : null) : { fit: fitTeam(items, capOf), deep: new Set(), size: items.length, pot: 0, rose: new Map() });
+/** A starter's usual minutes (Adam 4:20-4:23 PM 12-04, "give starters starter minutes"): the plain mean of all his starts for this team this season, every start equal, at regulation scale; null
+ *  with no start here or for a man carried from another team (projectTeam then takes his starter base, and R25 as before). Pure. */
+export function starterUsual(profile, id) {
+  const m = profile.byId.get(id);
+  return m && !m.carried && m.startN > 0 && Number.isFinite(m.startAvg) ? m.startAvg : null;
+}
+// a starter takes no role move; the bench's moves can leave the team under 240, and the refit back to it (in proportion, as under 240 always) is named on his line (G62)
+const refitWords = (mv) => (mv && Math.abs(mv.refit) >= 0.05 ? `${mv.refit > 0 ? "+" : ""}${mv.refit.toFixed(1)} in the refit to the team's total after the bench's role moves` : "");
+const starterUsualWords =(profile, id) => (starterUsual(profile, id) !== null ? `usual as a starter: ${starterUsual(profile, id).toFixed(1)} min over ${profile.byId.get(id).startN} starts` : "");
+
+/** R22 (Adam 4:20 PM 12-04): the men who take an Out man's minutes, a predicate on id: tonight's five, and the bench men in tonight's rotation (predictor-alloc.js rotationIds, on their own
+ *  figures before any Out man's minutes) whom the depth chart does not have out of the rotation (oor); never the deep bench. Pure. */
+function takersOf({ healthy, base, profile, alloc, five, ctx, oor }) {
+  const rot = alloc ? rotationIds(healthy.map((id) => ({ id, min: base.get(id), own: base.get(id) })), profile, alloc, five, alloc.rise ? ctx : null) : null;
+  return (id) => five.has(id) || ((!rot || rot.has(id)) && !oor?.has(id));
+}
 
 // Per-player minutes for tonight: the given five are starters, everyone else healthy is bench; Out men's minutes are split.
 // adjust: Map id -> minutes the learner adds to a man's base (minutes-misses.js); the profile's own when not given.
@@ -145,37 +162,41 @@ export function projectTeam(profile0, { starters = [], out = new Set(), roster =
   const five = new Set(starters);
   const healthy = roster.filter((id) => !out.has(id));
   const oorIds = new Set(useChart && chartPrior.k > 0 ? healthy.filter((id) => chart.oor.has(id) && profile.byId.has(id)) : []); // the men the chart prior moved: in their why lines and the notes (ids); the blend names them in the team's notes (minutes-blend-words.js)
-  const adj = (id) => (adjust && profile.byId.has(id) ? adjust.get(id) ?? 0 : 0);
+  // a starter's figure is his usual as a starter and nothing else moves it (Adam 4:20-4:23 PM 12-04): no learned adjustment, context shift or role move on a man in the five
+  const adj = (id) => (adjust && profile.byId.has(id) && !five.has(id) ? adjust.get(id) ?? 0 : 0);
   // a bench man's own figure: his bench base, or with the allocation on his minutes when available here (the games the coach sat him count 0; benchBase)
   const own = (id, inFive) => (alloc && !inFive ? benchBase(profile, id, alloc) : baseMinutes(profile, id, inFive ? "s" : "b"));
-  // with the allocation on, his figure moves to his minutes with tonight's team playing (contextShift: the men on the team tonight, Out men included, whose absences his mean holds)
-  const teamTonight = roster, ctxOf = (id) => (alloc ? contextShift(profile, id, teamTonight, { pos, overlap: posOverlap }, alloc) : 0);
-  const base = new Map(healthy.map((id) => [id, Math.max(0, own(id, five.has(id)) + adj(id) + ctxOf(id))]));
+  // with the allocation on, a bench man's figure moves to his minutes with tonight's team playing (contextShift: the men on the team tonight, Out men included, whose absences his mean holds)
+  const teamTonight = roster, ctxOf = (id) => (alloc && !five.has(id) ? contextShift(profile, id, teamTonight, { pos, overlap: posOverlap }, alloc) : 0);
+  const base = new Map(healthy.map((id) => [id, five.has(id) ? starterUsual(profile, id) ?? own(id, true) : Math.max(0, own(id, false) + adj(id) + ctxOf(id))]));
   const few = fewGames(profile, { healthy, five, base }, fewK); // R25: few games here count against his prior
   for (const [id, f] of few) base.set(id, f.v);
-  const extra = outShares(profile, { healthy, out, roster, base, pos, useChart, chart, chartPrior, alloc, own, outSplit });
-  const posMissing = pos.size ? [...healthy, ...roster.filter((id) => out.has(id) && profile.byId.has(id))].filter((id) => !pos.has(id)) : [];
-  const items = healthy.map((id) => ({ id, min: base.get(id) + extra.get(id), own: base.get(id), cap: Math.max(profile.byId.get(id)?.ceiling ?? 0, few.get(id)?.v ?? 0) })); // his cap in the fit: his ceiling (topQuarterMean), 0 with no games here; never under his R25 figure
   // the allocation's usual rotation counts the Out men at their own figures (a usual starter's starter base, anyone else's bench base), so a deep man rises only into an Out man's place at his position
   // a carried man (traded or signed, minutes-predictor.js carryTraded) Out is no absence his new teammates' games hold: never in the usual rotation here (code review 11-27, item 1)
   const ctx = { outs: roster.filter((id) => out.has(id) && profile.byId.has(id) && !profile.byId.get(id).carried).map((id) => ({ id, own: own(id, profile.usual.has(id)) })), pos, overlap: posOverlap };
+  const takes = takersOf({ healthy, base, profile, alloc, five, ctx, oor: chart?.oor ?? null }); // R22: only the rotation takes an Out man's minutes
+  const extra = outShares(profile, { healthy, out, roster, base, pos, useChart, chart, chartPrior, alloc, own, outSplit, takes });
+  const posMissing = pos.size ? [...healthy, ...roster.filter((id) => out.has(id) && profile.byId.has(id))].filter((id) => !pos.has(id)) : [];
+  const items = healthy.map((id) => ({ id, min: base.get(id) + extra.get(id), own: base.get(id), cap: Math.max(profile.byId.get(id)?.ceiling ?? 0, few.get(id)?.v ?? 0) })); // his cap in the fit: his ceiling (topQuarterMean), 0 with no games here; never under his R25 figure
   const holds = (f) => [...f.values()].reduce((s, x) => s + x, 0) >= TEAM_MIN - 1e-6;
   const capAt = (step) => (step === null ? (x) => x.cap : step === FALLBACK_MIN ? (x) => Math.max(x.cap, FALLBACK_MIN) : () => MAX_MIN);
-  let a = fitWith(items, profile, alloc, five, capAt(null), ctx), short = null;
+  const firm = (x) => five.has(x.id); // R23 over 240: the bench gives first, a starter never below his figure (benchFirst)
+  let a = fitWith(items, profile, alloc, five, capAt(null), ctx, firm), short = null;
   // ceilings cannot hold 240: each man's cap rises to 36 (his own ceiling when higher) first, and only if that cannot hold 240 either to 48 (review 11-18: IND's 11-02 man projected 48)
-  if (!holds(a.fit)) { short = FALLBACK_MIN; a = fitWith(items, profile, alloc, five, capAt(short), ctx); }
-  if (!holds(a.fit)) { short = MAX_MIN; a = fitWith(items, profile, alloc, five, capAt(short), ctx); }
-  // the role input (predictor-role.js; Adam's yes to Q20, 11:54 AM 12-02): each man's figure moved by what men in his role tonight played against the predictor here, the team back at 240
-  // each man held to the cap the fit above used for him (code review of 12-02, item 3)
+  if (!holds(a.fit)) { short = FALLBACK_MIN; a = fitWith(items, profile, alloc, five, capAt(short), ctx, firm); }
+  if (!holds(a.fit)) { short = MAX_MIN; a = fitWith(items, profile, alloc, five, capAt(short), ctx, firm); }
+  // the role input (predictor-role.js; Adam's yes to Q20, 11:54 AM 12-02): each bench man's figure moved by what men in his role tonight played against the predictor here, the team back at 240
+  // bench first (R23); each man held to the cap the fit above used for him (code review of 12-02, item 3); a starter takes no role move (Adam 4:21 PM 12-04)
   const groups = roleLearn ? roleGroups(profile, { five, healthy, team: roster, force: forceRole }, roleLearn) : null, itemOf = new Map(items.map((x) => [x.id, x])), capFit = capAt(short);
-  const rl = groups ? applyRoles(a.fit, groups, profile.roleBias ?? null, roleLearn, (id) => capFit(itemOf.get(id)), fitTo) : { fit: a.fit, moved: new Map() };
+  const benchGroups = groups ? new Map([...groups].filter(([id]) => !five.has(id))) : null, fitFirm = (xs, capOf, total) => fitTo(xs, capOf, total, firm);
+  const rl = groups ? applyRoles(a.fit, benchGroups, profile.roleBias ?? null, roleLearn, (id) => capFit(itemOf.get(id)), fitFirm) : { fit: a.fit, moved: new Map() };
   const fit = rl.fit;
   const rows = roster.map((id) => ({
     bbr_id: id,
     min: out.has(id) ? 0 : Math.round((fit.get(id) || 0) * 1000) / 1000,
     slot: out.has(id) ? "out" : five.has(id) ? "starter" : "bench",
-    why: whyOf(profile, id, out, base, extra, short, adj(id), [few.has(id) ? fewWords(few.get(id)) : "", spotNamed(profile, id, five), oorIds.has(id) ? "out of the rotation on the depth chart, leans lower" : "",
-      allocManWords(profile, id, a, alloc, five), roleWordsOf(groups?.get(id), rl.moved.get(id))].filter(Boolean).join(", ")),
+    why: whyOf(profile, id, out, base, extra, short, adj(id), [five.has(id) && !few.has(id) ? starterUsualWords(profile, id) : "", few.has(id) ? fewWords(few.get(id)) : "", spotNamed(profile, id, five), oorIds.has(id) ? "out of the rotation on the depth chart, leans lower" : "",
+      allocManWords(profile, id, a, alloc, five), five.has(id) ? refitWords(rl.moved.get(id)) : roleWordsOf(groups?.get(id), rl.moved.get(id))].filter(Boolean).join(", ")),
   }));
   const diff = Math.round((TEAM_MIN - rows.reduce((s, r) => s + r.min, 0)) * 1000) / 1000;
   const top = rows.filter((r) => r.min > 0).sort((a, b) => b.min - a.min).find((r) => r.min + diff <= MAX_MIN);
@@ -187,17 +208,24 @@ export function projectTeam(profile0, { starters = [], out = new Set(), roster =
 }
 
 // The Out men's minutes split across the healthy men (splitOut): Map id -> minutes. The lean goes to the depth chart's backup when the chart prior names one (the pecking order's lean, cut 12-04).
-function outShares(profile, { healthy, out, roster, base, pos, useChart, chart, chartPrior, alloc, own, outSplit = null }) {
+function outShares(profile, { healthy, out, roster, base, pos, useChart, chart, chartPrior, alloc, own, outSplit = null, takes = () => true }) {
   const extra = new Map(healthy.map((id) => [id, 0]));
   const outKnown = roster.filter((id) => out.has(id) && profile.byId.has(id) && !profile.byId.get(id).carried); // a carried man's old-team minutes are none of this team's to split (code review 11-27, item 1)
   for (const u of outKnown) {
     const chartUp = useChart ? chart.backup?.get(u) ?? null : null, lean = chartUp !== null ? chartPrior.backup ?? 0 : 0;
     const full = alloc && !profile.usual.has(u) ? own(u, false) : null;
-    const share0 = splitOut(profile, u, healthy, base, pos, chartUp, lean, full);
+    const share0 = rotationOnly(splitOut(profile, u, healthy, base, pos, chartUp, lean, full), healthy, takes);
     const share = outSplit ? outSplit(u, healthy, share0, (j) => base.get(j) + extra.get(j)) : share0; // the board's rule 3 (minutes-plan.js): the coach's split as is, or down his column in these proportions
     healthy.forEach((j, i) => extra.set(j, extra.get(j) + share[i]));
   }
   return extra;
+}
+
+/** R22 (Adam 4:20 PM 12-04): one Out man's split (share, per healthy man) kept only for the men who take it (takes(id)), in the coach's proportions among them, the same total; with none of them
+ *  given anything the split stays as it was (degrade, never drop the minutes). Pure. */
+export function rotationOnly(share, healthy, takes) {
+  const total = share.reduce((s, x) => s + x, 0), kept = healthy.map((id, i) => (takes(id) ? share[i] : 0)), k = kept.reduce((s, x) => s + x, 0);
+  return k > 1e-9 ? kept.map((x) => (x * total) / k) : share;
 }
 
 // The allocation's words for his why line (G62): deep bench and its pot, a deep man risen into an Out man's place, a bench man's games sat counted; "" with the allocation off.

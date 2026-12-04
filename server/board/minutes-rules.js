@@ -13,6 +13,7 @@
 // Rule R15 (a plain bench man never above the lowest starter) is retired on Adam's word, 10:54 AM 12-04; the replay counts how often the new rules put one there.
 // Pure, no file or environment reads: the Console page loads this file and runs the same rules in the browser.
 import { POSITIONS } from "./depth-cols.js";
+import { benchFirst } from "./predictor-alloc.js";
 
 export const MINUTES_CAP = 36; // Adam 11-17: nobody above 36 projected minutes, except a starter whose own starter mean is above it
 export const GAME_MAX = 48; // a regulation game: the caps rise to it only when 240 cannot be reached under them
@@ -100,12 +101,16 @@ export function columnSplit({ give, below = [], all = [], weight = () => 0, now 
 }
 
 /**
- * Rule 4, one fit: items [{ id, v (his figure, null: none), cap, hard (a restriction or cap override that never rises; none: undefined) }] fitted to `target` in proportion, each held to his cap; when the caps cannot hold the target they rise to GAME_MAX, said (`raised`);
+ * Rule 4, one fit: items [{ id, v (his figure, null: none), cap, hard (a restriction or cap override that never rises; none: undefined), starter (in the five) }] fitted to `target`: over it the
+ * bench gives first (R23, benchFirst), under it in proportion, each held to his cap; when the caps cannot hold the target they rise to GAME_MAX, said (`raised`);
  * a man with no figure is left out (`none`) and the team is fitted without him. Returns { fit: Map id -> minutes, raised: bool, short (minutes the team still lacks, 0 when none), none: [ids] }. Pure.
  */
 export function fitTeam(items, target = TEAM_MINUTES) {
   const has = items.filter((x) => isNum(x.v)), none = items.filter((x) => !isNum(x.v)).map((x) => x.id);
   const run = (capOf) => {
+    // R23 over the target (Adam 4:20 PM 12-04): the bench gives first, a starter (x.starter) never below his figure (predictor-alloc.js benchFirst, the one copy); under it, in proportion as before
+    const over = benchFirst(has.map((x) => ({ id: x.id, min: Math.max(0, x.v), x })), (y) => capOf(y.x), target, (y) => y.x.starter === true);
+    if (over) return new Map(has.map((x) => [x.id, over.get(x.id) ?? 0]));
     const fit = new Map(), fixed = new Set();
     for (let round = 0; round <= has.length; round++) {
       const free = has.filter((x) => !fixed.has(x.id)), left = target - [...fixed].reduce((s, id) => s + fit.get(id), 0), tot = free.reduce((s, x) => s + Math.max(0, x.v), 0);
