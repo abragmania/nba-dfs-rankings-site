@@ -17,8 +17,14 @@ export function send(res, status, body, headers = {}) {
 }
 export const fail = (res, status, code, message) => send(res, status, { error: { code, message } });
 
-/** Reads the request body up to MAX_BODY bytes; resolves null when it is larger or the client closed before sending it all. */
-export function readBody(req, max = MAX_BODY) {
+/** Reads the request body up to MAX_BODY bytes as text; resolves null when it is larger or the client closed before sending it all. */
+export async function readBody(req, max = MAX_BODY) {
+  const bytes = await readBytes(req, max);
+  return bytes === null ? null : bytes.toString("utf8");
+}
+
+/** The request body's bytes exactly as sent (a Buffer, for a file saved byte for byte), up to `max`; null as readBody. */
+export function readBytes(req, max = MAX_BODY) {
   return new Promise((resolve, reject) => {
     const declared = Number(req.headers["content-length"]);
     if (declared > max) return resolve(null);
@@ -33,7 +39,7 @@ export function readBody(req, max = MAX_BODY) {
       }
       chunks.push(c);
     });
-    req.on("end", () => resolve(size > max ? null : Buffer.concat(chunks).toString("utf8")));
+    req.on("end", () => resolve(size > max ? null : Buffer.concat(chunks)));
     req.on("close", () => { if (!req.complete) resolve(null); }); // a dropped upload never leaves the handler waiting
     req.on("error", reject);
   });

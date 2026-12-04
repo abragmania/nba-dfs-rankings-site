@@ -7,6 +7,7 @@ import { esc, shortTime, tipMs } from "./board-util.js";
 import { lastName } from "./console-model.js";
 import { sourcesSection, sectionsHtml, anyAmber } from "./foot-sections.js";
 import { staleOf, withFreshness, claimsFor, outVsFive, keptWords, LINEUP_KEYS } from "./lineup-proposals.js";
+import { uploadBlockHtml, postSalaryFile, pickCsv } from "./salary-upload-ui.js"; // the dropdown's Upload salary file, app only (Adam 1:18 PM 12-04)
 
 /** TwoGun's board stamp as the page shows every time: Eastern ("Fri, Nov 6, 2:37 PM CT" -> "3:37 PM ET"). Null when missing. Pure. */
 export function boardShort(text, refMs = Date.now()) {
@@ -317,7 +318,7 @@ function panelHtml(s) {
   const st = s.status;
   const kv = (k, v, cls = "") => `<div class="pnrow"><span>${esc(k)}</span><b${cls ? ` class="${cls}"` : ""}>${v}</b></div>`;
   const out = [];
-  if (!st) return `<div class="pnpanel" role="region" aria-label="Pull status">${kv("Status", esc(s.statusErr ? `unknown (${s.statusErr})` : "checking…"), s.statusErr ? "pnmiss" : "")}</div>`;
+  if (!st) return `<div class="pnpanel" role="region" aria-label="Pull status">${kv("Status", esc(s.statusErr ? `unknown (${s.statusErr})` : "checking…"), s.statusErr ? "pnmiss" : "")}${uploadBlockHtml(s.upload, { app: s.app, pulling: s.running })}</div>`; // the upload never waits on the status read
   const run = st.running ?? {};
   out.push("<h5>Most recent pull</h5>");
   out.push(st.last ? kv("When", dayHtml(etStamp(st.last.atMs) ?? "unknown")) + kv("Where", esc(whereWords(st.last.where))) + kv("Result", esc(resultWords(st.last.result))) + (st.last.auto ? kv("Started by", esc(`the app itself: ${st.last.auto.label ?? "automatic pull"}`)) : "") + (st.last.why ? kv("Note", esc(st.last.why), "pnmiss") : "") : kv("When", "unknown", "pnmiss"));
@@ -343,6 +344,7 @@ function panelHtml(s) {
   if (st.takeover?.line) out.push(`<div class="pnread">${esc(st.takeover.line)}</div>`); // this app's takeover as the active machine, or why it could not take over (server/pullnow/route.js takeOverAtStart; Adam 12-03); plain, never red
   if (s.line) out.push(`<h5>This page's last press</h5><div class="pnlast">${esc(s.line)}</div>`);
   if (s.actions?.length) out.push(`<div class="pnacts">${s.actions.map((a, i) => `<button type="button" class="pnact" data-pn-action="${i}">${esc(a.label)}</button>`).join("")}</div>`); // the press's own buttons (the site's), no longer under the chip on a wide screen
+  out.push(uploadBlockHtml(s.upload, { app: s.app, pulling: s.running })); // his DraftKings salary file (salary-upload-ui.js): the app only, never the site
   out.push(`<div class="pnread">Status read ${esc(etClock(st.readAtMs) ?? "at an unknown time")}${s.statusErr ? esc(`; the latest read failed (${s.statusErr}), so this is the earlier one`) : ""}</div>`);
   return `<div class="pnpanel" role="region" aria-label="Pull status">${out.join("")}</div>`;
 }
@@ -422,7 +424,7 @@ export const earlyLine = (status, runner = null) => (!runner && status?.signIn =
  */
 export const STATUS_POLL_MS = 15_000; // the status is read at most this often, and only while the page is visible
 export function createPullNow({ doc = globalThis.document, now = Date.now, every = globalThis.setInterval?.bind(globalThis), stop = globalThis.clearInterval?.bind(globalThis), reload, runner = null, fetchImpl = (...a) => fetch(...a), pollMs = doc === globalThis.document ? STATUS_POLL_MS : 0, firstTipMs = null } = {}) {
-  const s = { running: false, startedMs: 0, nowMs: 0, label: "Pulling…", siteTitle: runner?.title ?? null, line: "", lineCls: "", actions: [], status: null, statusErr: null, open: false, secOpen: [], foot: [], footExtra: [] };
+  const s = { running: false, startedMs: 0, nowMs: 0, label: "Pulling…", siteTitle: runner?.title ?? null, line: "", lineCls: "", actions: [], status: null, statusErr: null, open: false, secOpen: [], foot: [], footExtra: [], app: !runner, upload: null }; // app: no site runner, so the salary upload is drawn
   let timer = null, polling = null, lastPollMs = -Infinity, lastLineHtml = null, lastFoot = "";
   const tick = () => { s.nowMs = now(); s.firstTipMs = firstTipMs?.() ?? null; }; // the clock and the first tip the tag's ages are read against (redrawn at every status read, so the ages move with it)
   const draw = () => {
@@ -514,8 +516,18 @@ export function createPullNow({ doc = globalThis.document, now = Date.now, every
     if (runner) { s.heldLight = lightKey(s); drawStat(); } // the site's badge cannot clear by itself, so the press's result stays until the published read moves
     return result;
   }
+  /** His salary file posted (salary-upload-ui.js); a slate built from it reaches the page through the same in-page refresh as a pull. */
+  async function upload(file) {
+    s.upload = { busy: true, line: `Uploading ${file.name}…`, cls: "" }; drawStat();
+    const r = await postSalaryFile(file, fetchImpl);
+    s.upload = { busy: false, line: r.line, cls: r.cls }; drawStat();
+    if (r.built) await reload?.();
+    if (pollMs) await poll(true);
+    return r;
+  }
   doc?.addEventListener?.("click", (e) => {
     if (e.target?.closest?.("#pullNowBtn, #pullNowBadge")) { press(); return; } // the badge is Pull now: the same function and the same lock
+    if (e.target?.closest?.("[data-pn-upload]")) { if (s.app && !s.upload?.busy && !s.running) pickCsv(doc, upload); return; }
     if (e.target?.closest?.("[data-pn-toggle]")) { s.open = !s.open; drawStat(); return; }
     const sec = e.target?.closest?.("[data-pn-sec]")?.dataset.pnSec;
     if (sec) { s.secOpen = s.secOpen.includes(sec) ? s.secOpen.filter((k) => k !== sec) : [...s.secOpen, sec]; drawStat(); return; } // a section opens and shuts here; a status read redraws the panel with the same ones open
@@ -529,7 +541,7 @@ export function createPullNow({ doc = globalThis.document, now = Date.now, every
     every?.(() => poll(), pollMs);
     poll(true);
   }
-  return { html: () => pullNowHtml({ ...s, nowMs: now(), firstTipMs: firstTipMs?.() ?? null }), press, state: () => ({ ...s }), show, poll,
+  return { html: () => pullNowHtml({ ...s, nowMs: now(), firstTipMs: firstTipMs?.() ?? null }), press, upload, state: () => ({ ...s }), show, poll,
     /** The page's own sections and Sources rows (board.js): redrawn only when they changed, so a tap in the open panel is never lost to a refresh. */
     setFoot(sections, extra = []) {
       const key = JSON.stringify([sections, extra]);

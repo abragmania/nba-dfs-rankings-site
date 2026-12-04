@@ -74,8 +74,8 @@ export function refuseNonJsonPost(headers, contentTypeMessage) {
 }
 
 /**
- * The same check for the two salary-file uploads (POST /api/slate/upload and POST /api/showdown/upload), which take the raw
- * CSV text: 403 FORBIDDEN_ORIGIN, else 415 UNSUPPORTED_MEDIA_TYPE for anything but text/csv or text/plain, a request with
+ * The same check for the salary-file upload (POST /api/salary-upload, server/slate/salary-upload.js), which takes the raw
+ * CSV bytes: 403 FORBIDDEN_ORIGIN, else 415 UNSUPPORTED_MEDIA_TYPE for anything but text/csv or text/plain, a request with
  * no content type included (every real caller sends text/csv).
  */
 export function refuseNonCsvPost(headers) {

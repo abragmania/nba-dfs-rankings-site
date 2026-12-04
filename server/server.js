@@ -365,6 +365,7 @@ async function route(req, res, opts) {
   if (p === "/api/player-usage") return (await routeModule("usage")).handlePlayerUsage(req, res, url, { send, fail, readJson }); // the card's usage data
   if (p === "/api/pull-now") return (await routeModule("pullnow")).handlePullNow(req, res, { send, fail, readJson, state: opts.pullNow, deps: opts.pullNowDeps }); // the header's Pull now button
   if (p === "/api/pull-status") return (await routeModule("pullnow")).handlePullStatus(req, res, { send, fail, state: opts.pullNow, deps: opts.pullNowDeps, url }); // the Pull now status block
+  if (p === "/api/salary-upload") return (await routeModule("salaryUpload")).handleSalaryUpload(req, res, { state: opts.pullNow, syncBusy: () => syncBusyNow(opts) }); // the pull dropdown's Upload salary file (slate/salary-upload.js; app only)
   // A machine with no league totals yet fetches them once (capped) before a board or minutes read, so a cold start is not a board of missing projections (minutes/inputs.js primeTotals).
   // Reads only: a write, a build or late swap never waits on Basketball-Reference.
   const primeFor = req.method === "GET" ? /^\/api\/(?:slate|minutes|board-check)\/([^/]+)(?:\/team\/[A-Z]{2,4})?$/.exec(p) : null;
