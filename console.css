@@ -233,7 +233,7 @@ body.light #console .nwc.pr{color:#2f9b66} /* Probable: darkened from the News t
   #card .ch .acts button{min-height:2.25rem}
   /* Under 900 px there is no room beside the panel: it covers the page, and the tiles go two across. */
   :root{--cardw:100%}
-  .card{left:0;width:auto}
+  .card{left:0;width:auto;top:0}
   body.card-docked{padding-right:clamp(1.25rem,2.2vw,3.75rem)}
   .card .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.card .two{grid-template-columns:minmax(0,1fr)}
 }

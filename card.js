@@ -210,6 +210,7 @@ export function initCard({ root, dash, colourOf, picks, figs = () => null, curre
     const held = { top: el.querySelector(".pbody")?.scrollTop ?? 0, log: el.querySelector(".logscroll")?.scrollTop ?? 0, sel: inCard ? focusSelector(document.activeElement) : null };
     el.hidden = !p;
     document.body.classList.toggle("card-docked", Boolean(p));
+    if (p && opening) placeTop();
     shown = who;
     mark(p);
     const m = p ? marks(p.dk_id) : null;
@@ -235,6 +236,19 @@ export function initCard({ root, dash, colourOf, picks, figs = () => null, curre
     const tab = e.target.closest("[data-ue-tab]"), by = e.target.closest("[data-ue-by]");
     if (tab) { usage.ui.tab = tab.dataset.ueTab; render(); }
     if (by) { usage.ui.by = by.dataset.ueBy; render(); }
+  });
+  // G96: on a desktop the panel floats over the list, from the header's bottom edge down (rem off the root); the header scrolls away, so the top follows it.
+  const placeTop = () => {
+    const hd = document.querySelector(".top"), rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    document.documentElement.style.setProperty("--cardtop", hd ? `${Math.max(0, hd.getBoundingClientRect().bottom) / rem}rem` : "0rem");
+  };
+  window.addEventListener("scroll", () => { if (state.player) placeTop(); }, { passive: true });
+  window.addEventListener("resize", () => { if (state.player) placeTop(); });
+  // A click outside the panel closes it (a swap to another man's name still works: it opens right after); not while a confirm is up, not on the page's scroll bar.
+  document.addEventListener("mousedown", (e) => {
+    const t = e.target;
+    if (!state.player || el.contains(t) || t === document.documentElement || t?.closest?.(".cfm")) return;
+    close();
   });
   document.addEventListener("keydown", (e) => {
     if (!state.player) return;

@@ -246,7 +246,7 @@ body.phone #log .lg-t tbody tr.lg-big{box-shadow:inset 0.25rem 0 0 var(--am)}
 
 /* ---------- the player card, full screen ---------- */
 body.phone.card-docked{padding-left:0.75rem;padding-right:0.75rem;overflow:hidden}
-body.phone .card{left:0;right:0;width:auto;border-left:0;z-index:30}
+body.phone .card{left:0;right:0;top:0;width:auto;border-left:0;z-index:30}
 body.phone .card .ch{display:grid;grid-template-columns:auto minmax(0,1fr) 2.75rem;align-items:center;padding:0.5rem 0.75rem 0.75rem;gap:0.25rem 0.75rem}
 body.phone #card .ch .close{grid-column:1 / 3;grid-row:1}
 body.phone #card .ch .ph-cstar{grid-column:3;grid-row:1}
