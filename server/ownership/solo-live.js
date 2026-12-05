@@ -3,8 +3,7 @@
 // worked out on our projection, ESPN's game lines (a game whose line is TwoGun's fallback reads none, counted), his past from our box scores, and the men of each team's last game
 // our engine has not playing; then the lineup-math step (constrain.js) on the field's spend from contest results, every night (Adam 12-05, item 6). Nothing of TwoGun's is read: no
 // ownership, projection, minutes, starter flag, Out list or game line of his (Adam 12-05, item 2; no starter flag of any source since item 3). A man playing with no projection of
-// ours is not modelled and named at the foot (G62). The optimizer keeps reading Comb% (Adam 1:10 PM 12-03) unless the drop rule has made Comb% this column (solo-core.js
-// soloDrop, board-own.js). Pure.
+// ours is not modelled and named at the foot (G62). The optimizer reads Comb%, the plain average of this column and TG% (Adam 3:11 PM 12-05, live.js combOwn). Pure.
 import { prepareNight, predictModel, TOTAL, CAP } from "./model-core.js";
 import { absentOf, lineOf } from "./features.js";
 import { pastRow } from "./past.js";
@@ -95,7 +94,7 @@ export function applySolo(players, games, solo, { share = null, past = null, spe
 
 /** The foot's words for AB% (the Player list's notes; G62, G64): its fit and grade, and what it could not use. result: applySolo's; solo: the fit's solo part; problem: why the fit's part could not be used. Pure. */
 export function soloFoot(result, solo, problem = null) {
-  if (!solo) return { line: `AB%: blank: ${problem ?? "no fit of it on this machine yet (it is fitted with Comb% when contest results land)"}`, warn: true };
+  if (!solo) return { line: `AB%: blank: ${problem ?? "no fit of it on this machine yet (it is fitted when contest results land)"}`, warn: true };
   if (result.state === "refused") return { line: `AB%: blank tonight: ${result.why}`, warn: true };
   if (result.state === "error") return { line: `AB%: blank: it could not be worked out (${result.why})`, warn: true };
   const parts = [];
@@ -108,18 +107,18 @@ export function soloFoot(result, solo, problem = null) {
   return { line: `AB%: our model alone on our own figures (nothing of TwoGun's); ${soloGradeWords(solo)}${parts.map((t) => `; ${t}`).join("")}`, warn: parts.length > 0 };
 }
 
-/** The grade in words: "graded Dec 3 on 23 nights: AB% 2.10 (10%+: 7.20), Comb% 1.99 (6.95), TwoGun 2.54 (8.72); Comb% keeps TwoGun: why" or with the drop. Pure. */
+/** The grade in words: "graded Dec 5 held out on 25 nights, error in ownership points: AB% 3.03 (10%+: 10.62), Comb% 2.34 (7.87), TG% 2.57 (8.58)". Comb%: the average (Adam 3:11 PM 12-05). Pure. */
 export function soloGradeWords(solo) {
   const g = solo?.grade, m = g?.models, f2 = (v) => (isNum(v) ? v.toFixed(2) : "?");
-  if (!m?.solo || !m?.twogun || !m?.ab_own) return `${g?.problem ? `its grade could not be made (${g.problem})` : "not graded yet"}${soloLeftWords(solo)}`;
+  if (!m?.solo || !m?.twogun || !m?.comb) return `${g?.problem ? `its grade could not be made (${g.problem})` : "not graded yet"}${soloLeftWords(solo)}`;
   const day = /^\d{4}-(\d{2})-(\d{2})$/.exec(g.date ?? ""), when = day ? `${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(day[1]) - 1]} ${Number(day[2])}` : "?";
   const one = (name, x) => `${name} ${f2(x.mae)} (10%+: ${f2(x.mae10)})`;
-  return `graded ${when} held out on ${g.nights} nights, error in ownership points: ${one("AB%", m.solo)}, ${one("Comb%", m.ab_own)}, ${one("TG%", m.twogun)}; ${g.drop?.dropped ? "AB% beats TwoGun by 1% on both, so Comb% drops TwoGun and is AB%" : `Comb% keeps TwoGun (${g.drop?.why ?? "no drop rule read"})`}${soloLeftWords(solo)}`;
+  return `graded ${when} held out on ${g.nights} nights, error in ownership points: ${one("AB%", m.solo)}, ${one("Comb%", m.comb)}, ${one("TG%", m.twogun)}${soloLeftWords(solo)}`;
 }
 
 /**
  * What the fit and grade left out, in words (code review 12-04; G62): the nights with too few men carrying our projection (left out of AB%'s fit and grade), the nights whose
- * TwoGun read was empty or cold (left out of the grade, so never counted toward the drop rule), the fit's nights by game-line source (Adam 10:27 AM 12-04), and the Out teammates
+ * TwoGun read was empty or cold (left out of the grade), the fit's nights by game-line source (Adam 10:27 AM 12-04), and the Out teammates
  * with no usage known (Adam 12-05, item 7). "" with none. Pure.
  */
 function soloLeftWords(solo) {

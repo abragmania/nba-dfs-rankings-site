@@ -44,18 +44,20 @@ export const SOLO_CORE = Object.freeze(["salary"]);
 export const soloSet = (groups) => Object.freeze([...SOLO_CORE, ...Object.keys(SOLO_GROUPS).filter((g) => groups.includes(g)).flatMap((g) => SOLO_GROUPS[g])]);
 /**
  * The groups AB-Own-Solo% reads live (the fit file records its inputs; fit-file.js checkSolo checks them): the groups whose drop raised the held-out error (tools/ownership_solo.mjs,
- * per-game reads, 23 nights, 12-03): value, game totals, injuries, recency and star. Not shipped: raw points (its drop changed nothing), positional scarcity and the optimal-lineup
- * share on our projection (their drop lowered the error on men owned 10%+), and injury timing (its drop moved the error by under 0.01, and its news log is on one machine only, so
- * the public site could not read it). The figures are in the 12-03 builder report.
+ * per-game reads, 23 nights, 12-03): value, game totals, injuries, recency and star; and, on Adam's ruling (2:50 PM 12-05: "that's what determines who optimizes well; it's optimizing
+ * for total points"), raw projected points and the optimal-lineup share on our own projection (solo-live.js soloPool: no TwoGun figure), both in regardless of the 12-03 small-sample
+ * grade, and positional scarcity (Adam 3:19 PM 12-05). Not shipped: injury timing (its drop moved the error by under 0.01, and its news log is on one machine only, so the public
+ * site could not read it). The figures are in the 12-03 and 12-05 builder reports.
  * The game group is fitted on the line each night carried, ESPN's or TwoGun's (Adam 10:27 AM 12-04: "they're Vegas-issued lines"); the live board reads ESPN's only, and the fit
  * counts its nights by source (tools/ownership_fit.mjs gameLinesOf), named at the foot.
  */
-export const SOLO_SHIPPED = Object.freeze(["value", "game", "injury", "recency", "star"]);
+// Adam 3:19 PM 12-05: positional scarcity in too (the slot-scarcity inputs, features.js), on its 25-night held-out grade of 12-05
+export const SOLO_SHIPPED = Object.freeze(["raw", "value", "scarcity", "game", "injury", "share", "recency", "star"]);
 export const SOLO_FEATURES = soloSet(SOLO_SHIPPED);
 /** AB-Own-Solo%'s model while the board's share on our projection is not worked out: the same groups without the share. */
 export const SOLO_FALLBACK = soloSet(SOLO_SHIPPED.filter((g) => g !== "share"));
 /**
- * The set the live column reads (the fit file records it; server/ownership/fit-file.js checks it): scarcity (the lead 12-03: chosen among the graded sets on the nights' own leave-one-
+ * The old Comb% model's set, read now only by the lab tools (tools/ownership_backtest.mjs, tools/ownership_solo.mjs): Comb% has no model since Adam 3:11 PM 12-05. It was scarcity (the lead 12-03: chosen among the graded sets on the nights' own leave-one-
  * night-out error, as the fit chooses its penalty; held out inside AB-Own% on 23 nights, per-game reads, it beat field's 2.18 / 7.33, figures in the 12-03 builder report).
  */
 export const FEATURES = FEATURE_SETS.scarcity;

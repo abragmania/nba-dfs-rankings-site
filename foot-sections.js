@@ -53,7 +53,7 @@ export function notesSection(carried, tabs) {
 }
 
 /**
- * The AB-Own% column's foot line (the slate's own_model, server/ownership/live.js ownFoot) and AB-Own-Solo%'s (solo_line, server/ownership/solo-live.js soloFoot; Adam 1:10 PM 12-03) as
+ * The Comb% column's foot line (the slate's own_model, server/ownership/live.js combFoot) and AB-Own-Solo%'s (solo_line, server/ownership/solo-live.js soloFoot; Adam 1:10 PM 12-03) as
  * Notes entries under the Player list: a warning when a column is blank or something could not be used. Pure.
  */
 export const ownNotes = (own) => [[own?.line, own?.warn], [own?.solo_line, own?.solo_warn]].filter(([line]) => line).map(([line, warn]) => ({ tab: "Player list", warn: warn ? [line] : [], rest: warn ? [] : [line] }));

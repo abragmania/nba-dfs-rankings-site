@@ -208,7 +208,8 @@ function figCell(k, p, x) {
   if (k === "dk_tonight") return tonightCell(p, col, dash, withWhy, x.mark?.d, x.off);
   if (k === "value" || k === "proj_own") {
     const own = k === "proj_own", typed = own && p.ovr?.proj_own != null;
-    const abWhy = p.our_own != null ? `Comb%: ${p.our_own_note ?? "our projected ownership"}` : p.tg_own != null ? `TwoGun's: ${p.our_own_note ?? "no Comb% for him"}` : ""; // Adam 2:23 PM 12-02: what the figure under his number is
+    // what the figure under his number is (Adam 2:23 PM 12-02), or why Comb% is blank for him: never TwoGun's alone (Adam 3:11 PM 12-05)
+    const abWhy = p.our_own != null ? `Comb%: ${p.our_own_note ?? "the average of AB% and TG%"}` : p.our_own_note ?? "";
     const edit = own ? ` data-edit="own" data-id="${esc(p.dk_id)}" title="${esc(withWhy(typed ? `Your number. Base ${p.base?.proj_own == null ? "none" : p.base.proj_own.toFixed(1) + "%"}${abWhy ? ` (${abWhy})` : ""}; click to change it, or reset the row` : `${abWhy ? `${abWhy}. ` : ""}Click to type your own projected ownership`))}"` : "";
     const vcls = `v${own ? " ov-own" : ""}${typed ? " ov-typed" : ""}`;
     const moved = !own && p.base && p.base.value !== p.value ? ` title="${esc(withWhy(`From the ${p.ovr?.projection != null ? (p.auto?.proj && !p.ovr?.steps ? "console" : "typed") : "bumped"} projection; base ${p.base.value == null ? "none" : p.base.value.toFixed(2)}`))}"` : "";

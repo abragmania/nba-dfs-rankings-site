@@ -5,10 +5,12 @@
 import fs from "../../site/shim/fs.js";
 import path from "../../site/shim/path.js";
 import { dataDir } from "../../site/shim/log.js";
-import { FEATURES, FEATURE_SETS, SOLO_FEATURES, SOLO_FALLBACK } from "./model-core.js";
+import { SOLO_FEATURES, SOLO_FALLBACK } from "./model-core.js";
 import { readPast } from "./past.js";
 
-export const FIT_FORMAT = 3; // 2: the model reads the optimal-lineup share and carries a fallback without it (the lead 12-02); 3: the field's average lineup spend (Adam 3:37 PM 12-02)
+// 2: the model reads the optimal-lineup share and carries a fallback without it (the lead 12-02); 3: the field's average lineup spend (Adam 3:37 PM 12-02); 4: AB%'s part alone, Comb%
+// being the average of AB% and TG% with no model of its own (Adam 3:11 PM 12-05)
+export const FIT_FORMAT = 4;
 export const SHARE_FORMAT = 1;
 /** The fit's file under a data folder. */
 export const fitPath = (root = dataDir()) => path.join(root, "cache", "ownership", "fit.json");
@@ -21,6 +23,8 @@ export const sharePath = (slate, root = dataDir(), kind = "") => path.join(root,
 export const failedPath = (slate, root = dataDir(), kind = "") => path.join(root, "cache", "ownership", "shares", `${slate}${kind ? `.${kind}` : ""}.failed.json`);
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
+/** Why a saved fit is not read: made for other inputs than the code's (checkFit stale, checkSolo stale); board-own.js says the refit it starts beside it. */
+export const STALE_WORDS = "the saved fit was made for other inputs than the model reads now";
 const numList = (v, n) => Array.isArray(v) && v.length === n && v.every(isNum);
 const usableModel = (m, n) => m && numList(m.w, n) && numList(m.mu, n) && numList(m.sd, n) && m.sd.every((s) => s > 0);
 
@@ -31,17 +35,15 @@ const usableModel = (m, n) => m && numList(m.w, n) && numList(m.mu, n) && numLis
 export function checkFit(d) {
   if (!d || typeof d !== "object") return { problem: "the fit file is not a JSON object" };
   if (typeof d.problem === "string") return { problem: d.problem };
-  if (d.format !== FIT_FORMAT) return { problem: `the fit file's format is ${JSON.stringify(d.format)}, not ${FIT_FORMAT}` };
-  if (!Array.isArray(d.features) || d.features.join(",") !== FEATURES.join(",")) return { problem: "the fit was made for other features than the model reads now; it is made again when the next contest results land" };
-  if (!usableModel(d.model, FEATURES.length)) return { problem: "the fit file's model has no usable weights" };
-  const fb = d.fallback;
-  if (!fb || !Array.isArray(fb.features) || fb.features.join(",") !== FEATURE_SETS.base.join(",") || !usableModel(fb, FEATURE_SETS.base.length)) return { problem: "the fit file has no usable model for a board whose optimal-lineup share is not worked out yet" };
+  // stale (G62, the lead 3:08 PM 12-05): a fit made for other inputs than the code's (an older format: the old Comb% model's fit) starts the app's refit at once (refit.js
+  // refitOwnership), said where Adam looks until it lands
+  if (d.format !== FIT_FORMAT) return { problem: STALE_WORDS, stale: true };
   if (!Array.isArray(d.nights) || !d.nights.length || !d.nights.every((x) => typeof x?.slate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x?.date ?? ""))) return { problem: "the fit file lists no nights it was fit on" };
   if (!Number.isInteger(d.failed_count) || d.failed_count < 0) return { problem: "the fit file has no count of the nights it could not read" };
   // the field's average lineup spend over the fit's nights (constrain.js), or null when no contest export could be read (then only 800% and the position bounds are applied).
   // code review 12-02: a spend part that cannot be used never refuses the fit; the fit is read with no spend and the reason (spend_problem), which the foot shows
   const why = spendProblem(d.spend), solo = checkSolo(d.solo);
-  return { fit: { ...d, ...(why ? { spend: null, spend_problem: why } : {}), solo: solo.solo, ...(solo.problem ? { solo_problem: solo.problem } : {}) } };
+  return { fit: { ...d, ...(why ? { spend: null, spend_problem: why } : {}), solo: solo.solo, ...(solo.problem ? { solo_problem: solo.problem } : {}), ...(solo.stale ? { solo_stale: true } : {}) } };
 }
 
 /**
@@ -51,17 +53,16 @@ export function checkFit(d) {
 export function checkSolo(s) {
   if (s === undefined || s === null) return { solo: null };
   if (typeof s?.problem === "string") return { solo: null, problem: s.problem }; // the fit could not make it (tools/ownership_fit.mjs), said as the fit said it
-  if (!s || typeof s !== "object" || !Array.isArray(s.features) || s.features.join(",") !== SOLO_FEATURES.join(",")) return { solo: null, problem: "AB%'s fit was made for other inputs than the model reads now; it is made again when the next contest results land" };
+  if (!s || typeof s !== "object" || !Array.isArray(s.features) || s.features.join(",") !== SOLO_FEATURES.join(",")) return { solo: null, problem: `AB%'s ${STALE_WORDS.replace(/^the /, "")}`, stale: true };
   if (!usableModel(s, SOLO_FEATURES.length)) return { solo: null, problem: "AB%'s fit has no usable weights" };
   const fb = s.fallback, fbOk = fb && Array.isArray(fb.features) && fb.features.join(",") === SOLO_FALLBACK.join(",") && usableModel(fb, SOLO_FALLBACK.length);
   return { solo: { ...s, fallback: fbOk ? fb : null } }; // no spend range: AB%'s spend step runs every night (Adam 12-05, item 6)
 }
 
-/** Why a fit's spend part cannot be used, or null (null itself is fine: no export was read). The lead's guard 12-02 needs the graded range beside it. Pure. */
+/** Why a fit's spend part cannot be used, or null (null itself is fine: no export was read). AB%'s spend step has no range guard (Adam 12-05, item 6). Pure. */
 export function spendProblem(sp) {
   if (sp === null || sp === undefined) return null;
   if (!(sp && isNum(sp.mean) && sp.mean >= 40000 && sp.mean <= 50000 && Number.isInteger(sp.nights) && sp.nights > 0)) return "the fit file's field spend is not a usable figure";
-  if (!(isNum(sp.blend_min) && isNum(sp.blend_max) && sp.blend_min > 0 && sp.blend_min <= sp.blend_max)) return "the fit file has no range of graded spends for the spend step";
   return null;
 }
 
@@ -137,14 +138,14 @@ export function bakedFit(slate, root = dataDir()) {
   const fit0 = publicFit(readFit(root));
   if (!fit0 || fit0.problem) return fit0;
   // his past (past.js), read here from the committed files as the app's board reads them, so the site reads the same table (server/ownership/board-own.js); a problem rides as itself
-  // the two shares (AB-Own%'s and AB-Own-Solo%'s, Adam 1:10 PM 12-03), each as the app's board reads it: share / share_failed and solo_share / solo_share_failed
+  // AB%'s share on our projection as the app's board reads it: solo_share / solo_share_failed
   const shareOf = (kind, at) => {
     const s = readShare(slate, root, kind);
     if (s.none) return {};
     if (s.problem) return { [at]: { problem: s.problem } };
     return { ...(s.share ? { [at]: s.share } : {}), ...(s.failed ? { [`${at}_failed`]: { format: SHARE_FORMAT, slate, key: s.failed.key, why: s.failed.why, retry: s.failed.retry, ...(s.failed.at ? { at: s.failed.at } : {}) } } : {}) };
   };
-  return { ...fit0, past: readPast(slate, root), ...shareOf("", "share"), ...shareOf("solo", "solo_share") };
+  return { ...fit0, past: readPast(slate, root), ...shareOf("solo", "solo_share") }; // AB%'s share alone: the old Comb% model's share on TwoGun's projection is gone (Adam 3:11 PM 12-05)
 }
 
 /** The contest-results files the fit has not seen as they are now (new, or changed since), sorted; sigs and seen as refit.js standingsSigs gives them. A file gone since the fit is no reason to refit. Pure. */
