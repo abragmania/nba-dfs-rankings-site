@@ -410,5 +410,8 @@ export function lineupsTabHtml(P, c, { dash, seat, swapCtx, swapCtxOf = null, no
   const stars = starStripHtml(starredCounts(inMode.map((e) => e.ids), c.byId)); // every starred man and how many of these lineups hold him
   const outBar = readErr ? "" : outBarHtml(outN, P.lt.outOnly === true); // a warning he acts on, one line (R17), over the cards
   const outWhy = P.outAtWhy ? `<div class="lt-notes">When each man went Out could not be read (${esc(P.outAtWhy)}), so no card says "built before the news"; it is read again with the next new numbers.</div>` : ""; // G62, at the foot (lineups-panel.js readOutTimes)
-  return `${run}${away}${view === "build" ? readNote : ow + undo + mv}<div class="lt-top">${strip}<span class="lt-acts">${saveAll}${dl}</span></div>${outBar}${top}${stars}${body}${otherHtml}${view === "build" ? noted : ""}${outWhy}`;
+  // Phone and iPad under 900 px (Adam 6:15 PM 12-05): a Lineups | Exposure switch at the top; phone.css shows one of the two (hidden on the desktop).
+  const lxOn = P.lx === "exposure" ? "exposure" : "lineups", lxBtn = (v, w) => `<button type="button" class="${v === lxOn ? "on" : ""}" data-op="lxview" data-v="${v}">${w}</button>`;
+  const lx = `<div class="seg lt-lx" data-lx="${lxOn}">${lxBtn("lineups", "Lineups")}${lxBtn("exposure", "Exposure")}</div>`;
+  return `${run}${away}${lx}${view === "build" ? readNote : ow + undo + mv}<div class="lt-top">${strip}<span class="lt-acts">${saveAll}${dl}</span></div>${outBar}${top}${stars}${body}${otherHtml}${view === "build" ? noted : ""}${outWhy}`;
 }

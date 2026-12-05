@@ -44,6 +44,7 @@ body.light .top .lswnav button.on{color:#fff}
 .opt .setop:hover{color:var(--tx)}
 .set.two{grid-template-columns:repeat(2,1fr)}
 /* The summary strip, the switch / filter / sort row, the body. */
+#lineups .lt-lx{display:none} /* the phone and iPad Lineups | Exposure switch (phone.css) */
 #lineups .lt-top{display:flex;align-items:center;justify-content:space-between;gap:0.75rem;margin:0.5rem 0 0.5rem}
 #lineups .lt-sum{display:inline-flex;flex-wrap:wrap;border:1px solid var(--ln);background:var(--p)}
 #lineups .lt-sum div{padding:0.25rem 1.125rem 0.25rem 0.75rem;border-right:1px solid var(--ln)}

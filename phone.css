@@ -188,7 +188,15 @@ body.phone #lineups{width:100%;box-sizing:border-box} /* the .opt width the desk
   body.phone #lineups .lt-sum{order:5;margin-top:0.75rem}
   body.phone #lineups .lt-ex{order:6;margin-top:0.75rem}
   body.phone #lineups>:is(.lt-other,.lt-away,.lt-notes){order:7}
+  /* Lineups | Exposure switch (Adam 6:15 PM 12-05): the exposure table is its own view at the top, no longer at the foot of the lineups */
+  body.phone #lineups>.lt-lx{order:0;display:flex;margin:0 0 0.5rem}
+  body.phone #lineups>.lt-lx button{flex:1 1 0;min-height:2.75rem;font-size:0.8125rem}
+  body.phone #lineups>.lt-lx[data-lx="lineups"]~.lt-body .lt-ex{display:none}
+  body.phone #lineups>.lt-lx[data-lx="exposure"]~:is(.lt-top,.lt-other,.lt-stars,.lt-outbar,.lt-ordwarn){display:none}
+  body.phone #lineups>.lt-lx[data-lx="exposure"]~.lt-body .lt-cards{display:none}
+  body.phone #lineups>.lt-lx[data-lx="exposure"]~.lt-body .lt-ex{order:2;margin-top:0;max-height:none;overflow-y:visible}
 }
+@media (min-width:900px){body.phone #lineups>.lt-lx{display:none}}
 body.phone :is(#lineups,#console,#log) :is(button,input):not(.pn,.nm,.ca-tm){min-height:2.75rem}
 /* A lineup card's names are whole on a touch screen (walk-through 12-04, item 4): 13 px, wrapped inside the row, never cut to an initial ("D. Mitchell" was Davion or Donovan); lineups-panel.js fitNames leaves them be; the game stamp drops under the name when the row is short */
 body.phone #lineups .crow.lead .pn{font-size:0.8125rem;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.15;overflow-wrap:anywhere}

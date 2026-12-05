@@ -380,6 +380,7 @@ function downloadSaved(X) {
 
 // Browser storage holds per-viewer conveniences only (the viewer's own typed settings and team limits), the one use
 // the storage rule allows; it never holds a figure or shared state, and a failed write only loses the convenience.
+const LX_KEY = "nbaboard.phone.lx";
 const saveOverrides = (X) => X.tryStore(() => localStorage.setItem(overridesKey(X.ctx().name, X.P.mode), JSON.stringify(X.P.overrides))); // the mode in force keeps its own set
 
 function addOverride(X) {
@@ -436,6 +437,8 @@ function onClick(X, e) {
     // A card's own Save, Discard and Late swap are on the Lineups tab (lineups-panel.js tabClick).
     case "expsort": set({ expSort: nextExposureSort(P.expSort, d.key) }); return X.onMemory();
     case "exppos": set({ expPos: d.pos }); return X.onMemory();
+    // Phone and iPad Lineups: Lineups or Exposure on show, kept per browser (Adam 6:15 PM 12-05, G96 look only).
+    case "lxview": X.tryStore(() => localStorage.setItem(LX_KEY, d.v === "exposure" ? "exposure" : "lineups")); return set({ lx: d.v === "exposure" ? "exposure" : "lineups" });
     // Kept on the Build's own result, so each mode has its own and a new Build starts with every card on show.
     case "skipped": return set({ showSkipped: !P.showSkipped });
     case "csv": return download(X);
@@ -533,7 +536,7 @@ async function toggleLateSwap(X, idx = null, from = null) {
  * memory() is what the panel adds to the page's remembered view, and onMemory() says it has changed (view-memory.js).
  */
 export function createPanel({ el, lineupsEl = null, onView = () => {}, onTabs = () => {}, isLineupsView = () => false, api, toast, tryStore, dash, ctx, onLateSwap = () => {}, onWork = () => {}, onMode = () => {}, onClearLocks = () => {}, onMemory = () => {}, onBuilt = () => {}, confirm = askConfirm }) {
-  const P = { mode: "GPP", raw: Object.fromEntries(MODES.map((m) => [m, loadRaw(tryStore, m)])), results: {}, swap: null, lt: freshLt(), spots: {}, spotsReady: false, spotsError: null, spotsReading: null, spotQueue: null, spotPending: 0, spotGen: 0, spotMenu: null, spotWarn: null, spotMove: null, builds: [], buildsReady: false, buildsError: null, buildsReading: null, buildQueue: null, buildGen: 0, setOpen: false, loaded: null, saved: [], savedPick: new Set(), savedError: null, savedReady: false, savedReading: null, running: false, showSkipped: false, ovOpen: false, ovMsg: null, lrOpen: false, lrMsg: null, ls: null, expSort: { ...DEFAULT_EXPOSURE_SORT }, expPos: "All", svNames: {}, svEdit: null, ...freshWork() };
+  const P = { mode: "GPP", raw: Object.fromEntries(MODES.map((m) => [m, loadRaw(tryStore, m)])), results: {}, swap: null, lt: freshLt(), spots: {}, spotsReady: false, spotsError: null, spotsReading: null, spotQueue: null, spotPending: 0, spotGen: 0, spotMenu: null, spotWarn: null, spotMove: null, builds: [], buildsReady: false, buildsError: null, buildsReading: null, buildQueue: null, buildGen: 0, setOpen: false, loaded: null, saved: [], savedPick: new Set(), savedError: null, savedReady: false, savedReading: null, running: false, showSkipped: false, ovOpen: false, ovMsg: null, lrOpen: false, lrMsg: null, ls: null, expSort: { ...DEFAULT_EXPOSURE_SORT }, expPos: "All", lx: tryStore(() => localStorage.getItem(LX_KEY)) === "exposure" ? "exposure" : "lineups", svNames: {}, svEdit: null, ...freshWork() };
   perModeOverrides(P); // P.overrides: the team and game limits of the mode in force; Cash and GPP each keep their own
   perModeLimits(P); // P.limits: the Min % and Max % of the mode in force (row-limits.js)
   perModeWork(P); // P.work and P.loaded: the working lineup of the mode in force; Cash and GPP each keep their own (work-panel.js)
