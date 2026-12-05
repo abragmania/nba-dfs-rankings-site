@@ -27,18 +27,13 @@ body.phone .top .pnbox{display:contents}
 body.phone .top .pnstat{grid-column:1 / -1;grid-row:3;position:static;justify-self:start;min-width:0;max-width:100%}
 body.phone .top:has(.pnstat.fred) .pnstat{justify-self:stretch} /* a failed pull's long sentence gets the full width */
 body.phone .top:has(.pnstat.fred) .pnsum{width:100%;justify-content:space-between;text-align:left}
-body.phone .top .pnsum{min-height:2.5rem;font-size:0.8125rem;white-space:normal;text-align:left}
+body.phone .top .pnsum{min-height:2rem;font-size:0.75rem;white-space:nowrap;text-align:left;max-width:100%}
 body.phone .top .pnat{display:inline;font-weight:500;white-space:nowrap}
-body.phone .top .pnsumtext{flex:1 1 auto} /* the words start at the dot, at any width (a phone on its side too) */
+body.phone .top .pnsumtext{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} /* the words start at the dot, one line at any width */
 body.phone .top .pnsecs{white-space:normal} /* a section's summary (the source not read, named) wraps rather than cut */
 body.phone .top .pnline{grid-column:1 / -1;grid-row:4;font-size:0.75rem}
-/* the pull status (Stale ...) is one small line at the page foot, not a banner in the header (walk-through 12-04, item 5); the header's copy shows only while a pull runs; its panel opens over the screen wherever the page is scrolled */
-body.phone .top .pnstat:not(.busy){min-height:0;height:0;overflow:visible}
-body.phone .top .pnstat:not(.busy) .pnsum{display:none}
+/* Adam 5:53 PM 12-05: the desktop's own pull status (same text, colours, panel) is one compact line under the slate picker on every tab; its panel opens over the screen wherever the page is scrolled */
 body.phone .top .pnpanel{position:fixed;left:0.75rem;right:0.75rem;width:auto;max-width:none;top:0.75rem;max-height:calc(100dvh - 5.5rem);overflow-y:auto;z-index:25}
-#phStat{display:none}
-body.phone #phStat:not([hidden]){display:block;order:80;margin:0.5rem 0 0;padding:0.25rem 0;border:0;background:none;color:var(--mu);font:500 0.6875rem "JetBrains Mono",monospace;text-align:left;white-space:normal;min-height:2.75rem}
-body.phone #phStat.fred{color:var(--rd)}body.phone #phStat.famber{color:var(--am)}body.phone #phStat.fgreen{color:var(--gr)}
 body.phone .syncnote.err,body.phone .syncnote.warn{padding:0.25rem 0;border:0;background:none;font-size:0.6875rem} /* the lineup news notice: a small line at the foot too (item 5) */
 
 /* ---------- the bottom tab bar ---------- */

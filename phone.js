@@ -32,21 +32,10 @@ export function createPhone(ctx) {
     const themes = `<div class="ph-themes" role="group" aria-label="Theme">${tb("data-shade", "dark", "Dark", !lt)}${tb("data-shade", "light", "Light", lt)}${tb("data-theme", "black", "Black", !lt && !nv)}${tb("data-theme", "navy", "Navy", !lt && nv)}</div>`; // finding 13: the header's theme switch is hidden on a touch screen, so it lives here
     sheet.innerHTML = `${themes}${sn ? `<button type="button" data-ph-act="scenario">Scenario</button>` : ""}${en ? `<button type="button" data-ph-act="entries">Entries</button>` : ""}${warn}`;
   }
-  /** The pull status ("Stale: last pull 42 h ago ...") is one small line at the page foot on a touch screen (walk-through 12-04, item 5; global rule G64); the header's own copy is hidden by phone.css except while a pull runs. */
-  function drawFoot() {
-    const f = $("phStat"); if (!f) return;
-    const st = document.querySelector("#top .pnstat"), txt = document.querySelector("#top .pnsumtext")?.textContent.trim() ?? "";
-    const busy = st?.classList.contains("busy");
-    f.hidden = !txt || !!busy;
-    if (f.hidden) return;
-    const cls = ["fred", "famber", "fgreen", "unk"].find((k) => st.classList.contains(k)) ?? "";
-    f.className = `ph-stat${cls ? ` ${cls}` : ""}`;
-    if (f.textContent !== `● ${txt}`) f.textContent = `● ${txt}`;
-  }
+  // The pull status is the desktop's own header status (one source), shown by phone.css as one line under the slate picker on every tab (Adam 5:53 PM 12-05); tapping it opens its own panel.
   function act(a) {
     const click = (sel) => document.querySelector(sel)?.click();
     if (a === "warnings") { click("#notesBtn"); drawMore(); return; }
-    if (a === "pullstat") { click("#top [data-pn-toggle]"); return; } // the foot line opens the header's own pull panel (phone.css puts the panel over the screen)
     moreOpen = false;
     if (a === "scenario" && !body.classList.contains("scenario-on")) click("#snBtn");
     else if (a === "entries" && !body.classList.contains("lsw-on")) click("[data-lswtab]");
@@ -92,12 +81,6 @@ export function createPhone(ctx) {
     sheet.id = "phMore"; sheet.hidden = true; sheet.setAttribute("role", "menu"); sheet.setAttribute("aria-label", "More screens");
     sheet.addEventListener("click", () => setTimeout(drawMore, 0)); // a theme press redraws the sheet's own marks
     body.append(sheet);
-    const foot = document.createElement("button");
-    foot.id = "phStat"; foot.type = "button"; foot.hidden = true; foot.dataset.phAct = "pullstat"; foot.title = "Pull status: tap for the details";
-    body.append(foot);
-    const top = $("top");
-    if (top) new MutationObserver(drawFoot).observe(top, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["class"] });
-    drawFoot();
     const nav = document.createElement("nav");
     nav.id = "phTabs"; nav.setAttribute("aria-label", "Board screens");
     nav.innerHTML = TABS.map(([k, label, icon]) => `<button type="button" data-ph-tab="${k}"><i aria-hidden="true">${icon}</i><span>${label}</span></button>`).join("");
