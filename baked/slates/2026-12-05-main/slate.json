@@ -2,17 +2,17 @@
   "slate": "2026-12-05-main",
   "date": "2026-12-05",
   "label": "TwoGun nba_projections row (slate group 156305)",
-  "built_from": "slates/2026-12-05-main/raw/2026-12-05T173404-0500",
+  "built_from": "slates/2026-12-05-main/raw/2026-12-05T175114-0500",
   "as_of": {
-    "board_updated": "Sat, Dec 5, 4:31 PM CT",
-    "injury_report": "Sat, Dec 5, 4:30 PM CT (row meta.report)",
-    "pull_started": "2026-12-05T17:34:04-05:00",
+    "board_updated": "Sat, Dec 5, 4:48 PM CT",
+    "injury_report": "Sat, Dec 5, 4:45 PM CT (row meta.report)",
+    "pull_started": "2026-12-05T17:51:14-05:00",
     "page_updated": null
   },
   "as_of_by_source": {
     "twogun_row": {
-      "updated": "Sat, Dec 5, 4:31 PM CT",
-      "injury_report": "Sat, Dec 5, 4:30 PM CT"
+      "updated": "Sat, Dec 5, 4:48 PM CT",
+      "injury_report": "Sat, Dec 5, 4:45 PM CT"
     }
   },
   "lock": "Sat, Dec 5, 6:30 PM CT",
@@ -24,7 +24,7 @@
     "final_pre_lock": "pull.json final_pre_lock",
     "game": "board_row.json games[].game",
     "tip": "board_row.json games[].tip",
-    "line": "ESPN scoreboard odds (raw/2026-12-05T172816-0500/public/2026-12-05T172816-0500/espn_scoreboard.json): overUnder and pointSpread.home.close.line",
+    "line": "ESPN scoreboard odds (raw/2026-12-05T175114-0500/public/2026-12-05T175114-0500/espn_scoreboard.json): overUnder and pointSpread.home.close.line",
     "favourite": "worked out from ESPN's home spread",
     "spread": "worked out from ESPN's home spread",
     "total": "ESPN scoreboard odds overUnder",
@@ -52,7 +52,7 @@
     "on_report_but_playing": "board_row.json players[].status of the men on the board",
     "slate_list": "TwoGun's board (board_row.json): 55 men in the pool, 16 on the out list",
     "game_lines": "ESPN for 2 of 2 games",
-    "public_read": "raw/2026-12-05T173404-0500/public/2026-12-05T173404-0500",
+    "public_read": "raw/2026-12-05T175114-0500/public/2026-12-05T175114-0500",
     "fallback": null,
     "public_note": "Men, ids, salaries, positions, games and tips: TwoGun's board (55 men, 2 games). Game lines: ESPN for 2 of 2 games. DraftKings is not read (Adam's order of 12-03)."
   },
