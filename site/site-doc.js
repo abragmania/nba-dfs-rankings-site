@@ -10,7 +10,7 @@
 
 export const SITE_FORMAT = "nba-site-bake/2";
 /** The fields our engine puts on a man (server/minutes/board.js applyOurs): what is baked, and what the browser lays back on the slate's own row. */
-export const OURS_KEYS = Object.freeze(["ours", "role_tonight", "role_usual", "role_change", "role_reason", "proj_source", "projection", "minutes", "value", "tg_projection", "tg_minutes", "tg_value", "proj_note", "play_unknown"]); // play_unknown: whether he plays is not known, so no build takes him (review 11-19)
+export const OURS_KEYS = Object.freeze(["ours", "our_rate", "role_tonight", "role_usual", "role_change", "role_reason", "proj_source", "projection", "minutes", "value", "tg_projection", "tg_minutes", "tg_value", "proj_note", "play_unknown"]); // play_unknown: whether he plays is not known, so no build takes him (review 11-19)
 /** The saved-work files the site starts from, by kind (the app keeps them at data/cache/<kind>/<slate>.json). */
 export const SAVED_KINDS = Object.freeze(["picks", "working", "lineups", "builds", "spots"]);
 
@@ -29,7 +29,7 @@ const ROLE_BLANK = { role_tonight: null, role_usual: null, role_change: null, ro
  * build takes him. The one place this file restates applyOurs; it applies only when the browser's pool holds a man the bake's did not.
  */
 export function missingMan(p, source, why) {
-  const out = { ...p, ours: { minutes: null, rate: null, projection: null, value: null, missing: why }, ...ROLE_BLANK, projection: null, value: null, tg_projection: p.projection ?? null, play_unknown: true };
+  const out = { ...p, ours: { minutes: null, rate: null, projection: null, value: null, missing: why }, our_rate: { prior_seasons: [], season_minutes: null, why }, ...ROLE_BLANK, projection: null, value: null, tg_projection: p.projection ?? null, play_unknown: true };
   if (source !== "ours") return { ...out, proj_source: "twogun", proj_note: `Whether he plays is not known: ${why}; no projection until our engine has him` };
   return { ...out, proj_source: "ours", minutes: null, tg_minutes: p.minutes ?? null, tg_value: p.value ?? null, proj_note: `Our projection is missing: ${why}` };
 }
@@ -47,7 +47,7 @@ function layMan(p, m) {
 }
 
 /** A man shown with TwoGun's current numbers, said on his row (his `ours` block carries the reason, his source is TwoGun). */
-export const twogunMan = (p, why) => ({ ...p, ours: { minutes: null, rate: null, projection: null, value: null, missing: why }, ...ROLE_BLANK, proj_source: "twogun", ours_changed: true }); // ours_changed: overrides.js staleSendOf sets a send's numbers for him aside
+export const twogunMan = (p, why) => ({ ...p, ours: { minutes: null, rate: null, projection: null, value: null, missing: why }, our_rate: { prior_seasons: [], season_minutes: null, why }, ...ROLE_BLANK, proj_source: "twogun", ours_changed: true }); // ours_changed: overrides.js staleSendOf sets a send's numbers for him aside
 
 /**
  * The slate's players with our figures laid on, and the men shown with TwoGun's numbers instead. Every TwoGun field comes from the slate row in hand. When the slate is not the pull the read

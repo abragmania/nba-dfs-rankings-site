@@ -5,7 +5,7 @@
 // (Adam 2:42-2:43 PM 12-04) and never TwoGun's (Adam 1:36 PM 12-01; never a stand-in, R1). Only when the predictor could not run for the team does each man take his chart's usual; with no
 // figure at all his minutes are missing, named.
 // Every rule that moved a man is named on his why line with how much (G62). Pure; tests/minutes_rules.test.mjs.
-import { predictTeamMinutes, profileFromJson, chartFromJson } from "./predictor-core.js";
+import { predictTeamMinutes, profileFromJson, chartFromJson, isUsualStarter } from "./predictor-core.js";
 import { columnSplit, fitTeam, capOf, belowIn, MINUTES_CAP, TEAM_MINUTES, GAME_MAX } from "./minutes-rules.js";
 import { benchPlusBy } from "./bench-plus-rule.js";
 import { gapNotes, BOARD_MEMBERS } from "./predictor-foot.js";
@@ -30,12 +30,13 @@ export function recentOf(rows, since) {
 export const starterMean = (rows) => { const s = (rows ?? []).filter((r) => r.started === true).map((r) => r.min); return s.length ? s.reduce((a, b) => a + b, 0) / s.length : null; };
 
 /**
- * The role a standing override applies in (Adam 11-12): its stored role, else the role he held most before the set date (started in more than half: starter), else null (any role). Pure.
+ * The role a standing override applies in (Adam 11-12): its stored role, else the role he held before the set date (started at least half of his games then: starter, Adam 1:17 PM 12-05), else
+ * null (any role). Pure.
  */
 export function overrideRole(meta, rows) {
   if (meta?.role === "starter" || meta?.role === "bench") return meta.role;
   const before = meta?.set ? rows.filter((r) => r.date < meta.set) : [];
-  return before.length ? (before.filter((r) => r.started).length * 2 > before.length ? "starter" : "bench") : null;
+  return before.length ? (isUsualStarter(before.filter((r) => r.started).length, before.length) ? "starter" : "bench") : null;
 }
 /** Whether a standing override applies in tonight's role: { ok, for_role, text (when it does not) }. Pure. */
 export function ovGate(value, meta, rows, role) {

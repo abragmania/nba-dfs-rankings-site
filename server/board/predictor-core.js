@@ -21,6 +21,11 @@ export const BENCH_SLOTS = 8;
 // one role system, the better-scoring one kept). Back-test, 30 nights 10-29 to 12-03, 4,823 men, average miss / 10+ misses: both systems 4.482 / 447 (board 4.646 / 504), the prior alone
 // 4.539 / 452 (board 4.707 / 503), the learned role table alone 4.481 / 459 (board 4.639 / 511); the table stays (predictor-role.js).
 
+/** A usual (regular) starter (Adam 1:17 PM 12-05): he started at least half of his games this season, no minimum number of starts; the caller counts a traded or signed man's games for every
+ *  team. The one copy of the rule: every place that decides a usual or regular starter calls it (minutes-predictor.js, predictor-carry.js, roles.js, minutes-plan.js, rotation/notes.js,
+ *  slate/role-figures.js). Pure. */
+export const isUsualStarter = (starts, games) => games > 0 && starts * 2 >= games;
+
 export const SPOT_SHARE_WORDS = 1 / 3; // a man in the five who started under this share of his games here is named a spot starter in his why line (G62)
 
 // Depth-chart prior (Adam 10:06 AM 11-25, "fully inform the thing"): the team's saved depth chart as of lock (server/minutes/predictor-chart.js) gives the usual healthy order. chart:
@@ -70,7 +75,7 @@ export function baseMinutes(profile, id, role) {
  * R25, few games (Adam 2:43 PM and 3:08 PM 12-04): a man's figure from his games here counts in proportion to how many there are, (n x figure + FEW_K x prior) / (n + FEW_K), n his games here
  * (or since he came back from LONG_GAP or more of the team's games missed in a row, minutes-predictor.js profileFromGames), so one odd game never sets his minutes. His prior: in the five, a
  * starter's level (his own starts here before the absence, else last season's starts, else this team's starter curve at his place in tonight's five); off the five, his own games here
- * before the absence; none, no blend. Only a man with under FEW_MAX games here (or since the absence) is read. A man in the five with no games here takes the prior whole; a man off the five with no games here keeps the predictor's
+ * before the absence; none, no blend. In the five, n also counts his games this season for another team (Adam 1:17 PM 12-05: a traded or signed man's games for both teams count). Only a man with under FEW_MAX games here (or since the absence) is read. A man in the five with no games here takes the prior whole; a man off the five with no games here keeps the predictor's
  * own figure (Adam 2:43 PM 12-04). Returns Map id -> { v, n, prior, from } for each man it moved. Pure.
  */
 // Back-test of 12-04 (30 nights, 4,817 men; predictor / board, average miss and 10+ misses; without R25 4.486 / 459 and 4.429 / 459): K 2 4.481 / 461 and 4.432 / 463, K 3 4.482 / 462 and
@@ -87,20 +92,22 @@ export function fewGames(profile, { healthy, five, base }, k = FEW_K) {
   for (const id of healthy) {
     // a carried man (traded or signed, minutes-predictor.js carryTraded) has no games here: his old team's count and games before an absence are not this team's (code review of 12-04)
     const m = profile.byId.get(id), carried = Boolean(m?.carried), p = past?.get(id) ?? null, starter = five.has(id), pre = carried ? null : m?.pre ?? null;
-    const n = m && !carried ? m.since ?? m.games : 0;
+    const nHere = m && !carried ? m.since ?? m.games : 0;
     if ((!m || carried) && !starter) continue; // off the five with no games here: the predictor's own figure (his carried one for a carried man; Adam 2:43 PM 12-04)
-    if (m && !carried && n === 0) continue; // back tonight from a long absence: his games before it are his figure already
+    if (m && !carried && nHere === 0) continue; // back tonight from a long absence: his games before it are his figure already
+    // Adam 1:17 PM 12-05: in the five, a traded or signed man's games this season for his other team count with his games here, as his starter figure counts their starts
+    const away = starter ? m?.elsewhere ?? 0 : 0, n = nHere + away;
     if (n >= FEW_MAX) continue;
     const prior = starter ? (pre && pre.sn >= PAST_MIN_GAMES ? [pre.smean, "his own starts here before his absence"] : p && p.sn >= PAST_MIN_GAMES ? [p.s, "his starts last season"]
       : Number.isFinite(curveAt(id)) ? [curveAt(id), "this team's starter level for his place in the five"] : null)
       : pre ? [pre.mean, "his own games here before his absence"] : null;
     if (!prior) continue;
     const v = n === 0 ? prior[0] : (n * base.get(id) + k * prior[0]) / (n + k); // no games: the prior whole (and never 0 / 0)
-    if (Math.abs(v - base.get(id)) >= 1e-9) out.set(id, { v, n, prior: prior[0], from: prior[1], ...(carried ? { carried: m.carried } : {}) });
+    if (Math.abs(v - base.get(id)) >= 1e-9) out.set(id, { v, n, prior: prior[0], from: prior[1], ...(carried ? { carried: m.carried } : {}), ...(away ? { elsewhere: away } : {}) });
   }
   return out;
 }
-const fewWords = (f) => `${f.n ? `${f.n} game${f.n === 1 ? "" : "s"} counted against` : f.carried ? `no games here (his games are for ${f.carried}), so in the five` : "no games here, so"} ${f.from} (${f.prior.toFixed(1)}), half weight at ${FEW_K} games (R25)`;
+const fewWords = (f) => `${f.n ? `${f.n} game${f.n === 1 ? "" : "s"}${f.elsewhere ? ` this season (${f.elsewhere} for another team, Adam 1:17 PM 12-05)` : ""} counted against` : f.carried ? `no games here (his games are for ${f.carried}), so in the five` : "no games here, so"} ${f.from} (${f.prior.toFixed(1)}), half weight at ${FEW_K} games (R25)`;
 
 const where = (m) => (m.carried ? `for ${m.carried}` : "here"); // a carried man's counts are his other team's (minutes-predictor.js carryTraded; code review 11-27, item 5)
 const spotStarterWords = (m) => `spot starter (${m.starts} of ${m.games} games started ${where(m)})`;
@@ -132,15 +139,19 @@ function splitOut(profile, u, healthy, base, pos, backup = null, lean = 0, full 
 const fitWith = (items, profile, cfg, five, capOf, ctx, firm = null) => (cfg ? allocate(items, profile, cfg, five, capOf, cfg.rise ? ctx : null, firm)
   : { fit: fitTo(items, capOf, TEAM_MIN, firm), deep: new Set(), size: items.length, pot: 0, rose: new Map() });
 
-/** A starter's usual minutes (Adam 4:20-4:23 PM 12-04, "give starters starter minutes"): the plain mean of all his starts for this team this season, every start equal, at regulation scale; null
- *  with no start here or for a man carried from another team (projectTeam then takes his starter base, and R25 as before). Pure. */
+/** A starter's usual minutes (Adam 4:20-4:23 PM 12-04, "give starters starter minutes"): the plain mean of all his starts this season, every start equal, at regulation scale; a traded or signed
+ *  man's starts for both teams together, a carried man's included (Adam 1:17 PM 12-05; minutes-predictor.js profileFromGames' season); null with no start this season (projectTeam then takes
+ *  his starter base, and R25 as before). Pure. */
 export function starterUsual(profile, id) {
   const m = profile.byId.get(id);
-  return m && !m.carried && m.startN > 0 && Number.isFinite(m.startAvg) ? m.startAvg : null;
+  return m && m.startN > 0 && Number.isFinite(m.startAvg) ? m.startAvg : null;
 }
 // a starter takes no role move; the bench's moves can leave the team under 240, and the refit back to it (in proportion, as under 240 always) is named on his line (G62)
 const refitWords = (mv) => (mv && Math.abs(mv.refit) >= 0.05 ? `${mv.refit > 0 ? "+" : ""}${mv.refit.toFixed(1)} in the refit to the team's total after the bench's role moves` : "");
-const starterUsualWords =(profile, id) => (starterUsual(profile, id) !== null ? `usual as a starter: ${starterUsual(profile, id).toFixed(1)} min over ${profile.byId.get(id).startN} starts` : "");
+const starterUsualWords = (profile, id) => {
+  const v = starterUsual(profile, id), m = profile.byId.get(id);
+  return v !== null ? `usual as a starter: ${v.toFixed(1)} min over ${m.startN} starts${m.elsewhere > 0 ? " this season, every team's (Adam 1:17 PM 12-05)" : ""}` : "";
+};
 
 /** R22 (Adam 4:20 PM 12-04): the men who take an Out man's minutes, a predicate on id: tonight's five, and the bench men in tonight's rotation (predictor-alloc.js rotationIds, on their own
  *  figures before any Out man's minutes) whom the depth chart does not have out of the rotation (oor); never the deep bench. Pure. */
