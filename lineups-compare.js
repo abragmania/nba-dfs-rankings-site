@@ -68,7 +68,7 @@ export const COLS = [
   { k: "gap", label: "Gap to top", v: (s) => s.gap, fmt: (v) => (v === 0 ? "0.0" : sgn(v)) },
   { k: "sal", label: "Salary used", best: 1, v: (s) => s.sal, fmt: money },
   { k: "left", label: "Salary left", best: -1, v: (s) => s.left, fmt: (v) => (v < 0 ? `<span class="over">−${money(-v)}</span>` : money(v)) },
-  { k: "own", label: "Total own", best: -1, v: (s) => s.own, fmt: (v) => v.toFixed(1) + "%" },
+  { k: "own", label: "Total Comb%", best: -1, v: (s) => s.own, fmt: (v) => v.toFixed(1) + "%" },
   { k: "lo", label: "Lowest own man", text: true, v: (s) => s.lo?.v ?? null, fmt: (v, s) => `${nameOpen(s.lo.name, s.lo.id)} <b>${v.toFixed(1)}%</b>`, wide: true },
   { k: "hi", label: "Highest own man", text: true, v: (s) => s.hi?.v ?? null, fmt: (v, s) => `${nameOpen(s.hi.name, s.hi.id)} <b>${v.toFixed(1)}%</b>`, wide: true },
   { k: "u5", label: "Under 5% own", best: 1, gpp: true, v: (s) => s.u5, fmt: String },
@@ -164,7 +164,7 @@ function gridHtml(lineups, state, dash, out = null) {
   const tags = tagsOf(lineups);
   const head = lineups.map((l, i) => `<th class="g${state.col === l.key ? " hl" : ""}${l.mode === "Cash" ? " gc" : ""}"><button data-op="cmp" data-a="col" data-key="${esc(l.key)}" title="${esc(nameOf(l))}${l.same ? `, same as ${esc(l.same)}` : ""}">${tags[i]}</button></th>`).join("");
   const body = rows.map((r) => `<tr class="${r.count === n && n > 1 ? "all" : ""}">${manCells(r.p, dash, out)}<td class="n ct">${r.count}</td>${lineups.map((l, i) => `<td class="g${r.in[i] ? " in" : ""}${state.col === l.key ? " hl" : ""}"></td>`).join("")}</tr>`).join("");
-  return `<div class="cp-scroll"><table class="cp-t cp-g"><thead><tr><th class="tx">Man</th><th class="tx">Team</th><th class="n">Salary</th><th class="n">Proj</th><th class="n">Own</th><th class="n">In</th>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+  return `<div class="cp-scroll"><table class="cp-t cp-g"><thead><tr><th class="tx">Man</th><th class="tx">Team</th><th class="n">Salary</th><th class="n">Proj</th><th class="n">Comb%</th><th class="n">In</th>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 
 /** The lineups for head to head: those picked (in the order of the list), else the top-projected lineup and the next one that holds
@@ -202,7 +202,7 @@ function h2hHtml(lineups, state, dash, out = null) {
     if (v == null) return `<td class="n">${dash(`a figure is missing in ${nameOf(l)}`)}</td>`;
     return `<td class="n">${fmt(v)}${i > 0 && d != null ? ` <em class="${d > 0 ? "up" : d < 0 ? "dn" : ""}">${d === 0 ? "same" : (dflt === "sal" ? (d > 0 ? "+" : "−") + money(Math.abs(d)) : sgn(d) + (dflt === "own" ? "%" : ""))}</em>` : ""}</td>`;
   }).join("")}</tr>`;
-  return `<div class="cp-scroll"><table class="cp-t cp-h"><thead><tr class="cp-cap"><th class="tx" colspan="${5 + sel.length}">${rows.filter((r) => r.shared).length} men in all, ${rows.filter((r) => !r.shared).length} that differ</th></tr><tr><th class="tx">Man</th><th class="tx">Team</th><th class="n">Salary</th><th class="n">Proj</th><th class="n">Own</th>${head}</tr></thead><tbody>${body}${foot("Projection (difference from the first)", "projection", f1, "proj")}${foot("Salary", "salary", money, "sal")}${foot("Total own", "own", (v) => v.toFixed(1) + "%", "own")}</tbody></table></div>`;
+  return `<div class="cp-scroll"><table class="cp-t cp-h"><thead><tr class="cp-cap"><th class="tx" colspan="${5 + sel.length}">${rows.filter((r) => r.shared).length} men in all, ${rows.filter((r) => !r.shared).length} that differ</th></tr><tr><th class="tx">Man</th><th class="tx">Team</th><th class="n">Salary</th><th class="n">Proj</th><th class="n">Comb%</th>${head}</tr></thead><tbody>${body}${foot("Projection (difference from the first)", "projection", f1, "proj")}${foot("Salary", "salary", money, "sal")}${foot("Total Comb%", "own", (v) => v.toFixed(1) + "%", "own")}</tbody></table></div>`;
 }
 
 /**

@@ -126,5 +126,5 @@ export function swapPanelHtml(o, i, dash) {
     + `<td${at("swo", mine)}>${typeof p.proj_own === "number" ? p.proj_own.toFixed(1) + "%" : dash("no projected ownership in this pull")}</td>`
     + `<td>${money(left)}</td><td><button class="xf" data-op="swapuse" data-k="${esc(i)}" data-in="${esc(p.dk_id)}"${wait ? ` disabled title="${esc(wait)}"` : ` title="Put ${esc(p.name)} in this lineup"`}>Use</button></td></tr>`;
   }).join("");
-  return `<div class="swp">${head}<table class="swt"><thead><tr><th class="swl">Player</th><th>Sal</th><th>Proj</th><th>Diff</th><th>Val</th><th>Own</th><th>Left</th><th></th></tr></thead><tbody>${rows}</tbody></table>${noNote}</div>`;
+  return `<div class="swp">${head}<table class="swt"><thead><tr><th class="swl">Player</th><th>Sal</th><th>Proj</th><th>Diff</th><th>Val</th><th>Comb%</th><th>Left</th><th></th></tr></thead><tbody>${rows}</tbody></table>${noNote}</div>`;
 }

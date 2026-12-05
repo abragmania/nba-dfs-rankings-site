@@ -14,8 +14,11 @@ const STAR_SALARY = 8; // $K
 const PAST_CLIP = 3; // tens of points: a past figure further from tonight's projection reads as this far
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 
-/** The inputs that read his past (server/ownership/past.js): the board reads the past table only when the live set names one. */
-export const PAST_FEATURES = Object.freeze(["recent_last", "recent_3", "star_avg", "avg_vs_proj", "proj_jump", "punt_jump", "new_starter"]);
+/**
+ * The inputs that read his past (server/ownership/past.js): the board reads the past table only when the live set names one. Newly starting (TwoGun's starter flag against his last
+ * game) is cut from both models (Adam 1:23-1:38 PM 12-05, item 3; G96).
+ */
+export const PAST_FEATURES = Object.freeze(["recent_last", "recent_3", "star_avg", "avg_vs_proj", "proj_jump", "punt_jump"]);
 
 /** His DraftKings slot positions (PG, SG, SF, PF, C) from roster_positions only (G, F, UTIL dropped); [] with none. Pure. */
 export const slotsOf = (m) => [...new Set((Array.isArray(m?.roster_positions) ? m.roster_positions : []).filter((p) => PRIMARY.includes(p)))];
@@ -37,12 +40,15 @@ export const EXTRA_FEATURES = Object.freeze([
  * The inputs AB-Own-Solo% adds (Adam 1:10 PM 12-03: "test different coefficient of different variables? (1) Raw points (2) Value (3) Positional scarcity (4) Game totals (5) Injuries
  * (5a) Injury announcement timing"), in soloFeatures' order: bends in the projection (tens of points), the game total and his team's line (ESPN's on the live board), the injury inputs
  * (his projection against his last five games, his teammates Out tonight who played his team's last game and the minutes they free), and the timing inputs (those freed minutes when
- * the Out was known under LATE_MIN minutes before his game's tip, and that times his gain).
+ * the Out was known under LATE_MIN minutes before his game's tip, and that times his gain), and the usage his Out teammates free (Adam 1:23-1:38 PM 12-05, item 7: each one's usage
+ * plays per minute, past.js usg, times his minutes in the team's last game, summed, over USAGE_SCALE; a teammate with no usage known adds 0). AB% reads inj_usage in place of
+ * inj_freed (model-core.js SOLO_GROUPS injury): held out on 24 nights it was lower on both errors, in place and not alongside.
  */
-export const SOLO_EXTRA = Object.freeze(["proj_h3", "proj_h4", "proj_h5", "game_total", "team_fav", "inj_gain", "inj_outs", "inj_freed", "inj_late", "inj_late_gain"]);
+export const SOLO_EXTRA = Object.freeze(["proj_h3", "proj_h4", "proj_h5", "game_total", "team_fav", "inj_gain", "inj_outs", "inj_freed", "inj_late", "inj_late_gain", "inj_usage"]);
 export const LATE_MIN = 180; // minutes before his game's tip: an Out known later than this is late news
 const ROTATION_MIN = 15; // minutes in the team's last game: a man Out tonight who played this many counts among inj_outs
 const TOTAL_MID = 225; // points: the game total read as its distance from this, in tens
+const USAGE_SCALE = 20; // usage plays (shots + 0.44 free throws + turnovers): a star's night freed reads about 1
 
 /** His team's game line from a slate's game: { implied, total, spread (his team's: negative when favoured) }, each null unknown. Pure. */
 export function lineOf(g, team) {
@@ -51,7 +57,7 @@ export function lineOf(g, team) {
 }
 
 /**
- * The men of each team's newest game (past.js team_last) who are not playing tonight: { team: [{ name, min, known_min }] }. Not playing: no man of tonight's board playing for the team
+ * The men of each team's newest game (past.js team_last) who are not playing tonight: { team: [{ name, min, usg (usage plays per minute, null unknown), known_min }] }. Not playing: no man of tonight's board playing for the team
  * has his box name key (an Out man on the board, or a man off it; our engine decides who plays, so no TwoGun list is read). known: (team, name) -> minutes before his game's tip his Out
  * was known, or null (out-timing.js; null when not given). men: [{ team, out, box_key }]. Pure.
  */
@@ -60,7 +66,7 @@ export function absentOf(men, teamLast, known = null) {
   for (const m of men) if (!m.out && m.box_key) playing.set(m.team, new Set([...(playing.get(m.team) ?? []), m.box_key]));
   for (const t of new Set(men.map((m) => m.team))) {
     const here = playing.get(t) ?? new Set();
-    out[t] = (teamLast?.[t] ?? []).filter((r) => isNum(r.min) && r.min > 0 && !here.has(r.key)).map((r) => ({ name: r.name, min: r.min, known_min: known ? known(t, r.name) : null }));
+    out[t] = (teamLast?.[t] ?? []).filter((r) => isNum(r.min) && r.min > 0 && !here.has(r.key)).map((r) => ({ name: r.name, min: r.min, usg: isNum(r.usg) ? r.usg : null, known_min: known ? known(t, r.name) : null }));
   }
   return out;
 }
@@ -74,9 +80,9 @@ export function soloFeatures(men, absent = null) {
     if (m.out) return null;
     const P = m.proj, h = (x, k) => Math.max(0, x - k), outs = absent?.[m.team] ?? [];
     const freed = outs.reduce((a, o) => a + o.min, 0) / 48, late = outs.filter((o) => isNum(o.known_min) && o.known_min < LATE_MIN).reduce((a, o) => a + o.min, 0) / 48;
-    const gain = isNum(m.last5_dk) ? clip((P - m.last5_dk) / 10) : 0;
+    const gain = isNum(m.last5_dk) ? clip((P - m.last5_dk) / 10) : 0, usage = outs.reduce((a, o) => a + (isNum(o.usg) ? o.usg * o.min : 0), 0) / USAGE_SCALE;
     return [h(P / 10, 3), h(P / 10, 4), h(P / 10, 5), isNum(m.game_total) ? (m.game_total - TOTAL_MID) / 10 : 0, isNum(m.team_spread) ? -m.team_spread / 10 : 0,
-      gain, outs.filter((o) => o.min >= ROTATION_MIN).length, freed, late, late * Math.max(0, gain)];
+      gain, outs.filter((o) => o.min >= ROTATION_MIN).length, freed, late, late * Math.max(0, gain), usage];
   });
 }
 
@@ -124,17 +130,17 @@ export function puntStrength(men) {
 const clip = (x) => Math.max(-PAST_CLIP, Math.min(PAST_CLIP, x));
 /**
  * His past inputs in PAST_FEATURES order: last game's and last three games' DraftKings points less tonight's projection, his season average (tonight's projection when he has none:
- * no name to chase), it less tonight's projection, tonight's projection less his usual one, that jump again for a punt, and newly starting (TwoGun's starter flag tonight, and he did
- * not start his last game). A figure unknown reads as no change (0). m: { last_dk, last3_dk, avg_dk, usual_proj, starter, started_last }; P his projection, s his salary in $K. Pure.
+ * no name to chase), it less tonight's projection, tonight's projection less his usual one, and that jump again for a punt. A figure unknown reads as no change (0).
+ * m: { last_dk, last3_dk, avg_dk, usual_proj }; P his projection, s his salary in $K. Pure.
  */
 function pastOf(m, P, s) {
   const jump = isNum(m.usual_proj) ? clip((P - m.usual_proj) / 10) : 0;
   return [isNum(m.last_dk) ? clip((m.last_dk - P) / 10) : 0, isNum(m.last3_dk) ? clip((m.last3_dk - P) / 10) : 0, (isNum(m.avg_dk) ? m.avg_dk : P) / 10,
-    isNum(m.avg_dk) ? clip((m.avg_dk - P) / 10) : 0, jump, s < PUNT_SALARY ? Math.max(0, jump) : 0, m.starter === true && m.started_last === false ? 1 : 0];
+    isNum(m.avg_dk) ? clip((m.avg_dk - P) / 10) : 0, jump, s < PUNT_SALARY ? Math.max(0, jump) : 0];
 }
 
 /**
- * Each man's EXTRA_FEATURES row (Out men: null). men: [{ salary, proj, roster_positions, out, and his past (past.js pastRow) and starter }]. A man with no DraftKings slot reads 0 at
+ * Each man's EXTRA_FEATURES row (Out men: null). men: [{ salary, proj, roster_positions, out, and his past (past.js pastRow) }]. A man with no DraftKings slot reads 0 at
  * every slot input (the caller counts him: live.js missingOf, tools/ownership_backtest.mjs boardMen). Pure.
  */
 export function extraFeatures(men) {

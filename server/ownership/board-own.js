@@ -57,7 +57,7 @@ function ownershipOf(players, games, slate, refit) {
     solo = { state: "error", byId: new Map(), why: e.message.slice(0, 160) };
   }
   // the drop rule (Adam 1:10 PM 12-03): once AB-Own-Solo% beats TwoGun by 1% on both errors over 19+ held-out nights, AB-Own%'s TwoGun weight is 0 and AB-Own% is AB-Own-Solo%
-  if (fit?.solo?.grade?.drop?.dropped === true && solo.state === "ok") result = { ...result, state: "ok", byId: new Map([...solo.byId].map(([id, o]) => [id, { ...o, note: `AB-Own-Solo% (TwoGun dropped by the daily grade): ${o.note}` }])), dropped_to_solo: true };
+  if (fit?.solo?.grade?.drop?.dropped === true && solo.state === "ok") result = { ...result, state: "ok", byId: new Map([...solo.byId].map(([id, o]) => [id, { ...o, note: `AB% (TwoGun dropped by the daily grade): ${o.note}` }])), dropped_to_solo: true };
   return { read, fit, state, result, solo };
 }
 
@@ -69,8 +69,9 @@ const laidOn = (players, result, blank, solo, soloBlank) => players.map((p) => {
 /** The foot's two lines: AB-Own%'s (with what the drop rule did) and AB-Own-Solo%'s. */
 function feet(result, read, state, solo) {
   const foot = ownFoot(result, read, state), sf = soloFoot(solo, read?.fit?.solo ?? null, read?.fit?.solo_problem ?? null);
-  const line = result.dropped_to_solo ? `AB-Own: AB-Own-Solo%, as the daily grade dropped TwoGun (${soloGradeWords(read.fit.solo)})` : foot.line;
-  return { foot: { ...foot, line }, sf, soloBlank: solo?.state === "ok" ? "no AB-Own-Solo% for him" : `AB-Own-Solo% is blank: ${sf.line.replace(/^AB-Own-Solo%: (blank(?: tonight)?: )?/, "")}` };
+  // the three columns' names: Comb% (AB-Own%), AB% (AB-Own-Solo%), TG% (Adam 12-05, item 1)
+  const line = result.dropped_to_solo ? `Comb%: AB%, as the daily grade dropped TwoGun (${soloGradeWords(read.fit.solo)})` : foot.line;
+  return { foot: { ...foot, line }, sf, soloBlank: solo?.state === "ok" ? "no AB% for him" : `AB% is blank: ${sf.line.replace(/^AB%: (blank(?: tonight)?: )?/, "")}` };
 }
 
 /**
@@ -91,8 +92,8 @@ export function withMainOwnership(players, games, slate) {
  */
 export function ownBuildNote(own) {
   if (!own) return null;
-  if (own.state !== "ok") return `These lineups were built on TwoGun's Own % (and your typed numbers): AB-Own% was blank for this build (${own.line.replace(/^AB-Own: /, "")}).`;
-  if (own.share_state && own.share_state !== "fresh") return `These lineups were built on AB-Own% ${own.share_used ? "with the optimal-lineup share from this board's earlier figures" : "without the optimal-lineup share"} (${{ failed: "its run failed for these figures", problem: "its saved file could not be read", stale: "it was not yet worked out for these figures" }[own.share_state] ?? "it was not yet worked out for these figures"}).`;
+  if (own.state !== "ok") return `These lineups were built on TG% (and your typed numbers): Comb% was blank for this build (${own.line.replace(/^Comb%: /, "")}).`;
+  if (own.share_state && own.share_state !== "fresh") return `These lineups were built on Comb% ${own.share_used ? "with the optimal-lineup share from this board's earlier figures" : "without the optimal-lineup share"} (${{ failed: "its run failed for these figures", problem: "its saved file could not be read", stale: "it was not yet worked out for these figures" }[own.share_state] ?? "it was not yet worked out for these figures"}).`;
   return null;
 }
 
@@ -104,6 +105,6 @@ export function withOurOwnership(slateData, { refit = null } = {}) {
   const players = laidOn(slateData.players, result, foot.blank, solo, soloBlank);
   // Adam 2:23 PM 12-02: a man with no AB-Own% whose Own % is TwoGun's, counted at the foot (G62); his own typed number is his and not counted
   const tgOnly = players.filter((p) => p.our_own == null && p.ovr?.proj_own == null && isNum(tgOwnOf(p))).length;
-  const line = tgOnly ? `${foot.line}; Own % is TwoGun's for ${tgOnly} ${tgOnly === 1 ? "man" : "men"} with no AB-Own` : foot.line;
+  const line = tgOnly ? `${foot.line}; Comb% is TwoGun's for ${tgOnly} ${tgOnly === 1 ? "man" : "men"} with no figure of ours` : foot.line;
   return { ...slateData, players, own_model: { line, warn: foot.warn, state: result.state, solo_line: sf.line, solo_warn: sf.warn, solo_state: solo.state } };
 }

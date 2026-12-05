@@ -63,14 +63,15 @@ export function outsideRange(implied, range) {
 /**
  * A held-out night's prediction moved to obey 800%, the field's spend and the position bounds (Adam 3:37 PM 12-02): the spend target is the training nights' mean measured spend, never
  * the held-out night's. trainBlend: each training night's out-of-fold prediction, whose implied spends give the range the step runs inside (the lead's guard 12-02; live: the fit's).
- * Returns { pred, info: { spend, converged, iters, bound } }; a step that does not settle keeps the prediction, said. Pure. (Moved here from tools/ownership_backtest.mjs 12-03.)
+ * Returns { pred, info: { spend, converged, iters, bound } }; a step that does not settle keeps the prediction, said. tilt: constrainOwnership's. Pure. (Moved here from
+ * tools/ownership_backtest.mjs 12-03.)
  */
-export function constrainedFold(train, test, blend, trainBlend = null) {
+export function constrainedFold(train, test, blend, trainBlend = null, { tilt = "plain" } = {}) {
   const spends = train.map((n) => n.spend).filter((v) => typeof v === "number"), spend = spends.length ? spends.reduce((a, b) => a + b, 0) / spends.length : null;
   const implied = trainBlend ? trainBlend.map((b, k) => impliedSpend(train[k].men, b)) : [], range = implied.length ? [Math.min(...implied), Math.max(...implied)] : null;
   const outside = outsideRange(impliedSpend(test.men, blend), range);
   if (outside) return { pred: blend, info: { spend: spend == null ? null : Math.round(spend), skipped: `implied ${Math.round(outside.implied)} outside ${Math.round(outside.min)}-${Math.round(outside.max)}`, converged: true, iters: 0, bound: [] } };
-  const c = constrainOwnership(test.men, blend, { spend });
+  const c = constrainOwnership(test.men, blend, { spend, tilt });
   return { pred: c.converged ? c.own : blend, info: { spend: spend == null ? null : Math.round(spend), converged: c.converged, iters: c.iters, bound: c.bound, before_spend: c.before.spend == null ? null : Math.round(c.before.spend) } };
 }
 
@@ -78,16 +79,29 @@ export function constrainedFold(train, test, blend, trainBlend = null) {
 const spendOf = (x, s, idx) => { const w = sumOf(x, idx); return w > 0 ? (8000 * idx.reduce((a, i) => a + x[i] * s[i], 0)) / w : null; };
 const sumOf = (x, idx) => idx.reduce((a, i) => a + x[i], 0);
 
-/** The exponential tilt by salary that makes the weighted mean salary of x over idx equal target ($K a slot): x_i x e^(lambda (s_i - s_mean)), lambda by bisection. */
-function tiltTo(x, s, idx, target) {
-  const lo0 = Math.min(...idx.map((i) => s[i])), hi0 = Math.max(...idx.map((i) => s[i]));
+/**
+ * The tilt kinds (Adam 2:43 PM 12-05: AB%'s every-night spend step tilts by log salary): "plain" tilts each man by e^(lambda x salary), so a $11.7K star moves as far again past a
+ * $9K man as a $9K man past a $6.3K one; "log" by salary^lambda (e^(lambda x ln salary)), the same move for the same salary ratio, so on a small slate whose model spends too much the
+ * top salaries are not pushed down hardest (12-04: Wembanyama 49.3% before the step, 24.3% after a plain tilt, 41.95% real). Comb% keeps the plain tilt.
+ */
+export const TILTS = Object.freeze({ plain: (s) => s, log: (s) => Math.log(s) });
+export const SOLO_TILT = "log"; // AB%'s kind (solo-core.js soloHeldOut, solo-live.js applySolo)
+const TILT_SPAN = Object.freeze({ plain: 20, log: 60 }); // the bisection's lambda range, each way: a log salary spans about a seventh of a plain one ($K), so its lambda runs further
+
+/**
+ * The tilt by salary that makes the weighted mean salary of x over idx equal target ($K a slot): x_i x e^(lambda (f(s_i) - mean f)), f the kind's (TILTS), lambda by bisection
+ * (the weighted mean rises with lambda for either kind, f rising with salary). Returns false, x untouched, when the target lies outside the men's salaries.
+ */
+export function tiltTo(x, s, idx, target, kind = "plain") {
+  const lo0 = Math.min(...idx.map((i) => s[i])), hi0 = Math.max(...idx.map((i) => s[i])), f = TILTS[kind];
+  if (!f) throw new Error(`unknown salary tilt: ${kind}`);
   if (!(target > lo0 && target < hi0)) return false;
-  const centre = idx.reduce((a, i) => a + s[i], 0) / idx.length;
-  const meanAt = (l) => { let w = 0, ws = 0; for (const i of idx) { const e = x[i] * Math.exp(l * (s[i] - centre)); w += e; ws += e * s[i]; } return ws / w; };
-  let lo = -20, hi = 20;
+  const fs = new Map(idx.map((i) => [i, f(s[i])])), centre = idx.reduce((a, i) => a + fs.get(i), 0) / idx.length;
+  const meanAt = (l) => { let w = 0, ws = 0; for (const i of idx) { const e = x[i] * Math.exp(l * (fs.get(i) - centre)); w += e; ws += e * s[i]; } return ws / w; };
+  let lo = -TILT_SPAN[kind], hi = TILT_SPAN[kind];
   for (let k = 0; k < 80; k++) { const mid = (lo + hi) / 2; if (meanAt(mid) < target) lo = mid; else hi = mid; }
   const l = (lo + hi) / 2;
-  for (const i of idx) x[i] *= Math.exp(l * (s[i] - centre));
+  for (const i of idx) x[i] *= Math.exp(l * (fs.get(i) - centre));
   return true;
 }
 
@@ -97,9 +111,10 @@ function tiltTo(x, s, idx, target) {
  * and caps a man at 100%. Every step multiplies men by a factor, so the ratio of two men no step tells apart is kept. A man without a salary is held out of the tilt (counted,
  * no_salary). Stops when all hold, when two passes in a row change nothing, or after 400 passes. men: [{ salary, positions | roster_positions, out }]; own: [pct] in the same
  * order. Returns { own, converged, iters, before, after, bound: [what was enforced], no_salary }; a step that cannot settle (converged false) leaves the caller to keep the
- * ownership it had, said. Pure.
+ * ownership it had, said. tilt: the salary tilt's kind (TILTS; Comb% plain, AB% SOLO_TILT). Pure.
  */
-export function constrainOwnership(men, own, { spend = null, tol = 0.01 } = {}) {
+export function constrainOwnership(men, own, { spend = null, tol = 0.01, tilt = "plain" } = {}) {
+  if (!TILTS[tilt]) throw new Error(`unknown salary tilt: ${tilt}`);
   const x = own.map((v, i) => (men[i]?.out || !isNum(v) || v <= 0 ? 0 : v)), idx = x.map((v, i) => (v > 0 ? i : -1)).filter((i) => i >= 0);
   const s = men.map((m) => (isNum(m?.salary) ? m.salary / 1000 : null)), paid = idx.filter((i) => s[i] != null), noSalary = idx.length - paid.length;
   const groups = groupBounds(men, men.map((m, i) => (m?.out ? -1 : i)).filter((i) => i >= 0)).map((g) => ({ ...g, members: g.members.filter((i) => x[i] > 0) }));
@@ -116,7 +131,7 @@ export function constrainOwnership(men, own, { spend = null, tol = 0.01 } = {}) 
   let iters = 0, still = 0;
   for (; iters < MAX_ITERS && !(iters > 0 && ok()) && still < 2; iters++) {
     const was = x.slice();
-    if (spend != null && paid.length && Math.abs(spendOf(x, s, paid) - spend) > 0.5) { if (tiltTo(x, s, paid, spend / 1000 / 8)) bound.add("spend"); }
+    if (spend != null && paid.length && Math.abs(spendOf(x, s, paid) - spend) > 0.5) { if (tiltTo(x, s, paid, spend / 1000 / 8, tilt)) bound.add("spend"); }
     const t = sumOf(x, idx);
     for (const i of idx) x[i] *= TOTAL / t;
     for (const g of groups) {

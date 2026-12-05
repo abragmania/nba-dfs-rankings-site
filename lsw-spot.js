@@ -61,7 +61,7 @@ ${stat("Salary left", `<b class="am">${money(Number.isFinite(spot.salary) ? SALA
 ${stat("Ownership sum", `<b class="bl">${own}</b> <em>${men.length} men</em>`)}
 ${stat("Locked / open slots", `<b>${locked}</b> / <b class="am">${spot.slots.length - locked}</b> <em>started / open</em>`)}</div>
 <div class="spotgrid"><section class="scard${spot.changed ? " chg" : ""}${spot.amber ? " flag" : ""}" style="--sc:${c}">
-<div class="sr hd"><span>Slot</span><span>Player</span><span>Game</span><span>Status</span><span class="sa">Salary</span><span class="pj">Proj</span><span class="ow">Own</span><span></span></div>
+<div class="sr hd"><span>Slot</span><span>Player</span><span>Game</span><span>Status</span><span class="sa">Salary</span><span class="pj">Proj</span><span class="ow">Comb%</span><span></span></div>
 ${spot.slots.map((s) => slotRowHtml(spot, s, M, stacks, { swap: true, selected: L.swapSlot })).join("")}
 <div class="sf">${spot.mode === "Cash" || !corrOn(M.games?.length) ? "" : `<b>CORR</b>${stackChips(spot, M) ||'<span class="muted">no game stacks</span>'}`}<span class="grow"></span><span class="muted">tinted by team</span></div>
 ${outFlag(spot)}${spot.flags.filter((f) => !spot.alert?.men.some((m) => m.text === f)).map((f) => `<div class="rs">${esc(f)}</div>`).join("")}${outBy?.status === "flagged" ? `<div class="rs">${esc(outBy.reason)}</div>` : ""}</section>${swapPanel(spot, M, L)}</div>

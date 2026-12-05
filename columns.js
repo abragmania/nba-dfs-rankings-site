@@ -19,9 +19,10 @@ export const COLUMNS = [
   { key: "value", label: "Value" },
   { key: "minutes", label: "Min" },
   { key: "dk_tonight", label: "DK/min Tonight" },
-  { key: "proj_own", label: "Own %" },
-  { key: "solo_own", label: "AB-Own-Solo%" }, // our model alone, nothing of TwoGun's, read-only beside Own % (AB-Own%) and TG Own% (Adam 1:10 PM 12-03); a remembered state gets it after Own % (cleanColumns)
-  { key: "tg_own", label: "TG Own%" }, // TwoGun's projected ownership beside Own %, read-only, now that Own % is AB-Own% (Adam 2:23 PM 12-02: "let's use AB-Own% and put Twogun next to it"; server/ownership/live.js asMainOwn)
+  // Adam 1:23-1:38 PM 12-05 (item 1): the three ownership columns are named Comb% (AB-Own%, ours mixed with TwoGun's), AB% (AB-Own-Solo%, ours alone) and TG% (TwoGun's); labels only
+  { key: "proj_own", label: "Comb%" },
+  { key: "solo_own", label: "AB%" }, // our model alone, nothing of TwoGun's, read-only beside Own % (AB-Own%) and TG Own% (Adam 1:10 PM 12-03); a remembered state gets it after Own % (cleanColumns)
+  { key: "tg_own", label: "TG%" }, // TwoGun's projected ownership beside Own %, read-only, now that Own % is AB-Own% (Adam 2:23 PM 12-02: "let's use AB-Own% and put Twogun next to it"; server/ownership/live.js asMainOwn)
   { key: "min_other", label: "TG Min" },
   // Stats, what happened; DK/min Season meets DK/min Tonight at the family boundary.
   { key: "dk_per_min", label: "DK/min Season" },
@@ -36,8 +37,11 @@ const STANDARD = COLUMNS.map((c) => c.key);
 
 /** The remembered state's version. 8 (Adam 2:23 PM 12-02): Own % is AB-Own%, and TG Own% (TwoGun's) takes AB-Own%'s place after it; 7 (Adam 9:58 AM 12-02): AB-Own% after Own %, so it shows for him; 6 (Adam 2:29 PM 11-18): Pos before Salary, then Proj, Value, Min, DK/min, Own %, TG Min, and Chg removed; 5 (Adam 4:34 PM 11-17): Proj, Min, DK/min, Value, Own %, TG Min; 4 (Adam, 11-13): the five controls first, then Player, the limits last; 3 (11-09) put projections, stats, then controls. A state from before the current version takes the standard's
  *  order once (its ticks kept, so what he hid stays hidden) and can be reordered from the Columns list afterwards. 2 (11-07) put Min and DK/m TON beside Val. */
-export const COLUMNS_VERSION = 8;
+export const COLUMNS_VERSION = 9; // 9 (Adam 2:07 PM 12-05): Comb%, AB% and TG% show once for a state from before it, every other tick and his order kept
 const BESIDE_VAL = ["minutes", "min_other", "dk_tonight"];
+/** The three ownership columns (Comb%, AB%, TG%; Adam 12-05) a state from before version 9 shows once. */
+export const OWN_TRIO = Object.freeze(["proj_own", "solo_own", "tg_own"]);
+const REORDER_BEFORE = 8; // a state older than this takes the standard's order once (versions 2 to 8); version 9 changed ticks only
 
 /** The standard's order with every column ticked. */
 export const defaultColumns = () => ({ v: COLUMNS_VERSION, order: [...STANDARD], hidden: [] });
@@ -53,9 +57,9 @@ export function cleanColumns(saved) {
     const prev = i === 0 ? -1 : order.indexOf(STANDARD[i - 1]);
     order.splice(prev + 1, 0, k);
   });
-  if (!(saved.v >= COLUMNS_VERSION)) order = [...STANDARD];
-  const showBeside = !(saved.v >= 2);
-  const hidden = Array.isArray(saved.hidden) ? [...new Set(saved.hidden)].filter((k) => BY_KEY.has(k) && !BY_KEY.get(k).required && !(showBeside && BESIDE_VAL.includes(k))) : [];
+  if (!(saved.v >= REORDER_BEFORE)) order = [...STANDARD];
+  const showBeside = !(saved.v >= 2), showOwn = !(saved.v >= 9);
+  const hidden = Array.isArray(saved.hidden) ? [...new Set(saved.hidden)].filter((k) => BY_KEY.has(k) && !BY_KEY.get(k).required && !(showBeside && BESIDE_VAL.includes(k)) && !(showOwn && OWN_TRIO.includes(k))) : [];
   return { v: COLUMNS_VERSION, order, hidden };
 }
 

@@ -51,11 +51,10 @@ export function checkFit(d) {
 export function checkSolo(s) {
   if (s === undefined || s === null) return { solo: null };
   if (typeof s?.problem === "string") return { solo: null, problem: s.problem }; // the fit could not make it (tools/ownership_fit.mjs), said as the fit said it
-  if (!s || typeof s !== "object" || !Array.isArray(s.features) || s.features.join(",") !== SOLO_FEATURES.join(",")) return { solo: null, problem: "AB-Own-Solo%'s fit was made for other inputs than the model reads now; it is made again when the next contest results land" };
-  if (!usableModel(s, SOLO_FEATURES.length)) return { solo: null, problem: "AB-Own-Solo%'s fit has no usable weights" };
+  if (!s || typeof s !== "object" || !Array.isArray(s.features) || s.features.join(",") !== SOLO_FEATURES.join(",")) return { solo: null, problem: "AB%'s fit was made for other inputs than the model reads now; it is made again when the next contest results land" };
+  if (!usableModel(s, SOLO_FEATURES.length)) return { solo: null, problem: "AB%'s fit has no usable weights" };
   const fb = s.fallback, fbOk = fb && Array.isArray(fb.features) && fb.features.join(",") === SOLO_FALLBACK.join(",") && usableModel(fb, SOLO_FALLBACK.length);
-  const range = Array.isArray(s.spend_range) && s.spend_range.length === 2 && s.spend_range.every(isNum) && s.spend_range[0] <= s.spend_range[1] ? s.spend_range : null;
-  return { solo: { ...s, fallback: fbOk ? fb : null, spend_range: range } };
+  return { solo: { ...s, fallback: fbOk ? fb : null } }; // no spend range: AB%'s spend step runs every night (Adam 12-05, item 6)
 }
 
 /** Why a fit's spend part cannot be used, or null (null itself is fine: no export was read). The lead's guard 12-02 needs the graded range beside it. Pure. */

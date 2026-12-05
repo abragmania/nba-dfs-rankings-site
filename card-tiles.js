@@ -42,9 +42,9 @@ export function cardTilesHtml(p, log, { dash }) {
   const num = (v, f, why) => (isNum(v) ? f(v) : dash(off ?? why));
   const sal = isNum(p.salary) ? money(p.salary) : p.salary_text ? esc(p.salary_text) : dash(off ?? "no salary in this slate file");
   const lf = logFigures(log), tg = tgMin(p), ton = dkTonight(p), tgp = tgProj(p), chg = minChg(p);
-  const line = [pair("Salary", sal), pair("Value", num(p.value, (v) => `${v.toFixed(2)}x`, "no value in this pull")), pair("Own", num(p.proj_own, (v) => `${v.toFixed(1)}%`, "no projected ownership in this pull")),
-    pair("Solo Own", num(p.solo_own, (v) => `${v.toFixed(1)}%`, p.solo_own_note ?? "no AB-Own-Solo% for him")), // AB-Own-Solo%, our model alone (Adam 1:10 PM 12-03)
-    pair("TG Own", num(p.tg_own, (v) => `${v.toFixed(1)}%`, "no TwoGun ownership for him")), // Own is AB-Own% now, TwoGun's beside it (Adam 2:23 PM 12-02, "let's use AB-Own% and put Twogun next to it")
+  const line = [pair("Salary", sal), pair("Value", num(p.value, (v) => `${v.toFixed(2)}x`, "no value in this pull")), pair("Comb%", num(p.proj_own, (v) => `${v.toFixed(1)}%`, "no projected ownership in this pull")), // named Comb%, AB% and TG% (Adam 12-05, item 1)
+    pair("AB%", num(p.solo_own, (v) => `${v.toFixed(1)}%`, p.solo_own_note ?? "no AB% for him")), // AB-Own-Solo%, our model alone (Adam 1:10 PM 12-03)
+    pair("TG%", num(p.tg_own, (v) => `${v.toFixed(1)}%`, "no TwoGun ownership for him")), // Comb% is AB-Own%, TwoGun's beside it (Adam 2:23 PM 12-02, "let's use AB-Own% and put Twogun next to it")
     pair("Usage", num(p.usage, (v) => `${v.toFixed(1)}%`, p.usage_note ?? "no usage rate from the server")), pair("Games", lf.why ? dash(lf.why) : String(lf.n))].join("");
   const pw = isNum(p.projection) ? figSourceWord(p, "proj") : "", mw = isNum(p.minutes) ? figSourceWord(p, "min") : "";
   const head = pw || mw || "Tonight";
@@ -78,7 +78,7 @@ export function cardTilesHtml(p, log, { dash }) {
 
 /** The source line at the foot of the panel: whose figures the Tonight tiles are, as of when, and whether his own changes are in them. */
 export function cardSourceHtml(p, figs, dash) {
-  const yours = (hasHis(p) ? " Proj and Own include your changes." : "") + (p.his_in_note ? ` ${esc(p.his_in_note)}` : "");
+  const yours = (hasHis(p) ? " Proj and Comb% include your changes." : "") + (p.his_in_note ? ` ${esc(p.his_in_note)}` : "");
   return `<div class="psrc">Source: ${figs?.source ? esc(figs.source) : dash("no source in this slate file")}, as of ${figs?.asOf ? esc(figs.asOf) : dash("no board time in this slate file")}.${yours}</div>`;
 }
 

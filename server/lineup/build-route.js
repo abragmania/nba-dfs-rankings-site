@@ -88,7 +88,7 @@ export async function handleOptimize(req, res, slate, opts) {
   const settings = { ...body.settings, ...(nb.exposure !== (body.settings?.exposure ?? null) ? { exposure: nb.exposure } : {}), maxSteps: body.settings?.maxSteps ?? APP_MAX_STEPS };
   // Global rule (an empty or cold authoritative read is unknown, never zero; the lead 12-02): a GPP build whose cap or ownership rules read ownership, on a night where no man
   // playing has one above 0, refuses rather than count every man as 0%. Cash and GPP builds without them are unaffected.
-  if (readsOwnership(body.mode, settings) && noOwnershipKnown(players)) return fail(res, 409, "NO_OWNERSHIP", "No ownership is known for tonight yet, so ownership rules cannot be applied. Build without the ownership cap and rules, or type an Own % for the men you want counted.");
+  if (readsOwnership(body.mode, settings) && noOwnershipKnown(players)) return fail(res, 409, "NO_OWNERSHIP", "No ownership is known for tonight yet, so ownership rules cannot be applied. Build without the ownership cap and rules, or type a Comb% for the men you want counted.");
   // A rerun names the seed it was given back; a new variance build (GPP, variancePct above 0: the only draw optimize makes) draws one, any other build needs none (null),
   // so a build without variance answers the same record every time (the site's build matches the app's digit for digit). No secret: Math.random, which the site has too.
   const varied = body.mode === "GPP" && typeof settings.variancePct === "number" && settings.variancePct > 0;

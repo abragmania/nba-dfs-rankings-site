@@ -6,7 +6,7 @@ import { esc, money, logo, ICON, statusBadge, restDot, figSourceWord, hisProj, h
 import { bumpControlHtml, bumpFigureHtml } from "./bump-control.js";
 import { rowPin } from "./lateswap-panel.js";
 import { limitCellHtml } from "./row-limits.js";
-import { tonightRate, isNum, projAside } from "./figures.js";
+import { tonightRate, isNum, projAside, outFor } from "./figures.js";
 import { starterChipHtml, undoChipHtml, asideChipHtml } from "./board-marks.js";
 import { stepHtml, wholeText } from "./min-step.js";import { tgMin } from "./lineup-proposals.js";
 import { noCellHtml, noTagHtml } from "./no-picks.js";
@@ -30,11 +30,11 @@ export const FIG_COLS = {
   projection: { key: "projection", label: "Proj", cls: "num proj", title: "no projection in this pull", head: "Projected DraftKings points tonight. Min and DK/min are the boxes you type in; the thumbs raise and lower this figure" },
   value: { key: "value", label: "Value", cls: "num val", title: "no value in this pull", head: "Value: projected points per $1,000 of salary" },
   // Adam 2:23 PM 12-02 ("let's use AB-Own% and put Twogun next to it"): Own % is AB-Own% (server/ownership/live.js asMainOwn), his typed number first; the optimizer reads it.
-  proj_own: { key: "proj_own", label: "Own %", cls: "num own", title: "no projected ownership in this pull", head: "Own %: AB-Own%, our projected ownership (a mix of TwoGun's and our model, TwoGun's weight set by the daily grade, fit on past contests' actual ownership, then fitted to what real lineups hold); TwoGun's where ours is blank. The optimizer's ownership rules and totals read it (click a figure to type your own)" },
-  // Adam 1:10 PM 12-03 ("AB-Own-Solo% is without [TwoGun]"): our model alone on our own projection, five and the game lines, read-only; the optimizer keeps reading Own %. The header is
-  // the short "Solo %" so the table keeps Max Exp % in view at 1920 (the hover and the Columns list carry the full name)
-  solo_own: { key: "solo_own", label: "Solo %", cls: "num own alt", title: "no AB-Own-Solo% for him", head: "AB-Own-Solo%: our projected ownership from our model alone, with nothing of TwoGun's (our projection, our five, the game lines, his past, the optimal lineups on our projection), fitted to what real lineups hold. Read-only; the optimizer reads Own %" },
-  tg_own: { key: "tg_own", label: "TG Own%", cls: "num own alt", title: "no TwoGun ownership for him", head: "TG Own%: TwoGun's projected ownership, for reference. Read-only" },
+  // Adam 1:23-1:38 PM 12-05 (item 1): the three ownership columns are Comb% (combined: AB-Own%), AB% (Adam's own: AB-Own-Solo%) and TG% (TwoGun's); labels only, keys unchanged
+  proj_own: { key: "proj_own", label: "Comb%", cls: "num own", title: "no projected ownership in this pull", head: "Comb%: our projected ownership combined with TwoGun's (a mix of TwoGun's and our model, TwoGun's weight set by the daily grade, fit on past contests' actual ownership, then fitted to what real lineups hold); TwoGun's where ours is blank. The optimizer's ownership rules and totals read it (click a figure to type your own)" },
+  // Adam 1:10 PM 12-03 ("AB-Own-Solo% is without [TwoGun]"): our model alone on our own projection and the game lines, read-only; the optimizer keeps reading Comb%
+  solo_own: { key: "solo_own", label: "AB%", cls: "num own alt", title: "no AB% for him", head: "AB%: our projected ownership from our model alone, with nothing of TwoGun's (our projection, the game lines, his past, his teammates Out), fitted to what real lineups hold. Read-only; the optimizer reads Comb%" },
+  tg_own: { key: "tg_own", label: "TG%", cls: "num own alt", title: "no TwoGun ownership for him", head: "TG%: TwoGun's projected ownership, for reference. Read-only" },
 };
 /** The three groups of figure columns (Adam, 11-09): "p" tonight's projections, tinted as one band; "s" stats, what happened, quieter; "c" the controls.
  *  Sal, Star and Player belong to none. A column that opens a group after another group or after Sal gets the divider. */
@@ -48,7 +48,8 @@ export function famClass(keys, i) {
   // The controls at the far left (after Star or nothing) get no divider; the limits at the right end do.
   const before = i > 0 ? famOf(keys[i - 1]) : "";
   // TG Min (min_other) is TwoGun's reference figure, not an input: it opens with its own divider (Adam 4:34 PM 11-17).
-  return f ? ` g${f}${i > 0 && ((before !== f && !(f === "c" && !before)) || keys[i] === "min_other") ? " gd" : ""}` : "";
+  // Comb% (proj_own) opens the three ownership columns with a divider too (Adam 2:07 PM 12-05: the three side by side, clear)
+  return f ? ` g${f}${i > 0 && ((before !== f && !(f === "c" && !before)) || keys[i] === "min_other" || keys[i] === "proj_own") ? " gd" : ""}` : "";
 }
 const addClass = (html, add) => (add ? html.replace(/^(<t[dh] class=")([^"]*)"/, `$1$2${add}"`) : html);
 /** Which source the Min column shows, "twogun" unless the slate says otherwise. Nothing switches it yet. */
@@ -81,16 +82,39 @@ export function minGapOf(p) {
 }
 /** The hover for the gap mark. */
 export const gapTitle = (g) => `${g.word ?? "Ours"} ${g.ours.toFixed(1)} vs TwoGun ${g.tg.toFixed(1)}: a ${g.gap.toFixed(1)}-minute gap. Check his role before using him.`;
-/** The count chip beside the pull chips: names on hover, a click filters to them (filters.js "gap"). At zero it is dim and disabled with how many men were compared and how many lacked a figure (G62), as pullChipHtml does; with the filter on it stays live so he can turn it off. */
+/** NBA minutes in all: a DK per minute from fewer, with no past NBA season, is a tiny sample (Adam 1:55-1:56 PM 12-05). */
+export const TINY_SAMPLE_MIN = 100;
+/** His rate fields: the row's our_rate (our-rate.js ourRate: prior_seasons, season_minutes, linear, why), on the row or under ours; null when the row carries none. */
+const rateFieldsOf = (p) => p?.our_rate ?? p?.ours?.our_rate ?? null;
+/**
+ * Why a man is worth a look (the Check chip, Adam 1:55-1:56 PM 12-05; an alert only, nothing changed or blanked): [reason], [] with none. (a) ours and TwoGun's minutes GAP_WARN or
+ * more apart; (b) his DK per minute from a tiny sample: no past NBA season and under TINY_SAMPLE_MIN NBA minutes, his minutes named; (c) no DK per minute of ours at all, with the
+ * reason. (b) and (c) only for a man playing on our engine (an Out man needs no rate). Pure.
+ */
+export function checkOf(p) {
+  const why = [], g = minGapOf(p);
+  if (g) why.push(`${g.word ?? "Ours"} ${g.ours.toFixed(1)} vs TwoGun ${g.tg.toFixed(1)} minutes, a ${g.gap.toFixed(1)}-minute gap`);
+  if (!p?.ours || outFor(p, { engine: true })) return why;
+  const r = rateFieldsOf(p), m = r?.season_minutes;
+  if (!isNum(p.ours.rate)) why.push(`no DK per minute of ours: ${String(r?.why ?? p.ours.missing ?? "our rate was not worked for him").replace(/^no DK\/min of (ours|his own): /, "")}`);
+  else if (r && !r.prior_seasons && isNum(m) && m < TINY_SAMPLE_MIN) why.push(`DK per minute from a tiny sample: no past NBA season and ${Math.round(m)} NBA minute${Math.round(m) === 1 ? "" : "s"} in all`);
+  return why;
+}
+/**
+ * The Check chip beside the pull chips (was Min gap; Adam 1:55-1:56 PM 12-05): every man worth a look with his reasons on his hover line, a click filters to them (filters.js "gap").
+ * At zero it is dim and disabled with the counts (G62): men compared on minutes and lacking a figure, men checked for their rate and men whose row carries no rate fields; with the
+ * filter on it stays live so he can turn it off.
+ */
 export function gapChipHtml(players, on) {
-  const men = players.map((p) => ({ p, g: minGapOf(p) })).filter((x) => x.g);
+  const men = players.map((p) => ({ p, w: checkOf(p) })).filter((x) => x.w.length);
   if (!men.length) {
-    const compared = players.filter((p) => { const f = gapFigures(p); return f.ours !== null && f.tg !== null; }).length;
-    const why = `No man is ${GAP_WARN}+ minutes apart: ${compared} compared, ${players.length - compared} lacked a figure on one side or both.`;
-    return on ? `<button data-chip="gap" class="chip gapchip on zero" title="${esc(`${why} Click to show everyone again`)}">⚠ Min gap <b>0</b></button>` : `<button class="chip gapchip zero" disabled title="${esc(why)}">⚠ Min gap <b>0</b></button>`;
+    const compared = players.filter((p) => { const f = gapFigures(p); return f.ours !== null && f.tg !== null; }).length, playing = players.filter((p) => p?.ours && !outFor(p, { engine: true }));
+    const noFields = playing.filter((p) => isNum(p.ours.rate) && !rateFieldsOf(p)).length;
+    const why = `No man to check: none ${GAP_WARN}+ minutes apart (${compared} compared, ${players.length - compared} lacked a figure on one side or both); ${playing.length} playing on our engine checked for a DK per minute${noFields ? `, ${noFields} of them with no rate fields on the row to size its sample` : ""}.`;
+    return on ? `<button data-chip="gap" class="chip gapchip on zero" title="${esc(`${why} Click to show everyone again`)}">⚠ Check <b>0</b></button>` : `<button class="chip gapchip zero" disabled title="${esc(why)}">⚠ Check <b>0</b></button>`;
   }
-  const names = men.map(({ p, g }) => `${p.name} (${g.word.toLowerCase()} ${g.ours.toFixed(1)}, TwoGun ${g.tg.toFixed(1)})`).join("\n");
-  return `<button data-chip="gap" class="chip gapchip${on ? " on" : ""}" title="${esc(`${men.length} player${men.length === 1 ? "" : "s"}: ours and TwoGun ${GAP_WARN}+ minutes apart. ${on ? "Click to show everyone again" : "Click to show only these men"}\n${names}`)}">⚠ Min gap <b>${men.length}</b></button>`;
+  const names = men.map(({ p, w }) => `${p.name}: ${w.join("; ")}`).join("\n");
+  return `<button data-chip="gap" class="chip gapchip${on ? " on" : ""}" title="${esc(`${men.length} player${men.length === 1 ? "" : "s"} worth a look (nothing is changed). ${on ? "Click to show everyone again" : "Click to show only these men"}\n${names}`)}">⚠ Check <b>${men.length}</b></button>`;
 }
 /** Min minus Usual, to the tenth as Min shows; null when either figure is missing (never a stand-in). */
 export const minChg = (p) => (typeof p.minutes === "number" && typeof p.min_usual === "number" ? Math.round((p.minutes - p.min_usual) * 10) / 10 : null);
@@ -184,7 +208,7 @@ function figCell(k, p, x) {
   if (k === "dk_tonight") return tonightCell(p, col, dash, withWhy, x.mark?.d, x.off);
   if (k === "value" || k === "proj_own") {
     const own = k === "proj_own", typed = own && p.ovr?.proj_own != null;
-    const abWhy = p.our_own != null ? `AB-Own%: ${p.our_own_note ?? "our projected ownership"}` : p.tg_own != null ? `TwoGun's: ${p.our_own_note ?? "no AB-Own for him"}` : ""; // Adam 2:23 PM 12-02: what the figure under his number is
+    const abWhy = p.our_own != null ? `Comb%: ${p.our_own_note ?? "our projected ownership"}` : p.tg_own != null ? `TwoGun's: ${p.our_own_note ?? "no Comb% for him"}` : ""; // Adam 2:23 PM 12-02: what the figure under his number is
     const edit = own ? ` data-edit="own" data-id="${esc(p.dk_id)}" title="${esc(withWhy(typed ? `Your number. Base ${p.base?.proj_own == null ? "none" : p.base.proj_own.toFixed(1) + "%"}${abWhy ? ` (${abWhy})` : ""}; click to change it, or reset the row` : `${abWhy ? `${abWhy}. ` : ""}Click to type your own projected ownership`))}"` : "";
     const vcls = `v${own ? " ov-own" : ""}${typed ? " ov-typed" : ""}`;
     const moved = !own && p.base && p.base.value !== p.value ? ` title="${esc(withWhy(`From the ${p.ovr?.projection != null ? (p.auto?.proj && !p.ovr?.steps ? "console" : "typed") : "bumped"} projection; base ${p.base.value == null ? "none" : p.base.value.toFixed(2)}`))}"` : "";
@@ -195,7 +219,7 @@ function figCell(k, p, x) {
     return v == null ? `<td class="${col.cls}"><span class="v">${dash(col.title)}</span></td>` : `<td class="${col.cls}" title="${esc(withWhy("TwoGun's projected ownership"))}"><span class="v">${v.toFixed(1)}%</span></td>`;
   }
   if (k === "solo_own") { // read-only: our model alone (Adam 1:10 PM 12-03), its why in the hover
-    return v == null ? `<td class="${col.cls}"><span class="v">${dash(p.solo_own_note ?? col.title)}</span></td>` : `<td class="${col.cls}" title="${esc(withWhy(`AB-Own-Solo%: ${p.solo_own_note ?? "our model alone"}`))}"><span class="v">${v.toFixed(1)}%</span></td>`;
+    return v == null ? `<td class="${col.cls}"><span class="v">${dash(p.solo_own_note ?? col.title)}</span></td>` : `<td class="${col.cls}" title="${esc(withWhy(`AB%: ${p.solo_own_note ?? "our model alone"}`))}"><span class="v">${v.toFixed(1)}%</span></td>`;
   }
   if (k === "min_other") {
     const o = minOtherOf(p, x.minSource);

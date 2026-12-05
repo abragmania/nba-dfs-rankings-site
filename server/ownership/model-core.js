@@ -32,7 +32,8 @@ export const SOLO_GROUPS = Object.freeze({
   value: Object.freeze(["value", "value_x_games", "value_rank", "slot_value_rank", "value_h45", "value_h55", "value_h65", "sal_h4", "sal_h6", "sal_h8", "sal_h10", "punt_value"]),
   scarcity: Object.freeze(["gap_PG", "gap_SG", "gap_SF", "gap_PF", "gap_C", "slot_gap", "slot_subs", "slot_flex", "pos_band_value_rank", "pos_band_value_gap", "pos_proj_rank", "pos_proj_gap", "pos_band_proj_rank", "pos_band_proj_gap"]),
   game: Object.freeze(["implied", "game_total", "team_fav"]),
-  injury: Object.freeze(["inj_gain", "inj_outs", "inj_freed", "new_starter"]),
+  // Adam 1:23-1:38 PM 12-05: newly starting cut from both models (item 3); the usage Out teammates free in place of the plain minutes freed (item 7, kept on its held-out grade)
+  injury: Object.freeze(["inj_gain", "inj_outs", "inj_usage"]),
   timing: Object.freeze(["inj_late", "inj_late_gain"]),
   share: Object.freeze(["opt_share", "opt_log"]),
   recency: Object.freeze(["recent_last", "recent_3"]),

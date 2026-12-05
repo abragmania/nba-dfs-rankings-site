@@ -318,7 +318,7 @@ export function workLineupHtml(P, c, { slotRow, capLine, dash }) {
   const clear = `<button class="clr" data-op="clearwork"${canClear ? "" : " disabled"}>Clear lineup</button>`;
   const when = tipWhen(c.name);
   const rows = SLOTS.map((s, i) => slotRow(s, v.men[i], v.kind[i] === "lock" || c.picks.locked.includes(v.men[i]?.dk_id), dash, { click: v.men[i] ? i : null, hand: v.kind[i] === "hand", colourOf: c.colourOf, emptyLabel: P.workReady ? "Empty" : "Not loaded", wk: true, when }));
-  const heads = `<div class="wkh"><span>Slot</span><span class="wkhp">Player</span><span>Salary</span><span>Proj</span><span>Value</span><span>Own%</span><span></span></div>`;
+  const heads = `<div class="wkh"><span>Slot</span><span class="wkhp">Player</span><span>Salary</span><span>Proj</span><span>Value</span><span>Comb%</span><span></span></div>`;
   const perOpen = perOpenSlot(P.workReady, v.men, v.unplaced);
   return `<div class="luh"><span>${title}</span><span class="luhr">${right}${clear}</span></div>${heads}${rows.join("")}`
     + capLine(v.men.filter(Boolean), { dash, unknown: !P.workReady, perOpen, valueTot: totalValue(v.men.filter(Boolean)) }) // an unread lineup is unknown, never $0 or a partial sum

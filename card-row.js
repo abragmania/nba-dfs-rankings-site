@@ -151,14 +151,14 @@ export function cardRowHtml({ slot, p, dash, colourOf = null, cls = "", attrs = 
   if (p === null || p.stale) {
     const gone = dash("this player is no longer on this slate");
     const id = p?.dk_id == null ? "" : `<small>DraftKings id ${esc(p.dk_id)}</small>`;
-    return row(" stale", "", `<span></span><div class="sn"><b>${p?.name ? `${esc(p.name)} · ${esc(note || "off the slate")}` : "Not on this slate"}</b>${id}</div>${ctlCell}${fig("ss", "Sal", gone)}${fig("sp", "Proj", gone)}${logoLead ? fig("sv", "Val", gone) : ""}${fig("so", "Own", gone)}`);
+    return row(" stale", "", `<span></span><div class="sn"><b>${p?.name ? `${esc(p.name)} · ${esc(note || "off the slate")}` : "Not on this slate"}</b>${id}</div>${ctlCell}${fig("ss", "Sal", gone)}${fig("sp", "Proj", gone)}${logoLead ? fig("sv", "Val", gone) : ""}${fig("so", "Comb%", gone)}`);
   }
   const matchup = p.oppText ? esc(p.oppText) : dash("no opponent in this slate file");
   return row(colourOf ? " tm" : "", teamAttr(p.team, colourOf), `${logo(p.team, "sm")}<div class="sn"><div class="sn1">${nameLink(p, "", shortName(p.name))}${out ? OUT_TAG : ""}${restDot(p)}${p.positions?.length ? `<span class="pos">${esc(p.positions.join("/"))}</span>` : ""}${statusBadge(p)}${chip}${stamp}</div><small>${esc(p.team)} ${matchup}${note ? ` · ${esc(note)}` : ""}</small></div>${ctlCell}`
     + fig("ss", "Sal", p.salary == null ? dash("no salary in this slate file") : money(p.salary))
     + fig("sp", "Proj", p.projection == null ? dash("no projection in this pull") : p.projection.toFixed(1))
     + (logoLead ? fig("sv", "Val", valueOf(p) == null ? dash("no value in this pull") : valueOf(p).toFixed(2)) : "") // the Lineups card's Value (Adam 2:13 PM 12-04): shown on the phone and iPad only (phone.css), same figure and form as the Player list's Val
-    + fig("so", "Own", p.proj_own == null ? dash("no projected ownership in this pull") : p.proj_own.toFixed(1) + "%"));
+    + fig("so", "Comb%", p.proj_own == null ? dash("no projected ownership in this pull") : p.proj_own.toFixed(1) + "%"));
 }
 
 /**
@@ -170,7 +170,7 @@ export function cardRowHtml({ slot, p, dash, colourOf = null, cls = "", attrs = 
 export function capLine(men, { dash, unknown = false, short = false, perOpen = null, valueTot }) {
   if (unknown) {
     const d = dash("the working lineup has not loaded");
-    return `<div class="cap"><div class="capbar"><i style="width:0%"></i></div><div class="capt">${["Salary used", "Salary left", "Proj", "Own"].map((l) => `<span>${l} <b>${d}</b></span>`).join("")}${valueTot === undefined ? "" : `<span class="tval">Value <b>${d}</b></span>`}</div></div>`;
+    return `<div class="cap"><div class="capbar"><i style="width:0%"></i></div><div class="capt">${["Salary used", "Salary left", "Proj", "Comb%"].map((l) => `<span>${l} <b>${d}</b></span>`).join("")}${valueTot === undefined ? "" : `<span class="tval">Value <b>${d}</b></span>`}</div></div>`;
   }
   const t = totals(men);
   const known = t.salary != null;
@@ -184,7 +184,7 @@ export function capLine(men, { dash, unknown = false, short = false, perOpen = n
     short ? `<span>Salary <b>${known ? money(t.salary) : dash(why)}</b></span>` : `<span>Salary used <b>${known ? money(t.salary) : dash(why)}</b>${valueTot === undefined ? ` / ${money(SALARY_CAP)}` : `<em class="of">of ${money(SALARY_CAP)}</em>`}</span>`, // the working lineup (valueTot given) sets the cap as its own quiet line
     over ? `<span class="overcap">${short ? "Left" : "Salary left"} <b>−${money(used - SALARY_CAP)}</b></span>` : `<span>${short ? "Left" : "Salary left"} <b>${known ? money(SALARY_CAP - used) : dash(why)}</b></span>`,
     `<span>Proj <b>${score(t.projection, dec1)}</b></span>`,
-    `<span>Own <b>${score(t.own, (v) => v.toFixed(1) + "%")}</b></span>`,
+    `<span>Comb% <b>${score(t.own, (v) => v.toFixed(1) + "%")}</b></span>`,
     // The working lineup only: salary left spread over the open slots, a plain average (null: nothing to show).
     ...(perOpen == null ? [] : [`<span class="perop" title="Salary left divided by the open slots">Per open slot <b>${money(perOpen)}</b></span>`]),
     // The working lineup only (valueTot given, a number or null): projection per $1,000 of salary used, as the table's Val.

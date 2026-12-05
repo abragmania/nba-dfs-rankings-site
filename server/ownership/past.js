@@ -15,28 +15,33 @@ export const PAST_SLATES = 8; // the earlier slates read for his usual projectio
 export const USUAL_OF = 5; // his usual projection: the median of his last this-many earlier slates
 // 2: the men with no game named, the likely name misses, and whether any box came before the day (code review 12-03); 3: his last five games' DraftKings points and his minutes in
 // his team's newest game (AB-Own-Solo%'s injury inputs, Adam 1:10 PM 12-03)
-export const PAST_FORMAT = 3;
+// 4: each man of a team's newest game carries his usage per minute this season before the day (usg; Adam 1:23-1:38 PM 12-05, item 7: AB% weighs Out teammates by usage)
+export const PAST_FORMAT = 4;
+const FT_WEIGHT = 0.44; // a usage play: a shot, 0.44 of a free throw, a turnover (the usual usage-rate weights)
 const SLATE_RE = /^(\d{4}-\d{2}-\d{2})-([a-z0-9]+)$/;
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 
 /**
- * Each man's past from the games and slates before his slate's day. men: [{ dk_id, name, team }]; games: [{ date, teams: [code], rows: [{ name, bbr_id, dk, started, team, min }] }]
+ * Each man's past from the games and slates before his slate's day. men: [{ dk_id, name, team }]; games: [{ date, teams: [code], rows: [{ name, bbr_id, dk, started, team, min, use (usage plays; null unknown) }] }]
  * (the games he played, each a row with his DraftKings points, team and minutes), all before the day; earlier: [{ slate, players: [{ name, projection }] }] in slate order, all before
  * the day. His box rows are found by his name, else by the box's own spelling of it (server/boxes/box-names.js boxSpelling: the confirmed pairs only, code review 12-03). Returns
  * { byId: { dk_id: { avg_dk, last_dk, last3_dk, last5_dk, started_last, usual_proj (TwoGun's: AB-Own% only), box_key (his name key in the boxes; null when shared) } }, team_last:
- * { team: [{ name, key, min }] } (who played the team's newest game and his minutes), no_game: [{ id, name }] (no game this season), name_miss: [{ id, name }] (of those, the men on an earlier slate: likely a name the boxes spell
+ * { team: [{ name, key, min, usg }] } (who played the team's newest game, his minutes, and his usage plays per minute over his games before the day, null with none), no_game: [{ id, name }] (no game this season), name_miss: [{ id, name }] (of those, the men on an earlier slate: likely a name the boxes spell
  * differently), no_slate (count), shared_name: [names], no_box_before (no box at all before the day) }: a figure he has none for is null (the model reads null as no change). Pure.
  */
 export function pastFigures(men, games, earlier) {
   const lines = new Map(), ids = new Map(), teamLast = new Map(); // teamLast: team -> its newest game's rows (the lead 12-03: the minutes a man Out tonight played in it are the minutes he frees)
+  const usage = new Map(); // name key -> { use, min }: his usage plays and minutes over the games with all three counts (item 7)
   for (const g of [...games].sort((a, b) => a.date.localeCompare(b.date))) {
     for (const t of new Set([...(g.teams ?? []), ...g.rows.map((r) => r.team)].filter(Boolean))) teamLast.set(t, g.rows.filter((r) => r.team === t));
     for (const r of g.rows) {
       const k = nameKey(r.name);
       if (r.bbr_id) ids.set(k, new Set([...(ids.get(k) ?? []), r.bbr_id]));
       lines.set(k, [...(lines.get(k) ?? []), r]);
+      if (isNum(r.use) && isNum(r.min) && r.min > 0) { const u = usage.get(k) ?? { use: 0, min: 0 }; u.use += r.use; u.min += r.min; usage.set(k, u); }
     }
   }
+  const usgOf = (name) => { const u = usage.get(nameKey(name)); return u && u.min > 0 ? Math.round((u.use / u.min) * 10000) / 10000 : null; };
   const slates = earlier.slice(-PAST_SLATES).map((s) => {
     const by = new Map();
     for (const p of s.players ?? []) { const k = nameKey(p.name); by.set(k, by.has(k) ? null : p); } // two men of one name on a slate: neither is read
@@ -59,7 +64,7 @@ export function pastFigures(men, games, earlier) {
     };
   }
   // each team's newest game before the day: who played it and for how long (by the boxes' name key), so the men of it not playing tonight are the minutes freed (AB-Own-Solo%)
-  const teamLastOut = Object.fromEntries([...teamLast].map(([t, rows]) => [t, rows.filter((r) => isNum(r.min)).map((r) => ({ name: r.name, key: nameKey(r.name), min: Math.round(r.min * 100) / 100 }))]));
+  const teamLastOut = Object.fromEntries([...teamLast].map(([t, rows]) => [t, rows.filter((r) => isNum(r.min)).map((r) => ({ name: r.name, key: nameKey(r.name), min: Math.round(r.min * 100) / 100, usg: usgOf(r.name) }))]));
   return { byId, team_last: teamLastOut, no_game: noGame, name_miss: nameMiss, no_slate: noSlate, shared_name: shared, no_box_before: !games.length };
 }
 
@@ -115,7 +120,8 @@ function boxGame(file) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(b?.date ?? "")) || !Array.isArray(b?.teams) || b.teams.length !== 2 || !b.teams.every((t) => Array.isArray(t?.players))) return { bad: true };
     const teamOf = (t) => (typeof (t.dk_code ?? t.code) === "string" ? t.dk_code ?? t.code : null);
     const rows = b.teams.flatMap((t) => t.players.filter((r) => r && typeof r.name === "string" && r.did_not_play !== true && isNum(r.seconds) && r.seconds > 0)
-      .map((r) => ({ name: r.name, bbr_id: r.bbr_id ?? null, dk: isNum(r.dk_points) ? r.dk_points : null, started: typeof r.starter === "boolean" ? r.starter : null, team: teamOf(t), min: r.seconds / 60 })));
+      .map((r) => ({ name: r.name, bbr_id: r.bbr_id ?? null, dk: isNum(r.dk_points) ? r.dk_points : null, started: typeof r.starter === "boolean" ? r.starter : null, team: teamOf(t), min: r.seconds / 60,
+        use: isNum(r.fga) && isNum(r.fta) && isNum(r.tov) ? r.fga + FT_WEIGHT * r.fta + r.tov : null })));
     return { game: { key: `${b.date}|${b.teams.map(teamOf).sort().join("-")}`, date: b.date, teams: b.teams.map(teamOf).filter(Boolean), rows } };
   } catch { return { bad: true }; }
 }

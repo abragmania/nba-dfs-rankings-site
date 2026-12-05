@@ -27,7 +27,7 @@ export function playerRowHtml(p, x) {
   return `<div class="ph-pr${lk ? " lk" : ""}${ex ? " ex" : ""}" style="--t1:${c.t1}">`
     + `<button type="button" class="ph-main" data-dk-id="${id}"><span class="ph-l1"><b class="ph-nm">${esc(p.name)}</b><span class="ph-pos">${esc(posOf(p))}</span><span class="ph-sal">${salText(p)}</span></span>`
     + `<span class="ph-l2"><span class="ph-tm">${p.team ? esc(matchupText(p)) : mu}</span><span class="ph-tip">tip ${tip}</span></span>`
-    + `<span class="ph-l3"><span>Proj <b>${projText(p)}</b></span><span>Min <b>${minText(p)}</b></span><span>Own <b>${ownText(p)}</b></span><span class="ph-tg ph-so">Solo Own <b>${soloOwnText(p)}</b></span><span class="ph-tg">TG Own <b>${tgOwnText(p)}</b></span><span>Val <b class="val">${valText(p)}</b></span></span></button>`
+    + `<span class="ph-l3"><span>Proj <b>${projText(p)}</b></span><span>Min <b>${minText(p)}</b></span><span>Comb% <b>${ownText(p)}</b></span><span class="ph-tg ph-so">AB% <b>${soloOwnText(p)}</b></span><span class="ph-tg">TG% <b>${tgOwnText(p)}</b></span><span>Val <b class="val">${valText(p)}</b></span></span></button>`
     + `<button type="button" class="ph-star${p.starred ? " on" : ""}" data-star="${id}" aria-label="${p.starred ? "Unstar" : "Star"} ${esc(p.name)}">${p.starred ? "★" : "☆"}</button>`
     + (ex ? `<span class="ph-lock" aria-hidden="true"></span></div>` // an excluded or Out man has no lock: he is put back In from his card
       : `<button type="button" class="ph-lock${lk ? " on" : ""}" data-lock="${id}" aria-label="${lk ? "Unlock" : "Lock"} ${esc(p.name)}">${ICON.lock}</button></div>`);

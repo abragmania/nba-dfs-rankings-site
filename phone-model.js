@@ -8,7 +8,7 @@ import { totals } from "./card-row.js";
  *  view and its bottom tabs (walk-through 12-01, item 3), and a touch tablet (an iPad, either way up) under 1400 px wide (Adam 7:00 PM 12-02); a mouse at any width keeps the desktop. */
 export const PHONE_QUERY = "(max-width:599px), (pointer:coarse) and (max-height:500px), (pointer:coarse) and (max-width:1399px)";
 /** The sort chips: the table column key each one sorts on (the desktop's own data-sort) and its label. */
-export const SORT_CHIPS = Object.freeze([["projection", "Proj"], ["value", "Val"], ["proj_own", "Own"], ["salary", "Salary"]]);
+export const SORT_CHIPS = Object.freeze([["projection", "Proj"], ["value", "Val"], ["proj_own", "Comb%"], ["salary", "Salary"]]);
 /** The position chips: the desktop's tab values (board.js TABS). */
 export const POS_CHIPS = Object.freeze(["ALL", "PG", "SG", "SF", "PF", "C", "G", "F"]);
 /** How many Locked or Excluded chips show before "+N". */
@@ -22,7 +22,7 @@ export const projText = (p) => fig(p?.projection, (v) => v.toFixed(1), "no proje
 export const minText = (p) => fig(p?.minutes, (v) => String(Math.round(v)), "no minutes in this pull");
 export const ownText = (p) => fig(p?.proj_own, (v) => `${v.toFixed(1)}%`, "no projected ownership in this pull");
 export const tgOwnText = (p) => fig(p?.tg_own, (v) => `${v.toFixed(1)}%`, "no TwoGun ownership for him"); // TwoGun's own beside Own % (Adam 2:23 PM 12-02), shown on a tablet's wider row (phone.css, 12-02 tablet layout)
-export const soloOwnText = (p) => fig(p?.solo_own, (v) => `${v.toFixed(1)}%`, p?.solo_own_note ?? "no AB-Own-Solo% for him"); // our model alone (Adam 1:10 PM 12-03), on a tablet's wider row and the card
+export const soloOwnText = (p) => fig(p?.solo_own, (v) => `${v.toFixed(1)}%`, p?.solo_own_note ?? "no AB% for him"); // our model alone (Adam 1:10 PM 12-03), on a tablet's wider row and the card
 export const valText =(p) => fig(p?.value, (v) => v.toFixed(2), "no value in this pull");
 export const salText = (p) => fig(p?.salary, money, "no salary in this slate file");
 export const posOf = (p) => (Array.isArray(p?.positions) ? p.positions.join("/") : "");
@@ -46,7 +46,7 @@ export function lineupFigures(men) {
   return {
     salary: t.salary == null ? dashOf("a man's salary is missing") : esc(money(t.salary)),
     projection: t.projection == null ? dashOf("a man's projection is missing") : `${esc(t.projection.toFixed(1))} pts`,
-    own: t.own == null ? dashOf("a man's ownership is missing") : `Own ${esc(Math.round(t.own))}% total`,
+    own: t.own == null ? dashOf("a man's ownership is missing") : `Comb% ${esc(Math.round(t.own))}% total`, // the three ownership columns' names (Adam 12-05, item 1)
   };
 }
 
@@ -72,7 +72,7 @@ export function pickChips(ids, byId, { open = false, max = CHIP_MAX } = {}) {
 /** Filters the phone view has no control for but which still narrow the list (set on a wider screen and remembered): their words, [] with none (G62: a narrowed list says so). f: the board's filter state. */
 export function hiddenFilters(f) {
   const w = [];
-  if (f?.pickFilter) w.push({ locked: "Locked only", starred: "Starred only", gap: "Min gap only", excluded: "Excluded only" }[f.pickFilter] ?? String(f.pickFilter));
+  if (f?.pickFilter) w.push({ locked: "Locked only", starred: "Starred only", gap: "Check only", excluded: "Excluded only" }[f.pickFilter] ?? String(f.pickFilter));
   if (f?.teams?.length) w.push(`team ${f.teams.join(", ")}`);
   if (f?.game) w.push("one game");
   if (f?.minSal !== "" && f?.minSal != null || f?.maxSal !== "" && f?.maxSal != null) w.push("a salary range");
@@ -102,4 +102,4 @@ export function gameLine(g, when = (t) => t) {
 export const shortHead = (t) => ({ TwoGun: "TG", Season: "SZN" })[t] ?? t.replace(/^Last (\d+)$/, "L$1");
 
 /** The card's four phone tiles, from the board's row for him: [label, figure html]. */
-export const cardTiles = (p) => [["Proj", projText(p)], ["Min", minText(p)], ["Val", valText(p)], ["Own %", fig(p?.proj_own, (v) => `${v.toFixed(1)}%`, "no projected ownership in this pull")]];
+export const cardTiles = (p) => [["Proj", projText(p)], ["Min", minText(p)], ["Val", valText(p)], ["Comb%", fig(p?.proj_own, (v) => `${v.toFixed(1)}%`, "no projected ownership in this pull")]];
