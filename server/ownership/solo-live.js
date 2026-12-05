@@ -102,7 +102,7 @@ export function soloFoot(result, solo, problem = null) {
   if (result.state === "error") return { line: `AB-Own-Solo%: blank: it could not be worked out (${result.why})`, warn: true };
   const parts = [];
   if (result.lacking?.length) parts.push(`${men(result.lacking.length)} playing with no AB-Own-Solo% (${Object.entries(result.lacking_why).map(([w, n]) => `${w} ${n}`).join(", ")}: ${result.lacking.slice(0, 8).join(", ")}${result.lacking.length > 8 ? ` and ${result.lacking.length - 8} more` : ""})`);
-  // only while the model reads a game line (model-core.js SOLO_SHIPPED leaves the group out until enough nights carry ESPN's lines, code review 12-04)
+  // only while the model reads a game line (model-core.js SOLO_SHIPPED carries the game group since e90a203b 12-04, Adam 10:27 AM 12-04; the earlier 15-night gate is gone)
   if (result.no_line?.length && solo.features?.includes("game_total")) parts.push(`no ESPN line for ${result.no_line.join(", ")}, so those games read no game line`);
   if (result.share_needed && !result.share_used) parts.push("the optimal-lineup share on our projection is not worked out for this board yet, so this read uses our model without it");
   if (result.constraint?.skipped) parts.push("tonight's board is outside the spends the fit was graded on, so it is not moved to the field's spend");

@@ -21,7 +21,8 @@ import { outFor } from "../board/figures.js";
 
 /**
  * TwoGun's weight in the blend when the fit carries none (a fit from before 12-02 evening): the shape graded best on 19 nights and approved by Adam 9:58 AM 12-02. Since Adam
- * 8:48 PM 12-02 (Q25) each refit sets it from its own grade (tools/ownership_fit.mjs blend_tg: 0 once ours alone beats TwoGun alone).
+ * 8:48 PM 12-02 (Q25) each refit sets it from its own grade (tools/ownership_fit.mjs blend_tg: the grid weight with the lowest held-out error); TwoGun leaves AB-Own% only through
+ * AB-Own-Solo%'s drop rule (Adam 1:10 PM 12-03, solo-core.js soloDrop), never through this model's own grade. (Comment corrected 12-05; it had kept the 12-02 "0 once ours beats TwoGun" wording.)
  */
 export const BLEND_TG = 0.7;
 /**

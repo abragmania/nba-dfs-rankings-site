@@ -5,8 +5,8 @@
 //     own rule, bench-plus-rule.js: BENCH_PLUS_MEAN or more a game over BENCH_PLUS_MIN_GAMES or more real games off the bench here), out of the rotation (the coach sat him in more than half the games
 //     he was available for), else plain bench. His bench spot: his place by his all-games mean among tonight's healthy men off the bench who are not usual starters; his usual spot: the same place
 //     with every man of the team back (tonight's Out men included) and nobody promoted into the five. Up = usual spot minus spot (men ahead of him Out, or promoted into the five). A man with no
-//     real games here (carried from another team, or filled from last season alone) has no role, so nothing moves him. The engine's marks and depth-chart drags are not read (the blend does not
-//     pass the plan's roles; the builder's report of 12-02 names that change).
+//     real games here (carried from another team, or filled from last season alone) has no role, so nothing moves him. His Bench and Bench+ marks on a man off the five force that man's group
+//     (minutes-plan.js passes them as forceRole, rule R21: his marks win); depth-chart drags are not read. (Comment corrected 12-05: it said no marks were read, from before the plan passed them.)
 //  2. What each role plays (learned in server/minutes/predictor-roles-learn.js): over every team's past games, each predicted from the games before it by the learner's own chain with the did-not-play
 //     men on the roster as tonight (a regular who sat counted Out, as tonight's injury report has him), each man's miss (actual - predicted) is listed by role group; the group's correction is its
 //     median miss (cfg.mid: the median's share, the mean the rest) times games / (games + cfg.k), league-wide (roleBias).
