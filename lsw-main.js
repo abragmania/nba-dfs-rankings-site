@@ -143,7 +143,7 @@ function barHtml() {
 <div class="bst"><small>ENTRIES</small><b>${M.entries.length}</b> <span>${nAssigned} in ${M.spots.length} spots</span></div>
 <div class="bst"><small>CHANGED</small><b class="${chg.changed.length ? "pk" : ""}">${nSpotsChanged ? `${nSpotsChanged} spot${nSpotsChanged === 1 ? "" : "s"}` : "0"}</b> <span>${chg.changed.length} ${chg.changed.length === 1 ? "entry" : "entries"}${nHeld ? `, ${nHeld} left out` : ""}</span></div></div>
 <div class="gms"><span class="gl">TIPS, ET</span>${gamesHtml(M)}</div></div>
-<div class="barx"><button class="ol" data-lsw="chooseFile" title="Drop a fresh DraftKings file anywhere on this screen, or choose one here">New DK file</button><button class="ol" data-lsw="go" data-s="upload" title="Recent uploads and the last file">Files</button><button class="go" data-lsw="exportChanged"${chg.written ? "" : " disabled"}>Export changed entries only (${chg.written})</button><button class="go ol2" data-lsw="exportAll"${M.exports.all.written ? "" : " disabled"}>Export all assigned entries (${M.exports.all.written})</button></div></div>`;
+<div class="barx"><button class="ol" data-lsw="chooseFile" title="Drop a fresh DraftKings file anywhere on this screen, or choose one here">New DK file</button><button class="ol" data-lsw="go" data-s="upload" title="Recent uploads and the last file">Files</button><button class="go" data-lsw="exportChanged"${chg.written ? "" : ' disabled title="Nothing is changed from the file you uploaded yet, so there is nothing to export"'}>Export changed entries only (${chg.written})</button><button class="go ol2" data-lsw="exportAll"${M.exports.all.written ? "" : ' disabled title="No entry has a spot with a lineup yet, so there is nothing to export"'}>Export all assigned entries (${M.exports.all.written})</button></div></div>`;
 }
 
 const idsOfAlert = (c) => [...(c.alert?.men ?? []).map((m) => m.dk_id), ...(c.back ?? []).map((m) => m.dk_id)];
@@ -182,7 +182,7 @@ function bannerHtml() {
     const armedX = Date.now() - L.exportAsk.armedAt >= 500;
     parts.push(`<div class="outban"><b>Before you download:</b> ${bad.map((s) => `${esc(s.name)} holds ${s.alert.men.map((m) => `${nameOpen(m.name, m.dk_id, "b")} (${esc(m.why)})`).join(", ")}`).join("; ")}. <button class="go red2" data-lsw="exportGo"${armedX ? "" : " disabled"}>Download anyway</button> <button class="ol" data-lsw="exportCancel">Cancel</button></div>`);
   }
-  if (L.banner) parts.push(`<div class="result"><div class="rh"><b>${esc(L.banner.title)}</b>${L.banner.summary ? `<span class="sum">${esc(L.banner.summary)}</span>` : ""}<span class="muted">${L.lastMs ? `took ${L.lastMs.server} ms on the server, ${L.lastMs.trip} ms in all` : ""}</span><button data-lsw="dismissBanner">✕</button></div><ul>${(L.banner.lines ?? []).map((l) => `<li>${esc(l)}</li>`).join("")}${L.banner.outcomes.map(outcomeLine).join("")}</ul></div>`);
+  if (L.banner) parts.push(`<div class="result"><div class="rh"><b>${esc(L.banner.title)}</b>${L.banner.summary ? `<span class="sum">${esc(L.banner.summary)}</span>` : ""}<button data-lsw="dismissBanner">✕</button></div><ul>${(L.banner.lines ?? []).map((l) => `<li>${esc(l)}</li>`).join("")}${L.banner.outcomes.map(outcomeLine).join("")}</ul></div>`);
   return parts.join("");
 }
 

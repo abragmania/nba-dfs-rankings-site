@@ -1,0 +1,137 @@
+/* UI sweep (Adam 2:08 PM 12-05, "fix the app's ugly UI"): look-only and layout rules, last in the cascade. Sizes in rem off the root (global G71).
+   Each block names its finding number. Phone rules use the phone view's own query (phone-model.js PHONE_QUERY) plus any narrow desktop window. */
+
+/* finding 1: the Entries tab as a phone layout (no sideways scroll; the bottom bar stays) */
+@media (max-width:899px), (pointer:coarse) and (max-width:1399px){
+  body.lsw-on{overflow-x:hidden}
+  body #lsw{max-width:100vw;overflow-x:hidden;padding-bottom:5rem}
+  body #lsw *{min-width:0}
+  body #lsw .tabs3{display:grid;grid-template-columns:minmax(0,1fr);gap:0.375rem;margin-bottom:0.5rem}
+  body #lsw .tab3{grid-template-columns:2rem minmax(0,1fr);min-height:0;padding:0.375rem 0.625rem;column-gap:0.625rem}
+  body #lsw .tab3 b{width:2rem;height:2rem;font-size:1rem}
+  body #lsw .tab3 .tt{font-size:0.9375rem;white-space:normal;overflow-wrap:anywhere}
+  body #lsw .bar{position:static;flex-direction:column}
+  body #lsw .barl{flex:none}
+  body #lsw .barr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  body #lsw .bst{padding:0.375rem 0.5rem;min-height:0;border-bottom:1px solid var(--ln)}
+  body #lsw .bst b{font-size:1rem;white-space:nowrap}
+  body #lsw .gms{flex-wrap:wrap;white-space:normal;overflow:visible}
+  body #lsw .barx{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-left:0;border-top:1px solid var(--ln);padding:0.5rem}
+  body #lsw .barx button{min-height:2.5rem;padding:0 0.5rem;font-size:0.75rem;white-space:normal;line-height:1.2}
+  body #lsw .barx button.go{grid-column:1 / -1}
+  body #lsw .mh{flex-wrap:wrap;gap:0.375rem 0.625rem}
+  body #lsw .mh .t{font-size:1rem;flex:1 1 100%}
+  body #lsw .bulk{flex-wrap:wrap;overflow:visible}
+  body #lsw .bulk .lab,body #lsw .bulk .muted{white-space:normal}
+  body #lsw .er{grid-template-columns:1.5rem minmax(0,1fr) auto;grid-template-areas:"cb cn fe" ". id sp" ". nt nt";row-gap:0.25rem;padding:0.5rem 0.625rem;min-height:0}
+  body #lsw .er.hd{display:none}
+  body #lsw .er>:nth-child(1){grid-area:cb}
+  body #lsw .er>:nth-child(2){grid-area:cn}
+  body #lsw .er>:nth-child(3){grid-area:fe;justify-self:end}
+  body #lsw .er>:nth-child(4){grid-area:id}
+  body #lsw .er>:nth-child(5){grid-area:sp}
+  body #lsw .er>:nth-child(6){grid-area:nt}
+  body #lsw .er.gh{grid-template-areas:none;grid-template-columns:1.5rem minmax(0,1fr) auto}
+  body #lsw .er.gh>*{grid-area:auto}
+  body #lsw .lrow{grid-template-columns:minmax(0,1fr);gap:0.5rem}
+  body #lsw .spcards{grid-template-columns:minmax(0,1fr)}
+  body #lsw .spotgrid,body #lsw .two,body #lsw .spotfoot,body #lsw .lblists,body #lsw .stats4,body #lsw .tiles{grid-template-columns:minmax(0,1fr)}
+  body #lsw .cards,body #lsw .lbgrid{grid-template-columns:minmax(0,1fr)}
+  body #lsw .lbopts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body #lsw .et,body #lsw .ru{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  body #lsw .sh{height:auto;min-height:3rem;flex-wrap:wrap;white-space:normal;padding:0.375rem 0.625rem;gap:0.375rem 0.625rem}
+  body #lsw .sr,body #lsw .spotgrid .scard .sr{grid-template-columns:2rem minmax(0,1fr) 3.5rem 4.5rem;height:auto;min-height:2.25rem;padding:0.25rem 0.5rem}
+  body #lsw .rp{grid-template-columns:1.25rem minmax(0,1fr) 3.5rem 3rem}
+  body #lsw .subtabs{flex-wrap:wrap}
+  body #lsw .subtabs button{padding:0.5rem 0.75rem}
+  body #lsw .drop h2{font-size:1.25rem}
+}
+@media (max-width:899px), (pointer:coarse) and (max-width:1399px){
+  body #lsw .er.gh{display:grid;grid-template-columns:1.5rem minmax(0,1fr);grid-template-areas:none;row-gap:0.125rem}
+  body #lsw .er.gh>:nth-child(n){grid-area:auto}
+  body #lsw .er.gh .gn{white-space:normal;overflow-wrap:anywhere}
+  body #lsw .er.gh .gc2{grid-column:2}
+  body #lsw .msg,body #lsw .newbar.red,body #lsw .alert{display:block;overflow-wrap:anywhere}
+  body #lsw .msg button{float:right;margin-left:0.5rem}
+  body #lsw .result .rh{flex-wrap:wrap}
+  body #lsw .agebox{flex-wrap:wrap}
+}
+@media (max-width:899px), (pointer:coarse) and (max-width:1399px){
+  body #lsw .lbtitle,body #lsw .lbfoot,body #lsw .lbh,body #lsw .lbf,body #lsw .loh{flex-wrap:wrap;gap:0.375rem 0.625rem}
+  body #lsw .lbtitle b{font-size:1rem}
+  body #lsw .lbr .logo{display:none}
+  body #lsw .lbr{grid-template-columns:1.75rem minmax(0,1fr) 3.75rem 2.25rem;padding:0.25rem 0.5rem}
+  body #lsw .lbr .ln{white-space:normal;gap:0.25rem}
+  body #lsw .lbfoot .go,body #lsw .lbfoot .ol{flex:1 1 40%;white-space:normal}
+  body #lsw .lbadd{width:100%}
+}
+
+/* finding 2: the pull dropdown wraps a long line (the cloud job's reason) inside its panel, beside its label, never past the screen */
+.top .pnpanel{max-height:calc(100vh - 6rem);overflow-y:auto;overflow-x:hidden}
+.top .pnrow{align-items:baseline}
+.top .pnrow b{white-space:normal;overflow-wrap:anywhere;min-width:0;flex:0 1 auto}
+.top .pnrow>span{flex:none;max-width:45%}
+.top .pnsecb .pnrow.pnnote>b{overflow-wrap:anywhere}
+
+/* finding 3: the phone row's revert chip (its typed minutes) sits inside the row beside the Min figure, the desktop chip at the same size */
+body.phone .ph-pr{position:relative}
+body.phone .ph-pr .ph-un{position:absolute;right:3.5rem;top:0.375rem;z-index:2}
+body.phone .ph-l3 b.ph-ed,.ph-l3 b.ph-ed{color:var(--am)}
+
+/* finding 4: the phone Console starter card: S, B+ and Out in one row; the two TwoGun figures under Min and DK/min say what they are */
+@media (max-width:599px){
+  body.phone #console .row:has(>.sal)>.tgl:nth-last-child(3){grid-area:s;justify-self:start}
+  body.phone #console .row:has(>.sal)>.tgl:nth-last-child(2){grid-area:s;justify-self:start;margin-left:3.5rem}
+  body.phone #console .row:has(>.sal)>.tgl:last-child{grid-area:o;justify-self:end}
+  body.phone #console .row:has(>.sal)>:is(.tgm,.tgp){display:flex;align-items:center;justify-content:flex-start;gap:0.375rem;font-size:0.75rem;white-space:nowrap}
+  body.phone #console .row:has(>.sal)>.tgm::before{content:"TwoGun min";color:var(--mu);font-weight:400}
+  body.phone #console .row:has(>.sal)>.tgp::before{content:"TwoGun proj";color:var(--mu);font-weight:400}
+  body.phone #console .row:has(>.sal)>.tgp{justify-content:flex-end}
+}
+
+/* finding 12: the console team page: depth-chart type a step larger, bench rows one height, the Salary / Min header uncramped */
+#console .dc-nn{font-size:0.75rem;letter-spacing:-0.01em}
+#console .dc-mm{font-size:0.75rem}
+#console .dc-tag{font-size:0.6875rem}
+#console .dcol h3{font-size:0.875rem}
+#console .row:has(>.sal){min-height:2.75rem;box-sizing:border-box}
+#console .hd>span.r:nth-child(3)+span{padding-left:0.75rem}
+
+/* finding 6: the player card: the name is never cut, no empty badge box in the header, the season-games table fits the card's width */
+.card .nm2{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+.card [data-cbadge]:empty{display:none}
+.card .logscroll{overflow-x:hidden}
+.card .logscroll .log th,.card .logscroll .log td{padding-left:0.25rem;padding-right:0.25rem}
+.card .logscroll .log td.r{white-space:nowrap}
+
+/* finding 13: Navy reads as navy, clearly apart from Black */
+body.navy{--bg:#0a1330;--p:#101b3d;--p2:#16254f;--ln:#2a3b6e;--dim:#7886b3;--mu:#9aa6cc}
+
+/* finding 13: the phone More sheet carries the theme switch */
+#phMore .ph-themes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0.25rem}
+#phMore .ph-themes button{min-height:2.5rem;font-size:0.8125rem;text-align:center;padding:0 0.25rem}
+#phMore .ph-themes button.on{background:var(--am);color:#000;border-color:var(--am)}
+
+/* finding 10: small labels legible; the Min % / Max % headers line up with their boxes */
+#fbar label{font:inherit;font-size:0.8125rem;color:var(--tx)}
+#clearF{font-size:0.8125rem}
+#clearF:disabled{opacity:.7}
+#thead th.lim{text-align:center;vertical-align:middle;padding-top:0;padding-bottom:0}
+#tbody td.lim{text-align:center}
+
+/* findings 7 and 8: the other-mode line at the top of the Lineups tab; the exposure table's Pos and Own apart */
+#lineups .lt-away{margin:0 0.125rem 0.625rem;color:var(--am);font-size:0.8125rem}
+body.phone #lineups>.lt-away{order:-1}
+#lineups .ext td.ex-own,#lineups .ext th.ex-own{padding-left:1.25rem;border-left:1px solid var(--ln)}
+#lineups .ext td:nth-child(3){padding-right:1rem}
+
+/* finding 5: the late swap panel says it is the late swap mode; its footer figures are apart */
+.opt .lsmode{margin:0.375rem 0 0.125rem;padding:0.25rem 0.5rem;border:1px solid var(--am);color:var(--am);font-size:0.75rem;font-weight:700}
+.opt .capt{display:flex;flex-wrap:wrap;gap:0.25rem 1.25rem}
+.opt .capt>span+span{padding-left:1.25rem;border-left:1px solid var(--ln)}
+.opt .lslot .nm,.opt .lslot .l1{min-width:0}
+
+/* finding 15: the Data warnings popover at a readable size */
+.notes .list{font-size:0.875rem;max-width:min(42rem,80vw);max-height:calc(100vh - 6rem);overflow-y:auto}
+.notes .list h4{font-size:0.75rem}
+.notes .list li{margin:0.1875rem 0;line-height:1.4}

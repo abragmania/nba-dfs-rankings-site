@@ -102,4 +102,5 @@ export function gameLine(g, when = (t) => t) {
 export const shortHead = (t) => ({ TwoGun: "TG", Season: "SZN" })[t] ?? t.replace(/^Last (\d+)$/, "L$1");
 
 /** The card's four phone tiles, from the board's row for him: [label, figure html]. */
-export const cardTiles = (p) => [["Proj", projText(p)], ["Min", minText(p)], ["Val", valText(p)], ["Comb%", fig(p?.proj_own, (v) => `${v.toFixed(1)}%`, "no projected ownership in this pull")]];
+export const cardTiles = (p) => [["Val", valText(p)], // finding 6/14: Proj and Min repeat the Numbers table's Yours column right under, so only the two the table lacks stay
+   ["Comb%", fig(p?.proj_own, (v) => `${v.toFixed(1)}%`, "no projected ownership in this pull")]];

@@ -542,7 +542,7 @@ export function createPanel({ el, lineupsEl = null, onView = () => {}, onTabs = 
   el.addEventListener("click", (e) => { const was = P.mode; onClick(X, e); if (P.mode !== was) { onMode(P.mode); onMemory(); } });
   el.addEventListener("input", (e) => onInput(X, e));
   if (lineupsEl) { // the Lineups tab: the same click handler, its own filter box
-    lineupsEl.addEventListener("click", (e) => onClick(X, e));
+    lineupsEl.addEventListener("click", (e) => { const g = e.target.closest?.("[data-lt-gomode]"); if (g?.dataset?.ltGomode) { el.querySelector(`.oh [data-op="mode"][data-m="${CSS.escape(g.dataset.ltGomode)}"]`)?.click(); return; } onClick(X, e); }); // finding 7: the top line's switch to the other mode
     lineupsEl.addEventListener("input", (e) => tabInput(X, e.target, own));
     lineupsEl.addEventListener("keydown", (e) => { savedNameKey(X, e, own); if (e.key === "Enter" && e.target.dataset?.spotname) tabClick(X, { op: "spotadd", id: e.target.dataset.spotname }, own); });
     lineupsEl.addEventListener("focusout", (e) => savedNameBlur(X, e, own));

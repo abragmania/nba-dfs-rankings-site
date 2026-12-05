@@ -186,7 +186,7 @@ export function headHtml(keys, sort, headTitle, minSource = "twogun") {
 export function bandRowHtml(keys) {
   const runs = [];
   keys.forEach((k, i) => {
-    const b = BAND[famOf(k)] ?? "", last = runs[runs.length - 1];
+    const b = k === "min_pct" || k === "max_pct" ? "Limits" : BAND[famOf(k)] ?? "", last = runs[runs.length - 1];
     if (last && last.b === b && (b === "" || famOf(keys[i - 1]) === famOf(k))) last.n++;
     else runs.push({ b, f: famOf(k), n: 1, gd: famClass(keys, i).includes(" gd") });
   });

@@ -28,7 +28,9 @@ export function createPhone(ctx) {
     sheet.hidden = !moreOpen;
     if (!moreOpen) return;
     const warn = nb ? `<button type="button" data-ph-act="warnings" aria-expanded="${!nl?.hidden}">${esc(nb.title || "Data warnings")}</button>${nl && !nl.hidden ? `<div class="ph-wlist">${nl.innerHTML}</div>` : ""}` : "";
-    sheet.innerHTML = `${sn ? `<button type="button" data-ph-act="scenario">Scenario</button>` : ""}${en ? `<button type="button" data-ph-act="entries">Entries</button>` : ""}${warn}`;
+    const lt = body.classList.contains("light"), nv = body.classList.contains("navy"), tb = (attr, v, label, on) => `<button type="button" ${attr}="${v}" class="${on ? "on" : ""}">${label}</button>`;
+    const themes = `<div class="ph-themes" role="group" aria-label="Theme">${tb("data-shade", "dark", "Dark", !lt)}${tb("data-shade", "light", "Light", lt)}${tb("data-theme", "black", "Black", !lt && !nv)}${tb("data-theme", "navy", "Navy", !lt && nv)}</div>`; // finding 13: the header's theme switch is hidden on a touch screen, so it lives here
+    sheet.innerHTML = `${themes}${sn ? `<button type="button" data-ph-act="scenario">Scenario</button>` : ""}${en ? `<button type="button" data-ph-act="entries">Entries</button>` : ""}${warn}`;
   }
   /** The pull status ("Stale: last pull 42 h ago ...") is one small line at the page foot on a touch screen (walk-through 12-04, item 5; global rule G64); the header's own copy is hidden by phone.css except while a pull runs. */
   function drawFoot() {
@@ -88,6 +90,7 @@ export function createPhone(ctx) {
     $("lineups").before(root);
     const sheet = document.createElement("div");
     sheet.id = "phMore"; sheet.hidden = true; sheet.setAttribute("role", "menu"); sheet.setAttribute("aria-label", "More screens");
+    sheet.addEventListener("click", () => setTimeout(drawMore, 0)); // a theme press redraws the sheet's own marks
     body.append(sheet);
     const foot = document.createElement("button");
     foot.id = "phStat"; foot.type = "button"; foot.hidden = true; foot.dataset.phAct = "pullstat"; foot.title = "Pull status: tap for the details";

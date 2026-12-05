@@ -392,13 +392,15 @@ function fixTableWidth() {
   if (!S.slate) return;
   const keep = Object.fromEntries(Object.keys(noFilters()).map((k) => [k, S[k]]));
   const table = $("tbody").closest("table");
-  table.style.width = "";
+  table.style.width = ""; table.style.tableLayout = ""; table.querySelector("colgroup")?.remove(); // finding 10: measured loose, then the widths are held
   measuring = true;
   const view = S.poolView;
   Object.assign(S, noFilters(), { poolView: "all" }); // measured with every man, the Out men too, so no view moves the optimizer
   renderRows();
   S.poolView = view;
   table.style.width = table.offsetWidth + "px";
+  const cg = document.createElement("colgroup"); for (const th of document.querySelectorAll("#thead tr:last-child th")) { const c = document.createElement("col"); c.style.width = `${th.getBoundingClientRect().width}px`; cg.append(c); } // the measured widths held: filtering to one row moves no column (finding 10)
+  table.prepend(cg); table.style.tableLayout = "fixed";
   Object.assign(S, keep);
   measuring = false;
   renderRows();
@@ -456,7 +458,7 @@ function renderAll() { renderTop(); renderDropNote(); renderBoxNote(); renderGam
 
 // Lock, Exclude and un-pick clicks, with the In / Out / All toast (pick-clicks.js).
 const picks = createPickClicks({ S, api, toast, livePicks, shown, savePicks, panel, loadSlate: (n) => loadSlate(n) });
-createPhone({ S, panel, visible, shown, livePicks, colourOf, when }); // under 600 px wide the board is the phone view (phone.js, Adam 3:01 PM 11-30); at 600 and up it does nothing
+createPhone({ S, panel, visible, shown, livePicks, colourOf, when, marks: boardMarks.of }); // under 600 px wide the board is the phone view (phone.js, Adam 3:01 PM 11-30); at 600 and up it does nothing
 
 /** The figures a build scores from Adam's overrides, as one string: the panel compares it before and after a build to say
  *  "built before your last projection or ownership change" (stars leave it unchanged). */
@@ -547,7 +549,7 @@ document.addEventListener("click", (e) => {
   else if (d.excl) picks.toggle(d.excl, "excluded");
   else if (d.unpick) picks.unpick(d.unpick);
   else if (d.chip) { S.pickFilter = S.pickFilter === d.chip ? null : d.chip; renderRows(); }
-  else if (d.theme) setTheme({ dark: d.theme });
+  else if (d.theme) setTheme({ dark: d.theme, light: false });
   else if (d.star) saveOverride({ stars: { [d.star]: !S.byId.get(d.star)?.starred } }, "the star"); // from the star as shown (instant-overrides.js): a second click turns it back
   else if (d.reset) saveOverride({ reset: d.reset }, "the reset");
   else if (d.mstep) { if (t.closest("#tbody")) stepRowMinutes(d.id, Number(d.mstep)); } // the - and + in a player list Min cell (min-step.js); the console's and the card's own handlers take theirs

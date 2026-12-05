@@ -32,7 +32,7 @@ export function roleBoxHtml(v, state = {}) {
     const pinned = !r.out && r.pinned[k];
     const input = `<input data-crk="${k}" inputmode="decimal" autocomplete="off" value="${r.out ? (k === "m" ? "OUT" : "") : isNum(val) ? text(val) : ""}" placeholder="${MISS}"${r.out || off ? " readonly" : ""} title="${esc(off ?? `${k === "m" ? `Minutes, 0 to ${PIN_MAX.m}` : `DK points per minute, 0 to ${PIN_MAX.d}`}: typed numbers are kept as typed. Empty clears it.`)}">`;
     const aside = k === "m" && !r.out && r.min_aside ? `<button type="button" class="x" data-crrestore="1"${tip(`${r.min_aside.words.charAt(0).toUpperCase()}${r.min_aside.words.slice(1)}. Click to use it again`)}>&#8617; ${esc(wholeText(r.min_aside.value) ?? "")}</button>` : ""; // Adam 9:46 AM 11-20 (typed-aside.js)
-    return `<span class="crb${pinned ? " pin" : ""}">${k === "m" ? "Min" : "DK/min"}${k === "m" ? stepHtml(input, v.id, v.team, Boolean(off) || r.out || !isNum(val)) : input}${pinned ? `<button type="button" class="x" data-crx="${k}"${tip("Clear what you typed")}>x</button>` : ""}${aside}</span>`;
+    return `<span class="crb${pinned ? " pin" : ""}">${k === "m" ? "Min" : "DK/min"}${k === "m" ? stepHtml(input, v.id, v.team, Boolean(off) || r.out || !isNum(val)) : input}${pinned ? `<button type="button" class="x" data-crx="${k}"${tip("Clear what you typed")}>clear</button>` : ""}${aside}</span>`;
   };
   const proj = r.out ? "0.0" : isNum(r.proj) ? f1(r.proj) : MISS;
   const moves = v.moves.length ? `<div class="crm">To keep five starters: ${v.moves.map((m) => `${esc(m.name)} ${esc(ROLE_LABEL[m.from])} to ${esc(ROLE_LABEL[m.to])}`).join(", ")}. Ctrl+Z in the console undoes it.</div>` : "";
@@ -42,10 +42,10 @@ export function roleBoxHtml(v, state = {}) {
   const b = state.board; // the header's own figures, so a console figure that differs says so
   const word = b ? figSourceWord(b, "min") : "";
   const differs = b && isNum(b.minutes) && isNum(r.min) && !r.out && Math.abs(b.minutes - r.min) > 0.05;
-  const differ = differs ? `<div class="crs">Console scenario (${esc(basisText(r))} minutes): ${f1(r.min)} min. The board above uses ${word ? `${esc(word)}: ` : ""}${f1(b.minutes)}.</div>` : "";
+  const differ = differs ? `<div class="crs">The console's scenario has ${f1(r.min)} min (${esc(basisText(r))} minutes); the board above uses ${word ? `${esc(word)}: ` : ""}${f1(b.minutes)}.</div>` : "";
   return `${head}<div class="crr">${seg}<span class="crf">TwoGun's own ${tgMinHtml(p)}</span></div>${pickLineHtml(v.team, v.id, v.pick, { attr: "data-crpick", label: "His Starter mark replaces", off })}`
-    + `<div class="crr">${boxOf("m", r.min, wholeText)}${boxOf("d", r.rate, (x) => x.toFixed(2))}<span class="crf">Console proj <b class="${r.pinned.m || r.pinned.d || r.pinned.r ? "pin" : ""}">${proj}</b></span></div>`
-    + `<div class="crs" title="${esc(basisText(r))}">${medianFlag(r)}Console minutes from: ${esc(basisText(r))}</div>${differ}${moves}${err}`
+    + `<div class="crr">${boxOf("m", r.min, wholeText)}${boxOf("d", r.rate, (x) => x.toFixed(2))}<span class="crf">Projection (Min × DK/min) <b class="${r.pinned.m || r.pinned.d || r.pinned.r ? "pin" : ""}">${proj}</b></span></div>`
+    + `<div class="crs" title="${esc(basisText(r))}">${medianFlag(r)}Minutes come from: ${esc(basisText(r))}</div>${differ}${moves}${err}`
     + `<div class="crr"><span class="crsaid">${state.busy ? "Sending to the board…" : esc(state.said ?? "")}</span></div>${refusal}${notes}`;
 }
 

@@ -39,7 +39,7 @@ body.phone .top .pnpanel{position:fixed;left:0.75rem;right:0.75rem;width:auto;ma
 #phStat{display:none}
 body.phone #phStat:not([hidden]){display:block;order:80;margin:0.5rem 0 0;padding:0.25rem 0;border:0;background:none;color:var(--mu);font:500 0.6875rem "JetBrains Mono",monospace;text-align:left;white-space:normal;min-height:2.75rem}
 body.phone #phStat.fred{color:var(--rd)}body.phone #phStat.famber{color:var(--am)}body.phone #phStat.fgreen{color:var(--gr)}
-body.phone .syncnote.err{padding:0.25rem 0;border:0;background:none;font-size:0.6875rem} /* the lineup news notice: a small line at the foot too (item 5) */
+body.phone .syncnote.err,body.phone .syncnote.warn{padding:0.25rem 0;border:0;background:none;font-size:0.6875rem} /* the lineup news notice: a small line at the foot too (item 5) */
 
 /* ---------- the bottom tab bar ---------- */
 body.phone #phTabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:14;background:var(--p);border-top:0.125rem solid var(--am);padding-bottom:env(safe-area-inset-bottom)}

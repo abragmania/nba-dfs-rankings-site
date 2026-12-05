@@ -177,7 +177,7 @@ const range = (vals, f) => {
 export function summaryCells(list, { view }) {
   const n = list.length;
   const avg = n && list.every((e) => e.t.own != null) ? `${Math.round(list.reduce((t, e) => t + e.t.own, 0) / n)}%` : null;
-  const cells = [["Lineups", String(n)], ["Projection", range(list.map((e) => e.t.projection), (v) => v.toFixed(1))], ["Salary", range(list.map((e) => e.t.salary), money)], ["Avg lineup ownership", avg]];
+  const cells = [["Lineups", String(n)], ["Projection", range(list.map((e) => e.t.projection), (v) => v.toFixed(1))], ["Salary", range(list.map((e) => e.t.salary), money)], ["Lineup ownership (sum, average)", avg]];
   if (view === "build") {
     const latest = Math.max(...list.map((e) => e.builtAt).filter(Number.isFinite));
     return [...cells, ["Builds", String(new Set(list.map((e) => e.bid)).size)], ["Modes", [...new Set(list.map((e) => e.mode))].join(", ") || null], ["Latest", Number.isFinite(latest) ? isoToEastern(new Date(latest).toISOString()) : null]];
@@ -208,7 +208,7 @@ function cardHtml(e, { byId, dash, colourOf, chipWhen, swap, locked, savedSet, n
   if (e.kind === "build") {
     const isSaved = savedSet.has(savedKey(e.mode, e.ids));
     const at = `data-b="${esc(e.bid)}" data-i="${e.i}"`;
-    const btns = `<button class="sm${hot}" data-op="lscard" ${at} title="Start late swap from this lineup">Late swap</button>${isSaved ? `<button class="sm on" disabled>Saved ✓</button>` : `<button class="sm" data-op="savecard" ${at}>Save</button>`}<button class="sm x" data-op="discard" ${at} title="Take this lineup off the list">Discard</button>`;
+    const btns = `<button class="sm${hot}" data-op="lscard" ${at} title="Start late swap from this lineup">Late swap</button>${isSaved ? `<button class="sm on" disabled>Saved ✓</button>` : `<button class="sm" data-op="savecard" ${at}>Save</button>`}${isSaved ? "" : `<button class="sm x" data-op="discard" ${at} title="Take this lineup off the list">Discard</button>`}`; // finding 8: a saved card has no red Discard, which read as deleting the saved lineup
     return `<div class="lc${isSaved ? " savedc" : ""}"><div class="lch"><span>Lineup ${e.n}${sameTag(e)}${made ? ` <em class="lt-made">${esc(made)}</em>` : ""}</span><span class="lcb">${btns}</span></div>${noLineHtml(e.b?.no)}${badTag(bannerMen, before)}${rows}${foot}</div>`;
   }
   const at = stampET(e.savedAt);
@@ -406,9 +406,9 @@ export function lineupsTabHtml(P, c, { dash, seat, swapCtx, swapCtxOf = null, no
     return { ...otherBase, byId: by, live: by, tagOf: (kind, p) => (isOutNow(p) ? "now Out" : lineupTag(p, by, c.outNames)), swap: { ctx: m && swapCtxOf ? swapCtxOf(m) : swapCtx, open: P.swap ?? null }, locked: new Set(m && c.picksOf ? c.picksOf(m).locked : c.picks.locked) };
   };
   const otherHtml = others.length && !readErr ? otherSavedHtml(others, otherCtx, P.lt.openOther ?? []) : "";
-  const away = lists.buildOther ? `<div class="lt-away">The ${esc(lists.buildOther.mode)} build (${lists.buildOther.n} lineup${lists.buildOther.n === 1 ? "" : "s"}) is under ${esc(lists.buildOther.mode)}.</div>` : "";
+  const away = lists.buildOther ? `<div class="lt-away">The ${esc(lists.buildOther.mode)} build (${lists.buildOther.n} lineup${lists.buildOther.n === 1 ? "" : "s"}) is in ${esc(lists.buildOther.mode)} mode. <button type="button" class="lnk" data-lt-gomode="${esc(lists.buildOther.mode)}">Show ${esc(lists.buildOther.mode)}</button></div>` : ""; // finding 7 (Adam 2:08 PM 12-05): said once, near the top, with the click to switch
   const stars = starStripHtml(starredCounts(inMode.map((e) => e.ids), c.byId)); // every starred man and how many of these lineups hold him
   const outBar = readErr ? "" : outBarHtml(outN, P.lt.outOnly === true); // a warning he acts on, one line (R17), over the cards
   const outWhy = P.outAtWhy ? `<div class="lt-notes">When each man went Out could not be read (${esc(P.outAtWhy)}), so no card says "built before the news"; it is read again with the next new numbers.</div>` : ""; // G62, at the foot (lineups-panel.js readOutTimes)
-  return `${run}${view === "build" ? readNote : ow + undo + mv}<div class="lt-top">${strip}<span class="lt-acts">${saveAll}${dl}</span></div>${outBar}${top}${stars}${body}${otherHtml}${away}${view === "build" ? noted : ""}${outWhy}`;
+  return `${run}${away}${view === "build" ? readNote : ow + undo + mv}<div class="lt-top">${strip}<span class="lt-acts">${saveAll}${dl}</span></div>${outBar}${top}${stars}${body}${otherHtml}${view === "build" ? noted : ""}${outWhy}`;
 }

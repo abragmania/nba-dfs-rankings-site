@@ -61,8 +61,8 @@ export const undoChipHtml = (id, kind, mark, off = null) => {
 export function createBoardMarks({ api, slate, console: cons, toast, pullAt, onChange, noteEl = null, players = () => [], reload = async () => {}, restack = () => {}, timers = globalThis }) {
   let view = null, latest = null, newsState = null, newsGen = 0, gen = 0, statusCards = new Map(), byId = new Map(), byFor = null, lockLine = "";
   /** The problem with the lineup/news read, in words, or "" (shown with the send state above the list, so it is not only in the console log). */
-  const newsProblem = () => (newsState?.failed ? `Lineup news could not be read: ${newsState.why}` : newsState?.stale ? `Lineup news is ${newsState.ageMin ?? "an unknown number of"} min old, so it is not used` : "");
-  const note = () => { if (noteEl) { const bad = newsProblem(), html = api2.syncHtml() + (bad ? `<div class="syncnote err"><b>${esc(bad)}</b></div>` : ""); noteEl.innerHTML = html; noteEl.hidden = !html; } };
+  const newsProblem = () => (newsState?.failed ? `Lineup news could not be read: ${newsState.why}` : newsState?.stale ? `Lineup news is ${Number.isFinite(newsState.ageMin) ? `${newsState.ageMin} min old` : "old (age not known)"}, so it is not used` : ""); // finding 11 (Adam 2:08 PM 12-05): a routine stale state reads amber
+  const note = () => { if (noteEl) { const bad = newsProblem(), html = api2.syncHtml() + (bad ? `<div class="syncnote ${newsState?.failed ? "err" : "warn"}"><b>${esc(bad)}</b></div>` : ""); noteEl.innerHTML = html; noteEl.hidden = !html; } };
   /** The lineup/news read, on its own: when it settles and is still the newest one for the slate on show it sets latest, the status cards and the news state, and redraws.
    *  Never touches `view`. A throw anywhere in the chain comes back as a failed read with its reason, never as the console's fault. */
   function readNews(name) {

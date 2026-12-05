@@ -71,14 +71,14 @@ function visibleWithout(S, visible) {
 }
 
 /** The Players screen: the chip groups, the count line with every filter on named (and a Clear), and the rows the table would show, in the table's own order and view. */
-export function drawPlayers({ S, visible, shown, colourOf, when }, drawn) {
+export function drawPlayers({ S, visible, shown, colourOf, when, marks }, drawn) {
   const sp = shown(), rows = visible(), sortKey = S.sort.key, label = SORT_CHIPS.find(([k]) => k === sortKey)?.[1] ?? (sortKey === "name" ? "name" : "");
   const counts = poolCounts(S.players, sp), chips = chipsRowHtml({ sort: S.sort, tab: S.tab, view: S.poolView, counts });
   if (chips !== drawn.chips) { $("phChips").innerHTML = chips; drawn.chips = chips; }
   const of = S.q ? visibleWithout(S, visible) : null; // while searching, the list's count without the search stays beside the matches (walk-through 12-01, item 7)
   const fl = filterLineHtml(filterWords(S)), count = `<span>${esc(countLine(rows.length, label, { q: S.q, of }))}</span>${fl ? `<span class="ph-fline">${fl}</span>` : ""}`;
   if (count !== drawn.count) { $("phCount").innerHTML = count; drawn.count = count; }
-  const list = listHtml(rows, { lock: new Set(sp.locked), ex: new Set(sp.excluded), colourOf, when });
+  const list = listHtml(rows, { lock: new Set(sp.locked), ex: new Set(sp.excluded), colourOf, when, marks });
   if (list !== drawn.list) { $("phList").innerHTML = list; drawn.list = list; }
   const box = $("phSearch");
   if (document.activeElement !== box && box.value !== S.q) box.value = S.q; // an act on a man empties the desktop's box (filters.js): this one follows

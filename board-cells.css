@@ -242,7 +242,8 @@ body.light .cedit.ctyped{background:#9a5b0018}
 .syncnote{margin:0 0 0.625rem;padding:0.375rem 0.625rem;border:1px solid color-mix(in srgb,var(--am) 45%,transparent);color:var(--am);font-size:0.75rem;display:flex;flex-wrap:wrap;gap:0.25rem 0.875rem}
 .syncnote.err{border-color:color-mix(in srgb,var(--rd) 60%,transparent);color:var(--rd)}
 .syncnote.busy{border-color:var(--ln);color:var(--mu)}
-.syncnote span{color:var(--mu)}
+.syncnote span{color:var(--mu);flex:1 1 100%;min-width:0;overflow-wrap:anywhere} /* finding 11: a long held-back line wraps inside the bar */
+.syncnote b{overflow-wrap:anywhere}
 body.console-on .syncnote{display:none}
 .pbadge{padding:0.25rem 0.625rem;color:var(--am);font-size:0.7188rem;border-right:1px solid var(--ln)}
 .pbadge:last-child{border-right:0}

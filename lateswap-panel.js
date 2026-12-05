@@ -144,7 +144,7 @@ export function lsLineupHtml(P, c, v, { dash, capLine, pageWindow }) {
   const head = n ? `Late swap · lineup ${res.idx + 1} of ${n}${res.kept ? " · from an earlier Build" : ""}` : "Late swap · working lineup";
   const pages = n > 1 ? `<span class="sw"><button data-op="lsprev"${res.idx === 0 ? " disabled" : ""}>‹</button>${pageWindow(n, res.idx).map((i) => `<button data-op="lspage" data-i="${i}" class="${i === res.idx ? "on" : ""}">${i + 1}</button>`).join("")}<button data-op="lsnext"${res.idx === n - 1 ? " disabled" : ""}>›</button></span>` : `<span title="The time late swap reads as now${P.ls.injected ? " (a test clock set on the server)" : ""}">as of ${esc(etOf(v.nowMs))}${P.ls.injected ? " (test clock)" : ""}</span>`;
   const filled = v.men.filter((p) => p !== undefined);
-  return `<div class="luh"><span>${head}</span>${pages}</div>${SLOTS.map((_, i) => slotRow(i, v.men[i], v, dash, c.colourOf)).join("")}`
+  return `<div class="lsmode">You are in late swap mode: men whose games have started are frozen in their slots.</div><div class="luh"><span>${head}</span>${pages}</div>${SLOTS.map((_, i) => slotRow(i, v.men[i], v, dash, c.colourOf)).join("")}`
     + capLine(filled, { dash })
     + savedLocksHtml(c);
 }

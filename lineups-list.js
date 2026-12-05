@@ -85,8 +85,8 @@ export function exposureHtml(rows, sort, dash, only = null, pos = "All", dim = f
     + `<td>${r.pos ? esc(r.pos) : dash("no position in this slate file")}</td><td>${r.team ? esc(r.team) : dash("no team in this slate file")}</td>`
     + `<td class="ex-own">${r.own == null ? dash("no projected ownership in this pull") : r.own.toFixed(1) + "%"}</td>`
     + figureCells(r, dash)
-    + `<td class="ex-f"><button class="xf${isOn(r.id) ? " on" : ""}" data-op="expfilter" data-man="${esc(r.id)}" title="${isOn(r.id) ? `Take ${esc(r.name)} out of the filter` : `Show only the lineups with ${esc(r.name)} (and every man already filtered)`}">Filter</button>`
-    + `<button class="xf xw" data-op="expwithout" data-man="${esc(r.id)}" title="Without: show only the lineups that do not hold ${esc(r.name)}">w/o</button></td></tr>`).join("");
+    + `<td class="ex-f"><button class="xf${isOn(r.id) ? " on" : ""}" data-op="expfilter" data-man="${esc(r.id)}" title="${isOn(r.id) ? `Take ${esc(r.name)} out of the filter` : `Show only the lineups with ${esc(r.name)} (and every man already filtered)`}">Only</button>`
+    + `<button class="xf xw" data-op="expwithout" data-man="${esc(r.id)}" title="Without: show only the lineups that do not hold ${esc(r.name)}">Without</button></td></tr>`).join("");
   const filter = `<div class="expos"><span>Pos</span>${EXPOSURE_POS.map((p) => `<button class="xf${p === pos ? " on" : ""}" data-op="exppos" data-pos="${p}">${p}</button>`).join("")}</div>`;
   return `<div class="sec">Exposure</div><div class="exl">${filter}<table class="ext"><thead><tr>${head("pct", "Exposure", "ex-pct")}${head("name", "Player")}${head("pos", "Pos")}${head("team", "Team")}${head("own", "Comb%", "ex-own")}<th class="ex-fig" title="Salary">Salary</th><th class="ex-fig" title="Projected DraftKings points tonight">Points</th><th class="ex-fig" title="Projected points per $1,000 of salary">Value</th><th></th></tr></thead><tbody>${body}</tbody></table></div>`;
 }

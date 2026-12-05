@@ -28,7 +28,7 @@ export function factRow(f, { team = true, compact = false } = {}) {
     : f.react && REACT[f.react] ? `<span class="${REACT[f.react][0]}" title="${esc(REACT[f.react][2])}">${REACT[f.react][1]}</span>` : "";
   const who = f.plain != null
     ? `<span class="ca-who" title="${esc(f.title ?? f.plain)}"><span class="ca-d">${esc(f.plain)}</span>${f.sides?.length ? `<span class="ca-sides">${f.sides.map((s) => `<span>${esc(s)}</span>`).join("")}</span>` : ""}</span>`
-    : `<span class="ca-who" title="${esc(f.title ?? "")}"><b>${esc(f.name ?? "")}</b>${f.detail ? ` <span class="ca-d">${esc(f.detail)}</span>` : ""}</span>`;
+    : `<span class="ca-who" title="${esc(f.title ?? "")}"><b>${esc(f.name ?? (f.team ? `${f.team} lineup` : ""))}</b>${f.detail ? ` <span class="ca-d">${esc(f.detail)}</span>` : ""}</span>`;
   const tm = f.team ? `<button type="button" class="ca-tm" data-team-go="${esc(f.team)}" title="Open ${esc(f.team)}'s console page"><b>${esc(f.team)}</b></button>` : '<span class="ca-tm ca-none">—</span>';
   const time = `<time>${esc(f.time ?? "—")}</time>`;
   if (compact) return `<div class="ca-row ca-c${f.conflict ? " ca-conf" : ""}" data-team="${esc(f.team ?? "")}">${time}${chip}${who}${f.conflict ? "" : minsHtml(f.mins)}<span class="ca-sub">${react}${chipsHtml(f.srcs)}</span></div>`;

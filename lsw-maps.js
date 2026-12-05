@@ -72,7 +72,7 @@ function entryRow(e, k, n, M, L) {
   const c = e.spot ? spotColour(e.spot, M.spots) : null;
   const isNew = L.newIds?.has(e.entryId), on = L.sel.has(e.entryId);
   const back = L.backIn?.get(e.entryId);
-  const note = e.noSpot || e.noLineup ? '<span class="noteR">No lineup assigned</span>' : back ? `<span class="noteA">Back in ${esc(back)}</span>` : e.proposedSpot ? `<span class="noteA">matches ${esc(e.proposedSpot)}</span>` : isNew ? '<span class="noteA">new in this upload</span>' : L.moved?.has(e.entryId) ? '<span class="muted">changed by you</span>' : `<span class="muted">${(L.uploads ?? []).length > 1 ? "from last time" : "set by Auto-fill"}</span>`; // on a first upload there is no last time
+  const note = e.noSpot ? "" /* finding 9: the red select and the one line under the list already say it, so the row carries no third copy */ : e.noLineup ? '<span class="noteA">its spot has no lineup yet</span>' : back ? `<span class="noteA">Back in ${esc(back)}</span>` : e.proposedSpot ? `<span class="noteA">matches ${esc(e.proposedSpot)}</span>` : isNew ? '<span class="noteA">new in this upload</span>' : L.moved?.has(e.entryId) ? '<span class="muted">changed by you</span>' : `<span class="muted">${(L.uploads ?? []).length > 1 ? "from last time" : "set by Auto-fill"}</span>`; // on a first upload there is no last time
   return `<div class="er${e.noSpot ? " nolu" : ""}${on ? " sel" : ""}" data-entry="${esc(e.entryId)}">
 <span class="cb${on ? " on" : ""}" data-lsw="pick" data-id="${esc(e.entryId)}" role="checkbox" aria-checked="${on}" tabindex="0"></span>
 <span class="cn">Entry ${k} of ${n}${isNew ? ' <i class="newb">NEW</i>' : ""}${e.flags.length ? ` <i class="flb" title="${esc(e.flags.join(" "))}">CHECK</i>` : ""}</span>
