@@ -186,7 +186,7 @@ function leagueNotes(data, seasons) {
 
 
 /** The seasons table, newest season first (this season included, tagged "so far"); a traded season shows each team, then
- *  the combined row. DK/g and DK/min are full DraftKings scoring (double-double and triple-double bonuses counted). */
+ *  the combined row. DK/min is full DraftKings scoring (double-double and triple-double bonuses counted). */
 export function seasonsTable(data, dash) {
   const c = data.career.value;
   const heading = '<div class="sec ue-seasons">Seasons</div>';
@@ -204,10 +204,9 @@ export function seasonsTable(data, dash) {
       + `<td>${cell(r.avg_minutes, 1, "no minutes for this row")}</td>`
       + `<td>${cell(r.dk_per_min, 2, none ? zeroWhy(r) : isNum(r.dk_per_game) ? "no minutes for this row" : espnWhy(r))}</td>`
       + `<td>${cell(r.usg, 1, c.errors.bbr ? `Basketball-Reference: ${c.errors.bbr}` : "Basketball-Reference has no USG% for this row")}</td>`
-      + `<td class="k">${cell(r.dk_per_game, 2, none ? zeroWhy(r) : espnWhy(r))}</td>`
       + `<td class="ue-l tm"${tot ? ' title="All his teams that season, combined"' : ""}>${esc(r.team)}</td></tr>`;
   }).join("");
-  return `${heading}<table class="log ue-tbl sst"><thead><tr><th class="l">Season</th><th title="Games played">GP</th><th title="Minutes per game">Min</th><th title="DK points per minute, full DraftKings scoring (bonuses included); the chart below uses the league basis">DK/min</th><th title="Usage rate, Basketball-Reference">USG%</th><th class="s" title="DK points per game, full DraftKings scoring (double-double and triple-double bonuses included)">DK/g</th><th class="l tm">Team</th></tr></thead><tbody>${rows}</tbody></table>`;
+  return `${heading}<table class="log ue-tbl sst"><thead><tr><th class="l">Season</th><th title="Games played">GP</th><th title="Minutes per game">Min</th><th title="DK points per minute, full DraftKings scoring (bonuses included); the chart below uses the league basis">DK/min</th><th title="Usage rate, Basketball-Reference">USG%</th><th class="l tm">Team</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 const legend = () => {

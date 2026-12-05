@@ -43,5 +43,5 @@ export function listHtml(rows, x) {
 /** The count line over the list; while a search is typed (q) it keeps the list's whole count beside the matches (of): "1 of 170 players match "embi"". */
 export const countLine = (n, sortLabel, { q = "", of = null } = {}) => `${q && of != null ? `${n} of ${of} player${of === 1 ? "" : "s"} match “${q}”` : `${n} player${n === 1 ? "" : "s"}`}${sortLabel ? ` · sorted by ${sortLabel}` : ""}`;
 
-/** The card's four phone tiles (Proj, Min, Val, Own %), put at the top of the card's body on the phone. */
-export const tilesHtml = (p) => `<div class="phtiles">${cardTiles(p).map(([l, f], i) => `<div class="phtile t${i}"><small>${l}</small><b>${f}</b></div>`).join("")}</div>`;
+/** The card's figure tiles, every figure the desktop Player list row shows, in its column order (phone-model.js cardTiles), put at the top of the card's body on the phone and iPad. */
+export const tilesHtml = (p, minSource) => `<div class="phtiles">${cardTiles(p, minSource).map(([l, f, k, fam]) => `<div class="phtile k-${k} f-${fam}"><small>${esc(l)}</small><b>${f}</b></div>`).join("")}</div>`;

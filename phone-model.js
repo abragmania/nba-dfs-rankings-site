@@ -3,6 +3,8 @@
 // dash with its reason, never zero (RULES R1, G62); every action the phone's markup carries is the desktop's own data attribute (board.js click handler).
 import { esc, money } from "./board-util.js";
 import { totals } from "./card-row.js";
+import { COLUMNS } from "./columns.js";
+import { dkTonight, noTonight, minOtherOf, minOtherLabel, famOf } from "./player-table.js";
 
 /** Under this width the board is the phone view (phone.js); at 600 and up nothing changes, except a touch screen under 500 px tall (a phone turned on its side, 844 x 390), which keeps the phone
  *  view and its bottom tabs (walk-through 12-01, item 3), and a touch tablet (an iPad, either way up) under 1400 px wide (Adam 7:00 PM 12-02); a mouse at any width keeps the desktop. */
@@ -101,6 +103,21 @@ export function gameLine(g, when = (t) => t) {
 /** The card's table headers shortened for a phone: TwoGun -> TG, Season -> SZN, Last 10 -> L10; others as they are. */
 export const shortHead = (t) => ({ TwoGun: "TG", Season: "SZN" })[t] ?? t.replace(/^Last (\d+)$/, "L$1");
 
-/** The card's four phone tiles, from the board's row for him: [label, figure html]. */
-export const cardTiles = (p) => [["Val", valText(p)], // finding 6/14: Proj and Min repeat the Numbers table's Yours column right under, so only the two the table lacks stay
-   ["Comb%", fig(p?.proj_own, (v) => `${v.toFixed(1)}%`, "no projected ownership in this pull")]];
+/** How each desktop figure column's number is written on the card (Adam 5:39 PM 12-05: the phone and iPad card shows every figure the Player list row shows). The tiles' order and names are
+ *  COLUMNS' own (columns.js), so the card cannot drift from the table; a column with no entry here (the row controls, Pos, Salary, the limits) is not a tile. A missing figure is the dash with its reason (G62). */
+const TILE_FIG = {
+  projection: projText,
+  value: valText,
+  minutes: (p) => fig(p?.minutes, (v) => v.toFixed(1), "no minutes in this pull"),
+  dk_tonight: (p) => fig(dkTonight(p), (v) => v.toFixed(2), noTonight(p ?? {})),
+  proj_own: ownText,
+  solo_own: soloOwnText,
+  tg_own: tgOwnText,
+  min_other: (p, src) => { const o = minOtherOf(p ?? {}, src); return fig(o.value, (v) => v.toFixed(1), o.note); },
+  dk_per_min: (p) => fig(p?.dk_per_min, (v) => v.toFixed(2), p?.dk_per_min_note ?? "no DK points per minute from the server") + (p?.dk_per_min_tag && num(p?.dk_per_min) ? `<sup>${esc(p.dk_per_min_tag)}</sup>` : ""),
+  usage: (p) => fig(p?.usage, (v) => `${v.toFixed(1)}%`, p?.usage_note ?? "no usage rate from the server") + (p?.usage_tag && num(p?.usage) ? `<sup>${esc(p.usage_tag)}</sup>` : ""),
+  min_usual: (p) => fig(p?.min_usual, (v) => v.toFixed(1), p?.min_usual_note ?? "no usual minutes for him in this slate"),
+};
+/** The card's phone tiles, from the board's row for him, in the desktop columns' order: [label, figure html, key, family] (family "p" Projections / Tonight, "s" Season). minSource: the slate's (minSourceOf), for the TG Min / Our Min name. */
+export const cardTiles = (p, minSource = "twogun") => COLUMNS.filter((c) => c.key in TILE_FIG)
+  .map((c) => [c.key === "min_other" ? minOtherLabel(minSource) : c.label, TILE_FIG[c.key](p, minSource), c.key, famOf(c.key)]);

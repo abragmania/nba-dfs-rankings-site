@@ -4,6 +4,7 @@ import { esc } from "./board-util.js";
 import { filterWords, notKeptOf, SORT_CHIPS, gameLine, shortHead, salText } from "./phone-model.js";
 import { pickRowsHtml, handNoteHtml, builtHtml } from "./phone-build.js";
 import { chipsRowHtml, filterLineHtml, listHtml, countLine, tilesHtml } from "./phone-players.js";
+import { minSourceOf } from "./player-table.js";
 import { poolCounts } from "./pool-view.js";
 import { lateSwapOrder } from "./panel.js";
 import { builtFigures } from "./lineups-list.js";
@@ -48,7 +49,7 @@ export function tuneCard(S, when, from) {
   for (const th of el.querySelectorAll(".cs-tbl thead th")) th.textContent = shortHead(th.textContent);
   const two = el.querySelector(".two"), hint = el.querySelector(".crole .sec .hint");
   if (two && hint) two.dataset.phHint = hint.textContent;
-  if (pb && !pb.querySelector(".phtiles")) pb.insertAdjacentHTML("afterbegin", tilesHtml(p));
+  if (pb && !pb.querySelector(".phtiles")) pb.insertAdjacentHTML("afterbegin", tilesHtml(p, minSourceOf(S.slate)));
 }
 
 /** The Build screen: his Locked and Excl. chips, a note for hand-picked men Build keeps, and the open mode's built lineups. drawn: what is on the page now; open: which chip lists are expanded. */
