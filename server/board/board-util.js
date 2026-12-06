@@ -165,6 +165,29 @@ export function shortTime(s, refMs = Date.now()) {
   return isoToEastern(s) ?? s;
 }
 
+const ET_FULL = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+/** An instant as Eastern words with its day: "Fri, Nov 6, 2:45 PM ET". Null when it is not a number. Pure. */
+export function etStamp(ms) {
+  if (!Number.isFinite(ms)) return null;
+  const p = Object.fromEntries(ET_FULL.formatToParts(ms).map((x) => [x.type, x.value]));
+  return `${p.weekday}, ${p.month} ${p.day}, ${p.hour}:${p.minute} ${p.dayPeriod} ET`;
+}
+
+/** TwoGun's stamp ("Fri, Nov 6, 1:37 PM CT", maybe with a parenthesis after) as "Fri, Nov 6, 2:37 PM ET"; the clock alone when the conversion crosses midnight. Null when missing. Pure.
+ *  The one converter for every stamp of TwoGun's that is shown or written in words (pull answers, log lines, commit messages, tool lines). */
+export function twogunStamp(text, refMs = Date.now()) {
+  if (typeof text !== "string" || !text.trim()) return null;
+  const clean = text.replace(/\s*\([^)]*\)\s*$/, "").trim();
+  const t = shortTime(clean, refMs);
+  if (!t) return null;
+  const m = clean.match(/^([A-Za-z]{3},\s+[A-Za-z]{3}\s+\d{1,2}),\s*(\d{1,2}):\d{2}\s*([AP]M)\s+CT$/i), et = t.match(/^(\d{1,2}):\d{2} ([AP]M) ET$/);
+  if (!m || !et) return t;
+  const h24 = (h, ap) => (Number(h) % 12) + (/p/i.test(ap) ? 12 : 0);
+  return h24(et[1], et[2]) < h24(m[2], m[3]) ? t : `${m[1]}, ${t}`;
+}
+/** A stamp for words: Eastern when it can be converted, else exactly as written; "time missing" is the caller's. */
+export const stampWords = (text, refMs = Date.now()) => twogunStamp(text, refMs) ?? (typeof text === "string" && text.trim() ? text.trim() : null);
+
 export const ICON = {
   lock: '<svg viewBox="0 0 16 16" style="width:0.8125rem;height:0.8125rem"><path fill="currentColor" d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2h.5A1 1 0 0 1 13 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h.5zm1.5 0h4V5a2 2 0 0 0-4 0v2z"/></svg>',
   x: '<svg viewBox="0 0 16 16" style="width:0.75rem;height:0.75rem"><path stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M4 4l8 8M12 4l-8 8"/></svg>',

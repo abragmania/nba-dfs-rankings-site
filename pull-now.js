@@ -3,7 +3,7 @@
 // brought new numbers, `reload` is the board's own in-page refresh (slate-refresh.js createRefresher().tick): never a page reload, his typed
 // numbers, picks, tab, console work and scroll stay. The header is redrawn whole (board.js renderTop), so the button and the line are drawn from
 // this module's state each time; the line's box is always there, its width fixed, so nothing moves when its words change.
-import { esc, shortTime, tipMs } from "./board-util.js";
+import { esc, shortTime, tipMs, twogunStamp, etStamp } from "./board-util.js";
 import { lastName } from "./console-model.js";
 import { sourcesSection, sectionsHtml, anyAmber } from "./foot-sections.js";
 import { staleOf, withFreshness, claimsFor, outVsFive, keptWords, LINEUP_KEYS } from "./lineup-proposals.js";
@@ -88,27 +88,11 @@ export function buttonText({ running, startedMs, nowMs, label = "Pulling…" }) 
 // { readAtMs, slate, last: { atMs, where: "desktop" | "laptop" | "cloud" | "this computer" | null, result } | null,
 //   running: { local: { startedMs } | null, cloud: "idle" | "running" | "unknown", cloudDetail, cloudWhy, cloudStartedMs },
 //   sources: [{ label, text (Eastern words, null when not known), note }] }. A missing figure is shown as missing, never a zero or a blank.
-const ET_FULL = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-/** An instant as Eastern words with its day: "Fri, Nov 6, 2:45 PM ET". Null when it is not a number. Pure. */
-export function etStamp(ms) {
-  if (!Number.isFinite(ms)) return null;
-  const p = Object.fromEntries(ET_FULL.formatToParts(ms).map((x) => [x.type, x.value]));
-  return `${p.weekday}, ${p.month} ${p.day}, ${p.hour}:${p.minute} ${p.dayPeriod} ET`;
-}
+export { etStamp }; // one copy, in board-util.js
 /** An instant as an Eastern clock time alone: "2:45 PM ET". Null when it is not a number. Pure. */
 export const etClock = (ms) => { const t = etStamp(ms); return t ? t.replace(/^[^,]+, [^,]+, /, "") : null; };
 
-/** TwoGun's stamp ("Fri, Nov 6, 1:37 PM CT", maybe with a parenthesis after) as "Fri, Nov 6, 2:37 PM ET"; the clock alone when the conversion crosses midnight. Null when missing. Pure. */
-export function twogunStamp(text, refMs = Date.now()) {
-  if (typeof text !== "string" || !text.trim()) return null;
-  const clean = text.replace(/\s*\([^)]*\)\s*$/, "").trim();
-  const t = boardShort(clean, refMs);
-  if (!t) return null;
-  const m = clean.match(/^([A-Za-z]{3},\s+[A-Za-z]{3}\s+\d{1,2}),\s*(\d{1,2}):\d{2}\s*([AP]M)\s+CT$/i), et = t.match(/^(\d{1,2}):\d{2} ([AP]M) ET$/);
-  if (!m || !et) return t;
-  const h24 = (h, ap) => (Number(h) % 12) + (/p/i.test(ap) ? 12 : 0);
-  return h24(et[1], et[2]) < h24(m[2], m[3]) ? t : `${m[1]}, ${t}`;
-}
+export { twogunStamp }; // one copy, in board-util.js (every time shown is Eastern, Adam 2:09 PM 12-06)
 
 /** The instant in a saved file's name ("2026-11-06T144543-0500"). Null when the name has none. Pure. */
 export function fileStampMs(name) {
