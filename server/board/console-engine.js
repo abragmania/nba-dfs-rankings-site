@@ -431,7 +431,7 @@ function callsOf(team, outSet, flips, roles, bare) {
 const movedOf = (implicit, flips, calls) => ({ ...implicit, ...flips, ...Object.fromEntries(Object.entries(calls).map(([id, c]) => [id, c.role])) });
 
 /**
- * The scenario: { rows: [{ id, out, role, min, min_basis, min_label (the engine's short basis, tiers.js label; null off the engine), min_median (his flipped minutes are a position median, not his own), usg, rate, formula, proj, pinned: { m, u, d, p, r }, clamped, back_on_zero, missing: [...] }],
+ * The scenario: { rows: [{ id, out, role, min, min_basis, min_label (the engine's short basis, tiers.js label; null off the engine), min_median (his flipped minutes hold none of his own games in that role: his team's role average at his position or his all-games average, role-figures.js), usg, rate, formula, proj, pinned: { m, u, d, p, r }, clamped, back_on_zero, missing: [...] }],
  * totals: { min, usg, proj, usg_off, usg_why, proj_missing }, roles_note }. role: console-roles.js's role; min_basis: "typed", a flipped man's role
  * figure basis, or null for the model's. min is the team's total for reference only. usg_off is the difference from 100; a total no man has a figure
  * for is null. usg_why: why typed usage misses 100, with the fix; null when nothing is wrong. Nothing here refuses Apply.

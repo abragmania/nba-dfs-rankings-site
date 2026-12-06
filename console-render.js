@@ -54,8 +54,10 @@ export function basisText(r) {
   const tg = r.p ? (r.p.out ? 0 : r.p.min) : null; // an untouched man the hand-outs moved off TwoGun's figure is the model's
   return num(tg) && num(r.min) && Math.abs(r.min - tg) > 0.05 ? "model (hand-outs)" : "TwoGun";
 }
-/** Adam's flag (11-06): a flipped man on a position median, not his own figure, so he knows to adjust it. Gone once he types the minutes. */
-export const medianFlag = (r) => (r.min_median && !r.pinned.m ? `<span class="mdf" title="A position median, not his own figure: type his minutes if you know better">median — adjust?</span>` : "");
+/** Adam's flag (11-06): a flipped man whose role figure is not the blend (role-figures.js: his team's role average at his position whole, his own role games alone, or his all-games average; Adam
+ *  1:05-1:08 PM 12-06 and the lead's review), its words the figure's own, so he knows to adjust it. Gone once he types the minutes. */
+const markOf = (r) => String(r.min_basis ?? "").split(";")[0] || "not his own games in this role";
+export const medianFlag = (r) => (r.min_median && !r.pinned.m ? `<span class="mdf" title="Not his role games blended with his team's: a team role average or a fallback. Type his minutes if you know better">${esc(markOf(r))} — adjust?</span>` : "");
 /** The minutes engine's figure for him beside TwoGun's; amber and starred when the engine flagged it, the flag (a warning) on hover. Its why sentence is never on the page (Adam 1:38 PM 12-01: no per-man notes; the API answer keeps it). */
 const oursCell = (r) => (num(r.ours_min) ? `<td class="mu x-ours${r.ours_flag ? " mdn" : ""}"${r.ours_flag ? ` title="${esc(r.ours_flag.text)}"` : ""}>${f1(r.ours_min)}${r.ours_flag ? "*" : ""}</td>` : `<td class="mu x-ours">${dash(r.ours_basis ?? "no minutes engine inputs for this team")}</td>`);
 const basisCell = (r) => `<td class="bs x-from${r.pinned.m ? " pin" : r.pinned.r ? " rb" : ""}" title="${esc(basisText(r))}">${medianFlag(r)}${esc(basisText(r))}</td>`;
@@ -101,7 +103,7 @@ function projTotal(res, against) {
 const tonightTotal = (T) => T.pl.reduce((sum, p) => { const v = tonightProj(T, p); return num(v) ? sum + v : sum; }, 0);
 
 const GROUP_ROW = `<tr class="band"><th colspan="2" class="blank"></th><th colspan="5" class="grp">Minutes</th><th colspan="3" class="grp gs">Usage %</th><th colspan="2" class="grp gs">Output</th></tr>`;
-const HEAD_ROW = `<tr><th>Role</th><th>Player</th><th>Usual</th><th class="hsl">Scenario</th><th title="Against TwoGun's Tonight">Chg</th><th class="bsh">From</th><th title="The saved depth chart's minutes on this scenario's outs; amber = a median, not his own figure">Ours</th><th class="gs">Usual</th><th class="hsl">Scenario</th><th>Chg</th><th class="hsl gs">DK / min</th><th class="hsl">Projection</th></tr>`;
+const HEAD_ROW = `<tr><th>Role</th><th>Player</th><th>Usual</th><th class="hsl">Scenario</th><th title="Against TwoGun's Tonight">Chg</th><th class="bsh">From</th><th title="The saved depth chart's minutes on this scenario's outs; amber = not his own games in that role: a team role average or a fallback, named on the row">Ours</th><th class="gs">Usual</th><th class="hsl">Scenario</th><th>Chg</th><th class="hsl gs">DK / min</th><th class="hsl">Projection</th></tr>`;
 const COLGROUP = `<colgroup><col class="c-o"><col class="c-n"><col class="c-u"><col class="c-c"><col class="c-d"><col class="c-b"><col class="c-r"><col class="c-u"><col class="c-c"><col class="c-d"><col class="c-c"><col class="c-p"></colgroup>`;
 
 function compareHtml(T, S, key, colour) {
