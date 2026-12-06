@@ -85,11 +85,11 @@ export function baseMinutes(profile, id, role) {
 export const FEW_K = 6; // the half-weight point in games
 export const FEW_MAX = 3; // the rule reads only a man with fewer games than this here (or since his absence): Adam's "1-2 games back" (3:08 PM 12-04)
 export const PAST_MIN_GAMES = 3; // last season's starter or bench mean is his prior only over this many games or more
-export function fewGames(profile, { healthy, five, base }, k = FEW_K) {
-  const out = new Map(), inFive = healthy.filter((id) => five.has(id)), past = profile.past ?? null;
-  const rank = [...inFive].sort((a, b) => (profile.byId.get(b)?.pref ?? -1) - (profile.byId.get(a)?.pref ?? -1) || (a < b ? -1 : 1));
-  const curveAt = (id) => profile.starterCurve?.[Math.min(rank.indexOf(id), (profile.starterCurve?.length ?? 1) - 1)];
+// skip: the men the no-start rule set (noStartFive), never read here (Adam 1:18-1:28 PM 12-06)
+export function fewGames(profile, { healthy, five, base, skip = null }, k = FEW_K) {
+  const out = new Map(), past = profile.past ?? null, curveAt = placeCurve(profile, healthy, five);
   for (const id of healthy) {
+    if (skip?.has(id)) continue;
     // a carried man (traded or signed, minutes-predictor.js carryTraded) has no games here: his old team's count and games before an absence are not this team's (code review of 12-04)
     const m = profile.byId.get(id), carried = Boolean(m?.carried), p = past?.get(id) ?? null, starter = five.has(id), pre = carried ? null : m?.pre ?? null;
     const nHere = m && !carried ? m.since ?? m.games : 0;
@@ -107,6 +107,27 @@ export function fewGames(profile, { healthy, five, base }, k = FEW_K) {
   }
   return out;
 }
+/** A man's place in tonight's five (its healthy men ranked by all-games mean, the highest first) read on this team's starter curve: id -> the curve's minutes at his place (the last slot
+ *  past its end), undefined with no curve. One copy for R25's prior and the no-start rule. Pure. */
+function placeCurve(profile, healthy, five) {
+  const rank = healthy.filter((id) => five.has(id)).sort((a, b) => (profile.byId.get(b)?.pref ?? -1) - (profile.byId.get(a)?.pref ?? -1) || (a < b ? -1 : 1));
+  return (id) => profile.starterCurve?.[Math.min(rank.indexOf(id), (profile.starterCurve?.length ?? 1) - 1)];
+}
+
+/** No starts (Adam 1:18-1:28 PM 12-06): a man in tonight's five with no start this season (starterUsual null: a traded or signed man's starts for every team count) takes this team's starter
+ *  curve at his place in the five whole as his starter figure; his all-games mean is a bench man's minutes (a scout's trace of 31 nights: 35 such men with 3+ games here, 18.2 projected,
+ *  28.0 played). R25 (fewGames) never reads him; a man with a start keeps his usual as a starter. Returns Map id -> minutes; a team with no starter curve gets none (today's figure stands). Pure. */
+export function noStartFive(profile, { healthy, five }) {
+  const out = new Map(), curveAt = placeCurve(profile, healthy, five);
+  for (const id of healthy) {
+    if (!five.has(id) || starterUsual(profile, id) !== null) continue;
+    const v = curveAt(id);
+    if (Number.isFinite(v)) out.set(id, v);
+  }
+  return out;
+}
+const noStartWords = (v) => `no starts here: this team's starter level for his place in the five (${v.toFixed(1)})`;
+
 const fewWords = (f) => `${f.n ? `${f.n} game${f.n === 1 ? "" : "s"}${f.elsewhere ? ` this season (${f.elsewhere} for another team, Adam 1:17 PM 12-05)` : ""} counted against` : f.carried ? `no games here (his games are for ${f.carried}), so in the five` : "no games here, so"} ${f.from} (${f.prior.toFixed(1)}), half weight at ${FEW_K} games (R25)`;
 
 const where = (m) => (m.carried ? `for ${m.carried}` : "here"); // a carried man's counts are his other team's (minutes-predictor.js carryTraded; code review 11-27, item 5)
@@ -179,8 +200,9 @@ export function projectTeam(profile0, { starters = [], out = new Set(), roster =
   const own = (id, inFive) => (alloc && !inFive ? benchBase(profile, id, alloc) : baseMinutes(profile, id, inFive ? "s" : "b"));
   // with the allocation on, a bench man's figure moves to his minutes with tonight's team playing (contextShift: the men on the team tonight, Out men included, whose absences his mean holds)
   const teamTonight = roster, ctxOf = (id) => (alloc && !five.has(id) ? contextShift(profile, id, teamTonight, { pos, overlap: posOverlap }, alloc) : 0);
-  const base = new Map(healthy.map((id) => [id, five.has(id) ? starterUsual(profile, id) ?? own(id, true) : Math.max(0, own(id, false) + adj(id) + ctxOf(id))]));
-  const few = fewGames(profile, { healthy, five, base }, fewK); // R25: few games here count against his prior
+  const zero = noStartFive(profile, { healthy, five }); // no start this season: the team's starter level for his place in the five (Adam 1:18-1:28 PM 12-06)
+  const base = new Map(healthy.map((id) => [id, five.has(id) ? starterUsual(profile, id) ?? zero.get(id) ?? own(id, true) : Math.max(0, own(id, false) + adj(id) + ctxOf(id))]));
+  const few = fewGames(profile, { healthy, five, base, skip: zero }, fewK); // R25: few games here count against his prior
   for (const [id, f] of few) base.set(id, f.v);
   // the allocation's usual rotation counts the Out men at their own figures (a usual starter's starter base, anyone else's bench base), so a deep man rises only into an Out man's place at his position
   // a carried man (traded or signed, minutes-predictor.js carryTraded) Out is no absence his new teammates' games hold: never in the usual rotation here (code review 11-27, item 1)
@@ -188,7 +210,7 @@ export function projectTeam(profile0, { starters = [], out = new Set(), roster =
   const takes = takersOf({ healthy, base, profile, alloc, five, ctx, oor: chart?.oor ?? null }); // R22: only the rotation takes an Out man's minutes
   const { extra, unrotated } = outShares(profile, { healthy, out, roster, base, pos, useChart, chart, chartPrior, alloc, own, outSplit, takes });
   const posMissing = pos.size ? [...healthy, ...roster.filter((id) => out.has(id) && profile.byId.has(id))].filter((id) => !pos.has(id)) : [];
-  const items = healthy.map((id) => ({ id, min: base.get(id) + extra.get(id), own: base.get(id), cap: Math.max(profile.byId.get(id)?.ceiling ?? 0, few.get(id)?.v ?? 0) })); // his cap in the fit: his ceiling (topQuarterMean), 0 with no games here; never under his R25 figure
+  const items = healthy.map((id) => ({ id, min: base.get(id) + extra.get(id), own: base.get(id), cap: Math.max(profile.byId.get(id)?.ceiling ?? 0, few.get(id)?.v ?? 0, zero.get(id) ?? 0) })); // his cap in the fit: his ceiling (topQuarterMean), 0 with no games here; never under his R25 or no-start figure
   const holds = (f) => [...f.values()].reduce((s, x) => s + x, 0) >= TEAM_MIN - 1e-6;
   const capAt = (step) => (step === null ? (x) => x.cap : step === FALLBACK_MIN ? (x) => Math.max(x.cap, FALLBACK_MIN) : () => MAX_MIN);
   const firm = (x) => five.has(x.id); // R23 over 240: the bench gives first, a starter never below his figure (benchFirst)
@@ -206,7 +228,7 @@ export function projectTeam(profile0, { starters = [], out = new Set(), roster =
     bbr_id: id,
     min: out.has(id) ? 0 : Math.round((fit.get(id) || 0) * 1000) / 1000,
     slot: out.has(id) ? "out" : five.has(id) ? "starter" : "bench",
-    why: whyOf(profile, id, out, base, extra, short, adj(id), [five.has(id) && !few.has(id) ? starterUsualWords(profile, id) : "", few.has(id) ? fewWords(few.get(id)) : "", spotNamed(profile, id, five), oorIds.has(id) ? "out of the rotation on the depth chart, leans lower" : "",
+    why: whyOf(profile, id, out, base, extra, short, adj(id), [five.has(id) && !few.has(id) ? starterUsualWords(profile, id) : "", zero.has(id) ? noStartWords(zero.get(id)) : "", few.has(id) ? fewWords(few.get(id)) : "", zero.has(id) ? "" : spotNamed(profile, id, five), oorIds.has(id) ? "out of the rotation on the depth chart, leans lower" : "",
       allocManWords(profile, id, a, alloc, five), five.has(id) ? refitWords(rl.moved.get(id)) : roleWordsOf(groups?.get(id), rl.moved.get(id))].filter(Boolean).join(", ")),
   }));
   const diff = Math.round((TEAM_MIN - rows.reduce((s, r) => s + r.min, 0)) * 1000) / 1000;
