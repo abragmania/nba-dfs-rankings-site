@@ -53,7 +53,21 @@ body.phone #phMore:not([hidden]){display:grid;gap:0.5rem;position:fixed;right:0.
 body.phone.ph-build #opt{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:0.5rem;align-items:stretch;padding:0.5rem;margin:0.5rem 0;border:1px solid var(--ln);box-shadow:none;background:var(--p)}
 body.phone.card-docked.ph-build aside.opt{display:grid}
 body.phone #opt .oh,body.phone #opt .cntrow,body.phone #opt .act,body.phone #opt .gorun{display:contents}
-body.phone #opt .oh h3,body.phone #opt .setop,body.phone #opt .lu,body.phone #opt .opentab,body.phone #opt .act .two{display:none}
+body.phone #opt .oh h3,body.phone #opt .lu,body.phone #opt .opentab,body.phone #opt .act .two{display:none}
+/* Build settings on the phone (Adam 7:14 PM 12-05): the panel's own "Build settings" button and block (settings-panel.js settingsHtml, same storage), collapsed by default, touch size, full width under the Cash / GPP row. */
+body.phone #opt .setop{display:block;grid-column:1 / -1;width:100%;min-height:2.75rem;padding:0 0.75rem;border:1px solid var(--ln);background:var(--p2,var(--p));color:var(--tx);font-size:0.875rem;font-weight:700;text-align:left}
+body.phone #opt .sethd{display:none}
+body.phone #opt .set,body.phone #opt .teams,body.phone #opt .ovf{grid-column:1 / -1;min-width:0}
+body.phone #opt .set,body.phone #opt .set.two{grid-template-columns:repeat(2,minmax(0,1fr));gap:0.5rem;border:0}
+body.phone #opt .set label{border:0;padding:0;font-size:0.8125rem}
+body.phone #opt .set input{height:2.75rem;font-size:1rem;margin-top:0.25rem}
+body.phone #opt .teams,body.phone #opt .ovf{flex-wrap:wrap;white-space:normal;gap:0.5rem;padding:0.5rem 0;font-size:0.8125rem}
+body.phone #opt .teams input,body.phone #opt .ovf input{width:3.5rem;min-height:2.75rem;font-size:1rem}
+body.phone #opt .ovf select{min-height:2.75rem;font-size:1rem}
+body.phone #opt .teams button,body.phone #opt .ovf button,body.phone #opt .ovc button{min-height:2.75rem;min-width:2.75rem;font-size:0.875rem}
+body.phone #opt .ovc{display:inline-flex;align-items:center;gap:0.25rem}
+body.phone #opt .ovs{display:flex;flex-wrap:wrap;gap:0.375rem}
+body.phone #opt .teams .seg button,body.phone #opt .ovf .seg button{min-height:2.75rem;padding:0 0.75rem;font-size:0.875rem}
 body.phone #opt .seg{grid-row:1;grid-column:1;border:1px solid var(--ln)}
 body.phone #opt .seg button{min-height:2.75rem;min-width:2.75rem;padding:0 0.5rem;font-size:0.8125rem}
 body.phone #opt .cntrow label{grid-row:1;grid-column:2;display:flex;align-items:stretch;gap:0;font-size:0;color:inherit;border:1px solid var(--ln)}
