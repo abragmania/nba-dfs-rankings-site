@@ -82,22 +82,23 @@ export function minGapOf(p) {
 }
 /** The hover for the gap mark. */
 export const gapTitle = (g) => `${g.word ?? "Ours"} ${g.ours.toFixed(1)} vs TwoGun ${g.tg.toFixed(1)}: a ${g.gap.toFixed(1)}-minute gap. Check his role before using him.`;
-/** NBA minutes in all: a DK per minute from fewer, with no past NBA season, is a tiny sample (Adam 1:55-1:56 PM 12-05). */
-export const TINY_SAMPLE_MIN = 100;
-/** His rate fields: the row's our_rate (our-rate.js ourRate: prior_seasons, season_minutes, linear, why), on the row or under ours; null when the row carries none. */
+/** His rate fields: the row's our_rate (minutes/board.js rateFacts: prior_seasons, season_minutes, prior_minutes, enough_minutes, why), on the row or under ours; null when the row carries none. */
 const rateFieldsOf = (p) => p?.our_rate ?? p?.ours?.our_rate ?? null;
 /**
  * Why a man is worth a look (the Check chip, Adam 1:55-1:56 PM 12-05; an alert only, nothing changed or blanked): [reason], [] with none. (a) ours and TwoGun's minutes GAP_WARN or
- * more apart; (b) his DK per minute from a tiny sample: no past NBA season and under TINY_SAMPLE_MIN NBA minutes, his minutes named; (c) no DK per minute of ours at all, with the
+ * more apart; (b) his DK per minute from a small sample (Adam 10:40 AM 12-07): this season's minutes plus his prior's past-season minutes under PRIOR_ENOUGH_MINUTES (carried on the row as enough_minutes), his figure and minutes named; (c) no DK per minute of ours at all, with the
  * reason. (b) and (c) only for a man playing on our engine (an Out man needs no rate). Pure.
  */
 export function checkOf(p) {
   const why = [], g = minGapOf(p);
   if (g) why.push(`${g.word ?? "Ours"} ${g.ours.toFixed(1)} vs TwoGun ${g.tg.toFixed(1)} minutes, a ${g.gap.toFixed(1)}-minute gap`);
   if (!p?.ours || outFor(p, { engine: true })) return why;
-  const r = rateFieldsOf(p), m = r?.season_minutes;
+  const r = rateFieldsOf(p), m = r?.season_minutes, pm = isNum(r?.prior_minutes) ? r.prior_minutes : null, enough = r?.enough_minutes;
   if (!isNum(p.ours.rate)) why.push(`no DK per minute of ours: ${String(r?.why ?? p.ours.missing ?? "our rate was not worked for him").replace(/^no DK\/min of (ours|his own): /, "")}`);
-  else if (r && !r.prior_seasons && isNum(m) && m < TINY_SAMPLE_MIN) why.push(`DK per minute from a tiny sample: no past NBA season and ${Math.round(m)} NBA minute${Math.round(m) === 1 ? "" : "s"} in all`);
+  else if (r && isNum(m) && pm !== null && isNum(enough) && m + pm < enough) { // G62: a row that predates the prior-minutes field cannot be sized, so it is counted in the chip's zero line, not flagged
+    const mn = (n) => `${Math.round(n)} minute${Math.round(n) === 1 ? "" : "s"}`;
+    why.push(`DK per minute ${p.ours.rate.toFixed(2)} from a small sample: ${mn(m)} this season, ${Math.round(pm)} in past seasons (under ${enough})`);
+  }
   return why;
 }
 /**
