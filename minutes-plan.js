@@ -5,7 +5,7 @@
 // (Adam 2:42-2:43 PM 12-04) and never TwoGun's (Adam 1:36 PM 12-01; never a stand-in, R1). Only when the predictor could not run for the team does each man take his chart's usual; with no
 // figure at all his minutes are missing, named.
 // Every rule that moved a man is named on his why line with how much (G62). Pure; tests/minutes_rules.test.mjs.
-import { predictTeamMinutes, profileFromJson, chartFromJson, isUsualStarter } from "./predictor-core.js";
+import { predictTeamMinutes, profileFromJson, chartFromJson, isUsualStarter, STARTER_OUT_SHARE } from "./predictor-core.js";
 import { columnSplit, fitTeam, capOf, belowIn, MINUTES_CAP, TEAM_MINUTES, GAME_MAX } from "./minutes-rules.js";
 import { benchPlusBy } from "./bench-plus-rule.js";
 import { gapNotes, BOARD_MEMBERS } from "./predictor-foot.js";
@@ -68,21 +68,39 @@ export function runPredictor(pred, { playing, five, places, outKeyOf, marks = {}
   const outSplit = (u, healthy, share, nowOf) => {
     const give = share.reduce((s, x) => s + x, 0);
     if (mode === "predictor") { // the coach's own split, as the predictor learned it, recorded for the notes and his teammates' rows; nothing moved
-      split.push({ out: nameOf(u), pos: null, total: give, coach: new Map(healthy.map((k, i) => [k, share[i]]).filter(([, v]) => v >= 0.05)), col: new Map(), wide: 0 });
+      split.push({ key: u, out: nameOf(u), pos: null, total: give, coach: new Map(healthy.map((k, i) => [k, share[i]]).filter(([, v]) => v >= 0.05)), col: new Map(), wide: 0 });
       return share;
     }
     const below = places ? belowIn(places, outKeyOf(u), playing) : null, w = new Map(healthy.map((k, i) => [k, share[i]]));
     if (!below) unplaced.push(nameOf(u));
     const r = columnSplit({ give, below: (below ?? []).filter((k) => w.has(k)), all: healthy, weight: (k) => w.get(k), now: nowOf, cap: MINUTES_CAP });
     const colIds = new Set(below ?? []);
-    split.push({ out: nameOf(u), pos: places?.get(outKeyOf(u))?.pos ?? null, total: give, col: new Map([...r.add].filter(([k]) => colIds.has(k))), wide: r.wide });
+    split.push({ key: u, out: nameOf(u), pos: places?.get(outKeyOf(u))?.pos ?? null, total: give, col: new Map([...r.add].filter(([k]) => colIds.has(k))), wide: r.wide });
     return healthy.map((k) => r.add.get(k) ?? 0);
   };
   const force = new Map(Object.entries(marks).filter(([, r]) => r === "bench_plus" || r === "bench").map(([id, r]) => [id, r === "bench_plus" ? "bp" : "b"]));
   const res = predictTeamMinutes(profile, { men: pred.men.map((m) => ({ key: m.key, id: m.id })), five: [...five], out, pos: new Map(pred.pos ?? []), chart: chartFromJson(pred.chart ?? null), outSplit, forceRole: force });
+  afterFiveCut(split, res.notes.outShares, res.notes.outFive);
   const byId = new Map(), why = new Map(), known = new Set();
   for (const m of pred.men) if (on.has(m.key)) { byId.set(m.key, res.byKey.get(m.key).minutes); why.set(m.key, res.byKey.get(m.key).why); if (profile.byId.has(m.id)) known.add(m.key); }
   return { byId, why, known, split, unplaced, empty: !(profile.games > 0), gaps: runGaps(pred, res.notes, on, five, nameOf) }; // empty: no box-score game of this team's yet
+}
+
+/** Rule 3's recorded split (the why lines and the team's notes) set to what each man is given after the five's cut (Adam 12:18 PM 12-07, his yes to question Q76; predictor-core.js
+ *  starterOutShare), so the figures shown are the ones used; each Out man's total is unchanged. five: Map key -> the part of a man's figure that is the five's given up minutes (0.05 and up),
+ *  never credited to the coach or the column (code review 12-07). The column switch: its column men take theirs the same way; the bench rotation men outside the column who took the five's
+ *  part are named (fiveTo), and the team-wide part is what is left, so the note's figures add to the Out man's total. */
+function afterFiveCut(split, shares, fives) {
+  for (const sp of split) {
+    const got = shares?.get(sp.key), fv = fives?.get(sp.key) ?? new Map();
+    if (!got) continue;
+    sp.five = new Map([...fv].filter(([, v]) => v >= 0.05));
+    if (sp.coach) { sp.coach = new Map([...got].filter(([, v]) => v >= 0.05)); continue; }
+    sp.col = new Map([...sp.col.keys()].map((k) => [k, got.get(k) ?? 0]));
+    sp.fiveTo = new Map([...sp.five].filter(([k]) => !sp.col.has(k)));
+    const sum = (m) => [...m.values()].reduce((a, b) => a + b, 0);
+    sp.wide = Math.max(0, sp.total - sum(sp.col) - sum(sp.fiveTo));
+  }
 }
 
 /** What the predictor's run itself ran short of, added to its input's gaps for the team's notes and the foot (G62; carried by the blend until 12-04): positions missing, caps raised, whether it ran on
@@ -91,7 +109,8 @@ function runGaps(pred, notes, on, five, nameOf) {
   const conf = pred.confirmed_five ?? null, mine = (keys) => (keys ?? []).filter((k) => on.has(k)).map(nameOf);
   return { ...(pred.gaps ?? {}), pos_missing: notes?.posMissing ?? 0, cap_raised: notes?.capUsed ?? null,
     five: !conf ? "guess" : conf.length === five.size && conf.every((id) => five.has(id)) ? "confirmed" : "not the confirmed five", chart_moved: mine(notes?.chartMoved),
-    ...(notes?.roleMoved?.length ? { role_moved: mine(notes.roleMoved) } : {}), ...(notes?.unrotated?.length ? { unrotated: notes.unrotated.map(nameOf) } : {}) }; // R22's degrade (G62)
+    ...(notes?.roleMoved?.length ? { role_moved: mine(notes.roleMoved) } : {}), ...(notes?.unrotated?.length ? { unrotated: notes.unrotated.map(nameOf) } : {}), // R22's degrade (G62)
+    ...(notes?.fiveKeptOut ? { five_kept: true } : {}) }; // Q76's edge: no bench man could take the five's cut of the Out minutes, so the five kept them (G62)
 }
 
 /** The TwoGun-far-lower flag (Adam 2:00 PM 11-17): a warning on his row, both figures shown, ours stands. */
@@ -133,12 +152,16 @@ export function minutesPlan({ men, rowsOf, five, pred, places = null, outKeyOf =
   const hardOf = (x) => Math.min(isNum(x.mr?.cap) ? x.mr.cap : Infinity, isNum(x.s.limit) ? x.s.limit : Infinity); // a restriction or his cap override: never raised to 48 (R23)
   const F = fitTeam([...starts.values()].map((x) => ({ id: x.m.id, v: x.s.v, cap: x.cap, starter: x.tier === "starter", ...(Number.isFinite(hardOf(x)) ? { hard: hardOf(x) } : {}) })), TEAM_MINUTES);
   const colOf = new Map();
-  for (const sp of P.split ?? []) { for (const [id, v] of sp.coach ?? sp.col) colOf.set(id, [...(colOf.get(id) ?? []), { from: sp.out, pos: sp.pos, v, coach: Boolean(sp.coach) }]); }
+  const addCol = (id, x) => colOf.set(id, [...(colOf.get(id) ?? []), x]);
+  for (const sp of P.split ?? []) {
+    for (const [id, v] of sp.coach ?? sp.col) addCol(id, { from: sp.out, pos: sp.pos, v, coach: Boolean(sp.coach), five: sp.five?.get(id) ?? 0 });
+    for (const [id, v] of sp.fiveTo ?? []) addCol(id, { from: sp.out, v, five: v }); // the column switch: a bench rotation man outside the column who took the five's part (Q76)
+  }
   const byId = new Map();
   for (const { m, tier, s, mr, cap } of starts.values()) {
     const auto = isNum(s.v) ? F.fit.get(m.id) : null, fit = isNum(auto) ? auto - s.v : 0, col = (colOf.get(m.id) ?? []).filter((x) => x.v >= 0.05);
     const why = [s.words[0].toUpperCase() + s.words.slice(1)];
-    if (col.length) why.push(`of it ${col.map((x) => `${signed(x.v)} from ${x.from} Out, ${x.coach ? "as his coach has split such minutes" : `the next down his ${x.pos} column`}`).join(", ")} before the predictor's own fit (rule 3)`);
+    if (col.length) why.push(`of it ${col.map((x) => outPartWords(x, five.has(m.id) && !P.gaps?.five_kept)).join(", ")} before the predictor's own fit (rule 3)`);
     if (isNum(auto) && Math.abs(fit) >= 0.05) why.push(`${signed(fit)} in the fit to 240 (rule 4)${auto >= cap - 1e-6 ? `, held at ${mr && cap === mr.cap ? `his minutes restriction (${r1(cap)})` : isNum(s.limit) && cap === s.limit ? `your cap override (${r1(cap)})` : `the ${r1(cap)} cap`}` : ""}`);
     if (isNum(auto)) why.push(`= ${r1(auto)}`);
     const restriction = mr ? { ...mr, cut: isNum(s.v) && s.v > mr.cap ? r1(s.v - mr.cap) : 0, words: mr.words ?? `Minutes restriction (${mr.cap})` } : null;
@@ -155,6 +178,17 @@ export function minutesPlan({ men, rowsOf, five, pred, places = null, outKeyOf =
     blend: { members: [...BOARD_MEMBERS], lacking: { predictor: P.missing ? [] : men.filter((m) => !P.known.has(m.id)).map((m) => m.name) }, predictor_missing: P.missing ?? null, predictor_gaps: P.missing ? null : P.gaps } }; // the foot's summary (predictor-foot.js blendSummary); lacking: the men with no box-score games for the predictor (an override man with games is not one, fixed 12-04)
 }
 
+/** One Out man's part of a man's figure for his why line (rule 3, G62): what the coach's split (or his column) gave him, and apart from it what he took of the five's given up minutes (Q76,
+ *  Adam 12:18 PM 12-07; code review 12-07: the five's part is never credited to the coach); a man in the five is told he keeps STARTER_OUT_SHARE of his share (cut: the cut ran). Pure. */
+export function outPartWords(x, cut) {
+  const own = x.v - x.five, how = x.coach ? "as his coach has split such minutes" : x.pos ? `the next down his ${x.pos} column` : "";
+  const fivePart = x.five >= 0.05 ? `${signed(x.five)} the five's part (Q76)` : "";
+  const ownPart = own >= 0.05 || !fivePart ? `${how}${cut ? `${how ? ", " : ""}${STARTER_OUT_SHARE * 100}% of his share as one of the five (Q76)` : ""}` : "";
+  if (!fivePart) return `${signed(x.v)} from ${x.from} Out, ${ownPart}`;
+  return ownPart ? `${signed(own)} from ${x.from} Out, ${ownPart}, ${fivePart}` : `${signed(x.five)} from ${x.from} Out, the five's part (Q76)`;
+}
+const FIVE_KEEP_WORDS = ` (the five keep ${STARTER_OUT_SHARE * 100}%, Q76; the rest to the bench rotation)`; // the team's note when the five's cut moved anything (code review 12-07)
+
 /** The team's notes on the rules (G62): each Out man's minutes and where they went, men the predictor lacks, the caps raised, a man with no figure. */
 function planNotes(P, F, starts, nameOf) {
   const notes = [];
@@ -162,9 +196,10 @@ function planNotes(P, F, starts, nameOf) {
   else if (P.empty) notes.push("The minutes predictor has no box-score game of this team's yet: each man takes his depth chart's usual where it has one");
   for (const sp of P.split ?? []) {
     if (sp.total < 0.05) continue;
-    if (sp.coach) { notes.push(`${sp.out} Out: his ${r1(sp.total)} minutes split as his coach has split them (${[...sp.coach].sort((a, b) => b[1] - a[1]).map(([id, v]) => `${nameOf(id)} ${signed(v)}`).join(", ")}) (rule 3)`); continue; }
-    const col = [...sp.col].filter(([, v]) => v >= 0.05).map(([id, v]) => `${nameOf(id)} ${signed(v)}`);
-    notes.push(`${sp.out} Out: his ${r1(sp.total)} minutes ${col.length ? `go down his ${sp.pos} column (${col.join(", ")})` : sp.pos ? `find nobody healthy under 36 in his ${sp.pos} column` : "have no column on our chart"}${sp.wide >= 0.05 ? `; ${r1(sp.wide)} spread team-wide by the predictor's shares` : ""} (rule 3)`);
+    const keep = sp.five?.size ? FIVE_KEEP_WORDS : ""; // the five's cut moved minutes (Q76)
+    if (sp.coach) { notes.push(`${sp.out} Out: his ${r1(sp.total)} minutes split as his coach has split them (${[...sp.coach].sort((a, b) => b[1] - a[1]).map(([id, v]) => `${nameOf(id)} ${signed(v)}`).join(", ")})${keep} (rule 3)`); continue; }
+    const col = [...sp.col].filter(([, v]) => v >= 0.05).map(([id, v]) => `${nameOf(id)} ${signed(v)}`), fiveTo = [...(sp.fiveTo ?? [])].map(([id, v]) => `${nameOf(id)} ${signed(v)}`);
+    notes.push(`${sp.out} Out: his ${r1(sp.total)} minutes ${col.length ? `go down his ${sp.pos} column (${col.join(", ")})` : sp.pos ? `find nobody healthy under 36 in his ${sp.pos} column` : "have no column on our chart"}${sp.wide >= 0.05 ? `; ${r1(sp.wide)} spread team-wide by the predictor's shares` : ""}${fiveTo.length ? `; the five's part to the bench rotation outside the column (${fiveTo.join(", ")})` : ""}${keep} (rule 3)`);
   }
   if (P.unplaced?.length) notes.push(`${P.unplaced.length} Out ${P.unplaced.length === 1 ? "man has" : "men have"} no place on our depth chart, so ${P.unplaced.length === 1 ? "his minutes go" : "their minutes go"} team-wide by the predictor's shares: ${P.unplaced.join(", ")}`);
   const thin = [...starts.values()].filter((x) => x.s.flag?.kind === "no_role_games").map((x) => `${x.m.name} ${r1(x.s.v)}`);

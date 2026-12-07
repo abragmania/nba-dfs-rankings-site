@@ -4,7 +4,7 @@
 //     a short five is filled position for position. His Starter mark puts a man in (in place of the man he picked, else the lowest starter at his column), his Bench or Bench+ mark takes one out.
 //  2. hisNumber: his typed minutes (or his standing minutes override) replace that man's figure and nobody else moves (Adam 1:33 PM 11-17), so the team may come off 240, said; his Out marks and
 //     out-of-rotation marks put a man at 0 before anything runs (console-tier.js), his role marks act through rule 1 and the predictor's role input.
-//  3. An Out man's minutes split the way his coach has split them (the predictor's own split, minutes-plan.js OUT_SPLIT "predictor": Adam's "ok" of 11:26 AM 12-04, R22). columnSplit is the replay
+//  3. An Out man's minutes split the way his coach has split them (the predictor's own split, minutes-plan.js OUT_SPLIT "predictor": Adam's "ok" of 11:26 AM 12-04, R22), the men in the five then keeping a quarter of their share and the rest going to the bench rotation (predictor-core.js STARTER_OUT_SHARE, Adam's yes to Q76, 12:18 PM 12-07). columnSplit is the replay
 //     switch's other reading (OUT_SPLIT "column"): his minutes to the healthy men below him in his column on the position chart, in the predictor's own proportions, each to 36; team-wide by the
 //     predictor's shares only when his column has nobody healthy or all are at 36 (Adam 10:53 AM 12-04: the next man down fills his spot; the lead's reading B, 11:03 AM 12-04).
 //  4. fitTeam: one fit to 240 a team in proportion, nobody above 36 unless his own starter mean is, nobody above a news restriction or his cap override; caps raised to 48 only when 240 cannot be
