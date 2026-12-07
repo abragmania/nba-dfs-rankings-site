@@ -22,11 +22,13 @@
 <link rel="stylesheet" href="log.css">
 <link rel="stylesheet" href="phone.css">
 <link rel="stylesheet" href="ui-sweep.css">
+<link rel="stylesheet" href="cash.css">
 <link rel="stylesheet" href="site/site.css">
 </head>
 <body>
 <script>try { var t = localStorage.getItem("nbaboard.theme"); if (t === "light" || t === "navy") document.body.classList.add(t); } catch (e) { /* no storage: the default look, as board.js says */ }</script>
 <header class="top" id="top"></header>
+<div class="wibar" id="wibar" role="status" hidden></div>
 <div class="bcheck" id="bcheck" role="status" hidden></div>
 <section class="games" id="games"></section>
 <div class="dropnote" id="dropnote" hidden></div>
@@ -42,6 +44,7 @@
       <div class="colsw"><button class="chip" id="colsBtn" aria-expanded="false" title="Choose and order the table's columns">Columns</button><div class="colpop" id="colPop" hidden></div></div>
     </div>
     <div class="fil">
+      <div class="pvsw" id="pvsw" role="group" aria-label="Player list or Cash ranks"><button data-pv="list" class="on" aria-pressed="true">Player list</button><button data-pv="cash" aria-pressed="false">Cash ranks</button></div>
       <label>Min salary<input class="search salb" id="minSal" inputmode="numeric" autocomplete="off"></label>
       <label>Max salary<input class="search salb" id="maxSal" inputmode="numeric" autocomplete="off"></label>
       <button class="chip" id="clearF" disabled>Clear filters</button>
@@ -50,6 +53,7 @@
     </div>
     <div class="optstrip" id="optstrip"></div>
     <div class="tbl"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
+    <div class="cashv" id="cashv" hidden></div>
     <div class="outs" id="outs"></div>
   </section>
   <aside class="opt" id="opt"></aside>

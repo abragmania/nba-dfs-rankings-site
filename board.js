@@ -48,6 +48,7 @@ import { topHtml, gamesHtml, headTitle as viewHeadTitle, chipsHtml } from "./boa
 import { createNoPicks, noChipHtml, combineSettled, LATE } from "./no-picks.js";
 import { createWaitParts, sendHold, waitToBuild } from "./build-progress.js";
 import { createPhone } from "./phone.js";
+import { createCashView } from "./cash-view.js"; // the Cash ranks view and the temporary what-if layer (Adam 2:02-2:17 PM 12-07): every reader below takes the board through B() and BId()
 
 const $ = (id) => document.getElementById(id);
 const TABS = ["ALL", "PG", "SG", "SF", "PF", "C", "G", "F"];
@@ -63,7 +64,7 @@ const carriedRows = () => [["Picks", [carriedLine(S.picksFoot?.carried), trouble
 /** Both modes' saved lists in one, for naming the men a new pull took off the slate (settleRoster). */
 const allSaved = () => ({ locked: [...new Set(PICK_MODES.flatMap((m) => S.picks[m].locked))], excluded: [...new Set(PICK_MODES.flatMap((m) => S.picks[m].excluded))] });
 /** What the Player list shows: his saved picks plus the men not playing tonight, excluded as a derived state (excluded.js, Adam 11-19: nobody leaves the pool). Saves always send livePicks. */
-const shown = () => shownPicks(livePicks(), S.players);
+const shown = () => shownPicks(livePicks(), B());
 /** A man's name, on the slate or remembered from an earlier pull this page held; his id when never seen. */
 const nameOf = (id) => S.byId.get(id)?.name ?? S.known.get(id)?.name ?? `DraftKings id ${id}`;
 
@@ -80,6 +81,7 @@ const api = async (url, opts) => {
 const dash = (title) => `<span class="miss" title="${esc(title)}">—</span>`;
 /** A slate stamp in Eastern time; the slate's own date (from its name) settles the year TwoGun's stamps leave out. */
 const when = (s) => tipWhen(S.name)(s);
+const cash = createCashView({ S, api, toast, colourOf, when, inj: (id) => boardMarks.of(id)?.inj ?? null, news: () => boardMarks.newsState(), shown: () => shown(), slate: () => S.name, pull: () => pullOf(S.slate).key, onLayer: () => { renderRows(); renderPick(); } }), B = () => cash.layer.players(), BId = () => cash.layer.byId() ?? S.byId;
 // The picks and override saves (board-saves.js); settled() lets a build wait for picks and override saves in flight, since the server reads the saved locks and the saved overrides.
 const saves = createSaves({ S, api, toast, mode: () => panel.mode(), renderRows: () => renderRows(), renderPick: () => renderPick(), renderDropNote: () => renderDropNote(), renderCarried: () => renderSources(), applyPlayers: (p) => applyPlayers(p), over: (row) => boardMarks.over(row) /* his typed minutes on their way, on a copy (instant-pins.js) */, reread: async (n) => { const s = await api(`/api/slate/${encodeURIComponent(n)}`); if (n === S.name) applyPlayers(s.players); } });
 const { savePicks, saveOverride } = saves;
@@ -99,13 +101,13 @@ async function allSettled({ check = false } = {}) {
 // Out list has none and stays as he was opened).
 const card = initCard({ root: document.body, dash, colourOf, picks: () => shown(),
   figs: () => ({ source: figureSource(S.slate), asOf: when(topStamps(S.slate).board) }),
-  current: (p) => S.byId.get(p.dk_id) ?? p, marks: (id) => boardMarks.of(id), newsState: () => boardMarks.newsState(), onDock: () => { fixTableWidth(); stickyHeights(); }, roles: cardRoles({ api: () => scenarioConsole, slate: () => S.name, toast }) });
+  current: (p) => BId().get(p.dk_id) ?? p, marks: (id) => boardMarks.of(id), newsState: () => boardMarks.newsState(), onDock: () => { fixTableWidth(); stickyHeights(); }, roles: cardRoles({ api: () => scenarioConsole, slate: () => S.name, toast }) });
 new MutationObserver(() => { if (document.body.classList.contains("lsw-on")) card.close(); }).observe(document.body, { attributes: true, attributeFilter: ["class"] }); // Late swap lists entries, not names: the panel is for the Player list and the Console, so it closes when that screen opens
 createOptStrip({ el: $("optstrip"), opt: $("opt"), onWorking: () => card.close() }); // the compact optimizer row over the table while the player panel is open (opt-strip.js)
 // The optimizer panel (panel.js).
 // Late swap mode lives in the panel; onLateSwap redraws the header switch and the table's slot pickers when it changes.
 // onWork redraws the rows when the lineup on show changes (their in-lineup mark); onMode swaps in that mode's columns.
-const panel = createPanel({ el: $("opt"), lineupsEl: $("lineups"), onView: (v) => setView(v), onTabs: () => renderTop(), isLineupsView: () => S.view === "lineups", api, toast, tryStore, dash, ctx: () => ({ name: S.name, byId: S.byId, outList: [], outNames: S.outNames, knownName: (id) => S.known.get(id)?.name ?? null, knownRow: (id) => S.known.get(id) ?? null, pull: pullOf(S.slate), refreshGen: S.refreshGen, players: S.players, picks: livePicks(), settled, unsettled: waitParts.open, sendHold: sendHoldNow, ovKey: ovKeyOf(), colourOf, no: noPicks.ids(panel.mode()) /* the open build mode's list, never the late swap list */, noMode: panel.mode(), picksOf: (m) => picksOnBoard(S.picks[m], S.byId), noOf: (m) => noPicks.ids(m) /* one mode's own: a build and an other-mode card read these (review 11-20) */ }), onLateSwap: () => { drawTop(); applyFullScreen(); renderHead(); renderRows(); }, onWork: () => { renderRows(); if (JSON.stringify(carriedRows()) !== S.carriedShown) renderSources(); }, onMode: (m) => { columns.setMode(m); if (S.slate) { saves.restack(); renderRows(); renderPick(); renderSources(); panel.render(); card.refresh(); } } /* the mode's own locks and excludes show (livePicks), and its own thumbs and stars (board-saves.js overlay; Adam 1:24 PM 11-20): the rows, the chips' Starred count and the Lineups tab's star strip */, onClearLocks: () => savePicks({ locked: [], excluded: livePicks().excluded }), onMemory: () => rememberView(), onBuilt: () => { if (S.slate) { clearViews(true); rememberView(); } } /* a finished build clears the view filters (Adam 11-27) */ });
+const panel = createPanel({ el: $("opt"), lineupsEl: $("lineups"), onView: (v) => setView(v), onTabs: () => renderTop(), isLineupsView: () => S.view === "lineups", api, toast, tryStore, dash, ctx: () => ({ name: S.name, byId: BId(), whatif: cash.layer.changes(), outList: [], outNames: S.outNames, knownName: (id) => S.known.get(id)?.name ?? null, knownRow: (id) => S.known.get(id) ?? null, pull: pullOf(S.slate), refreshGen: S.refreshGen, players: B(), picks: livePicks(), settled, unsettled: waitParts.open, sendHold: sendHoldNow, ovKey: ovKeyOf(), colourOf, no: noPicks.ids(panel.mode()) /* the open build mode's list, never the late swap list */, noMode: panel.mode(), picksOf: (m) => picksOnBoard(S.picks[m], S.byId), noOf: (m) => noPicks.ids(m) /* one mode's own: a build and an other-mode card read these (review 11-20) */ }), onLateSwap: () => { drawTop(); applyFullScreen(); renderHead(); renderRows(); }, onWork: () => { renderRows(); if (JSON.stringify(carriedRows()) !== S.carriedShown) renderSources(); }, onMode: (m) => { columns.setMode(m); if (S.slate) { saves.restack(); renderRows(); renderPick(); renderSources(); panel.render(); card.refresh(); } } /* the mode's own locks and excludes show (livePicks), and its own thumbs and stars (board-saves.js overlay; Adam 1:24 PM 11-20): the rows, the chips' Starred count and the Lineups tab's star strip */, onClearLocks: () => savePicks({ locked: [], excluded: livePicks().excluded }), onMemory: () => rememberView(), onBuilt: () => { if (S.slate) { clearViews(true); rememberView(); } } /* a finished build clears the view filters (Adam 11-27) */ });
 // The table's own columns, ticked and ordered by Adam per mode (columns.js); the list's and the table's redraws keep each other.
 const columns = columnsControl({ btn: $("colsBtn"), pop: $("colPop"), mode: panel.mode, tryStore, onChange: () => { if (S.slate) { renderHead(); fixTableWidth(); } } });
 const shownCols = () => columns.keys({ lateSwap: Boolean(panel.lateSwap()) });
@@ -359,7 +361,7 @@ function renderGames() {
 
 // ---------- table ----------
 function visible() {
-  const sp = shown(), rows = inPoolView(filterPlayers(S.players, S, sp), S.poolView, sp); // the In / Out / All view, then the filters inside it (pool-view.js)
+  const sp = shown(), rows = inPoolView(filterPlayers(B(), S, sp), S.poolView, sp); // the In / Out / All view, then the filters inside it (pool-view.js)
   return rows.sort((a, b) => comparePlayers(a, b, S.sort, minSourceOf(S.slate)));
 }
 function renderHead() { $("thead").innerHTML = headHtml(shownCols(), S.sort, headTitle, minSourceOf(S.slate)); }
@@ -376,7 +378,7 @@ function renderRows() {
   const inl = L ? null : panel.inLineup();
   const blocks = panel.blocked(); // who cannot go in now (A18); null, so nobody greyed, while that is not known
   const no = new Set(noPicks.ids()); // the open list's NO men (the build mode's, or the late swap list in late swap): pink row and tag (no-picks.js)
-  renderChips();
+  renderChips(); cash.draw(); // the Cash ranks follow every redraw of the rows: news, starters, projections, his overrides and the what-if layer rerank them at once (Adam 12-07)
   renderFilterMarks();
   rememberView();
   stickyHeights();
@@ -446,10 +448,6 @@ function renderChips() {
   if (S.tcShown === gap + noc && tc.querySelector(".gapchip")) return;
   tc.querySelector(".gapchip")?.remove(); tc.querySelector(".nochip")?.remove();
   tc.insertAdjacentHTML("afterbegin", gap + noc); S.tcShown = gap + noc;
-}
-/** A NO click on a row: on or off for the open list. A locked NO man is still used, with no note (Adam 6:16 and 6:19 PM 11-19). */
-function toggleNo(id) {
-  noPicks.toggle(id);
 }
 /** The old Out list section: never filled (TwoGun's Out list is never read, Adam 11-19). */
 function renderOuts() { $("outs").innerHTML = ""; } // TwoGun's Out list is never read or shown (Adam 11-19): every man is in the Player list, an Out man in its Excluded section
@@ -541,7 +539,7 @@ document.addEventListener("click", (e) => {
   else if (d.cardConsole) { const manId = $("card")?.querySelector(".acts [data-lock],.acts [data-excl]")?.dataset.lock ?? null; card.close();if (scenarioTab.isOn()) setScenario(false); Promise.resolve(scenarioConsole.isOn() ? null : setConsole(true)).then(() => scenarioConsole.goTeam(d.cardConsole, manId) || toast(`The Console holds no page for ${d.cardConsole} yet.`)); } // the card's Console button (L10, Adam 10:17 AM 12-04): the team bar's jump, console.js goTeam
   else if (d.dkId) { const man = S.byId.get(d.dkId); if (man) card.open(man); else toast("He is not in the slate on this page."); }
   else if (d.outName) { const on = S.players.find((p) => p.name === d.outName && p.team === d.outTeam); if (on) card.open(on); else toast("He is not on this slate."); }
-  else if (d.no) toggleNo(d.no);
+  else if (d.no) noPicks.toggle(d.no); // on or off for the open list; a locked NO man is still used, with no note (Adam 6:16 and 6:19 PM 11-19)
   else if (d.nox) noPicks.drop(d.nox);
   else if (t.hasAttribute("data-noclear")) noPicks.clear();
   else if (t.hasAttribute("data-noretry")) noPicks.load();

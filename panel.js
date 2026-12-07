@@ -21,7 +21,7 @@ import { renderTab, tabClick, tabInput, readSpotsFor, retrySpots, readBuildsFor,
 import { newBuild } from "./recent-builds.js";
 import { freshLt, entriesOf } from "./lineups-tab.js";
 import { DEFAULT_EXPOSURE_SORT } from "./view-memory.js";
-import { watchBuild, endWatch, stopBuild, abandonBuild, buildButtonsHtml, showWait, waitToBuild } from "./build-progress.js";
+import { watchBuild, endWatch, stopBuild, abandonBuild, buildButtonsHtml, showWait, waitToBuild, withWhatif } from "./build-progress.js";
 import { askConfirm } from "./confirm.js";
 import { pressSettle } from "./press-settle.js";
 
@@ -169,9 +169,8 @@ function notesHtml(P, c) {
 
 // ---------- controller: module-level steps on X = { P (panel state), el, api, toast, tryStore, dash, ctx } ----------
 const post = (X, what, body, signal) => X.api(`/api/slate/${encodeURIComponent(X.ctx().name)}/${what}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal });
-/** The optimize call. A long build's 200 starts before the search ends, so a late failure or a cut-off answer shows only in the body. */
-async function postBuild(X, body, watch) {
-  const out = await post(X, "optimize", body, watch.request.signal);
+async function postBuild(X, body, watch) { // the optimize call: a long build's 200 starts before the search ends, so a late failure or a cut-off answer shows only in the body
+  const out = await post(X, "optimize", withWhatif(body, X.ctx().whatif), watch.request.signal); // the page's what-if layer goes with the build (build-progress.js withWhatif)
   if (!Array.isArray(out.lineups)) throw Object.assign(new Error(out.error?.message ?? "the server's answer was cut off"), { code: out.error?.code });
   return out;
 }

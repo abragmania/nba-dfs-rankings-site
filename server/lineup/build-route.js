@@ -16,6 +16,7 @@ import { APP_MAX_STEPS, newJob, runOptimize, keepAnswerOpen, partialResult } fro
 import { noForBuild } from "./no-list.js";
 import { ownBuildNote } from "../ownership/board-own.js";
 import { noOwnershipKnown } from "../ownership/live.js";
+import { layeredForBuild } from "../slate/whatif-temp.js";
 
 /** Whether a build's search reads ownership: GPP with a total-ownership cap or ownership rules (optimize.js reads them in GPP only). Pure. */
 export const readsOwnership = (mode, settings) => { const lo = settings?.lowOwned; return mode === "GPP" && (settings?.maxTotalOwn != null || (Array.isArray(lo) ? lo.length > 0 : lo != null)); };
@@ -56,6 +57,7 @@ export async function handleOptimize(req, res, slate, opts) {
   // A build reads its own mode's locks and excludes only (Adam 11-14, 11-19, 11-20): a GPP lock never reaches a Cash build, nor the reverse.
   // Late swap in the optimizer panel is a build of one mode too, so it reads that mode's.
   if (!PICK_MODES.includes(body.mode)) return fail(res, 400, "BAD_SETTINGS", 'Mode must be "Cash" or "GPP".');
+  const usage = Array.isArray(body.whatif) && body.whatif.length && opts.usageTable ? await opts.usageTable() : null; // the page's what-if layer (slate/whatif-temp.js) reads the Console's inputs: the last wait before the busy check
   if (opts.build) return fail(res, 409, "BUSY", "Lineups are already being made; try again when that finishes.");
   const picks = picksForBuild(res, slate, slateData, body.mode);
   if (!picks) return;
@@ -63,8 +65,12 @@ export async function handleOptimize(req, res, slate, opts) {
   // thumbs and stars (Adam 1:24 PM 11-20); a mode whose thumbs and stars cannot be read builds nothing (500, slate/mode-marks.js).
   const unknownMarks = hisProblem(slateData); // his In and Out calls unreadable: who is Out is unknown, so nothing is built (fail closed)
   if (unknownMarks) return fail(res, 409, "HIS_MARKS_UNREADABLE", unknownMarks);
-  const players = effectivePlayers(res, slate, slateData, opts, body.mode);
-  if (!players) return;
+  const real = effectivePlayers(res, slate, slateData, opts, body.mode);
+  if (!real) return;
+  // Adam 2:10 PM 12-07: a build under the page's temporary what-if layer scores the layered board and says so in one line; nothing of the layer is written or kept here
+  const wi = layeredForBuild({ slate, slateData, players: real, list: body.whatif, usage, nowMs: opts.now() });
+  if (wi.error) return fail(res, 400, "BAD_WHATIF", `The what-if layer could not be used: ${wi.error}. Nothing was built.`);
+  const players = wi.players;
   let { locked, excluded } = picks, lateOut = null;
   if (lateSwap) {
     // Every started man who is not pinned (so not in the working lineup) is left out, a saved lock among them too.
@@ -95,7 +101,7 @@ export async function handleOptimize(req, res, slate, opts) {
   const seed = body.seed ?? (varied ? Math.floor(Math.random() * (MAX_SEED + 1)) : null);
   const args = { players, mode: body.mode, settings, locked, excluded, handPicked: handIdList, seed }, rerun = rerunOf(args, lateSwap);
   info("build rerun record", { slate, ...rerun }); // once per build, so a build is reproducible from the server log until the saved build carries it
-  const noOut = nb.noOut;
+  const noOut = wi.line ? { ...(nb.noOut ?? {}), applied: nb.noOut?.applied ?? null, note: [wi.line, nb.noOut?.note].filter(Boolean).join(" ") } : nb.noOut; // the what-if line rides the build's note, so the build and its saved copy say it
   const gone = new AbortController();
   res.on("close", () => { if (!res.writableFinished) gone.abort(); });
   const job = newJob(slate);

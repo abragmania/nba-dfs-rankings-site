@@ -56,7 +56,9 @@ export function whatIfState(S, key0, key1, w) {
   const typed = w?.stamps?.m ?? {};
   for (const id of Object.keys(w?.edits?.m ?? {})) if (typed[id]) ((stamps.m ??= {})[key1] ??= {})[id] = typed[id]; // typed-aside.js: his number carries when and on what role he typed it
   const starts = (w?.starts ?? []).filter((id) => !key1.split("+").includes(id));
-  const marks = starts.length ? { role_marks: { ...(S.role_marks ?? {}), ...Object.fromEntries(starts.map((id) => [id, "starter"])) } } : {};
+  // w.picks { starter id: the man he starts for } (the cash ranks' If start, Adam 2:10 PM 12-07): the Console's own one-click pick of whom a Starter mark replaces (role-marks.js trimToFive pickOf)
+  const picks = Object.fromEntries(Object.entries(w?.picks ?? {}).filter(([id]) => starts.includes(id)));
+  const marks = starts.length ? { role_marks: { ...(S.role_marks ?? {}), ...Object.fromEntries(starts.map((id) => [id, "starter"])) }, ...(Object.keys(picks).length ? { role_picks: { ...(S.role_picks ?? {}), ...picks } } : {}) } : {};
   return { ...S, pins: { ...S.pins, [key1]: withEdits(base, w?.edits) }, stamps, ...marks };
 }
 

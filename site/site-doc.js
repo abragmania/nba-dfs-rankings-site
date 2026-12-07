@@ -10,7 +10,7 @@
 
 export const SITE_FORMAT = "nba-site-bake/2";
 /** The fields our engine puts on a man (server/minutes/board.js applyOurs): what is baked, and what the browser lays back on the slate's own row. */
-export const OURS_KEYS = Object.freeze(["ours", "our_rate", "role_tonight", "role_usual", "role_change", "role_reason", "proj_source", "projection", "minutes", "value", "tg_projection", "tg_minutes", "tg_value", "proj_note", "play_unknown"]); // play_unknown: whether he plays is not known, so no build takes him (review 11-19)
+export const OURS_KEYS = Object.freeze(["ours", "our_rate", "role_tonight", "role_usual", "role_change", "role_reason", "proj_source", "projection", "minutes", "value", "tg_projection", "tg_minutes", "tg_value", "proj_note", "play_unknown", "nba_status", "nba_reason"]); // nba_status: the NBA report's Questionable as the bake read it (the cash ranks leave him out; code review 12-07, R1) // play_unknown: whether he plays is not known, so no build takes him (review 11-19)
 /** The saved-work files the site starts from, by kind (the app keeps them at data/cache/<kind>/<slate>.json). */
 export const SAVED_KINDS = Object.freeze(["picks", "working", "lineups", "builds", "spots"]);
 
@@ -90,7 +90,7 @@ export function applyOursDoc(slateData, site) {
     return { ...slateData, proj_source: "twogun", proj_problem: problem, players: (slateData.players ?? []).map((p) => missingMan(p, "twogun", why)) };
   }
   // G74: the site's slate answer matches the app's, so the baked minutes blend rides along when present (Adam 9:49 AM 11-25 minutes blend).
-  return { ...slateData, proj_source: ours.proj_source, ...(ours.minutes_blend ? { minutes_blend: ours.minutes_blend } : {}), ...(ours.proj_problem ? { proj_problem: ours.proj_problem } : {}), ...(ours.tables_problem ? { tables_problem: ours.tables_problem } : {}), ...(Array.isArray(ours.blind_teams) ? { blind_teams: ours.blind_teams } : {}), players: layOurs(slateData, ours).players };
+  return { ...slateData, proj_source: ours.proj_source, ...(ours.minutes_blend ? { minutes_blend: ours.minutes_blend } : {}), ...(ours.proj_problem ? { proj_problem: ours.proj_problem } : {}), ...(ours.tables_problem ? { tables_problem: ours.tables_problem } : {}), ...(Array.isArray(ours.blind_teams) ? { blind_teams: ours.blind_teams } : {}), ...(ours.nba_report ? { nba_report: ours.nba_report } : {}), players: layOurs(slateData, ours).players };
 }
 
 /** The files a visitor's browser starts from, as [{ file, text }] under the app's data folder (dataDir "/data"): Adam's overrides and scenarios, then his saved work. */
