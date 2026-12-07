@@ -6,13 +6,14 @@
 //   within a rank the page order Monster, RotoWire, RotoGrinders breaks the tie (lineup-proposals.js: Monster wins a tie), by 0.1 a place.
 // A man Adam marked Out himself passes. A page's five is compared only while that page is fresh, as the engine does (its kept Outs stand in the engine); with no fresh page each Out man is named as not compared.
 import { nameKey } from "../lib/names.js";
-import { LINEUP_KEYS, LINEUP_LABEL, BACKS_ONLY, staleOf, withFreshness, blockFresh } from "../board/lineup-proposals.js";
+import { LINEUP_KEYS, LINEUP_LABEL, BACKS_ONLY, OFFICIAL_KEY, officialConfirmed, staleOf, withFreshness, blockFresh } from "../board/lineup-proposals.js";
 
 export const CHECK = "hidden_by_lower_source";
-const RANK_NEWS = 4, RANK_BOARD = 3, RANK_PAGE_CONFIRMED = 3, RANK_PAGE = 2;
+const RANK_OFFICIAL = 5, RANK_NEWS = 4, RANK_BOARD = 3, RANK_PAGE_CONFIRMED = 3, RANK_PAGE = 2;
 
 /** A claim's rank. key: "board" | "monster_news" | a page key; confirmed: the page's own confirmed mark. */
 export function rankOf(key, confirmed = false) {
+  if (key === OFFICIAL_KEY) return RANK_OFFICIAL; // the NBA's own Confirmed list (its five or its Inactive men) outranks every page and feed (Adam 9:05 AM 12-07)
   if (key === "monster_news") return RANK_NEWS;
   if (key === "board") return RANK_BOARD;
   const place = LINEUP_KEYS.indexOf(key);
@@ -34,6 +35,7 @@ export function fiveClaims(latest, team, name, dkId = null) {
     const b = block[key];
     if (ok(b) && blockFresh(latest, key, b) && b.men.some((m) => m.status !== "Out" && him(m))) out.push(claim(key, b.confirmed === true));
   }
+  if (officialConfirmed(block)?.men.some(him)) out.push(claim(OFFICIAL_KEY, true)); // the NBA's Confirmed five (no age limit: lineup-proposals.js OFFICIAL_KEY)
   return out;
 }
 
@@ -44,6 +46,7 @@ export function sourcesOfReason(text, latest, team) {
   if (/Monster news/.test(t)) out.push(claim("monster_news", false));
   const pages = t.replace(/Monster news/g, "");
   for (const key of LINEUP_KEYS) if (new RegExp(`\\b${LINEUP_LABEL[key]}\\b`).test(pages)) out.push(claim(key, latest?.teams?.[team]?.[key]?.confirmed === true));
+  if (new RegExp(`\\b${LINEUP_LABEL[OFFICIAL_KEY]}\\b`).test(pages)) out.push(claim(OFFICIAL_KEY, true)); // an Inactive man on the NBA's official lineup (minutes/inputs.js newsOutsOf's words)
   return out;
 }
 

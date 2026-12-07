@@ -19,15 +19,23 @@
 const DETAIL_MAX = 160;
 /** The lineup pages, in the order they are named and the order that breaks a tie (Monster first). One copy; the other modules import it. */
 export const LINEUP_KEYS = Object.freeze(["monster", "rotowire", "rotogrinders"]);
-/** The pages' names as shown (R-audit item 6: one copy; engine, inputs, lineup-sync and board-marks import it). */
-export const LINEUP_LABEL = Object.freeze({ monster: "Monster", rotowire: "RotoWire", rotogrinders: "RotoGrinders" });
+/** The pages' names as shown (R-audit item 6: one copy; engine, inputs, lineup-sync and board-marks import it); nba: the NBA's official lineups file, not a page (OFFICIAL_KEY). */
+export const LINEUP_LABEL = Object.freeze({ monster: "Monster", rotowire: "RotoWire", rotogrinders: "RotoGrinders", nba: "NBA official" });
+/**
+ * The NBA's own lineups file (Adam 9:05 AM 12-07, official lineups at once; tools/lineups_nba.mjs): never one of the pages (LINEUP_KEYS) and never in their vote. A team's CONFIRMED official five decides
+ * that team's five ahead of the pages (it is the league's own list): the pages' Outs on its men are set aside, its Inactive men are Out, and no page disputes either. An Expected official five has no
+ * vote and changes nothing. It has no age limit: it is read every minute up to the team's tip and its block is never written after the tip, so its saved block is the list as it last stood.
+ */
+export const OFFICIAL_KEY = "nba";
+/** A team's usable Confirmed official block, or null. */
+export const officialConfirmed = (block) => { const b = block?.[OFFICIAL_KEY]; return b?.state === "ok" && b.confirmed === true && Array.isArray(b.men) && b.men.length === 5 ? b : null; };
 /** Pages whose "confirmed" mark only backs another page until a real confirmed card has been seen (RotoGrinders, 11-11): it can join an agreement, never stand alone. */
 export const BACKS_ONLY = Object.freeze(["rotogrinders"]);
 /** Pages that carry no injury statuses: their five says nothing about who is Out, so it never counts against an Out claim. */
 export const NO_STATUS = Object.freeze(["rotogrinders"]);
 /** Lineup-man status words that carry no injury flag: a man with one counts as a man with none (never Out, doubtful, a clash or an injury chip). */
 export const NO_FLAG_WORDS = Object.freeze(["Starting", "Playing", "Note", "Off injury report"]);
-const ORDER = ["monster", "monster_news", "rotowire", "rotogrinders"]; // the order sources are named in
+const ORDER = ["nba", "monster", "monster_news", "rotowire", "rotogrinders"]; // the order sources are named in (the league's own list first)
 const LABEL = { ...LINEUP_LABEL, monster_news: "Monster" };
 export const STALE_MIN = 90;
 const msOf = (iso) => { const t = Date.parse(iso ?? ""); return Number.isNaN(t) ? null : t; };
@@ -141,7 +149,15 @@ export function claimsFor(latestIn, team, skip = new Set()) {
   }
   const news = latest.monster_news; // a news read that failed or expired keeps its last good Out list (last_good_at, tools/lineups_read.mjs carryFailed)
   if (news && (news.status === "ok" || (news.last_good_at && Array.isArray(news.out)))) for (const m of Array.isArray(news.out) ? news.out : []) if (m.team === team) add(out, m, { key: "monster_news", at: news.last_good_at ?? news.fetched_at ?? null, lineup: null, held: !isFresh(latest, "monster_news"), detail: String(m.detail ?? "Out").slice(0, DETAIL_MAX) });
+  // The NBA's Confirmed five (Adam 9:05 AM 12-07, official lineups at once): its Inactive men are Out, its five are in the five, and a page's Out on one of its five is set aside (dropped, by "nba")
+  const off = skip.has(OFFICIAL_KEY) ? null : officialConfirmed(block), offAt = off ? off.confirmed_at ?? latest.sources?.[OFFICIAL_KEY]?.fetched_at ?? null : null;
+  if (off) {
+    for (const m of Array.isArray(off.inactive) ? off.inactive : []) add(out, m, { key: OFFICIAL_KEY, at: offAt, lineup: "confirmed", held: false, detail: "Inactive on the NBA's official lineup" });
+    for (const m of off.men) add(five, m, { key: OFFICIAL_KEY, at: offAt, lineup: "confirmed", held: false, detail: null });
+  }
+  const offFive = new Set(off ? off.men.map((m) => m.id).filter((id) => id != null) : []);
   for (const [id, cl] of out) {
+    if (offFive.has(id)) { for (const c of cl) dropped.push({ id, key: c.key, by: [OFFICIAL_KEY], name: c.name }); out.delete(id); continue; } // the league's own five: no page's Out stands against it
     const by = (five.get(id) ?? []).filter((c) => !NO_STATUS.includes(c.key)).map((c) => c.key);
     const keep = by.length ? cl.filter((c) => !c.held) : cl;
     if (by.length) for (const c of cl.filter((x) => x.held)) dropped.push({ id, key: c.key, by: [...new Set(by)], name: c.name });
@@ -154,7 +170,8 @@ export function claimsFor(latestIn, team, skip = new Set()) {
 export function outVsFive(claims) {
   const rows = [];
   for (const [id, outs] of claims.out) {
-    const fives = (claims.five.get(id) ?? []).filter((f) => !NO_STATUS.includes(f.key) && outs.some((o) => o.key !== f.key));
+    if (outs.some((o) => o.key === OFFICIAL_KEY)) continue; // the league's own Inactive list is never disputed by a page (Adam 9:05 AM 12-07)
+    const fives =(claims.five.get(id) ?? []).filter((f) => !NO_STATUS.includes(f.key) && outs.some((o) => o.key !== f.key));
     if (fives.length) rows.push({ id, outs, fives });
   }
   return rows;
@@ -171,10 +188,12 @@ const sameSet = (a, b) => a.size === b.size && [...a].every((x) => b.has(x));
  */
 function qualifying(latest, team, skip = new Set()) {
   const b = latest.teams?.[team] ?? {};
+  const off = skip.has(OFFICIAL_KEY) ? null : officialConfirmed(b); // the NBA's Confirmed five decides ahead of the pages' vote (Adam 9:05 AM 12-07, official lineups at once); an Expected one has no vote
   const oks = LINEUP_KEYS.filter((k) => !skip.has(k) && okBlock(b[k]) && blockFresh(latest, k, b[k])); // a source (or a team block carried alone) no longer fresh is left out of the vote
   const confs = oks.filter((k) => b[k].confirmed);
   const none = { q: new Set(), five: new Set(), used: oks, pages: oks, conflict: null };
   const pick = (used, q) => ({ q, five: q, used, pages: oks, conflict: null });
+  if (off) return { q: idsOf(off), five: idsOf(off), used: [OFFICIAL_KEY], pages: [OFFICIAL_KEY, ...oks], conflict: null, official: true };
   if (confs.length) {
     const best = confs.map((k) => confs.filter((j) => sameSet(idsOf(b[k]), idsOf(b[j])))).reduce((a, c) => (c.length > a.length ? c : a), []);
     // a group that beats a confirmed Monster must hold two pages that are not back-only; otherwise Monster's five stands
@@ -243,7 +262,8 @@ export function fiveFor(latestIn, team, { skip = new Set(), names = new Map() } 
   }
   const kind = q.used.every((k) => blocks[k].confirmed) ? "confirmed" : q.used.some((k) => blocks[k].confirmed) ? "partly confirmed" : "projected";
   const named = Object.fromEntries(ids.map((id) => [id, q.used.filter((k) => blocks[k].men.some((m) => m.id === id))]));
-  return { ids, used: q.used, kind, named, outs: outIds.map((id) => nameOf(id, claims.out.get(id)[0].name)), cut: (q.cut ?? []).map((id) => nameOf(id)), dropped, contested: flagged, contestedIds: [...contested], why: null, refused: false };
+  const official = q.used.includes(OFFICIAL_KEY) ? { at: blocks[OFFICIAL_KEY].confirmed_at ?? null, changed_at: blocks[OFFICIAL_KEY].changed_at ?? null } : null; // the NBA's own five: the engine's words say so (engine.js confirmedOf)
+  return { ids, used: q.used, kind, named, outs: outIds.map((id) => nameOf(id, claims.out.get(id)[0].name)), cut: (q.cut ?? []).map((id) => nameOf(id)), dropped, contested: flagged, contestedIds: [...contested], why: null, refused: false, official };
 }
 
 /**
@@ -403,7 +423,8 @@ export function makeProposals({ latest: latestIn, players, view = null, nowMs = 
     }
   }
   // an Out kept from a stale source stays in force (Adam 11-13): only the others wait
-  if (stale) for (const p of proposals.filter((x) => !(x.kind === "out" && x.sources.every((src) => src.kept)))) p.noApply = `the lineup read is ${stale.ageMin == null ? "of unknown age" : `${stale.ageMin} minutes old`}, so nothing from it is made by itself until the next pull`;
+  // the NBA's Confirmed list has no age limit: a proposal resting on it alone is never held by stale pages (Adam 9:05 AM 12-07, the lead's round 2)
+  if (stale) for (const p of proposals.filter((x) => !(x.kind === "out" && x.sources.every((src) => src.kept)) && !(x.sources.length && x.sources.every((src) => src.key === OFFICIAL_KEY)))) p.noApply = `the lineup read is ${stale.ageMin == null ? "of unknown age" : `${stale.ageMin} minutes old`}, so nothing from it is made by itself until the next pull`;
   for (const p of proposals) p.auto = isAuto(p);
   return { proposals, conflicts, stale };
 }

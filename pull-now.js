@@ -316,6 +316,10 @@ function panelHtml(s) {
   const run = st.running ?? {};
   out.push("<h5>Most recent pull</h5>");
   out.push(st.last ? kv("When", dayHtml(etStamp(st.last.atMs) ?? "unknown")) + kv("Where", esc(whereWords(st.last.where))) + kv("Result", esc(resultWords(st.last.result))) + (st.last.auto ? kv("Started by", esc(`the app itself: ${st.last.auto.label ?? "automatic pull"}`)) : "") + (st.last.why ? kv("Note", esc(st.last.why), "pnmiss") : "") : kv("When", "unknown", "pnmiss"));
+  if (st.official) { // the NBA's official fives, confirmed or changed, and the one-minute read's own trouble (official-line.js; Adam 9:05 AM 12-07); the read's notes stay in the hover (G64)
+    const o = st.official;
+    out.push(`<h5>NBA official lineups</h5>${o.line ? `<div class="pnread"${o.note ? ` title="${esc(o.note)}"` : ""}>${esc(o.line)}</div>` : ""}${o.problem ? `<div class="pnread pnmiss">${esc(o.problem)}</div>` : ""}${!o.line && !o.problem && o.note ? `<div class="pnread">${esc(o.note)}</div>` : ""}`);
+  }
   if (st.syncNotes?.length) { // files both computers changed, resolved when GitHub's data came down (Pull now's, the lineup check's and sync_down's): whose copy stayed and where the other is kept; newest first
     // one line, the newest sync only (Adam 4:57 PM 12-01: the file-by-file log was unreadable; rule R17); the files are the row's hover. A bring-down that did not happen stays visible, red (G62).
     const e = st.syncNotes[0], miss = e.lines.filter((l) => /not brought down|refus/i.test(l)), files = e.lines.length - miss.length;

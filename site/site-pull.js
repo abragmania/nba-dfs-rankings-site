@@ -11,6 +11,7 @@
 import { adoptFresh } from "./static-api.js";
 import { poolRowWhy, hasDkId } from "../server/slate/out-pool.js";
 import { pullLine, buildSources, etStamp, cloudState, newestDone, publishedChanges } from "../server/board/pull-now.js";
+import { officialLine } from "../server/board/official-line.js";
 
 export const DATA_REPO = "abragmania/NBADFSRankings";
 export const SITE_REPO = "abragmania/nba-dfs-rankings-site";
@@ -393,7 +394,8 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
     const read = name && slate ? await jsonOf(`/api/slate/${encodeURIComponent(name)}/news-lineups`).catch((e) => { readWhy = `the published read could not be fetched (${e.message})`; return null; }) : null;
     if (read?.state === "unreadable") readWhy = `the published read could not be used (${read.why})`;
     const light = name && slate ? publishedChanges({ latest: read?.state === "ok" ? read.latest : null, readWhy, players: slate.players, nowMs }) : null;
-    return { readAtMs: nowMs, slate: name, last: found.sort((a, b) => b.atMs - a.atMs)[0] ?? null, running, sources, publishedMs: Number.isNaN(pub) ? null : pub, ...(light ? { light } : {}) }; // publishedMs: a press's red ends once the site publishes after it (pull-now.js freshnessOf)
+    const official = read?.state === "ok" ? officialLine(read.latest, { nowMs }) : null; // the NBA's official fives from the published read, as the app's status says them (Adam 9:05 AM 12-07)
+    return { ...(official?.line ? { official } : {}), readAtMs: nowMs, slate: name, last: found.sort((a, b) => b.atMs - a.atMs)[0] ?? null, running, sources, publishedMs: Number.isNaN(pub) ? null : pub, ...(light ? { light } : {}) }; // publishedMs: a press's red ends once the site publishes after it (pull-now.js freshnessOf)
   }
 
   return { run, actions, status, label: "Cloud pull…", title: "Start the cloud pull on GitHub (quick run), then show the new numbers here" };

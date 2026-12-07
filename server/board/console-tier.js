@@ -60,7 +60,7 @@ export function tierFive(team, outSet, markIn = {}) {
   const f = pickFive({ pool: order, conf: conf?.ids.length ? conf : null, tops, fill, flags: order.filter((id) => T.men[id].starter_flag === true), marks: mark, pickOf: (id) => (his[id] === "starter" ? picks[id] ?? null : null),
     colOf: (id) => (ch ? ch.posOf.get(keyOfId(T, id)) ?? null : null), nameOf });
   const mnote = marksNote(his, f.real, f.five, nameOf), why = T.confirmed && !conf?.ids.length ? "the lineup pages' five are all Out in this scenario" : null;
-  const kindWord = { confirmed: "the lineup pages' confirmed five", agreed: "the lineup pages' agreed five", chart: "the top man of each column of our depth chart", expected: "TwoGun's starter flags (no chart was read)", none: "no five could be named" }[f.kind];
+  const kindWord = f.kind === "confirmed" && T.confirmed?.official ? "the NBA's official five" : { confirmed: "the lineup pages' confirmed five", agreed: "the lineup pages' agreed five", chart: "the top man of each column of our depth chart", expected: "TwoGun's starter flags (no chart was read)", none: "no five could be named" }[f.kind];
   const base = { kind: f.kind, note: [`Starters: ${kindWord}`, why, mnote].filter(Boolean).join("; ") };
   return { gone, order, five: f.five, base, conf, notes: f.notes, fixed, claims: f.choices, replaced: {}, real: f.real }; // claims in the pick line's shape (console-picks.js pickChoices reads gone, dflt, picked, from)
 }

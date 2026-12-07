@@ -5,7 +5,7 @@
 import { esc, isoToEastern } from "./board-util.js";
 import { liveText } from "./console-marks.js";
 import { syncWords } from "./console-auto.js";
-import { staleOf, withFreshness, blockFresh, LINEUP_KEYS, LINEUP_LABEL, BACKS_ONLY } from "./lineup-proposals.js";
+import { staleOf, withFreshness, blockFresh, officialConfirmed, OFFICIAL_KEY, LINEUP_KEYS, LINEUP_LABEL, BACKS_ONLY } from "./lineup-proposals.js";
 import { newsRuling, newestStatusCards } from "./news-status.js";
 import { createInstantPins } from "./instant-pins.js";
 
@@ -14,9 +14,11 @@ const at = (iso) => (iso ? isoToEastern(iso) ?? iso : "time unknown");
 
 /** The lineup sources naming a man in their five: [{ key, label, confirmed, at }]. latest: news/lineups/latest.json, or null. */
 export function lineupClaims(latest, team, id) {
-  const block = latest?.teams?.[team] ?? {};
-  return LINEUP_KEYS.filter((k) => okBlock(block[k]) && blockFresh(latest, k, block[k]) && block[k].men.some((m) => m.id != null && String(m.id) === String(id) && m.status !== "Out"))
+  const block = latest?.teams?.[team] ?? {}, off = officialConfirmed(block);
+  const pages = LINEUP_KEYS.filter((k) => okBlock(block[k]) && blockFresh(latest, k, block[k]) && block[k].men.some((m) => m.id != null && String(m.id) === String(id) && m.status !== "Out"))
     .map((k) => ({ key: k, label: LINEUP_LABEL[k], confirmed: block[k].confirmed === true, at: latest.sources?.[k]?.fetched_at ?? null }));
+  // the NBA's Confirmed five, first and with no age limit (Adam 9:05 AM 12-07; lineup-proposals.js OFFICIAL_KEY)
+  return off?.men.some((m) => m.id != null && String(m.id) === String(id)) ? [{ key: OFFICIAL_KEY, label: LINEUP_LABEL[OFFICIAL_KEY], confirmed: true, at: off.confirmed_at ?? null }, ...pages] : pages;
 }
 
 /**
@@ -27,7 +29,8 @@ export function starterChip(v, latest, id, pullAt) {
   if (!v || v.role !== "starter") return null;
   const claims = lineupClaims(latest, v.team, id), conf = claims.filter((c) => c.confirmed);
   const mon = latest?.teams?.[v.team]?.monster, monAgainst = okBlock(mon) && blockFresh(latest, "monster", mon) && mon.confirmed === true && !claims.some((c) => c.key === "monster"); // a confirmed Monster five that leaves him out
-  const solid = monAgainst ? conf.filter((c) => !BACKS_ONLY.includes(c.key)).length >= 2 : conf.some((c) => !BACKS_ONLY.includes(c.key)) || conf.length >= 2; // a back-only page's confirmed mark never stands alone
+  const official = claims.some((c) => c.key === OFFICIAL_KEY); // the league's own Confirmed five: confirmed whatever a page says
+  const solid = official || (monAgainst ? conf.filter((c) => !BACKS_ONLY.includes(c.key)).length >= 2 : conf.some((c) => !BACKS_ONLY.includes(c.key)) || conf.length >= 2); // a back-only page's confirmed mark never stands alone
   if (v.starterBy === "yours") return { state: "confirmed", title: "Starting: yours (you marked him S in the console)" };
   if (solid) return { state: "confirmed", title: `Confirmed starter: ${conf.map((c) => `${c.label} confirmed lineup, ${at(c.at)}`).join("; ")}` };
   const why = [
@@ -71,7 +74,8 @@ export function createBoardMarks({ api, slate, console: cons, toast, pullAt, onC
       const now = Number.isFinite(r?.now_ms) ? r.now_ms : Date.now();
       if (r?.state !== "ok") return { st: { failed: true, why: `the server answered "${r?.state ?? "nothing"}"` }, l: null };
       const stale = staleOf(r.latest, now);
-      return stale ? { st: { stale: true, ageMin: stale.ageMin }, l: null } : { st: { ok: true }, l: withFreshness(r.latest, now) };
+      const official = stale && Object.values(r.latest?.teams ?? {}).some((b) => officialConfirmed(b)); // the NBA's Confirmed fives still chip their men when every page is stale (no news ruling: monster_news dropped)
+      return stale ? { st: { stale: true, ageMin: stale.ageMin }, l: official ? { ...withFreshness(r.latest, now), monster_news: null } : null } : { st: { ok: true }, l: withFreshness(r.latest, now) };
     }).catch((e) => { console.warn("lineup read for the S chips:", e.message); return { st: { failed: true, why: e.message }, l: null }; }).then((out) => {
       if (ng !== newsGen || name !== slate()) return;
       latest = out.l; newsState = out.st;

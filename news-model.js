@@ -4,7 +4,7 @@
 // console; one that is not there is null and drawn as a dash, never a stand-in. A lineup read too old to act on (staleOf) gives no Confirmed or Expected and no sources' statuses: the
 // five is then TwoGun's own, and the board's status and the injury notes still show. Men are joined to cards by the DraftKings id the lineup read stored (matchMan), Out-list men
 // (who have no id on the slate) by the Out entry's name the read stored (out_as); Out claims are the proposals' own (lineup-proposals.js claimsFor); TwoGun's minutes are tgMin, never his applied number.
-import { staleOf, withFreshness, blockFresh, outVsFive, tgMin, claimsFor, NO_STATUS, NO_FLAG_WORDS, BACKS_ONLY, statusWords } from "./lineup-proposals.js";
+import { staleOf, withFreshness, blockFresh, outVsFive, tgMin, claimsFor, officialConfirmed, OFFICIAL_KEY, LINEUP_LABEL, NO_STATUS, NO_FLAG_WORDS, BACKS_ONLY, statusWords } from "./lineup-proposals.js";
 import { newsRuling, newestStatusCards, statusNote, cleanBody } from "./news-status.js";
 import { isOut } from "./figures.js";
 
@@ -183,7 +183,7 @@ export function teamModel({ code, players, latest, stale, cards, view, asOf = {}
   const claimedOut = (id) => Boolean(claims?.out.has(String(id))) && !contested.has(String(id));
   // A man the five shows whom another feed says is Out is not settled: the Out claim comes from a different feed than a claim that he is in a five (the proposals' outVsFive test), or
   // every Out claim on him is a near-name match, which the proposals refuse to act on. The feeds saying Out are named.
-  const FEED = { monster: "Monster", rotowire: "RotoWire", rotogrinders: "RotoGrinders", monster_news: "Monster news" };
+  const FEED = { monster: "Monster", rotowire: "RotoWire", rotogrinders: "RotoGrinders", monster_news: "Monster news", nba: "NBA official" };
   const unsettledFeeds = (id) => {
     const outs = claims?.out.get(String(id));
     if (!outs) return [];
@@ -203,8 +203,13 @@ export function teamModel({ code, players, latest, stale, cards, view, asOf = {}
     for (const id of five) for (const n of unsettledFeeds(id)) if (!differs.includes(n)) differs.push(n);
     unmatched = block[k0].men.filter((m) => m.id == null).map((m) => m.name);
   }
-  const keyOfName = Object.fromEntries(SOURCE.map(([k, n]) => [n, k]));
-  const source = use.length
+  // The NBA's Confirmed five is the team's five, whatever the pages say or however old their reads are (Adam 9:05 AM 12-07; lineup-proposals.js OFFICIAL_KEY): the pages whose five differs are named
+  const off = officialConfirmed(block), offName = LINEUP_LABEL[OFFICIAL_KEY];
+  if (off) { five = new Set(off.men.filter((m) => m.id != null).map((m) => String(m.id))); by = [offName]; unmatched = off.men.filter((m) => m.id == null).map((m) => m.name); differs = usable.filter(([k]) => !same(idsOf(k), five)).map(([, n]) => n); }
+  const keyOfName = Object.fromEntries(SOURCE.map(([k, n]) => [n, k])), offAt = off ? Date.parse(off.confirmed_at ?? "") : NaN;
+  const source = off
+    ? { kind: unmatched.length ? "uncompared" : "confirmed", by, differs, at: { [offName]: Number.isFinite(offAt) ? offAt : null }, unmatched, official: true }
+    : use.length
     ? { kind: uncompared ? "uncompared" : differs.length ? "disagree" : confirmed.length ? "confirmed" : "expected", by, differs, at: Object.fromEntries(by.map((n) => [n, asOf[keyOfName[n]] ?? null])), unmatched }
     : { kind: "twogun", by: [], differs: [], at: {}, unmatched: [] };
   const srcStatus = new Map(); // dk_id -> a status word a lineup source gave him
