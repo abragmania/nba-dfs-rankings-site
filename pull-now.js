@@ -410,6 +410,8 @@ export function lineHtml(s) {
 
 /** Whether the board should take the new numbers in place: only when the run says new numbers landed. Pure. */
 export const shouldReload = (r) => r?.state === "pulled" || Boolean(r?.news?.applied?.length || r?.news?.reversed?.length); // news that moved a number on an unchanged board reaches the page too
+/** The status with a press's own entry (the site's run result `last`, site-pull.js pressLast) as its last pull until a status read has one as new (Adam 3:56 PM 12-07: the chip kept the earlier pull). Pure. */
+export const withPressLast = (status, last) => (!status || !Number.isFinite(last?.atMs) || (Number.isFinite(status.last?.atMs) && status.last.atMs >= last.atMs) ? status : { ...status, last });
 const CALM = new Set(["pulled", "unchanged", "older", "no_board", "saved"]); // the line's plain colour; anything else is red
 /** The press's first words when the status says no TwoGun sign-in is saved here (status.js signIn): the run still reads the injury report and the lineup pages, which need none. */
 export const NO_SIGN_IN_LINE = "Not pulled: no TwoGun sign-in is saved on this machine. Still reading the injury report and lineup news…";
@@ -423,7 +425,7 @@ export const earlyLine = (status, runner = null) => (!runner && status?.signIn =
 export const STATUS_POLL_MS = 15_000; // the status is read at most this often, and only while the page is visible
 export function createPullNow({ doc = globalThis.document, now = Date.now, every = globalThis.setInterval?.bind(globalThis), stop = globalThis.clearInterval?.bind(globalThis), reload, runner = null, fetchImpl = (...a) => fetch(...a), pollMs = doc === globalThis.document ? STATUS_POLL_MS : 0, firstTipMs = null } = {}) {
   const s = { running: false, startedMs: 0, nowMs: 0, label: "Pulling…", siteTitle: runner?.title ?? null, line: "", lineCls: "", actions: [], status: null, statusErr: null, open: false, secOpen: [], foot: [], footExtra: [], app: !runner, upload: null }; // app: no site runner, so the salary upload is drawn
-  let timer = null, polling = null, lastPollMs = -Infinity, lastLineHtml = null, lastFoot = "";
+  let timer = null, polling = null, lastPollMs = -Infinity, lastLineHtml = null, lastFoot = "", presses = 0;
   const tick = () => { s.nowMs = now(); s.firstTipMs = firstTipMs?.() ?? null; }; // the clock and the first tip the tag's ages are read against (redrawn at every status read, so the ages move with it)
   const draw = () => {
     tick();
@@ -461,7 +463,7 @@ export function createPullNow({ doc = globalThis.document, now = Date.now, every
     polling = (async () => {
       await null; // so the assignment below always lands before this ends
       try {
-        s.status = await (runner?.status ? runner.status() : appStatus());
+        s.status = withPressLast(await (runner?.status ? runner.status() : appStatus()), s.pressLast);
         s.statusErr = null;
       } catch (e) {
         s.statusErr = e?.message ?? "no answer";
@@ -508,11 +510,20 @@ export function createPullNow({ doc = globalThis.document, now = Date.now, every
       if (s.status?.running) s.status = { ...s.status, running: { ...s.status.running, local: null, cloud: s.status.running.cloud === "running" ? "idle" : s.status.running.cloud } }; // this run is over; the read below says what else runs
       drawStat(); // the summary's "Pulling… don't press" ends with the answer, not at the next status read (walk-through 12-01, item 5)
     }
+    const mine = ++presses;
+    s.pressLast = result?.last ?? null; // the site's press names its new pull (site-pull.js pressLast): the chip shows it at once and no status read takes it back (withPressLast)
+    if (s.pressLast) s.status = withPressLast(s.status ?? {}, s.pressLast);
     s.lineAtMs = now(); s.lineKind = result.state; // when and of what kind this press's words were: a later good pull (or, for "saved", a publish) ends their red (freshnessOf)
     show(result.line, CALM.has(result.state) ? "" : "bad", runner?.actions?.(result) ?? []);
+    drawStat();
     if (shouldReload(result)) await reload?.();
     if (pollMs) await poll(true);
     if (runner) { s.heldLight = lightKey(s); drawStat(); } // the site's badge cannot clear by itself, so the press's result stays until the published read moves
+    // The site's press then watches for its publish on Pages, capped (site-pull.js follow): once served the page takes it and the line says "New numbers live.", else why not (Adam 3:56 PM 12-07).
+    if (runner?.follow && result?.follow) {
+      const say = (w) => { if (w && presses === mine) { show(`${s.line} ${w}`, s.lineCls, s.actions); drawStat(); } };
+      runner.follow(result, { mine: () => presses === mine, live: async () => { await reload?.(); if (pollMs) await poll(true); }, say }).catch((e) => console.warn(`The site's deploy watch stopped (${e?.message ?? e}).`));
+    }
     return result;
   }
   /** His salary file posted (salary-upload-ui.js); a slate built from it reaches the page through the same in-page refresh as a pull. */

@@ -12,6 +12,7 @@ import { adoptFresh } from "./static-api.js";
 import { poolRowWhy, hasDkId } from "../server/slate/out-pool.js";
 import { pullLine, buildSources, etStamp, cloudState, newestDone, publishedChanges } from "../server/board/pull-now.js";
 import { officialLine } from "../server/board/official-line.js";
+import { deployOutcome, deployRunsUrl } from "../server/board/deploy-outcome.js";
 
 export const DATA_REPO = "abragmania/NBADFSRankings";
 export const SITE_REPO = "abragmania/nba-dfs-rankings-site";
@@ -168,6 +169,32 @@ export function pressTake(slate, texts, { pinned = true, pinWhy = null } = {}) {
   return { take, note: said.length ? said.join(" ") : null };
 }
 
+// ---------- after a press that published: the chip at once, and the page once Pages serves the publish (Adam 3:56 PM 12-07: both stayed on the earlier publish until a reload) ----------
+export const LAND_POLL_MS = 15_000, LAND_TRIES = 16; // Pages' baked/meta.json is read this often, at most this many times (4 minutes), then the line says the deploy has not landed
+export const DEPLOY_READ_EVERY = 4;                  // every 4th check also reads the site commit's Deploy site run (GitHub's API, no key: the site repo is public)
+
+/**
+ * The status entry a press that published stands for, so the chip shows the new pull at once: the newest of the new slate's pull time and the run's own entry (cloud-run.js
+ * cloudEntries, from the run and its read when that read is in the publish). Entries that need more reads (unknown) are left to the status. Null with none. Pure.
+ */
+export function pressLast({ slatePulledMs = NaN, run = null, read = null } = {}) {
+  const found = Number.isFinite(slatePulledMs) ? [{ atMs: slatePulledMs, where: null, result: "pulled" }] : [];
+  found.push(...siteCloudEntries({ run, read, publishedMs: NaN }).filter((e) => e.result !== "unknown" && e.result !== "failed"));
+  return found.sort((a, b) => b.atMs - a.atMs)[0] ?? null;
+}
+
+/**
+ * One check after a press that published. in: { wantMs (the press's publish time), metaMs (Pages' baked/meta.json publish time; NaN when not read), deploy (deploy-outcome.js
+ * deployOutcome of the site commit's run, or null when not read this time), tries, maxTries }. { done, state: "live" | "failed" | "not_landed" | "waiting", words }: live once
+ * Pages serves that publish or a later one; failed when the run ended other than success; not_landed at the last try; else waiting. Pure.
+ */
+export function landStep({ wantMs, metaMs = NaN, deploy = null, tries, maxTries = LAND_TRIES }) {
+  if (Number.isFinite(wantMs) && Number.isFinite(metaMs) && metaMs >= wantMs) return { done: true, state: "live", words: "New numbers live." };
+  if (deploy?.done && deploy.state !== "success") return { done: true, state: "failed", words: `The site's deploy has not landed: ${deploy.sentence}; the numbers here were read straight from the site repo.` };
+  if (!(tries < maxTries)) return { done: true, state: "not_landed", words: `The site's deploy has not landed yet (checked for ${Math.round((maxTries * LAND_POLL_MS) / 60_000)} min); the numbers here were read straight from the site repo, and the page takes the deployed copy by itself once it lands.` };
+  return { done: false, state: "waiting", words: "" };
+}
+
 const metaUrl = new URL("../baked/meta.json", import.meta.url).href;
 const etNow = (ms) => new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }).format(ms).replace(/[  ]/g, " ") + " ET";
 
@@ -316,11 +343,14 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
       return { state: "saved", line: savedLine(etNow(now()), w.why, w.readWhy) };
     }
     metaKept.set(metaKey(runId, Date.parse(theRun?.updated_at)), { meta: after, atMs: now(), done: true }); // the status after the press reads this publish, not Pages' older copy (freshMetaNeeded)
-    return takePublished(key, after, sha, pinWhy);
+    return takePublished(key, after, sha, pinWhy, theRun);
   }
 
-  /** The slate to take: the one on show, or the publish's newest when that is a later day (the board then switches to it, so it needs its files). Every file is read at the commit `sha` (null: main, said). */
-  async function takePublished(key, after, sha = null, pinWhy = null) {
+  /**
+   * The slate to take: the one on show, or the publish's newest when that is a later day (the board then switches to it, so it needs its files). Every file is read at the commit `sha` (null: main, said).
+   * A taken publish also answers `last` (pressLast: the chip's new pull at once) and `follow` (its publish time and site commit, for follow below).
+   */
+  async function takePublished(key, after, sha = null, pinWhy = null, theRun = null) {
     const shown = slateOnShow?.() || null, latest = typeof after?.latest?.slate === "string" ? after.latest.slate : null;
     const slate = latest && (!shown || latest > shown) ? latest : shown;
     const rels = slate ? [...slateFiles(slate), "slates.json"] : [];
@@ -331,9 +361,45 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
       const { take: files, note } = pressTake(slate, Object.fromEntries(rels.map((rel, i) => [rel, texts[i]])), { pinned: Boolean(sha), pinWhy });
       adopt(files);
       const f = figuresOf(files[`slates/${slate}/slate.json`], files[`slates/${slate}/pull-moves.json`], files[`slates/${slate}/row-men.json`]);
-      return { state: "pulled", line: `${pullLine({ state: "pulled", at: etNow(now()), ...f, saved: { state: "pushed" } })}${note ? ` ${note}` : ""}` };
+      let pulledMs = NaN;
+      try { pulledMs = Date.parse(JSON.parse(files[`slates/${slate}/slate.json`])?.as_of?.pull_started ?? ""); } catch { pulledMs = NaN; } // read above already (figuresOf); unreadable: the run's own entry stands alone
+      const lr = after?.pull_facts?.last_read, last = pressLast({ slatePulledMs: pulledMs, run: theRun ? runShape(theRun) : null, read: { readMs: Date.parse(lr?.read_at ?? ""), status: lr?.status ?? null } });
+      return { state: "pulled", line: `${pullLine({ state: "pulled", at: etNow(now()), ...f, saved: { state: "pushed" } })}${note ? ` ${note}` : ""}`, ...(last ? { last } : {}), follow: { publishedAt: after?.publishedAt ?? null, sha } };
     } catch (e) {
       return { state: "saved", line: `Pulled and published at ${etNow(now())}; the new numbers could not be read here (${e.message}); they arrive within minutes.` };
+    }
+  }
+
+  /** The site commit's Deploy site run as deployOutcome judges it with no cap (the checks' count is the cap here), or null when GitHub's list could not be read (said in the console). */
+  const readDeploy = async (sha) => {
+    try {
+      const r = await fetchImpl(deployRunsUrl(SITE_REPO, sha), { cache: "no-store", headers: { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" } }); // no key: the site repo's runs are public, and the key here is for the data repo only
+      if (!r.ok) throw new Error(`GitHub answered ${r.status}`);
+      return deployOutcome({ runs: (await r.json())?.workflow_runs ?? null, readWhy: "GitHub's answer held no run list", elapsedMs: 0, capMs: Infinity, commit: sha.slice(0, 7) });
+    } catch (e) { console.warn(`The site's deploy run could not be read (${e.message}); Pages' meta still decides.`); return null; }
+  };
+  let landed = null; // the last follow's answer, as a Sources row of the status (deploy-outcome.js deployRow's shape)
+  /**
+   * After a press that published (result.follow): reads Pages' baked/meta.json every LAND_POLL_MS, at most LAND_TRIES times, and every DEPLOY_READ_EVERY-th time the site commit's
+   * Deploy site run, until landStep is done. hooks: { mine() (false once another press began: stop), live() (the page takes the deployed copy: the board's refresh and a status
+   * read), say(words) (added to the press's line) }. Never loops past LAND_TRIES; returns landStep's answer, or null with nothing to follow.
+   */
+  async function follow(result, hooks = {}) {
+    const f = result?.follow, wantMs = Date.parse(f?.publishedAt ?? "");
+    if (!f) return null;
+    for (let tries = 1; ; tries++) {
+      await sleep(LAND_POLL_MS);
+      if (hooks.mine && !hooks.mine()) return null;
+      let metaMs = NaN;
+      try { metaMs = Date.parse((await jsonOf(metaUrl, { cache: "no-cache" }))?.publishedAt ?? ""); } catch (e) { console.warn(`Pages' baked/meta.json could not be read (${e.message}); checked again.`); }
+      const deploy = f.sha && tries % DEPLOY_READ_EVERY === 0 ? await readDeploy(f.sha) : null;
+      const step = landStep({ wantMs, metaMs, deploy, tries });
+      if (!step.done) continue;
+      landed = step.state === "live" ? { label: "Site deploy", text: `live ${etNow(now())}`, note: null } : { label: "Site deploy", text: null, note: step.words };
+      if (hooks.mine && !hooks.mine()) return step;
+      if (step.state === "live") await hooks.live?.();
+      hooks.say?.(step.words);
+      return step;
     }
   }
 
@@ -387,6 +453,7 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
     found.push(...siteCloudEntries({ run: cloudRun, read: lastRead, publishedMs: pub, publishedWhy: metaWhy, ...steps }));
     const sources = buildSources({ slateName: name, slate, entry, bbm: news?.bbm ?? null, nba: news?.nba ?? null, noNews, refMs: nowMs });
     if (!Number.isNaN(pub)) sources.push({ label: "Site published", text: etStamp(pub), note: null });
+    if (landed) sources.push(landed); // this page's last press: whether Pages served its publish (follow)
     const left = Array.isArray(meta?.skipped) ? meta.skipped.filter((s) => typeof s?.slate === "string") : [];
     if (left.length) sources.push({ label: "Slates left off the site", text: `${left.length}: ${left.map((s) => `${s.slate} (${typeof s.why === "string" ? s.why : "no reason given"})`).join("; ")}`, note: null }); // G62: the bake's skipped slates, with why
     // The badge beside Pull now, from the published lineup read alone: the one signal a browser can read here (pull-now.js publishedChanges).
@@ -398,7 +465,7 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
     return { ...(official?.line ? { official } : {}), readAtMs: nowMs, slate: name, last: found.sort((a, b) => b.atMs - a.atMs)[0] ?? null, running, sources, publishedMs: Number.isNaN(pub) ? null : pub, ...(light ? { light } : {}) }; // publishedMs: a press's red ends once the site publishes after it (pull-now.js freshnessOf)
   }
 
-  return { run, actions, status, label: "Cloud pull…", title: "Start the cloud pull on GitHub (quick run), then show the new numbers here" };
+  return { run, actions, status, follow, label: "Cloud pull…", title: "Start the cloud pull on GitHub (quick run), then show the new numbers here" };
 }
 
 /**
