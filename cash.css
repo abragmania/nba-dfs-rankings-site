@@ -1,5 +1,5 @@
-/* The Cash ranks view and the what-if banner (cash-view.js, whatif-bar.js; Adam 2:02-2:36 PM 12-07). The app's own tokens only (board.css) and the player panel's tile look (player-card.css):
-   every card one fixed size in an even grid, the boldness spent on the locks alone; numbers are the board's monospace (tabular by nature); sizes in rem off the viewport root (G71). */
+/* The Cash ranks view and the what-if banner (cash-view.js, cash-cards.js, whatif-bar.js; Adam 2:02-3:41 PM 12-07). The app's own tokens only (board.css) and the player panel's tile look (player-card.css):
+   every card one fixed size in five position columns, the boldness spent on the locks alone; numbers are the board's monospace (tabular by nature); sizes in rem off the viewport root (G71). */
 
 /* Player list | Cash ranks: the board's segmented control (the position chips' look), the active side in amber. */
 .pvsw{display:flex;border:1px solid var(--ln);flex-shrink:0}
@@ -12,31 +12,50 @@ body.cash-on .tbl{position:relative;contain:paint;visibility:hidden;height:0;ove
 .cashv{width:0;min-width:100%}
 body.cash-on .pool{min-width:var(--poolw,0)}
 
-/* The grid: even columns of one fixed card size, the locks first in the same flow. Three columns at 1920; four on the desktop's 2560 (a viewport-px breakpoint, G71), so a card keeps
-   about the same physical width there. */
-.cc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0.5rem}
-@media (min-width:2200px){.cc-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* The five position columns (the lead's pick 12-07): even columns, never narrower than a readable card (15rem); a narrower list wraps them (three, then two) rather than squeezing a card.
+   At 1920 the list's width (about 81.9rem) holds all five; 2560 scales the same page in rem. */
+.cv-cols{display:grid;grid-template-columns:repeat(var(--cvn,5),minmax(15rem,1fr));gap:0.5rem;align-items:start}
+@container (max-width:78rem){.cv-cols{grid-template-columns:repeat(auto-fill,minmax(15rem,1fr))}}
+.cashv{container-type:inline-size}
+.cv-col{display:grid;gap:0.375rem;align-content:start;min-width:0}
+.cv-ph{display:flex;align-items:center;gap:0.5rem;padding:0 0.125rem 0.125rem;border-bottom:1px solid var(--ln);min-height:1.75rem}
+.cv-ph b{font:700 1rem "Space Grotesk",sans-serif}
+.cv-cnt{color:var(--dim);font-size:0.6875rem}
+.cv-all{background:none;border:1px solid var(--ln);color:var(--mu);font-size:0.6563rem;padding:0.0625rem 0.4375rem;white-space:nowrap}
+.cv-all:hover{color:var(--tx);border-color:var(--am)}
+.cv-none{color:var(--dim);font-size:0.75rem;padding:0.5rem 0.25rem}
+/* A tier break (Adam 3:41 PM): a thin divider labelled with the drop from the man above */
+.cv-tier{display:flex;align-items:center;gap:0.375rem;color:var(--dim);font-size:0.625rem;line-height:0.75rem}
+.cv-tier::before,.cv-tier::after{content:"";flex:1;border-top:1px dashed #2e2e35}
+.cv-tier:empty::before{flex:1}.cv-tier:empty::after{display:none}
+.cv-sat{display:flex;flex-wrap:wrap;align-items:center;gap:0.375rem;margin-bottom:0.5rem;color:var(--mu);font-size:0.75rem}
 
 /* A card: fixed slots top to bottom, so no text ever changes its size. */
-.cc{position:relative;display:grid;grid-template-rows:1.5rem 0.875rem 1.75rem 2.125rem 1.5rem;row-gap:0.1875rem;overflow:visible;padding:0.375rem 0.625rem 0.3125rem 0.75rem;border:1px solid var(--ln);background:var(--p);box-shadow:inset 0.125rem 0 color-mix(in srgb,var(--t1) 55%,transparent);min-width:0}
+.cc{position:relative;display:grid;grid-template-rows:1.5rem 1.125rem 0.875rem 1.75rem 0.8125rem 2.125rem 1.5rem;row-gap:0.1875rem;overflow:visible;padding:0.375rem 0.5rem 0.3125rem 0.625rem;border:1px solid var(--ln);background:var(--p);box-shadow:inset 0.125rem 0 color-mix(in srgb,var(--t1) 55%,transparent);min-width:0}
 .cc:hover{border-color:#34343c}
-.cc-h{display:flex;align-items:center;gap:0.5rem;min-width:0}
-.cc-rk{flex:none;min-width:1.75rem;text-align:right;font:700 1.25rem/1 "Space Grotesk",sans-serif;color:var(--mu);font-variant-numeric:tabular-nums}
-.cc-h .logo,.cc-h .chipx{flex:none;width:1.125rem;height:1.125rem}
-.cc-h .name{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:0.9375rem}
-/* Adam 3:00 PM 12-07: his position a clear chip beside his name (the board's .pos chip), his salary beside it */
-.cc-h .cc-pos{flex:none;font-size:0.6875rem;line-height:1rem;padding:0 0.375rem;color:var(--am);border-color:color-mix(in srgb,var(--am) 60%,transparent)}
-.cc-sal{flex:none;font-size:0.8125rem;font-weight:600;color:var(--tx)}
+.cc-h{display:flex;align-items:center;gap:0.4375rem;min-width:0}
+/* The rank: a small word over the large figure ("SF" over 2; "Lock" over L1), set in the type, not a badge */
+.cc-rk{flex:none;display:inline-flex;flex-direction:column;align-items:flex-start;min-width:2rem;font:700 1.125rem/1 "Space Grotesk",sans-serif;color:var(--mu);font-variant-numeric:tabular-nums}
+.cc-rk small{font:600 0.5625rem/0.6875rem "JetBrains Mono",monospace;color:var(--dim)}
+.cc-h .logo,.cc-h .chipx{flex:none;width:1rem;height:1rem}
+.cc-h .name{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:0.875rem}
 .cc-h .st{flex:none}
-.cc-lock{flex:none;margin-left:auto;font:700 0.6875rem/1 "Space Grotesk",sans-serif;color:#000;background:var(--am);padding:0.1875rem 0.4375rem}
-.cc-l2{padding-left:2.25rem;font-size:0.6875rem;line-height:0.875rem;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cc-sp{display:inline-block;width:0.625rem}
+.cc-score{flex:none;font:700 1rem/1 "JetBrains Mono",monospace;color:var(--tx)}
+/* Adam 3:00 PM 12-07: his position a clear chip right by his name (the board's .pos chip), his salary beside it */
+.cc-id{display:flex;align-items:center;gap:0.4375rem;padding-left:2.4375rem;min-width:0}
+.cc-id .cc-pos{flex:none;font-size:0.6563rem;line-height:0.9375rem;padding:0 0.3125rem;color:var(--am);border-color:color-mix(in srgb,var(--am) 60%,transparent)}
+.cc-sal{flex:none;font-size:0.75rem;font-weight:600;color:var(--tx)}
+.cc-ovr{flex:none;font-size:0.6563rem;color:var(--dim);white-space:nowrap}
+.cc-l2{padding-left:2.4375rem;font-size:0.6563rem;line-height:0.875rem;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cc-sp{display:inline-block;width:0.5rem}
 /* The figure strip: label above number, no boxes, a hairline between figures. */
-.cc-figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-left:2.25rem}
-.cc-f{padding:0 0.625rem 0 0;min-width:0;text-align:right;border-right:1px solid #1d1d22;margin-right:0.625rem}
+.cc-figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-left:2.4375rem}
+.cc-f{padding:0 0.5rem 0 0;min-width:0;text-align:right;border-right:1px solid #1d1d22;margin-right:0.5rem}
 .cc-f:last-child{border-right:0;margin-right:0}
-.cc-f small{display:block;color:var(--dim);font-size:0.6094rem;line-height:0.75rem;white-space:nowrap}
-.cc-f b{display:block;font-size:0.875rem;line-height:1rem;font-weight:600;white-space:nowrap}
+.cc-f small{display:block;color:var(--dim);font-size:0.5938rem;line-height:0.75rem;white-space:nowrap}
+.cc-f b{display:block;font-size:0.8125rem;line-height:1rem;font-weight:600;white-space:nowrap}
+/* How the score was built, small and muted in the card's corner (Adam 3:41 PM) */
+.cc-built{text-align:right;font-size:0.6094rem;line-height:0.8125rem;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* Notes: at most two lines, muted; the full note on hover or focus over the card below; only the injured names and a caution's marker and word carry colour. */
 .cc-notes{position:relative;min-width:0}
@@ -60,9 +79,29 @@ body.cash-on .pool{min-width:var(--poolw,0)}
 .cc.excl>:not(.cc-ft){opacity:.35}.cc.excl .name{text-decoration:line-through}
 .cc.sat{opacity:.7}
 
-/* The locks: the one bold place. A strong amber rule at the left and the numeral large in the type, the card the same size. */
-.cc.lock{box-shadow:inset 0.25rem 0 var(--am)}
-.cc.lock .cc-rk{font-size:1.75rem;color:var(--am)}
+/* The locks: the one bold place, the amber family with a stronger presence (Adam 3:33 PM): an amber border and left rule, a flat warm panel, "L1" large in amber; same card size, no glow. */
+.cc.lock{background:color-mix(in srgb,var(--am) 7%,var(--p));border-color:color-mix(in srgb,var(--am) 55%,var(--ln));box-shadow:inset 0.25rem 0 var(--am)}
+.cc.lock .cc-rk{font-size:1.375rem;color:var(--am)}
+.cc.lock .cc-rk small{color:color-mix(in srgb,var(--am) 75%,var(--mu))}
+.cc.lock .cc-score{color:var(--am)}
+.cc.lock .cc-ovr,.cc.lock .cc-built{color:color-mix(in srgb,var(--am) 55%,var(--mu))}
+
+/* The Locks strip above the columns (Adam 3:56 PM 12-07): the one place the boldness is spent. Each lock a wider card with a solid amber band across its head (dark text on amber), an amber
+   border and a warm amber panel; flat, no glow, no gradient. In his column a lock is one slim line. With no locks, one quiet line. */
+.cv-locks{margin-bottom:0.75rem}
+.cv-lh{display:flex;align-items:baseline;gap:0.5rem;padding:0 0.125rem 0.25rem}
+.cv-lh b{font:700 1rem "Space Grotesk",sans-serif;color:var(--am)}
+.cv-lgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0.5rem}
+.cc.feat{border-color:var(--am);background:color-mix(in srgb,var(--am) 10%,var(--p));grid-template-rows:2rem 1.125rem 0.875rem 1.75rem 0.8125rem 2.125rem 1.5rem}
+.cc.feat .cc-h{margin:-0.375rem -0.5rem 0 -0.625rem;padding:0 0.625rem 0 0.75rem;background:var(--am);color:#000}
+.cc.feat .cc-h .name{color:#000;font-size:1rem}
+.cc.feat .cc-rk,.cc.feat .cc-rk small,.cc.feat .cc-score{color:#000}
+.cc.feat .cc-rk{flex-direction:row;align-items:baseline;gap:0.25rem;font-size:1.25rem}
+.cc.feat .cc-score{font-size:1.125rem}
+.cv-lockrow{display:flex;align-items:center;gap:0.4375rem;min-width:0;padding:0.25rem 0.5rem;border:1px solid color-mix(in srgb,var(--am) 55%,var(--ln));background:color-mix(in srgb,var(--am) 8%,var(--p));font-size:0.75rem;color:color-mix(in srgb,var(--am) 70%,var(--mu))}
+.cv-lockrow b{font:700 0.875rem "Space Grotesk",sans-serif;color:var(--am)}
+.cv-lockrow .name{font-size:0.8125rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cv-nolock{margin-bottom:0.625rem;color:var(--mu);font-size:0.75rem}
 
 /* What if: small outlined buttons; on, they fill in amber so a what-if card reads at a glance. */
 .wi-b{background:var(--p2);border:1px solid #2a2a30;color:var(--mu);font-size:0.6875rem;font-weight:600;padding:0.0625rem 0.5rem;line-height:1.0625rem;white-space:nowrap}
@@ -98,9 +137,12 @@ body.cash-on .pool{min-width:var(--poolw,0)}
 .wi-clear{background:var(--p);border:1px solid var(--am);color:var(--am);font-weight:700;font-size:0.7188rem;padding:0.1875rem 0.625rem}
 
 /* Visible keyboard focus on every control here. */
-.pvsw button:focus-visible,.wi-b:focus-visible,.wi-x:focus-visible,.wi-clear:focus-visible,.cc .name:focus-visible,.cc-ft .ctl button:focus-visible{outline:0.125rem solid var(--am);outline-offset:0.0625rem}
+.cc.feat .cc-h .name:focus-visible{outline:0.125rem solid #000;outline-offset:0.0625rem}
+.cv-lockrow .name:focus-visible,.pvsw button:focus-visible,.cv-all:focus-visible,.wi-b:focus-visible,.wi-x:focus-visible,.wi-clear:focus-visible,.cc .name:focus-visible,.cc-ft .ctl button:focus-visible{outline:0.125rem solid var(--am);outline-offset:0.0625rem}
 
 body.light .wi-b,body.light .cc-ft .ctl button{background:#ffffff;border-color:#b9b9b2}
 body.light .cc-ft{border-top-color:#e3e3dd}
-body.light .pvsw button.on,body.light .cc-lock{color:#fff} /* visual QA 12-07, V3: the light theme's darker amber takes white text, as its other amber buttons do */
+body.light .pvsw button.on{color:#fff}
+body.light .cc.feat .cc-h,body.light .cc.feat .cc-h .name,body.light .cc.feat .cc-rk,body.light .cc.feat .cc-rk small,body.light .cc.feat .cc-score{color:#fff} /* the light theme's darker amber band takes white text */
+body.light .cc.feat .cc-h .name:focus-visible{outline-color:#fff} /* visual QA 12-07, V3: the light theme's darker amber takes white text, as its other amber buttons do */
 body.light .cc-f{border-right-color:#e3e3dd}
