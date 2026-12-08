@@ -1,6 +1,5 @@
-// A team on an engine source (Ours) takes its roles from the engine (resolveFromTier below). On the TwoGun source, a team with the engine's inputs takes its five from them
-// (the lineup pages' agreed five, else TwoGun's flags) and its other roles from the saved chart, or the rule when the chart is missing (resolveFromChart); a team with neither
-// uses the formula (resolveByRule), which says so in its note.
+// A team with the engine's inputs takes its roles from the engine (resolveFromTier below; always, Adam 10:36 AM 12-08: no TwoGun switch). A team without them takes its five and other roles from
+// the saved chart (resolveFromChart); a team with neither uses the formula (resolveByRule), which says so in its note.
 // The console's roles (Adam, 11-06): Starter, Bench+, Bench, Out of rotation, Out. Pure ES module shared by the page and the
 // server, as console-engine.js is. A man's role is Out when he is out in the scenario (its key); otherwise the role he flipped
 // him to (pins.r), else the rule below. Exactly five starters, always: the flipped starters count first, the rest are filled
@@ -14,11 +13,7 @@
 import { isNum } from "./figures.js";
 import { oursUse, rolesFromEngine, fiveIsSet, tierStarters, chartUse, chartStarters, unmatchedNote, playsDespiteInjured, callLook } from "./console-ours.js";
 import { tierScenario, withStanding } from "./console-tier.js";
-import { benchPlusBy } from "./bench-plus-rule.js";
 import { trimToFive } from "./role-marks.js";
-
-/** The engine's Bench+ rule on a man's rows from the inputs (tier-inputs.js [min, started 1 | 0 | null, date]): true or false, or null when the inputs hold no row list for him. */
-const ruleBenchPlus = (team, id) => { const rows = team.tier?.men?.[id]?.rows; return Array.isArray(rows) ? benchPlusBy(rows.map(([min, s]) => ({ min, started: s === 1 ? true : s === 0 ? false : null }))).ok : null; };
 
 export const STARTERS = 5;
 export const ROLES = ["starter", "bench_plus", "bench", "oor", "out"];
@@ -44,33 +39,29 @@ export function liveFlips(team, outSet, flips) {
  */
 export function resolveRoles(team, outSet, flips) {
   const use = oursUse(team);
-  if (rolesFromEngine(team)) return resolveFromTier(team, outSet, flips);
-  if (chartUse(team).ok || use.ok) return resolveFromChart(team, outSet, flips); // a team with the engine's inputs takes its five from them even when its chart is missing or fails its check
+  if (rolesFromEngine(team)) return resolveFromTier(team, outSet, flips); // a team with the engine's inputs always (Adam 10:36 AM 12-08: no TwoGun switch)
+  if (chartUse(team).ok) return resolveFromChart(team, outSet, flips);
   const res = resolveByRule(team, outSet, flips);
   const why = use.why ?? chartUse(team).why;
   if (why) res.note = `Starters by TwoGun's flag and Tonight's minutes: ${why}.${res.note ? ` ${res.note}` : ""}`;
   return res;
 }
 
-/** Roles for a team on the TwoGun source (or with no engine inputs): the five is the engine's (the lineup pages' agreed five, else TwoGun's starter flags, his S marks first; tierStarters) when the team has the inputs, else the saved depth chart's (console-ours.js chartStarters). With the engine's five the chart fills only places it leaves open, so a chart-injured man the pages start starts. A man outside the five keeps his chart role; a man not on the chart gets the rule's bench role. */
+/** Roles for a team with no engine inputs and a saved depth chart: the chart's five (console-ours.js chartStarters). A man outside the five keeps his chart role; a man not on the chart gets the rule's
+ *  bench role. (The engine's-five branch of this path served only the retired TwoGun switch, Adam 10:36 AM 12-08: a team with the engine's inputs takes resolveFromTier.) */
 function resolveFromChart(team, outSet, flips) {
   const flipped = liveFlips(team, outSet, flips), roles = {};
-  const hasChart = chartUse(team).ok, chartOf = (f) => (hasChart ? chartStarters(team, outSet, f) : { ids: [], notes: [] });
-  const tier = oursUse(team).ok ? tierStarters(team, outSet, flipped) : null;
-  const won = tier ? withStanding(team, flipped) : flipped; // the flips his newer standing marks do not beat (console-tier.js flipWins)
-  const { ids, notes } = tier ? engineChartFive(team, outSet, flipped, won, tier, chartOf) : chartOf(flipped);
-  const five = new Set(ids), toRole = { bench_plus: "bench_plus", bench: "bench", oor: "oor", injured: "oor", starter: "bench" }, standing = tier ? withStanding(team, {}) : {}; // his standing marks (Adam 10:25 AM 11-18)
+  const { ids, notes } = chartStarters(team, outSet, flipped);
+  const five = new Set(ids), toRole = { bench_plus: "bench_plus", bench: "bench", oor: "oor", injured: "oor", starter: "bench" };
   for (const p of team.men) {
     if (outSet.has(p.id)) roles[p.id] = "out";
-    else if (Object.hasOwn(flipped, p.id) && won[p.id] === flipped[p.id] && (flipped[p.id] !== "starter" || five.has(p.id))) roles[p.id] = flipped[p.id]; // a flip his newer standing mark beats is not his role; an S call the five-starter rule benched takes his bench role below
+    else if (Object.hasOwn(flipped, p.id) && (flipped[p.id] !== "starter" || five.has(p.id))) roles[p.id] = flipped[p.id]; // an S call the five-starter rule benched takes his bench role below
     else if (five.has(p.id)) roles[p.id] = "starter";
-    else if (standing[p.id] === "bench_plus" || standing[p.id] === "bench") roles[p.id] = standing[p.id];
     else {
-      const m = hasChart && p.depth_key ? team.depth.men[p.depth_key] : null;
-      const rule = tier ? ruleBenchPlus(team, p.id) : null, plusOk = rule ?? p.bench_plus_ok; // the engine's Bench+ rule where its rows are here (the review of 11-18), else last season's flag
+      const m = p.depth_key ? team.depth.men[p.depth_key] : null;
       const chartRole = m && !playsDespiteInjured(team, p, outSet) ? toRole[m.role] : null;
-      const role = chartRole && (rule === null || (chartRole !== "bench" && chartRole !== "bench_plus")) ? chartRole : plusOk ? "bench_plus" : isNum(p.min) && p.min > 0 ? "bench" : chartRole ?? "oor";
-      roles[p.id] = won[p.id] === "starter" ? benchedCall(role) : role;
+      const role = chartRole ?? (p.bench_plus_ok ? "bench_plus" : isNum(p.min) && p.min > 0 ? "bench" : "oor");
+      roles[p.id] = flipped[p.id] === "starter" ? benchedCall(role) : role;
     }
   }
   return { roles, flipped, note: [...notes, unmatchedNote(team)].filter(Boolean).join(" ") || null };
@@ -78,19 +69,6 @@ function resolveFromChart(team, outSet, flips) {
 
 /** A Starter call the five-starter rule benched says the man plays (the review of 11-20, round 2): his bench role, never Out of rotation (0 minutes), which becomes Bench. */
 const benchedCall = (role) => (role === "oor" ? "bench" : role);
-
-/**
- * The TwoGun source's five for a team with the engine's inputs: { ids, notes }. The engine's five (tier: tierStarters; never more than five, Q13), with the S calls it cannot place in the places it leaves open
- * (withUnplaced), and the saved chart's five (chartOf(flips): console-ours.js chartStarters, over the flips less the S calls already in the five, so it never makes room for a man already counted) filling a short one.
- */
-function engineChartFive(team, outSet, flipped, won, tier, chartOf) {
-  const u = withUnplaced(team, outSet, flipped, won, tier.ids), base = u.ids, said = u.note ? [u.note] : [];
-  if (base.length < 5) {
-    const chart = chartOf(Object.fromEntries(Object.entries(flipped).filter(([id, r]) => !(r === "starter" && base.includes(id))))), ids = [...new Set([...base, ...chart.ids])].slice(0, 5);
-    return { ids, notes: [...tier.notes, ...(ids.length < 5 ? chart.notes : []), ...said] }; // the chart's count notes describe its own set, not the merged one: kept only while the merged five is still short
-  }
-  return { ids: base, notes: [...tier.notes, ...said] };
-}
 
 /** Whether the engine places a man's S call itself (console-tier.js tierFive): he has its inputs and is in its order, so his call is never placed a second time here. */
 const enginePlaces = (team, id) => Object.hasOwn(team.tier.men, id) && team.tier.order.includes(id);
@@ -194,7 +172,7 @@ export function roleMove(team, outs, flips, id, role, minutes = {}) {
  * Returns null when nothing is left to do, { call: { id, role } } when the plain role move is the answer (nobody named to leave, or he already starts
  * and only the man to drop has a move), { backIn: { id, role: "bench" } } when the man in is Out in this scenario (he comes back in on a non-starting role
  * first, then the swap is asked again in the scenario he is back in, so both flips land there), else { outs, flips, moved } for the scenario's new flips.
- *   Team with the engine's inputs or a chart, on either source: the man out is flipped to Bench and the man in marked S; S-marked men take fill places before the order's fill (console-tier.js tierFive), so exactly those two change.
+ *   Team with the engine's inputs or a chart: the man out is flipped to Bench and the man in marked S; S-marked men take fill places before the order's fill (console-tier.js tierFive), so exactly those two change.
  *   Team without the engine's inputs: roleMove's five-starter rule, with any flip it made for a man other than the one named put back as it was.
  * `minutes`: { id: minutes on screen now }, used only by the no-chart rule.
  */

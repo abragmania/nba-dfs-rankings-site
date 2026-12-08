@@ -5,7 +5,6 @@
 // Never TwoGun's figures or Out list (Adam 11-19). A missing figure stays null and is counted, never stood in for (R1, G62).
 import { keyOf, emptyPins, LOW_MINUTES } from "./console-engine.js";
 import { buildTeam, calc, chipName, hasPins } from "./console-model.js";
-import { defaultSourceOf } from "./depth-chart.js";
 import { isNum, valuePer1k } from "./figures.js";
 import { PIN_MAX } from "./override-limits.js";
 
@@ -32,7 +31,7 @@ export function boardTeam(inputs, scen, code) {
   const input = inputs?.teams?.[code];
   if (!input) return null;
   const held = teamHeld(scen, code);
-  return buildTeam(input, held ? scen.teams?.[code] ?? null : null, held ? scen.applied?.keys?.[code] : undefined, defaultSourceOf(inputs));
+  return buildTeam(input, held ? scen.teams?.[code] ?? null : null, held ? scen.applied?.keys?.[code] : undefined);
 }
 
 /** His edits laid on a scenario's pins as Console pins: every other pin (the news's role flips, his numbers) kept, his edit winning for that man and kind. Pure. */

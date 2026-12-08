@@ -1,7 +1,7 @@
 // The console's screen (Adam, 11-07: plain and readable, light, the team always obvious): a header with the team's logo, name, opponent and
 // tip; a team switcher with logos; then the Starters (the men starting, a position on every row), the Bench in rotation order and the men
 // Out, each row with his minutes, DK/min, projection, TwoGun's minutes and projection, the basis of his minutes, an S toggle and an Out toggle, and an undo chip on every
-// mark he made. A side column holds the team total, the notes and which minutes feed the optimizer. Pure strings, tested in node.
+// mark he made. A side column holds the team total and the notes (our minutes always feed the optimizer: no switch, Adam 10:36 AM 12-08). Pure strings, tested in node.
 import { oursUse } from "./console-ours.js";import { footNotes, isWarning } from "./foot-notes.js";
 import { valuePer1k } from "./figures.js";
 import { recentOf, RECENT_GAMES } from "./minutes-plan.js";
@@ -11,7 +11,6 @@ import { stepHtml, wholeText } from "./min-step.js";
 import { whatifLoadHtml } from "./console-whatif.js";
 import { keyOf, outsOf, RATE_USAGE_SHARE } from "./console-engine.js";
 import { marksOf, liveText } from "./console-marks.js";
-import { MINUTE_SOURCES, SOURCE_LABEL, defaultSourceOf } from "./depth-chart.js";
 import { syncWords } from "./console-auto.js";
 import { nameChip, outNote, stripHtml } from "./console-news.js";
 import { absenceRow } from "./absence-view.js";
@@ -87,7 +86,7 @@ export function flagChips(flag, limit) {
 function basisOf(r, T, S) {
   const p = r.p;
   if (r.pinned.m) return { tag: "you", text: "Yours", delta: "", title: "minutes typed by you", chips: [] };
-  if (r.min_from_ours || ((S.source ?? defaultSourceOf(T)) !== "twogun" && r.min_basis)) {
+  if (r.min_from_ours || (oursUse(T).ok && r.min_basis)) { // the engine's minutes, always on a team with its inputs (Adam 10:36 AM 12-08)
     const s = shortBasis(r.min_label) ?? { text: "Minutes engine", delta: "" };
     return { tag: "ch", ...s, title: null, chips: flagChips(r.min_flag, r.min_label?.limit) };
   }
@@ -273,8 +272,6 @@ function teamBody(model, code, news, view = {}) {
   const typedAdd = (res.totals.min ?? 0) - (auto.min ?? 0);
   const main = `<section class="box"><h2>Starters <small>${starters.length} &middot; ${f1(sumMin(starters))} min</small></h2>${HEAD("Pos")}${starters.map((r) => manRow(code, r, T, S, marks[r.id], cpos(r), N, vr, off) + pickLineHtml(code, r.id, picks[r.id], { off })).join("") || `<div class="none">Nobody is starting. Mark five men S.</div>`}</section>
 <section class="box"><h2>Bench <small>bench order &middot; ${f1(sumMin(bench))} min</small></h2>${HEAD("#")}${bench.map((r, i) => manRow(code, r, T, S, marks[r.id], String(6 + i), N, vr, off)).join("") || `<div class="none">Nobody is on the bench.</div>`}<div class="row tot"><span></span><span class="who">Team total</span><span></span><span class="mt">${f1(res.totals.min) ?? "—"}</span></div>${benchPlusHtml(T.bench_plus)}</section>`;
-  const src = S.source ?? defaultSourceOf(T);
-  const srcBox = oursUse(T).ok ? `<section class="box"><h2>Minutes for the optimizer</h2><div class="srcs">${MINUTE_SOURCES.map((k) => `<button class="sv${k === src ? " on" : ""}" type="button" data-source="${k}" data-team="${esc(code)}">${SOURCE_LABEL[k]}</button>`).join("")}<button class="sv all" type="button" data-source-all="${src}" data-team="${esc(code)}" title="Use ${esc(SOURCE_LABEL[src])} on every team with the minutes engine">All teams</button></div></section>` : "";
   const outBox = `<section class="box"><h2>Out / injured <small>${outs.length} ${outs.length === 1 ? "man" : "men"}</small></h2>${outs.map((r) => outRow(code, r, T, marks[r.id], N, cm ? cm.posOf(r.id) ?? "—" : null, off)).join("") || `<div class="none">Nobody is out.</div>`}</section>`;
   const side = `${chartHtml(code, cm, { sel: view.sel ?? null, ro: view.ro === true || Boolean(off), showInj: view.showInj === true, roWhy: off ? "game started: read only" : null })}${cm ? outBox : ""}<section class="box"><h2>Team total</h2><div class="tot">
 <div class="big"><span>Minutes tonight</span><b class="${Math.abs(typedAdd) >= 0.05 ? "warn" : ""}">${f1(res.totals.min) ?? "—"} min</b></div>
@@ -282,7 +279,7 @@ function teamBody(model, code, news, view = {}) {
 ${Math.abs(typedAdd) >= 0.05 ? `<div class="warn"><span>Your marks add</span><b>${typedAdd > 0 ? "+" : ""}${f1(typedAdd)}</b></div>` : ""}
 <div><span>Team projection</span><b>${f1(res.totals.proj) ?? "—"} pts</b></div></div>
 </section>
-${cm ? "" : outBox}${srcBox}${noteList(notes, footOnly)}`;
+${cm ? "" : outBox}${noteList(notes, footOnly)}`;
   // the columns that carry an undo chip on this team widen for it (console.css .wrap.mk-*); every other team keeps them tight
   const chipCols = ["m", "d", "r", "out"].filter((k) => playing.some((r) => marks[r.id]?.[k])).map((k) => ` mk-${k === "out" ? "o" : k}`).join("");
   return { main, side, chipCols, marks: Object.keys(marks).length, starterIds: starters.map((r) => r.id) };

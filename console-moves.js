@@ -1,5 +1,4 @@
 // The console's moves on his work: history and ripple, saving, pins, roles, who is out, hand-outs. Each takes the console's shared state `c`.
-import { oursUse } from "./console-ours.js";
 import { keyOf, outsOf, usageStart, teamFor } from "./console-engine.js";
 import { calc, canonRecord, chipName, dropCopies, hasPins, label, moveStamps, moveTo, noteOuts, pinsOf, recordOf, rolesText, savedFor, sgn, textSig } from "./console-model.js";
 import { REPLAY_ROUNDS } from "./console-replay.js";
@@ -8,7 +7,6 @@ import { COLS } from "./console-render.js";
 import { PIN_MAX } from "./override-limits.js";
 import { roleMove, ROLE_LABEL, swapStarterMove } from "./console-roles.js";
 import { EMPTY_RECORD } from "./figures.js";
-import { MINUTE_SOURCES, SOURCE_LABEL } from "./depth-chart.js";
 import { alignNews, endNewsOuts, manAsLeft, marksOf, stillAsLeft } from "./console-marks.js";
 import { addMove } from "./depth-cols.js";
 import { MARK_ROLES } from "./role-marks.js";
@@ -22,7 +20,7 @@ const EMPTY_RECORD_TEXT = JSON.stringify(EMPTY_RECORD());
 /** A history snapshot: his work without the lineup-news record, which no undo or redo ever changes (it would let news apply twice). */
 export const snap = (c) => JSON.stringify({ ST: Object.fromEntries(Object.entries(c.model.ST).map(([code, S]) => [code, { ...S, news: undefined }])), cur: c.G.cur });
 /** One team's work as the send compares it: who is out and every pin. */
-const teamState = (S) => JSON.stringify([keyOf(S.outs), S.pins, S.source ?? null, S.depth_moves ?? null, rolesText(S.role_marks, S.role_picks), S.stamps ?? null]); // a depth-chart move, a role mark or its pick of whom he replaces is a change to send like any other
+const teamState = (S) => JSON.stringify([keyOf(S.outs), S.pins, S.depth_moves ?? null, rolesText(S.role_marks, S.role_picks), S.stamps ?? null]); // a depth-chart move, a role mark or its pick of whom he replaces is a change to send like any other
 /** The teams a step changed join c.touched: only those (and teams the board already holds an Apply for) are sent (console-auto.js). */
 function touch(c, before, { track = false } = {}) {
   c.touched ??= new Set();
@@ -248,7 +246,7 @@ export function restore(c, i) {
   for (const [code, S] of Object.entries(o.ST)) {
     const T = c.model.TEAMS[code];
     if (!T) continue;
-    const next = c.model.ST[code] = { ...S, source: S.sourceSet ? S.source : T.source_default, news: c.model.ST[code]?.news ?? {}, sticky: Boolean(S.sticky || c.model.ST[code]?.sticky) }; // the news record is not part of history; once he has been off Tonight, where he is stays saved
+    const next = c.model.ST[code] = { ...S, news: c.model.ST[code]?.news ?? {}, sticky: Boolean(S.sticky || c.model.ST[code]?.sticky) }; // the news record is not part of history; once he has been off Tonight, where he is stays saved
     moveTo(T, next, next.outs, next.tonight ?? T.tonightKey); // a step taken before a pull lands on the current Tonight, pins carried
     alignNews(next, memo); // and the news records follow the screen: reverted, or applied again
   }
@@ -303,7 +301,7 @@ function stampTyped(c, S, id, role) {
  * came with its pins keeps the stamp it carried (carryPins, moveStamps); only one with no stamp there takes the step's. wasText: the team's teamState before the step.
  */
 function stampFlips(c, S, wasText) {
-  const [k, pins, , , marksText] = JSON.parse(wasText), key = keyOf(S.outs), before = pins?.[k]?.r ?? {}, after = S.pins?.[key]?.r ?? {};
+  const [k, pins, , marksText] = JSON.parse(wasText), key = keyOf(S.outs), before = pins?.[k]?.r ?? {}, after = S.pins?.[key]?.r ?? {};
   for (const [id, role] of Object.entries(after)) if (before[id] !== role && (k === key || S.stamps?.r?.[key]?.[id] === undefined)) stampsAt(S, "r", key)[id] = stampNow(c);
   // a standing mark set or cleared on this page carries the step's time too, so a flip made after it on this page still wins (console-tier.js callTimes; the money review of 11-20, finding 5)
   const byId = (text) => new Map(JSON.parse(text ?? "[]").map(([id, role, pick]) => [id, [role, pick ?? null]])), was = byId(marksText), now = byId(rolesText(S.role_marks, S.role_picks)); // a pick has its own stamp: it never moves the role call's (the review of 11-21, money)
@@ -458,8 +456,8 @@ export function setRole(c, t, id, role, { perNight = false } = {}) { // perNight
   return res.moved;
 }
 /** The team a role move reads (console-roles.js roleMove, swapStarterMove): his work's view of it (teamFor: the news, stamps and his page's marks with their times, so the move sees the calls in force as calc
- *  does), on the scenario on show, with his source. */
-const moveTeam = (T, S) => ({ ...T, ...teamFor(T, S), source: S.source, scenario_key: keyOf(S.outs) });
+ *  does), on the scenario on show. */
+const moveTeam = (T, S) => ({ ...T, ...teamFor(T, S), scenario_key: keyOf(S.outs) });
 /** Adam 7:28 PM 11-19 ("q2 newest"): the newest role call on a man wins. A standing mark is newer than every per-night flip on him, so it takes his `r` flip off in every scenario of the team (a saved one
  *  coming back no longer lays an older flip over it); a flip made after the mark stays and wins in its own scenario. Other men's flips are untouched. The stamps' times decide which call is newer
  *  (console-tier.js flipWins); this clearing keeps the files tidy.
@@ -479,13 +477,6 @@ export function clearStanding(c, t, id) {
   if (!S.role_marks || !Object.hasOwn(S.role_marks, id)) return false;
   mutate(c, `${t} ${nameOf(c, t, id)} role mark cleared`, () => standMark(S, id, null));
   return true;
-}
-/** Which minutes feed the optimizer (depth-chart.js MINUTE_SOURCES): one team, or every team that has a chart. It is saved with his work and takes Ctrl+Z like any move. */
-export function setSource(c, t, source, all = false) {
-  if (!MINUTE_SOURCES.includes(source)) return;
-  const codes = (all ? Object.keys(c.model.TEAMS) : [t]).filter((code) => oursUse(c.model.TEAMS[code]).ok && !(c.model.ST[code].sourceSet && c.model.ST[code].source === source)); // a click on the source a team follows by default still makes it his choice
-  if (!codes.length) return;
-  mutate(c, `${all ? "all teams" : t} minutes: ${SOURCE_LABEL[source]}`, () => { for (const code of codes) Object.assign(c.model.ST[code], { source, sourceSet: true }); });
 }
 /**
  * A starter in and a named man out, as one role move (the lineup news's start): `inId` becomes a Starter and `outId` (the man the news sources leave out of the

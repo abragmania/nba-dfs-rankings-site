@@ -1,6 +1,8 @@
 // The scenario console's model. Pure ES module, no clock, no disk: the page and the server (console-apply.js) run the same arithmetic,
 // so what the page shows is what Apply sends. A missing input stays null on the man and is named in `missing`; it is never stood in for.
 //
+// A team with the engine's inputs (team.tier) always takes our minutes with his marks and typed minutes on top (console-ours.js oursFor; Adam 10:36 AM 12-08: no TwoGun switch). The TwoGun
+// arithmetic below runs only for a team with no engine inputs, said on its notes.
 // Tonight is TwoGun's board, exactly. For any other scenario S, minutes are Tonight + M(S) - M(Tonight), floored at 0. M is worked from
 // scratch: every man playing starts at his usual minutes, then each sitter in team order gives his usual minutes by his shares, rescaled
 // to the men playing who are still under their ceiling; what goes over a ceiling goes back in his pool and is shared again, up to 8 passes.
@@ -21,9 +23,8 @@
 // Pins: { m: minutes, u: usage, d: rate, p: projection }, each { id: value }, and r: { id: role } (his role flips). A pin always wins, the ceiling included.
 import { isNum } from "./figures.js";
 import { FLIP_ROLES, liveFlips, resolveRoles } from "./console-roles.js";
-import { oursUse, rolesFromEngine, fiveIsSet, chartUse, oursFor, sourceOf, injuredPlayNote, chartUsualNote } from "./console-ours.js";
-import { MINUTE_SOURCES, SOURCE_LABEL, defaultSourceOf, settleTyped } from "./depth-chart.js";
-import { newsFlips } from "./role-marks.js";
+import { oursUse, rolesFromEngine, fiveIsSet, chartUse, oursFor, injuredPlayNote, chartUsualNote } from "./console-ours.js";
+import { settleTyped } from "./depth-chart.js";
 import { typedVerdicts as judgeTyped, unstampedNote, heldNote } from "./typed-aside.js";
 import { changeOn, withStanding } from "./console-tier.js";
 
@@ -54,7 +55,7 @@ export const outsOf = (key) => (key ? key.split("+") : []);
 export const emptyPins = () => ({ m: {}, u: {}, d: {}, p: {}, r: {} });
 
 /** The engine's team from the inputs route's team and his saved record for it (its lineup news entries ride along: role-marks.js newsFlips reads them, Adam 9:30 AM 11-20). */
-export const teamFor = (input, record) => ({ news: record?.news && typeof record.news === "object" && !Array.isArray(record.news) ? record.news : null, stamps: record?.stamps && typeof record.stamps === "object" && !Array.isArray(record.stamps) ? record.stamps : null, men: input.men, tonight: input.tonight ?? [], healthy_exact: Boolean(input.healthy_exact), tables: input.tables ?? {}, handouts: record?.handouts ?? {}, combos: record?.combos ?? {}, tier: input.tier, depth: input.depth ?? null, depth_moves: Array.isArray(record?.depth_moves) ? record.depth_moves : null, role_marks: record?.role_marks && typeof record.role_marks === "object" && !Array.isArray(record.role_marks) ? record.role_marks : null, role_picks: record?.role_picks && typeof record.role_picks === "object" && !Array.isArray(record.role_picks) ? record.role_picks : null, pick_at: record?.pick_at ?? null,mark_at: record?.mark_at ?? null, source_default: defaultSourceOf(input), source_set: record?.sourceSet ?? MINUTE_SOURCES.includes(record?.source), source: MINUTE_SOURCES.includes(record?.source) ? record.source : defaultSourceOf(input) });
+export const teamFor = (input, record) => ({ news: record?.news && typeof record.news === "object" && !Array.isArray(record.news) ? record.news : null, stamps: record?.stamps && typeof record.stamps === "object" && !Array.isArray(record.stamps) ? record.stamps : null, men: input.men, tonight: input.tonight ?? [], healthy_exact: Boolean(input.healthy_exact), tables: input.tables ?? {}, handouts: record?.handouts ?? {}, combos: record?.combos ?? {}, tier: input.tier, depth: input.depth ?? null, depth_moves: Array.isArray(record?.depth_moves) ? record.depth_moves : null, role_marks: record?.role_marks && typeof record.role_marks === "object" && !Array.isArray(record.role_marks) ? record.role_marks : null, role_picks: record?.role_picks && typeof record.role_picks === "object" && !Array.isArray(record.role_picks) ? record.role_picks : null, pick_at: record?.pick_at ?? null,mark_at: record?.mark_at ?? null }); // a record's old `source` (the retired TwoGun / Ours switch) is never read (Adam 10:36 AM 12-08)
 
 const positions = (man) => (typeof man.pos === "string" ? man.pos.split("/").filter(Boolean) : []);
 
@@ -189,12 +190,12 @@ const sameSet = (a, b) => a.size === b.size && [...a].every((x) => b.has(x));
 const pinsOnPlaying = (team, outSet, pins) => Object.fromEntries(Object.entries(pins ?? {}).filter(([id]) => team.men.some((p) => p.id === id && !outSet.has(id))));
 
 /**
- * The Tonight the TwoGun-minutes arithmetic starts from (the money review of 11-20, round 2, item 1): where TwoGun's minutes are in use (the TwoGun source, or Ours with no engine inputs), only the Tonight men
+ * The Tonight the TwoGun-minutes arithmetic starts from (the money review of 11-20, round 2, item 1): where TwoGun's minutes are in use (only a team with no engine inputs, since 12-08), only the Tonight men
  * TwoGun itself has at 0 or does not list (no tg_min above 0). A man our feeds have Out whom TwoGun still plays is then handed out like an added sitter, his saved hand-outs included, so his TwoGun minutes
- * do not go to nobody. Where the engine's minutes are in use the Console's Tonight stands (Ours unchanged). A man with no tg_min field (an older fixture) stays in it. Pure.
+ * do not go to nobody. Where the engine's minutes are in use the Console's Tonight stands. A man with no tg_min field (an older fixture) stays in it. Pure.
  */
 export function tgTonightOf(team, tonightSet) {
-  if (sourceOf(team) !== "twogun" && oursUse(team).ok) return tonightSet;
+  if (oursUse(team).ok) return tonightSet;
   return new Set([...tonightSet].filter((id) => !(team.men.find((p) => p.id === id)?.tg_min > 0)));
 }
 
@@ -234,26 +235,24 @@ export function roleMinutes(p, role) {
  * figure; everyone else the modelled figure with typed and flipped men taking no hand-out. Nothing is rescaled to any total.
  */
 function minutesFor(team, outSet, tonightSet, pins, flips, implicit = {}, consoleIds = null, calls = {}, flipMoved = implicit) { // consoleIds: every Console-typed man, kept or set aside: no Minutes-page number of his is read (console-tier.js pageVerdicts); calls: callsOf's; flipMoved: the men his own flips moved
-  const typed = pinsOnPlaying(team, outSet, pins), moved = movedOf(implicit, flips, calls); // his flips, his standing marks on TwoGun, and the men they moved; only his own flips go to the chart as flips
+  const typed = pinsOnPlaying(team, outSet, pins), moved = movedOf(implicit, flips, calls); // his flips, the calls on them, and the men they moved; only his own flips go to the chart as flips
   // the lead's ruling (round 2, item 4): only his typed minutes, his in-scenario flips and the men those flips moved are closed to a sitter's hand-out; a standing-mark call, or a man the marks moved, takes it on top of his role figure
   const shut = [...Object.keys(flips), ...Object.keys(flipMoved).filter((id) => !own(calls, id))];
   const edits = settleTyped(typed, (rest) => modelledMinutes(team, outSet, tonightSet, new Set([...Object.keys(rest), ...shut]))); // a man typed at his own figure is no edit: he takes his hand-out and nobody moves
   const closed = new Set([...Object.keys(edits), ...shut]);
   const work = modelledWork(team, outSet, tonightSet, closed), modelled = work.fig;
   const minutes = {}, basis = {}, flag = {}, label = {}, median = new Set(), fromOurs = new Set();
-  const src = sourceOf(team), ours = src === "twogun" ? null : oursFor(team, outSet, flips, edits, src === "ours_edits", consoleIds); // the settled edits: a man typed at his own figure is no edit and moves nobody
-  const flipFig = src === "twogun" ? null : src === "ours_edits" ? ours : oursFor(team, outSet, flips, {}, true, consoleIds); // a flipped man's chart figure is the rule's figure for him in his new role
+  // Adam 10:36 AM 12-08: always our minutes with his marks and typed minutes on top (the engine knows his flips and the settled edits: a man typed at his own figure is no edit and moves nobody); null with no engine inputs
+  const ours = oursFor(team, outSet, flips, edits, true, consoleIds), flipFig = ours; // a flipped man's chart figure is the rule's figure for him in his new role
   const pageAside = {}; // his Minutes-page numbers the plan set aside (console-tier.js), shown on the man with their restore
-  // Adam 9:30 AM 11-20: on plain Ours the lineup news's own flips are in `ours` (console-tier.js), so the team is rebuilt on their five; a man one of them moved takes the team plan's figure like everyone else
-  const byNews = src === "ours" ? newsFlips(team.news, flips) : {};
   for (const p of team.men) {
     if (outSet.has(p.id)) { minutes[p.id] = 0; continue; }
     // typed minutes never move a man in the bench order (Adam 6:28 PM 11-18): his label carries the engine's bench spot, worked as if nothing were typed (console-chart.js sorts the bench by it)
-    if (own(typed, p.id)) { minutes[p.id] = typed[p.id]; basis[p.id] = "typed"; const sp = (ours ?? flipFig)?.[p.id]?.label?.spot; label[p.id] = { kind: "typed", value: typed[p.id], spot: isNum(sp) ? sp : null }; continue; }
-    const chartOwn = src === "ours_edits" && own(implicit, p.id) && !own(flips, p.id) ? ours?.[p.id] : null; // on Ours + my edits a man a flip moved has the chart's own figure
+    if (own(typed, p.id)) { minutes[p.id] = typed[p.id]; basis[p.id] = "typed"; const sp = ours?.[p.id]?.label?.spot; label[p.id] = { kind: "typed", value: typed[p.id], spot: isNum(sp) ? sp : null }; continue; }
+    const chartOwn = own(implicit, p.id) && !own(flips, p.id) ? ours?.[p.id] : null; // a man a flip moved has the engine's own figure
     if (chartOwn && isNum(chartOwn.min)) { minutes[p.id] = chartOwn.min; basis[p.id] = chartOwn.basis; flag[p.id] = chartOwn.flag ?? null; label[p.id] = chartOwn.label ?? null; fromOurs.add(p.id); if (chartOwn.median) median.add(p.id); continue; }
-    if (own(moved, p.id) && !(own(byNews, p.id) && ours?.[p.id])) {
-      const f = flipFig?.[p.id] ?? roleMinutes(p, moved[p.id]); // the chart's figure, a null one included, only when ours feeds the optimizer (TwoGun stays as it was); a call is on his resolved role's figure (callsOf)
+    if (own(moved, p.id)) {
+      const f = flipFig?.[p.id] ?? roleMinutes(p, moved[p.id]); // the engine's figure, a null one included; with no engine inputs his role's figure from the inputs; a call is on his resolved role's figure (callsOf)
       const takes = !flipFig && !closed.has(p.id) && isNum(f.min) && isNum(work.gain[p.id]) && Math.abs(work.gain[p.id]) > EPS; // TwoGun's arithmetic: a mark's man takes a sitter's hand-out on top of his role figure (round 2, item 4)
       minutes[p.id] = takes ? Math.min(ceilingOf(p), Math.max(0, f.min + work.gain[p.id])) : f.min; flag[p.id] = f.flag ?? null; label[p.id] = f.label ?? null;
       basis[p.id] = own(calls, p.id) ? `${f.basis ?? "no basis"}; ${calls[p.id].why}` : own(implicit, p.id) && !own(flips, p.id) ? `${f.basis}; moved by your role flip` : f.basis;
@@ -263,7 +262,7 @@ function minutesFor(team, outSet, tonightSet, pins, flips, implicit = {}, consol
     const o = ours?.[p.id];
     if (o?.aside) pageAside[p.id] = o.aside;
     if (o) { minutes[p.id] = o.min; basis[p.id] = o.basis; flag[p.id] = o.flag ?? null; label[p.id] = o.label ?? null; if (isNum(o.min)) fromOurs.add(p.id); if (o.median) median.add(p.id); continue; } // a missing chart figure stays missing, with its reason: TwoGun's number never stands in for it (R1)
-    if (ours) { minutes[p.id] = null; basis[p.id] = "the minutes engine has no inputs for him"; flag[p.id] = null; continue; } // on an Ours source TwoGun's number never stands in for the engine's (R1); the team note counts him
+    if (ours) { minutes[p.id] = null; basis[p.id] = "the minutes engine has no inputs for him"; flag[p.id] = null; continue; } // TwoGun's number never stands in for the engine's (R1); the team note counts him
     minutes[p.id] = modelled[p.id];
   }
   return { minutes, basis, flag, label, median, fromOurs, pageAside, totalNote: ours?.totalNote ?? null, lostNote: ours ? null : lostNoteOf(team, work.lost) };
@@ -287,16 +286,15 @@ function typedVerdicts(team, outSet, typed, roles, flips, planHas = () => true) 
 /**
  * The team foot's hand-out note, or null. (1) G62, the lead 11-20: hand-outs for a man Out on the Tonight the arithmetic starts from (tgTonightOf: on TwoGun's minutes, TwoGun's own Tonight, so a feed-Out
  * man TwoGun plays is handed out and his hand-outs count) do nothing anywhere (his minutes and usage are already shared out in Tonight's figures; usageFor hands out only a man added beyond it), so they
- * are named, kept for when he is Out beyond it again. (2) Hand-out and combination minute edits count only on TwoGun (modelledMinutes runs only there): named when the engine's minutes are in use.
+ * are named, kept for when he is Out beyond it again. (2) Hand-out and combination minute edits count only on the TwoGun sharing (modelledMinutes, a team with no engine inputs): named when the engine's minutes are in use.
  */
 export function handoutNote(team, engineOk) {
   const name = (id) => team.men.find((p) => p.id === id)?.name ?? id, list = (ns) => (ns.length <= 1 ? ns.join("") : `${ns.slice(0, -1).join(", ")} and ${ns.at(-1)}`);
   const has = (o, k = "m") => Object.keys(o?.[k] ?? {}).length > 0, tonight = tgTonightOf(team, new Set(team.tonight ?? []));
   const idle = Object.entries(team.handouts ?? {}).filter(([id, h]) => tonight.has(id) && (has(h) || has(h, "u"))).map(([id]) => name(id));
   const idleLine = idle.length ? `Your hand-outs for ${list(idle)} do not apply: ${idle.length === 1 ? "he is" : "they are"} Out on Tonight itself, so ${idle.length === 1 ? "his" : "their"} minutes and usage are already shared out.` : null;
-  const src = sourceOf(team);
-  const names = src === "twogun" || !engineOk ? [] : [...Object.entries(team.handouts ?? {}).filter(([id, h]) => has(h) && !tonight.has(id)).map(([id]) => name(id)), ...Object.entries(team.combos ?? {}).filter(([, c]) => has(c)).map(([k]) => outsOf(k).map(name).join(" + "))];
-  const srcLine = names.length ? `Your hand-out minutes for ${names.join(", ")} do not apply on ${SOURCE_LABEL[src]}; they count on TwoGun's minutes.` : null;
+  const names = !engineOk ? [] : [...Object.entries(team.handouts ?? {}).filter(([id, h]) => has(h) && !tonight.has(id)).map(([id]) => name(id)), ...Object.entries(team.combos ?? {}).filter(([, c]) => has(c)).map(([k]) => outsOf(k).map(name).join(" + "))];
+  const srcLine = names.length ? `Your hand-out minutes for ${names.join(", ")} do not apply: our minutes engine shares an Out man's minutes by its own rules.` : null;
   return [idleLine, srcLine].filter(Boolean).join(" ") || null;
 }
 
@@ -393,33 +391,26 @@ const OFF_SCENARIO = { m: false, u: false, d: false, p: false, r: false };
 
 /**
  * Men a flip or a mark moved without his touching them (a starter pushed out of the five, a backup pulled in): where the chart names the five, whoever's resolved role differs from the same outs with no flips
- * (bare: and no standing marks, the round-2 review, so a mark's move reaches the minutes on TwoGun) and who holds no call himself (flips, calls). Outs stay out. { id: role }.
+ * and who holds no call himself (flips, calls). Outs stay out. { id: role }.
  */
-function implicitFlips(team, outSet, flips, roles, calls = {}, bare = false) {
+function implicitFlips(team, outSet, flips, roles, calls = {}) {
   if (!fiveIsSet(team) || (!Object.keys(flips).length && !Object.keys(calls).length)) return {};
-  const plain = resolveRoles(bare ? unmarked(team) : team, outSet, {}).roles, out = {};
+  const plain = resolveRoles(team, outSet, {}).roles, out = {};
   for (const p of team.men) if (!outSet.has(p.id) && !own(flips, p.id) && !own(calls, p.id) && roles[p.id] !== plain[p.id] && FLIP_ROLES.includes(roles[p.id])) out[p.id] = roles[p.id];
   return out;
 }
 
-const standingOf = (team) => team.role_marks ?? team.tier?.role_marks ?? {}; // his standing role marks, by id, as console-tier.js withStanding reads them
-/** The team with no standing role marks: the baseline a mark's move is measured from. */
-const unmarked = (team) => ({ ...team, role_marks: {}, ...(team.tier ? { tier: { ...team.tier, role_marks: {} } } : {}) });
 /** A Starter call says the man plays (the round-2 review): a call the five rule benched is at least Bench, never Out of rotation's 0 minutes. */
 const playsOn = (call, now) => (call === "starter" && now === "oor" ? "bench" : now);
 
 /**
  * The calls whose minutes follow the role the resolver gave the man (the review of 11-20, money; rounds 1 and 2), { id: { role, why } }:
- * every live flip his resolved role overruled, by his newer standing mark ("your newer standing mark") or by the five-starter rule; and, on the TwoGun source with the engine's inputs (bare), every standing mark
- * that stands with no flip over it ("your role mark"; the five rule's words when it benched his Starter mark). The roles come from console-roles.js resolveRoles; Out men carry none.
+ * every live flip his resolved role overruled, by his newer standing mark ("your newer standing mark") or by the five-starter rule. His standing marks with no flip over them act inside the engine
+ * (console-tier.js withStanding). The roles come from console-roles.js resolveRoles; Out men carry none.
  */
-function callsOf(team, outSet, flips, roles, bare) {
-  const won = withStanding(team, flips), out = {}, onTeam = new Set(team.men.map((p) => p.id));
+function callsOf(team, flips, roles) {
+  const won = withStanding(team, flips), out = {};
   const five = "the five-starter rule benched his Starter call";
-  if (bare) for (const [id, mark] of Object.entries(standingOf(team))) {
-    if (!onTeam.has(id) || outSet.has(id) || own(flips, id) || won[id] !== mark || !FLIP_ROLES.includes(roles[id])) continue;
-    out[id] = { role: playsOn(mark, roles[id]), why: roles[id] === mark || mark !== "starter" ? "your role mark" : five };
-  }
   for (const [id, r] of Object.entries(flips)) {
     if (roles[id] === r || !FLIP_ROLES.includes(roles[id])) continue;
     const mark = won[id] !== r;
@@ -442,8 +433,7 @@ export function scenario(team0, outs = [], pins = emptyPins()) {
   const outSet = new Set(outs.filter((id) => known.has(id))), tonightSet = new Set(team.tonight ?? []);
   const flips = liveFlips(team, outSet, pins.r);
   const { roles, note: rolesNote } = resolveRoles(team, outSet, pins.r);
-  const bare = sourceOf(team) === "twogun" && oursUse(team).ok && Object.keys(standingOf(team)).length > 0; // the round-2 review: on TwoGun his standing marks move the five, so they move the minutes too
-  const benched = callsOf(team, outSet, flips, roles, bare), implicit = implicitFlips(team, outSet, flips, roles, benched, bare);
+  const benched = callsOf(team, flips, roles), implicit = implicitFlips(team, outSet, flips, roles, benched);
   const moved = movedOf(implicit, flips, benched), typedIds = Object.keys(pins.m ?? {}), flipMoved = implicitFlips(team, outSet, flips, roles); // flipMoved: the men his own flips moved, marks aside (round 2, item 4)
   let tv = typedVerdicts(team, outSet, pins.m ?? {}, roles, flips), mp = { ...pins, m: tv.kept }; // his typed numbers a later role change set aside (Adam 9:46 AM 11-20)
   let mf = minutesFor(team, outSet, tonightSet, mp.m, flips, implicit, typedIds, benched, flipMoved);
@@ -451,7 +441,7 @@ export function scenario(team0, outs = [], pins = emptyPins()) {
   if (noFig.size) { tv = typedVerdicts(team, outSet, pins.m ?? {}, roles, flips, (id) => !noFig.has(id)); mp = { ...pins, m: tv.kept }; mf = minutesFor(team, outSet, tonightSet, mp.m, flips, implicit, typedIds, benched, flipMoved); }
   const { minutes: m, basis, flag, label, median, fromOurs, pageAside, totalNote, lostNote } = mf;
   const use = oursUse(team), clean = oursFor(team, outSet, flips, {}, false, typedIds); // his flips are not read here (no edits), the lineup news's own are (console-tier.js), as on the board
-  const oursNote = sourceOf(team) !== "twogun" && !use.ok ? `${team.source_set ? "Ours minutes are chosen" : "Ours is the default"} but ${use.why ?? "this team has no minutes engine inputs"}, so TwoGun's minutes are in use.` : null; // the chart's minutes on this scenario's outs alone, for the "Ours" column beside TwoGun's
+  const oursNote = !use.ok ? `Our minutes cannot be worked here: ${use.why ?? "this team has no minutes engine inputs"}, so TwoGun's minutes are in use.` : null; // G62: the one place TwoGun's minutes still feed the optimizer, said on the team
   const u = usageFor(team, outSet, tonightSet, m, mp, moved);
   const rows = team.men.map((p) => {
     const oc = clean?.[p.id], oursFields = { ours_min: isNum(oc?.min) ? oc.min : null, ours_basis: oc?.basis ?? (use.ok ? "the minutes engine has no inputs for him" : use.why), ours_median: false, ours_tier: oc?.tier ?? null, ours_flag: oc?.flag ?? null };
@@ -475,8 +465,6 @@ export function scenario(team0, outs = [], pins = emptyPins()) {
   });
   const playing = rows.filter((r) => !r.out); // a man out is on 0 by the scenario, which says nothing about whether the figure is known
   const min = sum(playing, "min"), usg = sum(playing, "usg");
-  const news = newsFlips(team.news, flips), hasMarks = Object.keys(pinsOnPlaying(team, outSet, mp.m)).length > 0 || Object.keys(flips).some((id) => !own(news, id)); // the news's own flips re-share the team (Adam 9:30 AM 11-20)
-  const plainNote = sourceOf(team) === "ours" && use.ok && hasMarks ? `Plain Ours does not re-share around typed or flipped men: this team shows ${min === null ? "no" : min.toFixed(1)} minutes.` : null;
   return {
     rows,
     totals: {
@@ -485,8 +473,8 @@ export function scenario(team0, outs = [], pins = emptyPins()) {
       usg_why: usageMiss(usg),
       proj_missing: rows.filter((r) => r.proj === null).length,
     },
-    roles_note: [rolesNote, oursNote, totalNote ?? clean?.totalNote, plainNote, unstampedNote(tv.unstamped), heldNote(tv.held), lostNote, u.note].filter(Boolean).join(" ") || null,
-    chart_note: clean ? chartUsualNote(clean, (id) => team.men.find((p) => p.id === id)?.name ?? id, sourceOf(team), (id) => team.tier?.men?.[id]?.chart_usual ?? null) : null, // the no-games chart usual's own foot note (Ours against the table)
+    roles_note: [rolesNote, oursNote, totalNote ?? clean?.totalNote, unstampedNote(tv.unstamped), heldNote(tv.held), lostNote, u.note].filter(Boolean).join(" ") || null,
+    chart_note: clean ? chartUsualNote(clean, (id) => team.men.find((p) => p.id === id)?.name ?? id, (id) => team.tier?.men?.[id]?.chart_usual ?? null) : null, // the no-games chart usual's own foot note (Ours against the table)
     handout_note: handoutNote(team, use.ok),
     injured_note: injuredPlayNote(team, outSet, roles, clean), // its own field, for the panel foot: never joined into roles_note, whose readers split on periods
   };

@@ -19,7 +19,7 @@ export function leaves(rec) {
   for (const side of ["out", "in"]) for (const id of rec?.mine?.[side] ?? []) put(["mine", side, id], true);
   for (const [k, e] of Object.entries(rec?.news ?? {})) put(["news", k], e);
   for (const [kind, byKey] of Object.entries(rec?.stamps ?? {})) for (const [key, byId] of Object.entries(byKey ?? {})) for (const [id, v] of Object.entries(byId ?? {})) put(["stamps", kind, key, id], v);
-  for (const f of ["source", "whatif_used", "on", "tonight"]) if (rec?.[f] !== undefined && rec[f] !== null) put([f], rec[f]);
+  for (const f of ["whatif_used", "on", "tonight"]) if (rec?.[f] !== undefined && rec[f] !== null) put([f], rec[f]); // a stored `source` (the retired minutes switch) is never read (Adam 10:36 AM 12-08)
   return out;
 }
 
@@ -114,14 +114,14 @@ export const BESIDE = ["depth_moves", "role_marks", "role_picks", "mark_at", "pi
  * never takes back a news Out or another page's numbers. The step on show (G.hi) becomes `current`, the replay's own team. news: his news record now (history never holds it, console-moves.js snap), so no
  * step reads as a change to the news. Each step keeps its own chart moves, role marks and picks. Changes G in place.
  */
-export function replayHistory(G, code, { input, seen, theirs, applied, dflt, current, news }) {
+export function replayHistory(G, code, { input, seen, theirs, applied, current, news }) {
   for (const [i, h] of (G?.hist ?? []).entries()) {
     const o = JSON.parse(h.s);
     if (!o.ST || !Object.hasOwn(o.ST, code)) continue;
     const st = o.ST[code];
     let S = current;
     if (i !== G.hi) {
-      S = replayTeam(input, { seen, mine: { ...recordOf(st), ...(news ? { news } : {}) }, theirs, applied, dflt, theirsWins: true }).S;
+      S = replayTeam(input, { seen, mine: { ...recordOf(st), ...(news ? { news } : {}) }, theirs, applied, theirsWins: true }).S;
       for (const k of BESIDE) if (st[k] !== undefined) S[k] = st[k];
     }
     o.ST[code] = JSON.parse(JSON.stringify({ ...S, news: undefined })); // as snap keeps a team: the news record is not part of history
@@ -146,21 +146,21 @@ function trimStarters(rec, moves, nameOf) {
 
 /**
  * One team's work after a refused save: his moves since `seen` (the record text he last saw, console-model.js canonRecord) laid on `theirs` (the disk's record now), all three rebased onto
- * `input`'s Tonight first. { T, S, moved (he had moves to lay on), notes: [one line] or [] }. dflt: the minutes source default (buildTeam). Pure.
+ * `input`'s Tonight first. { T, S, moved (he had moves to lay on), notes: [one line] or [] }. Pure.
  */
-export function replayTeam(input, { seen, mine, theirs, applied, dflt, theirsWins = false }) { // theirsWins: mergeRecords's
-  const on = (rec) => recordOf(buildTeam(input, rec, applied, dflt).S);
+export function replayTeam(input, { seen, mine, theirs, applied, theirsWins = false }) { // theirsWins: mergeRecords's
+  const on = (rec) => recordOf(buildTeam(input, rec, applied).S);
   const base = JSON.parse(seen), m = mergeRecords(on(base), on(mine), on(theirs), keyOf(input.tonight ?? []), { theirsWins });
-  const { T } = buildTeam(input, theirs, applied, dflt), nameOf = (id) => T.byId[id]?.name ?? `DraftKings id ${id}`;
+  const { T } = buildTeam(input, theirs, applied), nameOf = (id) => T.byId[id]?.name ?? `DraftKings id ${id}`;
   const Bl = leaves(base), gone = [...new Set([...leaves(mine)].filter(([p, v]) => Bl.get(p) !== v).map(([p]) => idOf(p)).filter((id) => id && !T.byId[id]))]; // what he set on a man no longer on the team (his removals are moot): a rebase drops it, so it is said (finding 10)
   const off = trimStarters(m.record, m.moves, nameOf);
-  const { S } = buildTeam(input, m.record, applied, dflt);
+  const { S } = buildTeam(input, m.record, applied);
   const shown = keyOf(S.outs), outNow = new Set(S.outs), held = (k) => S.pins[k[1]]?.[k[2]]?.[k[3]] !== undefined; // round 2, item 7: judged on the team as it opens
   const pinMoves = m.moves.map((p) => p.split(SEP)).filter((k) => k[0] === "pins" && T.byId[k[3]]);
   const sitting = [...new Set(pinMoves.filter((k) => k[1] === shown && NUM_KINDS[k[2]] && outNow.has(k[3]) && held(k)).map((k) => k[3]))];
   const offShow = [...new Set(pinMoves.filter((k) => k[1] !== shown && m.record.pins[k[1]]?.[k[2]]?.[k[3]] !== undefined).map((k) => k[3]))]; // kept on a scenario not on show (finding 1); his clears are not said (round 2, item 10)
   const clashed = [...new Set(m.clashes.map(idOf).filter((id) => id && T.byId[id] && !off.includes(nameOf(id))))];
-  const other = { source: "your minutes source", whatif_used: "your what-if choice" }, otherClash = m.clashes.filter((p) => other[p]).map((p) => other[p]); // finding 3: a clash on no man is named too
+  const other = { whatif_used: "your what-if choice" }, otherClash = m.clashes.filter((p) => other[p]).map((p) => other[p]); // finding 3: a clash on no man is named too
   const parts = [
     ...(gone.length ? [`your change on ${gone.map((id) => `DraftKings id ${id}`).join(", ")} was not kept: no longer on the team`] : []),
     ...(sitting.length ? [`your numbers on ${sitting.map(nameOf).join(", ")} are kept, but he is Out now, so they count only if he plays`] : []),

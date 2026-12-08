@@ -1,7 +1,6 @@
 // The console's state for one slate: the teams from the inputs route, his saved work per team (ST) and the calculations on them,
 // through console-engine.js. No page here, so the tests can run it in node.
 import { keyOf, outsOf, emptyPins, scenario, teamFor } from "./console-engine.js";
-import { MINUTE_SOURCES, defaultSourceOf } from "./depth-chart.js";
 
 const SUFFIX = /^(jr\.?|sr\.?|ii|iii|iv|v)$/i;
 /** His last name, a generational suffix aside. */
@@ -31,16 +30,15 @@ export const dcls = (x) => (Math.abs(x) < 0.05 ? "dim" : x > 0 ? "up" : "dn");
  *  else Tonight. rec.on is saved with every change, so it is never older than the applied key: a change whose send never landed is not lost on a reload.
  *  Each is rebased from the Tonight it was made on onto this one (moveTo), his pins carried across; an id no longer on the team drops. */
 export function buildModel(inputs, saved, appliedKeys = {}) {
-  const TEAMS = {}, ST = {}, dflt = defaultSourceOf(inputs);
-  for (const [code, input] of Object.entries(inputs.teams)) ({ T: TEAMS[code], S: ST[code] } = buildTeam(input, saved?.[code], appliedKeys?.[code], dflt));
+  const TEAMS = {}, ST = {};
+  for (const [code, input] of Object.entries(inputs.teams)) ({ T: TEAMS[code], S: ST[code] } = buildTeam(input, saved?.[code], appliedKeys?.[code]));
   return { TEAMS, ST };
 }
 
 /** One team's T and S from its inputs, its saved record and its applied key (buildModel's rules). Also how a page takes another page's newer record for a team.
- *  dflt: the minutes source a team with no choice of his opens on (the inputs' source_default through depth-chart.js defaultSourceOf); required. */
-export function buildTeam(input, rec, ak, dflt) {
-  if (dflt !== "ours" && dflt !== "twogun") throw new Error("buildTeam needs the minutes source default (defaultSourceOf(inputs)), never a guess");
-  const T = shapeTeam(input, dflt), S = stateFor(T, rec);
+ *  A record's old `source` (the retired TwoGun / Ours switch, Adam 10:36 AM 12-08) is never read and is not written back (recordOf). */
+export function buildTeam(input, rec, ak) {
+  const T = shapeTeam(input), S = stateFor(T, rec);
   pruneFlips(T, S);
   const recTonight = typeof rec?.tonight === "string" ? rec.tonight : T.tonightKey;
   const applied = ak === undefined || ak === null ? null : typeof ak === "string" ? { key: ak, tonight: recTonight } : ak;
@@ -54,7 +52,7 @@ export function buildTeam(input, rec, ak, dflt) {
 /** A saved team record in one canonical text (default sections filled, every key sorted), so two pages' records compare by what they hold, not by how they were written. */
 export function canonRecord(rec) {
   const sort = (v) => (Array.isArray(v) ? v.map(sort) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sort(v[k])])) : v);
-  const { his_at: _stamp, ...held } = rec ?? {}; // his_at (when he saved) is the sync's stamp, not part of what the record says
+  const { his_at: _stamp, source: _retired, ...held } = rec ?? {}; // his_at (when he saved) is the sync's stamp, not part of what the record says; source: the retired minutes switch, never read (Adam 10:36 AM 12-08)
   return JSON.stringify(sort({ saved: [], pins: {}, handouts: {}, combos: {}, ...held }));
 }
 /** Whether two saved team records differ: another page wrote one of them. */
@@ -111,19 +109,19 @@ export function moveTo(T, S, outs, old) {
   S.shown = (S.shown ?? []).filter((k) => k !== from && k !== to);
 }
 
-function shapeTeam(input, dflt) {
+function shapeTeam(input) {
   const byId = {};
   for (const p of input.men) byId[p.id] = p;
-  return { ...input, source_default: dflt, pl: input.men, byId, tonightKey: keyOf(input.tonight) };
+  return { ...input, pl: input.men, byId, tonightKey: keyOf(input.tonight) };
 }
 
 /** His saved record as the working state, on Tonight. A scenario holding pins but not on his list (an earlier Tonight) shows for this session only; it is not written into saved. */
 function stateFor(T, rec) {
-  const saved = [...(rec?.saved ?? [])], shown = [], sourceSet = MINUTE_SOURCES.includes(rec?.source); // sourceSet: his own choice of source (a record carries one only then); an unset team follows the default
+  const saved = [...(rec?.saved ?? [])], shown = [];
   for (const [key, p] of Object.entries(rec?.pins ?? {})) {
     if (key !== "" && key !== T.tonightKey && !saved.includes(key) && hasPins(p)) shown.push(key);
   }
-  return { outs: outsOf(T.tonightKey), tonight: T.tonightKey, source: sourceSet ? rec.source : T.source_default, sourceSet, saved, shown, pins:structuredClone(rec?.pins ?? {}), handouts: structuredClone(rec?.handouts ?? {}), combos: structuredClone(rec?.combos ?? {}), news: structuredClone(rec?.news ?? {}), stamps: structuredClone(rec?.stamps ?? {}), ...(rec?.mine ? { mine: structuredClone(rec.mine) } : {}), ...(rec?.whatif_used ? { whatif_used: structuredClone(rec.whatif_used) } : {}), ...depthOf(T), ...rolesOf(T) }; // whatif_used rides with his work so every save keeps it beside the pins it wrote (scenarios.js badWhatifUsed)
+  return { outs: outsOf(T.tonightKey), tonight: T.tonightKey, saved, shown, pins:structuredClone(rec?.pins ?? {}), handouts: structuredClone(rec?.handouts ?? {}), combos: structuredClone(rec?.combos ?? {}), news: structuredClone(rec?.news ?? {}), stamps: structuredClone(rec?.stamps ?? {}), ...(rec?.mine ? { mine: structuredClone(rec.mine) } : {}), ...(rec?.whatif_used ? { whatif_used: structuredClone(rec.whatif_used) } : {}), ...depthOf(T), ...rolesOf(T) }; // whatif_used rides with his work so every save keeps it beside the pins it wrote (scenarios.js badWhatifUsed)
 }
 
 /** His depth-chart moves as the page starts them (Adam 11-17): the standing chart's saved list from the inputs. Kept in his work so Undo and Redo carry them; never in the scenarios file (recordOf leaves them
@@ -139,12 +137,11 @@ export const rolesOf = (T) => (T.tier?.role_marks && typeof T.tier.role_marks ==
 /** New inputs on the same work (a pull landed): his pins stay and everything he did not pin moves. Every team is rebased on the new Tonight
  *  (moveTo): a team with nothing of his stays on Tonight, his own Outs and back-ins stay his through any number of pulls, and his pins go with the scenario; a man who left is dropped. */
 export function refreshTeams(model, inputs) {
-  const TEAMS = {}, dflt = defaultSourceOf(inputs);
+  const TEAMS = {};
   for (const [code, input] of Object.entries(inputs.teams)) {
-    TEAMS[code] = shapeTeam(input, dflt);
+    TEAMS[code] = shapeTeam(input);
     const S = model.ST[code];
     if (!S) { model.ST[code] = stateFor(TEAMS[code], null); continue; }
-    if (!S.sourceSet) S.source = dflt; // a team he has not chosen for follows the default when the projection setting moves
     if (!Array.isArray(S.depth_moves)) Object.assign(S, depthOf(TEAMS[code])); // a chart that arrived with these inputs (his own list stays: console.js refresh takes another page's)
     if (!S.role_marks) Object.assign(S, rolesOf(TEAMS[code])); // his role marks, the same way
     moveTo(TEAMS[code], S, S.outs, model.TEAMS[code]?.tonightKey ?? TEAMS[code].tonightKey);
@@ -246,7 +243,7 @@ export function recordOf(S) {
   const where = (Object.keys(pins).length || offTonight || S.sticky) && S.tonight !== undefined ? { tonight: S.tonight, on: keyOf(S.outs) } : {};
   const mine = S.mine?.out.length || S.mine?.in.length ? { mine: S.mine } : {};
   const stamps = stampsKept(S.stamps, pins);
-  return { saved: S.saved, pins, handouts: S.handouts, combos: S.combos, ...where, ...mine, ...(S.sourceSet && MINUTE_SOURCES.includes(S.source) ? { source: S.source } : {}), ...(Object.keys(S.news ?? {}).length ? { news: S.news } : {}), ...(stamps ? { stamps } : {}), ...(S.whatif_used ? { whatif_used: S.whatif_used } : {}) };
+  return { saved: S.saved, pins, handouts: S.handouts, combos: S.combos, ...where, ...mine, ...(Object.keys(S.news ?? {}).length ? { news: S.news } : {}), ...(stamps ? { stamps } : {}), ...(S.whatif_used ? { whatif_used: S.whatif_used } : {}) };
 }
 
 /** His stamps (scenarios.js badStamps: { m: { scenario key: { id: { at, role } } }, r: { scenario key: { id: at } } }) kept only where a kept pin of that kind in that scenario still names the man; null when none is left. */

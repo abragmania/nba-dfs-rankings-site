@@ -1,11 +1,10 @@
 // The console's HTML: the team table with its compare block, slate sweep and side readout. There is no picker bar or Apply box: each change sends itself (console-auto.js).
 // Strings only; console.js puts them on the page. A missing figure is the one mark saying why, never zero.
-import { oursUse } from "./console-ours.js";import { esc, isoToEastern, consoleNameOpen } from "./board-util.js";
+import { esc, isoToEastern, consoleNameOpen } from "./board-util.js";
 import { keyOf, outsOf, handoutShares, teamFor, TEAM_USAGE } from "./console-engine.js";
 import { calc, chipName, dcls, f1, fullLabel, label, outPinsNote, savedFor, sgn, tableName, tonightMin, tonightProj, tonightUsg, usualMin, usualProj } from "./console-model.js";
 import { FN, fmtv } from "./console-cmd.js";
 import { isNum as num } from "./figures.js";
-import { MINUTE_SOURCES, SOURCE_LABEL, defaultSourceOf } from "./depth-chart.js";
 import { ROLES, ROLE_LABEL, ROLE_SHORT } from "./console-roles.js";
 import { whyHtml } from "./foot-notes.js";
 
@@ -133,15 +132,11 @@ export function teamHtml(model, G, code, colour) {
   return `<div class="cwork"><div class="panel main" style="--t1:${colour}">${teamHead(T, S, code, key)}${roleLines(G, code, R)}${list}${missLines(R.totals)}${notesLine([R.handout_note, outPinsNote(T, S), R.injured_note])}</div>${compareHtml(T, S, key, colour)}</div>`;
 }
 
-/** The switch button's hover text; the default is the source the board shows (inputs' source_default), marked in its title. */
-export const sourceTitle = (k, dflt) => (k === "twogun" ? `TwoGun's minutes${dflt === "twogun" ? " (the default)" : ""}` : k === "ours" ? `The minutes engine's tiers, on this scenario's outs${dflt === "ours" ? " (the default while the board shows our projections)" : ""}` : "The minutes engine that also follows your role flips and typed minutes");
-/** Which minutes feed the optimizer for this team: TwoGun's, the minutes engine's tiers (Ours; the default while the board shows our projections), or the tiers with his edits. "All" sets every team. Only where the team has a chart. */
-const sourceSwitch = (T, S, code) => (!oursUse(T).ok ? "" : `<span class="grow"></span><span class="msrc"><span class="mu">Optimizer minutes</span>${MINUTE_SOURCES.map((k) => `<button class="ms${(S.source ?? defaultSourceOf(T)) === k ? " on" : ""}" data-msrc="${k}" data-team="${esc(code)}" title="${sourceTitle(k, defaultSourceOf(T))}" tabindex="-1">${SOURCE_LABEL[k]}</button>`).join("")}<button class="ms all" data-msrc-all="${esc(S.source ?? defaultSourceOf(T))}" data-team="${esc(code)}" title="Use this team's choice for every team with the minutes engine" tabindex="-1">All teams</button></span>`);
 /** The team panel's heading: its code, its scenario and who is out. Shared by both layouts. */
 export function teamHead(T, S, code, key) {
   const named = S.outs.map((i) => T.byId[i]).filter(Boolean).map((p) => chipName(T, p));
   const outText = !S.outs.length ? "everyone available" : named.length <= 3 ? `${named.join(" + ")} out` : `${named.length} men out`;
-  return `<div class="ph"><span class="code">${esc(code)}</span><b>Scenario: ${esc(label(T, key))}</b><span class="mu" title="${esc(named.join(", "))}">${esc(outText)}</span>${sourceSwitch(T, S, code)}</div>`;
+  return `<div class="ph"><span class="code">${esc(code)}</span><b>Scenario: ${esc(label(T, key))}</b><span class="mu" title="${esc(named.join(", "))}">${esc(outText)}</span></div>`;
 }
 
 export function slateHtml(model, G, colourOf) {

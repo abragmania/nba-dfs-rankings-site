@@ -10,7 +10,6 @@ import { keepSlatePrelock } from "./prelock-copy.js";
 import { PIN_MAX, SHARE_MAX, COMBO_MAX } from "../board/override-limits.js";
 import { EMPTY_RECORD, isNum, isPlain } from "../board/figures.js";
 import { FLIP_ROLES, STARTERS } from "../board/console-roles.js";
-import { MINUTE_SOURCES } from "../board/depth-chart.js";
 import { badTypedStamp } from "../board/typed-aside.js";
 
 export const SCENARIOS_SCHEMA = 1;
@@ -20,7 +19,8 @@ const ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,80}$/;
 const TEAM = /^[A-Z]{2,4}$/;
 const PIN_KINDS = ["m", "u", "d", "p", "r"]; // r: his role flips (console-roles.js), the others numbers
 const SHARE_KINDS = ["m", "u"];
-const RECORD_KEYS = ["saved", "pins", "handouts", "combos", "source", "news", "tonight", "on", "mine", "his_at", "stamps", "whatif_used"]; // whatif_used: the saved what-if whose numbers the news pass put on this team (badWhatifUsed), kept with the pins it wrote so the two are written, put back and merged together (the money review of the Scenario tab, 11-20, finding 2) // his_at: when he last saved this team's work; only his clicks move it (writeScenarios), so a machine rewrite never makes a stale copy look newer // on: the scenario on show when last saved; mine: the men he or the news put Out and the men he put back in // tonight: the Tonight key his work was made on (console-model.js rebases on a newer one) // source: which minutes feed the optimizer (depth-chart.js MINUTE_SOURCES); absent is the default the console inputs name (source_default, from the projection setting). news: below
+const RECORD_KEYS = ["saved", "pins", "handouts", "combos", "source", "news", "tonight", "on", "mine", "his_at", "stamps", "whatif_used"]; // whatif_used: the saved what-if whose numbers the news pass put on this team (badWhatifUsed), kept with the pins it wrote so the two are written, put back and merged together (the money review of the Scenario tab, 11-20, finding 2) // his_at: when he last saved this team's work; only his clicks move it (writeScenarios), so a machine rewrite never makes a stale copy look newer // on: the scenario on show when last saved; mine: the men he or the news put Out and the men he put back in // tonight: the Tonight key his work was made on (console-model.js rebases on a newer one) // source: the retired TwoGun / Ours / Ours + my edits switch (Adam 10:36 AM 12-08): an older file's value still reads, is never acted on, and the page's next save of the team leaves it out (console-model.js recordOf). news: below
+const LEGACY_SOURCES = ["twogun", "ours", "ours_edits"]; // the values the retired switch wrote, so an older file still passes its check
 const NEWS_STATES = ["applied", "undone", "failed", "reverted", "reversed"]; // reverted: taken back with Ctrl+Z (never applied again; applied once more on Ctrl+Y). reversed: a news Out put back by a pressed pull when no source claimed it any more (news-reverse.js); it applies again if a source rules him Out again
 const NEWS_KINDS = ["out", "r"];
 const NEWS_FIELDS = ["sig", "state", "at", "text", "men", "why"];
@@ -127,7 +127,7 @@ export function badRecord(rec, team = null) {
   const unknown = Object.keys(rec).filter((k) => !RECORD_KEYS.includes(k));
   if (unknown.length) return `Unknown field: ${unknown[0].slice(0, 20)}.`;
   if (rec.his_at !== undefined && !(typeof rec.his_at === "string" && Number.isFinite(Date.parse(rec.his_at)))) return '"his_at" must be a time.';
-  if (rec.source !== undefined && !MINUTE_SOURCES.includes(rec.source)) return `"source" must be one of ${MINUTE_SOURCES.join(", ")}.`;
+  if (rec.source !== undefined && !LEGACY_SOURCES.includes(rec.source)) return `"source" must be one of ${LEGACY_SOURCES.join(", ")}.`;
   if (rec.tonight !== undefined && !validKey(rec.tonight)) return '"tonight" must be a scenario key.';
   if (rec.on !== undefined && !validKey(rec.on)) return '"on" must be a scenario key.';
   if (rec.mine !== undefined && !(isPlain(rec.mine) && Object.keys(rec.mine).every((k) => k === "out" || k === "in") && ["out", "in"].every((k) => Array.isArray(rec.mine[k]) && rec.mine[k].length <= MAX_KEYS && rec.mine[k].every((id) => typeof id === "string" && ID.test(id))))) return '"mine" must list the men out and in by id.';

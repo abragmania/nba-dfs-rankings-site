@@ -5,7 +5,6 @@
 // stays unsent and is named as one line until he next changes that team. What a send holds back (planNotesList) is shown as "partial",
 // never as up to date. Each takes the console's shared state `c`; c.auto is set only by createConsole, so the tests' fake consoles send nothing by themselves.
 import { keyOf } from "./console-engine.js";
-import { defaultSourceOf } from "./depth-chart.js";
 import { calc, hasPins } from "./console-model.js";
 import { saveDirty, seenOf, SYNC_WAIT_MS } from "./console-moves.js";
 
@@ -77,8 +76,8 @@ export function requeueNews(c) {
   return any;
 }
 
-/** Teams with saved work of his that this page has not sent: pins on any scenario, a scenario off Tonight, or a minutes source other than the default. */
-export const unsentTeams = (c, sent) => Object.keys(c.model.ST).filter((t) => !sent.includes(t) && ((c.model.ST[t].source ?? defaultSourceOf(c.model.TEAMS[t])) !== defaultSourceOf(c.model.TEAMS[t]) || Object.values(c.model.ST[t].pins ?? {}).some(hasPins) || keyOf(c.model.ST[t].outs) !== c.model.TEAMS[t]?.tonightKey)).sort();
+/** Teams with saved work of his that this page has not sent: pins on any scenario, or a scenario off Tonight. */
+export const unsentTeams = (c, sent) => Object.keys(c.model.ST).filter((t) => !sent.includes(t) && (Object.values(c.model.ST[t].pins ?? {}).some(hasPins) || keyOf(c.model.ST[t].outs) !== c.model.TEAMS[t]?.tonightKey)).sort();
 
 /** Each team's console result as a short text: the scenario on show and every man's minutes and projection in it. A pull that changes it is what the board must be sent again. */
 export function resultSigs(c) {

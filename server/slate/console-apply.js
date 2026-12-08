@@ -9,9 +9,8 @@ import { PROJ_MAX } from "../board/override-limits.js";
 import { isNum, isPlain, round2, tonightRate } from "../board/figures.js";
 import { validKey, heldTeams } from "./scenarios.js";
 import { newsOwned } from "../board/console-marks.js";
-import { defaultSourceOf, MINUTE_SOURCES } from "../board/depth-chart.js";
 
-/** Why no send goes out while the projection setting cannot be read (buildInputs gives source_default "unknown"): the board is blank then, so TwoGun's minutes must not be sent onto it. Null otherwise. */
+/** Why no send goes out while the projection setting cannot be read (buildInputs gives source_default "unknown"): the board is blank then, so nothing is sent onto it. Null otherwise. */
 export const SOURCE_UNKNOWN_WHY = "the projection setting could not be read, so the board shows no projections and nothing is sent until it is fixed";
 export const sourceRefusal = (inputs) => (inputs?.source_default === "unknown" ? SOURCE_UNKNOWN_WHY : null);
 
@@ -182,7 +181,7 @@ export function livePins(pins, rows) {
 /** One team's moves into the plan. A hand-typed board number with no pin in this scenario, not one an Apply set, stays and is listed as kept. On our engine a man on his own call or the engine's Out follows the engine (followEngine). */
 function planTeam(plan, t, rec, key, ctx) {
   const pins = rec?.pins?.[key] ?? emptyPins();
-  const res = scenario(teamFor({ ...t, source_default: ctx.dflt }, rec), outsOf(key), pins);
+  const res = scenario(teamFor(t, rec), outsOf(key), pins);
   const live = livePins(pins, res.rows); // the money review of 11-20, finding 3: a typed number a role change set aside is not his on the board (typed-aside.js)
   const before = plan.changes.length;
   const onBoard = (r) => ctx.board.has(r.id) && t.men.find((p) => p.id === r.id)?.board;
@@ -262,20 +261,18 @@ const sameRole = (role, p) => (role === "starter" ? p?.ours?.tier === "starter" 
 
 /**
  * R4 (Adam 11-17, 3:28 PM: board minutes are the current engine plus the current news; no send freezes a number; only his typed minutes stand as typed): a held team whose scenario is only
- * the news, on our engine, is the engine itself, which reads the same news and is worked again on every read. { ok, why }: ok when the team feeds the optimizer from Ours (or Ours + my edits),
+ * the news, on our engine, is the engine itself, which reads the same news and is worked again on every read. { ok, why }: ok when
  * he has no pin on the scenario and no role flip of his own (a flip the news made counts only where the engine gives him another role), the board's base is the engine's for every man on it,
  * and the scenario's Outs are the men the engine has not playing (a man the engine has In or Out on his own call, Minutes page or Console, agrees whatever the scenario says).
- * Otherwise `why` names the first difference as a clause ("because <why>") and `kind` says whose it is: "choice" (his pin, his own flip, TwoGun's minutes chosen; the foot's left-out lines)
+ * Otherwise `why` names the first difference as a clause ("because <why>") and `kind` says whose it is: "choice" (his pin, his own flip, a board on TwoGun's projections; the foot's left-out lines)
  * or "conflict" (the engine and the Console disagree, or the engine gave no figures; the foot's unchecked lines, so the self-check is not green). Only marks on men on the team and playing
  * in the scenario count, as the scenario itself reads them (console-engine.js pinsOnPlaying).
  */
 export function engineOwns(t, rec, key, ctx) {
   const choice = (why) => ({ ok: false, why, kind: "choice", notes: [] });
-  const src = MINUTE_SOURCES.includes(rec?.source) ? rec.source : ctx.dflt;
-  if (src === "twogun") return choice(MINUTE_SOURCES.includes(rec?.source) ? "he set its Optimizer minutes to TwoGun" : "the board's projection setting is TwoGun, so its Optimizer minutes are TwoGun's by default");
   const outs = new Set(outsOf(key)), name = (id) => t.men.find((m) => m.id === id)?.name ?? id;
   const onBoard = t.men.map((m) => [m, ctx.base.get(m.id)]).filter(([, p]) => p); // a man off the board (TwoGun's Out list) carries no figure either way
-  if (onBoard.some(([, p]) => p.proj_source === "twogun")) return choice("he set its Optimizer minutes to Ours on a board that shows TwoGun's projections");
+  if (onBoard.some(([, p]) => p.proj_source === "twogun")) return choice("the board shows TwoGun's projections (its projection setting), so the Console's own minutes are sent");
   if (onBoard.some(([, p]) => p.proj_source !== "ours")) return { ok: false, why: "the board's players carry no figures from our engine", kind: "conflict", notes: [] }; // no engine wired (a caller with no ourPlayers): the Console's numbers are sent, and the check is not green
   // review round 3: an engine with no figures for the team fails closed (nothing planned, stripped or written; the key stays), never a switch to the Console's numbers
   if (!onBoard.length) return { ok: false, blank: true, kind: "conflict", why: "none of its men is on the board", notes: [] };
@@ -398,14 +395,14 @@ function changedRows(plan, ctx) {
  * What Apply would do for the posted scenarios: { changes: largest move first, rows (changedRows, the preview's table), typed: { id: number, or null for a removal }, min: { id: minutes,
  * or null for a removal }, min_moves (how many), restoring (the men going back to before an earlier Apply), teams: [{ team, key, name, moves,
  * min_moves, min_total }], refused (always empty: no team total refuses Apply, Adam 11-06), kept,
- * missing, clamped, back_on_zero, not_on_board, orphaned_pins, unchanged, basis }. A team on Tonight with no pins or role flips, on TwoGun minutes, sends nothing but
+ * missing, clamped, back_on_zero, not_on_board, orphaned_pins, unchanged, basis }. A team on Tonight with no pins or role flips sends nothing but
  * that undoing. min_total is the team's minutes for reference only. `from` and `to` are the effective board figures, so a man's thumbs bump on top
  * of the typed number is counted; each sent man's bump is in the basis.
  */
 export function planApply(inputs, file, overrides, players, keys, only = null) {
   if (sourceRefusal(inputs)) throw new Error(`Nothing can be planned: ${SOURCE_UNKNOWN_WHY}.`); // the route and the resend refuse before this; a caller that did not is stopped here
   const ctx = {
-    overrides, applied: file.applied, men: new Map(), dflt: defaultSourceOf(inputs),
+    overrides, applied: file.applied, men: new Map(),
     board: new Map(mergeOverrides(players, overrides, { held: heldTeams(file), mode: "GPP" }).map((p) => [String(p.dk_id), p])), // the console cannot know a build mode: the board as GPP shows it (Adam 1:24 PM 11-20, thumbs per mode)
     base: new Map(players.map((p) => [String(p.dk_id), p])),
   };
@@ -414,14 +411,13 @@ export function planApply(inputs, file, overrides, players, keys, only = null) {
     if (only && !only.has(t.code)) continue; // a team not asked for is not planned, sent or undone (the console sends only the teams he changed)
     const rec = Object.hasOwn(file.teams, t.code) ? file.teams[t.code] : null, key = keys[t.code], tonight = keyOf(t.tonight);
     const name = label(shapedTeam(t), key);
-    const ownSource = Boolean(rec?.source) && rec.source !== ctx.dflt; // a source other than the board's default feeds the optimizer here, so Tonight with no pins is still a send
     const blankFirst = engineBlank(t, ctx); // review round 4: a team with no engine figures is held as it stands, before any undo could restore a number onto a man Out
-    if (blankFirst && (Object.hasOwn(file.applied?.keys ?? {}, t.code) || key !== tonight || hasPins(rec?.pins?.[key]) || ownSource)) {
+    if (blankFirst && (Object.hasOwn(file.applied?.keys ?? {}, t.code) || key !== tonight || hasPins(rec?.pins?.[key]))) { // a record's old `source` is never read (Adam 10:36 AM 12-08)
       plan.teams.push({ team: t.code, key, tonight, name, moves: 0, min_moves: 0, min_total: null, held: true, blank: true, stored_why: blankFirst, stored_kind: "conflict" });
       plan.missing.push({ name: t.code, team: t.code, why: `${t.code} was not sent: ${blankFirst}`, kind: "blank" });
       continue;
     }
-    if (key === tonight && !hasPins(rec?.pins?.[key]) && !ownSource) {
+    if (key === tonight && !hasPins(rec?.pins?.[key])) {
       const { moves, min_moves, held } = undoTeam(plan, t, ctx);
       if (held) plan.teams.push({ team: t.code, key, tonight, name, moves, min_moves, min_total: null, held: true }); // a man our engine has Out still holds an Apply number: the key stays until he plays (review round 2)
       else if (moves || min_moves) plan.teams.push({ team: t.code, key, tonight, name, moves, min_moves, min_total: null, undone: true });

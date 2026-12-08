@@ -1,8 +1,9 @@
 // The console's "ours" minutes (Adam 11-12: one minutes model): the tier engine's (console-tier.js over tiers.js) for the scenario's Outs, there being no second copy of the minutes logic in the console. Pure,
 // shared by the page and the server.
-// team.source says which minutes feed the optimizer: "twogun" (TwoGun's own; the default unless the inputs' source_default says "ours"), "ours" (the tier engine with the scenario's outs), or "ours_edits" (the tier engine that also knows his marks
-// and typed minutes, so the other men move with them). His typed minutes and marks always win on their own man whichever source is on. The tier engine's inputs are team.tier (server/minutes/tier-inputs.js).
-import { MINUTE_SOURCES, badChart, chartFive, defaultSourceOf, fiveNotes } from "./depth-chart.js";
+// The optimizer is always fed our minutes with his marks and typed minutes on top (Adam 10:36 AM 12-08: the TwoGun / Ours / Ours + my edits switch is gone; R20-R25, R21): the tier engine
+// knows his marks and typed minutes, so the other men move with a role mark, and a typed number replaces only its own man. A team with no engine inputs falls back to the Console's sharing of
+// TwoGun's minutes, said on the team (console-engine.js). A stored `source` in an old scenario record is never read. The tier engine's inputs are team.tier (server/minutes/tier-inputs.js).
+import { badChart, chartFive, fiveNotes } from "./depth-chart.js";
 import { tierUse, tierScenario, tierFive, callTimes } from "./console-tier.js";
 import { isNum } from "./figures.js";
 import { newsFlips, whoseCall } from "./role-marks.js";
@@ -19,8 +20,6 @@ export function callLook(team, flips) {
     orderOf: (id) => { if (list) { const i = list.indexOf(id); return i < 0 ? Infinity : i; } return isNum(row.get(id)) ? row.get(id) : Infinity; },
   };
 }
-
-export const sourceOf = (team) => (MINUTE_SOURCES.includes(team.source) ? team.source : defaultSourceOf(team));
 
 /** Whether the team's minutes can come from the engine, and if not why: { ok: true } or { ok: false, why } (why null for an older fixture with no engine field at all). */
 export const oursUse = tierUse;
@@ -67,8 +66,8 @@ export function injuredPlayNote(team, outSet, roles = {}, ours = null) {
   return names.length ? `On the ${team.depth.team} chart's injured list but playing tonight, in a bench role on TwoGun's minutes: ${names.join(", ")}` : null;
 }
 
-/** One foot note per team for the men whose Ours figure is their depth chart's usual (flag no_games_chart; the same test as injuredPlayNote's, so no such man is in neither note): the chart's usual (chartOf(id), the inputs' own number), the plain Ours figure after the engine's cuts (the trim note says why), and the table's source. null when none. `ours`: oursFor's map. */
-export function chartUsualNote(ours, nameOf, source, chartOf = () => null) {
+/** One foot note per team for the men whose Ours figure is their depth chart's usual (flag no_games_chart; the same test as injuredPlayNote's, so no such man is in neither note): the chart's usual (chartOf(id), the inputs' own number), the plain Ours figure after the engine's cuts (the trim note says why), and TwoGun's beside it for comparison. null when none. `ours`: oursFor's map. */
+export function chartUsualNote(ours, nameOf, chartOf = () => null) {
   const r1 = (v) => Math.round(v * 10) / 10;
   const parts = Object.entries(ours ?? {}).filter(([, o]) => o.flag?.kind === "no_games_chart").map(([id, o]) => {
     const chart = chartOf(id), tg = `TwoGun ${o.flag.twogun ?? "none"}`;
@@ -76,7 +75,7 @@ export function chartUsualNote(ours, nameOf, source, chartOf = () => null) {
     const off = isNum(chart) && Math.abs(chart - o.min) > 0.05;
     return `${nameOf(id)} ${off ? `chart's usual ${r1(chart)}, plain Ours figure ${r1(o.min)} after the ${chart > o.min ? "cuts (see the trim note)" : "pot"}` : r1(o.min)} (${tg})`;
   });
-  return parts.length ? `No game this season, so Ours uses the depth chart's usual${source === "twogun" ? "; the table shows TwoGun's minutes while the source is TwoGun" : ""}: ${parts.join("; ")}` : null;
+  return parts.length ? `No game this season, so Ours uses the depth chart's usual: ${parts.join("; ")}` : null;
 }
 
 /** The chart's five as man ids, and notes: { ids, notes }. A set (depth-chart.js chartFive): the named starters who play and are not flipped away, every man marked S, and while fewer than five the named backup of a starter not playing; never more than five (Q13). */
@@ -107,5 +106,5 @@ export function unmatchedNote(team) {
 /** Whether the team's five is a set (marking a man never moves another): it has the engine's inputs (its five) or a valid saved chart (the chart's five). */
 export const fiveIsSet = (team) => oursUse(team).ok || chartUse(team).ok;
 
-/** Whether the roles come from the engine: it has inputs and Ours feeds the optimizer. With the TwoGun source the roles come from console-roles.js resolveFromChart (the engine's five where the team has its inputs, the chart's otherwise), so a confirmed new starter can still be flipped and sent (news-apply). */
-export const rolesFromEngine = (team) => oursUse(team).ok && sourceOf(team) !== "twogun";
+/** Whether the roles come from the engine: it has inputs (our minutes always feed the optimizer, Adam 10:36 AM 12-08). Without them the roles come from console-roles.js resolveFromChart (the saved chart's five). */
+export const rolesFromEngine = (team) => oursUse(team).ok;

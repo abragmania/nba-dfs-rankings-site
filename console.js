@@ -6,14 +6,13 @@ import { esc, isoToEastern, tipWhen } from "./board-util.js";
 import { buildModel, buildTeam, calc, canonRecord, recordOf, refreshTeams, rolesText, savedBehind, typedText } from "./console-model.js";
 import { depthHtml } from "./console-depth.js";
 import { readWhatifs, loadPicked } from "./console-whatif.js";
-import { clearStanding, dropMark, firstPlaying, jumpTeam, pushHist, redo, restoreTyped, saveDirty, setPin, setSource, toggleOut, toggleStarter, undo } from "./console-moves.js";
+import { clearStanding, dropMark, firstPlaying, jumpTeam, pushHist, redo, restoreTyped, saveDirty, setPin, toggleOut, toggleStarter, undo } from "./console-moves.js";
 import { roleMarksFootHtml } from "./console-role-foot.js";
 import { cardApi, lineupViewOf } from "./console-card.js";
 import { createAutoApply, createPullReads, keepDropped, mayAutoSend, requeueApplied, requeueDropped, requeueNews, resendChanged, resultSigs, sendFootText } from "./console-auto.js";
 import { PIN_MAX } from "./override-limits.js";
 import { stepMinutes } from "./min-step.js";
 import { keyOf } from "./console-engine.js";
-import { defaultSourceOf } from "./depth-chart.js";
 import { teamNews, newsView } from "./console-news.js";
 import { landingHtml, teamBarOf, withAllChip } from "./console-all.js";
 import { statusLine } from "./lineup-bar.js";
@@ -292,7 +291,7 @@ export const replayWaits = (c, gen) => c.saveGen !== gen && (c.conflicted?.size 
 /** His moves since `seen` laid on the server's newer record for `code` (console-replay.js), the team's work replaced by the result and left unsaved, so the next save writes it on the new seen;
  *  what no longer applies goes to the team's foot (c.replayNotes). False when he had no move to lay on (the caller takes the server's record). */
 function replayOnto(c, code, input, seen, out) {
-  const old = c.model.ST[code], mine = recordOf(old), how = { seen, theirs: out.scenarios.teams[code], applied: out.scenarios.applied?.keys?.[code], dflt: defaultSourceOf(c.inputs) }, r = replayTeam(input, { ...how, mine });
+  const old = c.model.ST[code], mine = recordOf(old), how = { seen, theirs: out.scenarios.teams[code], applied: out.scenarios.applied?.keys?.[code] }, r = replayTeam(input, { ...how, mine });
   if (!r.moved) return false;
   for (const k of BESIDE) if (old[k] !== undefined) r.S[k] = old[k]; // his chart moves, role marks and picks have their own saves; mark_at, pick_at: when this page made each (round 2, item 8)
   c.model.TEAMS[code] = r.T; c.model.ST[code] = r.S; replayHistory(c.G, code, { ...how, input, current: r.S, news: mine.news }); // his older steps laid on the newer work too, which no undo takes back (review of 11-21, finding 2)
@@ -302,7 +301,7 @@ function replayOnto(c, code, input, seen, out) {
   return true;
 }
 
-/** A team whose saved record on the server is not the one this page last saved was written by another page: this page takes the server's record for it (marks, scenario, source) and does not send its own copy. The teams taken. */
+/** A team whose saved record on the server is not the one this page last saved was written by another page: this page takes the server's record for it (marks, scenario) and does not send its own copy. The teams taken. */
 export function takeOthersWork(c, out) {
   const taken = [];
   for (const [code, input] of Object.entries(c.inputs.teams)) {
@@ -314,7 +313,7 @@ export function takeOthersWork(c, out) {
       if (seen !== undefined && seen === now) { (c.serverHisAt ??= {})[code] = out.scenarios.teams[code]?.his_at ?? null; if (c.conflicted?.delete(code)) c.lastSaved[code] = "unsaved"; } // only the stamp moved: his work is saved again on the new base
       continue;
     }
-    const { T, S } = buildTeam(input, out.scenarios.teams[code], out.scenarios.applied?.keys?.[code], defaultSourceOf(c.inputs));
+    const { T, S } = buildTeam(input, out.scenarios.teams[code], out.scenarios.applied?.keys?.[code]);
     c.model.TEAMS[code] = T; c.model.ST[code] = S; rebaseHistory(c.G, code, S);
     c.lastSaved[code] = savedBehind(out.scenarios.teams[code], S) ? "unsaved" : JSON.stringify(recordOf(S));
     (c.serverHisAt ??= {})[code] = out.scenarios.teams[code]?.his_at ?? null; c.conflicted?.delete(code);
@@ -394,8 +393,6 @@ function onClick(c, e) {
   else if (d.rpick !== undefined) setPick(c, d.team, d.ri, d.rpick || null); // whom his Starter mark replaces (console-picks.js); "" returns to the rule's choice
   else if (d.s) toggleStarter(c, d.team, d.s);
   else if (d.out) toggleOut(c, d.team, d.out);
-  else if (d.source) setSource(c, d.team, d.source);
-  else if (d.sourceAll) setSource(c, d.team, d.sourceAll, true);
   else if (d.hist) (d.hist === "-1" ? undo : redo)(c);
 }
 
