@@ -29,6 +29,9 @@ body.cash-on .pool{min-width:var(--poolw,0)}
 /* A card (the design pass, Adam 12-08): fixed slots top to bottom, so no text ever changes its size. His face leads, his name and chips beside it, one big number at the right; then one muted
    line of where he sits, one quiet line of figures, two lines of notes, a footer of quiet icons. The ornament taken off: the team-colour rule down each card's edge (the face's ring says the team). */
 .cc{position:relative;display:grid;grid-template-rows:2.75rem 0.1875rem 0.875rem 0.9375rem 0.8125rem 2rem 1.375rem;row-gap:0.25rem;overflow:visible;padding:0.5rem 0.5625rem 0.3125rem 0.625rem;border:1px solid var(--ln);background:var(--p);min-width:0}
+/* Adam 2:11 PM 12-08: the surface is heat by how much we like him (his share --h, 0 to 1: the green of the app's palette, deeper with a higher share, text unchanged and readable on every step);
+   his team's colour is the secondary cue, a stripe down the left edge and the face's ring. */
+.cc{background:linear-gradient(135deg,color-mix(in srgb,var(--gr) calc(var(--h,0)*var(--h,0)*24%),var(--p)),color-mix(in srgb,var(--gr) calc(var(--h,0)*var(--h,0)*7%),var(--p)));border-color:color-mix(in srgb,var(--gr) calc(var(--h,0)*var(--h,0)*40%),var(--ln));box-shadow:inset 0.1875rem 0 0 var(--t1)}
 .cc:hover{border-color:#34343c}
 /* The head: his face over both rows; his name and the big number on the first; his chips and the count across the second, under the number too, so nothing crowds */
 .cc-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;align-content:center;column-gap:0.5625rem;row-gap:0.25rem;min-width:0}
@@ -43,18 +46,23 @@ body.cash-on .pool{min-width:var(--poolw,0)}
 .cc-nm .name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 0.875rem/1.15 "Space Grotesk",sans-serif;text-align:left}
 .cc-nm .st{flex:none}
 /* Adam 3:00 PM 12-07: his position a clear chip by his name; his salary a chip beside it; Adam 10:45 AM 12-08: a bench man's quiet Bench chip between them, muted, never a warning colour */
-.cc-id{display:flex;align-items:center;gap:0.3125rem;min-width:0}
-.cc-id .cc-pos{flex:none;font-size:0.625rem;line-height:0.875rem;padding:0 0.25rem;color:var(--am);border-color:color-mix(in srgb,var(--am) 55%,transparent)}
-.cc-bench{flex:none;font-size:0.5625rem;line-height:0.875rem;padding:0 0.25rem;color:var(--mu);border:1px solid var(--ln)}
-.cc-sal{flex:none;font:600 0.6875rem/0.875rem "JetBrains Mono",monospace;padding:0 0.25rem;color:var(--tx);border:1px solid var(--ln);background:var(--p2)}
+.cc-id{display:flex;align-items:center;gap:0.1875rem;min-width:0}
+.cc-id .cc-bench{padding:0 0.1875rem}
+/* Adam 2:03 PM 12-08: the position pops (filled amber, the column heads' face, larger) and the team has its logo chip */
+.cc-id .cc-pos{flex:none;font:700 0.8125rem/1.0625rem "Space Grotesk",sans-serif;letter-spacing:0.02em;padding:0 0.3125rem;color:#000;background:var(--am);border-color:var(--am)}
+.cc-tm{flex:none;display:inline-flex;align-items:center;gap:0.25rem;padding:0 0.25rem 0 0.1875rem;border:1px solid var(--ln);background:var(--p2);line-height:1.0625rem}
+.cc-tm .logo,.cc-tm .chipx{width:0.875rem;height:0.875rem;font-size:0.5rem}
+.cc-tm b{font:700 0.6875rem/1.0625rem "Space Grotesk",sans-serif;color:var(--mu)}
+.cc-bench{flex:none;font-size:0.5625rem;line-height:1.0625rem;padding:0 0.25rem;color:var(--mu);border:1px solid var(--ln)}
+.cc-sal{flex:none;font:600 0.6875rem/1.0625rem"JetBrains Mono",monospace;padding:0 0.25rem;color:var(--tx);border:1px solid var(--ln);background:var(--p2)}
 /* The one big number: his share; its count small at the end of the chips row */
 .cc-id .grow{flex:1}
-.cc-score{justify-self:end;font:700 1.375rem/1 "JetBrains Mono",monospace;color:var(--tx);letter-spacing:-0.02em}
+.cc-score{justify-self:end;font:700 1.1875rem/1"JetBrains Mono",monospace;color:var(--tx);letter-spacing:-0.02em}
 /* His share as a thin bar under the head (Adam 12:11 PM 12-08: visual help): the track faint, the fill the text colour, amber on a lock */
 .cc-bar{height:0.1875rem;background:#1e1e24;overflow:hidden}
 .cc-bar i{display:block;height:100%;background:color-mix(in srgb,var(--tx) 70%,transparent)}
 .cc.lock .cc-bar i{background:var(--am)}
-.cc-of{font-size:0.5938rem;line-height:0.75rem;color:var(--dim);white-space:nowrap}
+.cc-of{flex:none;margin-left:auto;font-size:0.5938rem;line-height:0.75rem;color:var(--dim);white-space:nowrap}
 /* Where he sits: his L tag (a lock), his column and number, his overall rank, his game; one muted line */
 .cc-meta{display:flex;align-items:center;gap:0.4375rem;min-width:0;font-size:0.6563rem;line-height:0.875rem;color:var(--dim);white-space:nowrap;overflow:hidden}
 .cc-l{flex:none;color:var(--am);font:700 0.6875rem/1 "Space Grotesk",sans-serif}
@@ -63,7 +71,7 @@ body.cash-on .pool{min-width:var(--poolw,0)}
 .cc-meta .cc-ovw{display:none} /* "#11" alone on the card; the words on hover */
 .cc-game{min-width:0;overflow:hidden;text-overflow:ellipsis}
 /* His figures: one quiet line, the words dim and the numbers plain */
-.cc-figs{display:flex;align-items:baseline;gap:0.875rem;min-width:0;font-size:0.6563rem;line-height:0.9375rem;color:var(--dim);white-space:nowrap;overflow:hidden}
+.cc-figs{display:flex;align-items:baseline;gap:0.75rem;min-width:0;font-size:0.6563rem;line-height:0.9375rem;color:var(--dim);white-space:nowrap;overflow:hidden}
 .cc-figs b{font:600 0.75rem "JetBrains Mono",monospace;color:var(--tx);margin-left:0.1875rem}
 /* His projected ownership (Adam 12:15-12:16 PM 12-08): one small secondary line, shown only, never a cash factor */
 .cc-own{font-size:0.6094rem;line-height:0.8125rem;color:var(--dim);white-space:nowrap;overflow:hidden}
@@ -103,13 +111,33 @@ body.cash-on .pool{min-width:var(--poolw,0)}
 .cv-locks{margin-bottom:0.75rem}
 .cv-lh{display:flex;align-items:baseline;gap:0.5rem;padding:0 0.125rem 0.25rem}
 .cv-lh b{font:700 1rem "Space Grotesk",sans-serif;color:var(--am)}
-.cv-lgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0.5rem}
-.cc.feat{grid-template-rows:4.25rem 0.1875rem 0.875rem 0.9375rem 0.8125rem 2rem 1.375rem;padding-top:0.625rem;border-color:var(--am);background:color-mix(in srgb,var(--am) 9%,var(--p))}
-.cc.feat .cc-top{gap:0.75rem}
-.cc.feat .cc-face{width:4.25rem;height:4.25rem;box-shadow:0 0 0 0.125rem var(--am)}
-.cc.feat .cc-face .logo{width:2rem;height:2rem}
-.cc.feat .cc-nm .name{font-size:1.0625rem}
-.cc.feat .cc-score{font-size:1.75rem}
+/* The lock card (Adam 2:04 PM 12-08: the old one cut his name and boxed him in orange): wide cards that fill the row (up to two across), the name whole beside an L badge, the share small at the
+   corner, a gold accent bar down the left edge and a soft glow instead of a box. */
+.cv-lgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(24rem,1fr));gap:0.5rem}
+.cc.feat{grid-template-rows:3.75rem 0.1875rem 0.875rem 0.9375rem 0.8125rem 1.5rem 1.375rem;padding:0.625rem 0.75rem 0.3125rem 0.875rem;border-color:color-mix(in srgb,var(--am) 28%,var(--ln));background:linear-gradient(90deg,color-mix(in srgb,var(--am) 11%,var(--p)),var(--p) 60%);box-shadow:inset 0.25rem 0 0 var(--am),0 0 1.25rem color-mix(in srgb,var(--am) 10%,transparent)}
+.cc.feat .cc-top{column-gap:0.75rem}
+.cc.feat .cc-face{width:3.75rem;height:3.75rem;box-shadow:0 0 0 0.125rem var(--t1)}
+.cc.feat .cc-face .logo{width:1.75rem;height:1.75rem}
+.cc.feat .cc-nm .name{font-size:1.1875rem;overflow:visible;text-overflow:clip}
+.cc-lb{flex:none;font:700 0.75rem/1.0625rem "Space Grotesk",sans-serif;padding:0 0.4375rem;color:#000;background:var(--am);letter-spacing:0.03em}
+.cc.feat .cc-score{font-size:1rem;font-weight:600;align-self:center}
+.cc.feat .cc-of{font-size:0.6563rem}
+.cc.feat .cc-id .cc-pos{font-size:0.875rem}
+/* One lock tonight: the card spreads across the row in four blocks (who, figures and why, share, icons), nothing stretched empty */
+.cv-lgrid:has(>.cc.feat:only-child)>.cc.feat{display:grid;grid-template-columns:auto minmax(15rem,max-content) minmax(0,1fr) 13rem;grid-template-rows:auto auto auto;column-gap:1.25rem;row-gap:0.375rem;align-items:center;padding:0.75rem 1rem 0.625rem 1.125rem}
+.cv-lgrid:has(>.cc.feat:only-child)>.cc.feat>.cc-top{display:contents}
+.cv-lgrid:has(>.cc.feat:only-child) .cc-face{grid-column:1;grid-row:1 / 4}
+.cv-lgrid:has(>.cc.feat:only-child) .cc-nm{grid-column:2;grid-row:1}
+.cv-lgrid:has(>.cc.feat:only-child) .cc-top>.cc-id{grid-column:2;grid-row:2}
+.cv-lgrid:has(>.cc.feat:only-child) .cc-meta{grid-column:2;grid-row:3}
+.cv-lgrid:has(>.cc.feat:only-child) .cc-figs{grid-column:3;grid-row:1;gap:1.5rem;font-size:0.75rem}
+.cv-lgrid:has(>.cc.feat:only-child) .cc-figs b{font-size:0.9375rem}
+.cv-lgrid:has(>.cc.feat:only-child) .cc-own{grid-column:3;grid-row:2;font-size:0.6875rem}
+.cv-lgrid:has(>.cc.feat:only-child) .cc-why{grid-column:3;grid-row:3;font-size:0.8125rem}
+.cv-lgrid:has(>.cc.feat:only-child) .cc-score{grid-column:4;grid-row:1;justify-self:end;font-size:1.75rem}
+.cv-lgrid:has(>.cc.feat:only-child) .cc-bar{grid-column:4;grid-row:2;height:0.25rem}
+.cv-lgrid:has(>.cc.feat:only-child) .cc-ft{grid-column:4;grid-row:3;border-top:0;justify-content:flex-end}
+.cv-lgrid:has(>.cc.feat:only-child) .cc-ft .grow{display:none}
 .cc-why{min-width:0;font-size:0.7188rem;line-height:1rem;color:var(--tx);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden} /* two lines, so the why is whole */
 .cc-why .cc-n{color:var(--tx)}
 .cv-lockrow{display:flex;align-items:center;gap:0.4375rem;min-width:0;padding:0.25rem 0.5rem;border:1px solid color-mix(in srgb,var(--am) 55%,var(--ln));background:color-mix(in srgb,var(--am) 8%,var(--p));font-size:0.75rem;color:color-mix(in srgb,var(--am) 70%,var(--mu))}

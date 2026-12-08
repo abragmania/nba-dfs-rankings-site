@@ -3,8 +3,8 @@
 // near-optimal lineups, question Q90) with its count, a muted line of where he sits, a quiet line of figures, at most two lines of notes (the full note on hover or focus) and a footer of quiet
 // icons: If out, If start and the Player list's own lock and exclude (data-lock, data-excl: board.js's one click handler). A column shows its first COLUMN_TOP cards and a Show all.
 import { esc, money, logo, ICON, statusBadge } from "./board-util.js";
-import { isNum } from "./figures.js";
-import { LOCK_WORDS, NO_LOCK_WORDS, MIN_MINUTES, shareWords, sharePct } from "./cash-rank.js";
+import { isNum, valuePer1k } from "./figures.js";
+import { LOCK_WORDS, NO_LOCK_WORDS, MIN_MINUTES, shareWords, sharePct, lockNeed } from "./cash-rank.js";
 import { COLUMN_TOP } from "./cash-place.js";
 
 const f1 = (v) => (isNum(v) ? v.toFixed(1) : "—");
@@ -30,12 +30,15 @@ const ICON_OUT = SVG("M8 1.75a6.25 6.25 0 1 0 0 12.5a6.25 6.25 0 1 0 0-12.5zM3.6
 const ICON_START = SVG("M8 13V4M4.25 7.5L8 3.75l3.75 3.75M3 14.25h10");
 
 /** His figures, one quiet line: "Proj 49.5 · Min 36.0". Pure. */
-const figsHtml = (p) => `<div class="cc-figs"><span>Proj <b>${f1(p.projection)}</b></span><span>Min <b>${f1(p.minutes)}</b></span></div>`;
+const valOf = (p) => (typeof p.value === "number" ? p.value : valuePer1k(p.projection, p.salary)); // the Player list's Val (card-row.js valueOf), two decimals; never 0 when missing (G20)
+const figsHtml = (p) => `<div class="cc-figs"><span>Proj <b>${f1(p.projection)}</b></span><span>Min <b>${f1(p.minutes)}</b></span><span title="Value: projected points per $1K of salary">Val <b>${isNum(valOf(p)) ? valOf(p).toFixed(2) : "—"}</b></span></div>`;
+/** The team chip (Adam 2:03 PM 12-08): his team's logo and abbreviation. Pure. */
+export const teamChip = (p) => `<span class="cc-tm" title="${esc(p.team)}">${logo(p.team)}<b>${esc(p.team ?? "?")}</b></span>`;
 const own0 = (v) => (isNum(v) ? String(Math.round(v)) : "—");
 /** His projected ownership, one small line (Adam 12:15-12:16 PM 12-08): "Own 34% · AB 28 · TG 41", Comb% then AB% and TG% side by side. Shown only: never a factor in the cash ranks. Pure. */
 export const ownHtml = (p) => `<div class="cc-own" title="Projected ownership, shown only (never part of the cash score): Comb% ${isNum(p.proj_own) ? `${p.proj_own.toFixed(1)}%` : "none"}, AB% ${isNum(p.solo_own) ? `${p.solo_own.toFixed(1)}%` : "none"}, TG% ${isNum(p.tg_own) ? `${p.tg_own.toFixed(1)}%` : "none"}">Own <b>${own0(p.proj_own)}${isNum(p.proj_own) ? "%" : ""}</b> · AB ${own0(p.solo_own)} · TG ${own0(p.tg_own)}</div>`;
 /** Where he sits on the page, one muted line: his column and number (a lock's L tag first), his overall rank, his game and tip. Pure. */
-const metaHtml = (e, p, x) => `<div class="cc-meta">${e.lockNo ? `<b class="cc-l">L${e.lockNo}</b>` : ""}${rankHtml(e)}<span class="cc-ovr" title="#${e.r.rank} overall">#${e.r.rank}<span class="cc-ovw"> overall</span></span><span class="cc-game">${esc(p.team)} ${esc(p.oppText ?? "")}${p.tip ? ` ${esc(x.when(p.tip) ?? "")}` : ""}</span></div>`;
+const metaHtml = (e, p, x, tail = "") => `<div class="cc-meta">${e.lockNo ? `<b class="cc-l">L${e.lockNo}</b>` : ""}${rankHtml(e)}<span class="cc-ovr" title="#${e.r.rank} overall">#${e.r.rank}<span class="cc-ovw"> overall</span></span><span class="cc-game">${esc(p.oppText ?? "")}${p.tip ? ` ${esc(x.when(p.tip) ?? "")}` : ""}</span>${tail}</div>`; // his team is the team chip's (Adam 2:03 PM 12-08); tail: the count, at the line's end
 /** His name as a column card shows it, never cut (the design pass 12-08): whole up to NAME_FIT characters, else "N. Last", else his last name alone; the whole name on hover. Pure. */
 export const NAME_FIT = 17;
 export function shortName(name) {
@@ -44,8 +47,8 @@ export function shortName(name) {
   const words = s.split(" ").filter(Boolean), lastName = words.slice(1).join(" ") || s, initial = `${words[0]?.[0] ?? ""}. ${lastName}`;
   return initial.length <= NAME_FIT + 1 ? initial : lastName;
 }
-/** A lock card's one-line why: his most significant note, else that he starts and is in every near-optimal lineup. Pure. */
-export const whyWords = (notes, r, n) => (notes.length ? noteText(notes.slice(0, 1)) : `Starter in all ${n ?? r.k} near-optimal lineups`);
+/** A lock card's one-line why: his most significant note, else that he starts and how many of the near-optimal lineups he is in (issue C-6: a lock is in 90% or more, not always all). Pure. */
+export const whyWords = (notes, r, n) => (notes.length ? noteText(notes.slice(0, 1)) : `Starter in ${r.k} of ${n ?? r.k} near-optimal lineups`);
 
 /**
  * One card (the design pass, Adam 12-08: "better but not amazing"): his face leads, his name large beside it with his position, Bench and salary as chips under it, and one big number, his share,
@@ -61,11 +64,11 @@ export function cardHtml(e, notes, x) {
   const text = noteText(notes), why = x.feat ? whyWords(notes, r, x.n) : null;
   const big = `<span class="cc-score" title="Cash score: the share of tonight's near-optimal Cash lineups he is in">${sharePct(r.score)}</span>`;
   const count = `<small class="cc-of" title="${esc(corner)}">${r.score === null || x.n == null ? "…" : `${r.k}/${x.n}`}</small>`;
-  return `<article class="cc${r.lock ? " lock" : ""}${x.feat ? " feat" : ""}${lk ? " locked" : ""}${ex ? " excl" : ""}${x.moved.has(p.dk_id) ? " moved" : ""}" data-row="${id}" style="--t1:${c.t1};--t2:${c.t2}">`
-    + `<div class="cc-top">${faceHtml(p, x.head?.(p) ?? null)}<div class="cc-nm"><button class="name" data-dk-id="${id}" title="${esc(p.name)}">${esc(x.feat ? p.name : shortName(p.name))}</button>${statusBadge(p, x.inj(p.dk_id))}</div>${big}`
-    + `<div class="cc-id"><span class="pos cc-pos">${esc((p.positions ?? []).join("/") || "—")}</span>${benchChip(p)}<span class="cc-sal">${Number.isInteger(p.salary) ? money(p.salary) : "—"}</span><span class="grow"></span>${count}</div></div>`
+  return `<article class="cc${r.lock ? " lock" : ""}${x.feat ? " feat" : ""}${lk ? " locked" : ""}${ex ? " excl" : ""}${x.moved.has(p.dk_id) ? " moved" : ""}" data-row="${id}" style="--t1:${c.t1};--t2:${c.t2};--h:${r.score === null ? 0 : Math.round(r.score * 100) / 100}">`
+    + `<div class="cc-top">${faceHtml(p, x.head?.(p) ?? null)}<div class="cc-nm">${x.feat && e.lockNo ? `<b class="cc-lb" title="Lock ${e.lockNo} tonight">L${e.lockNo}</b>` : ""}<button class="name" data-dk-id="${id}" title="${esc(p.name)}">${esc(x.feat ? p.name : shortName(p.name))}</button>${statusBadge(p, x.inj(p.dk_id))}</div>${big}`
+    + `<div class="cc-id"><span class="pos cc-pos">${esc((p.positions ?? []).join("/") || "—")}</span>${teamChip(p)}${benchChip(p)}<span class="cc-sal">${Number.isInteger(p.salary) ? money(p.salary) : "—"}</span></div></div>`
     + `<div class="cc-bar" title="${esc(corner)}"><i style="width:${r.score === null ? 0 : Math.round(r.score * 1000) / 10}%"></i></div>` // his share as a bar (Adam 12:11 PM 12-08: visual help in the freed space)
-    + metaHtml(e, p, x) + figsHtml(p) + ownHtml(p)
+    + metaHtml(e, p, x, count) + figsHtml(p) + ownHtml(p)
     + (x.feat ? `<div class="cc-why" title="${esc(text || why)}">${notes.length ? noteHtml(notes[0]) : esc(why)}</div>`
       : `<div class="cc-notes">${notes.length ? `<div class="cc-nt" tabindex="0" title="${esc(text)}">${notes.map(noteHtml).join("<span class=\"cc-sep\">; </span>")}</div>` : ""}</div>`)
     + `<div class="cc-ft">${ic("out", outOn, `data-wiout="${id}"`, outOn ? "Take this what-if off" : "If out: what if he sits (his team's minutes and projections rework, a what-if only)", ICON_OUT)}${start}<span class="grow"></span>`
@@ -120,12 +123,13 @@ export function sourceLines(report, news, { site = false } = {}) {
 }
 
 const pts = (v) => (isNum(v) ? v.toFixed(1) : "—");
-/** Tonight's lock figures for the foot: how many near-optimal lineups and how many locks, and the men in every one who are not locks (a bench man, a minutes limit, past the cap of 4). Pure. */
+/** Tonight's lock figures for the foot: how many near-optimal lineups and how many locks, and the men in 90% or more of them (the lock rule's bar, issue C-6) who are not locks (a bench man, a
+ *  minutes limit, past the cap of 4). Pure. */
 export function lockTonight(res) {
   const nr = res.near, locks = res.rows.filter((r) => r.lock).length;
   if (!nr || nr.error) return "";
-  const not = res.rows.filter((r) => nr.n > 0 && r.k === nr.n && !r.lock).map((r) => `${r.p.name} (${r.parts.role !== "starter" ? "not a starter" : r.parts.limit ? "minutes limit" : `past the ${res.locks?.all?.ids?.length ?? 0} with higher projections`})`);
-  return ` Tonight: ${nr.n} near-optimal lineup${nr.n === 1 ? "" : "s"}, ${locks ? `${locks} lock${locks === 1 ? "" : "s"}` : "no locks"}.${not.length ? ` In every one but not a lock: ${not.join(", ")}.` : ""}`;
+  const not = res.rows.filter((r) => nr.n > 0 && r.k >= lockNeed(nr.n) && !r.lock).map((r) => `${r.p.name} (${r.parts.role !== "starter" ? "not a starter" : r.parts.limit ? "minutes limit" : `past the ${res.locks?.all?.ids?.length ?? 0} with higher projections`})`);
+  return ` Tonight: ${nr.n} near-optimal lineup${nr.n === 1 ? "" : "s"}, ${locks ? `${locks} lock${locks === 1 ? "" : "s"}` : "no locks"}.${not.length ? ` In 90% or more but not a lock: ${not.join(", ")}.` : ""}`;
 }
 
 /** The score's line for the foot: what the share is, tonight's bar and count, the cap, and a search that stopped short. Pure. */
