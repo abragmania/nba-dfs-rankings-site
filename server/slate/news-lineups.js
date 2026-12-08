@@ -3,7 +3,8 @@
 import fs from "../../site/shim/fs.js";
 import path from "../../site/shim/path.js";
 import { dataRoot, readSlateAsBuilt } from "./store.js";
-import { nameKey, soleNear } from "../lib/names.js";
+import { resolveIn } from "../lib/identity.js";
+import { readAliasBook } from "../lib/aliases.js";
 import { readLook } from "./lineup-look.js";
 import { warn } from "../../site/shim/log.js";
 import { throwIfCodeFault } from "../lib/bad-input.js";
@@ -39,8 +40,8 @@ export function cardContext(slate, local) {
 
 /**
  * The lineup read with DraftKings ids on the men of TwoGun's Out list who joined the pool (out-pool.js joinOutList, Adam 11-19): the read tied names to the board when it was made, and TwoGun's
- * board did not hold these men, so their rows carry no id and no claim of a source could reach them. A row with no id is tied to a pool man of its team by his exact name, then one near name
- * that is not another board man's (names.js soleNear; two near men: none). Rows that already carry an id are never changed. players: the slate's men (out_pool marks the joined ones). Returns a
+ * board did not hold these men, so their rows carry no id and no claim of a source could reach them. A row with no id is tied to a pool man of its team through the one identity resolver
+ * (server/lib/identity.js): his exact name, the alias book or a nickname spelling, then one near name that is not another board man's (two near men: none). Rows that already carry an id are never changed. players: the slate's men (out_pool marks the joined ones). Returns a
  * new read, or the argument itself when there is no joined man. Pure.
  */
 export function withPoolIds(latest, players) {
@@ -51,9 +52,10 @@ export function withPoolIds(latest, players) {
   const mates = (team) => (players ?? []).filter((p) => p?.team === team && !p.out_pool).map((p) => p.name);
   const tie = (m, team, idKey = "id") => {
     if (!m || m[idKey] != null || typeof m.name !== "string" || !byTeam.has(team)) return;
-    const cands = byTeam.get(team), exact = cands.filter((p) => nameKey(p.name) === nameKey(m.name));
-    const hit = exact.length === 1 ? exact[0] : exact.length ? null : soleNear(cands, m.name, { teammates: mates(team) })?.hit ?? null;
-    if (hit) { m[idKey] = String(hit.dk_id); m.match = exact.length ? "exact" : "near"; }
+    // the one player identity resolver (server/lib/identity.js, 12-08) over his team's pool men: his exact name, the alias book or a nickname spelling, then one near name no other board man has
+    const pool = byTeam.get(team).map((p) => ({ key: String(p.dk_id), name: p.name, team, p }));
+    const r = resolveIn(pool, { name: m.name, team }, { alias: readAliasBook().lookup.alias, rivals: mates(team), crossTeam: false });
+    if (r.key) { m[idKey] = String(r.row.p.dk_id); m.match = r.how === "near" ? "near" : "exact"; }
   };
   for (const [team, block] of Object.entries(read.teams ?? {})) {
     if (!block || typeof block !== "object") continue;

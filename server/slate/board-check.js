@@ -182,7 +182,7 @@ export const exemptLine = (u) => `${u.count} left out of ${u.check.replace(/_/g,
  * Runs the checks. slate: what /api/slate returns; overrides: that slate's overrides record (readOverrides shape); lineups: readNewsLineups' answer or null; nowMs: the clock.
  * Returns { slate, checked_at, men, checks, failures, conflicts, unchecked, exempt, *_lines, ok }. ok: nothing failed, conflicted or was left unchecked. A missing input is counted, never a throw.
  */
-export function checkBoard({ slate, overrides = null, overridesProblem = null, lineups = null, resend = null, depth = null, marksOf = null, nowMs = Date.now() }) {
+export function checkBoard({ slate, overrides = null, overridesProblem = null, lineups = null, resend = null, depth = null, marksOf = null, aliases = null, nowMs = Date.now() }) { // aliases: aliasCheck's answer (server/lib/aliases.js)
   const players = Array.isArray(slate?.players) ? slate.players : [], un = makeGroups(), ex = makeGroups(), bad = [], conflicts = [];
   const o = { proj: {}, min: {}, ...(overrides ?? {}), bump: marksOrNone(overrides, "GPP").bump }; // the board's shared rows carry GPP's thumbs (none while they cannot be read: effective-players.js mergedFor), so the check uses the same
   const known = new Map(players.map((p) => [String(p.dk_id), p.name]));
@@ -203,6 +203,11 @@ export function checkBoard({ slate, overrides = null, overridesProblem = null, l
   if (depth?.problem) un.add("depth_chart_age", `the depth charts' ages could not be read: ${depth.problem}`);
   for (const u of depth?.unreadable ?? []) un.add("depth_chart_age", `a depth chart could not be read, so its age is unknown: ${u.why}`, u.team);
   for (const a of depth?.ages ?? []) if (a.stale) un.add("depth_chart_age", a.line, a.team); // a chart older than 3 days: its injured list may be stale (depth-refresh.js); the refresh keeps tonight's teams current
+  // the player alias book (server/lib/aliases.js, 12-08; G62): a file problem, a spelling two men claim, the pull's learn step that failed, a man left in question (a match not stored, a tie)
+  if (aliases?.problem) un.add("player_aliases", aliases.problem);
+  for (const w of aliases?.conflicts ?? []) un.add("player_aliases", `a stored spelling joins nobody: ${w}`);
+  if (aliases?.learn?.problem) un.add("player_aliases", `the pull's alias step (${aliases.learn.slate ?? "a slate"}, ${aliases.learn.at ?? "time unknown"}) did not run: ${aliases.learn.problem}`);
+  for (const o of aliases?.open ?? []) un.add("player_aliases", `still in question: ${o.why ?? "a tie"}`, o.name ?? null);
   const unchecked = un.list(), exempt = ex.list();
   return { slate: slate?.slate ?? null, checked_at: new Date(nowMs).toISOString(), men: players.length, checks: CHECKS, failures: bad, conflicts, unchecked, exempt,
     failure_lines: bad.map(failureLine), conflict_lines: conflicts.map(failureLine), unchecked_lines: unchecked.map(uncheckedLine), exempt_lines: exempt.map(exemptLine), depth_lines: depth?.lines ?? [], ok: !bad.length && !unchecked.length && !conflicts.length };

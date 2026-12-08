@@ -7,9 +7,9 @@ import fs from "../../site/shim/fs.js";
 import path from "../../site/shim/path.js";
 // The stored boxes are read here, not through server/boxes/box-index.js: that file's checks import Node modules a browser cannot load, and this file rides in the public site's copy
 // (where it never reads a box: the site's table is baked).
-import { nameKey } from "../lib/names.js";
+import { nameKey, identityKey } from "../lib/names.js";
 import { dataDir } from "../../site/shim/log.js";
-import { boxSpelling } from "../boxes/box-names.js"; // the one list of names the boxes spell differently (it imports only names.js, so the site's copy can load it)
+import { boxSpelling } from "../boxes/box-names.js"; // the player alias book's other spelling (server/lib/aliases.js; its file reads go through the site's fs shim, where the book is absent and the identity key stands)
 
 export const PAST_SLATES = 8; // the earlier slates read for his usual projection
 export const USUAL_OF = 5; // his usual projection: the median of his last this-many earlier slates
@@ -32,10 +32,12 @@ const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 export function pastFigures(men, games, earlier) {
   const lines = new Map(), ids = new Map(), teamLast = new Map(); // teamLast: team -> its newest game's rows (the lead 12-03: the minutes a man Out tonight played in it are the minutes he frees)
   const usage = new Map(); // name key -> { use, min }: his usage plays and minutes over the games with all three counts (item 7)
+  const byIdent = new Map(); // "<team>|<identity key>" (names.js identityKey: a nickname or suffix spelling) -> the box name keys under it, for a man the boxes spell another way (12-08)
   for (const g of [...games].sort((a, b) => a.date.localeCompare(b.date))) {
     for (const t of new Set([...(g.teams ?? []), ...g.rows.map((r) => r.team)].filter(Boolean))) teamLast.set(t, g.rows.filter((r) => r.team === t));
     for (const r of g.rows) {
-      const k = nameKey(r.name);
+      const k = nameKey(r.name), ik = `${r.team ?? ""}|${identityKey(r.name)}`; // on his team only (the 12-03 review: a spelling never takes a namesake's games on another team)
+      byIdent.set(ik, new Set([...(byIdent.get(ik) ?? []), k]));
       if (r.bbr_id) ids.set(k, new Set([...(ids.get(k) ?? []), r.bbr_id]));
       lines.set(k, [...(lines.get(k) ?? []), r]);
       if (isNum(r.use) && isNum(r.min) && r.min > 0) { const u = usage.get(k) ?? { use: 0, min: 0 }; u.use += r.use; u.min += r.min; usage.set(k, u); }
@@ -50,7 +52,9 @@ export function pastFigures(men, games, earlier) {
   const byId = {}, shared = [], noGame = [], nameMiss = [];
   let noSlate = 0;
   for (const m of men) {
-    const k = nameKey(m.name), spelled = boxSpelling(m.name, m.team), bk = lines.has(k) || !spelled ? k : nameKey(spelled); // his name in the boxes, else their spelling of it
+    // his name in the boxes, else the book's spelling of it, else the one box name of his identity key (the resolver's exact step: Herb / Herbert), else his own
+    const k = nameKey(m.name), spelled = boxSpelling(m.name, m.team), same = [...(byIdent.get(`${m.team ?? ""}|${identityKey(m.name)}`) ?? [])];
+    const bk = lines.has(k) ? k : spelled && lines.has(nameKey(spelled)) ? nameKey(spelled) : same.length === 1 ? same[0] : k;
     const isShared = (ids.get(bk)?.size ?? 0) > 1;
     if (isShared) shared.push(m.name);
     const g = isShared ? [] : (lines.get(bk) ?? []).filter((r) => isNum(r.dk)), last3 = g.slice(-3), last5 = g.slice(-5);

@@ -5,7 +5,9 @@
 // The model: a conditional logit per slate (each man's share of the slate's 800% is a softmax of a linear score), fit by Newton's method on the multinomial log-loss with an L2 penalty
 // toward a prior (zero for the standalone model; TwoGun's own ownership, coefficient 1, for the correction model), its penalty chosen by an inner leave-one-night-out on the training
 // nights only. A man our feeds have Out at lock is predicted 0%. Every prediction is normalized to 800% with no man over 100%.
-import { nameKey, soleNear } from "../lib/names.js";
+import { nameKey } from "../lib/names.js";
+import { resolveOne } from "../lib/identity.js";
+import { readAliasBook } from "../lib/aliases.js";
 import { EXTRA_FEATURES, extraFeatures, SOLO_EXTRA, soloFeatures } from "./features.js";
 
 export const TOTAL = 800; // 8 roster slots, each 100% of lineups
@@ -114,9 +116,10 @@ export function matchOwnership(boardNames, rows) {
   const taken = new Set(rows.map((r) => nameKey(r.name)));
   for (const r of rest) {
     const cands = boardNames.map((name, i) => ({ name, i })).filter((c) => !hit[c.i]);
-    const s = soleNear(cands, r.name, { nameOf: (c) => c.name, idOf: (c) => c.i, taken: [...taken].filter((k) => k !== nameKey(r.name)) });
+    // the one identity resolver (server/lib/identity.js, 12-08): the alias book, a nickname spelling, then one near name
+    const s = resolveOne(cands, r.name, { idOf: (c) => c.i, taken: new Set([...taken].filter((k) => k !== nameKey(r.name))), alias: readAliasBook().lookup.alias });
     if (s?.hit) { actual[s.hit.i] = r.pct; hit[s.hit.i] = true; near.push({ name: r.name, board: s.hit.name }); continue; }
-    unmatched.push({ name: r.name, pct: r.pct, why: s?.ambiguous ? `more than one board man has a near name (${s.ambiguous.join(", ")})` : "not on TwoGun's board as of the pre-lock read" });
+    unmatched.push({ name: r.name, pct: r.pct, why: s?.refused ? `more than one board man has a near name (${s.refused.ambiguous.join(", ")})` : "not on TwoGun's board as of the pre-lock read" });
   }
   return { actual, exact, near, unmatched, unmatched_pct: Math.round(unmatched.reduce((a, u) => a + u.pct, 0) * 100) / 100, shared };
 }

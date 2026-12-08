@@ -274,7 +274,8 @@ async function loadFor(pathname) {
   if (m[2] === "/news-lineups") return freshLineups(slate);
   await firstPublish(slate); // the publish these files come from, read before them
   if (m[2] === "/change-log") return Promise.all([seedBaked(`slates/${slate}/slate.json`, `${DATA}/${slate}/slate.json`), freshChangeLog(slate)]); // the route answers only for a slate on the site
-  const jobs = [seedBaked(`slates/${slate}/slate.json`, `${DATA}/${slate}/slate.json`).then((t) => { rosterOf(slate, t); return rowMenOf(slate, t).then(() => t); }), seedBaked(`slates/${slate}/pull-moves.json`, `${DATA}/${slate}/pull-moves.json`), figuresOf(slate), siteOf(slate), editsOf(slate), ownFitOf(slate)];
+  const jobs = [seedBaked(`slates/${slate}/slate.json`, `${DATA}/${slate}/slate.json`).then((t) => { rosterOf(slate, t); return rowMenOf(slate, t).then(() => t); }), seedBaked(`slates/${slate}/pull-moves.json`, `${DATA}/${slate}/pull-moves.json`), figuresOf(slate), siteOf(slate), editsOf(slate), ownFitOf(slate),
+    seedBaked("league/aliases.json", "/data/players/aliases.json")]; // the player alias book (server/lib/aliases.js), so the joins here match as the app's do
   if (m[2] === undefined || m[0].startsWith("/api/board-check/")) jobs.push(freshLineups(slate)); // the board and its self-check read the lineup read (board-check.js), so it is in memory before the first board read, not only after the bar's own ask
   if (/^\/console/.test(m[2] ?? "")) jobs.push(seedBaked(`slates/${slate}/console-inputs.json`, `${DATA}/${slate}/console-inputs.json`));
   return Promise.all(jobs);

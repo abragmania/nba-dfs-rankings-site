@@ -1,0 +1,137 @@
+{
+ "schema": 1,
+ "about": "One entry per man: his Basketball-Reference id and every spelling a source has used for him (server/lib/aliases.js). Written by tools/identity_audit.mjs; open: ties left for the lead.",
+ "men": [
+  {
+   "bbr_id": "jacksgg01",
+   "names": [
+    "Gregory Jackson",
+    "GG Jackson II"
+   ],
+   "box_teams": [
+    "MEM"
+   ],
+   "how": "by hand",
+   "evidence": "checked 2026-10-29 against the 2026 and 2027 Basketball-Reference totals rows (MEM); moved from board_figures.js ALIAS and box-names.js; https://www.basketball-reference.com/players/j/jacksgg01.html (jacksgg01) read 2026-12-08: 2026-27: page MEM, ours MEM; 2025-26: page MEM, ours MEM; 2024-25: page MEM, ours MEM; position Power Forward, DraftKings SF/PF on MEM; seen on 2026-10-29-main, 2026-10-31-main, 2026-11-02-main, 2026-11-04-main, 2026-11-06-main, 2026-11-09-main, 2026-11-11-main, 2026-11-13-main, 2026-11-14-main",
+   "at": "2026-10-29"
+  },
+  {
+   "bbr_id": "hollaro01",
+   "names": [
+    "Ronald Holland II",
+    "Ron Holland"
+   ],
+   "box_teams": [
+    "DET"
+   ],
+   "how": "by hand",
+   "evidence": "DraftKings name seen on the 2026-10-30 board; id from the 2026 and 2027 totals rows (DET); moved from board_figures.js ALIAS and box-names.js; https://www.basketball-reference.com/players/h/hollaro01.html (hollaro01) read 2026-12-08: 2026-27: page DET, ours DET; 2025-26: page DET, ours DET; 2024-25: page DET, ours DET; position Small Forward, DraftKings PF on DET; seen on 2026-10-30-main, 2026-11-02-main, 2026-11-04-main, 2026-11-09-main, 2026-11-12-main, 2026-11-14-main, 2026-11-20-main, 2026-11-24-main, 2026-11-27-main, 2026-11-29-main, 2026-11-30-main, 2026-12-02-main, 2026-12-05-main",
+   "at": "2026-10-30"
+  },
+  {
+   "bbr_id": "harklej01",
+   "names": [
+    "EJ Harkless",
+    "Elijah Harkless"
+   ],
+   "box_teams": [
+    "DET"
+   ],
+   "how": "by hand",
+   "evidence": "DraftKings name seen on the 2026-10-30 board; id from the 2026 and 2027 totals rows (DET); moved from board_figures.js ALIAS and box-names.js; https://www.basketball-reference.com/players/h/harklej01.html (harklej01) read 2026-12-08: 2026-27: page DET, ours DET; 2025-26: page UTA, ours UTA; 2024-25: page UTA, ours UTA; position Shooting Guard, DraftKings PG on DET; seen on 2026-10-30-main, 2026-11-12-main, 2026-11-14-main, 2026-11-17-main, 2026-11-18-main, 2026-11-20-main, 2026-11-24-main, 2026-11-27-main, 2026-11-29-main, 2026-11-30-main, 2026-12-02-main, 2026-12-05-main",
+   "at": "2026-10-30"
+  },
+  {
+   "bbr_id": "sarral01",
+   "names": [
+    "Alexandre Sarr",
+    "Alex Sarr"
+   ],
+   "teams": [
+    "WAS"
+   ],
+   "how": "by hand",
+   "evidence": "the box spelling pair in box-names.js (WAS); id from the 2026 and 2027 totals rows; https://www.basketball-reference.com/players/s/sarral01.html (sarral01) read 2026-12-08: 2026-27: page WAS, ours WAS; 2025-26: page WAS, ours WAS; 2024-25: page WAS, ours WAS; position Center and Power Forward, DraftKings C on WAS; seen on 2026-10-30-main, 2026-11-04-main, 2026-11-06-main, 2026-11-07-main, 2026-11-09-main, 2026-11-11-main, 2026-11-12-main, 2026-11-16-main, 2026-11-18-main, 2026-11-20-main, 2026-11-22-main, 2026-11-24-main, 2026-11-30-main, 2026-12-03-main, 2026-12-06-main",
+   "at": "2026-12-03"
+  },
+  {
+   "bbr_id": "yangha01",
+   "box_teams": ["POR"],
+   "names": [
+    "Yang Hansen",
+    "Hansen Yang"
+   ],
+   "how": "by hand (the identity audit)",
+   "evidence": "the NBA injury report writes him 'Yang, Hansen' (read as Hansen Yang, POR, on the 2026-10-29 and 2026-11-04 slates); DraftKings and Basketball-Reference's boxes write Yang Hansen, POR, C, id yangha01 (23 box rows this season); the only POR man of either spelling; https://www.basketball-reference.com/players/y/yangha01.html (yangha01) read 2026-12-08: 2026-27: page POR, ours POR; 2025-26: page POR, ours POR; 2024-25: page no games, ours none; position Center, DraftKings C on POR; seen on 2026-10-29-main, 2026-11-04-main, 2026-11-16-main, 2026-11-17-main, 2026-11-19-main, 2026-11-21-main, 2026-11-23-main",
+   "at": "2026-12-08"
+  },
+  {
+   "bbr_id": "cenacch01",
+   "box_teams": ["BOS"],
+   "names": [
+    "Chris Cenac Jr.",
+    "Christopher Cenac Jr."
+   ],
+   "how": "identity audit: near, settled on his Basketball-Reference page",
+   "evidence": "https://www.basketball-reference.com/players/c/cenacch01.html (cenacch01) read 2026-12-08: 2026-27: page BOS, ours BOS; 2025-26: page no games, ours none; 2024-25: page no games, ours none; position Power Forward, DraftKings C on BOS; seen on 2026-11-04-main, 2026-11-06-main",
+   "at": "2026-12-08"
+  },
+  {
+   "bbr_id": "dortlu01",
+   "box_teams": ["ATL"],
+   "names": [
+    "Luguentz Dort",
+    "Lu Dort"
+   ],
+   "how": "identity audit: near, settled on his Basketball-Reference page",
+   "evidence": "https://www.basketball-reference.com/players/d/dortlu01.html (dortlu01) read 2026-12-08: 2026-27: page ATL, ours ATL; 2025-26: page OKC, ours OKC; 2024-25: page OKC, ours OKC; position Small Forward, Shooting Guard, and Power Forward, DraftKings SF/PF on ATL; seen on 2026-11-06-main, 2026-11-18-main, 2026-12-04-main",
+   "at": "2026-12-08"
+  },
+  {
+   "bbr_id": "joneshe01",
+   "box_teams": ["NOP"],
+   "names": [
+    "Herbert Jones",
+    "Herb Jones"
+   ],
+   "how": "identity audit: exact, settled on his Basketball-Reference page",
+   "evidence": "https://www.basketball-reference.com/players/j/joneshe01.html (joneshe01) read 2026-12-08: 2026-27: page NOP, ours NOP; 2025-26: page NOP, ours NOP; 2024-25: page NOP, ours NOP; position Small Forward and Power Forward, DraftKings SF/PF on NOP; seen on 2026-11-06-main, 2026-11-11-main, 2026-11-13-main, 2026-11-14-main, 2026-11-16-main, 2026-11-18-main, 2026-11-20-main, 2026-11-21-main, 2026-11-23-main, 2026-11-29-main, 2026-12-07-main",
+   "at": "2026-12-08"
+  },
+  {
+   "bbr_id": "johnsca02",
+   "box_teams": ["DEN"],
+   "names": [
+    "Cameron Johnson",
+    "Cam Johnson"
+   ],
+   "how": "identity audit: exact, settled on his Basketball-Reference page",
+   "evidence": "https://www.basketball-reference.com/players/j/johnsca02.html (johnsca02) read 2026-12-08: 2026-27: page DEN, ours DEN; 2025-26: page DEN, ours DEN; 2024-25: page BKN, ours BKN; position Power Forward and Small Forward, DraftKings SG/SF on DEN; seen on 2026-11-09-main, 2026-11-11-main, 2026-11-14-main, 2026-11-22-main, 2026-11-24-main, 2026-11-29-main, 2026-11-30-main, 2026-12-02-main",
+   "at": "2026-12-08"
+  },
+  {
+   "bbr_id": "claxtni01",
+   "box_teams": ["CHI"],
+   "names": [
+    "Nic Claxton",
+    "Nicolas Claxton"
+   ],
+   "how": "identity audit: exact, settled on his Basketball-Reference page",
+   "evidence": "https://www.basketball-reference.com/players/c/claxtni01.html (claxtni01) read 2026-12-08: 2026-27: page CHI, ours CHI; 2025-26: page BKN, ours BKN; 2024-25: page BKN, ours BKN; position Center, DraftKings C on CHI; seen on 2026-11-20-main, 2026-11-23-main, 2026-11-25-main",
+   "at": "2026-12-08"
+  },
+  {
+   "bbr_id": "greenja05",
+   "names": [
+    "Jalen Green"
+   ],
+   "teams": [
+    "NOP"
+   ],
+   "how": "identity audit: traded, settled on his Basketball-Reference page",
+   "evidence": "https://www.basketball-reference.com/players/g/greenja05.html (greenja05) read 2026-12-08: 2026-27: page PHX, NOP, ours PHX, NOP; 2025-26: page PHX, ours PHX; 2024-25: page HOU, ours HOU; position Shooting Guard, DraftKings PG/SG on NOP; seen on 2026-12-07-main",
+   "at": "2026-12-08"
+  }
+ ],
+ "open": []
+}

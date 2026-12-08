@@ -8,6 +8,7 @@ import { dataDir } from "./log.js";
 import { footLines } from "../site-doc.js";
 import { layerLines } from "../layers.js";
 import { checkBoard } from "../../server/slate/board-check.js";
+import { aliasCheck } from "../../server/lib/aliases.js";
 import { readOverrides } from "../../server/slate/overrides.js";
 import { readNewsLineups } from "../../server/slate/news-lineups.js";
 
@@ -41,7 +42,7 @@ export function runBoardCheck(slate, built, nowMs) {
   // What the app's check reads from the computer, baked at publish (site-src/bake-site.mjs checkPart): the depth charts' ages and refresh lines, and the minutes scoreboard line.
   const minutes = doc?.check ? { minutes_line: doc.check.minutes_line } : {};
   try {
-    const r = checkBoard({ slate: built, overrides, overridesProblem, lineups: readNewsLineups(slate), ...(doc?.check?.depth ? { depth: doc.check.depth } : {}), ...(doc?.check?.resend ? { resend: doc.check.resend } : {}), ...(doc?.check?.marks ? { marksOf: (t) => doc.check.marks[t] ?? { problem: "the publish carries no Console figure for the team" } } : {}), nowMs });
+    const r = checkBoard({ slate: built, overrides, overridesProblem, lineups: readNewsLineups(slate), ...(doc?.check?.depth ? { depth: doc.check.depth } : {}), ...(doc?.check?.resend ? { resend: doc.check.resend } : {}), ...(doc?.check?.marks ? { marksOf: (t) => doc.check.marks[t] ?? { problem: "the publish carries no Console figure for the team" } } : {}), aliases: aliasCheck(), nowMs }); // the player alias book as baked (static-api.js seeds it), as the app's check reads it
     return { ...r, exempt_lines: [...(r.exempt_lines ?? []), ...lines], ...minutes };
   } catch (e) {
     console.error("board self-check could not run", e);

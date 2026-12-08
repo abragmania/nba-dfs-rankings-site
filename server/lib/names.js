@@ -17,12 +17,43 @@ export function firstKey(name) {
   return name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 ]+/g, "").split(/\s+/).filter(Boolean)[0] ?? "";
 }
 
+/**
+ * The NBA injury report's "Last, First" as "First Last", its suffix kept after the last name wherever the report puts it: "Poole, Jordan" -> "Jordan Poole", "Udeh Jr., Ernest" and
+ * "Udeh, Jr., Ernest" -> "Ernest Udeh Jr." (the second was read as "Jr. Udeh" before 12-08, so the man matched nobody). The one copy: every reader of the report uses it.
+ */
+export function reportName(s) {
+  const parts = String(s ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+  if (parts.length < 2) return parts[0] ?? "";
+  const first = parts[parts.length - 1], last = parts.slice(0, -1).join(" ");
+  return `${first} ${last}`;
+}
+
 // The near-name rule (this project's own, moved here from tools/lineups_read.mjs): a caller tries nameKey first and uses
 // nearName only when no exact name fits, accepting a near hit only when exactly one man fits and his DK team is
 // confirmed: by the team's own roster or row (matchRoster, matchRow), or after the search, for a league-wide search
 // (findBbrId, whose caller checks his latest game's team).
-/** First names that are the same man's but not a prefix of one another and not initials (a prefix of 3+ letters, like nic/nicolas, and initials, like ej/elijah, need no entry). */
-export const NICKNAMES = Object.freeze([["mo", "mohamed"], ["mo", "mouhamed"]]);
+/**
+ * First names that are one man's under two spellings (Adam 10:10 AM 12-08: Herb / Herbert Jones, Nick / Nic): each group's first entry is the form identityKey writes, so "Herb Jones" and
+ * "Herbert Jones" share one identity key. A small explicit table, never a fuzzy rule; a pair is added only when a source is seen spelling a real man both ways (tools/identity_audit.mjs).
+ */
+export const NICKNAME_GROUPS = Object.freeze([
+  ["herbert", "herb"], ["nicolas", "nic", "nick", "nicholas"], ["mohamed", "mo", "mouhamed", "mohammed"], ["gregory", "greg"], ["ronald", "ron"],
+  ["alexandre", "alex"], ["cameron", "cam"], // initials (EJ, GG) are never here: two letters may be another man's, so they stay the near rule's, guarded (firstNear)
+].map((g) => Object.freeze(g)));
+const CANON_FIRST = new Map(NICKNAME_GROUPS.flatMap((g) => g.map((n) => [n, g[0]])));
+/** First names that are the same man's but not a prefix of one another and not initials (every pair inside a NICKNAME_GROUPS group; a prefix of 3+ letters and initials need no entry). */
+export const NICKNAMES = Object.freeze(NICKNAME_GROUPS.flatMap((g) => g.slice(1).map((n) => [n, g[0]])));
+/**
+ * The identity key (server/players/identity.js): nameKey with the first name written in its NICKNAME_GROUPS form, so a nickname spelling joins exactly ("Herb Jones" and "Herbert Jones" ->
+ * "herbertjones"). Accents, punctuation, apostrophes, case and generational suffixes are dropped as nameKey drops them. Used only to join men across sources, never as a stored key.
+ */
+export function identityKey(name) {
+  if (typeof name !== "string") return "";
+  const toks = name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 ]+/g, "").split(/\s+/).filter(Boolean);
+  while (toks.length > 1 && SUFFIX.has(toks[toks.length - 1])) toks.pop();
+  if (toks.length > 1 && CANON_FIRST.has(toks[0])) toks[0] = CANON_FIRST.get(toks[0]);
+  return toks.join("");
+}
 const PREFIX_MIN = 3;
 const INITIALS = 2;
 /**
@@ -35,7 +66,7 @@ export function firstNear(a, b) {
   const [s, l] = a.length <= b.length ? [a, b] : [b, a];
   if (s.length >= PREFIX_MIN && l.startsWith(s)) return true;
   if (s.length === INITIALS && l.length > INITIALS && l[0] === s[0]) return true;
-  return NICKNAMES.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+  return CANON_FIRST.has(a) && CANON_FIRST.get(a) === CANON_FIRST.get(b);
 }
 /** Same last name and a near first name ("Alexandre Sarr" and "Alex Sarr", "EJ Harkless" and "Elijah Harkless"). */
 export const nearName = (a, b) => lastKey(a) === lastKey(b) && firstNear(firstKey(a), firstKey(b));
