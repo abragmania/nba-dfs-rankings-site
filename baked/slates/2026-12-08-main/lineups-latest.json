@@ -1,40 +1,43 @@
 {
  "slate": "2026-12-08-main",
- "generated_at": "2026-12-08T14:48:47.991Z",
+ "generated_at": "2026-12-08T14:50:24.049Z",
  "status": "ok",
  "slate_built_from": "slates/2026-12-08-main/raw/2026-12-08T094843-0500",
  "sources": {
   "monster": {
    "url": "https://basketballmonster.com/nbalineups.aspx",
    "status": "ok",
-   "fetched_at": "2026-12-08T14:48:47.959Z",
+   "fetched_at": "2026-12-08T14:50:24.037Z",
    "saved_as": "news/lineups/pages/monster-2026-12-08T094847-0500.html.gz",
    "saved_at": "2026-12-08T14:48:47.959Z",
+   "unchanged_since": "2026-12-08T14:48:47.959Z",
    "parsed_sha": "6142084c34f0fd3f7dcb7eb1c6f6473b9e94383f1c4930a37cedade23089b8d0",
-   "sha256": "a5342c13d5ed884d62f06a93a4a48cb14def0422da68f84b18381b0175843ae7"
+   "sha256": "471e9bb7ca6dae82d1dd02c746470718d2275faf6b5b56a6bcb74445aeab2215"
   },
   "rotowire": {
    "url": "https://www.rotowire.com/basketball/nba-lineups.php",
    "status": "ok",
-   "fetched_at": "2026-12-08T14:48:45.744Z",
+   "fetched_at": "2026-12-08T14:50:22.530Z",
    "saved_as": "news/lineups/pages/rotowire-2026-12-08T094845-0500.html.gz",
    "saved_at": "2026-12-08T14:48:45.744Z",
+   "unchanged_since": "2026-12-08T14:48:45.744Z",
    "parsed_sha": "1d0eb683badd48d61623e2afc0b52ea7bed0fb6314964baac145d469d7db161d",
-   "sha256": "4ca4997c2eb14fd961d52ba5b5c8e8228dee92d26aa4aa849d8710dd6dc2af2a"
+   "sha256": "f4c6121eede535e294adbc54d5e33b0f34d97063b3fa21c824d690ab3eb6020c"
   },
   "rotogrinders": {
    "url": "https://rotogrinders.com/lineups/nba?site=draftkings",
    "status": "ok",
-   "fetched_at": "2026-12-08T14:48:45.824Z",
+   "fetched_at": "2026-12-08T14:50:22.553Z",
    "saved_as": "news/lineups/pages/rotogrinders-2026-12-08T094845-0500.html.gz",
    "saved_at": "2026-12-08T14:48:45.824Z",
+   "unchanged_since": "2026-12-08T14:48:45.824Z",
    "parsed_sha": "5c693e142b94180d458a67e68c44200b13e0d71f9241eed9a420a9caa2e403bb",
    "sha256": "40182170dcd227add8569b847d4286818c5b94ce5a70c200efbddb684e77ccc8"
   }
  },
  "monster_news": {
   "status": "ok",
-  "fetched_at": "2026-12-08T14:48:43.523Z",
+  "fetched_at": "2026-12-08T14:50:20.128Z",
   "changed_at": "2026-12-08T09:48:43-05:00",
   "saved_as": "news/bbm/2026-12-08T094843-0500.html",
   "out": [
