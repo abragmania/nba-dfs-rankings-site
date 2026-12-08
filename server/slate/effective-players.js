@@ -6,7 +6,7 @@ import { readScenarios, heldTeams } from "./scenarios.js";
 import { withInFigures } from "./out-pool.js";
 import { readOverrides, mergeOverrides } from "./overrides.js";
 import { MARK_MODES, marksOrNone, marksTrouble } from "./mode-marks.js";
-import { withModes } from "../board/mode-rows.js";
+import { withModes } from "../../mode-rows.js";
 import { fail } from "./http-helpers.js";
 import { withMainOwnership } from "../ownership/board-own.js";
 

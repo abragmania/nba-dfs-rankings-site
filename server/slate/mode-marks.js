@@ -13,7 +13,7 @@
 // damaged file, unreadable whole, as any damaged shared part is (overrides.js readOverrides). Pure apart from copyAside.
 import fs from "../../site/shim/fs.js";
 import path from "../../site/shim/path.js";
-import { BUMP_MAX_STEPS } from "../board/override-limits.js";
+import { BUMP_MAX_STEPS } from "../../override-limits.js";
 import { throwIfCodeFault } from "../lib/bad-input.js";
 
 export const MARK_MODES = Object.freeze(["Cash", "GPP"]);

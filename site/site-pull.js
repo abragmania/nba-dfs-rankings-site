@@ -10,9 +10,9 @@
 // place through its own refresh. Once a dispatch is sent, no GitHub error is called a failure: the job may be running. Pure parts tested in node.
 import { adoptFresh } from "./static-api.js";
 import { poolRowWhy, hasDkId } from "../server/slate/out-pool.js";
-import { pullLine, buildSources, etStamp, cloudState, newestDone, publishedChanges } from "../server/board/pull-now.js";
-import { officialLine } from "../server/board/official-line.js";
-import { deployOutcome, deployRunsUrl } from "../server/board/deploy-outcome.js";
+import { pullLine, buildSources, etStamp, cloudState, newestDone, publishedChanges } from "../pull-now.js";
+import { officialLine } from "../official-line.js";
+import { deployOutcome, deployRunsUrl } from "../deploy-outcome.js";
 
 export const DATA_REPO = "abragmania/NBADFSRankings";
 export const SITE_REPO = "abragmania/nba-dfs-rankings-site";
@@ -58,7 +58,7 @@ export function pickRun(runs, knownIds) {
 }
 
 // A finished run's result (runVerdict, notPublishedWhy, siteCaughtUp, runJobsNeeded, siteCloudEntries) is one copy with the app's status: server/board/cloud-run.js.
-import { runVerdict, NOT_PUBLISHED, notPublishedWhy, siteCaughtUp, runJobsNeeded, cloudEntries as siteCloudEntries } from "../server/board/cloud-run.js";
+import { runVerdict, NOT_PUBLISHED, notPublishedWhy, siteCaughtUp, runJobsNeeded, cloudEntries as siteCloudEntries } from "../cloud-run.js";
 export { runVerdict, NOT_PUBLISHED, notPublishedWhy, siteCaughtUp, runJobsNeeded, siteCloudEntries };
 
 /**

@@ -27,7 +27,7 @@ import { applyOp, uploadText, syncSpots, exportFile, slateFor } from "../lateswa
 import { buildModel } from "../lateswap/screen-model.js";
 import { readEntries } from "../lateswap/entries-csv.js";
 import { suggestShell } from "../lateswap/shell.js";
-import { topStamps } from "../board/board-util.js";
+import { topStamps } from "../../board-util.js";
 import { readNoKind, LATE } from "../lineup/no-list.js";
 
 export const MAX_UPLOAD = 4 * 1024 * 1024; // an entries file is about 50 KB; the cap is a guard

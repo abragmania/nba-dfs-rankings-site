@@ -1,5 +1,6 @@
 // Our ownership model's fit as saved (Adam 9:58 AM 12-02, "Q17 ok": our own projected ownership on the board beside TwoGun's Own %): data/cache/ownership/fit.json, written by
-// tools/ownership_fit.mjs from every night's largest contest (data/slates/<night>/standings/*-ownership.json), read by the board on each build (server/ownership/board-own.js).
+// tools/ownership_fit.mjs from every night's largest GPP contest (data/slates/<night>/standings/*-ownership.json; R29, issue O-3 12-08: contests typed gpp in
+// data/slates/contest_types.json only, a cash contest never read), read by the board on each build (server/ownership/board-own.js).
 // The file is checked here at the boundary: a fit that fails its check is a named problem, never a guess. The public site carries the same fit (site-src/bake.mjs publicFitFile),
 // without the machine's file list, so both read one model and show one number.
 import fs from "../../site/shim/fs.js";

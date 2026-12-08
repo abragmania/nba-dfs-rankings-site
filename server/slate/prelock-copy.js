@@ -6,7 +6,7 @@ import path from "../../site/shim/path.js";
 import { dataDir, warn } from "../../site/shim/log.js";
 import { writeFileAtomic } from "../../site/shim/atomic.js";
 import { throwIfCodeFault } from "../lib/bad-input.js";
-import { slateRefMs, tipMs } from "../board/board-util.js";
+import { slateRefMs, tipMs } from "../../board-util.js";
 
 /** The copy's file name beside a live file: "scenarios.json" -> "prelock-scenarios.json". */
 export const prelockName = (name) => `prelock-${name}`;

@@ -4,9 +4,9 @@
 // its own pins off. The send that follows (resend.js sendHeld: planApply + writeApply, the Console's Apply path and record) writes the record and the numbers together, puts both back if it
 // fails, and the two travel together in scenarios.json (finding 2). Each team is judged on a copy of its work, put back whole if its step throws (finding 8), so a what-if fault never stops
 // the news's own Outs. The words go to whatif-status.json once the send is through, and the pass's note carries those that changed (G62). Nothing here awaits.
-import { keyOf } from "../board/console-engine.js";
-import { buildModel } from "../board/console-model.js";
-import { teamVerdicts, feedOutsFor, fiveFor, teamTipped, putOnPins, takeOffPins, followPins } from "../board/whatif-rule.js";
+import { keyOf } from "../../console-engine.js";
+import { buildModel } from "../../console-model.js";
+import { teamVerdicts, feedOutsFor, fiveFor, teamTipped, putOnPins, takeOffPins, followPins } from "../../whatif-rule.js";
 import { readWhatifs, teamWhatifs, readStatus, writeStatus } from "./whatifs.js";
 import { readSlate } from "./store.js";
 import { buildInputs } from "../../site/shim/app-only.js";

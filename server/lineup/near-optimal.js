@@ -6,7 +6,7 @@
 import { readSettings, preparePool, startProblem, OUT_WHY, UNKNOWN_WHY } from "./optimize.js";
 import { buildContext, baseState, solve, nearCollector, isNum } from "./exact-search.js";
 import { buildBound } from "./bound.js";
-import { SLOTS, slotMask } from "../board/slots.js";
+import { SLOTS, slotMask } from "../../slots.js";
 
 /** The five base positions a cash lineup must fill (Adam 11:25 AM 12-08: each man's column is the one the lineups use him at). */
 export const BASE = Object.freeze(["PG", "SG", "SF", "PF", "C"]);

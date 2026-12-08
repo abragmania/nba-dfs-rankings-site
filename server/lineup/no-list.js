@@ -14,7 +14,7 @@ import { throwIfCodeFault } from "../lib/bad-input.js";
 import { laterThan, badBase } from "../slate/mode-file.js";
 import { refuseCrossSiteRead } from "../lib/origin.js";
 import { countLimits } from "./exposure.js";
-import { DEFAULT_COUNT } from "../board/slots.js";
+import { DEFAULT_COUNT } from "../../slots.js";
 
 export const NO_MODES = Object.freeze(["Cash", "GPP"]);
 export const LATE = "Late";

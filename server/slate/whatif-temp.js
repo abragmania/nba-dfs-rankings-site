@@ -5,7 +5,7 @@
 import { buildInputs } from "../../site/shim/app-only.js";
 import { readScenarios } from "./scenarios.js";
 import { USAGE_OFF } from "./console-route.js";
-import { checkLayer, layerOverlay, applyOverlay, changeWords } from "../board/whatif-layer.js";
+import { checkLayer, layerOverlay, applyOverlay, changeWords } from "../../whatif-layer.js";
 
 /** The one line a build made under a what-if carries in its note: "Built on a what-if, not the real board: Maxey out; Oubre starts for George." Pure. */
 export const whatifBuildLine = (words, problems = []) => `Built on a what-if, not the real board: ${words.join("; ")}.${problems.length ? ` Not worked: ${problems.join("; ")}.` : ""}`;

@@ -86,6 +86,32 @@ export function soloFeatures(men, absent = null) {
   });
 }
 
+/**
+ * AB%'s team inputs (issue O-2, Adam's yes 2:17 PM 12-08, on a scout's held-out test of 12:49 PM 12-08), all from our own board (no TwoGun figure), in teamFeatures' order: the game's
+ * spread (how close the game is, either side, against the slate's average game, in tens of points), his team's share of the slate's projected points (times the teams playing, so 1 is an average team on any slate
+ * size), and how bunched his team's value is in its best one and best two men (their share of the team's summed value, points per $1K).
+ */
+export const TEAM_FEATURES = Object.freeze(["game_spread", "team_share", "team_top1", "team_top2"]);
+
+/**
+ * Each man's TEAM_FEATURES row (Out men: null). men: [{ team, salary, proj, out, team_spread (his team's line; null unknown) }]; the team figures are over the men playing. The game's
+ * spread is read against the slate's mean of the known ones (as featureRow reads implied points), so 0 is the slate's average game: code review 12-08 (G20, unknown is never zero), a
+ * spread unknown reads 0, the slate's average, never a pick'em (callers count those men: spreadUnknown). A team whose men project nothing reads 0 share and 0 bunching. Pure.
+ */
+export function teamFeatures(men) {
+  const live = men.filter((m) => !m.out), total = live.reduce((a, m) => a + Math.max(0, m.proj), 0), teams = new Map();
+  const known = live.filter((m) => isNum(m.team_spread)).map((m) => Math.abs(m.team_spread)), spreadMean = known.length ? known.reduce((a, b) => a + b, 0) / known.length : 0;
+  for (const m of live) teams.set(m.team, [...(teams.get(m.team) ?? []), m]);
+  const by = new Map([...teams].map(([t, tm]) => {
+    const pts = tm.reduce((a, m) => a + Math.max(0, m.proj), 0), vals = tm.map((m) => Math.max(0, m.proj) / (m.salary / 1000)).sort((a, b) => b - a), sum = vals.reduce((a, b) => a + b, 0);
+    return [t, [total > 0 ? (pts / total) * teams.size : 0, sum > 0 ? vals[0] / sum : 0, sum > 0 ? (vals[0] + (vals[1] ?? 0)) / sum : 0]];
+  }));
+  return men.map((m) => (m.out ? null : [isNum(m.team_spread) ? (Math.abs(m.team_spread) - spreadMean) / 10 : 0, ...by.get(m.team)]));
+}
+
+/** The men playing whose game's spread is unknown (teamFeatures reads them at the slate's average): their names. men: as teamFeatures'. Pure. */
+export const spreadUnknown = (men) => men.filter((m) => !m.out && !isNum(m.team_spread)).map((m) => m.name);
+
 /** Each value's rank among vals, 1 the highest (ties share the better rank). Pure. */
 function rankOf(vals) {
   const sorted = [...vals].sort((a, b) => b - a), first = new Map();

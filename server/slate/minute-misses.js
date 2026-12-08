@@ -1,7 +1,7 @@
 // The applied-minutes check, pure: shared by the app's pull comparison (pull-moves.js) and the public site's stand-in for it
 // (site-src/shim/pull-moves.js), so both warn on the same teams in the same words. There is no team total to reach (Adam, 11-06): the
 // check asks only whether a pull newer than his Apply moved what TwoGun had under a man whose applied number is still on the board.
-import { isNum } from "../board/figures.js";
+import { isNum } from "../../figures.js";
 
 /** Under this many minutes, a change in TwoGun's figure is rounding, not a move. A working value. */
 export const BASE_MOVE = 0.05;

@@ -16,7 +16,7 @@ import { readScenarios, writeScenarios, checkTeamBody } from "./scenarios.js";
 import { planApply, applyRecord, reverseChanges, checkKeys, checkTeams, sourceRefusal } from "./console-apply.js";
 import { readOverrides, writeOverrides, applyChanges, mergeOverrides } from "./overrides.js";
 import { basePlayers } from "./base-players.js";
-import { recordSig } from "../board/console-model.js";
+import { recordSig } from "../../console-model.js";
 
 export const USAGE_OFF = { state: "off", message: "The usage table is not connected on this server." };
 

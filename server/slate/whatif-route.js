@@ -10,7 +10,7 @@
 import { refuseCrossSiteRead } from "../lib/origin.js";
 import { error } from "../../site/shim/log.js";
 import { SLATE_NAME } from "./store.js";
-import { isPlain } from "../board/figures.js";
+import { isPlain } from "../../figures.js";
 import { readWhatifs, writeWhatifs, readStatus, checkSave, putWhatif, armWhatif, dropWhatif } from "./whatifs.js";
 import { armAndSend } from "./whatif-arm.js";
 

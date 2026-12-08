@@ -7,10 +7,10 @@ import { dataDir } from "../../site/shim/log.js";
 import { writeFileAtomic } from "../../site/shim/atomic.js";
 import { BadInputError } from "../lib/bad-input.js";
 import { keepSlatePrelock } from "./prelock-copy.js";
-import { PIN_MAX, SHARE_MAX, COMBO_MAX } from "../board/override-limits.js";
-import { EMPTY_RECORD, isNum, isPlain } from "../board/figures.js";
-import { FLIP_ROLES, STARTERS } from "../board/console-roles.js";
-import { badTypedStamp } from "../board/typed-aside.js";
+import { PIN_MAX, SHARE_MAX, COMBO_MAX } from "../../override-limits.js";
+import { EMPTY_RECORD, isNum, isPlain } from "../../figures.js";
+import { FLIP_ROLES, STARTERS } from "../../console-roles.js";
+import { badTypedStamp } from "../../typed-aside.js";
 
 export const SCENARIOS_SCHEMA = 1;
 const MAX_SAVED_SCENARIOS = 40;

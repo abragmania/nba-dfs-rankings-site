@@ -11,7 +11,7 @@
 //  5. team_240: each team's playing minutes, as shown, add to TEAM_MINUTES within TEAM_TOL. A team off only by his own marks (the Console's "Without your marks" total is within TEAM_TOL) is exempt, named with what they add (Adam 10:16 AM 12-04); marksOf supplies it (board-check-marks.js).
 //  The role checks of 12-02 (bench_above_starter, start_cap, role_floor) went with the tier engine and rule R15 (retired 12-04, the minutes rebuild: the predictor plus RULES.md R20-R24 set no role
 //  floor or bench order), so nothing of the plan is judged against them.
-import { isNum, round2 } from "../board/figures.js";
+import { isNum, round2 } from "../../figures.js";
 import { effectiveProjection, PROJ_TOL, MIN_TOL } from "./overrides.js";
 import { marksOrNone } from "./mode-marks.js";
 import { checkHiddenByLowerSource } from "./board-check-sources.js";

@@ -1,6 +1,6 @@
 // The one check of a slate's minutes-edits file (data/slates/<slate>/minutes-edits.json), shared by the Minutes page's store (minutes/store.js) and the reader of his In and Out calls
 // (slate/out-pool.js, which is on the public site where server/minutes is not). Pure.
-import { isNum, isPlain } from "../board/figures.js";
+import { isNum, isPlain } from "../../figures.js";
 
 export const MIN_MAX = 48;
 export const RATE_MAX = 3;

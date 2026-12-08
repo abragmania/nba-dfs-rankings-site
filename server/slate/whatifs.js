@@ -9,11 +9,11 @@ import path from "../../site/shim/path.js";
 import { dataDir, warn } from "../../site/shim/log.js";
 import { writeFileAtomic } from "../../site/shim/atomic.js";
 import { BadInputError } from "../lib/bad-input.js";
-import { isNum, isPlain } from "../board/figures.js";
-import { PIN_MAX } from "../board/override-limits.js";
-import { badTypedStamp } from "../board/typed-aside.js";
-import { EDIT_KINDS, MAX_SITTERS, whatifId } from "../board/whatif-model.js";
-import { ARM_STATES } from "../board/whatif-rule.js";
+import { isNum, isPlain } from "../../figures.js";
+import { PIN_MAX } from "../../override-limits.js";
+import { badTypedStamp } from "../../typed-aside.js";
+import { EDIT_KINDS, MAX_SITTERS, whatifId } from "../../whatif-model.js";
+import { ARM_STATES } from "../../whatif-rule.js";
 
 export const WHATIFS_SCHEMA = 1;
 const MAX_PER_TEAM = 20;

@@ -1,10 +1,10 @@
 // Entries and spots checked against the slate and a passed-in now (entries late swap). Pure: no DOM, no fs, no clock.
 // An entry's uploaded lineup is what DraftKings holds, so it, not the spot's edited lineup, says which men are frozen and where.
-import { SLOTS, checkLineup } from "../board/slots.js";
-import { slateRefMs, startedSplit, pinsOf } from "../board/lateswap.js";
+import { SLOTS, checkLineup } from "../../slots.js";
+import { slateRefMs, startedSplit, pinsOf } from "../../lateswap.js";
 import { lineupOf, spotEntries, modeFromName } from "./maps.js";
 import { departedFrom } from "./salary-table.js";
-import { outFor } from "../board/figures.js";
+import { outFor } from "../../figures.js";
 import { manFor } from "./board-excludes.js";
 
 /**

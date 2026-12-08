@@ -16,9 +16,9 @@ import { readScenarios, writeScenarios, heldTeams } from "./scenarios.js";
 import { readOverrides } from "./overrides.js";
 import { planApply, applyRecord, checkKeys, sourceRefusal } from "./console-apply.js";
 import { writeApply } from "./console-route.js";
-import { buildModel, recordOf, canonRecord } from "../board/console-model.js";
-import { keyOf } from "../board/console-engine.js";
-import { EMPTY_RECORD } from "../board/figures.js";
+import { buildModel, recordOf, canonRecord } from "../../console-model.js";
+import { keyOf } from "../../console-engine.js";
+import { EMPTY_RECORD } from "../../figures.js";
 import { withOurProjection } from "../../site/shim/app-only.js";
 import { basePlayers } from "./base-players.js";
 

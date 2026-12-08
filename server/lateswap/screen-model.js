@@ -1,9 +1,9 @@
 // What the Late swap screen draws (entries late swap), assembled from the engine's own views. Pure: no DOM, no fs, no clock (nowMs is
 // passed in). Nothing here decides anything: spotView, entryRows, movesBetween and the two exports say what is changed, held and
 // left out; this only shapes their answers, with each man's figures, for the page.
-import { SLOTS } from "../board/slots.js";
-import { tipMs } from "../board/board-util.js";
-import { slateRefMs } from "../board/lateswap.js";
+import { SLOTS } from "../../slots.js";
+import { tipMs } from "../../board-util.js";
+import { slateRefMs } from "../../lateswap.js";
 import { sameLineup, spotNames, spotEntries, lineupOf } from "./maps.js";
 import { contextFor, spotView, entryRows, movesBetween, nameOf, slotsDiffering, isBoardOut } from "./entry-state.js";
 import { exportChanged, exportAll } from "./export.js";

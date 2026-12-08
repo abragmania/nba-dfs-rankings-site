@@ -1,7 +1,7 @@
 // Re-optimizing by lineup (entries late swap, Adam 11-18): the best few fills for one spot's lineup around its started men, and the pick of
 // one of them, which replaces that lineup in every spot holding it; and re-optimizing chosen spots with no removal needed, with a Min % for
 // men who must now be in many entries. Pure: no DOM, no fs; the only clock is the Min % planning's time guard, passed in (clock).
-import { SLOTS } from "../board/slots.js";
+import { SLOTS } from "../../slots.js";
 import { lineupOf, spotEntries, spotNames, sameLineup, unusableIn, modeFromName } from "./maps.js";
 import { contextFor, nameOf, spotBlocks, movesBetween, frozenWhy, frozenProblems, lineupProblems, holdsMen, notAddableWhy, outAlert, spotPins, isBoardOut } from "./entry-state.js";
 import { refused, keptFill, runFill, menKey, readGames, readKeep, assignLineup, readScope, readLimits, atLimit, overMax, noteOverMax, maxNotes, refill, flagged, moved, confirmFirst, holds, fillScore } from "./actions.js";

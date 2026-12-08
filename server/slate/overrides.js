@@ -20,8 +20,8 @@ import { dataDir } from "../../site/shim/log.js";
 import { writeFileAtomic } from "../../site/shim/atomic.js";
 import { BadInputError } from "../lib/bad-input.js";
 import { keepSlatePrelock } from "./prelock-copy.js";
-import { BUMP_STEP_PCT, BUMP_MAX_STEPS, PROJ_MAX, OWN_MAX } from "../board/override-limits.js";
-import { isNum, isPlain, round2, projAside, outFor } from "../board/figures.js";
+import { BUMP_STEP_PCT, BUMP_MAX_STEPS, PROJ_MAX, OWN_MAX } from "../../override-limits.js";
+import { isNum, isPlain, round2, projAside, outFor } from "../../figures.js";
 import { MARK_MODES, badModes, readModes, modesFile, copyModes, marksOf, marksOrNone, marksHolder } from "./mode-marks.js";
 
 // Thumbs (bump) and stars are kept per mode, the rest shared (Adam 1:24 PM 11-20; mode-marks.js holds the shape, the carry-over and the

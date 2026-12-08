@@ -1,6 +1,6 @@
 // A slate's lock and tips, and the one tip rule (Adam 11-18: each team takes late news until its own game tips). Pure, and under server/ so the site's browser modules (server/slate/resend.js)
 // load it as it is; tools/board_day.mjs re-exports it for the tools.
-import { tipMs, slateRefMs } from "../board/board-util.js";
+import { tipMs, slateRefMs } from "../../board-util.js";
 
 /** A parsed slate.json's lock and latest game tip in milliseconds, each null on its own when unreadable (a lock with no tips keeps the lock). Pure. */
 export function slateTimes(slate, refMs) {

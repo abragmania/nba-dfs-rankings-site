@@ -8,10 +8,10 @@ import { readAliasBook } from "../lib/aliases.js";
 import { readLook } from "./lineup-look.js";
 import { warn } from "../../site/shim/log.js";
 import { throwIfCodeFault } from "../lib/bad-input.js";
-import { withCardStatus } from "../board/news-claims.js";
+import { withCardStatus } from "../../news-claims.js";
 import { readOverrides, hisNumbers } from "./overrides.js";
 import { readScenarios, heldTeams } from "./scenarios.js";
-import { keyOf, outsOf } from "../board/console-engine.js";
+import { keyOf, outsOf } from "../../console-engine.js";
 
 /**
  * What the card-status step needs besides the read: the slate's men with TwoGun's status and when it last changed, and the men he typed a number on (a Doubtful card never zeroes them).

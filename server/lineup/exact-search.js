@@ -2,9 +2,9 @@
 // branch and bound itself. Split from optimize.js (global rule: a file over 600 lines is split); the bodies are optimize.js's, unchanged.
 // Pure (no file or network access) and browser-safe: the public site runs it (site-src/opt-worker.js). Cash and GPP both maximize total projection; the
 // feed's ceiling is never read (optimizer standard A21); a man missing a figure never reaches the pool, so none is scored as zero (RULES R1).
-import { SLOTS, slotMask, pinnedMask } from "../board/slots.js";
+import { SLOTS, slotMask, pinnedMask } from "../../slots.js";
 import { EPS, BOUND_SLACK, WIDTH, SLOT_BITS, REACH_MAX, extendReach } from "./bound.js";
-import { ruleTables, ruleCounts, ruleMet, ruleReachable } from "../board/own-rules.js";
+import { ruleTables, ruleCounts, ruleMet, ruleReachable } from "../../own-rules.js";
 
 const N = SLOTS.length;
 /** Shared with optimize.js, which imports them from here (one copy of each helper). */

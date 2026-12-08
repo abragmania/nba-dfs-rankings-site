@@ -5,7 +5,7 @@
 // optimal-lineup share, spend step and range guard, 12-02 to 12-05) is gone. Pure.
 import { SOLO_FEATURES } from "./model-core.js";
 import { PAST_FEATURES } from "./features.js";
-import { outFor } from "../board/figures.js";
+import { outFor } from "../../figures.js";
 import { soloOut } from "./solo-live.js";
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);

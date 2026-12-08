@@ -50,20 +50,26 @@ function layMan(p, m) {
 export const twogunMan = (p, why) => ({ ...p, ours: { minutes: null, rate: null, projection: null, value: null, missing: why }, our_rate: { prior_seasons: [], season_minutes: null, why }, ...ROLE_BLANK, proj_source: "twogun", ours_changed: true }); // ours_changed: overrides.js staleSendOf sets a send's numbers for him aside
 
 /**
- * The slate's players with our figures laid on, and the men shown with TwoGun's numbers instead. Every TwoGun field comes from the slate row in hand. When the slate is not the pull the read
- * was made on, a man's figures stand only if his status and TwoGun minutes are unchanged since that pull; a man who changed, or who was not on that board, shows TwoGun's current numbers, marked.
- * The pull counts as the same only when both sides name one. Returns { players, twogun: [{ id, why, kind: "changed" | "new" }] }. Pure.
+ * A man added to the slate after our figures were made (issue S-1, Adam's yes 12:11 PM 12-08): blank (no projection, no minutes, no value, whether he plays not known, so no build takes him)
+ * with the short reason on his row, until our own figures for him arrive; TwoGun's numbers stay only in their own tg_ fields, never in place of ours. Pure.
+ */
+export const addedMan = (p, source, why) => ({ ...missingMan(p, source, why), minutes: null, tg_minutes: p.minutes ?? null, tg_value: p.value ?? null });
+
+/**
+ * The slate's players with our figures laid on, and the men shown otherwise. Every TwoGun field comes from the slate row in hand. When the slate is not the pull the read was made on, a man's
+ * figures stand only if his status and TwoGun minutes are unchanged since that pull; a man who changed shows TwoGun's current numbers, marked; a man who was not on that board is blank until
+ * our figures for him arrive (addedMan, S-1). The pull counts as the same only when both sides name one. Returns { players, twogun: [{ id, why, kind: "changed" }], added: [{ id, why }] }. Pure.
  */
 export function layOurs(slateData, ours) {
-  const pull = pullOf(slateData), samePull = pull !== null && (ours.pull ?? null) === pull, twogun = [];
+  const pull = pullOf(slateData), samePull = pull !== null && (ours.pull ?? null) === pull, twogun = [], added = [];
   const gone = `he is not in the desktop read of our figures${ours.as_of ? ` made ${ours.as_of}` : ""}`;
   const players = (slateData.players ?? []).map((p) => {
     const id = String(p.dk_id), m = ours.men?.[id];
     if (!m) {
       if (samePull) return missingMan(p, ours.proj_source, gone);
-      const why = `he was not on the board at the ${ours.pull ?? "unnamed"} pull our figures were made on, so TwoGun's current numbers are shown`;
-      twogun.push({ id, why, kind: "new" });
-      return twogunMan(p, why);
+      const why = `added to the slate after our figures (the ${ours.pull ?? "unnamed"} pull); blank until ours arrive`;
+      added.push({ id, why });
+      return addedMan(p, ours.proj_source, why);
     }
     if (!samePull) {
       const b = ours.base?.[id];
@@ -75,7 +81,7 @@ export function layOurs(slateData, ours) {
     }
     return layMan(p, m);
   });
-  return { players, twogun };
+  return { players, twogun, added };
 }
 
 /**

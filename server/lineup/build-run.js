@@ -4,7 +4,7 @@
 // being searched at that moment never reached the job, so it is dropped, never returned partly built.
 import { Worker } from "../../site/shim/worker-threads.js";
 import { readExposure, limitMisses } from "./exposure.js";
-import { DEFAULT_COUNT } from "../board/slots.js";
+import { DEFAULT_COUNT } from "../../slots.js";
 import { NO_STEP_LIMIT } from "./optimize.js";
 
 /** The one hard limit on a build: a safety net for a search that would never end, not a limit a real build should meet. */

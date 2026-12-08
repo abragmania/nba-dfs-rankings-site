@@ -9,7 +9,7 @@ import fs from "../../site/shim/fs.js";
 import path from "../../site/shim/path.js";
 import { dataDir, warn } from "../../site/shim/log.js";
 import { throwIfCodeFault } from "../lib/bad-input.js";
-import { isNum } from "../board/figures.js";
+import { isNum } from "../../figures.js";
 
 export const OWN_MINUTES_FORMAT = "nba-own-minutes/4"; // 4 (11-25): each man's figure is the minutes blend, with each model's figure (models, blend_used); a format-3 record (the engine alone) still reads
 export const READ_FORMATS = ["nba-own-minutes/3", OWN_MINUTES_FORMAT]; // the one list of formats read (tools/own_minutes.mjs, tools/scorecard_expected.mjs)

@@ -3,15 +3,15 @@
 // scope, { spot, entryIds, status: "changed" | "unchanged" | "flagged" | "confirm", reason, amber, moves, proven, notes, duplicate, alert }. amber means no legal
 // fill came back, a lineup assigned to the spot disagrees with a started man (his exact slot always wins), or the spot is blocked: its
 // entries disagree on a started man, or one holds a man or slot that cannot be read. A flagged spot is left as it was. error (a sentence) means the action could not start and nothing changed.
-import { SLOTS } from "../board/slots.js";
-import { MAX_SPOTS } from "../board/spot-name.js";
-import { leftOut } from "../board/lateswap.js";
+import { SLOTS } from "../../slots.js";
+import { MAX_SPOTS } from "../../spot-name.js";
+import { leftOut } from "../../lateswap.js";
 import { optimize } from "../lineup/optimize.js";
 import { readExposure, countLimits } from "../lineup/exposure.js";
 import { lineupOf, spotEntries, spotNames, sameLineup, cleanName, unusableIn, modeFromName } from "./maps.js";
 import { contextFor, nameOf, frozenWhy, notAddableWhy, holdsMen, spotBlocks, spotPins, lineupProblems, partLineupProblems, frozenProblems, movesBetween, outAlert, isBoardOut } from "./entry-state.js";
 import { excludedOk, excludedFor, spotModeOf, manFor, marksGap } from "./board-excludes.js";
-import { inMode } from "../board/mode-rows.js";
+import { inMode } from "../../mode-rows.js";
 
 export const refused = (state, error) => ({ state, outcomes: [], error });
 const idsOf = (state, spot) => spotEntries(state, spot).map((e) => e.entryId);

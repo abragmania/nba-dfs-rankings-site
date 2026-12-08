@@ -5,13 +5,13 @@
 // The projection is the effective one the server passes in (Adam's typed number or bump, server/slate/overrides.js). The
 // feed's ceiling is never read: a lineup carries no ceiling total and a man with none is never skipped for it (optimizer
 // standard A21). A man missing a figure the run needs is skipped and never scored as zero (RULES R1).
-import { SLOTS, SALARY_CAP, DEFAULT_COUNT, MAX_COUNT, assign, arrangeForLateSwap, checkLineup, isSalary } from "../board/slots.js";
+import { SLOTS, SALARY_CAP, DEFAULT_COUNT, MAX_COUNT, assign, arrangeForLateSwap, checkLineup, isSalary } from "../../slots.js";
 import { EPS, buildBound } from "./bound.js";
 import { readExposure, countLimits, limitStart, buildLimited } from "./exposure.js";
 import { fastLineup, checkFastLineup, jitter, seededRandom } from "./fast-search.js";
 import { isNum, byIdOrder, buildContext, baseState, canFinish, solve } from "./exact-search.js"; // the exact search, split out (global rule: files over 600 lines)
-import { outFor, OUT_WHY, UNKNOWN_WHY } from "../board/figures.js";
-import { readOwnRules, ruleCounts, ruleMet, ruleWords, noFigureNote, liftForHeld } from "../board/own-rules.js";
+import { outFor, OUT_WHY, UNKNOWN_WHY } from "../../figures.js";
+import { readOwnRules, ruleCounts, ruleMet, ruleWords, noFigureNote, liftForHeld } from "../../own-rules.js";
 
 const N = SLOTS.length;
 /** The reasons a man not playing, or whose playing is not known, is in the skipped list: one copy in board/figures.js, which the page's skipped words read too (card-row.js skippedWords). */

@@ -2,7 +2,7 @@
 // Cash and GPP keep fully separate locks and excludes). One re-fill can cover spots of both modes, so each spot honours only its own
 // mode's excludes: a GPP exclude never keeps a man out of a Cash spot, nor the reverse. Pure; one copy for the screen and the engine.
 import { modeFromName } from "./maps.js";
-import { inMode } from "../board/mode-rows.js";
+import { inMode } from "../../mode-rows.js";
 
 export const LS_MODES = Object.freeze(["Cash", "GPP"]);
 const isIds = (a) => Array.isArray(a) && a.every((id) => typeof id === "string");

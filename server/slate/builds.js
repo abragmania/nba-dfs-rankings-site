@@ -15,10 +15,10 @@ import fs from "../../site/shim/fs.js";
 import path from "../../site/shim/path.js";
 import { dataRoot } from "./store.js";
 import { writeFileAtomic } from "../../site/shim/atomic.js";
-import { SLOTS, MAX_COUNT } from "../board/slots.js";
+import { SLOTS, MAX_COUNT } from "../../slots.js";
 import * as log from "../../site/shim/log.js";
 
-import { ROW_KEYS, KEEP_BUILDS, keepRecent, noNamesOk, noOf, NO_NAMES_RULE } from "../board/recent-builds.js";
+import { ROW_KEYS, KEEP_BUILDS, keepRecent, noNamesOk, noOf, NO_NAMES_RULE } from "../../recent-builds.js";
 
 export { KEEP_BUILDS };
 export const MAX_LINEUPS_PER_BUILD = MAX_COUNT;

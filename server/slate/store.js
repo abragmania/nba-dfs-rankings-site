@@ -5,15 +5,15 @@ import path from "../../site/shim/path.js";
 import { dataDir } from "../../site/shim/log.js";
 import { writeFileAtomic } from "../../site/shim/atomic.js";
 import { BadInputError, asBadInput } from "../lib/bad-input.js";
-import { SLOTS, checkLineup, setKey, arrangeForLateSwap } from "../board/slots.js";
-import { slateRefMs } from "../board/board-util.js";
-import { noNamesOk, noOf, NO_NAMES_RULE } from "../board/recent-builds.js";
+import { SLOTS, checkLineup, setKey, arrangeForLateSwap } from "../../slots.js";
+import { slateRefMs } from "../../board-util.js";
+import { noNamesOk, noOf, NO_NAMES_RULE } from "../../recent-builds.js";
 import { applyHis, joinRowMen, statusFree, outNames } from "./out-pool.js";
 import { MODES as SPLIT_MODES, readModeFile, saveModeFile, modeTrouble, badBase } from "./mode-file.js";
 
 export const SLATE_NAME = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+$/;
-export { MAX_LOCKED } from "../board/merge-saves.js"; // one copy: the page caps a merged save with it too
-import { MAX_LOCKED } from "../board/merge-saves.js";
+export { MAX_LOCKED } from "../../merge-saves.js"; // one copy: the page caps a merged save with it too
+import { MAX_LOCKED } from "../../merge-saves.js";
 
 export const dataRoot = dataDir;
 

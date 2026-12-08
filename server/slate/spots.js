@@ -12,8 +12,8 @@ import fs from "../../site/shim/fs.js";
 import path from "../../site/shim/path.js";
 import { dataRoot, hiddenIdAliases } from "./store.js";
 import { writeFileAtomic } from "../../site/shim/atomic.js";
-import { SLOTS } from "../board/slots.js";
-import { cleanSpotName, SPOT_NAME_MAX, MAX_SPOTS, MAX_TOTAL_SPOTS, hasRoomFor, isCashSpot } from "../board/spot-name.js";
+import { SLOTS } from "../../slots.js";
+import { cleanSpotName, SPOT_NAME_MAX, MAX_SPOTS, MAX_TOTAL_SPOTS, hasRoomFor, isCashSpot } from "../../spot-name.js";
 
 export { cleanSpotName, SPOT_NAME_MAX, MAX_SPOTS, MAX_TOTAL_SPOTS };
 const EMPTY = { lineup_id: null, slots: null, assigned_at: null };

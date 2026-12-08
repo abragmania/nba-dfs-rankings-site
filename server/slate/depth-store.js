@@ -8,8 +8,8 @@ import path from "../../site/shim/path.js";
 import { dataDir } from "../../site/shim/log.js";
 import { writeFileAtomic } from "../../site/shim/atomic.js";
 import { refuseCrossSiteRead, refuseNonJsonPost } from "../lib/origin.js";
-import { badChart } from "../board/depth-chart.js";
-import { slateRefMs, tipMs } from "../board/board-util.js";
+import { badChart } from "../../depth-chart.js";
+import { slateRefMs, tipMs } from "../../board-util.js";
 import { BadInputError, badInputOnly, outsideOnly } from "../lib/bad-input.js";
 
 const TEAM = /^[A-Z]{2,4}$/;

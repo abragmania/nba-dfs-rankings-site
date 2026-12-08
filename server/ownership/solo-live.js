@@ -5,11 +5,11 @@
 // ownership, projection, minutes, starter flag, Out list or game line of his (Adam 12-05, item 2; no starter flag of any source since item 3). A man playing with no projection of
 // ours is not modelled and named at the foot (G62). The optimizer reads Comb%, the plain average of this column and TG% (Adam 3:11 PM 12-05, live.js combOwn). Pure.
 import { prepareNight, predictModel, TOTAL, CAP } from "./model-core.js";
-import { absentOf, lineOf } from "./features.js";
+import { absentOf, lineOf, spreadUnknown } from "./features.js";
 import { pastRow } from "./past.js";
 import { shareKey } from "./opt-share.js";
 import { constrainOwnership, SOLO_TILT } from "./constrain.js";
-import { outFor } from "../board/figures.js";
+import { outFor } from "../../figures.js";
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -77,7 +77,9 @@ export function applySolo(players, games, solo, { share = null, past = null, spe
       avg_dk: h.avg_dk, last_dk: h.last_dk, last3_dk: h.last3_dk, last5_dk: h.last5_dk, positions: p.positions ?? null, roster_positions: p.roster_positions,
       opt_share: !out && useShare ? share.byId.get(String(p.dk_id)) ?? 0 : null, out };
   };
-  const night = prepareNight({ night: "live", games: games.length, actual: [], absent, men: [...modelled.map((r) => row(r.p, false)), ...rows.filter((r) => r.out).map((r) => row(r.p, true))] }, { features: model.features });
+  const nightMen = [...modelled.map((r) => row(r.p, false)), ...rows.filter((r) => r.out).map((r) => row(r.p, true))];
+  const night = prepareNight({ night: "live", games: games.length, actual: [], absent, men: nightMen }, { features: model.features });
+  counts.no_spread = model.features.includes("game_spread") ? spreadUnknown(nightMen) : []; // code review 12-08 (G20): read at the slate's average spread, named at the foot
   const pred = predictModel({ ...model, useTg: false }, night);
   // the lineup-math step (constrain.js) every night: no range guard for AB% (Adam 1:23-1:38 PM 12-05, item 6), its salary tilt by log salary (Adam 2:43 PM 12-05)
   const keptMen = rows.map((r) => ({ salary: r.p.salary, positions: r.p.positions, roster_positions: r.p.roster_positions, out: r.out || r.miss.length > 0 })), at = new Map(modelled.map((r, k) => [r, pred[k]]));
@@ -100,7 +102,9 @@ export function soloFoot(result, solo, problem = null) {
   const parts = [];
   if (result.lacking?.length) parts.push(`${men(result.lacking.length)} playing with no AB% (${Object.entries(result.lacking_why).map(([w, n]) => `${w} ${n}`).join(", ")}: ${result.lacking.slice(0, 8).join(", ")}${result.lacking.length > 8 ? ` and ${result.lacking.length - 8} more` : ""})`);
   // only while the model reads a game line (model-core.js SOLO_SHIPPED carries the game group since e90a203b 12-04, Adam 10:27 AM 12-04; the earlier 15-night gate is gone)
-  if (result.no_line?.length && solo.features?.includes("game_total")) parts.push(`no ESPN line for ${result.no_line.join(", ")}, so those games read no game line`);
+  if (result.no_line?.length && (solo.features?.includes("game_total") || solo.features?.includes("game_spread"))) parts.push(`no ESPN line for ${result.no_line.join(", ")}, so those games read no game line`);
+  // code review 12-08 (G20): the men whose game has no spread, read at the slate's average spread, whatever else the model reads
+  if (result.no_spread?.length) parts.push(`${men(result.no_spread.length)} with no game spread, read at the slate's average spread (${result.no_spread.slice(0, 8).join(", ")}${result.no_spread.length > 8 ? ` and ${result.no_spread.length - 8} more` : ""})`);
   if (result.share_needed && !result.share_used) parts.push("the optimal-lineup share on our projection is not worked out for this board yet, so this read uses our model without it");
   if (result.constraint && !result.constraint.settled) parts.push(`the lineup-math step could not settle (${result.constraint.why ?? "its bounds could not all be met"})`);
   if (result.past_problem) parts.push(`${result.past_problem}: every man's last games read as no change`);
@@ -124,9 +128,13 @@ export function soloGradeWords(solo) {
 function soloLeftWords(solo) {
   const parts = [], s = (n) => (n === 1 ? "" : "s"), list = (a) => `${a.slice(0, 5).join(", ")}${a.length > 5 ? ` and ${a.length - 5} more` : ""}`;
   const thin = Array.isArray(solo?.left_out) ? solo.left_out : [], cold = Array.isArray(solo?.grade?.left_out) ? solo.grade.left_out : [], gl = solo?.game_lines;
+  const notGpp = Array.isArray(solo?.not_gpp) ? solo.not_gpp : []; // R29, issue O-3: a night with no GPP contest is never fitted on
+  if (notGpp.length) parts.push(`${notGpp.length} night${s(notGpp.length)} skipped with no GPP contest (${list(notGpp.map((l) => `${l.slate}: ${l.why}`))})`);
   if (thin.length) parts.push(`${thin.length} night${s(thin.length)} left out of AB%'s fit and grade, too few men with our projection (${list(thin.map((l) => l.slate))})`);
   if (cold.length) parts.push(`${cold.length} night${s(cold.length)} left out of the grade, TwoGun's read empty or cold (${list(cold.map((l) => `${l.night}: ${l.why}`))})`);
   if (Number.isInteger(gl?.espn_nights) && Number.isInteger(gl?.twogun_nights)) parts.push(`game lines: ${gl.espn_nights} night${s(gl.espn_nights)} ESPN, ${gl.twogun_nights} TwoGun`);
+  const su = solo?.spread_unknown; // code review 12-08 (G20): a man with no game spread is read at his slate's average, counted
+  if (Number.isInteger(su?.men) && su.men > 0) parts.push(`${men(su.men)} in the fit with no game spread on ${su.nights.length} night${s(su.nights.length)}, read at the slate's average spread`);
   const nu = solo?.usage_unknown; // Adam 12-05, item 7: an Out teammate with no usage in the boxes frees none in the fit (G62)
   if (Number.isInteger(nu) && nu > 0) parts.push(`${nu} Out teammate${s(nu)} in the fit with no usage in the box scores, read as freeing none`);
   return parts.map((t) => `; ${t}`).join("");

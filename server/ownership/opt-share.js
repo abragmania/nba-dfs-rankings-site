@@ -4,7 +4,7 @@
 // the same shares; each man's share is the part of those lineups he is in. Pure (the clock is read only to report the time taken).
 import { optimize } from "../lineup/optimize.js";
 import { seededRandom } from "../lineup/fast-search.js";
-import { hashOf } from "../board/lineup-proposals.js";
+import { hashOf } from "../../lineup-proposals.js";
 
 export const OPT_RUNS = 200; // the lead 12-02: 200 (16 to 60 ms a lineup on the 12-02 slates alone: about 3 to 12 seconds a board)
 export const OPT_SD = 0.15;

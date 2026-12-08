@@ -6,7 +6,7 @@
 //   within a rank the page order Monster, RotoWire, RotoGrinders breaks the tie (lineup-proposals.js: Monster wins a tie), by 0.1 a place.
 // A man Adam marked Out himself passes. A page's five is compared only while that page is fresh, as the engine does (its kept Outs stand in the engine); with no fresh page each Out man is named as not compared.
 import { nameKey } from "../lib/names.js";
-import { LINEUP_KEYS, LINEUP_LABEL, BACKS_ONLY, OFFICIAL_KEY, officialConfirmed, staleOf, withFreshness, blockFresh } from "../board/lineup-proposals.js";
+import { LINEUP_KEYS, LINEUP_LABEL, BACKS_ONLY, OFFICIAL_KEY, officialConfirmed, staleOf, withFreshness, blockFresh } from "../../lineup-proposals.js";
 
 export const CHECK = "hidden_by_lower_source";
 const RANK_OFFICIAL = 5, RANK_NEWS = 4, RANK_BOARD = 3, RANK_PAGE_CONFIRMED = 3, RANK_PAGE = 2;

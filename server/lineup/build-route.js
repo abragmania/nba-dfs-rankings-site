@@ -9,8 +9,8 @@ import { SLATE_NAME, modePicks, PICK_MODES, checkWorking } from "../slate/store.
 import { hisProblem } from "../slate/out-pool.js";
 import { send, fail, readJson, openSlate } from "../slate/http-helpers.js";
 import { effectivePlayers } from "../slate/effective-players.js";
-import { slateRefMs, startedSplit, leftOut } from "../board/lateswap.js";
-import { DEFAULT_COUNT } from "../board/slots.js";
+import { slateRefMs, startedSplit, leftOut } from "../../lateswap.js";
+import { DEFAULT_COUNT } from "../../slots.js";
 import { ONE_GAME_NOTE, MAX_SEED, isSeed } from "./optimize.js";
 import { APP_MAX_STEPS, newJob, runOptimize, keepAnswerOpen, partialResult } from "./build-run.js";
 import { noForBuild } from "./no-list.js";

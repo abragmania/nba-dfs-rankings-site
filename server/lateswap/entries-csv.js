@@ -4,7 +4,7 @@
 // server/lib/csv.js; rawColumns only keeps each column's original text, which that parser does not, because an unchanged entry
 // goes back out exactly as it came in.
 import { parseCsv } from "../lib/csv.js";
-import { SLOTS } from "../board/slots.js";
+import { SLOTS } from "../../slots.js";
 
 const META = ["Entry ID", "Contest Name", "Contest ID", "Entry Fee"];
 export const ENTRY_COLUMNS = [...META, ...SLOTS];
