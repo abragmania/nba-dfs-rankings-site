@@ -18,6 +18,7 @@ const warnedStarts = new Set(); // box-reading problems already logged, each dis
 import { withSeasonFigures, seasonUsageTable } from "../site/shim/app-only.js";
 import { OPTIMIZE_CEILING_MS, ANSWER_START_MS, ANSWER_KEEPALIVE_MS } from "./lineup/build-run.js";
 import { handleOptimize, handleBuildProgress, handleBuildStop } from "./lineup/build-route.js";
+import { handleCashShare } from "./lineup/cash-share-route.js"; // the cash ranks' near-optimal lineups (Adam's question Q90, 12-08)
 import { handleNo } from "./lineup/no-list.js";
 import { send, fail, readJson, openSlate } from "./slate/http-helpers.js";
 import { mergedFor, effectivePlayers, effectiveRows, withOurs, marksFoot } from "./slate/effective-players.js";
@@ -405,6 +406,8 @@ async function route(req, res, opts) {
   if (m) return handleBuildProgress(req, res, safeDecode(m[1]), opts);
   m = p.match(/^\/api\/slate\/([^/]+)\/optimize\/stop$/);
   if (m) return handleBuildStop(req, res, safeDecode(m[1]), opts);
+  m = p.match(/^\/api\/slate\/([^/]+)\/cash-share$/);
+  if (m) return handleCashShare(req, res, safeDecode(m[1]), opts);
   m = p.match(/^\/api\/slate\/([^/]+)\/news-lineups$/);
   if (m) { // the Monster, RotoWire and RotoGrinders lineup read (the board's proposals bar); a read-only answer, { state: "ok" | "missing" | "unreadable" }
     if (req.method !== "GET") return fail(res, 405, "METHOD", "GET only.");

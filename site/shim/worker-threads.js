@@ -8,7 +8,7 @@ export class Worker {
     this.worker.onmessage = (e) => this.handlers.message?.(e.data);
     this.worker.onerror = (e) => { e.preventDefault?.(); this.handlers.error?.(new Error(e.message || "The browser could not run the optimizer in the background.")); };
     this.worker.onmessageerror = () => this.handlers.error?.(new Error("The optimizer sent a message the page could not read."));
-    this.worker.postMessage(workerData.args);
+    this.worker.postMessage({ fn: workerData.fn ?? "optimize", args: workerData.args }); // fn: the export to run, as build-run.js's worker reads it
   }
   on(event, fn) { this.handlers[event] = fn; }
   terminate() {

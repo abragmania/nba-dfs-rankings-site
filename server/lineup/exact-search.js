@@ -155,8 +155,10 @@ export function canFinish(ctx, s, st, i, k, salary, ow) {
  * scores the first in that order wins. A bound only closes a node holding no such lineup, so it never changes the pick.
  * firstFit ends the search at the first legal lineup: only whether one exists is being asked.
  * seed (the fast GPP build) is a legal lineup, pool indexes, to start from as the best so far.
+ * near (the cash ranks' near-optimal lineups, nearCollector below; Adam's question Q90, 12-08): every legal lineup scoring at least near.floor is handed to near.add
+ * instead of only the best being kept, and a node is closed only when no completion can reach near.floor (the same bound tables, so still exact). set is then null.
  */
-export function solve(ctx, s, cuts, maxShared, firstFit = false, seed = null, maxSteps = s.maxSteps) {
+export function solve(ctx, s, cuts, maxShared, firstFit = false, seed = null, maxSteps = s.maxSteps, near = null) {
   const { n, val, sal, own, mask, team, game, hit } = ctx;
   const L = ctx.lockedMen.length;
   const st = baseState(ctx);
@@ -189,11 +191,12 @@ export function solve(ctx, s, cuts, maxShared, firstFit = false, seed = null, ma
     if (stopped || (firstFit && bestSet)) return;
     if (++steps > maxSteps) { stopped = true; return; }
     if (k === 0) {
-      if (v > best + EPS && leafOk(ctx, s, st, salary)) { best = v; bestSet = [...chosen]; }
+      if (near) { if (v >= near.floor - EPS && leafOk(ctx, s, st, salary)) near.add(v, chosen); }
+      else if (v > best + EPS && leafOk(ctx, s, st, salary)) { best = v; bestSet = [...chosen]; }
       return;
     }
     if (!canFinish(ctx, s, st, i, k, salary, ow)) return;
-    const d = N - k, limit = best + EPS - BOUND_SLACK;
+    const d = N - k, limit = near ? near.floor - EPS - BOUND_SLACK : best + EPS - BOUND_SLACK;
     if (closedBy(lastTable, i, d, limit)) return;
     for (let p = 0; p < P; p++) if (p !== lastTable && closedBy(p, i, d, limit)) { lastTable = p; return; }
 
@@ -221,4 +224,28 @@ export function solve(ctx, s, cuts, maxShared, firstFit = false, seed = null, ma
 
   dfs(0, N - L, st.base, st.baseSal, st.baseOwn);
   return { set: bestSet, proven: !stopped, steps };
+}
+
+/**
+ * The near-optimal lineups' collector for solve (Adam's question Q90, 12-08: every distinct lineup within a percent of the best, a sensible cap on how many): keeps the `cap` best lineups scoring at
+ * least `floor`, pool indexes with their totals. Once more than `cap` are held, the list is cut back to the best `cap` (ties: the one found first stays, the search's own order) and the floor rises
+ * to the last one kept, so the search closes every node that could only add a worse one. Deterministic: no random draw anywhere. list() -> [{ set, v }] best first; capped: some lineup at or above
+ * the first floor was dropped for the cap. Pure.
+ */
+export function nearCollector(floor, cap) {
+  let held = [], found = 0, capped = false;
+  const trim = () => {
+    held.sort((a, b) => b.v - a.v || a.at - b.at);
+    if (held.length > cap) { held = held.slice(0, cap); capped = true; }
+  };
+  const c = {
+    floor,
+    add(v, chosen) {
+      held.push({ set: [...chosen], v, at: found++ });
+      if (held.length >= 2 * cap) { trim(); c.floor = Math.max(c.floor, held[held.length - 1].v); }
+    },
+    list() { trim(); return held.map(({ set, v }) => ({ set, v })); },
+    get capped() { return capped; },
+  };
+  return c;
 }

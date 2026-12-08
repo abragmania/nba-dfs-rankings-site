@@ -19,9 +19,10 @@ export const APP_MAX_STEPS = NO_STEP_LIMIT;
 export const ANSWER_START_MS = 60_000;
 export const ANSWER_KEEPALIVE_MS = 30_000;
 
+// workerData.fn: the module's export to run, optimize unless named (the cash ranks' near-optimal lineups run lineup/near-optimal.js nearOptimal in this same worker: runInWorker below).
 const WORKER_SRC = `const { parentPort, workerData } = require("node:worker_threads");
 const failed = (e) => parentPort.postMessage({ ok: false, message: String((e && e.message) || e) });
-import(workerData.url).then((m) => parentPort.postMessage({ ok: true, result: m.optimize({ ...workerData.args, onProgress: (progress) => parentPort.postMessage({ progress }) }) }), failed).catch(failed);`;
+import(workerData.url).then((m) => parentPort.postMessage({ ok: true, result: m[workerData.fn || "optimize"]({ ...workerData.args, onProgress: (progress) => parentPort.postMessage({ progress }) }) }), failed).catch(failed);`;
 
 /** A new build's job: what the progress and stop routes read while it runs. */
 export const newJob = (slate) => ({ slate, done: 0, of: null, skipped: [], lineups: [], started: false, stop: null });
@@ -101,6 +102,34 @@ export function runOptimize({ url, args, job, timeoutMs, gone, onEnd, setTimer =
     worker.on("error", (e) => finish(reject, e));
     worker.on("exit", (code) => finish(reject, new Error(`The optimizer stopped without an answer (exit ${code}).`)));
   });
+}
+
+/**
+ * Runs one named export of the module at `url` on `args` in the optimizer's worker (WORKER_SRC, fn), outside the Build's job and slot: the cash ranks' near-optimal lineups (lineup/cash-share-route.js).
+ * Resolves { result } or { cancelled: true } (gone aborted, or stop() called); rejects when the run throws or passes timeoutMs. Returns { done (the promise), stop() }.
+ */
+export function runInWorker({ url, fn, args, timeoutMs, gone = null, setTimer = setTimeout }) {
+  let stop = () => {};
+  const done = new Promise((resolve, reject) => {
+    if (gone?.aborted) return resolve({ cancelled: true });
+    let worker;
+    try { worker = new Worker(WORKER_SRC, { eval: true, workerData: { url, fn, args } }); } catch (e) { return reject(e); }
+    let settled = false;
+    const finish = (fnEnd, v) => {
+      if (settled) return;
+      settled = true; clearTimeout(timer); gone?.removeEventListener("abort", onGone);
+      worker.terminate();
+      fnEnd(v);
+    };
+    const timer = setTimer(() => finish(reject, new Error(`it ran past its ${Math.round(timeoutMs / 1000)} second limit`)), timeoutMs);
+    const onGone = () => finish(resolve, { cancelled: true });
+    stop = onGone;
+    gone?.addEventListener("abort", onGone);
+    worker.on("message", (m) => { if (m.progress) return; if (m.ok) finish(resolve, { result: m.result }); else finish(reject, new Error(m.message)); });
+    worker.on("error", (e) => finish(reject, e));
+    worker.on("exit", (code) => finish(reject, new Error(`the worker stopped without an answer (exit ${code})`)));
+  });
+  return { done, stop: () => stop() };
 }
 
 /** Starts a long build's 200 and keeps it alive (see ANSWER_START_MS); returns the function that ends the keepalive. */

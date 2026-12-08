@@ -42,8 +42,8 @@ const round2 = (v) => Math.round(v * 100) / 100;
 const money = (n) => "$" + n.toLocaleString("en-US");
 const fail = (skipped, error) => ({ lineups: [], skipped, note: null, error });
 
-/** Reads and checks the settings against the slate's teams and games; returns { s } or { error }. */
-function readSettings(mode, settings, slateTeams, slateGames) {
+/** Reads and checks the settings against the slate's teams and games; returns { s } or { error }. Exported for the cash ranks' near-optimal lineups (near-optimal.js), the same Cash run. */
+export function readSettings(mode, settings, slateTeams, slateGames) {
   if (settings != null && !isPlain(settings)) return { error: "Settings must be an object." };
   const st = settings ?? {};
   const unknown = Object.keys(st).filter((k) => !SETTING_KEYS.includes(k));
@@ -221,7 +221,7 @@ const latePinned = (s) => Object.keys(s.pinned).length > 0;
 const heldWord = (s) => (latePinned(s) ? "locked or pinned" : s.hand ? "locked or hand-picked" : "locked");
 
 /** Checks the locked men and the team minimums against what is available; returns a plain-English reason no lineup can exist, or null. */
-function startProblem(lockedMen, pool, s) {
+export function startProblem(lockedMen, pool, s) {
   const pinned = latePinned(s), held = heldWord(s);
   if (lockedMen.length > N) return `${lockedMen.length} players are ${held}; a lineup holds ${N}.`;
   const placed = assign(lockedMen, { pinned: s.pinned });
@@ -314,7 +314,7 @@ function checkHandPicked(players, handPicked, exSet, mode, s) {
 }
 
 /** Splits the players into locked men, the eligible pool and the skipped list; returns { lockedMen, pool, skipped } or { error }. */
-function preparePool(players, mode, s, lockSet, exSet) {
+export function preparePool(players, mode, s, lockSet, exSet) {
   const skipped = [];
   const byId = new Map();
   for (const p of players) {

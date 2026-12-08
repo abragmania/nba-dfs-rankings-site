@@ -1,71 +1,25 @@
-// The cash ranks (Adam 12:39 PM-1:30 PM 12-07, his go 2:02 PM, question Q78; the measured weights, 3:37-3:41 PM 12-07): the night's cash plays ranked against each other and the locks, the men a
-// cash lineup can't do without. It ranks players, never lineups, and never projects the cash line. Pure ES module, no clock, no disk: the page runs it on the board as it stands at every draw (so
-// news, starters, projection moves, his own overrides and the what-if layer rerank it at once), and the server runs it once at lock for the morning review (server/slate/cash-prelock.js). Every
-// figure is the board row's own (G96: the weights below are Adam's order of 3:37-3:41 PM 12-07, from the scout's measure).
+// The cash ranks (Adam 12:39 PM-1:30 PM 12-07, his go 2:02 PM, question Q78; rebuilt on optimizer share, his answer to question Q90, 10:45 AM 12-08): the night's cash plays ranked against each
+// other and the locks, the men a cash lineup can't do without. It ranks players, never projects the cash line, and adjusts no projection. Pure ES module, no clock, no disk: the page runs it on the
+// board as it stands at every draw (so news, starters, projection moves, his own overrides and the what-if layer rerank it), and the server runs it once at lock for the morning review
+// (server/slate/cash-prelock.js).
 //
-// THE SCORE (cashScore): his value (projection per $1,000, the board's) times (1 - RISK_PULL x his bust risk). Bust = under 75% of his projection. Measured by the scout on 26,391 player-games of
-// 2025-26 and 2026-27, the cash-relevant men projected 25+ DK points (n 10,036; session scratchpad scout-floor/floor.mjs, 12-07): 25% overall, a starter 2 points under, not a starter 15 points over.
-// Steadiness of minutes is out (about 1 point among cash-relevant men, 23.8/24.1/25.9% by thirds, and tangled with starting); a minutes limit adds no points (it cannot be measured from box scores;
-// its note stays). Questionable and Doubtful men are left out (61% busts on 22 filed cash nights), named at the foot. RISK_PULL 0.5: each point of bust risk costs half a percent of his value, so a
-// starter (23%, -12%) beats a non-starter (40%, -20%) unless the latter's value is about 10% higher: the point of projection Adam gives up for a higher floor (12:42 PM).
-// THE TIERS (tierBreaks; Adam 3:37-3:41 PM, the lead's fix 12-07: a median step is near zero when values tie, so the step is the MEAN): down a list, a drop from one man to the next larger than
-// twice that list's mean step starts a new tier, labelled with the drop as a percent of the man above. The overall list's mean step is (#1 - #20) / 19; a column's is over its top 10.
-// THE LOCK (lockInputs, lockOf): every man above the overall list's FIRST tier break, when that break comes at or before the 4th spot (Adam 3:56 PM 12-07: 3-4 locks at most), who starts and has
-// no minutes limit; a bench man or a limited man above it stays in the top tier but is not a lock. A first break after the 4th spot: no locks that night, said at the foot.
+// THE SCORE (Q90): the app's own Cash optimizer, on the board's projections as shown (his typed numbers and marks in; Questionable and Doubtful men left out, named at the foot), finds every distinct
+// lineup within 1% of the best lineup's projected total, at most a cap of them (server/lineup/near-optimal.js; the server runs it in the optimizer's worker: lineup/cash-share-route.js). A man's
+// score is the share of those near-optimal lineups he is in; ties by projection. Salary, the cap, the slots and position scarcity are the optimizer's; there is no bust risk, no starter or bench
+// points and no blend (the bust-risk score of 12-07 and the tiers built on it are gone, Adam's word 10:45 AM 12-08).
+// THE LOCK (pickLocks): a starter tonight (role_tonight "starter") with no minutes limit who is in EVERY near-optimal lineup; at most LOCK_MAX, the highest projections first. The record at lock
+// also keeps, for the report only, the men in 90%+ of them (LOCK_REPORT_SHARE), under the same starter and limit rule and the same cap.
 import { isNum, outFor } from "./figures.js";
 
-export const BASE_RISK = 0.25;
-export const RISK = Object.freeze({ starter: -0.02, bench: 0.15 });
-export const RISK_PULL = 0.5;
-export const MIN_MINUTES = 15; // a man projected under this is not a cash play; counted at the foot (G62)
-export const LOCK_BAR_RANK = 4; // the first break must come at or before this spot for any lock: 0 to 4 locks a night (Adam 3:56 PM 12-07, "3-4 locks at most")
-export const GAP_TOP = 20; // the overall list's mean step is read over its top 20
-export const COLUMN_GAP_TOP = 10; // a column's over its top 10
-export const GAP_TIMES = 2;
-/** The note at the view's foot that says what a Lock is (Adam's brief: the definition in a code comment and in one line at the foot). */
-export const LOCK_WORDS = `Lock: a starter with no minutes limit above the first real drop in the overall list (a drop more than twice the mean step of the top ${GAP_TOP}), when that drop comes in the top ${LOCK_BAR_RANK}.`;
-export const NO_LOCK_WORDS = `No clear locks tonight: no real drop in the top ${LOCK_BAR_RANK}.`;
+export const MIN_MINUTES = 15; // a man projected under this is not a cash play unless the near-optimal lineups use him; the rest are named at the foot (G62)
+export const LOCK_MAX = 4; // Adam 10:45 AM 12-08: at most 4 locks, the highest projections when more qualify
+export const LOCK_REPORT_SHARE = 0.9; // the report-only lock version: in 90% or more of the near-optimal lineups (Adam 10:45 AM 12-08)
+/** The note at the view's foot that says what a Lock is. */
+export const LOCK_WORDS = `Lock: a starter with no minutes limit who is in every one of tonight's near-optimal lineups; at most ${LOCK_MAX}, the highest projections first.`;
+export const NO_LOCK_WORDS = "No locks tonight: no starter without a minutes limit is in every near-optimal lineup.";
 
-/** His injury word is Questionable or Doubtful: left out of the ranks (61% busts). */
+/** His injury word is Questionable or Doubtful: left out of the ranks and of the near-optimal lineups (61% busts on 22 filed cash nights). */
 export const isQD = (word) => /^(q|questionable|d|doubtful|gtd|game[- ]time)/i.test(String(word ?? "").trim());
-
-/** His risk: { role, limit (his minutes limit: a note only, no points), risk } (bust risk, BASE_RISK plus his role's points, clamped 10-60%). Pure. */
-export function riskOf(p) {
-  const role = p.role_tonight === "starter" ? "starter" : "bench";
-  return { role, limit: Boolean(p.ours?.mr), risk: Math.min(0.6, Math.max(0.1, BASE_RISK + RISK[role])) };
-}
-
-/** The cash score: value x (1 - RISK_PULL x risk). Pure. */
-export const cashScore = (value, risk) => value * (1 - RISK_PULL * risk);
-/** How his score was built, for the card's corner: "5.40 value · −12% starter risk" (the percent is RISK_PULL x risk). Pure. */
-export const builtWords = (value, parts) => `${value.toFixed(2)} value · −${Math.round(RISK_PULL * parts.risk * 100)}% ${parts.role} risk`;
-
-/** A list's mean step over its first `top` (best first): (first - last of them) / (count - 1), null under two. Ties cannot shrink it. Pure. */
-export function meanStep(scores, top) {
-  const n = Math.min(top, scores.length);
-  return n >= 2 ? (scores[0] - scores[n - 1]) / (n - 1) : null;
-}
-
-/**
- * The tier breaks down a list of scores in the order shown: [{ at (the index that starts a new tier), drop (relative to the man above, 0.18 for −18%), gap (the drop in points) }], a drop counting
- * when it is larger than GAP_TIMES x step. A rise (a lock above a better-scoring man in a column) never breaks. step: the list's mean step. Pure.
- */
-export function tierBreaks(scores, step) {
-  if (step === null || !(step > 0)) return [];
-  const out = [];
-  for (let i = 1; i < scores.length; i++) { const d = scores[i - 1] - scores[i]; if (d > GAP_TIMES * step && scores[i - 1] > 0) out.push({ at: i, drop: d / scores[i - 1], gap: d }); }
-  return out;
-}
-
-/** The lock rule's inputs over the ranked scores (best first): { step (the top 20's mean step), first (the first tier break or null), clear (it comes at or before the 4th spot, Adam 3:56 PM 12-07), above (how many men above it, 0 when not clear) }. Pure. */
-export function lockInputs(scores) {
-  const step = meanStep(scores, GAP_TOP), first = tierBreaks(scores, step)[0] ?? null, clear = Boolean(first) && first.at <= LOCK_BAR_RANK;
-  return { step, first, clear, above: clear ? first.at : 0 };
-}
-/** A Lock (LOCK_WORDS): above a clear first break (index i in the ranked list), a starter, no minutes limit. Pure. */
-export const lockOf = (r, i, li) => li.clear && i < li.above && r.parts.role === "starter" && !r.parts.limit;
-/** "−18%": a tier break's label. Pure. */
-export const dropWords = (b) => `−${Math.round(b.drop * 100)}%`;
 
 /**
  * Why a man on the board is not ranked, or null when he is ranked: { skip } (Out: not a cash play and not a drop, the Player list's Out view holds him), { unknown } (whether he plays is not known:
@@ -82,32 +36,59 @@ export function leftWhy(p, injWord) {
   return null;
 }
 
+/** The men the near-optimal lineups leave out on top of the optimizer's own Out and unknown: the Questionable and Doubtful (leftWhy), sorted dk ids. Pure. */
+export function leaveOut(players, { injOf = () => null } = {}) {
+  return (players ?? []).filter((p) => { const w = leftWhy(p, injOf(String(p.dk_id))); return w?.why === "Questionable" || w?.why === "Doubtful"; }).map((p) => String(p.dk_id)).sort();
+}
+
+/** A man the lock rule can take: a starter tonight with no minutes limit. Pure. */
+export const lockable = (p) => p?.role_tonight === "starter" && !p?.ours?.mr;
+
 /**
- * The ranks: { rows: [{ p, rank, score, risk, parts, lock, tier }] best first, left: [{ id, name, team, why, src }] (named at the foot), under (how many men under MIN_MINUTES), unknownPlay (how many
- * men whose playing is not known), underMen, unknownMen, outMen (each of those men named: [{ id, name, team, minutes? }], the under-15 men by our minutes, highest first; G62: on 12-07 five men TwoGun
- * had at 15+ minutes were under 15 by ours and only counted, so the record and the foot named nobody), lock: lockInputs' answer, breaks: the overall list's tier breaks, topNotLocks: the men above a
- * clear first break who are not locks (a bench man or a limited man) }. Every board man is in exactly one of rows, left, underMen, unknownMen and outMen. Each row's tier counts from 1 down the
- * overall list. players: the board's rows (with the what-if layer laid on when it is on); injOf(id) -> word. Pure.
+ * The locks (Adam 10:45 AM 12-08): rows ({ p, k }: k the near-optimal lineups he is in) that are lockable and in at least `share` of the n lineups (1: every one), at most LOCK_MAX, the highest
+ * projections first (ties: dk id). Returns { ids (the locks, best projection first), qualified (how many met the rule before the cap) }. n 0: none. Pure.
  */
-export function cashRanks(players, { injOf = () => null } = {}) {
-  const left = [], pool = [], underMen = [], unknownMen = [], outMen = [];
+export function pickLocks(rows, n, share = 1) {
+  if (!(Number.isInteger(n) && n > 0)) return { ids: [], qualified: 0 };
+  const need = share >= 1 ? n : Math.ceil(share * n - 1e-9);
+  const ok = rows.filter((r) => lockable(r.p) && r.k >= need).sort((a, b) => b.p.projection - a.p.projection || String(a.p.dk_id).localeCompare(String(b.p.dk_id)));
+  return { ids: ok.slice(0, LOCK_MAX).map((r) => String(r.p.dk_id)), qualified: ok.length };
+}
+
+/** "in 37 of 48 near-optimal lineups": a card's corner line. Pure. */
+export const shareWords = (k, n) => `in ${k} of ${n} near-optimal lineup${n === 1 ? "" : "s"}`;
+/** The share as the card's big figure: "77%". Pure. */
+export const sharePct = (score) => (isNum(score) ? `${Math.round(score * 100)}%` : "—");
+
+/** The near-optimal answer as the ranks keep it (null when none has come yet). Pure. */
+const nearSummary = (near) => (near ? { n: near.lineups ?? 0, best: near.best ?? null, floor: near.floor ?? null, pct: near.pct ?? null, games: near.games ?? null, bands: near.bands ?? null, cap: near.cap ?? null, capped: near.capped === true, proven: near.proven !== false, error: near.error ?? null, pool: near.pool ?? null, skipped: near.skipped ?? null } : null);
+
+/**
+ * The ranks: { rows: [{ p, rank, k, score (k / n, the share), seats ([PG, SG, SF, PF, C]: the lineups he sits at each, near.seats; null with none), parts: { role, limit }, lock, lock90 }] best first, left: [{ id, name, team, why, src }] (named at the foot), under (how many men under
+ * MIN_MINUTES), unknownPlay, underMen, unknownMen, outMen (each of those men named: [{ id, name, team, minutes? }], the under-15 men by our minutes, highest first; G62), near (nearSummary: the
+ * lineups' count, the best total, the bar, the cap; null before the first answer), locks: { all, ninety } (pickLocks at every lineup and at 90%+) }. A man under MIN_MINUTES whom the near-optimal
+ * lineups use is ranked. Every board man is in exactly one of rows, left, underMen, unknownMen and outMen. players: the board's rows (with the what-if layer laid on when it is on); injOf(id) ->
+ * word; near: the near-optimal answer for these players (lineup/near-optimal.js nearOptimal: { lineups, counts, best, floor, pct, cap, capped, proven, error }), or null. Pure.
+ */
+export function cashRanks(players, { injOf = () => null, near = null } = {}) {
+  const left = [], pool = [], underMen = [], unknownMen = [], outMen = [], counts = near?.counts ?? {};
   for (const p of players ?? []) {
     const w = leftWhy(p, injOf(String(p.dk_id))), who = { id: String(p.dk_id), name: p.name, team: p.team };
     if (w?.skip) { outMen.push(who); continue; }
     if (w?.unknown) { unknownMen.push(who); continue; }
-    if (w?.under) { underMen.push({ ...who, minutes: isNum(p.minutes) ? p.minutes : null }); continue; }
-    if (w) { left.push({ ...who, why: w.why, src: w.src }); continue; }
+    if (w?.under && !(counts[String(p.dk_id)] > 0)) { underMen.push({ ...who, minutes: isNum(p.minutes) ? p.minutes : null }); continue; }
+    if (w && !w.under) { left.push({ ...who, why: w.why, src: w.src }); continue; }
     pool.push(p);
   }
   const byName = (a, b) => String(a.name).localeCompare(String(b.name));
   underMen.sort((a, b) => (b.minutes ?? -1) - (a.minutes ?? -1) || byName(a, b)); unknownMen.sort(byName); outMen.sort(byName);
-  const under = underMen.length, unknownPlay = unknownMen.length;
-  const scored = pool.map((p) => { const parts = riskOf(p); return { p, parts, risk: parts.risk, score: cashScore(p.value, parts.risk) }; })
-    .sort((a, b) => b.score - a.score || b.p.projection - a.p.projection || String(a.p.dk_id).localeCompare(String(b.p.dk_id)));
-  const scores = scored.map((r) => r.score), lock = lockInputs(scores), breaks = tierBreaks(scores, lock.step), starts = new Set(breaks.map((b) => b.at));
-  let tier = 1;
-  scored.forEach((r, i) => { if (starts.has(i)) tier++; r.rank = i + 1; r.tier = tier; r.lock = lockOf(r, i, lock); }); // in score order: the locks are the starters of the top tier, so the numbers run down the page
-  return { rows: scored, left: left.sort((a, b) => a.why.localeCompare(b.why) || a.name.localeCompare(b.name)), under, unknownPlay, underMen, unknownMen, outMen, lock, breaks, topNotLocks: scored.filter((r, i) => lock.clear && i < lock.above && !r.lock) };
+  const n = near && !near.error ? near.lineups ?? 0 : 0;
+  const rows = pool.map((p) => { const k = counts[String(p.dk_id)] ?? 0; return { p, k, score: near ? (n > 0 ? k / n : 0) : null, seats: near?.seats?.[String(p.dk_id)] ?? null, parts: { role: p.role_tonight === "starter" ? "starter" : "bench", limit: Boolean(p.ours?.mr) } }; })
+    .sort((a, b) => (b.score ?? 0) - (a.score ?? 0) || b.p.projection - a.p.projection || String(a.p.dk_id).localeCompare(String(b.p.dk_id)));
+  const all = pickLocks(rows, n, 1), ninety = pickLocks(rows, n, LOCK_REPORT_SHARE), isLock = new Set(all.ids), is90 = new Set(ninety.ids);
+  rows.forEach((r, i) => { r.rank = i + 1; r.lock = isLock.has(String(r.p.dk_id)); r.lock90 = is90.has(String(r.p.dk_id)); });
+  return { rows, left: left.sort((a, b) => a.why.localeCompare(b.why) || a.name.localeCompare(b.name)), under: underMen.length, unknownPlay: unknownMen.length, underMen, unknownMen, outMen,
+    near: nearSummary(near), locks: { all, ninety } };
 }
 
 /** The DraftKings positions a chip takes (G: PG or SG, F: SF or PF, UTIL or ALL: everyone), by his own eligibility. Pure. */

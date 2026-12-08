@@ -42,10 +42,13 @@ export function cardTilesHtml(p, log, { dash }) {
   const num = (v, f, why) => (isNum(v) ? f(v) : dash(off ?? why));
   const sal = isNum(p.salary) ? money(p.salary) : p.salary_text ? esc(p.salary_text) : dash(off ?? "no salary in this slate file");
   const lf = logFigures(log), tg = tgMin(p), ton = dkTonight(p), tgp = tgProj(p), chg = minChg(p);
-  const line = [pair("Salary", sal), pair("Value", num(p.value, (v) => `${v.toFixed(2)}x`, "no value in this pull")), pair("Comb%", num(p.proj_own, (v) => `${v.toFixed(1)}%`, "no projected ownership in this pull")), // named Comb%, AB% and TG% (Adam 12-05, item 1)
-    pair("AB%", num(p.solo_own, (v) => `${v.toFixed(1)}%`, p.solo_own_note ?? "no AB% for him")), // AB-Own-Solo%, our model alone (Adam 1:10 PM 12-03)
-    pair("TG%", num(p.tg_own, (v) => `${v.toFixed(1)}%`, "no TwoGun ownership for him")), // Comb% is AB-Own%, TwoGun's beside it (Adam 2:23 PM 12-02, "let's use AB-Own% and put Twogun next to it")
-    pair("Usage", num(p.usage, (v) => `${v.toFixed(1)}%`, p.usage_note ?? "no usage rate from the server")), pair("Games", lf.why ? dash(lf.why) : String(lf.n))].join("");
+  // One ownership figure (Adam 12:11 PM 12-08): Comb%, the board's ownership column, with AB% (our model alone, Adam 1:10 PM 12-03) and TG% (TwoGun's) as small secondary text after it, named as
+  // Adam named them (12-05, item 1). Usage comes before it, so the phone's two hidden pairs (phone.css: the 2nd and 3rd) stay Value and Usage and the phone keeps the ownership.
+  const own = `<span class="cs-p cs-own"><small>Comb%</small> <b>${num(p.proj_own, (v) => `${v.toFixed(1)}%`, "no projected ownership in this pull")}</b><em title="AB%: our ownership model alone; TG%: TwoGun's">AB% ${num(p.solo_own, (v) => `${v.toFixed(1)}`, p.solo_own_note ?? "no AB% for him")} · TG% ${num(p.tg_own, (v) => `${v.toFixed(1)}`, "no TwoGun ownership for him")}</em></span>`;
+  const last = log.state === "ok" ? log.data.games.slice(0, LAST_N).map((g) => g.dk) : [];
+  const range = lf.why ? dash(lf.why) : last.length ? `${Math.min(...last).toFixed(1)}–${Math.max(...last).toFixed(1)}` : dash("no games in his last 10"); // his DK points' range, last 10 (the bars below show each game)
+  const line = [pair("Salary", sal), pair("Value", num(p.value, (v) => `${v.toFixed(2)}x`, "no value in this pull")), pair("Usage", num(p.usage, (v) => `${v.toFixed(1)}%`, p.usage_note ?? "no usage rate from the server")),
+    own, pair(`L${last.length || LAST_N} DK`, range), pair("Games", lf.why ? dash(lf.why) : String(lf.n))].join("");
   const pw = isNum(p.projection) ? figSourceWord(p, "proj") : "", mw = isNum(p.minutes) ? figSourceWord(p, "min") : "";
   const head = pw || mw || "Tonight";
   const fromLog = (v) => (lf.why ? dash(lf.why) : v === null || v === undefined ? dash("no minutes in these games") : v);

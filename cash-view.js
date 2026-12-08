@@ -2,7 +2,9 @@
 // position columns): a switch, Player list | Cash ranks, above five columns, PG SG SF PF C, each man once (cash-place.js), the optimizer beside it unchanged. The ranks (cash-rank.js) and the notes
 // (cash-notes.js) are worked from the board as it stands at every draw, the what-if layer on when it is on (whatif-bar.js); the markup is cash-cards.js. The position chips show one column whole
 // (G: PG and SG; F: SF and PF); the team chips, search and salary boxes thin the cards without moving anyone's column or number. Questionable and Doubtful men are left out and named at the foot (G62).
-import { cashRanks, inPos } from "./cash-rank.js";
+// The score is each man's share of tonight's near-optimal Cash lineups (question Q90, 12-08), asked of the server only when the board changes (cash-share.js).
+import { cashRanks, inPos, leaveOut } from "./cash-rank.js";
+import { createShareAsk } from "./cash-share.js";
 import { cashContext, cashNotes } from "./cash-notes.js";
 import { placeByPosition, COLUMNS } from "./cash-place.js";
 import { cardHtml, columnHtml, satHtml, footHtml, locksStripHtml } from "./cash-cards.js";
@@ -23,21 +25,39 @@ export function createCashView({ S, api, toast, colourOf, when, inj, news = () =
   const open = new Set(); // the columns he opened with Show all
   const layer = createWhatifBar({ api, el: document.getElementById("wibar"), slate, pull, players: () => S.players, toast, onChange: (byHim) => { mark = byHim === true; onLayer(); } }); // cards that moved are marked only after his own click (Adam 2:17 PM 12-07: motion answers his action)
   const injWord = (id) => inj(id)?.word ?? null;
+  const share = createShareAsk({ api, slate, onAnswer: () => draw() });
+  // His headshot's address (Adam 11:25 AM 12-08): the app's cached copy through the share route; the public site the NBA's CDN itself, its ids from the file baked at publish
+  // (baked/slates/<slate>/heads.json, site-src/heads-bake.mjs; review of 4bc4d075, item 3), since the browser cannot read the NBA's files. A man with no id: none (his logo shows, counted at the foot).
+  const site = () => Boolean(globalThis.nbadfsSitePull), siteHeads = new Map(); // slate -> { dk_id: [personId, name] } | "loading" | {} (none baked: every card a logo)
+  function bakedHeads(name) {
+    if (!site() || siteHeads.has(name)) return siteHeads.get(name) ?? null;
+    siteHeads.set(name, "loading");
+    fetch(new URL(`baked/slates/${encodeURIComponent(name)}/heads.json`, import.meta.url), { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+      .then((doc) => { siteHeads.set(name, doc?.ids && typeof doc.ids === "object" ? doc.ids : {}); if (name === slate()) draw(); });
+    return null;
+  }
+  const headOf = (near) => (p) => {
+    if (!near) return null; // before the first answer: the logo (the CDN's address comes with the answer, cash-heads.js HEAD_URL: one copy)
+    const baked = site() ? bakedHeads(slate()) : null, id = near.heads?.[String(p.dk_id)] ?? (baked && baked !== "loading" ? baked[String(p.dk_id)]?.[0] : undefined);
+    return id == null ? null : site() ? String(near.heads_cdn ?? "").replace("{id}", id) || null : `/api/slate/${encodeURIComponent(slate())}/cash-share?head=${id}`;
+  };
+  el.addEventListener("error", (e) => { if (e.target?.classList?.contains("cc-hs")) e.target.classList.add("gone"); }, true); // an image that does not load is hidden: his logo under it shows
   function draw() {
     if (!on) { holdWidth(); return; }
     if (!S.slate) return;
     const startsFor = new Map(layer.changes().filter((c) => c.kind === "start").map((c) => [c.id, c.for])); // a what-if start names whom he starts for (visual QA 12-07, V5)
-    const players = layer.players(), res = cashRanks(players, { injOf: injWord }), ctx = cashContext(players, S.slate.games, { startsFor }), place = placeByPosition(res.rows);
+    const players = layer.players(), asked = share.near(players, leaveOut(players, { injOf: injWord }), layer.changes());
+    const res = cashRanks(players, { injOf: injWord, near: asked.near }), ctx = cashContext(players, S.slate.games, { startsFor }), place = placeByPosition(res.rows);
     const sp = shown(), lock = new Set(sp.locked), ex = new Set(sp.excluded), keep = new Set(filterPlayers(res.rows.map((r) => r.p), { ...S, tab: "ALL" }, sp).map((p) => p.dk_id));
     moved = new Set(mark ? res.rows.filter((r) => last.has(r.p.dk_id) && last.get(r.p.dk_id) !== r.rank).map((r) => r.p.dk_id) : []); mark = false;
     last = new Map(res.rows.map((r) => [r.p.dk_id, r.rank]));
     const five = (p) => players.filter((q) => q.team === p.team && q.role_tonight === "starter" && q.dk_id !== p.dk_id && !q.whatif?.out).sort((a, b) => Number(inPos(b, p.positions?.[0])) - Number(inPos(a, p.positions?.[0])));
-    const x = { lock, ex, colourOf, when, inj, wi: layer.changes(), pick, moved, five };
+    const x = { lock, ex, colourOf, when, inj, wi: layer.changes(), pick, moved, five, n: res.near && !res.near.error ? res.near.n : null, head: headOf(asked.near) };
     const card = (e) => cardHtml(e, cashNotes(e.r.p, ctx, injWord), x), feature = (e) => cardHtml(e, cashNotes(e.r.p, ctx, injWord), { ...x, feat: true });
-    const cols = columnsFor(S.tab, open).map(({ pos, open: whole }) => columnHtml(pos, place.columns[pos], { keep: (e) => keep.has(e.r.p.dk_id), open: whole, card, breaks: place.breaks[pos] })).join("");
+    const cols = columnsFor(S.tab, open).map(({ pos, open: whole }) => columnHtml(pos, place.columns[pos], { keep: (e) => keep.has(e.r.p.dk_id), open: whole, card })).join("");
     const locks = res.rows.filter((r) => r.lock && keep.has(r.p.dk_id)).map((r) => place.placeOf.get(r.p.dk_id)).filter(Boolean); // the Locks strip (Adam 3:56 PM 12-07), best first
-    el.innerHTML = `${satHtml(players.filter((p) => p.whatif?.out))}${locksStripHtml(locks, feature, { any: res.rows.some((r) => r.lock) })}<div class="cv-cols" style="--cvn:${columnsFor(S.tab, open).length}">${cols}</div>`
-      + footHtml(res, { problems: layer.problems(), report: S.slate.nba_report ?? null, news: news(), site: Boolean(globalThis.nbadfsSitePull), unplaced: place.unplaced.length });
+    el.innerHTML = `${satHtml(players.filter((p) => p.whatif?.out))}${locksStripHtml(locks, feature, { any: res.rows.some((r) => r.lock) || !res.near || Boolean(res.near.error) })}<div class="cv-cols" style="--cvn:${columnsFor(S.tab, open).length}">${cols}</div>`
+      + footHtml(res, { problems: layer.problems(), report: S.slate.nba_report ?? null, news: news(), site: Boolean(globalThis.nbadfsSitePull), unplaced: place.unplaced.length, shareError: asked.error, noHead: asked.near ? res.rows.filter((r) => !x.head(r.p)).length : 0 });
   }
   /** The Player list's column width at its every draw, in rem (G71), held while the ranks show so the optimizer never moves. */
   function holdWidth() { // visual QA 12-07, V2: measured unrounded with the old hold cleared; .pool is border-box (board.css * rule), so its box width is what min-width holds
