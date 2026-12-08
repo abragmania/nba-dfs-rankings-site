@@ -66,7 +66,7 @@ export function keepSlatePrelockFrom(slate, name, candidates, { nowMs = Date.now
 }
 
 /** The write-once copies (a bring-down never replaces one: resolve.js keeps this computer's when it has one). */
-export const PRELOCK_PATH = /^data\/slates\/[^/]+\/(prelock-(scenarios|overrides|cash-ranks)\.json|news\/lineups\/prelock\.json)$/; // cash-ranks: slate/cash-prelock.js (Adam 2:15 PM 12-07)
+export const PRELOCK_PATH = /^data\/slates\/[^/]+\/(prelock-(scenarios|overrides|cash-ranks|board)\.json|news\/lineups\/prelock\.json)$/; // cash-ranks and board: slate/cash-prelock.js (Adam 2:15 PM 12-07; the board's figures at lock, 12-08)
 
 /**
  * A back-test's read of a slate file as it stood at lock: { doc, from: "live" | "prelock" | "live_after_lock", why }. The live file when it was written before lock (its updated_at), else the prelock copy

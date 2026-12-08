@@ -67,6 +67,8 @@ export function locksStripHtml(entries, card, { any = entries.length > 0 } = {})
 export const satHtml = (sat) => (sat.length ? `<div class="cv-sat"><span>Sitting in your what-if:</span>${sat.map((p) => `<button class="wi-b on" data-wiout="${esc(p.dk_id)}" aria-pressed="true" title="Take this what-if off">${esc(p.name)} · If out</button>`).join("")}</div>` : "");
 
 const men = (n) => `${n} m${n === 1 ? "an" : "en"}`;
+/** The men a foot line counts, each named (G62: every board man is ranked or named with why; 12-07's record only counted them): ": A 14.8, B 14.2", "" with none. Pure. */
+const nameList = (list, word) => (list?.length ? `: ${list.map(word).join(", ")}` : "");
 /** Where the Questionable and Doubtful words came from, and what could not be read (G62; code review 12-07, R1): lines for the foot and the record at lock. report: the slate's nba_report;
  *  news: the Player list's news state ({ failed, stale, why, ageMin } or null); site: the public site, which cannot read the report itself. Pure. */
 export function sourceLines(report, news, { site = false } = {}) {
@@ -96,6 +98,7 @@ export function footHtml(res, { problems = [], report = null, news = null, site 
     + line("", `Score: value x (1 - ${RISK_PULL} x bust risk); bust risk ${Math.round(BASE_RISK * 100)}% with ${Math.round(RISK.starter * -100)} points off for a starter and ${Math.round(RISK.bench * 100)} on for a non-starter (measured on 10,036 player-games projected 25+). A divider in a column marks a drop more than twice its mean step over its top 10, as a percent of the man above.`)
     + line("", "Each man shows once, at the eligible position where he ranks best; locks are spread across positions as a lineup would use them.")
     + `${named("Questionable", "Questionable, left out")}${named("Doubtful", "Doubtful, left out")}${named("a figure missing", "Not ranked, a figure missing")}`
-    + `${res.under ? line("", `${men(res.under)} projected under ${MIN_MINUTES} minutes not ranked.`) : ""}${res.unknownPlay ? line("", `${men(res.unknownPlay)} not ranked: whether they play is not known.`) : ""}${unplaced ? line("bad", `${men(unplaced)} with none of PG, SG, SF, PF or C not shown in a column.`) : ""}`
+    + `${res.under ? line("", `${men(res.under)} projected under ${MIN_MINUTES} minutes not ranked${nameList(res.underMen, (m) => `${m.name} ${f1(m.minutes)}`)}.`) : ""}${res.unknownPlay ? line("", `${men(res.unknownPlay)} not ranked: whether they play is not known${res.unknownMen?.length ? ` for ${res.unknownMen.map((m) => `${m.name} (${m.team})`).join(", ")}` : ""}.`) : ""}`
+    + `${res.outMen?.length ? line("", `${men(res.outMen.length)} Out, not ranked${nameList(res.outMen, (m) => `${m.name} (${m.team})`)}.`) : ""}${unplaced ? line("bad", `${men(unplaced)} with none of PG, SG, SF, PF or C not shown in a column.`) : ""}`
     + `${sourceLines(report, news, { site }).map((t) => line("bad", t)).join("")}${problems.length ? line("bad", `What-if not worked: ${problems.join("; ")}`) : ""}</div>`;
 }

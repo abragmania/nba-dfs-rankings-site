@@ -83,27 +83,31 @@ export function leftWhy(p, injWord) {
 }
 
 /**
- * The ranks: { rows: [{ p, rank, score, risk, parts, lock, tier }] best first, left: [{ id, name, team, why, src }] (named at the foot), under (men under MIN_MINUTES), unknownPlay (men whose playing
- * is not known), lock: lockInputs' answer, breaks: the overall list's tier breaks, topNotLocks: the men above a clear first break who are not locks (a bench man or a limited man) }. Each row's tier
- * counts from 1 down the overall list. players: the board's rows (with the what-if layer laid on when it is on); injOf(id) -> word. Pure.
+ * The ranks: { rows: [{ p, rank, score, risk, parts, lock, tier }] best first, left: [{ id, name, team, why, src }] (named at the foot), under (how many men under MIN_MINUTES), unknownPlay (how many
+ * men whose playing is not known), underMen, unknownMen, outMen (each of those men named: [{ id, name, team, minutes? }], the under-15 men by our minutes, highest first; G62: on 12-07 five men TwoGun
+ * had at 15+ minutes were under 15 by ours and only counted, so the record and the foot named nobody), lock: lockInputs' answer, breaks: the overall list's tier breaks, topNotLocks: the men above a
+ * clear first break who are not locks (a bench man or a limited man) }. Every board man is in exactly one of rows, left, underMen, unknownMen and outMen. Each row's tier counts from 1 down the
+ * overall list. players: the board's rows (with the what-if layer laid on when it is on); injOf(id) -> word. Pure.
  */
 export function cashRanks(players, { injOf = () => null } = {}) {
-  const left = [], pool = [];
-  let under = 0, unknownPlay = 0;
+  const left = [], pool = [], underMen = [], unknownMen = [], outMen = [];
   for (const p of players ?? []) {
-    const w = leftWhy(p, injOf(String(p.dk_id)));
-    if (w?.skip) continue;
-    if (w?.unknown) { unknownPlay++; continue; }
-    if (w?.under) { under++; continue; }
-    if (w) { left.push({ id: String(p.dk_id), name: p.name, team: p.team, why: w.why, src: w.src }); continue; }
+    const w = leftWhy(p, injOf(String(p.dk_id))), who = { id: String(p.dk_id), name: p.name, team: p.team };
+    if (w?.skip) { outMen.push(who); continue; }
+    if (w?.unknown) { unknownMen.push(who); continue; }
+    if (w?.under) { underMen.push({ ...who, minutes: isNum(p.minutes) ? p.minutes : null }); continue; }
+    if (w) { left.push({ ...who, why: w.why, src: w.src }); continue; }
     pool.push(p);
   }
+  const byName = (a, b) => String(a.name).localeCompare(String(b.name));
+  underMen.sort((a, b) => (b.minutes ?? -1) - (a.minutes ?? -1) || byName(a, b)); unknownMen.sort(byName); outMen.sort(byName);
+  const under = underMen.length, unknownPlay = unknownMen.length;
   const scored = pool.map((p) => { const parts = riskOf(p); return { p, parts, risk: parts.risk, score: cashScore(p.value, parts.risk) }; })
     .sort((a, b) => b.score - a.score || b.p.projection - a.p.projection || String(a.p.dk_id).localeCompare(String(b.p.dk_id)));
   const scores = scored.map((r) => r.score), lock = lockInputs(scores), breaks = tierBreaks(scores, lock.step), starts = new Set(breaks.map((b) => b.at));
   let tier = 1;
   scored.forEach((r, i) => { if (starts.has(i)) tier++; r.rank = i + 1; r.tier = tier; r.lock = lockOf(r, i, lock); }); // in score order: the locks are the starters of the top tier, so the numbers run down the page
-  return { rows: scored, left: left.sort((a, b) => a.why.localeCompare(b.why) || a.name.localeCompare(b.name)), under, unknownPlay, lock, breaks, topNotLocks: scored.filter((r, i) => lock.clear && i < lock.above && !r.lock) };
+  return { rows: scored, left: left.sort((a, b) => a.why.localeCompare(b.why) || a.name.localeCompare(b.name)), under, unknownPlay, underMen, unknownMen, outMen, lock, breaks, topNotLocks: scored.filter((r, i) => lock.clear && i < lock.above && !r.lock) };
 }
 
 /** The DraftKings positions a chip takes (G: PG or SG, F: SF or PF, UTIL or ALL: everyone), by his own eligibility. Pure. */

@@ -81,9 +81,14 @@ export function runPredictor(pred, { playing, five, places, outKeyOf, marks = {}
   const force = new Map(Object.entries(marks).filter(([, r]) => r === "bench_plus" || r === "bench").map(([id, r]) => [id, r === "bench_plus" ? "bp" : "b"]));
   const res = predictTeamMinutes(profile, { men: pred.men.map((m) => ({ key: m.key, id: m.id })), five: [...five], out, pos: new Map(pred.pos ?? []), chart: chartFromJson(pred.chart ?? null), outSplit, forceRole: force });
   afterFiveCut(split, res.notes.outShares, res.notes.outFive);
-  const byId = new Map(), why = new Map(), known = new Set();
-  for (const m of pred.men) if (on.has(m.key)) { byId.set(m.key, res.byKey.get(m.key).minutes); why.set(m.key, res.byKey.get(m.key).why); if (profile.byId.has(m.id)) known.add(m.key); }
-  return { byId, why, known, split, unplaced, empty: !(profile.games > 0), gaps: runGaps(pred, res.notes, on, five, nameOf) }; // empty: no box-score game of this team's yet
+  const byId = new Map(), why = new Map(), known = new Set(), carried = new Map();
+  for (const m of pred.men) if (on.has(m.key)) {
+    byId.set(m.key, res.byKey.get(m.key).minutes); why.set(m.key, res.byKey.get(m.key).why);
+    const pm = profile.byId.get(m.id);
+    if (pm) known.add(m.key);
+    if (pm?.carried) carried.set(m.key, { team: pm.carried, games: pm.games ?? null }); // R25 (Adam 1:17 PM 12-05): his figure is from his games for another team this season, flagged (startOf)
+  }
+  return { byId, why, known, carried, split, unplaced, empty: !(profile.games > 0), gaps: runGaps(pred, res.notes, on, five, nameOf) }; // empty: no box-score game of this team's yet
 }
 
 /** Rule 3's recorded split (the why lines and the team's notes) set to what each man is given after the five's cut (Adam 12:18 PM 12-07, his yes to question Q76; predictor-core.js
@@ -123,6 +128,10 @@ function startOf(m, tier, rows, P) {
   const usual = gate("usual"), limit = gate("cap"), mg = isNum(m.ov?.minutes) ? ovGate(m.ov.minutes, m.ov.meta?.minutes, rows, role) : null;
   const known = !P.missing && P.known.has(m.id), pv = !P.missing ? P.byId.get(m.id) : null;
   if (isNum(usual)) return { v: usual, source: "override", words: `your standing usual override, ${r1(usual)}`, used, skipped, limit, gate: mg };
+  // a man new to his team (traded or signed): the predictor's figure from his games this season for his old team (predictor-carry.js carryTraded; R25, Adam 1:17 PM 12-05), the flag a note of it
+  const away = known && isNum(pv) ? P.carried?.get(m.id) ?? null : null;
+  if (away) return { v: pv, source: "predictor", words: `predicted ${r1(pv)} from his games for ${away.team} this season, none here yet (${P.why.get(m.id)})`, used, skipped, limit, gate: mg,
+    flag: { kind: "no_role_games", twogun: m.tg ?? null, own: r1(pv), other_team: away.team, text: `No games for this team this season: the predictor's ${r1(pv)} is from his ${away.games ?? ""}${away.games ? " " : ""}games for ${away.team}; check him` } };
   if (known && isNum(pv)) return { v: pv, source: "predictor", words: `predicted ${r1(pv)} (${P.why.get(m.id)})`, used, skipped, limit, gate: mg };
   // the depth chart's usual minutes are never a stand-in for the predictor's figure (Adam 2:42-2:43 PM 12-04: not one of the five rules, R20-R24; the back-test, 30 nights, board 4.639 to 4.429
   // without it); only when the predictor could not run for the team, or has no game of the team's yet, does a man take his chart's usual, so the team is not left blank (G62: degrade before refusing)
@@ -202,8 +211,10 @@ function planNotes(P, F, starts, nameOf) {
     notes.push(`${sp.out} Out: his ${r1(sp.total)} minutes ${col.length ? `go down his ${sp.pos} column (${col.join(", ")})` : sp.pos ? `find nobody healthy under 36 in his ${sp.pos} column` : "have no column on our chart"}${sp.wide >= 0.05 ? `; ${r1(sp.wide)} spread team-wide by the predictor's shares` : ""}${fiveTo.length ? `; the five's part to the bench rotation outside the column (${fiveTo.join(", ")})` : ""}${keep} (rule 3)`);
   }
   if (P.unplaced?.length) notes.push(`${P.unplaced.length} Out ${P.unplaced.length === 1 ? "man has" : "men have"} no place on our depth chart, so ${P.unplaced.length === 1 ? "his minutes go" : "their minutes go"} team-wide by the predictor's shares: ${P.unplaced.join(", ")}`);
-  const thin = [...starts.values()].filter((x) => x.s.flag?.kind === "no_role_games").map((x) => `${x.m.name} ${r1(x.s.v)}`);
+  const noGames = [...starts.values()].filter((x) => x.s.flag?.kind === "no_role_games"), awayOf = (x) => x.s.flag.other_team ?? null;
+  const thin = noGames.filter((x) => !awayOf(x)).map((x) => `${x.m.name} ${r1(x.s.v)}`), moved = noGames.filter(awayOf).map((x) => `${x.m.name} ${r1(x.s.v)} (${awayOf(x)})`);
   if (thin.length) notes.push(`No games for this team this season, so the predictor's figure stands (a starter's level in the five), to check: ${thin.join(", ")}`);
+  if (moved.length) notes.push(`No games for this team yet, so the predictor's figure is from his games this season for his old team (R25), to check: ${moved.join(", ")}`);
   const none = [...starts.values()].filter((x) => x.s.source === "none").map((x) => x.m.name);
   if (none.length) notes.push(`No figure of ours, so the team is fitted to 240 without ${none.length === 1 ? "him" : "them"} and its total is not worked: ${none.join(", ")}`);
   if (F.raised) notes.push(`The caps could not hold 240, so they rose to 48 for this team: ${[...starts.values()].filter((x) => (F.fit.get(x.m.id) ?? 0) > x.cap + 0.05).map((x) => `${x.m.name} ${r1(F.fit.get(x.m.id))}`).join(", ")}`);

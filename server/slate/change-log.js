@@ -15,7 +15,10 @@ import { mergedFor } from "./effective-players.js";
 
 export const LOG_FILE = "change-log.jsonl";
 export const STATE_FILE = "change-log-state.json";
-export const BY = Object.freeze(["you", "news", "lineup check", "pull", "engine", "console"]);
+// The NBA's official lineup read (server/pullnow/official-sync.js OFFICIAL_BY, the same words; tests/change_log.test.mjs holds them equal): its change at 7:43 PM ET 12-07 was refused as an unknown
+// writer and never reached the Log tab (G62)
+export const OFFICIAL_LINEUP_BY = "the NBA's official lineup read";
+export const BY = Object.freeze(["you", "news", "lineup check", OFFICIAL_LINEUP_BY, "pull", "engine", "console"]);
 export const KINDS = Object.freeze(["out_in", "role", "minutes", "projection", "thumb", "start", "roster"]); // start and roster lines are the foot's, never a table row
 export const MOVE_MIN = 0.1; // minutes and DK points: a smaller move is not a change (the board shows one decimal)
 export const ROWS_MAX = 2000; // the GET answer's newest lines; the older ones are counted at the foot

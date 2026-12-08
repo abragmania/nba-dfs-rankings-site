@@ -4,8 +4,9 @@ import { esc, logo } from "./board-util.js";
 
 /** The By filter's choices, in order: key -> label. News holds the lineup check's flips too. */
 export const BY_FILTERS = Object.freeze([["all", "All"], ["you", "You"], ["news", "News"], ["engine", "Engine"], ["pull", "Pull"], ["console", "Console"]]);
-const BY_OF = { you: ["you"], news: ["news", "lineup check"], engine: ["engine"], pull: ["pull"], console: ["console"] };
-const BY_LABEL = { you: "You", news: "News", "lineup check": "Lineup check", engine: "Engine", pull: "Pull", console: "Console" };
+const OFFICIAL = "the NBA's official lineup read"; // server/slate/change-log.js OFFICIAL_LINEUP_BY (this page module never loads server code; tests/change_log.test.mjs holds them equal)
+const BY_OF = { you: ["you"], news: ["news", "lineup check", OFFICIAL], engine: ["engine"], pull: ["pull"], console: ["console"] };
+const BY_LABEL = { you: "You", news: "News", "lineup check": "Lineup check", [OFFICIAL]: "NBA official lineup", engine: "Engine", pull: "Pull", console: "Console" };
 const KIND_WORD = { out_in: "In / Out", role: "Role", minutes: "Minutes", projection: "Projection", thumb: "Thumb" };
 /** The most rows drawn at once; the rest are counted at the foot (G62) and a search or filter narrows them. */
 export const ROW_CAP = 1500;
