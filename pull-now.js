@@ -33,6 +33,7 @@ const listed = (a, n = 3) => `${a.slice(0, n).join(", ")}${a.length > n ? ` and 
 function savedClauses(saved) {
   if (!saved) return "";
   if (saved.state === "none") return saved.note ? `; ${bare(saved.note)}` : ""; // nothing to commit, but a sync that kept or merged files both sides changed still says so (G62)
+  if (saved.state === "saving") return "; saving to GitHub now, its outcome in the pull status"; // the board is shown first; the commit and push follow (server/pullnow/press.js; Adam's yes to Q79, 2:13 PM 12-07)
   const out = [];
   if (saved.state === "local") out.push(`saved on this computer, not pushed: ${bare(saved.why)}`);
   if (saved.state === "unknown") out.push(`push outcome unknown: ${bare(saved.why)}`);
@@ -57,7 +58,8 @@ export function pullLine(r) {
   const backWords = `${r?.news?.reversed?.length ? ` Put back in, no source has him Out: ${r.news.reversed.join(", ")}.` : ""}${r?.news?.heldBack?.length ? ` Not put back in: ${r.news.heldBack.map((h) => `${h.name} (${bare(h.why)})`).join("; ")}.` : ""}`;
   const cutWords = r?.cut ? ` The pull step had finished, but the run was stopped at its ${r.cut.capS ?? 180} s limit${r.cut.step ? ` during the ${r.cut.step} step` : ""}, so ${r.cut.step ? "that step and the ones after it" : "the steps after it"} did not finish${r.cut.notRebuilt ? "; the board was not rebuilt, so its figures are from the earlier build" : ""}.` : ""; // server/pullnow/core.js parseCycle: a cut run whose pull had finished (G62)
   const siteWords = r?.sitePublish ? ` Site not updated: ${bare(r.sitePublish)}.` : ""; // the cycle's publish step warned (core.js publishWarning)
-  const tail = `${r?.alsoFailed?.length ? ` Also failed: ${r.alsoFailed.join(", ")}.` : ""}${cutWords}${siteWords}${newsWords}${backWords}`;
+  const boxWords = r?.boxesMissed ? ` Box scores: ${bare(r.boxesMissed)}.` : ""; // the pull read last night's games the nightly box task missed (core.js missedBoxesOf; Adam's yes to Q79, 12-07)
+  const tail = `${r?.alsoFailed?.length ? ` Also failed: ${r.alsoFailed.join(", ")}.` : ""}${cutWords}${siteWords}${boxWords}${newsWords}${backWords}`;
   const others = r?.others?.length ? `; also saved ${r.others.map((o) => `${o.slate}${o.board ? ` (board ${boardShort(o.board)})` : ""}`).join(", ")}` : "";
   const saved = savedClauses(r?.saved);
   switch (r?.state) {
@@ -327,7 +329,7 @@ function panelHtml(s) {
     for (const l of miss) out.push(`<div class="pnread pnmiss">${esc(l)}</div>`);
   }
   out.push("<h5>Running now</h5>");
-  out.push(kv("This computer", run.local ? esc(`yes, since ${etClock(run.local.startedMs)}`) : s.running ? "yes, started here" : "no"));
+  out.push(kv("This computer", run.local ? esc(`yes, since ${etClock(run.local.startedMs)}`) : s.running ? "yes, started here" : st.saving ? esc(`no; saving the last pull to GitHub since ${etClock(st.saving.startedMs) ?? "an unknown time"}`) : "no")); // st.saving: the commit tail after the board was shown (server/pullnow/press.js)
   out.push(kv("Cloud job", run.cloud === "running" ? esc(`${run.cloudDetail ?? "running"}${run.cloudStartedMs ? `, started ${etClock(run.cloudStartedMs)}` : ""}`) : run.cloud === "idle" ? "no" : esc(`unknown (${run.cloudWhy ?? "GitHub could not be read"})`), run.cloud === "unknown" ? "pnmiss" : ""));
   out.push("<h5>Details</h5>", sectionsHtml(footSectionsOf(s), s.secOpen, dayHtml)); // Sources (the status rows), Board checks, Box scores, Site build, Notes: one line each until tapped (Adam 12-01)
   if (st.light) {
