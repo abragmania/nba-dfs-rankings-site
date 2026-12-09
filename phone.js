@@ -30,14 +30,16 @@ export function createPhone(ctx) {
     const warn = nb ? `<button type="button" data-ph-act="warnings" aria-expanded="${!nl?.hidden}">${esc(nb.title || "Data warnings")}</button>${nl && !nl.hidden ? `<div class="ph-wlist">${nl.innerHTML}</div>` : ""}` : "";
     const lt = body.classList.contains("light"), nv = body.classList.contains("navy"), tb = (attr, v, label, on) => `<button type="button" ${attr}="${v}" class="${on ? "on" : ""}">${label}</button>`;
     const themes = `<div class="ph-themes" role="group" aria-label="Theme">${tb("data-shade", "dark", "Dark", !lt)}${tb("data-shade", "light", "Light", lt)}${tb("data-theme", "black", "Black", !lt && !nv)}${tb("data-theme", "navy", "Navy", !lt && nv)}</div>`; // finding 13: the header's theme switch is hidden on a touch screen, so it lives here
-    sheet.innerHTML = `${themes}${sn ? `<button type="button" data-ph-act="scenario">Scenario</button>` : ""}${en ? `<button type="button" data-ph-act="entries">Entries</button>` : ""}${warn}`;
+    const lo = $("lsBtn"), loOn = lo?.classList.contains("on"); // Late Optimize: the header's own switch (Adam 9:39 PM 12-08), hidden on a touch screen
+    sheet.innerHTML = `${themes}${lo ? `<button type="button" data-ph-act="late" aria-pressed="${loOn}"${lo.disabled ? " disabled" : ""}>${loOn ? "Leave Late Optimize" : "Late Optimize"}</button>` : ""}${sn ? `<button type="button" data-ph-act="scenario">Scenario</button>` : ""}${en ? `<button type="button" data-ph-act="entries">Entries</button>` : ""}${warn}`;
   }
   // The pull status is the desktop's own header status (one source), shown by phone.css as one line under the slate picker on every tab (Adam 5:53 PM 12-05); tapping it opens its own panel.
   function act(a) {
     const click = (sel) => document.querySelector(sel)?.click();
     if (a === "warnings") { click("#notesBtn"); drawMore(); return; }
     moreOpen = false;
-    if (a === "scenario" && !body.classList.contains("scenario-on")) click("#snBtn");
+    if (a === "late") { sub = "build"; click("#lsBtn"); } // its section is on the Build screen
+    else if (a === "scenario" && !body.classList.contains("scenario-on")) click("#snBtn");
     else if (a === "entries" && !body.classList.contains("lsw-on")) click("[data-lswtab]");
     drawMore(); sync(); schedule();
   }
@@ -96,10 +98,11 @@ export function createPhone(ctx) {
     document.addEventListener("click", (e) => { const m = e.target.closest?.("[data-dk-id]"); if (m) from = m.dataset.phFrom ?? null; }, true);
     document.addEventListener("click", (e) => {
       if (!mq.matches) return;
-      const t = e.target.closest?.("[data-ph-tab],[data-ph-act],[data-ph-step],[data-ph-more],[data-ph-clearwork],[data-ph-clearf]");
-      if (!t) return;
+      const t = e.target.closest?.("[data-ph-tab],[data-ph-act],[data-ph-step],[data-ph-more],[data-ph-clearwork],[data-ph-clearf],#phList [data-lslock]");
+      if (!t || t.disabled) return;
       const d = t.dataset;
-      if (d.phTab) go(d.phTab);
+      if (d.lslock) ctx.panel.rowClick(d.lslock, S.tab); // Late Optimize's lock on a Players row: at the position chip's slot, as the desktop's row lock (Adam 9:34 PM 12-08)
+      else if (d.phTab) go(d.phTab);
       else if (d.phAct) act(d.phAct);
       else if (d.phStep) stepCount(Number(d.phStep));
       else if (d.phMore) { open[d.phMore] = !open[d.phMore]; drawn.build = ""; schedule(); }

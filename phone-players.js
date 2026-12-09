@@ -4,15 +4,16 @@
 import { esc, ICON, hisMin } from "./board-util.js";
 import { undoChipHtml } from "./board-marks.js";
 import { POOL_VIEWS } from "./pool-view.js";
+import { lockButton } from "./late-optimize-view.js";
 import { SORT_CHIPS, POS_CHIPS, sortChip, matchupText, posOf, salText, projText, minText, ownText, soloOwnText, tgOwnText, valText, cardTiles } from "./phone-model.js";
 
 const WORD = { in: "In", out: "Out", all: "All" };
 
 /** The chips in two groups that wrap on the screen, so no chip and no active filter is ever off its edge (walk-through 12-01, item 1): Sort and the four sort chips; then the position
  *  chips and In / Out / All with counts. */
-export function chipsRowHtml({ sort, tab, view, counts }) {
+export function chipsRowHtml({ sort, tab, view, counts, late = false }) {
   const sorts = SORT_CHIPS.map(([k, label]) => { const c = sortChip(sort, k); return `<button type="button" class="ph-c${c.on ? " on" : ""}" data-sort="${k}">${label}${c.arrow ? ` ${c.arrow}` : ""}</button>`; }).join("");
-  const pos = POS_CHIPS.map((t) => `<button type="button" class="ph-c${t === tab ? " on" : ""}" data-tab="${t}">${t === "ALL" ? "All" : t}</button>`).join("");
+  const pos = (late ? [...POS_CHIPS, "UTIL"] : POS_CHIPS).map((t) => `<button type="button" class="ph-c${t === tab ? " on" : ""}" data-tab="${t}">${t === "ALL" ? "All" : t}</button>`).join("");
   const views = POOL_VIEWS.map((v) => `<button type="button" class="ph-c${view === v ? " on" : ""}" data-pview="${v}" aria-pressed="${view === v}">${WORD[v]}${v === "all" ? "" : ` ${counts[v]}`}</button>`).join("");
   return `<div class="ph-crow ph-sorts"><span class="ph-lab">Sort</span>${sorts}</div><div class="ph-crow ph-pos">${pos}</div><div class="ph-crow ph-views">${views}</div>`;
 }
@@ -20,9 +21,13 @@ export function chipsRowHtml({ sort, tab, view, counts }) {
 /** The line naming every filter on but the default All / In ("Filters: C, Out" and a Clear, the board's own Clear filters, phone.js); "" with none. words: phone-model.js filterWords. */
 export const filterLineHtml = (words) => (words.length ? `<span class="ph-fl">Filters: ${esc(words.join(", "))}</span> <button type="button" data-ph-clearf>Clear</button>` : "");
 
-/** One player row. x: { lock, ex (Sets of dk_ids), colourOf(team), when(tip) }. */
+/** One player row. x: { lock, ex (Sets of dk_ids), colourOf(team), when(tip), L (Late Optimize's view, or null), tab }. In Late Optimize the lock is its own (late-optimize-view.js
+ *  lockButton): it locks him at the position chip's slot, as on the desktop (Adam 9:34 PM 12-08). */
 export function playerRowHtml(p, x) {
   const id = esc(p.dk_id), c = x.colourOf(p.team), lk = x.lock.has(p.dk_id), ex = x.ex.has(p.dk_id);
+  const lockCell = x.L ? lockButton(p, x.L, x.tab ?? "ALL")
+    : ex ? `<span class="ph-lock" aria-hidden="true"></span>` // an excluded or Out man has no lock: he is put back In from his card
+      : `<button type="button" class="ph-lock${lk ? " on" : ""}" data-lock="${id}" aria-label="${lk ? "Unlock" : "Lock"} ${esc(p.name)}">${ICON.lock}</button>`;
   const tip = p.tip ? esc(x.when(p.tip) ?? p.tip) : `<span class="miss" title="no tip time in this slate file">—</span>`;
   const mu = `<span class="miss" title="no team in this slate file">—</span>`;
   return `<div class="ph-pr${lk ? " lk" : ""}${ex ? " ex" : ""}" style="--t1:${c.t1}">`
@@ -31,8 +36,7 @@ export function playerRowHtml(p, x) {
     + `<span class="ph-l3"><span>Proj <b>${projText(p)}</b></span><span>Min <b${hisMin(p) ? ' class="ph-ed" title="Minutes set in the console"' : ""}>${minText(p)}</b></span><span>Comb% <b>${ownText(p)}</b></span><span class="ph-tg ph-so">AB% <b>${soloOwnText(p)}</b></span><span class="ph-tg">TG% <b>${tgOwnText(p)}</b></span><span>Val <b class="val">${valText(p)}</b></span></span></button>`
     + (x.marks?.(p.dk_id)?.m ? undoChipHtml(p.dk_id, "m", x.marks(p.dk_id).m).replace('class="cundo"', 'class="cundo ph-un"') : "") // finding 3: his typed minutes show as edited with the same revert chip as the desktop's
     + `<button type="button" class="ph-star${p.starred ? " on" : ""}" data-star="${id}" aria-label="${p.starred ? "Unstar" : "Star"} ${esc(p.name)}">${p.starred ? "★" : "☆"}</button>`
-    + (ex ? `<span class="ph-lock" aria-hidden="true"></span></div>` // an excluded or Out man has no lock: he is put back In from his card
-      : `<button type="button" class="ph-lock${lk ? " on" : ""}" data-lock="${id}" aria-label="${lk ? "Unlock" : "Lock"} ${esc(p.name)}">${ICON.lock}</button></div>`);
+    + `${lockCell}</div>`;
 }
 
 /** The list: every row, or the line saying no player matches (never blank). */

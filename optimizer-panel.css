@@ -257,6 +257,41 @@ tr.started td.ctl button{visibility:hidden}
 .opt .lslocks{display:flex;flex-wrap:wrap;align-items:center;gap:0.375rem;margin-top:0.5rem;font-size:0.6875rem;color:var(--mu)}
 .opt .lslocks .ovc{border-color:var(--gr);color:var(--gr)}
 .unpin:disabled{opacity:.5;cursor:not-allowed}
+/* Late Optimize (late-optimize-view.js, Adam 9:22-9:34 PM 12-08): heading with Clear, the how line, a started switch per game, the
+   count and Settings switch, the list of lineups made; in the table the row's lock shows the slot he is locked at. */
+.opt .lohd>span:first-child{font-size:0.875rem;font-weight:800}
+.opt .lor{display:inline-flex;align-items:center;gap:0.5rem}
+.opt .loclr,.opt .logames .lg,.opt .loset,.opt .lostep,.opt .locp,.lskeep{background:none;border:1px solid var(--ln);color:var(--mu);font-size:0.6875rem;font-weight:700;min-height:1.5rem;padding:0 0.5rem;cursor:pointer}
+.opt .loclr:hover,.opt .lg:hover,.opt .loset:hover,.opt .lostep:hover,.opt .locp:hover,.lskeep:hover{color:var(--tx);border-color:var(--mu)}
+.opt .loclr:disabled{opacity:.45;cursor:not-allowed}
+.opt .lohow{font-size:0.6875rem;color:var(--mu);padding:0.125rem 0 0.375rem}
+.opt .lokey{display:flex;flex-wrap:wrap;gap:0.75rem;padding:0 0 0.375rem;font-size:0.6563rem;color:var(--mu)}
+.opt .lokey .k{display:inline-flex;align-items:center;gap:0.3125rem}.opt .lokey .k::before{content:"";width:0.625rem;height:0.625rem;border:1px dashed var(--mu)}
+.opt .lokey .k.frz::before{background:var(--bl);border:1px solid var(--bl)}.opt .lokey .k.pnd::before{background:var(--am);border:1px solid var(--am)}
+.opt .logames{display:flex;flex-wrap:wrap;align-items:center;gap:0.375rem;padding:0 0 0.375rem;font-size:0.6875rem;color:var(--mu)}
+.opt .logames .lg.on{background:var(--bl);border-color:var(--bl);color:#000}
+.lskeep{width:1.5rem;padding:0;display:inline-grid;place-items:center}
+.opt .loctl{display:flex;align-items:center;justify-content:space-between;gap:0.75rem;padding:0.5rem 0 0.25rem}
+.opt .loctl label{display:flex;align-items:center;gap:0.375rem;font-size:0.6875rem;color:var(--mu)}
+.opt .loctl input{width:3rem;height:1.5rem;background:var(--p2);border:1px solid var(--ln);padding:0 0.375rem;font-size:0.8125rem;text-align:right;color:var(--tx)}
+.opt .loctl input.bad{border-color:var(--rd)}
+.opt .lostep{width:1.5rem;padding:0}
+.opt .loset{border-color:var(--gr);color:var(--gr)}.opt .loset.off{border-color:var(--am);color:var(--am)}
+.opt .lores{margin-top:0.5rem;border:1px solid var(--ln)}
+.opt .lorh{display:flex;justify-content:space-between;gap:0.5rem;padding:0.25rem 0.5rem;font-size:0.6875rem;color:var(--mu);border-bottom:1px solid var(--ln)}.opt .lorh b{color:var(--tx)}
+.opt .lorow{display:flex;align-items:stretch;border-bottom:1px solid var(--ln)}.opt .lorow:last-child{border-bottom:0}
+.opt .lorow.on{background:#ffb00014;box-shadow:inset 0.1875rem 0 var(--am)}
+.opt .lopick{flex:1;min-width:0;display:grid;grid-template-columns:1.25rem 2.75rem 3.75rem minmax(0,1fr);gap:0.5rem;align-items:center;background:none;border:0;color:var(--tx);font-size:0.7188rem;text-align:left;padding:0.25rem 0.5rem;cursor:pointer}
+.opt .lopick:hover{background:var(--p2)}
+.opt .lopick b{color:var(--am)}.opt .lop{font-weight:700;text-align:right}.opt .los{color:var(--mu);text-align:right}
+.opt .lon{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mu)}
+.opt .locp{border:0;border-left:1px solid var(--ln)}
+.ctl .lslk.on{border-color:var(--am);color:#000;background:var(--am)}.ctl .lslk.on.frz{border-color:var(--bl);background:var(--bl)}
+.ctl .lslk.fill{border-style:dashed;color:var(--tx)}
+.ctl .lslk i{display:none;font-style:normal;font-size:0.5rem;font-weight:800;line-height:1}
+.ctl .lslk.on svg,.ctl .lslk.fill svg{display:none}.ctl .lslk.on i,.ctl .lslk.fill i{display:block}
+.ctl .lslk:disabled{opacity:.4;cursor:not-allowed}
+tr.started td.ctl.ls{opacity:1}tr.started td.ctl.ls button{visibility:visible}
 .toast{position:fixed;left:50%;bottom:1.5rem;transform:translateX(-50%);background:var(--p2);border:1px solid var(--am);color:var(--am);font-weight:700;font-size:0.75rem;padding:0.5rem 0.875rem;z-index:16;white-space:normal;max-width:min(26.25rem,90vw);pointer-events:none}
 .toast.err{background:var(--rd);border-color:var(--rd);color:#000}
 .fatal{padding:2.5rem;color:var(--rd)}

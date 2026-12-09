@@ -284,14 +284,14 @@ export function rowHtml(p, keys, x) {
       case "star": return `<td class="ctl"><button class="fav${p.starred ? " on" : ""}" data-star="${id}" title="${p.starred ? "Unstar" : "Star"}">${p.starred ? "★" : "☆"}</button></td>`;
       case "name": return `<td class="pl"><div class="who">${logo(p.team)}<div class="nm"><div class="l1"><button class="name" data-dk-id="${id}">${esc(p.name)}</button>${noTagHtml(no, Boolean(L))}${starterChipHtml(x.mark?.chip)}${restDot(p)}${statusBadge(p, x.mark?.inj)}</div><div class="l2">${esc(p.team)} ${p.oppText ? esc(p.oppText) : dash("no opponent in this slate file")} · ${p.tip ? esc(x.when(p.tip)) : dash("no tip time in this slate file")}</div></div>${tools}</div></td>`;
       case "thumbs": return `<td class="bmp">${bumpControlHtml(p)}</td>`;
-      // Late swap mode: the slot picker takes the lock button's place; a lock is still set from the player card.
-      case "lock": return `<td class="ctl${L ? " ls" : ""}">${L ? rowPin(p, L) : x.picksUnknown ? unknownPick(id, "lock", x.picksUnknown) : `<button class="lk${lk ? " on" : ""}" data-lock="${id}"${btn("Lock")}>${ICON.lock}</button>`}</td>`;
+      // Late Optimize: the lock locks him at the position tab's slot (rowPin, Adam 9:34 PM 12-08); a Build lock is still set from the player card.
+      case "lock": return `<td class="ctl${L ? " ls" : ""}">${L ? rowPin(p, L, x.tab) : x.picksUnknown ? unknownPick(id, "lock", x.picksUnknown) : `<button class="lk${lk ? " on" : ""}" data-lock="${id}"${btn("Lock")}>${ICON.lock}</button>`}</td>`;
       case "no": return noCellHtml(p, no, Boolean(L), Boolean(L?.started?.has(p.dk_id)));
       case "exclude": return `<td class="ctl">${x.picksUnknown && !L ? unknownPick(id, "excl", x.picksUnknown) : `<button class="ex${ex ? " on" : ""}" data-excl="${id}"${btn("Exclude")}>${ICON.x}</button>`}</td>`;
-      case "min_pct": return limitCellHtml("min", p.dk_id, x.limits, Boolean(L));
-      case "max_pct": return limitCellHtml("max", p.dk_id, x.limits, Boolean(L));
+      case "min_pct": return limitCellHtml("min", p.dk_id, x.limits);
+      case "max_pct": return limitCellHtml("max", p.dk_id, x.limits);
       default: return figCell(k, p, { ...x, why });
     }
   };
-  return `<tr class="team${lk ? " locked" : ""}${ex ? " excl" : ""}${no ? " isno" : ""}${gone ? " started" : ""}${L ? "" : why ? " blk" : " pk"}${x.inl?.has(p.dk_id) ? " inl" : ""}" data-row="${id}" style="--t1:${c.t1};--t2:${c.t2}"${gone ? ` title="Game started"` : why ? ` title="${esc(why)}"` : ""}>${keys.map((k, i) => addClass(cell(k), famClass(keys, i))).join("")}</tr>`;
+  return `<tr class="team${lk ? " locked" : ""}${ex ? " excl" : ""}${no ? " isno" : ""}${gone ? " started" : ""}${L ? " pk" : why ? " blk" : " pk"}${x.inl?.has(p.dk_id) ? " inl" : ""}" data-row="${id}" style="--t1:${c.t1};--t2:${c.t2}"${gone ? ` title="His game is marked started: Late optimize will not add him; lock him in if he is in your entry"` : why ? ` title="${esc(why)}"` : ""}>${keys.map((k, i) => addClass(cell(k), famClass(keys, i))).join("")}</tr>`;
 }

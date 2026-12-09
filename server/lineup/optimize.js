@@ -106,11 +106,10 @@ export function readSettings(mode, settings, slateTeams, slateGames) {
     if (typeof pins[id] !== "string" || !SLOTS.includes(pins[id])) return { error: `Pinned player ${id} has slot ${JSON.stringify(pins[id])}; a slot is one of ${SLOTS.join(", ")}.` };
   }
   s.pinned = { ...pins };
-  // A man's Min % and Max % (exposure.js). Late swap fills open slots around one entry, so they do not apply there.
+  // A man's Min % and Max % (exposure.js). Late Optimize reads them too (Adam 9:26 PM 12-08); a pinned man is in every lineup like a locked one, so the server sets his aside first (late-fill.js).
   const limits = readExposure(st.exposure);
   if (limits.error) return { error: limits.error };
   s.exposure = limits.exposure; // Cash obeys its own Min % and Max % as GPP does (question Q9, yes; Adam 1:22 PM 11-20: kept per mode, the page sends the build's mode's)
-  if (pinIds.length && Object.keys(s.exposure).length) return { error: "Min % and Max % do not apply in late swap." };
   return { s };
 }
 
@@ -233,12 +232,15 @@ export function startProblem(lockedMen, pool, s) {
   if (s.maxTotalOwn != null && heldOwn > s.maxTotalOwn + EPS) return `The ${held} players' total ownership ${round2(heldOwn)}% is over the ${s.maxTotalOwn}% limit.`;
   const heldHits = ruleCounts(s.ownRules, lockedMen), past = s.ownRules.find((r, x) => r.dir === "max" && !ruleMet(r, heldHits[x]));
   if (past) return `The ${held} players already break the ownership rule ${ruleWords(past)}.`;
+  // An at-least rule the open slots cannot reach around the held men (Adam 9:26 PM 12-08: say so plainly, never an empty result).
+  const short = s.ownRules.find((r, x) => r.dir === "min" && heldHits[x] + (N - lockedMen.length) < r.count);
+  if (short) return `With ${lockedMen.length} players ${held} (${heldHits[s.ownRules.indexOf(short)]} of them ${short.side} ${short.pct}% owned), the ${N - lockedMen.length} open slot${N - lockedMen.length === 1 ? "" : "s"} cannot reach the ownership rule ${ruleWords(short)}.`;
   if (new Set([...lockedMen, ...pool].map((p) => p.game)).size < s.minGames) return ONE_GAME_NOTE;
   const byTeam = {};
   for (const p of lockedMen) byTeam[p.team] = (byTeam[p.team] ?? 0) + 1;
   for (const [t, c] of Object.entries(byTeam)) {
     const max = s.teamOverrides[t]?.max ?? s.teamMax;
-    if (c > max) return `${c} ${s.hand ? "locked or hand-picked" : "locked"} players are from ${t}; the most allowed is ${max}.`;
+    if (c > max) return `${c} ${held} players are from ${t}; the most allowed is ${max}.`;
   }
   for (const [t, o] of Object.entries(s.teamOverrides).sort(([a], [b]) => byIdOrder(a, b))) {
     if (o.min == null) continue;

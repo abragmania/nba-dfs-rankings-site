@@ -107,7 +107,7 @@ createOptStrip({ el: $("optstrip"), opt: $("opt"), onWorking: () => card.close()
 // The optimizer panel (panel.js).
 // Late swap mode lives in the panel; onLateSwap redraws the header switch and the table's slot pickers when it changes.
 // onWork redraws the rows when the lineup on show changes (their in-lineup mark); onMode swaps in that mode's columns.
-const panel = createPanel({ el: $("opt"), lineupsEl: $("lineups"), onView: (v) => setView(v), onTabs: () => renderTop(), isLineupsView: () => S.view === "lineups", api, toast, tryStore, dash, ctx: () => ({ name: S.name, byId: BId(), whatif: cash.layer.changes(), outList: [], outNames: S.outNames, knownName: (id) => S.known.get(id)?.name ?? null, knownRow: (id) => S.known.get(id) ?? null, pull: pullOf(S.slate), refreshGen: S.refreshGen, players: B(), picks: livePicks(), settled, unsettled: waitParts.open, sendHold: sendHoldNow, ovKey: ovKeyOf(), colourOf, no: noPicks.ids(panel.mode()) /* the open build mode's list, never the late swap list */, noMode: panel.mode(), picksOf: (m) => picksOnBoard(S.picks[m], S.byId), noOf: (m) => noPicks.ids(m) /* one mode's own: a build and an other-mode card read these (review 11-20) */ }), onLateSwap: () => { drawTop(); applyFullScreen(); renderHead(); renderRows(); }, onWork: () => { renderRows(); if (JSON.stringify(carriedRows()) !== S.carriedShown) renderSources(); }, onMode: (m) => { columns.setMode(m); if (S.slate) { saves.restack(); renderRows(); renderPick(); renderSources(); panel.render(); card.refresh(); } } /* the mode's own locks and excludes show (livePicks), and its own thumbs and stars (board-saves.js overlay; Adam 1:24 PM 11-20): the rows, the chips' Starred count and the Lineups tab's star strip */, onClearLocks: () => savePicks({ locked: [], excluded: livePicks().excluded }), onMemory: () => rememberView(), onBuilt: () => { if (S.slate) { clearViews(true); rememberView(); } } /* a finished build clears the view filters (Adam 11-27) */ });
+const panel = createPanel({ el: $("opt"), lineupsEl: $("lineups"), onView: (v) => setView(v), onTabs: () => renderTop(), isLineupsView: () => S.view === "lineups", api, toast, tryStore, dash, ctx: () => ({ name: S.name, byId: BId(), whatif: cash.layer.changes(), outList: [], outNames: S.outNames, knownName: (id) => S.known.get(id)?.name ?? null, knownRow: (id) => S.known.get(id) ?? null, pull: pullOf(S.slate), refreshGen: S.refreshGen, players: B(), picks: livePicks(), settled, unsettled: waitParts.open, sendHold: sendHoldNow, ovKey: ovKeyOf(), colourOf, no: noPicks.ids(panel.mode()) /* the open build mode's list, never the late swap list */, noMode: panel.mode(), picksOf: (m) => picksOnBoard(S.picks[m], S.byId), noOf: (m) => noPicks.ids(m) /* one mode's own: a build and an other-mode card read these (review 11-20) */ }), onLateSwap: () => { if (!panel.lateSwap() && S.tab === "UTIL") S.tab = "ALL"; renderTabs(); drawTop(); applyFullScreen(); renderHead(); renderRows(); } /* Late Optimize adds a UTIL tab (renderTabs) */, onWork: () => { renderRows(); if (JSON.stringify(carriedRows()) !== S.carriedShown) renderSources(); }, onMode: (m) => { columns.setMode(m); if (S.slate) { saves.restack(); renderRows(); renderPick(); renderSources(); panel.render(); card.refresh(); } } /* the mode's own locks and excludes show (livePicks), and its own thumbs and stars (board-saves.js overlay; Adam 1:24 PM 11-20): the rows, the chips' Starred count and the Lineups tab's star strip */, onClearLocks: () => savePicks({ locked: [], excluded: livePicks().excluded }), onMemory: () => rememberView(), onBuilt: () => { if (S.slate) { clearViews(true); rememberView(); } } /* a finished build clears the view filters (Adam 11-27) */ });
 // The table's own columns, ticked and ordered by Adam per mode (columns.js); the list's and the table's redraws keep each other.
 const columns = columnsControl({ btn: $("colsBtn"), pop: $("colPop"), mode: panel.mode, tryStore, onChange: () => { if (S.slate) { renderHead(); fixTableWidth(); } } });
 const shownCols = () => columns.keys({ lateSwap: Boolean(panel.lateSwap()) });
@@ -384,7 +384,7 @@ function renderRows() {
   stickyHeights();
   $("cnt").textContent = `${rows.length} player${rows.length === 1 ? "" : "s"}${sortNote(keys, S.sort)}`;
   // A keyboard user keeps his place, and an open box what he typed: the rows redraw on every pick, save and answer from the server, only the rows whose markup changed (row-patch.js).
-  const x = { minSource: minSourceOf(S.slate), dash, when, colourOf, lock, ex, L, inl, blocks, limits: panel.limits(), marks: boardMarks.of, no, picksUnknown: livePicks().unreadable ?? null, offOf: (team) => offWhy({ slate: S.name, games: S.slate?.games, lock: S.slate?.lock }, team) }; // offOf: a tipped team's Min and DK/m TON shown, not typeable (console-tipped.js)
+  const x = { minSource: minSourceOf(S.slate), dash, when, colourOf, lock, ex, L, tab: S.tab /* Late Optimize locks at the tab's slot */, inl, blocks, limits: panel.limits(), marks: boardMarks.of, no, picksUnknown: livePicks().unreadable ?? null, offOf: (team) => offWhy({ slate: S.name, games: S.slate?.games, lock: S.slate?.lock }, team) }; // offOf: a tipped team's Min and DK/m TON shown, not typeable (console-tipped.js)
   editors.around(() => keepFocus($("tbody"), () => rowPatch.draw(rows.map((p) => ({ id: String(p.dk_id), html: rowHtml(p, keys, x) })), `<tr><td colspan="${keys.length}" class="nores">No players match.</td></tr>`)));
 }
 const rowPatch = createRowPatch($("tbody"));
@@ -437,7 +437,7 @@ function renderFilterMarks() {
   for (const [id, why] of [["minSal", bad.min], ["maxSal", bad.max]]) { $(id).classList.toggle("bad", Boolean(why)); $(id).title = why ?? ""; }
   $("clearF").disabled = !filtersOn(S);
 }
-function renderTabs() { $("tabs").innerHTML = TABS.map((t) => `<button data-tab="${t}" class="${t === S.tab ? "on" : ""}">${t}</button>`).join(""); }
+function renderTabs() { $("tabs").innerHTML = (panel.lateSwap() ? [...TABS, "UTIL"] : TABS).map((t) => `<button data-tab="${t}" class="${t === S.tab ? "on" : ""}">${t}</button>`).join(""); }
 // The Locked chip, the In / Out / All switch, the Starred chip and Reset all overrides (board-views.js chipsHtml); written only when they changed, so a click redraws no more than it must.
 function renderChips() {
   const html = chipsHtml({ players: S.players, picks: shown(), byId: S.byId, pickFilter: S.pickFilter, slate: S.slate, view: S.poolView, mode: panel.mode() });
@@ -509,12 +509,12 @@ $("tbody").addEventListener("change", (e) => rowPatch.forget(e.target.closest?.(
 // A click on a player row (Adam, 5:34 PM ET 2026-10-29): the man goes into the working lineup, or out when he is in it.
 // Never on a control: the star, lock and exclude cells, the name (it opens his card), the reset, the thumbs cell, an
 // editable figure, or an open editor. Not on a greyed row (A18), and not on the press that closed an editor (it only closes
-// it). In late swap mode a row click does nothing new (the mode's slot pickers pin men).
+// it). In Late Optimize a row click or the row's lock locks him at the position tab's slot (Adam 9:34 PM 12-08; panel.js rowClick).
 const ROW_CONTROLS = "td.ctl, td.bmp, td.lim, button, input, select, a, [data-edit], .coff, .ovt, .bump-ctl"; // .coff: a tipped team's Min or DK/m TON, shown not typeable (player-table.js): a click there is no row click
 $("tbody").addEventListener("click", (e) => {
-  if (panel.lateSwap() || e.target.closest(ROW_CONTROLS) || editors.closedByPress()) return;
+  if ((e.target.closest(ROW_CONTROLS) && !e.target.closest("[data-lslock]:not(:disabled)")) || editors.closedByPress()) return;
   const tr = e.target.closest("tr[data-row]");
-  if (tr && !tr.classList.contains("blk") && getSelection?.().isCollapsed !== false) { const id = tr.dataset.row; dropSearch(); panel.rowClick(id); } // a drag to select text is not a pick
+  if (tr && !tr.classList.contains("blk") && getSelection?.().isCollapsed !== false) { const id = tr.dataset.row; dropSearch(); panel.rowClick(id, S.tab); } // a drag to select text is not a pick
 });
 
 // ---------- events ----------

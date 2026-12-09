@@ -54,7 +54,7 @@ export function salaryRange(minText, maxText) {
 
 const inTab = (p, tab) => {
   const ps = p.positions;
-  if (tab === "ALL") return true;
+  if (tab === "ALL" || tab === "UTIL") return true; // UTIL: Late Optimize's tab, every man
   if (tab === "G") return ps.includes("PG") || ps.includes("SG");
   if (tab === "F") return ps.includes("SF") || ps.includes("PF");
   return ps.includes(tab);

@@ -54,6 +54,22 @@ body.phone.ph-build #opt{display:grid;grid-template-columns:auto auto minmax(0,1
 body.phone.card-docked.ph-build aside.opt{display:grid}
 body.phone #opt .oh,body.phone #opt .cntrow,body.phone #opt .act,body.phone #opt .gorun{display:contents}
 body.phone #opt .oh h3,body.phone #opt .lu,body.phone #opt .opentab,body.phone #opt .act .two{display:none}
+/* Late Optimize on the phone (Adam 9:39 PM 12-08; More opens it): its section (.lu without .wk), its DK file and save, at touch size. */
+body.phone #opt .lu:not(.wk){display:block;grid-column:1 / -1;min-width:0}
+body.phone #opt .lu:not(.wk)~.act .two{display:flex;gap:0.5rem;grid-column:1 / -1}
+body.phone #opt .lu:not(.wk)~.act .two button{flex:1;min-height:2.75rem}
+body.phone #opt .lu .lg,body.phone #opt .lu .loclr,body.phone #opt .lu .loset,body.phone #opt .lu .lostep,body.phone #opt .lu .unpin,body.phone #opt .lu .lskeep,body.phone #opt .locp{min-height:2.75rem;min-width:2.75rem;font-size:0.8125rem}
+body.phone #opt .lu .loctl input{height:2.75rem;font-size:1rem}
+body.phone #opt .lores{grid-column:1 / -1}
+body.phone #opt .lu .crow.lslot{--ctl:2.75rem;grid-template-columns:2.25rem 1.25rem minmax(0,1fr) var(--ctl) 3.75rem 2.75rem;gap:0.375rem;padding:0 0.25rem}
+body.phone #opt .lu .crow.lslot.noctl{grid-template-columns:2.25rem 1.25rem minmax(0,1fr) 3.75rem 2.75rem}
+body.phone #opt .lu .crow.lslot .so{display:none}
+body.phone #opt .lopick{min-height:2.75rem}
+.ph-pr .lslk{display:grid;place-items:center;width:2.75rem;height:2.75rem;border:1px solid var(--ln);background:none;color:var(--mu);padding:0}
+.ph-pr .lslk i{display:none;font-style:normal;font-weight:800;font-size:0.75rem}
+.ph-pr .lslk.on,.ph-pr .lslk.fill{color:var(--tx)}.ph-pr .lslk.on{background:var(--am);border-color:var(--am);color:#000}.ph-pr .lslk.on.frz{background:var(--bl);border-color:var(--bl)}.ph-pr .lslk.fill{border-style:dashed}
+.ph-pr .lslk.on svg,.ph-pr .lslk.fill svg{display:none}.ph-pr .lslk.on i,.ph-pr .lslk.fill i{display:block}
+.ph-pr .lslk:disabled{opacity:.4}
 /* Build settings on the phone (Adam 7:14 PM 12-05): the panel's own "Build settings" button and block (settings-panel.js settingsHtml, same storage), collapsed by default, touch size, full width under the Cash / GPP row. */
 body.phone #opt .setop{display:block;grid-column:1 / -1;width:100%;min-height:2.75rem;padding:0 0.75rem;border:1px solid var(--ln);background:var(--p2,var(--p));color:var(--tx);font-size:0.875rem;font-weight:700;text-align:left}
 body.phone #opt .sethd{display:none}

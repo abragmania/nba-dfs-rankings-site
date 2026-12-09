@@ -7,7 +7,7 @@
 import { esc, ICON, keepFocus } from "./board-util.js";
 import { SLOTS, arrangeForLateSwap, checkLineup } from "./slots.js";
 import { totals, capLine, cardRowHtml, skippedList, skippedWords, lineupTag, lineupRefusals, isOutNow } from "./card-row.js";
-import { KEPT_NOTE, lsView, startSlots, lsLineupHtml, lsNotesHtml, enterLateSwap, lsPin, lsUnpin, lsBuild, refresh, runClock, lsDownloadRefusal, lsClick } from "./lateswap-panel.js";
+import { KEPT_NOTE, lsView, startSlots, lsLineupHtml, lsNotesHtml, enterLateSwap, lsPin, lsOut, lsLock, lsInput, lsBuild, refresh, runClock, lsDownloadRefusal, lsClick } from "./lateswap-panel.js";
 import { readSettings, loadRaw, readRaw, pinRaw, saveRaw, addLowRule, readOverridesByMode, perModeOverrides, overridesKey, settingsHtml, countHtml, slateGames, liveOverrides } from "./settings-panel.js";
 import { savedClick, readSaved, retrySaved, pickedSaved, savedName, loadSavedNames, savedNameKey, savedNameBlur, savedNameInput } from "./saved-panel.js";
 import { workView, shownIds, rowClick, slotClick, dropMan, loadSaved, saveIds, readWork, retryWork, freshWork, workLineupHtml, buildHand, blockedRows, clearLineup, workAfterRoster, otherModeAfterRoster, perModeWork, workUnreadableWhy, NOT_LOADED } from "./work-panel.js";
@@ -186,15 +186,15 @@ function render(X) {
   const canSave = v ? n > 0 : saveIds(P, c, workOrder) != null && !P.loaded; // a loaded lineup is saved already
   // The built and the saved lineups are on the Lineups tab (lineups-tab.js); this panel keeps Adam's working lineup, the mode,
   // the count and Build, with the other build settings one click away.
-  const lineup = v ? lsLineupHtml(P, c, v, { dash, capLine, pageWindow }) : workLineupHtml(P, c, { slotRow, capLine, dash });
+  const lineup = v ? lsLineupHtml(P, c, v, { dash, capLine }) : workLineupHtml(P, c, { slotRow, capLine, dash }); // Late Optimize's section (lateswap-panel.js), with its own lineup count
   const done = (P.builds ?? []).find((b) => b.mode === P.mode), built = done?.lineups.length ?? 0; // the last build of this mode, for the button that opens the tab
-  const settings = `${countHtml(P, slateGames(c.players))}<button class="setop" data-op="setopen" aria-expanded="${P.setOpen === true}">Build settings ${P.setOpen ? "▾" : "▸"}</button>${P.setOpen ? settingsHtml(P, teams, slateGames(c.players), { count: false }) : ""}`;
+  const settings = `${v ? "" : countHtml(P, slateGames(c.players))}<button class="setop" data-op="setopen" aria-expanded="${P.setOpen === true}">Build settings ${P.setOpen ? "▾" : "▸"}</button>${P.setOpen ? settingsHtml(P, teams, slateGames(c.players), { count: false }) : ""}`;
   // The panel redraws on many events: a keyboard user keeps his place (a text box its caret) through every one.
   P.drawing = true; // a box the redraw lifts away is not being left (savedNameBlur)
   keepFocus(el, () => {
     el.innerHTML = `<div class="oh"><h3>Optimizer</h3><div class="seg">${MODES.map((m) => `<button data-op="mode" data-m="${m}" class="${m === P.mode ? "on" : ""}"${P.running ? ' disabled title="A build is running; switch after it finishes."' : ""}>${m}</button>`).join("")}</div></div>
 ${settings}<div class="lu${v ? "" : " wk"}">${lineup}</div>
-<div class="act">${buildButtonsHtml(P, ICON.bolt, "Build")}${v || !built ? "" : `<button class="ol opentab" data-op="opentab">${built} lineup${built === 1 ? "" : "s"} built: open Lineups</button>`}${v ? "" : limitCountHtml(sentLimits(P.limits, c.byId))}
+<div class="act">${buildButtonsHtml(P, ICON.bolt, v ? "Late optimize" : "Build")}${v || !built ? "" : `<button class="ol opentab" data-op="opentab">${built} lineup${built === 1 ? "" : "s"} built: open Lineups</button>`}${v && P.ls.plain ? "" : limitCountHtml(sentLimits(P.limits, c.byId))}
 <div class="two"><button class="ol" data-op="save"${canSave ? "" : " disabled"}>Save working lineup</button>${v ? `<button class="ol" data-op="csv"${n ? "" : " disabled"}>Download DK CSV${n ? ` (${n})` : ""}</button>` : ""}</div></div>
 ${v ? lsNotesHtml(P, c, v) + ovStaleHtml(lsRes, c) + picksStaleHtml(lsRes, c) + pullStaleHtml(lsRes, c) : notesHtml(P, c)}`;
   });
@@ -247,15 +247,15 @@ async function readyToBuild(X, watch) {
 async function build(X) {
   const { P } = X;
   const { settings, bad } = readSettings(P.raw[P.mode], P.mode, liveOf(X));
-  if (Object.keys(bad).length) return markBad(X);
+  if (Object.keys(bad).some((k) => !P.ls || (!P.ls.plain && k !== "count"))) return markBad(X); if (P.ls && P.lsCountBad) { X.toast(P.lsCountBad, "err"); return; } // Late Optimize has its own count (a bad one stops it, review 12-08), and with Settings off reads none of them
   const name = X.ctx().name, mode = P.mode;
   // Before the working lineup is read, a build would leave out hand-picked men it cannot see: it waits (fails closed).
   if (!P.ls && !P.workReady) { X.toast(`${NOT_LOADED}; build again once it has.`); retryWork(X, own); return; }
   // This mode's saved working lineup could not be read: its hand-picked men are unknown, so nothing is built in it until a click saves a new one (review 11-20, money).
   const unread = P.ls ? null : workUnreadableWhy(P, mode);
   if (unread) { X.toast(`The ${mode} working lineup could not be read (${unread}), so nothing was built. Click a row or a slot in it to save a new one, then build.`, "err"); return; }
-  // This mode's stored Min % and Max % are there but cannot be read: who is held to what is unknown, so nothing is built in it until a box saves a new set (fails closed). Late swap sends none.
-  const limNo = P.ls ? null : limitsRefusal(P, mode);
+  // This mode's stored Min % and Max % are there but cannot be read: who is held to what is unknown, so nothing is built in it until a box saves a new set (fails closed). Late Optimize sends them with settings on, so it refuses too; Settings off sends none.
+  const limNo = P.ls?.plain ? null : limitsRefusal(P, mode);
   if (limNo) { X.toast(limNo, "err"); return; }
   P.running = true;
   const watch = watchBuild(X);
@@ -271,7 +271,7 @@ async function build(X) {
     // The working lineup's hand-picked men are held in every lineup of this build only, and may take any slot their
     // positions allow (work-panel.js; the server sends optimize only their ids).
     const hand = buildHand(P, P.workByMode[mode]), wk = workKey(P.workByMode[mode]);
-    const exposure = sentLimits(P.limByMode[mode] ?? {}, X.ctx().byId), limAt = JSON.stringify(exposure); // a man's Min % and Max % (B10): the CLICKED mode's own set, Cash obeying its own (question Q9, yes; Adam 1:22 PM 11-20); never sent in late swap, where they do not apply
+    const exposure = sentLimits(P.limByMode[mode] ?? {}, X.ctx().byId), limAt = JSON.stringify(exposure); // a man's Min % and Max % (B10): the CLICKED mode's own set, Cash obeying its own (question Q9, yes; Adam 1:22 PM 11-20); Late Optimize sends its own in lateswap-panel.js lsBuild (settings on only)
     const out = await postBuild(X, { mode, settings: exposure ? { ...settings, exposure } : settings, ...(hand ? { handPicks: hand } : {}) }, watch);
     if (P.build !== watch) return; // an abandoned build's answer, even if the panel is back on its slate
     const prev = P.results[mode];
@@ -471,7 +471,7 @@ function addLowRuleFromForm(X) {
 }
 
 function onInput(X, e) {
-  if (savedNameInput(X, e.target)) return;
+  if (savedNameInput(X, e.target) || lsInput(X, e.target)) return; // lsInput: Late Optimize's own Lineups box
   const { ov, lr } = e.target.dataset ?? {};
   if (ov) { X.P.ovForm = { ...X.P.ovForm, [ov]: e.target.value }; return; }
   if (lr) { X.P.lrForm = { ...X.P.lrForm, [lr]: e.target.value }; return; }
@@ -559,7 +559,7 @@ export function createPanel({ el, lineupsEl = null, onView = () => {}, onTabs = 
     builtCount: () => entriesOf(P).build.length, built: () => entriesOf(P).build, // built: the open mode's latest build, one entry per lineup ({ n, mode, ids }); the phone Build screen lists them (phone.js)
     inLineup: () => (ctx().name ? shownIds(P, ctx()) : null),
     blocked: () => blockedRows(X),
-    rowClick: (id) => rowClick(X, id, own),
+    rowClick: (id, tab = "ALL") => { if (!P.ls) return rowClick(X, id, own); lsLock(X, id, tab); render(X); onLateSwap(); }, // Late Optimize: a lock at the position tab's slot (lateswap-panel.js lsLock)
     dropMan: (id) => dropMan(X, id, own),
     toggleLateSwap: () => toggleLateSwap(X),
     lateSwap: () => (P.ls && ctx().name ? lsView(P, ctx()) : null),
@@ -589,7 +589,7 @@ export function createPanel({ el, lineupsEl = null, onView = () => {}, onTabs = 
     // idx null unpins the man (the picker's "—").
     pin: async (id, idx) => {
       if (!P.ls || P.running) return; // the pickers are off during a build; a pin then would be lost
-      if (idx == null) { const at = P.ls.slots.indexOf(id); if (at >= 0) lsUnpin(X, at); }
+      if (idx == null) { const at = P.ls.slots.indexOf(id); if (at >= 0) lsOut(X, at); }
       else {
         try { await lsPin(X, id, idx); } catch (e) { toast(`Could not pin: the server's time could not be read (${e.message})`, "err"); }
       }

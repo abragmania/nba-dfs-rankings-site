@@ -9,7 +9,8 @@ import { SLATE_NAME, modePicks, PICK_MODES, checkWorking } from "../slate/store.
 import { hisProblem } from "../slate/out-pool.js";
 import { send, fail, readJson, openSlate } from "../slate/http-helpers.js";
 import { effectivePlayers } from "../slate/effective-players.js";
-import { slateRefMs, startedSplit, leftOut } from "../../lateswap.js";
+import { slateRefMs } from "../../lateswap.js";
+import { readLateBody, lateFill, plainSettings, afterNoList } from "./late-fill.js";
 import { DEFAULT_COUNT } from "../../slots.js";
 import { ONE_GAME_NOTE, MAX_SEED, isSeed } from "./optimize.js";
 import { APP_MAX_STEPS, newJob, runOptimize, keepAnswerOpen, partialResult } from "./build-run.js";
@@ -44,7 +45,9 @@ export async function handleOptimize(req, res, slate, opts) {
   const pinned = body.settings?.pinned;
   if (!lateSwap && pinned !== undefined) return fail(res, 400, "BAD_SETTINGS", "Pins are used only in late swap mode.");
   if (lateSwap && pinned != null && (typeof pinned !== "object" || Array.isArray(pinned))) return fail(res, 400, "BAD_SETTINGS", "Pinned must map DraftKings ids to roster slots.");
-  if (lateSwap && body.settings && "exposure" in body.settings) return fail(res, 400, "BAD_SETTINGS", "Min % and Max % do not apply in late swap.");
+  // Late Optimize (Adam 9:25-9:26 PM 12-08): the games he marked started and Settings off; Min % and Max % apply in late swap too (late-fill.js).
+  const late = readLateBody(body, slateData.players, lateSwap);
+  if (late.error) return fail(res, 400, "BAD_SETTINGS", late.error);
   // The working lineup's hand-picked men (Adam, 5:34 PM ET 2026-10-29): held in every lineup of this build only, outside
   // late swap (which has its own pins). They come from the body as the working lineup's 8 slots (each a player id or null),
   // checked here against the slate; each man is in the lineup and may take any slot his positions allow (Adam, 2:58 PM ET
@@ -71,27 +74,22 @@ export async function handleOptimize(req, res, slate, opts) {
   const wi = layeredForBuild({ slate, slateData, players: real, list: body.whatif, usage, nowMs: opts.now() });
   if (wi.error) return fail(res, 400, "BAD_WHATIF", `The what-if layer could not be used: ${wi.error}. Nothing was built.`);
   const players = wi.players;
-  let { locked, excluded } = picks, lateOut = null;
+  let { locked, excluded } = picks, lateOut = null, exposure = body.settings?.exposure ?? null;
   if (lateSwap) {
-    // Every started man who is not pinned (so not in the working lineup) is left out, a saved lock among them too.
-    const nowMs = opts.now();
-    const { started } = startedSplit(players, { nowMs, refMs: slateRefMs(slate) });
-    const lo = leftOut({ players, started, pinned: pinned ?? {}, locked });
-    const out = new Set(lo.excluded);
-    locked = locked.filter((id) => !out.has(id));
-    // A pin wins over a saved exclude: the man is in the working lineup, so he stays out of the excluded list and is named.
-    const pinIds = new Set(Object.keys(pinned ?? {}));
-    const unexcluded = excluded.filter((id) => pinIds.has(id));
-    excluded = [...new Set([...excluded, ...lo.excluded])].filter((id) => !pinIds.has(id));
-    lateOut = { now_ms: nowMs, dropped_locks: lo.droppedLocks, pinned_not_excluded: unexcluded };
+    // Every man of a started game who is not pinned (so not in the working lineup) is left out, a saved lock among them too; Settings off reads none of his picks (late-fill.js).
+    const lf = lateFill({ players, pinned: pinned ?? {}, startedGames: late.startedGames, nowMs: opts.now(), refMs: slateRefMs(slate), locked, excluded, exposure, plain: late.plain });
+    ({ locked, excluded, exposure, lateOut } = lf);
   }
   // His NO list (lineup/no-list.js noForBuild, Adam 11-19): a build reads its mode's list, late swap its own late swap list (never the
-  // build's); out of every lineup of this run only. An unreadable list builds nothing (fail closed). Late swap names what it did in late_swap.no.
-  const nb = noForBuild({ slate, slateData, players, mode: body.mode, lateSwap, locked, excluded, handPicked: handIdList, exposure: body.settings?.exposure ?? null, pinned: pinned ?? {}, count: Number.isInteger(body.settings?.count) ? body.settings.count : DEFAULT_COUNT });
+  // build's); out of every lineup of this run only. An unreadable list builds nothing (fail closed). Late swap names what it did in late_swap.no. Settings off reads no list.
+  const nb = late.plain ? { excluded, exposure, noOut: null, late: null } : noForBuild({ slate, slateData, players, mode: body.mode, lateSwap, locked, excluded, handPicked: handIdList, exposure, pinned: pinned ?? {}, count: Number.isInteger(body.settings?.count) ? body.settings.count : DEFAULT_COUNT });
   if (nb.error) { if (nb.error.status === 500) error("NO list unreadable", { slate, message: nb.error.message }); return fail(res, nb.error.status, nb.error.code, nb.error.message); }
+  // Late swap: a Min % or Max % on a man the NO list left out is set aside and named, never a refusal of the run (late-fill.js afterNoList, code review 12-08).
+  const an = lateOut ? afterNoList({ players, exposure: nb.exposure, before: excluded, after: nb.excluded }) : { exposure: nb.exposure, dropped: [] };
   excluded = nb.excluded;
-  if (lateOut) lateOut.no = nb.late;
-  const settings = { ...body.settings, ...(nb.exposure !== (body.settings?.exposure ?? null) ? { exposure: nb.exposure } : {}), maxSteps: body.settings?.maxSteps ?? APP_MAX_STEPS };
+  if (lateOut) { lateOut.no = nb.late; lateOut.limits_dropped = [...lateOut.limits_dropped, ...an.dropped]; }
+  const settings = { ...(late.plain ? plainSettings(body.settings, pinned) : body.settings), maxSteps: body.settings?.maxSteps ?? APP_MAX_STEPS };
+  if (an.exposure != null) settings.exposure = an.exposure; else delete settings.exposure; // as the NO list and the late fill left them
   // Global rule (an empty or cold authoritative read is unknown, never zero; the lead 12-02): a GPP build whose cap or ownership rules read ownership, on a night where no man
   // playing has one above 0, refuses rather than count every man as 0%. Cash and GPP builds without them are unaffected.
   if (readsOwnership(body.mode, settings) && noOwnershipKnown(players)) return fail(res, 409, "NO_OWNERSHIP", "No ownership is known for tonight yet, so ownership rules cannot be applied. Build without the ownership cap and rules, or type a Comb% for the men you want counted.");

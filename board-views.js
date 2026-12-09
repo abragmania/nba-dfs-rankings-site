@@ -17,7 +17,7 @@ export function slateLabel(name) {
   return `${day} · ${m[4][0].toUpperCase()}${m[4].slice(1)}`;
 }
 
-/** The header: slate menu, tabs, data-warning list, Pull now, Console, Pin slots and theme. `panel` and `pullNow` are the page's own. */
+/** The header: slate menu, tabs, data-warning list, Pull now, Console, Late Optimize and theme. `panel` and `pullNow` are the page's own. */
 export function topHtml({ s, slates, name, view, news, consoleOn, scenarioOn, logOn, panel, pullNow, theme, when }) { // scenarioOn, logOn: the Scenario and Log tabs' states; undefined (a page that has not wired the tab) shows no button for it
   const { injuries, injuriesAbsent } = topStamps(s);
   const badges = badgeHtml({ injuriesMissing: injuriesAbsent && !when(injuries), projProblem: s.proj_problem ?? "" });
@@ -29,8 +29,8 @@ export function topHtml({ s, slates, name, view, news, consoleOn, scenarioOn, lo
 ${badges ? `<div class="stamps">${badges}</div>` : ""}
 ${count ? `<div class="notes"><button id="notesBtn" title="${count} data warning${count === 1 ? "" : "s"} on this slate">Data warnings</button><div class="list" id="notesList" hidden>${list("Conflicts", n.conflicts)}${list("Missing", n.missing)}${list("Box scores", n.boxes)}</div></div>` : ""}
 ${pullNow.html()}
-<button id="lsBtn" class="lsw${panel.lateSwap() ? " on" : ""}" title="${panel.lateSwap() ? "Leave late swap mode" : "Late swap: men whose game has started stay in their slot; pin others to a slot and fill the open ones"}"${panel.running() ? " disabled" : ""}>${ICON.lock} Pin slots</button>
-${themeHtml(theme)}`; // the Dark / Light and Black / Navy switch is back on the top line, right of Pull now and Pin slots (Adam 5:12 PM 12-03, "put it back on the front page")
+<button id="lsBtn" class="lsw${panel.lateSwap() ? " on" : ""}" title="${panel.lateSwap() ? "Leave Late Optimize" : "Late Optimize: lock your entry's men in their slots, mark the games started, and fill the open slots from games not started"}"${panel.running() ? " disabled" : ""}>${ICON.lock} Late Optimize</button>
+${themeHtml(theme)}`; // the Dark / Light and Black / Navy switch is back on the top line, right of Pull now and Late Optimize (Adam 5:12 PM 12-03, "put it back on the front page"; the button renamed from Pin slots, Adam 9:39 PM 12-08)
 }
 
 /** The games strip (numbers light up by tier, see highlight.js: game totals in house amber, team totals in the team's own colour). */

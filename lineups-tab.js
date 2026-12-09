@@ -325,7 +325,7 @@ export function lineupsTabHtml(P, c, { dash, seat, swapCtx, swapCtxOf = null, no
   const chipRef = slateRefMs(c.name) ?? Date.now(); // a card's tip is Eastern, read against the slate's own date
   const chipWhen = (s) => (shortTime(s, chipRef) ?? "").replace(/ ([AP]M) ET$/, (_, ap) => ap.toLowerCase()); // "7:00 PM ET" -> "7:00pm"
   const run = P.running ? (() => { const m = buildMessage(P.build); return `<div class="lt-run lt-build"><span class="gomsg${m.err ? " err" : ""}">${esc(m.text)}</span>${P.build?.shown ? `<button class="ol stop" data-op="stop"${P.build.stopping ? " disabled" : ""}>Stop</button>` : ""}</div>`; })() : "";
-  if (P.ls) return `${run}<div class="lt-empty">Late swap mode is on; its lineups are on the Player list tab. <button class="ol sm" data-op="lsoff" title="Leave late swap mode (the same as the Pin slots button in the header)">Turn late swap mode off</button><button class="ol sm" data-view="list">Back to the player list</button></div>`;
+  if (P.ls) return `${run}<div class="lt-empty">Late Optimize is on; its lineups are on the Player list tab. <button class="ol sm" data-op="lsoff" title="Leave Late Optimize (the same as the Late Optimize button in the header)">Turn Late Optimize off</button><button class="ol sm" data-view="list">Back to the player list</button></div>`;
   const savedSet = savedKeys((P.saved ?? []).filter((l) => !l.swapped));
   const tab = (v, label, n) => `<button class="${v === view ? "on" : ""}" data-op="ltview" data-v="${v}">${label} <b>${n}</b></button>`;
   const readErr = view === "saved" && (P.savedError || !P.savedReady);

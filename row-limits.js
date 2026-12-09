@@ -5,7 +5,6 @@ import { esc } from "./board-util.js";
 
 const WORD = { min: "Min %", max: "Max %" };
 const isPct = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 100;
-export const LATE_SWAP_NOTE = "Min % and Max % do not apply in late swap";
 
 /**
  * What closing a box does. kind: "min" or "max"; cur: this box's number or null; other: the other box's; held: he is in every
@@ -124,10 +123,10 @@ export function limitPatch(root, kind, id, value) {
   box.classList.toggle("on", value != null);
 }
 
-/** A row's box. A button holding the number, so it opens like the typed Proj and Own (cell-editor.js) and survives every redraw. */
-export function limitCellHtml(kind, id, limits, lateSwap) {
+/** A row's box. A button holding the number, so it opens like the typed Proj and Own (cell-editor.js) and survives every redraw.
+ *  Late Optimize reads them too (Adam 9:26 PM 12-08: every Build setting by default), so the box is the same in late swap. */
+export function limitCellHtml(kind, id, limits) {
   const v = limits?.[id]?.[kind];
   const shown = v == null ? "" : esc(String(v));
-  if (lateSwap) return `<td class="lim"><button class="limb" disabled title="${LATE_SWAP_NOTE}">${shown}</button></td>`;
   return `<td class="lim"><button class="limb${v == null ? "" : " on"}" data-edit="${kind}" data-id="${esc(id)}" title="${WORD[kind]}">${shown}</button></td>`;
 }
