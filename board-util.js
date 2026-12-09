@@ -131,6 +131,14 @@ function wallStampToMs(s, refMs, zones) {
   return options.reduce((a, b) => (Math.abs(b - refMs) < Math.abs(a - refMs) ? b : a));
 }
 
+/** An instant as the connector writes times: "Mon, Nov 2, 6:00 PM CT" (Central, day unpadded). Its one copy, here so the site's browser modules load it
+ *  (the salary file's reader, server/slate/salary-file.js; Adam 10:21 AM 12-09); tools/twogun_row.mjs re-exports it. */
+export function centralText(ms) {
+  const f = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", hour12: true });
+  const p = Object.fromEntries(f.formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
+  return `${p.weekday}, ${p.month} ${p.day}, ${p.hour}:${p.minute} ${p.dayPeriod} CT`;
+}
+
 /** TwoGun's Central stamp -> the UTC instant in milliseconds, with the year chosen as centralToEastern says; null when unreadable. */
 export function centralToMs(s, refMs = Date.now()) {
   return wallStampToMs(s, refMs, "C");

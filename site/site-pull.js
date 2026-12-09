@@ -8,11 +8,14 @@
 // continue-on-error, so its "success" alone proves nothing); else unknown, saying why. Then the slate on
 // show is read from the site repo's freshly pushed baked files through GitHub's contents API (no wait for Pages) and the board takes them in
 // place through its own refresh. Once a dispatch is sent, no GitHub error is called a failure: the job may be running. Pure parts tested in node.
+// The dropdown's Upload salary file runs through the same press (run({ upload }), site-src/site-upload.js; Adam 10:21 AM 12-09): the file checked here with the app's reader, put
+// in the data repo (the key then also needs Contents read and write there), the cloud job started with salary_upload=<its path> and followed as above.
 import { adoptFresh } from "./static-api.js";
 import { poolRowWhy, hasDkId } from "../server/slate/out-pool.js";
 import { pullLine, buildSources, etStamp, cloudState, newestDone, publishedChanges } from "../pull-now.js";
 import { officialLine } from "../official-line.js";
 import { deployOutcome, deployRunsUrl } from "../deploy-outcome.js";
+import { readChosen, sendChosen, uploadOutcome, uploadResult, sentFirst, randomTag, UPLOAD_ASK } from "./site-upload.js"; // the site's Upload salary file rides this runner (Adam 10:21 AM 12-09)
 
 export const DATA_REPO = "abragmania/NBADFSRankings";
 export const SITE_REPO = "abragmania/nba-dfs-rankings-site";
@@ -37,10 +40,10 @@ export function keyStore(storage = globalThis.localStorage) {
 /** The headers every GitHub call carries; the key goes only here. Pure. */
 export const ghHeaders = (key, accept = "application/vnd.github+json") => ({ Accept: accept, Authorization: `Bearer ${key}`, "X-GitHub-Api-Version": "2022-11-28" });
 
-/** The dispatch call: quick run on main. Pure. */
-export const dispatchRequest = (key) => ({
+/** The dispatch call: quick run on main. inputs: more workflow inputs (salary_upload, the site's upload: site-upload.js). Pure. */
+export const dispatchRequest = (key, inputs = {}) => ({
   url: `${API}/repos/${DATA_REPO}/actions/workflows/${WORKFLOW}/dispatches`,
-  init: { method: "POST", headers: { ...ghHeaders(key), "Content-Type": "application/json" }, body: JSON.stringify({ ref: "main", inputs: { quick: "true" } }) },
+  init: { method: "POST", headers: { ...ghHeaders(key), "Content-Type": "application/json" }, body: JSON.stringify({ ref: "main", inputs: { quick: "true", ...inputs } }) },
 });
 
 /** What a refused GitHub answer means, as a sentence; `key` true when the key itself is the problem. Pure. */
@@ -200,9 +203,9 @@ const etNow = (ms) => new Intl.DateTimeFormat("en-US", { timeZone: "America/New_
 
 /**
  * The site's runner for createPullNow. deps: { fetchImpl, store, now, sleep, slateOnShow() (the ?slate= the board is showing), ask(promptText)
- * (resolves the pasted key or null), adopt(files) (static-api.js adoptFresh) }.
+ * (resolves the pasted key or null), adopt(files) (static-api.js adoptFresh), tag() (an upload's 8 hex characters; tests) }.
  */
-export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyStore(), now = Date.now, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), slateOnShow, ask, adopt = adoptFresh } = {}) {
+export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyStore(), now = Date.now, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), slateOnShow, ask, adopt = adoptFresh, tag = randomTag } = {}) {
   const gh = async (key, url, init = {}) => {
     const r = await fetchImpl(url, { cache: "no-store", ...init, headers: { ...ghHeaders(key), ...(init.headers ?? {}) } });
     if (!r.ok && r.status !== 204) {
@@ -267,15 +270,36 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
     return meta;
   };
 
-  async function run({ progress } = {}) {
+  /**
+   * A press: Pull now, or with `upload` (the chosen File) the site's Upload salary file (site-upload.js; Adam 10:21 AM 12-09). The file is checked before a key is asked for
+   * or anything is sent; once it is in the data repo, every answer says so, and a run that ended leads with the file's own answer from the run's steps (uploadResult).
+   */
+  async function run({ progress, upload = null } = {}) {
+    let chosen = null;
+    if (upload) {
+      progress?.("Checking your salary file…", "Uploading…");
+      chosen = await readChosen(upload);
+      if (!chosen.ok) return { state: "failed", line: chosen.line };
+    }
     let key = store.get();
     if (!key) {
-      key = await ask?.("Paste a GitHub key with Actions read and write on abragmania/NBADFSRankings; it stays in this browser only.");
-      if (!key) return { state: "failed", line: "Not pulled: no GitHub key was given." };
+      key = await ask?.(chosen ? UPLOAD_ASK : "Paste a GitHub key with Actions read and write on abragmania/NBADFSRankings; it stays in this browser only.");
+      if (!key) return { state: "failed", line: chosen ? "Not saved: no GitHub key was given." : "Not pulled: no GitHub key was given." };
       key = key.trim();
       if (!store.set(key)) progress?.("This browser will not keep the key; it is used for this press only.");
     }
     lastKeyProblem = false;
+    const out = await pressRun(key, { progress, chosen });
+    if (!out.sent) return out.result;
+    if (!out.ran) return sentFirst(out.result, out.sent, !out.notStarted);
+    const { jobs, jobsWhy } = await runJobs(key, out.ran.runId, Date.parse(out.ran.theRun?.updated_at), { fresh: true }); // read once per run (runJobs keeps it)
+    return uploadResult(out.result, uploadOutcome(jobs), { readWhy: jobsWhy, at: etNow(now()) });
+  }
+
+  /** The press after the key: { result, sent (the upload's path once in the data repo, else null), ran ({ runId, theRun } once the run ended), notStarted (the dispatch was refused) }. */
+  async function pressRun(key, { progress, chosen }) {
+    let sent = null;
+    const done = (result, extra = {}) => ({ result, sent, ran: null, notStarted: false, ...extra });
     const started = now();
     // ---- before the dispatch: any error here means nothing was started ----
     let before, known;
@@ -284,14 +308,22 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
       known = (await listRuns(key)).map((r) => r.id);
     } catch (e) {
       lastKeyProblem = Boolean(e.keyProblem);
-      return { state: "failed", line: pullLine({ state: "failed", why: e.message }) };
+      return done({ state: "failed", line: pullLine({ state: "failed", why: e.message }) });
     }
-    const d = dispatchRequest(key);
+    if (chosen) { // the checked file into the data repo, where the cloud job takes it (site-upload.js sendChosen)
+      progress?.("Sending your salary file to GitHub…", "Uploading…");
+      const put = (url, init) => fetchImpl(url, { cache: "no-store", ...init, headers: { ...ghHeaders(key), ...(init.headers ?? {}) } });
+      const s = await sendChosen(chosen, { put, repo: DATA_REPO, tag: tag(), nowMs: now() });
+      if (!s.ok) { lastKeyProblem = Boolean(s.keyProblem); return done({ state: "failed", line: s.line }); }
+      sent = s.path;
+      progress?.(s.line, "Starting…");
+    }
+    const d = dispatchRequest(key, sent ? { salary_upload: sent } : {});
     let runId = null;
     try {
       await gh(key, d.url, d.init);
     } catch (e) {
-      if (e.keyProblem) { lastKeyProblem = true; return { state: "failed", line: pullLine({ state: "failed", why: e.message }) }; } // refused: nothing started
+      if (e.keyProblem) { lastKeyProblem = true; return done({ state: "failed", line: pullLine({ state: "failed", why: e.message }) }, { notStarted: true }); } // refused: nothing started
       // Any other error: the run may have started all the same, so the runs list is watched for it before anything is said.
       const until = now() + FIND_AFTER_ERROR_MS;
       while (now() < until && runId === null) {
@@ -299,11 +331,20 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
         progress?.(`GitHub's answer to the start was unclear (${e.message}); looking for the run…`, "Starting…");
         try { runId = pickRun(await listRuns(key), known)?.id ?? null; } catch { runId = null; }
       }
-      if (runId === null) return unknown(`the cloud job may have started (${e.message}); ${CHECK_ACTIONS}`);
+      if (runId === null) return done(unknown(`the cloud job may have started (${e.message}); ${CHECK_ACTIONS}`));
     }
-    progress?.("Cloud pull asked for; waiting for GitHub to start it…", "Starting…");
-    // ---- following the run: a few GitHub errors in a row are tolerated, then the answer is "unknown" ----
-    let verdict = { done: false }, theRun = null, errors = 0;
+    progress?.(sent ? "Cloud job asked for your salary file; waiting for GitHub to start it…" : "Cloud pull asked for; waiting for GitHub to start it…", "Starting…");
+    const f = await followRun(key, { runId, known, started, progress });
+    if (f.result) return done(f.result);
+    const ran = { runId: f.runId, theRun: f.theRun };
+    if (!f.verdict.ok) return done({ state: "failed", line: pullLine({ state: "failed", at: etNow(now()), why: `cloud pull: ${f.verdict.why}` }) }, { ran });
+    return done(await afterSuccess(key, before, f.theRun, f.runId), { ran });
+  }
+
+  /** Follows the started run every POLL_MS for up to MAX_MS: { verdict, theRun, runId } once it ended, or { result } (unknown, said) when it cannot be followed to its end. */
+  async function followRun(key, { runId: id, known, started, progress }) {
+    // ---- a few GitHub errors in a row are tolerated, then the answer is "unknown" ----
+    let runId = id, theRun = null, errors = 0;
     while (now() - started < MAX_MS) {
       await sleep(POLL_MS);
       const secs = Math.round((now() - started) / 1000);
@@ -316,16 +357,13 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
         errors = 0;
         if (theRun.status !== "completed") { progress?.(`Cloud pull ${["queued", "waiting", "pending", "requested"].includes(theRun.status) ? "waiting in GitHub's queue" : "running"}… ${secs} s`, "Cloud pull…"); continue; }
         const jobs = theRun.conclusion === "success" ? [] : (await (await gh(key, `${API}/repos/${DATA_REPO}/actions/runs/${runId}/jobs`)).json().catch(() => null))?.jobs ?? [];
-        verdict = runVerdict(theRun, jobs);
-        break;
+        return { verdict: runVerdict(theRun, jobs), theRun, runId };
       } catch (e) {
         errors += 1;
-        if (errors >= POLL_ERRORS) return unknown(`GitHub stopped answering while the cloud pull was followed (${e.message}); it may still finish, and the site then updates by itself; ${CHECK_ACTIONS}`);
+        if (errors >= POLL_ERRORS) return { result: unknown(`GitHub stopped answering while the cloud pull was followed (${e.message}); it may still finish, and the site then updates by itself; ${CHECK_ACTIONS}`) };
       }
     }
-    if (!verdict.done) return unknown(`the cloud pull had not finished after ${MAX_MS / 60_000} minutes; it may still finish, and the site then updates by itself`);
-    if (!verdict.ok) return { state: "failed", line: pullLine({ state: "failed", at: etNow(now()), why: `cloud pull: ${verdict.why}` }) };
-    return afterSuccess(key, before, theRun, runId);
+    return { result: unknown(`the cloud pull had not finished after ${MAX_MS / 60_000} minutes; it may still finish, and the site then updates by itself`) };
   }
 
   /** The run succeeded: did it publish? Judged by the site repo's meta, never a step's conclusion; then the published slate is taken in place, or the run's step names say why the site was not updated. */
@@ -364,7 +402,7 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
       let pulledMs = NaN;
       try { pulledMs = Date.parse(JSON.parse(files[`slates/${slate}/slate.json`])?.as_of?.pull_started ?? ""); } catch { pulledMs = NaN; } // read above already (figuresOf); unreadable: the run's own entry stands alone
       const lr = after?.pull_facts?.last_read, last = pressLast({ slatePulledMs: pulledMs, run: theRun ? runShape(theRun) : null, read: { readMs: Date.parse(lr?.read_at ?? ""), status: lr?.status ?? null } });
-      return { state: "pulled", line: `${pullLine({ state: "pulled", at: etNow(now()), ...f, saved: { state: "pushed" } })}${note ? ` ${note}` : ""}`, ...(last ? { last } : {}), follow: { publishedAt: after?.publishedAt ?? null, sha } };
+      return { state: "pulled", line: `${pullLine({ state: "pulled", at: etNow(now()), ...f, saved: { state: "pushed" } })}${note ? ` ${note}` : ""}`, ...(note ? { note } : {}), ...(last ? { last } : {}), follow: { publishedAt: after?.publishedAt ?? null, sha } }; // note alone too: an upload's line leads with its own words (site-upload.js uploadResult)
     } catch (e) {
       return { state: "saved", line: `Pulled and published at ${etNow(now())}; the new numbers could not be read here (${e.message}); they arrive within minutes.` };
     }
@@ -465,7 +503,7 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
     return { ...(official?.line ? { official } : {}), readAtMs: nowMs, slate: name, last: found.sort((a, b) => b.atMs - a.atMs)[0] ?? null, running, sources, publishedMs: Number.isNaN(pub) ? null : pub, ...(light ? { light } : {}) }; // publishedMs: a press's red ends once the site publishes after it (pull-now.js freshnessOf)
   }
 
-  return { run, actions, status, follow, label: "Cloud pull…", title: "Start the cloud pull on GitHub (quick run), then show the new numbers here" };
+  return { run, actions, status, follow, upload: true, label: "Cloud pull…", title: "Start the cloud pull on GitHub (quick run), then show the new numbers here" }; // upload: run({ upload }) takes his salary file, so the dropdown draws its button here too
 }
 
 /**

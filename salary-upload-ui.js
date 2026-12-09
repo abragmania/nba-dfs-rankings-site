@@ -1,11 +1,12 @@
 // The pull dropdown's Upload salary file (Adam 1:18 PM 12-04): a file picker for his DraftKings salary file, posted byte for byte to POST /api/salary-upload
 // (server/slate/salary-upload.js), whose plain answer is shown under the button: built (men, games), refused and why, or saved with TwoGun's board kept.
-// App only: pull-now.js draws it only when the page has no site runner, so the public site (static, no server to save to) shows no button. Nothing on the main view.
+// The app and the public site (Adam 10:21 AM 12-09: the site does all the app does): pull-now.js draws it in the app and on the site, whose runner takes the file instead of
+// the route (site-src/site-upload.js: checked with the app's reader, sent to GitHub, built by the cloud job). Nothing on the main view.
 import { esc } from "./board-util.js";
 
 export const UPLOAD_TITLE = "Save your DraftKings salary file (DKSalaries.csv) and build the night's slate from it when TwoGun's board is not up; a night with TwoGun's board keeps the board";
 
-/** The dropdown's salary-file block: its heading, the button and the last upload's answer. u: { busy, line, cls } or null; app: false on the public site (nothing drawn); pulling: a pull is running (the button waits). Pure. */
+/** The dropdown's salary-file block: its heading, the button and the last upload's answer. u: { busy, line, cls } or null; app: the upload can run here (the app, or the site's runner; false: nothing drawn); pulling: a pull is running (the button waits). Pure. */
 export function uploadBlockHtml(u, { app = false, pulling = false } = {}) {
   if (!app) return "";
   const busy = Boolean(u?.busy), line = u?.line ? `<div class="pnread pnupline${u.cls ? ` ${u.cls}` : ""}">${esc(u.line)}</div>` : "";

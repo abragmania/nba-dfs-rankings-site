@@ -4,7 +4,7 @@
  *  the startup load fall back to a plain import on first use. */
 // The site build does not shim these; static-api.js and site-pull.js answer these routes on the site. The worker and cycle child read code from disk, which is safe because the live app runs from a clean copy nobody edits.
 // newsApply has no route of its own: Pull now imports it lazily (pullnow/route.js), and loading it here puts it in the module cache.
-// salaryUpload: POST /api/salary-upload, his DraftKings salary file (app only; the site's dropdown draws no button for it).
+// salaryUpload: POST /api/salary-upload, his DraftKings salary file in the app; the site's button sends it to the cloud job instead (site-src/site-upload.js; Adam 10:21 AM 12-09).
 const ROUTE_FILES = { usage: "usage/route.js", pullnow: "pullnow/route.js", newsApply: "slate/news-apply.js", salaryUpload: "slate/salary-upload.js" };
 export const routeMods = {};
 export function routeModule(key) {

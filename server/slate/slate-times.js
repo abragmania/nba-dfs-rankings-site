@@ -2,6 +2,10 @@
 // load it as it is; tools/board_day.mjs re-exports it for the tools.
 import { tipMs, slateRefMs } from "../../board-util.js";
 
+/** The key of the one slate a night this app keeps, DraftKings' main Classic slate (`<date>-main`). Its one copy, here so the site's salary-file check names the slate as
+ *  the app does (server/slate/salary-file.js; Adam 10:21 AM 12-09); tools/board_day.mjs re-exports it for the tools. */
+export const SLATE_KEY = "main";
+
 /** A parsed slate.json's lock and latest game tip in milliseconds, each null on its own when unreadable (a lock with no tips keeps the lock). Pure. */
 export function slateTimes(slate, refMs) {
   const lockMs = tipMs(typeof slate?.lock === "string" ? slate.lock : "", refMs);

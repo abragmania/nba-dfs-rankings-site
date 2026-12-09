@@ -7,7 +7,7 @@ import { esc, shortTime, tipMs, twogunStamp, etStamp } from "./board-util.js";
 import { lastName } from "./console-model.js";
 import { sourcesSection, sectionsHtml, anyAmber } from "./foot-sections.js";
 import { staleOf, withFreshness, claimsFor, outVsFive, keptWords, LINEUP_KEYS } from "./lineup-proposals.js";
-import { uploadBlockHtml, postSalaryFile, pickCsv } from "./salary-upload-ui.js"; // the dropdown's Upload salary file, app only (Adam 1:18 PM 12-04)
+import { uploadBlockHtml, postSalaryFile, pickCsv } from "./salary-upload-ui.js"; // the dropdown's Upload salary file (Adam 1:18 PM 12-04), on the site too (Adam 10:21 AM 12-09)
 
 /** An open pull panel stays inside the window (walk-through 12-04, item 9): the panel opens leftward from the chip's right edge, so when the header wraps and the Pull now group lands at the left it ran off the left edge. Measured after each draw and moved sideways by the shortfall. Only a real browser measures (a stand-in document has no layout). */
 function keepPanelInWindow(doc, margin = 8) {
@@ -345,7 +345,7 @@ function panelHtml(s) {
   if (st.takeover?.line) out.push(`<div class="pnread">${esc(st.takeover.line)}</div>`); // this app's takeover as the active machine, or why it could not take over (server/pullnow/route.js takeOverAtStart; Adam 12-03); plain, never red
   if (s.line) out.push(`<h5>This page's last press</h5><div class="pnlast">${esc(s.line)}</div>`);
   if (s.actions?.length) out.push(`<div class="pnacts">${s.actions.map((a, i) => `<button type="button" class="pnact" data-pn-action="${i}">${esc(a.label)}</button>`).join("")}</div>`); // the press's own buttons (the site's), no longer under the chip on a wide screen
-  out.push(uploadBlockHtml(s.upload, { app: s.app, pulling: s.running })); // his DraftKings salary file (salary-upload-ui.js): the app only, never the site
+  out.push(uploadBlockHtml(s.upload, { app: s.app, pulling: s.running })); // his DraftKings salary file (salary-upload-ui.js): the app, and the site through its runner (Adam 10:21 AM 12-09)
   out.push(`<div class="pnread">Status read ${esc(etClock(st.readAtMs) ?? "at an unknown time")}${s.statusErr ? esc(`; the latest read failed (${s.statusErr}), so this is the earlier one`) : ""}</div>`);
   return `<div class="pnpanel" role="region" aria-label="Pull status">${out.join("")}</div>`;
 }
@@ -427,7 +427,7 @@ export const earlyLine = (status, runner = null) => (!runner && status?.signIn =
  */
 export const STATUS_POLL_MS = 15_000; // the status is read at most this often, and only while the page is visible
 export function createPullNow({ doc = globalThis.document, now = Date.now, every = globalThis.setInterval?.bind(globalThis), stop = globalThis.clearInterval?.bind(globalThis), reload, runner = null, fetchImpl = (...a) => fetch(...a), pollMs = doc === globalThis.document ? STATUS_POLL_MS : 0, firstTipMs = null } = {}) {
-  const s = { running: false, startedMs: 0, nowMs: 0, label: "Pulling…", siteTitle: runner?.title ?? null, line: "", lineCls: "", actions: [], status: null, statusErr: null, open: false, secOpen: [], foot: [], footExtra: [], app: !runner, upload: null }; // app: no site runner, so the salary upload is drawn
+  const s = { running: false, startedMs: 0, nowMs: 0, label: "Pulling…", siteTitle: runner?.title ?? null, line: "", lineCls: "", actions: [], status: null, statusErr: null, open: false, secOpen: [], foot: [], footExtra: [], app: !runner || runner.upload === true, upload: null }; // app: the salary upload is drawn: the app's route, or the site's runner that takes the file (site-src/site-upload.js; Adam 10:21 AM 12-09)
   let timer = null, polling = null, lastPollMs = -Infinity, lastLineHtml = null, lastFoot = "", presses = 0;
   const tick = () => { s.nowMs = now(); s.firstTipMs = firstTipMs?.() ?? null; }; // the clock and the first tip the tag's ages are read against (redrawn at every status read, so the ages move with it)
   const draw = () => {
@@ -494,16 +494,16 @@ export function createPullNow({ doc = globalThis.document, now = Date.now, every
       return { state: "unknown", line: pullLine({ state: "unknown", why: `the app did not answer (${e.message})` }) };
     }
   };
-  async function press() {
+  async function press({ file = null } = {}) { // file: the site's upload, which rides the site runner's press (site-src/site-pull.js run({ upload }))
     if (s.running || busyOf(s).busy) return;
-    s.running = true; s.startedMs = now(); s.label = runner?.label ?? "Pulling…";
+    s.running = true; s.startedMs = now(); s.label = file ? "Uploading…" : runner?.label ?? "Pulling…";
     drawStat(); // the summary says "Pulling…" from the press, not from the next status read
     const early = earlyLine(s.status, runner);
     if (early) show(early, "bad"); // said at once, not after the run's other reads (walk-through 12-01, item 5); the run's own line replaces it
     timer = every?.(draw, 1000) ?? null;
     let result;
     try {
-      result = runner ? await runner.run({ progress: (text, label) => { if (label) s.label = label; show(text); draw(); } }) : await appRun();
+      result = runner ? await runner.run({ progress: (text, label) => { if (label) s.label = label; show(text); draw(); }, ...(file ? { upload: file } : {}) }) : await appRun();
     } catch (e) {
       result = { state: "failed", line: pullLine({ state: "failed", why: e.message }) };
     } finally {
@@ -517,6 +517,7 @@ export function createPullNow({ doc = globalThis.document, now = Date.now, every
     s.pressLast = result?.last ?? null; // the site's press names its new pull (site-pull.js pressLast): the chip shows it at once and no status read takes it back (withPressLast)
     if (s.pressLast) s.status = withPressLast(s.status ?? {}, s.pressLast);
     s.lineAtMs = now(); s.lineKind = result.state; // when and of what kind this press's words were: a later good pull (or, for "saved", a publish) ends their red (freshnessOf)
+    if (file) s.upload = { busy: false, line: result.line, cls: CALM.has(result.state) ? "" : "bad" }; // the upload's answer under its button too
     show(result.line, CALM.has(result.state) ? "" : "bad", runner?.actions?.(result) ?? []);
     drawStat();
     if (shouldReload(result)) await reload?.();
@@ -531,6 +532,12 @@ export function createPullNow({ doc = globalThis.document, now = Date.now, every
   }
   /** His salary file posted (salary-upload-ui.js); a slate built from it reaches the page through the same in-page refresh as a pull. */
   async function upload(file) {
+    if (runner) { // the site: checked, sent to GitHub and built by the cloud job, followed as a press (site-src/site-upload.js)
+      const b = busyOf(s);
+      if (b.busy) { s.upload = { busy: false, line: `Not sent: ${b.why}; upload when it ends.`, cls: "bad" }; drawStat(); return null; }
+      s.upload = { busy: true, line: `Uploading ${file.name}…`, cls: "" };
+      return press({ file });
+    }
     s.upload = { busy: true, line: `Uploading ${file.name}…`, cls: "" }; drawStat();
     const r = await postSalaryFile(file, fetchImpl);
     s.upload = { busy: false, line: r.line, cls: r.cls }; drawStat();
