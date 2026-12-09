@@ -14,7 +14,9 @@ export function gapNotes(gaps) {
   const g = gaps ?? {}, out = [];
   if (g.set_aside?.count) out.push(`${g.set_aside.count} box score${g.set_aside.count === 1 ? " was" : "s were"} set aside for the predictor (first: ${g.set_aside.first})`);
   if (g.pos_problem) out.push(`for the predictor, ${g.pos_problem}`);
-  if (g.pos_missing > 0) out.push(`the predictor has no listed position for ${menWord(g.pos_missing)}, so an Out man's minutes reach them by role only`);
+  // the men no position source and no chart place, by name (predictor-inputs.js pos_none; never DraftKings' position, Adam 2:49-2:58 PM 11-17); an input made before 12-09 has only the count
+  if (g.pos_none?.length) out.push(`the predictor has no position for ${listWords(g.pos_none)} (no position source or depth chart places ${g.pos_none.length === 1 ? "him" : "them"}; never taken from DraftKings), so an Out man's minutes reach ${g.pos_none.length === 1 ? "him" : "them"} by role only`);
+  else if (g.pos_missing > 0) out.push(`the predictor has no listed position for ${menWord(g.pos_missing)}, so an Out man's minutes reach them by role only`);
   if (isNum(g.cap_raised)) out.push(`the predictor's own ceilings could not hold ${TEAM} for this team, so its caps were raised to ${g.cap_raised}`);
   if (g.off_healthy?.length) out.push(`${menWord(g.off_healthy.length)} off TwoGun's board whom no feed of ours has Out ${g.off_healthy.length === 1 ? "is" : "are"} counted as playing by the predictor${g.off_rule ? " (a lineup page of ours has him in its five, or he played lately in our box scores)" : ""}: ${g.off_healthy.join(", ")}`);
   // the rule from our box scores (server/minutes/off-board.js, the lead's brief 11-25): the men it counts as not playing, each with why (G62)
