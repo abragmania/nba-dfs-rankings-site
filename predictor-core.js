@@ -86,7 +86,7 @@ export function baseMinutes(profile, id, role) {
 // Back-test of 12-04 (30 nights, 4,817 men; predictor / board, average miss and 10+ misses; without R25 4.486 / 459 and 4.429 / 459): K 2 4.481 / 461 and 4.432 / 463, K 3 4.482 / 462 and
 // 4.433 / 464, K 4 4.482 / 461 and 4.433 / 462, K 6 4.482 / 461 and 4.432 / 462, a tie, so the larger. Last season's minutes as the prior off the five (Adam's words) took the predictor to 4.600 /
 // 499 and the board to 4.552 / 502 (249 bench man-games new here, 4.04 to 6.02), so off the five only his own games before an absence count. Read for every man, not only under 3 games, K 4:
-// 4.466 / 464 and 4.424 / 465 (K 6: 4.464 / 464 and 4.425 / 469); left for Adam (the builder's report of 12-04).
+// 4.466 / 464 and 4.424 / 465 (K 6: 4.464 / 464 and 4.425 / 469); not taken: Adam 11:09 AM 12-09 (question M-6) keeps the prior for new and returning men only.
 export const FEW_K = 6; // the half-weight point in games
 export const FEW_MAX = 3; // the rule reads only a man with fewer games than this here (or since his absence): Adam's "1-2 games back" (3:08 PM 12-04)
 export const PAST_MIN_GAMES = 3; // last season's starter or bench mean is his prior only over this many games or more
