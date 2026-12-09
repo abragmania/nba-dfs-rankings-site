@@ -25,8 +25,8 @@ export function gapNotes(gaps) {
   if (g.chart_problem) out.push(`the predictor has no depth chart for this team (${g.chart_problem}), so its lean from the chart is off`);
   if (g.chart_no_id?.length) out.push(`${menWord(g.chart_no_id.length)} on the depth chart ${has(g.chart_no_id.length)} no box-score id, so the predictor's lean from the chart cannot reach ${g.chart_no_id.length === 1 ? "him" : "them"}: ${g.chart_no_id.join(", ")}`);
   for (const u of g.unrotated ?? []) out.push(`no rotation man could take ${u}'s minutes; they were split as his coach has split them, deep bench included`); // R22's degrade (G62; predictor-core.js rotationOnly)
-  // Q76's edge (Adam 12:18 PM 12-07; predictor-core.js starterOutShare): with no healthy bench man in the rotation the five keep their whole share of the Out minutes, said (G62)
-  if (g.five_kept) out.push("no healthy bench man in the rotation could take the part of the Out minutes the five give up (Q76), so the five kept their whole share");
+  // the five's cut's edge (Q76, Adam 12:18 PM 12-07; issue M-5, Adam 8:58 AM 12-09; predictor-core.js starterOutShare): with no healthy bench man in the rotation the five keep their whole share of the Out minutes, said (G62)
+  if (g.five_kept) out.push("no healthy bench man in the rotation could take the part of the Out minutes the five give up (M-5), so the five kept their whole share");
   if (g.chart_moved?.length) out.push(`the predictor's figure for ${listWords(g.chart_moved)} lean${g.chart_moved.length === 1 ? "s" : ""} lower: the depth chart has ${g.chart_moved.length === 1 ? "him" : "them"} out of the rotation`);
   // the role input (server/board/predictor-role.js; Adam's yes to Q20, 11:54 AM 12-02; code review of 12-02, items 1 and 5): off for a learning that stopped, a table with nothing
   // learned yet, teams whose games it could not read, and the men it moved (G62); a table learned whole is said once, in the foot

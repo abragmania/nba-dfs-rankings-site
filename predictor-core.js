@@ -1,5 +1,5 @@
 // The minutes predictor's pure projection (Adam 3:17-3:21 PM 11-18; moved here 11-25 so the Console can run it in the browser for the minutes blend, Adam 9:49 AM 11-25 "let's do it"):
-// projectTeam is always GIVEN the five. Minutes are predicted per PLAYER, never by slot: own role base, an Out man's minutes split by learned absorption blended with a position prior (the five keeping a quarter of their share, STARTER_OUT_SHARE, Q76 12-07), a per-man
+// projectTeam is always GIVEN the five. Minutes are predicted per PLAYER, never by slot: own role base, an Out man's minutes split by learned absorption blended with a position prior (the five taking none of it, STARTER_OUT_SHARE, issue M-5 12-09), a per-man
 // ceiling, then 240 allocated top down (predictor-alloc.js, Adam 12:14 PM 11-27: the rotation in context, the deep bench what such men play here). A man's role tonight moves him by the role
 // input's learned table (predictor-role.js).
 // No file or environment reads here (the page loads this file): the learner and the box reads stay in server/minutes/minutes-predictor.js, which re-exports these.
@@ -26,9 +26,10 @@ export const BENCH_SLOTS = 8;
  *  slate/role-figures.js). Pure. */
 export const isUsualStarter = (starts, games) => games > 0 && starts * 2 >= games;
 
-// Adam 12:18 PM 12-07, his yes to question Q76: a man in tonight's five takes this share of what the Out men's split would give him, the rest to the bench rotation (starterOutShare). The replay of
-// 32 saved nights: men projected 28+ minutes from over by +2.22 to +1.33, the weighted miss to 4.584.
-export const STARTER_OUT_SHARE = 0.25;
+// A man in tonight's five takes this share of what the Out men's split would give him, the rest to the bench rotation (starterOutShare). 0.25 from Adam's yes to question Q76 (12:18 PM 12-07);
+// 0 from Adam 8:58 AM 12-09, issue M-5 ("I trust what happened in 80% of the games"): the five get none of an Out man's minutes, all of them go to the bench rotation as the split gives it.
+// The testbed (tools/minutes_testbed.mjs; mean miss / men projected 28+ bias): last season 147 nights 5.79 / +2.38 at 0.25 to 5.70 / +1.55 at 0; this season 34 nights 4.58 / +1.30 to 4.60 / +0.81.
+export const STARTER_OUT_SHARE = 0;
 
 export const SPOT_SHARE_WORDS = 1 / 3; // a man in the five who started under this share of his games here is named a spot starter in his why line (G62)
 
@@ -213,7 +214,7 @@ export function projectTeam(profile0, { starters = [], out = new Set(), roster =
   const ctx = { outs: roster.filter((id) => out.has(id) && profile.byId.has(id) && !profile.byId.get(id).carried).map((id) => ({ id, own: own(id, profile.usual.has(id)) })), pos, overlap: posOverlap };
   const takes = takersOf({ healthy, base, profile, alloc, five, ctx, oor: chart?.oor ?? null }); // R22: only the rotation takes an Out man's minutes
   const split = outShares(profile, { healthy, out, roster, base, pos, useChart, chart, chartPrior, alloc, own, outSplit, takes }), unrotated = split.unrotated;
-  // the five take STARTER_OUT_SHARE of their Out share, the rest to the bench rotation (Adam 12:18 PM 12-07, his yes to question Q76); outShareK: a test's or replay's other value (1: as before)
+  // the five take STARTER_OUT_SHARE of their Out share (none: Adam 8:58 AM 12-09, issue M-5), the rest to the bench rotation; outShareK: a test's or replay's other value (1: no cut, 0.25: Q76's)
   const cut = starterOutShare(split.extra, split.per, { healthy, five, takes }, outShareK), extra = cut.extra;
   const posMissing = pos.size ? [...healthy, ...roster.filter((id) => out.has(id) && profile.byId.has(id))].filter((id) => !pos.has(id)) : [];
   const items = healthy.map((id) => ({ id, min: base.get(id) + extra.get(id), own: base.get(id), cap: Math.max(profile.byId.get(id)?.ceiling ?? 0, few.get(id)?.v ?? 0, zero.get(id) ?? 0) })); // his cap in the fit: his ceiling (topQuarterMean), 0 with no games here; never under his R25 or no-start figure
@@ -243,7 +244,7 @@ export function projectTeam(profile0, { starters = [], out = new Set(), roster =
   const top = ranked.find((r) => r.min + diff <= Math.min(MAX_MIN, capFit(itemOf.get(r.bbr_id))) + 1e-9) ?? ranked.find((r) => r.min + diff <= MAX_MIN);
   if (top && diff) top.min = Math.round((top.min + diff) * 1000) / 1000;
   rows.notes = { posMissing, ceilingsShort: short !== null, capUsed: short, fewGames: few.size, chartOor: oorIds.size, chartOorIds: [...oorIds], unrotatedIds: unrotated,
-    fiveKeptOut: cut.kept, outShares: cut.per.map(({ u, share, five: f }) => [u, healthy.map((id, i) => [id, share[i], f[i]])]), // Q76: no bench man could take the five's cut (G62); each Out man's split after it, [id, minutes, the five's part of them]
+    fiveKeptOut: cut.kept, outShares: cut.per.map(({ u, share, five: f }) => [u, healthy.map((id, i) => [id, share[i], f[i]])]), // Q76, M-5: no bench man could take the five's cut (G62); each Out man's split after it, [id, minutes, the five's part of them]
     ...(groups ? { roleMoved: rl.moved.size, roleMovedIds: [...rl.moved.keys()], roleTable: Boolean(profile.roleBias) } : {}), // the role input, only when on: the men it moved (predictor-role.js)
     ...(alloc ? { rotation: a.size, deepBench: a.deep.size, deepPot: Math.round(a.pot * 10) / 10 } : {}) };
   return rows;
@@ -268,9 +269,10 @@ function outShares(profile, { healthy, out, roster, base, pos, useChart, chart, 
 }
 
 /**
- * The five's share of the Out minutes (Adam 12:18 PM 12-07, his yes to question Q76): each man in tonight's five keeps only STARTER_OUT_SHARE of what the Out men's split gave him; the rest of it
- * goes to the bench men who take Out minutes (takes: R22's rotation, never the deep bench), in the split's own proportions among them (equal when the split gave them none); the fit to 240 follows
- * as before. Acts on the whole team's Out minutes after the split (OUT_SPLIT "column" too), as the replay that set it did (32 nights, men projected 28+ over by +2.22 minutes, TwoGun +0.52).
+ * The five's share of the Out minutes (Adam 12:18 PM 12-07, his yes to question Q76; Adam 8:58 AM 12-09, issue M-5): each man in tonight's five keeps only k (STARTER_OUT_SHARE, 0: none) of what
+ * the Out men's split gave him; the rest of it (all of it at 0) goes to the bench men who take Out minutes (takes: R22's rotation, never the deep bench), in the split's own proportions among them
+ * (equal when the split gave them none); the fit to 240 follows as before. No division by k, so 0 is safe. Acts on the whole team's Out minutes after the split (OUT_SPLIT "column" too), as the
+ * replays that set it did (Q76: 32 nights, men projected 28+ over by +2.22 minutes; M-5: the testbed, last season and this).
  * extra: Map id -> the split's minutes; per: outShares' [{ u, share }]. Returns { extra, per (each Out man's split after the cut, the same sums, with five: per healthy man the part of it that is
  * the five's given up minutes, 0 for the five and the deep bench, for his why line and the team's notes, G62), kept: true when the five gave something up but no bench man could take it, so the
  * five keep their full share (named in the team's notes, G62) }. Pure.
@@ -332,8 +334,8 @@ export function predictTeamMinutes(profile, { men, five, out, pos = new Map(), p
     notes: { posMissing: rows.notes.posMissing.length, ceilingsShort: rows.notes.ceilingsShort, capUsed: rows.notes.capUsed ?? null, chartOor: rows.notes.chartOor ?? 0,
       chartMoved: men.filter((m) => (rows.notes.chartOorIds ?? []).includes(m.id)).map((m) => m.key),
       unrotated: men.filter((m) => (rows.notes.unrotatedIds ?? []).includes(m.id)).map((m) => m.key), // R22's degrade: the Out men no rotation man could take (rotationOnly)
-      // Q76 (Adam 12:18 PM 12-07; starterOutShare): the five kept their full Out share as no bench man could take it; each Out man's split after the five's cut, by key, for rule 3's words
-      // outFive: by Out man, each man's part of his figure that is the five's given up minutes (Q76), so the coach is never credited with it (code review 12-07)
+      // Q76 and issue M-5 (starterOutShare): the five kept their full Out share as no bench man could take it; each Out man's split after the five's cut, by key, for rule 3's words
+      // outFive: by Out man, each man's part of his figure that is the five's given up minutes (Q76, M-5), so the coach is never credited with it (code review 12-07)
       fiveKeptOut: Boolean(rows.notes.fiveKeptOut), outShares: new Map((rows.notes.outShares ?? []).map(([u, pairs]) => [keyOf.get(u), new Map(pairs.map(([id, v]) => [keyOf.get(id), v]))])),
       outFive: new Map((rows.notes.outShares ?? []).map(([u, pairs]) => [keyOf.get(u), new Map(pairs.map(([id, , f]) => [keyOf.get(id), f ?? 0]))])),
       ...(rows.notes.roleMovedIds ? { roleMoved: men.filter((m) => rows.notes.roleMovedIds.includes(m.id)).map((m) => m.key) } : {}) } }; // the men the role input moved (predictor-role.js), only when on

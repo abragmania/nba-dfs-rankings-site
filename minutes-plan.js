@@ -91,8 +91,8 @@ export function runPredictor(pred, { playing, five, places, outKeyOf, marks = {}
   return { byId, why, known, carried, split, unplaced, empty: !(profile.games > 0), gaps: runGaps(pred, res.notes, on, five, nameOf) }; // empty: no box-score game of this team's yet
 }
 
-/** Rule 3's recorded split (the why lines and the team's notes) set to what each man is given after the five's cut (Adam 12:18 PM 12-07, his yes to question Q76; predictor-core.js
- *  starterOutShare), so the figures shown are the ones used; each Out man's total is unchanged. five: Map key -> the part of a man's figure that is the five's given up minutes (0.05 and up),
+/** Rule 3's recorded split (the why lines and the team's notes) set to what each man is given after the five's cut (Adam 12:18 PM 12-07, his yes to question Q76; Adam 8:58 AM 12-09, issue M-5:
+ *  the five keep none; predictor-core.js starterOutShare), so the figures shown are the ones used; each Out man's total is unchanged. five: Map key -> the part of a man's figure that is the five's given up minutes (0.05 and up),
  *  never credited to the coach or the column (code review 12-07). The column switch: its column men take theirs the same way; the bench rotation men outside the column who took the five's
  *  part are named (fiveTo), and the team-wide part is what is left, so the note's figures add to the Out man's total. */
 function afterFiveCut(split, shares, fives) {
@@ -188,15 +188,20 @@ export function minutesPlan({ men, rowsOf, five, pred, places = null, outKeyOf =
 }
 
 /** One Out man's part of a man's figure for his why line (rule 3, G62): what the coach's split (or his column) gave him, and apart from it what he took of the five's given up minutes (Q76,
- *  Adam 12:18 PM 12-07; code review 12-07: the five's part is never credited to the coach); a man in the five is told he keeps STARTER_OUT_SHARE of his share (cut: the cut ran). Pure. */
+ *  Adam 12:18 PM 12-07; issue M-5, Adam 8:58 AM 12-09; code review 12-07: the five's part is never credited to the coach); a man in the five is told what share of his he keeps (cut: the cut
+ *  ran; with STARTER_OUT_SHARE 0 he keeps none, so no line of his reaches here unless the five kept their share, which passes cut false). Pure. */
 export function outPartWords(x, cut) {
   const own = x.v - x.five, how = x.coach ? "as his coach has split such minutes" : x.pos ? `the next down his ${x.pos} column` : "";
-  const fivePart = x.five >= 0.05 ? `${signed(x.five)} the five's part (Q76)` : "";
-  const ownPart = own >= 0.05 || !fivePart ? `${how}${cut ? `${how ? ", " : ""}${STARTER_OUT_SHARE * 100}% of his share as one of the five (Q76)` : ""}` : "";
+  const fivePart = x.five >= 0.05 ? `${signed(x.five)} ${FIVE_PART_WORDS}` : "";
+  const ownPart = own >= 0.05 || !fivePart ? `${how}${cut ? `${how ? ", " : ""}${FIVE_OWN_WORDS}` : ""}` : "";
   if (!fivePart) return `${signed(x.v)} from ${x.from} Out, ${ownPart}`;
-  return ownPart ? `${signed(own)} from ${x.from} Out, ${ownPart}, ${fivePart}` : `${signed(x.five)} from ${x.from} Out, the five's part (Q76)`;
+  return ownPart ? `${signed(own)} from ${x.from} Out, ${ownPart}, ${fivePart}` : `${signed(x.five)} from ${x.from} Out, ${FIVE_PART_WORDS}`;
 }
-const FIVE_KEEP_WORDS = ` (the five keep ${STARTER_OUT_SHARE * 100}%, Q76; the rest to the bench rotation)`; // the team's note when the five's cut moved anything (code review 12-07)
+// The five's cut in words (Q76 at 0.25; issue M-5, Adam 8:58 AM 12-09, at 0: the five get none of an Out man's minutes, the bench rotation all of them)
+const FIVE_PART_WORDS = STARTER_OUT_SHARE > 0 ? "the five's part (Q76)" : "the five's share, all to the bench rotation (M-5)"; // a bench man's part that the five gave up
+const FIVE_OWN_WORDS = STARTER_OUT_SHARE > 0 ? `${STARTER_OUT_SHARE * 100}% of his share as one of the five (Q76)` : "none of it as one of the five (M-5)";
+// the team's note when the five's cut moved anything (code review 12-07), after the list of who took the Out man's minutes
+const FIVE_KEEP_WORDS = STARTER_OUT_SHARE > 0 ? ` (the five keep ${STARTER_OUT_SHARE * 100}%, Q76; the rest to the bench rotation)` : " (none to the five: their share to the bench rotation, M-5)";
 
 /** The team's notes on the rules (G62): each Out man's minutes and where they went, men the predictor lacks, the caps raised, a man with no figure. */
 function planNotes(P, F, starts, nameOf) {
