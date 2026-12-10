@@ -29,22 +29,21 @@ export function oppShown(e) {
   return { parts, k: on.reduce((s, x) => s + x.k, 0), t: on.some((x) => x.t === null) ? null : on.reduce((s, x) => s + x.t, 0), any: on.length > 0 };
 }
 
-/** The other steps, in the separate group after the opponent's (not labelled opponent): pace, usage boost, league environment, double-double bonus, and the third-year step when his rate has one. */
+/** The other steps, in the separate group after the opponent's (not labelled opponent): pace, usage boost, double-double bonus, and the third-year step when his rate has one. */
 export function otherShown(e) {
-  return [["pace", "Pace", e.pace], ["usage", "Usage boost", e.usage], ["env", "League env.", e.env], ["bonus", "Dbl-dbl bonus", e.bonus], ["adjust", "Third-year step", e.adjust]]
+  return [["pace", "Pace", e.pace], ["usage", "Usage boost", e.usage], ["bonus", "Dbl-dbl bonus", e.bonus], ["adjust", "Third-year step", e.adjust]]
     .filter(([, , x]) => x).map(([key, label, x]) => shownStep({ ...x, key }, label, e.before));
 }
 
 const factorWord = (x) => (x.factor === null ? "" : ` (factor ${x.factor.toFixed(3)})`);
 /** A step's figure: signed percent on; "not in build" (short: "n/a", the list's narrow Pace cell) when his rate was made without it, never "setting off" (VQA 12-09: a slate built before a
- *  setting went on keeps its build); the dash with the reason missing; env on is "on" (inside his base). */
+ *  setting went on keeps its build); the dash with the reason missing. (The league environment row was deleted, Adam 9:03 AM 12-10.) */
 function stepFig(x, dash, short = false) {
   if (x.state === "off") return `<span class="fx-z fx-off" title="${esc(x.why)}">${short ? "n/a" : "not in build"}</span>`;
   if (x.state === "missing") return dash(x.why);
-  if (x.key === "env") return `<span class="fx-z" title="${esc(x.why)}">on</span>`;
   return x.t === null ? dash("no DK/min before tonight's game to size it") : `<span class="${dirCls(x.t)}" title="${esc(`${x.why}${factorWord(x)}`)}">${pctText(x.t)}</span>`;
 }
-const stepSub = (x) => (x.state === "on" && x.key !== "env" ? `${dkText(x.k)} DK/min` : x.state === "on" ? "in his base" : x.state === "off" ? "" : "no figure");
+const stepSub = (x) => (x.state === "on" ? `${dkText(x.k)} DK/min` : x.state === "off" ? "" : "no figure");
 
 /** The figure the Opp column sorts on: the net percent as shown (tenths), null with none (a blank sorts last). */
 export function oppSort(p) {
@@ -101,19 +100,19 @@ export function phoneOppHtml(p, open, dash) {
   return `${line}<div class="ph-oxg">${headOf(p, e, s)}${s.parts.map((x) => cellOf(x, dash)).join("")}<div class="osep"></div>${otherShown(e).map((x) => cellOf(x, dash)).join("")}</div>`;
 }
 
-/** The card's DK/min build rows (card-figures.js): base, opponent net with its factor list as a note, pace, usage boost, league environment, the bonus, the third-year step, then the sum. */
+/** The card's DK/min build rows (card-figures.js): base, opponent net with its factor list as a note, pace, usage boost, the bonus, the third-year step, then the sum. */
 export function buildRows(p, dash) {
   const e = effectsOf(p);
   if (!e) return [{ label: "DK/min build", ours: dash(noEffects(p)) }];
   const s = oppShown(e), other = otherShown(e), by = Object.fromEntries(other.map((x) => [x.key, x]));
   const factors = s.parts.map((x) => `${x.label.toLowerCase()} ${x.state === "on" ? `x${x.factor.toFixed(3)}` : x.state === "off" ? "not in build" : "missing"}`).join(" · ");
-  const fig = (x) => `${x.state === "on" && x.key !== "env" ? `<small class="cfk">${dkText(x.k)}</small> ` : ""}${stepFig(x, dash)}`;
+  const fig = (x) => `${x.state === "on" ? `<small class="cfk">${dkText(x.k)}</small> ` : ""}${stepFig(x, dash)}`;
   const net = s.t === null ? dash("no DK/min before tonight's game to size it") : `<small class="cfk">${dkText(s.k)}</small> <span class="${dirCls(s.t)}">${pctText(s.t)}</span>`;
   const sum = thou(e.season) + (by.usage?.k ?? 0) + s.k + (by.pace?.k ?? 0) + (by.adjust?.k ?? 0) + (by.bonus?.k ?? 0);
   return [
     { label: "Base rate", note: "his own numbers, before tonight's steps", ours: (thou(e.season) / 1000).toFixed(3) },
     { label: `Opponent${p.opponent ? ` (${p.opponent})` : ""}, net`, note: `factors: ${factors}`, ours: net },
-    ...["pace", "usage", "env", "bonus", "adjust"].filter((k) => by[k]).map((k) => ({ label: { pace: "Pace", usage: "Usage boost", env: "League environment", bonus: "Double-double bonus", adjust: "Third-year step" }[k], ours: fig(by[k]) })),
+    ...["pace", "usage", "bonus", "adjust"].filter((k) => by[k]).map((k) => ({ label: { pace: "Pace", usage: "Usage boost", bonus: "Double-double bonus", adjust: "Third-year step" }[k], ours: fig(by[k]) })),
     { label: "= Our DK/min", note: "the steps above added up, as shown", ours: `<b>${(sum / 1000).toFixed(3)}</b>`, cls: "csum" },
   ];
 }

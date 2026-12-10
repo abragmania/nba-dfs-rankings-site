@@ -1,11 +1,11 @@
 // What each of tonight's steps does to his DK per minute (Adam 3:21 PM 12-09, direction A: the Player list's Opp and Pace columns, the strip under a row, the card's DK/min build).
-// Read from the rate already made (server/minutes/our-rate.js ourRate's row: base, opp_factors, def, pace, usage_boost, env, adjust, bonus_per_min), never a new input, and walked in the
+// Read from the rate already made (server/minutes/our-rate.js ourRate's row: base, opp_factors, def, pace, usage_boost, adjust, bonus_per_min), never a new input, and walked in the
 // order adjustedLine and ourRate apply them, so the parts add up exactly to the rate:
 //   season (season_dot, his own numbers before the usage step) -> usage (the base line after the team's usage factor, W . base) -> each opponent stat factor on its own stat (3PA moves
 //   threes and the 3-point points, FTA the free-throw points, reb, ast, stl, blk their own) -> scoring defense on points and threes made after those -> pace on every stat -> the third-year
 //   step on the linear rate -> the double-double bonus per minute. A stat's effect is W[stat] x (adjusted - before) per minute, as adjustedLine has it.
 // A step that is not in this build of his rate is "off" (the row carries no factor for it: its setting was off when the figures were made), a factor the opponent's line lacks is "missing" with the rate's own note, never a 0 (G62).
-// The league environment acts inside his past seasons' parts (our-rate-env.js), so its effect is inside the season figure and is not split out: "on" or "off" only. Pure; tests/rate_effects.test.mjs.
+// (The league environment step was deleted, Adam 9:03 AM 12-10.) Pure; tests/rate_effects.test.mjs.
 import { isNum } from "./figures.js";
 
 /** The opponent's parts, in the strip's order: scoring defense (def) first, then the stat factors (our-rate-opp.js OPP_KEYS). */
@@ -34,7 +34,7 @@ const NOT_IN = "is not in this build of his rate: its setting was off when these
 
 /**
  * His DK/min effects from his rate row o (ourRate's answer) and DraftKings' weights W: null when the row has no base line or linear rate (the board's dash says why). Otherwise
- * { before: his DK/min before tonight's game (after the usage step), season, usage, opp: { parts (scoring first), dk }, pace, adjust (null when no third-year step), env, bonus, linear, total },
+ * { before: his DK/min before tonight's game (after the usage step), season, usage, opp: { parts (scoring first), dk }, pace, adjust (null when no third-year step), bonus, linear, total },
  * each step { state: "on" | "off" | "missing", factor, dk (its DK/min, signed), why }. season + usage + opp + pace + adjust + bonus = total, exactly. Pure.
  */
 export function rateEffects(o, W) {
@@ -50,8 +50,7 @@ export function rateEffects(o, W) {
   const adjust = a === null ? null : { state: "on", factor: a, dk: (a - 1) * preAdj, why: o.adjust.why };
   const linear = preAdj + (adjust?.dk ?? 0), hasBonus = isNum(o.bonus_per_min);
   const bonus = hasBonus ? { state: "on", factor: null, dk: o.bonus_per_min, why: o.bonus_why ?? "double-double and triple-double bonus per minute" } : { state: "missing", factor: null, dk: 0, why: o.bonus_why ?? "no bonus was computed" };
-  const env = o.env ? { state: "on", factor: null, dk: null, why: `${o.env}; it acts inside his past seasons, so its effect is in the season figure, not split out` } : OFF(`the league environment ${NOT_IN}`);
   const step = (x) => (x ? { ...x, dk: isNum(x.dk) ? r6(x.dk) : x.dk } : x);
   const parts = [def, ...op.parts].map(step);
-  return { before: r6(before), season: r6(season), usage: step(usage), opp: { parts, dk: r6(op.dk + def.dk) }, pace: step(pace), adjust: step(adjust), env: { ...env, dk: null }, bonus: step(bonus), linear: r6(linear), total: r6(linear + bonus.dk) };
+  return { before: r6(before), season: r6(season), usage: step(usage), opp: { parts, dk: r6(op.dk + def.dk) }, pace: step(pace), adjust: step(adjust), bonus: step(bonus), linear: r6(linear), total: r6(linear + bonus.dk) };
 }
