@@ -42,32 +42,40 @@ export function starterChip(v, latest, id, pullAt) {
 }
 
 export const RECENT_STARTS_GAMES = 10, RECENT_STARTS_MIN = 5;
-/** His last 10 games played this season (rows: the Console's tier rows [min, started 1|0|null, date]) as { n, started }; n counts games with a start flag. Pure. */
+/** His last 10 games played this season (rows: the Console's tier rows [min, started 1|0|null, date]) as { n, started, last }; n counts games with a start flag, last is the newest game's flag (1 started, 0 bench, null none; Adam 3:43 PM 12-10). Pure. */
 export function recentStarts(rows) {
   const last = [...(rows ?? [])].sort((a, b) => (a[2] < b[2] ? -1 : a[2] > b[2] ? 1 : 0)).slice(-RECENT_STARTS_GAMES).filter((r) => r[1] === 1 || r[1] === 0);
-  return { n: last.length, started: last.filter((r) => r[1] === 1).length };
+  return { n: last.length, started: last.filter((r) => r[1] === 1).length, last: last.length ? last[last.length - 1][1] : null };
 }
-/** True when he usually starts (at least half of his last 10), false when not, null with fewer than 5 games to go on. */
-export const usuallyStarts = (rec) => (rec && rec.n >= RECENT_STARTS_MIN ? rec.started * 2 >= rec.n : null);
+// Only clear cases get an arrow (Adam 3:43 PM 12-10): 7 of 10 or more is a usual starter, 3 of 10 or fewer a usual bench man.
+export const USUAL_STARTER_SHARE = 0.7, USUAL_BENCH_SHARE = 0.3;
+/** True when he usually starts (started / n at least 0.7), false when he usually does not (at most 0.3), null in between or with fewer than 5 games to go on. */
+export const usuallyStarts = (rec) => {
+  if (!rec || rec.n < RECENT_STARTS_MIN) return null;
+  const share = rec.started / rec.n;
+  return share >= USUAL_STARTER_SHARE ? true : share <= USUAL_BENCH_SHARE ? false : null;
+};
 
 /**
  * The START / BENCH pill for one man (Adam 3:07 PM 12-10), or null for a man Out tonight. { role: "start" | "bench", state: "confirmed" | "expected", unusual, title }.
  * A starter: starterChip's own call. A bench man: confirmed when his team's five is confirmed, i.e. every man the console starts for the team is a confirmed starter
- * (the league's official five confirms alone); else expected. unusual (Adam 3:09 PM 12-10): a START for a man who usually does not start, a BENCH for one who usually does
- * (v.recent, recentStarts); never with fewer than 5 games. mates: the console's entries for his team's men ([ [id, v] ]).
+ * (the league's official five confirms alone); else expected. unusual (Adam 3:09 PM 12-10): a START for a man who usually does not start (3 of 10 or fewer), a BENCH for one who usually does
+ * (7 of 10 or more; Adam 3:43 PM 12-10) (v.recent, recentStarts); also any man whose role tonight differs from his last game (v.recent.last); otherwise no arrow, the 7/3 rule never with fewer than 5 games. mates: the console's entries for his team's men ([ [id, v] ]).
  */
 export function roleChip(v, latest, id, pullAt, mates = []) {
   if (!v || v.out || v.role === "out") return null;
-  const usual = usuallyStarts(v.recent), rec = v.recent && v.recent.n > 0 ? `; started ${v.recent.started} of his last ${v.recent.n}` : "";
+  const usual = usuallyStarts(v.recent), lastG = v.recent ? v.recent.last : null, rec = v.recent && v.recent.n > 0 ? `; started ${v.recent.started} of his last ${v.recent.n}` : "";
   let chip;
-  if (v.role === "starter") { const c = starterChip(v, latest, id, pullAt); if (!c) return null; chip = { role: "start", ...c, unusual: usual === false }; }
+  if (v.role === "starter") { const c = starterChip(v, latest, id, pullAt); if (!c) return null; chip = { role: "start", ...c, unusual: usual === false || lastG === 0 }; }
   else {
     const five = mates.filter(([, m]) => m && m.team === v.team && m.role === "starter" && !m.out).map(([mid, m]) => starterChip(m, latest, mid, pullAt));
     const sure = five.length > 0 && five.every((c) => c?.state === "confirmed");
-    chip = sure ? { role: "bench", state: "confirmed", unusual: usual === true, title: `Bench: his team's five is confirmed (${five[0].title.replace(/^Confirmed starter: /, "").replace(/^Starting: /, "")})` }
-      : { role: "bench", state: "expected", unusual: usual === true, title: "Expected bench, his team's five not confirmed yet" };
+    chip = sure ? { role: "bench", state: "confirmed", unusual: usual === true || lastG === 1, title: `Bench: his team's five is confirmed (${five[0].title.replace(/^Confirmed starter: /, "").replace(/^Starting: /, "")})` }
+      : { role: "bench", state: "expected", unusual: usual === true || lastG === 1, title: "Expected bench, his team's five not confirmed yet" };
   }
-  return chip.unusual ? { ...chip, title: `${chip.title}${rec}${chip.role === "start" ? " (not usually a starter)" : " (usually a starter)"}` } : chip;
+  const flip = chip.role === "start" ? (lastG === 0 ? "; came off the bench last game" : "") : (lastG === 1 ? "; started last game" : ""); // a change from his last game (Adam 3:43 PM 12-10)
+  const why = chip.role === "start" ? (usual === false ? " (not usually a starter)" : "") : (usual === true ? " (usually a starter)" : "");
+  return chip.unusual ? { ...chip, title: `${chip.title}${rec}${flip}${why}` } : chip;
 }
 
 /** The pill's markup: START or BENCH, green when confirmed, orange when expected; an arrow inside for an unusual one (up for a start, down for a bench). */
