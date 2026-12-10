@@ -1,0 +1,130 @@
+// The Player list's Opp and Pace figures and the opponent breakdown under a row (Adam 3:21 PM 12-09, direction A; mock-ups listA and card), on the desktop list, the phone and iPad
+// rows and the player card. Every figure is read from his rate's step effects (rate-effects.js, on the board row as our_rate.effects); a percent is a step's DK/min over his DK/min before
+// tonight's game (effects.before), so the parts and their net share one base. The net shown is the sum of the parts as shown (each rounded first), so the parts on screen add up to it.
+// A step his rate was made without says "not in build" ("n/a" in the narrow Pace cell), a factor with no figure is the dash with its reason, never a 0 (G62). Pure strings and one open-row set; tests/rate_effects.test.mjs.
+import { esc } from "./board-util.js";
+import { OPP_PARTS } from "./rate-effects.js";
+
+const LABEL = Object.fromEntries(OPP_PARTS);
+/** His step effects from the board row, or null. */
+export const effectsOf = (p) => p?.our_rate?.effects ?? p?.ours?.our_rate?.effects ?? null;
+/** Why a man has no effects, for the dash's hover. */
+export const noEffects = (p) => `no DK/min build of ours for him${p?.our_rate?.why ? `: ${String(p.our_rate.why).replace(/^no DK\/min of (ours|his own): /, "")}` : ""}`;
+
+const thou = (v) => Math.round(v * 1000), tenths = (dk, before) => (before > 0 ? Math.round((dk / before) * 1000) : null);
+const sign = (n) => (n > 0 ? "+" : n < 0 ? "−" : "");
+/** A signed figure from whole thousandths (DK/min) or tenths (percent): "+0.024", "−3.5%", "0.0%". */
+export const dkText = (k) => `${sign(k)}${(Math.abs(k) / 1000).toFixed(3)}`;
+export const pctText = (t) => `${sign(t)}${(Math.abs(t) / 10).toFixed(1)}%`;
+const dirCls = (n) => (n > 0 ? "fx-up" : n < 0 ? "fx-dn" : "fx-z"); // green up, red down, grey none (board-cells.css; own names, as .up flips a sort arrow)
+
+/** One step as shown: { key, label, state, k (DK/min in thousandths), t (percent in tenths, null with no base), factor, why }. */
+const shownStep = (x, label, before) => ({ key: x.key ?? label, label, state: x.state, factor: x.factor ?? null, why: x.why ?? "", k: x.state === "on" && x.dk !== null ? thou(x.dk) : 0, t: x.state === "on" && x.dk !== null ? tenths(thou(x.dk) / 1000, before) : null });
+
+/**
+ * The opponent's parts as shown and their net: { parts: [shownStep], k, t, any } (k, t: the sums of the parts as shown; any: at least one part is on). e: effectsOf. Pure.
+ */
+export function oppShown(e) {
+  const parts = e.opp.parts.map((x) => shownStep(x, LABEL[x.key], e.before)), on = parts.filter((x) => x.state === "on");
+  return { parts, k: on.reduce((s, x) => s + x.k, 0), t: on.some((x) => x.t === null) ? null : on.reduce((s, x) => s + x.t, 0), any: on.length > 0 };
+}
+
+/** The other steps, in the separate group after the opponent's (not labelled opponent): pace, usage boost, league environment, double-double bonus, and the third-year step when his rate has one. */
+export function otherShown(e) {
+  return [["pace", "Pace", e.pace], ["usage", "Usage boost", e.usage], ["env", "League env.", e.env], ["bonus", "Dbl-dbl bonus", e.bonus], ["adjust", "Third-year step", e.adjust]]
+    .filter(([, , x]) => x).map(([key, label, x]) => shownStep({ ...x, key }, label, e.before));
+}
+
+const factorWord = (x) => (x.factor === null ? "" : ` (factor ${x.factor.toFixed(3)})`);
+/** A step's figure: signed percent on; "not in build" (short: "n/a", the list's narrow Pace cell) when his rate was made without it, never "setting off" (VQA 12-09: a slate built before a
+ *  setting went on keeps its build); the dash with the reason missing; env on is "on" (inside his base). */
+function stepFig(x, dash, short = false) {
+  if (x.state === "off") return `<span class="fx-z fx-off" title="${esc(x.why)}">${short ? "n/a" : "not in build"}</span>`;
+  if (x.state === "missing") return dash(x.why);
+  if (x.key === "env") return `<span class="fx-z" title="${esc(x.why)}">on</span>`;
+  return x.t === null ? dash("no DK/min before tonight's game to size it") : `<span class="${dirCls(x.t)}" title="${esc(`${x.why}${factorWord(x)}`)}">${pctText(x.t)}</span>`;
+}
+const stepSub = (x) => (x.state === "on" && x.key !== "env" ? `${dkText(x.k)} DK/min` : x.state === "on" ? "in his base" : x.state === "off" ? "" : "no figure");
+
+/** The figure the Opp column sorts on: the net percent as shown (tenths), null with none (a blank sorts last). */
+export function oppSort(p) {
+  const e = effectsOf(p), s = e ? oppShown(e) : null;
+  return s?.any ? s.t : null;
+}
+/** The figure the Pace column sorts on: pace's percent (tenths), null when off or missing. */
+export function paceSort(p) {
+  const e = effectsOf(p);
+  return e && e.pace.state === "on" ? shownStep({ ...e.pace, key: "pace" }, "Pace", e.before).t : null;
+}
+
+/** The Opp cell's inside: the net as a small toggle (▸ shut, ▾ open), or the dash with its reason. */
+export function oppCellInner(p, open, dash) {
+  const e = effectsOf(p);
+  if (!e) return dash(noEffects(p));
+  const s = oppShown(e);
+  const why = e.opp.parts.find((x) => x.state === "missing")?.why;
+  if (!s.any) return dash(`no opponent factor in his rate tonight${why ? `: ${why}` : ""}`);
+  if (s.t === null) return dash("no DK/min before tonight's game to size the opponent's effect");
+  const id = esc(p.dk_id);
+  return `<button type="button" class="oppb ${dirCls(s.t)}${open ? " open" : ""}" data-oppx="${id}" aria-expanded="${open}" title="${esc(`Net opponent effect on his DK/min: ${dkText(s.k)} (${pctText(s.t)}). Click for each factor`)}">${pctText(s.t)}</button>`;
+}
+
+/** The Pace cell's inside: pace's effect on his DK/min as a signed percent, "n/a" when his rate was made without it (its hover says why), or the dash. */
+export function paceCellInner(p, dash) {
+  const e = effectsOf(p);
+  return e ? stepFig(shownStep({ ...e.pace, key: "pace" }, "Pace", e.before), dash, true) : dash(noEffects(p));
+}
+
+/** One labelled figure of the breakdown: label, signed percent (or off), its DK/min under it. */
+const cellOf = (x, dash) => `<div class="of"><small>${esc(x.label)}</small><span>${stepFig(x, dash)}</span><em>${esc(stepSub(x))}</em></div>`;
+
+/** The breakdown's head line: whose DK/min, the opponent, the net and the base it is a percent of. */
+function headOf(p, e, s) {
+  const opp = p.opponent ? ` · ${esc(p.opponent)} defense` : "";
+  return `<h5>Opponent effect on <b>${esc(p.name)}</b> DK/min${opp} · net <span class="${dirCls(s.t ?? 0)}">${s.t === null ? "—" : pctText(s.t)}</span> (${dkText(s.k)} DK/min on ${e.before.toFixed(3)})</h5>`;
+}
+
+/** The breakdown under an open row (desktop): a table row spanning every column, the seven opponent parts, then the other steps in their own group. cols: how many columns the table draws. */
+export function oppStripHtml(p, cols, dash) {
+  const e = effectsOf(p);
+  if (!e) return "";
+  const s = oppShown(e), other = otherShown(e);
+  return `<tr class="oppx" data-oppx-of="${esc(p.dk_id)}"><td class="det" colspan="${cols}"><div class="ox" style="--on:${other.length}">${headOf(p, e, s)}${s.parts.map((x) => cellOf(x, dash)).join("")}<div class="osep"></div>${other.map((x) => cellOf(x, dash)).join("")}</div></td></tr>`;
+}
+
+/** The phone and iPad row's Opp and Pace line, with the same breakdown under it when open (a compact two-column grid). */
+export function phoneOppHtml(p, open, dash) {
+  const e = effectsOf(p);
+  const line = `<div class="ph-ox"><span>Opp ${oppCellInner(p, open, dash)}</span><span>Pace <b>${paceCellInner(p, dash)}</b></span></div>`;
+  if (!open || !e) return line;
+  const s = oppShown(e);
+  return `${line}<div class="ph-oxg">${headOf(p, e, s)}${s.parts.map((x) => cellOf(x, dash)).join("")}<div class="osep"></div>${otherShown(e).map((x) => cellOf(x, dash)).join("")}</div>`;
+}
+
+/** The card's DK/min build rows (card-figures.js): base, opponent net with its factor list as a note, pace, usage boost, league environment, the bonus, the third-year step, then the sum. */
+export function buildRows(p, dash) {
+  const e = effectsOf(p);
+  if (!e) return [{ label: "DK/min build", ours: dash(noEffects(p)) }];
+  const s = oppShown(e), other = otherShown(e), by = Object.fromEntries(other.map((x) => [x.key, x]));
+  const factors = s.parts.map((x) => `${x.label.toLowerCase()} ${x.state === "on" ? `x${x.factor.toFixed(3)}` : x.state === "off" ? "not in build" : "missing"}`).join(" · ");
+  const fig = (x) => `${x.state === "on" && x.key !== "env" ? `<small class="cfk">${dkText(x.k)}</small> ` : ""}${stepFig(x, dash)}`;
+  const net = s.t === null ? dash("no DK/min before tonight's game to size it") : `<small class="cfk">${dkText(s.k)}</small> <span class="${dirCls(s.t)}">${pctText(s.t)}</span>`;
+  const sum = thou(e.season) + (by.usage?.k ?? 0) + s.k + (by.pace?.k ?? 0) + (by.adjust?.k ?? 0) + (by.bonus?.k ?? 0);
+  return [
+    { label: "Base rate", note: "his own numbers, before tonight's steps", ours: (thou(e.season) / 1000).toFixed(3) },
+    { label: `Opponent${p.opponent ? ` (${p.opponent})` : ""}, net`, note: `factors: ${factors}`, ours: net },
+    ...["pace", "usage", "env", "bonus", "adjust"].filter((k) => by[k]).map((k) => ({ label: { pace: "Pace", usage: "Usage boost", env: "League environment", bonus: "Double-double bonus", adjust: "Third-year step" }[k], ours: fig(by[k]) })),
+    { label: "= Our DK/min", note: "the steps above added up, as shown", ours: `<b>${(sum / 1000).toFixed(3)}</b>`, cls: "csum" },
+  ];
+}
+
+// The rows whose breakdown is open: a per-page view choice, kept while the page is up (a redraw keeps it).
+const OPEN = new Set();
+export const oppOpen = (id) => OPEN.has(String(id));
+/** Opens or shuts his breakdown; returns whether it is open now. */
+export function toggleOpp(id) {
+  const k = String(id);
+  if (OPEN.has(k)) { OPEN.delete(k); return false; }
+  OPEN.add(k);
+  return true;
+}

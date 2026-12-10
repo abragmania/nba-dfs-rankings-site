@@ -22,13 +22,13 @@ import { createEditors } from "./cell-editor.js";
 import { askConfirm, CONFIRM } from "./confirm.js";
 import { loadWithRetry } from "./load-retry.js";
 import { columnsControl, sortNote } from "./columns.js";
-import { headHtml, rowHtml, SORT_KEYS, comparePlayers, minSourceOf, gapChipHtml } from "./player-table.js";
+import { headHtml, rowEntries, SORT_KEYS, comparePlayers, minSourceOf, gapChipHtml } from "./player-table.js";
 import { boxNote, absenceNote, freshBoxes } from "./box-note.js";
 import { CHECK_MS, takeAnswer, applyHeld, createRefresher, followNewest, mergeFresh, outNamesOf, pickSlate, slateQuery, overrideKey, picksOnBoard, pullOf, rememberRows, rosterCleanup, statusLine } from "./slate-refresh.js";
 import { pressSettle } from "./press-settle.js";
 import { createPullNow, firstTipOf } from "./pull-now.js";
 import { noFilters, filtersOn, filterPlayers, salaryRange, teamsOf, actsOnMan, clearSearch, clearSearchOnClick, clearViewFilters } from "./filters.js";
-import { limitPatch } from "./row-limits.js";
+import { limitPatch } from "./row-limits.js"; import { oppOpen, toggleOpp } from "./opp-view.js"; // the opponent breakdown under a row (Adam 3:21 PM 12-09, direction A)
 import { loadView, saveView, DEFAULT_SORT } from "./view-memory.js";
 import { loadTheme, saveTheme, themeClasses } from "./theme.js";
 import { createConsole } from "./console.js";
@@ -101,7 +101,7 @@ async function allSettled({ check = false } = {}) {
 // Out list has none and stays as he was opened).
 const card = initCard({ root: document.body, dash, colourOf, picks: () => shown(),
   figs: () => ({ source: figureSource(S.slate), asOf: when(topStamps(S.slate).board) }),
-  current: (p) => BId().get(p.dk_id) ?? p, marks: (id) => boardMarks.of(id), newsState: () => boardMarks.newsState(), onDock: () => { fixTableWidth(); stickyHeights(); }, roles: cardRoles({ api: () => scenarioConsole, slate: () => S.name, toast }) });
+  current: (p) => BId().get(p.dk_id) ?? p, marks: (id) => boardMarks.of(id), newsState: () => boardMarks.newsState(), onDock: () => { fixTableWidth(); stickyHeights(); }, roles: cardRoles({ api: () => scenarioConsole, slate: () => S.name, toast }), limits: () => panel.limits(), around: (draw) => editors.around(draw) });
 new MutationObserver(() => { if (document.body.classList.contains("lsw-on")) card.close(); }).observe(document.body, { attributes: true, attributeFilter: ["class"] }); // Late swap lists entries, not names: the panel is for the Player list and the Console, so it closes when that screen opens
 createOptStrip({ el: $("optstrip"), opt: $("opt"), onWorking: () => card.close() }); // the compact optimizer row over the table while the player panel is open (opt-strip.js)
 // The optimizer panel (panel.js).
@@ -364,7 +364,7 @@ function visible() {
   const sp = shown(), rows = inPoolView(filterPlayers(B(), S, sp), S.poolView, sp); // the In / Out / All view, then the filters inside it (pool-view.js)
   return rows.sort((a, b) => comparePlayers(a, b, S.sort, minSourceOf(S.slate)));
 }
-function renderHead() { $("thead").innerHTML = headHtml(shownCols(), S.sort, headTitle, minSourceOf(S.slate)); }
+function renderHead() { $("thead").innerHTML = headHtml(shownCols(), S.sort, headTitle); }
 /** A season-figure column's tooltip (board-views.js). */
 const headTitle = (c) => viewHeadTitle(S.slate, S.players, c);
 function renderRows() {
@@ -384,8 +384,8 @@ function renderRows() {
   stickyHeights();
   $("cnt").textContent = `${rows.length} player${rows.length === 1 ? "" : "s"}${sortNote(keys, S.sort)}`;
   // A keyboard user keeps his place, and an open box what he typed: the rows redraw on every pick, save and answer from the server, only the rows whose markup changed (row-patch.js).
-  const x = { minSource: minSourceOf(S.slate), dash, when, colourOf, lock, ex, L, tab: S.tab /* Late Optimize locks at the tab's slot */, inl, blocks, limits: panel.limits(), marks: boardMarks.of, no, picksUnknown: livePicks().unreadable ?? null, offOf: (team) => offWhy({ slate: S.name, games: S.slate?.games, lock: S.slate?.lock }, team) }; // offOf: a tipped team's Min and DK/m TON shown, not typeable (console-tipped.js)
-  editors.around(() => keepFocus($("tbody"), () => rowPatch.draw(rows.map((p) => ({ id: String(p.dk_id), html: rowHtml(p, keys, x) })), `<tr><td colspan="${keys.length}" class="nores">No players match.</td></tr>`)));
+  const x = { dash, when, colourOf, lock, ex, L, tab: S.tab /* Late Optimize locks at the tab's slot */, inl, blocks, oppOpen, marks: boardMarks.of, no, picksUnknown: livePicks().unreadable ?? null, offOf: (team) => offWhy({ slate: S.name, games: S.slate?.games, lock: S.slate?.lock }, team) }; // offOf: a tipped team's Min and DK/m TON shown, not typeable (console-tipped.js); oppOpen: his opponent breakdown open under his row
+  editors.around(() => keepFocus($("tbody"), () => rowPatch.draw(rows.flatMap((p) => rowEntries(p, keys, x)), `<tr><td colspan="${keys.length}" class="nores">No players match.</td></tr>`)));
 }
 const rowPatch = createRowPatch($("tbody"));
 // The table is only as wide as its content, so its width would follow the visible rows and the optimizer beside it would
@@ -497,10 +497,10 @@ function stepRowMinutes(id, dir) {
   if (v === null) { toast("There is no minutes figure to step from; click the cell and type his minutes.", "err"); return; }
   boardMarks.setPin(id, "m", v);
 }
-// The typed Proj and Own boxes (cell-editor.js, standard A3).
+const editRoot = { querySelector: (sel) => $("tbody").querySelector(sel) ?? $("card")?.querySelector(sel) ?? null }; // the typed boxes (cell-editor.js, standard A3): the list's, then the card's (its Min % and Max %, Adam 3:21 PM 12-09)
 const editors = createEditors({
-  root: $("tbody"), rowOf: (id) => S.byId.get(id), toast, onClosed: () => press(() => setTimeout(flushHeld, 0)), limits: { current: (kind, id) => panel.limits()[id]?.[kind] ?? null, outcome: (kind, id, text) => panel.limitOutcome(kind, id, text) },
-  save: (kind, id, v, settle) => (kind === "min" || kind === "max" ? (limitPatch($("tbody"), kind, id, v), rowPatch.forget(id), panel.setLimit(kind, id, v, settle)) : kind === "cmin" || kind === "crate" ? boardMarks.setPin(id, kind === "cmin" ? "m" : "d", v) : saveOverride({ [kind]: { [id]: v } }, kind === "proj" ? "the projection" : "the ownership")),
+  root: editRoot, rowOf: (id) => S.byId.get(id), toast, onClosed: () => press(() => setTimeout(flushHeld, 0)), limits: { current: (kind, id) => panel.limits()[id]?.[kind] ?? null, outcome: (kind, id, text) => panel.limitOutcome(kind, id, text) },
+  save: (kind, id, v, settle) => (kind === "min" || kind === "max" ? (limitPatch(editRoot, kind, id, v), panel.setLimit(kind, id, v, settle)) : kind === "cmin" || kind === "crate" ? boardMarks.setPin(id, kind === "cmin" ? "m" : "d", v) : saveOverride({ [kind]: { [id]: v } }, kind === "proj" ? "the projection" : "the ownership")),
 });
 // The thumbs pairs: one listener on the table body serves them all. A press works its steps out from the row as shown and shows them at once (instant-overrides.js bumpOf), so quick presses stack.
 $("tbody").addEventListener("click", (e) => { const btn = e.target.closest?.(".bump-ctl .bump-btn"); const b = btn && !btn.disabled ? bumpOf(btn.dataset.action, S.byId.get(btn.dataset.id)) : null; if (b) { saveOverride(bumpPatch(b.id, b.steps), "the projection bump"); } }); // a bump keeps the search: he presses it more than once (Adam 6:29 PM 12-01)
@@ -519,7 +519,7 @@ $("tbody").addEventListener("click", (e) => {
 
 // ---------- events ----------
 document.addEventListener("click", (e) => {
-  const t = e.target.closest("[data-sort],[data-tab],[data-game],[data-card-console],[data-dk-id],[data-out-i],[data-out-name],[data-lock],[data-excl],[data-unpick],[data-chip],[data-view],[data-theme],[data-star],[data-reset],[data-edit],[data-unmark],[data-mrestore],[data-mstep],[data-fteam],[data-shade],[data-no],[data-nox],[data-noclear],[data-noretry],[data-pview],#ovReset,#clearF,#notesBtn,#lsBtn,#csBtn,#snBtn,#lgBtn,#outTog");
+  const t = e.target.closest("[data-oppx],[data-sort],[data-tab],[data-game],[data-card-console],[data-dk-id],[data-out-i],[data-out-name],[data-lock],[data-excl],[data-unpick],[data-chip],[data-view],[data-theme],[data-star],[data-reset],[data-edit],[data-unmark],[data-mrestore],[data-mstep],[data-fteam],[data-shade],[data-no],[data-nox],[data-noclear],[data-noretry],[data-pview],#ovReset,#clearF,#notesBtn,#lsBtn,#csBtn,#snBtn,#lgBtn,#outTog");
   if (!t) { const l = $("notesList"); if (l && !e.target.closest(".notes")) l.hidden = true; return; }
   const d = t.dataset;
   if (actsOnMan(d)) dropSearch(); // lock, NO, exclude, star: the search box empties (Adam 11-14)
@@ -551,7 +551,7 @@ document.addEventListener("click", (e) => {
   else if (d.star) saveOverride({ stars: { [d.star]: !S.byId.get(d.star)?.starred } }, "the star"); // from the star as shown (instant-overrides.js): a second click turns it back
   else if (d.reset) saveOverride({ reset: d.reset }, "the reset");
   else if (d.mstep) { if (t.closest("#tbody")) stepRowMinutes(d.id, Number(d.mstep)); } // the - and + in a player list Min cell (min-step.js); the console's and the card's own handlers take theirs
-  else if (d.unmark) boardMarks.drop(d.id, d.unmark);
+  else if (d.unmark) boardMarks.drop(d.id, d.unmark); else if (d.oppx) { toggleOpp(d.oppx); renderRows(); } // Opp's toggle: the breakdown under his row, opened or shut (the phone's list follows the redraw)
   else if (d.mrestore) boardMarks.restore(d.mrestore); // his typed minutes a role change set aside, back in use (Adam 9:46 AM 11-20)
   else if (d.edit) editors.openNumber(t);
   else if (t.id === "ovReset") { const mode = panel.mode(); askConfirm(CONFIRM.resetAll, { ok: "Reset" }).then((yes) => { if (yes) saveOverride({ resetAll: true }, "the reset", mode); }); } // the mode at the click: its thumbs are the ones cleared, whatever is on show once he answers

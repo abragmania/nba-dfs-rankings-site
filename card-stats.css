@@ -1,21 +1,25 @@
-/* The player panel's Numbers section (card-tiles.js): one summary line and one table. Every size in rem (G71; 1rem = 16px at the 1920 design). Adam 12:11 PM 12-08: smaller, tighter type with a
-   clear hierarchy (the figures plain and white, their labels small and dim); one ownership figure, Comb%, with AB% and TG% as small secondary text after it. */
-.card .cstats .cs-line{display:flex;flex-wrap:wrap;gap:.125rem 1rem;align-items:baseline;margin-bottom:.375rem;font-size:.75rem}
-.card .cstats .cs-p{white-space:nowrap}
-.card .cstats .cs-p small{color:var(--dim);font-size:.625rem;margin-right:.1875rem;text-transform:uppercase;letter-spacing:.03rem}
-.card .cstats .cs-p b{font-weight:700;color:var(--tx);font-variant-numeric:tabular-nums;white-space:nowrap}
-.card .cstats .cs-own em{font-style:normal;font-size:.625rem;color:var(--dim);margin-left:.375rem;font-variant-numeric:tabular-nums}
-.card .cs-tbl{width:100%;border-collapse:collapse;font-size:.75rem;font-variant-numeric:tabular-nums;table-layout:fixed}
-.card .cs-tbl th,.card .cs-tbl td{padding:.1563rem .5rem;text-align:right;white-space:nowrap;border-bottom:1px solid var(--ln);color:var(--mu);font-weight:500}
-.card .cs-tbl th{background:none;cursor:default;user-select:text}
-.card .cs-tbl thead tr{background:none}
-.card .cs-tbl thead th{font-size:.625rem;color:var(--dim);font-weight:700;letter-spacing:.04rem;text-transform:uppercase}
-.card .cs-tbl tbody th{text-align:left;color:var(--mu);font-size:.6875rem;font-weight:600}
-.card .cs-tbl th:first-child{width:4.5rem}
-.card .cs-tbl .cur{color:var(--tx);font-weight:700}
-.card .cs-tbl thead th.cur{color:var(--am)}
-.card .cs-tbl sup{font-size:.5625rem;color:var(--dim);margin-left:.1875rem;font-weight:500;vertical-align:baseline}
-.card .cs-tbl i{font-style:normal;font-size:.625rem;margin-left:.15rem}
-.card .cs-tbl i.up{color:color-mix(in srgb,var(--gr) 55%,var(--mu))}
-.card .cs-tbl i.dn{color:color-mix(in srgb,var(--rd) 55%,var(--mu))}
-.card .cs-tbl i.dim{color:var(--mu)}
+/* The player card's figures table (Adam 3:21 PM 12-09, direction A; mock-up card; card-figures.js): one plain compact table in groups, ours in the first number column and TwoGun's
+   always in the right-hand one in the TwoGun tint (console.css --tgt's blue). No stat boxes. G71: every size in rem off the root. */
+.card .cf-tbl{width:100%;border-collapse:collapse;table-layout:fixed;font-size:0.75rem;font-variant-numeric:tabular-nums}
+.card .cf-tbl th,.card .cf-tbl td{height:auto;text-align:right;white-space:nowrap}
+.card .cf-tbl tr.cfh th{background:none;cursor:default;user-select:text;font-size:0.65rem;font-weight:700;padding:0.5rem 0.5rem 0.125rem;border-bottom:1px solid var(--ln);color:var(--dim);text-transform:uppercase;letter-spacing:0.0625rem}
+.card .cf-tbl tr.cfh th:first-child{text-align:left;padding-left:0;width:60%}
+.card .cf-tbl tr.cfh th:not(:first-child){width:20%}
+.card .cf-tbl td{position:relative;padding:0.0625rem 0.5rem;border-bottom:1px solid color-mix(in srgb,var(--ln) 70%,transparent);color:var(--tx);vertical-align:middle}
+.card .cf-tbl td:first-child{text-align:left;color:var(--mu);padding-left:0.375rem;white-space:normal}
+.card .cf-tbl td:first-child small{display:block;color:var(--dim);font-size:0.625rem;line-height:1.25}
+.card .cf-tbl .t{background:color-mix(in srgb,var(--bl) 7%,var(--p));color:color-mix(in srgb,var(--bl) 70%,var(--mu))}
+.card .cf-tbl tr.cfh th.t{color:color-mix(in srgb,var(--bl) 70%,var(--mu));background:color-mix(in srgb,var(--bl) 7%,var(--p))} /* every group head's TwoGun cell tinted too: one unbroken band (VQA 12-09) */
+.card .cf-tbl .cfw{white-space:normal}
+.card .cf-tbl small.cfk{color:var(--dim);font-size:0.625rem;margin-right:0.125rem}
+.card .cf-tbl tr.csum td{border-top:1px solid var(--ln);font-weight:700}
+.card .cf-tbl sup{font-size:0.5625rem;color:var(--dim);margin-left:0.1875rem;font-weight:500;vertical-align:baseline}
+.card .cf-tbl i{font-style:normal;font-size:0.625rem;margin-left:0.15rem}
+.card .cf-tbl i.up{color:color-mix(in srgb,var(--gr) 55%,var(--mu))}
+.card .cf-tbl i.dn{color:color-mix(in srgb,var(--rd) 55%,var(--mu))}
+.card .cf-tbl i.dim{color:var(--mu)}
+.card .cf-tbl i.gapw{color:var(--am)}
+.card .cflim{display:inline-flex;align-items:center;gap:0.25rem}
+.card .cflim i{color:var(--dim);font-size:0.75rem;margin:0}
+.card .cflim .limb{width:2.75rem;height:1.375rem}
+.card .ch .l2 .csv{color:var(--tx);font-weight:600}

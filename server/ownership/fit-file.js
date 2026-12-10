@@ -8,6 +8,7 @@ import path from "../../site/shim/path.js";
 import { dataDir } from "../../site/shim/log.js";
 import { SOLO_FEATURES, SOLO_FALLBACK } from "./model-core.js";
 import { readPast } from "./past.js";
+import { ceilingUsable } from "./guards.js";
 
 // 2: the model reads the optimal-lineup share and carries a fallback without it (the lead 12-02); 3: the field's average lineup spend (Adam 3:37 PM 12-02); 4: AB%'s part alone, Comb%
 // being the average of AB% and TG% with no model of its own (Adam 3:11 PM 12-05)
@@ -28,6 +29,9 @@ const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 export const STALE_WORDS = "the saved fit was made for other inputs than the model reads now";
 const numList = (v, n) => Array.isArray(v) && v.length === n && v.every(isNum);
 const usableModel = (m, n) => m && numList(m.w, n) && numList(m.mu, n) && numList(m.sd, n) && m.sd.every((s) => s > 0);
+/** A model's guard parts (question O-7, guards.js), each usable or absent: zlo and zhi together, one per input, low at or under high; the ceiling as ceilingOf gives it. Pure. */
+const guardPartsOk = (m, n) => (m.zlo === undefined && m.zhi === undefined ? true : numList(m.zlo, n) && numList(m.zhi, n) && m.zlo.every((v, j) => v <= m.zhi[j]))
+  && (m.ceiling === undefined || ceilingUsable(m.ceiling));
 
 /**
  * A parsed fit file checked: { fit } or { problem } in words with no file path. A stub the public site carries for a fit the app could not read ({ problem }) gives that same problem,
@@ -56,7 +60,9 @@ export function checkSolo(s) {
   if (typeof s?.problem === "string") return { solo: null, problem: s.problem }; // the fit could not make it (tools/ownership_fit.mjs), said as the fit said it
   if (!s || typeof s !== "object" || !Array.isArray(s.features) || s.features.join(",") !== SOLO_FEATURES.join(",")) return { solo: null, problem: `AB%'s ${STALE_WORDS.replace(/^the /, "")}`, stale: true };
   if (!usableModel(s, SOLO_FEATURES.length)) return { solo: null, problem: "AB%'s fit has no usable weights" };
-  const fb = s.fallback, fbOk = fb && Array.isArray(fb.features) && fb.features.join(",") === SOLO_FALLBACK.join(",") && usableModel(fb, SOLO_FALLBACK.length);
+  // question O-7: an input range or ceiling that cannot be used is never read as none: AB% is blank, said, and the app fits again
+  if (!guardPartsOk(s, SOLO_FEATURES.length)) return { solo: null, problem: "AB%'s fit has an input range or slate-size ceiling that is not usable", stale: true };
+  const fb = s.fallback, fbOk = fb && Array.isArray(fb.features) && fb.features.join(",") === SOLO_FALLBACK.join(",") && usableModel(fb, SOLO_FALLBACK.length) && guardPartsOk(fb, SOLO_FALLBACK.length);
   return { solo: { ...s, fallback: fbOk ? fb : null } }; // no spend range: AB%'s spend step runs every night (Adam 12-05, item 6)
 }
 

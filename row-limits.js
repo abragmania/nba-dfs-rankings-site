@@ -108,7 +108,7 @@ export function sentLimits(limits, byId) {
   return ids.length ? Object.fromEntries(ids.map((id) => [id, limits[id]])) : null;
 }
 
-/** The line by Build (limits bind with their columns unticked or the man filtered away, so the panel says they are on). sent: sentLimits' answer. */
+/** The line by Build (limits are set on the player card and bind with the man filtered away, so the panel says they are on). sent: sentLimits' answer. */
 export function limitCountHtml(sent) {
   const n = sent ? Object.keys(sent).length : 0;
   if (!n) return "";
@@ -123,10 +123,10 @@ export function limitPatch(root, kind, id, value) {
   box.classList.toggle("on", value != null);
 }
 
-/** A row's box. A button holding the number, so it opens like the typed Proj and Own (cell-editor.js) and survives every redraw.
- *  Late Optimize reads them too (Adam 9:26 PM 12-08: every Build setting by default), so the box is the same in late swap. */
-export function limitCellHtml(kind, id, limits) {
+/** A man's box, on his player card since the Player list's columns moved there (Adam 3:21 PM 12-09, direction A; card-figures.js). A button holding the number, so it opens like the
+ *  typed Proj and Own (cell-editor.js) and survives every redraw. Late Optimize reads them too (Adam 9:26 PM 12-08: every Build setting by default), so the box is the same in late swap. */
+export function limitBoxHtml(kind, id, limits) {
   const v = limits?.[id]?.[kind];
   const shown = v == null ? "" : esc(String(v));
-  return `<td class="lim"><button class="limb${v == null ? "" : " on"}" data-edit="${kind}" data-id="${esc(id)}" title="${WORD[kind]}">${shown}</button></td>`;
+  return `<button class="limb${v == null ? "" : " on"}" data-edit="${kind}" data-id="${esc(id)}" title="${WORD[kind]}: ${kind === "min" ? "the least" : "the most"} share of this mode's lineups he may be in (click to type a percent)">${shown}</button>`;
 }

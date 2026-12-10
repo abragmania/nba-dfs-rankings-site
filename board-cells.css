@@ -258,5 +258,20 @@ body.console-on .syncnote{display:none}
 
 /* A man's name that opens his card (board.js reads data-dk-id from any click): the Out list names' look. */
 .nml{cursor:pointer}.nml:hover{color:var(--am);text-decoration:underline}
-/* The table fills its box: the spare width goes to the last column (the Max % box, which sits at its left), so it collects at the table's right end instead of stretching Player and the figure columns. Placed after the media rules that give the limit cells a width. */
-#thead th:last-child,#tbody td:last-child{width:100%}
+/* The table fills its box: the spare width goes to the last column (DK/min Season since the Min % and Max % boxes moved to the card, Adam 3:21 PM 12-09), so it collects at the table's right end instead of stretching Player and the figure columns. Placed after the media rules. */
+#thead th:last-child,#tbody tr.team td:last-child{width:100%}
+/* Opp and Pace (Adam 3:21 PM 12-09, direction A; mock-up listA; opp-view.js): each one's effect on his DK/min, subtle, green up and red down; Opp is a small toggle that opens the breakdown in a row under his. */
+.fx-up{color:var(--gr)}.fx-dn{color:var(--rd)}.fx-z{color:var(--mu)}
+#tbody td.opp,#tbody td.pace{font-size:0.75rem;opacity:0.85}
+#tbody td.opp{padding-left:0.25rem;padding-right:0.25rem}
+.oppb{background:none;border:1px solid transparent;padding:0 0.375rem;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+.oppb:hover,.oppb.open,.oppb:focus-visible{border-color:var(--ln);background:var(--p2);outline:none}
+.oppb::after{content:"▸";font-size:0.5rem;margin-left:0.25rem;color:var(--dim)}.oppb.open::after{content:"▾"}
+#tbody tr.oppx td.det{padding:0;height:auto;text-align:left;white-space:normal;opacity:1}
+/* width 0 and min-width 100%: the strip never widens the table it sits in, it takes the row's width */
+.ox{box-sizing:border-box;width:0;min-width:100%;display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) 0.0625rem repeat(var(--on,4),minmax(0,1fr));gap:0.375rem 0.75rem;padding:0.5rem 0.75rem 0.5rem 3rem;background:color-mix(in srgb,var(--am) 4%,var(--bg));border-left:0.1875rem solid var(--am);border-bottom:1px solid var(--ln)}
+.ox h5,.ph-oxg h5{margin:0;grid-column:1 / -1;font-size:0.6563rem;letter-spacing:0.0625rem;text-transform:uppercase;color:var(--dim);font-weight:700;white-space:normal}
+.ox h5 b,.ph-oxg h5 b{color:var(--am)}
+.of{display:flex;flex-direction:column;line-height:1.25;min-width:0;font-size:0.75rem}
+.of small{color:var(--mu);font-size:0.6563rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.of span{font-weight:600}.of em{font-style:normal;color:var(--mu);font-size:0.6875rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.osep{background:var(--ln)}

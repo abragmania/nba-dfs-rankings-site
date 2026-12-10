@@ -1,10 +1,6 @@
-// The player panel's numbers table (summary line and a rows-by-time-frames table), News box and last-10 bar chart (Adam's Layout A+C, 11-13). DOM-free strings, tested in node.
+// The player panel's source line, News box and last-10 bar chart (Adam's Layout A+C, 11-13); its figures table is card-figures.js (Adam 3:21 PM 12-09, direction A). DOM-free strings, tested in node.
 // Every figure is the board's own for him; a missing one is the board's dash with its reason, never zero and never another man's (RULES R1, G62).
-import { esc, money, dec1, figSourceWord, hasHis, isoToEastern } from "./board-util.js";
-import { minGapOf, gapTitle, minChg, dkTonight, noTonight } from "./player-table.js";
-import { tgMin } from "./lineup-proposals.js";
-import { isNum } from "./figures.js";
-import { sgn, dcls } from "./console-model.js";
+import { esc, hasHis, isoToEastern } from "./board-util.js";
 import { cardWord } from "./news-status.js";
 
 export const LAST_N = 10; // the summary and bars cover this many of the most recent games; the log below lists them all
@@ -14,69 +10,6 @@ export function summarise(games) {
   if (!games.length) return null;
   const dk = games.reduce((s, g) => s + g.dk, 0), min = games.reduce((s, g) => s + g.min, 0);
   return { n: games.length, dk: dk / games.length, min: min / games.length, perMin: min > 0 ? dk / min : null };
-}
-
-/** The game log's figures for the Stats tiles: { season, last } summaries, or { why } while the log is not in. */
-function logFigures(log) {
-  if (log.state === "ok") {
-    const games = log.data.games; // newest first
-    return games.length ? { season: summarise(games), last: summarise(games.slice(0, LAST_N)), n: games.length } : { why: "he has no regular-season games this season yet" };
-  }
-  return { why: log.state === "error" ? `no game log: ${log.message}` : "the game log is still loading" };
-}
-
-/** One table cell: a figure (or its dash) and an optional small tag after it. */
-const cell = (v, extra = "", cls = "") => `<td${cls ? ` class="${cls}"` : ""}>${v}${extra}</td>`;
-
-/** The summary line's pairs, label small and quiet, value after it. */
-const pair = (label, v) => `<span class="cs-p"><small>${label}</small> <b>${v}</b></span>`;
-
-/** TwoGun's own projection: its tg_projection, or the board's projection when TwoGun's is the figure on show (never his typed number as TwoGun's). */
-const tgProj = (p) => ("tg_projection" in p ? p.tg_projection : figSourceWord(p, "proj") === "TwoGun" ? p.projection : null);
-
-/** The panel's numbers (Adam 11-17): one summary line (salary, value, own, usage, games) over one table, like things in a row and one time frame in a column:
- *  rows DK pts / Minutes / DK/min, columns Ours (the board's own figure; headed by whose it is), TwoGun, Season, Last 10, and Usual (a figure on the Minutes row only).
- *  ctx: { dash(title) }. */
-export function cardTilesHtml(p, log, { dash }) {
-  const off = p.dk_id == null ? "he is on the Out list, not in this slate's player pool" : null;
-  const num = (v, f, why) => (isNum(v) ? f(v) : dash(off ?? why));
-  const sal = isNum(p.salary) ? money(p.salary) : p.salary_text ? esc(p.salary_text) : dash(off ?? "no salary in this slate file");
-  const lf = logFigures(log), tg = tgMin(p), ton = dkTonight(p), tgp = tgProj(p), chg = minChg(p);
-  // One ownership figure (Adam 12:11 PM 12-08): Comb%, the board's ownership column, with AB% (our model alone, Adam 1:10 PM 12-03) and TG% (TwoGun's) as small secondary text after it, named as
-  // Adam named them (12-05, item 1). Usage comes before it, so the phone's two hidden pairs (phone.css: the 2nd and 3rd) stay Value and Usage and the phone keeps the ownership.
-  const own = `<span class="cs-p cs-own"><small>Comb%</small> <b>${num(p.proj_own, (v) => `${v.toFixed(1)}%`, "no projected ownership in this pull")}</b><em title="AB%: our ownership model alone; TG%: TwoGun's">AB% ${num(p.solo_own, (v) => `${v.toFixed(1)}`, p.solo_own_note ?? "no AB% for him")} · TG% ${num(p.tg_own, (v) => `${v.toFixed(1)}`, "no TwoGun ownership for him")}</em></span>`;
-  const last = log.state === "ok" ? log.data.games.slice(0, LAST_N).map((g) => g.dk) : [];
-  const range = lf.why ? dash(lf.why) : last.length ? `${Math.min(...last).toFixed(1)}–${Math.max(...last).toFixed(1)}` : dash("no games in his last 10"); // his DK points' range, last 10 (the bars below show each game)
-  const line = [pair("Salary", sal), pair("Value", num(p.value, (v) => `${v.toFixed(2)}x`, "no value in this pull")), pair("Usage", num(p.usage, (v) => `${v.toFixed(1)}%`, p.usage_note ?? "no usage rate from the server")),
-    own, pair(`L${last.length || LAST_N} DK`, range), pair("Games", lf.why ? dash(lf.why) : String(lf.n))].join("");
-  const pw = isNum(p.projection) ? figSourceWord(p, "proj") : "", mw = isNum(p.minutes) ? figSourceWord(p, "min") : "";
-  const head = pw || mw || "Tonight";
-  const fromLog = (v) => (lf.why ? dash(lf.why) : v === null || v === undefined ? dash("no minutes in these games") : v);
-  const dkpts = [
-    cell(num(p.projection, (v) => v.toFixed(1), p.proj_note ?? "no projection in this pull"), "", "cur"),
-    cell(num(tgp, (v) => v.toFixed(1), "no TwoGun projection in this pull")),
-    cell(fromLog(lf.season?.dk.toFixed(1))),
-    cell(fromLog(lf.last?.dk.toFixed(1))), "<td></td>"].join("");
-  const usual = isNum(p.min_usual) ? dec1(p.min_usual) : dash(off ?? p.min_usual_note ?? "no usual minutes for him in this slate");
-  const diff = chg === null ? "" : ` <i class="${dcls(chg)}" title="Min vs Usual: tonight's minutes minus his usual">${sgn(chg)}</i>`;
-  const minutes = [
-    cell(num(p.minutes, dec1, "no projected minutes in this pull"), mw && mw !== head ? `<sup title="${esc(mw)} minutes">${esc(mw)}</sup>` : "", "cur"),
-    cell(num(tg, dec1, "no TwoGun minutes in this pull")),
-    cell(fromLog(lf.season?.min.toFixed(1))),
-    cell(fromLog(lf.last?.min.toFixed(1))),
-    cell(usual, isNum(p.min_usual) ? diff : "")].join("");
-  const tgRate = isNum(tgp) && isNum(tg) && tg > 0 ? tgp / tg : null;
-  const tgWhy = !isNum(tgp) ? "no TwoGun projection in this pull, so no TwoGun DK/min" : !isNum(tg) ? "no TwoGun minutes in this pull, so no TwoGun DK/min" : "on 0 TwoGun minutes, so no TwoGun DK/min";
-  const tag = p.dk_per_min_tag ? esc(p.dk_per_min_tag) : "";
-  const tagTitle = p.dk_per_min_tag === "LY" ? "last season's figure" : `${tag} sample`;
-  const rate = [
-    cell(ton === null ? dash(off ?? noTonight(p)) : ton.toFixed(2), "", "cur"),
-    cell(tgRate === null ? dash(tgWhy) : tgRate.toFixed(2)),
-    cell(num(p.dk_per_min, (v) => v.toFixed(2), p.dk_per_min_note ?? "no DK points per minute from the server"), isNum(p.dk_per_min) && tag ? `<sup title="${tagTitle}">${tag}</sup>` : ""),
-    cell(lf.why ? dash(lf.why) : lf.last?.perMin == null ? dash("no minutes in these games") : lf.last.perMin.toFixed(2)), "<td></td>"].join("");
-  const gap = minGapOf(p);
-  const gapHtml = gap ? `<div class="tgap" title="${esc(gapTitle(gap))}">⚠ ${esc(gap.word ?? "Ours")} ${dec1(gap.ours)} vs TwoGun ${dec1(gap.tg)}: a ${dec1(gap.gap)}-minute gap. Check his role before using him.</div>` : "";
-  return `<div class="psec cstats"><h3>Numbers</h3><div class="cs-line">${line}</div><table class="cs-tbl"><thead><tr><th></th><th class="cur">${esc(head)}</th><th>TwoGun</th><th>Season</th><th>${lf.last ? `Last ${lf.last.n}` : "Last 10"}</th><th>Usual</th></tr></thead><tbody><tr><th>DK pts</th>${dkpts}</tr><tr><th>Minutes</th>${minutes}</tr><tr><th>DK/min</th>${rate}</tr></tbody></table>${gapHtml}</div>`;
 }
 
 /** The source line at the foot of the panel: whose figures the Tonight tiles are, as of when, and whether his own changes are in them. */

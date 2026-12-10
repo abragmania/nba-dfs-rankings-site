@@ -4,7 +4,8 @@
 import { esc, money } from "./board-util.js";
 import { totals } from "./card-row.js";
 import { COLUMNS } from "./columns.js";
-import { dkTonight, noTonight, minOtherOf, minOtherLabel, famOf } from "./player-table.js";
+import { dkTonight, noTonight, famOf } from "./player-table.js";
+import { oppSort, paceCellInner, effectsOf, noEffects, pctText } from "./opp-view.js";
 
 /** Under this width the board is the phone view (phone.js); at 600 and up nothing changes, except a touch screen under 500 px tall (a phone turned on its side, 844 x 390), which keeps the phone
  *  view and its bottom tabs (walk-through 12-01, item 3), and a touch tablet (an iPad, either way up) under 1400 px wide (Adam 7:00 PM 12-02); a mouse at any width keeps the desktop. */
@@ -16,14 +17,13 @@ export const POS_CHIPS = Object.freeze(["ALL", "PG", "SG", "SF", "PF", "C", "G",
 /** How many Locked or Excluded chips show before "+N". */
 export const CHIP_MAX = 4;
 
-const dashOf = (why) => `<span class="miss" title="${esc(why)}">—</span>`;
+export const dashOf = (why) => `<span class="miss" title="${esc(why)}">—</span>`;
 const num = (v) => typeof v === "number" && Number.isFinite(v);
 /** A figure as the board writes it, or the dash with its reason. */
 export const fig = (v, f, why) => (num(v) ? esc(f(v)) : dashOf(why));
 export const projText = (p) => fig(p?.projection, (v) => v.toFixed(1), "no projection in this pull");
 export const minText = (p) => fig(p?.minutes, (v) => String(Math.round(v)), "no minutes in this pull");
 export const ownText = (p) => fig(p?.proj_own, (v) => `${v.toFixed(1)}%`, "no projected ownership in this pull");
-export const tgOwnText = (p) => fig(p?.tg_own, (v) => `${v.toFixed(1)}%`, "no TwoGun ownership for him"); // TwoGun's own beside Own % (Adam 2:23 PM 12-02), shown on a tablet's wider row (phone.css, 12-02 tablet layout)
 export const soloOwnText = (p) => fig(p?.solo_own, (v) => `${v.toFixed(1)}%`, p?.solo_own_note ?? "no AB% for him"); // our model alone (Adam 1:10 PM 12-03), on a tablet's wider row and the card
 export const valText =(p) => fig(p?.value, (v) => v.toFixed(2), "no value in this pull");
 export const salText = (p) => fig(p?.salary, money, "no salary in this slate file");
@@ -100,9 +100,6 @@ export function gameLine(g, when = (t) => t) {
   return `${tip ?? "—"} · O/U ${typeof g.total === "number" ? g.total.toFixed(1) : "—"} · ${fav && sp != null ? `${fav} -${sp.toFixed(1)}` : "spread —"}`;
 }
 
-/** The card's table headers shortened for a phone: TwoGun -> TG, Season -> SZN, Last 10 -> L10; others as they are. */
-export const shortHead = (t) => ({ TwoGun: "TG", Season: "SZN" })[t] ?? t.replace(/^Last (\d+)$/, "L$1");
-
 /** How each desktop figure column's number is written on the card (Adam 5:39 PM 12-05: the phone and iPad card shows every figure the Player list row shows). The tiles' order and names are
  *  COLUMNS' own (columns.js), so the card cannot drift from the table; a column with no entry here (the row controls, Pos, Salary, the limits) is not a tile. A missing figure is the dash with its reason (G62). */
 const TILE_FIG = {
@@ -110,14 +107,11 @@ const TILE_FIG = {
   value: valText,
   minutes: (p) => fig(p?.minutes, (v) => v.toFixed(1), "no minutes in this pull"),
   dk_tonight: (p) => fig(dkTonight(p), (v) => v.toFixed(2), noTonight(p ?? {})),
+  opp: (p) => { const t = oppSort(p ?? {}); return t === null ? dashOf(effectsOf(p) ? "no opponent factor in his rate tonight" : noEffects(p)) : pctText(t); }, // the net; the row's Opp opens each factor
+  pace: (p) => paceCellInner(p ?? {}, dashOf),
   proj_own: ownText,
   solo_own: soloOwnText,
-  tg_own: tgOwnText,
-  min_other: (p, src) => { const o = minOtherOf(p ?? {}, src); return fig(o.value, (v) => v.toFixed(1), o.note); },
   dk_per_min: (p) => fig(p?.dk_per_min, (v) => v.toFixed(2), p?.dk_per_min_note ?? "no DK points per minute from the server") + (p?.dk_per_min_tag && num(p?.dk_per_min) ? `<sup>${esc(p.dk_per_min_tag)}</sup>` : ""),
-  usage: (p) => fig(p?.usage, (v) => `${v.toFixed(1)}%`, p?.usage_note ?? "no usage rate from the server") + (p?.usage_tag && num(p?.usage) ? `<sup>${esc(p.usage_tag)}</sup>` : ""),
-  min_usual: (p) => fig(p?.min_usual, (v) => v.toFixed(1), p?.min_usual_note ?? "no usual minutes for him in this slate"),
 };
-/** The card's phone tiles, from the board's row for him, in the desktop columns' order: [label, figure html, key, family] (family "p" Projections / Tonight, "s" Season). minSource: the slate's (minSourceOf), for the TG Min / Our Min name. */
-export const cardTiles = (p, minSource = "twogun") => COLUMNS.filter((c) => c.key in TILE_FIG)
-  .map((c) => [c.key === "min_other" ? minOtherLabel(minSource) : c.label, TILE_FIG[c.key](p, minSource), c.key, famOf(c.key)]);
+/** The card's phone tiles, from the board's row for him, in the desktop columns' order: [label, figure html, key, family] (family "p" Projections / Tonight, "s" Season). */
+export const cardTiles = (p) => COLUMNS.filter((c) => c.key in TILE_FIG).map((c) => [c.label, TILE_FIG[c.key](p), c.key, famOf(c.key)]);

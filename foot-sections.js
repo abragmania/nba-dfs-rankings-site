@@ -23,8 +23,8 @@ export function boardChecksSection(bc, hisPool, { site = false, outPool = null }
   const left = outPoolCountLine(outPool);
   const lines = [...checkFootLines(site ? { ...bc, exempt_lines: [] } : bc), ...hisPoolLines(hisPool), ...(left ? [left] : [])];
   const fails = bc.failure_lines?.length ?? 0, conflicts = bc.conflict_lines?.length ?? 0, pool = hisPoolLines(hisPool).filter((l) => l.cls === "bad").length + (left?.n ?? 0);
-  const amber = Boolean(bc.problem) || fails > 0 || conflicts > 0 || pool > 0;
-  const summary = bc.problem ? "the self-check could not run" : amber ? [fails ? plural(fails, "figure") + " off" : "", conflicts ? `${conflicts} to settle` : "", pool ? plural(pool, "man", "men") + " not in the pool" : ""].filter(Boolean).join(" · ") : `all ${bc.men ?? "?"} men pass`;
+  const rate = Boolean(bc.rate_flag), amber = Boolean(bc.problem) || fails > 0 || conflicts > 0 || pool > 0 || rate; // rate: the DK/min watch flagged (Adam 2:59 PM 12-09)
+  const summary = bc.problem ? "the self-check could not run" : amber ? [fails ? plural(fails, "figure") + " off" : "", conflicts ? `${conflicts} to settle` : "", pool ? plural(pool, "man", "men") + " not in the pool" : "", rate ? "DK/min bias to look at" : ""].filter(Boolean).join(" · ") : `all ${bc.men ?? "?"} men pass`;
   return { ...section("checks", "Board checks", amber, summary, lines.map((l) => ({ v: l.text, bad: l.cls === "bad" || l.cls === "conflict" }))) }; // the lines live only here: no dot on the Player list, the Console or the pull chip (Adam 11:06 AM 12-02)
 }
 

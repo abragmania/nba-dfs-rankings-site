@@ -9,6 +9,7 @@ import { nameKey } from "../lib/names.js";
 import { resolveOne } from "../lib/identity.js";
 import { readAliasBook } from "../lib/aliases.js";
 import { EXTRA_FEATURES, extraFeatures, SOLO_EXTRA, soloFeatures, TEAM_FEATURES, teamFeatures } from "./features.js";
+import { zRange, clampRow, ceilingOf, ceilingFor, easeTop } from "./guards.js"; // question O-7: the input clamp and the slate-size ceiling, each off unless the fit asks
 
 export const TOTAL = 800; // 8 roster slots, each 100% of lineups
 export const CAP = 100;
@@ -284,9 +285,11 @@ function lossAt(data, w, prior, lambda) {
 
 /**
  * Fit on the training nights only: { useTg, lambda, w, mu, sd, iters }. useTg: the correction model (TwoGun's log ownership first, prior coefficient 1, the rest 0), else the standalone
- * model (prior 0). Newton steps with step halving while the loss rises; stops when a step moves no weight by 1e-7. Pure.
+ * model (prior 0). Newton steps with step halving while the loss rises; stops when a step moves no weight by 1e-7. clamp and ceiling (question O-7, guards.js): the model also carries
+ * the range of its training rows' standardized inputs (zlo, zhi) and the slate-size ceiling from its training nights' real top men, which predictModel then applies; the weights are
+ * the same either way. Pure.
  */
-export function fitModel(train, { useTg = false, lambda = 0.01, maxIter = 60, start = null } = {}) {
+export function fitModel(train, { useTg = false, lambda = 0.01, maxIter = 60, start = null, clamp = false, ceiling = false } = {}) {
   if (!train.length) throw new Error("no training night");
   const sc = scaling(train, useTg), data = fitData(train, useTg, sc), d = sc.mu.length;
   const prior = new Array(d).fill(0);
@@ -301,16 +304,32 @@ export function fitModel(train, { useTg = false, lambda = 0.01, maxIter = 60, st
     w = wn; cur = lossGradHess(data, w, prior, lambda);
     if (moved < 1e-7) break;
   }
-  return { useTg, lambda, w, mu: sc.mu, sd: sc.sd, iters };
+  const ceil = ceiling ? ceilingOf(train) : null;
+  return { useTg, lambda, w, mu: sc.mu, sd: sc.sd, iters, ...(clamp ? zRange(data.flatMap((n) => n.X)) : {}), ...(ceil ? { ceiling: ceil } : {}) };
 }
 
 /** The model's ownership for every man of a night: softmax of the scaled score over the men not Out, an Out man 0, normalized to 800% with none over 100%. Pure. */
-export function predictModel(model, night) {
-  const live = night.men.map((m, i) => (m.out ? -1 : i)).filter((i) => i >= 0);
-  const f = live.map((i) => dot(designOf(night.men[i], model.useTg).map((v, j) => (v - model.mu[j]) / model.sd[j]), model.w));
-  const out = new Array(night.men.length).fill(0), shared = normalize800(softmax(f)); // code review 12-02: only the men playing share the 800%; an Out man stays 0
+export function predictModel(model, night) { return predictDetail(model, night).pred; }
+
+/**
+ * predictModel with what the guards did (question O-7, guards.js; each only when the model carries it): { pred, clamped (men with an input held to the training range), eased (men
+ * eased under the ceiling), ceiling (ceilingFor's for the night, or null) }. Pure.
+ */
+export function predictDetail(model, night) {
+  const live = night.men.map((m, i) => (m.out ? -1 : i)).filter((i) => i >= 0), hold = Array.isArray(model.zlo) && Array.isArray(model.zhi);
+  let clamped = 0;
+  const f = live.map((i) => {
+    const z = designOf(night.men[i], model.useTg).map((v, j) => (v - model.mu[j]) / model.sd[j]);
+    if (!hold) return dot(z, model.w);
+    const c = clampRow(z, model.zlo, model.zhi);
+    if (c.moved) clamped++;
+    return dot(c.z, model.w);
+  });
+  const sm = softmax(f), ceil = model.ceiling && Number.isFinite(night.games) ? ceilingFor(model.ceiling, night.games) : null;
+  const eased = ceil ? easeTop(sm.map((s) => s * TOTAL), ceil, normalize800, { total: TOTAL, max: CAP }) : null;
+  const out = new Array(night.men.length).fill(0), shared = eased ? eased.out : normalize800(sm); // code review 12-02: only the men playing share the 800%; an Out man stays 0
   live.forEach((i, k) => { out[i] = shared[k]; });
-  return out;
+  return { pred: out, clamped, eased: eased ? eased.eased.length : 0, ceiling: ceil };
 }
 
 /** Leave one night out: for each night, predictHeldOut(train, test) with train every other night (never the test night). [{ night, pred }]. Pure. */
@@ -330,11 +349,11 @@ export function blendPred(night, ours, alpha) {
   return normalize800(night.men.map((m, i) => (m.out ? 0 : alpha * m.tg_own + (1 - alpha) * ours[i])));
 }
 
-/** The penalty chosen by leave-one-out inside the training nights (the held-out night never seen): { lambda, mae, oof: [pred per training night] }. */
-export function tuneLambda(train, useTg, lambdas = LAMBDAS) {
+/** The penalty chosen by leave-one-out inside the training nights (the held-out night never seen): { lambda, mae, oof: [pred per training night] }. guards: { clamp, ceiling } (fitModel's). */
+export function tuneLambda(train, useTg, lambdas = LAMBDAS, guards = {}) {
   let best = null;
   for (const lambda of lambdas) {
-    const oof = leaveOneOut(train, (tr, te) => predictModel(fitModel(tr, { useTg, lambda }), te)).map((r) => r.pred), mae = pooledMae(train, oof);
+    const oof = leaveOneOut(train, (tr, te) => predictModel(fitModel(tr, { useTg, lambda, ...guardOpts(guards) }), te)).map((r) => r.pred), mae = pooledMae(train, oof);
     if (!best || mae < best.mae) best = { lambda, mae, oof };
   }
   return best;
@@ -429,14 +448,15 @@ export function nestedStandalone(nights, { lambdas = LAMBDAS, warm = true } = {}
 /**
  * nestedStandalone with each fold's workings: [{ pred, lambda, mae, oof }] per night, as standaloneFor gives them for that night held out (lambda its chosen penalty, mae and oof its inner
  * leave-one-out grade and predictions over the other nights in their order). The same fits, each made once: the model on every night but j and k is the inner fit of outer fold k for
- * night j and of outer fold j for night k (the same nights in the same order, so the same numbers), which halves the refit's work (its 30-minute limit, refit.js). Pure.
+ * night j and of outer fold j for night k (the same nights in the same order, so the same numbers), which halves the refit's work (its 30-minute limit, refit.js). guards: { clamp,
+ * ceiling } (question O-7): every fit, inner and outer, carries them from its own training nights only, so the held-out night never sets its own range or ceiling. Pure.
  */
-export function nestedFolds(nights, { lambdas = LAMBDAS, warm = true } = {}) {
-  const pair = new Map(), key = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+export function nestedFolds(nights, { lambdas = LAMBDAS, warm = true, guards = {} } = {}) {
+  const pair = new Map(), key = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`), g = guardOpts(guards);
   // warm (code review 12-03, the refit's time): a pair's fit at each penalty starts from its fit at the penalty before it in the grid, the same nights; off, every fit starts at 0
   const fitPair = (a, b, lambda) => {
     const k = `${key(a, b)}|${lambda}`, at = lambdas.indexOf(lambda), before = warm && at > 0 ? pair.get(`${key(a, b)}|${lambdas[at - 1]}`) : null;
-    if (!pair.has(k)) pair.set(k, fitModel(nights.filter((_, i) => i !== a && i !== b), { useTg: false, lambda, start: before?.w ?? null }));
+    if (!pair.has(k)) pair.set(k, fitModel(nights.filter((_, i) => i !== a && i !== b), { useTg: false, lambda, start: before?.w ?? null, ...g }));
     return pair.get(k);
   };
   return nights.map((test, k) => {
@@ -447,9 +467,14 @@ export function nestedFolds(nights, { lambdas = LAMBDAS, warm = true } = {}) {
       if (!best || mae < best.mae) best = { lambda, mae, oof };
     }
     for (const j of others) if (j < k) for (const lambda of lambdas) pair.delete(`${key(j, k)}|${lambda}`); // fold k is the last to read the pairs of the nights before it
-    return { pred: predictModel(fitModel(train, { useTg: false, lambda: best.lambda }), test), ...best };
+    // ceiling: the held-out night's slate-size ceiling from this fold's training nights (null with the guard off), the lineup-math step's per-man cap (solo-core.js soloHeldOut, question O-8)
+    const d = predictDetail(fitModel(train, { useTg: false, lambda: best.lambda, ...g }), test);
+    return { pred: d.pred, ceiling: d.ceiling, ...best };
   });
 }
+
+/** fitModel's guard options from { clamp, ceiling } (anything but true is off). Pure. */
+const guardOpts = (guards) => ({ clamp: guards?.clamp === true, ceiling: guards?.ceiling === true });
 
 /** Why a night cannot grade TwoGun (an empty or cold read is unknown, never zero; code review 12-02), or null: fewer than 8 men playing with TwoGun above 0, or TwoGun's total over them under 400%. Pure. */
 export function emptyTgRead(night) {

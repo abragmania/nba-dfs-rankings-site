@@ -4,7 +4,7 @@
 // our engine has not playing; then the lineup-math step (constrain.js) on the field's spend from contest results, every night (Adam 12-05, item 6). Nothing of TwoGun's is read: no
 // ownership, projection, minutes, starter flag, Out list or game line of his (Adam 12-05, item 2; no starter flag of any source since item 3). A man playing with no projection of
 // ours is not modelled and named at the foot (G62). The optimizer reads Comb%, the plain average of this column and TG% (Adam 3:11 PM 12-05, live.js combOwn). Pure.
-import { prepareNight, predictModel, TOTAL, CAP } from "./model-core.js";
+import { prepareNight, predictDetail, TOTAL, CAP } from "./model-core.js";
 import { absentOf, lineOf, spreadUnknown } from "./features.js";
 import { pastRow } from "./past.js";
 import { shareKey } from "./opt-share.js";
@@ -80,10 +80,12 @@ export function applySolo(players, games, solo, { share = null, past = null, spe
   const nightMen = [...modelled.map((r) => row(r.p, false)), ...rows.filter((r) => r.out).map((r) => row(r.p, true))];
   const night = prepareNight({ night: "live", games: games.length, actual: [], absent, men: nightMen }, { features: model.features });
   counts.no_spread = model.features.includes("game_spread") ? spreadUnknown(nightMen) : []; // code review 12-08 (G20): read at the slate's average spread, named at the foot
-  const pred = predictModel({ ...model, useTg: false }, night);
+  // question O-7: the input clamp and the slate-size ceiling act only when the fit carries them (guards.js GUARD_DEFAULT: the ceiling on, the clamp off), counted for the foot
+  const { pred, clamped, eased, ceiling } = predictDetail({ ...model, useTg: false }, night);
+  counts.guards = { clamp: Array.isArray(model.zlo), clamped, ceiling, eased };
   // the lineup-math step (constrain.js) every night: no range guard for AB% (Adam 1:23-1:38 PM 12-05, item 6), its salary tilt by log salary (Adam 2:43 PM 12-05)
   const keptMen = rows.map((r) => ({ salary: r.p.salary, positions: r.p.positions, roster_positions: r.p.roster_positions, out: r.out || r.miss.length > 0 })), at = new Map(modelled.map((r, k) => [r, pred[k]]));
-  const own0 = rows.map((r) => (at.has(r) ? at.get(r) : 0)), c = constrainOwnership(keptMen, own0, { spend, tilt: SOLO_TILT });
+  const own0 = rows.map((r) => (at.has(r) ? at.get(r) : 0)), c = constrainOwnership(keptMen, own0, { spend, tilt: SOLO_TILT, cap: ceiling?.cap ?? CAP }); // question O-8: the ceiling caps the lineup-math step too
   const final = c.converged ? c.own : own0, how = c.converged ?`fitted to what real lineups hold (${TOTAL}% in all${spend ? ", the field's average lineup spend" : ""})` : `scaled with the slate to ${TOTAL}%`;
   rows.forEach((r, k) => {
     if (r.out) byId.set(String(r.p.dk_id), { own: 0, note: "Out tonight on our own reads: 0%" });
@@ -95,7 +97,7 @@ export function applySolo(players, games, solo, { share = null, past = null, spe
 }
 
 /** The foot's words for AB% (the Player list's notes; G62, G64): its fit and grade, and what it could not use. result: applySolo's; solo: the fit's solo part; problem: why the fit's part could not be used. Pure. */
-export function soloFoot(result, solo, problem = null) {
+export function soloFoot(result, solo, problem = null, settingProblems = []) {
   if (!solo) return { line: `AB%: blank: ${problem ?? "no fit of it on this machine yet (it is fitted when contest results land)"}`, warn: true };
   if (result.state === "refused") return { line: `AB%: blank tonight: ${result.why}`, warn: true };
   if (result.state === "error") return { line: `AB%: blank: it could not be worked out (${result.why})`, warn: true };
@@ -108,7 +110,17 @@ export function soloFoot(result, solo, problem = null) {
   if (result.share_needed && !result.share_used) parts.push("the optimal-lineup share on our projection is not worked out for this board yet, so this read uses our model without it");
   if (result.constraint && !result.constraint.settled) parts.push(`the lineup-math step could not settle (${result.constraint.why ?? "its bounds could not all be met"})`);
   if (result.past_problem) parts.push(`${result.past_problem}: every man's last games read as no change`);
-  return { line: `AB%: our model alone on our own figures (nothing of TwoGun's); ${soloGradeWords(solo)}${parts.map((t) => `; ${t}`).join("")}`, warn: parts.length > 0 };
+  for (const p of settingProblems ?? []) parts.push(`ownership setting not used: ${p}`); // question O-7 (G62): a guard setting that is neither on nor off
+  return { line: `AB%: our model alone on our own figures (nothing of TwoGun's); ${soloGradeWords(solo)}${guardWords(result.guards)}${parts.map((t) => `; ${t}`).join("")}`, warn: parts.length > 0 };
+}
+
+/** What the guards did tonight, in words (question O-7; only those the fit carries): "" with neither. g: applySolo's guards. Pure. */
+function guardWords(g) {
+  if (!g) return "";
+  const parts = [];
+  if (g.clamp) parts.push(`inputs held inside the fit's range (${men(g.clamped)} moved)`);
+  if (g.ceiling) parts.push(`top men eased under the ${g.ceiling.group ?? "slate"}-game ceiling of ${f1(g.ceiling.cap)} (${men(g.eased)} eased)`);
+  return parts.map((t) => `; ${t}`).join("");
 }
 
 /** The grade in words: "graded Dec 5 held out on 25 nights, error in ownership points: AB% 3.03 (10%+: 10.62), Comb% 2.34 (7.87), TG% 2.57 (8.58)". Comb%: the average (Adam 3:11 PM 12-05). Pure. */

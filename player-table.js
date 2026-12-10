@@ -5,7 +5,7 @@
 import { esc, money, logo, ICON, statusBadge, restDot, figSourceWord, hisProj, hisMin, boardTyped } from "./board-util.js";
 import { bumpControlHtml, bumpFigureHtml } from "./bump-control.js";
 import { rowPin } from "./lateswap-panel.js";
-import { limitCellHtml } from "./row-limits.js";
+import { oppCellInner, paceCellInner, oppStripHtml, oppSort, paceSort } from "./opp-view.js";
 import { tonightRate, isNum, projAside, outFor } from "./figures.js";
 import { starterChipHtml, undoChipHtml, asideChipHtml } from "./board-marks.js";
 import { stepHtml, wholeText } from "./min-step.js";import { tgMin } from "./lineup-proposals.js";
@@ -19,14 +19,13 @@ export const FIG_COLS = {
   pos: { key: "pos", label: "Pos", cls: "posc", title: "no position in this slate file", head: "DraftKings position" },
   salary: { key: "salary", label: "Salary", cls: "num sal", title: "no salary in this slate file", head: "DraftKings salary" },
   minutes: { key: "minutes", label: "Min", cls: "num", title: "no minutes in this pull", head: "Minutes: tonight's minutes on this board (click a figure to type your own)" },
-  // The other source's minutes, beside Min (Adam, 11-09): Ours while TwoGun's is in force, TG if ours ever is. Blank, dim and with its reason on hover until a figure exists.
-  min_other: { key: "min_other", label: "Our Min", cls: "num alt", title: "no figure from the other source for him" },
-  min_usual: { key: "min_usual", label: "Mins", cls: "num fig", title: "no usual minutes for him in this slate", head: "Usual minutes (Mins): his healthy-minutes figure, the one the console shows as Usual" },
   // This season's figures from Basketball-Reference, attached by the server (usage/board_figures.js); each player's
   // *_note says why a figure is missing, and *_tag marks last season's figure ("LY") or a 1-2 game sample ("1g", "2g").
   dk_per_min: { key: "dk_per_min", label: "DK/min", cls: "num fig", title: "no DK points per minute from the server", head: "DK/min, season: average DraftKings points per minute, which doesn't change with tonight's news: +3 per triple-double; the +1.5 double-double bonus is left out (Basketball-Reference season totals carry no double-double count). 2026-27 regular season" },
   dk_tonight: { key: "dk_tonight", label: "DK/min", cls: "num ton", head: "DK/min, tonight: expected DraftKings points per minute: Proj divided by Min as the board shows them, so it follows minutes set in the console and typed numbers. The arrow compares tonight with the season figure; the small signed number is the move since the last pull" },
-  usage: { key: "usage", label: "Usage %", cls: "num fig", title: "no usage rate from the server", head: "Usage rate (usage %), 2026-27 regular season" },
+  // Opp and Pace (Adam 3:21 PM 12-09, direction A): each one's effect on his DK/min of ours tonight, a signed percent of his DK/min before the game (opp-view.js); Opp opens the breakdown under the row
+  opp: { key: "opp", label: "Opp", cls: "num opp", head: "Opp: the net effect of tonight's opponent on his DK/min (scoring defense, 3PA, FTA, rebounds, assists, steals, blocks), as a percent of his DK/min before the game. Click a figure for each factor" },
+  pace: { key: "pace", label: "Pace", cls: "num pace", head: "Pace: the game's pace effect on his DK/min, as a percent of his DK/min before the game; off when its setting is off" },
   projection: { key: "projection", label: "Proj", cls: "num proj", title: "no projection in this pull", head: "Projected DraftKings points tonight. Min and DK/min are the boxes you type in; the thumbs raise and lower this figure" },
   value: { key: "value", label: "Value", cls: "num val", title: "no value in this pull", head: "Value: projected points per $1,000 of salary" },
   // Adam 2:23 PM 12-02 ("let's use AB-Own% and put Twogun next to it"): Own % is AB-Own% (server/ownership/live.js asMainOwn), his typed number first; the optimizer reads it.
@@ -34,38 +33,25 @@ export const FIG_COLS = {
   proj_own: { key: "proj_own", label: "Comb%", cls: "num own", title: "no projected ownership in this pull", head: "Comb%: our projected ownership combined with TwoGun's (a mix of TwoGun's and our model, TwoGun's weight set by the daily grade, fit on past contests' actual ownership, then fitted to what real lineups hold); TwoGun's where ours is blank. The optimizer's ownership rules and totals read it (click a figure to type your own)" },
   // Adam 1:10 PM 12-03 ("AB-Own-Solo% is without [TwoGun]"): our model alone on our own projection and the game lines, read-only; the optimizer keeps reading Comb%
   solo_own: { key: "solo_own", label: "AB%", cls: "num own alt", title: "no AB% for him", head: "AB%: our projected ownership from our model alone, with nothing of TwoGun's (our projection, the game lines, his past, his teammates Out), fitted to what real lineups hold. Read-only; the optimizer reads Comb%" },
-  tg_own: { key: "tg_own", label: "TG%", cls: "num own alt", title: "no TwoGun ownership for him", head: "TG%: TwoGun's projected ownership, for reference. Read-only" },
 };
 /** The three groups of figure columns (Adam, 11-09): "p" tonight's projections, tinted as one band; "s" stats, what happened, quieter; "c" the controls.
  *  Sal, Star and Player belong to none. A column that opens a group after another group or after Sal gets the divider. */
-const FAM = { projection: "p", value: "p", proj_own: "p", solo_own: "p", tg_own: "p", minutes: "p", min_other: "p", dk_tonight: "p", dk_per_min: "s", usage: "s", min_usual: "s", thumbs: "c", lock: "c", no: "c", exclude: "c", min_pct: "c", max_pct: "c" };
+const FAM = { projection: "p", value: "p", proj_own: "p", solo_own: "p", minutes: "p", dk_tonight: "p", opp: "p", pace: "p", dk_per_min: "s", thumbs: "c", lock: "c", no: "c", exclude: "c" };
+/** The columns that open a run of their own with a divider inside the Tonight block (mock-up listA, Adam 3:21 PM 12-09): DK/min with Opp and Pace, then Comb% with AB% (Adam 2:07 PM 12-05). */
+const OPENS_RUN = new Set(["dk_tonight", "proj_own"]);
 /** The band names over the projection and stats families. */
 const BAND = { p: "Projections / Tonight", s: "Season" };
 export const famOf = (k) => FAM[k] ?? "";
 /** The classes a column's cell and header carry for its group: " gp"/" gs"/" gc", and " gd" where the group starts. */
 export function famClass(keys, i) {
   const f = famOf(keys[i]);
-  // The controls at the far left (after Star or nothing) get no divider; the limits at the right end do.
+  // The controls at the far left (after Star or nothing) get no divider.
   const before = i > 0 ? famOf(keys[i - 1]) : "";
-  // TG Min (min_other) is TwoGun's reference figure, not an input: it opens with its own divider (Adam 4:34 PM 11-17).
-  // Comb% (proj_own) opens the three ownership columns with a divider too (Adam 2:07 PM 12-05: the three side by side, clear)
-  return f ? ` g${f}${i > 0 && ((before !== f && !(f === "c" && !before)) || keys[i] === "min_other" || keys[i] === "proj_own") ? " gd" : ""}` : "";
+  return f ? ` g${f}${i > 0 && ((before !== f && !(f === "c" && !before)) || OPENS_RUN.has(keys[i])) ? " gd" : ""}` : "";
 }
 const addClass = (html, add) => (add ? html.replace(/^(<t[dh] class=")([^"]*)"/, `$1$2${add}"`) : html);
 /** Which source the Min column shows, "twogun" unless the slate says otherwise. Nothing switches it yet. */
 export const minSourceOf = (slate) => (slate?.min_source === "ours" ? "ours" : "twogun");
-/** The header of the beside column: the source that is NOT in force. */
-/** The Our Min header hover (TwoGun in force); the TG Min header (ours in force) has none. */
-const MIN_OTHER_HEAD = "Our own minutes estimate for tonight, for comparison with Min; it feeds nothing.";
-export const minOtherLabel = (source = "twogun") => (source === "ours" ? "TG Min" : "Our Min");
-/** The beside column's figure and hover for a man: { value, note }. While TwoGun's is in force it is ours (min_ours); if ours were in force it is TwoGun's own figure (the base under any minutes set in the console). */
-export function minOtherOf(p, source = "twogun") {
-  if (source === "ours") {
-    const tg = tgMin(p);
-    return typeof tg === "number" ? { value: tg, note: "TwoGun's minutes, as pulled" } : { value: null, note: "no TwoGun minutes in this pull" };
-  }
-  return typeof p.min_ours === "number" ? { value: p.min_ours, note: p.min_ours_note ?? "our own minutes" } : { value: null, note: p.min_ours_note ?? "our own minutes are not on this slate" };
-}
 /** Minutes; Adam 11-12: flag ours vs TwoGun this far apart. */
 export const GAP_WARN = 10;
 /** The two figures a gap compares, each to the tenth: the one the board shows as ours (p.minutes under our engine, typed or not; min_ours in TwoGun mode and on the site) and TwoGun's own as pulled; null on a side with no number. */
@@ -117,7 +103,7 @@ export function gapChipHtml(players, on) {
   const names = men.map(({ p, w }) => `${p.name}: ${w.join("; ")}`).join("\n");
   return `<button data-chip="gap" class="chip gapchip${on ? " on" : ""}" title="${esc(`${men.length} player${men.length === 1 ? "" : "s"} worth a look (nothing is changed). ${on ? "Click to show everyone again" : "Click to show only these men"}\n${names}`)}">⚠ Check <b>${men.length}</b></button>`;
 }
-/** Min minus Usual, to the tenth as Min shows; null when either figure is missing (never a stand-in). */
+/** Min minus Usual, to the tenth as Min shows; null when either figure is missing (never a stand-in): the player card's Usual minutes row. */
 export const minChg = (p) => (typeof p.minutes === "number" && typeof p.min_usual === "number" ? Math.round((p.minutes - p.min_usual) * 10) / 10 : null);
 /** Tonight's expected DK/min from the figures the board shows; null with either missing or on zero minutes. */
 export const dkTonight = (p) => tonightRate(p.projection, p.minutes);
@@ -126,7 +112,7 @@ export const TON_ARROW_BAND = 0.02;
 /** His positions as DraftKings writes them, "PG/SG"; "" when the slate file has none. */
 export const posText = (p) => (Array.isArray(p?.positions) ? p.positions.join("/") : "");
 /** The figure a sort on column key reads. */
-export const sortValue = (p, key, source = "twogun") => (key === "pos" ? posText(p) : key === "dk_tonight" ? dkTonight(p) : key === "min_other" ? minOtherOf(p, source).value : p[key]);
+export const sortValue = (p, key) => (key === "pos" ? posText(p) : key === "dk_tonight" ? dkTonight(p) : key === "opp" ? oppSort(p) : key === "pace" ? paceSort(p) : p[key]);
 /** The Proj cell's hover under our minutes engine: why his figure is missing, or ours against TwoGun's; null on TwoGun's own figures. */
 export function projTitle(p) {
   if (p.proj_note) return p.proj_note;
@@ -163,22 +149,17 @@ export const hasResettable = (p) => boardTyped(p);
 /** Every key the table can sort on. A remembered sort must be one of these (view-memory.js). */
 export const SORT_KEYS = ["name", ...Object.keys(FIG_COLS)];
 const CTL_HEAD = { star: "Star", lock: "Lock", no: "NO: builds in this mode leave him out", exclude: "Exclude" };
-const LIMIT_HEAD = {
-  min_pct: ["Min %","Min Exp %: the least share of the optimizer's lineups he must be in (type a percent in the box)"],
-  max_pct: ["Max %","Max Exp %: the most share of the optimizer's lineups he may be in (type a percent in the box)"],
-};
 
 /** The header row. sort: { key, dir }; headTitle(col) is a season-figure column's tooltip. */
-export function headHtml(keys, sort, headTitle, minSource = "twogun") {
+export function headHtml(keys, sort, headTitle) {
   // The arrow is drawn by board.css (th.s::after) in room every sortable header keeps, so a sort moves no column; .up flips it.
   const on = (k) => (sort.key === k ? (sort.dir < 0 ? " s" : " s up") : "");
   const cell = (k) => {
     if (k === "name") return `<th class="pl${on("name")}" data-sort="name">Player</th>`;
     if (k in CTL_HEAD) return `<th class="ctl" title="${CTL_HEAD[k]}"></th>`;
     if (k === "thumbs") return `<th class="bmp" title="Thumbs: raise or lower his projection"></th>`;
-    if (k in LIMIT_HEAD) return `<th class="lim" title="${esc(LIMIT_HEAD[k][1])}">${LIMIT_HEAD[k][0]}</th>`;
     const c = FIG_COLS[k];
-    return `<th class="${c.cls}${on(k)}" data-sort="${k}"${k === "min_other" ? (minSource === "ours" ? "" : ` title="${MIN_OTHER_HEAD}"`) : c.head ? ` title="${esc(headTitle(c))}"` : ""}>${k === "min_other" ? minOtherLabel(minSource) : c.label}</th>`;
+    return `<th class="${c.cls}${on(k)}" data-sort="${k}"${c.head ? ` title="${esc(headTitle(c))}"` : ""}>${c.label}</th>`;
   };
   return `${bandRowHtml(keys)}<tr>${keys.map((k, i) => addClass(cell(k), famClass(keys, i))).join("")}</tr>`;
 }
@@ -187,7 +168,7 @@ export function headHtml(keys, sort, headTitle, minSource = "twogun") {
 export function bandRowHtml(keys) {
   const runs = [];
   keys.forEach((k, i) => {
-    const b = k === "min_pct" || k === "max_pct" ? "Limits" : BAND[famOf(k)] ?? "", last = runs[runs.length - 1];
+    const b = BAND[famOf(k)] ?? "", last = runs[runs.length - 1];
     if (last && last.b === b && (b === "" || famOf(keys[i - 1]) === famOf(k))) last.n++;
     else runs.push({ b, f: famOf(k), n: 1, gd: famClass(keys, i).includes(" gd") });
   });
@@ -217,27 +198,20 @@ function figCell(k, p, x) {
     if (v == null) return `<td class="${col.cls}"><span class="${vcls}"${edit}>${dash(col.title)}</span></td>`;
     return `<td class="${col.cls}"${moved}><span class="${vcls}"${edit}>${k === "value" ? v.toFixed(2) : v.toFixed(1) + "%"}</span></td>`;
   }
-  if (k === "tg_own") { // read-only, Own %'s number format: TwoGun's own figure beside ours (Adam 2:23 PM 12-02)
-    return v == null ? `<td class="${col.cls}"><span class="v">${dash(col.title)}</span></td>` : `<td class="${col.cls}" title="${esc(withWhy("TwoGun's projected ownership"))}"><span class="v">${v.toFixed(1)}%</span></td>`;
-  }
   if (k === "solo_own") { // read-only: our model alone (Adam 1:10 PM 12-03), its why in the hover
     return v == null ? `<td class="${col.cls}"><span class="v">${dash(p.solo_own_note ?? col.title)}</span></td>` : `<td class="${col.cls}" title="${esc(withWhy(`AB%: ${p.solo_own_note ?? "our model alone"}`))}"><span class="v">${v.toFixed(1)}%</span></td>`;
   }
-  if (k === "min_other") {
-    const o = minOtherOf(p, x.minSource);
-    return o.value === null ? `<td class="${col.cls} dim"${x.minSource === "ours" ? "" : ` title="${esc(withWhy(o.note))}"`}></td>` : `<td class="${col.cls}" title="${esc(withWhy(o.note))}">${o.value.toFixed(1)}</td>`;
-  }
-  if (k === "min_usual") return `<td class="${col.cls}">${v == null ? dash(p.min_usual_note ?? col.title) : v.toFixed(1)}</td>`;
+  if (k === "opp") return `<td class="${col.cls}">${oppCellInner(p, Boolean(x.oppOpen?.(p.dk_id)), dash)}</td>`; // the toggle opens the breakdown under the row (rowEntries)
+  if (k === "pace") return `<td class="${col.cls}">${paceCellInner(p, dash)}</td>`;
   if (k === "pos") {
     const t = posText(p);
     return `<td class="${col.cls}">${t ? esc(t) : dash(col.title)}</td>`;
   }
-  if (k === "dk_per_min" || k === "usage") {
-    const note = p[k + "_note"], tag = p[k + "_tag"];
+  if (k === "dk_per_min") {
+    const note = p.dk_per_min_note, tag = p.dk_per_min_tag;
     if (v == null) return `<td class="${col.cls}">${dash(note ?? col.title)}</td>`;
-    const txt = k === "usage" ? v.toFixed(1) + "%" : v.toFixed(2);
-    const hover = note ?? (k === "dk_per_min" ? "Season average from Basketball-Reference; doesn't change with tonight's news" : null);
-    return `<td class="${col.cls}${tag ? " tagged" : ""}"${hover ? ` title="${esc(withWhy(hover))}"` : ""}>${txt}${tag ?`<sup class="tg${tag === "LY" ? " ly" : ""}">${esc(tag)}</sup>` : ""}</td>`;
+    const hover = note ?? "Season average from Basketball-Reference; doesn't change with tonight's news";
+    return `<td class="${col.cls}${tag ? " tagged" : ""}" title="${esc(withWhy(hover))}">${v.toFixed(2)}${tag ?`<sup class="tg${tag === "LY" ? " ly" : ""}">${esc(tag)}</sup>` : ""}</td>`;
   }
   const shown = v == null ? dash(col.title) : k === "salary" ? money(v) : v.toFixed(1);
   // Minutes set in the console stay across pulls, as a typed projection does, so they wear its marker and name TwoGun's figure.
@@ -263,9 +237,9 @@ const unknownPick = (id, kind, why) => `<button class="${kind === "lock" ? "lk" 
 /**
  * One player row. x: { dash, when(stamp), colourOf(team), lock, ex (Sets of dk_ids), picksUnknown (why the open mode's picks are unknown, or null),
  * L (lateSwap view or null), inl (Set of the lineup on show, or null), blocks (Map of dk_id to why he cannot go into the
- * working lineup, or null: a greyed row, its figures and controls still there, standard A18), limits (dk_id to
- * his { min, max }, standard B10), marks(dk_id) (board-marks.js: his S chip and typed minutes and DK/min, or null), no (Set of the
- * open mode's NO men, no-picks.js, or null), offOf(team) (why his team's Min and DK/m TON can no longer be typed or stepped, its game started (console-tipped.js), or null) }.
+ * working lineup, or null: a greyed row, its figures and controls still there, standard A18), marks(dk_id) (board-marks.js: his S chip and typed minutes and DK/min, or null), no (Set of the
+ * open mode's NO men, no-picks.js, or null), offOf(team) (why his team's Min and DK/m TON can no longer be typed or stepped, its game started (console-tipped.js), or null), oppOpen(dk_id) (his
+ * opponent breakdown is open: the Opp toggle's arrow) }. The Min % and Max % boxes are on the player card (card-figures.js, Adam 3:21 PM 12-09).
  */
 export function rowHtml(p, keys, x) {
   const c = x.colourOf(p.team), id = esc(p.dk_id), L = x.L, dash = x.dash;
@@ -288,10 +262,16 @@ export function rowHtml(p, keys, x) {
       case "lock": return `<td class="ctl${L ? " ls" : ""}">${L ? rowPin(p, L, x.tab) : x.picksUnknown ? unknownPick(id, "lock", x.picksUnknown) : `<button class="lk${lk ? " on" : ""}" data-lock="${id}"${btn("Lock")}>${ICON.lock}</button>`}</td>`;
       case "no": return noCellHtml(p, no, Boolean(L), Boolean(L?.started?.has(p.dk_id)));
       case "exclude": return `<td class="ctl">${x.picksUnknown && !L ? unknownPick(id, "excl", x.picksUnknown) : `<button class="ex${ex ? " on" : ""}" data-excl="${id}"${btn("Exclude")}>${ICON.x}</button>`}</td>`;
-      case "min_pct": return limitCellHtml("min", p.dk_id, x.limits);
-      case "max_pct": return limitCellHtml("max", p.dk_id, x.limits);
       default: return figCell(k, p, { ...x, why });
     }
   };
   return `<tr class="team${lk ? " locked" : ""}${ex ? " excl" : ""}${no ? " isno" : ""}${gone ? " started" : ""}${L ? " pk" : why ? " blk" : " pk"}${x.inl?.has(p.dk_id) ? " inl" : ""}" data-row="${id}" style="--t1:${c.t1};--t2:${c.t2}"${gone ? ` title="His game is marked started: Late optimize will not add him; lock him in if he is in your entry"` : why ? ` title="${esc(why)}"` : ""}>${keys.map((k, i) => addClass(cell(k), famClass(keys, i))).join("")}</tr>`;
+}
+
+/** The table body's entries for one man (row-patch.js draws each as one element): his row, then his opponent breakdown when it is open and the Opp column is shown
+ *  (Adam 3:21 PM 12-09, direction A: an inline strip under the row; shut, it takes no room). x: rowHtml's, with oppOpen(dk_id). */
+export function rowEntries(p, keys, x) {
+  const id = String(p.dk_id), row = { id, html: rowHtml(p, keys, x) };
+  const strip = keys.includes("opp") && x.oppOpen?.(p.dk_id) ? oppStripHtml(p, keys.length, x.dash) : "";
+  return strip ? [row, { id: `${id}~opp`, html: strip }] : [row];
 }

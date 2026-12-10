@@ -1,10 +1,9 @@
 // The phone view's DOM steps, apart from its controller (phone.js): the optimizer panel's own controls made thumb size, the Build and Players screens drawn from the
 // board's own state, and the card's tiles. Each takes the board's handles (ctx) and draws only when its markup changed. No second copy of any action (phone.js header).
 import { esc } from "./board-util.js";
-import { filterWords, notKeptOf, SORT_CHIPS, gameLine, shortHead, salText } from "./phone-model.js";
+import { filterWords, notKeptOf, SORT_CHIPS, gameLine } from "./phone-model.js";
 import { pickRowsHtml, handNoteHtml, builtHtml } from "./phone-build.js";
 import { chipsRowHtml, filterLineHtml, listHtml, countLine, tilesHtml } from "./phone-players.js";
-import { minSourceOf } from "./player-table.js";
 import { poolCounts } from "./pool-view.js";
 import { lateSwapOrder } from "./panel.js";
 import { builtFigures } from "./lineups-list.js";
@@ -32,24 +31,22 @@ export function stepCount(dir) {
   box.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
-/** The card on the phone opens full screen (phone.css): the header gains salary, the game's lines and the star, its Back says where he was opened from, the comparison table's heads are short,
- *  the Proj, Min, Val and Own % tiles go at the top of its body, and the console's explanation is worded under News (by CSS, from the caption this reads). from: "Lineup #1 · slot PG", or null from the player list. */
+/** The card on the phone opens full screen (phone.css): the header gains the game's lines and the star, its Back says where he was opened from,
+ *  the Player list's figure tiles go at the top of its body, and the console's explanation is worded under News (by CSS, from the caption this reads). from: "Lineup #1 · slot PG", or null from the player list. */
 export function tuneCard(S, when, from) {
   const el = $("card"), p = el && !el.hidden ? S.byId.get(el.querySelector(".acts [data-lock]")?.dataset.lock) : null;
   if (!p) return;
   const ch = el.querySelector(".ch"), pb = el.querySelector(".pbody");
-  if (ch && !ch.querySelector(".ph-cx")) {
+  if (ch && !ch.querySelector(".ph-cx")) { // the header's salary and value are the card's own now (card.js, Adam 3:21 PM 12-09)
     const g = gameLine((S.slate?.games ?? []).find((x) => x.game === p.game), when);
-    ch.querySelector(".l2 .ptm")?.insertAdjacentHTML("afterend", `<b class="ph-csal ph-cx">${salText(p)}</b>`);
     if (g) ch.querySelector(".l2")?.insertAdjacentHTML("afterend", `<div class="ph-cgame">${esc(g)}</div>`);
-    ch.insertAdjacentHTML("afterbegin", `<button type="button" class="ph-cstar${p.starred ? " on" : ""}" data-star="${esc(p.dk_id)}" aria-label="${p.starred ? "Unstar" : "Star"} ${esc(p.name)}">${p.starred ? "★" : "☆"}</button>`);
+    ch.insertAdjacentHTML("afterbegin", `<button type="button" class="ph-cstar ph-cx${p.starred ? " on" : ""}" data-star="${esc(p.dk_id)}" aria-label="${p.starred ? "Unstar" : "Star"} ${esc(p.name)}">${p.starred ? "★" : "☆"}</button>`);
   }
   const close = el.querySelector("[data-card-close]");
   if (close) close.dataset.phBack = from ? `‹ ${from}` : "‹ Back";
-  for (const th of el.querySelectorAll(".cs-tbl thead th")) th.textContent = shortHead(th.textContent);
   const two = el.querySelector(".two"), hint = el.querySelector(".crole .sec .hint");
   if (two && hint) two.dataset.phHint = hint.textContent;
-  if (pb && !pb.querySelector(".phtiles")) pb.insertAdjacentHTML("afterbegin", tilesHtml(p, minSourceOf(S.slate)));
+  if (pb && !pb.querySelector(".phtiles")) pb.insertAdjacentHTML("afterbegin", tilesHtml(p));
 }
 
 /** The Build screen: his Locked and Excl. chips, a note for hand-picked men Build keeps, and the open mode's built lineups. drawn: what is on the page now; open: which chip lists are expanded. */

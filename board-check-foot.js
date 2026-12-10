@@ -6,7 +6,8 @@ import { esc, isoToEastern } from "./board-util.js";
 export function checkFootLines(bc) {
   if (!bc || typeof bc !== "object") return [];
   // the minutes the board uses and the nightly scoreboard's average misses, one quiet line under the head (Adam 4:02 PM 11-18: "keep me in the loop on what we actually use")
-  const minutes = typeof bc.minutes_line === "string" && bc.minutes_line ? [{ cls: "info", text: bc.minutes_line }] : [];
+  // the DK/min watch under it (Adam 2:59 PM 12-09: the league factors and the trailing bias, so a drift never goes unseen), a bad line when it is flagged
+  const minutes = [...(typeof bc.minutes_line === "string" && bc.minutes_line ? [{ cls: "info", text: bc.minutes_line }] : []), ...(typeof bc.rate_line === "string" && bc.rate_line ? [{ cls: bc.rate_flag ? "bad" : "info", text: bc.rate_line }] : [])];
   if (bc.problem) return [{ cls: "bad", text: `Board self-check: ${bc.problem}` }, ...minutes];
   const time = isoToEastern(bc.checked_at ?? "") ?? "time unknown";
   const fails = bc.failure_lines ?? [], conflicts = bc.conflict_lines ?? [], notes = bc.unchecked_lines ?? [], exempt = bc.exempt_lines ?? [], depth = bc.depth_lines ?? [];

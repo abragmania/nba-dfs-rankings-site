@@ -10,6 +10,7 @@ import { combOwn, combFoot, refitWords, pickShare, asMainOwn, NEEDS_PAST } from 
 import { readPast, checkPast } from "./past.js";
 import { applySolo, soloFoot, soloPool } from "./solo-live.js";
 import { SOLO_FEATURES } from "./model-core.js";
+import { guardSettings, guardsDiffer } from "./guards.js";
 import { error } from "../../site/shim/log.js";
 import { throwIfCodeFault } from "../lib/bad-input.js"; // the share read names a file it cannot use; a fault in our code is thrown, never a share not read
 
@@ -39,9 +40,12 @@ function ownershipOf(players, games, slate, refit) {
   if (fit?.solo && SOLO_FEATURES.includes("opt_share")) ({ share: soloShare, want } = shareFor(slate, soloPool(players), "solo"));
   const past = pastOf(fit, slate);
   let state = null;
+  const guards = guardSettings();
   if (refit) {
-    // stale (G62, the lead 3:08 PM 12-05): a saved fit made for other inputs than the code's starts the refit now, never waiting for new contest results
-    try { state = refit(fit, { share: want, stale: Boolean(read.stale || fit?.solo_stale) }); } catch (e) { state = { failed: `it could not be started (${e.message.slice(0, 120)})` }; error("the ownership refit could not be started", { message: e.message }); }
+    // stale (G62, the lead 3:08 PM 12-05): a saved fit made for other inputs than the code's starts the refit now, never waiting for new contest results; also a fit whose guards
+    // (question O-7, guards.js) differ from the settings: the board reads the saved fit as it is until the new one lands
+    const guardStale = Boolean(fit?.solo) && guardsDiffer(fit.solo, guards);
+    try { state = refit(fit, { share: want, stale: Boolean(read.stale || fit?.solo_stale || guardStale) }); } catch (e) { state = { failed: `it could not be started (${e.message.slice(0, 120)})` }; error("the ownership refit could not be started", { message: e.message }); }
   }
   let solo;
   try { solo = applySolo(players, games, fit?.solo ?? null, { share: soloShare, past, spend: fit?.spend?.mean ?? null }); } catch (e) {
@@ -50,7 +54,7 @@ function ownershipOf(players, games, slate, refit) {
   }
   // AB%'s blank reason: its own part's problem, or the whole fit's, with the refit for new inputs said after it (G62, the lead 3:08 PM 12-05)
   const soloWhy = fit?.solo_problem ?? read.problem ?? null, stale = Boolean(read.stale || fit?.solo_stale);
-  const sf = soloFoot(solo, fit?.solo ?? null, soloWhy ? `${soloWhy}${stale ? refitWords(state) : ""}` : null);
+  const sf = soloFoot(solo, fit?.solo ?? null, soloWhy ? `${soloWhy}${stale ? refitWords(state) : ""}` : null, guards.problems);
   const abWhy = solo.state === "ok" ? null : sf.line.replace(/^AB%: (blank(?: tonight)?: )?/, "");
   return { read, fit, state, solo, sf, comb: combOwn(players, solo, abWhy) };
 }

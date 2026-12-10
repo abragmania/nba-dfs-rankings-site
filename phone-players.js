@@ -1,11 +1,12 @@
 // The phone view's Players screen and card tiles markup (phone design C): a search box, wrapping groups of sort, position and In / Out chips, and rows of three
-// lines (name, position and salary; team bar, matchup and tip; Proj, Min, Own, Val) with the star and the lock at the right. Pure strings, tested in node.
+// lines (name, position and salary; team bar, matchup and tip; Proj, Min, Own, Val) with the star and the lock at the right, and Opp and Pace under them. Pure strings, tested in node.
 // Every control is the desktop's own data attribute: data-sort, data-tab, data-pview, data-star, data-lock, data-dk-id (board.js click handler).
 import { esc, ICON, hisMin } from "./board-util.js";
 import { undoChipHtml } from "./board-marks.js";
 import { POOL_VIEWS } from "./pool-view.js";
 import { lockButton } from "./late-optimize-view.js";
-import { SORT_CHIPS, POS_CHIPS, sortChip, matchupText, posOf, salText, projText, minText, ownText, soloOwnText, tgOwnText, valText, cardTiles } from "./phone-model.js";
+import { SORT_CHIPS, POS_CHIPS, sortChip, matchupText, posOf, salText, projText, minText, ownText, soloOwnText, valText, cardTiles, dashOf } from "./phone-model.js";
+import { phoneOppHtml, oppOpen } from "./opp-view.js";
 
 const WORD = { in: "In", out: "Out", all: "All" };
 
@@ -33,10 +34,10 @@ export function playerRowHtml(p, x) {
   return `<div class="ph-pr${lk ? " lk" : ""}${ex ? " ex" : ""}" style="--t1:${c.t1}">`
     + `<button type="button" class="ph-main" data-dk-id="${id}"><span class="ph-l1"><b class="ph-nm">${esc(p.name)}</b><span class="ph-pos">${esc(posOf(p))}</span><span class="ph-sal">${salText(p)}</span></span>`
     + `<span class="ph-l2"><span class="ph-tm">${p.team ? esc(matchupText(p)) : mu}</span><span class="ph-tip">tip ${tip}</span></span>`
-    + `<span class="ph-l3"><span>Proj <b>${projText(p)}</b></span><span>Min <b${hisMin(p) ? ' class="ph-ed" title="Minutes set in the console"' : ""}>${minText(p)}</b></span><span>Comb% <b>${ownText(p)}</b></span><span class="ph-tg ph-so">AB% <b>${soloOwnText(p)}</b></span><span class="ph-tg">TG% <b>${tgOwnText(p)}</b></span><span>Val <b class="val">${valText(p)}</b></span></span></button>`
+    + `<span class="ph-l3"><span>Proj <b>${projText(p)}</b></span><span>Min <b${hisMin(p) ? ' class="ph-ed" title="Minutes set in the console"' : ""}>${minText(p)}</b></span><span>Comb% <b>${ownText(p)}</b></span><span class="ph-tg ph-so">AB% <b>${soloOwnText(p)}</b></span><span>Val <b class="val">${valText(p)}</b></span></span></button>` // TG% moved to the card with the desktop's (Adam 3:21 PM 12-09, direction A)
     + (x.marks?.(p.dk_id)?.m ? undoChipHtml(p.dk_id, "m", x.marks(p.dk_id).m).replace('class="cundo"', 'class="cundo ph-un"') : "") // finding 3: his typed minutes show as edited with the same revert chip as the desktop's
     + `<button type="button" class="ph-star${p.starred ? " on" : ""}" data-star="${id}" aria-label="${p.starred ? "Unstar" : "Star"} ${esc(p.name)}">${p.starred ? "★" : "☆"}</button>`
-    + `${lockCell}</div>`;
+    + `${lockCell}${phoneOppHtml(p, (x.oppOpen ?? oppOpen)(p.dk_id), dashOf)}</div>`; // Opp and Pace under him; a tap on Opp opens the breakdown as a two-column grid (opp-view.js)
 }
 
 /** The list: every row, or the line saying no player matches (never blank). */
@@ -48,4 +49,4 @@ export function listHtml(rows, x) {
 export const countLine = (n, sortLabel, { q = "", of = null } = {}) => `${q && of != null ? `${n} of ${of} player${of === 1 ? "" : "s"} match “${q}”` : `${n} player${n === 1 ? "" : "s"}`}${sortLabel ? ` · sorted by ${sortLabel}` : ""}`;
 
 /** The card's figure tiles, every figure the desktop Player list row shows, in its column order (phone-model.js cardTiles), put at the top of the card's body on the phone and iPad. */
-export const tilesHtml = (p, minSource) => `<div class="phtiles">${cardTiles(p, minSource).map(([l, f, k, fam]) => `<div class="phtile k-${k} f-${fam}"><small>${esc(l)}</small><b>${f}</b></div>`).join("")}</div>`;
+export const tilesHtml = (p) => `<div class="phtiles">${cardTiles(p).map(([l, f, k, fam]) => `<div class="phtile k-${k} f-${fam}"><small>${esc(l)}</small><b>${f}</b></div>`).join("")}</div>`;

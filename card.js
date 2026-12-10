@@ -8,12 +8,13 @@
 // The state (which player, which log) lives in createCardState and the markup in cardHtml, both DOM-free so the swap
 // rule is tested: opening a player shows Loading at once, and a log that arrives for a panel since closed or swapped is
 // dropped (its request is also aborted).
-import { esc, logo, ICON, statusBadge, focusSelector, restDot } from "./board-util.js";
+import { esc, money, logo, ICON, statusBadge, focusSelector, restDot } from "./board-util.js";
 import { gamesProblem, usgCell, usgNote } from "./gamerow.js";
 import { shortDay, absenceSpan } from "./absence-view.js";
 import { createUsageState, usageHtml, chartModel, fetchUsageHttp, closeUsageHttp, fetchedAt } from "./card-usage.js";
 import { wireChart } from "./card-chart.js";
-import { cardTilesHtml, cardSourceHtml, newsHtml, barChartHtml, summarise, LAST_N } from "./card-tiles.js";
+import { cardSourceHtml, newsHtml, barChartHtml, summarise, LAST_N } from "./card-tiles.js";
+import { cardFiguresHtml } from "./card-figures.js";
 
 // Why a game's Started cell is a dash (starts.js started_why); a dash is never blank, so a missing box never looks like a bench game. A log with no started field at all (an older baked file) is "unworked".
 const START_WHY = { nobox: "No box score on file for this game", notfound: "Not found in this game's box score", dnp: "Did not play", damaged: "This game's box score cannot be read", nostarter: "Starter not recorded in this box score", unworked: "Started not worked out for this log" };
@@ -122,15 +123,16 @@ export function setBadge(root, p, inj) {
 
 /** The panel's markup for a player and log state. ctx: { dash(title), colourOf(team) -> {t1, t2}, picks: {locked, excluded},
  *  figs: {source, asOf} (the source line at the foot), usage (card-usage.js state; default idle), ui (its tab choice), roleSlot (draw the role block's slot),
- *  inj (the news ruling for his badge), news (his newest status card, shown whole in the News box) }.
+ *  inj (the news ruling for his badge), news (his newest status card, shown whole in the News box), limits (dk_id -> his Min % and Max % in the mode in force) }.
  *  A man off the slate's player pool (the Out list: no dk_id) has no Lock or Exclude. */
-export function cardHtml(p, log, { dash, colourOf, picks, figs = null, usage = { state: "idle" }, ui = { tab: "career", by: null }, roleSlot = false, inj = null, news = null, newsState = null }) {
+export function cardHtml(p, log, { dash, colourOf, picks, figs = null, usage = { state: "idle" }, ui = { tab: "career", by: null }, roleSlot = false, inj = null, news = null, newsState = null, limits = {} }) {
   const pct = (v, why) => (typeof v === "number" ? v.toFixed(1) + "%" : dash(why));
+  const salVal = [typeof p.salary === "number" ? money(p.salary) : p.salary_text ?? null, typeof p.value === "number" ? `Value ${p.value.toFixed(2)}` : null].filter(Boolean).join(" · "); // the header's salary and value (mock-up card, Adam 3:21 PM 12-09)
   const header = () => {
     const c = colourOf(p.team), lk = picks.locked.includes(p.dk_id), ex = picks.excluded.includes(p.dk_id);
     const acts = p.dk_id == null ? "" : `<div class="acts"><button class="a-lk${lk ? " on" : ""}" data-lock="${esc(p.dk_id)}">${ICON.lock}${lk ? "Locked" : "Lock"}</button><button class="a-ex${ex ? " on" : ""}" data-excl="${esc(p.dk_id)}">${ICON.x}${ex ? "Excluded" : "Exclude"}</button></div>`;
     return `<div class="ch" style="--t1:${c.t1};--t2:${c.t2}">${logo(p.team, "xl")}<div class="id"><div class="l1"><span class="nm2" title="${esc(p.name)}">${esc(p.name)}</span><span data-cbadge>${statusBadge(p, inj)}</span>${restDot(p)}</div>`
-      + `<div class="l2"><span class="ptm">${esc(p.team)}${p.oppText ? ` ${esc(p.oppText)}` : ""}</span>${p.positions?.length ? `<span class="pos">${esc(p.positions.join("/"))}</span>` : ""}<span class="ddtd"><span title="Double-double chance">DD <b>${pct(p.dd_pct, "no double-double chance in this pull")}</b></span> · <span title="Triple-double chance">TD <b>${pct(p.td_pct, "no triple-double chance in this pull")}</b></span></span>${absenceSpan(p.absence)}</div></div>`
+      + `<div class="l2"><span class="ptm">${esc(p.team)}${p.oppText ? ` ${esc(p.oppText)}` : ""}</span>${p.positions?.length ? `<span class="pos">${esc(p.positions.join("/"))}</span>` : ""}${salVal ? `<span class="csv">${esc(salVal)}</span>` : ""}<span class="ddtd"><span title="Double-double chance">DD <b>${pct(p.dd_pct, "no double-double chance in this pull")}</b></span> · <span title="Triple-double chance">TD <b>${pct(p.td_pct, "no triple-double chance in this pull")}</b></span></span>${absenceSpan(p.absence)}</div></div>`
       + (p.team ? `<button class="a-cn" type="button" data-card-console="${esc(p.team)}" title="Close this card and open ${esc(p.team)}'s page in the Console">Console</button>` : "") // L10 (Adam 10:17 AM 12-04): the card's way to his team's Console page
       + acts
       + `<button class="close" data-card-close title="Close (Esc)"><kbd>ESC</kbd>&#10005;</button></div>`;
@@ -152,7 +154,7 @@ export function cardHtml(p, log, { dash, colourOf, picks, figs = null, usage = {
   const startsNoteHtml = (games) => { const n = startsNoteText(games), f = log.data.starts?.first; return n ? `<div class="gsnote"${f ? ` title="${esc(`First unreadable box score file: ${f.file} (${f.why})`)}"` : ""}>${esc(n)}</div>` : ""; };
   const usgNoteHtml = (games) => { const n = usgNote(games, usage); return n ? `<div class="ue-warn logwarn">${esc(n)}</div>` : ""; };
   const two = `<div class="two">${roleSlot ? `<div class="crole" data-crole></div>` : ""}${newsHtml(p, news, dash, newsState)}</div>`;
-  return header() + `<div class="pbody">${cardTilesHtml(p, log, { dash, inj })}${two}${lastTen()}${usageHtml(p, usage, ui, { dash })}${cardSourceHtml(p, figs, dash)}</div>`;
+  return header() + `<div class="pbody">${cardFiguresHtml(p, { dash, limits })}${two}${lastTen()}${usageHtml(p, usage, ui, { dash })}${cardSourceHtml(p, figs, dash)}</div>`;
 }
 
 const fetchLogHttp = async (p, signal) => {
@@ -169,9 +171,10 @@ export function escapeCloses({ key, defaultPrevented = false, confirmOpen = fals
 /** Wires the panel. ctx: { root (element the panel is added to), dash(title), colourOf(team), picks() -> {locked, excluded},
  *  figs() -> {source, asOf}, current(p) -> the player as the board holds him now (his figures follow an override),
  *  roles(p, slot) -> draws his role and minutes block (card-role.js) into the slot beside his news, when given,
- *  marks(id) -> the board's marks for him ({ inj, news }), onDock(open) -> called after the panel opens or closes (the page beside it changes width) }.
+ *  marks(id) -> the board's marks for him ({ inj, news }), onDock(open) -> called after the panel opens or closes (the page beside it changes width),
+ *  limits() -> the Min % and Max % of the mode in force (its boxes are in the figures table), around(draw) -> runs a redraw with an open number box lifted out and put back (cell-editor.js) }.
  *  Open: body gets "card-docked" and board.css makes room for the panel on the right; the page stays live and scrolls on its own. */
-export function initCard({ root, dash, colourOf, picks, figs = () => null, current = (p) => p, roles = null, marks = () => null, newsState = () => null, onDock = () => {} }) {
+export function initCard({ root, dash, colourOf, picks, figs = () => null, current = (p) => p, roles = null, marks = () => null, newsState = () => null, onDock = () => {}, limits = () => ({}), around = (draw) => draw() }) {
   const el = document.createElement("aside");
   el.className = "card";
   el.id = "card";
@@ -214,7 +217,7 @@ export function initCard({ root, dash, colourOf, picks, figs = () => null, curre
     shown = who;
     mark(p);
     const m = p ? marks(p.dk_id) : null;
-    el.innerHTML = p ? cardHtml(p, state.log, { dash, colourOf, picks: picks(), figs: figs(), usage: usage.usage, ui: usage.ui, roleSlot: Boolean(roles), inj: m?.inj ?? null, news: m?.news ?? null, newsState: newsState() }) : "";
+    around(() => { el.innerHTML = p ? cardHtml(p, state.log, { dash, colourOf, picks: picks(), figs: figs(), usage: usage.usage, ui: usage.ui, roleSlot: Boolean(roles), inj: m?.inj ?? null, news: m?.news ?? null, newsState: newsState(), limits: limits() }) : ""; }); // a Min % or Max % box open in the card stays open across the redraw
     if (p && roles) roles(p, el.querySelector("[data-crole]"));
     if (p && same) {
       const body = el.querySelector(".pbody");
@@ -222,7 +225,7 @@ export function initCard({ root, dash, colourOf, picks, figs = () => null, curre
       const log = el.querySelector(".logscroll");
       if (log) log.scrollTop = held.log;
     }
-    if (opening || (p && inCard && same)) (held.sel && !opening && el.querySelector(held.sel) || el.querySelector("[data-card-close]"))?.focus({ preventScroll: true });
+    if (opening || (p && inCard && same && !document.activeElement?.classList?.contains("ov-in"))) (held.sel && !opening && el.querySelector(held.sel) || el.querySelector("[data-card-close]"))?.focus({ preventScroll: true }); // an open number box (put back by around) keeps the keyboard
     if (!p) giveBack();
     if (opening || closing) onDock(Boolean(p));
     const box = el.querySelector(".ue-chart"); // the usage chart, when drawn: hook its crosshair and tooltip
