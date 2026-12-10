@@ -24,6 +24,7 @@ export const fig = (v, f, why) => (num(v) ? esc(f(v)) : dashOf(why));
 export const projText = (p) => fig(p?.projection, (v) => v.toFixed(1), "no projection in this pull");
 export const minText = (p) => fig(p?.minutes, (v) => String(Math.round(v)), "no minutes in this pull");
 export const ownText = (p) => fig(p?.proj_own, (v) => `${v.toFixed(1)}%`, "no projected ownership in this pull");
+export const tgOwnText = (p) => fig(p?.tg_own, (v) => `${v.toFixed(1)}%`, "no TwoGun ownership for him"); // TwoGun's projected ownership beside AB% (Adam 2:10 PM 12-10)
 export const soloOwnText = (p) => fig(p?.solo_own, (v) => `${v.toFixed(1)}%`, p?.solo_own_note ?? "no AB% for him"); // our model alone (Adam 1:10 PM 12-03), on a tablet's wider row and the card
 export const valText =(p) => fig(p?.value, (v) => v.toFixed(2), "no value in this pull");
 export const salText = (p) => fig(p?.salary, money, "no salary in this slate file");
@@ -111,6 +112,7 @@ const TILE_FIG = {
   pace: (p) => paceCellInner(p ?? {}, dashOf),
   proj_own: ownText,
   solo_own: soloOwnText,
+  tg_own: tgOwnText,
   dk_per_min: (p) => fig(p?.dk_per_min, (v) => v.toFixed(2), p?.dk_per_min_note ?? "no DK points per minute from the server") + (p?.dk_per_min_tag && num(p?.dk_per_min) ? `<sup>${esc(p.dk_per_min_tag)}</sup>` : ""),
 };
 /** The card's phone tiles, from the board's row for him, in the desktop columns' order: [label, figure html, key, family] (family "p" Projections / Tonight, "s" Season). */

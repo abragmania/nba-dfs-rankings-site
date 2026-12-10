@@ -358,8 +358,8 @@ body.phone .toast{bottom:calc(4.75rem + env(safe-area-inset-bottom));z-index:40}
   .ph-l3>span:last-child{order:1}.ph-l3>span:nth-child(3),.ph-l3>.ph-tg{order:2}
 }
 @media (min-width:600px){
-  /* Players: one row is a table line, name and matchup at the left, then Pos, Salary, Proj, Min, Comb%, AB% and Val, each under its label (TG% on the card since 12-09) */
-  .ph-main{grid-template-columns:minmax(0,1fr) 3rem 4.75rem repeat(5,4.5rem);grid-template-rows:auto auto;align-items:center;column-gap:0.375rem;row-gap:0.125rem}
+  /* Players: one row is a table line, name and matchup at the left, then Pos, Salary, Proj, Min, Comb%, AB%, TG% (Adam 2:10 PM 12-10) and Val, each under its label */
+  .ph-main{grid-template-columns:minmax(0,1fr) 3rem 4.75rem repeat(6,4.5rem);grid-template-rows:auto auto;align-items:center;column-gap:0.375rem;row-gap:0.125rem}
   .ph-main .ph-l1,.ph-main .ph-l3{display:contents}
   .ph-main .ph-nm{grid-column:1;grid-row:1}
   .ph-main .ph-l2{grid-column:1;grid-row:2;min-width:0;overflow:hidden}
@@ -367,7 +367,7 @@ body.phone .toast{bottom:calc(4.75rem + env(safe-area-inset-bottom));z-index:40}
   .ph-main .ph-pos{grid-column:2;align-items:flex-start;font-weight:700}.ph-main .ph-sal{grid-column:3}
   .ph-main .ph-pos::before,.ph-main .ph-sal::before{color:var(--mu);font-weight:400;font-size:0.6875rem}
   .ph-main .ph-pos::before{content:"Pos"}.ph-main .ph-sal::before{content:"Salary"}
-  .ph-main .ph-l3>span:nth-child(1){grid-column:4}.ph-main .ph-l3>span:nth-child(2){grid-column:5}.ph-main .ph-l3>span:nth-child(3){grid-column:6}.ph-main .ph-l3>.ph-so{display:flex;grid-column:7}.ph-main .ph-l3>span:last-child{grid-column:8}
+  .ph-main .ph-l3>span:nth-child(1){grid-column:4}.ph-main .ph-l3>span:nth-child(2){grid-column:5}.ph-main .ph-l3>span:nth-child(3){grid-column:6}.ph-main .ph-l3>.ph-so{display:flex;grid-column:7}.ph-main .ph-l3>.ph-tg:not(.ph-so){display:flex;grid-column:8}.ph-main .ph-l3>span:last-child{grid-column:9}
   .ph-main .ph-l3 b,.ph-main .ph-sal,.ph-main .ph-pos{font-size:0.9375rem}.ph-main .ph-pos{color:var(--am)}
   .ph-main .ph-sal{color:var(--tx);font-weight:700}
   .ph-chips{max-width:none;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:1rem}
@@ -392,7 +392,7 @@ body.phone .toast{bottom:calc(4.75rem + env(safe-area-inset-bottom));z-index:40}
 /* Console, a tablet on its end (600 to 899 px): one line of Pos, Player, Salary, Min, Proj, TG Proj, Value and the buttons; DK/min, TG Min and the two Avg Min under it, labelled; the basis under the name */
 @media (min-width:600px) and (max-width:899px){
   /* Players on an iPad upright (walk-through 12-04, item 2): the figure columns are narrower so the name and game column has the room (43 of 78 names were cut at 820) */
-  .ph-main{grid-template-columns:minmax(0,1fr) 2.25rem 3.75rem repeat(5,3.5rem);column-gap:0.25rem}
+  .ph-main{grid-template-columns:minmax(0,1fr) 2.25rem 3.75rem repeat(6,3.5rem);column-gap:0.25rem}
   .ph-main .ph-l3>span{white-space:nowrap}
   body.phone #console .hd,body.phone #console .row:has(>.sal){grid-template-columns:2rem minmax(0,1fr) 4rem 8rem 3.25rem 3.5rem 3.25rem 2.75rem 2.75rem 2.75rem}
   body.phone #console .row.tot{grid-template-columns:2rem minmax(0,1fr) 4rem 8rem;grid-template-areas:none;padding:0.5rem 0.75rem}

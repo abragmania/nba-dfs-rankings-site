@@ -21,10 +21,11 @@ export const COLUMNS = [
   { key: "dk_tonight", label: "DK/min Tonight" },
   { key: "opp", label: "Opp" },
   { key: "pace", label: "Pace" },
-  // Adam 1:23-1:38 PM 12-05 (item 1): Comb% (AB-Own%, ours mixed with TwoGun's) and AB% (AB-Own-Solo%, ours alone); TwoGun's TG% and TG Min, Usage %, Mins (usual) and the Min and Max Exp % boxes
-  // moved to the player card (Adam 3:21 PM 12-09, direction A: card-figures.js), so a remembered state's keys for them are dropped (cleanColumns)
+  // Adam 1:23-1:38 PM 12-05 (item 1): Comb% (AB-Own%, ours mixed with TwoGun's) and AB% (AB-Own-Solo%, ours alone); TwoGun's TG Min, Usage %, Mins (usual) and the Min and Max Exp % boxes
+  // moved to the player card (Adam 3:21 PM 12-09, direction A: card-figures.js), so a remembered state's keys for them are dropped (cleanColumns); TG% is back after AB% (Adam 2:10 PM 12-10)
   { key: "proj_own", label: "Comb%" },
   { key: "solo_own", label: "AB%" }, // our model alone, nothing of TwoGun's, read-only beside Comb% (Adam 1:10 PM 12-03)
+  { key: "tg_own", label: "TG%" }, // TwoGun's projected ownership, read-only right after AB% (Adam 2:10 PM 12-10); also on the card
   // Stats, what happened; DK/min Season meets the tonight block at the family boundary.
   { key: "dk_per_min", label: "DK/min Season" },
 ];
@@ -33,10 +34,11 @@ const STANDARD = COLUMNS.map((c) => c.key);
 
 /** The remembered state's version. 8 (Adam 2:23 PM 12-02): Own % is AB-Own%, and TG Own% (TwoGun's) takes AB-Own%'s place after it; 7 (Adam 9:58 AM 12-02): AB-Own% after Own %, so it shows for him; 6 (Adam 2:29 PM 11-18): Pos before Salary, then Proj, Value, Min, DK/min, Own %, TG Min, and Chg removed; 5 (Adam 4:34 PM 11-17): Proj, Min, DK/min, Value, Own %, TG Min; 4 (Adam, 11-13): the five controls first, then Player, the limits last; 3 (11-09) put projections, stats, then controls. A state from before the current version takes the standard's
  *  order once (its ticks kept, so what he hid stays hidden) and can be reordered from the Columns list afterwards. 2 (11-07) put Min and DK/m TON beside Val. */
-export const COLUMNS_VERSION = 10; // 10 (Adam 3:21 PM 12-09, direction A): Opp and Pace after DK/min, six columns moved to the card; the standard's order once, his ticks kept. 9 (Adam 2:07 PM 12-05): Comb%, AB% and TG% shown once
+export const COLUMNS_VERSION = 11; // 11 (Adam 2:10 PM 12-10): TG% back after AB%, shown once (a saved hidden list from before cannot hide it), his order and other ticks kept. 10(Adam 3:21 PM 12-09, direction A): Opp and Pace after DK/min, six columns moved to the card; the standard's order once, his ticks kept. 9 (Adam 2:07 PM 12-05): Comb%, AB% and TG% shown once
 const BESIDE_VAL = ["minutes", "dk_tonight"];
-/** The ownership columns a state from before version 9 shows once (Comb% and AB%; TG% moved to the card in version 10). */
+/** The ownership columns a state from before version 9 shows once (Comb% and AB%; TG% left in version 10 and came back after AB% in version 11, shown once: TG_ONCE). */
 export const OWN_TRIO = Object.freeze(["proj_own", "solo_own"]);
+const TG_ONCE = "tg_own"; // a state from before version 11 shows it once (Adam 2:10 PM 12-10)
 const REORDER_BEFORE = 10; // a state older than this takes the standard's order once (versions 2 to 9)
 
 /** The standard's order with every column ticked. */
@@ -54,8 +56,8 @@ export function cleanColumns(saved) {
     order.splice(prev + 1, 0, k);
   });
   if (!(saved.v >= REORDER_BEFORE)) order = [...STANDARD];
-  const showBeside = !(saved.v >= 2), showOwn = !(saved.v >= 9);
-  const hidden = Array.isArray(saved.hidden) ? [...new Set(saved.hidden)].filter((k) => BY_KEY.has(k) && !BY_KEY.get(k).required && !(showBeside && BESIDE_VAL.includes(k)) && !(showOwn && OWN_TRIO.includes(k))) : [];
+  const showBeside = !(saved.v >= 2), showOwn = !(saved.v >= 9), showTg = !(saved.v >= 11);
+  const hidden = Array.isArray(saved.hidden) ? [...new Set(saved.hidden)].filter((k) => BY_KEY.has(k) && !BY_KEY.get(k).required && !(showBeside && BESIDE_VAL.includes(k)) && !(showOwn && OWN_TRIO.includes(k)) && !(showTg && k === TG_ONCE)): [];
   return { v: COLUMNS_VERSION, order, hidden };
 }
 

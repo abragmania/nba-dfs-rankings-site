@@ -33,10 +33,12 @@ export const FIG_COLS = {
   proj_own: { key: "proj_own", label: "Comb%", cls: "num own", title: "no projected ownership in this pull", head: "Comb%: our projected ownership combined with TwoGun's (a mix of TwoGun's and our model, TwoGun's weight set by the daily grade, fit on past contests' actual ownership, then fitted to what real lineups hold); TwoGun's where ours is blank. The optimizer's ownership rules and totals read it (click a figure to type your own)" },
   // Adam 1:10 PM 12-03 ("AB-Own-Solo% is without [TwoGun]"): our model alone on our own projection and the game lines, read-only; the optimizer keeps reading Comb%
   solo_own: { key: "solo_own", label: "AB%", cls: "num own alt", title: "no AB% for him", head: "AB%: our projected ownership from our model alone, with nothing of TwoGun's (our projection, the game lines, his past, his teammates Out), fitted to what real lineups hold. Read-only; the optimizer reads Comb%" },
+  // Adam 2:10 PM 12-10 ("show twogun ownership % next to AB%"): TwoGun's own figure, read-only, right after AB%
+  tg_own: { key: "tg_own", label: "TG%", cls: "num own alt", title: "no TwoGun ownership for him", head: "TG%: TwoGun's projected ownership, for reference. Read-only" },
 };
 /** The three groups of figure columns (Adam, 11-09): "p" tonight's projections, tinted as one band; "s" stats, what happened, quieter; "c" the controls.
  *  Sal, Star and Player belong to none. A column that opens a group after another group or after Sal gets the divider. */
-const FAM = { projection: "p", value: "p", proj_own: "p", solo_own: "p", minutes: "p", dk_tonight: "p", opp: "p", pace: "p", dk_per_min: "s", thumbs: "c", lock: "c", no: "c", exclude: "c" };
+const FAM = { projection: "p", value: "p", proj_own: "p", solo_own: "p", tg_own: "p", minutes: "p", dk_tonight: "p", opp: "p", pace: "p", dk_per_min: "s", thumbs: "c", lock: "c", no: "c", exclude: "c" };
 /** The columns that open a run of their own with a divider inside the Tonight block (mock-up listA, Adam 3:21 PM 12-09): DK/min with Opp and Pace, then Comb% with AB% (Adam 2:07 PM 12-05). */
 const OPENS_RUN = new Set(["dk_tonight", "proj_own"]);
 /** The band names over the projection and stats families. */
@@ -207,8 +209,9 @@ function figCell(k, p, x) {
     if (v == null) return `<td class="${col.cls}"><span class="${vcls}"${edit}>${dash(col.title)}</span></td>`;
     return `<td class="${col.cls}"${moved}><span class="${vcls}"${edit}>${k === "value" ? v.toFixed(2) : v.toFixed(1) + "%"}</span></td>`;
   }
-  if (k === "solo_own") { // read-only: our model alone (Adam 1:10 PM 12-03), its why in the hover
-    return v == null ? `<td class="${col.cls}"><span class="v">${dash(p.solo_own_note ?? col.title)}</span></td>` : `<td class="${col.cls}" title="${esc(withWhy(`AB%: ${p.solo_own_note ?? "our model alone"}`))}"><span class="v">${v.toFixed(1)}%</span></td>`;
+  if (k === "solo_own" || k === "tg_own") { // read-only: AB% our model alone (Adam 1:10 PM 12-03), TG% TwoGun's own figure (Adam 2:10 PM 12-10); the why in the hover
+    const why = k === "tg_own" ? "TwoGun's projected ownership" : `AB%: ${p.solo_own_note ?? "our model alone"}`;
+    return v == null ? `<td class="${col.cls}"><span class="v">${dash(k === "tg_own" ? col.title : p.solo_own_note ?? col.title)}</span></td>` : `<td class="${col.cls}" title="${esc(withWhy(why))}"><span class="v">${v.toFixed(1)}%</span></td>`;
   }
   if (k === "opp") return `<td class="${col.cls}">${oppCellInner(p, Boolean(x.oppOpen?.(p.dk_id)), dash)}</td>`; // the toggle opens the breakdown under the row (rowEntries)
   if (k === "pace") return `<td class="${col.cls}">${paceCellInner(p, dash)}</td>`;
