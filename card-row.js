@@ -125,7 +125,7 @@ function wkRowHtml({ slot, p, dash, colourOf, cls, attrs, ctl, note, emptyLabel,
  */
 export function gameStampHtml(p, { when = null, started = null, dash }) {
   const [away, home] = String(p.game ?? "").split("@");
-  const opp = !p.game ? null : p.team === away && home ? `@${home}` : p.team === home && away ? `vs ${away}` : null;
+  const opp = !p.game ? null : p.team === away && home ? home : p.team === home && away ? away : null; // just the team (Adam 3:24 PM 12-10)
   const matchup = !p.game ? dash("no game in this slate file") : opp ? esc(opp) : dash("his team is not in this game");
   const t = p.tip ? (when ? when(p.tip) : p.tip) : null;
   const time = t ? `<span class="gtm${started?.has(p.dk_id) ? " gst" : ""}">${esc(t)}</span>` : dash("no tip time in this slate file");
@@ -139,7 +139,7 @@ export function gameStampHtml(p, { when = null, started = null, dash }) {
  * `emptyLabel` is what an open slot reads (`Empty` unless the lineup's own state is not known yet). `stamp` is the game stamp
  * (gameStampHtml) a lead-logo row carries after its name; "" draws none. `out`: the man is Out now by the board's own truth (Adam 8:01 PM 12-02): his name in red and the OUT tag.
  */
-export function cardRowHtml({ slot, p, dash, colourOf = null, cls = "", attrs = "", ctl = null, note = "", emptyLabel = "Empty", lead = "slot", corr = null, wk = false, when = null, stamp = "", out = false }) {
+export function cardRowHtml({ slot, p, dash, colourOf = null, cls = "", attrs = "", ctl = null, note = "", emptyLabel = "Empty", lead = "slot", corr = null, wk = false, when = null, stamp = "", out = false, dot = "" }) {
   if (wk) return wkRowHtml({ slot, p, dash, colourOf, cls, attrs, ctl, note, emptyLabel, when });
   if (out && p && !p.stale) cls = `${cls}${cls ? " " : ""}isout`;
   // lead "logo" (the Lineups tab's cards): the same boxed slot first, then the logo; the compact grid and hidden position/matchup are lineups.css.
@@ -154,7 +154,7 @@ export function cardRowHtml({ slot, p, dash, colourOf = null, cls = "", attrs = 
     return row(" stale", "", `<span></span><div class="sn"><b>${p?.name ? `${esc(p.name)} · ${esc(note || "off the slate")}` : "Not on this slate"}</b>${id}</div>${ctlCell}${fig("ss", "Sal", gone)}${fig("sp", "Proj", gone)}${logoLead ? fig("sv", "Val", gone) : ""}${fig("so", "Comb%", gone)}`);
   }
   const matchup = p.oppText ? esc(p.oppText) : dash("no opponent in this slate file");
-  return row(colourOf ? " tm" : "", teamAttr(p.team, colourOf), `${logo(p.team, "sm")}<div class="sn"><div class="sn1">${nameLink(p, "", shortName(p.name))}${out ? OUT_TAG : ""}${restDot(p)}${p.positions?.length ? `<span class="pos">${esc(p.positions.join("/"))}</span>` : ""}${statusBadge(p)}${chip}${stamp}</div><small>${esc(p.team)} ${matchup}${note ? ` · ${esc(note)}` : ""}</small></div>${ctlCell}`
+  return row(colourOf ? " tm" : "", teamAttr(p.team, colourOf), `${logo(p.team, "sm")}<div class="sn"><div class="sn1">${nameLink(p, "", shortName(p.name))}${out ? OUT_TAG : ""}${dot}${restDot(p)}${p.positions?.length ? `<span class="pos">${esc(p.positions.join("/"))}</span>` : ""}${statusBadge(p)}${chip}${stamp}</div><small>${esc(p.team)} ${matchup}${note ? ` · ${esc(note)}` : ""}</small></div>${ctlCell}`
     + fig("ss", "Sal", p.salary == null ? dash("no salary in this slate file") : money(p.salary))
     + fig("sp", "Proj", p.projection == null ? dash("no projection in this pull") : p.projection.toFixed(1))
     + (logoLead ? fig("sv", "Val", valueOf(p) == null ? dash("no value in this pull") : valueOf(p).toFixed(2)) : "") // the Lineups card's Value (Adam 2:13 PM 12-04): shown on the phone and iPad only (phone.css), same figure and form as the Player list's Val

@@ -276,3 +276,10 @@ body.console-on .syncnote{display:none}
 .of{display:flex;flex-direction:column;line-height:1.25;min-width:0;font-size:0.75rem}
 .of small{color:var(--mu);font-size:0.6563rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.of span{font-weight:600}.of em{font-style:normal;color:var(--mu);font-size:0.6875rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .osep{background:var(--ln)}
+.rdot{display:inline-block;width:0.5rem;height:0.5rem;border-radius:50%;margin-left:0.3rem;vertical-align:middle;flex-shrink:0;cursor:default;box-sizing:border-box} /* Lineups start/bench dot (Adam 3:24 PM 12-10): filled start, ring bench */
+.rdot.confirmed{background:#3ccf7a;border:0.1rem solid #3ccf7a}
+.rdot.expected{background:#f08a24;border:0.1rem solid #f08a24}
+.rdot.bench{background:transparent}
+body.light .rdot.confirmed{background:#1a9e50;border-color:#1a9e50}
+body.light .rdot.expected{background:#c25e00;border-color:#c25e00}
+body.light .rdot.bench{background:transparent}

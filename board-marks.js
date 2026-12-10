@@ -71,6 +71,8 @@ export function roleChip(v, latest, id, pullAt, mates = []) {
 }
 
 /** The pill's markup: START or BENCH, green when confirmed, orange when expected; an arrow inside for an unusual one (up for a start, down for a bench). */
+/** The Lineups tab's small dot for the same chip (Adam 3:24 PM 12-10): filled = starter, ring = bench; green confirmed, orange expected; the Player list pill's own title. */
+export const roleDotHtml = (chip) => (chip ? `<span class="rdot ${chip.role === "bench" ? "bench" : "start"} ${chip.state}" title="${esc(chip.title)}"></span>` : "");
 export const starterChipHtml = (chip) => (chip ? `<span class="schip ${chip.role ?? "start"} ${chip.state}" title="${esc(chip.title)}">${chip.unusual ? (chip.role === "bench" ? "\u25BC " : "\u25B2 ") : ""}${chip.role === "bench" ? "BENCH" : "START"}</span>` : "");
 
 /** His typed minutes a later role change set aside (typed-aside.js): a small restore button in the undo chip's place; its hover says what happened. Nothing when none is set aside. */

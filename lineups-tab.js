@@ -6,6 +6,7 @@
 // tint, the slot as small muted text and a CORR chip on a game stack (corr.js).
 import { esc, money, isoToEastern, nameOpen, outNameOpen, slateRefMs, shortTime } from "./board-util.js";
 import { SLOTS } from "./slots.js";
+import { roleDotHtml } from "./board-marks.js";
 import { cardRowHtml, capLine, totals, lineupTag, isOutNow, gameStampHtml } from "./card-row.js";
 import { chipStacks, gameCountOf } from "./corr.js";
 import { exposureRows, exposureHtml, starredCounts, starStripHtml, setKey, savedKey, savedKeys, builtFigures } from "./lineups-list.js";
@@ -190,7 +191,7 @@ export function summaryCells(list, { view }) {
 
 const summaryHtml = (cells, dash) => `<div class="lt-sum">${cells.map(([l, v]) => `<div><small>${esc(l)}</small><b>${v == null ? dash(`no ${l.toLowerCase()} to show`) : esc(v)}</b></div>`).join("")}</div>`;
 
-function cardHtml(e, { byId, dash, colourOf, chipWhen, swap, locked, savedSet, names, edit, spots, spotMenu, saved, spotWarn, spotsReady, spotText, tagOf, live, held = null, outAt = null }) {
+function cardHtml(e, { byId, dash, colourOf, chipWhen, swap, locked, savedSet, names, edit, spots, spotMenu, saved, spotWarn, spotsReady, spotText, tagOf, live, marks = null, held = null, outAt = null }) {
   const spotCtx = { spots, spotMenu, saved, names, warn: spotWarn, ready: spotsReady, text: spotText };
   // The red banner reads the board now: a built card holds its men as built, so a man who went Out since is found by his live row.
   const bannerMen = liveMenOf(e, live), outMen = outMenOf(bannerMen), hot = outMen.length ? " hot" : ""; // hot: the card's Late swap button stands out while it holds an Out man
@@ -201,7 +202,7 @@ function cardHtml(e, { byId, dash, colourOf, chipWhen, swap, locked, savedSet, n
     const p = e.men[k], lk = e.kind === "build" && locked.has(p?.dk_id), tag = tagOf(e.kind, p);
     const star = p?.dk_id != null && live?.get(p.dk_id)?.starred === true; // the star on the board now, not the one a frozen build row carried
     const isOut = tag === "Out" || tag === "now Out"; // an Out man's row drops its CORR chip: his stack is gone, and his name keeps the room for the OUT tag
-    return cardRowHtml({ slot: s, p, dash, colourOf, lead: "logo", out: isOut, stamp: p && !p.stale ? gameStampHtml(p, { when: chipWhen, started: swap.ctx?.started ?? null, dash }) : "", cls: `lr${lk ? " locked" : ""}${tag ? " gonetag" : ""}${heldRow(p, held) ? " held" : ""}${star ? " starred" : ""}`, note: [lk ? "locked" : "", tag ?? ""].filter(Boolean).join(" · "), corr: isOut ? null : stacks.get(p?.dk_id) ?? null, ctl: swapButtonHtml(p, e.key, swap.ctx, open, lineupStarted(e.men, swap.ctx)) })
+    return cardRowHtml({ slot: s, p, dash, colourOf, lead: "logo", out: isOut, dot: isOut || !p || p.stale ? "" : roleDotHtml(marks?.(p.dk_id)?.chip), stamp: p && !p.stale ? gameStampHtml(p, { when: chipWhen, started: swap.ctx?.started ?? null, dash }) : "", cls: `lr${lk ? " locked" : ""}${tag ? " gonetag" : ""}${heldRow(p, held) ? " held" : ""}${star ? " starred" : ""}`, note: [lk ? "locked" : "", tag ?? ""].filter(Boolean).join(" · "), corr: isOut ? null : stacks.get(p?.dk_id) ?? null, ctl: swapButtonHtml(p, e.key, swap.ctx, open, lineupStarted(e.men, swap.ctx)) })
       + (open && p?.dk_id === open ? swapPanelHtml(swapOptions(e.ids, open, swap.ctx), e.key, dash) : "");
   }).join("");
   const foot = capLine(e.men.map((p) => (p?.stale ? null : p)), { dash, short: true });
@@ -364,7 +365,7 @@ export function lineupsTabHtml(P, c, { dash, seat, swapCtx, swapCtxOf = null, no
     const rows = exposureRows(shown.map((e) => e.ids), figures);
     const sort = P.expSort.key === "diff" ? { key: "pct", dir: -1 } : P.expSort; // the Diff column is gone (11-19): a remembered sort on it falls back to Exposure
     const ex = shown.length ? exposureHtml(rows, sort, dash, men, P.expPos, grayOn) : "";
-    const ctx = { byId: figures, live: c.byId, tagOf, spotText: P.spotText ?? null, dash, colourOf: c.colourOf, chipWhen, swap: { ctx: swapCtx, open: P.swap ?? null }, locked: new Set(c.picks.locked), savedSet, names: P.svNames, edit: P.svEdit, spots: P.spots ?? {}, spotMenu: P.spotMenu ?? null, saved: P.saved ?? [], spotWarn: P.spotWarn ?? null, spotsReady: P.spotsReady === true, held: grayOn ? new Set(men) : null, outAt: P.outAt ?? null };
+    const ctx = { marks: c.marks ?? null, byId: figures, live: c.byId, tagOf, spotText: P.spotText ?? null, dash, colourOf: c.colourOf, chipWhen, swap: { ctx: swapCtx, open: P.swap ?? null }, locked: new Set(c.picks.locked), savedSet, names: P.svNames, edit: P.svEdit, spots: P.spots ?? {}, spotMenu: P.spotMenu ?? null, saved: P.saved ?? [], spotWarn: P.spotWarn ?? null, spotsReady: P.spotsReady === true, held: grayOn ? new Set(men) : null, outAt: P.outAt ?? null };
     const counted = countedText(shown.length, inMode.length, men, without);
     const nameList = (ids) => ids.map((id) => esc(figures.get(id)?.name ?? id)).join(", ");
     const none = men.length || without.length
@@ -398,7 +399,7 @@ export function lineupsTabHtml(P, c, { dash, seat, swapCtx, swapCtxOf = null, no
   const undo = view === "saved" && P.spotUndo ? `<div class="lt-run"><span>${esc(P.spotUndo.text)}</span><button class="ol sm" data-op="orderundo">Undo</button><button class="ol sm" data-op="orderokay">Keep</button></div>` : "";
   // The panel's notes and stale warnings sit at the foot of the tab; they belong to the last build made on this page in the panel's mode, not to every build below.
   const noted = notes ? `<div class="lt-notes"><em>The last ${esc(P.mode)} build made on this page:</em>${notes}</div>` : "";
-  const otherBase = { byId: c.byId, live: c.byId, tagOf: (kind, p) => (isOutNow(p) ? "now Out" : lineupTag(p, c.byId, c.outNames)), spotText: P.spotText ?? null, dash, colourOf: c.colourOf, chipWhen, savedSet, names: P.svNames, edit: P.svEdit, spots: P.spots ?? {}, spotMenu: P.spotMenu ?? null, saved: P.saved ?? [], spotWarn: P.spotWarn ?? null, spotsReady: P.spotsReady === true, held: null, outAt: P.outAt ?? null };
+  const otherBase = { marks: c.marks ?? null, byId: c.byId, live: c.byId, tagOf: (kind, p) => (isOutNow(p) ? "now Out" : lineupTag(p, c.byId, c.outNames)), spotText: P.spotText ?? null, dash, colourOf: c.colourOf, chipWhen, savedSet, names: P.svNames, edit: P.svEdit, spots: P.spots ?? {}, spotMenu: P.spotMenu ?? null, saved: P.saved ?? [], spotWarn: P.spotWarn ?? null, spotsReady: P.spotsReady === true, held: null, outAt: P.outAt ?? null };
   // Each other-mode group swaps and marks locks with its own mode's picks and NO (review 11-20, money; Adam 11-14/11-20: Cash and GPP keep separate picks).
   // And each is drawn on its own mode's figures (thumbs and stars per mode, Adam 1:24 PM 11-20; mode-rows.js): its totals, its stars, its swaps.
   const otherCtx = (key) => {
