@@ -9,6 +9,7 @@ import { predictTeamMinutes, profileFromJson, chartFromJson, isUsualStarter, STA
 import { columnSplit, fitTeam, capOf, belowIn, MINUTES_CAP, TEAM_MINUTES, GAME_MAX } from "./minutes-rules.js";
 import { benchPlusBy } from "./bench-plus-rule.js";
 import { gapNotes, BOARD_MEMBERS } from "./predictor-foot.js";
+import { closeOf, personalCap } from "./close-minutes.js"; // close-game minutes (Adam 2:11-2:30 PM 12-10): the input rides on the predictor's (pred.close) only when its setting is on
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const r1 = (v) => Math.round(v * 10) / 10;
@@ -79,8 +80,10 @@ export function runPredictor(pred, { playing, five, places, outKeyOf, marks = {}
     return healthy.map((k) => r.add.get(k) ?? 0);
   };
   const force = new Map(Object.entries(marks).filter(([, r]) => r === "bench_plus" || r === "bench").map(([id, r]) => [id, r === "bench_plus" ? "bp" : "b"]));
-  const res = predictTeamMinutes(profile, { men: pred.men.map((m) => ({ key: m.key, id: m.id })), five: [...five], out, pos: new Map(pred.pos ?? []), chart: chartFromJson(pred.chart ?? null), outSplit, forceRole: force });
+  const closeRead = closeOf(pred.close ?? null); // null with the setting off (no pred.close): the flat 36, as before
+  const res = predictTeamMinutes(profile, { men: pred.men.map((m) => ({ key: m.key, id: m.id })), five: [...five], out, pos: new Map(pred.pos ?? []), chart: chartFromJson(pred.chart ?? null), outSplit, forceRole: force, close: closeRead });
   afterFiveCut(split, res.notes.outShares, res.notes.outFive);
+  const close = closeRead ? { read: closeRead, input: pred.close, idOf: new Map(pred.men.map((m) => [m.key, m.id])), full: res.notes.close?.full ?? true, pulled: (res.notes.close?.pulled ?? []).filter((k) => on.has(k)) } : null;
   const byId = new Map(), why = new Map(), known = new Set(), carried = new Map();
   for (const m of pred.men) if (on.has(m.key)) {
     byId.set(m.key, res.byKey.get(m.key).minutes); why.set(m.key, res.byKey.get(m.key).why);
@@ -88,7 +91,7 @@ export function runPredictor(pred, { playing, five, places, outKeyOf, marks = {}
     if (pm) known.add(m.key);
     if (pm?.carried) carried.set(m.key, { team: pm.carried, games: pm.games ?? null }); // R25 (Adam 1:17 PM 12-05): his figure is from his games for another team this season, flagged (startOf)
   }
-  return { byId, why, known, carried, split, unplaced, empty: !(profile.games > 0), gaps: runGaps(pred, res.notes, on, five, nameOf) }; // empty: no box-score game of this team's yet
+  return { byId, why, known, carried, split, unplaced, empty: !(profile.games > 0), gaps: runGaps(pred, res.notes, on, five, nameOf), close }; // empty: no box-score game of this team's yet
 }
 
 /** Rule 3's recorded split (the why lines and the team's notes) set to what each man is given after the five's cut (Adam 12:18 PM 12-07, his yes to question Q76; Adam 8:58 AM 12-09, issue M-5:
@@ -156,7 +159,8 @@ export function minutesPlan({ men, rowsOf, five, pred, places = null, outKeyOf =
   for (const m of men) {
     const tier = tierOf(m, five.has(m.id), rows.get(m.id)), s = startOf(m, tier, rows.get(m.id), P);
     const mr = m.mr && isNum(m.mr.cap) ? m.mr : null;
-    starts.set(m.id, { m, tier, s, mr, cap: capOf({ starterMean: tier === "starter" ? starterMean(rows.get(m.id)) : null, restriction: mr?.cap, limit: s.limit }) });
+    const personal = tier === "starter" && P.close ? personalCap(P.close.read.e.get(P.close.idOf.get(m.id))) : null; // close-game minutes on: a starter's own ceiling in place of the 36
+    starts.set(m.id, { m, tier, s, mr, cap: capOf({ starterMean: tier === "starter" ? starterMean(rows.get(m.id)) : null, restriction: mr?.cap, limit: s.limit, personal }), personal });
   }
   const hardOf = (x) => Math.min(isNum(x.mr?.cap) ? x.mr.cap : Infinity, isNum(x.s.limit) ? x.s.limit : Infinity); // a restriction or his cap override: never raised to 48 (R23)
   const F = fitTeam([...starts.values()].map((x) => ({ id: x.m.id, v: x.s.v, cap: x.cap, starter: x.tier === "starter", ...(Number.isFinite(hardOf(x)) ? { hard: hardOf(x) } : {}) })), TEAM_MINUTES);
@@ -224,7 +228,17 @@ function planNotes(P, F, starts, nameOf) {
   if (none.length) notes.push(`No figure of ours, so the team is fitted to 240 without ${none.length === 1 ? "him" : "them"} and its total is not worked: ${none.join(", ")}`);
   if (F.raised) notes.push(`The caps could not hold 240, so they rose to 48 for this team: ${[...starts.values()].filter((x) => (F.fit.get(x.m.id) ?? 0) > x.cap + 0.05).map((x) => `${x.m.name} ${r1(F.fit.get(x.m.id))}`).join(", ")}`);
   if (F.short >= 0.05) notes.push(`This team is short of 240 by ${r1(F.short)}: nobody can take more under the caps`);
+  if (P.close) notes.push(closeNote(P.close, starts, nameOf));
   return notes;
+}
+
+/** The team's note on close-game minutes, only with its setting on (close-minutes.js; G62): the odds and where they came from, each starter's ceiling by game closeness, the men the pull moved. */
+function closeNote(c, starts, nameOf) {
+  const i = c.input, pct = (v) => `${Math.round(v * 100)}%`, odds = `close ${pct(i.odds.close)}, blowout ${pct(i.odds.blow)}`;
+  const from = i.from === "line" ? `line ${i.line > 0 ? "+" : ""}${r1(i.line)}, spread ${r1(i.sd)}: ${odds}` : `no line for this game, so the season's share of games: ${odds}`;
+  const caps = [...starts.values()].filter((x) => x.personal !== null && x.personal !== undefined).map((x) => `${x.m.name} ${r1(x.cap)}`); // the ceiling the fit holds him to (his starter mean the floor)
+  const kept = [...starts.values()].filter((x) => x.tier === "starter" && (x.personal === null || x.personal === undefined)).map((x) => x.m.name);
+  return `Close-game minutes (setting ${i.mode}; ${from}): starters' ceilings ${caps.join(", ") || "none"}${kept.length ? `; too few close starts, so 36: ${kept.join(", ")}` : ""}${i.mode === "pull" ? (c.full ? `; pulled toward them at full strength: ${c.pulled.map(nameOf).join(", ") || "nobody"}` : "; a regular is Out, so no pull") : ""}${i.problem ? `; ${i.problem}` : ""}`;
 }
 
 /** A man's predictor key for an Out man's chart key (rule 3): board men by DraftKings id, off-board men ("out:<name key>") by name against the Out list. outs: [{ lid, name, name_key, key }];

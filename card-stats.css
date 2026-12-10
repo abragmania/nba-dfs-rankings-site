@@ -1,25 +1,85 @@
-/* The player card's figures table (Adam 3:21 PM 12-09, direction A; mock-up card; card-figures.js): one plain compact table in groups, ours in the first number column and TwoGun's
-   always in the right-hand one in the TwoGun tint (console.css --tgt's blue). No stat boxes. G71: every size in rem off the root. */
-.card .cf-tbl{width:100%;border-collapse:collapse;table-layout:fixed;font-size:0.75rem;font-variant-numeric:tabular-nums}
+/* The player card's layout and figures (Adam 3:21 PM 12-09 direction A; 3:20 PM-4:03 PM 12-10, mock-up card A; card-figures.js, card-strip.js): ONE column. The header and the control strip sit above the scrolling
+   body and never collapse (the card is a flex column, so they stay put while the body scrolls); then three collapsible sections (a summary line when shut, the rows when open: ours bold in the first number column,
+   TwoGun's in the right-hand one in the TwoGun tint, console.css --tgt's blue), news, the last 10, the game log, and the seasons table beside the efficiency charts. G71: every size in rem off the root. */
+:root{--cardw:clamp(46rem,38vw,62rem)}
+.card .ch .nm2{font-size:1.1875rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal} /* one line, the full name in its title (VQA 12-10) */
+.card .pbody>.sec{padding-left:0;padding-right:0} /* This season's games lines up with News and Last 10 (VQA 12-10) */
+.card .crole .crf{white-space:nowrap}
+.card .ch .l2 .csv{color:var(--mu);font-weight:400}
+/* control strip */
+.card .cstrip{flex:none;display:flex;flex-direction:column;gap:0.375rem;padding:0.5rem 1rem 0.5rem;border-bottom:1px solid var(--ln);background:var(--p)}
+.card .cstrip .crole{padding:0}
+.card .cstrip .crr{margin-top:0;display:flex;flex-wrap:wrap;align-items:center;gap:0.375rem 0.75rem}
+.card .cinfo{display:flex;flex-wrap:wrap;align-items:baseline;gap:0.125rem 0.875rem;font-size:0.6875rem;color:var(--mu)}
+.card .ci i{font-style:normal;font-size:0.625rem;color:var(--dim);text-transform:uppercase;letter-spacing:0.03125rem}
+.card .ci b{color:var(--tx);font-weight:800;font-variant-numeric:tabular-nums}
+.card .ci b i{text-transform:none;font-weight:700;letter-spacing:0}
+.card .ci b i.up{color:var(--gr)}.card .ci b i.dn{color:var(--rd)}.card .ci b i.gapw,.card .ci.warn b{color:var(--am)}
+.card .ci.ok b{color:var(--gr)}.card .ci.exp b{color:var(--or)}
+/* the body */
+.card .pbody>*{margin-left:1rem;margin-right:1rem}
+.card .pbody .psec,.card .pbody .psrc{margin-left:1rem;margin-right:1rem}
+.card .pbody .logscroll,.card .pbody .cardmsg,.card .pbody .gsnote{margin-left:1rem;margin-right:1rem}
+.card .pbot{display:grid;grid-template-columns:fit-content(22rem) minmax(0,1fr);gap:0.75rem 1.5rem;align-items:start}
+.card .pbot .ue-chart{max-width:100%}
+.card .pbot .ue-lgd{flex-wrap:wrap;gap:0.125rem 0.75rem}
+.card .pbot .ue-hd{flex-wrap:wrap}
+.card .pbot .ue,.card .pbot .cardmsg,.card .pbot .log{margin-left:0;margin-right:0}
+.card .pbot .sec{padding-left:0;padding-right:0}
+.card .pbot table.log{width:100%;margin:0.375rem 0 0}
+.card .pbot .ue{border-top:0;padding-top:0}
+.card .pbot .ue-tbl td{padding-top:0.0625rem;padding-bottom:0.0625rem}
+/* collapsible sections */
+.card .cfig{display:flex;flex-direction:column;gap:0.375rem}
+.card .cfd{border-bottom:1px solid var(--ln)}
+.card .cfd>summary{display:flex;align-items:center;gap:0.625rem;cursor:pointer;list-style:none;padding:0.1875rem 0;user-select:none}
+.card .cfd>summary::-webkit-details-marker{display:none}
+.card .cfd>summary::before{content:"▸";color:var(--dim);font-size:0.625rem;width:0.625rem}
+.card .cfd[open]>summary::before{content:"▾"}
+.card .cfbar{flex:none;display:inline-block;width:0.1875rem;height:0.8125rem;background:var(--am);border-radius:0.125rem}
+.card .cfl{font-size:0.75rem;color:var(--am);text-transform:uppercase;letter-spacing:0.0625rem;font-weight:800;white-space:nowrap}
+.card .cfs{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 0.375rem;margin-left:0.25rem;font-size:0.75rem;color:var(--mu);font-variant-numeric:tabular-nums}
+.card .cff i{font-style:normal;font-size:0.625rem;color:var(--dim);text-transform:uppercase}
+.card .cff b{color:var(--tx);font-weight:800}
+.card .cff b i{text-transform:none}
+.card .cff b .up,.card .cff b .dn{font-style:normal}
+.card .cff b .up{color:var(--gr)}.card .cff b .dn{color:var(--rd)}
+.card .cfdot{color:var(--dim)}
+.card .cfd[open]>summary .cfs{display:none}
+.card .cfcols{display:none;margin-left:auto;gap:0;font-size:0.625rem;font-weight:700;color:var(--dim)}
+.card .cfd[open]>summary .cfcols{display:flex}
+.card .cfcols b{width:7rem;text-align:right;padding-right:0.5rem}
+.card .cfcols b.t{width:5.5rem;color:var(--bl)}
+.card .cf-tbl{width:100%;border-collapse:collapse;table-layout:fixed;font-size:0.75rem;font-variant-numeric:tabular-nums;margin-bottom:0.25rem}
+.card .cf-tbl col:nth-child(2){width:7rem}.card .cf-tbl col:nth-child(3){width:5.5rem}
 .card .cf-tbl th,.card .cf-tbl td{height:auto;text-align:right;white-space:nowrap}
-.card .cf-tbl tr.cfh th{background:none;cursor:default;user-select:text;font-size:0.65rem;font-weight:700;padding:0.5rem 0.5rem 0.125rem;border-bottom:1px solid var(--ln);color:var(--dim);text-transform:uppercase;letter-spacing:0.0625rem}
-.card .cf-tbl tr.cfh th:first-child{text-align:left;padding-left:0;width:60%}
-.card .cf-tbl tr.cfh th:not(:first-child){width:20%}
-.card .cf-tbl td{position:relative;padding:0.0625rem 0.5rem;border-bottom:1px solid color-mix(in srgb,var(--ln) 70%,transparent);color:var(--tx);vertical-align:middle}
-.card .cf-tbl td:first-child{text-align:left;color:var(--mu);padding-left:0.375rem;white-space:normal}
-.card .cf-tbl td:first-child small{display:block;color:var(--dim);font-size:0.625rem;line-height:1.25}
-.card .cf-tbl .t{background:color-mix(in srgb,var(--bl) 7%,var(--p));color:color-mix(in srgb,var(--bl) 70%,var(--mu))}
-.card .cf-tbl tr.cfh th.t{color:color-mix(in srgb,var(--bl) 70%,var(--mu));background:color-mix(in srgb,var(--bl) 7%,var(--p))} /* every group head's TwoGun cell tinted too: one unbroken band (VQA 12-09) */
-.card .cf-tbl .cfw{white-space:normal}
-.card .cf-tbl small.cfk{color:var(--dim);font-size:0.625rem;margin-right:0.125rem}
-.card .cf-tbl tr.csum td{border-top:1px solid var(--ln);font-weight:700}
+.card .cf-tbl td{position:relative;padding:0.125rem 0.5rem;color:var(--tx);font-weight:700;vertical-align:middle}
+.card .cf-tbl td:first-child{text-align:left;color:var(--mu);font-weight:400;padding-left:1.25rem;white-space:normal}
+.card .cf-tbl .t{background:color-mix(in srgb,var(--bl) 7%,var(--p));color:color-mix(in srgb,var(--bl) 70%,var(--mu));font-weight:600}
+.card .cf-tbl small.cfk{color:var(--dim);font-size:0.625rem;font-weight:400;margin-right:0.25rem}
+.card .cf-tbl tr.csum td{border-top:1px solid var(--ln);font-weight:800;padding-top:0.1875rem}
+.card .cf-tbl tr.csum td:first-child{color:var(--tx);font-weight:800}
 .card .cf-tbl sup{font-size:0.5625rem;color:var(--dim);margin-left:0.1875rem;font-weight:500;vertical-align:baseline}
-.card .cf-tbl i{font-style:normal;font-size:0.625rem;margin-left:0.15rem}
+.card .cf-tbl td i{font-style:normal;font-size:0.625rem;margin-left:0.25rem;font-weight:700}
 .card .cf-tbl i.up{color:color-mix(in srgb,var(--gr) 55%,var(--mu))}
 .card .cf-tbl i.dn{color:color-mix(in srgb,var(--rd) 55%,var(--mu))}
 .card .cf-tbl i.dim{color:var(--mu)}
 .card .cf-tbl i.gapw{color:var(--am)}
+.card .cf-tbl tr.cfx td{padding:0 0 0.125rem 1.25rem;white-space:normal;text-align:left;background:none}
+.card .cf-tbl tr.cfx td.t{background:color-mix(in srgb,var(--bl) 7%,var(--p))} /* the TwoGun column stays one unbroken band */
 .card .cflim{display:inline-flex;align-items:center;gap:0.25rem}
 .card .cflim i{color:var(--dim);font-size:0.75rem;margin:0}
 .card .cflim .limb{width:2.75rem;height:1.375rem}
-.card .ch .l2 .csv{color:var(--tx);font-weight:600}
+/* the opponent's effect on each stat (opp-view.js shade): one chip per stat, green when the defense is weak on it (his stat goes up), red when strong, light to strong by size; neutral near zero */
+.oxc{display:flex;flex-wrap:wrap;gap:0.125rem}
+.oxk{display:inline-flex;gap:0.1875rem;align-items:baseline;padding:0.0625rem 0.25rem;border-radius:0.1875rem;font-size:0.625rem;font-weight:700;background:color-mix(in srgb,var(--mu) 12%,transparent);color:var(--mu);line-height:1.3}
+.oxk i{font-style:normal;font-weight:500;margin:0;font-size:inherit;color:var(--dim)}
+.oxn{display:inline-block;padding:0 0.3125rem;border-radius:0.1875rem}
+.ox-g1{background:color-mix(in srgb,var(--gr) 14%,transparent);color:var(--gr)}.ox-g2{background:color-mix(in srgb,var(--gr) 28%,transparent);color:var(--gr)}.ox-g3{background:color-mix(in srgb,var(--gr) 46%,transparent);color:#fff}
+.ox-r1{background:color-mix(in srgb,var(--rd) 14%,transparent);color:var(--rd)}.ox-r2{background:color-mix(in srgb,var(--rd) 28%,transparent);color:var(--rd)}.ox-r3{background:color-mix(in srgb,var(--rd) 46%,transparent);color:#fff}
+.ox-n{color:var(--mu)}
+.oxk.ox-g1 i,.oxk.ox-g2 i,.oxk.ox-g3 i,.oxk.ox-r1 i,.oxk.ox-r2 i,.oxk.ox-r3 i{color:inherit;opacity:0.8}
+.card .cff.oxn b{color:inherit}
+@media (max-width:899px), (pointer:coarse) and (max-width:1399px){
+  .card .pbot{grid-template-columns:minmax(0,1fr)}
+}

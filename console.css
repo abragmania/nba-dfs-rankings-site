@@ -102,6 +102,19 @@ body.console-on .games,body.console-on main.work,body.console-on #dropnote{displ
   .oline .onm{font-weight:600;color:var(--mu);text-decoration:line-through}
   .oline .why{grid-column:2 / -1;font-size:0.8125rem;color:var(--mu);white-space:nowrap} /* one line: the side column has the room */
   .oline .why .abs{font-size:inherit}
+  /* how much his absence matters (Adam 4:12 PM 12-10): tier 1 loud, tier 4 small and dim */
+  .oline .onw{min-width:0;display:flex;align-items:baseline;gap:0.5rem;flex-wrap:wrap}
+  .imp-tag{font-size:0.6875rem;font-weight:800;letter-spacing:0.04em;padding:0.0625rem 0.375rem;border-radius:0.1875rem;white-space:nowrap}
+  .imp-t1{background:var(--rd);color:var(--p)}.imp-t2{background:var(--or);color:var(--p)}.imp-t3{border:1px solid var(--bd);color:var(--mu)}
+  .imp-st{font-size:0.75rem;color:var(--am);font-weight:600}
+  .oline.imp-r1{border-left:0.3125rem solid var(--rd);background:color-mix(in srgb,var(--rd) 10%,transparent)}.oline.imp-r1 .onm{font-size:1.1875rem;font-weight:800;color:var(--tx)}
+  .oline.imp-r2{border-left:0.25rem solid var(--or)}.oline.imp-r2 .onm{font-size:1rem;font-weight:700;color:var(--tx)}
+  .oline.imp-r3 .onm{font-weight:500}
+  .oline.imp-r4{opacity:0.6}.oline.imp-r4 .onm{font-size:0.8125rem;font-weight:400;color:var(--dim)}.oline.imp-r4 .why,.oline.imp-r4 .ousg{font-size:0.75rem;color:var(--dim)}
+  .dc.dc-out.dc-i1{opacity:1;border-style:solid;border-width:0.0938rem;border-left-width:0.3125rem;border-color:var(--rd);background:color-mix(in srgb,var(--rd) 12%,transparent)}.dc-i1 .dc-nn{font-size:0.875rem;font-weight:800;color:var(--tx)}.dc-out.dc-i1 .dc-tag{color:var(--p);background:var(--rd);padding:0 0.25rem;border-radius:0.1875rem}
+  .dc.dc-out.dc-i2{opacity:1;border-left:0.25rem solid var(--or)}.dc-i2 .dc-nn{font-weight:700;color:var(--tx)}.dc-out.dc-i2 .dc-tag{color:var(--p);background:var(--or);padding:0 0.25rem;border-radius:0.1875rem}
+  .dc.dc-out.dc-i3{opacity:0.75}.dc-out.dc-i3 .dc-tag{color:var(--mu)}
+  .dc.dc-out.dc-i4{opacity:0.4}.dc-i4 .dc-nn{font-size:0.75rem;color:var(--dim)}.dc-out.dc-i4 .dc-tag{color:var(--dim);font-weight:600}
   /* team total and notes */
   .tot{padding:0.625rem 0.75rem;display:grid;gap:0.375rem;font-size:0.8438rem}
   .tot div{display:flex;justify-content:space-between;gap:0.75rem}

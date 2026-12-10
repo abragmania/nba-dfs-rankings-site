@@ -2,6 +2,7 @@
 // his minutes, his depth tag (S, 2nd, 3rd) and a B+ mark for a Bench+ man; under it the selected man's bar (up, down, position, Bench+) and the bench order the chart gives. The chart is the engine's own
 // (console-tier.js pageChart: the payload's seed with his moves), so what it shows is what the minutes use, save the display-only move of a starter into a column with none (balanceFive). On the public site it is read-only (no handles, no bar). Pure strings, tested in node.
 import { esc } from "./board-util.js";
+import { impactOf, outImpact, TIER_WORD } from "./console-impact.js";
 import { pageChart, chartView } from "./console-tier.js";
 import { POSITIONS, depthPlaces, fillNote, shiftNote, tonightCols, shortSource, plainWhy } from "./depth-cols.js";
 
@@ -56,7 +57,8 @@ function healthyView(T, team, rows, idOf, manOf, D, view, five) {
   const man = (k) => {
     if (playingKeys.has(k)) return manOf(k);
     const r = outRow.get(k), full = r?.p?.name ?? nameOfKey.get(k) ?? D.names?.[k] ?? k;
-    return { id: null, key: k, name: full, full, min: null, tag: "OUT", starter: false, bplus: false, absent: true, words: r ? "Out tonight" : "Not on tonight's player list (out for the season, suspended or otherwise away)" };
+    const mid = Object.keys(T.tier.men).find((i) => T.tier.men[i].key === k), impact = impactOf(T, mid, r?.p); // Adam 4:12 PM 12-10: how much his absence matters
+    return { id: null, key: k, name: full, full, min: null, tag: "OUT", starter: false, bplus: false, absent: true, impact, words: r ? "Out tonight" : "Not on tonight's player list (out for the season, suspended or otherwise away)" };
   };
   // tonight's starter(s) of each column, straight from tonight's balanced view (balanceFive, the one copy of the rule: review of 11-18, finding 3), so both views always agree
   const starts = Object.fromEntries(POSITIONS.map((p) => [p, view[p].filter((k) => five.has(k))])), forOf = new Map(), full = (k) => man(k).full;
@@ -70,7 +72,7 @@ function healthyView(T, team, rows, idOf, manOf, D, view, five) {
     const men = [...head, ...starts[p].map((k) => ({ ...manOf(k), forName: forOf.get(k) ?? null })), ...hv[p].filter((k) => !tops.has(k) && k !== lead).map(man)];
     return { pos: p, men, sum: men.reduce((t, m) => t + (isNum(m.min) ? m.min : 0), 0) };
   });
-  const bare = rows.filter((r) => r.out && !keyOfId(r.id)).map((r) => { const full = r.p?.name ?? r.id; return { id: null, key: `out:${r.id}`, name: full, full, min: null, tag: "OUT", starter: false, bplus: false, absent: true, words: "Out tonight; no position source or minutes inputs name him" }; }); // an Out man the chart and the engine hold nothing on (out for the season): kept, under No position (G62)
+  const bare = rows.filter((r) => r.out && !keyOfId(r.id)).map((r) => { const full = r.p?.name ?? r.id; return { id: null, key: `out:${r.id}`, name: full, full, min: null, tag: "OUT", starter: false, bplus: false, absent: true, impact: outImpact({ per_team_game: null, usg: null }), words: "Out tonight; no position source or minutes inputs name him" }; }); // an Out man the chart and the engine hold nothing on (out for the season): kept, under No position (G62)
   const none = [...hv.none.filter((k) => !tops.has(k)).map(man), ...bare];
   return { cols, none, absent: [...cols.flatMap((c) => c.men), ...none].filter((m) => m.absent).length };
 }
@@ -83,7 +85,7 @@ export const cardAttrs = (code, m) => (m.id != null && !String(m.id).startsWith(
 
 /** One chip. sel: the selected man's id; ro: read-only. */
 function chip(code, m, sel, ro) {
-  if (m.absent) return `<div class="dc dc-out dc-ro"${cardAttrs(code, m)} data-dout="${esc(m.key)}" data-team="${esc(code)}" title="${esc(`${m.full}: ${m.words}. Shown on the healthy chart only; he is not in tonight's minutes`)}"><span class="dc-nn">${esc(m.name)}</span><span class="dc-tag">OUT</span><span class="dc-mm">out${m.normal ? ` <i class="dc-ns">starter</i>` : ""}</span></div>`;
+  if (m.absent) return `<div class="dc dc-out dc-ro dc-i${m.impact.tier}"${cardAttrs(code, m)} data-dout="${esc(m.key)}" data-team="${esc(code)}" title="${esc(`${m.full}: ${m.words}. ${m.impact.why}. Shown on the healthy chart only; he is not in tonight's minutes`)}"><span class="dc-nn">${esc(m.name)}</span><span class="dc-tag">${TIER_WORD[m.impact.tier] || "OUT"}</span><span class="dc-mm">out${m.normal ? ` <i class="dc-ns">starter</i>` : ""}</span></div>`;
   const cls = `dc${m.starter ? " dc-st" : ""}${m.id === sel ? " dc-sel" : ""}${ro ? " dc-ro" : ""}`; // every class here is dc-: the board's own .st, .sel and .on must not reach the chart
   const handle = ro ? "" : `<span class="dc-gr" aria-hidden="true">&#10303;</span>`;
   return `<div class="${cls}"${ro ? "" : ` draggable="true" tabindex="0"`} ${cardAttrs(code, m)} data-dchip="${esc(m.id)}" data-team="${esc(code)}" title="${esc(`${m.full}: ${m.words}${ro ? ". Click for his card" : ". Click for his card, or drag him to move him"}`)}">${handle}<span class="dc-nn">${esc(m.name)}</span><span class="dc-tag">${esc(m.tag)}</span><span class="dc-mm">${f1(m.min)} min${m.bplus ? ` <i class="dc-bp dc-on">B+</i>` : ""}</span>${m.forName ? `<span class="dc-for">for ${esc(lastName(m.forName))}</span>` : ""}</div>`;

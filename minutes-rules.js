@@ -127,8 +127,9 @@ export function fitTeam(items, target = TEAM_MINUTES) {
   return { fit, raised, short: Math.max(0, Math.round((target - sum(fit)) * 100) / 100), none };
 }
 
-/** A man's cap for rule 4: 36, his own starter mean where it is above 36 (Adam 11-17), held under a news restriction (cap) and his cap override (limit). Pure. */
-export const capOf = ({ starterMean = null, restriction = null, limit = null } = {}) => Math.min(Math.max(MINUTES_CAP, isNum(starterMean) ? starterMean : 0), isNum(restriction) ? restriction : Infinity, isNum(limit) ? limit : Infinity);
+/** A man's cap for rule 4: 36, his own starter mean where it is above 36 (Adam 11-17), held under a news restriction (cap) and his cap override (limit). personal: a starter's own expected minutes
+ *  by game closeness in place of the 36 (close-minutes.js personalCap, never under 36 so it only raises: Adam 2:11-2:30 PM and 5:35 PM 12-10), his starter mean still the floor; null: the 36. Pure. */
+export const capOf = ({ starterMean = null, restriction = null, limit = null, personal = null } = {}) => Math.min(Math.max(isNum(personal) ? personal : MINUTES_CAP, isNum(starterMean) ? starterMean : 0), isNum(restriction) ? restriction : Infinity, isNum(limit) ? limit : Infinity);
 
 /**
  * Rule 5, the order: the five in column order (PG to C), then the bench by its place in the columns (every column's next man, then the one after, PG to C), then the men on no column in `rest`'s

@@ -14,6 +14,34 @@ import { noCellHtml, noTagHtml } from "./no-picks.js";
 /** Whether the board's minutes `v` are the figure a set-aside gives (aside.fig: the Console's, or the engine's for a Minutes-page number), within a hundredth: only then is the number shown as set aside. */
 export const asideOnBoard = (aside, v) => Boolean(aside) && isNum(v) && isNum(aside.fig) && Math.abs(v - aside.fig) < 0.01;
 
+/**
+ * The Value column's scale for tonight (Adam 5:27 PM 12-10: a smooth scale relative to the night, no top-N buckets). Pure; computed once per render over the whole slate.
+ * For each man playing (not Out) with a value: t = (his value - tonight's median) / (tonight's best - the median), clamped 0..1 and eased (t^1.5) so only the high ones light up.
+ * Returns Map(dk_id -> t) with .median and .best on it (null when no man has a value). Out men and men with no value are not in the map.
+ */
+export function valueScale(players) {
+  const vals = [], ids = [];
+  for (const p of players ?? []) {
+    if (!isNum(p?.value) || outFor(p, { engine: true })) continue;
+    vals.push(p.value); ids.push([p.dk_id, p.value]);
+  }
+  const m = new Map();
+  m.median = m.best = null;
+  if (!vals.length) return m;
+  const s = vals.slice().sort((a, b) => a - b), h = s.length >> 1;
+  const median = s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2, best = s[s.length - 1];
+  m.median = median; m.best = best;
+  for (const [id, v] of ids) m.set(id, best > median ? Math.min(1, Math.max(0, (v - median) / (best - median))) ** 1.5 : 0);
+  return m;
+}
+
+/** A Value figure's look from the scale: the class, the CSS variable on the cell (--vt, 0..1, board-cells.css blends green by it) and the hover; empty for a man not on the scale. */
+export function valueLook(scale, p) {
+  const t = scale?.get(p.dk_id);
+  if (t == null) return { cls: "", style: "", tip: "" };
+  return { cls: t > 0.5 ? " vhi" : "", style: ` style="--vt:${t.toFixed(3)}"`, tip: `value ${p.value.toFixed(2)}, tonight's median ${scale.median.toFixed(2)}, best ${scale.best.toFixed(2)}` };
+}
+
 export const FIG_COLS = {
   // His DraftKings positions as the slate file gives them (PG, SF/PF, C), a column of its own left of Salary (Adam 2:29 PM 11-18).
   pos: { key: "pos", label: "Pos", cls: "posc", title: "no position in this slate file", head: "DraftKings position" },
@@ -205,9 +233,12 @@ function figCell(k, p, x) {
     const abWhy = p.our_own != null ? `Comb%: ${p.our_own_note ?? "the average of AB% and TG%"}` : p.our_own_note ?? "";
     const edit = own ? ` data-edit="own" data-id="${esc(p.dk_id)}" title="${esc(withWhy(typed ? `Your number. Base ${p.base?.proj_own == null ? "none" : p.base.proj_own.toFixed(1) + "%"}${abWhy ? ` (${abWhy})` : ""}; click to change it, or reset the row` : `${abWhy ? `${abWhy}. ` : ""}Click to type your own projected ownership`))}"` : "";
     const vcls = `v${own ? " ov-own" : ""}${typed ? " ov-typed" : ""}`;
-    const moved = !own && p.base && p.base.value !== p.value ? ` title="${esc(withWhy(`From the ${p.ovr?.projection != null ? (p.auto?.proj && !p.ovr?.steps ? "console" : "typed") : "bumped"} projection; base ${p.base.value == null ? "none" : p.base.value.toFixed(2)}`))}"` : "";
+    const movedNote = !own && p.base && p.base.value !== p.value ? `From the ${p.ovr?.projection != null ? (p.auto?.proj && !p.ovr?.steps ? "console" : "typed") : "bumped"} projection; base ${p.base.value == null ? "none" : p.base.value.toFixed(2)}` : "";
     if (v == null) return `<td class="${col.cls}"><span class="${vcls}"${edit}>${dash(col.title)}</span></td>`;
-    return `<td class="${col.cls}"${moved}><span class="${vcls}"${edit}>${k === "value" ? v.toFixed(2) : v.toFixed(1) + "%"}</span></td>`;
+    const vl = own ? { cls: "", style: "", tip: "" } : valueLook(x.vscale, p);
+    const tdTitleText = [vl.tip, movedNote].filter(Boolean).join(" · "); // the scale's hover, then the bump's note when there is one
+    const tdTitle = tdTitleText ? ` title="${esc(withWhy(tdTitleText))}"` : "";
+    return `<td class="${col.cls}${vl.cls}"${vl.style}${tdTitle}><span class="${vcls}"${edit}>${k === "value" ? v.toFixed(2) : v.toFixed(1) + "%"}</span></td>`;
   }
   if (k === "solo_own" || k === "tg_own") { // read-only: AB% our model alone (Adam 1:10 PM 12-03), TG% TwoGun's own figure (Adam 2:10 PM 12-10); the why in the hover
     const why = k === "tg_own" ? "TwoGun's projected ownership" : `AB%: ${p.solo_own_note ?? "our model alone"}`;

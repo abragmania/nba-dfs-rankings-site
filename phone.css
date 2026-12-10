@@ -313,22 +313,26 @@ body.phone .card .psec,body.phone .card .two,body.phone .card .psrc{margin:0 0.7
 body.phone .card .logscroll,body.phone .card .psec{overflow-x:auto}
 /* the middle: the figures table (card-figures.js) a little larger to read and tap, its Min % and Max % boxes thumb size; News before the console's explanation */
 body.phone .card .cf-tbl{font-size:0.8125rem}
-body.phone .card .cf-tbl tr.cfh th:first-child{width:46%}
-body.phone .card .cf-tbl tr.cfh th:nth-child(2){width:30%} /* Ours holds the two exposure boxes (VQA 12-09: the Max box was cut at 390) */
-body.phone .card .cf-tbl tr.cfh th:nth-child(3){width:24%}
+body.phone .card .cf-tbl col:nth-child(1){width:46%}
+body.phone .card .cf-tbl col:nth-child(2){width:30%} /* Ours holds the two exposure boxes (VQA 12-09: the Max box was cut at 390) */
+body.phone .card .cf-tbl col:nth-child(3){width:24%}
+body.phone .card .cstrip{margin:0.5rem 0.75rem}
 body.phone .card .cf-tbl td{padding:0.25rem 0.375rem}
 body.phone .card .cflim{gap:0.125rem}
 body.phone .card .cflim .limb{width:2.5rem;height:2.5rem;font-size:0.875rem}
 @media (min-width:600px){body.phone .card .cf-tbl{max-width:40rem}} /* an iPad: the figures sit near their labels (VQA 12-09) */
 body.phone .card .cf-tbl small.cfk{display:block;margin:0} /* a build step's DK/min over its percent: the narrow column holds both */
-body.phone .card .two{display:flex;flex-direction:column;gap:0.75rem}
-body.phone #card .crole,body.phone #card .crole .crr:has(.crb){display:contents}
 body.phone #card .crole .crb{display:flex;align-items:center;gap:0.5rem}
-body.phone #card .crole .crr:has(.crb)>.crf{order:5;font-size:0.75rem}
-body.phone #card .crole .sec .hint{display:none}
-body.phone .card .two [data-cnews]{order:3}
-body.phone #card .two .crs{order:5;margin:0;font-size:0.75rem}
-body.phone .card .two::after{content:attr(data-ph-hint);order:7;color:var(--dim);font-size:0.6875rem}
+body.phone #card .crole .crr{gap:0.5rem 0.75rem}
+/* the card scrolls as one page on a phone (Adam 4:02 PM 12-10): the header and the control strip scroll away with the rest, nothing is pinned but Lock and Exclude */
+body.phone .card{overflow-y:auto;display:block}
+body.phone .card .pbody{overflow:visible}
+body.phone .card .pbot{grid-template-columns:minmax(0,1fr)}
+body.phone .card .cfd>summary{min-height:2.75rem;flex-wrap:wrap;row-gap:0}
+body.phone .card .cfcols b{width:auto;flex:0 0 55.5%;padding-right:0.375rem}
+body.phone .card .cfcols b.t{flex-basis:44.5%}
+body.phone .card .cfcols{flex:0 0 54%;margin-left:auto} /* the last 54% of the line: Ours over the table's 30% column, TwoGun over its 24% one */
+body.phone #card .crole .rs.on.starter,body.phone #card .crole .rs.on.bench_plus,body.phone #card .crole .rs.on.out{color:var(--p)} /* the chosen role's light-on-colour text, as on the desktop (VQA 12-10) */
 body.phone .card .news>.miss{display:none} /* the dash before the news sentence is the board's missing-figure mark: the sentence says it */
 /* the game log: Date, Opp, Min, Pts and DK */
 body.phone .card table.log :is(th,td):is(:nth-child(3),:nth-child(4),:nth-child(n+7):nth-child(-n+13)){display:none}

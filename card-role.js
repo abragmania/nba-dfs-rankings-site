@@ -6,8 +6,7 @@ import { stepHtml, stepMinutes, wholeText } from "./min-step.js";
 import { ROLES, ROLE_LABEL, ROLE_SHORT } from "./console-roles.js";
 import { PIN_MAX } from "./override-limits.js";
 import { isNum } from "./figures.js";
-import { whyHtml } from "./foot-notes.js";
-import { basisText, medianFlag, tgMinHtml } from "./console-render.js";
+import { basisText, medianFlag } from "./console-render.js";
 import { typedText } from "./console-model.js";
 import { clearQueued } from "./instant-pins.js";
 import { pickLineHtml } from "./console-picks.js";
@@ -21,7 +20,7 @@ const MISS = "—";
 
 /** The block for one man. v: manView's answer, or null when he is on no team of the console; state: { loading, error, said, notes, refusal, busy }. */
 export function roleBoxHtml(v, state = {}) {
-  const head = `<div class="sec">Role and minutes${v ? whyHtml(`The console's ${v.team} scenario numbers; a change here goes to the board by itself.`) : ""}</div>`;
+  const head = ""; // the control strip (Adam 4:02 PM 12-10) has no heading: the buttons and boxes are self-explanatory, their explanations are hovers
   if (state.loading) return `${head}<div class="cardmsg">Loading the console…</div>`;
   if (state.error) return `${head}<div class="cardmsg err">The console could not load, so his role and minutes cannot be set here: ${esc(state.error)}</div>`;
   if (!v) return `${head}<div class="cardmsg">He is on no team of this slate's console.</div>`;
@@ -43,9 +42,8 @@ export function roleBoxHtml(v, state = {}) {
   const word = b ? figSourceWord(b, "min") : "";
   const differs = b && isNum(b.minutes) && isNum(r.min) && !r.out && Math.abs(b.minutes - r.min) > 0.05;
   const differ = differs ? `<div class="crs">The console's scenario has ${f1(r.min)} min (${esc(basisText(r))} minutes); the board above uses ${word ? `${esc(word)}: ` : ""}${f1(b.minutes)}.</div>` : "";
-  return `${head}<div class="crr">${seg}<span class="crf">TwoGun's own ${tgMinHtml(p)}</span></div>${pickLineHtml(v.team, v.id, v.pick, { attr: "data-crpick", label: "His Starter mark replaces", off })}`
-    + `<div class="crr">${boxOf("m", r.min, wholeText)}${boxOf("d", r.rate, (x) => x.toFixed(2))}<span class="crf">Projection (Min × DK/min) <b class="${r.pinned.m || r.pinned.d || r.pinned.r ? "pin" : ""}">${proj}</b></span></div>`
-    + `<div class="crs" title="${esc(basisText(r))}">${medianFlag(r)}Minutes come from: ${esc(basisText(r))}</div>${differ}${moves}${err}`
+  return `${head}<div class="crr">${seg}${boxOf("m", r.min, wholeText)}${boxOf("d", r.rate, (x) => x.toFixed(2))}<span class="crf" title="Projection = minutes × DK per minute. Minutes come from: ${esc(basisText(r))}">= <b class="${r.pinned.m || r.pinned.d || r.pinned.r ? "pin" : ""}">${proj}</b></span>${medianFlag(r)}</div>${pickLineHtml(v.team, v.id, v.pick, { attr: "data-crpick", label: "His Starter mark replaces", off })}`
+    + `${differ}${moves}${err}`
     + `<div class="crr"><span class="crsaid">${state.busy ? "Sending to the board…" : esc(state.said ?? "")}</span></div>${refusal}${notes}`;
 }
 

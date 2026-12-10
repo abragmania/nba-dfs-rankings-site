@@ -15,6 +15,7 @@ import { syncWords } from "./console-auto.js";
 import { nameChip, outNote, stripHtml } from "./console-news.js";
 import { absenceRow } from "./absence-view.js";
 import { chartModel, chartHtml, sourcesNote, isSourceNote } from "./console-chart.js";
+import { impactOf, impactTag } from "./console-impact.js";
 import { pickChoices, pickLineHtml } from "./console-picks.js";
 
 export const TEAM_NAMES = {
@@ -172,12 +173,12 @@ ${salCell(p)}${numBox(team, r, "m", mk?.m, off)}${numBox(team, r, "d", mk?.d, of
 
 /** One man in the Out list: his status and where it comes from; the Out toggle brings him back. */
 function outRow(team, r, T, mk, N, pos = null, off = null) { // off: manRow's
-  const p = r.p, theirs = T.tonight.includes(r.id), st = STATUS(p.status);
+  const p = r.p, theirs = T.tonight.includes(r.id), st = STATUS(p.status), imp = r.impact ?? impactOf(T, r.id, p); // Adam 4:12 PM 12-10: the tier by his minutes per team game
   const page = theirs && (T.tier?.minutes_page?.out ?? []).includes(r.id); // his Minutes-page Out (console-inputs.js withMinutesPage), not a feed's
   void st; // TwoGun's status word is not a source of Tonight's Outs (Adam 11-19)
   const src = page ? `<span class="stag k-you">Yours</span>you marked him Out on the Minutes page` : theirs ? `<span class="stag k-ch">News</span>out on our own injury feeds` : mk?.out?.news ? `<span class="stag k-ch">News</span>${esc(mk.out.news)}` : `<span class="stag k-you">Yours</span>you marked him Out`; // an Out the lineup news made is the news's, not his
   const omark = mk?.out ? chip(team, r.id, "out", mk.out, "in", off) : "";
-  return `<div class="oline" data-row="${esc(r.id)}"><span class="ps">${esc(pos ?? (pos0(p) || "—"))}</span>${consoleNameOpen(p, p.name, "span", "onm")}${outUsage(p)}
+  return `<div class="oline imp-r${imp.tier}" data-row="${esc(r.id)}" title="${esc(imp.why)}"><span class="ps">${esc(pos ?? (pos0(p) || "—"))}</span><span class="onw">${consoleNameOpen(p, p.name, "span", "onm")}${impactTag(imp, st)}</span>${outUsage(p)}
 <span class="tgl"><button class="tg o on" type="button" data-out="${esc(r.id)}" data-team="${esc(team)}"${hover(off, "Out. Click to bring him back in")}>Out</button><span class="cs">${omark}</span></span>
 ${outNote(N, p)}<div class="why">${src}${isNum(p.healthy) && p.healthy > 0 ? ` &middot; usual ${f1(p.healthy)} min` : ""}${absenceRow(p.absence)}</div></div>`;
 }
@@ -248,7 +249,7 @@ function teamBody(model, code, news, view = {}) {
   const rest = playing.filter((r) => r.role !== "starter");
   const benchAt = cm ? new Map(cm.bench.map((m, i) => [m.id, i])) : null; // the lead, 11-17: with our chart the Bench follows its bench order (Bench+, the 2nds, the 3rds), the numbers as the chart's line says
   const bench = [...rest].sort((a, b) => (benchAt ? (benchAt.get(a.id) ?? 1e3) - (benchAt.get(b.id) ?? 1e3) : 0) || (b.min ?? 0) - (a.min ?? 0) || (a.p.order ?? 0) - (b.p.order ?? 0));
-  const outs = rows.filter((r) => r.out).sort((a, b) => (b.p.healthy ?? 0) - (a.p.healthy ?? 0));
+  const outs = rows.filter((r) => r.out).map((r) => ({ ...r, impact: impactOf(T, r.id, r.p) })).sort((a, b) => a.impact.tier - b.impact.tier || (b.p.healthy ?? 0) - (a.p.healthy ?? 0)); // tier first (Adam 4:12 PM 12-10), then his usual minutes
   const notes = [];
   if (starters.length > 5) notes.push(`${starters.length} starters marked: unmark one.`);
   else if (starters.length < 5) notes.push(`Only ${starters.length} starters: mark a man S.`);

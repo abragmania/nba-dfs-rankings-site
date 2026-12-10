@@ -3,7 +3,8 @@
 import { esc } from "./board-util.js";
 import { filterWords, notKeptOf, SORT_CHIPS, gameLine } from "./phone-model.js";
 import { pickRowsHtml, handNoteHtml, builtHtml } from "./phone-build.js";
-import { chipsRowHtml, filterLineHtml, listHtml, countLine, tilesHtml } from "./phone-players.js";
+import { chipsRowHtml, filterLineHtml, listHtml, countLine } from "./phone-players.js";
+import { valueScale } from "./player-table.js";
 import { poolCounts } from "./pool-view.js";
 import { lateSwapOrder } from "./panel.js";
 import { builtFigures } from "./lineups-list.js";
@@ -44,9 +45,7 @@ export function tuneCard(S, when, from) {
   }
   const close = el.querySelector("[data-card-close]");
   if (close) close.dataset.phBack = from ? `‹ ${from}` : "‹ Back";
-  const two = el.querySelector(".two"), hint = el.querySelector(".crole .sec .hint");
-  if (two && hint) two.dataset.phHint = hint.textContent;
-  if (pb && !pb.querySelector(".phtiles")) pb.insertAdjacentHTML("afterbegin", tilesHtml(p));
+  // The card's own sections and control strip carry every figure now (Adam 4:02 PM 12-10): the phone's separate tile grid repeated them and is gone.
 }
 
 /** The Build screen: his Locked and Excl. chips, a note for hand-picked men Build keeps, and the open mode's built lineups. drawn: what is on the page now; open: which chip lists are expanded. */
@@ -77,7 +76,7 @@ export function drawPlayers({ S, panel, visible, shown, colourOf, when, marks },
   const of = S.q ? visibleWithout(S, visible) : null; // while searching, the list's count without the search stays beside the matches (walk-through 12-01, item 7)
   const fl = filterLineHtml(filterWords(S)), count = `<span>${esc(countLine(rows.length, label, { q: S.q, of }))}</span>${fl ? `<span class="ph-fline">${fl}</span>` : ""}`;
   if (count !== drawn.count) { $("phCount").innerHTML = count; drawn.count = count; }
-  const list = listHtml(rows, { lock: new Set(sp.locked), ex: new Set(sp.excluded), colourOf, when, marks, L, tab: S.tab });
+  const list = listHtml(rows, { vscale: valueScale(S.players), lock: new Set(sp.locked), ex: new Set(sp.excluded), colourOf, when, marks, L, tab: S.tab });
   if (list !== drawn.list) { $("phList").innerHTML = list; drawn.list = list; }
   const box = $("phSearch");
   if (document.activeElement !== box && box.value !== S.q) box.value = S.q; // an act on a man empties the desktop's box (filters.js): this one follows

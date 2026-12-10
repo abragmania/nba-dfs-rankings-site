@@ -19,7 +19,7 @@ export const pctText = (t) => `${sign(t)}${(Math.abs(t) / 10).toFixed(1)}%`;
 const dirCls = (n) => (n > 0 ? "fx-up" : n < 0 ? "fx-dn" : "fx-z"); // green up, red down, grey none (board-cells.css; own names, as .up flips a sort arrow)
 
 /** One step as shown: { key, label, state, k (DK/min in thousandths), t (percent in tenths, null with no base), factor, why }. */
-const shownStep = (x, label, before) => ({ key: x.key ?? label, label, state: x.state, factor: x.factor ?? null, why: x.why ?? "", k: x.state === "on" && x.dk !== null ? thou(x.dk) : 0, t: x.state === "on" && x.dk !== null ? tenths(thou(x.dk) / 1000, before) : null });
+const shownStep = (x, label, before) => ({ key: x.key ?? label, label, state: x.state, factor: x.factor ?? null, why: x.why ?? "", outs: x.outs ?? null, k: x.state === "on" && x.dk !== null ? thou(x.dk) : 0, t: x.state === "on" && x.dk !== null ? tenths(thou(x.dk) / 1000, before) : null });
 
 /**
  * The opponent's parts as shown and their net: { parts: [shownStep], k, t, any } (k, t: the sums of the parts as shown; any: at least one part is on). e: effectsOf. Pure.
@@ -100,6 +100,43 @@ export function phoneOppHtml(p, open, dash) {
   return `${line}<div class="ph-oxg">${headOf(p, e, s)}${s.parts.map((x) => cellOf(x, dash)).join("")}<div class="osep"></div>${otherShown(e).map((x) => cellOf(x, dash)).join("")}</div>`;
 }
 
+/** The shade of an opponent effect (Adam 3:32 PM 12-10): green when the defense is weak on the stat (the factor raises his stat), red when strong, by size (tenths of a percent: under 0.3% neutral, then light, medium, strong); no figure is neutral. */
+export function shade(t) {
+  if (typeof t !== "number" || Math.abs(t) < 3) return "ox-n";
+  const a = Math.abs(t);
+  return `${t > 0 ? "ox-g" : "ox-r"}${a < 10 ? 1 : a < 25 ? 2 : 3}`;
+}
+
+/** The opponent's net, pace's and usage's effect on his DK/min as tenths of a percent, null for a step not in his build or without a figure (the card's DK/min summary line); null with no build. */
+export function stepPcts(p) {
+  const e = effectsOf(p);
+  if (!e) return null;
+  const s = oppShown(e), by = Object.fromEntries(otherShown(e).map((x) => [x.key, x])), t = (x) => (x && x.state === "on" ? x.t : null);
+  return { opp: s.any ? s.t : null, pace: t(by.pace), usage: t(by.usage) };
+}
+
+/** One chip of the card's per-stat line: the stat and its signed percent on his DK/min, shaded; "n/a" (not in build) or "—" (no figure) stay neutral, with the reason on hover. */
+const chipOf = (x) => {
+  const tip = esc(x.state === "on" ? `${x.label}: ${x.why ?? ""}${factorWord(x)} ${x.k >= 0 ? "+" : "-"}${Math.abs(x.k / 1000).toFixed(3)} DK/min`.replace("  ", " ") : x.why);
+  const word = x.state === "off" ? "n/a" : x.state === "on" && x.t !== null ? pctText(x.t) : "—";
+  return `<span class="oxk ${x.state === "on" ? shade(x.t) : "ox-n"}" title="${tip}"><i>${esc(x.label)}</i> ${word}</span>`;
+};
+/** The card's line under the Opponent row: every stat's own effect as a chip (the strip's seven parts); "" with no build. */
+export function oppChipsHtml(p) {
+  const e = effectsOf(p);
+  return e ? `<div class="oxc">${oppShown(e).parts.map(chipOf).join("")}</div>` : "";
+}
+
+/** The one usage row's label (Adam 3:49 PM 12-10): "Usage 20.1% → 20.6% · 6 out (Cunningham, Duren +4)": his season USG% (usg, p.usage), tonight's (season x the step's team factor), then who is out (last names, the first two,
+ *  the rest counted). With no season USG% the factor alone: "Usage x1.027". Pure. */
+export function usageLabel(x, usg = null) {
+  if (x.state !== "on") return "Usage";
+  const fig = typeof usg === "number" && typeof x.factor === "number" ? `${usg.toFixed(1)}% → ${(usg * x.factor).toFixed(1)}%` : typeof x.factor === "number" ? `x${x.factor.toFixed(3)}` : "";
+  const outs = x.outs ?? [], last = (n) => String(n).trim().split(/\s+/).slice(1).join(" ") || String(n);
+  const who = !Array.isArray(x.outs) ? "" : !outs.length ? "nobody out" : `${outs.length} out (${outs.slice(0, 2).map(last).join(", ")}${outs.length > 2 ? ` +${outs.length - 2}` : ""})`;
+  return ["Usage" + (fig ? ` ${fig}` : ""), who].filter(Boolean).join(" · ");
+}
+
 /** The card's DK/min build rows (card-figures.js): base, opponent net with its factor list as a note, pace, usage boost, the bonus, the third-year step, then the sum. */
 export function buildRows(p, dash) {
   const e = effectsOf(p);
@@ -107,12 +144,12 @@ export function buildRows(p, dash) {
   const s = oppShown(e), other = otherShown(e), by = Object.fromEntries(other.map((x) => [x.key, x]));
   const factors = s.parts.map((x) => `${x.label.toLowerCase()} ${x.state === "on" ? `x${x.factor.toFixed(3)}` : x.state === "off" ? "not in build" : "missing"}`).join(" · ");
   const fig = (x) => `${x.state === "on" ? `<small class="cfk">${dkText(x.k)}</small> ` : ""}${stepFig(x, dash)}`;
-  const net = s.t === null ? dash("no DK/min before tonight's game to size it") : `<small class="cfk">${dkText(s.k)}</small> <span class="${dirCls(s.t)}">${pctText(s.t)}</span>`;
+  const net = s.t === null ? dash("no DK/min before tonight's game to size it") : `<small class="cfk">${dkText(s.k)}</small> <span class="oxn ${shade(s.t)}">${pctText(s.t)}</span>`;
   const sum = thou(e.season) + (by.usage?.k ?? 0) + s.k + (by.pace?.k ?? 0) + (by.adjust?.k ?? 0) + (by.bonus?.k ?? 0);
   return [
     { label: "Base rate", note: "his own numbers, before tonight's steps", ours: (thou(e.season) / 1000).toFixed(3) },
     { label: `Opponent${p.opponent ? ` (${p.opponent})` : ""}, net`, note: `factors: ${factors}`, ours: net },
-    ...["pace", "usage", "bonus", "adjust"].filter((k) => by[k]).map((k) => ({ label: { pace: "Pace", usage: "Usage boost", bonus: "Double-double bonus", adjust: "Third-year step" }[k], ours: fig(by[k]) })),
+    ...["pace", "usage", "bonus", "adjust"].filter((k) => by[k]).map((k) => ({ label: k === "usage" ? usageLabel(by[k], p.usage) : { pace: "Pace", bonus: "Double-double bonus", adjust: "Third-year step" }[k], note: k === "usage" ? `${by[k].why}${typeof p.usage === "number" ? "" : `; no season USG% to show: ${p.usage_note ?? "no usage rate from the server"}`}` : "", ours: fig(by[k]) })),
     { label: "= Our DK/min", note: "the steps above added up, as shown", ours: `<b>${(sum / 1000).toFixed(3)}</b>`, cls: "csum" },
   ];
 }

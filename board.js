@@ -22,7 +22,7 @@ import { createEditors } from "./cell-editor.js";
 import { askConfirm, CONFIRM } from "./confirm.js";
 import { loadWithRetry } from "./load-retry.js";
 import { columnsControl, sortNote } from "./columns.js";
-import { headHtml, rowEntries, SORT_KEYS, comparePlayers, minSourceOf, gapChipHtml } from "./player-table.js";
+import { valueScale, headHtml, rowEntries, SORT_KEYS, comparePlayers, minSourceOf, gapChipHtml } from "./player-table.js";
 import { boxNote, absenceNote, freshBoxes } from "./box-note.js";
 import { CHECK_MS, takeAnswer, applyHeld, createRefresher, followNewest, mergeFresh, outNamesOf, pickSlate, slateQuery, overrideKey, picksOnBoard, pullOf, rememberRows, rosterCleanup, statusLine } from "./slate-refresh.js";
 import { pressSettle } from "./press-settle.js";
@@ -384,7 +384,7 @@ function renderRows() {
   stickyHeights();
   $("cnt").textContent = `${rows.length} player${rows.length === 1 ? "" : "s"}${sortNote(keys, S.sort)}`;
   // A keyboard user keeps his place, and an open box what he typed: the rows redraw on every pick, save and answer from the server, only the rows whose markup changed (row-patch.js).
-  const x = { dash, when, colourOf, lock, ex, L, tab: S.tab /* Late Optimize locks at the tab's slot */, inl, blocks, oppOpen, marks: boardMarks.of, no, picksUnknown: livePicks().unreadable ?? null, offOf: (team) => offWhy({ slate: S.name, games: S.slate?.games, lock: S.slate?.lock }, team) }; // offOf: a tipped team's Min and DK/m TON shown, not typeable (console-tipped.js); oppOpen: his opponent breakdown open under his row
+  const x = { vscale: valueScale(S.players) /* once per render, the whole slate, not the filter */, dash, when, colourOf, lock, ex, L, tab: S.tab /* Late Optimize locks at the tab's slot */, inl, blocks, oppOpen, marks: boardMarks.of, no, picksUnknown: livePicks().unreadable ?? null, offOf: (team) => offWhy({ slate: S.name, games: S.slate?.games, lock: S.slate?.lock }, team) }; // offOf: a tipped team's Min and DK/m TON shown, not typeable (console-tipped.js); oppOpen: his opponent breakdown open under his row
   editors.around(() => keepFocus($("tbody"), () => rowPatch.draw(rows.flatMap((p) => rowEntries(p, keys, x)), `<tr><td colspan="${keys.length}" class="nores">No players match.</td></tr>`)));
 }
 const rowPatch = createRowPatch($("tbody"));

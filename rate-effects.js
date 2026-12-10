@@ -41,7 +41,7 @@ export function rateEffects(o, W) {
   const b = o?.base;
   if (!b || !isNum(o.linear) || !LINE.every((k) => isNum(b[k]))) return null;
   const before = LINE.reduce((s, k) => s + W[k] * b[k], 0), season = isNum(o.season_dot) ? o.season_dot : before, u = o.usage_boost;
-  const usage = !u ? { state: "missing", factor: null, dk: before - season, why: "no team usage step on his rate" } : u.missing ? { state: "missing", factor: null, dk: before - season, why: u.missing } : { state: "on", factor: u.factor, dk: before - season, why: `team usage x${u.factor.toFixed(3)} on his FGA, FTA and turnovers (${u.outs?.length ? `${u.outs.join(", ")} out` : "nobody out"})` };
+  const usage = !u ? { state: "missing", factor: null, dk: before - season, why: "no team usage step on his rate" } : u.missing ? { state: "missing", factor: null, dk: before - season, why: u.missing } : { state: "on", factor: u.factor, dk: before - season, outs: Array.isArray(u.outs) ? u.outs : [], why: `team usage x${u.factor.toFixed(3)} on his FGA, FTA and turnovers (${u.outs?.length ? `${u.outs.join(", ")} out` : "nobody out"})` };
   const op = oppParts(o, b, W), d = isNum(o.def?.factor) ? o.def.factor : null;
   const def = d === null ? { key: "def", ...OFF(`scoring defense ${NOT_IN}`) } : { key: "def", state: "on", factor: d, dk: (d - 1) * (W.pts * op.pts + W.threes * op.threes), why: o.def.why };
   const afterOpp = before + op.dk + def.dk, p = isNum(o.pace?.factor) ? o.pace.factor : null;
