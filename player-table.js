@@ -16,7 +16,7 @@ export const asideOnBoard = (aside, v) => Boolean(aside) && isNum(v) && isNum(as
 
 /**
  * The Value column's scale for tonight (Adam 5:27 PM 12-10: a smooth scale relative to the night, no top-N buckets). Pure; computed once per render over the whole slate.
- * For each man playing (not Out) with a value: t = (his value - tonight's median) / (tonight's best - the median), clamped 0..1 and eased (t^1.5) so only the high ones light up.
+ * For each man playing (not Out) with a value: t = (his value - tonight's median) / (tonight's best - the median), clamped 0..1 and eased (t^3) so only the night's standouts light up.
  * Returns Map(dk_id -> t) with .median and .best on it (null when no man has a value). Out men and men with no value are not in the map.
  */
 export function valueScale(players) {
@@ -31,7 +31,7 @@ export function valueScale(players) {
   const s = vals.slice().sort((a, b) => a - b), h = s.length >> 1;
   const median = s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2, best = s[s.length - 1];
   m.median = median; m.best = best;
-  for (const [id, v] of ids) m.set(id, best > median ? Math.min(1, Math.max(0, (v - median) / (best - median))) ** 1.5 : 0);
+  for (const [id, v] of ids) m.set(id, best > median ? Math.min(1, Math.max(0, (v - median) / (best - median))) ** 3 : 0); // eased harder (Adam 5:43 PM 12-10: everyone looked enhanced; only the night's real standouts should)
   return m;
 }
 
