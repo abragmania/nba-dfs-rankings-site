@@ -42,7 +42,7 @@ export function starterChip(v, latest, id, pullAt) {
 }
 
 /** The chip's markup. */
-export const starterChipHtml = (chip) => (chip ? `<span class="schip ${chip.state}" title="${esc(chip.title)}">S</span>` : "");
+export const starterChipHtml = (chip) => (chip ? `<span class="schip ${chip.state}" title="${esc(chip.title)}"></span>` : ""); // a dot, no letter (Adam 11:55 AM 12-10): filled green confirmed, hollow ring expected
 
 /** His typed minutes a later role change set aside (typed-aside.js): a small restore button in the undo chip's place; its hover says what happened. Nothing when none is set aside. */
 export const asideChipHtml = (id, mark, off = null) => (mark?.aside ? `<button class="cundo" type="button" data-mrestore="${esc(id)}" title="${esc(off ?? `${mark.aside.words.charAt(0).toUpperCase()}${mark.aside.words.slice(1)}. Click to use it again`)}"${off ? " disabled" : ""}>&#8617;</button>` : "");
