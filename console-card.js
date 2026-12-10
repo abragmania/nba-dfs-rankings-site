@@ -7,6 +7,7 @@ import * as M from "./console-moves.js";
 import { applyDirect } from "./console-applybox.js";
 import { marksOf, newsOwned } from "./console-marks.js";
 import { hashOf } from "./lineup-proposals.js";
+import { recentStarts } from "./board-marks.js";
 import { pickChoices, setPick } from "./console-picks.js";
 import { offWhy } from "./console-tipped.js";
 
@@ -132,7 +133,7 @@ export function cardApi(c, ensure) {
         const S = c.model.ST[code], marks = marksOf(T, S), chart = oursUse(T).ok;
         for (const r of calc(T, S, S.outs).rows) {
           const mine = marks[r.id]?.r?.v === "starter" && !marks[r.id].r.news; // a start the confirmed news set is the news's, not his
-          view[r.id] = { team: code, role: r.role, out: r.out, starterBy: r.role !== "starter" ? null : mine ? "yours" : chart ? "chart" : "twogun", tgStarter: r.p.starter === true, marks: marks[r.id] ?? null };
+          view[r.id] = { team: code, role: r.role, out: r.out, starterBy: r.role !== "starter" ? null : mine ? "yours" : chart ? "chart" : "twogun", tgStarter: r.p.starter === true, marks: marks[r.id] ?? null, recent: recentStarts(T.tier?.men?.[r.id]?.rows) };
         }
       }
       return view;

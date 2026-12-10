@@ -41,8 +41,37 @@ export function starterChip(v, latest, id, pullAt) {
   return { state: "expected", title: `Expected starter, not confirmed: ${why.join("; ") || "the console's five"}` };
 }
 
-/** The chip's markup. */
-export const starterChipHtml = (chip) => (chip ? `<span class="schip ${chip.state}" title="${esc(chip.title)}"></span>` : ""); // a dot, no letter (Adam 11:55 AM 12-10): filled green confirmed, hollow ring expected
+export const RECENT_STARTS_GAMES = 10, RECENT_STARTS_MIN = 5;
+/** His last 10 games played this season (rows: the Console's tier rows [min, started 1|0|null, date]) as { n, started }; n counts games with a start flag. Pure. */
+export function recentStarts(rows) {
+  const last = [...(rows ?? [])].sort((a, b) => (a[2] < b[2] ? -1 : a[2] > b[2] ? 1 : 0)).slice(-RECENT_STARTS_GAMES).filter((r) => r[1] === 1 || r[1] === 0);
+  return { n: last.length, started: last.filter((r) => r[1] === 1).length };
+}
+/** True when he usually starts (at least half of his last 10), false when not, null with fewer than 5 games to go on. */
+export const usuallyStarts = (rec) => (rec && rec.n >= RECENT_STARTS_MIN ? rec.started * 2 >= rec.n : null);
+
+/**
+ * The START / BENCH pill for one man (Adam 3:07 PM 12-10), or null for a man Out tonight. { role: "start" | "bench", state: "confirmed" | "expected", unusual, title }.
+ * A starter: starterChip's own call. A bench man: confirmed when his team's five is confirmed, i.e. every man the console starts for the team is a confirmed starter
+ * (the league's official five confirms alone); else expected. unusual (Adam 3:09 PM 12-10): a START for a man who usually does not start, a BENCH for one who usually does
+ * (v.recent, recentStarts); never with fewer than 5 games. mates: the console's entries for his team's men ([ [id, v] ]).
+ */
+export function roleChip(v, latest, id, pullAt, mates = []) {
+  if (!v || v.out || v.role === "out") return null;
+  const usual = usuallyStarts(v.recent), rec = v.recent && v.recent.n > 0 ? `; started ${v.recent.started} of his last ${v.recent.n}` : "";
+  let chip;
+  if (v.role === "starter") { const c = starterChip(v, latest, id, pullAt); if (!c) return null; chip = { role: "start", ...c, unusual: usual === false }; }
+  else {
+    const five = mates.filter(([, m]) => m && m.team === v.team && m.role === "starter" && !m.out).map(([mid, m]) => starterChip(m, latest, mid, pullAt));
+    const sure = five.length > 0 && five.every((c) => c?.state === "confirmed");
+    chip = sure ? { role: "bench", state: "confirmed", unusual: usual === true, title: `Bench: his team's five is confirmed (${five[0].title.replace(/^Confirmed starter: /, "").replace(/^Starting: /, "")})` }
+      : { role: "bench", state: "expected", unusual: usual === true, title: "Expected bench, his team's five not confirmed yet" };
+  }
+  return chip.unusual ? { ...chip, title: `${chip.title}${rec}${chip.role === "start" ? " (not usually a starter)" : " (usually a starter)"}` } : chip;
+}
+
+/** The pill's markup: START or BENCH, green when confirmed, orange when expected; an arrow inside for an unusual one (up for a start, down for a bench). */
+export const starterChipHtml = (chip) => (chip ? `<span class="schip ${chip.role ?? "start"} ${chip.state}" title="${esc(chip.title)}">${chip.unusual ? (chip.role === "bench" ? "\u25BC " : "\u25B2 ") : ""}${chip.role === "bench" ? "BENCH" : "START"}</span>` : "");
 
 /** His typed minutes a later role change set aside (typed-aside.js): a small restore button in the undo chip's place; its hover says what happened. Nothing when none is set aside. */
 export const asideChipHtml = (id, mark, off = null) => (mark?.aside ? `<button class="cundo" type="button" data-mrestore="${esc(id)}" title="${esc(off ?? `${mark.aside.words.charAt(0).toUpperCase()}${mark.aside.words.slice(1)}. Click to use it again`)}"${off ? " disabled" : ""}>&#8617;</button>` : "");
@@ -113,6 +142,13 @@ export function createBoardMarks({ api, slate, console: cons, toast, pullAt, onC
     const p = byId.get(String(id));
     return p ? newsRuling({ card, tgStatus: null, tgSince: null, viewOut: Boolean(view?.[String(id)]?.out) }) : null;
   };
+  let mateView = null, mateMap = new Map();
+  /** The console's entries for one team, [[id, v]], cached while the view stands (one pass per redraw, not one per row). */
+  const matesOf = (team) => {
+    if (mateView !== view) { mateView = view; mateMap = new Map(); }
+    if (!mateMap.has(team)) mateMap.set(team, Object.entries(view ?? {}).filter(([, m]) => m.team === team));
+    return mateMap.get(team);
+  };
   const teamOf = (id) => view?.[String(id)]?.team ?? null;
   /** The console write behind a typed number: every refusal is said (Adam, 11-07): not on the console, Out there, or the console could not load. Never rejects.
    *  onSlate: the slate the number was made on; "skipped" (counted and said by instant-pins.js) when another slate is on show by the time it is written. */
@@ -148,7 +184,7 @@ export function createBoardMarks({ api, slate, console: cons, toast, pullAt, onC
       const v = view?.[String(id)], inj = ruling(id), nc = statusCards.get(String(id));
       if (!v && !inj && !nc) return null;
       // news: his newest status card whole (label, body, at), for the player panel's News box, shown in full.
-      return { chip: v ? starterChip(v, latest, id, pullAt()) : null, m: v?.marks?.m ?? null, d: v?.marks?.d ?? null, inj, news: nc ? { label: nc.label ?? null, body: nc.body ?? null, at: nc.at ?? null } : null };
+      return { chip: v ? roleChip(v, latest, id, pullAt(), matesOf(v.team)) : null, m: v?.marks?.m ?? null, d: v?.marks?.d ?? null, inj, news: nc ? { label: nc.label ?? null, body: nc.body ?? null, at: nc.at ?? null } : null };
     },
     /** His typed minutes (m) or DK/min (d), from the Min cell's - and +, its box or the DK/m TON box: on his row at once, to the console after the quiet time (instant-pins.js). Resolves true when kept; never rejects. */
     setPin: (id, kind, value) => instant.press(id, kind, value),
