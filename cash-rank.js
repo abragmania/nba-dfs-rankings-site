@@ -7,17 +7,30 @@
 // lineup within 1% of the best lineup's projected total, at most a cap of them (server/lineup/near-optimal.js; the server runs it in the optimizer's worker: lineup/cash-share-route.js). A man's
 // score is the share of those near-optimal lineups he is in; ties by projection. Salary, the cap, the slots and position scarcity are the optimizer's; there is no bust risk, no starter or bench
 // points and no blend (the bust-risk score of 12-07 and the tiers built on it are gone, Adam's word 10:45 AM 12-08).
-// THE LOCK (pickLocks at LOCK_SHARE; Adam 2:11 PM 12-08, issue C-6): a starter tonight (role_tonight "starter") with no minutes limit who is in 90% or more of the near-optimal lineups; at most
+// THE LOCK under the new score (pickScoreLocks; Adam 9:22-9:24 AM 12-11, question C-11: locks follow the new order): a starter tonight with no minutes limit whose new score is the best at one
+// of PG, SG, SF, PF and C (the men who can play there) by LOCK_GAP or more points over the next man there; at most LOCK_MAX, the highest scores first. Under "share" and "compare" the lock is the
+// share's (pickLocks at LOCK_SHARE; Adam 2:11 PM 12-08, issue C-6): a starter tonight (role_tonight "starter") with no minutes limit who is in 90% or more of the near-optimal lineups; at most
 // LOCK_MAX, the highest projections first. The record at lock also keeps, for the report only, the men in EVERY one of them (EVERY_SHARE, the rule before C-6), under the same starter and limit rule and cap.
 import { isNum, outFor } from "./figures.js";
+import { CASH_SCORE, CASH_SCORE_MODES, cashScores } from "./cash-score.js";
 
 export const MIN_MINUTES = 15; // a man projected under this is not a cash play unless the near-optimal lineups use him; the rest are named at the foot (G62)
 export const LOCK_MAX = 4; // Adam 10:45 AM 12-08: at most 4 locks, the highest projections when more qualify
-export const LOCK_SHARE = 0.9; // the live lock rule: in 90% or more of the near-optimal lineups (Adam 2:11 PM 12-08, issue C-6; was every one)
+export const LOCK_SHARE = 0.9; // the share's lock rule: in 90% or more of the near-optimal lineups (Adam 2:11 PM 12-08, issue C-6; was every one)
 export const EVERY_SHARE = 1; // the report-only lock version: in every near-optimal lineup (the rule before issue C-6), so the morning review still sees who was in all of them
-/** The note at the view's foot that says what a Lock is. */
+// question C-11 (12-11): on youdacao's 15 cash nights a 4-point lead gave 22 locks (1.5 a night, none on 2 nights), 14 of them played by him (64%; the new score's top 4 overall: 57%); 3 points gave
+// 27 locks, 52% played; 5 points 21 locks, 67% (the builder's report of 12-11)
+export const LOCK_GAP = 4;
+/** The note at the view's foot that says what a Lock is, by the lock rule in use: the share's (LOCK_WORDS) or the new score's (SCORE_LOCK_WORDS). */
 export const LOCK_WORDS = `Lock: a starter with no minutes limit who is in 90% or more of tonight's near-optimal lineups; at most ${LOCK_MAX}, the highest projections first.`;
 export const NO_LOCK_WORDS = "No locks tonight: no starter without a minutes limit is in 90% or more of tonight's near-optimal lineups.";
+export const SCORE_LOCK_WORDS = `Lock: a starter with no minutes limit whose new score is the best at one of his positions (PG, SG, SF, PF or C) by ${LOCK_GAP} or more points over the next man there; at most ${LOCK_MAX}, the highest scores first.`;
+export const SCORE_NO_LOCK_WORDS = `No locks tonight: no starter without a minutes limit has the best new score at one of his positions by ${LOCK_GAP} or more points.`;
+/** The lock rule a cash score setting uses: "score" under "new" (question C-11), else "share". Pure. */
+export const lockRuleOf = (mode) => (mode === "new" ? "score" : "share");
+/** The lock's words and the no-lock line for a setting. Pure. */
+export const lockWords = (mode) => (lockRuleOf(mode) === "score" ? SCORE_LOCK_WORDS : LOCK_WORDS);
+export const noLockWords = (mode) => (lockRuleOf(mode) === "score" ? SCORE_NO_LOCK_WORDS : NO_LOCK_WORDS);
 
 /** His injury word is Questionable or Doubtful: left out of the ranks and of the near-optimal lineups (61% busts on 22 filed cash nights). */
 export const isQD = (word) => /^(q|questionable|d|doubtful|gtd|game[- ]time)/i.test(String(word ?? "").trim());
@@ -60,6 +73,25 @@ export function pickLocks(rows, n, share = LOCK_SHARE) {
   return { ids: ok.slice(0, LOCK_MAX).map((r) => String(r.p.dk_id)), qualified: ok.length };
 }
 
+const LEAD_POS = ["PG", "SG", "SF", "PF", "C"];
+/**
+ * The new score's locks (question C-11, 12-11): at each of PG, SG, SF, PF and C, the ranked man with the best new score among the men who can play there leads it when his score is LOCK_GAP or
+ * more over the next man's (two or more scored men there; a tie leads nobody); a leader who is lockable is a lock, at most LOCK_MAX, the highest scores first (ties: dk id). rows: cashRanks' rows
+ * with fresh ({ score }). Returns { ids, qualified (lockable leaders before the cap), leaders: [{ id, pos, gap }] (every leader, lockable or not, at his widest lead) }. Pure.
+ */
+export function pickScoreLocks(rows) {
+  const scored = rows.filter((r) => isNum(r.fresh?.score)).sort((a, b) => b.fresh.score - a.fresh.score || String(a.p.dk_id).localeCompare(String(b.p.dk_id)));
+  const lead = new Map();
+  for (const pos of LEAD_POS) {
+    const at = scored.filter((r) => inPos(r.p, pos));
+    if (at.length < 2) continue;
+    const id = String(at[0].p.dk_id), gap = Math.round((at[0].fresh.score - at[1].fresh.score) * 100) / 100;
+    if (gap >= LOCK_GAP && !(lead.get(id)?.gap >= gap)) lead.set(id, { id, pos, gap, r: at[0] });
+  }
+  const leaders = [...lead.values()].sort((a, b) => b.r.fresh.score - a.r.fresh.score || a.id.localeCompare(b.id)), ok = leaders.filter((l) => lockable(l.r.p));
+  return { ids: ok.slice(0, LOCK_MAX).map((l) => l.id), qualified: ok.length, leaders: leaders.map(({ id, pos, gap }) => ({ id, pos, gap })) };
+}
+
 /** "in 37 of 48 near-optimal lineups": a card's corner line. Pure. */
 export const shareWords = (k, n) => `in ${k} of ${n} near-optimal lineup${n === 1 ? "" : "s"}`;
 /** The share as the card's big figure: "77%". Pure. */
@@ -71,30 +103,52 @@ const nearSummary = (near) => (near ? { n: near.lineups ?? 0, best: near.best ??
 /**
  * The ranks: { rows: [{ p, rank, k, score (k / n, the share), seats ([PG, SG, SF, PF, C]: the lineups he sits at each, near.seats; null with none), parts: { role, limit }, lock (the live rule), lockEvery (report only) }] best first, left: [{ id, name, team, why, src }] (named at the foot), under (how many men under
  * MIN_MINUTES), unknownPlay, underMen, unknownMen, outMen (each of those men named: [{ id, name, team, minutes? }], the under-15 men by our minutes, highest first; G62), near (nearSummary: the
- * lineups' count, the best total, the bar, the cap; null before the first answer), locks: { all (the live locks: pickLocks at LOCK_SHARE, 90%+), every (report only: pickLocks at every lineup) } }. A man under MIN_MINUTES whom the near-optimal
+ * lineups' count, the best total, the bar, the cap; null before the first answer), locks: { all (the live locks: pickScoreLocks under "new", with leaders; else pickLocks at LOCK_SHARE, 90%+),
+ * every (report only: pickLocks at every lineup), rule ("score" or "share": lockRuleOf) }; a lock under the score rule has lockLead ({ pos, gap }: the position he leads and by how much),
+ * mode (the cash score setting the answer named: "share", "new" or "compare"; cash-score.js), scoreRead (null under "share"; else cashScores' counts of which projection each ranked man's
+ * new score read) }; under "new" and "compare" each row also has fresh ({ score, parts, from }: cash-score.js) and altRank (his rank in the order not used). A man under MIN_MINUTES whom the near-optimal
  * lineups use is ranked. Every board man is in exactly one of rows, left, underMen, unknownMen and outMen. players: the board's rows (with the what-if layer laid on when it is on); injOf(id) ->
  * word; near: the near-optimal answer for these players (lineup/near-optimal.js nearOptimal: { lineups, counts, best, floor, pct, cap, capped, proven, error }), or null. Pure.
  */
 export function cashRanks(players, { injOf = () => null, near = null } = {}) {
-  const left = [], pool = [], underMen = [], unknownMen = [], outMen = [], counts = near?.counts ?? {};
+  const left = [], pool = [], underMen = [], unknownMen = [], outMen = [], field = [], counts = near?.counts ?? {};
   for (const p of players ?? []) {
     const w = leftWhy(p, injOf(String(p.dk_id))), who = { id: String(p.dk_id), name: p.name, team: p.team };
     if (w?.skip) { outMen.push(who); continue; }
     if (w?.unknown) { unknownMen.push(who); continue; }
-    if (w?.under && !(counts[String(p.dk_id)] > 0)) { underMen.push({ ...who, minutes: isNum(p.minutes) ? p.minutes : null }); continue; }
+    if (w?.under && !(counts[String(p.dk_id)] > 0)) { underMen.push({ ...who, minutes: isNum(p.minutes) ? p.minutes : null }); field.push(p); continue; }
     if (w && !w.under) { left.push({ ...who, why: w.why, src: w.src }); continue; }
-    pool.push(p);
+    pool.push(p); field.push(p);
   }
   const byName = (a, b) => String(a.name).localeCompare(String(b.name));
   underMen.sort((a, b) => (b.minutes ?? -1) - (a.minutes ?? -1) || byName(a, b)); unknownMen.sort(byName); outMen.sort(byName);
   const n = near && !near.error ? near.lineups ?? 0 : 0;
+  const tie = (a, b) => b.p.projection - a.p.projection || String(a.p.dk_id).localeCompare(String(b.p.dk_id)), byShare = (a, b) => (b.score ?? 0) - (a.score ?? 0) || tie(a, b);
   const rows = pool.map((p) => { const k = counts[String(p.dk_id)] ?? 0; return { p, k, score: near ? (n > 0 ? k / n : 0) : null, seats: near?.seats?.[String(p.dk_id)] ?? null, parts: { role: p.role_tonight === "starter" ? "starter" : "bench", limit: Boolean(p.ours?.mr) } }; })
-    .sort((a, b) => (b.score ?? 0) - (a.score ?? 0) || b.p.projection - a.p.projection || String(a.p.dk_id).localeCompare(String(b.p.dk_id)));
-  // issue C-6 (Adam 2:11 PM 12-08): the live locks at LOCK_SHARE (90%); the every-lineup version is kept for the report only
-  const all = pickLocks(rows, n, LOCK_SHARE), every = pickLocks(rows, n, EVERY_SHARE), isLock = new Set(all.ids), isEvery = new Set(every.ids);
-  rows.forEach((r, i) => { r.rank = i + 1; r.lock = isLock.has(String(r.p.dk_id)); r.lockEvery = isEvery.has(String(r.p.dk_id)); });
+    .sort(byShare);
+  // The new cash score (Adam 12-10, board/cash-score.js) by its setting: the server's answer says the mode (lineup/cash-share-route.js cashScoreNow; the public site runs the same route with no
+  // override, so CASH_SCORE); an answer with none, or none yet, takes CASH_SCORE. "new" ranks by it; "compare" keeps the share's order; "share" ranks as before. Under "new" and "compare" each row
+  // carries it (fresh) and its rank in the other order (altRank), for the cards.
+  const mode = CASH_SCORE_MODES.includes(near?.cash_score) ? near.cash_score : CASH_SCORE;
+  let scoreRead = null;
+  if (mode !== "share") {
+    const got = cashScores(field, rows.map((r) => r.p.dk_id), (id) => (near && !near.error && n > 0 ? (counts[id] ?? 0) / n : null));
+    for (const r of rows) r.fresh = got.scores.get(String(r.p.dk_id)) ?? { score: null, parts: null, from: null };
+    const byNew = (a, b) => (b.fresh.score ?? -Infinity) - (a.fresh.score ?? -Infinity) || tie(a, b);
+    const other = [...rows].sort(mode === "new" ? byShare : byNew), at = new Map(other.map((r, i) => [r, i + 1]));
+    if (mode === "new") rows.sort(byNew);
+    for (const r of rows) r.altRank = at.get(r);
+    scoreRead = got.counts;
+  }
+  // the live locks: under "new" the new score's (question C-11, 12-11: a 4-point lead at a position), else the share's at LOCK_SHARE (issue C-6); the every-lineup version is kept for the report only
+  const rule = lockRuleOf(mode), all = rule === "score" ? pickScoreLocks(rows) : pickLocks(rows, n, LOCK_SHARE), every = pickLocks(rows, n, EVERY_SHARE), isLock = new Set(all.ids), isEvery = new Set(every.ids);
+  const leadOf = new Map((all.leaders ?? []).map((l) => [l.id, l]));
+  rows.forEach((r, i) => {
+    r.rank = i + 1; r.lock = isLock.has(String(r.p.dk_id)); r.lockEvery = isEvery.has(String(r.p.dk_id));
+    if (r.lock && leadOf.has(String(r.p.dk_id))) r.lockLead = { pos: leadOf.get(String(r.p.dk_id)).pos, gap: leadOf.get(String(r.p.dk_id)).gap }; // the card's one-line why
+  });
   return { rows, left: left.sort((a, b) => a.why.localeCompare(b.why) || a.name.localeCompare(b.name)), under: underMen.length, unknownPlay: unknownMen.length, underMen, unknownMen, outMen,
-    near: nearSummary(near), locks: { all, every } };
+    near: nearSummary(near), locks: { all, every, rule }, mode, scoreRead };
 }
 
 /** The DraftKings positions a chip takes (G: PG or SG, F: SF or PF, UTIL or ALL: everyone), by his own eligibility. Pure. */

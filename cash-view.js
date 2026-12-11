@@ -52,11 +52,11 @@ export function createCashView({ S, api, toast, colourOf, when, inj, news = () =
     moved = new Set(mark ? res.rows.filter((r) => last.has(r.p.dk_id) && last.get(r.p.dk_id) !== r.rank).map((r) => r.p.dk_id) : []); mark = false;
     last = new Map(res.rows.map((r) => [r.p.dk_id, r.rank]));
     const five = (p) => players.filter((q) => q.team === p.team && q.role_tonight === "starter" && q.dk_id !== p.dk_id && !q.whatif?.out).sort((a, b) => Number(inPos(b, p.positions?.[0])) - Number(inPos(a, p.positions?.[0])));
-    const x = { lock, ex, colourOf, when, inj, wi: layer.changes(), pick, moved, five, n: res.near && !res.near.error ? res.near.n : null, head: headOf(asked.near) };
+    const x = { lock, ex, colourOf, when, inj, wi: layer.changes(), pick, moved, five, n: res.near && !res.near.error ? res.near.n : null, head: headOf(asked.near), mode: res.mode }; // mode: the cash score setting (cash-score.js); the new score shows on the cards only under "new" or "compare"
     const card = (e) => cardHtml(e, cashNotes(e.r.p, ctx, injWord), x), feature = (e) => cardHtml(e, cashNotes(e.r.p, ctx, injWord), { ...x, feat: true });
     const cols = columnsFor(S.tab, open).map(({ pos, open: whole }) => columnHtml(pos, place.columns[pos], { keep: (e) => keep.has(e.r.p.dk_id), open: whole, card })).join("");
     const locks = res.rows.filter((r) => r.lock && keep.has(r.p.dk_id)).map((r) => place.placeOf.get(r.p.dk_id)).filter(Boolean); // the Locks strip (Adam 3:56 PM 12-07), best first
-    el.innerHTML = `${satHtml(players.filter((p) => p.whatif?.out))}${locksStripHtml(locks, feature, { any: res.rows.some((r) => r.lock) || !res.near || Boolean(res.near.error) })}<div class="cv-cols" style="--cvn:${columnsFor(S.tab, open).length}">${cols}</div>`
+    el.innerHTML = `${satHtml(players.filter((p) => p.whatif?.out))}${locksStripHtml(locks, feature, { any: res.rows.some((r) => r.lock) || !res.near || Boolean(res.near.error), mode: res.mode })}<div class="cv-cols" style="--cvn:${columnsFor(S.tab, open).length}">${cols}</div>`
       + footHtml(res, { problems: layer.problems(), report: S.slate.nba_report ?? null, news: news(), site: Boolean(globalThis.nbadfsSitePull), unplaced: place.unplaced.length, shareError: asked.error, noHead: asked.near ? res.rows.filter((r) => !x.head(r.p)).length : 0 });
   }
   /** The Player list's column width at its every draw, in rem (G71), held while the ranks show so the optimizer never moves. */

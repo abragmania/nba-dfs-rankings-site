@@ -10,6 +10,7 @@ import { columnSplit, fitTeam, capOf, belowIn, MINUTES_CAP, TEAM_MINUTES, GAME_M
 import { benchPlusBy } from "./bench-plus-rule.js";
 import { gapNotes, BOARD_MEMBERS } from "./predictor-foot.js";
 import { closeOf, personalCap } from "./close-minutes.js"; // close-game minutes (Adam 2:11-2:30 PM 12-10): the input rides on the predictor's (pred.close) only when its setting is on
+import { rampOf } from "./return-ramp.js"; // the return ramp (Adam 10:00 PM 12-10): the input rides on the predictor's (pred.ramp) only when its setting is on
 import { starterOf } from "./starter-figure.js"; // the starter figure (question M-15, Adam 7:50 PM 12-10): the input rides on the predictor's (pred.starter) only when its setting is on
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
@@ -83,7 +84,8 @@ export function runPredictor(pred, { playing, five, places, outKeyOf, marks = {}
   const force = new Map(Object.entries(marks).filter(([, r]) => r === "bench_plus" || r === "bench").map(([id, r]) => [id, r === "bench_plus" ? "bp" : "b"]));
   const closeRead = closeOf(pred.close ?? null); // null with the setting off (no pred.close): the flat 36, as before
   const starterRead = starterOf(pred.starter ?? null); // null with the setting off (no pred.starter): the plain mean of all his starts and the fit, as before
-  const res = predictTeamMinutes(profile, { men: pred.men.map((m) => ({ key: m.key, id: m.id })), five: [...five], out, pos: new Map(pred.pos ?? []), chart: chartFromJson(pred.chart ?? null), outSplit, forceRole: force, close: closeRead, starter: starterRead });
+  const rampRead = rampOf(pred.ramp ?? null); // null with the setting off (no pred.ramp): no return ramp, as before
+  const res = predictTeamMinutes(profile, { men: pred.men.map((m) => ({ key: m.key, id: m.id })), five: [...five], out, pos: new Map(pred.pos ?? []), chart: chartFromJson(pred.chart ?? null), outSplit, forceRole: force, close: closeRead, starter: starterRead, ramp: rampRead });
   afterFiveCut(split, res.notes.outShares, res.notes.outFive);
   const close = closeRead ? { read: closeRead, input: pred.close, idOf: new Map(pred.men.map((m) => [m.key, m.id])), full: res.notes.close?.full ?? true, pulled: (res.notes.close?.pulled ?? []).filter((k) => on.has(k)) } : null;
   const byId = new Map(), why = new Map(), known = new Set(), carried = new Map();
@@ -94,7 +96,8 @@ export function runPredictor(pred, { playing, five, places, outKeyOf, marks = {}
     if (pm?.carried) carried.set(m.key, { team: pm.carried, games: pm.games ?? null }); // R25 (Adam 1:17 PM 12-05): his figure is from his games for another team this season, flagged (startOf)
   }
   const starter = starterRead ? { parts: [...starterRead.parts], ...res.notes.starter, moved: (res.notes.starter?.moved ?? []).filter((k) => on.has(k)) } : null; // the starter figure, only when on (M-15)
-  return { byId, why, known, carried, split, unplaced, empty: !(profile.games > 0), gaps: runGaps(pred, res.notes, on, five, nameOf), close, starter }; // empty: no box-score game of this team's yet
+  const ramp = rampRead ? new Map([...(res.notes.ramp ?? [])].filter(([k]) => on.has(k))) : null; // the return ramp, only when on: key -> { missed, k, share, from, to }
+  return { byId, why, known, carried, split, unplaced, empty: !(profile.games > 0), gaps: runGaps(pred, res.notes, on, five, nameOf), close, starter, ramp }; // empty: no box-score game of this team's yet
 }
 
 /** Rule 3's recorded split (the why lines and the team's notes) set to what each man is given after the five's cut (Adam 12:18 PM 12-07, his yes to question Q76; Adam 8:58 AM 12-09, issue M-5:
@@ -166,7 +169,10 @@ export function minutesPlan({ men, rowsOf, five, pred, places = null, outKeyOf =
     starts.set(m.id, { m, tier, s, mr, cap: capOf({ starterMean: tier === "starter" ? starterMean(rows.get(m.id)) : null, restriction: mr?.cap, limit: s.limit, personal }), personal });
   }
   const hardOf = (x) => Math.min(isNum(x.mr?.cap) ? x.mr.cap : Infinity, isNum(x.s.limit) ? x.s.limit : Infinity); // a restriction or his cap override: never raised to 48 (R23)
-  const F = fitTeam([...starts.values()].map((x) => ({ id: x.m.id, v: x.s.v, cap: x.cap, starter: x.tier === "starter", ...(Number.isFinite(hardOf(x)) ? { hard: hardOf(x) } : {}) })), TEAM_MINUTES);
+  // the return ramp (return-ramp.js): a man on it is held at his ramp figure in this fit too, never raised past it; a lower restriction or cap override keeps the lower figure (Adam 10:00 PM 12-10)
+  const rampHold = (x) => (x.s.source === "predictor" && isNum(P.ramp?.get(x.m.id)?.to) ? P.ramp.get(x.m.id).to : Infinity);
+  const hardAll = (x) => Math.min(hardOf(x), rampHold(x));
+  const F = fitTeam([...starts.values()].map((x) => ({ id: x.m.id, v: x.s.v, cap: Math.min(x.cap, rampHold(x)), starter: x.tier === "starter", ...(Number.isFinite(hardAll(x)) ? { hard: hardAll(x) } : {}) })), TEAM_MINUTES);
   const colOf = new Map();
   const addCol = (id, x) => colOf.set(id, [...(colOf.get(id) ?? []), x]);
   for (const sp of P.split ?? []) {
@@ -232,6 +238,7 @@ function planNotes(P, F, starts, nameOf) {
   if (F.raised) notes.push(`The caps could not hold 240, so they rose to 48 for this team: ${[...starts.values()].filter((x) => (F.fit.get(x.m.id) ?? 0) > x.cap + 0.05).map((x) => `${x.m.name} ${r1(F.fit.get(x.m.id))}`).join(", ")}`);
   if (F.short >= 0.05) notes.push(`This team is short of 240 by ${r1(F.short)}: nobody can take more under the caps`);
   if (P.close) notes.push(closeNote(P.close, starts, nameOf));
+  if (P.ramp?.size) notes.push(`Return ramp (Adam 10:00 PM 12-10): ${[...P.ramp].map(([k, h]) => `${nameOf(k)} back from ${h.missed} games out, game ${h.k}, ${Math.round(h.share * 100)}% of his usual (${r1(h.from)} to ${r1(h.to)})`).join("; ")}; the minutes he gives up go to his teammates in the fit to 240`);
   if (P.starter) notes.push(`Starter figure (setting ${P.starter.parts.join(", ")}; question M-15): ${P.starter.full ? "a full-strength night" : "a regular is Out"}; figure moved for ${P.starter.moved.map(nameOf).join(", ") || "nobody"}${P.starter.held >= 0.05 ? `; ${r1(P.starter.held)} minutes the fit would have added to the five went to the bench rotation` : ""}`);
   return notes;
 }

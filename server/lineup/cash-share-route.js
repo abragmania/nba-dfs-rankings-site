@@ -14,6 +14,10 @@ import { layeredForBuild } from "../slate/whatif-temp.js";
 import { runInWorker } from "./build-run.js";
 import { refuseCrossSiteRead } from "../lib/origin.js";
 import { personIndex, personIds, serveHead, refreshPlayerList, HEAD_URL } from "./cash-heads.js";
+import { CASH_SCORE, CASH_SCORE_MODES } from "../../cash-score.js";
+
+/** The cash score setting the answer carries (Adam 12-10, board/cash-score.js): CASH_SCORE, or the server's NBADFS_CASH_SCORE when it names a mode ("share", "new", "compare"). Pure of disk. */
+export const cashScoreNow = (env = process.env) => (CASH_SCORE_MODES.includes(env.NBADFS_CASH_SCORE) ? env.NBADFS_CASH_SCORE : CASH_SCORE);
 
 /** The longest one share run may take before it is stopped and said (a main slate measured about 0.1 s; a safety net, not a target). */
 export const SHARE_CEILING_MS = 60_000;
@@ -59,12 +63,12 @@ export async function handleCashShare(req, res, slate, opts) {
   const ids = leave.ids.filter((id) => onBoard.has(id)), notOnBoard = leave.ids.length - ids.length; // a man the page left out who is no longer on the board: counted, never an error (G62)
   refreshPlayerList(); // the NBA's player list for the headshot ids, read again at most once a day, never waited on (cash-heads.js)
   const key = `${slate}|${shareKey(players, ids)}`, slot = (opts.shareRun ??= { cache: new Map(), runs: new Map() });
-  if (slot.cache.has(key)) return send(res, 200, { ...slot.cache.get(key), cached: true });
+  if (slot.cache.has(key)) return send(res, 200, { ...slot.cache.get(key), cash_score: cashScoreNow(), cached: true });
   const extra = { left_out: ids.length, left_not_on_board: notOnBoard, whatif_line: wi.line ?? null };
   const out = await shareRun(slot, key, { players, ids, prio: body.at_lock === true, slate, extra }, opts);
   if (out.cancelled) return res.writableFinished || res.destroyed ? undefined : fail(res, 409, "SUPERSEDED", "A newer board's near-optimal lineups are being worked out.");
   if (out.error) return fail(res, 500, "SHARE_FAILED", `The near-optimal lineups could not be worked out: ${out.error}.`);
-  return send(res, 200, out.answer);
+  return send(res, 200, { ...out.answer, cash_score: cashScoreNow() });
 }
 
 /** How many answers the slot keeps, by key (the page's board and the lock-time read never push each other out). */

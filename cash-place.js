@@ -20,14 +20,16 @@ export function seatColumn(p, seats, cols = COLUMNS) {
 }
 
 /**
- * rows: cashRanks' rows (rank, score, lock, seats). Returns { columns: { PG: [{ r, pos, lockNo (or null), posNo }] locks first }, unplaced: [rows], placeOf: Map dk_id -> its entry }. Pure.
+ * rows: cashRanks' rows (rank, score, lock, seats, lockLead: a new score lock's { pos, gap }, placed at pos). Returns { columns: { PG: [{ r, pos, lockNo (or null), posNo }] locks first }, unplaced: [rows], placeOf: Map dk_id -> its entry }. Pure.
  */
 export function placeByPosition(rows, { columns = COLUMNS } = {}) {
   const cols = Object.fromEntries(columns.map((k) => [k, []])), unplaced = [];
   const elig = (p) => columns.filter((k) => Array.isArray(p.positions) && p.positions.includes(k));
   const pick = (r, count) => seatColumn(r.p, r.seats, elig(r.p)) ?? elig(r.p).sort((a, b) => count(a) - count(b) || r.p.positions.indexOf(a) - r.p.positions.indexOf(b))[0] ?? null;
   const locks = rows.filter((r) => r.lock).sort((a, b) => elig(a.p).length - elig(b.p).length || a.rank - b.rank);
-  for (const r of locks) { const k = pick(r, (c) => cols[c].length); if (k) cols[k].push(r); else unplaced.push(r); } // only locks are placed yet, so a column's length is its locks
+  // a new score lock (question C-11, cash-rank.js pickScoreLocks) sits at the position he leads (r.lockLead.pos), never where the lineups seat him most (code review 12-11); share locks keep the seats rule
+  const lead = (r) => (r.lockLead && elig(r.p).includes(r.lockLead.pos) ? r.lockLead.pos : null);
+  for (const r of locks) { const k = lead(r) ?? pick(r, (c) => cols[c].length); if (k) cols[k].push(r); else unplaced.push(r); } // only locks are placed yet, so a column's length is its locks
   for (const r of rows.filter((x) => !x.lock)) { const k = pick(r, (c) => cols[c].filter((x) => !x.lock).length); if (k) cols[k].push(r); else unplaced.push(r); }
   const lockNo = new Map(rows.filter((r) => r.lock).map((r, i) => [r.p.dk_id, i + 1])); // rows are best first, so L1 is the best lock overall
   const out = {}, placeOf = new Map();
