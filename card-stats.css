@@ -30,7 +30,8 @@
 .card .pbot .ue{border-top:0;padding-top:0}
 .card .pbot .ue-tbl td{padding-top:0.0625rem;padding-bottom:0.0625rem}
 /* collapsible sections */
-.card .cfig{display:flex;flex-direction:column;gap:0.375rem}
+.card .cfig{display:flex;flex-direction:column;align-items:flex-start;gap:0.375rem}
+.card .cfd{width:max-content;min-width:14rem;max-width:min(34rem,100%)} /* each section takes only the width its columns need, label, figures and TwoGun side by side (Adam 6:41 PM 12-10) */
 .card .cfd{border-bottom:1px solid var(--ln)}
 .card .cfd>summary{display:flex;align-items:center;gap:0.625rem;cursor:pointer;list-style:none;padding:0.1875rem 0;user-select:none}
 .card .cfd>summary::-webkit-details-marker{display:none}
@@ -48,13 +49,16 @@
 .card .cfd[open]>summary .cfs{display:none}
 .card .cfcols{display:none;margin-left:auto;gap:0;font-size:0.625rem;font-weight:700;color:var(--dim)}
 .card .cfd[open]>summary .cfcols{display:flex}
-.card .cfcols b{width:7rem;text-align:right;padding-right:0.5rem}
-.card .cfcols b.t{width:5.5rem;color:var(--bl)}
-.card .cf-tbl{width:100%;border-collapse:collapse;table-layout:fixed;font-size:0.75rem;font-variant-numeric:tabular-nums;margin-bottom:0.25rem}
-.card .cf-tbl col:nth-child(2){width:7rem}.card .cf-tbl col:nth-child(3){width:5.5rem}
+.card .cfcols b{width:4rem;text-align:right;padding-right:0.5rem}
+.card .cfcols b.t{width:4rem;color:var(--bl)}
+.card .cf-tbl{width:100%;border-collapse:collapse;font-size:0.75rem;font-variant-numeric:tabular-nums;margin-bottom:0.25rem}
+.card .cf-tbl col:nth-child(2){width:4rem}.card .cf-tbl col:nth-child(3){width:4rem}
 .card .cf-tbl th,.card .cf-tbl td{height:auto;text-align:right;white-space:nowrap}
 .card .cf-tbl td{position:relative;padding:0.125rem 0.5rem;color:var(--tx);font-weight:700;vertical-align:middle}
-.card .cf-tbl td:first-child{text-align:left;color:var(--mu);font-weight:400;padding-left:1.25rem;white-space:normal}
+.card .cf-tbl td:first-child{text-align:left;color:var(--mu);font-weight:400;padding-left:1.25rem;white-space:normal;max-width:16rem}
+.card .cf-tbl .cfug{color:var(--tx);font-weight:800;font-size:0.8125rem;margin-left:0.125rem}
+.card .cf-tbl .cfout{display:block;font-size:0.625rem;color:var(--dim);font-weight:400}
+.card .cf-tbl td i.cfdd{color:var(--dim);font-size:0.5625rem;font-weight:400}
 .card .cf-tbl .t{background:color-mix(in srgb,var(--bl) 7%,var(--p));color:color-mix(in srgb,var(--bl) 70%,var(--mu));font-weight:600}
 .card .cf-tbl small.cfk{color:var(--dim);font-size:0.625rem;font-weight:400;margin-right:0.25rem}
 .card .cf-tbl tr.csum td{border-top:1px solid var(--ln);font-weight:800;padding-top:0.1875rem}
@@ -67,6 +71,7 @@
 .card .cf-tbl i.gapw{color:var(--am)}
 .card .cf-tbl tr.cfx td{padding:0 0 0.125rem 1.25rem;white-space:normal;text-align:left;background:none}
 .card .cf-tbl tr.cfx td.t{background:color-mix(in srgb,var(--bl) 7%,var(--p))} /* the TwoGun column stays one unbroken band */
+.card .cfx .oxc{contain:inline-size} /* the chips wrap inside the columns' width, never widen the table */
 .card .cflim{display:inline-flex;align-items:center;gap:0.25rem}
 .card .cflim i{color:var(--dim);font-size:0.75rem;margin:0}
 .card .cflim .limb{width:2.75rem;height:1.375rem}

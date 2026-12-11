@@ -182,9 +182,10 @@ body.light .top .lswnav button.on{color:#fff}
 #lineups .crow.lead .sl{font-size:0.6563rem;padding:0.0625rem 0}
 /* The game stamp (card-row.js gameStampHtml, Adam 11-18): the opponent and the tip, right-aligned in the name cell before the swap icon. It takes
    the salary's own face and colour (board.css .ss: Space Grotesk, --mu), so it reads with the salary and own %. A started game's time is dimmed. */
-#lineups .crow.lead .gmx{margin-left:auto;flex-shrink:0;font-family:"Space Grotesk",sans-serif;font-size:0.6875rem;font-weight:600;color:var(--mu);white-space:nowrap}
+#lineups .crow.lead .gmx{order:9;margin-left:0.25rem;width:4.6rem;text-align:right;flex-shrink:0;font-family:"Space Grotesk",sans-serif;font-size:0.6875rem;font-weight:600;color:var(--mu);white-space:nowrap}
 #lineups .crow.lead .gmx .gst{opacity:.6}
-#lineups .crow .corr{margin-left:auto}
+#lineups .crow .corr{order:7;margin-left:0.25rem}
+#lineups .crow.lead .rdot{order:8;margin-left:auto} /* one aligned dot column: the name cell flexes, the dot sits at a fixed spot before the game stamp (Adam 6:38 PM 12-10) */
 #lineups .crow .corr{flex-shrink:0;font-size:0.5625rem;font-weight:800;letter-spacing:0.0313rem;padding:0.0625rem 0.25rem;background:var(--cc);color:#000;line-height:1.2}
 #lineups .crow .sv{display:none} /* the card row's Value is for the phone and iPad (phone.css); the desktop card keeps its seven columns (Adam 2:13 PM 12-04) */
 #lineups .crow .so{font-size:0.7188rem}

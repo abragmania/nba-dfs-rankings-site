@@ -129,16 +129,34 @@ export function oppChipsHtml(p) {
 
 /** The one usage row's label (Adam 3:49 PM 12-10): "Usage 20.1% → 20.6% · 6 out (Cunningham, Duren +4)": his season USG% (usg, p.usage), tonight's (season x the step's team factor), then who is out (last names, the first two,
  *  the rest counted). With no season USG% the factor alone: "Usage x1.027". Pure. */
-export function usageLabel(x, usg = null) {
+export function usageLabel(x, usg = null, big = null) {
   if (x.state !== "on") return "Usage";
+  const { fig, who } = usageParts(x, usg, big);
+  return ["Usage" + (fig ? ` ${fig}` : ""), who].filter(Boolean).join(" · ");
+}
+/** Which outs get named (Adam 6:41 PM 12-10: men who mean nothing to the team crowded the figures): only a MAJOR or KEY out man (console-impact.js outImpact tier 1-2). The row carries the outs as names
+ *  only, no impact figures, so the stand-in is the out man's board row: usual minutes (else tonight's) of 20 or more; a man with no board row to look at is not named and stays in the "+N" count (G62). */
+export const BIG_OUT_MIN = 20;
+export function bigOutOf(rows) {
+  const by = new Map((rows ?? []).filter((r) => r?.name).map((r) => [String(r.name).trim().toLowerCase(), r]));
+  return (name) => { const r = by.get(String(name).trim().toLowerCase()), m = typeof r?.min_usual === "number" ? r.min_usual : r?.minutes; return typeof m === "number" && m >= BIG_OUT_MIN; };
+}
+/** The usage row's parts: { fig: "14.8% → 14.7%" (or "x1.027", or ""), who: "3 out" | "6 out: Cunningham +5" | "nobody out" | "" }. Names only for the outs big(name) says matter, at most 3. */
+export function usageParts(x, usg = null, big = null) {
   const fig = typeof usg === "number" && typeof x.factor === "number" ? `${usg.toFixed(1)}% → ${(usg * x.factor).toFixed(1)}%` : typeof x.factor === "number" ? `x${x.factor.toFixed(3)}` : "";
   const outs = x.outs ?? [], last = (n) => String(n).trim().split(/\s+/).slice(1).join(" ") || String(n);
-  const who = !Array.isArray(x.outs) ? "" : !outs.length ? "nobody out" : `${outs.length} out (${outs.slice(0, 2).map(last).join(", ")}${outs.length > 2 ? ` +${outs.length - 2}` : ""})`;
-  return ["Usage" + (fig ? ` ${fig}` : ""), who].filter(Boolean).join(" · ");
+  const named = big ? outs.filter(big).slice(0, 3) : [], rest = outs.length - named.length;
+  return { fig, who: !Array.isArray(x.outs) ? "" : !outs.length ? "nobody out" : `${outs.length} out${named.length ? `: ${named.map(last).join(", ")}${rest ? ` +${rest}` : ""}` : ""}` };
+}
+/** The same as html for the card (Adam 6:41 PM 12-10): the two figures bold and bright, the out list small and dim under them. */
+export function usageLabelHtml(x, usg = null, big = null) {
+  if (x.state !== "on") return "Usage";
+  const { fig, who } = usageParts(x, usg, big);
+  return `Usage${fig ? ` <b class="cfug">${esc(fig)}</b>` : ""}${who ? `<span class="cfout">${esc(who)}</span>` : ""}`;
 }
 
 /** The card's DK/min build rows (card-figures.js): base, opponent net with its factor list as a note, pace, usage boost, the bonus, the third-year step, then the sum. */
-export function buildRows(p, dash) {
+export function buildRows(p, dash, big = null) {
   const e = effectsOf(p);
   if (!e) return [{ label: "DK/min build", ours: dash(noEffects(p)) }];
   const s = oppShown(e), other = otherShown(e), by = Object.fromEntries(other.map((x) => [x.key, x]));
@@ -149,7 +167,7 @@ export function buildRows(p, dash) {
   return [
     { label: "Base rate", note: "his own numbers, before tonight's steps", ours: (thou(e.season) / 1000).toFixed(3) },
     { label: `Opponent${p.opponent ? ` (${p.opponent})` : ""}, net`, note: `factors: ${factors}`, ours: net },
-    ...["pace", "usage", "bonus", "adjust"].filter((k) => by[k]).map((k) => ({ label: k === "usage" ? usageLabel(by[k], p.usage) : { pace: "Pace", bonus: "Double-double bonus", adjust: "Third-year step" }[k], note: k === "usage" ? `${by[k].why}${typeof p.usage === "number" ? "" : `; no season USG% to show: ${p.usage_note ?? "no usage rate from the server"}`}` : "", ours: fig(by[k]) })),
+    ...["pace", "usage", "bonus", "adjust"].filter((k) => by[k]).map((k) => ({ key: k, label: k === "usage" ? usageLabel(by[k], p.usage, big) : { pace: "Pace", bonus: "Double-double bonus", adjust: "Third-year step" }[k], labelHtml: k === "usage" ? usageLabelHtml(by[k], p.usage, big) : "", note: k === "usage" ? `${by[k].why}${typeof p.usage === "number" ? "" : `; no season USG% to show: ${p.usage_note ?? "no usage rate from the server"}`}` : "", ours: fig(by[k]) })),
     { label: "= Our DK/min", note: "the steps above added up, as shown", ours: `<b>${(sum / 1000).toFixed(3)}</b>`, cls: "csum" },
   ];
 }

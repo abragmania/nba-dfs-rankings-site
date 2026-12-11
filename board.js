@@ -101,7 +101,7 @@ async function allSettled({ check = false } = {}) {
 // Out list has none and stays as he was opened).
 const card = initCard({ root: document.body, dash, colourOf, picks: () => shown(),
   figs: () => ({ source: figureSource(S.slate), asOf: when(topStamps(S.slate).board) }),
-  current: (p) => BId().get(p.dk_id) ?? p, marks: (id) => boardMarks.of(id), newsState: () => boardMarks.newsState(), onDock: () => { fixTableWidth(); stickyHeights(); }, roles: cardRoles({ api: () => scenarioConsole, slate: () => S.name, toast }), limits: () => panel.limits(), around: (draw) => editors.around(draw) });
+  current: (p) => BId().get(p.dk_id) ?? p, marks: (id) => boardMarks.of(id), newsState: () => boardMarks.newsState(), onDock: () => { fixTableWidth(); stickyHeights(); }, roles: cardRoles({ api: () => scenarioConsole, slate: () => S.name, toast }), limits: () => panel.limits(), rows: () => B(), around: (draw) => editors.around(draw) });
 new MutationObserver(() => { if (document.body.classList.contains("lsw-on")) card.close(); }).observe(document.body, { attributes: true, attributeFilter: ["class"] }); // Late swap lists entries, not names: the panel is for the Player list and the Console, so it closes when that screen opens
 createOptStrip({ el: $("optstrip"), opt: $("opt"), onWorking: () => card.close() }); // the compact optimizer row over the table while the player panel is open (opt-strip.js)
 // The optimizer panel (panel.js).

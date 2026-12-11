@@ -127,7 +127,7 @@ export function setBadge(root, p, inj) {
  *  figs: {source, asOf} (the source line at the foot), usage (card-usage.js state; default idle), ui (its tab choice), roleSlot (draw the role block's slot),
  *  inj (the news ruling for his badge), news (his newest status card, shown whole in the News box), limits (dk_id -> his Min % and Max % in the mode in force) }.
  *  A man off the slate's player pool (the Out list: no dk_id) has no Lock or Exclude. */
-export function cardHtml(p, log, { dash, colourOf, picks, figs = null, usage = { state: "idle" }, ui = { tab: "career", by: null }, roleSlot = false, inj = null, news = null, newsState = null, limits = {}, chip = null, open = SEC_DEFAULT }) {
+export function cardHtml(p, log, { dash, colourOf, picks, figs = null, usage = { state: "idle" }, ui = { tab: "career", by: null }, roleSlot = false, inj = null, news = null, newsState = null, limits = {}, chip = null, open = SEC_DEFAULT, mates = null }) {
   const pct = (v, why) => (typeof v === "number" ? v.toFixed(1) + "%" : dash(why));
   const salVal = [typeof p.salary === "number" ? money(p.salary) : p.salary_text ?? null, typeof p.value === "number" ? `Value ${p.value.toFixed(2)}` : null].filter(Boolean).join(" · "); // the header's salary and value (mock-up card, Adam 3:21 PM 12-09)
   const header = () => {
@@ -159,7 +159,7 @@ export function cardHtml(p, log, { dash, colourOf, picks, figs = null, usage = {
   // collapsible sections, news, the last 10, the game log, and the seasons table beside the efficiency charts at the bottom.
   const strip = `<div class="cstrip">${roleSlot ? `<div class="crole" data-crole></div>` : ""}<div class="cinfo">${stripInfoHtml(p, { dash, log, chip, inj })}</div></div>`;
   const u = usageHtml(p, usage, ui, { dash }), cut = Math.max(0, u.indexOf('<div class="ue">')); // the seasons table is the part before the chart's own box
-  return header() + strip + `<div class="pbody">${cardFiguresHtml(p, { dash, limits, open })}${newsHtml(p, news, dash, newsState)}${lastTen()}<div class="pbot"><div class="pbs">${u.slice(0, cut)}</div><div class="pbc">${u.slice(cut)}</div></div>${cardSourceHtml(p, figs, dash)}</div>`;
+  return header() + strip + `<div class="pbody">${cardFiguresHtml(p, { dash, limits, open, mates })}${newsHtml(p, news, dash, newsState)}${lastTen()}<div class="pbot"><div class="pbs">${u.slice(0, cut)}</div><div class="pbc">${u.slice(cut)}</div></div>${cardSourceHtml(p, figs, dash)}</div>`;
 }
 
 const fetchLogHttp = async (p, signal) => {
@@ -179,7 +179,7 @@ export function escapeCloses({ key, defaultPrevented = false, confirmOpen = fals
  *  marks(id) -> the board's marks for him ({ inj, news }), onDock(open) -> called after the panel opens or closes (the page beside it changes width),
  *  limits() -> the Min % and Max % of the mode in force (its boxes are in the figures table), around(draw) -> runs a redraw with an open number box lifted out and put back (cell-editor.js) }.
  *  Open: body gets "card-docked" and board.css makes room for the panel on the right; the page stays live and scrolls on its own. */
-export function initCard({ root, dash, colourOf, picks, figs = () => null, current = (p) => p, roles = null, marks = () => null, newsState = () => null, onDock = () => {}, limits = () => ({}), around = (draw) => draw() }) {
+export function initCard({ root, dash, colourOf, picks, figs = () => null, current = (p) => p, roles = null, marks = () => null, newsState = () => null, onDock = () => {}, limits = () => ({}), rows = () => null, around = (draw) => draw() }) {
   const el = document.createElement("aside");
   el.className = "card";
   el.id = "card";
@@ -222,7 +222,7 @@ export function initCard({ root, dash, colourOf, picks, figs = () => null, curre
     shown = who;
     mark(p);
     const m = p ? marks(p.dk_id) : null;
-    around(() => { el.innerHTML = p ? cardHtml(p, state.log, { dash, colourOf, picks: picks(), figs: figs(), usage: usage.usage, ui: usage.ui, roleSlot: Boolean(roles), inj: m?.inj ?? null, news: m?.news ?? null, chip: m?.chip ?? null, open: readSecOpen(localStorage), newsState: newsState(), limits: limits() }) : ""; }); // a Min % or Max % box open in the card stays open across the redraw
+    around(() => { el.innerHTML = p ? cardHtml(p, state.log, { dash, colourOf, picks: picks(), figs: figs(), usage: usage.usage, ui: usage.ui, roleSlot: Boolean(roles), inj: m?.inj ?? null, news: m?.news ?? null, chip: m?.chip ?? null, open: readSecOpen(localStorage), newsState: newsState(), limits: limits(), mates: rows() }) : ""; }); // a Min % or Max % box open in the card stays open across the redraw
     if (p && roles) roles(p, el.querySelector("[data-crole]"));
     if (p && same) {
       const body = el.querySelector(".pbody");

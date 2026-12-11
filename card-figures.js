@@ -8,7 +8,7 @@ import { minGapOf, gapTitle, minChg, dkTonight, noTonight } from "./player-table
 import { tgMin } from "./lineup-proposals.js";
 import { isNum, valuePer1k } from "./figures.js";
 import { sgn, dcls } from "./console-model.js";
-import { buildRows, effectsOf, oppChipsHtml, dkText, stepPcts, shade, pctText } from "./opp-view.js";
+import { buildRows, bigOutOf, effectsOf, oppChipsHtml, dkText, stepPcts, shade, pctText } from "./opp-view.js";
 import { limitBoxHtml } from "./row-limits.js";
 
 /** TwoGun's own projection: its tg_projection, or the board's projection when TwoGun's is the figure on show (never his typed number as TwoGun's). */
@@ -43,7 +43,7 @@ const section = (key, name, figs, rows, open, whose = "Ours") => `<details class
 /** A summary figure: label and bold value (value is html). */
 const fg = (label, v, cls = "") => `<span class="cff${cls ? ` ${cls}` : ""}">${label ? `<i>${label}</i> ` : ""}<b>${v}</b></span>`;
 /** One figure row: label (its explanation is the hover title, never a line under it), ours, TwoGun's (html, already escaped or the dash). mark: html after the label (a gap mark, tonight's move). */
-const row = ({ label, note = "", mark = "", ours, tg = "", cls = "", span = false }) => `<tr${cls ? ` class="${cls}"` : ""}><td${note ? ` title="${esc(note)}"` : ""}>${esc(label)}${mark}</td>${span ? `<td colspan="2">${ours}</td>` : `<td>${ours}</td><td class="t">${tg}</td>`}</tr>`; // span: the cell runs under both number columns (the exposure boxes, VQA 12-10)
+const row = ({ label, labelHtml = "", note = "", mark = "", ours, tg = "", cls = "", span = false }) => `<tr${cls ? ` class="${cls}"` : ""}><td${note ? ` title="${esc(note)}"` : ""}>${labelHtml || esc(label)}${mark}</td>${span ? `<td colspan="2">${ours}</td>` : `<td>${ours}</td><td class="t">${tg}</td>`}</tr>`; // span: the cell runs under both number columns (the exposure boxes, VQA 12-10)
 
 /** The Minutes section: tonight's (ours and TwoGun's, with the gap mark; how our minutes were set on hover) and usual minutes with tonight's move from them beside the label. */
 function minutesRows(p, num, off) {
@@ -58,9 +58,11 @@ function minutesRows(p, num, off) {
 }
 
 /** The DK per minute section: the season's, the build (base rate, opponent net with its stat chips, pace, usage with who is out, ...) and tonight's total (ours: the board's projection over its minutes, or the build's sum; TwoGun's: his projection over his minutes). */
-function rateRows(p, num, off, dash) {
+function rateRows(p, num, off, dash, big) {
   const e = effectsOf(p), ton = dkTonight(p), tg = tgRate(p), tag = p.dk_per_min_tag ? `<sup title="${p.dk_per_min_tag === "LY" ? "last season's figure" : `${esc(p.dk_per_min_tag)} sample`}">${esc(p.dk_per_min_tag)}</sup>` : "";
-  const build = buildRows(p, dash), sum = e ? build.find((r) => r.cls === "csum") : null, steps = e ? build.filter((r) => r.cls !== "csum") : build;
+  // The double-double bonus takes no row of its own (Adam 6:42 PM 12-10): a tiny dim note on the Tonight row, and in its hover; the other rows plus the note add up to Tonight.
+  const dd = e?.bonus?.state === "on" ? dkText(Math.round(e.bonus.dk * 1000)) : null;
+  const build = buildRows(p, dash, big).filter((r) => r.key !== "bonus"), sum = e ? build.find((r) => r.cls === "csum") : null, steps = e ? build.filter((r) => r.cls !== "csum") : build;
   const sumNum = sum ? Number(String(sum.ours).replace(/<[^>]*>/g, "")) : null;
   const typed = e && ton !== null && Math.abs(ton - e.total) > 0.005; // his own numbers moved tonight's figure off our rate: said on the total's hover
   const rows = [row({ label: "Season", mark: isNum(p.dk_per_min) ? tag : "", ours: num(p.dk_per_min, (v) => v.toFixed(3), p.dk_per_min_note ?? "no DK points per minute from the server") })];
@@ -68,9 +70,9 @@ function rateRows(p, num, off, dash) {
     rows.push(row({ ...r, cls: r.cls ?? "" }));
     if (/^Opponent/.test(r.label)) rows.push(`<tr class="cfx"><td colspan="2">${oppChipsHtml(p)}</td><td class="t"></td></tr>`);
   }
-  const note = `Tonight's DK/min: his projection ÷ his minutes${typed ? ` (the build above adds to ${sumNum?.toFixed(3)}: your typed projection, minutes or DK/min moved it)` : ""}; TwoGun's is his projection ÷ his minutes`;
+  const note = `Tonight's DK/min: his projection ÷ his minutes${dd === null ? "" : `; the rows above plus the double-double bonus ${dd} add up to it`}${typed ? ` (the build above adds to ${sumNum?.toFixed(3)}: your typed projection, minutes or DK/min moved it)` : ""}; TwoGun's is his projection ÷ his minutes`;
   const total = ton ?? (Number.isFinite(sumNum) ? sumNum : null), d = total !== null && isNum(p.dk_per_min) ? total - p.dk_per_min : null;
-  const vs = d === null ? "" : ` <i class="${dcls(d)}" title="Tonight's DK/min minus his season DK/min">${dkText(Math.round(d * 1000))}</i>`;
+  const vs = (d === null ? "" : ` <i class="${dcls(d)}" title="Tonight's DK/min minus his season DK/min">${dkText(Math.round(d * 1000))}</i>`) + (dd === null ? "" : ` <i class="cfdd" title="The double-double bonus, inside Tonight's figure">incl. DD ${dd}</i>`);
   rows.push(row({ label: "Tonight", note, mark: vs, ours: ton === null ? (Number.isFinite(sumNum) ? `<b>${sumNum.toFixed(3)}</b>` : num(null, String, off ?? noTonight(p))) : `<b>${ton.toFixed(3)}</b>`, tg: tg.value === null ? num(null, String, tg.why) : tg.value.toFixed(3), cls: "csum" }));
   return { rows, total, tgv: tg.value };
 }
@@ -102,11 +104,11 @@ function ownRows(p, num, limits, off) {
 }
 
 /** The card's figures: three collapsible sections. ctx: { dash(title), limits (dk_id -> { min, max }: the mode in force, row-limits.js), open ({ min, rate, proj }: which are open; default SEC_DEFAULT) }. */
-export function cardFiguresHtml(p, { dash, limits = {}, open = SEC_DEFAULT }) {
+export function cardFiguresHtml(p, { dash, limits = {}, open = SEC_DEFAULT, mates = null }) {
   const off = p.dk_id == null ? "he is on the Out list, not in this slate's player pool" : null;
   const num = (v, f, why) => (isNum(v) ? f(v) : dash(off ?? why));
   const mw = isNum(p.minutes) ? figSourceWord(p, "min") : "", pw = isNum(p.projection) ? figSourceWord(p, "proj") : "";
-  const rate = rateRows(p, num, off, dash), sm = summaries(p, num, dash, rate), line = (a) => a.join(`<span class="cfdot">·</span>`);
+  const rate = rateRows(p, num, off, dash, bigOutOf(mates)), sm = summaries(p, num, dash, rate), line = (a) => a.join(`<span class="cfdot">·</span>`);
   const o = { ...SEC_DEFAULT, ...open };
   return `<div class="psec cfig">${section("min", "Minutes", line(sm.min), minutesRows(p, num, off), o.min, mw)}${section("rate", "DK per minute", line(sm.rate), rate.rows, o.rate, pw || mw)}`
     + `${section("proj", "Projection & ownership", line(sm.proj), ownRows(p, num, limits, off), o.proj, pw)}</div>`;
