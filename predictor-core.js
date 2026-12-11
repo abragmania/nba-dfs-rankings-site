@@ -11,6 +11,7 @@
 import { ALLOC_PRIOR, benchBase, allocate, allocWords, fitTo, contextShift, rotationIds } from "./predictor-alloc.js";
 import { ROLE_LEARN, roleGroups, applyRoles, roleWords as roleWordsOf } from "./predictor-role.js"; // the role input (Adam's yes to Q20, 11:54 AM 12-02)
 import { closePull, fullStrength, personalCap } from "./close-minutes.js"; // close-game minutes (Adam 2:11-2:30 PM 12-10), off until his yes
+import { starterFigure, starterWords, holdFive, keptTop } from "./starter-figure.js"; // the starter figure (question M-15, Adam 7:50 PM 12-10), off until his yes
 
 export { ALLOC_PRIOR, benchBase, allocate, contextShift, fitTo, benchFirst } from "./predictor-alloc.js";
 export const TEAM_MIN = 240;
@@ -194,8 +195,9 @@ function takersOf({ healthy, base, profile, alloc, five, ctx, oor }) {
 // allocPrior: the top-down allocation's setting (predictor-alloc.js, Adam 12:14 PM 11-27), or null for the plain fit (ALLOC_PRIOR when not given; a bench man's
 // figure with it on already counts the games the coach sat him). roleLearn: the role input's setting, ROLE_LEARN when the profile carries the league's table (roleBias), else null.
 export function projectTeam(profile0, { starters = [], out = new Set(), roster = [], pos = new Map(), adjust = profile0.adjust ?? null, chart = null, chartPrior = CHART_PRIOR,
-  allocPrior = ALLOC_PRIOR, roleLearn = profile0.roleBias ? ROLE_LEARN : null, outSplit = null, forceRole = null, fewK = FEW_K, outShareK = STARTER_OUT_SHARE, close = null } = {}) {
+  allocPrior = ALLOC_PRIOR, roleLearn = profile0.roleBias ? ROLE_LEARN : null, outSplit = null, forceRole = null, fewK = FEW_K, outShareK = STARTER_OUT_SHARE, close = null, starter = null } = {}) {
   // close: close-minutes.js closeOf's { e: Map id -> his expected minutes by game closeness, pull } when its setting is on (Adam 2:11-2:30 PM 12-10); null: the flat 36 as before
+  // starter: starter-figure.js starterOf's { parts, k, men } when its setting is on (question M-15, Adam 7:50 PM 12-10); null: the plain mean of all his starts and the fit as before
   // outSplit (the board's rule 3, minutes-plan.js runPredictor; Adam 10:53 AM and 11:26 AM 12-04): (u, healthy, share, nowOf) -> the Out man u's minutes per healthy man, replacing this split's spread;
   // forceRole: Map id -> "bp" | "b", his Bench+ or Bench mark for the role input (roleGroups). Both null: the predictor as before.
   const useChart = Boolean(chart && chartPrior), profile = useChart ? withChart(profile0, chart, chartPrior) : profile0, alloc = allocPrior ?? null;
@@ -209,9 +211,12 @@ export function projectTeam(profile0, { starters = [], out = new Set(), roster =
   // with the allocation on, a bench man's figure moves to his minutes with tonight's team playing (contextShift: the men on the team tonight, Out men included, whose absences his mean holds)
   const teamTonight = roster, ctxOf = (id) => (alloc && !five.has(id) ? contextShift(profile, id, teamTonight, { pos, overlap: posOverlap }, alloc) : 0);
   const zero = noStartFive(profile, { healthy, five }); // no start this season: the team's starter level for his place in the five (Adam 1:18-1:28 PM 12-06)
-  const base = new Map(healthy.map((id) => [id, five.has(id) ? starterUsual(profile, id) ?? zero.get(id) ?? own(id, true) : Math.max(0, own(id, false) + adj(id) + ctxOf(id))]));
+  // the starter figure's parts (starter-figure.js starterFigure), only when on: his figure in place of the plain mean of all his starts; R25 below still stands for a man with few games
+  const fullNight = starter ? fullStrength(profile, roster.filter((id) => out.has(id))) : true, figs = new Map();
+  const startOf = (id) => { const su = starterUsual(profile, id), sf = starter && su !== null ? starterFigure(starter, id, { usual: su, full: fullNight }) : null; if (sf) figs.set(id, sf); return sf ? sf.v : su; };
+  const base = new Map(healthy.map((id) => [id, five.has(id) ? startOf(id) ?? zero.get(id) ?? own(id, true) : Math.max(0, own(id, false) + adj(id) + ctxOf(id))]));
   const few = fewGames(profile, { healthy, five, base, skip: zero }, fewK); // R25: few games here count against his prior
-  for (const [id, f] of few) base.set(id, f.v);
+  for (const [id, f] of few) { base.set(id, f.v); figs.delete(id); } // R25's figure stands for a man with few games here
   // close-game minutes, mode "pull" (close-minutes.js closePull): on a night with no regular Out a starter moves up toward his expected minutes; the fit below takes the extra off the bench (R23)
   const full = close ? fullStrength(profile, roster.filter((id) => out.has(id))) : true, pulled = close ? closePull({ five, base, e: close.e, pull: close.pull, full }) : new Map();
   for (const [id, p] of pulled) base.set(id, p.to);
@@ -238,12 +243,19 @@ export function projectTeam(profile0, { starters = [], out = new Set(), roster =
   const groups = roleLearn ? roleGroups(profile, { five, healthy, team: roster, force: forceRole }, roleLearn) : null, itemOf = new Map(items.map((x) => [x.id, x])), capFit = capAt(short);
   const benchGroups = groups ? new Map([...groups].filter(([id]) => !five.has(id))) : null, fitFirm = (xs, capOf, total) => fitTo(xs, capOf, total, firm);
   const rl = groups ? applyRoles(a.fit, benchGroups, profile.roleBias ?? null, roleLearn, (id) => capFit(itemOf.get(id)), fitFirm) : { fit: a.fit, moved: new Map() };
-  const fit = rl.fit;
+  // the starter figure's part "firm" (starter-figure.js holdFive; question M-15), only when on: under 240 what the fit adds to a man of the five above his figure goes to the bench rotation first
+  // (never the deep bench), each bench man held to his own ceiling; what they cannot hold goes back to the five; Adam's guard's top-minute men (keptTop) take the fit as today
+  const holdable = new Set([...five].filter((id) => !keptTop(starter, starterUsual(profile, id))));
+  const held = starter?.parts.has("firm") ? holdFive(rl.fit, new Map(items.map((x) => [x.id, x.min])), holdable, healthy.filter((id) => !five.has(id) && !a.deep.has(id)), (id) => Math.min(MAX_MIN, itemOf.get(id).cap)) : null;
+  const fit = held ? held.fit : rl.fit, heldWords = (id) => {
+    const d = held ? (fit.get(id) ?? 0) - (rl.fit.get(id) ?? 0) : 0;
+    return Math.abs(d) < 0.05 ? "" : five.has(id) ? `held at his figure in the fit to 240, ${(-d).toFixed(1)} to the bench (M-15)` : `+${d.toFixed(1)} from the five's rise in the fit to 240 (M-15)`;
+  };
   const rows = roster.map((id) => ({
     bbr_id: id,
     min: out.has(id) ? 0 : Math.round((fit.get(id) || 0) * 1000) / 1000,
     slot: out.has(id) ? "out" : five.has(id) ? "starter" : "bench",
-    why: whyOf(profile, id, out, base, extra, short, adj(id), [five.has(id) && !few.has(id) ? starterUsualWords(profile, id) : "", zero.has(id) ? noStartWords(zero.get(id)) : "", few.has(id) ? fewWords(few.get(id)) : "", pulled.has(id) ? pullWords(pulled.get(id), close.e.get(id)) : "", zero.has(id) ? "" : spotNamed(profile, id, five), oorIds.has(id) ? "out of the rotation on the depth chart, leans lower" : "",
+    why: whyOf(profile, id, out, base, extra, short, adj(id), [five.has(id) && !few.has(id) ? (figs.has(id) ? starterWords(figs.get(id)) : starterUsualWords(profile, id)) : "", heldWords(id), zero.has(id) ? noStartWords(zero.get(id)) : "", few.has(id) ? fewWords(few.get(id)) : "", pulled.has(id) ? pullWords(pulled.get(id), close.e.get(id)) : "", zero.has(id) ? "" : spotNamed(profile, id, five), oorIds.has(id) ? "out of the rotation on the depth chart, leans lower" : "",
       allocManWords(profile, id, a, alloc, five), five.has(id) ? refitWords(rl.moved.get(id)) : roleWordsOf(groups?.get(id), rl.moved.get(id))].filter(Boolean).join(", ")),
   }));
   const diff = Math.round((TEAM_MIN - rows.reduce((s, r) => s + r.min, 0)) * 1000) / 1000;
@@ -255,6 +267,7 @@ export function projectTeam(profile0, { starters = [], out = new Set(), roster =
     fiveKeptOut: cut.kept, outShares: cut.per.map(({ u, share, five: f }) => [u, healthy.map((id, i) => [id, share[i], f[i]])]), // Q76, M-5: no bench man could take the five's cut (G62); each Out man's split after it, [id, minutes, the five's part of them]
     ...(groups ? { roleMoved: rl.moved.size, roleMovedIds: [...rl.moved.keys()], roleTable: Boolean(profile.roleBias) } : {}), // the role input, only when on: the men it moved (predictor-role.js)
     ...(close ? { close: { full, pulledIds: [...pulled.keys()] } } : {}), // close-game minutes, only when on: full strength tonight and the starters the pull moved (close-minutes.js)
+    ...(starter ? { starter: { full: fullNight, movedIds: [...figs.keys()], held: held ? Math.round(held.moved * 10) / 10 : 0 } } : {}), // the starter figure, only when on (starter-figure.js; M-15)
     ...(alloc ? { rotation: a.size, deepBench: a.deep.size, deepPot: Math.round(a.pot * 10) / 10 } : {}) };
   return rows;
 }
@@ -330,14 +343,15 @@ function whyOf(profile, id, out, base, extra, short, adj = 0, role = "") {
  * men: [{ key, id }]; five: keys of the five; out: Set of keys not playing (board men Out and the Out list's men off the board); pos: Map id -> position. project: projectTeam (this file's;
  * a caller may pass another). Returns { byKey: Map key -> { minutes, why }, notes: { posMissing, ceilingsShort, capUsed, chartOor (how many men the depth-chart prior moved), chartMoved (their keys) } }. Pure.
  */
-export function predictTeamMinutes(profile, { men, five, out, pos = new Map(), project = projectTeam, chart = null, chartPrior, outSplit = null, forceRole = null, close = null }) {
+export function predictTeamMinutes(profile, { men, five, out, pos = new Map(), project = projectTeam, chart = null, chartPrior, outSplit = null, forceRole = null, close = null, starter = null }) {
   const idOf = new Map(men.map((m) => [m.key, m.id])), outIds = new Set([...out].map((k) => idOf.get(k)).filter(Boolean)), keyOf = new Map(men.map((m) => [m.id, m.key]));
   const starters = [...five].filter((k) => !out.has(k)).map((k) => idOf.get(k)).filter(Boolean);
   // outSplit, forceRole (the board's rules, minutes-rules.js) by key here, by box-score id inside projectTeam
   const split = outSplit ? (u, healthy, share, nowOf) => outSplit(keyOf.get(u), healthy.map((j) => keyOf.get(j)), share, (k) => nowOf(idOf.get(k))) : null;
   const force = forceRole ? new Map([...forceRole].map(([k, r]) => [idOf.get(k), r]).filter(([id]) => id)) : null;
-  // chart, chartPrior: the depth-chart prior (projectTeam); chartPrior left out takes the project's own default; close: close-game minutes by box-score id (close-minutes.js closeOf), only when on
-  const rows = project(profile, { starters, out: outIds, roster: men.map((m) => m.id), pos, chart, ...(chartPrior !== undefined ? { chartPrior } : {}), ...(split ? { outSplit: split } : {}), ...(force ? { forceRole: force } : {}), ...(close ? { close } : {}) });
+  // chart, chartPrior: the depth-chart prior (projectTeam); chartPrior left out takes the project's own default; close: close-game minutes by box-score id (close-minutes.js closeOf), only when on;
+  // starter: the starter figure by box-score id (starter-figure.js starterOf), only when on (M-15)
+  const rows = project(profile, { starters, out: outIds, roster: men.map((m) => m.id), pos, chart, ...(chartPrior !== undefined ? { chartPrior } : {}), ...(split ? { outSplit: split } : {}), ...(force ? { forceRole: force } : {}), ...(close ? { close } : {}), ...(starter ? { starter } : {}) });
   const byId = new Map(rows.map((r) => [r.bbr_id, r]));
   return { byKey: new Map(men.map((m) => [m.key, { minutes: byId.get(m.id).min, why: byId.get(m.id).why }])),
     notes: { posMissing: rows.notes.posMissing.length, ceilingsShort: rows.notes.ceilingsShort, capUsed: rows.notes.capUsed ?? null, chartOor: rows.notes.chartOor ?? 0,
@@ -348,7 +362,8 @@ export function predictTeamMinutes(profile, { men, five, out, pos = new Map(), p
       fiveKeptOut: Boolean(rows.notes.fiveKeptOut), outShares: new Map((rows.notes.outShares ?? []).map(([u, pairs]) => [keyOf.get(u), new Map(pairs.map(([id, v]) => [keyOf.get(id), v]))])),
       outFive: new Map((rows.notes.outShares ?? []).map(([u, pairs]) => [keyOf.get(u), new Map(pairs.map(([id, , f]) => [keyOf.get(id), f ?? 0]))])),
       ...(rows.notes.roleMovedIds ? { roleMoved: men.filter((m) => rows.notes.roleMovedIds.includes(m.id)).map((m) => m.key) } : {}), // the men the role input moved (predictor-role.js), only when on
-      ...(rows.notes.close ? { close: { full: rows.notes.close.full, pulled: men.filter((m) => rows.notes.close.pulledIds.includes(m.id)).map((m) => m.key) } } : {}) } }; // close-game minutes, only when on
+      ...(rows.notes.close ? { close: { full: rows.notes.close.full, pulled: men.filter((m) => rows.notes.close.pulledIds.includes(m.id)).map((m) => m.key) } } : {}), // close-game minutes, only when on
+      ...(rows.notes.starter ? { starter: { full: rows.notes.starter.full, moved: men.filter((m) => rows.notes.starter.movedIds.includes(m.id)).map((m) => m.key), held: rows.notes.starter.held } } : {}) } }; // the starter figure, only when on (M-15)
 }
 
 /** A depth-chart prior's chart (withChart) as plain JSON for the page, and back. Pure. */

@@ -10,6 +10,7 @@ import { columnSplit, fitTeam, capOf, belowIn, MINUTES_CAP, TEAM_MINUTES, GAME_M
 import { benchPlusBy } from "./bench-plus-rule.js";
 import { gapNotes, BOARD_MEMBERS } from "./predictor-foot.js";
 import { closeOf, personalCap } from "./close-minutes.js"; // close-game minutes (Adam 2:11-2:30 PM 12-10): the input rides on the predictor's (pred.close) only when its setting is on
+import { starterOf } from "./starter-figure.js"; // the starter figure (question M-15, Adam 7:50 PM 12-10): the input rides on the predictor's (pred.starter) only when its setting is on
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const r1 = (v) => Math.round(v * 10) / 10;
@@ -81,7 +82,8 @@ export function runPredictor(pred, { playing, five, places, outKeyOf, marks = {}
   };
   const force = new Map(Object.entries(marks).filter(([, r]) => r === "bench_plus" || r === "bench").map(([id, r]) => [id, r === "bench_plus" ? "bp" : "b"]));
   const closeRead = closeOf(pred.close ?? null); // null with the setting off (no pred.close): the flat 36, as before
-  const res = predictTeamMinutes(profile, { men: pred.men.map((m) => ({ key: m.key, id: m.id })), five: [...five], out, pos: new Map(pred.pos ?? []), chart: chartFromJson(pred.chart ?? null), outSplit, forceRole: force, close: closeRead });
+  const starterRead = starterOf(pred.starter ?? null); // null with the setting off (no pred.starter): the plain mean of all his starts and the fit, as before
+  const res = predictTeamMinutes(profile, { men: pred.men.map((m) => ({ key: m.key, id: m.id })), five: [...five], out, pos: new Map(pred.pos ?? []), chart: chartFromJson(pred.chart ?? null), outSplit, forceRole: force, close: closeRead, starter: starterRead });
   afterFiveCut(split, res.notes.outShares, res.notes.outFive);
   const close = closeRead ? { read: closeRead, input: pred.close, idOf: new Map(pred.men.map((m) => [m.key, m.id])), full: res.notes.close?.full ?? true, pulled: (res.notes.close?.pulled ?? []).filter((k) => on.has(k)) } : null;
   const byId = new Map(), why = new Map(), known = new Set(), carried = new Map();
@@ -91,7 +93,8 @@ export function runPredictor(pred, { playing, five, places, outKeyOf, marks = {}
     if (pm) known.add(m.key);
     if (pm?.carried) carried.set(m.key, { team: pm.carried, games: pm.games ?? null }); // R25 (Adam 1:17 PM 12-05): his figure is from his games for another team this season, flagged (startOf)
   }
-  return { byId, why, known, carried, split, unplaced, empty: !(profile.games > 0), gaps: runGaps(pred, res.notes, on, five, nameOf), close }; // empty: no box-score game of this team's yet
+  const starter = starterRead ? { parts: [...starterRead.parts], ...res.notes.starter, moved: (res.notes.starter?.moved ?? []).filter((k) => on.has(k)) } : null; // the starter figure, only when on (M-15)
+  return { byId, why, known, carried, split, unplaced, empty: !(profile.games > 0), gaps: runGaps(pred, res.notes, on, five, nameOf), close, starter }; // empty: no box-score game of this team's yet
 }
 
 /** Rule 3's recorded split (the why lines and the team's notes) set to what each man is given after the five's cut (Adam 12:18 PM 12-07, his yes to question Q76; Adam 8:58 AM 12-09, issue M-5:
@@ -229,6 +232,7 @@ function planNotes(P, F, starts, nameOf) {
   if (F.raised) notes.push(`The caps could not hold 240, so they rose to 48 for this team: ${[...starts.values()].filter((x) => (F.fit.get(x.m.id) ?? 0) > x.cap + 0.05).map((x) => `${x.m.name} ${r1(F.fit.get(x.m.id))}`).join(", ")}`);
   if (F.short >= 0.05) notes.push(`This team is short of 240 by ${r1(F.short)}: nobody can take more under the caps`);
   if (P.close) notes.push(closeNote(P.close, starts, nameOf));
+  if (P.starter) notes.push(`Starter figure (setting ${P.starter.parts.join(", ")}; question M-15): ${P.starter.full ? "a full-strength night" : "a regular is Out"}; figure moved for ${P.starter.moved.map(nameOf).join(", ") || "nobody"}${P.starter.held >= 0.05 ? `; ${r1(P.starter.held)} minutes the fit would have added to the five went to the bench rotation` : ""}`);
   return notes;
 }
 
