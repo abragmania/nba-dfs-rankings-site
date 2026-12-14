@@ -3,12 +3,12 @@
 // that's forgetting the team context"; Adam 3:00 PM 11-25: learn the coach's pecking order by position, "obvious by previous game logs").
 // Before it, every healthy man got his own mean over the games he PLAYED here and the team was scaled to 240: teams came to about 284 before the fit, so the top six lost about 4.8 minutes to the
 // deep bench. The allocation, as projectTeam runs it (predictor-core.js) when the setting is on:
-//  1. A bench man's own figure counts the games the coach sat him (listed did-not-play) as 0 (benchBase): his minutes when available, never only when he played. The five keep their starter base
+//  1. A bench man's own figure is his bench mean over the games he played (benchBase; R40, Adam 4:05 PM 12-14: until then a game the coach sat him counted as 0). The five keep their starter base
 //     (the confirmed five is the five, Adam 4:50 PM 11-25). Every man's figure then moves toward his minutes with tonight's team playing (contextShift, the teammates whose absences his mean holds).
 //     This superseded the availability prior (deleted 12-04 with the other switched-off priors).
 //  2. An Out man's minutes go to his teammates as before (splitOut: learned absorption blended with the position prior, with a lean to his depth chart backup). The lean to the man next up by
 //     the learned pecking order (nextUp) was cut 12-04 (Adam 2:42 PM 12-04; back-test 4.486 / 449 to 4.482 / 447 for the predictor).
-//  3. The rotation is the five and the bench men with the highest figures, as many as the team's usual rotation (profile.depth, men with 10+ minutes a game, plus cfg.rot). The deep bench (the rest)
+//  3. The rotation is the five and the bench men ranked highest (R40, 12-14: figure times the share of his games he played, playedShare; before, by figure alone), as many as the team's usual rotation (profile.depth, men with 10+ minutes a game, plus cfg.rot). The deep bench (the rest)
 //     shares what such men play here (profile.curve's slots past the rotation, times cfg.pot: garbage time and foul trouble), never more than their own figures; the rotation is fitted to what is
 //     left of 240, each man held to his cap (his ceiling, then 36, then 48 as before). A deep man rises into the rotation only when his figure does: when men ahead of him are Out and their minutes
 //     reach him.
@@ -21,7 +21,7 @@ const TEAM = 240;
 // (4.510 / 203 and 4.491 / 203 once nextUp kept to the Out man's own position first).
 // k 2 or 8, lean 0 or 2 and ctx 0.3 moved neither by more than 0.01 or two misses; ctx 1 was worse (4.616 / 223); rise 0 (no position rule for a deep man) 4.508 / 204 and 4.491 / 203, kept on as
 // Adam asked. See the allocation's note in predictor-core.js for the grade on all 24 nights.
-// k: games' weight pulling a bench man's availability mean to his all-games mean times his share of games played; rot: men added to the usual rotation size; pot: the deep bench's pot scale;
+// k: games' weight pulling a bench man's bench mean to his all-games mean (both over games he played since R40, 12-14; k was fitted while DNPs counted as 0 there); rot: men added to the usual rotation size; pot: the deep bench's pot scale;
 // rise: 1 for the position rule (rotationOf), 0 for the bench by figure; ctx, ck: contextShift. (zr, weighing a bench man's games sat by recency in benchBase, was never on and was cut 12-04.)
 // Refit on all 24 nights with recency on (Adam 2:09 PM 11-27, "let it learn from all the nights"; tools/minutes_backtest.mjs, 11-27; predictor, three-way blend, board): lean 1 to 0.5 took
 // 4.588 / 380, 4.503 / 373, 4.539 / 385 to 4.584 / 377, 4.502 / 372, 4.538 / 385 (later 12 nights predictor 4.671 / 181 to 4.665 / 177, blend 4.526 / 167 to 4.524 / 166). Tried and left: lean 0
@@ -31,19 +31,18 @@ const TEAM = 240;
 export const ALLOC_PRIOR = Object.freeze({ k: 4, rot: 1, pot: 2.5, rise: 1, ctx: 0.5, ck: 6 });
 
 /**
- * A bench man's own figure, the games the coach sat him counted as 0 (step 1): his bench mean over his bench games plus the games he was listed did-not-play after his first game here, shrunk by
- * cfg.k games toward his all-games mean times his share of games played. 0 with no games here. Pure.
+ * A bench man's own figure (step 1): his bench mean over the bench games he PLAYED, shrunk by cfg.k games toward his all-games mean (pref, also over games played). R40 (Adam 4:05 PM 12-14): a DNP
+ * is never a minutes input; a game the coach sat him counts only toward whether he is in the rotation (predictor-role.js roleGroups' oor share). Until R40 each such game entered here as a 0.
+ * 0 with no games here. Pure.
  */
 export function benchBase(profile, id, cfg) {
   const m = profile.byId.get(id);
   if (!m) return 0;
   const n = m.roleN.b,
-    z = m.benched ?? 0,
-    share = m.games / (m.games + z),
-    prior = m.pref * share;
-  const own = n + z > 0 ? (n * m.roleMean.b) / (n + z) : prior,
-    w = n + z + cfg.k;
-  return w > 0 ? ((n + z) * own + cfg.k * prior) / w : prior; // w is 0 only with no games and k 0 (code review 11-27, item 5): never 0 / 0
+    prior = m.pref;
+  const own = n > 0 ? m.roleMean.b : prior,
+    w = n + cfg.k;
+  return w > 0 ? (n * own + cfg.k * prior) / w : prior; // w is 0 only with no games and k 0 (code review 11-27, item 5): never 0 / 0
 }
 
 /**
@@ -111,7 +110,7 @@ export function fitTo(items, capOf, total = TEAM, firm = null) {
 export function allocate(items, profile, cfg, five, capOf, ctx = null, firm = null) {
   if (!Array.isArray(profile.curve))
     return { fit: fitTo(items, capOf, TEAM, firm), deep: new Set(), size: items.length, pot: 0, rose: new Map() };
-  const { rot, rose } = rotationOf(items, five, rotationSize(items, profile, cfg, five), ctx),
+  const { rot, rose } = rotationOf(items, five, rotationSize(items, profile, cfg, five), ctx, profile),
     inRot = new Set(rot.map((x) => x.id));
   // the pot holds the deep men's whole figures (tried 11-27: keeping what reaches a deep man from tonight's Out men whole, outside the pot, was 4.507 / 203 to 4.511 / 204 on the first 12 nights)
   // the pot is the curve's slots past tonight's rotation as built (rot.length: the five and the usual men can pass `size` when a deep man starts), never past `size` (code review 11-27, item 2)
@@ -134,21 +133,40 @@ const rotationSize = (items, profile, cfg, five) =>
  */
 export function rotationIds(items, profile, cfg, five, ctx = null) {
   if (!Array.isArray(profile.curve)) return null;
-  return new Set(rotationOf(items, five, rotationSize(items, profile, cfg, five), ctx).rot.map((x) => x.id));
+  return new Set(rotationOf(items, five, rotationSize(items, profile, cfg, five), ctx, profile).rot.map((x) => x.id));
 }
 
 const byMin = (xs) => [...xs].sort((a, b) => b.min - a.min || (a.id < b.id ? -1 : 1));
 
 /**
- * Tonight's rotation (step 3): { rot: items, rose: Map riser id -> the Out man whose place he took }. With no ctx: the five, then the bench by figure, `size` men. With ctx ({ outs: [{ id, own }], pos,
- * overlap }): the team's usual rotation is the `size` men with the highest own figures (items' `own`, the Out men's included); tonight's is the five and the healthy usual men, and each Out usual man's
- * place goes to the healthy deep man at his position (overlap 0.5 or more) with the highest figure, at most `size` men (a deep man rises only when a man ahead of him at his position is Out). Pure.
+ * R40 (Adam 4:05 PM 12-14; the lead's brief): the share of his games here he played, the games the coach sat him (`benched`) counting against it; 1 with none. A DNP is never a minutes input, so
+ * a man's figure is his played-only mean; this share is where his DNPs count: in the call whether he is in the rotation (rotationOf's ranking key), never in his minutes. Pure.
  */
-function rotationOf(items, five, size, ctx) {
+export function playedShare(profile, id) {
+  const m = profile?.byId?.get(id);
+  if (!m) return 1;
+  const g = m.games ?? 0,
+    z = m.benched ?? 0;
+  return g + z > 0 ? g / (g + z) : 1;
+}
+
+/** Men ranked for the rotation (R40): by figure times playedShare, highest first; the figure itself stays the minutes he gets. */
+const byRank = (xs, profile) => {
+  const key = (x) => x.min * playedShare(profile, x.id);
+  return [...xs].sort((a, b) => key(b) - key(a) || b.min - a.min || (a.id < b.id ? -1 : 1));
+};
+
+/**
+ * Tonight's rotation (step 3): { rot: items, rose: Map riser id -> the Out man whose place he took }. With no ctx: the five, then the bench by rank, `size` men. With ctx ({ outs: [{ id, own }], pos,
+ * overlap }): the team's usual rotation is the `size` men with the highest own ranks (items' `own`, the Out men's included); tonight's is the five and the healthy usual men, and each Out usual man's
+ * place goes to the healthy deep man at his position (overlap 0.5 or more) with the highest rank, at most `size` men (a deep man rises only when a man ahead of him at his position is Out).
+ * Rank (R40): figure times the share of his games he played (byRank), so a man who plays every game outranks one with a higher played mean who sits most games. Pure.
+ */
+function rotationOf(items, five, size, ctx, profile = null) {
   const rose = new Map();
   if (!ctx)
     return {
-      rot: [...byMin(items.filter((x) => five.has(x.id))), ...byMin(items.filter((x) => !five.has(x.id)))].slice(
+      rot: [...byMin(items.filter((x) => five.has(x.id))), ...byRank(items.filter((x) => !five.has(x.id)), profile)].slice(
         0,
         size,
       ),
@@ -158,14 +176,15 @@ function rotationOf(items, five, size, ctx) {
     ...items.map((x) => ({ id: x.id, min: x.own ?? x.min })),
     ...ctx.outs.map((o) => ({ id: o.id, min: o.own, out: true })),
   ];
-  const usual = byMin(all).slice(0, size),
+  const usual = byRank(all, profile).slice(0, size),
     usualIds = new Set(usual.map((x) => x.id));
   const rot = byMin(items.filter((x) => five.has(x.id) || usualIds.has(x.id))),
     inRot = new Set(rot.map((x) => x.id));
   for (const u of usual.filter((x) => x.out)) {
     if (rot.length >= size) break;
-    const pick = byMin(
+    const pick = byRank(
       items.filter((x) => !inRot.has(x.id) && ctx.overlap(ctx.pos.get(u.id), ctx.pos.get(x.id)) >= 0.5),
+      profile,
     )[0];
     if (pick) {
       rot.push(pick);

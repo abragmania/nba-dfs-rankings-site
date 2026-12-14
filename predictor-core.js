@@ -87,7 +87,8 @@ export function posOverlap(a, b) {
   return ADJACENT.has(`${a}-${b}`) || ADJACENT.has(`${b}-${a}`) ? 0.5 : 0.15;
 }
 
-// A man's own expected minutes in a role (s = starter, b = bench); 0 with no games for the team. His role mean is shrunk toward his all-games mean.
+// A man's own expected minutes in a role (s = starter, b = bench); 0 with no games for the team. His role mean is shrunk toward his all-games mean; both are over games he played (R40,
+// Adam 4:05 PM 12-14: minutes-predictor.js profileFromGames reads played games only, a DNP is counted in `benched` and never as minutes).
 export function baseMinutes(profile, id, role) {
   const m = profile.byId.get(id);
   if (!m) return 0;
@@ -99,7 +100,7 @@ export function baseMinutes(profile, id, role) {
 // adjust: Map id -> minutes the learner adds to a man's base (minutes-misses.js); the profile's own when not given.
 // chart: the depth-chart prior's chart (withChart), or null; chartPrior: its setting, or null for off (CHART_PRIOR when not given).
 // allocPrior: the top-down allocation's setting (predictor-alloc.js, Adam 12:14 PM 11-27), or null for the plain fit (ALLOC_PRIOR when not given; a bench man's
-// figure with it on already counts the games the coach sat him). roleLearn: the role input's setting, ROLE_LEARN when the profile carries the league's table (roleBias), else null.
+// figure with it on is benchBase's, over the games he played: R40). roleLearn: the role input's setting, ROLE_LEARN when the profile carries the league's table (roleBias), else null.
 // ramp: return-ramp.js rampOf's { floor, men: Map id -> { missed, k, share } } when its setting is on (Adam 10:00 PM 12-10); null: no ramp, as before. After the projection, a man in it is held
 // at his share of his figure and what he gives up goes to his teammates in proportion, nobody pushed past 36 unless already there (R23); the ramp never raises him (return-ramp.js rampRows).
 export function projectTeam(profile0, opts = {}) {
@@ -158,7 +159,7 @@ function projectOnce(
   ); // the men the chart prior moved: in their why lines and the notes (ids); the blend names them in the team's notes (minutes-blend-words.js)
   // a starter's figure is his usual as a starter and nothing else moves it (Adam 4:20-4:23 PM 12-04): no learned adjustment, context shift or role move on a man in the five
   const adj = (id) => (adjust && profile.byId.has(id) && !five.has(id) ? (adjust.get(id) ?? 0) : 0);
-  // a bench man's own figure: his bench base, or with the allocation on his minutes when available here (the games the coach sat him count 0; benchBase)
+  // a bench man's own figure: his bench base, or with the allocation on benchBase's (both over the games he played: R40, a DNP is never a minutes input)
   const own = (id, inFive) =>
     alloc && !inFive ? benchBase(profile, id, alloc) : baseMinutes(profile, id, inFive ? "s" : "b");
   // with the allocation on, a bench man's figure moves to his minutes with tonight's team playing (contextShift: the men on the team tonight, Out men included, whose absences his mean holds)
@@ -309,7 +310,7 @@ function projectOnce(
         pulled.has(id) ? pullWords(pulled.get(id), close.e.get(id)) : "",
         zero.has(id) ? "" : spotNamed(profile, id, five),
         oorIds.has(id) ? "out of the rotation on the depth chart, leans lower" : "",
-        allocManWords(profile, id, a, alloc, five),
+        allocManWords(profile, id, a, alloc),
         five.has(id) ? refitWords(rl.moved.get(id)) : roleWordsOf(groups?.get(id), rl.moved.get(id)),
       ]
         .filter(Boolean)
@@ -418,12 +419,11 @@ export function rotationOnly(share, healthy, takes) {
   return k > 1e-9 ? { share: kept.map((x) => (x * total) / k), degraded: false } : { share, degraded: total > 1e-9 };
 }
 
-// The allocation's words for his why line (G62): deep bench and its pot, a deep man risen into an Out man's place, a bench man's games sat counted; "" with the allocation off.
-function allocManWords(profile, id, a, alloc, five) {
+// The allocation's words for his why line (G62): deep bench and its pot, a deep man risen into an Out man's place; "" with the allocation off. The games the coach sat him are no longer said
+// here: since R40 (Adam 4:05 PM 12-14) they are no minutes input (benchBase), only the rotation call's (predictor-role.js), which says its own words.
+function allocManWords(profile, id, a, alloc) {
   if (!alloc || !profile.byId.has(id)) return "";
-  const m = profile.byId.get(id);
-  const sat = `sat ${m.benched} of ${m.games + m.benched} games he was available for ${m.carried ? `with ${m.carried}${m.satHere ? ` and here (${m.satHere} here)` : ""}` : "here"}, counted as 0`;
-  return [!five.has(id) && (m.benched ?? 0) > 0 ? sat : "", allocWords(id, a)].filter(Boolean).join(", ");
+  return allocWords(id, a);
 }
 
 function whyOf(profile, id, out, base, extra, short, adj = 0, role = "") {
