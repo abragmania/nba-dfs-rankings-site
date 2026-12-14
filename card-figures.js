@@ -126,7 +126,10 @@ function rateRows(p, num, off, dash, big) {
     (d === null
       ? ""
       : ` <i class="${dcls(d)}" title="Tonight's DK/min minus his season DK/min">${dkText(Math.round(d * 1000))}</i>`) +
-    (dd === null ? "" : ` <i class="cfdd" title="The double-double bonus, inside Tonight's figure">incl. DD ${dd}</i>`);
+    // Tonight's move from his season rate as a percent beside the bump (Adam 3:30 PM 12-14); the double-double bonus stays in the hover only.
+    (d === null || !(p.dk_per_min > 0)
+      ? ""
+      : ` <i class="${dcls(d)}" title="Tonight's DK/min against his season DK/min">${pctText(Math.round((d / p.dk_per_min) * 1000))}</i>`);
   rows.push(
     row({
       label: "Tonight",
