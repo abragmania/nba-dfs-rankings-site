@@ -44,9 +44,12 @@ export function readSlate(slate) {
 export function readSlateAsBuilt(slate) {
   const file = slateFile(slate);
   if (!fs.existsSync(file)) return null;
-  const raw = readJson(file);
-  return joinRowMen(statusFree(raw), { offList: outNames(raw) }); // TwoGun's statuses and Out list never leave this read (out-pool.js statusFree); every row man is in the pool; a man who cannot be is named by name and team (review 12-01, item 1)
+  return asBuilt(readJson(file));
 }
+
+/** A slate object as the app reads it (readSlateAsBuilt), from one already in hand: TwoGun's statuses and Out list never leave this read (out-pool.js statusFree); every row man is in the pool; a man who cannot be is
+ *  named by name and team (review 12-01, item 1). One copy for the live read and the own-minutes record (tools/own_minutes.mjs), so both work from one player list (bug traced 10:53 AM 12-14). */
+export const asBuilt = (raw) => joinRowMen(statusFree(raw), { offList: outNames(raw) });
 
 // ---------- picks: cache/picks/<slate>.json, kept per mode (Adam 11-14; his yes 5:14 PM ET 11-19 and "yes go" 12:42 PM ET 11-20: Cash and
 // GPP keep fully separate locks and excludes, so a lock or an exclude made in one never touches the other) ----------
