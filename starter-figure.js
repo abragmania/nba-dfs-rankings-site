@@ -52,15 +52,13 @@ export function seasonStarts(boxes) {
       for (const p of played)
         if (p.starter === true) {
           if (!out.has(p.bbr_id)) out.set(p.bbr_id, []);
-          out
-            .get(p.bbr_id)
-            .push({
-              date: b.date,
-              team: t.code,
-              min: (p.seconds / 60) * (240 / total),
-              ot: !(b.overtime === 0),
-              absent,
-            });
+          out.get(p.bbr_id).push({
+            date: b.date,
+            team: t.code,
+            min: (p.seconds / 60) * (240 / total),
+            ot: !(b.overtime === 0),
+            absent,
+          });
         }
     }
   for (const list of out.values()) list.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
