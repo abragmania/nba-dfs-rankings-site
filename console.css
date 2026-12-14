@@ -49,7 +49,8 @@ body.console-on .games,body.console-on main.work,body.console-on #dropnote{displ
   .none{padding:0.625rem 0.75rem;color:var(--mu);font-size:0.875rem}
   /* a man's row: one column template for the header and every row */
   /* Adam 2:02 PM 11-17: Pos/# | Player | Min | DK/min | Proj | TG Min | TG Proj | Basis | S | Out; each track fits its content (the Basis its longest words and one chip), no empty band */
-  .hd,.row{display:grid;grid-template-columns:2.25rem var(--wp) 3.75rem var(--wm) var(--wd) 3.25rem 3.5rem 3rem 3.25rem 3.5rem 3.5rem var(--wb) var(--ws) 2.125rem var(--wo);column-gap:var(--cg);align-items:center;padding:0 0.75rem}
+  /* TG Min sits right after his Min (Adam 3:47 PM 12-14) */
+  .hd,.row{display:grid;grid-template-columns:2.25rem var(--wp) 3.75rem var(--wm) 3.25rem var(--wd) 3.25rem 3.5rem 3rem 3.5rem 3.5rem var(--wb) var(--ws) 2.125rem var(--wo);column-gap:var(--cg);align-items:center;padding:0 0.75rem}
   .hd{min-height:2.375rem;padding-top:0.125rem;padding-bottom:0.125rem;line-height:1.15;font-size:0.75rem;font-weight:600;color:var(--mu);border-bottom:1px solid var(--ln)}
   .hd .r,.row .r{text-align:right}
   .row{min-height:2.75rem;border-bottom:1px solid var(--ln2)}
