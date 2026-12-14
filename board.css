@@ -213,8 +213,9 @@ td.gp.val{font-weight:400;color:color-mix(in srgb,var(--tx) 72%,var(--mu))}
 /* Desktop and laptop (900 px and up, Adam 10:14 AM 12-01: "the pull button moves around the screen, it should stay on the top line"): Pull now and its status chip sit in one fixed place on the top line at one
    fixed width, whatever the pull is doing. The chip's words are cut with an ellipsis (the full text is its hover and the dropdown); the long result line and the badge are not drawn here, they are the dropdown's
    "This page's last press" and its chip. A red or amber state changes colour only, never the box. */
+@media (min-width:1301px){.top{flex-wrap:nowrap}} /* Pull now never drops to a second line on a desktop or laptop; its box shrinks and the chip's words ellipsis instead (Adam 10:30 AM 12-14) */
 @media (min-width:901px){
-  .top .pngroup{flex:none;width:23rem;flex-direction:column;align-items:flex-start;gap:0.0625rem} /* right after the header's last control, not pushed to the right edge (Adam 11:45 AM 12-01) */
+  .top .pngroup{flex:0 1 23rem;min-width:9rem;flex-direction:column;align-items:flex-start;gap:0.0625rem} /* right after the header's last control, not pushed to the right edge (Adam 11:45 AM 12-01) */
   .top .pnbox{width:100%;max-width:none;min-width:0;flex:none}
   .top .pnstat,.top .pnbox:has(.pnstat[class*=" f"]){width:100%;max-width:none}
   .top .pnsum{max-width:100%;min-width:0}
