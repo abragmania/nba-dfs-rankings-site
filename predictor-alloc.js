@@ -15,6 +15,8 @@
 //     reach him.
 // Each man's why line says which part set his minutes (G62). Pure, no file or environment reads (the page loads this file); tests/minutes_alloc.test.mjs.
 
+import { gateWords } from "./rotation-gate.js"; // the rotation gate's words (R40)
+
 const TEAM = 240;
 
 // Set on the first 12 of the 24 scored nights 10-29 to 11-12 (tools/minutes_backtest.mjs with the off-board rule on, 11-27; average miss / 10+ misses, predictor and three-way blend): the first try
@@ -161,10 +163,18 @@ export function fitTo(items, capOf, total = TEAM, firm = null) {
 export function allocate(items, profile, cfg, five, capOf, ctx = null, firm = null) {
   if (!Array.isArray(profile.curve))
     return { fit: fitTo(items, capOf, TEAM, firm), deep: new Set(), size: items.length, pot: 0, rose: new Map() };
-  const { rot, rose } = rotationOf(items, five, rotationSize(items, profile, cfg, five), ctx, profile),
+  const { rot, rose, pulled } = rotationOf(items, five, rotationSize(items, profile, cfg, five), ctx, profile),
     inRot = new Set(rot.map((x) => x.id));
+  // the men the rotation gate failed (R40), for their why lines (G62): their gate call, the deep and the pulled alike
+  const gated = new Map(
+    items
+      .filter((x) => !passesGate(profile, x.id, five, ctx?.free ?? null))
+      .map((x) => [x.id, profile.byId.get(x.id).gate]),
+  );
   // the pot holds the deep men's whole figures (tried 11-27: keeping what reaches a deep man from tonight's Out men whole, outside the pot, was 4.507 / 203 to 4.511 / 204 on the first 12 nights)
-  // the pot is the curve's slots past tonight's rotation as built (rot.length: the five and the usual men can pass `size` when a deep man starts), never past `size` (code review 11-27, item 2)
+  // the pot is the curve's slots past tonight's rotation as built (rot.length: the five and the usual men can pass `size` when a deep man starts), never past `size` (code review 11-27, item 2),
+  // a rotation the gate made shorter (R40, 12-14) reads its pot the same way, from the slots past it: tried on 12-14 (mean gap to TwoGun over 215 men, before the gate 3.451), this way 3.30;
+  // the pot started where it would with the gate off, the missing slots' minutes going to the rotation, 3.72 (BOS's three healthy bench men at 35.0); kept this way
   const deep = items.filter((x) => !inRot.has(x.id)),
     want = deep.reduce((s, x) => s + x.min, 0);
   const pot = cfg.pot * profile.curve.slice(rot.length, rot.length + deep.length).reduce((s, x) => s + (x || 0), 0);
@@ -172,7 +182,7 @@ export function allocate(items, profile, cfg, five, capOf, ctx = null, firm = nu
   const fit = new Map(deep.map((x) => [x.id, Math.min(capOf(x), x.min * scale)]));
   const left = TEAM - [...fit.values()].reduce((s, x) => s + x, 0);
   for (const [id, v] of fitTo(rot, capOf, left, firm)) fit.set(id, v);
-  return { fit, deep: new Set(deep.map((x) => x.id)), size: rot.length, pot: Math.min(pot, want), rose };
+  return { fit, deep: new Set(deep.map((x) => x.id)), size: rot.length, pot: Math.min(pot, want), rose, pulled, gated };
 }
 
 const rotationSize = (items, profile, cfg, five) =>
@@ -205,6 +215,18 @@ export function playedShare(profile, id) {
   return g + z > 0 ? g / (g + z) : 1;
 }
 
+/**
+ * The rotation gate on a man (R40; the lead's brief of 12-14, Dailyn Swain at 11.6 with DNPs in 8 of his last 15): the depth build's own test (rotation-gate.js) on his last available games
+ * here, profileFromGames' `gate`: false when he fails it, so he is never in the usual rotation and rises for an Out man only when no bench man at that Out's position passes (rotationOf). true
+ * (he passes or may pass) for a man in the five, an R25 man (free: few games here, predictor-few.js fewGames; his path is as before), a carried man (his games were for another team), a man
+ * with too few games to judge (rotation null) and an old saved profile without the gate. Pure.
+ */
+export function passesGate(profile, id, five = new Set(), free = null) {
+  if (five.has(id) || free?.has(id)) return true;
+  const m = profile?.byId?.get(id);
+  return !(m && !m.carried && m.gate?.rotation === false);
+}
+
 /** Men ranked for the rotation (R40): by figure times playedShare, highest first; the figure itself stays the minutes he gets. */
 const byRank = (xs, profile) => {
   const key = (x) => x.min * playedShare(profile, x.id);
@@ -215,44 +237,59 @@ const byRank = (xs, profile) => {
  * Tonight's rotation (step 3): { rot: items, rose: Map riser id -> the Out man whose place he took }. With no ctx: the five, then the bench by rank, `size` men. With ctx ({ outs: [{ id, own }], pos,
  * overlap }): the team's usual rotation is the `size` men with the highest own ranks (items' `own`, the Out men's included); tonight's is the five and the healthy usual men, and each Out usual man's
  * place goes to the healthy deep man at his position (overlap 0.5 or more) with the highest rank, at most `size` men (a deep man rises only when a man ahead of him at his position is Out).
- * Rank (R40): figure times the share of his games he played (byRank), so a man who plays every game outranks one with a higher played mean who sits most games. Pure.
+ * Rank (R40): figure times the share of his games he played (byRank), so a man who plays every game outranks one with a higher played mean who sits most games.
+ * The gate (passesGate; R40, the lead's brief of 12-14): a bench man who fails the depth build's rotation test is in neither the usual rotation nor tonight's, and takes an Out man's place
+ * only when no healthy bench man at that Out's position (the predictor's own positions, overlap 0.5 or more; never DraftKings', Adam 11-17) passes it; then the best-ranked of them rises,
+ * named in `pulled` (riser id -> the Out man). ctx.free: the R25 men, who keep the path as before. Pure.
  */
 function rotationOf(items, five, size, ctx, profile = null) {
-  const rose = new Map();
+  const rose = new Map(),
+    pulled = new Map(),
+    ok = (id) => passesGate(profile, id, five, ctx?.free ?? null);
   if (!ctx)
     return {
-      rot: [...byMin(items.filter((x) => five.has(x.id))), ...byRank(items.filter((x) => !five.has(x.id)), profile)].slice(
-        0,
-        size,
-      ),
+      rot: [
+        ...byMin(items.filter((x) => five.has(x.id))),
+        ...byRank(items.filter((x) => !five.has(x.id) && ok(x.id)), profile),
+      ].slice(0, size),
       rose,
+      pulled,
     };
   const all = [
     ...items.map((x) => ({ id: x.id, min: x.own ?? x.min })),
     ...ctx.outs.map((o) => ({ id: o.id, min: o.own, out: true })),
   ];
-  const usual = byRank(all, profile).slice(0, size),
+  const usual = byRank(
+      all.filter((x) => ok(x.id)),
+      profile,
+    ).slice(0, size),
     usualIds = new Set(usual.map((x) => x.id));
   const rot = byMin(items.filter((x) => five.has(x.id) || usualIds.has(x.id))),
     inRot = new Set(rot.map((x) => x.id));
   for (const u of usual.filter((x) => x.out)) {
     if (rot.length >= size) break;
-    const pick = byRank(
-      items.filter((x) => !inRot.has(x.id) && ctx.overlap(ctx.pos.get(u.id), ctx.pos.get(x.id)) >= 0.5),
-      profile,
-    )[0];
+    const atPos = (x) => !five.has(x.id) && ctx.overlap(ctx.pos.get(u.id), ctx.pos.get(x.id)) >= 0.5,
+      open = items.filter((x) => !inRot.has(x.id) && atPos(x));
+    const passers = open.filter((x) => ok(x.id)),
+      noneLeft = !items.some((x) => atPos(x) && ok(x.id)); // no bench man at his position passes, in the rotation or not
+    const pick = byRank(passers.length ? passers : noneLeft ? open : [], profile)[0];
     if (pick) {
       rot.push(pick);
       inRot.add(pick.id);
       rose.set(pick.id, u.id);
+      if (!ok(pick.id)) pulled.set(pick.id, u.id);
     }
   }
-  return { rot, rose };
+  return { rot, rose, pulled };
 }
 
 /** A deep man's why-line words (G62), or a deep man risen into the rotation for an Out man at his position; "" for a usual rotation man. */
 export function allocWords(id, a) {
+  const g = a.gated?.get(id),
+    gate = g ? `${gateWords(g)}, ` : "";
+  if (a.pulled?.has(id))
+    return `${gate}pulled into tonight's ${a.size}-man rotation in place of a man out at his position: no bench man there passes the rotation test`;
   if (a.rose?.has(id)) return `in tonight's ${a.size}-man rotation in place of a man out at his position`;
   if (!a.deep.has(id)) return "";
-  return `deep bench (outside tonight's ${a.size}-man rotation): shares the ${a.pot.toFixed(1)} minutes this team's deep bench plays`;
+  return `${gate}deep bench (outside tonight's ${a.size}-man rotation): shares the ${a.pot.toFixed(1)} minutes this team's deep bench plays`;
 }

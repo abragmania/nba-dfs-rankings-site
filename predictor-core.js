@@ -209,6 +209,7 @@ function projectOnce(
       .map((id) => ({ id, own: own(id, profile.usual.has(id)) })),
     pos,
     overlap: posOverlap,
+    free: new Set(few.keys()), // R25 men keep their path past the rotation gate (predictor-alloc.js passesGate; R40, 12-14)
   };
   const takes = takersOf({ healthy, base, profile, alloc, five, ctx, oor: chart?.oor ?? null }); // R22: only the rotation takes an Out man's minutes
   const split = outShares(profile, {
