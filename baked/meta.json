@@ -1,10 +1,10 @@
 {
-  "publishedAt": "2026-12-14T22:39:04.964Z",
-  "sourceCommit": "6c773baebf40a4f3a28853625ac58ac1c91a0c88",
+  "publishedAt": "2026-12-14T22:40:55.738Z",
+  "sourceCommit": "04aae0684e6829ee1d5997f1941dd39b3510b9b1",
   "latest": {
     "slate": "2026-12-14-main",
     "players": 281,
-    "pulled_at": "2026-12-14T17:38:27-05:00"
+    "pulled_at": "2026-12-14T17:40:21-05:00"
   },
   "slates": [
     "2026-12-14-main"
