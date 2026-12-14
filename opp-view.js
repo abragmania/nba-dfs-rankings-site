@@ -215,7 +215,7 @@ export function usageLabelHtml(x, usg = null, big = null) {
   return `Usage${fig ? ` <b class="cfug">${esc(fig)}</b>` : ""}${who ? `<span class="cfout">${esc(who)}</span>` : ""}`;
 }
 
-/** The card's DK/min build rows (card-figures.js): base, opponent net with its factor list as a note, pace, usage boost, the bonus, the third-year step, then the sum. */
+/** The card's DK/min build rows (card-figures.js): recent form (his base with the bonus, against the card's Season row), opponent net with its factor list as a note, pace, usage boost, the third-year step, then the sum. */
 export function buildRows(p, dash, big = null) {
   const e = effectsOf(p);
   if (!e) return [{ label: "DK/min build", ours: dash(noEffects(p)) }];
@@ -233,18 +233,34 @@ export function buildRows(p, dash, big = null) {
     s.t === null
       ? dash("no DK/min before tonight's game to size it")
       : `<small class="cfk">${dkText(s.k)}</small> <span class="oxn ${shade(s.t)}">${pctText(s.t)}</span>`;
-  const sum = thou(e.season) + (by.usage?.k ?? 0) + s.k + (by.pace?.k ?? 0) + (by.adjust?.k ?? 0) + (by.bonus?.k ?? 0);
+  const sum = thou(e.season) + (by.usage?.k ?? 0) + s.k + (by.pace?.k ?? 0) + (by.adjust?.k ?? 0) + (by.bonus?.state === "on" ? by.bonus.k : 0);
+  // No Base rate row; the build starts from the card's Season row and its first step is Recent form: his model base with the double-double bonus minus Season, the bonus in no row
+  // of its own (Adam 5:20 PM 12-14). Season missing: Recent form's base figure itself is the starting line, with a dash note.
+  const base = thou(e.season) + (by.bonus?.state === "on" ? by.bonus.k : 0),
+    hasSeason = typeof p.dk_per_min === "number" && Number.isFinite(p.dk_per_min),
+    rk = hasSeason ? base - thou(p.dk_per_min) : 0;
+  const recent = hasSeason
+    ? {
+        label: "Recent form",
+        note: "our rate from his recent stat line, double-double bonus included, against his season DK/min",
+        ours: `${(base / 1000).toFixed(3)} ${fig({ state: "on", factor: null, k: rk, t: tenths(rk / 1000, p.dk_per_min), why: "recent form against his season DK/min" })}`,
+      }
+    : {
+        label: "Recent form",
+        note: "our rate from his recent stat line, double-double bonus included, against his season DK/min",
+        ours: `${(base / 1000).toFixed(3)} ${dash("no season DK/min to compare with, so his base rate is the starting line")}`,
+      };
   return [
-    { label: "Base rate", note: "his own numbers, before tonight's steps", ours: (thou(e.season) / 1000).toFixed(3) },
+    recent,
     { label: `Opponent${p.opponent ? ` (${p.opponent})` : ""}, net`, note: `factors: ${factors}`, ours: net },
-    ...["pace", "usage", "bonus", "adjust"]
+    ...["pace", "usage", "adjust"]
       .filter((k) => by[k])
       .map((k) => ({
         key: k,
         label:
           k === "usage"
             ? usageLabel(by[k], p.usage, big)
-            : { pace: "Pace", bonus: "Double-double bonus", adjust: "Third-year step" }[k],
+            : { pace: "Pace", adjust: "Third-year step" }[k],
         labelHtml: k === "usage" ? usageLabelHtml(by[k], p.usage, big) : "",
         note:
           k === "usage"

@@ -100,7 +100,7 @@ function rateRows(p, num, off, dash, big) {
     tag = p.dk_per_min_tag
       ? `<sup title="${p.dk_per_min_tag === "LY" ? "last season's figure" : `${esc(p.dk_per_min_tag)} sample`}">${esc(p.dk_per_min_tag)}</sup>`
       : "";
-  // The double-double bonus takes no row of its own (Adam 6:42 PM 12-10): a tiny dim note on the Tonight row, and in its hover; the other rows plus the note add up to Tonight.
+  // The double-double bonus takes no row of its own (Adam 6:42 PM 12-10): a tiny dim note on the Tonight row, and in its hover; the bonus sits inside the Recent form row (Adam 5:20 PM 12-14), so the rows add up to Tonight.
   const dd = e?.bonus?.state === "on" ? dkText(Math.round(e.bonus.dk * 1000)) : null;
   const build = buildRows(p, dash, big).filter((r) => r.key !== "bonus"),
     sum = e ? build.find((r) => r.cls === "csum") : null,
@@ -119,7 +119,7 @@ function rateRows(p, num, off, dash, big) {
     if (/^Opponent/.test(r.label))
       rows.push(`<tr class="cfx"><td colspan="2">${oppChipsHtml(p)}</td><td class="t"></td></tr>`);
   }
-  const note = `Tonight's DK/min: his projection ÷ his minutes${dd === null ? "" : `; the rows above plus the double-double bonus ${dd} add up to it`}${typed ? ` (the build above adds to ${sumNum?.toFixed(3)}: your typed projection, minutes or DK/min moved it)` : ""}; TwoGun's is his projection ÷ his minutes`;
+  const note = `Tonight's DK/min: his projection ÷ his minutes${dd === null ? "" : `; the rows above add up to it (the double-double bonus ${dd} is inside Recent form)`}${typed ? ` (the build above adds to ${sumNum?.toFixed(3)}: your typed projection, minutes or DK/min moved it)` : ""}; TwoGun's is his projection ÷ his minutes`;
   const total = ton ?? (Number.isFinite(sumNum) ? sumNum : null),
     d = total !== null && isNum(p.dk_per_min) ? total - p.dk_per_min : null;
   const vs =
