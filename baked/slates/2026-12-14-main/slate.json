@@ -2,17 +2,17 @@
   "slate": "2026-12-14-main",
   "date": "2026-12-14",
   "label": "TwoGun nba_projections row (slate group 158247)",
-  "built_from": "slates/2026-12-14-main/raw/2026-12-14T165800-0500",
+  "built_from": "slates/2026-12-14-main/raw/2026-12-14T171330-0500",
   "as_of": {
-    "board_updated": "Mon, Dec 14, 3:48 PM CT",
-    "injury_report": "Mon, Dec 14, 3:45 PM CT (row meta.report)",
-    "pull_started": "2026-12-14T16:58:00-05:00",
+    "board_updated": "Mon, Dec 14, 4:01 PM CT",
+    "injury_report": "Mon, Dec 14, 4:00 PM CT (row meta.report)",
+    "pull_started": "2026-12-14T17:13:30-05:00",
     "page_updated": null
   },
   "as_of_by_source": {
     "twogun_row": {
-      "updated": "Mon, Dec 14, 3:48 PM CT",
-      "injury_report": "Mon, Dec 14, 3:45 PM CT"
+      "updated": "Mon, Dec 14, 4:01 PM CT",
+      "injury_report": "Mon, Dec 14, 4:00 PM CT"
     }
   },
   "lock": "Mon, Dec 14, 6:00 PM CT",
@@ -24,7 +24,7 @@
     "final_pre_lock": "pull.json final_pre_lock",
     "game": "board_row.json games[].game",
     "tip": "board_row.json games[].tip",
-    "line": "ESPN scoreboard odds (raw/2026-12-14T165800-0500/public/2026-12-14T165800-0500/espn_scoreboard.json): overUnder and pointSpread.home.close.line",
+    "line": "ESPN scoreboard odds (raw/2026-12-14T171330-0500/public/2026-12-14T171330-0500/espn_scoreboard.json): overUnder and pointSpread.home.close.line",
     "favourite": "worked out from ESPN's home spread",
     "spread": "worked out from ESPN's home spread",
     "total": "ESPN scoreboard odds overUnder",
@@ -52,16 +52,16 @@
     "on_report_but_playing": "board_row.json players[].status of the men on the board",
     "slate_list": "TwoGun's board (board_row.json): 217 men in the pool, 64 on the out list",
     "game_lines": "ESPN for 8 of 8 games",
-    "public_read": "raw/2026-12-14T165800-0500/public/2026-12-14T165800-0500",
+    "public_read": "raw/2026-12-14T171330-0500/public/2026-12-14T171330-0500",
     "fallback": null,
     "public_note": "Men, ids, salaries, positions, games and tips: TwoGun's board (217 men, 8 games). Game lines: ESPN for 8 of 8 games. DraftKings is not read (Adam's order of 12-03)."
   },
   "games": [
     {"game":"BKN@DET","away":"BKN","home":"DET","tip":"Mon, Dec 14, 6:00 PM CT","line":"DET −9.5, total 213.5","favourite":"DET","spread":-9.5,"total":213.5,"implied":{"BKN":102,"DET":111.5},"line_source":"espn","twogun":{"line":"DET −9.5, total 213.5","favourite":"DET","spread":-9.5,"total":213.5,"implied":{"BKN":102,"DET":111.5}}},
-    {"game":"PHI@ORL","away":"PHI","home":"ORL","tip":"Mon, Dec 14, 6:00 PM CT","line":"PHI −2.5, total 210.5","favourite":"PHI","spread":-2.5,"total":210.5,"implied":{"PHI":106.5,"ORL":104},"line_source":"espn","twogun":{"line":"PHI −2.5, total 210.5","favourite":"PHI","spread":-2.5,"total":210.5,"implied":{"PHI":106.5,"ORL":104}}},
+    {"game":"PHI@ORL","away":"PHI","home":"ORL","tip":"Mon, Dec 14, 6:00 PM CT","line":"PHI −1.5, total 210.5","favourite":"PHI","spread":-1.5,"total":210.5,"implied":{"PHI":106,"ORL":104.5},"line_source":"espn","twogun":{"line":"PHI −2.5, total 210.5","favourite":"PHI","spread":-2.5,"total":210.5,"implied":{"PHI":106.5,"ORL":104}}},
     {"game":"TOR@CHA","away":"TOR","home":"CHA","tip":"Mon, Dec 14, 6:00 PM CT","line":"TOR −1.5, total 211.5","favourite":"TOR","spread":-1.5,"total":211.5,"implied":{"TOR":106.5,"CHA":105},"line_source":"espn","twogun":{"line":"TOR −1.5, total 211.5","favourite":"TOR","spread":-1.5,"total":211.5,"implied":{"TOR":106.5,"CHA":105}}},
     {"game":"WAS@BOS","away":"WAS","home":"BOS","tip":"Mon, Dec 14, 6:30 PM CT","line":"BOS −8.5, total 212.5","favourite":"BOS","spread":-8.5,"total":212.5,"implied":{"WAS":102,"BOS":110.5},"line_source":"espn","twogun":{"line":"BOS −8.5, total 212.5","favourite":"BOS","spread":-8.5,"total":212.5,"implied":{"WAS":102,"BOS":110.5}}},
-    {"game":"GSW@MEM","away":"GSW","home":"MEM","tip":"Mon, Dec 14, 7:00 PM CT","line":"MEM −1.5, total 225.5","favourite":"MEM","spread":-1.5,"total":225.5,"implied":{"GSW":112,"MEM":113.5},"line_source":"espn","twogun":{"line":"MEM −1.5, total 225.5","favourite":"MEM","spread":-1.5,"total":225.5,"implied":{"GSW":112,"MEM":113.5}}},
+    {"game":"GSW@MEM","away":"GSW","home":"MEM","tip":"Mon, Dec 14, 7:00 PM CT","line":"MEM −1.5, total 224.5","favourite":"MEM","spread":-1.5,"total":224.5,"implied":{"GSW":111.5,"MEM":113},"line_source":"espn","twogun":{"line":"MEM −1.5, total 225.5","favourite":"MEM","spread":-1.5,"total":225.5,"implied":{"GSW":112,"MEM":113.5}}},
     {"game":"MIA@CHI","away":"MIA","home":"CHI","tip":"Mon, Dec 14, 7:00 PM CT","line":"MIA −8.5, total 234.5","favourite":"MIA","spread":-8.5,"total":234.5,"implied":{"MIA":121.5,"CHI":113},"line_source":"espn","twogun":{"line":"MIA −8.5, total 234.5","favourite":"MIA","spread":-8.5,"total":234.5,"implied":{"MIA":121.5,"CHI":113}}},
     {"game":"MIL@DAL","away":"MIL","home":"DAL","tip":"Mon, Dec 14, 7:00 PM CT","line":"DAL −6.5, total 232.5","favourite":"DAL","spread":-6.5,"total":232.5,"implied":{"MIL":113,"DAL":119.5},"line_source":"espn","twogun":{"line":"DAL −6.5, total 232.5","favourite":"DAL","spread":-6.5,"total":232.5,"implied":{"MIL":113,"DAL":119.5}}},
     {"game":"NYK@HOU","away":"NYK","home":"HOU","tip":"Mon, Dec 14, 7:30 PM CT","line":"HOU −3.5, total 213.5","favourite":"HOU","spread":-3.5,"total":213.5,"implied":{"NYK":105,"HOU":108.5},"line_source":"espn","twogun":{"line":"HOU −3.5, total 213.5","favourite":"HOU","spread":-3.5,"total":213.5,"implied":{"NYK":105,"HOU":108.5}}}
@@ -365,6 +365,9 @@
     "Andre Drummond (NYK $3.8K): Questionable, but likely playing — projected as playing",
     "Moussa Cisse (DAL $3K): Probable — projected as playing"
   ],
-  "conflicts": [],
+  "conflicts": [
+    {"player":null,"field":"TwoGun differs: PHI@ORL ORL spread","values":{"ESPN":1.5,"board_row.json":2.5}},
+    {"player":null,"field":"TwoGun differs: GSW@MEM total","values":{"ESPN":224.5,"board_row.json":225.5}}
+  ],
   "missing": []
 }
