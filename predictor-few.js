@@ -6,7 +6,7 @@ import { TEAM_MIN, SPOT_SHARE_WORDS, ABSORB_K, posOverlap, baseMinutes } from ".
  * R25, few games (Adam 2:43 PM and 3:08 PM 12-04): a man's figure from his games here counts in proportion to how many there are, (n x figure + FEW_K x prior) / (n + FEW_K), n his games here
  * (or since he came back from LONG_GAP or more of the team's games missed in a row, minutes-predictor.js profileFromGames), so one odd game never sets his minutes. His prior: in the five, a
  * starter's level (his own starts here before the absence, else last season's starts, else this team's starter curve at his place in tonight's five); off the five, his own games here
- * before the absence; none, no blend. In the five, n also counts his games this season for another team (Adam 1:17 PM 12-05: a traded or signed man's games for both teams count). Only a man with under FEW_MAX games here (or since the absence) is read. A man in the five with no games here takes the prior whole; a man off the five with no games here keeps the predictor's
+ * before the absence, else (a traded or signed man, not carried) his games this season for his other team (12-14); none, no blend. In the five, n also counts his games this season for another team (Adam 1:17 PM 12-05: a traded or signed man's games for both teams count). Only a man with under FEW_MAX games here (or since the absence) is read. A man in the five with no games here takes the prior whole; a man off the five with no games here keeps the predictor's
  * own figure (Adam 2:43 PM 12-04). Returns Map id -> { v, n, prior, from } for each man it moved. Pure.
  */
 // Back-test of 12-04 (30 nights, 4,817 men; predictor / board, average miss and 10+ misses; without R25 4.486 / 459 and 4.429 / 459): K 2 4.481 / 461 and 4.432 / 463, K 3 4.482 / 462 and
@@ -35,6 +35,10 @@ export function fewGames(profile, { healthy, five, base, skip = null }, k = FEW_
     // Adam 1:17 PM 12-05: in the five, a traded or signed man's games this season for his other team count with his games here, as his starter figure counts their starts
     const away = starter ? (m?.elsewhere ?? 0) : 0,
       n = nHere + away;
+    // off the five, a traded or signed man's 1-2 games here count against his games this season for his other team (Jordan Poole 12-14, Adam 5:00 PM 12-14: 19 NOP games, 1 BKN game of 7.6
+    // minutes, predicted 7.3): those games are his prior as his games before an absence are a returning man's, and are not added to n (they are the prior). R40: their plain mean is over games he
+    // played only (minutes-predictor.js seasonOf elsewhereMean); a man with games before an absence here keeps those
+    const traded = !starter && !carried && m?.elsewhere > 0 && Number.isFinite(m?.elsewhereMean);
     if (n >= FEW_MAX) continue;
     const prior = starter
       ? pre && pre.sn >= PAST_MIN_GAMES
@@ -46,7 +50,9 @@ export function fewGames(profile, { healthy, five, base, skip = null }, k = FEW_
             : null
       : pre
         ? [pre.mean, "his own games here before his absence"]
-        : null;
+        : traded
+          ? [m.elsewhereMean, `his ${m.elsewhere} game${m.elsewhere === 1 ? "" : "s"} this season for ${m.elsewhereFrom?.join(" and ") || "another team"}`]
+          : null;
     if (!prior) continue;
     const v = n === 0 ? prior[0] : (n * base.get(id) + k * prior[0]) / (n + k); // no games: the prior whole (and never 0 / 0)
     if (Math.abs(v - base.get(id)) >= 1e-9)
