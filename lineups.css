@@ -186,7 +186,7 @@ body.light .top .lswnav button.on{color:#fff}
 #lineups .crow.lead .gmx .gst{opacity:.6}
 #lineups .crow .corr{order:7;margin-left:0.25rem}
 #lineups .crow.lead .rdot{order:8;margin-left:auto} /* one aligned dot column: the name cell flexes, the dot sits at a fixed spot before the game stamp (Adam 6:38 PM 12-10) */
-#lineups .crow .corr{flex-shrink:0;font-size:0.5625rem;font-weight:800;letter-spacing:0.0313rem;padding:0.0625rem 0.25rem;background:var(--cc);color:#000;line-height:1.2}
+#lineups .crow .corr{flex-shrink:0;width:0.5rem;height:0.5rem;border-radius:50%;padding:0;background:var(--cc)} /* the game-stack dot (Adam 10:34 AM 12-14) */
 #lineups .crow .sv{display:none} /* the card row's Value is for the phone and iPad (phone.css); the desktop card keeps its seven columns (Adam 2:13 PM 12-04) */
 #lineups .crow .so{font-size:0.7188rem}
 #lineups .crow .ss{font-size:0.75rem}

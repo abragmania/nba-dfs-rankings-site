@@ -46,7 +46,7 @@ export function gameChip(man, games) {
 
 /** CORR chips of a lineup: Map dk_id -> { n, colour } (corr.js). */
 export const stacksOf = (spot, M) => (spot.mode === "Cash" ? new Map() : chipStacks(spot.slots.map((s) => s.man).filter(Boolean), M?.games?.length)); // nothing GPP-specific on Cash: no CORR chips there; none on a slate under CORR_MIN_GAMES games (Adam 1:52 PM 12-04)
-export const corrChip = (st) => (st ? `<span class="corr" style="color:${st.colour};border-color:${st.colour}88;background:${st.colour}18" title="Game stack: this lineup holds men from both teams of this game">CORR</span>` : "");
+export const corrChip = (st) => (st ? `<span class="corr" style="background:${st.colour}" title="Game stack: this lineup holds men from both teams of this game (same dot colour = same game)" aria-label="game stack"></span>` : "");
 
 /** A man who is Out or gone from the board and has not started (the engine's own test, outAlert): his own row wears a red OUT chip. */
 export const isOutMan = (m) => Boolean(m && !m.started && !m.untimed && (m.out || m.gone));

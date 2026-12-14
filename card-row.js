@@ -145,7 +145,7 @@ export function cardRowHtml({ slot, p, dash, colourOf = null, cls = "", attrs = 
   // lead "logo" (the Lineups tab's cards): the same boxed slot first, then the logo; the compact grid and hidden position/matchup are lineups.css.
   const logoLead = lead === "logo";
   const row = (extra, style, body) => `<div class="crow${logoLead ? " lead" : ""}${ctl == null ? " noctl" : ""}${cls ? ` ${cls}` : ""}${extra}"${attrs}${style}><span class="sl">${esc(slot)}</span>${body}</div>`;
-  const chip = corr ? `<span class="corr" style="--cc:${esc(corr.colour)}" title="Game stack: men from both sides of this game are in the lineup">CORR</span>` : "";
+  const chip = corr ? `<span class="corr" style="--cc:${esc(corr.colour)}" title="Game stack: men from both sides of this game are in the lineup (same dot colour = same game)" aria-label="game stack"></span>` : ""; // a dot, not the CORR word, so the name keeps its room (Adam 10:34 AM 12-14)
   if (p === undefined) return row(" empty", "", `<span></span><div class="sn"><b>${esc(emptyLabel)}</b></div>`);
   const ctlCell = ctl == null ? "" : ctl === "" ? "<span></span>" : ctl;
   if (p === null || p.stale) {

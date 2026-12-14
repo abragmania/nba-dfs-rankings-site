@@ -120,7 +120,7 @@ body.lsw-on .vtabs button.on:not([data-lswtab]){background:none;color:var(--mu)}
 #lsw .sr.cg{background:linear-gradient(90deg,#ff3dcb44,#ff3dcb14 80%);box-shadow:inset 0.3125rem 0 0 var(--hl)}#lsw .sr.cg .mn{color:#fff}
 #lsw .sr.fl{box-shadow:inset 0.3125rem 0 0 var(--am)}#lsw .sr.sel{outline:0.0938rem solid var(--hl);outline-offset:-0.0937rem}
 #lsw .was{font:700 0.6875rem "JetBrains Mono";color:#ffa8e8;background:#ff3dcb22;padding:0.125rem 0.375rem;white-space:nowrap;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}#lsw .was s{opacity:.85}
-#lsw .corr{font:800 0.5625rem "JetBrains Mono";border:1px solid;padding:0.0625rem 0.25rem}
+#lsw .corr{display:inline-block;flex:none;width:0.5rem;height:0.5rem;border-radius:50%;margin-left:0.25rem;vertical-align:middle} /* the game-stack dot (Adam 10:34 AM 12-14) */
 #lsw .sf{display:flex;align-items:center;gap:0.75rem;padding:0 0.875rem;min-height:2.5rem;font:500 0.8125rem "Space Grotesk";color:var(--mu);flex-wrap:wrap}#lsw .sf b{color:var(--tx)}#lsw .sf .pj{font-size:1rem}
 #lsw .cc{font:600 0.6875rem "JetBrains Mono";padding:0.1875rem 0.4375rem;border:1px solid}
 #lsw .ctr{display:flex;flex-wrap:wrap;gap:0.3125rem;padding:0.5rem 0.875rem 0.625rem;border-top:1px solid var(--ln);margin-top:auto}#lsw .ctr span{font:600 0.6875rem "JetBrains Mono";padding:0.1875rem 0.4375rem;border:1px solid var(--ln);color:var(--mu)}
