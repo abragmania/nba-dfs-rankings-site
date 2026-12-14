@@ -42,19 +42,29 @@ export function planNotes(P, F, starts, nameOf) {
   for (const sp of P.split ?? []) {
     if (sp.total < 0.05) continue;
     const keep = sp.five?.size ? FIVE_KEEP_WORDS : ""; // the five's cut moved minutes (Q76)
+    // M-16 (Adam 4:29 PM 12-14; code review 12-14): the minutes held back from men whose figures already hold his absence, said apart (minutes-plan.js afterFiveCut)
+    const held = sp.held >= 0.05 ? `; ${r1(sp.held)} held back, already in the figures of the men he has been out with (M-16)` : "";
     if (sp.coach) {
       notes.push(
         `${sp.out} Out: his ${r1(sp.total)} minutes split as his coach has split them (${[...sp.coach]
           .sort((a, b) => b[1] - a[1])
           .map(([id, v]) => `${nameOf(id)} ${signed(v)}`)
-          .join(", ")})${keep} (rule 3)`,
+          .join(", ")})${held}${keep} (rule 3)`,
       );
       continue;
     }
     const col = [...sp.col].filter(([, v]) => v >= 0.05).map(([id, v]) => `${nameOf(id)} ${signed(v)}`),
-      fiveTo = [...(sp.fiveTo ?? [])].map(([id, v]) => `${nameOf(id)} ${signed(v)}`);
+      fiveTo = [...(sp.fiveTo ?? [])].map(([id, v]) => `${nameOf(id)} ${signed(v)}`),
+      colSeen = [...sp.col.keys()].some((k) => sp.seen?.has(k));
+    const where = col.length
+      ? `go down his ${sp.pos} column (${col.join(", ")})`
+      : !sp.pos
+        ? "have no column on our chart"
+        : colSeen
+          ? `go to nobody new in his ${sp.pos} column: its men already have him out in their figures`
+          : `find nobody healthy under 36 in his ${sp.pos} column`;
     notes.push(
-      `${sp.out} Out: his ${r1(sp.total)} minutes ${col.length ? `go down his ${sp.pos} column (${col.join(", ")})` : sp.pos ? `find nobody healthy under 36 in his ${sp.pos} column` : "have no column on our chart"}${sp.wide >= 0.05 ? `; ${r1(sp.wide)} spread team-wide by the predictor's shares` : ""}${fiveTo.length ? `; the five's part to the bench rotation outside the column (${fiveTo.join(", ")})` : ""}${keep} (rule 3)`,
+      `${sp.out} Out: his ${r1(sp.total)} minutes ${where}${sp.wide >= 0.05 ? `; ${r1(sp.wide)} spread team-wide by the predictor's shares` : ""}${held}${fiveTo.length ? `; the five's part to the bench rotation outside the column (${fiveTo.join(", ")})` : ""}${keep} (rule 3)`,
     );
   }
   if (P.unplaced?.length)

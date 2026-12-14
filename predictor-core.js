@@ -8,7 +8,7 @@
 // The switched-off priors (the spot-start line, availability, return from absence, chance to play, last season and the learner's past-game roster) were deleted on 12-04 with the minutes
 // rebuild (Adam 10:42-10:55 AM 12-04: the predictor plus five plain rules); each was off by default after its replay, and ARCHIVE.md keeps their grades. The settings that were always on became
 // plain constants the same day (Adam 2:42 PM 12-04); a test or a replay tool passes another value as an argument (null for off).
-import { ALLOC_PRIOR, benchBase, allocWords, fitTo, contextShift } from "./predictor-alloc.js";
+import { ALLOC_PRIOR, benchBase, allocWords, fitTo, contextShift, seenSplit, seenWords } from "./predictor-alloc.js";
 import { ROLE_LEARN, roleGroups, applyRoles, roleWords as roleWordsOf } from "./predictor-role.js"; // the role input (Adam's yes to Q20, 11:54 AM 12-02)
 import { closePull, fullStrength, personalCap } from "./close-minutes.js"; // close-game minutes (Adam 2:11-2:30 PM 12-10), off until his yes
 import { starterFigure, starterWords, holdFive, keptTop } from "./starter-figure.js"; // the starter figure (question M-15, Adam 7:50 PM 12-10), off until his yes
@@ -162,10 +162,11 @@ function projectOnce(
   // a bench man's own figure: his bench base, or with the allocation on benchBase's (both over the games he played: R40, a DNP is never a minutes input)
   const own = (id, inFive) =>
     alloc && !inFive ? benchBase(profile, id, alloc) : baseMinutes(profile, id, inFive ? "s" : "b");
-  // with the allocation on, a bench man's figure moves to his minutes with tonight's team playing (contextShift: the men on the team tonight, Out men included, whose absences his mean holds)
+  // with the allocation on, a bench man's figure moves to his minutes with tonight's team playing (contextShift: the men on the team tonight, Out men included, whose absences his mean holds;
+  // an Out man already out in most of his recent games is not shifted: M-16, Adam 4:29 PM 12-14)
   const teamTonight = roster,
-    ctxOf = (id) =>
-      alloc && !five.has(id) ? contextShift(profile, id, teamTonight, { pos, overlap: posOverlap }, alloc) : 0;
+    ctxOf = (id, seen) =>
+      alloc && !five.has(id) ? contextShift(profile, id, teamTonight, { pos, overlap: posOverlap, out: seen ? out : null }, alloc) : 0;
   const zero = noStartFive(profile, { healthy, five }); // no start this season: the team's starter level for his place in the five (Adam 1:18-1:28 PM 12-06)
   // the starter figure's parts (starter-figure.js starterFigure), only when on: his figure in place of the plain mean of all his starts; R25 below still stands for a man with few games
   const fullNight = starter
@@ -181,12 +182,11 @@ function projectOnce(
     if (sf) figs.set(id, sf);
     return sf ? sf.v : su;
   };
-  const base = new Map(
-    healthy.map((id) => [
-      id,
-      five.has(id) ? (startOf(id) ?? zero.get(id) ?? own(id, true)) : Math.max(0, own(id, false) + adj(id) + ctxOf(id)),
-    ]),
-  );
+  const baseAt = (seen) =>
+    new Map(healthy.map((id) => [id, five.has(id) ? (startOf(id) ?? zero.get(id) ?? own(id, true)) : Math.max(0, own(id, false) + adj(id) + ctxOf(id, seen(id)))]));
+  // M-16 (code review 12-14): an R25 man's figure is mostly his prior (FEW_K's weight over his 1-2 games), not his recent games, so his Outs shift and split as before
+  const prior = new Set(fewGames(profile, { healthy, five, base: baseAt(() => false), skip: zero }, fewK).keys()),
+    base = baseAt((id) => !prior.has(id));
   const few = fewGames(profile, { healthy, five, base, skip: zero }, fewK); // R25: few games here count against his prior
   for (const [id, f] of few) {
     base.set(id, f.v);
@@ -227,8 +227,11 @@ function projectOnce(
     }),
     unrotated = split.unrotated;
   // the five take STARTER_OUT_SHARE of their Out share (none: Adam 8:58 AM 12-09, issue M-5), the rest to the bench rotation; outShareK: a test's or replay's other value (1: no cut, 0.25: Q76's)
-  const cut = starterOutShare(split.extra, split.per, { healthy, five, takes }, outShareK),
-    extra = cut.extra;
+  // M-16 (Adam 4:29 PM 12-14): an Out man already in a bench man's figure (seenOut) is not split to him again (seenSplit); with the allocation off, the split as cut
+  const cut0 = starterOutShare(split.extra, split.per, { healthy, five, takes }, outShareK),
+    seen = seenSplit(profile, cut0.per, healthy, alloc, (id) => five.has(id) || prior.has(id)),
+    cut = { ...cut0, per: seen.per },
+    extra = seen.held.size ? seen.extra : cut0.extra;
   const posMissing = pos.size
     ? [...healthy, ...roster.filter((id) => out.has(id) && profile.byId.has(id))].filter((id) => !pos.has(id))
     : [];
@@ -311,6 +314,7 @@ function projectOnce(
         zero.has(id) ? "" : spotNamed(profile, id, five),
         oorIds.has(id) ? "out of the rotation on the depth chart, leans lower" : "",
         allocManWords(profile, id, a, alloc),
+        seenWords(seen.held.get(id)),
         five.has(id) ? refitWords(rl.moved.get(id)) : roleWordsOf(groups?.get(id), rl.moved.get(id)),
       ]
         .filter(Boolean)
@@ -333,6 +337,8 @@ function projectOnce(
     chartOorIds: [...oorIds],
     unrotatedIds: unrotated,
     fiveKeptOut: cut.kept,
+    seenIds: [...seen.held.keys()], // M-16: the men with an Out already in their figure (seenSplit); seenHeld: per Out man, each man's minutes held back
+    seenHeld: [...seen.byOut].map(([u, m]) => [u, [...m]]),
     outShares: cut.per.map(({ u, share, five: f }) => [u, healthy.map((id, i) => [id, share[i], f[i]])]), // Q76, M-5: no bench man could take the five's cut (G62); each Out man's split after it, [id, minutes, the five's part of them]
     ...(groups
       ? { roleMoved: rl.moved.size, roleMovedIds: [...rl.moved.keys()], roleTable: Boolean(profile.roleBias) }
@@ -513,6 +519,7 @@ export function predictTeamMinutes(
           new Map(pairs.map(([id, v]) => [keyOf.get(id), v])),
         ]),
       ),
+      seenHeld: new Map((rows.notes.seenHeld ?? []).map(([u, p]) => [keyOf.get(u), new Map(p.map(([id, v]) => [keyOf.get(id), v]))])), // M-16: by Out man, each man's minutes held back
       outFive: new Map(
         (rows.notes.outShares ?? []).map(([u, pairs]) => [
           keyOf.get(u),
@@ -564,6 +571,7 @@ export function profileToJson(p) {
     // the allocation's inputs (predictor-alloc.js): the team curve and the with-and-without table (contextShift); the settings are projectTeam's constants, never a copy here (12-04)
     ...(p.curve ? { curve: p.curve } : {}),
     ...(p.with ? { with: [...p.with].map(([a, row]) => [a, [...row]]) } : {}),
+    ...(p.away ? { away: [...p.away].map(([a, row]) => [a, [...row]]) } : {}), // M-16's table (seenOut)
     ...(p.roleBias ? { roleBias: p.roleBias } : {}), // the league's learned role table, plain numbers, only when learned (predictor-role.js)
     ...(p.past?.size ? { past: [...p.past] } : {}),
   }; // last season's minutes for tonight's men (R25, fewGames)
@@ -583,6 +591,7 @@ export function profileFromJson(j) {
     adjust: j.adjust ? new Map(j.adjust) : null,
     ...(j.curve ? { curve: j.curve } : {}),
     ...(j.with ? { with: new Map(j.with.map(([a, row]) => [a, new Map(row)])) } : {}),
+    ...(j.away ? { away: new Map(j.away.map(([a, row]) => [a, new Map(row)])) } : {}),
     ...(j.roleBias ? { roleBias: j.roleBias } : {}),
     ...(Array.isArray(j.past) ? { past: new Map(j.past) } : {}),
   };

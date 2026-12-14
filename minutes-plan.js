@@ -146,7 +146,7 @@ export function runPredictor(pred, { playing, five, places, outKeyOf, marks = {}
     starter: starterRead,
     ramp: rampRead,
   });
-  afterFiveCut(split, res.notes.outShares, res.notes.outFive);
+  afterFiveCut(split, res.notes.outShares, res.notes.outFive, res.notes.seenHeld);
   const close = closeRead
     ? {
         read: closeRead,
@@ -195,11 +195,16 @@ export function runPredictor(pred, { playing, five, places, outKeyOf, marks = {}
  *  the five keep none; predictor-core.js starterOutShare), so the figures shown are the ones used; each Out man's total is unchanged. five: Map key -> the part of a man's figure that is the five's given up minutes (0.05 and up),
  *  never credited to the coach or the column (code review 12-07). The column switch: its column men take theirs the same way; the bench rotation men outside the column who took the five's
  *  part are named (fiveTo), and the team-wide part is what is left, so the note's figures add to the Out man's total. */
-function afterFiveCut(split, shares, fives) {
+// M-16 (Adam 4:29 PM 12-14; code review 12-14): held, the Out man's minutes held back from men whose figures already hold his absence (seenHeld, by Out key), is its own part of the note, never
+// counted as spread team-wide; seen: those men's keys, so the column note never says nobody healthy is in his column when its men were seen.
+function afterFiveCut(split, shares, fives, seenHeld = null) {
+  const sum = (m) => [...m.values()].reduce((a, b) => a + b, 0);
   for (const sp of split) {
     const got = shares?.get(sp.key),
       fv = fives?.get(sp.key) ?? new Map();
     if (!got) continue;
+    sp.seen = new Set((seenHeld?.get(sp.key) ?? new Map()).keys());
+    sp.held = Math.max(0, sp.total - sum(got));
     sp.five = new Map([...fv].filter(([, v]) => v >= 0.05));
     if (sp.coach) {
       sp.coach = new Map([...got].filter(([, v]) => v >= 0.05));
@@ -207,8 +212,7 @@ function afterFiveCut(split, shares, fives) {
     }
     sp.col = new Map([...sp.col.keys()].map((k) => [k, got.get(k) ?? 0]));
     sp.fiveTo = new Map([...sp.five].filter(([k]) => !sp.col.has(k)));
-    const sum = (m) => [...m.values()].reduce((a, b) => a + b, 0);
-    sp.wide = Math.max(0, sp.total - sum(sp.col) - sum(sp.fiveTo));
+    sp.wide = Math.max(0, sp.total - sp.held - sum(sp.col) - sum(sp.fiveTo));
   }
 }
 

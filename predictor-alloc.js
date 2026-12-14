@@ -6,7 +6,8 @@
 //  1. A bench man's own figure is his bench mean over the games he played (benchBase; R40, Adam 4:05 PM 12-14: until then a game the coach sat him counted as 0). The five keep their starter base
 //     (the confirmed five is the five, Adam 4:50 PM 11-25). Every man's figure then moves toward his minutes with tonight's team playing (contextShift, the teammates whose absences his mean holds).
 //     This superseded the availability prior (deleted 12-04 with the other switched-off priors).
-//  2. An Out man's minutes go to his teammates as before (splitOut: learned absorption blended with the position prior, with a lean to his depth chart backup). The lean to the man next up by
+//  2. An Out man's minutes go to his teammates as before (splitOut: learned absorption blended with the position prior, with a lean to his depth chart backup); M-16 (Adam 4:29 PM 12-14): an Out
+//     man already out in most of a teammate's recent games is in that teammate's figure, so neither step 1's shift nor this split moves him for it (seenOut, seenSplit). The lean to the man next up by
 //     the learned pecking order (nextUp) was cut 12-04 (Adam 2:42 PM 12-04; back-test 4.486 / 449 to 4.482 / 447 for the predictor).
 //  3. The rotation is the five and the bench men ranked highest (R40, 12-14: figure times the share of his games he played, playedShare; before, by figure alone), as many as the team's usual rotation (profile.depth, men with 10+ minutes a game, plus cfg.rot). The deep bench (the rest)
 //     shares what such men play here (profile.curve's slots past the rotation, times cfg.pot: garbage time and foul trouble), never more than their own figures; the rotation is fitted to what is
@@ -28,7 +29,18 @@ const TEAM = 240;
 // (4.580 / 376, 4.500 / 373: it drops the pecking order's lean Adam asked for, 3:00 PM 11-25; the lead's call), lean 2 (4.594 / 384), pot 2 (4.561 / 378 but the blend 374) and pot 2.25 with lean
 // 0.5 (4.573 / 376 but the blend 373), zr 1 (4.584 / 382), ctx 0.7 (4.589 / 380); before recency, k 2 or 8, rot 0 or 2, ctx 0.3 or 0.7 and pot 3: none lowered the predictor's and the blend's
 // average and 10+ misses together.
-export const ALLOC_PRIOR = Object.freeze({ k: 4, rot: 1, pot: 2.5, rise: 1, ctx: 0.5, ck: 6 });
+// seen: M-16 (Adam 4:29 PM 12-14), an Out man already out in at least this recency-weighted share of a man's games here is already in that man's figure (seenOut); null or 0 for off.
+export const ALLOC_PRIOR = Object.freeze({ k: 4, rot: 1, pot: 2.5, rise: 1, ctx: 0.5, ck: 6, seen: 0.5 });
+
+/**
+ * M-16 (Adam 4:29 PM 12-14, "build it, check it, ship only if better"): true when tonight's Out man u was also out for most of the games man id's figure is drawn from, so u's absence is already in
+ * that figure: profile.away (minutes-predictor.js learnAway) gives the recency-weighted share of id's games here that u did not play (1 when they never played a game together here), and "most"
+ * is at least cfg.seen (0.5). Such an Out is neither shifted out of his figure (contextShift) nor split to him again (seenSplit); only an Out new to his recent games is. The one copy of the
+ * test. false with the setting off, no table (an old saved profile) or no games here for him. Pure.
+ */
+export function seenOut(profile, id, u, cfg) {
+  return Boolean(cfg?.seen > 0) && (profile.away?.get(id)?.get(u) ?? 0) >= cfg.seen;
+}
 
 /**
  * A bench man's own figure (step 1): his bench mean over the bench games he PLAYED, shrunk by cfg.k games toward his all-games mean (pref, also over games played). R40 (Adam 4:05 PM 12-14): a DNP
@@ -48,19 +60,58 @@ export function benchBase(profile, id, cfg) {
 /**
  * His minutes in context (Adam 12:14 PM 11-27): his own figure is a mean over games some teammates missed, so it moves toward his minutes WITH each man on tonight's team (healthy or Out: an Out man's
  * minutes reach him through splitOut, from his level with that man playing). Per teammate u (profile.with, learnWith): (his mean without u - his mean with u) x u's missed share of his games, shrunk by
- * cfg.ck games of u's absence, times the position overlap and cfg.ctx; the sum taken off. 0 with no table or cfg.ctx 0. overlap: predictor-core.js posOverlap. Pure.
+ * cfg.ck games of u's absence, times the position overlap and cfg.ctx; the sum taken off. 0 with no table or cfg.ctx 0. overlap: predictor-core.js posOverlap. out: tonight's Out men (a Set), when
+ * given: an Out man already out in most of his recent games (seenOut, M-16, Adam 4:29 PM 12-14) is skipped, his absence already in the figure. Pure.
  */
-export function contextShift(profile, id, team, { pos, overlap }, cfg) {
+export function contextShift(profile, id, team, { pos, overlap, out = null }, cfg) {
   const row = profile.with?.get(id);
   if (!row || !(cfg.ctx > 0)) return 0;
   let shift = 0;
   for (const u of team) {
     const c = u === id ? null : row.get(u);
-    if (!c) continue;
+    if (!c || (out?.has(u) && seenOut(profile, id, u, cfg))) continue;
     const [nW, mW, nA, mA] = c;
     shift -= cfg.ctx * overlap(pos.get(id), pos.get(u)) * (nA / (nW + nA)) * (mA - mW) * (nA / (nA + cfg.ck));
   }
   return shift;
+}
+
+/**
+ * M-16 (Adam 4:29 PM 12-14) on the Out men's split: each man off the five (five(id) false; a starter's figure is his starter usual, not his recent games) whose figure already holds an Out man's
+ * absence (seenOut) gets none of that man's split again, the five's given up part of it included; the minutes withheld are dropped, never handed to anyone else (his teammates' figures hold that
+ * absence too, or take their own share as before), and the fit to 240 follows. per: [{ u, share (in healthy's order), five? }] after the five's cut (starterOutShare). Returns { per, extra: Map id ->
+ * the split's minutes after it, held: Map id -> { outs: Out ids already in his figure, min: minutes withheld } for his why line and the notes (G62), only for a man the split gave something (code
+ * review 12-14: a man with no share has nothing held back worth a word), byOut: Map Out id -> Map id -> minutes withheld, for rule 3's note }. five(id) true: untouched (the five; the caller adds a
+ * man whose figure is mostly the R25 prior). Pure.
+ */
+export function seenSplit(profile, per, healthy, cfg, five = () => false) {
+  const extra = new Map(healthy.map((id) => [id, 0])),
+    held = new Map(),
+    byOut = new Map();
+  const seen = (id, u) => !five(id) && seenOut(profile, id, u, cfg);
+  const next = per.map((p) => {
+    const share = healthy.map((id, i) => {
+      if (!seen(id, p.u)) return p.share[i];
+      if (!(p.share[i] > 1e-9)) return 0;
+      const h = held.get(id) ?? { outs: [], min: 0 };
+      h.outs.push(p.u);
+      h.min += p.share[i];
+      held.set(id, h);
+      if (!byOut.has(p.u)) byOut.set(p.u, new Map());
+      byOut.get(p.u).set(id, p.share[i]);
+      return 0;
+    });
+    share.forEach((v, i) => extra.set(healthy[i], extra.get(healthy[i]) + v));
+    return { ...p, share, ...(p.five ? { five: p.five.map((f, i) => (seen(healthy[i], p.u) ? 0 : f)) } : {}) };
+  });
+  return { per: next, extra, held, byOut };
+}
+
+/** M-16's why-line words (G62): the Outs already in his figure and the split minutes not added again; "" for none. */
+export function seenWords(h) {
+  if (!h?.outs.length) return "";
+  const n = h.outs.length;
+  return `${n} of tonight's Outs already out in most of his recent games, in his figure: not shifted or split to him again${h.min >= 0.05 ? ` (${h.min.toFixed(1)} min held back)` : ""} (M-16)`;
 }
 
 /**
@@ -140,11 +191,15 @@ const byMin = (xs) => [...xs].sort((a, b) => b.min - a.min || (a.id < b.id ? -1 
 
 /**
  * R40 (Adam 4:05 PM 12-14; the lead's brief): the share of his games here he played, the games the coach sat him (`benched`) counting against it; 1 with none. A DNP is never a minutes input, so
- * a man's figure is his played-only mean; this share is where his DNPs count: in the call whether he is in the rotation (rotationOf's ranking key), never in his minutes. Pure.
+ * a man's figure is his played-only mean; this share is where his DNPs count: in the call whether he is in the rotation (rotationOf's ranking key), never in his minutes. Each game weighs as his
+ * figure weighs it (wGames, wBenched: profileFromGames' recency weights; the lead's ask of 12-14, after M-16: an early-season DNP must fade as his old games do, so a man who plays every night now
+ * ranks as one); a carried man (his games for another team, the games sat here added as counts: predictor-carry.js) and an old saved profile without the weights keep the plain counts. Pure.
  */
 export function playedShare(profile, id) {
   const m = profile?.byId?.get(id);
   if (!m) return 1;
+  if (!m.carried && Number.isFinite(m.wGames) && Number.isFinite(m.wBenched) && m.wGames + m.wBenched > 0)
+    return m.wGames / (m.wGames + m.wBenched);
   const g = m.games ?? 0,
     z = m.benched ?? 0;
   return g + z > 0 ? g / (g + z) : 1;
