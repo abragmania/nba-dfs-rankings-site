@@ -24,6 +24,7 @@ export const consoleBenchPlus = () => {};
 export const withOurProjection = never("Our minutes engine");
 export const primeTotals = never("Our minutes engine's totals fetch");
 export const startSnapshotRefresh = never("Our minutes engine's snapshot refresh");
+export const makeEngineCache = never("Our minutes engine's kept answer");
 export const handlePullNow = never("The app's Pull now (the site's button asks GitHub's cloud job instead, site-src/site-pull.js)");
 /** Our ownership model is fitted on the computer; the site reads the fit baked with the slate (static-api.js), and makeServer is given no refit here. */
 export const refitOwnership = never("Our ownership model's refit");

@@ -28,6 +28,7 @@ export const LATE_ONE_GAME_NOTE = "Only one game left unstarted; DraftKings need
  *  One search at a time per server (409 while one runs), so builds cannot pile up workers. A Stop or the ceiling answers 200
  *  with the finished lineups, a sentence in note and a partial field (lineup/build-run.js). */
 export async function handleOptimize(req, res, slate, opts) {
+  const marks = { start: performance.now() }; // the build's timing line (buildTiming)
   const slateData = openSlate(req, res, slate, "Optimizer settings", { getOk: false });
   if (!slateData) return;
   const read = await readJson(req, res);
@@ -72,7 +73,9 @@ export async function handleOptimize(req, res, slate, opts) {
   // thumbs and stars (Adam 1:24 PM 11-20); a mode whose thumbs and stars cannot be read builds nothing (500, slate/mode-marks.js).
   const unknownMarks = hisProblem(slateData); // his In and Out calls unreadable: who is Out is unknown, so nothing is built (fail closed)
   if (unknownMarks) return fail(res, 409, "HIS_MARKS_UNREADABLE", unknownMarks);
+  marks.engine = performance.now();
   const real = effectivePlayers(res, slate, slateData, opts, body.mode);
+  marks.engineDone = performance.now();
   if (!real) return;
   // Adam 2:10 PM 12-07: a build under the page's temporary what-if layer scores the layered board and says so in one line; nothing of the layer is written or kept here
   const wi = layeredForBuild({ slate, slateData, players: real, list: body.whatif, usage, nowMs: opts.now() });
@@ -111,17 +114,35 @@ export async function handleOptimize(req, res, slate, opts) {
   opts.build = job;
   const endKeepalive = keepAnswerOpen({ res, job, afterMs: opts.answerStartMs, everyMs: opts.answerKeepaliveMs, setTimer: opts.setTimer });
   let out;
+  const timed = (answered) => { info("build timing", buildTiming({ marks, job, body, engine: opts.ourProjection?.stats?.().last ?? "not wired", end: performance.now() })); return answered; }; // one line per build in the server log, on none of Adam's pages
   try {
-    out = await runOptimize({ url: opts.optimizeUrl, args, job, timeoutMs: opts.optimizeTimeoutMs, gone: gone.signal, setTimer: opts.setTimer, onEnd: () => { opts.build = null; } });
+    out = await runOptimize({ url: opts.optimizeUrl, args, job, timeoutMs: opts.optimizeTimeoutMs, gone: gone.signal, setTimer: opts.setTimer, onEnd: () => { opts.build = null; }, pool: opts.optimizer ?? null });
   } catch (e) {
     error("optimizer failed", { slate, message: e.message, finished_lineups: job.lineups.length });
     // Lineups finished before the failure are whole and stay; only when there are none is the build a failure.
-    if (job.lineups.length) return answerBuild(res, slate, { result: partialResult("failed", job, settings.count ?? DEFAULT_COUNT, undefined, args) }, lateOut, noOut, rerun, players.ownModel);
-    return answerBuildFail(res, 500, "OPTIMIZER_FAILED", "The optimizer failed on this slate and built nothing. The server log has the details.");
+    if (job.lineups.length) return timed(answerBuild(res, slate, { result: partialResult("failed", job, settings.count ?? DEFAULT_COUNT, undefined, args) }, lateOut, noOut, rerun, players.ownModel));
+    return timed(answerBuildFail(res, 500, "OPTIMIZER_FAILED", "The optimizer failed on this slate and built nothing. The server log has the details."));
   } finally {
     endKeepalive();
   }
-  return answerBuild(res, slate, out, lateOut, noOut, rerun, players.ownModel);
+  return timed(answerBuild(res, slate, out, lateOut, noOut, rerun, players.ownModel));
+}
+
+/** The page's wait before it sent the build (panel.js: its saves and the console's send landing first), in ms as the page measured it, or null when it sent none or not a whole number of ms from 0 to an hour. Pure. */
+export const pageWaitOf = (body) => (Number.isInteger(body?.waitMs) && body.waitMs >= 0 && body.waitMs <= 3_600_000 ? body.waitMs : null);
+
+/**
+ * The build's timing line (the lead's optimizer speed job, 12-14), each phase in ms: wait (the page's, as it sent it; null when not sent), read (the request read up to the engine), engine (the
+ * effective players: our minutes engine, kept or run, and the overrides; engine_cache says which), prep (what-if, NO list, settings), worker_start (until the worker had loaded the optimizer; null
+ * when it never said), search (the worker's own time), server_wait (from the worker's answer until the server's thread, busy with other requests, took it), answer (the answer sent), total (the
+ * server's part), and warm (the build ran on the kept worker). marks: performance.now() moments; job: its timing from runOptimize. Pure.
+ */
+export function buildTiming({ marks, job, body, engine, end }) {
+  const ms = (a, b) => (Number.isFinite(a) && Number.isFinite(b) ? Math.round(b - a) : null), t = job?.timing ?? {};
+  const searchFrom = t.ready_ms ?? t.posted_ms, across = (a, b) => { const v = ms(a, b); return v === null ? null : Math.max(0, v); }; // across: a span between two threads' clocks, never read below 0
+  return { mode: body?.mode ?? null, count: body?.settings?.count ?? null, wait_ms: pageWaitOf(body), read_ms: ms(marks.start, marks.engine), engine_ms: ms(marks.engine, marks.engineDone), engine_cache: engine,
+    prep_ms: ms(marks.engineDone, t.posted_ms), worker_start_ms: across(t.posted_ms, t.ready_ms), search_ms: ms(searchFrom, t.answered_ms), server_wait_ms: across(t.answered_ms, t.received_ms), answer_ms: ms(t.received_ms ?? t.answered_ms, end),
+    total_ms: ms(marks.start, end), warm: t.warm ?? null };
 }
 
 /** What a build needs to be made again (the 11-13 audit: a variance build could not be reproduced): its seed (null for a build with no variance, which draws

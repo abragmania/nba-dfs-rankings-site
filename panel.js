@@ -262,7 +262,9 @@ async function build(X) {
   render(X);
   if (P.ls) return buildLateSwap(X, settings, watch);
   try {
+    const waitFrom = performance.now();
     if (!(await readyToBuild(X, watch))) return;
+    const waitMs = Math.round(performance.now() - waitFrom); // the wait for his saves and the console's send, for the server's build timing line only (build-route.js buildTiming)
     if (name !== X.ctx().name || P.build !== watch) return; // moved slate during the wait: nothing is sent, so no build runs unseen
     // Everything this build sends or is stamped with is the CLICKED mode's (review 11-20, money: Cash and GPP keep separate picks and
     // lineups, Adam 11-14/11-20), never the mode on show after the wait: its locks, its NO list and its working lineup.
@@ -272,7 +274,7 @@ async function build(X) {
     // positions allow (work-panel.js; the server sends optimize only their ids).
     const hand = buildHand(P, P.workByMode[mode]), wk = workKey(P.workByMode[mode]);
     const exposure = sentLimits(P.limByMode[mode] ?? {}, X.ctx().byId), limAt = JSON.stringify(exposure); // a man's Min % and Max % (B10): the CLICKED mode's own set, Cash obeying its own (question Q9, yes; Adam 1:22 PM 11-20); Late Optimize sends its own in lateswap-panel.js lsBuild (settings on only)
-    const out = await postBuild(X, { mode, settings: exposure ? { ...settings, exposure } : settings, ...(hand ? { handPicks: hand } : {}) }, watch);
+    const out = await postBuild(X, { mode, settings: exposure ? { ...settings, exposure } : settings, ...(hand ? { handPicks: hand } : {}), waitMs }, watch);
     if (P.build !== watch) return; // an abandoned build's answer, even if the panel is back on its slate
     const prev = P.results[mode];
     if (!out.lineups.length && prev?.lineups.length) P.results[mode] = { ...prev, note: out.note ?? null, partial: out.partial ?? null, error: null, kept: true }; // nothing built (a stop, or a note saying why): the lineups on show stay, the note at the foot of the tab
