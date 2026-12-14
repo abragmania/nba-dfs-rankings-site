@@ -249,5 +249,3 @@ body.light #lsw .go{color:#fff}
 #lsw .lbfoot{display:flex;align-items:center;gap:0.75rem;margin:0.75rem 0;padding:0.625rem 0;border-top:1px solid var(--ln);font:600 0.9375rem "Space Grotesk"}
 #lsw .pgr{display:inline-flex;align-items:center;gap:0.5rem;font-size:0.75rem}#lsw .pgr button{padding:0.125rem 0.625rem}
 #lsw .cb{position:relative}#lsw .cb::after{content:"";position:absolute;inset:-0.4375rem}#lsw .cb:focus-visible{outline:2px solid var(--am);outline-offset:2px}
-/* R39 / R38: his matchup beside his name, small and dim; the late-swap option cards are too tight for it (they hide the logo too) */
-#lsw .mup{font:500 0.6563rem "JetBrains Mono";color:var(--mu);white-space:nowrap;flex:none}#lsw .lbopt .mup{display:none}

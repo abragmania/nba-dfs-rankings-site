@@ -3,7 +3,7 @@
 // entries by spot. The bar only collects the request; the engine decides and the cards show its answer.
 import { esc, money, f1, spotColour, tint, feeText, outChip, ICON_LOCK, nameOpen, poolFor } from "./lsw-common.js";
 import { spotCardHtml } from "./lsw-cards.js";
-import { logo, matchupNote } from "./board-util.js";
+import { logo } from "./board-util.js";
 
 /** Men in any spot's lineup: [{ man, spots: [name], entries }] sorted by name. */
 export function menInSpots(M) {
@@ -93,7 +93,7 @@ function exposure(M, L) {
   const cols = `style="--n:${shownSpots.length}"`;
   return `<section class="mapcol"><div class="mh"><span class="t">Exposure by spot</span><span class="grow"></span>${pager(pg)}</div>
 <div class="mx hd" ${cols}><span>Player</span>${shownSpots.map((s) => `<span class="c" style="color:${spotColour(s.name, M.spots)}">${esc(s.name)}</span>`).join("")}<span class="c">Entries</span></div>
-${rows.map((r) => `<div class="mx${r.man.started ? " stl" : ""}" ${cols} data-man="${esc(r.man.dk_id)}"><span class="mxn">${r.man.team ? logo(r.man.team, "xs") : ""}${nameOpen(r.man.name, r.man.dk_id)}${matchupNote(r.man)}${outChip(r.man)}${r.man.started ? `<span class="lkd">${ICON_LOCK}</span>` : ""}</span>${shownSpots.map((s) => `<span class="c">${r.spots.includes(s.name) ? `<i class="dt" style="background:${spotColour(s.name, M.spots)}"></i>` : '<i class="z">·</i>'}</span>`).join("")}<span class="c"><b>${r.entries}</b> of ${total}</span></div>`).join("")}</section>`;
+${rows.map((r) => `<div class="mx${r.man.started ? " stl" : ""}" ${cols} data-man="${esc(r.man.dk_id)}"><span class="mxn">${r.man.team ? logo(r.man.team, "xs") : ""}${nameOpen(r.man.name, r.man.dk_id)}${outChip(r.man)}${r.man.started ? `<span class="lkd">${ICON_LOCK}</span>` : ""}</span>${shownSpots.map((s) => `<span class="c">${r.spots.includes(s.name) ? `<i class="dt" style="background:${spotColour(s.name, M.spots)}"></i>` : '<i class="z">·</i>'}</span>`).join("")}<span class="c"><b>${r.entries}</b> of ${total}</span></div>`).join("")}</section>`;
 }
 
 function entriesBySpot(M, L) {

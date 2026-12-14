@@ -1,7 +1,7 @@
 // The phone view's Players screen and card tiles markup (phone design C): a search box, wrapping groups of sort, position and In / Out chips, and rows of three
 // lines (name, position and salary; team bar, matchup and tip; Proj, Min, Own, Val) with the star and the lock at the right, and Opp and Pace under them. Pure strings, tested in node.
 // Every control is the desktop's own data attribute: data-sort, data-tab, data-pview, data-star, data-lock, data-dk-id (board.js click handler).
-import { esc, ICON, hisMin, logo } from "./board-util.js";
+import { esc, ICON, hisMin } from "./board-util.js";
 import { undoChipHtml } from "./board-marks.js";
 import { valueLook } from "./player-table.js";
 import { POOL_VIEWS } from "./pool-view.js";
@@ -34,7 +34,7 @@ export function playerRowHtml(p, x) {
   const mu = `<span class="miss" title="no team in this slate file">—</span>`;
   return `<div class="ph-pr${lk ? " lk" : ""}${ex ? " ex" : ""}" style="--t1:${c.t1}">`
     + `<button type="button" class="ph-main" data-dk-id="${id}"><span class="ph-l1"><b class="ph-nm">${esc(p.name)}</b><span class="ph-pos">${esc(posOf(p))}</span><span class="ph-sal">${salText(p)}</span></span>`
-    + `<span class="ph-l2"><span class="ph-tm">${p.team ? logo(p.team, "xs") + esc(matchupText(p)) : mu}</span><span class="ph-tip">tip ${tip}</span></span>`
+    + `<span class="ph-l2"><span class="ph-tm">${p.team ? esc(matchupText(p)) : mu}</span><span class="ph-tip">tip ${tip}</span></span>`
     + `<span class="ph-l3"><span>Proj <b>${projText(p)}</b></span><span>Min <b${hisMin(p) ? ' class="ph-ed" title="Minutes set in the console"' : ""}>${minText(p)}</b></span><span>Comb% <b>${ownText(p)}</b></span><span class="ph-tg ph-so">AB% <b>${soloOwnText(p)}</b></span><span class="ph-tg">TG% <b>${tgOwnText(p)}</b></span><span>Val <b class="val${valueLook(x.vscale, p).cls}"${valueLook(x.vscale, p).style}${valueLook(x.vscale, p).tip ? ` title="${esc(valueLook(x.vscale, p).tip)}"` : ""}>${valText(p)}</b></span></span></button>` // TG% back beside AB% (Adam 2:10 PM 12-10)
     + (x.marks?.(p.dk_id)?.m ? undoChipHtml(p.dk_id, "m", x.marks(p.dk_id).m).replace('class="cundo"', 'class="cundo ph-un"') : "") // finding 3: his typed minutes show as edited with the same revert chip as the desktop's
     + `<button type="button" class="ph-star${p.starred ? " on" : ""}" data-star="${id}" aria-label="${p.starred ? "Unstar" : "Star"} ${esc(p.name)}">${p.starred ? "★" : "☆"}</button>`
