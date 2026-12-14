@@ -28,33 +28,88 @@ const r1 = (v) => Math.round(v * 10) / 10;
  * in force (starter, bench_plus, bench; the newer of his mark and a news call already chosen, console-tier.js withStanding); pickOf(id): whom his Starter mark on id replaces, or null; colOf(id): his
  * column; nameOf(id). Returns { five: Set, kind ("confirmed" | "agreed" | "chart" | "expected" | "none"), real: [ids] (the five before any mark), claims: { id: replaced id }, choices: { id: { gone, dflt (the rule's choice), picked, from: [the free men he could replace], more: [] } }, notes }. Pure.
  */
-export function pickFive({ pool, conf = null, tops = null, fill = [], flags = [], marks = {}, pickOf = () => null, colOf = () => null, nameOf = (id) => id }) {
-  const here = new Set(pool), notes = [], off = (id) => marks[id] === "bench" || marks[id] === "bench_plus";
+export function pickFive({
+  pool,
+  conf = null,
+  tops = null,
+  fill = [],
+  flags = [],
+  marks = {},
+  pickOf = () => null,
+  colOf = () => null,
+  nameOf = (id) => id,
+}) {
+  const here = new Set(pool),
+    notes = [],
+    off = (id) => marks[id] === "bench" || marks[id] === "bench_plus";
   let ids, kind;
-  if (conf?.ids?.length) { ids = conf.ids.map(String).filter((id) => here.has(id)); kind = conf.kind ?? "confirmed"; }
-  else if (tops?.length) { ids = tops.map(String).filter((id) => here.has(id)); kind = "chart"; }
-  else if (flags.length) { ids = flags.map(String).filter((id) => here.has(id)); kind = "expected"; }
-  else { ids = []; kind = "none"; }
-  if (ids.length > 5) { notes.push(`${ids.length} men named to start; the first 5 on tonight's order are used`); ids = pool.filter((id) => ids.includes(id)).slice(0, 5); }
-  const topUp = (list, skip = () => false) => { const add = [...new Set([...fill, ...(tops ?? []), ...pool].map(String))].filter((id) => here.has(id) && !list.includes(id) && !skip(id)).slice(0, 5 - list.length); return [...list, ...add]; };
+  if (conf?.ids?.length) {
+    ids = conf.ids.map(String).filter((id) => here.has(id));
+    kind = conf.kind ?? "confirmed";
+  } else if (tops?.length) {
+    ids = tops.map(String).filter((id) => here.has(id));
+    kind = "chart";
+  } else if (flags.length) {
+    ids = flags.map(String).filter((id) => here.has(id));
+    kind = "expected";
+  } else {
+    ids = [];
+    kind = "none";
+  }
+  if (ids.length > 5) {
+    notes.push(`${ids.length} men named to start; the first 5 on tonight's order are used`);
+    ids = pool.filter((id) => ids.includes(id)).slice(0, 5);
+  }
+  const topUp = (list, skip = () => false) => {
+    const add = [...new Set([...fill, ...(tops ?? []), ...pool].map(String))]
+      .filter((id) => here.has(id) && !list.includes(id) && !skip(id))
+      .slice(0, 5 - list.length);
+    return [...list, ...add];
+  };
   const named = new Set(ids); // the men the source itself named, before any fill
-  if (ids.length < 5) { const before = ids.length; ids = topUp(ids); if (ids.length > before) notes.push(`${before} named starter${before === 1 ? "" : "s"} available: ${ids.length - before} filled position for position from the chart, then tonight's order`); }
-  const real = [...ids], claims = {}, choices = {};
+  if (ids.length < 5) {
+    const before = ids.length;
+    ids = topUp(ids);
+    if (ids.length > before)
+      notes.push(
+        `${before} named starter${before === 1 ? "" : "s"} available: ${ids.length - before} filled position for position from the chart, then tonight's order`,
+      );
+  }
+  const real = [...ids],
+    claims = {},
+    choices = {};
   ids = ids.filter((id) => !off(id));
   const marked = (id) => marks[id] === "starter";
   // the rule's choice among the free men: a fill man first (the review of 11-19, finding 1, money: a Starter mark on a short five takes a fill place, never a named starter's), at his column, else the last
-  const choose = (free, w) => { const at = (xs) => xs.filter((id) => colOf(id) && colOf(id) === colOf(w)).at(-1) ?? xs.at(-1), fills = free.filter((id) => !named.has(id)); return fills.length ? at(fills) : at(free); };
+  const choose = (free, w) => {
+    const at = (xs) => xs.filter((id) => colOf(id) && colOf(id) === colOf(w)).at(-1) ?? xs.at(-1),
+      fills = free.filter((id) => !named.has(id));
+    return fills.length ? at(fills) : at(free);
+  };
   for (const w of pool.filter((id) => marked(id) && !ids.includes(id))) {
-    if (ids.length < 5) { ids.push(w); continue; }
-    const free = ids.filter((id) => !marked(id)), pick = pickOf(w), dflt = choose(free, w), target = free.includes(pick) ? pick : dflt;
+    if (ids.length < 5) {
+      ids.push(w);
+      continue;
+    }
+    const free = ids.filter((id) => !marked(id)),
+      pick = pickOf(w),
+      dflt = choose(free, w),
+      target = free.includes(pick) ? pick : dflt;
     // every man of the five holds a Starter call: never six (Adam 3:52 PM 11-20, "there should only EVER be 5 starters"), so this call is not used, named (G62)
-    if (target === undefined) { notes.push(`${nameOf(w)}'s Starter mark is not used: every man of the five holds a Starter call, and only five start`); continue; }
-    ids = ids.map((id) => (id === target ? w : id)); claims[w] = target;
+    if (target === undefined) {
+      notes.push(
+        `${nameOf(w)}'s Starter mark is not used: every man of the five holds a Starter call, and only five start`,
+      );
+      continue;
+    }
+    ids = ids.map((id) => (id === target ? w : id));
+    claims[w] = target;
     choices[w] = { gone: target, dflt, picked: target === pick, from: [...free], more: [] }; // the Console's one-click pick line (console-picks.js pickChoices): the men he could replace, the rule's choice and whether his pick is in force
     notes.push(`${nameOf(w)} starts on a Starter mark in place of ${nameOf(target)}`);
   }
   if (ids.length < 5) ids = topUp(ids, off);
-  for (const id of real.filter((x) => off(x) && !ids.includes(x))) notes.push(`${nameOf(id)} is off the five on a ${marks[id] === "bench_plus" ? "Bench+" : "Bench"} mark`);
+  for (const id of real.filter((x) => off(x) && !ids.includes(x)))
+    notes.push(`${nameOf(id)} is off the five on a ${marks[id] === "bench_plus" ? "Bench+" : "Bench"} mark`);
   return { five: new Set(ids), kind, real, claims, choices, notes };
 }
 
@@ -63,13 +118,28 @@ export function pickFive({ pool, conf = null, tops = null, fill = [], flags = []
  * -> minutes; ov: Map id -> a standing minutes override in force. Returns { minutes: Map id -> minutes, by: Map id -> "typed" | "override", total, note (the team off 240, said; null when not) }. Pure.
  */
 export function hisNumber(figs, typed = new Map(), ov = new Map(), names = new Map()) {
-  const minutes = new Map(figs), by = new Map();
-  for (const [id, v] of ov) if (isNum(v) && !typed.has(id)) { minutes.set(id, v); by.set(id, "override"); }
-  for (const [id, v] of typed) if (isNum(v)) { minutes.set(id, v); by.set(id, "typed"); }
-  const vals = [...minutes.values()], total = vals.every(isNum) ? vals.reduce((s, v) => s + v, 0) : null;
+  const minutes = new Map(figs),
+    by = new Map();
+  for (const [id, v] of ov)
+    if (isNum(v) && !typed.has(id)) {
+      minutes.set(id, v);
+      by.set(id, "override");
+    }
+  for (const [id, v] of typed)
+    if (isNum(v)) {
+      minutes.set(id, v);
+      by.set(id, "typed");
+    }
+  const vals = [...minutes.values()],
+    total = vals.every(isNum) ? vals.reduce((s, v) => s + v, 0) : null;
   let note = null;
   if (by.size && total !== null && Math.abs(total - TEAM_MINUTES) >= 0.05) {
-    const whose = [[...by.values()].includes("typed") ? "your typed minutes" : null, [...by.values()].includes("override") ? "your standing minutes overrides" : null].filter(Boolean).join(" and ");
+    const whose = [
+      [...by.values()].includes("typed") ? "your typed minutes" : null,
+      [...by.values()].includes("override") ? "your standing minutes overrides" : null,
+    ]
+      .filter(Boolean)
+      .join(" and ");
     note = `With ${whose} this team adds to ${r1(total)} (${r1(Math.abs(total - TEAM_MINUTES))} ${total > TEAM_MINUTES ? "over" : "under"} ${TEAM_MINUTES}): nobody else's minutes move for them`;
   } else if (by.size && total === null) {
     const held = [...by.keys()].filter((id) => !isNum(figs.get(id))).map((id) => names.get(id) ?? id);
@@ -84,19 +154,34 @@ export function hisNumber(figs, typed = new Map(), ov = new Map(), names = new M
  * here (rule 4's fit caps it). Returns { add: Map id -> minutes, col (to the column), wide (team-wide) }. Pure.
  */
 export function columnSplit({ give, below = [], all = [], weight = () => 0, now = () => 0, cap = MINUTES_CAP }) {
-  const add = new Map(), got = (id) => add.get(id) ?? 0, w = (ids) => { const ws = ids.map((id) => Math.max(0, weight(id) || 0)), s = ws.reduce((a, b) => a + b, 0); return s > EPS ? ws.map((x) => x / s) : ids.map(() => 1 / ids.length); };
-  let left = Math.max(0, give || 0), col = 0;
+  const add = new Map(),
+    got = (id) => add.get(id) ?? 0,
+    w = (ids) => {
+      const ws = ids.map((id) => Math.max(0, weight(id) || 0)),
+        s = ws.reduce((a, b) => a + b, 0);
+      return s > EPS ? ws.map((x) => x / s) : ids.map(() => 1 / ids.length);
+    };
+  let left = Math.max(0, give || 0),
+    col = 0;
   for (let round = 0; round < 50 && left > EPS; round++) {
     const room = below.filter((id) => now(id) + got(id) < cap - EPS);
     if (!room.length) break;
     const sh = w(room);
     let took = 0;
-    room.forEach((id, i) => { const t = Math.min(left * sh[i], cap - now(id) - got(id)); add.set(id, got(id) + t); took += t; });
-    left -= took; col += took;
+    room.forEach((id, i) => {
+      const t = Math.min(left * sh[i], cap - now(id) - got(id));
+      add.set(id, got(id) + t);
+      took += t;
+    });
+    left -= took;
+    col += took;
     if (took < EPS) break;
   }
   const wide = left > EPS && all.length ? left : 0;
-  if (wide) { const sh = w(all); all.forEach((id, i) => add.set(id, got(id) + wide * sh[i])); }
+  if (wide) {
+    const sh = w(all);
+    all.forEach((id, i) => add.set(id, got(id) + wide * sh[i]));
+  }
   return { add, col, wide };
 }
 
@@ -106,37 +191,70 @@ export function columnSplit({ give, below = [], all = [], weight = () => 0, now 
  * a man with no figure is left out (`none`) and the team is fitted without him. Returns { fit: Map id -> minutes, raised: bool, short (minutes the team still lacks, 0 when none), none: [ids] }. Pure.
  */
 export function fitTeam(items, target = TEAM_MINUTES) {
-  const has = items.filter((x) => isNum(x.v)), none = items.filter((x) => !isNum(x.v)).map((x) => x.id);
+  const has = items.filter((x) => isNum(x.v)),
+    none = items.filter((x) => !isNum(x.v)).map((x) => x.id);
   const run = (capOf) => {
     // R23 over the target (Adam 4:20 PM 12-04): the bench gives first, a starter (x.starter) never below his figure (predictor-alloc.js benchFirst, the one copy); under it, in proportion as before
-    const over = benchFirst(has.map((x) => ({ id: x.id, min: Math.max(0, x.v), x })), (y) => capOf(y.x), target, (y) => y.x.starter === true);
+    const over = benchFirst(
+      has.map((x) => ({ id: x.id, min: Math.max(0, x.v), x })),
+      (y) => capOf(y.x),
+      target,
+      (y) => y.x.starter === true,
+    );
     if (over) return new Map(has.map((x) => [x.id, over.get(x.id) ?? 0]));
-    const fit = new Map(), fixed = new Set();
+    const fit = new Map(),
+      fixed = new Set();
     for (let round = 0; round <= has.length; round++) {
-      const free = has.filter((x) => !fixed.has(x.id)), left = target - [...fixed].reduce((s, id) => s + fit.get(id), 0), tot = free.reduce((s, x) => s + Math.max(0, x.v), 0);
-      const val = (x) => (tot > EPS ? (Math.max(0, x.v) / tot) * Math.max(0, left) : 0), over = free.filter((x) => val(x) > capOf(x) + EPS);
-      if (!over.length) { for (const x of free) fit.set(x.id, val(x)); break; }
-      for (const x of over) { fit.set(x.id, capOf(x)); fixed.add(x.id); }
+      const free = has.filter((x) => !fixed.has(x.id)),
+        left = target - [...fixed].reduce((s, id) => s + fit.get(id), 0),
+        tot = free.reduce((s, x) => s + Math.max(0, x.v), 0);
+      const val = (x) => (tot > EPS ? (Math.max(0, x.v) / tot) * Math.max(0, left) : 0),
+        over = free.filter((x) => val(x) > capOf(x) + EPS);
+      if (!over.length) {
+        for (const x of free) fit.set(x.id, val(x));
+        break;
+      }
+      for (const x of over) {
+        fit.set(x.id, capOf(x));
+        fixed.add(x.id);
+      }
     }
     return fit;
   };
   const sum = (f) => [...f.values()].reduce((s, v) => s + v, 0);
-  let fit = run((x) => x.cap), raised = false;
+  let fit = run((x) => x.cap),
+    raised = false;
   // the 36 cap rises; a news restriction and his cap override (hard) never do (R23: nobody above either)
-  if (has.length && sum(fit) < target - 0.05) { fit = run((x) => Math.min(Math.max(x.cap, GAME_MAX), x.hard ?? Infinity)); raised = true; }
+  if (has.length && sum(fit) < target - 0.05) {
+    fit = run((x) => Math.min(Math.max(x.cap, GAME_MAX), x.hard ?? Infinity));
+    raised = true;
+  }
   return { fit, raised, short: Math.max(0, Math.round((target - sum(fit)) * 100) / 100), none };
 }
 
 /** A man's cap for rule 4: 36, his own starter mean where it is above 36 (Adam 11-17), held under a news restriction (cap) and his cap override (limit). personal: a starter's own expected minutes
  *  by game closeness in place of the 36 (close-minutes.js personalCap, never under 36 so it only raises: Adam 2:11-2:30 PM and 5:35 PM 12-10), his starter mean still the floor; null: the 36. Pure. */
-export const capOf = ({ starterMean = null, restriction = null, limit = null, personal = null } = {}) => Math.min(Math.max(isNum(personal) ? personal : MINUTES_CAP, isNum(starterMean) ? starterMean : 0), isNum(restriction) ? restriction : Infinity, isNum(limit) ? limit : Infinity);
+export const capOf = ({ starterMean = null, restriction = null, limit = null, personal = null } = {}) =>
+  Math.min(
+    Math.max(isNum(personal) ? personal : MINUTES_CAP, isNum(starterMean) ? starterMean : 0),
+    isNum(restriction) ? restriction : Infinity,
+    isNum(limit) ? limit : Infinity,
+  );
 
 /**
  * Rule 5, the order: the five in column order (PG to C), then the bench by its place in the columns (every column's next man, then the one after, PG to C), then the men on no column in `rest`'s
  * order. five: ids; view: { PG: [keys], ..., none: [keys] } over tonight's playing men; idOf: Map key -> id; rest: every playing id in tonight's order. Pure.
  */
 export function chartOrder({ five, view = null, idOf = new Map(), rest = [] }) {
-  const inFive = new Set(five), out = [], seen = new Set(), put = (id) => { if (id && !seen.has(id) && rest.includes(id)) { seen.add(id); out.push(id); } };
+  const inFive = new Set(five),
+    out = [],
+    seen = new Set(),
+    put = (id) => {
+      if (id && !seen.has(id) && rest.includes(id)) {
+        seen.add(id);
+        out.push(id);
+      }
+    };
   const cols = view ? POSITIONS.map((p) => (view[p] ?? []).map((k) => idOf.get(k)).filter(Boolean)) : [];
   for (const c of cols) for (const id of c) if (inFive.has(id)) put(id);
   for (const id of rest) if (inFive.has(id)) put(id);
@@ -152,5 +270,8 @@ export function belowIn(places, outKey, playing) {
   const me = places?.get(outKey);
   if (!me?.pos || !isNum(me.idx)) return null;
   const at = (x) => places.get(x.key);
-  return playing.filter((x) => at(x)?.pos === me.pos && at(x).idx > me.idx).sort((a, b) => at(a).idx - at(b).idx).map((x) => x.id);
+  return playing
+    .filter((x) => at(x)?.pos === me.pos && at(x).idx > me.idx)
+    .sort((a, b) => at(a).idx - at(b).idx)
+    .map((x) => x.id);
 }

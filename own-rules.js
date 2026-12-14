@@ -15,16 +15,26 @@ const onlyKeys = (r, keys) => Object.keys(r).every((k) => keys.includes(k));
 /** A rule in its one shape, from the current shape or the older { count, underPct } (read as at least, under); null when it is neither. */
 export function toRule(r) {
   if (r == null || typeof r !== "object" || Array.isArray(r)) return null;
-  if ("underPct" in r && onlyKeys(r, ["count", "underPct"])) return isCount(r.count) && isPct(r.underPct) ? { dir: "min", side: "under", count: r.count, pct: r.underPct } : null;
+  if ("underPct" in r && onlyKeys(r, ["count", "underPct"]))
+    return isCount(r.count) && isPct(r.underPct)
+      ? { dir: "min", side: "under", count: r.count, pct: r.underPct }
+      : null;
   if (!onlyKeys(r, ["dir", "side", "count", "pct"])) return null;
-  if ((r.dir !== "min" && r.dir !== "max") || (r.side !== "under" && r.side !== "over") || !isCount(r.count) || !isPct(r.pct)) return null;
+  if (
+    (r.dir !== "min" && r.dir !== "max") ||
+    (r.side !== "under" && r.side !== "over") ||
+    !isCount(r.count) ||
+    !isPct(r.pct)
+  )
+    return null;
   return { dir: r.dir, side: r.side, count: r.count, pct: r.pct };
 }
 
 /** True when a man with this projected ownership counts toward the rule. */
 export const ownHits = (own, rule) => isNum(own) && (rule.side === "under" ? own < rule.pct : own > rule.pct);
 /** How many of these men each rule counts, one count per rule. */
-export const ruleCounts = (rules, men) => Int32Array.from(rules, (rule) => men.filter((p) => ownHits(p.proj_own, rule)).length);
+export const ruleCounts = (rules, men) =>
+  Int32Array.from(rules, (rule) => men.filter((p) => ownHits(p.proj_own, rule)).length);
 
 /** The search's tables over men in search order: hit[r][i] when rule r counts man i; suffix[r][i] how many from man i on it counts (length n + 1). */
 export function ruleTables(rules, men) {
@@ -40,7 +50,8 @@ export function ruleTables(rules, men) {
 /** True when `have` counted men meet the rule. */
 export const ruleMet = (rule, have) => (rule.dir === "min" ? have >= rule.count : have <= rule.count);
 /** How many men short of (at least) or past (at most) the rule `have` counted men are; 0 when it is met. */
-export const ruleShort = (rule, have) => (rule.dir === "min" ? Math.max(0, rule.count - have) : Math.max(0, have - rule.count));
+export const ruleShort = (rule, have) =>
+  rule.dir === "min" ? Math.max(0, rule.count - have) : Math.max(0, have - rule.count);
 
 /**
  * False when k more men, all taken from a list holding `hit` men the rule counts and `miss` it does not, cannot leave it met with
@@ -63,8 +74,15 @@ export const sameRule = (a, b) => a.dir === b.dir && a.side === b.side && a.coun
 function pairClash(a, b) {
   if (a.dir !== "min") return null;
   // Every man a counts, b counts too (under p is under q when q >= p; over p is over q when q <= p), so b's at most is under a's at least.
-  if (b.dir === "max" && b.side === a.side && a.count > b.count && (a.side === "under" ? b.pct >= a.pct : b.pct <= a.pct)) {
-    return a.pct === b.pct ? "the same men count toward both" : `every man ${a.side} ${a.pct}% is also ${b.side} ${b.pct}%`;
+  if (
+    b.dir === "max" &&
+    b.side === a.side &&
+    a.count > b.count &&
+    (a.side === "under" ? b.pct >= a.pct : b.pct <= a.pct)
+  ) {
+    return a.pct === b.pct
+      ? "the same men count toward both"
+      : `every man ${a.side} ${a.pct}% is also ${b.side} ${b.pct}%`;
   }
   // No man is both under p and over q when p <= q, so the two at-leasts need a.count + b.count different men.
   if (b.dir === "min" && b.side !== a.side && a.count + b.count > N) {
@@ -80,7 +98,8 @@ function pairClash(a, b) {
  * a lineup. Anything subtler is left to the search, which says no lineup was found.
  */
 export function ownConflict(rules) {
-  for (const r of rules) if (r.dir === "min" && r.count > N) return `${capital(ruleWords(r))} cannot be met: a lineup holds ${N}.`;
+  for (const r of rules)
+    if (r.dir === "min" && r.count > N) return `${capital(ruleWords(r))} cannot be met: a lineup holds ${N}.`;
   for (let i = 0; i < rules.length; i++) {
     for (let j = i + 1; j < rules.length; j++) {
       const why = pairClash(rules[i], rules[j]) ?? pairClash(rules[j], rules[i]);
@@ -97,11 +116,15 @@ export function ownConflict(rules) {
 export function readOwnRules(value, { conflicts = true } = {}) {
   if (value == null) return { rules: [] };
   const list = Array.isArray(value) ? value : [value];
-  if (list.length > RUN_MAX_RULES) return { error: `At most ${RUN_MAX_RULES} ownership rules; this run has ${list.length}.` };
+  if (list.length > RUN_MAX_RULES)
+    return { error: `At most ${RUN_MAX_RULES} ownership rules; this run has ${list.length}.` };
   const rules = [];
   for (const [i, r] of list.entries()) {
     const rule = toRule(r);
-    if (!rule) return { error: `${list.length === 1 ? "The ownership rule" : `Ownership rule ${i + 1}`} must be {dir: "min" or "max", side: "under" or "over", count: a whole number, pct: a percentage}.` };
+    if (!rule)
+      return {
+        error: `${list.length === 1 ? "The ownership rule" : `Ownership rule ${i + 1}`} must be {dir: "min" or "max", side: "under" or "over", count: a whole number, pct: a percentage}.`,
+      };
     rules.push(rule);
   }
   const clash = conflicts ? ownConflict(rules) : null;
@@ -113,13 +136,19 @@ export function readOwnRules(value, { conflicts = true } = {}) {
  * open slots add no more counted men. { rules, note }: the rules to search under, and the note naming each rule held, or null.
  */
 export function liftForHeld(rules, held) {
-  const have = ruleCounts(rules, held), lifted = [];
+  const have = ruleCounts(rules, held),
+    lifted = [];
   const out = rules.map((r, x) => {
     if (r.dir !== "max" || have[x] <= r.count) return r;
     lifted.push(`${ruleWords(r)} was held to ${have[x]}`);
     return { ...r, count: have[x] };
   });
-  return { rules: out, note: lifted.length ? `The men already in the entry break an ownership rule, so for this fill ${lifted.join(" and ")}, the number they already hold; the open slots add no more such men.` : null };
+  return {
+    rules: out,
+    note: lifted.length
+      ? `The men already in the entry break an ownership rule, so for this fill ${lifted.join(" and ")}, the number they already hold; the open slots add no more such men.`
+      : null,
+  };
 }
 
 /** The note when rules are on and some men this build could use have no projected ownership (they count toward no rule); null otherwise. */

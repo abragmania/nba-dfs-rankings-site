@@ -8,14 +8,18 @@ import { goneSlots } from "./lateswap.js";
 export const CHECK_MS = 60_000;
 
 /** The newest slate's name in a list of { slate } (names sort by date), or null for none. Pure. */
-export const newestSlate = (slates) => (Array.isArray(slates) && slates.length ? slates.map((x) => String(x.slate)).reduce((a, b) => (b > a ? b : a)) : null);
+export const newestSlate = (slates) =>
+  Array.isArray(slates) && slates.length ? slates.map((x) => String(x.slate)).reduce((a, b) => (b > a ? b : a)) : null;
 
 const SLATE_NAME = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+$/;
 /**
  * The slate to open: the one a `?slate=` names, else the newest. The menu offers the current slate only (Adam 1:20 PM 12-01), so a past slate is opened by its address alone and
  * is never swapped for another night: any well-formed name is opened, and one that does not exist fails with the app's own "No such slate." (review 12-01, round 2). Pure.
  */
-export const pickSlate = (slates, want) => (slates.some((x) => x.slate === want) || (typeof want === "string" && SLATE_NAME.test(want)) ? want : newestSlate(slates));
+export const pickSlate = (slates, want) =>
+  slates.some((x) => x.slate === want) || (typeof want === "string" && SLATE_NAME.test(want))
+    ? want
+    : newestSlate(slates);
 
 /** The words the slate menu gives a slate it no longer lists (a past slate opened by its address). */
 export const PAST_SLATE_WORDS = "a past slate, no longer in the menu";
@@ -37,7 +41,8 @@ export function slateQuery(name, slates, consoleOn = false, path = "/") {
 export function followNewest({ before, fresh, showing }) {
   if (!Array.isArray(fresh) || !fresh.length) return { slates: before, switchTo: null };
   if (JSON.stringify(fresh) === JSON.stringify(before)) return { slates: before, switchTo: null }; // nothing changed: the same list object, so no redraw
-  const was = newestSlate(before), now = newestSlate(fresh);
+  const was = newestSlate(before),
+    now = newestSlate(fresh);
   const listed = Array.isArray(before) && before.some((x) => x.slate === showing);
   if (!fresh.some((x) => x.slate === showing)) return { slates: fresh, switchTo: listed ? now : null }; // the slate on show left the list: the newest; a past slate he opened by its address stays
   return { slates: fresh, switchTo: was !== null && now > was && showing === was ? now : null };
@@ -58,7 +63,8 @@ export function decideCheck({ stamp, lastStamp, busy, news = null, lastNews = nu
  * { players, held: Map of id to row or null, added: names, removed: names }.
  */
 export function mergeFresh(current, fresh, typingId = null) {
-  const was = new Set(current.map((p) => p.dk_id)), now = new Set(fresh.map((p) => p.dk_id));
+  const was = new Set(current.map((p) => p.dk_id)),
+    now = new Set(fresh.map((p) => p.dk_id));
   const held = new Map();
   const players = fresh.map((p) => {
     if (p.dk_id !== typingId) return p;
@@ -66,13 +72,25 @@ export function mergeFresh(current, fresh, typingId = null) {
     return current.find((c) => c.dk_id === typingId) ?? p;
   });
   const typed = current.find((c) => c.dk_id === typingId);
-  if (typed && !now.has(typingId)) { held.set(typingId, null); players.push(typed); }
-  return { players, held, added: fresh.filter((p) => !was.has(p.dk_id)).map((p) => p.name), removed: current.filter((p) => !now.has(p.dk_id)).map((p) => p.name) };
+  if (typed && !now.has(typingId)) {
+    held.set(typingId, null);
+    players.push(typed);
+  }
+  return {
+    players,
+    held,
+    added: fresh.filter((p) => !was.has(p.dk_id)).map((p) => p.name),
+    removed: current.filter((p) => !now.has(p.dk_id)).map((p) => p.name),
+  };
 }
 
 /** The rows with what was held put in: a new version in his place, a man the new slate dropped gone. Pure. */
 export function applyHeld(players, held) {
-  return players.flatMap((p) => { if (!held.has(p.dk_id)) return [p]; const row = held.get(p.dk_id); return row ? [row] : []; });
+  return players.flatMap((p) => {
+    if (!held.has(p.dk_id)) return [p];
+    const row = held.get(p.dk_id);
+    return row ? [row] : [];
+  });
 }
 
 /** Every man this page has held, id to his last row, so a man a new pull drops can still be named on a card or in a refusal. Pure: a new Map. */
@@ -95,10 +113,13 @@ export function freshProblem(fresh) {
 
 /** The pull a slate's figures came from: { key, label } from built_from's last segment, else as_of.pull_started; nulls when neither reads. Pure. */
 export function pullOf(slate) {
-  const stamp = String(slate?.built_from ?? "").split(/[\\/]/).at(-1);
+  const stamp = String(slate?.built_from ?? "")
+    .split(/[\\/]/)
+    .at(-1);
   const shown = stamp ? pullTime(stamp) : null;
   if (shown && shown !== stamp) return { key: stamp, label: shown };
-  const at = slate?.as_of?.pull_started, label = isoToEastern(at);
+  const at = slate?.as_of?.pull_started,
+    label = isoToEastern(at);
   return label ? { key: at, label } : { key: null, label: null };
 }
 
@@ -110,30 +131,61 @@ function onSlateText(key, narrow) {
     return `unread ${e instanceof SyntaxError || e instanceof TypeError ? key : String(e)}`;
   }
 }
-const picksOnSlate = (key, byId) => onSlateText(key, (lists) => lists.map((list) => list.filter((id) => byId.has(id)).sort()));
+const picksOnSlate = (key, byId) =>
+  onSlateText(key, (lists) => lists.map((list) => list.filter((id) => byId.has(id)).sort()));
 /** Whether the picks differ from a build's, a man off the slate on either side counting for nothing. Pure. */
 export const picksMoved = (atKey, nowKey, byId) => picksOnSlate(atKey, byId) !== picksOnSlate(nowKey, byId);
-const limitsOnSlate = (key, byId) => onSlateText(key, (limits) => Object.entries(limits ?? {}).filter(([id]) => byId.has(id)).sort(([a], [b]) => a.localeCompare(b)));
+const limitsOnSlate = (key, byId) =>
+  onSlateText(key, (limits) =>
+    Object.entries(limits ?? {})
+      .filter(([id]) => byId.has(id))
+      .sort(([a], [b]) => a.localeCompare(b)),
+  );
 /** Whether the Min % and Max % differ from a build's, likewise. Pure. */
 export const limitsMoved = (atKey, nowKey, byId) => limitsOnSlate(atKey, byId) !== limitsOnSlate(nowKey, byId);
-const oversOnSlate = (key, byId) => onSlateText(key, (rows) => rows.filter(([id]) => byId.has(id)).sort(([a], [b]) => String(a).localeCompare(String(b))));
+const oversOnSlate = (key, byId) =>
+  onSlateText(key, (rows) =>
+    rows.filter(([id]) => byId.has(id)).sort(([a], [b]) => String(a).localeCompare(String(b))),
+  );
 /** Whether his override inputs differ from a build's, likewise. Pure. */
 export const oversMoved = (atKey, nowKey, byId) => oversOnSlate(atKey, byId) !== oversOnSlate(nowKey, byId);
 /** The row fields an overrides or console answer owns (`auto`: which of a row's figures news or the engine wrote, so the marks follow every answer). */
-export const OV_KEYS = ["projection", "value", "proj_own", "base", "ovr", "auto", "stale_auto", "proj_note", "starred", "minutes", "base_minutes", "his", "modes"]; // his: his own In or Out call (out-pool.js); stale_auto / proj_note: a send's number the board did not use, and why; modes: each mode's thumbs and stars (mode-rows.js), shown by board-saves.js overlay
+export const OV_KEYS = [
+  "projection",
+  "value",
+  "proj_own",
+  "base",
+  "ovr",
+  "auto",
+  "stale_auto",
+  "proj_note",
+  "starred",
+  "minutes",
+  "base_minutes",
+  "his",
+  "modes",
+]; // his: his own In or Out call (out-pool.js); stale_auto / proj_note: a send's number the board did not use, and why; modes: each mode's thumbs and stars (mode-rows.js), shown by board-saves.js overlay
 /** A board row with the server's answer for him taken onto it: the override fields come from the answer, and a field the answer lacks is dropped. Pure. */
 export function takeAnswer(p, f) {
   const next = { ...p };
-  for (const k of OV_KEYS) { if (k in f) next[k] = f[k]; else delete next[k]; }
+  for (const k of OV_KEYS) {
+    if (k in f) next[k] = f[k];
+    else delete next[k];
+  }
   return next;
 }
 /** The key a build compares his overrides with: what he typed and bumped, never a figure a new pull moves. Pure. */
-export const overrideKey = (players) => JSON.stringify(players.filter((p) => p.ovr).map((p) => [p.dk_id, p.ovr.steps, p.ovr.projection, p.ovr.proj_own]));
+export const overrideKey = (players) =>
+  JSON.stringify(players.filter((p) => p.ovr).map((p) => [p.dk_id, p.ovr.steps, p.ovr.projection, p.ovr.proj_own]));
 
 /** The picks as the board acts on them: only men on the slate. A view, never stored over the picks: a man who leaves and comes back is locked on the board as he still is in the server's file. Pure. */
 export function picksOnBoard(picks, byId) {
   const keep = (list) => list.filter((id) => byId.has(id));
-  return { locked: keep(picks.locked), excluded: keep(picks.excluded), ...(picks.unreadable ? { unreadable: picks.unreadable } : {}) }; // a mode the server could not read stays marked (board-saves.js picksByMode)
+  return {
+    locked: keep(picks.locked),
+    excluded: keep(picks.excluded),
+    ...(picks.unreadable ? { unreadable: picks.unreadable } : {}),
+  }; // a mode the server could not read stays marked (board-saves.js picksByMode)
 }
 
 /**
@@ -143,13 +195,19 @@ export function picksOnBoard(picks, byId) {
  */
 export function rosterCleanup({ byId, picks, work, workReady, ls, filters, teamsOn, gamesOn, nameOf }) {
   const next = picksOnBoard(picks, byId);
-  const dropped =[...picks.locked, ...picks.excluded].filter((id) => !byId.has(id)).map(nameOf);
+  const dropped = [...picks.locked, ...picks.excluded].filter((id) => !byId.has(id)).map(nameOf);
   const cleaned = workReady ? cleanWork(work, byId) : work;
   const workLeft = workReady ? work.filter((id) => id != null && !cleaned.includes(id)).map(nameOf) : [];
   return {
-    picks: next, dropped, work: cleaned, workLeft,
+    picks: next,
+    dropped,
+    work: cleaned,
+    workLeft,
     lsGone: ls ? goneSlots(ls.slots, byId, ls.last) : [],
-    filters: { teams: filters.teams.filter((t) => teamsOn.includes(t)), game: filters.game != null && gamesOn.includes(filters.game) ? filters.game : null },
+    filters: {
+      teams: filters.teams.filter((t) => teamsOn.includes(t)),
+      game: filters.game != null && gamesOn.includes(filters.game) ? filters.game : null,
+    },
   };
 }
 
@@ -161,8 +219,20 @@ export function statusLine(s) {
   const head = s.failed
     ? `Could not check for new numbers at ${et(s.failed.ms)} (${s.failed.reason}), so these may be stale. Numbers${from}, last updated ${et(s.updatedMs)}.`
     : `Numbers${from}, updated ${et(s.updatedMs)}.`;
-  const men = [s.added?.length ? `Added ${s.added.join(", ")}.` : "", s.removed?.length ? `Removed ${s.removed.join(", ")}.` : ""].filter(Boolean).join(" ");
-  return [head, s.waiting ? "New numbers waiting; they go on when you finish here." : "", men, s.consoleOpen ?"The console shows the pull it opened with; open it again for new numbers." : ""].filter(Boolean).join(" ");
+  const men = [
+    s.added?.length ? `Added ${s.added.join(", ")}.` : "",
+    s.removed?.length ? `Removed ${s.removed.join(", ")}.` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return [
+    head,
+    s.waiting ? "New numbers waiting; they go on when you finish here." : "",
+    men,
+    s.consoleOpen ? "The console shows the pull it opened with; open it again for new numbers." : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 /**
@@ -173,12 +243,23 @@ export function statusLine(s) {
  * runs at a time, and it should not throw (its own failure is an "unknown" answer); if it does, the line says so.
  */
 export function createRefresher({ api, name, busy, saves, apply, status, onBoxes = null, now = Date.now }) {
-  let lastStamp = null, lastNews = null, running = false, boxing = null;
+  let lastStamp = null,
+    lastNews = null,
+    running = false,
+    boxing = null;
   const stampUrl = (slate) => `/api/slate/${encodeURIComponent(slate)}/pull-stamp`;
   return {
     /** The stamp as a slate starts loading, read before its figures so a pull landing in between is fetched by the next check. Null when unreadable: the next check fetches. */
     async baseline(slate) {
-      try { const b = await api(stampUrl(slate)); lastStamp = b.stamp; lastNews = b.news ?? null; } catch (e) { lastStamp = null; lastNews = null; status({ failed: { ms: now(), reason: e.message } }); }
+      try {
+        const b = await api(stampUrl(slate));
+        lastStamp = b.stamp;
+        lastNews = b.news ?? null;
+      } catch (e) {
+        lastStamp = null;
+        lastNews = null;
+        status({ failed: { ms: now(), reason: e.message } });
+      }
     },
     async tick() {
       const slate = name();
@@ -188,24 +269,40 @@ export function createRefresher({ api, name, busy, saves, apply, status, onBoxes
         const { stamp, news = null } = await api(stampUrl(slate));
         if (slate !== name()) return;
         const act = decideCheck({ stamp, lastStamp, busy: busy(), news, lastNews });
-        if (act === "wait") { status({ failed: null, waiting: true }); return; }
+        if (act === "wait") {
+          status({ failed: null, waiting: true });
+          return;
+        }
         if (act === "fetch") {
           const at = saves();
           const fresh = await api(`/api/slate/${encodeURIComponent(slate)}`);
           if (slate !== name()) return;
-          if (at !== saves() || busy()) { status({ failed: null, waiting: true }); return; }
+          if (at !== saves() || busy()) {
+            status({ failed: null, waiting: true });
+            return;
+          }
           const problem = freshProblem(fresh);
           if (problem) throw new Error(problem);
           apply(fresh); // a new slate also reads the lineup news again (the News tab, the S chips, the console's inputs), so the news stamp is taken with it
-          lastStamp = stamp; lastNews = news; // only once it is on screen: a failed draw fetches again
+          lastStamp = stamp;
+          lastNews = news; // only once it is on screen: a failed draw fetches again
         }
         status({ failed: null });
       } catch (e) {
         if (slate === name()) status({ failed: { ms: now(), reason: e.message } });
       } finally {
         running = false;
-        if (onBoxes && !boxing && slate === name()) { // after the stamp and slate work, never awaited, so a slow box answer cannot hold a refresh; one at a time
-          boxing = Promise.resolve().then(() => onBoxes(slate)).catch((e) => { if (slate === name()) status({ failed: { ms: now(), reason: `the box score check failed (${e?.message ?? e})` } }); }).finally(() => { boxing = null; });
+        if (onBoxes && !boxing && slate === name()) {
+          // after the stamp and slate work, never awaited, so a slow box answer cannot hold a refresh; one at a time
+          boxing = Promise.resolve()
+            .then(() => onBoxes(slate))
+            .catch((e) => {
+              if (slate === name())
+                status({ failed: { ms: now(), reason: `the box score check failed (${e?.message ?? e})` } });
+            })
+            .finally(() => {
+              boxing = null;
+            });
         }
       }
     },

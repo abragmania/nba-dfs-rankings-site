@@ -34,7 +34,10 @@ export function augment(masks, owner, k) {
     for (let i = 0; i < SLOTS.length; i++) {
       if (!(masks[e] & (1 << i)) || seen[i]) continue;
       seen[i] = true;
-      if (owner[i] === -1 || visit(owner[i])) { owner[i] = e; return true; }
+      if (owner[i] === -1 || visit(owner[i])) {
+        owner[i] = e;
+        return true;
+      }
     }
     return false;
   };
@@ -81,15 +84,19 @@ const FLEX = [1, 1, 1, 1, 1, 2, 2, 3];
 function lateSwapBetter(a, b, tipOf, nTips) {
   const score = (slots) => {
     const s = new Array(nTips).fill(0);
-    slots.forEach((p, i) => { if (p) s[tipOf.get(p)] += FLEX[i]; });
+    slots.forEach((p, i) => {
+      if (p) s[tipOf.get(p)] += FLEX[i];
+    });
     return s;
   };
-  const sa = score(a), sb = score(b);
+  const sa = score(a),
+    sb = score(b);
   for (let t = 0; t < nTips; t++) if (sa[t] !== sb[t]) return sa[t] > sb[t];
   // Same flexibility at every tip: the lower DraftKings id in the earlier slot, so the result never depends on input order.
   // Ids compare as text, which matches number order because DraftKings ids are fixed-width digit strings.
   for (let i = 0; i < a.length; i++) {
-    const x = a[i]?.dk_id ?? "", y = b[i]?.dk_id ?? "";
+    const x = a[i]?.dk_id ?? "",
+      y = b[i]?.dk_id ?? "";
     if (x !== y) return x !== "" && (y === "" || x < y);
   }
   return false;
@@ -144,7 +151,10 @@ const money = (n) => "$" + n.toLocaleString("en-US");
 export function checkLineup(slots, { cap = SALARY_CAP, minGames = 2 } = {}) {
   const reasons = [];
   if (!Array.isArray(slots) || slots.length !== SLOTS.length) {
-    return { ok: false, reasons: [`A lineup has ${SLOTS.length} slots; this one has ${Array.isArray(slots) ? slots.length : "none"}.`] };
+    return {
+      ok: false,
+      reasons: [`A lineup has ${SLOTS.length} slots; this one has ${Array.isArray(slots) ? slots.length : "none"}.`],
+    };
   }
   const empty = slots.filter((p) => p == null).length;
   if (empty) reasons.push(`${empty} empty slot${empty === 1 ? "" : "s"}.`);
@@ -160,7 +170,8 @@ export function checkLineup(slots, { cap = SALARY_CAP, minGames = 2 } = {}) {
     seen.add(p.dk_id);
   }
   const badSalary = men.filter((p) => !isSalary(p.salary));
-  if (badSalary.length) reasons.push(`No usable salary in this slate file for: ${badSalary.map((p) => p.name).join(", ")}.`);
+  if (badSalary.length)
+    reasons.push(`No usable salary in this slate file for: ${badSalary.map((p) => p.name).join(", ")}.`);
   else {
     const total = men.reduce((t, p) => t + p.salary, 0);
     if (total > cap) reasons.push(`Salary used ${money(total)} is over the ${money(cap)} cap.`);
@@ -168,7 +179,9 @@ export function checkLineup(slots, { cap = SALARY_CAP, minGames = 2 } = {}) {
   const noGame = men.filter((p) => p.game == null);
   if (noGame.length) reasons.push(`No game in this slate file for: ${noGame.map((p) => p.name).join(", ")}.`);
   const games = new Set(men.map((p) => p.game).filter((g) => g != null));
-  if (games.size < minGames) reasons.push(`The players come from ${games.size} game${games.size === 1 ? "" : "s"}; DraftKings needs at least ${minGames}.`);
+  if (games.size < minGames)
+    reasons.push(
+      `The players come from ${games.size} game${games.size === 1 ? "" : "s"}; DraftKings needs at least ${minGames}.`,
+    );
   return { ok: reasons.length === 0, reasons };
 }
-

@@ -14,7 +14,8 @@ export const DEFAULT_SORT = { key: "projection", dir: -1 };
 export const DEFAULT_EXPOSURE_SORT = { key: "pct", dir: -1 };
 
 const text = (v) => (typeof v === "string" && v.length <= BOX_MAX ? v : "");
-const sortOf = (s, keys, fallback) => (s && keys.includes(s.key) && (s.dir === 1 || s.dir === -1) ? { key: s.key, dir: s.dir } : { ...fallback });
+const sortOf = (s, keys, fallback) =>
+  s && keys.includes(s.key) && (s.dir === 1 || s.dir === -1) ? { key: s.key, dir: s.dir } : { ...fallback };
 
 /** The defaults, or a stored view made safe. facts: { tabs, teams, games, sortKeys } of the slate on show and this page. */
 export function cleanView(saved, { tabs, teams, games, sortKeys }) {
@@ -37,5 +38,10 @@ export function cleanView(saved, { tabs, teams, games, sortKeys }) {
 }
 
 const storeKey = (slate) => `nbaboard.view.${slate}`;
-export const loadView = (tryStore, slate, facts) => cleanView(tryStore(() => JSON.parse(localStorage.getItem(storeKey(slate)) ?? "null")), facts);
-export const saveView = (tryStore, slate, view) => tryStore(() => localStorage.setItem(storeKey(slate), JSON.stringify(view)));
+export const loadView = (tryStore, slate, facts) =>
+  cleanView(
+    tryStore(() => JSON.parse(localStorage.getItem(storeKey(slate)) ?? "null")),
+    facts,
+  );
+export const saveView = (tryStore, slate, view) =>
+  tryStore(() => localStorage.setItem(storeKey(slate), JSON.stringify(view)));

@@ -37,8 +37,10 @@ const figsOf = (p) => Object.fromEntries(FIGS.map((k) => [k, p?.[k] ?? null]));
  * own formulas. DK/min tonight is his typed `d`, else the server's projection over its minutes; with neither, the projection is left as the server had it. Pure.
  */
 export function guessFigures(base, { m, d } = {}, salary = null) {
-  const minutes = isNum(m) ? m : base.minutes, rate = isNum(d) ? d : tonightRate(base.projection, base.minutes);
-  if (!isNum(minutes) || rate === null) return { minutes: minutes ?? null, projection: base.projection, value: base.value };
+  const minutes = isNum(m) ? m : base.minutes,
+    rate = isNum(d) ? d : tonightRate(base.projection, base.minutes);
+  if (!isNum(minutes) || rate === null)
+    return { minutes: minutes ?? null, projection: base.projection, value: base.value };
   const projection = minutes * rate;
   return { minutes, projection, value: valuePer1k(projection, salary) ?? base.value };
 }
@@ -66,57 +68,89 @@ export function settleOf(sync, team, mark) {
  * handed (resolving false); cancelAll() drops every one and says how many; inFlight(id, kind) is a promise settling when the value being handed off now has landed, else null.
  * onError(e): a throw after a hand-off (review 11-21 F7); the line goes on, so one throw never stops every later number.
  */
-export function createPinLine({ hand, onHanded = () => {}, onError = (e) => console.warn("the typed-number line:", e.message), quietMs = QUIET_MS, timers = globalThis }) {
+export function createPinLine({
+  hand,
+  onHanded = () => {},
+  onError = (e) => console.warn("the typed-number line:", e.message),
+  quietMs = QUIET_MS,
+  timers = globalThis,
+}) {
   const waiting = new Map(); // `${id}|${kind}` -> { id, kind, v, tag, done: [resolve] }; Map order is first-press order
   const going = new Map(); // `${id}|${kind}` -> the promise of the hand-off under way for it
-  let timer = null, chain = Promise.resolve();
+  let timer = null,
+    chain = Promise.resolve();
   function flush() {
     timer = null;
     if (!waiting.size) return chain; // nothing to hand: no new link, so a wait until the line stops changing ends (panel.js picksSettled)
     const batch = [...waiting.values()];
     waiting.clear();
-    chain = chain.then(async () => {
-      for (const b of batch) {
-        const key = `${b.id}|${b.kind}`;
-        let result = false;
-        const p = (async () => {
-          try { result = await hand(b.id, b.kind, b.v, b.tag); } catch (e) { console.warn("the typed number could not be handed to the console:", e.message); }
-        })();
-        going.set(key, p);
-        await p;
-        if (going.get(key) === p) going.delete(key);
-        try { onHanded(b.id, b.kind, b.v, result, b.tag); } catch (e) { onError(e); } finally { for (const r of b.done) r(result === true); }
-      }
-    }).catch(onError);
+    chain = chain
+      .then(async () => {
+        for (const b of batch) {
+          const key = `${b.id}|${b.kind}`;
+          let result = false;
+          const p = (async () => {
+            try {
+              result = await hand(b.id, b.kind, b.v, b.tag);
+            } catch (e) {
+              console.warn("the typed number could not be handed to the console:", e.message);
+            }
+          })();
+          going.set(key, p);
+          await p;
+          if (going.get(key) === p) going.delete(key);
+          try {
+            onHanded(b.id, b.kind, b.v, result, b.tag);
+          } catch (e) {
+            onError(e);
+          } finally {
+            for (const r of b.done) r(result === true);
+          }
+        }
+      })
+      .catch(onError);
     return chain;
   }
   return {
     press(id, kind, v, tag = null) {
       return new Promise((resolve) => {
-        const key = `${id}|${kind}`, was = waiting.get(key);
-        if (was) { was.v = v; was.tag = tag; was.done.push(resolve); } else waiting.set(key, { id, kind, v, tag, done: [resolve] });
+        const key = `${id}|${kind}`,
+          was = waiting.get(key);
+        if (was) {
+          was.v = v;
+          was.tag = tag;
+          was.done.push(resolve);
+        } else waiting.set(key, { id, kind, v, tag, done: [resolve] });
         timers.clearTimeout(timer);
         timer = timers.setTimeout(flush, quietMs);
       });
     },
     cancel(id, kind) {
-      const key = `${id}|${kind}`, was = waiting.get(key);
+      const key = `${id}|${kind}`,
+        was = waiting.get(key);
       if (!was) return false;
       waiting.delete(key);
       for (const r of was.done) r(false);
-      if (!waiting.size) { timers.clearTimeout(timer); timer = null; }
+      if (!waiting.size) {
+        timers.clearTimeout(timer);
+        timer = null;
+      }
       return true;
     },
     cancelAll() {
       const n = waiting.size;
       for (const w of waiting.values()) for (const r of w.done) r(false);
       waiting.clear();
-      timers.clearTimeout(timer); timer = null;
+      timers.clearTimeout(timer);
+      timer = null;
       return n;
     },
     inFlight: (id, kind) => going.get(`${id}|${kind}`) ?? null,
     /** Hands off what is waiting now, without the quiet time (tests, and a page leaving). */
-    flushNow: () => { timers.clearTimeout(timer); return flush(); },
+    flushNow: () => {
+      timers.clearTimeout(timer);
+      return flush();
+    },
     waiting: () => waiting.size,
     has: (id, kind) => waiting.has(`${id}|${kind}`),
     idle: () => chain,
@@ -136,37 +170,78 @@ const whatOf = (e) => (isNum(e.m) ? `${e.m} minutes` : isNum(e.d) ? `${e.d} DK/m
  * board's figures and a toast. A new slate on show ends them all (reset).
  * Returns { press(id, kind, v), over(row), check(), cancel(id, kind), inFlight(id, kind), reset(), pending(id), idle(), flush() }.
  */
-export function createInstantPins({ players, slate = () => null, hand, syncState = () => null, teamOf = () => null, restack = () => {}, onChange = () => {}, toast = () => {}, timers = globalThis, now = () => Date.now(), quietMs = QUIET_MS, stuckMs = STUCK_MS }) {
+export function createInstantPins({
+  players,
+  slate = () => null,
+  hand,
+  syncState = () => null,
+  teamOf = () => null,
+  restack = () => {},
+  onChange = () => {},
+  toast = () => {},
+  timers = globalThis,
+  now = () => Date.now(),
+  quietMs = QUIET_MS,
+  stuckMs = STUCK_MS,
+}) {
   // id -> { name, team, m, d (his numbers on their way), n (his numbers waiting in the line, one per kind), kept (a hand-off of his was kept),
   //         mark (the console's send count when his newest kept number was written), since (his last press) }
   const men = new Map();
-  let on = null, checkTimer = null, skipped = 0, skippedOn = null, skipTimer = null, gens = 0;
+  let on = null,
+    checkTimer = null,
+    skipped = 0,
+    skippedOn = null,
+    skipTimer = null,
+    gens = 0;
   /** His entry, only when it is the one a hand-off was pressed for (gen): an entry ended and made again is a new one (round 2, item 7). */
-  const mine = (id, tag) => { const e = men.get(id); return e && e.gen === tag?.gen ? e : null; };
-  const rowOf = (id, from = players()) => (Array.isArray(from) ? from.find((p) => String(p?.dk_id) === id) ?? null : null);
+  const mine = (id, tag) => {
+    const e = men.get(id);
+    return e && e.gen === tag?.gen ? e : null;
+  };
+  const rowOf = (id, from = players()) =>
+    Array.isArray(from) ? (from.find((p) => String(p?.dk_id) === id) ?? null) : null;
   const shows = (e) => isNum(e.m) || isNum(e.d);
-  function end(id) { men.delete(id); PENDING.delete(id); }
-  const redraw = () => { restack(); onChange(); };
+  function end(id) {
+    men.delete(id);
+    PENDING.delete(id);
+  }
+  const redraw = () => {
+    restack();
+    onChange();
+  };
   /** Numbers made on a slate no longer on show were not written: counted, said once (G62). */
   function skip(n, name) {
     if (!n) return;
-    skipped += n; skippedOn = name;
+    skipped += n;
+    skippedOn = name;
     timers.clearTimeout(skipTimer);
     skipTimer = timers.setTimeout(() => {
-      toast(`${skipped} typed number${skipped === 1 ? " was" : "s were"} not kept: made on ${skippedOn ?? "the slate you left"}, and the slate on show changed before ${skipped === 1 ? "it" : "they"} went to the console.`, "err");
-      skipped = 0; skippedOn = null;
+      toast(
+        `${skipped} typed number${skipped === 1 ? " was" : "s were"} not kept: made on ${skippedOn ?? "the slate you left"}, and the slate on show changed before ${skipped === 1 ? "it" : "they"} went to the console.`,
+        "err",
+      );
+      skipped = 0;
+      skippedOn = null;
     }, 0);
   }
   /** A new slate on show: every number not yet sent is dropped and counted, every pending row shows the server's figures again, nothing stays pending. */
   function reset() {
     const was = on;
     skip(line.cancelAll(), was);
-    men.clear(); PENDING.clear();
+    men.clear();
+    PENDING.clear();
     on = null;
-    timers.clearTimeout(checkTimer); checkTimer = null;
+    timers.clearTimeout(checkTimer);
+    checkTimer = null;
     restack();
   }
-  const moved = () => { if (men.size && slate() !== on) { reset(); return true; } return false; };
+  const moved = () => {
+    if (men.size && slate() !== on) {
+      reset();
+      return true;
+    }
+    return false;
+  };
   /** A row with his numbers still on their way laid on: a new object (the row given is never written), or the row itself when he has none on it. */
   function over(row) {
     const e = row ? men.get(String(row.dk_id)) : null;
@@ -176,11 +251,15 @@ export function createInstantPins({ players, slate = () => null, hand, syncState
   /** After the console's send state moves: a handed change whose send has settled shows the server's figures; a failed one is put back and said; one pending too long ends and is said. */
   function check() {
     if (moved()) return;
-    const ended = [], failed = [];
+    const ended = [],
+      failed = [];
     for (const [id, e] of men) {
       if (now() - e.since >= stuckMs) {
         const st = syncState()?.state ?? "unknown";
-        toast(`Your ${whatOf(e)} for ${e.name ?? "him"} has not reached the board after ${Math.round(stuckMs / 1000)} seconds (the send is ${st === "sending" ? "still under way" : st === "waiting" ? "waiting" : `"${st}"`}). His row shows the figures the board has; the Console shows whether your number is kept.`, "err");
+        toast(
+          `Your ${whatOf(e)} for ${e.name ?? "him"} has not reached the board after ${Math.round(stuckMs / 1000)} seconds (the send is ${st === "sending" ? "still under way" : st === "waiting" ? "waiting" : `"${st}"`}). His row shows the figures the board has; the Console shows whether your number is kept.`,
+          "err",
+        );
         ended.push(id);
         continue;
       }
@@ -195,7 +274,10 @@ export function createInstantPins({ players, slate = () => null, hand, syncState
       restack(); // the server's own rows again: nothing of his is laid on them now
       for (const [id, e, why] of failed) {
         const back = rowOf(id)?.minutes;
-        toast(`Your ${whatOf(e)} for ${e.name ?? "him"} did not reach the board: ${why}. His row shows ${isNum(back) ? `${Math.round(back)} minutes` : "the board's figures"} again, the last the board has; the console keeps your number and sends it with your next change.`, "err");
+        toast(
+          `Your ${whatOf(e)} for ${e.name ?? "him"} did not reach the board: ${why}. His row shows ${isNum(back) ? `${Math.round(back)} minutes` : "the board's figures"} again, the last the board has; the console keeps your number and sends it with your next change.`,
+          "err",
+        );
       }
       onChange();
     }
@@ -203,17 +285,25 @@ export function createInstantPins({ players, slate = () => null, hand, syncState
   }
   /** One look a moment after each state change, and again while anything is pending (the console's own redraw also calls check). */
   function later() {
-    timers.clearTimeout(checkTimer); checkTimer = null;
+    timers.clearTimeout(checkTimer);
+    checkTimer = null;
     if (men.size) checkTimer = timers.setTimeout(check, 250);
   }
   const line = createPinLine({
-    quietMs, timers,
-    onError: (e) => toast(`Your typed numbers could not all be finished: ${e.message}. The Console shows which are kept.`, "err"),
-    hand: async (id, kind, v, tag) => { // tag: { slate (the slate it was made on), gen (the entry it was made for) }
-      if (tag.slate !== slate()) { skip(1, tag.slate); return "skipped"; } // made on a slate no longer on show: never written to this one
+    quietMs,
+    timers,
+    onError: (e) =>
+      toast(`Your typed numbers could not all be finished: ${e.message}. The Console shows which are kept.`, "err"),
+    hand: async (id, kind, v, tag) => {
+      // tag: { slate (the slate it was made on), gen (the entry it was made for) }
+      if (tag.slate !== slate()) {
+        skip(1, tag.slate);
+        return "skipped";
+      } // made on a slate no longer on show: never written to this one
       const r = await hand(id, kind, v, tag.slate);
       if (r === "skipped") skip(1, tag.slate);
-      if (r && typeof r === "object") { // { ok, mark }: the console's send count when his number was written; only a send started after it carries it (F8)
+      if (r && typeof r === "object") {
+        // { ok, mark }: the console's send count when his number was written; only a send started after it carries it (F8)
         const e = r.ok === true ? mine(id, tag) : null;
         if (e) e.mark = isNum(r.mark) ? r.mark : null;
         return r.ok === true;
@@ -224,10 +314,19 @@ export function createInstantPins({ players, slate = () => null, hand, syncState
       const e = mine(id, tag);
       if (!e) return; // he has no entry, or a newer one since this was pressed (round 2, item 7): a late answer never lands on it
       e.n = Math.max(0, e.n - 1);
-      if (result === true) { e.kept = true; e.team = teamOf(id) ?? e.team ?? null; }
-      else if (e[kind] === v) e[kind] = undefined; // refused or skipped (said by the hand-off): his other kind, if any, still shows on the server's figures
-      if (e.n) { if (result !== true) redraw(); return; } // a newer number is waiting: it carries on
-      if (!e.kept || !shows(e)) { end(id); redraw(); return; } // nothing of his was kept: the row as the server had it
+      if (result === true) {
+        e.kept = true;
+        e.team = teamOf(id) ?? e.team ?? null;
+      } else if (e[kind] === v) e[kind] = undefined; // refused or skipped (said by the hand-off): his other kind, if any, still shows on the server's figures
+      if (e.n) {
+        if (result !== true) redraw();
+        return;
+      } // a newer number is waiting: it carries on
+      if (!e.kept || !shows(e)) {
+        end(id);
+        redraw();
+        return;
+      } // nothing of his was kept: the row as the server had it
       if (result !== true) redraw();
       later();
     },
@@ -235,14 +334,30 @@ export function createInstantPins({ players, slate = () => null, hand, syncState
   const api = {
     /** A press or a typed number: shown at once on his row, handed to the console after the quiet time. Resolves as the hand-off did (true when kept). */
     press(id, kind, v) {
-      const key = String(id), row = rowOf(key), name = slate();
+      const key = String(id),
+        row = rowOf(key),
+        name = slate();
       if (!row) return line.press(key, kind, v, { slate: name, gen: null }); // no row on the board to show it on: to the console in the line, so it keeps its order
       moved();
       if (!men.size) on = name;
       let e = men.get(key);
-      if (!e) { e = { gen: ++gens, name: row.name ?? null, team: row.team ?? null, m: undefined, d: undefined, n: 0, kept: false, mark: null }; men.set(key, e); PENDING.add(key); }
+      if (!e) {
+        e = {
+          gen: ++gens,
+          name: row.name ?? null,
+          team: row.team ?? null,
+          m: undefined,
+          d: undefined,
+          n: 0,
+          kept: false,
+          mark: null,
+        };
+        men.set(key, e);
+        PENDING.add(key);
+      }
       if (!line.has(key, kind)) e.n += 1;
-      e[kind] = v; e.since = now();
+      e[kind] = v;
+      e.since = now();
       redraw();
       later();
       return line.press(key, kind, v, { slate: name, gen: e.gen });
@@ -252,7 +367,9 @@ export function createInstantPins({ players, slate = () => null, hand, syncState
     /** His undo chip, or the card's own write: a number not yet handed is dropped; one already handed but not yet on the board stops showing too (review 11-21 F9).
      *  His row shows the server's figures unless another of his is on its way. */
     cancel(id, kind) {
-      const key = String(id), was = line.cancel(key, kind), e = men.get(key);
+      const key = String(id),
+        was = line.cancel(key, kind),
+        e = men.get(key);
       if (!e) return;
       if (was) e.n = Math.max(0, e.n - 1);
       if (e[kind] === undefined && !was) return;
@@ -265,7 +382,10 @@ export function createInstantPins({ players, slate = () => null, hand, syncState
     pending: (id) => men.has(String(id)),
     idle: () => line.idle(),
     /** Hands off every number waiting now, without the quiet time, and resolves once the line is idle: a slate switch and a build wait on it (review 11-21 F1, F3). */
-    flush: () => { line.flushNow(); return line.idle(); },
+    flush: () => {
+      line.flushNow();
+      return line.idle();
+    },
   };
   active = api;
   return api;

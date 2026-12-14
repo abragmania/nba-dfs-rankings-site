@@ -14,16 +14,19 @@ export function gameMarks(players, { marks = {}, nowMs, refMs }) {
   const byGame = new Map();
   for (const p of players ?? []) {
     if (p?.game == null) continue;
-    const t = tipMs(p.tip, refMs), g = byGame.get(p.game) ?? { game: p.game, tip: null, tipKnown: true };
+    const t = tipMs(p.tip, refMs),
+      g = byGame.get(p.game) ?? { game: p.game, tip: null, tipKnown: true };
     if (t == null) g.tipKnown = false;
     else if (g.tip == null || t < g.tip) g.tip = t;
     byGame.set(p.game, g);
   }
-  const games = [...byGame.values()].sort((a, b) => (a.tip ?? -Infinity) - (b.tip ?? -Infinity) || a.game.localeCompare(b.game)).map((g) => {
-    const byHim = typeof marks?.[g.game] === "boolean";
-    const started = byHim ? marks[g.game] : !g.tipKnown || g.tip <= nowMs;
-    return { game: g.game, started, byHim, tipKnown: g.tipKnown };
-  });
+  const games = [...byGame.values()]
+    .sort((a, b) => (a.tip ?? -Infinity) - (b.tip ?? -Infinity) || a.game.localeCompare(b.game))
+    .map((g) => {
+      const byHim = typeof marks?.[g.game] === "boolean";
+      const started = byHim ? marks[g.game] : !g.tipKnown || g.tip <= nowMs;
+      return { game: g.game, started, byHim, tipKnown: g.tipKnown };
+    });
   const startedGames = games.filter((g) => g.started).map((g) => g.game);
   return { games, startedGames, started: startedOfGames(players, startedGames) };
 }
@@ -50,14 +53,23 @@ export function lockAt(ls, player, idx, { started }) {
   const can = (i) => (player.roster_positions ?? []).includes(SLOTS[i]);
   if (idx == null && was >= 0) return { ls: takeOut(ls, was), at: null };
   if (idx != null && was === idx) return { ls: takeOut(ls, was), at: null };
-  if (idx != null && !can(idx)) return { msg: `${player.name} cannot play ${SLOTS[idx]} (he plays ${(player.roster_positions ?? []).join(", ")}).` };
+  if (idx != null && !can(idx))
+    return {
+      msg: `${player.name} cannot play ${SLOTS[idx]} (he plays ${(player.roster_positions ?? []).join(", ")}).`,
+    };
   const kept = (i) => ls.userPins.includes(i) || started.has(ls.slots[i]);
   let to = idx;
   if (to == null) to = SLOTS.findIndex((_, i) => ls.slots[i] == null && can(i));
   if (to < 0) to = SLOTS.findIndex((_, i) => ls.slots[i] != null && !kept(i) && can(i));
-  if (to < 0) return { msg: `No slot is free for ${player.name} (${(player.roster_positions ?? []).join(", ")}): lock him from a position tab to replace a man, or take one out.` };
+  if (to < 0)
+    return {
+      msg: `No slot is free for ${player.name} (${(player.roster_positions ?? []).join(", ")}): lock him from a position tab to replace a man, or take one out.`,
+    };
   const slots = ls.slots.map((id, i) => (i === to ? player.dk_id : i === was ? null : id));
-  return { ls: { slots, userPins: [...ls.userPins.filter((i) => i !== to && i !== was), to].sort((a, b) => a - b) }, at: to };
+  return {
+    ls: { slots, userPins: [...ls.userPins.filter((i) => i !== to && i !== was), to].sort((a, b) => a - b) },
+    at: to,
+  };
 }
 
 /** Slot idx emptied, whoever sat there (a started man too: the working lineup is his to change). Pure. */

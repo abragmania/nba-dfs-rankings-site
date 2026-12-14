@@ -20,7 +20,8 @@ const NUMS = ["min", "pts", "reb", "ast", "fg3m", "fg3a", "stl", "blk", "to", "d
 /** Why a game row is unusable, or null when it is fine. needTeam: Basketball-Reference rows must carry his team. */
 export function gameRowProblem(g, { needTeam = false } = {}) {
   if (!g || typeof g !== "object") return "a game row is not an object";
-  if (typeof g.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(g.date)) return `a game row has no date (${JSON.stringify(g.date)})`;
+  if (typeof g.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(g.date))
+    return `a game row has no date (${JSON.stringify(g.date)})`;
   for (const k of NUMS) if (typeof g[k] !== "number" || !Number.isFinite(g[k])) return `the ${g.date} game has no ${k}`;
   if (needTeam && (typeof g.team !== "string" || !g.team)) return `the ${g.date} game has no team`;
   return null;
@@ -28,7 +29,10 @@ export function gameRowProblem(g, { needTeam = false } = {}) {
 
 /** The first problem among a list of rows, or null. */
 export const gamesProblem = (games, opts) => {
-  for (const g of games) { const why = gameRowProblem(g, opts); if (why) return why; }
+  for (const g of games) {
+    const why = gameRowProblem(g, opts);
+    if (why) return why;
+  }
   return null;
 };
 
@@ -46,7 +50,10 @@ export function usgCell(date, usage, dash) {
 }
 
 // The reasons usgCell (hover title) and usgNote (sentence under the table) share, so the two never disagree.
-const GAME_WHY = { noRow: "Basketball-Reference's game log has no row for this game yet", blank: "Basketball-Reference left this game's USG% blank" };
+const GAME_WHY = {
+  noRow: "Basketball-Reference's game log has no row for this game yet",
+  blank: "Basketball-Reference left this game's USG% blank",
+};
 /** Why one game has no figure ("noRow" | "blank"), or null when it has one. g is its row in the usage answer, if any. */
 const gameFault = (g) => (!g ? "noRow" : Number.isFinite(g.usg) ? null : "blank");
 /** Why the whole log has no figures: { wait: true } while loading or polling, { cell, note, paused? } when it is missing
@@ -54,18 +61,34 @@ const gameFault = (g) => (!g ? "noRow" : Number.isFinite(g.usg) ? null : "blank"
  *  Basketball-Reference has paused this app (game_usage.retry_at), so nothing is retried and the note needs no pointer. */
 function logFault(usage) {
   if (!usage || usage.state === "idle" || usage.state === "loading") return { wait: true };
-  if (usage.state === "error") return { cell: `no usage figures: ${usage.message}`, note: `the usage figures could not be loaded (${usage.message})` };
+  if (usage.state === "error")
+    return {
+      cell: `no usage figures: ${usage.message}`,
+      note: `the usage figures could not be loaded (${usage.message})`,
+    };
   const gu = usage.data.game_usage;
   if (gu.pending) {
     if (!usage.gaveUp) return { wait: true };
-    if (usage.pollError) return { cell: `the last refresh failed (${usage.pollError})`, note: `the last refresh failed (${usage.pollError})` };
-    return { cell: "still loading after several tries; reopen the card", note: "Basketball-Reference was still loading after several tries" };
+    if (usage.pollError)
+      return {
+        cell: `the last refresh failed (${usage.pollError})`,
+        note: `the last refresh failed (${usage.pollError})`,
+      };
+    return {
+      cell: "still loading after several tries; reopen the card",
+      note: "Basketball-Reference was still loading after several tries",
+    };
   }
   if (gu.error && gu.retry_at) {
     const t = fetchedAt(gu.retry_at, usage.data.today);
-    return { cell: `no usage figures: ${gu.error}`, paused: true, note: `Basketball-Reference has paused this app ${t ? `until ${t}` : "for a while"}; close and reopen the card after then` };
+    return {
+      cell: `no usage figures: ${gu.error}`,
+      paused: true,
+      note: `Basketball-Reference has paused this app ${t ? `until ${t}` : "for a while"}; close and reopen the card after then`,
+    };
   }
-  if (gu.error) return { cell: `no usage figures: ${gu.error}`, note: `Basketball-Reference could not be read (${gu.error})` };
+  if (gu.error)
+    return { cell: `no usage figures: ${gu.error}`, note: `Basketball-Reference could not be read (${gu.error})` };
   return null;
 }
 
@@ -79,21 +102,30 @@ export function usgNote(games, usage) {
   if (f?.wait) return null;
   const strip = (s) => s.replace(/[.\s]+$/, "");
   if (f) {
-    const tail = f.paused ? "" : usage.retrying ? " Trying again…" : usage.retriesOut || usage.gaveUp ? " Close and reopen the card to try again." : "";
+    const tail = f.paused
+      ? ""
+      : usage.retrying
+        ? " Trying again…"
+        : usage.retriesOut || usage.gaveUp
+          ? " Close and reopen the card to try again."
+          : "";
     return `USG% missing for every game: ${strip(f.note)}.${tail}`;
   }
   const gu = usage.data.game_usage;
   const byDate = new Map(gu.value.games.map((x) => [x.date, x]));
   const faults = games.map((g) => gameFault(byDate.get(g.date))).filter(Boolean);
   if (!faults.length) return null;
-  const noRow = faults.filter((x) => x === "noRow").length, blank = faults.length - noRow;
+  const noRow = faults.filter((x) => x === "noRow").length,
+    blank = faults.length - noRow;
   const one = faults.length === 1;
   const read = noRow && gu.value.as_of ? fetchedAt(gu.value.as_of, usage.data.today) : null;
   const seen = read ? ` (log read ${read})` : "";
   const log = "Basketball-Reference's game log";
-  const why = noRow && blank ? `${log} has no row yet for ${noRow} and left ${blank} blank${seen}`
-    : noRow ? `${log} has no row for ${one ? "that game" : "those games"} yet${seen}`
-    : `Basketball-Reference left ${one ? "that game's" : "those games'"} USG% blank`;
+  const why =
+    noRow && blank
+      ? `${log} has no row yet for ${noRow} and left ${blank} blank${seen}`
+      : noRow
+        ? `${log} has no row for ${one ? "that game" : "those games"} yet${seen}`
+        : `Basketball-Reference left ${one ? "that game's" : "those games'"} USG% blank`;
   return `USG% missing for ${faults.length === games.length ? "every game" : `${faults.length} of ${games.length} games`}: ${why}.`;
 }
-

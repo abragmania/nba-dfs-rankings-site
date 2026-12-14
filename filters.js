@@ -24,7 +24,10 @@ export function clearSearch(state, input, redraw) {
 /** Adam 11-27 (2:08 PM): after he has typed in the search box, his next click anywhere outside it empties the box and shows the full list; the click still does its own work (this listener sits on the document, so it runs after the click's own handlers). Typing alone never clears. */
 export function clearSearchOnClick(doc, state, input, redraw) {
   // never on the list's own rows: his click into a man's Min box or its - / + kept emptying the search and dropping the man (Adam 6:29 PM 12-01)
-  doc.addEventListener("click", (e) => { if (e.target !== input && !input.contains?.(e.target) && !e.target.closest?.("#tbody")) clearSearch(state, input, redraw); });
+  doc.addEventListener("click", (e) => {
+    if (e.target !== input && !input.contains?.(e.target) && !e.target.closest?.("#tbody"))
+      clearSearch(state, input, redraw);
+  });
 }
 
 /** Adam 11-27 (2:08 PM, asked again): a finished build (Build or Make N, either mode, late swap too) takes every view filter off so the full list shows: position tab, game tile, Locked / Excluded / Starred / Min gap, team chips, salary boxes, the search, and the In / Out / All switch back to its default. His locks, stars, NOs, excludes, overrides and lineups are not filters and are never touched here. Returns whether anything was on. */
@@ -35,7 +38,14 @@ export function clearViewFilters(state, defaultPoolView) {
 }
 
 /** True when any filter narrows the table. */
-export const filtersOn = (f) => f.tab !== "ALL" || f.q !== "" || f.game != null || f.pickFilter != null || f.teams.length > 0 || f.minSal !== "" || f.maxSal !== "";
+export const filtersOn = (f) =>
+  f.tab !== "ALL" ||
+  f.q !== "" ||
+  f.game != null ||
+  f.pickFilter != null ||
+  f.teams.length > 0 ||
+  f.minSal !== "" ||
+  f.maxSal !== "";
 
 /** The two salary boxes read: { min, max } (null when empty or not a number, so a bad box narrows nothing) and bad: each box's reason. */
 export function salaryRange(minText, maxText) {
@@ -44,7 +54,8 @@ export function salaryRange(minText, maxText) {
     if (t === "") return { v: null };
     return /^\d+$/.test(t) ? { v: Number(t) } : { v: null, bad: `${word} must be a whole number of dollars.` };
   };
-  const lo = read(minText, "Min salary"), hi = read(maxText, "Max salary");
+  const lo = read(minText, "Min salary"),
+    hi = read(maxText, "Max salary");
   const bad = {};
   if (lo.bad) bad.min = lo.bad;
   if (hi.bad) bad.max = hi.bad;
@@ -65,11 +76,23 @@ const inTab = (p, tab) => {
 export function filterPlayers(players, f, picks) {
   const q = plain(f.q.trim());
   const flagged = { starred: (p) => p.starred, gap: (p) => checkOf(p).length > 0 }[f.pickFilter]; // gap: the Check chip's men (Adam 12-05), the key kept
-  const picked = f.pickFilter ? new Set(flagged ? players.filter(flagged).map((p) => p.dk_id) : picks[f.pickFilter]) : null;
+  const picked = f.pickFilter
+    ? new Set(flagged ? players.filter(flagged).map((p) => p.dk_id) : picks[f.pickFilter])
+    : null;
   const teams = f.teams.length ? new Set(f.teams) : null;
   const { min, max } = salaryRange(f.minSal, f.maxSal);
-  const inRange = (p) => (min == null && max == null) || (typeof p.salary === "number" && (min == null || p.salary >= min) && (max == null || p.salary <= max));
-  return players.filter((p) => inTab(p, f.tab) && (!picked || picked.has(p.dk_id)) && (!f.game || p.game === f.game) && (!teams || teams.has(p.team)) && inRange(p) && (!q || plain(p.name).includes(q)));
+  const inRange = (p) =>
+    (min == null && max == null) ||
+    (typeof p.salary === "number" && (min == null || p.salary >= min) && (max == null || p.salary <= max));
+  return players.filter(
+    (p) =>
+      inTab(p, f.tab) &&
+      (!picked || picked.has(p.dk_id)) &&
+      (!f.game || p.game === f.game) &&
+      (!teams || teams.has(p.team)) &&
+      inRange(p) &&
+      (!q || plain(p.name).includes(q)),
+  );
 }
 
 /** The slate's teams, for the chips. */

@@ -9,9 +9,15 @@ import { oppSort, paceCellInner, effectsOf, noEffects, pctText } from "./opp-vie
 
 /** Under this width the board is the phone view (phone.js); at 600 and up nothing changes, except a touch screen under 500 px tall (a phone turned on its side, 844 x 390), which keeps the phone
  *  view and its bottom tabs (walk-through 12-01, item 3), and a touch tablet (an iPad, either way up) under 1400 px wide (Adam 7:00 PM 12-02); a mouse at any width keeps the desktop. */
-export const PHONE_QUERY = "(max-width:599px), (pointer:coarse) and (max-height:500px), (pointer:coarse) and (max-width:1399px)";
+export const PHONE_QUERY =
+  "(max-width:599px), (pointer:coarse) and (max-height:500px), (pointer:coarse) and (max-width:1399px)";
 /** The sort chips: the table column key each one sorts on (the desktop's own data-sort) and its label. */
-export const SORT_CHIPS = Object.freeze([["projection", "Proj"], ["value", "Val"], ["proj_own", "Comb%"], ["salary", "Salary"]]);
+export const SORT_CHIPS = Object.freeze([
+  ["projection", "Proj"],
+  ["value", "Val"],
+  ["proj_own", "Comb%"],
+  ["salary", "Salary"],
+]);
 /** The position chips: the desktop's tab values (board.js TABS). */
 export const POS_CHIPS = Object.freeze(["ALL", "PG", "SG", "SF", "PF", "C", "G", "F"]);
 /** How many Locked or Excluded chips show before "+N". */
@@ -26,7 +32,7 @@ export const minText = (p) => fig(p?.minutes, (v) => String(Math.round(v)), "no 
 export const ownText = (p) => fig(p?.proj_own, (v) => `${v.toFixed(1)}%`, "no projected ownership in this pull");
 export const tgOwnText = (p) => fig(p?.tg_own, (v) => `${v.toFixed(1)}%`, "no TwoGun ownership for him"); // TwoGun's projected ownership beside AB% (Adam 2:10 PM 12-10)
 export const soloOwnText = (p) => fig(p?.solo_own, (v) => `${v.toFixed(1)}%`, p?.solo_own_note ?? "no AB% for him"); // our model alone (Adam 1:10 PM 12-03), on a tablet's wider row and the card
-export const valText =(p) => fig(p?.value, (v) => v.toFixed(2), "no value in this pull");
+export const valText = (p) => fig(p?.value, (v) => v.toFixed(2), "no value in this pull");
 export const salText = (p) => fig(p?.salary, money, "no salary in this slate file");
 export const posOf = (p) => (Array.isArray(p?.positions) ? p.positions.join("/") : "");
 
@@ -34,13 +40,19 @@ export const posOf = (p) => (Array.isArray(p?.positions) ? p.positions.join("/")
 export const matchupText = (p) => (p?.team ? `${p.team} ${p.oppText || "—"}` : "");
 /** His name for a narrow row: first initial and the rest ("Cade Cunningham" -> "C. Cunningham"); one word as it is. */
 export function shortName(name) {
-  const w = String(name ?? "").trim().split(/\s+/).filter(Boolean);
-  return w.length < 2 ? w[0] ?? "" : `${w[0][0]}. ${w.slice(1).join(" ")}`;
+  const w = String(name ?? "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  return w.length < 2 ? (w[0] ?? "") : `${w[0][0]}. ${w.slice(1).join(" ")}`;
 }
 /** The last-name form for a chip ("Cade Cunningham" -> "Cunningham", "Michael Porter Jr." -> "Porter Jr."). */
 export function chipName(name) {
-  const w = String(name ?? "").trim().split(/\s+/).filter(Boolean);
-  return w.length < 2 ? w[0] ?? "" : w.slice(1).join(" ");
+  const w = String(name ?? "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  return w.length < 2 ? (w[0] ?? "") : w.slice(1).join(" ");
 }
 
 /** A lineup's header figures from its seated men (a stale stub or a missing man makes a total null, card-row.js totals): salary, projection, own = sum of proj_own. */
@@ -55,8 +67,22 @@ export function lineupFigures(men) {
 
 /** One slot's words, from the man in it (a stub with stale: true is off the board). slot: PG..UTIL. */
 export function slotView(slot, p, when = () => null) {
-  if (!p || p.stale) return { slot, stale: true, name: p?.name ? shortName(p.name) : `id ${p?.dk_id ?? "?"}`, matchup: "off the board" };
-  return { slot, stale: false, id: p.dk_id, name: shortName(p.name), full: String(p.name ?? ""), /* full: the Build slot shows the whole name (walk-through 12-04 item 4: "D. Mitchell" was Davion or Donovan) */ matchup: matchupText(p), tip: p.tip ? when(p.tip) : null, sal: salText(p), proj: projText(p), own: ownText(p), val: valText(p) };
+  if (!p || p.stale)
+    return { slot, stale: true, name: p?.name ? shortName(p.name) : `id ${p?.dk_id ?? "?"}`, matchup: "off the board" };
+  return {
+    slot,
+    stale: false,
+    id: p.dk_id,
+    name: shortName(p.name),
+    full: String(p.name ?? ""),
+    /* full: the Build slot shows the whole name (walk-through 12-04 item 4: "D. Mitchell" was Davion or Donovan) */ matchup:
+      matchupText(p),
+    tip: p.tip ? when(p.tip) : null,
+    sal: salText(p),
+    proj: projText(p),
+    own: ownText(p),
+    val: valText(p),
+  };
 }
 
 /** The sort chip's state against the page's sort { key, dir }: lit, with an arrow (▼ = high to low, ▲ = low to high). */
@@ -69,22 +95,34 @@ export function sortChip(sort, key) {
 export function pickChips(ids, byId, { open = false, max = CHIP_MAX } = {}) {
   const on = ids.filter((id) => byId.has(id));
   const list = open ? on : on.slice(0, max);
-  return { chips: list.map((id) => ({ id, name: chipName(byId.get(id).name) })), more: on.length - list.length, gone: ids.length - on.length };
+  return {
+    chips: list.map((id) => ({ id, name: chipName(byId.get(id).name) })),
+    more: on.length - list.length,
+    gone: ids.length - on.length,
+  };
 }
 
 /** Filters the phone view has no control for but which still narrow the list (set on a wider screen and remembered): their words, [] with none (G62: a narrowed list says so). f: the board's filter state. */
 export function hiddenFilters(f) {
   const w = [];
-  if (f?.pickFilter) w.push({ locked: "Locked only", starred: "Starred only", gap: "Check only", excluded: "Excluded only" }[f.pickFilter] ?? String(f.pickFilter));
+  if (f?.pickFilter)
+    w.push(
+      { locked: "Locked only", starred: "Starred only", gap: "Check only", excluded: "Excluded only" }[f.pickFilter] ??
+        String(f.pickFilter),
+    );
   if (f?.teams?.length) w.push(`team ${f.teams.join(", ")}`);
   if (f?.game) w.push("one game");
-  if (f?.minSal !== "" && f?.minSal != null || f?.maxSal !== "" && f?.maxSal != null) w.push("a salary range");
+  if ((f?.minSal !== "" && f?.minSal != null) || (f?.maxSal !== "" && f?.maxSal != null)) w.push("a salary range");
   return w;
 }
 
 /** Every filter narrowing the Players list but the search (its box shows it) and the default All / In: the position, Out or All, then the wider screen's filters; [] with none. f: the board's state. */
 export function filterWords(f) {
-  return [...(f?.tab && f.tab !== "ALL" ? [f.tab] : []), ...(f?.poolView === "out" ? ["Out"] : f?.poolView === "all" ? ["In and Out"] : []), ...hiddenFilters(f)];
+  return [
+    ...(f?.tab && f.tab !== "ALL" ? [f.tab] : []),
+    ...(f?.poolView === "out" ? ["Out"] : f?.poolView === "all" ? ["In and Out"] : []),
+    ...hiddenFilters(f),
+  ];
 }
 
 /** How many of a built lineup's men have no row the build answered with (an entry with no build at all, or a man missing from its rows), so the Build screen shows them with the
@@ -97,7 +135,9 @@ export function notKeptOf(e) {
 /** The card header's game line from the slate's game for his team: "7:00 PM ET · O/U 218.5 · DET -2.5". A missing figure is a dash, never blank (G62); null with no game. */
 export function gameLine(g, when = (t) => t) {
   if (!g) return null;
-  const tip = g.tip ? when(g.tip) ?? g.tip : null, fav = g.favourite, sp = typeof g.spread === "number" ? Math.abs(g.spread) : null;
+  const tip = g.tip ? (when(g.tip) ?? g.tip) : null,
+    fav = g.favourite,
+    sp = typeof g.spread === "number" ? Math.abs(g.spread) : null;
   return `${tip ?? "—"} · O/U ${typeof g.total === "number" ? g.total.toFixed(1) : "—"} · ${fav && sp != null ? `${fav} -${sp.toFixed(1)}` : "spread —"}`;
 }
 
@@ -108,12 +148,18 @@ const TILE_FIG = {
   value: valText,
   minutes: (p) => fig(p?.minutes, (v) => v.toFixed(1), "no minutes in this pull"),
   dk_tonight: (p) => fig(dkTonight(p), (v) => v.toFixed(2), noTonight(p ?? {})),
-  opp: (p) => { const t = oppSort(p ?? {}); return t === null ? dashOf(effectsOf(p) ? "no opponent factor in his rate tonight" : noEffects(p)) : pctText(t); }, // the net; the row's Opp opens each factor
+  opp: (p) => {
+    const t = oppSort(p ?? {});
+    return t === null ? dashOf(effectsOf(p) ? "no opponent factor in his rate tonight" : noEffects(p)) : pctText(t);
+  }, // the net; the row's Opp opens each factor
   pace: (p) => paceCellInner(p ?? {}, dashOf),
   proj_own: ownText,
   solo_own: soloOwnText,
   tg_own: tgOwnText,
-  dk_per_min: (p) => fig(p?.dk_per_min, (v) => v.toFixed(2), p?.dk_per_min_note ?? "no DK points per minute from the server") + (p?.dk_per_min_tag && num(p?.dk_per_min) ? `<sup>${esc(p.dk_per_min_tag)}</sup>` : ""),
+  dk_per_min: (p) =>
+    fig(p?.dk_per_min, (v) => v.toFixed(2), p?.dk_per_min_note ?? "no DK points per minute from the server") +
+    (p?.dk_per_min_tag && num(p?.dk_per_min) ? `<sup>${esc(p.dk_per_min_tag)}</sup>` : ""),
 };
 /** The card's phone tiles, from the board's row for him, in the desktop columns' order: [label, figure html, key, family] (family "p" Projections / Tonight, "s" Season). */
-export const cardTiles = (p) => COLUMNS.filter((c) => c.key in TILE_FIG).map((c) => [c.label, TILE_FIG[c.key](p), c.key, famOf(c.key)]);
+export const cardTiles = (p) =>
+  COLUMNS.filter((c) => c.key in TILE_FIG).map((c) => [c.label, TILE_FIG[c.key](p), c.key, famOf(c.key)]);

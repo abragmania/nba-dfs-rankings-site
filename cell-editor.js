@@ -28,10 +28,17 @@ export function numberOutcome(text, { cur, max, what }) {
 export function typedBase(p, kind) {
   if (kind === "cmin") return p.minutes;
   if (kind === "crate") return tonightRate(p.projection, p.minutes);
-  return kind === "proj" ? p.ovr?.projection ?? p.base?.projection ?? p.projection : p.ovr?.proj_own ?? p.base?.proj_own ?? p.proj_own;
+  return kind === "proj"
+    ? (p.ovr?.projection ?? p.base?.projection ?? p.projection)
+    : (p.ovr?.proj_own ?? p.base?.proj_own ?? p.proj_own);
 }
 /** Each number box's ceiling and name. Min and DK/m TON are the console's typed minutes and DK/min (Adam, 11-07), with the console's limits. */
-const NUMBER_BOX = { proj: [PROJ_MAX, "Projection"], own: [OWN_MAX, "Ownership"], cmin: [PIN_MAX.m, "Minutes"], crate: [PIN_MAX.d, "DK/min"] };
+const NUMBER_BOX = {
+  proj: [PROJ_MAX, "Projection"],
+  own: [OWN_MAX, "Ownership"],
+  cmin: [PIN_MAX.m, "Minutes"],
+  crate: [PIN_MAX.d, "DK/min"],
+};
 
 /**
  * The one editor at a time. deps: root (the table body), rowOf(id) (the player as the board holds him now), save(kind, id,
@@ -39,10 +46,17 @@ const NUMBER_BOX = { proj: [PROJ_MAX, "Projection"], own: [OWN_MAX, "Ownership"]
  * cannot save, limits: { current(kind, id), outcome(kind, id, text) } for the Min % and Max % boxes (row-limits.js).
  */
 export function createEditors({ root, rowOf, save, toast, limits = null, onClosed = null }) {
-  let ed = null, closedMark = null;
+  let ed = null,
+    closedMark = null;
   const isLimit = (kind) => kind === "min" || kind === "max";
   // A press that closes a box only closes it: the row under it does not also take the man. Pressing first clears the mark, and a blur from that press sets it.
-  document.addEventListener("pointerdown", () => { closedMark = null; }, true);
+  document.addEventListener(
+    "pointerdown",
+    () => {
+      closedMark = null;
+    },
+    true,
+  );
   // A press that closes a limit's box must still click what is under it: a redraw before the click ends would remove its target.
   const settle = pressSettle(document);
 
@@ -54,8 +68,11 @@ export function createEditors({ root, rowOf, save, toast, limits = null, onClose
     if (!at) return false;
     const td = at.closest("td");
     // The wide-screen body zoom scales the rectangles but not these style lengths, so they are divided back by it.
-    const sr = at.getBoundingClientRect(), tr = td.getBoundingClientRect(), z = td.offsetWidth ? tr.width / td.offsetWidth : 1;
-    const mid = (sr.top - tr.top + sr.height / 2) / z, right = `${(tr.right - sr.right) / z}px`;
+    const sr = at.getBoundingClientRect(),
+      tr = td.getBoundingClientRect(),
+      z = td.offsetWidth ? tr.width / td.offsetWidth : 1;
+    const mid = (sr.top - tr.top + sr.height / 2) / z,
+      right = `${(tr.right - sr.right) / z}px`;
     e.input.style.right = right;
     e.input.style.top = `${mid}px`;
     e.hint.style.right = right;
@@ -128,7 +145,8 @@ export function createEditors({ root, rowOf, save, toast, limits = null, onClose
       if (k.key !== "Escape" && k.key !== "Enter") return;
       k.preventDefault();
       k.stopPropagation(); // Esc on a box closes the box and nothing else
-      if (k.key === "Enter") enter(e); else cancel(e);
+      if (k.key === "Enter") enter(e);
+      else cancel(e);
     });
     input.addEventListener("blur", () => {
       // Lifted out for a redraw, closed already, or the whole window lost focus (the box is still the active one): stays open.
@@ -137,7 +155,10 @@ export function createEditors({ root, rowOf, save, toast, limits = null, onClose
       leave(e, true);
     });
     ed = e;
-    if (!mount(e)) { close(e); return; }
+    if (!mount(e)) {
+      close(e);
+      return;
+    }
     input.focus();
     input.select();
   }
@@ -147,33 +168,43 @@ export function createEditors({ root, rowOf, save, toast, limits = null, onClose
 
   return {
     openNumber(span) {
-      const id = span.dataset.id, kind = span.dataset.edit, p = rowOf(id);
+      const id = span.dataset.id,
+        kind = span.dataset.edit,
+        p = rowOf(id);
       if (!p || !span.closest("td") || justClosed(kind, id)) return;
       const cur = isLimit(kind) ? limits.current(kind, id) : typedBase(p, kind);
       const input = document.createElement("input");
       input.className = isLimit(kind) ? "ov-in lim" : "ov-in";
       input.inputMode = "decimal";
       input.value = typeof cur === "number" ? String(hundredths(cur)) : "";
-      const steps = kind === "proj" ? p.ovr?.steps ?? 0 : 0;
+      const steps = kind === "proj" ? (p.ovr?.steps ?? 0) : 0;
       input.title = `${HINT}${steps ? `. The ${steps > 0 ? "+" : "−"}${Math.abs(steps) * BUMP_STEP_PCT}% bump stays on top of the number you type` : ""}`;
       open(kind, id, input);
     },
     /** Runs a redraw of the rows with the open box, if any, lifted out and put back as it was. */
     around(draw) {
       const e = ed;
-      if (!e) { draw(); return; }
+      if (!e) {
+        draw();
+        return;
+      }
       const { selectionStart: a, selectionEnd: b } = e.input;
       e.moving = true;
       e.input.remove();
       e.hint.remove();
       draw();
       e.moving = false;
-      if (!mount(e)) { leave(e); return; }
+      if (!mount(e)) {
+        leave(e);
+        return;
+      }
       e.input.focus({ preventScroll: true });
       e.input.setSelectionRange(a, b);
     },
     /** Closes the open box without saving (the slate on show is changing). */
-    drop() { if (ed) close(ed); },
+    drop() {
+      if (ed) close(ed);
+    },
     /** The man whose box is open, or null. */
     openId: () => ed?.id ?? null,
     /** True when the press now ending closed a box. */

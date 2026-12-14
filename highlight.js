@@ -14,12 +14,18 @@ export function tiers(values) {
   const out = values.map(() => "none");
   const idx = values.map((v, i) => i).filter((i) => typeof values[i] === "number" && Number.isFinite(values[i]));
   if (idx.length === 0) return out;
-  if (idx.length === 1) { out[idx[0]] = "top"; return out; }
+  if (idx.length === 1) {
+    out[idx[0]] = "top";
+    return out;
+  }
   const nums = idx.map((i) => values[i]);
   const max = Math.max(...nums);
   const mean = nums.reduce((a, b) => a + b, 0) / nums.length;
   const R = max - mean;
-  if (R <= EPS) { for (const i of idx) out[i] = "top"; return out; }
+  if (R <= EPS) {
+    for (const i of idx) out[i] = "top";
+    return out;
+  }
   const others = nums.filter((v) => v < max - EPS);
   let solo = false;
   if (others.length >= 3) {
@@ -29,7 +35,10 @@ export function tiers(values) {
   }
   for (const i of idx) {
     const v = values[i];
-    if (v >= max - EPS) { out[i] = solo ? "solo" : "top"; continue; }
+    if (v >= max - EPS) {
+      out[i] = solo ? "solo" : "top";
+      continue;
+    }
     if (solo) continue;
     const s = (v - mean) / R;
     out[i] = s >= 0.5 - EPS ? "lit" : s >= 0.3 - EPS ? "soft" : "none";
@@ -38,7 +47,10 @@ export function tiers(values) {
 }
 
 // Round to 0.1 first, then pick "point" or "points" from the rounded number (a 0.95 gap reads "1 point", never "1 points").
-const pts = (n) => { const r = Math.round(n * 10) / 10; return `${r} point${r === 1 ? "" : "s"}`; };
+const pts = (n) => {
+  const r = Math.round(n * 10) / 10;
+  return `${r} point${r === 1 ? "" : "s"}`;
+};
 
 /** Hover text for each value ("" for a plain one): `noun` is "game total" or "team total". */
 export function notes(values, noun) {

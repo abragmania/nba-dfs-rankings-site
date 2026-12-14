@@ -28,7 +28,14 @@ export function roleKey(tier, up) {
   return `${tier}.${up >= 2 ? "up2" : up === 1 ? "up1" : up <= -1 ? "dn" : "same"}`;
 }
 
-const WORDS = { s: "usual starter", sn: "new in the five", down: "usual starter on the bench", bp: "Bench+", b: "plain bench", oor: "out of the rotation" };
+const WORDS = {
+  s: "usual starter",
+  sn: "new in the five",
+  down: "usual starter on the bench",
+  bp: "Bench+",
+  b: "plain bench",
+  oor: "out of the rotation",
+};
 /** A man with real games for this team: not carried from another team (minutes-predictor.js carryTraded). Pure. */
 const ownHere = (m) => Boolean(m) && !m.carried && (m.games ?? 0) > 0;
 
@@ -37,14 +44,21 @@ const ownHere = (m) => Boolean(m) && !m.carried && (m.games ?? 0) > 0;
  * their plain mean), benched, carried, last; usual); five: Set of ids; healthy: ids playing; team: ids on the team tonight (healthy and Out); cfg: ROLE_LEARN's shape. A man without real games here
  * has no role (not in the map) and holds no bench spot. Pure.
  */
-export function roleGroups(profile, { five, healthy, team = healthy, force = null }, cfg = ROLE_LEARN) { // force: Map id -> "bp" | "b", his Bench+ or Bench mark on a man off the five (the board's rule 2)
-  const out = new Map(), mine = (id) => ownHere(profile.byId.get(id)), pref = (id) => profile.byId.get(id).pref;
+export function roleGroups(profile, { five, healthy, team = healthy, force = null }, cfg = ROLE_LEARN) {
+  // force: Map id -> "bp" | "b", his Bench+ or Bench mark on a man off the five (the board's rule 2)
+  const out = new Map(),
+    mine = (id) => ownHere(profile.byId.get(id)),
+    pref = (id) => profile.byId.get(id).pref;
   const byPref = (ids) => [...ids].sort((a, b) => pref(b) - pref(a) || (a < b ? -1 : 1));
   const notUsual = (id) => mine(id) && !profile.usual.has(id);
-  const benchNow = byPref(healthy.filter((id) => !five.has(id) && notUsual(id))), benchAll = byPref([...new Set(team)].filter(notUsual));
+  const benchNow = byPref(healthy.filter((id) => !five.has(id) && notUsual(id))),
+    benchAll = byPref([...new Set(team)].filter(notUsual));
   for (const id of healthy) {
     if (!mine(id)) continue;
-    const m = profile.byId.get(id), spot = benchNow.indexOf(id) + 1 || null, usual = benchAll.indexOf(id) + 1 || null, up = spot && usual ? usual - spot : 0;
+    const m = profile.byId.get(id),
+      spot = benchNow.indexOf(id) + 1 || null,
+      usual = benchAll.indexOf(id) + 1 || null,
+      up = spot && usual ? usual - spot : 0;
     const benchN = m.benchN ?? m.roleN?.b ?? 0;
     let tier;
     if (five.has(id)) tier = profile.usual.has(id) ? "s" : "sn";
@@ -65,9 +79,21 @@ export function roleGroups(profile, { five, healthy, team = healthy, force = nul
  * average miss, replay of 12-02). cfg.mid below 1 mixes in the mean. Pure.
  */
 export function roleBias(misses, cfg = ROLE_LEARN) {
-  const median = (xs) => { const s = [...xs].sort((a, b) => a - b), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
-  const mean = (xs) => xs.reduce((s, x) => s + x, 0) / xs.length, mid = cfg.mid ?? 1; // mid: the median's share, the mean the rest (the mean's tail guards the 10+ misses)
-  return Object.fromEntries(Object.entries(misses).filter(([, xs]) => xs.length).map(([k, xs]) => [k, Math.round((((mid * median(xs) + (1 - mid) * mean(xs)) * xs.length) / (xs.length + cfg.k)) * 1000) / 1000]));
+  const median = (xs) => {
+    const s = [...xs].sort((a, b) => a - b),
+      h = s.length >> 1;
+    return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2;
+  };
+  const mean = (xs) => xs.reduce((s, x) => s + x, 0) / xs.length,
+    mid = cfg.mid ?? 1; // mid: the median's share, the mean the rest (the mean's tail guards the 10+ misses)
+  return Object.fromEntries(
+    Object.entries(misses)
+      .filter(([, xs]) => xs.length)
+      .map(([k, xs]) => [
+        k,
+        Math.round((((mid * median(xs) + (1 - mid) * mean(xs)) * xs.length) / (xs.length + cfg.k)) * 1000) / 1000,
+      ]),
+  );
 }
 
 /**
@@ -79,17 +105,22 @@ export function roleBias(misses, cfg = ROLE_LEARN) {
 export function applyRoles(fit, groups, bias, cfg, capOf, fitTo) {
   const moved = new Map();
   if (!cfg || !bias || !(cfg.w > 0)) return { fit, moved };
-  const total = [...fit.values()].reduce((s, v) => s + v, 0), items = [];
+  const total = [...fit.values()].reduce((s, v) => s + v, 0),
+    items = [];
   for (const [id, v] of fit) {
-    const g = groups.get(id), b = g && v > 0 ? bias[g.key] ?? 0 : 0, cap = Math.max(capOf(id), v);
+    const g = groups.get(id),
+      b = g && v > 0 ? (bias[g.key] ?? 0) : 0,
+      cap = Math.max(capOf(id), v);
     items.push({ id, min: Math.max(0, Math.min(cap, v + cfg.w * b)), raw: v, cap });
   }
   if (!items.some((x) => x.min !== x.raw)) return { fit, moved };
   const next = fitTo(items, (x) => x.cap, total);
   for (const x of items) if (!next.has(x.id)) next.set(x.id, 0);
   for (const x of items) {
-    const own = x.min - x.raw, refit = next.get(x.id) - x.min;
-    if (Math.abs(own) >= cfg.say || Math.abs(own + refit) >= cfg.say) moved.set(x.id, { key: groups.get(x.id)?.key ?? null, own, refit, by: own + refit });
+    const own = x.min - x.raw,
+      refit = next.get(x.id) - x.min;
+    if (Math.abs(own) >= cfg.say || Math.abs(own + refit) >= cfg.say)
+      moved.set(x.id, { key: groups.get(x.id)?.key ?? null, own, refit, by: own + refit });
   }
   return { fit: next, moved };
 }
@@ -98,7 +129,15 @@ const signed = (v) => `${v > 0 ? "+" : ""}${v.toFixed(1)}`;
 /** His why-line words for the role input (G62): his role tonight, his own correction and what the refit to the team's total added or took; "" when it moved him less than cfg.say. Pure. */
 export function roleWords(g, mv) {
   if (!g || !mv) return "";
-  const spot = g.tier === "s" || g.tier === "sn" ? "" : g.spot ? ` (bench spot ${g.spot}${g.up ? `, usually ${g.usual}` : ""})` : "";
-  const own = Math.abs(mv.own) >= 0.05 ? `such men played ${mv.own > 0 ? "more" : "less"} than predicted here, ${signed(mv.own)} min` : "his own role's correction held by his cap";
+  const spot =
+    g.tier === "s" || g.tier === "sn"
+      ? ""
+      : g.spot
+        ? ` (bench spot ${g.spot}${g.up ? `, usually ${g.usual}` : ""})`
+        : "";
+  const own =
+    Math.abs(mv.own) >= 0.05
+      ? `such men played ${mv.own > 0 ? "more" : "less"} than predicted here, ${signed(mv.own)} min`
+      : "his own role's correction held by his cap";
   return `${WORDS[g.tier] ?? g.tier}${spot}: ${own}${Math.abs(mv.refit) >= 0.05 ? `, ${signed(mv.refit)} in the refit to the team's total` : ""}`;
 }

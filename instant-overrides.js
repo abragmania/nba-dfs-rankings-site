@@ -15,7 +15,8 @@ export function guessProjection(fig, steps) {
   return Math.round((Math.round(fig * 100) * (100 + BUMP_STEP_PCT * steps)) / 100) / 100;
 }
 /** Value as the server works it (overrides.js valueFrom): points per $1,000 to hundredths; null when either is missing. */
-const valueOf = (projection, salary) => (isNum(projection) && Number.isInteger(salary) && salary > 0 ? round2((projection * 1000) / salary) : null);
+const valueOf = (projection, salary) =>
+  isNum(projection) && Number.isInteger(salary) && salary > 0 ? round2((projection * 1000) / salary) : null;
 
 /**
  * One man's row with one change of his on it, as the server will answer: { kind: "own", v } (null removes), { kind: "proj", v }, { kind: "bump", steps },
@@ -32,18 +33,30 @@ export function guessRow(p, change) {
     o.projection = isNum(change.v) ? round2(change.v) : null;
     if (o.projection == null && !isNum(base.projection)) o.steps = 0; // nothing left to scale: the server drops his bump too (overrides.js applyChanges)
     if (auto) auto = auto.min ? { ...auto, proj: false, pin: false } : undefined; // a number typed here is his: the send's marks on it go (and the row's auto with them when nothing else is marked)
-  }
-  else if (change.kind === "bump") o.steps = Number.isInteger(change.steps) ? change.steps : 0;
-  else if (change.kind === "reset") { o.steps = 0; o.proj_own = null; if (hisProj(p) && !p.auto?.pin) o.projection = null; }
-  else return p;
+  } else if (change.kind === "bump") o.steps = Number.isInteger(change.steps) ? change.steps : 0;
+  else if (change.kind === "reset") {
+    o.steps = 0;
+    o.proj_own = null;
+    if (hisProj(p) && !p.auto?.pin) o.projection = null;
+  } else return p;
   const next = { ...p };
-  if (auto === undefined) delete next.auto; else next.auto = auto;
-  if (o.projection == null && o.proj_own == null && !o.steps) { // nothing of his left: the server answers the plain figures, with no base or ovr
-    delete next.base; delete next.ovr;
+  if (auto === undefined) delete next.auto;
+  else next.auto = auto;
+  if (o.projection == null && o.proj_own == null && !o.steps) {
+    // nothing of his left: the server answers the plain figures, with no base or ovr
+    delete next.base;
+    delete next.ovr;
     return { ...next, projection: base.projection, value: base.value, proj_own: base.proj_own };
   }
   const projection = guessProjection((projAside(p, o.projection) ? null : o.projection) ?? base.projection, o.steps); // a number typed on a man not playing is set aside, as the server's merge does (figures.js projAside)
-  return { ...next, projection, value: projection !== base.projection ? valueOf(projection, p.salary) : base.value, proj_own: o.proj_own ?? base.proj_own, base, ovr: o };
+  return {
+    ...next,
+    projection,
+    value: projection !== base.projection ? valueOf(projection, p.salary) : base.value,
+    proj_own: o.proj_own ?? base.proj_own,
+    base,
+    ovr: o,
+  };
 }
 
 /** The changes an overrides body makes, as [id, change] pairs in the order guessRow takes them; a resetAll body is every man with a board-typed number (rows: the rows shown). Pure. */
@@ -60,7 +73,8 @@ export function changesOf(body, rows = []) {
 }
 
 /** True for a body of plain changes ({ proj, own, bump, stars }), which may go to the server together; a reset goes on its own (the route refuses it with anything else). Pure. */
-export const isChanges = (body) => Boolean(body) && typeof body === "object" && !("reset" in body) && !("resetAll" in body);
+export const isChanges = (body) =>
+  Boolean(body) && typeof body === "object" && !("reset" in body) && !("resetAll" in body);
 
 /** Change bodies in click order as one: each section's ids merged, a later value for a man winning. Pure. */
 export function mergeBodies(bodies) {
@@ -76,7 +90,8 @@ export function mergeBodies(bodies) {
 export function overlayRows(rows, bodies) {
   const server = new Map();
   if (!bodies.length) return { rows, server };
-  const now = new Map(rows.map((p) => [String(p.dk_id), p])), orig = new Map(now);
+  const now = new Map(rows.map((p) => [String(p.dk_id), p])),
+    orig = new Map(now);
   // In click order, each body read against the rows as the bodies before it left them: a Reset all names the men his earlier pending changes typed on too (review 11-20).
   for (const b of bodies) {
     for (const [id, ch] of changesOf(b, isChanges(b) ? [] : [...now.values()])) {
@@ -92,6 +107,7 @@ export function overlayRows(rows, bodies) {
 /** A thumbs press: { id, steps } from the row as shown (one more step that way, the opposite thumb clearing to 0), or null when it leaves nothing to do (at the limit, no row). Pure. */
 export function bumpOf(action, row) {
   if (!row) return null;
-  const now = bumpStepsOf(row), next = nextBumpSteps(now, action === "bump-up" ? 1 : -1);
+  const now = bumpStepsOf(row),
+    next = nextBumpSteps(now, action === "bump-up" ? 1 : -1);
   return next === now ? null : { id: String(row.dk_id), steps: next };
 }

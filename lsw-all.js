@@ -8,12 +8,14 @@ import { logo } from "./board-util.js";
 /** Men in any spot's lineup: [{ man, spots: [name], entries }] sorted by name. */
 export function menInSpots(M) {
   const by = new Map();
-  for (const s of M.spots) for (const x of s.slots) {
-    if (!x.man) continue;
-    if (!by.has(x.man.dk_id)) by.set(x.man.dk_id, { man: x.man, spots: [], entries: 0 });
-    const r = by.get(x.man.dk_id);
-    r.spots.push(s.name); r.entries += s.nEntries;
-  }
+  for (const s of M.spots)
+    for (const x of s.slots) {
+      if (!x.man) continue;
+      if (!by.has(x.man.dk_id)) by.set(x.man.dk_id, { man: x.man, spots: [], entries: 0 });
+      const r = by.get(x.man.dk_id);
+      r.spots.push(s.name);
+      r.entries += s.nEntries;
+    }
   return [...by.values()].sort((a, b) => a.man.name.localeCompare(b.man.name));
 }
 
@@ -29,18 +31,21 @@ export function scopeFor(M, b) {
  *  offered like anyone (a backup is his own pick; Adam 6:16 and 6:19 PM 11-19). mode: the removal's spots' mode (backupMode), whose
  *  thumbs order the list; none (spots of both modes, or none picked) orders by the shared figures. */
 export function backupLabels(M, mode = null) {
-  return poolFor(M, mode).filter((p) => !p.missing && !p.started && !p.untimed && !p.out).sort((a, b) => (b.proj ?? 0) - (a.proj ?? 0))
+  return poolFor(M, mode)
+    .filter((p) => !p.missing && !p.started && !p.untimed && !p.out)
+    .sort((a, b) => (b.proj ?? 0) - (a.proj ?? 0))
     .map((p) => ({ id: p.dk_id, label: `${p.name} (${p.team} ${money(p.salary)})` }));
 }
 /** The one mode of the spots a removal would change (b: the page's blunt bar), or null when they are of both modes or none is known. */
 export function backupMode(M, b) {
-  const names = b?.scope === "one" ? [b.spot] : menInSpots(M).find((m) => m.man.dk_id === b?.man)?.spots ?? [];
+  const names = b?.scope === "one" ? [b.spot] : (menInSpots(M).find((m) => m.man.dk_id === b?.man)?.spots ?? []);
   const modes = new Set(M.spots.filter((s) => names.includes(s.name)).map((s) => s.mode));
   return modes.size === 1 ? [...modes][0] : null;
 }
 
 function bluntBar(M, L) {
-  const men = menInSpots(M), b = L.blunt;
+  const men = menInSpots(M),
+    b = L.blunt;
   const sel = men.find((m) => m.man.dk_id === b.man);
   const lab = backupLabels(M, backupMode(M, b));
   const backup = lab.find((x) => x.id === b.backup);
@@ -56,15 +61,37 @@ function bluntBar(M, L) {
 <button class="go big" data-lsw="remove"${can && !busy ? "" : " disabled"}>Remove and re-optimize</button>
 <div class="bkc"><button class="go big" data-lsw="removeBackup" title="Takes him out, locks the backup into every spot in scope, re-optimizes the rest"${can && backup && !busy ? "" : " disabled"}>Remove, lock backup</button><input id="lswBackup" list="lswBackups" placeholder="backup man" value="${esc(backup?.label ?? L.backupText ?? "")}" autocomplete="off"><datalist id="lswBackups">${lab.map((x) => `<option value="${esc(x.label)}"></option>`).join("")}</datalist></div>
 <button class="ol big" data-lsw="undoAll"${busy}>Undo all</button></div>
-${M.removals.length ? `<div class="removed"><span class="muted">Taken out, by spot:</span>${M.spots.filter((sp) => M.removals.some((r) => r.spot === sp.name)).map((sp) => `<span class="rm"><b style="color:${spotColour(sp.name, M.spots)}">${esc(sp.name)}</b> ${M.removals.filter((r) => r.spot === sp.name).map((r) => `${nameOpen(r.name, r.id)}<button data-lsw="allow" data-spot="${esc(sp.name)}" data-man="${esc(r.id)}" title="Let the next re-fill of ${esc(sp.name)} use him again">Allow</button>`).join(" ")}<button data-lsw="undoSpot" data-spot="${esc(sp.name)}" title="Put ${esc(sp.name)} back exactly as uploaded">Undo ${esc(sp.name)}</button></span>`).join("")}</div>` : ""}`;
+${
+  M.removals.length
+    ? `<div class="removed"><span class="muted">Taken out, by spot:</span>${M.spots
+        .filter((sp) => M.removals.some((r) => r.spot === sp.name))
+        .map(
+          (sp) =>
+            `<span class="rm"><b style="color:${spotColour(sp.name, M.spots)}">${esc(sp.name)}</b> ${M.removals
+              .filter((r) => r.spot === sp.name)
+              .map(
+                (r) =>
+                  `${nameOpen(r.name, r.id)}<button data-lsw="allow" data-spot="${esc(sp.name)}" data-man="${esc(r.id)}" title="Let the next re-fill of ${esc(sp.name)} use him again">Allow</button>`,
+              )
+              .join(
+                " ",
+              )}<button data-lsw="undoSpot" data-spot="${esc(sp.name)}" title="Put ${esc(sp.name)} back exactly as uploaded">Undo ${esc(sp.name)}</button></span>`,
+        )
+        .join("")}</div>`
+    : ""
+}`;
 }
 
 export function filterChips(M, L) {
   const nCheck = M.spots.filter((s) => s.amber || s.entries.some((e) => e.held)).length;
   const nChg = M.spots.filter((s) => s.changed).length;
   const unEntries = M.entries.filter((e) => e.noSpot).length;
-  const holdMan = L.blunt.man && M.spots.some((s) => s.slots.some((x) => x.dk_id === L.blunt.man)) ? menInSpots(M).find((m) => m.man.dk_id === L.blunt.man) : null;
-  const chip = (k, label, n, extra = "") => `<button class="fc ${extra}${L.filter === k ? " on" : ""}" data-lsw="filter" data-f="${esc(k)}">${esc(label)}${n != null ? ` <b>${n}</b>` : ""}</button>`;
+  const holdMan =
+    L.blunt.man && M.spots.some((s) => s.slots.some((x) => x.dk_id === L.blunt.man))
+      ? menInSpots(M).find((m) => m.man.dk_id === L.blunt.man)
+      : null;
+  const chip = (k, label, n, extra = "") =>
+    `<button class="fc ${extra}${L.filter === k ? " on" : ""}" data-lsw="filter" data-f="${esc(k)}">${esc(label)}${n != null ? ` <b>${n}</b>` : ""}</button>`;
   return `<div class="fcs"><span class="muted">SPOT</span>${chip("All", "All", M.spots.length)}${M.spots.map((s) => chip(`spot:${s.name}`, s.name, s.nEntries)).join("")}${chip("Unassigned", "No lineup assigned", unEntries, unEntries ? "red" : "")}${chip("Changed", "Changed", nChg, "pk")}${chip("Check", "Check", nCheck, "am")}${holdMan ? chip("Holding", `Holding ${holdMan.man.name}`, holdMan.spots.length) : ""}<span class="grow"></span><button class="ol" data-lsw="goMaps">Entries tab</button><span class="muted lg"><span class="lkg">${ICON_LOCK}</span>started, locked<i class="pkq"></i>changed from upload<i class="amq"></i>check: held out of the file or flagged</span></div>`;
 }
 
@@ -81,15 +108,26 @@ function visibleSpots(M, L) {
 /** The two by-spot tables have a column per spot, so a slate with 151 spots is shown PAGE spots at a time (L.spotPage): no horizontal page scroll. */
 export const SPOT_PAGE = 12;
 export function spotPageOf(M, L) {
-  const pages = Math.max(1, Math.ceil(M.spots.length / SPOT_PAGE)), p = Math.min(Math.max(Number(L.spotPage) || 0, 0), pages - 1);
-  return { spots: M.spots.slice(p * SPOT_PAGE, (p + 1) * SPOT_PAGE), p, pages, total: M.spots.length, all: M.spots.length > SPOT_PAGE };
+  const pages = Math.max(1, Math.ceil(M.spots.length / SPOT_PAGE)),
+    p = Math.min(Math.max(Number(L.spotPage) || 0, 0), pages - 1);
+  return {
+    spots: M.spots.slice(p * SPOT_PAGE, (p + 1) * SPOT_PAGE),
+    p,
+    pages,
+    total: M.spots.length,
+    all: M.spots.length > SPOT_PAGE,
+  };
 }
-const pager = (pg) => (pg.all ? `<span class="pgr"><button class="ol sm" data-lsw="spotPage" data-dir="-1"${pg.p ? "" : " disabled"}>‹ Prev</button><span class="muted">spots ${pg.p * SPOT_PAGE + 1} to ${pg.p * SPOT_PAGE + pg.spots.length} of ${pg.total}</span><button class="ol sm" data-lsw="spotPage" data-dir="1"${pg.p < pg.pages - 1 ? "" : " disabled"}>Next ›</button></span>` : "");
+const pager = (pg) =>
+  pg.all
+    ? `<span class="pgr"><button class="ol sm" data-lsw="spotPage" data-dir="-1"${pg.p ? "" : " disabled"}>‹ Prev</button><span class="muted">spots ${pg.p * SPOT_PAGE + 1} to ${pg.p * SPOT_PAGE + pg.spots.length} of ${pg.total}</span><button class="ol sm" data-lsw="spotPage" data-dir="1"${pg.p < pg.pages - 1 ? "" : " disabled"}>Next ›</button></span>`
+    : "";
 
 function exposure(M, L) {
   const rows = menInSpots(M).sort((a, b) => b.entries - a.entries || a.man.name.localeCompare(b.man.name));
   const total = M.spots.reduce((t, s) => t + s.nEntries, 0);
-  const pg = spotPageOf(M, L), shownSpots = pg.spots;
+  const pg = spotPageOf(M, L),
+    shownSpots = pg.spots;
   const cols = `style="--n:${shownSpots.length}"`;
   return `<section class="mapcol"><div class="mh"><span class="t">Exposure by spot</span><span class="grow"></span>${pager(pg)}</div>
 <div class="mx hd" ${cols}><span>Player</span>${shownSpots.map((s) => `<span class="c" style="color:${spotColour(s.name, M.spots)}">${esc(s.name)}</span>`).join("")}<span class="c">Entries</span></div>
@@ -104,7 +142,8 @@ function entriesBySpot(M, L) {
     by.get(e.contestName).set(k, (by.get(e.contestName).get(k) ?? 0) + 1);
   }
   const hasNone = M.entries.some((e) => e.noSpot);
-  const pg = spotPageOf(M, L), cols = `style="--n:${pg.spots.length + (hasNone ? 1 : 0)}"`;
+  const pg = spotPageOf(M, L),
+    cols = `style="--n:${pg.spots.length + (hasNone ? 1 : 0)}"`;
   const cell = (n, cls = "") => `<span class="c ${cls}">${n ? `<b>${n}</b>` : '<i class="z">·</i>'}</span>`;
   return `<section class="mapcol"><div class="mh"><span class="t">Entries by spot</span><span class="grow"></span>${pager(pg)}<span class="muted">${M.entries.length} entries, ${by.size} contests</span></div>
 <div class="mx eb hd" ${cols}><span>Contest</span>${pg.spots.map((s) => `<span class="c" style="color:${spotColour(s.name, M.spots)}">${esc(s.name)}</span>`).join("")}${hasNone ? '<span class="c red">No lineup</span>' : ""}</div>
@@ -112,7 +151,8 @@ ${[...by].map(([n, m]) => `<div class="mx eb" ${cols}><span>${esc(n)}</span>${pg
 }
 
 export function allHtml(M, L) {
-  if (!M.spots.length) return '<div class="mapcol"><div class="rs">No spots yet. Give your entries a spot in tab 1: Auto-fill empty rows does it in one click.</div></div>';
+  if (!M.spots.length)
+    return '<div class="mapcol"><div class="rs">No spots yet. Give your entries a spot in tab 1: Auto-fill empty rows does it in one click.</div></div>';
   const vis = visibleSpots(M, L);
   const un = M.entries.filter((e) => e.noSpot);
   const outBy = new Map((L.outcomes ?? []).map((o) => [o.spot, o]));

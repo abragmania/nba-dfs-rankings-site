@@ -4,8 +4,15 @@
 /** A settle bound to a document's presses. With no page (node) it runs at once. */
 export function pressSettle(doc = globalThis.document) {
   if (!doc?.addEventListener) return Object.assign((fn) => fn(), { pressing: () => false });
-  let pressing = false, afterPress = [];
-  doc.addEventListener("pointerdown", () => { pressing = true; }, true);
+  let pressing = false,
+    afterPress = [];
+  doc.addEventListener(
+    "pointerdown",
+    () => {
+      pressing = true;
+    },
+    true,
+  );
   const released = () => {
     pressing = false;
     const run = afterPress;
@@ -14,5 +21,11 @@ export function pressSettle(doc = globalThis.document) {
   };
   doc.addEventListener("pointerup", released, true);
   doc.addEventListener("pointercancel", released, true);
-  return Object.assign((fn) => { if (pressing) afterPress.push(fn); else fn(); }, { pressing: () => pressing });
+  return Object.assign(
+    (fn) => {
+      if (pressing) afterPress.push(fn);
+      else fn();
+    },
+    { pressing: () => pressing },
+  );
 }

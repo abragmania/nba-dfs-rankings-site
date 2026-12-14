@@ -10,7 +10,10 @@ export function rememberSlots(slots, byId, started, last = null, rowOf = null) {
   for (const id of slots) {
     if (id == null) continue;
     const row = byId.get(id);
-    if (row) { out[id] = { row, started: started.has(id) }; continue; }
+    if (row) {
+      out[id] = { row, started: started.has(id) };
+      continue;
+    }
     const known = last?.[id] ?? (rowOf?.(id) ? { row: rowOf(id), started: false } : null);
     if (known) out[id] = known;
   }
@@ -25,8 +28,14 @@ export function goneSlots(slots, byId, last = null, clock = null) {
   const out = [];
   slots.forEach((id, i) => {
     if (id == null || byId.has(id)) return;
-    const seen = last?.[id], tip = tipMs(seen?.row?.tip, clock?.refMs ?? undefined);
-    out.push({ i, id, name: seen?.row?.name ?? `DraftKings id ${id}`, started: seen?.started === true || tip == null || (clock != null && tip <= clock.nowMs) });
+    const seen = last?.[id],
+      tip = tipMs(seen?.row?.tip, clock?.refMs ?? undefined);
+    out.push({
+      i,
+      id,
+      name: seen?.row?.name ?? `DraftKings id ${id}`,
+      started: seen?.started === true || tip == null || (clock != null && tip <= clock.nowMs),
+    });
   });
   return out;
 }
@@ -49,11 +58,14 @@ export { slateRefMs } from "./board-util.js";
  * `started` too (frozen where he sits, never added), and the caller names him from `untimed`; his start is never guessed.
  */
 export function startedSplit(players, { nowMs, refMs }) {
-  const started = new Set(), untimed = [];
+  const started = new Set(),
+    untimed = [];
   for (const p of players ?? []) {
     const t = tipMs(p?.tip, refMs);
-    if (t == null) { untimed.push(p); started.add(p.dk_id); }
-    else if (t <= nowMs) started.add(p.dk_id);
+    if (t == null) {
+      untimed.push(p);
+      started.add(p.dk_id);
+    } else if (t <= nowMs) started.add(p.dk_id);
   }
   return { started, untimed };
 }
@@ -64,7 +76,8 @@ export function startedSplit(players, { nowMs, refMs }) {
  * slot whatever userPins says. Returns { pinned: { dk_id: slot name }, frozen: Set of slot indexes }.
  */
 export function pinsOf({ slots, userPins = [], started }) {
-  const pinned = {}, frozen = new Set();
+  const pinned = {},
+    frozen = new Set();
   slots.forEach((id, i) => {
     if (id == null) return;
     if (started.has(id)) frozen.add(i);

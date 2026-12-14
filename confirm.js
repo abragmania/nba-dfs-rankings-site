@@ -4,7 +4,8 @@
 
 /** The standard's wordings. */
 export const CONFIRM = {
-  resetAll: "Clear every projection and ownership you typed on the board, and this mode's thumbs? Stars, the other mode's thumbs, console figures and news stay.", // thumbs are per mode (Adam 1:24 PM 11-20)
+  resetAll:
+    "Clear every projection and ownership you typed on the board, and this mode's thumbs? Stars, the other mode's thumbs, console figures and news stay.", // thumbs are per mode (Adam 1:24 PM 11-20)
   deleteSaved: "Delete this saved lineup?",
   clearLineup: "Clear the lineup?",
 };
@@ -44,8 +45,17 @@ export function askConfirm(text, { ok = "OK", cancelFirst = false } = {}) {
     };
     // On the way down, so nothing under the box acts on the key.
     const onKey = (e) => {
-      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); answer(false); return; }
-      if (e.key === "Enter" && e.repeat) { e.preventDefault(); e.stopPropagation(); return; } // the Enter or held key that brought the box up is no answer
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        answer(false);
+        return;
+      }
+      if (e.key === "Enter" && e.repeat) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      } // the Enter or held key that brought the box up is no answer
       if (e.key !== "Tab") return;
       e.preventDefault();
       (document.activeElement === yes ? no : yes).focus();

@@ -36,7 +36,8 @@ const mean = (xs) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : nu
 
 /** The standard normal's distribution function (Abramowitz and Stegun 26.2.17, error under 1e-7). Pure. */
 export function normCdf(x) {
-  const t = 1 / (1 + 0.2316419 * Math.abs(x)), d = 0.3989422804014327 * Math.exp(-x * x / 2);
+  const t = 1 / (1 + 0.2316419 * Math.abs(x)),
+    d = 0.3989422804014327 * Math.exp((-x * x) / 2);
   const p = d * t * (0.31938153 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
   return x >= 0 ? 1 - p : p;
 }
@@ -47,8 +48,11 @@ export function normCdf(x) {
  */
 export function marginOdds(line, sd = MARGIN_SD) {
   if (!isNum(line) || !(sd > 0)) return null;
-  const at = (x) => normCdf((x - line) / sd), c = CLOSE_MAX + 0.5, b = BLOWOUT_MIN - 0.5;
-  const close = at(c) - at(-c), blow = 1 - at(b) + at(-b);
+  const at = (x) => normCdf((x - line) / sd),
+    c = CLOSE_MAX + 0.5,
+    b = BLOWOUT_MIN - 0.5;
+  const close = at(c) - at(-c),
+    blow = 1 - at(b) + at(-b);
   return { close, mid: Math.max(0, 1 - close - blow), blow };
 }
 
@@ -56,7 +60,8 @@ export function marginOdds(line, sd = MARGIN_SD) {
 export function leagueOdds(games) {
   const ms = (games ?? []).map((g) => Math.abs(g.margin)).filter(isNum);
   if (!ms.length) return null;
-  const close = ms.filter((m) => m <= CLOSE_MAX).length / ms.length, blow = ms.filter((m) => m >= BLOWOUT_MIN).length / ms.length;
+  const close = ms.filter((m) => m <= CLOSE_MAX).length / ms.length,
+    blow = ms.filter((m) => m >= BLOWOUT_MIN).length / ms.length;
   return { close, mid: 1 - close - blow, blow, n: ms.length };
 }
 
@@ -81,18 +86,20 @@ export function regulationStarts(boxes) {
   for (const b of boxes ?? []) {
     if (b?.overtime !== 0 || !isNum(b?.score?.home) || !isNum(b?.score?.away)) continue; // overtime, or an unknown count of periods, is no regulation game
     const margin = Math.abs(b.score.home - b.score.away);
-    for (const t of b.teams ?? []) for (const p of t.players ?? []) {
-      if (!p?.bbr_id || p.starter !== true || p.did_not_play || !(p.seconds > 0)) continue;
-      if (!out.has(p.bbr_id)) out.set(p.bbr_id, []);
-      out.get(p.bbr_id).push({ date: b.date, margin, min: p.seconds / 60 });
-    }
+    for (const t of b.teams ?? [])
+      for (const p of t.players ?? []) {
+        if (!p?.bbr_id || p.starter !== true || p.did_not_play || !(p.seconds > 0)) continue;
+        if (!out.has(p.bbr_id)) out.set(p.bbr_id, []);
+        out.get(p.bbr_id).push({ date: b.date, margin, min: p.seconds / 60 });
+      }
   }
   return out;
 }
 
 /** One bucket's figure: this season's mean against last season's by games (n / (n + k)); either alone when the other has none; null with neither. Pure. */
 export function seasonBlend(now, past, k = SEASON_K_GAMES) {
-  const a = mean(now), b = mean(past);
+  const a = mean(now),
+    b = mean(past);
   if (a === null) return b;
   if (b === null) return a;
   const w = now.length / (now.length + k);
@@ -104,10 +111,14 @@ export function seasonBlend(now, past, k = SEASON_K_GAMES) {
  * MIN_CLOSE_STARTS close starts (he keeps the flat 36). His blowout figure is held toward close - BLOWOUT_GAP at BLOWOUT_K games' weight, so two odd blowouts never set it. Pure.
  */
 export function closeFigures(now = [], past = []) {
-  const c = (xs) => xs.filter((r) => r.margin <= CLOSE_MAX).map((r) => r.min), b = (xs) => xs.filter((r) => r.margin >= BLOWOUT_MIN).map((r) => r.min);
-  const nClose = c(now).length + c(past).length, nBlow = b(now).length + b(past).length;
+  const c = (xs) => xs.filter((r) => r.margin <= CLOSE_MAX).map((r) => r.min),
+    b = (xs) => xs.filter((r) => r.margin >= BLOWOUT_MIN).map((r) => r.min);
+  const nClose = c(now).length + c(past).length,
+    nBlow = b(now).length + b(past).length;
   if (nClose < MIN_CLOSE_STARTS) return null;
-  const close = seasonBlend(c(now), c(past)), raw = seasonBlend(b(now), b(past)), prior = close - BLOWOUT_GAP;
+  const close = seasonBlend(c(now), c(past)),
+    raw = seasonBlend(b(now), b(past)),
+    prior = close - BLOWOUT_GAP;
   const blow = raw === null ? prior : (nBlow * raw + BLOWOUT_K * prior) / (nBlow + BLOWOUT_K);
   return { close, blow, nClose, nBlow };
 }
@@ -140,7 +151,8 @@ export function closePull({ five, base, e, pull = PULL, full = true }) {
   const out = new Map();
   if (!full || !(pull > 0) || !e) return out;
   for (const id of five) {
-    const v = base.get(id), t = e.get(id);
+    const v = base.get(id),
+      t = e.get(id);
     if (isNum(v) && isNum(t) && t > v + 1e-9) out.set(id, { from: v, to: v + pull * (Math.min(t, BACKSTOP) - v) });
   }
   return out;
@@ -150,18 +162,31 @@ export function closePull({ five, base, e, pull = PULL, full = true }) {
  *  n_close, n_blow }]] }; null when the mode is off or no odds can be had (said by the caller). figs: Map id -> closeFigures'. Pure. */
 export function closeInput({ mode = CLOSE_MINUTES_MODE, line = null, sd = MARGIN_SD, league = null, figs, ids }) {
   if (mode !== "ceiling" && mode !== "pull") return null;
-  const lined = marginOdds(line, sd), odds = lined ?? (league ? { close: league.close, mid: league.mid, blow: league.blow } : null);
+  const lined = marginOdds(line, sd),
+    odds = lined ?? (league ? { close: league.close, mid: league.mid, blow: league.blow } : null);
   if (!odds) return null;
   const men = [];
   for (const id of ids) {
-    const f = figs.get(id) ?? null, e = expectedMinutes(f, odds);
+    const f = figs.get(id) ?? null,
+      e = expectedMinutes(f, odds);
     if (isNum(e)) men.push([id, { e, close: f.close, blow: f.blow, n_close: f.nClose, n_blow: f.nBlow }]);
   }
-  return { mode, pull: mode === "pull" ? PULL : 0, line: lined ? line : null, sd, odds, from: lined ? "line" : "league", men };
+  return {
+    mode,
+    pull: mode === "pull" ? PULL : 0,
+    line: lined ? line : null,
+    sd,
+    odds,
+    from: lined ? "line" : "league",
+    men,
+  };
 }
 
 /** The close-minutes input read back for projectTeam: { e: Map box id -> expected minutes, pull } or null (off, or none given). Pure. */
 export function closeOf(input) {
   if (!input || (input.mode !== "ceiling" && input.mode !== "pull") || !Array.isArray(input.men)) return null;
-  return { e: new Map(input.men.filter(([, v]) => isNum(v?.e)).map(([id, v]) => [id, v.e])), pull: input.mode === "pull" && isNum(input.pull) ? input.pull : 0 };
+  return {
+    e: new Map(input.men.filter(([, v]) => isNum(v?.e)).map(([id, v]) => [id, v.e])),
+    pull: input.mode === "pull" && isNum(input.pull) ? input.pull : 0,
+  };
 }

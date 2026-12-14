@@ -1,0 +1,48 @@
+// The board page's slate-list sync, the check-all and the Pull now button, moved out of board.js.
+import { slateRefMs } from "./board-util.js";
+import { followNewest } from "./slate-refresh.js";
+import { createPullNow, firstTipOf } from "./pull-now.js";
+import { loadsOpen, loadSlate, renderUpdLine, drawTop, formHasFocus } from "./board-load.js";
+import { S, api, panel, scenarioConsole, refresher } from "./board.js";
+
+/** Re-reads the slate list: a slate that appeared joins the menu, and the board moves to it when he was on the previous newest (slate-refresh.js followNewest); an older pick stays. */
+let syncing = false;
+async function syncSlates() {
+  if (syncing || loadsOpen || !S.name) return;
+  syncing = true;
+  let what = "the slate list could not be read";
+  try {
+    const r = followNewest({ before: S.slates, fresh: (await api("/api/slates")).slates, showing: S.name });
+    if (r.slates === S.slates) return;
+    if (r.switchTo) {
+      // Held while a build runs, a form or the slate menu has focus, late swap or the console is open; the list is kept as it was, so the next check tries again.
+      if (
+        panel.running() ||
+        formHasFocus() ||
+        document.activeElement?.id === "slateSel" ||
+        panel.lateSwap() ||
+        scenarioConsole.isOn()
+      )
+        return;
+      what = `could not open ${r.switchTo}`;
+      await loadSlate(r.switchTo, r.slates);
+    } else {
+      S.slates = r.slates;
+      drawTop();
+    }
+  } catch (e) {
+    S.upd = { ...S.upd, failed: { ms: Date.now(), reason: `${what} (${e.message})` } };
+    renderUpdLine();
+  } finally {
+    syncing = false;
+  }
+}
+export const checkAll = async () => {
+  await syncSlates();
+  if (!loadsOpen) await refresher.tick();
+};
+export const pullNow = createPullNow({
+  reload: () => checkAll(),
+  runner: globalThis.nbadfsSitePull ?? null,
+  firstTipMs: () => firstTipOf(S.players, slateRefMs(S.name) ?? Date.now()),
+}); // the header's Pull now (pull-now.js); new numbers land through the refresh above

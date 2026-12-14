@@ -8,13 +8,15 @@ export const LAST_N = 10; // the summary and bars cover this many of the most re
 /** Last-N summary: average DK points, average minutes, DK points per minute, over the games given. Null for no games. */
 export function summarise(games) {
   if (!games.length) return null;
-  const dk = games.reduce((s, g) => s + g.dk, 0), min = games.reduce((s, g) => s + g.min, 0);
+  const dk = games.reduce((s, g) => s + g.dk, 0),
+    min = games.reduce((s, g) => s + g.min, 0);
   return { n: games.length, dk: dk / games.length, min: min / games.length, perMin: min > 0 ? dk / min : null };
 }
 
 /** The source line at the foot of the panel: whose figures the Tonight tiles are, as of when, and whether his own changes are in them. */
 export function cardSourceHtml(p, figs, dash) {
-  const yours = (hasHis(p) ? " Proj and Comb% include your changes." : "") + (p.his_in_note ? ` ${esc(p.his_in_note)}` : "");
+  const yours =
+    (hasHis(p) ? " Proj and Comb% include your changes." : "") + (p.his_in_note ? ` ${esc(p.his_in_note)}` : "");
   return `<div class="psrc">Source: ${figs?.source ? esc(figs.source) : dash("no source in this slate file")}, as of ${figs?.asOf ? esc(figs.asOf) : dash("no board time in this slate file")}.${yours}</div>`;
 }
 
@@ -27,20 +29,34 @@ export function newsHtml(p, news, dash, state = null) {
   const wrap = (inner) => `<div data-cnews>${head}<div class="news">${inner}</div></div>`;
   if (news) {
     const word = cardWord(news) ?? news.label ?? null;
-    const time = news.at ? isoToEastern(news.at) ?? news.at : null; // raw here, escaped once where it is written
-    const body = news.body ? `<div class="nbody">${esc(news.body)}</div>` : `<div class="nbody mu">The news card carries no text.</div>`;
-    return wrap(`${word ? `<span class="pill">${esc(word)}</span>` : ""}<small>${time ? `${esc(time)} - ` : ""}Basketball Monster news</small>${body}`);
+    const time = news.at ? (isoToEastern(news.at) ?? news.at) : null; // raw here, escaped once where it is written
+    const body = news.body
+      ? `<div class="nbody">${esc(news.body)}</div>`
+      : `<div class="nbody mu">The news card carries no text.</div>`;
+    return wrap(
+      `${word ? `<span class="pill">${esc(word)}</span>` : ""}<small>${time ? `${esc(time)} - ` : ""}Basketball Monster news</small>${body}`,
+    );
   }
-  const why = state?.failed ? `lineup news could not be read: ${state.why}` : state?.stale ? `lineup news is ${Number.isFinite(state.ageMin) ? `${state.ageMin} min old` : "old (age not known)"}, so it is not used` : state === null ? "lineup news has not been read yet" : "";
+  const why = state?.failed
+    ? `lineup news could not be read: ${state.why}`
+    : state?.stale
+      ? `lineup news is ${Number.isFinite(state.ageMin) ? `${state.ageMin} min old` : "old (age not known)"}, so it is not used`
+      : state === null
+        ? "lineup news has not been read yet"
+        : "";
   const tg = ""; // TwoGun's injury status is never shown (Adam 11-19): the card's news is our own feeds'
   if (why) return wrap(`${dash(why)} <span class="mu">${esc(why)}</span>${tg}`);
-  return wrap(tg || `<span class="mu" title="no news card and no injury status for him in this pull">No news for him in this pull.</span>`);
+  return wrap(
+    tg ||
+      `<span class="mu" title="no news card and no injury status for him in this pull">No news for him in this pull.</span>`,
+  );
 }
 
 /** The last-N bar chart: DK points per game, oldest on the left, bars tall by points, bars at or above his average in green. */
 export function barChartHtml(games) {
   const pts = games.map((g) => g.dk).reverse();
   if (!pts.length) return "";
-  const hi = Math.max(...pts), avg = pts.reduce((s, v) => s + v, 0) / pts.length;
+  const hi = Math.max(...pts),
+    avg = pts.reduce((s, v) => s + v, 0) / pts.length;
   return `<div class="chart" role="img" aria-label="DK points in his last ${pts.length} games, oldest first">${pts.map((v) => `<div class="bar" title="${v.toFixed(2)} DK pts"><span>${Number.isInteger(v) ? v : v.toFixed(1)}</span><i class="${v >= avg ? "hi" : ""}" style="height:${hi > 0 ? Math.max(2, (v / hi) * 100).toFixed(1) : 2}%"></i></div>`).join("")}</div>`;
 }

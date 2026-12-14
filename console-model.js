@@ -15,9 +15,11 @@ export const shortName = (name) => {
   return words.length > 1 ? `${words[0][0]}. ${words.slice(1).join(" ")}` : words[0];
 };
 /** A man's name in the table, side panel and sweep: short, or his whole name when another man on the team has the same short one. */
-export const tableName = (T, p) => (T.pl.filter((x) => shortName(x.name) === shortName(p.name)).length > 1 ? p.name : shortName(p.name));
+export const tableName = (T, p) =>
+  T.pl.filter((x) => shortName(x.name) === shortName(p.name)).length > 1 ? p.name : shortName(p.name);
 /** A man's name on a chip, in a scenario's name and in the history: his last name, or his whole name when another man shares it. */
-export const chipName = (T, p) => (T.pl.filter((x) => lastName(x.name) === lastName(p.name)).length > 1 ? p.name : lastName(p.name));
+export const chipName = (T, p) =>
+  T.pl.filter((x) => lastName(x.name) === lastName(p.name)).length > 1 ? p.name : lastName(p.name);
 /** Lowercase with accents gone, for the command box's matching. */
 export const plain = (s) => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
@@ -30,20 +32,25 @@ export const dcls = (x) => (Math.abs(x) < 0.05 ? "dim" : x > 0 ? "up" : "dn");
  *  else Tonight. rec.on is saved with every change, so it is never older than the applied key: a change whose send never landed is not lost on a reload.
  *  Each is rebased from the Tonight it was made on onto this one (moveTo), his pins carried across; an id no longer on the team drops. */
 export function buildModel(inputs, saved, appliedKeys = {}) {
-  const TEAMS = {}, ST = {};
-  for (const [code, input] of Object.entries(inputs.teams)) ({ T: TEAMS[code], S: ST[code] } = buildTeam(input, saved?.[code], appliedKeys?.[code]));
+  const TEAMS = {},
+    ST = {};
+  for (const [code, input] of Object.entries(inputs.teams))
+    ({ T: TEAMS[code], S: ST[code] } = buildTeam(input, saved?.[code], appliedKeys?.[code]));
   return { TEAMS, ST };
 }
 
 /** One team's T and S from its inputs, its saved record and its applied key (buildModel's rules). Also how a page takes another page's newer record for a team.
  *  A record's old `source` (the retired TwoGun / Ours switch, Adam 10:36 AM 12-08) is never read and is not written back (recordOf). */
 export function buildTeam(input, rec, ak) {
-  const T = shapeTeam(input), S = stateFor(T, rec);
+  const T = shapeTeam(input),
+    S = stateFor(T, rec);
   pruneFlips(T, S);
   const recTonight = typeof rec?.tonight === "string" ? rec.tonight : T.tonightKey;
-  const applied = ak === undefined || ak === null ? null : typeof ak === "string" ? { key: ak, tonight: recTonight } : ak;
+  const applied =
+    ak === undefined || ak === null ? null : typeof ak === "string" ? { key: ak, tonight: recTonight } : ak;
   if (typeof rec?.on === "string") moveTo(T, S, outsOf(rec.on), recTonight);
-  else if (applied) moveTo(T, S, outsOf(applied.key), typeof applied.tonight === "string" ? applied.tonight : recTonight);
+  else if (applied)
+    moveTo(T, S, outsOf(applied.key), typeof applied.tonight === "string" ? applied.tonight : recTonight);
   else moveTo(T, S, outsOf(recTonight), recTonight);
   S.sticky = Boolean(applied) || typeof rec?.on === "string"; // keeps saving where he is, so a reload never falls back to an older applied key
   return { T, S };
@@ -51,7 +58,16 @@ export function buildTeam(input, rec, ak) {
 
 /** A saved team record in one canonical text (default sections filled, every key sorted), so two pages' records compare by what they hold, not by how they were written. */
 export function canonRecord(rec) {
-  const sort = (v) => (Array.isArray(v) ? v.map(sort) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sort(v[k])])) : v);
+  const sort = (v) =>
+    Array.isArray(v)
+      ? v.map(sort)
+      : v && typeof v === "object"
+        ? Object.fromEntries(
+            Object.keys(v)
+              .sort()
+              .map((k) => [k, sort(v[k])]),
+          )
+        : v;
   const { his_at: _stamp, source: _retired, ...held } = rec ?? {}; // his_at (when he saved) is the sync's stamp, not part of what the record says; source: the retired minutes switch, never read (Adam 10:36 AM 12-08)
   return JSON.stringify(sort({ saved: [], pins: {}, handouts: {}, combos: {}, ...held }));
 }
@@ -59,8 +75,13 @@ export function canonRecord(rec) {
 export const recordsDiffer = (a, b) => canonRecord(a) !== canonRecord(b);
 /** A short fixed hash of a text (cyrb53, 14 hex digits). Pure; runs in the browser too. */
 export function textSig(text) {
-  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
-  for (let i = 0; i < text.length; i++) { const ch = text.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
+  let h1 = 0xdeadbeef,
+    h2 = 0x41c6ce57;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
   h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
   h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(14, "0");
@@ -84,13 +105,28 @@ export function rebaseOuts(tonight, mine) {
 }
 
 /** The record seeded from a scenario and the Tonight it was made on, for work saved before `mine` was kept. */
-const seedMine = (outs, old) => { const t = new Set(outsOf(old)), now = new Set(outs); return { out: outs.filter((id) => !t.has(id)), in: [...t].filter((id) => !now.has(id)) }; };
+const seedMine = (outs, old) => {
+  const t = new Set(outsOf(old)),
+    now = new Set(outs);
+  return { out: outs.filter((id) => !t.has(id)), in: [...t].filter((id) => !now.has(id)) };
+};
 
 /** A change of who is out goes in the record: a man put Out beyond Tonight is his Out (a man Tonight already has Out is only no longer his back-in, so browsing scenarios marks nobody); a man taken off the list is no longer his Out, and if Tonight has him Out he is his back-in. `wasKey`: the scenario before the change. */
 export function noteOuts(T, S, wasKey) {
-  const was = new Set(outsOf(wasKey)), now = new Set(S.outs), tonight = new Set(outsOf(T.tonightKey)), mine = (S.mine ??= { out: [], in: [] });
-  for (const id of now) if (!was.has(id)) { if (!tonight.has(id) && !mine.out.includes(id)) mine.out.push(id); mine.in = mine.in.filter((x) => x !== id); }
-  for (const id of was) if (!now.has(id)) { mine.out = mine.out.filter((x) => x !== id); if (tonight.has(id) && !mine.in.includes(id)) mine.in.push(id); }
+  const was = new Set(outsOf(wasKey)),
+    now = new Set(S.outs),
+    tonight = new Set(outsOf(T.tonightKey)),
+    mine = (S.mine ??= { out: [], in: [] });
+  for (const id of now)
+    if (!was.has(id)) {
+      if (!tonight.has(id) && !mine.out.includes(id)) mine.out.push(id);
+      mine.in = mine.in.filter((x) => x !== id);
+    }
+  for (const id of was)
+    if (!now.has(id)) {
+      mine.out = mine.out.filter((x) => x !== id);
+      if (tonight.has(id) && !mine.in.includes(id)) mine.in.push(id);
+    }
 }
 
 /** The team onto the current Tonight: new Tonight + his outs - his ins (`old` only seeds the record for older work), men off the team dropped, and the pins on the scenario
@@ -102,8 +138,11 @@ export function moveTo(T, S, outs, old) {
   S.tonight = T.tonightKey;
   const to = keyOf(S.outs);
   if (from === to || !hasPins(S.pins[from])) return;
-  const moved = S.saved.includes(from) ? structuredClone(S.pins[from]) : S.pins[from], there = S.pins[to] ?? {};
-  S.pins[to] = Object.fromEntries([...new Set([...Object.keys(there), ...Object.keys(moved)])].map((k) => [k, { ...there[k], ...moved[k] }]));
+  const moved = S.saved.includes(from) ? structuredClone(S.pins[from]) : S.pins[from],
+    there = S.pins[to] ?? {};
+  S.pins[to] = Object.fromEntries(
+    [...new Set([...Object.keys(there), ...Object.keys(moved)])].map((k) => [k, { ...there[k], ...moved[k] }]),
+  );
   moveStamps(S, from, to); // each moved pin keeps its own stamp (typed-aside.js)
   if (!S.saved.includes(from)) delete S.pins[from];
   S.shown = (S.shown ?? []).filter((k) => k !== from && k !== to);
@@ -117,22 +156,46 @@ function shapeTeam(input) {
 
 /** His saved record as the working state, on Tonight. A scenario holding pins but not on his list (an earlier Tonight) shows for this session only; it is not written into saved. */
 function stateFor(T, rec) {
-  const saved = [...(rec?.saved ?? [])], shown = [];
+  const saved = [...(rec?.saved ?? [])],
+    shown = [];
   for (const [key, p] of Object.entries(rec?.pins ?? {})) {
     if (key !== "" && key !== T.tonightKey && !saved.includes(key) && hasPins(p)) shown.push(key);
   }
-  return { outs: outsOf(T.tonightKey), tonight: T.tonightKey, saved, shown, pins:structuredClone(rec?.pins ?? {}), handouts: structuredClone(rec?.handouts ?? {}), combos: structuredClone(rec?.combos ?? {}), news: structuredClone(rec?.news ?? {}), stamps: structuredClone(rec?.stamps ?? {}), ...(rec?.mine ? { mine: structuredClone(rec.mine) } : {}), ...(rec?.whatif_used ? { whatif_used: structuredClone(rec.whatif_used) } : {}), ...depthOf(T), ...rolesOf(T) }; // whatif_used rides with his work so every save keeps it beside the pins it wrote (scenarios.js badWhatifUsed)
+  return {
+    outs: outsOf(T.tonightKey),
+    tonight: T.tonightKey,
+    saved,
+    shown,
+    pins: structuredClone(rec?.pins ?? {}),
+    handouts: structuredClone(rec?.handouts ?? {}),
+    combos: structuredClone(rec?.combos ?? {}),
+    news: structuredClone(rec?.news ?? {}),
+    stamps: structuredClone(rec?.stamps ?? {}),
+    ...(rec?.mine ? { mine: structuredClone(rec.mine) } : {}),
+    ...(rec?.whatif_used ? { whatif_used: structuredClone(rec.whatif_used) } : {}),
+    ...depthOf(T),
+    ...rolesOf(T),
+  }; // whatif_used rides with his work so every save keeps it beside the pins it wrote (scenarios.js badWhatifUsed)
 }
 
 /** His depth-chart moves as the page starts them (Adam 11-17): the standing chart's saved list from the inputs. Kept in his work so Undo and Redo carry them; never in the scenarios file (recordOf leaves them
  *  out): the chart file is their one store (console-moves.js saveDepth). Nothing when the inputs carry no chart. */
-export const depthOf = (T) => (Array.isArray(T.tier?.depth?.moves) ? { depth_moves: structuredClone(T.tier.depth.moves) } : {});
+export const depthOf = (T) =>
+  Array.isArray(T.tier?.depth?.moves) ? { depth_moves: structuredClone(T.tier.depth.moves) } : {};
 /** His standing role marks as the page starts them (Adam 10:25 AM 11-18): { id: role } from the inputs, kept in his work so Undo and Redo carry them, never in the scenarios file (recordOf leaves them out):
  *  the chart file is their one store (console-moves.js saveRoles). Nothing when the inputs carry no engine inputs. */
 /** One text for a team's role marks ({ id: role }), whatever order they were set in: what the page saved and what the server holds are compared by it. */
 /** picks ({ id: whom his Starter mark replaces }) join a Starter mark's entry, so a new pick is a change to save; with none the text is as before. */
-export const rolesText = (marks, picks = null) => JSON.stringify(Object.entries(marks ?? {}).map(([id, r]) => (r === "starter" && picks?.[id] != null ? [id, r, picks[id]] : [id, r])).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
-export const rolesOf = (T) => (T.tier?.role_marks && typeof T.tier.role_marks === "object" ? { role_marks: structuredClone(T.tier.role_marks), role_picks: structuredClone(T.tier.role_picks ?? {}) } : {});
+export const rolesText = (marks, picks = null) =>
+  JSON.stringify(
+    Object.entries(marks ?? {})
+      .map(([id, r]) => (r === "starter" && picks?.[id] != null ? [id, r, picks[id]] : [id, r]))
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+  );
+export const rolesOf = (T) =>
+  T.tier?.role_marks && typeof T.tier.role_marks === "object"
+    ? { role_marks: structuredClone(T.tier.role_marks), role_picks: structuredClone(T.tier.role_picks ?? {}) }
+    : {};
 
 /** New inputs on the same work (a pull landed): his pins stay and everything he did not pin moves. Every team is rebased on the new Tonight
  *  (moveTo): a team with nothing of his stays on Tonight, his own Outs and back-ins stay his through any number of pulls, and his pins go with the scenario; a man who left is dropped. */
@@ -141,7 +204,10 @@ export function refreshTeams(model, inputs) {
   for (const [code, input] of Object.entries(inputs.teams)) {
     TEAMS[code] = shapeTeam(input);
     const S = model.ST[code];
-    if (!S) { model.ST[code] = stateFor(TEAMS[code], null); continue; }
+    if (!S) {
+      model.ST[code] = stateFor(TEAMS[code], null);
+      continue;
+    }
     if (!Array.isArray(S.depth_moves)) Object.assign(S, depthOf(TEAMS[code])); // a chart that arrived with these inputs (his own list stays: console.js refresh takes another page's)
     if (!S.role_marks) Object.assign(S, rolesOf(TEAMS[code])); // his role marks, the same way
     moveTo(TEAMS[code], S, S.outs, model.TEAMS[code]?.tonightKey ?? TEAMS[code].tonightKey);
@@ -165,7 +231,10 @@ export const hasPins = (p) => Boolean(p) && Object.values(p).some((sec) => Objec
 export const savedBehind = (rec, S) => typeof rec?.tonight === "string" && rec.tonight !== S.tonight;
 
 /** A scenario's pins as one text, empty sections left out: two scenarios with the same text hold the same marks. */
-const pinsText = (p) => JSON.stringify(["m", "u", "d", "p", "r"].map((k) => Object.entries(p?.[k] ?? {}).sort(([a], [b]) => (a < b ? -1 : 1))));
+const pinsText = (p) =>
+  JSON.stringify(
+    ["m", "u", "d", "p", "r"].map((k) => Object.entries(p?.[k] ?? {}).sort(([a], [b]) => (a < b ? -1 : 1))),
+  );
 /** Whether two scenarios' pins hold the same marks (empty sections ignored). The one compare, here and on the server (console-apply.js). */
 export const pinsSame = (a, b) => pinsText(a) === pinsText(b);
 
@@ -179,7 +248,15 @@ export function dropCopies(S) {
   let any = false;
   if (hasPins(S.pins[here])) {
     for (const key of S.left ?? []) {
-      if (key === here || key === "" || key === S.tonight || S.saved.includes(key) || !S.pins[key] || !pinsSame(S.pins[key], S.pins[here])) continue;
+      if (
+        key === here ||
+        key === "" ||
+        key === S.tonight ||
+        S.saved.includes(key) ||
+        !S.pins[key] ||
+        !pinsSame(S.pins[key], S.pins[here])
+      )
+        continue;
       delete S.pins[key];
       S.shown = (S.shown ?? []).filter((k) => k !== key);
       any = true;
@@ -193,11 +270,17 @@ export function dropCopies(S) {
 export function savedFor(T, S) {
   const list = [""];
   if (T.tonightKey !== "") list.push(T.tonightKey);
-  for (const key of [...S.saved, ...(S.shown ?? [])]) if (!list.includes(key) && outsOf(key).every((id) => T.byId[id])) list.push(key);
+  for (const key of [...S.saved, ...(S.shown ?? [])])
+    if (!list.includes(key) && outsOf(key).every((id) => T.byId[id])) list.push(key);
   return list;
 }
 
-const outNames = (T, ids) => ids.map((i) => T.byId[i]).filter(Boolean).sort((a, b) => (usualMin(b) ?? 0) - (usualMin(a) ?? 0)).map((p) => chipName(T, p));
+const outNames = (T, ids) =>
+  ids
+    .map((i) => T.byId[i])
+    .filter(Boolean)
+    .sort((a, b) => (usualMin(b) ?? 0) - (usualMin(a) ?? 0))
+    .map((p) => chipName(T, p));
 
 /** A scenario's whole name: Tonight, Healthy, or every man out, the biggest first. */
 export function fullLabel(T, key) {
@@ -210,8 +293,11 @@ export function fullLabel(T, key) {
 export function label(T, key) {
   const ids = outsOf(key);
   if (key === T.tonightKey || ids.length <= 2) return fullLabel(T, key);
-  const tonight = outsOf(T.tonightKey), extra = ids.filter((i) => !tonight.includes(i)), back = tonight.filter((i) => !ids.includes(i));
-  if (extra.length + back.length <= 2) return `Tonight${extra.length ? ` + ${outNames(T, extra).join(" + ")} out` : ""}${back.length ? `, ${outNames(T, back).join(" + ")} in` : ""}`;
+  const tonight = outsOf(T.tonightKey),
+    extra = ids.filter((i) => !tonight.includes(i)),
+    back = tonight.filter((i) => !ids.includes(i));
+  if (extra.length + back.length <= 2)
+    return `Tonight${extra.length ? ` + ${outNames(T, extra).join(" + ")} out` : ""}${back.length ? `, ${outNames(T, back).join(" + ")} in` : ""}`;
   const names = outNames(T, ids);
   return `${names.slice(0, 2).join(" + ")} +${names.length - 2} out`;
 }
@@ -240,10 +326,23 @@ export function recordOf(S) {
     if (Object.keys(kept).length) pins[key] = kept;
   }
   const offTonight = S.tonight !== undefined && keyOf(S.outs) !== S.tonight;
-  const where = (Object.keys(pins).length || offTonight || S.sticky) && S.tonight !== undefined ? { tonight: S.tonight, on: keyOf(S.outs) } : {};
+  const where =
+    (Object.keys(pins).length || offTonight || S.sticky) && S.tonight !== undefined
+      ? { tonight: S.tonight, on: keyOf(S.outs) }
+      : {};
   const mine = S.mine?.out.length || S.mine?.in.length ? { mine: S.mine } : {};
   const stamps = stampsKept(S.stamps, pins);
-  return { saved: S.saved, pins, handouts: S.handouts, combos: S.combos, ...where, ...mine, ...(Object.keys(S.news ?? {}).length ? { news: S.news } : {}), ...(stamps ? { stamps } : {}), ...(S.whatif_used ? { whatif_used: S.whatif_used } : {}) };
+  return {
+    saved: S.saved,
+    pins,
+    handouts: S.handouts,
+    combos: S.combos,
+    ...where,
+    ...mine,
+    ...(Object.keys(S.news ?? {}).length ? { news: S.news } : {}),
+    ...(stamps ? { stamps } : {}),
+    ...(S.whatif_used ? { whatif_used: S.whatif_used } : {}),
+  };
 }
 
 /** His stamps (scenarios.js badStamps: { m: { scenario key: { id: { at, role } } }, r: { scenario key: { id: at } } }) kept only where a kept pin of that kind in that scenario still names the man; null when none is left. */
@@ -252,7 +351,9 @@ function stampsKept(st, pins) {
   for (const k of ["m", "r"]) {
     const sec = {};
     for (const [key, byId] of Object.entries(st?.[k] ?? {})) {
-      const kept = Object.fromEntries(Object.entries(byId ?? {}).filter(([id]) => Object.hasOwn(pins[key]?.[k] ?? {}, id)));
+      const kept = Object.fromEntries(
+        Object.entries(byId ?? {}).filter(([id]) => Object.hasOwn(pins[key]?.[k] ?? {}, id)),
+      );
       if (Object.keys(kept).length) sec[key] = kept;
     }
     if (Object.keys(sec).length) out[k] = sec;
@@ -267,9 +368,14 @@ function stampsKept(st, pins) {
 export function moveStamps(S, from, to) {
   if (from === to || !S.stamps) return;
   for (const k of ["m", "r"]) {
-    const moved = Object.keys(S.pins?.[from]?.[k] ?? {}), src = S.stamps[k]?.[from] ?? {}, dst = { ...(S.stamps[k]?.[to] ?? {}) };
-    for (const id of moved) if (Object.hasOwn(src, id)) dst[id] = structuredClone(src[id]); else delete dst[id];
-    if (Object.keys(dst).length) (S.stamps[k] ??= {})[to] = dst; else if (S.stamps[k]) delete S.stamps[k][to];
+    const moved = Object.keys(S.pins?.[from]?.[k] ?? {}),
+      src = S.stamps[k]?.[from] ?? {},
+      dst = { ...(S.stamps[k]?.[to] ?? {}) };
+    for (const id of moved)
+      if (Object.hasOwn(src, id)) dst[id] = structuredClone(src[id]);
+      else delete dst[id];
+    if (Object.keys(dst).length) (S.stamps[k] ??= {})[to] = dst;
+    else if (S.stamps[k]) delete S.stamps[k][to];
   }
 }
 
@@ -279,22 +385,35 @@ const PIN_KIND_WORD = { m: "minutes", d: "DK/min", u: "usage", p: "projection" }
  * carried them; they come back when he plays) but not used (console-engine.js pinsOnPlaying): one team-foot sentence per man naming what and why, joined, or null. His own Outs beyond Tonight are not named. Pure.
  */
 export function outPinsNote(T, S) {
-  const pins = S.pins?.[keyOf(S.outs)] ?? {}, tonight = new Set(T.tonight ?? []), lines = [];
+  const pins = S.pins?.[keyOf(S.outs)] ?? {},
+    tonight = new Set(T.tonight ?? []),
+    lines = [];
   for (const id of S.outs ?? []) {
     if (!tonight.has(id) || !T.byId?.[id]) continue;
-    const what = [...Object.keys(PIN_KIND_WORD).filter((k) => Object.hasOwn(pins[k] ?? {}, id)).map((k) => PIN_KIND_WORD[k]), ...(Object.hasOwn(pins.r ?? {}, id) ? [pins.r[id] === "starter" ? "S" : "role flip"] : [])];
+    const what = [
+      ...Object.keys(PIN_KIND_WORD)
+        .filter((k) => Object.hasOwn(pins[k] ?? {}, id))
+        .map((k) => PIN_KIND_WORD[k]),
+      ...(Object.hasOwn(pins.r ?? {}, id) ? [pins.r[id] === "starter" ? "S" : "role flip"] : []),
+    ];
     if (!what.length) continue;
     const words = what.length === 1 ? what[0] : `${what.slice(0, -1).join(", ")} and ${what.at(-1)}`;
-    lines.push(`Your typed ${words} on ${T.byId[id].name} ${what.length === 1 ? "is" : "are"} kept, not used: he is Out on Tonight (${T.feed_why?.[id] ?? "your Out on the Minutes page"}).`);
+    lines.push(
+      `Your typed ${words} on ${T.byId[id].name} ${what.length === 1 ? "is" : "are"} kept, not used: he is Out on Tonight (${T.feed_why?.[id] ?? "your Out on the Minutes page"}).`,
+    );
   }
   return lines.length ? lines.join(" ") : null;
 }
 
 /** His usual minutes: min_healthy where the pull has it, else Tonight's. */
-export function usualMin(p) { return typeof p.healthy === "number" ? p.healthy : p.min; }
+export function usualMin(p) {
+  return typeof p.healthy === "number" ? p.healthy : p.min;
+}
 /** His usual projection: usual minutes times Tonight's rate; null when either is missing. */
-export const usualProj = (p) => (typeof usualMin(p) === "number" && typeof p.rate === "number" ? usualMin(p) * p.rate : null);
+export const usualProj = (p) =>
+  typeof usualMin(p) === "number" && typeof p.rate === "number" ? usualMin(p) * p.rate : null;
 /** Tonight's figures, which the Chg column, the sweep and the moved colour compare against. A man out Tonight is on 0. */
 export const tonightMin = (T, p) => (T.tonight.includes(p.id) ? 0 : p.min);
 export const tonightUsg = (T, p) => (T.tonight.includes(p.id) ? 0 : p.usg);
-export const tonightProj = (T, p) => (T.tonight.includes(p.id) ? 0 : typeof p.min === "number" && typeof p.rate === "number" ? p.min * p.rate : null);
+export const tonightProj = (T, p) =>
+  T.tonight.includes(p.id) ? 0 : typeof p.min === "number" && typeof p.rate === "number" ? p.min * p.rate : null;

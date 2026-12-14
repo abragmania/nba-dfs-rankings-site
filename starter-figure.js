@@ -39,22 +39,41 @@ export function partsOf(v) {
  */
 export function seasonStarts(boxes) {
   const out = new Map();
-  for (const b of boxes ?? []) for (const t of b?.teams ?? []) {
-    const players = t.players ?? [], played = players.filter((p) => p?.bbr_id && !p.did_not_play && p.seconds > 0), total = played.reduce((s, p) => s + p.seconds / 60, 0);
-    if (!(total > 0)) continue;
-    const absent = [...(t.inactive ?? []).map((x) => x?.bbr_id), ...players.filter((p) => p?.bbr_id && (p.did_not_play || !(p.seconds > 0))).map((p) => p.bbr_id)].filter(Boolean);
-    for (const p of played) if (p.starter === true) {
-      if (!out.has(p.bbr_id)) out.set(p.bbr_id, []);
-      out.get(p.bbr_id).push({ date: b.date, team: t.code, min: (p.seconds / 60) * (240 / total), ot: !(b.overtime === 0), absent });
+  for (const b of boxes ?? [])
+    for (const t of b?.teams ?? []) {
+      const players = t.players ?? [],
+        played = players.filter((p) => p?.bbr_id && !p.did_not_play && p.seconds > 0),
+        total = played.reduce((s, p) => s + p.seconds / 60, 0);
+      if (!(total > 0)) continue;
+      const absent = [
+        ...(t.inactive ?? []).map((x) => x?.bbr_id),
+        ...players.filter((p) => p?.bbr_id && (p.did_not_play || !(p.seconds > 0))).map((p) => p.bbr_id),
+      ].filter(Boolean);
+      for (const p of played)
+        if (p.starter === true) {
+          if (!out.has(p.bbr_id)) out.set(p.bbr_id, []);
+          out
+            .get(p.bbr_id)
+            .push({
+              date: b.date,
+              team: t.code,
+              min: (p.seconds / 60) * (240 / total),
+              ot: !(b.overtime === 0),
+              absent,
+            });
+        }
     }
-  }
   for (const list of out.values()) list.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   return out;
 }
 
 /** The team's regulars from the predictor's profile: usual starters and men with REGULAR_MIN+ minutes a game here, never a carried man. Set of ids. Pure. */
 export function regularsOf(profile) {
-  return new Set([...(profile?.byId?.values() ?? [])].filter((m) => m && !m.carried && (profile.usual?.has(m.id) || (m.pref ?? 0) >= REGULAR_MIN)).map((m) => m.id));
+  return new Set(
+    [...(profile?.byId?.values() ?? [])]
+      .filter((m) => m && !m.carried && (profile.usual?.has(m.id) || (m.pref ?? 0) >= REGULAR_MIN))
+      .map((m) => m.id),
+  );
 }
 
 /**
@@ -62,18 +81,32 @@ export function regularsOf(profile) {
  * himself playing), short, nShort (his starts here with a regular out) }, each mean null with none. team: tonight's team; regulars: regularsOf. Pure.
  */
 export function startFigures(starts, { team, regulars, regulation = false }) {
-  const reg = (starts ?? []).filter((s) => !s.ot), used = regulation && reg.length ? reg : starts ?? [];
-  const here = used.filter((s) => s.team === team), anyOut = (s) => s.absent.some((a) => regulars.has(a)); // he started, so he is never among his own game's absent men
-  const full = here.filter((s) => !anyOut(s)), short = here.filter(anyOut);
-  return { all: mean(used.map((s) => s.min)), n: used.length, full: mean(full.map((s) => s.min)), nFull: full.length, short: mean(short.map((s) => s.min)), nShort: short.length };
+  const reg = (starts ?? []).filter((s) => !s.ot),
+    used = regulation && reg.length ? reg : (starts ?? []);
+  const here = used.filter((s) => s.team === team),
+    anyOut = (s) => s.absent.some((a) => regulars.has(a)); // he started, so he is never among his own game's absent men
+  const full = here.filter((s) => !anyOut(s)),
+    short = here.filter(anyOut);
+  return {
+    all: mean(used.map((s) => s.min)),
+    n: used.length,
+    full: mean(full.map((s) => s.min)),
+    nFull: full.length,
+    short: mean(short.map((s) => s.min)),
+    nShort: short.length,
+  };
 }
 
 /** The team's starter-figure input for the predictor's (predictor-inputs.js), as plain JSON: { parts, k, top, men: [[id, startFigures']] }; null with no part on. starts: seasonStarts'. Pure. */
 export function starterInput({ parts, k = CONTEXT_K, top = TOP_KEEP, starts, team, profile, ids }) {
   const on = partsOf(parts);
   if (!on.length) return null;
-  const regulars = regularsOf(profile), regulation = on.includes("regulation");
-  const men = (ids ?? []).filter(Boolean).filter((id) => starts.has(id)).map((id) => [id, startFigures(starts.get(id), { team, regulars, regulation })]);
+  const regulars = regularsOf(profile),
+    regulation = on.includes("regulation");
+  const men = (ids ?? [])
+    .filter(Boolean)
+    .filter((id) => starts.has(id))
+    .map((id) => [id, startFigures(starts.get(id), { team, regulars, regulation })]);
   return { parts: on, k, top, men };
 }
 
@@ -81,8 +114,12 @@ export function starterInput({ parts, k = CONTEXT_K, top = TOP_KEEP, starts, tea
 export function starterOf(input) {
   const parts = partsOf(input?.parts);
   if (!parts.length || !Array.isArray(input?.men)) return null;
-  return { parts: new Set(parts), k: isNum(input.k) && input.k >= 0 ? input.k : CONTEXT_K, top: input.top === null ? null : isNum(input.top) ? input.top : TOP_KEEP,
-    men: new Map(input.men.filter(([id, f]) => id && f && typeof f === "object")) };
+  return {
+    parts: new Set(parts),
+    k: isNum(input.k) && input.k >= 0 ? input.k : CONTEXT_K,
+    top: input.top === null ? null : isNum(input.top) ? input.top : TOP_KEEP,
+    men: new Map(input.men.filter(([id, f]) => id && f && typeof f === "object")),
+  };
 }
 
 /** Whether Adam's guard keeps him as today (TOP_KEEP): his figure today (the plain mean of all his starts) at the guard's level or above. Pure. */
@@ -95,13 +132,27 @@ export const keptTop = (read, usual) => isNum(read?.top) && isNum(usual) && usua
 export function starterFigure(read, id, { usual, full }) {
   const f = read?.men.get(id);
   if (!f || !isNum(usual) || !isNum(f.all) || keptTop(read, usual)) return null;
-  const regulation = read.parts.has("regulation"), all = regulation ? f.all : usual;
-  const ctx = read.parts.has("context") || read.parts.has("both") ? (full ? ["full", f.full, f.nFull] : read.parts.has("both") ? ["short", f.short, f.nShort] : null) : null;
+  const regulation = read.parts.has("regulation"),
+    all = regulation ? f.all : usual;
+  const ctx =
+    read.parts.has("context") || read.parts.has("both")
+      ? full
+        ? ["full", f.full, f.nFull]
+        : read.parts.has("both")
+          ? ["short", f.short, f.nShort]
+          : null
+      : null;
   if (ctx && isNum(ctx[1]) && ctx[2] > 0) {
     const v = (ctx[2] * ctx[1] + read.k * all) / (ctx[2] + read.k);
-    return { v, n: ctx[2], from: `${ctx[2]} start${ctx[2] === 1 ? "" : "s"} here ${ctx[0] === "full" ? "with every regular playing" : "with a regular out"} (${ctx[1].toFixed(1)}) against all ${f.n}${regulation ? " regulation" : ""} (${all.toFixed(1)}), half weight at ${read.k}` };
+    return {
+      v,
+      n: ctx[2],
+      from: `${ctx[2]} start${ctx[2] === 1 ? "" : "s"} here ${ctx[0] === "full" ? "with every regular playing" : "with a regular out"} (${ctx[1].toFixed(1)}) against all ${f.n}${regulation ? " regulation" : ""} (${all.toFixed(1)}), half weight at ${read.k}`,
+    };
   }
-  return regulation && Math.abs(all - usual) >= 1e-9 ? { v: all, n: f.n, from: `his ${f.n} regulation starts (${all.toFixed(1)}; all starts ${usual.toFixed(1)})` } : null;
+  return regulation && Math.abs(all - usual) >= 1e-9
+    ? { v: all, n: f.n, from: `his ${f.n} regulation starts (${all.toFixed(1)}; all starts ${usual.toFixed(1)})` }
+    : null;
 }
 
 /** His why-line words for a moved figure (G62). Pure. */
@@ -118,16 +169,26 @@ export function holdFive(fit, own, five, takers, capOf) {
   let pool = 0;
   const gave = new Map();
   for (const id of five) {
-    const v = out.get(id), o = own.get(id);
-    if (isNum(v) && isNum(o) && v > o + 1e-9) { gave.set(id, v - o); pool += v - o; out.set(id, o); }
+    const v = out.get(id),
+      o = own.get(id);
+    if (isNum(v) && isNum(o) && v > o + 1e-9) {
+      gave.set(id, v - o);
+      pool += v - o;
+      out.set(id, o);
+    }
   }
   if (!(pool > 1e-9)) return { fit, moved: 0 };
   let left = pool;
   for (let round = 0; round < 20 && left > 1e-9; round++) {
-    const room = takers.filter((id) => (out.get(id) ?? 0) > 0 && (out.get(id) ?? 0) < capOf(id) - 1e-9), w = room.reduce((s, id) => s + out.get(id), 0);
+    const room = takers.filter((id) => (out.get(id) ?? 0) > 0 && (out.get(id) ?? 0) < capOf(id) - 1e-9),
+      w = room.reduce((s, id) => s + out.get(id), 0);
     if (!room.length || !(w > 0)) break;
     let took = 0;
-    for (const id of room) { const t = Math.min((left * out.get(id)) / w, capOf(id) - out.get(id)); out.set(id, out.get(id) + t); took += t; }
+    for (const id of room) {
+      const t = Math.min((left * out.get(id)) / w, capOf(id) - out.get(id));
+      out.set(id, out.get(id) + t);
+      took += t;
+    }
     left -= took;
     if (took < 1e-9) break;
   }

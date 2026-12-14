@@ -33,22 +33,44 @@ const fromLin = (c) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.
 export function hexToOklab(hex) {
   if (typeof hex !== "string" || !/^#[0-9a-f]{6}$/i.test(hex)) throw new Error(`not a #rrggbb colour: ${String(hex)}`);
   const n = parseInt(hex.slice(1), 16);
-  const r = toLin(((n >> 16) & 255) / 255), g = toLin(((n >> 8) & 255) / 255), b = toLin((n & 255) / 255);
+  const r = toLin(((n >> 16) & 255) / 255),
+    g = toLin(((n >> 8) & 255) / 255),
+    b = toLin((n & 255) / 255);
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
   const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
   const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
-  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  ];
 }
 
 export function oklabToHex([L, a, b]) {
-  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
-  const lin = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s];
-  return "#" + lin.map((c) => Math.round(Math.min(1, Math.max(0, fromLin(Math.min(1, Math.max(0, c))))) * 255).toString(16).padStart(2, "0")).join("");
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3,
+    m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3,
+    s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  const lin = [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+  ];
+  return (
+    "#" +
+    lin
+      .map((c) =>
+        Math.round(Math.min(1, Math.max(0, fromLin(Math.min(1, Math.max(0, c))))) * 255)
+          .toString(16)
+          .padStart(2, "0"),
+      )
+      .join("")
+  );
 }
 
 /** Perceptual distance between two hex colours (Euclidean in OKLab). */
 export function distance(h1, h2) {
-  const x = hexToOklab(h1), y = hexToOklab(h2);
+  const x = hexToOklab(h1),
+    y = hexToOklab(h2);
   return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]);
 }
 
@@ -61,21 +83,44 @@ export function lift(hex, minL = MIN_L) {
 /** Hue turned by `dh` degrees and lightness moved by `dl`, chroma kept. */
 function shade(hex, dh, dl) {
   const [L, a, b] = hexToOklab(hex);
-  const C = Math.hypot(a, b), h = Math.atan2(b, a) + (dh * Math.PI) / 180;
+  const C = Math.hypot(a, b),
+    h = Math.atan2(b, a) + (dh * Math.PI) / 180;
   return oklabToHex([Math.min(0.9, Math.max(SHIFT_MIN_L, L + dl)), C * Math.cos(h), C * Math.sin(h)]);
 }
 
 /** A team's candidate colours in preference order: [{hex, cost, from}] where `from` is the palette index it came from. */
 export function candidates(palette) {
-  const out = [], seen = new Set();
-  const add = (hex, cost, from) => { if (!seen.has(hex)) { seen.add(hex); out.push({ hex, cost, from }); } };
+  const out = [],
+    seen = new Set();
+  const add = (hex, cost, from) => {
+    if (!seen.has(hex)) {
+      seen.add(hex);
+      out.push({ hex, cost, from });
+    }
+  };
   const base = lift(palette[0]);
   add(base, 0, 0);
-  for (const [dh, dl] of [[-HUE_SHIFT, 0], [HUE_SHIFT, 0], [0, -L_SHIFT], [0, L_SHIFT], [-HUE_SHIFT, -L_SHIFT], [HUE_SHIFT, L_SHIFT], [-HUE_SHIFT, L_SHIFT], [HUE_SHIFT, -L_SHIFT]]) add(shade(base, dh, dl), 1, 0);
+  for (const [dh, dl] of [
+    [-HUE_SHIFT, 0],
+    [HUE_SHIFT, 0],
+    [0, -L_SHIFT],
+    [0, L_SHIFT],
+    [-HUE_SHIFT, -L_SHIFT],
+    [HUE_SHIFT, L_SHIFT],
+    [-HUE_SHIFT, L_SHIFT],
+    [HUE_SHIFT, -L_SHIFT],
+  ])
+    add(shade(base, dh, dl), 1, 0);
   for (let i = 1; i < palette.length; i++) {
     const sec = lift(palette[i]);
     add(sec, 2, i);
-    for (const [dh, dl] of [[-HUE_SHIFT, 0], [HUE_SHIFT, 0], [0, -L_SHIFT], [0, L_SHIFT]]) add(shade(sec, dh, dl), 3, i);
+    for (const [dh, dl] of [
+      [-HUE_SHIFT, 0],
+      [HUE_SHIFT, 0],
+      [0, -L_SHIFT],
+      [0, L_SHIFT],
+    ])
+      add(shade(sec, dh, dl), 3, i);
   }
   return out;
 }
@@ -85,18 +130,26 @@ const q = (x) => Math.round(Math.min(x, SEPARATION_GOAL) / 0.005);
 
 /** Quality of one choice list: lower smallest capped distances compare first; higher is better. */
 function score(picks, dist) {
-  const n = picks.length, d = [];
-  let raw = Infinity, cost = 0;
+  const n = picks.length,
+    d = [];
+  let raw = Infinity,
+    cost = 0;
   for (let i = 0; i < n; i++) {
     cost += picks[i].cost;
-    for (let j = i + 1; j < n; j++) { const v = dist(picks[i].hex, picks[j].hex); d.push(q(v)); if (v < raw) raw = v; }
+    for (let j = i + 1; j < n; j++) {
+      const v = dist(picks[i].hex, picks[j].hex);
+      d.push(q(v));
+      if (v < raw) raw = v;
+    }
   }
   d.sort((a, b) => a - b);
   return { head: d.slice(0, 5), cost, raw };
 }
-function better(a, b) { // is score a better than score b
+function better(a, b) {
+  // is score a better than score b
   for (let i = 0; i < Math.max(a.head.length, b.head.length); i++) {
-    const x = a.head[i] ?? Infinity, y = b.head[i] ?? Infinity;
+    const x = a.head[i] ?? Infinity,
+      y = b.head[i] ?? Infinity;
     if (x !== y) return x > y;
   }
   if (a.cost !== b.cost) return a.cost < b.cost;
@@ -112,26 +165,55 @@ export function assignColours(teams, palettes, fallback = "#8a8a93") {
   const codes = [...new Set(teams)].sort();
   const cands = codes.map((t) => candidates(palettes[t]?.length ? palettes[t] : [fallback]));
   const cache = new Map();
-  const dist = (a, b) => { const k = a < b ? a + b : b + a; let v = cache.get(k); if (v === undefined) { v = distance(a, b); cache.set(k, v); } return v; };
+  const dist = (a, b) => {
+    const k = a < b ? a + b : b + a;
+    let v = cache.get(k);
+    if (v === undefined) {
+      v = distance(a, b);
+      cache.set(k, v);
+    }
+    return v;
+  };
   const combos = cands.reduce((p, c) => p * c.length, 1);
-  let pick = cands.map(() => 0), best = null;
+  let pick = cands.map(() => 0),
+    best = null;
   if (combos <= BRUTE_LIMIT) {
     const idx = cands.map(() => 0);
     for (let n = 0; n < combos; n++) {
-      const s = score(idx.map((i, t) => cands[t][i]), dist);
-      if (!best || better(s, best)) { best = s; pick = [...idx]; }
-      for (let t = idx.length - 1; t >= 0; t--) { if (++idx[t] < cands[t].length) break; idx[t] = 0; }
+      const s = score(
+        idx.map((i, t) => cands[t][i]),
+        dist,
+      );
+      if (!best || better(s, best)) {
+        best = s;
+        pick = [...idx];
+      }
+      for (let t = idx.length - 1; t >= 0; t--) {
+        if (++idx[t] < cands[t].length) break;
+        idx[t] = 0;
+      }
     }
   } else {
-    best = score(pick.map((i, t) => cands[t][i]), dist);
+    best = score(
+      pick.map((i, t) => cands[t][i]),
+      dist,
+    );
     for (let pass = 0; pass < 8; pass++) {
       let changed = false;
       for (let t = 0; t < codes.length; t++) {
         for (let i = 0; i < cands[t].length; i++) {
           if (i === pick[t]) continue;
-          const trial = [...pick]; trial[t] = i;
-          const s = score(trial.map((x, u) => cands[u][x]), dist);
-          if (better(s, best)) { best = s; pick = trial; changed = true; }
+          const trial = [...pick];
+          trial[t] = i;
+          const s = score(
+            trial.map((x, u) => cands[u][x]),
+            dist,
+          );
+          if (better(s, best)) {
+            best = s;
+            pick = trial;
+            changed = true;
+          }
         }
       }
       if (!changed) break;

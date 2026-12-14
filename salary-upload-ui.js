@@ -4,12 +4,14 @@
 // the route (site-src/site-upload.js: checked with the app's reader, sent to GitHub, built by the cloud job). Nothing on the main view.
 import { esc } from "./board-util.js";
 
-export const UPLOAD_TITLE = "Save your DraftKings salary file (DKSalaries.csv) and build the night's slate from it when TwoGun's board is not up; a night with TwoGun's board keeps the board";
+export const UPLOAD_TITLE =
+  "Save your DraftKings salary file (DKSalaries.csv) and build the night's slate from it when TwoGun's board is not up; a night with TwoGun's board keeps the board";
 
 /** The dropdown's salary-file block: its heading, the button and the last upload's answer. u: { busy, line, cls } or null; app: the upload can run here (the app, or the site's runner; false: nothing drawn); pulling: a pull is running (the button waits). Pure. */
 export function uploadBlockHtml(u, { app = false, pulling = false } = {}) {
   if (!app) return "";
-  const busy = Boolean(u?.busy), line = u?.line ? `<div class="pnread pnupline${u.cls ? ` ${u.cls}` : ""}">${esc(u.line)}</div>` : "";
+  const busy = Boolean(u?.busy),
+    line = u?.line ? `<div class="pnread pnupline${u.cls ? ` ${u.cls}` : ""}">${esc(u.line)}</div>` : "";
   const title = pulling ? "A pull is running; upload when it ends" : UPLOAD_TITLE;
   return `<h5>DraftKings salary file</h5><div class="pnacts"><button type="button" class="pnup" data-pn-upload title="${esc(title)}"${busy || pulling ? " disabled" : ""}>${busy ? "Uploading…" : "Upload salary file"}</button></div>${line}`;
 }
@@ -20,12 +22,21 @@ export function uploadBlockHtml(u, { app = false, pulling = false } = {}) {
  */
 export async function postSalaryFile(file, fetchImpl) {
   try {
-    const r = await fetchImpl("/api/salary-upload", { method: "POST", headers: { "content-type": "text/csv", "x-file-name": encodeURIComponent(file?.name ?? "") }, body: file });
+    const r = await fetchImpl("/api/salary-upload", {
+      method: "POST",
+      headers: { "content-type": "text/csv", "x-file-name": encodeURIComponent(file?.name ?? "") },
+      body: file,
+    });
     const body = await r.json().catch(() => null);
-    if (r.ok && typeof body?.line === "string") return { line: body.line, cls: body.state === "saved" ? "bad" : "", built: body.state === "built" };
+    if (r.ok && typeof body?.line === "string")
+      return { line: body.line, cls: body.state === "saved" ? "bad" : "", built: body.state === "built" };
     return { line: body?.error?.message ?? `Not saved: the app answered ${r.status}.`, cls: "bad", built: false };
   } catch (e) {
-    return { line: `Unknown whether the file was saved: the app did not answer (${e?.message ?? "no answer"}).`, cls: "bad", built: false };
+    return {
+      line: `Unknown whether the file was saved: the app did not answer (${e?.message ?? "no answer"}).`,
+      cls: "bad",
+      built: false,
+    };
   }
 }
 
@@ -34,6 +45,9 @@ export function pickCsv(doc, onFile) {
   const input = doc.createElement("input");
   input.type = "file";
   input.accept = ".csv,text/csv";
-  input.addEventListener("change", () => { const f = input.files?.[0]; if (f) onFile(f); });
+  input.addEventListener("change", () => {
+    const f = input.files?.[0];
+    if (f) onFile(f);
+  });
   input.click();
 }

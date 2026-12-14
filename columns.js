@@ -56,8 +56,19 @@ export function cleanColumns(saved) {
     order.splice(prev + 1, 0, k);
   });
   if (!(saved.v >= REORDER_BEFORE)) order = [...STANDARD];
-  const showBeside = !(saved.v >= 2), showOwn = !(saved.v >= 9), showTg = !(saved.v >= 11);
-  const hidden = Array.isArray(saved.hidden) ? [...new Set(saved.hidden)].filter((k) => BY_KEY.has(k) && !BY_KEY.get(k).required && !(showBeside && BESIDE_VAL.includes(k)) && !(showOwn && OWN_TRIO.includes(k)) && !(showTg && k === TG_ONCE)): [];
+  const showBeside = !(saved.v >= 2),
+    showOwn = !(saved.v >= 9),
+    showTg = !(saved.v >= 11);
+  const hidden = Array.isArray(saved.hidden)
+    ? [...new Set(saved.hidden)].filter(
+        (k) =>
+          BY_KEY.has(k) &&
+          !BY_KEY.get(k).required &&
+          !(showBeside && BESIDE_VAL.includes(k)) &&
+          !(showOwn && OWN_TRIO.includes(k)) &&
+          !(showTg && k === TG_ONCE),
+      )
+    : [];
   return { v: COLUMNS_VERSION, order, hidden };
 }
 
@@ -72,13 +83,15 @@ export function parseColumns(text) {
 }
 
 /** The keys the table draws, in order. `force` lists columns drawn even when unticked. */
-export const shownKeys = (st, { force = [] } = {}) => st.order.filter((k) => !st.hidden.includes(k) || force.includes(k));
+export const shownKeys = (st, { force = [] } = {}) =>
+  st.order.filter((k) => !st.hidden.includes(k) || force.includes(k));
 
 /** The keys the table draws for the page's state: in late swap mode the lock column always draws, as it holds the row's slot picker. */
 export const tableKeys = (st, { lateSwap = false } = {}) => shownKeys(st, { force: lateSwap ? ["lock"] : [] });
 
 /** Beside the player count when the sort's own column is hidden, so the row order still has a reason on screen; "" otherwise. */
-export const sortNote = (keys, sort) => (keys.includes(sort.key) || !BY_KEY.has(sort.key) ? "" : ` · sorted by ${BY_KEY.get(sort.key).label}`);
+export const sortNote = (keys, sort) =>
+  keys.includes(sort.key) || !BY_KEY.has(sort.key) ? "" : ` · sorted by ${BY_KEY.get(sort.key).label}`;
 
 /** True when a click fell outside `wrap`. The path is the one the click took, so a control the click's own handler has just
  *  redrawn away still counts as inside. */
@@ -87,7 +100,8 @@ export const clickedOutside = (e, wrap) => !e.composedPath().includes(wrap);
 /** Which edge of the row under a drag the dropped column lands on (moveColumn's rule): "bottom" dragging down, "top" dragging
  *  up, null over itself. */
 export function dropEdge(st, key, over) {
-  const from = st.order.indexOf(key), to = st.order.indexOf(over);
+  const from = st.order.indexOf(key),
+    to = st.order.indexOf(over);
   return from < 0 || to < 0 || from === to ? null : from < to ? "bottom" : "top";
 }
 
@@ -102,7 +116,8 @@ export function toggleColumn(st, key) {
 
 /** Moves `key` to the place of `over`: below it when dragged down, above it when dragged up. */
 export function moveColumn(st, key, over) {
-  const from = st.order.indexOf(key), to = st.order.indexOf(over);
+  const from = st.order.indexOf(key),
+    to = st.order.indexOf(over);
   if (from < 0 || to < 0 || from === to) return st;
   const order = [...st.order];
   order.splice(from, 1);
@@ -112,8 +127,13 @@ export function moveColumn(st, key, over) {
 
 /** The Columns list's markup. */
 export function columnsListHtml(st) {
-  const rows = listedColumns(st).map((c) => `<li class="colrow" data-col="${esc(c.key)}"><span class="hnd" draggable="true" tabindex="0" role="button" data-col-handle="${esc(c.key)}" title="Drag to move ${esc(c.label)}; the up and down arrow keys move it too" aria-label="Move ${esc(c.label)}">⠿</span>`
-    + `<label><input type="checkbox" data-col-tick="${esc(c.key)}"${c.on ? " checked" : ""}${c.required ? ` disabled title="The player column stays on"` : ""}> ${esc(c.label)}</label></li>`).join("");
+  const rows = listedColumns(st)
+    .map(
+      (c) =>
+        `<li class="colrow" data-col="${esc(c.key)}"><span class="hnd" draggable="true" tabindex="0" role="button" data-col-handle="${esc(c.key)}" title="Drag to move ${esc(c.label)}; the up and down arrow keys move it too" aria-label="Move ${esc(c.label)}">⠿</span>` +
+        `<label><input type="checkbox" data-col-tick="${esc(c.key)}"${c.on ? " checked" : ""}${c.required ? ` disabled title="The player column stays on"` : ""}> ${esc(c.label)}</label></li>`,
+    )
+    .join("");
   return `<ul class="collist">${rows}</ul><button class="colreset" data-col-reset>Reset columns</button>`;
 }
 
@@ -122,23 +142,39 @@ const storeKey = (mode) => `nbaboard.columns.${mode}`;
 /** Wires the Columns button and its list. mode() is the optimizer's mode now; onChange() redraws the table. */
 export function columnsControl({ btn, pop, mode, tryStore, onChange }) {
   const load = (m) => parseColumns(tryStore(() => localStorage.getItem(storeKey(m))));
-  let forMode = mode(), st = load(forMode), dragging = null;
-  const draw = () => keepFocus(pop, () => { pop.innerHTML = columnsListHtml(st); });
+  let forMode = mode(),
+    st = load(forMode),
+    dragging = null;
+  const draw = () =>
+    keepFocus(pop, () => {
+      pop.innerHTML = columnsListHtml(st);
+    });
   const set = (next) => {
     if (next === st) return;
     st = next;
     tryStore(() => localStorage.setItem(storeKey(forMode), JSON.stringify(st)));
-    draw(); onChange();
+    draw();
+    onChange();
   };
   const wrap = btn.closest(".colsw");
-  const close = () => { pop.hidden = true; btn.setAttribute("aria-expanded", "false"); };
+  const close = () => {
+    pop.hidden = true;
+    btn.setAttribute("aria-expanded", "false");
+  };
   btn.addEventListener("click", () => {
     if (!pop.hidden) return close();
-    draw(); pop.hidden = false; btn.setAttribute("aria-expanded", "true");
+    draw();
+    pop.hidden = false;
+    btn.setAttribute("aria-expanded", "true");
     pop.querySelector(".hnd")?.focus({ preventScroll: true }); // Esc and the arrows work however the list was opened
   });
-  document.addEventListener("click", (e) => { if (!pop.hidden && clickedOutside(e, wrap)) close(); });
-  pop.addEventListener("change", (e) => { const k = e.target.dataset?.colTick; if (k) set(toggleColumn(st, k)); });
+  document.addEventListener("click", (e) => {
+    if (!pop.hidden && clickedOutside(e, wrap)) close();
+  });
+  pop.addEventListener("change", (e) => {
+    const k = e.target.dataset?.colTick;
+    if (k) set(toggleColumn(st, k));
+  });
   pop.addEventListener("click", (e) => {
     if (!e.target.closest?.("[data-col-reset]")) return;
     st = defaultColumns();
@@ -152,7 +188,10 @@ export function columnsControl({ btn, pop, mode, tryStore, onChange }) {
   const clearOver = () => pop.querySelectorAll(".colrow.over").forEach((r) => r.classList.remove("over", "down"));
   pop.addEventListener("dragstart", (e) => {
     const k = e.target.dataset?.colHandle;
-    if (!k) { e.preventDefault(); return; }
+    if (!k) {
+      e.preventDefault();
+      return;
+    }
     dragging = k;
     e.dataTransfer.effectAllowed = "move";
     e.dataTransfer.setData("text/plain", k);
@@ -175,9 +214,16 @@ export function columnsControl({ btn, pop, mode, tryStore, onChange }) {
     clearOver();
     set(moveColumn(st, k, row.dataset.col));
   });
-  pop.addEventListener("dragend", () => { dragging = null; clearOver(); });
+  pop.addEventListener("dragend", () => {
+    dragging = null;
+    clearOver();
+  });
   wrap.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !pop.hidden) { e.stopPropagation(); close(); btn.focus(); }
+    if (e.key === "Escape" && !pop.hidden) {
+      e.stopPropagation();
+      close();
+      btn.focus();
+    }
   });
   pop.addEventListener("keydown", (e) => {
     const k = e.target.dataset?.colHandle;
@@ -192,7 +238,8 @@ export function columnsControl({ btn, pop, mode, tryStore, onChange }) {
     /** The optimizer's mode changed: its own remembered columns take over. */
     setMode(next) {
       if (next === forMode) return;
-      forMode = next; st = load(next);
+      forMode = next;
+      st = load(next);
       if (!pop.hidden) draw();
       onChange();
     },

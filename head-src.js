@@ -4,18 +4,29 @@
 
 /** deps: { slate() (the slate on show), redraw() (called when the baked ids arrive) }. Returns { headOf(near) -> (p) => address | null }. near: the cash-share answer (null before the first). */
 export function createHeads({ slate, redraw }) {
-  const site = () => Boolean(globalThis.nbadfsSitePull), siteHeads = new Map(); // slate -> { dk_id: [personId, name] } | "loading" | {} (none baked: every card a logo)
+  const site = () => Boolean(globalThis.nbadfsSitePull),
+    siteHeads = new Map(); // slate -> { dk_id: [personId, name] } | "loading" | {} (none baked: every card a logo)
   function bakedHeads(name) {
     if (!site() || siteHeads.has(name)) return siteHeads.get(name) ?? null;
     siteHeads.set(name, "loading");
-    fetch(new URL(`baked/slates/${encodeURIComponent(name)}/heads.json`, import.meta.url), { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
-      .then((doc) => { siteHeads.set(name, doc?.ids && typeof doc.ids === "object" ? doc.ids : {}); if (name === slate()) redraw(); });
+    fetch(new URL(`baked/slates/${encodeURIComponent(name)}/heads.json`, import.meta.url), { cache: "no-cache" })
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null)
+      .then((doc) => {
+        siteHeads.set(name, doc?.ids && typeof doc.ids === "object" ? doc.ids : {});
+        if (name === slate()) redraw();
+      });
     return null;
   }
   const headOf = (near) => (p) => {
     if (!near) return null; // before the first answer: the logo (the CDN's address comes with the answer, cash-heads.js HEAD_URL: one copy)
-    const baked = site() ? bakedHeads(slate()) : null, id = near.heads?.[String(p.dk_id)] ?? (baked && baked !== "loading" ? baked[String(p.dk_id)]?.[0] : undefined);
-    return id == null ? null : site() ? String(near.heads_cdn ?? "").replace("{id}", id) || null : `/api/slate/${encodeURIComponent(slate())}/cash-share?head=${id}`;
+    const baked = site() ? bakedHeads(slate()) : null,
+      id = near.heads?.[String(p.dk_id)] ?? (baked && baked !== "loading" ? baked[String(p.dk_id)]?.[0] : undefined);
+    return id == null
+      ? null
+      : site()
+        ? String(near.heads_cdn ?? "").replace("{id}", id) || null
+        : `/api/slate/${encodeURIComponent(slate())}/cash-share?head=${id}`;
   };
   return { headOf };
 }

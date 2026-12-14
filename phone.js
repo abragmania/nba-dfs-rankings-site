@@ -6,71 +6,145 @@ import { PHONE_QUERY } from "./phone-model.js";
 import { tuneOpt, stepCount, tuneCard, drawBuild, drawPlayers } from "./phone-draw.js";
 
 // More (walk-through 12-04, item 1): Scenario, Entries and Data warnings had no button on a touch screen (the header's are hidden); More opens a small sheet over the bar whose buttons press those header controls.
-const TABS = [["build", "Build", "⚙"], ["players", "Players", "☰"], ["lineups", "Lineups", "▤"], ["console", "Console", "▣"], ["log", "Log", "≡"], ["more", "More", "⋯"]];
+const TABS = [
+  ["build", "Build", "⚙"],
+  ["players", "Players", "☰"],
+  ["lineups", "Lineups", "▤"],
+  ["console", "Console", "▣"],
+  ["log", "Log", "≡"],
+  ["more", "More", "⋯"],
+];
 
 /** ctx: { S (the board's state), panel, visible() (the rows the table shows), shown() (his picks as the list shows them), livePicks(), colourOf(team), when(tip) }. */
 export function createPhone(ctx) {
-  const { S } = ctx, mq = window.matchMedia(PHONE_QUERY), body = document.body, $ = (id) => document.getElementById(id);
-  let from = null, made = false, sub = "build", frame = 0, /* from: where the open card was opened from ("Lineup #1 · slot PG" from a Build slot, null from the player list): its Back says so */ drawn = { build: "", chips: "", list: "", count: "" };
+  const { S } = ctx,
+    mq = window.matchMedia(PHONE_QUERY),
+    body = document.body,
+    $ = (id) => document.getElementById(id);
+  let from = null,
+    made = false,
+    sub = "build",
+    frame = 0,
+    /* from: where the open card was opened from ("Lineup #1 · slot PG" from a Build slot, null from the player list): its Back says so */ drawn =
+      { build: "", chips: "", list: "", count: "" };
   const open = { lk: false, ex: false };
 
   /** The screen on show: the header's own tabs decide Lineups, Console and Log; the player list's view is Build or Players. */
   function tabNow() {
     const c = body.classList;
-    return c.contains("log-on") ? "log" : c.contains("cv-on") || c.contains("lsw-on") || c.contains("scenario-on") ? "more" : c.contains("console-on") ? "console" : c.contains("lineups-on") ? "lineups" : sub;
+    return c.contains("log-on")
+      ? "log"
+      : c.contains("cv-on") || c.contains("lsw-on") || c.contains("scenario-on")
+        ? "more"
+        : c.contains("console-on")
+          ? "console"
+          : c.contains("lineups-on")
+            ? "lineups"
+            : sub;
   }
   let moreOpen = false;
-  const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
+  const esc = (s) =>
+    String(s).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
   /** The More sheet: a button for each of the header's controls that exists on this page now (a slate with no data warnings has no Data warnings button). */
   function drawMore() {
-    const sheet = $("phMore"); if (!sheet) return;
-    const sn = $("snBtn"), en = document.querySelector("[data-lswtab]"), nb = $("notesBtn"), nl = $("notesList");
+    const sheet = $("phMore");
+    if (!sheet) return;
+    const sn = $("snBtn"),
+      en = document.querySelector("[data-lswtab]"),
+      nb = $("notesBtn"),
+      nl = $("notesList");
     sheet.hidden = !moreOpen;
     if (!moreOpen) return;
-    const warn = nb ? `<button type="button" data-ph-act="warnings" aria-expanded="${!nl?.hidden}">${esc(nb.title || "Data warnings")}</button>${nl && !nl.hidden ? `<div class="ph-wlist">${nl.innerHTML}</div>` : ""}` : "";
-    const lt = body.classList.contains("light"), nv = body.classList.contains("navy"), tb = (attr, v, label, on) => `<button type="button" ${attr}="${v}" class="${on ? "on" : ""}">${label}</button>`;
+    const warn = nb
+      ? `<button type="button" data-ph-act="warnings" aria-expanded="${!nl?.hidden}">${esc(nb.title || "Data warnings")}</button>${nl && !nl.hidden ? `<div class="ph-wlist">${nl.innerHTML}</div>` : ""}`
+      : "";
+    const lt = body.classList.contains("light"),
+      nv = body.classList.contains("navy"),
+      tb = (attr, v, label, on) => `<button type="button" ${attr}="${v}" class="${on ? "on" : ""}">${label}</button>`;
     const themes = `<div class="ph-themes" role="group" aria-label="Theme">${tb("data-shade", "dark", "Dark", !lt)}${tb("data-shade", "light", "Light", lt)}${tb("data-theme", "black", "Black", !lt && !nv)}${tb("data-theme", "navy", "Navy", !lt && nv)}</div>`; // finding 13: the header's theme switch is hidden on a touch screen, so it lives here
-    const lo = $("lsBtn"), loOn = lo?.classList.contains("on"); // Late Optimize: the header's own switch (Adam 9:39 PM 12-08), hidden on a touch screen
+    const lo = $("lsBtn"),
+      loOn = lo?.classList.contains("on"); // Late Optimize: the header's own switch (Adam 9:39 PM 12-08), hidden on a touch screen
     sheet.innerHTML = `${themes}${lo ? `<button type="button" data-ph-act="late" aria-pressed="${loOn}"${lo.disabled ? " disabled" : ""}>${loOn ? "Leave Late Optimize" : "Late Optimize"}</button>` : ""}${sn ? `<button type="button" data-ph-act="scenario">Scenario</button>` : ""}${$("cvBtn") ? `<button type="button" data-ph-act="constellation">Constellation</button>` : ""}${en ? `<button type="button" data-ph-act="entries">Entries</button>` : ""}${warn}`;
   }
   // The pull status is the desktop's own header status (one source), shown by phone.css as one line under the slate picker on every tab (Adam 5:53 PM 12-05); tapping it opens its own panel.
   function act(a) {
     const click = (sel) => document.querySelector(sel)?.click();
-    if (a === "warnings") { click("#notesBtn"); drawMore(); return; }
+    if (a === "warnings") {
+      click("#notesBtn");
+      drawMore();
+      return;
+    }
     moreOpen = false;
-    if (a === "late") { sub = "build"; click("#lsBtn"); } // its section is on the Build screen
+    if (a === "late") {
+      sub = "build";
+      click("#lsBtn");
+    } // its section is on the Build screen
     else if (a === "scenario" && !body.classList.contains("scenario-on")) click("#snBtn");
     else if (a === "constellation" && !body.classList.contains("cv-on")) click("#cvBtn");
     else if (a === "entries" && !body.classList.contains("lsw-on")) click("[data-lswtab]");
-    drawMore(); sync(); schedule();
+    drawMore();
+    sync();
+    schedule();
   }
-  const setCls = (name, on) => { if (body.classList.contains(name) !== on) body.classList.toggle(name, on); };
+  const setCls = (name, on) => {
+    if (body.classList.contains(name) !== on) body.classList.toggle(name, on);
+  };
   function sync() {
-    if (!mq.matches) { setCls("ph-build", false); setCls("ph-players", false); return; } // a wide screen carries none of the phone's classes
+    if (!mq.matches) {
+      setCls("ph-build", false);
+      setCls("ph-players", false);
+      return;
+    } // a wide screen carries none of the phone's classes
     const t = tabNow();
-    setCls("ph-build", t === "build"); setCls("ph-players", t === "players");
-    for (const b of $("phTabs").children) { const on = moreOpen ? b.dataset.phTab === "more" : b.dataset.phTab === t; b.classList.toggle("on", on); b.setAttribute("aria-current", on ? "page" : "false"); }
+    setCls("ph-build", t === "build");
+    setCls("ph-players", t === "players");
+    for (const b of $("phTabs").children) {
+      const on = moreOpen ? b.dataset.phTab === "more" : b.dataset.phTab === t;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-current", on ? "page" : "false");
+    }
   }
   /** A tab press is the header's own control clicked, so every close, redraw and remembered place is the desktop's own. */
   function go(tab) {
-    const cur = tabNow(), click = (sel) => document.querySelector(sel)?.click();
-    if (tab === "more") { moreOpen = !moreOpen; drawMore(); sync(); return; }
-    if (moreOpen) { moreOpen = false; drawMore(); }
-    if (tab === "build" || tab === "players") { sub = tab; if (cur !== "build" && cur !== "players") click('#top [data-view="list"]'); else window.scrollTo(0, 0); }
-    else if (tab === "lineups") { if (cur !== "lineups") click('#top [data-view="lineups"]'); }
-    else if (tab === "console") { if (cur !== "console") click("#csBtn"); }
-    else if (tab === "log") { if (cur !== "log") click("#lgBtn"); }
-    sync(); schedule();
+    const cur = tabNow(),
+      click = (sel) => document.querySelector(sel)?.click();
+    if (tab === "more") {
+      moreOpen = !moreOpen;
+      drawMore();
+      sync();
+      return;
+    }
+    if (moreOpen) {
+      moreOpen = false;
+      drawMore();
+    }
+    if (tab === "build" || tab === "players") {
+      sub = tab;
+      if (cur !== "build" && cur !== "players") click('#top [data-view="list"]');
+      else window.scrollTo(0, 0);
+    } else if (tab === "lineups") {
+      if (cur !== "lineups") click('#top [data-view="lineups"]');
+    } else if (tab === "console") {
+      if (cur !== "console") click("#csBtn");
+    } else if (tab === "log") {
+      if (cur !== "log") click("#lgBtn");
+    }
+    sync();
+    schedule();
   }
 
   function draw() {
     frame = 0;
     if (!mq.matches || !S.slate) return;
-    sync(); tuneOpt(); tuneCard(S, ctx.when, from);
+    sync();
+    tuneOpt();
+    tuneCard(S, ctx.when, from);
     if (body.classList.contains("ph-build")) drawBuild(ctx, drawn, open);
     else if (body.classList.contains("ph-players")) drawPlayers(ctx, drawn);
   }
-  const schedule = () => { if (!frame && mq.matches) frame = requestAnimationFrame(draw); };
+  const schedule = () => {
+    if (!frame && mq.matches) frame = requestAnimationFrame(draw);
+  };
 
   /** The phone's own elements, made the first time the screen is narrow (a wide screen never gets them). */
   function make() {
@@ -81,43 +155,86 @@ export function createPhone(ctx) {
     root.innerHTML = `<div id="phBuild" class="ph-screen"></div><div id="phPlayers" class="ph-screen"><input id="phSearch" class="ph-search" type="search" placeholder="Search players" autocomplete="off" enterkeyhint="search" aria-label="Search players"><div id="phChips" class="ph-chips"></div><div id="phCount" class="ph-count"></div><div id="phList" class="ph-list"></div></div>`;
     $("lineups").before(root);
     const sheet = document.createElement("div");
-    sheet.id = "phMore"; sheet.hidden = true; sheet.setAttribute("role", "menu"); sheet.setAttribute("aria-label", "More screens");
+    sheet.id = "phMore";
+    sheet.hidden = true;
+    sheet.setAttribute("role", "menu");
+    sheet.setAttribute("aria-label", "More screens");
     sheet.addEventListener("click", () => setTimeout(drawMore, 0)); // a theme press redraws the sheet's own marks
     body.append(sheet);
     const nav = document.createElement("nav");
-    nav.id = "phTabs"; nav.setAttribute("aria-label", "Board screens");
-    nav.innerHTML = TABS.map(([k, label, icon]) => `<button type="button" data-ph-tab="${k}"><i aria-hidden="true">${icon}</i><span>${label}</span></button>`).join("");
+    nav.id = "phTabs";
+    nav.setAttribute("aria-label", "Board screens");
+    nav.innerHTML = TABS.map(
+      ([k, label, icon]) =>
+        `<button type="button" data-ph-tab="${k}"><i aria-hidden="true">${icon}</i><span>${label}</span></button>`,
+    ).join("");
     body.append(nav);
-    const watch = (el, opts) => el && new MutationObserver(() => { tuneOpt(); tuneCard(S, ctx.when, from); schedule(); }).observe(el, opts);
-    watch($("opt"), { childList: true }); watch($("cnt"), { childList: true }); watch($("card"), { childList: true });
-    new MutationObserver(() => { sync(); schedule(); }).observe(body, { attributes: true, attributeFilter: ["class"] });
+    const watch = (el, opts) =>
+      el &&
+      new MutationObserver(() => {
+        tuneOpt();
+        tuneCard(S, ctx.when, from);
+        schedule();
+      }).observe(el, opts);
+    watch($("opt"), { childList: true });
+    watch($("cnt"), { childList: true });
+    watch($("card"), { childList: true });
+    new MutationObserver(() => {
+      sync();
+      schedule();
+    }).observe(body, { attributes: true, attributeFilter: ["class"] });
     wire();
   }
   function wire() {
     $("phSearch").addEventListener("click", (e) => e.stopPropagation()); // a tap into the box is not the "next click outside it" that empties it (filters.js clearSearchOnClick)
-    $("phSearch").addEventListener("input", (e) => { const s = $("search"); s.value = e.target.value; s.dispatchEvent(new Event("input", { bubbles: true })); });
-    document.addEventListener("click", (e) => { const m = e.target.closest?.("[data-dk-id]"); if (m) from = m.dataset.phFrom ?? null; }, true);
+    $("phSearch").addEventListener("input", (e) => {
+      const s = $("search");
+      s.value = e.target.value;
+      s.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    document.addEventListener(
+      "click",
+      (e) => {
+        const m = e.target.closest?.("[data-dk-id]");
+        if (m) from = m.dataset.phFrom ?? null;
+      },
+      true,
+    );
     document.addEventListener("click", (e) => {
       if (!mq.matches) return;
-      const t = e.target.closest?.("[data-ph-tab],[data-ph-act],[data-ph-step],[data-ph-more],[data-ph-clearwork],[data-ph-clearf],#phList [data-lslock]");
+      const t = e.target.closest?.(
+        "[data-ph-tab],[data-ph-act],[data-ph-step],[data-ph-more],[data-ph-clearwork],[data-ph-clearf],#phList [data-lslock]",
+      );
       if (!t || t.disabled) return;
       const d = t.dataset;
-      if (d.lslock) ctx.panel.rowClick(d.lslock, S.tab); // Late Optimize's lock on a Players row: at the position chip's slot, as the desktop's row lock (Adam 9:34 PM 12-08)
+      if (d.lslock)
+        ctx.panel.rowClick(d.lslock, S.tab); // Late Optimize's lock on a Players row: at the position chip's slot, as the desktop's row lock (Adam 9:34 PM 12-08)
       else if (d.phTab) go(d.phTab);
       else if (d.phAct) act(d.phAct);
       else if (d.phStep) stepCount(Number(d.phStep));
-      else if (d.phMore) { open[d.phMore] = !open[d.phMore]; drawn.build = ""; schedule(); }
-      else if (t.hasAttribute("data-ph-clearwork")) $("opt")?.querySelector('[data-op="clearwork"]')?.click(); // the panel's own Clear lineup
-      else if (t.hasAttribute("data-ph-clearf")) { $("clearF")?.click(); if (S.poolView !== "in") document.querySelector('#phChips [data-pview="in"]')?.click(); } // the board's own Clear filters, then its own In (Clear filters keeps the view)
+      else if (d.phMore) {
+        open[d.phMore] = !open[d.phMore];
+        drawn.build = "";
+        schedule();
+      } else if (t.hasAttribute("data-ph-clearwork"))
+        $("opt")?.querySelector('[data-op="clearwork"]')?.click(); // the panel's own Clear lineup
+      else if (t.hasAttribute("data-ph-clearf")) {
+        $("clearF")?.click();
+        if (S.poolView !== "in") document.querySelector('#phChips [data-pview="in"]')?.click();
+      } // the board's own Clear filters, then its own In (Clear filters keeps the view)
     });
   }
 
   function apply() {
     if (mq.matches) make();
     setCls("phone", mq.matches);
-    if (!mq.matches) { sync(); return; }
+    if (!mq.matches) {
+      sync();
+      return;
+    }
     drawn = { build: "", chips: "", list: "", count: "" };
-    sync(); schedule();
+    sync();
+    schedule();
   }
   mq.addEventListener("change", apply);
   apply();

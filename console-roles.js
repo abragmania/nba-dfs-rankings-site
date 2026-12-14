@@ -11,7 +11,17 @@
 // now a Starter. A starter marked Out flips nobody: the rule fills the five. Each such
 // move is a flip of its own, named so the page can show it and Ctrl+Z takes it back.
 import { isNum } from "./figures.js";
-import { oursUse, rolesFromEngine, fiveIsSet, tierStarters, chartUse, chartStarters, unmatchedNote, playsDespiteInjured, callLook } from "./console-ours.js";
+import {
+  oursUse,
+  rolesFromEngine,
+  fiveIsSet,
+  tierStarters,
+  chartUse,
+  chartStarters,
+  unmatchedNote,
+  playsDespiteInjured,
+  callLook,
+} from "./console-ours.js";
 import { tierScenario, withStanding } from "./console-tier.js";
 import { trimToFive } from "./role-marks.js";
 
@@ -19,17 +29,25 @@ export const STARTERS = 5;
 export const ROLES = ["starter", "bench_plus", "bench", "oor", "out"];
 /** The roles a flip can hold: Out is the scenario's key, never a flip. */
 export const FLIP_ROLES = ["starter", "bench_plus", "bench", "oor"];
-export const ROLE_LABEL = { starter: "Starter", bench_plus: "Bench+", bench: "Bench", oor: "Out of rotation", out: "Out" };
+export const ROLE_LABEL = {
+  starter: "Starter",
+  bench_plus: "Bench+",
+  bench: "Bench",
+  oor: "Out of rotation",
+  out: "Out",
+};
 export const ROLE_SHORT = { starter: "S", bench_plus: "B+", bench: "B", oor: "OR", out: "Out" };
 
 const tonightMin = (p) => (isNum(p.min) ? p.min : -1);
 /** The fill order for the starting five among men not flipped: TwoGun's flag, then Tonight's minutes, then his place in the row. */
-const fillOrder = (a, b) => (b.starter === true) - (a.starter === true) || tonightMin(b) - tonightMin(a) || (a.order ?? 0) - (b.order ?? 0);
+const fillOrder = (a, b) =>
+  (b.starter === true) - (a.starter === true) || tonightMin(b) - tonightMin(a) || (a.order ?? 0) - (b.order ?? 0);
 
 /** Flips that count: a flip role on a man on the team who is playing in this scenario. */
 export function liveFlips(team, outSet, flips) {
   const out = {};
-  for (const [id, role] of Object.entries(flips ?? {})) if (FLIP_ROLES.includes(role) && team.men.some((p) => p.id === id) && !outSet.has(id)) out[id] = role;
+  for (const [id, role] of Object.entries(flips ?? {}))
+    if (FLIP_ROLES.includes(role) && team.men.some((p) => p.id === id) && !outSet.has(id)) out[id] = role;
   return out;
 }
 
@@ -50,12 +68,15 @@ export function resolveRoles(team, outSet, flips) {
 /** Roles for a team with no engine inputs and a saved depth chart: the chart's five (console-ours.js chartStarters). A man outside the five keeps his chart role; a man not on the chart gets the rule's
  *  bench role. (The engine's-five branch of this path served only the retired TwoGun switch, Adam 10:36 AM 12-08: a team with the engine's inputs takes resolveFromTier.) */
 function resolveFromChart(team, outSet, flips) {
-  const flipped = liveFlips(team, outSet, flips), roles = {};
+  const flipped = liveFlips(team, outSet, flips),
+    roles = {};
   const { ids, notes } = chartStarters(team, outSet, flipped);
-  const five = new Set(ids), toRole = { bench_plus: "bench_plus", bench: "bench", oor: "oor", injured: "oor", starter: "bench" };
+  const five = new Set(ids),
+    toRole = { bench_plus: "bench_plus", bench: "bench", oor: "oor", injured: "oor", starter: "bench" };
   for (const p of team.men) {
     if (outSet.has(p.id)) roles[p.id] = "out";
-    else if (Object.hasOwn(flipped, p.id) && (flipped[p.id] !== "starter" || five.has(p.id))) roles[p.id] = flipped[p.id]; // an S call the five-starter rule benched takes his bench role below
+    else if (Object.hasOwn(flipped, p.id) && (flipped[p.id] !== "starter" || five.has(p.id)))
+      roles[p.id] = flipped[p.id]; // an S call the five-starter rule benched takes his bench role below
     else if (five.has(p.id)) roles[p.id] = "starter";
     else {
       const m = p.depth_key ? team.depth.men[p.depth_key] : null;
@@ -79,24 +100,61 @@ const enginePlaces = (team, id) => Object.hasOwn(team.tier.men, id) && team.tier
  * engine cannot know him. { ids, left: [ids not used], note }.
  */
 function withUnplaced(team, outSet, flipped, won, ids) {
-  const ord = (id) => { const o = team.men.find((p) => p.id === id)?.order; return isNum(o) ? o : Infinity; }, five = [...ids], left = [];
-  const unplaced = Object.keys(won).filter((id) => won[id] === "starter" && team.men.some((p) => p.id === id) && !five.includes(id) && !enginePlaces(team, id) && !outSet.has(id))
+  const ord = (id) => {
+      const o = team.men.find((p) => p.id === id)?.order;
+      return isNum(o) ? o : Infinity;
+    },
+    five = [...ids],
+    left = [];
+  const unplaced = Object.keys(won)
+    .filter(
+      (id) =>
+        won[id] === "starter" &&
+        team.men.some((p) => p.id === id) &&
+        !five.includes(id) &&
+        !enginePlaces(team, id) &&
+        !outSet.has(id),
+    )
     .sort((a, b) => (ord(a) < ord(b) ? -1 : ord(a) > ord(b) ? 1 : a < b ? -1 : a > b ? 1 : 0));
-  for (const id of unplaced) (five.length < STARTERS ? five.push(id) : left.push(id));
-  const whose = callLook(team, flipped).whoseOf, name = (id) => team.men.find((p) => p.id === id)?.name ?? id;
-  return { ids: five, left, note: left.length ? left.map((id) => `${whose(id)} on ${name(id)} is not used: the minutes engine has no inputs for him, and its five is full`).join("; ") : null };
+  for (const id of unplaced) five.length < STARTERS ? five.push(id) : left.push(id);
+  const whose = callLook(team, flipped).whoseOf,
+    name = (id) => team.men.find((p) => p.id === id)?.name ?? id;
+  return {
+    ids: five,
+    left,
+    note: left.length
+      ? left
+          .map(
+            (id) =>
+              `${whose(id)} on ${name(id)} is not used: the minutes engine has no inputs for him, and its five is full`,
+          )
+          .join("; ")
+      : null,
+  };
 }
 
 /** The roles from the minutes engine (Adam 11-12): Starter is tonight's five (the lineup pages' five, else TwoGun's flags) with every man marked S; Bench+ and Bench are the engine's tiers, his marks forcing them. A man with no inputs for the engine is Bench or Out of rotation by TwoGun's minutes. */
 function resolveFromTier(team, outSet, flips) {
-  const flipped = liveFlips(team, outSet, flips), res = tierScenario(team, outSet, flipped, {}, true), { notes } = tierStarters(team, outSet, flipped), roles = {}, won = withStanding(team, flipped); // a flip his newer standing mark beats is not his role (console-tier.js flipWins)
+  const flipped = liveFlips(team, outSet, flips),
+    res = tierScenario(team, outSet, flipped, {}, true),
+    { notes } = tierStarters(team, outSet, flipped),
+    roles = {},
+    won = withStanding(team, flipped); // a flip his newer standing mark beats is not his role (console-tier.js flipWins)
   // never more than five (Adam 3:52 PM 11-20, Q13): the engine's five stands, its minutes being worked on it; an S call it cannot place fills only a place it leaves open (withUnplaced)
-  const u = withUnplaced(team, outSet, flipped, won, res.five), five = new Set(u.ids), cut = [];
+  const u = withUnplaced(team, outSet, flipped, won, res.five),
+    five = new Set(u.ids),
+    cut = [];
   for (const p of team.men) {
     if (outSet.has(p.id)) roles[p.id] = "out";
-    else if (Object.hasOwn(flipped, p.id) && won[p.id] === flipped[p.id] && (flipped[p.id] !== "starter" || five.has(p.id))) roles[p.id] = flipped[p.id];
+    else if (
+      Object.hasOwn(flipped, p.id) &&
+      won[p.id] === flipped[p.id] &&
+      (flipped[p.id] !== "starter" || five.has(p.id))
+    )
+      roles[p.id] = flipped[p.id];
     else {
-      const r = res.roles[p.id] ?? (isNum(p.min) && p.min > 0 ? "bench" : "oor"), off = r === "starter" && !five.has(p.id); // the round-2 review: a "starter" the plan gives a man outside the five (one typed with no place in its order) is never a sixth
+      const r = res.roles[p.id] ?? (isNum(p.min) && p.min > 0 ? "bench" : "oor"),
+        off = r === "starter" && !five.has(p.id); // the round-2 review: a "starter" the plan gives a man outside the five (one typed with no place in its order) is never a sixth
       if (off && !u.left.includes(p.id)) cut.push(p.name ?? p.id);
       roles[p.id] = off ? (isNum(p.min) && p.min > 0 ? "bench" : "oor") : r;
       if (won[p.id] === "starter" && roles[p.id] !== "starter") roles[p.id] = benchedCall(roles[p.id]);
@@ -113,12 +171,21 @@ function resolveByRule(team, outSet, flips) {
   for (const p of team.men) if (outSet.has(p.id)) roles[p.id] = "out";
   for (const [id, role] of Object.entries(flipped)) roles[id] = role;
   const need = Math.max(0, STARTERS - Object.values(flipped).filter((r) => r === "starter").length);
-  const open = playing.filter((p) => !Object.hasOwn(flipped, p.id)).sort(fillOrder), benchRole = (p) => (p.bench_plus_ok ? "bench_plus" : isNum(p.min) && p.min > 0 ? "bench" : "oor");
+  const open = playing.filter((p) => !Object.hasOwn(flipped, p.id)).sort(fillOrder),
+    benchRole = (p) => (p.bench_plus_ok ? "bench_plus" : isNum(p.min) && p.min > 0 ? "bench" : "oor");
   for (const p of open.slice(0, need)) roles[p.id] = "starter";
   for (const p of open.slice(need)) roles[p.id] = benchRole(p);
   // never more than five (Adam 3:52 PM 11-20, Q13): more than five S marks go by the one rule, the man with the fewest of Tonight's minutes benched, named
-  const manOf = (id) => team.men.find((p) => p.id === id), calls = Object.keys(flipped).filter((id) => flipped[id] === "starter");
-  const cut = calls.length > STARTERS ? trimToFive(calls, calls, { ...callLook(team, flipped), figOf: (id) => tonightMin(manOf(id)), nameOf: (id) => manOf(id).name }) : { benched: [], notes: [] }; // whoseOf: a news call is never named as his (the review of 11-20)
+  const manOf = (id) => team.men.find((p) => p.id === id),
+    calls = Object.keys(flipped).filter((id) => flipped[id] === "starter");
+  const cut =
+    calls.length > STARTERS
+      ? trimToFive(calls, calls, {
+          ...callLook(team, flipped),
+          figOf: (id) => tonightMin(manOf(id)),
+          nameOf: (id) => manOf(id).name,
+        })
+      : { benched: [], notes: [] }; // whoseOf: a news call is never named as his (the review of 11-20)
   for (const id of cut.benched) roles[id] = benchedCall(benchRole(manOf(id)));
   if (cut.notes.length) return { roles, flipped, note: cut.notes.join(" ") };
   let note = null;
@@ -127,7 +194,8 @@ function resolveByRule(team, outSet, flips) {
   if (starters < STARTERS) note = `Only ${starters} men can start: ${playing.length} are playing.`;
   else if (!Object.keys(flipped).length && flagged !== STARTERS) {
     const chosen = playing.filter((p) => roles[p.id] === "starter");
-    const added = chosen.filter((p) => p.starter !== true).map((p) => p.name), dropped = playing.filter((p) => p.starter === true && roles[p.id] !== "starter").map((p) => p.name);
+    const added = chosen.filter((p) => p.starter !== true).map((p) => p.name),
+      dropped = playing.filter((p) => p.starter === true && roles[p.id] !== "starter").map((p) => p.name);
     note = `TwoGun flags ${flagged} starters among the men playing, so the five go by Tonight's minutes${added.length ? `: ${added.join(", ")} added` : ""}${dropped.length ? `${added.length ? ";" : ":"} ${dropped.join(", ")} left out` : ""}.`;
   }
   return { roles, flipped, note };
@@ -141,12 +209,27 @@ function resolveByRule(team, outSet, flips) {
 export function roleMove(team, outs, flips, id, role, minutes = {}) {
   if (!ROLES.includes(role)) throw new Error(`unknown role ${role}`);
   const before = resolveRoles(team, new Set(outs), flips).roles;
-  const nextOuts = new Set(outs), nextFlips = { ...(flips ?? {}) };
-  if (role === "out") { nextOuts.add(id); delete nextFlips[id]; } else { nextOuts.delete(id); nextFlips[id] = role; }
+  const nextOuts = new Set(outs),
+    nextFlips = { ...(flips ?? {}) };
+  if (role === "out") {
+    nextOuts.add(id);
+    delete nextFlips[id];
+  } else {
+    nextOuts.delete(id);
+    nextFlips[id] = role;
+  }
   const moved = [];
-  if (fiveIsSet(team)) { // the five (the engine's where the team has its inputs, else the chart's) is a set: marking a man never moves another, only a man a fill place went to can change, and the move names him
+  if (fiveIsSet(team)) {
+    // the five (the engine's where the team has its inputs, else the chart's) is a set: marking a man never moves another, only a man a fill place went to can change, and the move names him
     const after = resolveRoles(team, nextOuts, nextFlips).roles;
-    for (const p of team.men) if (p.id !== id && after[p.id] !== "out" && before[p.id] !== after[p.id] && (before[p.id] === "starter" || after[p.id] === "starter")) moved.push({ id: p.id, from: before[p.id], to: after[p.id] });
+    for (const p of team.men)
+      if (
+        p.id !== id &&
+        after[p.id] !== "out" &&
+        before[p.id] !== after[p.id] &&
+        (before[p.id] === "starter" || after[p.id] === "starter")
+      )
+        moved.push({ id: p.id, from: before[p.id], to: after[p.id] });
     return { outs: [...nextOuts], flips: nextFlips, moved };
   }
   const mins = (p) => (isNum(minutes[p.id]) ? minutes[p.id] : tonightMin(p));
@@ -160,9 +243,15 @@ export function roleMove(team, outs, flips, id, role, minutes = {}) {
   } else if (before[id] === "starter" && role !== "starter" && role !== "out") {
     // A starter sent out flips nobody: the five fill by the rule and the man who comes in keeps the model's hand-out minutes.
     const rank = { bench_plus: 0, bench: 1, oor: 2 };
-    const joins = team.men.filter((p) => p.id !== id && !nextOuts.has(p.id) && Object.hasOwn(rank, before[p.id]))
-      .sort((a, b) => mins(b) - mins(a) || rank[before[a.id]] - rank[before[b.id]] || (a.order ?? 0) - (b.order ?? 0))[0];
-    if (joins) { moved.push({ id: joins.id, from: before[joins.id], to: "starter" }); nextFlips[joins.id] = "starter"; }
+    const joins = team.men
+      .filter((p) => p.id !== id && !nextOuts.has(p.id) && Object.hasOwn(rank, before[p.id]))
+      .sort(
+        (a, b) => mins(b) - mins(a) || rank[before[a.id]] - rank[before[b.id]] || (a.order ?? 0) - (b.order ?? 0),
+      )[0];
+    if (joins) {
+      moved.push({ id: joins.id, from: before[joins.id], to: "starter" });
+      nextFlips[joins.id] = "starter";
+    }
   }
   return { outs: [...nextOuts], flips: nextFlips, moved };
 }
@@ -177,7 +266,8 @@ export function roleMove(team, outs, flips, id, role, minutes = {}) {
  * `minutes`: { id: minutes on screen now }, used only by the no-chart rule.
  */
 export function swapStarterMove(team, outs, flips, inId, outId, minutes = {}) {
-  const outSet = new Set(outs), before = resolveRoles(team, outSet, flips).roles;
+  const outSet = new Set(outs),
+    before = resolveRoles(team, outSet, flips).roles;
   if (!Object.hasOwn(before, inId)) return null;
   const dropOut = before[outId] === "starter" ? outId : null; // a man already benched needs no move
   if (before[inId] === "starter") return dropOut ? { call: { id: dropOut, role: "bench" } } : null;
@@ -186,13 +276,23 @@ export function swapStarterMove(team, outs, flips, inId, outId, minutes = {}) {
   if (fiveIsSet(team)) {
     const next = { ...(flips ?? {}), [inId]: "starter", [dropOut]: "bench" };
     const after = resolveRoles(team, outSet, next).roles;
-    const moved = team.men.filter((p) => p.id !== inId && after[p.id] !== "out" && before[p.id] !== after[p.id] && (before[p.id] === "starter" || after[p.id] === "starter")).map((p) => ({ id: p.id, from: before[p.id], to: after[p.id] }));
+    const moved = team.men
+      .filter(
+        (p) =>
+          p.id !== inId &&
+          after[p.id] !== "out" &&
+          before[p.id] !== after[p.id] &&
+          (before[p.id] === "starter" || after[p.id] === "starter"),
+      )
+      .map((p) => ({ id: p.id, from: before[p.id], to: after[p.id] }));
     return { outs: [...outSet], flips: next, moved };
   }
-  const res = roleMove(team, outs, flips, inId, "starter", minutes), kept = { ...res.flips };
+  const res = roleMove(team, outs, flips, inId, "starter", minutes),
+    kept = { ...res.flips };
   for (const m of res.moved) {
     if (m.id === dropOut) continue;
-    if (Object.hasOwn(flips ?? {}, m.id)) kept[m.id] = flips[m.id]; else delete kept[m.id]; // the rule's own pick is not the man the sources drop
+    if (Object.hasOwn(flips ?? {}, m.id)) kept[m.id] = flips[m.id];
+    else delete kept[m.id]; // the rule's own pick is not the man the sources drop
   }
   kept[dropOut] = "bench";
   return { outs: res.outs, flips: kept, moved: [{ id: dropOut, from: "starter", to: "bench" }] };

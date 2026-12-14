@@ -13,8 +13,15 @@ const FAILED = new Set(["failure", "timed_out", "startup_failure", "action_requi
 
 /** The newest Deploy site run among GitHub's runs for one commit (REST workflow_runs), or null. A run of another workflow is not it. Pure. */
 export function deployRunOf(runs) {
-  const mine = (Array.isArray(runs) ? runs : []).filter((r) => (typeof r?.path === "string" && r.path.replace(/@.*$/, "") === DEPLOY_WORKFLOW) || r?.name === DEPLOY_NAME);
-  return mine.sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0) || (Number(b.run_attempt) || 0) - (Number(a.run_attempt) || 0))[0] ?? null;
+  const mine = (Array.isArray(runs) ? runs : []).filter(
+    (r) => (typeof r?.path === "string" && r.path.replace(/@.*$/, "") === DEPLOY_WORKFLOW) || r?.name === DEPLOY_NAME,
+  );
+  return (
+    mine.sort(
+      (a, b) =>
+        (Number(b.id) || 0) - (Number(a.id) || 0) || (Number(b.run_attempt) || 0) - (Number(a.run_attempt) || 0),
+    )[0] ?? null
+  );
 }
 
 /**
@@ -23,16 +30,49 @@ export function deployRunOf(runs) {
  * failed read past the cap is unknown, a run not finished (or not started) past it is timeout; a cancelled or other ending is unknown, said. Pure.
  */
 export function deployOutcome({ runs = null, readWhy = null, elapsedMs = 0, capMs = DEPLOY_CAP_MS, commit = "" } = {}) {
-  const over = !(elapsedMs < capMs), of = commit ? ` of commit ${commit}` : "", secs = Math.round(capMs / 1000);
+  const over = !(elapsedMs < capMs),
+    of = commit ? ` of commit ${commit}` : "",
+    secs = Math.round(capMs / 1000);
   const pending = { state: "pending", done: false, sentence: `GitHub's ${DEPLOY_NAME} run${of} has not finished yet` };
-  if (!Array.isArray(runs)) return over ? { state: "unknown", done: true, sentence: `GitHub's ${DEPLOY_NAME} run${of} could not be read within ${secs} s (${readWhy ?? "no answer"}), so whether the live site shows this publish is unknown` } : pending;
+  if (!Array.isArray(runs))
+    return over
+      ? {
+          state: "unknown",
+          done: true,
+          sentence: `GitHub's ${DEPLOY_NAME} run${of} could not be read within ${secs} s (${readWhy ?? "no answer"}), so whether the live site shows this publish is unknown`,
+        }
+      : pending;
   const run = deployRunOf(runs);
-  if (!run) return over ? { state: "timeout", done: true, sentence: `GitHub had not started the ${DEPLOY_NAME} run${of} within ${secs} s, so the live site may still show the earlier publish` } : pending;
+  if (!run)
+    return over
+      ? {
+          state: "timeout",
+          done: true,
+          sentence: `GitHub had not started the ${DEPLOY_NAME} run${of} within ${secs} s, so the live site may still show the earlier publish`,
+        }
+      : pending;
   const where = run.html_url ? ` (${run.html_url})` : Number.isFinite(Number(run.id)) ? ` (run ${run.id})` : "";
-  if (run.status !== "completed") return over ? { state: "timeout", done: true, sentence: `GitHub's ${DEPLOY_NAME} run${of} had not finished within ${secs} s (it was ${run.status ?? "in an unknown state"})${where}, so the live site may still show the earlier publish` } : pending;
-  if (run.conclusion === "success") return { state: "success", done: true, sentence: `GitHub's ${DEPLOY_NAME} run${of} succeeded` };
-  if (FAILED.has(run.conclusion)) return { state: "failure", done: true, sentence: `GitHub's ${DEPLOY_NAME} run${of} failed after its one delayed retry${where}, so the live site still shows the earlier publish` };
-  return { state: "unknown", done: true, sentence: `GitHub's ${DEPLOY_NAME} run${of} ended ${run.conclusion ?? "without a result"}${run.conclusion === "cancelled" ? " (a newer publish's deploy may have replaced it)" : ""}${where}, so whether the live site shows this publish is unknown` };
+  if (run.status !== "completed")
+    return over
+      ? {
+          state: "timeout",
+          done: true,
+          sentence: `GitHub's ${DEPLOY_NAME} run${of} had not finished within ${secs} s (it was ${run.status ?? "in an unknown state"})${where}, so the live site may still show the earlier publish`,
+        }
+      : pending;
+  if (run.conclusion === "success")
+    return { state: "success", done: true, sentence: `GitHub's ${DEPLOY_NAME} run${of} succeeded` };
+  if (FAILED.has(run.conclusion))
+    return {
+      state: "failure",
+      done: true,
+      sentence: `GitHub's ${DEPLOY_NAME} run${of} failed after its one delayed retry${where}, so the live site still shows the earlier publish`,
+    };
+  return {
+    state: "unknown",
+    done: true,
+    sentence: `GitHub's ${DEPLOY_NAME} run${of} ended ${run.conclusion ?? "without a result"}${run.conclusion === "cancelled" ? " (a newer publish's deploy may have replaced it)" : ""}${where}, so whether the live site shows this publish is unknown`,
+  };
 }
 
 /**
@@ -40,20 +80,42 @@ export function deployOutcome({ runs = null, readWhy = null, elapsedMs = 0, capM
  * At most floor(capMs / pollMs) reads, the last judged as past the cap whatever the clock says, so it always ends. Never retries a deploy: it only reads.
  * stopped() (optional), asked after each wait: true ends the follow at once as "superseded" (a newer publish's deploy took over). Returns deployOutcome's answer with { reads, elapsedMs }.
  */
-export async function followDeploy({ read, sleep, now = Date.now, pollMs = DEPLOY_POLL_MS, capMs = DEPLOY_CAP_MS, commit = "", stopped = null }) {
-  const start = now(), reads = Math.max(1, Math.floor(capMs / pollMs));
+export async function followDeploy({
+  read,
+  sleep,
+  now = Date.now,
+  pollMs = DEPLOY_POLL_MS,
+  capMs = DEPLOY_CAP_MS,
+  commit = "",
+  stopped = null,
+}) {
+  const start = now(),
+    reads = Math.max(1, Math.floor(capMs / pollMs));
   for (let i = 1; ; i++) {
     await sleep(pollMs);
-    if (stopped?.()) return { state: "superseded", done: true, sentence: "a newer publish's deploy took over", reads: i - 1, elapsedMs: now() - start };
-    let runs = null, readWhy = null;
-    try { runs = await read(); } catch (e) { readWhy = e?.message ?? String(e); } // a failed read is judged (unknown at the cap), never thrown
+    if (stopped?.())
+      return {
+        state: "superseded",
+        done: true,
+        sentence: "a newer publish's deploy took over",
+        reads: i - 1,
+        elapsedMs: now() - start,
+      };
+    let runs = null,
+      readWhy = null;
+    try {
+      runs = await read();
+    } catch (e) {
+      readWhy = e?.message ?? String(e);
+    } // a failed read is judged (unknown at the cap), never thrown
     const d = deployOutcome({ runs, readWhy, elapsedMs: i >= reads ? Infinity : now() - start, capMs, commit });
     if (d.done) return { ...d, reads: i, elapsedMs: now() - start };
   }
 }
 
 /** The deploy-run list address for one commit of a public repo ("owner/name"), for GitHub's REST API. Pure. */
-export const deployRunsUrl = (repo, sha) => `https://api.github.com/repos/${repo}/actions/runs?head_sha=${encodeURIComponent(sha)}&per_page=20`;
+export const deployRunsUrl = (repo, sha) =>
+  `https://api.github.com/repos/${repo}/actions/runs?head_sha=${encodeURIComponent(sha)}&per_page=20`;
 
 /** How long a pending record reads as "being checked": the follow's cap and a minute for GitHub's slowest answers; past it the check did not finish (ended, or never started). */
 export const PENDING_MS = DEPLOY_CAP_MS + 60_000;
@@ -64,8 +126,21 @@ export const PENDING_MS = DEPLOY_CAP_MS + 60_000;
  */
 export function deployRow(record, etClock = (ms) => new Date(ms).toISOString(), nowMs = Date.now()) {
   if (!record || typeof record !== "object" || typeof record.state !== "string") return null;
-  const at = Date.parse(record.read_at ?? record.pushed_at ?? ""), when = Number.isFinite(at) ? etClock(at) : "an unknown time", of = record.commit ? ` (commit ${record.commit})` : "";
+  const at = Date.parse(record.read_at ?? record.pushed_at ?? ""),
+    when = Number.isFinite(at) ? etClock(at) : "an unknown time",
+    of = record.commit ? ` (commit ${record.commit})` : "";
   if (record.state === "success") return { label: "Site deploy", text: `live ${when}${of}`, note: null };
-  if (record.state === "pending") return Number.isFinite(at) && nowMs - at <= PENDING_MS ? { label: "Site deploy", text: `being checked since ${when}${of}`, note: null } : { label: "Site deploy", text: null, note: `not confirmed: the check of the ${when} publish did not finish${of}` };
-  return { label: "Site deploy", text: null, note: `${record.state === "failure" ? "failed" : record.state === "timeout" ? "not finished" : "unknown"} at ${when}: ${record.sentence ?? "no reason recorded"}` };
+  if (record.state === "pending")
+    return Number.isFinite(at) && nowMs - at <= PENDING_MS
+      ? { label: "Site deploy", text: `being checked since ${when}${of}`, note: null }
+      : {
+          label: "Site deploy",
+          text: null,
+          note: `not confirmed: the check of the ${when} publish did not finish${of}`,
+        };
+  return {
+    label: "Site deploy",
+    text: null,
+    note: `${record.state === "failure" ? "failed" : record.state === "timeout" ? "not finished" : "unknown"} at ${when}: ${record.sentence ?? "no reason recorded"}`,
+  };
 }

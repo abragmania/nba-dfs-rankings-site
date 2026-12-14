@@ -14,12 +14,15 @@ export async function readWhatifs(c) {
   try {
     const out = await c.api(`/api/slate/${encodeURIComponent(name)}/whatifs`);
     if (name === c.slate) Object.assign(c, { whatifs: out.whatifs, whatifsErr: null });
-  } catch (e) { if (name === c.slate) Object.assign(c, { whatifs: null, whatifsErr: e.message }); }
+  } catch (e) {
+    if (name === c.slate) Object.assign(c, { whatifs: null, whatifsErr: e.message });
+  }
 }
 
 /** The header's picker for one team: nothing when the team has no saved what-if; a muted word when they could not be read. */
 export function whatifLoadHtml(code, list, err) {
-  if (err) return `<span class="wl-err" title="${esc(`The saved what-ifs could not be read: ${err}`)}">What-ifs: not read</span>`;
+  if (err)
+    return `<span class="wl-err" title="${esc(`The saved what-ifs could not be read: ${err}`)}">What-ifs: not read</span>`;
   if (!list?.length) return "";
   return `<select class="wload" data-wload="${esc(code)}" title="Load a saved what-if from the Scenario tab into this team's scenario: its Outs, its starters and its numbers, as your own Console work (Undo takes it back)"><option value="" selected>Load what-if…</option>${list.map((w) => `<option value="${esc(w.id)}">${esc(w.name)}${w.armed ? " · armed" : ""}</option>`).join("")}</select>`;
 }
@@ -32,13 +35,21 @@ export function loadWhatif(c, t, w) {
   const T = c.model?.TEAMS?.[t];
   if (!T) return { ok: false, why: `${t} is not on this console` };
   const gone = [...w.outs, ...(w.starts ?? [])].filter((id) => !T.byId[id]);
-  if (gone.length) return { ok: false, why: `${w.name} names ${gone.length === 1 ? "a man" : `${gone.length} men`} no longer on ${t}, so it was not loaded` };
-  const base = histMark(c), S = () => c.model.ST[t];
+  if (gone.length)
+    return {
+      ok: false,
+      why: `${w.name} names ${gone.length === 1 ? "a man" : `${gone.length} men`} no longer on ${t}, so it was not loaded`,
+    };
+  const base = histMark(c),
+    S = () => c.model.ST[t];
   for (const id of w.outs) if (!S().outs.includes(id)) setRole(c, t, id, "out");
-  for (const id of w.starts ?? []) if (calc(T, S(), S().outs).rows.find((r) => r.id === id)?.role !== "starter") setRole(c, t, id, "starter", { perNight: true });
+  for (const id of w.starts ?? [])
+    if (calc(T, S(), S().outs).rows.find((r) => r.id === id)?.role !== "starter")
+      setRole(c, t, id, "starter", { perNight: true });
   const cleared = clearInUse(c, t, w);
   let typed = 0;
-  for (const k of ["m", "u", "d"]) for (const [id, v] of Object.entries(w.edits?.[k] ?? {})) if (setPin(c, t, id, k, v)) typed++;
+  for (const k of ["m", "u", "d"])
+    for (const [id, v] of Object.entries(w.edits?.[k] ?? {})) if (setPin(c, t, id, k, v)) typed++;
   foldHistory(c, base);
   return { ok: true, typed, cleared };
 }
@@ -51,19 +62,27 @@ function clearInUse(c, t, w) {
   const used = c.model.ST[t].whatif_used;
   if (!used || used.id === w.id) return null;
   let count = 0;
-  for (const k of ["m", "u", "d"]) for (const [id, v] of Object.entries(used.pins?.[k] ?? {})) {
-    const S = c.model.ST[t], here = S.pins?.[keyOf(S.outs)]?.[k] ?? {};
-    if (here[id] === v && clearPin(c, t, id, k)) count++;
-  }
+  for (const k of ["m", "u", "d"])
+    for (const [id, v] of Object.entries(used.pins?.[k] ?? {})) {
+      const S = c.model.ST[t],
+        here = S.pins?.[keyOf(S.outs)]?.[k] ?? {};
+      if (here[id] === v && clearPin(c, t, id, k)) count++;
+    }
   return { name: used.name, count };
 }
 
 /** The picker's change: the chosen what-if loaded, said beside it. */
 export function loadPicked(c, sel) {
-  const t = sel.dataset.wload, w = (c.whatifs?.teams?.[t]?.whatifs ?? []).find((x) => x.id === sel.value);
+  const t = sel.dataset.wload,
+    w = (c.whatifs?.teams?.[t]?.whatifs ?? []).find((x) => x.id === sel.value);
   sel.value = "";
   if (!w || !c.model) return;
   const r = loadWhatif(c, t, w);
   const off = r.cleared?.count ? ` ${r.cleared.name}'s numbers came off (${r.cleared.count}).` : "";
-  c.toast(r.ok ? `Loaded ${w.name} into ${t}'s scenario (${r.typed} number${r.typed === 1 ? "" : "s"}).${off} Undo takes it back.` : r.why, r.ok ? undefined : "err");
+  c.toast(
+    r.ok
+      ? `Loaded ${w.name} into ${t}'s scenario (${r.typed} number${r.typed === 1 ? "" : "s"}).${off} Undo takes it back.`
+      : r.why,
+    r.ok ? undefined : "err",
+  );
 }

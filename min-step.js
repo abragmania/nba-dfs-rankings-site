@@ -9,7 +9,10 @@ import { isPending } from "./instant-pins.js";
 /** The nearest whole minute as a number, or null when there is no figure. */
 export const wholeMin = (v) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v) : null);
 /** The nearest whole minute as the text shown, or null. */
-export const wholeText = (v) => { const w = wholeMin(v); return w === null ? null : String(w); };
+export const wholeText = (v) => {
+  const w = wholeMin(v);
+  return w === null ? null : String(w);
+};
 
 /** The value one press sends: the shown whole number moved by dir (-1 or +1), kept from 0 up to the console's ceiling. null when there is no figure to step from. */
 export function stepMinutes(shown, dir) {
@@ -24,4 +27,5 @@ export function stepButtonHtml(dir, id, team = "", off = false) {
 }
 
 /** The figure (already drawn HTML) between its two buttons; "pend" while his number is shown before the server's answer (instant-pins.js; min-step.css dims it and his row's Proj and Value). */
-export const stepHtml = (inner, id, team = "", off = false) => `<span class="mstep${isPending(id) ? " pend" : ""}">${stepButtonHtml(-1, id, team, off)}${inner}${stepButtonHtml(1, id, team, off)}</span>`;
+export const stepHtml = (inner, id, team = "", off = false) =>
+  `<span class="mstep${isPending(id) ? " pend" : ""}">${stepButtonHtml(-1, id, team, off)}${inner}${stepButtonHtml(1, id, team, off)}</span>`;

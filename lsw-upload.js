@@ -3,19 +3,32 @@
 import { esc } from "./lsw-common.js";
 import { shortTime } from "./board-util.js";
 
-
 const COLS = ["Entry ID", "Contest Name", "Contest ID", "Entry Fee", "PG", "SG", "SF", "PF", "C", "G", "F", "UTIL"];
 const STEPS = [
-  ["Upload", "Drop the DraftKings entries file. Before the first tip every slot is open; once a game starts, its men are locked in their slots."],
-  ["Match", "Give each entry a spot (Cash, GPP #1, GPP #2), then give each spot one lineup. Set once, kept for next time."],
+  [
+    "Upload",
+    "Drop the DraftKings entries file. Before the first tip every slot is open; once a game starts, its men are locked in their slots.",
+  ],
+  [
+    "Match",
+    "Give each entry a spot (Cash, GPP #1, GPP #2), then give each spot one lineup. Set once, kept for next time.",
+  ],
   ["Swap", "Remove a player from one spot or every spot holding him, or edit a single slot."],
-  ["Export", "Changed entries only, one spot, or the whole file with just the changed ones edited; upload it on DraftKings' Upload Lineups page."],
+  [
+    "Export",
+    "Changed entries only, one spot, or the whole file with just the changed ones edited; upload it on DraftKings' Upload Lineups page.",
+  ],
 ];
 
-const when = (iso) => { const t = shortTime(iso, Date.now()); return t ?? iso; };
+const when = (iso) => {
+  const t = shortTime(iso, Date.now());
+  return t ?? iso;
+};
 const stampET = (iso) => {
   const ms = Date.parse(iso);
-  return Number.isFinite(ms) ? `${new Date(ms).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })} ET` : "—";
+  return Number.isFinite(ms)
+    ? `${new Date(ms).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })} ET`
+    : "—";
 };
 
 /** boardAge: { minutes, stamp } or null when the board's time is not known. */

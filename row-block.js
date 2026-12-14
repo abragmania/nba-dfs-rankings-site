@@ -50,7 +50,8 @@ function fillFinder(pool, toFill) {
   }
   const kept = [...kinds.values()].flatMap((men) => men.sort((a, b) => a.salary - b.salary).slice(0, toFill + 1));
   const isKept = new Set(kept.map((p) => p.dk_id));
-  const shared = fillTable(kept), without = new Map();
+  const shared = fillTable(kept),
+    without = new Map();
   return (p) => {
     if (!isKept.has(p.dk_id)) return shared;
     const key = `${slotMask(p)}:${p.salary}`; // two men alike leave the same table
@@ -61,8 +62,10 @@ function fillFinder(pool, toFill) {
 
 /** Why `p` cannot sit with the men held, or null. seats: seatSets of the men held; left: salary left, null when unknown. */
 function fitReason(p, { seats, left, toFill, tableFor, open }) {
-  let cheapest = Infinity, fits = false;
-  const table = tableFor(p), bits = bitsOf(slotMask(p));
+  let cheapest = Infinity,
+    fits = false;
+  const table = tableFor(p),
+    bits = bitsOf(slotMask(p));
   for (const m of seats) {
     for (const b of bits) {
       if (m & b) continue;
@@ -71,7 +74,8 @@ function fitReason(p, { seats, left, toFill, tableFor, open }) {
     }
   }
   if (!fits) return `No open slot takes his position (${posText(p)}).`;
-  if (cheapest === Infinity) return `No legal men left to fill the other ${toFill} open slot${toFill === 1 ? "" : "s"} with him in.`;
+  if (cheapest === Infinity)
+    return `No legal men left to fill the other ${toFill} open slot${toFill === 1 ? "" : "s"} with him in.`;
   if (left == null || p.salary + cheapest <= left) return null;
   const has = `${money(Math.max(0, left))} left`;
   return `${money(p.salary)} does not fit: ${open === 1 ? `${has}.` : `${has}, and the cheapest fill of the other ${toFill} open slot${toFill === 1 ? "" : "s"} is ${money(cheapest)}.`}`;
@@ -83,10 +87,14 @@ function fitReason(p, { seats, left, toFill, tableFor, open }) {
  */
 export function rowBlocks(slots, players, { byId, lockedIds = [], excludedIds = [] }) {
   const inHand = new Set(handIds(slots));
-  const held = [...inHand].map((id) => byId.get(id)).filter(Boolean).concat(lockOthers(slots, byId, lockedIds));
+  const held = [...inHand]
+    .map((id) => byId.get(id))
+    .filter(Boolean)
+    .concat(lockOthers(slots, byId, lockedIds));
   const heldIds = new Set(held.map((p) => p.dk_id));
   const opts = { lockedIds, excludedIds };
-  const open = N - held.length, toFill = open - 1;
+  const open = N - held.length,
+    toFill = open - 1;
   const known = held.every((p) => Number.isInteger(p.salary));
   const left = known ? SALARY_CAP - held.reduce((t, p) => t + p.salary, 0) : null;
   const free = open > 0 ? players.filter((p) => !heldIds.has(p.dk_id) && !pickRefusal(p, opts)) : [];
@@ -99,7 +107,10 @@ export function rowBlocks(slots, players, { byId, lockedIds = [], excludedIds = 
     if (inHand.has(p.dk_id)) why = locked ? lockedMsg(p) : null;
     else why = pickRefusal(p, opts);
     if (!why && !inHand.has(p.dk_id)) {
-      why = open <= 0 ? `The lineup is full; click a slot to empty it before adding ${p.name}.` : fitReason(p, { seats, left, toFill, tableFor, open });
+      why =
+        open <= 0
+          ? `The lineup is full; click a slot to empty it before adding ${p.name}.`
+          : fitReason(p, { seats, left, toFill, tableFor, open });
     }
     if (why) out.set(p.dk_id, why);
   }

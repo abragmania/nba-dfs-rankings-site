@@ -19,9 +19,12 @@ const namesKey = (slate) => `nbaboard.saved.names.${slate}`;
 /** The stored names made safe: only short text under an id. */
 export function cleanSavedNames(saved) {
   if (!saved || typeof saved !== "object" || Array.isArray(saved)) return {};
-  return Object.fromEntries(Object.entries(saved).filter(([, n]) => typeof n === "string" && n.trim() && n.length <= NAME_MAX));
+  return Object.fromEntries(
+    Object.entries(saved).filter(([, n]) => typeof n === "string" && n.trim() && n.length <= NAME_MAX),
+  );
 }
-export const loadSavedNames = (tryStore, slate) => cleanSavedNames(tryStore(() => JSON.parse(localStorage.getItem(namesKey(slate)) ?? "null")));
+export const loadSavedNames = (tryStore, slate) =>
+  cleanSavedNames(tryStore(() => JSON.parse(localStorage.getItem(namesKey(slate)) ?? "null")));
 
 /** The tag for the card at place i in the order saved: A to Z, then AA, AB. */
 export function savedLetter(i) {
@@ -31,23 +34,31 @@ export function savedLetter(i) {
 
 /** A saved lineup's letter: from the server's id, never reused, so a delete moves no other card's letter; an id that is not a
  *  number falls back to its place in the list. */
-export const savedLetterOf = (l, saved) => savedLetter(/^[1-9]\d*$/.test(String(l.id)) ? Number(l.id) - 1 : saved.indexOf(l));
+export const savedLetterOf = (l, saved) =>
+  savedLetter(/^[1-9]\d*$/.test(String(l.id)) ? Number(l.id) - 1 : saved.indexOf(l));
 
 /** The saved list as the server answered it, with the page-only swaps kept (by id): a swap made on a saved card stays until it is
  *  saved or the page is left, however often the list is read again. A lineup the server no longer has is gone. */
 export function keepSwaps(prev, next) {
   const swapped = new Map((prev ?? []).filter((l) => l.swapped).map((l) => [String(l.id), l]));
-  return next.map((l) => (swapped.has(String(l.id)) ? { ...l, slots: swapped.get(String(l.id)).slots, orig: swapped.get(String(l.id)).orig, swapped: true } : l));
+  return next.map((l) =>
+    swapped.has(String(l.id))
+      ? { ...l, slots: swapped.get(String(l.id)).slots, orig: swapped.get(String(l.id)).orig, swapped: true }
+      : l,
+  );
 }
 
 /** Closes the name box: "save" keeps what was typed (an empty box goes back to the plain name), anything else drops it. */
 function endName(X, how) {
-  const { P } = X, e = P.svEdit;
+  const { P } = X,
+    e = P.svEdit;
   if (!e) return;
   P.svEdit = null;
   if (how !== "save") return;
-  const text = e.text.trim().slice(0, NAME_MAX), next = { ...P.svNames };
-  if (text) next[e.id] = text; else delete next[e.id];
+  const text = e.text.trim().slice(0, NAME_MAX),
+    next = { ...P.svNames };
+  if (text) next[e.id] = text;
+  else delete next[e.id];
   P.svNames = next;
   X.tryStore(() => localStorage.setItem(namesKey(X.ctx().name), JSON.stringify(next)));
 }
@@ -105,7 +116,10 @@ export async function savedCall(X, body, what, { render, post }, done = null) {
     render(X);
     if (out.already > 0) X.toast(`${out.saved} saved, ${out.already} already saved`); // the default toast is the amber one
     return true;
-  } catch (e) { X.toast(`Could not ${what}: ${e.message}`, "err"); return false; }
+  } catch (e) {
+    X.toast(`Could not ${what}: ${e.message}`, "err");
+    return false;
+  }
 }
 
 export const SAVE_BATCH = 150; // the server's most lineups in one batch (store.js MAX_BATCH)
@@ -114,7 +128,8 @@ export const SAVE_BATCH = 150; // the server's most lineups in one batch (store.
  *  saved. A batch the server refuses stops the rest and says what had been saved before it. True when every batch was taken. */
 export async function saveBatch(X, items, { render, post }) {
   const name = X.ctx().name;
-  let saved = 0, already = 0;
+  let saved = 0,
+    already = 0;
   try {
     for (let i = 0; i < items.length; i += SAVE_BATCH) {
       const out = await post(X, "lineups", { batch: items.slice(i, i + SAVE_BATCH) });
@@ -129,7 +144,10 @@ export async function saveBatch(X, items, { render, post }) {
     return true;
   } catch (e) {
     render(X);
-    X.toast(`Could not save all the lineups: ${e.message}${saved || already ? ` (${saved} saved, ${already} already saved before that)` : ""}`, "err");
+    X.toast(
+      `Could not save all the lineups: ${e.message}${saved || already ? ` (${saved} saved, ${already} already saved before that)` : ""}`,
+      "err",
+    );
     return false;
   }
 }
@@ -139,8 +157,12 @@ async function deleteSaved(X, id, own) {
   const { P } = X;
   // A lineup that holds a spot (Adam's contest entry) asks first and names it; the server empties the spot before the lineup goes
   // (the spot file keeps what it held under `last`), and the page reads the spots again after.
-  const held = Object.entries(P.spots ?? {}).filter(([, s]) => s?.lineup_id === String(id)).map(([n]) => n);
-  const text = held.length ? `${CONFIRM.deleteSaved} It holds ${held.join(" and ")}; ${held.length === 1 ? "that spot" : "those spots"} will be left empty.` : CONFIRM.deleteSaved;
+  const held = Object.entries(P.spots ?? {})
+    .filter(([, s]) => s?.lineup_id === String(id))
+    .map(([n]) => n);
+  const text = held.length
+    ? `${CONFIRM.deleteSaved} It holds ${held.join(" and ")}; ${held.length === 1 ? "that spot" : "those spots"} will be left empty.`
+    : CONFIRM.deleteSaved;
   if (!(await X.confirm(text, { ok: "Delete" }))) return;
   await savedCall(X, { remove: id }, "delete the lineup", own, () => {
     if (P.loaded?.id === id) P.loaded = null;
@@ -155,12 +177,40 @@ async function deleteSaved(X, id, own) {
 export function savedClick(X, d, own) {
   const { P } = X;
   switch (d.op) {
-    case "save": { const ids = own.saveIds(X), no = own.saveNo?.(X) ?? null; if (ids) savedCall(X, { slots: ids, mode: own.saveMode?.(X) ?? P.mode, ...(no?.length ? { no } : {}) }, "save the lineup", own); return true; } // no: a built lineup's NO line goes with it (Adam 11-19)
-    case "load": { const l = P.saved.find((x) => x.id === d.id); if (l) own.loadSaved(X, l); return true; }
-    case "del": deleteSaved(X, d.id, own); return true;
-    case "svrename": P.svEdit = { id: d.id, text: P.svNames?.[d.id] ?? "" }; own.render(X); (X.lel ?? X.el).querySelector?.(`[data-svname="${CSS.escape(d.id)}"]`)?.focus({ preventScroll: true }); return true;
-    case "svpick": P.savedPick ??= new Set(); if (P.savedPick.has(d.id)) P.savedPick.delete(d.id); else P.savedPick.add(d.id); own.render(X); return true;
-    case "svcsv": own.downloadSaved(X); return true;
+    case "save": {
+      const ids = own.saveIds(X),
+        no = own.saveNo?.(X) ?? null;
+      if (ids)
+        savedCall(
+          X,
+          { slots: ids, mode: own.saveMode?.(X) ?? P.mode, ...(no?.length ? { no } : {}) },
+          "save the lineup",
+          own,
+        );
+      return true;
+    } // no: a built lineup's NO line goes with it (Adam 11-19)
+    case "load": {
+      const l = P.saved.find((x) => x.id === d.id);
+      if (l) own.loadSaved(X, l);
+      return true;
+    }
+    case "del":
+      deleteSaved(X, d.id, own);
+      return true;
+    case "svrename":
+      P.svEdit = { id: d.id, text: P.svNames?.[d.id] ?? "" };
+      own.render(X);
+      (X.lel ?? X.el).querySelector?.(`[data-svname="${CSS.escape(d.id)}"]`)?.focus({ preventScroll: true });
+      return true;
+    case "svpick":
+      P.savedPick ??= new Set();
+      if (P.savedPick.has(d.id)) P.savedPick.delete(d.id);
+      else P.savedPick.add(d.id);
+      own.render(X);
+      return true;
+    case "svcsv":
+      own.downloadSaved(X);
+      return true;
   }
   return false;
 }
@@ -168,9 +218,22 @@ export function savedClick(X, d, own) {
 /** Reads a slate's saved lineups from the server into the panel (only while that slate is still on show). One read at a time. */
 export function readSaved(X, name, { render }) {
   const read = X.api(`/api/slate/${encodeURIComponent(name)}/lineups`)
-    .then((out) => { if (name === X.ctx().name) { Object.assign(X.P, { saved: keepSwaps(X.P.saved, out.lineups), savedError: null, savedReady: true }); pruneNames(X, out.lineups); render(X); } })
-    .catch((e) => { if (name === X.ctx().name) { X.P.savedError = e.message; render(X); } })
-    .finally(() => { if (X.P.savedReading === read) X.P.savedReading = null; });
+    .then((out) => {
+      if (name === X.ctx().name) {
+        Object.assign(X.P, { saved: keepSwaps(X.P.saved, out.lineups), savedError: null, savedReady: true });
+        pruneNames(X, out.lineups);
+        render(X);
+      }
+    })
+    .catch((e) => {
+      if (name === X.ctx().name) {
+        X.P.savedError = e.message;
+        render(X);
+      }
+    })
+    .finally(() => {
+      if (X.P.savedReading === read) X.P.savedReading = null;
+    });
   X.P.savedReading = read;
   return read;
 }

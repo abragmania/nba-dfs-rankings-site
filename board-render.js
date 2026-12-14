@@ -1,0 +1,140 @@
+// The board page's drawing of the header, games strip, Player list head and rows, moved out of board.js.
+import { keepFocus } from "./board-util.js";
+import { inPoolView } from "./pool-view.js";
+import { fitGameStrip } from "./games-fit.js";
+import { sortNote } from "./columns.js";
+import { valueScale, headHtml, rowEntries, comparePlayers, minSourceOf } from "./player-table.js";
+import { filterPlayers } from "./filters.js";
+import { oppOpen } from "./opp-view.js";
+import { offWhy } from "./console-tipped.js";
+import { topHtml, gamesHtml, headTitle as viewHeadTitle } from "./board-views.js";
+import { renderSources } from "./board-load.js";
+import {
+  $,
+  colourOf,
+  S,
+  livePicks,
+  shown,
+  dash,
+  when,
+  cash,
+  B,
+  noPicks,
+  panel,
+  shownCols,
+  scenarioConsole,
+  boardMarks,
+  scenarioTab,
+  logTab,
+  cv,
+  theme,
+  rememberView,
+  pullNow,
+  rowPatch,
+  stickyHeights,
+  renderFilterMarks,
+  renderChips,
+  editors,
+} from "./board.js";
+
+// ---------- header ----------
+export const renderBoxNote = () => renderSources(); // the box score line lives under Sources and pull times and in Data warnings, nothing at the top; a box-score change only redraws that list (the site, with no box freshness, shows none)
+export function renderTop() {
+  const s = S.slate;
+  if (!s) return;
+  $("top").innerHTML = topHtml({
+    s,
+    slates: S.slates,
+    name: S.name,
+    view: S.view,
+    news: S.news,
+    consoleOn: scenarioConsole.isOn(),
+    scenarioOn: scenarioTab.isOn(),
+    logOn: logTab.isOn(),
+    cvOn: cv.isOn(),
+    panel,
+    pullNow,
+    theme,
+    when,
+  });
+}
+export function renderDropNote() {
+  const el = $("dropnote");
+  const d = [...S.dropped, ...S.rosterDropped];
+  el.hidden = !d.length;
+  el.innerHTML = d.length ? `${d.length} saved pick${d.length === 1 ? "" : "s"} no longer on this slate, removed` : "";
+  el.title = d.join(", ");
+}
+
+// ---------- games strip ----------
+// Numbers light up by tier (see highlight.js): game totals in house amber, team totals in the team's own colour.
+export function renderGames() {
+  $("games").innerHTML = gamesHtml({
+    slateGames: S.slate.games,
+    players: S.players,
+    game: S.game,
+    fives: S.fives,
+    colourOf,
+    when,
+    dash,
+  });
+  fitGameStrip($("games")); // games-fit.js
+}
+
+// ---------- table ----------
+export function visible() {
+  const sp = shown(),
+    rows = inPoolView(filterPlayers(B(), S, sp), S.poolView, sp); // the In / Out / All view, then the filters inside it (pool-view.js)
+  return rows.sort((a, b) => comparePlayers(a, b, S.sort, minSourceOf(S.slate)));
+}
+export function renderHead() {
+  $("thead").innerHTML = headHtml(shownCols(), S.sort, headTitle);
+}
+/** A season-figure column's tooltip (board-views.js). */
+const headTitle = (c) => viewHeadTitle(S.slate, S.players, c);
+export function renderRows() {
+  const rows = visible();
+  const sp = shown(),
+    lock = new Set(sp.locked),
+    ex = new Set(sp.excluded);
+  const keys = shownCols();
+  // Late swap mode: each row's slot picker takes the lock button's place; a started man outside the working lineup cannot
+  // be added, so his row is dimmed. Outside it a click on the row puts the man in the working lineup or takes him out
+  // (the row click below); the men in the lineup on show wear the in-lineup mark.
+  const L = panel.lateSwap();
+  const inl = L ? null : panel.inLineup();
+  const blocks = panel.blocked(); // who cannot go in now (A18); null, so nobody greyed, while that is not known
+  const no = new Set(noPicks.ids()); // the open list's NO men (the build mode's, or the late swap list in late swap): pink row and tag (no-picks.js)
+  renderChips();
+  cash.draw(); // the Cash ranks follow every redraw of the rows: news, starters, projections, his overrides and the what-if layer rerank them at once (Adam 12-07)
+  renderFilterMarks();
+  rememberView();
+  stickyHeights();
+  $("cnt").textContent = `${rows.length} player${rows.length === 1 ? "" : "s"}${sortNote(keys, S.sort)}`;
+  // A keyboard user keeps his place, and an open box what he typed: the rows redraw on every pick, save and answer from the server, only the rows whose markup changed (row-patch.js).
+  const x = {
+    vscale: valueScale(S.players) /* once per render, the whole slate, not the filter */,
+    dash,
+    when,
+    colourOf,
+    lock,
+    ex,
+    L,
+    tab: S.tab /* Late Optimize locks at the tab's slot */,
+    inl,
+    blocks,
+    oppOpen,
+    marks: boardMarks.of,
+    no,
+    picksUnknown: livePicks().unreadable ?? null,
+    offOf: (team) => offWhy({ slate: S.name, games: S.slate?.games, lock: S.slate?.lock }, team),
+  }; // offOf: a tipped team's Min and DK/m TON shown, not typeable (console-tipped.js); oppOpen: his opponent breakdown open under his row
+  editors.around(() =>
+    keepFocus($("tbody"), () =>
+      rowPatch.draw(
+        rows.flatMap((p) => rowEntries(p, keys, x)),
+        `<tr><td colspan="${keys.length}" class="nores">No players match.</td></tr>`,
+      ),
+    ),
+  );
+}

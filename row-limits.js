@@ -16,17 +16,26 @@ export function limitOutcome(kind, text, { name, cur = null, other = null, held 
   const v = /^(\d+\.?\d*|\.\d+)$/.test(t) ? Number(t) : NaN;
   if (!isPct(v)) return { act: "bad", msg: `${WORD[kind]} must be a number from 0 to 100.` };
   if (v === cur) return { act: "cancel" };
-  if (kind === "max" && v < 100 && held) return { act: "bad", msg: `${name} is locked or in the working lineup, so he is in every lineup; he cannot take a Max %.` };
-  if (kind === "min" && v > 0 && excluded) return { act: "bad", msg: `${name} is excluded, so he cannot take a Min %.` };
-  if (other != null && (kind === "min" ? v > other : v < other)) return { act: "bad", msg: "Min % cannot be above Max %." };
+  if (kind === "max" && v < 100 && held)
+    return {
+      act: "bad",
+      msg: `${name} is locked or in the working lineup, so he is in every lineup; he cannot take a Max %.`,
+    };
+  if (kind === "min" && v > 0 && excluded)
+    return { act: "bad", msg: `${name} is excluded, so he cannot take a Min %.` };
+  if (other != null && (kind === "min" ? v > other : v < other))
+    return { act: "bad", msg: "Min % cannot be above Max %." };
   return { act: "save", value: v };
 }
 
 /** The limits with one box changed; a man with neither box leaves the map. Nothing is changed in place. */
 export function withLimit(limits, id, kind, value) {
-  const next = { ...limits }, row = { ...next[id] };
-  if (value == null) delete row[kind]; else row[kind] = value;
-  if (row.min == null && row.max == null) delete next[id]; else next[id] = row;
+  const next = { ...limits },
+    row = { ...next[id] };
+  if (value == null) delete row[kind];
+  else row[kind] = value;
+  if (row.min == null && row.max == null) delete next[id];
+  else next[id] = row;
   return next;
 }
 
@@ -48,16 +57,24 @@ export function cleanLimits(saved) {
 // Kept per mode (Adam 1:22 PM ET 11-20: "exposure limits should be separate per mode also"): nbaboard.opt.limits.<mode>.<slate>. GPP with
 // none of its own reads the one set older versions saved (nbaboard.opt.limits.<slate>), which only GPP builds ever used, until its own first
 // save; Cash starts with none (no foot line: nothing of Cash's is carried or lost).
-const storeKey = (slate, mode = null) => (mode ? `nbaboard.opt.limits.${mode}.${slate}` : `nbaboard.opt.limits.${slate}`);
+const storeKey = (slate, mode = null) =>
+  mode ? `nbaboard.opt.limits.${mode}.${slate}` : `nbaboard.opt.limits.${slate}`;
 export const LIMIT_MODES = Object.freeze(["Cash", "GPP"]);
 /** A stored JSON entry told three ways: ABSENT (getItem null), null (unreadable: storage threw or the text is not JSON; tryStore gives null for a throw), or { value }. */
 export const ABSENT = Object.freeze({ absent: true });
 export function probeJson(tryStore, key) {
-  return tryStore(() => { const t = localStorage.getItem(key); return t == null ? ABSENT : { value: JSON.parse(t) }; });
+  return tryStore(() => {
+    const t = localStorage.getItem(key);
+    return t == null ? ABSENT : { value: JSON.parse(t) };
+  });
 }
 
 /** A stored entry's text told three ways: ABSENT, null (storage itself threw: blocked in this browser), or { text }. */
-const probeText = (tryStore, key) => tryStore(() => { const t = localStorage.getItem(key); return t == null ? ABSENT : { text: t }; });
+const probeText = (tryStore, key) =>
+  tryStore(() => {
+    const t = localStorage.getItem(key);
+    return t == null ? ABSENT : { text: t };
+  });
 
 /**
  * { limits, unreadable } (and carried and damaged, with a mode): absent is no limits; unreadable is none applied, said so, never a stand-in.
@@ -66,25 +83,56 @@ const probeText = (tryStore, key) => tryStore(() => { const t = localStorage.get
  * of this browser's to miss and can save none, so it builds with none, said in the settings block. No mode: the old shared key alone, as before.
  */
 export function readLimits(tryStore, slate, mode = null) {
-  let key = storeKey(slate, mode), got = probeText(tryStore, key);
-  if (got === ABSENT && mode === "GPP") { key = storeKey(slate); got = probeText(tryStore, key); } // the set from before the split was GPP's (Cash ignored it until 11-20): carried to GPP only; Cash starts with none (lead's ruling on "Cash obeys its own Min/Max")
-  let value = null, damaged = false;
-  if (got && got !== ABSENT) { try { value = JSON.parse(got.text); damaged = !value || typeof value !== "object" || Array.isArray(value); } catch { damaged = true; } }
+  let key = storeKey(slate, mode),
+    got = probeText(tryStore, key);
+  if (got === ABSENT && mode === "GPP") {
+    key = storeKey(slate);
+    got = probeText(tryStore, key);
+  } // the set from before the split was GPP's (Cash ignored it until 11-20): carried to GPP only; Cash starts with none (lead's ruling on "Cash obeys its own Min/Max")
+  let value = null,
+    damaged = false;
+  if (got && got !== ABSENT) {
+    try {
+      value = JSON.parse(got.text);
+      damaged = !value || typeof value !== "object" || Array.isArray(value);
+    } catch {
+      damaged = true;
+    }
+  }
   if (got === null || damaged) {
-    console.warn(`${key} ${got === null ? "cannot be read (storage blocked)" : "is not a Min % and Max % map"}; no Min % or Max % is applied`);
+    console.warn(
+      `${key} ${got === null ? "cannot be read (storage blocked)" : "is not a Min % and Max % map"}; no Min % or Max % is applied`,
+    );
     return { limits: {}, unreadable: true, ...(mode ? { carried: false, damaged } : {}) };
   }
   const limits = got === ABSENT ? {} : cleanLimits(value);
-  return { limits, unreadable: false, ...(mode ? { carried: key !== storeKey(slate, mode) && Object.keys(limits).length > 0, damaged: false } : {}) };
+  return {
+    limits,
+    unreadable: false,
+    ...(mode ? { carried: key !== storeKey(slate, mode) && Object.keys(limits).length > 0, damaged: false } : {}),
+  };
 }
 export const loadLimits = (tryStore, slate, mode = null) => readLimits(tryStore, slate, mode).limits;
 /** Saves one mode's set (no mode: the old shared key). tryStore's answer: null when storage refused it. */
-export const saveLimits = (tryStore, slate, limits, mode = null) => tryStore(() => { localStorage.setItem(storeKey(slate, mode), JSON.stringify(limits)); return true; });
+export const saveLimits = (tryStore, slate, limits, mode = null) =>
+  tryStore(() => {
+    localStorage.setItem(storeKey(slate, mode), JSON.stringify(limits));
+    return true;
+  });
 
 /** Both modes' sets for a slate: { byMode: { Cash, GPP }, bad: [modes whose set could not be read], damaged: [those whose stored set is there but broken], carried: [modes reading the set from before the split] }. */
 export function readLimitsByMode(tryStore, slate) {
-  const byMode = {}, bad = [], damaged = [], carried = [];
-  for (const m of LIMIT_MODES) { const r = readLimits(tryStore, slate, m); byMode[m] = r.limits; if (r.unreadable) bad.push(m); if (r.damaged) damaged.push(m); if (r.carried) carried.push(m); }
+  const byMode = {},
+    bad = [],
+    damaged = [],
+    carried = [];
+  for (const m of LIMIT_MODES) {
+    const r = readLimits(tryStore, slate, m);
+    byMode[m] = r.limits;
+    if (r.unreadable) bad.push(m);
+    if (r.damaged) damaged.push(m);
+    if (r.carried) carried.push(m);
+  }
   return { byMode, bad, damaged, carried };
 }
 
@@ -92,19 +140,41 @@ export function readLimitsByMode(tryStore, slate) {
 export function perModeLimits(P, byMode = { Cash: {}, GPP: {} }, bad = [], damaged = []) {
   P.limBad = [...bad]; // the modes whose stored set could not be read: the settings block says so
   P.limDamaged = [...damaged]; // of those, the ones whose stored set is there but broken: their builds refuse (panel.js) until a box saves a new set
-  Object.defineProperty(P, "limByMode", { value: { ...byMode }, writable: true, enumerable: false, configurable: true });
-  Object.defineProperty(P, "limits", { get() { return this.limByMode[this.mode] ?? {}; }, set(v) { this.limByMode[this.mode] = v; }, enumerable: true, configurable: true });
+  Object.defineProperty(P, "limByMode", {
+    value: { ...byMode },
+    writable: true,
+    enumerable: false,
+    configurable: true,
+  });
+  Object.defineProperty(P, "limits", {
+    get() {
+      return this.limByMode[this.mode] ?? {};
+    },
+    set(v) {
+      this.limByMode[this.mode] = v;
+    },
+    enumerable: true,
+    configurable: true,
+  });
   return P;
 }
 
 /** Why a build in `mode` must not start for its Min % and Max %, or null: its stored set is there but broken, so who is held to what is unknown (fail closed, never "none"). */
-export const limitsRefusal = (P, mode) => ((P.limDamaged ?? []).includes(mode) ? `Your saved ${mode} Min % and Max % could not be read from this browser, so nothing was built. Set or clear any man's Min % or Max % in ${mode} to save a new set, then build.` : null);
+export const limitsRefusal = (P, mode) =>
+  (P.limDamaged ?? []).includes(mode)
+    ? `Your saved ${mode} Min % and Max % could not be read from this browser, so nothing was built. Set or clear any man's Min % or Max % in ${mode} to save a new set, then build.`
+    : null;
 /** The panel state after a mode's set was saved whole: it is readable again. */
-export const limitsSaved = (P, mode) => { P.limBad = (P.limBad ?? []).filter((m) => m !== mode); P.limDamaged = (P.limDamaged ?? []).filter((m) => m !== mode); };
+export const limitsSaved = (P, mode) => {
+  P.limBad = (P.limBad ?? []).filter((m) => m !== mode);
+  P.limDamaged = (P.limDamaged ?? []).filter((m) => m !== mode);
+};
 
 /** What a build sends as settings.exposure: the limits of men on this slate, in one order so two builds compare; null when none. */
 export function sentLimits(limits, byId) {
-  const ids = Object.keys(limits).filter((id) => byId.has(id)).sort();
+  const ids = Object.keys(limits)
+    .filter((id) => byId.has(id))
+    .sort();
   return ids.length ? Object.fromEntries(ids.map((id) => [id, limits[id]])) : null;
 }
 

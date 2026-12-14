@@ -9,9 +9,11 @@ const LABEL = Object.fromEntries(OPP_PARTS);
 /** His step effects from the board row, or null. */
 export const effectsOf = (p) => p?.our_rate?.effects ?? p?.ours?.our_rate?.effects ?? null;
 /** Why a man has no effects, for the dash's hover. */
-export const noEffects = (p) => `no DK/min build of ours for him${p?.our_rate?.why ? `: ${String(p.our_rate.why).replace(/^no DK\/min of (ours|his own): /, "")}` : ""}`;
+export const noEffects = (p) =>
+  `no DK/min build of ours for him${p?.our_rate?.why ? `: ${String(p.our_rate.why).replace(/^no DK\/min of (ours|his own): /, "")}` : ""}`;
 
-const thou = (v) => Math.round(v * 1000), tenths = (dk, before) => (before > 0 ? Math.round((dk / before) * 1000) : null);
+const thou = (v) => Math.round(v * 1000),
+  tenths = (dk, before) => (before > 0 ? Math.round((dk / before) * 1000) : null);
 const sign = (n) => (n > 0 ? "+" : n < 0 ? "−" : "");
 /** A signed figure from whole thousandths (DK/min) or tenths (percent): "+0.024", "−3.5%", "0.0%". */
 export const dkText = (k) => `${sign(k)}${(Math.abs(k) / 1000).toFixed(3)}`;
@@ -19,35 +21,60 @@ export const pctText = (t) => `${sign(t)}${(Math.abs(t) / 10).toFixed(1)}%`;
 const dirCls = (n) => (n > 0 ? "fx-up" : n < 0 ? "fx-dn" : "fx-z"); // green up, red down, grey none (board-cells.css; own names, as .up flips a sort arrow)
 
 /** One step as shown: { key, label, state, k (DK/min in thousandths), t (percent in tenths, null with no base), factor, why }. */
-const shownStep = (x, label, before) => ({ key: x.key ?? label, label, state: x.state, factor: x.factor ?? null, why: x.why ?? "", outs: x.outs ?? null, k: x.state === "on" && x.dk !== null ? thou(x.dk) : 0, t: x.state === "on" && x.dk !== null ? tenths(thou(x.dk) / 1000, before) : null });
+const shownStep = (x, label, before) => ({
+  key: x.key ?? label,
+  label,
+  state: x.state,
+  factor: x.factor ?? null,
+  why: x.why ?? "",
+  outs: x.outs ?? null,
+  k: x.state === "on" && x.dk !== null ? thou(x.dk) : 0,
+  t: x.state === "on" && x.dk !== null ? tenths(thou(x.dk) / 1000, before) : null,
+});
 
 /**
  * The opponent's parts as shown and their net: { parts: [shownStep], k, t, any } (k, t: the sums of the parts as shown; any: at least one part is on). e: effectsOf. Pure.
  */
 export function oppShown(e) {
-  const parts = e.opp.parts.map((x) => shownStep(x, LABEL[x.key], e.before)), on = parts.filter((x) => x.state === "on");
-  return { parts, k: on.reduce((s, x) => s + x.k, 0), t: on.some((x) => x.t === null) ? null : on.reduce((s, x) => s + x.t, 0), any: on.length > 0 };
+  const parts = e.opp.parts.map((x) => shownStep(x, LABEL[x.key], e.before)),
+    on = parts.filter((x) => x.state === "on");
+  return {
+    parts,
+    k: on.reduce((s, x) => s + x.k, 0),
+    t: on.some((x) => x.t === null) ? null : on.reduce((s, x) => s + x.t, 0),
+    any: on.length > 0,
+  };
 }
 
 /** The other steps, in the separate group after the opponent's (not labelled opponent): pace, usage boost, double-double bonus, and the third-year step when his rate has one. */
 export function otherShown(e) {
-  return [["pace", "Pace", e.pace], ["usage", "Usage boost", e.usage], ["bonus", "Dbl-dbl bonus", e.bonus], ["adjust", "Third-year step", e.adjust]]
-    .filter(([, , x]) => x).map(([key, label, x]) => shownStep({ ...x, key }, label, e.before));
+  return [
+    ["pace", "Pace", e.pace],
+    ["usage", "Usage boost", e.usage],
+    ["bonus", "Dbl-dbl bonus", e.bonus],
+    ["adjust", "Third-year step", e.adjust],
+  ]
+    .filter(([, , x]) => x)
+    .map(([key, label, x]) => shownStep({ ...x, key }, label, e.before));
 }
 
 const factorWord = (x) => (x.factor === null ? "" : ` (factor ${x.factor.toFixed(3)})`);
 /** A step's figure: signed percent on; "not in build" (short: "n/a", the list's narrow Pace cell) when his rate was made without it, never "setting off" (VQA 12-09: a slate built before a
  *  setting went on keeps its build); the dash with the reason missing. (The league environment row was deleted, Adam 9:03 AM 12-10.) */
 function stepFig(x, dash, short = false) {
-  if (x.state === "off") return `<span class="fx-z fx-off" title="${esc(x.why)}">${short ? "n/a" : "not in build"}</span>`;
+  if (x.state === "off")
+    return `<span class="fx-z fx-off" title="${esc(x.why)}">${short ? "n/a" : "not in build"}</span>`;
   if (x.state === "missing") return dash(x.why);
-  return x.t === null ? dash("no DK/min before tonight's game to size it") : `<span class="${dirCls(x.t)}" title="${esc(`${x.why}${factorWord(x)}`)}">${pctText(x.t)}</span>`;
+  return x.t === null
+    ? dash("no DK/min before tonight's game to size it")
+    : `<span class="${dirCls(x.t)}" title="${esc(`${x.why}${factorWord(x)}`)}">${pctText(x.t)}</span>`;
 }
 const stepSub = (x) => (x.state === "on" ? `${dkText(x.k)} DK/min` : x.state === "off" ? "" : "no figure");
 
 /** The figure the Opp column sorts on: the net percent as shown (tenths), null with none (a blank sorts last). */
 export function oppSort(p) {
-  const e = effectsOf(p), s = e ? oppShown(e) : null;
+  const e = effectsOf(p),
+    s = e ? oppShown(e) : null;
   return s?.any ? s.t : null;
 }
 /** The figure the Pace column sorts on: pace's percent (tenths), null when off or missing. */
@@ -75,7 +102,8 @@ export function paceCellInner(p, dash) {
 }
 
 /** One labelled figure of the breakdown: label, signed percent (or off), its DK/min under it. */
-const cellOf = (x, dash) => `<div class="of"><small>${esc(x.label)}</small><span>${stepFig(x, dash)}</span><em>${esc(stepSub(x))}</em></div>`;
+const cellOf = (x, dash) =>
+  `<div class="of"><small>${esc(x.label)}</small><span>${stepFig(x, dash)}</span><em>${esc(stepSub(x))}</em></div>`;
 
 /** The breakdown's head line: whose DK/min, the opponent, the net and the base it is a percent of. */
 function headOf(p, e, s) {
@@ -87,7 +115,8 @@ function headOf(p, e, s) {
 export function oppStripHtml(p, cols, dash) {
   const e = effectsOf(p);
   if (!e) return "";
-  const s = oppShown(e), other = otherShown(e);
+  const s = oppShown(e),
+    other = otherShown(e);
   return `<tr class="oppx" data-oppx-of="${esc(p.dk_id)}"><td class="det" colspan="${cols}"><div class="ox" style="--on:${other.length}">${headOf(p, e, s)}${s.parts.map((x) => cellOf(x, dash)).join("")}<div class="osep"></div>${other.map((x) => cellOf(x, dash)).join("")}</div></td></tr>`;
 }
 
@@ -97,7 +126,11 @@ export function phoneOppHtml(p, open, dash) {
   const line = `<div class="ph-ox"><span>Opp ${oppCellInner(p, open, dash)}</span><span>Pace <b>${paceCellInner(p, dash)}</b></span></div>`;
   if (!open || !e) return line;
   const s = oppShown(e);
-  return `${line}<div class="ph-oxg">${headOf(p, e, s)}${s.parts.map((x) => cellOf(x, dash)).join("")}<div class="osep"></div>${otherShown(e).map((x) => cellOf(x, dash)).join("")}</div>`;
+  return `${line}<div class="ph-oxg">${headOf(p, e, s)}${s.parts.map((x) => cellOf(x, dash)).join("")}<div class="osep"></div>${otherShown(
+    e,
+  )
+    .map((x) => cellOf(x, dash))
+    .join("")}</div>`;
 }
 
 /** The shade of an opponent effect (Adam 3:32 PM 12-10): green when the defense is weak on the stat (the factor raises his stat), red when strong, by size (tenths of a percent: under 0.3% neutral, then light, medium, strong); no figure is neutral. */
@@ -111,13 +144,22 @@ export function shade(t) {
 export function stepPcts(p) {
   const e = effectsOf(p);
   if (!e) return null;
-  const s = oppShown(e), by = Object.fromEntries(otherShown(e).map((x) => [x.key, x])), t = (x) => (x && x.state === "on" ? x.t : null);
+  const s = oppShown(e),
+    by = Object.fromEntries(otherShown(e).map((x) => [x.key, x])),
+    t = (x) => (x && x.state === "on" ? x.t : null);
   return { opp: s.any ? s.t : null, pace: t(by.pace), usage: t(by.usage) };
 }
 
 /** One chip of the card's per-stat line: the stat and its signed percent on his DK/min, shaded; "n/a" (not in build) or "—" (no figure) stay neutral, with the reason on hover. */
 const chipOf = (x) => {
-  const tip = esc(x.state === "on" ? `${x.label}: ${x.why ?? ""}${factorWord(x)} ${x.k >= 0 ? "+" : "-"}${Math.abs(x.k / 1000).toFixed(3)} DK/min`.replace("  ", " ") : x.why);
+  const tip = esc(
+    x.state === "on"
+      ? `${x.label}: ${x.why ?? ""}${factorWord(x)} ${x.k >= 0 ? "+" : "-"}${Math.abs(x.k / 1000).toFixed(3)} DK/min`.replace(
+          "  ",
+          " ",
+        )
+      : x.why,
+  );
   const word = x.state === "off" ? "n/a" : x.state === "on" && x.t !== null ? pctText(x.t) : "—";
   return `<span class="oxk ${x.state === "on" ? shade(x.t) : "ox-n"}" title="${tip}"><i>${esc(x.label)}</i> ${word}</span>`;
 };
@@ -139,14 +181,32 @@ export function usageLabel(x, usg = null, big = null) {
 export const BIG_OUT_MIN = 20;
 export function bigOutOf(rows) {
   const by = new Map((rows ?? []).filter((r) => r?.name).map((r) => [String(r.name).trim().toLowerCase(), r]));
-  return (name) => { const r = by.get(String(name).trim().toLowerCase()), m = typeof r?.min_usual === "number" ? r.min_usual : r?.minutes; return typeof m === "number" && m >= BIG_OUT_MIN; };
+  return (name) => {
+    const r = by.get(String(name).trim().toLowerCase()),
+      m = typeof r?.min_usual === "number" ? r.min_usual : r?.minutes;
+    return typeof m === "number" && m >= BIG_OUT_MIN;
+  };
 }
 /** The usage row's parts: { fig: "14.8% → 14.7%" (or "x1.027", or ""), who: "3 out" | "6 out: Cunningham +5" | "nobody out" | "" }. Names only for the outs big(name) says matter, at most 3. */
 export function usageParts(x, usg = null, big = null) {
-  const fig = typeof usg === "number" && typeof x.factor === "number" ? `${usg.toFixed(1)}% → ${(usg * x.factor).toFixed(1)}%` : typeof x.factor === "number" ? `x${x.factor.toFixed(3)}` : "";
-  const outs = x.outs ?? [], last = (n) => String(n).trim().split(/\s+/).slice(1).join(" ") || String(n);
-  const named = big ? outs.filter(big).slice(0, 3) : [], rest = outs.length - named.length;
-  return { fig, who: !Array.isArray(x.outs) ? "" : !outs.length ? "nobody out" : `${outs.length} out${named.length ? `: ${named.map(last).join(", ")}${rest ? ` +${rest}` : ""}` : ""}` };
+  const fig =
+    typeof usg === "number" && typeof x.factor === "number"
+      ? `${usg.toFixed(1)}% → ${(usg * x.factor).toFixed(1)}%`
+      : typeof x.factor === "number"
+        ? `x${x.factor.toFixed(3)}`
+        : "";
+  const outs = x.outs ?? [],
+    last = (n) => String(n).trim().split(/\s+/).slice(1).join(" ") || String(n);
+  const named = big ? outs.filter(big).slice(0, 3) : [],
+    rest = outs.length - named.length;
+  return {
+    fig,
+    who: !Array.isArray(x.outs)
+      ? ""
+      : !outs.length
+        ? "nobody out"
+        : `${outs.length} out${named.length ? `: ${named.map(last).join(", ")}${rest ? ` +${rest}` : ""}` : ""}`,
+  };
 }
 /** The same as html for the card (Adam 6:41 PM 12-10): the two figures bold and bright, the out list small and dim under them. */
 export function usageLabelHtml(x, usg = null, big = null) {
@@ -159,16 +219,45 @@ export function usageLabelHtml(x, usg = null, big = null) {
 export function buildRows(p, dash, big = null) {
   const e = effectsOf(p);
   if (!e) return [{ label: "DK/min build", ours: dash(noEffects(p)) }];
-  const s = oppShown(e), other = otherShown(e), by = Object.fromEntries(other.map((x) => [x.key, x]));
-  const factors = s.parts.map((x) => `${x.label.toLowerCase()} ${x.state === "on" ? `x${x.factor.toFixed(3)}` : x.state === "off" ? "not in build" : "missing"}`).join(" · ");
+  const s = oppShown(e),
+    other = otherShown(e),
+    by = Object.fromEntries(other.map((x) => [x.key, x]));
+  const factors = s.parts
+    .map(
+      (x) =>
+        `${x.label.toLowerCase()} ${x.state === "on" ? `x${x.factor.toFixed(3)}` : x.state === "off" ? "not in build" : "missing"}`,
+    )
+    .join(" · ");
   const fig = (x) => `${x.state === "on" ? `<small class="cfk">${dkText(x.k)}</small> ` : ""}${stepFig(x, dash)}`;
-  const net = s.t === null ? dash("no DK/min before tonight's game to size it") : `<small class="cfk">${dkText(s.k)}</small> <span class="oxn ${shade(s.t)}">${pctText(s.t)}</span>`;
+  const net =
+    s.t === null
+      ? dash("no DK/min before tonight's game to size it")
+      : `<small class="cfk">${dkText(s.k)}</small> <span class="oxn ${shade(s.t)}">${pctText(s.t)}</span>`;
   const sum = thou(e.season) + (by.usage?.k ?? 0) + s.k + (by.pace?.k ?? 0) + (by.adjust?.k ?? 0) + (by.bonus?.k ?? 0);
   return [
     { label: "Base rate", note: "his own numbers, before tonight's steps", ours: (thou(e.season) / 1000).toFixed(3) },
     { label: `Opponent${p.opponent ? ` (${p.opponent})` : ""}, net`, note: `factors: ${factors}`, ours: net },
-    ...["pace", "usage", "bonus", "adjust"].filter((k) => by[k]).map((k) => ({ key: k, label: k === "usage" ? usageLabel(by[k], p.usage, big) : { pace: "Pace", bonus: "Double-double bonus", adjust: "Third-year step" }[k], labelHtml: k === "usage" ? usageLabelHtml(by[k], p.usage, big) : "", note: k === "usage" ? `${by[k].why}${typeof p.usage === "number" ? "" : `; no season USG% to show: ${p.usage_note ?? "no usage rate from the server"}`}` : "", ours: fig(by[k]) })),
-    { label: "= Our DK/min", note: "the steps above added up, as shown", ours: `<b>${(sum / 1000).toFixed(3)}</b>`, cls: "csum" },
+    ...["pace", "usage", "bonus", "adjust"]
+      .filter((k) => by[k])
+      .map((k) => ({
+        key: k,
+        label:
+          k === "usage"
+            ? usageLabel(by[k], p.usage, big)
+            : { pace: "Pace", bonus: "Double-double bonus", adjust: "Third-year step" }[k],
+        labelHtml: k === "usage" ? usageLabelHtml(by[k], p.usage, big) : "",
+        note:
+          k === "usage"
+            ? `${by[k].why}${typeof p.usage === "number" ? "" : `; no season USG% to show: ${p.usage_note ?? "no usage rate from the server"}`}`
+            : "",
+        ours: fig(by[k]),
+      })),
+    {
+      label: "= Our DK/min",
+      note: "the steps above added up, as shown",
+      ours: `<b>${(sum / 1000).toFixed(3)}</b>`,
+      cls: "csum",
+    },
   ];
 }
 
@@ -178,7 +267,10 @@ export const oppOpen = (id) => OPEN.has(String(id));
 /** Opens or shuts his breakdown; returns whether it is open now. */
 export function toggleOpp(id) {
   const k = String(id);
-  if (OPEN.has(k)) { OPEN.delete(k); return false; }
+  if (OPEN.has(k)) {
+    OPEN.delete(k);
+    return false;
+  }
   OPEN.add(k);
   return true;
 }

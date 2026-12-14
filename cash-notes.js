@@ -14,26 +14,53 @@ const matters = (q) => q.role_usual === "starter" || (isNum(q.min_usual) && q.mi
 /** His minutes over his usual that count as a role opened by an Out teammate. */
 export const OPENED_MIN = 3;
 /** A stat counts as what he does when it is at least this part of his DK points a minute (minutes/board.js oppFacts stat_share). */
-export const SHARE_MIN = Object.freeze({ threes: 0.2, fta: 0.12, reb: 0.22, ast: 0.18, stl: 0.07, blk: 0.07, forced_tov: 0.05 });
+export const SHARE_MIN = Object.freeze({
+  threes: 0.2,
+  fta: 0.12,
+  reb: 0.22,
+  ast: 0.18,
+  stl: 0.07,
+  blk: 0.07,
+  forced_tov: 0.05,
+});
 /** An opponent factor this close to 1 says nothing, whatever its rank. */
 export const FACTOR_MIN = 0.03;
 // stat -> [the words when the opponent is high, the words when low, whether high is good for him]. forced_tov: high is a caution, never a plus (Adam 1:30 PM 12-07).
 const STAT_WORDS = {
-  threes: ["allows the {r} threes", "allows the {f} threes", true], fta: ["fouls the {r}", "fouls the {l}", true], reb: ["gives up the {r} rebounds", "gives up the {f} rebounds", true],
-  ast: ["gives up the {r} assists", "gives up the {f} assists", true], stl: ["turns it over the {r}", "turns it over the {l}", true], blk: ["gets blocked the {r}", "gets blocked the {l}", true], // plain English, one clause per fact (the lead's critique 12-07)
+  threes: ["allows the {r} threes", "allows the {f} threes", true],
+  fta: ["fouls the {r}", "fouls the {l}", true],
+  reb: ["gives up the {r} rebounds", "gives up the {f} rebounds", true],
+  ast: ["gives up the {r} assists", "gives up the {f} assists", true],
+  stl: ["turns it over the {r}", "turns it over the {l}", true],
+  blk: ["gets blocked the {r}", "gets blocked the {l}", true], // plain English, one clause per fact (the lead's critique 12-07)
   forced_tov: ["forces the {r} turnovers", null, false],
 };
-const MOST = ["most", "2nd-most", "3rd-most"], FEWEST = ["fewest", "2nd-fewest", "3rd-fewest"], LEAST = ["least", "2nd-least", "3rd-least"], HIGHEST = ["Highest", "2nd-highest", "3rd-highest"];
+const MOST = ["most", "2nd-most", "3rd-most"],
+  FEWEST = ["fewest", "2nd-fewest", "3rd-fewest"],
+  LEAST = ["least", "2nd-least", "3rd-least"],
+  HIGHEST = ["Highest", "2nd-highest", "3rd-highest"];
 /** How many of the night's top count as "in the night's top": a third of them, at most three, at least one. Pure. */
 export const topCount = (n) => Math.max(1, Math.min(3, Math.floor(n / 3)));
-const last = (p) => String(p?.name ?? "").split(" ").filter((w) => !/^(jr\.?|sr\.?|ii|iii|iv)$/i.test(w)).at(-1) ?? p?.name ?? "";
-const names = (men, tone) => men.flatMap((q, i) => [...(i ? [{ t: i === men.length - 1 ? " and " : ", ", tone: null }] : []), { t: last(q), tone }]);
-const basePos = (p) => new Set((p.positions ?? []).flatMap((x) => (x === "G" ? ["PG", "SG"] : x === "F" ? ["SF", "PF"] : [x])));
+const last = (p) =>
+  String(p?.name ?? "")
+    .split(" ")
+    .filter((w) => !/^(jr\.?|sr\.?|ii|iii|iv)$/i.test(w))
+    .at(-1) ??
+  p?.name ??
+  "";
+const names = (men, tone) =>
+  men.flatMap((q, i) => [
+    ...(i ? [{ t: i === men.length - 1 ? " and " : ", ", tone: null }] : []),
+    { t: last(q), tone },
+  ]);
+const basePos = (p) =>
+  new Set((p.positions ?? []).flatMap((x) => (x === "G" ? ["PG", "SG"] : x === "F" ? ["SF", "PF"] : [x])));
 const shares = (a, b) => [...basePos(a)].some((x) => basePos(b).has(x));
 
 /** Rank of each key by its number, highest first (ties share a rank): Map key -> rank 1.. . Pure. */
 function ranks(entries) {
-  const v = entries.filter(([, x]) => isNum(x)).sort((a, b) => b[1] - a[1]), out = new Map();
+  const v = entries.filter(([, x]) => isNum(x)).sort((a, b) => b[1] - a[1]),
+    out = new Map();
   v.forEach(([k, x], i) => out.set(k, i && x === v[i - 1][1] ? out.get(v[i - 1][0]) : i + 1));
   return out;
 }
@@ -42,14 +69,34 @@ function ranks(entries) {
  * The night's context the notes read: { byTeam: Map team -> board rows, teamRank, gameRank (Map -> rank, highest total first), teamN, gameN, opp: { stat: Map opponent team -> rank }, oppN, oppF
  * (Map team -> its factors) }. players: the board's rows (the what-if layer on when it is on); games: the slate's games. Pure.
  */
-export function cashContext(players, games, { startsFor = new Map() } = {}) { // startsFor: the what-if layer's starts, Map id -> the man he starts for
+export function cashContext(players, games, { startsFor = new Map() } = {}) {
+  // startsFor: the what-if layer's starts, Map id -> the man he starts for
   const byTeam = new Map();
-  for (const p of players ?? []) { if (!byTeam.has(p.team)) byTeam.set(p.team, []); byTeam.get(p.team).push(p); }
-  const teamTotals = (games ?? []).flatMap((g) => [[g.away, g.implied?.[g.away]], [g.home, g.implied?.[g.home]]]);
+  for (const p of players ?? []) {
+    if (!byTeam.has(p.team)) byTeam.set(p.team, []);
+    byTeam.get(p.team).push(p);
+  }
+  const teamTotals = (games ?? []).flatMap((g) => [
+    [g.away, g.implied?.[g.away]],
+    [g.home, g.implied?.[g.home]],
+  ]);
   const oppF = new Map();
-  for (const p of players ?? []) { const f = p.our_rate?.opp_factors; if (p.opponent && f && Object.keys(f).length && !oppF.has(p.opponent)) oppF.set(p.opponent, f); }
+  for (const p of players ?? []) {
+    const f = p.our_rate?.opp_factors;
+    if (p.opponent && f && Object.keys(f).length && !oppF.has(p.opponent)) oppF.set(p.opponent, f);
+  }
   const opp = Object.fromEntries(Object.keys(STAT_WORDS).map((k) => [k, ranks([...oppF].map(([t, f]) => [t, f[k]]))]));
-  return { byTeam, startsFor, teamRank: ranks(teamTotals), gameRank: ranks((games ?? []).map((g) => [g.game, g.total])), teamN: teamTotals.filter(([, x]) => isNum(x)).length, gameN: (games ?? []).filter((g) => isNum(g.total)).length, opp, oppN: oppF.size, oppF };
+  return {
+    byTeam,
+    startsFor,
+    teamRank: ranks(teamTotals),
+    gameRank: ranks((games ?? []).map((g) => [g.game, g.total])),
+    teamN: teamTotals.filter(([, x]) => isNum(x)).length,
+    gameN: (games ?? []).filter((g) => isNum(g.total)).length,
+    opp,
+    oppN: oppF.size,
+    oppF,
+  };
 }
 
 /** A season usage rate (the board row's usage, percent) at or over this makes an Out or Doubtful teammate a key one (Adam 11:35 AM 12-08: "high-usage"). A working value, not ruled on by Adam. */
@@ -58,7 +105,10 @@ const isDoubt = (q, injOf) => /^d/i.test(String(injOf(String(q.dk_id)) ?? "").tr
 /** His key teammates (Adam 11:35 AM 12-08): Out or Doubtful, a man who matters, and high-usage or at his position; the highest usage first, at most two. Pure. */
 export function keyMates(p, mates, injOf = () => null) {
   const gone = (q) => outFor(q, { engine: true }) || q.whatif?.out || isDoubt(q, injOf);
-  return mates.filter((q) => gone(q) && matters(q) && ((isNum(q.usage) && q.usage >= HIGH_USAGE) || shares(p, q))).sort((a, b) => (b.usage ?? 0) - (a.usage ?? 0) || (b.min_usual ?? 0) - (a.min_usual ?? 0)).slice(0, 2);
+  return mates
+    .filter((q) => gone(q) && matters(q) && ((isNum(q.usage) && q.usage >= HIGH_USAGE) || shares(p, q)))
+    .sort((a, b) => (b.usage ?? 0) - (a.usage ?? 0) || (b.min_usual ?? 0) - (a.min_usual ?? 0))
+    .slice(0, 2);
 }
 
 /**
@@ -69,14 +119,24 @@ function keyNote(p, keys, forMan, injOf) {
   if (!keys.length) return null;
   const word = (q) => (isDoubt(q, injOf) && !outFor(q, { engine: true }) && !q.whatif?.out ? "DOUBTFUL" : "OUT");
   const same = keys.every((q) => word(q) === word(keys[0])); // "Powell and Wilson OUT", or "Powell OUT and Wilson DOUBTFUL"
-  const parts = same ? [{ t: `${keys.map((q) => q.name).join(" and ")} ${word(keys[0])}`, tone: "out" }] : keys.flatMap((q, i) => [...(i ? [{ t: " and ", tone: null }] : []), { t: `${q.name} ${word(q)}`, tone: "out" }]);
-  const why = forMan && keys.includes(forMan) ? (keys.length > 1 ? `starts for ${last(forMan)}` : "starts in his place") : keys.some((q) => isNum(q.usage) && q.usage >= HIGH_USAGE) ? "more usage for him" : "more minutes at his spot";
+  const parts = same
+    ? [{ t: `${keys.map((q) => q.name).join(" and ")} ${word(keys[0])}`, tone: "out" }]
+    : keys.flatMap((q, i) => [...(i ? [{ t: " and ", tone: null }] : []), { t: `${q.name} ${word(q)}`, tone: "out" }]);
+  const why =
+    forMan && keys.includes(forMan)
+      ? keys.length > 1
+        ? `starts for ${last(forMan)}`
+        : "starts in his place"
+      : keys.some((q) => isNum(q.usage) && q.usage >= HIGH_USAGE)
+        ? "more usage for him"
+        : "more minutes at his spot";
   return { kind: "key_out", parts: [...parts, { t: `: ${why}`, tone: null }] };
 }
 
 /** The man he starts for: the what-if's pick, else a usual starter who is out at his position (or the first such), when he starts tonight and does not usually; null otherwise. */
 function startsForMan(p, mates, startsFor) {
-  const isOut = (q) => outFor(q, { engine: true }) || q.whatif?.out, picked = startsFor?.get(String(p.dk_id));
+  const isOut = (q) => outFor(q, { engine: true }) || q.whatif?.out,
+    picked = startsFor?.get(String(p.dk_id));
   if (picked) return mates.find((q) => String(q.dk_id) === picked) ?? null;
   if (!(p.role_tonight === "starter" && p.role_usual !== "starter")) return null;
   const starters = mates.filter((q) => isOut(q) && matters(q) && q.role_usual === "starter");
@@ -85,56 +145,104 @@ function startsForMan(p, mates, startsFor) {
 
 /** Who is out that opens his role, or null; the key teammates (keyNote) are not named again. */
 function outsNote(p, mates, startsFor, skip = []) {
-  const isOut = (q) => outFor(q, { engine: true }) || q.whatif?.out, outs = mates.filter((q) => isOut(q) && matters(q) && !skip.includes(q));
-  const picked = startsFor?.get(String(p.dk_id)), pickedMan = picked ? mates.find((q) => String(q.dk_id) === picked) ?? null : null; // a what-if start: the man he was picked to start for (visual QA 12-07, V5)
-  const startsNew = p.role_tonight === "starter" && p.role_usual !== "starter", more = isNum(p.minutes) && isNum(p.min_usual) && p.minutes - p.min_usual >= OPENED_MIN;
+  const isOut = (q) => outFor(q, { engine: true }) || q.whatif?.out,
+    outs = mates.filter((q) => isOut(q) && matters(q) && !skip.includes(q));
+  const picked = startsFor?.get(String(p.dk_id)),
+    pickedMan = picked ? (mates.find((q) => String(q.dk_id) === picked) ?? null) : null; // a what-if start: the man he was picked to start for (visual QA 12-07, V5)
+  const startsNew = p.role_tonight === "starter" && p.role_usual !== "starter",
+    more = isNum(p.minutes) && isNum(p.min_usual) && p.minutes - p.min_usual >= OPENED_MIN;
   if (!pickedMan && (!outs.length || !(startsNew || more))) return null;
-  const f = startsForMan(p, mates, startsFor), forMan = f && !skip.includes(f) ? f : null; // a key teammate he starts for is said in the lead note (keyNote), never twice
-  const others = outs.filter((q) => q !== forMan).sort((a, b) => (b.min_usual ?? 0) - (a.min_usual ?? 0)), shown = others.slice(0, 3);
+  const f = startsForMan(p, mates, startsFor),
+    forMan = f && !skip.includes(f) ? f : null; // a key teammate he starts for is said in the lead note (keyNote), never twice
+  const others = outs.filter((q) => q !== forMan).sort((a, b) => (b.min_usual ?? 0) - (a.min_usual ?? 0)),
+    shown = others.slice(0, 3);
   // one clause per fact: "Wilson out; starts for Powell (out)", never "Powell out; starts for Powell" (visual QA 12-07, V5)
-  const outPart = shown.length ? [...names(shown, "out"), { t: others.length > 3 ? ` and ${others.length - 3} more out` : " out", tone: null }] : [];
-  const forPart = forMan ? [{ t: `${outPart.length ? "; s" : "S"}tarts for `, tone: null }, { t: last(forMan), tone: isOut(forMan) ? "out" : null }, ...(isOut(forMan) ? [{ t: " (out)", tone: null }] : [])] : [];
+  const outPart = shown.length
+    ? [...names(shown, "out"), { t: others.length > 3 ? ` and ${others.length - 3} more out` : " out", tone: null }]
+    : [];
+  const forPart = forMan
+    ? [
+        { t: `${outPart.length ? "; s" : "S"}tarts for `, tone: null },
+        { t: last(forMan), tone: isOut(forMan) ? "out" : null },
+        ...(isOut(forMan) ? [{ t: " (out)", tone: null }] : []),
+      ]
+    : [];
   return outPart.length || forPart.length ? { kind: "outs", parts: [...outPart, ...forPart] } : null;
 }
 
 /** A questionable teammate whose status decides his role, or null. */
 function questionNote(p, mates, injOf) {
-  const q = mates.filter((m) => (/^q/i.test(String(injOf(String(m.dk_id)) ?? "")) || m.nba_status === "Questionable") && matters(m) && !outFor(m, { engine: true }) && (p.role_usual !== "starter" || shares(p, m))).slice(0, 2);
+  const q = mates
+    .filter(
+      (m) =>
+        (/^q/i.test(String(injOf(String(m.dk_id)) ?? "")) || m.nba_status === "Questionable") &&
+        matters(m) &&
+        !outFor(m, { engine: true }) &&
+        (p.role_usual !== "starter" || shares(p, m)),
+    )
+    .slice(0, 2);
   // quiet (Adam 11:35 AM 12-08: many Questionable men play): plain muted text, no colour, and last in the order
-  return q.length ? { kind: "q_mate", parts: [...names(q, null), { t: " questionable; his role turns on it", tone: null }] } : null;
+  return q.length
+    ? { kind: "q_mate", parts: [...names(q, null), { t: " questionable; his role turns on it", tone: null }] }
+    : null;
 }
 
 /** His own return from missed games, or his minutes limit, or null. */
 function ownNote(p) {
   if (p.ours?.mr?.words) return { kind: "limit", parts: [{ t: `Minutes limit: ${p.ours.mr.words}`, tone: null }] };
   const n = p.absence?.state === "ok" ? p.absence.games_missed : null;
-  return isNum(n) && n >= 1 ? { kind: "return", parts: [{ t: `Back after ${n} missed game${n === 1 ? "" : "s"}`, tone: null }] } : null;
+  return isNum(n) && n >= 1
+    ? { kind: "return", parts: [{ t: `Back after ${n} missed game${n === 1 ? "" : "s"}`, tone: null }] }
+    : null;
 }
 
 /** His team total, else his game's total, among the night's top, or null. */
 function totalNote(p, ctx) {
-  const tr = ctx.teamRank.get(p.team), gr = ctx.gameRank.get(p.game);
-  if (tr && tr <= topCount(ctx.teamN)) return { kind: "total", parts: [{ t: `${HIGHEST[tr - 1]} team total of the night`, tone: null }] };
-  if (gr && gr <= topCount(ctx.gameN)) return { kind: "total", parts: [{ t: `${HIGHEST[gr - 1]} game total of the night`, tone: null }] };
+  const tr = ctx.teamRank.get(p.team),
+    gr = ctx.gameRank.get(p.game);
+  if (tr && tr <= topCount(ctx.teamN))
+    return { kind: "total", parts: [{ t: `${HIGHEST[tr - 1]} team total of the night`, tone: null }] };
+  if (gr && gr <= topCount(ctx.gameN))
+    return { kind: "total", parts: [{ t: `${HIGHEST[gr - 1]} game total of the night`, tone: null }] };
   return null;
 }
 
 /** His matchup at what he does: at most one plus and one caution, the strongest of each, or []. Pure. */
 export function matchupNotes(p, ctx) {
-  const share = p.our_rate?.stat_share ?? {}, f = ctx.oppF.get(p.opponent) ?? {}, k3 = topCount(ctx.oppN), best = { plus: null, caution: null };
+  const share = p.our_rate?.stat_share ?? {},
+    f = ctx.oppF.get(p.opponent) ?? {},
+    k3 = topCount(ctx.oppN),
+    best = { plus: null, caution: null };
   for (const [k, [hi, lo, highGood]] of Object.entries(STAT_WORDS)) {
-    const s = share[k], x = f[k], r = ctx.opp[k]?.get(p.opponent);
+    const s = share[k],
+      x = f[k],
+      r = ctx.opp[k]?.get(p.opponent);
     if (!isNum(s) || s < SHARE_MIN[k] || !isNum(x) || !r || Math.abs(x - 1) < FACTOR_MIN) continue;
-    const n = ctx.opp[k].size, high = r <= k3 && x > 1, low = r > n - k3 && x < 1 && lo;
+    const n = ctx.opp[k].size,
+      high = r <= k3 && x > 1,
+      low = r > n - k3 && x < 1 && lo;
     if (!high && !low) continue;
-    const good = high ? highGood : !highGood, kind = good ? "plus" : "caution", weight = s * Math.abs(x - 1);
+    const good = high ? highGood : !highGood,
+      kind = good ? "plus" : "caution",
+      weight = s * Math.abs(x - 1);
     const words = high ? hi.replace("{r}", MOST[r - 1]) : lo.replace("{f}", FEWEST[n - r]).replace("{l}", LEAST[n - r]);
     if (!best[kind] || weight > best[kind].weight) best[kind] = { weight, words };
   }
-  const opp = p.opponent ?? "His opponent", say = (w) => `${opp} ${w} of tonight's teams`;
+  const opp = p.opponent ?? "His opponent",
+    say = (w) => `${opp} ${w} of tonight's teams`;
   // a caution colours only its marker and the word (Adam 12-07, via the lead): the clause stays plain like every note
-  return [best.plus ? { kind: "matchup", parts: [{ t: say(best.plus.words), tone: null }] } : null,
-    best.caution ? { kind: "caution", parts: [{ t: "Caution: ", tone: "caution" }, { t: say(best.caution.words), tone: null }] } : null].filter(Boolean);
+  return [
+    best.plus ? { kind: "matchup", parts: [{ t: say(best.plus.words), tone: null }] } : null,
+    best.caution
+      ? {
+          kind: "caution",
+          parts: [
+            { t: "Caution: ", tone: "caution" },
+            { t: say(best.caution.words), tone: null },
+          ],
+        }
+      : null,
+  ].filter(Boolean);
 }
 
 /**
@@ -142,6 +250,14 @@ export function matchupNotes(p, ctx) {
  * matchups, and last a Questionable teammate, quiet. [] when there is nothing the row does not already show. ctx: cashContext's; injOf(id) -> his injury word. Pure.
  */
 export function cashNotes(p, ctx, injOf = () => null) {
-  const mates = (ctx.byTeam.get(p.team) ?? []).filter((q) => q.dk_id !== p.dk_id), keys = keyMates(p, mates, injOf);
-  return [keyNote(p, keys, startsForMan(p, mates, ctx.startsFor), injOf), outsNote(p, mates, ctx.startsFor, keys), ownNote(p), totalNote(p, ctx), ...matchupNotes(p, ctx), questionNote(p, mates, injOf)].filter(Boolean);
+  const mates = (ctx.byTeam.get(p.team) ?? []).filter((q) => q.dk_id !== p.dk_id),
+    keys = keyMates(p, mates, injOf);
+  return [
+    keyNote(p, keys, startsForMan(p, mates, ctx.startsFor), injOf),
+    outsNote(p, mates, ctx.startsFor, keys),
+    ownNote(p),
+    totalNote(p, ctx),
+    ...matchupNotes(p, ctx),
+    questionNote(p, mates, injOf),
+  ].filter(Boolean);
 }

@@ -37,8 +37,12 @@ export const ALLOC_PRIOR = Object.freeze({ k: 4, rot: 1, pot: 2.5, rise: 1, ctx:
 export function benchBase(profile, id, cfg) {
   const m = profile.byId.get(id);
   if (!m) return 0;
-  const n = m.roleN.b, z = m.benched ?? 0, share = m.games / (m.games + z), prior = m.pref * share;
-  const own = n + z > 0 ? (n * m.roleMean.b) / (n + z) : prior, w = n + z + cfg.k;
+  const n = m.roleN.b,
+    z = m.benched ?? 0,
+    share = m.games / (m.games + z),
+    prior = m.pref * share;
+  const own = n + z > 0 ? (n * m.roleMean.b) / (n + z) : prior,
+    w = n + z + cfg.k;
   return w > 0 ? ((n + z) * own + cfg.k * prior) / w : prior; // w is 0 only with no games and k 0 (code review 11-27, item 5): never 0 / 0
 }
 
@@ -67,11 +71,16 @@ export function contextShift(profile, id, team, { pos, overlap }, cfg) {
  * (minutes-rules.js fitTeam) both call it. Pure; tests/minutes_alloc.test.mjs.
  */
 export function benchFirst(items, capOf, total, firm) {
-  const held = items.filter((x) => x.min > 0).map((x) => ({ id: x.id, v: Math.min(x.min, capOf(x)), firm: Boolean(firm(x)) }));
-  const sum = held.reduce((s, x) => s + x.v, 0), excess = sum - total;
+  const held = items
+    .filter((x) => x.min > 0)
+    .map((x) => ({ id: x.id, v: Math.min(x.min, capOf(x)), firm: Boolean(firm(x)) }));
+  const sum = held.reduce((s, x) => s + x.v, 0),
+    excess = sum - total;
   if (!(excess > 1e-9)) return null;
-  const bSum = held.filter((x) => !x.firm).reduce((s, x) => s + x.v, 0), sSum = sum - bSum;
-  const bCut = bSum > 0 ? Math.min(1, excess / bSum) : 0, sCut = excess > bSum && sSum > 0 ? (excess - bSum) / sSum : 0;
+  const bSum = held.filter((x) => !x.firm).reduce((s, x) => s + x.v, 0),
+    sSum = sum - bSum;
+  const bCut = bSum > 0 ? Math.min(1, excess / bSum) : 0,
+    sCut = excess > bSum && sSum > 0 ? (excess - bSum) / sSum : 0;
   return new Map(held.map((x) => [x.id, x.v * (1 - (x.firm ? sCut : bCut))]));
 }
 
@@ -85,7 +94,10 @@ export function fitTo(items, capOf, total = TEAM, firm = null) {
     const left = total - [...fixed.values()].reduce((s, x) => s + x, 0);
     const tot = free.reduce((s, x) => s + x.min, 0);
     const over = free.filter((x) => (x.min / tot) * left > capOf(x));
-    if (!over.length) { for (const x of free) fixed.set(x.id, (x.min / tot) * left); break; }
+    if (!over.length) {
+      for (const x of free) fixed.set(x.id, (x.min / tot) * left);
+      break;
+    }
     for (const x of over) fixed.set(x.id, capOf(x));
     free = free.filter((x) => !over.includes(x));
   }
@@ -97,11 +109,14 @@ export function fitTo(items, capOf, total = TEAM, firm = null) {
  * five: tonight's five (always in the rotation). A profile without the team curve (an old saved one) gets the plain fit to 240 and no deep bench. Pure.
  */
 export function allocate(items, profile, cfg, five, capOf, ctx = null, firm = null) {
-  if (!Array.isArray(profile.curve)) return { fit: fitTo(items, capOf, TEAM, firm), deep: new Set(), size: items.length, pot: 0, rose: new Map() };
-  const { rot, rose } = rotationOf(items, five, rotationSize(items, profile, cfg, five), ctx), inRot = new Set(rot.map((x) => x.id));
+  if (!Array.isArray(profile.curve))
+    return { fit: fitTo(items, capOf, TEAM, firm), deep: new Set(), size: items.length, pot: 0, rose: new Map() };
+  const { rot, rose } = rotationOf(items, five, rotationSize(items, profile, cfg, five), ctx),
+    inRot = new Set(rot.map((x) => x.id));
   // the pot holds the deep men's whole figures (tried 11-27: keeping what reaches a deep man from tonight's Out men whole, outside the pot, was 4.507 / 203 to 4.511 / 204 on the first 12 nights)
   // the pot is the curve's slots past tonight's rotation as built (rot.length: the five and the usual men can pass `size` when a deep man starts), never past `size` (code review 11-27, item 2)
-  const deep = items.filter((x) => !inRot.has(x.id)), want = deep.reduce((s, x) => s + x.min, 0);
+  const deep = items.filter((x) => !inRot.has(x.id)),
+    want = deep.reduce((s, x) => s + x.min, 0);
   const pot = cfg.pot * profile.curve.slice(rot.length, rot.length + deep.length).reduce((s, x) => s + (x || 0), 0);
   const scale = want > pot && want > 0 ? pot / want : 1;
   const fit = new Map(deep.map((x) => [x.id, Math.min(capOf(x), x.min * scale)]));
@@ -110,7 +125,8 @@ export function allocate(items, profile, cfg, five, capOf, ctx = null, firm = nu
   return { fit, deep: new Set(deep.map((x) => x.id)), size: rot.length, pot: Math.min(pot, want), rose };
 }
 
-const rotationSize = (items, profile, cfg, five) => Math.max(items.filter((x) => five.has(x.id)).length, Math.min(items.length, Math.round(profile.depth + cfg.rot)));
+const rotationSize = (items, profile, cfg, five) =>
+  Math.max(items.filter((x) => five.has(x.id)).length, Math.min(items.length, Math.round(profile.depth + cfg.rot)));
 
 /**
  * R22, who takes an Out man's minutes (Adam 4:20 PM 12-04): the ids of tonight's rotation as step 3 builds it (rotationOf), read on the men's own figures before any Out man's minutes reach them,
@@ -130,14 +146,32 @@ const byMin = (xs) => [...xs].sort((a, b) => b.min - a.min || (a.id < b.id ? -1 
  */
 function rotationOf(items, five, size, ctx) {
   const rose = new Map();
-  if (!ctx) return { rot: [...byMin(items.filter((x) => five.has(x.id))), ...byMin(items.filter((x) => !five.has(x.id)))].slice(0, size), rose };
-  const all = [...items.map((x) => ({ id: x.id, min: x.own ?? x.min })), ...ctx.outs.map((o) => ({ id: o.id, min: o.own, out: true }))];
-  const usual = byMin(all).slice(0, size), usualIds = new Set(usual.map((x) => x.id));
-  const rot = byMin(items.filter((x) => five.has(x.id) || usualIds.has(x.id))), inRot = new Set(rot.map((x) => x.id));
+  if (!ctx)
+    return {
+      rot: [...byMin(items.filter((x) => five.has(x.id))), ...byMin(items.filter((x) => !five.has(x.id)))].slice(
+        0,
+        size,
+      ),
+      rose,
+    };
+  const all = [
+    ...items.map((x) => ({ id: x.id, min: x.own ?? x.min })),
+    ...ctx.outs.map((o) => ({ id: o.id, min: o.own, out: true })),
+  ];
+  const usual = byMin(all).slice(0, size),
+    usualIds = new Set(usual.map((x) => x.id));
+  const rot = byMin(items.filter((x) => five.has(x.id) || usualIds.has(x.id))),
+    inRot = new Set(rot.map((x) => x.id));
   for (const u of usual.filter((x) => x.out)) {
     if (rot.length >= size) break;
-    const pick = byMin(items.filter((x) => !inRot.has(x.id) && ctx.overlap(ctx.pos.get(u.id), ctx.pos.get(x.id)) >= 0.5))[0];
-    if (pick) { rot.push(pick); inRot.add(pick.id); rose.set(pick.id, u.id); }
+    const pick = byMin(
+      items.filter((x) => !inRot.has(x.id) && ctx.overlap(ctx.pos.get(u.id), ctx.pos.get(x.id)) >= 0.5),
+    )[0];
+    if (pick) {
+      rot.push(pick);
+      inRot.add(pick.id);
+      rose.set(pick.id, u.id);
+    }
   }
   return { rot, rose };
 }

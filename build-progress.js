@@ -7,7 +7,8 @@ import { esc } from "./board-util.js";
 export const FIRST_POLL_MS = 1000;
 export const POLL_MS = 500;
 
-const stopButton = (stopping) => `<button class="ol stop" data-op="stop" title="Keep the lineups built so far and stop this build"${stopping ? " disabled" : ""}>Stop</button>`;
+const stopButton = (stopping) =>
+  `<button class="ol stop" data-op="stop" title="Keep the lineups built so far and stop this build"${stopping ? " disabled" : ""}>Stop</button>`;
 const route = (name, what) => `/api/slate/${encodeURIComponent(name)}/optimize/${what}`;
 /** A build's body with the page's what-if layer (Adam 2:10 PM 12-07; server/slate/whatif-temp.js re-works it and the build says so): the body as it is when no what-if is on. Pure. */
 export const withWhatif = (body, list) => (Array.isArray(list) && list.length ? { ...body, whatif: list } : body);
@@ -40,27 +41,46 @@ export const HOLD_POLL_MS = 250;
  * table loading); { state: "error", teams, why } when it failed with his teams still to go. A state with no team of his pending is "ok". Pure.
  */
 export function sendHold(sync) {
-  const s = sync ?? { state: "ok" }, teams = Array.isArray(s.pending) ? [...s.pending] : [];
+  const s = sync ?? { state: "ok" },
+    teams = Array.isArray(s.pending) ? [...s.pending] : [];
   if (!teams.length) return { state: "ok" };
   const why = String(s.msg ?? "").replace(/^Your last change has not reached the board: /, "");
-  if (s.state === "sending" || s.state === "waiting") return { state: "wait", teams, why: why || (s.state === "sending" ? "the send is still under way" : "the send is waiting") };
+  if (s.state === "sending" || s.state === "waiting")
+    return {
+      state: "wait",
+      teams,
+      why: why || (s.state === "sending" ? "the send is still under way" : "the send is waiting"),
+    };
   if (s.state === "error") return { state: "error", teams, why: why || "the send failed" };
   return { state: "ok" };
 }
 /** The question a build asks before it goes without his change (Cancel is the default). Pure. */
-export const holdQuestion = (h) => `Your change on ${h.teams.join(", ")} has not reached the board (${h.why}). Build without it?`;
+export const holdQuestion = (h) =>
+  `Your change on ${h.teams.join(", ")} has not reached the board (${h.why}). Build without it?`;
 
 /** Whether `p` settles within `ms`; the timer is cleared either way. */
 function within(p, ms, timers) {
   return new Promise((resolve) => {
     const t = timers.setTimeout(() => resolve(false), Math.max(0, ms));
-    Promise.resolve(p).then(() => { timers.clearTimeout(t); resolve(true); }, () => { timers.clearTimeout(t); resolve(true); });
+    Promise.resolve(p).then(
+      () => {
+        timers.clearTimeout(t);
+        resolve(true);
+      },
+      () => {
+        timers.clearTimeout(t);
+        resolve(true);
+      },
+    );
   });
 }
 /** Until settled() stops changing: a save clicked while an earlier one is out adds a new link. */
 async function untilSettled(settled) {
   let q;
-  do { q = settled(); await q; } while (q !== settled());
+  do {
+    q = settled();
+    await q;
+  } while (q !== settled());
 }
 /**
  * The wait before a build or a re-optimize: his saves and typed numbers land, then the console's send is looked at (sendHold), all within `cap`.
@@ -68,16 +88,32 @@ async function untilSettled(settled) {
  * onWait(on) (the button's words), cap, pollMs, timers, now }. Resolves null when the build may go; { refuse } (the words) when a save has not landed
  * within the cap: nothing is built; { ask, words } when his change has not reached the board (the send failed, or still waits at the cap): the caller asks.
  */
-export async function waitToBuild({ settled, open = () => [], hold = () => ({ state: "ok" }), onWait = () => {}, cap = WAIT_CAP_MS, pollMs = HOLD_POLL_MS, timers = globalThis, now = () => Date.now() }) {
+export async function waitToBuild({
+  settled,
+  open = () => [],
+  hold = () => ({ state: "ok" }),
+  onWait = () => {},
+  cap = WAIT_CAP_MS,
+  pollMs = HOLD_POLL_MS,
+  timers = globalThis,
+  now = () => Date.now(),
+}) {
   const until = now() + cap;
   let shown = false;
-  const say = (on) => { if (on !== shown) { shown = on; onWait(on); } };
+  const say = (on) => {
+    if (on !== shown) {
+      shown = on;
+      onWait(on);
+    }
+  };
   const showT = timers.setTimeout(() => say(true), WAIT_SHOW_MS);
   try {
     for (;;) {
       if (!(await within(untilSettled(settled), until - now(), timers))) {
         const names = open();
-        return { refuse: `Nothing was built: ${names.length ? names.join(", ") : "a save"} had not landed after ${Math.round(cap / 1000)} seconds. Build again once the page shows it saved.` };
+        return {
+          refuse: `Nothing was built: ${names.length ? names.join(", ") : "a save"} had not landed after ${Math.round(cap / 1000)} seconds. Build again once the page shows it saved.`,
+        };
       }
       const h = hold();
       if (h.state === "ok") return null;
@@ -85,7 +121,10 @@ export async function waitToBuild({ settled, open = () => [], hold = () => ({ st
       say(true); // a send that waits: the button keeps saying so, and the state is looked at again
       await new Promise((r) => timers.setTimeout(r, Math.min(pollMs, Math.max(0, until - now()))));
     }
-  } finally { timers.clearTimeout(showT); say(false); }
+  } finally {
+    timers.clearTimeout(showT);
+    say(false);
+  }
 }
 
 /**
@@ -93,26 +132,47 @@ export async function waitToBuild({ settled, open = () => [], hold = () => ({ st
  * a link; open() names the parts whose newest promise has not settled, so a wait that runs out says what has not landed.
  */
 export function createWaitParts(parts) {
-  const done = new WeakSet(), seen = new WeakSet();
-  let of = [], all = Promise.resolve();
-  const watch = (q) => { if (q && typeof q.then === "function" && !seen.has(q)) { seen.add(q); q.then(() => done.add(q), () => done.add(q)); } return q; };
+  const done = new WeakSet(),
+    seen = new WeakSet();
+  let of = [],
+    all = Promise.resolve();
+  const watch = (q) => {
+    if (q && typeof q.then === "function" && !seen.has(q)) {
+      seen.add(q);
+      q.then(
+        () => done.add(q),
+        () => done.add(q),
+      );
+    }
+    return q;
+  };
   return {
     settled() {
       const qs = parts.map(([, f]) => watch(f()));
-      if (qs.length !== of.length || qs.some((q, i) => q !== of[i])) { of = qs; all = Promise.all(qs); }
+      if (qs.length !== of.length || qs.some((q, i) => q !== of[i])) {
+        of = qs;
+        all = Promise.all(qs);
+      }
       return all;
     },
-    open: () => parts.filter((_, i) => of[i] && typeof of[i].then === "function" && !done.has(of[i])).map(([name]) => name),
+    open: () =>
+      parts.filter((_, i) => of[i] && typeof of[i].then === "function" && !done.has(of[i])).map(([name]) => name),
   };
 }
 
 /** The short line beside Stop: the count while the build runs (D15), or the refused-stop line (D18, an error). */
 export function buildMessage(b) {
   if (b?.stopError) return { text: STOP_ERROR, err: true };
-  return { text: b?.of != null ? `Finding the best lineups (${b.done} of ${b.of})` : "Finding the best lineups", err: false };
+  return {
+    text: b?.of != null ? `Finding the best lineups (${b.done} of ${b.of})` : "Finding the best lineups",
+    err: false,
+  };
 }
 const STOP_ERROR = "Could not reach the server to stop. The build is still running.";
-const msgHtml = (b) => { const m = buildMessage(b); return `<span class="gomsg${m.err ? " err" : ""}">${esc(m.text)}</span>`; };
+const msgHtml = (b) => {
+  const m = buildMessage(b);
+  return `<span class="gomsg${m.err ? " err" : ""}">${esc(m.text)}</span>`;
+};
 
 /** The Build button, plus Stop and the message once a poll has seen the build running. */
 export function buildButtonsHtml(P, bolt, label) {
@@ -126,27 +186,52 @@ function paint(X, b) {
   if (X.P.build !== b) return;
   const label = X.el.querySelector(".golabel");
   if (label) label.textContent = buildLabel(b);
-  const row = X.el.querySelector(".gorun"), stop = X.el.querySelector('[data-op="stop"]'), msg = X.el.querySelector(".gomsg");
-  if (stop) stop.disabled = b.stopping; // Stop stays in place while stopping, so nothing moves under the cursor
+  const row = X.el.querySelector(".gorun"),
+    stop = X.el.querySelector('[data-op="stop"]'),
+    msg = X.el.querySelector(".gomsg");
+  if (stop)
+    stop.disabled = b.stopping; // Stop stays in place while stopping, so nothing moves under the cursor
   else if (b.shown) row?.insertAdjacentHTML("beforeend", stopButton(b.stopping) + msgHtml(b));
-  if (stop && msg && b.shown) { const m = buildMessage(b); msg.textContent = m.text; msg.className = `gomsg${m.err ? " err" : ""}`; }
+  if (stop && msg && b.shown) {
+    const m = buildMessage(b);
+    msg.textContent = m.text;
+    msg.className = `gomsg${m.err ? " err" : ""}`;
+  }
   // The Lineups tab's own build line (lineups-tab.js) is painted the same way: the count, and Stop once the build is seen running.
   const tab = X.lel?.querySelector?.(".lt-build");
   if (!tab || !b.shown) return;
-  const tm = tab.querySelector(".gomsg"), ts = tab.querySelector('[data-op="stop"]'), m = buildMessage(b);
-  if (tm) { tm.textContent = m.text; tm.className = `gomsg${m.err ? " err" : ""}`; }
-  if (ts) ts.disabled = b.stopping; else tab.insertAdjacentHTML("beforeend", stopButton(b.stopping));
+  const tm = tab.querySelector(".gomsg"),
+    ts = tab.querySelector('[data-op="stop"]'),
+    m = buildMessage(b);
+  if (tm) {
+    tm.textContent = m.text;
+    tm.className = `gomsg${m.err ? " err" : ""}`;
+  }
+  if (ts) ts.disabled = b.stopping;
+  else tab.insertAdjacentHTML("beforeend", stopButton(b.stopping));
 }
 
 /** Starts polling for the build just begun on this slate; returns its watch, which endWatch ends. */
 export function watchBuild(X) {
-  const b = { name: X.ctx().name, done: 0, of: null, shown: false, stopping: false, ended: false, timer: null, request: new AbortController() };
+  const b = {
+    name: X.ctx().name,
+    done: 0,
+    of: null,
+    shown: false,
+    stopping: false,
+    ended: false,
+    timer: null,
+    request: new AbortController(),
+  };
   X.P.build = b;
   const tick = async () => {
     try {
       const g = await X.api(route(b.name, "progress"));
       if (b.ended) return;
-      if (g.running) { Object.assign(b, { done: g.done, of: g.of, shown: true }); paint(X, b); }
+      if (g.running) {
+        Object.assign(b, { done: g.done, of: g.of, shown: true });
+        paint(X, b);
+      }
     } catch (e) {
       console.warn("Could not read the build's progress:", e.message); // the count stays as it was; the next poll tries again
     }
@@ -163,7 +248,8 @@ export function endWatch(X, b) {
   if (X.P.build === b) X.P.build = null;
 }
 
-const askStop = (X, name) => X.api(route(name, "stop"), { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+const askStop = (X, name) =>
+  X.api(route(name, "stop"), { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
 
 /** The Stop button: the build's own request brings the lineups back and ends the watch. */
 export async function stopBuild(X) {

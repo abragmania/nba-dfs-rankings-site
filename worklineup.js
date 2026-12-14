@@ -25,7 +25,10 @@ export const workKey = (slots) => JSON.stringify([...handIds(slots)].sort());
 /** The locked men who are not hand-picked and are on the slate: they fill open slots in the view and in every build. */
 export function lockOthers(slots, byId, lockedIds) {
   const hand = new Set(handIds(slots));
-  return (lockedIds ?? []).filter((id) => !hand.has(id)).map((id) => byId.get(id)).filter(Boolean);
+  return (lockedIds ?? [])
+    .filter((id) => !hand.has(id))
+    .map((id) => byId.get(id))
+    .filter(Boolean);
 }
 
 /**
@@ -35,14 +38,15 @@ export function lockOthers(slots, byId, lockedIds) {
  * out, everyone is placed again with no slot held (a hand-picked man's slot is not binding); `heldOnly` skips that second try.
  */
 export function seatWork(slots, byId, lockedIds, { heldOnly = false } = {}) {
-  const hand = slots.map((id) => (id == null ? null : byId.get(id) ?? null));
+  const hand = slots.map((id) => (id == null ? null : (byId.get(id) ?? null)));
   const others = lockOthers(slots, byId, lockedIds);
   const pinned = Object.fromEntries(hand.map((p, i) => (p ? [p.dk_id, SLOTS[i]] : null)).filter(Boolean));
   let placed = assign([...hand.filter(Boolean), ...others], { pinned });
   // The slots are not binding: when the held placement leaves a locked man out, everyone is placed again with none held.
   const free = placed.ok || heldOnly ? null : assign([...hand.filter(Boolean), ...others]);
   if (free?.ok) placed = free;
-  const men = new Array(N).fill(undefined), kind = new Array(N).fill(null);
+  const men = new Array(N).fill(undefined),
+    kind = new Array(N).fill(null);
   placed.slots.forEach((p, i) => {
     if (!p) return;
     men[i] = p;
@@ -71,20 +75,28 @@ export function placeMan(slots, p, { byId, lockedIds = [], excludedIds = [] }) {
   if (slots.includes(p.dk_id)) return { ok: true, slots: [...slots], reseated: false };
   const refused = pickRefusal(p, { lockedIds, excludedIds });
   if (refused) return { ok: false, msg: refused };
-  const hand = handIds(slots).map((id) => byId.get(id)).filter(Boolean);
+  const hand = handIds(slots)
+    .map((id) => byId.get(id))
+    .filter(Boolean);
   const others = lockOthers(slots, byId, lockedIds);
   const taken = hand.length + others.length;
   if (taken >= N) return { ok: false, msg: `The lineup is full; click a slot to empty it before adding ${p.name}.` };
   const all = assign([...hand, p, ...others]);
-  if (!all.ok) return { ok: false, msg: `No slot for ${p.name} (${posText(p)}): the open slots do not take his position.` };
+  if (!all.ok)
+    return { ok: false, msg: `No slot for ${p.name} (${posText(p)}): the open slots do not take his position.` };
   const salary = [...hand, ...others].reduce((t, m) => t + (Number.isInteger(m.salary) ? m.salary : 0), 0) + p.salary;
-  if (salary > SALARY_CAP) return { ok: false, msg: `${p.name} (${money(p.salary)}) would take the lineup to ${money(salary)}, over the ${money(SALARY_CAP)} cap.` };
+  if (salary > SALARY_CAP)
+    return {
+      ok: false,
+      msg: `${p.name} (${money(p.salary)}) would take the lineup to ${money(salary)}, over the ${money(SALARY_CAP)} cap.`,
+    };
   const mask = slotMask(p);
   for (let i = 0; i < N; i++) {
     if (slots[i] != null || !(mask & (1 << i))) continue;
     const next = [...slots];
     next[i] = p.dk_id;
-    if (!seatWork(next, byId, lockedIds, { heldOnly: true }).unplaced.length) return { ok: true, slots: next, reseated: false };
+    if (!seatWork(next, byId, lockedIds, { heldOnly: true }).unplaced.length)
+      return { ok: true, slots: next, reseated: false };
   }
   return reseat(slots, p, others, byId);
 }
@@ -95,13 +107,21 @@ export function placeMan(slots, p, { byId, lockedIds = [], excludedIds = [] }) {
  * a full placement whenever one exists, which placeMan has checked with assign.
  */
 function reseat(slots, p, others, byId) {
-  const list = [], owner = new Array(N).fill(-1);
-  slots.forEach((id, i) => { const m = id == null ? null : byId.get(id); if (m) { owner[i] = list.length; list.push(m); } });
+  const list = [],
+    owner = new Array(N).fill(-1);
+  slots.forEach((id, i) => {
+    const m = id == null ? null : byId.get(id);
+    if (m) {
+      owner[i] = list.length;
+      list.push(m);
+    }
+  });
   const nHand = list.length + 1;
   list.push(p, ...others);
   const masks = list.map(slotMask);
   for (let k = nHand - 1; k < list.length; k++) {
-    if (!augment(masks, owner, k)) return { ok: false, msg: `No slot for ${p.name} (${posText(p)}): the open slots do not take his position.` };
+    if (!augment(masks, owner, k))
+      return { ok: false, msg: `No slot for ${p.name} (${posText(p)}): the open slots do not take his position.` };
   }
   return { ok: true, slots: owner.map((k) => (k >= 0 && k < nHand ? list[k].dk_id : null)), reseated: true };
 }

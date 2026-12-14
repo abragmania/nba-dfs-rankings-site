@@ -1,0 +1,246 @@
+// The optimizer panel's click, input, slate-change and late-swap handlers with the low-rule helpers, moved out of panel.js.
+import { enterLateSwap, lsInput, refresh, runClock, lsClick } from "./lateswap-panel.js";
+import { readRaw, pinRaw, saveRaw, addLowRule, readOverridesByMode } from "./settings-panel.js";
+import { savedClick, readSaved, retrySaved, loadSavedNames, savedNameInput } from "./saved-panel.js";
+import { slotClick, readWork, retryWork, freshWork, clearLineup } from "./work-panel.js";
+import { readLimitsByMode, perModeLimits } from "./row-limits.js";
+import { nextExposureSort } from "./lineups-list.js";
+import { tabClick, readSpotsFor, retrySpots, readBuildsFor, retryBuilds } from "./lineups-panel.js";
+import { freshLt } from "./lineups-tab.js";
+import { stopBuild, abandonBuild } from "./build-progress.js";
+import {
+  N,
+  MODES,
+  lateSwapStartMen,
+  render,
+  own,
+  markBad,
+  build,
+  download,
+  LX_KEY,
+  addOverride,
+  removeOverride,
+} from "./panel.js";
+
+export function onClick(X, e) {
+  if (!X.P.ls) retryWork(X, own); // any panel click retries a working-lineup read that has not succeeded (work-panel.js)
+  retrySaved(X, own); // and a saved-list read that failed
+  retrySpots(X, own); // and a spots read that failed
+  retryBuilds(X, own); // and a read of the recently generated builds
+  const t = e.target.closest("[data-op]");
+  if (!t || t.disabled) return;
+  const nm = e.target.closest("[data-dk-id],[data-out-name]");
+  if (nm && nm !== t && t.contains?.(nm)) return; // a man's name inside a row or card opens his card (board.js) and never fires the row's own action
+  const { P } = X,
+    d = t.dataset,
+    res = P.results[P.mode];
+  const set = (patch) => {
+    Object.assign(P, patch);
+    render(X);
+  };
+  // Late swap mode: its own switcher, unpin, save and load (lateswap-panel.js); build, CSV and the settings are shared below.
+  if (P.ls && lsClick(X, d, own)) return;
+  if (savedClick(X, d, own)) return; // save, load and delete (saved-panel.js)
+  if (tabClick(X, d, own)) return; // the Lineups tab's own clicks (lineups-panel.js)
+  switch (d.op) {
+    case "setopen":
+      return set({ setOpen: !P.setOpen });
+    // The newest build per mode (recent-builds.js); the board's mode picks which build and saved lineups the Lineups tab lists, and which working lineup shows (work-panel.js perModeWork, Adam 11-14/11-20: Cash and GPP keep separate lineups).
+    case "mode":
+      if (P.running) return X.toast("A build is running; switch Cash or GPP after it finishes.");
+      set({ mode: d.m, showSkipped: false, swap: null });
+      return X.onWork(); // off during a build, as the late swap switch is (review 11-20, money)
+    case "build":
+      return build(X);
+    case "stop":
+      return stopBuild(X);
+    case "clearwork":
+      return clearLineup(X, own);
+    // A filled slot empties on a click; its lock button (board.js) is a control of its own.
+    case "wslot":
+      if (!e.target.closest("button, select, input")) slotClick(X, +d.i, own);
+      return;
+    // A card's own Save, Discard and Late swap are on the Lineups tab (lineups-panel.js tabClick).
+    case "expsort":
+      set({ expSort: nextExposureSort(P.expSort, d.key) });
+      return X.onMemory();
+    case "exppos":
+      set({ expPos: d.pos });
+      return X.onMemory();
+    // Phone and iPad Lineups: Lineups or Exposure on show, kept per browser (Adam 6:15 PM 12-05, G96 look only).
+    case "lxview":
+      X.tryStore(() => localStorage.setItem(LX_KEY, d.v === "exposure" ? "exposure" : "lineups"));
+      return set({ lx: d.v === "exposure" ? "exposure" : "lineups" });
+    // Kept on the Build's own result, so each mode has its own and a new Build starts with every card on show.
+    case "skipped":
+      return set({ showSkipped: !P.showSkipped });
+    case "csv":
+      return download(X);
+    // One small form open at a time (team override or ownership rule), so each form's message has one place to go.
+    case "ovopen":
+      return set({ ovOpen: true, ovMsg: null, ovForm: {}, lrOpen: false, lrMsg: null, lrForm: {} });
+    case "ovcancel":
+      return set({ ovOpen: false, ovMsg: null, ovForm: {}, lrOpen: false, lrMsg: null, lrForm: {} });
+    case "ovadd":
+      return addOverride(X);
+    case "ovdel":
+      return removeOverride(X, d.team, d.b);
+    case "lropen":
+      return set({ lrOpen: true, lrMsg: null, lrForm: {}, ovOpen: false, ovMsg: null, ovForm: {} });
+    case "lradd":
+      return addLowRuleFromForm(X);
+    case "lrdir":
+      P.lrForm = { ...P.lrForm, dir: d.v };
+      return render(X); // the form's at least / at most toggle
+    case "lrside":
+      P.lrForm = { ...P.lrForm, side: d.v };
+      return render(X); // and its under / over toggle
+    case "lrdel":
+      return setLowRules(
+        X,
+        P.raw.GPP.lowRules.filter((_, i) => i !== +d.i),
+      );
+    case "varsw":
+      P.raw.GPP.varOn = d.v;
+      saveRaw(X.tryStore, "GPP", P.raw.GPP, X.ctx().name);
+      return render(X);
+  }
+}
+
+function setLowRules(X, rules) {
+  X.P.raw.GPP.lowRules = rules;
+  saveRaw(X.tryStore, "GPP", X.P.raw.GPP, X.ctx().name);
+  render(X);
+}
+
+function addLowRuleFromForm(X) {
+  const { P, el } = X;
+  const val = (k) => el.querySelector(`[data-lr="${k}"]`).value;
+  const out = addLowRule(
+    P.raw.GPP.lowRules,
+    val("count"),
+    val("pct"),
+    P.lrForm?.dir ?? "min",
+    P.lrForm?.side ?? "under",
+  );
+  if (out.msg) {
+    P.lrMsg = out.msg;
+    const m = el.querySelector(".ovmsg");
+    if (m) m.textContent = out.msg;
+    return;
+  }
+  P.lrOpen = false;
+  P.lrMsg = null;
+  P.lrForm = {};
+  setLowRules(X, out.rules);
+}
+
+export function onInput(X, e) {
+  if (savedNameInput(X, e.target) || lsInput(X, e.target)) return; // lsInput: Late Optimize's own Lineups box
+  const { ov, lr } = e.target.dataset ?? {};
+  if (ov) {
+    X.P.ovForm = { ...X.P.ovForm, [ov]: e.target.value };
+    return;
+  }
+  if (lr) {
+    X.P.lrForm = { ...X.P.lrForm, [lr]: e.target.value };
+    return;
+  }
+  const f = e.target.dataset?.f;
+  if (!f) return;
+  const { P } = X;
+  P.raw[P.mode][f] = e.target.value;
+  saveRaw(X.tryStore, P.mode, P.raw[P.mode], X.ctx().name); // a per-viewer convenience (see saveOverrides)
+  markBad(X);
+}
+
+/** A new slate: nothing built, its own settings and team overrides (standard A9), its saved lineups read from the server. Late
+ *  swap mode stays on, with every slot of the new slate open. `view`: what the page remembers for this slate (view-memory.js). */
+export function setSlate(X, name, view = null) {
+  abandonBuild(X);
+  if (X.P.ls) {
+    X.P.ls = { ...X.P.ls, slots: new Array(N).fill(null), userPins: [], res: null, msg: null };
+    refresh(X);
+  }
+  if (view) Object.assign(X.P, { mode: view.mode ?? X.P.mode, expSort: view.expSort, expPos: view.expPos });
+  const ovRead = readOverridesByMode(X.tryStore, name),
+    limRead = readLimitsByMode(X.tryStore, name),
+    rawBad = MODES.filter((m) => readRaw(X.tryStore, m, name).unreadable);
+  perModeLimits(X.P, limRead.byMode, limRead.bad, limRead.damaged); // P.limits: the Min % and Max % of the mode in force; Cash and GPP each keep their own (Adam 1:22 PM 11-20)
+  X.P.rulesDropped = readRaw(X.tryStore, "GPP", name).rulesDropped; // saved ownership rules that could not be used: said under the Ownership line
+  Object.assign(X.P, {
+    raw: Object.fromEntries(MODES.map((m) => [m, pinRaw(X.tryStore, m, name)])),
+    svNames: loadSavedNames(X.tryStore, name),
+    svEdit: null,
+    ovByMode: ovRead.byMode,
+    ovBad: ovRead.bad,
+    rawBad,
+    results: {},
+    swap: null,
+    lt: freshLt(),
+    spots: {},
+    spotsReady: false,
+    spotsError: null,
+    spotsReading: null,
+    spotQueue: null,
+    spotPending: 0,
+    spotGen: (X.P.spotGen ?? 0) + 1,
+    spotMenu: null,
+    spotWarn: null,
+    spotMove: null,
+    spotUndo: null,
+    orderWarn: null,
+    builds: [],
+    buildsReady: false,
+    buildsError: null,
+    buildsReading: null,
+    buildQueue: null,
+    buildGen: (X.P.buildGen ?? 0) + 1,
+    cmp: null,
+    loaded: null,
+    saved: [],
+    savedPick: new Set(),
+    savedError: null,
+    savedReady: false,
+    savedReading: null,
+    running: false,
+    showSkipped: false,
+    ovOpen: false,
+    ovMsg: null,
+    lrOpen: false,
+    lrMsg: null,
+    ...freshWork(),
+  });
+  render(X);
+  readSaved(X, name, own);
+  readSpotsFor(X, name, own); // the slate's spots (lineups-panel.js)
+  readBuildsFor(X, name, own); // and its recently generated builds
+  readWork(X, name, own); // the slate's saved working lineup (work-panel.js)
+}
+
+/** Late swap switch: on reads now from the server and starts from the lineup on show; off drops the mode's state. */
+export async function toggleLateSwap(X, idx = null, from = null) {
+  // Not while a build runs: switching off and on would declare a new entry that the old build's result could overwrite.
+  if (X.P.running) {
+    X.toast("A build is running; switch late swap after it finishes.");
+    return;
+  }
+  X.P.swap = null; // Late swap has its own lineup block; an open swap would come back stale
+  if (X.P.ls) X.P.ls = null;
+  else {
+    const men = from ?? lateSwapStartMen(X.P, X.ctx(), idx);
+    try {
+      await enterLateSwap(X, men ?? null);
+    } catch (e) {
+      X.toast(`Late swap needs the server's time and could not read it: ${e.message}`, "err");
+    }
+  }
+  // The clock keeps the mode current (started rows dim, frozen slots appear) without a click; runClock stops when it is off.
+  runClock(X, () => {
+    render(X);
+    X.onLateSwap();
+  });
+  render(X);
+  X.onLateSwap();
+  if (X.P.ls && (idx != null || from)) X.onView("list"); // late swap from a card: its lineup block is on the player list tab
+}

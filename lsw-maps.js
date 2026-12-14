@@ -25,11 +25,13 @@ export function contestGroups(M) {
 export const screenOrder = (M) => contestGroups(M).flatMap((g) => g.entries.map((e) => e.entryId));
 
 /** The rows with no spot, in drawn order: what "Select empty rows" selects. */
-export const emptyRowIds = (M) => contestGroups(M).flatMap((g) => g.entries.filter((e) => e.noSpot).map((e) => e.entryId));
+export const emptyRowIds = (M) =>
+  contestGroups(M).flatMap((g) => g.entries.filter((e) => e.noSpot).map((e) => e.entryId));
 
 /** The ids from `from` to `to` inclusive, in row order, whichever is first; just `to` when `from` is not a row (shift-click). */
 export function rangeBetween(rowIds, from, to) {
-  const a = rowIds.indexOf(from), b = rowIds.indexOf(to);
+  const a = rowIds.indexOf(from),
+    b = rowIds.indexOf(to);
   if (b < 0) return [];
   if (a < 0) return [to];
   return rowIds.slice(Math.min(a, b), Math.max(a, b) + 1);
@@ -49,16 +51,30 @@ export function numberInOrder(rowIds, spotNames, start) {
 
 /** The one-line status of each tab, { text, bad }: red when something is empty. */
 export function tabStatus(M) {
-  const nEnt = M.entries.filter((e) => !e.noSpot).length, nSpot = M.spots.filter((s) => !s.blank).length, nUp = M.spots.filter((s) => !s.blank && s.source?.kind === "upload").length;
+  const nEnt = M.entries.filter((e) => !e.noSpot).length,
+    nSpot = M.spots.filter((s) => !s.blank).length,
+    nUp = M.spots.filter((s) => !s.blank && s.source?.kind === "upload").length;
   const chg = M.exports.changed;
   return {
     entries: { text: `${nEnt} of ${M.entries.length} entries have a spot`, bad: nEnt < M.entries.length },
-    lineups: { text: nUp ? `${nSpot - nUp} of ${M.spots.length} spots have a lineup from the Lineups tab; ${nUp} still hold the uploaded DraftKings lineup` : `${nSpot} of ${M.spots.length} spots have a lineup`, bad: nSpot < M.spots.length },
-    swap: { text: chg.changed.length || chg.heldBack.length ? `${chg.changed.length} changed${chg.heldBack.length ? `, ${chg.heldBack.length} left out` : ""}` : "nothing changed yet", bad: chg.heldBack.length > 0 },
+    lineups: {
+      text: nUp
+        ? `${nSpot - nUp} of ${M.spots.length} spots have a lineup from the Lineups tab; ${nUp} still hold the uploaded DraftKings lineup`
+        : `${nSpot} of ${M.spots.length} spots have a lineup`,
+      bad: nSpot < M.spots.length,
+    },
+    swap: {
+      text:
+        chg.changed.length || chg.heldBack.length
+          ? `${chg.changed.length} changed${chg.heldBack.length ? `, ${chg.heldBack.length} left out` : ""}`
+          : "nothing changed yet",
+      bad: chg.heldBack.length > 0,
+    },
   };
 }
 
-const spotOptions = (M, sel) => `<option value="">Choose a spot</option>${M.spots.map((s) => `<option${s.name === sel ? " selected" : ""}>${esc(s.name)}</option>`).join("")}<option value="__new">+ New spot…</option>`;
+const spotOptions = (M, sel) =>
+  `<option value="">Choose a spot</option>${M.spots.map((s) => `<option${s.name === sel ? " selected" : ""}>${esc(s.name)}</option>`).join("")}<option value="__new">+ New spot…</option>`;
 
 /** The options of one entry's spot menu. `all` false: only what the entry holds now (the menu fills in the rest when it is opened,
  *  lsw-main.js fillChoices: 150 entries by 150 spots is 22,500 options, which took the browser about half a second to draw). */
@@ -70,9 +86,22 @@ export function entrySpotOptions(M, e, all = true) {
 
 function entryRow(e, k, n, M, L) {
   const c = e.spot ? spotColour(e.spot, M.spots) : null;
-  const isNew = L.newIds?.has(e.entryId), on = L.sel.has(e.entryId);
+  const isNew = L.newIds?.has(e.entryId),
+    on = L.sel.has(e.entryId);
   const back = L.backIn?.get(e.entryId);
-  const note = e.noSpot ? "" /* finding 9: the red select and the one line under the list already say it, so the row carries no third copy */ : e.noLineup ? '<span class="noteA">its spot has no lineup yet</span>' : back ? `<span class="noteA">Back in ${esc(back)}</span>` : e.proposedSpot ? `<span class="noteA">matches ${esc(e.proposedSpot)}</span>` : isNew ? '<span class="noteA">new in this upload</span>' : L.moved?.has(e.entryId) ? '<span class="muted">changed by you</span>' : `<span class="muted">${(L.uploads ?? []).length > 1 ? "from last time" : "set by Auto-fill"}</span>`; // on a first upload there is no last time
+  const note = e.noSpot
+    ? "" /* finding 9: the red select and the one line under the list already say it, so the row carries no third copy */
+    : e.noLineup
+      ? '<span class="noteA">its spot has no lineup yet</span>'
+      : back
+        ? `<span class="noteA">Back in ${esc(back)}</span>`
+        : e.proposedSpot
+          ? `<span class="noteA">matches ${esc(e.proposedSpot)}</span>`
+          : isNew
+            ? '<span class="noteA">new in this upload</span>'
+            : L.moved?.has(e.entryId)
+              ? '<span class="muted">changed by you</span>'
+              : `<span class="muted">${(L.uploads ?? []).length > 1 ? "from last time" : "set by Auto-fill"}</span>`; // on a first upload there is no last time
   return `<div class="er${e.noSpot ? " nolu" : ""}${on ? " sel" : ""}" data-entry="${esc(e.entryId)}">
 <span class="cb${on ? " on" : ""}" data-lsw="pick" data-id="${esc(e.entryId)}" role="checkbox" aria-checked="${on}" tabindex="0"></span>
 <span class="cn">Entry ${k} of ${n}${isNew ? ' <i class="newb">NEW</i>' : ""}${e.flags.length ? ` <i class="flb" title="${esc(e.flags.join(" "))}">CHECK</i>` : ""}</span>
@@ -90,7 +119,9 @@ export function entriesHtml(M, L) {
   const allSel = M.entries.length > 0 && nSel === M.entries.length;
   const fresh = [...(L.newIds ?? [])].filter((id) => M.entries.some((e) => e.entryId === id));
   const none = nSel ? "" : " disabled";
-  const undo = L.fillUndo ? `<div class="fillnote"><span>${esc(L.fillUndo.text)}</span><button class="ol" data-lsw="undoFill">Undo</button></div>` : "";
+  const undo = L.fillUndo
+    ? `<div class="fillnote"><span>${esc(L.fillUndo.text)}</span><button class="ol" data-lsw="undoFill">Undo</button></div>`
+    : "";
   return `<section class="mapcol tabq"><div class="mh"><span class="t">Step 1 · Give each DraftKings entry a spot</span><span class="muted">A spot (Cash, GPP #1, GPP #2…) is one lineup; every entry in it plays that lineup.</span><span class="grow"></span><span class="muted">${M.entries.length} entries in ${groups.length} contests</span></div>
 <div class="bulk"><button class="${un.length ? "go" : "ol"}" data-lsw="autoFill" title="Fills every empty row: Cash for the Double Ups, GPP #1 for the first entry of each other contest, GPP #2 for the second, and so on. Rows that already have a spot are not touched."${un.length ? "" : " disabled"}>Auto-fill empty rows${un.length ? ` (${un.length})` : ""}</button>
 <button class="ol" data-lsw="reassignAll" title="Reset entries, then Auto-fill, as on a first upload: every spot row is rebuilt from the uploaded file's lineups, Cash goes to the Double Ups, GPP #1 to the first entry of each other contest, GPP #2 to the second, and so on. No Undo; it asks first."${M.entries.length ? "" : " disabled"}>Re-assign all (auto)</button>
@@ -101,33 +132,67 @@ export function entriesHtml(M, L) {
 <button class="go" data-lsw="fill"${none}>Fill</button><button class="ol" data-lsw="numberInOrder" title="Gives the selected rows consecutive spots in row order, from the spot picked"${none}>Number in order</button></div>
 ${undo}${props.length ? `<div class="bulk"><button class="ol" data-lsw="acceptProposals">Use suggested spots (${props.length})</button><span class="muted">entries whose lineup matches a spot you already have</span></div>` : ""}
 <div class="er hd"><span></span><span>Entry</span><span class="fe">Fee</span><span>Entry ID</span><span>Spot</span><span>Note</span></div>
-${groups.map((g) => { const k = g.entries.filter((e) => L.sel.has(e.entryId)).length, nu = g.entries.filter((e) => e.noSpot).length;
-    return `<div class="er gh${nu ? "" : " done"}"><span class="cb${k === g.entries.length ? " on" : k ? " part" : ""}" data-lsw="pickGroup" data-key="${esc(g.key)}" role="checkbox" aria-checked="${k === g.entries.length}" tabindex="0" title="Select this whole contest"></span><span class="gn">${esc(g.name)}</span><span class="muted gc2">${g.entries.length} ${g.entries.length === 1 ? "entry" : "entries"}${nu ? `, <b class="red">${nu} empty</b>` : ""}</span></div>${g.entries.map((e, i) => entryRow(e, i + 1, g.entries.length, M, L)).join("")}`; }).join("")}
+${groups
+  .map((g) => {
+    const k = g.entries.filter((e) => L.sel.has(e.entryId)).length,
+      nu = g.entries.filter((e) => e.noSpot).length;
+    return `<div class="er gh${nu ? "" : " done"}"><span class="cb${k === g.entries.length ? " on" : k ? " part" : ""}" data-lsw="pickGroup" data-key="${esc(g.key)}" role="checkbox" aria-checked="${k === g.entries.length}" tabindex="0" title="Select this whole contest"></span><span class="gn">${esc(g.name)}</span><span class="muted gc2">${g.entries.length} ${g.entries.length === 1 ? "entry" : "entries"}${nu ? `, <b class="red">${nu} empty</b>` : ""}</span></div>${g.entries.map((e, i) => entryRow(e, i + 1, g.entries.length, M, L)).join("")}`;
+  })
+  .join("")}
 ${un.length ? `<div class="newbar red"><b>${un.length}</b> ${un.length === 1 ? "entry has" : "entries have"} no lineup assigned${fresh.length ? ` (${fresh.length} came in with this upload)` : ""}. Give ${un.length === 1 ? "it" : "them"} a spot or leave ${un.length === 1 ? "it" : "them"} out: an entry with no spot is never edited or exported.</div>` : ""}
 </section>`;
 }
 
-const sumOfLineup = (l, byId, k) => (l.slots.every((id) => Number.isFinite(byId.get(id)?.[k])) ? l.slots.reduce((t, id) => t + byId.get(id)[k], 0) : null);
+const sumOfLineup = (l, byId, k) =>
+  l.slots.every((id) => Number.isFinite(byId.get(id)?.[k])) ? l.slots.reduce((t, id) => t + byId.get(id)[k], 0) : null;
 
 /** The options of one spot's saved-lineup menu; `all` false: only the lineup it holds now (filled in on opening, as entrySpotOptions). */
 export function lineupOptions(s, M, L, all = true) {
-  const byMode = new Map(), byId = (mode) => { if (!byMode.has(mode)) byMode.set(mode, new Map(poolFor(M, mode).map((p) => [p.dk_id, p]))); return byMode.get(mode); }; // each saved lineup's totals on its own mode's figures
+  const byMode = new Map(),
+    byId = (mode) => {
+      if (!byMode.has(mode)) byMode.set(mode, new Map(poolFor(M, mode).map((p) => [p.dk_id, p])));
+      return byMode.get(mode);
+    }; // each saved lineup's totals on its own mode's figures
   const held = s.source?.lineupId;
-  const saved = (L.saved ?? []).slice().reverse().filter((l) => all || (held != null && String(l.id) === String(held)));
-  return `<option value="">${s.blank ? "Pick a saved lineup…" : "Change lineup…"}</option>` + saved.map((l) => `<option value="${esc(l.id)}"${held === String(l.id) ? " selected" : ""}>${esc(lineupName(l, L))} · ${esc(l.mode)} · ${f1(sumOfLineup(l, byId(l.mode), "proj"))} · ${money(sumOfLineup(l, byId(l.mode), "salary"))}</option>`).join("");
+  const saved = (L.saved ?? [])
+    .slice()
+    .reverse()
+    .filter((l) => all || (held != null && String(l.id) === String(held)));
+  return (
+    `<option value="">${s.blank ? "Pick a saved lineup…" : "Change lineup…"}</option>` +
+    saved
+      .map(
+        (l) =>
+          `<option value="${esc(l.id)}"${held === String(l.id) ? " selected" : ""}>${esc(lineupName(l, L))} · ${esc(l.mode)} · ${f1(sumOfLineup(l, byId(l.mode), "proj"))} · ${money(sumOfLineup(l, byId(l.mode), "salary"))}</option>`,
+      )
+      .join("")
+  );
 }
 
 /** What a spot lineup is, in words: a saved one by its Lineups tab name, the uploaded one as such. */
 const sourceLabel = (s, L) => {
-  const saved = s.source.kind === "saved" ? (L.saved ?? []).find((l) => String(l.id) === String(s.source.lineupId)) : null;
-  return saved ? lineupName(saved, L) : s.source.kind === "upload" ? "Still the lineup from your uploaded DraftKings file" : s.source.label;
+  const saved =
+    s.source.kind === "saved" ? (L.saved ?? []).find((l) => String(l.id) === String(s.source.lineupId)) : null;
+  return saved
+    ? lineupName(saved, L)
+    : s.source.kind === "upload"
+      ? "Still the lineup from your uploaded DraftKings file"
+      : s.source.label;
 };
 
 function spotRow(s, M, L) {
   const c = spotColour(s.name, M.spots);
   const ask = L.ask?.body.op === "setLineup" && L.ask.body.spot === s.name ? L.ask : null;
   const wait = ask && Date.now() - ask.armedAt < 500;
-  const men = s.blank ? '<span class="noteR">No lineup assigned: pick one from the list.</span>' : s.slots.map((x) => (x.man ? `<span class="mm">${x.man.team ? logo(x.man.team, "xs") : ""}${nameOpen(x.man.name, x.man.dk_id)}${outChip(x.man)}</span>` : "")).join("");
+  const men = s.blank
+    ? '<span class="noteR">No lineup assigned: pick one from the list.</span>'
+    : s.slots
+        .map((x) =>
+          x.man
+            ? `<span class="mm">${x.man.team ? logo(x.man.team, "xs") : ""}${nameOpen(x.man.name, x.man.dk_id)}${outChip(x.man)}</span>`
+            : "",
+        )
+        .join("");
   return `<div class="lrow${s.alert ? " outc" : ""}${s.blank ? " nolu" : ""}" style="--sc:${c}">
 <span class="sc plain" style="--sc:${c}">${esc(s.name)}</span>
 <div class="lmid"><div class="lname">${esc(s.blank ? "" : sourceLabel(s, L))}</div><div class="lmen">${men}</div></div>

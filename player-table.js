@@ -2,17 +2,30 @@
 // Every figure is read from the slate file as given (Usual and Chg from the slate route's min_usual, the board row's usual minutes); a
 // missing one is the board's dash with a title, never zero (RULES R1).
 // Pure strings, tested in node; board.js owns the state and the events.
-import { esc, money, logo, ICON, statusBadge, restDot, figSourceWord, hisProj, hisMin, boardTyped } from "./board-util.js";
+import {
+  esc,
+  money,
+  logo,
+  ICON,
+  statusBadge,
+  restDot,
+  figSourceWord,
+  hisProj,
+  hisMin,
+  boardTyped,
+} from "./board-util.js";
 import { bumpControlHtml, bumpFigureHtml } from "./bump-control.js";
 import { rowPin } from "./lateswap-panel.js";
 import { oppCellInner, paceCellInner, oppStripHtml, oppSort, paceSort } from "./opp-view.js";
 import { tonightRate, isNum, projAside, outFor } from "./figures.js";
 import { starterChipHtml, undoChipHtml, asideChipHtml } from "./board-marks.js";
-import { stepHtml, wholeText } from "./min-step.js";import { tgMin } from "./lineup-proposals.js";
+import { stepHtml, wholeText } from "./min-step.js";
+import { tgMin } from "./lineup-proposals.js";
 import { noCellHtml, noTagHtml } from "./no-picks.js";
 
 /** Whether the board's minutes `v` are the figure a set-aside gives (aside.fig: the Console's, or the engine's for a Minutes-page number), within a hundredth: only then is the number shown as set aside. */
-export const asideOnBoard = (aside, v) => Boolean(aside) && isNum(v) && isNum(aside.fig) && Math.abs(v - aside.fig) < 0.01;
+export const asideOnBoard = (aside, v) =>
+  Boolean(aside) && isNum(v) && isNum(aside.fig) && Math.abs(v - aside.fig) < 0.01;
 
 /**
  * The Value column's scale for tonight (Adam 5:27 PM 12-10: a smooth scale relative to the night, no top-N buckets). Pure; computed once per render over the whole slate.
@@ -20,18 +33,24 @@ export const asideOnBoard = (aside, v) => Boolean(aside) && isNum(v) && isNum(as
  * Returns Map(dk_id -> t) with .median and .best on it (null when no man has a value). Out men and men with no value are not in the map.
  */
 export function valueScale(players) {
-  const vals = [], ids = [];
+  const vals = [],
+    ids = [];
   for (const p of players ?? []) {
     if (!isNum(p?.value) || outFor(p, { engine: true })) continue;
-    vals.push(p.value); ids.push([p.dk_id, p.value]);
+    vals.push(p.value);
+    ids.push([p.dk_id, p.value]);
   }
   const m = new Map();
   m.median = m.best = null;
   if (!vals.length) return m;
-  const s = vals.slice().sort((a, b) => a - b), h = s.length >> 1;
-  const median = s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2, best = s[s.length - 1];
-  m.median = median; m.best = best;
-  for (const [id, v] of ids) m.set(id, best > median ? Math.min(1, Math.max(0, (v - median) / (best - median))) ** 3 : 0); // eased harder (Adam 5:43 PM 12-10: everyone looked enhanced; only the night's real standouts should)
+  const s = vals.slice().sort((a, b) => a - b),
+    h = s.length >> 1;
+  const median = s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2,
+    best = s[s.length - 1];
+  m.median = median;
+  m.best = best;
+  for (const [id, v] of ids)
+    m.set(id, best > median ? Math.min(1, Math.max(0, (v - median) / (best - median))) ** 3 : 0); // eased harder (Adam 5:43 PM 12-10: everyone looked enhanced; only the night's real standouts should)
   return m;
 }
 
@@ -39,34 +58,116 @@ export function valueScale(players) {
 export function valueLook(scale, p) {
   const t = scale?.get(p.dk_id);
   if (t == null) return { cls: "", style: "", tip: "" };
-  return { cls: t > 0.5 ? " vhi" : "", style: ` style="--vt:${t.toFixed(3)}"`, tip: `value ${p.value.toFixed(2)}, tonight's median ${scale.median.toFixed(2)}, best ${scale.best.toFixed(2)}` };
+  return {
+    cls: t > 0.5 ? " vhi" : "",
+    style: ` style="--vt:${t.toFixed(3)}"`,
+    tip: `value ${p.value.toFixed(2)}, tonight's median ${scale.median.toFixed(2)}, best ${scale.best.toFixed(2)}`,
+  };
 }
 
 export const FIG_COLS = {
   // His DraftKings positions as the slate file gives them (PG, SF/PF, C), a column of its own left of Salary (Adam 2:29 PM 11-18).
   pos: { key: "pos", label: "Pos", cls: "posc", title: "no position in this slate file", head: "DraftKings position" },
-  salary: { key: "salary", label: "Salary", cls: "num sal", title: "no salary in this slate file", head: "DraftKings salary" },
-  minutes: { key: "minutes", label: "Min", cls: "num", title: "no minutes in this pull", head: "Minutes: tonight's minutes on this board (click a figure to type your own)" },
+  salary: {
+    key: "salary",
+    label: "Salary",
+    cls: "num sal",
+    title: "no salary in this slate file",
+    head: "DraftKings salary",
+  },
+  minutes: {
+    key: "minutes",
+    label: "Min",
+    cls: "num",
+    title: "no minutes in this pull",
+    head: "Minutes: tonight's minutes on this board (click a figure to type your own)",
+  },
   // This season's figures from Basketball-Reference, attached by the server (usage/board_figures.js); each player's
   // *_note says why a figure is missing, and *_tag marks last season's figure ("LY") or a 1-2 game sample ("1g", "2g").
-  dk_per_min: { key: "dk_per_min", label: "DK/min", cls: "num fig", title: "no DK points per minute from the server", head: "DK/min, season: average DraftKings points per minute, which doesn't change with tonight's news: +3 per triple-double; the +1.5 double-double bonus is left out (Basketball-Reference season totals carry no double-double count). 2026-27 regular season" },
-  dk_tonight: { key: "dk_tonight", label: "DK/min", cls: "num ton", head: "DK/min, tonight: expected DraftKings points per minute: Proj divided by Min as the board shows them, so it follows minutes set in the console and typed numbers. The arrow compares tonight with the season figure; the small signed number is the move since the last pull" },
+  dk_per_min: {
+    key: "dk_per_min",
+    label: "DK/min",
+    cls: "num fig",
+    title: "no DK points per minute from the server",
+    head: "DK/min, season: average DraftKings points per minute, which doesn't change with tonight's news: +3 per triple-double; the +1.5 double-double bonus is left out (Basketball-Reference season totals carry no double-double count). 2026-27 regular season",
+  },
+  dk_tonight: {
+    key: "dk_tonight",
+    label: "DK/min",
+    cls: "num ton",
+    head: "DK/min, tonight: expected DraftKings points per minute: Proj divided by Min as the board shows them, so it follows minutes set in the console and typed numbers. The arrow compares tonight with the season figure; the small signed number is the move since the last pull",
+  },
   // Opp and Pace (Adam 3:21 PM 12-09, direction A): each one's effect on his DK/min of ours tonight, a signed percent of his DK/min before the game (opp-view.js); Opp opens the breakdown under the row
-  opp: { key: "opp", label: "Opp", cls: "num opp", head: "Opp: the net effect of tonight's opponent on his DK/min (scoring defense, 3PA, FTA, rebounds, assists, steals, blocks), as a percent of his DK/min before the game. Click a figure for each factor" },
-  pace: { key: "pace", label: "Pace", cls: "num pace", head: "Pace: the game's pace effect on his DK/min, as a percent of his DK/min before the game; off when its setting is off" },
-  projection: { key: "projection", label: "Proj", cls: "num proj", title: "no projection in this pull", head: "Projected DraftKings points tonight. Min and DK/min are the boxes you type in; the thumbs raise and lower this figure" },
-  value: { key: "value", label: "Value", cls: "num val", title: "no value in this pull", head: "Value: projected points per $1,000 of salary" },
+  opp: {
+    key: "opp",
+    label: "Opp",
+    cls: "num opp",
+    head: "Opp: the net effect of tonight's opponent on his DK/min (scoring defense, 3PA, FTA, rebounds, assists, steals, blocks), as a percent of his DK/min before the game. Click a figure for each factor",
+  },
+  pace: {
+    key: "pace",
+    label: "Pace",
+    cls: "num pace",
+    head: "Pace: the game's pace effect on his DK/min, as a percent of his DK/min before the game; off when its setting is off",
+  },
+  projection: {
+    key: "projection",
+    label: "Proj",
+    cls: "num proj",
+    title: "no projection in this pull",
+    head: "Projected DraftKings points tonight. Min and DK/min are the boxes you type in; the thumbs raise and lower this figure",
+  },
+  value: {
+    key: "value",
+    label: "Value",
+    cls: "num val",
+    title: "no value in this pull",
+    head: "Value: projected points per $1,000 of salary",
+  },
   // Adam 2:23 PM 12-02 ("let's use AB-Own% and put Twogun next to it"): Own % is AB-Own% (server/ownership/live.js asMainOwn), his typed number first; the optimizer reads it.
   // Adam 1:23-1:38 PM 12-05 (item 1): the three ownership columns are Comb% (combined: AB-Own%), AB% (Adam's own: AB-Own-Solo%) and TG% (TwoGun's); labels only, keys unchanged
-  proj_own: { key: "proj_own", label: "Comb%", cls: "num own", title: "no projected ownership in this pull", head: "Comb%: our projected ownership combined with TwoGun's (a mix of TwoGun's and our model, TwoGun's weight set by the daily grade, fit on past contests' actual ownership, then fitted to what real lineups hold); TwoGun's where ours is blank. The optimizer's ownership rules and totals read it (click a figure to type your own)" },
+  proj_own: {
+    key: "proj_own",
+    label: "Comb%",
+    cls: "num own",
+    title: "no projected ownership in this pull",
+    head: "Comb%: our projected ownership combined with TwoGun's (a mix of TwoGun's and our model, TwoGun's weight set by the daily grade, fit on past contests' actual ownership, then fitted to what real lineups hold); TwoGun's where ours is blank. The optimizer's ownership rules and totals read it (click a figure to type your own)",
+  },
   // Adam 1:10 PM 12-03 ("AB-Own-Solo% is without [TwoGun]"): our model alone on our own projection and the game lines, read-only; the optimizer keeps reading Comb%
-  solo_own: { key: "solo_own", label: "AB%", cls: "num own alt", title: "no AB% for him", head: "AB%: our projected ownership from our model alone, with nothing of TwoGun's (our projection, the game lines, his past, his teammates Out), fitted to what real lineups hold. Read-only; the optimizer reads Comb%" },
+  solo_own: {
+    key: "solo_own",
+    label: "AB%",
+    cls: "num own alt",
+    title: "no AB% for him",
+    head: "AB%: our projected ownership from our model alone, with nothing of TwoGun's (our projection, the game lines, his past, his teammates Out), fitted to what real lineups hold. Read-only; the optimizer reads Comb%",
+  },
   // Adam 2:10 PM 12-10 ("show twogun ownership % next to AB%"): TwoGun's own figure, read-only, right after AB%
-  tg_own: { key: "tg_own", label: "TG%", cls: "num own alt", title: "no TwoGun ownership for him", head: "TG%: TwoGun's projected ownership, for reference. Read-only" },
+  tg_own: {
+    key: "tg_own",
+    label: "TG%",
+    cls: "num own alt",
+    title: "no TwoGun ownership for him",
+    head: "TG%: TwoGun's projected ownership, for reference. Read-only",
+  },
 };
 /** The three groups of figure columns (Adam, 11-09): "p" tonight's projections, tinted as one band; "s" stats, what happened, quieter; "c" the controls.
  *  Sal, Star and Player belong to none. A column that opens a group after another group or after Sal gets the divider. */
-const FAM = { projection: "p", value: "p", proj_own: "p", solo_own: "p", tg_own: "p", minutes: "p", dk_tonight: "p", opp: "p", pace: "p", dk_per_min: "s", thumbs: "c", lock: "c", no: "c", exclude: "c" };
+const FAM = {
+  projection: "p",
+  value: "p",
+  proj_own: "p",
+  solo_own: "p",
+  tg_own: "p",
+  minutes: "p",
+  dk_tonight: "p",
+  opp: "p",
+  pace: "p",
+  dk_per_min: "s",
+  thumbs: "c",
+  lock: "c",
+  no: "c",
+  exclude: "c",
+};
 /** The columns that open a run of their own with a divider inside the Tonight block (mock-up listA, Adam 3:21 PM 12-09): DK/min with Opp and Pace, then Comb% with AB% (Adam 2:07 PM 12-05). */
 const OPENS_RUN = new Set(["dk_tonight", "proj_own"]);
 /** The band names over the projection and stats families. */
@@ -77,7 +178,9 @@ export function famClass(keys, i) {
   const f = famOf(keys[i]);
   // The controls at the far left (after Star or nothing) get no divider.
   const before = i > 0 ? famOf(keys[i - 1]) : "";
-  return f ? ` g${f}${i > 0 && ((before !== f && !(f === "c" && !before)) || OPENS_RUN.has(keys[i])) ? " gd" : ""}` : "";
+  return f
+    ? ` g${f}${i > 0 && ((before !== f && !(f === "c" && !before)) || OPENS_RUN.has(keys[i])) ? " gd" : ""}`
+    : "";
 }
 const addClass = (html, add) => (add ? html.replace(/^(<t[dh] class=")([^"]*)"/, `$1$2${add}"`) : html);
 /** Which source the Min column shows, "twogun" unless the slate says otherwise. Nothing switches it yet. */
@@ -98,30 +201,48 @@ export function minGapOf(p) {
   const { ours, tg } = gapFigures(p);
   if (ours === null || tg === null) return null;
   const gap = Math.round(Math.abs(ours - tg) * 10) / 10;
-  return gap >= GAP_WARN ? { ours, tg, gap, word: p.proj_source === "ours" ? figSourceWord(p, "min") || "Ours" : "Ours" } : null;
+  return gap >= GAP_WARN
+    ? { ours, tg, gap, word: p.proj_source === "ours" ? figSourceWord(p, "min") || "Ours" : "Ours" }
+    : null;
 }
 /** The hover for the gap mark. */
-export const gapTitle = (g) => `${g.word ?? "Ours"} ${g.ours.toFixed(1)} vs TwoGun ${g.tg.toFixed(1)}: a ${g.gap.toFixed(1)}-minute gap. Check his role before using him.`;
+export const gapTitle = (g) =>
+  `${g.word ?? "Ours"} ${g.ours.toFixed(1)} vs TwoGun ${g.tg.toFixed(1)}: a ${g.gap.toFixed(1)}-minute gap. Check his role before using him.`;
 /** His rate fields: the row's our_rate (minutes/board.js rateFacts: prior_seasons, season_minutes, prior_minutes, enough_minutes, why), on the row or under ours; null when the row carries none. */
 const rateFieldsOf = (p) => p?.our_rate ?? p?.ours?.our_rate ?? null;
 /** His projected minutes on our side: the figure the gap uses, else the row's minutes; null with neither. */
 const oursMinutes = (p) => gapFigures(p).ours ?? (isNum(p?.minutes) ? p.minutes : null);
 /** Whether the small-sample check (b) covers him: projected CHECK_MIN_MINUTES or more. */
-const rateChecked = (p) => { const m = oursMinutes(p); return m !== null && m >= CHECK_MIN_MINUTES; };
+const rateChecked = (p) => {
+  const m = oursMinutes(p);
+  return m !== null && m >= CHECK_MIN_MINUTES;
+};
 /**
  * Why a man is worth a look (the Check chip, Adam 1:55-1:56 PM 12-05; an alert only, nothing changed or blanked): [reason], [] with none. (a) ours and TwoGun's minutes GAP_WARN or
  * more apart; (b) his DK per minute from a small sample (Adam 10:40 AM 12-07): this season's minutes plus his prior's past-season minutes under CHECK_SMALL_SAMPLE, his figure and minutes named; (c) no DK per minute of ours at all, with the
  * reason. (b) and (c) only for a man playing on our engine (an Out man needs no rate); (b) also only for a man projected CHECK_MIN_MINUTES or more on our side (Adam 11:41 AM 12-10; a deep bench man's small sample moves no lineup), while (c) covers every such man whatever his minutes (Adam 11:44 AM 12-10). Pure.
  */
 export function checkOf(p) {
-  const why = [], g = minGapOf(p);
-  if (g) why.push(`${g.word ?? "Ours"} ${g.ours.toFixed(1)} vs TwoGun ${g.tg.toFixed(1)} minutes, a ${g.gap.toFixed(1)}-minute gap`);
+  const why = [],
+    g = minGapOf(p);
+  if (g)
+    why.push(
+      `${g.word ?? "Ours"} ${g.ours.toFixed(1)} vs TwoGun ${g.tg.toFixed(1)} minutes, a ${g.gap.toFixed(1)}-minute gap`,
+    );
   if (!p?.ours || outFor(p, { engine: true })) return why;
-  const r = rateFieldsOf(p), m = r?.season_minutes, pm = isNum(r?.prior_minutes) ? r.prior_minutes : null;
-  if (!isNum(p.ours.rate)) why.push(`no DK per minute of ours: ${String(r?.why ?? p.ours.missing ?? "our rate was not worked for him").replace(/^no DK\/min of (ours|his own): /, "")}`); // (c) for every man on our engine whatever his minutes (Adam 11:44 AM 12-10: he fills these in by hand)
-  else if (rateChecked(p) && r && isNum(m) && pm !== null && m + pm < CHECK_SMALL_SAMPLE) { // G62: a row that predates the prior-minutes field cannot be sized, so it is counted in the chip's zero line, not flagged
+  const r = rateFieldsOf(p),
+    m = r?.season_minutes,
+    pm = isNum(r?.prior_minutes) ? r.prior_minutes : null;
+  if (!isNum(p.ours.rate))
+    why.push(
+      `no DK per minute of ours: ${String(r?.why ?? p.ours.missing ?? "our rate was not worked for him").replace(/^no DK\/min of (ours|his own): /, "")}`,
+    ); // (c) for every man on our engine whatever his minutes (Adam 11:44 AM 12-10: he fills these in by hand)
+  else if (rateChecked(p) && r && isNum(m) && pm !== null && m + pm < CHECK_SMALL_SAMPLE) {
+    // G62: a row that predates the prior-minutes field cannot be sized, so it is counted in the chip's zero line, not flagged
     const mn = (n) => `${Math.round(n)} minute${Math.round(n) === 1 ? "" : "s"}`;
-    why.push(`DK per minute ${p.ours.rate.toFixed(2)} from a small sample: ${mn(m)} this season, ${Math.round(pm)} in past seasons (under ${CHECK_SMALL_SAMPLE})`);
+    why.push(
+      `DK per minute ${p.ours.rate.toFixed(2)} from a small sample: ${mn(m)} this season, ${Math.round(pm)} in past seasons (under ${CHECK_SMALL_SAMPLE})`,
+    );
   }
   return why;
 }
@@ -133,17 +254,26 @@ export function checkOf(p) {
 export function gapChipHtml(players, on) {
   const men = players.map((p) => ({ p, w: checkOf(p) })).filter((x) => x.w.length);
   if (!men.length) {
-    const compared = players.filter((p) => { const f = gapFigures(p); return f.ours !== null && f.tg !== null; }).length, playing = players.filter((p) => p?.ours && !outFor(p, { engine: true }));
+    const compared = players.filter((p) => {
+        const f = gapFigures(p);
+        return f.ours !== null && f.tg !== null;
+      }).length,
+      playing = players.filter((p) => p?.ours && !outFor(p, { engine: true }));
     const noFields = playing.filter((p) => isNum(p.ours.rate) && !rateFieldsOf(p)).length;
     const why = `No man to check: none ${GAP_WARN}+ minutes apart (${compared} compared, ${players.length - compared} lacked a figure on one side or both); ${playing.length} playing on our engine checked for a DK per minute, ${playing.filter(rateChecked).length} projected ${CHECK_MIN_MINUTES}+ minutes also checked for a small sample (${playing.filter((p) => !rateChecked(p)).length} under ${CHECK_MIN_MINUTES} minutes not)${noFields ? `, ${noFields} of them with no rate fields on the row to size its sample` : ""}.`;
-    return on ? `<button data-chip="gap" class="chip gapchip on zero" title="${esc(`${why} Click to show everyone again`)}">⚠ Check <b>0</b></button>` : `<button class="chip gapchip zero" disabled title="${esc(why)}">⚠ Check <b>0</b></button>`;
+    return on
+      ? `<button data-chip="gap" class="chip gapchip on zero" title="${esc(`${why} Click to show everyone again`)}">⚠ Check <b>0</b></button>`
+      : `<button class="chip gapchip zero" disabled title="${esc(why)}">⚠ Check <b>0</b></button>`;
   }
   const skipped = players.filter((p) => p?.ours && !outFor(p, { engine: true }) && !rateChecked(p)).length;
   const names = men.map(({ p, w }) => `${p.name}: ${w.join("; ")}`).join("\n");
   return `<button data-chip="gap" class="chip gapchip${on ? " on" : ""}" title="${esc(`${men.length} player${men.length === 1 ? "" : "s"} worth a look (nothing is changed).${skipped ? ` ${skipped} ${skipped === 1 ? "man" : "men"} under ${CHECK_MIN_MINUTES} minutes not checked for a small sample.` : ""} ${on ? "Click to show everyone again" : "Click to show only these men"}\n${names}`)}">⚠ Check <b>${men.length}</b></button>`;
 }
 /** Min minus Usual, to the tenth as Min shows; null when either figure is missing (never a stand-in): the player card's Usual minutes row. */
-export const minChg = (p) => (typeof p.minutes === "number" && typeof p.min_usual === "number" ? Math.round((p.minutes - p.min_usual) * 10) / 10 : null);
+export const minChg = (p) =>
+  typeof p.minutes === "number" && typeof p.min_usual === "number"
+    ? Math.round((p.minutes - p.min_usual) * 10) / 10
+    : null;
 /** Tonight's expected DK/min from the figures the board shows; null with either missing or on zero minutes. */
 export const dkTonight = (p) => tonightRate(p.projection, p.minutes);
 /** Tonight's DK/min against the season's, inside this far no arrow shows. Builder's value, not Adam's. */
@@ -151,7 +281,16 @@ export const TON_ARROW_BAND = 0.02;
 /** His positions as DraftKings writes them, "PG/SG"; "" when the slate file has none. */
 export const posText = (p) => (Array.isArray(p?.positions) ? p.positions.join("/") : "");
 /** The figure a sort on column key reads. */
-export const sortValue = (p, key) => (key === "pos" ? posText(p) : key === "dk_tonight" ? dkTonight(p) : key === "opp" ? oppSort(p) : key === "pace" ? paceSort(p) : p[key]);
+export const sortValue = (p, key) =>
+  key === "pos"
+    ? posText(p)
+    : key === "dk_tonight"
+      ? dkTonight(p)
+      : key === "opp"
+        ? oppSort(p)
+        : key === "pace"
+          ? paceSort(p)
+          : p[key];
 /** The Proj cell's hover under our minutes engine: why his figure is missing, or ours against TwoGun's; null on TwoGun's own figures. */
 export function projTitle(p) {
   if (p.proj_note) return p.proj_note;
@@ -161,22 +300,34 @@ export function projTitle(p) {
   return `Ours: ${typeof p.ours?.minutes === "number" ? p.ours.minutes.toFixed(1) : "—"} min x DK/min ${rate}; TwoGun ${tg}`;
 }
 /** Why a man has no figure tonight, for the dash's hover. */
-export const noTonight = (p) => (typeof p.minutes !== "number" ? "no minutes in this pull, so no DK/min tonight" : p.minutes <= 0 ? "on 0 minutes, so no DK/min tonight" : "no projection in this pull, so no DK/min tonight");
+export const noTonight = (p) =>
+  typeof p.minutes !== "number"
+    ? "no minutes in this pull, so no DK/min tonight"
+    : p.minutes <= 0
+      ? "on 0 minutes, so no DK/min tonight"
+      : "no projection in this pull, so no DK/min tonight";
 /** The Tonight cell: the figure, its arrow against the season's and both numbers on hover. */
-function tonightCell(p, col, dash, withWhy, mark, off = null) { // off: his team's game has started (console-tipped.js): the figure shown, not typeable, the hover saying why
+function tonightCell(p, col, dash, withWhy, mark, off = null) {
+  // off: his team's game has started (console-tipped.js): the figure shown, not typeable, the hover saying why
   const v = dkTonight(p);
   if (v === null) return `<td class="${col.cls}"><span class="cu"></span>${dash(noTonight(p))}</td>`;
-  const season = p.dk_per_min, d = typeof season === "number" ? Math.round((v - season) * 100) / 100 : null;
+  const season = p.dk_per_min,
+    d = typeof season === "number" ? Math.round((v - season) * 100) / 100 : null;
   const yours = hisProj(p) || p.ovr?.steps || hisMin(p) ? " · from your projection or minutes set in the console" : "";
   const title = `${d === null ? `Tonight ${v.toFixed(2)}; no season figure to compare` : `Tonight ${v.toFixed(2)}, season ${season.toFixed(2)}, ${d > 0 ? "+" : ""}${d.toFixed(2)}`}${mark ? " · your typed DK/min" : yours}. Click to type his DK/min; Proj = Min × DK/min`;
-  const arrow = d !== null && Math.abs(d) > TON_ARROW_BAND ? `<i class="ton-arr ${d > 0 ? "up" : "dn"}">${d > 0 ? "▲" : "▼"}</i>` : "";
-  if (off) return `<td class="${col.cls}" title="${esc(off)}"><span class="cu">${undoChipHtml(p.dk_id, "d", mark, off)}</span>${arrow}<span class="coff${mark ? " ctyped" : ""}">${v.toFixed(2)}</span></td>`;
+  const arrow =
+    d !== null && Math.abs(d) > TON_ARROW_BAND
+      ? `<i class="ton-arr ${d > 0 ? "up" : "dn"}">${d > 0 ? "▲" : "▼"}</i>`
+      : "";
+  if (off)
+    return `<td class="${col.cls}" title="${esc(off)}"><span class="cu">${undoChipHtml(p.dk_id, "d", mark, off)}</span>${arrow}<span class="coff${mark ? " ctyped" : ""}">${v.toFixed(2)}</span></td>`;
   return `<td class="${col.cls}" title="${esc(withWhy(title))}"><span class="cu">${undoChipHtml(p.dk_id, "d", mark)}</span>${arrow}<span class="cedit${mark ? " ctyped" : ""}" data-edit="crate" data-id="${esc(p.dk_id)}">${v.toFixed(2)}</span></td>`;
 }
 /** The table's row order for sort { key, dir }: a blank figure goes last either way, ties by name. */
 export function comparePlayers(a, b, { key, dir }, source = "twogun") {
   if (key === "name") return dir * a.name.localeCompare(b.name);
-  const x = sortValue(a, key, source), y = sortValue(b, key, source);
+  const x = sortValue(a, key, source),
+    y = sortValue(b, key, source);
   const blank = (v) => v == null || v === "";
   if (blank(x) && blank(y)) return a.name.localeCompare(b.name);
   if (blank(x)) return 1;
@@ -207,7 +358,8 @@ export function headHtml(keys, sort, headTitle) {
 export function bandRowHtml(keys) {
   const runs = [];
   keys.forEach((k, i) => {
-    const b = BAND[famOf(k)] ?? "", last = runs[runs.length - 1];
+    const b = BAND[famOf(k)] ?? "",
+      last = runs[runs.length - 1];
     if (last && last.b === b && (b === "" || famOf(keys[i - 1]) === famOf(k))) last.n++;
     else runs.push({ b, f: famOf(k), n: 1, gd: famClass(keys, i).includes(" gd") });
   });
@@ -221,28 +373,41 @@ const struckOut = (p) => projAside(p, p?.ovr?.projection);
 /** Adam's overrides (server/slate/overrides.js): a click on Proj or Own opens its editor; a typed number wears the marker
  *  with the base on hover; Val follows the effective projection. */
 function figCell(k, p, x) {
-  const col = FIG_COLS[k], v = p[k], dash = x.dash;
+  const col = FIG_COLS[k],
+    v = p[k],
+    dash = x.dash;
   // A figure's own hover keeps its use and carries why the row is greyed after it, as it hides the row's own hover.
   const also = x.why ?? "";
   const withWhy = (t) => (also ? `${t} · ${also}` : t);
-  if (k === "projection") return `<td class="${col.cls}${struckOut(p) ? " ostruck" : ""}"${projTitle(p) || struckOut(p) ? ` title="${esc([projTitle(p), struckOut(p) ? "Your number is kept while he is Out; it counts once he is In" : ""].filter(Boolean).join(" · "))}"` : ""}>${bumpFigureHtml(p, struckOut(p) ? p.ovr.projection.toFixed(1) : v == null ? dash(p.proj_note ?? col.title) : v.toFixed(1), also)}</td>`; // struck: his kept number, the projection itself is 0 (round 2 item 4)
+  if (k === "projection")
+    return `<td class="${col.cls}${struckOut(p) ? " ostruck" : ""}"${projTitle(p) || struckOut(p) ? ` title="${esc([projTitle(p), struckOut(p) ? "Your number is kept while he is Out; it counts once he is In" : ""].filter(Boolean).join(" · "))}"` : ""}>${bumpFigureHtml(p, struckOut(p) ? p.ovr.projection.toFixed(1) : v == null ? dash(p.proj_note ?? col.title) : v.toFixed(1), also)}</td>`; // struck: his kept number, the projection itself is 0 (round 2 item 4)
   if (k === "dk_tonight") return tonightCell(p, col, dash, withWhy, x.mark?.d, x.off);
   if (k === "value" || k === "proj_own") {
-    const own = k === "proj_own", typed = own && p.ovr?.proj_own != null;
+    const own = k === "proj_own",
+      typed = own && p.ovr?.proj_own != null;
     // what the figure under his number is (Adam 2:23 PM 12-02), or why Comb% is blank for him: never TwoGun's alone (Adam 3:11 PM 12-05)
-    const abWhy = p.our_own != null ? `Comb%: ${p.our_own_note ?? "the average of AB% and TG%"}` : p.our_own_note ?? "";
-    const edit = own ? ` data-edit="own" data-id="${esc(p.dk_id)}" title="${esc(withWhy(typed ? `Your number. Base ${p.base?.proj_own == null ? "none" : p.base.proj_own.toFixed(1) + "%"}${abWhy ? ` (${abWhy})` : ""}; click to change it, or reset the row` : `${abWhy ? `${abWhy}. ` : ""}Click to type your own projected ownership`))}"` : "";
+    const abWhy =
+      p.our_own != null ? `Comb%: ${p.our_own_note ?? "the average of AB% and TG%"}` : (p.our_own_note ?? "");
+    const edit = own
+      ? ` data-edit="own" data-id="${esc(p.dk_id)}" title="${esc(withWhy(typed ? `Your number. Base ${p.base?.proj_own == null ? "none" : p.base.proj_own.toFixed(1) + "%"}${abWhy ? ` (${abWhy})` : ""}; click to change it, or reset the row` : `${abWhy ? `${abWhy}. ` : ""}Click to type your own projected ownership`))}"`
+      : "";
     const vcls = `v${own ? " ov-own" : ""}${typed ? " ov-typed" : ""}`;
-    const movedNote = !own && p.base && p.base.value !== p.value ? `From the ${p.ovr?.projection != null ? (p.auto?.proj && !p.ovr?.steps ? "console" : "typed") : "bumped"} projection; base ${p.base.value == null ? "none" : p.base.value.toFixed(2)}` : "";
+    const movedNote =
+      !own && p.base && p.base.value !== p.value
+        ? `From the ${p.ovr?.projection != null ? (p.auto?.proj && !p.ovr?.steps ? "console" : "typed") : "bumped"} projection; base ${p.base.value == null ? "none" : p.base.value.toFixed(2)}`
+        : "";
     if (v == null) return `<td class="${col.cls}"><span class="${vcls}"${edit}>${dash(col.title)}</span></td>`;
     const vl = own ? { cls: "", style: "", tip: "" } : valueLook(x.vscale, p);
     const tdTitleText = [vl.tip, movedNote].filter(Boolean).join(" · "); // the scale's hover, then the bump's note when there is one
     const tdTitle = tdTitleText ? ` title="${esc(withWhy(tdTitleText))}"` : "";
     return `<td class="${col.cls}${vl.cls}"${vl.style}${tdTitle}><span class="${vcls}"${edit}>${k === "value" ? v.toFixed(2) : v.toFixed(1) + "%"}</span></td>`;
   }
-  if (k === "solo_own" || k === "tg_own") { // read-only: AB% our model alone (Adam 1:10 PM 12-03), TG% TwoGun's own figure (Adam 2:10 PM 12-10); the why in the hover
+  if (k === "solo_own" || k === "tg_own") {
+    // read-only: AB% our model alone (Adam 1:10 PM 12-03), TG% TwoGun's own figure (Adam 2:10 PM 12-10); the why in the hover
     const why = k === "tg_own" ? "TwoGun's projected ownership" : `AB%: ${p.solo_own_note ?? "our model alone"}`;
-    return v == null ? `<td class="${col.cls}"><span class="v">${dash(k === "tg_own" ? col.title : p.solo_own_note ?? col.title)}</span></td>` : `<td class="${col.cls}" title="${esc(withWhy(why))}"><span class="v">${v.toFixed(1)}%</span></td>`;
+    return v == null
+      ? `<td class="${col.cls}"><span class="v">${dash(k === "tg_own" ? col.title : (p.solo_own_note ?? col.title))}</span></td>`
+      : `<td class="${col.cls}" title="${esc(withWhy(why))}"><span class="v">${v.toFixed(1)}%</span></td>`;
   }
   if (k === "opp") return `<td class="${col.cls}">${oppCellInner(p, Boolean(x.oppOpen?.(p.dk_id)), dash)}</td>`; // the toggle opens the breakdown under the row (rowEntries)
   if (k === "pace") return `<td class="${col.cls}">${paceCellInner(p, dash)}</td>`;
@@ -251,23 +416,38 @@ function figCell(k, p, x) {
     return `<td class="${col.cls}">${t ? esc(t) : dash(col.title)}</td>`;
   }
   if (k === "dk_per_min") {
-    const note = p.dk_per_min_note, tag = p.dk_per_min_tag;
+    const note = p.dk_per_min_note,
+      tag = p.dk_per_min_tag;
     if (v == null) return `<td class="${col.cls}">${dash(note ?? col.title)}</td>`;
     const hover = note ?? "Season average from Basketball-Reference; doesn't change with tonight's news";
-    return `<td class="${col.cls}${tag ? " tagged" : ""}" title="${esc(withWhy(hover))}">${v.toFixed(2)}${tag ?`<sup class="tg${tag === "LY" ? " ly" : ""}">${esc(tag)}</sup>` : ""}</td>`;
+    return `<td class="${col.cls}${tag ? " tagged" : ""}" title="${esc(withWhy(hover))}">${v.toFixed(2)}${tag ? `<sup class="tg${tag === "LY" ? " ly" : ""}">${esc(tag)}</sup>` : ""}</td>`;
   }
   const shown = v == null ? dash(col.title) : k === "salary" ? money(v) : v.toFixed(1);
   // Minutes set in the console stay across pulls, as a typed projection does, so they wear its marker and name TwoGun's figure.
   if (k === "minutes") {
     // Min is typeable (Adam, 11-07): the number goes to the console as his typed minutes, and the console sends the board his projection.
-    const mk = x.mark?.m, applied = v != null && hisMin(p), tg = tgMin(p);
+    const mk = x.mark?.m,
+      applied = v != null && hisMin(p),
+      tg = tgMin(p);
     const tgText = `TwoGun's ${typeof tg === "number" ? tg.toFixed(1) : "none"}`;
     // a typed number a later role change set aside (typed-aside.js) shows as set aside only once the board holds the figure that replaces it (the Console's send, by itself on a live slate):
     // until then his number is still what the board and the optimizer use, and the cell says so (the lead's render check of 11-20)
-    const aside = asideOnBoard(mk?.aside, v) ? mk.aside : !mk && asideOnBoard(p.ours?.min_aside && { ...p.ours.min_aside, fig: p.ours.minutes }, v) ? p.ours.min_aside : null, used = mk && !aside;
-    const hover = used ? `Your typed minutes; ${tgText}. Click to change them` : applied && !aside ? `From the console; ${tgText}. Click to type his minutes` : "Click to type his minutes; Proj = Min × DK/min";
-    const gap = minGapOf(p), warn = gap ? `<i class="gapw" title="${esc(gapTitle(gap))}">⚠</i>` : "", off = x.off; // off: his team's game has started (console-tipped.js): shown, not typeable or stepped
-    if (off) return `<td class="${col.cls}" title="${esc(off)}"><span class="cu">${aside ? asideChipHtml(p.dk_id, { aside }, off) : mk ? undoChipHtml(p.dk_id, "m", mk, off) : ""}</span>${warn}${stepHtml(`<span class="coff${used ? " ctyped" : ""}" title="${esc(off)}">${v == null ? shown : wholeText(v)}</span>`, p.dk_id, p.team, true)}</td>`;
+    const aside = asideOnBoard(mk?.aside, v)
+        ? mk.aside
+        : !mk && asideOnBoard(p.ours?.min_aside && { ...p.ours.min_aside, fig: p.ours.minutes }, v)
+          ? p.ours.min_aside
+          : null,
+      used = mk && !aside;
+    const hover = used
+      ? `Your typed minutes; ${tgText}. Click to change them`
+      : applied && !aside
+        ? `From the console; ${tgText}. Click to type his minutes`
+        : "Click to type his minutes; Proj = Min × DK/min";
+    const gap = minGapOf(p),
+      warn = gap ? `<i class="gapw" title="${esc(gapTitle(gap))}">⚠</i>` : "",
+      off = x.off; // off: his team's game has started (console-tipped.js): shown, not typeable or stepped
+    if (off)
+      return `<td class="${col.cls}" title="${esc(off)}"><span class="cu">${aside ? asideChipHtml(p.dk_id, { aside }, off) : mk ? undoChipHtml(p.dk_id, "m", mk, off) : ""}</span>${warn}${stepHtml(`<span class="coff${used ? " ctyped" : ""}" title="${esc(off)}">${v == null ? shown : wholeText(v)}</span>`, p.dk_id, p.team, true)}</td>`;
     return `<td class="${col.cls}"><span class="cu">${aside ? asideChipHtml(p.dk_id, { aside }) : mk ? undoChipHtml(p.dk_id, "m", mk) : ""}</span>${warn}${stepHtml(`<span class="cedit${used ? " ctyped" : applied ? " min-typed" : ""}" data-edit="cmin" data-id="${esc(p.dk_id)}" title="${esc(withWhy(hover))}">${v == null ? shown : wholeText(v)}</span>`, p.dk_id, p.team, v == null)}</td>`;
   }
   return `<td class="${col.cls}">${shown}</td>`;
@@ -275,7 +455,8 @@ function figCell(k, p, x) {
 
 /** A lock or exclude button for a mode whose saved picks the server could not read (review 11-20, money): "?" (unknown, never blank); a
  *  click still saves this mode's lists, which replaces the unreadable ones (the old file kept beside them). */
-const unknownPick = (id, kind, why) => `<button class="${kind === "lock" ? "lk" : "ex"} unk" data-${kind}="${id}" title="${esc(`Unknown: ${why}. A click here saves new ${kind === "lock" ? "locks" : "excludes"} for this mode.`)}">?</button>`;
+const unknownPick = (id, kind, why) =>
+  `<button class="${kind === "lock" ? "lk" : "ex"} unk" data-${kind}="${id}" title="${esc(`Unknown: ${why}. A click here saves new ${kind === "lock" ? "locks" : "excludes"} for this mode.`)}">?</button>`;
 
 /**
  * One player row. x: { dash, when(stamp), colourOf(team), lock, ex (Sets of dk_ids), picksUnknown (why the open mode's picks are unknown, or null),
@@ -285,9 +466,14 @@ const unknownPick = (id, kind, why) => `<button class="${kind === "lock" ? "lk" 
  * opponent breakdown is open: the Opp toggle's arrow) }. The Min % and Max % boxes are on the player card (card-figures.js, Adam 3:21 PM 12-09).
  */
 export function rowHtml(p, keys, x) {
-  const c = x.colourOf(p.team), id = esc(p.dk_id), L = x.L, dash = x.dash;
-  const why = L ? null : x.blocks?.get(p.dk_id) ?? null;
-  const lk = x.lock.has(p.dk_id), ex = x.ex.has(p.dk_id), no = Boolean(x.no?.has(p.dk_id)); // NO (no-picks.js): x.no is the open list, the late swap list in late swap mode
+  const c = x.colourOf(p.team),
+    id = esc(p.dk_id),
+    L = x.L,
+    dash = x.dash;
+  const why = L ? null : (x.blocks?.get(p.dk_id) ?? null);
+  const lk = x.lock.has(p.dk_id),
+    ex = x.ex.has(p.dk_id),
+    no = Boolean(x.no?.has(p.dk_id)); // NO (no-picks.js): x.no is the open list, the late swap list in late swap mode
   x = { ...x, mark: x.marks?.(p.dk_id) ?? null, off: x.offOf?.(p.team) ?? null }; // the console's word on him (board-marks.js): S chip, typed minutes and DK/min; off: his team's game has started (console-tipped.js), why
   const gone = L && L.started.has(p.dk_id) && !L.inLineup.has(p.dk_id);
   // Any started man's lock and exclude are off in the mode: excluding a frozen man would only make the build fail.
@@ -295,17 +481,24 @@ export function rowHtml(p, keys, x) {
   // The row's reset sits at the player cell's right edge (the reset is always drawn, hidden when the row has
   // nothing to reset, so the column never changes width).
   const ovr = hasResettable(p);
-  const tools = `<span class="ovt"><button class="rs${ovr ? "" : " off"}" data-reset="${id}" title="${ovr ? `Reset ${esc(p.name)}'s typed projection, ownership and bump (his star stays)` : hisMin(p) ? "His minutes are set in the console; change or clear them there" : `Nothing typed on the board to reset`}"${ovr ? "" : " disabled tabindex=\"-1\""}>↺</button></span>`;
+  const tools = `<span class="ovt"><button class="rs${ovr ? "" : " off"}" data-reset="${id}" title="${ovr ? `Reset ${esc(p.name)}'s typed projection, ownership and bump (his star stays)` : hisMin(p) ? "His minutes are set in the console; change or clear them there" : `Nothing typed on the board to reset`}"${ovr ? "" : ' disabled tabindex="-1"'}>↺</button></span>`;
   const cell = (k) => {
     switch (k) {
-      case "star": return `<td class="ctl"><button class="fav${p.starred ? " on" : ""}" data-star="${id}" title="${p.starred ? "Unstar" : "Star"}">${p.starred ? "★" : "☆"}</button></td>`;
-      case "name": return `<td class="pl"><div class="who">${logo(p.team)}<div class="nm"><div class="l1"><button class="name" data-dk-id="${id}">${esc(p.name)}</button>${noTagHtml(no, Boolean(L))}${starterChipHtml(x.mark?.chip)}${restDot(p)}${statusBadge(p, x.mark?.inj)}</div><div class="l2">${esc(p.team)} ${p.oppText ? esc(p.oppText) : dash("no opponent in this slate file")} · ${p.tip ? esc(x.when(p.tip)) : dash("no tip time in this slate file")}</div></div>${tools}</div></td>`;
-      case "thumbs": return `<td class="bmp">${bumpControlHtml(p)}</td>`;
+      case "star":
+        return `<td class="ctl"><button class="fav${p.starred ? " on" : ""}" data-star="${id}" title="${p.starred ? "Unstar" : "Star"}">${p.starred ? "★" : "☆"}</button></td>`;
+      case "name":
+        return `<td class="pl"><div class="who">${logo(p.team)}<div class="nm"><div class="l1"><button class="name" data-dk-id="${id}">${esc(p.name)}</button>${noTagHtml(no, Boolean(L))}${starterChipHtml(x.mark?.chip)}${restDot(p)}${statusBadge(p, x.mark?.inj)}</div><div class="l2">${esc(p.team)} ${p.oppText ? esc(p.oppText) : dash("no opponent in this slate file")} · ${p.tip ? esc(x.when(p.tip)) : dash("no tip time in this slate file")}</div></div>${tools}</div></td>`;
+      case "thumbs":
+        return `<td class="bmp">${bumpControlHtml(p)}</td>`;
       // Late Optimize: the lock locks him at the position tab's slot (rowPin, Adam 9:34 PM 12-08); a Build lock is still set from the player card.
-      case "lock": return `<td class="ctl${L ? " ls" : ""}">${L ? rowPin(p, L, x.tab) : x.picksUnknown ? unknownPick(id, "lock", x.picksUnknown) : `<button class="lk${lk ? " on" : ""}" data-lock="${id}"${btn("Lock")}>${ICON.lock}</button>`}</td>`;
-      case "no": return noCellHtml(p, no, Boolean(L), Boolean(L?.started?.has(p.dk_id)));
-      case "exclude": return `<td class="ctl">${x.picksUnknown && !L ? unknownPick(id, "excl", x.picksUnknown) : `<button class="ex${ex ? " on" : ""}" data-excl="${id}"${btn("Exclude")}>${ICON.x}</button>`}</td>`;
-      default: return figCell(k, p, { ...x, why });
+      case "lock":
+        return `<td class="ctl${L ? " ls" : ""}">${L ? rowPin(p, L, x.tab) : x.picksUnknown ? unknownPick(id, "lock", x.picksUnknown) : `<button class="lk${lk ? " on" : ""}" data-lock="${id}"${btn("Lock")}>${ICON.lock}</button>`}</td>`;
+      case "no":
+        return noCellHtml(p, no, Boolean(L), Boolean(L?.started?.has(p.dk_id)));
+      case "exclude":
+        return `<td class="ctl">${x.picksUnknown && !L ? unknownPick(id, "excl", x.picksUnknown) : `<button class="ex${ex ? " on" : ""}" data-excl="${id}"${btn("Exclude")}>${ICON.x}</button>`}</td>`;
+      default:
+        return figCell(k, p, { ...x, why });
     }
   };
   return `<tr class="team${lk ? " locked" : ""}${ex ? " excl" : ""}${no ? " isno" : ""}${gone ? " started" : ""}${L ? " pk" : why ? " blk" : " pk"}${x.inl?.has(p.dk_id) ? " inl" : ""}" data-row="${id}" style="--t1:${c.t1};--t2:${c.t2}"${gone ? ` title="His game is marked started: Late optimize will not add him; lock him in if he is in your entry"` : why ? ` title="${esc(why)}"` : ""}>${keys.map((k, i) => addClass(cell(k), famClass(keys, i))).join("")}</tr>`;
@@ -314,7 +507,8 @@ export function rowHtml(p, keys, x) {
 /** The table body's entries for one man (row-patch.js draws each as one element): his row, then his opponent breakdown when it is open and the Opp column is shown
  *  (Adam 3:21 PM 12-09, direction A: an inline strip under the row; shut, it takes no room). x: rowHtml's, with oppOpen(dk_id). */
 export function rowEntries(p, keys, x) {
-  const id = String(p.dk_id), row = { id, html: rowHtml(p, keys, x) };
+  const id = String(p.dk_id),
+    row = { id, html: rowHtml(p, keys, x) };
   const strip = keys.includes("opp") && x.oppOpen?.(p.dk_id) ? oppStripHtml(p, keys.length, x.dash) : "";
   return strip ? [row, { id: `${id}~opp`, html: strip }] : [row];
 }

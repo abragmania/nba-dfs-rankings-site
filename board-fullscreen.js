@@ -7,9 +7,14 @@ const FS_KEY = "nbaboard.fullscreen";
 /** Makes the button, draws it once, and returns apply(), which draws it again. */
 export function createFullScreen({ panel, tryStore, stickyHeights, fixTableWidth }) {
   const $ = (id) => document.getElementById(id);
-  let fullScreen = fullScreenPref(tryStore(() => localStorage.getItem(FS_KEY)), window.innerWidth);
+  let fullScreen = fullScreenPref(
+    tryStore(() => localStorage.getItem(FS_KEY)),
+    window.innerWidth,
+  );
   const fsBtn = document.createElement("button");
-  fsBtn.className = "chip"; fsBtn.id = "fsBtn"; fsBtn.type = "button";
+  fsBtn.className = "chip";
+  fsBtn.id = "fsBtn";
+  fsBtn.type = "button";
   $("colsBtn").closest(".colsw").before(fsBtn);
   function apply() {
     const on = fullScreen && !panel.lateSwap();

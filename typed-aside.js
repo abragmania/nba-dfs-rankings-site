@@ -13,8 +13,10 @@ export const sideOf = (role) => SIDE[role] ?? null;
 
 /** Null when `s` is a well-formed typed stamp { at (ISO, UTC), role (STAMP_ROLES) }, else the reason. */
 export function badTypedStamp(s) {
-  if (!s || typeof s !== "object" || Array.isArray(s) || Object.keys(s).some((k) => k !== "at" && k !== "role")) return "a typed stamp holds only at and role";
-  if (typeof s.at !== "string" || !ISO.test(s.at) || !Number.isFinite(Date.parse(s.at))) return "a typed stamp's time is not an ISO time";
+  if (!s || typeof s !== "object" || Array.isArray(s) || Object.keys(s).some((k) => k !== "at" && k !== "role"))
+    return "a typed stamp holds only at and role";
+  if (typeof s.at !== "string" || !ISO.test(s.at) || !Number.isFinite(Date.parse(s.at)))
+    return "a typed stamp's time is not an ISO time";
   return STAMP_ROLES.includes(s.role) ? null : `a typed stamp's role must be one of ${STAMP_ROLES.join(", ")}`;
 }
 
@@ -26,11 +28,16 @@ export function badTypedStamp(s) {
 export function typedDecision({ value, stamp, roleNow, change = null }) {
   if (typeof value !== "number" || !Number.isFinite(value)) return { use: "typed" };
   if (!stamp || badTypedStamp(stamp)) return { use: "typed", unstamped: true };
-  const was = sideOf(stamp.role), now = sideOf(roleNow);
+  const was = sideOf(stamp.role),
+    now = sideOf(roleNow);
   if (!was || !now || was === now) return { use: "typed" }; // no crossing (Bench and Bench+ are one side); out of rotation is no figure of a role
-  const chMs = Date.parse(change?.at ?? ""), atMs = Date.parse(stamp.at);
+  const chMs = Date.parse(change?.at ?? ""),
+    atMs = Date.parse(stamp.at);
   if (Number.isFinite(chMs) && chMs <= atMs) return { use: "typed" }; // the newest call on him is no later than his number: his number stands
-  return { use: "plan", aside: { value, was, now, at: Number.isFinite(chMs) ? change.at : null, by: change?.by ?? null } };
+  return {
+    use: "plan",
+    aside: { value, was, now, at: Number.isFinite(chMs) ? change.at : null, by: change?.by ?? null },
+  };
 }
 
 const ET = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
@@ -49,7 +56,10 @@ export function unstampedNote(names) {
 /** The newest stamped role call on a man (for typedDecision's `change`): the latest of the given candidates [{ at, by }] with a parsable time; null when none. Pure. */
 export function newestCall(cands) {
   let best = null;
-  for (const c of cands ?? []) { const ms = Date.parse(c?.at ?? ""); if (Number.isFinite(ms) && (!best || ms > best.ms)) best = { ms, at: c.at, by: c.by ?? null }; }
+  for (const c of cands ?? []) {
+    const ms = Date.parse(c?.at ?? "");
+    if (Number.isFinite(ms) && (!best || ms > best.ms)) best = { ms, at: c.at, by: c.by ?? null };
+  }
   return best ? { at: best.at, by: best.by } : null;
 }
 
@@ -59,13 +69,27 @@ export function newestCall(cands) {
  * role. A number that would be set aside where the plan has none stands, named in `held` (the money review of 11-20, finding 2: a man he priced is never left with no minutes). One copy for the Console
  * (console-engine.js, console-tier.js) and the board's engine (personal-view.js). Pure.
  */
-export function typedVerdicts(typed, { stampOf, roleOf, changeOf = () => null, nameOf = (id) => id, skip = () => false, planHas = () => true }) {
-  const kept = {}, aside = {}, unstamped = [], held = [];
+export function typedVerdicts(
+  typed,
+  { stampOf, roleOf, changeOf = () => null, nameOf = (id) => id, skip = () => false, planHas = () => true },
+) {
+  const kept = {},
+    aside = {},
+    unstamped = [],
+    held = [];
   for (const [id, v] of Object.entries(typed ?? {})) {
-    if (skip(id)) { kept[id] = v; continue; }
+    if (skip(id)) {
+      kept[id] = v;
+      continue;
+    }
     const d = typedDecision({ value: v, stamp: stampOf(id) ?? null, roleNow: roleOf(id), change: changeOf(id) });
-    if (d.use === "plan" && !planHas(id)) { kept[id] = v; held.push(nameOf(id)); continue; }
-    if (d.use === "plan") aside[id] = { ...d.aside, words: asideWords(d.aside) }; else kept[id] = v;
+    if (d.use === "plan" && !planHas(id)) {
+      kept[id] = v;
+      held.push(nameOf(id));
+      continue;
+    }
+    if (d.use === "plan") aside[id] = { ...d.aside, words: asideWords(d.aside) };
+    else kept[id] = v;
     if (d.unstamped) unstamped.push(nameOf(id));
   }
   return { kept, aside, unstamped, held };
@@ -80,6 +104,7 @@ export function heldNote(names) {
 /** The Minutes page's stamp on his typed minutes for a man: the newest log entry that set them, { at, role }, or null when it carries no role (an entry from before 11-20). log: the team's edits log. Pure. */
 export function logStamp(log, id) {
   let best = null;
-  for (const e of log ?? []) if (e?.kind === "min" && e.id === id && (!best || String(e.at) >= String(best.at))) best = e;
+  for (const e of log ?? [])
+    if (e?.kind === "min" && e.id === id && (!best || String(e.at) >= String(best.at))) best = e;
   return best?.role ? { at: best.at, role: best.role } : null;
 }

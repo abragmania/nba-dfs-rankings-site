@@ -19,15 +19,26 @@ import { cardFiguresHtml, SEC_DEFAULT, readSecOpen, writeSecOpen } from "./card-
 import { stripInfoHtml } from "./card-strip.js";
 
 // Why a game's Started cell is a dash (starts.js started_why); a dash is never blank, so a missing box never looks like a bench game. A log with no started field at all (an older baked file) is "unworked".
-const START_WHY = { nobox: "No box score on file for this game", notfound: "Not found in this game's box score", dnp: "Did not play", damaged: "This game's box score cannot be read", nostarter: "Starter not recorded in this box score", unworked: "Started not worked out for this log" };
+const START_WHY = {
+  nobox: "No box score on file for this game",
+  notfound: "Not found in this game's box score",
+  dnp: "Did not play",
+  damaged: "This game's box score cannot be read",
+  nostarter: "Starter not recorded in this box score",
+  unworked: "Started not worked out for this log",
+};
 const startWhy = (g) => (g.started === undefined ? "unworked" : START_WHY[g.started_why] ? g.started_why : "nobox");
 
 /** The one line under the log when the Started column lacks games the box scores should have given: how many have no box and how many boxes cannot be read (the rest, a man not in a box or a DNP, are the box's own word). "" when none. */
 export function startsNoteText(games) {
   const count = (why) => games.filter((g) => g.started === null && g.started_why === why).length;
-  const none = count("nobox"), bad = count("damaged");
+  const none = count("nobox"),
+    bad = count("damaged");
   if (!none && !bad) return "";
-  const parts = [none ? `${none} with no box score on file` : "", bad ? `${bad} whose box score cannot be read` : ""].filter(Boolean);
+  const parts = [
+    none ? `${none} with no box score on file` : "",
+    bad ? `${bad} whose box score cannot be read` : "",
+  ].filter(Boolean);
   return `Started not shown for ${none + bad} game${none + bad === 1 ? "" : "s"}: ${parts.join(", ")}.`;
 }
 const mins = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
@@ -35,7 +46,8 @@ const mins = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
 /** The server's answer -> the card's log state: { state: "ok", data } or { state: "error", message }. A 200 whose body
  *  is not JSON, or has no games list or source, is an error: the card never draws a log it cannot read. */
 export function readLogResponse(status, ok, text) {
-  let body, parseError = null;
+  let body,
+    parseError = null;
   try {
     body = JSON.parse(text);
   } catch (e) {
@@ -46,7 +58,8 @@ export function readLogResponse(status, ok, text) {
     return { state: "error", message: body?.error?.message ?? `HTTP ${status}` };
   }
   if (parseError) return { state: "error", message: `the server sent an unreadable game log (${parseError})` };
-  if (!body || !Array.isArray(body.games) || typeof body.source !== "string") return { state: "error", message: "the server sent an unreadable game log" };
+  if (!body || !Array.isArray(body.games) || typeof body.source !== "string")
+    return { state: "error", message: "the server sent an unreadable game log" };
   const why = gamesProblem(body.games);
   if (why) return { state: "error", message: `the server sent an unreadable game log (${why})` };
   return { state: "ok", data: body };
@@ -56,9 +69,30 @@ export function readLogResponse(status, ok, text) {
  *  every change. Opening a player sets Loading and a new ticket before anything is drawn, so a swap never shows the
  *  previous player's games; an answer whose ticket is stale is dropped. */
 export function createCardState({ fetchLog, onChange = () => {}, retryMs = 3000, tries = 10 }) {
-  let player = null, log = { state: "idle" }, ticket = 0, ctl = null, timer = null, wake = null;
-  const stop = () => { ticket++; if (ctl) ctl.abort(); ctl = null; if (timer) clearTimeout(timer); timer = null; if (wake) wake(); wake = null; }; // wake ends a wait at once, so the load returns
-  const wait = () => new Promise((resolve) => { wake = resolve; timer = setTimeout(() => { timer = null; wake = null; resolve(); }, retryMs); });
+  let player = null,
+    log = { state: "idle" },
+    ticket = 0,
+    ctl = null,
+    timer = null,
+    wake = null;
+  const stop = () => {
+    ticket++;
+    if (ctl) ctl.abort();
+    ctl = null;
+    if (timer) clearTimeout(timer);
+    timer = null;
+    if (wake) wake();
+    wake = null;
+  }; // wake ends a wait at once, so the load returns
+  const wait = () =>
+    new Promise((resolve) => {
+      wake = resolve;
+      timer = setTimeout(() => {
+        timer = null;
+        wake = null;
+        resolve();
+      }, retryMs);
+    });
   const show = (next) => {
     log = next;
     try {
@@ -72,7 +106,8 @@ export function createCardState({ fetchLog, onChange = () => {}, retryMs = 3000,
   // A network failure (not an HTTP answer, not an abort) waits and re-reads our own local server: every retryMs, up to `tries` reads in all.
   async function load(p, mine, signal) {
     for (let n = 1; ; n++) {
-      let next, netFail = null;
+      let next,
+        netFail = null;
       try {
         const r = await fetchLog(p, signal);
         next = readLogResponse(r.status, r.ok, r.text);
@@ -81,7 +116,11 @@ export function createCardState({ fetchLog, onChange = () => {}, retryMs = 3000,
       }
       if (mine !== ticket) return; // the card was closed or swapped while this was in flight
       if (netFail === null) return show(next);
-      if (n >= tries) return show({ state: "error", message: `the board server could not be reached after ${Math.round((retryMs * tries) / 1000)} seconds (${netFail})` });
+      if (n >= tries)
+        return show({
+          state: "error",
+          message: `the board server could not be reached after ${Math.round((retryMs * tries) / 1000)} seconds (${netFail})`,
+        });
       show({ state: "waiting" });
       if (mine !== ticket) return;
       await wait();
@@ -89,8 +128,12 @@ export function createCardState({ fetchLog, onChange = () => {}, retryMs = 3000,
     }
   }
   return {
-    get player() { return player; },
-    get log() { return log; },
+    get player() {
+      return player;
+    },
+    get log() {
+      return log;
+    },
     /** Opens the card for a slate player, or swaps it when one is already open. Returns the load's promise. */
     open(p) {
       if (!p) return Promise.resolve();
@@ -102,7 +145,12 @@ export function createCardState({ fetchLog, onChange = () => {}, retryMs = 3000,
       onChange();
       return load(p, mine, ctl?.signal);
     },
-    close() { stop(); player = null; log = { state: "idle" }; onChange(); },
+    close() {
+      stop();
+      player = null;
+      log = { state: "idle" };
+      onChange();
+    },
   };
 }
 
@@ -127,43 +175,111 @@ export function setBadge(root, p, inj) {
  *  figs: {source, asOf} (the source line at the foot), usage (card-usage.js state; default idle), ui (its tab choice), roleSlot (draw the role block's slot),
  *  inj (the news ruling for his badge), news (his newest status card, shown whole in the News box), limits (dk_id -> his Min % and Max % in the mode in force) }.
  *  A man off the slate's player pool (the Out list: no dk_id) has no Lock or Exclude. */
-export function cardHtml(p, log, { dash, colourOf, picks, figs = null, usage = { state: "idle" }, ui = { tab: "career", by: null }, roleSlot = false, inj = null, news = null, newsState = null, limits = {}, chip = null, open = SEC_DEFAULT, mates = null }) {
+export function cardHtml(
+  p,
+  log,
+  {
+    dash,
+    colourOf,
+    picks,
+    figs = null,
+    usage = { state: "idle" },
+    ui = { tab: "career", by: null },
+    roleSlot = false,
+    inj = null,
+    news = null,
+    newsState = null,
+    limits = {},
+    chip = null,
+    open = SEC_DEFAULT,
+    mates = null,
+  },
+) {
   const pct = (v, why) => (typeof v === "number" ? v.toFixed(1) + "%" : dash(why));
-  const salVal = [typeof p.salary === "number" ? money(p.salary) : p.salary_text ?? null, typeof p.value === "number" ? `Value ${p.value.toFixed(2)}` : null].filter(Boolean).join(" · "); // the header's salary and value (mock-up card, Adam 3:21 PM 12-09)
+  const salVal = [
+    typeof p.salary === "number" ? money(p.salary) : (p.salary_text ?? null),
+    typeof p.value === "number" ? `Value ${p.value.toFixed(2)}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · "); // the header's salary and value (mock-up card, Adam 3:21 PM 12-09)
   const header = () => {
-    const c = colourOf(p.team), lk = picks.locked.includes(p.dk_id), ex = picks.excluded.includes(p.dk_id);
-    const acts = p.dk_id == null ? "" : `<div class="acts"><button class="a-lk${lk ? " on" : ""}" data-lock="${esc(p.dk_id)}">${ICON.lock}${lk ? "Locked" : "Lock"}</button><button class="a-ex${ex ? " on" : ""}" data-excl="${esc(p.dk_id)}">${ICON.x}${ex ? "Excluded" : "Exclude"}</button></div>`;
-    return `<div class="ch" style="--t1:${c.t1};--t2:${c.t2}">${logo(p.team, "xl")}<div class="id"><div class="l1"><span class="nm2" title="${esc(p.name)}">${esc(p.name)}</span>${p.positions?.length ? `<span class="pos">${esc(p.positions.join("/"))}</span>` : ""}${starterChipHtml(chip)}${restDot(p)}</div>` // direction A (Adam 3:20 PM 12-10): name, position tag, the list's START / BENCH pill
-      + `<div class="l2"><span class="ptm">${esc(p.team)}${p.oppText ? ` ${esc(p.oppText)}` : ""}</span>${salVal ? `<span class="csv">${esc(salVal)}</span>` : ""}<span class="ddtd"><span title="Double-double chance">DD <b>${pct(p.dd_pct, "no double-double chance in this pull")}</b></span> · <span title="Triple-double chance">TD <b>${pct(p.td_pct, "no triple-double chance in this pull")}</b></span></span>${absenceSpan(p.absence)}</div></div>`
-      + (p.team ? `<button class="a-cn" type="button" data-card-console="${esc(p.team)}" title="Close this card and open ${esc(p.team)}'s page in the Console">Console</button>` : "") // L10 (Adam 10:17 AM 12-04): the card's way to his team's Console page
-      + acts
-      + `<button class="close" data-card-close title="Close (Esc)"><kbd>ESC</kbd>&#10005;</button></div>`;
+    const c = colourOf(p.team),
+      lk = picks.locked.includes(p.dk_id),
+      ex = picks.excluded.includes(p.dk_id);
+    const acts =
+      p.dk_id == null
+        ? ""
+        : `<div class="acts"><button class="a-lk${lk ? " on" : ""}" data-lock="${esc(p.dk_id)}">${ICON.lock}${lk ? "Locked" : "Lock"}</button><button class="a-ex${ex ? " on" : ""}" data-excl="${esc(p.dk_id)}">${ICON.x}${ex ? "Excluded" : "Exclude"}</button></div>`;
+    return (
+      `<div class="ch" style="--t1:${c.t1};--t2:${c.t2}">${logo(p.team, "xl")}<div class="id"><div class="l1"><span class="nm2" title="${esc(p.name)}">${esc(p.name)}</span>${p.positions?.length ? `<span class="pos">${esc(p.positions.join("/"))}</span>` : ""}${starterChipHtml(chip)}${restDot(p)}</div>` + // direction A (Adam 3:20 PM 12-10): name, position tag, the list's START / BENCH pill
+      `<div class="l2"><span class="ptm">${esc(p.team)}${p.oppText ? ` ${esc(p.oppText)}` : ""}</span>${salVal ? `<span class="csv">${esc(salVal)}</span>` : ""}<span class="ddtd"><span title="Double-double chance">DD <b>${pct(p.dd_pct, "no double-double chance in this pull")}</b></span> · <span title="Triple-double chance">TD <b>${pct(p.td_pct, "no triple-double chance in this pull")}</b></span></span>${absenceSpan(p.absence)}</div></div>` +
+      (p.team
+        ? `<button class="a-cn" type="button" data-card-console="${esc(p.team)}" title="Close this card and open ${esc(p.team)}'s page in the Console">Console</button>`
+        : "") + // L10 (Adam 10:17 AM 12-04): the card's way to his team's Console page
+      acts +
+      `<button class="close" data-card-close title="Close (Esc)"><kbd>ESC</kbd>&#10005;</button></div>`
+    );
   };
   // started: true -> a coloured S; false -> blank (came off the bench); anything else (null, or an old answer without it) -> a faint dash, never a blank, so a missing box never reads as a bench game.
-  const startCell = (g) => (g.started === true ? `<td class="gs on" title="Started (box score)">S</td>` : g.started === false ? `<td class="gs"></td>` : `<td class="gs no" title="${START_WHY[startWhy(g)]}">–</td>`);
-  const logTable = (games) => `<table class="log"><thead><tr><th class="l">Date</th><th class="l">Opp</th><th class="l">Result</th><th class="gs" title="Started (box score)">S</th><th>Min</th><th>Pts</th><th>Reb</th><th>Ast</th><th>3PM</th><th>Stl</th><th>Blk</th><th>TO</th><th title="Usage rate, Basketball-Reference game log">USG%</th><th class="s">DK</th></tr></thead><tbody>`
-    + games.map((g) => `<tr><td class="d">${esc(shortDay(g.date))}</td><td class="o">${esc(g.home_away)} ${esc(g.opp)}</td><td class="r ${g.result === "W" ? "w" : "l"}">${esc(g.result)} ${esc(g.score)}</td>${startCell(g)}<td>${mins(g.min)}</td><td>${g.pts}</td><td>${g.reb}</td><td>${g.ast}</td><td>${g.fg3m}</td><td>${g.stl}</td><td>${g.blk}</td><td>${g.to}</td>${usgCell(g.date, usage, dash)}<td class="k">${g.dk.toFixed(2)}</td></tr>`).join("")
-    + `</tbody></table>`;
+  const startCell = (g) =>
+    g.started === true
+      ? `<td class="gs on" title="Started (box score)">S</td>`
+      : g.started === false
+        ? `<td class="gs"></td>`
+        : `<td class="gs no" title="${START_WHY[startWhy(g)]}">–</td>`;
+  const logTable = (games) =>
+    `<table class="log"><thead><tr><th class="l">Date</th><th class="l">Opp</th><th class="l">Result</th><th class="gs" title="Started (box score)">S</th><th>Min</th><th>Pts</th><th>Reb</th><th>Ast</th><th>3PM</th><th>Stl</th><th>Blk</th><th>TO</th><th title="Usage rate, Basketball-Reference game log">USG%</th><th class="s">DK</th></tr></thead><tbody>` +
+    games
+      .map(
+        (g) =>
+          `<tr><td class="d">${esc(shortDay(g.date))}</td><td class="o">${esc(g.home_away)} ${esc(g.opp)}</td><td class="r ${g.result === "W" ? "w" : "l"}">${esc(g.result)} ${esc(g.score)}</td>${startCell(g)}<td>${mins(g.min)}</td><td>${g.pts}</td><td>${g.reb}</td><td>${g.ast}</td><td>${g.fg3m}</td><td>${g.stl}</td><td>${g.blk}</td><td>${g.to}</td>${usgCell(g.date, usage, dash)}<td class="k">${g.dk.toFixed(2)}</td></tr>`,
+      )
+      .join("") +
+    `</tbody></table>`;
   const lastTen = () => {
-    if (log.state === "waiting") return `<div class="sec">Last 10 games</div><div class="cardmsg">Waiting for the board server…</div>`;
-    if (log.state === "loading" || log.state === "idle") return `<div class="sec">Last 10 games</div><div class="cardmsg">Loading the game log…</div>`;
-    if (log.state === "error") return `<div class="sec">Last 10 games</div><div class="cardmsg err">No game log for ${esc(p.name)}: ${esc(log.message)}</div>`;
-    const games = log.data.games, recent = games.slice(0, LAST_N), s = summarise(recent); // the log is the whole season, newest first
-    if (!s) return `<div class="sec">Last 10 games</div><div class="cardmsg">${esc(p.name)} has no regular-season games this season yet (${esc(log.data.source)} lists none).</div>`;
-    return `<div class="psec"><h3>Last ${s.n === LAST_N ? LAST_N : s.n} game${s.n === 1 ? "" : "s"} (DK pts)</h3>${barChartHtml(recent)}</div>`
-      + `<div class="sec">This season's games</div><div class="logscroll">${logTable(games)}</div>${usgNoteHtml(games)}${startsNoteHtml(games)}`;
+    if (log.state === "waiting")
+      return `<div class="sec">Last 10 games</div><div class="cardmsg">Waiting for the board server…</div>`;
+    if (log.state === "loading" || log.state === "idle")
+      return `<div class="sec">Last 10 games</div><div class="cardmsg">Loading the game log…</div>`;
+    if (log.state === "error")
+      return `<div class="sec">Last 10 games</div><div class="cardmsg err">No game log for ${esc(p.name)}: ${esc(log.message)}</div>`;
+    const games = log.data.games,
+      recent = games.slice(0, LAST_N),
+      s = summarise(recent); // the log is the whole season, newest first
+    if (!s)
+      return `<div class="sec">Last 10 games</div><div class="cardmsg">${esc(p.name)} has no regular-season games this season yet (${esc(log.data.source)} lists none).</div>`;
+    return (
+      `<div class="psec"><h3>Last ${s.n === LAST_N ? LAST_N : s.n} game${s.n === 1 ? "" : "s"} (DK pts)</h3>${barChartHtml(recent)}</div>` +
+      `<div class="sec">This season's games</div><div class="logscroll">${logTable(games)}</div>${usgNoteHtml(games)}${startsNoteHtml(games)}`
+    );
   };
-  const startsNoteHtml = (games) => { const n = startsNoteText(games), f = log.data.starts?.first; return n ? `<div class="gsnote"${f ? ` title="${esc(`First unreadable box score file: ${f.file} (${f.why})`)}"` : ""}>${esc(n)}</div>` : ""; };
-  const usgNoteHtml = (games) => { const n = usgNote(games, usage); return n ? `<div class="ue-warn logwarn">${esc(n)}</div>` : ""; };
+  const startsNoteHtml = (games) => {
+    const n = startsNoteText(games),
+      f = log.data.starts?.first;
+    return n
+      ? `<div class="gsnote"${f ? ` title="${esc(`First unreadable box score file: ${f.file} (${f.why})`)}"` : ""}>${esc(n)}</div>`
+      : "";
+  };
+  const usgNoteHtml = (games) => {
+    const n = usgNote(games, usage);
+    return n ? `<div class="ue-warn logwarn">${esc(n)}</div>` : "";
+  };
   // One column (Adam 4:02 PM 12-10): the header and the control strip (role buttons, minutes boxes, everything gathered about his minutes and status) stay above the body and never collapse; then the three
   // collapsible sections, news, the last 10, the game log, and the seasons table beside the efficiency charts at the bottom.
   const strip = `<div class="cstrip">${roleSlot ? `<div class="crole" data-crole></div>` : ""}<div class="cinfo">${stripInfoHtml(p, { dash, log, chip, inj })}</div></div>`;
-  const u = usageHtml(p, usage, ui, { dash }), cut = Math.max(0, u.indexOf('<div class="ue">')); // the seasons table is the part before the chart's own box
-  return header() + strip + `<div class="pbody">${cardFiguresHtml(p, { dash, limits, open, mates })}${newsHtml(p, news, dash, newsState)}${lastTen()}<div class="pbot"><div class="pbs">${u.slice(0, cut)}</div><div class="pbc">${u.slice(cut)}</div></div>${cardSourceHtml(p, figs, dash)}</div>`;
+  const u = usageHtml(p, usage, ui, { dash }),
+    cut = Math.max(0, u.indexOf('<div class="ue">')); // the seasons table is the part before the chart's own box
+  return (
+    header() +
+    strip +
+    `<div class="pbody">${cardFiguresHtml(p, { dash, limits, open, mates })}${newsHtml(p, news, dash, newsState)}${lastTen()}<div class="pbot"><div class="pbs">${u.slice(0, cut)}</div><div class="pbc">${u.slice(cut)}</div></div>${cardSourceHtml(p, figs, dash)}</div>`
+  );
 }
 
 const fetchLogHttp = async (p, signal) => {
-  const r = await fetch(`/api/player-log?name=${encodeURIComponent(p.name)}&team=${encodeURIComponent(p.team)}`, { signal });
+  const r = await fetch(`/api/player-log?name=${encodeURIComponent(p.name)}&team=${encodeURIComponent(p.team)}`, {
+    signal,
+  });
   return { status: r.status, ok: r.ok, text: await r.text() };
 };
 
@@ -179,7 +295,21 @@ export function escapeCloses({ key, defaultPrevented = false, confirmOpen = fals
  *  marks(id) -> the board's marks for him ({ inj, news }), onDock(open) -> called after the panel opens or closes (the page beside it changes width),
  *  limits() -> the Min % and Max % of the mode in force (its boxes are in the figures table), around(draw) -> runs a redraw with an open number box lifted out and put back (cell-editor.js) }.
  *  Open: body gets "card-docked" and board.css makes room for the panel on the right; the page stays live and scrolls on its own. */
-export function initCard({ root, dash, colourOf, picks, figs = () => null, current = (p) => p, roles = null, marks = () => null, newsState = () => null, onDock = () => {}, limits = () => ({}), rows = () => null, around = (draw) => draw() }) {
+export function initCard({
+  root,
+  dash,
+  colourOf,
+  picks,
+  figs = () => null,
+  current = (p) => p,
+  roles = null,
+  marks = () => null,
+  newsState = () => null,
+  onDock = () => {},
+  limits = () => ({}),
+  rows = () => null,
+  around = (draw) => draw(),
+}) {
   const el = document.createElement("aside");
   el.className = "card";
   el.id = "card";
@@ -206,23 +336,50 @@ export function initCard({ root, dash, colourOf, picks, figs = () => null, curre
   root.append(lit);
   const mark = (p) => {
     const row = p && p.dk_id != null ? `tr[data-row="${CSS.escape(String(p.dk_id))}"]` : null;
-    lit.textContent = row ? `${row} td{background-color:color-mix(in srgb,var(--am) 9%,transparent)!important}${row} td:first-child{box-shadow:inset 3px 0 var(--am)!important}` : "";
+    lit.textContent = row
+      ? `${row} td{background-color:color-mix(in srgb,var(--am) 9%,transparent)!important}${row} td:first-child{box-shadow:inset 3px 0 var(--am)!important}`
+      : "";
   };
   const render = () => {
     const p = state.player && current(state.player);
-    const opening = Boolean(p) && el.hidden, closing = !p && !el.hidden;
+    const opening = Boolean(p) && el.hidden,
+      closing = !p && !el.hidden;
     if (opening) remember();
     const inCard = el.contains(document.activeElement); // the log and the figures redraw it as they arrive: the keyboard stays in it
-    const who = p ? String(p.dk_id ?? p.name) : null, same = who !== null && who === shown;
+    const who = p ? String(p.dk_id ?? p.name) : null,
+      same = who !== null && who === shown;
     // A redraw keeps where he was: the panel's scroll, the game log's own, and the control that had the keyboard.
-    const held = { top: el.querySelector(".pbody")?.scrollTop ?? 0, log: el.querySelector(".logscroll")?.scrollTop ?? 0, sel: inCard ? focusSelector(document.activeElement) : null };
+    const held = {
+      top: el.querySelector(".pbody")?.scrollTop ?? 0,
+      log: el.querySelector(".logscroll")?.scrollTop ?? 0,
+      sel: inCard ? focusSelector(document.activeElement) : null,
+    };
     el.hidden = !p;
     document.body.classList.toggle("card-docked", Boolean(p));
     if (p && opening) placeTop();
     shown = who;
     mark(p);
     const m = p ? marks(p.dk_id) : null;
-    around(() => { el.innerHTML = p ? cardHtml(p, state.log, { dash, colourOf, picks: picks(), figs: figs(), usage: usage.usage, ui: usage.ui, roleSlot: Boolean(roles), inj: m?.inj ?? null, news: m?.news ?? null, chip: m?.chip ?? null, open: readSecOpen(localStorage), newsState: newsState(), limits: limits(), mates: rows() }) : ""; }); // a Min % or Max % box open in the card stays open across the redraw
+    around(() => {
+      el.innerHTML = p
+        ? cardHtml(p, state.log, {
+            dash,
+            colourOf,
+            picks: picks(),
+            figs: figs(),
+            usage: usage.usage,
+            ui: usage.ui,
+            roleSlot: Boolean(roles),
+            inj: m?.inj ?? null,
+            news: m?.news ?? null,
+            chip: m?.chip ?? null,
+            open: readSecOpen(localStorage),
+            newsState: newsState(),
+            limits: limits(),
+            mates: rows(),
+          })
+        : "";
+    }); // a Min % or Max % box open in the card stays open across the redraw
     if (p && roles) roles(p, el.querySelector("[data-crole]"));
     if (p && same) {
       const body = el.querySelector(".pbody");
@@ -230,30 +387,68 @@ export function initCard({ root, dash, colourOf, picks, figs = () => null, curre
       const log = el.querySelector(".logscroll");
       if (log) log.scrollTop = held.log;
     }
-    if (opening || (p && inCard && same && !document.activeElement?.classList?.contains("ov-in"))) (held.sel && !opening && el.querySelector(held.sel) || el.querySelector("[data-card-close]"))?.focus({ preventScroll: true }); // an open number box (put back by around) keeps the keyboard
+    if (opening || (p && inCard && same && !document.activeElement?.classList?.contains("ov-in")))
+      ((held.sel && !opening && el.querySelector(held.sel)) || el.querySelector("[data-card-close]"))?.focus({
+        preventScroll: true,
+      }); // an open number box (put back by around) keeps the keyboard
     if (!p) giveBack();
     if (opening || closing) onDock(Boolean(p));
     const box = el.querySelector(".ue-chart"); // the usage chart, when drawn: hook its crosshair and tooltip
     if (box) wireChart(box, chartModel(usage.usage.data, usage.ui));
   };
-  const usage = createUsageState({ fetchUsage: fetchUsageHttp, closeUsage: closeUsageHttp, onChange: () => { if (state.player) render(); } });
+  const usage = createUsageState({
+    fetchUsage: fetchUsageHttp,
+    closeUsage: closeUsageHttp,
+    onChange: () => {
+      if (state.player) render();
+    },
+  });
   const state = createCardState({ fetchLog: fetchLogHttp, onChange: render });
-  const close = () => { usage.close(); state.close(); };
+  const close = () => {
+    usage.close();
+    state.close();
+  };
   // A section opened or shut is kept for every card and reload (card-figures.js SEC_KEY); the toggle event does not bubble, so it is caught on the way down.
-  el.addEventListener("toggle", (e) => { const d = e.target; if (d?.matches?.("details.cfd[data-sec]")) writeSecOpen(localStorage, d.dataset.sec, d.open); }, true);
+  el.addEventListener(
+    "toggle",
+    (e) => {
+      const d = e.target;
+      if (d?.matches?.("details.cfd[data-sec]")) writeSecOpen(localStorage, d.dataset.sec, d.open);
+    },
+    true,
+  );
   el.addEventListener("click", (e) => {
     if (e.target.closest("[data-card-close]")) return close();
-    const tab = e.target.closest("[data-ue-tab]"), by = e.target.closest("[data-ue-by]");
-    if (tab) { usage.ui.tab = tab.dataset.ueTab; render(); }
-    if (by) { usage.ui.by = by.dataset.ueBy; render(); }
+    const tab = e.target.closest("[data-ue-tab]"),
+      by = e.target.closest("[data-ue-by]");
+    if (tab) {
+      usage.ui.tab = tab.dataset.ueTab;
+      render();
+    }
+    if (by) {
+      usage.ui.by = by.dataset.ueBy;
+      render();
+    }
   });
   // G96: on a desktop the panel floats over the list, from the header's bottom edge down (rem off the root); the header scrolls away, so the top follows it.
   const placeTop = () => {
-    const hd = document.querySelector(".top"), rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    document.documentElement.style.setProperty("--cardtop", hd ? `${Math.max(0, hd.getBoundingClientRect().bottom) / rem}rem` : "0rem");
+    const hd = document.querySelector(".top"),
+      rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    document.documentElement.style.setProperty(
+      "--cardtop",
+      hd ? `${Math.max(0, hd.getBoundingClientRect().bottom) / rem}rem` : "0rem",
+    );
   };
-  window.addEventListener("scroll", () => { if (state.player) placeTop(); }, { passive: true });
-  window.addEventListener("resize", () => { if (state.player) placeTop(); });
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (state.player) placeTop();
+    },
+    { passive: true },
+  );
+  window.addEventListener("resize", () => {
+    if (state.player) placeTop();
+  });
   // A click outside the panel closes it (a swap to another man's name still works: it opens right after); not while a confirm is up, not on the page's scroll bar.
   document.addEventListener("mousedown", (e) => {
     const t = e.target;
@@ -262,15 +457,31 @@ export function initCard({ root, dash, colourOf, picks, figs = () => null, curre
   });
   document.addEventListener("keydown", (e) => {
     if (!state.player) return;
-    const t = e.target, typing = Boolean(t?.matches?.("input, textarea, select, [contenteditable]"));
-    if (escapeCloses({ key: e.key, defaultPrevented: e.defaultPrevented, confirmOpen: Boolean(document.querySelector(".cfm")), inPanel: el.contains(t), typing })) close();
+    const t = e.target,
+      typing = Boolean(t?.matches?.("input, textarea, select, [contenteditable]"));
+    if (
+      escapeCloses({
+        key: e.key,
+        defaultPrevented: e.defaultPrevented,
+        confirmOpen: Boolean(document.querySelector(".cfm")),
+        inPanel: el.contains(t),
+        typing,
+      })
+    )
+      close();
   });
   return {
     /** Opens the panel for a slate player (swaps it when already open); the usage figures load beside the game log. */
-    open(p) { if (!p) return; usage.open(p); state.open(p); },
+    open(p) {
+      if (!p) return;
+      usage.open(p);
+      state.open(p);
+    },
     close,
     /** Redraws the header's Lock / Exclude state after picks change. */
-    refresh() { if (state.player) render(); },
+    refresh() {
+      if (state.player) render();
+    },
     /** A mark moved (the news-aware status): only the header badge and the News box are swapped, so a role box being typed in stays. */
     badge() {
       const p = state.player && current(state.player);
@@ -282,4 +493,3 @@ export function initCard({ root, dash, colourOf, picks, figs = () => null, curre
     },
   };
 }
-

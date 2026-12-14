@@ -16,7 +16,8 @@ export const UNKNOWN_WHY = "whether he plays is not known";
  * else, with `engine`, our minutes engine's playing === false (its Outs come from our own injury feeds only). TwoGun's injury status never counts (Adam 11-19, 3:18 PM ET: "DO NOT TRUST TWOGUN").
  * Pure. One copy for the optimizer, the lineup cards, late swap and the board.
  */
-export const outFor = (p, { engine = false } = {}) => (p?.his === "in" ? false : p?.his === "out" ? true : engine && p?.ours?.playing === false);
+export const outFor = (p, { engine = false } = {}) =>
+  p?.his === "in" ? false : p?.his === "out" ? true : engine && p?.ours?.playing === false;
 /**
  * Whether his typed projection `typed` on man `p` is set aside (Adam 5:33 PM: a man the board shows Out has no projection): a number other than 0 on a man not playing tonight, outFor with the engine
  * (his In first, then his Out, then our engine's Out). Kept as he typed it and counted again once he plays. Pure. One copy: the merge (server/slate/overrides.js), the instant guess
@@ -30,6 +31,8 @@ export const aOrAn = (code) => (/^[AEIO]/.test(code) ? "an" : "a");
 /** To hundredths, the slate's own precision. */
 export const round2 = (v) => Math.round(v * 100) / 100;
 /** Tonight's expected DK points per minute: projection over minutes. Null with either missing or on zero minutes, never zero. */
-export const tonightRate = (projection, minutes) => (isNum(projection) && isNum(minutes) && minutes > 0 ? projection / minutes : null);
+export const tonightRate = (projection, minutes) =>
+  isNum(projection) && isNum(minutes) && minutes > 0 ? projection / minutes : null;
 /** A man's value: projection per $1,000 of salary, unrounded; null with either missing or no salary above 0 (R1: never 0). The server's copy, slate/overrides.js valueFrom, is not loadable in the browser. */
-export const valuePer1k = (projection, salary) => (isNum(projection) && Number.isInteger(salary) && salary > 0 ? (projection * 1000) / salary : null);
+export const valuePer1k = (projection, salary) =>
+  isNum(projection) && Number.isInteger(salary) && salary > 0 ? (projection * 1000) / salary : null;

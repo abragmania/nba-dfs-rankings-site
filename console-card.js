@@ -12,7 +12,15 @@ import { pickChoices, setPick } from "./console-picks.js";
 import { offWhy } from "./console-tipped.js";
 
 /** A step with its send held: the moves of a proposal and of the player card are not sent by themselves. */
-const heldBy = (c, fn) => { const was = c.holdSend; c.holdSend = true; try { return fn(); } finally { c.holdSend = was; } };
+const heldBy = (c, fn) => {
+  const was = c.holdSend;
+  c.holdSend = true;
+  try {
+    return fn();
+  } finally {
+    c.holdSend = was;
+  }
+};
 /** The teams marked as changed and waiting to go, as they were before a move that may be taken back. */
 const keepSets = (c) => ({ touched: new Set(c.touched ?? []), pending: new Set(c.pending ?? []) });
 /** Takes back every step after the history entry `base` with nothing sent: history cut there (no redo of half a move) and the changed-team sets as they were. */
@@ -21,7 +29,8 @@ function backOut(c, base, sets) {
   if (from < 0) return;
   if (c.G.hi > from) heldBy(c, () => M.restore(c, from));
   c.G.hist.length = Math.min(c.G.hist.length, from + 1);
-  c.touched = sets.touched; c.pending = sets.pending;
+  c.touched = sets.touched;
+  c.pending = sets.pending;
 }
 
 /**
@@ -34,16 +43,36 @@ function backOut(c, base, sets) {
 export function lineupViewOf(c) {
   const view = {};
   for (const [code, T] of Object.entries(c.model.TEAMS)) {
-    const S = c.model.ST[code], outs = [...S.outs], rows = calc(T, S, outs).rows;
-    const mine = S.pins[keyOf(S.outs)] ?? {}, tonight = new Set(outsOf(T.tonightKey));
+    const S = c.model.ST[code],
+      outs = [...S.outs],
+      rows = calc(T, S, outs).rows;
+    const mine = S.pins[keyOf(S.outs)] ?? {},
+      tonight = new Set(outsOf(T.tonightKey));
     const byNews = newsOwned(S); // the news's only while a man is exactly as it left him; anything else is his own mark
     const flips = (roles) => Object.keys(mine.r ?? {}).filter((id) => roles.includes(mine.r[id]) && !byNews.r.has(id));
     const marks = {
-      out: S.outs.filter((id) => !tonight.has(id) && !byNews.out.has(id)), s: flips(["starter"]), typed: [...new Set([...Object.keys(mine.m ?? {}), ...Object.keys(mine.d ?? {})])],
-      in: [...tonight].filter((id) => !S.outs.includes(id)), benched: flips(["bench_plus", "bench", "oor"]), // a man he put back in; a man he sent to the bench or out of the rotation
-      typedMin: { ...(mine.m ?? {}) }, typedRate: { ...(mine.d ?? {}) }, // which he typed, and the number: minutes (m) or DK per minute (d); `typed` above is both
+      out: S.outs.filter((id) => !tonight.has(id) && !byNews.out.has(id)),
+      s: flips(["starter"]),
+      typed: [...new Set([...Object.keys(mine.m ?? {}), ...Object.keys(mine.d ?? {})])],
+      in: [...tonight].filter((id) => !S.outs.includes(id)),
+      benched: flips(["bench_plus", "bench", "oor"]), // a man he put back in; a man he sent to the bench or out of the rotation
+      typedMin: { ...(mine.m ?? {}) },
+      typedRate: { ...(mine.d ?? {}) }, // which he typed, and the number: minutes (m) or DK per minute (d); `typed` above is both
     };
-    view[code] = { order: Array.isArray(T.tier?.order) ? T.tier.order.map(String) : [], orderAt: T.tier?.lineup_at ?? null, five: T.tier && !T.tier.missing ? { applied: Boolean(T.tier.confirmed), why: T.tier.five_why ?? null } : null, outs: [...outs], roles: Object.fromEntries(rows.map((r) => [r.id, r.role])), min: Object.fromEntries(rows.filter((r) => typeof r.min === "number").map((r) => [r.id, r.min])), marks, news: structuredClone(S.news ?? {}), newsOut: [...byNews.out], tonightOut: [...tonight], feedWhy: { ...(T.feed_why ?? {}) }, appliedTo: c.applied?.set ?? {} }; // feedWhy: our feeds' words for each Tonight Out (console-inputs.js feedWhyOf), for the News tab's undone row
+    view[code] = {
+      order: Array.isArray(T.tier?.order) ? T.tier.order.map(String) : [],
+      orderAt: T.tier?.lineup_at ?? null,
+      five: T.tier && !T.tier.missing ? { applied: Boolean(T.tier.confirmed), why: T.tier.five_why ?? null } : null,
+      outs: [...outs],
+      roles: Object.fromEntries(rows.map((r) => [r.id, r.role])),
+      min: Object.fromEntries(rows.filter((r) => typeof r.min === "number").map((r) => [r.id, r.min])),
+      marks,
+      news: structuredClone(S.news ?? {}),
+      newsOut: [...byNews.out],
+      tonightOut: [...tonight],
+      feedWhy: { ...(T.feed_why ?? {}) },
+      appliedTo: c.applied?.set ?? {},
+    }; // feedWhy: our feeds' words for each Tonight Out (console-inputs.js feedWhyOf), for the News tab's undone row
   }
   return view;
 }
@@ -54,12 +83,21 @@ export function lineupViewOf(c) {
  * Returns the entry.
  */
 export function applyProposal(c, proposal, atIso = new Date().toISOString()) {
-  const T = c.model.TEAMS[proposal.team], S = c.model.ST[proposal.team];
+  const T = c.model.TEAMS[proposal.team],
+    S = c.model.ST[proposal.team];
   const base = { sig: hashOf(String(proposal.signature)), at: atIso, text: proposal.text.slice(0, 600) };
   if (!T || !S) return base;
-  const from = M.histMark(c), sets = keepSets(c), cur = () => c.model.ST[proposal.team], roleOf = (id) => calc(T, cur(), cur().outs).rows.find((r) => r.id === id)?.role, men = [];
+  const from = M.histMark(c),
+    sets = keepSets(c),
+    cur = () => c.model.ST[proposal.team],
+    roleOf = (id) => calc(T, cur(), cur().outs).rows.find((r) => r.id === id)?.role,
+    men = [];
   // An Out moves the team to a new scenario: the one he was on is kept even with role flips alone, so a reversal or his undo finds his S as it stood (a scenario with no typed numbers would otherwise be dropped).
-  if (proposal.kind === "out") { const here = keyOf(S.outs); if (here !== T.tonightKey && here !== "" && S.pins[here] && !(S.shown ?? []).includes(here)) (S.shown ??= []).push(here); }
+  if (proposal.kind === "out") {
+    const here = keyOf(S.outs);
+    if (here !== T.tonightKey && here !== "" && S.pins[here] && !(S.shown ?? []).includes(here))
+      (S.shown ??= []).push(here);
+  }
   let entry;
   try {
     for (const a of proposal.actions) {
@@ -68,17 +106,26 @@ export function applyProposal(c, proposal, atIso = new Date().toISOString()) {
           const benchId = a.bench[i] ?? null;
           const moved = M.swapStarter(c, a.team, id, benchId);
           if (moved === null && roleOf(id) !== "starter") throw new Error(`${id} is not on the console for ${a.team}`);
-          men.push({ id, kind: "r" }, ...(benchId ? [{ id: benchId, kind: "r" }] : []), ...(moved ?? []).filter((m) => m.id !== id && m.id !== benchId).map((m) => ({ id: m.id, kind: "r" })));
+          men.push(
+            { id, kind: "r" },
+            ...(benchId ? [{ id: benchId, kind: "r" }] : []),
+            ...(moved ?? []).filter((m) => m.id !== id && m.id !== benchId).map((m) => ({ id: m.id, kind: "r" })),
+          );
         }
       } else {
         const was = a.role === "out" ? cur().pins[keyOf(cur().outs)]?.r?.[a.id] : undefined; // the flip he had, so an undo or a reversal puts it back whichever scenario he lands on
-        if (M.setRole(c, a.team, a.id, a.role, { perNight: true }) === null && roleOf(a.id) !== a.role) throw new Error(`${a.id} is not on the console for ${a.team}`);
+        if (M.setRole(c, a.team, a.id, a.role, { perNight: true }) === null && roleOf(a.id) !== a.role)
+          throw new Error(`${a.id} is not on the console for ${a.team}`);
         men.push({ id: a.id, kind: a.role === "out" ? "out" : "r", ...(was !== undefined ? { was } : {}) });
       }
     }
     // Each man with what the news set on him (to): he stays the news's only while he is still that (console-marks.js newsOwned).
     const flips = cur().pins[keyOf(cur().outs)]?.r ?? {};
-    const withTo = [...new Map(men.map((m) => [`${m.kind}${m.id}`, m])).values()].map((m) => (m.kind === "out" ? { ...m, to: "out" } : flips[m.id] !== undefined ? { ...m, to: flips[m.id] } : null)).filter(Boolean);
+    const withTo = [...new Map(men.map((m) => [`${m.kind}${m.id}`, m])).values()]
+      .map((m) =>
+        m.kind === "out" ? { ...m, to: "out" } : flips[m.id] !== undefined ? { ...m, to: flips[m.id] } : null,
+      )
+      .filter(Boolean);
     entry = { ...base, state: "applied", men: withTo };
     if (!withTo.length) throw new Error("the news moved nobody");
   } catch (e) {
@@ -94,7 +141,9 @@ export function applyProposal(c, proposal, atIso = new Date().toISOString()) {
 export function cardApi(c, ensure) {
   const find = (who) => {
     for (const [code, T] of Object.entries(c.model.TEAMS)) {
-      const p = (who.id != null && T.byId[String(who.id)]) || T.pl.find((x) => x.team === who.team && plain(x.name) === plain(who.name ?? ""));
+      const p =
+        (who.id != null && T.byId[String(who.id)]) ||
+        T.pl.find((x) => x.team === who.team && plain(x.name) === plain(who.name ?? ""));
       if (p) return { code, T, p };
     }
     return null;
@@ -102,7 +151,10 @@ export function cardApi(c, ensure) {
   /** The player card's own moves are not sent by themselves: its Apply checks and sends them in one step (applyDirect), so a refusal means nothing went. */
   const held = (fn) => heldBy(c, fn);
   /** A move from the player card: held for its Apply, with where it started kept from the first one, so a refused Apply can take them all back. */
-  const cardMove = (fn) => { c.cardStart ??= { base: M.histMark(c), sets: keepSets(c), carried: false }; return held(fn); };
+  const cardMove = (fn) => {
+    c.cardStart ??= { base: M.histMark(c), sets: keepSets(c), carried: false };
+    return held(fn);
+  };
   return {
     /** { team, id, man, row (the scenario's row for him), moves (the five-starter rule's last moves on his team), saveErr, applied, pick (console-picks.js pickChoices's for him, or null) }, or null when he is not on any team of the slate. Throws when the console cannot load. */
     async manView(slate, who) {
@@ -112,8 +164,21 @@ export function cardApi(c, ensure) {
       if (!hit) return null;
       const S = c.model.ST[hit.code];
       const row = calc(hit.T, S, S.outs).rows.find((r) => r.id === hit.p.id);
-      const moves = c.G.roleMoves?.team === hit.code ? c.G.roleMoves.moved.map((m) => ({ ...m, name: hit.T.byId[m.id]?.name ?? m.id })) : [];
-      return { team: hit.code, id: hit.p.id, man: hit.p, row, moves, saveErr: c.saveErrs[hit.code] ?? null, applied: c.applied, pick: pickChoices(hit.T, S)[hit.p.id] ?? null, off: offWhy(c.inputs, hit.code) }; // pick: whom his Starter mark replaces (console-picks.js); off: his team's game has started, the card's controls disabled (console-tipped.js)
+      const moves =
+        c.G.roleMoves?.team === hit.code
+          ? c.G.roleMoves.moved.map((m) => ({ ...m, name: hit.T.byId[m.id]?.name ?? m.id }))
+          : [];
+      return {
+        team: hit.code,
+        id: hit.p.id,
+        man: hit.p,
+        row,
+        moves,
+        saveErr: c.saveErrs[hit.code] ?? null,
+        applied: c.applied,
+        pick: pickChoices(hit.T, S)[hit.p.id] ?? null,
+        off: offWhy(c.inputs, hit.code),
+      }; // pick: whom his Starter mark replaces (console-picks.js); off: his team's game has started, the card's controls disabled (console-tipped.js)
     },
     /** The scenario each team is on (lineupViewOf). Throws when the console cannot load. */
     async lineupView(slate) {
@@ -130,10 +195,20 @@ export function cardApi(c, ensure) {
       if (!c.model) throw new Error(c.loadError ?? "the console could not load");
       const view = {};
       for (const [code, T] of Object.entries(c.model.TEAMS)) {
-        const S = c.model.ST[code], marks = marksOf(T, S), chart = oursUse(T).ok;
+        const S = c.model.ST[code],
+          marks = marksOf(T, S),
+          chart = oursUse(T).ok;
         for (const r of calc(T, S, S.outs).rows) {
           const mine = marks[r.id]?.r?.v === "starter" && !marks[r.id].r.news; // a start the confirmed news set is the news's, not his
-          view[r.id] = { team: code, role: r.role, out: r.out, starterBy: r.role !== "starter" ? null : mine ? "yours" : chart ? "chart" : "twogun", tgStarter: r.p.starter === true, marks: marks[r.id] ?? null, recent: recentStarts(T.tier?.men?.[r.id]?.rows) };
+          view[r.id] = {
+            team: code,
+            role: r.role,
+            out: r.out,
+            starterBy: r.role !== "starter" ? null : mine ? "yours" : chart ? "chart" : "twogun",
+            tgStarter: r.p.starter === true,
+            marks: marks[r.id] ?? null,
+            recent: recentStarts(T.tier?.men?.[r.id]?.rows),
+          };
         }
       }
       return view;
@@ -145,7 +220,11 @@ export function cardApi(c, ensure) {
       await ensure(slate);
       if (!c.model) throw new Error(c.loadError ?? "the console could not load");
       c.autoMove = true; // no click of his started this: its saves and sends carry his_at (the server stamps only a click)
-      try { return applyProposal(c, proposal); } finally { c.autoMove = false; }
+      try {
+        return applyProposal(c, proposal);
+      } finally {
+        c.autoMove = false;
+      }
     },
     /** The send's state for the board's line (console-auto.js syncWords reads it). */
     syncState: () => ({ ...(c.sync ?? { state: "ok" }), pending: [...(c.pending ?? [])].sort() }),
@@ -165,7 +244,8 @@ export function cardApi(c, ensure) {
     async applyNow(team) {
       // One send owns the moves made since the last send (its start); a move made after this point opens a new start of its own. A refusal takes back only this send's moves,
       // and only when no other send has carried them and nothing has been done since (the history is where this send found it); otherwise they stay and the refusal says so.
-      const start = c.cardStart, end = M.histMark(c);
+      const start = c.cardStart,
+        end = M.histMark(c);
       c.cardStart = null;
       if (start) (c.cardOwned ??= new Set()).add(start);
       try {

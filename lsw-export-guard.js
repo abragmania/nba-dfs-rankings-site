@@ -6,11 +6,13 @@
 // reads them from here.
 import { askConfirm } from "./confirm.js";
 
-export const etTime = (iso) => `${new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })} ET`;
+export const etTime = (iso) =>
+  `${new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })} ET`;
 
 /** True when the last export came after the entries file. file: the model's file block { exportedAt, uploadedAt }. */
 export function exportedLate(file) {
-  const ex = Date.parse(file?.exportedAt ?? ""), up = Date.parse(file?.uploadedAt ?? "");
+  const ex = Date.parse(file?.exportedAt ?? ""),
+    up = Date.parse(file?.uploadedAt ?? "");
   return Number.isFinite(ex) && !(Number.isFinite(up) && ex <= up);
 }
 
@@ -32,9 +34,14 @@ function withStamp(body, stamp) {
  * the refusal stands on the screen: nothing was changed. ask: the confirm (askConfirm; a test passes its own).
  */
 export async function guardedAct(send, L, body, opts, ask = askConfirm) {
-  const stamp = L.M?.file?.exportedAt ?? null, own = OWN_ASK.includes(body?.op);
-  const first = body?.afterExport === true ? withStamp(body, stamp)
-    : !own && stamp != null && L.exportOk === stamp && body?.afterExport == null ? withStamp(body, stamp) : body;
+  const stamp = L.M?.file?.exportedAt ?? null,
+    own = OWN_ASK.includes(body?.op);
+  const first =
+    body?.afterExport === true
+      ? withStamp(body, stamp)
+      : !own && stamp != null && L.exportOk === stamp && body?.afterExport == null
+        ? withStamp(body, stamp)
+        : body;
   const j = await send(first, opts);
   if (!j || typeof j.refused !== "string" || !AFTER_EXPORT.test(j.refused)) return j;
   const seen = j.model?.file?.exportedAt ?? L.M?.file?.exportedAt ?? null; // the export stamp the server judged

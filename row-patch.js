@@ -20,12 +20,19 @@ export function planRows(prev, next, max = PATCH_MAX) {
   const removed = prev.filter((r) => !now.has(r.id)).map((r) => r.id);
   // The rows that stay, in their old order, walked against the new order: each one out of step is one move (as the page part does it).
   const order = prev.filter((r) => now.has(r.id)).map((r) => r.id);
-  let moves = 0, at = 0;
+  let moves = 0,
+    at = 0;
   for (const r of next) {
     if (!was.has(r.id)) continue;
-    if (order[at] === r.id) { at++; continue; }
+    if (order[at] === r.id) {
+      at++;
+      continue;
+    }
     const k = order.indexOf(r.id, at);
-    order.splice(k, 1); order.splice(at, 0, r.id); at++; moves++;
+    order.splice(k, 1);
+    order.splice(at, 0, r.id);
+    at++;
+    moves++;
   }
   if (changed.length + added.length + moves > max) return { full: true };
   return { full: false, changed, added, removed, moves };
@@ -37,12 +44,21 @@ export function createRowPatch(body, max = PATCH_MAX) {
   function full(rows, emptyHtml) {
     body.innerHTML = rows.length ? rows.map((r) => r.html).join("") : emptyHtml;
     const els = body.children;
-    drawn = rows.length && els.length === rows.length ? new Map(rows.map((r, i) => [r.id, { html: r.html, el: els[i] }])) : null;
+    drawn =
+      rows.length && els.length === rows.length
+        ? new Map(rows.map((r, i) => [r.id, { html: r.html, el: els[i] }]))
+        : null;
   }
   function draw(rows, emptyHtml) {
-    const prev = drawn && [...drawn].every(([, v]) => v.el.parentNode === body) ? [...drawn].map(([id, v]) => ({ id, html: v.html })) : null;
+    const prev =
+      drawn && [...drawn].every(([, v]) => v.el.parentNode === body)
+        ? [...drawn].map(([id, v]) => ({ id, html: v.html }))
+        : null;
     const plan = planRows(prev, rows, max);
-    if (plan.full) { full(rows, emptyHtml); return; }
+    if (plan.full) {
+      full(rows, emptyHtml);
+      return;
+    }
     const fresh = [...plan.changed, ...plan.added];
     const made = new Map();
     if (fresh.length) {
@@ -50,7 +66,10 @@ export function createRowPatch(body, max = PATCH_MAX) {
       const tpl = document.createElement("tbody");
       tpl.innerHTML = fresh.map((id) => html.get(id)).join("");
       fresh.forEach((id, i) => made.set(id, tpl.children[i]));
-      if (made.size !== fresh.length || [...made.values()].some((el) => !el)) { full(rows, emptyHtml); return; } // markup that is not one row each: drawn whole, never half
+      if (made.size !== fresh.length || [...made.values()].some((el) => !el)) {
+        full(rows, emptyHtml);
+        return;
+      } // markup that is not one row each: drawn whole, never half
     }
     for (const id of plan.removed) drawn.get(id).el.remove();
     for (const id of plan.changed) drawn.get(id).el.replaceWith(made.get(id));
@@ -58,14 +77,20 @@ export function createRowPatch(body, max = PATCH_MAX) {
     let cur = body.firstElementChild;
     for (const r of rows) {
       const el = made.get(r.id) ?? drawn.get(r.id).el;
-      if (el === cur) cur = cur.nextElementSibling; else body.insertBefore(el, cur);
+      if (el === cur) cur = cur.nextElementSibling;
+      else body.insertBefore(el, cur);
       next.set(r.id, { html: r.html, el });
     }
     drawn = next;
   }
   return {
     draw,
-    forget(id) { const d = drawn?.get(String(id)); if (d) d.html = null; },
-    clear() { drawn = null; },
+    forget(id) {
+      const d = drawn?.get(String(id));
+      if (d) d.html = null;
+    },
+    clear() {
+      drawn = null;
+    },
   };
 }

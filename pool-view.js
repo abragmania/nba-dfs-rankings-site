@@ -25,7 +25,11 @@ export function poolCounts(players, shown) {
 
 /** The switch, where the Excluded chip sat: In (count) | Out (count) | All, the open view lit. mode: "Cash" or "GPP", named on the hover. */
 export function poolSwitchHtml(view, counts, mode = "") {
-  const tip = { in: `The men in the ${mode} pool: no excluded or Out man`, out: `Only the excluded and Out men${mode ? ` in ${mode}` : ""}: put one back In here`, all: "Everyone, in and out" };
+  const tip = {
+    in: `The men in the ${mode} pool: no excluded or Out man`,
+    out: `Only the excluded and Out men${mode ? ` in ${mode}` : ""}: put one back In here`,
+    all: "Everyone, in and out",
+  };
   return `<span class="pview" role="group" aria-label="Which men the list shows">${POOL_VIEWS.map((v) => `<button data-pview="${v}" class="pv${view === v ? " on" : ""}" aria-pressed="${view === v}" title="${esc(tip[v].replace(/\s+/g, " "))}">${WORD[v]}${v === "all" ? "" : ` <b>${counts[v]}</b>`}</button>`).join("")}</span>`;
 }
 

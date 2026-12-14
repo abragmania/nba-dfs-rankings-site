@@ -11,7 +11,8 @@ export const signed = (n, fmt) => (Number.isFinite(n) ? `${n > 0 ? "+" : n < 0 ?
 export const tint = (team) => teamColors(team).t1;
 export const feeText = (n) => (Number.isFinite(n) ? `$${Number.isInteger(n) ? n : n.toFixed(2)}` : "—");
 
-const LOCK = '<svg class="lkic" viewBox="0 0 12 14" style="width:0.6875rem;height:0.8125rem"><rect x="1" y="6" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M3.5 6V4a2.5 2.5 0 015 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+const LOCK =
+  '<svg class="lkic" viewBox="0 0 12 14" style="width:0.6875rem;height:0.8125rem"><rect x="1" y="6" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M3.5 6V4a2.5 2.5 0 015 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
 export const ICON_LOCK = LOCK;
 /** The men as a spot of `mode` shows them (screen-model.js pools: thumbs and stars per mode, Adam 1:24 PM 11-20); the shared pool for no mode or an older answer. */
 export const poolFor = (M, mode) => (mode && M?.pools?.[mode]) || M?.pool || [];
@@ -30,14 +31,33 @@ export function tipHtml(man, refMs) {
   if (!man || man.missing) return '<span class="tp dim" title="not on the slate">not on slate</span>';
   if (man.gone) return `<span class="tp" title="no longer on the newest pull">${LOCK} off board</span>`;
   if (man.started) return `<span class="tp stl">${LOCK} started</span>`;
-  if (man.untimed) return '<span class="tp un" title="his tip time is unreadable, so his game may have started">tip unreadable</span>';
+  if (man.untimed)
+    return '<span class="tp un" title="his tip time is unreadable, so his game may have started">tip unreadable</span>';
   const t = shortTime(man.tip, refMs);
   return `<span class="tp">tips ${esc(t ?? "—")}</span>`;
 }
 
 /** A game chip, "PHI@DET", in the game's own colour (one colour per game by order on the slate). */
-const GAME_COLOURS = ["#ff8a1f", "#6aa8ff", "#39e58c", "#c78bff", "#ff6fa8", "#ffd23f", "#3fe0d0", "#ff7a5c", "#9bd14b", "#8aa0ff", "#e5a0ff"];
-export const gameColour = (game, games) => GAME_COLOURS[Math.max(0, games.findIndex((g) => g.game === game)) % GAME_COLOURS.length];
+const GAME_COLOURS = [
+  "#ff8a1f",
+  "#6aa8ff",
+  "#39e58c",
+  "#c78bff",
+  "#ff6fa8",
+  "#ffd23f",
+  "#3fe0d0",
+  "#ff7a5c",
+  "#9bd14b",
+  "#8aa0ff",
+  "#e5a0ff",
+];
+export const gameColour = (game, games) =>
+  GAME_COLOURS[
+    Math.max(
+      0,
+      games.findIndex((g) => g.game === game),
+    ) % GAME_COLOURS.length
+  ];
 export function gameChip(man, games) {
   if (!man?.game) return '<span class="gm dim">—</span>';
   const c = gameColour(man.game, games);
@@ -45,24 +65,41 @@ export function gameChip(man, games) {
 }
 
 /** CORR chips of a lineup: Map dk_id -> { n, colour } (corr.js). */
-export const stacksOf = (spot, M) => (spot.mode === "Cash" ? new Map() : chipStacks(spot.slots.map((s) => s.man).filter(Boolean), M?.games?.length)); // nothing GPP-specific on Cash: no CORR chips there; none on a slate under CORR_MIN_GAMES games (Adam 1:52 PM 12-04)
-export const corrChip = (st) => (st ? `<span class="corr" style="background:${st.colour}" title="Game stack: this lineup holds men from both teams of this game (same dot colour = same game)" aria-label="game stack"></span>` : "");
+export const stacksOf = (spot, M) =>
+  spot.mode === "Cash" ? new Map() : chipStacks(spot.slots.map((s) => s.man).filter(Boolean), M?.games?.length); // nothing GPP-specific on Cash: no CORR chips there; none on a slate under CORR_MIN_GAMES games (Adam 1:52 PM 12-04)
+export const corrChip = (st) =>
+  st
+    ? `<span class="corr" style="background:${st.colour}" title="Game stack: this lineup holds men from both teams of this game (same dot colour = same game)" aria-label="game stack"></span>`
+    : "";
 
 /** A man who is Out or gone from the board and has not started (the engine's own test, outAlert): his own row wears a red OUT chip. */
 export const isOutMan = (m) => Boolean(m && !m.started && !m.untimed && (m.out || m.gone));
-export const outChip = (m) => (isOutMan(m) ? `<i class="outchip" title="${m.gone ? "Gone from the board" : "Ruled Out"}">OUT</i>` : "");
+export const outChip = (m) =>
+  isOutMan(m) ? `<i class="outchip" title="${m.gone ? "Gone from the board" : "Ruled Out"}">OUT</i>` : "";
 
 /** The name of a man with his logo and, when he is Out, his red OUT chip. */
-export const manLabel = (man) => (man ? `${man.team ? logo(man.team, "sm") : ""}${nameOpen(man.name, man.dk_id, "span", "mn")}${restDot(man)}${outChip(man)}` : '<span class="mn dim">open</span>');
+export const manLabel = (man) =>
+  man
+    ? `${man.team ? logo(man.team, "sm") : ""}${nameOpen(man.name, man.dk_id, "span", "mn")}${restDot(man)}${outChip(man)}`
+    : '<span class="mn dim">open</span>';
 
 /** The Eastern tip time without its AM/PM and zone, for a game chip: "7:30". */
 export const chipTime = (tip, refMs) => (shortTime(tip, refMs) ?? "").replace(/\s?[AP]M ET$/, "");
 
 /** A banner line for an outcome of an action: { spot, status, reason, amber, notes, duplicate }. */
 export function outcomeLine(o) {
-  const dup = o.duplicate ? ` <b class="dup">${esc(o.duplicate.text)}</b> (matches ${esc(o.duplicate.matchedSpot)})` : "";
+  const dup = o.duplicate
+    ? ` <b class="dup">${esc(o.duplicate.text)}</b> (matches ${esc(o.duplicate.matchedSpot)})`
+    : "";
   const out = o.alert && o.status !== "confirm" ? ` <b class="dup">${esc(o.alert.text)}</b>` : ""; // a confirm already says it in its reason
-  const tag = o.status === "confirm" ? "waiting for your say-so" : o.status === "changed" ? `${o.moves.length} slot${o.moves.length === 1 ? "" : "s"} changed` : o.status === "flagged" ? "left as it was" : "no change";
+  const tag =
+    o.status === "confirm"
+      ? "waiting for your say-so"
+      : o.status === "changed"
+        ? `${o.moves.length} slot${o.moves.length === 1 ? "" : "s"} changed`
+        : o.status === "flagged"
+          ? "left as it was"
+          : "no change";
   const why = o.reason ? ` — ${esc(tidyReasons(o.reason))}` : "";
   return `<li class="o-${o.amber ? "amber" : o.status}"><b>${esc(o.spot)}</b>: ${tag}${why}${dup}${out}${o.notes.map((n) => `<em>${esc(n)}</em>`).join("")}</li>`;
 }
@@ -88,8 +125,14 @@ export function replyVerdict(applied, rev, isAction, boots = null) {
 /** The engine's reasons say the same thing once per entry ("... in entry 5324761853: his game has started. ... in entry 5324761850 ..."). The
  *  screen says each once and counts the entries: "(8 entries)". Sentences that name no entry pass through unchanged. */
 export function tidyReasons(text) {
-  const parts = String(text ?? "").split(/(?<=\.)\s+/).filter(Boolean), seen = new Map();
-  for (const p of parts) { const key = p.replace(/ in entry \d+/g, ""); seen.set(key, (seen.get(key) ?? 0) + (/ in entry \d+/.test(p) ? 1 : 0)); }
+  const parts = String(text ?? "")
+      .split(/(?<=\.)\s+/)
+      .filter(Boolean),
+    seen = new Map();
+  for (const p of parts) {
+    const key = p.replace(/ in entry \d+/g, "");
+    seen.set(key, (seen.get(key) ?? 0) + (/ in entry \d+/.test(p) ? 1 : 0));
+  }
   return [...seen].map(([k, n]) => (n > 1 ? `${k.replace(/\.$/, "")} (${n} entries).` : k)).join(" ");
 }
 
@@ -97,5 +140,7 @@ export function tidyReasons(text) {
 export function outFlag(spot) {
   const men = spot.alert?.men ?? [];
   const gone = new Set(spot.confirmedOut ?? []);
-  return men.length ? `<div class="redflag">${men.map((m) => `${nameOpen(m.name, m.dk_id, "b")} ${m.why === "Out" ? "is Out" : "is gone from the board"}${gone.has(m.dk_id) ? " (you went ahead with him)" : ` <button class="lnk" data-lsw="confirmMan" data-spot="${esc(spot.name)}" data-man="${esc(m.dk_id)}" title="Let his entries be written with him in them">Go ahead with him</button>`}`).join("; ")}: this spot holds ${men.length === 1 ? "him" : "them"}.</div>` : "";
+  return men.length
+    ? `<div class="redflag">${men.map((m) => `${nameOpen(m.name, m.dk_id, "b")} ${m.why === "Out" ? "is Out" : "is gone from the board"}${gone.has(m.dk_id) ? " (you went ahead with him)" : ` <button class="lnk" data-lsw="confirmMan" data-spot="${esc(spot.name)}" data-man="${esc(m.dk_id)}" title="Let his entries be written with him in them">Go ahead with him</button>`}`).join("; ")}: this spot holds ${men.length === 1 ? "him" : "them"}.</div>`
+    : "";
 }

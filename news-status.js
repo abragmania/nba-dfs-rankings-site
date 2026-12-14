@@ -7,9 +7,20 @@
 // says changes nothing. A stale lineup read gives no card (the caller passes none). Where a lineup page's own flag and a card disagree, the one read or reported later wins (teamModel). A news Out still beats his typed
 // numbers and S, and Adam's own Out is never touched: this file only changes the word shown. Pure.
 
-const WORDS = [[/^playing$/i, "Available"], [/^question/i, "Questionable"], [/^doubt/i, "Doubtful"], [/^probable$/i, "Probable"]];
+const WORDS = [
+  [/^playing$/i, "Available"],
+  [/^question/i, "Questionable"],
+  [/^doubt/i, "Doubtful"],
+  [/^probable$/i, "Probable"],
+];
 import { isOut } from "./figures.js";
-const same = (a, b) => String(a ?? "").trim().toLowerCase() === String(b ?? "").trim().toLowerCase();
+const same = (a, b) =>
+  String(a ?? "")
+    .trim()
+    .toLowerCase() ===
+  String(b ?? "")
+    .trim()
+    .toLowerCase();
 const calm = (s) => !String(s ?? "").trim() || same(s, "Available");
 
 /** The status word a card gives, or null when its label is not a status the row shows (Out, Note, Starting, Has Returned ...). */
@@ -31,7 +42,12 @@ const PLAY_PHRASE = /\b(?:not\s+)?expected\s+to\s+play\b/gi; // Probable already
 const EDGE = /^[\s,;:.\-–—]+|[\s,;:.\-–—]+$/g;
 /** A card's body without the play phrases and the separators they leave; null when nothing is left. */
 export function cleanBody(body) {
-  const s = String(body ?? "").replace(PLAY_PHRASE, " ").replace(/\s*([,;])(?:\s*[,;])+/g, "$1").replace(EDGE, "").replace(/\s+/g, " ").trim();
+  const s = String(body ?? "")
+    .replace(PLAY_PHRASE, " ")
+    .replace(/\s*([,;])(?:\s*[,;])+/g, "$1")
+    .replace(EDGE, "")
+    .replace(/\s+/g, " ")
+    .trim();
   return s || null;
 }
 /** The short note a status card gives a row: "Probable: ankle" or "Doubtful: hamstring" (status, then the body part; the coach's sentence after " - " is left to the hover), else the card's words, else its badge word. null with no card. */

@@ -20,7 +20,9 @@ export const emptyEdits = () => ({ m: {}, u: {}, d: {} });
 /** Whether the team is held on the board (an Apply key, or a news entry applied): then the board is his saved work's scenario (resend.js sendHeld); else our engine on Tonight. Pure. */
 export function teamHeld(scen, code) {
   const rec = scen?.teams?.[code];
-  return Object.hasOwn(scen?.applied?.keys ?? {}, code) || Object.values(rec?.news ?? {}).some((e) => e?.state === "applied");
+  return (
+    Object.hasOwn(scen?.applied?.keys ?? {}, code) || Object.values(rec?.news ?? {}).some((e) => e?.state === "applied")
+  );
 }
 
 /**
@@ -31,7 +33,7 @@ export function boardTeam(inputs, scen, code) {
   const input = inputs?.teams?.[code];
   if (!input) return null;
   const held = teamHeld(scen, code);
-  return buildTeam(input, held ? scen.teams?.[code] ?? null : null, held ? scen.applied?.keys?.[code] : undefined);
+  return buildTeam(input, held ? (scen.teams?.[code] ?? null) : null, held ? scen.applied?.keys?.[code] : undefined);
 }
 
 /** His edits laid on a scenario's pins as Console pins: every other pin (the news's role flips, his numbers) kept, his edit winning for that man and kind. Pure. */
@@ -57,21 +59,43 @@ export function whatIfState(S, key0, key1, w) {
   const starts = (w?.starts ?? []).filter((id) => !key1.split("+").includes(id));
   // w.picks { starter id: the man he starts for } (the cash ranks' If start, Adam 2:10 PM 12-07): the Console's own one-click pick of whom a Starter mark replaces (role-marks.js trimToFive pickOf)
   const picks = Object.fromEntries(Object.entries(w?.picks ?? {}).filter(([id]) => starts.includes(id)));
-  const marks = starts.length ? { role_marks: { ...(S.role_marks ?? {}), ...Object.fromEntries(starts.map((id) => [id, "starter"])) }, ...(Object.keys(picks).length ? { role_picks: { ...(S.role_picks ?? {}), ...picks } } : {}) } : {};
+  const marks = starts.length
+    ? {
+        role_marks: { ...(S.role_marks ?? {}), ...Object.fromEntries(starts.map((id) => [id, "starter"])) },
+        ...(Object.keys(picks).length ? { role_picks: { ...(S.role_picks ?? {}), ...picks } } : {}),
+      }
+    : {};
   return { ...S, pins: { ...S.pins, [key1]: withEdits(base, w?.edits) }, stamps, ...marks };
 }
 
 /** A man's usage per minute against Tonight's (console-engine.js rateAt's usage_x, the same sum), or null when a figure is missing or his minutes are too few to read. Pure. */
 export function usagePerMinX(p, row) {
   const m0 = p.out ? p.healthy : p.min;
-  if (!isNum(row?.usg) || !isNum(row?.min) || row.min < LOW_MINUTES || !isNum(p.usg) || p.usg <= 0 || !isNum(m0) || m0 < LOW_MINUTES) return null;
+  if (
+    !isNum(row?.usg) ||
+    !isNum(row?.min) ||
+    row.min < LOW_MINUTES ||
+    !isNum(p.usg) ||
+    p.usg <= 0 ||
+    !isNum(m0) ||
+    m0 < LOW_MINUTES
+  )
+    return null;
   return row.usg / row.min / (p.usg / m0);
 }
 
 /** The team's usage per minute against Tonight's, weighted by minutes over the men with figures: { x, known, counted }. Pure. */
 export function teamUsageX(rows) {
-  let w = 0, s = 0, known = 0;
-  for (const r of rows) { const x = usagePerMinX(r.p, r); if (x === null) continue; s += x * r.min; w += r.min; known++; }
+  let w = 0,
+    s = 0,
+    known = 0;
+  for (const r of rows) {
+    const x = usagePerMinX(r.p, r);
+    if (x === null) continue;
+    s += x * r.min;
+    w += r.min;
+    known++;
+  }
   return { x: w > 0 ? s / w : null, known };
 }
 
@@ -80,13 +104,33 @@ const d = (a, b) => (isNum(a) && isNum(b) ? b - a : null);
 /** One table row from index 0 and 1 of a man. Pure. */
 function rowOf(p, a, b, sitting, edits) {
   const val = (r) => (r.out ? null : valuePer1k(r.proj, p.salary));
-  const v0 = val(a), v1 = sitting ? null : val(b);
+  const v0 = val(a),
+    v1 = sitting ? null : val(b);
   return {
-    id: p.id, name: p.name, pos: p.pos ?? null, sal: Number.isInteger(p.salary) ? p.salary : null, sitting,
-    min0: a.min, min1: b.min, usg0: a.usg, usg1: sitting ? null : b.usg, rate0: a.rate, rate1: sitting ? null : b.rate, proj0: a.proj, proj1: b.proj, val0: v0, val1: v1,
-    dmin: d(a.min, b.min), dusg: sitting ? d(a.usg, 0) : d(a.usg, b.usg), drate: sitting ? null : d(a.rate, b.rate), dproj: d(a.proj, b.proj), dval: sitting ? null : d(v0, v1),
+    id: p.id,
+    name: p.name,
+    pos: p.pos ?? null,
+    sal: Number.isInteger(p.salary) ? p.salary : null,
+    sitting,
+    min0: a.min,
+    min1: b.min,
+    usg0: a.usg,
+    usg1: sitting ? null : b.usg,
+    rate0: a.rate,
+    rate1: sitting ? null : b.rate,
+    proj0: a.proj,
+    proj1: b.proj,
+    val0: v0,
+    val1: v1,
+    dmin: d(a.min, b.min),
+    dusg: sitting ? d(a.usg, 0) : d(a.usg, b.usg),
+    drate: sitting ? null : d(a.rate, b.rate),
+    dproj: d(a.proj, b.proj),
+    dval: sitting ? null : d(v0, v1),
     edited: Object.fromEntries(EDIT_KINDS.map((k) => [k, Object.hasOwn(edits?.[k] ?? {}, p.id)])),
-    missing: b.missing ?? [], set_aside: b.min_aside ?? null, role1: b.role ?? null,
+    missing: b.missing ?? [],
+    set_aside: b.min_aside ?? null,
+    role1: b.role ?? null,
   };
 }
 
@@ -95,57 +139,107 @@ function rowOf(p, a, b, sitting, edits) {
  * playing on either side, biggest salary first, the sitters first), hidden (men on 0 minutes both sides, not listed), r0, r1 (the engine's answers), summary }. bt: boardTeam's { T, S }. Pure.
  */
 export function runWhatIf(bt, wantOut, w = { edits: emptyEdits() }) {
-  const { T, S } = bt, outs0 = S.outs, key0 = keyOf(outs0);
-  const gone = wantOut.filter((id) => !T.byId[id]), already = wantOut.filter((id) => T.byId[id] && outs0.includes(id));
+  const { T, S } = bt,
+    outs0 = S.outs,
+    key0 = keyOf(outs0);
+  const gone = wantOut.filter((id) => !T.byId[id]),
+    already = wantOut.filter((id) => T.byId[id] && outs0.includes(id));
   const sitters = wantOut.filter((id) => T.byId[id] && !outs0.includes(id));
-  const outs1 = [...outs0, ...sitters], key1 = keyOf(outs1);
-  const r0 = calc(T, S, outs0), r1 = calc(T, whatIfState(S, key0, key1, w), outs1);
+  const outs1 = [...outs0, ...sitters],
+    key1 = keyOf(outs1);
+  const r0 = calc(T, S, outs0),
+    r1 = calc(T, whatIfState(S, key0, key1, w), outs1);
   const by1 = new Map(r1.rows.map((r) => [r.id, r]));
   const rows = [];
   let hidden = 0;
   for (const a of r0.rows) {
     if (a.out) continue; // Out on the board already: the what-if changes nothing for him
-    const b = by1.get(a.id), sitting = sitters.includes(a.id);
-    if (!sitting && !(a.min > 0) && !(b.min > 0) && !EDIT_KINDS.some((k) => Object.hasOwn(w.edits?.[k] ?? {}, a.id))) { hidden++; continue; }
+    const b = by1.get(a.id),
+      sitting = sitters.includes(a.id);
+    if (!sitting && !(a.min > 0) && !(b.min > 0) && !EDIT_KINDS.some((k) => Object.hasOwn(w.edits?.[k] ?? {}, a.id))) {
+      hidden++;
+      continue;
+    }
     rows.push(rowOf(a.p, a, b, sitting, w.edits));
   }
-  rows.sort((x, y) => Number(y.sitting) - Number(x.sitting) || (y.sal ?? -1) - (x.sal ?? -1) || x.name.localeCompare(y.name));
+  rows.sort(
+    (x, y) => Number(y.sitting) - Number(x.sitting) || (y.sal ?? -1) - (x.sal ?? -1) || x.name.localeCompare(y.name),
+  );
   // the name carries every man he picked (each is a condition, the money review's finding 4); the numbers move only for the men not Out on the board already
-  return { key0, key1, sitters, already, gone, rows, hidden, r0, r1, summary: summaryOf(T, r0, r1, rows, wantOut.filter((id) => T.byId[id]), (w.starts ?? []).filter((id) => T.byId[id] && !outs1.includes(id))) };
+  return {
+    key0,
+    key1,
+    sitters,
+    already,
+    gone,
+    rows,
+    hidden,
+    r0,
+    r1,
+    summary: summaryOf(
+      T,
+      r0,
+      r1,
+      rows,
+      wantOut.filter((id) => T.byId[id]),
+      (w.starts ?? []).filter((id) => T.byId[id] && !outs1.includes(id)),
+    ),
+  };
 }
 
 /** The one-line summary's figures: minutes moved and to how many men, the team's usage per minute before and after, the team's points, the winner and the loser among the men playing. Pure. */
-export function summaryOf(T, r0, r1, rows, picked, starts = []) { // picked: every man he picked to sit, for the name
+export function summaryOf(T, r0, r1, rows, picked, starts = []) {
+  // picked: every man he picked to sit, for the name
   const playing = rows.filter((r) => !r.sitting);
   const gains = playing.filter((r) => isNum(r.dmin) && r.dmin >= MOVE_FLOOR);
   const projKnown = (rs) => rs.filter((r) => isNum(r.proj)).reduce((s, r) => s + r.proj, 0);
-  const missing = r0.rows.filter((r) => !r.out && r.proj === null).length + r1.rows.filter((r) => !r.out && r.proj === null).length;
+  const missing =
+    r0.rows.filter((r) => !r.out && r.proj === null).length + r1.rows.filter((r) => !r.out && r.proj === null).length;
   const moved = playing.filter((r) => isNum(r.dproj));
-  const best = moved.reduce((m, r) => (!m || r.dproj > m.dproj ? r : m), null), worst = moved.reduce((m, r) => (!m || r.dproj < m.dproj ? r : m), null);
+  const best = moved.reduce((m, r) => (!m || r.dproj > m.dproj ? r : m), null),
+    worst = moved.reduce((m, r) => (!m || r.dproj < m.dproj ? r : m), null);
   return {
     name: whatIfName(T, picked, starts),
-    min_moved: gains.reduce((s, r) => s + r.dmin, 0), to_men: gains.length,
-    usage0: teamUsageX(r0.rows.filter((r) => !r.out)).x, usage1: teamUsageX(r1.rows.filter((r) => !r.out)).x,
-    team_delta: projKnown(r1.rows) - projKnown(r0.rows), proj_missing: missing,
-    winner: best && best.dproj >= MOVE_FLOOR ? { id: best.id, name: chipName(T, T.byId[best.id]), d: best.dproj } : null,
-    loser: worst && worst.dproj <= -MOVE_FLOOR ? { id: worst.id, name: chipName(T, T.byId[worst.id]), d: worst.dproj } : null,
+    min_moved: gains.reduce((s, r) => s + r.dmin, 0),
+    to_men: gains.length,
+    usage0: teamUsageX(r0.rows.filter((r) => !r.out)).x,
+    usage1: teamUsageX(r1.rows.filter((r) => !r.out)).x,
+    team_delta: projKnown(r1.rows) - projKnown(r0.rows),
+    proj_missing: missing,
+    winner:
+      best && best.dproj >= MOVE_FLOOR ? { id: best.id, name: chipName(T, T.byId[best.id]), d: best.dproj } : null,
+    loser:
+      worst && worst.dproj <= -MOVE_FLOOR
+        ? { id: worst.id, name: chipName(T, T.byId[worst.id]), d: worst.dproj }
+        : null,
   };
 }
 
 const andList = (names) => (names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
 /** "If Stewart sits", "If Stewart and Jerome sit", "If Stewart sits, Post starts" (Adam 1:37 PM 11-20): the what-if's name, the men by their chip names in the order picked. Pure. */
 export function whatIfName(T, ids, starts = []) {
-  const nm = (list) => list.map((id) => T.byId[id]).filter(Boolean).map((p) => chipName(T, p));
-  const out = nm(ids), st = nm(starts);
+  const nm = (list) =>
+    list
+      .map((id) => T.byId[id])
+      .filter(Boolean)
+      .map((p) => chipName(T, p));
+  const out = nm(ids),
+    st = nm(starts);
   if (!out.length) return "No one sits";
   return `If ${andList(out)} sit${out.length === 1 ? "s" : ""}${st.length ? `, ${andList(st)} start${st.length === 1 ? "s" : ""}` : ""}`;
 }
 
-const sgn = (x, dp = 1) => (Math.abs(x) < 0.5 * 10 ** -dp ? (0).toFixed(dp) : `${x > 0 ? "+" : "−"}${Math.abs(x).toFixed(dp)}`);
+const sgn = (x, dp = 1) =>
+  Math.abs(x) < 0.5 * 10 ** -dp ? (0).toFixed(dp) : `${x > 0 ? "+" : "−"}${Math.abs(x).toFixed(dp)}`;
 /** The summary in words, as the mock-up's line: "MEM if Stewart sits: 26 minutes move to 8 men · usage x1.03 → x1.08 · team +1.6 pts · winner Post +11.5 · loser Mashack −0.1". Pure. */
 export function summaryText(team, s) {
-  const usage = isNum(s.usage0) && isNum(s.usage1) ? `usage x${s.usage0.toFixed(2)} → x${s.usage1.toFixed(2)}` : "usage: no figure";
-  const parts = [`${Math.round(s.min_moved)} minutes move to ${s.to_men} m${s.to_men === 1 ? "an" : "en"}`, usage, `team ${sgn(s.team_delta)} pts`];
+  const usage =
+    isNum(s.usage0) && isNum(s.usage1) ? `usage x${s.usage0.toFixed(2)} → x${s.usage1.toFixed(2)}` : "usage: no figure";
+  const parts = [
+    `${Math.round(s.min_moved)} minutes move to ${s.to_men} m${s.to_men === 1 ? "an" : "en"}`,
+    usage,
+    `team ${sgn(s.team_delta)} pts`,
+  ];
   if (s.winner) parts.push(`winner ${s.winner.name} ${sgn(s.winner.d)}`);
   if (s.loser) parts.push(`loser ${s.loser.name} ${sgn(s.loser.d)}`);
   return { lead: `${team} ${s.name.replace(/^If /, "if ")}:`, rest: parts.join(" · ") };
@@ -154,7 +248,9 @@ export function summaryText(team, s) {
 /** The ripple view's rows: only the men whose minutes, usage or projection move, the biggest projection change first. Pure. */
 export function rippleRows(rows) {
   const moves = (r) => [r.dmin, r.dusg, r.dproj].some((x) => isNum(x) && Math.abs(x) >= MOVE_FLOOR) || r.sitting;
-  return rows.filter(moves).sort((a, b) => Math.abs(b.dproj ?? 0) - Math.abs(a.dproj ?? 0) || a.name.localeCompare(b.name));
+  return rows
+    .filter(moves)
+    .sort((a, b) => Math.abs(b.dproj ?? 0) - Math.abs(a.dproj ?? 0) || a.name.localeCompare(b.name));
 }
 
 /**
@@ -163,15 +259,28 @@ export function rippleRows(rows) {
  */
 export function setEdit(w, kind, id, text, { nowIso, role } = {}) {
   if (!EDIT_KINDS.includes(kind)) return { ok: false, why: `${kind} is not an editable figure` };
-  const edits = structuredClone(w?.edits ?? emptyEdits()), stamps = structuredClone(w?.stamps ?? { m: {} });
+  const edits = structuredClone(w?.edits ?? emptyEdits()),
+    stamps = structuredClone(w?.stamps ?? { m: {} });
   for (const k of EDIT_KINDS) edits[k] ??= {};
   stamps.m ??= {};
   const raw = String(text ?? "").trim();
-  if (raw === "") { delete edits[kind][id]; if (kind === "m") delete stamps.m[id]; return { ok: true, edits, stamps }; }
+  if (raw === "") {
+    delete edits[kind][id];
+    if (kind === "m") delete stamps.m[id];
+    return { ok: true, edits, stamps };
+  }
   const v = Number(raw);
-  if (!Number.isFinite(v) || v < 0 || v > PIN_MAX[kind]) return { ok: false, why: `${{ m: "Minutes", u: "Usage", d: "DK/min" }[kind]} must be a number from 0 to ${PIN_MAX[kind]}` };
+  if (!Number.isFinite(v) || v < 0 || v > PIN_MAX[kind])
+    return {
+      ok: false,
+      why: `${{ m: "Minutes", u: "Usage", d: "DK/min" }[kind]} must be a number from 0 to ${PIN_MAX[kind]}`,
+    };
   edits[kind][id] = Math.round(v * 1000) / 1000;
-  if (kind === "m") { if (["starter", "bench_plus", "bench", "oor"].includes(role) && typeof nowIso === "string") stamps.m[id] = { at: nowIso, role }; else delete stamps.m[id]; }
+  if (kind === "m") {
+    if (["starter", "bench_plus", "bench", "oor"].includes(role) && typeof nowIso === "string")
+      stamps.m[id] = { at: nowIso, role };
+    else delete stamps.m[id];
+  }
   return { ok: true, edits, stamps };
 }
 

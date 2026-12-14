@@ -12,7 +12,10 @@ import { isOut } from "./figures.js";
 import { LINEUP_KEYS, keptMs, withFreshness } from "./lineup-proposals.js";
 
 /** Whether a source's block was last read well before `at` (unknown: no, the page then stands). */
-const readBefore = (fl) => (key, team, at) => { const ms = keptMs(fl, key, fl.teams?.[team]?.[key]); return Number.isFinite(ms) && ms < at; };
+const readBefore = (fl) => (key, team, at) => {
+  const ms = keptMs(fl, key, fl.teams?.[team]?.[key]);
+  return Number.isFinite(ms) && ms < at;
+};
 const IN_WORDS = new Set(["Available", "Probable"]); // cardWord maps Playing to Available
 
 /** The Doubtful note of a card: "Doubtful: hamstring". */
@@ -26,45 +29,86 @@ export function withCardStatus(latest, { players = [], typed = new Set() } = {})
   const cards = latest?.monster_news?.cards;
   const plain = () => ({ ...latest, news_upgrades: {}, card_status_skipped: [] }); // no card to act on: the same shape, nothing in it
   if (!Array.isArray(cards) || !cards.length) return plain();
-  const news = latest.monster_news, newsUsable = news.status === "ok" || (news.last_good_at && Array.isArray(news.out));
+  const news = latest.monster_news,
+    newsUsable = news.status === "ok" || (news.last_good_at && Array.isArray(news.out));
   if (!newsUsable) return plain(); // a news read that failed and kept nothing gives no claim to add or drop
   void players; // kept in the signature for its callers; TwoGun's status on them is not read (Adam 11-19)
-  const read = structuredClone(latest), upgrades = {}, skipped = [], fl = withFreshness(latest, Number.MAX_SAFE_INTEGER); // each page's last good read, whatever its age
+  const read = structuredClone(latest),
+    upgrades = {},
+    skipped = [],
+    fl = withFreshness(latest, Number.MAX_SAFE_INTEGER); // each page's last good read, whatever its age
   if (!Array.isArray(read.monster_news.out)) read.monster_news.out = [];
   const tableAt = Date.parse(news.fetched_at ?? news.last_good_at ?? ""); // when the news page's own status table was read
   const atOf = (c) => Date.parse(c?.at ?? "");
   const skip = (card, why) => skipped.push({ id: String(card.dk_id), name: card.name ?? null, why });
   for (const [id, card] of newestStatusCards(cards)) {
-    const word = cardWord(card), at = atOf(card);
+    const word = cardWord(card),
+      at = atOf(card);
     if (!word || !Number.isFinite(at)) continue; // an Out card gives no word: it blocks an older IN (newestStatusCards) and adds nothing
     // TwoGun's status, and DraftKings' that reaches us through it, neither stands over a card nor sets one aside (Adam 11-19, 3:18 PM ET): a card is judged against our own feeds only
     if (word === "Doubtful") {
-      if (typed.has(id)) { skip(card, "you typed minutes, a number or an S mark on him"); continue; }
-      if (!read.monster_news.out.some((m) => String(m.id) === id)) read.monster_news.out.push({ name: card.name, team: card.team, id, match: card.match ?? "exact", status: "Out", detail: doubtfulDetail(card), doubtful: true });
-      for (const key of LINEUP_KEYS) { // a five read before the card does not dispute the later word (the later-word test, as for an IN card)
+      if (typed.has(id)) {
+        skip(card, "you typed minutes, a number or an S mark on him");
+        continue;
+      }
+      if (!read.monster_news.out.some((m) => String(m.id) === id))
+        read.monster_news.out.push({
+          name: card.name,
+          team: card.team,
+          id,
+          match: card.match ?? "exact",
+          status: "Out",
+          detail: doubtfulDetail(card),
+          doubtful: true,
+        });
+      for (const key of LINEUP_KEYS) {
+        // a five read before the card does not dispute the later word (the later-word test, as for an IN card)
         const b = read.teams?.[card.team]?.[key];
         if (!b || !readBefore(fl)(key, card.team, at)) continue;
-        for (const m of (b.men ?? []).filter((x) => String(x.id) === id && x.status !== "Out")) { m.status_was = m.status ?? null; m.status = "Out"; m.flag = "Doubtful (card)"; }
+        for (const m of (b.men ?? []).filter((x) => String(x.id) === id && x.status !== "Out")) {
+          m.status_was = m.status ?? null;
+          m.status = "Out";
+          m.flag = "Doubtful (card)";
+        }
       }
     } else if (word === "Questionable") {
       // Adam 11-13: a Questionable card after a Doubtful one puts him back at once, playable (his minutes come back) but not marked In: an upgrade for the reversal, no claim.
-      const before = cards.filter((c) => String(c.dk_id) === id && cardWord(c) && atOf(c) < at).sort((x, y) => atOf(y) - atOf(x))[0];
+      const before = cards
+        .filter((c) => String(c.dk_id) === id && cardWord(c) && atOf(c) < at)
+        .sort((x, y) => atOf(y) - atOf(x))[0];
       if (before && cardWord(before) === "Doubtful") upgrades[id] = { word, at, from: ["monster_news_card"] };
     } else if (IN_WORDS.has(word)) {
       const from = [];
-      const olderBad = cards.some((c) => String(c.dk_id) === id && (isOut(c.label) || cardWord(c) === "Doubtful") && atOf(c) < at);
+      const olderBad = cards.some(
+        (c) => String(c.dk_id) === id && (isOut(c.label) || cardWord(c) === "Doubtful") && atOf(c) < at,
+      );
       const listed = read.monster_news.out.filter((m) => String(m.id) === id);
       // The news page's own status list is the later word when his Out turned on it after the card (out_since, tools/lineups_read.mjs outSinceMap); a card newer than the start of that run wins. A read from before out_since was kept: the list's read time against the card.
-      const cardWins = (e) => { const since = Date.parse(e.out_since ?? ""); return Number.isFinite(since) ? at > since : tableAt < at; };
-      if (listed.some((e) => !cardWins(e))) { skip(card, "the news page's own status list turned him Out after the card, so the Out stays"); continue; } // before any page block is touched
-      if (listed.length) { read.monster_news.out = read.monster_news.out.filter((m) => String(m.id) !== id); from.push("monster_news"); }
+      const cardWins = (e) => {
+        const since = Date.parse(e.out_since ?? "");
+        return Number.isFinite(since) ? at > since : tableAt < at;
+      };
+      if (listed.some((e) => !cardWins(e))) {
+        skip(card, "the news page's own status list turned him Out after the card, so the Out stays");
+        continue;
+      } // before any page block is touched
+      if (listed.length) {
+        read.monster_news.out = read.monster_news.out.filter((m) => String(m.id) !== id);
+        from.push("monster_news");
+      }
       for (const key of LINEUP_KEYS) {
         const b = read.teams?.[card.team]?.[key];
         if (!b || !readBefore(fl)(key, card.team, at)) continue; // a page read after the card is the later word
         const wasOut = (b.men ?? []).filter((m) => String(m.id) === id && m.status === "Out");
-        for (const m of wasOut) { m.status_was = "Out"; m.status = word === "Probable" ? "Probable" : "Playing"; }
+        for (const m of wasOut) {
+          m.status_was = "Out";
+          m.status = word === "Probable" ? "Probable" : "Playing";
+        }
         const mnp = Array.isArray(b.may_not_play) ? b.may_not_play.filter((m) => String(m.id) !== id) : null;
-        if (mnp && mnp.length !== b.may_not_play.length) { b.may_not_play = mnp; from.push(key); }
+        if (mnp && mnp.length !== b.may_not_play.length) {
+          b.may_not_play = mnp;
+          from.push(key);
+        }
         if (wasOut.length) from.push(key);
       }
       if (olderBad && !from.length) from.push("monster_news_card"); // nothing to remove (a Doubtful card made no claim in the read), but he was Doubtful or Out and is not now

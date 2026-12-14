@@ -6,7 +6,8 @@ import { teamTipped } from "./whatif-rule.js";
 import { slateRefMs, tipMs } from "./board-util.js";
 
 /** The hover on a control of a team whose game has started. */
-export const startedWhy = (code) => `${code}'s game has started, so its roles, minutes and depth chart can no longer be changed`;
+export const startedWhy = (code) =>
+  `${code}'s game has started, so its roles, minutes and depth chart can no longer be changed`;
 
 /** Whether team `code`'s game has started at nowMs: the inputs' word, else its own tip passed (teamCut "tip"), else with no readable tip the slate's lock passed. False with no inputs. inputs: the console
  *  inputs ({ slate, locked, open, games }) or the board's slate.json read ({ slate: its name, games, lock }). Pure. */
@@ -15,8 +16,10 @@ export function teamStarted(inputs, code, nowMs = Date.now()) {
   if (teamTipped(inputs, code)) return true;
   const ref = slateRefMs(String(inputs.slate ?? ""));
   if (ref === null) return false;
-  const at = (s) => (typeof s === "string" ? tipMs(s, ref + 6 * 3600e3) : NaN), g = (Array.isArray(inputs.games) ? inputs.games : []).find((x) => x?.away === code || x?.home === code);
-  const own = at(g?.tip), ms = Number.isFinite(own) ? own : at(inputs.lock); // as slate-times.js teamCut: his game row's tip, else the slate's lock (the board passes slate.json's)
+  const at = (s) => (typeof s === "string" ? tipMs(s, ref + 6 * 3600e3) : NaN),
+    g = (Array.isArray(inputs.games) ? inputs.games : []).find((x) => x?.away === code || x?.home === code);
+  const own = at(g?.tip),
+    ms = Number.isFinite(own) ? own : at(inputs.lock); // as slate-times.js teamCut: his game row's tip, else the slate's lock (the board passes slate.json's)
   return Number.isFinite(ms) && nowMs >= ms;
 }
 
@@ -32,4 +35,5 @@ export function lockedSay(c, code, what, e) {
 }
 
 /** The hover text for team `code`'s edit controls now, or null while its game has not started. */
-export const offWhy = (inputs, code, nowMs = Date.now()) => (teamStarted(inputs, code, nowMs) ? startedWhy(code) : null);
+export const offWhy = (inputs, code, nowMs = Date.now()) =>
+  teamStarted(inputs, code, nowMs) ? startedWhy(code) : null;

@@ -15,12 +15,19 @@ const $ = (id) => document.getElementById(id);
 export function tuneOpt() {
   const lab = $("opt")?.querySelector(".cntrow label");
   if (lab && !lab.querySelector(".ph-step")) {
-    lab.insertAdjacentHTML("afterbegin", `<button type="button" class="ph-step" data-ph-step="-1" aria-label="One fewer lineup">−</button>`);
-    lab.insertAdjacentHTML("beforeend", `<button type="button" class="ph-step" data-ph-step="1" aria-label="One more lineup">+</button>`);
+    lab.insertAdjacentHTML(
+      "afterbegin",
+      `<button type="button" class="ph-step" data-ph-step="-1" aria-label="One fewer lineup">−</button>`,
+    );
+    lab.insertAdjacentHTML(
+      "beforeend",
+      `<button type="button" class="ph-step" data-ph-step="1" aria-label="One more lineup">+</button>`,
+    );
   }
   const g = $("opt")?.querySelector(".golabel");
   // "Build lineups", or "Build" under 420 px where the row (with its 44 px targets) has no room for more; while a build runs the panel's own count text is there, untouched
-  if (g && /^Build( lineups)?$/.test(g.textContent.trim())) g.textContent = window.matchMedia("(max-width:419px)").matches ? "Build" : "Build lineups";
+  if (g && /^Build( lineups)?$/.test(g.textContent.trim()))
+    g.textContent = window.matchMedia("(max-width:419px)").matches ? "Build" : "Build lineups";
 }
 
 /** − and + type the new count into the panel's own Lineups box, through its own input handler (saved and checked as typed). */
@@ -35,13 +42,22 @@ export function stepCount(dir) {
 /** The card on the phone opens full screen (phone.css): the header gains the game's lines and the star, its Back says where he was opened from,
  *  the Player list's figure tiles go at the top of its body, and the console's explanation is worded under News (by CSS, from the caption this reads). from: "Lineup #1 · slot PG", or null from the player list. */
 export function tuneCard(S, when, from) {
-  const el = $("card"), p = el && !el.hidden ? S.byId.get(el.querySelector(".acts [data-lock]")?.dataset.lock) : null;
+  const el = $("card"),
+    p = el && !el.hidden ? S.byId.get(el.querySelector(".acts [data-lock]")?.dataset.lock) : null;
   if (!p) return;
-  const ch = el.querySelector(".ch"), pb = el.querySelector(".pbody");
-  if (ch && !ch.querySelector(".ph-cx")) { // the header's salary and value are the card's own now (card.js, Adam 3:21 PM 12-09)
-    const g = gameLine((S.slate?.games ?? []).find((x) => x.game === p.game), when);
+  const ch = el.querySelector(".ch"),
+    pb = el.querySelector(".pbody");
+  if (ch && !ch.querySelector(".ph-cx")) {
+    // the header's salary and value are the card's own now (card.js, Adam 3:21 PM 12-09)
+    const g = gameLine(
+      (S.slate?.games ?? []).find((x) => x.game === p.game),
+      when,
+    );
     if (g) ch.querySelector(".l2")?.insertAdjacentHTML("afterend", `<div class="ph-cgame">${esc(g)}</div>`);
-    ch.insertAdjacentHTML("afterbegin", `<button type="button" class="ph-cstar ph-cx${p.starred ? " on" : ""}" data-star="${esc(p.dk_id)}" aria-label="${p.starred ? "Unstar" : "Star"} ${esc(p.name)}">${p.starred ? "★" : "☆"}</button>`);
+    ch.insertAdjacentHTML(
+      "afterbegin",
+      `<button type="button" class="ph-cstar ph-cx${p.starred ? " on" : ""}" data-star="${esc(p.dk_id)}" aria-label="${p.starred ? "Unstar" : "Star"} ${esc(p.name)}">${p.starred ? "★" : "☆"}</button>`,
+    );
   }
   const close = el.querySelector("[data-card-close]");
   if (close) close.dataset.phBack = from ? `‹ ${from}` : "‹ Back";
@@ -50,34 +66,79 @@ export function tuneCard(S, when, from) {
 
 /** The Build screen: his Locked and Excl. chips, a note for hand-picked men Build keeps, and the open mode's built lineups. drawn: what is on the page now; open: which chip lists are expanded. */
 export function drawBuild({ S, panel, livePicks, colourOf, when }, drawn, open) {
-  const picks = livePicks(), locked = new Set(picks.locked), byId = S.byId, frozen = new Map();
+  const picks = livePicks(),
+    locked = new Set(picks.locked),
+    byId = S.byId,
+    frozen = new Map();
   // A built lineup keeps the figures it was built with, as the Lineups tab's cards do (lineups-tab.js viewModel, builtFigures): a later pull or news read moves the board, not a built
   // lineup's numbers (walk-through 12-01, item C). Only whether a man is Out now is read from the board (lineupHtml's live).
-  const asBuilt = (e) => { if (!frozen.has(e.bid)) frozen.set(e.bid, e.b?.lineups ? builtFigures(e.b.lineups, byId) : byId); return frozen.get(e.bid); };
-  const men = (e) => { const f = asBuilt(e); return lateSwapOrder(e.ids.map((id) => f.get(id) ?? { dk_id: id, stale: true, name: S.known.get(id)?.name ?? null })); };
-  const lineups = panel.built().map((e) => ({ n: e.n, mode: e.mode, men: men(e), notKept: notKeptOf(e), builtAt: e.builtAt })); // builtAt: the card's "built 6:52 PM" (Adam 8:02 PM 12-02)
+  const asBuilt = (e) => {
+    if (!frozen.has(e.bid)) frozen.set(e.bid, e.b?.lineups ? builtFigures(e.b.lineups, byId) : byId);
+    return frozen.get(e.bid);
+  };
+  const men = (e) => {
+    const f = asBuilt(e);
+    return lateSwapOrder(
+      e.ids.map((id) => f.get(id) ?? { dk_id: id, stale: true, name: S.known.get(id)?.name ?? null }),
+    );
+  };
+  const lineups = panel
+    .built()
+    .map((e) => ({ n: e.n, mode: e.mode, men: men(e), notKept: notKeptOf(e), builtAt: e.builtAt })); // builtAt: the card's "built 6:52 PM" (Adam 8:02 PM 12-02)
   const hand = [...(panel.inLineup() ?? [])].filter((id) => !locked.has(id)).length;
-  const html = pickRowsHtml(picks, byId, open) + handNoteHtml(hand) + builtHtml(lineups, { colourOf, locked, when, live: byId });
-  if (html !== drawn.build) { $("phBuild").innerHTML = html; drawn.build = html; }
+  const html =
+    pickRowsHtml(picks, byId, open) + handNoteHtml(hand) + builtHtml(lineups, { colourOf, locked, when, live: byId });
+  if (html !== drawn.build) {
+    $("phBuild").innerHTML = html;
+    drawn.build = html;
+  }
 }
 
 /** How many men the list holds with the search set aside (every other filter kept): the board's own visible(), run once with no search and the search put back. */
 function visibleWithout(S, visible) {
   const q = S.q;
-  try { S.q = ""; return visible().length; } finally { S.q = q; }
+  try {
+    S.q = "";
+    return visible().length;
+  } finally {
+    S.q = q;
+  }
 }
 
 /** The Players screen: the chip groups, the count line with every filter on named (and a Clear), and the rows the table would show, in the table's own order and view. */
 export function drawPlayers({ S, panel, visible, shown, colourOf, when, marks }, drawn) {
-  const sp = shown(), rows = visible(), sortKey = S.sort.key, label = SORT_CHIPS.find(([k]) => k === sortKey)?.[1] ?? (sortKey === "name" ? "name" : "");
+  const sp = shown(),
+    rows = visible(),
+    sortKey = S.sort.key,
+    label = SORT_CHIPS.find(([k]) => k === sortKey)?.[1] ?? (sortKey === "name" ? "name" : "");
   const L = panel?.lateSwap?.() ?? null; // Late Optimize on: its UTIL chip and its lock on each row (Adam 9:34 PM 12-08)
-  const counts = poolCounts(S.players, sp), chips = chipsRowHtml({ sort: S.sort, tab: S.tab, view: S.poolView, counts, late: Boolean(L) });
-  if (chips !== drawn.chips) { $("phChips").innerHTML = chips; drawn.chips = chips; }
+  const counts = poolCounts(S.players, sp),
+    chips = chipsRowHtml({ sort: S.sort, tab: S.tab, view: S.poolView, counts, late: Boolean(L) });
+  if (chips !== drawn.chips) {
+    $("phChips").innerHTML = chips;
+    drawn.chips = chips;
+  }
   const of = S.q ? visibleWithout(S, visible) : null; // while searching, the list's count without the search stays beside the matches (walk-through 12-01, item 7)
-  const fl = filterLineHtml(filterWords(S)), count = `<span>${esc(countLine(rows.length, label, { q: S.q, of }))}</span>${fl ? `<span class="ph-fline">${fl}</span>` : ""}`;
-  if (count !== drawn.count) { $("phCount").innerHTML = count; drawn.count = count; }
-  const list = listHtml(rows, { vscale: valueScale(S.players), lock: new Set(sp.locked), ex: new Set(sp.excluded), colourOf, when, marks, L, tab: S.tab });
-  if (list !== drawn.list) { $("phList").innerHTML = list; drawn.list = list; }
+  const fl = filterLineHtml(filterWords(S)),
+    count = `<span>${esc(countLine(rows.length, label, { q: S.q, of }))}</span>${fl ? `<span class="ph-fline">${fl}</span>` : ""}`;
+  if (count !== drawn.count) {
+    $("phCount").innerHTML = count;
+    drawn.count = count;
+  }
+  const list = listHtml(rows, {
+    vscale: valueScale(S.players),
+    lock: new Set(sp.locked),
+    ex: new Set(sp.excluded),
+    colourOf,
+    when,
+    marks,
+    L,
+    tab: S.tab,
+  });
+  if (list !== drawn.list) {
+    $("phList").innerHTML = list;
+    drawn.list = list;
+  }
   const box = $("phSearch");
   if (document.activeElement !== box && box.value !== S.q) box.value = S.q; // an act on a man empties the desktop's box (filters.js): this one follows
 }

@@ -20,7 +20,10 @@ export function modePart(row, unknown = false) {
  * merged), unknown { mode: true } for a mode whose rows are the shared figures only because its thumbs and stars could not be read. Pure.
  */
 export function withModes(top, byMode, unknown = {}) {
-  return top.map((p, i) => ({ ...p, modes: Object.fromEntries(ROW_MODES.map((m) => [m, modePart(byMode[m][i], unknown[m] === true)])) }));
+  return top.map((p, i) => ({
+    ...p,
+    modes: Object.fromEntries(ROW_MODES.map((m) => [m, modePart(byMode[m][i], unknown[m] === true)])),
+  }));
 }
 
 /** The row as the mode on show has it: that mode's part over the shared row; a row with no parts (an older answer) as it is. A new object; pure. */
@@ -32,7 +35,8 @@ export function inMode(row, mode) {
     if (part[k] == null && ABSENT_WHEN_NULL.has(k)) delete next[k];
     else next[k] = part[k];
   }
-  if (part.marks_unknown) next.marks_unknown = true; else delete next.marks_unknown;
+  if (part.marks_unknown) next.marks_unknown = true;
+  else delete next.marks_unknown;
   return next;
 }
 

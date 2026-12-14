@@ -8,11 +8,18 @@ export const RETRY_MS = 2500;
 /** Runs `run` with one automatic second try and then a Retry button in `box` (a DOM element). `wait` and `onFail` exist for the tests. */
 export async function loadWithRetry(run, { box, firstLoad = () => true, wait = (ms, f) => setTimeout(f, ms) }) {
   const attempt = async (second) => {
-    try { await run(); }
-    catch (e) {
-      if (!second && firstLoad()) { wait(RETRY_MS, () => attempt(true)); return; }
+    try {
+      await run();
+    } catch (e) {
+      if (!second && firstLoad()) {
+        wait(RETRY_MS, () => attempt(true));
+        return;
+      }
       box.innerHTML = `<div class="fatal">Could not load the board: ${esc(e.message)} <button type="button" id="fatalRetry">Retry</button></div>`;
-      box.querySelector("#fatalRetry")?.addEventListener("click", () => { box.innerHTML = `<div class="fatal">Loading the board…</div>`; attempt(true); });
+      box.querySelector("#fatalRetry")?.addEventListener("click", () => {
+        box.innerHTML = `<div class="fatal">Loading the board…</div>`;
+        attempt(true);
+      });
     }
   };
   await attempt(false);

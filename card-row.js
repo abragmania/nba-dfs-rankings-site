@@ -53,27 +53,46 @@ export function lineupRefusals(men, live, outNames, started = null) {
 }
 
 /** A player's name as the button that opens his card (board.js reads data-dk-id from any click). `cls` adds a class. */
-export const nameLink = (p, cls = "", short = "") => `<button class="pn${cls ? ` ${cls}` : ""}" data-dk-id="${esc(p.dk_id)}"${short ? ` data-short="${esc(short)}"` : ""} title="Open ${esc(p.name)}'s card">${esc(p.name)}</button>`;
+export const nameLink = (p, cls = "", short = "") =>
+  `<button class="pn${cls ? ` ${cls}` : ""}" data-dk-id="${esc(p.dk_id)}"${short ? ` data-short="${esc(short)}"` : ""} title="Open ${esc(p.name)}'s card">${esc(p.name)}</button>`;
 
 /** The name with the first name cut to an initial ("Onyeka Okongwu" -> "O. Okongwu"); a one-word name stays. A lineup card shows it
  *  only on a row where the whole name does not fit, so the last name and the chips always show. */
-export const shortName = (name) => { const t = String(name ?? "").trim().split(/\s+/); return t.length > 1 ? `${t[0][0]}. ${t.slice(1).join(" ")}` : t.join(" "); };
+export const shortName = (name) => {
+  const t = String(name ?? "")
+    .trim()
+    .split(/\s+/);
+  return t.length > 1 ? `${t[0][0]}. ${t.slice(1).join(" ")}` : t.join(" ");
+};
 
 /** A note's list of men as card links; a man with no dk_id or no name stays plain text. */
-export const nameLinks = (men) => men.map((p) => (p.dk_id != null && p.name ? nameLink(p, "il") : esc(p.name ?? p.dk_id))).join(", ");
+export const nameLinks = (men) =>
+  men.map((p) => (p.dk_id != null && p.name ? nameLink(p, "il") : esc(p.name ?? p.dk_id))).join(", ");
 
 /** The "N men skipped" button's few words of why, counted by the optimizer's reasons (figures.js OUT_WHY and UNKNOWN_WHY); every other reason (a missing figure, no DraftKings id) is
  *  "other (see list)", the list it opens naming each: "25 men skipped: 23 Out, 2 other (see list)". Pure. */
 export function skippedWords(skipped) {
-  const n = skipped.length, by = { out: 0, unknown: 0, other: 0 };
+  const n = skipped.length,
+    by = { out: 0, unknown: 0, other: 0 };
   for (const s of skipped) by[s?.why === OUT_WHY ? "out" : s?.why === UNKNOWN_WHY ? "unknown" : "other"]++;
-  const parts = [[by.out, "Out"], [by.unknown, "playing unknown"], [by.other, "other (see list)"]].filter(([k]) => k).map(([k, w]) => `${k} ${w}`);
+  const parts = [
+    [by.out, "Out"],
+    [by.unknown, "playing unknown"],
+    [by.other, "other (see list)"],
+  ]
+    .filter(([k]) => k)
+    .map(([k, w]) => `${k} ${w}`);
   return `${n} ${n === 1 ? "man" : "men"} skipped: ${parts.join(", ")}`;
 }
 
 /** The list a "men skipped" note opens; a man with a dk_id is a card link. */
 export function skippedList(skipped) {
-  return `<ul class="skl">${skipped.map((s) => { const t = `${s.name ?? "No name"} (${s.why})`; return `<li title="${esc(t)}">${s.dk_id != null && s.name ? `${nameLinks([s])} (${esc(s.why)})` : esc(t)}</li>`; }).join("")}</ul>`;
+  return `<ul class="skl">${skipped
+    .map((s) => {
+      const t = `${s.name ?? "No name"} (${s.why})`;
+      return `<li title="${esc(t)}">${s.dk_id != null && s.name ? `${nameLinks([s])} (${esc(s.why)})` : esc(t)}</li>`;
+    })
+    .join("")}</ul>`;
 }
 
 const teamAttr = (team, colourOf) => {
@@ -96,25 +115,34 @@ function wkName(p) {
  * Same params as cardRowHtml; `when(tip)` writes the tip time. A missing figure is the dash with its reason (RULES R1).
  */
 function wkRowHtml({ slot, p, dash, colourOf, cls, attrs, ctl, note, emptyLabel, when }) {
-  const row = (extra, style, body) => `<div class="crow wkr${cls ? ` ${cls}` : ""}${extra}"${attrs}${style}><span class="sl">${esc(slot)}</span>${body}</div>`;
+  const row = (extra, style, body) =>
+    `<div class="crow wkr${cls ? ` ${cls}` : ""}${extra}"${attrs}${style}><span class="sl">${esc(slot)}</span>${body}</div>`;
   if (p === undefined) return row(" empty", "", `<div class="sn"><b>${esc(emptyLabel)}</b></div>`);
   const ctlCell = ctl == null || ctl === "" ? "<span></span>" : ctl;
   const f = (c, v, why) => `<span class="${c}">${v == null ? dash(why) : v}</span>`;
   if (p === null || p.stale) {
     const id = p?.dk_id == null ? "" : `<small>DraftKings id ${esc(p.dk_id)}</small>`;
     const gone = "this player is no longer on this slate";
-    return row(" stale", "", `<span></span><div class="sn"><b>${p?.name ? `${esc(p.name)} · ${esc(note || "off the slate")}` : "Not on this slate"}</b>${id}</div>${f("ss", null, gone)}${f("sp", null, gone)}${f("sv", null, gone)}${f("so", null, gone)}${ctlCell}`);
+    return row(
+      " stale",
+      "",
+      `<span></span><div class="sn"><b>${p?.name ? `${esc(p.name)} · ${esc(note || "off the slate")}` : "Not on this slate"}</b>${id}</div>${f("ss", null, gone)}${f("sp", null, gone)}${f("sv", null, gone)}${f("so", null, gone)}${ctlCell}`,
+    );
   }
   const matchup = p.oppText ? esc(p.oppText) : dash("no opponent in this slate file");
   const t = p.tip ? (when ? when(p.tip) : p.tip) : null;
   const tip = t ? esc(t) : dash("no tip time in this slate file");
   const out = isOutNow(p); // the working lineup holds his live row: Out now is read off it (Adam 8:01 PM 12-02)
-  return row(`${colourOf ? " tm" : ""}${out ? " isout" : ""}`, teamAttr(p.team, colourOf), `${logo(p.team, "sm")}<div class="sn"><div class="sn1">${wkName(p)}${out ? OUT_TAG : ""}${restDot(p)}${p.positions?.length ? `<span class="pos">${esc(p.positions.join("/"))}</span>` : ""}<span class="inj1">${statusBadge(p)}</span></div><small><span class="inj2">${statusBadge(p)}</span>${esc(p.team)} ${matchup} · ${tip}${note ? ` · ${esc(note)}` : ""}</small></div>`
-    + f("ss", p.salary == null ? null : money(p.salary), "no salary in this slate file")
-    + f("sp", p.projection == null ? null : p.projection.toFixed(1), "no projection in this pull")
-    + f("sv", p.value == null ? null : p.value.toFixed(2), "no value in this pull")
-    + f("so", p.proj_own == null ? null : p.proj_own.toFixed(1) + "%", "no projected ownership in this pull")
-    + ctlCell);
+  return row(
+    `${colourOf ? " tm" : ""}${out ? " isout" : ""}`,
+    teamAttr(p.team, colourOf),
+    `${logo(p.team, "sm")}<div class="sn"><div class="sn1">${wkName(p)}${out ? OUT_TAG : ""}${restDot(p)}${p.positions?.length ? `<span class="pos">${esc(p.positions.join("/"))}</span>` : ""}<span class="inj1">${statusBadge(p)}</span></div><small><span class="inj2">${statusBadge(p)}</span>${esc(p.team)} ${matchup} · ${tip}${note ? ` · ${esc(note)}` : ""}</small></div>` +
+      f("ss", p.salary == null ? null : money(p.salary), "no salary in this slate file") +
+      f("sp", p.projection == null ? null : p.projection.toFixed(1), "no projection in this pull") +
+      f("sv", p.value == null ? null : p.value.toFixed(2), "no value in this pull") +
+      f("so", p.proj_own == null ? null : p.proj_own.toFixed(1) + "%", "no projected ownership in this pull") +
+      ctlCell,
+  );
 }
 
 /**
@@ -128,7 +156,9 @@ export function gameStampHtml(p, { when = null, started = null, dash }) {
   const opp = !p.game ? null : p.team === away && home ? home : p.team === home && away ? away : null; // just the team (Adam 3:24 PM 12-10)
   const matchup = !p.game ? dash("no game in this slate file") : opp ? esc(opp) : dash("his team is not in this game");
   const t = p.tip ? (when ? when(p.tip) : p.tip) : null;
-  const time = t ? `<span class="gtm${started?.has(p.dk_id) ? " gst" : ""}">${esc(t)}</span>` : dash("no tip time in this slate file");
+  const time = t
+    ? `<span class="gtm${started?.has(p.dk_id) ? " gst" : ""}">${esc(t)}</span>`
+    : dash("no tip time in this slate file");
   return `<span class="gmx" title="${esc(p.game ?? "")}">${matchup} ${time}</span>`;
 }
 
@@ -139,26 +169,58 @@ export function gameStampHtml(p, { when = null, started = null, dash }) {
  * `emptyLabel` is what an open slot reads (`Empty` unless the lineup's own state is not known yet). `stamp` is the game stamp
  * (gameStampHtml) a lead-logo row carries after its name; "" draws none. `out`: the man is Out now by the board's own truth (Adam 8:01 PM 12-02): his name in red and the OUT tag.
  */
-export function cardRowHtml({ slot, p, dash, colourOf = null, cls = "", attrs = "", ctl = null, note = "", emptyLabel = "Empty", lead = "slot", corr = null, wk = false, when = null, stamp = "", out = false, dot = "" }) {
+export function cardRowHtml({
+  slot,
+  p,
+  dash,
+  colourOf = null,
+  cls = "",
+  attrs = "",
+  ctl = null,
+  note = "",
+  emptyLabel = "Empty",
+  lead = "slot",
+  corr = null,
+  wk = false,
+  when = null,
+  stamp = "",
+  out = false,
+  dot = "",
+}) {
   if (wk) return wkRowHtml({ slot, p, dash, colourOf, cls, attrs, ctl, note, emptyLabel, when });
   if (out && p && !p.stale) cls = `${cls}${cls ? " " : ""}isout`;
   // lead "logo" (the Lineups tab's cards): the same boxed slot first, then the logo; the compact grid and hidden position/matchup are lineups.css.
   const logoLead = lead === "logo";
-  const row = (extra, style, body) => `<div class="crow${logoLead ? " lead" : ""}${ctl == null ? " noctl" : ""}${cls ? ` ${cls}` : ""}${extra}"${attrs}${style}><span class="sl">${esc(slot)}</span>${body}</div>`;
-  const chip = corr ? `<span class="corr" style="--cc:${esc(corr.colour)}" title="Game stack: men from both sides of this game are in the lineup (same dot colour = same game)" aria-label="game stack"></span>` : ""; // a dot, not the CORR word, so the name keeps its room (Adam 10:34 AM 12-14)
+  const row = (extra, style, body) =>
+    `<div class="crow${logoLead ? " lead" : ""}${ctl == null ? " noctl" : ""}${cls ? ` ${cls}` : ""}${extra}"${attrs}${style}><span class="sl">${esc(slot)}</span>${body}</div>`;
+  const chip = corr
+    ? `<span class="corr" style="--cc:${esc(corr.colour)}" title="Game stack: men from both sides of this game are in the lineup (same dot colour = same game)" aria-label="game stack"></span>`
+    : ""; // a dot, not the CORR word, so the name keeps its room (Adam 10:34 AM 12-14)
   if (p === undefined) return row(" empty", "", `<span></span><div class="sn"><b>${esc(emptyLabel)}</b></div>`);
   const ctlCell = ctl == null ? "" : ctl === "" ? "<span></span>" : ctl;
   if (p === null || p.stale) {
     const gone = dash("this player is no longer on this slate");
     const id = p?.dk_id == null ? "" : `<small>DraftKings id ${esc(p.dk_id)}</small>`;
-    return row(" stale", "", `<span></span><div class="sn"><b>${p?.name ? `${esc(p.name)} · ${esc(note || "off the slate")}` : "Not on this slate"}</b>${id}</div>${ctlCell}${fig("ss", "Sal", gone)}${fig("sp", "Proj", gone)}${logoLead ? fig("sv", "Val", gone) : ""}${fig("so", "Comb%", gone)}`);
+    return row(
+      " stale",
+      "",
+      `<span></span><div class="sn"><b>${p?.name ? `${esc(p.name)} · ${esc(note || "off the slate")}` : "Not on this slate"}</b>${id}</div>${ctlCell}${fig("ss", "Sal", gone)}${fig("sp", "Proj", gone)}${logoLead ? fig("sv", "Val", gone) : ""}${fig("so", "Comb%", gone)}`,
+    );
   }
   const matchup = p.oppText ? esc(p.oppText) : dash("no opponent in this slate file");
-  return row(colourOf ? " tm" : "", teamAttr(p.team, colourOf), `${logo(p.team, "sm")}<div class="sn"><div class="sn1">${nameLink(p, "", shortName(p.name))}${out ? OUT_TAG : ""}${dot}${restDot(p)}${p.positions?.length ? `<span class="pos">${esc(p.positions.join("/"))}</span>` : ""}${statusBadge(p)}${chip}${stamp}</div><small>${esc(p.team)} ${matchup}${note ? ` · ${esc(note)}` : ""}</small></div>${ctlCell}`
-    + fig("ss", "Sal", p.salary == null ? dash("no salary in this slate file") : money(p.salary))
-    + fig("sp", "Proj", p.projection == null ? dash("no projection in this pull") : p.projection.toFixed(1))
-    + (logoLead ? fig("sv", "Val", valueOf(p) == null ? dash("no value in this pull") : valueOf(p).toFixed(2)) : "") // the Lineups card's Value (Adam 2:13 PM 12-04): shown on the phone and iPad only (phone.css), same figure and form as the Player list's Val
-    + fig("so", "Comb%", p.proj_own == null ? dash("no projected ownership in this pull") : p.proj_own.toFixed(1) + "%"));
+  return row(
+    colourOf ? " tm" : "",
+    teamAttr(p.team, colourOf),
+    `${logo(p.team, "sm")}<div class="sn"><div class="sn1">${nameLink(p, "", shortName(p.name))}${out ? OUT_TAG : ""}${dot}${restDot(p)}${p.positions?.length ? `<span class="pos">${esc(p.positions.join("/"))}</span>` : ""}${statusBadge(p)}${chip}${stamp}</div><small>${esc(p.team)} ${matchup}${note ? ` · ${esc(note)}` : ""}</small></div>${ctlCell}` +
+      fig("ss", "Sal", p.salary == null ? dash("no salary in this slate file") : money(p.salary)) +
+      fig("sp", "Proj", p.projection == null ? dash("no projection in this pull") : p.projection.toFixed(1)) +
+      (logoLead ? fig("sv", "Val", valueOf(p) == null ? dash("no value in this pull") : valueOf(p).toFixed(2)) : "") + // the Lineups card's Value (Adam 2:13 PM 12-04): shown on the phone and iPad only (phone.css), same figure and form as the Player list's Val
+      fig(
+        "so",
+        "Comb%",
+        p.proj_own == null ? dash("no projected ownership in this pull") : p.proj_own.toFixed(1) + "%",
+      ),
+  );
 }
 
 /**
@@ -177,18 +239,32 @@ export function capLine(men, { dash, unknown = false, short = false, perOpen = n
   const used = known ? t.salary : 0;
   const over = known && used > SALARY_CAP;
   const pct = Math.min(100, (used / SALARY_CAP) * 100);
-  const why = men.length ? "a man in this lineup has no figure here or is no longer on this slate" : "no man in this lineup yet";
+  const why = men.length
+    ? "a man in this lineup has no figure here or is no longer on this slate"
+    : "no man in this lineup yet";
   const score = (v, f) => (v == null || !men.length ? dash(why) : f(v));
   // `short` (the Lineups tab's cards): "Salary $50,000  Left $0  Proj 285.5  Own 172.6%", all on one line.
   const parts = [
-    short ? `<span>Salary <b>${known ? money(t.salary) : dash(why)}</b></span>` : `<span>Salary used <b>${known ? money(t.salary) : dash(why)}</b>${valueTot === undefined ? ` / ${money(SALARY_CAP)}` : `<em class="of">of ${money(SALARY_CAP)}</em>`}</span>`, // the working lineup (valueTot given) sets the cap as its own quiet line
-    over ? `<span class="overcap">${short ? "Left" : "Salary left"} <b>−${money(used - SALARY_CAP)}</b></span>` : `<span>${short ? "Left" : "Salary left"} <b>${known ? money(SALARY_CAP - used) : dash(why)}</b></span>`,
+    short
+      ? `<span>Salary <b>${known ? money(t.salary) : dash(why)}</b></span>`
+      : `<span>Salary used <b>${known ? money(t.salary) : dash(why)}</b>${valueTot === undefined ? ` / ${money(SALARY_CAP)}` : `<em class="of">of ${money(SALARY_CAP)}</em>`}</span>`, // the working lineup (valueTot given) sets the cap as its own quiet line
+    over
+      ? `<span class="overcap">${short ? "Left" : "Salary left"} <b>−${money(used - SALARY_CAP)}</b></span>`
+      : `<span>${short ? "Left" : "Salary left"} <b>${known ? money(SALARY_CAP - used) : dash(why)}</b></span>`,
     `<span>Proj <b>${score(t.projection, dec1)}</b></span>`,
     `<span>Comb% <b>${score(t.own, (v) => v.toFixed(1) + "%")}</b></span>`,
     // The working lineup only: salary left spread over the open slots, a plain average (null: nothing to show).
-    ...(perOpen == null ? [] : [`<span class="perop" title="Salary left divided by the open slots">Per open slot <b>${money(perOpen)}</b></span>`]),
+    ...(perOpen == null
+      ? []
+      : [
+          `<span class="perop" title="Salary left divided by the open slots">Per open slot <b>${money(perOpen)}</b></span>`,
+        ]),
     // The working lineup only (valueTot given, a number or null): projection per $1,000 of salary used, as the table's Val.
-    ...(valueTot === undefined ? [] : [`<span class="tval" title="Projection per $1,000 of salary used">Value <b>${score(valueTot, (v) => v.toFixed(2))}</b></span>`]),
+    ...(valueTot === undefined
+      ? []
+      : [
+          `<span class="tval" title="Projection per $1,000 of salary used">Value <b>${score(valueTot, (v) => v.toFixed(2))}</b></span>`,
+        ]),
   ];
   return `<div class="cap"><div class="capbar${over ? " over" : ""}"><i style="width:${pct}%"></i></div><div class="capt">${parts.join("")}</div></div>`;
 }

@@ -17,7 +17,21 @@ export function exposureRows(lineups, byId) {
     const p = byId.get(id);
     if (!p) continue;
     const positions = p.positions ?? [];
-    rows.push({ id, name: p.name ?? String(id), positions, pos: positions.length ? positions.join("/") : null, team: p.team ?? null, oppText: p.oppText ?? null, own: p.proj_own ?? null, salary: p.salary ?? null, projection: p.projection ?? null, value: p.value ?? null, count, pct: (count / lineups.length) * 100, diff: typeof p.proj_own === "number" ? (count / lineups.length) * 100 - p.proj_own : null });
+    rows.push({
+      id,
+      name: p.name ?? String(id),
+      positions,
+      pos: positions.length ? positions.join("/") : null,
+      team: p.team ?? null,
+      oppText: p.oppText ?? null,
+      own: p.proj_own ?? null,
+      salary: p.salary ?? null,
+      projection: p.projection ?? null,
+      value: p.value ?? null,
+      count,
+      pct: (count / lineups.length) * 100,
+      diff: typeof p.proj_own === "number" ? (count / lineups.length) * 100 - p.proj_own : null,
+    });
   }
   return sortExposure(rows);
 }
@@ -26,14 +40,21 @@ export function exposureRows(lineups, byId) {
  *  `lineups` = arrays of dk_ids. Name order. Pure. */
 export function starredCounts(lineups, byId) {
   const men = [...byId.values()].filter((p) => p?.starred === true && p.dk_id != null);
-  return men.map((p) => ({ id: p.dk_id, name: p.name ?? String(p.dk_id), count: lineups.filter((ids) => ids.includes(p.dk_id)).length, total: lineups.length }))
+  return men
+    .map((p) => ({
+      id: p.dk_id,
+      name: p.name ?? String(p.dk_id),
+      count: lineups.filter((ids) => ids.includes(p.dk_id)).length,
+      total: lineups.length,
+    }))
     .sort((a, b) => String(a.name).localeCompare(String(b.name)));
 }
 
 /** The strip above the cards: every starred man lit, "in N of M lineups"; "in 0" in red for a man in none. "" with nobody starred or no lineups. */
 export function starStripHtml(counts) {
   if (!counts.length || !counts[0].total) return "";
-  const chip = (r) => `<span class="stc${r.count ? "" : " zero"}" title="${r.count ? `${esc(r.name)} is in ${r.count} of ${r.total} lineups` : `${esc(r.name)} is starred and is in none of these lineups`}"><i>★</i>${nameLink({ dk_id: r.id, name: r.name })}<em>${r.count ? `in ${r.count} of ${r.total} lineup${r.total === 1 ? "" : "s"}` : "in 0"}</em></span>`;
+  const chip = (r) =>
+    `<span class="stc${r.count ? "" : " zero"}" title="${r.count ? `${esc(r.name)} is in ${r.count} of ${r.total} lineups` : `${esc(r.name)} is starred and is in none of these lineups`}"><i>★</i>${nameLink({ dk_id: r.id, name: r.name })}<em>${r.count ? `in ${r.count} of ${r.total} lineup${r.total === 1 ? "" : "s"}` : "in 0"}</em></span>`;
   return `<div class="lt-stars">${counts.map(chip).join("")}</div>`;
 }
 
@@ -42,14 +63,16 @@ export function starStripHtml(counts) {
 export function sortExposure(rows, { key = "pct", dir = -1 } = {}) {
   const byName = (a, b) => String(a.name).localeCompare(String(b.name));
   return [...rows].sort((a, b) => {
-    const x = a[key], y = b[key];
+    const x = a[key],
+      y = b[key];
     if (x == null || y == null) return (x == null) - (y == null) || byName(a, b);
     return dir * (typeof x === "number" ? x - y : String(x).localeCompare(String(y))) || byName(a, b);
   });
 }
 
 /** The sort after a click on a column's head: the same column turns round; a new one starts high to low on a figure, A to Z on words. */
-export const nextExposureSort = (sort, key) => (sort.key === key ? { key, dir: -sort.dir } : { key, dir: key === "pct" || key === "own" || key === "diff" ? -1 : 1 });
+export const nextExposureSort = (sort, key) =>
+  sort.key === key ? { key, dir: -sort.dir } : { key, dir: key === "pct" || key === "own" || key === "diff" ? -1 : 1 };
 
 /** A key for a set of men whatever the slot order, so a built lineup matches the saved one holding the same eight. */
 export { setKey }; // defined once in slots.js (the server's save path reads the same key)
@@ -71,22 +94,34 @@ export function builtFigures(lineups, live) {
  *  columns do (player-table.js: money, one decimal, Value two decimals); a missing figure shows the board's dash with its reason. */
 function figureCells(r, dash) {
   const num = (v, text, why) => `<td class="ex-fig">${typeof v === "number" ? text(v) : dash(why)}</td>`;
-  return num(r.salary, money, "no salary in this slate file") + num(r.projection, (v) => v.toFixed(1), "no projection in this pull") + num(r.value, (v) => v.toFixed(2), "no value in this pull");
+  return (
+    num(r.salary, money, "no salary in this slate file") +
+    num(r.projection, (v) => v.toFixed(1), "no projection in this pull") +
+    num(r.value, (v) => v.toFixed(2), "no value in this pull")
+  );
 }
 
 /** The one exposure table (A10): every column sorts, `Pos` shows the men who can play one position (`pos`, "All" for all), and
  *  each man's Filter button shows only the lineups holding him (`only` is the man it is on now; his name opens his card, A7). */
 export function exposureHtml(rows, sort, dash, only = null, pos = "All", dim = false) {
-  const head = (key, label, cls = "") => `<th class="sortable${cls ? ` ${cls}` : ""}" data-op="expsort" data-key="${key}" title="Sort by ${label}">${label}${sort.key === key ? (sort.dir > 0 ? " ▲" : " ▼") : ""}</th>`;
+  const head = (key, label, cls = "") =>
+    `<th class="sortable${cls ? ` ${cls}` : ""}" data-op="expsort" data-key="${key}" title="Sort by ${label}">${label}${sort.key === key ? (sort.dir > 0 ? " ▲" : " ▼") : ""}</th>`;
   const isOn = (id) => (Array.isArray(only) ? only.includes(id) : only === id); // the men filtered (an AND), or the one the older list had
   const shown = pos === "All" ? rows : rows.filter((r) => (r.positions ?? []).includes(pos));
-  const body = !shown.length ? `<tr><td colspan="9" class="ex-none">No man in these lineups plays ${esc(pos)}.</td></tr>` : sortExposure(shown, sort).map((r) => `<tr${dim && isOn(r.id) ? ' class="held"' : ""}><td class="ex-pct">${r.pct.toFixed(1)}% <span class="ex-n">(${r.count})</span></td>`
-    + `<td class="ex-name"><span class="exn">${logo(r.team, "sm")}${nameLink({ dk_id: r.id, name: r.name })}</span></td>`
-    + `<td>${r.pos ? esc(r.pos) : dash("no position in this slate file")}</td><td>${r.team ? esc(r.team) : dash("no team in this slate file")}</td>`
-    + `<td class="ex-own">${r.own == null ? dash("no projected ownership in this pull") : r.own.toFixed(1) + "%"}</td>`
-    + figureCells(r, dash)
-    + `<td class="ex-f"><button class="xf${isOn(r.id) ? " on" : ""}" data-op="expfilter" data-man="${esc(r.id)}" title="${isOn(r.id) ? `Take ${esc(r.name)} out of the filter` : `Show only the lineups with ${esc(r.name)} (and every man already filtered)`}">Only</button>`
-    + `<button class="xf xw" data-op="expwithout" data-man="${esc(r.id)}" title="Without: show only the lineups that do not hold ${esc(r.name)}">Without</button></td></tr>`).join("");
+  const body = !shown.length
+    ? `<tr><td colspan="9" class="ex-none">No man in these lineups plays ${esc(pos)}.</td></tr>`
+    : sortExposure(shown, sort)
+        .map(
+          (r) =>
+            `<tr${dim && isOn(r.id) ? ' class="held"' : ""}><td class="ex-pct">${r.pct.toFixed(1)}% <span class="ex-n">(${r.count})</span></td>` +
+            `<td class="ex-name"><span class="exn">${logo(r.team, "sm")}${nameLink({ dk_id: r.id, name: r.name })}</span></td>` +
+            `<td>${r.pos ? esc(r.pos) : dash("no position in this slate file")}</td><td>${r.team ? esc(r.team) : dash("no team in this slate file")}</td>` +
+            `<td class="ex-own">${r.own == null ? dash("no projected ownership in this pull") : r.own.toFixed(1) + "%"}</td>` +
+            figureCells(r, dash) +
+            `<td class="ex-f"><button class="xf${isOn(r.id) ? " on" : ""}" data-op="expfilter" data-man="${esc(r.id)}" title="${isOn(r.id) ? `Take ${esc(r.name)} out of the filter` : `Show only the lineups with ${esc(r.name)} (and every man already filtered)`}">Only</button>` +
+            `<button class="xf xw" data-op="expwithout" data-man="${esc(r.id)}" title="Without: show only the lineups that do not hold ${esc(r.name)}">Without</button></td></tr>`,
+        )
+        .join("");
   const filter = `<div class="expos"><span>Pos</span>${EXPOSURE_POS.map((p) => `<button class="xf${p === pos ? " on" : ""}" data-op="exppos" data-pos="${p}">${p}</button>`).join("")}</div>`;
   return `<div class="sec">Exposure</div><div class="exl">${filter}<table class="ext"><thead><tr>${head("pct", "Exposure", "ex-pct")}${head("name", "Player")}${head("pos", "Pos")}${head("team", "Team")}${head("own", "Comb%", "ex-own")}<th class="ex-fig" title="Salary">Salary</th><th class="ex-fig" title="Projected DraftKings points tonight">Points</th><th class="ex-fig" title="Projected points per $1,000 of salary">Value</th><th></th></tr></thead><tbody>${body}</tbody></table></div>`;
 }

@@ -7,7 +7,12 @@ export function runVerdict(run, jobs) {
   if (!run || run.status !== "completed") return { done: false, ok: false, why: null };
   if (run.conclusion === "success") return { done: true, ok: true, why: null };
   const bad = (jobs ?? []).flatMap((j) => j?.steps ?? []).find((s) => s?.conclusion === "failure");
-  const why = run.conclusion === "cancelled" ? "the run was cancelled (a newer run may have replaced it while it waited)" : bad ? `the step "${bad.name}" failed` : `the run ended ${run.conclusion ?? "without a result"}`;
+  const why =
+    run.conclusion === "cancelled"
+      ? "the run was cancelled (a newer run may have replaced it while it waited)"
+      : bad
+        ? `the step "${bad.name}" failed`
+        : `the run ended ${run.conclusion ?? "without a result"}`;
   return { done: true, ok: false, why };
 }
 
@@ -25,8 +30,13 @@ export function notPublishedWhy(jobs) {
   const steps = ranSteps(jobs);
   const named = steps.find((s) => typeof s?.name === "string" && s.name.startsWith(NOT_PUBLISHED));
   const why = named ? named.name.slice(NOT_PUBLISHED.length).trim() : "";
-  if (why && !why.includes("${{")) return why.replace(/^The public site was not published:\s*/, "").replace(/\s*Nothing was published\.?$/, "").replace(/\.+$/, ""); // publish.mjs's own frame, said once by the line
-  if (steps.some((s) => s?.name === "no site key")) return "the SITE_PUSH_TOKEN secret is not set, so the cloud job cannot publish the site";
+  if (why && !why.includes("${{"))
+    return why
+      .replace(/^The public site was not published:\s*/, "")
+      .replace(/\s*Nothing was published\.?$/, "")
+      .replace(/\.+$/, ""); // publish.mjs's own frame, said once by the line
+  if (steps.some((s) => s?.name === "no site key"))
+    return "the SITE_PUSH_TOKEN secret is not set, so the cloud job cannot publish the site";
   return null;
 }
 
@@ -37,15 +47,28 @@ export function notPublishedWhy(jobs) {
  */
 export function runPublished(jobs) {
   const steps = ranSteps(jobs);
-  return steps.some((s) => s?.name === PUBLISH_STEP && s?.conclusion === "success") && !steps.some((s) => typeof s?.name === "string" && (s.name.startsWith(NOT_PUBLISHED.trim()) || s.name === "no site key"));
+  return (
+    steps.some((s) => s?.name === PUBLISH_STEP && s?.conclusion === "success") &&
+    !steps.some(
+      (s) => typeof s?.name === "string" && (s.name.startsWith(NOT_PUBLISHED.trim()) || s.name === "no site key"),
+    )
+  );
 }
 
 /**
  * Whether the site has published since a run that succeeded ended: that run's own result then no longer colours the status (the press's own line keeps
  * it). Never for a failed or cancelled run: it stays, with its step, until a newer run finishes (newestDone). Pure.
  */
-export const siteCaughtUp = (run, publishedMs) => run?.conclusion === "success" && Number.isFinite(publishedMs) && Number.isFinite(run?.doneMs) && publishedMs > run.doneMs;
-const readWithin = (run, read) => Boolean(run && read) && [read.readMs, run.createdMs, run.doneMs].every(Number.isFinite) && read.readMs >= run.createdMs && read.readMs <= run.doneMs;
+export const siteCaughtUp = (run, publishedMs) =>
+  run?.conclusion === "success" &&
+  Number.isFinite(publishedMs) &&
+  Number.isFinite(run?.doneMs) &&
+  publishedMs > run.doneMs;
+const readWithin = (run, read) =>
+  Boolean(run && read) &&
+  [read.readMs, run.createdMs, run.doneMs].every(Number.isFinite) &&
+  read.readMs >= run.createdMs &&
+  read.readMs <= run.doneMs;
 
 /** Whether the status needs the newest finished run's steps to state its result: a failed run (to name its step), or one the published read does not cover. Pure. */
 export function runJobsNeeded({ run = null, read = null, publishedMs = NaN } = {}) {
@@ -63,22 +86,56 @@ export function runJobsNeeded({ run = null, read = null, publishedMs = NaN } = {
  * from the run may be another machine's, so it proves nothing). publishedWhy: why the site's publish time is not known, when it is not. The read is its own entry
  * unless the run's entry carries it. [{ atMs, where, result, why? }]. Pure.
  */
-export function cloudEntries({ run = null, read = null, publishedMs = NaN, publishedWhy = null, jobs = null, jobsWhy = null } = {}) {
-  const out = [], within = readWithin(run, read);
+export function cloudEntries({
+  run = null,
+  read = null,
+  publishedMs = NaN,
+  publishedWhy = null,
+  jobs = null,
+  jobsWhy = null,
+} = {}) {
+  const out = [],
+    within = readWithin(run, read);
   let carried = false;
   if (run && Number.isFinite(run.doneMs) && !siteCaughtUp(run, publishedMs)) {
     const at = { atMs: run.doneMs, where: "cloud" };
     const named = jobs ? notPublishedWhy(jobs) : null;
-    if (run.conclusion !== "success") out.push({ ...at, result: "failed", why: `cloud pull: ${runVerdict({ status: "completed", conclusion: run.conclusion }, jobs ?? []).why}` });
-    else if (within) { out.push({ ...at, result: read.status ?? "finished" }); carried = true; }
-    else if (!jobs) out.push({ ...at, result: "unknown", why: `could not read the run's result: ${jobsWhy ?? "GitHub's list of its steps was not read"}` });
+    if (run.conclusion !== "success")
+      out.push({
+        ...at,
+        result: "failed",
+        why: `cloud pull: ${runVerdict({ status: "completed", conclusion: run.conclusion }, jobs ?? []).why}`,
+      });
+    else if (within) {
+      out.push({ ...at, result: read.status ?? "finished" });
+      carried = true;
+    } else if (!jobs)
+      out.push({
+        ...at,
+        result: "unknown",
+        why: `could not read the run's result: ${jobsWhy ?? "GitHub's list of its steps was not read"}`,
+      });
     else if (named) out.push({ ...at, result: "not_published", why: `site not updated: ${named}` });
     else if (runPublished(jobs)) {
       const sitePub = Number.isFinite(publishedMs) && Number.isFinite(run.createdMs) && publishedMs >= run.createdMs; // the site's meta: a publish since the run began
-      if (sitePub) out.push({ ...at, result: "finished" }); // published, on both proofs: green, board new or not unknown until its read comes down
-      else out.push({ ...at, result: "unknown", why: Number.isFinite(publishedMs) ? "the run's publish step reports success, but the site shows no publish since the run started" : `the run's publish step reports success, but the site's publish time could not be read${publishedWhy ? ` (${publishedWhy})` : ""}` });
-    } else out.push({ ...at, result: "unknown", why: "the run gave no reason for the site not updating, and the site's newest read is not from this run" });
+      if (sitePub)
+        out.push({ ...at, result: "finished" }); // published, on both proofs: green, board new or not unknown until its read comes down
+      else
+        out.push({
+          ...at,
+          result: "unknown",
+          why: Number.isFinite(publishedMs)
+            ? "the run's publish step reports success, but the site shows no publish since the run started"
+            : `the run's publish step reports success, but the site's publish time could not be read${publishedWhy ? ` (${publishedWhy})` : ""}`,
+        });
+    } else
+      out.push({
+        ...at,
+        result: "unknown",
+        why: "the run gave no reason for the site not updating, and the site's newest read is not from this run",
+      });
   }
-  if (!carried && read && Number.isFinite(read.readMs)) out.push({ atMs: read.readMs, where: "cloud", result: read.status ?? "unknown" });
+  if (!carried && read && Number.isFinite(read.readMs))
+    out.push({ atMs: read.readMs, where: "cloud", result: read.status ?? "unknown" });
   return out;
 }

@@ -11,7 +11,17 @@
 //
 import { esc, isoToEastern, tipWhen } from "./board-util.js";
 import { SLOTS, SALARY_CAP, checkLineup } from "./slots.js";
-import { emptyWork, handIds, seatWork, toggleMan, emptySlot, removeMan, workFrom, cleanWork, lockedMsg } from "./worklineup.js";
+import {
+  emptyWork,
+  handIds,
+  seatWork,
+  toggleMan,
+  emptySlot,
+  removeMan,
+  workFrom,
+  cleanWork,
+  lockedMsg,
+} from "./worklineup.js";
 import { rowBlocks } from "./row-block.js";
 import { illegalTag } from "./saved-panel.js";
 import { nameLinks, totals, totalValue } from "./card-row.js";
@@ -34,8 +44,21 @@ export function perModeWork(P) {
   if (!P.loadedByMode) P.loadedByMode = { Cash: null, GPP: null };
   if (!P.workLeftByMode) P.workLeftByMode = { Cash: [], GPP: [] };
   if (!P.workUnreadable) P.workUnreadable = { Cash: null, GPP: null };
-  for (const [key, store] of [["work", "workByMode"], ["loaded", "loadedByMode"], ["workLeft", "workLeftByMode"]]) {
-    Object.defineProperty(P, key, { get() { return this[store][modeKey(this)]; }, set(v) { this[store][modeKey(this)] = v; }, enumerable: true, configurable: true });
+  for (const [key, store] of [
+    ["work", "workByMode"],
+    ["loaded", "loadedByMode"],
+    ["workLeft", "workLeftByMode"],
+  ]) {
+    Object.defineProperty(P, key, {
+      get() {
+        return this[store][modeKey(this)];
+      },
+      set(v) {
+        this[store][modeKey(this)] = v;
+      },
+      enumerable: true,
+      configurable: true,
+    });
   }
   return P;
 }
@@ -49,9 +72,16 @@ export function workByModeOf(out) {
   return Object.fromEntries(WORK_MODES.map((m) => [m, out[m].slots]));
 }
 /** The page foot's facts from a working-lineup answer: { carried, unreadable, replaced } (board-saves.js troubleLine words the last two). */
-const footFacts = (out) => ({ carried: out?.carried ?? null, unreadable: out?.unreadable ?? null, replaced: out?.replaced ?? null });
+const footFacts = (out) => ({
+  carried: out?.carried ?? null,
+  unreadable: out?.unreadable ?? null,
+  replaced: out?.replaced ?? null,
+});
 /** The foot line for a working lineup still carried from before the split (store.js readWorking `carried`), or "" with none. Pure. */
-export const workCarriedLine = (c) => (c && Array.isArray(c.modes) && c.modes.length ? `${c.men} ${c.men === 1 ? "man" : "men"} from before Cash and GPP were kept apart, carried into ${c.modes.join(" and ")}; a change in a mode makes it its own.` : "");
+export const workCarriedLine = (c) =>
+  c && Array.isArray(c.modes) && c.modes.length
+    ? `${c.men} ${c.men === 1 ? "man" : "men"} from before Cash and GPP were kept apart, carried into ${c.modes.join(" and ")}; a change in a mode makes it its own.`
+    : "";
 
 /** The working lineup's view (worklineup.js seatWork) from the panel state and the board context. */
 export const workView = (P, c) => seatWork(P.work, c.byId, c.picks.locked);
@@ -59,7 +89,11 @@ export const workView = (P, c) => seatWork(P.work, c.byId, c.picks.locked);
 /** The dk_ids in the working lineup, for the table's in-lineup mark; null in late swap mode. */
 export function shownIds(P, c) {
   if (P.ls) return null;
-  return new Set(workView(P, c).men.filter(Boolean).map((p) => p.dk_id));
+  return new Set(
+    workView(P, c)
+      .men.filter(Boolean)
+      .map((p) => p.dk_id),
+  );
 }
 
 /** True (after the toast, and a retry of the read) while the server's copy has not been read. */
@@ -74,7 +108,8 @@ function notReady(X, own) {
 function setWork(X, slots, own, loaded = null) {
   const prev = X.P.work; // the lineup on show before his change: the save sends only what he changed (merge-saves.js slotDiff)
   Object.assign(X.P, { work: slots, loaded, workLeft: [] });
-  own.render(X); X.onWork();
+  own.render(X);
+  X.onWork();
   saveWork(X, own, modeKey(X.P), prev);
 }
 
@@ -93,18 +128,24 @@ export function otherModeAfterRoster(X, own) {
   if (!X.P.workReady) return;
   const c = X.ctx();
   for (const m of WORK_MODES.filter((x) => x !== modeKey(X.P))) {
-    const was = X.P.workByMode[m], next = cleanWork(was, c.byId);
+    const was = X.P.workByMode[m],
+      next = cleanWork(was, c.byId);
     const left = was.filter((id) => id != null && !next.includes(id));
     if (!left.length) continue;
-    X.P.workByMode[m] = next; X.P.loadedByMode[m] = null; X.P.workLeftByMode[m] = left.map((id) => c.knownName?.(id) ?? `DraftKings id ${id}`);
+    X.P.workByMode[m] = next;
+    X.P.loadedByMode[m] = null;
+    X.P.workLeftByMode[m] = left.map((id) => c.knownName?.(id) ?? `DraftKings id ${id}`);
     saveWork(X, own, m, was);
-    X.toast(`Left the ${m} working lineup, no longer on the slate: ${left.map((id) => c.knownName?.(id) ?? `DraftKings id ${id}`).join(", ")}.`);
+    X.toast(
+      `Left the ${m} working lineup, no longer on the slate: ${left.map((id) => c.knownName?.(id) ?? `DraftKings id ${id}`).join(", ")}.`,
+    );
   }
 }
 
 /** A row click: the man goes in, or out when he is in; a refusal (position, cap, excluded, a missing figure) is a toast. */
 export function rowClick(X, id, own) {
-  const c = X.ctx(), p = c.byId.get(id);
+  const c = X.ctx(),
+    p = c.byId.get(id);
   if (!p || X.P.ls) return;
   if (X.P.running) return X.toast(BUILD_RUNNING);
   if (notReady(X, own)) return;
@@ -118,11 +159,16 @@ export function rowClick(X, id, own) {
  *  changes, as the rows redraw far more often than the lineup does. Null when it is not known who fits: in late swap mode, and
  *  before the server's copy has been read, when nobody is greyed. */
 export function blockedRows(X) {
-  const { P } = X, c = X.ctx();
+  const { P } = X,
+    c = X.ctx();
   if (P.ls || !P.workReady || !c.name) return null;
   const slots = P.work;
   const key = JSON.stringify([c.name, slots, c.picks.locked, c.picks.excluded, c.ovKey, c.refreshGen ?? 0]); // a new pull moves salaries and figures the override key no longer sees
-  if (P.blocked?.key !== key) P.blocked = { key, rows: rowBlocks(slots, c.players, { byId: c.byId, lockedIds: c.picks.locked, excludedIds: c.picks.excluded }) };
+  if (P.blocked?.key !== key)
+    P.blocked = {
+      key,
+      rows: rowBlocks(slots, c.players, { byId: c.byId, lockedIds: c.picks.locked, excludedIds: c.picks.excluded }),
+    };
   return P.blocked.rows;
 }
 
@@ -169,7 +215,12 @@ export function loadSaved(X, l, own) {
   const c = X.ctx();
   const slots = cleanWork(workFrom(l.slots, c.byId, c.picks.locked), c.byId);
   const ex = slots.filter((id) => id && c.picks.excluded.includes(id));
-  setWork(X, slots.map((id) => (ex.includes(id) ? null : id)), own, l);
+  setWork(
+    X,
+    slots.map((id) => (ex.includes(id) ? null : id)),
+    own,
+    l,
+  );
   if (ex.length) X.toast(`Left out, excluded: ${ex.map((id) => c.byId.get(id)?.name ?? id).join(", ")}.`);
   return true;
 }
@@ -186,42 +237,63 @@ export function saveIds(P, c, order) {
 // After a failed save the panel reads the server's copy back (the saved file is the truth). Each save sends the open mode with its
 // lineup, taken at the click, and the server replaces that mode's only.
 function saveWork(X, own, mode, prev) {
-  const name = X.ctx().name, slots = X.P.workByMode[mode], diff = slotDiff(prev, slots), key = `${name}|${mode}`, queued = (X.P.workQueued ??= new Map());
+  const name = X.ctx().name,
+    slots = X.P.workByMode[mode],
+    diff = slotDiff(prev, slots),
+    key = `${name}|${mode}`,
+    queued = (X.P.workQueued ??= new Map());
   queued.set(key, (queued.get(key) ?? 0) + 1);
   X.P.workQueue = (X.P.workQueue ?? Promise.resolve()).then(async () => {
     try {
       const { out, merged } = await postWork(X, name, mode, slots, diff);
       if (merged && queued.get(key) === 1 && name === X.ctx().name) takeSaved(X, mode, out, own); // laid on another page's save, the last of this mode in the line: the merged lineup the server holds is shown (review of 11-21, finding 6); a plain save keeps the lineup on show
       if (out?.replaced_unreadable) X.toast(out.replaced_unreadable, "err");
-      if (name === X.ctx().name && X.P.workUnreadable?.[mode] && !out?.[mode]?.unreadable) { X.P.workUnreadable[mode] = null; own.render(X); } // saved a new one: Build in this mode may go
+      if (name === X.ctx().name && X.P.workUnreadable?.[mode] && !out?.[mode]?.unreadable) {
+        X.P.workUnreadable[mode] = null;
+        own.render(X);
+      } // saved a new one: Build in this mode may go
       const foot = workFootOf(X, out);
-      if (name === X.ctx().name && JSON.stringify(foot) !== JSON.stringify(X.P.workFoot ?? null)) { X.P.workFoot = foot; X.onWork(); }
+      if (name === X.ctx().name && JSON.stringify(foot) !== JSON.stringify(X.P.workFoot ?? null)) {
+        X.P.workFoot = foot;
+        X.onWork();
+      }
     } catch (e) {
       if (!e.said) X.toast(`Could not save the working lineup: ${e.message}`, "err"); // said: at the page's foot (postWork)
       if (name === X.ctx().name) await readWork(X, name, own);
-    } finally { queued.set(key, queued.get(key) - 1); }
+    } finally {
+      queued.set(key, queued.get(key) - 1);
+    }
   });
 }
 
 /** The server's lineup for `mode` after a save, taken onto the panel when it differs from the one on show: men off the slate or out of their slot open it (cleanWork), an excluded man is
  *  left out and named on the mode's Left line, and that is saved; then drawn. */
 function takeSaved(X, mode, out, own) {
-  const c = X.ctx(), got = out?.[mode]?.slots;
+  const c = X.ctx(),
+    got = out?.[mode]?.slots;
   if (!Array.isArray(got) || out[mode].unreadable) return;
   const excluded = (c.picksOf?.(mode) ?? c.picks).excluded; // the excludes of the mode whose save answered, not the open mode's (round 2, item 5)
-  const clean = cleanWork(got, c.byId), ex = clean.filter((id) => id && excluded.includes(id)), next = clean.map((id) => (ex.includes(id) ? null : id));
+  const clean = cleanWork(got, c.byId),
+    ex = clean.filter((id) => id && excluded.includes(id)),
+    next = clean.map((id) => (ex.includes(id) ? null : id));
   if (!ex.length && JSON.stringify(next) === JSON.stringify(X.P.workByMode[mode])) return; // an excluded man the server holds is still taken out of its copy and named
   X.P.workByMode[mode] = next;
-  if (ex.length) { X.P.workLeftByMode[mode] = ex.map((id) => c.knownName?.(id) ?? `DraftKings id ${id}`); saveWork(X, own, mode, clean); }
-  own.render(X); X.onWork();
+  if (ex.length) {
+    X.P.workLeftByMode[mode] = ex.map((id) => c.knownName?.(id) ?? `DraftKings id ${id}`);
+    saveWork(X, own, mode, clean);
+  }
+  own.render(X);
+  X.onWork();
 }
 
 /** Each mode's slots and saved_at as the server last gave them, per slate (an answer without saved_at leaves them unknown; a mode read unreadable drops its base): what his one change is laid on. */
 function takeWorkKnown(X, name, out) {
   X.P.workKnown ??= new Map();
   for (const m of WORK_MODES) {
-    if (out?.[m]?.unreadable) X.P.workKnown.delete(`${name}|${m}`); // review of 11-21, finding 7
-    else if (out?.[m] && Object.hasOwn(out[m], "saved_at") && Array.isArray(out[m].slots)) X.P.workKnown.set(`${name}|${m}`, { base: out[m].saved_at ?? null, slots: out[m].slots });
+    if (out?.[m]?.unreadable)
+      X.P.workKnown.delete(`${name}|${m}`); // review of 11-21, finding 7
+    else if (out?.[m] && Object.hasOwn(out[m], "saved_at") && Array.isArray(out[m].slots))
+      X.P.workKnown.set(`${name}|${m}`, { base: out[m].saved_at ?? null, slots: out[m].slots });
   }
 }
 /** The foot facts with the slate's working-lineup clash lines (board-saves.js troubleLine says them). */
@@ -235,20 +307,46 @@ function workFootOf(X, out) {
  * not saved (the error then carries `said`). Answers { out: the server's answer, merged: whether it was laid on another page's save }.
  */
 async function postWork(X, name, mode, slots, diff) {
-  const url = `/api/slate/${encodeURIComponent(name)}/working`, key = `${name}|${mode}`, nameOf = (id) => X.ctx().knownName?.(id) ?? `DraftKings id ${id}`;
+  const url = `/api/slate/${encodeURIComponent(name)}/working`,
+    key = `${name}|${mode}`,
+    nameOf = (id) => X.ctx().knownName?.(id) ?? `DraftKings id ${id}`;
   X.P.workClash ??= new Map();
   let clashes = [];
   for (let round = 1; ; round++) {
-    const k = X.P.workKnown?.get(key), merged = k ? applySlotDiff(k.slots, diff) : null;
+    const k = X.P.workKnown?.get(key),
+      merged = k ? applySlotDiff(k.slots, diff) : null;
     try {
-      const out = await X.api(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(merged ? { mode, slots: merged.slots, base: k.base } : { mode, slots }) });
+      const out = await X.api(url, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(merged ? { mode, slots: merged.slots, base: k.base } : { mode, slots }),
+      });
       takeWorkKnown(X, name, out);
-      if (clashes.length) X.P.workClash.set(key, slotClashLine(mode, clashes, nameOf, (i) => SLOTS[i])); else X.P.workClash.delete(key);
+      if (clashes.length)
+        X.P.workClash.set(
+          key,
+          slotClashLine(mode, clashes, nameOf, (i) => SLOTS[i]),
+        );
+      else X.P.workClash.delete(key);
       return { out, merged: round > 1 };
     } catch (e) {
       if (e.code !== "WORKING_CHANGED_ELSEWHERE") throw e;
-      if (round > SAVE_ROUNDS) { X.P.workClash.set(key, `Working lineup (${mode}): your change could not be saved, because the saved lineup kept changing on another page; the saved one is shown, so make it again.`); throw Object.assign(e, { said: true }); }
-      try { takeWorkKnown(X, name, await X.api(url)); } catch (e2) { X.P.workClash.set(key, `Working lineup (${mode}): your change could not be saved: the saved lineup could not be read to lay it on (${e2.message}).`); throw Object.assign(e2, { said: true }); }
+      if (round > SAVE_ROUNDS) {
+        X.P.workClash.set(
+          key,
+          `Working lineup (${mode}): your change could not be saved, because the saved lineup kept changing on another page; the saved one is shown, so make it again.`,
+        );
+        throw Object.assign(e, { said: true });
+      }
+      try {
+        takeWorkKnown(X, name, await X.api(url));
+      } catch (e2) {
+        X.P.workClash.set(
+          key,
+          `Working lineup (${mode}): your change could not be saved: the saved lineup could not be read to lay it on (${e2.message}).`,
+        );
+        throw Object.assign(e2, { said: true });
+      }
       clashes = applySlotDiff(X.P.workKnown?.get(key)?.slots, diff).clashes;
     }
   }
@@ -274,7 +372,8 @@ export function readWork(X, name, own) {
         X.P.workLeftByMode[m] = (out[m].dropped ?? []).map(nameOf);
       }
       Object.assign(X.P, { workReady: true, workFailed: null, workFoot: workFootOf(X, out) });
-      own.render(X); X.onWork();
+      own.render(X);
+      X.onWork();
     })
     .catch((e) => {
       if (name !== X.ctx().name) return;
@@ -282,7 +381,9 @@ export function readWork(X, name, own) {
       X.toast(`Could not read the working lineup: ${e.message}`, "err");
       own.render(X);
     })
-    .finally(() => { if (X.P.workReading === read) X.P.workReading = null; });
+    .finally(() => {
+      if (X.P.workReading === read) X.P.workReading = null;
+    });
   X.P.workReading = read;
   return read;
 }
@@ -295,35 +396,80 @@ export function retryWork(X, own) {
 }
 
 /** A fresh working lineup per mode for a new slate: not loaded until the server answers. P.work and P.loaded read these (perModeWork). */
-export const freshWork = () => ({ workByMode: { Cash: emptyWork(), GPP: emptyWork() }, loadedByMode: { Cash: null, GPP: null }, workQueue: Promise.resolve(), workReady: false, workReading: null, workFailed: null, workFoot: null, workLeftByMode: { Cash: [], GPP: [] }, workUnreadable: { Cash: null, GPP: null } });
+export const freshWork = () => ({
+  workByMode: { Cash: emptyWork(), GPP: emptyWork() },
+  loadedByMode: { Cash: null, GPP: null },
+  workQueue: Promise.resolve(),
+  workReady: false,
+  workReading: null,
+  workFailed: null,
+  workFoot: null,
+  workLeftByMode: { Cash: [], GPP: [] },
+  workUnreadable: { Cash: null, GPP: null },
+});
 
 /** Salary left over the open slots, whole dollars rounded down; null (nothing to show) when the lineup is unread, has no open slot,
  *  is over the cap, a man's salary is missing, or a locked man has no seat (`unplaced`: his salary would be missing from the sum). Pure. */
 export function perOpenSlot(ready, men, unplaced = []) {
-  const open = men.filter((p) => p === undefined).length, used = totals(men.filter(Boolean)).salary;
-  return ready && !unplaced.length && open > 0 && used != null && used <= SALARY_CAP ? Math.floor((SALARY_CAP - used) / open) : null;
+  const open = men.filter((p) => p === undefined).length,
+    used = totals(men.filter(Boolean)).salary;
+  return ready && !unplaced.length && open > 0 && used != null && used <= SALARY_CAP
+    ? Math.floor((SALARY_CAP - used) / open)
+    : null;
 }
 
 /** The lineup block for the working lineup: header (the loaded saved lineup, or "Working lineup"), the 8 slots (a filled one
  *  empties on a click), the cap line. Before the read, "not loaded" stands where the count would be, an open slot reads Not
  *  loaded and the totals are dashes. */
 export function workLineupHtml(P, c, { slotRow, capLine, dash }) {
-  const v = workView(P, c), res = P.results[P.mode], n = res?.lineups.length ?? 0;
+  const v = workView(P, c),
+    res = P.results[P.mode],
+    n = res?.lineups.length ?? 0;
   const filled = v.men.filter((p) => p !== undefined).length;
   const bad = workUnreadableWhy(P); // this mode's saved lineup could not be read: said here, never shown as an empty lineup that is his
-  const title = bad ? `Working lineup <span class="unp" title="${esc(`${bad}. Build in ${P.mode} waits until a click here saves a new lineup.`)}">could not be read</span>` : P.loaded ? `Saved · ${esc(P.loaded.mode)} · ${esc(isoToEastern(P.loaded.saved_at) ?? "time unknown")} ${illegalTag(P.loaded)}` : "Working lineup";
-  const why = P.workFailed ? `Could not read it: ${P.workFailed}. Click in the panel to try again.` : "Reading it from the server";
-  const right = !P.workReady ? `<span class="unp" title="${esc(why)}">not loaded</span>` : n ? "" : `<span>${filled} of ${N} slots</span>`;
+  const title = bad
+    ? `Working lineup <span class="unp" title="${esc(`${bad}. Build in ${P.mode} waits until a click here saves a new lineup.`)}">could not be read</span>`
+    : P.loaded
+      ? `Saved · ${esc(P.loaded.mode)} · ${esc(isoToEastern(P.loaded.saved_at) ?? "time unknown")} ${illegalTag(P.loaded)}`
+      : "Working lineup";
+  const why = P.workFailed
+    ? `Could not read it: ${P.workFailed}. Click in the panel to try again.`
+    : "Reading it from the server";
+  const right = !P.workReady
+    ? `<span class="unp" title="${esc(why)}">not loaded</span>`
+    : n
+      ? ""
+      : `<span>${filled} of ${N} slots</span>`;
   const canClear = P.workReady && !P.running && (filled > 0 || v.unplaced.length > 0);
   const clear = `<button class="clr" data-op="clearwork"${canClear ? "" : " disabled"}>Clear lineup</button>`;
   const when = tipWhen(c.name);
-  const rows = SLOTS.map((s, i) => slotRow(s, v.men[i], v.kind[i] === "lock" || c.picks.locked.includes(v.men[i]?.dk_id), dash, { click: v.men[i] ? i : null, hand: v.kind[i] === "hand", colourOf: c.colourOf, emptyLabel: P.workReady ? "Empty" : "Not loaded", wk: true, when }));
+  const rows = SLOTS.map((s, i) =>
+    slotRow(s, v.men[i], v.kind[i] === "lock" || c.picks.locked.includes(v.men[i]?.dk_id), dash, {
+      click: v.men[i] ? i : null,
+      hand: v.kind[i] === "hand",
+      colourOf: c.colourOf,
+      emptyLabel: P.workReady ? "Empty" : "Not loaded",
+      wk: true,
+      when,
+    }),
+  );
   const heads = `<div class="wkh"><span>Slot</span><span class="wkhp">Player</span><span>Salary</span><span>Proj</span><span>Value</span><span>Comb%</span><span></span></div>`;
   const perOpen = perOpenSlot(P.workReady, v.men, v.unplaced);
-  return `<div class="luh"><span>${title}</span><span class="luhr">${right}${clear}</span></div>${heads}${rows.join("")}`
-    + capLine(v.men.filter(Boolean), { dash, unknown: !P.workReady, perOpen, valueTot: totalValue(v.men.filter(Boolean)) }) // an unread lineup is unknown, never $0 or a partial sum
-    + (v.unplaced.length ? `<div class="capt"><span class="none">No open slot for: ${nameLinks(v.unplaced)}</span></div>` : "")
-    + (P.workLeft?.length ? `<div class="capt"><span class="none">Left, no longer on the slate: ${P.workLeft.map(esc).join(", ")}</span></div>` : "");
+  return (
+    `<div class="luh"><span>${title}</span><span class="luhr">${right}${clear}</span></div>${heads}${rows.join("")}` +
+    capLine(v.men.filter(Boolean), {
+      dash,
+      unknown: !P.workReady,
+      perOpen,
+      valueTot: totalValue(v.men.filter(Boolean)),
+    }) + // an unread lineup is unknown, never $0 or a partial sum
+    (v.unplaced.length
+      ? `<div class="capt"><span class="none">No open slot for: ${nameLinks(v.unplaced)}</span></div>`
+      : "") +
+    (P.workLeft?.length
+      ? `<div class="capt"><span class="none">Left, no longer on the slate: ${P.workLeft.map(esc).join(", ")}</span></div>`
+      : "")
+  );
 }
 
 /** The working lineup a build sends as handPicks (8 entries, id or null: the 8 slots go as they are and are checked; only the ids reach the optimizer); null when nobody is

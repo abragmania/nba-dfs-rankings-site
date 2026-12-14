@@ -11,7 +11,8 @@ import { BUMP_STEP_PCT, BUMP_MAX_STEPS } from "./override-limits.js";
 
 export { BUMP_STEP_PCT, BUMP_MAX_STEPS };
 const MINUS = "−"; // a real minus sign, never a hyphen
-const THUMB_PATH = "M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"; // Material thumb_up, 24x24
+const THUMB_PATH =
+  "M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"; // Material thumb_up, 24x24
 const THUMB_SVG = `<svg class="thumb" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${THUMB_PATH}"/></svg>`;
 
 /** The player's bump in steps: p.ovr.steps, 0 when he has none. */
@@ -48,7 +49,10 @@ export function bumpPatch(id, steps) {
 function thumbsHtml(count) {
   const n = Math.max(1, count);
   const fan = n <= 1 ? 0 : n <= 3 ? 6 : 12 / (n - 1);
-  return { svgs: THUMB_SVG.repeat(n), style: n <= 1 ? "" : ` style="--fan:${Math.floor(fan / 16 * 10000) / 10000}rem"` };
+  return {
+    svgs: THUMB_SVG.repeat(n),
+    style: n <= 1 ? "" : ` style="--fan:${Math.floor((fan / 16) * 10000) / 10000}rem"`,
+  };
 }
 
 /**
@@ -67,8 +71,10 @@ export function bumpControlHtml(p, { enabled = true } = {}) {
   const up = side(steps > 0 ? steps : 0);
   const clearTitle = `Clear the ${bumpPctText(steps)} adjustment`;
   const clearLabel = `Clear ${name}'s adjustment`;
-  const downTitle = steps > 0 ? clearTitle : `${MINUS}${BUMP_STEP_PCT}% a press${steps < 0 ? ` · now ${bumpPctText(steps)}` : ""}`;
-  const upTitle = steps < 0 ? clearTitle : `+${BUMP_STEP_PCT}% a press${steps > 0 ? ` · now ${bumpPctText(steps)}` : ""}`;
+  const downTitle =
+    steps > 0 ? clearTitle : `${MINUS}${BUMP_STEP_PCT}% a press${steps < 0 ? ` · now ${bumpPctText(steps)}` : ""}`;
+  const upTitle =
+    steps < 0 ? clearTitle : `+${BUMP_STEP_PCT}% a press${steps > 0 ? ` · now ${bumpPctText(steps)}` : ""}`;
   const downLabel = steps > 0 ? clearLabel : `Lower ${name}'s projection ${BUMP_STEP_PCT}%`;
   const upLabel = steps < 0 ? clearLabel : `Raise ${name}'s projection ${BUMP_STEP_PCT}%`;
   const btn = (dir, s, label, title, atLimit) =>
@@ -84,8 +90,10 @@ export function bumpControlHtml(p, { enabled = true } = {}) {
 export function bumpFigureHtml(p, text, also = "") {
   const steps = bumpStepsOf(p);
   const id = esc(String(p?.dk_id ?? ""));
-  const typed = hasTypedProj(p), base = dec1(p?.base?.projection) ?? "—";
-  let cls = "bump-fig", title = "";
+  const typed = hasTypedProj(p),
+    base = dec1(p?.base?.projection) ?? "—";
+  let cls = "bump-fig",
+    title = "";
   if (steps) cls += steps > 0 ? " bump-up" : " bump-down";
   if (typed) {
     cls += " bump-typed";
@@ -93,7 +101,7 @@ export function bumpFigureHtml(p, text, also = "") {
       ? `Typed ${dec1(p.ovr.projection) ?? "—"} → ${dec1(p?.projection) ?? "—"} (${bumpPctText(steps)}); base ${base}. reset the row to clear the typed number`
       : `Your number. Base ${base}; reset the row to clear it`;
   } else if (steps) {
-    const from = p?.auto?.proj ? dec1(p?.ovr?.projection) ?? base : base; // under a news or engine number the bump scales that number
+    const from = p?.auto?.proj ? (dec1(p?.ovr?.projection) ?? base) : base; // under a news or engine number the bump scales that number
     title = `Base ${from} → ${dec1(p?.projection) ?? "—"} (${bumpPctText(steps)})`;
   }
   const hover = [title, also].filter(Boolean).join(" · ");
@@ -135,7 +143,9 @@ export async function bumpPress(btn, { rowOf, onBump }) {
     console.error("The projection bump could not be sent:", e); // the caller's write shows its own message; this keeps the pair usable
   } finally {
     inFlight.delete(id);
-    if (!taken) for (const b of buttons) b.disabled = b.dataset.action === "bump-up" ? current >= BUMP_MAX_STEPS : current <= -BUMP_MAX_STEPS;
+    if (!taken)
+      for (const b of buttons)
+        b.disabled = b.dataset.action === "bump-up" ? current >= BUMP_MAX_STEPS : current <= -BUMP_MAX_STEPS;
   }
 }
 

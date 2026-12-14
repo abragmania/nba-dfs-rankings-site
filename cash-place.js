@@ -14,7 +14,9 @@ export const COLUMN_TOP = 5;
 export function seatColumn(p, seats, cols = COLUMNS) {
   if (!Array.isArray(seats)) return null;
   const order = Array.isArray(p.positions) ? p.positions : [];
-  const opts = cols.map((k) => ({ k, w: seats[COLUMNS.indexOf(k)] ?? 0 })).filter((o) => o.w > 0)
+  const opts = cols
+    .map((k) => ({ k, w: seats[COLUMNS.indexOf(k)] ?? 0 }))
+    .filter((o) => o.w > 0)
     .sort((a, b) => b.w - a.w || (order.indexOf(a.k) + 1 || 99) - (order.indexOf(b.k) + 1 || 99));
   return opts[0]?.k ?? null;
 }
@@ -23,19 +25,38 @@ export function seatColumn(p, seats, cols = COLUMNS) {
  * rows: cashRanks' rows (rank, score, lock, seats, lockLead: a new score lock's { pos, gap }, placed at pos). Returns { columns: { PG: [{ r, pos, lockNo (or null), posNo }] locks first }, unplaced: [rows], placeOf: Map dk_id -> its entry }. Pure.
  */
 export function placeByPosition(rows, { columns = COLUMNS } = {}) {
-  const cols = Object.fromEntries(columns.map((k) => [k, []])), unplaced = [];
+  const cols = Object.fromEntries(columns.map((k) => [k, []])),
+    unplaced = [];
   const elig = (p) => columns.filter((k) => Array.isArray(p.positions) && p.positions.includes(k));
-  const pick = (r, count) => seatColumn(r.p, r.seats, elig(r.p)) ?? elig(r.p).sort((a, b) => count(a) - count(b) || r.p.positions.indexOf(a) - r.p.positions.indexOf(b))[0] ?? null;
+  const pick = (r, count) =>
+    seatColumn(r.p, r.seats, elig(r.p)) ??
+    elig(r.p).sort((a, b) => count(a) - count(b) || r.p.positions.indexOf(a) - r.p.positions.indexOf(b))[0] ??
+    null;
   const locks = rows.filter((r) => r.lock).sort((a, b) => elig(a.p).length - elig(b.p).length || a.rank - b.rank);
   // a new score lock (question C-11, cash-rank.js pickScoreLocks) sits at the position he leads (r.lockLead.pos), never where the lineups seat him most (code review 12-11); share locks keep the seats rule
   const lead = (r) => (r.lockLead && elig(r.p).includes(r.lockLead.pos) ? r.lockLead.pos : null);
-  for (const r of locks) { const k = lead(r) ?? pick(r, (c) => cols[c].length); if (k) cols[k].push(r); else unplaced.push(r); } // only locks are placed yet, so a column's length is its locks
-  for (const r of rows.filter((x) => !x.lock)) { const k = pick(r, (c) => cols[c].filter((x) => !x.lock).length); if (k) cols[k].push(r); else unplaced.push(r); }
+  for (const r of locks) {
+    const k = lead(r) ?? pick(r, (c) => cols[c].length);
+    if (k) cols[k].push(r);
+    else unplaced.push(r);
+  } // only locks are placed yet, so a column's length is its locks
+  for (const r of rows.filter((x) => !x.lock)) {
+    const k = pick(r, (c) => cols[c].filter((x) => !x.lock).length);
+    if (k) cols[k].push(r);
+    else unplaced.push(r);
+  }
   const lockNo = new Map(rows.filter((r) => r.lock).map((r, i) => [r.p.dk_id, i + 1])); // rows are best first, so L1 is the best lock overall
-  const out = {}, placeOf = new Map();
+  const out = {},
+    placeOf = new Map();
   for (const k of columns) {
-    const ls = cols[k].filter((r) => r.lock).sort((a, b) => a.rank - b.rank), plays = cols[k].filter((r) => !r.lock).sort((a, b) => a.rank - b.rank);
-    out[k] = [...ls, ...plays].map((r, i) => ({ r, pos: k, lockNo: r.lock ? lockNo.get(r.p.dk_id) : null, posNo: i + 1 }));
+    const ls = cols[k].filter((r) => r.lock).sort((a, b) => a.rank - b.rank),
+      plays = cols[k].filter((r) => !r.lock).sort((a, b) => a.rank - b.rank);
+    out[k] = [...ls, ...plays].map((r, i) => ({
+      r,
+      pos: k,
+      lockNo: r.lock ? lockNo.get(r.p.dk_id) : null,
+      posNo: i + 1,
+    }));
     for (const e of out[k]) placeOf.set(e.r.p.dk_id, e);
   }
   return { columns: out, unplaced, placeOf };

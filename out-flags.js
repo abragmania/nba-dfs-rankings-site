@@ -9,21 +9,32 @@ import { outFor } from "./figures.js";
  *  is { name, id, why }. men: slate players, or { dk_id, stale, name?, out? } stubs for a man who left the players (his name kept with
  *  the saved lineup; out when the slate's out list names him). The one copy (lineups-tab.js re-exports it). Pure. */
 export function unavailableMen(men) {
-  return men.filter((p) => p && (p.stale || outFor(p, { engine: true })))
-    .map((p) => (!p.stale ? { name: p.name, id: p.dk_id, why: "Out" }
-      : p.name ? { name: p.name, id: p.dk_id, team: p.team, why: p.out ? "Out" : "off the board", stale: true } : { name: `a man off the board (id ${p.dk_id})`, id: p.dk_id, why: "off the board", unnamed: true }));
+  return men
+    .filter((p) => p && (p.stale || outFor(p, { engine: true })))
+    .map((p) =>
+      !p.stale
+        ? { name: p.name, id: p.dk_id, why: "Out" }
+        : p.name
+          ? { name: p.name, id: p.dk_id, team: p.team, why: p.out ? "Out" : "off the board", stale: true }
+          : { name: `a man off the board (id ${p.dk_id})`, id: p.dk_id, why: "off the board", unnamed: true },
+    );
 }
 /** One unavailable man in words: "Name is Out", "Name is off the board". */
-export const unavailableLabel = (b) => (b.unnamed ? b.name : `${b.name} is ${b.why === "Out" ? "Out" : "off the board"}`);
+export const unavailableLabel = (b) =>
+  b.unnamed ? b.name : `${b.name} is ${b.why === "Out" ? "Out" : "off the board"}`;
 
 /** The men of one lineup who are Out now (unavailableMen's Out, never "off the board"), each { name, id }. men: the card's men as the board has them now. Pure. */
 export const outMenOf = (men) => unavailableMen(men).filter((b) => b.why === "Out" && !b.unnamed);
 
 /** The card's men as the board has them now: a built card holds its men as built, so each is read again from the live rows (a man off them is a stub with his name). Pure. */
-export const liveMenOf = (e, live) => (e.kind === "build" && live ? e.men.map((p) => (p && !p.stale ? (live.get(p.dk_id) ?? { dk_id: p.dk_id, stale: true, name: p.name }) : p)) : e.men);
+export const liveMenOf = (e, live) =>
+  e.kind === "build" && live
+    ? e.men.map((p) => (p && !p.stale ? (live.get(p.dk_id) ?? { dk_id: p.dk_id, stale: true, name: p.name }) : p))
+    : e.men;
 
 /** The keys of the lineups holding a man who is now Out. entries: prepped entries ({ key, kind, men }); live: the board's rows now. Pure. */
-export const outKeys = (entries, live) => new Set(entries.filter((e) => outMenOf(liveMenOf(e, live)).length).map((e) => e.key));
+export const outKeys = (entries, live) =>
+  new Set(entries.filter((e) => outMenOf(liveMenOf(e, live)).length).map((e) => e.key));
 
 /** When each man last went Out, from the change log's rows (any order): Map dk_id -> ms of his newest out_in line to Out. A line with no time or no man is passed over. Pure. */
 export function outTimesOf(rows) {
@@ -37,7 +48,8 @@ export function outTimesOf(rows) {
 }
 
 /** A time as the card says it, Eastern without the zone ("6:52 PM"); null when unknown. Pure. */
-export const clockText = (ms) => (Number.isFinite(ms) ? (isoToEastern(new Date(ms).toISOString()) ?? "").replace(/ ET$/, "") || null : null);
+export const clockText = (ms) =>
+  Number.isFinite(ms) ? (isoToEastern(new Date(ms).toISOString()) ?? "").replace(/ ET$/, "") || null : null;
 
 /** The card's own time: "built 6:52 PM" for a built lineup, "saved 6:52 PM" for a saved one (a saved lineup keeps only its save time); null with none. Pure. */
 export function madeText(e) {
@@ -64,6 +76,8 @@ export function beforeNewsText(e, outMen, outAt) {
 export function outBarHtml(n, on) {
   if (!n && !on) return "";
   const words = `${n} lineup${n === 1 ? "" : "s"} hold${n === 1 ? "s" : ""} a man who is now Out`;
-  const btn = on ? `<button class="ol sm" data-op="ltout" title="Show every lineup again">Show all</button>` : `<button class="ol sm lt-outgo" data-op="ltout" title="Show only these lineups; each card's Late swap button swaps the Out man">Show them</button>`;
+  const btn = on
+    ? `<button class="ol sm" data-op="ltout" title="Show every lineup again">Show all</button>`
+    : `<button class="ol sm lt-outgo" data-op="ltout" title="Show only these lineups; each card's Late swap button swaps the Out man">Show them</button>`;
   return `<div class="lt-outbar" role="alert"><b>${n ? esc(words) : "No lineup holds a man who is now Out"}</b>${btn}</div>`;
 }

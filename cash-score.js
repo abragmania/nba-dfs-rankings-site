@@ -25,15 +25,18 @@ export const SHARE_W = 5; // in every near-optimal lineup (share 1)
 /** The projection the score reads for a man, and where it came from: "typed" (his own number, bump or minutes: the board's), "ours" (the board's), "twogun" (ours is missing: TwoGun's with the
  *  what-if's change), "none" (neither: no score). Pure. */
 export function scoreProjection(p) {
-  if ((p?.ovr && (p.ovr.projection != null || p.ovr.steps)) || p?.base_minutes !== undefined) return { proj: isNum(p.projection) ? p.projection : null, from: "typed" };
+  if ((p?.ovr && (p.ovr.projection != null || p.ovr.steps)) || p?.base_minutes !== undefined)
+    return { proj: isNum(p.projection) ? p.projection : null, from: "typed" };
   if (isNum(p?.projection)) return { proj: p.projection, from: "ours" };
-  if (isNum(p?.tg_projection)) return { proj: p.tg_projection + (isNum(p.whatif?.dproj) ? p.whatif.dproj : 0), from: "twogun" };
+  if (isNum(p?.tg_projection))
+    return { proj: p.tg_projection + (isNum(p.whatif?.dproj) ? p.whatif.dproj : 0), from: "twogun" };
   return { proj: null, from: "none" };
 }
 
 /** Each man's frontier gap: the best projection among the men at or under his salary, minus his own (0 on the frontier). men: [{ id, salary, proj }]. Map id -> gap. Pure. */
 export function frontierGaps(men) {
-  const by = [...men].filter((m) => isNum(m.proj) && Number.isInteger(m.salary)).sort((a, b) => a.salary - b.salary), out = new Map();
+  const by = [...men].filter((m) => isNum(m.proj) && Number.isInteger(m.salary)).sort((a, b) => a.salary - b.salary),
+    out = new Map();
   let best = -Infinity;
   for (let i = 0; i < by.length;) {
     let j = i;
@@ -54,14 +57,24 @@ const r2 = (v) => Math.round(v * 100) / 100;
 export function cashScores(field, rank, share) {
   const read = new Map((field ?? []).map((p) => [String(p.dk_id), { p, ...scoreProjection(p) }]));
   const gaps = frontierGaps([...read.values()].map((x) => ({ id: x.p.dk_id, salary: x.p.salary, proj: x.proj })));
-  const out = new Map(), counts = { ours: 0, typed: 0, twogun: 0, none: 0 };
+  const out = new Map(),
+    counts = { ours: 0, typed: 0, twogun: 0, none: 0 };
   for (const id of rank ?? []) {
     const x = read.get(String(id));
     if (!x) continue;
     counts[x.from]++;
-    const sh = share(String(id)), value = isNum(x.proj) && Number.isInteger(x.p.salary) && x.p.salary > 0 ? (x.proj * 1000) / x.p.salary : null;
-    if (!isNum(sh) || !isNum(value) || !gaps.has(String(id))) { out.set(String(id), { score: null, parts: null, from: x.from }); continue; }
-    const parts = { gap: r2(0 - gaps.get(String(id))) /* 0 - g: never -0 on the frontier */, value: r2(VALUE_W * (value - VALUE_MID)), starter: x.p.role_tonight === "starter" ? STARTER_W : 0, share: r2(SHARE_W * sh) };
+    const sh = share(String(id)),
+      value = isNum(x.proj) && Number.isInteger(x.p.salary) && x.p.salary > 0 ? (x.proj * 1000) / x.p.salary : null;
+    if (!isNum(sh) || !isNum(value) || !gaps.has(String(id))) {
+      out.set(String(id), { score: null, parts: null, from: x.from });
+      continue;
+    }
+    const parts = {
+      gap: r2(0 - gaps.get(String(id))) /* 0 - g: never -0 on the frontier */,
+      value: r2(VALUE_W * (value - VALUE_MID)),
+      starter: x.p.role_tonight === "starter" ? STARTER_W : 0,
+      share: r2(SHARE_W * sh),
+    };
     out.set(String(id), { score: r2(parts.gap + parts.value + parts.starter + parts.share), parts, from: x.from });
   }
   return { scores: out, counts };
@@ -70,4 +83,7 @@ export function cashScores(field, rank, share) {
 /** The score's words for the foot and a card's hover. Pure. */
 export const SCORE_WORDS = `New score, in points: minus how far his projection (ours, as the Player list shows it) sits below the best projection at or under his salary, plus ${VALUE_W} per point of value over ${VALUE_MID}, plus ${STARTER_W} if he starts, plus ${SHARE_W} times his share of the near-optimal lineups.`;
 /** A card's hover for his new score: the parts. Pure. */
-export const partsWords = (s) => (s?.parts ? `${s.score} = frontier ${s.parts.gap} + value ${s.parts.value} + starter ${s.parts.starter} + share ${s.parts.share}${s.from === "typed" ? " (your projection)" : s.from === "twogun" ? " (no projection of ours: TwoGun's)" : ""}` : "no new score yet");
+export const partsWords = (s) =>
+  s?.parts
+    ? `${s.score} = frontier ${s.parts.gap} + value ${s.parts.value} + starter ${s.parts.starter} + share ${s.parts.share}${s.from === "typed" ? " (your projection)" : s.from === "twogun" ? " (no projection of ours: TwoGun's)" : ""}`
+    : "no new score yet";
