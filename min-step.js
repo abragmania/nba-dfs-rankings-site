@@ -3,16 +3,10 @@
 // nearest whole minute (display only, the engine keeps its decimals); a press sends his typed-minutes edit with the shown whole number
 // minus or plus one, never below 0 and never above the console's own ceiling. Pure strings and numbers, tested in node. Look: min-step.css.
 import { PIN_MAX } from "./override-limits.js";
-import { esc } from "./board-util.js";
+import { esc, wholeMin, wholeText } from "./board-util.js";
 import { isPending } from "./instant-pins.js";
 
-/** The nearest whole minute as a number, or null when there is no figure. */
-export const wholeMin = (v) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v) : null);
-/** The nearest whole minute as the text shown, or null. */
-export const wholeText = (v) => {
-  const w = wholeMin(v);
-  return w === null ? null : String(w);
-};
+export { wholeMin, wholeText }; // one copy lives in board-util.js (Adam 5:49 PM 12-14)
 
 /** The value one press sends: the shown whole number moved by dir (-1 or +1), kept from 0 up to the console's ceiling. null when there is no figure to step from. */
 export function stepMinutes(shown, dir) {

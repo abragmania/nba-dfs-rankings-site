@@ -207,7 +207,7 @@ export function minGapOf(p) {
 }
 /** The hover for the gap mark. */
 export const gapTitle = (g) =>
-  `${g.word ?? "Ours"} ${g.ours.toFixed(1)} vs TwoGun ${g.tg.toFixed(1)}: a ${g.gap.toFixed(1)}-minute gap. Check his role before using him.`;
+  `${g.word ?? "Ours"} ${wholeText(g.ours)} vs TwoGun ${wholeText(g.tg)}: a ${wholeText(g.gap)}-minute gap. Check his role before using him.`;
 /** His rate fields: the row's our_rate (minutes/board.js rateFacts: prior_seasons, season_minutes, prior_minutes, enough_minutes, why), on the row or under ours; null when the row carries none. */
 const rateFieldsOf = (p) => p?.our_rate ?? p?.ours?.our_rate ?? null;
 /** His projected minutes on our side: the figure the gap uses, else the row's minutes; null with neither. */
@@ -227,7 +227,7 @@ export function checkOf(p) {
     g = minGapOf(p);
   if (g)
     why.push(
-      `${g.word ?? "Ours"} ${g.ours.toFixed(1)} vs TwoGun ${g.tg.toFixed(1)} minutes, a ${g.gap.toFixed(1)}-minute gap`,
+      `${g.word ?? "Ours"} ${wholeText(g.ours)} vs TwoGun ${wholeText(g.tg)} minutes, a ${wholeText(g.gap)}-minute gap`,
     );
   if (!p?.ours || outFor(p, { engine: true })) return why;
   const r = rateFieldsOf(p),
@@ -297,7 +297,7 @@ export function projTitle(p) {
   if (p.proj_source !== "ours") return null;
   const tg = typeof p.tg_projection === "number" ? p.tg_projection.toFixed(1) : "none";
   const rate = typeof p.ours?.rate === "number" ? p.ours.rate.toFixed(2) : "missing";
-  return `Ours: ${typeof p.ours?.minutes === "number" ? p.ours.minutes.toFixed(1) : "—"} min x DK/min ${rate}; TwoGun ${tg}`;
+  return `Ours: ${typeof p.ours?.minutes === "number" ? wholeText(p.ours.minutes) : "—"} min x DK/min ${rate}; TwoGun ${tg}`;
 }
 /** Why a man has no figure tonight, for the dash's hover. */
 export const noTonight = (p) =>
@@ -429,7 +429,7 @@ function figCell(k, p, x) {
     const mk = x.mark?.m,
       applied = v != null && hisMin(p),
       tg = tgMin(p);
-    const tgText = `TwoGun's ${typeof tg === "number" ? tg.toFixed(1) : "none"}`;
+    const tgText = `TwoGun's ${typeof tg === "number" ? wholeText(tg) : "none"}`;
     // a typed number a later role change set aside (typed-aside.js) shows as set aside only once the board holds the figure that replaces it (the Console's send, by itself on a live slate):
     // until then his number is still what the board and the optimizer use, and the cell says so (the lead's render check of 11-20)
     const aside = asideOnBoard(mk?.aside, v)

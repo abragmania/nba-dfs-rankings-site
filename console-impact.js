@@ -1,7 +1,7 @@
 // How much an Out man matters (Adam 4:12 PM 12-10: "REALLY EMPHASIZE the most significant injuries, show the totally insignificant ones and have a couple different modes in between"; 4:29 PM 12-10: how good and
 // how central he is when healthy, defence and offence both, "don't overthink", so a defender like Duren counts). Score = role minutes x (1 + BPM/10), BPM floored at -5 and taken from his last 10 games played
 // (server/boxes/impact-games.js); usage 28%+ lifts him one tier. No long-absence demotion: a man out all year is still a good player.
-import { esc } from "./board-util.js";
+import { esc, wholeText } from "./board-util.js";
 
 const isNum = (x) => typeof x === "number" && Number.isFinite(x);
 /** Score cuts for MAJOR, KEY and MINOR (below MINOR is negligible), the BPM floor and the usage that lifts a tier (Adam 4:12 and 4:29 PM 12-10). */
@@ -27,7 +27,7 @@ export function outImpact(man) {
   if (u !== null && u >= USG_LIFT && tier > 1) tier -= 1;
   const g = isNum(man.games) ? man.games : null;
   const why = [
-    `${m.toFixed(1)} min a game played`,
+    `${wholeText(m)} min a game played`,
     bpm === null ? "BPM unknown" : `BPM ${bpm >= 0 ? "+" : ""}${bpm.toFixed(1)}`,
     u === null ? "usage unknown" : `usage ${Math.round(u)}%`,
     g === null

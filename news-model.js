@@ -21,6 +21,7 @@ import {
 } from "./lineup-proposals.js";
 import { newsRuling, newestStatusCards, statusNote, cleanBody } from "./news-status.js";
 import { isOut } from "./figures.js";
+import { wholeText } from "./board-util.js";
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const stampMs = (s) => {
@@ -120,7 +121,7 @@ export function tidyInjury(body) {
   return s || null;
 }
 /** A move of a figure for a row: "30.9 → 30.8 ▼" (no arrow when it did not change). */
-const moveText = (x) => `${x.from.toFixed(1)} → ${x.to.toFixed(1)}${x.to > x.from ? " ▲" : x.to < x.from ? " ▼" : ""}`;
+const moveText = (x, f = (v) => v.toFixed(1)) => `${f(x.from)} → ${f(x.to)}${x.to > x.from ? " ▲" : x.to < x.from ? " ▼" : ""}`;
 
 /**
  * The log's entries from the lineup read's Monster cards: [{ at (ms or null), time (its label), kind, team, text, effect, flag, src, id }], newest first, a card with no time last.
@@ -147,9 +148,9 @@ export function feedEntries({ cards, players, pullChanges, day = null }) {
       react = null; // Console news list (Adam 11-17): minutes at stake as figures ("14.1", "3.5 → 6.6", "usually 11.8") and what TwoGun did: "applied" (it moved him, or he is on its Out list), "waiting" (it has not reacted), "newer" (after the last pull), null (no claim)
     if (p) {
       const tg = tgMin(p),
-        mins0 = isNum(tg) ? `${tg.toFixed(1)} min` : null,
+        mins0 = isNum(tg) ? `${wholeText(tg)} min` : null,
         mv = p.pull_move;
-      mins = isNum(tg) ? tg.toFixed(1) : null;
+      mins = isNum(tg) ? wholeText(tg) : null;
       if (!known || at < pc.prev) {
         effect = mins0 ?? "—";
         effectTitle =
@@ -161,10 +162,10 @@ export function feedEntries({ cards, players, pullChanges, day = null }) {
         flag = true;
         react = "newer";
       } else if (mv?.min) {
-        effect = `Minutes ${moveText(mv.min)}${mv.proj ? ` · pts ${moveText(mv.proj)}` : ""}`;
+        effect = `Minutes ${moveText(mv.min, wholeText)}${mv.proj ? ` · pts ${moveText(mv.proj)}` : ""}`;
         effectTitle = "TwoGun's move between the last two pulls";
         react = "applied";
-        if (mv.min.from !== mv.min.to) mins = `${mv.min.from.toFixed(1)} → ${mv.min.to.toFixed(1)}`;
+        if (mv.min.from !== mv.min.to) mins = `${wholeText(mv.min.from)} → ${wholeText(mv.min.to)}`;
       } else {
         effect = `⚠️ TwoGun hasn't moved him yet${mins0 ? ` (${mins0})` : ""}`;
         effectTitle = `No change in TwoGun's minutes since the ${t(pc.prev)} pull`;
@@ -280,7 +281,7 @@ export function markOf(view, team, id) {
   if (has("typed")) {
     const tm = m.typedMin?.[String(id)],
       tr = m.typedRate?.[String(id)];
-    return isNum(tm) ? `m ${tm.toFixed(1)}` : isNum(tr) ? `d ${tr.toFixed(2)}` : "typed";
+    return isNum(tm) ? `m ${wholeText(tm)}` : isNum(tr) ? `d ${tr.toFixed(2)}` : "typed";
   }
   return null;
 }

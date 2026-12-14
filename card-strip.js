@@ -2,11 +2,11 @@
 // them, everything gathered about his minutes and status: ours and TwoGun's minutes with the gap, where our minutes come from, his usual minutes and tonight's change, his last game's minutes and role
 // and his last 3 games' minutes average, his status tag, and whether his lineup spot is confirmed or expected. Small labels, bold values, explanations in hovers; DOM-free strings, tested in node.
 // A missing figure is the board's dash with its reason, never zero (RULES R1, G62).
-import { esc, dec1, figSourceWord, statusBadge } from "./board-util.js";
+import { esc, wholeText, sgnMin, figSourceWord, statusBadge } from "./board-util.js";
 import { minGapOf, gapTitle, minChg } from "./player-table.js";
 import { tgMin } from "./lineup-proposals.js";
 import { isNum } from "./figures.js";
-import { sgn, dcls } from "./console-model.js";
+import { dcls } from "./console-model.js";
 
 /** His recent minutes from the season's log (newest first): { last: { min, started }, avg3, n } or { why } when the log is not usable. Pure. */
 export function recentMinutes(log) {
@@ -32,11 +32,11 @@ export function stripInfoHtml(p, { dash, log = { state: "idle" }, chip = null, i
     chg = minChg(p),
     src = isNum(mine) ? figSourceWord(p, "min") : "";
   const off = p.dk_id == null ? "he is on the Out list, not in this slate's player pool" : null;
-  const n = (v, why) => (isNum(v) ? dec1(v) : dash(off ?? why));
+  const n = (v, why) => (isNum(v) ? wholeText(v) : dash(off ?? why));
   const diff = isNum(mine) && isNum(tg) ? mine - tg : null;
   const rec = recentMinutes(log);
   const lastWord = rec.last
-    ? `${dec1(rec.last.min)} · ${rec.last.started === true ? "started" : rec.last.started === false ? "bench" : dash("started or bench is not in this box score")}`
+    ? `${wholeText(rec.last.min)} ·${rec.last.started === true ? "started" : rec.last.started === false ? "bench" : dash("started or bench is not in this box score")}`
     : dash(rec.why);
   const badge = statusBadge(p, inj);
   return [
@@ -46,20 +46,20 @@ export function stripInfoHtml(p, { dash, log = { state: "idle" }, chip = null, i
       ? ""
       : c(
           "gap",
-          `${sgn(Math.round(diff * 10) / 10)}${gap ? ` <i class="gapw">⚠</i>` : ""}`,
+          `${sgnMin(diff)}${gap ? ` <i class="gapw">⚠</i>` : ""}`,
           gap ? gapTitle(gap) : "Our minutes minus TwoGun's",
           gap ? "warn" : "",
         ),
     src ? c("from", esc(src), `Whose minutes the board shows: ${src}`) : "",
     c(
       "usual",
-      `${n(p.min_usual, p.min_usual_note ?? "no usual minutes for him in this slate")}${chg !== null && isNum(p.min_usual) ? ` <i class="${dcls(chg)}">${sgn(chg)}</i>` : ""}`,
+      `${n(p.min_usual, p.min_usual_note ?? "no usual minutes for him in this slate")}${chg !== null && isNum(p.min_usual) ? ` <i class="${dcls(chg)}">${sgnMin(chg)}</i>` : ""}`,
       "His usual (healthy) minutes, and tonight's change from them",
     ),
     c("last", lastWord, "His last game: minutes, and whether he started (box score)"),
     c(
       "last 3",
-      rec.avg3 === undefined ? dash(rec.why) : dec1(rec.avg3),
+      rec.avg3 === undefined ? dash(rec.why) : wholeText(rec.avg3),
       `The average of his last ${rec.n ?? 3} games' minutes`,
     ),
     `<span class="ci" data-cbadge>${badge}</span>`, // empty (hidden by ui-sweep.css) with no tag; setBadge swaps it when a mark moves

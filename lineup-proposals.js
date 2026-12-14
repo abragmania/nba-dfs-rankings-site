@@ -15,6 +15,7 @@
 // A start never overrides a mark: no start for a man he benched, none on a team where a man he marked S is not in the sources' five, none that benches a man he typed numbers for.
 // A proposal built from a name matched only nearly (match "near") on an Out has `nearApply` (no Apply); when the read is over 90 minutes old, or
 // of unknown age, every proposal has `noApply` and `stale` says so.
+import { wholeText } from "./board-util.js";
 export { makeProposals } from "./lineup-make.js";
 /** A source's words on a man are cut to this many characters, so no proposal grows past what the saved record holds. */
 const DETAIL_MAX = 160;
@@ -158,7 +159,7 @@ export const hashOf = (text) => {
   for (let i = 0; i < text.length; i++) h = ((h * 33) ^ text.charCodeAt(i)) >>> 0;
   return h.toString(36);
 };
-export const mins = (v) => (isNum(v) ? `${Math.round(v * 10) / 10}` : "—");
+export const mins = (v) => wholeText(v) ?? "—"; // nearest whole minute (Adam 5:49 PM 12-14)
 
 export const sourceTime = (latest, key) =>
   (key === "monster_news" ? latest.monster_news?.fetched_at : latest.sources?.[key]?.fetched_at) ?? null;

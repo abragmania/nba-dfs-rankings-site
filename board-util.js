@@ -39,6 +39,18 @@ export function warningText(c) {
 export const money = (n) => "$" + n.toLocaleString("en-US");
 /** A figure at one decimal; null when it is not a number. */
 export const dec1 = (v) => (typeof v === "number" && Number.isFinite(v) ? v.toFixed(1) : null);
+/** The nearest whole minute as a number, or null when there is no figure. Display only: stored and computed minutes stay exact. */
+export const wholeMin = (v) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v) : null);
+/** The one shown form of a minutes figure (Adam 5:49 PM 12-14: every minutes figure to the nearest whole minute): its text, or null. Every place that draws minutes uses this. */
+export const wholeText = (v) => {
+  const w = wholeMin(v);
+  return w === null ? null : String(w);
+};
+/** A change in minutes as shown (Adam 5:49 PM 12-14): whole minutes with its sign, "0" for none. */
+export const sgnMin = (v) => {
+  const w = wholeMin(v);
+  return w === null ? null : w === 0 ? "0" : (w > 0 ? "+" : "") + w;
+};
 // What the board marks as Adam's own (Adam 11-12): a number a send wrote from news or the engine (the row's `auto`, set by the server's overrides merge) is a plain
 // figure; the amber marker, "Yours" and an enabled reset belong to a number he set. Rows carry `ovr` / `base_minutes` for both; these three tell them apart.
 /** A typed projection of his (not one a news or engine send wrote). */

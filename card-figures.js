@@ -3,11 +3,11 @@
 // not lines under it. It holds what the Player list no longer shows: TwoGun's minutes and TG%, usual minutes, usage and the Min % and Max % boxes (row-limits.js; the same data-edit boxes the list
 // had, opened by cell-editor.js). The Opponent row is followed by one chip per stat (opp-view.js oppChipsHtml), shaded green when the defense is weak on it and red when strong. DOM-free strings,
 // tested in node; a missing figure is the board's dash with its reason, never zero and never another man's (RULES R1, G62).
-import { esc, dec1, figSourceWord } from "./board-util.js";
+import { esc, wholeText, sgnMin, figSourceWord } from "./board-util.js";
 import { minGapOf, gapTitle, minChg, dkTonight, noTonight } from "./player-table.js";
 import { tgMin } from "./lineup-proposals.js";
 import { isNum, valuePer1k } from "./figures.js";
-import { sgn, dcls } from "./console-model.js";
+import { dcls } from "./console-model.js";
 import { buildRows, bigOutOf, effectsOf, oppChipsHtml, dkText, stepPcts, shade, pctText } from "./opp-view.js";
 import { limitBoxHtml } from "./row-limits.js";
 
@@ -68,11 +68,11 @@ function minutesRows(p, num, off) {
   const moved =
     chg === null || !isNum(p.min_usual)
       ? ""
-      : ` <i class="${dcls(chg)}" title="Tonight's minutes minus his usual (healthy) minutes">${sgn(chg)}</i>`;
+      : ` <i class="${dcls(chg)}" title="Tonight's minutes minus his usual (healthy) minutes">${sgnMin(chg)}</i>`;
   const how = [
     typeof basis === "string" && basis ? `basis: ${basis}` : "",
     tier ? `tier ${tier}` : "",
-    isNum(cap) ? `cap ${dec1(cap)}` : "",
+    isNum(cap) ? `cap ${wholeText(cap)}` : "",
   ]
     .filter(Boolean)
     .join(", ");
@@ -81,13 +81,13 @@ function minutesRows(p, num, off) {
       label: "Tonight",
       note: how ? `Minutes tonight (${how})` : "Minutes tonight",
       mark: moved + warn,
-      ours: num(p.minutes, dec1, "no projected minutes in this pull"),
-      tg: num(tgMin(p), dec1, "no TwoGun minutes in this pull"),
+      ours: num(p.minutes, wholeText, "no projected minutes in this pull"),
+      tg: num(tgMin(p), wholeText, "no TwoGun minutes in this pull"),
     }),
     row({
       label: "Usual (healthy)",
       note: "his healthy-minutes figure; tonight's move from it is shown on the Tonight row",
-      ours: num(p.min_usual, dec1, off ?? p.min_usual_note ?? "no usual minutes for him in this slate"),
+      ours: num(p.min_usual, wholeText, off ?? p.min_usual_note ?? "no usual minutes for him in this slate"),
     }),
   ];
 }
@@ -160,11 +160,11 @@ function summaries(p, num, dash, rate) {
   const none = "no DK/min build of ours for him";
   return {
     min: [
-      fg("", num(p.minutes, dec1, "no projected minutes in this pull")),
-      fg("TG", num(tgm, dec1, "no TwoGun minutes in this pull")),
+      fg("", num(p.minutes, wholeText, "no projected minutes in this pull")),
+      fg("TG", num(tgm, wholeText, "no TwoGun minutes in this pull")),
       chg === null || !isNum(p.min_usual)
         ? fg("", dash("no usual minutes to compare with"))
-        : fg("", `<span class="${dcls(chg)}">${sgn(chg)}</span> vs usual`),
+        : fg("", `<span class="${dcls(chg)}">${sgnMin(chg)}</span> vs usual`),
     ],
     rate: [
       fg("", rate.total === null ? dash("no DK/min tonight") : rate.total.toFixed(3)),

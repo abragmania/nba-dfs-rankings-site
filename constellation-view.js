@@ -3,7 +3,7 @@
 // left for a C": constellation-math.js fitFor), the node's state classes the rest. Figures come from constellation-rows.js; the face is cash-cards.js's own; the START/BENCH pill is board-marks.js's; the minutes-limit
 // chip and injury badge are board-util.js's; the per-stat opponent chips are opp-view.js's, shaded as on the player card (green a defense to target, red a tough one). A name or a face opens the player card
 // (data-dk-id: board.js's one handler); the + button locks him (data-cvlock).
-import { esc, money, statusBadge, mrChip, logo, nameOpen } from "./board-util.js";
+import { esc, money, statusBadge, mrChip, logo, nameOpen, wholeText } from "./board-util.js";
 import { faceHtml } from "./cash-cards.js";
 import { starterChipHtml } from "./board-marks.js";
 import { oppChipsHtml } from "./opp-view.js";
@@ -86,7 +86,7 @@ export const planetInner = (r, src, d, tier = 0) =>
   `<div class="cv-lab"><div class="cv-ln">${logo(r.p.team)}${nameOpen(lastName(r.p.name), r.id, "b")}</div><span>${K(r.p.salary)} · ${esc(r.p.oppText ?? "")}</span><span class="rs"></span>${r.q ? `<button class="cv-sit" data-wiout="${esc(r.id)}" title="What if ${esc(r.p.name)} sits: his teammates' minutes and projections move (the temporary what-if layer, never saved)">if sits</button>` : ""}</div></div>`;
 /** A small preview planet on an unfocused star: his face, projection, name and salary; a click opens the star. */
 export const previewInner = (r, i, src) =>
-  `<div class="cv-drift"><div class="cv-pc"><span class="cv-n">${i + 1}</span><span class="cv-pa">${faceHtml(r.p, src)}</span><b>${f1(r.v.proj)}</b><i>PROJ</i></div><div class="cv-lab"><b>${esc(lastName(r.p.name))}</b><span>${K(r.p.salary)} · ${f1(r.v.min)}m</span></div></div>`;
+  `<div class="cv-drift"><div class="cv-pc"><span class="cv-n">${i + 1}</span><span class="cv-pa">${faceHtml(r.p, src)}</span><b>${f1(r.v.proj)}</b><i>PROJ</i></div><div class="cv-lab"><b>${esc(lastName(r.p.name))}</b><span>${K(r.p.salary)} · ${wholeText(r.v.min) ?? "—"}m</span></div></div>`;
 
 /** The team strip (Adam 3:14 PM 12-11): who is out or hurt with his impact tier and games missed, who is back from a long absence and on which game of the ramp, the projected five. Circles, not a list. */
 export function teamStripHtml(team, s, src) {
@@ -117,7 +117,7 @@ export function teamStripHtml(team, s, src) {
 export const detailHtml = (r, src, strip) =>
   `<div class="dh">${faceHtml(r.p, src(r))}<div class="dn"><b>${esc(r.p.name)}</b><small>${esc(r.p.team)} ${esc(posText(r.p))} · ${K(r.p.salary)}</small></div><div class="dp"><b>${f1(r.v.proj)}</b><small>proj</small></div></div>` +
   `<div class="dg"><span>${esc(String(r.p.oppText ?? "").split(" ")[0])}</span>${oppHtml(r)} · ${lineHtml(r)}</div><div class="dm">${meterHtml(r)}</div>${oppChipsHtml(r.p)}` +
-  `<div class="dr"><span><b>${f1(r.v.min)}</b> min</span><span><b>${f1(r.v.val)}</b> value</span><span title="The new cash score (cash-score.js)">cash <b>${scoreText(r)}</b></span><span class="dim" title="Projected ownership, Comb%: shown only (R29)">${r.v.own === null ? "—" : `${Math.round(r.v.own)}%`} own</span>${lockMark(r)}</div>` +
+  `<div class="dr"><span><b>${wholeText(r.v.min) ?? "—"}</b> min</span><span><b>${f1(r.v.val)}</b> value</span><span title="The new cash score (cash-score.js)">cash <b>${scoreText(r)}</b></span><span class="dim" title="Projected ownership, Comb%: shown only (R29)">${r.v.own === null ? "—" : `${Math.round(r.v.own)}%`} own</span>${lockMark(r)}</div>` +
   `<div class="dc">${certainHtml(r)}${r.q ? `<button class="cv-sit big" data-wiout="${esc(r.id)}" title="Lay the existing If out what-if on him: his teammates' minutes, DK/min and projections re-run; temporary, never saved">If he sits</button>` : ""}</div>${tagHtml(r)}${strip}`;
 
 /** The list's cell for one column. */
@@ -134,7 +134,7 @@ function cell(key, r, src) {
     case "val":
       return `<td class="n">${f1(r.v.val)}</td>`;
     case "min":
-      return `<td class="n">${f1(r.v.min)}</td>`;
+      return `<td class="n">${wholeText(r.v.min) ?? "—"}</td>`;
     case "cash":
       return `<td class="n">${scoreText(r)}</td>`;
     case "own":

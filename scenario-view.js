@@ -115,10 +115,10 @@ export function fullHtml(rows) {
   const body = rows
     .map((r) => {
       if (r.sitting)
-        return `<tr class="out"><td>${esc(r.name)}${posTag(r.pos)}</td><td>${r.sal ? `$${r.sal.toLocaleString("en-US")}` : DASH("no salary")}</td><td class="sep">${fx(r.min0, 1)}</td><td>OUT</td>${deltaTd(r.dmin, 1)}<td class="sep">${fx(r.usg0, 1)}</td><td>—</td>${deltaTd(r.dusg, 1)}<td class="sep">${fx(r.rate0, 2)}</td><td>—</td><td class="sn-d"></td><td class="sep">${fx(r.proj0, 1)}</td><td>${fx(r.proj1, 1)}</td>${deltaTd(r.dproj, 1)}<td class="sep">${val(r.val0)}</td><td>—</td><td class="sn-d"></td></tr>`;
+        return `<tr class="out"><td>${esc(r.name)}${posTag(r.pos)}</td><td>${r.sal ? `$${r.sal.toLocaleString("en-US")}` : DASH("no salary")}</td><td class="sep">${fx(r.min0, 0)}</td><td>OUT</td>${deltaTd(r.dmin, 0)}<td class="sep">${fx(r.usg0, 1)}</td><td>—</td>${deltaTd(r.dusg, 1)}<td class="sep">${fx(r.rate0, 2)}</td><td>—</td><td class="sn-d"></td><td class="sep">${fx(r.proj0, 1)}</td><td>${fx(r.proj1, 1)}</td>${deltaTd(r.dproj, 1)}<td class="sep">${val(r.val0)}</td><td>—</td><td class="sn-d"></td></tr>`;
       return (
         `<tr${r.set_aside ? ` title="${esc(`your typed minutes were set aside: the man moved across the starter line`)}"` : ""}><td>${esc(r.name)}${posTag(r.pos)}</td><td>${r.sal ? `$${r.sal.toLocaleString("en-US")}` : DASH("no salary")}</td>` +
-        `<td class="sep">${fx(r.min0, 1)}</td>${box(r, "m", r.min1, 1)}${deltaTd(r.dmin, 1)}` +
+        `<td class="sep">${fx(r.min0, 0)}</td>${box(r, "m", r.min1, 0)}${deltaTd(r.dmin, 0)}` + // minutes to the nearest whole minute (Adam 5:49 PM 12-14)
         `<td class="sep">${fx(r.usg0, 1)}</td>${box(r, "u", r.usg1, 1)}${deltaTd(r.dusg, 1)}` +
         `<td class="sep">${fx(r.rate0, 2)}</td>${box(r, "d", r.rate1, 2)}${deltaTd(r.drate, 2)}` +
         `<td class="sep">${fx(r.proj0, 1)}</td><td>${fx(r.proj1, 1, r.missing.join("; ") || "no projection")}</td>${deltaTd(r.dproj, 1)}` +
@@ -138,9 +138,9 @@ export function rippleHtml(rows) {
     .map((r) => {
       const w = isNum(r.dproj) ? (Math.abs(r.dproj) / top) * 100 : 0,
         bar = `<td class="sn-rb"><i class="${(r.dproj ?? 0) < 0 ? "dn" : "up"}" style="width:${w.toFixed(1)}%"></i></td>`;
-      const m1 = r.sitting ? "<td>OUT</td>" : box(r, "m", r.min1, 1),
+      const m1 = r.sitting ? "<td>OUT</td>" : box(r, "m", r.min1, 0),
         u1 = r.sitting ? "<td>—</td>" : box(r, "u", r.usg1, 1);
-      return `<tr${r.sitting ? ' class="out"' : ""}><td>${esc(r.name)}${posTag(r.pos)}</td><td class="sep">${fx(r.min0, 1)}</td>${m1}${deltaTd(r.dmin, 1)}<td class="sep">${fx(r.usg0, 1)}</td>${u1}${deltaTd(r.dusg, 1)}<td class="sep">${fx(r.proj0, 1)}</td><td>${fx(r.proj1, 1)}</td>${deltaTd(r.dproj, 1)}${bar}</tr>`;
+      return `<tr${r.sitting ? ' class="out"' : ""}><td>${esc(r.name)}${posTag(r.pos)}</td><td class="sep">${fx(r.min0, 0)}</td>${m1}${deltaTd(r.dmin, 0)}<td class="sep">${fx(r.usg0, 1)}</td>${u1}${deltaTd(r.dusg, 1)}<td class="sep">${fx(r.proj0, 1)}</td><td>${fx(r.proj1, 1)}</td>${deltaTd(r.dproj, 1)}${bar}</tr>`;
     })
     .join("");
   return `<div class="sn-tw"><table class="sn-t sn-rip"><thead>${head}</thead><tbody>${body || '<tr><td colspan="11" class="sn-none">Nobody moves.</td></tr>'}</tbody></table></div>`;

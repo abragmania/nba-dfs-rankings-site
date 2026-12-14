@@ -1,6 +1,6 @@
 // The console's HTML: the team table with its compare block, slate sweep and side readout. There is no picker bar or Apply box: each change sends itself (console-auto.js).
 // Strings only; console.js puts them on the page. A missing figure is the one mark saying why, never zero.
-import { esc, isoToEastern, consoleNameOpen } from "./board-util.js";
+import { esc, isoToEastern, consoleNameOpen, wholeText } from "./board-util.js";
 import { keyOf, outsOf, handoutShares, teamFor, TEAM_USAGE } from "./console-engine.js";
 import {
   calc,
@@ -30,9 +30,10 @@ export const stc = (pin, moved) => (pin ? "pin" : moved ? "mv" : "df");
 export const whyMissing = (p, k) =>
   p.missing?.[{ m: "min", u: "usg", d: "rate", p: "rate", h: "healthy" }[k]] ?? "missing";
 /** TwoGun's tonight minutes as the console words them. */
-export const tgMinHtml = (p) => `<b>${num(p.tg_min) ? f1(p.tg_min) : MISS}</b> min`;
+export const tgMinHtml = (p) => `<b>${num(p.tg_min) ? wholeText(p.tg_min) : MISS}</b> min`;
 export const dash = (why) => `<span class="cmiss" title="${esc(why)}">${MISS}</span>`;
 const fig = (v, why) => (num(v) ? f1(v) : dash(why));
+const figM = (v, why) => (num(v) ? wholeText(v) : dash(why)); // a minutes figure, nearest whole minute (Adam 5:49 PM 12-14)
 const chg = (now, was, cls = "") =>
   num(now) && num(was)
     ? `<td class="${dcls(now - was)} ${cls}">${sgn(now - was)}</td>`
@@ -68,7 +69,7 @@ function rowCells(T, t, r) {
     tMin = tonightMin(T, p),
     tUsg = tonightUsg(T, p); // "moved" is against Tonight
   return {
-    m: cell("m", r.min, num(r.min) ? f1(r.min) : "", stc(r.pinned.m, num(tMin) && Math.abs(r.min - tMin) > 0.05)),
+    m: cell("m", r.min, num(r.min) ? wholeText(r.min) : "", stc(r.pinned.m, num(tMin) && Math.abs(r.min - tMin) > 0.05)),
     u: cell("u", r.usg, num(r.usg) ? f1(r.usg) : "", stc(r.pinned.u, num(tUsg) && Math.abs(r.usg - tUsg) > 0.05)),
     d: cell(
       "d",
@@ -110,7 +111,7 @@ export const medianFlag = (r) =>
 /** The minutes engine's figure for him beside TwoGun's; amber and starred when the engine flagged it, the flag (a warning) on hover. Its why sentence is never on the page (Adam 1:38 PM 12-01: no per-man notes; the API answer keeps it). */
 const oursCell = (r) =>
   num(r.ours_min)
-    ? `<td class="mu x-ours${r.ours_flag ? " mdn" : ""}"${r.ours_flag ? ` title="${esc(r.ours_flag.text)}"` : ""}>${f1(r.ours_min)}${r.ours_flag ? "*" : ""}</td>`
+    ? `<td class="mu x-ours${r.ours_flag ? " mdn" : ""}"${r.ours_flag ? ` title="${esc(r.ours_flag.text)}"` : ""}>${wholeText(r.ours_min) ?? MISS}${r.ours_flag ? "*" : ""}</td>`
     : `<td class="mu x-ours">${dash(r.ours_basis ?? "no minutes engine inputs for this team")}</td>`;
 const basisCell = (r) =>
   `<td class="bs x-from${r.pinned.m ? " pin" : r.pinned.r ? " rb" : ""}" title="${esc(basisText(r))}">${medianFlag(r)}${esc(basisText(r))}</td>`;
@@ -130,7 +131,7 @@ function totalCell(total, target, why, cls = "") {
 }
 /** The team's minutes, for reference only (Adam, 11-06: no team total to reach): never red, never a refusal. */
 const minTotalCell = (total) =>
-  `<td class="ic x-fm" title="The team's minutes, for reference only: nothing is brought to a total"><span class="tnum">${num(total) ? f1(total) : dash("no man has this figure")}</span><s class="tt">min</s></td>`;
+  `<td class="ic x-fm" title="The team's minutes, for reference only: nothing is brought to a total"><span class="tnum">${num(total) ? wholeText(total) : dash("no man has this figure")}</span><s class="tt">min</s></td>`;
 /** Why typed usage misses 100, under the team's table. Nothing refuses Apply. */
 const missLines = (totals) => (totals.usg_why ? `<div class="mis">${esc(totals.usg_why)}</div>` : "");
 /** The five-starter rule's word on the team: the move it just made, and TwoGun's flags when they were not five. */
@@ -194,7 +195,7 @@ function compareHtml(T, S, key, colour) {
           const r = c.r.rows[i],
             a = act(c.k);
           if (r.out) return `<td class="dimc${a}">OUT</td><td class="dimc${a}">-</td>`;
-          return `<td class="${r.pinned.m ? "pin" : ""}${a}">${fig(r.min, whyMissing(p, "m"))}</td><td class="proj${r.pinned.p || r.pinned.d ? " pin" : ""}${a}">${fig(r.proj, whyMissing(p, "p"))}</td>`;
+          return `<td class="${r.pinned.m ? "pin" : ""}${a}">${figM(r.min, whyMissing(p, "m"))}</td><td class="proj${r.pinned.p || r.pinned.d ? " pin" : ""}${a}">${fig(r.proj, whyMissing(p, "p"))}</td>`;
         }).join("")}</tr>`,
     )
     .join("");
@@ -202,7 +203,7 @@ function compareHtml(T, S, key, colour) {
     r.totals.proj_missing
       ? `<span class="pm" title="${r.totals.proj_missing} men have no projection, so this total is partial">${r.totals.proj_missing} ${MISS} </span>`
       : "";
-  const foot = `<tr>${C.map((c) => `<td class="${act(c.k)}">${num(c.r.totals.min) ? f1(c.r.totals.min) : MISS}</td><td class="${act(c.k)}">${partial(c.r)}${num(c.r.totals.proj) ? f1(c.r.totals.proj) : MISS}</td>`).join("")}</tr>`;
+  const foot = `<tr>${C.map((c) => `<td class="${act(c.k)}">${num(c.r.totals.min) ? wholeText(c.r.totals.min) : MISS}</td><td class="${act(c.k)}">${partial(c.r)}${num(c.r.totals.proj) ? f1(c.r.totals.proj) : MISS}</td>`).join("")}</tr>`;
   return `<div class="panel cmp" style="--t1:${colour}"><div class="ph"><b>Compare saved scenarios</b><span class="mu">amber = has your pins</span></div><div class="cmpx"><table class="tc"><thead><tr class="band">${h1}</tr><tr>${h2}</tr></thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table></div></div>`;
 }
 
@@ -217,7 +218,7 @@ export function teamHtml(model, G, code, colour) {
       const p = r.p,
         c = rowCells(T, code, r),
         uMin = usualMin(p);
-      const usual = `<td class="mu x-usu">${fig(uMin, whyMissing(p, "h"))}</td>`,
+      const usual = `<td class="mu x-usu">${figM(uMin, whyMissing(p, "h"))}</td>`,
         usualU = `<td class="mu gs x-uu">${fig(p.usg_usual, whyMissing(p, "u"))}</td>`;
       return `<tr${r.out ? ' class="out"' : ""}>${roleCell(code, r)}${nameCell(T, p)}${usual}${c.m}${chg(r.min, tonightMin(T, p), "x-chg")}${basisCell(r)}${oursCell(r)}${usualU}${c.u}${chg(r.usg, tonightUsg(T, p), "x-uchg")}${c.d}${c.p}</tr>`;
     })
@@ -267,7 +268,7 @@ export function slateHtml(model, G, colourOf) {
       x.mv === null
         ? ""
         : `<span class="mb"><i class="${x.mv > 0 ? "up" : "dn"}" style="width:${Math.round((Math.abs(x.mv) / mx) * 100)}%"></i></span>`;
-    return `<tr${r.out ? ' class="out"' : ""}><td class="rk">${i + 1}</td><td><span class="tc2" style="--t1:${colourOf(x.c)}">${esc(x.c)}</span></td>${nameCell(T, p)}<td class="mu">${fig(usualMin(p), whyMissing(p, "h"))}</td>${c.m}<td class="mu gs">${fig(p.usg_usual, whyMissing(p, "u"))}</td>${c.u}${c.d}<td class="mu">${fig(x.base, whyMissing(p, "p"))}</td>${c.p}${x.mv === null ? `<td>${dash("no figure Tonight to compare")}</td>` : `<td class="${dcls(x.mv)}">${sgn(x.mv)}</td>`}<td class="bc">${bar}</td></tr>`;
+    return `<tr${r.out ? ' class="out"' : ""}><td class="rk">${i + 1}</td><td><span class="tc2" style="--t1:${colourOf(x.c)}">${esc(x.c)}</span></td>${nameCell(T, p)}<td class="mu">${figM(usualMin(p), whyMissing(p, "h"))}</td>${c.m}<td class="mu gs">${fig(p.usg_usual, whyMissing(p, "u"))}</td>${c.u}${c.d}<td class="mu">${fig(x.base, whyMissing(p, "p"))}</td>${c.p}${x.mv === null ? `<td>${dash("no figure Tonight to compare")}</td>` : `<td class="${dcls(x.mv)}">${sgn(x.mv)}</td>`}<td class="bc">${bar}</td></tr>`;
   }).join("");
   return `<div class="panel sweep" style="--t1:var(--gr)"><div class="ph"><b>Slate sweep</b><span class="mu">${L.length} players moved from Tonight by the current scenarios, ranked by projection move</span><div class="grow"></div><span class="up">${sgn(up)}</span><span class="dn">${sgn(dn)}</span></div><div class="sweepx"><table class="tl ts"><thead><tr><th>#</th><th>Team</th><th>Player</th><th>Usual min</th><th class="hsl">Minutes</th><th class="gs">Usual usg</th><th class="hsl">Usage %</th><th class="hsl gs">DK / min</th><th>Usual proj</th><th class="hsl">Projection</th><th>Move</th><th></th></tr></thead><tbody>${rows || `<tr><td colspan="12" class="none">Nobody has moved from Tonight. Mark a man out or pin a number on a team.</td></tr>`}</tbody></table></div></div>`;
 }
@@ -312,7 +313,7 @@ function headFigures(T, p, r, f) {
   if (r.out)
     return `<div class="kv kvst"><span>status</span><b class="dn">OUT here - minutes and usage went to teammates who were not typed or flipped</b></div>`;
   return (
-    sc(stc(r.pinned.m, num(tMin) && Math.abs(r.min - tMin) > 0.05), "m", num(r.min) ? f1(r.min) : MISS) +
+    sc(stc(r.pinned.m, num(tMin) && Math.abs(r.min - tMin) > 0.05), "m", num(r.min) ? wholeText(r.min) : MISS) +
     sc(stc(r.pinned.u, num(tUsg) && Math.abs(r.usg - tUsg) > 0.05), "u", num(r.usg) ? `${f1(r.usg)}%` : MISS) +
     sc(stc(r.pinned.d, num(p.rate) && Math.abs(r.rate - p.rate) > 0.004), "d", rateText(r.rate)) +
     sc(
@@ -329,7 +330,7 @@ function byScenarioRows(T, S, f, key) {
       const q = calc(T, S, outsOf(k)).rows.find((x) => x.id === f.id);
       const figures = q.out
         ? `<td class="dimc">OUT</td><td class="dimc">-</td><td class="dimc">-</td><td class="dimc">-</td>`
-        : `<td class="${q.pinned.m ? "pin" : ""}">${num(q.min) ? f1(q.min) : MISS}</td><td class="${q.pinned.u ? "pin" : ""}">${num(q.usg) ? f1(q.usg) : MISS}</td><td class="${q.pinned.d ? "pin" : ""}">${rateText(q.rate)}</td><td class="proj ${q.pinned.p ? "pin" : ""}">${num(q.proj) ? f1(q.proj) : MISS}</td>`;
+        : `<td class="${q.pinned.m ? "pin" : ""}">${num(q.min) ? wholeText(q.min) : MISS}</td><td class="${q.pinned.u ? "pin" : ""}">${num(q.usg) ? f1(q.usg) : MISS}</td><td class="${q.pinned.d ? "pin" : ""}">${rateText(q.rate)}</td><td class="proj ${q.pinned.p ? "pin" : ""}">${num(q.proj) ? f1(q.proj) : MISS}</td>`;
       return `<tr class="${k === key ? "cact" : ""}"><td class="nm" title="${esc(fullLabel(T, k))}">${esc(label(T, k))}</td>${figures}</tr>`;
     })
     .join("");
@@ -368,9 +369,9 @@ export function sideHtml(model, G, colourOf) {
     )
     .join("");
   const line1 = `TwoGun tonight ${tgMinHtml(p)}, <b>${num(p.tg_proj) ? p.tg_proj.toFixed(2) : MISS}</b> pts`;
-  const line2 = `season USG <b>${num(p.usg_pct) ? `${f1(p.usg_pct)}%` : MISS}</b> · row cap <b>${num(p.cap) ? f1(p.cap) : MISS}</b>`;
+  const line2 = `season USG <b>${num(p.usg_pct) ? `${f1(p.usg_pct)}%` : MISS}</b> · row cap <b>${num(p.cap) ? wholeText(p.cap) : MISS}</b>`;
   const last = p.season
-    ? `2025-26 <b>${num(p.season.mpg) ? f1(p.season.mpg) : MISS}</b> MPG, started <b>${num(p.season.st) ? Math.round(p.season.st * 100) : MISS}%</b> of ${p.season.g} games${p.season.team === "TOT" ? " (traded)" : p.season.team !== f.team ? ` (${esc(p.season.team)})` : ""}`
+    ? `2025-26 <b>${num(p.season.mpg) ? wholeText(p.season.mpg) : MISS}</b> MPG, started <b>${num(p.season.st) ? Math.round(p.season.st * 100) : MISS}%</b> of ${p.season.g} games${p.season.team === "TOT" ? " (traded)" : p.season.team !== f.team ? ` (${esc(p.season.team)})` : ""}`
     : "2025-26: no row";
   const line3 = `<div class="facts">Role <b>${esc(ROLE_LABEL[r.role] ?? "")}</b>${r.pinned.r ? " (yours)" : ""} · minutes from <b title="${esc(basisText(r))}">${esc(basisText(r))}</b></div><div class="facts">${last}</div>`;
   const missing = [

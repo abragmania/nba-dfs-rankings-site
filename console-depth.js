@@ -8,7 +8,8 @@ import { valuePer1k } from "./figures.js";
 import { recentOf, RECENT_GAMES } from "./minutes-plan.js";
 import { esc, logo, nameOpen, consoleNameOpen, mrChip } from "./board-util.js";
 import { calc, outPinsNote } from "./console-model.js";
-import { stepHtml, wholeText } from "./min-step.js";
+import { stepHtml } from "./min-step.js";
+import { wholeMin, wholeText } from "./board-util.js";
 import { whatifLoadHtml } from "./console-whatif.js";
 import { keyOf, outsOf, RATE_USAGE_SHARE } from "./console-engine.js";
 import { marksOf, liveText } from "./console-marks.js";
@@ -99,8 +100,8 @@ const MINUS = "−";
  */
 export function shortBasis(l) {
   if (!l) return null;
-  const v = f1(l.value),
-    g = isNum(l.n) && l.n > 0 ? ` (${l.n} g)` : "";
+  const v = wholeText(l.value),
+    g =isNum(l.n) && l.n > 0 ? ` (${l.n} g)` : "";
   const words = {
     starts: () => `Starts avg ${v}${g}`,
     blend: () => `Blend ${v}${g}`,
@@ -120,8 +121,8 @@ export function shortBasis(l) {
   }[l.kind];
   if (!words) return null;
   const delta = [
-    l.out >= 0.05 ? `(+${f1(l.out)} from Out)` : "",
-    l.fit >= 0.05 ? `+${f1(l.fit)} fit` : l.fit <= -0.05 ? `${MINUS}${f1(-l.fit)} fit` : "",
+    wholeMin(l.out) >= 1 ? `(+${wholeText(l.out)} from Out)` : "", // whole minutes (Adam 5:49 PM 12-14): a move under half a minute shows nothing
+    wholeMin(l.fit) >= 1 ? `+${wholeText(l.fit)} fit` : wholeMin(l.fit) <= -1 ? `${MINUS}${wholeText(-l.fit)} fit` : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -151,9 +152,9 @@ export function flagChips(flag, limit) {
   }
   if (isNum(limit))
     out.push({
-      word: `Limit ${Number.isInteger(limit) ? limit : f1(limit)}`,
+      word: `Limit ${wholeText(limit)}`,
       cls: "lim",
-      title: `Your cap override holds him at ${f1(limit)} minutes: no fill above it`,
+      title: `Your cap override holds him at ${wholeText(limit)} minutes: no fill above it`,
     });
   return out;
 }
@@ -195,9 +196,9 @@ function basisOf(r, T, S) {
         .filter(Boolean);
     return {
       tag: "tg",
-      text: `TwoGun ${f1(p.min)}`,
-      delta: d > 0 ? `+${f1(d)} Outs` : `${MINUS}${f1(-d)}`,
-      title: `TwoGun ${f1(p.min)}, ${d > 0 ? "+" : ""}${f1(d)} ${why.length ? `with ${why.join(", ")} out` : "with the men out shared"}`,
+      text: `TwoGun ${wholeText(p.min)}`,
+      delta: d > 0 ? `+${wholeText(d)} Outs` : `${MINUS}${wholeText(-d)}`,
+      title: `TwoGun ${wholeText(p.min)}, ${d > 0 ? "+" : ""}${wholeText(d)} ${why.length ? `with ${why.join(", ")} out` : "with the men out shared"}`,
       chips: [],
     };
   }
@@ -206,7 +207,7 @@ function basisOf(r, T, S) {
 
 /** TwoGun's own figure for the TG Min and TG Proj columns: plain read-only text, a muted dash with the reason when missing. */
 const tgCell = (v, what, cls) =>
-  `<span class="tgv ${cls}">${isNum(v) ? f1(v) : `<span class="tgmiss" title="${esc(`TwoGun's board row has no ${what} for him`)}">—</span>`}</span>`;
+  `<span class="tgv ${cls}">${isNum(v) ? (what === "minutes" ? wholeText(v) : f1(v)) : `<span class="tgmiss" title="${esc(`TwoGun's board row has no ${what} for him`)}">—</span>`}</span>`;
 
 /**
  * The DK/min box's usage line (Adam 11-19), on hover only (G64): the share of his DK/min that follows usage (his scoring share, else the flat RATE_USAGE_SHARE with the reason) and, where this scenario moves
@@ -280,7 +281,7 @@ export function avgFigures(T, p) {
   };
 }
 const avgCell = (v, why, n, cls) =>
-  `<span class="r ro avg ${cls}"${isNum(v) && n ? ` title="${n} game${n === 1 ? "" : "s"} played"` : ""}>${isNum(v) ? f1(v) : miss(why)}</span>`;
+  `<span class="r ro avg ${cls}"${isNum(v) && n ? ` title="${n} game${n === 1 ? "" : "s"} played"` : ""}>${isNum(v) ? wholeText(v) : miss(why)}</span>`;
 
 const STATUS = (s) => String(s ?? "").trim();
 
@@ -338,7 +339,7 @@ function outRow(team, r, T, mk, N, pos = null, off = null) {
   const omark = mk?.out ? chip(team, r.id, "out", mk.out, "in", off) : "";
   return `<div class="oline imp-r${imp.tier}" data-row="${esc(r.id)}" title="${esc(imp.why)}"><span class="ps">${esc(pos ?? (pos0(p) || "—"))}</span><span class="onw">${consoleNameOpen(p, p.name, "span", "onm")}${impactTag(imp, st)}</span>${outUsage(p)}
 <span class="tgl"><button class="tg o on" type="button" data-out="${esc(r.id)}" data-team="${esc(team)}"${hover(off, "Out. Click to bring him back in")}>Out</button><span class="cs">${omark}</span></span>
-${outNote(N, p)}<div class="why">${src}${isNum(p.healthy) && p.healthy > 0 ? ` &middot; usual ${f1(p.healthy)} min` : ""}${absenceRow(p.absence)}</div></div>`;
+${outNote(N, p)}<div class="why">${src}${isNum(p.healthy) && p.healthy > 0 ? ` &middot; usual ${wholeText(p.healthy)} min` : ""}${absenceRow(p.absence)}</div></div>`;
 }
 
 const HEAD = (first) =>
@@ -493,13 +494,13 @@ function teamBody(model, code, news, view = {}) {
   const auto = calc(T, { ...S, pins: {} }, T.tonight).totals,
     picks = pickChoices(T, S); // whom each Starter mark of his replaces, one line under his row (console-picks.js)
   const typedAdd = (res.totals.min ?? 0) - (auto.min ?? 0);
-  const main = `<section class="box"><h2>Starters <small>${starters.length} &middot; ${f1(sumMin(starters))} min</small></h2>${HEAD("Pos")}${starters.map((r) => manRow(code, r, T, S, marks[r.id], cpos(r), N, vr, off) + pickLineHtml(code, r.id, picks[r.id], { off })).join("") || `<div class="none">Nobody is starting. Mark five men S.</div>`}</section>
-<section class="box"><h2>Bench <small>bench order &middot; ${f1(sumMin(bench))} min</small></h2>${HEAD("#")}${bench.map((r, i) => manRow(code, r, T, S, marks[r.id], String(6 + i), N, vr, off)).join("") || `<div class="none">Nobody is on the bench.</div>`}<div class="row tot"><span></span><span class="who">Team total</span><span></span><span class="mt">${f1(res.totals.min) ?? "—"}</span></div>${benchPlusHtml(T.bench_plus)}</section>`;
+  const main = `<section class="box"><h2>Starters <small>${starters.length} &middot; ${wholeText(sumMin(starters))} min</small></h2>${HEAD("Pos")}${starters.map((r) => manRow(code, r, T, S, marks[r.id], cpos(r), N, vr, off) + pickLineHtml(code, r.id, picks[r.id], { off })).join("") || `<div class="none">Nobody is starting. Mark five men S.</div>`}</section>
+<section class="box"><h2>Bench <small>bench order &middot; ${wholeText(sumMin(bench))} min</small></h2>${HEAD("#")}${bench.map((r, i) => manRow(code, r, T, S, marks[r.id], String(6 + i), N, vr, off)).join("") || `<div class="none">Nobody is on the bench.</div>`}<div class="row tot"><span></span><span class="who">Team total</span><span></span><span class="mt">${wholeText(res.totals.min) ?? "—"}</span></div>${benchPlusHtml(T.bench_plus)}</section>`;
   const outBox = `<section class="box"><h2>Out / injured <small>${outs.length} ${outs.length === 1 ? "man" : "men"}</small></h2>${outs.map((r) => outRow(code, r, T, marks[r.id], N, cm ? (cm.posOf(r.id) ?? "—") : null, off)).join("") || `<div class="none">Nobody is out.</div>`}</section>`;
   const side = `${chartHtml(code, cm, { sel: view.sel ?? null, ro: view.ro === true || Boolean(off), showInj: view.showInj === true, roWhy: off ? "game started: read only" : null })}${cm ? outBox : ""}<section class="box"><h2>Team total</h2><div class="tot">
-<div class="big"><span>Minutes tonight</span><b class="${Math.abs(typedAdd) >= 0.05 ? "warn" : ""}">${f1(res.totals.min) ?? "—"} min</b></div>
-<div><span>Without your marks</span><b>${f1(auto.min) ?? "—"} min</b></div>
-${Math.abs(typedAdd) >= 0.05 ? `<div class="warn"><span>Your marks add</span><b>${typedAdd > 0 ? "+" : ""}${f1(typedAdd)}</b></div>` : ""}
+<div class="big"><span>Minutes tonight</span><b class="${Math.abs(typedAdd) >= 0.05 ? "warn" : ""}">${wholeText(res.totals.min) ?? "—"} min</b></div>
+<div><span>Without your marks</span><b>${wholeText(auto.min) ?? "—"} min</b></div>
+${Math.abs(typedAdd) >= 0.05 ? `<div class="warn"><span>Your marks add</span><b>${typedAdd > 0 ? "+" : ""}${wholeText(typedAdd)}</b></div>` : ""}
 <div><span>Team projection</span><b>${f1(res.totals.proj) ?? "—"} pts</b></div></div>
 </section>
 ${cm ? "" : outBox}${noteList(notes, footOnly)}`;

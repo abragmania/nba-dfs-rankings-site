@@ -2,7 +2,7 @@
 // (cardHtml says its parts): his face, name and chips (position, a quiet Bench chip for a man not in his five tonight: Adam 10:45 AM 12-08, salary), one big number (his share of tonight's
 // near-optimal lineups, question Q90) with its count, a muted line of where he sits, a quiet line of figures, at most two lines of notes (the full note on hover or focus) and a footer of quiet
 // icons: If out, If start and the Player list's own lock and exclude (data-lock, data-excl: board.js's one click handler). A column shows its first COLUMN_TOP cards and a Show all.
-import { esc, money, logo, ICON, statusBadge } from "./board-util.js";
+import { esc, money, logo, ICON, statusBadge, wholeText } from "./board-util.js";
 import { isNum, valuePer1k } from "./figures.js";
 import {
   lockWords,
@@ -54,7 +54,7 @@ const ICON_START = SVG("M8 13V4M4.25 7.5L8 3.75l3.75 3.75M3 14.25h10");
 /** His figures, one quiet line: "Proj 49.5 · Min 36.0". Pure. */
 const valOf = (p) => (typeof p.value === "number" ? p.value : valuePer1k(p.projection, p.salary)); // the Player list's Val (card-row.js valueOf), two decimals; never 0 when missing (G20)
 const figsHtml = (p) =>
-  `<div class="cc-figs"><span>Proj <b>${f1(p.projection)}</b></span><span>Min <b>${f1(p.minutes)}</b></span><span title="Value: projected points per $1K of salary">Val <b>${isNum(valOf(p)) ? valOf(p).toFixed(2) : "—"}</b></span></div>`;
+  `<div class="cc-figs"><span>Proj <b>${f1(p.projection)}</b></span><span>Min <b>${wholeText(p.minutes) ?? "—"}</b></span><span title="Value: projected points per $1K of salary">Val <b>${isNum(valOf(p)) ? valOf(p).toFixed(2) : "—"}</b></span></div>`;
 /** The team chip (Adam 2:03 PM 12-08): his team's logo and abbreviation. Pure. */
 export const teamChip = (p) =>
   `<span class="cc-tm" title="${esc(p.team)}">${logo(p.team)}<b>${esc(p.team ?? "?")}</b></span>`;
@@ -63,7 +63,8 @@ const own0 = (v) => (isNum(v) ? String(Math.round(v)) : "—");
 export const ownHtml = (p, tail = "") => {
   // tail: freshHtml, the new score under its setting; with none the line is exactly as before
   const title = `Projected ownership, shown only (never part of the cash score): Comb% ${isNum(p.proj_own) ? `${p.proj_own.toFixed(1)}%` : "none"}, AB% ${isNum(p.solo_own) ? `${p.solo_own.toFixed(1)}%` : "none"}, TG% ${isNum(p.tg_own) ? `${p.tg_own.toFixed(1)}%` : "none"}`;
-  const text = `Own <b>${own0(p.proj_own)}${isNum(p.proj_own) ? "%" : ""}</b> · AB ${own0(p.solo_own)} · TG ${own0(p.tg_own)}`;
+  // Adam 5:49 PM 12-14: his ownership reads at a glance, an accent chip (cash.css .cc-ow) in its own line, the AB and TG figures staying quiet
+  const text = `<span class="cc-ow">Own <b>${own0(p.proj_own)}${isNum(p.proj_own) ? "%" : ""}</b></span> · AB ${own0(p.solo_own)} · TG ${own0(p.tg_own)}`;
   return tail
     ? `<div class="cc-own"><span title="${title}">${text}</span>${tail}</div>`
     : `<div class="cc-own" title="${title}">${text}</div>`;
@@ -308,7 +309,7 @@ export function footHtml(
       "Each man shows once, at the eligible position where he ranks best; locks are spread across positions as a lineup would use them.",
     ) +
     `${named("Questionable", "Questionable, left out")}${named("Doubtful", "Doubtful, left out")}${named("a figure missing", "Not ranked, a figure missing")}` +
-    `${res.under ? line("", `${men(res.under)} projected under ${MIN_MINUTES} minutes not ranked${nameList(res.underMen, (m) => `${m.name} ${f1(m.minutes)}`)}.`) : ""}${res.unknownPlay ? line("", `${men(res.unknownPlay)} not ranked: whether they play is not known${res.unknownMen?.length ? ` for ${res.unknownMen.map((m) => `${m.name} (${m.team})`).join(", ")}` : ""}.`) : ""}` +
+    `${res.under ? line("", `${men(res.under)} projected under ${MIN_MINUTES} minutes not ranked${nameList(res.underMen, (m) => `${m.name} ${wholeText(m.minutes) ?? "—"}`)}.`) : ""}${res.unknownPlay ? line("", `${men(res.unknownPlay)} not ranked: whether they play is not known${res.unknownMen?.length ? ` for ${res.unknownMen.map((m) => `${m.name} (${m.team})`).join(", ")}` : ""}.`) : ""}` +
     `${res.outMen?.length ? line("", `${men(res.outMen.length)} Out, not ranked${nameList(res.outMen, (m) => `${m.name} (${m.team})`)}.`) : ""}${unplaced ? line("bad", `${men(unplaced)} with none of PG, SG, SF, PF or C not shown in a column.`) : ""}${noHead ? line("", `${men(noHead)} ${noHead === 1 ? "has" : "have"} no headshot (no NBA id), logo shown.`) : ""}` +
     `${sourceLines(report, news, { site })
       .map((t) => line("bad", t))

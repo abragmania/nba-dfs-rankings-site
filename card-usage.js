@@ -3,7 +3,7 @@
 // /api/player-usage apart from the game log, so the log shows first. Pieces the server is still fetching come back
 // pending and are asked for again every POLL_MS, at most MAX_POLLS times; a failed read is asked for again, at most MAX_RETRIES times. A missing figure is a dash with its reason,
 // never zero and never another season's or player's figure. DOM-free except fetchUsageHttp.
-import { esc } from "./board-util.js";
+import { esc, wholeText } from "./board-util.js";
 import { chartParts, isNum, SMALL } from "./card-chart.js";
 import { MONTHS, seasonLabel, fetchedAt } from "./gamerow.js";
 
@@ -172,7 +172,7 @@ const leagueOf = (league, season, k) => {
   return x && isNum(x.value) ? x.value : null;
 };
 const perGame = (games, minutes) =>
-  isNum(minutes) && games > 0 ? `${(minutes / games).toFixed(1)} min/g` : "minutes missing";
+  isNum(minutes) && games > 0 ? `${wholeText(minutes / games)} min/g` : "minutes missing";
 
 /** The career chart's model: one point per season (league basis DK/min, USG%), his career average, team changes. */
 export function careerModel(data) {
@@ -181,7 +181,7 @@ export function careerModel(data) {
     label: p.label,
     tick: c.points.length > 9 ? p.label.slice(2) : p.label,
     games: p.games,
-    sub: `${isNum(p.games) ? p.games : "?"} g, ${isNum(p.avg_minutes) ? `${p.avg_minutes.toFixed(1)} min/g` : "minutes missing"}`,
+    sub: `${isNum(p.games) ? p.games : "?"} g, ${isNum(p.avg_minutes) ? `${wholeText(p.avg_minutes)} min/g` : "minutes missing"}`,
     dk: p.dk,
     usg: p.usg,
     lgDk: leagueOf(data.league, p.season, "dk"),

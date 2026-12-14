@@ -1,7 +1,7 @@
 // The phone view's pure helpers (Adam picked phone design C, 3:01 PM 11-30): text and figures for a lineup header, a slot, a player row and the card's tiles,
 // the sort and position chips, and the Locked / Excluded chip lists. No DOM: tested in node (tests/phone_view.test.mjs). A missing figure is the board's
 // dash with its reason, never zero (RULES R1, G62); every action the phone's markup carries is the desktop's own data attribute (board.js click handler).
-import { esc, money } from "./board-util.js";
+import { esc, money, wholeText } from "./board-util.js";
 import { totals } from "./card-row.js";
 import { COLUMNS } from "./columns.js";
 import { dkTonight, noTonight, famOf } from "./player-table.js";
@@ -28,7 +28,7 @@ const num = (v) => typeof v === "number" && Number.isFinite(v);
 /** A figure as the board writes it, or the dash with its reason. */
 export const fig = (v, f, why) => (num(v) ? esc(f(v)) : dashOf(why));
 export const projText = (p) => fig(p?.projection, (v) => v.toFixed(1), "no projection in this pull");
-export const minText = (p) => fig(p?.minutes, (v) => String(Math.round(v)), "no minutes in this pull");
+export const minText = (p) => fig(p?.minutes, wholeText, "no minutes in this pull");
 export const ownText = (p) => fig(p?.proj_own, (v) => `${v.toFixed(1)}%`, "no projected ownership in this pull");
 export const tgOwnText = (p) => fig(p?.tg_own, (v) => `${v.toFixed(1)}%`, "no TwoGun ownership for him"); // TwoGun's projected ownership beside AB% (Adam 2:10 PM 12-10)
 export const soloOwnText = (p) => fig(p?.solo_own, (v) => `${v.toFixed(1)}%`, p?.solo_own_note ?? "no AB% for him"); // our model alone (Adam 1:10 PM 12-03), on a tablet's wider row and the card
@@ -146,7 +146,7 @@ export function gameLine(g, when = (t) => t) {
 const TILE_FIG = {
   projection: projText,
   value: valText,
-  minutes: (p) => fig(p?.minutes, (v) => v.toFixed(1), "no minutes in this pull"),
+  minutes: (p) => fig(p?.minutes, wholeText, "no minutes in this pull"),
   dk_tonight: (p) => fig(dkTonight(p), (v) => v.toFixed(2), noTonight(p ?? {})),
   opp: (p) => {
     const t = oppSort(p ?? {});

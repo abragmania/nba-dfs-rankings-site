@@ -204,7 +204,7 @@ function commitEdit(c, input) {
     row = c.last?.rows.find((r) => r.id === id),
     w = working(c);
   const shown = { m: row?.min1, u: row?.usg1, d: row?.rate1 }[k],
-    dp = k === "d" ? 2 : 1;
+    dp = k === "d" ? 2 : k === "m" ? 0 : 1; // minutes whole, as the box shows them (scenario-view.js box)
   if (!Object.hasOwn(w.edits[k] ?? {}, id) && typeof shown === "number" && input.value.trim() === shown.toFixed(dp))
     return;
   if (Object.hasOwn(w.edits[k] ?? {}, id) && input.value.trim() !== "" && Number(input.value) === w.edits[k][id])

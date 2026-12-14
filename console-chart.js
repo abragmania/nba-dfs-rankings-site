@@ -1,7 +1,7 @@
 // Our depth chart on the console's team page (Adam 11-17, layout B, his third sketch, "yes" at 2:32 PM): five columns PG, SG, SF, PF and C, the starter on top, each man a chip with a drag handle, his name,
 // his minutes, his depth tag (S, 2nd, 3rd) and a B+ mark for a Bench+ man; under it the selected man's bar (up, down, position, Bench+) and the bench order the chart gives. The chart is the engine's own
 // (console-tier.js pageChart: the payload's seed with his moves), so what it shows is what the minutes use, save the display-only move of a starter into a column with none (balanceFive). On the public site it is read-only (no handles, no bar). Pure strings, tested in node.
-import { esc } from "./board-util.js";
+import { esc, wholeText } from "./board-util.js";
 import { impactOf, outImpact, TIER_WORD } from "./console-impact.js";
 import { pageChart, chartView } from "./console-tier.js";
 import { POSITIONS, depthPlaces, fillNote, shiftNote, tonightCols, shortSource, plainWhy } from "./depth-cols.js";
@@ -9,7 +9,6 @@ import { POSITIONS, depthPlaces, fillNote, shiftNote, tonightCols, shortSource, 
 const FILL_NOTE = /Our chart had no healthy man at /;
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
-const f1 = (x) => (isNum(x) ? (Math.round(x * 10) / 10).toFixed(1) : "—");
 const SUFFIX = /^(?:jr\.?|sr\.?|ii|iii|iv|v)$/i;
 const lastName = (n) => {
   const w = String(n ?? "")
@@ -203,7 +202,7 @@ function chip(code, m, sel, ro) {
     return `<div class="dc dc-out dc-ro dc-i${m.impact.tier}"${cardAttrs(code, m)} data-dout="${esc(m.key)}" data-team="${esc(code)}" title="${esc(`${m.full}: ${m.words}. ${m.impact.why}. Shown on the healthy chart only; he is not in tonight's minutes`)}"><span class="dc-nn">${esc(m.name)}</span><span class="dc-tag">${TIER_WORD[m.impact.tier] || "OUT"}</span><span class="dc-mm">out${m.normal ? ` <i class="dc-ns">starter</i>` : ""}</span></div>`;
   const cls = `dc${m.starter ? " dc-st" : ""}${m.id === sel ? " dc-sel" : ""}${ro ? " dc-ro" : ""}`; // every class here is dc-: the board's own .st, .sel and .on must not reach the chart
   const handle = ro ? "" : `<span class="dc-gr" aria-hidden="true">&#10303;</span>`;
-  return `<div class="${cls}"${ro ? "" : ` draggable="true" tabindex="0"`} ${cardAttrs(code, m)} data-dchip="${esc(m.id)}" data-team="${esc(code)}" title="${esc(`${m.full}: ${m.words}${ro ? ". Click for his card" : ". Click for his card, or drag him to move him"}`)}">${handle}<span class="dc-nn">${esc(m.name)}</span><span class="dc-tag">${esc(m.tag)}</span><span class="dc-mm">${f1(m.min)} min${m.bplus ? ` <i class="dc-bp dc-on">B+</i>` : ""}</span>${m.forName ? `<span class="dc-for">for ${esc(lastName(m.forName))}</span>` : ""}</div>`;
+  return `<div class="${cls}"${ro ? "" : ` draggable="true" tabindex="0"`} ${cardAttrs(code, m)} data-dchip="${esc(m.id)}" data-team="${esc(code)}" title="${esc(`${m.full}: ${m.words}${ro ? ". Click for his card" : ". Click for his card, or drag him to move him"}`)}">${handle}<span class="dc-nn">${esc(m.name)}</span><span class="dc-tag">${esc(m.tag)}</span><span class="dc-mm">${wholeText(m.min) ?? "—"} min${m.bplus ? ` <i class="dc-bp dc-on">B+</i>` : ""}</span>${m.forName ? `<span class="dc-for">for ${esc(lastName(m.forName))}</span>` : ""}</div>`;
 }
 
 /** The selected man's bar: his name, up and down, his position and the Bench+ toggle (read-only: none). */
@@ -229,7 +228,7 @@ export function chartHtml(code, cm, { sel = null, ro = false, showInj = false, r
   if (!cm) return "";
   const inj = showInj && cm.healthy ? cm.healthy : null,
     shown = inj ?? cm; // display only: the healthy view adds the absent men; every present man is as in tonight's view
-  const head = (c) => `<h3>${c.pos}<small>${f1(c.sum)}</small></h3>`;
+  const head = (c) => `<h3>${c.pos}<small>${wholeText(c.sum)}</small></h3>`;
   const toggle = cm.healthy
     ? `<button class="dc-si${inj ? " dc-on" : ""}" type="button" data-dshowinj="1" aria-pressed="${inj ? "true" : "false"}" title="${esc(`Show the team's healthy chart: ${cm.healthy.absent} absent ${cm.healthy.absent === 1 ? "man" : "men"} back in their normal places (display only; nothing changes)`)}">Show injured${inj ? ` <i>${cm.healthy.absent}</i>` : ""}</button>`
     : "";

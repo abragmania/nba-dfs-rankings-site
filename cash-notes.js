@@ -101,6 +101,10 @@ export function cashContext(players, games, { startsFor = new Map() } = {}) {
 
 /** A season usage rate (the board row's usage, percent) at or over this makes an Out or Doubtful teammate a key one (Adam 11:35 AM 12-08: "high-usage"). A working value, not ruled on by Adam. */
 export const HIGH_USAGE = 25;
+/** His minutes tonight over his usual by OPENED_MIN or more: a role that a teammate's absence really opened. */
+const minutesUp = (p) => isNum(p.minutes) && isNum(p.min_usual) && p.minutes - p.min_usual >= OPENED_MIN;
+/** His minutes tonight under his usual by OPENED_MIN or more, a limit or a return ramp that really cuts them. null min figures: cannot judge, so it counts (carried, not hidden: G62). */
+const minutesDown = (p) => !isNum(p.minutes) || !isNum(p.min_usual) || p.min_usual - p.minutes >= OPENED_MIN;
 const isDoubt = (q, injOf) => /^d/i.test(String(injOf(String(q.dk_id)) ?? "").trim());
 /** His key teammates (Adam 11:35 AM 12-08): Out or Doubtful, a man who matters, and high-usage or at his position; the highest usage first, at most two. Pure. */
 export function keyMates(p, mates, injOf = () => null) {
@@ -129,7 +133,10 @@ function keyNote(p, keys, forMan, injOf) {
         : "starts in his place"
       : keys.some((q) => isNum(q.usage) && q.usage >= HIGH_USAGE)
         ? "more usage for him"
-        : "more minutes at his spot";
+        : minutesUp(p)
+          ? "more minutes at his spot"
+          : null; // a position mate out who has not raised his minutes changes nothing that matters (Adam 5:49 PM 12-14)
+  if (why === null) return null;
   return { kind: "key_out", parts: [...parts, { t: `: ${why}`, tone: null }] };
 }
 
@@ -150,7 +157,7 @@ function outsNote(p, mates, startsFor, skip = []) {
   const picked = startsFor?.get(String(p.dk_id)),
     pickedMan = picked ? (mates.find((q) => String(q.dk_id) === picked) ?? null) : null; // a what-if start: the man he was picked to start for (visual QA 12-07, V5)
   const startsNew = p.role_tonight === "starter" && p.role_usual !== "starter",
-    more = isNum(p.minutes) && isNum(p.min_usual) && p.minutes - p.min_usual >= OPENED_MIN;
+    more = minutesUp(p);
   if (!pickedMan && (!outs.length || !(startsNew || more))) return null;
   const f = startsForMan(p, mates, startsFor),
     forMan = f && !skip.includes(f) ? f : null; // a key teammate he starts for is said in the lead note (keyNote), never twice
@@ -189,9 +196,11 @@ function questionNote(p, mates, injOf) {
 
 /** His own return from missed games, or his minutes limit, or null. */
 function ownNote(p) {
-  if (p.ours?.mr?.words) return { kind: "limit", parts: [{ t: `Minutes limit: ${p.ours.mr.words}`, tone: null }] };
+  // a limit or a return shows only when his minutes tonight really sit OPENED_MIN or more under his usual (Adam 5:49 PM 12-14: a note that moves nothing is noise)
+  if (p.ours?.mr?.words && minutesDown(p))
+    return { kind: "limit", parts: [{ t: `Minutes limit: ${p.ours.mr.words}`, tone: null }] };
   const n = p.absence?.state === "ok" ? p.absence.games_missed : null;
-  return isNum(n) && n >= 1
+  return isNum(n) && n >= 1 && minutesDown(p)
     ? { kind: "return", parts: [{ t: `Back after ${n} missed game${n === 1 ? "" : "s"}`, tone: null }] }
     : null;
 }
@@ -207,7 +216,18 @@ function totalNote(p, ctx) {
   return null;
 }
 
-/** His matchup at what he does: at most one plus and one caution, the strongest of each, or []. Pure. */
+/**
+ * A matchup note, plus or caution, shows only when the matchup moves his projection by this many DK points or more (Adam 5:49 PM 12-14: a rank alone, "his 0.7 steals might be 0.6", does not
+ * matter for cash). The move is estimated as the stat's share of his DK points x |the opponent's factor - 1| x his projected DK points.
+ */
+export const MATCHUP_MIN_PTS = 1.0;
+/** The estimated DK-point move of one matchup stat on his projection (signed: negative when the factor is under 1). null when a figure is missing. Pure. */
+export const matchupMove = (share, factor, projection) =>
+  isNum(share) && isNum(factor) && isNum(projection) ? share * (factor - 1) * projection : null;
+/** A move as shown: "(+1.4 pts)" or "(−1.2 pts)", one decimal. */
+const movePts = (m) => `(${m < 0 ? "−" : "+"}${Math.abs(m).toFixed(1)} pts)`;
+
+/** His matchup at what he does: at most one plus and one caution, the strongest of each, each only when it moves his projection MATCHUP_MIN_PTS or more, or []. Pure. */
 export function matchupNotes(p, ctx) {
   const share = p.our_rate?.stat_share ?? {},
     f = ctx.oppF.get(p.opponent) ?? {},
@@ -218,27 +238,30 @@ export function matchupNotes(p, ctx) {
       x = f[k],
       r = ctx.opp[k]?.get(p.opponent);
     if (!isNum(s) || s < SHARE_MIN[k] || !isNum(x) || !r || Math.abs(x - 1) < FACTOR_MIN) continue;
+    const raw = matchupMove(s, x, p.projection);
+    if (raw === null || Math.abs(raw) < MATCHUP_MIN_PTS - 1e-9) continue; // 1e-9: float noise in the product must not drop an exact 1.0
+    const move = highGood ? raw : -raw; // what it does to him: a higher forced-turnover factor costs him points
     const n = ctx.opp[k].size,
       high = r <= k3 && x > 1,
       low = r > n - k3 && x < 1 && lo;
     if (!high && !low) continue;
     const good = high ? highGood : !highGood,
       kind = good ? "plus" : "caution",
-      weight = s * Math.abs(x - 1);
+      weight = Math.abs(move);
     const words = high ? hi.replace("{r}", MOST[r - 1]) : lo.replace("{f}", FEWEST[n - r]).replace("{l}", LEAST[n - r]);
-    if (!best[kind] || weight > best[kind].weight) best[kind] = { weight, words };
+    if (!best[kind] || weight > best[kind].weight) best[kind] = { weight, words, move };
   }
   const opp = p.opponent ?? "His opponent",
-    say = (w) => `${opp} ${w} of tonight's teams`;
+    say = (w, move) => `${opp} ${w} of tonight's teams ${movePts(move)}`;
   // a caution colours only its marker and the word (Adam 12-07, via the lead): the clause stays plain like every note
   return [
-    best.plus ? { kind: "matchup", parts: [{ t: say(best.plus.words), tone: null }] } : null,
+    best.plus ? { kind: "matchup", parts: [{ t: say(best.plus.words, best.plus.move), tone: null }] } : null,
     best.caution
       ? {
           kind: "caution",
           parts: [
             { t: "Caution: ", tone: "caution" },
-            { t: say(best.caution.words), tone: null },
+            { t: say(best.caution.words, best.caution.move), tone: null },
           ],
         }
       : null,
@@ -252,9 +275,10 @@ export function matchupNotes(p, ctx) {
 export function cashNotes(p, ctx, injOf = () => null) {
   const mates = (ctx.byTeam.get(p.team) ?? []).filter((q) => q.dk_id !== p.dk_id),
     keys = keyMates(p, mates, injOf);
+  const key = keyNote(p, keys, startsForMan(p, mates, ctx.startsFor), injOf);
   return [
-    keyNote(p, keys, startsForMan(p, mates, ctx.startsFor), injOf),
-    outsNote(p, mates, ctx.startsFor, keys),
+    key,
+    outsNote(p, mates, ctx.startsFor, key ? keys : []), // a key teammate whose note was floored is not hidden from the outs note
     ownNote(p),
     totalNote(p, ctx),
     ...matchupNotes(p, ctx),

@@ -8,7 +8,7 @@
 // The state (which player, which log) lives in createCardState and the markup in cardHtml, both DOM-free so the swap
 // rule is tested: opening a player shows Loading at once, and a log that arrives for a panel since closed or swapped is
 // dropped (its request is also aborted).
-import { esc, money, logo, ICON, statusBadge, focusSelector, restDot } from "./board-util.js";
+import { esc, money, logo, ICON, statusBadge, focusSelector, restDot, wholeText } from "./board-util.js";
 import { starterChipHtml } from "./board-marks.js";
 import { gamesProblem, usgCell, usgNote } from "./gamerow.js";
 import { shortDay, absenceSpan } from "./absence-view.js";
@@ -41,7 +41,7 @@ export function startsNoteText(games) {
   ].filter(Boolean);
   return `Started not shown for ${none + bad} game${none + bad === 1 ? "" : "s"}: ${parts.join(", ")}.`;
 }
-const mins = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
+const mins = (v) => wholeText(v) ?? "—"; // nearest whole minute (Adam 5:49 PM 12-14)
 
 /** The server's answer -> the card's log state: { state: "ok", data } or { state: "error", message }. A 200 whose body
  *  is not JSON, or has no games list or source, is an error: the card never draws a log it cannot read. */

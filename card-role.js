@@ -53,9 +53,9 @@ export function roleBoxHtml(v, state = {}) {
     : "";
   const b = state.board; // the header's own figures, so a console figure that differs says so
   const word = b ? figSourceWord(b, "min") : "";
-  const differs = b && isNum(b.minutes) && isNum(r.min) && !r.out && Math.abs(b.minutes - r.min) > 0.05;
+  const differs = b && isNum(b.minutes) && isNum(r.min) && !r.out && wholeText(b.minutes) !== wholeText(r.min); // minutes show whole (Adam 5:49 PM 12-14), so two figures that read the same are not "different"
   const differ = differs
-    ? `<div class="crs">The console's scenario has ${f1(r.min)} min (${esc(basisText(r))} minutes); the board above uses ${word ? `${esc(word)}: ` : ""}${f1(b.minutes)}.</div>`
+    ? `<div class="crs">The console's scenario has ${wholeText(r.min)} min (${esc(basisText(r))} minutes); the board above uses ${word ? `${esc(word)}: ` : ""}${wholeText(b.minutes)}.</div>`
     : "";
   return (
     `${head}<div class="crr">${seg}${boxOf("m", r.min, wholeText)}${boxOf("d", r.rate, (x) => x.toFixed(2))}<span class="crf" title="Projection = minutes × DK per minute. Minutes come from: ${esc(basisText(r))}">= <b class="${r.pinned.m || r.pinned.d || r.pinned.r ? "pin" : ""}">${proj}</b></span>${medianFlag(r)}</div>${pickLineHtml(v.team, v.id, v.pick, { attr: "data-crpick", label: "His Starter mark replaces", off })}` +
