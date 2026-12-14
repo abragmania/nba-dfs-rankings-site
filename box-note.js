@@ -10,6 +10,14 @@ const listed = (a, n) => `${a.slice(0, n).join(", ")}${a.length > n ? ` and ${a.
 /** The one line, or "" when there is nothing to say: { text, title, counted }. The nightly job's bad or missing night (f.nightly, server/boxes/nightly.js) comes first,
  *  even when the boxes are fresh; a night the pull-time step has since made good (f.nightly_quiet, with fresh boxes) is shown but not counted as a data warning. */
 export function boxNote(f) {
+  const note = boxNoteCore(f);
+  const left = Array.isArray(f?.left_out) ? f.left_out.map((g) => `${g.away}@${g.home} ${md(g.date)}: ${g.why}`) : []; // the NBA Cup Final (freshness.js left_out): named, never counted (G62)
+  if (!left.length) return note;
+  const head = note.text ? note.text.replace(/\.+$/, "") : "All box scores on file";
+  return { ...note, text: `${head}. ${left.join(". ")}.` };
+}
+
+function boxNoteCore(f) {
   if (!f || typeof f !== "object") return { text: "", title: "", counted: false };
   const nightly = typeof f.nightly === "string" && f.nightly ? [f.nightly.replace(/\.+$/, "")] : [];
   if (f.ok === true)
