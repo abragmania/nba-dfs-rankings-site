@@ -11,7 +11,7 @@ import { send, fail, readJson, openSlate } from "../slate/http-helpers.js";
 import { effectivePlayers } from "../slate/effective-players.js";
 import { slateRefMs } from "../../lateswap.js";
 import { readLateBody, lateFill, plainSettings, afterNoList } from "./late-fill.js";
-import { DEFAULT_COUNT } from "../../slots.js";
+import { DEFAULT_COUNT, SLOTS } from "../../slots.js";
 import { ONE_GAME_NOTE, MAX_SEED, isSeed } from "./optimize.js";
 import { APP_MAX_STEPS, newJob, runOptimize, keepAnswerOpen, partialResult } from "./build-run.js";
 import { noForBuild } from "./no-list.js";
@@ -55,6 +55,10 @@ export async function handleOptimize(req, res, slate, opts) {
   const hand = body.handPicks == null ? { ok: true, slots: [] } : checkWorking({ slots: body.handPicks }, slateData, "Hand-picked");
   if (!hand.ok) return fail(res, 400, "BAD_SETTINGS", hand.message);
   const handIdList = hand.slots.filter((id) => id != null);
+  // holdSlots (the Constellation tab, Adam 12-11): the hand-picked men are HELD in the slots they were picked in, as the optimizer's own pins (settings.pinned: every lineup seats each exactly there), instead of
+  // seated wherever their positions allow, so every lineup the build returns can be applied to the lineup he is building.
+  if (body.holdSlots != null && typeof body.holdSlots !== "boolean") return fail(res, 400, "BAD_SETTINGS", '"holdSlots" must be true or false.');
+  const holdPins = body.holdSlots === true && !lateSwap && handIdList.length ? Object.fromEntries(hand.slots.map((id, i) => (id == null ? null : [id, SLOTS[i]])).filter(Boolean)) : null;
   if (lateSwap && handIdList.length) return fail(res, 400, "BAD_SETTINGS", "Hand-picked men are not used in late swap mode; pin them instead.");
   if (body.seed != null && !isSeed(body.seed)) return fail(res, 400, "BAD_SETTINGS", `"seed" must be a whole number from 0 to ${MAX_SEED}.`);
   // A build reads its own mode's locks and excludes only (Adam 11-14, 11-19, 11-20): a GPP lock never reaches a Cash build, nor the reverse.
@@ -89,6 +93,7 @@ export async function handleOptimize(req, res, slate, opts) {
   excluded = nb.excluded;
   if (lateOut) { lateOut.no = nb.late; lateOut.limits_dropped = [...lateOut.limits_dropped, ...an.dropped]; }
   const settings = { ...(late.plain ? plainSettings(body.settings, pinned) : body.settings), maxSteps: body.settings?.maxSteps ?? APP_MAX_STEPS };
+  if (holdPins) settings.pinned = holdPins;
   if (an.exposure != null) settings.exposure = an.exposure; else delete settings.exposure; // as the NO list and the late fill left them
   // Global rule (an empty or cold authoritative read is unknown, never zero; the lead 12-02): a GPP build whose cap or ownership rules read ownership, on a night where no man
   // playing has one above 0, refuses rather than count every man as 0%. Cash and GPP builds without them are unaffected.
@@ -97,7 +102,7 @@ export async function handleOptimize(req, res, slate, opts) {
   // so a build without variance answers the same record every time (the site's build matches the app's digit for digit). No secret: Math.random, which the site has too.
   const varied = body.mode === "GPP" && typeof settings.variancePct === "number" && settings.variancePct > 0;
   const seed = body.seed ?? (varied ? Math.floor(Math.random() * (MAX_SEED + 1)) : null);
-  const args = { players, mode: body.mode, settings, locked, excluded, handPicked: handIdList, seed }, rerun = rerunOf(args, lateSwap);
+  const args = { players, mode: body.mode, settings, locked, excluded, handPicked: holdPins ? [] : handIdList, seed }, rerun = rerunOf(args, lateSwap);
   info("build rerun record", { slate, ...rerun }); // once per build, so a build is reproducible from the server log until the saved build carries it
   const noOut = wi.line ? { ...(nb.noOut ?? {}), applied: nb.noOut?.applied ?? null, note: [wi.line, nb.noOut?.note].filter(Boolean).join(" ") } : nb.noOut; // the what-if line rides the build's note, so the build and its saved copy say it
   const gone = new AbortController();

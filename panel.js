@@ -575,7 +575,7 @@ export function createPanel({ el, lineupsEl = null, onView = () => {}, onTabs = 
       otherModeAfterRoster(X, own); // the other mode's working lineup loses the same men
       readSaved(X, ctx().name, own);
     },
-    limits: () => P.limits,
+    limits: () => P.limits, reloadSaved: () => readSaved(X, ctx().name, own), // the Constellation tab saved a lineup: the Lineups tab reads the saved list again
     limitOutcome: (kind, id, text) => {
       const c = ctx(), p = c.byId.get(id), row = P.limits[id] ?? {};
       return limitOutcome(kind, text, { name: p?.name ?? id, cur: row[kind] ?? null, other: row[kind === "min" ? "max" : "min"] ?? null, held: c.picks.locked.includes(id) || P.work.includes(id), excluded: c.picks.excluded.includes(id) });

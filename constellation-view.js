@@ -1,0 +1,103 @@
+// The Constellation tab's markup (Adam 2:50 PM 12-11, direction D; reworked 3:15 PM: the constellation is always the screen, a star's options fan out around it as planets): pure strings, drawn by constellation.js
+// into nodes it keeps (so a planet that stops fitting fades to grey instead of being replaced). Each builder gives a node's STATIC inner html; `.rs` holds the reasons a man does not fit ("over by $X", "no spot
+// left for a C": constellation-math.js fitFor), the node's state classes the rest. Figures come from constellation-rows.js; the face is cash-cards.js's own; the START/BENCH pill is board-marks.js's; the minutes-limit
+// chip and injury badge are board-util.js's; the per-stat opponent chips are opp-view.js's, shaded as on the player card (green a defense to target, red a tough one). A name or a face opens the player card
+// (data-dk-id: board.js's one handler); the + button locks him (data-cvlock).
+import { esc, money, statusBadge, mrChip, logo, nameOpen } from "./board-util.js";
+import { faceHtml } from "./cash-cards.js";
+import { starterChipHtml } from "./board-marks.js";
+import { oppChipsHtml } from "./opp-view.js";
+import { SLOTS } from "./slots.js";
+import { colOf, TIER_NAMES } from "./constellation-math.js";
+
+export const K = (n) => `$${(n / 1000).toFixed(1)}K`;
+const f1 = (v) => (Number.isFinite(v) ? v.toFixed(1) : "—");
+const posText = (p) => (p.positions ?? []).join("/");
+const dash = (t) => `<span class="cv-dash" title="${esc(t)}">—</span>`;
+export const shortName = (n) => String(n ?? "").replace(/^(\S)\S*\s+/, "$1. ");
+/** His last name for a planet's label ("Holland II", "Antetokounmpo"): the whole of it, never cut. */
+const SUFFIX = /^(jr\.?|sr\.?|ii|iii|iv|v)$/i;
+export const lastName = (n) => { const rest = String(n ?? "").trim().split(/\s+/).slice(1); while (rest.length > 1 && SUFFIX.test(rest.at(-1))) rest.pop(); return rest.join(" ") || String(n ?? ""); }; // "Holland II" -> "Holland", "Carter Jr." -> "Carter" (visual QA 12-11, item 9)
+const initials = (n) => String(n ?? "?").trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+
+/** The reasons a man does not fit, both when both apply: "no spot left for a C" and "over by $1,400". "" when he fits. */
+export const reasonsHtml = (fit) => (!fit || (fit.ok && !fit.noSpot) ? "" : `${fit.noSpot ? `<span class="cv-why ns">${esc(fit.noSpot)}</span>` : ""}${fit.over > 0 ? `<span class="cv-why ov">over by ${money(Math.round(fit.over))}</span>` : ""}`);
+
+const pill = (r) => starterChipHtml(r.chip) || (r.p.role_tonight ? `<span class="schip ${r.p.role_tonight === "starter" ? "expected" : "bench"}" title="Role tonight: ${esc(r.p.role_tonight)}">${r.p.role_tonight === "starter" ? "START" : "BENCH"}</span>` : "");
+/** The chips a cash lineup is judged on, prominent: START/BENCH (confirmed green, expected orange), a minutes limit (MR), the injury badge (Questionable). */
+export const certainHtml = (r) => `${pill(r)}${mrChip(r.mr)}${r.q || r.inj ? statusBadge(r.p, r.inj) : ""}`;
+const scoreText = (r) => (r.v.cash === null ? "—" : r.v.cash.toFixed(1));
+const lockMark = (r) => (r.lock ? `<span class="cv-lk" title="A cash lock tonight: ${esc(r.lockLead ? `the best new score at ${r.lockLead.pos} by ${r.lockLead.gap.toFixed(1)}` : "the cash ranks' lock")}">LOCK</span>` : "");
+const faceOpen = (r, src) => `<span class="cv-fo" data-dk-id="${esc(r.id)}" role="button" tabindex="0" title="Open ${esc(r.p.name)}'s card">${faceHtml(r.p, src)}</span>`;
+
+/** The opponent: his logo and abbreviation, and where. */
+export const oppHtml = (r) => (r.p.opponent ? `<span class="cv-opp">${logo(r.p.opponent)}<b>${esc(r.p.opponent)}</b></span>` : "");
+/** The overall defense meter, red (strong, tough) to green (weak, a defense to target), with its marker and words; pace as an arrow. */
+export function meterHtml(r) {
+  const d = r.def;
+  if (!d) return `<span class="cv-meter none" title="no DK/min build of ours for him: no opponent reading">no defense reading</span>`;
+  const pa = d.pace === null ? "" : `<span class="cv-pace ${d.pace > 0 ? "up" : d.pace < 0 ? "dn" : ""}" title="Pace's effect on his DK/min: ${d.pace > 0 ? "+" : ""}${(d.pace / 10).toFixed(1)}%">${d.pace > 0 ? "▲" : d.pace < 0 ? "▼" : "▬"} pace</span>`;
+  return `<span class="cv-meter"><span class="bar" title="${esc(`Opponent defense on his DK/min (our build): ${d.text}. Green: a defense to target. Red: a tough one.`)}"><i style="left:${d.pos}%"></i></span><b class="${d.cls}">${esc(d.text)}</b></span>${pa}`;
+}
+const lineHtml = (r) => `${r.time ? `${esc(r.time)} · ` : ""}O/U <b>${r.line.total === null ? "—" : r.line.total}</b>${r.line.text ? ` · <b>${esc(r.line.text)}</b>` : ""}`;
+const tagHtml = (r) => (r.tag ? `<div class="cv-tg" title="A MAJOR or KEY teammate is out (console-impact.js tiers)">⚡ ${esc(r.tag.text)}</div>` : "");
+
+/**
+ * A planet (a fanned option or a Top play): the circle (his headshot, his projection), the + that locks him, and under it his name, salary and minutes. d: its size (rem, by cash score).
+ * `.rs` holds why he is greyed. A name and a face open his player card.
+ */
+export const planetInner = (r, src, d, tier = 0) => `<div class="cv-drift" style="--d:${d.toFixed(2)}rem">${tier === 1 ? `<i class="cv-tier c">CORE</i>` : tier === 2 ? `<i class="cv-tier s">STRONG</i>` : ""}<div class="cv-pc"><span class="cv-pf">${faceOpen(r, src)}</span><b class="cv-pj">${f1(r.v.proj)}</b>${r.tag ? `<i class="cv-bolt" title="${esc(r.tag.text)}">⚡</i>` : ""}${r.q ? `<i class="cv-q" title="${esc(r.q)}">Q</i>` : ""}</div>`
+  + `<button class="cv-plus" data-cvlock="${esc(r.id)}" title="Lock ${esc(r.p.name)} in" aria-label="Lock ${esc(r.p.name)} in">+</button>`
+  + `<div class="cv-lab"><div class="cv-ln">${logo(r.p.team)}${nameOpen(lastName(r.p.name), r.id, "b")}</div><span>${K(r.p.salary)} · ${esc(r.p.oppText ?? "")}</span><span class="rs"></span>${r.q ? `<button class="cv-sit" data-wiout="${esc(r.id)}" title="What if ${esc(r.p.name)} sits: his teammates' minutes and projections move (the temporary what-if layer, never saved)">if sits</button>` : ""}</div></div>`;
+/** A small preview planet on an unfocused star: his face, projection, name and salary; a click opens the star. */
+export const previewInner = (r, i, src) => `<div class="cv-drift"><div class="cv-pc"><span class="cv-n">${i + 1}</span><span class="cv-pa">${faceHtml(r.p, src)}</span><b>${f1(r.v.proj)}</b><i>PROJ</i></div><div class="cv-lab"><b>${esc(lastName(r.p.name))}</b><span>${K(r.p.salary)} · ${f1(r.v.min)}m</span></div></div>`;
+
+/** The team strip (Adam 3:14 PM 12-11): who is out or hurt with his impact tier and games missed, who is back from a long absence and on which game of the ramp, the projected five. Circles, not a list. */
+export function teamStripHtml(team, s, src) {
+  if (s.noData) return `<div class="ts"><div class="tsh">${logo(team)} <b>${esc(team)}</b> tonight <small>no Console inputs for this team yet</small></div></div>`;
+  const hurt = s.big.map((m) => `<span class="tsm t${m.tier} ${m.status === "Out" ? "out" : m.status === "If out" ? "sit" : "qd"}" title="${esc(`${m.name}: ${m.status}, ${m.word}${m.missed !== null ? `, ${m.missed} games missed` : ""}`)}"><i>${esc(initials(m.name))}</i><small>${esc(m.name.split(" ").slice(-1)[0])}</small><em>${m.status === "Out" ? "OUT" : m.status === "If out" ? "IF OUT" : m.status === "Doubtful" ? "D" : "Q"} · ${esc(m.word)}</em>${m.missed !== null ? `<em class="g">${m.missed} g missed</em>` : ""}</span>`).join("");
+  const back = s.back.map((b) => `<span class="tsm back" title="${esc(`${b.row.p.name}: back from ${b.missed} games out, game ${b.k} of the return ramp`)}">${faceHtml(b.row.p, src(b.row))}<small>${esc(b.row.p.name.split(" ").slice(-1)[0])}</small><em>BACK · game ${b.k}</em></span>`).join("");
+  const five = s.five.map((f) => `<span class="tsf ${f.state}" title="${esc(`${f.row.p.name}: ${f.state === "confirmed" ? "confirmed" : "expected"} starter`)}">${faceHtml(f.row.p, src(f.row))}<u></u></span>`).join("");
+  return `<div class="ts"><div class="tsh">${logo(team)} <b>${esc(team)}</b> tonight</div><div class="tsr">${hurt || `<small class="tsn">no MAJOR or KEY man out</small>`}${s.minor ? `<small class="tsmin" title="Out or hurt, tier MINOR or lower">+${s.minor} minor</small>` : ""}</div>${back ? `<div class="tsr">${back}</div>` : ""}<div class="tsr"><span class="tsl">Five</span>${five || `<small class="tsn">no five yet</small>`}<small class="tsn">${s.five.every((f) => f.state === "confirmed") && s.five.length ? "confirmed" : "expected"}</small></div></div>`;
+}
+
+/** The floating detail card beside a hovered planet: matchup, the defense meter and per-stat chips, pace, minutes, role, cash score, and his team's strip. */
+export const detailHtml = (r, src, strip) => `<div class="dh">${faceHtml(r.p, src(r))}<div class="dn"><b>${esc(r.p.name)}</b><small>${esc(r.p.team)} ${esc(posText(r.p))} · ${K(r.p.salary)}</small></div><div class="dp"><b>${f1(r.v.proj)}</b><small>proj</small></div></div>`
+  + `<div class="dg"><span>${esc(String(r.p.oppText ?? "").split(" ")[0])}</span>${oppHtml(r)} · ${lineHtml(r)}</div><div class="dm">${meterHtml(r)}</div>${oppChipsHtml(r.p)}`
+  + `<div class="dr"><span><b>${f1(r.v.min)}</b> min</span><span><b>${f1(r.v.val)}</b> value</span><span title="The new cash score (cash-score.js)">cash <b>${scoreText(r)}</b></span><span class="dim" title="Projected ownership, Comb%: shown only (R29)">${r.v.own === null ? "—" : `${Math.round(r.v.own)}%`} own</span>${lockMark(r)}</div>`
+  + `<div class="dc">${certainHtml(r)}${r.q ? `<button class="cv-sit big" data-wiout="${esc(r.id)}" title="Lay the existing If out what-if on him: his teammates' minutes, DK/min and projections re-run; temporary, never saved">If he sits</button>` : ""}</div>${tagHtml(r)}${strip}`;
+
+/** The list's cell for one column. */
+function cell(key, r, src) {
+  switch (key) {
+    case "name": return `<td class="c-name"><button class="cv-plus sm" data-cvlock="${esc(r.id)}" title="Lock ${esc(r.p.name)} in" aria-label="Lock ${esc(r.p.name)} in">+</button><span class="cv-tf sm">${faceOpen(r, src)}</span>${logo(r.p.team)}${nameOpen(r.p.name, r.id, "span", "nm")}<small>${esc(posText(r.p))}</small>${lockMark(r)}<span class="rs"></span></td>`;
+    case "tier": return `<td><span class="cv-tp t${r.tier ?? 3}">${TIER_NAMES[r.tier ?? 3]}</span></td>`;
+    case "sal": return `<td class="n a">${K(r.p.salary)}</td>`;
+    case "proj": return `<td class="n b">${f1(r.v.proj)}</td>`;
+    case "val": return `<td class="n">${f1(r.v.val)}</td>`;
+    case "min": return `<td class="n">${f1(r.v.min)}</td>`;
+    case "cash": return `<td class="n">${scoreText(r)}</td>`;
+    case "own": return `<td class="n dim">${r.v.own === null ? dash("no projected ownership") : `${Math.round(r.v.own)}%`}</td>`;
+    case "total": return `<td class="n">${r.line.total === null ? dash("no game total") : r.line.total}</td>`;
+    case "role": return `<td>${certainHtml(r)}</td>`;
+    case "game": return `<td class="g">${esc(String(r.p.oppText ?? "").split(" ")[0])} ${oppHtml(r)}</td>`;
+    case "def": return `<td class="df">${meterHtml(r)}</td>`;
+    case "tag": return `<td class="tg">${r.tag ? `⚡ ${esc(r.tag.text)}` : ""}</td>`;
+    default: return "<td></td>";
+  }
+}
+export const rowInner = (r, keys, src) => keys.map((k) => cell(k, r, src).replace("<td", `<td data-c="${k}"`)).join("");
+export const headHtml = (keys, sort) => `<tr>${keys.map((k) => { const c = colOf(k); const on = c?.sort && sort.key === c.sort; return `<th class="${c?.sort ? "s" : ""}${on ? " on" : ""}" ${c?.sort ? `data-cvsort="${c.sort}"` : ""}>${esc(c?.label ?? k)}${on ? `<i>${sort.dir === "asc" ? "▲" : "▼"}</i>` : ""}</th>`; }).join("")}</tr>`;
+export const colPickerHtml = (st, colsList) => `<ul class="cv-collist">${colsList.map((c, i) => `<li class="colrow"><label><input type="checkbox" data-cvtick="${c.key}"${st.hidden.includes(c.key) ? "" : " checked"}${c.required ? " disabled" : ""}> ${esc(c.label)}</label><span><button data-cvstep="${c.key}" data-d="-1"${i === 0 ? " disabled" : ""} aria-label="Move ${esc(c.label)} up">▲</button><button data-cvstep="${c.key}" data-d="1"${i === colsList.length - 1 ? " disabled" : ""} aria-label="Move ${esc(c.label)} down">▼</button></span></li>`).join("")}</ul><button class="cv-reset" data-cvcolreset>Reset columns</button>`;
+
+/** One star's inside: its slot, then his face, name, salary and projection when locked, else the average money an open slot has. */
+export function starInner(slot, r, avg, nMen, ghost, src) {
+  if (r) { const ln = lastName(r.p.name); return `<span class="cv-sa">${faceHtml(r.p, src)}</span><div class="lab">${logo(r.p.team)}${slot}</div><div class="fn${ln.length > 9 ? " long" : ""}" title="${esc(r.p.name)} ${esc(r.p.oppText ?? "")}">${esc(ln)}</div><div class="fs"><b>${K(r.p.salary)}</b> · ${f1(r.v.proj)}</div>`; }
+  return `<div class="lab">${slot}</div><div class="fs"><b>${K(avg)}</b> avg</div>${ghost ? `<div class="gh" title="${esc(ghost.name)}">${esc(lastName(ghost.name))}?</div>` : `<div class="fs">${nMen} men</div>`}`;
+}
+
+/** The rail's lineup row: slot, his name (or open), salary, projection. */
+export const railRow = (slot, r, avg, ghost) => `<span class="lab">${slot}</span>${r ? `<span class="who">${logo(r.p.team)}${esc(r.p.name)} <small>${esc(r.p.oppText ?? "")}</small></span><b>${K(r.p.salary)}</b><span class="pp">${f1(r.v.proj)}</span>` : ghost ? `<span class="who g" title="A finish's pick, not locked">${logo(ghost.team)}<i>${esc(ghost.name)}</i> <small>${esc(ghost.opponent ?? "")}</small></span><b class="g">${K(ghost.salary)}</b><span class="pp g">${f1(ghost.projection)}</span>` : `<span class="who e">open</span><b class="e">${K(avg)} avg</b><span class="pp"></span>`}`;
+
+/** A finish's card: its name, total projection and money left, then who goes in which slot. */
+export const finishInner = (f, byRow) => `<div class="t"><b>${esc(f.kind)}</b><span class="num">${f1(f.total)} pts</span><small>${K(f.left)} left${f.shape ? ` · ${esc(f.shape)}` : ""}</small></div><div class="pk">${SLOTS.map((s, i) => (f.seat[i] ? `<span><b>${s}</b> ${logo(byRow(f.seat[i])?.p.team)}${esc(shortName(byRow(f.seat[i])?.p.name ?? "?"))} <small>${esc(byRow(f.seat[i])?.p.oppText ?? byRow(f.seat[i])?.p.opponent ?? "")}</small></span>` : "")).filter(Boolean).join(" · ")}</div>`;

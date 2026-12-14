@@ -1,0 +1,21 @@
+// A man's headshot address, one copy for the Cash ranks (cash-view.js) and the Constellation tab (constellation.js); moved out of cash-view.js unchanged (Adam 2:50 PM 12-11, one copy of each helper).
+// The app's cached copy through the share route; the public site the NBA's CDN itself, its ids from the file baked at publish (baked/slates/<slate>/heads.json, site-src/heads-bake.mjs; review of 4bc4d075,
+// item 3), since the browser cannot read the NBA's files. A man with no id: none (his logo shows, counted at the foot).
+
+/** deps: { slate() (the slate on show), redraw() (called when the baked ids arrive) }. Returns { headOf(near) -> (p) => address | null }. near: the cash-share answer (null before the first). */
+export function createHeads({ slate, redraw }) {
+  const site = () => Boolean(globalThis.nbadfsSitePull), siteHeads = new Map(); // slate -> { dk_id: [personId, name] } | "loading" | {} (none baked: every card a logo)
+  function bakedHeads(name) {
+    if (!site() || siteHeads.has(name)) return siteHeads.get(name) ?? null;
+    siteHeads.set(name, "loading");
+    fetch(new URL(`baked/slates/${encodeURIComponent(name)}/heads.json`, import.meta.url), { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+      .then((doc) => { siteHeads.set(name, doc?.ids && typeof doc.ids === "object" ? doc.ids : {}); if (name === slate()) redraw(); });
+    return null;
+  }
+  const headOf = (near) => (p) => {
+    if (!near) return null; // before the first answer: the logo (the CDN's address comes with the answer, cash-heads.js HEAD_URL: one copy)
+    const baked = site() ? bakedHeads(slate()) : null, id = near.heads?.[String(p.dk_id)] ?? (baked && baked !== "loading" ? baked[String(p.dk_id)]?.[0] : undefined);
+    return id == null ? null : site() ? String(near.heads_cdn ?? "").replace("{id}", id) || null : `/api/slate/${encodeURIComponent(slate())}/cash-share?head=${id}`;
+  };
+  return { headOf };
+}

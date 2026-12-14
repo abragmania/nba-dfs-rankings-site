@@ -47,7 +47,7 @@ import { createFullScreen } from "./board-fullscreen.js";
 import { topHtml, gamesHtml, headTitle as viewHeadTitle, chipsHtml } from "./board-views.js";
 import { createNoPicks, noChipHtml, combineSettled, LATE } from "./no-picks.js";
 import { createWaitParts, sendHold, waitToBuild } from "./build-progress.js";
-import { createPhone } from "./phone.js";
+import { createPhone } from "./phone.js"; import { createConstellation } from "./constellation.js"; // the Constellation tab (Adam 2:50 PM 12-11)
 import { createCashView } from "./cash-view.js"; // the Cash ranks view and the temporary what-if layer (Adam 2:02-2:17 PM 12-07): every reader below takes the board through B() and BId()
 
 const $ = (id) => document.getElementById(id);
@@ -81,7 +81,7 @@ const api = async (url, opts) => {
 const dash = (title) => `<span class="miss" title="${esc(title)}">—</span>`;
 /** A slate stamp in Eastern time; the slate's own date (from its name) settles the year TwoGun's stamps leave out. */
 const when = (s) => tipWhen(S.name)(s);
-const cash = createCashView({ S, api, toast, colourOf, when, inj: (id) => boardMarks.of(id)?.inj ?? null, news: () => boardMarks.newsState(), shown: () => shown(), slate: () => S.name, pull: () => pullOf(S.slate).key, onLayer: () => { renderRows(); renderPick(); } }), B = () => cash.layer.players(), BId = () => cash.layer.byId() ?? S.byId;
+const cash = createCashView({ S, api, toast, colourOf, when, inj: (id) => boardMarks.of(id)?.inj ?? null, news: () => boardMarks.newsState(), shown: () => shown(), slate: () => S.name, pull: () => pullOf(S.slate).key, onLayer: () => { renderRows(); renderPick(); cv.draw(); } }), B =() => cash.layer.players(), BId = () => cash.layer.byId() ?? S.byId;
 // The picks and override saves (board-saves.js); settled() lets a build wait for picks and override saves in flight, since the server reads the saved locks and the saved overrides.
 const saves = createSaves({ S, api, toast, mode: () => panel.mode(), renderRows: () => renderRows(), renderPick: () => renderPick(), renderDropNote: () => renderDropNote(), renderCarried: () => renderSources(), applyPlayers: (p) => applyPlayers(p), over: (row) => boardMarks.over(row) /* his typed minutes on their way, on a copy (instant-pins.js) */, reread: async (n) => { const s = await api(`/api/slate/${encodeURIComponent(n)}`); if (n === S.name) applyPlayers(s.players); } });
 const { savePicks, saveOverride } = saves;
@@ -121,9 +121,10 @@ const boardMarks = createBoardMarks({ api, slate: () => S.name, console: scenari
 const lineupBar = createLineupBar({ api, slate: () => S.name, players: () => S.players, slateData: () => S.slate, tips: () => { const ref = slateRefMs(S.name) ?? Date.now(); return { tip: (t) => shortTime(t, ref), tipAt: (t) => tipMs(t, ref) }; }, console: scenarioConsole, toast, tryStore, tick: true, onLabel: (l) => { S.news = l; renderTop(); }, onModel: (m) => { const f = confirmedByGame(m); if (JSON.stringify(f) !== JSON.stringify(S.fives)) { S.fives = f; if (S.slate) renderGames(); } }, applyInPage: Boolean(globalThis.nbadfsSitePull) });
 const applyFullScreen = createFullScreen({ panel, tryStore, stickyHeights: () => stickyHeights(), fixTableWidth: () => fixTableWidth() }); // Full screen button (board-fullscreen.js)
 const scenarioTab = createScenarioTab({ el: $("scenario"), api, toast });
-const logTab = createLogTab({ el: $("log"), api, teams: () => [...new Set(S.players.map((p) => p.team).filter(Boolean))], onToggle: (open) => { if (open) { card.close(); if (scenarioConsole.isOn()) setConsole(false); if (scenarioTab.isOn()) setScenario(false); } else fixTableWidth(); renderTop(); } }); // the Log tab (log-tab.js, Adam 6:05 PM 11-21)
+const logTab = createLogTab({ el: $("log"), api, teams: () => [...new Set(S.players.map((p) => p.team).filter(Boolean))], onToggle: (open) => { if (open) { card.close(); cv.close(); if (scenarioConsole.isOn()) setConsole(false); if (scenarioTab.isOn()) setScenario(false); } else fixTableWidth(); renderTop(); } }); // the Log tab (log-tab.js, Adam 6:05 PM 11-21)
+const cv = createConstellation({ el: $("constellation"), api, toast, tryStore, players: () => B(), slate: () => S.name, games: () => S.slate?.games ?? [], pull: () => (S.slate ? pullOf(S.slate).key : ""), whatif: () => cash.layer.changes(), layer: cash.layer, mark: (id) => boardMarks.of(id), colourOf, when, reloadSaved: () => panel.reloadSaved(), onToggle: (open) => { if (open) { card.close(); logTab.close(); if (scenarioConsole.isOn()) setConsole(false); if (scenarioTab.isOn()) setScenario(false); } else fixTableWidth(); renderTop(); } }); // the Constellation tab (constellation.js, Adam 2:50 PM 12-11): a cash lineup built by hand; it leaves the other tabs as the Log tab does
 function setScenario(open) {
-  if (open) { logTab.close(); if (scenarioConsole.isOn()) setConsole(false); }
+  if (open) { logTab.close(); cv.close(); if (scenarioConsole.isOn()) setConsole(false); }
   document.body.classList.toggle("scenario-on", open);
   const q = new URLSearchParams(location.search);
   if (open) q.set("view", "scenario"); else if (q.get("view") === "scenario") q.delete("view");
@@ -133,7 +134,7 @@ function setScenario(open) {
 }
 /** Shows the console or the board. The board's table holds a measured width, so it is measured again on the way back. */
 function setConsole(open) {
-  if (open) logTab.close(); document.body.classList.toggle("console-on", open);
+  if (open) { logTab.close(); cv.close(); } document.body.classList.toggle("console-on", open);
   const q = new URLSearchParams(location.search);
   if (open) q.set("view", "console"); else q.delete("view");
   history.replaceState(null, "", `?${q}`);
@@ -212,7 +213,7 @@ async function loadSlateNow(name, slates, gen) {
   history.replaceState(null, "", slateQuery(name, S.slates, scenarioConsole.isOn(), location.pathname));
   panel.setSlate(name, view);
   scenarioConsole.setSlate(name);
-  scenarioTab.setSlate(name); logTab.setSlate(name);
+  scenarioTab.setSlate(name); logTab.setSlate(name); cv.setSlate(name);
   renderAll();
   renderUpdLine();
   fixTableWidth();
@@ -286,7 +287,7 @@ function applyFresh(slate) {
   if (window.scrollX !== x || window.scrollY !== y) window.scrollTo(x, y);
   boardMarks.refresh(); // a new pull: TwoGun's flags may have moved; the lineup bar follows the console's new inputs below, so it never reads the old model
   scenarioConsole.onPull(S.name).then((ok) => { if (ok && S.slate) { S.consolePull = pullOf(S.slate).key; renderUpdLine(); } }).catch((e) => toast(`The console could not check the new pull: ${e.message}`, "err")).then(() => lineupBar.refresh()); // the console has the new pull, so its line stops asking to reopen it; his marks are sent over the new pull with no click (console.js onPull)
-  scenarioTab.refresh(); logTab.refresh();
+  scenarioTab.refresh(); logTab.refresh(); cv.refresh();
 }
 /** He has left the box: the row that waited takes its new figures, and whatever named a man it dropped follows. */
 function flushHeld() {
@@ -342,7 +343,7 @@ footNotes.onChange(() => renderSources()); installWhy(); // a tab's background l
 const renderBoxNote = () => renderSources(); // the box score line lives under Sources and pull times and in Data warnings, nothing at the top; a box-score change only redraws that list (the site, with no box freshness, shows none)
 function renderTop() {
   const s = S.slate; if (!s) return;
-  $("top").innerHTML = topHtml({ s, slates: S.slates, name: S.name, view: S.view, news: S.news, consoleOn: scenarioConsole.isOn(), scenarioOn: scenarioTab.isOn(), logOn: logTab.isOn(), panel, pullNow, theme, when });
+  $("top").innerHTML = topHtml({ s, slates: S.slates, name: S.name, view: S.view, news: S.news, consoleOn: scenarioConsole.isOn(), scenarioOn: scenarioTab.isOn(), logOn: logTab.isOn(), cvOn: cv.isOn(), panel, pullNow, theme, when });
 }
 function renderDropNote() {
   const el = $("dropnote");
@@ -519,15 +520,15 @@ $("tbody").addEventListener("click", (e) => {
 
 // ---------- events ----------
 document.addEventListener("click", (e) => {
-  const t = e.target.closest("[data-oppx],[data-sort],[data-tab],[data-game],[data-card-console],[data-dk-id],[data-out-i],[data-out-name],[data-lock],[data-excl],[data-unpick],[data-chip],[data-view],[data-theme],[data-star],[data-reset],[data-edit],[data-unmark],[data-mrestore],[data-mstep],[data-fteam],[data-shade],[data-no],[data-nox],[data-noclear],[data-noretry],[data-pview],#ovReset,#clearF,#notesBtn,#lsBtn,#csBtn,#snBtn,#lgBtn,#outTog");
+  const t = e.target.closest("[data-oppx],[data-sort],[data-tab],[data-game],[data-card-console],[data-dk-id],[data-out-i],[data-out-name],[data-lock],[data-excl],[data-unpick],[data-chip],[data-view],[data-theme],[data-star],[data-reset],[data-edit],[data-unmark],[data-mrestore],[data-mstep],[data-fteam],[data-shade],[data-no],[data-nox],[data-noclear],[data-noretry],[data-pview],#ovReset,#clearF,#notesBtn,#lsBtn,#csBtn,#snBtn,#lgBtn,#cvBtn,#outTog");
   if (!t) { const l = $("notesList"); if (l && !e.target.closest(".notes")) l.hidden = true; return; }
   const d = t.dataset;
   if (actsOnMan(d)) dropSearch(); // lock, NO, exclude, star: the search box empties (Adam 11-14)
   if (t.id === "notesBtn") { const l = $("notesList"); l.hidden = !l.hidden; }
-  else if (d.view) { card.close(); logTab.close(); if (scenarioConsole.isOn()) setConsole(false); if (scenarioTab.isOn()) setScenario(false); setView(d.view); } // a tab leaves the console, so the bar shows where you are
-  else if (t.id === "lsBtn") { logTab.close(); if (scenarioTab.isOn()) setScenario(false); setView("list"); panel.toggleLateSwap().then(fixTableWidth); }
+  else if (d.view) { card.close(); logTab.close(); cv.close(); if (scenarioConsole.isOn()) setConsole(false); if (scenarioTab.isOn()) setScenario(false); setView(d.view); } // a tab leaves the console, so the bar shows where you are
+  else if (t.id === "lsBtn") { logTab.close(); cv.close(); if (scenarioTab.isOn()) setScenario(false); setView("list"); panel.toggleLateSwap().then(fixTableWidth); }
   else if (t.id === "csBtn") { if (scenarioTab.isOn()) setScenario(false); setConsole(!scenarioConsole.isOn()); }
-  else if (t.id === "snBtn") { card.close(); setScenario(!scenarioTab.isOn()); } else if (t.id === "lgBtn") logTab.toggle(); // the Log tab (log-tab.js) leaves the console and the Scenario tab itself
+  else if (t.id === "snBtn") { card.close(); setScenario(!scenarioTab.isOn()); } else if (t.id === "lgBtn") logTab.toggle(); else if (t.id === "cvBtn") cv.toggle(); // the Log tab (log-tab.js) and the Constellation tab leave the console and the Scenario tab themselves
   else if (d.pview) { if (POOL_VIEWS.includes(d.pview) && S.poolView !== d.pview) { S.poolView = d.pview; renderRows(); } } // In / Out / All (pool-view.js)
   else if (t.id === "outTog") { S.outOpen = !S.outOpen; renderOuts(); $("outTog")?.focus({ preventScroll: true }); }
   else if (d.shade) setTheme({ light: d.shade === "light" });
@@ -593,6 +594,6 @@ loadWithRetry(async () => { // one automatic second try, then a Retry button (lo
     const query = new URLSearchParams(location.search), want = query.get("slate"), openConsole = query.get("view") === "console";
     await loadSlate(pickSlate(S.slates, want));
     if (openConsole) setConsole(true);
-    else if (query.get("view") === "scenario") setScenario(true); else if (query.get("view") === "log") logTab.toggle(true);
+    else if (query.get("view") === "scenario") setScenario(true); else if (query.get("view") === "log") logTab.toggle(true); else if (query.get("view") === "constellation") cv.toggle(true);
     setInterval(() => checkAll(), CHECK_MS);
 }, { box: document.querySelector(".work"), firstLoad: () => !S.slate });

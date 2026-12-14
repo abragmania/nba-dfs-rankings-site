@@ -1,0 +1,226 @@
+/* The Constellation tab (constellation.js; direction D, Adam 2:50 PM 12-11, reworked 3:15 PM: the constellation is always the screen). G71: every size is rem off the root, which grows with the width (board.css);
+   the 1920 page is the design. Every colour is a theme variable or mixed from one, so Dark, Navy and Light all read (R9). Motion is short, on transform, opacity and position only; prefers-reduced-motion turns all of it off. */
+body.cv-on .games,body.cv-on main.work,body.cv-on #dropnote,body.cv-on #lineups,body.cv-on #console,body.cv-on #scenario,body.cv-on #log,body.cv-on #updline{display:none}
+body.cv-on #card[hidden]{display:none} /* on a phone the closed player card was drawn full-screen over this tab (a shut card is hidden: found in the 12-11 phone render) */
+#constellation{margin:0.75rem 0 0}
+#constellation .cv{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 27.5rem;gap:1rem;height:max(42rem,calc(100vh - 13.2rem))}
+#constellation .cv-main{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0}
+#constellation .cv-bar{display:flex;align-items:center;gap:1rem;padding:0 0.25rem 0.4rem;min-height:1.7rem}
+#constellation .cv-bar h1{margin:0;font-size:1.05rem;letter-spacing:0.06em}#constellation .cv-bar h1 span{color:var(--am)}
+#constellation .cv-sub{color:var(--dim);font-size:0.7rem}
+#constellation .cv-fbar{display:flex;align-items:center;gap:0.9rem;flex:1}#constellation .cv-fbar[hidden],#constellation .cv-sub[hidden]{display:none}
+#constellation .cv-fbar .big{font-size:1.5rem;font-weight:800;color:var(--am);line-height:1}#constellation .cv-fbar .fsub{font-size:0.72rem;color:var(--mu);flex:1}
+#constellation h2{margin:0;font-size:0.7rem;letter-spacing:0.14em;color:var(--mu);font-weight:700;text-transform:uppercase}
+#constellation .cv-stage{position:relative;flex:1;min-height:0;border:1px solid var(--ln);border-radius:0.8rem;background:radial-gradient(ellipse at 28% 22%,color-mix(in srgb,var(--bl) 10%,transparent) 0,transparent 55%),radial-gradient(ellipse at 80% 85%,color-mix(in srgb,var(--am) 10%,transparent) 0,transparent 50%),var(--p)}
+#constellation .cv-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transition:opacity 0.4s}
+#constellation .cv-stage.focus .cv-lines{opacity:0.12}
+#constellation .cv-lines line{vector-effect:non-scaling-stroke;fill:none}
+#constellation .cv-lines .base{stroke:var(--ln);stroke-width:1.5;stroke-dasharray:3 6}
+#constellation .cv-lines .ghost{stroke:var(--am);stroke-width:2;stroke-dasharray:8 7;opacity:0;transition:opacity 0.35s}
+#constellation .cv-lines .ghost.on{opacity:0.75}
+#constellation .cv-lines .solid{stroke:var(--am);stroke-width:3;stroke-dasharray:4000;stroke-dashoffset:4000;transition:stroke-dashoffset 0.6s ease;filter:drop-shadow(0 0 5px var(--am))}
+#constellation .cv-lines .solid.on{stroke-dashoffset:0}
+/* a star: the view zooms onto it (it moves to the middle and the others dim) */
+#constellation .cv-sys{position:absolute;width:0;height:0;left:var(--x);top:var(--y);z-index:3;transition:left 0.55s cubic-bezier(.3,.7,.2,1),top 0.55s cubic-bezier(.3,.7,.2,1),opacity 0.4s}
+#constellation .cv-sys.foc{left:50%;top:50%;z-index:6}
+#constellation .cv-stage.focus .cv-sys:not(.foc){opacity:0.12;pointer-events:none}
+#constellation .cv-star{position:absolute;left:-3.1rem;top:-3.1rem;width:6.2rem;height:6.2rem;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:var(--p);border:2px dashed var(--dim);z-index:3;gap:0.05rem;cursor:pointer;transition:border-color 0.2s,box-shadow 0.35s,background 0.35s,transform 0.5s cubic-bezier(.3,.7,.2,1)}
+#constellation .cv-sys.foc .cv-star{transform:scale(1.25);border-color:var(--am);border-style:solid}
+#constellation .cv-star:hover,#constellation .cv-star:focus-visible{border-color:var(--am);outline:0}
+#constellation .cv-star.full{border:2px solid var(--am);background:radial-gradient(circle,color-mix(in srgb,var(--am) 28%,var(--p)),var(--p));box-shadow:0 0 1.6rem color-mix(in srgb,var(--am) 55%,transparent),0 0 0.4rem var(--am) inset;animation:cvglow 3.2s ease-in-out infinite}
+#constellation .cv-star .lab{font-size:0.7rem;font-weight:800;letter-spacing:0.1em;color:var(--am)}
+#constellation .cv-star .fn{font-size:0.76rem;font-weight:700;max-width:5.6rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#constellation .cv-star .fs{font-size:0.64rem;color:var(--mu)}#constellation .cv-star .fs b{color:var(--am)}
+#constellation .cv-star .gh{font-size:0.62rem;color:var(--am);border-top:1px dashed color-mix(in srgb,var(--am) 40%,transparent);margin-top:0.1rem;padding-top:0.1rem;max-width:5.4rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#constellation .cv-star.pulse{animation:cvpulse 0.7s ease-out}
+#constellation .cv-sa{position:absolute;top:-0.9rem;left:50%;margin-left:-1.05rem}
+#constellation .cv-sa .cc-face{width:2.1rem;height:2.1rem;border:2px solid var(--am)}#constellation .cv-sa .cc-face .logo{width:1.1rem;height:1.1rem}
+#constellation .cv-star.full .lab{margin-top:0.95rem}
+@keyframes cvglow{50%{box-shadow:0 0 2.2rem color-mix(in srgb,var(--am) 70%,transparent),0 0 0.4rem var(--am) inset}}
+@keyframes cvpulse{0%{transform:scale(1)}35%{transform:scale(1.18);box-shadow:0 0 3rem var(--am)}100%{transform:scale(1)}}
+/* planets: the previews around an unfocused star, the fan around the focused one, and Top plays; they drift gently and pause on hover */
+#constellation .cv-orbit,#constellation .cv-fan{position:absolute;left:0;top:0;width:0;height:0}
+#constellation .cv-pl{position:absolute;width:0;height:0;cursor:pointer;z-index:4;transition:left 0.6s cubic-bezier(.2,.8,.2,1),top 0.6s cubic-bezier(.2,.8,.2,1)}
+#constellation .cv-pl:hover{z-index:20}
+#constellation .cv-pl.enter{animation:cvin 0.45s cubic-bezier(.2,.8,.2,1) both}
+#constellation .cv-pl.big.enter{animation:cvout 0.55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--k,0) * 45ms)}
+@keyframes cvin{from{opacity:0;transform:scale(0.4)}to{opacity:1;transform:none}}
+@keyframes cvout{from{opacity:0;transform:translate(calc(var(--dx,0rem) * -1),calc(var(--dy,0rem) * -1)) scale(0.3)}to{opacity:1;transform:none}}
+#constellation .cv-drift{position:absolute;left:0;top:0;animation:cvdrift 9s ease-in-out infinite;animation-delay:calc(var(--k,0) * -2.3s)}
+#constellation .cv-pl:hover .cv-drift,#constellation .cv-pl:focus-within .cv-drift{animation-play-state:paused}
+@keyframes cvdrift{0%,100%{transform:translate(0,0)}25%{transform:translate(0.3rem,-0.25rem)}50%{transform:translate(0,-0.4rem)}75%{transform:translate(-0.3rem,-0.2rem)}}
+#constellation .cv-pc{position:absolute;left:calc(var(--d) / -2);top:calc(var(--d) / -2);width:var(--d);height:var(--d);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 30%,var(--c1),var(--c2));box-shadow:0 0 var(--g) var(--c2);line-height:1;transition:transform 0.15s,filter 0.5s,box-shadow 0.5s}
+#constellation .cv-pl:hover .cv-pc{transform:scale(1.12)}
+#constellation .cv-pl.lit .cv-pc{outline:2px solid var(--am);outline-offset:0.2rem}
+#constellation .cv-pl.b1 .cv-pc{filter:brightness(0.88) saturate(0.9)}#constellation .cv-pl.b2 .cv-pc{filter:brightness(0.74) saturate(0.8)}
+#constellation .cv-pc b{font-size:0.9rem;font-variant-numeric:tabular-nums;color:#1a1000;font-weight:800}#constellation .cv-pc i{font-style:normal;font-size:0.48rem;color:#3a2800;font-weight:700;letter-spacing:0.05em}
+#constellation .cv-n{position:absolute;top:-0.3rem;left:-0.3rem;width:0.95rem;height:0.95rem;border-radius:50%;background:var(--bg);color:var(--am);border:1px solid var(--am);font-size:0.55rem;display:grid;place-items:center;font-weight:800}
+#constellation .cv-pa{position:absolute;left:calc(var(--d) / 2 - 0.7rem);top:calc(var(--d) / -2 - 0.35rem)}
+#constellation .cv-pa .cc-face{width:1.4rem;height:1.4rem;border:1px solid var(--am)}#constellation .cv-pa .cc-face .logo,#constellation .cv-pa .chipx{width:0.8rem;height:0.8rem;font-size:0.4rem}
+#constellation .cv-lab{position:absolute;top:calc(var(--d) / 2 + 0.15rem);left:-2.9rem;width:5.8rem;text-align:center;font-size:0.64rem;line-height:1.28;white-space:nowrap}
+#constellation .cv-lab b{display:block;font-size:0.68rem;overflow:visible}#constellation .cv-lab>span{color:var(--am);display:block;overflow:hidden;text-overflow:ellipsis}
+/* the big planets (fan and Top plays): headshot in the circle, name and salary under it, the + that locks him */
+#constellation .cv-pl.big .cv-pc{border:2px solid var(--c1)}
+#constellation .cv-pl.big .cv-lab{top:calc(var(--d) / 2 + 0.8rem);left:-4rem;width:8rem;font-size:0.66rem;overflow:visible}#constellation .cv-pl.big .cv-lab b{font-size:0.76rem;color:var(--tx);overflow:visible;text-overflow:clip}
+#constellation .cv-pf{position:absolute;inset:0.14rem;border-radius:50%;overflow:hidden;display:block}
+#constellation .cv-fo{display:block;width:100%;height:100%;cursor:pointer}
+#constellation .cv-pf .cc-face{width:100%;height:100%;box-shadow:none;background:color-mix(in srgb,var(--c2) 55%,var(--p))}#constellation .cv-pf .cc-face .logo,#constellation .cv-pf .chipx{width:55%;height:55%;font-size:0.6rem}
+#constellation .cv-pj{position:absolute;left:50%;bottom:-0.62rem;transform:translateX(-50%);background:var(--bg);color:var(--am) !important;border:1px solid var(--am);border-radius:1rem;padding:0 0.35rem;font-size:0.72rem !important;z-index:2}
+#constellation .cv-plus{position:absolute;left:calc(var(--d) / 2 - 0.55rem);top:calc(var(--d) / -2 - 0.35rem);width:1.55rem;height:1.55rem;border-radius:50%;border:2px solid var(--am);background:var(--am);color:#1a1000;font:inherit;font-weight:900;font-size:1.1rem;line-height:1;cursor:pointer;z-index:3;display:grid;place-items:center;padding:0;transition:transform 0.15s,box-shadow 0.15s}
+#constellation .cv-plus:hover,#constellation .cv-plus:focus-visible{transform:scale(1.22);box-shadow:0 0 0.9rem var(--am);outline:0}
+#constellation .cv-plus.sm{position:static;width:1.3rem;height:1.3rem;font-size:0.95rem;flex:none}
+#constellation .cv-bolt,#constellation .cv-q{position:absolute;font-style:normal;font-size:0.6rem;font-weight:800;border-radius:50%;width:1rem;height:1rem;display:grid;place-items:center;z-index:2}
+#constellation .cv-bolt{left:-0.3rem;top:-0.3rem;background:var(--am);color:#1a1000}#constellation .cv-q{left:-0.3rem;bottom:-0.1rem;background:var(--or);color:#1a1000}
+#constellation .cv-sit{font:inherit;font-size:0.55rem;font-weight:700;color:var(--bl);background:none;border:1px dashed var(--bl);border-radius:0.6rem;padding:0 0.35rem;margin-top:0.1rem;cursor:pointer}#constellation .cv-sit:hover{background:color-mix(in srgb,var(--bl) 18%,transparent)}
+#constellation .cv-sit.big{font-size:0.7rem;padding:0.1rem 0.6rem;margin-left:auto}
+#constellation .cv-pl.off .cv-pc{background:radial-gradient(circle at 35% 30%,#6a6a72,#2a2a30);box-shadow:none;filter:grayscale(1) brightness(0.7);border-color:var(--dim)}
+#constellation .cv-pl.off .cv-plus{display:none}#constellation .cv-pl.off .cv-pf{filter:grayscale(1);opacity:0.6}
+#constellation .cv-pl.off .cv-lab b,#constellation .cv-pl.off .cv-lab>span:not(.rs){opacity:0.5;transition:opacity 0.35s}
+#constellation .cv-pl.off .cv-pj{color:var(--mu) !important;border-color:var(--dim)}
+#constellation .cv-lab .rs{display:flex;flex-direction:column;align-items:center;gap:0.1rem}
+#constellation .cv-why{white-space:nowrap;font-size:0.62rem;font-weight:800;color:var(--rd);background:color-mix(in srgb,var(--rd) 12%,var(--p));border:1px solid color-mix(in srgb,var(--rd) 45%,transparent);border-radius:0.35rem;padding:0.05rem 0.35rem;animation:cvslide 0.25s both}
+@keyframes cvslide{from{opacity:0;transform:translateX(1rem)}to{opacity:1;transform:none}}
+/* Top plays tonight: planets in the open middle */
+#constellation .cv-top{position:absolute;left:6%;right:6%;top:30%;bottom:30%;z-index:2;transition:opacity 0.35s,transform 0.35s}
+#constellation .cv-top.gone{opacity:0;transform:scale(0.96);pointer-events:none}
+#constellation .cv-toph{position:absolute;left:50%;top:0;transform:translateX(-50%);white-space:nowrap;display:flex;align-items:center;gap:0.8rem}#constellation .cv-topn{color:var(--dim);font-size:0.62rem}
+#constellation .cv-topg{position:absolute;left:50%;top:50%;width:0;height:0}
+#constellation .cv-pl.lock .cv-pc{border-color:var(--gr)}
+/* tiers (Adam 3:37 PM 12-11): Core large with gold rings and a CORE label, Strong medium, Fallback small and dim in the outer ring (collapsed until asked for) */
+#constellation .cv-rings{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}
+#constellation .cv-ring{position:absolute;border:1px dotted color-mix(in srgb,var(--am) 30%,transparent);border-radius:50%;animation:cvfade 0.5s both}
+#constellation .cv-ring.t1{border-color:color-mix(in srgb,var(--am) 55%,transparent)}#constellation .cv-ring.t3{border-color:color-mix(in srgb,var(--dim) 55%,transparent)}
+#constellation .cv-ring span{position:absolute;left:50%;top:0;transform:translate(-50%,-50%);font-size:0.55rem;letter-spacing:0.16em;color:var(--am);background:var(--p);padding:0 0.45rem;white-space:nowrap}#constellation .cv-ring.t3 span{color:var(--dim)}
+@keyframes cvfade{from{opacity:0}to{opacity:1}}
+#constellation .cv-tier{position:absolute;left:0;top:calc(var(--d) / -2 - 1.2rem);transform:translateX(-50%);font-style:normal;font-size:0.55rem;font-weight:800;letter-spacing:0.12em;border-radius:1rem;padding:0 0.45rem;white-space:nowrap}
+#constellation .cv-tier.c{background:var(--am);color:#1a1000}#constellation .cv-tier.s{border:1px solid var(--am);color:var(--am);background:var(--p)}
+#constellation .cv-pl.t1 .cv-pc{border:3px solid #ffd54a;box-shadow:0 0 1.6rem color-mix(in srgb,var(--am) 80%,transparent),0 0 0.5rem #ffd54a inset}
+#constellation .cv-pl.t3 .cv-pc{opacity:0.78}#constellation .cv-pl.t3 .cv-lab b{font-size:0.64rem;color:var(--mu)}
+#constellation .cv-pl.t1.off .cv-pc{border-color:var(--dim);box-shadow:none}
+#constellation .cv-tlab{position:absolute;left:1%;transform:translateX(-100%);text-align:right;font-size:0.58rem;letter-spacing:0.16em;color:var(--am);writing-mode:horizontal-tb;white-space:nowrap}
+#constellation .cv-tlab.c{top:calc(50% - 4.2rem)}#constellation .cv-tlab.s{top:calc(50% + 2.6rem);color:var(--mu)}#constellation .cv-top.nostrong .cv-tlab.s{display:none}
+#constellation .cv-tp{font-size:0.62rem;font-weight:800;letter-spacing:0.06em;border-radius:1rem;padding:0.05rem 0.5rem;border:1px solid var(--ln);color:var(--mu)}
+#constellation .cv-tp.t1{background:var(--am);color:#1a1000;border-color:var(--am)}#constellation .cv-tp.t2{color:var(--am);border-color:var(--am)}
+#constellation .cv-lk{font-size:0.5rem;font-weight:800;letter-spacing:0.06em;color:var(--gr);border:1px solid var(--gr);border-radius:0.5rem;padding:0 0.25rem;background:var(--p)}
+#constellation .cv-btn{font:inherit;font-size:0.75rem;font-weight:700;color:var(--tx);background:var(--p2);border:1px solid var(--ln);border-radius:0.4rem;padding:0.3rem 0.8rem;cursor:pointer;transition:border-color 0.15s,opacity 0.2s}
+#constellation .cv-btn:hover:not(:disabled){border-color:var(--am)}#constellation .cv-btn:disabled{opacity:0.4;cursor:default}
+#constellation .cv-btn.sm{font-size:0.68rem;padding:0.15rem 0.55rem;font-weight:600}#constellation .cv-btn.go:not(:disabled){background:var(--am);color:#1a1000;border-color:var(--am)}
+#constellation .cv-seg{display:inline-flex;border:1px solid var(--ln);border-radius:0.4rem;overflow:hidden}#constellation .cv-seg button{font:inherit;font-size:0.68rem;font-weight:700;color:var(--mu);background:var(--p2);border:0;padding:0.15rem 0.6rem;cursor:pointer}#constellation .cv-seg button.on{background:var(--am);color:#1a1000}
+/* the floating detail card, beside a hovered planet */
+#constellation .cv-detail{position:absolute;width:20rem;z-index:40;background:var(--p);border:1px solid color-mix(in srgb,var(--am) 55%,var(--ln));border-radius:0.8rem;padding:0.7rem 0.85rem;box-shadow:0 1rem 2.4rem #000a;display:flex;flex-direction:column;gap:0.35rem;font-size:0.7rem;opacity:0;visibility:hidden;pointer-events:none;transform:translateY(0.3rem) scale(0.97);transition:opacity 0.15s,transform 0.15s,visibility 0s 0.15s}
+#constellation .cv-detail.show{opacity:1;visibility:visible;pointer-events:auto;transform:none;transition:opacity 0.15s,transform 0.15s}
+#constellation .cv-detail .dh{display:flex;align-items:center;gap:0.6rem}#constellation .cv-detail .dh .cc-face{width:2.8rem;height:2.8rem}
+#constellation .cv-detail .dn{flex:1;min-width:0;display:flex;flex-direction:column}#constellation .cv-detail .dn b{font-size:1.05rem}#constellation .cv-detail small{color:var(--mu);font-size:0.66rem}
+#constellation .cv-detail .dp{text-align:right}#constellation .cv-detail .dp b{font-size:1.5rem;display:block;line-height:1}
+#constellation .cv-detail .dg{display:flex;align-items:center;gap:0.35rem;flex-wrap:wrap;color:var(--mu)}#constellation .cv-detail .dg b{color:var(--tx)}
+#constellation .cv-opp{display:inline-flex;align-items:center;gap:0.25rem;background:var(--p2);border:1px solid var(--ln);border-radius:1rem;padding:0.05rem 0.5rem 0.05rem 0.25rem}#constellation .cv-opp .logo{width:1.15rem;height:1.15rem}#constellation .cv-opp b{font-size:0.78rem}
+#constellation .dm{display:flex;align-items:center;gap:0.6rem}
+#constellation .cv-meter{display:inline-flex;align-items:center;gap:0.45rem}#constellation .cv-meter.none{color:var(--dim);font-size:0.66rem}
+#constellation .cv-meter .bar{position:relative;display:inline-block;width:7.5rem;height:0.5rem;border-radius:1rem;background:linear-gradient(90deg,var(--rd),#8a8a93 50%,var(--gr))}
+#constellation .cv-meter .bar i{position:absolute;top:-0.22rem;width:0.95rem;height:0.95rem;margin-left:-0.475rem;border-radius:50%;background:var(--tx);border:2px solid var(--bg);transition:left 0.5s cubic-bezier(.2,.8,.2,1)}
+#constellation .cv-meter b{font-size:0.72rem;font-weight:800;padding:0.05rem 0.45rem;border-radius:1rem;white-space:nowrap}
+#constellation .cv-pace{font-size:0.7rem;font-weight:800;color:var(--mu)}#constellation .cv-pace.up{color:var(--gr)}#constellation .cv-pace.dn{color:var(--rd)}
+#constellation .cv-detail .oxc{gap:0.2rem}#constellation .cv-detail .oxk{font-size:0.66rem;padding:0.1rem 0.35rem}
+#constellation .cv-detail .dr{display:flex;gap:0.9rem;align-items:baseline;flex-wrap:wrap;font-size:0.7rem;color:var(--mu)}#constellation .cv-detail .dr b{color:var(--tx);font-size:0.95rem}#constellation .cv-detail .dr .dim{color:var(--dim);font-size:0.62rem}
+#constellation .cv-detail .dc{display:flex;align-items:center;gap:0.3rem;flex-wrap:wrap}#constellation .cv-detail .schip{margin-left:0;height:1rem;font-size:0.62rem;padding:0 0.45rem}
+#constellation .cv-tg{font-size:0.7rem;color:var(--am);background:color-mix(in srgb,var(--am) 9%,transparent);border-radius:0.25rem;padding:0.1rem 0.4rem;align-self:flex-start;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* the team strip: circles in tier colours */
+#constellation .ts{border-top:1px solid var(--ln);padding-top:0.4rem;display:flex;flex-direction:column;gap:0.3rem}
+#constellation .tsh{display:flex;align-items:center;gap:0.35rem;font-size:0.72rem;color:var(--mu)}#constellation .tsh .logo{width:1.2rem;height:1.2rem}#constellation .tsh b{color:var(--tx)}
+#constellation .tsr{display:flex;flex-wrap:wrap;gap:0.45rem;align-items:center}#constellation .tsl{font-size:0.58rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--dim);width:2rem}
+#constellation .tsm{display:inline-flex;flex-direction:column;align-items:center;width:5.6rem;font-size:0.58rem;line-height:1.2;text-align:center}
+#constellation .tsm i{width:2.1rem;height:2.1rem;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:0.7rem;border:2px solid var(--dim);background:var(--p2)}
+#constellation .tsm.t1 i{border-color:var(--rd);background:color-mix(in srgb,var(--rd) 22%,var(--p2));color:var(--rd)}#constellation .tsm.t2 i{border-color:var(--or);background:color-mix(in srgb,var(--or) 20%,var(--p2));color:var(--or)}
+#constellation .tsm.qd i{border-style:dotted}#constellation .tsm.sit i{border-style:dashed;border-color:var(--bl);color:var(--bl)}
+#constellation .tsm small{color:var(--tx);font-size:0.62rem;font-weight:700}#constellation .tsm em{font-style:normal;color:var(--mu);white-space:nowrap}
+#constellation .tsm.back .cc-face{width:2.1rem;height:2.1rem;box-shadow:0 0 0 2px var(--gr)}#constellation .tsm.back em{color:var(--gr)}
+#constellation .tsf{position:relative;display:inline-block}#constellation .tsf .cc-face{width:2rem;height:2rem}#constellation .tsf .cc-face .logo{width:1rem;height:1rem}
+#constellation .tsf u{position:absolute;right:-0.1rem;bottom:-0.05rem;width:0.6rem;height:0.6rem;border-radius:50%;background:var(--or);border:1px solid var(--bg)}#constellation .tsf.confirmed u{background:var(--gr)}
+#constellation .tsn,#constellation .tsmin{font-size:0.62rem;color:var(--dim)}
+/* the rail */
+#constellation .cv-rail{display:flex;flex-direction:column;gap:0.55rem;min-height:0;overflow:auto;padding-right:0.15rem}
+#constellation .cv-rh{display:flex;align-items:center;justify-content:space-between}
+#constellation .cv-ll{background:var(--p);border:1px solid var(--ln);border-radius:0.7rem;padding:0.4rem 0.5rem;display:grid;gap:0.2rem}
+#constellation .cv-lr{display:grid;grid-template-columns:3rem minmax(0,1fr) auto 3rem;gap:0.5rem;align-items:baseline;padding:0.22rem 0.5rem;font-size:0.8rem;border-radius:0.35rem;cursor:pointer;border:1px dashed var(--ln);transition:border-color 0.2s,background 0.3s}
+#constellation .cv-lr.f{border:1px solid var(--dim);background:color-mix(in srgb,var(--am) 7%,transparent)}#constellation .cv-lr:hover{border-color:var(--am)}
+#constellation .cv-lr .lab{font-size:0.68rem;font-weight:800;letter-spacing:0.1em;color:var(--am)}#constellation .cv-lr .who{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#constellation .cv-lr .who.e{color:var(--dim)}#constellation .cv-lr .who.g i{font-style:italic;color:var(--dim)}#constellation .cv-lr b.g,#constellation .cv-lr .pp.g{color:var(--dim);font-style:italic;font-weight:500}#constellation .cv-lr b.e{color:var(--dim);font-weight:500}
+#constellation .cv-lr b{color:var(--am);font-variant-numeric:tabular-nums;font-weight:700}#constellation .cv-lr .pp{text-align:right;font-variant-numeric:tabular-nums}
+#constellation .cv-wi{display:flex;flex-wrap:wrap;gap:0.4rem;align-items:center;background:color-mix(in srgb,var(--bl) 12%,var(--p));border:1px solid var(--bl);border-radius:0.6rem;padding:0.35rem 0.6rem;font-size:0.72rem}#constellation .cv-wi[hidden]{display:none}
+#constellation .cv-wi small{color:var(--mu);font-size:0.6rem}#constellation .cv-wic{display:inline-flex;align-items:center;gap:0.3rem;background:var(--p2);border:1px solid var(--bl);border-radius:1rem;padding:0 0.2rem 0 0.55rem;animation:cvslide 0.25s both}
+#constellation .cv-wic button{font:inherit;width:1.2rem;height:1.2rem;border-radius:50%;border:0;background:none;color:var(--tx);cursor:pointer;font-size:0.9rem;line-height:1}#constellation .cv-wic button:hover{background:var(--bl);color:#fff}
+#constellation .cv-sum{display:flex;flex-wrap:nowrap;white-space:nowrap;gap:0.8rem;align-items:baseline;padding:0.15rem 0.2rem}#constellation .cv-sum div{font-size:0.66rem;color:var(--mu)}
+#constellation .cv-sum b{font-size:1.1rem;color:var(--tx);margin-right:0.2rem;font-variant-numeric:tabular-nums}#constellation .cv-sum b.bad{color:var(--rd)}#constellation .cv-sum div:first-child b{color:var(--am)}
+#constellation .cv-shape{font-size:0.72rem;color:var(--mu);min-height:0.9rem;padding:0 0.25rem}
+#constellation .cv-sg,#constellation .cv-hov{background:var(--p2);border:1px solid var(--ln);border-radius:0.6rem;padding:0.5rem 0.7rem;font-size:0.76rem;line-height:1.35;transition:border-color 0.2s,box-shadow 0.25s}
+#constellation .cv-sg{cursor:pointer}#constellation .cv-sg:hover{border-color:var(--dim)}#constellation .cv-sg.on{border-color:var(--am);box-shadow:0 0 1rem color-mix(in srgb,var(--am) 25%,transparent)}
+#constellation .cv-sg.enter{animation:cvslide 0.4s cubic-bezier(.2,.8,.2,1) both}
+#constellation .cv-sg .t,#constellation .cv-hov .t{display:flex;gap:0.5rem;align-items:baseline;margin-bottom:0.2rem}#constellation .cv-sg .t b,#constellation .cv-hov .t b{font-size:0.82rem}
+#constellation .num{color:var(--am);font-weight:700;font-variant-numeric:tabular-nums}#constellation .cv-sg small,#constellation .cv-hov small{color:var(--mu);font-size:0.66rem}#constellation .cv-sg .pk span b{color:var(--am);font-weight:700}
+#constellation .cv-fin{display:grid;gap:0.45rem}#constellation .cv-finnote,#constellation .cv-foot{font-size:0.64rem;color:var(--dim);padding:0 0.25rem}
+#constellation .cv-acts{display:flex;gap:0.5rem}#constellation .cv-acts .cv-btn{flex:1}
+/* the list (secondary): a sortable table in a sheet over the stage */
+#constellation .cv-panel{position:absolute;left:0;top:0;bottom:0;right:28.5rem;z-index:30;visibility:hidden;opacity:0;transition:opacity 0.18s,visibility 0s 0.18s}
+#constellation .cv-panel.open{visibility:visible;opacity:1;transition:opacity 0.18s}
+#constellation .cv-scrim{position:absolute;inset:0;background:color-mix(in srgb,var(--bg) 70%,transparent);border-radius:0.8rem}
+#constellation .cv-pbox{position:absolute;inset:2.3rem 0.4rem 0.4rem;display:flex;flex-direction:column;gap:0.6rem;background:var(--p);border:1px solid color-mix(in srgb,var(--am) 45%,var(--ln));border-radius:1rem;box-shadow:0 0 3rem color-mix(in srgb,var(--am) 18%,transparent),0 1rem 3rem #0009;padding:0.8rem 1rem;transform:scale(0.96);transition:transform 0.22s cubic-bezier(.2,.8,.2,1)}
+#constellation .cv-panel.open .cv-pbox{transform:none}
+#constellation .ph{display:flex;align-items:center;gap:0.8rem;flex-wrap:wrap}#constellation .ph .big{font-size:2rem;font-weight:800;color:var(--am);line-height:1}
+#constellation .ph .sub{font-size:0.78rem;color:var(--mu)}#constellation .ph .sub b{color:var(--tx)}#constellation .ph .sp{flex:1}
+#constellation .cv-sortsel{font-size:0.68rem;color:var(--mu);display:flex;align-items:center;gap:0.3rem}#constellation .cv-sortsel select{font:inherit;font-size:0.72rem;background:var(--p2);color:var(--tx);border:1px solid var(--ln);border-radius:0.3rem;padding:0.1rem 0.3rem}
+#constellation .cv-colsw{position:relative}#constellation .cv-colsw[hidden],#constellation .cv-pbox [hidden]{display:none}
+#constellation .cv-colpop{width:15rem;max-height:24rem;overflow:auto;z-index:40}#constellation .cv-collist{list-style:none;margin:0;padding:0}#constellation .cv-collist .colrow{justify-content:space-between}
+#constellation .cv-collist button{font:inherit;font-size:0.6rem;background:none;border:1px solid var(--ln);color:var(--mu);border-radius:0.2rem;margin-left:0.15rem;cursor:pointer}#constellation .cv-collist button:disabled{opacity:0.3}
+#constellation .cv-reset{font:inherit;font-size:0.68rem;margin-top:0.3rem;background:none;border:0;color:var(--mu);cursor:pointer;text-decoration:underline}
+#constellation .cv-pfoot{font-size:0.64rem;color:var(--dim)}
+#constellation .cv-pbox .lv{flex:1;min-height:0;overflow:auto}
+#constellation .lv table{border-collapse:collapse;width:auto;font-size:0.76rem;white-space:nowrap}
+#constellation .lv th{position:sticky;top:0;z-index:2;background:var(--p);text-align:right;font-size:0.62rem;letter-spacing:0.06em;text-transform:uppercase;color:var(--mu);padding:0.3rem 0.55rem;border-bottom:1px solid var(--ln)}
+#constellation .lv th:first-child,#constellation .lv th:nth-child(n+9){text-align:left}#constellation .lv th.s{cursor:pointer}#constellation .lv th.s:hover,#constellation .lv th.on{color:var(--am)}#constellation .lv th i{font-style:normal;font-size:0.5rem;margin-left:0.2rem}
+#constellation .lv td{padding:0.32rem 0.55rem;border-bottom:1px solid color-mix(in srgb,var(--ln) 60%,transparent);transition:opacity 0.35s,filter 0.35s}
+#constellation .lv td.n{text-align:right;font-variant-numeric:tabular-nums}#constellation .lv td.n.b{font-weight:800}#constellation .lv td.n.a{color:var(--am);font-weight:700}#constellation .lv td.dim{color:var(--dim)}
+#constellation .lv td.c-name{display:flex;align-items:center;gap:0.4rem;min-width:12rem;max-width:18rem}#constellation .lv td.c-name .nm{max-width:12rem;overflow:hidden;text-overflow:ellipsis}#constellation .lv td.c-name .nm{font-weight:700;cursor:pointer}#constellation .lv td.c-name small{color:var(--mu);font-size:0.62rem}
+#constellation .cv-tf .cc-face{width:2rem;height:2rem}#constellation .cv-tf .cc-face .logo{width:1rem;height:1rem}#constellation .cv-tf.sm .cc-face{width:1.5rem;height:1.5rem}
+#constellation .lv tr{cursor:pointer;transition:background 0.15s}#constellation .lv tbody tr:hover:not(.off){background:color-mix(in srgb,var(--am) 10%,transparent)}
+#constellation .lv tr.off td>*:not(.rs){opacity:0.38;filter:grayscale(1)}#constellation .lv tr.off td:not(.c-name){opacity:0.38;filter:grayscale(1)}#constellation .lv tr.off{cursor:not-allowed}#constellation .lv tr.off .cv-plus{display:none}
+#constellation .lv td.tg{color:var(--am);font-size:0.68rem}#constellation .lv td.df{min-width:13rem}
+#constellation .lv .cv-why{font-size:0.62rem;margin-left:0.3rem}
+#constellation .cv-fly{border-radius:50%;box-shadow:0 0.6rem 1.6rem #000a}
+/* iPad and phone: the constellation becomes the list of the 8 slots, the list a full-screen sheet; planets are not drawn (Adam 2:50 PM 12-11) */
+@media (max-width:1100px){
+  #constellation .cv{display:flex;flex-direction:column;height:auto}
+  #constellation .cv-main{display:none}
+  #constellation .cv-rail{order:-1;overflow:visible}
+  #constellation .cv-panel{position:fixed;inset:0;right:0;z-index:200}#constellation .cv-scrim{border-radius:0}
+  #constellation .cv-pbox{inset:0;border-radius:0;border:0;padding:0.6rem 0.7rem;transform:translateY(2rem)}#constellation .cv-panel.open .cv-pbox{transform:none}
+  #constellation .ph .big{font-size:1.6rem}#constellation .ph .sub{flex-basis:100%;order:3}#constellation .ph .cv-seg{display:none}#constellation .ph .sp{display:none}
+  #constellation .cv-lr{grid-template-columns:2.6rem minmax(0,1fr) auto 2.6rem}
+  #constellation .cv-lr{padding:0.5rem 0.5rem;font-size:0.9rem}#constellation .cv-sum{flex-wrap:wrap;gap:0.5rem 1rem}
+  #constellation .cv-colpop{position:fixed;left:0.5rem;right:0.5rem;top:4rem;width:auto}
+}
+@media (prefers-reduced-motion:reduce){#constellation *,#constellation *::before,#constellation *::after{animation:none !important;transition:none !important}}
+
+/* visual QA 12-11 */
+#constellation .cv-ln{display:flex;align-items:center;justify-content:center;gap:0.25rem;white-space:nowrap}#constellation .cv-ln .logo{width:0.95rem;height:0.95rem;flex:none}#constellation .cv-ln b{display:inline}
+#constellation .tsm em{display:block}#constellation .tsm em.g{color:var(--dim)}#constellation .tsr{gap:0.6rem 0.5rem}
+#constellation .cv-bolt{width:1.3rem;height:1.3rem;font-size:0.85rem;left:-0.5rem;top:-0.5rem;box-shadow:0 0 0.6rem var(--am);border:1px solid #1a1000}
+#constellation .cv-star .lab .logo{width:0.85rem;height:0.85rem;vertical-align:-0.15rem;margin-right:0.25rem}
+#constellation .cv-star .fn.long{font-size:0.62rem;letter-spacing:-0.01em}#constellation .cv-star.full{padding-bottom:0.45rem}#constellation .cv-star.full .fs{margin-top:0.1rem}
+#constellation .cv-lr .who .logo{width:0.95rem;height:0.95rem;vertical-align:-0.15rem;margin-right:0.3rem}#constellation .cv-lr .who small,#constellation .cv-sg .pk small{color:var(--mu);font-size:0.62rem}
+#constellation .cv-sg .pk .logo{width:0.85rem;height:0.85rem;vertical-align:-0.12rem;margin:0 0.15rem 0 0.1rem}
+#constellation .cv-sg .t{flex-wrap:nowrap;white-space:nowrap;min-width:0}#constellation .cv-sg .t small{overflow:hidden;text-overflow:ellipsis;min-width:0}
+#constellation .lv td.c-name .logo{width:1.1rem;height:1.1rem;flex:none}
+@media (max-width:1100px){
+  #constellation .lv thead{display:none}
+  #constellation .lv table,#constellation .lv tbody{display:block}
+  #constellation .lv tr{display:grid;grid-template-columns:repeat(4,auto) 1fr;gap:0.2rem 1.1rem;padding:0.6rem 0.2rem;border-bottom:1px solid color-mix(in srgb,var(--ln) 60%,transparent)}
+  #constellation .lv td{display:none;padding:0;border:0}
+  #constellation .lv td[data-c="name"]{display:flex;grid-column:1 / -1;min-width:0;max-width:none}
+  #constellation .lv td[data-c="tier"],#constellation .lv td[data-c="sal"],#constellation .lv td[data-c="proj"],#constellation .lv td[data-c="cash"]{display:block;text-align:left;font-size:0.8rem}
+  #constellation .lv td[data-c="tier"]{grid-column:1}
+  #constellation .cv-plus.sm{width:2.7rem;height:2.7rem;font-size:1.5rem}#constellation .cv-lr .who small{display:none}
+  #constellation .lv td.c-name .nm{max-width:none;font-size:0.95rem}
+}
+
+#constellation .logo{display:inline-block}
+#constellation .cv-star.full{padding:0 0.3rem 0.75rem}#constellation .cv-star.full .fn{font-size:0.7rem}#constellation .cv-star.full .fs{font-size:0.6rem}#constellation .cv-sa{top:-1rem}
+#constellation .cv-star .lab{display:flex;align-items:center;justify-content:center}
