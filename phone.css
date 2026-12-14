@@ -141,6 +141,7 @@ body.phone #opt .actnote .sk{min-height:2.75rem}
 .ph-slot .ph-nm{font-size:0.875rem;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.15;overflow-wrap:anywhere;flex:1 1 auto}
 .ph-slot .ph-l1{align-items:center}
 .ph-slot .ph-tm{min-width:5.25rem}
+.ph-tm .logo{display:inline-block;vertical-align:-0.1875rem;margin-right:0.25rem} /* R39: his logo before team and matchup */
 
 /* ---------- the Players screen ---------- */
 .ph-search{display:block;width:100%;min-height:2.75rem;margin:0.5rem 0;padding:0 0.75rem;background:var(--p);border:1px solid var(--ln);font-size:1rem}

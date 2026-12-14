@@ -258,3 +258,5 @@ body.light .top .lswnav button.on{color:#fff}
 #lineups .stc.zero{border-color:var(--rd);background:color-mix(in srgb,var(--rd) 12%,transparent)}
 #lineups .stc.zero em{color:var(--rd)}
 #lineups .crow.starred{background-color:color-mix(in srgb,var(--am) 20%,transparent);box-shadow:inset 0.1875rem 0 var(--am)}
+/* R39 / R38: the exposure table's matchup note beside the name, small and dim */
+#lineups .lt-ex .ext td.ex-name .mup{font-size:0.6875rem;color:var(--mu);font-weight:500}

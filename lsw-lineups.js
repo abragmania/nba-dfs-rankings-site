@@ -3,7 +3,7 @@
 // options, and the export foot. Nothing is decided here: every click is a request to the engine through the route (ops lists, keepMen,
 // options, pickOption, reoptimize), and the cards draw what comes back.
 import { esc, money, f1, signed, outChip, ICON_LOCK, nameOpen, poolFor } from "./lsw-common.js";
-import { logo } from "./board-util.js";
+import { logo, matchupNote } from "./board-util.js";
 import { SLOTS } from "./slots.js";
 import { noChipHtml, noTagHtml, LATE } from "./no-picks.js";
 
@@ -64,7 +64,7 @@ function rowHtml(M, slot, id, { keep = null, fresh = false, outIds = [], no = nu
   if (keep && no) noBtn = fixed ? `<button class="nob${isNo ? " on" : ""}" disabled title="His game has started: he stays">NO</button>`
     : `<button class="nob${isNo ? " on" : ""}" data-lsw="lbNo" data-id="${esc(id)}" aria-pressed="${isNo}" title="${isNo ? `Clear NO: late swap may use ${esc(p.name)} again` : `NO: late swap re-fills leave ${esc(p.name)} out of every open slot (a man kept here stays)`}">NO</button>`;
   const cls = ["lbr", fixed ? "stl" : "", fresh ? "new" : "", out ? "outr" : "", isNo ? "isno" : ""].filter(Boolean).join(" ");
-  return `<div class="${cls}"><span class="ls">${slot}</span><span class="ln">${p.team ? logo(p.team, "xs") : ""}${nameOpen(p.name, p.dk_id, "span", "mn")}${noTagHtml(isNo, true)}${lock}${noBtn}${out ? '<i class="outchip">OUT</i>' : outChip(p)}</span><span class="la">${money(p.salary)}</span><span class="lp">${f1(p.proj)}</span></div>`;
+  return `<div class="${cls}"><span class="ls">${slot}</span><span class="ln">${p.team ? logo(p.team, "xs") : ""}${nameOpen(p.name, p.dk_id, "span", "mn")}${matchupNote(p)}${noTagHtml(isNo, true)}${lock}${noBtn}${out ? '<i class="outchip">OUT</i>' : outChip(p)}</span><span class="la">${money(p.salary)}</span><span class="lp">${f1(p.proj)}</span></div>`;
 }
 
 /** A re-fill answer's late swap NO summary (screen-ops.js lateNoState) in one banner line: "Late swap NO: left out A, B; ignored D (no

@@ -70,6 +70,15 @@ export function logo(team, cls = "") {
   return `<img class="logo ${cls}" src="logos/${esc(team)}.svg" alt="${esc(team)}">`;
 }
 
+/** His matchup words, "vs MIA" / "@ BOS" (R39): the board's own oppText, else worked out from a "AWAY@HOME" game stamp and his team (the Lineups tab's men carry only the stamp); null when neither says. */
+export function matchupOf(p) {
+  if (p?.oppText) return p.oppText;
+  const [away, home] = String(p?.game ?? "").split("@");
+  return !p?.team || !away || !home ? null : p.team === away ? "@ " + home : p.team === home ? "vs " + away : null;
+}
+/** The matchup as a small dim note after a name (R38, R39); "" when unknown. */
+export const matchupNote = (p) => { const t = matchupOf(p); return t ? `<small class="mup">${esc(t)}</small>` : ""; };
+
 // Every time the app shows is US Eastern, labelled "ET" (Adam's ruling, 2026-10-29). Stored stamps stay as their source
 // wrote them (TwoGun writes Central, "Thu, Oct 29, 10:22 AM CT"); the conversion happens here, at display, through the
 // time-zone database (Intl), never by adding an hour by hand, so it stays right across daylight-saving changes.
