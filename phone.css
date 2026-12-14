@@ -326,7 +326,7 @@ body.phone .card .cf-tbl small.cfk{display:block;margin:0} /* a build step's DK/
 body.phone #card .crole .crb{display:flex;align-items:center;gap:0.5rem}
 body.phone #card .crole .crr{gap:0.5rem 0.75rem}
 /* the card scrolls as one page on a phone (Adam 4:02 PM 12-10): the header and the control strip scroll away with the rest, nothing is pinned but Lock and Exclude */
-body.phone .card{overflow-y:auto;display:block}
+body.phone .card:not([hidden]){overflow-y:auto;display:block} /* :not([hidden]): without it the closed, empty card covered the whole phone view (found 12-14) */
 body.phone .card .pbody{overflow:visible}
 body.phone .card .pbot{grid-template-columns:minmax(0,1fr)}
 body.phone .card .cfd>summary{min-height:2.75rem;flex-wrap:wrap;row-gap:0}
