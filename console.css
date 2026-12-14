@@ -39,8 +39,8 @@ body.console-on .games,body.console-on main.work,body.console-on #dropnote{displ
   .note{margin:0.625rem 0 0.75rem;color:var(--mu);font-size:0.8125rem}
   .cfoot{margin:0.75rem 0 0;padding:0.5rem 0.125rem 0;border-top:1px solid var(--ln);color:var(--mu);font-size:0.78125rem;line-height:1.5} /* a failed refresh of the inputs, at the page's foot (console.js readFootHtml, G64) */
   /* the table column is exactly the table's width (--tw, the row tracks below); the side column takes the rest */
-  .wrap{--wm:4rem;--wd:4rem;--ws:2.25rem;--wo:2.75rem;--wb:10rem;--wp:13.5rem;
-    --tw:calc(2.25rem + var(--wp) + 3.75rem + var(--wm) + var(--wd) + 3.25rem + 3.5rem + 3rem + 3.25rem + 3.5rem + 3.5rem + var(--wb) + var(--ws) + 2.125rem + var(--wo) + 14 * var(--cg) + 1.5rem + 0.125rem);
+  .wrap{--wm:4rem;--wd:4rem;--ws:2.25rem;--wo:2.75rem;--wp:19rem;
+    --tw:calc(2.25rem + var(--wp) + 3.75rem + var(--wm) + var(--wd) + 3.25rem + 3.5rem + 3rem + 3.25rem + 3.5rem + 3.5rem + var(--ws) + 2.125rem + var(--wo) + 13 * var(--cg) + 1.5rem + 0.125rem);
     display:grid;grid-template-columns:var(--tw) minmax(22.5rem,1fr);gap:1rem;align-items:start}
   .wrap.mk-m{--wm:8rem}.wrap.mk-d{--wd:8rem}.wrap.mk-r{--ws:6.5rem}.wrap.mk-o{--wo:5.75rem} /* a column widens for its undo chips only on a team that has one */
   .box{background:var(--p);border:1px solid var(--ln);border-radius:0.25rem;margin-bottom:0.875rem;min-width:0}
@@ -48,9 +48,9 @@ body.console-on .games,body.console-on main.work,body.console-on #dropnote{displ
   .box h2 small{font-size:0.7813rem;font-weight:500;color:var(--mu)}
   .none{padding:0.625rem 0.75rem;color:var(--mu);font-size:0.875rem}
   /* a man's row: one column template for the header and every row */
-  /* Adam 2:02 PM 11-17: Pos/# | Player | Min | DK/min | Proj | TG Min | TG Proj | Basis | S | Out; each track fits its content (the Basis its longest words and one chip), no empty band */
+  /* Adam 2:02 PM 11-17: Pos/# | Player | Min | DK/min | Proj | TG Min | TG Proj | S | Out; each track fits its content, no empty band (Basis column removed, Adam 3:51 PM 12-14: its Out note and flags are chips by the name) */
   /* TG Min sits right after his Min (Adam 3:47 PM 12-14) */
-  .hd,.row{display:grid;grid-template-columns:2.25rem var(--wp) 3.75rem var(--wm) 3.25rem var(--wd) 3.25rem 3.5rem 3rem 3.5rem 3.5rem var(--wb) var(--ws) 2.125rem var(--wo);column-gap:var(--cg);align-items:center;padding:0 0.75rem}
+  .hd,.row{display:grid;grid-template-columns:2.25rem var(--wp) 3.75rem var(--wm) 3.25rem var(--wd) 3.25rem 3.5rem 3rem 3.5rem 3.5rem var(--ws) 2.125rem var(--wo);column-gap:var(--cg);align-items:center;padding:0 0.75rem}
   .hd{min-height:2.375rem;padding-top:0.125rem;padding-bottom:0.125rem;line-height:1.15;font-size:0.75rem;font-weight:600;color:var(--mu);border-bottom:1px solid var(--ln)}
   .hd .r,.row .r{text-align:right}
   .row{min-height:2.75rem;border-bottom:1px solid var(--ln2)}
@@ -76,16 +76,11 @@ body.console-on .games,body.console-on main.work,body.console-on #dropnote{displ
   /* TwoGun's own figures (Adam 2:04 PM 11-17): plain read-only text in a faint shared band, never a box; the band's shadow covers the gap between the two columns */
   .tgv{align-self:stretch;display:flex;align-items:center;justify-content:flex-end;padding:0 0.5rem;background:var(--tgt);color:var(--mu);font-size:0.875rem;font-variant-numeric:tabular-nums}
   .tgv{padding:0 0.375rem;text-align:right}
-  .hd .bh{padding-left:0.5rem}
   .hd .tgv{font-size:0.75rem;font-weight:600}
   .tgmiss{color:var(--dim)}
-  /* the Basis: short words and the key number on one line, the fill or trim small after them, then any worded flag chip; the full why is the cell's tooltip */
-  .row .why{padding-left:0.5rem;display:flex;flex-wrap:wrap;align-items:center;gap:0.125rem 0.4375rem;min-width:0;overflow:hidden;font-size:0.8438rem} /* never into the S column: the words keep their room and the chips go under them when both do not fit (the full why is on hover) */
-  .row .why .bw{min-width:0;white-space:normal;line-height:1.15;overflow-wrap:anywhere}.row .why .bd,.row .why .fc{flex:none}
-  .bw{color:var(--tx)}.bw.k-tg{color:var(--mu)}.bw.k-you{color:var(--tx)}
-  .bd{font-size:0.75rem;color:var(--mu)}
   .fc{display:inline-block;padding:0 0.375rem;border:1px solid currentColor;border-radius:0.1875rem;font-size:0.6875rem;font-weight:700;line-height:1.0625rem;white-space:nowrap}
   .fc.tgl-far{color:var(--or)}.fc.warn{color:var(--am)}.fc.lim{color:var(--rd)}
+  #console .nchip.bch{flex:none;border-color:currentColor}#console .nchip.bout{color:var(--mu)}#console .nchip.tgl-far{color:var(--or)}#console .nchip.warn{color:var(--am)}#console .nchip.lim{color:var(--rd)} /* the old Basis column's Out note and flags, now beside the name (Adam 3:51 PM 12-14) */
   .stag{display:inline-block;font-size:0.6875rem;font-weight:700;padding:0 0.3125rem;border:1px solid var(--ln);border-radius:0.1875rem;color:var(--mu);margin-right:0.375rem;white-space:nowrap}
   .stag.k-tg{color:var(--bl);border-color:color-mix(in srgb,var(--bl) 35%,transparent)}.stag.k-ch{color:var(--gr);border-color:color-mix(in srgb,var(--gr) 35%,transparent)}.stag.k-you{color:var(--pin);border-color:color-mix(in srgb,var(--pin) 40%,transparent)}
   .tgl{display:flex;align-items:center;gap:0.3125rem}
@@ -163,9 +158,9 @@ body.console-on .games,body.console-on main.work,body.console-on #dropnote{displ
   @media (max-width:899px), (pointer:coarse) and (max-width:1399px){ /* the stacked row also on a touch tablet in the phone view (Adam 7:00 PM 12-02) */
     .thead{flex-wrap:wrap}.logo.xl{width:2.75rem;height:2.75rem}.thead h1{font-size:1.25rem}
     .hd{display:none}
-    .row{grid-template-columns:1.875rem minmax(0,1fr) auto;grid-template-areas:"ps who pj" "ps m d" "ps tgm tgp" "ps why why" "ps s o";row-gap:0.375rem;padding:0.5rem 0.625rem}
-    .row>.ps{grid-area:ps;align-self:start;padding-top:0.25rem}.row>.who{grid-area:who}.row>.r{grid-area:pj}
-    .row>.nb-m{grid-area:m}.row>.nb-d{grid-area:d}.row>.tgm{grid-area:tgm;justify-content:flex-start;box-shadow:none}.row>.tgp{grid-area:tgp}.row>.why{grid-area:why;flex-wrap:wrap;white-space:normal}
+    .row{grid-template-columns:1.875rem minmax(0,1fr) auto;grid-template-areas:"ps who pj" "ps m d" "ps tgm tgp" "ps s o";row-gap:0.375rem;padding:0.5rem 0.625rem}
+    .row>.ps{grid-area:ps;align-self:start;padding-top:0.25rem}.row>.who{grid-area:who}#console .row>.who{flex-wrap:wrap;row-gap:0.125rem} /* the chips by the name drop under it rather than run into the figures */.row>.r{grid-area:pj}
+    .row>.nb-m{grid-area:m}.row>.nb-d{grid-area:d}.row>.tgm{grid-area:tgm;justify-content:flex-start;box-shadow:none}.row>.tgp{grid-area:tgp}
     .row>.tgl:nth-last-child(2){grid-area:s}.row>.tgl:last-child{grid-area:o}
     input.fin,.tg{height:2.25rem}
   }

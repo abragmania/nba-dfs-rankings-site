@@ -158,6 +158,17 @@ export function flagChips(flag, limit) {
   return out;
 }
 
+/** Adam 3:51 PM 12-14: the Basis column is gone; its "+N from Out" note and its flag chips ride beside his name as small chips, the full basis words kept whole in each one's hover. */
+function basisChips(b) {
+  const full = [b.text, b.delta].filter(Boolean).join(" "),
+    out = /\+([\d.]+) from Out/.exec(b.delta ?? ""),
+    one = (cls, word, tip) => `<span class="nwc nchip bch ${cls}" title="${esc(tip)}">${esc(word)}</span>`;
+  return (
+    (out ? one("bout", `+${out[1]} Out`, `${full}: minutes moved to him from the men Out`) : "") +
+    b.chips.map((c) => one(c.cls, c.word, `${c.title} (${full})`)).join("")
+  );
+}
+
 /** Where his minutes come from: { tag (ch: the engine, tg: TwoGun's, you: typed), text, delta, title (null for the engine's: its why sentence is never on the page, Adam 1:38 PM 12-01; the API answer keeps it), chips (warnings) }. */
 function basisOf(r, T, S) {
   const p = r.p;
@@ -299,10 +310,9 @@ function manRow(team, r, T, S, mk, rank, N, vr, off = null) {
     : miss(r.missing.join(", ") || "no projection");
   return `<div class="row${mk ? " marked" : ""}" data-row="${esc(r.id)}">
 <span class="ps">${esc(starter ? rank || pos0(p) || "—" : rank)}</span>
-<span class="who">${consoleNameOpen(p, p.name, "span", "nm")}<span class="pp">${esc(p.pos ?? "")}</span>${nameChip(N, p)}${mrChip(T.tier?.men?.[r.id]?.mr, "nwc nchip mrc")}</span>
+<span class="who">${consoleNameOpen(p, p.name, "span", "nm")}<span class="pp">${esc(p.pos ?? "")}</span>${nameChip(N, p)}${mrChip(T.tier?.men?.[r.id]?.mr, "nwc nchip mrc")}${basisChips(b)}</span>
 ${salCell(p)}${numBox(team, r, "m", mk?.m, off)}${tgCell(p.tg_min, "minutes", "tgm")}${numBox(team, r, "d", mk?.d, off)}
 <span class="r">${proj}</span>${tgCell(p.tg_proj, "projection", "tgp")}${valCell(r, vr)}${avgCell(av.season, av.whySeason, av.nSeason, "avs")}${avgCell(av.last10, av.whyLast, av.nLast, "avl")}
-<span class="why"${b.title ? ` title="${esc(b.title)}"` : ""}><span class="bw k-${b.tag}">${esc(b.text)}</span>${b.delta ? `<span class="bd">${esc(b.delta)}</span>` : ""}${b.chips.map((c) => `<span class="fc ${c.cls}" title="${esc(c.title)}">${esc(c.word)}</span>`).join("")}</span>
 <span class="tgl"><button class="tg s${starter ? " on" : ""}" type="button" data-s="${esc(r.id)}" data-team="${esc(team)}"${hover(off, starter ? "Starting. Click to send him to the bench" : "Click to mark him a starter (S)")}>S</button><span class="cs">${rmark}</span></span>
 <span class="tgl"><button class="tg bp${r.role === "bench_plus" ? " on" : ""}" type="button" data-dbp="1" data-id="${esc(r.id)}" data-team="${esc(team)}"${off ? hover(off) : starter ? ' disabled title="A starter is not Bench+"' : ` title="${r.role === "bench_plus" ? "Bench+ tonight. Click to make him plain Bench" : "Click to make him Bench+ tonight: he goes to the head of the bench order"}"`}>B+</button></span>
 <span class="tgl"><button class="tg o" type="button" data-out="${esc(r.id)}" data-team="${esc(team)}"${hover(off, "Click to mark him Out")}>Out</button><span class="cs">${omark}</span></span>
@@ -332,7 +342,7 @@ ${outNote(N, p)}<div class="why">${src}${isNum(p.healthy) && p.healthy > 0 ? ` &
 }
 
 const HEAD = (first) =>
-  `<div class="hd"><span>${first}</span><span>Player</span><span class="r" title="DraftKings salary">Salary</span><span>Min</span><span class="tgv tgm" title="TwoGun's minutes">TG Min</span><span>DK/min</span><span class="r">Proj</span><span class="tgv tgp" title="TwoGun's projection">TwoGun Proj</span><span class="r" title="Projection per $1,000 of salary">Value</span><span class="r" title="His mean minutes a game over the games he played this season (box scores, overtime scaled)">Avg Min (Season)</span><span class="r" title="His mean minutes a game over his games in the team's last 10 games (box scores, overtime scaled): the games he played since the date of the team's 10th-last game">Avg Min (Last 10)</span><span class="bh">Basis</span><span class="c">S</span><span class="c" title="Bench+ tonight">B+</span><span class="c">Out</span></div>`;
+  `<div class="hd"><span>${first}</span><span>Player</span><span class="r" title="DraftKings salary">Salary</span><span>Min</span><span class="tgv tgm" title="TwoGun's minutes">TG Min</span><span>DK/min</span><span class="r">Proj</span><span class="tgv tgp" title="TwoGun's projection">TwoGun Proj</span><span class="r" title="Projection per $1,000 of salary">Value</span><span class="r" title="His mean minutes a game over the games he played this season (box scores, overtime scaled)">Avg Min (Season)</span><span class="r" title="His mean minutes a game over his games in the team's last 10 games (box scores, overtime scaled): the games he played since the date of the team's 10th-last game">Avg Min (Last 10)</span><span class="c">S</span><span class="c" title="Bench+ tonight">B+</span><span class="c">Out</span></div>`;
 const sumMin = (rows) => rows.reduce((s, r) => s + (isNum(r.min) ? r.min : 0), 0);
 
 /** A roles note in the side column's width: the no-chart sentence says the same in fewer words, so it holds one line. */
