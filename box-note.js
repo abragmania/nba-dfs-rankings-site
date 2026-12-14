@@ -31,12 +31,14 @@ function boxNoteCore(f) {
   const stale = Array.isArray(f.stale) ? f.stale : [];
   const parts = [...nightly],
     titles = [];
+  let missing = null; // the stale part alone: a finished game with no box score, for the Problems block (Adam 12-14)
   if (stale.length) {
     const teams = stale.map((s) => s.team);
     const dates = [...new Set(stale.flatMap((s) => (s.missing_games ?? []).map((g) => g.date)))].sort();
     const lastOnly = stale.every((s) => s.missing_games?.length === 1 && s.missing_games[0].date === s.last_played);
     const which =
       dates.length === 1 ? `${lastOnly ? "last game" : "game"} ${md(dates[0])}` : `games ${listed(dates.map(md), 4)}`;
+    missing = `Box scores behind for ${listed(teams, NAMED)}: ${which} not on file, so minutes use older games.`;
     parts.push(`Box scores behind for ${listed(teams, NAMED)}: ${which} not on file — minutes use older games`);
     titles.push(
       ...stale.map(
@@ -54,6 +56,7 @@ function boxNoteCore(f) {
     text,
     title: [...titles, f.checked_at ? `Checked ${f.checked_at}` : ""].filter(Boolean).join("\n"),
     counted: true,
+    ...(missing ? { missing } : {}),
   };
 }
 

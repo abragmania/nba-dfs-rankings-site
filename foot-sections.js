@@ -4,6 +4,7 @@
 import { checkFootLines, hisPoolLines, outPoolCountLine } from "./board-check-foot.js";
 import { isWarning } from "./foot-notes.js";
 import { esc } from "./board-util.js";
+import { isNum, outFor } from "./figures.js";
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const section = (key, name, amber, summary, rows) => ({ key, name, amber: Boolean(amber), summary, rows });
@@ -16,7 +17,7 @@ export function sourcesSection(sources, extra = []) {
   const row = (r) =>
     r.text
       ? { k: r.label, v: r.text, small: r.note ?? "" }
-      : { k: r.label, v: r.note ?? "unknown", bad: r.group !== "later" };
+      : { k: r.label, v: r.note ?? "unknown", bad: r.group !== "later", kind: r.group !== "later" ? "problem" : "info" };
   const rows = [...real.map(row), ...later.map(row), ...extra.map(([k, v, bad]) => ({ k, v, bad: Boolean(bad) }))];
   const bad = rows.filter((r) => r.bad),
     missing = bad.length,
@@ -37,18 +38,19 @@ export function sourcesSection(sources, extra = []) {
 }
 
 /** Board checks: the self-check's head, minutes line and notes, the Out men he put In, and one count line for men the read could not add to the pool (outPoolCountLine; never on the page, Adam 12:57 PM 12-01). Null when the server gave no answer (the public site). */
-export function boardChecksSection(bc, hisPool, { site = false, outPool = null } = {}) {
+export function boardChecksSection(bc, hisPool, { site = false, outPool = null, players = null } = {}) {
   if (!bc || typeof bc !== "object") return null;
-  const left = outPoolCountLine(outPool);
+  const left = outPoolCountLine(outPool), noRate = noRateLine(players);
   const lines = [
     ...checkFootLines(site ? { ...bc, exempt_lines: [] } : bc),
     ...hisPoolLines(hisPool),
     ...(left ? [left] : []),
+    ...(noRate ? [noRate] : []),
   ];
   const fails = bc.failure_lines?.length ?? 0,
     conflicts = bc.conflict_lines?.length ?? 0,
     pool = hisPoolLines(hisPool).filter((l) => l.cls === "bad").length + (left?.n ?? 0);
-  const rate = Boolean(bc.rate_flag),
+  const looks = lines.filter((l) => l.cls === "note").length, rate = Boolean(bc.rate_flag),
     amber = Boolean(bc.problem) || fails > 0 || conflicts > 0 || pool > 0 || rate; // rate: the DK/min watch flagged (Adam 2:59 PM 12-09)
   const summary = bc.problem
     ? "the self-check could not run"
@@ -61,14 +63,17 @@ export function boardChecksSection(bc, hisPool, { site = false, outPool = null }
         ]
           .filter(Boolean)
           .join(" · ")
-      : `all ${bc.men ?? "?"} men pass`;
+      : `no failures${looks ? ` · ${looks} to look at` : ""}`; // plain and short, the lines stay shut under it (Adam 12-14)
+  const untagged = lines.filter((l) => l.kind !== "problem" && l.kind !== "info").length; // a line with no kind counts as info, and is counted here (G62)
+  const said = untagged ? `${summary} · ${untagged} untagged` : summary;
   return {
     ...section(
       "checks",
       "Board checks",
       amber,
-      summary,
-      lines.map((l) => ({ v: l.text, bad: l.cls === "bad" || l.cls === "conflict" })),
+      said,
+      // the all-clear and head lines repeat the section's summary, so they are not rows (Adam 12-14)
+      lines.filter((l) => l.cls !== "ok" && l.cls !== "head").map((l) => ({ v: l.text, bad: l.cls === "bad" || l.cls === "conflict", kind: l.kind })),
     ),
   }; // the lines live only here: no dot on the Player list, the Console or the pull chip (Adam 11:06 AM 12-02)
 }
@@ -76,7 +81,7 @@ export function boardChecksSection(bc, hisPool, { site = false, outPool = null }
 /** Box scores: the stale or unknown line (also a Data warnings entry) and the games-missed line. has: whether the page was given a box freshness at all (the public site is not). Null without. */
 export function boxSection(box, missed, has) {
   if (!has) return null;
-  const rows = [box?.text, missed?.text].filter(Boolean).map((v, i) => ({ v, bad: i === 0 && Boolean(box?.counted) }));
+  const rows = [box?.text, missed?.text].filter(Boolean).map((v, i) => ({ v, bad: i === 0 && Boolean(box?.counted), kind: i === 0 && box?.missing ? "problem" : "info", short: i === 0 ? box?.missing : undefined })); // only a finished game with no box score on file is a problem (boxNote's `missing`); a missed nightly run or the left-out Cup Final is info (Adam 12-14)
   const amber = rows.some((r) => r.bad);
   return section(
     "box",
@@ -137,26 +142,48 @@ export const ownNotes = (own) =>
     .map(([line, warn]) => ({ tab: "Player list", warn: warn ? [line] : [], rest: warn ? [] : [line] }));
 
 /** All the sections the page owns, in order, the nulls dropped (Sources is added by pull-now.js from the status it holds). own: the slate's own_model. */
-export function footSections({ bc, hisPool, outPool = null, box, missed, hasBox, carried, tabs, site, own = null }) {
+export function footSections({ bc, hisPool, outPool = null, box, missed, hasBox, carried, tabs, site, own = null, players = null }) {
   return [
-    boardChecksSection(bc, hisPool, { site, outPool }),
+    boardChecksSection(bc, hisPool, { site, outPool, players }),
     boxSection(box, missed, hasBox),
     siteSection(bc, site),
     notesSection(carried, [...(tabs ?? []), ...ownNotes(own)]),
   ].filter(Boolean);
 }
 
-/** Whether any section is amber (the pull chip's small dot). */
+/** Whether any section needs a look (kept for its callers; the pull chip's dot is green or red from the Problems block, never amber, Adam 12-14). */
 export const anyAmber = (sections) => (sections ?? []).some((s) => s?.amber);
+
+/**
+ * The Problems block's sentences from the sections (Adam 12-14): every row a section tagged kind "problem" at its source (a board self-check failure, a depth chart refresh problem, a source not read, a
+ * box score missing for a finished game, a man In with minutes but no DK/min of ours), nothing else; a row with no kind is info. A source row reads "Name not read: why". Pure.
+ */
+export function problemsOf(sections) {
+  const out = [];
+  for (const s of sections ?? []) for (const r of s?.rows ?? []) if (r?.kind === "problem") out.push(s.key === "sources" ? `${r.k} not read: ${r.v}` : String(r.short ?? r.v));
+  return out;
+}
+
+/** The men In tonight with minutes on our side and no DK/min of ours (the Check chip's (c), player-table.js checkOf), as one Problems line with { cls: "bad", kind: "problem" }, or null with none. Pure. */
+export function noRateLine(players) {
+  const men = (players ?? []).filter((p) => p?.ours && !outFor(p, { engine: true }) && !isNum(p.ours.rate) && isNum(p.minutes) && p.minutes > 0);
+  if (!men.length) return null;
+  const names = men.slice(0, 4).map((p) => p.name).join(", ");
+  return { cls: "bad", kind: "problem", text: `${plural(men.length, "man", "men")} projected to play ha${men.length === 1 ? "s" : "ve"} no DK/min of ours, so no projection: ${names}${men.length > 4 ? `, +${men.length - 4} more` : ""}.` };
+}
+
+/** A section of ready-made html rows (pull-now.js folds its status blocks this way, Adam 12-14); its summary is its count of lines. rows: html strings; amber: needs a look. */
+export const htmlSection = (key, name, rows, amber = false, summary = plural(rows.length, "line")) =>
+  rows.length ? section(key, name, amber, summary, rows.map((html) => ({ html }))) : null;
 
 /** The sections as html: a button line (dot, name, one-line summary) per section, its rows only while its key is in `open`. fmt escapes a value (pull-now.js hides the weekday on a phone). Pure. */
 export function sectionsHtml(sections, open = [], fmt = esc) {
   const row = (r, note) =>
-    `<div class="pnrow${note ? " pnnote" : ""}"><span>${r.k ? esc(r.k) : ""}</span><b${r.bad ? ' class="pnmiss"' : ""}>${fmt(r.v)}${r.small ? ` <small>${esc(r.small)}</small>` : ""}</b></div>`;
+    r.html ? r.html : `<div class="pnrow${note ? " pnnote" : ""}"><span>${r.k ? esc(r.k) : ""}</span><b${r.bad ? ' class="pnmiss"' : ""}>${fmt(r.v)}${r.small ? ` <small>${esc(r.small)}</small>` : ""}</b></div>`;
   return (sections ?? [])
     .map((s) => {
       const on = open.includes(s.key);
-      return `<div class="pnsec"><button type="button" class="pnsech" data-pn-sec="${esc(s.key)}" aria-expanded="${on}"><span class="pnsecn">${esc(s.name)}</span><span class="pnsecs ${s.amber ? "amber" : "ok"}">${esc(s.summary)}</span></button>${on ? `<div class="pnsecb">${s.rows.map((r) => row(r, s.key === "notes")).join("")}</div>` : ""}</div>`; // a note is a line of text, its tab's name before it (board.css .pnnote), not a key and a value
+      return `<div class="pnsec"><button type="button" class="pnsech" data-pn-sec="${esc(s.key)}" aria-expanded="${on}"><span class="pnsecn">${esc(s.name)}</span><span class="pnsecs ${s.rows.some((r) => r.kind === "problem") ? "bad" : "ok"}">${esc(s.summary)}</span></button>${on ? `<div class="pnsecb">${s.rows.map((r) => row(r, s.key === "notes")).join("")}</div>` : ""}</div>`; // a note is a line of text, its tab's name before it (board.css .pnnote), not a key and a value
     })
     .join("");
 }

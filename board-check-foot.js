@@ -7,13 +7,15 @@ export function checkFootLines(bc) {
   if (!bc || typeof bc !== "object") return [];
   // the minutes the board uses and the nightly scoreboard's average misses, one quiet line under the head (Adam 4:02 PM 11-18: "keep me in the loop on what we actually use")
   // the DK/min watch under it (Adam 2:59 PM 12-09: the league factors and the trailing bias, so a drift never goes unseen), a bad line when it is flagged
+  // kind (Adam 12-14, the Problems block): "problem" or "info", set here at the source of each line, never read back from its words; a line with no kind counts as info and is counted as untagged
   const minutes = [
-    ...(typeof bc.minutes_line === "string" && bc.minutes_line ? [{ cls: "info", text: bc.minutes_line }] : []),
+    ...(typeof bc.minutes_line === "string" && bc.minutes_line ? [{ cls: "info", kind: "info", text: bc.minutes_line }] : []),
     ...(typeof bc.rate_line === "string" && bc.rate_line
-      ? [{ cls: bc.rate_flag ? "bad" : "info", text: bc.rate_line }]
+      ? [{ cls: bc.rate_flag ? "bad" : "info", kind: "info", text: bc.rate_line }] // the DK/min watch is info, never in the Problems block (Adam 12-14: no standing alert he cannot clear)
       : []),
   ];
-  if (bc.problem) return [{ cls: "bad", text: `Board self-check: ${bc.problem}` }, ...minutes];
+  const depthProblems = (bc.depth_problem_lines ?? []).map((text) => ({ cls: "bad", kind: "problem", text }));
+  if (bc.problem) return [{ cls: "bad", kind: "problem", text: `Board self-check: ${bc.problem}` }, ...minutes, ...depthProblems];
   const time = isoToEastern(bc.checked_at ?? "") ?? "time unknown";
   const fails = bc.failure_lines ?? [],
     conflicts = bc.conflict_lines ?? [],
@@ -21,19 +23,20 @@ export function checkFootLines(bc) {
     exempt = bc.exempt_lines ?? [],
     depth = bc.depth_lines ?? [];
   const tail = [
-    ...fails.map((text) => ({ cls: "bad", text })),
-    ...conflicts.map((text) => ({ cls: "conflict", text })),
-    ...notes.map((text) => ({ cls: "note", text })),
-    ...exempt.map((text) => ({ cls: "note", text })),
-    ...depth.map((text) => ({ cls: "note", text })),
-  ]; // depth: the day's automatic depth-chart changes and notes (server/slate/depth-refresh.js)
+    ...fails.map((text) => ({ cls: "bad", kind: "problem", text })),
+    ...depthProblems,
+    ...conflicts.map((text) => ({ cls: "conflict", kind: "info", text })),
+    ...notes.map((text) => ({ cls: "note", kind: "info", text })),
+    ...exempt.map((text) => ({ cls: "note", kind: "info", text })),
+    ...depth.map((text) => ({ cls: "note", kind: "info", text })),
+  ]; // depth: the one summary line of the day's depth-chart changes and notes (server/slate/depth-refresh.js boardCheckLinesFor); its problems are the problem lines above
   if (!fails.length && !conflicts.length && !notes.length)
-    return [{ cls: "ok", text: `Board self-check: all ${bc.men} men pass (${time})` }, ...minutes, ...tail];
+    return [{ cls: "ok", kind: "info", text: `Board self-check: all ${bc.men} men pass (${time})` }, ...minutes, ...tail];
   const head = fails.length
     ? `Board self-check: ${fails.length} ${fails.length === 1 ? "figure does" : "figures do"} not follow from its inputs`
     : `Board self-check: no failures in ${bc.men} men`;
   return [
-    { cls: "head", text: `${head}${conflicts.length ? `; ${conflicts.length} for you to settle` : ""} (${time})` },
+    { cls: "head", kind: "info", text: `${head}${conflicts.length ? `; ${conflicts.length} for you to settle` : ""} (${time})` },
     ...minutes,
     ...tail,
   ];
@@ -65,17 +68,19 @@ export function hisPoolLines(pool) {
   if (pool.added?.length)
     lines.push({
       cls: "note",
+      kind: "info",
       text: `Out men you put In or typed a number on, brought into the player pool from the board row: ${pool.added.map((m) => m.name).join(", ")}`,
     });
   for (const m of pool.unbuildable ?? [])
     lines.push({
       cls: "bad",
+      kind: "info", // not one of the Problems block's kinds; it stays in the folded section, amber
       text: m.typed
         ? `A number you typed on ${m.name ?? `a man (id ${m.dk_id})`} is kept but cannot be shown, because he is not in the player pool: ${m.why}`
         : `${m.name ?? `A man (id ${m.dk_id})`} is In by your call but cannot be built with: ${m.why}`,
     });
   for (const t of pool.problems ?? [])
-    lines.push({ cls: "bad", text: `Your In and Out calls were not all read: ${t}` });
+    lines.push({ cls: "bad", kind: "info", text: `Your In and Out calls were not all read: ${t}` });
   return lines;
 }
 
@@ -96,5 +101,5 @@ export function outPoolCountLine(pool) {
   const head = men.length
     ? `${men.length} ${men.length === 1 ? "man" : "men"} could not be added to the pool`
     : "The men TwoGun's board does not show could not be added to the pool";
-  return { cls: "bad", n: men.length || 1, text: `${head}: ${whys.join("; ")}${who ? ` — ${who}` : ""}` };
+  return { cls: "bad", kind: "info", n: men.length || 1, text: `${head}: ${whys.join("; ")}${who ? ` — ${who}` : ""}` };
 }

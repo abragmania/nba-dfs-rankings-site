@@ -210,5 +210,5 @@ export function checkBoard({ slate, overrides = null, overridesProblem = null, l
   for (const o of aliases?.open ?? []) un.add("player_aliases", `still in question: ${o.why ?? "a tie"}`, o.name ?? null);
   const unchecked = un.list(), exempt = ex.list();
   return { slate: slate?.slate ?? null, checked_at: new Date(nowMs).toISOString(), men: players.length, checks: CHECKS, failures: bad, conflicts, unchecked, exempt,
-    failure_lines: bad.map(failureLine), conflict_lines: conflicts.map(failureLine), unchecked_lines: unchecked.map(uncheckedLine), exempt_lines: exempt.map(exemptLine), depth_lines: depth?.lines ?? [], ok: !bad.length && !unchecked.length && !conflicts.length };
+    failure_lines: bad.map(failureLine), conflict_lines: conflicts.map(failureLine), unchecked_lines: unchecked.map(uncheckedLine), exempt_lines: exempt.map(exemptLine), depth_lines: depth?.lines ?? [], depth_problem_lines: depth?.problem_lines ?? [], ok: !bad.length && !unchecked.length && !conflicts.length };
 }

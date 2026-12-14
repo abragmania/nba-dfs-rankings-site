@@ -210,6 +210,7 @@ export function renderSources() {
       tabs: footNotes.all(),
       site: Boolean(globalThis.nbadfsSitePull),
       own: s.own_model,
+      players: S.players,
     }),
     lines,
   ); // own: the AB-Own% column's foot line
