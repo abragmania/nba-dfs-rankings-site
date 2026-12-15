@@ -248,7 +248,7 @@ export function chartHtml(code, cm, { sel = null, ro = false, showInj = false, r
   return `<section class="box dchart"><h2>Depth chart <span class="dc-hr"><small>${roWhy ? esc(roWhy) : ro ? "our chart, as Adam set it" : inj ? "healthy chart: absent men greyed; switch off to drag" : "drag a man within or between columns; starter on top"}</small>${toggle}</span></h2><div class="dcols">${cols}</div>${none}${ro ? "" : selBar(code, cm, sel)}${order}</section>`;
 }
 
-/** The sources' line for the page's foot (G64: stamps at the foot), in plain words (Adam 5:17 PM 12-03): "Positions: ESPN read 3:40 PM; Lineups.com not read (refused, 403); Basketball-Reference read 3:41 PM". when: ISO -> short time. */
+/** The sources' line for the page's foot (G64: stamps at the foot), in plain words (Adam 5:17 PM 12-03): "Positions: ESPN not read (refused, 403); Basketball-Reference read 3:41 PM". when: ISO -> short time. */
 export function sourcesNote(cm, when) {
   if (!cm?.sources?.length) return null;
   const noUrl = (t) =>

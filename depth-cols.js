@@ -8,7 +8,7 @@
 const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
 
 export const POSITIONS = ["PG", "SG", "SF", "PF", "C"];
-/** A position source's label in plain words: "ESPN", "Lineups.com", "Basketball-Reference" (Adam 5:17 PM 12-03: no file names or URLs in a note he reads). */
+/** A position source's label in plain words: "ESPN", "Basketball-Reference" (Adam 5:17 PM 12-03: no file names or URLs in a note he reads). */
 export const shortSource = (label) => String(label ?? "").replace(/ depth chart| per game/, "");
 /** Why a source was not read, in plain words (G62 keeps the reason): a refusal (401, 403, 429, 451) reads "refused, 403"; any URL is dropped. Pure. */
 export function plainWhy(why) {
@@ -202,6 +202,13 @@ export function balanceFive(chart, present, five, alts = {}, nameOf = (k) => k, 
     posOf.set(k, p);
     shifts.push({ key: k, from: own, to: p, over: top && moved.has(top) ? top : null });
   });
+  // a starter already in his own column goes on top of it too (Adam 10:19 AM 12-15: one list of starters, the starter on top), unless the man above him is there by a move of Adam's
+  for (const k of men) {
+    const col = cols[posOf.get(k)],
+      at = col ? col.findIndex((x) => present.has(x)) : -1,
+      i = col ? col.indexOf(k) : -1;
+    if (at >= 0 && i > at && !five.has(col[at]) && !moved.has(col[at])) col.splice(at, 0, ...col.splice(i, 1));
+  }
   return { chart: { cols, none, posOf, moved: chart.moved, bad: chart.bad ?? [] }, shifts, blocked: [] };
 }
 
@@ -247,6 +254,18 @@ export const shortFiveFill = (view, five) =>
 
 /** The top man of each column tonight, in PG..C order. */
 export const columnTops = (view) => POSITIONS.map((p) => view[p][0]).filter(Boolean);
+
+/**
+ * Who starts before any five is named (Adam 10:19 AM 12-15: the actual starters, his own calls on top): the top man of each column he has moved somebody in, then the surest usual starters among the men
+ * playing (starts: keys, server/minutes/usual-role.js's order by the box scores; a man he moved under another is passed over), then the top man of each column still without a starter. So with a starter
+ * Out the man who starts in his absence does, whatever his column, and balanceFive shows the five one a position. view: tonightCols's; moved: Set of keys his moves placed. At most five keys. Pure.
+ */
+export function usualFive(view, moved = new Set(), starts = []) {
+  const here = new Set([...POSITIONS.flatMap((p) => view[p]), ...view.none]),
+    his = POSITIONS.filter((p) => view[p].some((k) => moved.has(k))).map((p) => view[p][0]);
+  const five = [...his, ...starts.filter((k) => here.has(k) && !his.includes(k) && !moved.has(k))].slice(0, 5);
+  return [...five, ...shortFiveFill(view, new Set(five))].slice(0, 5);
+}
 
 /**
  * TwoGun's flagged men in the order the flag five reads them (tiers.js chooseFive, role-marks.js realFive): tonight's order, except that a man the rotation step promoted into an Out man's place goes back to
@@ -334,7 +353,7 @@ export const addMove = (moves, move) => [...(moves ?? []).filter((m) => m.key !=
  * A man with no game this season (Adam 1:19 PM 12-01 on a call-up, his ruling of 11-30: minutes like any other man) is placed in his level by the depth sources, never simply last. He is marked by `nog`
  * (given only when his games were read and there are none: a matched man, the box scores read; the review of 12-01, finding 1: a man whose games were not read keeps the order above): { why: null | "moved"
  * (your move on the standing chart names him: that place decides, tiers.js byStanding; finding 2) | "unread" (the read carries no sources' places; finding 5) }. m.src is the mean of the sources' places
- * for a man at his column (0 the top; null: none places him there) and m.srcBy each source's ({ espn?, lineups? }; pos-consensus.js teamConsensus src). He goes in right after the last man of his level with a
+ * for a man at his column (0 the top; null: none places him there) and m.srcBy each source's ({ espn? }; pos-consensus.js teamConsensus src). He goes in right after the last man of his level with a
  * game (in their minutes order) whom the sources place at or above him or do not place (finding 3; a tie goes to the man with games, as minutes break every tie in a level), ahead of them all when there is
  * none; several such men are each placed against the men with games only. A man the sources do not place at his column, or marked "moved" or "unread", goes last in his level. Each man with `nog` comes
  * out with `nogame`: { by (his place, null: not placed), why, srcBy, after (the man he follows, null: none), of (men of his level with a game) }; noGameWords says it.
@@ -393,17 +412,10 @@ function levelOrder(level, blend, tie) {
   return [...out, ...rest];
 }
 
-const SRC_WORD = { espn: "ESPN's", lineups: "Lineups.com's" };
-/** The sources' places in words: "ESPN's depth chart places him 5th at C"; two that differ: "ESPN's depth chart places him 2nd at C and Lineups.com's 3rd (2.5 on average)". Pure. */
+/** The one ranked source's place in words: "ESPN's depth chart places him 5th at C"; a read that kept only the average says that. Pure. */
 function srcWords(by, mean, pos) {
-  const ks = Object.keys(by ?? {}).filter((s) => SRC_WORD[s] && Number.isInteger(by[s]));
-  if (!ks.length) return `the depth sources place him ${Math.round((mean + 1) * 10) / 10} at ${pos} on average`;
-  if (ks.length === 1 || ks.every((s) => by[s] === by[ks[0]]))
-    return `${ks.map((s) => SRC_WORD[s]).join(" and ")} depth chart${ks.length > 1 ? "s place" : " places"} him ${ordinal(by[ks[0]] + 1)} at ${pos}`;
-  return `${SRC_WORD[ks[0]]} depth chart places him ${ordinal(by[ks[0]] + 1)} at ${pos} and ${ks
-    .slice(1)
-    .map((s) => `${SRC_WORD[s]} ${ordinal(by[s] + 1)}`)
-    .join(" and ")} (${Math.round((mean + 1) * 10) / 10} on average)`;
+  if (Number.isInteger(by?.espn)) return `ESPN's depth chart places him ${ordinal(by.espn + 1)} at ${pos}`;
+  return `the depth sources place him ${Math.round((mean + 1) * 10) / 10} at ${pos} on average`;
 }
 
 /** How benchOrder placed a man with no game this season in his level (e: its entry, e.pos his column), for his row; null for any other man. Pure. */

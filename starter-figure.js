@@ -8,7 +8,7 @@
 //    only what they cannot hold goes back to the five (R23 already holds them when over 240).
 // A regular: a usual starter or REGULAR_MIN+ minutes a game here (close-minutes.js fullStrength's own rule), never a man carried from another team.
 // Adam's guard: no part moves a starter whose all-starts mean is TOP_KEEP or more (keptTop); he keeps today's figure and today's fit.
-// The setting (STARTER_FIGURE) is off: nothing here runs live until Adam's yes after he sees the replay. Pure, no file or environment reads (the page loads predictor-core.js, which imports this
+// The setting (STARTER_FIGURE) is "context", since Adam's yes of 8:47 PM 12-10 after he saw the replay; the other parts are off. Pure, no file or environment reads (the page loads predictor-core.js, which imports this
 // file); the server's reads are server/minutes/starter-inputs.js. Tests: tests/starter_figure.test.mjs.
 import { REGULAR_MIN } from "./close-minutes.js";
 

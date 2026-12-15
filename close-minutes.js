@@ -5,10 +5,10 @@
 //     12-10: no model of which side's starters sit earlier). A team with no line takes the season's own shares of close, middle and blowout games (leagueOdds), said in the team's notes (G62).
 //  4. His expected minutes (expectedMinutes) are his ceiling (personalCap: never under 36, at most BACKSTOP; Adam 5:35 PM 12-10); a man under MIN_CLOSE_STARTS close starts keeps 36. Mode "pull" also lifts a starter's own figure
 //     toward it on a night with no regular Out (closePull), the extra off the bench by the fit's R23 rule.
-// The setting (CLOSE_MINUTES_MODE) is off: nothing here runs live until Adam's yes after he sees the replay. Pure, no file or environment reads (the page loads predictor-core.js, which imports
+// The setting (CLOSE_MINUTES_MODE) is "ceiling", since Adam's yes of 4:16 PM 12-10 (the personal ceiling only); the pull is off. Pure, no file or environment reads (the page loads predictor-core.js, which imports
 // this file); the server's reads are server/minutes/close-inputs.js. Tests: tests/close_minutes.test.mjs.
 
-/** The setting: "off" (the flat 36, as before), "ceiling" (his expected minutes are his ceiling) or "pull" (ceiling, plus the full-strength pull). Off until Adam's yes (2:11-2:30 PM 12-10). */
+/** The setting: "off" (the flat 36, as before), "ceiling" (his expected minutes are his ceiling) or "pull" (ceiling, plus the full-strength pull). */
 export const CLOSE_MINUTES_MODE = "ceiling"; // on as the personal ceiling only (Adam 4:16 PM 12-10: "personal ceilling only"); the pull stays off (it graded worse)
 export const CLOSE_MODES = Object.freeze(["off", "ceiling", "pull"]);
 export const CLOSE_MAX = 10; // a close game: decided by this many points or fewer (Adam 2:11 PM 12-10)

@@ -8,7 +8,7 @@
 import { predictTeamMinutes, profileFromJson, chartFromJson, isUsualStarter } from "./predictor-core.js";
 import { columnSplit, fitTeam, capOf, belowIn, MINUTES_CAP, TEAM_MINUTES, GAME_MAX } from "./minutes-rules.js";
 import { benchPlusBy } from "./bench-plus-rule.js";
-import { decayMean } from "./predictor-few.js"; // a role mean's recency (Adam 7:03 PM 12-14), one copy
+import { decayMean, placeOf } from "./predictor-few.js"; // a role mean's recency (Adam 7:03 PM 12-14) and the five's spots' input, one copy each
 import { gapNotes, BOARD_MEMBERS } from "./predictor-foot.js";
 import { closeOf, personalCap } from "./close-minutes.js"; // close-game minutes (Adam 2:11-2:30 PM 12-10): the input rides on the predictor's (pred.close) only when its setting is on
 import { rampOf } from "./return-ramp.js"; // the return ramp (Adam 10:00 PM 12-10): the input rides on the predictor's (pred.ramp) only when its setting is on
@@ -149,6 +149,8 @@ export function runPredictor(pred, { playing, five, places, outKeyOf, marks = {}
     close: closeRead,
     starter: starterRead,
     ramp: rampRead,
+    // every position each man plays and the men Adam placed himself, for the five's spots (predictor-few.js spotsOf; Adam 10:19 AM 12-15); an input made before 12-15 carries none
+    place: placeOf(pred.place),
   });
   afterFiveCut(split, res.notes.outShares, res.notes.outFive, res.notes.seenHeld);
   const close = closeRead

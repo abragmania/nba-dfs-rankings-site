@@ -13,7 +13,7 @@ import { typedVerdicts, unstampedNote, heldNote } from "./typed-aside.js";
 import {
   chartCols,
   tonightCols,
-  columnTops,
+  usualFive,
   healthyPlaces,
   fillEmpty,
   balanceFive,
@@ -94,7 +94,7 @@ export function tierFive(team, outSet, markIn = {}) {
   const conf = T.confirmed ? { ids: T.confirmed.ids.filter((id) => order.includes(id)), kind: T.confirmed.kind } : null;
   const ch = pageChart(team, order),
     cv = ch ? chartView(team, ch, order) : null,
-    tops = cv ? columnTops(cv.view).map((k) => cv.idOf.get(k)) : null;
+    tops = cv ? usualFive(cv.view, ch.moved, T.depth.starts ?? []).map((k) => cv.idOf.get(k)) : null; // no five named yet: the usual starters of the men playing (Adam 10:19 AM 12-15)
   const fill =
     cv && conf
       ? shortFiveFill(cv.view, new Set(conf.ids.map((id) => keyOfId(T, id)).filter(Boolean))).map((k) => cv.idOf.get(k))
@@ -123,7 +123,7 @@ export function tierFive(team, outSet, markIn = {}) {
       : {
           confirmed: "the lineup pages' confirmed five",
           agreed: "the lineup pages' agreed five",
-          chart: "the top man of each column of our depth chart",
+          chart: "no five is named yet, so the usual starters by the box scores of the men playing, your depth-chart moves on top",
           expected: "TwoGun's starter flags (no chart was read)",
           none: "no five could be named",
         }[f.kind];

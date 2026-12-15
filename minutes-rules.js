@@ -1,6 +1,6 @@
 // The board's minutes rules (Adam 1:49 PM 12-03 and 10:42-10:55 AM 12-04: "Untangle that bullshit"): every man starts from the minutes predictor's figure (predictor-core.js projectTeam, run on
 // tonight's five and Outs by minutes-plan.js), then five plain rules, each one pure function here with its own direct test (tests/minutes_rules.test.mjs):
-//  1. pickFive: who starts. The lineup pages' confirmed (or agreed) five when read, else the top man of each column of our position depth chart (TwoGun's starter flags only with no chart at all);
+//  1. pickFive: who starts. The lineup pages' confirmed (or agreed) five when read, else the usual starters by the box scores of the men playing, his depth-chart moves on top (depth-cols.js usualFive; TwoGun's starter flags only on inputs with no chart at all);
 //     a short five is filled position for position. His Starter mark puts a man in (in place of the man he picked, else the lowest starter at his column), his Bench or Bench+ mark takes one out.
 //  2. hisNumber: his typed minutes (or his standing minutes override) replace that man's figure and nobody else moves (Adam 1:33 PM 11-17), so the team may come off 240, said; his Out marks and
 //     out-of-rotation marks put a man at 0 before anything runs (console-tier.js), his role marks act through rule 1 and the predictor's role input.
@@ -23,7 +23,7 @@ const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const r1 = (v) => Math.round(v * 10) / 10;
 
 /**
- * Rule 1, the five. pool: tonight's playing men in order (ids); conf: { ids, kind } (the lineup pages' five) or null; tops: the chart's column tops over the pool (ids, PG to C), null with no chart;
+ * Rule 1, the five. pool: tonight's playing men in order (ids); conf: { ids, kind } (the lineup pages' five) or null; tops: who starts with no five named (ids, depth-cols.js usualFive over the pool), null with no chart;
  * fill: the tops of the columns holding nobody of the pages' five (ids), for a short five; flags: TwoGun's starter flags (ids), read only with neither a pages' five nor a chart; marks: { id: role }
  * in force (starter, bench_plus, bench; the newer of his mark and a news call already chosen, console-tier.js withStanding); pickOf(id): whom his Starter mark on id replaces, or null; colOf(id): his
  * column; nameOf(id). Returns { five: Set, kind ("confirmed" | "agreed" | "chart" | "expected" | "none"), real: [ids] (the five before any mark), claims: { id: replaced id }, choices: { id: { gone, dflt (the rule's choice), picked, from: [the free men he could replace], more: [] } }, notes }. Pure.

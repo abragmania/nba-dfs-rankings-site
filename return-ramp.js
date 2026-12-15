@@ -5,7 +5,7 @@
 //  The ramp never raises a man: after the predictor's fit to 240 he is held at his share of his figure and what he gives up goes to his teammates in proportion to theirs, nobody pushed past 36
 //  unless already there (rampRows; R23); the board's own fit (minutes-plan.js rule 4) holds him there too, and a minutes restriction or his cap override lower than it keeps the lower figure.
 //  His why line says "back from N games out, game k: x% of his usual" and the team's notes name him (G62).
-// The setting (RETURN_RAMP) is off: nothing here runs live until Adam's yes after he sees the replay. Pure, no file or environment reads (the page loads predictor-core.js, which imports this
+// The setting (RETURN_RAMP) is on, since Adam's yes of 9:35 AM 12-11 after he saw the replay. Pure, no file or environment reads (the page loads predictor-core.js, which imports this
 // file); the server's reads are server/minutes/ramp-inputs.js. Tests: tests/return_ramp.test.mjs.
 
 export const RETURN_RAMP = "on"; // "off" | "on"; on: Adam's yes 9:35 AM 12-11 (question M-17)
@@ -163,6 +163,6 @@ export function rampRows(rows, ramp, capOf, max = 48) {
   return { min, held, gave };
 }
 
-/** His why-line words (G62): "back from N games out, game k: x% of his usual (from to to)". Pure. */
+/** His why-line words (G62): "-3.9 on his return ramp (back from N games out, game k: x% of his usual)", the change as printed (to less from, each to a tenth) so his line adds up. Pure. */
 export const rampWords = (r) =>
-  `back from ${r.missed} games out, game ${r.k}: ${Math.round(r.share * 100)}% of his usual (${r.from.toFixed(1)} to ${r.to.toFixed(1)}, return ramp)`;
+  `${(Number(r.to.toFixed(1)) - Number(r.from.toFixed(1))).toFixed(1)} on his return ramp (back from ${r.missed} games out, game ${r.k}: ${Math.round(r.share * 100)}% of his usual)`;

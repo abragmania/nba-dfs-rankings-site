@@ -116,10 +116,16 @@ export function seenWords(h) {
   return `${n} of tonight's Outs already out in most of his recent games, in his figure: not shifted or split to him again${h.min >= 0.05 ? ` (${h.min.toFixed(1)} min held back)` : ""} (M-16)`;
 }
 
+// The most the bench gives up alone before the starters share the rest of the cut (Adam 10:19 AM 12-15, his order to test taking part of it from the starters; until then the bench gave it all).
+// Set on the odd nights and confirmed on the even ones, this season's 44 nights of boxes, 380 games, with the first-time starter rule (predictor-few.js noStartFive); average miss / 10+ misses,
+// odd then even: 0.15 4.665 / 312 and 4.537 / 409, 0.2 4.641 / 318 and 4.524 / 417, 0.25 4.630 / 316 and 4.525 / 410, 0.3 4.632 / 316 and 4.532 / 412, 0.4 4.648 / 321 and 4.539 / 419, the
+// bench alone 4.651 / 323 and 4.547 / 423. A fixed share from the starters at every excess (a tenth of the bench's rate) 4.651 / 318 and 4.526 / 421.
+export const BENCH_GIVES = 0.25;
+
 /**
- * R23, over 240 (Adam 4:20 PM 12-04): when the men's figures, each held to his cap, add to more than `total`, the excess comes off the bench first (firm(x) false), each bench man in proportion
- * to his figure; a firm man (a starter) keeps his figure. Only when the bench cannot absorb it all (the bench at 0) do the firm men share the rest in proportion. items: [{ id, min }]. Returns
- * Map id -> minutes, or null when the team is not over `total` (the caller's proportional fit then runs as before). The one copy: the predictor's fitTo and the board's rule fit
+ * R23, over 240 (Adam 4:20 PM 12-04; 10:19 AM 12-15): when the men's figures, each held to his cap, add to more than `total`, the excess comes off the bench first (firm(x) false), each bench man
+ * in proportion to his figure, up to BENCH_GIVES of the bench's minutes; what is left comes off everyone, the starters (firm) included, in proportion to what each has left. items: [{ id, min }].
+ * Returns Map id -> minutes, or null when the team is not over `total` (the caller's proportional fit then runs as before). The one copy: the predictor's fitTo and the board's rule fit
  * (minutes-rules.js fitTeam) both call it. Pure; tests/minutes_alloc.test.mjs.
  */
 export function benchFirst(items, capOf, total, firm) {
@@ -131,9 +137,10 @@ export function benchFirst(items, capOf, total, firm) {
   if (!(excess > 1e-9)) return null;
   const bSum = held.filter((x) => !x.firm).reduce((s, x) => s + x.v, 0),
     sSum = sum - bSum;
-  const bCut = bSum > 0 ? Math.min(1, excess / bSum) : 0,
-    sCut = excess > bSum && sSum > 0 ? (excess - bSum) / sSum : 0;
-  return new Map(held.map((x) => [x.id, x.v * (1 - (x.firm ? sCut : bCut))]));
+  const first = Math.min(excess, BENCH_GIVES * bSum), // the bench's own part, then the rest from everyone's remaining minutes
+    bench = bSum > 0 ? 1 - first / bSum : 1,
+    all = 1 - (excess - first) / (sSum + bSum * bench);
+  return new Map(held.map((x) => [x.id, x.v * (x.firm ? 1 : bench) * all]));
 }
 
 /** Fits the free men to `total`: scale in proportion; a man who would pass his cap stays at it and the rest take the remainder. firm(x): a starter, for R23's over-240 rule (benchFirst); none: proportional both ways. Map id -> minutes. Pure. */

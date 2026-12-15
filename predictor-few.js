@@ -1,5 +1,6 @@
 // The predictor's few-games and no-starts rules: the men with too few games here, the spot-starter and starter-usual words, the Out split and the takers of an Out man's minutes, moved out of predictor-core.js.
-import { allocate, fitTo, rotationIds } from "./predictor-alloc.js";
+import { allocate, fitTo, rotationIds, benchBase, ALLOC_PRIOR } from "./predictor-alloc.js";
+import { balanceFive, POSITIONS } from "./depth-cols.js"; // the five placed one a position, one copy with the depth chart
 import { TEAM_MIN, SPOT_SHARE_WORDS, ABSORB_K, posOverlap, baseMinutes } from "./predictor-core.js";
 
 /**
@@ -99,15 +100,18 @@ function placeCurve(profile, healthy, five) {
  * A man new to the five's starter level (Adam 7:03 PM 12-14, Santi Aldama: a PF put in an Out PG's open place took the place curve's 19.0, a bench number): he goes by his own position (the
  * predictor's listed one, pos; never DraftKings', Adam 11-17), and his level is this team's starters' there this season (profile.posStart, predictor-inputs.js positionStarters: each team game's
  * top starter at that position, played games only, R40, widened to the neighbouring positions when thin). Only with no such figure (no position, or the team has no starter games there) does he
- * take this team's starter curve at his place in the five, as before. { v, from (his why line's words) } or null with neither. Pure.
+ * take this team's starter curve at his place in the five, as before. spot: the position he fills in tonight's five (spotsOf; noStartFive), read first when it is another than his own. { v, from
+ * (his why line's words) } or null with neither. Pure.
  */
-export function starterLevel(profile, id, pos, curveAt) {
+export function starterLevel(profile, id, pos, curveAt, spot = null) {
   const p = pos?.get(id) ?? null,
-    t = p ? (profile.posStart?.[p] ?? null) : null;
-  if (t && Number.isFinite(t.mean))
+    levelAt = (q) => (q && Number.isFinite(profile.posStart?.[q]?.mean) ? profile.posStart[q] : null),
+    other = spot && spot !== p ? levelAt(spot) : null,
+    t = other ?? levelAt(p);
+  if (t)
     return {
       v: t.mean,
-      from: `placed at his own position, ${p}: this team's ${t.label} level this season, over ${t.games} games`,
+      from: `${other ? `the spot he fills, ${spot}` : `placed at his own position, ${p}`}: this team's ${t.label} level this season, over ${t.games} games`,
     };
   const v = curveAt(id);
   if (!Number.isFinite(v)) return null;
@@ -116,30 +120,103 @@ export function starterLevel(profile, id, pos, curveAt) {
   return { v, from: `${base}, ${!p ? "no position for him" : `this team has no starter games at ${p}`}` };
 }
 
-/** No starts (Adam 1:18-1:28 PM 12-06): a man in tonight's five with no start this season (starterUsual null: a traded or signed man's starts for every team count) takes this team's starter
- *  level at his own position (starterLevel; Adam 7:03 PM 12-14), else its starter curve at his place in the five, whole as his starter figure; his all-games mean is a bench man's minutes (a
- *  scout's trace of 31 nights: 35 such men with 3+ games here, 18.2 projected, 28.0 played). R25 (fewGames) never reads him; a man with a start keeps his usual as a starter. Returns Map id ->
- *  minutes, its `from` Map id -> the words of where the figure came from; a man with neither figure gets none (today's figure stands). Pure. */
-export function noStartFive(profile, { healthy, five, pos = null }) {
+/** The five's spots' input (predictor-inputs.js placeInput, plain JSON) as spotsOf reads it; null with none (an input made before 12-15). One copy: minutes-plan.js and the back-test. Pure. */
+export const placeOf = (j) => (j ? { listed: new Map(j.listed ?? []), moved: new Set(j.moved ?? []) } : null);
+
+/**
+ * Tonight's five placed one a position, as the depth chart shows them (depth-cols.js balanceFive, one copy; Adam 10:19 AM 12-15: a first-time starter fills one spot). five: Set of ids; pos: Map id ->
+ * his first position; place: { listed (Map id -> every position he plays), moved (Set of ids Adam placed on the chart, never moved off it) } or null; firsts: the men starting for the first time.
+ * Two men of one position cost the same either way round, so a first-time starter placed at a starter's own position, the starter sent to one he is not listed at, changes spots with him: the
+ * open spot is the one the new man fills. Map id -> the position he fills. Pure.
+ */
+export function spotsOf(five, pos, place = null, firsts = []) {
+  const at = (id) => pos?.get(id) ?? null,
+    men = [...five],
+    cols = Object.fromEntries(POSITIONS.map((p) => [p, men.filter((id) => at(id) === p)]));
+  const chart = {
+    cols,
+    none: men.filter((id) => !POSITIONS.includes(at(id))),
+    posOf: new Map(men.map((id) => [id, at(id)])),
+    moved: place?.moved ?? new Set(),
+  };
+  const spots = balanceFive(chart, five, five, {}, (id) => id, Object.fromEntries(place?.listed ?? [])).chart.posOf,
+    plays = (id, p) => at(id) === p || Boolean(place?.listed?.get(id)?.includes(p));
+  for (const id of firsts) {
+    const p = spots.get(id),
+      j = men.find((k) => !firsts.includes(k) && at(k) === p && spots.get(k) !== p && !plays(k, spots.get(k)));
+    if (!p || j === undefined || chart.moved.has(id)) continue;
+    spots.set(id, spots.get(j));
+    spots.set(j, p);
+  }
+  return spots;
+}
+
+/**
+ * No starts: a man in tonight's five with no start this season (starterUsual null: a traded or signed man's starts for every team count) takes his minutes from the spot he fills (Adam 10:19 AM 12-15,
+ * after Santi Aldama, a PF beside a starting PF, was handed a second full PF share, 31.4, and played 15.0; before it, Adam 1:18 PM 12-06 and 7:03 PM 12-14, the level whole for every such man). The
+ * five are placed one a position (spotsOf); his spot's level is this team's starters' there (starterLevel). He takes it whole only when he steps into an absent usual starter's spot at his own
+ * position and no other man of the five who has started plays there; otherwise NO_START_OWN of his own bench figure (benchBase) and the rest of the level. A man with no games takes it whole (R25).
+ * R25 (fewGames) never reads him; a man with a start keeps his usual as a starter. outs: the ids Out tonight. Returns Map id -> minutes, its `from` Map id -> the words of where the level came from
+ * and `mix` Map id -> { own, level } for the men on a mix; a man with no level gets none (today's figure stands). Pure.
+ */
+// Set on the odd nights and confirmed on the even ones (this season's 44 nights of boxes, 128 such men; their average miss / 10+ misses / projected less played, odd then even): the level whole 7.98 /
+// 17 / +4.9 and 6.20 / 18 / +4.3; 0.4 6.07 / 12 / +1.4 and 5.44 / 10 / +0.7; 0.5 5.91 / 10 / +0.7 and 5.54 / 9 / 0.0; 0.6 5.80 / 9 / -0.1 and 5.84 / 13 / -0.7. All men: whole 4.690 / 328 and
+// 4.558 / 430, 0.4 4.654 / 325 and 4.542 / 424, 0.5 4.651 / 323 and 4.547 / 423, 0.6 4.653 / 323 and 4.553 / 429.
+export const NO_START_OWN = 0.5;
+export function noStartFive(profile, { healthy, five, pos = null, outs = [], place = null }) {
   const out = new Map(),
     from = new Map(),
-    curveAt = placeCurve(profile, healthy, five);
-  for (const id of healthy) {
-    if (!five.has(id) || starterUsual(profile, id) !== null) continue;
-    const lv = starterLevel(profile, id, pos, curveAt);
+    mix = new Map(),
+    curveAt = placeCurve(profile, healthy, five),
+    playing = healthy.filter((id) => five.has(id)),
+    firsts = playing.filter((id) => starterUsual(profile, id) === null);
+  if (!firsts.length) return Object.assign(out, { from, mix });
+  const spots = spotsOf(new Set(playing), pos, place, firsts),
+    at = (id) => pos?.get(id) ?? null,
+    vacant = (p) => outs.some((u) => at(u) === p && profile.usual?.has(u) && !profile.byId.get(u)?.carried);
+  for (const id of firsts) {
+    const p = at(id),
+      spot = spots.get(id) ?? p,
+      lv = starterLevel(profile, id, pos, curveAt, spot);
     if (!lv) continue;
-    out.set(id, lv.v);
     from.set(id, lv.from);
+    const held = playing.some((j) => j !== id && at(j) === p && starterUsual(profile, j) !== null),
+      whole = p !== null && spot === p && vacant(p) && !held;
+    if (whole || !profile.byId.has(id)) {
+      out.set(id, lv.v);
+      continue;
+    }
+    const own = benchBase(profile, id, ALLOC_PRIOR);
+    mix.set(id, { own, level: lv.v });
+    out.set(id, NO_START_OWN * own + (1 - NO_START_OWN) * lv.v);
   }
-  return Object.assign(out, { from });
+  return Object.assign(out, { from, mix });
 }
-export const noStartWords = (v, from = "this team's starter level for his place in the five") =>
-  `no starts here: ${from} (${v.toFixed(1)})`;
+export const noStartWords = (v, from = "this team's starter level for his place in the five", mix = null) =>
+  mix
+    ? `no starts here: halfway between his own bench figure (${mix.own.toFixed(1)}) and ${from.replace(/^placed at /, "")} (${mix.level.toFixed(1)})`
+    : `no starts here: ${from} (${v.toFixed(1)})`;
 export const pullWords = (p, e) =>
   `${p.to - p.from >= 0 ? "+" : ""}${(p.to - p.from).toFixed(1)} toward his expected minutes by game closeness (${e.toFixed(1)}) on a full-strength night`; // close-minutes.js closePull (G62)
 
 export const fewWords = (f) =>
   `${f.n ? `${f.n} game${f.n === 1 ? "" : "s"}${f.elsewhere ? ` this season (${f.elsewhere} for another team, Adam 1:17 PM 12-05)` : ""} counted against` : f.carried ? `no games here (his games are for ${f.carried}), so in the five` : "no games here, so"} ${f.from} (${f.prior.toFixed(1)}), half weight at ${FEW_K} games (R25)`;
+
+const signed1 = (v) => `${v > 0 ? "+" : ""}${v.toFixed(1)}`;
+/**
+ * The fit's part of a why line (map fault 2, 12-15; G62): what the fit to 240 took from him or gave him, so the figures on his line add up to the minutes shown. min: his minutes after everything;
+ * shown: the other figures the line prints (his base, the minutes from teammates out, his role's moves), each rounded as printed, so this one carries the rounding; cap: the cap the fit used for
+ * him; deep: he is on the deep bench. "" when the fit moved him less than 0.05. Pure.
+ */
+export function fitWords({ min, shown, cap = Infinity, deep = false }) {
+  const moved = min - shown.reduce((s, x) => s + x, 0),
+    tenth = (x) => Number(x.toFixed(1)),
+    v = tenth(tenth(min) - shown.reduce((s, x) => s + tenth(x), 0));
+  if (Math.abs(moved) < 0.05 || v === 0) return "";
+  if (deep && v < 0) return `${signed1(v)} to his share of the deep bench's minutes`;
+  if (v < 0 && min >= cap - 0.05) return `${signed1(v)} to stay at his ceiling of ${cap.toFixed(1)}`;
+  return `${signed1(v)} to bring the team ${v < 0 ? "down" : "up"} to 240`;
+}
 
 const where = (m) => (m.carried ? `for ${m.carried}` : "here"); // a carried man's counts are his other team's (minutes-predictor.js carryTraded; code review 11-27, item 5)
 const spotStarterWords = (m) => `spot starter (${m.starts} of ${m.games} games started ${where(m)})`;
@@ -169,7 +246,7 @@ export function splitOut(profile, u, healthy, base, pos, backup = null, lean = 0
 
 // The fit: the top-down allocation when its setting is on (predictor-alloc.js allocate, Adam 12:14 PM 11-27), else the plain fit to 240 with no deep bench (predictor-alloc.js fitTo, one copy:
 // proportional, a man who would pass his cap held at it).
-// firm: R23's over-240 rule, the starters held and the bench giving first (predictor-alloc.js benchFirst).
+// firm: R23's over-240 rule, the bench giving first and the starters sharing what is past its part (predictor-alloc.js benchFirst).
 export const fitWith = (items, profile, cfg, five, capOf, ctx, firm = null) =>
   cfg
     ? allocate(items, profile, cfg, five, capOf, cfg.rise ? ctx : null, firm)

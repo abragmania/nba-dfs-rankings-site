@@ -22,7 +22,7 @@ function overridesWriter(b) {
 }
 
 const MINUTES_ACTION = {
-  promote: () => "you moved him up the chart", demote: () => "you moved him down the chart", out: () => "you marked him Out on the Minutes page", in: () => "you put him back In on the Minutes page",
+  out: () => "you marked him Out on the Minutes page", in: () => "you put him back In on the Minutes page",
   minutes: (b) => (b.value === null ? "you cleared his typed minutes" : `you typed his minutes ${val(b.value)}`), rate: (b) => (b.value === null ? "you cleared his typed DK/min" : `you typed his DK/min ${val(b.value)}`),
   undo: () => "you undid a Minutes-page mark", undo_last: () => "you undid your last Minutes-page change", reset: (b, t) => `you reset ${t}'s chart`, depth: (b, t) => `your depth-chart move on ${t}`, role: (b, t) => `your role marks on ${t}`,
 };
