@@ -23,7 +23,8 @@ const lastName = (n) => {
  * chart (an older payload). A man: { id, key, name (last name, or full when two share it), min, tag, starter, bplus, words (the sources' votes) }. rows: console-model.js calc rows.
  */
 export function chartModel(T, S, rows) {
-  const team = { tier: T.tier, depth_moves: S.depth_moves },
+  // men: the Console's listed positions, so a starter shows at one he plays (Adam 7:56 PM 12-14)
+  const team = { tier: T.tier, depth_moves: S.depth_moves, men: T.men },
     playing = rows.filter((r) => !r.out && r.role !== "oor" && T.tier?.men?.[r.id]);
   const ch = T.tier?.depth
     ? pageChart(

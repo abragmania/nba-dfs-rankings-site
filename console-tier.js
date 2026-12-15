@@ -40,10 +40,18 @@ export function pageChart(team, ids = null, five = null) {
     new Set([...five].map((id) => keyOfId(team.tier, id)).filter(Boolean)),
     alts,
     nameOf,
+    listedOf(team), // Adam 7:56 PM 12-14: a starter shows at a position the Console lists him at
   );
   return Object.assign(b.chart, { fills: f.fills, shifts: b.shifts, blocked: b.blocked });
 }
 const keyOfId = (T, id) => T.men[id]?.key ?? null;
+/** The positions the Console lists each man at (its Pos column, "PG/SF"): key -> ["PG", "SF"], first his own (Adam 7:56 PM 12-14). Never DraftKings'. */
+const listedOf = (team) =>
+  Object.fromEntries(
+    (team.men ?? [])
+      .map((p) => [keyOfId(team.tier, p.id), typeof p.pos === "string" ? p.pos.split("/").filter(Boolean) : []])
+      .filter(([k, l]) => k && l.length),
+  );
 /** Tonight's view of the chart over the men `ids` (console ids): { view, idOf: key -> id }. */
 export function chartView(team, ch, ids) {
   const idOf = new Map(ids.map((id) => [keyOfId(team.tier, id), id]).filter(([k]) => k));
