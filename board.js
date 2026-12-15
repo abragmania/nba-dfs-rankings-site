@@ -222,10 +222,14 @@ const waitParts = createWaitParts([
 ]);
 const settled = waitParts.settled,
   sendHoldNow = () => sendHold(scenarioConsole.syncState());
-/** The late swap screens' wait (lsw-main.js): every save lands first; check (a re-optimize) also waits for the console's send as a build does, and throws the refusal or his No. */
+/** The late swap screens' wait (lsw-main.js): every save lands first; check (a re-optimize) also waits for the console's send as a build does, and throws the refusal or his No.
+ *  Resolves to the line to say when the app's settings could not be checked (panel-create.js freshSettings), else null. */
 async function allSettled({ check = false } = {}) {
   const r = await waitToBuild({ settled, open: waitParts.open, hold: check ? sendHoldNow : undefined });
-  if (!r || !check) return;
+  if (!check) return null;
+  const { stop, unchecked } = await panel.freshSettings(); // a re-optimize reads this browser's copy of the settings next, so the app's are taken in first (landmine 5, 12-15)
+  if (stop) throw new Error(`Nothing was re-optimized: ${stop}.`);
+  if (!r) return unchecked;
   if (r.refuse) throw new Error(r.refuse.replace("Nothing was built", "Nothing was re-optimized"));
   if (
     !(await askConfirm(r.words.replace("Build without it?", "Re-optimize without it?"), {
@@ -234,6 +238,7 @@ async function allSettled({ check = false } = {}) {
     }))
   )
     throw new Error("Nothing was re-optimized: your change has not reached the board yet.");
+  return unchecked;
 }
 // The player panel (card.js), docked on the right; it closes itself on Esc. A man's figures follow the board's copy of him (a man from the
 // Out list has none and stays as he was opened).
@@ -270,6 +275,7 @@ export const panel = createPanel({
   isLineupsView: () => S.view === "lineups",
   api,
   marksApi: api, // Late Optimize's marks kept on the server (late-keep.js; walkthrough 12-14, item 1)
+  optApi: globalThis.nbadfsSitePull ? null : api, // the settings and Min % / Max % kept by the app (opt-store.js; landmine 5, 12-15); a visitor's stay in his browser
   toast,
   tryStore,
   dash,

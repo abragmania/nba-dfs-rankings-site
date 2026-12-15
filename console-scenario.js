@@ -1,7 +1,7 @@
 // The Console engine's usage figures and the what-if scenario run: the usage start and rate, the implicit flips, the calls and the scenario itself, moved out of console-engine.js.
 import { isNum } from "./figures.js";
 import { FLIP_ROLES, liveFlips, resolveRoles } from "./console-roles.js";
-import { oursUse, fiveIsSet, oursFor, injuredPlayNote, chartUsualNote } from "./console-ours.js";
+import { oursUse, rolesFromEngine, oursFor, chartUsualNote } from "./console-ours.js";
 import { unstampedNote, heldNote } from "./typed-aside.js";
 import { withStanding } from "./console-tier.js";
 import {
@@ -157,7 +157,7 @@ const OFF_SCENARIO = { m: false, u: false, d: false, p: false, r: false };
  * and who holds no call himself (flips, calls). Outs stay out. { id: role }.
  */
 function implicitFlips(team, outSet, flips, roles, calls = {}) {
-  if (!fiveIsSet(team) || (!Object.keys(flips).length && !Object.keys(calls).length)) return {};
+  if (!rolesFromEngine(team) || (!Object.keys(flips).length && !Object.keys(calls).length)) return {};
   const plain = resolveRoles(team, outSet, {}).roles,
     out = {};
   for (const p of team.men)
@@ -198,6 +198,9 @@ export const movedOf = (implicit, flips, calls) => ({
   ...Object.fromEntries(Object.entries(calls).map(([id, c]) => [id, c.role])),
 });
 
+/** The roles_note sentence of a team our engine has no minutes for; why: the engine's reason. */
+export const oursMissingNote = (why) => `Our minutes cannot be worked here: ${why ?? "this team has no minutes engine inputs"}, so TwoGun's minutes are in use.`;
+
 /**
  * The scenario: { rows: [{ id, out, role, min, min_basis, min_label (the engine's short basis, tiers.js label; null off the engine), min_median (his flipped minutes hold none of his own games in that role: his team's role average at his position or his all-games average, role-figures.js), usg, rate, formula, proj, pinned: { m, u, d, p, r }, clamped, back_on_zero, missing: [...] }],
  * totals: { min, usg, proj, usg_off, usg_why, proj_missing }, roles_note }. role: console-roles.js's role; min_basis: "typed", a flipped man's role
@@ -228,9 +231,7 @@ export function scenario(team0, outs = [], pins = emptyPins()) {
   const { minutes: m, basis, flag, label, median, fromOurs, pageAside, totalNote, lostNote } = mf;
   const use = oursUse(team),
     clean = oursFor(team, outSet, flips, {}, false, typedIds); // his flips are not read here (no edits), the lineup news's own are (console-tier.js), as on the board
-  const oursNote = !use.ok
-    ? `Our minutes cannot be worked here: ${use.why ?? "this team has no minutes engine inputs"}, so TwoGun's minutes are in use.`
-    : null; // G62: the one place TwoGun's minutes still feed the optimizer, said on the team
+  const oursNote = !use.ok ? oursMissingNote(use.why) : null; // G62: the one place TwoGun's minutes still feed the optimizer, said on the team
   const u = usageFor(team, outSet, tonightSet, m, mp, moved);
   const rows = team.men.map((p) => {
     const oc = clean?.[p.id],
@@ -343,6 +344,5 @@ export function scenario(team0, outs = [], pins = emptyPins()) {
         )
       : null, // the no-games chart usual's own foot note (Ours against the table)
     handout_note: handoutNote(team, use.ok),
-    injured_note: injuredPlayNote(team, outSet, roles, clean), // its own field, for the panel foot: never joined into roles_note, whose readers split on periods
   };
 }

@@ -6,7 +6,8 @@ import { oursUse } from "./console-ours.js";
 import { footNotes, isWarning } from "./foot-notes.js";
 import { valuePer1k } from "./figures.js";
 import { recentOf, RECENT_GAMES } from "./minutes-plan.js";
-import { esc, logo, nameOpen, consoleNameOpen, mrChip } from "./board-util.js";
+import { esc, logo, nameOpen, consoleNameOpen, minutesFailedHtml, mrChip } from "./board-util.js";
+import { oursMissingNote } from "./console-scenario.js";
 import { calc, outPinsNote } from "./console-model.js";
 import { stepHtml } from "./min-step.js";
 import { wholeMin, wholeText } from "./board-util.js";
@@ -463,7 +464,9 @@ function teamBody(model, code, news, view = {}) {
   if (starters.length > 5) notes.push(`${starters.length} starters marked: unmark one.`);
   else if (starters.length < 5) notes.push(`Only ${starters.length} starters: mark a man S.`);
   const disagree = disagreeNote(N?.team?.five, T.tier?.confirmed); // the foot says what was really used when the header says the sources disagree
-  for (const n of noteSentences(res.roles_note)
+  const noFigures = "our engine gives this team no figures";
+  const rolesNote = T.minutes_failed ? (res.roles_note ?? "").replace(oursMissingNote(T.tier?.missing), "").replaceAll(T.tier?.missing ?? "\n", noFigures) : res.roles_note; // a failed team's line is under its name, the engine's error in its hover (board-util.js minutesFailedHtml; landmine 12, Adam 12-15)
+  for (const n of noteSentences(rolesNote)
     .map(shortNote)
     .map((x) => (disagree && /^Starters: the lineup pages' (?:agreed|confirmed) five/.test(x) ? disagree : x)))
     if (!notes.some((x) => sameNote(x, n)) && !/starters marked|Only \d starters/.test(n)) notes.push(n);
@@ -479,7 +482,7 @@ function teamBody(model, code, news, view = {}) {
     noLast = avgs.filter((x) => x.a.season !== null && x.a.last10 === null);
   if (noSeason.length)
     notes.push(
-      `${noSeason.length} ${noSeason.length === 1 ? "man shows" : "men show"} a dash for both Avg Min columns (${[...new Set(noSeason.map((x) => x.a.whySeason))].join("; ")}): ${noSeason.map((x) => x.r.p.name).join(", ")}`,
+      `${noSeason.length} ${noSeason.length === 1 ? "man shows" : "men show"} a dash for both Avg Min columns (${T.minutes_failed ? noFigures :[...new Set(noSeason.map((x) => x.a.whySeason))].join("; ")}):${noSeason.map((x) => x.r.p.name).join(", ")}`,
     );
   if (noLast.length)
     notes.push(
@@ -489,7 +492,6 @@ function teamBody(model, code, news, view = {}) {
   if (res.handout_note) notes.push(res.handout_note); // one note per team, added whole (G68)
   const outPins = outPinsNote(T, S); // his typed numbers on a man Tonight has Out: kept, not used (G62, round 2 item 3)
   if (outPins) notes.push(outPins);
-  if (res.injured_note) notes.push(res.injured_note); // one note per team, added whole (G68)
   const footOnly = []; // the chart's position sources (what each read and what it could not place), at the page's foot and never under the team (G64, Adam 5:17 PM 12-03)
   if (cm) {
     for (const n of cm.notes) (isSourceNote(n) ? footOnly : notes).push(n);
@@ -558,5 +560,5 @@ export function depthHtml(model, code, opts) {
   const head = `<header class="thead" style="--tc:${opts.colourOf(code)}">${logo(code, "xl")}<div class="tn"><h1>${esc(TEAM_NAMES[code] ?? code)}</h1><div class="vs">${T.home ? "vs" : "@"} ${logo(opp, "xs")}<b>${esc(TEAM_NAMES[opp] ?? opp)}</b>${g?.tip ? ` &middot; ${esc(opts.when(g.tip) ?? g.tip)}` : ""}</div></div>
 <div class="grow"></div><div class="acts">${whatifLoadHtml(code, opts.whatifs ?? [], opts.whatifsErr ?? null)}${syncText}<button class="ub" type="button" data-hist="-1"${opts.canUndo ? "" : " disabled"} title="Undo (Ctrl+Z)">&#8630; Undo</button><button class="ub" type="button" data-hist="1"${opts.canRedo ? "" : " disabled"} title="Redo (Ctrl+Y)">Redo &#8631;</button><button class="help${opts.help ? " on" : ""}" type="button" data-help="1" aria-expanded="${opts.help ? "true" : "false"}" title="${esc(HELP)}">?</button></div></header>`;
   const err = opts.saveErr ? `<div class="errline">${esc(opts.saveErr)}</div>` : "";
-  return `${switcherHtml(model, code, opts.games, opts.colourOf)}${head}${held}${err}${opts.help ? `<p class="note">${esc(HELP)}</p>` : ""}${stripHtml(opts.news, starterIds, placedAt)}<div class="wrap${chipCols}"><div class="mainc">${main}</div><aside>${side}</aside></div>`;
+  return `${switcherHtml(model, code, opts.games, opts.colourOf)}${head}${minutesFailedHtml(T, code)}${held}${err}${opts.help ? `<p class="note">${esc(HELP)}</p>` : ""}${stripHtml(opts.news, starterIds, placedAt)}<div class="wrap${chipCols}"><div class="mainc">${main}</div><aside>${side}</aside></div>`;
 }

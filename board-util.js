@@ -126,8 +126,20 @@ function isoMs(s) {
 const MON = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
 const DOW = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 };
 const ZONE_FMT = new Map();
+const OFFSETS = new Map(); // "<zone>|<instant>" -> its offset, which never changes: a board load asks for the same few tips hundreds of times
+const OFFSETS_KEPT = 2000;
 /** Milliseconds a time zone is ahead of UTC at instant `ms` (negative west of Greenwich), read from Intl. */
 function zoneOffset(ms, timeZone) {
+  const key = `${timeZone}|${ms}`;
+  let off = OFFSETS.get(key);
+  if (off === undefined) {
+    off = readZoneOffset(ms, timeZone);
+    if (OFFSETS.size >= OFFSETS_KEPT) OFFSETS.clear();
+    OFFSETS.set(key, off);
+  }
+  return off;
+}
+function readZoneOffset(ms, timeZone) {
   if (!ZONE_FMT.has(timeZone))
     ZONE_FMT.set(
       timeZone,
@@ -320,7 +332,16 @@ export const statusBadge = (p, inj = null) =>
         ? injBadge(inj.word, `Monster news${inj.note ? `: ${inj.note}` : ""}`)
         : p?.ours?.playing === false
           ? injBadge("Out", p.ours.marks?.status?.text ?? "not playing tonight on our own injury feeds")
-          : injBadge(null)) + mrChip(p?.ours?.mr);
+          : injBadge(null)) +
+  mrChip(p?.ours?.mr) +
+  (p?.min_failed ? `<span class="st w mnf" title="${esc(p.min_failed)}">No min</span>` : ""); // his team's minutes failed (minutes/board.js applyOurs; landmine 12, Adam 12-15)
+
+/** The red line on a team whose minutes failed, the engine's own error in its hover; "" for any other team. T: the Console's team. The Scenario view and the
+ *  Console's team page both draw it (landmine 12, Adam 12-15). */
+export const minutesFailedHtml = (T, code) =>
+  T?.minutes_failed
+    ? `<div class="rnote cfail" title="${esc(T.tier?.missing ?? "")}">Our minutes failed for ${esc(code)}: these are TwoGun's numbers, and nothing is sent.</div>`
+    : "";
 
 /** The minutes-restriction chip (Adam 1:34 PM 11-19): "MR" styled like the status letter in its own colour (--mrc, every theme), the cap and its source note in the title; "" with none. mr: the engine's
  *  restriction (minutes/board.js applyOurs: p.ours.mr; the Console: its tier inputs). cls: the board's letter badge, or the Console's outlined chip ("nwc nchip mrc"). */

@@ -11,6 +11,8 @@ import { readNowSetting, optimizeErrorKind } from "./server-util.js";
 export { readNowSetting, optimizeErrorKind };
 import { refuseCrossSiteRead } from "./lib/origin.js";
 import { info, warn, error, dataDir } from "../site/shim/log.js";
+import { openLook, withLook } from "./lib/file-looks.js";
+import { noteUse } from "./lib/last-use.js";
 import { checkLogQuery, getPlayerLog, PlayerLogError } from "../site/shim/app-only.js";
 import { logWithStarts } from "../site/shim/app-only.js";
 
@@ -36,6 +38,7 @@ import { readSaved } from "./slate/lateswap-store.js";
 import { heldSpotNames } from "./lateswap/maps.js";
 import { readBuilds, writeBuilds, checkBuildsBody, applyBuilds } from "./slate/builds.js";
 import { handleLateMarks } from "./slate/late-marks.js";
+import { handleOptSettings } from "./slate/opt-settings.js";
 import { readOverrides, writeOverrides, checkChanges, applyChanges, resetPlayer, resetAll, minutesBase, publicOverrides, touchesMarks, NEEDS_MODE, overridesFile } from "./slate/overrides.js";
 import { copyAside, replaceUnreadable, markReplaced, replacedMarksWords, marksTrouble } from "./slate/mode-marks.js";
 import { consoleHandler } from "./slate/console-route.js";
@@ -348,6 +351,7 @@ function safeDecode(s) {
 async function route(req, res, opts) {
   const url = new URL(req.url, "http://127.0.0.1");
   const p = url.pathname;
+  noteUse(p); // the usage warm-up stands aside while he uses the app (usage/warm.js)
   if (opts.changeLog) watchWrite(req, res, p, boardDoor({ ourPlayers: (s, d) => (opts.ourProjection ? opts.ourProjection(s, d, { nowMs: opts.now(), readOnly: true }) : d), now: opts.now })); // the change log (slate/change-log.js): a writer's change is logged after its answer, the engine read only
   if (p === "/api/slates") {
     if (req.method !== "GET") return fail(res, 405, "METHOD", "GET only.");
@@ -404,6 +408,8 @@ async function route(req, res, opts) {
   if (m) return handleBuilds(req, res, safeDecode(m[1]));
   m = p.match(/^\/api\/slate\/([^/]+)\/late-marks$/);
   if (m) return handleLateMarks(req, res, safeDecode(m[1])); // Late Optimize's marks per slate (slate/late-marks.js; walkthrough 12-14, item 1)
+  m = p.match(/^\/api\/slate\/([^/]+)\/opt-settings$/);
+  if (m) return handleOptSettings(req, res, safeDecode(m[1])); // the optimizer's settings and Min % / Max % per slate and mode (slate/opt-settings.js; landmine 5, 12-15)
   m = p.match(/^\/api\/slate\/([^/]+)\/working$/);
   if (m) return handleWorking(req, res, safeDecode(m[1]));
   m = p.match(/^\/api\/slate\/([^/]+)\/overrides$/);
@@ -450,9 +456,12 @@ async function route(req, res, opts) {
     if (!SLATE_NAME.test(slate)) return fail(res, 400, "BAD_SLATE", "Slate names look like 2026-10-29-main.");
     const refused = refuseCrossSiteRead(req.headers);
     if (refused) return fail(res, refused.status, refused.code, refused.message);
-    const merged = builtSlate(res, slate, opts);
+    // every file the answer is checked against is looked at once, beforehand and off this thread (lib/file-looks.js; 12-15)
+    const { merged, check } = withLook(await openLook(), () => {
+      const built = builtSlate(res, slate, opts);
+      return { merged: built, check: built && runAndLogOnChange(slate, built, opts.now()) }; // the board checks itself before Adam sees it (G65); its foot shows the answer (none on the public site)
+    });
     if (!merged) return;
-    const check = runAndLogOnChange(slate, merged, opts.now()); // the board checks itself before Adam sees it (G65); its foot shows the answer (none on the public site)
     const out = check ? { ...merged, board_check: check } : merged;
     return send(res, 200, opts.seasonFigures ? await opts.seasonFigures(out) : out);
   }
@@ -507,6 +516,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   makeServer({ seasonFigures: withSeasonFigures, usageTable: seasonUsageTable, nowMs: now.ms, pullNowState, ourProjection: makeEngineCache(withOurProjection), optimizer, primeTotals, changeLog: true, ownershipRefit: refitOwnership, sendAfterSave: true, syncBusy: async () => (await routeModule("pullnow")).syncBusy(dataDir()) }).listen(port, "127.0.0.1", () => {
     info(`NBA board on http://127.0.0.1:${port}`);
     startSnapshotRefresh({ now: () => now.ms ?? Date.now() }); // keeps each team's figures saved for its tip (minutes/refresh.js)
+    routeModule("pullnow").then(({ primeStatus }) => primeStatus({ port })).catch((e) => error("the first status could not be made ahead", { error: e.message })); // the age alarm's thread and the GitHub reads, started before his first open (route.js primeStatus)
     const tookOver = routeModule("pullnow").then(({ takeOverAtStart }) => takeOverAtStart({ state: pullNowState, port })).catch((e) => error("the takeover at start could not run", { error: e.message })); // this computer becomes the active machine when the real app starts here (route.js takeOverAtStart; Adam 12-03), before the timers first ask
     tookOver.then(() => routeModule("pullnow")).then(({ startLightCheckIfAllowed }) => startLightCheckIfAllowed({ state: pullNowState, port })).catch((e) => error("the light check could not start", { error: e.message })); // only in the real app: port 8693, on the default data folder or the live copy's NBADFS_DATA_DIR (route.js startLightCheckIfAllowed decides)
     tookOver.then(() => routeModule("pullnow")).then(({ startAutoSaveIfAllowed }) => startAutoSaveIfAllowed({ state: pullNowState, port })).catch((e) => error("the auto-save could not start", { error: e.message })); // his board inputs committed and pushed 15 s after his last change, active machine only (route.js startAutoSaveIfAllowed; Adam 12-03)

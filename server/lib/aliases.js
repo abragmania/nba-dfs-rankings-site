@@ -9,6 +9,7 @@ import { fileURLToPath } from "../../site/shim/url.js";
 import { dataDir } from "../../site/shim/log.js";
 import { identityKey, nameKey } from "./names.js";
 import { writeFileAtomic } from "../../site/shim/atomic.js";
+import { statOnce } from "./file-looks.js";
 
 export const ALIAS_FILE = path.join("players", "aliases.json");
 const ID = /^[a-z][a-z0-9.'-]{2,15}$/;
@@ -53,14 +54,33 @@ const kept = (names, clash) => names.filter((n) => !clash?.has(identityKey(n)));
 
 const REPO_DATA = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "data");
 /** Where the book is read: the data folder's copy, else the repo's committed copy (a throwaway data folder, as tests and builder copies use, still has the confirmed aliases). */
-const bookFile = (root) => { const own = path.join(root, ALIAS_FILE); return fs.existsSync(own) ? own : path.join(REPO_DATA, ALIAS_FILE); };
+const bookFile = (root) => {
+  const own = path.join(root, ALIAS_FILE);
+  try {
+    statOnce(own); // one look in a request (file-looks.js): this is asked for every man joined by name
+    return own;
+  } catch {
+    return path.join(REPO_DATA, ALIAS_FILE);
+  }
+};
+
+/** The file readAliasBook uses now with its time and size ("none" when there is none): the key for an answer kept from the book. Never the book object, which is a new one each call when the file is missing. */
+export function aliasBookSig(root = dataDir()) {
+  const file = bookFile(root);
+  try {
+    const s = statOnce(file);
+    return `${file}:${s.mtimeMs}:${s.size}`;
+  } catch {
+    return "none";
+  }
+}
 
 const cache = { file: null, mtime: null, book: null };
 /** The book as stored: { entries, open, lookup (aliasLookup's answer), problem }. Kept by the file's time; a read that fails is an empty book with its problem. */
 export function readAliasBook(root = dataDir()) {
   const file = bookFile(root);
   let mtime = null;
-  try { mtime = fs.statSync(file).mtimeMs; } catch (e) { return emptyBook(`the player alias file (data/${ALIAS_FILE.replace(/\\/g, "/")}) is not on this machine (${e.code ?? e.message})`); }
+  try { mtime = statOnce(file).mtimeMs; } catch (e) { return emptyBook(`the player alias file (data/${ALIAS_FILE.replace(/\\/g, "/")}) is not on this machine (${e.code ?? e.message})`); }
   if (cache.file === file && cache.mtime === mtime) return cache.book;
   let doc;
   try { doc = JSON.parse(fs.readFileSync(file, "utf8")); } catch (e) { return emptyBook(`the player alias file could not be read (${e.message.slice(0, 80)})`); }

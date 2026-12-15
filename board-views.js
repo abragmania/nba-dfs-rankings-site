@@ -2,7 +2,7 @@
 // unchanged (file split, 11-17). Every figure is read as given; a missing one is shown as an em dash with a title, never zero.
 import { tiers, notes } from "./highlight.js";
 import { esc, logo, isoToEastern, ICON, topStamps } from "./board-util.js";
-import { badgeHtml } from "./sources-panel.js";
+import { badgeHtml, noMinutesTeams } from "./sources-panel.js";
 import { noteLists as dataNotes, warningCount } from "./box-note.js";
 import { hasResettable } from "./player-table.js";
 import { borderStyle } from "./game-borders.js";
@@ -35,7 +35,7 @@ export function topHtml({
 }) {
   // scenarioOn, logOn: the Scenario and Log tabs' states; undefined (a page that has not wired the tab) shows no button for it
   const { injuries, injuriesAbsent } = topStamps(s);
-  const badges = badgeHtml({ injuriesMissing: injuriesAbsent && !when(injuries), projProblem: s.proj_problem ?? "" });
+  const badges = badgeHtml({ injuriesMissing: injuriesAbsent && !when(injuries), projProblem: s.proj_problem ?? "", teams: noMinutesTeams(s) });
   const n = dataNotes(s);
   const count = warningCount(n);
   const list = (h, a) => (a.length ? `<h4>${h}</h4><ul>${a.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "");

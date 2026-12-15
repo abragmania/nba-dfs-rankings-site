@@ -157,8 +157,8 @@ export function picksById(marks, men) {
 }
 
 /**
- * Adam 3:52 PM 11-20 (Q13) "there should only EVER be 5 starters": the one rule every five obeys (fiveWithMarks for both engines, console-roles.js and depth-chart.js chartFive for the Console's other
- * resolvers). five: the starters before the rule (any count); want: the men with a Starter call; first: those of them who claim a place before the rest (the calls that put a man in, not the calls on a
+ * Adam 3:52 PM 11-20 (Q13) "there should only EVER be 5 starters": the one rule every five obeys (fiveWithMarks for both engines, console-roles.js for a team with no
+ * engine inputs). five: the starters before the rule (any count); want: the men with a Starter call; first: those of them who claim a place before the rest (the calls that put a man in, not the calls on a
  * man already in). While more than five start, a Starter call takes the place of the starter at his own column (posOf), else of the starter with the lowest figure (figOf); a man with a Starter call goes
  * only when none without one is left, and then too the one at his own column first, the older call of two there (atOf: ms, NaN unknown), else the lowest figure. Equal figures go by tonight's order
  * (orderOf: the later man first; unknown is latest), then by id, and the note says so. Each call claims once a round, and which claims next never hangs on the order the marks were made: a call with a

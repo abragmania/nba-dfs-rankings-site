@@ -3,19 +3,22 @@
 // nameKey("Marvin Mims Jr.") -> "marvinmims"; lastKey("Marvin Mims Jr.") -> "mims". Accents and punctuation are
 // stripped and generational suffixes dropped so the same player matches across salary files and projections.
 const SUFFIX = new Set(["jr", "sr", "ii", "iii", "iv", "v"]);
-export function nameKey(name) {
+const KEYS = new Map(); // a name as written -> its four keys, which depend on nothing else: one board load asks for the same few thousand names over and over (12-15)
+const KEYS_KEPT = 20_000;
+function keysOf(name) {
+  let k = KEYS.get(name);
+  if (k) return k;
   const toks = name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 ]+/g, "").split(/\s+/).filter(Boolean);
   while (toks.length > 1 && SUFFIX.has(toks[toks.length - 1])) toks.pop();
-  return toks.join("");
+  const first = toks[0] ?? "", canon = toks.length > 1 ? CANON_FIRST.get(first) ?? first : first;
+  k = { name: toks.join(""), first, last: toks[toks.length - 1] ?? "", identity: [canon, ...toks.slice(1)].join("") };
+  if (KEYS.size >= KEYS_KEPT) KEYS.clear();
+  KEYS.set(name, k);
+  return k;
 }
-export function lastKey(name) {
-  const toks = name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 ]+/g, "").split(/\s+/).filter(Boolean);
-  while (toks.length > 1 && SUFFIX.has(toks[toks.length - 1])) toks.pop();
-  return toks[toks.length - 1] ?? "";
-}
-export function firstKey(name) {
-  return name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 ]+/g, "").split(/\s+/).filter(Boolean)[0] ?? "";
-}
+export const nameKey = (name) => keysOf(name).name;
+export const lastKey = (name) => keysOf(name).last;
+export const firstKey = (name) => keysOf(name).first;
 
 /**
  * The NBA injury report's "Last, First" as "First Last", its suffix kept after the last name wherever the report puts it: "Poole, Jordan" -> "Jordan Poole", "Udeh Jr., Ernest" and
@@ -48,11 +51,7 @@ export const NICKNAMES = Object.freeze(NICKNAME_GROUPS.flatMap((g) => g.slice(1)
  * "herbertjones"). Accents, punctuation, apostrophes, case and generational suffixes are dropped as nameKey drops them. Used only to join men across sources, never as a stored key.
  */
 export function identityKey(name) {
-  if (typeof name !== "string") return "";
-  const toks = name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 ]+/g, "").split(/\s+/).filter(Boolean);
-  while (toks.length > 1 && SUFFIX.has(toks[toks.length - 1])) toks.pop();
-  if (toks.length > 1 && CANON_FIRST.has(toks[0])) toks[0] = CANON_FIRST.get(toks[0]);
-  return toks.join("");
+  return typeof name === "string" ? keysOf(name).identity : "";
 }
 const PREFIX_MIN = 3;
 const INITIALS = 2;

@@ -3,6 +3,7 @@ import { lsBuild } from "./lateswap-run.js";
 import { readSettings } from "./settings-panel.js";
 import { retryWork, buildHand, workUnreadableWhy, NOT_LOADED } from "./work-panel.js";
 import { limitsRefusal, sentLimits } from "./row-limits.js";
+import { freshOpt, optRefusal } from "./opt-store.js";
 import { frozenMen } from "./lineups-list.js";
 import { keepBuild, markOld } from "./lineups-panel.js";
 import { newBuild } from "./recent-builds.js";
@@ -37,7 +38,36 @@ async function readyToBuild(X, watch) {
   return { go: false, why: c.name === X.ctx().name && X.P.build === watch ? NOT_REACHED : null };
 }
 
+/** Build, once the app has been asked for the settings as they are now, so a change made on another computer or the phone is in it (landmine 5,
+ *  Adam 12-15). The public site, with no app copy, builds at once. A mode, slate or Late switch during the ask stops it, said. An app that could
+ *  not be asked does not stop it: the build goes on with this screen's settings and its note says so (money review 12-15, fault 1). */
 export async function build(X) {
+  const { P } = X;
+  if (!X.opt?.api) return buildNow(X);
+  if (P.optAsking) return;
+  const mode = P.mode,
+    late = Boolean(P.ls);
+  P.optAsking = true;
+  let got;
+  try {
+    got = await freshOpt(X);
+  } finally {
+    P.optAsking = false;
+  }
+  if (!got.here || P.running) return;
+  if (P.mode !== mode || Boolean(P.ls) !== late) return X.toast("Nothing was built: the mode changed as you pressed Build. Press it again.", "err");
+  if (got.moved.includes(mode)) X.toast(`Your ${mode} settings were changed on another screen; this build uses them.`);
+  return buildNow(X, P.ls?.plain ? null : got.unchecked); // Late Optimize with Settings off reads none of them
+}
+
+/** A build's answer with the line about settings that could not be checked: first in the note of its lineups (a long note is cut from the middle and
+ *  the Lineups tab shows its start), after the reason when it made none. */
+function withUnchecked(out, say) {
+  if (!say) return out;
+  return { ...out, note: (out.lineups.length ? [say, out.note] : [out.note, say]).filter(Boolean).join(" ") };
+}
+
+async function buildNow(X, unchecked = null) {
   const { P } = X;
   const { settings, bad } = readSettings(P.raw[P.mode], P.mode, liveOf(X));
   const name = X.ctx().name,
@@ -65,7 +95,7 @@ export async function build(X) {
     return pageRefused(X, mode, why);
   }
   // This mode's stored Min % and Max % are there but cannot be read: who is held to what is unknown, so nothing is built in it until a box saves a new set (fails closed). Late Optimize sends them with settings on, so it refuses too; Settings off sends none.
-  const limNo = P.ls?.plain ? null : limitsRefusal(P, mode);
+  const limNo = P.ls?.plain ? null : (optRefusal(P, mode) ?? limitsRefusal(P, mode)); // the app's copy of the settings the same way (opt-store.js)
   if (limNo) {
     X.toast(limNo, "err");
     return pageRefused(X, mode, limNo);
@@ -73,7 +103,7 @@ export async function build(X) {
   P.running = true;
   const watch = watchBuild(X);
   render(X);
-  if (P.ls) return buildLateSwap(X, settings, watch);
+  if (P.ls) return buildLateSwap(X, settings, watch, unchecked);
   try {
     const waitFrom = performance.now();
     const ready = await readyToBuild(X, watch);
@@ -91,10 +121,13 @@ export async function build(X) {
     // positions allow (work-panel.js; the server sends optimize only their ids).
     const hand = buildHand(P, P.workByMode[mode]);
     const exposure = sentLimits(P.limByMode[mode] ?? {}, X.ctx().byId); // a man's Min % and Max % (B10): the CLICKED mode's own set, Cash obeying its own (question Q9, yes; Adam 1:22 PM 11-20); Late Optimize sends its own in lateswap-panel.js lsBuild (settings on only)
-    const out = await postBuild(
-      X,
-      { mode, settings: exposure ? { ...settings, exposure } : settings, ...(hand ? { handPicks: hand } : {}), waitMs },
-      watch,
+    const out = withUnchecked(
+      await postBuild(
+        X,
+        { mode, settings: exposure ? { ...settings, exposure } : settings, ...(hand ? { handPicks: hand } : {}), waitMs },
+        watch,
+      ),
+      unchecked,
     );
     if (P.build !== watch) return; // an abandoned build's answer, even if the panel is back on its slate
     const prev = P.results[mode];
@@ -178,7 +211,7 @@ function pageRefused(X, mode, why) {
 }
 
 /** A late-swap build: the frozen and pinned men go to the server as pins and only the open slots are filled. */
-async function buildLateSwap(X, settings, watch) {
+async function buildLateSwap(X, settings, watch, unchecked = null) {
   const name = X.ctx().name,
     mode = X.P.mode;
   let made = false; // new lineups came back: the page scrolls to them when the run ends (walkthrough 12-14, fix 4)
@@ -196,7 +229,7 @@ async function buildLateSwap(X, settings, watch) {
     await lsBuild(
       X,
       settings,
-      (_X, _what, body) => postBuild(X, body, watch),
+      async (_X, _what, body) => withUnchecked(await postBuild(X, body, watch), unchecked),
       () => X.P.build === watch,
       mode,
     );

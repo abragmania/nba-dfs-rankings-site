@@ -9,6 +9,7 @@ body.console-on .games,body.console-on main.work,body.console-on #dropnote{displ
   button{font:inherit;cursor:pointer}
   .grow{flex:1}
   .cmiss{color:var(--rd);font-weight:700}
+  .cfail{color:var(--rd);font-weight:700;padding:0.25rem 0.75rem} /* the team's minutes failed (landmine 12, Adam 12-15) */
   .fatalc{padding:1.5rem;font-size:0.9375rem;color:var(--rd)}.fatalc.dimc{color:var(--mu)}
   /* the team switcher: every game's two teams together, the team on show filled in its colour */
   .teams{display:flex;flex-wrap:wrap;gap:0.375rem 0.875rem;padding-bottom:0.625rem;border-bottom:1px solid var(--ln)}

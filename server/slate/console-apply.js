@@ -411,7 +411,7 @@ export function planApply(inputs, file, overrides, players, keys, only = null) {
     if (only && !only.has(t.code)) continue; // a team not asked for is not planned, sent or undone (the console sends only the teams he changed)
     const rec = Object.hasOwn(file.teams, t.code) ? file.teams[t.code] : null, key = keys[t.code], tonight = keyOf(t.tonight);
     const name = label(shapedTeam(t), key);
-    const blankFirst = engineBlank(t, ctx); // review round 4: a team with no engine figures is held as it stands, before any undo could restore a number onto a man Out
+    const blankFirst = engineBlank(t, ctx) ?? (t.minutes_failed ? `our minutes failed for ${t.code}, so the Console shows TwoGun's numbers` : null); // the second: the board may stand while the Console's own read failed, and a number made on TwoGun's minutes never goes onto it (landmine 12, Adam 12-15). review round 4: a team with no engine figures is held as it stands, before any undo could restore a number onto a man Out
     if (blankFirst && (Object.hasOwn(file.applied?.keys ?? {}, t.code) || key !== tonight || hasPins(rec?.pins?.[key]))) { // a record's old `source` is never read (Adam 10:36 AM 12-08)
       plan.teams.push({ team: t.code, key, tonight, name, moves: 0, min_moves: 0, min_total: null, held: true, blank: true, stored_why: blankFirst, stored_kind: "conflict" });
       plan.missing.push({ name: t.code, team: t.code, why: `${t.code} was not sent: ${blankFirst}`, kind: "blank" });

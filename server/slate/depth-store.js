@@ -8,7 +8,7 @@ import path from "../../site/shim/path.js";
 import { dataDir } from "../../site/shim/log.js";
 import { writeFileAtomic } from "../../site/shim/atomic.js";
 import { refuseCrossSiteRead, refuseNonJsonPost } from "../lib/origin.js";
-import { badChart } from "../../depth-chart.js";
+import { badChart, rosterOf } from "../../depth-chart.js";
 import { slateRefMs, tipMs } from "../../board-util.js";
 import { BadInputError, badInputOnly, outsideOnly } from "../lib/bad-input.js";
 
@@ -40,6 +40,7 @@ function readChartFile(team, file) {
   } catch (e) {
     throw new DepthError("DEPTH_UNREADABLE", `${team}'s depth chart is not valid JSON (${e.message}).`);
   }
+  chart = rosterOf(chart); // a file from before 12-15 (an old slate's copy, a chart not built since) reads in today's shape, its typed starters dropped
   const why = badChart(chart) ?? (chart.team === team ? null : `it is the ${chart.team} chart`);
   if (why) throw new DepthError("DEPTH_UNREADABLE", `${team}'s depth chart is not well formed: ${why}`);
   return chart;
@@ -151,9 +152,9 @@ function refreshOpenSlates(team, chart, nowMs, root) {
 }
 
 /** Saves an edited chart for `team`, the old version going to history/, and refreshes its copy in every unlocked slate that carries the team. `at`: the save's ISO time. Returns { saved, kept, copies, copy_problems } (kept: the history file, or null for a first save). */
-export function saveChart(team, chart, at, root = dataDir(), { his = null } = {}) {
+export function saveChart(team, chartIn, at, root = dataDir(), { his = null } = {}) {
   if (!TEAM.test(team)) throw new DepthError("DEPTH_BAD_TEAM", "A team code looks like ATL.");
-  const why = badChart(chart) ?? (chart.team === team ? null : `the chart is for ${chart.team}, not ${team}`);
+  const chart = rosterOf(chartIn), why = badChart(chart) ?? (chart.team === team ? null : `the chart is for ${chart.team}, not ${team}`);
   if (why) throw new DepthError("DEPTH_INVALID", why);
   const out = { ...chart, updated_at: at, ...(his ? { his_at: his } : {}) }; // his: the time of his own save (the POST route); the depth refresh passes none, so a chart's his_at is carried unchanged and only his clicks move it
   const file = chartFile(team, root);

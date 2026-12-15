@@ -28,12 +28,17 @@ export function sourceRows({ board, injuries, pulled, lock, slate, numbers }) {
   return rows;
 }
 
-/** The short problem badges that stay in the main view (at most about 60 characters each; the detail is the hover text). */
-export function badgeHtml({ injuriesMissing = false, projProblem = "" } = {}) {
+/** The teams none of whose men has minutes of ours tonight: their engine failed (min_failed on their rows) or no injury feed can judge them. */
+export const noMinutesTeams = (s) => [...new Set([...(s?.players ?? []).filter((p) => p?.min_failed).map((p) => p.team), ...(s?.blind_teams ?? [])])].sort();
+
+/** The short problem badges that stay in the main view, in the top bar, so a few words each: the detail is the hover text. teams: noMinutesTeams; none
+ *  named means the whole engine is out. */
+export function badgeHtml({ injuriesMissing = false, projProblem = "", teams = [] } = {}) {
+  const whose = teams.length > 1 ? `: ${teams.length} teams` : teams.length ? `: ${teams[0]}` : "";
   const b = (text, title) => `<span class="pbadge" title="${esc(title)}">${esc(text)}</span>`;
   return [
     injuriesMissing ? b("Injuries: report time missing", "The TwoGun board row carries no injury report time") : "",
-    projProblem ? b("Projections: problem", projProblem) : "",
+    projProblem ? b(`No minutes${whose}`, projProblem) : "",
   ]
     .filter(Boolean)
     .join("");

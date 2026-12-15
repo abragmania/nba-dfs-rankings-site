@@ -6,6 +6,8 @@ import { readRaw, pinRaw, saveRaw, addLowRule, readOverridesByMode } from "./set
 import { savedClick, readSaved, retrySaved, loadSavedNames, savedNameInput } from "./saved-panel.js";
 import { slotClick, readWork, retryWork, freshWork, clearLineup } from "./work-panel.js";
 import { readLimitsByMode, perModeLimits } from "./row-limits.js";
+import { freshOpt, optChanged, retireShared } from "./opt-store.js";
+import { ruleKey } from "./opt-change.js";
 import { nextExposureSort } from "./lineups-list.js";
 import { tabClick, readSpotsFor, retrySpots, readBuildsFor, retryBuilds } from "./lineups-panel.js";
 import { freshLt } from "./lineups-tab.js";
@@ -98,21 +100,28 @@ export function onClick(X, e) {
     case "lrside":
       P.lrForm = { ...P.lrForm, side: d.v };
       return render(X); // and its under / over toggle
-    case "lrdel":
+    case "lrdel": {
+      const gone = P.raw.GPP.lowRules[+d.i];
+      if (!gone) return;
       return setLowRules(
         X,
-        P.raw.GPP.lowRules.filter((_, i) => i !== +d.i),
+        P.raw.GPP.lowRules.filter((r) => r !== gone),
+        { [ruleKey(gone)]: null },
       );
+    }
     case "varsw":
       P.raw.GPP.varOn = d.v;
       saveRaw(X.tryStore, "GPP", P.raw.GPP, X.ctx().name);
+      optChanged(X, "GPP", { raw: { varOn: d.v } });
       return render(X);
   }
 }
 
-function setLowRules(X, rules) {
+/** rules: the list now; change: the one rule added or taken off, all the app is sent (opt-change.js). */
+function setLowRules(X, rules, change) {
   X.P.raw.GPP.lowRules = rules;
   saveRaw(X.tryStore, "GPP", X.P.raw.GPP, X.ctx().name);
+  optChanged(X, "GPP", { rules: change });
   render(X);
 }
 
@@ -135,7 +144,8 @@ function addLowRuleFromForm(X) {
   P.lrOpen = false;
   P.lrMsg = null;
   P.lrForm = {};
-  setLowRules(X, out.rules);
+  const added = out.rules.at(-1);
+  setLowRules(X, out.rules, { [ruleKey(added)]: added });
 }
 
 export function onInput(X, e) {
@@ -153,7 +163,8 @@ export function onInput(X, e) {
   if (!f) return;
   const { P } = X;
   P.raw[P.mode][f] = e.target.value;
-  saveRaw(X.tryStore, P.mode, P.raw[P.mode], X.ctx().name); // a per-viewer convenience (see saveOverrides)
+  saveRaw(X.tryStore, P.mode, P.raw[P.mode], X.ctx().name); // this browser's copy (see saveOverrides)
+  optChanged(X, P.mode, { raw: { [f]: e.target.value } }); // and the app's (opt-store.js; landmine 5, 12-15)
   markBad(X);
 }
 
@@ -168,6 +179,7 @@ export function setSlate(X, name, view = null) {
     readLateFromServer(X, name, X.P.ls);
   }
   if (view) Object.assign(X.P, { mode: view.mode ?? X.P.mode, expSort: view.expSort, expPos: view.expPos });
+  retireShared(X.tryStore, name); // the old team limits kept for both modes at once (opt-store.js; landmine 5, 12-15)
   const ovRead = readOverridesByMode(X.tryStore, name),
     limRead = readLimitsByMode(X.tryStore, name),
     rawBad = MODES.filter((m) => readRaw(X.tryStore, m, name).unreadable);
@@ -180,6 +192,7 @@ export function setSlate(X, name, view = null) {
     ovByMode: ovRead.byMode,
     ovBad: ovRead.bad,
     rawBad,
+    optBad: [],
     results: {},
     swap: null,
     lt: freshLt(),
@@ -221,6 +234,7 @@ export function setSlate(X, name, view = null) {
   readSpotsFor(X, name, own); // the slate's spots (lineups-panel.js)
   readBuildsFor(X, name, own); // and its recently generated builds
   readWork(X, name, own); // the slate's saved working lineup (work-panel.js)
+  freshOpt(X); // the app's copy of the settings and the Min % and Max %, over this browser's (opt-store.js)
 }
 
 /** Seats slate `name`'s kept marks (loadLate's answer) in the mode's state, every slot open when none are kept; what could not be used is

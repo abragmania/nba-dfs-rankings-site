@@ -20,6 +20,7 @@ import { workView, loadSaved, saveIds, workLineupHtml } from "./work-panel.js";
 import { startedByTip } from "./swap-list.js";
 import { sentLimits, limitCountHtml } from "./row-limits.js";
 import { renderTab, readMarks, readSpotsFor, refit } from "./lineups-panel.js";
+import { optChanged } from "./opt-store.js";
 import { entriesOf } from "./lineups-tab.js";
 import { heldOf, pinAll, savedMen } from "./recent-builds.js";
 import { excludedLine, noteLoad, stillLoaded } from "./late-load.js";
@@ -403,11 +404,15 @@ function downloadSaved(X) {
   saveFile(out.text, `${c.name}-saved-${picked.length}lineups.csv`);
 }
 
-// Browser storage holds per-viewer conveniences only (the viewer's own typed settings and team limits), the one use
-// the storage rule allows; it never holds a figure or shared state, and a failed write only loses the convenience.
+// Browser storage holds this browser's own copy of the viewer's typed settings and team limits, never a figure; the app keeps them for every
+// computer (opt-store.js; landmine 5, 12-15), and the public site, which has no app behind it, keeps them here only.
 export const LX_KEY = "nbaboard.phone.lx";
-const saveOverrides = (X) =>
-  X.tryStore(() => localStorage.setItem(overridesKey(X.ctx().name, X.P.mode), JSON.stringify(X.P.overrides))); // the mode in force keeps its own set
+/** sides: the side or sides he just set ({ max: 2 }) or took off ({ min: null }), all the app is sent (opt-change.js). */
+function saveOverrides(X, team, sides) {
+  const { mode, overrides } = X.P;
+  X.tryStore(() => localStorage.setItem(overridesKey(X.ctx().name, mode), JSON.stringify(overrides))); // the mode in force keeps its own set
+  optChanged(X, mode, { teams: { [team]: sides } });
+}
 
 export function addOverride(X) {
   const { P, el } = X;
@@ -417,25 +422,24 @@ export function addOverride(X) {
     return t === "" ? null : /^\d+$/.test(t) && +t <= N ? +t : NaN;
   };
   const min = read("min"),
-    max = read("max");
+    max = read("max"),
+    sides = { ...(min == null ? {} : { min }), ...(max == null ? {} : { max }) },
+    o = { ...(P.overrides[team] ?? {}), ...sides };
   let msg = null;
   if (Number.isNaN(min) || Number.isNaN(max)) msg = `Min and max are whole numbers from 0 to ${N}.`;
   else if (min == null && max == null) msg = "Give a min, a max or both.";
-  else if (min != null && max != null && min > max) msg = "The min is more than the max.";
+  else if (o.min != null && o.max != null && o.min > o.max) msg = "The min is more than the max."; // the side already on counts too: the app refuses the pair (opt-settings.js)
   if (msg) {
     P.ovMsg = msg;
     const m = el.querySelector(".ovmsg");
     if (m) m.textContent = msg;
     return;
   }
-  const o = { ...(P.overrides[team] ?? {}) };
-  if (min != null) o.min = min;
-  if (max != null) o.max = max;
   P.overrides = { ...P.overrides, [team]: o };
   P.ovOpen = false;
   P.ovMsg = null;
   P.ovForm = {};
-  saveOverrides(X);
+  saveOverrides(X, team, sides);
   render(X);
 }
 
@@ -446,6 +450,6 @@ export function removeOverride(X, team, bound) {
   if (o.min == null && o.max == null) delete next[team];
   else next[team] = o;
   X.P.overrides = next;
-  saveOverrides(X);
+  saveOverrides(X, team, { [bound]: null });
   render(X);
 }

@@ -196,8 +196,10 @@ async function actOnce(body, { label = null } = {}) {
   L.busy = true;
   render();
   try {
-    if (noApi && REFILLS.includes(body?.op)) await noApi.settled({ check: true }); // a re-fill reads the saved late swap NO list: a NO click still on its way lands first; on the board, his typed minutes and the console's send too, or it refuses (board.js allSettled)
-    const j = await request(body);
+    const refill = Boolean(noApi) && REFILLS.includes(body?.op),
+      unchecked = refill ? await noApi.settled({ check: true }) : null; // a re-fill reads the saved late swap NO list: a NO click still on its way lands first; on the board, his typed minutes and the console's send too, or it refuses (board.js allSettled)
+    const now = refill && "settings" in body && mine === epoch ? { ...body, ...boardState() } : body; // the wait may have brought newer settings from another computer (landmine 5, 12-15)
+    const j = await request(now);
     if (mine !== epoch) return null; // another slate is on show now: nothing here is its business, and its busy flag is not ours to touch
     if (j.discarded) {
       L.busy = false;
@@ -214,6 +216,11 @@ async function actOnce(body, { label = null } = {}) {
     const lines = (j.overMax ?? []).map(
       (m) => `${m.name} is in ${m.entries} ${m.mode === "Cash" ? "Cash " : ""}entries, past his Max of ${m.most}: ${m.spots.join(", ")}.`,
     );
+    if (unchecked && !j.refused) {
+      // the app's settings could not be checked (money review 12-15, fault 1): said over what the action did, and with the options it found
+      lines.unshift(unchecked);
+      if (j.options) j.options = { ...j.options, notes: [unchecked, ...(j.options.notes ?? [])] };
+    }
     if (lateNoLine(j.lateNo)) lines.push(lateNoLine(j.lateNo)); // what the late swap NO list did in this re-fill, in one line (G62)
     L.banner =
       label && (L.outcomes.length || lines.length)

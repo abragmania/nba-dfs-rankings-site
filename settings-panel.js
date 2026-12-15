@@ -19,6 +19,7 @@ const DEFAULTS = {
   varPct: "10",
 };
 const FIELDS = Object.keys(DEFAULTS);
+export const RAW_FIELDS = Object.freeze([...FIELDS]); // what the app keeps of the typed fields too (slate/opt-settings.js)
 // Ownership rules (Adam, 2026-10-29: several rules working together, on one line of chips; 11-16: at least or at most, under or over).
 // Four chips plus "+ rule" fit the 640px panel on one line; a fifth would wrap, so the panel stops at four (the optimizer takes eight).
 export const MAX_LOW_RULES = 4;
@@ -161,7 +162,7 @@ export function pinRaw(tryStore, mode, slate) {
 
 /** A rule the panel can hold, in its one shape (own-rules.js; the older { count, underPct } reads as at least, under), or null:
  *  an at least of 1 to 8 men or an at most of 0 to 8, on a line from 0 to 100 percent. */
-function panelRule(r) {
+export function panelRule(r) {
   const rule = toRule(r);
   if (!rule || rule.count > N || (rule.dir === "min" && rule.count < 1) || rule.pct > 100) return null;
   return rule;
@@ -387,6 +388,9 @@ export function settingsHtml(P, teams, games = [], { count = true } = {}) {
     `<div class="teams"><span class="ovc" title="The saved entry could not be read from this browser">${esc(text)}</span></div>`;
   const unreadableAll =
     unreadable +
+    ((P.optBad ?? []).includes(P.mode)
+      ? line(`Your saved ${P.mode} settings could not be read; change any setting to save these, then build.`)
+      : "") + // the app's copy (opt-store.js optRefusal: nothing is built in the mode until then)
     ((P.rawBad ?? []).includes(P.mode)
       ? line(`Your typed ${P.mode} settings could not be read; the defaults are shown.`)
       : "") +

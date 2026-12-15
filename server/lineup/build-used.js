@@ -2,14 +2,15 @@
 // look says what has changed (board/build-stamps.js), and the sentence naming a saved lock or exclude on a man no longer on the slate.
 import { readOverrides } from "../slate/overrides.js";
 import { modeWorking } from "../slate/store.js";
+import { readOptSettings } from "../slate/opt-settings.js";
 import { readNoKind, kindOf, LATE } from "./no-list.js";
 
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
 /**
  * { times, figures }. times: each saved file's own saved time (ISO, null when there is none or the build did not read it), `figures` the moment
- * our minutes and projections were read for this build. Min % and Max % live in the browser and are sent with the build, so their time is the
- * build's; a server copy of the settings gives its saved_at here. figures: { dk_id: [projection, salary] } of every man the search was handed.
+ * our minutes and projections were read for this build. `limits` is when the mode's settings were last saved (slate/opt-settings.js), or the
+ * build's own time when the app keeps none (the public site, whose Min % and Max % live in the browser). figures: { dk_id: [projection, salary] } of every man the search was handed.
  */
 export function usedBy({ slate, slateData, mode, players, picks, lateSwap = false, plain = false, hand = false, limits = false, nowMs }) {
   const now = new Date(nowMs).toISOString();
@@ -22,7 +23,7 @@ export function usedBy({ slate, slateData, mode, players, picks, lateSwap = fals
       picks: plain ? null : picks.saved_at ?? null,
       no: plain ? null : readNoKind(slate, slateData, kindOf(lateSwap ? LATE : mode)).saved_at,
       working: hand ? modeWorking(slate, slateData, mode).saved_at : null,
-      limits: limits ? now : null,
+      limits: limits ? (readOptSettings(slate)[mode].saved_at ?? now) : null,
     },
     figures: Object.fromEntries(players.filter((p) => typeof p.dk_id === "string" && p.dk_id).map((p) => [p.dk_id, [num(p.projection), num(p.salary)]])),
   };

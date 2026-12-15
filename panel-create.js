@@ -18,6 +18,7 @@ import { tabClick, tabInput } from "./lineups-panel.js";
 import { freshLt, entriesOf, tabBadgeText } from "./lineups-tab.js";
 import { DEFAULT_EXPOSURE_SORT } from "./view-memory.js";
 import { changedLine, nowTotal, oldLine, rowsIn } from "./build-stamps.js";
+import { freshOpt, optChanged, optSync } from "./opt-store.js";
 import { askConfirm } from "./confirm.js";
 import { pressSettle } from "./press-settle.js";
 import { MODES, render, own, LX_KEY, onClick, onInput, setSlate, toggleLateSwap } from "./panel.js";
@@ -55,6 +56,7 @@ export function createPanel({
   onBuilt = () => {},
   confirm = askConfirm,
   marksApi = null, // the server's Late Optimize marks (late-keep.js; walkthrough 12-14, item 1): board.js gives the page's api; none keeps them in this browser only
+  optApi = null, // the server's copy of the settings and the Min % and Max % (opt-store.js; landmine 5, 12-15); none (the public site) keeps them in this browser only
 }) {
   const P = {
     mode: "GPP",
@@ -122,9 +124,14 @@ export function createPanel({
     onBuilt,
     confirm,
     marksApi,
+    opt: optSync({ api: optApi, tryStore, toast, nameOf: (id) => ctx().byId.get(id)?.name ?? `DraftKings id ${id}` }),
     settle: pressSettle(),
   };
   X.redraw = () => render(X);
+  if (optApi && typeof document !== "undefined")
+    document.addEventListener?.("visibilitychange", () => {
+      if (!document.hidden) freshOpt(X); // back on this screen: what another computer or the phone changed meanwhile
+    });
   el.addEventListener("click", (e) => {
     const was = P.mode;
     onClick(X, e);
@@ -198,6 +205,13 @@ export function createPanel({
       readSaved(X, ctx().name, own);
     },
     limits: () => P.limits,
+    /** The app's settings taken in (opt-store.js), for a screen that reads this browser's copy next. Resolves to { stop: why they cannot be used, or
+     *  null, unchecked: the line to say when the app could not be asked and this screen's are used, or null }. */
+    freshSettings: async () => {
+      const { unchecked } = await freshOpt(X);
+      const m = (P.optBad ?? [])[0];
+      return { stop: m ? `your saved ${m} settings could not be read. Change any ${m} setting to save the ones shown` : null, unchecked };
+    },
     reloadSaved: () => readSaved(X, ctx().name, own), // the Constellation tab saved a lineup: the Lineups tab reads the saved list again
     limitOutcome: (kind, id, text) => {
       const c = ctx(),
@@ -215,6 +229,7 @@ export function createPanel({
     setLimit: (kind, id, value, settle = (fn) => fn()) => {
       P.limits = withLimit(P.limits, id, kind, value); // the mode in force's own set
       if (saveLimits(tryStore, ctx().name, P.limits, P.mode)) limitsSaved(P, P.mode); // a set saved whole replaces one that could not be read
+      optChanged(X, P.mode, { limits: { [id]: { [kind]: value ?? null } } }); // and the app's copy, this side alone (opt-store.js; landmine 5, 12-15)
       settle(() => {
         render(X);
         onWork();

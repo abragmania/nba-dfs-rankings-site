@@ -246,7 +246,8 @@ body.light .cedit.ctyped{background:#9a5b0018}
 .syncnote span{color:var(--mu);flex:1 1 100%;min-width:0;overflow-wrap:anywhere} /* finding 11: a long held-back line wraps inside the bar */
 .syncnote b{overflow-wrap:anywhere}
 body.console-on .syncnote{display:none}
-.pbadge{padding:0.25rem 0.625rem;color:var(--am);font-size:0.7188rem;border-right:1px solid var(--ln)}
+.pbadge{padding:0.25rem 0.625rem;color:var(--rd);font-weight:700;font-size:0.7188rem;border-right:1px solid var(--ln)}
+.top:has(.pbadge) .brand{font-size:0;gap:0} /* the warning takes the name's room, so Pull now stays on the bar at 1920 (12-15) */
 .pbadge:last-child{border-right:0}
 .bcheck{margin:0.5rem 0 0;color:var(--mu);font-size:0.75rem;display:grid;gap:0.1875rem} /* the warning strip under the header, on every tab (Adam 12-01) */
 .bcheck[hidden]{display:none}

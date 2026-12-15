@@ -397,11 +397,13 @@ export function problemListOf(s) {
   out.push(...(s.status?.staleInputs ?? []).filter((t) => typeof t === "string" && t)); // inputs past their refresh window (slate/input-ages.js; Adam 8:12 PM 12-14)
   return out;
 }
-/** The Problems block's html: a green "No problems" line, or a red block with one sentence per problem. */
-export const problemsHtml = (list) =>
+/** The Problems block's html: a green "No problems" line, or a red block with one sentence per problem. pending: no check of the inputs' ages has ended since the app started, so "No problems" is not said yet. */
+export const problemsHtml = (list, pending = false) =>
   list.length
     ? `<div class="pnprob bad" role="alert">${list.map((t) => `<div>${esc(t)}</div>`).join("")}</div>`
-    : '<div class="pnprob ok">✓ No problems</div>';
+    : pending
+      ? '<div class="pnprob">Still checking how old the inputs are</div>'
+      : '<div class="pnprob ok">✓ No problems</div>';
 
 function panelHtml(s) {
   const st = s.status;
@@ -413,7 +415,7 @@ function panelHtml(s) {
   const run = st.running ?? {};
   // The panel (Adam 12-14): the Problems block, the last pull's When and Result, Running now, the next automatic pull and the salary upload stay in view; every other block is a closed section under "Details" (`more`).
   const more = [];
-  out.push(problemsHtml(problemListOf(s)), "<h5>Most recent pull</h5>");
+  out.push(problemsHtml(problemListOf(s), st.inputsPending === true), "<h5>Most recent pull</h5>");
   out.push(
     st.last
       ? kv("When", dayHtml(etStamp(st.last.atMs) ?? "unknown")) +
@@ -494,7 +496,7 @@ export function statHtml(s) {
   const f = freshnessOf(s),
     v = { summary: f.text, title: f.title, cls: f.cls },
     at = f.level === "green" ? "" : pulledWords(s.status, s.nowMs || Date.now()); // at: shown on the phone only (phone.css .pnat)
-  return `<span id="pullNowStat" class="pnstat${v.cls ? ` ${v.cls}` : ""}"><button type="button" class="pnsum" data-pn-toggle aria-expanded="${s.open ? "true" : "false"}"${v.title ? ` title="${esc(v.title)}"` : ""}><i class="pndot"></i><span class="pnsumtext">${dayHtml(v.summary)}${at ? `<span class="pnat">${esc(at)}</span>` : ""}</span>${(() => { const n = problemListOf(s).length; return `<i class="pnwarn ${n ? "bad" : "ok"}" title="${n ? `${n} problem${n === 1 ? "" : "s"}: open to read` : "No problems"}"></i>`; })()}<span class="pncaret"></span></button>${s.open ? panelHtml(s) : ""}</span>`;
+  return `<span id="pullNowStat" class="pnstat${v.cls ? ` ${v.cls}` : ""}"><button type="button" class="pnsum" data-pn-toggle aria-expanded="${s.open ? "true" : "false"}"${v.title ? ` title="${esc(v.title)}"` : ""}><i class="pndot"></i><span class="pnsumtext">${dayHtml(v.summary)}${at ? `<span class="pnat">${esc(at)}</span>` : ""}</span>${(() => { const n = problemListOf(s).length; return `<i class="pnwarn ${n ? "bad" : "ok"}" title="${n ? `${n} problem${n === 1 ? "" : "s"}: open to read` : s.status?.inputsPending ? "Still checking how old the inputs are" : "No problems"}"></i>`; })()}<span class="pncaret"></span></button>${s.open ? panelHtml(s) : ""}</span>`;
 }
 
 /** The Pull now button's extra class from the tag: " fa" (amber outline) or " fr" (red outline), else "". Pure. */
