@@ -3,7 +3,6 @@
 import { tiers, notes } from "./highlight.js";
 import { esc, logo, isoToEastern, ICON, topStamps } from "./board-util.js";
 import { badgeHtml, noMinutesTeams } from "./sources-panel.js";
-import { noteLists as dataNotes, warningCount } from "./box-note.js";
 import { hasResettable } from "./player-table.js";
 import { borderStyle } from "./game-borders.js";
 import { themeHtml } from "./theme.js";
@@ -17,7 +16,7 @@ export function slateLabel(name) {
   return `${day} · ${m[4][0].toUpperCase()}${m[4].slice(1)}`;
 }
 
-/** The header: slate menu, tabs, data-warning list, Pull now, Console, Late Optimize and theme. `panel` and `pullNow` are the page's own. */
+/** The header: slate menu, tabs, problem badges, Pull now, Console, Late Optimize and theme. `panel` and `pullNow` are the page's own. */
 export function topHtml({
   s,
   slates,
@@ -36,14 +35,10 @@ export function topHtml({
   // scenarioOn, logOn: the Scenario and Log tabs' states; undefined (a page that has not wired the tab) shows no button for it
   const { injuries, injuriesAbsent } = topStamps(s);
   const badges = badgeHtml({ injuriesMissing: injuriesAbsent && !when(injuries), projProblem: s.proj_problem ?? "", teams: noMinutesTeams(s) });
-  const n = dataNotes(s);
-  const count = warningCount(n);
-  const list = (h, a) => (a.length ? `<h4>${h}</h4><ul>${a.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "");
   return `<div class="brand"><span class="mk"></span>NBA_BOARD<small>dk classic</small></div>
 <select class="slate" id="slateSel">${slates.some((x) => x.slate === name) ? "" : `<option value="${esc(name)}" selected>${esc(slateLabel(name))} · ${s.games.length} game${s.games.length === 1 ? "" : "s"} · ${PAST_SLATE_WORDS}</option>`}${slates.map((x) => `<option value="${esc(x.slate)}"${x.slate === name ? " selected" : ""}>${esc(slateLabel(x.slate))}${x.slate === name ? ` · ${s.games.length} game${s.games.length === 1 ? "" : "s"}` : ""}</option>`).join("")}</select>
 <span class="vtabs"><button data-view="list" class="${view === "lineups" || consoleOn || scenarioOn || logOn || cvOn ? "" : "on"}">Player list</button><button data-view="lineups" class="${view === "lineups" && !consoleOn && !scenarioOn && !logOn && !cvOn ? "on" : ""}">Lineups${panel.tabBadge?.() ? ` <b>${esc(panel.tabBadge())}</b>` : ""}</button>${cvOn === undefined ? "" : `<button id="cvBtn" class="${cvOn ? "on" : ""}" title="${cvOn ? "Back to the board" : "Build a cash lineup by hand: eight stars, the best men for each, the optimizer's finishes"}">Constellation</button>`}<button id="csBtn" class="${consoleOn ? "on" : ""}${news?.need ? " need" : ""}" title="${news?.need ? "Lineup news that needs your look (open the Console: All teams)" : consoleOn ? "Back to the board" : "Scenario console: minutes and usage when men sit, and tonight's lineup news"}">Console${news?.n ? ` <b>${news.n}</b>` : ""}</button>${scenarioOn === undefined ? "" : `<button id="snBtn" class="${scenarioOn ? "on" : ""}" title="${scenarioOn ? "Back to the board" : "What if a man sits: where his minutes and usage go in our engine, with your edits saved and armed"}">Scenario</button>`}${logOn === undefined ? "" : `<button id="lgBtn" class="${logOn ? "on" : ""}" title="${logOn ? "Back to the board" : "Every change to a man's projection, minutes, In or Out and role on this slate, and who made it"}">Log</button>`}</span>
 ${badges ? `<div class="stamps">${badges}</div>` : ""}
-${count ? `<div class="notes"><button id="notesBtn" title="${count} data warning${count === 1 ? "" : "s"} on this slate">Data warnings</button><div class="list" id="notesList" hidden>${list("Conflicts", n.conflicts)}${list("Missing", n.missing)}${list("Box scores", n.boxes)}</div></div>` : ""}
 ${pullNow.html()}
 <button id="lsBtn" class="lsw${panel.lateSwap() ? " on" : ""}" title="${panel.lateSwap() ? "Leave Late Optimize" : "Late Optimize: lock your entry's men in their slots, mark the games started, and fill the open slots from games not started"}"${panel.running() ? " disabled" : ""}>${ICON.lock} Late Optimize</button>
 ${themeHtml(theme)}`; // the Dark / Light and Black / Navy switch is back on the top line, right of Pull now and Late Optimize (Adam 5:12 PM 12-03, "put it back on the front page"; the button renamed from Pin slots, Adam 9:39 PM 12-08)

@@ -38,7 +38,7 @@ import {
 } from "./board.js";
 
 // ---------- header ----------
-export const renderBoxNote = () => renderSources(); // the box score line lives under Sources and pull times and in Data warnings, nothing at the top; a box-score change only redraws that list (the site, with no box freshness, shows none)
+export const renderBoxNote = () => renderSources(); // the box score line lives under Sources and pull times nothing at the top; a box-score change only redraws that list (the site, with no box freshness, shows none)
 export function renderTop() {
   const s = S.slate;
   if (!s) return;

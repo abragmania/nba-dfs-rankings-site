@@ -211,6 +211,7 @@ export function renderSources() {
       site: Boolean(globalThis.nbadfsSitePull),
       own: s.own_model,
       players: S.players,
+      slate: s,
     }),
     lines,
   ); // own: the AB-Own% column's foot line
@@ -233,15 +234,13 @@ function settleRoster() {
   renderDropNote();
   return out;
 }
-/** Draws the header without closing what is open in it: a slate dropdown with the keyboard waits until he leaves it; an open Data warnings list stays open. */
+/** Draws the header without closing what is open in it: a slate dropdown with the keyboard waits until he leaves it. */
 export function drawTop() {
   if (document.activeElement?.id === "slateSel") {
     S.topStale = true;
     return;
   }
-  const notesOpen = $("notesList")?.hidden === false;
   keepFocus($("top"), renderTop);
-  if (notesOpen && $("notesList")) $("notesList").hidden = false;
 }
 export function applyFresh(slate) {
   const { scrollX: x, scrollY: y } = window;

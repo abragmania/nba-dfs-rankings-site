@@ -3,7 +3,7 @@
 // pull-now.js draws them and board.js hands in the facts. A section: { key, name, amber, summary, rows: [{ k, v, bad, small }] }.
 import { checkFootLines, hisPoolLines, outPoolCountLine } from "./board-check-foot.js";
 import { isWarning } from "./foot-notes.js";
-import { esc } from "./board-util.js";
+import { esc, warningText } from "./board-util.js";
 import { isNum, outFor } from "./figures.js";
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -38,21 +38,25 @@ export function sourcesSection(sources, extra = []) {
 }
 
 /** Board checks: the self-check's head, minutes line and notes, the Out men he put In, and one count line for men the read could not add to the pool (outPoolCountLine; never on the page, Adam 12:57 PM 12-01). Null when the server gave no answer (the public site). */
-export function boardChecksSection(bc, hisPool, { site = false, outPool = null, players = null } = {}) {
-  if (!bc || typeof bc !== "object") return null;
+export function boardChecksSection(bc, hisPool, { site = false, outPool = null, players = null, slate = null } = {}) {
+  const slateLines = slateProblemLines(slate),
+    hasBc = Boolean(bc) && typeof bc === "object";
+  if (!hasBc && !slateLines.length) return null;
+  const check = hasBc ? bc : {};
   const left = outPoolCountLine(outPool), noRate = noRateLine(players);
   const lines = [
-    ...checkFootLines(site ? { ...bc, exempt_lines: [] } : bc),
+    ...(hasBc ? checkFootLines(site ? { ...bc, exempt_lines: [] } : bc) : []),
     ...hisPoolLines(hisPool),
     ...(left ? [left] : []),
     ...(noRate ? [noRate] : []),
+    ...slateLines,
   ];
-  const fails = bc.failure_lines?.length ?? 0,
-    conflicts = bc.conflict_lines?.length ?? 0,
+  const fails = check.failure_lines?.length ?? 0,
+    conflicts = check.conflict_lines?.length ?? 0,
     pool = hisPoolLines(hisPool).filter((l) => l.cls === "bad").length + (left?.n ?? 0);
-  const looks = lines.filter((l) => l.cls === "note").length, rate = Boolean(bc.rate_flag),
-    amber = Boolean(bc.problem) || fails > 0 || conflicts > 0 || pool > 0 || rate; // rate: the DK/min watch flagged (Adam 2:59 PM 12-09)
-  const summary = bc.problem
+  const looks = lines.filter((l) => l.cls === "note").length, rate = Boolean(check.rate_flag),
+    amber = Boolean(check.problem) || fails > 0 || conflicts > 0 || pool > 0 || rate || slateLines.length > 0; // rate: the DK/min watch flagged (Adam 2:59 PM 12-09)
+  const summary = check.problem
     ? "the self-check could not run"
     : amber
       ? [
@@ -60,6 +64,7 @@ export function boardChecksSection(bc, hisPool, { site = false, outPool = null, 
           conflicts ? `${conflicts} to settle` : "",
           pool ? plural(pool, "man", "men") + " not in the pool" : "",
           rate ? "DK/min bias to look at" : "",
+          slateLines.length ? plural(slateLines.length, "slate problem") : "",
         ]
           .filter(Boolean)
           .join(" · ")
@@ -78,7 +83,7 @@ export function boardChecksSection(bc, hisPool, { site = false, outPool = null, 
   }; // the lines live only here: no dot on the Player list, the Console or the pull chip (Adam 11:06 AM 12-02)
 }
 
-/** Box scores: the stale or unknown line (also a Data warnings entry) and the games-missed line. has: whether the page was given a box freshness at all (the public site is not). Null without. */
+/** Box scores: the stale or unknown line and the games-missed line. has: whether the page was given a box freshness at all (the public site is not). Null without. */
 export function boxSection(box, missed, has) {
   if (!has) return null;
   const rows = [box?.text, missed?.text].filter(Boolean).map((v, i) => ({ v, bad: i === 0 && Boolean(box?.counted), kind: i === 0 && box?.missing ? "problem" : "info", short: i === 0 ? box?.missing : undefined })); // only a finished game with no box score on file is a problem (boxNote's `missing`); a missed nightly run or the left-out Cup Final is info (Adam 12-14)
@@ -142,9 +147,9 @@ export const ownNotes = (own) =>
     .map(([line, warn]) => ({ tab: "Player list", warn: warn ? [line] : [], rest: warn ? [] : [line] }));
 
 /** All the sections the page owns, in order, the nulls dropped (Sources is added by pull-now.js from the status it holds). own: the slate's own_model. */
-export function footSections({ bc, hisPool, outPool = null, box, missed, hasBox, carried, tabs, site, own = null, players = null }) {
+export function footSections({ bc, hisPool, outPool = null, box, missed, hasBox, carried, tabs, site, own = null, players = null, slate = null }) {
   return [
-    boardChecksSection(bc, hisPool, { site, outPool, players }),
+    boardChecksSection(bc, hisPool, { site, outPool, players, slate }),
     boxSection(box, missed, hasBox),
     siteSection(bc, site),
     notesSection(carried, [...(tabs ?? []), ...ownNotes(own)]),
@@ -162,6 +167,15 @@ export function problemsOf(sections) {
   const out = [];
   for (const s of sections ?? []) for (const r of s?.rows ?? []) if (r?.kind === "problem") out.push(s.key === "sources" ? `${r.k} not read: ${r.v}` : String(r.short ?? r.v));
   return out;
+}
+
+const TWOGUN_DIFFERS = "TwoGun differs: "; // the same prefix as server/sources/public-slate.js REFERENCE, which this page file cannot import: TwoGun's figure beside the public one the slate uses is reference only, never a problem
+const IDENTITY_NOTE = "TwoGun's identity note"; // tools/twogun_row.mjs: TwoGun's own list of men it could not tie to its player file; not a problem of ours (Adam 5:48 PM 12-15)
+/** The slate's own problems as Problems lines, { cls: "bad", kind: "problem", text } each (the lines the header's Data warnings button held, Adam 12-15): our minutes problem, the missing notes and any conflict that is not a TwoGun-differs reference. [] with none. Pure. */
+export function slateProblemLines(slate) {
+  if (!slate || typeof slate !== "object") return [];
+  const real = (slate.conflicts ?? []).filter((c) => !(typeof c?.field === "string" && c.field.startsWith(TWOGUN_DIFFERS)));
+  return [...(slate.min_ours_problem ? [slate.min_ours_problem] : []), ...(slate.missing ?? []).filter((m) => !(typeof m === "string" && m.startsWith(IDENTITY_NOTE))).map(warningText), ...real.map(warningText)].map((text) => ({ cls: "bad", kind: "problem", text }));
 }
 
 /** The men In tonight with minutes on our side and no DK/min of ours (the Check chip's (c), player-table.js checkOf), as one Problems line with { cls: "bad", kind: "problem" }, or null with none. Pure. */

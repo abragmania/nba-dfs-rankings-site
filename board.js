@@ -520,7 +520,7 @@ export const refresher = createRefresher({
     renderUpdLine();
   },
   onBoxes: async (slate) => {
-    // the box score line and its Data warnings entry, in step with the stored boxes between pulls (box-note.js freshBoxes); nothing on the site
+    // the box score line and its pull dropdown entry, in step with the stored boxes between pulls (box-note.js freshBoxes); nothing on the site
     const f = await freshBoxes(S.slate, () => api("/api/boxes/freshness"));
     if (!f || slate !== S.name || !S.slate) return;
     S.slate = { ...S.slate, box_freshness: f };
@@ -627,19 +627,12 @@ $("tbody").addEventListener("click", (e) => {
 // ---------- events ----------
 document.addEventListener("click", (e) => {
   const t = e.target.closest(
-    "[data-oppx],[data-sort],[data-tab],[data-game],[data-card-console],[data-dk-id],[data-out-i],[data-out-name],[data-lock],[data-excl],[data-unpick],[data-chip],[data-view],[data-theme],[data-star],[data-reset],[data-edit],[data-unmark],[data-mrestore],[data-mstep],[data-fteam],[data-shade],[data-no],[data-nox],[data-noclear],[data-noretry],[data-pview],#ovReset,#clearF,#notesBtn,#lsBtn,#csBtn,#snBtn,#lgBtn,#cvBtn,#outTog",
+    "[data-oppx],[data-sort],[data-tab],[data-game],[data-card-console],[data-dk-id],[data-out-i],[data-out-name],[data-lock],[data-excl],[data-unpick],[data-chip],[data-view],[data-theme],[data-star],[data-reset],[data-edit],[data-unmark],[data-mrestore],[data-mstep],[data-fteam],[data-shade],[data-no],[data-nox],[data-noclear],[data-noretry],[data-pview],#ovReset,#clearF,#lsBtn,#csBtn,#snBtn,#lgBtn,#cvBtn,#outTog",
   );
-  if (!t) {
-    const l = $("notesList");
-    if (l && !e.target.closest(".notes")) l.hidden = true;
-    return;
-  }
+  if (!t) return;
   const d = t.dataset;
   if (actsOnMan(d)) dropSearch(); // lock, NO, exclude, star: the search box empties (Adam 11-14)
-  if (t.id === "notesBtn") {
-    const l = $("notesList");
-    l.hidden = !l.hidden;
-  } else if (d.view) {
+  if (d.view) {
     card.close();
     logTab.close();
     cv.close();

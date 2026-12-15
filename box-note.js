@@ -1,7 +1,6 @@
-// The board's box score line and its place in the Data warnings count, from the slate route's box_freshness (server/boxes/freshness.js). Pure strings, tested in node; board.js
+// The board's box score line and its place in the pull dropdown's Box scores section, from the slate route's box_freshness (server/boxes/freshness.js). Pure strings, tested in node; board.js
 // draws them. With no box_freshness (the public site, which does not carry the boxes) nothing is said; ok with a clean night says nothing; stale, unknown or a bad
 // overnight run is one line and one data warning.
-import { warningText } from "./board-util.js";
 
 const NAMED = 10; // teams named on the line; the rest are counted, all of them in the title
 const md = (day) => String(day ?? "").slice(5); // "2026-11-09" -> "11-09"
@@ -85,22 +84,6 @@ export function absenceNote(a) {
     title: who.map((u) => `${u.name} ${u.team}: ${reason(u.why)}`).join("\n"),
   };
 }
-
-/** The header's Data warnings lists from the slate: conflicts, missing, and the box score and missed-games lines as entries (unless the box one is quiet). The button's count is the three lengths added. */
-export function noteLists(slate) {
-  const box = boxNote(slate?.box_freshness),
-    missed = absenceNote(slate?.absence_state).text;
-  return {
-    conflicts: (slate?.conflicts ?? []).map(warningText),
-    missing: [
-      ...(slate?.missing ?? []).map(warningText),
-      ...(slate?.min_ours_problem ? [slate.min_ours_problem] : []),
-      ...(slate?.proj_problem ? [slate.proj_problem] : []),
-    ],
-    boxes: [...(box.text && box.counted ? [box.text] : []), ...(missed ? [missed] : [])],
-  };
-}
-export const warningCount = (n) => n.conflicts.length + n.missing.length + n.boxes.length;
 
 const boxesKey = (f) =>
   JSON.stringify([f?.state ?? null, f?.stale ?? [], f?.why ?? null, f?.nightly ?? null, f?.nightly_quiet === true]);

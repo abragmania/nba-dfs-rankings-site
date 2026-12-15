@@ -5,7 +5,7 @@
 import { PHONE_QUERY } from "./phone-model.js";
 import { tuneOpt, stepCount, tuneCard, drawBuild, drawPlayers } from "./phone-draw.js";
 
-// More (walk-through 12-04, item 1): Scenario, Entries and Data warnings had no button on a touch screen (the header's are hidden); More opens a small sheet over the bar whose buttons press those header controls.
+// More (walk-through 12-04, item 1): Scenario and Entries had no button on a touch screen (the header's are hidden); More opens a small sheet over the bar whose buttons press those header controls.
 const TABS = [
   ["build", "Build", "⚙"],
   ["players", "Players", "☰"],
@@ -45,35 +45,25 @@ export function createPhone(ctx) {
   let moreOpen = false;
   const esc = (s) =>
     String(s).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
-  /** The More sheet: a button for each of the header's controls that exists on this page now (a slate with no data warnings has no Data warnings button). */
+  /** The More sheet: a button for each of the header's controls that exists on this page now. */
   function drawMore() {
     const sheet = $("phMore");
     if (!sheet) return;
     const sn = $("snBtn"),
-      en = document.querySelector("[data-lswtab]"),
-      nb = $("notesBtn"),
-      nl = $("notesList");
+      en = document.querySelector("[data-lswtab]");
     sheet.hidden = !moreOpen;
     if (!moreOpen) return;
-    const warn = nb
-      ? `<button type="button" data-ph-act="warnings" aria-expanded="${!nl?.hidden}">${esc(nb.title || "Data warnings")}</button>${nl && !nl.hidden ? `<div class="ph-wlist">${nl.innerHTML}</div>` : ""}`
-      : "";
     const lt = body.classList.contains("light"),
       nv = body.classList.contains("navy"),
       tb = (attr, v, label, on) => `<button type="button" ${attr}="${v}" class="${on ? "on" : ""}">${label}</button>`;
     const themes = `<div class="ph-themes" role="group" aria-label="Theme">${tb("data-shade", "dark", "Dark", !lt)}${tb("data-shade", "light", "Light", lt)}${tb("data-theme", "black", "Black", !lt && !nv)}${tb("data-theme", "navy", "Navy", !lt && nv)}</div>`; // finding 13: the header's theme switch is hidden on a touch screen, so it lives here
     const lo = $("lsBtn"),
       loOn = lo?.classList.contains("on"); // Late Optimize: the header's own switch (Adam 9:39 PM 12-08), hidden on a touch screen
-    sheet.innerHTML = `${themes}${lo ? `<button type="button" data-ph-act="late" aria-pressed="${loOn}"${lo.disabled ? " disabled" : ""}>${loOn ? "Leave Late Optimize" : "Late Optimize"}</button>` : ""}${sn ? `<button type="button" data-ph-act="scenario">Scenario</button>` : ""}${$("cvBtn") ? `<button type="button" data-ph-act="constellation">Constellation</button>` : ""}${en ? `<button type="button" data-ph-act="entries">Entries</button>` : ""}${warn}`;
+    sheet.innerHTML = `${themes}${lo ? `<button type="button" data-ph-act="late" aria-pressed="${loOn}"${lo.disabled ? " disabled" : ""}>${loOn ? "Leave Late Optimize" : "Late Optimize"}</button>` : ""}${sn ? `<button type="button" data-ph-act="scenario">Scenario</button>` : ""}${$("cvBtn") ? `<button type="button" data-ph-act="constellation">Constellation</button>` : ""}${en ? `<button type="button" data-ph-act="entries">Entries</button>` : ""}`;
   }
   // The pull status is the desktop's own header status (one source), shown by phone.css as one line under the slate picker on every tab (Adam 5:53 PM 12-05); tapping it opens its own panel.
   function act(a) {
     const click = (sel) => document.querySelector(sel)?.click();
-    if (a === "warnings") {
-      click("#notesBtn");
-      drawMore();
-      return;
-    }
     moreOpen = false;
     if (a === "late") {
       sub = "build";

@@ -131,7 +131,3 @@ body.phone #lineups>.lt-away{order:-1}
 .opt .capt>span+span{padding-left:1.25rem;border-left:1px solid var(--ln)}
 .opt .lslot .nm,.opt .lslot .l1{min-width:0}
 
-/* finding 15: the Data warnings popover at a readable size */
-.notes .list{font-size:0.875rem;max-width:min(42rem,80vw);max-height:calc(100vh - 6rem);overflow-y:auto}
-.notes .list h4{font-size:0.75rem}
-.notes .list li{margin:0.1875rem 0;line-height:1.4}

@@ -26,7 +26,6 @@ body.light .logo{filter:drop-shadow(0 0 0.0625rem #00000059)}
 body.light .chipx{background:#0000000f}
 /* Tints written at dark strength. */
 body.light .stamps .lock{background:#9a5b0012}
-body.light .notes>button{background:#9a5b0014}
 body.light .pos{border-color:#9a5b0066}
 body.light .sl{border-color:#9a5b0080}
 body.light .crow{border-bottom-color:#d6d6cf}
@@ -51,7 +50,7 @@ body.light .st,body.light .crow.locked .sl,body.light .lsw.on,body.light .lslot.
 body.light .go:disabled{background:#00000014;color:var(--dim)}
 body.light .opt .act .gorun .go:disabled{color:var(--tx)}
 /* Over-page shadows and the player card. */
-body.light .notes .list,body.light .colpop,body.light .cfm-box{box-shadow:0 0.75rem 2.5rem #00000033}
+body.light .colpop,body.light .cfm-box{box-shadow:0 0.75rem 2.5rem #00000033}
 body.light .cfm{background:#00000059}
 body.light .card{--bar:#b4b8c2}body.light .card .tile,body.light .card .news{background:var(--p2)}body.light .card .news .pill{background:#9a5b0022}
 body.light .log td{border-bottom-color:#e3e3dd}

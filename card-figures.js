@@ -106,7 +106,7 @@ function rateRows(p, num, off, dash, big) {
     sum = e ? build.find((r) => r.cls === "csum") : null,
     steps = e ? build.filter((r) => r.cls !== "csum") : build;
   const sumNum = sum ? Number(String(sum.ours).replace(/<[^>]*>/g, "")) : null;
-  const typed = e && ton !== null && Math.abs(ton - e.total) > 0.005; // his own numbers moved tonight's figure off our rate: said on the total's hover
+  const typed = e && ton !== null && Math.abs(ton - e.total) > 0.005; // his own numbers moved tonight's figure off our rate: the row keeps our figure, his shows only in the DK/min box at the top (Adam 5:51 PM 12-15)
   const rows = [
     row({
       label: "Season",
@@ -119,8 +119,9 @@ function rateRows(p, num, off, dash, big) {
     if (/^Opponent/.test(r.label))
       rows.push(`<tr class="cfx"><td colspan="2">${oppChipsHtml(p)}</td><td class="t"></td></tr>`);
   }
-  const note = `Tonight's DK/min: his projection ÷ his minutes${dd === null ? "" : `; the rows above add up to it (the double-double bonus ${dd} is inside Recent form)`}${typed ? ` (the build above adds to ${sumNum?.toFixed(3)}: your typed projection, minutes or DK/min moved it)` : ""}; TwoGun's is his projection ÷ his minutes`;
-  const total = ton ?? (Number.isFinite(sumNum) ? sumNum : null),
+  const note = `Tonight's DK/min: his projection ÷ his minutes${dd === null ? "" : `; the rows above add up to it (the double-double bonus ${dd} is inside Recent form)`}; TwoGun's is his projection ÷ his minutes`;
+  const ours = typed && Number.isFinite(sumNum) ? sumNum : (ton ?? (Number.isFinite(sumNum) ? sumNum : null)),
+    total = ours,
     d = total !== null && isNum(p.dk_per_min) ? total - p.dk_per_min : null;
   const vs =
     (d === null
@@ -136,11 +137,7 @@ function rateRows(p, num, off, dash, big) {
       note,
       mark: vs,
       ours:
-        ton === null
-          ? Number.isFinite(sumNum)
-            ? `<b>${sumNum.toFixed(3)}</b>`
-            : num(null, String, off ?? noTonight(p))
-          : `<b>${ton.toFixed(3)}</b>`,
+        ours === null ? num(null, String, off ?? noTonight(p)) : `<b>${ours.toFixed(3)}</b>`,
       tg: tg.value === null ? num(null, String, tg.why) : tg.value.toFixed(3),
       cls: "csum",
     }),
