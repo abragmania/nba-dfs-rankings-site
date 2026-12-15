@@ -107,12 +107,22 @@ export function headTitle(slate, players, c) {
   return `${c.head}, Basketball-Reference, ${at(f.this_season)}${ly ? `; 2025-26 figures (LY) ${at(f.last_season)}` : ""}`;
 }
 
+/**
+ * The men the Locked pill counts and its filter shows (walkthrough 12-14, item 2). Outside Late Optimize: his board locks. In it (late:
+ * lsView's answer): the men the Late run holds, his Started and Lock marks and the men whose game has tipped in the slots (late.pinned),
+ * because that run is sent exactly these pins and none of the board locks (lateswap-run.js lsBuild, lineup/build-route.js). Pure.
+ */
+export const pillLocked = (boardLocked, late) => (late ? Object.keys(late.pinned ?? {}) : boardLocked);
+
 /** Locked and Starred filter chips with their counts (only men still on the slate are counted); 0 is dim but clickable. Between
  *  them, where the Excluded chip sat, the In / Out / All switch (pool-view.js, Adam 11-20). Then "Reset all overrides" (A6): it clears
  *  typed numbers, bumps and console minutes, never stars (NFL D72), so it is disabled while no row has any, and it asks first (the click in board.js). */
-export function chipsHtml({ players, picks, byId, pickFilter, slate, view = DEFAULT_POOL_VIEW, mode = "" }) {
-  const n = (k) =>
-    k === "starred" ? players.filter((p) => p.starred).length : picks[k].filter((id) => byId.has(id)).length;
+export function chipsHtml({ players, picks, byId, pickFilter, slate, view = DEFAULT_POOL_VIEW, mode = "", late = null }) {
+  const n = (k) => {
+    if (k === "starred") return players.filter((p) => p.starred).length;
+    if (k === "locked" && late) return pillLocked(picks.locked, late).length; // every man the Late run holds, one a new pull dropped too
+    return picks[k].filter((id) => byId.has(id)).length;
+  };
   const nOvr = players.filter(hasResettable).length;
   const chip = (k, label) =>
     `<button data-chip="${k}" class="chip ${k}${pickFilter === k ? " on" : ""}${n(k) ? "" : " zero"}" title="${pickFilter === k ? "Show everyone in this view again" : `Show only ${label.toLowerCase()} players`}">${label} <b>${n(k)}</b></button>`;

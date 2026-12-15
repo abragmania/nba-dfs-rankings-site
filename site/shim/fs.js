@@ -3,7 +3,7 @@
 // this browser's storage. Every storage read and write is in a try/catch: with storage blocked or full, a write stays in memory for
 // this page's life and the page is told once (onKeepFailure). A kept file that is not JSON counts as no file, and is removed.
 const PREFIX = "nbadfs.site:";
-const KEPT = /^\/data\/(cache\/(picks|working|lineups|spots|builds|lateswap)\/[^/]+\.json|cache\/lateswap\/[^/]+\.uploads\/[^/]+|slates\/[^/]+\/(overrides|scenarios|whatifs)\.json)$/; // whatifs: a visitor's own saved what-ifs (the Scenario tab) stay in his browser
+const KEPT = /^\/data\/(cache\/(picks|working|lineups|spots|builds|lateswap|late-marks)\/[^/]+\.json|cache\/lateswap\/[^/]+\.uploads\/[^/]+|slates\/[^/]+\/(overrides|scenarios|whatifs)\.json)$/; // whatifs: a visitor's own saved what-ifs (the Scenario tab) stay in his browser
 // A late swap upload is DraftKings' entries CSV, kept byte for byte: the one kept file that is not JSON.
 const NOT_JSON = /\.uploads\/[^/]+$/;
 const memory = new Map();

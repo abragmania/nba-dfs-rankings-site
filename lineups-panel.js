@@ -235,11 +235,12 @@ export function fitNames(el) {
       if (b.textContent === b.dataset.short && b.title) b.textContent = b.title.replace(/^Open (.*)'s card$/, "$1");
     return 0;
   }
-  const names = [...(el.querySelectorAll?.(".crow .pn[data-short]") ?? [])].filter(
-    (b) => b.textContent !== b.dataset.short,
-  );
+  const all = [...(el.querySelectorAll?.(".crow .pn[data-short]") ?? [])];
+  const names = all.filter((b) => b.textContent !== b.dataset.short);
   const cut = names.filter((b) => isCut(b));
   for (const b of cut) b.textContent = b.dataset.short;
+  // An initial and last name still too wide wraps at its space instead (optimizer-panel.css .nwrap): a name is never cut (walkthrough 12-14, item 3).
+  for (const b of all) if (b.textContent === b.dataset.short && !b.classList?.contains("nwrap") && isCut(b)) b.classList?.add("nwrap");
   return cut.length;
 }
 

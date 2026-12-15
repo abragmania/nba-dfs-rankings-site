@@ -7,7 +7,7 @@ import { valueScale, headHtml, rowEntries, comparePlayers, minSourceOf } from ".
 import { filterPlayers } from "./filters.js";
 import { oppOpen } from "./opp-view.js";
 import { offWhy } from "./console-tipped.js";
-import { topHtml, gamesHtml, headTitle as viewHeadTitle } from "./board-views.js";
+import { topHtml, gamesHtml, headTitle as viewHeadTitle, pillLocked } from "./board-views.js";
 import { renderSources } from "./board-load.js";
 import {
   $,
@@ -84,7 +84,8 @@ export function renderGames() {
 // ---------- table ----------
 export function visible() {
   const sp = shown(),
-    rows = inPoolView(filterPlayers(B(), S, sp), S.poolView, sp); // the In / Out / All view, then the filters inside it (pool-view.js)
+    pill = { ...sp, locked: pillLocked(sp.locked, panel.lateSwap()) }, // the Locked filter shows the men the pill counts (in Late Optimize, the men its run holds)
+    rows = inPoolView(filterPlayers(B(), S, pill), S.poolView, sp); // the In / Out / All view, then the filters inside it (pool-view.js)
   return rows.sort((a, b) => comparePlayers(a, b, S.sort, minSourceOf(S.slate)));
 }
 export function renderHead() {

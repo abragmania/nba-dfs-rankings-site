@@ -1,6 +1,6 @@
 // The optimizer panel's click, input, slate-change and late-swap handlers with the low-rule helpers, moved out of panel.js.
 import { enterLateSwap, lsInput, refresh, runClock, lsClick } from "./lateswap-panel.js";
-import { loadLate, keepNote } from "./late-keep.js";
+import { loadLate, keepNote, fetchLate, holdLate, waitLate, markSeated } from "./late-keep.js";
 import { readRaw, pinRaw, saveRaw, addLowRule, readOverridesByMode } from "./settings-panel.js";
 import { savedClick, readSaved, retrySaved, loadSavedNames, savedNameInput } from "./saved-panel.js";
 import { slotClick, readWork, retryWork, freshWork, clearLineup } from "./work-panel.js";
@@ -160,22 +160,10 @@ export function onInput(X, e) {
 export function setSlate(X, name, view = null) {
   abandonBuild(X);
   if (X.P.ls) {
-    // The new slate's own marks kept in this browser (late-keep.js) come back, else every slot is open.
-    const kept = loadLate(X, name),
-      own = kept.keep;
-    X.P.ls = {
-      ...X.P.ls,
-      slate: name,
-      slots: own?.slots ?? new Array(N).fill(null),
-      userPins: own?.userPins ?? [],
-      handStarted: own?.handStarted ?? [],
-      marks: own?.marks ?? {},
-      res: null,
-      msg: keepNote(kept.bad, kept.dropped),
-      snap: null, // the other slate's snapshot never carries over
-    };
-    // Restored marks are his entry as he left it: the snapshot is taken from them, so a man whose game tipped keeps his slot (review 12-14, money).
-    refresh(X, own ? { declare: true } : {});
+    // The new slate's own marks kept in this browser (late-keep.js) come back at once, else every slot is open; the server's copy follows.
+    seatLate(X, name, loadLate(X, name));
+    X.P.ls.serverPending = true; // nothing is sent to the server until its copy is read, so this browser's older copy never overwrites it
+    readLateFromServer(X, name, X.P.ls);
   }
   if (view) Object.assign(X.P, { mode: view.mode ?? X.P.mode, expSort: view.expSort, expPos: view.expPos });
   const ovRead = readOverridesByMode(X.tryStore, name),
@@ -231,6 +219,44 @@ export function setSlate(X, name, view = null) {
   readSpotsFor(X, name, own); // the slate's spots (lineups-panel.js)
   readBuildsFor(X, name, own); // and its recently generated builds
   readWork(X, name, own); // the slate's saved working lineup (work-panel.js)
+}
+
+/** Seats slate `name`'s kept marks (loadLate's answer) in the mode's state, every slot open when none are kept; what could not be used is
+ *  the panel's message. Restored marks are his entry as he left it: the snapshot is taken from them, so a man whose game tipped keeps his
+ *  slot (review 12-14, money). The other slate's built lineups and snapshot never carry over. */
+function seatLate(X, name, kept) {
+  const own = kept.keep;
+  X.P.ls = {
+    ...X.P.ls,
+    slate: name,
+    slots: own?.slots ?? new Array(N).fill(null),
+    userPins: own?.userPins ?? [],
+    handStarted: own?.handStarted ?? [],
+    marks: own?.marks ?? {},
+    res: null,
+    msg: keepNote(kept.bad, kept.gone) ?? kept.note ?? null,
+    snap: null,
+  };
+  markSeated(X, name, kept.unsent); // restored marks keep their own unsent mark; nothing else makes them unsent (money review 12-15)
+  refresh(X, own ? { declare: true } : {});
+}
+
+/** After a slate change in Late Optimize: the server's copy of the marks (late-keep.js fetchLate) replaces this browser's when it keeps one
+ *  and nothing was changed or built meanwhile; a change he made meanwhile wins and is sent. Either way sending resumes. */
+export async function readLateFromServer(X, name, ls0) {
+  const rev = ls0.rev ?? 0;
+  await waitLate(X); // a send of his still on its way lands first, so the read sees it (money review 12-15)
+  const server = await fetchLate(X, name);
+  const ls = X.P.ls;
+  if (!ls?.serverPending || ls.slate !== name || X.ctx().name !== name) return; // left the slate, or the mode was switched off or on again
+  ls.serverPending = false;
+  if (server.rec && ls.rev === rev && !ls.res && !X.P.running) seatLate(X, name, loadLate(X, name, server));
+  else if (server.err) {
+    if (ls.rev === rev) holdLate(X, name); // this browser's copy may be older than the server's: not sent until he changes a mark (money review 12-15)
+    if (!ls.msg) ls.msg = `${server.err}; this browser's copy is used.`;
+  }
+  render(X);
+  X.onLateSwap?.();
 }
 
 /** Late swap switch: on reads now from the server and starts from the lineup on show; off drops the mode's state. */

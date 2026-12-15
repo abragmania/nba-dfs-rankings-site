@@ -35,6 +35,7 @@ import { readSpots, readSpotsShown, writeSpots, checkSpotsBody, applySpots, vaca
 import { readSaved } from "./slate/lateswap-store.js";
 import { heldSpotNames } from "./lateswap/maps.js";
 import { readBuilds, writeBuilds, checkBuildsBody, applyBuilds } from "./slate/builds.js";
+import { handleLateMarks } from "./slate/late-marks.js";
 import { readOverrides, writeOverrides, checkChanges, applyChanges, resetPlayer, resetAll, minutesBase, publicOverrides, touchesMarks, NEEDS_MODE, overridesFile } from "./slate/overrides.js";
 import { copyAside, replaceUnreadable, markReplaced, replacedMarksWords, marksTrouble } from "./slate/mode-marks.js";
 import { consoleHandler } from "./slate/console-route.js";
@@ -396,6 +397,8 @@ async function route(req, res, opts) {
   if (m) return handleSpots(req, res, safeDecode(m[1]));
   m = p.match(/^\/api\/slate\/([^/]+)\/builds$/);
   if (m) return handleBuilds(req, res, safeDecode(m[1]));
+  m = p.match(/^\/api\/slate\/([^/]+)\/late-marks$/);
+  if (m) return handleLateMarks(req, res, safeDecode(m[1])); // Late Optimize's marks per slate (slate/late-marks.js; walkthrough 12-14, item 1)
   m = p.match(/^\/api\/slate\/([^/]+)\/working$/);
   if (m) return handleWorking(req, res, safeDecode(m[1]));
   m = p.match(/^\/api\/slate\/([^/]+)\/overrides$/);

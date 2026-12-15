@@ -53,6 +53,7 @@ export function createPanel({
   onMemory = () => {},
   onBuilt = () => {},
   confirm = askConfirm,
+  marksApi = null, // the server's Late Optimize marks (late-keep.js; walkthrough 12-14, item 1): board.js gives the page's api; none keeps them in this browser only
 }) {
   const P = {
     mode: "GPP",
@@ -119,6 +120,7 @@ export function createPanel({
     onMemory,
     onBuilt,
     confirm,
+    marksApi,
     settle: pressSettle(),
   };
   X.redraw = () => render(X);
@@ -162,7 +164,7 @@ export function createPanel({
     mode: () => P.mode,
     builtCount: () => entriesOf(P, true).build.length,
     tabBadge: () => tabBadgeText(entriesOf(P, true).build.length, P.savedReady ? (P.saved ?? []).length : 0), // "155 built · 3 saved" on the Lineups tab, every mode counted (walk-through 12-14, item 1)
-    built: () => entriesOf(P).build, // built: the open mode's latest build, one entry per lineup ({ n, mode, ids }); the phone Build screen lists them (phone.js)
+    built: () => entriesOf(P, true).build, // built: every mode's latest build (Cash, GPP, Late), one entry per lineup ({ n, mode, ids, b }); the phone Build screen lists them as the Lineups tab does (walkthrough 12-14, item 4)
     inLineup: () => (ctx().name ? shownIds(P, ctx()) : null),
     blocked: () => blockedRows(X),
     rowClick: (id, tab = "ALL") => {

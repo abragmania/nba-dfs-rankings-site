@@ -268,6 +268,7 @@ export const panel = createPanel({
   onTabs: () => renderTop(),
   isLineupsView: () => S.view === "lineups",
   api,
+  marksApi: api, // Late Optimize's marks kept on the server (late-keep.js; walkthrough 12-14, item 1)
   toast,
   tryStore,
   dash,

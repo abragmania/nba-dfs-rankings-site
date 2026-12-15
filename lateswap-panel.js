@@ -35,7 +35,7 @@ import {
 } from "./late-optimize.js";
 import { lockButton } from "./late-optimize-view.js";
 import { names } from "./lateswap-notes.js";
-import { loadLate, keepNote } from "./late-keep.js";
+import { loadLate, keepNote, fetchLate, holdLate, waitLate, markSeated } from "./late-keep.js";
 import { savedCall } from "./saved-panel.js";
 
 const N = SLOTS.length;
@@ -181,11 +181,12 @@ export function rowPin(p, v, tab = "ALL") {
  *  slate (late-keep.js) come back instead, and what could not be restored is said. */
 export async function enterLateSwap(X, men) {
   const name = X.ctx().name;
-  const now = await X.api("/api/now");
+  // The server's copy of his marks wins over this browser's (item 1, 12-14), read after any send of his still on its way (money review 12-15).
+  const [now, server] = await Promise.all([X.api("/api/now"), waitLate(X).then(() => fetchLate(X, name))]);
   if (name !== X.ctx().name) return;
   const c = X.ctx(),
     seat = seatStarted(startSlots(men), c, now.now_ms),
-    kept = loadLate(X, name); // his own marks from before a reload (fix 2): they win over the lineup brought in
+    kept = loadLate(X, name, server); // his own marks from before a reload (fix 2): they win over the lineup brought in
   const own = kept.keep,
     slots = own ? own.slots : seat.slots;
   X.P.ls = {
@@ -199,10 +200,12 @@ export async function enterLateSwap(X, men) {
     marks: own ? own.marks : {},
     plain: false,
     res: null,
-    msg: keepNote(kept.bad, kept.dropped) ?? (own ? null : seat.msg),
+    msg: keepNote(kept.bad, kept.gone) ?? kept.note ?? (own ? null : seat.msg),
     snap: null,
     rev: 0,
   };
+  markSeated(X, name, own ? kept.unsent : false); // a lineup brought in is never unsent by itself (money review 12-15)
+  if (server.err) holdLate(X, name); // the server could not be read: these marks may be older than its own, so none is sent until he changes one (money review 12-15)
   refresh(X, { declare: true }); // the lineup Adam brings in is his entry: its started men were in before their tips
 }
 

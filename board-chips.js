@@ -68,6 +68,7 @@ export function renderChips() {
     slate: S.slate,
     view: S.poolView,
     mode: panel.mode(),
+    late: panel.lateSwap(), // in Late Optimize the pill counts the men its run holds (board-views.js pillLocked)
   });
   if (S.chipsShown !== html || !$("chips").firstChild)
     keepFocus($("chips"), () => {
