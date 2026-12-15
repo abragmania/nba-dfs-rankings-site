@@ -45,8 +45,8 @@ export function keepRecent(list) {
 }
 
 /** The keys (mode and men) of every lineup a Late Optimize build holds, each with the time of its run: a saved lineup with one of them,
- *  saved at or after that run, is a saved Late lineup (isSavedLate). A saved lineup keeps only its mode (Cash or GPP), so the label is read
- *  from the builds still on the page; once its build is gone it reads as its mode. Pure. */
+ *  saved at or after that run, is a saved Late lineup (isSavedLate). Only for a lineup saved before 12-15, which has no `late` record of its
+ *  own (slate/store.js): its label is read from the builds still on the page; once its build is gone it reads as its mode. Pure. */
 export const lateSavedKeys = (builds) =>
   new Map(
     (builds ?? [])
@@ -72,6 +72,37 @@ export function latePinsOf(b, ids, slotNames = SLOTS) {
   if (!late || !Array.isArray(ids)) return null;
   const held = [...(late.started ?? []), ...(late.lock ?? [])].filter((id) => ids.includes(id));
   return held.length ? Object.fromEntries(held.map((id) => [id, slotNames[ids.indexOf(id)]])) : null;
+}
+
+/** Every man of a lineup pinned where he sits, as { dk_id: slot }: what a saved lineup's file and a swapped saved lineup's save send, so a
+ *  saved lineup is written slot for slot (second walkthrough 12-15). Pure. */
+export const pinAll = (ids, slotNames = SLOTS) => Object.fromEntries(ids.map((id, i) => [id, slotNames[i]]));
+
+/**
+ * How a card's men are seated (second walkthrough 12-15): a saved lineup is never re-seated, because the server seated it for late swap when it was
+ * saved (slate/store.js seated) and its slots are what its spots and the entries file hold; a Late run's card keeps its Started and Lock
+ * men in their slots; any other built card is seated by the late-swap rule. seat: panel.js lateSwapSeat; b: the card's build, null for a
+ * saved lineup. Returns men -> { men, untimed }. Pure.
+ */
+export function cardSeat(seat, b, ids) {
+  if (!b) return (men) => ({ men, untimed: [] });
+  const pins = latePinsOf(b, ids);
+  return pins ? (men) => seat(men, pins) : seat;
+}
+
+/** What a lineup of a Late run is saved with: the run's Started and Lock men who are in it, as { started, lock } (slate/store.js checkHeld), so
+ *  its Late label and Late swap from it read its own record. late: the run's record, or a saved lineup's own; null for none. Pure. */
+export function heldOf(late, ids) {
+  if (!late) return null;
+  const mine = (list) => (list ?? []).filter((id) => ids.includes(id));
+  return { started: mine(late.started), lock: mine(late.lock) };
+}
+
+/** A saved lineup's men in the slots it was saved in: each the board's row, or, for a man who has left the slate, a stub with the name saved with
+ *  the lineup, so Late swap can keep his slot and name him. Pure. */
+export function savedMen(l, byId) {
+  const base = l.orig ?? l.slots; // the names line up with the men as saved, not with a swap on the page
+  return l.slots.map((id) => byId.get(id) ?? { dk_id: id, stale: true, name: l.names?.[base.indexOf(id)] ?? null });
 }
 
 /** A man's row cut to what is stored. */

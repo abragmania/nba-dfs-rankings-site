@@ -38,21 +38,23 @@ function notSeatedLine(dropped, byId) {
 }
 
 /**
- * The slots, Lock pins and hand Started marks Late swap on a card starts from (money review 12-15, item 1). seatStarted's men, plus, for
- * a Late run's card (late: its { started, lock }), every man the run held, in the slot the card gives him: its Lock men as his Lock pins,
- * and its Started men whose game neither the clock nor his marks start now as his hand Started marks. Returns { slots, userPins,
- * handStarted, msg }. Pure given c, nowMs and marks.
+ * The slots, Lock pins and hand Started marks Late swap on a lineup starts from (money review 12-15, item 1). seatStarted's men, plus, for
+ * a Late run's lineup (late: its { started, lock }), every man the run held, in the slot the lineup gives him: its Lock men as his Lock pins,
+ * and its Started men whose game neither the clock nor his marks start now as his hand Started marks. A man who has left the slate keeps his
+ * slot whatever the lineup is: nobody can say his game has not started, so the panel draws him as gone and Build refuses, naming him
+ * (second money review 12-15, item 2). Returns { slots, userPins, handStarted, msg }. Pure given c, nowMs and marks.
  */
 export function seatChosen(slots, c, nowMs, marks = {}, late = null) {
   const seat = seatStarted(slots, c, nowMs, marks);
-  if (!late) return { slots: seat.slots, userPins: [], handStarted: [], msg: seat.msg };
-  const held = new Set([...(late.started ?? []), ...(late.lock ?? [])]),
-    lock = new Set(late.lock ?? []);
-  const out = slots.map((id, i) => (id != null && (held.has(id) || seat.slots[i] === id) ? id : null));
+  const held = new Set([...(late?.started ?? []), ...(late?.lock ?? [])]),
+    lock = new Set(late?.lock ?? []);
+  const out = slots.map((id, i) =>
+    id != null && (!c.byId.has(id) || held.has(id) || seat.slots[i] === id) ? id : null,
+  );
   return {
     slots: out,
     userPins: out.flatMap((id, i) => (id != null && lock.has(id) ? [i] : [])),
-    handStarted: (late.started ?? []).filter((id) => out.includes(id) && !seat.slots.includes(id)),
+    handStarted: (late?.started ?? []).filter((id) => out.includes(id) && !seat.slots.includes(id)),
     msg: notSeatedLine(
       slots.filter((id) => id != null && !out.includes(id)),
       c.byId,

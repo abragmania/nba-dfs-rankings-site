@@ -101,9 +101,11 @@ export async function fetchLate(X, name) {
     const got = await inTime(X.marksApi(marksUrl(name)));
     if (got?.unreadable) return { err: got.unreadable };
     const rec = Array.isArray(got?.slots) ? { slots: got.slots, games: got.games ?? {} } : null;
+    const knew = X.lateSent;
     X.lateSent = rec ? `${name}|${JSON.stringify(rec)}` : null;
     X.lateTried = null;
-    return { rec };
+    // at: when marks this page did not know of were saved (another window, or before a reload), so a Load can tell which came last (late-load.js)
+    return rec && X.lateSent !== knew ? { rec, at: Date.parse(got.saved_at ?? "") || null } : { rec };
   } catch (e) {
     return { err: `The server's saved Late Optimize marks could not be read (${e.message})` };
   }

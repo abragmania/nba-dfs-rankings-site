@@ -9,6 +9,7 @@ import { poolCounts } from "./pool-view.js";
 import { lateSwapOrder } from "./panel.js";
 import { builtFigures } from "./lineups-list.js";
 import { modeLabel } from "./lineups-tab-view.js";
+import { latePinsOf } from "./recent-builds.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -84,6 +85,7 @@ export function drawBuild({ S, panel, livePicks, colourOf, when }, drawn, open) 
     const f = asBuilt(e);
     return lateSwapOrder(
       e.ids.map((id) => f.get(id) ?? { dk_id: id, stale: true, name: S.known.get(id)?.name ?? null }),
+      latePinsOf(e.b, e.ids), // a Late run's Started and Lock men keep their slots here too, as on the Lineups tab
     );
   };
   // Every mode's build, Cash, GPP and Late, as the Lineups tab lists them (walkthrough 12-14, item 4); a Late run is named Late with the board mode it ran in.

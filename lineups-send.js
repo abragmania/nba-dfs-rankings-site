@@ -2,7 +2,7 @@
 import { viewModel, unavailableMen, unavailableLabel, savedLabel, heldSpots, outNamesOfCtx } from "./lineups-tab.js";
 import { savedCall } from "./saved-panel.js";
 import { planInOrder, orderSummary } from "./assign-order.js";
-import { keepRecent, toRecord } from "./recent-builds.js";
+import { heldOf, keepRecent, pinAll, toRecord } from "./recent-builds.js";
 import { labelOf, noPicks, readBuildsFor, REPLACED } from "./lineups-panel.js";
 
 function sendBuild(X, slate, body, own) {
@@ -326,8 +326,15 @@ export async function saveSwapped(X, id, own) {
   if (!l) return;
   const had = new Set(P.saved.map((x) => String(x.id))),
     held = heldSpots(P.spots, l.id);
-  const took = await savedCall(X, { slots: l.slots, mode: l.mode }, "save the lineup", own);
+  // Every man is pinned where the card shows him, so the swap changes one man and the server moves nobody; a Late lineup keeps its record.
+  const held0 = heldOf(l.late, l.slots),
+    body = { slots: l.slots, mode: l.mode, pinned: pinAll(l.slots), ...(held0 ? { late: held0 } : {}) };
+  let kept = false;
+  const took = await savedCall(X, body, "save the lineup", own, (out) => {
+    kept = out.kept?.length > 0;
+  });
   if (!took || X.ctx().name !== slate) return; // a refused save leaves the swap as it is; the page moved to another slate while the save was out: nothing here belongs to the new one
+  if (kept) return; // "Not saved": the same men sit on a spot in other slots, so his swap stays on the card with its Save (second money review 12-15, item 3)
   const made = P.saved.find((x) => !had.has(String(x.id)));
   if (!P.saved.some((x) => String(x.id) === String(l.id))) return; // the old card is gone from the list
   // Nothing new was stored (the swap equals a lineup already saved, as the toast said): the card goes back to the men it has saved, so it agrees with the file.

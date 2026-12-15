@@ -58,6 +58,13 @@ export function readSpotsShown(slate) {
   return { slate, spots: Object.fromEntries(Object.entries(spots).map(([n, e]) => [n, e.lineup_id !== null && alias.has(e.lineup_id) ? { ...e, lineup_id: alias.get(e.lineup_id) } : e])) };
 }
 
+/** Who holds what, by saved lineup: Map of saved id -> the names of the spots holding it. Throws when the spots cannot be read (unknown, never none). */
+export function spotsHolding(slate) {
+  const out = new Map();
+  for (const [name, e] of Object.entries(readSpotsShown(slate).spots)) if (e.lineup_id !== null) out.set(e.lineup_id, [...(out.get(e.lineup_id) ?? []), name]);
+  return out;
+}
+
 /** A spots map with its keys in order, as text: two maps are the same exactly when this is. */
 export const canon = (spots) => JSON.stringify(Object.keys(spots).sort().map((n) => [n, spots[n]]));
 

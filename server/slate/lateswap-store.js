@@ -37,15 +37,17 @@ function screenChoices(w) {
   const games = w.excludedGames ?? [], kept = w.keptMen ?? {};
   if (!strings(games)) return { error: "The saved late swap state's excluded games are not readable." };
   if (typeof kept !== "object" || kept === null || Array.isArray(kept) || !Object.values(kept).every(strings)) return { error: "The saved late swap state's locked men are not readable." };
+  const lateLocks = w.lateLocks ?? {}; // which of them a saved Late lineup brought (lateswap/late-locks.js); none in a state saved before 12-15
+  if (typeof lateLocks !== "object" || Array.isArray(lateLocks) || !Object.values(lateLocks).every(strings)) return { error: "The saved late swap state's locks from a Late lineup are not readable." };
   const takeOut = w.takeOut ?? [], atLeast = w.atLeast ?? {};
   if (!strings(takeOut)) return { error: "The saved late swap state's take-out list is not readable." };
   if (typeof atLeast !== "object" || atLeast === null || Array.isArray(atLeast) || !Object.values(atLeast).every((p) => Number.isFinite(p))) return { error: "The saved late swap state's at-least list is not readable." };
-  return { excludedGames: games, keptMen: kept, takeOut, atLeast };
+  return { excludedGames: games, keptMen: kept, lateLocks, takeOut, atLeast };
 }
 
 /** Writes the screen state atomically. */
 export function writeSaved(slate, saved) {
-  const w = { version: VERSION, slate, savedAt: new Date().toISOString(), uploadName: saved.uploadName ?? null, uploadedAt: saved.uploadedAt ?? null, exportedAt: saved.exportedAt ?? null, spotSync: saved.spotSync ?? {}, pendingSync: saved.pendingSync ?? {}, syncNotes: saved.syncNotes ?? [], excludedGames: saved.excludedGames ?? [], keptMen: saved.keptMen ?? {}, takeOut: saved.takeOut ?? [], atLeast: saved.atLeast ?? {}, stateText: serializeState(saved.state) };
+  const w = { version: VERSION, slate, savedAt: new Date().toISOString(), uploadName: saved.uploadName ?? null, uploadedAt: saved.uploadedAt ?? null, exportedAt: saved.exportedAt ?? null, spotSync: saved.spotSync ?? {}, pendingSync: saved.pendingSync ?? {}, syncNotes: saved.syncNotes ?? [], excludedGames: saved.excludedGames ?? [], keptMen: saved.keptMen ?? {}, lateLocks: saved.lateLocks ?? {}, takeOut: saved.takeOut ?? [], atLeast: saved.atLeast ?? {}, stateText: serializeState(saved.state) };
   writeFileAtomic(stateFile(slate), JSON.stringify(w) + "\n");
 }
 

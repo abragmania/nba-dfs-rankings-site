@@ -38,12 +38,13 @@ export const savedLetterOf = (l, saved) =>
   savedLetter(/^[1-9]\d*$/.test(String(l.id)) ? Number(l.id) - 1 : saved.indexOf(l));
 
 /** The saved list as the server answered it, with the page-only swaps kept (by id): a swap made on a saved card stays until it is
- *  saved or the page is left, however often the list is read again. A lineup the server no longer has is gone. */
+ *  saved or the page is left, however often the list is read again. `orig` is the server's copy as it is now (a Late save may have
+ *  updated its slots, 12-15). A lineup the server no longer has is gone. */
 export function keepSwaps(prev, next) {
   const swapped = new Map((prev ?? []).filter((l) => l.swapped).map((l) => [String(l.id), l]));
   return next.map((l) =>
     swapped.has(String(l.id))
-      ? { ...l, slots: swapped.get(String(l.id)).slots, orig: swapped.get(String(l.id)).orig, swapped: true }
+      ? { ...l, slots: swapped.get(String(l.id)).slots, orig: l.slots, swapped: true }
       : l,
   );
 }
@@ -103,6 +104,57 @@ function pruneNames(X, lineups) {
 /** A saved lineup in a message, by what its card shows. */
 export const savedName = (l) => `${l.mode} saved ${isoToEastern(l.saved_at) ?? "at an unknown time"}`;
 
+// ---- a Late save whose men are already saved (store.js lateOnCopy, 12-15): the server brings that copy the new slots, or leaves it and says why ----
+/** A saved lineup by its id in a save's answer, as its card shows it. */
+const labelIn = (out, P) => (id) => {
+  const l = (out.lineups ?? []).find((x) => String(x.id) === String(id));
+  return P.svNames?.[id] ?? (l ? `Lineup ${savedLetterOf(l, out.lineups)}` : `lineup ${id}`);
+};
+const few = (list, n = 5) => `${list.slice(0, n).join(", ")}${list.length > n ? ` and ${list.length - n} more` : ""}`;
+
+/** What one Late save did to a copy already saved, as { text, bad }, or null when it touched none. bad: the copy was left as it is. Pure. */
+export function lateCopyLine(out, P) {
+  const name = labelIn(out, P),
+    kept = out.kept?.[0];
+  if (kept) {
+    const held = `Not saved: ${name(kept.id)} has the same men in other slots`;
+    return {
+      bad: true,
+      text: kept.spots
+        ? `${held} and is on ${few(kept.spots)}, so it was left as it is. Take it off ${kept.spots.length === 1 ? "that spot" : "those spots"} and save again to use these slots.`
+        : `${held}, and the spots could not be read, so it was left as it is. Save again once they can be.`,
+    };
+  }
+  if (out.updated?.length) return { bad: false, text: `${name(out.updated[0])} had the same men in other slots; it was updated to these slots.` };
+  if (out.recorded?.length)
+    return { bad: false, text: `${name(out.recorded[0])} already had these slots; its Started and Lock men were added to it.` };
+  return null;
+}
+
+/** Save all's line, what it did first (third walkthrough 12-15): "17 saved, 2 updated to the new slots (Lineup C, Lineup D), 8 already saved", then
+ *  the ones left alone on a spot. out: { lineups, saved, already, updated, recorded, kept } over every batch. Pure. */
+export function saveAllText(out, P) {
+  const name = labelIn(out, P),
+    { saved = 0, already = 0, updated = [], recorded = [], kept = [] } = out;
+  const onSpot = kept.filter((k) => k.spots),
+    unread = kept.filter((k) => !k.spots);
+  const did = [
+    updated.length ? `${updated.length} updated to the new slots (${few(updated.map(name))})` : "",
+    recorded.length ? `${recorded.length} given ${recorded.length === 1 ? "its" : "their"} Started and Lock men (${few(recorded.map(name))})` : "",
+  ].filter(Boolean);
+  const head = [saved > 0 || !did.length ? `${saved} saved` : "", ...did, already > 0 ? `${already} already saved` : ""];
+  return (
+    head.filter(Boolean).join(", ") +
+    (onSpot.length ? `; ${onSpot.length} NOT saved, on a spot with other slots: ${few(onSpot.map((k) => `${name(k.id)} (${few(k.spots, 3)})`))}` : "") +
+    (unread.length ? `; ${unread.length} NOT saved, saved before in other slots and the spots could not be read: ${few(unread.map((k) => name(k.id)))}` : "")
+  );
+}
+
+/** A copy's slots changed on the server: the offer to undo a spot change is gone, as it would put the copy's old slots back on a spot. */
+function dropOldUndo(P, out) {
+  if (out.updated?.length) P.spotUndo = null;
+}
+
 /** Sends a save or delete to the server and shows the saved list it answers with (for the slate still on show). `done` runs
  *  only when the server took it, so a failed delete changes nothing on the page. Answers true when the server took it. */
 export async function savedCall(X, body, what, { render, post }, done = null) {
@@ -111,10 +163,13 @@ export async function savedCall(X, body, what, { render, post }, done = null) {
     const out = await post(X, "lineups", body);
     if (name !== X.ctx().name) return false;
     Object.assign(X.P, { saved: keepSwaps(X.P.saved, out.lineups), savedError: null, savedReady: true });
+    dropOldUndo(X.P, out);
     const said = done?.(out) === true; // `done` reads the server's answer; true when it has said the outcome itself (Late's save line, fault 6 12-15)
     pruneNames(X, out.lineups);
     render(X);
-    if (out.already > 0 && !said) X.toast(`${out.saved} saved, ${out.already} already saved`); // the default toast is the amber one
+    const copy = said ? null : lateCopyLine(out, X.P);
+    if (copy) X.toast(copy.text, ...(copy.bad ? ["err"] : []));
+    else if (out.already > 0 && !said) X.toast(`${out.saved} saved, ${out.already} already saved`); // the default toast is the amber one
     return true;
   } catch (e) {
     X.toast(`Could not ${what}: ${e.message}`, "err");
@@ -130,22 +185,30 @@ export async function saveBatch(X, items, { render, post }) {
   const name = X.ctx().name;
   let saved = 0,
     already = 0;
+  const copies = { lineups: [], updated: [], recorded: [], kept: [] }; // the Late lineups whose men were saved before, over every batch
   try {
     for (let i = 0; i < items.length; i += SAVE_BATCH) {
       const out = await post(X, "lineups", { batch: items.slice(i, i + SAVE_BATCH) });
       if (name !== X.ctx().name) return false;
       saved += out.saved;
       already += out.already;
+      copies.lineups = out.lineups;
+      for (const k of ["updated", "recorded", "kept"]) copies[k].push(...(out[k] ?? []));
+      dropOldUndo(X.P, out);
       Object.assign(X.P, { saved: keepSwaps(X.P.saved, out.lineups), savedError: null, savedReady: true });
       pruneNames(X, out.lineups);
     }
     render(X);
-    X.toast(already > 0 ? `${saved} saved, ${already} already saved` : `${saved} saved`);
+    X.toast(
+      saveAllText({ ...copies, saved, already }, X.P),
+      ...(copies.kept.length ? ["err"] : []),
+    );
     return true;
   } catch (e) {
     render(X);
+    const some = saved || already || copies.updated.length || copies.recorded.length || copies.kept.length;
     X.toast(
-      `Could not save all the lineups: ${e.message}${saved || already ? ` (${saved} saved, ${already} already saved before that)` : ""}`,
+      `Could not save all the lineups: ${e.message}${some ? ` (${saveAllText({ ...copies, saved, already }, X.P)} before that)` : ""}`,
       "err",
     );
     return false;
@@ -180,11 +243,18 @@ export function savedClick(X, d, own) {
     case "save": {
       const ids = own.saveIds(X),
         no = own.saveNo?.(X) ?? null,
-        pinned = own.savePins?.(X) ?? null; // a Late run's card: its held men keep their slots in the store's seating (money review 12-15, item 2)
+        pinned = own.savePins?.(X) ?? null, // a Late run's card: its held men keep their slots in the store's seating (money review 12-15, item 2)
+        late = own.saveLate?.(X) ?? null; // and its Started and Lock men are kept with the saved lineup
       if (ids)
         savedCall(
           X,
-          { slots: ids, mode: own.saveMode?.(X) ?? P.mode, ...(no?.length ? { no } : {}), ...(pinned ? { pinned } : {}) },
+          {
+            slots: ids,
+            mode: own.saveMode?.(X) ?? P.mode,
+            ...(no?.length ? { no } : {}),
+            ...(pinned ? { pinned } : {}),
+            ...(late ? { late } : {}),
+          },
           "save the lineup",
           own,
         );

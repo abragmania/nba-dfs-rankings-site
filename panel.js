@@ -5,7 +5,7 @@
 // The settings and ownership rules are in settings-panel.js, the saved lineups in saved-panel.js, late swap mode in
 // lateswap-panel.js, the working lineup (row and slot clicks, Build keeping the hand-picked men) in work-panel.js.
 import { esc, ICON, keepFocus } from "./board-util.js";
-import { SLOTS, arrangeForLateSwap, checkLineup } from "./slots.js";
+import { SLOTS, arrangeForLateSwap, checkLineup, setKey } from "./slots.js";
 import { totals, capLine, cardRowHtml, skippedList, skippedWords, lineupRefusals, isOutNow } from "./card-row.js";
 import { lsView, startSlots } from "./lateswap-panel.js";
 import { KEPT_NOTE, lsLineupHtml, lsNotesHtml } from "./lateswap-notes.js";
@@ -22,6 +22,8 @@ import { workKey } from "./worklineup.js";
 import { sentLimits, limitCountHtml } from "./row-limits.js";
 import { renderTab, readSpotsFor, refit } from "./lineups-panel.js";
 import { entriesOf } from "./lineups-tab.js";
+import { heldOf, pinAll, savedMen } from "./recent-builds.js";
+import { excludedLine, noteLoad, stillLoaded } from "./late-load.js";
 import { buildButtonsHtml, withWhatif } from "./build-progress.js";
 import { toggleLateSwap } from "./panel-clicks.js";
 export { build } from "./panel-build.js";
@@ -72,8 +74,8 @@ export function dkCsv(lineups, { pinned: all = null, pinsOf = null } = {}) {
 }
 
 /**
- * A stored lineup (8 men in SLOTS order) re-seated for late swap from the men themselves; the men never change, so an
- * older saved lineup shows and exports arranged too. It is returned as stored when a man is missing or no longer on the
+ * A built or working lineup (8 men in SLOTS order) re-seated for late swap from the men themselves; the men never change. A saved
+ * lineup is never re-seated: the server seated it at save (second walkthrough 12-15). It is returned as stored when a man is missing or no longer on the
  * slate, when a man is not legal in his stored slot (so the page still shows what was saved), or when a tip is unreadable.
  * `pinned` (dk_id -> slot) keeps each pinned man in his slot; a pin the stored order breaks returns the lineup as stored.
  */
@@ -90,10 +92,10 @@ export function lateSwapSeat(men, pinned = null) {
   return a.arranged ? { men: a.slots, untimed: [] } : { men, untimed: a.untimed };
 }
 
-/** A saved lineup's working slots for late swap mode: seated by lateSwapSeat exactly as the page shows it and the CSV
+/** A saved lineup's working slots for late swap mode: the slots it was saved in, exactly as the page shows it and the CSV
  *  writes it, so the frozen slots are the ones the DraftKings entry holds; a man off the slate keeps his slot, for Adam to decide. */
 export function loadSlots(saved, byId) {
-  return startSlots(lateSwapSeat(saved.slots.map((id) => byId.get(id) ?? { dk_id: id, stale: true })).men);
+  return startSlots(saved.slots.map((id) => byId.get(id) ?? { dk_id: id, stale: true }));
 }
 
 /** The Player list's full-screen choice: the stored "1" or "0" wins; with nothing stored it is on under 900 px wide. */
@@ -151,6 +153,22 @@ export function builtMen(res, byId, i) {
   ).men; // a man off the slate carries his built row, so late swap can name him and read his tip
 }
 
+/** The saved lineup loaded into the panel and not changed since, as Late Optimize starts from it: { men: in the slots it was saved in, late: its
+ *  Started and Lock men or null, at: when it was loaded if Late Optimize has seated nothing since, else null, say: the excluded men it holds };
+ *  null when the working lineup is not one (late-load.js stillLoaded). load: the Load as recorded (late-load.js readLoad), which outlives a
+ *  reload, or null: then the lineup the panel names as loaded. It is read from the saved list as it is now (a Late save may have updated its
+ *  slots since the Load), a swap on the card as it was loaded. A man who has left the slate is not in the working lineup; he comes back in his
+ *  slot, marked gone. The board's other locks say nothing about the lineup, so the stored slots are read, never the view the locks fill. */
+export function loadedStart(P, c, load = null) {
+  const from = load && load.mode === P.mode ? load : P.loaded;
+  if (!from) return null;
+  const now = from.swapped ? null : (P.saved ?? []).find((x) => String(x.id) === String(from.id) && !x.swapped && setKey(x.slots) === setKey(from.slots)),
+    l = now ?? from;
+  if (!l.slots.some((id) => c.byId.has(id))) return null;
+  if (P.workReady !== false && !stillLoaded(l.slots, P.work, c)) return null; // not read yet (just after a reload): the Load is the last thing known
+  return { men: savedMen(l, c.byId), late: heldOf(l.late, l.slots), at: from === load ? load.at : null, say: excludedLine(l.slots, c) };
+}
+
 /** The men late swap starts from: the working lineup when any man is in it, else built lineup `idx` (default the one at
  *  res.idx, else the first), else the working lineup as it is. `idx` given means that built lineup, whatever the working one holds. */
 export function lateSwapStartMen(P, c, idx = null) {
@@ -158,6 +176,8 @@ export function lateSwapStartMen(P, c, idx = null) {
   const fromBuilt = (i) => builtMen(res, c.byId, i);
   if (idx != null && fromBuilt(idx)) return fromBuilt(idx);
   const work = workView(P, c).men;
+  const loaded = loadedStart(P, c);
+  if (loaded) return loaded.men;
   // A full working lineup is seated as the CSV seats it (a hand-picked man's clicked slot is not binding).
   if (work.every(Boolean)) return lateSwapSeat(work).men;
   if (work.some((p) => p)) return work;
@@ -303,6 +323,7 @@ export const own = {
   downloadSaved,
   loadSaved: (X, l) => {
     if (loadSaved(X, l, own)) {
+      noteLoad(X, l, X.ctx().byId); // newer than any Late marks kept so far (enterLateSwap)
       if (l.swapped) {
         X.P.loaded = null;
         render(X);
@@ -404,13 +425,16 @@ export function savedRefusal(l, byId, nameOf = null, started = null) {
   return out.ok ? null : `${savedName(l)}: ${out.problems[0].replace(/^Lineup 1: /, "")}`;
 }
 
-/** The DK file for the ticked saved lineups (A12), checked and seated as a build's are; one that is not legal now stops the file. */
+/** The DK file for the ticked saved lineups (A12), checked as a build's are and written slot for slot as saved; one that is not legal now stops the file. */
 function downloadSaved(X) {
   const c = X.ctx(),
     picked = pickedSaved(X.P);
   const refused = picked.map((l) => savedRefusal(l, c.byId, c.knownName, startedByTip(c))).find(Boolean);
   if (refused) return X.toast(`DK file not written. ${refused}`, "err");
-  const out = dkCsv(picked.map((l) => l.slots.map((id) => c.byId.get(id))));
+  const out = dkCsv(
+    picked.map((l) => l.slots.map((id) => c.byId.get(id))),
+    { pinsOf: (i) => pinAll(picked[i].slots) },
+  );
   if (!out.ok) return X.toast(`DK file not written. ${out.problems[0]}`, "err");
   saveFile(out.text, `${c.name}-saved-${picked.length}lineups.csv`);
 }

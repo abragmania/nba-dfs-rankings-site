@@ -36,6 +36,13 @@ export const MAX_UPLOAD = 4 * 1024 * 1024; // an entries file is about 50 KB; th
  *  ({ lineup_id: null }) holds none. An unreadable file throws, never an empty map. */
 const heldSpots = (slate) => Object.fromEntries(Object.entries(readSpotsShown(slate).spots).filter(([, r]) => r.lineup_id !== null));
 
+/** The saved lineups when a spot's lineup is about to land here (a row not applied yet, or an op that names a lineup): a Late one's Started and
+ *  Lock men are locked with it (lateswap/late-locks.js). Nothing is read otherwise. An unreadable file throws: a lineup never lands without its locks unsaid. */
+function landing(slate, slateData, saved, spotsFile, op = null) {
+  const waits = Object.entries(spotsFile).some(([n, r]) => saved?.spotSync?.[n] !== r.assigned_at);
+  return waits || op === "setLineup" || op === "syncConfirm" ? readLineups(slate, slateData).lineups : [];
+}
+
 /** Gives a spot a saved lineup through the Lineups tab's own rules and file code; the engine has already had Adam's go-ahead for any Out or
  *  gone man, so the off-the-board confirmation is given. Returns the stamp, or { fail } with the refusal. */
 function giveSpotLineup(slate, spot, lineupId, lineups) {
@@ -131,7 +138,8 @@ async function handle(req, res, slate, ctx) {
     if (!sl) return;
     const nowMs = ctx.now();
     const spotsFile = heldSpots(slate);
-    const sync = syncSpots(saved, spotsFile, { slate: sl, nowMs });
+    const lineups = landing(slate, slateData, saved, spotsFile, body?.op);
+    const sync = syncSpots(saved, spotsFile, { slate: sl, nowMs, lineups });
     saved = mergeNotes(sync.saved, sync.notes);
     const extra = { pendingSpots: sync.pending };
     const dirty = saved.state !== file.saved.state || JSON.stringify(saved.spotSync) !== JSON.stringify(file.saved.spotSync) || JSON.stringify(saved.pendingSync) !== JSON.stringify(file.saved.pendingSync) || sync.notes.length > 0;
@@ -140,7 +148,6 @@ async function handle(req, res, slate, ctx) {
       return respond(res, ctx, slate, slateData, saved, extra, t0);
     }
     if (body.op === "export") return exportOp(res, ctx, slate, slateData, saved, body, { sl, nowMs, dirty, extra, t0 });
-    const lineups = body.op === "setLineup" ? readLineups(slate, slateData).lineups : [];
     // The board's excluded men, saved on the server per mode (store.js readPicks; Adam 11-14, 11-19, 11-20): this screen has no one mode, so
     // both are read and each spot's re-fill honours its own mode's (lateswap/board-excludes.js). Unreadable means who is excluded is unknown,
     // so a re-fill (remove, options, reoptimize) is refused, never run as if nobody were (review 11-20, money: fail closed). A picked option
@@ -228,7 +235,8 @@ function upload(res, ctx, slate, slateData, saved, body, t0) {
   const r = uploadText(saved, text, sl0, name, new Date(ctx.now()).toISOString());
   if (r.error) return saved ? respond(res, ctx, slate, slateData, saved, { refused: r.error }, t0) : ctx.send(res, 200, { has: false, slate, refused: r.error, uploads: uploadsView(slate), nowMs: ctx.now(), ms: Date.now() - t0 });
   if (body.op === "upload") saveUpload(slate, text, name, ctx.now());
-  const sync = syncSpots(r.saved, heldSpots(slate), { slate: sl0, nowMs: ctx.now() });
+  const spotsFile = heldSpots(slate);
+  const sync = syncSpots(r.saved, spotsFile, { slate: sl0, nowMs: ctx.now(), lineups: landing(slate, slateData, r.saved, spotsFile) });
   const next = mergeNotes(sync.saved, sync.notes);
   writeSaved(slate, next);
   return respond(res, ctx, slate, slateData, next, { report: r.report, pendingSpots: sync.pending }, t0);

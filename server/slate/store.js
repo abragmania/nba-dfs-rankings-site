@@ -247,7 +247,10 @@ export function saveWorking(slate, mode, slots, base = undefined) { // base: the
   return { replaced: saveModeFile({ file: workingFile(slate), rel: workingRel(slate), slate, mode, fields: { slots }, parse: parseWorkingMode, empty: () => ({ slots: openSlots() }), base }) };
 }
 
-// ---------- saved lineups: cache/lineups/<slate>.json, { slate, next_id, lineups: [{ id, mode, slots, names, saved_at, no? }] } ----------
+// ---------- saved lineups: cache/lineups/<slate>.json, { slate, next_id, lineups: [{ id, mode, slots, names, saved_at, late, no? }] } ----------
+// `slots` is the lineup slot for slot, as the page shows it, its DK file and its spots write it, and Late swap starts from it: nothing re-seats
+// it after the save. `late` is { started, lock } (dk_ids) for a lineup saved from a Late Optimize run, null for any other; a lineup saved
+// before 12-15 has no `late` at all: whether it came from a Late run is then unknown, never guessed here.
 export const MAX_SAVED = 300; // per slate (shown lineups, copies in an older file not counted); room for two full builds of 150
 const MODES = ["Cash", "GPP"];
 const lineupsFile = (slate) => path.join(dataRoot(), "cache", "lineups", `${slate}.json`);
@@ -260,6 +263,31 @@ function readLineupsFile(slate) {
   if (!saved || !Array.isArray(saved.lineups)) throw new Error(`cache/lineups/${slate}.json has no lineups list`);
   const top = Math.max(0, ...saved.lineups.map((l) => Number(l.id)).filter(Number.isInteger));
   return { lineups: saved.lineups, next_id: Math.max(Number.isInteger(saved.next_id) ? saved.next_id : 1, top + 1) };
+}
+
+/** A Late lineup's Started and Lock men checked against its slots: { value: { started, lock } } or { problem }. Each is a list of men of
+ *  the lineup, nobody twice. null is a lineup that came from no Late run. */
+function checkHeld(late, slots) {
+  if (late === null) return { value: null };
+  const no = (why) => ({ problem: `"late" ${why}.` });
+  if (typeof late !== "object" || Array.isArray(late)) return no("must be an object of started and lock");
+  const { started, lock } = late;
+  if (!Array.isArray(started) || !Array.isArray(lock)) return no("must hold a started and a lock list");
+  const all = [...started, ...lock];
+  const off = all.find((id) => !slots.includes(id));
+  if (off !== undefined) return no(`names ${String(off).slice(0, 40)}, who is not in the lineup`);
+  if (new Set(all).size !== all.length) return no("names a man twice");
+  return { value: { started: [...started], lock: [...lock] } };
+}
+
+/** A stored lineup with its `late` record checked: one that cannot be used is left off, with why in `late_dropped` (the card says so, G62),
+ *  and the lineup then reads as one saved before the record was kept. */
+function withHeld(l) {
+  if (l.late === undefined) return l;
+  const held = checkHeld(l.late, Array.isArray(l.slots) ? l.slots : []);
+  if (!held.problem) return l;
+  const { late: _bad, ...rest } = l;
+  return { ...rest, late_dropped: held.problem };
 }
 
 /**
@@ -278,7 +306,7 @@ export function readLineups(slate, slateData) {
       const check = checkLineup(ids.map((id) => byId.get(id) ?? null));
       const reasons = gone.length ? [`No longer on this slate: ${gone.join(", ")}.`, ...check.reasons.filter((r) => !/empty slot/.test(r))] : check.reasons;
       const stale = gone.length > 0 || !Array.isArray(l.slots);
-      return { ...l, stale, legal: check.ok && !stale, reasons };
+      return { ...withHeld(l), stale, legal: check.ok && !stale, reasons };
     }),
   };
 }
@@ -307,13 +335,18 @@ function checkOne(body, slateData) {
     }
     pinned = Object.keys(pins).length ? pins : null;
   }
+  // A Late lineup's Started and Lock men (second walkthrough 12-15): kept with it, and each one pinned where the lineup has him even when the save names no pin.
+  const held = checkHeld(body.late ?? null, slots);
+  if (held.problem) return bad(held.problem);
+  const heldIds = held.value ? [...held.value.started, ...held.value.lock] : [];
+  if (heldIds.length) pinned = { ...pinned, ...Object.fromEntries(heldIds.map((id) => [id, SLOTS[slots.indexOf(id)]])) };
   // The NO line of the build it came from (lineup/no-list.js, Adam 11-19): kept with the saved lineup, so it stays after the NO is cleared.
   if (!noNamesOk(body.no)) return bad(NO_NAMES_RULE);
   const no = noOf(body.no); // each name cut to 60 characters, so a long name never refuses the save
-  return { ok: true, slots, mode: body.mode, pinned, ...(no ? { no } : {}) };
+  return { ok: true, slots, mode: body.mode, pinned, late: held.value, ...(no ? { no } : {}) };
 }
-/** A checked lineup as an item to save: slots, mode, pins, and its NO line when it has one. */
-const itemOf = (c) => ({ slots: c.slots, mode: c.mode, pinned: c.pinned, ...(c.no ? { no: c.no } : {}) });
+/** A checked lineup as an item to save: slots, mode, pins, a Late lineup's Started and Lock men (else null), and its NO line when it has one. */
+const itemOf = (c) => ({ slots: c.slots, mode: c.mode, pinned: c.pinned, late: c.late, ...(c.no ? { no: c.no } : {}) });
 
 export const MAX_BATCH = 150; // lineups in one Save all call: a DraftKings contest's most entries
 
@@ -367,34 +400,74 @@ function seated(slate, slots, byPlayer, pinned = null) {
 
 /**
  * Saves checked lineups [{ slots, mode }] in one read-and-write with nothing awaited in between, so two overlapping saves cannot
- * both land: a lineup whose mode and men equal one already saved (or earlier in this call) is skipped. Each saved one is stored
- * in late-swap order. Answers { lineups: the list as readLineups gives it, saved, already }; { over: true, room } when the new ones would take the
- * slate past MAX_SAVED (nothing is written), room being how many more would fit.
+ * both land: a lineup whose mode and men equal one already saved (or earlier in this call) is never stored twice (Adam 11-09). Each saved one is
+ * stored in late-swap order. A Late lineup (it.late) whose men are already saved brings its own slots and record to that copy (lateOnCopy, 12-15):
+ * any other repeat is skipped. `spots`: Map of saved id -> the spots holding it (spots.js spotsHolding); null when they are not known, and no
+ * saved copy's slots are then changed. Answers { lineups: the list as readLineups gives it, saved, already, updated: [id], recorded: [id],
+ * kept: [{ id, spots }] }, each item counted in one of them; { over: true, room } when the new ones would take the slate past MAX_SAVED
+ * (nothing is written), room being how many more would fit.
  */
-export function addLineups(slate, items, slateData) {
+export function addLineups(slate, items, slateData, { spots = null } = {}) {
   const file = readLineupsFile(slate);
   const byPlayer = new Map((slateData?.players ?? []).map((p) => [String(p.dk_id), p]));
-  const have = new Set(file.lineups.map(identity));
-  const fresh = [];
+  const now = new Date().toISOString(),
+    lineups = [...file.lineups],
+    at = new Map(), // identity -> its place in `lineups`, the first saved one (the one the Saved list shows)
+    fresh = new Set(),
+    done = { saved: 0, already: 0, updated: [], recorded: [], kept: [] };
+  lineups.forEach((l, i) => {
+    if (!at.has(identity(l))) at.set(identity(l), i);
+  });
   for (const it of items) {
-    const k = identity(it);
-    if (have.has(k)) continue;
-    have.add(k);
-    fresh.push(it);
+    const i = at.get(identity(it));
+    if (i !== undefined && !it.late) {
+      done.already += 1;
+      continue;
+    }
+    const slots = seated(slate, it.slots, byPlayer, it.pinned ?? null);
+    // The men's names are kept with the lineup: a man who is Out leaves the slate's players, and his name is all that is left to say who he was.
+    const names = slots.map((id) => byPlayer.get(id)?.name ?? null);
+    if (i === undefined) {
+      const id = String(file.next_id + done.saved);
+      at.set(identity(it), lineups.length);
+      fresh.add(id);
+      lineups.push({ id, mode: it.mode, slots, names, saved_at: now, late: it.late ?? null, ...(it.no ? { no: it.no } : {}) });
+      done.saved += 1;
+      continue;
+    }
+    const copy = lineups[i],
+      holders = fresh.has(String(copy.id)) ? [] : spots && (spots.get(String(copy.id)) ?? []);
+    const { what, lineup } = lateOnCopy(copy, { slots, names, saved_at: now, late: it.late, ...(it.no ? { no: it.no } : {}) }, holders);
+    lineups[i] = lineup;
+    if (what === "already") done.already += 1;
+    else if (what === "kept") done.kept.push({ id: String(copy.id), spots: holders });
+    else done[what].push(String(copy.id));
   }
   // The cap counts what the Saved list shows: hidden copies in an older file take no room.
   const room = Math.max(0, MAX_SAVED - dedupeSaved(file.lineups).length);
-  if (fresh.length > room) return { over: true, room };
-  if (fresh.length) {
-    const now = new Date().toISOString();
-    // The men's names are kept with the lineup: a man who is Out leaves the slate's players, and his name is all that is left to say who he was.
-    const added = fresh.map((it, i) => {
-      const slots = seated(slate, it.slots, byPlayer, it.pinned ?? null);
-      return { id: String(file.next_id + i), mode: it.mode, slots, names: slots.map((id) => byPlayer.get(id)?.name ?? null), saved_at: now, ...(it.no ? { no: it.no } : {}) };
-    });
-    writeFileAtomic(lineupsFile(slate), JSON.stringify({ slate, next_id: file.next_id + fresh.length, lineups: [...file.lineups, ...added] }, null, 1) + "\n");
+  if (done.saved > room) return { over: true, room };
+  if (done.saved || done.updated.length || done.recorded.length)
+    writeFileAtomic(lineupsFile(slate), JSON.stringify({ slate, next_id: file.next_id + done.saved, lineups }, null, 1) + "\n");
+  return { ...readLineups(slate, slateData), ...done };
+}
+
+const sameList = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+/**
+ * A Late lineup saved on a copy already saved with the same men (12-15, money: the copy's old slots could put a started man in the wrong slot
+ * of a file). next: { slots, names, saved_at, late, no? } as a new save would store them. Returns { what, lineup }: "already" (same slots, same record: nothing changes), "recorded" (same slots: the Started and Lock men are
+ * added), "updated" (the slots, the names, the record and the time are the new ones), or "kept": the copy sits on a spot (holders: the spots' names,
+ * null when they could not be read) in other slots, so it stays exactly as it is and the page says so. Pure.
+ */
+function lateOnCopy(copy, next, holders) {
+  const { slots, late } = next;
+  if (sameList(copy.slots, slots)) {
+    const men = (r) => r && [[...r.started].sort(), [...r.lock].sort()];
+    const had = copy.late === undefined || checkHeld(copy.late, slots).problem ? null : copy.late;
+    return sameList(men(had), men(late)) ? { what: "already", lineup: copy } : { what: "recorded", lineup: { ...copy, late } };
   }
-  return { ...readLineups(slate, slateData), saved: fresh.length, already: items.length - fresh.length };
+  if (!holders || holders.length) return { what: "kept", lineup: copy };
+  const { no: _was, ...rest } = copy; // the NO line is the run's own, as for a new save
+  return { what: "updated", lineup: { ...rest, ...next } };
 }
 
 /** Hidden id -> shown id for each older-file copy the Saved list hides (same mode, same men as the first saved). Read only; the file is not touched. */

@@ -20,7 +20,7 @@ import { compareHtml, freshCompare } from "./lineups-compare.js";
 import { NAME_MAX, savedLetterOf } from "./saved-panel.js";
 import { HINT } from "./cell-editor.js";
 import { byIdInMode } from "./mode-rows.js";
-import { latePinsOf, lateSavedKeys, isSavedLate } from "./recent-builds.js";
+import { cardSeat, heldOf, lateSavedKeys, isSavedLate } from "./recent-builds.js";
 import { lateHeldText } from "./late-optimize.js";
 import { outMenOf, liveMenOf, outKeys, madeText, beforeNewsText, outBarHtml } from "./out-flags.js";
 import {
@@ -45,10 +45,46 @@ import {
   range,
 } from "./lineups-tab.js";
 
-/** The word a lineup carries for its mode: Cash, GPP, or Late for a Late Optimize lineup (a built one from a Late run, a saved one holding the men of one). */
+/** The word a lineup carries for its mode: Cash, GPP, or Late for a Late Optimize lineup (a built one from a Late run, a saved one saved from one). */
 export const modeLabel = (e) => (e.kind === "build" ? (e.b?.mode === "Late" ? "Late" : e.mode) : e.late ? "Late" : e.mode);
 
 export { lateSavedKeys } from "./recent-builds.js"; // moved there with isSavedLate (file split at a seam, 12-15)
+
+/**
+ * Whether a built card reads "Saved ✓": its mode and men are saved. A Late run's card asks more (12-15, money): the saved copy must also have its
+ * slots and its Started and Lock men, else Save stays, to bring them to the copy (slate/store.js lateOnCopy). saved: the saved lineups as
+ * stored. Returns entry -> true or false. Pure.
+ */
+export function savedTest(saved) {
+  const lateKey = (mode, slots, late) =>
+    JSON.stringify([mode, slots, [...(late.started ?? [])].sort(), [...(late.lock ?? [])].sort()]);
+  const any = savedKeys(saved),
+    late = new Set(saved.filter((l) => l.late).map((l) => lateKey(l.mode, l.slots, l.late)));
+  return (e) =>
+    e.b?.late
+      ? late.has(lateKey(e.mode, e.men.map((p) => p?.dk_id), heldOf(e.b.late, e.ids)))
+      : any.has(savedKey(e.mode, e.ids));
+}
+
+/**
+ * What Save all will do with the built lineups shown: { n: how many saved lineups it makes or changes (the same men in two builds are one),
+ * held: how many Late ones the server will leave alone, their saved copy being on a spot in other slots (store.js lateOnCopy) }. isSaved:
+ * savedTest's answer. Pure.
+ */
+export function saveAllCount(shown, isSaved, P) {
+  const copies = new Map((P.saved ?? []).map((l) => [savedKey(l.mode, l.orig ?? l.slots), l])),
+    does = new Set(),
+    held = new Set();
+  for (const e of shown) {
+    if (isSaved(e)) continue;
+    const key = savedKey(e.mode, e.ids),
+      copy = copies.get(key);
+    const same = copy && (copy.orig ?? copy.slots).every((id, i) => id === e.men[i]?.dk_id);
+    const stays = copy && !same && P.spotsReady === true && heldSpots(P.spots, copy.id).length > 0;
+    (stays ? held : does).add(key);
+  }
+  return { n: does.size, held: held.size };
+}
 
 const SUFFIX = /^(jr\.?|sr\.?|ii|iii|iv|v)$/i;
 /** A man's last name for a short line: "Walter Clayton Jr." -> "Clayton". */
@@ -183,7 +219,7 @@ function cardHtml(
         note: [lk ? "locked" : "", tag ?? ""].filter(Boolean).join(" · "),
         corr: isOut ? null : (stacks.get(p?.dk_id) ?? null),
         ctl: swapButtonHtml(p, e.key, swap.ctx, open, lineupStarted(e.men, swap.ctx)),
-      }) + (open && p?.dk_id === open ? swapPanelHtml(swapOptions(e.ids, open, swap.ctx), e.key, dash) : "")
+      }) + (open && p?.dk_id === open ? swapPanelHtml(swapOptions(e.ids, open, { ...swap.ctx, seat: cardSeat(swap.ctx.seat, e.b, e.ids) }), e.key, dash) : "")
     );
   }).join("");
   const foot = capLine(
@@ -191,7 +227,7 @@ function cardHtml(
     { dash, short: true },
   );
   if (e.kind === "build") {
-    const isSaved = savedSet.has(savedKey(e.mode, e.ids));
+    const isSaved = savedSet(e);
     const at = `data-b="${esc(e.bid)}" data-i="${e.i}"`;
     const btns = `<button class="sm${hot}" data-op="lscard" ${at} title="Start late swap from this lineup">Late swap</button>${isSaved ? `<button class="sm on" disabled>Saved ✓</button>` : `<button class="sm" data-op="savecard" ${at}>Save</button>`}${isSaved ? "" : `<button class="sm x" data-op="discard" ${at} title="Take this lineup off the list">Discard</button>`}`; // finding 8: a saved card has no red Discard, which read as deleting the saved lineup
     return `<div class="lc${isSaved ? " savedc" : ""}"><div class="lch"><span>Lineup ${e.n}${sameTag(e)}${made ? ` <em class="lt-made">${esc(made)}</em>` : ""}</span><span class="lcb">${btns}</span></div>${noLineHtml(e.b?.no)}${badTag(bannerMen, before)}${rows}${foot}</div>`;
@@ -217,7 +253,11 @@ function cardHtml(
     e.legal === false
       ? `<div class="lt-sw ill" title="${esc((e.reasons ?? []).join(" "))}">${e.stale ? "Off this slate" : "Not legal now"}</div>`
       : "";
-  return `<div class="lc svc${e.swapped ? " swapped" : ""}"><div class="lch"><span class="lt-title">${title}</span><span class="lcb">${btns}</span></div>${edit?.id === e.id ? `<div class="lt-sw ed-hint">${HINT}</div>` : ""}${noLineHtml(e.l?.no)}<div class="lt-at"><span class="md${e.mode === "Cash" ? " cash" : ""}">${esc(modeLabel(e))}</span>${sameTag(e)} <span class="lt-time">${at ? `Saved ${esc(at)}` : dash("no time on this saved lineup")}</span>${spotChipHtml(e, spotCtx)}</div>${badTag(bannerMen, before)}${note}${ill}${rows}${foot}</div>`;
+  // A stored Started and Lock record the server could not use (store.js readLineups) is said on the card: Late swap from it then has none (G62).
+  const noHeld = e.l.late_dropped
+    ? `<div class="lt-sw ill" title="${esc(e.l.late_dropped)}">Its Started and Lock men could not be read</div>`
+    : "";
+  return `<div class="lc svc${e.swapped ? " swapped" : ""}"><div class="lch"><span class="lt-title">${title}</span><span class="lcb">${btns}</span></div>${edit?.id === e.id ? `<div class="lt-sw ed-hint">${HINT}</div>` : ""}${noLineHtml(e.l?.no)}<div class="lt-at"><span class="md${e.mode === "Cash" ? " cash" : ""}">${esc(modeLabel(e))}</span>${sameTag(e)} <span class="lt-time">${at ? `Saved ${esc(at)}` : dash("no time on this saved lineup")}</span>${spotChipHtml(e, spotCtx)}</div>${heldHtml(e)}${badTag(bannerMen, before)}${note}${ill}${noHeld}${rows}${foot}</div>`;
 }
 
 /** The muted line under a lineup's heading naming the men its build left out by NO (Adam 4:50 PM 11-19): "NO: Boozer, Coward",
@@ -226,6 +266,17 @@ export const noLineHtml = (names) =>
   Array.isArray(names) && names.length
     ? `<div class="lt-no" title="Built while these men were on the NO list">NO: ${names.map(esc).join(", ")}</div>`
     : "";
+
+/** Who a saved Late lineup was saved with as Started and as Lock, in a built Late run's words ("Started: Smart, George · Lock: Herro"), from its
+ *  own record (third walkthrough 12-15); "" with none. A man swapped out on the page is not named. */
+function heldHtml(e) {
+  const rec = heldOf(e.l?.late, e.ids),
+    name = (id) => lastName(e.men.find((p) => p?.dk_id === id)?.name) || id;
+  const text = rec ? lateHeldText(rec, name) : "";
+  return text
+    ? `<div class="lt-held" title="Late swap from this lineup starts with these men in their slots">${esc(text)}</div>`
+    : "";
+}
 
 /** "same as Cash 1" on a GPP lineup that holds exactly a Cash lineup's men. */
 const sameTag = (e) =>
@@ -303,16 +354,19 @@ export function viewModel(P, c, seat) {
   // A recently generated build is frozen: its cards draw the men that build answered with (builtFigures of that build alone), and
   // only a status tag reads live. Saved lineups always draw the board as it is now (Adam, 11-04).
   const own = new Map((P.builds ?? []).map((b) => [b.id, builtFigures(b.lineups, c.byId)]));
-  // A Late run's lineup is seated with its Started and Lock men in their own slots (walkthrough 12-15, fault 1), never re-seated.
-  const seatOf = (e) => {
-    const pins = e.kind === "build" ? latePinsOf(e.b, e.ids) : null;
-    return pins ? (men) => seat(men, pins) : seat;
-  };
+  // A Late run's lineup is seated with its Started and Lock men in their own slots (walkthrough 12-15, fault 1); a saved lineup is drawn in
+  // the slots it was saved in, never re-seated (cardSeat, second walkthrough 12-15).
   const all = (view === "build" ? lists.build : lists.saved).map((e) =>
-    prep(e, { byId: e.kind === "build" ? own.get(e.bid) : c.byId, seat: seatOf(e), outNames, knownName: c.knownName }),
+    prep(e, {
+      byId: e.kind === "build" ? own.get(e.bid) : c.byId,
+      seat: cardSeat(seat, e.kind === "build" ? e.b : null, e.ids),
+      outNames,
+      knownName: c.knownName,
+    }),
   );
+  // A saved lineup's Late label is its own stored record (store.js `late`); only one saved before 12-15, with no record, is compared with the run on the page.
   const late = lateSavedKeys(P.builds);
-  for (const e of all) if (e.kind === "saved" && isSavedLate(e, late)) e.late = true; // a saved Late lineup is labelled Late, not GPP
+  for (const e of all) if (e.kind === "saved") e.late = e.l.late !== undefined ? e.l.late !== null : isSavedLate(e, late);
   // A GPP lineup that holds exactly the men of a Cash one is marked ("same as Cash 1"), never hidden: it would read as a bug otherwise.
   for (const e of all) {
     if (e.mode !== "GPP") continue;
@@ -404,7 +458,7 @@ export function lineupsTabHtml(P, c, { dash, seat, swapCtx, swapCtxOf = null, no
         return `<div class="lt-run lt-build"><span class="gomsg${m.err ? " err" : ""}">${esc(m.text)}</span>${P.build?.shown ? `<button class="ol stop" data-op="stop"${P.build.stopping ? " disabled" : ""}>Stop</button>` : ""}</div>`;
       })()
     : "";
-  const savedSet = savedKeys((P.saved ?? []).filter((l) => !l.swapped));
+  const savedSet = savedTest((P.saved ?? []).filter((l) => !l.swapped));
   const tab = (v, label, n) =>
     `<button class="${v === view ? "on" : ""}" data-op="ltview" data-v="${v}">${label} <b>${n}</b></button>`;
   const readErr = view === "saved" && (P.savedError || !P.savedReady);
@@ -427,10 +481,10 @@ export function lineupsTabHtml(P, c, { dash, seat, swapCtx, swapCtxOf = null, no
     `</div>`;
   const dl = `<button class="ol lt-dl" data-op="ltcsv"${shown.length ? "" : " disabled"} title="A plain CSV of player ids in the slots, in this order, with no entry ids. DraftKings cannot use it to change entries already entered; for that, use Export on the Entries screen.">Download player IDs only${shown.length ? ` (${shown.length})` : ""}</button>`;
   // Save all (Recently generated only): every lineup shown, in one save; the ones already saved are counted, not saved twice.
-  const nNew = view === "build" ? shown.filter((e) => !savedSet.has(savedKey(e.mode, e.ids))).length : 0;
+  const { n: nNew, held: nHeld } = view === "build" ? saveAllCount(shown, savedSet, P) : { n: 0, held: 0 };
   const saveAll =
     view === "build"
-      ? `<button class="ol lt-dl lt-saveall" data-op="saveall"${nNew ? "" : " disabled"} title="${nNew ? "Save every lineup shown (the ones already saved are skipped)" : "Every lineup shown is already saved"}">Save all${nNew ? ` (${nNew})` : ""}</button>`
+      ? `<button class="ol lt-dl lt-saveall" data-op="saveall"${nNew || nHeld ? "" : " disabled"} title="${nNew || nHeld ? `Save every lineup shown (the ones already saved are skipped)${nHeld ? `; ${nHeld} on a spot with other slots will be left as ${nHeld === 1 ? "it is" : "they are"}` : ""}` : "Every lineup shown is already saved"}">Save all${nNew ? ` (${nNew})` : ""}</button>`
       : "";
   const strip = summaryHtml(summaryCells(inMode, { view }), dash);
   let body;

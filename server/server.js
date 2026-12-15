@@ -31,7 +31,7 @@ import {
 } from "./slate/store.js";
 import { replacedWords } from "./slate/mode-file.js";
 import { currentSlates } from "./slate/current-slate.js";
-import { readSpots, readSpotsShown, writeSpots, checkSpotsBody, applySpots, vacateSpots } from "./slate/spots.js";
+import { readSpots, readSpotsShown, writeSpots, checkSpotsBody, applySpots, spotsHolding, vacateSpots } from "./slate/spots.js";
 import { readSaved } from "./slate/lateswap-store.js";
 import { heldSpotNames } from "./lateswap/maps.js";
 import { readBuilds, writeBuilds, checkBuildsBody, applyBuilds } from "./slate/builds.js";
@@ -219,8 +219,13 @@ async function handleLineups(req, res, slate) {
     return out ? send(res, 200, out) : fail(res, 404, "NO_LINEUP", "No saved lineup with that id.");
   }
   // The file is read and written in one step with nothing awaited (store.js addLineups), so overlapping saves cannot both land.
-  // The answer is the shown list plus { saved, already }: a lineup with the same mode and men as a saved one is skipped, not saved twice.
-  const out = addLineups(slate, checked.items, slateData);
+  // The answer is the shown list plus { saved, already, updated, recorded, kept }: a lineup with the same mode and men as a saved one is never saved
+  // twice; a Late one brings its slots to the saved copy unless a spot holds it (store.js lateOnCopy, 12-15).
+  let spots = null;
+  if (checked.items.some((it) => it.late)) {
+    try { spots = spotsHolding(slate); } catch (e) { error("spots could not be read before a Late save; no saved copy's slots are changed", { slate, message: e.message }); }
+  }
+  const out = addLineups(slate, checked.items, slateData, { spots });
   if (out.over) return fail(res, 400, "TOO_MANY", `At most ${MAX_SAVED} lineups can be saved for one slate; ${out.room} more would fit${out.room === 0 ? " (delete some first)" : `, and this save has more than that`}.`);
   return send(res, 200, out);
 }

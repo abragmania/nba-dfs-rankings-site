@@ -1,6 +1,7 @@
 // The optimizer panel's click, input, slate-change and late-swap handlers with the low-rule helpers, moved out of panel.js.
 import { enterLateSwap, lsInput, refresh, runClock, lsClick, lsReplace } from "./lateswap-panel.js";
 import { loadLate, keepNote, fetchLate, holdLate, waitLate, markSeated } from "./late-keep.js";
+import { clearLoad, readLoad } from "./late-load.js";
 import { readRaw, pinRaw, saveRaw, addLowRule, readOverridesByMode } from "./settings-panel.js";
 import { savedClick, readSaved, retrySaved, loadSavedNames, savedNameInput } from "./saved-panel.js";
 import { slotClick, readWork, retryWork, freshWork, clearLineup } from "./work-panel.js";
@@ -13,6 +14,7 @@ import {
   N,
   MODES,
   lateSwapStartMen,
+  loadedStart,
   render,
   own,
   markBad,
@@ -255,8 +257,23 @@ export async function readLateFromServer(X, name, ls0) {
     if (ls.rev === rev) holdLate(X, name); // this browser's copy may be older than the server's: not sent until he changes a mark (money review 12-15)
     if (!ls.msg) ls.msg = `${server.err}; this browser's copy is used.`;
   }
+  bringLoad(X, name, X.P.ls, rev, server);
   render(X);
   X.onLateSwap?.();
+}
+
+/** Back on a slate with the mode on: a lineup he loaded there before the mode was switched on elsewhere is newer than the slate's marks, so it comes
+ *  in over them with the same line as the switch (third money review 12-15, item 3), unless he changed a mark since he came back, or marks
+ *  saved elsewhere are newer. */
+function bringLoad(X, name, ls, rev, server) {
+  const load = readLoad(X, name);
+  if (!load || load.mode !== X.P.mode) return;
+  const loaded = (ls.rev ?? 0) === rev && !ls.res && !X.P.running && !(server.at > load.at) ? loadedStart(X.P, X.ctx(), load) : null;
+  clearLoad(X, name);
+  if (!loaded) return;
+  lsReplace(X, loaded.men, loaded.late);
+  if (loaded.say) X.P.ls.msg = [X.P.ls.msg, loaded.say].filter(Boolean).join(" ");
+  if (server.err) holdLate(X, name);
 }
 
 /** Late swap switch: on reads now from the server and starts from the lineup on show; off drops the mode's state. */
@@ -272,9 +289,12 @@ export async function toggleLateSwap(X, idx = null, from = null, late = null) {
   if (X.P.ls && chosen && X.P.ls.slate === X.ctx().name) lsReplace(X, from ?? lateSwapStartMen(X.P, X.ctx(), idx) ?? [], late);
   else if (X.P.ls) X.P.ls = null;
   else {
-    const men = from ?? lateSwapStartMen(X.P, X.ctx(), idx);
+    // The switch on a loaded saved lineup brings its Started and Lock men too (second money review 12-15, item 1), over the kept marks when the
+    // Load came after them (late-load.js, which outlives a reload and a slate change).
+    const loaded = chosen ? null : loadedStart(X.P, X.ctx(), readLoad(X, X.ctx().name));
+    const men = from ?? loaded?.men ?? lateSwapStartMen(X.P, X.ctx(), idx);
     try {
-      await enterLateSwap(X, men ?? null, { chosen, late });
+      await enterLateSwap(X, men ?? null, { chosen, loadedAt: loaded?.at ?? null, late: late ?? loaded?.late ?? null, say: loaded?.say ?? null });
     } catch (e) {
       X.toast(`Late swap needs the server's time and could not read it: ${e.message}`, "err");
     }

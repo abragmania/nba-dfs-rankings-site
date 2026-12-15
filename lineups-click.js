@@ -3,7 +3,7 @@ import { viewModel, SORTS, nextLtSort, nextManFilter } from "./lineups-tab.js";
 import { saveBatch, savedClick, savedNameInput } from "./saved-panel.js";
 import { cleanSpotName } from "./spot-name.js";
 import { compareClick, freshCompare } from "./lineups-compare.js";
-import { withoutLineup, effMode, latePinsOf } from "./recent-builds.js";
+import { withoutLineup, effMode, heldOf, latePinsOf, savedMen } from "./recent-builds.js";
 import {
   buildOf,
   download,
@@ -167,8 +167,14 @@ export function tabClick(X, d, own) {
         savedClick(
           X,
           { op: "save" },
-          // a Late run's held men keep their slots in the store's seating (money review 12-15, item 2)
-          { ...own, saveIds: () => ids, saveMode: () => effMode(b), saveNo: () => b.no ?? null, savePins: () => latePinsOf(b, ids) },
+          {
+            ...own,
+            saveIds: () => ids,
+            saveMode: () => effMode(b),
+            saveNo: () => b.no ?? null,
+            savePins: () => latePinsOf(b, ids), // a Late run's held men keep their slots in the store's seating (money review 12-15, item 2)
+            saveLate: () => heldOf(b.late, ids), // and who they are is kept with the saved lineup (second walkthrough 12-15)
+          },
         );
       return true;
     }
@@ -255,8 +261,15 @@ export function tabClick(X, d, own) {
       const items = viewModel(P, X.ctx(), seatWith(own))
         .shown.filter((e) => e.kind === "build")
         .map((e) => {
-          const pinned = latePinsOf(e.b, e.ids); // a Late run's held men keep their slots (money review 12-15, item 2)
-          return { slots: e.ids, mode: e.mode, ...(e.b?.no?.length ? { no: e.b.no } : {}), ...(pinned ? { pinned } : {}) };
+          const pinned = latePinsOf(e.b, e.ids), // a Late run's held men keep their slots (money review 12-15, item 2)
+            late = heldOf(e.b?.late, e.ids);
+          return {
+            slots: e.ids,
+            mode: e.mode,
+            ...(e.b?.no?.length ? { no: e.b.no } : {}),
+            ...(pinned ? { pinned } : {}),
+            ...(late ? { late } : {}),
+          };
         });
       if (items.length) saveBatch(X, items, own);
       return true;
@@ -264,9 +277,14 @@ export function tabClick(X, d, own) {
     case "lssaved": {
       const l = P.saved.find((x) => String(x.id) === d.id),
         c = X.ctx();
-      if (l) inModeOf(X, l.mode);
-      if (l)
-        own.lateSwapFrom(X, own.lateSwapSeat(l.slots.map((id) => c.byId.get(id) ?? { dk_id: id, stale: true })).men);
+      if (!l) return true;
+      inModeOf(X, l.mode);
+      // The men in the slots they were saved in, with the Started and Lock men saved with a Late lineup, as from its built card (second walkthrough 12-15).
+      own.lateSwapFrom(
+        X,
+        savedMen(l, c.byId),
+        heldOf(l.late, l.slots),
+      );
       return true;
     }
   }

@@ -6,7 +6,7 @@ import { PHONE_QUERY } from "./phone-model.js";
 import { lineupRefusals, isOutNow } from "./card-row.js";
 import { lineupsTabHtml, builtAtText, savedLabel } from "./lineups-tab.js";
 import { swapContext, swapContextFor, swapOptions, swapIds, startedByTip, useWait } from "./swap-list.js";
-import { compactRow, fromRecord, mergeBuilds, latePinsOf } from "./recent-builds.js";
+import { cardSeat, compactRow, fromRecord, mergeBuilds, latePinsOf, pinAll } from "./recent-builds.js";
 import { byIdInMode } from "./mode-rows.js";
 import { outTimesOf } from "./out-flags.js";
 import { updateBuild } from "./lineups-send.js";
@@ -316,10 +316,16 @@ export function download(X, entries, own) {
         : own.savedRefusal(e.l, c.byId, c.knownName, started);
     if (refused) return X.toast(`DK file not written. ${refused}`, "err");
   }
-  // A Late run's card keeps its Started and Lock men in their slots in the file too (walkthrough 12-15, fault 1).
+  // A Late run's card keeps its Started and Lock men in their slots in the file too (walkthrough 12-15, fault 1), and a saved lineup is
+  // written slot for slot as it was saved (second walkthrough 12-15).
   const out = own.dkCsv(
     entries.map((e) => e.ids.map((id) => c.byId.get(id) ?? null)),
-    { pinsOf: (i) => (entries[i].kind === "build" ? latePinsOf(buildOf(X.P, entries[i].bid), entries[i].ids) : null) },
+    {
+      pinsOf: (i) =>
+        entries[i].kind === "build"
+          ? latePinsOf(buildOf(X.P, entries[i].bid), entries[i].ids)
+          : pinAll(entries[i].ids),
+    },
   );
   // The file's problems count the lineups in the file; the message names the card Adam sees.
   if (!out.ok)
@@ -336,9 +342,11 @@ export function swapUse(X, key, inId, own) {
   const { P } = X,
     open = P.swap,
     ids = idsOf(P, key);
+  // The men sit as the card draws them (cardSeat), so a swap replaces one man and moves nobody else.
+  const seat = ids ? cardSeat(own.lateSwapSeat, key[0] === "b" ? buildOf(P, key.split(":")[1]) : null, ids) : null;
   const o =
     ids && open?.key === key
-      ? swapOptions(ids, open.id, swapContextFor(X.ctx(), own.lateSwapSeat, modeOfKey(P, key)))
+      ? swapOptions(ids, open.id, swapContextFor(X.ctx(), seat, modeOfKey(P, key)))
       : null; // the card's own mode's excludes, locks and NO (review 11-20)
   const wait = o ? useWait(o.out, X.ctx().byId.get(inId)) : null; // checked again at the click: a guess may have started since the panel drew (review 11-21 round 2, item 3)
   if (wait) {

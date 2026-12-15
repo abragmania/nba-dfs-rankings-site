@@ -10,6 +10,7 @@ import { spotOptions, pickOption, reoptimizeSpots } from "./reopt.js";
 import { contextFor, nameOf, outAlert, frozenWhy, spotPins } from "./entry-state.js";
 import { exportChanged, exportAll } from "./export.js";
 import { mapFp } from "./screen-model.js";
+import { dropLateLocks, landLateLocks, recordFor, settleLateLocks } from "./late-locks.js";
 import { suggestShell, shellSummary } from "./shell.js";
 import { LS_MODES, boardExcludes, excludesGap } from "./board-excludes.js";
 const REFILLS = ["remove", "reoptimize", "options"]; // the ops that fill slots on their own and so need the board's excludes
@@ -66,9 +67,10 @@ function appliedNote(spot, row, o) {
  * back in pending [{ spot, lineupId, alert, back }] with its stamp unconsumed, so the screen asks and asks again. A stamp is consumed only by a
  * lineup applied or one the engine really refused; a slate that cannot be read (no players, a bad name) changes nothing and consumes nothing.
  * After an export later than the entries file every lineup that would be applied waits instead, its pending entry marked afterExport.
- * Every applied lineup returns a note naming spot, lineup and who changed.
+ * Every applied lineup returns a note naming spot, lineup and who changed. lineups: the saved lineups, for a Late one's Started and Lock men,
+ * who start out locked on the spot (late-locks.js).
  */
-export function syncSpots(saved, spotsFile, { slate, nowMs, dry = false }) {
+export function syncSpots(saved, spotsFile, { slate, nowMs, dry = false, lineups = [] }) {
   const probe = contextFor(saved.state, slate, nowMs);
   if (probe.error) return { saved, notes: [], pending: [], skipped: probe.error };
   const names = new Set(spotNames(saved.state));
@@ -102,7 +104,11 @@ export function syncSpots(saved, spotsFile, { slate, nowMs, dry = false }) {
     spotSync[spot] = row.assigned_at; delete pendingSync[spot];
     if (it.kind === "refused") { notes.push(`${spot}: saved lineup ${row.lineup_id} was not applied: ${it.why}`); continue; }
     if (it.kind === "apply") { cur = { ...cur, state: it.state }; notes.push(appliedNote(spot, row, it.outcome)); }
+    const landed = landLateLocks(cur, spot, recordFor(lineups, row), probe.ctx); // applied, or the spot held these men in these slots already ("same")
+    cur = landed.saved;
+    notes.push(...landed.notes);
   }
+  if (!dry) cur = settleLateLocks(cur);
   // A lineup the Lineups tab gave a spot and then took back (Undo, release, a deleted saved lineup): its row no longer holds one, but the lineup it
   // gave is still in this spot. That is asked about, never undone behind Adam's back, and the spot stays out of the export until it is answered
   // (Reset to upload, or Keep it). A spot already back at its upload, or blank, has nothing to ask: its old stamp is simply let go.
@@ -201,7 +207,7 @@ export function applyOp(saved, body, args) {
   if (body.op === "reassignAll") return reassignAll(saved, body, args);
   const out = applyOpInner(saved, body, args);
   if (out.error || out.saved === saved) return out;
-  return { ...out, saved: settleStamps(saved, out.saved, body, out.outcomes, args.spotsFile ?? {}) };
+  return { ...out, saved: settleLateLocks(settleStamps(saved, out.saved, body, out.outcomes, args.spotsFile ?? {})) };
 }
 
 const etTime = (iso) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) + " ET";
@@ -251,7 +257,7 @@ function resetEntries(saved, body) {
   const s = saved.state, n = (o) => Object.values(o ?? {}).reduce((t, ids) => t + (Array.isArray(ids) ? ids.length : 0), 0);
   const reset = { entries: s.entries.length, rows: Object.keys(s.spots).length, locks: n(saved.keptMen), letBack: n(s.unusable) };
   const st = { ...s, entrySpots: Object.fromEntries(s.entries.map((e) => [e.entryId, null])), spots: {}, proposals: {}, unusable: {}, gone: [] };
-  return { saved: { ...saved, state: st, spotSync: {}, pendingSync: {}, keptMen: {} }, outcomes: [], error: null, mapResult: { reset } };
+  return { saved: { ...saved, state: st, spotSync: {}, pendingSync: {}, keptMen: {}, lateLocks: {} }, outcomes: [], error: null, mapResult: { reset } };
 }
 
 /** Re-assign all: exactly resetEntries then autoFill (a fresh upload and its first Auto-fill), saved as one change; refused whole when
@@ -454,6 +460,12 @@ function applyOpInner(saved, body, { slate, nowMs, lineups = [], spotsFile = {},
     const confirms = (r.outcomes ?? []).filter((o) => o.status === "confirm").map((o) => ({ spot: o.spot, alert: o.alert }));
     return { saved: { ...saved, state: r.state }, outcomes: r.outcomes ?? [], error: null, confirms, overMax: r.overMax ?? [], minResults: r.minResults ?? [], ...extra };
   };
+  /** done's answer for a reset or undo: the spots it put back keep no lock a Late lineup had brought (late-locks.js dropLateLocks). */
+  const putBack = (r) => {
+    const out = done(r);
+    if (out.error) return out;
+    return { ...out, saved: dropLateLocks(out.saved, out.outcomes.filter((o) => o.status === "changed" || o.status === "unchanged").map((o) => o.spot)) };
+  };
   switch (body.op) {
     case "assign": {
       const r = moveEntries(s, { entryIds: body.entryIds, spot: body.spot ?? null, derive: true });
@@ -487,7 +499,8 @@ function applyOpInner(saved, body, { slate, nowMs, lineups = [], spotsFile = {},
       const o = r.outcomes[0];
       if (o?.status === "confirm") return { saved, outcomes: r.outcomes, error: null, confirms: [{ spot: o.spot, alert: o.alert }], confirm: o.alert };
       if (o?.status === "flagged") return { saved, outcomes: r.outcomes, error: o.reason };
-      return { saved: { ...saved, state: r.state }, outcomes: r.outcomes, error: null, spotWrite: { spot: body.spot, lineupId: String(l.id) } };
+      const landed = landLateLocks({ ...saved, state: r.state }, body.spot, l.late ?? null, contextFor(r.state, slate, nowMs).ctx); // a Late lineup's Started and Lock men start out locked here
+      return { saved: landed.saved, outcomes: r.outcomes, error: null, notes: landed.notes, spotWrite: { spot: body.spot, lineupId: String(l.id) } };
     }
     case "syncConfirm": {
       // The Lineups tab's lineup for this spot, held back for an Out or gone man or a man taken out of the spot: applied on the go-ahead.
@@ -496,16 +509,19 @@ function applyOpInner(saved, body, { slate, nowMs, lineups = [], spotsFile = {},
       if (probe.error) return refused(saved, probe.error);
       const row = spotsFile[body.spot], it = inspect(saved, body.spot, row, { slate, nowMs, ctx: probe.ctx });
       if (it.kind === "incomplete") return refused(saved, `${it.why}, so it cannot be applied.`);
-      if (it.kind === "same") return { saved: { ...saved, spotSync: { ...saved.spotSync, [body.spot]: row.assigned_at } }, outcomes: [], error: null };
-      if (it.kind === "apply" && saved.pendingSync?.[body.spot] === row.assigned_at && body.confirmOut === true) { // it waited once and nothing holds it back now: the go-ahead applies it
-        return { saved: { ...saved, state: it.state, spotSync: { ...saved.spotSync, [body.spot]: row.assigned_at }, pendingSync: Object.fromEntries(Object.entries(saved.pendingSync).filter(([k]) => k !== body.spot)) }, outcomes: [it.outcome], error: null, notes: [appliedNote(body.spot, row, it.outcome)] };
-      }
+      /** The lineup landed: its stamp is used up, it waits no more, and a Late one's Started and Lock men are locked (late-locks.js). */
+      const landed = (state, outcomes, notes) => {
+        const l = landLateLocks({ ...saved, state, spotSync: { ...saved.spotSync, [body.spot]: row.assigned_at }, pendingSync: Object.fromEntries(Object.entries(saved.pendingSync ?? {}).filter(([k]) => k !== body.spot)) }, body.spot, recordFor(lineups, row), probe.ctx);
+        return { saved: l.saved, outcomes, error: null, notes: [...notes, ...l.notes] };
+      };
+      if (it.kind === "same") return landed(s, [], []);
+      if (it.kind === "apply" && saved.pendingSync?.[body.spot] === row.assigned_at && body.confirmOut === true) return landed(it.state, [it.outcome], [appliedNote(body.spot, row, it.outcome)]); // it waited once and nothing holds it back now: the go-ahead applies it
       if (it.kind !== "pending") return refused(saved, it.kind === "refused" ? it.why : "That lineup needs no go-ahead now.");
       const named = Array.isArray(body.confirmMen) ? body.confirmMen : [];
       if (body.confirmOut !== true || !sameSet([...(it.alert ? alertIds(it.alert) : []), ...it.back], named)) return { saved, outcomes: [it.outcome], error: null, confirms: [{ spot: body.spot, alert: it.alert, back: it.back }] };
       const r = assignLineup(s, { spot: body.spot, lineup: row.slots, confirmOut: true, slate, nowMs });
       if (r.error || r.outcomes[0]?.status === "flagged") return refused(saved, r.error ?? r.outcomes[0].reason);
-      return { saved: { ...saved, state: r.state, spotSync: { ...saved.spotSync, [body.spot]: row.assigned_at }, pendingSync: Object.fromEntries(Object.entries(saved.pendingSync ?? {}).filter(([k]) => k !== body.spot)) }, outcomes: r.outcomes, error: null, notes: [appliedNote(body.spot, row, r.outcomes[0])] };
+      return landed(r.state, r.outcomes, [appliedNote(body.spot, row, r.outcomes[0])]);
     }
     case "keepTakenBack": return keepTakenBack(saved, body.spot, spotsFile);
     case "confirmMan": {
@@ -553,19 +569,19 @@ function applyOpInner(saved, body, { slate, nowMs, lineups = [], spotsFile = {},
       return r.error ? refused(saved, r.error) : { saved: r.saved, outcomes: [], error: null };
     }
     case "swap": return done(confirmable((ok) => handSwap(s, { spot: body.spot, slot: body.slot, inId: body.inId, confirmOut: ok, slate, nowMs }), body)); // his own swap: NO never touches it
-    case "reset": return done(confirmable((ok) => resetSpots(s, { scope: spotsIn(s, body.scope), man: body.man ?? null, confirmOut: ok, slate, nowMs }), body));
+    case "reset": return putBack(confirmable((ok) => resetSpots(s, { scope: spotsIn(s, body.scope), man: body.man ?? null, confirmOut: ok, slate, nowMs }), body));
     case "undoSpot": {
       const r = confirmable((ok) => resetSpots(s, { scope: { type: "one", spot: body.spot }, confirmOut: ok, slate, nowMs }), body);
       if (r.error) return refused(saved, r.error);
       const o = r.outcomes[0];
       const state = o && o.status !== "flagged" && o.status !== "confirm" ? allowAgain(r.state, [body.spot]) : r.state;
-      return done({ ...r, state });
+      return putBack({ ...r, state });
     }
     case "undoAll": {
       const r = confirmable((ok) => resetSpots(s, { scope: { type: "chosen", spots: spotNames(s) }, confirmOut: ok, slate, nowMs }), body);
       if (r.error) return refused(saved, r.error);
       const okSpots = r.outcomes.filter((o) => o.status !== "flagged" && o.status !== "confirm").map((o) => o.spot);
-      return done({ ...r, state: allowAgain(r.state, okSpots) });
+      return putBack({ ...r, state: allowAgain(r.state, okSpots) });
     }
     case "allow": {
       const r = restoreUsable(s, { spot: body.spot, man: body.man });

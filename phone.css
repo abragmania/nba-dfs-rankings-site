@@ -225,6 +225,8 @@ body.phone #lineups .lt-ex .ext td.ex-f .xf{min-width:2.75rem;padding:0 0.25rem;
 body.phone #lineups .lt-ex .ext th.sortable{padding-right:0.5rem}
 body.phone #lineups .lt-ex .ext td.ex-name>.exn{min-width:0}
 body.phone #lineups .lt-ex .ext td.ex-name{white-space:normal}
+body.phone #lineups .lt-held{padding-top:0.75rem} /* clear of the spot chip's tap area above it, which hangs under its row */
+@media (max-width:419px){body.phone #lineups .capt{gap:0.125rem}body.phone #lineups .capt span{padding-left:0;padding-right:0;border:0}} /* a card's foot fits a 375 px phone, its Comb% no longer cut (12-15) */
 body.phone #lineups .xf{min-height:2.75rem;min-width:2.75rem}
 /* Tablet (Adam 7:00 PM 12-02): the exposure table holds every man of the build, so on one column it pushed the lineups a screen and more below a player filter; it is a box of its own height with its own scroll, the lineups right under it. 900 px and up: the table beside the lineups. */
 body.phone #lineups .lt-ex{max-height:min(22rem,45dvh);overflow-y:auto;overscroll-behavior:contain}

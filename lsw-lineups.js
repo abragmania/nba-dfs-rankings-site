@@ -11,15 +11,20 @@ const sameIds = (a, b) => a.length === b.length && a.every((id, i) => id === b[i
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 /** Spots of one mode holding the same lineup drawn once: [{ spots: [spot], lineup, mode }], in screen order. Blank spots are left out; a Cash
- *  and a GPP spot holding the same men are two cards, each with its own thumbs, excludes and limits (Adam 11-20; reopt.js sharingSpots). */
+ *  and a GPP spot holding the same men are two cards, each with its own thumbs, excludes and limits (Adam 11-20; reopt.js sharingSpots), and
+ *  so are two spots whose men are locked differently: a card's padlocks and count are true of every spot on it (money review 12-15). */
 export function lineupGroups(M) {
   const groups = [];
   for (const s of M.spots) {
     if (s.blank) continue;
-    const ids = s.slots.map((x) => x.dk_id);
-    const g = groups.find((x) => x.mode === s.mode && sameIds(x.lineup, ids));
+    const ids = s.slots.map((x) => x.dk_id),
+      locks = JSON.stringify([
+        ids.filter((id) => (M.keptMen?.[s.name] ?? []).includes(id)),
+        s.slots.map((x) => x.frozen === true),
+      ]);
+    const g = groups.find((x) => x.mode === s.mode && x.locks === locks && sameIds(x.lineup, ids));
     if (g) g.spots.push(s);
-    else groups.push({ spots: [s], lineup: ids, mode: s.mode });
+    else groups.push({ spots: [s], lineup: ids, mode: s.mode, locks });
   }
   return groups;
 }
@@ -123,13 +128,16 @@ function headHtml(g, M, extra = "") {
   return `<header class="lbh"><b>Lineup ${esc(g.spots.map((s) => s.name).join(", "))}</b><span class="muted">in ${plural(n, "entry", "entries")}${contests.length ? ` · ${esc(contests.slice(0, 2).join(", "))}${contests.length > 2 ? ` +${contests.length - 2}` : ""}` : ""}</span>${outMen.map((id) => `<i class="lbout">${esc(nameIn(M, id).toUpperCase())} OUT</i>`).join("")}<span class="grow"></span>${extra}</header>`;
 }
 
+/** A card's "N locked": the slots a re-optimize will not change, the engine's own frozen ones (started, no readable tip, marked LOCKED in DraftKings'
+ *  file, or started and no longer on the newest pull) and the padlocked men (a Late lineup's Started and Lock men start out so, 12-15).
+ *  spot: one of the card's, as the model gives it (every spot on a card is locked alike, lineupGroups). Pure. */
+export const lockedCount = (spot, kept) =>
+  spot.slots.filter((s) => s.dk_id != null && (s.frozen === true || s.man?.started || s.man?.untimed || kept.includes(s.dk_id))).length;
+
 function cardHtml(g, M, L) {
   const kept = M.keptMen?.[g.spots[0].name] ?? [],
     spotNames = g.spots.map((s) => s.name);
-  const locked = g.lineup.filter((id) => {
-    const p = poolOf(M).get(id);
-    return p && (p.started || p.untimed);
-  }).length;
+  const locked = lockedCount(g.spots[0], kept);
   return `<article class="lbcard${(M.takeOut ?? []).some((id) => g.lineup.includes(id)) ? " hasout" : ""}">${headHtml(g, M, `<button class="go sm" data-lsw="lbOpen" data-spot="${esc(spotNames[0])}"${L.busy ? " disabled" : ""}>Re-optimize</button>`)}
 ${SLOTS.map((slot, i) => rowHtml(M, slot, g.lineup[i], { keep: { spots: spotNames, kept }, outIds: M.takeOut ?? [], no: noSet(L), mode: g.mode })).join("")}
 <footer class="lbf"><span class="lp">${f1(sumOf(M, g.lineup, "proj", g.mode))}</span><span>salary <b>${money(sumOf(M, g.lineup, "salary", g.mode))}</b></span><span class="muted">${locked} locked</span><span class="grow"></span><button class="lnk" data-lsw="openSpot" data-spot="${esc(spotNames[0])}">Edit one slot</button></footer></article>`;
@@ -142,7 +150,7 @@ function openHtml(g, M, L) {
   // NOW's total is the engine's own for this spot once the options are back (reopt.js spotOptions current.proj, in the spot's mode), so it compares with each option's.
   const nowProj = o?.current && Object.hasOwn(o.current, "proj") ? o.current.proj : sumOf(M, now, "proj", g.mode);
   const kept = M.keptMen?.[spotNames[0]] ?? [];
-  const nowCard = `<div class="lbopt now"><div class="loh"><b>NOW</b><span class="muted">${now.filter((id) => poolOf(M).get(id)?.started).length} locked</span></div>${SLOTS.map((slot, i) => rowHtml(M, slot, now[i], { keep: { spots: spotNames, kept }, outIds: M.takeOut ?? [], no: noSet(L), mode: g.mode })).join("")}<div class="lbf"><span class="lp">${f1(nowProj)}</span><span>${money(sumOf(M, now, "salary", g.mode))}</span></div></div>`;
+  const nowCard = `<div class="lbopt now"><div class="loh"><b>NOW</b><span class="muted">${lockedCount(g.spots[0], kept)} locked</span></div>${SLOTS.map((slot, i) => rowHtml(M, slot, now[i], { keep: { spots: spotNames, kept }, outIds: M.takeOut ?? [], no: noSet(L), mode: g.mode })).join("")}<div class="lbf"><span class="lp">${f1(nowProj)}</span><span>${money(sumOf(M, now, "salary", g.mode))}</span></div></div>`;
   const opts = !o
     ? '<div class="rs">Finding the best options…</div>'
     : o.options
