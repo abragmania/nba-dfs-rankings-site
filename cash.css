@@ -19,8 +19,11 @@ body.cash-on .pool{min-width:var(--poolw,0)}
 @container (max-width:71.9rem){.cv-cols{grid-template-columns:repeat(auto-fill,minmax(15rem,1fr))}}
 .cashv{container-type:inline-size}
 .cv-col{display:grid;gap:0.375rem;align-content:start;min-width:0}
-.cv-ph{display:flex;align-items:center;gap:0.5rem;padding:0 0.125rem 0.125rem;border-bottom:1px solid var(--ln);min-height:1.75rem}
-.cv-ph b{font:700 1rem "Space Grotesk",sans-serif}
+/* Adam 6:38 PM 12-15: the position and its count sit centered over the column, Show all at the right; equal sides keep them centered whether or not a column has the button */
+.cv-ph{display:grid;grid-template-columns:1fr auto auto 1fr;align-items:center;gap:0.5rem;padding:0 0.125rem 0.125rem;border-bottom:1px solid var(--ln);min-height:1.75rem}
+.cv-ph .grow{display:none}
+.cv-ph b{grid-column:2;font:700 1rem "Space Grotesk",sans-serif}
+.cv-ph .cv-all{justify-self:end}
 .cv-cnt{color:var(--dim);font-size:0.6875rem}
 .cv-all{background:none;border:1px solid var(--ln);color:var(--mu);font-size:0.6563rem;padding:0.0625rem 0.4375rem;white-space:nowrap}
 .cv-all:hover{color:var(--tx);border-color:var(--am)}
