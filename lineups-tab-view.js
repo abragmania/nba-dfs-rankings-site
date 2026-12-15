@@ -250,7 +250,7 @@ function buildHeadHtml(e, { pull, shownN }) {
   ]
     .filter(Boolean)
     .join("");
-  return `<div class="lt-bh"><b>${esc(e.mode)}, ${e.total} lineup${e.total === 1 ? "" : "s"}, ${esc(at)}</b>${bits}<button class="sm lt-bdl" data-op="bdl" data-b="${esc(e.bid)}"${shownN ? "" : " disabled"} title="Download only this build's lineups for DraftKings">Download (${shownN})</button><button class="sm x" data-op="bremove" data-b="${esc(e.bid)}" title="Remove this build and its ${e.total} lineups from Recently generated (saved lineups stay)">Remove build</button></div>`;
+  return `<div class="lt-bh"><b>${esc(e.mode)}${e.b?.mode === "Late" ? " Late Optimize" : ""}, ${e.total} lineup${e.total === 1 ? "" : "s"}, ${esc(at)}</b>${bits}<button class="sm lt-bdl" data-op="bdl" data-b="${esc(e.bid)}"${shownN ? "" : " disabled"} title="Download only this build's lineups for DraftKings">Download (${shownN})</button><button class="sm x" data-op="bremove" data-b="${esc(e.bid)}" title="Remove this build and its ${e.total} lineups from Recently generated (saved lineups stay)">Remove build</button></div>`;
 }
 
 /** The rows a view draws from: a build's own men over the board (builtFigures), or the board itself for the saved lineups. */

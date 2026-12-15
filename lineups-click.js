@@ -3,7 +3,7 @@ import { viewModel, SORTS, nextLtSort, nextManFilter } from "./lineups-tab.js";
 import { saveBatch, savedClick, savedNameInput } from "./saved-panel.js";
 import { cleanSpotName } from "./spot-name.js";
 import { compareClick, freshCompare } from "./lineups-compare.js";
-import { withoutLineup } from "./recent-builds.js";
+import { withoutLineup, effMode } from "./recent-builds.js";
 import {
   buildOf,
   download,
@@ -165,7 +165,7 @@ export function tabClick(X, d, own) {
         savedClick(
           X,
           { op: "save" },
-          { ...own, saveIds: () => ids, saveMode: () => b.mode, saveNo: () => b.no ?? null },
+          { ...own, saveIds: () => ids, saveMode: () => effMode(b), saveNo: () => b.no ?? null },
         );
       return true;
     }
@@ -175,7 +175,7 @@ export function tabClick(X, d, own) {
         ids = b?.lineups[+d.i]?.ids,
         c = X.ctx();
       if (ids) {
-        inModeOf(X, b.mode);
+        inModeOf(X, effMode(b));
         own.lateSwapFrom(X, own.lateSwapSeat(ids.map((id) => c.byId.get(id) ?? { dk_id: id, stale: true })).men);
       }
       return true;

@@ -159,7 +159,7 @@ export function onInput(X, e) {
 export function setSlate(X, name, view = null) {
   abandonBuild(X);
   if (X.P.ls) {
-    X.P.ls = { ...X.P.ls, slots: new Array(N).fill(null), userPins: [], res: null, msg: null };
+    X.P.ls = { ...X.P.ls, slots: new Array(N).fill(null), userPins: [], handStarted: [], res: null, msg: null };
     refresh(X);
   }
   if (view) Object.assign(X.P, { mode: view.mode ?? X.P.mode, expSort: view.expSort, expPos: view.expPos });

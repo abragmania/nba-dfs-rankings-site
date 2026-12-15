@@ -167,7 +167,7 @@ function projectOnce(
   const teamTonight = roster,
     ctxOf = (id, seen) =>
       alloc && !five.has(id) ? contextShift(profile, id, teamTonight, { pos, overlap: posOverlap, out: seen ? out : null }, alloc) : 0;
-  const zero = noStartFive(profile, { healthy, five }); // no start this season: the team's starter level for his place in the five (Adam 1:18-1:28 PM 12-06)
+  const zero = noStartFive(profile, { healthy, five, pos }); // no start this season: the team's starter level at his own position, else for his place in the five (Adam 1:18 PM 12-06, 7:03 PM 12-14)
   // the starter figure's parts (starter-figure.js starterFigure), only when on: his figure in place of the plain mean of all his starts; R25 below still stands for a man with few games
   const fullNight = starter
       ? fullStrength(
@@ -185,9 +185,9 @@ function projectOnce(
   const baseAt = (seen) =>
     new Map(healthy.map((id) => [id, five.has(id) ? (startOf(id) ?? zero.get(id) ?? own(id, true)) : Math.max(0, own(id, false) + adj(id) + ctxOf(id, seen(id)))]));
   // M-16 (code review 12-14): an R25 man's figure is mostly his prior (FEW_K's weight over his 1-2 games), not his recent games, so his Outs shift and split as before
-  const prior = new Set(fewGames(profile, { healthy, five, base: baseAt(() => false), skip: zero }, fewK).keys()),
+  const prior = new Set(fewGames(profile, { healthy, five, base: baseAt(() => false), skip: zero, pos }, fewK).keys()),
     base = baseAt((id) => !prior.has(id));
-  const few = fewGames(profile, { healthy, five, base, skip: zero }, fewK); // R25: few games here count against his prior
+  const few = fewGames(profile, { healthy, five, base, skip: zero, pos }, fewK); // R25: few games here count against his prior
   for (const [id, f] of few) {
     base.set(id, f.v);
     figs.delete(id);
@@ -309,7 +309,7 @@ function projectOnce(
             : starterUsualWords(profile, id)
           : "",
         heldWords(id),
-        zero.has(id) ? noStartWords(zero.get(id)) : "",
+        zero.has(id) ? noStartWords(zero.get(id), zero.from?.get(id)) : "",
         few.has(id) ? fewWords(few.get(id)) : "",
         pulled.has(id) ? pullWords(pulled.get(id), close.e.get(id)) : "",
         zero.has(id) ? "" : spotNamed(profile, id, five),
@@ -574,8 +574,9 @@ export function profileToJson(p) {
     ...(p.with ? { with: [...p.with].map(([a, row]) => [a, [...row]]) } : {}),
     ...(p.away ? { away: [...p.away].map(([a, row]) => [a, [...row]]) } : {}), // M-16's table (seenOut)
     ...(p.roleBias ? { roleBias: p.roleBias } : {}), // the league's learned role table, plain numbers, only when learned (predictor-role.js)
-    ...(p.past?.size ? { past: [...p.past] } : {}),
-  }; // last season's minutes for tonight's men (R25, fewGames)
+    ...(p.past?.size ? { past: [...p.past] } : {}), // last season's minutes for tonight's men (R25, fewGames)
+    ...(p.posStart ? { posStart: p.posStart } : {}),
+  }; // posStart: this team's starter level at each position (predictor-few.js starterLevel; Adam 7:03 PM 12-14), plain numbers
 }
 
 /** The profile back from profileToJson's form, as projectTeam reads it. Pure. */
@@ -595,5 +596,6 @@ export function profileFromJson(j) {
     ...(j.away ? { away: new Map(j.away.map(([a, row]) => [a, new Map(row)])) } : {}),
     ...(j.roleBias ? { roleBias: j.roleBias } : {}),
     ...(Array.isArray(j.past) ? { past: new Map(j.past) } : {}),
+    ...(j.posStart && typeof j.posStart === "object" ? { posStart: j.posStart } : {}),
   };
 }

@@ -256,7 +256,7 @@ export function render(X) {
 ${settings}<div class="lu${v ? "" : " wk"}">${lineup}</div>
 <div class="act">${buildButtonsHtml(P, ICON.bolt, v ? "Late optimize" : "Build")}${v || !built ? "" : `<button class="ol opentab" data-op="opentab">${built} lineup${built === 1 ? "" : "s"} built: open Lineups</button>`}${v && P.ls.plain ? "" : limitCountHtml(sentLimits(P.limits, c.byId))}
 <div class="two"><button class="ol" data-op="save"${canSave ? "" : " disabled"}>Save working lineup</button>${v ? `<button class="ol" data-op="csv"${n ? "" : " disabled"}>Download DK CSV${n ? ` (${n})` : ""}</button>` : ""}</div></div>
-${v ? lsNotesHtml(P, c, v) + ovStaleHtml(lsRes, c) + picksStaleHtml(lsRes, c) + pullStaleHtml(lsRes, c) : notesHtml(P, c)}`;
+${v ? lsNotesHtml(P, c, v, dash) + ovStaleHtml(lsRes, c) + picksStaleHtml(lsRes, c) + pullStaleHtml(lsRes, c) : notesHtml(P, c)}`;
   });
   P.drawing = false;
   refit(el); // a name too wide for its row (late swap's; the working lineup sets its own, card-row.js) shows its first name as an initial

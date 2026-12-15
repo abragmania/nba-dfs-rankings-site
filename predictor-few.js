@@ -16,8 +16,26 @@ import { TEAM_MIN, SPOT_SHARE_WORDS, ABSORB_K, posOverlap, baseMinutes } from ".
 export const FEW_K = 6; // the half-weight point in games
 export const FEW_MAX = 3; // the rule reads only a man with fewer games than this here (or since his absence): Adam's "1-2 games back" (3:08 PM 12-04)
 export const PAST_MIN_GAMES = 3; // last season's starter or bench mean is his prior only over this many games or more
-// skip: the men the no-start rule set (noStartFive), never read here (Adam 1:18-1:28 PM 12-06)
-export function fewGames(profile, { healthy, five, base, skip = null }, k = FEW_K) {
+
+/** A role mean's recency (Adam 7:03 PM 12-14, Coby White's ramp: 25.1 over 16 starts, his last six 30 to 33): each game one further back weighs this much of the one after it, as the rotation
+ *  gate weighs its games (rotation-gate.js GATE.decay); over games he played only (R40). */
+export const ROLE_DECAY = 0.85;
+/** The recency-weighted mean of minutes listed oldest first: the newest game weighs 1, each one before it ROLE_DECAY of the next; null with none. The one copy: the starter figure (minutes-predictor.js
+ *  roleMeans, profileFromGames, preOf), the plan's starter mean (minutes-plan.js starterMean) and the Console's role flips (slate/role-figures.js, through roleMeans). Pure. */
+export function decayMean(mins, k = ROLE_DECAY) {
+  let s = 0,
+    w = 0,
+    x = 1;
+  for (let i = mins.length - 1; i >= 0; i--) {
+    s += x * mins[i];
+    w += x;
+    x *= k;
+  }
+  return w > 0 ? s / w : null;
+}
+
+// skip: the men the no-start rule set (noStartFive), never read here (Adam 1:18-1:28 PM 12-06); pos: Map id -> his position (the predictor's listed one), for the team's starter level there
+export function fewGames(profile, { healthy, five, base, skip = null, pos = null }, k = FEW_K) {
   const out = new Map(),
     past = profile.past ?? null,
     curveAt = placeCurve(profile, healthy, five);
@@ -40,13 +58,14 @@ export function fewGames(profile, { healthy, five, base, skip = null }, k = FEW_
     // played only (minutes-predictor.js seasonOf elsewhereMean); a man with games before an absence here keeps those
     const traded = !starter && !carried && m?.elsewhere > 0 && Number.isFinite(m?.elsewhereMean);
     if (n >= FEW_MAX) continue;
+    const level = starter ? starterLevel(profile, id, pos, curveAt) : null; // his own position's starter level here, else his place in the five (Adam 7:03 PM 12-14)
     const prior = starter
       ? pre && pre.sn >= PAST_MIN_GAMES
         ? [pre.smean, "his own starts here before his absence"]
         : p && p.sn >= PAST_MIN_GAMES
           ? [p.s, "his starts last season"]
-          : Number.isFinite(curveAt(id))
-            ? [curveAt(id), "this team's starter level for his place in the five"]
+          : level
+            ? [level.v, level.from]
             : null
       : pre
         ? [pre.mean, "his own games here before his absence"]
@@ -76,21 +95,46 @@ function placeCurve(profile, healthy, five) {
   return (id) => profile.starterCurve?.[Math.min(rank.indexOf(id), (profile.starterCurve?.length ?? 1) - 1)];
 }
 
+/**
+ * A man new to the five's starter level (Adam 7:03 PM 12-14, Santi Aldama: a PF put in an Out PG's open place took the place curve's 19.0, a bench number): he goes by his own position (the
+ * predictor's listed one, pos; never DraftKings', Adam 11-17), and his level is this team's starters' there this season (profile.posStart, predictor-inputs.js positionStarters: each team game's
+ * top starter at that position, played games only, R40, widened to the neighbouring positions when thin). Only with no such figure (no position, or the team has no starter games there) does he
+ * take this team's starter curve at his place in the five, as before. { v, from (his why line's words) } or null with neither. Pure.
+ */
+export function starterLevel(profile, id, pos, curveAt) {
+  const p = pos?.get(id) ?? null,
+    t = p ? (profile.posStart?.[p] ?? null) : null;
+  if (t && Number.isFinite(t.mean))
+    return {
+      v: t.mean,
+      from: `placed at his own position, ${p}: this team's ${t.label} level this season, over ${t.games} games`,
+    };
+  const v = curveAt(id);
+  if (!Number.isFinite(v)) return null;
+  const base = "this team's starter level for his place in the five";
+  if (!profile.posStart) return { v, from: base }; // an input with no position levels (a replay's or an older cache's): as before
+  return { v, from: `${base}, ${!p ? "no position for him" : `this team has no starter games at ${p}`}` };
+}
+
 /** No starts (Adam 1:18-1:28 PM 12-06): a man in tonight's five with no start this season (starterUsual null: a traded or signed man's starts for every team count) takes this team's starter
- *  curve at his place in the five whole as his starter figure; his all-games mean is a bench man's minutes (a scout's trace of 31 nights: 35 such men with 3+ games here, 18.2 projected,
- *  28.0 played). R25 (fewGames) never reads him; a man with a start keeps his usual as a starter. Returns Map id -> minutes; a team with no starter curve gets none (today's figure stands). Pure. */
-export function noStartFive(profile, { healthy, five }) {
+ *  level at his own position (starterLevel; Adam 7:03 PM 12-14), else its starter curve at his place in the five, whole as his starter figure; his all-games mean is a bench man's minutes (a
+ *  scout's trace of 31 nights: 35 such men with 3+ games here, 18.2 projected, 28.0 played). R25 (fewGames) never reads him; a man with a start keeps his usual as a starter. Returns Map id ->
+ *  minutes, its `from` Map id -> the words of where the figure came from; a man with neither figure gets none (today's figure stands). Pure. */
+export function noStartFive(profile, { healthy, five, pos = null }) {
   const out = new Map(),
+    from = new Map(),
     curveAt = placeCurve(profile, healthy, five);
   for (const id of healthy) {
     if (!five.has(id) || starterUsual(profile, id) !== null) continue;
-    const v = curveAt(id);
-    if (Number.isFinite(v)) out.set(id, v);
+    const lv = starterLevel(profile, id, pos, curveAt);
+    if (!lv) continue;
+    out.set(id, lv.v);
+    from.set(id, lv.from);
   }
-  return out;
+  return Object.assign(out, { from });
 }
-export const noStartWords = (v) =>
-  `no starts here: this team's starter level for his place in the five (${v.toFixed(1)})`;
+export const noStartWords = (v, from = "this team's starter level for his place in the five") =>
+  `no starts here: ${from} (${v.toFixed(1)})`;
 export const pullWords = (p, e) =>
   `${p.to - p.from >= 0 ? "+" : ""}${(p.to - p.from).toFixed(1)} toward his expected minutes by game closeness (${e.toFixed(1)}) on a full-strength night`; // close-minutes.js closePull (G62)
 
@@ -131,9 +175,9 @@ export const fitWith = (items, profile, cfg, five, capOf, ctx, firm = null) =>
     ? allocate(items, profile, cfg, five, capOf, cfg.rise ? ctx : null, firm)
     : { fit: fitTo(items, capOf, TEAM_MIN, firm), deep: new Set(), size: items.length, pot: 0, rose: new Map() };
 
-/** A starter's usual minutes (Adam 4:20-4:23 PM 12-04, "give starters starter minutes"): the plain mean of all his starts this season, every start equal, at regulation scale; a traded or signed
- *  man's starts for both teams together, a carried man's included (Adam 1:17 PM 12-05; minutes-predictor.js profileFromGames' season); null with no start this season (projectTeam then takes
- *  his starter base, and R25 as before). Pure. */
+/** A starter's usual minutes (Adam 4:20-4:23 PM 12-04, "give starters starter minutes"): the mean of all his starts this season at regulation scale, weighted by recency (decayMean, Adam 7:03 PM
+ *  12-14: a ramp's early starts fade, each start back ROLE_DECAY of the next); a traded or signed man's starts for both teams together, a carried man's included (Adam 1:17 PM 12-05;
+ *  minutes-predictor.js profileFromGames' season); null with no start this season (projectTeam then takes his starter base, and R25 as before). Pure. */
 export function starterUsual(profile, id) {
   const m = profile.byId.get(id);
   return m && m.startN > 0 && Number.isFinite(m.startAvg) ? m.startAvg : null;
@@ -147,7 +191,7 @@ export const starterUsualWords = (profile, id) => {
   const v = starterUsual(profile, id),
     m = profile.byId.get(id);
   return v !== null
-    ? `usual as a starter: ${v.toFixed(1)} min over ${m.startN} starts${m.elsewhere > 0 ? " this season, every team's (Adam 1:17 PM 12-05)" : ""}`
+    ? `usual as a starter: ${v.toFixed(1)} min over ${m.startN} starts${m.elsewhere > 0 ? " this season, every team's (Adam 1:17 PM 12-05)" : ""}${m.startN > 1 ? ", the recent ones weighing most" : ""}`
     : "";
 };
 

@@ -22,7 +22,7 @@ import { ROW_KEYS, KEEP_BUILDS, keepRecent, noNamesOk, noOf, NO_NAMES_RULE } fro
 
 export { KEEP_BUILDS };
 export const MAX_LINEUPS_PER_BUILD = MAX_COUNT;
-const MODES = ["Cash", "GPP"];
+const MODES = ["Cash", "GPP", "Late"]; // "Late": a Late Optimize run (Adam 7:17 PM 12-14), kept in its own slot with `late`
 
 const buildsFile = (slate) => path.join(dataRoot(), "cache", "builds", `${slate}.json`);
 const plain = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -43,12 +43,27 @@ function cleanRow(id, r) {
   return { row: out };
 }
 
+/** A Late Optimize run's record: { mode: "Cash" | "GPP" (the board mode it was built for), at (ms), plain, started: [ids], lock: [ids], started_games: [game names] }; null for any other build. { problem } when wrong. */
+export function checkLate(l) {
+  if (l == null) return { value: null };
+  const no = (why) => ({ problem: `"late" ${why}.` });
+  if (!plain(l)) return no("must be an object");
+  if (l.mode !== "Cash" && l.mode !== "GPP") return no('mode must be "Cash" or "GPP"');
+  if (!Number.isFinite(l.at)) return no("at must be a time in milliseconds");
+  for (const k of ["started", "lock"]) if (!isIdList(l[k]) || l[k].length > SLOTS.length) return no(`${k} must be a list of at most ${SLOTS.length} player ids`);
+  if (!Array.isArray(l.started_games) || l.started_games.length > 40 || !l.started_games.every((g) => typeof g === "string" && g.length <= 40)) return no("started_games must be a list of game names");
+  return { value: { mode: l.mode, at: l.at, plain: l.plain === true, started: [...l.started], lock: [...l.lock], started_games: [...l.started_games] } };
+}
+
 /** A build checked and cleaned: { ok: true, build } or { ok: false, message }. The server never keeps more than the shape below. */
 export function checkBuild(b, fromDisk = false) {
   const bad = (message) => ({ ok: false, message });
   if (!plain(b)) return bad("A build must be an object.");
   if (!idOk(b.id)) return bad('"id" must be text of 1 to 40 characters.');
-  if (!MODES.includes(b.mode)) return bad('"mode" must be "Cash" or "GPP".');
+  if (!MODES.includes(b.mode)) return bad('"mode" must be "Cash", "GPP" or "Late".');
+  const late = checkLate(b.late);
+  if (late.problem) return bad(late.problem);
+  if ((b.mode === "Late") !== (late.value != null)) return bad('Only a "Late" build carries "late", and every "Late" build must.');
   if (!Number.isFinite(b.built_at)) return bad('"built_at" must be a time in milliseconds.');
   if (!Array.isArray(b.lineups) || b.lineups.length < 1 || b.lineups.length > MAX_LINEUPS_PER_BUILD) return bad(`A build holds 1 to ${MAX_LINEUPS_PER_BUILD} lineups.`);
   const lineups = [];
@@ -73,11 +88,11 @@ export function checkBuild(b, fromDisk = false) {
   if (!noNamesOk(b.no)) return bad(NO_NAMES_RULE); // the NO line of each lineup's heading (lineup/no-list.js, Adam 11-19)
   // G62, a mismatch degrades before refusing: a rerun record that fails its check never costs him the build; it is dropped (null) and the build says why in
   // rerun_dropped, which writeBuilds logs. A note from our own file on disk is kept as it was; a request body's is never read.
-  const rerun = checkRerun(b.rerun, b.mode);
+  const rerun = checkRerun(b.rerun, late.value?.mode ?? b.mode); // a Late run's rerun record names the board mode it ran in
   const keptNote = fromDisk && typeof b.rerun_dropped === "string" ? b.rerun_dropped.slice(0, 300) : null;
   // minutes_file is the server's own stamp: only our file on disk carries it (fromDisk); a request body's is dropped, never read.
   if (fromDisk && b.minutes_file != null && (typeof b.minutes_file !== "string" || b.minutes_file.length > 200)) return bad('"minutes_file" must be a file name.');
-  return { ok: true, build: { id: b.id, mode: b.mode, built_at: b.built_at, lineups, rows, skipped, note, partial: b.partial ?? null, stamps: b.stamps ?? null, no: noOf(b.no), minutes_file: fromDisk ? b.minutes_file ?? null : null,
+  return { ok: true, build: { id: b.id, mode: b.mode, built_at: b.built_at, lineups, rows, skipped, note, partial: b.partial ?? null, stamps: b.stamps ?? null, no: noOf(b.no), ...(late.value ? { late: late.value } : {}), minutes_file: fromDisk ? b.minutes_file ?? null : null,
     rerun: rerun.message ? null : rerun.value, ...(rerun.message || keptNote ? { rerun_dropped: rerun.message ?? keptNote } : {}) } };
 }
 

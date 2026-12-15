@@ -9,7 +9,7 @@ import { slotState, tabSlot } from "./late-optimize.js";
 
 /** The one line under the heading: how the section works, in plain words. */
 export const HOW =
-  "Lock men from a position tab (SF tab: he is your SF). Late optimize fills the open slots from games not started.";
+  "Lock men from a position tab (SF tab: he is your SF). Men whose game has tipped show Started; S marks one by hand. Late optimize fills only the open slots, from games not started.";
 
 /**
  * The player row's lock in Late Optimize: it locks the man at the position tab's slot (tabSlot; the ALL tab: the first slot free for
@@ -27,13 +27,12 @@ export function lockButton(p, v, tab) {
     return `<button class="lslk" disabled title="${name} cannot play ${here}">${ICON.lock}</button>`;
   if (state === "started" || state === "kept") {
     const move = here && idx !== at;
+    const word = state === "started" ? "Started" : "Lock";
     const title = move
-      ? `Locked at ${SLOTS[at]}: lock him at ${here} instead`
-      : `Locked at ${SLOTS[at]}${state === "started" ? " (his game is marked started)" : ""}: press to take him out`;
+      ? `${word} at ${SLOTS[at]}: lock him at ${here} instead`
+      : `${word} at ${SLOTS[at]}: press to take him out`;
     return `<button class="lslk on${state === "started" ? " frz" : ""}" data-lslock="${esc(p.dk_id)}" title="${title}">${ICON.lock}<i>${SLOTS[at]}</i></button>`;
   }
-  if (state === "filled")
-    return `<button class="lslk fill" data-lslock="${esc(p.dk_id)}" title="Late optimize put ${name} at ${SLOTS[at]}: press to lock him ${here && idx !== at ? `at ${here}` : "there"}">${ICON.lock}<i>${SLOTS[at]}</i></button>`;
   return `<button class="lslk" data-lslock="${esc(p.dk_id)}" title="Lock ${name} ${here ? `at ${here}` : "in the first slot free for him"}">${ICON.lock}</button>`;
 }
 
@@ -43,7 +42,7 @@ function slotRow(i, p, v, dash, colourOf) {
   const out = (title) =>
     `<button class="unpin" data-op="lsout" data-i="${i}"${v.busy ? ` disabled title="A build is running"` : ` title="${esc(title)}"`}>${ICON.lock}<i>×</i></button>`;
   if (p === undefined)
-    return cardRowHtml({ slot, p, dash, cls: "lslot open", ctl: "", emptyLabel: "Open: Late optimize fills it" });
+    return cardRowHtml({ slot, p, dash, cls: "lslot open", ctl: "", emptyLabel: "Open" });
   if (p.gone)
     return cardRowHtml({
       slot,
@@ -54,33 +53,33 @@ function slotRow(i, p, v, dash, colourOf) {
       note: "off the slate",
       ctl: out(`Take ${p.name ?? "him"} out of ${slot}`),
     });
-  const state = slotState(i, p.dk_id, v);
-  if (state === "filled") {
-    const keep = `<button class="lskeep" data-op="lskeep" data-i="${i}"${v.busy ? ` disabled title="A build is running"` : ` title="Lock ${esc(p.name)} at ${slot}"`}>${ICON.lock}</button>`;
-    return cardRowHtml({
-      slot,
-      p,
-      dash,
-      colourOf,
-      cls: "lslot",
-      note: "open: may change",
-      attrs: ` title="Put here by Late optimize: the next run may change him"`,
-      ctl: keep,
-    });
-  }
-  const started = state === "started";
-  const why = started
-    ? `Locked at ${slot}: his game is marked started. × takes him out`
-    : `Locked at ${slot} by you. × takes him out`;
+  const started = slotState(i, p.dk_id, v) === "started",
+    byHand = v.hand?.has(p.dk_id) === true;
+  const why = !started
+    ? `Lock at ${slot}: your pick, Late optimize keeps him here`
+    : byHand
+      ? `Started at ${slot}: you marked him, so Late optimize keeps him here`
+      : `Started at ${slot}: his game has tipped, so DraftKings will not let him change`;
+  // The small switch (Adam 7:06 PM 12-14): Started, Lock or clear. A man whose game has tipped is Started by the clock, so only × is offered.
+  const mk = (m, label, on, title) =>
+    `<button class="lsm${on ? " on" : ""}" data-op="lsmark" data-i="${i}" data-m="${m}" aria-pressed="${on}"${v.busy ? ` disabled title="A build is running"` : ` title="${esc(title)}"`}>${label}</button>`;
+  const ctl =
+    `<span class="lsmk">` +
+    (started && !byHand
+      ? ""
+      : mk("started", "S", started, `Mark ${p.name} Started: his game has tipped (DraftKings will not let him change)`) +
+        mk("lock", "L", !started, `Lock ${p.name} at ${slot}: your pick to keep`)) +
+    mk("clear", "×", false, `Take ${p.name} out of ${slot}`) +
+    `</span>`;
   return cardRowHtml({
     slot,
     p,
     dash,
     colourOf,
     cls: `lslot ${started ? "frz" : "pnd"}`,
-    note: started ? "locked · started" : "locked",
+    note: started ? "Started" : "Lock",
     attrs: ` title="${esc(why)}"`,
-    ctl: out(why),
+    ctl,
   });
 }
 
@@ -108,7 +107,7 @@ export function controlsHtml(count, plain, bad = null) {
 export function sectionHtml(P, c, v, { dash, capLine, asOf, savedLocks }) {
   const filled = v.men.filter((p) => p !== undefined);
   const head = `<div class="luh lohd"><span>Late Optimize</span><span class="lor">${asOf}<button class="loclr" data-op="lsclear"${v.busy || !filled.length ? " disabled" : ""} title="Empty every slot, locked men too">Clear</button></span></div>`;
-  const key = `<div class="lokey"><span class="k frz">Locked · started</span><span class="k pnd">Locked by you</span><span class="k" title="Late optimize's pick: the next run may change him; its lock keeps him">May change</span></div>`;
+  const key = `<div class="lokey"><span class="k frz" title="His game has tipped, or you marked him: DraftKings will not let him change">Started</span><span class="k pnd" title="Your own pick to keep">Lock</span><span class="k" title="Late optimize fills it">Open</span></div>`;
   return (
     `${head}<div class="lohow">${HOW}</div>${key}${gamesHtml(v)}${SLOTS.map((_, i) => slotRow(i, v.men[i], v, dash, c.colourOf)).join("")}` +
     capLine(filled, { dash }) +
@@ -119,18 +118,49 @@ export function sectionHtml(P, c, v, { dash, capLine, asOf, savedLocks }) {
 
 /** The lineups Late optimize made, best first: each a row that loads it into the working lineup, and Copy (one line per slot, for
  *  DraftKings' edit screen). Its heading says the mode and whether settings were on. byId: the board's rows now. */
-export function resultsHtml(res, byId) {
+export function resultsHtml(res, byId, { dash = () => "—", colourOf = null, showAll = false } = {}) {
   if (!res?.lineups.length) return "";
   const n = res.lineups.length,
     pins = new Set(Object.keys(res.pinned ?? {}));
   const head = `<div class="lorh"><b>${n} lineup${n === 1 ? "" : "s"}</b><span>${esc(res.mode)} · Settings ${res.plain ? "off" : "on"}${res.kept ? " · from an earlier run" : ""}</span></div>`;
+  // Each lineup is drawn in full (Adam 7:10 PM 12-14): its 8 men by slot in the panel's row style, never one collapsed line.
   const row = (l, i) => {
     const added = l.ids
       .filter((id) => !pins.has(id))
       .map((id) => shortName(byId.get(id)?.name ?? l.slots.find((m) => m.dk_id === id)?.name ?? id));
     const proj = typeof l.projection === "number" ? l.projection.toFixed(1) : "—",
       sal = typeof l.salary === "number" ? money(l.salary) : "—";
-    return `<div class="lorow${i === res.idx ? " on" : ""}"><button class="lopick" data-op="lspage" data-i="${i}" title="Put lineup ${i + 1} in the working lineup"><b>${i + 1}</b><span class="lop">${proj}</span><span class="los">${sal}</span><span class="lon">${esc(added.join(", ") || "no change")}</span></button><button class="locp" data-op="lscopy" data-i="${i}" title="Copy lineup ${i + 1} for DraftKings: one line per slot, name and id">Copy</button></div>`;
+    const men = SLOTS.map((slot, k) => {
+      const id = l.ids[k],
+        p = byId.get(id) ?? l.slots.find((m) => m.dk_id === id);
+      return cardRowHtml({
+        slot,
+        p: p ?? { dk_id: id, stale: true },
+        dash,
+        colourOf,
+        cls: "lres",
+        ctl: null,
+        note: pins.has(id) ? "kept" : "",
+      });
+    }).join("");
+    return `<div class="lolu${i === res.idx ? " on" : ""}"><div class="lorow${i === res.idx ? " on" : ""}"><button class="lopick" data-op="lspage" data-i="${i}" title="Select lineup ${i + 1}: Save working lineup saves the selected one"><b>${i + 1}</b><span class="lop">${proj}</span><span class="los">${sal}</span><span class="lon">${esc(added.join(", ") || "no change")}</span></button><button class="locp" data-op="lscopy" data-i="${i}" title="Copy lineup ${i + 1} for DraftKings: one line per slot, name and id">Copy</button></div>${men}</div>`;
   };
-  return `<div class="lores">${head}${res.lineups.map(row).join("")}</div>`;
+  const few = showAll ? res.lineups : res.lineups.slice(0, FEW);
+  const more =
+    n > FEW
+      ? `<button class="lomore" data-op="lsall" aria-expanded="${showAll}">${showAll ? "Show fewer" : `Show all ${n} lineups`}</button>`
+      : "";
+  return `<div class="lores">${head}${few.map(row).join("")}${more}</div>`;
 }
+
+/** The kept Late run (a "Late" build, Adam 7:17 PM 12-14) as one line with Open: when it ran, its Started and Lock men, how many lineups. */
+export function runHtml(b, byId, when, busy = false) {
+  const late = b?.late;
+  if (!late) return "";
+  const nm = (ids) => ids.map((id) => esc(shortName(byId.get(id)?.name ?? b.lineups[0]?.men?.find((m) => m.dk_id === id)?.name ?? id)));
+  const n = b.lineups.length;
+  return `<div class="lorun"><span>Last Late run, ${esc(when)}</span><span>Started: ${nm(late.started).join(", ") || "none"}</span><span>Lock: ${nm(late.lock).join(", ") || "none"}</span><span>${n} lineup${n === 1 ? "" : "s"}</span><button class="locp" data-op="lsopen" data-b="${esc(b.id)}"${busy ? " disabled" : ""} title="Draw this run's lineups in full, with Download DK CSV">Open</button></div>`;
+}
+
+/** How many built lineups show before Show all (each drawn in full). */
+export const FEW = 3;

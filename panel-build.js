@@ -177,8 +177,16 @@ async function buildLateSwap(X, settings, watch) {
       () => X.P.build === watch,
       mode,
     );
-    if (X.P.build === watch && X.P.ls?.res && X.P.ls.res.lineups !== res0?.lineups)
-      Object.assign(X.P.ls.res, { ovAt, picksAt, pullAt }); // new lineups: stamp what they were built with (cards kept keep theirs)
+    if (X.P.build === watch && X.P.ls?.res && X.P.ls.res.lineups !== res0?.lineups) {
+      const res = X.P.ls.res;
+      Object.assign(res, { ovAt, picksAt, pullAt }); // new lineups: stamp what they were built with (cards kept keep theirs)
+      // The run is kept as a "Late" build through the same builds store and route as Cash and GPP (Adam 7:17 PM 12-14): the time, the Started and Lock men and the lineups.
+      if (res.lineups.length && res.late) {
+        const kept = newBuild({ ...res, lineups: res.lineups.map((l) => ({ ...l, men: frozenMen(l.slots, X.ctx().byId) })) }, "Late");
+        res.runId = kept.id;
+        keepBuild(X, kept, own);
+      }
+    }
   } catch (e) {
     if (X.P.build !== watch || !X.P.ls) return;
     if (e.code === "BUSY")

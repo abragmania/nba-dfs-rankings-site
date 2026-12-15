@@ -28,7 +28,11 @@ export const ROW_KEYS = [
  *  (his yes 5:14 PM ET 11-19 and 12:42 PM ET 11-20): Cash and GPP keep fully separate lineups, so a new build replaces only the last build
  *  of its own mode; a Cash build never takes GPP's built lineups away, nor the reverse. */
 export const KEEP_BUILDS = 1;
-const BUILD_MODES = ["Cash", "GPP"];
+// Late Optimize runs are kept as builds of mode "Late" (Adam 7:17 PM 12-14), one slot of their own beside Cash and GPP; the record's
+// `late` says which board mode they were built for, with the time, the Started and Lock men and the started games (checkLate, slate/builds.js).
+const BUILD_MODES = ["Cash", "GPP", "Late"];
+/** The board mode a build belongs to: a Late run's own (Cash or GPP), else its mode. Pure. */
+export const effMode = (b) => b?.late?.mode ?? b?.mode;
 /** The newest build of each mode, newest first: what a slate keeps (an older file holding more reads as the newest of each mode only).
  *  A build of no known mode is never kept (the server refuses one, slate/builds.js checkBuild). */
 export function keepRecent(list) {
@@ -84,6 +88,7 @@ export function newBuild(res, mode, now = Date.now(), id = newBuildId(now)) {
       pullAt: res.pullAt ?? null,
     },
     rerun: res.rerun ?? null, // the build answer's seed, mode, settings and players' hash (lineup/build-route.js rerunOf; the 11-13 audit): kept with the build, never in stamps
+    late: res.late ?? null,
   };
 }
 
@@ -120,6 +125,7 @@ export function toRecord(b) {
       ? { pullAt: { key: b.stamps.pullAt.key ?? null, label: b.stamps.pullAt.label ?? null } }
       : null,
     ...(b.rerun ? { rerun: b.rerun } : {}),
+    ...(b.late ? { late: b.late } : {}),
   };
 }
 
@@ -137,6 +143,7 @@ export function fromRecord(r) {
     no: noOf(r.no),
     stamps: r.stamps ?? null,
     rerun: r.rerun ?? null, // an older record has none
+    late: r.late ?? null, // only a Late Optimize run has one
   };
 }
 

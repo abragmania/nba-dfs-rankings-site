@@ -6,6 +6,7 @@
 // tint, the slot as small muted text and a CORR chip on a game stack (corr.js).
 import { esc, nameOpen, outNameOpen } from "./board-util.js";
 import { totals } from "./card-row.js";
+import { effMode } from "./recent-builds.js";
 import { savedLetterOf } from "./saved-panel.js";
 import { MAX_SPOTS } from "./spot-name.js";
 import { unavailableMen, unavailableLabel } from "./out-flags.js";
@@ -165,9 +166,10 @@ export function entriesOf(P) {
   // The slate's latest build of each mode (P.builds holds one per mode: a new build replaces only its mode's); a lineup's key names its build and its place in it.
   // The board's mode is the filter (Adam, 11-12): a held build of the other mode is not listed; `buildOther` says it is there.
   const cur = P.mode === "Cash" || P.mode === "GPP" ? P.mode : null;
-  const held = (P.builds ?? []).filter((b) => cur == null || b.mode === cur),
-    away = (P.builds ?? []).find((b) => cur != null && b.mode !== cur);
-  const buildOther = away ? { mode: away.mode, n: away.lineups.length } : null;
+  // A Late Optimize run (mode "Late") belongs to the board mode it was built for (effMode), so it lists, saves and exports like any build there.
+  const held = (P.builds ?? []).filter((b) => cur == null || effMode(b) === cur),
+    away = (P.builds ?? []).find((b) => cur != null && effMode(b) !== cur);
+  const buildOther = away ? { mode: effMode(away), n: away.lineups.length } : null;
   const build = held.flatMap((b) =>
     b.lineups.map((l, i) => ({
       key: `b:${b.id}:${i}`,
@@ -178,7 +180,7 @@ export function entriesOf(P) {
       n: i + 1,
       total: b.lineups.length,
       ids: l.ids,
-      mode: b.mode,
+      mode: effMode(b),
       builtAt: b.built_at,
     })),
   );

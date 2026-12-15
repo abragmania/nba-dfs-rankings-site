@@ -83,12 +83,39 @@ export function keepAt(ls, idx) {
   return { slots: ls.slots, userPins: [...ls.userPins, idx].sort((a, b) => a - b) };
 }
 
-/** What a slot holds, for its words: "started" (his game is marked started), "kept" (he clicked him in), "filled" (Late optimize
- *  put him there; the next run may change him) or "open". v: lsView's { frozen: Set of slot index, pinned: { dk_id: slot } }. Pure. */
+/** What a slot holds, for its words (Adam 7:06 PM 12-14: three states only): "started" (his game has tipped, or he marked him
+ *  Started), "kept" (his Lock) or "open". A slot holds only men he marked, so there is no "may change" state. v: lsView's
+ *  { frozen: Set of slot index }. Pure. */
 export function slotState(i, id, v) {
   if (id == null) return "open";
-  if (v.frozen.has(i)) return "started";
-  return v.pinned[id] != null ? "kept" : "filled";
+  return v.frozen.has(i) ? "started" : "kept";
+}
+
+/**
+ * The slots a switch-on or a load starts from (Adam 7:06 PM 12-14): only the men whose game has tipped stay, as Started; every
+ * other man of the lineup comes out of the slots (he locks the ones he wants). slots: dk_ids or null; tipped: Set of dk_id whose tip
+ * has passed (never a man with no tip time). Returns { slots, dropped: [dk_id] } so the caller can say how many were not seated. Pure.
+ */
+export function seatMarked(slots, tipped) {
+  const dropped = [];
+  const kept = slots.map((id) => {
+    if (id == null) return null;
+    if (tipped.has(id)) return id;
+    dropped.push(id);
+    return null;
+  });
+  return { slots: kept, dropped };
+}
+
+/** Slot idx marked Started by hand (a man in his entered lineup the app does not know about), or back to a Lock, or cleared. ls:
+ *  { slots, userPins, handStarted: [dk_id] }; mode "started" | "lock" | "clear". Pure; returns the new { slots, userPins, handStarted }. */
+export function markSlot(ls, idx, mode) {
+  const id = ls.slots[idx],
+    hand = (ls.handStarted ?? []).filter((x) => x !== id);
+  if (id == null) return { slots: ls.slots, userPins: ls.userPins, handStarted: hand };
+  if (mode === "clear") return { ...takeOut(ls, idx), handStarted: hand };
+  const keep = keepAt(ls, idx);
+  return { slots: keep.slots, userPins: keep.userPins, handStarted: mode === "started" ? [...hand, id] : hand };
 }
 
 /** One lineup as text for DraftKings' edit screen: a line per slot, "PG Aaron Wiggins (45250251)". men: 8 rows in SLOTS order. Pure. */
