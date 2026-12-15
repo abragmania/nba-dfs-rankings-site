@@ -3,7 +3,7 @@
 // no second source. Main view: the list and its team filter only; every count of what was folded, unusable or still being watched is one muted line at the foot (G62, G64). Look: console-all.css (ca-).
 import { esc } from "./board-util.js"; // no team logos on the news page's rows and filter chips: they were taken for the top-level team switcher (Adam 10:56 AM 12-02)
 import { CONFLICT_HOLD_MIN } from "./news-facts.js";
-import { timeLabel } from "./news-model.js";
+import { timeLabel, noReadLine } from "./news-model.js";
 import { footNotes, splitLines } from "./foot-notes.js";
 
 const KIND_TITLE = {
@@ -91,9 +91,8 @@ export function footBits(V, day = null) {
     bits.push(
       `${plural(F.watching, "source disagreement")} under watch, shown once held ${CONFLICT_HOLD_MIN} minutes${F.hold?.why ? ` (${F.hold.why})` : ""}.`,
     );
-  if (!model.hasRead) bits.push("No lineup read yet: the starting fives are TwoGun's and no lineup news is proposed.");
-  else if (model.stale)
-    bits.push("The lineup read is too old to act on: the starting fives are TwoGun's and nothing is proposed from it.");
+  const noRead = noReadLine(model);
+  if (noRead) bits.push(noRead);
   for (const n of V.notes ?? []) bits.push(/[.!?]$/.test(n) ? n : `${n}.`);
   if (problem) bits.push(`Source disagreements could not be checked (${problem}).`);
   const A = model.asOf ?? {},

@@ -3,7 +3,7 @@
 // teamHtml, gamesHtml and logHtml take their model and return their HTML, so the Console can reuse them without a second copy.
 import { esc, logo, nameOpen, outNameOpen } from "./board-util.js";
 import { teamColors } from "./teams.js";
-import { timeLabel } from "./news-model.js";
+import { timeLabel, noReadLine } from "./news-model.js";
 import { footNotes, splitLines } from "./foot-notes.js";
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
@@ -40,10 +40,15 @@ export const FIVE_WORD = {
   expected: "Expected",
   disagree: "Sources disagree",
   uncompared: "Fives not compared",
-  twogun: "TwoGun's five",
+  // no page's five is the one drawn: the one starters list, named by where it comes from (console-ours.js fiveFrom)
+  usual: "Who has been starting",
+  read: "From the last lineup read",
+  twogun: "TwoGun's five", // only where TwoGun's flags are the source: no depth chart for the team
+  none: "No five yet",
 };
 /** Who said a team's five and when each source was read, as the header words (" · Monster + RotoWire as of 4:41 PM"); "" when no source. The Console's news strip reuses it. */
 export function fiveSaid(five, day = null) {
+  if (five.mine) return " · with starting marks on top";
   // Who said it and when each source was read (the pages carry no announced time): one time when they match, else each; a source with no read time shows a dash.
   const times = five.by.map((n) => timeLabel(five.at?.[n], { day })),
     same = times.every((t) => t === times[0]);
@@ -62,7 +67,7 @@ export function fiveSaid(five, day = null) {
 }
 /** One team as its block (header, five, bench, Out): teamHtml(teamModel(...), "away"|"home"|"", selectedCode). The Console reuses it, as it does logHtml and gamesHtml, with no second copy. */
 export function teamHtml(T, side, sel) {
-  const five = T.five,
+  const five = T.drawn ?? T.five,
     day = T.day ?? null;
   const by = fiveSaid(five, day);
   const q = T.counts.questionable,
@@ -192,11 +197,7 @@ export function newsPageHtml({ model, proposals, team = null }) {
       ...(model.orphans ?? []).map((o) => o.team),
     ]),
   ].sort();
-  const note = !model.hasRead
-    ? "No lineup read yet: the starting fives are TwoGun's and no lineup news is proposed."
-    : model.stale
-      ? "The lineup read is too old to act on: the starting fives are TwoGun's and nothing is proposed from it."
-      : "";
+  const note = noReadLine(model);
   const { warn, rest } = splitLines(model.foot ?? []); // a lineup-check line that says something was not read stays; the rest is the dropdown's Notes (Adam 12-01)
   footNotes.set("Lineup check", rest, warn);
   return `${note ? `<div class="nwnote">${esc(note)}</div>` : ""}<div class="nw"><main class="nwmain">${gamesHtml(model, team)}</main>${logHtml({ feed: model.log, proposals, team, teams })}</div>${footHtml(warn)}`;

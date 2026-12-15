@@ -2,7 +2,7 @@
 // Out men with their status, injury note, TwoGun's and our minutes, his own mark and the change since the last pull, plus the log of announcements, newest first. Pure and
 // DOM-free (tested in node; the same file runs on the public site). Every field comes from the slate file, the lineup read (news/lineups/latest.json, its monster_news.cards) or the
 // console; one that is not there is null and drawn as a dash, never a stand-in. A lineup read too old to act on (staleOf) gives no Confirmed or Expected and no sources' statuses: the
-// five is then TwoGun's own, and the board's status and the injury notes still show. Men are joined to cards by the DraftKings id the lineup read stored (matchMan), Out-list men
+// five is then the Console's one starters list (who has been starting), and the board's status and the injury notes still show. Men are joined to cards by the DraftKings id the lineup read stored (matchMan), Out-list men
 // (who have no id on the slate) by the Out entry's name the read stored (out_as); Out claims are the proposals' own (lineup-proposals.js claimsFor); TwoGun's minutes are tgMin, never his applied number.
 import {
   staleOf,
@@ -302,6 +302,16 @@ export function asOfTimes({ slate, latest }) {
   };
 }
 
+/** The line that says no lineup read is in use and what the fives are instead, or "" with a read in use. Teams on TwoGun's flags (no depth chart) are named. One copy for the Console and the news page. Pure. */
+export function noReadLine(model) {
+  if (model.hasRead && !model.stale) return "";
+  const tg = (model.games ?? []).flatMap((g) => [g.away, g.home]).filter((t) => t?.five?.kind === "twogun");
+  const fives = `the starting fives are who has been starting${tg.length ? ` (TwoGun's five for ${tg.map((t) => t.code).join(", ")})` : ""}`;
+  return model.hasRead
+    ? `The lineup read is too old to act on: ${fives}, and nothing is proposed from it.`
+    : `No lineup news yet: ${fives}, and nothing is proposed.`;
+}
+
 const money = (n) => (isNum(n) ? `$${(n / 1000).toFixed(1)}K` : null);
 const SOURCE = [
   ["monster", "Monster"],
@@ -309,10 +319,15 @@ const SOURCE = [
   ["rotogrinders", "RotoGrinders"],
 ];
 
+/** The Console's one starters list as a five's words (start: console-ours.js fiveFrom; none given: the console has not loaded, so TwoGun's flags are all there is). */
+const listFive = (start) => ({ kind: start?.from ?? "twogun", mine: start?.mine === true, by: [], differs: [], at: {}, unmatched: [] });
+
 /**
- * One team: { code, five: { kind: "confirmed" | "expected" | "disagree" | "uncompared" (a man with no id on the slate, so the fives cannot be compared) | "twogun", by: [the sources whose five is the one shown], differs: [sources whose five is not], at: { source: read ms },
+ * One team: { code, five: { kind: "confirmed" | "expected" | "disagree" | "uncompared" (a man with no id on the slate, so the fives cannot be compared) | with no page's five, where the one starters list comes from: "usual" | "read" | "twogun" | "none" (console-ours.js fiveFrom), by: [the sources whose five is the one shown], differs: [sources whose five is not], at: { source: read ms },
  * unmatched: [names in the five with no id on the slate] }, asOf, day, starters, bench, outs, counts }. A man a fresh read says is Out (the proposals' claims: Out in a five, on MAY NOT
  * PLAY, or in Monster's news) is chipped Out and is not in the five.
+ * starters is the Console's one starters list whenever view has it (Adam 10:19 AM 12-15), never a page's own five or TwoGun's flags beside it; drawn: the words for that list ({ kind, by, ... } as five): five's own when
+ * the list is that five, else where the list comes from. pageFive: the men of the pages' five, for the line that says who differs (null with no page's five).
  */
 export function teamModel({ code, players, latest, stale, cards, view, asOf = {}, day = null }) {
   const mine = (players ?? []).filter((p) => p.team === code);
@@ -392,7 +407,7 @@ export function teamModel({ code, players, latest, stale, cards, view, asOf = {}
           at: Object.fromEntries(by.map((n) => [n, asOf[keyOfName[n]] ?? null])),
           unmatched,
         }
-      : { kind: "twogun", by: [], differs: [], at: {}, unmatched: [] };
+      : listFive(view?.[code]?.start);
   const srcStatus = new Map(); // dk_id -> a status word a lineup source gave him
   for (const [k] of usable)
     for (const m of block[k].men)
@@ -447,10 +462,13 @@ export function teamModel({ code, players, latest, stale, cards, view, asOf = {}
       out: false,
     };
   };
-  const inFive = (p) =>
-    source.kind === "twogun"
-      ? p.starter === true
-      : five.has(String(p.dk_id)) && !claimedOut(p.dk_id) && !contested.has(String(p.dk_id)); // a disputed man is neither Out nor in the five
+  const paged = Boolean(off || use.length),
+    inPage = (p) => five.has(String(p.dk_id)) && !claimedOut(p.dk_id) && !contested.has(String(p.dk_id)); // a disputed man is neither Out nor in the five
+  const roles = view?.[code]?.roles,
+    inList = (p) => roles[String(p.dk_id)] === "starter",
+    inFive = roles ? inList : paged ? inPage : (p) => p.starter === true; // no view: the console has not loaded, nothing of its list is known
+  const asPage =
+    paged && (!roles || (mine.every((p) => !inPage(p) || inList(p)) && mine.filter(inList).length <= mine.filter(inPage).length + unmatched.length)); // the list is the pages' five (a man of theirs with no id leaves a place he cannot be checked in)
   const byMin = (a, b) => (tgMin(b) ?? -1) - (tgMin(a) ?? -1) || a.name.localeCompare(b.name);
   const starters = mine.filter(inFive).sort(byMin).map(row),
     bench = mine
@@ -462,6 +480,8 @@ export function teamModel({ code, players, latest, stale, cards, view, asOf = {}
   return {
     code,
     five: source,
+    drawn: !paged || asPage ? source : listFive(view[code].start),
+    pageFive: paged ? mine.filter(inPage).sort(byMin).map((p) => ({ id: String(p.dk_id), name: p.name })) : null,
     asOf,
     day,
     starters,

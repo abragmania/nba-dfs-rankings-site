@@ -44,10 +44,21 @@ export function oursFor(team, outSet, flips = {}, typed = {}, withEdits = false,
   return out;
 }
 
-/** The five as man ids, and notes: { ids, notes }. The engine's five (the lineup pages' five, else TwoGun's flags), with every man he marked S. */
+/** The five as man ids, and notes: { ids, notes }. The engine's five (the official or lineup pages' five, else who has been starting), with every man he marked S. */
 export function tierStarters(team, outSet, flips) {
   const f = tierFive(team, outSet, flips); // the five alone, no plan run
   return { ids: [...f.five], notes: f.notes };
+}
+
+/**
+ * Where the team's one starters list comes from tonight, in the one rule's own words (minutes-rules.js pickFive): { from: "read" (the NBA's official five or the lineup pages'), "usual" (who has been starting),
+ * "twogun" (TwoGun's flags: only a team with no depth chart to read) or "none", mine: whether a starting mark changed it }. Every screen that names a five asks this (Adam 10:19 AM 12-15: one list). Pure.
+ */
+export function fiveFrom(team, outSet, flips = {}) {
+  if (!oursUse(team).ok) return { from: chartUse(team).ok ? "usual" : "twogun", mine: false };
+  const f = tierFive(team, outSet, flips),
+    from = { confirmed: "read", agreed: "read", chart: "usual", expected: "twogun" }[f.base.kind] ?? "none";
+  return { from, mine: f.five.size !== f.real.length || f.real.some((id) => !f.five.has(id)) };
 }
 
 // ---- the saved depth chart's five: roles only, for inputs baked before the engine's `tier` existed (an older published console-inputs.json) and for a team the engine could not read. It gives no minutes. ----

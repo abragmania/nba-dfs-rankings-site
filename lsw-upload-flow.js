@@ -51,7 +51,7 @@ export async function doExport(kind, spots = null, { confirmed = false } = {}) {
     if (!x.text)
       L.msg = {
         kind: "warn",
-        text: `Nothing to export: ${x.heldBack.length ? `${x.heldBack.length} changed ${x.heldBack.length === 1 ? "entry" : "entries"} failed a check.` : "no entry differs from the upload."}`,
+        text: `Nothing to export: ${x.heldBack.length ? `${x.heldBack.length} changed ${x.heldBack.length === 1 ? "entry" : "entries"} failed a check. ${x.heldBack[0].reasons?.[0] ?? ""}`.trim() : "no entry differs from the upload."}`,
       };
     else {
       L.lastFile = x.fileName;
@@ -61,7 +61,9 @@ export async function doExport(kind, spots = null, { confirmed = false } = {}) {
         : `your browser downloaded it to its own downloads folder${x.saveError ? ` (a copy could not be kept on this machine: ${x.saveError})` : ""}`;
       const parts = [`${x.written} ${x.written === 1 ? "entry" : "entries"} written to ${x.fileName}, ${where}`];
       if (x.heldBack.length)
-        parts.push(`${x.heldBack.length} left out for failing a check: ${namesOf(x.heldBackNames)}`);
+        parts.push(
+          `${x.heldBack.length} left out for failing a check: ${namesOf(x.heldBackNames)} (${String(x.heldBack[0].reasons?.[0] ?? "see Export").replace(/\.$/, "")})`,
+        ); // the first reason in words: who and what (landmine 7, 12-15); the Export tab gives each entry's own
       if (x.leftOut.length) parts.push(`${x.leftOut.length} left out for having no lineup: ${namesOf(x.leftOutNames)}`);
       if (x.alerts?.length) parts.push(`${x.alerts.map((a) => `${a.spot}: ${a.alert.text}`).join(" ")}`);
       L.msg = { kind: x.alerts?.length ? "warn" : "ok", text: `${parts.join("; ")}.` };

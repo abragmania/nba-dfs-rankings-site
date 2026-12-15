@@ -177,11 +177,22 @@ export async function savedCall(X, body, what, { render, post }, done = null) {
   }
 }
 
+/** Does `act` once the server has been asked which builds another window has marked old (lineups-send.js readMarks), if the page is still on the
+ *  slate. A caller with no such step (own.readMarks) acts at once. */
+export function asked(X, own, act) {
+  if (!own.readMarks) return act();
+  own
+    .readMarks(X)
+    .then((here) => here && act())
+    .catch((e) => X.toast(`That did not work: ${e.message}`, "err"));
+}
+
 export const SAVE_BATCH = 150; // the server's most lineups in one batch (store.js MAX_BATCH)
 
 /** Save all: `items` [{ slots, mode }] sent in batches of SAVE_BATCH, then one message: how many saved and how many were already
- *  saved. A batch the server refuses stops the rest and says what had been saved before it. True when every batch was taken. */
-export async function saveBatch(X, items, { render, post }) {
+ *  saved. A batch the server refuses stops the rest and says what had been saved before it. True when every batch was taken. left: the
+ *  words for lineups the caller left out (old ones, landmine 1 12-15), added to the message. */
+export async function saveBatch(X, items, { render, post }, left = "") {
   const name = X.ctx().name;
   let saved = 0,
     already = 0;
@@ -200,8 +211,8 @@ export async function saveBatch(X, items, { render, post }) {
     }
     render(X);
     X.toast(
-      saveAllText({ ...copies, saved, already }, X.P),
-      ...(copies.kept.length ? ["err"] : []),
+      saveAllText({ ...copies, saved, already }, X.P) + left,
+      ...(copies.kept.length || left ? ["err"] : []),
     );
     return true;
   } catch (e) {

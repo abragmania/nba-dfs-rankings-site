@@ -6,6 +6,9 @@
 //                        partial, stamps, minutes_file, rerun } ] }   (one build per mode at most; an older file may hold more, and only the newest of each mode is read)
 // `rerun` (null on a build made before 11-21) is the build answer's seed, mode, full settings, picks and players' hash (checkRerun), so the build can be made again;
 // a record that fails its check is dropped and the build keeps `rerun_dropped` with why (logged), never refused over it.
+// `used` (12-15, landmines 3 and 4; board/build-stamps.js) is what the build was made with: the time of each thing it read, every man's projection and salary, and
+// his lists at the click. One that fails its check is dropped and `used_dropped` says why (logged), never a refusal. `failed` { at, why } is set once a later build
+// of the same mode made no lineups (landmine 1): it stays on that build, whatever a page that has not heard of it sends, until a new build replaces it.
 // `stamps.pullAt` is the pull the build used and `minutes_file` the newest minutes snapshot (data/slates/<slate>/minutes-history/<stamp>-<reason>.json)
 // at or before the time the server first kept the build, set by the server only (null when there is none); with those two, "what did that build see"
 // is answerable, except minutes typed after the last snapshot, which are in no file.
@@ -90,11 +93,35 @@ export function checkBuild(b, fromDisk = false) {
   // rerun_dropped, which writeBuilds logs. A note from our own file on disk is kept as it was; a request body's is never read.
   const rerun = checkRerun(b.rerun, late.value?.mode ?? b.mode); // a Late run's rerun record names the board mode it ran in
   const keptNote = fromDisk && typeof b.rerun_dropped === "string" ? b.rerun_dropped.slice(0, 300) : null;
+  const used = checkUsed(b.used),
+    usedNote = used.message ?? (fromDisk && typeof b.used_dropped === "string" ? b.used_dropped.slice(0, 300) : null),
+    failed = cleanFailed(b.failed, b.built_at);
   // minutes_file is the server's own stamp: only our file on disk carries it (fromDisk); a request body's is dropped, never read.
   if (fromDisk && b.minutes_file != null && (typeof b.minutes_file !== "string" || b.minutes_file.length > 200)) return bad('"minutes_file" must be a file name.');
   return { ok: true, build: { id: b.id, mode: b.mode, built_at: b.built_at, lineups, rows, skipped, note, partial: b.partial ?? null, stamps: b.stamps ?? null, no: noOf(b.no), ...(late.value ? { late: late.value } : {}), minutes_file: fromDisk ? b.minutes_file ?? null : null,
-    rerun: rerun.message ? null : rerun.value, ...(rerun.message || keptNote ? { rerun_dropped: rerun.message ?? keptNote } : {}) } };
+    rerun: rerun.message ? null : rerun.value, ...(rerun.message || keptNote ? { rerun_dropped: rerun.message ?? keptNote } : {}),
+    ...(used.value ? { used: used.value } : {}), ...(usedNote ? { used_dropped: usedNote } : {}), ...(failed ? { failed } : {}) } };
 }
+
+/** The most of a build's `used` record the server keeps, as JSON characters (about 25 a man, and his lists). */
+export const USED_MAX = 60_000;
+/** A build's `used` record checked (board/build-stamps.js): { value } (null when it has none) or { message } naming what is wrong. Pure. */
+export function checkUsed(u) {
+  if (u == null) return { value: null };
+  const no = (why) => ({ message: `"used" ${why}.` });
+  if (!plain(u)) return no("must be an object");
+  if (JSON.stringify(u).length > USED_MAX) return no(`must be at most ${USED_MAX} characters`);
+  const { times = null, keys = null, figures = null } = u;
+  if (times !== null && (!plain(times) || !Object.values(times).every(scalar))) return no("times must be a short record");
+  if (keys !== null && (!plain(keys) || !Object.values(keys).every((k) => k === null || typeof k === "string"))) return no("keys must be texts");
+  const figure = (v) => v === null || Number.isFinite(v);
+  if (figures !== null && (!plain(figures) || !Object.values(figures).every((f) => Array.isArray(f) && f.length === 2 && f.every(figure)))) return no("figures must be a projection and a salary for each man");
+  return { value: { times: times && { ...times }, keys: keys && { ...keys }, figures } };
+}
+
+/** The mark of a build whose mode was built again with no lineups, made whole: { at, why } or null. A mark that is there but damaged still counts (fails closed). Pure. */
+export const cleanFailed = (f, builtAt) =>
+  f == null || f === false ? null : { at: Number.isFinite(f.at) ? f.at : builtAt, why: typeof f.why === "string" && f.why ? f.why.slice(0, 300) : null };
 
 /** The most of a build's rerun record the server keeps, as JSON characters (its settings hold the Min % and Max % map, so it is not in the 8000-character stamps). */
 export const RERUN_MAX = 60_000;
@@ -149,9 +176,11 @@ export function applyBuilds(current, checked) {
     if (!current.some((b) => b.id === checked.id)) return { ok: false, status: 404, code: "NO_BUILD", message: "No such build." };
     return { ok: true, builds: current.filter((b) => b.id !== checked.id) };
   }
-  const held = current.some((b) => b.id === checked.build.id);
+  const held = current.find((b) => b.id === checked.build.id);
   if (!held && current.some((b) => b.mode === checked.build.mode && b.built_at > checked.build.built_at)) return { ok: false, status: 409, code: "NEWER_BUILD", message: "A newer build has replaced this one." };
-  const next = held ? current.map((b) => (b.id === checked.build.id ? checked.build : b)) : [checked.build, ...current];
+  // A swap or a discard sent by a page that has not heard of the failed build never takes its mark off (landmine 1, 12-15): only a new build does.
+  const put = held?.failed && !checked.build.failed ? { ...checked.build, failed: held.failed } : checked.build;
+  const next = held ? current.map((b) => (b.id === put.id ? put : b)) : [put, ...current];
   return { ok: true, builds: keepRecent(next) };
 }
 
@@ -205,6 +234,7 @@ export function writeBuilds(slate, builds, nowMs = Date.now()) {
     else if (m.why) log.warn(`build ${slate} minutes file ${m.file}: ${m.why}`, extra);
     else if (m.pull != null && key != null && m.pull !== key) log.warn(`build ${slate} minutes file ${m.file} is from pull ${JSON.stringify(m.pull).slice(0, 60)}, the build used another`, extra);
     if (b.rerun_dropped) log.warn(`build ${slate} kept without its rerun record: ${b.rerun_dropped}`, extra);
+    if (b.used_dropped) log.warn(`build ${slate} kept without what it was made with: ${b.used_dropped}`, extra);
     log.info(`build ${slate} mode=${b.mode} lineups=${b.lineups.length} minutes=${m.file ?? "none"}`, extra);
   }
   return { slate, builds: out };

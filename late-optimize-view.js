@@ -5,7 +5,8 @@
 import { esc, ICON, money } from "./board-util.js";
 import { SLOTS } from "./slots.js";
 import { cardRowHtml, shortName } from "./card-row.js";
-import { slotState, tabSlot, slotWords, resultWord } from "./late-optimize.js";
+import { slotState, tabSlot, slotWords, resultWord, markOverLine } from "./late-optimize.js";
+import { nowTotal, withBuiltFigures } from "./build-stamps.js";
 
 /** The one line under the heading: how the section works, in plain words. */
 export const HOW =
@@ -109,10 +110,13 @@ function slotRow(i, p, v, dash, colourOf) {
 /** The started switch per game: a pressed game's men leave the pool for open slots (a man locked in the lineup stays). */
 export function gamesHtml(v) {
   const one = (g) => {
-    const title = `${g.started ? "Marked started: its men are not added" : "Not started: its men can fill open slots"}${g.byHim ? " (your mark)" : g.tipKnown ? " (by its tip time)" : " (no tip time: marked started until you change it)"}. Press to change.`;
+    const title = g.tipped
+      ? "Its game has tipped: its men are not added"
+      : `${g.started ? "Marked started: its men are not added" : "Not started: its men can fill open slots"}${g.byHim ? " (your mark)" : g.tipKnown ? " (by its tip time)" : " (no tip time: marked started until you change it)"}. Press to change.`;
     return `<button class="lg${g.started ? " on" : ""}" data-op="lsgame" data-g="${esc(g.game)}" aria-pressed="${g.started}" title="${title}">${g.started ? "✓ " : ""}${esc(g.game)}</button>`;
   };
-  return `<div class="logames"><span>Started</span>${(v.games ?? []).map(one).join("")}</div>`;
+  const over = markOverLine(v.games);
+  return `<div class="logames"><span>Started</span>${(v.games ?? []).map(one).join("")}</div>${over ? `<div class="lotip" role="status">${esc(over)}</div>` : ""}`;
 }
 
 /** The lineup count and the Settings on/off switch, beside Late optimize. */
@@ -145,22 +149,26 @@ export function sectionHtml(P, c, v, { dash, capLine, asOf, phone = false }) {
 }
 
 /** The lineups Late optimize made, best first: each a row that loads it into the working lineup, and Copy (one line per slot, for
- *  DraftKings' edit screen). Its heading says the mode and whether settings were on. byId: the board's rows now. */
-export function resultsHtml(res, byId, { dash = () => "—", colourOf = null, showAll = false } = {}) {
+ *  DraftKings' edit screen). Its heading says the mode and whether settings were on. byId: the board's rows now; rows: the same in the run's
+ *  mode. The total and the men under it are both as built (landmine 3, 12-15); "now 315.1" is said when the board adds up to something else.
+ *  state: the run's line (build-stamps.js stateHtml); a run marked old (res.failed) has its Copy off. */
+export function resultsHtml(res, byId, { dash = () => "—", colourOf = null, showAll = false, rows = byId, state = "" } = {}) {
   if (!res?.lineups.length) return "";
   const n = res.lineups.length,
-    pins = new Set(Object.keys(res.pinned ?? {}));
-  const head = `<div class="lorh"><b>${n} lineup${n === 1 ? "" : "s"}</b><span>${esc(res.mode)} · Settings ${res.plain ? "off" : "on"}${res.kept ? " · from an earlier run" : ""}</span></div>`;
+    pins = new Set(Object.keys(res.pinned ?? {})),
+    frozen = res.lineups.some((l) => l.men?.length);
+  const head = `<div class="lorh"><b>${n} lineup${n === 1 ? "" : "s"}</b><span>${esc(res.mode)} · Settings ${res.plain ? "off" : "on"}${res.kept ? " · from an earlier run" : ""}${frozen ? " · figures as built" : ""}</span></div>${state}`;
   // Each lineup is drawn in full (Adam 7:10 PM 12-14): its 8 men by slot in the panel's row style, never one collapsed line.
   const row = (l, i) => {
     const added = l.ids
       .filter((id) => !pins.has(id))
       .map((id) => shortName(byId.get(id)?.name ?? l.slots.find((m) => m.dk_id === id)?.name ?? id));
     const proj = typeof l.projection === "number" ? l.projection.toFixed(1) : "—",
-      sal = typeof l.salary === "number" ? money(l.salary) : "—";
+      sal = typeof l.salary === "number" ? money(l.salary) : "—",
+      now = frozen ? nowTotal(l.ids, l.projection, rows) : null;
     const men = SLOTS.map((slot, k) => {
       const id = l.ids[k],
-        p = byId.get(id) ?? l.slots.find((m) => m.dk_id === id);
+        p = withBuiltFigures(byId.get(id), l.men?.find((m) => m.dk_id === id) ?? null) ?? l.slots.find((m) => m.dk_id === id);
       return cardRowHtml({
         slot,
         p: p ?? { dk_id: id, stale: true },
@@ -172,7 +180,7 @@ export function resultsHtml(res, byId, { dash = () => "—", colourOf = null, sh
       });
     }).join("");
     const on = i === res.idx;
-    return `<div class="lolu${on ? " on" : ""}"><div class="lorow${on ? " on" : ""}"><button class="lopick" data-op="lspage" data-i="${i}" title="Select lineup ${i + 1}: Save working lineup saves the selected one"><b>${i + 1}</b><span class="lop">${proj}</span><span class="los">${sal}</span><span class="lon">${esc(added.join(", ") || "no change")}</span></button><button class="losel${on ? " on" : ""}" data-op="lspage" data-i="${i}" aria-pressed="${on}" title="${on ? `Lineup ${i + 1} is selected: Save working lineup and Download DK CSV use it` : `Select lineup ${i + 1}: Save working lineup and Download DK CSV use it`}">${on ? "✓ Selected" : "Select"}</button><button class="locp" data-op="lscopy" data-i="${i}" title="Copy lineup ${i + 1} for DraftKings: one line per slot, name and id">Copy</button></div>${men}</div>`;
+    return `<div class="lolu${on ? " on" : ""}"><div class="lorow${on ? " on" : ""}"><button class="lopick" data-op="lspage" data-i="${i}" title="Select lineup ${i + 1}: Save working lineup saves the selected one"><b>${i + 1}</b><span class="lop">${proj}</span><span class="los">${sal}</span><span class="lon">${now ? `<em class="lonow" title="These men on the board now">now ${now}</em>` : ""}${esc(added.join(", ") || "no change")}</span></button><button class="losel${on ? " on" : ""}" data-op="lspage" data-i="${i}" aria-pressed="${on}" title="${on ? `Lineup ${i + 1} is selected: Save working lineup and Download DK CSV use it` : `Select lineup ${i + 1}: Save working lineup and Download DK CSV use it`}">${on ? "✓ Selected" : "Select"}</button><button class="locp" data-op="lscopy" data-i="${i}"${res.failed ? " disabled" : ""} title="Copy lineup ${i + 1} for DraftKings: one line per slot, name and id">Copy</button></div>${men}</div>`;
   };
   const few = showAll ? res.lineups : res.lineups.slice(0, FEW);
   const more =
@@ -182,13 +190,13 @@ export function resultsHtml(res, byId, { dash = () => "—", colourOf = null, sh
   return `<div class="lores">${head}${few.map(row).join("")}${more}</div>`;
 }
 
-/** The kept Late run (a "Late" build, Adam 7:17 PM 12-14) as one line with Open: when it ran, its Started and Lock men, how many lineups. */
-export function runHtml(b, byId, when, busy = false) {
+/** The kept Late run (a "Late" build, Adam 7:17 PM 12-14) as one line with Open: when it ran, its Started and Lock men, how many lineups. state: its line. */
+export function runHtml(b, byId, when, busy = false, state = "") {
   const late = b?.late;
   if (!late) return "";
   const nm = (ids) => ids.map((id) => esc(shortName(byId.get(id)?.name ?? b.lineups[0]?.men?.find((m) => m.dk_id === id)?.name ?? id)));
   const n = b.lineups.length;
-  return `<div class="lorun"><span>Last Late run, ${esc(when)}</span><span>Started: ${nm(late.started).join(", ") || "none"}</span><span>Lock: ${nm(late.lock).join(", ") || "none"}</span><span>${n} lineup${n === 1 ? "" : "s"}</span><button class="locp" data-op="lsopen" data-b="${esc(b.id)}"${busy ? " disabled" : ""} title="Draw this run's lineups in full, with Download DK CSV">Open</button></div>`;
+  return `<div class="lorun"><span>Last Late run, ${esc(when)}</span><span>Started: ${nm(late.started).join(", ") || "none"}</span><span>Lock: ${nm(late.lock).join(", ") || "none"}</span><span>${n} lineup${n === 1 ? "" : "s"}</span><button class="locp" data-op="lsopen" data-b="${esc(b.id)}"${busy ? " disabled" : ""} title="Draw this run's lineups in full, with Download DK CSV">Open</button>${state}</div>`;
 }
 
 /** How many built lineups show before Show all (each drawn in full). */

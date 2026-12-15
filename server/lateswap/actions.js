@@ -10,7 +10,7 @@ import { optimize } from "../lineup/optimize.js";
 import { readExposure, countLimits } from "../lineup/exposure.js";
 import { lineupOf, spotEntries, spotNames, sameLineup, cleanName, unusableIn, modeFromName } from "./maps.js";
 import { contextFor, nameOf, frozenWhy, notAddableWhy, holdsMen, spotBlocks, spotPins, lineupProblems, partLineupProblems, frozenProblems, movesBetween, outAlert, isBoardOut } from "./entry-state.js";
-import { excludedOk, excludedFor, spotModeOf, manFor, marksGap } from "./board-excludes.js";
+import { LS_MODES, excludedOk, excludedFor, spotModeOf, manFor, marksGap } from "./board-excludes.js";
 import { inMode } from "../../mode-rows.js";
 
 export const refused = (state, error) => ({ state, outcomes: [], error });
@@ -72,58 +72,77 @@ export function readScope(state, scope, man) {
   return { names: all.filter((s) => wanted.includes(s)) };
 }
 
-/** The limits across the set: { maxOf: Map dk_id -> most entries } or { error }. Percent of the assigned entries; only a Max binds
- *  here; optimize() refuses limits alongside pins, so the count is kept here, spot by spot. */
-export function readLimits(state, exposure, ctx, isGpp) {
-  const read = readExposure(exposure);
-  if (read.error) return { error: read.error };
-  const off = Object.keys(read.exposure).filter((id) => !ctx.man(id));
-  if (off.length) return { error: `A Max % is set on ${off.join(", ")}, not on this slate.` };
-  const assigned = Object.values(state.entrySpots).filter((s) => s != null && isGpp(s)).length; // a Max % is a GPP rule (the main build sends it in GPP only)
-  const maxOf = new Map(), pct = new Map();
-  for (const [id, l] of countLimits(read.exposure, assigned)) {
-    if (l.minC > 0) return { error: "Only a Max % applies across a set of entries; a Min % does not." };
-    maxOf.set(id, l.maxC);
-    pct.set(id, l.max);
+const isMap = (v) => v != null && typeof v === "object" && !Array.isArray(v);
+/** exposure as { Cash, GPP }, each mode's own set: given that way, or one flat set, which is GPP's (an older page sends only that). Pure. */
+export const exposureByMode = (exposure) =>
+  isMap(exposure) && Object.keys(exposure).length && Object.keys(exposure).every((k) => LS_MODES.includes(k))
+    ? { Cash: exposure.Cash ?? null, GPP: exposure.GPP ?? null }
+    : { Cash: null, GPP: exposure ?? null };
+
+/** The limits across the set, each mode's own (Cash obeys its own Max % here as in the main build: question Q9, landmine 8 12-15):
+ *  { byMode: { Cash, GPP }, of(spot) -> that spot's mode's } or { error }, each { mode, maxOf: Map dk_id -> most entries, pct, total }. Percent of
+ *  that mode's assigned entries; only a Max binds here; optimize() refuses limits alongside pins, so the count is kept here, spot by spot.
+ *  modeOf: spot -> "Cash" or "GPP". */
+export function readLimits(state, exposure, ctx, modeOf) {
+  const given = exposureByMode(exposure), byMode = {};
+  for (const mode of LS_MODES) {
+    const read = readExposure(given[mode]);
+    if (read.error) return { error: read.error };
+    const off = Object.keys(read.exposure).filter((id) => !ctx.man(id));
+    if (off.length) return { error: `A Max % is set on ${off.join(", ")}, not on this slate.` };
+    const total = Object.values(state.entrySpots).filter((s) => s != null && modeOf(s) === mode).length;
+    const maxOf = new Map(), pct = new Map();
+    for (const [id, l] of countLimits(read.exposure, total)) {
+      if (l.minC > 0) return { error: "Only a Max % applies across a set of entries; a Min % does not." };
+      maxOf.set(id, l.maxC);
+      pct.set(id, l.max);
+    }
+    byMode[mode] = { mode, maxOf, pct, total };
   }
-  return { maxOf, pct, total: assigned };
+  return { byMode, of: (spot) => byMode[modeOf(spot)] };
 }
+/** "entries", or "Cash entries" where a limit is Cash's. */
+const entriesWord = (limit) => (limit.mode === "Cash" ? "Cash entries" : "entries");
 
 /** The sentences naming every man a re-fill left out for his Max % ("Left out for his Max % (allows 1 of 3 entries): A, B."); a Max that rounds
- *  down to none names him with the build's wording. barred: the men kept out for it. */
+ *  down to none names him with the build's wording. barred: the men kept out for it; limit: the spot's mode's (readLimits of). */
 export function maxNotes(barred, limit, ctx) {
   if (!limit || !barred.length) return [];
   const byAllowed = new Map(), notes = [];
   for (const id of barred) {
     const most = limit.maxOf.get(id);
-    if (most === 0 && limit.pct.get(id) > 0) notes.push(`${nameOf(id, ctx)}: Max ${limit.pct.get(id)}% of ${limit.total} entries allows 0; he is left out.`);
+    if (most === 0 && limit.pct.get(id) > 0) notes.push(`${nameOf(id, ctx)}: Max ${limit.pct.get(id)}% of ${limit.total} ${entriesWord(limit)} allows 0; he is left out.`);
     else byAllowed.set(most, [...(byAllowed.get(most) ?? []), nameOf(id, ctx)]);
   }
-  for (const [most, names] of byAllowed) notes.push(`Left out for his Max % (allows ${most} of ${limit.total} entries): ${names.join(", ")}.`);
+  for (const [most, names] of byAllowed) notes.push(`Left out for his Max % (allows ${most} of ${limit.total} ${entriesWord(limit)}): ${names.join(", ")}.`);
   return notes;
 }
 
-/** The men this spot's entries would carry past their Max: a Set of dk_ids. Every other spot counts with its lineup now, except a spot that
- *  will re-fill later in this action (pending): only its frozen men and the men this action locks into it (heldLater: spot -> ids) are sure,
- *  and the rest of its lineup is about to be decided. alsoHere: other spots taking this same lineup (a picked option, reopt.js); their GPP
- *  entries count as this spot's. */
-export function atLimit(maxOf, state, spot, pending, ctx, isGpp, heldLater = null, alsoHere = []) {
-  const mine = [spot, ...alsoHere.filter(isGpp)], out = new Set(), here = mine.reduce((t, s) => t + spotEntries(state, s).length, 0);
-  for (const [id, most] of maxOf) {
+/** The men this spot's entries would carry past their Max: a Set of dk_ids, by the spot's own mode's limits over that mode's entries. Every
+ *  other spot counts with its lineup now, except a spot that will re-fill later in this action (pending): only its frozen men and the men
+ *  this action locks into it (heldLater: spot -> ids) are sure, and the rest of its lineup is about to be decided. alsoHere: other spots
+ *  taking this same lineup (a picked option, reopt.js); their entries count as this spot's. */
+export function atLimit(limits, state, spot, pending, ctx, heldLater = null, alsoHere = []) {
+  const own = limits.of(spot), same = (s) => limits.of(s) === own;
+  const mine = [spot, ...alsoHere.filter(same)], out = new Set(), here = mine.reduce((t, s) => t + spotEntries(state, s).length, 0);
+  for (const [id, most] of own.maxOf) {
     const counts = (s) => (pending.includes(s) ? id in spotPins(state, s, ctx) || (heldLater?.get(s) ?? []).includes(id) : lineupOf(state, s).includes(id));
-    const elsewhere = spotNames(state).filter((s) => !mine.includes(s) && isGpp(s) && counts(s)).reduce((t, s) => t + spotEntries(state, s).length, 0);
+    const elsewhere = spotNames(state).filter((s) => !mine.includes(s) && same(s) && counts(s)).reduce((t, s) => t + spotEntries(state, s).length, 0);
     if (elsewhere + here > most) out.add(id);
   }
   return out;
 }
 
-/** Each man past his Max once the action is done: [{ dk_id, name, entries, most, spots }]. Frozen men and locked backups can put him there. */
-export function overMax(maxOf, state, ctx, isGpp) {
+/** Each man past a Max of his once the action is done: [{ dk_id, name, entries, most, spots, mode? }] (mode "Cash" for his Cash one). Frozen men and
+ *  locked backups can put him there. */
+export function overMax(limits, state, ctx) {
   const out = [];
-  for (const [id, most] of maxOf) {
-    const spots = spotNames(state).filter((s) => isGpp(s) && lineupOf(state, s).includes(id));
-    const entries = spots.reduce((t, s) => t + spotEntries(state, s).length, 0);
-    if (entries > most) out.push({ dk_id: id, name: nameOf(id, ctx), entries, most, spots });
+  for (const own of Object.values(limits.byMode)) {
+    for (const [id, most] of own.maxOf) {
+      const spots = spotNames(state).filter((s) => limits.of(s) === own && lineupOf(state, s).includes(id));
+      const entries = spots.reduce((t, s) => t + spotEntries(state, s).length, 0);
+      if (entries > most) out.push({ dk_id: id, name: nameOf(id, ctx), entries, most, spots, ...(own.mode === "Cash" ? { mode: "Cash" } : {}) });
+    }
   }
   return out;
 }
@@ -233,7 +252,7 @@ export function refill(state, spot, ctx, { out, lock, keep = [], mode, settings,
   if (leftUntimed.length) notes.push(`Left out of the fill, tip time unreadable: ${leftUntimed.map((id) => nameOf(id, ctx)).join(", ")}.`);
   const over = [...overLimit].filter((id) => fill.lineup.includes(id));
   if (fill.note) notes.push(fill.note); // optimize()'s own sentence: a man Out held anyway, a stopped search
-  notes.push(...maxNotes([...overLimit].filter((id) => !stays.has(id) && !notAddable.has(id) && !fill.lineup.includes(id) && ctx.byId.has(id) && !isBoardOut(ctx.byId.get(id))), limit, ctx));
+  notes.push(...maxNotes([...overLimit].filter((id) => !stays.has(id) && !notAddable.has(id) && !fill.lineup.includes(id) && ctx.byId.has(id) && !isBoardOut(ctx.byId.get(id))), limit?.of(spot), ctx));
   if (over.length) notes.push(`Held in this spot past his Max %: ${over.map((id) => nameOf(id, ctx)).join(", ")}.`);
   if (scoreless.length) notes.push(`No projection for ${scoreless.map((id) => nameOf(id, ctx, entries)).join(", ")}: he counts for salary, team and game, is left out of the score, and the spot's total is missing.`);
   const said = fill.duplicate ? [fill.duplicate.altered ? `Duplicate; altered: the best fill matched ${fill.duplicate.matchedSpot}, so this is the next-best legal lineup.` : `Duplicate kept: this matches ${fill.duplicate.matchedSpot}. ${fill.duplicate.reason}`] : [];
@@ -245,7 +264,7 @@ export function refill(state, spot, ctx, { out, lock, keep = [], mode, settings,
 export function noteOverMax(state, outcomes, over) {
   let s = state;
   for (const o of over) {
-    const text = `${o.name} is in ${o.entries} entries, past his Max of ${o.most}.`;
+    const text = `${o.name} is in ${o.entries} ${entriesWord(o)}, past his Max of ${o.most}.`;
     for (const out of outcomes) {
       if (!o.spots.includes(out.spot)) continue;
       out.notes = [...out.notes, text];
@@ -298,8 +317,7 @@ function removeAction(state, { man: x, backup: y = null, scope, slate, nowMs, mo
   if (error) return refused(state, error);
   const sc = readScope(state, scope, x);
   if (sc.error) return refused(state, sc.error);
-  const isGpp = (spot) => spotModeOf(state, spot, mode) === "GPP";
-  const limits = readLimits(state, exposure, ctx, isGpp);
+  const limits = readLimits(state, exposure, ctx, (spot) => spotModeOf(state, spot, mode));
   if (limits.error) return refused(state, limits.error);
   const gm = readGames(excludedGames, ctx);
   if (gm.error) return refused(state, gm.error);
@@ -311,12 +329,12 @@ function removeAction(state, { man: x, backup: y = null, scope, slate, nowMs, mo
   const outcomes = [], taken = new Map(); // spots go in map order, so the same action repeats exactly
   for (const [k, spot] of sc.names.entries()) {
     const pending = sc.names.slice(k + 1).filter((later) => !removeRefusal(s, later, ctx, backup)); // a spot that will not re-fill keeps its lineup, and counts whole
-    const r = removeRefusal(s, spot, ctx, backup) ?? refill(s, spot, ctx, { out: new Set([...unusableIn(s, spot), ...excludedFor(excluded, spotModeOf(s, spot, mode)), x]), lock: y == null ? [] : [y], keep: kept.of(spot), mode, settings, settingsByMode, extra, limit: limits, overLimit: isGpp(spot) ? atLimit(limits.maxOf, s, spot, pending, ctx, isGpp) : new Set(), taken, games: gm.games });
+    const r = removeRefusal(s, spot, ctx, backup) ?? refill(s, spot, ctx, { out: new Set([...unusableIn(s, spot), ...excludedFor(excluded, spotModeOf(s, spot, mode)), x]), lock: y == null ? [] : [y], keep: kept.of(spot), mode, settings, settingsByMode, extra, limit: limits, overLimit: atLimit(limits, s, spot, pending, ctx), taken, games: gm.games });
     outcomes.push(r.outcome);
     if (r.state) s = r.state;
     if (r.outcome.status === "changed") s = { ...s, unusable: { ...s.unusable, [spot]: [...new Set([...unusableIn(s, spot), x])] } }; // only the spots this action changed
   }
-  const over = overMax(limits.maxOf, s, ctx, isGpp);
+  const over = overMax(limits, s, ctx);
   return { state: noteOverMax(s, outcomes, over), outcomes, overMax: over, error: null };
 }
 
@@ -338,8 +356,8 @@ function removeRefusal(state, spot, ctx, { x, y, yWhy, yAlert }) {
 
 /**
  * a. Remove X and re-optimize. args: { man, scope, slate, nowMs, mode?, settings?, exposure?, excluded? }. mode defaults to the spot row's
- * mode. settings go to optimize() as they are (minSalary, teamMax, maxTotalOwn, lowOwned, maxSteps). exposure is { dk_id: { max } } in percent
- * of the assigned entries, default none; a man past his Max when it is done is in the result's overMax and noted on his spots. excluded is
+ * mode. settings go to optimize() as they are (minSalary, teamMax, maxTotalOwn, lowOwned, maxSteps). exposure is { Cash, GPP }, each { dk_id: { max } } in
+ * percent of that mode's assigned entries (one flat set is GPP's), default none; a man past his Max when it is done is in the result's overMax and noted on his spots. excluded is
  * the men already excluded on the board. X stays unusable for later re-fills of each spot this changed, and only those: a removal never
  * carries to a spot outside the scope, and { type: "holding" } is the explicit choice of every spot holding him. An empty scope is refused.
  */

@@ -424,7 +424,7 @@ export function settingsHtml(P, teams, games = [], { count = true } = {}) {
 
 /**
  * What a Late swap screen re-optimize sends of the board's own state, read from the same browser storage the optimizer panel uses: each mode's
- * typed settings with its own team and game limits ({ Cash, GPP }), and GPP's own Min % and Max % (applied server-side to GPP spots only).
+ * typed settings with its own team and game limits ({ Cash, GPP }), and each mode's own Min % and Max % ({ Cash, GPP }, applied server-side to that mode's spots).
  * A field that cannot be read is left out and named in settingsBad ({ Cash: [names], GPP: [names] }) so the server can say so. { settings, settingsBad, exposure } (exposure null with none).
  */
 export function refillState(tryStore, slate) {
@@ -442,7 +442,12 @@ export function refillState(tryStore, slate) {
     ];
     settings[mode] = s;
   }
-  const lim = readLimits(tryStore, slate, "GPP"); // GPP's own set (row-limits.js, per mode since 11-20): the Entries screen's Max % binds GPP spots only
-  if (lim.unreadable) settingsBad.GPP.push("Max %"); // a Max % binds GPP spots only
-  return { settings, settingsBad, exposure: sentLimits(lim.limits, { has: () => true }) };
+  // Each mode's own set (row-limits.js, per mode since 11-20): Cash spots obey Cash's and GPP spots GPP's, as in the main build (landmine 8, 12-15).
+  const exposure = {};
+  for (const mode of LEGACY_OV_MODES) {
+    const lim = readLimits(tryStore, slate, mode);
+    if (lim.unreadable) settingsBad[mode].push("Max %");
+    exposure[mode] = sentLimits(lim.limits, { has: () => true });
+  }
+  return { settings, settingsBad, exposure: exposure.Cash || exposure.GPP ? exposure : null };
 }

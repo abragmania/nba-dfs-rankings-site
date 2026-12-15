@@ -10,6 +10,7 @@ import { lateSwapOrder } from "./panel.js";
 import { builtFigures } from "./lineups-list.js";
 import { modeLabel } from "./lineups-tab-view.js";
 import { latePinsOf } from "./recent-builds.js";
+import { totals } from "./card-row.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -91,16 +92,20 @@ export function drawBuild({ S, panel, livePicks, colourOf, when }, drawn, open) 
   // Every mode's build, Cash, GPP and Late, as the Lineups tab lists them (walkthrough 12-14, item 4); a Late run is named Late with the board mode it ran in.
   // The open mode's board locks mark only that mode's own builds: another mode's picks are its own, and a Late run is sent none (build-route.js).
   const noLocks = new Set();
-  const lineups = panel.built().map((e) => ({
-    n: e.n,
-    bid: e.bid,
-    total: e.total,
-    mode: e.b?.mode === "Late" ? `Late (${e.mode})` : modeLabel(e),
-    men: men(e),
-    notKept: notKeptOf(e),
-    builtAt: e.builtAt, // the card's "built 6:52 PM" (Adam 8:02 PM 12-02)
-    locked: e.b?.mode !== "Late" && e.mode === panel.mode?.() ? locked : noLocks,
-  }));
+  const lineups = panel.built().map((e) => {
+    const seated = men(e);
+    return {
+      n: e.n,
+      bid: e.bid,
+      total: e.total,
+      mode: e.b?.mode === "Late" ? `Late (${e.mode})` : modeLabel(e),
+      men: seated,
+      notKept: notKeptOf(e),
+      builtAt: e.builtAt, // the card's "built 6:52 PM" (Adam 8:02 PM 12-02)
+      locked: e.b?.mode !== "Late" && e.mode === panel.mode?.() ? locked : noLocks,
+      ...(panel.stateOf?.(e, totals(seated.map((p) => (p?.stale ? null : p))).projection) ?? {}), // old, changed, now (build-stamps.js)
+    };
+  });
   const hand = [...(panel.inLineup() ?? [])].filter((id) => !locked.has(id)).length;
   const html =
     pickRowsHtml(picks, byId, open) + handNoteHtml(hand) + builtHtml(lineups, { colourOf, locked, when, live: byId });

@@ -9,10 +9,13 @@ import { swapContext, swapContextFor, swapOptions, swapIds, startedByTip, useWai
 import { cardSeat, compactRow, fromRecord, mergeBuilds, latePinsOf, pinAll } from "./recent-builds.js";
 import { byIdInMode } from "./mode-rows.js";
 import { outTimesOf } from "./out-flags.js";
+import { oldCount, oldRefusal } from "./build-stamps.js";
 import { updateBuild } from "./lineups-send.js";
 export {
   keepBuild,
   updateBuild,
+  markOld,
+  readMarks,
   dropBuild,
   readSpotsFor,
   retrySpots,
@@ -38,7 +41,7 @@ export function renderTab(X, c, own) {
         seat,
         swapCtx: swapContext(c, own.lateSwapSeat),
         swapCtxOf: (m) => swapContextFor(c, own.lateSwapSeat, m),
-        notes: own.notesHtml(X.P, c),
+        notes: own.notesHtml(X.P, c, { tab: true }),
       });
       sizeBoxes(el);
     }),
@@ -288,8 +291,15 @@ export const labelOf = (X, e) =>
     ? savedLabel(e.l, X.P.svNames, X.P.saved)
     : `${e?.mode} build of ${builtAtText(e?.builtAt)}, Lineup ${e?.n}`;
 
-export function download(X, entries, own) {
+export function download(X, given, own) {
   const c = X.ctx();
+  // Lineups a later build of their mode failed to replace are in no file until one works (Adam 12-15, landmine 1): they are left out and
+  // counted, and the rest are written; only a file of nothing else is refused (money review 12-15).
+  const isOld = (e) => e.kind === "build" && Boolean(buildOf(X.P, e.bid)?.failed),
+    old = given.filter(isOld),
+    entries = given.filter((e) => !isOld(e));
+  if (old.length && !entries.length)
+    return X.toast(oldRefusal(buildOf(X.P, old[0].bid), `DK file not written. ${old[0].mode} build of ${builtAtText(old[0].builtAt)}:`), "err");
   // A man a new pull took off the slate, or newly Out, or already Out when the lineup was built, is named before anything else is
   // checked: a built lineup by its frozen men against the board now (lineupRefusals) and the board's own Out status, a saved one by
   // the board now (savedRefusal). The file is named from what it holds, never from the panel's mode.
@@ -334,6 +344,8 @@ export function download(X, entries, own) {
       "err",
     );
   own.saveFile(out.text, `${c.name}-${part}-${entries.length}lineups.csv`);
+  if (old.length)
+    X.toast(`${entries.length} ${entries.length === 1 ? "lineup" : "lineups"} written; ${oldCount(old)} left out, from before your last change.`, "err");
 }
 
 /** A swap's Use: the options are worked out again now (a game may have tipped since the tab drew), then the man goes in. A

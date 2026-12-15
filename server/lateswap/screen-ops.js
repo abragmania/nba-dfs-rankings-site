@@ -5,7 +5,7 @@
 // goes ahead only when the request names every man the engine asked about (confirmOut with confirmMen), so a stale click never confirms
 // a different lineup.
 import { startState, reuploadEntries, moveEntries, settleRows, dropRows, spotNames, lineupOf, sameLineup, restoreUsable, confirmOutMan, unusableIn } from "./maps.js";
-import { removeAndReoptimize, removeAndLockBackup, handSwap, resetSpots, assignLineup } from "./actions.js";
+import { removeAndReoptimize, removeAndLockBackup, handSwap, resetSpots, assignLineup, exposureByMode } from "./actions.js";
 import { spotOptions, pickOption, reoptimizeSpots } from "./reopt.js";
 import { contextFor, nameOf, outAlert, frozenWhy, spotPins } from "./entry-state.js";
 import { exportChanged, exportAll } from "./export.js";
@@ -278,7 +278,7 @@ const NOT_FOR_REFILL = ["count", "minUnique", "pinned", "exposure", "variancePct
 /**
  * What the board holds that a re-optimize must honour (RULES R4): the excluded men per mode (the saved picks, args.picks), the settings of each mode
  * (body.settings = { Cash: {...}, GPP: {...} }, the optimizer panel's team and game limits, ownership rules, max total ownership) and the
- * Max % across the set (body.exposure). Returns the engine's { excluded: { Cash, GPP } (each spot reads its mode's), settingsByMode, exposure, notes }; whatever it cannot apply or was not
+ * Max % across the set, each mode's own (body.exposure = { Cash, GPP }; one flat set is GPP's). Returns the engine's { excluded: { Cash, GPP } (each spot reads its mode's), settingsByMode, exposure, notes }; whatever it cannot apply or was not
  * given is named in notes, which the engine puts on every spot it re-fills. A Min % does not apply across a set of entries (actions.js refuses it), so it is dropped and named.
  */
 function boardState(body, picks, state, slate, nowMs, gamesOff = [], lateNo = null, keptMen = {}) {
@@ -319,15 +319,16 @@ function boardState(body, picks, state, slate, nowMs, gamesOff = [], lateNo = nu
       settingsByMode[m] = kept;
     }
   }
-  let exposure = null;
-  if (body.exposure != null && typeof body.exposure === "object" && !Array.isArray(body.exposure)) {
-    exposure = {};
-    for (const [id, l] of Object.entries(body.exposure)) {
-      if (ctx && !ctx.man(id)) { notes.push(`Max % on ${id} was not applied: he is not on this slate.`); continue; }
-      if (l?.min != null) notes.push(`${ctx ? nameOf(id, ctx) : id}'s Min % of ${l.min} was not applied: a Min % does not apply across a set of entries.`);
-      if (l?.max != null) exposure[id] = { max: l.max };
+  // Each mode's own Max % binds its own spots (Cash obeys its own, question Q9; landmine 8, 12-15).
+  const sent = exposureByMode(body.exposure), exposure = {};
+  for (const m of MODES) {
+    const set = {}, its = m === "Cash" ? "Cash " : "";
+    for (const [id, l] of sent[m] != null && typeof sent[m] === "object" && !Array.isArray(sent[m]) ? Object.entries(sent[m]) : []) {
+      if (ctx && !ctx.man(id)) { notes.push(`${its}Max % on ${id} was not applied: he is not on this slate.`); continue; }
+      if (l?.min != null) notes.push(`${ctx ? nameOf(id, ctx) : id}'s ${its}Min % of ${l.min} was not applied: a Min % does not apply across a set of entries.`);
+      if (l?.max != null) set[id] = { max: l.max };
     }
-    if (!Object.keys(exposure).length) exposure = null;
+    exposure[m] = Object.keys(set).length ? set : null;
   }
   // The games excluded on this screen (saved with its state); one no longer on the slate is named and dropped, never a refusal of the run.
   const offSlate = ctx ? gamesOff.filter((g) => !games.has(g)) : [];

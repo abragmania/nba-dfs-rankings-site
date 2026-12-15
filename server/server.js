@@ -126,7 +126,7 @@ async function handlePicks(req, res, slate) {
   if (!checked.ok) return fail(res, 400, "BAD_PICKS", checked.message);
   // Read only now, after the body has arrived, and written in the same step: only this mode's lists change (store.js savePicks).
   let saved;
-  try { saved = saveOr500(res, () => savePicks(slate, checked.mode, checked.locked, checked.excluded, checked.base)); } catch (e) { // an unreadable mode: the old file copied aside, only that mode emptied (slate/mode-file.js)
+  try { saved = saveOr500(res, () => savePicks(slate, checked.mode, checked.locked, checked.excluded, checked.base, slateData)); } catch (e) { // an unreadable mode: the old file copied aside, only that mode emptied (slate/mode-file.js)
     if (e?.code !== "CHANGED_ELSEWHERE") throw e;
     return fail(res, 409, "PICKS_CHANGED_ELSEWHERE", `Your ${checked.mode} locks and excludes were saved from another page since this one read them, so this change was not saved over them. The saved ones are shown.`); // base (11-13 audit, state 3): nothing written
   }

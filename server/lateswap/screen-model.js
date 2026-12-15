@@ -85,7 +85,7 @@ export function buildModel(state, { slate, nowMs, spotsFile = {}, meta = {} }) {
   const model = {
     ok: true, slate: state.slate, nowMs, refMs: ctx.refMs, clock, games: clock.games, pull: meta.pull ?? null, boardStamp: meta.boardStamp ?? null,
     spots, entries: rows, removals, gone: state.gone, file: { ...meta, skipped: state.file.skipped, oddIds: state.file.oddIds },
-    exports: { changed: exportSummary(exp.changed), all: exportSummary(exp.all) },
+    exports: { changed: exportSummary(exp.changed), all: exportSummary(exp.all), tableChecked: ctx.fileTable != null }, // false: the stored file has no DraftKings table, so no row was checked against it (entry-state.js tableProblems)
     pool: ctx.players.map((p) => manView(ctx, p.dk_id)), // the shared rows (GPP's thumbs): names, teams, who started
     // Each mode's own figures (thumbs and stars per mode, Adam 1:24 PM 11-20): every per-spot list and total on the page reads its spot's mode's pool.
     pools: Object.fromEntries(LS_MODES.map((m) => [m, ctx.players.map((p) => manView(ctx, p.dk_id, [], m))])),

@@ -44,6 +44,27 @@ export function cheapestCover(items, need, budget = Infinity) {
   return { picked, weight: usable.filter((i) => picked.includes(i.key)).reduce((t, i) => t + i.weight, 0) };
 }
 
+/**
+ * cheapestCover for a man with a Max % in each mode (Cash obeys its own, landmine 8 12-15): items carry cap 0 or 1, the budget their weight
+ * counts against. The first budget's items are tried at every weight they can bring, the rest covering what is left; the most weight wins,
+ * then the least cost, then fewer items. Returns { picked, weight } as cheapestCover does.
+ */
+export function coverTwoCaps(items, need, budgets) {
+  const side = (k) => items.filter((i) => i.weight > 0 && i.cap === k).map((i) => ({ ...i, capped: true }));
+  const a = side(0), b = side(1), costOf = (keys) => items.filter((i) => keys.includes(i.key)).reduce((t, i) => t + i.cost, 0);
+  let best = { picked: [], weight: 0, reach: 0, cost: 0 };
+  for (let t = 0; t <= Math.max(0, need); t++) {
+    const first = cheapestCover(a, t, budgets[0]);
+    if (first.weight < t) break;
+    const second = cheapestCover(b, need - first.weight, budgets[1]);
+    const picked = [...first.picked, ...second.picked], weight = first.weight + second.weight;
+    const one = { picked, weight, reach: Math.min(need, weight), cost: costOf(picked) };
+    const same = one.reach === best.reach && Math.abs(one.cost - best.cost) <= EPS;
+    if (one.reach > best.reach || (one.reach === best.reach && one.cost < best.cost - EPS) || (same && one.picked.length < best.picked.length)) best = one;
+  }
+  return { picked: items.filter((i) => best.picked.includes(i.key)).map((i) => i.key), weight: best.weight };
+}
+
 /** The entries a Min % asks for: the whole number at or above pct of total. */
 export const minEntries = (pct, total) => Math.ceil((total * pct) / 100 - EPS);
 
@@ -51,8 +72,8 @@ export const minEntries = (pct, total) => Math.ceil((total * pct) / 100 - EPS);
  * Which spots take each man with a Min %, cheapest first. args: { names (spots in order), weight(spot), wants [{ id, pct }] in the order
  * asked, total (entries in scope), sure(id, spot) (he stays there anyway: frozen or kept), whyNot(id, spot) (a phrase, or null when he can
  * be added there), best(spot, lock) ({ ids, score } or { why }: the best fill of that spot with the men in lock held), maxFor(id) (null, or
- * { most, counts(spot) }: his Max % in entries still free for the spots in scope, and whether a spot counts against it), outOfTime() }. A
- * man's cost in a spot is the projection lost by holding him there, times its entries. Each man is planned around the men placed before
+ * { most, allowed, counts(spot) }, or a list of them, one a mode, Cash first: his Max % in entries still free for the spots in scope, in
+ * all, and whether a spot counts against it), outOfTime() }. A man's cost in a spot is the projection lost by holding him there, times its entries. Each man is planned around the men placed before
  * him. Only the first PLAN_MAX_SPOTS spots are weighed, and none once outOfTime() says so; the rest are listed as unplanned. Returns
  * { forced: Map spot -> [id], plans: [{ id, target, sure, planned, skipped: Map phrase -> [spot], heldToMax, unplanned: [spot] }] }.
  */
@@ -61,7 +82,7 @@ export function planMinimum({ names, weight, wants, total, sure, whyNot, best, m
   for (const { id, pct } of wants) {
     const target = minEntries(pct, total), skipped = new Map(), items = [], unplanned = [];
     const skip = (why, spot) => skipped.set(why, [...(skipped.get(why) ?? []), spot]);
-    const fixed = names.filter((s) => sure(id, s)), max = maxFor(id);
+    const fixed = names.filter((s) => sure(id, s)), caps = [maxFor(id) ?? []].flat();
     for (const [k, spot] of names.entries()) {
       if (fixed.includes(spot) || weight(spot) === 0) continue;
       if (k >= PLAN_MAX_SPOTS || outOfTime()) { unplanned.push(spot); continue; }
@@ -71,14 +92,15 @@ export function planMinimum({ names, weight, wants, total, sure, whyNot, best, m
       if (!base.ids) { skip(`no legal fill: ${base.why}`, spot); continue; }
       const withHim = base.ids.includes(id) ? base : best(spot, [...forced.get(spot), id]);
       if (!withHim.ids) { skip("he does not fit around the men already fixed there (salary or slots)", spot); continue; }
-      items.push({ key: spot, weight: weight(spot), cost: Math.max(0, base.score - withHim.score) * weight(spot), capped: Boolean(max?.counts(spot)) });
+      const cap = caps.findIndex((m) => m.counts(spot));
+      items.push({ key: spot, weight: weight(spot), cost: Math.max(0, base.score - withHim.score) * weight(spot), capped: cap >= 0, cap });
     }
     const have = fixed.reduce((t, s) => t + weight(s), 0);
-    const budget = max ? Math.max(0, max.most - fixed.filter((s) => max.counts(s)).reduce((t, s) => t + weight(s), 0)) : Infinity;
-    const pick = cheapestCover(items, target - have, budget);
+    const budgets = caps.map((m) => Math.max(0, m.most - fixed.filter((s) => m.counts(s)).reduce((t, s) => t + weight(s), 0)));
+    const pick = caps.length > 1 ? coverTwoCaps(items, target - have, budgets) : cheapestCover(items, target - have, budgets[0] ?? Infinity);
     const free = cheapestCover(items, target - have);
     for (const spot of pick.picked) forced.get(spot).push(id);
-    plans.push({ id, target, sure: have, planned: have + pick.weight, skipped, heldToMax: max && pick.weight < free.weight ? max.allowed : null, unplanned });
+    plans.push({ id, target, sure: have, planned: have + pick.weight, skipped, heldToMax: caps.length && pick.weight < free.weight ? (caps.length > 1 ? caps.map((m, i) => (i ? `${m.allowed} GPP` : m.allowed)).join(" and ") : caps[0].allowed) : null, unplanned });
   }
   return { forced, plans };
 }

@@ -2,7 +2,7 @@
 // one of them, which replaces that lineup in every spot holding it; and re-optimizing chosen spots with no removal needed, with a Min % for
 // men who must now be in many entries. Pure: no DOM, no fs; the only clock is the Min % planning's time guard, passed in (clock).
 import { SLOTS } from "../../slots.js";
-import { lineupOf, spotEntries, spotNames, sameLineup, unusableIn, modeFromName } from "./maps.js";
+import { lineupOf, spotEntries, spotNames, sameLineup, unusableIn } from "./maps.js";
 import { contextFor, nameOf, spotBlocks, movesBetween, frozenWhy, frozenProblems, lineupProblems, holdsMen, notAddableWhy, outAlert, spotPins, isBoardOut } from "./entry-state.js";
 import { refused, keptFill, runFill, menKey, readGames, readKeep, assignLineup, readScope, readLimits, atLimit, overMax, noteOverMax, maxNotes, refill, flagged, moved, confirmFirst, holds, fillScore } from "./actions.js";
 import { planMinimum, PLAN_MAX_MS, minEntries } from "./min-pct.js";
@@ -27,22 +27,22 @@ export function sharingSpots(state, spot) {
   return spotNames(state).filter((s) => s !== spot && spotModeOf(state, s) === mode && sameLineup(lineupOf(state, s), mine));
 }
 
-/** A spot's mode test for the Max % (a GPP rule): the run's mode, else the spot row's, else its name's. */
-const gppTest = (state, mode) => (spot) => (mode ?? (Object.hasOwn(state.spots, spot) ? state.spots[spot].mode : modeFromName(spot))) === "GPP";
+/** A spot's mode for the Max % (each mode obeys its own): the run's mode, else the spot row's, else its name's. */
+const modeTest = (state, mode) => (spot) => spotModeOf(state, spot, mode);
 
 /** The Max % across the set for a pick of this spot's lineup (review F3 11-19): { limits, overLimit } or { error }. overLimit: the men a
  *  pick would carry past their Max, counting every spot taking the pick (this one and those sharing its lineup) as one (actions.js atLimit). */
-function pickLimits(state, spot, targets, ctx, exposure, isGpp) {
-  const limits = readLimits(state, exposure, ctx, isGpp);
+function pickLimits(state, spot, targets, ctx, exposure, modeOf) {
+  const limits = readLimits(state, exposure, ctx, modeOf);
   if (limits.error) return { error: limits.error };
-  return { limits, overLimit: isGpp(spot) ? atLimit(limits.maxOf, state, spot, [], ctx, isGpp, null, targets.filter((t) => t !== spot)) : new Set() };
+  return { limits, overLimit: atLimit(limits, state, spot, [], ctx, null, targets.filter((t) => t !== spot)) };
 }
 
 /**
  * Options for one spot's lineup: the best `count` (1 to 10, default 5) distinct fills, frozen men kept in their exact slots and every open
  * slot re-filled on the newest projections, any slot a man's positions allow. args: { spot, count?, remove?, excluded?, excludedGames?, mode?,
  * settings?, settingsByMode?, exposure?, slate, nowMs }. remove: men to leave out (a frozen one stays, and the notes say so). exposure: the
- * Max % across the set ({ dk_id: { max } }); a man the pick would carry past it is left out of every option and named. Nothing is saved.
+ * Max % across the set, each mode's own (actions.js exposureByMode); a man the pick would carry past it is left out of every option and named. Nothing is saved.
  * Returns { spot, current: { lineup, proj, salary, own }, options: [{ lineup, proj, salary, own, proven, moves, current, sameSlots }],
  * sharedWith, notes, error }; current is true when an option holds the same men as the lineup now.
  */
@@ -62,13 +62,13 @@ export function spotOptions(state, args) {
   if (gap) return fail(gap);
   const kept = readKeep(keep == null ? null : { [spot]: keep }, [spot], remove, ctx);
   if (kept.error) return fail(kept.error);
-  const lim = pickLimits(state, spot, [spot, ...sharingSpots(state, spot)], ctx, exposure, gppTest(state, mode));
+  const lim = pickLimits(state, spot, [spot, ...sharingSpots(state, spot)], ctx, exposure, modeTest(state, mode));
   if (lim.error) return fail(lim.error);
   const before = lineupOf(state, spot), entries = spotEntries(state, spot);
   const run = (a) => runFill({ ...a, settings: { ...a.settings, count } });
   const f = keptFill(state, spot, ctx, { out: new Set([...unusableIn(state, spot), ...excludedFor(excluded, spotModeOf(state, spot, mode)), ...remove]), keep: kept.of(spot), mode, settings, settingsByMode, games: gm.games, overLimit: lim.overLimit }, run, (x) => x.lineups?.[0]?.ids ?? null);
   const r = f.fill, notes = [...gm.notes, ...kept.notes, ...f.keptNotes];
-  notes.push(...maxNotes([...lim.overLimit].filter((id) => !f.stays.has(id) && !f.notAddable.has(id) && ctx.byId.has(id) && !isBoardOut(ctx.byId.get(id))), lim.limits, ctx));
+  notes.push(...maxNotes([...lim.overLimit].filter((id) => !f.stays.has(id) && !f.notAddable.has(id) && ctx.byId.has(id) && !isBoardOut(ctx.byId.get(id))), lim.limits.of(spot), ctx));
   const stuck = remove.filter((id) => frozenWhy(id, ctx) && before.includes(id));
   if (stuck.length) notes.push(`${stuck.map((id) => `${nameOf(id, ctx, entries)} stays in ${spot}: ${frozenWhy(id, ctx)}.`).join(" ")}`);
   if (!r.lineups) return { ...fail(`No legal lineup for ${spot}: ${r.why}`), notes };
@@ -106,8 +106,8 @@ export function pickOption(state, args) {
   if (!isIds(remove) || !excludedOk(excluded) || !isIds(noIds) || !isIds(takeOut)) return refused(state, "Men to remove or exclude must be lists of DraftKings ids.");
   const gm = readGames(excludedGames, ctx);
   if (gm.error) return refused(state, gm.error);
-  const targets = [spot, ...sharingSpots(state, spot)], isGpp = gppTest(state, mode);
-  const limits = readLimits(state, exposure, ctx, isGpp);
+  const targets = [spot, ...sharingSpots(state, spot)];
+  const limits = readLimits(state, exposure, ctx, modeTest(state, mode));
   if (limits.error) return refused(state, limits.error);
   const kept = readKeep(keep, targets, [], ctx);
   if (kept.error) return refused(state, kept.error);
@@ -131,7 +131,7 @@ export function pickOption(state, args) {
     if (gone.length) s = { ...s, unusable: { ...s.unusable, [t]: [...new Set([...unusableIn(s, t), ...gone])] } };
     outcomes.push(o);
   }
-  const over = overMax(limits.maxOf, s, ctx, isGpp);
+  const over = overMax(limits, s, ctx);
   return { state: noteOverMax(s, outcomes, over), outcomes, overMax: over, error: null };
 }
 
@@ -219,7 +219,7 @@ export function reoptimizeSpots(state, args) {
   const spotMode = (spot) => spotModeOf(state, spot, mode);
   const isGpp = (spot) => spotMode(spot) === "GPP";
   const exOf = (spot) => excludedFor(excluded, spotMode(spot)); // his excludes of this spot's mode only (board-excludes.js, Adam 11-20)
-  const limits = readLimits(state, exposure, ctx, isGpp);
+  const limits = readLimits(state, exposure, ctx, spotMode);
   if (limits.error) return no(limits.error);
   const gm = readGames(excludedGames, ctx);
   if (gm.error) return no(gm.error);
@@ -233,7 +233,8 @@ export function reoptimizeSpots(state, args) {
   for (const w of min.wants.filter((x) => noHeld.includes(x.id))) {
     const outside = spotNames(state).filter((s) => !names.includes(s) && isGpp(s) && lineupOf(state, s).includes(w.id)).reduce((t, s) => t + spotEntries(state, s).length, 0);
     const cap = minEntries(w.pct, inScope) + outside;
-    if (!limits.maxOf.has(w.id) || limits.maxOf.get(w.id) > cap) { limits.maxOf.set(w.id, cap); limits.pct.set(w.id, w.pct); }
+    const gpp = limits.byMode.GPP;
+    if (!gpp.maxOf.has(w.id) || gpp.maxOf.get(w.id) > cap) { gpp.maxOf.set(w.id, cap); gpp.pct.set(w.id, w.pct); }
   }
   const ask = confirmOut ? null : outAlert(min.wants.map((w) => w.id), ctx);
   if (ask) return { state, outcomes: names.map((spot) => confirmFirst(state, spot, ask)), overMax: [], minResults: [], error: null };
@@ -242,7 +243,7 @@ export function reoptimizeSpots(state, args) {
   const outOf = (spot) => new Set([...unusableIn(state, spot), ...exOf(spot), ...remove, ...noHeld]);
   const fillOpts = (spot) => ({ out: outOf(spot), keep: kept.of(spot), mode, settings, settingsByMode, games: gm.games });
   const t0 = clock();
-  const plan = planFor(state, ctx, { names, wants: min.wants, kept, gm, fillOpts, exOf, noIds, limits, isGpp, outOfTime: () => clock() - t0 > planMs });
+  const plan = planFor(state, ctx, { names, wants: min.wants, kept, gm, fillOpts, exOf, noIds, limits, outOfTime: () => clock() - t0 > planMs });
   let s = state;
   const outcomes = [], taken = new Map();
   for (const [k, spot] of names.entries()) {
@@ -255,19 +256,19 @@ export function reoptimizeSpots(state, args) {
     const extra = [...boardNotes, ...gm.notes, ...kept.notes, ...stuck.map((id) => `${nameOf(id, ctx, entries)} stays in ${spot}: ${frozenWhy(id, ctx, entries.find((e) => e.uploaded.includes(id)))}.`)];
     if (onlyHolding && !holdsOne) extra.push(...forcedHere.map((id) => `Changed to reach ${nameOf(id, ctx)}'s at-least ${min.wants.find((w) => w.id === id).pct}%.`));
     const pending = names.slice(k + 1).filter((later) => !spotBlocks(s, later, ctx).length);
-    const r = refill(s, spot, ctx, { ...fillOpts(spot), out: new Set([...unusableIn(s, spot), ...exOf(spot), ...remove, ...noHeld]), lock: plan.forced.get(spot) ?? [], limit: limits, overLimit: isGpp(spot) ? atLimit(limits.maxOf, s, spot, pending, ctx, isGpp, plan.forced) : new Set(), taken, extra });
+    const r = refill(s, spot, ctx, { ...fillOpts(spot), out: new Set([...unusableIn(s, spot), ...exOf(spot), ...remove, ...noHeld]), lock: plan.forced.get(spot) ?? [], limit: limits, overLimit: atLimit(limits, s, spot, pending, ctx, plan.forced), taken, extra });
     outcomes.push(r.outcome);
     if (r.state) s = r.state;
     const gone = r.outcome.status === "changed" ? remove.filter((id) => before.includes(id) && !lineupOf(s, spot).includes(id)) : [];
     if (gone.length) s = { ...s, unusable: { ...s.unusable, [spot]: [...new Set([...unusableIn(s, spot), ...gone])] } }; // only the spots this run changed
   }
-  const over = overMax(limits.maxOf, s, ctx, isGpp);
+  const over = overMax(limits, s, ctx);
   return { state: noteOverMax(s, outcomes, over), outcomes, overMax: over, minResults: minLines(s, plan, names, ctx, outcomes), error: null };
 }
 
 /** The Min % plan for a run (min-pct.js), with this engine's searches and reasons. A spot's best fill is searched once per set of men held.
- *  A man with a Max % is planned within it, in entries: what his Max allows less the GPP entries outside the scope holding him now. */
-function planFor(state, ctx, { names, wants, kept, gm, fillOpts, exOf, noIds = [], limits, isGpp, outOfTime }) {
+ *  A man with a Max % is planned within it, in entries, each mode's own: what it allows less that mode's entries outside the scope holding him now. */
+function planFor(state, ctx, { names, wants, kept, gm, fillOpts, exOf, noIds = [], limits, outOfTime }) {
   if (!wants.length) return { forced: new Map(), plans: [] };
   const seen = new Map();
   const modeOf = (spot) => spotModeOf(state, spot, fillOpts(spot).mode ?? null);
@@ -295,10 +296,11 @@ function planFor(state, ctx, { names, wants, kept, gm, fillOpts, exOf, noIds = [
   // A kept man counts where he will surely stay: frozen there by an entry, or kept with his game not started (a started one is not held, keptFill).
   const sure = (id, spot) => id in spotPins(state, spot, ctx) || (kept.of(spot).includes(id) && !ctx.started.has(id) && !ctx.untimed.has(id));
   const weight = (s) => spotEntries(state, s).length;
-  const maxFor = (id) => {
-    if (!limits.maxOf.has(id)) return null;
-    const outside = spotNames(state).filter((s) => !names.includes(s) && isGpp(s) && lineupOf(state, s).includes(id)).reduce((t, s) => t + weight(s), 0);
-    return { most: limits.maxOf.get(id) - outside, allowed: limits.maxOf.get(id), counts: isGpp };
-  };
+  const maxFor = (id) =>
+    Object.values(limits.byMode).filter((own) => own.maxOf.has(id)).map((own) => {
+      const counts = (s) => limits.of(s) === own, most = own.maxOf.get(id);
+      const outside = spotNames(state).filter((s) => !names.includes(s) && counts(s) && lineupOf(state, s).includes(id)).reduce((t, s) => t + weight(s), 0);
+      return { most: most - outside, allowed: own.mode === "Cash" ? `${most} Cash` : most, counts };
+    });
   return planMinimum({ names, weight, wants, total: names.reduce((t, s) => t + weight(s), 0), sure, whyNot, best, maxFor, outOfTime });
 }

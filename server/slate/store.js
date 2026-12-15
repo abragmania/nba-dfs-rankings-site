@@ -53,7 +53,7 @@ export const asBuilt = (raw) => joinRowMen(statusFree(raw), { offList: outNames(
 
 // ---------- picks: cache/picks/<slate>.json, kept per mode (Adam 11-14; his yes 5:14 PM ET 11-19 and "yes go" 12:42 PM ET 11-20: Cash and
 // GPP keep fully separate locks and excludes, so a lock or an exclude made in one never touches the other) ----------
-//   { slate, Cash: { locked, excluded, saved_at, carried?, replaced? }, GPP: { ... } }   (read and written by mode-file.js)
+//   { slate, Cash: { locked, excluded, names?, saved_at, carried?, replaced? }, GPP: { ... } }   (read and written by mode-file.js)
 // A file in the shape from before the split ({ slate, locked, excluded, saved_at }) is read as the same lists for BOTH modes, each marked
 // carried, so nothing he set before disappears. A mode's first save writes the split shape with its own lists; the other mode keeps the
 // carried copy, still marked, until its own first save. The answer counts what is carried (G62); the page names it at its foot (G64).
@@ -69,7 +69,8 @@ function parsePicksMode(one) {
     if (!Array.isArray(v) || v.some((id) => typeof id !== "string")) throw new Error(`"${k}" is not a list of player ids`);
     return v;
   };
-  return { locked: list("locked"), excluded: list("excluded") };
+  const names = one?.names && typeof one.names === "object" && !Array.isArray(one.names) ? one.names : null; // { dk_id: name }, kept since 12-15 so a man who leaves the slate can still be named
+  return { locked: list("locked"), excluded: list("excluded"), ...(names ? { names } : {}) };
 }
 const readPicksFile = (slate) => readModeFile(picksFile(slate), picksRel(slate), parsePicksMode);
 
@@ -107,12 +108,15 @@ export function readPicks(slate, slateData) {
 }
 
 /** One mode's saved picks, as readPicks gives them: { slate, mode, locked, excluded, dropped, saved_at, carried, replaced, unreadable }.
- *  A mode other than Cash or GPP, or one that cannot be read, throws: who is locked or excluded is then unknown (a build refuses). */
+ *  A mode other than Cash or GPP, or one that cannot be read, throws: who is locked or excluded is then unknown (a build refuses).
+ *  dropped_locked and dropped_excluded tell `dropped` apart and names gives the saved names, so a build can say which it left out (12-15). */
 export function modePicks(slate, slateData, mode) {
   if (!PICK_MODES.includes(mode)) throw new Error(`Picks are kept for Cash and GPP only, not ${String(mode).slice(0, 20)}.`);
   const one = readPicks(slate, slateData)[mode];
   if (one.unreadable) throw new Error(one.unreadable);
-  return { slate, mode, ...one };
+  const stored = readPicksFile(slate)?.[mode]?.fields;
+  const gone = (list) => (list ?? []).filter((id) => one.dropped.includes(id));
+  return { slate, mode, ...one, dropped_locked: gone(stored?.locked), dropped_excluded: gone(stored?.excluded), names: stored?.names ?? {} };
 }
 
 /**
@@ -149,9 +153,12 @@ export function checkPicks(body, slateData) {
  * wins"). A file in the old shared shape is split here: the other mode keeps the carried copy. A file holding an unreadable mode is copied
  * aside first and only that mode is emptied, marked replaced (mode-file.js saveModeFile). Returns { replaced: null | { copy, emptied, why } }.
  */
-export function savePicks(slate, mode, locked, excluded, base = undefined) { // base: the mode's saved_at as the page last saw it (mode-file.js saveModeFile; 11-13 audit, state 3)
+export function savePicks(slate, mode, locked, excluded, base = undefined, slateData = null) { // base: the mode's saved_at as the page last saw it (mode-file.js saveModeFile; 11-13 audit, state 3); slateData: the men's names are kept with the lists
   if (!PICK_MODES.includes(mode)) throw new Error(`Picks are kept for Cash and GPP only, not ${String(mode).slice(0, 20)}.`);
-  return { replaced: saveModeFile({ file: picksFile(slate), rel: picksRel(slate), slate, mode, fields: { locked, excluded }, parse: parsePicksMode, empty: () => ({ locked: [], excluded: [] }), base }) };
+  const ids = new Set([...locked, ...excluded]);
+  const names = Object.fromEntries((slateData?.players ?? []).filter((p) => ids.has(String(p.dk_id)) && p.name).map((p) => [String(p.dk_id), p.name]));
+  const fields = { locked, excluded, ...(Object.keys(names).length ? { names } : {}) };
+  return { replaced: saveModeFile({ file: picksFile(slate), rel: picksRel(slate), slate, mode, fields, parse: parsePicksMode, empty: () => ({ locked: [], excluded: [] }), base }) };
 }
 
 // ---------- the working lineup: cache/working/<slate>.json, per mode, each { slots: [8 dk_ids or null in SLOTS order], saved_at } ----------

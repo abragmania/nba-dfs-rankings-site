@@ -15,6 +15,7 @@ import { DEFAULT_COUNT, SLOTS } from "../../slots.js";
 import { ONE_GAME_NOTE, MAX_SEED, isSeed } from "./optimize.js";
 import { APP_MAX_STEPS, newJob, runOptimize, keepAnswerOpen, partialResult } from "./build-run.js";
 import { noForBuild } from "./no-list.js";
+import { usedBy, droppedPicksNote } from "./build-used.js";
 import { ownBuildNote } from "../ownership/board-own.js";
 import { noOwnershipKnown } from "../ownership/live.js";
 import { layeredForBuild } from "../slate/whatif-temp.js";
@@ -108,7 +109,9 @@ export async function handleOptimize(req, res, slate, opts) {
   const seed = body.seed ?? (varied ? Math.floor(Math.random() * (MAX_SEED + 1)) : null);
   const args = { players, mode: body.mode, settings, locked, excluded, handPicked: holdPins ? [] : handIdList, seed }, rerun = rerunOf(args, lateSwap);
   info("build rerun record", { slate, ...rerun }); // once per build, so a build is reproducible from the server log until the saved build carries it
-  const noOut = wi.line ? { ...(nb.noOut ?? {}), applied: nb.noOut?.applied ?? null, note: [wi.line, nb.noOut?.note].filter(Boolean).join(" ") } : nb.noOut; // the what-if line rides the build's note, so the build and its saved copy say it
+  const lost = late.plain ? null : droppedPicksNote(picks, { late: lateSwap }); // a saved lock or exclude on a man who has left the slate is named first in the note (landmine 6, 12-15)
+  const noOut = wi.line || lost ? { ...(nb.noOut ?? {}), applied: nb.noOut?.applied ?? null, first: lost, note: [wi.line, nb.noOut?.note].filter(Boolean).join(" ") || null } : nb.noOut; // the what-if line rides the build's note, so the build and its saved copy say it
+  const used = usedBy({ slate, slateData, mode: body.mode, players, picks, lateSwap, plain: late.plain, hand: handIdList.length > 0 && !holdPins, limits: settings.exposure != null, nowMs: opts.now() }); // the times and figures this build read, kept with it (landmines 3 and 4, 12-15)
   const gone = new AbortController();
   res.on("close", () => { if (!res.writableFinished) gone.abort(); });
   const job = newJob(slate);
@@ -121,12 +124,12 @@ export async function handleOptimize(req, res, slate, opts) {
   } catch (e) {
     error("optimizer failed", { slate, message: e.message, finished_lineups: job.lineups.length });
     // Lineups finished before the failure are whole and stay; only when there are none is the build a failure.
-    if (job.lineups.length) return timed(answerBuild(res, slate, { result: partialResult("failed", job, settings.count ?? DEFAULT_COUNT, undefined, args) }, lateOut, noOut, rerun, players.ownModel));
+    if (job.lineups.length) return timed(answerBuild(res, slate, { result: partialResult("failed", job, settings.count ?? DEFAULT_COUNT, undefined, args) }, lateOut, noOut, rerun, players.ownModel, used));
     return timed(answerBuildFail(res, 500, "OPTIMIZER_FAILED", "The optimizer failed on this slate and built nothing. The server log has the details."));
   } finally {
     endKeepalive();
   }
-  return timed(answerBuild(res, slate, out, lateOut, noOut, rerun, players.ownModel));
+  return timed(answerBuild(res, slate, out, lateOut, noOut, rerun, players.ownModel, used));
 }
 
 /** The page's wait before it sent the build (panel.js: its saves and the console's send landing first), in ms as the page measured it, or null when it sent none or not a whole number of ms from 0 to an hour. Pure. */
@@ -176,8 +179,9 @@ export function answerBuildFail(res, status, code, message) {
 /** A build's answer from runOptimize's outcome. `noOut` ({ applied: { ids, names } | null, note }) is the NO list this build left
  *  out: the answer carries it as `no` (each lineup's heading line, stored with the build), and its note joins the build's note. `rerun` (rerunOf) goes on the
  *  answer as it is, so the build can be made again. own (the players' ownModel, board-own.js withMainOwnership; code review 12-02): the answer carries it as own_model { state,
- *  share_state }, and a build made on TwoGun's Own % or on AB-Own% without the share for these figures says so in its note (ownBuildNote). */
-export function answerBuild(res, slate, out, lateOut, noOut = null, rerun = null, own = null) {
+ *  share_state }, and a build made on TwoGun's Own % or on AB-Own% without the share for these figures says so in its note (ownBuildNote).
+ *  noOut.first goes before the search's own note (a lock or exclude it could not use); used (build-used.js usedBy) goes on the answer as it is. */
+export function answerBuild(res, slate, out, lateOut, noOut = null, rerun = null, own = null, used = null) {
   if (out.cancelled) return res.destroy(); // nobody is waiting for this answer
   const err = out.result.error;
   if (err && optimizeErrorKind(err) === "slate") {
@@ -187,12 +191,13 @@ export function answerBuild(res, slate, out, lateOut, noOut = null, rerun = null
   if (err) return answerBuildFail(res, 400, "BAD_SETTINGS", err);
   if (out.result.partial) info("build ended early", { slate, ...out.result.partial });
   // In late swap the one-game case means the started games took the rest out: say so in those words.
-  const result = !noOut?.applied && !noOut?.note ? out.result : { ...out.result, ...(noOut.applied ? { no: noOut.applied } : {}), note: [out.result.note, noOut.note].filter(Boolean).join(" ") || null };
-  const answered = !lateOut ? result : { ...result, note: result.note === ONE_GAME_NOTE ? LATE_ONE_GAME_NOTE : result.note, late_swap: lateOut };
+  const searched = lateOut && out.result.note === ONE_GAME_NOTE ? { ...out.result, note: LATE_ONE_GAME_NOTE } : out.result;
+  const result = !noOut?.applied && !noOut?.note && !noOut?.first ? searched : { ...searched, ...(noOut.applied ? { no: noOut.applied } : {}), note: [noOut.first, searched.note, noOut.note].filter(Boolean).join(" ") || null };
+  const answered = !lateOut ? result : { ...result, late_swap: lateOut };
   // the note only when the search read ownership (a GPP build with a total-ownership cap or ownership rules); a build that never read it is not changed by which ownership it was
   const ownNote = answered.lineups?.length && readsOwnership(rerun?.mode, rerun?.settings) ? ownBuildNote(own) : null;
   const owned = own ? { ...answered, own_model: { state: own.state, share_state: own.share_state }, ...(ownNote ? { note: [answered.note, ownNote].filter(Boolean).join(" ") } : {}) } : answered;
-  const body = rerun ? { ...owned, rerun } : owned;
+  const body = { ...owned, ...(rerun ? { rerun } : {}), ...(used ? { used } : {}) };
   if (res.headersSent) return res.end(JSON.stringify(body)); // a long build's 200 has started (build-run.js)
   return send(res, 200, body);
 }

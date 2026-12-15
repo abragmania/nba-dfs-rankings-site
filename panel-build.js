@@ -2,18 +2,21 @@
 import { lsBuild } from "./lateswap-run.js";
 import { readSettings } from "./settings-panel.js";
 import { retryWork, buildHand, workUnreadableWhy, NOT_LOADED } from "./work-panel.js";
-import { workKey } from "./worklineup.js";
 import { limitsRefusal, sentLimits } from "./row-limits.js";
 import { frozenMen } from "./lineups-list.js";
-import { keepBuild } from "./lineups-panel.js";
+import { keepBuild, markOld } from "./lineups-panel.js";
 import { newBuild } from "./recent-builds.js";
+import { keysOf } from "./build-stamps.js";
 import { watchBuild, endWatch, showWait, waitToBuild } from "./build-progress.js";
-import { picksKeyOf, modeCtx, noKeyOf, postBuild, render, own, liveOf, markBad } from "./panel.js";
+import { postBuild, render, own, liveOf, markBad } from "./panel.js";
+
+const NOT_REACHED = "your change has not reached the board yet.";
 
 /** Waits for the save queues to stop changing (the picks, overrides and NO saves and, on the board, his typed minutes and the console's send:
  *  board.js settled), then for the console's send to carry his change, at most WAIT_CAP_MS (build-progress.js waitToBuild; review 11-21 F3 and
- *  round 2, items 1 and 5). The Build button says it is saving meanwhile. True when the build may go: a save not landed refuses with its name;
- *  his change not on the board asks first, Cancel the default. Never builds without his word on a change that has not landed. */
+ *  round 2, items 1 and 5). The Build button says it is saving meanwhile. { go: true } when the build may go; else { go: false, why }: a save not
+ *  landed refuses with its name; his change not on the board asks first, Cancel the default. why is null when the panel has left this build.
+ *  Never builds without his word on a change that has not landed. */
 async function readyToBuild(X, watch) {
   const c = X.ctx();
   const r = await waitToBuild({
@@ -22,27 +25,32 @@ async function readyToBuild(X, watch) {
     hold: () => X.ctx().sendHold?.() ?? { state: "ok" },
     onWait: (on) => showWait(X, watch, on),
   });
-  if (!r) return true;
-  if (c.name !== X.ctx().name || X.P.build !== watch) return false;
+  if (!r) return { go: true };
+  if (c.name !== X.ctx().name || X.P.build !== watch) return { go: false, why: null };
   if (r.refuse) {
     X.toast(r.refuse, "err");
-    return false;
+    return { go: false, why: r.refuse };
   }
   const yes = await X.confirm(r.words, { ok: "Build without it", cancelFirst: true });
-  if (!yes) X.toast("Nothing was built: your change has not reached the board yet.", "err");
-  return yes === true;
+  if (yes === true) return { go: true };
+  X.toast(`Nothing was built: ${NOT_REACHED}`, "err");
+  return { go: false, why: c.name === X.ctx().name && X.P.build === watch ? NOT_REACHED : null };
 }
 
 export async function build(X) {
   const { P } = X;
   const { settings, bad } = readSettings(P.raw[P.mode], P.mode, liveOf(X));
-  if (Object.keys(bad).some((k) => !P.ls || (!P.ls.plain && k !== "count"))) return markBad(X);
-  if (P.ls && P.lsCountBad) {
-    X.toast(P.lsCountBad, "err");
-    return;
-  } // Late Optimize has its own count (a bad one stops it, review 12-08), and with Settings off reads none of them
   const name = X.ctx().name,
     mode = P.mode;
+  const wrong = Object.keys(bad).find((k) => !P.ls || (!P.ls.plain && k !== "count"));
+  if (wrong) {
+    pageRefused(X, mode, bad[wrong]);
+    return markBad(X);
+  }
+  if (P.ls && P.lsCountBad) {
+    X.toast(P.lsCountBad, "err");
+    return pageRefused(X, mode, P.lsCountBad);
+  } // Late Optimize has its own count (a bad one stops it, review 12-08), and with Settings off reads none of them
   // Before the working lineup is read, a build would leave out hand-picked men it cannot see: it waits (fails closed).
   if (!P.ls && !P.workReady) {
     X.toast(`${NOT_LOADED}; build again once it has.`);
@@ -52,17 +60,15 @@ export async function build(X) {
   // This mode's saved working lineup could not be read: its hand-picked men are unknown, so nothing is built in it until a click saves a new one (review 11-20, money).
   const unread = P.ls ? null : workUnreadableWhy(P, mode);
   if (unread) {
-    X.toast(
-      `The ${mode} working lineup could not be read (${unread}), so nothing was built. Click a row or a slot in it to save a new one, then build.`,
-      "err",
-    );
-    return;
+    const why = `The ${mode} working lineup could not be read (${unread}), so nothing was built. Click a row or a slot in it to save a new one, then build.`;
+    X.toast(why, "err");
+    return pageRefused(X, mode, why);
   }
   // This mode's stored Min % and Max % are there but cannot be read: who is held to what is unknown, so nothing is built in it until a box saves a new set (fails closed). Late Optimize sends them with settings on, so it refuses too; Settings off sends none.
   const limNo = P.ls?.plain ? null : limitsRefusal(P, mode);
   if (limNo) {
     X.toast(limNo, "err");
-    return;
+    return pageRefused(X, mode, limNo);
   }
   P.running = true;
   const watch = watchBuild(X);
@@ -70,22 +76,21 @@ export async function build(X) {
   if (P.ls) return buildLateSwap(X, settings, watch);
   try {
     const waitFrom = performance.now();
-    if (!(await readyToBuild(X, watch))) return;
+    const ready = await readyToBuild(X, watch);
+    if (!ready.go) {
+      if (ready.why) markOld(X, mode, ready.why, own);
+      return;
+    }
     const waitMs = Math.round(performance.now() - waitFrom); // the wait for his saves and the console's send, for the server's build timing line only (build-route.js buildTiming)
     if (name !== X.ctx().name || P.build !== watch) return; // moved slate during the wait: nothing is sent, so no build runs unseen
     // Everything this build sends or is stamped with is the CLICKED mode's (review 11-20, money: Cash and GPP keep separate picks and
     // lineups, Adam 11-14/11-20), never the mode on show after the wait: its locks, its NO list and its working lineup.
-    const c = modeCtx(X.ctx(), mode);
-    const picksAt = picksKeyOf(c),
-      noAt = noKeyOf(c),
-      ovAt = c.ovKey,
-      pullAt = c.pull; // the locks, the NO list and the overrides the server reads for this build, and the pull on the board
+    const keys = keysOf(P, X.ctx(), mode), // the locks, NO list, overrides, limits and working lineup this build is made with, kept with it (build-stamps.js)
+      pullAt = X.ctx().pull; // and the pull on the board
     // The working lineup's hand-picked men are held in every lineup of this build only, and may take any slot their
     // positions allow (work-panel.js; the server sends optimize only their ids).
-    const hand = buildHand(P, P.workByMode[mode]),
-      wk = workKey(P.workByMode[mode]);
-    const exposure = sentLimits(P.limByMode[mode] ?? {}, X.ctx().byId),
-      limAt = JSON.stringify(exposure); // a man's Min % and Max % (B10): the CLICKED mode's own set, Cash obeying its own (question Q9, yes; Adam 1:22 PM 11-20); Late Optimize sends its own in lateswap-panel.js lsBuild (settings on only)
+    const hand = buildHand(P, P.workByMode[mode]);
+    const exposure = sentLimits(P.limByMode[mode] ?? {}, X.ctx().byId); // a man's Min % and Max % (B10): the CLICKED mode's own set, Cash obeying its own (question Q9, yes; Adam 1:22 PM 11-20); Late Optimize sends its own in lateswap-panel.js lsBuild (settings on only)
     const out = await postBuild(
       X,
       { mode, settings: exposure ? { ...settings, exposure } : settings, ...(hand ? { handPicks: hand } : {}), waitMs },
@@ -93,8 +98,9 @@ export async function build(X) {
     );
     if (P.build !== watch) return; // an abandoned build's answer, even if the panel is back on its slate
     const prev = P.results[mode];
+    if (!out.lineups.length) markOld(X, mode, out.note, own); // the lineups still on show are from before his last change: no file and no save of them until a build works (Adam 12-15, landmine 1)
     if (!out.lineups.length && prev?.lineups.length)
-      P.results[mode] = { ...prev, note: out.note ?? null, partial: out.partial ?? null, error: null, kept: true }; // nothing built (a stop, or a note saying why): the lineups on show stay, the note at the foot of the tab
+      P.results[mode] = { ...prev, note: out.note ?? null, partial: out.partial ?? null, error: null, kept: true }; // nothing built (a stop, or a note saying why): the lineups on show stay to read
     else
       P.results[mode] = {
         idx: 0,
@@ -107,12 +113,8 @@ export async function build(X) {
         note: out.note ?? null,
         partial: out.partial ?? null,
         error: null,
-        picksAt,
-        noAt,
-        ovAt,
-        limAt,
-        workKey: wk,
         pullAt,
+        used: { ...(out.used ?? {}), keys },
         builtAt: Date.now(),
         no: out.no?.names ?? null,
         rerun: out.rerun ?? null,
@@ -130,10 +132,11 @@ export async function build(X) {
     else {
       const error = `Could not build lineups: ${e.message}`,
         prev = P.results[mode];
-      // A refusal of these settings built nothing and proves nothing wrong with the cards on show: they stay, with the reason over them.
+      markOld(X, mode, e.message, own);
+      // A refusal of these settings built nothing: the cards on show stay to read, marked old with the reason over them.
       P.results[mode] =
         e.code === "BAD_SETTINGS" && prev?.lineups.length
-          ? { ...prev, error }
+          ? { ...prev, error, kept: true }
           : { idx: 0, lineups: [], skipped: [], note: null, error };
       X.toast(error, "err");
     }
@@ -146,15 +149,32 @@ export async function build(X) {
       render(X);
       X.onWork();
       X.onBuilt();
-      endNotice(X);
+      endNotice(X, !P.results[mode]?.lineups.length || P.results[mode].kept === true);
     } // onBuilt: the player list's view filters clear (Adam 11-27) // the rows' in-lineup marks follow the built lineup
   }
 }
 
-/** A build that ends with its button off screen says so: nothing else near the man clicking down the table would show it. */
-function endNotice(X) {
+/** A build that ends with its button off screen says so: nothing else near the man clicking down the table would show it. old: it made no lineups. */
+function endNotice(X, old = false) {
   const r = X.el.querySelector('[data-op="build"]')?.getBoundingClientRect?.();
-  if (r && (r.bottom < 0 || r.top > window.innerHeight)) X.toast("Build finished.");
+  if (r && (r.bottom < 0 || r.top > window.innerHeight)) X.toast(old ? "Build finished with no lineups." : "Build finished.");
+}
+
+/** A Late run in board mode `mode` that made no lineups: that mode's still on show, and its kept run, are marked old (Adam 12-15, landmine 1);
+ *  the other mode's kept run is untouched (money review 12-15). */
+function lateOld(X, why, mode) {
+  const failed = { at: Date.now(), why: why ? String(why).slice(0, 300) : null },
+    res = X.P.ls?.res;
+  if (res?.lineups.length && res.mode === mode) X.P.ls.res = { ...res, failed, kept: true };
+  markOld(X, "Late", why, own, mode);
+}
+
+/** A Build the page itself refuses, for a setting or a list it cannot use: he pressed Build and got nothing, so the lineups on show are old like
+ *  any other failed build's, with the sentence he was shown (money review 12-15). A wait for a read still on its way is not one. */
+function pageRefused(X, mode, why) {
+  if (X.P.ls) lateOld(X, why, mode);
+  else markOld(X, mode, why, own);
+  render(X);
 }
 
 /** A late-swap build: the frozen and pinned men go to the server as pins and only the open slots are filled. */
@@ -164,12 +184,14 @@ async function buildLateSwap(X, settings, watch) {
   let made = false; // new lineups came back: the page scrolls to them when the run ends (walkthrough 12-14, fix 4)
   X.onLateSwap(); // the table's pickers turn off while the build runs (P.running)
   try {
-    if (!(await readyToBuild(X, watch))) return;
+    const ready = await readyToBuild(X, watch);
+    if (!ready.go) {
+      if (ready.why) lateOld(X, ready.why, mode);
+      return;
+    }
     if (name !== X.ctx().name || X.P.build !== watch) return; // moved slate during the wait: nothing is sent, so no build runs unseen
-    const c = modeCtx(X.ctx(), mode); // the clicked mode's locks, never the mode on show after the wait (review 11-20, money)
-    const ovAt = c.ovKey,
-      picksAt = picksKeyOf(c),
-      pullAt = c.pull,
+    const keys = keysOf(X.P, X.ctx(), mode, { late: true }), // the clicked mode's, never the mode on show after the wait (review 11-20, money)
+      pullAt = X.ctx().pull,
       res0 = X.P.ls?.res;
     await lsBuild(
       X,
@@ -178,17 +200,20 @@ async function buildLateSwap(X, settings, watch) {
       () => X.P.build === watch,
       mode,
     );
-    if (X.P.build === watch && X.P.ls?.res && X.P.ls.res.lineups !== res0?.lineups) {
-      const res = X.P.ls.res;
-      Object.assign(res, { ovAt, picksAt, pullAt }); // new lineups: stamp what they were built with (cards kept keep theirs)
-      made = res.lineups.length > 0;
+    if (X.P.build !== watch || !X.P.ls) return;
+    const res = X.P.ls.res;
+    made = Boolean(res?.lineups.length) && res.lineups !== res0?.lineups;
+    if (made) {
+      // Settings off reads none of his lists, so none is compared later.
+      const was = res.plain ? { ...keys, picks: null, no: null, limits: null } : keys;
+      Object.assign(res, { pullAt, used: { ...(res.used ?? {}), keys: was } });
       // The run is kept as a "Late" build through the same builds store and route as Cash and GPP (Adam 7:17 PM 12-14): the time, the Started and Lock men and the lineups.
-      if (res.lineups.length && res.late) {
-        const kept = newBuild({ ...res, lineups: res.lineups.map((l) => ({ ...l, men: frozenMen(l.slots, X.ctx().byId) })) }, "Late");
+      if (res.late) {
+        const kept = newBuild(res, "Late");
         res.runId = kept.id;
         keepBuild(X, kept, own);
       }
-    }
+    } else lateOld(X, X.P.ls.msg ?? res?.note, mode); // the message is this run's own refusal; a run that came back empty has none, only its note
   } catch (e) {
     if (X.P.build !== watch || !X.P.ls) return;
     if (e.code === "BUSY")
@@ -196,11 +221,12 @@ async function buildLateSwap(X, settings, watch) {
     else {
       const error = `Could not build lineups: ${e.message}`,
         prev = X.P.ls.res;
-      // A refusal of these settings keeps the cards on show, as outside the mode (D9).
+      // A refusal of these settings keeps the cards on show to read, as outside the mode (D9), marked old.
       X.P.ls.res =
         e.code === "BAD_SETTINGS" && prev?.lineups.length
           ? { ...prev, error }
           : { idx: 0, mode, pinned: {}, lineups: [], note: null, error, skipped: [], droppedLocks: [] };
+      lateOld(X, e.message, mode);
       X.toast(error, "err");
     }
   } finally {
@@ -212,7 +238,7 @@ async function buildLateSwap(X, settings, watch) {
       X.onLateSwap();
       X.onBuilt();
       if (made) X.el.querySelector?.(".lores")?.scrollIntoView?.({ block: "start" });
-      else endNotice(X);
+      else endNotice(X, true);
     }
   }
 }

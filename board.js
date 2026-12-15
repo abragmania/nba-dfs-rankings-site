@@ -207,6 +207,7 @@ export const noPicks = createNoPicks({
     if (S.slate) {
       renderRows();
       if (JSON.stringify(carriedRows()) !== S.carriedShown) renderSources();
+      panel.render(); // a build made before this change says so (build-stamps.js)
     }
     lateSwapNoChanged();
   },
@@ -294,6 +295,7 @@ export const panel = createPanel({
     noMode: panel.mode(),
     picksOf: (m) => picksOnBoard(S.picks[m], S.byId),
     noOf: (m) => noPicks.ids(m) /* one mode's own: a build and an other-mode card read these (review 11-20) */,
+    noKnown: (m) => noPicks.read(m) /* no "your NO list changed" before the list is read (build-stamps.js) */,
   }),
   onLateSwap: () => {
     if (!panel.lateSwap() && S.tab === "UTIL") S.tab = "ALL";

@@ -17,6 +17,7 @@ import { limitOutcome, withLimit, perModeLimits, limitsSaved, saveLimits } from 
 import { tabClick, tabInput } from "./lineups-panel.js";
 import { freshLt, entriesOf, tabBadgeText } from "./lineups-tab.js";
 import { DEFAULT_EXPOSURE_SORT } from "./view-memory.js";
+import { changedLine, nowTotal, oldLine, rowsIn } from "./build-stamps.js";
 import { askConfirm } from "./confirm.js";
 import { pressSettle } from "./press-settle.js";
 import { MODES, render, own, LX_KEY, onClick, onInput, setSlate, toggleLateSwap } from "./panel.js";
@@ -165,6 +166,12 @@ export function createPanel({
     builtCount: () => entriesOf(P, true).build.length,
     tabBadge: () => tabBadgeText(entriesOf(P, true).build.length, P.savedReady ? (P.saved ?? []).length : 0), // "155 built · 3 saved" on the Lineups tab, every mode counted (walk-through 12-14, item 1)
     built: () => entriesOf(P, true).build, // built: every mode's latest build (Cash, GPP, Late), one entry per lineup ({ n, mode, ids, b }); the phone Build screen lists them as the Lineups tab does (walkthrough 12-14, item 4)
+    /** A built lineup's words for the phone Build screen (build-stamps.js): old (a later build made none) or changed (what moved since), and what its men add up to now when it is not the total it was built at. e: one of built(). */
+    stateOf: (e, builtTotal) => ({
+      old: oldLine(e.b),
+      changed: e.b?.failed ? "" : changedLine(e.b, P, ctx()),
+      now: nowTotal(e.ids, builtTotal, rowsIn(ctx(), e.mode)),
+    }),
     inLineup: () => (ctx().name ? shownIds(P, ctx()) : null),
     blocked: () => blockedRows(X),
     rowClick: (id, tab = "ALL") => {

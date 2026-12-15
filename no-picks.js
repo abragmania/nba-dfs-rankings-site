@@ -111,6 +111,7 @@ export function createNoPicks({ api, toast, slate, mode, onChange, nameOf = (id)
       takeKnown(name, out);
       if (name !== slate()) return;
       take(out);
+      readFor = name;
       if (out.dropped?.length)
         toast(
           `${out.dropped.length} NO ${out.dropped.length === 1 ? "man is" : "men are"} no longer on this slate and ignored: ${out.dropped.map((d) => `${d.name ?? `DraftKings id ${d.id}`} (${listWord(d.mode)})`).join(", ")}. The saved list keeps ${out.dropped.length === 1 ? "him" : "them"} until your next NO change.`,
@@ -124,6 +125,7 @@ export function createNoPicks({ api, toast, slate, mode, onChange, nameOf = (id)
     onChange();
   }
   const error = (m = mode()) => errors[kindOf(modeOk(m))] ?? null;
+  let readFor = null; // the slate whose lists are on the page: until its read lands they are the last slate's
   let pending = 0; // saves not yet answered: only the last one's answer is drawn, so a quick second click never flickers back
   /** One NO save: his one change laid on the list the server last gave and sent with its kind's saved_at (`base`); another page's save since is read and the change laid on it again,
    *  silently, up to SAVE_ROUNDS rounds; past that it is said at the page's foot (11-13 audit, state 3; merge-saves.js). Answers the server's lists, or throws as before. */
@@ -215,6 +217,8 @@ export function createNoPicks({ api, toast, slate, mode, onChange, nameOf = (id)
     load,
     ids,
     error,
+    /** Whether list `m` is the saved one of the slate on show: read, and readable (build-stamps.js compares nothing until it is). */
+    read: (m) => readFor === slate() && error(m) === null,
     /** The foot lines for the slate on show: a NO change that could not be saved after the rounds (post). */
     notes: () => [...notes].filter(([k]) => k.startsWith(`${slate()}|`)).map(([, line]) => line),
     has: (id, m) => ids(m).includes(id),

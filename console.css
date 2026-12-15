@@ -176,7 +176,7 @@ body.light #console .nwc.pr{color:#2f9b66} /* Probable: darkened from the News t
 #console .cn h3{margin:0 0 0.375rem;display:flex;align-items:center;gap:0.5625rem;min-height:1.25rem;font-size:0.6875rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--mu);white-space:nowrap}
 #console .cn h3 em{font-style:normal;font-size:0.6875rem;border:1px solid currentColor;padding:0 0.375rem;letter-spacing:.02em;text-transform:none;font-weight:700;overflow:hidden;text-overflow:ellipsis}
 #console .cn h3 em.confirmed{color:var(--gr)}#console .cn h3 em.expected,#console .cn h3 em.disagree{color:var(--am)}
-#console .cn h3 em.twogun,#console .cn h3 em.uncompared{color:var(--mu)}
+#console .cn h3 em.twogun,#console .cn h3 em.usual,#console .cn h3 em.read,#console .cn h3 em.none,#console .cn h3 em.uncompared{color:var(--mu)}
 #console .cn h3 em.n{border:0;color:var(--mu);font-weight:500;padding:0}
 #console .lnk{margin-left:auto;padding:0;border:0;background:none;color:var(--bl);text-transform:none;letter-spacing:0;font-weight:600;font-size:0.75rem}
 #console .lnk:hover{text-decoration:underline}

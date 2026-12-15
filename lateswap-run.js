@@ -5,6 +5,8 @@ import { goneRefusal, lateEntries, startedSince } from "./lateswap.js";
 import { sentLimits } from "./row-limits.js";
 import { lsView, refresh, readNow, countOf } from "./lateswap-panel.js";
 import { names } from "./lateswap-notes.js";
+import { frozenMen } from "./lineups-list.js";
+import { oldLine } from "./build-stamps.js";
 
 /** What a Late optimize run sends: with Settings on, every Build setting of the clicked mode plus its Min % and Max % (Adam 9:26 PM
  *  12-08); with Settings off only the count (the server reads no setting or pick of his then). Pure. */
@@ -72,14 +74,15 @@ export async function lsBuild(X, settings, post, current = () => true, mode = X.
     X.P.ls.msg = null;
     refresh(X);
     return;
-  } // nothing built (a stop, or a note saying why): the lineups on show stay, the note at the foot of the tab
+  } // nothing built (a stop, or a note saying why): the lineups on show stay, marked old by panel-build.js buildLateSwap (landmine 1, 12-15)
   X.P.ls.res = {
     idx: 0,
     mode,
     plain,
     pinned: v.pinned,
     started: [...v.started],
-    lineups: out.lineups.map((l) => ({ ...l, ids: l.slots.map((p) => p.dk_id) })),
+    lineups: out.lineups.map((l) => ({ ...l, ids: l.slots.map((p) => p.dk_id), men: frozenMen(l.slots, byId) })), // men: as built, so each total and the men under it agree (landmine 3, 12-15)
+    used: out.used ?? null, // the times and figures it was made with (build-stamps.js); panel-build.js adds his lists at the click
     note: out.note ?? null,
     partial: out.partial ?? null,
     error: null,
@@ -110,6 +113,7 @@ export async function lsDownloadProblem(X) {
   await readNow(X);
   const res = X.P.ls?.res;
   if (!res) return "Nothing built in late swap mode yet.";
+  if (res.failed) return oldLine(res); // lineups a later run failed to replace (landmine 1, 12-15)
   const fresh = startedSince(res.started ?? [], lsView(X.P, X.ctx()).started);
   if (!fresh.length) return null;
   const games = [...new Set(fresh.map((id) => X.ctx().byId.get(id)?.game ?? id))].sort();

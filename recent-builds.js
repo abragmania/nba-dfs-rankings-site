@@ -143,13 +143,9 @@ export function newBuild(res, mode, now = Date.now(), id = newBuildId(now)) {
     note: res.note ?? null,
     partial: res.partial ?? null,
     no: noOf(res.no),
-    stamps: {
-      picksAt: res.picksAt ?? null,
-      ovAt: res.ovAt ?? null,
-      limAt: res.limAt ?? null,
-      workKey: res.workKey ?? null,
-      pullAt: res.pullAt ?? null,
-    },
+    stamps: { pullAt: res.pullAt ?? null },
+    used: res.used ?? null, // the times, figures and lists it was made with (build-stamps.js), so its cards say what changed, after a reload too (landmines 3 and 4, 12-15)
+    failed: null, // { at, why } once a later build of its mode made no lineups (build-stamps.js oldLine; landmine 1, 12-15)
     rerun: res.rerun ?? null, // the build answer's seed, mode, settings and players' hash (lineup/build-route.js rerunOf; the 11-13 audit): kept with the build, never in stamps
     late: res.late ?? null,
   };
@@ -189,6 +185,8 @@ export function toRecord(b) {
       : null,
     ...(b.rerun ? { rerun: b.rerun } : {}),
     ...(b.late ? { late: b.late } : {}),
+    ...(b.used ? { used: b.used } : {}),
+    ...(b.failed ? { failed: b.failed } : {}),
   };
 }
 
@@ -207,6 +205,9 @@ export function fromRecord(r) {
     stamps: r.stamps ?? null,
     rerun: r.rerun ?? null, // an older record has none
     late: r.late ?? null, // only a Late Optimize run has one
+    used: r.used ?? null, // a build from before 12-15 has none: its cards compare their own men's figures only
+    failed: r.failed ?? null,
+    ...(r.used_dropped ? { used_dropped: r.used_dropped } : {}),
   };
 }
 

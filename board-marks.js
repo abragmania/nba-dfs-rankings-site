@@ -73,8 +73,9 @@ export function starterChip(v, latest, id, pullAt) {
       title: `Confirmed starter: ${conf.map((c) => `${c.label} confirmed lineup, ${at(c.at)}`).join("; ")}`,
     };
   const why = [
-    v.starterBy === "chart" ? "the depth chart's five" : null,
-    v.tgStarter ? `TwoGun starter${pullAt ? `, ${pullAt}` : ""}` : null,
+    v.starterBy === "usual" ? "he has been starting, or is next on the depth chart with a starter out" : null,
+    v.starterBy === "read" && !claims.length ? "the last lineup read's five" : null,
+    v.starterBy === "twogun" ? `TwoGun's five, no depth chart for his team${pullAt ? `, ${pullAt}` : ""}` : null, // TwoGun is named only where its flags are the source
     ...claims.map((c) => `${c.label} projected lineup, ${at(c.at)}`),
   ].filter(Boolean);
   return { state: "expected", title: `Expected starter, not confirmed: ${why.join("; ") || "the console's five"}` };

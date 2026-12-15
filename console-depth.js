@@ -185,7 +185,7 @@ function basisOf(r, T, S) {
       tag: "tg",
       text: "TwoGun",
       delta: "",
-      title: p.starter ? "TwoGun starter" : "TwoGun projection",
+      title: "TwoGun projection",
       chips: [],
     };
   if (isNum(r.min) && isNum(p.min)) {

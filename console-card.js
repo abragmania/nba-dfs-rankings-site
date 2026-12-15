@@ -1,6 +1,6 @@
 // The console's reach outside its own screen: the calls the player card (card-role.js), the lineup bar and the board's own cells
 // (board-marks.js) make to read and write the same work the console holds.
-import { oursUse } from "./console-ours.js";
+import { fiveFrom } from "./console-ours.js";
 import { calc, plain } from "./console-model.js";
 import { keyOf, outsOf } from "./console-engine.js";
 import * as M from "./console-moves.js";
@@ -65,6 +65,7 @@ export function lineupViewOf(c) {
       five: T.tier && !T.tier.missing ? { applied: Boolean(T.tier.confirmed), why: T.tier.five_why ?? null } : null,
       outs: [...outs],
       roles: Object.fromEntries(rows.map((r) => [r.id, r.role])),
+      start: fiveFrom(T, new Set(outs), mine.r ?? {}), // where that one starters list comes from (the Starting five box, news-model.js)
       min: Object.fromEntries(rows.filter((r) => typeof r.min === "number").map((r) => [r.id, r.min])),
       marks,
       news: structuredClone(S.news ?? {}),
@@ -187,8 +188,8 @@ export function cardApi(c, ensure) {
       return lineupViewOf(c);
     },
     /**
-     * For the board's rows (board-marks.js), each man on the slate by his id: { team, role, out, starterBy (why the app starts him: "yours", "chart" = the minutes engine's five
-     * or "twogun"), marks (marksOf: his own marks with their live figures) }. Throws when the console cannot load.
+     * For the board's rows (board-marks.js), each man on the slate by his id: { team, role, out, starterBy (why the app starts him: "yours", else where the team's one starters list comes from,
+     * fiveFrom: "read", "usual", "twogun" or "none"), marks (marksOf: his own marks with their live figures) }. Throws when the console cannot load.
      */
     async boardView(slate) {
       await ensure(slate);
@@ -197,15 +198,14 @@ export function cardApi(c, ensure) {
       for (const [code, T] of Object.entries(c.model.TEAMS)) {
         const S = c.model.ST[code],
           marks = marksOf(T, S),
-          chart = oursUse(T).ok;
+          { from } = fiveFrom(T, new Set(S.outs));
         for (const r of calc(T, S, S.outs).rows) {
           const mine = marks[r.id]?.r?.v === "starter" && !marks[r.id].r.news; // a start the confirmed news set is the news's, not his
           view[r.id] = {
             team: code,
             role: r.role,
             out: r.out,
-            starterBy: r.role !== "starter" ? null : mine ? "yours" : chart ? "chart" : "twogun",
-            tgStarter: r.p.starter === true,
+            starterBy: r.role !== "starter" ? null : mine ? "yours" : from,
             marks: marks[r.id] ?? null,
             recent: recentStarts(T.tier?.men?.[r.id]?.rows),
           };

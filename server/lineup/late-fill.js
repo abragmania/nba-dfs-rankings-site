@@ -40,14 +40,18 @@ export function afterNoList({ players, exposure, before, after }) {
 export const plainSettings = (settings, pinned) => ({ ...(settings?.count != null ? { count: settings.count } : {}), pinned: pinned ?? {} });
 
 /**
- * The late fill's locks, excludes and Min % / Max % from his own (or none with plain). started: the men of startedGames, or by the
- * clock when that is null (nowMs, refMs). A man of a started game who is not pinned is left out (a saved lock on him is named in
+ * The late fill's locks, excludes and Min % / Max % from his own (or none with plain). started: the men of startedGames and of every
+ * game whose tip has passed, or by the clock alone when that is null (nowMs, refMs). A man of a started game who is not pinned is left out (a saved lock on him is named in
  * dropped_locks); a pin beats a saved exclude (named in pinned_not_excluded). A Min % or Max % on a pinned man (he is in every
  * lineup) or on a man left out (he can be in none) cannot bind and is set aside for this fill, named in limits_dropped, never refused.
  * Returns { locked, excluded, exposure, lateOut }.
  */
 export function lateFill({ players, pinned = {}, startedGames = null, nowMs, refMs, locked = [], excluded = [], exposure = null, plain = false }) {
-  const started = startedGames ? startedOfGames(players, startedGames) : startedSplit(players, { nowMs, refMs }).started;
+  const split = startedSplit(players, { nowMs, refMs }),
+    noTip = new Set(split.untimed.map((p) => p.dk_id));
+  // His started games, plus every man whose tip has truly passed, whatever the page sent: a "not started" mark ends at the tip (landmine 2, 12-15).
+  const tipped = [...split.started].filter((id) => !noTip.has(id));
+  const started = startedGames ? new Set([...startedOfGames(players, startedGames), ...tipped]) : split.started;
   const held = plain ? [] : locked, saved = plain ? [] : excluded;
   const lo = leftOut({ players, started, pinned, locked: held });
   const out = new Set(lo.excluded), pinIds = new Set(Object.keys(pinned));

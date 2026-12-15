@@ -6,9 +6,11 @@ import { tipMs } from "./board-util.js";
 import { SLOTS } from "./slots.js";
 
 /**
- * Each game on the slate and whether it counts as started: Adam's mark when he made one (marks: { game: true | false }), else
- * started when its tip is at or before nowMs; a game with no readable tip counts as started until he marks it (fails closed,
- * said in its title). Returns { games: [{ game, started, byHim, tipKnown }], started: Set of dk_id, startedGames: [game] }.
+ * Each game on the slate and whether it counts as started: every game whose tip is at or before nowMs has; before its tip, Adam's mark
+ * when he made one (marks: { game: true | false }), so a "not started" mark stops counting at the tip (landmine 2, 12-15); a game with no
+ * readable tip counts as started until he marks it (fails closed, said in its title). Returns { games: [{ game, started, byHim, tipKnown,
+ * tipped?, markOver? }], started: Set of dk_id, startedGames: [game] }: tipped is true once its tip has passed, markOver once that has ended
+ * his "not started" mark.
  */
 export function gameMarks(players, { marks = {}, nowMs, refMs }) {
   const byGame = new Map();
@@ -23,12 +25,28 @@ export function gameMarks(players, { marks = {}, nowMs, refMs }) {
   const games = [...byGame.values()]
     .sort((a, b) => (a.tip ?? -Infinity) - (b.tip ?? -Infinity) || a.game.localeCompare(b.game))
     .map((g) => {
-      const byHim = typeof marks?.[g.game] === "boolean";
-      const started = byHim ? marks[g.game] : !g.tipKnown || g.tip <= nowMs;
-      return { game: g.game, started, byHim, tipKnown: g.tipKnown };
+      const tipped = g.tipKnown && g.tip <= nowMs,
+        markOver = tipped && marks?.[g.game] === false,
+        byHim = typeof marks?.[g.game] === "boolean" && !markOver;
+      const started = tipped || (byHim ? marks[g.game] : !g.tipKnown);
+      return {
+        game: g.game,
+        started,
+        byHim,
+        tipKnown: g.tipKnown,
+        ...(tipped ? { tipped } : {}),
+        ...(markOver ? { markOver } : {}),
+      };
     });
   const startedGames = games.filter((g) => g.started).map((g) => g.game);
   return { games, startedGames, started: startedOfGames(players, startedGames) };
+}
+
+/** The line for games he marked not started that have tipped since, or "". Pure. */
+export function markOverLine(games) {
+  const over = (games ?? []).filter((g) => g.markOver).map((g) => g.game);
+  if (!over.length) return "";
+  return `${over.join(", ")} ${over.length === 1 ? "has" : "have"} tipped, so your "not started" mark${over.length === 1 ? "" : "s"} no longer count${over.length === 1 ? "s" : ""}.`;
 }
 
 /** The dk_ids of every man in the named games. Pure. */

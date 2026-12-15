@@ -8,7 +8,8 @@ import { esc, ICON, keepFocus } from "./board-util.js";
 import { SLOTS, arrangeForLateSwap, checkLineup, setKey } from "./slots.js";
 import { totals, capLine, cardRowHtml, skippedList, skippedWords, lineupRefusals, isOutNow } from "./card-row.js";
 import { lsView, startSlots } from "./lateswap-panel.js";
-import { KEPT_NOTE, lsLineupHtml, lsNotesHtml } from "./lateswap-notes.js";
+import { lsLineupHtml, lsNotesHtml } from "./lateswap-notes.js";
+import { oldRefusal, stateHtml } from "./build-stamps.js";
 import { lsDownloadRefusal } from "./lateswap-run.js";
 import { storeLate } from "./late-keep.js";
 import { csvPick, menNames, csvLine } from "./late-optimize.js";
@@ -17,10 +18,8 @@ import { readSettings, overridesKey, settingsHtml, countHtml, slateGames, liveOv
 import { pickedSaved, savedName } from "./saved-panel.js";
 import { workView, loadSaved, saveIds, workLineupHtml } from "./work-panel.js";
 import { startedByTip } from "./swap-list.js";
-import { limitsMoved, oversMoved, picksMoved } from "./slate-refresh.js";
-import { workKey } from "./worklineup.js";
 import { sentLimits, limitCountHtml } from "./row-limits.js";
-import { renderTab, readSpotsFor, refit } from "./lineups-panel.js";
+import { renderTab, readMarks, readSpotsFor, refit } from "./lineups-panel.js";
 import { entriesOf } from "./lineups-tab.js";
 import { heldOf, pinAll, savedMen } from "./recent-builds.js";
 import { excludedLine, noteLoad, stillLoaded } from "./late-load.js";
@@ -184,58 +183,18 @@ export function lateSwapStartMen(P, c, idx = null) {
   return fromBuilt(res?.idx ?? 0) ?? work;
 }
 
-/** "Built before your last projection or ownership change" once Adam's overrides (c.ovKey, board.js) differ from the ones
- *  the build was sent with (res.ovAt); "" otherwise. Plain and late swap builds alike (review round 2). */
-const ovStaleHtml = (res, c) =>
-  res?.ovAt != null && oversMoved(res.ovAt, c.ovKey, c.byId)
-    ? `<div class="actnote">Built before your last projection or ownership change; build again.</div>`
-    : "";
-
-/** The one true sentence when the board has moved under a build: the pull it was built on, once the board holds another. */
-const pullStaleHtml = (res, c) =>
-  res?.lineups.length && res.pullAt?.key != null && c.pull?.key != null && res.pullAt.key !== c.pull.key
-    ? `<div class="actnote">Built on the ${esc(res.pullAt.label)} pull; the board has moved since.</div>`
-    : "";
-
-export const picksKeyOf = (c) => JSON.stringify([c.picks.locked, c.picks.excluded]);
-/** The board context with one mode's own picks and NO list in place of the mode on show (ctx.picksOf / ctx.noOf, board.js); as given when the board has none. */
-export const modeCtx = (c, mode) => ({
-  ...c,
-  picks: c.picksOf ? c.picksOf(mode) : c.picks,
-  no: c.noOf ? c.noOf(mode) : c.no,
-});
-/** "Built before your last lock change" once the saved picks differ from the ones the lineups on show were built with (res.picksAt). A man off the slate counts on neither side. */
-const picksStaleHtml = (res, c) =>
-  res?.lineups.length && res.picksAt != null && picksMoved(res.picksAt, picksKeyOf(c), c.byId)
-    ? `<div class="actnote">Built before your last lock change; build again.</div>`
-    : "";
-/** The open mode's NO list a build reads (no-picks.js), as one string; "Built before your last NO change" once it differs from the build's (res.noAt, review F9b 11-19). Builds only: late swap does not use it. */
-export const noKeyOf = (c) => JSON.stringify([c.no ?? []]);
-const noStaleHtml = (res, c) =>
-  res?.lineups.length && res.noAt != null && picksMoved(res.noAt, noKeyOf(c), c.byId)
-    ? `<div class="actnote">Built before your last NO change; build again.</div>`
-    : "";
-
-/** The Min % and Max % a build would send, as one string: compared to say a result is out of date. */
-const limitsKey = (P, c) => JSON.stringify(sentLimits(P.limits, c.byId)); // the mode on show's own set, as its build sends it
-
-function notesHtml(P, c) {
-  const res = P.results[P.mode];
-  if (!res) return "";
+/** The last build's notes. The panel (tab false) opens with the build's own line (build-stamps.js stateHtml: old, or what has changed since), read
+ *  from the kept build, so it is there after a reload too; the Lineups tab says it over the cards, so its foot leaves it out. While the
+ *  lineups are old that line carries the reason, and the failed build's note and error are not said again. */
+function notesHtml(P, c, { tab = true } = {}) {
+  const res = P.results[P.mode],
+    b = (P.builds ?? []).find((x) => x.mode === P.mode);
   const out = [];
-  if (res.error) out.push(`<div class="actnote err">${esc(res.error)}</div>`);
-  out.push(picksStaleHtml(res, c));
-  out.push(noStaleHtml(res, c));
-  if (res.lineups.length && res.workKey != null && res.workKey !== workKey(P.work))
-    out.push(`<div class="actnote">Built before your last working-lineup change; build again.</div>`);
-  out.push(ovStaleHtml(res, c));
-  out.push(pullStaleHtml(res, c));
-  if (res.lineups.length && res.limAt != null && limitsMoved(res.limAt, limitsKey(P, c), c.byId))
-    out.push(`<div class="actnote">Built before your last Min % or Max % change; build again.</div>`);
-  if (res.note)
-    out.push(
-      `<div class="actnote wrap${res.partial?.reason === "failed" ? " err" : ""}">${esc(res.note)}${res.kept ? ` ${KEPT_NOTE}` : ""}</div>`,
-    );
+  if (!tab && b) out.push(stateHtml(b, P, c, "actnote bstate"));
+  if (!res) return out.join("");
+  if (res.error && !b?.failed) out.push(`<div class="actnote err">${esc(res.error)}</div>`);
+  if (res.note && !b?.failed)
+    out.push(`<div class="actnote wrap${res.partial?.reason === "failed" ? " err" : ""}">${esc(res.note)}</div>`);
   if (res.skipped.length) {
     out.push(
       `<div class="actnote"><button class="sk" data-op="skipped">${esc(skippedWords(res.skipped))} ${P.showSkipped ? "▾" : "▸"}</button></div>`,
@@ -263,9 +222,10 @@ export async function postBuild(X, body, watch) {
 
 /** Late Optimize's DK file buttons (walkthrough 12-14, fix 5): the selected lineup, and all of them when there is more than one. */
 function csvButtonsHtml(res) {
-  const n = res?.lineups.length ?? 0;
-  const all = n > 1 ? `<button class="ol csvall" data-op="csv" data-which="all">Download all ${n} lineups</button>` : "";
-  return `<button class="ol" data-op="csv" data-which="sel"${n ? "" : " disabled"}>Download DK CSV${n ? ` (lineup ${(res.idx ?? 0) + 1})` : ""}</button>${all}`;
+  const n = res?.lineups.length ?? 0,
+    off = !n || res.failed ? " disabled" : ""; // lineups a later run failed to replace are in no file (landmine 1, 12-15); their line says why
+  const all = n > 1 ? `<button class="ol csvall" data-op="csv" data-which="all"${off}>Download all ${n} lineups</button>` : "";
+  return `<button class="ol" data-op="csv" data-which="sel"${off}>Download DK CSV${n ? ` (lineup ${(res.idx ?? 0) + 1})` : ""}</button>${all}`;
 }
 
 export function render(X) {
@@ -277,7 +237,7 @@ export function render(X) {
   const v = P.ls ? lsView(P, c) : null;
   const lsRes = P.ls?.res && P.ls.res.mode === P.mode ? P.ls.res : null;
   const n = v ? (lsRes?.lineups.length ?? 0) : (P.results[P.mode]?.lineups.length ?? 0);
-  const canSave = v ? n > 0 : saveIds(P, c, workOrder) != null && !P.loaded; // a loaded lineup is saved already
+  const canSave = v ? n > 0 && !lsRes.failed : saveIds(P, c, workOrder) != null && !P.loaded; // a loaded lineup is saved already
   // The built and the saved lineups are on the Lineups tab (lineups-tab.js); this panel keeps Adam's working lineup, the mode,
   // the count and Build, with the other build settings one click away.
   const lineup = v ? lsLineupHtml(P, c, v, { dash, capLine }) : workLineupHtml(P, c, { slotRow, capLine, dash }); // Late Optimize's section (lateswap-panel.js), with its own lineup count
@@ -292,7 +252,7 @@ export function render(X) {
 ${settings}<div class="lu${v ? "" : " wk"}">${lineup}</div>
 <div class="act">${buildButtonsHtml(P, ICON.bolt, v ? "Late optimize" : "Build")}${v || !built ? "" : `<button class="ol opentab" data-op="opentab">${built} lineup${built === 1 ? "" : "s"} built: open Lineups</button>`}${v && P.ls.plain ? "" : limitCountHtml(sentLimits(P.limits, c.byId))}
 <div class="two"><button class="ol" data-op="save"${canSave ? "" : " disabled"}>Save working lineup</button>${v ? csvButtonsHtml(lsRes) : ""}</div></div>
-${v ? lsNotesHtml(P, c, v, dash) + ovStaleHtml(lsRes, c) + picksStaleHtml(lsRes, c) + pullStaleHtml(lsRes, c) : notesHtml(P, c)}`;
+${v ? lsNotesHtml(P, c, v, dash) : notesHtml(P, c, { tab: false })}`;
   if (X.shown !== html || el.innerHTML === "") {
     X.shown = html;
     P.drawing = true; // a box the redraw lifts away is not being left (savedNameBlur)
@@ -333,6 +293,7 @@ export const own = {
     }
   },
   readSpots: (X) => readSpotsFor(X, X.ctx().name, own),
+  readMarks: (X) => readMarks(X, own), // asked at a file's or a save's click: builds another window marked old (lineups-send.js)
   notesHtml,
   savedRefusal: (l, byId, nameOf, started) => savedRefusal(l, byId, nameOf, started),
   lateSwapSeat,
@@ -371,13 +332,16 @@ export function markBad(X) {
 
 /** The DK file. In Late Optimize `which` is "sel" (the selected lineup, the default) or "all"; the page then says who is in the file and where it went. */
 export async function download(X, which = "sel") {
+  if (!(await own.readMarks(X))) return; // the page moved to another slate meanwhile
   if (X.P.ls) {
     const refusal = await lsDownloadRefusal(X); // late swap re-reads now first (lateswap-run.js)
     if (refusal) return X.toast(refusal);
   }
   const c = X.ctx(),
     ls = X.P.ls,
-    res = ls ? ls.res : X.P.results[X.P.mode];
+    res = ls ? ls.res : X.P.results[X.P.mode],
+    old = ls ? null : (X.P.builds ?? []).find((b) => b.mode === X.P.mode && b.failed); // Late's own is refused above (lsDownloadProblem)
+  if (old) return X.toast(oldRefusal(old, "DK file not written."), "err");
   const pick = ls ? csvPick(res, which) : { lineups: res.lineups, nums: res.lineups.map((_, i) => i + 1) };
   // A man a new pull took off the slate, or newly Out, is named before anything else is checked.
   const refused = pick.lineups

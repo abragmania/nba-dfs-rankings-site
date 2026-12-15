@@ -21,6 +21,7 @@ import { NAME_MAX, savedLetterOf } from "./saved-panel.js";
 import { HINT } from "./cell-editor.js";
 import { byIdInMode } from "./mode-rows.js";
 import { cardSeat, heldOf, lateSavedKeys, isSavedLate } from "./recent-builds.js";
+import { nowTotal, oldLine, stateHtml, timesText } from "./build-stamps.js";
 import { lateHeldText } from "./late-optimize.js";
 import { outMenOf, liveMenOf, outKeys, madeText, beforeNewsText, outBarHtml } from "./out-flags.js";
 import {
@@ -76,7 +77,7 @@ export function saveAllCount(shown, isSaved, P) {
     does = new Set(),
     held = new Set();
   for (const e of shown) {
-    if (isSaved(e)) continue;
+    if (isSaved(e) || e.b?.failed) continue; // old lineups are saved by nothing until a build works (landmine 1, 12-15)
     const key = savedKey(e.mode, e.ids),
       copy = copies.get(key);
     const same = copy && (copy.orig ?? copy.slots).every((id, i) => id === e.men[i]?.dk_id);
@@ -97,7 +98,7 @@ export const lastName = (name) => {
 };
 
 /** The men held by every lineup of a build that are locked on the board for its mode, in the order they were locked: "Spencer, George, Aldama, Clayton locked in every lineup".
- *  A build does not keep which locks it was built with, so a man still locked who is in all of its lineups is read as applied; "" when none (Adam, walk-through 12-14, item 2). Pure. */
+ *  lockedIds: the locks the build kept (its rerun record); for an older build the board's now, a man still locked who is in all of its lineups read as applied; "" when none (Adam, walk-through 12-14, item 2). Pure. */
 export function lockedInEveryText(b, lockedIds, nameOf) {
   const lineups = b?.lineups ?? [];
   if (!lineups.length) return "";
@@ -222,15 +223,24 @@ function cardHtml(
       }) + (open && p?.dk_id === open ? swapPanelHtml(swapOptions(e.ids, open, { ...swap.ctx, seat: cardSeat(swap.ctx.seat, e.b, e.ids) }), e.key, dash) : "")
     );
   }).join("");
-  const foot = capLine(
-    e.men.map((p) => (p?.stale ? null : p)),
-    { dash, short: true },
-  );
+  // A built card is as built, its total and its men; under them, what the same men add up to on the board now when it is not that (landmine 3, 12-15).
+  const now = e.kind === "build" ? nowTotal(e.ids, e.t?.projection, live ?? byId) : null;
+  const foot =
+    capLine(
+      e.men.map((p) => (p?.stale ? null : p)),
+      { dash, short: true },
+    ) + (now ? `<div class="lt-nowl">On the board now: <b>${now}</b></div>` : "");
   if (e.kind === "build") {
-    const isSaved = savedSet(e);
+    const isSaved = savedSet(e),
+      old = Boolean(e.b?.failed), // a later build of its mode made none: readable, marked, not saved and in no file (landmine 1, 12-15)
+      liveMen = e.b?.lineups?.[e.i]?.men ? e.ids.filter((id) => byId.has(id) && !e.b.lineups[e.i].men.some((m) => m?.dk_id === id)).length : 0;
     const at = `data-b="${esc(e.bid)}" data-i="${e.i}"`;
-    const btns = `<button class="sm${hot}" data-op="lscard" ${at} title="Start late swap from this lineup">Late swap</button>${isSaved ? `<button class="sm on" disabled>Saved ✓</button>` : `<button class="sm" data-op="savecard" ${at}>Save</button>`}${isSaved ? "" : `<button class="sm x" data-op="discard" ${at} title="Take this lineup off the list">Discard</button>`}`; // finding 8: a saved card has no red Discard, which read as deleting the saved lineup
-    return `<div class="lc${isSaved ? " savedc" : ""}"><div class="lch"><span>Lineup ${e.n}${sameTag(e)}${made ? ` <em class="lt-made">${esc(made)}</em>` : ""}</span><span class="lcb">${btns}</span></div>${noLineHtml(e.b?.no)}${badTag(bannerMen, before)}${rows}${foot}</div>`;
+    const btns = `<button class="sm${hot}" data-op="lscard" ${at} title="Start late swap from this lineup">Late swap</button>${isSaved ? `<button class="sm on" disabled>Saved ✓</button>` : `<button class="sm" data-op="savecard" ${at}${old ? " disabled" : ""}>Save</button>`}${isSaved ? "" : `<button class="sm x" data-op="discard" ${at} title="Take this lineup off the list">Discard</button>`}`; // finding 8: a saved card has no red Discard, which read as deleting the saved lineup
+    const tags =
+      (old ? ` <em class="lt-oldtag" title="${esc(oldLine(e.b))}">old</em>` : "") +
+      (made ? ` <em class="lt-made" title="Its salary, projection and ownership are as built">${esc(made)}</em>` : "") +
+      (liveMen ? ` <em class="lt-now" title="The build kept no figures for them">${liveMen} ${liveMen === 1 ? "man" : "men"} at the board's figures</em>` : "");
+    return `<div class="lc${isSaved ? " savedc" : ""}${old ? " oldc" : ""}"><div class="lch"><span>Lineup ${e.n}${sameTag(e)}${tags}</span><span class="lcb">${btns}</span></div>${noLineHtml(e.b?.no)}${badTag(bannerMen, before)}${rows}${foot}</div>`;
   }
   const at = stampET(e.savedAt);
   const name = names?.[e.id],
@@ -308,32 +318,27 @@ export function compareLineups(shown, P) {
   }));
 }
 
-/** A build's header over its cards: "Cash, 10 lineups, 5:43 PM ET", then what only that build knows: its note, how many men it skipped,
- *  the pull it was built on when the board has a newer one, and a mark when the server does not hold it; with the buttons that
- *  download it alone (the lineups shown, with their count) and remove it. */
-function buildHeadHtml(e, { pull, shownN, locks = "" }) {
+/** A build's header over its cards: "Cash, 10 lineups, 5:43 PM ET" (its hover gives the time of everything it read), then what only that build
+ *  knows: its note, how many men it skipped, and a mark when the server does not hold it; with the buttons that download it alone (the
+ *  lineups shown, with their count) and remove it. Under it, state: the one line saying it is old, or what has changed since (build-stamps.js). */
+function buildHeadHtml(e, { shownN, locks = "", state = "" }) {
   const b = e.b,
     at = builtAtText(e.builtAt);
-  const stale =
-    b.stamps?.pullAt?.key != null && pull?.key != null && b.stamps.pullAt.key !== pull.key
-      ? `Built on the ${esc(b.stamps.pullAt.label ?? "earlier")} pull`
-      : "";
   const bits = [
-    locks ? `<span class="lt-bl" title="${b.late ? "The men this Late run kept in their slots in every lineup" : "Men locked on the board who are in every lineup of this build"}">${esc(locks)}</span>` : "",
+    locks ? `<span class="lt-bl" title="${b.late ? "The men this Late run kept in their slots in every lineup" : "Men you had locked who are in every lineup of this build"}">${esc(locks)}</span>` : "",
     b.note
       ? `<span class="lt-bn" title="${esc(b.note)}">${esc(b.note.length > 90 ? b.note.slice(0, 89) + "…" : b.note)}</span>`
       : "",
     b.skipped?.length
       ? `<span class="lt-bs" title="${esc(b.skipped.map((s) => `${s.name ?? s.dk_id ?? "?"}${s.why ? ` (${s.why})` : ""}`).join(", "))}">${b.skipped.length} ${b.skipped.length === 1 ? "man" : "men"} skipped</span>`
       : "",
-    stale ? `<span class="lt-bp">${stale}</span>` : "",
     b.notKept
       ? `<span class="lt-bk" title="The server did not take this build; it is here until the page is closed">not kept on the server</span>`
       : "",
   ]
     .filter(Boolean)
     .join("");
-  return `<div class="lt-bh"><b>${esc(modeLabel(e))}${e.b?.mode === "Late" ? ` (${esc(e.mode)})` : ""}, ${e.total} lineup${e.total === 1 ? "" : "s"}, ${esc(at)}</b>${bits}<button class="sm lt-bdl" data-op="bdl" data-b="${esc(e.bid)}"${shownN ? "" : " disabled"} title="Download only this build's lineups for DraftKings">Download (${shownN})</button><button class="sm x" data-op="bremove" data-b="${esc(e.bid)}" title="Remove this build and its ${e.total} lineups from Recently generated (saved lineups stay)">Remove build</button></div>`;
+  return `<div class="lt-bh"><b title="${esc(timesText(b))}">${esc(modeLabel(e))}${e.b?.mode === "Late" ? ` (${esc(e.mode)})` : ""}, ${e.total} lineup${e.total === 1 ? "" : "s"}, ${esc(at)}</b>${bits}<button class="sm lt-bdl" data-op="bdl" data-b="${esc(e.bid)}"${shownN && !b.failed ? "" : " disabled"} title="Download only this build's lineups for DraftKings">Download (${shownN})</button><button class="sm x" data-op="bremove" data-b="${esc(e.bid)}" title="Remove this build and its ${e.total} lineups from Recently generated (saved lineups stay)">Remove build</button></div>${state}`;
 }
 
 /** The rows a view draws from: a build's own men over the board (builtFigures), or the board itself for the saved lineups. */
@@ -479,12 +484,14 @@ export function lineupsTabHtml(P, c, { dash, seat, swapCtx, swapCtxOf = null, no
         : `<span class="lt-sw${P.spotsError ? " ill" : ""}">${P.spotsError ? `Could not read the spots: ${esc(P.spotsError)}. Click anywhere here to try again.` : "Reading the spots"}</span>`
       : "") +
     `</div>`;
-  const dl = `<button class="ol lt-dl" data-op="ltcsv"${shown.length ? "" : " disabled"} title="A plain CSV of player ids in the slots, in this order, with no entry ids. DraftKings cannot use it to change entries already entered; for that, use Export on the Entries screen.">Download player IDs only${shown.length ? ` (${shown.length})` : ""}</button>`;
+  const nFile = shown.filter((e) => !e.b?.failed).length, // what the file will hold: the old ones are left out and counted (landmine 1, 12-15)
+    allOld = shown.length > 0 && nFile === 0; // the line over them says why
+  const dl = `<button class="ol lt-dl" data-op="ltcsv"${shown.length && !allOld ? "" : " disabled"} title="A plain CSV of player ids in the slots, in this order, with no entry ids. DraftKings cannot use it to change entries already entered; for that, use Export on the Entries screen.">Download player IDs only${nFile ? ` (${nFile})` : ""}</button>`;
   // Save all (Recently generated only): every lineup shown, in one save; the ones already saved are counted, not saved twice.
   const { n: nNew, held: nHeld } = view === "build" ? saveAllCount(shown, savedSet, P) : { n: 0, held: 0 };
   const saveAll =
     view === "build"
-      ? `<button class="ol lt-dl lt-saveall" data-op="saveall"${nNew || nHeld ? "" : " disabled"} title="${nNew || nHeld ? `Save every lineup shown (the ones already saved are skipped)${nHeld ? `; ${nHeld} on a spot with other slots will be left as ${nHeld === 1 ? "it is" : "they are"}` : ""}` : "Every lineup shown is already saved"}">Save all${nNew ? ` (${nNew})` : ""}</button>`
+      ? `<button class="ol lt-dl lt-saveall" data-op="saveall"${nNew || nHeld ? "" : " disabled"} title="${nNew || nHeld ? `Save every lineup shown (the ones already saved are skipped)${nHeld ? `; ${nHeld} on a spot with other slots will be left as ${nHeld === 1 ? "it is" : "they are"}` : ""}` : allOld ? "These lineups are old: nothing is saved until a build works" : "Every lineup shown is already saved"}">Save all${nNew ? ` (${nNew})` : ""}</button>`
       : "";
   const strip = summaryHtml(summaryCells(inMode, { view }), dash);
   let body;
@@ -558,12 +565,12 @@ export function lineupsTabHtml(P, c, { dash, seat, swapCtx, swapCtxOf = null, no
           const head =
             e.kind === "build" && e.bid !== lastBuild
               ? buildHeadHtml(e, {
-                  pull: c.pull,
+                  state: stateHtml(e.b, P, c, "lt-state"),
                   shownN: shownIn.get(e.bid) ?? 0,
                   // a Late run names every man it kept, Started and Lock apart, from its own record, never the board's locks (fault 3, 12-15)
                   locks: e.b?.late
                     ? lateHeldText(e.b.late, (id) => lastName(nameOf(id)) || id)
-                    : lockedInEveryText(e.b, c.picksOf ? c.picksOf(e.mode).locked : c.picks.locked, nameOf),
+                    : lockedInEveryText(e.b, e.b?.rerun?.locked ?? (c.picksOf ? c.picksOf(e.mode).locked : c.picks.locked), nameOf), // the locks it was built with (its rerun record); the board's now only for a build that kept none
                 })
               : "";
           lastBuild = e.bid;
@@ -583,9 +590,16 @@ export function lineupsTabHtml(P, c, { dash, seat, swapCtx, swapCtxOf = null, no
     );
     if (P.lt.show === "compare") {
       // Compare lays the same filtered lineups side by side (lineups-compare.js); nothing shown says so, with Clear all in view.
-      const cmp = compareLineups(shown, P);
+      // It draws no build heading, so each build's own line stands over the tables, with its mode and time.
+      const cmp = compareLineups(shown, P),
+        of = [...new Map(shown.filter((e) => e.kind === "build").map((e) => [e.bid, e])).values()];
       body =
         chips +
+        of
+          .map((e) => [e, stateHtml(e.b, P, c, "lt-state")])
+          .filter(([, line]) => line)
+          .map(([e, line]) => line.replace('role="status">', `role="status"><b>${esc(modeLabel(e))}, ${esc(builtAtText(e.builtAt))}:</b> `))
+          .join("") +
         (shown.length
           ? compareHtml(cmp, P.cmp ?? freshCompare(), {
               dash,

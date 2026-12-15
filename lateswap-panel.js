@@ -35,10 +35,11 @@ import {
 import { lockButton } from "./late-optimize-view.js";
 import { names } from "./lateswap-notes.js";
 import { loadLate, keepNote, fetchLate, holdLate, waitLate, markSeated } from "./late-keep.js";
-import { lateCopyLine, savedCall, savedLetterOf } from "./saved-panel.js";
+import { asked, lateCopyLine, savedCall, savedLetterOf } from "./saved-panel.js";
 import { replacingLine, seatStarted, seatChosen } from "./late-seat.js";
 import { heldOf, savedMen } from "./recent-builds.js";
 import { clearLoad } from "./late-load.js";
+import { oldRefusal } from "./build-stamps.js";
 export { replacingLine, seatStarted, seatChosen }; // moved to late-seat.js (file split at a seam, 12-15); their callers keep this path
 
 const N = SLOTS.length;
@@ -373,10 +374,28 @@ export function twinLine(out, ids, mode, n, P) {
   return `Lineup ${n} is already saved as ${label} (${mode}); nothing new was saved.`;
 }
 
+/** Saves lineup `at` of the run `res`, both as they were at the click. A run that is old by now (a later one made none, here or in another
+ *  window) is refused (landmine 1, 12-15). */
+function lsSave(X, res, at, own) {
+  const now = X.P.ls?.res,
+    old = res.failed ?? (res.runId != null && now?.runId === res.runId ? now.failed : null);
+  if (old) return X.toast?.(oldRefusal({ failed: old }, "Not saved."), "err");
+  const l = res.lineups[at],
+    line = savedLine(at + 1, res.lineups.length, res.mode, menNames(l, X.ctx().byId));
+  // One confirmation, in the panel (fault 5, 12-15); a lineup the server already holds is named, never relabelled (fault 6).
+  const late = heldOf(res.late, l.ids), // its Started and Lock men are kept with it (second walkthrough 12-15)
+    body = { slots: l.ids, mode: res.mode, pinned: res.pinned ?? {}, ...(late ? { late } : {}) };
+  savedCall(X, body, "save the lineup", own, (out) => {
+    if (X.P.ls) X.P.ls.saveNote = lateCopyLine(out, X.P)?.text ?? twinLine(out, l.ids, res.mode, at + 1, X.P) ?? line;
+    return true;
+  });
+}
+
 /** Copies lineup i for DraftKings (one line per slot: slot, name, id), saying whether it worked. */
 async function lsCopy(X, i) {
   const l = X.P.ls?.res?.lineups[i];
   if (!l) return;
+  if (X.P.ls.res.failed) return X.toast?.(oldRefusal(X.P.ls.res, "Not copied."), "err");
   const text = lineupText(
     l.ids.map((id) => X.ctx().byId.get(id) ?? l.slots.find((m) => m.dk_id === id) ?? { dk_id: id }),
   );
@@ -406,10 +425,12 @@ export function lsOpenRun(X, b) {
     plain: late.plain === true,
     pinned,
     started: [...startedOfGames(c.players, late.started_games)],
+    // The men as the run answered with them, so the total is the one it was built at (landmine 3, 12-15); one with no kept row is the board's.
     lineups: b.lineups.map((l) => {
-      const men = l.ids.map((id) => c.byId.get(id) ?? l.men?.find((m) => m.dk_id === id) ?? { dk_id: id, stale: true });
-      return { ids: [...l.ids], slots: men, projection: sum(men, "projection"), salary: sum(men, "salary") };
+      const men = l.ids.map((id) => l.men?.find((m) => m.dk_id === id) ?? c.byId.get(id) ?? { dk_id: id, stale: true });
+      return { ids: [...l.ids], slots: men, men, projection: sum(men, "projection"), salary: sum(men, "salary") };
     }),
+    failed: b.failed ?? null,
     note: b.note ?? null,
     partial: b.partial ?? null,
     error: null,
@@ -428,10 +449,14 @@ export function lsOpenRun(X, b) {
   touched(ls);
 }
 
-/** A started mark flipped for one game (Adam 9:25 PM 12-08): his mark rules over the tip time from now on. */
+/** A started mark flipped for one game (Adam 9:25 PM 12-08): his mark rules until its tip; a game that has tipped stays Started (landmine 2, 12-15). */
 function lsMark(X, game) {
   const g = lsView(X.P, X.ctx()).games.find((x) => x.game === game);
   if (!g) return;
+  if (g.tipped) {
+    X.toast?.(`${game} has tipped, so it stays Started.`);
+    return;
+  }
   X.P.ls = { ...X.P.ls, marks: { ...(X.P.ls.marks ?? {}), [game]: !g.started }, msg: null };
   touched(X.P.ls);
   refresh(X);
@@ -515,7 +540,7 @@ export function lsClick(X, d, own) {
       own.render(X);
       return true;
     case "lscopy":
-      lsCopy(X, +d.i);
+      asked(X, own, () => lsCopy(X, +d.i));
       return true;
     case "lspage":
       if (idle) lsPage(X, +d.i);
@@ -532,20 +557,11 @@ export function lsClick(X, d, own) {
     // The pins go with it (a started man keeps his slot when the server seats the saved lineup), so choosing it later is not refused.
     case "save":
       // The selected built lineup, with the pins it was built under (its men sit in those slots), not today's marks.
-      if (!ls.res?.lineups.length) return true;
-      {
+      if (ls.res?.lineups.length) {
         // The lineup is read once, here, from the selected index at this click; the line on the page names it (walkthrough 12-14, fix 4).
-        const at = ls.res.idx ?? 0,
-          l = ls.res.lineups[at],
-          res = ls.res;
-        const line = savedLine(at + 1, res.lineups.length, res.mode, menNames(l, X.ctx().byId));
-        // One confirmation, in the panel (fault 5, 12-15); a lineup the server already holds is named, never relabelled (fault 6).
-        const late = heldOf(res.late, l.ids), // its Started and Lock men are kept with it (second walkthrough 12-15)
-          body = { slots: l.ids, mode: res.mode, pinned: res.pinned ?? {}, ...(late ? { late } : {}) };
-        savedCall(X, body, "save the lineup", own, (out) => {
-          if (X.P.ls) X.P.ls.saveNote = lateCopyLine(out, X.P)?.text ?? twinLine(out, l.ids, res.mode, at + 1, X.P) ?? line;
-          return true;
-        });
+        const res = ls.res,
+          at = res.idx ?? 0;
+        asked(X, own, () => lsSave(X, res, at, own));
       }
       return true;
     case "load": {

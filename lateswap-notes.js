@@ -4,9 +4,8 @@
 import { esc, isoToEastern } from "./board-util.js";
 import { nameLinks, skippedList, skippedWords } from "./card-row.js";
 import { sectionHtml, resultsHtml, runHtml } from "./late-optimize-view.js";
+import { rowsIn, stateHtml } from "./build-stamps.js";
 
-/** Beside the note of a build that built nothing, whose earlier cards stay on show. */
-export const KEPT_NOTE = "These cards are from the earlier build.";
 export const etOf = (ms) => (Number.isFinite(ms) ? isoToEastern(new Date(ms).toISOString()) : null) ?? "time unknown";
 export const names = (ids, byId) => ids.map((id) => byId.get(id)?.name ?? id).join(", ");
 /** A note's entries as men: a dk_id on the slate becomes the man; anything else (an older note that kept his name, a man off
@@ -34,13 +33,19 @@ export function lsNotesHtml(P, c, v, dash) {
   const res = P.ls.res?.mode === P.mode ? P.ls.res : null; // a build's notes show under the mode it built
   // Save and the DK file say on the page what they did (walkthrough 12-14, fixes 4 and 5): amber lines, kept until the next change.
   for (const line of [P.ls.saveNote, P.ls.csvNote]) if (line) out.push(`<div class="actnote lodone" role="status">${esc(line)}</div>`);
-  out.push(resultsHtml(res, c.byId, { dash, colourOf: c.colourOf, showAll: P.lsShowAll === true }));
-  const run = (P.builds ?? []).find((b) => b.mode === "Late");
-  if (run && P.ls.res?.runId !== run.id) out.push(runHtml(run, c.byId, etOf(run.late?.at), v.busy));
+  const run = (P.builds ?? []).find((b) => b.mode === "Late"),
+    own = run && P.ls.res?.runId === run.id ? run : null,
+    below = [P.ls.msg, ...(res?.failed ? [] : [res?.error, res?.note])].filter(Boolean).join(" "), // the lines drawn under the list
+    said = { why: run?.failed?.why == null || !below.includes(run.failed.why) }; // a reason is never said twice
+  const state = own ? stateHtml(own, P, c, "lost", said) : "";
+  out.push(
+    resultsHtml(res, c.byId, { dash, colourOf: c.colourOf, showAll: P.lsShowAll === true, rows: res ? rowsIn(c, res.mode) : c.byId, state }),
+  );
+  if (run && !own) out.push(runHtml(run, c.byId, etOf(run.late?.at), v.busy, stateHtml(run, P, c, "lost", said)));
   if (P.ls.msg) out.push(`<div class="actnote">${lsMsgHtml(P.ls, c.byId)}</div>`);
   if (res?.lineups.length && JSON.stringify(res.pinned ?? {}) !== JSON.stringify(v.pinned))
     out.push(`<div class="actnote">Made before your last lock or started-game change; Late optimize again.</div>`);
-  if (res?.error) out.push(`<div class="actnote err">${esc(res.error)}</div>`);
+  if (res?.error && !res.failed) out.push(`<div class="actnote err">${esc(res.error)}</div>`); // an old run's line says it
   if (res?.droppedLocks?.length)
     out.push(
       `<div class="actnote">Locked but started, so left out: ${nameLinks(menOf(res.droppedLocks, c.byId))}</div>`,
@@ -59,10 +64,8 @@ export function lsNotesHtml(P, c, v, dash) {
     );
   if (res?.noLate?.ignored?.length)
     out.push(`<div class="actnote">Late swap NO ignored: ${esc(res.noLate.ignored.join("; "))}</div>`);
-  if (res?.note)
-    out.push(
-      `<div class="actnote wrap${res.partial?.reason === "failed" ? " err" : ""}">${esc(res.note)}${res.kept ? ` ${KEPT_NOTE}` : ""}</div>`,
-    );
+  if (res?.note && !res.failed)
+    out.push(`<div class="actnote wrap${res.partial?.reason === "failed" ? " err" : ""}">${esc(res.note)}</div>`);
   if (res?.skipped?.length) {
     out.push(
       `<div class="actnote"><button class="sk" data-op="skipped">${esc(skippedWords(res.skipped))} ${P.showSkipped ? "▾" : "▸"}</button></div>`,

@@ -127,14 +127,19 @@ export function outNote(N, p) {
 
 const posOf = (r) => (r.pos ?? "").split("/")[0];
 
-/** What the five says against the men starting in the console: "Matches the Starters below", or who differs; "" when the five is not a news five (TwoGun's own, or not comparable). */
-function matchLine(five, starters, ids) {
-  if (five.kind === "twogun" || five.kind === "uncompared") return "";
-  const inFive = new Set(starters.map((r) => r.id)),
+/** What the official or lineup pages' five says against the men starting in the console: "Matches the Starters below", or who differs, the pages named; "" when no page's five is read or it cannot be compared. */
+function matchLine(T, ids) {
+  const five = T.five,
+    men = T.pageFive ?? T.starters;
+  if (!five.by.length || five.kind === "uncompared") return "";
+  const inFive = new Set(men.map((r) => r.id)),
     here = new Set(ids.map(String));
-  const missing = starters.filter((r) => !here.has(r.id)).map((r) => r.name);
+  const missing = men.filter((r) => !here.has(r.id)).map((r) => r.name);
   const extra = ids.filter((id) => !inFive.has(String(id)));
   if (!missing.length && !extra.length) return "<b>Matches</b> the Starters below";
+  if ((T.drawn ?? five) !== five)
+    // the men drawn are the Console's own list, so the line names the five that is not drawn
+    return `The ${esc(five.by.join(" + "))} five (${FIVE_WORD[five.kind].toLowerCase()}) <b>differs</b>: ${missing.length ? `${esc(missing.join(", "))} not starting here` : `${extra.length} starting here ${extra.length === 1 ? "is" : "are"} not in it`}`;
   return missing.length
     ? `<b>Differs</b> from the Starters below: ${esc(missing.join(", "))} not starting here`
     : `<b>Differs</b> from the Starters below: ${extra.length} starting here ${extra.length === 1 ? "is" : "are"} not in the five`;
@@ -142,7 +147,7 @@ function matchLine(five, starters, ids) {
 
 function fiveSection(N, starterIds, placedAt = null) {
   const T = N.team,
-    five = T.five,
+    five = T.drawn ?? T.five,
     said = fiveSaid(five, N.day).replace(/^ · /, "");
   // placedAt: id -> the position the depth chart shows him at (balanceFive); a man it does not place keeps his own listed one (Adam 8:11 PM 12-14)
   const shown = (r) => placedAt?.[r.id] ?? posOf(r),
@@ -154,14 +159,14 @@ function fiveSection(N, starterIds, placedAt = null) {
     .sort((a, b) => rank(a) - rank(b))
     .map((r) => `<span><b>${esc(shown(r))}</b>${nameOpen(r.name, r.id)}${chipHtml(r.status, true)}</span>`)
     .join("");
-  const oppFive = N.opp.five,
+  const oppFive = N.opp.drawn ?? N.opp.five,
     oppSaid = fiveSaid(oppFive, N.day).replace(/^ · /, ""),
-    match = matchLine(five, T.starters, starterIds);
-  const note = !N.hasRead
-    ? "No lineup read yet: the fives are TwoGun's"
-    : N.stale
-      ? "The lineup read is too old to act on: the fives are TwoGun's"
-      : "";
+    match = matchLine(T, starterIds);
+  const whose = { usual: "who has been starting", twogun: "TwoGun's five, no depth chart for this team" }[five.kind]; // an official or last-read five says so in its own head
+  const note =
+    N.hasRead && !N.stale
+      ? ""
+      : `${N.hasRead ? "The lineup read is too old to act on" : "No lineup news yet"}${whose ? `: ${whose}` : ""}`;
   return (
     `<section><h3>Starting five <em class="${five.kind}">${FIVE_WORD[five.kind]}</em>${said ? `<em class="n">${esc(said)}</em>` : ""}</h3>` +
     `<div class="five">${men || dash}</div>` +

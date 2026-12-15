@@ -2,7 +2,8 @@
 import { viewModel, unavailableMen, unavailableLabel, savedLabel, heldSpots, outNamesOfCtx } from "./lineups-tab.js";
 import { savedCall } from "./saved-panel.js";
 import { planInOrder, orderSummary } from "./assign-order.js";
-import { heldOf, keepRecent, pinAll, toRecord } from "./recent-builds.js";
+import { effMode, heldOf, keepRecent, pinAll, toRecord } from "./recent-builds.js";
+import { inTime } from "./late-keep.js";
 import { labelOf, noPicks, readBuildsFor, REPLACED } from "./lineups-panel.js";
 
 function sendBuild(X, slate, body, own) {
@@ -49,6 +50,47 @@ export function keepBuild(X, b, own) {
 export function updateBuild(X, b, own) {
   X.P.builds = X.P.builds.map((x) => (x.id === b.id ? b : x));
   sendBuild(X, X.ctx().name, { put: toRecord(b) }, own);
+}
+/** A build of `mode` that made no lineups (Adam 12-15, landmine 1): the lineups still on show for that mode are marked old, here and on the
+ *  server, so a reload or another computer knows it too. mode: "Cash", "GPP" or "Late"; why: what ended it; board: the board mode a Late run
+ *  was clicked in, so a failed GPP run never marks a good Cash one (one Late run is kept, of either; money review 12-15). The builds being
+ *  read at that moment are waited for, so an older build that lands after is marked as well. */
+export function markOld(X, mode, why, own, board = null) {
+  const { P } = X,
+    slate = X.ctx().name,
+    failed = { at: Date.now(), why: why ? String(why).slice(0, 300) : null };
+  const mark = (again = false) => {
+    const its = (x) => x.mode === mode && (board == null || effMode(x) === board) && (x.built_at ?? 0) <= failed.at;
+    const b = slate === X.ctx().name ? (P.builds ?? []).find(its) : null;
+    if (!b || (again && b.failed)) return;
+    updateBuild(X, { ...b, failed }, own);
+    if (again) own.render(X);
+  };
+  mark();
+  P.buildsReading?.then(() => mark(true));
+}
+/** Asked at the click, before a file or a save: the builds another window has marked old since this page read them (money review 12-15). The
+ *  marks are taken onto the page and it is drawn again. True when the page is still on the slate it was clicked on. A server that does not
+ *  answer leaves what the page knows: the click goes on. */
+export async function readMarks(X, own) {
+  const { P } = X,
+    slate = X.ctx().name;
+  if (!(P.builds ?? []).some((b) => !b.failed)) return true;
+  try {
+    const out = await inTime(X.api(`/api/slate/${encodeURIComponent(slate)}/builds`));
+    if (slate !== X.ctx().name) return false;
+    const marks = new Map((out?.builds ?? []).filter((b) => b.failed).map((b) => [b.id, b.failed]));
+    const news = P.builds.filter((b) => !b.failed && marks.has(b.id));
+    if (news.length) {
+      P.builds = P.builds.map((b) => (b.failed || !marks.has(b.id) ? b : { ...b, failed: marks.get(b.id) }));
+      const res = P.ls?.res;
+      if (res && marks.has(res.runId)) P.ls.res = { ...res, failed: marks.get(res.runId), kept: true };
+      own.render(X);
+    }
+  } catch (e) {
+    console.warn(`The builds could not be asked about before this click: ${e.message}`);
+  }
+  return slate === X.ctx().name;
 }
 export function dropBuild(X, id, own) {
   X.P.builds = X.P.builds.filter((x) => x.id !== id);

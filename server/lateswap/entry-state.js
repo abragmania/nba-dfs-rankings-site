@@ -1,11 +1,12 @@
 // Entries and spots checked against the slate and a passed-in now (entries late swap). Pure: no DOM, no fs, no clock.
 // An entry's uploaded lineup is what DraftKings holds, so it, not the spot's edited lineup, says which men are frozen and where.
-import { SLOTS, checkLineup } from "../../slots.js";
+import { SLOTS, SALARY_CAP, checkLineup } from "../../slots.js";
 import { slateRefMs, startedSplit, pinsOf } from "../../lateswap.js";
 import { lineupOf, spotEntries, modeFromName } from "./maps.js";
 import { departedFrom } from "./salary-table.js";
 import { outFor } from "../../figures.js";
 import { manFor } from "./board-excludes.js";
+import { firstKey, lastKey } from "../lib/names.js";
 
 /**
  * The slate read at nowMs; { ctx } or { error }. slate = { name: "2026-11-04-main", players, departed? }. players is the newest
@@ -44,11 +45,45 @@ export function outAlert(lineup, ctx) {
   return men.length ? { kind: "out", men, text: men.map((m) => m.text).join(" ") } : null;
 }
 
-/** slateContext for this state: refuses a slate other than the one the state was made for. */
+/** slateContext for this state: refuses a slate other than the one the state was made for. ctx.fileTable: DraftKings' own men from the
+ *  uploaded file by id, which every written row is checked against (tableProblems); null when the stored file has none. */
 export function contextFor(state, slate, nowMs) {
   if (slate?.name !== state.slate) return { error: `These entries are for ${state.slate}; the slate given is ${JSON.stringify(slate?.name ?? null)}.` };
   const departed = slate.departed ?? (Array.isArray(slate.players) ? departedFrom(state.fileMen, slate.players) : []);
-  return slateContext({ ...slate, departed }, nowMs);
+  const read = slateContext({ ...slate, departed }, nowMs);
+  if (read.ctx) read.ctx.fileTable = state.fileMen?.length ? new Map(state.fileMen.map((p) => [p.dk_id, p])) : null;
+  return read;
+}
+
+const nameWords = (name) => [firstKey(String(name ?? "")), lastKey(String(name ?? ""))].filter(Boolean);
+const dollars = (n) => (Number.isFinite(n) ? `$${n.toLocaleString("en-US")}` : "no salary");
+
+/**
+ * Where the board's copy of a lineup's men differs from DraftKings' own table in the uploaded file, as sentences (landmine 7, 12-15): an id
+ * the table does not hold, or holds for another man (no word of the name in common: a nickname or an accent is not another man), a salary or
+ * the roster positions. The row is judged legal on the board's figures, so a difference would let through one DraftKings rejects. A man who
+ * has left the board is read from the table itself. A man still in the slot the entry was uploaded with him in is DraftKings' own placing, so
+ * he never holds a swap made elsewhere in the row; the row's total on the table's salaries is checked against the cap instead (money review
+ * 12-15). None when the file has no table: the Export screen then says the check was not made.
+ */
+export function tableProblems(entry, lineup, ctx) {
+  if (!ctx.fileTable) return [];
+  const costs = lineup.map((id) => ctx.fileTable.get(id)?.salary ?? ctx.man(id)?.salary),
+    total = costs.every(Number.isFinite) ? costs.reduce((t, c) => t + c, 0) : null;
+  const over = total != null && total > SALARY_CAP ? [`This lineup costs ${dollars(total)} on DraftKings' own salaries, over the ${dollars(SALARY_CAP)} cap.`] : [];
+  const touched = lineup.filter((id, i) => id !== entry.uploaded[i]);
+  const men = [...new Set(touched)].flatMap((id) => {
+    const p = id == null ? null : ctx.byId.get(id), dk = ctx.fileTable.get(id);
+    if (!p) return [];
+    if (!dk) return [`${p.name} (${id}) is not in DraftKings' table in this file.`];
+    if (!nameWords(p.name).some((w) => nameWords(dk.name).includes(w))) return [`Id ${id} is ${dk.name} in DraftKings' file, ${p.name} here.`];
+    const out = [];
+    if (dk.salary !== p.salary) out.push(`${p.name} costs ${dollars(dk.salary)} in DraftKings' file, ${dollars(p.salary)} here.`);
+    const of = (x) => SLOTS.filter((s) => (x.roster_positions ?? []).includes(s)).join("/");
+    if (of(dk) !== of(p)) out.push(`${p.name} plays ${of(dk)} in DraftKings' file, ${of(p) || "nowhere"} here.`);
+    return out;
+  });
+  return [...men, ...over];
 }
 
 /** His name: the slate's, else the file's, else his id. */
@@ -133,7 +168,7 @@ export function frozenProblems(entry, lineup, ctx, confirmed = []) {
 /** Everything that keeps this entry's changed row out of the upload file now, as sentences; none when it may go. */
 export function exportProblems(entry, lineup, ctx, confirmed = []) {
   const blocks = entryBlocks(entry, ctx);
-  return blocks.length ? blocks : [...frozenProblems(entry, lineup, ctx, confirmed), ...lineupProblems(lineup, ctx), ...outProblems(entry, lineup, ctx)];
+  return blocks.length ? blocks : [...frozenProblems(entry, lineup, ctx, confirmed), ...lineupProblems(lineup, ctx), ...tableProblems(entry, lineup, ctx), ...outProblems(entry, lineup, ctx)];
 }
 
 /** A man Out on the board whose game has not started keeps the row out of the file, as the DK file refuses him (Adam, 11-13). A frozen man

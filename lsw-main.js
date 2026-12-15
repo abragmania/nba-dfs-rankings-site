@@ -212,7 +212,7 @@ async function actOnce(body, { label = null } = {}) {
     if (L.ask) setTimeout(render, 520); // the go-ahead button wakes up half a second later, so a double click cannot reach it
     L.msg = j.refused ? { kind: "err", text: tidyReasons(j.refused) } : null;
     const lines = (j.overMax ?? []).map(
-      (m) => `${m.name} is in ${m.entries} entries, past his Max of ${m.most}: ${m.spots.join(", ")}.`,
+      (m) => `${m.name} is in ${m.entries} ${m.mode === "Cash" ? "Cash " : ""}entries, past his Max of ${m.most}: ${m.spots.join(", ")}.`,
     );
     if (lateNoLine(j.lateNo)) lines.push(lateNoLine(j.lateNo)); // what the late swap NO list did in this re-fill, in one line (G62)
     L.banner =

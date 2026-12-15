@@ -62,7 +62,7 @@ export function lineupHtml(l, { colourOf, locked: shared = new Set(), when = () 
     bad = unavailableMen(now),
     made = madeText({ kind: "build", builtAt: l.builtAt });
   return (
-    `<div class="ph-lu"><div class="ph-luh"><b class="ph-lun">#${esc(l.n)} ${esc(l.mode)}</b>${made ? `<span class="ph-made">${esc(made)}</span>` : ""}<span>${f.salary}</span><span>${f.projection}</span><span class="ph-luo">${f.own}</span></div>` +
+    `<div class="ph-lu"><div class="ph-luh"><b class="ph-lun">#${esc(l.n)} ${esc(l.mode)}</b>${made ? `<span class="ph-made">${l.old ? `<b class="ph-oldtag">old</b> ` : ""}${esc(made)}${l.now ? ` · now ${esc(l.now)}` : ""}</span>` : ""}<span>${f.salary}</span><span>${f.projection}</span><span class="ph-luo">${f.own}</span></div>` +
     (bad.length ? `<div class="ph-bad">${bad.map((b) => esc(unavailableLabel(b))).join(" · ")}</div>` : "") +
     (l.notKept
       ? `<div class="ph-cur">${l.notKept >= l.men.length ? "Figures are the board's current ones (built figures not kept)" : `${l.notKept} ${l.notKept === 1 ? "man shows" : "men show"} the board's current figures (built figures not kept)`}</div>`
@@ -85,9 +85,11 @@ export function builtHtml(lineups, ctx) {
     head +
     lineups
       .map((l, i) => {
-        const first = builds > 1 && (i === 0 || lineups[i - 1].bid !== l.bid);
+        const top = i === 0 || lineups[i - 1].bid !== l.bid,
+          first = builds > 1 && top;
         const n = l.total ?? lineups.filter((x) => x.bid === l.bid).length;
-        return `${first ? `<div class="ph-bsub"><b>${esc(l.mode)}</b><span>${n} lineup${n === 1 ? "" : "s"}</span></div>` : ""}${lineupHtml(l, ctx)}`;
+        const line = !top ? "" : l.old ? `<div class="ph-bstate err" role="status">${esc(l.old)}</div>` : l.changed ? `<div class="ph-bstate" role="status">${esc(l.changed)}</div>` : ""; // the build's one line (build-stamps.js)
+        return `${first ? `<div class="ph-bsub"><b>${esc(l.mode)}</b><span>${n} lineup${n === 1 ? "" : "s"}</span></div>` : ""}${line}${lineupHtml(l, ctx)}`;
       })
       .join("")
   );
