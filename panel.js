@@ -184,14 +184,13 @@ export function lateSwapStartMen(P, c, idx = null) {
   return fromBuilt(res?.idx ?? 0) ?? work;
 }
 
-/** The last build's notes. The panel (tab false) opens with the build's own line (build-stamps.js stateHtml: old, or what has changed since), read
- *  from the kept build, so it is there after a reload too; the Lineups tab says it over the cards, so its foot leaves it out. While the
- *  lineups are old that line carries the reason, and the failed build's note and error are not said again. */
-function notesHtml(P, c, { tab = true } = {}) {
+/** The last build's notes, for the panel's foot and the Lineups tab's. The build's own line (build-stamps.js stateHtml: old, or what has changed
+ *  since) is drawn inside the panel's .act (render), read from the kept build, so it is there after a reload too; the Lineups tab says it over
+ *  the cards. While the lineups are old that line carries the reason, and the failed build's note and error are not said again. */
+function notesHtml(P) {
   const res = P.results[P.mode],
     b = (P.builds ?? []).find((x) => x.mode === P.mode);
   const out = [];
-  if (!tab && b) out.push(stateHtml(b, P, c, "actnote bstate"));
   if (!res) return out.join("");
   if (res.error && !b?.failed) out.push(`<div class="actnote err">${esc(res.error)}</div>`);
   if (res.note && !b?.failed)
@@ -249,11 +248,13 @@ export function render(X) {
   // The panel redraws on many events: a keyboard user keeps his place (a text box its caret) through every one.
   // The markup is built first and put on the page only when it differs from what is there (walkthrough 12-14, fix 4): a redraw every second
   // replaced the buttons under the pointer, so a click landed on a node that was gone and a Select took the lineup the page had before.
-  const html = `<div class="oh"><h3>Optimizer</h3><div class="seg">${MODES.map((m) => `<button data-op="mode" data-m="${m}" class="${m === P.mode ? "on" : ""}"${P.running ? ' disabled title="A build is running; switch after it finishes."' : ""}>${m}</button>`).join("")}</div></div>
+  const hide = v ? "" : `<button type="button" class="ohide" title="Hide the optimizer" aria-label="Hide the optimizer">▶</button>`; // runs the toolbar's Full screen toggle (board-fullscreen.js); Late Optimize cannot hide the panel
+  const buildLine = v || !done ? "" : stateHtml(done, P, c, "actnote bstate"); // inside the sticky .act, so it never slides behind the Build block
+  const html = `<div class="oh"><h3>${hide}Optimizer</h3><div class="seg">${MODES.map((m) => `<button data-op="mode" data-m="${m}" class="${m === P.mode ? "on" : ""}"${P.running ? ' disabled title="A build is running; switch after it finishes."' : ""}>${m}</button>`).join("")}</div></div>
 ${settings}<div class="lu${v ? "" : " wk"}">${lineup}</div>
-<div class="act">${buildButtonsHtml(P, ICON.bolt, v ? "Late optimize" : "Build")}${v || !built ? "" : `<button class="ol opentab" data-op="opentab">${built} lineup${built === 1 ? "" : "s"} built: open Lineups</button>`}${v && P.ls.plain ? "" : limitCountHtml(sentLimits(P.limits, c.byId))}
+<div class="act">${buildButtonsHtml(P, ICON.bolt, v ? "Late optimize" : "Build")}${v || !built ? "" : `<button class="ol opentab" data-op="opentab">${built} lineup${built === 1 ? "" : "s"} built: open Lineups</button>`}${buildLine}${v && P.ls.plain ? "" : limitCountHtml(sentLimits(P.limits, c.byId))}
 <div class="two"><button class="ol" data-op="save"${canSave ? "" : " disabled"}>Save working lineup</button>${v ? csvButtonsHtml(lsRes) : ""}</div></div>
-${v ? lsNotesHtml(P, c, v, dash) : notesHtml(P, c, { tab: false })}`;
+${v ? lsNotesHtml(P, c, v, dash) : notesHtml(P, c)}`;
   if (X.shown !== html || el.innerHTML === "") {
     X.shown = html;
     P.drawing = true; // a box the redraw lifts away is not being left (savedNameBlur)

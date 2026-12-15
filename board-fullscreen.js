@@ -30,6 +30,10 @@ export function createFullScreen({ panel, tryStore, stickyHeights, fixTableWidth
     apply();
     fixTableWidth(); // the table's held width is the other layout's until measured again
   });
+  // The arrow before the "Optimizer" heading (panel.js) is drawn again with the panel, so one listener on the page runs the same button's toggle.
+  document.addEventListener("click", (e) => {
+    if (e.target.closest?.(".ohide")) fsBtn.click();
+  });
   apply();
   return apply;
 }
