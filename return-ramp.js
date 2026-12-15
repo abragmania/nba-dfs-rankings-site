@@ -2,11 +2,12 @@
 // his usual (the predictor's figure for him without the ramp) times a share that starts by how many games he missed and climbs gently back to 1: share = 1 - (1 - start) x climb^(k - 1).
 //  A return: he missed MIN_GAP or more of his team's games in a row (his latest such run) and most of them he was inactive (or off the box), never a coach's did-not-play run; k counts his games
 //  since, tonight the next. The run before his first game here counts only when he was on the team's box (inactive or did-not-play) for most of it (a man who joined later is no return).
-//  The ramp never raises a man: after the predictor's fit to 240 he is held at his share of his figure and what he gives up goes to his teammates in proportion to theirs, nobody pushed past 36
-//  unless already there (rampRows; R23); the board's own fit (minutes-plan.js rule 4) holds him there too, and a minutes restriction or his cap override lower than it keeps the lower figure.
+//  The ramp never raises a man: after the predictor's fit to 240 he is held at his share of his figure and what he gives up goes to his teammates in proportion to theirs, nobody pushed past his
+//  cap (minutes-cap.js capOf) unless already there (rampRows; R23); the board's own fit (minutes-plan.js rule 4) holds him there too, and a minutes restriction or his cap override lower than it keeps the lower figure.
 //  His why line says "back from N games out, game k: x% of his usual" and the team's notes name him (G62).
 // The setting (RETURN_RAMP) is on, since Adam's yes of 9:35 AM 12-11 after he saw the replay. Pure, no file or environment reads (the page loads predictor-core.js, which imports this
 // file); the server's reads are server/minutes/ramp-inputs.js. Tests: tests/return_ramp.test.mjs.
+import { GAME_MAX } from "./minutes-cap.js";
 
 export const RETURN_RAMP = "on"; // "off" | "on"; on: Adam's yes 9:35 AM 12-11 (question M-17)
 export const RAMP_MODES = Object.freeze(["off", "on"]);
@@ -119,10 +120,10 @@ export function rampOf(input) {
 
 /**
  * The ramp on a team's projected rows (predictor-core.js projectTeam's, already fitted to 240): each man in it (ramp: rampOf's) projected at `floor` or more is held at his share of his figure,
- * and what he gives up goes to his teammates who play, in proportion to their figures, each to capOf(id) (a man already above it takes none), the rest, if any, up to `max` the same way.
+ * and what he gives up goes to his teammates who play, in proportion to their figures, each to capFor(id) (his cap, minutes-cap.js capOf, as the predictor's fit has it; a man already above it takes none), the rest, if any, up to `max` the same way.
  * Returns null when nobody is held, else { min: Map id -> minutes, held: Map id -> { missed, k, share, from, to }, gave: Map id -> minutes added }. The team's total is unchanged. Pure.
  */
-export function rampRows(rows, ramp, capOf, max = 48) {
+export function rampRows(rows, ramp, capFor, max = GAME_MAX) {
   const held = new Map();
   for (const r of rows ?? []) {
     const m = ramp?.men?.get(r.bbr_id);
@@ -134,7 +135,7 @@ export function rampRows(rows, ramp, capOf, max = 48) {
     takers = rows.filter((r) => !held.has(r.bbr_id) && r.slot !== "out" && r.min > 0).map((r) => r.bbr_id);
   for (const [id, h] of held) min.set(id, h.to);
   let left = [...held.values()].reduce((s, h) => s + h.from - h.to, 0);
-  for (const capAt of [(id) => Math.max(min.get(id), capOf(id)), () => max]) {
+  for (const capAt of [(id) => Math.max(min.get(id), capFor(id)), () => max]) {
     for (let round = 0; round < 20 && left > 1e-9; round++) {
       const room = takers.filter((id) => min.get(id) < capAt(id) - 1e-9),
         w = room.reduce((s, id) => s + min.get(id), 0);

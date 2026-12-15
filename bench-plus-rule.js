@@ -1,7 +1,7 @@
-// Adam 10:25 AM 11-18: "bench+ = averaged 20min or more in games off the bench this season (as a starting point)", "min 5 games". Pure; minutes-plan.js reads it for the role word, the
-// predictor's role input for its group; tests/minutes_rules.test.mjs.
+// Adam 10:25 AM 11-18: "bench+ = averaged 20min or more in games off the bench this season (as a starting point)", "min 5 games". The one answer to who is Bench+ (Adam, 12-15), over the same games everywhere: every team's this season (minutes/season-ledger.js roleRows). minutes-plan.js reads it for the
+// role word, the predictor's profile for its role group (minutes-predictor.js), the depth build and refresh for the depth file's role, the usual-role read (minutes/roles.js), the Bench+ suggestions and
+// the Console's fallback roles (slate/role-figures.js). Pure; tests/minutes_rules.test.mjs, tests/one_rule_each.test.mjs.
 //  A game counts off the bench only when its box says he did not start (started false); a game with no start flag is left out and counted, never read as a bench game (the review of 11-18).
-import { MINUTES_CAP } from "./minutes-rules.js";
 
 export const BENCH_PLUS_MEAN = 20;
 export const BENCH_PLUS_MIN_GAMES = 5;
@@ -38,10 +38,4 @@ export function benchPlusBy(rows, { read = true } = {}) {
     unknown,
     words: ok ? `${words}${left}` : `${words}, under the ${BENCH_PLUS_MEAN} needed${left}`,
   };
-}
-
-/** A man's own mean off the bench as a Bench+ figure: only over BENCH_PLUS_MIN_GAMES or more such games (Adam's "min 5 games"; the lead, 11-18), capped at MINUTES_CAP; null otherwise. Pure. */
-export function benchMean(rows) {
-  const off = rows.filter((r) => r.started === false).map((r) => r.min);
-  return off.length >= BENCH_PLUS_MIN_GAMES ? Math.min(off.reduce((s, v) => s + v, 0) / off.length, MINUTES_CAP) : null;
 }

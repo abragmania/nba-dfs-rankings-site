@@ -4,8 +4,8 @@
 // server, as console-engine.js is. A man's role is Out when he is out in the scenario (its key); otherwise the role he flipped
 // him to (pins.r), else the rule below. Exactly five starters, always: the flipped starters count first, the rest are filled
 // from the men not flipped, TwoGun's starter flag first, then Tonight's minutes. A man not flipped and not starting is Bench+
-// by the engine's rule where the team has the engine's inputs (Adam 10:25 AM 11-18, bench-plus-rule.js: 20+ a game over 5+ games off
-// the bench this season); only a team without them falls back to last season's 24+ minutes a game starting under 40% (bench_plus_ok), Bench when
+// by the one rule (Adam 10:25 AM 11-18, bench-plus-rule.js: 20+ a game over 5+ games off the bench this season), worked by the engine, or
+// for a team without its inputs sent with each man (bench_plus_ok; a man with no games this season goes by last season's totals), Bench when
 // Tonight's minutes are above 0, else Out of rotation. Making a man Starter when five start sends the starter with the fewest
 // minutes now to Bench; moving a starter to Bench+, Bench or Out of rotation makes the man playing off the bench with the most minutes
 // now a Starter. A starter marked Out flips nobody: the rule fills the five. Each such

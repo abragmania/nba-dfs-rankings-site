@@ -5,8 +5,8 @@
 // (Adam 2:42-2:43 PM 12-04) and never TwoGun's (Adam 1:36 PM 12-01; never a stand-in, R1). Only when the predictor could not run for the team does each man take his chart's usual; with no
 // figure at all his minutes are missing, named.
 // Every rule that moved a man is named on his why line with how much (G62). Pure; tests/minutes_rules.test.mjs.
-import { predictTeamMinutes, profileFromJson, chartFromJson, isUsualStarter } from "./predictor-core.js";
-import { columnSplit, fitTeam, capOf, belowIn, MINUTES_CAP, TEAM_MINUTES, GAME_MAX } from "./minutes-rules.js";
+import { predictTeamMinutes, profileFromJson, chartFromJson } from "./predictor-core.js";
+import { columnSplit, fitTeam, capOf, belowIn, MINUTES_CAP, TEAM_MINUTES } from "./minutes-rules.js";
 import { benchPlusBy } from "./bench-plus-rule.js";
 import { decayMean, placeOf } from "./predictor-few.js"; // a role mean's recency (Adam 7:03 PM 12-14) and the five's spots' input, one copy each
 import { gapNotes, BOARD_MEMBERS } from "./predictor-foot.js";
@@ -43,22 +43,11 @@ export const starterMean = (rows) => {
   return decayMean(s);
 };
 
-/**
- * The role a standing override applies in (Adam 11-12): its stored role, else the role he held before the set date (started at least half of his games then: starter, Adam 1:17 PM 12-05), else
- * null (any role). Pure.
- */
-export function overrideRole(meta, rows) {
-  if (meta?.role === "starter" || meta?.role === "bench") return meta.role;
-  const before = meta?.set ? rows.filter((r) => r.date < meta.set) : [];
-  return before.length
-    ? isUsualStarter(before.filter((r) => r.started).length, before.length)
-      ? "starter"
-      : "bench"
-    : null;
-}
+/** The role a standing override applies in (Adam 11-12): the one saved with it, else the one he held when it was set, as the server read it (overrides/apply.js ovMeta), else null (any role). Pure. */
+export const overrideRole = (meta) => (meta?.role === "starter" || meta?.role === "bench" ? meta.role : null);
 /** Whether a standing override applies in tonight's role: { ok, for_role, text (when it does not) }. Pure. */
-export function ovGate(value, meta, rows, role) {
-  const forRole = overrideRole(meta, rows);
+export function ovGate(value, meta, role) {
+  const forRole = overrideRole(meta);
   if (!forRole || forRole === role) return { ok: true, for_role: forRole, text: null };
   return {
     ok: false,
@@ -151,6 +140,7 @@ export function runPredictor(pred, { playing, five, places, outKeyOf, marks = {}
     ramp: rampRead,
     // every position each man plays and the men Adam placed himself, for the five's spots (predictor-few.js spotsOf; Adam 10:19 AM 12-15); an input made before 12-15 carries none
     place: placeOf(pred.place),
+    order: pred.order ?? null, // the depth chart's order, for the next men into a short rotation; an input made before 12-15 carries none (by rank then)
   });
   afterFiveCut(split, res.notes.outShares, res.notes.outFive, res.notes.seenHeld);
   const close = closeRead
@@ -194,13 +184,15 @@ export function runPredictor(pred, { playing, five, places, outKeyOf, marks = {}
     close,
     starter,
     ramp,
+    starterMeans: res.notes.starterMeans,
   }; // empty: no box-score game of this team's yet
 }
 
 /** Rule 3's recorded split (the why lines and the team's notes) set to what each man is given after the five's cut (Adam 12:18 PM 12-07, his yes to question Q76; Adam 8:58 AM 12-09, issue M-5:
  *  the five keep none; predictor-core.js starterOutShare), so the figures shown are the ones used; each Out man's total is unchanged. five: Map key -> the part of a man's figure that is the five's given up minutes (0.05 and up),
  *  never credited to the coach or the column (code review 12-07). The column switch: its column men take theirs the same way; the bench rotation men outside the column who took the five's
- *  part are named (fiveTo), and the team-wide part is what is left, so the note's figures add to the Out man's total. */
+ *  part are named (fiveTo), and the team-wide part is what is left, so the note's figures add to the Out man's total. covered: the part of his minutes the men playing already have by their own
+ *  figures, handed to nobody (predictor-alloc.js gapShare). */
 // M-16 (Adam 4:29 PM 12-14; code review 12-14): held, the Out man's minutes held back from men whose figures already hold his absence (seenHeld, by Out key), is its own part of the note, never
 // counted as spread team-wide; seen: those men's keys, so the column note never says nobody healthy is in his column when its men were seen.
 function afterFiveCut(split, shares, fives, seenHeld = null) {
@@ -210,7 +202,8 @@ function afterFiveCut(split, shares, fives, seenHeld = null) {
       fv = fives?.get(sp.key) ?? new Map();
     if (!got) continue;
     sp.seen = new Set((seenHeld?.get(sp.key) ?? new Map()).keys());
-    sp.held = Math.max(0, sp.total - sum(got));
+    sp.held = sum(seenHeld?.get(sp.key) ?? new Map());
+    sp.covered = Math.max(0, sp.total - sp.held - sum(got));
     sp.five = new Map([...fv].filter(([, v]) => v >= 0.05));
     if (sp.coach) {
       sp.coach = new Map([...got].filter(([, v]) => v >= 0.05));
@@ -218,7 +211,7 @@ function afterFiveCut(split, shares, fives, seenHeld = null) {
     }
     sp.col = new Map([...sp.col.keys()].map((k) => [k, got.get(k) ?? 0]));
     sp.fiveTo = new Map([...sp.five].filter(([k]) => !sp.col.has(k)));
-    sp.wide = Math.max(0, sp.total - sp.held - sum(sp.col) - sum(sp.fiveTo));
+    sp.wide = Math.max(0, sp.total - sp.held - sp.covered - sum(sp.col) - sum(sp.fiveTo));
   }
 }
 
@@ -255,14 +248,14 @@ const flagOf = (m, v) =>
     : null;
 
 /** Each man's figure before rule 4 and its words: { v, source ("predictor" | "override" | "chart" (the predictor could not run) | "none"), words, flag, used, skipped, gate, limit }. */
-function startOf(m, tier, rows, P) {
+function startOf(m, tier, P) {
   const role = tier === "starter" ? "starter" : "bench",
     used = [],
     skipped = [];
   const gate = (f) => {
     const v = m.ov?.[f];
     if (!isNum(v)) return null;
-    const g = ovGate(v, m.ov.meta?.[f], rows, role);
+    const g = ovGate(v, m.ov.meta?.[f], role);
     if (g.ok) {
       used.push(f);
       return v;
@@ -272,7 +265,7 @@ function startOf(m, tier, rows, P) {
   };
   const usual = gate("usual"),
     limit = gate("cap"),
-    mg = isNum(m.ov?.minutes) ? ovGate(m.ov.minutes, m.ov.meta?.minutes, rows, role) : null;
+    mg = isNum(m.ov?.minutes) ? ovGate(m.ov.minutes, m.ov.meta?.minutes, role) : null;
   const known = !P.missing && P.known.has(m.id),
     pv = !P.missing ? P.byId.get(m.id) : null;
   if (isNum(usual))
@@ -397,22 +390,17 @@ export function minutesPlan({
     starts = new Map();
   for (const m of men) {
     const tier = tierOf(m, five.has(m.id), rows.get(m.id)),
-      s = startOf(m, tier, rows.get(m.id), P);
+      s = startOf(m, tier, P);
     const mr = m.mr && isNum(m.mr.cap) ? m.mr : null;
     const personal = tier === "starter" && P.close ? personalCap(P.close.read.e.get(P.close.idOf.get(m.id))) : null; // close-game minutes on: a starter's own ceiling in place of the 36
-    starts.set(m.id, {
-      m,
-      tier,
-      s,
-      mr,
-      cap: capOf({
-        starterMean: tier === "starter" ? starterMean(rows.get(m.id)) : null,
-        restriction: mr?.cap,
-        limit: s.limit,
-        personal,
-      }),
+    const capIn = {
+      // his own starter mean as the predictor's figure counts it (startsHeld, R25), none with no start; the plain mean only when the predictor could not run
+      starterMean: tier !== "starter" ? null : P.missing ? starterMean(rows.get(m.id)) : (P.starterMeans.get(m.id) ?? null),
+      restriction: mr?.cap,
+      limit: s.limit,
       personal,
-    });
+    };
+    starts.set(m.id, { m, tier, s, mr, cap: capOf(capIn), capRaised: capOf({ ...capIn, raised: true }), personal });
   }
   const hardOf = (x) => Math.min(isNum(x.mr?.cap) ? x.mr.cap : Infinity, isNum(x.s.limit) ? x.s.limit : Infinity); // a restriction or his cap override: never raised to 48 (R23)
   // the return ramp (return-ramp.js): a man on it is held at his ramp figure in this fit too, never raised past it; a lower restriction or cap override keeps the lower figure (Adam 10:00 PM 12-10)
@@ -437,7 +425,7 @@ export function minutesPlan({
     for (const [id, v] of sp.fiveTo ?? []) addCol(id, { from: sp.out, v, five: v }); // the column switch: a bench rotation man outside the column who took the five's part (Q76)
   }
   const byId = new Map();
-  for (const { m, tier, s, mr, cap } of starts.values()) {
+  for (const { m, tier, s, mr, cap, capRaised } of starts.values()) {
     const auto = isNum(s.v) ? F.fit.get(m.id) : null,
       fit = isNum(auto) ? auto - s.v : 0,
       col = (colOf.get(m.id) ?? []).filter((x) => x.v >= 0.05);
@@ -460,7 +448,7 @@ export function minutesPlan({
       : null;
     // raised_ceiling: when the team's caps rose to 48 (planNotes says so), the cap the fit held him to instead (fitTeam's own: 48 or his own higher, never past a restriction or his cap override), for
     // the board's self-check (board-check.js minutes_ceiling); null when they did not rise
-    const raised = F.raised ? Math.min(Math.max(cap, GAME_MAX), hardOf({ mr, s })) : null;
+    const raised = F.raised ? capRaised : null;
     byId.set(m.id, {
       tier,
       auto,
@@ -500,7 +488,7 @@ export function minutesPlan({
     byId,
     notes,
     total,
-    pot: { gap: 0, given: (P.split ?? []).reduce((a, x) => a + x.total, 0) },
+    pot: { gap: 0, given: (P.split ?? []).reduce((a, x) => a + x.total - (x.covered ?? 0), 0) },
     blend: {
       members: [...BOARD_MEMBERS],
       lacking: { predictor: P.missing ? [] : men.filter((m) => !P.known.has(m.id)).map((m) => m.name) },

@@ -156,25 +156,31 @@ export function spotsOf(five, pos, place = null, firsts = []) {
  * after Santi Aldama, a PF beside a starting PF, was handed a second full PF share, 31.4, and played 15.0; before it, Adam 1:18 PM 12-06 and 7:03 PM 12-14, the level whole for every such man). The
  * five are placed one a position (spotsOf); his spot's level is this team's starters' there (starterLevel). He takes it whole only when he steps into an absent usual starter's spot at his own
  * position and no other man of the five who has started plays there; otherwise NO_START_OWN of his own bench figure (benchBase) and the rest of the level. A man with no games takes it whole (R25).
- * R25 (fewGames) never reads him; a man with a start keeps his usual as a starter. outs: the ids Out tonight. Returns Map id -> minutes, its `from` Map id -> the words of where the level came from
- * and `mix` Map id -> { own, level } for the men on a mix; a man with no level gets none (today's figure stands). Pure.
+ * R25 (fewGames) never reads him; a man with starts is held toward the same figure by how many he has (startsHeld). outs: the ids Out tonight. Returns Map id -> minutes, its `from` Map id -> the words of
+ * where the level came from and `mix` Map id -> { own, level } for the men on a mix; a man with no level gets none (today's figure stands). Pure.
  */
 // Set on the odd nights and confirmed on the even ones (this season's 44 nights of boxes, 128 such men; their average miss / 10+ misses / projected less played, odd then even): the level whole 7.98 /
 // 17 / +4.9 and 6.20 / 18 / +4.3; 0.4 6.07 / 12 / +1.4 and 5.44 / 10 / +0.7; 0.5 5.91 / 10 / +0.7 and 5.54 / 9 / 0.0; 0.6 5.80 / 9 / -0.1 and 5.84 / 13 / -0.7. All men: whole 4.690 / 328 and
 // 4.558 / 430, 0.4 4.654 / 325 and 4.542 / 424, 0.5 4.651 / 323 and 4.547 / 423, 0.6 4.653 / 323 and 4.553 / 429.
 export const NO_START_OWN = 0.5;
-export function noStartFive(profile, { healthy, five, pos = null, outs = [], place = null }) {
+export function noStartFive(profile, o) {
+  const all = firstTimeFive(profile, o),
+    none = (m) => new Map([...m].filter(([id]) => starterUsual(profile, id) === null));
+  return Object.assign(none(all), { from: none(all.from), mix: none(all.mix) });
+}
+
+/** The first-time starter figure (noStartFive's, above) for every man of tonight's five, those with starts too: what he would get in his spot tonight had he never started. The same Map and parts. Pure. */
+export function firstTimeFive(profile, { healthy, five, pos = null, outs = [], place = null }) {
   const out = new Map(),
     from = new Map(),
     mix = new Map(),
     curveAt = placeCurve(profile, healthy, five),
     playing = healthy.filter((id) => five.has(id)),
     firsts = playing.filter((id) => starterUsual(profile, id) === null);
-  if (!firsts.length) return Object.assign(out, { from, mix });
   const spots = spotsOf(new Set(playing), pos, place, firsts),
     at = (id) => pos?.get(id) ?? null,
     vacant = (p) => outs.some((u) => at(u) === p && profile.usual?.has(u) && !profile.byId.get(u)?.carried);
-  for (const id of firsts) {
+  for (const id of playing) {
     const p = at(id),
       spot = spots.get(id) ?? p,
       lv = starterLevel(profile, id, pos, curveAt, spot);
@@ -192,6 +198,23 @@ export function noStartFive(profile, { healthy, five, pos = null, outs = [], pla
   }
   return Object.assign(out, { from, mix });
 }
+/**
+ * The starts that weigh as much as the whole first-time figure (startsHeld). 1: a start is a direct look at the role he has tonight, while the figure is only an estimate of it from his bench minutes and
+ * his spot, so one start counts as much as all of that: 1 start 50%, 2 67%, 5 83%, 10 91%. FEW_K's 6 is for games (R25), most of them in another role, and held Jordan Walsh, five recent starts of
+ * 13 to 19 minutes, at 23.6 on 12-14. Set by how coaches use a man, not by the replay.
+ */
+export const START_K = 1;
+/**
+ * A starter's own mean counts by his starts (the lead's order of 12-15): starts / (starts + START_K) of it, the rest the first-time starter figure of his spot tonight (firstTimeFive). Every starter goes
+ * by it, so nothing jumps at any count. usual: his own starter mean; n: his starts this season, every team's; first: his first-time figure, or undefined (no level to be had: his own mean whole). Pure.
+ */
+export const startsHeld = (usual, n, first) =>
+  Number.isFinite(first) ? (n * usual + START_K * first) / (n + START_K) : usual;
+/** Its why-line words (G62): what his own mean was held toward; "" when it moved him under a tenth. */
+export const heldWords = (usual, n, first, v) =>
+  Math.abs(v - usual) < 0.05
+    ? ""
+    : `held to ${v.toFixed(1)}: ${n} start${n === 1 ? "" : "s"} counted against ${first.toFixed(1)}, a first-time starter's figure in his spot tonight, half weight at ${START_K} start`;
 export const noStartWords = (v, from = "this team's starter level for his place in the five", mix = null) =>
   mix
     ? `no starts here: halfway between his own bench figure (${mix.own.toFixed(1)}) and ${from.replace(/^placed at /, "")} (${mix.level.toFixed(1)})`
@@ -214,7 +237,7 @@ export function fitWords({ min, shown, cap = Infinity, deep = false }) {
     v = tenth(tenth(min) - shown.reduce((s, x) => s + tenth(x), 0));
   if (Math.abs(moved) < 0.05 || v === 0) return "";
   if (deep && v < 0) return `${signed1(v)} to his share of the deep bench's minutes`;
-  if (v < 0 && min >= cap - 0.05) return `${signed1(v)} to stay at his ceiling of ${cap.toFixed(1)}`;
+  if (v < 0 && min >= cap - 0.05) return `${signed1(v)} to stay at his cap of ${cap.toFixed(1)}`;
   return `${signed1(v)} to bring the team ${v < 0 ? "down" : "up"} to 240`;
 }
 
@@ -273,7 +296,8 @@ export const starterUsualWords = (profile, id) => {
 };
 
 /** R22 (Adam 4:20 PM 12-04): the men who take an Out man's minutes, a predicate on id: tonight's five, and the bench men in tonight's rotation (predictor-alloc.js rotationIds, on their own
- *  figures before any Out man's minutes) whom the depth chart does not have out of the rotation (oor); never the deep bench. Pure. */
+ *  figures before any Out man's minutes), the next men who fill a short one included (fillRotation); never the deep bench. oor, the men the depth chart has out of the rotation, is read only when no
+ *  rotation can be built (no allocation, or an old saved profile). Pure. */
 export function takersOf({ healthy, base, profile, alloc, five, ctx, oor }) {
   const rot = alloc
     ? rotationIds(
@@ -284,5 +308,5 @@ export function takersOf({ healthy, base, profile, alloc, five, ctx, oor }) {
         alloc.rise ? ctx : null,
       )
     : null;
-  return (id) => five.has(id) || ((!rot || rot.has(id)) && !oor?.has(id));
+  return (id) => five.has(id) || (rot ? rot.has(id) : !oor?.has(id));
 }

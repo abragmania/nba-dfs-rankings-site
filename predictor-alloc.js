@@ -7,12 +7,12 @@
 //     (the confirmed five is the five, Adam 4:50 PM 11-25). Every man's figure then moves toward his minutes with tonight's team playing (contextShift, the teammates whose absences his mean holds).
 //     This superseded the availability prior (deleted 12-04 with the other switched-off priors).
 //  2. An Out man's minutes go to his teammates as before (splitOut: learned absorption blended with the position prior, with a lean to his depth chart backup); M-16 (Adam 4:29 PM 12-14): an Out
-//     man already out in most of a teammate's recent games is in that teammate's figure, so neither step 1's shift nor this split moves him for it (seenOut, seenSplit). The lean to the man next up by
+//     man already out in most of a teammate's recent games is in that teammate's figure, so neither step 1's shift nor this split moves him for it (seenOut, seenSplit). All of them together hand out only the minutes tonight's men do not already cover (gapShare, 12-15). The lean to the man next up by
 //     the learned pecking order (nextUp) was cut 12-04 (Adam 2:42 PM 12-04; back-test 4.486 / 449 to 4.482 / 447 for the predictor).
 //  3. The rotation is the five and the bench men ranked highest (R40, 12-14: figure times the share of his games he played, playedShare; before, by figure alone), as many as the team's usual rotation (profile.depth, men with 10+ minutes a game, plus cfg.rot). The deep bench (the rest)
 //     shares what such men play here (profile.curve's slots past the rotation, times cfg.pot: garbage time and foul trouble), never more than their own figures; the rotation is fitted to what is
-//     left of 240, each man held to his cap (his ceiling, then 36, then 48 as before). A deep man rises into the rotation only when his figure does: when men ahead of him are Out and their minutes
-//     reach him.
+//     left of 240, each man held to his cap (minutes-cap.js capOf). A deep man rises into the rotation only when his figure does: when men ahead of him are Out and their minutes
+//     reach him; a rotation still short of the team's usual number of men takes the next men on the depth chart (fillRotation, 12-15).
 // Each man's why line says which part set his minutes (G62). Pure, no file or environment reads (the page loads this file); tests/minutes_alloc.test.mjs.
 
 import { gateWords } from "./rotation-gate.js"; // the rotation gate's words (R40)
@@ -109,6 +109,34 @@ export function seenSplit(profile, per, healthy, cfg, five = () => false) {
   return { per: next, extra, held, byOut };
 }
 
+/**
+ * What an absence really frees (the lead's order of 12-15): a team has 240 minutes, so teammates are handed only what the men playing do not already cover, never an Out man's whole minutes on top of a
+ * team that is full without them (Andre Drummond, 11-25: base 12.9, +44.4 from teammates out, -31.2 back to 240). covered: the minutes tonight's men have by their own figures (coveredBy). When the
+ * shares of all the Out men add to more than the rest of `total`, every share is scaled down to it by one factor, so who gets what part stays the split's; when they add to less they stay whole
+ * and the fit to 240 brings the team up as before. per: [{ u, share (in healthy's order), five? }]. Returns { per, extra: Map id -> minutes handed to him, scale (1: nothing taken off) }. Pure.
+ */
+export function gapShare(per, healthy, covered, total = TEAM) {
+  const asked = per.reduce((s, p) => s + p.share.reduce((a, x) => a + x, 0), 0),
+    gap = Math.max(0, total - covered),
+    scale = asked > gap ? gap / asked : 1;
+  const next =
+    scale === 1
+      ? per
+      : per.map((p) => ({
+          ...p,
+          share: p.share.map((x) => x * scale),
+          ...(p.five ? { five: p.five.map((x) => x * scale) } : {}),
+        }));
+  return { per: next, extra: new Map(healthy.map((id, i) => [id, next.reduce((s, p) => s + p.share[i], 0)])), scale };
+}
+
+/**
+ * The minutes tonight's men cover by their own figures (gapShare): the five and the rotation men whole, the deep bench only what the allocation gives it. items: each man's own figure, before any Out
+ * man's minutes; a: the allocation of those figures (allocate), whose rotation is the one that takes an Out man's minutes (rotationIds) and whose `deep` men share the pot: their whole figures would
+ * count minutes they do not get, and leaving them out would hand the same minutes out twice. Pure.
+ */
+export const coveredBy = (items, a) => items.reduce((s, x) => s + (a.deep.has(x.id) ? (a.fit.get(x.id) ?? 0) : x.min), 0);
+
 /** M-16's why-line words (G62): the Outs already in his figure and the split minutes not added again; "" for none. */
 export function seenWords(h) {
   if (!h?.outs.length) return "";
@@ -170,7 +198,7 @@ export function fitTo(items, capOf, total = TEAM, firm = null) {
 export function allocate(items, profile, cfg, five, capOf, ctx = null, firm = null) {
   if (!Array.isArray(profile.curve))
     return { fit: fitTo(items, capOf, TEAM, firm), deep: new Set(), size: items.length, pot: 0, rose: new Map() };
-  const { rot, rose, pulled } = rotationOf(items, five, rotationSize(items, profile, cfg, five), ctx, profile),
+  const { rot, rose, pulled, filled } = rotationOf(items, five, rotationSize(items, profile, cfg, five), ctx, profile),
     inRot = new Set(rot.map((x) => x.id));
   // the men the rotation gate failed (R40), for their why lines (G62): their gate call, the deep and the pulled alike
   const gated = new Map(
@@ -180,8 +208,7 @@ export function allocate(items, profile, cfg, five, capOf, ctx = null, firm = nu
   );
   // the pot holds the deep men's whole figures (tried 11-27: keeping what reaches a deep man from tonight's Out men whole, outside the pot, was 4.507 / 203 to 4.511 / 204 on the first 12 nights)
   // the pot is the curve's slots past tonight's rotation as built (rot.length: the five and the usual men can pass `size` when a deep man starts), never past `size` (code review 11-27, item 2),
-  // a rotation the gate made shorter (R40, 12-14) reads its pot the same way, from the slots past it: tried on 12-14 (mean gap to TwoGun over 215 men, before the gate 3.451), this way 3.30;
-  // the pot started where it would with the gate off, the missing slots' minutes going to the rotation, 3.72 (BOS's three healthy bench men at 35.0); kept this way
+  // a rotation the gate made shorter is filled back to `size` (fillRotation, 12-15), so the pot starts past the men this team plays; one with too few men to fill it reads the pot from its own end
   const deep = items.filter((x) => !inRot.has(x.id)),
     want = deep.reduce((s, x) => s + x.min, 0);
   const pot = cfg.pot * profile.curve.slice(rot.length, rot.length + deep.length).reduce((s, x) => s + (x || 0), 0);
@@ -189,7 +216,7 @@ export function allocate(items, profile, cfg, five, capOf, ctx = null, firm = nu
   const fit = new Map(deep.map((x) => [x.id, Math.min(capOf(x), x.min * scale)]));
   const left = TEAM - [...fit.values()].reduce((s, x) => s + x, 0);
   for (const [id, v] of fitTo(rot, capOf, left, firm)) fit.set(id, v);
-  return { fit, deep: new Set(deep.map((x) => x.id)), size: rot.length, pot: Math.min(pot, want), rose, pulled, gated };
+  return { fit, deep: new Set(deep.map((x) => x.id)), size: rot.length, pot: Math.min(pot, want), rose, pulled, filled, gated };
 }
 
 const rotationSize = (items, profile, cfg, five) =>
@@ -243,14 +270,17 @@ const byRank = (xs, profile) => {
 /**
  * Tonight's rotation (step 3): { rot: items, rose: Map riser id -> the Out man whose place he took }. With no ctx: the five, then the bench by rank, `size` men. With ctx ({ outs: [{ id, own }], pos,
  * overlap }): the team's usual rotation is the `size` men with the highest own ranks (items' `own`, the Out men's included); tonight's is the five and the healthy usual men, and each Out usual man's
- * place goes to the healthy deep man at his position (overlap 0.5 or more) with the highest rank, at most `size` men (a deep man rises only when a man ahead of him at his position is Out).
+ * place goes to the healthy deep man at his position (overlap 0.5 or more) who is next in (nextMen), at most `size` men (a deep man rises only when a man ahead of him at his position is Out).
  * Rank (R40): figure times the share of his games he played (byRank), so a man who plays every game outranks one with a higher played mean who sits most games.
  * The gate (passesGate; R40, the lead's brief of 12-14): a bench man who fails the depth build's rotation test is in neither the usual rotation nor tonight's, and takes an Out man's place
- * only when no healthy bench man at that Out's position (the predictor's own positions, overlap 0.5 or more; never DraftKings', Adam 11-17) passes it; then the best-ranked of them rises,
- * named in `pulled` (riser id -> the Out man). ctx.free: the R25 men, who keep the path as before. Pure.
+ * only when no healthy bench man at that Out's position (the predictor's own positions, overlap 0.5 or more; never DraftKings', Adam 11-17) passes it and nobody else
+ * outside the rotation does either (12-15: a man who barely plays was taken over one who passes it); then the next of them in rises, named in `pulled` (riser id -> the Out man). ctx.free: the R25 men, who keep the path as before. A rotation still short of `size` is then filled from the depth chart (fillRotation), the men added
+ * in `filled` (a Set of ids). Pure.
  */
-function rotationOf(items, five, size, ctx, profile = null) {
-  const rose = new Map(),
+function rotationOf(everyone, five, size, ctx, profile = null) {
+  // a man off the five whom Adam put out of the rotation himself (ctx.his) is in none of it, whatever the gate says: his own call is never overridden. One the depth build put out is not among them
+  const items = everyone.filter((x) => five.has(x.id) || !ctx?.his?.has(x.id)),
+    rose = new Map(),
     pulled = new Map(),
     ok = (id) => passesGate(profile, id, five, ctx?.free ?? null);
   if (!ctx)
@@ -276,10 +306,11 @@ function rotationOf(items, five, size, ctx, profile = null) {
   for (const u of usual.filter((x) => x.out)) {
     if (rot.length >= size) break;
     const atPos = (x) => !five.has(x.id) && ctx.overlap(ctx.pos.get(u.id), ctx.pos.get(x.id)) >= 0.5,
-      open = items.filter((x) => !inRot.has(x.id) && atPos(x));
-    const passers = open.filter((x) => ok(x.id)),
+      open = items.filter((x) => !inRot.has(x.id) && !five.has(x.id) && ownOf(x) > 0),
+      passers = open.filter((x) => ok(x.id)),
       noneLeft = !items.some((x) => atPos(x) && ok(x.id)); // no bench man at his position passes, in the rotation or not
-    const pick = byRank(passers.length ? passers : noneLeft ? open : [], profile)[0];
+    // a man who fails the gate is taken only when nobody outside the rotation passes it: a passing man at another position is the next man in instead (fillRotation)
+    const pick = nextMen((passers.length ? passers : noneLeft ? open : []).filter(atPos), ctx.order ?? null, ok, profile)[0];
     if (pick) {
       rot.push(pick);
       inRot.add(pick.id);
@@ -287,7 +318,82 @@ function rotationOf(items, five, size, ctx, profile = null) {
       if (!ok(pick.id)) pulled.set(pick.id, u.id);
     }
   }
-  return { rot, rose, pulled };
+  const on = rot.filter((x) => five.has(x.id) || (x.own ?? x.min) > 0), // a bench man with no minutes of his own holds no place in it
+    filled = fillRotation(on, items, size, ctx.order ?? null, ok, profile);
+  return { rot: [...on, ...filled], rose, pulled, filled: new Set(filled.map((x) => x.id)) };
+}
+
+const ownOf = (x) => x.own ?? x.min; // a man's own figure, before any Out man's minutes
+
+/**
+ * Who is next in, the one order for a short rotation and for an Out man's place (12-15). open: items outside the rotation. The men who pass the rotation gate first, then those who fail it, each
+ * group by the gate's own recency-weighted mean, in which a game the coach sat him is a 0 (R40 allows it: it only says who is in the rotation), the chart's order only between equals: on 12-14 the
+ * chart had Isaac Jones (0.4 a game) over Tolu Smith, who had just played 21 and 24 (DET), and Jahmai Mashack over Javon Small, who plays every night (MEM). A man with no games for the gate to read
+ * goes by his own figure; one the chart does not hold is after those it does, by rank, when all else is equal. Adam's own drags stand over all of it (byDrags). order: predictor-chart.js chartOrder's, or null. Returns the items in order. Pure.
+ */
+function nextMen(open, order, ok, profile) {
+  const ids = order?.ids ?? [],
+    place = new Map(ids.map((id, i) => [id, i])),
+    at = (id) => place.get(id) ?? ids.length,
+    itemOf = new Map(open.map((x) => [x.id, x])),
+    mean = (id) => {
+      const g = profile?.byId?.get(id)?.gate;
+      return g?.n > 0 ? g.mean : ownOf(itemOf.get(id));
+    };
+  const ranked = byRank(
+    open.map((x) => ({ id: x.id, min: ownOf(x) })),
+    profile,
+  )
+    .map((x) => x.id)
+    .sort((a, b) => Number(ok(b)) - Number(ok(a)) || mean(b) - mean(a) || at(a) - at(b));
+  return byDrags(ranked, order).map((id) => itemOf.get(id));
+}
+
+/**
+ * The order with Adam's drags on the chart kept (R24: his moves on it are standing): a man he dragged goes in right before the first man he put him over, and waits for the men he put him under.
+ * ids: the order; up, down: chartOrder's pairs [over, under] with the dragged man first (up) or second (down). Drags that contradict each other (each man to go before the other, straight or round a
+ * ring) leave the order as it was given. Pure.
+ */
+function byDrags(ids, order) {
+  const left = [...ids],
+    out = [],
+    over = (pairs, id) => left.find((y) => (pairs ?? []).some(([a, b]) => b === id && a === y));
+  // who goes in when `id` is up: a man dragged over him; null when he was dragged under a man still to come (he waits), unless he is himself being put in over someone (sent)
+  // also null when the way to him comes back to a man already on it (passed): those drags contradict each other
+  const first = (id, sent, passed = new Set()) => {
+    if (passed.has(id)) return null;
+    passed.add(id);
+    const dragged = over(order?.up, id);
+    if (dragged) return first(dragged, true, passed);
+    const above = over(order?.down, id);
+    if (!above) return id;
+    return sent ? first(above, true, passed) : null;
+  };
+  while (left.length) {
+    let id = null;
+    for (const x of left) if ((id = first(x, false))) break;
+    if (!id) return [...ids]; // everyone left waits for someone: a contradiction
+    out.push(...left.splice(left.indexOf(id), 1));
+  }
+  return out;
+}
+
+/**
+ * The next men in (the lead's order of 12-15): a coach still plays his usual number of men when some are Out, so a rotation the gate and the Outs left short of `size` (the men this team plays, from
+ * its own boxes: rotationSize) is filled with the healthy men outside it who have minutes of their own, in nextMen's order, until `size` men with minutes are in. Left short, BOS's 30.9 uncovered
+ * minutes of 12-14 went to three men, and the empty places' minutes were given to the deep bench as its pot (NYK 51.8 on 11-25). Adam's Out and out-of-rotation marks hold: such a man is Out here,
+ * never among the items. Returns the items. Pure.
+ */
+function fillRotation(rot, items, size, order, ok, profile) {
+  const inRot = new Set(rot.map((x) => x.id)),
+    short = size - rot.filter((x) => ownOf(x) > 0).length;
+  if (short <= 0) return [];
+  return nextMen(
+    items.filter((x) => !inRot.has(x.id) && ownOf(x) > 0),
+    order,
+    ok,
+    profile,
+  ).slice(0, short);
 }
 
 /** A deep man's why-line words (G62), or a deep man risen into the rotation for an Out man at his position; "" for a usual rotation man. */
@@ -297,6 +403,7 @@ export function allocWords(id, a) {
   if (a.pulled?.has(id))
     return `${gate}pulled into tonight's ${a.size}-man rotation in place of a man out at his position: no bench man there passes the rotation test`;
   if (a.rose?.has(id)) return `in tonight's ${a.size}-man rotation in place of a man out at his position`;
+  if (a.filled?.has(id)) return `${gate}next man into tonight's ${a.size}-man rotation, filled to the number of men this team plays`;
   if (!a.deep.has(id)) return "";
   return `${gate}deep bench (outside tonight's ${a.size}-man rotation): shares the ${a.pot.toFixed(1)} minutes this team's deep bench plays`;
 }

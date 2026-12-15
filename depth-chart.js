@@ -12,8 +12,6 @@ import { isNum } from "./figures.js";
 export const DEPTH_SCHEMA = 2;
 export const POSITIONS = ["PG", "SG", "SF", "PF", "C"];
 export const DEPTH_ROLES = ["bench_plus", "bench", "oor", "injured"];
-/** Bench+ at this many usual minutes or more (the refresh's and the box build's one line, Adam 3:35 PM 12-14). */
-export const BENCH_PLUS_USUAL = 24;
 const USUAL_MAX = 48;
 const KEYS = {
   chart: ["schema", "team", "updated_at", "his_at", "sources", "men", "bench", "oor", "injured", "positions"],
@@ -35,19 +33,16 @@ const KEYS = {
 const strange = (obj, allowed) => Object.keys(obj).find((k) => !allowed.includes(k));
 const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 
-/** What a man in the rotation is off the bench, by his usual minutes. */
-export const benchRole = (usual) => (isNum(usual) && usual >= BENCH_PLUS_USUAL ? "bench_plus" : "bench");
-
 /**
- * A depth file in today's shape. Schema 1's five starters go into the rotation with the rest, Bench+ or Bench by their usual minutes, each tier highest first; their named backups and the notes on
- * backups are dropped. Anything else is given back as it is, for badChart to judge. The file given is not changed. Pure.
+ * A depth file in today's shape. Schema 1's five starters go into the rotation as Bench, each tier by usual minutes, highest first: the file says nothing of their games off the bench, which are what the
+ * Bench+ rule reads (bench-plus-rule.js), so the next build from the box scores judges them (slate/depth-build.js). Their named backups and the notes on backups are dropped. Anything else is given back as it is, for badChart to judge. The file given is not changed. Pure.
  */
 export function rosterOf(chart) {
   if (!isObject(chart) || chart.schema !== 1 || !isObject(chart.men) || !Array.isArray(chart.starters)) return chart;
   const { starters, sources, ...rest } = chart,
     keys = starters.map((s) => s?.key).filter((k) => isObject(chart.men[k])),
     men = { ...chart.men };
-  for (const k of keys) men[k] = { ...men[k], role: benchRole(men[k].usual) };
+  for (const k of keys) men[k] = { ...men[k], role: "bench" };
   const { backups: _typed, auto_cleared_backups: _cleared, ...kept } = isObject(sources) ? sources : {};
   const u = (k) => (isNum(men[k]?.usual) ? men[k].usual : -1),
     plus = (k) => (men[k]?.role === "bench_plus" ? 0 : 1);

@@ -29,7 +29,7 @@ export function gapNotes(gaps) {
     );
   if (isNum(g.cap_raised))
     out.push(
-      `the predictor's own ceilings could not hold ${TEAM} for this team, so its caps were raised to ${g.cap_raised}`,
+      `the predictor's caps could not hold ${TEAM} for this team, so they were raised to ${g.cap_raised}`,
     );
   if (g.off_healthy?.length)
     out.push(

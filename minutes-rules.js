@@ -8,15 +8,15 @@
 //     switch's other reading (OUT_SPLIT "column"): his minutes to the healthy men below him in his column on the position chart, in the predictor's own proportions, each to 36; team-wide by the
 //     predictor's shares only when his column has nobody healthy or all are at 36 (Adam 10:53 AM 12-04: the next man down fills his spot; the lead's reading B, 11:03 AM 12-04).
 //  4. fitTeam: one fit to 240 a team in proportion, nobody above 36 unless his own starter mean is, nobody above a news restriction or his cap override; caps raised to 48 only when 240 cannot be
-//     reached under them, said.
+//     reached under them, said. The cap itself is minutes-cap.js capOf, the predictor's fit's too.
 //  5. chartOrder: the position chart as he set it (the sources' consensus with his moves) decides the order: the five, then the bench by its place in the columns.
 // Rule R15 (a plain bench man never above the lowest starter) is retired on Adam's word, 10:54 AM 12-04; the replay counts how often the new rules put one there.
 // Pure, no file or environment reads: the Console page loads this file and runs the same rules in the browser.
 import { POSITIONS } from "./depth-cols.js";
 import { benchFirst } from "./predictor-alloc.js";
+import { MINUTES_CAP, capOf } from "./minutes-cap.js"; // rule 4's caps, one copy with the predictor's own fit
+export { MINUTES_CAP, GAME_MAX, capOf } from "./minutes-cap.js";
 
-export const MINUTES_CAP = 36; // Adam 11-17: nobody above 36 projected minutes, except a starter whose own starter mean is above it
-export const GAME_MAX = 48; // a regulation game: the caps rise to it only when 240 cannot be reached under them
 export const TEAM_MINUTES = 240;
 const EPS = 1e-9;
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
@@ -193,11 +193,11 @@ export function columnSplit({ give, below = [], all = [], weight = () => 0, now 
 export function fitTeam(items, target = TEAM_MINUTES) {
   const has = items.filter((x) => isNum(x.v)),
     none = items.filter((x) => !isNum(x.v)).map((x) => x.id);
-  const run = (capOf) => {
+  const run = (capAt) => {
     // R23 over the target (Adam 4:20 PM 12-04): the bench gives first, a starter (x.starter) never below his figure (predictor-alloc.js benchFirst, the one copy); under it, in proportion as before
     const over = benchFirst(
       has.map((x) => ({ id: x.id, min: Math.max(0, x.v), x })),
-      (y) => capOf(y.x),
+      (y) => capAt(y.x),
       target,
       (y) => y.x.starter === true,
     );
@@ -209,13 +209,13 @@ export function fitTeam(items, target = TEAM_MINUTES) {
         left = target - [...fixed].reduce((s, id) => s + fit.get(id), 0),
         tot = free.reduce((s, x) => s + Math.max(0, x.v), 0);
       const val = (x) => (tot > EPS ? (Math.max(0, x.v) / tot) * Math.max(0, left) : 0),
-        over = free.filter((x) => val(x) > capOf(x) + EPS);
+        over = free.filter((x) => val(x) > capAt(x) + EPS);
       if (!over.length) {
         for (const x of free) fit.set(x.id, val(x));
         break;
       }
       for (const x of over) {
-        fit.set(x.id, capOf(x));
+        fit.set(x.id, capAt(x));
         fixed.add(x.id);
       }
     }
@@ -226,20 +226,11 @@ export function fitTeam(items, target = TEAM_MINUTES) {
     raised = false;
   // the 36 cap rises; a news restriction and his cap override (hard) never do (R23: nobody above either)
   if (has.length && sum(fit) < target - 0.05) {
-    fit = run((x) => Math.min(Math.max(x.cap, GAME_MAX), x.hard ?? Infinity));
+    fit = run((x) => capOf({ starterMean: x.cap, restriction: x.hard, raised: true }));
     raised = true;
   }
   return { fit, raised, short: Math.max(0, Math.round((target - sum(fit)) * 100) / 100), none };
 }
-
-/** A man's cap for rule 4: 36, his own starter mean where it is above 36 (Adam 11-17), held under a news restriction (cap) and his cap override (limit). personal: a starter's own expected minutes
- *  by game closeness in place of the 36 (close-minutes.js personalCap, never under 36 so it only raises: Adam 2:11-2:30 PM and 5:35 PM 12-10), his starter mean still the floor; null: the 36. Pure. */
-export const capOf = ({ starterMean = null, restriction = null, limit = null, personal = null } = {}) =>
-  Math.min(
-    Math.max(isNum(personal) ? personal : MINUTES_CAP, isNum(starterMean) ? starterMean : 0),
-    isNum(restriction) ? restriction : Infinity,
-    isNum(limit) ? limit : Infinity,
-  );
 
 /**
  * Rule 5, the order: the five in column order (PG to C), then the bench by its place in the columns (every column's next man, then the one after, PG to C), then the men on no column in `rest`'s

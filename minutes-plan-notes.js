@@ -44,9 +44,18 @@ export function planNotes(P, F, starts, nameOf) {
     const keep = sp.five?.size ? FIVE_KEEP_WORDS : ""; // the five's cut moved minutes (Q76)
     // M-16 (Adam 4:29 PM 12-14; code review 12-14): the minutes held back from men whose figures already hold his absence, said apart (minutes-plan.js afterFiveCut)
     const held = sp.held >= 0.05 ? `; ${r1(sp.held)} held back, already in the figures of the men he has been out with (M-16)` : "";
+    // the part of his minutes the men playing do not already have by their own figures is all that is handed out (predictor-alloc.js gapShare)
+    const given = sp.total - (sp.held ?? 0) - (sp.covered ?? 0),
+      his = sp.covered >= 0.05 ? `his ${r1(sp.total)} minutes, ${r1(given)} of them not already covered,` : `his ${r1(sp.total)} minutes`;
+    if (sp.covered >= 0.05 && given < 0.05) {
+      notes.push(
+        `${sp.out} Out: his ${r1(sp.total)} minutes are already covered by the men playing, so nobody is handed any${held} (rule 3)`,
+      );
+      continue;
+    }
     if (sp.coach) {
       notes.push(
-        `${sp.out} Out: his ${r1(sp.total)} minutes split as his coach has split them (${[...sp.coach]
+        `${sp.out} Out: ${his} split as his coach has split them (${[...sp.coach]
           .sort((a, b) => b[1] - a[1])
           .map(([id, v]) => `${nameOf(id)} ${signed(v)}`)
           .join(", ")})${held}${keep} (rule 3)`,
@@ -64,7 +73,7 @@ export function planNotes(P, F, starts, nameOf) {
           ? `go to nobody new in his ${sp.pos} column: its men already have him out in their figures`
           : `find nobody healthy under 36 in his ${sp.pos} column`;
     notes.push(
-      `${sp.out} Out: his ${r1(sp.total)} minutes ${where}${sp.wide >= 0.05 ? `; ${r1(sp.wide)} spread team-wide by the predictor's shares` : ""}${held}${fiveTo.length ? `; the five's part to the bench rotation outside the column (${fiveTo.join(", ")})` : ""}${keep} (rule 3)`,
+      `${sp.out} Out: ${his} ${where}${sp.wide >= 0.05 ? `; ${r1(sp.wide)} spread team-wide by the predictor's shares` : ""}${held}${fiveTo.length ? `; the five's part to the bench rotation outside the column (${fiveTo.join(", ")})` : ""}${keep} (rule 3)`,
     );
   }
   if (P.unplaced?.length)

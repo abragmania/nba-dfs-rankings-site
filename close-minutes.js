@@ -1,4 +1,4 @@
-// Close-game minutes (Adam 2:11-2:30 PM 12-10): a starter's ceiling in the fit to 240 is his own minutes by game closeness instead of the flat 36 (minutes-rules.js capOf, R23).
+// Close-game minutes (Adam 2:11-2:30 PM 12-10): a starter's ceiling in the fit to 240 is his own minutes by game closeness instead of the flat 36 (minutes-cap.js capOf, R23).
 //  1. His close-game figure: his minutes in his regulation starts (no overtime) decided by CLOSE_MAX or fewer, this season blended with last season by games (closeFigures; SEASON_K_GAMES).
 //  2. His blowout figure: the same in starts decided by BLOWOUT_MIN or more, held toward his close figure less the league's gap when he has few such games (BLOWOUT_K, BLOWOUT_GAP).
 //  3. Tonight's line sets the mix (marginOdds): the final margin around the line is normal with MARGIN_SD, measured from our boxes and the slates' lines; one figure for both sides (Adam 2:30 PM
@@ -7,6 +7,7 @@
 //     toward it on a night with no regular Out (closePull), the extra off the bench by the fit's R23 rule.
 // The setting (CLOSE_MINUTES_MODE) is "ceiling", since Adam's yes of 4:16 PM 12-10 (the personal ceiling only); the pull is off. Pure, no file or environment reads (the page loads predictor-core.js, which imports
 // this file); the server's reads are server/minutes/close-inputs.js. Tests: tests/close_minutes.test.mjs.
+import { MINUTES_CAP } from "./minutes-cap.js"; // the flat cap a personal ceiling never goes under (Adam 5:35 PM 12-10)
 
 /** The setting: "off" (the flat 36, as before), "ceiling" (his expected minutes are his ceiling) or "pull" (ceiling, plus the full-strength pull). */
 export const CLOSE_MINUTES_MODE = "ceiling"; // on as the personal ceiling only (Adam 4:16 PM 12-10: "personal ceilling only"); the pull stays off (it graded worse)
@@ -25,8 +26,6 @@ export const BLOWOUT_K = 4;
 // This season's games at half weight against last season's (the DK per minute's season weighting, our-rate.js: SEASON_HALF_MINUTES 500 x SEASON_K_X 0.5 = 250 minutes, about 7 starts).
 export const SEASON_K_GAMES = 7;
 export const BACKSTOP = 40; // the league backstop: no personal ceiling above it (Adam 2:30 PM 12-10, "about 40")
-// the flat cap a personal ceiling never goes under (Adam 5:35 PM 12-10); the same 36 as minutes-rules.js MINUTES_CAP and predictor-core.js FALLBACK_MIN, kept here so this file stays a leaf the page loads
-export const FLAT_CAP = 36;
 export const MIN_CLOSE_STARTS = 5; // fewer close starts (this season and last together): he keeps the flat 36
 export const REGULAR_MIN = 20; // a regular: a usual starter, or 20+ minutes a game here (the Bench+ level); a night with one Out is not full strength
 export const PULL = 1; // mode "pull": the share of the way a starter's figure moves up toward his expected minutes on a full-strength night
@@ -130,8 +129,8 @@ export function expectedMinutes(fig, odds) {
 }
 
 /** His ceiling in the fit from his expected minutes: it only raises the flat 36, never lowers it (Adam 5:35 PM 12-10: big-minute starters can go higher, a starter's low figure must not free
- *  minutes for the bench), so max(FLAT_CAP, e), at most BACKSTOP; null (the flat 36) without a figure. The one place both minutes-rules.js capOf and predictor-core.js's fallback step read. Pure. */
-export const personalCap = (e) => (isNum(e) ? Math.min(BACKSTOP, Math.max(FLAT_CAP, e)) : null);
+ *  minutes for the bench), so max(MINUTES_CAP, e), at most BACKSTOP; null (the flat 36) without a figure. minutes-cap.js capOf's `personal`, in both fits. Pure. */
+export const personalCap = (e) => (isNum(e) ? Math.min(BACKSTOP, Math.max(MINUTES_CAP, e)) : null);
 
 /** Whether a team is at full strength: none of its Out men (outIds, with games here, not carried from another team) is a regular (a usual starter, or REGULAR_MIN+ minutes a game here). profile: the predictor's. Pure. */
 export function fullStrength(profile, outIds) {
