@@ -126,10 +126,6 @@ export function outNote(N, p) {
 }
 
 const posOf = (r) => (r.pos ?? "").split("/")[0];
-const posRank = (r) => {
-  const i = POS_ORDER.indexOf(posOf(r));
-  return i < 0 ? 99 : i;
-};
 
 /** What the five says against the men starting in the console: "Matches the Starters below", or who differs; "" when the five is not a news five (TwoGun's own, or not comparable). */
 function matchLine(five, starters, ids) {
@@ -144,13 +140,19 @@ function matchLine(five, starters, ids) {
     : `<b>Differs</b> from the Starters below: ${extra.length} starting here ${extra.length === 1 ? "is" : "are"} not in the five`;
 }
 
-function fiveSection(N, starterIds) {
+function fiveSection(N, starterIds, placedAt = null) {
   const T = N.team,
     five = T.five,
     said = fiveSaid(five, N.day).replace(/^ · /, "");
+  // placedAt: id -> the position the depth chart shows him at (balanceFive); a man it does not place keeps his own listed one (Adam 8:11 PM 12-14)
+  const shown = (r) => placedAt?.[r.id] ?? posOf(r),
+    rank = (r) => {
+      const i = POS_ORDER.indexOf(shown(r));
+      return i < 0 ? 99 : i;
+    };
   const men = [...T.starters]
-    .sort((a, b) => posRank(a) - posRank(b))
-    .map((r) => `<span><b>${esc(posOf(r))}</b>${nameOpen(r.name, r.id)}${chipHtml(r.status, true)}</span>`)
+    .sort((a, b) => rank(a) - rank(b))
+    .map((r) => `<span><b>${esc(shown(r))}</b>${nameOpen(r.name, r.id)}${chipHtml(r.status, true)}</span>`)
     .join("");
   const oppFive = N.opp.five,
     oppSaid = fiveSaid(oppFive, N.day).replace(/^ · /, ""),
@@ -232,12 +234,12 @@ function gameTimeLine(N) {
  * The strip above the tables. news: { state: "ok" | "loading" | "fail", why, N (teamNews) }; undefined draws nothing (no news wired). starterIds: the men starting in the console now.
  * A read that failed, or a team with no game row, says so in one line; nothing is made up.
  */
-export function stripHtml(news, starterIds = []) {
+export function stripHtml(news, starterIds = [], placedAt = null) {
   if (!news) return "";
   const one = (words) =>
     `<div class="cn one"><section><h3>Lineup news <em class="n">${esc(words)}</em></h3></section></div>`;
   if (news.state === "loading") return one("reading...");
   if (news.state === "fail") return one(`not read: ${news.why}`);
   if (!news.N) return one("not read: this team has no game row on the slate");
-  return `<div class="cn">${fiveSection(news.N, starterIds)}${feedSection(news.N)}${gameSection(news.N)}</div>`;
+  return `<div class="cn">${fiveSection(news.N, starterIds, placedAt)}${feedSection(news.N)}${gameSection(news.N)}</div>`;
 }

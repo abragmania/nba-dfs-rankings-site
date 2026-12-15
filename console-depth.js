@@ -509,7 +509,9 @@ ${cm ? "" : outBox}${noteList(notes, footOnly)}`;
     .filter((k) => playing.some((r) => marks[r.id]?.[k]))
     .map((k) => ` mk-${k === "out" ? "o" : k}`)
     .join("");
-  return { main, side, chipCols, marks: Object.keys(marks).length, starterIds: starters.map((r) => r.id) };
+  // placedAt: where the chart (balanceFive) shows each playing man, so the Starting five box labels him as the chart does (Adam 8:09-8:11 PM 12-14)
+  const placedAt = cm ? Object.fromEntries(playing.map((r) => [r.id, cm.posOf(r.id)])) : null;
+  return { main, side, chipCols, marks: Object.keys(marks).length, starterIds: starters.map((r) => r.id), placedAt };
 }
 
 /** The team switcher: each game's two teams together, the team on show filled in its colour, a dot on a team that holds his marks. */
@@ -536,7 +538,7 @@ export function depthHtml(model, code, opts) {
   const T = model.TEAMS[code],
     g = opts.games.find((x) => x.away === code || x.home === code),
     opp = T.opp;
-  const { main, side, starterIds, chipCols } = teamBody(model, code, opts.news, {
+  const { main, side, starterIds, chipCols, placedAt } = teamBody(model, code, opts.news, {
     sel: opts.chartSel ?? null,
     showInj: opts.showInj === true,
     ro: opts.readOnly === true,
@@ -551,5 +553,5 @@ export function depthHtml(model, code, opts) {
   const head = `<header class="thead" style="--tc:${opts.colourOf(code)}">${logo(code, "xl")}<div class="tn"><h1>${esc(TEAM_NAMES[code] ?? code)}</h1><div class="vs">${T.home ? "vs" : "@"} ${logo(opp, "xs")}<b>${esc(TEAM_NAMES[opp] ?? opp)}</b>${g?.tip ? ` &middot; ${esc(opts.when(g.tip) ?? g.tip)}` : ""}</div></div>
 <div class="grow"></div><div class="acts">${whatifLoadHtml(code, opts.whatifs ?? [], opts.whatifsErr ?? null)}${syncText}<button class="ub" type="button" data-hist="-1"${opts.canUndo ? "" : " disabled"} title="Undo (Ctrl+Z)">&#8630; Undo</button><button class="ub" type="button" data-hist="1"${opts.canRedo ? "" : " disabled"} title="Redo (Ctrl+Y)">Redo &#8631;</button><button class="help${opts.help ? " on" : ""}" type="button" data-help="1" aria-expanded="${opts.help ? "true" : "false"}" title="${esc(HELP)}">?</button></div></header>`;
   const err = opts.saveErr ? `<div class="errline">${esc(opts.saveErr)}</div>` : "";
-  return `${switcherHtml(model, code, opts.games, opts.colourOf)}${head}${held}${err}${opts.help ? `<p class="note">${esc(HELP)}</p>` : ""}${stripHtml(opts.news, starterIds)}<div class="wrap${chipCols}"><div class="mainc">${main}</div><aside>${side}</aside></div>`;
+  return `${switcherHtml(model, code, opts.games, opts.colourOf)}${head}${held}${err}${opts.help ? `<p class="note">${esc(HELP)}</p>` : ""}${stripHtml(opts.news, starterIds, placedAt)}<div class="wrap${chipCols}"><div class="mainc">${main}</div><aside>${side}</aside></div>`;
 }
