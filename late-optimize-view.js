@@ -77,8 +77,21 @@ function slotRow(i, p, v, dash, colourOf) {
       ? locked
         ? mk("lock", "L", true, `You locked ${p.name} at ${slot}; his game has tipped, so he is Started too`)
         : ""
-      : mk("started", "S", started, `Mark ${p.name} Started: his game has tipped (DraftKings will not let him change)`) +
-        mk("lock", "L", !started, `Lock ${p.name} at ${slot}: your pick to keep`)) +
+      : // each title says his mark now (walkthrough 12-15, fault 7); S pressed on his own Started mark takes it off, back to Lock
+        mk(
+          started ? "lock" : "started",
+          "S",
+          started,
+          started
+            ? `You marked ${p.name} Started at ${slot}: press to take the mark off (he stays as your Lock)`
+            : `${p.name} is your Lock at ${slot}. Press to mark him Started by hand, when DraftKings has locked his slot`,
+        ) +
+        mk(
+          "lock",
+          "L",
+          !started,
+          started ? `Make ${p.name} your Lock at ${slot} instead of Started` : `${p.name} is your Lock at ${slot}: Late optimize keeps him here`,
+        )) +
     mk("clear", "×", false, `Take ${p.name} out of ${slot}`) +
     `</span>`;
   return cardRowHtml({
@@ -111,6 +124,12 @@ export function controlsHtml(count, plain, bad = null) {
     `<div class="loctl"><label>Lineups<button class="lostep" data-op="lscount" data-s="-1" aria-label="One fewer lineup">−</button><input data-lscount value="${esc(count)}" inputmode="numeric" autocomplete="off"${bad ? ` class="bad" title="${esc(bad)}"` : ""}><button class="lostep" data-op="lscount" data-s="1" aria-label="One more lineup">+</button></label>` +
     `<button class="loset${plain ? " off" : ""}" data-op="lsplain" aria-pressed="${!plain}" title="${set}. Press to switch.">Settings ${plain ? "off" : "on"}</button></div>`
   );
+}
+
+/** Late Optimize's lineup count in the phone's top Build row, beside Cash / GPP and Late optimize (walkthrough 12-15, fault 8): the same box
+ *  and steps as the section's own (lsInput, lscount), drawn only on the phone (phone.css; the desktop keeps the one in the section). */
+export function topCountHtml(count, bad = null) {
+  return `<div class="cntrow lscnt"><label>Lineups<button type="button" class="ph-step" data-op="lscount" data-s="-1" aria-label="One fewer lineup">−</button><input data-lscount value="${esc(count)}" inputmode="numeric" autocomplete="off" aria-label="Late Optimize lineups"${bad ? ` class="bad" title="${esc(bad)}"` : ""}><button type="button" class="ph-step" data-op="lscount" data-s="1" aria-label="One more lineup">+</button></label></div>`;
 }
 
 /** The section's heading, how-to line, games, slots and totals; v from lsView, `asOf` the time it reads as now. */

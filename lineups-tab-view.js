@@ -20,7 +20,8 @@ import { compareHtml, freshCompare } from "./lineups-compare.js";
 import { NAME_MAX, savedLetterOf } from "./saved-panel.js";
 import { HINT } from "./cell-editor.js";
 import { byIdInMode } from "./mode-rows.js";
-import { effMode } from "./recent-builds.js";
+import { latePinsOf, lateSavedKeys, isSavedLate } from "./recent-builds.js";
+import { lateHeldText } from "./late-optimize.js";
 import { outMenOf, liveMenOf, outKeys, madeText, beforeNewsText, outBarHtml } from "./out-flags.js";
 import {
   SORTS,
@@ -47,12 +48,7 @@ import {
 /** The word a lineup carries for its mode: Cash, GPP, or Late for a Late Optimize lineup (a built one from a Late run, a saved one holding the men of one). */
 export const modeLabel = (e) => (e.kind === "build" ? (e.b?.mode === "Late" ? "Late" : e.mode) : e.late ? "Late" : e.mode);
 
-/** The keys (mode and men) of every lineup a Late Optimize build holds: a saved lineup with one of them is a saved Late lineup. A saved lineup keeps only its mode (Cash or
- *  GPP), so the label is read from the builds still on the page; once its build is gone it reads as its mode. */
-export const lateSavedKeys = (builds) =>
-  new Set(
-    (builds ?? []).filter((b) => b?.mode === "Late").flatMap((b) => b.lineups.map((l) => savedKey(effMode(b), l.ids))),
-  );
+export { lateSavedKeys } from "./recent-builds.js"; // moved there with isSavedLate (file split at a seam, 12-15)
 
 const SUFFIX = /^(jr\.?|sr\.?|ii|iii|iv|v)$/i;
 /** A man's last name for a short line: "Walter Clayton Jr." -> "Clayton". */
@@ -272,7 +268,7 @@ function buildHeadHtml(e, { pull, shownN, locks = "" }) {
       ? `Built on the ${esc(b.stamps.pullAt.label ?? "earlier")} pull`
       : "";
   const bits = [
-    locks ? `<span class="lt-bl" title="Men locked on the board who are in every lineup of this build">${esc(locks)}</span>` : "",
+    locks ? `<span class="lt-bl" title="${b.late ? "The men this Late run kept in their slots in every lineup" : "Men locked on the board who are in every lineup of this build"}">${esc(locks)}</span>` : "",
     b.note
       ? `<span class="lt-bn" title="${esc(b.note)}">${esc(b.note.length > 90 ? b.note.slice(0, 89) + "…" : b.note)}</span>`
       : "",
@@ -307,11 +303,16 @@ export function viewModel(P, c, seat) {
   // A recently generated build is frozen: its cards draw the men that build answered with (builtFigures of that build alone), and
   // only a status tag reads live. Saved lineups always draw the board as it is now (Adam, 11-04).
   const own = new Map((P.builds ?? []).map((b) => [b.id, builtFigures(b.lineups, c.byId)]));
+  // A Late run's lineup is seated with its Started and Lock men in their own slots (walkthrough 12-15, fault 1), never re-seated.
+  const seatOf = (e) => {
+    const pins = e.kind === "build" ? latePinsOf(e.b, e.ids) : null;
+    return pins ? (men) => seat(men, pins) : seat;
+  };
   const all = (view === "build" ? lists.build : lists.saved).map((e) =>
-    prep(e, { byId: e.kind === "build" ? own.get(e.bid) : c.byId, seat, outNames, knownName: c.knownName }),
+    prep(e, { byId: e.kind === "build" ? own.get(e.bid) : c.byId, seat: seatOf(e), outNames, knownName: c.knownName }),
   );
   const late = lateSavedKeys(P.builds);
-  for (const e of all) if (e.kind === "saved" && late.has(savedKey(e.mode, e.ids))) e.late = true; // a saved Late lineup is labelled Late, not GPP
+  for (const e of all) if (e.kind === "saved" && isSavedLate(e, late)) e.late = true; // a saved Late lineup is labelled Late, not GPP
   // A GPP lineup that holds exactly the men of a Cash one is marked ("same as Cash 1"), never hidden: it would read as a bug otherwise.
   for (const e of all) {
     if (e.mode !== "GPP") continue;
@@ -505,7 +506,10 @@ export function lineupsTabHtml(P, c, { dash, seat, swapCtx, swapCtxOf = null, no
               ? buildHeadHtml(e, {
                   pull: c.pull,
                   shownN: shownIn.get(e.bid) ?? 0,
-                  locks: lockedInEveryText(e.b, c.picksOf ? c.picksOf(e.mode).locked : c.picks.locked, nameOf),
+                  // a Late run names every man it kept, Started and Lock apart, from its own record, never the board's locks (fault 3, 12-15)
+                  locks: e.b?.late
+                    ? lateHeldText(e.b.late, (id) => lastName(nameOf(id)) || id)
+                    : lockedInEveryText(e.b, c.picksOf ? c.picksOf(e.mode).locked : c.picks.locked, nameOf),
                 })
               : "";
           lastBuild = e.bid;

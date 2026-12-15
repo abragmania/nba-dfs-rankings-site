@@ -62,6 +62,10 @@ body.phone #opt .lu:not(.wk)~.act .two .csvall{flex-basis:100%}
 body.phone #opt .lu .lg,body.phone #opt .lu .loclr,body.phone #opt .lu .loset,body.phone #opt .lu .lostep,body.phone #opt .lu .unpin,body.phone #opt .lu .lskeep,body.phone #opt .locp{min-height:2.75rem;min-width:2.75rem;font-size:0.8125rem}
 body.phone #opt .lu .loctl input{height:2.75rem;font-size:1rem}
 body.phone #opt .lores{grid-column:1 / -1}
+/* Walkthrough 12-15, fault 8: the last Late run's line and the skipped list span the row, so neither widens the Cash / GPP cell and squeezes Late optimize to a sliver;
+   the Late count sits in the top row (late-optimize-view.js topCountHtml), so the section's own count box is not drawn twice. */
+body.phone #opt .lorun,body.phone #opt .skl{grid-column:1 / -1;min-width:0;margin-left:0;margin-right:0}
+body.phone #opt .lu .loctl label{display:none}
 body.phone #opt .lu .crow.lslot .lsm{min-width:2.125rem;height:2.125rem;font-size:0.8125rem}
 /* Each slot keeps the man's whole name (walkthrough 12-14, item 3: beside the S / L / x marks the name column was squeezed to nothing): the name takes the row's
    width on its first line, the marks and the figures sit on a second line under it, the slot and logo spanning both. */

@@ -133,6 +133,13 @@ export function resultWord(res, id) {
   return id in (res?.pinned ?? {}) ? "Lock" : "";
 }
 
+/** A Late run's header line on the Lineups tab (walkthrough 12-15, fault 3): every man it kept, Started and Lock apart, "Started: Spencer,
+ *  George · Lock: Flagg, Aldama"; "" for a run with none. late: the run's record (lateswap-run.js lateRecord); nameOf: dk_id -> short name. Pure. */
+export function lateHeldText(late, nameOf) {
+  const part = (word, ids) => (ids?.length ? `${word}: ${ids.map(nameOf).join(", ")}` : "");
+  return [part("Started", late?.started), part("Lock", late?.lock)].filter(Boolean).join(" · ");
+}
+
 /** The built lineups a DK file writes (fix 5): which "sel" (the selected one, the default) or "all". Returns { lineups, nums } (nums: their numbers, 1 first). Pure. */
 export function csvPick(res, which) {
   const all = res?.lineups ?? [];

@@ -2,6 +2,8 @@
 // answered with, so its cards keep drawing the figures it was built with; the server keeps only the newest per slate (slate/builds.js),
 // so a new build replaces the last on the page and on disk, and only Save puts a lineup in the saved list. This file turns a finished
 // build into the record it stores, and a stored record back into a build the tab draws. Browser and node both load it.
+import { SLOTS } from "./slots.js";
+import { savedKey } from "./lineups-list.js";
 
 /** The figures of a man a card draws, as stored: scalars and short lists only (the server keeps nothing else, builds.js). */
 export const ROW_KEYS = [
@@ -40,6 +42,36 @@ export function keepRecent(list) {
   return BUILD_MODES.flatMap((m) => newest.filter((b) => b.mode === m).slice(0, KEEP_BUILDS)).sort(
     (a, b) => (b.built_at ?? 0) - (a.built_at ?? 0),
   );
+}
+
+/** The keys (mode and men) of every lineup a Late Optimize build holds, each with the time of its run: a saved lineup with one of them,
+ *  saved at or after that run, is a saved Late lineup (isSavedLate). A saved lineup keeps only its mode (Cash or GPP), so the label is read
+ *  from the builds still on the page; once its build is gone it reads as its mode. Pure. */
+export const lateSavedKeys = (builds) =>
+  new Map(
+    (builds ?? [])
+      .filter((b) => b?.mode === "Late")
+      .flatMap((b) => b.lineups.map((l) => [savedKey(effMode(b), l.ids), b.built_at ?? null])),
+  );
+
+/** True when saved lineup e ({ mode, ids, savedAt }) is a saved Late lineup: its men are a Late run's and it was saved at or after that run
+ *  (walkthrough 12-15, fault 6: a lineup saved earlier as GPP that the run happens to match stays GPP). late: lateSavedKeys' map. Pure. */
+export function isSavedLate(e, late) {
+  const k = savedKey(e.mode, e.ids);
+  if (!late.has(k)) return false;
+  const built = late.get(k),
+    at = Date.parse(e.savedAt ?? "");
+  return Number.isFinite(built) && Number.isFinite(at) && at >= built;
+}
+
+/** The pins one lineup of a Late run was built under (walkthrough 12-15, fault 1): each Started and Lock man of the run at the slot he
+ *  holds in the lineup as the server answered it (it seats every pin in his slot), as { dk_id: slot }, so a card, the DK file and Late
+ *  swap from the card never re-seat him. null for any other build, or a Late run with no pins. Pure. */
+export function latePinsOf(b, ids, slotNames = SLOTS) {
+  const late = b?.late;
+  if (!late || !Array.isArray(ids)) return null;
+  const held = [...(late.started ?? []), ...(late.lock ?? [])].filter((id) => ids.includes(id));
+  return held.length ? Object.fromEntries(held.map((id) => [id, slotNames[ids.indexOf(id)]])) : null;
 }
 
 /** A man's row cut to what is stored. */

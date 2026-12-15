@@ -12,6 +12,7 @@ import { KEPT_NOTE, lsLineupHtml, lsNotesHtml } from "./lateswap-notes.js";
 import { lsDownloadRefusal } from "./lateswap-run.js";
 import { storeLate } from "./late-keep.js";
 import { csvPick, menNames, csvLine } from "./late-optimize.js";
+import { topCountHtml } from "./late-optimize-view.js";
 import { readSettings, overridesKey, settingsHtml, countHtml, slateGames, liveOverrides } from "./settings-panel.js";
 import { pickedSaved, savedName } from "./saved-panel.js";
 import { workView, loadSaved, saveIds, workLineupHtml } from "./work-panel.js";
@@ -35,10 +36,13 @@ export { totals };
 /** The DraftKings upload file: header PG..UTIL, one row of dk_ids per lineup in slot order. Every lineup is checked first;
  *  { ok: true, text } or { ok: false, problems: ["Lineup 2: ..."] }. Entries of `lineups` are 8 men (or null) in SLOTS order.
  *  `pinned` (late swap, dk_id -> slot): a pinned man is written in his pinned slot, never re-seated; every other man is
- *  seated by the late-swap rule. */
-export function dkCsv(lineups, { pinned = null } = {}) {
+ *  seated by the late-swap rule. `pinsOf` (i -> pins or null) gives each lineup its own pins instead: the Lineups tab's file of a
+ *  Late run's cards beside other builds (walkthrough 12-15, fault 1). */
+export function dkCsv(lineups, { pinned: all = null, pinsOf = null } = {}) {
   const problems = [];
+  const pinAt = (i) => (pinsOf ? pinsOf(i) : all);
   lineups.forEach((men, i) => {
+    const pinned = pinAt(i);
     const c = checkLineup(men);
     if (!c.ok) problems.push(`Lineup ${i + 1}: ${c.reasons.join(" ")}`);
     const off = pinned ? men.filter((p, k) => p && p.dk_id in pinned && pinned[p.dk_id] !== SLOTS[k]) : [];
@@ -53,7 +57,7 @@ export function dkCsv(lineups, { pinned = null } = {}) {
   if (!lineups.length) problems.push("No lineups to write.");
   if (problems.length) return { ok: false, problems };
   // Each checked lineup is written in late-swap order (the same men, re-seated), and that row is checked again.
-  const rows = lineups.map((men) => lateSwapOrder(men, pinned));
+  const rows = lineups.map((men, i) => lateSwapOrder(men, pinAt(i)));
   rows.forEach((row, i) => {
     const c = checkLineup(row);
     if (!c.ok) problems.push(`Lineup ${i + 1}: ${c.reasons.join(" ")}`);
@@ -259,7 +263,8 @@ export function render(X) {
   const lineup = v ? lsLineupHtml(P, c, v, { dash, capLine }) : workLineupHtml(P, c, { slotRow, capLine, dash }); // Late Optimize's section (lateswap-panel.js), with its own lineup count
   const done = (P.builds ?? []).find((b) => b.mode === P.mode),
     built = done?.lineups.length ?? 0; // the last build of this mode, for the button that opens the tab
-  const settings = `${v ? "" : countHtml(P, slateGames(c.players))}<button class="setop" data-op="setopen" aria-expanded="${P.setOpen === true}">Build settings ${P.setOpen ? "▾" : "▸"}</button>${P.setOpen ? settingsHtml(P, teams, slateGames(c.players), { count: false }) : ""}`;
+  // Late Optimize's own count rides the phone's top row too (topCountHtml, fault 8 12-15; hidden on the desktop, which keeps the section's)
+  const settings = `${v ? topCountHtml(P.lsCount ?? 5, P.lsCountBad ?? null) : countHtml(P, slateGames(c.players))}<button class="setop" data-op="setopen" aria-expanded="${P.setOpen === true}">Build settings ${P.setOpen ? "▾" : "▸"}</button>${P.setOpen ? settingsHtml(P, teams, slateGames(c.players), { count: false }) : ""}`;
   // The panel redraws on many events: a keyboard user keeps his place (a text box its caret) through every one.
   // The markup is built first and put on the page only when it differs from what is there (walkthrough 12-14, fix 4): a redraw every second
   // replaced the buttons under the pointer, so a click landed on a node that was gone and a Select took the lineup the page had before.
@@ -312,7 +317,7 @@ export const own = {
   lateSwapSeat,
   dkCsv,
   saveFile,
-  lateSwapFrom: (X, men) => toggleLateSwap(X, null, men),
+  lateSwapFrom: (X, men, late = null) => toggleLateSwap(X, null, men, late), // late: a Late run's { started, lock } (money review 12-15, item 1)
   lateSwapOff: (X) => (X.P.ls ? toggleLateSwap(X) : null),
   saveIds: (X) => saveIds(X.P, X.ctx(), workOrder),
 };

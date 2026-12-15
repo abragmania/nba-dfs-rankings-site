@@ -3,7 +3,7 @@ import { viewModel, SORTS, nextLtSort, nextManFilter } from "./lineups-tab.js";
 import { saveBatch, savedClick, savedNameInput } from "./saved-panel.js";
 import { cleanSpotName } from "./spot-name.js";
 import { compareClick, freshCompare } from "./lineups-compare.js";
-import { withoutLineup, effMode } from "./recent-builds.js";
+import { withoutLineup, effMode, latePinsOf } from "./recent-builds.js";
 import {
   buildOf,
   download,
@@ -17,6 +17,9 @@ import {
   saveSwapped,
   runOrder,
 } from "./lineups-panel.js";
+
+/** The tab's seat with a Late run's pins passed through (viewModel), so a file or a save reads the card as drawn (fault 1, 12-15). */
+const seatWith = (own) => (men, pins) => own.lateSwapSeat(men, pins);
 
 /** True when the click was one of the tab's. */
 export function tabClick(X, d, own) {
@@ -164,7 +167,8 @@ export function tabClick(X, d, own) {
         savedClick(
           X,
           { op: "save" },
-          { ...own, saveIds: () => ids, saveMode: () => effMode(b), saveNo: () => b.no ?? null },
+          // a Late run's held men keep their slots in the store's seating (money review 12-15, item 2)
+          { ...own, saveIds: () => ids, saveMode: () => effMode(b), saveNo: () => b.no ?? null, savePins: () => latePinsOf(b, ids) },
         );
       return true;
     }
@@ -175,13 +179,16 @@ export function tabClick(X, d, own) {
         c = X.ctx();
       if (ids) {
         inModeOf(X, effMode(b));
-        own.lateSwapFrom(X, own.lateSwapSeat(ids.map((id) => c.byId.get(id) ?? { dk_id: id, stale: true })).men);
+        const men = ids.map((id) => c.byId.get(id) ?? { dk_id: id, stale: true }),
+          pins = latePinsOf(b, ids);
+        // a Late run's pins keep their slots (fault 1, 12-15), and its Started and Lock men come back as his marks (money review 12-15, item 1)
+        own.lateSwapFrom(X, own.lateSwapSeat(men, pins).men, pins ? { started: b.late.started ?? [], lock: b.late.lock ?? [] } : null);
       }
       return true;
     }
     case "bdl": {
       // one build alone: its lineups shown, so another build's Out man cannot block this file
-      const m = viewModel(P, X.ctx(), (men) => own.lateSwapSeat(men));
+      const m = viewModel(P, X.ctx(), seatWith(own));
       const mine = m.shown.filter((e) => e.kind === "build" && e.bid === d.b);
       if (mine.length) download(X, mine, own);
       return true;
@@ -231,12 +238,12 @@ export function tabClick(X, d, own) {
       swapUse(X, d.k, d.in, own);
       return true;
     case "ltcsv": {
-      const m = viewModel(P, X.ctx(), (men) => own.lateSwapSeat(men));
+      const m = viewModel(P, X.ctx(), seatWith(own));
       download(X, m.shown, own);
       return true;
     }
     case "ltdl": {
-      const m = viewModel(P, X.ctx(), (men) => own.lateSwapSeat(men));
+      const m = viewModel(P, X.ctx(), seatWith(own));
       const e = m.all.find((x) => x.key === d.k);
       if (e) download(X, [e], own);
       return true;
@@ -245,9 +252,12 @@ export function tabClick(X, d, own) {
       saveSwapped(X, d.id, own);
       return true;
     case "saveall": {
-      const items = viewModel(P, X.ctx(), (men) => own.lateSwapSeat(men))
+      const items = viewModel(P, X.ctx(), seatWith(own))
         .shown.filter((e) => e.kind === "build")
-        .map((e) => ({ slots: e.ids, mode: e.mode, ...(e.b?.no?.length ? { no: e.b.no } : {}) }));
+        .map((e) => {
+          const pinned = latePinsOf(e.b, e.ids); // a Late run's held men keep their slots (money review 12-15, item 2)
+          return { slots: e.ids, mode: e.mode, ...(e.b?.no?.length ? { no: e.b.no } : {}), ...(pinned ? { pinned } : {}) };
+        });
       if (items.length) saveBatch(X, items, own);
       return true;
     }

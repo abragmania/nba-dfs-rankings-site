@@ -4,7 +4,7 @@
 // slots nobody holds, from games not marked started. Which games have started is his mark per game, a game whose tip has passed marked
 // by default (late-optimize.js gameMarks). "Now" comes from the server (GET /api/now), so a test clock there reaches the page too.
 // The markup is late-optimize-view.js. Outside the mode none of this runs.
-import { SLOTS, MAX_COUNT } from "./slots.js";
+import { SLOTS, MAX_COUNT, setKey } from "./slots.js";
 import {
   slateRefMs,
   startedSplit,
@@ -26,7 +26,6 @@ import {
   takeOut,
   keepAt,
   markSlot,
-  seatMarked,
   tabSlot,
   slotState,
   lineupText,
@@ -36,7 +35,9 @@ import {
 import { lockButton } from "./late-optimize-view.js";
 import { names } from "./lateswap-notes.js";
 import { loadLate, keepNote, fetchLate, holdLate, waitLate, markSeated } from "./late-keep.js";
-import { savedCall } from "./saved-panel.js";
+import { savedCall, savedLetterOf } from "./saved-panel.js";
+import { replacingLine, seatStarted, seatChosen } from "./late-seat.js";
+export { replacingLine, seatStarted, seatChosen }; // moved to late-seat.js (file split at a seam, 12-15); their callers keep this path
 
 const N = SLOTS.length;
 const REDRAW_MS = 30_000; // the page redraws at least this often in the mode, and at each tip
@@ -64,6 +65,12 @@ export function lsView(P, c, pageNowMs = performance.now()) {
       pinned[id] = SLOTS[i];
     }
   });
+  // Every seated man is held in his slot (walkthrough 12-15, fault 1): a slot holds only men he marked, and the panel draws every one
+  // that is not Started as his Lock (slotState), so the run is sent exactly what he sees. A man seated by a game mark he then took
+  // off, or by a record with no Lock mark, was drawn as Lock but never pinned, and Late optimize moved or dropped him.
+  ls.slots.forEach((id, i) => {
+    if (id != null) pinned[id] = SLOTS[i];
+  });
   const men = ls.slots.map((id) =>
     id == null ? undefined : (c.byId.get(id) ?? { ...(ls.last?.[id]?.row ?? { dk_id: id, stale: true }), gone: true }),
   );
@@ -77,7 +84,8 @@ export function lsView(P, c, pageNowMs = performance.now()) {
     pinned,
     frozen,
     hand,
-    locks: new Set((ls.userPins ?? []).filter((i) => ls.slots[i] != null)), // his own Lock marks, so a Lock on a man whose game then started still shows (fix 3)
+    // his own Lock marks, so a Lock on a man whose game then started still shows (fix 3); a seated man who is not Started is a Lock (fault 1, 12-15)
+    locks: new Set(ls.slots.flatMap((id, i) => (id != null && ((ls.userPins ?? []).includes(i) || !frozen.has(i)) ? [i] : []))),
     men,
     gone,
     busy: P.running === true,
@@ -179,49 +187,68 @@ export function rowPin(p, v, tab = "ALL") {
 
 /** Switches the mode on: reads now from the server, starts from the shown lineup's men (startSlots); his own marks kept for this
  *  slate (late-keep.js) come back instead, and what could not be restored is said. */
-export async function enterLateSwap(X, men) {
+export async function enterLateSwap(X, men, { chosen = false, late = null } = {}) {
   const name = X.ctx().name;
   // The server's copy of his marks wins over this browser's (item 1, 12-14), read after any send of his still on its way (money review 12-15).
   const [now, server] = await Promise.all([X.api("/api/now"), waitLate(X).then(() => fetchLate(X, name))]);
   if (name !== X.ctx().name) return;
   const c = X.ctx(),
-    seat = seatStarted(startSlots(men), c, now.now_ms),
-    kept = loadLate(X, name, server); // his own marks from before a reload (fix 2): they win over the lineup brought in
-  const own = kept.keep,
+    kept = loadLate(X, name, server); // his own marks from before a reload (fix 2): they win over the lineup brought in by the switch
+  const games = kept.keep?.marks ?? {},
+    seat = seatChosen(startSlots(men), c, now.now_ms, games, late);
+  // Late swap on a lineup card (chosen, walkthrough 12-15 fault 4) is his choice of entry: that lineup replaces the kept marks, said in the message.
+  const own = chosen ? null : kept.keep,
     slots = own ? own.slots : seat.slots;
+  const swapNote = chosen ? replacingLine(kept.keep?.slots ?? [], seat.slots, c.byId) : null;
   X.P.ls = {
     clock: { serverMs: now.now_ms, pageMs: performance.now() },
     injected: now.injected === true,
     slate: name,
     slots,
     last: rememberSlots(slots, c.byId, new Set(), null, rowFrom(men, c)),
-    userPins: own ? own.userPins : [],
-    handStarted: own ? own.handStarted : [],
-    marks: own ? own.marks : {},
+    userPins: own ? own.userPins : seat.userPins,
+    handStarted: own ? own.handStarted : seat.handStarted,
+    marks: own ? own.marks : chosen ? games : {},
     plain: false,
     res: null,
-    msg: keepNote(kept.bad, kept.gone) ?? kept.note ?? (own ? null : seat.msg),
+    // a card chosen while the server could not be read says so too (money review 12-15, item 4)
+    msg: chosen
+      ? [kept.note, swapNote, seat.msg].filter(Boolean).join(" ") || null
+      : (keepNote(kept.bad, kept.gone) ?? kept.note ?? (own ? null : seat.msg)),
     snap: null,
     rev: 0,
   };
-  markSeated(X, name, own ? kept.unsent : false); // a lineup brought in is never unsent by itself (money review 12-15)
+  // A lineup brought in by the switch is never unsent by itself (money review 12-15); one he chose on a card is his own change of marks,
+  // unless the server could not be read: then its game marks may be older than the server's (item 4).
+  markSeated(X, name, own ? kept.unsent : chosen && !server.err);
   if (server.err) holdLate(X, name); // the server could not be read: these marks may be older than its own, so none is sent until he changes one (money review 12-15)
   refresh(X, { declare: true }); // the lineup Adam brings in is his entry: its started men were in before their tips
 }
 
-/** The slots a lineup brought in starts from: only the men whose game has tipped (Started, set by the clock); the rest are counted and
- *  named in the message, never silently dropped (G62). Pure given c ({ name, byId, players }) and nowMs. */
-export function seatStarted(slots, c, nowMs) {
-  const { started, untimed } = startedSplit(c.players, { nowMs, refMs: slateRefMs(c.name) });
-  const noTip = new Set(untimed.map((p) => p.dk_id));
-  const out = seatMarked(
-    slots,
-    new Set([...started].filter((id) => !noTip.has(id))),
-  );
-  const msg = out.dropped.length
-    ? `${out.dropped.length} ${out.dropped.length === 1 ? "man" : "men"} of the lineup you brought in ${out.dropped.length === 1 ? "is" : "are"} not in the slots (${names(out.dropped, c.byId)}): the game has not started. Lock the ones you want to keep.`
-    : null;
-  return { slots: out.slots, msg };
+/** Late swap on a lineup card while the mode is already on (fault 4): the card's lineup replaces the slots at once, his game marks stay, and
+ *  the mode never switches off. A build running refuses it. */
+export function lsReplace(X, men, late = null) {
+  const ls = X.P.ls;
+  if (!ls) return;
+  if (X.P.running) {
+    X.toast?.("A build is running; start late swap from a lineup after it finishes.");
+    return;
+  }
+  const c = X.ctx(),
+    seat = seatChosen(startSlots(men), c, lsView(X.P, c).nowMs, ls.marks, late); // a Late run's held men stay (money review 12-15, item 1)
+  const note = replacingLine(ls.slots, seat.slots, c.byId);
+  X.P.ls = {
+    ...ls,
+    slots: seat.slots,
+    last: rememberSlots(seat.slots, c.byId, new Set(), ls.last, rowFrom(men, c)),
+    userPins: seat.userPins,
+    handStarted: seat.handStarted,
+    res: null,
+    msg: [note, seat.msg].filter(Boolean).join(" ") || null,
+    msgMen: null,
+  };
+  touched(X.P.ls);
+  refresh(X, { declare: true });
 }
 
 /** Pins man `id` to slot index idx from a picker, after re-reading the server's now (his game may have just started);
@@ -324,6 +351,16 @@ export function lsPage(X, i) {
     ? `This lineup holds ${names(fresh, X.ctx().byId)}, whose game started after the build; Late optimize will take him out.`
     : null;
   X.P.ls.msgMen = fresh;
+}
+
+/** When the server saved nothing new because the same men in the same mode are already saved (store.js: `already`): "Lineup 2 is already
+ *  saved as Lineup C (GPP); nothing new was saved." (walkthrough 12-15, fault 6), else null. out: the save's answer; P: svNames, saved. Pure. */
+export function twinLine(out, ids, mode, n, P) {
+  if (!(out?.already > 0) || out.saved > 0) return null;
+  const twin = (out.lineups ?? []).find((x) => x.mode === mode && setKey(x.slots ?? []) === setKey(ids));
+  if (!twin) return `Lineup ${n} is already saved (${mode}); nothing new was saved.`;
+  const label = P.svNames?.[twin.id] ?? `Lineup ${savedLetterOf(twin, out.lineups)}`;
+  return `Lineup ${n} is already saved as ${label} (${mode}); nothing new was saved.`;
 }
 
 /** Copies lineup i for DraftKings (one line per slot: slot, name, id), saying whether it worked. */
@@ -492,9 +529,11 @@ export function lsClick(X, d, own) {
           l = ls.res.lineups[at],
           res = ls.res;
         const line = savedLine(at + 1, res.lineups.length, res.mode, menNames(l, X.ctx().byId));
-        savedCall(X, { slots: l.ids, mode: res.mode, pinned: res.pinned ?? {} }, "save the lineup", own, () => {
-          if (X.P.ls) X.P.ls.saveNote = line;
-        }).then((ok) => ok && X.toast?.(line));
+        // One confirmation, in the panel (fault 5, 12-15); a lineup the server already holds is named, never relabelled (fault 6).
+        savedCall(X, { slots: l.ids, mode: res.mode, pinned: res.pinned ?? {} }, "save the lineup", own, (out) => {
+          if (X.P.ls) X.P.ls.saveNote = twinLine(out, l.ids, res.mode, at + 1, X.P) ?? line;
+          return true;
+        });
       }
       return true;
     case "load": {
@@ -502,7 +541,7 @@ export function lsClick(X, d, own) {
       const l = P.saved.find((x) => x.id === d.id);
       // Loading is Adam declaring his entry, so every slot is taken as it is (declare); a build in flight is discarded.
       if (l) {
-        const seat = seatStarted(own.loadSlots(l, X.ctx().byId), X.ctx(), lsView(P, X.ctx()).nowMs);
+        const seat = seatStarted(own.loadSlots(l, X.ctx().byId), X.ctx(), lsView(P, X.ctx()).nowMs, ls.marks);
         P.ls = { ...ls, slots: seat.slots, userPins: [], handStarted: [], res: null, msg: seat.msg };
         touched(P.ls);
         refresh(X, { declare: true });

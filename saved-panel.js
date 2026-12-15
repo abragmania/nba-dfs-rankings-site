@@ -110,11 +110,11 @@ export async function savedCall(X, body, what, { render, post }, done = null) {
   try {
     const out = await post(X, "lineups", body);
     if (name !== X.ctx().name) return false;
-    done?.();
     Object.assign(X.P, { saved: keepSwaps(X.P.saved, out.lineups), savedError: null, savedReady: true });
+    const said = done?.(out) === true; // `done` reads the server's answer; true when it has said the outcome itself (Late's save line, fault 6 12-15)
     pruneNames(X, out.lineups);
     render(X);
-    if (out.already > 0) X.toast(`${out.saved} saved, ${out.already} already saved`); // the default toast is the amber one
+    if (out.already > 0 && !said) X.toast(`${out.saved} saved, ${out.already} already saved`); // the default toast is the amber one
     return true;
   } catch (e) {
     X.toast(`Could not ${what}: ${e.message}`, "err");
@@ -179,11 +179,12 @@ export function savedClick(X, d, own) {
   switch (d.op) {
     case "save": {
       const ids = own.saveIds(X),
-        no = own.saveNo?.(X) ?? null;
+        no = own.saveNo?.(X) ?? null,
+        pinned = own.savePins?.(X) ?? null; // a Late run's card: its held men keep their slots in the store's seating (money review 12-15, item 2)
       if (ids)
         savedCall(
           X,
-          { slots: ids, mode: own.saveMode?.(X) ?? P.mode, ...(no?.length ? { no } : {}) },
+          { slots: ids, mode: own.saveMode?.(X) ?? P.mode, ...(no?.length ? { no } : {}), ...(pinned ? { pinned } : {}) },
           "save the lineup",
           own,
         );

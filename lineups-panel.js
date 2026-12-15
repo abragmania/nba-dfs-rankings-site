@@ -6,7 +6,7 @@ import { PHONE_QUERY } from "./phone-model.js";
 import { lineupRefusals, isOutNow } from "./card-row.js";
 import { lineupsTabHtml, builtAtText, savedLabel } from "./lineups-tab.js";
 import { swapContext, swapContextFor, swapOptions, swapIds, startedByTip, useWait } from "./swap-list.js";
-import { compactRow, fromRecord, mergeBuilds } from "./recent-builds.js";
+import { compactRow, fromRecord, mergeBuilds, latePinsOf } from "./recent-builds.js";
 import { byIdInMode } from "./mode-rows.js";
 import { outTimesOf } from "./out-flags.js";
 import { updateBuild } from "./lineups-send.js";
@@ -28,7 +28,7 @@ export function renderTab(X, c, own) {
   const el = X.lel;
   if (!el) return;
   readOutTimes(X, c, own);
-  const seat = (men) => own.lateSwapSeat(men);
+  const seat = (men, pins) => own.lateSwapSeat(men, pins); // pins: a Late run's Started and Lock men (lineups-tab-view.js viewModel)
   const key = `${X.P.lt?.view ?? ""}|${X.P.lt?.show ?? "cards"}`; // the same list as last time: its boxes keep their place
   // The boxes are sized before their scroll is put back: a box with no height limit yet has nothing to scroll.
   keepScroll(el, X.tabScrollKey === key, () =>
@@ -316,7 +316,11 @@ export function download(X, entries, own) {
         : own.savedRefusal(e.l, c.byId, c.knownName, started);
     if (refused) return X.toast(`DK file not written. ${refused}`, "err");
   }
-  const out = own.dkCsv(entries.map((e) => e.ids.map((id) => c.byId.get(id) ?? null)));
+  // A Late run's card keeps its Started and Lock men in their slots in the file too (walkthrough 12-15, fault 1).
+  const out = own.dkCsv(
+    entries.map((e) => e.ids.map((id) => c.byId.get(id) ?? null)),
+    { pinsOf: (i) => (entries[i].kind === "build" ? latePinsOf(buildOf(X.P, entries[i].bid), entries[i].ids) : null) },
+  );
   // The file's problems count the lineups in the file; the message names the card Adam sees.
   if (!out.ok)
     return X.toast(

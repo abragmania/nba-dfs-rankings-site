@@ -1,5 +1,5 @@
 // The optimizer panel's click, input, slate-change and late-swap handlers with the low-rule helpers, moved out of panel.js.
-import { enterLateSwap, lsInput, refresh, runClock, lsClick } from "./lateswap-panel.js";
+import { enterLateSwap, lsInput, refresh, runClock, lsClick, lsReplace } from "./lateswap-panel.js";
 import { loadLate, keepNote, fetchLate, holdLate, waitLate, markSeated } from "./late-keep.js";
 import { readRaw, pinRaw, saveRaw, addLowRule, readOverridesByMode } from "./settings-panel.js";
 import { savedClick, readSaved, retrySaved, loadSavedNames, savedNameInput } from "./saved-panel.js";
@@ -260,18 +260,21 @@ export async function readLateFromServer(X, name, ls0) {
 }
 
 /** Late swap switch: on reads now from the server and starts from the lineup on show; off drops the mode's state. */
-export async function toggleLateSwap(X, idx = null, from = null) {
+export async function toggleLateSwap(X, idx = null, from = null, late = null) {
+  // late: the card's Late run { started, lock } (money review 12-15, item 1): its held men come back seated, as his marks
   // Not while a build runs: switching off and on would declare a new entry that the old build's result could overwrite.
   if (X.P.running) {
     X.toast("A build is running; switch late swap after it finishes.");
     return;
   }
   X.P.swap = null; // Late swap has its own lineup block; an open swap would come back stale
-  if (X.P.ls) X.P.ls = null;
+  const chosen = idx != null || from != null; // Late swap on a lineup: that lineup, never a switch off (walkthrough 12-15, fault 4)
+  if (X.P.ls && chosen && X.P.ls.slate === X.ctx().name) lsReplace(X, from ?? lateSwapStartMen(X.P, X.ctx(), idx) ?? [], late);
+  else if (X.P.ls) X.P.ls = null;
   else {
     const men = from ?? lateSwapStartMen(X.P, X.ctx(), idx);
     try {
-      await enterLateSwap(X, men ?? null);
+      await enterLateSwap(X, men ?? null, { chosen, late });
     } catch (e) {
       X.toast(`Late swap needs the server's time and could not read it: ${e.message}`, "err");
     }

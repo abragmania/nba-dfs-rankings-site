@@ -29,6 +29,9 @@ export function tuneOpt() {
   // "Build lineups", or "Build" under 420 px where the row (with its 44 px targets) has no room for more; while a build runs the panel's own count text is there, untouched
   if (g && /^Build( lineups)?$/.test(g.textContent.trim()))
     g.textContent = window.matchMedia("(max-width:419px)").matches ? "Build" : "Build lineups";
+  // Late Optimize's button beside its count (fault 8, 12-15): "Optimize" where "Late optimize" would be cut; the section above says Late Optimize
+  else if (g && /^(Late optimize|Optimize)$/.test(g.textContent.trim()))
+    g.textContent = window.matchMedia("(max-width:419px)").matches ? "Optimize" : "Late optimize";
 }
 
 /** − and + type the new count into the panel's own Lineups box, through its own input handler (saved and checked as typed). */
