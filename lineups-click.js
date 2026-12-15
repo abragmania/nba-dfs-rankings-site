@@ -26,11 +26,10 @@ export function tabClick(X, d, own) {
     case "assignorder":
       runOrder(X, own);
       return true;
-    case "ogtoggle":
-      P.lt.openOther = (P.lt.openOther ?? []).includes(d.og)
-        ? P.lt.openOther.filter((k) => k !== d.og)
-        : [...(P.lt.openOther ?? []), d.og];
-      return true; // the native details toggles itself; the list keeps it open through a redraw
+    case "ltall":
+      P.lt.all = true;
+      redraw();
+      return true; // "Show all N": every card of the list is drawn (CARD_CAP, lineups-tab.js)
     case "orderreplace":
       P.lt.replace = !P.lt.replace;
       redraw();
@@ -118,7 +117,7 @@ export function tabClick(X, d, own) {
       redraw();
       return true; // the lineups holding a man who is now Out, alone, and back (out-flags.js)
     case "ltview":
-      P.lt = { ...P.lt, view: d.v, men: [], without: [] };
+      P.lt = { ...P.lt, view: d.v, men: [], without: [], all: false };
       P.swap = null;
       redraw();
       return true;
@@ -238,7 +237,7 @@ export function tabClick(X, d, own) {
     }
     case "ltdl": {
       const m = viewModel(P, X.ctx(), (men) => own.lateSwapSeat(men));
-      const e = [...m.all, ...m.others.flatMap((g) => g.shown)].find((x) => x.key === d.k);
+      const e = m.all.find((x) => x.key === d.k);
       if (e) download(X, [e], own);
       return true;
     }

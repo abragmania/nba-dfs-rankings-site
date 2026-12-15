@@ -15,7 +15,7 @@ import {
 import { rememberSlots } from "./lateswap.js";
 import { limitOutcome, withLimit, perModeLimits, limitsSaved, saveLimits } from "./row-limits.js";
 import { tabClick, tabInput } from "./lineups-panel.js";
-import { freshLt, entriesOf } from "./lineups-tab.js";
+import { freshLt, entriesOf, tabBadgeText } from "./lineups-tab.js";
 import { DEFAULT_EXPOSURE_SORT } from "./view-memory.js";
 import { askConfirm } from "./confirm.js";
 import { pressSettle } from "./press-settle.js";
@@ -160,7 +160,8 @@ export function createPanel({
     },
     memory: () => ({ mode: P.mode, expSort: P.expSort, expPos: P.expPos }),
     mode: () => P.mode,
-    builtCount: () => entriesOf(P).build.length,
+    builtCount: () => entriesOf(P, true).build.length,
+    tabBadge: () => tabBadgeText(entriesOf(P, true).build.length, P.savedReady ? (P.saved ?? []).length : 0), // "155 built · 3 saved" on the Lineups tab, every mode counted (walk-through 12-14, item 1)
     built: () => entriesOf(P).build, // built: the open mode's latest build, one entry per lineup ({ n, mode, ids }); the phone Build screen lists them (phone.js)
     inLineup: () => (ctx().name ? shownIds(P, ctx()) : null),
     blocked: () => blockedRows(X),

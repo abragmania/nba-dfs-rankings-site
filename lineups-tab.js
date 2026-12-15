@@ -20,7 +20,14 @@ export {
   heldRow,
   countedText,
   lineupsTabHtml,
+  modeLabel,
+  lateSavedKeys,
+  lockedInEveryText,
 } from "./lineups-tab-view.js";
+
+/** The Lineups tab's badge in plain words: "155 built · 3 saved"; one part alone when the other is none; "" with neither. Pure. */
+export const tabBadgeText = (built, saved) =>
+  [built > 0 ? `${built} built` : "", saved > 0 ? `${saved} saved` : ""].filter(Boolean).join(" · ");
 
 export const SORTS = [
   ["proj", "Projection", "Most projected points first"],
@@ -44,7 +51,24 @@ export const freshLt = () => ({
   replace: false,
   openOther: [],
   outOnly: false,
+  all: false, // "Show all N": the cards drawn past the first CARD_CAP (Adam, walk-through 12-14)
 });
+
+/** How many lineup cards the tab draws before "Show all N" (150 cards of eight rows made the tab slow and long). */
+export const CARD_CAP = 20;
+/** The cards to draw: the first CARD_CAP lineups of each build (of the saved list as one), or all once "Show all" is pressed, so a small Cash or Late build is never
+ *  hidden behind a 150-lineup one. `hidden` is how many wait behind the button. Pure. */
+export function cardsToDraw(shown, all) {
+  if (all) return { draw: shown, hidden: 0 };
+  const seen = new Map();
+  const draw = shown.filter((e) => {
+    const k = e.bid ?? "saved",
+      n = seen.get(k) ?? 0;
+    seen.set(k, n + 1);
+    return n < CARD_CAP;
+  });
+  return { draw, hidden: shown.length - draw.length };
+}
 
 // ---- spots (Adam's contest entries; spots.json on the server): a saved lineup holds none, one or several ----
 const SPOT_COLOURS = ["#7ee787", "#79c0ff", "#d2a8ff", "#f778ba", "#56d4dd", "#b6e354", "#9ea8ff", "#e6edf3"]; // eight, so a card's spots never share one
@@ -162,10 +186,12 @@ export const stampET = (iso) => {
 };
 
 /** The two lists the tab switches between, each entry { key, kind, ids, mode, ... } (key "b:<index>" or "s:<saved id>"). */
-export function entriesOf(P) {
+export function entriesOf(P, every = false) {
   // The slate's latest build of each mode (P.builds holds one per mode: a new build replaces only its mode's); a lineup's key names its build and its place in it.
   // The board's mode is the filter (Adam, 11-12): a held build of the other mode is not listed; `buildOther` says it is there.
-  const cur = P.mode === "Cash" || P.mode === "GPP" ? P.mode : null;
+  // every: the Lineups tab and its badge list every build, Cash, GPP and Late, each under its own heading, in any mode (Adam, walk-through 12-14, item 1);
+  // the phone's Build screen and the panel keep the mode's own list.
+  const cur = !every && (P.mode === "Cash" || P.mode === "GPP") ? P.mode : null;
   // A Late Optimize run (mode "Late") belongs to the board mode it was built for (effMode), so it lists, saves and exports like any build there.
   const held = (P.builds ?? []).filter((b) => cur == null || effMode(b) === cur),
     away = (P.builds ?? []).find((b) => cur != null && effMode(b) !== cur);

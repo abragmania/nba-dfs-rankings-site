@@ -44,7 +44,7 @@ export function shortReason(t) {
 export function pulledWords(st, nowMs = Date.now()) {
   const ms = (st?.sources ?? []).find((r) => r?.label === "Newest saved pull")?.atMs;
   if (!Number.isFinite(ms)) return "";
-  const t = (nowMs - ms >= 24 * 3_600_000 ? etStamp(ms) : etClock(ms))?.replace(/ ET$/, "");
+  const t = nowMs - ms >= 24 * 3_600_000 ? etStamp(ms) : etClock(ms); // keeps its "ET": the phone names the zone like every other time (walk-through 12-14, item 7)
   return t ? ` · pulled ${t}` : "";
 }
 

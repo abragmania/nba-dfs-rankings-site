@@ -315,7 +315,7 @@ export function seasonsTable(data, dash) {
       return (
         `<tr class="${[tot ? "tot" : "", now ? "now" : ""].join(" ").trim()}"><td class="ue-l">${esc(r.label ?? seasonLabel(r.season))}${now ? '<em class="sofar" title="This season is still being played">so far</em>' : ""}</td>` +
         `<td>${cell(r.games, 0, c.errors.espn ? `ESPN failed: ${c.errors.espn}` : "no games count")}</td>` +
-        `<td>${cell(r.avg_minutes, 1, "no minutes for this row")}</td>` +
+        `<td>${isNum(r.avg_minutes) ? wholeText(r.avg_minutes) : dash("no minutes for this row")}</td>` + // whole minutes (Adam 5:49 PM 12-14)
         `<td>${cell(r.dk_per_min, 2, none ? zeroWhy(r) : isNum(r.dk_per_game) ? "no minutes for this row" : espnWhy(r))}</td>` +
         `<td>${cell(r.usg, 1, c.errors.bbr ? `Basketball-Reference: ${c.errors.bbr}` : "Basketball-Reference has no USG% for this row")}</td>` +
         `<td class="ue-l tm"${tot ? ' title="All his teams that season, combined"' : ""}>${esc(r.team)}</td></tr>`

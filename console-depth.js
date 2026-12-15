@@ -284,6 +284,11 @@ const avgCell = (v, why, n, cls) =>
   `<span class="r ro avg ${cls}"${isNum(v) && n ? ` title="${n} game${n === 1 ? "" : "s"} played"` : ""}>${isNum(v) ? wholeText(v) : miss(why)}</span>`;
 
 const STATUS = (s) => String(s ?? "").trim();
+/** The Pos cell's hover: where his position comes from and its date (the chart's words, pos-consensus.js voteWords; the lead's brief of 12-14), or nothing on inputs without our chart. */
+const posHover = (T, id) => {
+  const w = T.tier?.depth?.votes?.[T.tier?.men?.[id]?.key]?.words;
+  return w ? ` title="${esc(`Position: ${w}`)}"` : "";
+};
 
 /**
  * One man in the Starters or the Bench (Adam 2:02-2:04 PM 11-17): Pos/#, Player with his status chip, Min and DK/min boxes, Proj, TwoGun's own minutes and projection as plain text, the Basis in short
@@ -310,7 +315,7 @@ function manRow(team, r, T, S, mk, rank, N, vr, off = null) {
     ? `<b class="pj${r.pinned.m || r.pinned.d ? " pin" : ""}">${f1(r.proj)}</b>`
     : miss(r.missing.join(", ") || "no projection");
   return `<div class="row${mk ? " marked" : ""}" data-row="${esc(r.id)}">
-<span class="ps">${esc(starter ? rank || pos0(p) || "—" : rank)}</span>
+<span class="ps"${posHover(T, r.id)}>${esc(starter ? rank || pos0(p) || "—" : rank)}</span>
 <span class="who">${consoleNameOpen(p, p.name, "span", "nm")}<span class="pp">${esc(p.pos ?? "")}</span>${nameChip(N, p)}${mrChip(T.tier?.men?.[r.id]?.mr, "nwc nchip mrc")}${basisChips(b)}</span>
 ${salCell(p)}${numBox(team, r, "m", mk?.m, off)}${tgCell(p.tg_min, "minutes", "tgm")}${numBox(team, r, "d", mk?.d, off)}
 <span class="r">${proj}</span>${tgCell(p.tg_proj, "projection", "tgp")}${valCell(r, vr)}${avgCell(av.season, av.whySeason, av.nSeason, "avs")}${avgCell(av.last10, av.whyLast, av.nLast, "avl")}

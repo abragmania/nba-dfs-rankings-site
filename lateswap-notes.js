@@ -1,0 +1,73 @@
+// The optimizer panel's late swap words and notes, moved out of lateswap-panel.js (a file over 600 lines is split at a seam): the mode's
+// message with its name links, the lineup block's header line and the notes under Late optimize (the lineups it made, what it set aside,
+// the on-screen lines after Save and after the DK file). Pure strings; the panel's state is passed in, nothing is read here.
+import { esc, isoToEastern } from "./board-util.js";
+import { nameLinks, skippedList, skippedWords } from "./card-row.js";
+import { sectionHtml, resultsHtml, runHtml } from "./late-optimize-view.js";
+
+/** Beside the note of a build that built nothing, whose earlier cards stay on show. */
+export const KEPT_NOTE = "These cards are from the earlier build.";
+export const etOf = (ms) => (Number.isFinite(ms) ? isoToEastern(new Date(ms).toISOString()) : null) ?? "time unknown";
+export const names = (ids, byId) => ids.map((id) => byId.get(id)?.name ?? id).join(", ");
+/** A note's entries as men: a dk_id on the slate becomes the man; anything else (an older note that kept his name, a man off
+ *  the slate) stays plain text. */
+const menOf = (list, byId) => list.map((x) => byId.get(x) ?? { dk_id: null, name: x });
+
+/** The mode's message: its names (ls.msgMen, the dk_ids it speaks of) are card links; a message with no list stays plain. */
+export function lsMsgHtml(ls, byId) {
+  const joined = names(ls.msgMen ?? [], byId),
+    at = joined ? ls.msg.indexOf(joined) : -1;
+  if (at < 0) return esc(ls.msg);
+  return esc(ls.msg.slice(0, at)) + nameLinks(menOf(ls.msgMen, byId)) + esc(ls.msg.slice(at + joined.length));
+}
+
+/** The mode's lineup block: the Late Optimize section (late-optimize-view.js sectionHtml). The saved build locks are not shown or applied (fix 1). */
+export function lsLineupHtml(P, c, v, { dash, capLine }) {
+  const asOf = `<span title="The time Late Optimize reads as now${P.ls.injected ? " (a test clock set on the server)" : ""}">as of ${esc(etOf(v.nowMs))}${P.ls.injected ? " (test clock)" : ""}</span>`;
+  const phone = typeof document !== "undefined" && document.body?.classList?.contains("phone") === true;
+  return sectionHtml(P, c, v, { dash, capLine, asOf, phone });
+}
+
+/** Under Late optimize: the lineups it made (resultsHtml), then the message, the last run's notes and what it set aside. */
+export function lsNotesHtml(P, c, v, dash) {
+  const out = [];
+  const res = P.ls.res?.mode === P.mode ? P.ls.res : null; // a build's notes show under the mode it built
+  // Save and the DK file say on the page what they did (walkthrough 12-14, fixes 4 and 5): amber lines, kept until the next change.
+  for (const line of [P.ls.saveNote, P.ls.csvNote]) if (line) out.push(`<div class="actnote lodone" role="status">${esc(line)}</div>`);
+  out.push(resultsHtml(res, c.byId, { dash, colourOf: c.colourOf, showAll: P.lsShowAll === true }));
+  const run = (P.builds ?? []).find((b) => b.mode === "Late");
+  if (run && P.ls.res?.runId !== run.id) out.push(runHtml(run, c.byId, etOf(run.late?.at), v.busy));
+  if (P.ls.msg) out.push(`<div class="actnote">${lsMsgHtml(P.ls, c.byId)}</div>`);
+  if (res?.lineups.length && JSON.stringify(res.pinned ?? {}) !== JSON.stringify(v.pinned))
+    out.push(`<div class="actnote">Made before your last lock or started-game change; Late optimize again.</div>`);
+  if (res?.error) out.push(`<div class="actnote err">${esc(res.error)}</div>`);
+  if (res?.droppedLocks?.length)
+    out.push(
+      `<div class="actnote">Locked but started, so left out: ${nameLinks(menOf(res.droppedLocks, c.byId))}</div>`,
+    );
+  if (res?.unexcluded?.length)
+    out.push(
+      `<div class="actnote">In your lineup, so not excluded this run: ${nameLinks(menOf(res.unexcluded, c.byId))}</div>`,
+    );
+  if (res?.limitsDropped?.length)
+    out.push(
+      `<div class="actnote">Min % / Max % set aside this run (locked in, or in a started game): ${esc(res.limitsDropped.join(", "))}</div>`,
+    );
+  if (res?.noLate?.applied?.length)
+    out.push(
+      `<div class="actnote">Late swap NO, left out of the open slots: ${esc(res.noLate.applied.join(", "))}</div>`,
+    );
+  if (res?.noLate?.ignored?.length)
+    out.push(`<div class="actnote">Late swap NO ignored: ${esc(res.noLate.ignored.join("; "))}</div>`);
+  if (res?.note)
+    out.push(
+      `<div class="actnote wrap${res.partial?.reason === "failed" ? " err" : ""}">${esc(res.note)}${res.kept ? ` ${KEPT_NOTE}` : ""}</div>`,
+    );
+  if (res?.skipped?.length) {
+    out.push(
+      `<div class="actnote"><button class="sk" data-op="skipped">${esc(skippedWords(res.skipped))} ${P.showSkipped ? "▾" : "▸"}</button></div>`,
+    );
+    if (P.showSkipped) out.push(skippedList(res.skipped));
+  }
+  return out.join("");
+}

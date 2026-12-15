@@ -394,6 +394,7 @@ export const footSectionsOf = (s) =>
 export function problemListOf(s) {
   const out = problemsOf(footSectionsOf(s)), f = freshnessOf(s);
   if (f.level === "red" || f.level === "amber") out.push(f.text);
+  out.push(...(s.status?.staleInputs ?? []).filter((t) => typeof t === "string" && t)); // inputs past their refresh window (slate/input-ages.js; Adam 8:12 PM 12-14)
   return out;
 }
 /** The Problems block's html: a green "No problems" line, or a red block with one sentence per problem. */

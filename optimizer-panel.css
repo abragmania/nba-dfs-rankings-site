@@ -23,7 +23,9 @@
 .lu .crow .sn small{display:none}
 .lu .crow .logo.sm,.lu .crow .chipx.sm{width:1.125rem;height:1.125rem}
 .lu .cap{margin-top:0.25rem}.lu .capt{margin-top:0.1875rem}
-.lu .lslocks{margin-top:0.25rem}
+/* Late Optimize's section is long (8 slots, games, results under it): it scrolls with the page like the rest, never a sticky band that leaves a sliver for the results (walkthrough 12-14, fix 4). */
+.opt .lu:not(.wk){position:static}
+.opt:has(.lu:not(.wk))>.act{position:static}
 /* The working lineup is the main thing in the optimizer panel (Player list only; .wk is not on late swap's band): larger rows in fixed columns, an open slot as a dashed seat, the totals read at a glance. */
 .lu.wk{padding:0 1rem 0.875rem}
 .lu.wk .luh{padding:0.875rem 0 0.625rem;font-size:0.875rem}.lu.wk .luh>span:first-child{font-size:1.1875rem;font-weight:800;letter-spacing:0.0188rem}
@@ -267,8 +269,6 @@
 td.ctl.ls button{vertical-align:middle}
 tr.started td{opacity:.32}tr.started td.pl{opacity:.55}
 tr.started td.ctl button{visibility:hidden}
-.opt .lslocks{display:flex;flex-wrap:wrap;align-items:center;gap:0.375rem;margin-top:0.5rem;font-size:0.6875rem;color:var(--mu)}
-.opt .lslocks .ovc{border-color:var(--gr);color:var(--gr)}
 .unpin:disabled{opacity:.5;cursor:not-allowed}
 /* Late Optimize (late-optimize-view.js, Adam 9:22-9:34 PM 12-08): heading with Clear, the how line, a started switch per game, the
    count and Settings switch, the list of lineups made; in the table the row's lock shows the slot he is locked at. */
@@ -299,6 +299,15 @@ tr.started td.ctl button{visibility:hidden}
 .opt .lopick b{color:var(--am)}.opt .lop{font-weight:700;text-align:right}.opt .los{color:var(--mu);text-align:right}
 .opt .lon{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mu)}
 .opt .locp{border:0;border-left:1px solid var(--ln)}
+/* Each lineup has its own Select button; the chosen one reads "Selected" in amber (walkthrough 12-14, fix 4). */
+.opt .losel{background:none;border:0;border-left:1px solid var(--ln);color:var(--tx);font-size:0.6875rem;font-weight:800;min-width:4.75rem;padding:0 0.5rem;cursor:pointer}
+.opt .losel:hover{color:var(--am)}
+.opt .losel.on{background:var(--am);color:#000;cursor:default}
+.opt .lodone{border:1px solid var(--am);padding:0.375rem 0.5rem;margin-top:0.5rem}
+/* A built lineup's rows keep Comb% whole: wider last column, a tighter name column (fix 4: Comb% was clipped at 1920). */
+.opt .lres.noctl{grid-template-columns:2.25rem 1.375rem minmax(0,1fr) 4.5rem 3.5rem 5.25rem;gap:0.375rem}
+.opt .lres .so{overflow:visible}
+.opt .act .two .csvall{grid-column:1 / -1}
 .ctl .lslk.on{border-color:var(--am);color:#000;background:var(--am)}.ctl .lslk.on.frz{border-color:var(--bl);background:var(--bl)}
 .ctl .lslk.fill{border-style:dashed;color:var(--tx)}
 .ctl .lslk i{display:none;font-style:normal;font-size:0.5rem;font-weight:800;line-height:1}

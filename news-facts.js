@@ -5,6 +5,7 @@
 // their own; every fold is counted (G62) and the count is shown at the foot. A source conflict is a line only after it has held (conflictHold). Nothing here is dropped without a count.
 import { tgMin } from "./lineup-proposals.js";
 import { timeLabel } from "./news-model.js";
+import { wholeText } from "./board-util.js";
 
 const ms = (iso) => {
   const t = Date.parse(iso ?? "");
@@ -109,7 +110,7 @@ export function newsFacts({ log = [], players = [], conflicts = [], latest = nul
   const minsOf = (team, name) => {
     const p = mine.get(`${team}|${lower(name)}`),
       v = p ? tgMin(p) : null;
-    return Number.isFinite(v) ? v.toFixed(1) : null;
+    return Number.isFinite(v) ? wholeText(v) : null; // whole minutes, the one shared form (Adam 5:49 PM 12-14)
   };
   const push = (f, key) => {
     if (key && byKey.has(key)) return byKey.get(key);

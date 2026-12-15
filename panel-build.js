@@ -1,5 +1,5 @@
 // The optimizer panel's Build: the ready check, the build, the end notice and the late-swap build, moved out of panel.js.
-import { lsBuild } from "./lateswap-panel.js";
+import { lsBuild } from "./lateswap-run.js";
 import { readSettings } from "./settings-panel.js";
 import { retryWork, buildHand, workUnreadableWhy, NOT_LOADED } from "./work-panel.js";
 import { workKey } from "./worklineup.js";
@@ -161,6 +161,7 @@ function endNotice(X) {
 async function buildLateSwap(X, settings, watch) {
   const name = X.ctx().name,
     mode = X.P.mode;
+  let made = false; // new lineups came back: the page scrolls to them when the run ends (walkthrough 12-14, fix 4)
   X.onLateSwap(); // the table's pickers turn off while the build runs (P.running)
   try {
     if (!(await readyToBuild(X, watch))) return;
@@ -180,6 +181,7 @@ async function buildLateSwap(X, settings, watch) {
     if (X.P.build === watch && X.P.ls?.res && X.P.ls.res.lineups !== res0?.lineups) {
       const res = X.P.ls.res;
       Object.assign(res, { ovAt, picksAt, pullAt }); // new lineups: stamp what they were built with (cards kept keep theirs)
+      made = res.lineups.length > 0;
       // The run is kept as a "Late" build through the same builds store and route as Cash and GPP (Adam 7:17 PM 12-14): the time, the Started and Lock men and the lineups.
       if (res.lineups.length && res.late) {
         const kept = newBuild({ ...res, lineups: res.lineups.map((l) => ({ ...l, men: frozenMen(l.slots, X.ctx().byId) })) }, "Late");
@@ -209,7 +211,8 @@ async function buildLateSwap(X, settings, watch) {
       render(X);
       X.onLateSwap();
       X.onBuilt();
-      endNotice(X);
+      if (made) X.el.querySelector?.(".lores")?.scrollIntoView?.({ block: "start" });
+      else endNotice(X);
     }
   }
 }

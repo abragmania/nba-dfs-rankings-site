@@ -1,5 +1,6 @@
 // The optimizer panel's click, input, slate-change and late-swap handlers with the low-rule helpers, moved out of panel.js.
 import { enterLateSwap, lsInput, refresh, runClock, lsClick } from "./lateswap-panel.js";
+import { loadLate, keepNote } from "./late-keep.js";
 import { readRaw, pinRaw, saveRaw, addLowRule, readOverridesByMode } from "./settings-panel.js";
 import { savedClick, readSaved, retrySaved, loadSavedNames, savedNameInput } from "./saved-panel.js";
 import { slotClick, readWork, retryWork, freshWork, clearLineup } from "./work-panel.js";
@@ -75,7 +76,7 @@ export function onClick(X, e) {
     case "skipped":
       return set({ showSkipped: !P.showSkipped });
     case "csv":
-      return download(X);
+      return download(X, d.which === "all" ? "all" : "sel");
     // One small form open at a time (team override or ownership rule), so each form's message has one place to go.
     case "ovopen":
       return set({ ovOpen: true, ovMsg: null, ovForm: {}, lrOpen: false, lrMsg: null, lrForm: {} });
@@ -159,8 +160,22 @@ export function onInput(X, e) {
 export function setSlate(X, name, view = null) {
   abandonBuild(X);
   if (X.P.ls) {
-    X.P.ls = { ...X.P.ls, slots: new Array(N).fill(null), userPins: [], handStarted: [], res: null, msg: null };
-    refresh(X);
+    // The new slate's own marks kept in this browser (late-keep.js) come back, else every slot is open.
+    const kept = loadLate(X, name),
+      own = kept.keep;
+    X.P.ls = {
+      ...X.P.ls,
+      slate: name,
+      slots: own?.slots ?? new Array(N).fill(null),
+      userPins: own?.userPins ?? [],
+      handStarted: own?.handStarted ?? [],
+      marks: own?.marks ?? {},
+      res: null,
+      msg: keepNote(kept.bad, kept.dropped),
+      snap: null, // the other slate's snapshot never carries over
+    };
+    // Restored marks are his entry as he left it: the snapshot is taken from them, so a man whose game tipped keeps his slot (review 12-14, money).
+    refresh(X, own ? { declare: true } : {});
   }
   if (view) Object.assign(X.P, { mode: view.mode ?? X.P.mode, expSort: view.expSort, expPos: view.expPos });
   const ovRead = readOverridesByMode(X.tryStore, name),

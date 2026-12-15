@@ -4,9 +4,7 @@
 // slots nobody holds, from games not marked started. Which games have started is his mark per game, a game whose tip has passed marked
 // by default (late-optimize.js gameMarks). "Now" comes from the server (GET /api/now), so a test clock there reaches the page too.
 // The markup is late-optimize-view.js. Outside the mode none of this runs.
-import { esc, isoToEastern } from "./board-util.js";
 import { SLOTS, MAX_COUNT } from "./slots.js";
-import { nameLink, nameLinks, skippedList, skippedWords } from "./card-row.js";
 import {
   slateRefMs,
   startedSplit,
@@ -17,36 +15,33 @@ import {
   nextTipDelay,
   snapshot,
   carryForward,
-  lateEntries,
   startedSince,
   rememberSlots,
   goneSlots,
-  goneRefusal,
 } from "./lateswap.js";
-import { gameMarks, startedOfGames, lockAt, takeOut, keepAt, markSlot, seatMarked, tabSlot, slotState, lineupText } from "./late-optimize.js";
-import { lockButton, sectionHtml, resultsHtml, runHtml } from "./late-optimize-view.js";
-import { sentLimits } from "./row-limits.js";
+import {
+  gameMarks,
+  startedOfGames,
+  lockAt,
+  takeOut,
+  keepAt,
+  markSlot,
+  seatMarked,
+  tabSlot,
+  slotState,
+  lineupText,
+  menNames,
+  savedLine,
+} from "./late-optimize.js";
+import { lockButton } from "./late-optimize-view.js";
+import { names } from "./lateswap-notes.js";
+import { loadLate, keepNote } from "./late-keep.js";
 import { savedCall } from "./saved-panel.js";
 
 const N = SLOTS.length;
-/** Beside the note of a build that built nothing, whose earlier cards stay on show. */
-export const KEPT_NOTE = "These cards are from the earlier build.";
-const etOf = (ms) => (Number.isFinite(ms) ? isoToEastern(new Date(ms).toISOString()) : null) ?? "time unknown";
 const REDRAW_MS = 30_000; // the page redraws at least this often in the mode, and at each tip
-const names = (ids, byId) => ids.map((id) => byId.get(id)?.name ?? id).join(", ");
-/** A note's entries as men: a dk_id on the slate becomes the man; anything else (an older note that kept his name, a man off
- *  the slate) stays plain text. */
-const menOf = (list, byId) => list.map((x) => byId.get(x) ?? { dk_id: null, name: x });
 /** Late optimize's own lineup count (Adam 9:27 PM 12-08), apart from Build's; 5 until he types one. */
-const countOf = (P) => P.lsCount ?? 5;
-
-/** The mode's message: its names (ls.msgMen, the dk_ids it speaks of) are card links; a message with no list stays plain. */
-export function lsMsgHtml(ls, byId) {
-  const joined = names(ls.msgMen ?? [], byId),
-    at = joined ? ls.msg.indexOf(joined) : -1;
-  if (at < 0) return esc(ls.msg);
-  return esc(ls.msg.slice(0, at)) + nameLinks(menOf(ls.msgMen, byId)) + esc(ls.msg.slice(at + joined.length));
-}
+export const countOf = (P) => P.lsCount ?? 5;
 
 /** Everything the page draws in the mode, from the panel state P and the board context c (name, byId, players). The clock
  *  keeps moving: now is the server's last reading plus the time the page has counted since (pageNowMs, the page's clock). */
@@ -82,6 +77,7 @@ export function lsView(P, c, pageNowMs = performance.now()) {
     pinned,
     frozen,
     hand,
+    locks: new Set((ls.userPins ?? []).filter((i) => ls.slots[i] != null)), // his own Lock marks, so a Lock on a man whose game then started still shows (fix 3)
     men,
     gone,
     busy: P.running === true,
@@ -91,7 +87,7 @@ export function lsView(P, c, pageNowMs = performance.now()) {
 
 /** Reads the server's now into the mode's clock (the page clock keeps it moving between reads). The page clock is
  *  performance.now(), which never steps backwards when the computer's clock is reset, so the page's now cannot freeze. */
-async function readNow(X) {
+export async function readNow(X) {
   const now = await X.api("/api/now");
   if (!X.P.ls) return;
   X.P.ls.clock = { serverMs: now.now_ms, pageMs: performance.now() };
@@ -135,6 +131,8 @@ export function lsTakeOut(X, i) {
 /** A change to the working lineup (lock, take out, page, load, a started mark): a build that started before it discards its result. */
 export const touched = (ls) => {
   ls.rev = (ls.rev ?? 0) + 1;
+  ls.saveNote = null; // the lines about the last Save and DK file are about lineups that may no longer be the ones on show
+  ls.csvNote = null;
   ls.handStarted = (ls.handStarted ?? []).filter((id) => ls.slots.includes(id)); // a man out of the slots loses his hand mark
 };
 
@@ -179,81 +177,29 @@ export function rowPin(p, v, tab = "ALL") {
   return lockButton(p, v, tab);
 }
 
-/** The mode's lineup block: the Late Optimize section (late-optimize-view.js sectionHtml). */
-export function lsLineupHtml(P, c, v, { dash, capLine }) {
-  const asOf = `<span title="The time Late Optimize reads as now${P.ls.injected ? " (a test clock set on the server)" : ""}">as of ${esc(etOf(v.nowMs))}${P.ls.injected ? " (test clock)" : ""}</span>`;
-  return sectionHtml(P, c, v, { dash, capLine, asOf, savedLocks: savedLocksHtml(c) });
-}
-
-/** The saved locks, which the table no longer shows in the mode but a build still applies; × removes one through the
- *  page's own unlock path (data-unpick). Empty when there are none. */
-export function savedLocksHtml(c) {
-  const men = (c.picks?.locked ?? []).map((id) => c.byId.get(id)).filter(Boolean);
-  if (!men.length) return "";
-  return `<div class="lslocks"><span>Build locks also apply:</span>${men.map((p) => `<span class="ovc">${nameLink(p, "il")}<button data-unpick="${esc(p.dk_id)}" title="Remove the lock on ${esc(p.name)}">×</button></span>`).join("")}</div>`;
-}
-
-/** Under Late optimize: the lineups it made (resultsHtml), then the message, the last run's notes and what it set aside. */
-export function lsNotesHtml(P, c, v, dash) {
-  const out = [];
-  const res = P.ls.res?.mode === P.mode ? P.ls.res : null; // a build's notes show under the mode it built
-  out.push(resultsHtml(res, c.byId, { dash, colourOf: c.colourOf, showAll: P.lsShowAll === true }));
-  const run = (P.builds ?? []).find((b) => b.mode === "Late");
-  if (run && P.ls.res?.runId !== run.id) out.push(runHtml(run, c.byId, etOf(run.late?.at), v.busy));
-  if (P.ls.msg) out.push(`<div class="actnote">${lsMsgHtml(P.ls, c.byId)}</div>`);
-  if (res?.lineups.length && JSON.stringify(res.pinned ?? {}) !== JSON.stringify(v.pinned))
-    out.push(`<div class="actnote">Made before your last lock or started-game change; Late optimize again.</div>`);
-  if (res?.error) out.push(`<div class="actnote err">${esc(res.error)}</div>`);
-  if (res?.droppedLocks?.length)
-    out.push(
-      `<div class="actnote">Locked but started, so left out: ${nameLinks(menOf(res.droppedLocks, c.byId))}</div>`,
-    );
-  if (res?.unexcluded?.length)
-    out.push(
-      `<div class="actnote">In your lineup, so not excluded this run: ${nameLinks(menOf(res.unexcluded, c.byId))}</div>`,
-    );
-  if (res?.limitsDropped?.length)
-    out.push(
-      `<div class="actnote">Min % / Max % set aside this run (locked in, or in a started game): ${esc(res.limitsDropped.join(", "))}</div>`,
-    );
-  if (res?.noLate?.applied?.length)
-    out.push(
-      `<div class="actnote">Late swap NO, left out of the open slots: ${esc(res.noLate.applied.join(", "))}</div>`,
-    );
-  if (res?.noLate?.ignored?.length)
-    out.push(`<div class="actnote">Late swap NO ignored: ${esc(res.noLate.ignored.join("; "))}</div>`);
-  if (res?.note)
-    out.push(
-      `<div class="actnote wrap${res.partial?.reason === "failed" ? " err" : ""}">${esc(res.note)}${res.kept ? ` ${KEPT_NOTE}` : ""}</div>`,
-    );
-  if (res?.skipped?.length) {
-    out.push(
-      `<div class="actnote"><button class="sk" data-op="skipped">${esc(skippedWords(res.skipped))} ${P.showSkipped ? "▾" : "▸"}</button></div>`,
-    );
-    if (P.showSkipped) out.push(skippedList(res.skipped));
-  }
-  return out.join("");
-}
-
-/** Switches the mode on: reads now from the server, starts from the shown lineup's men (startSlots). */
+/** Switches the mode on: reads now from the server, starts from the shown lineup's men (startSlots); his own marks kept for this
+ *  slate (late-keep.js) come back instead, and what could not be restored is said. */
 export async function enterLateSwap(X, men) {
   const name = X.ctx().name;
   const now = await X.api("/api/now");
   if (name !== X.ctx().name) return;
   const c = X.ctx(),
     seat = seatStarted(startSlots(men), c, now.now_ms),
-    slots = seat.slots;
+    kept = loadLate(X, name); // his own marks from before a reload (fix 2): they win over the lineup brought in
+  const own = kept.keep,
+    slots = own ? own.slots : seat.slots;
   X.P.ls = {
     clock: { serverMs: now.now_ms, pageMs: performance.now() },
     injected: now.injected === true,
+    slate: name,
     slots,
     last: rememberSlots(slots, c.byId, new Set(), null, rowFrom(men, c)),
-    userPins: [],
-    handStarted: [],
-    marks: {},
+    userPins: own ? own.userPins : [],
+    handStarted: own ? own.handStarted : [],
+    marks: own ? own.marks : {},
     plain: false,
     res: null,
-    msg: seat.msg,
+    msg: keepNote(kept.bad, kept.dropped) ?? (own ? null : seat.msg),
     snap: null,
     rev: 0,
   };
@@ -365,7 +311,10 @@ export function lsInput(X, target) {
  *  built lineups are all drawn under them. A lineup holding a man whose game started after the build is flagged; Build takes him out. */
 export function lsPage(X, i) {
   const res = X.P.ls.res;
+  if (!res?.lineups.length) return;
   res.idx = Math.max(0, Math.min(res.lineups.length - 1, i));
+  X.P.ls.saveNote = null; // the Save and file lines named the lineup selected before
+  X.P.ls.csvNote = null;
   const ids = res.lineups[res.idx].ids;
   const fresh = startedSince(res.started ?? [], lsView(X.P, X.ctx()).started).filter((id) => ids.includes(id));
   X.P.ls.msg = fresh.length
@@ -387,102 +336,6 @@ async function lsCopy(X, i) {
   } catch (e) {
     X.toast?.(`Lineup ${i + 1} could not be copied (${e.message}).`, "err");
   }
-}
-
-/** What a Late optimize run sends: with Settings on, every Build setting of the clicked mode plus its Min % and Max % (Adam 9:26 PM
- *  12-08); with Settings off only the count (the server reads no setting or pick of his then). Pure. */
-export function lateSettings({ settings, count, plain, limits }) {
-  if (plain) return { count };
-  return { ...settings, count, ...(limits ? { exposure: limits } : {}) };
-}
-
-/**
- * Builds in the mode: re-reads now (a game may have started since), pins every frozen and pinned man, and asks the server
- * to fill the open slots. `post` is the panel's POST helper; the server leaves out every man of a game marked started who is not pinned.
- * `current` is false once the panel has abandoned this build (a move to another slate, even if it has moved back). `mode` is the mode
- * taken at the click (panel.js buildLateSwap), with `settings` read for it then: never the mode on show later (review 11-20, money).
- */
-export async function lsBuild(X, settings, post, current = () => true, mode = X.P.mode) {
-  const name = X.ctx().name;
-  const ls0 = X.P.ls; // the state this build started from; a mode switched off and on again replaces it
-  await readNow(X);
-  if (name !== X.ctx().name || X.P.ls !== ls0 || !current()) return;
-  const byId = X.ctx().byId;
-  const v = lsView(X.P, X.ctx());
-  const refusal = goneRefusal(v.gone, SLOTS);
-  if (refusal) {
-    X.P.ls.msg = refusal;
-    X.P.ls.msgMen = null;
-    return;
-  } // fails closed: nothing is sent, and his slot is never filled for him
-  // A man whose game started before the last refresh saw him in the slots came in after his tip: DraftKings would refuse
-  // that entry, so he is taken out and named, and nothing is built.
-  const late = lateEntries({ slots: X.P.ls.slots, started: v.started, snap: X.P.ls.snap });
-  if (late.length) {
-    X.P.ls.slots = X.P.ls.slots.map((id) => (late.includes(id) ? null : id));
-    X.P.ls.userPins = X.P.ls.userPins.filter((i) => X.P.ls.slots[i] != null);
-    X.P.ls.res = null;
-    X.P.ls.msg = `Taken out, his game started before he was in the lineup: ${names(late, byId)}. Late optimize again.`;
-    X.P.ls.msgMen = late;
-    refresh(X);
-    return;
-  }
-  const rev = X.P.ls.rev,
-    plain = X.P.ls.plain === true;
-  const sent = lateSettings({
-    settings,
-    count: countOf(X.P),
-    plain,
-    limits: sentLimits(X.P.limByMode?.[mode] ?? {}, byId),
-  });
-  const out = await post(X, "optimize", {
-    mode,
-    settings: { ...sent, pinned: v.pinned },
-    lateSwap: true,
-    startedGames: v.startedGames,
-    ...(plain ? { plain: true } : {}),
-  });
-  if (name !== X.ctx().name || !X.P.ls || !current()) return;
-  // A lock, take-out, page, load, started mark or Cash/GPP switch (the counter), or a new entry (a replaced state object): the result is stale.
-  if (X.P.ls !== ls0 || X.P.ls.rev !== rev) {
-    X.P.ls.msg = "The working lineup changed during the build; build again.";
-    X.P.ls.msgMen = null;
-    return;
-  }
-  const prev = X.P.ls.res;
-  if (!out.lineups.length && prev?.lineups.length) {
-    X.P.ls.res = { ...prev, note: out.note ?? null, partial: out.partial ?? null, error: null, kept: true };
-    X.P.ls.msg = null;
-    refresh(X);
-    return;
-  } // nothing built (a stop, or a note saying why): the lineups on show stay, the note at the foot of the tab
-  X.P.ls.res = {
-    idx: 0,
-    mode,
-    plain,
-    pinned: v.pinned,
-    started: [...v.started],
-    lineups: out.lineups.map((l) => ({ ...l, ids: l.slots.map((p) => p.dk_id) })),
-    note: out.note ?? null,
-    partial: out.partial ?? null,
-    error: null,
-    skipped: out.skipped ?? [],
-    droppedLocks: out.late_swap?.dropped_locks ?? [],
-    unexcluded: out.late_swap?.pinned_not_excluded ?? [],
-    limitsDropped: out.late_swap?.limits_dropped ?? [],
-    noLate: out.late_swap?.no ?? null, // the late swap NO list as applied (lineup/no-list.js noForBuild, Adam 5:28 PM 11-19)
-    rerun: out.rerun ?? null,
-    late: lateRecord(X.P.ls.slots, v, { mode, plain }), // what the run is kept with as a "Late" build (Adam 7:17 PM 12-14)
-  };
-  X.P.ls.msg = null; // the built lineups are drawn under the slots (resultsHtml); the slots keep only his marked men
-  refresh(X);
-}
-
-/** A Late Optimize run's record (slate/builds.js checkLate): the board mode it ran in, the time, the Started men (frozen slots) and the Lock
- *  men (the other pins) by dk_id, and the games marked started. slots: the working lineup's dk_ids; v: lsView's answer. Pure. */
-export function lateRecord(slots, v, { mode, plain, at = Date.now() }) {
-  const ids = (frozen) => slots.filter((id, i) => id != null && v.pinned[id] != null && v.frozen.has(i) === frozen);
-  return { mode, at, plain: plain === true, started: ids(true), lock: ids(false), started_games: [...v.startedGames] };
 }
 
 /** Reopens the kept Late run `b` (a "Late" build) in the panel: its lineups are drawn in full under the slots and the DK file reads them. The
@@ -523,30 +376,6 @@ export function lsOpenRun(X, b) {
   X.P.mode = late.mode;
   ls.msg = null;
   touched(ls);
-}
-
-/** Before the DK file is written: re-reads now; when a game has started since the build, returns the refusal (the built
- *  lineups may hold men DraftKings no longer lets in), else null. */
-export async function lsDownloadProblem(X) {
-  await readNow(X);
-  const res = X.P.ls?.res;
-  if (!res) return "Nothing built in late swap mode yet.";
-  const fresh = startedSince(res.started ?? [], lsView(X.P, X.ctx()).started);
-  if (!fresh.length) return null;
-  const games = [...new Set(fresh.map((id) => X.ctx().byId.get(id)?.game ?? id))].sort();
-  return `${games.join(", ")} started after these lineups were built; build again before downloading.`;
-}
-
-/** The DK file in the mode: re-read now first; a game that started since the build refuses the file (build again).
- *  Returns the refusal to show, or null when the file may be written. */
-export async function lsDownloadRefusal(X) {
-  let problem;
-  try {
-    problem = await lsDownloadProblem(X);
-  } catch (e) {
-    problem = `could not read the server's time (${e.message})`;
-  }
-  return problem ? `DK file not written. ${problem}` : null;
 }
 
 /** A started mark flipped for one game (Adam 9:25 PM 12-08): his mark rules over the tip time from now on. */
@@ -653,7 +482,17 @@ export function lsClick(X, d, own) {
     // The pins go with it (a started man keeps his slot when the server seats the saved lineup), so choosing it later is not refused.
     case "save":
       // The selected built lineup, with the pins it was built under (its men sit in those slots), not today's marks.
-      savedCall(X, { slots: ls.res.lineups[ls.res.idx ?? 0].ids, mode: ls.res.mode, pinned: ls.res.pinned ?? {} }, "save the lineup", own);
+      if (!ls.res?.lineups.length) return true;
+      {
+        // The lineup is read once, here, from the selected index at this click; the line on the page names it (walkthrough 12-14, fix 4).
+        const at = ls.res.idx ?? 0,
+          l = ls.res.lineups[at],
+          res = ls.res;
+        const line = savedLine(at + 1, res.lineups.length, res.mode, menNames(l, X.ctx().byId));
+        savedCall(X, { slots: l.ids, mode: res.mode, pinned: res.pinned ?? {} }, "save the lineup", own, () => {
+          if (X.P.ls) X.P.ls.saveNote = line;
+        }).then((ok) => ok && X.toast?.(line));
+      }
       return true;
     case "load": {
       // Seated for late swap first, as on the way in, so the frozen slots match the DraftKings entry the CSV wrote.

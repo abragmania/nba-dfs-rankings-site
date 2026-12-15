@@ -84,7 +84,8 @@ export async function handleOptimize(req, res, slate, opts) {
   let { locked, excluded } = picks, lateOut = null, exposure = body.settings?.exposure ?? null;
   if (lateSwap) {
     // Every man of a started game who is not pinned (so not in the working lineup) is left out, a saved lock among them too; Settings off reads none of his picks (late-fill.js).
-    const lf = lateFill({ players, pinned: pinned ?? {}, startedGames: late.startedGames, nowMs: opts.now(), refMs: slateRefMs(slate), locked, excluded, exposure, plain: late.plain });
+    // Adam 12-14 (walkthrough fix 1): the mode's saved build locks never reach a Late Optimize run; only the men in its own slots (the pins) are held.
+    const lf = lateFill({ players, pinned: pinned ?? {}, startedGames: late.startedGames, nowMs: opts.now(), refMs: slateRefMs(slate), locked: [], excluded, exposure, plain: late.plain });
     ({ locked, excluded, exposure, lateOut } = lf);
   }
   // His NO list (lineup/no-list.js noForBuild, Adam 11-19): a build reads its mode's list, late swap its own late swap list (never the

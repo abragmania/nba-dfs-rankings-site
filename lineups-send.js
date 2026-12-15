@@ -147,7 +147,7 @@ function orderPlan(X, own, skip = new Set()) {
   const { P } = X,
     m = viewModel(P, X.ctx(), (men) => own.lateSwapSeat(men));
   if (m.view !== "saved") return null;
-  const every = [...m.shown, ...m.others.flatMap((g) => g.shown)]; // the other mode's saved lineups (collapsed below) are still saved lineups: nothing is filtered out of the order
+  const every = m.shown; // the saved list holds every mode's lineups now (item 1, walk-through 12-14), so nothing is filtered out of the order
   return {
     plan: planInOrder({
       lineups: every.map((e) => ({ id: e.id, swapped: e.swapped, mode: e.mode })),

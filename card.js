@@ -289,6 +289,12 @@ export function escapeCloses({ key, defaultPrevented = false, confirmOpen = fals
   return key === "Escape" && !defaultPrevented && !confirmOpen && (inPanel || !typing);
 }
 
+/** Whether a mouse press closes the open panel: only a press outside it, not on the page's scroll bar, not under a confirm, and not on a man's name (a name opens his
+ *  card: closing first moved the page under the click, so the click was lost and Esc was needed; the click swaps the card instead, Adam, walk-through 12-14, item 8). Pure, tested. */
+export function pressClosesCard({ open = false, inPanel = false, onRoot = false, inConfirm = false, onName = false }) {
+  return open && !inPanel && !onRoot && !inConfirm && !onName;
+}
+
 /** Wires the panel. ctx: { root (element the panel is added to), dash(title), colourOf(team), picks() -> {locked, excluded},
  *  figs() -> {source, asOf}, current(p) -> the player as the board holds him now (his figures follow an override),
  *  roles(p, slot) -> draws his role and minutes block (card-role.js) into the slot beside his news, when given,
@@ -452,8 +458,16 @@ export function initCard({
   // A click outside the panel closes it (a swap to another man's name still works: it opens right after); not while a confirm is up, not on the page's scroll bar.
   document.addEventListener("mousedown", (e) => {
     const t = e.target;
-    if (!state.player || el.contains(t) || t === document.documentElement || t?.closest?.(".cfm")) return;
-    close();
+    if (
+      pressClosesCard({
+        open: Boolean(state.player),
+        inPanel: el.contains(t),
+        onRoot: t === document.documentElement,
+        inConfirm: Boolean(t?.closest?.(".cfm")),
+        onName: Boolean(t?.closest?.("[data-dk-id],[data-out-name]")),
+      })
+    )
+      close();
   });
   document.addEventListener("keydown", (e) => {
     if (!state.player) return;

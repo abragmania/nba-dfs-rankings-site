@@ -5,11 +5,14 @@
 import { esc, ICON, money } from "./board-util.js";
 import { SLOTS } from "./slots.js";
 import { cardRowHtml, shortName } from "./card-row.js";
-import { slotState, tabSlot } from "./late-optimize.js";
+import { slotState, tabSlot, slotWords, resultWord } from "./late-optimize.js";
 
 /** The one line under the heading: how the section works, in plain words. */
 export const HOW =
   "Lock men from a position tab (SF tab: he is your SF). Men whose game has tipped show Started; S marks one by hand. Late optimize fills only the open slots, from games not started.";
+/** The same line on the phone, which has no position tabs: the lock is on the Players screen. */
+export const HOW_PHONE =
+  "Go to Players to lock a man: his lock puts him in a slot here. Men whose game has tipped show Started; S marks one by hand. Late optimize fills only the open slots, from games not started.";
 
 /**
  * The player row's lock in Late Optimize: it locks the man at the position tab's slot (tabSlot; the ALL tab: the first slot free for
@@ -54,19 +57,26 @@ function slotRow(i, p, v, dash, colourOf) {
       ctl: out(`Take ${p.name ?? "him"} out of ${slot}`),
     });
   const started = slotState(i, p.dk_id, v) === "started",
-    byHand = v.hand?.has(p.dk_id) === true;
+    byHand = v.hand?.has(p.dk_id) === true,
+    locked = v.locks?.has(i) === true;
+  const clock = started && !byHand; // his game has tipped: the clock started him
   const why = !started
     ? `Lock at ${slot}: your pick, Late optimize keeps him here`
     : byHand
       ? `Started at ${slot}: you marked him, so Late optimize keeps him here`
-      : `Started at ${slot}: his game has tipped, so DraftKings will not let him change`;
-  // The small switch (Adam 7:06 PM 12-14): Started, Lock or clear. A man whose game has tipped is Started by the clock, so only × is offered.
+      : locked
+        ? `Started at ${slot}: his game has tipped (you had locked him), so DraftKings will not let him change`
+        : `Started at ${slot}: his game has tipped, so DraftKings will not let him change`;
+  // The small switch (Adam 7:06 PM 12-14): Started, Lock or clear. A man whose game has tipped is Started by the clock, so S is not offered;
+  // one he had locked first keeps his L mark on beside the blue Started tag (walkthrough 12-14, fix 3).
   const mk = (m, label, on, title) =>
     `<button class="lsm${on ? " on" : ""}" data-op="lsmark" data-i="${i}" data-m="${m}" aria-pressed="${on}"${v.busy ? ` disabled title="A build is running"` : ` title="${esc(title)}"`}>${label}</button>`;
   const ctl =
     `<span class="lsmk">` +
-    (started && !byHand
-      ? ""
+    (clock
+      ? locked
+        ? mk("lock", "L", true, `You locked ${p.name} at ${slot}; his game has tipped, so he is Started too`)
+        : ""
       : mk("started", "S", started, `Mark ${p.name} Started: his game has tipped (DraftKings will not let him change)`) +
         mk("lock", "L", !started, `Lock ${p.name} at ${slot}: your pick to keep`)) +
     mk("clear", "×", false, `Take ${p.name} out of ${slot}`) +
@@ -77,7 +87,7 @@ function slotRow(i, p, v, dash, colourOf) {
     dash,
     colourOf,
     cls: `lslot ${started ? "frz" : "pnd"}`,
-    note: started ? "Started" : "Lock",
+    note: slotWords({ started, byHand, locked }),
     attrs: ` title="${esc(why)}"`,
     ctl,
   });
@@ -96,7 +106,7 @@ export function gamesHtml(v) {
 export function controlsHtml(count, plain, bad = null) {
   const set = plain
     ? "Settings off: top projections, only your locks, the started games and the cap"
-    : "Settings on: your Build settings, locks, excludes, NO list and Min % / Max % apply";
+    : "Settings on: your Build settings, excludes, NO list and Min % / Max % apply (build locks never do: only the men in these slots are held)";
   return (
     `<div class="loctl"><label>Lineups<button class="lostep" data-op="lscount" data-s="-1" aria-label="One fewer lineup">−</button><input data-lscount value="${esc(count)}" inputmode="numeric" autocomplete="off"${bad ? ` class="bad" title="${esc(bad)}"` : ""}><button class="lostep" data-op="lscount" data-s="1" aria-label="One more lineup">+</button></label>` +
     `<button class="loset${plain ? " off" : ""}" data-op="lsplain" aria-pressed="${!plain}" title="${set}. Press to switch.">Settings ${plain ? "off" : "on"}</button></div>`
@@ -104,14 +114,13 @@ export function controlsHtml(count, plain, bad = null) {
 }
 
 /** The section's heading, how-to line, games, slots and totals; v from lsView, `asOf` the time it reads as now. */
-export function sectionHtml(P, c, v, { dash, capLine, asOf, savedLocks }) {
+export function sectionHtml(P, c, v, { dash, capLine, asOf, phone = false }) {
   const filled = v.men.filter((p) => p !== undefined);
   const head = `<div class="luh lohd"><span>Late Optimize</span><span class="lor">${asOf}<button class="loclr" data-op="lsclear"${v.busy || !filled.length ? " disabled" : ""} title="Empty every slot, locked men too">Clear</button></span></div>`;
   const key = `<div class="lokey"><span class="k frz" title="His game has tipped, or you marked him: DraftKings will not let him change">Started</span><span class="k pnd" title="Your own pick to keep">Lock</span><span class="k" title="Late optimize fills it">Open</span></div>`;
   return (
-    `${head}<div class="lohow">${HOW}</div>${key}${gamesHtml(v)}${SLOTS.map((_, i) => slotRow(i, v.men[i], v, dash, c.colourOf)).join("")}` +
+    `${head}<div class="lohow">${phone ? HOW_PHONE : HOW}</div>${key}${gamesHtml(v)}${SLOTS.map((_, i) => slotRow(i, v.men[i], v, dash, c.colourOf)).join("")}` +
     capLine(filled, { dash }) +
-    (P.ls.plain ? "" : savedLocks) +
     controlsHtml(P.lsCount ?? 5, P.ls.plain === true, P.lsCountBad ?? null)
   );
 }
@@ -140,10 +149,11 @@ export function resultsHtml(res, byId, { dash = () => "—", colourOf = null, sh
         colourOf,
         cls: "lres",
         ctl: null,
-        note: pins.has(id) ? "kept" : "",
+        note: resultWord(res, id), // Started or Lock, never "kept" (walkthrough 12-14, fix 3)
       });
     }).join("");
-    return `<div class="lolu${i === res.idx ? " on" : ""}"><div class="lorow${i === res.idx ? " on" : ""}"><button class="lopick" data-op="lspage" data-i="${i}" title="Select lineup ${i + 1}: Save working lineup saves the selected one"><b>${i + 1}</b><span class="lop">${proj}</span><span class="los">${sal}</span><span class="lon">${esc(added.join(", ") || "no change")}</span></button><button class="locp" data-op="lscopy" data-i="${i}" title="Copy lineup ${i + 1} for DraftKings: one line per slot, name and id">Copy</button></div>${men}</div>`;
+    const on = i === res.idx;
+    return `<div class="lolu${on ? " on" : ""}"><div class="lorow${on ? " on" : ""}"><button class="lopick" data-op="lspage" data-i="${i}" title="Select lineup ${i + 1}: Save working lineup saves the selected one"><b>${i + 1}</b><span class="lop">${proj}</span><span class="los">${sal}</span><span class="lon">${esc(added.join(", ") || "no change")}</span></button><button class="losel${on ? " on" : ""}" data-op="lspage" data-i="${i}" aria-pressed="${on}" title="${on ? `Lineup ${i + 1} is selected: Save working lineup and Download DK CSV use it` : `Select lineup ${i + 1}: Save working lineup and Download DK CSV use it`}">${on ? "✓ Selected" : "Select"}</button><button class="locp" data-op="lscopy" data-i="${i}" title="Copy lineup ${i + 1} for DraftKings: one line per slot, name and id">Copy</button></div>${men}</div>`;
   };
   const few = showAll ? res.lineups : res.lineups.slice(0, FEW);
   const more =

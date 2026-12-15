@@ -176,10 +176,13 @@ export function noRateLine(players) {
 export const htmlSection = (key, name, rows, amber = false, summary = plural(rows.length, "line")) =>
   rows.length ? section(key, name, amber, summary, rows.map((html) => ({ html }))) : null;
 
+/** A row in a folded section is red only when it is a problem: an info line (kind "info", set at its source) is never red, whatever its `bad` (Adam, walk-through 12-14, item 6). */
+export const redRow = (r) => Boolean(r?.bad) && r.kind !== "info";
+
 /** The sections as html: a button line (dot, name, one-line summary) per section, its rows only while its key is in `open`. fmt escapes a value (pull-now.js hides the weekday on a phone). Pure. */
 export function sectionsHtml(sections, open = [], fmt = esc) {
   const row = (r, note) =>
-    r.html ? r.html : `<div class="pnrow${note ? " pnnote" : ""}"><span>${r.k ? esc(r.k) : ""}</span><b${r.bad ? ' class="pnmiss"' : ""}>${fmt(r.v)}${r.small ? ` <small>${esc(r.small)}</small>` : ""}</b></div>`;
+    r.html ? r.html : `<div class="pnrow${note ? " pnnote" : ""}"><span>${r.k ? esc(r.k) : ""}</span><b${redRow(r) ? ' class="pnmiss"' : ""}>${fmt(r.v)}${r.small ? ` <small>${esc(r.small)}</small>` : ""}</b></div>`;
   return (sections ?? [])
     .map((s) => {
       const on = open.includes(s.key);

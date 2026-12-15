@@ -118,6 +118,45 @@ export function markSlot(ls, idx, mode) {
   return { slots: keep.slots, userPins: keep.userPins, handStarted: mode === "started" ? [...hand, id] : hand };
 }
 
+/** What a slot says about its man (Adam 12-14 walkthrough fix 3): "Started" (his game has tipped), "Started (you)" (his hand mark), "Started, Lock"
+ *  (the game tipped after he locked him, so both show: the blue tag and his L mark), "Lock" or "". Pure. */
+export function slotWords({ started, byHand, locked }) {
+  if (started && byHand) return "Started (you)";
+  if (started && locked) return "Started, Lock";
+  return started ? "Started" : "Lock";
+}
+
+/** The word a built lineup's man carries in Late results: Started or Lock (never "kept"), from the run's record (res.late) else its pins. Pure. */
+export function resultWord(res, id) {
+  if ((res?.late?.started ?? []).includes(id)) return "Started";
+  if ((res?.late?.lock ?? []).includes(id)) return "Lock";
+  return id in (res?.pinned ?? {}) ? "Lock" : "";
+}
+
+/** The built lineups a DK file writes (fix 5): which "sel" (the selected one, the default) or "all". Returns { lineups, nums } (nums: their numbers, 1 first). Pure. */
+export function csvPick(res, which) {
+  const all = res?.lineups ?? [];
+  if (!all.length) return { lineups: [], nums: [] };
+  if (which === "all") return { lineups: all, nums: all.map((_, i) => i + 1) };
+  const i = Math.max(0, Math.min(all.length - 1, res.idx ?? 0));
+  return { lineups: [all[i]], nums: [i + 1] };
+}
+
+/** Lineup l's men by name, in slot order, for a line on screen. byId: the board's rows now. Pure. */
+export const menNames = (l, byId) =>
+  (l.ids ?? []).map((id) => byId.get(id)?.name ?? l.slots?.find((m) => m.dk_id === id)?.name ?? id);
+
+/** The on-screen line after Save working lineup: which lineup was saved, and who is in it. Pure. */
+export const savedLine = (n, of, mode, names) => `Saved lineup ${n} of ${of} (${mode}): ${names.join(", ")}.`;
+
+/** The on-screen line after the DK file: which lineups and who is in them, the file's name and where it went (the browser's Downloads
+ *  folder). More than 3 lineups name the first 3 men lists and count the rest. Pure. */
+export function csvLine(picks, namesOf, file) {
+  const shown = picks.nums.slice(0, 3).map((n, k) => `lineup ${n}: ${namesOf(picks.lineups[k]).join(", ")}`);
+  const more = picks.nums.length > 3 ? `; and ${picks.nums.length - 3} more` : "";
+  return `DK file written: ${shown.join("; ")}${more}. File ${file} is in your browser's Downloads folder.`;
+}
+
 /** One lineup as text for DraftKings' edit screen: a line per slot, "PG Aaron Wiggins (45250251)". men: 8 rows in SLOTS order. Pure. */
 export function lineupText(men) {
   return SLOTS.map((s, i) => `${s} ${men[i]?.name ?? "?"} (${men[i]?.dk_id ?? "?"})`).join("\n");

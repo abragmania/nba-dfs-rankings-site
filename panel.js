@@ -7,7 +7,11 @@
 import { esc, ICON, keepFocus } from "./board-util.js";
 import { SLOTS, arrangeForLateSwap, checkLineup } from "./slots.js";
 import { totals, capLine, cardRowHtml, skippedList, skippedWords, lineupRefusals, isOutNow } from "./card-row.js";
-import { KEPT_NOTE, lsView, startSlots, lsLineupHtml, lsNotesHtml, lsDownloadRefusal } from "./lateswap-panel.js";
+import { lsView, startSlots } from "./lateswap-panel.js";
+import { KEPT_NOTE, lsLineupHtml, lsNotesHtml } from "./lateswap-notes.js";
+import { lsDownloadRefusal } from "./lateswap-run.js";
+import { storeLate } from "./late-keep.js";
+import { csvPick, menNames, csvLine } from "./late-optimize.js";
 import { readSettings, overridesKey, settingsHtml, countHtml, slateGames, liveOverrides } from "./settings-panel.js";
 import { pickedSaved, savedName } from "./saved-panel.js";
 import { workView, loadSaved, saveIds, workLineupHtml } from "./work-panel.js";
@@ -233,6 +237,13 @@ export async function postBuild(X, body, watch) {
   return out;
 }
 
+/** Late Optimize's DK file buttons (walkthrough 12-14, fix 5): the selected lineup, and all of them when there is more than one. */
+function csvButtonsHtml(res) {
+  const n = res?.lineups.length ?? 0;
+  const all = n > 1 ? `<button class="ol csvall" data-op="csv" data-which="all">Download all ${n} lineups</button>` : "";
+  return `<button class="ol" data-op="csv" data-which="sel"${n ? "" : " disabled"}>Download DK CSV${n ? ` (lineup ${(res.idx ?? 0) + 1})` : ""}</button>${all}`;
+}
+
 export function render(X) {
   const { P, el, dash } = X,
     c = X.ctx();
@@ -250,15 +261,22 @@ export function render(X) {
     built = done?.lineups.length ?? 0; // the last build of this mode, for the button that opens the tab
   const settings = `${v ? "" : countHtml(P, slateGames(c.players))}<button class="setop" data-op="setopen" aria-expanded="${P.setOpen === true}">Build settings ${P.setOpen ? "▾" : "▸"}</button>${P.setOpen ? settingsHtml(P, teams, slateGames(c.players), { count: false }) : ""}`;
   // The panel redraws on many events: a keyboard user keeps his place (a text box its caret) through every one.
-  P.drawing = true; // a box the redraw lifts away is not being left (savedNameBlur)
-  keepFocus(el, () => {
-    el.innerHTML = `<div class="oh"><h3>Optimizer</h3><div class="seg">${MODES.map((m) => `<button data-op="mode" data-m="${m}" class="${m === P.mode ? "on" : ""}"${P.running ? ' disabled title="A build is running; switch after it finishes."' : ""}>${m}</button>`).join("")}</div></div>
+  // The markup is built first and put on the page only when it differs from what is there (walkthrough 12-14, fix 4): a redraw every second
+  // replaced the buttons under the pointer, so a click landed on a node that was gone and a Select took the lineup the page had before.
+  const html = `<div class="oh"><h3>Optimizer</h3><div class="seg">${MODES.map((m) => `<button data-op="mode" data-m="${m}" class="${m === P.mode ? "on" : ""}"${P.running ? ' disabled title="A build is running; switch after it finishes."' : ""}>${m}</button>`).join("")}</div></div>
 ${settings}<div class="lu${v ? "" : " wk"}">${lineup}</div>
 <div class="act">${buildButtonsHtml(P, ICON.bolt, v ? "Late optimize" : "Build")}${v || !built ? "" : `<button class="ol opentab" data-op="opentab">${built} lineup${built === 1 ? "" : "s"} built: open Lineups</button>`}${v && P.ls.plain ? "" : limitCountHtml(sentLimits(P.limits, c.byId))}
-<div class="two"><button class="ol" data-op="save"${canSave ? "" : " disabled"}>Save working lineup</button>${v ? `<button class="ol" data-op="csv"${n ? "" : " disabled"}>Download DK CSV${n ? ` (${n})` : ""}</button>` : ""}</div></div>
+<div class="two"><button class="ol" data-op="save"${canSave ? "" : " disabled"}>Save working lineup</button>${v ? csvButtonsHtml(lsRes) : ""}</div></div>
 ${v ? lsNotesHtml(P, c, v, dash) + ovStaleHtml(lsRes, c) + picksStaleHtml(lsRes, c) + pullStaleHtml(lsRes, c) : notesHtml(P, c)}`;
-  });
-  P.drawing = false;
+  if (X.shown !== html || el.innerHTML === "") {
+    X.shown = html;
+    P.drawing = true; // a box the redraw lifts away is not being left (savedNameBlur)
+    keepFocus(el, () => {
+      el.innerHTML = html;
+    });
+    P.drawing = false;
+  }
+  if (v) storeLate(X); // his own Late marks are kept for a reload (late-keep.js)
   refit(el); // a name too wide for its row (late swap's; the working lineup sets its own, card-row.js) shows its first name as an initial
   renderTab(X, c, own);
   const count = entriesOf(P).build.length;
@@ -325,30 +343,38 @@ export function markBad(X) {
   });
 }
 
-export async function download(X) {
+/** The DK file. In Late Optimize `which` is "sel" (the selected lineup, the default) or "all"; the page then says who is in the file and where it went. */
+export async function download(X, which = "sel") {
   if (X.P.ls) {
-    const refusal = await lsDownloadRefusal(X); // late swap re-reads now first (lateswap-panel.js)
+    const refusal = await lsDownloadRefusal(X); // late swap re-reads now first (lateswap-run.js)
     if (refusal) return X.toast(refusal);
   }
   const c = X.ctx(),
     ls = X.P.ls,
     res = ls ? ls.res : X.P.results[X.P.mode];
+  const pick = ls ? csvPick(res, which) : { lineups: res.lineups, nums: res.lineups.map((_, i) => i + 1) };
   // A man a new pull took off the slate, or newly Out, is named before anything else is checked.
-  const refused = res.lineups
+  const refused = pick.lineups
     .map((l, i) => {
       const words = lineupRefusals(l.men ?? l.slots ?? [], c.byId, c.outNames, startedByTip(c));
-      return words.length ? `Lineup ${i + 1}: ${words.join(", ")}.` : null;
+      return words.length ? `Lineup ${pick.nums[i]}: ${words.join(", ")}.` : null;
     })
     .find(Boolean);
   if (refused) return X.toast(`DK file not written. ${refused}`, "err");
   // In late swap mode a pinned man is written in his pinned slot, never re-seated; every other man is seated by the
   // late-swap rule.
   const out = dkCsv(
-    res.lineups.map((l) => l.ids.map((id) => c.byId.get(id) ?? null)),
+    pick.lineups.map((l) => l.ids.map((id) => c.byId.get(id) ?? null)),
     { pinned: ls ? res.pinned : null },
   );
   if (!out.ok) return X.toast(`DK file not written. ${out.problems[0]}`, "err");
-  saveFile(out.text, `${c.name}-${X.P.mode}${ls ? "-lateswap" : ""}-${res.lineups.length}lineups.csv`);
+  const one = pick.nums.length === 1 ? `-lineup${pick.nums[0]}` : `-${pick.lineups.length}lineups`;
+  const file = `${c.name}-${X.P.mode}${ls ? "-lateswap" : ""}${one}.csv`;
+  saveFile(out.text, file);
+  if (ls) {
+    ls.csvNote = csvLine(pick, (l) => menNames(l, c.byId), file);
+    render(X);
+  }
 }
 
 function saveFile(text, name) {
