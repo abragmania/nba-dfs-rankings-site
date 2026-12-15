@@ -171,7 +171,7 @@ export function createPanel({
     memory: () => ({ mode: P.mode, expSort: P.expSort, expPos: P.expPos }),
     mode: () => P.mode,
     builtCount: () => entriesOf(P, true).build.length,
-    tabBadge: () => tabBadgeText(entriesOf(P, true).build.length, P.savedReady ? (P.saved ?? []).length : 0), // "155 built · 3 saved" on the Lineups tab, every mode counted (walk-through 12-14, item 1)
+    tabBadge: () => tabBadgeText(entriesOf(P, true).build.length, P.savedReady ? (P.saved ?? []).length : 0), // "155 · 3 saved" on the Lineups tab, every mode counted (walk-through 12-14, item 1)
     built: () => entriesOf(P, true).build, // built: every mode's latest build (Cash, GPP, Late), one entry per lineup ({ n, mode, ids, b }); the phone Build screen lists them as the Lineups tab does (walkthrough 12-14, item 4)
     /** A built lineup's words for the phone Build screen (build-stamps.js): old (a later build made none) or changed (what moved since), and what its men add up to now when it is not the total it was built at. e: one of built(). */
     stateOf: (e, builtTotal) => ({

@@ -25,9 +25,9 @@ export {
   lockedInEveryText,
 } from "./lineups-tab-view.js";
 
-/** The Lineups tab's badge in plain words: "155 built · 3 saved"; one part alone when the other is none; "" with neither. Pure. */
+/** The Lineups tab's badge: "155 · 3 saved", the built ones a bare number (Adam 4:47 PM 12-15); one part alone when the other is none; "" with neither. Pure. */
 export const tabBadgeText = (built, saved) =>
-  [built > 0 ? `${built} built` : "", saved > 0 ? `${saved} saved` : ""].filter(Boolean).join(" · ");
+  [built > 0 ? `${built}` : "", saved > 0 ? `${saved} saved` : ""].filter(Boolean).join(" · ");
 
 export const SORTS = [
   ["proj", "Projection", "Most projected points first"],
