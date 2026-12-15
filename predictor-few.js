@@ -2,6 +2,7 @@
 import { allocate, fitTo, rotationIds, benchBase, ALLOC_PRIOR } from "./predictor-alloc.js";
 import { balanceFive, POSITIONS } from "./depth-cols.js"; // the five placed one a position, one copy with the depth chart
 import { TEAM_MIN, SPOT_SHARE_WORDS, ABSORB_K, posOverlap, baseMinutes } from "./predictor-core.js";
+import { BLOWOUT_MIN } from "./close-minutes.js";
 
 /**
  * R25, few games (Adam 2:43 PM and 3:08 PM 12-04): a man's figure from his games here counts in proportion to how many there are, (n x figure + FEW_K x prior) / (n + FEW_K), n his games here
@@ -21,8 +22,7 @@ export const PAST_MIN_GAMES = 3; // last season's starter or bench mean is his p
 /** A role mean's recency (Adam 7:03 PM 12-14, Coby White's ramp: 25.1 over 16 starts, his last six 30 to 33): each game one further back weighs this much of the one after it, as the rotation
  *  gate weighs its games (rotation-gate.js GATE.decay); over games he played only (R40). */
 export const ROLE_DECAY = 0.85;
-/** The recency-weighted mean of minutes listed oldest first: the newest game weighs 1, each one before it ROLE_DECAY of the next; null with none. The one copy: the starter figure (minutes-predictor.js
- *  roleMeans, profileFromGames, preOf), the plan's starter mean (minutes-plan.js starterMean) and the Console's role flips (slate/role-figures.js, through roleMeans). Pure. */
+/** The recency-weighted mean of values listed oldest first: the newest weighs 1, each one before it ROLE_DECAY of the next; null with none. Pure. */
 export function decayMean(mins, k = ROLE_DECAY) {
   let s = 0,
     w = 0,
@@ -33,6 +33,48 @@ export function decayMean(mins, k = ROLE_DECAY) {
     x *= k;
   }
   return w > 0 ? s / w : null;
+}
+
+/** A night cut short (Adam 5:13 PM 12-15): a regular's game CUT_UNDER or more minutes under his usual, the median of his other games in the role (CUT_OTHERS or more of them), that was a blowout or was
+ *  followed by an absence from his team's next game. It says nothing of his role. The usual must be CUT_USUAL or more: a bench man's short night in either is ordinary. */
+export const CUT_USUAL = 20;
+export const CUT_UNDER = 10;
+export const CUT_OTHERS = 3;
+/** What can cut a game short, in words, or null; an absence on `before` (a date) or later is not known yet. */
+const cutBy = (g, before) =>
+  Math.abs(g.margin) >= BLOWOUT_MIN ? "blowout" : g.missed_next && (!before || g.missed_next < before) ? "missed the next game" : null;
+/**
+ * One role's games without his nights cut short. games: [{ min, margin (the final one, either sign), missed_next (the date of his team's next game when he was away from it, markMissed) }]; before: a
+ * date, the games as known that day; null: every game given. All of them when fewer than CUT_OTHERS would be left: one or two long nights are too few to stand for him (Precious Achiuwa 11-02, 37.8 off
+ * two starts). Pure.
+ */
+export function withoutCutShort(games, before = null) {
+  const kept = games.filter((g) => {
+    if (!cutBy(g, before)) return true;
+    const others = games.filter((o) => o !== g).map((o) => o.min).sort((a, b) => a - b),
+      mid = others.length >> 1,
+      usual = others.length % 2 ? others[mid] : (others[mid - 1] + others[mid]) / 2;
+    return others.length < CUT_OTHERS || usual < CUT_USUAL || usual - g.min < CUT_UNDER;
+  });
+  return kept.length < CUT_OTHERS ? games : kept;
+}
+/** A man's mean in one role, his games oldest first: the recent ones weigh most and a night cut short is out; null with none. The one copy: the starter figure (minutes-predictor.js roleMeans,
+ *  profileFromGames, preOf), the plan's starter mean (minutes-plan.js starterMean) and the Console's role flips (slate/role-figures.js, through roleMeans). Pure. */
+export const roleMean = (games, before = null) => decayMean(withoutCutShort(games, before).map((g) => g.min));
+/** Its words, so no game goes unsaid (G62), e.g. "left out: 22 min 12-05 (blowout)"; "" with none. */
+export const cutShortWords = (games, before = null) => {
+  const kept = new Set(withoutCutShort(games, before)),
+    out = games.filter((g) => !kept.has(g)).map((g) => `${Math.round(g.min)} min ${g.date.slice(5)} (${cutBy(g, before)})`);
+  return out.length ? `left out: ${out.join(", ")}` : "";
+};
+/** Marks, on each man's last game for the team, that he was away from this one (missed_next). last: a Map the caller keeps over the teams' games, oldest first; away: the ids away from this game (a coach's
+ *  did-not-play is not away); rows: Map id -> his row of it. */
+export function markMissed(last, { team = "", date, away, rows }) {
+  for (const id of away) {
+    const g = last.get(team)?.get(id);
+    if (g) g.missed_next = date;
+  }
+  last.set(team, rows);
 }
 
 // skip: the men the no-start rule set (noStartFive), never read here (Adam 1:18-1:28 PM 12-06); pos: Map id -> his position (the predictor's listed one), for the team's starter level there
@@ -62,7 +104,7 @@ export function fewGames(profile, { healthy, five, base, skip = null, pos = null
     const level = starter ? starterLevel(profile, id, pos, curveAt) : null; // his own position's starter level here, else his place in the five (Adam 7:03 PM 12-14)
     const prior = starter
       ? pre && pre.sn >= PAST_MIN_GAMES
-        ? [pre.smean, "his own starts here before his absence"]
+        ? [pre.smean, `his own starts here before his absence${pre.scut ? ` (${pre.scut})` : ""}`]
         : p && p.sn >= PAST_MIN_GAMES
           ? [p.s, "his starts last season"]
           : level
@@ -275,8 +317,8 @@ export const fitWith = (items, profile, cfg, five, capOf, ctx, firm = null) =>
     ? allocate(items, profile, cfg, five, capOf, cfg.rise ? ctx : null, firm)
     : { fit: fitTo(items, capOf, TEAM_MIN, firm), deep: new Set(), size: items.length, pot: 0, rose: new Map() };
 
-/** A starter's usual minutes (Adam 4:20-4:23 PM 12-04, "give starters starter minutes"): the mean of all his starts this season at regulation scale, weighted by recency (decayMean, Adam 7:03 PM
- *  12-14: a ramp's early starts fade, each start back ROLE_DECAY of the next); a traded or signed man's starts for both teams together, a carried man's included (Adam 1:17 PM 12-05;
+/** A starter's usual minutes (Adam 4:20-4:23 PM 12-04, "give starters starter minutes"): the mean of all his starts this season at regulation scale, weighted by recency (Adam 7:03 PM
+ *  12-14: a ramp's early starts fade, each start back ROLE_DECAY of the next) with his nights cut short out (roleMean); a traded or signed man's starts for both teams together, a carried man's included (Adam 1:17 PM 12-05;
  *  minutes-predictor.js profileFromGames' season); null with no start this season (projectTeam then takes his starter base, and R25 as before). Pure. */
 export function starterUsual(profile, id) {
   const m = profile.byId.get(id);

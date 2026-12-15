@@ -8,7 +8,7 @@
 import { predictTeamMinutes, profileFromJson, chartFromJson } from "./predictor-core.js";
 import { columnSplit, fitTeam, capOf, belowIn, MINUTES_CAP, TEAM_MINUTES } from "./minutes-rules.js";
 import { benchPlusBy } from "./bench-plus-rule.js";
-import { decayMean, placeOf } from "./predictor-few.js"; // a role mean's recency (Adam 7:03 PM 12-14) and the five's spots' input, one copy each
+import { roleMean, placeOf } from "./predictor-few.js"; // a man's mean in a role and the five's spots' input, one copy each
 import { gapNotes, BOARD_MEMBERS } from "./predictor-foot.js";
 import { closeOf, personalCap } from "./close-minutes.js"; // close-game minutes (Adam 2:11-2:30 PM 12-10): the input rides on the predictor's (pred.close) only when its setting is on
 import { rampOf } from "./return-ramp.js"; // the return ramp (Adam 10:00 PM 12-10): the input rides on the predictor's (pred.ramp) only when its setting is on
@@ -34,14 +34,13 @@ export function recentOf(rows, since) {
   return { n: mine.length, total, avg: mine.length ? total / mine.length : null };
 }
 
-/** A man's mean over his starts this season (rows: [{ min, started, date }]), the recent ones weighing most (predictor-few.js decayMean, Adam 7:03 PM 12-14), or null. */
-export const starterMean = (rows) => {
-  const s = (rows ?? [])
-    .filter((r) => r.started === true)
-    .sort((a, b) => String(a.date ?? "").localeCompare(String(b.date ?? "")))
-    .map((r) => r.min);
-  return decayMean(s);
-};
+/** A man's mean over his starts this season (rows: [{ min, started, date, margin, missed_next }]), as his starter figure has it (predictor-few.js roleMean), or null. */
+export const starterMean = (rows) =>
+  roleMean(
+    (rows ?? [])
+      .filter((r) => r.started === true)
+      .sort((a, b) => String(a.date ?? "").localeCompare(String(b.date ?? ""))),
+  );
 
 /** The role a standing override applies in (Adam 11-12): the one saved with it, else the one he held when it was set, as the server read it (overrides/apply.js ovMeta), else null (any role). Pure. */
 export const overrideRole = (meta) => (meta?.role === "starter" || meta?.role === "bench" ? meta.role : null);

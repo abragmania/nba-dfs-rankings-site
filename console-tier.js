@@ -67,11 +67,12 @@ export function tierUse(team) {
 }
 
 const rowsOf = (T, id) =>
-  (T.men[id]?.rows ?? []).map(([min, s, date, margin]) => ({
+  (T.men[id]?.rows ?? []).map(([min, s, date, margin, missed]) => ({
     min,
     started: s === 1 ? true : s === 0 ? false : null,
     date,
     margin: margin ?? null,
+    ...(missed ? { missed_next: missed } : {}),
   }));
 
 /**

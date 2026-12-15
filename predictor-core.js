@@ -352,6 +352,7 @@ function projectOnce(
             ? starterWords(figs.get(id))
             : starterUsualWords(profile, id)
           : "",
+        !five.has(id) ? profile.byId.get(id)?.leftOut : few.has(id) ? "" : profile.byId.get(id)?.startCut, // the games left out of his own figure, whichever one is named
         meanOf.has(id) && !few.has(id) && first.has(id)
           ? heldWords(meanOf.get(id), profile.byId.get(id).startN, first.get(id), means.get(id))
           : "",
