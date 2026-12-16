@@ -3,7 +3,10 @@
 // board as it stands at every draw (so news, starters, projection moves, his own overrides and the what-if layer rerank it), and the server runs it once at lock for the morning review
 // (server/slate/cash-prelock.js).
 //
-// THE SCORE (Q90): the app's own Cash optimizer, on the board's projections as shown (his typed numbers and marks in; Questionable and Doubtful men left out, named at the foot), finds every distinct
+// QUESTIONABLE MEN (Adam 1:12 PM 12-16, question C-13): ranked like anyone else, in the near-optimal lineups and scored the same, each row carrying the fact so his card shows a Q; never a lock,
+// because a lock is a man a lineup can't do without and he may not play. They were left out from 12-07 until a 45% owned man was missing from the list on 12-15 only for his tag. Doubtful men stay
+// left out and named at the foot.
+// THE SCORE (Q90): the app's own Cash optimizer, on the board's projections as shown (his typed numbers and marks in; Doubtful men left out, named at the foot), finds every distinct
 // lineup within 1% of the best lineup's projected total, at most a cap of them (server/lineup/near-optimal.js; the server runs it in the optimizer's worker: lineup/cash-share-route.js). A man's
 // score is the share of those near-optimal lineups he is in; ties by projection. Salary, the cap, the slots and position scarcity are the optimizer's; there is no bust risk, no starter or bench
 // points and no blend (the bust-risk score of 12-07 and the tiers built on it are gone, Adam's word 10:45 AM 12-08).
@@ -13,6 +16,7 @@
 // LOCK_MAX, the highest projections first. The record at lock also keeps, for the report only, the men in EVERY one of them (EVERY_SHARE, the rule before C-6), under the same starter and limit rule and cap.
 import { isNum, outFor } from "./figures.js";
 import { CASH_SCORE, CASH_SCORE_MODES, cashScores } from "./cash-score.js";
+import { qOdds } from "./q-odds.js";
 
 export const MIN_MINUTES = 15; // a man projected under this is not a cash play unless the near-optimal lineups use him; the rest are named at the foot (G62)
 export const LOCK_MAX = 4; // Adam 10:45 AM 12-08: at most 4 locks, the highest projections when more qualify
@@ -22,30 +26,56 @@ export const EVERY_SHARE = 1; // the report-only lock version: in every near-opt
 // 27 locks, 52% played; 5 points 21 locks, 67% (the builder's report of 12-11)
 export const LOCK_GAP = 4;
 /** The note at the view's foot that says what a Lock is, by the lock rule in use: the share's (LOCK_WORDS) or the new score's (SCORE_LOCK_WORDS). */
-export const LOCK_WORDS = `Lock: a starter with no minutes limit who is in 90% or more of tonight's near-optimal lineups; at most ${LOCK_MAX}, the highest projections first.`;
+export const LOCK_WORDS = `Lock: a starter with no minutes limit who is in 90% or more of tonight's near-optimal lineups; at most ${LOCK_MAX}, the highest projections first. A Questionable man is never a lock.`;
 export const NO_LOCK_WORDS =
-  "No locks tonight: no starter without a minutes limit is in 90% or more of tonight's near-optimal lineups.";
-export const SCORE_LOCK_WORDS = `Lock: a starter with no minutes limit whose new score is the best at one of his positions (PG, SG, SF, PF or C) by ${LOCK_GAP} or more points over the next man there; at most ${LOCK_MAX}, the highest scores first.`;
-export const SCORE_NO_LOCK_WORDS = `No locks tonight: no starter without a minutes limit has the best new score at one of his positions by ${LOCK_GAP} or more points.`;
+  "No locks tonight: no starter without a minutes limit or a Questionable tag is in 90% or more of tonight's near-optimal lineups.";
+export const SCORE_LOCK_WORDS = `Lock: a starter with no minutes limit whose new score is the best at one of his positions (PG, SG, SF, PF or C) by ${LOCK_GAP} or more points over the next man there; at most ${LOCK_MAX}, the highest scores first. A Questionable man is never a lock.`;
+export const SCORE_NO_LOCK_WORDS = `No locks tonight: no starter without a minutes limit or a Questionable tag has the best new score at one of his positions by ${LOCK_GAP} or more points.`;
 /** The lock rule a cash score setting uses: "score" under "new" (question C-11), else "share". Pure. */
 export const lockRuleOf = (mode) => (mode === "new" ? "score" : "share");
 /** The lock's words and the no-lock line for a setting. Pure. */
 export const lockWords = (mode) => (lockRuleOf(mode) === "score" ? SCORE_LOCK_WORDS : LOCK_WORDS);
 export const noLockWords = (mode) => (lockRuleOf(mode) === "score" ? SCORE_NO_LOCK_WORDS : NO_LOCK_WORDS);
 
-/** His injury word is Questionable or Doubtful: left out of the ranks and of the near-optimal lineups (61% busts on 22 filed cash nights). */
+/** His injury word is Questionable or Doubtful: the Constellation tab's team strip names both. The ranks tell the two apart (isDoubtful, questionOf). */
 export const isQD = (word) => /^(q|questionable|d|doubtful|gtd|game[- ]time)/i.test(String(word ?? "").trim());
+/** His injury word is Doubtful: the one word that leaves a man out of the ranks and of the near-optimal lineups. */
+const isDoubtful = (word) => isQD(word) && /^d/i.test(String(word).trim());
+
+/**
+ * A man's Questionable tag, or null: { word: "Questionable", src: "news" (his injury word as the badge shows it: Questionable, Q, GTD, game-time) or "NBA report" (p.nba_status) }. One tag when both
+ * say it, the news's. A Doubtful news word is the worse one and wins, so he has no Questionable tag. Pure.
+ */
+export function questionOf(p, injWord) {
+  if (isDoubtful(injWord)) return null;
+  if (isQD(injWord)) return { word: "Questionable", src: "news" };
+  return p?.nba_status === "Questionable" ? { word: "Questionable", src: "NBA report" } : null;
+}
+
+/**
+ * The same tag with what the ranks say of it: { question, settled }. question: questionOf's answer with `odds` (q-odds.js qOdds: how often men tagged like this play; shown only, never in a score),
+ * or null. settled: the source ("news" or "NBA report") of a tag a confirmed start has ended, so his card drops that source's Q too; null with none. note: the news card's words, the reason when
+ * the report gives none; nowMs: the time the odds are read at (none asked for without it). Pure.
+ */
+export function questionNow(p, injWord, { settled = false, note = null, nowMs = null } = {}) {
+  const tag = questionOf(p, injWord);
+  if (!tag || settled) return { question: null, settled: tag?.src ?? null };
+  if (!isNum(nowMs)) return { question: tag, settled: null };
+  const odds = qOdds(
+    { facts: p.q_facts ?? null, b2b: p.rest_b2b2nd ?? null, reason: p.nba_reason ?? (tag.src === "news" ? note : null) },
+    nowMs,
+  );
+  return { question: { ...tag, odds }, settled: null };
+}
 
 /**
  * Why a man on the board is not ranked, or null when he is ranked: { skip } (Out: not a cash play and not a drop, the Player list's Out view holds him), { unknown } (whether he plays is not known:
- * counted, G62), { why, src, named } or { under }. injWord: his injury word as the Player list's badge shows it (Monster news); p.nba_status: the NBA report's Questionable (code review 12-07, R1). Pure.
+ * counted, G62), { why, src, named } or { under }. injWord: his injury word as the Player list's badge shows it (Monster news). A Questionable man is judged like anyone else (questionOf). Pure.
  */
 export function leftWhy(p, injWord) {
   if (outFor(p, { engine: true })) return { skip: true };
   if (p.play_unknown === true) return { unknown: true };
-  if (isQD(injWord))
-    return { why: /^d/i.test(String(injWord).trim()) ? "Doubtful" : "Questionable", src: "news", named: true };
-  if (p.nba_status === "Questionable") return { why: "Questionable", src: "NBA report", named: true };
+  if (isDoubtful(injWord)) return { why: "Doubtful", src: "news", named: true };
   const missing = [
     !isNum(p.projection) && "projection",
     !Number.isInteger(p.salary) && "salary",
@@ -56,13 +86,10 @@ export function leftWhy(p, injWord) {
   return null;
 }
 
-/** The men the near-optimal lineups leave out on top of the optimizer's own Out and unknown: the Questionable and Doubtful (leftWhy), sorted dk ids. Pure. */
+/** The men the near-optimal lineups leave out on top of the optimizer's own Out and unknown: the Doubtful (leftWhy), sorted dk ids. Questionable men are in the search. Pure. */
 export function leaveOut(players, { injOf = () => null } = {}) {
   return (players ?? [])
-    .filter((p) => {
-      const w = leftWhy(p, injOf(String(p.dk_id)));
-      return w?.why === "Questionable" || w?.why === "Doubtful";
-    })
+    .filter((p) => leftWhy(p, injOf(String(p.dk_id)))?.why === "Doubtful")
     .map((p) => String(p.dk_id))
     .sort();
 }
@@ -72,9 +99,11 @@ export const lockNeed = (n, share = LOCK_SHARE) => (share >= 1 ? n : Math.ceil(s
 
 /** A man the lock rule can take: a starter tonight with no minutes limit. Pure. */
 export const lockable = (p) => p?.role_tonight === "starter" && !p?.ours?.mr;
+/** A ranked row a lock can be: a lockable man with no Questionable tag, who may yet sit. Pure. */
+const lockableRow = (r) => !r.question && lockable(r.p);
 
 /**
- * The locks (Adam 10:45 AM 12-08; 90% by issue C-6, 2:11 PM 12-08): rows ({ p, k }: k the near-optimal lineups he is in) that are lockable and in at least `share` of the n lineups (LOCK_SHARE
+ * The locks (Adam 10:45 AM 12-08; 90% by issue C-6, 2:11 PM 12-08): rows ({ p, k, question }: k the near-optimal lineups he is in) that are lockable and not Questionable and in at least `share` of the n lineups (LOCK_SHARE
  * the live rule, EVERY_SHARE every one), at most LOCK_MAX, the highest projections first (ties: dk id). Returns { ids (the locks, best projection first), qualified (how many met the rule before
  * the cap) }. n 0: none. Pure.
  */
@@ -82,7 +111,7 @@ export function pickLocks(rows, n, share = LOCK_SHARE) {
   if (!(Number.isInteger(n) && n > 0)) return { ids: [], qualified: 0 };
   const need = lockNeed(n, share);
   const ok = rows
-    .filter((r) => lockable(r.p) && r.k >= need)
+    .filter((r) => lockableRow(r) && r.k >= need)
     .sort((a, b) => b.p.projection - a.p.projection || String(a.p.dk_id).localeCompare(String(b.p.dk_id)));
   return { ids: ok.slice(0, LOCK_MAX).map((r) => String(r.p.dk_id)), qualified: ok.length };
 }
@@ -91,7 +120,8 @@ const LEAD_POS = ["PG", "SG", "SF", "PF", "C"];
 /**
  * The new score's locks (question C-11, 12-11): at each of PG, SG, SF, PF and C, the ranked man with the best new score among the men who can play there leads it when his score is LOCK_GAP or
  * more over the next man's (two or more scored men there; a tie leads nobody); a leader who is lockable is a lock, at most LOCK_MAX, the highest scores first (ties: dk id). rows: cashRanks' rows
- * with fresh ({ score }). Returns { ids, qualified (lockable leaders before the cap), leaders: [{ id, pos, gap }] (every leader, lockable or not, at his widest lead) }. Pure.
+ * with fresh ({ score }). A Questionable man counts as the next man, so a lead over him is real, and as a leader, so nobody under him is promoted; he is never a lock himself.
+ * Returns { ids, qualified (lockable leaders before the cap), leaders: [{ id, pos, gap }] (every leader, lockable or not, at his widest lead) }. Pure.
  */
 export function pickScoreLocks(rows) {
   const scored = rows
@@ -106,7 +136,7 @@ export function pickScoreLocks(rows) {
     if (gap >= LOCK_GAP && !(lead.get(id)?.gap >= gap)) lead.set(id, { id, pos, gap, r: at[0] });
   }
   const leaders = [...lead.values()].sort((a, b) => b.r.fresh.score - a.r.fresh.score || a.id.localeCompare(b.id)),
-    ok = leaders.filter((l) => lockable(l.r.p));
+    ok = leaders.filter((l) => lockableRow(l.r));
   return {
     ids: ok.slice(0, LOCK_MAX).map((l) => l.id),
     qualified: ok.length,
@@ -139,7 +169,7 @@ const nearSummary = (near) =>
     : null;
 
 /**
- * The ranks: { rows: [{ p, rank, k, score (k / n, the share), seats ([PG, SG, SF, PF, C]: the lineups he sits at each, near.seats; null with none), parts: { role, limit }, lock (the live rule), lockEvery (report only) }] best first, left: [{ id, name, team, why, src }] (named at the foot), under (how many men under
+ * The ranks: { rows: [{ p, rank, k, score (k / n, the share), seats ([PG, SG, SF, PF, C]: the lineups he sits at each, near.seats; null with none), parts: { role, limit }, question and settled (questionNow: { word, src, odds }, null when he is not Questionable; settledOf(id): a confirmed start has ended his tag, board-marks.js startSettles), lock (the live rule), lockEvery (report only) }] best first, left: [{ id, name, team, why, src }] (Doubtful or a figure missing, named at the foot), under (how many men under
  * MIN_MINUTES), unknownPlay, underMen, unknownMen, outMen (each of those men named: [{ id, name, team, minutes? }], the under-15 men by our minutes, highest first; G62), near (nearSummary: the
  * lineups' count, the best total, the bar, the cap; null before the first answer), locks: { all (the live locks: pickScoreLocks under "new", with leaders; else pickLocks at LOCK_SHARE, 90%+),
  * every (report only: pickLocks at every lineup), rule ("score" or "share": lockRuleOf) }; a lock under the score rule has lockLead ({ pos, gap }: the position he leads and by how much),
@@ -148,7 +178,10 @@ const nearSummary = (near) =>
  * lineups use is ranked. Every board man is in exactly one of rows, left, underMen, unknownMen and outMen. players: the board's rows (with the what-if layer laid on when it is on); injOf(id) ->
  * word; near: the near-optimal answer for these players (lineup/near-optimal.js nearOptimal: { lineups, counts, best, floor, pct, cap, capped, proven, error }), or null. Pure.
  */
-export function cashRanks(players, { injOf = () => null, near = null } = {}) {
+export function cashRanks(
+  players,
+  { injOf = () => null, noteOf = () => null, settledOf = () => false, nowMs = null, near = null } = {},
+) {
   const left = [],
     pool = [],
     underMen = [],
@@ -195,6 +228,11 @@ export function cashRanks(players, { injOf = () => null, near = null } = {}) {
         score: near ? (n > 0 ? k / n : 0) : null,
         seats: near?.seats?.[String(p.dk_id)] ?? null,
         parts: { role: p.role_tonight === "starter" ? "starter" : "bench", limit: Boolean(p.ours?.mr) },
+        ...questionNow(p, injOf(String(p.dk_id)), {
+          settled: settledOf(String(p.dk_id)),
+          note: noteOf(String(p.dk_id)),
+          nowMs,
+        }),
       };
     })
     .sort(byShare);

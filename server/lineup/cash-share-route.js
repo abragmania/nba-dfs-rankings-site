@@ -1,6 +1,6 @@
 // POST /api/slate/<slate>/cash-share { leave: [dk_id], whatif?: [the page's what-if changes] }: the cash ranks' near-optimal lineups (Adam's question Q90, 10:45 AM 12-08; board/cash-rank.js). The
 // board's Cash players exactly as a Cash build scores them (slate/effective-players.js, mode Cash: his typed numbers and marks; the page's temporary what-if layer laid on as a build lays it,
-// slate/whatif-temp.js), minus the men the page leaves out (Questionable and Doubtful), go to lineup/near-optimal.js in the optimizer's own worker (build-run.js runInWorker). His Cash locks,
+// slate/whatif-temp.js), minus the men the page leaves out (Doubtful), go to lineup/near-optimal.js in the optimizer's own worker (build-run.js runInWorker). His Cash locks,
 // excludes and NO list are not read: the ranks are advice on whom to lock, so his own locks never feed them.
 // Its own slot, never the Build's (opts.build): a share run never blocks or 409s a Build, and a Build never blocks it. Runs are by key (shareRun): the same board's asks share one run; a newer
 // board's ask stops the page's older run (409 SUPERSEDED, the page asks again), never the lock-time read's. Answers are kept by the hash of what the search read (the last CACHE_KEEP), so an ask

@@ -4,7 +4,7 @@
 import { outFor, isNum } from "./figures.js";
 import { effectsOf, oppShown, shade, pctText, stepPcts } from "./opp-view.js";
 import { outImpact, TIER_WORD } from "./console-impact.js";
-import { isQD } from "./cash-rank.js";
+import { isQD, questionOf, questionNow } from "./cash-rank.js";
 
 /** The Out teammates who matter, from the Console's inputs ({ teams: { TEAM: { men: [{ name, out, impact_in }] } } }): { TEAM: [{ name, first, tier, word }] } best first, MAJOR and KEY only. Pure. */
 export function bigOuts(inputs) {
@@ -114,10 +114,21 @@ export function teamSituation(team, { inputs, rows, sits = new Set() }) {
 
 /**
  * The men: rows for every board man who is not Out, whose play is known and who has a projection and a salary, in the cash order (the new score's rank; a man the ranks leave out, the
- * Questionable and the under-15-minute, after them by projection). deps: { players (the board as it stands), res (cashRanks' answer or null before the first), games, outs (bigOuts), mark(id) (board-marks.js
- * of: { chip, inj }), when(tip) }. Returns { rows, byId, unlisted: { noFigure, unknown } (counted, G62), locks: [ids] }. Pure.
+ * Doubtful and the under-15-minute, after them by projection). deps: { players (the board as it stands), res (cashRanks' answer or null before the first), games, outs (bigOuts), mark(id) (board-marks.js
+ * of: { chip, inj }), when(tip), noteOf, settledOf and nowMs (cashRanks' own, so a man's Questionable tag and odds here are the ranks') }. A row's tag is { question, settled } (cash-rank.js
+ * questionNow), its q the word of the Q mark. Returns { rows, byId, unlisted: { noFigure, unknown } (counted, G62), locks: [ids] }. Pure.
  */
-export function buildRows({ players, res, games, outs, mark = () => null, when = (t) => t }) {
+export function buildRows({
+  players,
+  res,
+  games,
+  outs,
+  mark = () => null,
+  when = (t) => t,
+  noteOf = () => null,
+  settledOf = () => false,
+  nowMs = null,
+}) {
   const rank = new Map((res?.rows ?? []).map((r) => [String(r.p.dk_id), r])),
     gameBy = new Map((games ?? []).map((g) => [g.game, g]));
   const rows = [],
@@ -137,9 +148,11 @@ export function buildRows({ players, res, games, outs, mark = () => null, when =
       m = mark(id),
       inj = m?.inj ?? null,
       ln = lineOf(p, gameBy.get(p.game));
-    const q = isQD(inj?.word) ? inj.word : p.nba_status === "Questionable" ? "Questionable" : null;
+    const tag = questionNow(p, inj?.word, { settled: settledOf(id), note: noteOf(id), nowMs }),
+      doubtful = isQD(inj?.word) && !questionOf(p, inj.word) ? inj.word : null,
+      q = tag.question?.word ?? doubtful;
     const def = defChip(p),
-      tag = outTag(p, outs);
+      out = outTag(p, outs);
     const value = isNum(p.value) ? p.value : (p.projection * 1000) / p.salary;
     rows.push({
       id,
@@ -151,9 +164,11 @@ export function buildRows({ players, res, games, outs, mark = () => null, when =
       chip: m?.chip ?? null,
       inj,
       q,
+      question: tag.question,
+      settled: tag.settled,
       mr: p.ours?.mr ?? null,
       def,
-      tag,
+      tag: out,
       line: ln,
       time: p.tip ? when(p.tip) : null,
       v: {

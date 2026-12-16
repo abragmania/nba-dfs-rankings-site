@@ -87,6 +87,10 @@ body.cash-on .pool{min-width:var(--poolw,0)}
 .cc-own .cc-ow{display:inline;padding:0 0.3125rem;font-size:0.6875rem;font-weight:700;color:var(--am);background:color-mix(in srgb,var(--am) 18%,transparent);border-radius:0.125rem}
 .cc-own .cc-ow b{color:var(--am);font-weight:800}
 
+/* A Questionable man's odds of playing and why (Adam 1:13 PM 12-16): its own slot, two or three lines as the reason needs so it is never cut, on his card alone, in the Q badge's blue softened to read as text; the count behind it on hover */
+.cc.q{grid-template-rows:2.75rem 0.1875rem 0.875rem 0.9375rem 0.8125rem auto 2rem 1.375rem}
+.cc-q{min-width:0;font-size:0.6875rem;line-height:0.875rem;color:color-mix(in srgb,var(--bl) 55%,var(--tx));display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
+
 /* Notes: at most two lines, muted; the full note on hover or focus over the card below; only the injured names and a caution's marker and word carry colour. */
 .cc-notes{position:relative;min-width:0}
 .cc-nt{font-size:0.6875rem;line-height:1rem;color:var(--mu);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;outline:0}

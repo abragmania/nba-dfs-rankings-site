@@ -48,6 +48,9 @@ export function withPullMoves(slate, input) {
   const ab = b.absence ?? null; // the injured men's missed games baked with the pull comparison (server/boxes/absence.js); a file baked before it holds none
   const absence_state = ab ? { state: ab.state, ...(ab.why ? { why: ab.why } : {}), ...(ab.boxes_through ? { boxes_through: ab.boxes_through } : {}), ...(ab.unread_boxes ? { unread_boxes: ab.unread_boxes } : {}), ...(ab.duplicate_rows ? { duplicate_rows: ab.duplicate_rows } : {}), uncounted: ab.uncounted ?? [] } : { state: "unknown", why: "the missed-games count was not published with this slate" };
   const withAb = (p) => (ab?.men?.[String(p.dk_id)] ? { ...p, absence: ab.men[String(p.dk_id)] } : p);
+  const qf = b.q_facts ?? null; // what each man's odds of playing are worked from (server/slate/q-facts.js), baked the same way; with none a Questionable man shows his Q and "odds not known"
+  const q_log = { problem: qf ? (qf.problem ?? null) : "it was not published with this slate" };
+  const withQ = (p) => (qf?.men?.[String(p.dk_id)] ? { ...p, q_facts: qf.men[String(p.dk_id)] } : p);
   const outs = Array.isArray(slateData.out) ? { out: slateData.out.map((o) => (ab?.out?.[`${o.team}|${o.name}`] ? { ...o, absence: ab.out[`${o.team}|${o.name}`] } : o)) } : {};
-  return { ...slateData, ...outs, absence_state, rest: { state: b.rest?.state ?? "unknown", ...(b.rest?.why ? { why: b.rest.why } : {}) }, pull_changes: b.pull_changes, players: (slateData.players ?? []).map((p) => withAb(mark(moves[String(p.dk_id)] ? { ...p, pull_move: moves[String(p.dk_id)] } : p))) };
+  return { ...slateData, ...outs, absence_state, q_log, rest: { state: b.rest?.state ?? "unknown", ...(b.rest?.why ? { why: b.rest.why } : {}) }, pull_changes: b.pull_changes, players: (slateData.players ?? []).map((p) => withQ(withAb(mark(moves[String(p.dk_id)] ? { ...p, pull_move: moves[String(p.dk_id)] } : p)))) };
 }

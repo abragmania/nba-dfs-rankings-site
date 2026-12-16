@@ -1,6 +1,6 @@
 // The page's ask for the cash ranks' near-optimal lineups (Adam's question Q90, 10:45 AM 12-08; the server's side is server/lineup/cash-share-route.js, the search server/lineup/near-optimal.js).
 // The ranks are drawn at every draw, but the search is asked for only when what it reads changes (Adam: recompute only when the board changes): the slate, each man's id, salary, projection,
-// slots, team, game and In or Out marks, the men left out (Questionable and Doubtful) and the what-if layer. Until the first answer the cards say the lineups are being worked out; after a change
+// slots, team, game and In or Out marks, the men left out (Doubtful) and the what-if layer. Until the first answer the cards say the lineups are being worked out; after a change
 // the last answer stands until the new one comes (a second or less on a main slate). An ask the server stopped for another board (409 SUPERSEDED) is asked again shortly while this board is still
 // the one shown (code review of 4bc4d075, item 1), at most SUPERSEDED_TRIES times; any other failure is said at the foot and no answer is shown for that board (item 2: the cards and the foot agree).
 const ASK_DELAY_MS = 200; // a burst of draws (a pull's rows arriving) asks once

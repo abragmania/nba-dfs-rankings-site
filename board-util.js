@@ -304,12 +304,13 @@ const INJ = {
   in: ["In", "var(--gr)"],
 }; // OUT spelled out (Adam 4:32 PM 11-19: "under the excluded tab with an OUT chip")
 /** Injury-status letter badge in Basketball Monster's colours (P green, Q blue, D orange, O red); other statuses show
- *  their first letter dimmed. The title keeps the full word. Missing status renders nothing. */
-export function injBadge(status, source = "injury report") {
+ *  their first letter dimmed. The title keeps the full word. Missing status renders nothing. tail: a figure after the letter ("Q 70%"). */
+export function injBadge(status, source = "injury report", tail = "") {
   const s = String(status ?? "").trim();
   if (!s) return "";
-  const [letter, bg] = INJ[s.toLowerCase()] ?? [s[0].toUpperCase(), "var(--dim)"];
-  return `<span class="st${letter.length > 1 ? " w" : ""}" style="background:${bg}" title="${esc(s)} (${esc(source)})">${esc(letter)}</span>`;
+  const [letter, bg] = INJ[s.toLowerCase()] ?? [s[0].toUpperCase(), "var(--dim)"],
+    text = tail ? `${letter} ${tail}` : letter;
+  return `<span class="st${text.length > 1 ? " w" : ""}" style="background:${bg}" title="${esc(s)} (${esc(source)})">${esc(text)}</span>`;
 }
 
 /** The back-to-back dot beside a man's name (Adam 11-14: a colour, no chip): orange on the second night, blue when his team plays again tomorrow; the flags come from server/slate/back-to-back.js. */
@@ -332,9 +333,26 @@ export const statusBadge = (p, inj = null) =>
         ? injBadge(inj.word, `Monster news${inj.note ? `: ${inj.note}` : ""}`)
         : p?.ours?.playing === false
           ? injBadge("Out", p.ours.marks?.status?.text ?? "not playing tonight on our own injury feeds")
-          : injBadge(null)) +
-  mrChip(p?.ours?.mr) +
-  (p?.min_failed ? `<span class="st w mnf" title="${esc(p.min_failed)}">No min</span>` : ""); // his team's minutes failed (minutes/board.js applyOurs; landmine 12, Adam 12-15)
+          : injBadge(null)) + minutesChips(p);
+/** The chips after his status letter: his minutes limit, and his team's minutes failed (minutes/board.js applyOurs; landmine 12, Adam 12-15). */
+const minutesChips = (p) =>
+  mrChip(p?.ours?.mr) + (p?.min_failed ? `<span class="st w mnf" title="${esc(p.min_failed)}">No min</span>` : "");
+
+/** A man's badge where the cash ranks show him (the Cash ranks' cards, the Constellation tab): statusBadge's, but a Questionable tag (cash-rank.js questionNow: { question, settled }) is always one Q,
+ *  whichever source says it, with his odds of playing (pct: "70%", "" with none). statusBadge knows only the news, so a Questionable from the NBA report alone would show nothing there, and his own
+ *  In would hide it while the man still can't be a lock. A tag a confirmed start has settled shows no Q. */
+export const questionBadge = (p, inj, { question = null, settled = null } = {}, pct = "") =>
+  question
+    ? (p?.his === "in" ? injBadge("In", "you put him In") : "") +
+      injBadge(
+        "Questionable",
+        question.src === "news"
+          ? `Monster news${inj?.note ? `: ${inj.note}` : ""}`
+          : `NBA injury report${p?.nba_reason ? `: ${p.nba_reason}` : ""}`,
+        pct,
+      ) +
+      minutesChips(p)
+    : statusBadge(p, settled === "news" ? null : inj);
 
 /** The red line on a team whose minutes failed, the engine's own error in its hover; "" for any other team. T: the Console's team. The Scenario view and the
  *  Console's team page both draw it (landmine 12, Adam 12-15). */

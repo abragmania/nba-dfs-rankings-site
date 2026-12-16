@@ -2,7 +2,7 @@
 // (cardHtml says its parts): his face, name and chips (position, a quiet Bench chip for a man not in his five tonight: Adam 10:45 AM 12-08, salary), one big number (his share of tonight's
 // near-optimal lineups, question Q90) with its count, a muted line of where he sits, a quiet line of figures, at most two lines of notes (the full note on hover or focus) and a footer of quiet
 // icons: If out, If start and the Player list's own lock and exclude (data-lock, data-excl: board.js's one click handler). A column shows its first COLUMN_TOP cards and a Show all.
-import { esc, money, logo, ICON, statusBadge, wholeText } from "./board-util.js";
+import { esc, money, logo, ICON, questionBadge, wholeText } from "./board-util.js";
 import { isNum, valuePer1k } from "./figures.js";
 import {
   lockWords,
@@ -16,6 +16,7 @@ import {
 } from "./cash-rank.js";
 import { COLUMN_TOP } from "./cash-place.js";
 import { partsWords, SCORE_WORDS, CASH_SCORE } from "./cash-score.js";
+import { oddsPct, oddsLine, oddsHover } from "./q-odds.js";
 
 const f1 = (v) => (isNum(v) ? v.toFixed(1) : "—");
 /** A note's parts as html: injured names carry the colour (Out red, Questionable soft amber); a caution only its marker and word (never colour alone), the clause plain. */
@@ -75,6 +76,9 @@ export const freshHtml = (r, mode) =>
   r.fresh
     ? ` · <span class="cc-new" title="${esc(`${partsWords(r.fresh)}. #${r.altRank ?? "—"}: his rank by ${mode === "new" ? "the share of near-optimal lineups" : "the new score"}. ${SCORE_WORDS}`)}">New <b>${isNum(r.fresh.score) ? r.fresh.score.toFixed(1) : "—"}</b> #${r.altRank ?? "—"}</span>`
     : "";
+/** A Questionable man's odds of playing and why, its own slot above the notes (q-odds.js), the count behind it on hover; "" for any other man, whose card has no such slot. Pure. */
+export const oddsHtml = (odds) =>
+  odds ? `<div class="cc-q" title="${esc(oddsHover(odds))}">${esc(oddsLine(odds))}</div>` : "";
 /** Where he sits on the page, one muted line: his column and number (a lock's L tag first), his overall rank, his game and tip. Pure. */
 const metaHtml = (e, p, x, tail = "") =>
   `<div class="cc-meta">${e.lockNo ? `<b class="cc-l" title="${esc(lockWords(x.mode ?? CASH_SCORE))}">L${e.lockNo}</b>` : ""}${rankHtml(e)}<span class="cc-ovr" title="#${e.r.rank} overall">#${e.r.rank}<span class="cc-ovw"> overall</span></span><span class="cc-game">${esc(p.oppText ?? "")}${p.tip ? ` ${esc(x.when(p.tip) ?? "")}` : ""}</span>${tail}</div>`; // his team is the team chip's (Adam 2:03 PM 12-08); tail: the count, at the line's end
@@ -87,6 +91,23 @@ export function shortName(name) {
     lastName = words.slice(1).join(" ") || s,
     initial = `${words[0]?.[0] ?? ""}. ${lastName}`;
   return initial.length <= NAME_FIT + 1 ? initial : lastName;
+}
+/** The characters of a name that fit a column card beside "Q 70%", and beside a Q alone. */
+const Q_FIT = 11,
+  Q_ALONE_FIT = 15;
+/**
+ * A Questionable man's name beside his badge, never cut: { name, pct }. His name whole, as "N. Last", as his last name, or with a double name's second half as its letter ("Gilgeous-A."), the first
+ * that fits beside the Q and his odds; when none does, or another chip stands there too, the badge is the Q alone (the odds are in the line below) and the name takes the room. Pure.
+ */
+export function nameByQ(p, pct) {
+  const s = String(p.name ?? ""),
+    words = s.split(" ").filter(Boolean),
+    last = words.slice(1).join(" ") || s;
+  const forms = [s, `${words[0]?.[0] ?? ""}. ${last}`, last, last.replace(/-(\S)\S*$/, "-$1.")];
+  const fit = (n) => forms.find((f) => f.length <= n),
+    crowded = p.his === "in" || Boolean(p.ours?.mr) || Boolean(p.min_failed);
+  if (!crowded && pct && fit(Q_FIT)) return { name: fit(Q_FIT), pct };
+  return { name: fit(crowded ? Q_FIT : Q_ALONE_FIT) ?? forms.at(-1), pct: "" };
 }
 /** A lock card's one-line why: his most significant note, else, under the new score's lock (question C-11), the position he leads and by how much, else that he starts and how many of the
  *  near-optimal lineups he is in (issue C-6: a lock is in 90% or more, not always all). Pure. */
@@ -127,17 +148,19 @@ export function cardHtml(e, notes, x) {
           ` aria-expanded="${x.pick === String(p.dk_id)}"`,
         );
   const text = noteText(notes),
-    why = x.feat ? whyWords(notes, r, x.n) : null;
+    why = x.feat ? whyWords(notes, r, x.n) : null,
+    byQ = r.question ? nameByQ(p, oddsPct(r.question.odds)) : null;
   const big = `<span class="cc-score" title="${(x.mode ?? CASH_SCORE) === "new" ? "His share of tonight's near-optimal Cash lineups (one part of the new score that ranks him)" : "Cash score: the share of tonight's near-optimal Cash lineups he is in"}">${sharePct(r.score)}</span>`;
   const count = `<small class="cc-of" title="${esc(corner)}">${r.score === null || x.n == null ? "…" : `${r.k}/${x.n}`}</small>`;
   return (
-    `<article class="cc${r.lock ? " lock" : ""}${x.feat ? " feat" : ""}${lk ? " locked" : ""}${ex ? " excl" : ""}${x.moved.has(p.dk_id) ? " moved" : ""}" data-row="${id}" style="--t1:${c.t1};--t2:${c.t2};--h:${r.score === null ? 0 : Math.round(r.score * 100) / 100}">` +
-    `<div class="cc-top">${faceHtml(p, x.head?.(p) ?? null)}<div class="cc-nm">${x.feat && e.lockNo ? `<b class="cc-lb" title="${esc(`Lock ${e.lockNo} tonight. ${lockWords(x.mode ?? CASH_SCORE)}`)}">L${e.lockNo}</b>` : ""}<button class="name" data-dk-id="${id}" title="${esc(p.name)}">${esc(x.feat ? p.name : shortName(p.name))}</button>${statusBadge(p, x.inj(p.dk_id))}</div>${big}` +
+    `<article class="cc${r.lock ? " lock" : ""}${r.question?.odds ? " q" : ""}${x.feat ? " feat" : ""}${lk ? " locked" : ""}${ex ? " excl" : ""}${x.moved.has(p.dk_id) ? " moved" : ""}" data-row="${id}" style="--t1:${c.t1};--t2:${c.t2};--h:${r.score === null ? 0 : Math.round(r.score * 100) / 100}">` +
+    `<div class="cc-top">${faceHtml(p, x.head?.(p) ?? null)}<div class="cc-nm">${x.feat && e.lockNo ? `<b class="cc-lb" title="${esc(`Lock ${e.lockNo} tonight. ${lockWords(x.mode ?? CASH_SCORE)}`)}">L${e.lockNo}</b>` : ""}<button class="name" data-dk-id="${id}" title="${esc(p.name)}">${esc(x.feat ? p.name : (byQ?.name ?? shortName(p.name)))}</button>${questionBadge(p, x.inj(p.dk_id), r, byQ?.pct)}</div>${big}` +
     `<div class="cc-id"><span class="pos cc-pos">${esc((p.positions ?? []).join("/") || "—")}</span>${teamChip(p)}${benchChip(p)}<span class="cc-sal">${Number.isInteger(p.salary) ? money(p.salary) : "—"}</span></div></div>` +
     `<div class="cc-bar" title="${esc(corner)}"><i style="width:${r.score === null ? 0 : Math.round(r.score * 1000) / 10}%"></i></div>` + // his share as a bar (Adam 12:11 PM 12-08: visual help in the freed space)
     metaHtml(e, p, x, count) +
     figsHtml(p) +
     ownHtml(p, freshHtml(r, x.mode)) +
+    oddsHtml(r.question?.odds) +
     (x.feat
       ? `<div class="cc-why" title="${esc(text || why)}">${notes.length ? noteHtml(notes[0]) : esc(why)}</div>`
       : `<div class="cc-notes">${notes.length ? `<div class="cc-nt" tabindex="0" title="${esc(text)}">${notes.map(noteHtml).join('<span class="cc-sep">; </span>')}</div>` : ""}</div>`) +
@@ -198,19 +221,26 @@ export const satHtml = (sat) =>
 const men = (n) => `${n} m${n === 1 ? "an" : "en"}`;
 /** The men a foot line counts, each named (G62: every board man is ranked or named with why; 12-07's record only counted them): ": A 14.8, B 14.2", "" with none. Pure. */
 const nameList = (list, word) => (list?.length ? `: ${list.map(word).join(", ")}` : "");
-/** Where the Questionable and Doubtful words came from, and what could not be read (G62; code review 12-07, R1): lines for the foot and the record at lock. report: the slate's nba_report;
- *  news: the Player list's news state ({ failed, stale, why, ageMin } or null); site: the public site, which cannot read the report itself. Pure. */
-export function sourceLines(report, news, { site = false } = {}) {
+// what a source not read costs, said the same way for each: a Questionable man with no Q can also take a lock
+const NO_Q = "may show no Q and could be tagged a lock";
+/** Where the Questionable and Doubtful words came from, and what could not be read (G62; code review 12-07, R1): lines for the foot and the record at lock. The news gives both words; the NBA
+ *  report here gives only its Questionables. report: the slate's nba_report; news: the Player list's news state ({ failed, stale, why, ageMin } or null); site: the public site, which cannot read
+ *  the report itself; tagLog: the slate's q_log ({ problem }: why the times men were tagged could not all be read). Pure. */
+export function sourceLines(report, news, { site = false, tagLog = null } = {}) {
   const out = [];
+  if (tagLog?.problem)
+    out.push(
+      `When men were tagged Questionable is not all known (the NBA report's change log: ${tagLog.problem}), so some odds of playing are not shown.`,
+    );
   if (!report)
     out.push(
       site
-        ? "The public site cannot read the NBA injury report, and this slate was published without its Questionables, so none is left out by it."
-        : "The NBA injury report's Questionables were not read with this board, so none is left out by it.",
+        ? `The public site cannot read the NBA injury report, and this slate was published without its Questionables, so a man it has as Questionable ${NO_Q}.`
+        : `The NBA injury report's Questionables were not read with this board, so a man it has as Questionable ${NO_Q}.`,
     );
   else if (!report.read)
     out.push(
-      `NBA injury report not read (${report.why ?? "no reason given"}), so no man is left out as its Questionable.`,
+      `NBA injury report not read (${report.why ?? "no reason given"}), so a man it has as Questionable ${NO_Q}.`,
     );
   else if (report.q_unmatched)
     out.push(
@@ -218,17 +248,17 @@ export function sourceLines(report, news, { site = false } = {}) {
     );
   if (news?.failed)
     out.push(
-      `Lineup news could not be read (${news.why ?? "no reason given"}), so no man is left out by its Questionable or Doubtful.`,
+      `Lineup news could not be read (${news.why ?? "no reason given"}), so no man is left out by its Doubtful, and a man it has as Questionable ${NO_Q}.`,
     );
   else if (news?.stale)
     out.push(
-      `Lineup news is ${Number.isFinite(news.ageMin) ? `${news.ageMin} minutes` : "too"} old to use, so no man is left out by its Questionable or Doubtful.`,
+      `Lineup news is ${Number.isFinite(news.ageMin) ? `${news.ageMin} minutes` : "too"} old to use, so no man is left out by its Doubtful, and a man it has as Questionable ${NO_Q}.`,
     );
   return out;
 }
 
 const pts = (v) => (isNum(v) ? v.toFixed(1) : "—");
-/** Tonight's lock figures for the foot: how many near-optimal lineups and how many locks, and the men who meet the lock rule's bar but are not locks (a bench man, a minutes limit, past the cap
+/** Tonight's lock figures for the foot: how many near-optimal lineups and how many locks, and the men who meet the lock rule's bar but are not locks (Questionable, a bench man, a minutes limit, past the cap
  *  of 4): under the share's rule the men in 90% or more of the lineups (issue C-6), under the new score's the men with the best score at a position by LOCK_GAP or more (question C-11). Pure. */
 export function lockTonight(res) {
   const nr = res.near,
@@ -236,11 +266,13 @@ export function lockTonight(res) {
     score = (res.locks?.rule ?? lockRuleOf(res.mode)) === "score";
   if (!nr || nr.error) return "";
   const why = (r) =>
-    r.parts.role !== "starter"
-      ? "not a starter"
-      : r.parts.limit
-        ? "minutes limit"
-        : `past the ${res.locks?.all?.ids?.length ?? 0} with higher ${score ? "scores" : "projections"}`;
+    r.question
+      ? "Questionable"
+      : r.parts.role !== "starter"
+        ? "not a starter"
+        : r.parts.limit
+          ? "minutes limit"
+          : `past the ${res.locks?.all?.ids?.length ?? 0} with higher ${score ? "scores" : "projections"}`;
   const lead = new Set((res.locks?.all?.leaders ?? []).map((l) => l.id));
   const not = res.rows
     .filter((r) => !r.lock && (score ? lead.has(String(r.p.dk_id)) : nr.n > 0 && r.k >= lockNeed(nr.n)))
@@ -259,7 +291,7 @@ export function scoreWords(res, { shareError = null } = {}) {
     rule = B.length
       ? ` (${B.map((b, i) => (i === B.length - 1 ? `${P(b.pct)} on fewer games` : `${P(b.pct)} on ${b.games}${i ? `-${B[i - 1].games - 1}` : " or more"} games`)).join(", ")})`
       : "";
-  const base = `Score: the share of tonight's near-optimal Cash lineups he is in: every distinct lineup within the night's band of the best lineup's projected total${rule}, from the app's Cash optimizer on the board's projections (Questionable and Doubtful men left out), at most ${(nr?.cap ?? 1000).toLocaleString("en-US")} of them.`;
+  const base = `Score: the share of tonight's near-optimal Cash lineups he is in: every distinct lineup within the night's band of the best lineup's projected total${rule}, from the app's Cash optimizer on the board's projections (Questionable men in, Doubtful men left out), at most ${(nr?.cap ?? 1000).toLocaleString("en-US")} of them. A Questionable man's odds of playing are shown only: they never change his score or his rank.`;
   if (shareError)
     return {
       text: `${base} They could not be worked out (${shareError}), so no man has a score and there are no locks.`,
@@ -290,7 +322,16 @@ export function freshFoot(res) {
 /** The foot's lines (G64): the lock's definition with tonight's count, the score in one line, the placing, who is left out and why, every man not ranked, and each read that failed. Pure. */
 export function footHtml(
   res,
-  { problems = [], report = null, news = null, site = false, unplaced = 0, shareError = null, noHead = 0 } = {},
+  {
+    problems = [],
+    report = null,
+    news = null,
+    site = false,
+    tagLog = null,
+    unplaced = 0,
+    shareError = null,
+    noHead = 0,
+  } = {},
 ) {
   // noHead: ranked men with no NBA id for a headshot (G62)
   const by = (why) => res.left.filter((l) => l.why === why);
@@ -308,10 +349,10 @@ export function footHtml(
       "",
       "Each man shows once, at the eligible position where he ranks best; locks are spread across positions as a lineup would use them.",
     ) +
-    `${named("Questionable", "Questionable, left out")}${named("Doubtful", "Doubtful, left out")}${named("a figure missing", "Not ranked, a figure missing")}` +
+    `${named("Doubtful", "Doubtful, left out")}${named("a figure missing", "Not ranked, a figure missing")}` +
     `${res.under ? line("", `${men(res.under)} projected under ${MIN_MINUTES} minutes not ranked${nameList(res.underMen, (m) => `${m.name} ${wholeText(m.minutes) ?? "—"}`)}.`) : ""}${res.unknownPlay ? line("", `${men(res.unknownPlay)} not ranked: whether they play is not known${res.unknownMen?.length ? ` for ${res.unknownMen.map((m) => `${m.name} (${m.team})`).join(", ")}` : ""}.`) : ""}` +
     `${res.outMen?.length ? line("", `${men(res.outMen.length)} Out, not ranked${nameList(res.outMen, (m) => `${m.name} (${m.team})`)}.`) : ""}${unplaced ? line("bad", `${men(unplaced)} with none of PG, SG, SF, PF or C not shown in a column.`) : ""}${noHead ? line("", `${men(noHead)} ${noHead === 1 ? "has" : "have"} no headshot (no NBA id), logo shown.`) : ""}` +
-    `${sourceLines(report, news, { site })
+    `${sourceLines(report, news, { site, tagLog })
       .map((t) => line("bad", t))
       .join("")}${problems.length ? line("bad", `What-if not worked: ${problems.join("; ")}`) : ""}</div>`
   );

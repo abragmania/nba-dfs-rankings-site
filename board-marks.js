@@ -17,6 +17,7 @@ import {
 } from "./lineup-proposals.js";
 import { newsRuling, newestStatusCards } from "./news-status.js";
 import { createInstantPins } from "./instant-pins.js";
+import { questionOf } from "./cash-rank.js";
 
 const okBlock = (b) => b?.state === "ok" && Array.isArray(b.men);
 const at = (iso) => (iso ? (isoToEastern(iso) ?? iso) : "time unknown");
@@ -45,26 +46,71 @@ export function lineupClaims(latest, team, id) {
     : pages;
 }
 
+/** Whether the lineup sources confirm he starts: { claims (lineupClaims), conf (the confirmed ones), solid, solidWith(some of conf) }. One rule for the START chip and for what a confirmed start settles (startSettles). */
+function fiveRead(latest, team, id) {
+  const claims = lineupClaims(latest, team, id),
+    conf = claims.filter((c) => c.confirmed);
+  const mon = latest?.teams?.[team]?.monster,
+    monAgainst =
+      okBlock(mon) &&
+      blockFresh(latest, "monster", mon) &&
+      mon.confirmed === true &&
+      !claims.some((c) => c.key === "monster"); // a confirmed Monster five that leaves him out
+  const solidWith = (some) =>
+    some.some((c) => c.key === OFFICIAL_KEY) || // the league's own Confirmed five: confirmed whatever a page says
+    (monAgainst
+      ? some.filter((c) => !BACKS_ONLY.includes(c.key)).length >= 2
+      : some.some((c) => !BACKS_ONLY.includes(c.key)) || some.length >= 2); // a back-only page's confirmed mark never stands alone
+  return { claims, conf, solid: solidWith(conf), solidWith };
+}
+
+/**
+ * When the lineup sources first confirmed him as they do now, in ms; null when they do not, or when that time is not known. The NBA's own five by the time it was first seen confirmed; with none, the
+ * pages: the oldest moment at which the confirmations standing by then were enough (solidWith). A page is dated by when it first showed this team's five as it reads now (five_since, stamped by
+ * tools/lineups_read.mjs; a read saved before that stamp gives the page's last change), never by its latest fetch, which moves every few minutes on an unchanged five. A page that still marks him
+ * Questionable or Doubtful in the five itself confirms nothing about the tag. Pure.
+ */
+function startSureMs(latest, team, id) {
+  const { conf, solidWith } = fiveRead(latest, team, id),
+    time = (iso) => (Number.isFinite(Date.parse(iso ?? "")) ? Date.parse(iso) : null),
+    official = conf.find((c) => c.key === OFFICIAL_KEY);
+  if (official) return time(official.at);
+  const dated = [];
+  for (const c of conf) {
+    const block = latest.teams[team][c.key],
+      src = latest.sources?.[c.key],
+      man = block.men.find((m) => String(m.id) === String(id)),
+      since = block.five_since !== undefined ? block.five_since : (src?.unchanged_since ?? src?.saved_at ?? src?.fetched_at);
+    if (!IN_DOUBT.test(man.status ?? "") && time(since) !== null) dated.push({ ...c, ms: time(since) });
+  }
+  dated.sort((a, b) => a.ms - b.ms);
+  return dated.find((c, i) => solidWith(dated.slice(0, i + 1)))?.ms ?? null;
+}
+/** A lineup page's own flag on a man of its five: he may not play ("Questionable", "Questionable (undetermined)", "Doubtful", a square the reader could not map). */
+const IN_DOUBT = /question|doubt|gtd|game[- ]time|^\s*[qd]\b|unknown/i;
+
+/**
+ * Whether a confirmed start has settled a man's Questionable tag (Adam 1:13 PM 12-16): the sources confirm he starts (startSureMs), and neither the Monster news card nor the NBA report tagged him
+ * after that confirmation, the later word winning as it does between a card and a lineup page (news-model.js teamModel). The report repeats a standing tag in every edition, so its tag counts from
+ * when it was put on (q_facts.tag_ms), not from the newest edition. A tag whose time is not known is never settled: nothing says the confirmation came after it, and a man wrongly cleared loses
+ * his Q and can be made a lock. p: his board row; inj: his news ruling ({ word, at }) or null. Pure.
+ */
+export function startSettles(latest, p, inj) {
+  const tags = [];
+  if (questionOf({}, inj?.word)) tags.push(inj.at);
+  if (p.nba_status === "Questionable") tags.push(p.q_facts?.tag_ms);
+  if (!tags.every(Number.isFinite)) return false;
+  const sure = startSureMs(latest, p.team, p.dk_id);
+  return sure !== null && tags.every((at) => at <= sure);
+}
+
 /**
  * The S chip for one man, or null when the console does not start him. v: the console's boardView entry for him; latest: the lineup read;
  * pullAt: the TwoGun pull's time text. { state: "confirmed" | "expected", title }. His own S mark counts as his pick: confirmed, "yours".
  */
 export function starterChip(v, latest, id, pullAt) {
   if (!v || v.role !== "starter") return null;
-  const claims = lineupClaims(latest, v.team, id),
-    conf = claims.filter((c) => c.confirmed);
-  const mon = latest?.teams?.[v.team]?.monster,
-    monAgainst =
-      okBlock(mon) &&
-      blockFresh(latest, "monster", mon) &&
-      mon.confirmed === true &&
-      !claims.some((c) => c.key === "monster"); // a confirmed Monster five that leaves him out
-  const official = claims.some((c) => c.key === OFFICIAL_KEY); // the league's own Confirmed five: confirmed whatever a page says
-  const solid =
-    official ||
-    (monAgainst
-      ? conf.filter((c) => !BACKS_ONLY.includes(c.key)).length >= 2
-      : conf.some((c) => !BACKS_ONLY.includes(c.key)) || conf.length >= 2); // a back-only page's confirmed mark never stands alone
+  const { claims, conf, solid } = fiveRead(latest, v.team, id);
   if (v.starterBy === "yours")
     return { state: "confirmed", title: "Starting: yours (you marked him S in the console)" };
   if (solid)
@@ -285,16 +331,19 @@ export function createBoardMarks({
     instant.check(); // the console's send state moved (its redraw calls this): a typed number whose send has settled shows the server's figures
     return np;
   }
-  /** The news ruling for a man's injury badge (news-status.js), or null to keep TwoGun's word. */
-  const ruling = (id) => {
-    const card = statusCards.get(String(id));
-    if (!card) return null;
+  const manOf = (id) => {
     const list = players();
     if (byFor !== list) {
       byFor = list;
       byId = new Map(list.map((p) => [String(p.dk_id), p]));
     } // rebuilt when the page swaps in a new player list
-    const p = byId.get(String(id));
+    return byId.get(String(id));
+  };
+  /** The news ruling for a man's injury badge (news-status.js), or null to keep TwoGun's word. */
+  const ruling = (id) => {
+    const card = statusCards.get(String(id));
+    if (!card) return null;
+    const p = manOf(id);
     return p ? newsRuling({ card, tgStatus: null, tgSince: null, viewOut: Boolean(view?.[String(id)]?.out) }) : null;
   };
   let mateView = null,
@@ -365,6 +414,11 @@ export function createBoardMarks({
     refresh,
     /** How the lineup/news read stands: null (not read yet), { ok }, { stale, ageMin } or { failed, why }; the player panel says so instead of "no news". */
     newsState: () => newsState,
+    /** Whether a confirmed start has settled his Questionable tag, for the cash ranks (startSettles). */
+    settled(id) {
+      const p = manOf(id);
+      return Boolean(p && latest && startSettles(latest, p, ruling(id)));
+    },
     of(id) {
       const v = view?.[String(id)],
         inj = ruling(id),

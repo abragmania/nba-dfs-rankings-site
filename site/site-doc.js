@@ -10,7 +10,7 @@
 
 export const SITE_FORMAT = "nba-site-bake/2";
 /** The fields our engine puts on a man (server/minutes/board.js applyOurs): what is baked, and what the browser lays back on the slate's own row. */
-export const OURS_KEYS = Object.freeze(["ours", "our_rate", "role_tonight", "role_usual", "role_change", "role_reason", "proj_source", "projection", "minutes", "value", "tg_projection", "tg_minutes", "tg_value", "proj_note", "play_unknown", "nba_status", "nba_reason", "min_failed"]); // min_failed: his team's minutes failed, the red flag's words (landmine 12, 12-15) // nba_status: the NBA report's Questionable as the bake read it (the cash ranks leave him out; code review 12-07, R1) // play_unknown: whether he plays is not known, so no build takes him (review 11-19)
+export const OURS_KEYS = Object.freeze(["ours", "our_rate", "role_tonight", "role_usual", "role_change", "role_reason", "proj_source", "projection", "minutes", "value", "tg_projection", "tg_minutes", "tg_value", "proj_note", "play_unknown", "nba_status", "nba_reason", "min_failed"]); // min_failed: his team's minutes failed, the red flag's words (landmine 12, 12-15) // nba_status: the NBA report's Questionable as the bake read it (the cash ranks mark him Q; code review 12-07, R1; ranked since 12-16) // play_unknown: whether he plays is not known, so no build takes him (review 11-19)
 /** The saved-work files the site starts from, by kind (the app keeps them at data/cache/<kind>/<slate>.json). */
 export const SAVED_KINDS = Object.freeze(["picks", "working", "lineups", "builds", "spots"]);
 

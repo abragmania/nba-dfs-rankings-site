@@ -40,7 +40,7 @@ export const bandFor = (games) => BANDS.find((b) => games >= b.games).pct;
 const round2 = (v) => Math.round(v * 100) / 100;
 
 /**
- * nearOptimal({ players, excluded: [dk_id] (the men the ranks leave out: Questionable and Doubtful), pct (null: the band by slate size, bandFor; a test or the replay may name one), cap, maxSteps }) ->
+ * nearOptimal({ players, excluded: [dk_id] (the men the ranks leave out: Doubtful), pct (null: the band by slate size, bandFor; a test or the replay may name one), cap, maxSteps }) ->
  * { best (the best lineup's projected total), floor (the bar: best x (1 - pct)), pct (the band used: Adam 10:45 AM 12-08 "a percent or so", by slate size 12:21 PM), games (the slate's), band_by ("slate" | "asked"), cap, lineups (how many were found, at most cap), capped (more than cap reached the bar),
  *   proven (false when the step ceiling stopped the search: the count may be short), counts: { dk_id: lineups he is in }, seats: { dk_id: [PG, SG, SF, PF, C] (the lineups he sits at each base
  *   position in, summed over the lineups as baseShares counts each one) }, best_ids: [dk_id] (the best lineup), pool (men the search could use),

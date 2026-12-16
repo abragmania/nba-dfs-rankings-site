@@ -177,11 +177,12 @@ function outsNote(p, mates, startsFor, skip = []) {
   return outPart.length || forPart.length ? { kind: "outs", parts: [...outPart, ...forPart] } : null;
 }
 
-/** A questionable teammate whose status decides his role, or null. */
-function questionNote(p, mates, injOf) {
+/** A questionable teammate whose status decides his role, or null. A teammate whose tag a confirmed start has settled (settledOf) is not questionable any more. */
+function questionNote(p, mates, injOf, settledOf) {
   const q = mates
     .filter(
       (m) =>
+        !settledOf(String(m.dk_id)) &&
         (/^q/i.test(String(injOf(String(m.dk_id)) ?? "")) || m.nba_status === "Questionable") &&
         matters(m) &&
         !outFor(m, { engine: true }) &&
@@ -270,9 +271,10 @@ export function matchupNotes(p, ctx) {
 
 /**
  * His notes, most significant first (Adam 11:35 AM 12-08): a key teammate Out or Doubtful (the injury colour), the other men out who open his role, his own return or limit, the totals, the
- * matchups, and last a Questionable teammate, quiet. [] when there is nothing the row does not already show. ctx: cashContext's; injOf(id) -> his injury word. Pure.
+ * matchups, and last a Questionable teammate, quiet. [] when there is nothing the row does not already show. ctx: cashContext's; injOf(id) -> his injury word; settledOf(id): cashRanks' own
+ * (a confirmed start has ended his Questionable tag). Pure.
  */
-export function cashNotes(p, ctx, injOf = () => null) {
+export function cashNotes(p, ctx, injOf = () => null, settledOf = () => false) {
   const mates = (ctx.byTeam.get(p.team) ?? []).filter((q) => q.dk_id !== p.dk_id),
     keys = keyMates(p, mates, injOf);
   const key = keyNote(p, keys, startsForMan(p, mates, ctx.startsFor), injOf);
@@ -282,6 +284,6 @@ export function cashNotes(p, ctx, injOf = () => null) {
     ownNote(p),
     totalNote(p, ctx),
     ...matchupNotes(p, ctx),
-    questionNote(p, mates, injOf),
+    questionNote(p, mates, injOf, settledOf),
   ].filter(Boolean);
 }

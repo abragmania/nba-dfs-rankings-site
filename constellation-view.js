@@ -3,7 +3,8 @@
 // left for a C": constellation-math.js fitFor), the node's state classes the rest. Figures come from constellation-rows.js; the face is cash-cards.js's own; the START/BENCH pill is board-marks.js's; the minutes-limit
 // chip and injury badge are board-util.js's; the per-stat opponent chips are opp-view.js's, shaded as on the player card (green a defense to target, red a tough one). A name or a face opens the player card
 // (data-dk-id: board.js's one handler); the + button locks him (data-cvlock).
-import { esc, money, statusBadge, mrChip, logo, nameOpen, wholeText } from "./board-util.js";
+import { esc, money, questionBadge, mrChip, logo, nameOpen, wholeText } from "./board-util.js";
+import { oddsPct, oddsLine, oddsHover } from "./q-odds.js";
 import { faceHtml } from "./cash-cards.js";
 import { starterChipHtml } from "./board-marks.js";
 import { oppChipsHtml } from "./opp-view.js";
@@ -46,7 +47,8 @@ const pill = (r) =>
     ? `<span class="schip ${r.p.role_tonight === "starter" ? "expected" : "bench"}" title="Role tonight: ${esc(r.p.role_tonight)}">${r.p.role_tonight === "starter" ? "START" : "BENCH"}</span>`
     : "");
 /** The chips a cash lineup is judged on, prominent: START/BENCH (confirmed green, expected orange), a minutes limit (MR), the injury badge (Questionable). */
-export const certainHtml = (r) => `${pill(r)}${mrChip(r.mr)}${r.q || r.inj ? statusBadge(r.p, r.inj) : ""}`;
+export const certainHtml = (r) =>
+  `${pill(r)}${r.q || r.inj ? questionBadge(r.p, r.inj, r, oddsPct(r.question?.odds)) : mrChip(r.mr)}`; // the badge carries the minutes-limit chip itself
 const scoreText = (r) => (r.v.cash === null ? "—" : r.v.cash.toFixed(1));
 const lockMark = (r) =>
   r.lock
@@ -81,7 +83,7 @@ const tagHtml = (r) =>
  * `.rs` holds why he is greyed. A name and a face open his player card.
  */
 export const planetInner = (r, src, d, tier = 0) =>
-  `<div class="cv-drift" style="--d:${d.toFixed(2)}rem">${tier === 1 ? `<i class="cv-tier c">CORE</i>` : tier === 2 ? `<i class="cv-tier s">STRONG</i>` : ""}<div class="cv-pc"><span class="cv-pf">${faceOpen(r, src)}</span><b class="cv-pj">${f1(r.v.proj)}</b>${r.tag ? `<i class="cv-bolt" title="${esc(r.tag.text)}">⚡</i>` : ""}${r.q ? `<i class="cv-q" title="${esc(r.q)}">Q</i>` : ""}</div>` +
+  `<div class="cv-drift" style="--d:${d.toFixed(2)}rem">${tier === 1 ? `<i class="cv-tier c">CORE</i>` : tier === 2 ? `<i class="cv-tier s">STRONG</i>` : ""}<div class="cv-pc"><span class="cv-pf">${faceOpen(r, src)}</span><b class="cv-pj">${f1(r.v.proj)}</b>${r.tag ? `<i class="cv-bolt" title="${esc(r.tag.text)}">⚡</i>` : ""}${r.q ? `<i class="cv-q" title="${esc(oddsHover(r.question?.odds) || r.q)}">Q</i>` : ""}</div>` +
   `<button class="cv-plus" data-cvlock="${esc(r.id)}" title="Lock ${esc(r.p.name)} in" aria-label="Lock ${esc(r.p.name)} in">+</button>` +
   `<div class="cv-lab"><div class="cv-ln">${logo(r.p.team)}${nameOpen(lastName(r.p.name), r.id, "b")}</div><span>${K(r.p.salary)} · ${esc(r.p.oppText ?? "")}</span><span class="rs"></span>${r.q ? `<button class="cv-sit" data-wiout="${esc(r.id)}" title="What if ${esc(r.p.name)} sits: his teammates' minutes and projections move (the temporary what-if layer, never saved)">if sits</button>` : ""}</div></div>`;
 /** A small preview planet on an unfocused star: his face, projection, name and salary; a click opens the star. */
@@ -118,7 +120,7 @@ export const detailHtml = (r, src, strip) =>
   `<div class="dh">${faceHtml(r.p, src(r))}<div class="dn"><b>${esc(r.p.name)}</b><small>${esc(r.p.team)} ${esc(posText(r.p))} · ${K(r.p.salary)}</small></div><div class="dp"><b>${f1(r.v.proj)}</b><small>proj</small></div></div>` +
   `<div class="dg"><span>${esc(String(r.p.oppText ?? "").split(" ")[0])}</span>${oppHtml(r)} · ${lineHtml(r)}</div><div class="dm">${meterHtml(r)}</div>${oppChipsHtml(r.p)}` +
   `<div class="dr"><span><b>${wholeText(r.v.min) ?? "—"}</b> min</span><span><b>${f1(r.v.val)}</b> value</span><span title="The new cash score (cash-score.js)">cash <b>${scoreText(r)}</b></span><span class="dim" title="Projected ownership, Comb%: shown only (R29)">${r.v.own === null ? "—" : `${Math.round(r.v.own)}%`} own</span>${lockMark(r)}</div>` +
-  `<div class="dc">${certainHtml(r)}${r.q ? `<button class="cv-sit big" data-wiout="${esc(r.id)}" title="Lay the existing If out what-if on him: his teammates' minutes, DK/min and projections re-run; temporary, never saved">If he sits</button>` : ""}</div>${tagHtml(r)}${strip}`;
+  `<div class="dc">${certainHtml(r)}${r.q ? `<button class="cv-sit big" data-wiout="${esc(r.id)}" title="Lay the existing If out what-if on him: his teammates' minutes, DK/min and projections re-run; temporary, never saved">If he sits</button>` : ""}</div>${r.question?.odds ? `<div class="cv-odds">${esc(oddsLine(r.question.odds))}</div>` : ""}${tagHtml(r)}${strip}`;
 
 /** The list's cell for one column. */
 function cell(key, r, src) {

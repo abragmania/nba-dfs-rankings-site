@@ -8,6 +8,7 @@ import { SLOTS, SALARY_CAP } from "./slots.js";
 import { cashRanks, leaveOut } from "./cash-rank.js";
 import { createShareAsk } from "./cash-share.js";
 import { createHeads } from "./head-src.js";
+import { createOddsClock } from "./q-odds.js";
 import { withWhatif } from "./build-progress.js";
 import { changeWords } from "./whatif-layer.js";
 import { esc } from "./board-util.js";
@@ -122,7 +123,7 @@ ${SLOTS.map((s) => `<div class="cv-sys" data-sys="${s}" style="--x:${POS[s][0]}%
 
 /**
  * deps: { el, api, toast, tryStore, players() (the board with the what-if layer on), slate() (name), games() (the slate's games), pull() (the pull key), whatif() (the what-if changes), mark(id) (board-marks.js
- * of), colourOf(team), when(tip), reloadSaved() (the Lineups tab reads the saved list again), onToggle(open) }. Returns { toggle(open?), close(), isOn(), draw(), setSlate(name), refresh() }.
+ * of), settled(id) (a confirmed start has ended his Questionable tag), colourOf(team), when(tip), reloadSaved() (the Lineups tab reads the saved list again), onToggle(open) }. Returns { toggle(open?), close(), isOn(), draw(), setSlate(name), refresh() }.
  */
 export function createConstellation(deps) {
   const { el, api, toast, tryStore } = deps;
@@ -162,7 +163,8 @@ export function createConstellation(deps) {
     prev: new Set(),
   };
   const share = createShareAsk({ api, slate: () => deps.slate(), onAnswer: () => draw() }),
-    { headOf } = createHeads({ slate: () => deps.slate(), redraw: () => draw() });
+    { headOf } = createHeads({ slate: () => deps.slate(), redraw: () => draw() }),
+    oddsClock = createOddsClock(() => draw()); // a Questionable man's odds turn with the clock (cash-view.js's rule)
   let M = null,
     drawTimer = 0;
   const savePref = () => tryStore(() => localStorage.setItem(PREF, JSON.stringify({ view: st.view, sort: st.sort })));
@@ -179,8 +181,14 @@ export function createConstellation(deps) {
     const players = deps.players(),
       injOf = (id) => deps.mark(id)?.inj?.word ?? null;
     const asked = share.near(players, leaveOut(players, { injOf }), deps.whatif()),
-      res = cashRanks(players, { injOf, near: asked.near });
-    const m = buildRows({ players, res, games: deps.games(), outs: st.outs, mark: deps.mark, when: deps.when }),
+      tags = {
+        noteOf: (id) => deps.mark(id)?.inj?.note ?? null,
+        settledOf: deps.settled ?? (() => false),
+        nowMs: Date.now(),
+      },
+      res = cashRanks(players, { injOf, ...tags, near: asked.near });
+    oddsClock.set(res.rows);
+    const m = buildRows({ players, res, games: deps.games(), outs: st.outs, mark: deps.mark, when: deps.when, ...tags }),
       head = headOf(asked.near);
     const pmap = new Map(m.rows.map((r) => [r.id, r.p])),
       scores = m.rows.map((r) => r.v.cash).filter((v) => v !== null);

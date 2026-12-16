@@ -53,6 +53,7 @@ import { withOurMinutes } from "./slate/our-minutes.js";
 import { pullStamp, withPullMoves } from "../site/shim/pull-moves.js";
 import { withRest } from "../site/shim/back-to-back.js";
 import { withAbsence } from "../site/shim/absence.js";
+import { withQFacts } from "../site/shim/q-facts.js";
 import { withBoxFreshness, readBoxFreshness } from "../site/shim/site-data.js";
 import { lateswapHandler } from "./slate/lateswap-route.js";
 import { runAndLogOnChange, handleBoardCheck } from "../site/shim/site-data.js";
@@ -336,7 +337,8 @@ function builtSlate(res, slate, opts) {
   if (!players) return null;
   const usual = withUsualMinutes(slate, { ...ours, players, marks: marksFoot(slate) }, { nowMs: opts.now() }); // each man's usual minutes, the console's figure; marks: each mode's thumbs and stars carried, unreadable or replaced, for the page foot (slate/mode-marks.js)
   const shown = withBoxFreshness(withAbsence(slate, withRest(slate, withPullMoves(slate, withOurMinutes(slate, usual), { nowMs: opts.now() })), { nowMs: opts.now() }), { nowMs: opts.now() }); /* TwoGun status-change times are never stamped (Adam 11-19) */ // who the newest pull moved against the one before it; absence: how many games each injured man has missed (server/boxes/absence.js); box_freshness: whether the stored box scores are behind the schedule
-  return withOurOwnership(shown, { refit: opts.ownershipRefit }); // AB-Own% as each man's Own %, TwoGun's beside it, and the foot line (Adam 9:58 AM 12-02, "Q17 ok"; the ownership the optimizer reads since Adam 2:23 PM 12-02, through effectivePlayers)
+  const tagged = withQFacts(slate, shown, { nowMs: opts.now() }); // what a Questionable man's odds of playing are worked from, made at every answer so a new report edition moves them (slate/q-facts.js)
+  return withOurOwnership(tagged, { refit: opts.ownershipRefit }); // AB-Own% as each man's Own %, TwoGun's beside it, and the foot line (Adam 9:58 AM 12-02, "Q17 ok"; the ownership the optimizer reads since Adam 2:23 PM 12-02, through effectivePlayers)
 }
 
 /** Decodes a path segment; a malformed escape (%E0) comes back as "" so the slate-name check refuses it with 400. */
