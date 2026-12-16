@@ -166,7 +166,7 @@ function basisChips(b) {
     out = /\+([\d.]+) from Out/.exec(b.delta ?? ""),
     one = (cls, word, tip) => `<span class="nwc nchip bch ${cls}" title="${esc(tip)}">${esc(word)}</span>`;
   return (
-    (out ? one("bout", `+${out[1]} Out`, `${full}: minutes moved to him from the men Out`) : "") +
+    (out ? one("bout", `+${out[1]} min`, `${full}: minutes he gains because teammates are out`) : "") +
     b.chips.map((c) => one(c.cls, c.word, `${c.title} (${full})`)).join("")
   );
 }
