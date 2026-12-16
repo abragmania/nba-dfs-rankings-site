@@ -204,12 +204,13 @@ function cardHtml(
     const p = e.men[k],
       lk = e.kind === "build" && locked.has(p?.dk_id),
       tag = tagOf(e.kind, p);
+    const onBoard = (live ?? byId)?.get(p?.dk_id);
     const star = p?.dk_id != null && live?.get(p.dk_id)?.starred === true; // the star on the board now, not the one a frozen build row carried
     const isOut = tag === "Out" || tag === "now Out"; // an Out man's row drops its CORR chip: his stack is gone, and his name keeps the room for the OUT tag
     return (
       cardRowHtml({
         slot: s,
-        p,
+        p: p && !p.stale ? { ...p, rest_b2b2nd: onBoard?.rest_b2b2nd, rest_plays_tomorrow: onBoard?.rest_plays_tomorrow } : p, // a build read back after a reload keeps no back-to-back flags: the board's
         dash,
         colourOf,
         lead: "logo",

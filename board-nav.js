@@ -2,7 +2,7 @@
 import { pullOf } from "./slate-refresh.js";
 import { renderUpdLine } from "./board-load.js";
 import { renderTop } from "./board-render.js";
-import { $, S, scenarioConsole, scenarioTab, logTab, cv, fixTableWidth } from "./board.js";
+import { $, S, scenarioConsole, scenarioTab, logTab, cv, panel, fixTableWidth } from "./board.js";
 
 export function setScenario(open) {
   if (open) {
@@ -55,6 +55,7 @@ export function setView(v) {
   document.body.classList.toggle("lineups-on", next === "lineups");
   $("lineups").hidden = next !== "lineups";
   renderTop();
+  if (next === "lineups") panel.render(); // the starter dots may have landed while the tab was hidden
   if (next === "list") fixTableWidth();
   window.scrollTo(0, S.scroll?.[next] ?? 0);
 }

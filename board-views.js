@@ -71,8 +71,8 @@ export function gamesHtml({ slateGames, players, game, fives, colourOf, when, da
     const sp = g.spread;
     const c = colourOf(t);
     const rest = restOf(t);
-    const note = typeof sp !== "number" || !g.favourite ? "" : (fav ? "" : "+") + (fav ? sp : Math.abs(sp)).toFixed(1);
-    return `<div class="side${fav ? " fav" : ""}" style="--t1:${c.t1}">${logo(t, "lg")}<b class="code${rest.cls}"${rest.title ? ` title="${esc(rest.title)}"` : ""}>${esc(t)}</b><small class="spr" title="${fav ? "Favourite" : "Underdog"}">${esc(note)}</small>${ip === null ? `<span class="ip">${dash("no implied points in this slate file")}</span>` : `<span class="ip t-${it[k]}" style="--tc:${c.t1}"${inotes[k] ? ` title="${esc(inotes[k])}"` : ""}>${ip.toFixed(1)}</span>`}</div>`;
+    const note = typeof sp !== "number" ? "" : sp === 0 ? (t === g.home ? "PK" : "") : fav ? sp.toFixed(1) : ""; // the favourite's line only, a pick'em by the home team (Adam 7:25 PM 12-15)
+    return `<div class="side${fav ? " fav" : ""}" style="--t1:${c.t1}">${logo(t, "lg")}<b class="code${rest.cls}"${rest.title ? ` title="${esc(rest.title)}"` : ""}>${esc(t)}${rest.cls ? `<i class="b2bdot${rest.cls}"></i>` : ""}</b><small class="spr" title="${fav ? "Favourite" : "Underdog"}">${esc(note)}</small>${ip === null ? `<span class="ip">${dash("no implied points in this slate file")}</span>` : `<span class="ip t-${it[k]}" style="--tc:${c.t1}"${inotes[k] ? ` title="${esc(inotes[k])}"` : ""}>${ip.toFixed(1)}</span>`}</div>`;
   };
   const bd = (g) => {
     const s = borderStyle(fives?.[g.game]);
