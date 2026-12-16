@@ -5,9 +5,11 @@
 // { key, pos, after, before, at } puts the man in column `pos` directly below `after` (null: at the top) or, when `after` is not in that column, directly above `before` (null: at the bottom). His
 // moves are standing (they carry to later nights) and win over every source; only his newest move per man is kept (addMove), so the list never grows past the team's men.
 // Bench order (Adam 2:14 PM): Bench+ men first, then every 2nd, then every 3rd and below, ties broken by a blend of last 10 and season minutes a game (Adam 11:40 AM 11-18, bench-blend.js); men with no position after them.
+import { POSITIONS, bestFive, factsOf, factsFromList, unsureOf } from "./five-fit.js";
+export { POSITIONS };
+
 const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
 
-export const POSITIONS = ["PG", "SG", "SF", "PF", "C"];
 /** A position source's label in plain words: "ESPN", "Basketball-Reference" (Adam 5:17 PM 12-03: no file names or URLs in a note he reads). */
 export const shortSource = (label) => String(label ?? "").replace(/ depth chart| per game/, "");
 /** Why a source was not read, in plain words (G62 keeps the reason): a refusal (401, 403, 429, 451) reads "refused, 403"; any URL is dropped. Pure. */
@@ -49,6 +51,20 @@ export function badMoves(list) {
   if (new Set(list.map((m) => m.key)).size !== list.length) return "a man has two moves (only his newest is kept)";
   return null;
 }
+
+/**
+ * His moves split at the team's tip: { kept, late }. late: the ones made at or after beforeMs, and the ones whose time cannot be read; with no beforeMs (the game has not started) every move is kept. The one
+ * cut, for the server (minutes/predictor-inputs.js depthBefore) and the page (console-tier.js pageChart), so both leave out and count the same moves. Pure.
+ */
+export function splitAtTip(moves, beforeMs) {
+  const all = moves ?? [];
+  if (!Number.isFinite(beforeMs)) return { kept: all, late: [] };
+  const before = (m) => Date.parse(m?.at ?? "") < beforeMs;
+  return { kept: all.filter(before), late: all.filter((m) => !before(m)) };
+}
+/** The team note on the moves left out (splitAtTip's late), or null with none. */
+export const lateNote = (n) =>
+  n > 0 ? `${n} depth-chart move${n === 1 ? "" : "s"} after the tip ${n === 1 ? "was" : "were"} not used tonight` : null;
 
 /** An empty seed: every column empty. */
 export const emptySeed = () => ({ ...Object.fromEntries(POSITIONS.map((p) => [p, []])), none: [] });
@@ -132,68 +148,37 @@ export function fillEmpty(chart, present, alts, likely = new Set(), nameOf = (k)
 }
 
 /**
- * Every starter shows at a position he plays (Adam 7:56 PM 12-14: "SHOW HIS REAL POSITION. HE PLAYS PF OR SOMETING. ADJUST THE STARTERS ... FOR WHAT POSITION THEY PLAY"; this replaces his 11-18 rule "a starter at
- * every position", which put Santi Aldama, a PF, at PG). For the chart's DISPLAY only (the five, roles and minutes come from the chart before it: review of 11-18, finding 1). The five (`five`, Set of keys) are
- * assigned to columns so each man sits at a position he plays: his own place first, a second position (`listed`, key -> the Console's listed positions, first his own, plus his ESPN depth-chart positions, alts; Adam 8:09 PM 12-14) only to cover a column nobody else can. Adam 8:11 PM 12-14: exactly one starter at each of the five positions, never two at one and never an empty one: the least-cost matching of
- * men to positions (own listing, other listings, ESPN positions, then a neighbouring position for a slot nobody is listed at). A man Adam moved never moves. A mover goes directly
- * above the column's first present man, so he tops tonight's view and the Out men keep their healthy places. Returns { chart, shifts: [{ key, from (null: no position), to, over (the man Adam moved who topped that
- * column, or null) }], blocked: [] (kept for the callers) }. Pure.
+ * The five seated one a position (Adam 7:56 PM 12-14: "SHOW HIS REAL POSITION. HE PLAYS PF OR SOMETING. ADJUST THE STARTERS ... FOR WHAT POSITION THEY PLAY"; 8:11 PM: exactly one starter at each of the five
+ * positions, never two at one and never an empty one; 1:47 PM 12-15: work the five out together). Who starts comes from the chart before it (review of 11-18, finding 1); where each starter stands, on the
+ * Console and in the minutes alike, is this. five: Set of keys; facts: key -> five-fit.js factsOf's (what each source says he plays), bestFive judging the five as a whole; a man with none goes by his
+ * chart column. A man Adam moved never moves. A mover goes directly above the column's first present man, so he tops tonight's view and the Out men keep their healthy places. Returns { chart,
+ * shifts: [{ key, from (null: no position), to, over (the man Adam moved who topped that column, or null) }], unsure (five-fit.js unsureOf) }. Pure.
  */
-export function balanceFive(chart, present, five, alts = {}, nameOf = (k) => k, listed = {}) {
+export function balanceFive(chart, present, five, facts = {}, nameOf = (k) => k) {
   const cols = Object.fromEntries(POSITIONS.map((p) => [p, [...chart.cols[p]]])),
     posOf = new Map(chart.posOf);
   let none = [...chart.none];
   const shifts = [],
     moved = chart.moved ?? new Set();
-  const men = [...five].filter((k) => present.has(k)).sort((a, b) => String(nameOf(a)).localeCompare(String(nameOf(b))));
-  // Adam 7:56 PM 12-14 (replaces his 11-18 "a starter at every position"): every starter shows at a position he plays. Options per man: his own place first, then his other listed positions (alts), best first;
-  // a man with no place may stay unplaced. The assignment covering the most positions wins, then the fewest men off their own place, then the best listings; a position nobody covers stays empty.
-  // `listed`: key -> the positions the Console lists him at (its Pos column, first = his own); with none, his chart column then his other votes or listings (alts).
-  const opts = men.map((k) => {
-    const cur = posOf.get(k) ?? null,
-      lst = (listed?.[k] ?? []).filter((p) => POSITIONS.includes(p)),
-      own = lst.length ? lst[0] : cur,
-      more = POSITIONS.filter((p) => p !== own && alts?.[k]?.[p]).sort(
-        (a, b) =>
-          (alts[k][b].score ?? 0) - (alts[k][a].score ?? 0) ||
-          (Number.isInteger(alts[k][a].espn) ? alts[k][a].espn : 99) -
-            (Number.isInteger(alts[k][b].espn) ? alts[k][b].espn : 99),
-      );
-    // Adam 8:11 PM 12-14: exactly one starter at each position, never two at one and never an empty one. Cost of a man at a position: 0 his own first listing, 1 another Console listing, 2 an ESPN
-    // depth-chart position (alts), 10 + the steps to his nearest known position when nothing lists him there (the closest man covers a slot rather than doubling). The five are matched to the
-    // positions at the least total cost, then by the stronger ESPN places; a man Adam moved stays in his column.
-    const known = [...new Set([...(lst.length ? lst : own ? [own] : []), ...more])],
-      cost = (p) => {
-        if (lst.length ? lst.indexOf(p) >= 0 : own === p) return lst.indexOf(p) > 0 ? 1 : 0;
-        if (alts?.[k]?.[p]) return 2;
-        const d = Math.min(...known.map((q) => Math.abs(POSITIONS.indexOf(q) - POSITIONS.indexOf(p))), 9);
-        return 10 + d;
-      };
-    return { k, cur, own, fixed: moved.has(k) && cur ? cur : null, cost };
-  });
-  const free = POSITIONS.filter((p) => !opts.some((o) => o.fixed === p)),
-    movers = opts.filter((o) => !o.fixed),
-    reuse = movers.length > free.length;
-  let best = null;
-  const walk = (i, pick, cost, rank) => {
-    if (best && cost > best.cost) return;
-    if (i === movers.length) {
-      if (!best || cost < best.cost || (cost === best.cost && rank < best.rank)) best = { pick: [...pick], cost, rank };
-      return;
-    }
-    for (const p of free) {
-      if (!reuse && pick.includes(p)) continue;
-      const c = movers[i].cost(p),
-        a = c === 2 ? alts[movers[i].k][p] : null;
-      walk(i + 1, [...pick, p], cost + c, rank + (a ? (Number.isInteger(a.espn) ? a.espn : 99) : 0));
-    }
+  // plain character order: a language's own order can differ between Node and a browser, and a tie would then seat the men differently on the page and in the server's minutes
+  const byName = (a, b) => {
+    const x = String(nameOf(a)),
+      y = String(nameOf(b));
+    return x < y ? -1 : y < x ? 1 : 0;
   };
-  walk(0, [], 0, 0);
-  const pickOf = new Map(movers.map((o, j) => [o.k, best?.pick[j] ?? null]));
-  best = { pick: opts.map((o) => o.fixed ?? pickOf.get(o.k)) };
-  best?.pick.forEach((p, j) => {
-    const { k, cur: own } = opts[j];
-    if (p === own || !p) return;
+  const men = [...five].filter((k) => present.has(k)).sort(byName);
+  const cur = (k) => posOf.get(k) ?? null,
+    his = (k) => moved.has(k) && cur(k) !== null,
+    movers = men.filter((k) => !his(k)).map((k) => ({ key: k, facts: facts[k]?.at ? facts[k] : cur(k) ? factsFromList([cur(k)]) : factsOf(null) })),
+    free = POSITIONS.filter((p) => !men.some((k) => his(k) && cur(k) === p)),
+    best = bestFive(
+      movers.map((m) => m.facts),
+      free,
+    );
+  movers.forEach(({ key: k }, j) => {
+    const p = best.pick[j],
+      own = cur(k);
+    if (p === own) return;
     if (own) cols[own] = cols[own].filter((x) => x !== k);
     else none = none.filter((x) => x !== k);
     const at = cols[p].findIndex((x) => present.has(x)),
@@ -209,24 +194,17 @@ export function balanceFive(chart, present, five, alts = {}, nameOf = (k) => k, 
       i = col ? col.indexOf(k) : -1;
     if (at >= 0 && i > at && !five.has(col[at]) && !moved.has(col[at])) col.splice(at, 0, ...col.splice(i, 1));
   }
-  return { chart: { cols, none, posOf, moved: chart.moved, bad: chart.bad ?? [] }, shifts, blocked: [] };
+  const unsure = unsureOf(movers, best);
+  return { chart: { cols, none, posOf, moved: chart.moved, bad: chart.bad ?? [] }, shifts, unsure };
 }
 
-/** The team note on the shifts and blocked columns (balanceFive; Adam 7:56 PM 12-14): "Starters shown at a position they play: Quenton Jackson moved to PG from SG (he is listed at PG too, and no one else of tonight's five covers it)". */
-export function shiftNote(shifts, nameOf, blocked = []) {
+/** The team note on the shifts (balanceFive; Adam 7:56 PM 12-14): "Starters seated as a five: Quenton Jackson moved to PG from SG (the best fit of the five by where each man plays)". */
+export function shiftNote(shifts, nameOf) {
   const said = shifts.map(
     (s) =>
-      `${nameOf(s.key)} moved to ${s.to} from ${s.from ?? "no position"} (${s.from ? `he is listed at ${s.to} too, and no one else of tonight's five covers it` : `he has no first position and is listed at ${s.to}`})${s.over ? `; he starts at ${s.to} above your move of ${nameOf(s.over)}` : ""}`,
+      `${nameOf(s.key)} moved to ${s.to} from ${s.from ?? "no position"}${s.over ? `, and starts there above your move of ${nameOf(s.over)}` : ""}`,
   );
-  const held = blocked.map(
-    (b) =>
-      `${b.pos} has no starter tonight: the spare starter${b.keys.length === 1 ? ", " : "s, "}${b.keys.map(nameOf).join(" and ")}, ${b.keys.length === 1 ? "is" : "are"} where you moved ${b.keys.length === 1 ? "him" : "them"}, and your moves stand`,
-  );
-  return said.length || held.length
-    ? [said.length ? `Starters shown at a position they play: ${said.join("; ")}` : null, ...held]
-        .filter(Boolean)
-        .join(". ")
-    : null;
+  return said.length ? `Starters seated as a five: ${said.join("; ")} (the best fit of the five by where each man plays)` : null;
 }
 
 /** The team note on each fill (fillEmpty):"Our chart had no healthy SF tonight: Kevin Huerter moved there from SG (his next-best vote); move him back on the chart to undo it". */

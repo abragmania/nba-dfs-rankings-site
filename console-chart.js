@@ -1,10 +1,19 @@
 // Our depth chart on the console's team page (Adam 11-17, layout B, his third sketch, "yes" at 2:32 PM): five columns PG, SG, SF, PF and C, the starter on top, each man a chip with a drag handle, his name,
 // his minutes, his depth tag (S, 2nd, 3rd) and a B+ mark for a Bench+ man; under it the selected man's bar (up, down, position, Bench+) and the bench order the chart gives. The chart is the engine's own
-// (console-tier.js pageChart: the payload's seed with his moves), so what it shows is what the minutes use, save the display-only move of a starter into a column with none (balanceFive). On the public site it is read-only (no handles, no bar). Pure strings, tested in node.
+// (console-tier.js pageChart: the payload's seed with his moves, the five seated one a position), so what it shows is what the minutes use. On the public site it is read-only (no handles, no bar). Pure strings, tested in node.
 import { esc, wholeText } from "./board-util.js";
 import { impactOf, outImpact, TIER_WORD } from "./console-impact.js";
 import { pageChart, chartView } from "./console-tier.js";
-import { POSITIONS, depthPlaces, fillNote, shiftNote, tonightCols, shortSource, plainWhy } from "./depth-cols.js";
+import {
+  POSITIONS,
+  depthPlaces,
+  fillNote,
+  shiftNote,
+  lateNote,
+  tonightCols,
+  shortSource,
+  plainWhy,
+} from "./depth-cols.js";
 
 const FILL_NOTE = /Our chart had no healthy man at /;
 
@@ -23,7 +32,6 @@ const lastName = (n) => {
  * chart (an older payload). A man: { id, key, name (last name, or full when two share it), min, tag, starter, bplus, words (the sources' votes) }. rows: console-model.js calc rows.
  */
 export function chartModel(T, S, rows) {
-  // men: the Console's listed positions, so a starter shows at one he plays (Adam 7:56 PM 12-14)
   const team = { tier: T.tier, depth_moves: S.depth_moves, men: T.men },
     playing = rows.filter((r) => !r.out && r.role !== "oor" && T.tier?.men?.[r.id]);
   const ch = T.tier?.depth
@@ -32,7 +40,7 @@ export function chartModel(T, S, rows) {
         playing.map((r) => r.id),
         playing.filter((r) => r.role === "starter").map((r) => r.id),
       )
-    : null; // with tonight's fill of an empty column and one starter at every position (console-tier.js; the balance is display only)
+    : null; // with tonight's fill of an empty column and one starter at every position (console-tier.js)
   if (!ch) return null;
   const { view, idOf } = chartView(
     team,
@@ -82,11 +90,11 @@ export function chartModel(T, S, rows) {
   const keyOf = (id) => T.tier.men[id]?.key ?? null;
   const healthy = healthyView(T, team, rows, idOf, manOf, D, view, five);
   const fill = fillNote(ch.fills ?? [], (k) => D.names?.[k] ?? k),
-    shift = shiftNote(ch.shifts ?? [], (k) => D.names?.[k] ?? k, ch.blocked ?? []);
+    shift = shiftNote(ch.shifts ?? [], (k) => D.names?.[k] ?? k);
   const notes = [
     ...(D.notes ?? []).filter((n) => !FILL_NOTE.test(n)),
-    ...[fill, shift].filter(Boolean).map((n) => `${T.code ?? "This team"}: ${n}`),
-  ]; // the live scenario's fill and shift, not the read's
+    ...[fill, shift, lateNote(ch.late)].filter(Boolean).map((n) => `${T.code ?? "This team"}: ${n}`),
+  ]; // the live scenario's fill and shift, not the read's, and his moves made after the tip
   return {
     cols,
     none: view.none.map(manOf),
@@ -97,6 +105,7 @@ export function chartModel(T, S, rows) {
     sources: D.sources ?? [],
     notes,
     fills: ch.fills ?? [],
+    unsure: ch.unsure ?? [], // the starters the app is unsure where to put (five-fit.js unsureOf), for the pull dropdown's Problems line and the drop that confirms one
   };
 }
 
@@ -106,7 +115,7 @@ export function chartModel(T, S, rows) {
  * (D.names). A man marked out of rotation is neither. Returns { cols: [{ pos, men, sum }], none: [men], absent: count } or null. An absent man: { id: null, absent: true, tag: "OUT", min: null, words }. Display only. Pure.
  */
 function healthyView(T, team, rows, idOf, manOf, D, view, five) {
-  const ch = pageChart(team);
+  const ch = pageChart(team, null, null, { standing: true }); // where every man normally stands, display only: no minute, starter or seat reads it, so a move after the tip may show here
   if (!ch) return null;
   const playingKeys = new Set(idOf.keys()),
     keyOfId = (id) => T.tier.men[id]?.key ?? null;

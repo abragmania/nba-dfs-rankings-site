@@ -9,7 +9,10 @@ import { marksOf, newsOwned } from "./console-marks.js";
 import { hashOf } from "./lineup-proposals.js";
 import { recentStarts } from "./board-marks.js";
 import { pickChoices, setPick } from "./console-picks.js";
-import { offWhy } from "./console-tipped.js";
+import { offWhy, teamStarted } from "./console-tipped.js";
+import { chartModel } from "./console-chart.js";
+import { TEAM_NAMES } from "./console-depth.js";
+import { unsureLine } from "./five-fit.js";
 
 /** A step with its send held: the moves of a proposal and of the player card are not sent by themselves. */
 const heldBy = (c, fn) => {
@@ -194,12 +197,21 @@ export function cardApi(c, ensure) {
     async boardView(slate) {
       await ensure(slate);
       if (!c.model) throw new Error(c.loadError ?? "the console could not load");
-      const view = {};
+      const view = {},
+        unsure = [];
       for (const [code, T] of Object.entries(c.model.TEAMS)) {
         const S = c.model.ST[code],
           marks = marksOf(T, S),
-          { from } = fiveFrom(T, new Set(S.outs));
-        for (const r of calc(T, S, S.outs).rows) {
+          { from } = fiveFrom(T, new Set(S.outs)),
+          rows = calc(T, S, S.outs).rows;
+        const line = unsureLine(
+          TEAM_NAMES[code] ?? code,
+          chartModel(T, S, rows)?.unsure,
+          (k) => T.tier.depth.names?.[k] ?? k,
+          { readOnly: c.readOnly === true },
+        );
+        if (line) unsure.push({ code, line });
+        for (const r of rows) {
           const mine = marks[r.id]?.r?.v === "starter" && !marks[r.id].r.news; // a start the confirmed news set is the news's, not his
           view[r.id] = {
             team: code,
@@ -211,8 +223,15 @@ export function cardApi(c, ensure) {
           };
         }
       }
+      c.unsure = { slate, lines: unsure };
       return view;
     },
+    /** The pull dropdown's Problems lines on the starters the app is unsure where to put (Adam 1:45 PM 12-15; five-fit.js), as boardView last found them: one a team, none for a team whose game has started (its
+     *  chart can no longer be changed). [] before the console's first read of this slate. */
+    positionLines: (slate, nowMs = Date.now()) =>
+      c.unsure?.slate === slate
+        ? c.unsure.lines.filter((u) => !teamStarted(c.inputs, u.code, nowMs)).map((u) => u.line)
+        : [],
     /** One undo chip (console-marks.js): his mark of `kind` on the man comes off. */
     dropMark: (team, id, kind) => M.dropMark(c, team, id, kind),
     /** The public site's page applies a proposal to the visitor's own copy (applyProposal; on the app the server applies, server/slate/news-apply.js). Throws when the console cannot load. */

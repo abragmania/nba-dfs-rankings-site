@@ -1,6 +1,7 @@
 // The predictor's few-games and no-starts rules: the men with too few games here, the spot-starter and starter-usual words, the Out split and the takers of an Out man's minutes, moved out of predictor-core.js.
 import { allocate, fitTo, rotationIds, benchBase, ALLOC_PRIOR } from "./predictor-alloc.js";
 import { balanceFive, POSITIONS } from "./depth-cols.js"; // the five placed one a position, one copy with the depth chart
+import { factsFromList, ESPN_APART } from "./five-fit.js";
 import { TEAM_MIN, SPOT_SHARE_WORDS, ABSORB_K, posOverlap, baseMinutes } from "./predictor-core.js";
 import { BLOWOUT_MIN } from "./close-minutes.js";
 
@@ -162,18 +163,19 @@ export function starterLevel(profile, id, pos, curveAt, spot = null) {
   return { v, from: `${base}, ${!p ? "no position for him" : `this team has no starter games at ${p}`}` };
 }
 
-/** The five's spots' input (predictor-inputs.js placeInput, plain JSON) as spotsOf reads it; null with none (an input made before 12-15). One copy: minutes-plan.js and the back-test. Pure. */
+/** The five's spots' input with no depth chart (predictor-inputs.js placeInput, plain JSON) as spotsOf reads it; null with none (an input made before 12-15). One copy: minutes-plan.js and the back-test. Pure. */
 export const placeOf = (j) => (j ? { listed: new Map(j.listed ?? []), moved: new Set(j.moved ?? []) } : null);
 
 /**
- * Tonight's five placed one a position, as the depth chart shows them (depth-cols.js balanceFive, one copy; Adam 10:19 AM 12-15: a first-time starter fills one spot). five: Set of ids; pos: Map id ->
- * his first position; place: { listed (Map id -> every position he plays), moved (Set of ids Adam placed on the chart, never moved off it) } or null; firsts: the men starting for the first time.
- * Two men of one position cost the same either way round, so a first-time starter placed at a starter's own position, the starter sent to one he is not listed at, changes spots with him: the
- * open spot is the one the new man fills. Map id -> the position he fills. Pure.
+ * Tonight's five one a position (Adam 10:19 AM 12-15: a first-time starter fills one spot): Map id -> the position he fills. five: Set of ids; pos: Map id -> his first position; place: { seats } on the board
+ * and the Console, where each man of the five stands on the depth chart (console-tier.js seatsOf), taken as they are so the minutes and the page never differ. With no chart (both replays) place is { listed
+ * (Map id -> every position he plays), moved (Set of ids Adam placed on the chart, never moved off it) } or null, and the same fit (depth-cols.js balanceFive) runs on those lists; two men it cannot
+ * tell apart are then split by who has started: firsts, the men starting for the first time, leave a starter his own position and fill the open one. Pure.
  */
 export function spotsOf(five, pos, place = null, firsts = []) {
+  const men = [...five];
+  if (place?.seats && men.every((id) => place.seats.has(id))) return new Map(men.map((id) => [id, place.seats.get(id)]));
   const at = (id) => pos?.get(id) ?? null,
-    men = [...five],
     cols = Object.fromEntries(POSITIONS.map((p) => [p, men.filter((id) => at(id) === p)]));
   const chart = {
     cols,
@@ -181,16 +183,10 @@ export function spotsOf(five, pos, place = null, firsts = []) {
     posOf: new Map(men.map((id) => [id, at(id)])),
     moved: place?.moved ?? new Set(),
   };
-  const spots = balanceFive(chart, five, five, {}, (id) => id, Object.fromEntries(place?.listed ?? [])).chart.posOf,
-    plays = (id, p) => at(id) === p || Boolean(place?.listed?.get(id)?.includes(p));
-  for (const id of firsts) {
-    const p = spots.get(id),
-      j = men.find((k) => !firsts.includes(k) && at(k) === p && spots.get(k) !== p && !plays(k, spots.get(k)));
-    if (!p || j === undefined || chart.moved.has(id)) continue;
-    spots.set(id, spots.get(j));
-    spots.set(j, p);
-  }
-  return spots;
+  const facts = Object.fromEntries(
+    men.map((id) => [id, factsFromList(place?.listed?.get(id) ?? [at(id)], firsts.includes(id) ? ESPN_APART : 0)]),
+  );
+  return balanceFive(chart, five, five, facts, (id) => id).chart.posOf;
 }
 
 /**

@@ -166,7 +166,8 @@ function projectOnce(
 ) {
   // listed: Set of the ids on tonight's injury report, whatever their status (predictor-inputs.js onReportTonight): the sit rule leaves them alone (predictor-alloc.js satBehind); null: nobody
   // order: the depth chart's order by id and Adam's drags on it (predictor-chart.js chartOrder): who joins a short rotation next (predictor-alloc.js nextMen); null: by rank
-  // place: { listed: Map id -> every position he plays, moved: Set of ids Adam placed on the chart } for the five's spots (predictor-few.js spotsOf); null: first positions alone
+  // place: { seats: Map id -> where he stands in the five on the depth chart } or, with no chart, { listed: Map id -> every position he plays, moved: Set of ids Adam placed on the chart }, for the five's spots
+  // (predictor-few.js spotsOf); null: first positions alone
   // close: close-minutes.js closeOf's { e: Map id -> his expected minutes by game closeness, pull } when its setting is on (Adam 2:11-2:30 PM 12-10); null: the flat 36 as before
   // starter: starter-figure.js starterOf's { parts, k, men } when its setting is on (question M-15, Adam 7:50 PM 12-10); null: the plain mean of all his starts and the fit as before
   // outSplit (the board's rule 3, minutes-plan.js runPredictor; Adam 10:53 AM and 11:26 AM 12-04): (u, healthy, share, nowOf) -> the Out man u's minutes per healthy man, replacing this split's spread;

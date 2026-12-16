@@ -18,40 +18,40 @@ import {
   fillEmpty,
   balanceFive,
   shortFiveFill,
+  splitAtTip,
 } from "./depth-cols.js";
+import { factsOf } from "./five-fit.js";
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 
 /** The team's depth chart on the page (Adam 11-17): the payload's seed with his moves (the page's own live list, team.depth_moves, else the saved one); null without one. ids: tonight's men (no empty
- *  column, the lead 11-17); five (ids): balanced for display only (balanceFive). */
-export function pageChart(team, ids = null, five = null) {
+ *  column, the lead 11-17); five (ids): seated one a position (balanceFive), as the Console shows them and the minutes read them (seatsOf). A move made after the team's tip is not read (tier-core.js
+ *  moves_before), where the server cuts it (splitAtTip), so a drag never moves a played night's starters, seats or minutes; `late` on the chart counts them. standing: every move is read, for the two
+ *  callers that want his standing chart and not tonight's (console-chart.js healthyView, console-chart-ui.js chartNow). */
+export function pageChart(team, ids = null, five = null, { standing = false } = {}) {
   const D = team.tier?.depth;
   if (!D) return null;
-  const ch = chartCols(D.seed, Array.isArray(team.depth_moves) ? team.depth_moves : D.moves);
+  const all = (Array.isArray(team.depth_moves) ? team.depth_moves : D.moves) ?? [],
+    { kept, late } = splitAtTip(all, standing ? null : D.moves_before),
+    ch = Object.assign(chartCols(D.seed, kept), { late: late.length });
   if (!ids) return ch;
   const present = new Set(ids.map((id) => keyOfId(team.tier, id)).filter(Boolean)),
     alts = Object.fromEntries(Object.entries(D.votes ?? {}).map(([k, v]) => [k, v.alts])),
     nameOf = (k) => D.names?.[k] ?? k;
   const f = fillEmpty(ch, present, alts, new Set(D.likely ?? []), nameOf);
-  if (!five) return Object.assign(f.chart, { fills: f.fills });
-  const b = balanceFive(
-    f.chart,
-    present,
-    new Set([...five].map((id) => keyOfId(team.tier, id)).filter(Boolean)),
-    alts,
-    nameOf,
-    listedOf(team), // Adam 7:56 PM 12-14: a starter shows at a position the Console lists him at
-  );
-  return Object.assign(b.chart, { fills: f.fills, shifts: b.shifts, blocked: b.blocked });
+  if (!five) return Object.assign(f.chart, { fills: f.fills, late: ch.late });
+  const keys = new Set([...five].map((id) => keyOfId(team.tier, id)).filter(Boolean)),
+    facts = Object.fromEntries([...keys].map((k) => [k, factsOf(D.votes?.[k])])),
+    b = balanceFive(f.chart, present, keys, facts, nameOf);
+  return Object.assign(b.chart, { fills: f.fills, shifts: b.shifts, unsure: b.unsure, late: ch.late });
 }
 const keyOfId = (T, id) => T.men[id]?.key ?? null;
-/** The positions the Console lists each man at (its Pos column, "PG/SF"): key -> ["PG", "SF"], first his own (Adam 7:56 PM 12-14). Never DraftKings'. */
-const listedOf = (team) =>
-  Object.fromEntries(
-    (team.men ?? [])
-      .map((p) => [keyOfId(team.tier, p.id), typeof p.pos === "string" ? p.pos.split("/").filter(Boolean) : []])
-      .filter(([k, l]) => k && l.length),
-  );
+/** Where each man of the five stands tonight, by id: the Console's own seats (pageChart), which the minutes read too, so a man is never at one spot on the page and another in his minutes. null with no
+ *  chart (an input read without positions). order: tonight's men; five: Set of ids. */
+export function seatsOf(team, order, five) {
+  const ch = pageChart(team, order, [...five]);
+  return ch ? new Map([...five].map((id) => [id, ch.posOf.get(keyOfId(team.tier, id)) ?? null]).filter(([, p]) => p)) : null;
+}
 /** Tonight's view of the chart over the men `ids` (console ids): { view, idOf: key -> id }. */
 export function chartView(team, ch, ids) {
   const idOf = new Map(ids.map((id) => [keyOfId(team.tier, id), id]).filter(([k]) => k));
@@ -328,6 +328,7 @@ export function tierScenario(team, outSet, flips = {}, typed = {}, edits = false
     pred: T.predictor ?? null,
     places,
     outKeyOf: outKeys(outs, (id) => keyOfId(T, id)),
+    seats: seatsOf(team, order, five),
     marks: mark,
     nameOf: (k) => T.men[k]?.name ?? outs.find((o) => o.name_key && `out:${o.name_key}` === k)?.name ?? null,
   });

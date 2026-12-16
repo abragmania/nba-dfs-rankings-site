@@ -200,8 +200,11 @@ export function renderSources() {
   const lines = sourceRows({ lock: when(s.lock) ?? null, slate: s, numbers: numbersLine() }).filter((r) =>
     ["Lock", "Projection", "Numbers"].includes(r[0]),
   ); // the stamps are the status read's rows (one source of truth)
+  const positions = scenarioConsole.positionLines(S.name);
+  S.positionsShown = JSON.stringify(positions);
   pullNow.setFoot(
     footSections({
+      positions,
       bc: s.board_check,
       hisPool: s.his_in_pool,
       outPool: s.out_pool,

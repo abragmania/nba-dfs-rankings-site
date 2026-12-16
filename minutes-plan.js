@@ -68,9 +68,10 @@ export function tierOf(m, inFive, rows) {
 /**
  * The predictor run for the team with rule 3 as its Out split: { byId: Map id -> minutes, why: Map id -> words, known: Set ids it has games for, split: [{ out (name), col: Map id -> minutes,
  * wide: Map id -> minutes, pos, total }], unplaced: [names of Out men with no column] } or { missing }. pred: predictor-inputs.js's team input; playing: [{ id, key }]; five: ids; places: Map chart
- * key -> { pos, idx } (depth-cols.js healthyPlaces), null with no chart; outKeyOf(predictor key) -> the Out man's chart key or null; marks: { id: role }. Pure.
+ * key -> { pos, idx } (depth-cols.js healthyPlaces), null with no chart; outKeyOf(predictor key) -> the Out man's chart key or null; seats: Map id -> where he stands in tonight's five (console-tier.js
+ * seatsOf), null with no chart; marks: { id: role }. Pure.
  */
-export function runPredictor(pred, { playing, five, places, outKeyOf, marks = {}, nameOf }) {
+export function runPredictor(pred, { playing, five, places, outKeyOf, seats = null, marks = {}, nameOf }) {
   if (!pred || pred.missing) return { missing: pred?.missing ?? "no predictor input was made" };
   const profile = profileFromJson(pred.profile),
     on = new Set(playing.map((x) => x.id));
@@ -137,8 +138,8 @@ export function runPredictor(pred, { playing, five, places, outKeyOf, marks = {}
     close: closeRead,
     starter: starterRead,
     ramp: rampRead,
-    // every position each man plays and the men Adam placed himself, for the five's spots (predictor-few.js spotsOf; Adam 10:19 AM 12-15); an input made before 12-15 carries none
-    place: placeOf(pred.place),
+    // the five's spots (predictor-few.js spotsOf; Adam 10:19 AM 12-15): the Console's own seats; with no chart, every position each man plays and the men Adam placed himself
+    place: seats ? { seats: new Map(pred.men.filter((m) => seats.has(m.key)).map((m) => [m.id, seats.get(m.key)])) } : placeOf(pred.place),
     listed: new Set(pred.listed_tonight ?? []), // on tonight's injury report; an input made before 12-15 carries none
     order: pred.order ?? null, // the depth chart's order, for the next men into a short rotation; an input made before 12-15 carries none (by rank then)
   });
@@ -362,7 +363,7 @@ function startOf(m, tier, P) {
 /**
  * The plan: { byId: Map id -> entry, notes, total (null when a man has no figure), pot: { gap, given }, blend (the foot's summary: { members, lacking, predictor_missing }), order }. men: the
  * Console's plan men ([{ id, key, name, tg, mr, ov, chart_usual, lid, tier_force }]); rowsOf(id) -> [{ min, started, date }]; five: Set ids; pred: the predictor's team input; places, outKeyOf:
- * runPredictor's; marks: { id: role }. Each entry: { tier, auto, computed (his figure before rule 4), ceiling, computed_ceiling, raised_ceiling, why, label, flag, restriction, used, skipped, minutes_gate, models,
+ * runPredictor's; seats: its too; marks: { id: role }. Each entry: { tier, auto, computed (his figure before rule 4), ceiling, computed_ceiling, raised_ceiling, why, label, flag, restriction, used, skipped, minutes_gate, models,
  * source }. Pure.
  */
 export function minutesPlan({
@@ -372,6 +373,7 @@ export function minutesPlan({
   pred,
   places = null,
   outKeyOf = () => null,
+  seats = null,
   marks = {},
   nameOf: nameOf0 = null,
 }) {
@@ -382,6 +384,7 @@ export function minutesPlan({
     five,
     places,
     outKeyOf,
+    seats,
     marks,
     nameOf,
   });

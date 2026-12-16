@@ -146,9 +146,22 @@ export const ownNotes = (own) =>
     .filter(([line]) => line)
     .map(([line, warn]) => ({ tab: "Player list", warn: warn ? [line] : [], rest: warn ? [] : [line] }));
 
-/** All the sections the page owns, in order, the nulls dropped (Sources is added by pull-now.js from the status it holds). own: the slate's own_model. */
-export function footSections({ bc, hisPool, outPool = null, box, missed, hasBox, carried, tabs, site, own = null, players = null, slate = null }) {
+/** Positions: the starters the app is unsure where to put, one line a team (console-card.js positionLines), each a problem for the Problems block (Adam 1:45 PM 12-15). Null with none. */
+export const positionsSection = (lines) =>
+  lines?.length
+    ? section(
+        "positions",
+        "Positions",
+        true,
+        `${plural(lines.length, "team")} to settle`,
+        lines.map((v) => ({ v, bad: true, kind: "problem" })),
+      )
+    : null;
+
+/** All the sections the page owns, in order, the nulls dropped (Sources is added by pull-now.js from the status it holds). own: the slate's own_model; positions: console-card.js positionLines. */
+export function footSections({ bc, hisPool, outPool = null, box, missed, hasBox, carried, tabs, site, own = null, players = null, slate = null, positions = [] }) {
   return [
+    positionsSection(positions),
     boardChecksSection(bc, hisPool, { site, outPool, players, slate }),
     boxSection(box, missed, hasBox),
     siteSection(bc, site),

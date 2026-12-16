@@ -5,16 +5,25 @@ import { calc } from "./console-model.js";
 import { chartModel } from "./console-chart.js";
 import { depthMove, setRole } from "./console-moves.js";
 import { moveAt, stepMove, posMove, POSITIONS } from "./depth-cols.js";
+import { pageChart, chartView } from "./console-tier.js";
+import { anchorTop } from "./five-fit.js";
 
-/** The team's chart now, and a man's key and name in it: { cm, keyOf(id), nameOf(id) } or null. */
-function chartNow(c, team) {
+/** The team's chart now, a man's key and name in it, and standing(move), which makes a move to the top of a column stand at the top (five-fit.js anchorTop): { cm, keyOf(id), nameOf(id), standing } or null. */
+export function chartNow(c, team) {
   const T = c.model?.TEAMS[team],
     S = c.model?.ST[team];
   if (!T || !S) return null;
-  const cm = chartModel(T, S, calc(T, S, S.outs).rows);
-  return cm
-    ? { cm, keyOf: (id) => T.tier.men[id]?.key ?? null, nameOf: (id) => T.byId[id]?.name ?? T.tier.men[id]?.name ?? id }
-    : null;
+  const rows = calc(T, S, S.outs).rows,
+    cm = chartModel(T, S, rows);
+  if (!cm) return null;
+  const on = { tier: T.tier, depth_moves: S.depth_moves, men: T.men },
+    ids = rows.filter((r) => !r.out && r.role !== "oor" && T.tier.men[r.id]).map((r) => r.id);
+  return {
+    cm,
+    standing: (mv) => anchorTop(mv, chartView(on, pageChart(on, ids, null, { standing: true }), ids).view), // his new move joins every move he has saved, so it is anchored on all of them
+    keyOf: (id) => T.tier.men[id]?.key ?? null,
+    nameOf: (id) => T.byId[id]?.name ?? T.tier.men[id]?.name ?? id,
+  };
 }
 const SHOW_INJ_KEY = "nbaboard.console.showinjured"; // the chart's "Show injured" switch, kept in this browser (Adam 3:35 PM 11-18); off by default; display only
 /** Whether the switch is on: the page's live state, read once from this browser. */
@@ -61,7 +70,7 @@ export function chartClick(c, e) {
     if (!ch || c.readOnly) return true;
     const key = ch.keyOf(id),
       mv = stepMove(ch.cm.view, key, Number(btn.dataset.dstep), at());
-    if (mv) depthMove(c, team, mv, `${ch.nameOf(id)} ${btn.dataset.dstep === "-1" ? "up" : "down"} at ${mv.pos}`);
+    if (mv) depthMove(c, team, ch.standing(mv), `${ch.nameOf(id)} ${btn.dataset.dstep === "-1" ? "up" : "down"} at ${mv.pos}`);
     return true;
   }
   if (chip && !btn) {
@@ -83,7 +92,7 @@ export function chartChange(c, e) {
     mv =
       posMove(ch.cm.view, key, sel.value, at()) ??
       (ch.cm.posOf(id) ? null : moveAt(ch.cm.view, key, sel.value, ch.cm.view[sel.value].length, at()));
-  if (mv) depthMove(c, team, mv, `${ch.nameOf(id)} to ${sel.value}`);
+  if (mv) depthMove(c, team, ch.standing(mv), `${ch.nameOf(id)} to ${sel.value}`);
   return true;
 }
 
@@ -131,9 +140,9 @@ export function wireChartDrag(c, el) {
     const pos = col.dataset.dcol,
       key = ch.keyOf(drag.id),
       { index } = dropIndex(col, e.clientY, drag.id),
-      mv = moveAt(ch.cm.view, key, pos, index, at());
+      mv = ch.standing(moveAt(ch.cm.view, key, pos, index, at()));
     const from = ch.cm.posOf(drag.id);
-    if (from === pos && ch.cm.view[pos].indexOf(key) === index) return; // dropped where he stood
+    if (from === pos && ch.cm.view[pos].indexOf(key) === index && !ch.cm.unsure.some((u) => u.key === key)) return; // dropped where he stood: nothing, but for a man the Problems line names, whom it settles there
     c.G.chartSel = drag.id;
     depthMove(
       c,

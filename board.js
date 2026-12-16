@@ -385,6 +385,7 @@ export const boardMarks = createBoardMarks({
   onChange: () => {
     if (!S.slate) return;
     card.badge();
+    if (JSON.stringify(scenarioConsole.positionLines(S.name)) !== S.positionsShown) renderSources(); /* a drag, the news or a pull settled a starter's position, or unsettled one (Adam 1:45 PM 12-15) */
     if (formHasFocus()) {
       S.rowsLater = true;
       return;
