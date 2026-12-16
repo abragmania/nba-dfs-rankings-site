@@ -62,19 +62,33 @@ export function pickShare(read, pool) {
 export function combOwn(players, solo, abWhy = null) {
   const byId = new Map(), noAb = [], noTg = [];
   let comb = 0;
+  // Adam 1:33 PM 12-16 (question O-8): when TwoGun's board is not up at all (not one man playing has a TwoGun ownership figure) Comb% is our AB% alone, marked as such; with figures for
+  // even one man the average rule above stands unchanged. TwoGun's ownership alone is never used.
+  const playing = (players ?? []).filter((p) => !soloOut(p));
+  const basis = playing.length > 0 && playing.every((p) => !isNum(tgOwnOf(p))) ? "ab" : "avg";
   for (const p of players ?? []) {
     const id = String(p.dk_id), ab = solo?.byId?.get(id)?.own, tg = tgOwnOf(p);
     // the lead 12-05: a man not playing on our engine or his own mark is 0, never TwoGun's half (AB% is 0 for him too: solo-live.js soloOut)
     if (soloOut(p)) { byId.set(id, { own: 0, note: "Out tonight on our own reads: 0%" }); continue; }
-    const miss = [isNum(ab) ? null : `no AB% for him (${solo?.byId?.get(id)?.note ?? abWhy ?? "AB% is blank tonight"})`, isNum(tg) ? null : "no TG% for him (TwoGun gave no ownership)"].filter(Boolean);
+    const abMiss = isNum(ab) ? null : `no AB% for him (${solo?.byId?.get(id)?.note ?? abWhy ?? "AB% is blank tonight"})`;
     if (!isNum(ab)) noAb.push(p.name);
+    if (basis === "ab") {
+      if (abMiss) { byId.set(id, { own: null, note: `Comb% is blank: ${abMiss}` }); continue; }
+      byId.set(id, { own: r2(ab), note: `our AB% ${f1(ab)} alone, because TwoGun's ownership is not in yet` });
+      comb++;
+      continue;
+    }
+    const miss = [abMiss, isNum(tg) ? null : "no TG% for him (TwoGun gave no ownership)"].filter(Boolean);
     if (!isNum(tg)) noTg.push(p.name);
     if (miss.length) { byId.set(id, { own: null, note: `Comb% is blank: ${miss.join(" and ")}` }); continue; }
     byId.set(id, { own: r2((ab + tg) / 2), note: `the average of AB% ${f1(ab)} and TG% ${f1(tg)}` });
     comb++;
   }
-  return { state: "ok", byId, men: (players ?? []).length, comb, no_ab: noAb, no_tg: noTg, ab_why: abWhy };
+  return { state: "ok", basis, byId, men: (players ?? []).length, comb, no_ab: noAb, no_tg: noTg, ab_why: abWhy };
 }
+
+/** The words that say Comb% is our AB% alone tonight: the column head's hover and the foot line carry them. */
+export const AB_ALONE_WORDS = "TwoGun's ownership is not in yet, so Comb% is our AB% alone";
 
 /**
  * The app's refit in words after a reason, "" with none: refit.js refitOwnership's { running, reason } or { failed, reason }; reason "inputs" when the saved fit was made for other inputs
@@ -99,7 +113,8 @@ export function combFoot(result, refit = null) {
     if (result.no_tg.length) parts.push(`${men(result.no_tg.length)} with no TG%, so no Comb% (${listed(result.no_tg)})`);
   }
   const after = refitWords(refit), said = after && parts.some((t) => t.includes(after.slice(2))); // AB%'s reason may already carry the refit's words
-  return { line: `Comb%: the plain average of AB% and TG% per man${parts.map((t) => `; ${t}`).join("")}${said ? "" : after}`, warn: parts.length > 0 || Boolean(refit?.failed) };
+  const what = result.basis === "ab" ? AB_ALONE_WORDS : "the plain average of AB% and TG% per man";
+  return { line: `Comb%: ${what}${parts.map((t) => `; ${t}`).join("")}${said ? "" : after}`, warn: parts.length > 0 || Boolean(refit?.failed) };
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

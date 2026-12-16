@@ -6,7 +6,7 @@
 // (the app only, server/ownership/refit.js) starts a fit in the background when a contest-results file has landed that the fit has not seen or the saved fit was made for other
 // inputs, and works out AB%'s optimal-lineup share in the background when the saved one is not for this board's figures (the lead 12-02: never block a board build on it).
 import { readFit, readShare, shareRetryDue } from "./fit-file.js";
-import { combOwn, combFoot, refitWords, pickShare, asMainOwn, NEEDS_PAST } from "./live.js";
+import { combOwn, combFoot, refitWords, pickShare, asMainOwn, NEEDS_PAST, AB_ALONE_WORDS } from "./live.js";
 import { readPast, checkPast } from "./past.js";
 import { applySolo, soloFoot, soloPool } from "./solo-live.js";
 import { SOLO_FEATURES } from "./model-core.js";
@@ -62,7 +62,8 @@ function ownershipOf(players, games, slate, refit) {
 /** Each man with our_own and our_own_note (Comb%), solo_own and solo_own_note (AB%), and Comb% as his ownership (live.js asMainOwn). */
 const laidOn = (players, comb, solo, soloBlank) => players.map((p) => {
   const o = comb.byId.get(String(p.dk_id)), s = solo?.byId?.get(String(p.dk_id));
-  return asMainOwn({ ...p, our_own: o?.own ?? null, our_own_note: o?.note ?? "no Comb% for him", solo_own: s?.own ?? null, solo_own_note: s?.note ?? soloBlank }, o?.own);
+  // comb_basis ("ab": our AB% alone because TwoGun's ownership is not in yet; "avg": the plain average) rides on each row so a record made from the rows can tell the nights apart; never drawn per row
+  return asMainOwn({ ...p, comb_basis: comb.basis, our_own: o?.own ?? null, our_own_note: o?.note ?? "no Comb% for him", solo_own: s?.own ?? null, solo_own_note: s?.note ?? soloBlank }, o?.own);
 });
 const soloBlankOf = (solo, sf) => (solo?.state === "ok" ? "no AB% for him" : `AB% is blank: ${sf.line.replace(/^AB%: (blank(?: tonight)?: )?/, "")}`);
 
@@ -74,7 +75,7 @@ export function withMainOwnership(players, games, slate) {
   if (!Array.isArray(players)) return players;
   const { solo, sf, comb } = ownershipOf(players, games, slate, null), foot = combFoot(comb);
   const out = laidOn(players, comb, solo, soloBlankOf(solo, sf));
-  Object.defineProperty(out, "ownModel", { value: { state: comb.comb ? "ok" : "blank", share_state: solo.share_state ?? null, share_used: solo.share_used ?? null, line: foot.line, comb: comb.comb, men: comb.men }, enumerable: false });
+  Object.defineProperty(out, "ownModel", { value: { state: comb.comb ? "ok" : "blank", comb_basis: comb.basis, share_state: solo.share_state ?? null, share_used: solo.share_used ?? null, line: foot.line, comb: comb.comb, men: comb.men }, enumerable: false });
   return out;
 }
 
@@ -85,8 +86,9 @@ export function withMainOwnership(players, games, slate) {
 export function ownBuildNote(own) {
   if (!own) return null;
   if (own.state !== "ok") return `These lineups were built with no Comb% (only your typed numbers count as ownership): ${own.line.replace(/^Comb%: [^;]*;? ?/, "") || "it was blank for this build"}.`;
-  if (own.share_state && own.share_state !== "fresh") return `These lineups were built on Comb% with AB% ${own.share_used ? "on the optimal-lineup share from this board's earlier figures" : "without the optimal-lineup share"} (${{ failed: "its run failed for these figures", problem: "its saved file could not be read", stale: "it was not yet worked out for these figures" }[own.share_state] ?? "it was not yet worked out for these figures"}).`;
-  return null;
+  const aloneNote = own.comb_basis === "ab" ? "These lineups were built on our own ownership only: Comb% was our AB% alone, because TwoGun's ownership was not in yet." : null;
+  if (own.share_state && own.share_state !== "fresh") return `${aloneNote ? `${aloneNote} ` : ""}These lineups were built on Comb% with AB% ${own.share_used ? "on the optimal-lineup share from this board's earlier figures" : "without the optimal-lineup share"} (${{ failed: "its run failed for these figures", problem: "its saved file could not be read", stale: "it was not yet worked out for these figures" }[own.share_state] ?? "it was not yet worked out for these figures"}).`;
+  return aloneNote;
 }
 
 /** slateData with Comb% and AB% on each player, Comb% as each one's ownership, and own_model on the slate. refit(fit, { share, stale }) -> { running } | { failed } | null, or null (the tests and the site). */
@@ -94,5 +96,5 @@ export function withOurOwnership(slateData, { refit = null } = {}) {
   if (!Array.isArray(slateData?.players)) return slateData;
   const { state, solo, sf, comb } = ownershipOf(slateData.players, slateData.games, slateData.slate, refit), foot = combFoot(comb, state);
   const players = laidOn(slateData.players, comb, solo, soloBlankOf(solo, sf));
-  return { ...slateData, players, own_model: { line: foot.line, warn: foot.warn, state: comb.comb ? "ok" : "blank", solo_line: sf.line, solo_warn: sf.warn, solo_state: solo.state } };
+  return { ...slateData, players, own_model: { line: foot.line, warn: foot.warn, state: comb.comb ? "ok" : "blank", comb_basis: comb.basis, ...(comb.basis === "ab" ? { comb_words: AB_ALONE_WORDS } : {}), solo_line: sf.line, solo_warn: sf.warn, solo_state: solo.state } };
 }

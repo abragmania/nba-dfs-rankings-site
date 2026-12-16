@@ -89,7 +89,7 @@ export function visible() {
   return rows.sort((a, b) => comparePlayers(a, b, S.sort, minSourceOf(S.slate)));
 }
 export function renderHead() {
-  $("thead").innerHTML = headHtml(shownCols(), S.sort, headTitle);
+  $("thead").innerHTML = headHtml(shownCols(), S.sort, headTitle, S.slate?.own_model?.comb_basis === "ab");
 }
 /** A season-figure column's tooltip (board-views.js). */
 const headTitle = (c) => viewHeadTitle(S.slate, S.players, c);

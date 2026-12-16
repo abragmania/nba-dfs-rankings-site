@@ -196,7 +196,7 @@ export function answerBuild(res, slate, out, lateOut, noOut = null, rerun = null
   const answered = !lateOut ? result : { ...result, late_swap: lateOut };
   // the note only when the search read ownership (a GPP build with a total-ownership cap or ownership rules); a build that never read it is not changed by which ownership it was
   const ownNote = answered.lineups?.length && readsOwnership(rerun?.mode, rerun?.settings) ? ownBuildNote(own) : null;
-  const owned = own ? { ...answered, own_model: { state: own.state, share_state: own.share_state }, ...(ownNote ? { note: [answered.note, ownNote].filter(Boolean).join(" ") } : {}) } : answered;
+  const owned = own ? { ...answered, own_model: { state: own.state, comb_basis: own.comb_basis, share_state: own.share_state }, ...(ownNote ? { note: [answered.note, ownNote].filter(Boolean).join(" ") } : {}) } : answered;
   const body = { ...owned, ...(rerun ? { rerun } : {}), ...(used ? { used } : {}) };
   if (res.headersSent) return res.end(JSON.stringify(body)); // a long build's 200 has started (build-run.js)
   return send(res, 200, body);

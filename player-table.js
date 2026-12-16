@@ -341,7 +341,7 @@ export const SORT_KEYS = ["name", ...Object.keys(FIG_COLS)];
 const CTL_HEAD = { star: "Star", lock: "Lock", no: "NO: builds in this mode leave him out", exclude: "Exclude" };
 
 /** The header row. sort: { key, dir }; headTitle(col) is a season-figure column's tooltip. */
-export function headHtml(keys, sort, headTitle) {
+export function headHtml(keys, sort, headTitle, combAbAlone = false) {
   // The arrow is drawn by board.css (th.s::after) in room every sortable header keeps, so a sort moves no column; .up flips it.
   const on = (k) => (sort.key === k ? (sort.dir < 0 ? " s" : " s up") : "");
   const cell = (k) => {
@@ -349,7 +349,7 @@ export function headHtml(keys, sort, headTitle) {
     if (k in CTL_HEAD) return `<th class="ctl" title="${CTL_HEAD[k]}"></th>`;
     if (k === "thumbs") return `<th class="bmp" title="Thumbs: raise or lower his projection"></th>`;
     const c = FIG_COLS[k];
-    return `<th class="${c.cls}${on(k)}" data-sort="${k}"${c.head ? ` title="${esc(headTitle(c))}"` : ""}>${c.label}</th>`;
+    return `<th class="${c.cls}${on(k)}" data-sort="${k}"${c.head ? ` title="${esc(headTitle(c))}"` : ""}>${k === "proj_own" && combAbAlone ? `${c.label}*` : c.label}</th>`;
   };
   return `${bandRowHtml(keys)}<tr>${keys.map((k, i) => addClass(cell(k), famClass(keys, i))).join("")}</tr>`;
 }

@@ -93,6 +93,9 @@ export function headTitle(slate, players, c) {
     m?.as_of
       ? `as of ${new Date(m.as_of).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" })}, ${isoToEastern(m.as_of) ?? m.as_of}`
       : `not loaded${m?.error ? ` (${m.error})` : ""}`;
+  // Comb% is our AB% alone while TwoGun's ownership is not in (server/ownership/live.js): the head's hover says so first
+  // (the words come with the slate's own_model, so this browser file imports nothing from the server's ownership code)
+  if (c.key === "proj_own" && slate?.own_model?.comb_basis === "ab") return `${slate.own_model.comb_words ?? "Comb% is our AB% alone"}. ${c.head}`;
   if (c.key === "min_usual")
     return slate?.min_usual_pull
       ? `${c.head}, from the board row of the ${slate.min_usual_pull} pull (TwoGun NBA board)`
