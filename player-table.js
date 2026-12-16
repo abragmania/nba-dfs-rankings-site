@@ -487,7 +487,7 @@ export function rowHtml(p, keys, x) {
       case "star":
         return `<td class="ctl"><button class="fav${p.starred ? " on" : ""}" data-star="${id}" title="${p.starred ? "Unstar" : "Star"}">${p.starred ? "★" : "☆"}</button></td>`;
       case "name":
-        return `<td class="pl"><div class="who">${logo(p.team)}<div class="nm"><div class="l1"><button class="name" data-dk-id="${id}">${esc(p.name)}</button>${noTagHtml(no, Boolean(L))}${starterChipHtml(x.mark?.chip)}${restDot(p)}${statusBadge(p, x.mark?.inj)}</div><div class="l2">${esc(p.team)} ${p.oppText ? esc(p.oppText) : dash("no opponent in this slate file")} · ${p.tip ? esc(x.when(p.tip)) : dash("no tip time in this slate file")}</div></div>${tools}</div></td>`;
+        return `<td class="pl"><div class="who">${logo(p.team)}<div class="nm"><div class="l1"><button class="name" data-dk-id="${id}">${esc(p.name)}</button>${noTagHtml(no, Boolean(L))}${starterChipHtml(x.mark?.chip)}${restDot(p)}${statusBadge(p, x.mark?.inj, x.mark?.settled)}</div><div class="l2">${esc(p.team)} ${p.oppText ? esc(p.oppText) : dash("no opponent in this slate file")} · ${p.tip ? esc(x.when(p.tip)) : dash("no tip time in this slate file")}</div></div>${tools}</div></td>`;
       case "thumbs":
         return `<td class="bmp">${bumpControlHtml(p)}</td>`;
       // Late Optimize: the lock locks him at the position tab's slot (rowPin, Adam 9:34 PM 12-08); a Build lock is still set from the player card.

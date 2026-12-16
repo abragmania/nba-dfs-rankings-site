@@ -15,6 +15,7 @@ import { manAsLeft } from "../../console-marks.js";
 import { newsFlips, newsFlipTimes } from "../../role-marks.js";
 import { readScenarios, heldTeams } from "./scenarios.js";
 import { badEditsFile } from "./edits-shape.js";
+import { fromSalaryFile } from "./salary-file.js";
 import { readOverrides, hisNumbers, valueFrom } from "./overrides.js";
 
 const rowCache = new Map(); // file -> { mtime, men } (the board row is large; a slate read repeats)
@@ -86,6 +87,7 @@ export function statusFree(data) {
 
 /** Every man of the board row the slate was built from, as identities: Map id -> identityOf; or { why } when the row is not there (no built_from, no raw folder, no board_row.json, or one that cannot be read). */
 function rowIdentities(data) {
+  if (fromSalaryFile(data)) return { why: "he is not in your DraftKings salary file, which this slate is built from" }; // no board row was ever due: never "not arrived yet"
   const from = typeof data?.built_from === "string" ? data.built_from : null;
   if (!from || !/^slates\/[^/]+\/raw\/[^/]+$/.test(from)) return { why: "the slate was not built from a TwoGun board row, so no DraftKings data is saved for the men its board does not show" };
   const file = path.join(dataDir(), from, "board_row.json");
@@ -147,7 +149,7 @@ export function joinRowMen(data, { offList = [] } = {}) {
   if (!data || !Array.isArray(data.players) || data.out_pool) return data;
   const men = poolIdentities(data);
   if (men.why) {
-    const say = typeof data.built_from === "string" || !/^none/i.test(String(data.sources?.minutes ?? "none")); // only a DraftKings CSV night (no board row and its minutes source none) has nobody to add and says nothing; a board night always says why (review 11-19)
+    const say = !fromSalaryFile(data) && (typeof data.built_from === "string" || !/^none/i.test(String(data.sources?.minutes ?? "none"))); // only a DraftKings CSV night (no board row and its minutes source none) has nobody to add and says nothing; a board night always says why (review 11-19)
     // offList: the men the slate's out list names (outNames: name and team only), so the men left out are counted and named in the dropdown's Board checks (review 12-01, item 1; G62)
     return { ...data, out_pool: { joined: [], unbuildable: say ? offList.map((m) => ({ name: m.name, team: m.team, why: men.why })) : [], ...(say ? { why: men.why } : {}) } };
   }

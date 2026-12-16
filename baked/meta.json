@@ -1,6 +1,6 @@
 {
-  "publishedAt": "2026-12-16T19:11:36.946Z",
-  "sourceCommit": "713f6fdc1093041dc0d15421e4ffa460f451b5e2",
+  "publishedAt": "2026-12-16T19:20:50.158Z",
+  "sourceCommit": "d0e6e9af5ecf04b3ac9084d13e13e256f21f8b5b",
   "latest": {
     "slate": "2026-12-16-main",
     "players": 423,
@@ -11,18 +11,12 @@
   ],
   "skipped": [],
   "console_missing": [],
-  "files_missing": [
-    {
-      "slate": "2026-12-16-main",
-      "file": "row-men.json",
-      "why": "the board row's men could not be read (ENOENT)"
-    }
-  ],
+  "files_missing": [],
   "cards": {
-    "log": 2,
-    "usage": 1,
-    "kept": 798,
-    "none": 45
+    "log": 65,
+    "usage": 61,
+    "kept": 677,
+    "none": 43
   },
   "pull_facts": {
     "slate": "2026-12-16-main",

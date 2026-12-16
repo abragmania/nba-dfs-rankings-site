@@ -86,7 +86,7 @@ function minutesRows(p, num, off) {
     }),
     row({
       label: "Usual (healthy)",
-      note: "his healthy-minutes figure; tonight's move from it is shown on the Tonight row",
+      note: `${p.min_usual_basis ?? "his healthy-minutes figure"}; tonight's move from it is shown on the Tonight row`, // min_usual_basis: our box scores', on a night TwoGun's board is not up (slate/own-usual.js)
       ours: num(p.min_usual, wholeText, off ?? p.min_usual_note ?? "no usual minutes for him in this slate"),
     }),
   ];

@@ -423,13 +423,15 @@ export function createBoardMarks({
       const v = view?.[String(id)],
         inj = ruling(id),
         nc = statusCards.get(String(id));
-      if (!v && !inj && !nc) return null;
+      const settled = api2.settled(id);
+      if (!v && !inj && !nc && !settled) return null;
       // news: his newest status card whole (label, body, at), for the player panel's News box, shown in full.
       return {
         chip: v ? roleChip(v, latest, id, pullAt(), matesOf(v.team)) : null,
         m: v?.marks?.m ?? null,
         d: v?.marks?.d ?? null,
         inj,
+        settled,
         news: nc ? { label: nc.label ?? null, body: nc.body ?? null, at: nc.at ?? null } : null,
       };
     },

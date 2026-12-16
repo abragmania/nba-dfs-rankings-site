@@ -9,6 +9,7 @@
 //  3. stored_override: a number a send wrote (listed in auto.proj / auto.min) must equal what the engine computes now; Adam's own number passes. A man Out has his stored minutes set aside, said.
 //  4. hidden_by_lower_source / conflict: board-check-sources.js.
 //  5. team_240: each team's playing minutes, as shown, add to TEAM_MINUTES within TEAM_TOL. A team off only by his own marks (the Console's "Without your marks" total is within TEAM_TOL) is exempt, named with what they add (Adam 10:16 AM 12-04); marksOf supplies it (board-check-marks.js).
+//  6. opponent_factors: on a slate with games, every team's DK/min carries tonight's opponent (checkOpponent); the teams that do not are one failure naming them.
 //  The role checks of 12-02 (bench_above_starter, start_cap, role_floor) went with the tier engine and rule R15 (retired 12-04, the minutes rebuild: the predictor plus RULES.md R20-R24 set no role
 //  floor or bench order), so nothing of the plan is judged against them.
 import { isNum, round2 } from "../../figures.js";
@@ -19,7 +20,7 @@ import { checkHiddenByLowerSource } from "./board-check-sources.js";
 export { PROJ_TOL, MIN_TOL }; // one copy, in overrides.js (the board's own stale test uses them too)
 export const TEAM_MINUTES = 240; // regulation; overtime is never counted (the engine's box minutes are overtime-scaled to 240)
 export const TEAM_TOL = 5; // the engine lands within 0.02 of 240 unless nobody can take the pot; 5 minutes (about 2%) leaves room for a typed whole-minute number and still catches a missing starter (about 20)
-export const CHECKS = ["projection_math", "minutes_ceiling", "stored_override", "hidden_by_lower_source", "team_240"];
+export const CHECKS = ["projection_math", "minutes_ceiling", "stored_override", "hidden_by_lower_source", "team_240", "opponent_factors"];
 
 const has = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
 const f1 = (v) => (Math.round(v * 10) / 10).toFixed(1);
@@ -134,6 +135,30 @@ function checkTeams(players, slate, c) {
   }
 }
 
+/**
+ * Check 6, on a slate with games: every team's DK/min carries tonight's opponent. A team none of whose men has an opponent factor other than 1, or whose pace says tonight's game is not known, is a
+ * failure; one line names every such team, since a lost game list takes them all at once. On 12-16 the engine lost every game of a slate built from Adam's salary file and nothing said so. A team whose
+ * men have rates but no factors on file (a view saved before they were kept) is counted as not checked, and so is a season's opening night, with no box score before it to give any factor.
+ */
+function checkOpponent(players, games, c) {
+  if (!Array.isArray(games) || !games.length) return;
+  const teams = new Map();
+  for (const p of players) {
+    if (!isNum(p.ours?.rate)) continue;
+    const t = teams.get(p.team) ?? { judged: 0, applied: false, unknown: false }, f = Object.values(p.our_rate?.opp_factors ?? {}).filter(isNum), pace = p.our_rate?.effects?.pace?.why ?? "";
+    if (/no box score before tonight/.test(pace)) return c.un.add("opponent_factors", "not checked, no games yet: the season has no box score before tonight to give an opponent factor", null, players.length); // our-rate-pace.js paceFactor's words
+    if (f.length) t.judged++;
+    if (f.some((v) => v !== 1)) t.applied = true;
+    if (/game is not known/.test(pace)) t.unknown = true;
+    teams.set(p.team, t);
+  }
+  const off = [...teams].filter(([, t]) => t.judged && (!t.applied || t.unknown)).map(([team]) => team).sort();
+  for (const [team, t] of teams) if (!t.judged) c.un.add("opponent_factors", "no opponent factor is on file for a team's men (a view saved before they were kept)", team);
+  if (!off.length) return;
+  const why = off.some((t) => teams.get(t).unknown) ? "tonight's game is not known to the minutes engine" : "every opponent factor is 1";
+  c.bad.push({ check: "opponent_factors", dk_id: null, name: null, team: off.join(", "), shown: 1, expected: null, why: `${off.length} of ${teams.size} teams have no opponent in their men's DK/min (${why}): ${off.join(", ")}` });
+}
+
 const HELD_WHY = "a held team's send number comes from the console's scenario maths and is kept current by the server's resend, not compared with the engine";
 
 /** Check 3b: held teams' send numbers are only as current as the last resend. Names, by team, what was not refreshed and why (G62); `resend`: { record, problem, held, currentPull } from board-check-route.js. */
@@ -195,6 +220,7 @@ export function checkBoard({ slate, overrides = null, overridesProblem = null, l
   } else {
     checkProjection(players, c);
     checkCeiling(players, c);
+    checkOpponent(players, slate.games, c);
   }
   checkStored(players, c);
   if (resend) checkResend(players, c, resend);

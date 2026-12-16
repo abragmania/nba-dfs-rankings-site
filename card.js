@@ -164,10 +164,10 @@ export function figureSource(slate) {
 }
 
 /** Swaps only the header's status badge inside its stable wrapper (a mark moved while the card is open); nothing else in the card is redrawn, so a role box being typed in stays. Returns whether a wrapper was found. */
-export function setBadge(root, p, inj) {
+export function setBadge(root, p, inj, settled = false) {
   const slot = root.querySelector("[data-cbadge]");
   if (!slot) return false;
-  slot.innerHTML = statusBadge(p, inj);
+  slot.innerHTML = statusBadge(p, inj, settled);
   return true;
 }
 
@@ -187,6 +187,7 @@ export function cardHtml(
     ui = { tab: "career", by: null },
     roleSlot = false,
     inj = null,
+    settled = false,
     news = null,
     newsState = null,
     limits = {},
@@ -266,7 +267,7 @@ export function cardHtml(
   };
   // One column (Adam 4:02 PM 12-10): the header and the control strip (role buttons, minutes boxes, everything gathered about his minutes and status) stay above the body and never collapse; then the three
   // collapsible sections, news, the last 10, the game log, and the seasons table beside the efficiency charts at the bottom.
-  const strip = `<div class="cstrip">${roleSlot ? `<div class="crole" data-crole></div>` : ""}<div class="cinfo">${stripInfoHtml(p, { dash, log, chip, inj })}</div></div>`;
+  const strip = `<div class="cstrip">${roleSlot ? `<div class="crole" data-crole></div>` : ""}<div class="cinfo">${stripInfoHtml(p, { dash, log, chip, inj, settled })}</div></div>`;
   const u = usageHtml(p, usage, ui, { dash }),
     cut = Math.max(0, u.indexOf('<div class="ue">')); // the seasons table is the part before the chart's own box
   return (
@@ -377,6 +378,7 @@ export function initCard({
             ui: usage.ui,
             roleSlot: Boolean(roles),
             inj: m?.inj ?? null,
+            settled: m?.settled ?? false,
             news: m?.news ?? null,
             chip: m?.chip ?? null,
             open: readSecOpen(localStorage),
@@ -501,7 +503,7 @@ export function initCard({
       const p = state.player && current(state.player);
       if (!p) return;
       const m = marks(p.dk_id);
-      setBadge(el, p, m?.inj ?? null);
+      setBadge(el, p, m?.inj ?? null, m?.settled);
       const box = el.querySelector("[data-cnews]");
       if (box) box.outerHTML = newsHtml(p, m?.news ?? null, dash, newsState());
     },

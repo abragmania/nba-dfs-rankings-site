@@ -74,6 +74,9 @@ export function freshnessOf(s) {
     title: [extra, detail, base.title].filter(Boolean).join(". "),
     cls: `f${level}`,
   });
+  // TwoGun has no board yet and the night's slate stands on his salary file: said in plain words, not red (the rest of the pull read its news)
+  if (last.result === "no_board" && st.slateFromSalary && !last.why)
+    return mk("green", `TwoGun's board is not up yet; tonight's slate is from your salary file; news read at ${when}`, "No TwoGun board row for today yet");
   const noteWhy = last.why && !/^not put back in/i.test(last.why) ? last.why : null; // men held back is information, not a failure
   // A failed or unknown press's red ends only at a later pull that went well, clearly after the press (PRESS_SKEW_MS: the browser's clock against the app's or GitHub's);
   // a site publish after it ends only the "saved, site not updated" kind. The press's words stay in the panel's last press.

@@ -23,7 +23,7 @@ export function recentMinutes(log) {
 }
 
 /** The strip's information chips as html. ctx: { dash(title), log (the card's log state), chip (the START/BENCH pill's data: role, state, title), inj (the news ruling for his status tag) }. */
-export function stripInfoHtml(p, { dash, log = { state: "idle" }, chip = null, inj = null }) {
+export function stripInfoHtml(p, { dash, log = { state: "idle" }, chip = null, inj = null, settled = false }) {
   const c = (label, v, title = "", cls = "") =>
     `<span class="ci${cls ? ` ${cls}` : ""}"${title ? ` title="${esc(title)}"` : ""}><i>${label}</i> <b>${v}</b></span>`;
   const mine = p.minutes,
@@ -38,7 +38,7 @@ export function stripInfoHtml(p, { dash, log = { state: "idle" }, chip = null, i
   const lastWord = rec.last
     ? `${wholeText(rec.last.min)} ·${rec.last.started === true ? "started" : rec.last.started === false ? "bench" : dash("started or bench is not in this box score")}`
     : dash(rec.why);
-  const badge = statusBadge(p, inj);
+  const badge = statusBadge(p, inj, settled);
   return [
     c("Min", n(mine, "no projected minutes in this pull"), "Our minutes tonight"),
     c("TG", n(tg, "no TwoGun minutes in this pull"), "TwoGun's own minutes for him"),

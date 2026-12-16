@@ -13,7 +13,9 @@ import { SLATE_KEY } from "./slate-times.js";
 
 /** The salary file inside a raw pull folder. Its one copy (tools/raw_pulls.mjs and tools/salary_slate.mjs re-export it). */
 export const SALARY_FILE = "dk_salaries.csv";
-export const SALARY_COLUMNS = ["Position", "Name + ID", "Name", "ID", "Roster Position", "Salary", "Game Info", "TeamAbbrev"];
+/** Whether a built slate came from Adam's salary file (tools/salary_slate.mjs names the file as its salaries' source), so it has no TwoGun board row and no TwoGun figures. Pure. */
+export const fromSalaryFile = (slateData) => String(slateData?.sources?.salary ?? "").startsWith(`${SALARY_FILE} `);
+export const SALARY_COLUMNS =["Position", "Name + ID", "Name", "ID", "Roster Position", "Salary", "Game Info", "TeamAbbrev"];
 /** The largest file taken, in the app and on the site alike: a real DraftKings salary file is about 10 KB. */
 export const MAX_UPLOAD = 1024 * 1024;
 const POSITIONS = ["PG", "SG", "SF", "PF", "C"];
