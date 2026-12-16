@@ -1,6 +1,6 @@
 // The Late Swap panel's export, file read, upload and name-mapping flow, moved out of lsw-main.js.
 import { scopeFor } from "./lsw-all.js";
-import { loadSavedNames } from "./saved-panel.js";
+import { loadSavedNames, namesOf as cardNames } from "./saved-panel.js";
 import { fresh, L, epoch, request, take, load, act, idsOfAlert, render, landing } from "./lsw-main.js";
 
 // ---------- actions ----------
@@ -165,11 +165,12 @@ export async function loadSaved() {
   L.saved = saved;
   L.savedErr = err;
   try {
-    L.svNames = loadSavedNames((fn) => fn(), slate);
+    L.svNames = cardNames(saved,loadSavedNames((fn) => fn(), slate));
   } catch (e) {
     console.warn("Saved lineup names unreadable here:", e.message);
     L.svNames = null;
-  } // the names the Lineups tab shows (Lineup A, B, C or what Adam typed) L.savedLoaded = true;
+  } // the names the Lineups tab shows (Lineup A, B, C or what Adam typed)
+  L.savedLoaded = true;
 }
 
 export const scopeOf = (b, M) => scopeFor(M, b);

@@ -4,7 +4,7 @@ import { etClock } from "./pull-now.js";
 import { ageWords } from "./pull-now-fresh.js";
 import { checkEvery } from "./check-clock.js";
 
-/** The lineup is late once three checks in a row have not come (45 seconds in the last hour before the first tip, else 3 minutes). */
+/** The lineup is late once three checks in a row have not come (45 seconds; a page out of view checks less often, and at once when he looks at it again). */
 export const CHECKS_MISSED = 3;
 // The news limits, each two reads missed and a minute over for the read itself. The app reads every 5 minutes from 2 hours before the first tip to the last tip (server/pullnow/lineup-sync.js) and every 15
 // minutes from 10 AM to 11 PM Eastern (tools/board_day.mjs lightCheckDue). A read that changes nothing reaches the public site at least every half hour (server/slate/news-stamp.js NEWS_PUSH_MS).
@@ -44,7 +44,7 @@ export const OUT_OF_REACH = /failed to fetch|networkerror|load failed|fetch fail
  */
 export function timeWords({ nowMs, span, asOfMs = null, working = false, failed = false, waiting = false, nothingNew = false, newsMs = null, site = false }) {
   const age = asOfMs === null ? null : Math.max(0, nowMs - asOfMs),
-    late = failed || waiting || (age !== null && age > CHECKS_MISSED * checkEvery(nowMs, span)),
+    late = failed || waiting || (age !== null && age > CHECKS_MISSED * checkEvery()),
     tail = waiting ? "new numbers waiting" : nothingNew ? "nothing changed" : null;
   const now = [age === null ? "Not worked out yet" : `${late || working ? "As of" : "Current as of"} ${clock(asOfMs)}`, age === null ? null : agoWords(age), tail].filter(Boolean).join(" · ");
   const old = newsMs === null ? null : Math.max(0, nowMs - newsMs);

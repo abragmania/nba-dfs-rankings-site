@@ -12,8 +12,9 @@ export function illegalTag(l) {
 /** The saved lineups ticked for the DK file, as they are listed; a tick on a lineup no longer saved counts for nothing. */
 export const pickedSaved = (P) => [...P.saved].reverse().filter((l) => P.savedPick?.has(l.id));
 
-// A saved card's name and letter (standard D8). The saved lineups' file is the server's, so a name is kept in the browser per
-// slate, the viewer's own words; the letter follows the order saved. An unnamed card reads Lineup and its letter.
+// A saved card's name and letter (standard D8). The name is the viewer's own words, kept with the lineup on the server (slate/store.js
+// nameLineups), so it follows him to his other computer; this browser's storage keeps a copy, and a name it held from before the server kept
+// them goes up once. The letter follows the order saved. An unnamed card reads Lineup and its letter.
 export const NAME_MAX = 40;
 const namesKey = (slate) => `nbaboard.saved.names.${slate}`;
 /** The stored names made safe: only short text under an id. */
@@ -25,6 +26,12 @@ export function cleanSavedNames(saved) {
 }
 export const loadSavedNames = (tryStore, slate) =>
   cleanSavedNames(tryStore(() => JSON.parse(localStorage.getItem(namesKey(slate)) ?? "null")));
+
+/** The names of the saved lineups by id: the one kept with the lineup (none when he took it off there), else this browser's. Pure. */
+export const namesOf = (lineups, kept) =>
+  Object.fromEntries(
+    lineups.map((l) => [l.id, typeof l.label === "string" ? l.label : kept?.[l.id]]).filter(([, n]) => n),
+  );
 
 /** The tag for the card at place i in the order saved: A to Z, then AA, AB. */
 export function savedLetter(i) {
@@ -62,6 +69,24 @@ function endName(X, how) {
   else delete next[e.id];
   P.svNames = next;
   X.tryStore(() => localStorage.setItem(namesKey(X.ctx().name), JSON.stringify(next)));
+  sendNames(X, { names: { [e.id]: text } });
+}
+
+/** Names sent to be kept with their lineups; the answer's list is taken in. A refusal is said; the name stays in this browser. Never rejects. */
+async function sendNames(X, body) {
+  const name = X.ctx().name;
+  try {
+    const out = await X.api(`/api/slate/${encodeURIComponent(name)}/lineups`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (name !== X.ctx().name || !Array.isArray(out?.lineups)) return;
+    X.P.saved = keepSwaps(X.P.saved, out.lineups);
+    takeNames(X, out.lineups);
+  } catch (e) {
+    X.toast(`The lineup's name is kept in this browser only: the app did not save it (${e.message}).`, "err");
+  }
 }
 
 /** What is typed in a name box is kept on the panel, so a redraw never loses it. True when `el` is one. */
@@ -90,13 +115,12 @@ export function savedNameBlur(X, e, { render }) {
   (X.settle ?? ((fn) => fn()))(() => render(X));
 }
 
-/** After the server's answer: the names of lineups no longer saved go. Only from a list that was read, never a failed read. */
-function pruneNames(X, lineups) {
+/** After the server's answer: the names kept with the lineups are the ones on show, and the names of lineups no longer saved go. Only from a list that was read, never a failed read. */
+function takeNames(X, lineups) {
   const { P } = X;
   if (!P.svNames) return;
-  const keep = new Set(lineups.map((l) => l.id));
-  const next = Object.fromEntries(Object.entries(P.svNames).filter(([id]) => keep.has(id)));
-  if (Object.keys(next).length === Object.keys(P.svNames).length) return;
+  const next = namesOf(lineups, P.svNames);
+  if (JSON.stringify(Object.entries(next).sort()) === JSON.stringify(Object.entries(P.svNames).sort())) return;
   P.svNames = next;
   X.tryStore(() => localStorage.setItem(namesKey(X.ctx().name), JSON.stringify(next)));
 }
@@ -165,7 +189,7 @@ export async function savedCall(X, body, what, { render, post }, done = null) {
     Object.assign(X.P, { saved: keepSwaps(X.P.saved, out.lineups), savedError: null, savedReady: true });
     dropOldUndo(X.P, out);
     const said = done?.(out) === true; // `done` reads the server's answer; true when it has said the outcome itself (Late's save line, fault 6 12-15)
-    pruneNames(X, out.lineups);
+    takeNames(X, out.lineups);
     render(X);
     const copy = said ? null : lateCopyLine(out, X.P);
     if (copy) X.toast(copy.text, ...(copy.bad ? ["err"] : []));
@@ -207,7 +231,7 @@ export async function saveBatch(X, items, { render, post }, left = "") {
       for (const k of ["updated", "recorded", "kept"]) copies[k].push(...(out[k] ?? []));
       dropOldUndo(X.P, out);
       Object.assign(X.P, { saved: keepSwaps(X.P.saved, out.lineups), savedError: null, savedReady: true });
-      pruneNames(X, out.lineups);
+      takeNames(X, out.lineups);
     }
     render(X);
     X.toast(
@@ -303,8 +327,10 @@ export function readSaved(X, name, { render }) {
     .then((out) => {
       if (name === X.ctx().name) {
         Object.assign(X.P, { saved: keepSwaps(X.P.saved, out.lineups), savedError: null, savedReady: true });
-        pruneNames(X, out.lineups);
+        takeNames(X, out.lineups);
         render(X);
+        const held = out.lineups.filter((l) => l.label === undefined && X.P.svNames?.[l.id]);
+        if (held.length) sendNames(X, { names: Object.fromEntries(held.map((l) => [l.id, X.P.svNames[l.id]])), first: true });
       }
     })
     .catch((e) => {

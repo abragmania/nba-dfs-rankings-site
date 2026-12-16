@@ -254,11 +254,14 @@ export function saveWorking(slate, mode, slots, base = undefined) { // base: the
   return { replaced: saveModeFile({ file: workingFile(slate), rel: workingRel(slate), slate, mode, fields: { slots }, parse: parseWorkingMode, empty: () => ({ slots: openSlots() }), base }) };
 }
 
-// ---------- saved lineups: cache/lineups/<slate>.json, { slate, next_id, lineups: [{ id, mode, slots, names, saved_at, late, no? }] } ----------
+// ---------- saved lineups: cache/lineups/<slate>.json, { slate, next_id, lineups: [{ id, mode, slots, names, saved_at, late, no?, label?, label_at? }] } ----------
+// `label` is the name he typed on its card ("" when he took it off again, absent when he never named it) and `label_at` when; kept with the lineup so it
+// follows him to his other computer, whatever number the lineup has there (a merge may give it a new one, saved-merge.js).
 // `slots` is the lineup slot for slot, as the page shows it, its DK file and its spots write it, and Late swap starts from it: nothing re-seats
 // it after the save. `late` is { started, lock } (dk_ids) for a lineup saved from a Late Optimize run, null for any other; a lineup saved
 // before 12-15 has no `late` at all: whether it came from a Late run is then unknown, never guessed here.
 export const MAX_SAVED = 300; // per slate (shown lineups, copies in an older file not counted); room for two full builds of 150
+const LABEL_MAX = 40; // the name box's own limit (board/saved-panel.js NAME_MAX; a test holds the two to each other)
 const MODES = ["Cash", "GPP"];
 const lineupsFile = (slate) => path.join(dataRoot(), "cache", "lineups", `${slate}.json`);
 
@@ -358,7 +361,7 @@ const itemOf = (c) => ({ slots: c.slots, mode: c.mode, pinned: c.pinned, late: c
 export const MAX_BATCH = 150; // lineups in one Save all call: a DraftKings contest's most entries
 
 /**
- * Checks a lineups body. { remove: id } → { ok, remove }. { slots: [8 dk_ids], mode } or { batch: [{ slots, mode }, ...] } (Save
+ * Checks a lineups body. { remove: id } → { ok, remove }. { names: { id: text }, first? } → { ok, names, first } (nameLineups). { slots: [8 dk_ids], mode } or { batch: [{ slots, mode }, ...] } (Save
  * all) → { ok, items: [{ slots, mode }] } when every lineup is legal under the one validator (checkLineup); otherwise
  * { ok: false, message, reasons }. A batch is all or nothing: one bad lineup refuses it.
  */
@@ -368,6 +371,13 @@ export function checkLineupBody(body, slateData) {
   if ("remove" in body) {
     if (typeof body.remove !== "string" || !body.remove || body.remove.length > 40) return bad('"remove" must be a saved lineup id.');
     return { ok: true, remove: body.remove };
+  }
+  if ("names" in body) {
+    const { names } = body;
+    if (!names || typeof names !== "object" || Array.isArray(names) || !Object.keys(names).length || Object.keys(names).length > MAX_SAVED) return bad('"names" must give at least one saved lineup id its name.');
+    const off = Object.entries(names).find(([id, n]) => id.length > 40 || typeof n !== "string" || n.trim().length > LABEL_MAX);
+    if (off) return bad(`The name of lineup ${off[0].slice(0, 40)} must be text of at most ${LABEL_MAX} characters.`);
+    return { ok: true, names: Object.fromEntries(Object.entries(names).map(([id, n]) => [id, n.trim()])), first: body.first === true };
   }
   if ("batch" in body) {
     if (!Array.isArray(body.batch) || !body.batch.length || body.batch.length > MAX_BATCH) return bad(`"batch" must be a list of 1 to ${MAX_BATCH} lineups.`);
@@ -495,6 +505,28 @@ export function idsRemovedWith(slate, id) {
   const target = lineups.find((l) => String(l.id) === id);
   if (!target) return [];
   return lineups.filter((l) => String(l.id) === id || (Array.isArray(target.slots) && Array.isArray(l.slots) && identity(l) === identity(target))).map((l) => String(l.id));
+}
+
+/**
+ * Gives saved lineups the names he typed ({ id: text }, "" takes one off) and answers the list as readLineups gives it, or null when none of the ids is saved. first: the names a browser held from
+ * before the app kept them, taken only by a lineup never named here. Nothing is written when nothing changes.
+ */
+export function nameLineups(slate, names, slateData, { first = false } = {}) {
+  const file = readLineupsFile(slate),
+    at = new Date().toISOString();
+  let known = false,
+    moved = false;
+  const lineups = file.lineups.map((l) => {
+    const id = String(l.id);
+    if (!Object.hasOwn(names, id)) return l;
+    known = true;
+    if (first ? l.label !== undefined : (l.label ?? "") === names[id]) return l;
+    moved = true;
+    return { ...l, label: names[id], label_at: at };
+  });
+  if (!known) return null;
+  if (moved) writeFileAtomic(lineupsFile(slate), JSON.stringify({ slate, next_id: file.next_id, lineups }, null, 1) + "\n");
+  return readLineups(slate, slateData);
 }
 
 /** Removes one saved lineup by id, with its hidden copies (idsRemovedWith), so a copy never surfaces in its place; null when no lineup has that id. */

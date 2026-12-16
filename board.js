@@ -19,7 +19,7 @@ import { loadWithRetry } from "./load-retry.js";
 import { columnsControl } from "./columns.js";
 import { freshBoxes } from "./box-note.js";
 import { CHECK_MS, createRefresher, pickSlate, picksOnBoard, pullOf } from "./slate-refresh.js";
-import { createCheckClock, tipSpan } from "./check-clock.js";
+import { createCheckClock } from "./check-clock.js";
 import { noFilters, actsOnMan, clearSearch, clearSearchOnClick, clearViewFilters } from "./filters.js";
 import { limitPatch } from "./row-limits.js";
 import { toggleOpp } from "./opp-view.js"; // the opponent breakdown under a row (Adam 3:21 PM 12-09, direction A)
@@ -29,6 +29,7 @@ import { createConsole } from "./console.js";
 import { createScenarioTab } from "./scenario-tab.js";
 import { createLogTab } from "./log-tab.js";
 import { fetchWhenUp, WAIT_LINE } from "./wait-fetch.js";
+import { noteActs, withAct } from "./act-stamp.js";
 import { createLineupBar } from "./lineup-bar.js";
 import { createBoardMarks } from "./board-marks.js";
 import { confirmedByGame } from "./game-borders.js";
@@ -155,7 +156,7 @@ export const tryStore = (fn) => {
 export const toast = createToast(); // the message beside the clicked control (toast.js)
 const onSite = () => document.documentElement.classList.contains("is-site"); // the public site's reads are its own browser stand-in: nothing there restarts
 export const api = async (url, opts) => {
-  const r = await fetchWhenUp(fetch, url, opts, { off: onSite() }); // opts.wait: a read waits for a restarting app (wait-fetch.js)
+  const r = await fetchWhenUp(fetch, url, withAct(opts), { off: onSite() }); // opts.wait: a read waits for a restarting app (wait-fetch.js); withAct: a write says how long ago he last pressed something
   const body = await r.json().catch(() => ({}));
   if (!r.ok)
     throw Object.assign(new Error(body.error?.message ?? `HTTP ${r.status}`), {
@@ -541,6 +542,13 @@ export const refresher = createRefresher({
   typing: () => formHasFocus() || press.pressing(), // a catch-up runs while a build is on, but never over a form he holds; an open row box is kept by mergeFresh
   saves: saves.saveCount,
   apply: applyFresh,
+  onMarks: (slate) =>
+    loadSlate(slate).then(() => {
+      scenarioConsole.onPull(slate); // the console, the Scenario tab and the Log hold their own reads of the slate: they follow as after a new pull
+      scenarioTab.refresh();
+      logTab.refresh();
+    }),
+  marksHeld: () => scenarioConsole.isOn() || Boolean(editors.openId()), // the console covers the table the load measures, and an open box is never closed under him. Late Optimize does not hold them: a mark made on its old slots would be saved over the ones that came
   status: ({ failed, waiting = false }) => {
     S.upd = { ...S.upd, failed, waiting };
     renderUpdLine();
@@ -842,6 +850,7 @@ const fail = (e) => {
   document.querySelector(".work").innerHTML = `<div class="fatal">Could not load the board: ${esc(e.message)}</div>`;
 };
 applyTheme();
+noteActs(document);
 // The first load of the page while the app restarts: one quiet line above the page's frame (never inside .work, whose elements the load fills in); loadWithRetry's Retry button is the error after the wait runs out
 export function sayRestarting() {
   if (S.slate || document.getElementById("restartLine")) return;
@@ -868,7 +877,7 @@ loadWithRetry(
     else if (query.get("view") === "scenario") setScenario(true);
     else if (query.get("view") === "log") logTab.toggle(true);
     else if (query.get("view") === "constellation") cv.toggle(true);
-    createCheckClock({ check: checkAll, span: () => tipSpan(S.name, S.slate?.games), doc: document, win: window });
+    createCheckClock({ check: checkAll, doc: document, win: window });
   },
   { box: document.querySelector(".work"), firstLoad: () => !S.slate },
 );

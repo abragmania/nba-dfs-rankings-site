@@ -13,6 +13,7 @@ import { refuseCrossSiteRead } from "./lib/origin.js";
 import { info, warn, error, dataDir } from "../site/shim/log.js";
 import { openLook, withLook } from "./lib/file-looks.js";
 import { noteUse } from "./lib/last-use.js";
+import { watchAct } from "./lib/his-act.js";
 import { checkLogQuery, getPlayerLog, PlayerLogError } from "../site/shim/app-only.js";
 import { logWithStarts } from "../site/shim/app-only.js";
 
@@ -29,7 +30,7 @@ import { mergedFor, effectivePlayers, effectiveRows, withOurs, marksFoot } from 
 export { LATE_ONE_GAME_NOTE } from "./lineup/build-route.js";
 export { mergedFor } from "./slate/effective-players.js";
 import {
-  SLATE_NAME, MAX_SAVED, listSlates, readSlate, readPicks, PICK_MODES, checkPicks, savePicks, readLineups, checkLineupBody, addLineups, removeLineup, idsRemovedWith,
+  SLATE_NAME, MAX_SAVED, listSlates, readSlate, readPicks, PICK_MODES, checkPicks, savePicks, readLineups, checkLineupBody, addLineups, nameLineups, removeLineup, idsRemovedWith,
   checkWorking, readWorking, saveWorking,
 } from "./slate/store.js";
 import { replacedWords } from "./slate/mode-file.js";
@@ -197,7 +198,7 @@ async function handleOverrides(req, res, slate, opts) {
 }
 
 /** GET the slate's saved lineups; POST { slots, mode } saves one, POST { batch: [{ slots, mode }] } saves many (Save all), each checked
- *  by the one validator and skipped when already saved; POST { remove: id } drops one. */
+ *  by the one validator and skipped when already saved; POST { remove: id } drops one; POST { names: { id: text } } gives cards his names. */
 async function handleLineups(req, res, slate) {
   const slateData = openSlate(req, res, slate, "Lineups");
   if (!slateData) return;
@@ -206,6 +207,10 @@ async function handleLineups(req, res, slate) {
   if (!read) return;
   const checked = checkLineupBody(read.body, slateData);
   if (!checked.ok) return send(res, 400, { error: { code: "BAD_LINEUP", message: checked.message, reasons: checked.reasons } });
+  if (checked.names) {
+    const named = nameLineups(slate, checked.names, slateData, { first: checked.first });
+    return named ? send(res, 200, named) : fail(res, 404, "NO_LINEUP", "No saved lineup with that id.");
+  }
   if (checked.remove !== undefined) {
     // A lineup that holds a spot empties it first (spots are written before the lineup goes), so a failed write leaves both as they were.
     // The lineups file is read and the id checked first, so a missing or unreadable file never costs a spot; if the removal then fails, the spots go back.
@@ -363,6 +368,7 @@ async function route(req, res, opts) {
   const url = new URL(req.url, "http://127.0.0.1");
   const p = url.pathname;
   noteUse(p); // the usage warm-up stands aside while he uses the app (usage/warm.js)
+  if (opts.onHisAct) watchAct(req, res, p, opts.onHisAct); // a change he made himself, told once it is saved and answered (lib/his-act.js): the computer he is on becomes the active one
   if (opts.changeLog) watchWrite(req, res, p, boardDoor({ ourPlayers: (s, d) => (opts.ourProjection ? opts.ourProjection(s, d, { nowMs: opts.now(), readOnly: true }) : d), now: opts.now })); // the change log (slate/change-log.js): a writer's change is logged after its answer, the engine read only
   if (p === "/api/slates") {
     if (req.method !== "GET") return fail(res, 405, "METHOD", "GET only.");
@@ -383,7 +389,7 @@ async function route(req, res, opts) {
   if (p === "/api/player-usage") return (await routeModule("usage")).handlePlayerUsage(req, res, url, { send, fail, readJson }); // the card's usage data
   if (p === "/api/pull-now") return (await routeModule("pullnow")).handlePullNow(req, res, { send, fail, readJson, state: opts.pullNow, deps: opts.pullNowDeps }); // the header's Pull now button
   if (p === "/api/pull-status") return (await routeModule("pullnow")).handlePullStatus(req, res, { send, fail, state: opts.pullNow, deps: opts.pullNowDeps, url }); // the Pull now status block
-  if (p === "/api/salary-upload") return (await routeModule("salaryUpload")).handleSalaryUpload(req, res, { state: opts.pullNow, syncBusy: () => syncBusyNow(opts) }); // the pull dropdown's Upload salary file (slate/salary-upload.js; app only)
+  if (p === "/api/salary-upload") return (await routeModule("salaryUpload")).handleSalaryUpload(req, res, { state: opts.pullNow, syncBusy: () => syncBusyNow(opts), commit: async (up) => { const m = await routeModule("pullnow"); return m.commitUpload(opts.pullNowDeps ?? m.defaultDeps(), up); } }); // the pull dropdown's Upload salary file (slate/salary-upload.js; app only); commit: what it built goes to GitHub as a pull's does
   // A machine with no league totals yet fetches them once (capped) before a board or minutes read, so a cold start is not a board of missing projections (minutes/inputs.js primeTotals).
   // Reads only: a write, a build or late swap never waits on Basketball-Reference.
   const primeFor = req.method === "GET" ? /^\/api\/(?:slate|minutes|board-check)\/([^/]+)(?:\/team\/[A-Z]{2,4})?$/.exec(p) : null;
@@ -494,9 +500,10 @@ async function route(req, res, opts) {
  *  primeTotals: (slate, { nowMs }) -> fetches missing league totals for the engine once (minutes/inputs.js); off unless given, so the tests never reach Basketball-Reference.
  *  changeLog: true logs each projection change a write makes (slate/change-log.js); off unless given, so the site and the tests that do not ask write no log.
  *  ownershipRefit: (fit) -> the refit's state, starting a fit of our ownership model when new contest results landed (ownership/refit.js); off unless given, so the tests and the site never start one.
+ *  onHisAct: () -> told of each saved change of his own (lib/his-act.js; pullnow/route.js hisActed); off unless given.
  *  optimizer: the warm optimizer worker builds run on (lineup/build-run.js createWarmWorker); off unless given, so each build of the tests and the site starts its own. */
-export function makeServer({ optimizeTimeoutMs = OPTIMIZE_CEILING_MS, optimizeUrl = OPTIMIZE_URL, seasonFigures = null, nowMs = null, answerStartMs = ANSWER_START_MS, answerKeepaliveMs = ANSWER_KEEPALIVE_MS, setTimer = setTimeout, usageTable = null, pullNowDeps = null, pullNowState = { running: null }, ourProjection = null, primeTotals: prime = null, syncBusy = null, changeLog = false, ownershipRefit = null, sendAfterSave = false, optimizer = null } = {}) { // sendAfterSave: R19 12-02, the server sends a team right after his save (console-route.js sendSaved); the app turns it on
-  const opts = { optimizeTimeoutMs, optimizeUrl, answerStartMs, answerKeepaliveMs, setTimer, build: null, seasonFigures, usageTable, ourProjection, primeTotals: prime, syncBusy, changeLog, ownershipRefit, sendAfterSave, optimizer, now: () => nowMs ?? Date.now(), injected: nowMs != null, pullNow: pullNowState, pullNowDeps };
+export function makeServer({ optimizeTimeoutMs = OPTIMIZE_CEILING_MS, optimizeUrl = OPTIMIZE_URL, seasonFigures = null, nowMs = null, answerStartMs = ANSWER_START_MS, answerKeepaliveMs = ANSWER_KEEPALIVE_MS, setTimer = setTimeout, usageTable = null, pullNowDeps = null, pullNowState = { running: null }, ourProjection = null, primeTotals: prime = null, syncBusy = null, changeLog = false, ownershipRefit = null, sendAfterSave = false, optimizer = null, onHisAct = null } = {}) { // sendAfterSave: R19 12-02, the server sends a team right after his save (console-route.js sendSaved); the app turns it on
+  const opts = { optimizeTimeoutMs, optimizeUrl, answerStartMs, answerKeepaliveMs, setTimer, build: null, seasonFigures, usageTable, ourProjection, primeTotals: prime, syncBusy, changeLog, ownershipRefit, sendAfterSave, optimizer, onHisAct, now: () => nowMs ?? Date.now(), injected: nowMs != null, pullNow: pullNowState, pullNowDeps };
   return http.createServer((req, res) => {
     route(req, res, opts).catch((e) => {
       error("request failed", { url: req.url, message: e.message });
@@ -521,7 +528,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (now.ms != null) info(`Late swap test clock: now is ${new Date(now.ms).toISOString()} (NBADFS_NOW)`);
   const pullNowState = { running: null }, optimizer = createWarmWorker();
   // ourProjection: the engine with one kept answer per slate (minutes/engine-cache.js), so a build beside a board and a Console read runs it once
-  const server = makeServer({ seasonFigures: withSeasonFigures, usageTable: seasonUsageTable, nowMs: now.ms, pullNowState, ourProjection: makeEngineCache(withOurProjection), optimizer, primeTotals, changeLog: true, ownershipRefit: refitOwnership, sendAfterSave: true, syncBusy: async () => (await routeModule("pullnow")).syncBusy(dataDir()) });
+  const server = makeServer({ seasonFigures: withSeasonFigures, usageTable: seasonUsageTable, nowMs: now.ms, pullNowState, ourProjection: makeEngineCache(withOurProjection), optimizer, primeTotals, changeLog: true, ownershipRefit: refitOwnership, sendAfterSave: true, onHisAct: () => routeModule("pullnow").then((m) => m.hisActed(pullNowState)), syncBusy: async () => (await routeModule("pullnow")).syncBusy(dataDir()) });
   // Everything below starts only once this process holds the port: on a planned restart the old app is still running, writing and pulling until then (warm-start.js).
   const started = () => {
     info(`NBA board on http://127.0.0.1:${port}`);

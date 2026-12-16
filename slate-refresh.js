@@ -1,11 +1,11 @@
-// The board's own refresh: a light check of the slate's pull stamp once a minute, the slate fetched only when the stamp changes, and figures updated in place. Never a page reload.
+// The board's own refresh: a light check of the slate's pull stamp every 15 seconds while the page is in view (once a minute when it is not), the slate fetched only when the stamp changes, and figures updated in place. Never a page reload.
 // The decisions here are pure and tested in node; createRefresher takes everything it touches as arguments, and board.js owns the drawing.
 import { isoToEastern } from "./board-util.js";
 import { pullTime } from "./console-render.js";
 import { cleanWork } from "./worklineup.js";
 import { goneSlots } from "./lateswap.js";
 
-/** Between two checks away from the games; check-clock.js says when they come closer together. */
+/** Between two checks of a page out of view; check-clock.js has the shorter time of one in view. */
 export const CHECK_MS = 60_000;
 /** The longest a build waits for the page to read the slate again before it shows itself as it is. */
 export const CATCH_UP_MS = 8000;
@@ -59,6 +59,9 @@ export function decideCheck({ stamp, lastStamp, busy, news = null, lastNews = nu
   if (stamp === lastStamp && news === lastNews) return "none";
   return busy ? "wait" : "fetch";
 }
+
+/** The part of a stamp that moves when his marks and lineups came over from his other computer (server/slate/pull-moves.js marksPart), or "" with none. Pure. */
+export const marksIn = (stamp) => /\|marks:([^|]*)/.exec(String(stamp ?? ""))?.[1] ?? "";
 
 /**
  * The rows after a new slate: the server's, which already carry his overrides on top of the new figures, in its order. The row he is typing in keeps what it shows, its new
@@ -245,6 +248,8 @@ export function statusLine(s) {
  * answer must never cover a newer saved number. A failure changes nothing on screen but the line. onBoxes(slate) (the app's box score check, box-note.js) starts after every
  * check's own work, whatever the stamp says, since a gap appears at 6 AM or is filled by hand with no new pull; it is not awaited (a slow answer never holds a refresh), one
  * runs at a time, and it should not throw (its own failure is an "unknown" answer); if it does, the line says so.
+ * onMarks(slate) reads the slate whole, his marks and lineups with it, when they came over from his other computer (marksIn), and puts the stamp it read in place (baseline); marksHeld() keeps it
+ * waiting while that would take something he has open away.
  * catchUp(stale) is a read for a finished build (panel-build.js): it runs while the panel is running, and respects only typing() (a form held, a press under way).
  */
 export function createRefresher({
@@ -256,12 +261,15 @@ export function createRefresher({
   status,
   checked = () => {},
   onBoxes = null,
+  onMarks = null,
+  marksHeld = () => false,
   now = Date.now,
   typing = () => false,
   catchUpMs = CATCH_UP_MS,
 }) {
   let lastStamp = null,
     lastNews = null,
+    shownMarks = null, // marksIn of the stamp the page's marks and lineups were read at; null before the first load
     running = false,
     flight = null,
     boxing = null;
@@ -272,10 +280,23 @@ export function createRefresher({
     try {
       const { stamp, news = null, news_read_ms: newsReadMs = null } = await api(stampUrl(slate));
       if (slate !== name()) return;
-      const act = decideCheck({ stamp, lastStamp, busy: busy(), news, lastNews });
-      if (act === "wait") {
+      const act = decideCheck({ stamp, lastStamp, busy: busy(), news, lastNews }),
+        marksCame = Boolean(onMarks) && shownMarks !== null && marksIn(stamp) !== shownMarks;
+      if (act === "wait" || (marksCame && busy())) {
         status({ failed: null, waiting: true });
         checked({ slate, waiting: true });
+        return;
+      }
+      if (marksCame && !marksHeld()) {
+        // his marks and lineups came over from his other computer: the whole slate is read again, as if he had just opened it
+        const before = shownMarks;
+        shownMarks = marksIn(stamp);
+        try {
+          await onMarks(slate);
+        } catch (e) {
+          shownMarks = before; // not read: the next check finds them still to come
+          throw e;
+        }
         return;
       }
       if (act === "fetch") {
@@ -293,7 +314,7 @@ export function createRefresher({
         lastStamp = stamp;
         lastNews = news; // only once it is on screen: a failed draw fetches again
       }
-      status({ failed: null });
+      status({ failed: null, ...(marksCame ? { waiting: true } : {}) }); // held back, they stay to come while the numbers go on being read
       checked({ slate, atMs: asked, newsReadMs });
     } catch (e) {
       if (slate === name()) {
@@ -381,6 +402,7 @@ export function createRefresher({
         const b = await api(stampUrl(slate));
         lastStamp = b.stamp;
         lastNews = b.news ?? null;
+        shownMarks = marksIn(b.stamp);
         checked({ slate, atMs: asked, newsReadMs: b.news_read_ms ?? null });
       } catch (e) {
         lastStamp = null;
