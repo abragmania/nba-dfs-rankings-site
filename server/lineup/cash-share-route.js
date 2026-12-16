@@ -17,6 +17,7 @@ import { runInWorker, createWarmWorker } from "./build-run.js";
 import { withLook } from "../lib/file-looks.js";
 import { refuseCrossSiteRead } from "../lib/origin.js";
 import { personIndex, personIds, serveHead, refreshPlayerList, HEAD_URL } from "./cash-heads.js";
+import { readAliasBook } from "../lib/aliases.js";
 import { CASH_SCORE, CASH_SCORE_MODES } from "../../cash-score.js";
 
 /** The cash score setting the answer carries (Adam 12-10, board/cash-score.js): CASH_SCORE, or the server's NBADFS_CASH_SCORE when it names a mode ("share", "new", "compare"). Pure of disk. */
@@ -140,7 +141,7 @@ export function shareRun(slot, key, { players, ids, locks = [], known = null, pr
   const run = runInWorker({ url: opts.shareUrl ?? NEAR_URL, fn: "nearOptimal", args: { players, excluded: ids, locks, known }, timeoutMs: opts.shareTimeoutMs ?? SHARE_CEILING_MS, setTimer: opts.setTimer, pool });
   const done = run.done.then((out) => {
     if (out.cancelled) return { cancelled: true };
-    const ix = personIndex(), heads = personIds(players, ix.byKey, ix.rows); // each man's NBA person id for his card's headshot; a man with none shows his team logo (counted)
+    const heads = personIds(players, personIndex(), { alias: readAliasBook().lookup.alias }); // each man's NBA person id for his card's headshot; a man with none shows his team logo (counted)
     const answer = { ...out.result, key, ms: Date.now() - started, ...extra, heads: heads.ids, heads_missing: heads.missing.length, heads_cdn: HEAD_URL("{id}") }; // heads_cdn: the public site loads the CDN itself
     slot.cache.set(key, answer);
     while (slot.cache.size > CACHE_KEEP) slot.cache.delete(slot.cache.keys().next().value);

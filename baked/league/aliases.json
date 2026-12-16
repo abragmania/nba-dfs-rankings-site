@@ -131,6 +131,176 @@
    "how": "identity audit: traded, settled on his Basketball-Reference page",
    "evidence": "https://www.basketball-reference.com/players/g/greenja05.html (greenja05) read 2026-12-08: 2026-27: page PHX, NOP, ours PHX, NOP; 2025-26: page PHX, ours PHX; 2024-25: page HOU, ours HOU; position Shooting Guard, DraftKings PG/SG on NOP; seen on 2026-12-07-main",
    "at": "2026-12-08"
+  },
+  {
+   "bbr_id": "jamesbr02",
+   "names": [
+    "Bronny James",
+    "LeBron James Jr."
+   ],
+   "suffix_kept": true,
+   "teams": [
+    "LAL"
+   ],
+   "how": "by hand",
+   "evidence": "LeBron James Jr. is Bronny James's legal name; Basketball-Reference has Bronny James (jamesbr02) on LAL in 2025-26 and 2026-27 and his father LeBron James (jamesle01) on PHI in 2026-27. suffix_kept: without the Jr. the name is his father's, never his",
+   "at": "2026-12-16"
+  },
+  {
+   "bbr_id": "nembhry01",
+   "names": [
+    "Ryan Nembhard",
+    "RJ Nembhard Jr."
+   ],
+   "teams": [
+    "DEN"
+   ],
+   "how": "by hand",
+   "evidence": "ESPN's Denver depth chart prints RJ Nembhard Jr., his brother's name, in Ryan Nembhard's place; ESPN's own Denver roster lists only Ryan, and Basketball-Reference has Ryan (nembhry01) on DEN",
+   "at": "2026-12-16"
+  },
+  {
+   "bbr_id": "adebaba01",
+   "names": [
+    "Bam Adebayo",
+    "Edrice Adebayo"
+   ],
+   "teams": [
+    "MIA"
+   ],
+   "how": "by hand",
+   "evidence": "his Basketball-Reference page (adebaba01) links his college page under this name, and its seasons agree with his: https://www.sports-reference.com/cbb/players/edrice-adebayo-1.html (data/prenba/players/adebaba01.json); MIA in his box of 2026-12-14",
+   "at": "2026-12-16"
+  },
+  {
+   "bbr_id": "austiza01",
+   "names": [
+    "Zack Austin",
+    "Zach Austin"
+   ],
+   "teams": [
+    "CLE"
+   ],
+   "how": "by hand",
+   "evidence": "his Basketball-Reference page (austiza01) links his college page under this name, and its seasons agree with his: https://www.sports-reference.com/cbb/players/zach-austin-1.html (data/prenba/players/austiza01.json); CLE in his box of 2026-12-15",
+   "at": "2026-12-16"
+  },
+  {
+   "bbr_id": "baileac01",
+   "names": [
+    "Ace Bailey",
+    "Airious Bailey"
+   ],
+   "teams": [
+    "UTA"
+   ],
+   "how": "by hand",
+   "evidence": "his Basketball-Reference page (baileac01) links his college page under this name, and its seasons agree with his: https://www.sports-reference.com/cbb/players/airious-bailey-1.html (data/prenba/players/baileac01.json); UTA in his box of 2026-12-14",
+   "at": "2026-12-16"
+  },
+  {
+   "bbr_id": "blackle01",
+   "names": [
+    "Leaky Black",
+    "Rechon Black"
+   ],
+   "teams": [
+    "SAC"
+   ],
+   "how": "by hand",
+   "evidence": "his Basketball-Reference page (blackle01) links his college page under this name, and its seasons agree with his: https://www.sports-reference.com/cbb/players/rechon-black-1.html (data/prenba/players/blackle01.json); SAC in his box of 2026-12-13",
+   "at": "2026-12-16"
+  },
+  {
+   "bbr_id": "carrica01",
+   "names": [
+    "Bub Carrington",
+    "Carlton Carrington"
+   ],
+   "teams": [
+    "WAS"
+   ],
+   "how": "by hand",
+   "evidence": "his Basketball-Reference page (carrica01) links his college page under this name, and its seasons agree with his: https://www.sports-reference.com/cbb/players/carlton-carrington-1.html (data/prenba/players/carrica01.json); WAS in his box of 2026-12-14",
+   "at": "2026-12-16"
+  },
+  {
+   "bbr_id": "gonzahu01",
+   "names": [
+    "Hugo Gonzalez",
+    "Hugo Gonzalez Pena"
+   ],
+   "teams": [
+    "BOS"
+   ],
+   "how": "by hand",
+   "evidence": "his Basketball-Reference page (gonzahu01) links his international page under this name: https://www.basketball-reference.com/international/players/hugo-gonzalez-pena-1.html (data/prenba/players/gonzahu01.json); BOS in his box of 2026-12-14",
+   "at": "2026-12-16"
+  },
+  {
+   "bbr_id": "hylanbo01",
+   "names": [
+    "Bones Hyland",
+    "Nahshon Hyland"
+   ],
+   "teams": [
+    "MIN"
+   ],
+   "how": "by hand",
+   "evidence": "his Basketball-Reference page (hylanbo01) links his college page under this name, and its seasons agree with his: https://www.sports-reference.com/cbb/players/nahshon-hyland-1.html (data/prenba/players/hylanbo01.json); MIN in his box of 2026-12-14",
+   "at": "2026-12-16"
+  },
+  {
+   "bbr_id": "lawalto01",
+   "names": [
+    "Tobi Lawal",
+    "Toibu Lawal"
+   ],
+   "teams": [
+    "DAL"
+   ],
+   "how": "by hand",
+   "evidence": "his Basketball-Reference page (lawalto01) links his college page under this name, and its seasons agree with his: https://www.sports-reference.com/cbb/players/toibu-lawal-1.html (data/prenba/players/lawalto01.json); DAL in his box of 2026-12-14",
+   "at": "2026-12-16"
+  },
+  {
+   "bbr_id": "moranja01",
+   "names": [
+    "Ja Morant",
+    "Temetrius Morant"
+   ],
+   "teams": [
+    "POR"
+   ],
+   "how": "by hand",
+   "evidence": "his Basketball-Reference page (moranja01) links his college page under this name, and its seasons agree with his: https://www.sports-reference.com/cbb/players/temetrius-morant-1.html (data/prenba/players/moranja01.json); POR in his box of 2026-12-15",
+   "at": "2026-12-16"
+  },
+  {
+   "bbr_id": "mykhasv01",
+   "names": [
+    "Svi Mykhailiuk",
+    "Sviatoslav Mykhailiuk"
+   ],
+   "teams": [
+    "UTA"
+   ],
+   "how": "by hand",
+   "evidence": "his Basketball-Reference page (mykhasv01) links his college and international pages under this name, and the college seasons agree with his: https://www.sports-reference.com/cbb/players/sviatoslav-mykhailiuk-1.html (data/prenba/players/mykhasv01.json); UTA in his box of 2026-12-14",
+   "at": "2026-12-16"
+  },
+  {
+   "bbr_id": "toppiob01",
+   "names": [
+    "Obi Toppin",
+    "Obadiah Toppin"
+   ],
+   "teams": [
+    "IND"
+   ],
+   "how": "by hand",
+   "evidence": "his Basketball-Reference page (toppiob01) links his college page under this name, and its seasons agree with his: https://www.sports-reference.com/cbb/players/obadiah-toppin-1.html (data/prenba/players/toppiob01.json); IND in his box of 2026-12-13",
+   "at": "2026-12-16"
   }
  ],
  "open": []

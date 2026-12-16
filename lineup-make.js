@@ -19,8 +19,7 @@ import {
   outVsFive,
   idsOf,
   settledFive,
-  openPlaces,
-  OLD_ORDER,
+  OLD_FIVE,
   conflictRow,
   contestedRow,
   checkRow,
@@ -174,7 +173,7 @@ export function makeProposals({ latest: latestIn, players, view = null, nowMs = 
     if ([...markedS].some((id) => !q.five.has(id))) continue; // a man he marked S is not in the sources' five: their five contradicts his mark
     const hardOut = (id) => consoleOut.has(id) || markedOut.has(id) || (claims.out.has(id) && !contested.has(id));
     const outNow = (id) => hardOut(id) || contested.has(id); // a contested man is neither started nor benched here, unless the five is short and a man fills in (below)
-    // A disputed man leaves the five short: the open place goes to the next man in tonight's chart order (view.order, the engine's), as in minutes/order.js; the disputed man goes to the head of the bench.
+    // A disputed man leaves the five short: the open place goes to the man the engine starts there (view.fills: console-tier.js tierFive, the one rule on it), never to another pick of the bar's; the disputed man goes to the bench.
     const idFive = [...q.five];
     // A man he put back in (a mark, or a news Out he undid) plays in the engine though a source claims him Out (engine.js whoIsGone putIn): he counts as playing and may fill.
     const putBack = (id) => markedIn.has(id) || undone.has(id);
@@ -182,34 +181,28 @@ export function makeProposals({ latest: latestIn, players, view = null, nowMs = 
     const live = [...q.five].filter(
       (id) => !consoleOut.has(id) && !markedOut.has(id) && !contested.has(id) && !claims.out.has(id),
     ).length;
-    // The chart order is the console's tonight order; it is used only when it was built from this very read (view.orderAt = the read's generated_at), never an older one (a page that loaded its inputs earlier), and only when the engine used the pages' five.
-    const orderOk = Array.isArray(v.order) && v.orderAt != null && v.orderAt === latest.generated_at;
+    // The engine's man is used only when the console's inputs were built from this very read (view.orderAt = the read's generated_at), never an older one (a page that loaded its inputs earlier), and only when the engine used the pages' five.
+    const fillsOk = Array.isArray(v.fills) && v.orderAt != null && v.orderAt === latest.generated_at;
     const engineNo =
       v.five && v.five.applied === false
         ? `the engine did not use this five${v.five.why ? ` (${v.five.why})` : ""}`
         : null;
     const short = contested.size > 0 && live < 5;
+    // a man a source has since ruled Out, or he has benched, is never started: his place waits for the engine's next answer
+    const cannot = (id) => hardOut(id) && !(putBack(id) && !consoleOut.has(id) && !markedOut.has(id));
     const fill =
-      short && orderOk && !engineNo
-        ? openPlaces(
-            v.order.filter((id) => roles[String(id)] !== undefined),
-            {
-              taken: [...q.five].filter((id) => !claims.out.has(id)),
-              disputed: contested,
-              skip: [...consoleOut, ...markedOut, ...[...claims.out.keys()].filter((id) => !putBack(id)), ...benched],
-              open: 5 - live,
-            },
-          )
+      short && fillsOk && !engineNo
+        ? v.fills.map(String).filter((id) => roles[id] !== undefined && !contested.has(id) && !cannot(id) && !benched.has(id))
         : [];
     const s = {
       team,
       ids: [...contested].filter((id) => roles[id] === "starter" && !consoleOut.has(id) && !markedOut.has(id)),
-      why: Array.isArray(v.order)
-        ? orderOk
+      why: Array.isArray(v.fills)
+        ? fillsOk
           ? engineNo
-          : OLD_ORDER
-        : "the console carries no chart order for this team",
-      old: Array.isArray(v.order) && !orderOk,
+          : OLD_FIVE
+        : "the console has no five of the engine's for this team",
+      old: Array.isArray(v.fills) && !fillsOk,
       head: Boolean(v.five?.applied),
       skip: false,
     };
@@ -225,7 +218,7 @@ export function makeProposals({ latest: latestIn, players, view = null, nowMs = 
     if (!incoming.length) {
       s.why ??= fill.length
         ? "the man to fill the place already starts in the console"
-        : "no man on the chart's order is free to fill the place";
+        : "the engine names no man free to fill the place";
       continue;
     }
     const missing = Object.entries(roles)
@@ -260,16 +253,22 @@ export function makeProposals({ latest: latestIn, players, view = null, nowMs = 
       s.skip = true; // this team already has a row with its reason
       continue;
     }
-    const named = fill.length ? [...idFive, ...incoming] : incoming; // a fill man is on no page: the pages behind the start are those naming the agreed men
-    const sources = q.used
-      .filter((k) => named.some((id) => idsOf(latest.teams[team][k]).has(id)))
-      .map((k) => ({
-        key: k,
-        label: LABEL[k],
-        at: sourceTime(latest, k),
-        lineup: latest.teams[team][k].confirmed ? "confirmed" : "projected",
-        detail: null,
-      }));
+    const named = fill.length ? [...idFive, ...incoming] : incoming;
+    // the fresh pages that have a fill man in their own five; with every man to start on one, they are the sources behind the start, else the pages naming the agreed men are
+    const pagesOf = (id) => (fill.includes(id) ? (claims.five.get(id) ?? []) : []),
+      onPages = [...new Map(incoming.flatMap(pagesOf).map((c) => [c.key, c])).values()],
+      allNamed = onPages.length > 0 && incoming.every((id) => pagesOf(id).length);
+    const sources = allNamed
+      ? onPages.map((c) => ({ key: c.key, label: LABEL[c.key], at: c.at, lineup: c.lineup, detail: null }))
+      : q.used
+          .filter((k) => named.some((id) => idsOf(latest.teams[team][k]).has(id)))
+          .map((k) => ({
+            key: k,
+            label: LABEL[k],
+            at: sourceTime(latest, k),
+            lineup: latest.teams[team][k].confirmed ? "confirmed" : "projected",
+            detail: null,
+          }));
     const word = sources.every((s) => s.lineup === "confirmed")
       ? "confirmed"
       : sources.some((s) => s.lineup === "confirmed")
@@ -279,6 +278,9 @@ export function makeProposals({ latest: latestIn, players, view = null, nowMs = 
     const ins = incoming.map((id) => ({ id, name: nameOf(id) })),
       outs = missing.map((id) => ({ id, name: nameOf(id) }));
     const tg = incoming.map((id) => mins(tgMin(byId.get(id)))).join(", ");
+    const benchWords = outs.length ? ` · Bench: ${outs.map((m) => m.name).join(", ")}` : "",
+      disputedWords = `${[...contested].map((id) => nameOf(id)).join(", ")} disputed`,
+      fillName = (id) => (pagesOf(id).length && !allNamed ? `${nameOf(id)}, named by ${labelsOf(pagesOf(id))}` : nameOf(id));
     proposals.push({
       id: `${slate}|${team}|starter|${hashOf(JSON.stringify(idFive.sort()))}`,
       kind: "starter",
@@ -287,9 +289,9 @@ export function makeProposals({ latest: latestIn, players, view = null, nowMs = 
       players: ins,
       bench: outs,
       text: allFill
-        ? `START: ${ins.map((m) => m.name).join(", ")} (next on the chart; ${[...contested].map((id) => nameOf(id)).join(", ")} disputed)${outs.length ? ` · Bench: ${outs.map((m) => m.name).join(", ")}` : ""}` // no page named him: none is credited
-        : `${labelsOf(sources)}: START: ${ins.map((m) => m.name).join(", ")}${outs.length ? ` · Bench: ${outs.map((m) => m.name).join(", ")}` : ""}`,
-      detail: `${allFill ? "" : `${word[0].toUpperCase()}${word.slice(1)}; `}${fill.length && !allFill ? `${fill.map((id) => nameOf(id)).join(", ")} fills the open place (next on the chart; ${[...contested].map((id) => nameOf(id)).join(", ")} disputed); ` : ""}TwoGun has ${ins.length > 1 ? "them at" : "him at"} ${tg} min${ins.length === 1 ? `; the console has him on ${roles[incoming[0]] === "bench_plus" ? "Bench+" : roles[incoming[0]]}` : ""}`,
+        ? `${allNamed ? `${labelsOf(sources)}: ` : ""}START: ${incoming.map(fillName).join("; ")} (fills the open place; ${disputedWords})${benchWords}` // the page that names him is credited; a man no page names is the engine's, and none is
+        : `${labelsOf(sources)}: START: ${ins.map((m) => m.name).join(", ")}${benchWords}`,
+      detail: `${allFill && !allNamed ? "" : `${word[0].toUpperCase()}${word.slice(1)}; `}${fill.length && !allFill ? `${fill.map(fillName).join("; ")} fills the open place (${disputedWords}); ` : ""}TwoGun has ${ins.length > 1 ? "them at" : "him at"} ${tg} min${ins.length === 1 ? `; the console has him on ${roles[incoming[0]] === "bench_plus" ? "Bench+" : roles[incoming[0]]}` : ""}`,
       sources,
       twogun: { minutes: tgMin(byId.get(incoming[0])) ?? null },
       actions: [{ fn: "setStarters", team, starters: incoming, bench: missing }], // console-card.js autoApplyProposal: the five-starter move that puts these men in and those out
@@ -320,7 +322,7 @@ export function makeProposals({ latest: latestIn, players, view = null, nowMs = 
         kind: "conflict",
         team,
         text: old
-          ? `${team}: ${name} is disputed between the pages; ${OLD_ORDER}.`
+          ? `${team}: ${name} is disputed between the pages; ${OLD_FIVE}.`
           : `${team}: the console still starts ${name}, whom the pages dispute; ${head ? "the engine has him at the head of the bench, but " : ""}no start is offered to move him (${why ?? "a start for this five may already have been applied"}).`,
         sides: [],
         signature: JSON.stringify({ kind: "contested-starts", id, why: why ?? null }),

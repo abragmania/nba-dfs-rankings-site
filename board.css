@@ -251,6 +251,14 @@ td.val{min-width:2.75rem} /* Val is a plain figure: no bar, so no room kept for 
 td.own,th.own{width:2.75rem;min-width:2.75rem;text-align:right;white-space:nowrap} /* 2.75rem holds "100.0%" and keeps Max % in view at 1920 */
 td.num.gd.own,th.num.gd.own{padding-left:0.5rem} /* the trio's divider is the thin line alone, no wider gap: the table's room at 1920 */
 td.gp.own.alt{color:var(--tx);font-weight:500}
+/* The widths are measured once and held (board.js fixTableWidth), so each figure column has a floor that fits its widest figure in its box: a list measured before its figures were in stayed too narrow, and Comb% ran into AB% (Adam 6:02 PM 12-16). */
+#thead th.gd.own,#tbody td.gd.own{min-width:4.25rem}
+#thead th.own.alt,#tbody td.own.alt{min-width:3.25rem}
+#thead th.pace,#tbody td.pace{min-width:3.125rem}
+#thead th.opp,#tbody td.opp{min-width:4.375rem}
+#thead th.ton,#tbody td.ton{min-width:4.125rem}
+#thead th.proj,#tbody td.proj{min-width:4rem}
+#thead th.val,#tbody td.val{min-width:3.25rem}
 .miss{color:var(--dim);text-decoration:underline dotted;text-underline-offset:0.1875rem}
 tr.locked:not(.team) td{background:#39e58c0c}tr.locked:not(.team) td.ctl{box-shadow:inset 0.1875rem 0 var(--gr)}tr.locked .name{color:var(--gr)}
 tr.team.locked{background:linear-gradient(#39e58c0a,#39e58c0a),linear-gradient(90deg,color-mix(in srgb,var(--t1) 3%,transparent) 0,transparent 7.5rem)}

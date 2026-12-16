@@ -1,7 +1,7 @@
 // The board's minutes rules (Adam 1:49 PM 12-03 and 10:42-10:55 AM 12-04: "Untangle that bullshit"): every man starts from the minutes predictor's figure (predictor-core.js projectTeam, run on
 // tonight's five and Outs by minutes-plan.js), then five plain rules, each one pure function here with its own direct test (tests/minutes_rules.test.mjs):
 //  1. pickFive: who starts. The lineup pages' confirmed (or agreed) five when read, else the usual starters by the box scores of the men playing, his depth-chart moves on top (depth-cols.js usualFive; TwoGun's starter flags only on inputs with no chart at all);
-//     a short five is filled position for position. His Starter mark puts a man in (in place of the man he picked, else the lowest starter at his column), his Bench or Bench+ mark takes one out.
+//     a place left open goes to the man who plays that position and has been starting most (depth-cols.js shortFiveFill). His Starter mark puts a man in (in place of the man he picked, else the lowest starter at his column), his Bench or Bench+ mark takes one out.
 //  2. hisNumber: his typed minutes (or his standing minutes override) replace that man's figure and nobody else moves (Adam 1:33 PM 11-17), so the team may come off 240, said; his Out marks and
 //     out-of-rotation marks put a man at 0 before anything runs (console-tier.js), his role marks act through rule 1 and the predictor's role input.
 //  3. An Out man's minutes split the way his coach has split them (the predictor's own split, minutes-plan.js OUT_SPLIT "predictor": Adam's "ok" of 11:26 AM 12-04, R22), the men in the five then taking none of them and their share going to the bench rotation (predictor-core.js STARTER_OUT_SHARE 0, Adam 8:58 AM 12-09, issue M-5; a quarter before, Q76 12-07). columnSplit is the replay
@@ -23,8 +23,9 @@ const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const r1 = (v) => Math.round(v * 10) / 10;
 
 /**
- * Rule 1, the five. pool: tonight's playing men in order (ids); conf: { ids, kind } (the lineup pages' five) or null; tops: who starts with no five named (ids, depth-cols.js usualFive over the pool), null with no chart;
- * fill: the tops of the columns holding nobody of the pages' five (ids), for a short five; flags: TwoGun's starter flags (ids), read only with neither a pages' five nor a chart; marks: { id: role }
+ * Rule 1, the five. pool: tonight's playing men in order (ids); conf: { ids, kind } (the lineup pages' five) or null; tops: who starts with no five named (ids, depth-cols.js usualFive over the pool), null with no chart; sure: the ones of tops who are usual
+ * starters and not fills (usualHere; none given: all of them), so a Starter mark or the lineup news's start takes a fill's place;
+ * fill: the next men at the positions a short pages' five leaves open (ids, depth-cols.js shortFiveFill); refill(ids, off): the same for the place a Bench or Bench+ mark opens; disputed(id): a man the pages dispute, who fills no place; flags: TwoGun's starter flags (ids), read only with neither a pages' five nor a chart; marks: { id: role }
  * in force (starter, bench_plus, bench; the newer of his mark and a news call already chosen, console-tier.js withStanding); pickOf(id): whom his Starter mark on id replaces, or null; colOf(id): his
  * column; nameOf(id). Returns { five: Set, kind ("confirmed" | "agreed" | "chart" | "expected" | "none"), real: [ids] (the five before any mark), claims: { id: replaced id }, choices: { id: { gone, dflt (the rule's choice), picked, from: [the free men he could replace], more: [] } }, notes }. Pure.
  */
@@ -32,7 +33,10 @@ export function pickFive({
   pool,
   conf = null,
   tops = null,
+  sure = tops,
   fill = [],
+  refill = () => fill,
+  disputed = () => false,
   flags = [],
   marks = {},
   pickOf = () => null,
@@ -60,16 +64,16 @@ export function pickFive({
     notes.push(`${ids.length} men named to start; the first 5 on tonight's order are used`);
     ids = pool.filter((id) => ids.includes(id)).slice(0, 5);
   }
-  const topUp = (list, skip = () => false) => {
-    const add = [...new Set([...fill, ...(tops ?? []), ...pool].map(String))]
-      .filter((id) => here.has(id) && !list.includes(id) && !skip(id))
+  const topUp = (list, next, skip = () => false) => {
+    const add = [...new Set([...next, ...(tops ?? []), ...pool].map(String))]
+      .filter((id) => here.has(id) && !list.includes(id) && !skip(id) && !disputed(id))
       .slice(0, 5 - list.length);
     return [...list, ...add];
   };
-  const named = new Set(ids); // the men the source itself named, before any fill
+  const named = new Set(kind === "chart" && sure ? ids.filter((id) => sure.map(String).includes(id)) : ids); // the men the source itself named, before any fill: with no pages' five, the usual starters playing
   if (ids.length < 5) {
     const before = ids.length;
-    ids = topUp(ids);
+    ids = topUp(ids, fill);
     if (ids.length > before)
       notes.push(
         `${before} named starter${before === 1 ? "" : "s"} available: ${ids.length - before} filled position for position from the chart, then tonight's order`,
@@ -107,7 +111,7 @@ export function pickFive({
     choices[w] = { gone: target, dflt, picked: target === pick, from: [...free], more: [] }; // the Console's one-click pick line (console-picks.js pickChoices): the men he could replace, the rule's choice and whether his pick is in force
     notes.push(`${nameOf(w)} starts on a Starter mark in place of ${nameOf(target)}`);
   }
-  if (ids.length < 5) ids = topUp(ids, off);
+  if (ids.length < 5) ids = topUp(ids, refill(ids, off), off);
   for (const id of real.filter((x) => off(x) && !ids.includes(x)))
     notes.push(`${nameOf(id)} is off the five on a ${marks[id] === "bench_plus" ? "Bench+" : "Bench"} mark`);
   return { five: new Set(ids), kind, real, claims, choices, notes };

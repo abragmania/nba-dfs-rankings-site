@@ -2,6 +2,13 @@
 // What could not be checked or was left out (the note lines) stays in the API answer, never on the page (Adam 11-19). Pure strings (tested in node); board.js owns the element. The answer is slate.board_check (server/slate/board-check.js).
 import { esc, isoToEastern } from "./board-util.js";
 
+/** The self-check's failures told apart: { figures (do not follow from their inputs), names (men of a source not matched to the right man: board-check.js player_names) }. A name is no figure, so it never reads as one. Pure. */
+export function failCounts(bc) {
+  const all = bc?.failure_lines?.length ?? 0,
+    names = Math.min(all, (bc?.failures ?? []).filter((f) => f?.check === "player_names").length);
+  return { figures: all - names, names };
+}
+
 /** The foot's lines: [{ cls ("ok" | "head" | "info" | "bad" | "conflict" | "note"), text }]. Empty when the server gave no answer (the public site). */
 export function checkFootLines(bc) {
   if (!bc || typeof bc !== "object") return [];
@@ -32,9 +39,14 @@ export function checkFootLines(bc) {
   ]; // depth: the one summary line of the day's depth-chart changes and notes (server/slate/depth-refresh.js boardCheckLinesFor); its problems are the problem lines above
   if (!fails.length && !conflicts.length && !notes.length)
     return [{ cls: "ok", kind: "info", text: `Board self-check: all ${bc.men} men pass (${time})` }, ...minutes, ...tail];
+  const { figures, names } = failCounts(bc);
+  const failed = [
+    figures ? `${figures} ${figures === 1 ? "figure does" : "figures do"} not follow from its inputs` : "",
+    names ? `${names} ${names === 1 ? "name is" : "names are"} not matched to the right man` : "",
+  ].filter(Boolean);
   const head = fails.length
-    ? `Board self-check: ${fails.length} ${fails.length === 1 ? "figure does" : "figures do"} not follow from its inputs`
-    : `Board self-check: no failures in ${bc.men} men`;
+    ? `Board self-check: ${failed.join("; ")}`
+    :`Board self-check: no failures in ${bc.men} men`;
   return [
     { cls: "head", kind: "info", text: `${head}${conflicts.length ? `; ${conflicts.length} for you to settle` : ""} (${time})` },
     ...minutes,

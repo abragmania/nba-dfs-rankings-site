@@ -10,6 +10,8 @@
 //  4. hidden_by_lower_source / conflict: board-check-sources.js.
 //  5. team_240: each team's playing minutes, as shown, add to TEAM_MINUTES within TEAM_TOL. A team off only by his own marks (the Console's "Without your marks" total is within TEAM_TOL) is exempt, named with what they add (Adam 10:16 AM 12-04); marksOf supplies it (board-check-marks.js).
 //  6. opponent_factors: on a slate with games, every team's DK/min carries tonight's opponent (checkOpponent); the teams that do not are one failure naming them.
+//  7. player_names: every source's men on tonight's teams are matched to the right man (names-check.js; Adam 3:11 PM 12-16). A man who cannot be matched, or two claiming one row, is a failure with his team and
+//     the source; he is settled by one line in data/players/aliases.json.
 //  The role checks of 12-02 (bench_above_starter, start_cap, role_floor) went with the tier engine and rule R15 (retired 12-04, the minutes rebuild: the predictor plus RULES.md R20-R24 set no role
 //  floor or bench order), so nothing of the plan is judged against them.
 import { isNum, round2 } from "../../figures.js";
@@ -20,7 +22,7 @@ import { checkHiddenByLowerSource } from "./board-check-sources.js";
 export { PROJ_TOL, MIN_TOL }; // one copy, in overrides.js (the board's own stale test uses them too)
 export const TEAM_MINUTES = 240; // regulation; overtime is never counted (the engine's box minutes are overtime-scaled to 240)
 export const TEAM_TOL = 5; // the engine lands within 0.02 of 240 unless nobody can take the pot; 5 minutes (about 2%) leaves room for a typed whole-minute number and still catches a missing starter (about 20)
-export const CHECKS = ["projection_math", "minutes_ceiling", "stored_override", "hidden_by_lower_source", "team_240", "opponent_factors"];
+export const CHECKS = ["projection_math", "minutes_ceiling", "stored_override", "hidden_by_lower_source", "team_240", "opponent_factors", "player_names"];
 
 const has = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
 const f1 = (v) => (Math.round(v * 10) / 10).toFixed(1);
@@ -194,6 +196,15 @@ function checkResend(players, c, resend) {
   }
 }
 
+/** Check 7. names: names-check-read.js namesCheckFor's answer. A source that was not read is named as unchecked; a man only one source knows, who is not on the slate, is counted as left out. */
+const NAME_FAULT = { two: "may be mixed up with another man", unmatched: "cannot be matched", row: "may have another man's figures" };
+function checkPlayerNames(names, c) {
+  if (names.problem) c.un.add("player_names", names.problem);
+  for (const p of names.problems ?? []) c.un.add("player_names", `a source's names were not checked: ${p}`);
+  for (const f of names.faults ?? []) c.bad.push({ check: "player_names", dk_id: null, name: f.name, team: f.team ?? "no team given", shown: null, expected: null, why: `${NAME_FAULT[f.kind]} in ${f.source}: ${f.why}` });
+  for (const a of names.alone ?? []) c.ex.add("player_names", "a man only one source knows, who is not on the slate", a);
+}
+
 /** One plain line per failure or conflict, for the board's foot. */
 // Adam 12-02 (through the lead): one short plain line per man, his name once ("AJ Green (MIL): 9.3 min, under his bench spot's 11.4"), so a why that opens with his name drops it here
 export const failureLine = (f) => (f.name ? `${f.name} (${f.team}): ${String(f.why).startsWith(`${f.name} `) ? String(f.why).slice(f.name.length + 1) : f.why}` : f.why);
@@ -207,7 +218,7 @@ export const exemptLine = (u) => `${u.count} left out of ${u.check.replace(/_/g,
  * Runs the checks. slate: what /api/slate returns; overrides: that slate's overrides record (readOverrides shape); lineups: readNewsLineups' answer or null; nowMs: the clock.
  * Returns { slate, checked_at, men, checks, failures, conflicts, unchecked, exempt, *_lines, ok }. ok: nothing failed, conflicted or was left unchecked. A missing input is counted, never a throw.
  */
-export function checkBoard({ slate, overrides = null, overridesProblem = null, lineups = null, resend = null, depth = null, marksOf = null, aliases = null, nowMs = Date.now() }) { // aliases: aliasCheck's answer (server/lib/aliases.js)
+export function checkBoard({ slate, overrides = null, overridesProblem = null, lineups = null, resend = null, depth = null, marksOf = null, aliases = null, names = null, nowMs = Date.now() }) { // aliases: aliasCheck's answer (server/lib/aliases.js); names: namesCheckFor's (names-check-read.js)
   const players = Array.isArray(slate?.players) ? slate.players : [], un = makeGroups(), ex = makeGroups(), bad = [], conflicts = [];
   const o = { proj: {}, min: {}, ...(overrides ?? {}), bump: marksOrNone(overrides, "GPP").bump }; // the board's shared rows carry GPP's thumbs (none while they cannot be read: effective-players.js mergedFor), so the check uses the same
   const known = new Map(players.map((p) => [String(p.dk_id), p.name]));
@@ -226,6 +237,7 @@ export function checkBoard({ slate, overrides = null, overridesProblem = null, l
   if (resend) checkResend(players, c, resend);
   bad.push(...checkHiddenByLowerSource({ slate, players, lineups, nowMs }, un, conflicts));
   checkTeams(players, slate ?? {}, c);
+  if (names) checkPlayerNames(names, c);
   if (depth?.problem) un.add("depth_chart_age", `the depth charts' ages could not be read: ${depth.problem}`);
   for (const u of depth?.unreadable ?? []) un.add("depth_chart_age", `a depth chart could not be read, so its age is unknown: ${u.why}`, u.team);
   for (const a of depth?.ages ?? []) if (a.stale) un.add("depth_chart_age", a.line, a.team); // a chart older than 3 days: its injured list may be stale (depth-refresh.js); the refresh keeps tonight's teams current

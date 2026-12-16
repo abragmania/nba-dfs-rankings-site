@@ -1,13 +1,14 @@
 // Headshots on the cash cards (Adam 11:25 AM 12-08): the NBA's public headshot CDN by NBA person id. The ids come from the NBA's official daily lineups files the app already saves with each slate
 // (data/slates/<slate>/news/lineups/pages/nba-*.json.gz, tools/lineups_nba.mjs: a confirmed team lists its whole roster with personId), joined to our men by the one identity resolver
-// (server/lib/identity.js, 12-08): the identity key (accents, suffixes, nicknames) first, else resolveOne's near-name rule among the NBA men of his surname; a name two NBA men share is left
-// out (G62: counted, the card shows its team logo instead). The app keeps the images under
+// (server/lib/identity.js resolveIn): his team first (each NBA man's team is the newest lineups file's word, else the NBA list's), then his position, then the one man of his exact name when he is
+// traded; a near name counts only on his own team; two possible men, or two of one board with one face, leave him out (G62: counted, the card shows his team logo instead). The app keeps the images under
 // data/cache/headshots/ with a ceiling its filler prunes, oldest first (G93); a failed or missing image is remembered for an hour, so the CDN is asked at most once an hour per man.
 // The page's card shows his team logo under the image, so a man with no id, or an image that does not load, shows the logo, never a broken image.
 import fs from "../../site/shim/fs.js";
 import path from "../../site/shim/path.js";
-import { identityKey, lastKey } from "../lib/names.js"; // the identity resolver's own key (identity.js matches on it)
-import { resolveOne } from "../lib/identity.js";
+import { identityKey, nameKey } from "../lib/names.js"; // the identity resolver's own keys (identity.js matches on them)
+import { resolveIn, claimedOf } from "../lib/identity.js";
+import { movesNow } from "../../site/shim/app-only.js";
 import { dataDir, warn } from "../../site/shim/log.js";
 import { writeFileAtomic } from "../../site/shim/atomic.js";
 
@@ -26,26 +27,38 @@ export const PLAYER_LIST_FILE = "players-ptsd.js";
 export const PLAYER_LIST_MAX_AGE_MS = 24 * 60 * 60_000;
 const LIST_RETRY_MS = 60 * 60_000;
 
-/** The active players in the NBA's stats_ptsd.js text: Map identity key -> person id ("Last, First" turned "First Last"; a name two active men share is dropped). Throws when the text is not that file. Pure. */
+// The NBA list names a man's team by its nickname slug (row[6], "thunder"); the app's teams are DraftKings' codes. The 30 teams, once.
+export const SLUG_TEAM = {
+  hawks: "ATL", nets: "BKN", celtics: "BOS", hornets: "CHA", bulls: "CHI", cavaliers: "CLE", mavericks: "DAL", nuggets: "DEN", pistons: "DET", warriors: "GSW",
+  rockets: "HOU", pacers: "IND", clippers: "LAC", lakers: "LAL", grizzlies: "MEM", heat: "MIA", bucks: "MIL", timberwolves: "MIN", pelicans: "NOP", knicks: "NYK",
+  thunder: "OKC", magic: "ORL", sixers: "PHI", suns: "PHX", blazers: "POR", kings: "SAC", spurs: "SAS", raptors: "TOR", jazz: "UTA", wizards: "WAS",
+};
+const DK_CODES = new Set(Object.values(SLUG_TEAM));
+// other abbreviations an NBA file may write for a team, turned into DraftKings' code (the saved lineups files write DraftKings' already)
+const CODE_VARIANT = { GS: "GSW", NY: "NYK", SA: "SAS", NO: "NOP", PHO: "PHX", CHO: "CHA", BRK: "BKN", UTAH: "UTA", WSH: "WAS" };
+/** A team abbreviation as DraftKings' code, or null when it is none of the 30. Pure. */
+export function dkTeam(code) {
+  const c = String(code ?? "").trim().toUpperCase(), d = CODE_VARIANT[c] ?? c;
+  return DK_CODES.has(d) ? d : null;
+}
+/** The season's start year a date falls in (the NBA list's first and last season columns): October on is that year's, before it the year before. Pure. */
+export const seasonOf = (ms) => { const d = new Date(ms); return d.getUTCMonth() >= 9 ? d.getUTCFullYear() : d.getUTCFullYear() - 1; };
+
+/**
+ * Every man of the NBA's stats_ptsd.js text, active or not: [{ id, name ("Last, First" turned "First Last"), active, first, last (season start years), team (DraftKings' code or null) }].
+ * The team is the list's word, the nickname slug in row[6]; a retired man has none. Throws when the text is not that file. Pure.
+ */
 export function parsePlayerList(text) {
   const start = String(text ?? "").indexOf("{"), end = String(text ?? "").lastIndexOf("}");
   const doc = JSON.parse(String(text).slice(start, end + 1)), rows = doc?.data?.players;
   if (!Array.isArray(rows)) throw new Error("the NBA player list holds no players");
-  const ids = new Map(), dup = new Set();
+  const men = [];
   for (const r of rows) {
-    if (!Array.isArray(r) || !Number.isInteger(r[0]) || typeof r[1] !== "string" || r[2] !== 1) continue; // active men only: a retired man of the same name never takes the id
+    if (!Array.isArray(r) || !Number.isInteger(r[0]) || typeof r[1] !== "string") continue;
     const [last, first] = r[1].split(",").map((x) => x.trim()), name = first ? `${first} ${last}` : last;
-    addId(ids, dup, name, r[0]);
+    men.push({ id: r[0], name, active: r[2] === 1, first: Number.isInteger(r[3]) ? r[3] : null, last: Number.isInteger(r[4]) ? r[4] : null, team: r[2] === 1 ? SLUG_TEAM[r[6]] ?? null : null });
   }
-  for (const k of dup) ids.delete(k);
-  return ids;
-}
-/** One man into an index (Map identity key -> { id, name }), a second id under one key marked in `dup`. */
-function addId(ids, dup, name, id) {
-  const k = identityKey(name);
-  if (!k) return;
-  if (ids.has(k) && ids.get(k).id !== id) dup.add(k);
-  ids.set(k, { id, name });
+  return men;
 }
 
 let listRead = { at: -Infinity, running: false };
@@ -71,15 +84,16 @@ export function refreshPlayerList({ root = dataDir(), fetchImpl = globalThis.fet
 
 // node:zlib is taken at run time, not imported: the public site runs this module in the browser, which has no zlib (site-src/shim); there the site reads the ids baked at publish (site-src/heads-bake.mjs)
 const zlib = globalThis.process?.getBuiltinModule?.("node:zlib") ?? null;
-let index = { sig: null, byKey: new Map() };
+let index = { sig: null, men: [], recent: [] };
 /**
- * The NBA person ids: the NBA's player list (active men), with the saved official lineups files over it (that night's roster is the surer word): Map nameKey -> personId; a name two ids share in
- * either source is dropped. Rebuilt only when the files change; any file that cannot be read is skipped and counted.
+ * The NBA men with their teams, for the resolver: { men, recent }, each [{ key (person id), name, team (DraftKings' code), pos, active }]. men: the active men of the NBA's player list (team from
+ * its slug) with the saved official lineups files over them: the newest file that holds a man is the surest word on his team and position. recent: men the list marks not active whose last season
+ * is this one or the one before (they take a face only when no active man fits, personIds). Rebuilt only when the files change; any file that cannot be read is skipped and counted.
  */
-export function personIndex(root = dataDir()) {
+export function personIndex(root = dataDir(), now = Date.now()) {
   let files = [];
   if (!zlib) return index;
-  const listFile = path.join(root, "cache", "headshots", PLAYER_LIST_FILE);
+  const listFile = path.join(root, "cache", "headshots", PLAYER_LIST_FILE), season = seasonOf(now);
   let listSig = "none";
   try { listSig = String(fs.statSync(listFile).mtimeMs); } catch { listSig = "none"; }
   try {
@@ -89,39 +103,61 @@ export function personIndex(root = dataDir()) {
       if (fs.existsSync(dir)) for (const f of fs.readdirSync(dir)) if (/^nba-.*\.json\.gz$/.test(f)) files.push(path.join(dir, f));
     }
   } catch { files = []; } // no slates folder to read (the public site): no ids, every card shows its logo
-  const sig = `${files.length}|${files.at(-1) ?? ""}|${listSig}`;
+  files.sort((a, b) => path.basename(a).localeCompare(path.basename(b))); // by the pull's stamp: the last file read is the newest word
+  const sig = `${files.length}|${files.at(-1) ?? ""}|${listSig}|${season}`;
   if (sig === index.sig) return index;
-  let list = new Map();
+  let list = [];
   if (listSig !== "none") { try { list = parsePlayerList(fs.readFileSync(listFile, "utf8")); } catch (e) { warn(`headshots: the kept NBA player list could not be read (${e.message})`); } }
-  const ids = new Map(), dup = new Set();
+  const said = new Map(); // person id -> the newest lineups file's word: { name, team, pos }
   let unread = 0;
   for (const f of files) {
     let doc;
     try { doc = JSON.parse(zlib.gunzipSync(fs.readFileSync(f)).toString("utf8")); } catch { unread++; continue; }
-    for (const g of Array.isArray(doc?.games) ? doc.games : []) for (const side of [g?.homeTeam, g?.awayTeam]) for (const p of Array.isArray(side?.players) ? side.players : []) {
-      const name = typeof p?.playerName === "string" && p.playerName.trim() ? p.playerName : [p?.firstName, p?.lastName].filter((x) => typeof x === "string").join(" ");
-      if (!Number.isInteger(p?.personId) || !name.trim()) continue;
-      addId(ids, dup, name, p.personId);
+    for (const g of Array.isArray(doc?.games) ? doc.games : []) for (const side of [g?.homeTeam, g?.awayTeam]) {
+      const team = dkTeam(side?.teamAbbreviation ?? side?.teamTricode);
+      for (const p of Array.isArray(side?.players) ? side.players : []) {
+        const name = typeof p?.playerName === "string" && p.playerName.trim() ? p.playerName : [p?.firstName, p?.lastName].filter((x) => typeof x === "string").join(" ");
+        if (!Number.isInteger(p?.personId) || !name.trim()) continue;
+        const before = said.get(p.personId);
+        said.set(p.personId, { name, team: team ?? before?.team ?? null, pos: typeof p.position === "string" && p.position ? p.position : before?.pos });
+      }
     }
   }
-  for (const k of dup) ids.delete(k);
   if (unread) warn(`headshots: ${unread} saved NBA lineups file${unread === 1 ? "" : "s"} could not be read; their men may show a logo`);
-  const all = new Map([...list, ...ids]); // the lineups files over the list
-  index = { sig, byKey: new Map([...all].map(([k, v]) => [k, v.id])), rows: [...all.values()] };
+  const men = new Map(), recent = [];
+  for (const m of list) {
+    // years: from his first season on; no end, as the list's last season runs behind (a man back after a year away). An older man of the name is out by the last season itself
+    if (m.active) men.set(m.id, { key: m.id, name: m.name, team: m.team, pos: undefined, active: true, years: [m.first, null] });
+    else if (m.last !== null && m.last >= season - 1) recent.push({ key: m.id, name: m.name, team: null, pos: undefined, active: false, years: [m.first, null] });
+  }
+  for (const [id, w] of said) men.set(id, { key: id, name: w.name, team: w.team ?? men.get(id)?.team ?? null, pos: w.pos, active: true }); // the lineups files over the list
+  index = { sig, season, men: [...men.values()], recent: recent.filter((m) => !men.has(m.key)) };
   return index;
 }
 
 /**
- * Each board man's NBA person id: { ids: { dk_id: personId }, missing: [names] } (men with no id: their card shows the team logo). byKey: Map identity key -> id; rows: [{ id, name }] for the
- * resolver's near-name step (identity.js resolveOne), asked only among the NBA men of his surname, so a near name never crosses to another family. Pure over the index.
+ * Each board man's NBA person id: { ids: { dk_id: personId }, missing: [names] } (men with no id: their card shows the team logo). Every man goes through the one resolver
+ * (identity.js resolveIn: team first, then position, then the one man of his exact name when he is traded), asked with his teammates' names (taken, rivals) and the alias book's lookup (opts.alias).
+ * A man whose first NBA season, on the list, comes after this one is never his (years). moved: what shows a trade (by default boxes/moves-read.js: this season's
+ * boxes and ESPN's rosters, so a man keeps his face on the slates from before his trade too). A man the list marks not active (ix.recent) is used only when no active man fits, by his exact name and alone. Two men of one board who would share a face get none. Pure over the index.
  */
-export function personIds(players, byKey, rows = []) {
-  const ids = {}, missing = [], bySurname = new Map();
-  for (const r of rows) { const k = lastKey(r.name); if (!bySurname.has(k)) bySurname.set(k, []); bySurname.get(k).push(r); }
-  for (const p of players ?? []) {
-    let id = byKey.get(identityKey(p.name ?? ""));
-    if (id === undefined) id = resolveOne(bySurname.get(lastKey(p.name ?? "")) ?? [], p.name ?? "", { idOf: (c) => c.id })?.hit?.id;
-    if (id !== undefined) ids[String(p.dk_id)] = id; else missing.push(p.name);
+export function personIds(players, ix, { alias = null, moved = movesNow() } = {}) {
+  const list = (players ?? []).filter((p) => typeof p?.name === "string"), claimed = claimedOf(list), byTeam = new Map(), found = new Map();
+  for (const p of list) { if (!byTeam.has(p.team)) byTeam.set(p.team, []); byTeam.get(p.team).push(p.name); }
+  for (const p of list) {
+    const mates = (byTeam.get(p.team) ?? []).filter((n) => n !== p.name), opts = { alias, taken: new Set(mates.map(nameKey)), rivals: mates, claimed, moved };
+    const man = { name: p.name, team: p.team, pos: p.positions, years: ix?.season ? [ix.season, ix.season] : null };
+    let r = resolveIn(ix?.men ?? [], man, opts);
+    if (!r.how && !r.tie) { // no active man fits: a man not active this or last season, by his very name, only when he is the one
+      const same = (ix?.recent ?? []).filter((c) => identityKey(c.name) === identityKey(p.name));
+      if (same.length === 1) r = resolveIn(same, man, { ...opts, crossTeam: true });
+    }
+    if (r.how) found.set(p.dk_id, r.row.key);
+  }
+  const sharers = Object.groupBy([...found], ([, id]) => id), ids = {}, missing = [];
+  for (const p of list) {
+    const id = found.get(p.dk_id);
+    if (id !== undefined && sharers[id].length === 1) ids[String(p.dk_id)] = id; else missing.push(p.name);
   }
   return { ids, missing };
 }

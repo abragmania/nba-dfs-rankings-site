@@ -3,11 +3,13 @@
 // BOX_NAME_ALIASES). Read by every join through server/lib/identity.js; written only by tools/identity_audit.mjs (a confirmed match, or a tie left for the lead under `open`).
 // A spelling two entries claim for different men is a conflict: it joins through neither, and the conflict is named (G62). The file missing or unreadable leaves an empty book with its
 // problem said; it never stops a read.
+// The pull's learn step marks what it writes `learned`: it only ever adds to its own entries, never to one a person made. A person takes a wrong entry out by writing "off": true in it: it then joins
+// nobody, and the learn step never stores that spelling for that man again (deleting it would let the next pull learn it back).
 import fs from "../../site/shim/fs.js";
 import path from "../../site/shim/path.js";
 import { fileURLToPath } from "../../site/shim/url.js";
 import { dataDir } from "../../site/shim/log.js";
-import { identityKey, nameKey } from "./names.js";
+import { identityKey, sameSuffix, suffixOf } from "./names.js";
 import { writeFileAtomic } from "../../site/shim/atomic.js";
 import { statOnce } from "./file-looks.js";
 
@@ -24,33 +26,50 @@ export function entryProblem(e) {
 }
 
 /**
- * The lookup over a book's entries: { alias(man) -> { name, names, ids: { bbr } } | null | undefined, conflicts: [words], bad: [words], byName: Map identity key -> entry }. A null-id entry answers
- * null (no man here) only for a man on one of its teams (or any team when it names none). Pure.
+ * The lookup over a book's entries: { alias(man) -> { name, names, ids: { bbr }, held (an entry names the team he was asked on), suffix_kept? } | null | undefined, conflicts: [words], bad: [words],
+ * byName: Map spelling key (spellKey) -> entry, clash }. A null-id entry answers null (no man here) only for a man on one of its teams (or any team when it names none). A man asked for on a team has the
+ * spellings of every entry of his that answers there; an entry marked off answers nobody. Pure.
  */
 export function aliasLookup(entries) {
-  const byName = new Map(), clash = new Set(), conflicts = [], bad = [];
+  const byName = new Map(), clash = new Set(), conflicts = [], bad = [], holding = new Map(), ofMan = new Map(), spelt = new Map();
   for (const [i, e] of (entries ?? []).entries()) {
     const p = entryProblem(e);
     if (p) { bad.push(`entry ${i + 1} (${Array.isArray(e?.names) ? e.names[0] : "no name"}): ${p}`); continue; }
-    for (const n of new Set(e.names.map(identityKey))) {
+    if (e.off) continue;
+    ofMan.set(e.bbr_id, [...(ofMan.get(e.bbr_id) ?? []), e]);
+    for (const n of new Set(e.names.map((x) => spellKey(e, x)))) {
+      holding.set(n, [...(holding.get(n) ?? []), e]);
       const had = byName.get(n);
       if (had && had.bbr_id !== e.bbr_id) { clash.add(n); conflicts.push(`${e.names[0]}: the spelling is stored for ${had.bbr_id ?? "no man"} and for ${e.bbr_id ?? "no man"}, so it joins through neither`); }
       else if (!had) byName.set(n, e); // the same man's earlier entry keeps a spelling both hold (a hand-checked team-less entry is never narrowed by a learned one held to a team)
     }
   }
   for (const n of clash) byName.delete(n);
+  const answers = (e, team) => !team || !holdOf(e) || holdOf(e).includes(team);
+  /** What entry e says of its man, and on a named team his other entries that answer there with it: their spellings, whether one names the team, and whether one keeps its suffixes. */
+  const said = (e, team) => {
+    const k = `${e.bbr_id}|${team}`, entries = team ? ofMan.get(e.bbr_id).filter((x) => answers(x, team)) : [e];
+    if (team && spelt.has(k)) return spelt.get(k);
+    const out = { names: [...new Set(entries.flatMap((x) => kept(x, clash)))], held: Boolean(team && entries.some(holdOf)), suffix_kept: entries.some((x) => x.suffix_kept) };
+    if (team) spelt.set(k, out);
+    return out;
+  };
   const alias = (man) => {
-    const e = byName.get(identityKey(man?.name ?? ""));
+    const key = identityKey(man?.name ?? ""), suffixed = `${key} ${suffixOf(man?.name)}`, at = holding.has(suffixed) ? suffixed : key;
+    const e = clash.has(at) ? undefined : (holding.get(at) ?? []).find((x) => answers(x, man.team));
     if (!e) return undefined;
-    if (e.teams?.length && man.team && !e.teams.includes(man.team)) return undefined;
     if (e.bbr_id === null) return null;
-    const names = kept(e.names, clash);
-    return { name: names[0], names, ids: { bbr: e.bbr_id } };
+    const { names, held, suffix_kept } = said(e, man.team);
+    return { name: names[0], names, ids: { bbr: e.bbr_id }, held, ...(suffix_kept ? { suffix_kept } : {}) };
   };
   return { alias, conflicts, bad, byName, clash };
 }
+/** The teams an entry is held to, or null when it holds on any: its teams, else its box_teams (the hand-checked men of 12-08 carry only those). A namesake on another team is never the stored man. */
+const holdOf = (e) => (e.teams?.length ? e.teams : e.box_teams?.length ? e.box_teams : null);
+/** A spelling as an entry holds it: its identity key, and in an entry marked suffix_kept its suffix too, as that is what sets the man apart (LeBron James Jr. is Bronny James, LeBron James never is). */
+const spellKey = (e, name) => (e.suffix_kept && suffixOf(name) ? `${identityKey(name)} ${suffixOf(name)}` : identityKey(name));
 /** An entry's spellings less those two men claim (the clash set): a clashing spelling joins neither man, through any lookup (code review 12-08). Pure. */
-const kept = (names, clash) => names.filter((n) => !clash?.has(identityKey(n)));
+const kept = (e, clash) => e.names.filter((n) => !clash?.has(spellKey(e, n)));
 
 const REPO_DATA = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "data");
 /** Where the book is read: the data folder's copy, else the repo's committed copy (a throwaway data folder, as tests and builder copies use, still has the confirmed aliases). */
@@ -95,36 +114,37 @@ const emptyBook = (problem) => ({ entries: [], open: [], learn: null, lookup: al
 /** The book's spellings to Basketball-Reference ids for a lookup that has no team (the old ALIAS list's shape: spelling -> bbr id or null): entries held to named teams are left out. */
 export function bbrAliases(root = dataDir()) {
   const out = {}, lookup = readAliasBook(root).lookup;
-  for (const [, e] of lookup.byName) if (!e.teams?.length) for (const n of kept(e.names, lookup.clash)) out[n] = e.bbr_id;
+  for (const [, e] of lookup.byName) if (!e.teams?.length) for (const n of kept(e, lookup.clash)) out[n] = e.bbr_id;
   return out;
 }
 
-/**
- * Another source's spelling of a man (the old box-names.js pair: the first stored spelling whose name key is not his own), or null. team: his team, for an entry held to named teams; box_teams
- * holds only this lookup (the 12-03 code review: a box spelling joins a man's games league-wide by name, so the pairs moved from box-names.js hold on his DraftKings team only).
- */
-export function otherSpelling(name, team, root = dataDir()) {
-  const { byName, clash } = readAliasBook(root).lookup, e = byName.get(identityKey(name ?? "")), held = e?.box_teams ?? e?.teams;
-  if (!e || (held?.length && !held.includes(team))) return null;
-  const own = nameKey(name);
-  return kept(e.names, clash).find((n) => nameKey(n) !== own) ?? null;
+const formOf = (e) => [...(holdOf(e) ?? [])].sort().join(","); // an entry's team hold, as mergeEntries compares it
+/** Whether two entries' spellings are one: the suffix counts where either entry keeps it, so a spelling of LeBron James is never Bronny's LeBron James Jr. Pure. */
+const oneSpelling = (a, m, b, n) => identityKey(m) === identityKey(n) && (!(a.suffix_kept || b.suffix_kept) || sameSuffix(m, n));
+/** A learned match less the spellings a person marked off for that man (its first name is the board's own, kept beside any that are left), or null when nothing is left to store. Pure. */
+function withoutOff(a, men) {
+  const off = new Set(men.filter((e) => e.off && e.bbr_id === a.bbr_id).flatMap((e) => e.names.map(identityKey)));
+  const left = a.names.filter((n, i) => !off.has(identityKey(n)) || (i === 0 && a.names.length > 1));
+  return left.length === a.names.length ? a : left.length > 1 ? { ...a, names: left } : null;
 }
-
-const formOf = (e) => [...(e.teams ?? [])].sort().join(","); // an entry's team hold, as mergeEntries compares it
 /**
  * Merges confirmed matches into a book's entries: each { bbr_id, names, teams?, how, evidence, at } joins the entry with its id and the same team hold (spellings added, evidence kept), else is
- * added. Returns the new list and the added spellings' count. An addition whose spelling another id holds is not merged and is returned in `refused` (a conflict for the lead). Pure.
+ * added. Returns the new list and the added spellings' count. An addition whose spelling another id holds is not merged and is returned in `refused` (a conflict for the lead). A learned addition joins
+ * a learned entry only, so a person's entry stays as he wrote it, and a spelling a person marked off for that man is left out of it. Pure.
  */
 export function mergeEntries(entries, additions) {
   const men = (entries ?? []).map((e) => ({ ...e, names: [...e.names] })), refused = [];
   let added = 0;
-  for (const a of additions ?? []) {
-    if (entryProblem(a)) { refused.push({ ...a, why: entryProblem(a) }); continue; }
-    const owner = men.find((e) => e.bbr_id !== a.bbr_id && e.names.some((n) => a.names.some((m) => identityKey(m) === identityKey(n))));
+  for (const given of additions ?? []) {
+    if (entryProblem(given)) { refused.push({ ...given, why: entryProblem(given) }); continue; }
+    const a = given.learned ? withoutOff(given, men) : given;
+    if (!a) continue;
+    const owner = men.find((e) => !e.off && e.bbr_id !== a.bbr_id && e.names.some((n) => a.names.some((m) => oneSpelling(a, m, e, n))));
     if (owner) { refused.push({ ...a, why: `a spelling is stored for ${owner.bbr_id ?? "no man"}` }); continue; }
-    const known = new Set(men.filter((x) => x.bbr_id === a.bbr_id).flatMap((x) => x.names.map(identityKey)));
+    const his = men.filter((x) => !x.off && x.bbr_id === a.bbr_id && (!holdOf(x) || (holdOf(a) ?? []).every((t) => holdOf(x).includes(t)))); // an entry held to his old team does not answer on his new one
+    const known = new Set(his.flatMap((x) => x.names.map(identityKey)));
     if (a.names.every((n) => known.has(identityKey(n)))) continue; // every spelling already stored for him: nothing new
-    const e = men.find((x) => x.bbr_id !== null && x.bbr_id === a.bbr_id && formOf(x) === formOf(a)); // an entry held to teams never grows a team-less one: the hand-checked form stays as it is
+    const e = men.find((x) => !x.off && x.bbr_id !== null && x.bbr_id === a.bbr_id && formOf(x) === formOf(a) && (!a.learned || x.learned)); // an entry held to teams never grows a team-less one: the hand-checked form stays as it is
     if (!e) { men.push({ ...a, names: [...new Set(a.names)] }); added += new Set(a.names.map(identityKey).filter((k) => !known.has(k))).size; continue; }
     for (const n of a.names) if (!e.names.some((m) => identityKey(m) === identityKey(n))) { e.names.push(n); added++; }
     if (a.evidence && !String(e.evidence ?? "").includes(a.evidence)) e.evidence = e.evidence ? `${e.evidence}; ${a.evidence}` : a.evidence;
@@ -156,7 +176,7 @@ export function noteLearn(status, root = dataDir()) {
 export function writeAliasBook(doc, root = dataDir()) {
   const file = path.join(root, ALIAS_FILE);
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  const body = { schema: 1, about: "One entry per man: his Basketball-Reference id and every spelling a source has used for him (server/lib/aliases.js). Written by tools/identity_audit.mjs and the pull's learn step; open: men left in question; learn: the pull's last failed learn step.", men: doc.men, open: doc.open ?? [], learn: doc.learn ?? null };
+  const body = { schema: 1, about: "One entry per man: his Basketball-Reference id and every spelling a source has used for him (server/lib/aliases.js). Written by tools/identity_audit.mjs and the pull's learn step; open: men left in question; learn: the pull's last failed learn step. An entry marked learned was written by the pull; to take one out, add \"off\": true to it (a deleted one can be learned again).", men: doc.men, open: doc.open ?? [], learn: doc.learn ?? null };
   writeFileAtomic(file, `${JSON.stringify(body, null, 1)}\n`);
   cache.file = null;
 }

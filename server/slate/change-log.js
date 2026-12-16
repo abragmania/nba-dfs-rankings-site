@@ -8,6 +8,7 @@ import fs from "../../site/shim/fs.js";
 import path from "../../site/shim/path.js";
 import { dataDir, warn } from "../../site/shim/log.js";
 import { writeFileAtomic } from "../../site/shim/atomic.js";
+import { manOnTeam } from "../lib/on-team.js";
 import { refuseCrossSiteRead } from "../lib/origin.js";
 import { SLATE_NAME, readSlate } from "./store.js";
 import { readOverrides } from "./overrides.js";
@@ -86,8 +87,6 @@ export function movesOf(a, b) {
 
 /** A man's change in a few words, for the cause his teammates' lines name: "Karl-Anthony Towns Out". Pure. */
 const causeWords = (n, mv) => mv.map((m) => (m.kind === "out_in" ? `${n} ${m.to}` : m.kind === "role" ? `${n} to ${m.to}` : m.kind === "minutes" ? `${n} minutes ${m.from} to ${m.to}` : `${n} projection ${m.from} to ${m.to}`))[0];
-/** A name or chart key reduced to its letters and digits ("Karl-Anthony Towns", "karl-anthony-towns", "karlanthonytowns" -> "karlanthonytowns"), to match a writer that names men by chart key. Pure. */
-export const keyOfName = (n) => String(n ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "");
 
 /**
  * The state a man keeps after one record: a field that moved takes the new value; one that did not keeps the logged one, unless the logged one is missing. What fed his figures (i) is taken new
@@ -140,10 +139,13 @@ const causeWhy = (w, a, b, mv) => {
   return parts ? `${w.head}: ${parts.join("; ")} [${w.why}]` : w.why;
 };
 
-/** The writer's own men: those it named (by id, or by chart key matched to a name). Pure. */
+/** The writer's own men: those it named (by id, or by chart key: the chart's spelling of a name, found among the men of the writer's teams by the one resolver, lib/on-team.js). */
 function namedMen(w, next) {
-  const subjects = new Map(w.subjects ?? []);
-  for (const [k, v] of w.keys ?? []) for (const [id, f] of Object.entries(next)) if (keyOfName(f.n) === keyOfName(k) && !subjects.has(id)) subjects.set(id, v);
+  const subjects = new Map(w.subjects ?? []), men = Object.entries(next), teams = w.teams ?? [...new Set(men.map(([, f]) => f.t))];
+  for (const [k, v] of w.keys ?? []) for (const team of teams) {
+    const id = manOnTeam(men.filter(([, f]) => f.t === team), k.replace(/-/g, " "), team, { idOf: ([i]) => i, nameOf: ([, f]) => f.n })?.hit?.[0];
+    if (id !== undefined && !subjects.has(id)) subjects.set(id, v);
+  }
   return subjects;
 }
 

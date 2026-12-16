@@ -6,8 +6,7 @@
 // toward a prior (zero for the standalone model; TwoGun's own ownership, coefficient 1, for the correction model), its penalty chosen by an inner leave-one-night-out on the training
 // nights only. A man our feeds have Out at lock is predicted 0%. Every prediction is normalized to 800% with no man over 100%.
 import { nameKey } from "../lib/names.js";
-import { resolveOne } from "../lib/identity.js";
-import { readAliasBook } from "../lib/aliases.js";
+import { manOnTeam } from "../lib/on-team.js";
 import { EXTRA_FEATURES, extraFeatures, SOLO_EXTRA, soloFeatures, TEAM_FEATURES, teamFeatures } from "./features.js";
 import { zRange, clampRow, ceilingOf, ceilingFor, easeTop } from "./guards.js"; // question O-7: the input clamp and the slate-size ceiling, each off unless the fit asks
 
@@ -121,8 +120,8 @@ export function matchOwnership(boardNames, rows) {
   const taken = new Set(rows.map((r) => nameKey(r.name)));
   for (const r of rest) {
     const cands = boardNames.map((name, i) => ({ name, i })).filter((c) => !hit[c.i]);
-    // the one identity resolver (server/lib/identity.js, 12-08): the alias book, a nickname spelling, then one near name
-    const s = resolveOne(cands, r.name, { idOf: (c) => c.i, taken: new Set([...taken].filter((k) => k !== nameKey(r.name))), alias: readAliasBook().lookup.alias });
+    // the one identity resolver (server/lib/on-team.js): the alias book, a nickname spelling, then one near name. The ownership file names no team, so the whole board is asked as one list
+    const s = manOnTeam(cands, r.name, null, { idOf: (c) => c.i, taken: new Set([...taken].filter((k) => k !== nameKey(r.name))) });
     if (s?.hit) { actual[s.hit.i] = r.pct; hit[s.hit.i] = true; near.push({ name: r.name, board: s.hit.name }); continue; }
     unmatched.push({ name: r.name, pct: r.pct, why: s?.refused ? `more than one board man has a near name (${s.refused.ambiguous.join(", ")})` : "not on TwoGun's board as of the pre-lock read" });
   }

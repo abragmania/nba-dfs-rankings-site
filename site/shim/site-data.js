@@ -42,7 +42,7 @@ export function runBoardCheck(slate, built, nowMs) {
   // What the app's check reads from the computer, baked at publish (site-src/bake-site.mjs checkPart): the depth charts' ages and refresh lines, and the minutes scoreboard line.
   const minutes = doc?.check ? { minutes_line: doc.check.minutes_line, ...(typeof doc.check.rate_line === "string" ? { rate_line: doc.check.rate_line, rate_flag: Boolean(doc.check.rate_flag) } : {}) } : {}; // rate: the DK/min watch as baked (question M-10)
   try {
-    const r = checkBoard({ slate: built, overrides, overridesProblem, lineups: readNewsLineups(slate), ...(doc?.check?.depth ? { depth: doc.check.depth } : {}), ...(doc?.check?.resend ? { resend: doc.check.resend } : {}), ...(doc?.check?.marks ? { marksOf: (t) => doc.check.marks[t] ?? { problem: "the publish carries no Console figure for the team" } } : {}), aliases: aliasCheck(), nowMs }); // the player alias book as baked (static-api.js seeds it), as the app's check reads it
+    const r = checkBoard({ slate: built, overrides, overridesProblem, lineups: readNewsLineups(slate), ...(doc?.check?.depth ? { depth: doc.check.depth } : {}), ...(doc?.check?.resend ? { resend: doc.check.resend } : {}), ...(doc?.check?.marks ? { marksOf: (t) => doc.check.marks[t] ?? { problem: "the publish carries no Console figure for the team" } } : {}), aliases: aliasCheck(), ...(doc?.check?.names ? { names: doc.check.names } : {}), nowMs }); // names: the names check as baked; the player alias book as baked (static-api.js seeds it), as the app's check reads it
     return { ...r, exempt_lines: [...(r.exempt_lines ?? []), ...lines], ...minutes };
   } catch (e) {
     console.error("board self-check could not run", e);

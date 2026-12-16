@@ -1,7 +1,7 @@
 // The pull dropdown's background sections (Adam 10:00 AM 12-01, his yes to the draft): Sources, Board checks, Box scores, Site build, Notes. Each is one line with a green or amber
 // dot until tapped (G64: explanations and counts leave the main view; G62: every count and every reason is still here, none dropped). Pure (tested in node, tests/foot_dropdown.test.mjs);
 // pull-now.js draws them and board.js hands in the facts. A section: { key, name, amber, summary, rows: [{ k, v, bad, small }] }.
-import { checkFootLines, hisPoolLines, outPoolCountLine } from "./board-check-foot.js";
+import { checkFootLines, failCounts, hisPoolLines, outPoolCountLine } from "./board-check-foot.js";
 import { isWarning } from "./foot-notes.js";
 import { esc, warningText } from "./board-util.js";
 import { isNum, outFor } from "./figures.js";
@@ -52,6 +52,7 @@ export function boardChecksSection(bc, hisPool, { site = false, outPool = null, 
     ...slateLines,
   ];
   const fails = check.failure_lines?.length ?? 0,
+    { figures, names } = failCounts(check),
     conflicts = check.conflict_lines?.length ?? 0,
     pool = hisPoolLines(hisPool).filter((l) => l.cls === "bad").length + (left?.n ?? 0);
   const looks = lines.filter((l) => l.cls === "note").length, rate = Boolean(check.rate_flag),
@@ -60,7 +61,8 @@ export function boardChecksSection(bc, hisPool, { site = false, outPool = null, 
     ? "the self-check could not run"
     : amber
       ? [
-          fails ? plural(fails, "figure") + " off" : "",
+          figures ? plural(figures, "figure") + " off" : "",
+          names ? plural(names, "name") + " not matched" : "",
           conflicts ? `${conflicts} to settle` : "",
           pool ? plural(pool, "man", "men") + " not in the pool" : "",
           rate ? "DK/min bias to look at" : "",

@@ -7,9 +7,11 @@ import fs from "../../site/shim/fs.js";
 import path from "../../site/shim/path.js";
 // The stored boxes are read here, not through server/boxes/box-index.js: that file's checks import Node modules a browser cannot load, and this file rides in the public site's copy
 // (where it never reads a box: the site's table is baked).
-import { nameKey, identityKey } from "../lib/names.js";
+import { nameKey } from "../lib/names.js";
+import { indexPool, claimedOf, teamKeys } from "../lib/identity.js";
+import { readAliasBook } from "../lib/aliases.js"; // its file reads go through the site's fs shim
+import { readMoves, boxListings } from "../lib/moves.js";
 import { dataDir } from "../../site/shim/log.js";
-import { boxSpelling } from "../boxes/box-names.js"; // the player alias book's other spelling (server/lib/aliases.js; its file reads go through the site's fs shim, where the book is absent and the identity key stands)
 
 export const PAST_SLATES = 8; // the earlier slates read for his usual projection
 export const USUAL_OF = 5; // his usual projection: the median of his last this-many earlier slates
@@ -24,26 +26,27 @@ const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 /**
  * Each man's past from the games and slates before his slate's day. men: [{ dk_id, name, team }]; games: [{ date, teams: [code], rows: [{ name, bbr_id, dk, started, team, min, use (usage plays; null unknown) }] }]
  * (the games he played, each a row with his DraftKings points, team and minutes), all before the day; earlier: [{ slate, players: [{ name, projection }] }] in slate order, all before
- * the day. His box rows are found by his name, else by the box's own spelling of it (server/boxes/box-names.js boxSpelling: the confirmed pairs only, code review 12-03). Returns
+ * the day. His box rows are found by the one identity resolver: among his team's men first, then the one man of his name elsewhere when moved (lib/moves.js) shows the trade. Returns
  * { byId: { dk_id: { avg_dk, last_dk, last3_dk, last5_dk, started_last, usual_proj (TwoGun's: AB-Own% only), box_key (his name key in the boxes; null when shared) } }, team_last:
  * { team: [{ name, key, min, usg }] } (who played the team's newest game, his minutes, and his usage plays per minute over his games before the day, null with none), no_game: [{ id, name }] (no game this season), name_miss: [{ id, name }] (of those, the men on an earlier slate: likely a name the boxes spell
  * differently), no_slate (count), shared_name: [names], no_box_before (no box at all before the day) }: a figure he has none for is null (the model reads null as no change). Pure.
  */
-export function pastFigures(men, games, earlier) {
-  const lines = new Map(), ids = new Map(), teamLast = new Map(); // teamLast: team -> its newest game's rows (the lead 12-03: the minutes a man Out tonight played in it are the minutes he frees)
-  const usage = new Map(); // name key -> { use, min }: his usage plays and minutes over the games with all three counts (item 7)
-  const byIdent = new Map(); // "<team>|<identity key>" (names.js identityKey: a nickname or suffix spelling) -> the box name keys under it, for a man the boxes spell another way (12-08)
+export function pastFigures(men, games, earlier, { moved = null } = {}) {
+  const lines = new Map(), boxMen = new Map(), teamLast = new Map(); // teamLast: team -> its newest game's rows (the lead 12-03: the minutes a man Out tonight played in it are the minutes he frees)
+  const usage = new Map(); // his id -> { use, min }: his usage plays and minutes over the games with all three counts (item 7)
+  const idOf = (r) => r.bbr_id ?? `name:${r.team ?? ""}:${nameKey(r.name)}`; // the box man: his Basketball-Reference id, else his name on his team
   for (const g of [...games].sort((a, b) => a.date.localeCompare(b.date))) {
     for (const t of new Set([...(g.teams ?? []), ...g.rows.map((r) => r.team)].filter(Boolean))) teamLast.set(t, g.rows.filter((r) => r.team === t));
     for (const r of g.rows) {
-      const k = nameKey(r.name), ik = `${r.team ?? ""}|${identityKey(r.name)}`; // on his team only (the 12-03 review: a spelling never takes a namesake's games on another team)
-      byIdent.set(ik, new Set([...(byIdent.get(ik) ?? []), k]));
-      if (r.bbr_id) ids.set(k, new Set([...(ids.get(k) ?? []), r.bbr_id]));
+      const k = idOf(r), was = boxMen.get(k);
+      boxMen.set(k, { key: k, name: r.name, team: r.team, teams: new Set([...(was?.teams ?? []), ...(r.team ? [r.team] : [])]), ids: { bbr: r.bbr_id ?? null } });
       lines.set(k, [...(lines.get(k) ?? []), r]);
       if (isNum(r.use) && isNum(r.min) && r.min > 0) { const u = usage.get(k) ?? { use: 0, min: 0 }; u.use += r.use; u.min += r.min; usage.set(k, u); }
     }
   }
-  const usgOf = (name) => { const u = usage.get(nameKey(name)); return u && u.min > 0 ? Math.round((u.use / u.min) * 10000) / 10000 : null; };
+  // each man joined to his box man by the one identity resolver (server/lib/identity.js): his team's men first, then a trade, never a namesake's games on another team
+  const resolve = indexPool([...boxMen.values()]), alias = readAliasBook().lookup.alias, claimed = claimedOf(men), keys = teamKeys(men);
+  const usgOf = (r) => { const u = usage.get(idOf(r)); return u && u.min > 0 ? Math.round((u.use / u.min) * 10000) / 10000 : null; };
   const slates = earlier.slice(-PAST_SLATES).map((s) => {
     const by = new Map();
     for (const p of s.players ?? []) { const k = nameKey(p.name); by.set(k, by.has(k) ? null : p); } // two men of one name on a slate: neither is read
@@ -52,12 +55,9 @@ export function pastFigures(men, games, earlier) {
   const byId = {}, shared = [], noGame = [], nameMiss = [];
   let noSlate = 0;
   for (const m of men) {
-    // his name in the boxes, else the book's spelling of it, else the one box name of his identity key (the resolver's exact step: Herb / Herbert), else his own
-    const k = nameKey(m.name), spelled = boxSpelling(m.name, m.team), same = [...(byIdent.get(`${m.team ?? ""}|${identityKey(m.name)}`) ?? [])];
-    const bk = lines.has(k) ? k : spelled && lines.has(nameKey(spelled)) ? nameKey(spelled) : same.length === 1 ? same[0] : k;
-    const isShared = (ids.get(bk)?.size ?? 0) > 1;
+    const k = nameKey(m.name), hit = resolve({ name: m.name, team: m.team }, { alias, claimed, taken: keys.get(m.team), moved }), bk = hit.key ? nameKey(hit.row.name) : k, isShared = Boolean(hit.tie);
     if (isShared) shared.push(m.name);
-    const g = isShared ? [] : (lines.get(bk) ?? []).filter((r) => isNum(r.dk)), last3 = g.slice(-3), last5 = g.slice(-5);
+    const g = (lines.get(hit.key) ?? []).filter((r) => isNum(r.dk)), last3 = g.slice(-3), last5 = g.slice(-5);
     const seen = slates.map((s) => s.get(k)).filter(Boolean), projs = seen.slice(-USUAL_OF).map((p) => p.projection).filter(isNum).sort((a, b) => a - b);
     if (!g.length && !isShared) { noGame.push({ id: String(m.dk_id), name: m.name }); if (seen.length) nameMiss.push({ id: String(m.dk_id), name: m.name }); }
     if (!seen.length) noSlate++;
@@ -68,7 +68,7 @@ export function pastFigures(men, games, earlier) {
     };
   }
   // each team's newest game before the day: who played it and for how long (by the boxes' name key), so the men of it not playing tonight are the minutes freed (AB-Own-Solo%)
-  const teamLastOut = Object.fromEntries([...teamLast].map(([t, rows]) => [t, rows.filter((r) => isNum(r.min)).map((r) => ({ name: r.name, key: nameKey(r.name), min: Math.round(r.min * 100) / 100, usg: usgOf(r.name) }))]));
+  const teamLastOut = Object.fromEntries([...teamLast].map(([t, rows]) => [t, rows.filter((r) => isNum(r.min)).map((r) => ({ name: r.name, key: nameKey(r.name), min: Math.round(r.min * 100) / 100, usg: usgOf(r) }))]));
   return { byId, team_last: teamLastOut, no_game: noGame, name_miss: nameMiss, no_slate: noSlate, shared_name: shared, no_box_before: !games.length };
 }
 
@@ -161,7 +161,8 @@ function pastTable(slate, root) {
   try { names = fs.readdirSync(path.join(root, "slates")).filter((n) => SLATE_RE.exec(n)?.[2] === m[2] && n < slate && fs.existsSync(path.join(root, "slates", n, "slate.json"))).sort().slice(-PAST_SLATES); } catch (e) { unread.push(`the earlier slates could not be listed (${e.code ?? "unknown error"})`); }
   const earlier = [];
   for (const n of names) { const players = slatePlayers(path.join(root, "slates", n, "slate.json")); if (players) earlier.push({ slate: n, players }); else unread.push(`${n}: its slate file could not be read`); }
-  return { format: PAST_FORMAT, slate, ...pastFigures(men, games, earlier), unread };
+  const listings = () => boxListings(games.map((g) => ({ date: g.date, teams: g.teams.map((code) => ({ code, players: g.rows.filter((r) => r.team === code) })) })));
+  return { format: PAST_FORMAT, slate, ...pastFigures(men, games, earlier, { moved: readMoves({ root, listings }) }), unread };
 }
 
 const NONE = Object.freeze({ avg_dk: null, last_dk: null, last3_dk: null, started_last: null, usual_proj: null, last5_dk: null, box_key: null });

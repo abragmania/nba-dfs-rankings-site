@@ -9,9 +9,10 @@ function keysOf(name) {
   let k = KEYS.get(name);
   if (k) return k;
   const toks = name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 ]+/g, "").split(/\s+/).filter(Boolean);
-  while (toks.length > 1 && SUFFIX.has(toks[toks.length - 1])) toks.pop();
+  let suffix = null;
+  while (toks.length > 1 && SUFFIX.has(toks[toks.length - 1])) suffix = toks.pop();
   const first = toks[0] ?? "", canon = toks.length > 1 ? CANON_FIRST.get(first) ?? first : first;
-  k = { name: toks.join(""), first, last: toks[toks.length - 1] ?? "", identity: [canon, ...toks.slice(1)].join("") };
+  k = { name: toks.join(""), first, last: toks[toks.length - 1] ?? "", identity: [canon, ...toks.slice(1)].join(""), suffix };
   if (KEYS.size >= KEYS_KEPT) KEYS.clear();
   KEYS.set(name, k);
   return k;
@@ -19,6 +20,12 @@ function keysOf(name) {
 export const nameKey = (name) => keysOf(name).name;
 export const lastKey = (name) => keysOf(name).last;
 export const firstKey = (name) => keysOf(name).first;
+/** The generational suffix a name carries ("jr", "sr", "ii", "iii", "iv", "v"), or null. The keys above drop it, as sources do; two different ones are still two men (a father and his son). */
+export const suffixOf = (name) => (typeof name === "string" ? keysOf(name).suffix : null);
+/** Written alike: the same suffix, or none on either side. */
+export const sameSuffix = (a, b) => suffixOf(a) === suffixOf(b);
+/** Two names that cannot be one man's: each carries a suffix, and not the same one. */
+export const suffixesDiffer = (a, b) => Boolean(suffixOf(a) && suffixOf(b) && !sameSuffix(a, b));
 
 /**
  * The NBA injury report's "Last, First" as "First Last", its suffix kept after the last name wherever the report puts it: "Poole, Jordan" -> "Jordan Poole", "Udeh Jr., Ernest" and

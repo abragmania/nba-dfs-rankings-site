@@ -97,18 +97,39 @@ function moves(part) {
   return out;
 }
 
+const FOUND = /^(Monster news|Monster|RotoWire|RotoGrinders): (.*)$/; // a find of the 5-minute check: the source, then its parts
+const ROLLED = /^(.+) (\S+) to (\S.*)$/; // one man of Monster's roll-up: "Branden Carlson new to Available"
+
+/** The men a find's words name, as written: the server puts each one's id beside the find (slate/news-lineups.js withPoolIds), so the list below never has to match a spelling. Pure. */
+export function foundNames(raw) {
+  const m = FOUND.exec(String(raw ?? "")),
+    out = [];
+  for (const part of (m ? m[2] : String(raw ?? "")).split(", ")) {
+    if (m?.[1] === "Monster news") out.push(ROLLED.exec(part)?.[1]);
+    else if (/^[+-]\S/.test(part)) {
+      const mv = moves(part);
+      out.push(...mv.plus, ...mv.minus);
+    }
+  }
+  return [...new Set(out.filter(Boolean))];
+}
+
 /**
  * The facts of the news list: { facts, folded: { vague, attached, repeats, rollup, byTeam }, held, watching, since }. `log`: newsModel's log (feed and found entries); `players`: the slate's rows (minutes for
  * a start); `conflicts`: makeProposals' conflict rows not hidden by him; `latest`, `nowMs`: for conflictHold; `day`: the slate's Eastern date. Each fact: { id, at, time, team, kind (OUT, Q, D, P, IN, START, BENCH,
- * NOTE, INFO, CHECK), name, detail, mins, react, srcs, title, plain?, conflict? }, newest first (no time last). A conflict shows only once held; one still being watched is counted in `watching`.
+ * NOTE, INFO, CHECK), man (his DraftKings id, null with none), name, detail, mins, react, srcs, title, plain?, conflict? }, newest first (no time last). A conflict shows only once held; one still being
+ * watched is counted in `watching`. A man is known by the id the server put on his row (a card's `man`, a find's `men`); his name is asked only where there is no id.
  */
 export function newsFacts({ log = [], players = [], conflicts = [], latest = null, nowMs = Date.now(), day = null }) {
   const folded = { vague: 0, attached: 0, repeats: 0, rollup: 0, byTeam: {} }; // byTeam: vague notes per team, for the team page's own foot line
   const facts = [],
     byKey = new Map();
-  const mine = new Map((players ?? []).map((p) => [`${p.team}|${lower(p.name)}`, p]));
-  const minsOf = (team, name) => {
-    const p = mine.get(`${team}|${lower(name)}`),
+  const mine = new Map((players ?? []).map((p) => [`${p.team}|${lower(p.name)}`, p])),
+    byId = new Map((players ?? []).filter((p) => p.dk_id != null).map((p) => [String(p.dk_id), p]));
+  const idIn = (e, name) => e.men?.[name] ?? null,
+    whoOf = (man, name) => (man != null ? `#${man}` : lower(name)); // one man under any spelling
+  const minsOf = (team, name, man = null) => {
+    const p = byId.get(String(man)) ?? mine.get(`${team}|${lower(name)}`),
       v = p ? tgMin(p) : null;
     return Number.isFinite(v) ? wholeText(v) : null; // whole minutes, the one shared form (Adam 5:49 PM 12-14)
   };
@@ -122,7 +143,8 @@ export function newsFacts({ log = [], players = [], conflicts = [], latest = nul
     found = log.filter((e) => e.found);
   for (const e of feed) {
     const kind = CARD_KIND[e.kind] ?? e.kind,
-      key = `${e.team}|${lower(e.name)}|${kind}|${lower(e.said)}`;
+      man = e.man ?? null,
+      key = `${e.team}|${whoOf(man, e.name)}|${kind}|${lower(e.said)}`;
     if (byKey.has(key)) {
       const was = byKey.get(key);
       folded.repeats++;
@@ -144,6 +166,7 @@ export function newsFacts({ log = [], players = [], conflicts = [], latest = nul
         time: e.time,
         team: e.team,
         kind,
+        man,
         name: e.name,
         detail: e.said ?? (kind === "INFO" || kind === "NOTE" ? (e.word ?? null) : null),
         mins: e.mins ?? null,
@@ -160,13 +183,13 @@ export function newsFacts({ log = [], players = [], conflicts = [], latest = nul
       .filter((f) => f.team === team && f.at != null && f.at <= at + SAME_CHECK_MS && at - f.at <= 60 * 60_000)
       .sort((a, b) => b.at - a.at)[0] ?? null;
   for (const e of found) {
-    const m = /^(Monster news|Monster|RotoWire|RotoGrinders): (.*)$/.exec(String(e.raw ?? "")),
+    const m = FOUND.exec(String(e.raw ?? "")),
       label = m ? SOURCES[m[1]] : null,
       body = m ? m[2] : String(e.raw ?? "");
     if (m?.[1] === "Monster news") {
       // the roll-up of Monster's own cards ("X new to Out, Y new to Questionable"): each man is already a fact; the match gets the check's chip
       for (const part of body.split(", ")) {
-        const r = /^(.+) (\S+) to (\S.*)$/.exec(part);
+        const r = ROLLED.exec(part);
         if (!r) {
           push({
             id: `f:${e.id}:${part}`,
@@ -185,25 +208,27 @@ export function newsFacts({ log = [], players = [], conflicts = [], latest = nul
           continue;
         }
         const kind = kindOfWord(r[3]),
+          man = idIn(e, r[1]),
+          isHis = (f) => (man != null && f.man != null ? f.man === man : lower(f.name) === lower(r[1])),
           hit = facts.find(
-            (f) =>
-              lower(f.name) === lower(r[1]) && f.kind === kind && f.at != null && Math.abs(f.at - e.at) <= 90 * 60_000,
+            (f) => isHis(f) && f.kind === kind && f.at != null && Math.abs(f.at - e.at) <= 90 * 60_000,
           );
         if (hit) {
           addSrc(hit, label);
           folded.rollup++;
           continue;
         }
-        const p = (players ?? []).find((x) => lower(x.name) === lower(r[1]));
+        const p = byId.get(String(man)) ?? (players ?? []).find((x) => lower(x.name) === lower(r[1]));
         push({
           id: `f:${e.id}:${r[1]}`,
           at: e.at,
           time: e.time,
           team: p?.team ?? null,
           kind,
+          man,
           name: r[1],
           detail: r[2] === "new" ? null : `was ${r[2]}`,
-          mins: p ? minsOf(p.team, r[1]) : null,
+          mins: p ? minsOf(p.team, r[1], man) : null,
           react: null,
           srcs: [label],
           title: e.title,
@@ -251,14 +276,15 @@ export function newsFacts({ log = [], players = [], conflicts = [], latest = nul
           time: e.time,
           team: e.team,
           kind: "START",
+          man: idIn(e, name),
           name,
           detail: paired ? `in for ${minus[i]}` : minus.length === 1 ? `in for ${minus[0]}` : "added to the five",
-          mins: minsOf(e.team, name),
+          mins: minsOf(e.team, name, idIn(e, name)),
           react: null,
           srcs: [],
           title: e.title,
         },
-        `s:${e.team}|${e.at}|${lower(name)}`,
+        `s:${e.team}|${e.at}|${whoOf(idIn(e, name), name)}`,
       );
       addSrc(f, label);
     });
@@ -271,14 +297,15 @@ export function newsFacts({ log = [], players = [], conflicts = [], latest = nul
             time: e.time,
             team: e.team,
             kind: "BENCH",
+            man: idIn(e, name),
             name,
             detail: "out of the five",
-            mins: minsOf(e.team, name),
+            mins: minsOf(e.team, name, idIn(e, name)),
             react: null,
             srcs: [],
             title: e.title,
           },
-          `b:${e.team}|${e.at}|${lower(name)}`,
+          `b:${e.team}|${e.at}|${whoOf(idIn(e, name), name)}`,
         );
         addSrc(f, label);
       });

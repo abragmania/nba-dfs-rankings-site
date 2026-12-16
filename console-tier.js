@@ -14,6 +14,7 @@ import {
   chartCols,
   tonightCols,
   usualFive,
+  usualHere,
   healthyPlaces,
   fillEmpty,
   balanceFive,
@@ -95,11 +96,33 @@ export function tierFive(team, outSet, markIn = {}) {
   const conf = T.confirmed ? { ids: T.confirmed.ids.filter((id) => order.includes(id)), kind: T.confirmed.kind } : null;
   const ch = pageChart(team, order),
     cv = ch ? chartView(team, ch, order) : null,
-    tops = cv ? usualFive(cv.view, ch.moved, T.depth.starts ?? []).map((k) => cv.idOf.get(k)) : null; // no five named yet: the usual starters of the men playing (Adam 10:19 AM 12-15)
-  const fill =
-    cv && conf
-      ? shortFiveFill(cv.view, new Set(conf.ids.map((id) => keyOfId(T, id)).filter(Boolean))).map((k) => cv.idOf.get(k))
-      : [];
+    seating = cv
+      ? {
+          moved: ch.moved,
+          facts: Object.fromEntries([...new Set([...cv.idOf.keys(), ...Object.keys(T.depth.votes ?? {})])].map((k) => [k, factsOf(T.depth.votes?.[k])])), // the missing men's too: whose place it is
+          nameOf: (k) => T.depth.names?.[k] ?? k,
+          starts: T.depth.starts ?? [],
+          without: T.depth.without ?? {},
+          idle: T.depth.idle ?? [],
+        }
+      : null;
+  const keysOf = (ids) => new Set(ids.map((id) => keyOfId(T, id)).filter(Boolean));
+  // a man the pages dispute (Out on one, in another's five) is neither Out nor in the five, so his place is one to fill and never his own to fill
+  const disputed = (id) => Boolean(conf?.ids.length) && (T.confirmed.contested ?? []).includes(id);
+  // how the place a man leaves is filled, on every path alike: the men a lineup page starts, and whose place it is (the pages' five's missing men, else the usual five's); off: the men a mark of his took off the five
+  const fillOpts = (off = () => false) => {
+    const away = (k) => !cv.idOf.has(k) || off(cv.idOf.get(k)) || disputed(cv.idOf.get(k)),
+      pages = [...keysOf([...(T.confirmed?.ids ?? []), ...(T.confirmed?.contested ?? [])])].filter(away);
+    return { ...seating, named: [...keysOf(T.page_starters ?? [])], lost: pages.length ? pages : seating.starts.slice(0, 5).filter(away) };
+  };
+  const tops = cv ? usualFive(cv.view, ch.moved, seating.starts, fillOpts()).map((k) => cv.idOf.get(k)) : null, // no five named yet: the usual starters of the men playing (Adam 10:19 AM 12-15)
+    sure = cv ? usualHere(cv.view, ch.moved, seating.starts).map((k) => cv.idOf.get(k)) : null;
+  const nextFor = (ids, off = () => false) => {
+    if (!cv) return [];
+    const free = (id) => !off(id) && !disputed(id),
+      view = Object.fromEntries(Object.entries(cv.view).map(([p, col]) => [p, col.filter((k) => free(cv.idOf.get(k)))]));
+    return shortFiveFill(view, keysOf(ids), fillOpts(off)).map((k) => cv.idOf.get(k));
+  };
   const standing = team.role_marks ?? T.role_marks ?? {},
     news = newsFlips(team.news, mark),
     his = Object.fromEntries(Object.entries(mark).filter(([id, r]) => !(news[id] === r && standing[id] !== r)));
@@ -109,7 +132,10 @@ export function tierFive(team, outSet, markIn = {}) {
     pool: order,
     conf: conf?.ids.length ? conf : null,
     tops,
-    fill,
+    sure,
+    fill: conf?.ids.length ? nextFor(conf.ids) : [],
+    refill: nextFor,
+    disputed,
     flags: order.filter((id) => T.men[id].starter_flag === true),
     marks: mark,
     pickOf: (id) => (his[id] === "starter" ? (picks[id] ?? null) : null),
@@ -140,6 +166,7 @@ export function tierFive(team, outSet, markIn = {}) {
     claims: f.choices,
     replaced: {},
     real: f.real,
+    fills: conf?.ids.length ? [...f.five].filter((id) => !conf.ids.includes(id)) : [], // who starts in the places the pages' five leaves open: the lineup bar names these men and no other
   }; // claims in the pick line's shape (console-picks.js pickChoices reads gone, dflt, picked, from)
 }
 

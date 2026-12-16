@@ -28,6 +28,7 @@ const shownStep = (x, label, before) => ({
   factor: x.factor ?? null,
   why: x.why ?? "",
   outs: x.outs ?? null,
+  outIds: x.out_ids ?? null,
   k: x.state === "on" && x.dk !== null ? thou(x.dk) : 0,
   t: x.state === "on" && x.dk !== null ? tenths(thou(x.dk) / 1000, before) : null,
 });
@@ -176,18 +177,20 @@ export function usageLabel(x, usg = null, big = null) {
   const { fig, who } = usageParts(x, usg, big);
   return ["Usage" + (fig ? ` ${fig}` : ""), who].filter(Boolean).join(" · ");
 }
-/** Which outs get named (Adam 6:41 PM 12-10: men who mean nothing to the team crowded the figures): only a MAJOR or KEY out man (console-impact.js outImpact tier 1-2). The row carries the outs as names
- *  only, no impact figures, so the stand-in is the out man's board row: usual minutes (else tonight's) of 20 or more; a man with no board row to look at is not named and stays in the "+N" count (G62). */
+/** Which outs get named (Adam 6:41 PM 12-10: men who mean nothing to the team crowded the figures): only a MAJOR or KEY out man (console-impact.js outImpact tier 1-2). The row carries the outs' names and
+ *  ids only, no impact figures, so the stand-in is the out man's board row: usual minutes (else tonight's) of 20 or more; a man with no board row to look at is not named and stays in the "+N" count (G62).
+ *  Found by his id (minutes/board.js), as our chart may spell him another way than the board; by name only where he has none. */
 export const BIG_OUT_MIN = 20;
 export function bigOutOf(rows) {
-  const by = new Map((rows ?? []).filter((r) => r?.name).map((r) => [String(r.name).trim().toLowerCase(), r]));
-  return (name) => {
-    const r = by.get(String(name).trim().toLowerCase()),
+  const by = new Map((rows ?? []).filter((r) => r?.name).map((r) => [String(r.name).trim().toLowerCase(), r])),
+    byId = new Map((rows ?? []).filter((r) => r?.dk_id != null).map((r) => [String(r.dk_id), r]));
+  return (name, id = null) => {
+    const r = byId.get(String(id)) ?? by.get(String(name).trim().toLowerCase()),
       m = typeof r?.min_usual === "number" ? r.min_usual : r?.minutes;
     return typeof m === "number" && m >= BIG_OUT_MIN;
   };
 }
-/** The usage row's parts: { fig: "14.8% → 14.7%" (or "x1.027", or ""), who: "3 out" | "6 out: Cunningham +5" | "nobody out" | "" }. Names only for the outs big(name) says matter, at most 3. */
+/** The usage row's parts: { fig: "14.8% → 14.7%" (or "x1.027", or ""), who: "3 out" | "6 out: Cunningham +5" | "nobody out" | "" }. Names only for the outs big(name, id) says matter, at most 3. */
 export function usageParts(x, usg = null, big = null) {
   const fig =
     typeof usg === "number" && typeof x.factor === "number"
@@ -197,7 +200,7 @@ export function usageParts(x, usg = null, big = null) {
         : "";
   const outs = x.outs ?? [],
     last = (n) => String(n).trim().split(/\s+/).slice(1).join(" ") || String(n);
-  const named = big ? outs.filter(big).slice(0, 3) : [],
+  const named = big ? outs.filter((n, i) => big(n, x.outIds?.[i])).slice(0, 3) : [],
     rest = outs.length - named.length;
   return {
     fig,

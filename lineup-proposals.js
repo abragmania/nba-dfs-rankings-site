@@ -268,6 +268,16 @@ export function outVsFive(claims) {
   return rows;
 }
 
+/**
+ * The men any fresh source has in its five, less the ones a source has Out: ids as strings. fiveFor's vote needs two pages on a man, so a five the Out man has just left is one short
+ * while only one page names who starts for him; that one naming beats any guess of ours (depth-cols.js shortFiveFill). skip: pages not read. Pure.
+ */
+export function namedStarters(latest, team, skip = new Set()) {
+  if (!latest?.teams?.[team]) return [];
+  const { five, out } = claimsFor(latest, team, skip);
+  return [...five.keys()].filter((id) => !out.has(id)).map(String);
+}
+
 export const idsOf = (b) => new Set(b.men.map((m) => m.id).filter((id) => id != null));
 const sameSet = (a, b) => a.size === b.size && [...a].every((x) => b.has(x));
 
@@ -432,19 +442,7 @@ export function fiveFor(latestIn, team, { skip = new Set(), names = new Map() } 
   };
 }
 
-/**
- * The men who fill the places a short five leaves open (Adam 11-13): the first `open` ids of tonight's order that are not in the five (`taken`), not disputed and not in `skip` (Out, benched). One copy:
- * the minutes engine (minutes/order.js tonightOrder) and the lineup bar (makeProposals) both pick the fifth starter here, so they name the same man. Pure; ids compared as strings.
- */
-export function openPlaces(orderIds, { taken = [], disputed = [], skip = [], open = 0 } = {}) {
-  const no = new Set([...taken, ...disputed, ...skip].map(String));
-  return orderIds
-    .map(String)
-    .filter((id) => !no.has(id))
-    .slice(0, Math.max(0, open));
-}
-
-export const OLD_ORDER = "the console's chart order is from an older lineup read; it refreshes at the next pull";
+export const OLD_FIVE = "the console's five is from an older lineup read; it refreshes at the next pull";
 
 const sideText = (b, name) =>
   okBlock(b)

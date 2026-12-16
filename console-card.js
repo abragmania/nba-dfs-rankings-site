@@ -1,8 +1,9 @@
 // The console's reach outside its own screen: the calls the player card (card-role.js), the lineup bar and the board's own cells
 // (board-marks.js) make to read and write the same work the console holds.
-import { fiveFrom } from "./console-ours.js";
+import { fiveFrom, rolesFromEngine } from "./console-ours.js";
+import { tierFive } from "./console-tier.js";
 import { calc, plain } from "./console-model.js";
-import { keyOf, outsOf } from "./console-engine.js";
+import { keyOf, outsOf, teamFor } from "./console-engine.js";
 import * as M from "./console-moves.js";
 import { applyDirect } from "./console-applybox.js";
 import { marksOf, newsOwned } from "./console-marks.js";
@@ -38,7 +39,7 @@ function backOut(c, base, sets) {
 
 /**
  * The scenario each team is on, his marks included, for the lineup proposals (lineup-proposals.js): { team: { roles: { id: role }, outs: [id],
- * min: { id: minutes }, order: [ids: tonight's chart order, the engine's], orderAt (the lineup read it was built from), five: { applied: whether the engine used the pages' five, why }, marks, news } }. marks are his own: { out: [men he marked Out beyond TwoGun's], s: [men he marked S], typed: [men with typed
+ * min: { id: minutes }, fills: [ids: who the engine starts in the places the pages' five leaves open] or null with no engine inputs, orderAt (the lineup read they were worked from), five: { applied: whether the engine used the pages' five, why }, marks, news } }. marks are his own: { out: [men he marked Out beyond TwoGun's], s: [men he marked S], typed: [men with typed
  * minutes or DK/min], in: [men he put back in], benched: [men he sent to the bench or out of the rotation] }; how news treats them is the rule in lineup-proposals.js.
  * newsOut: the men an applied news Out still holds exactly as it left them; tonightOut: the Console's Tonight Outs, our feeds' and his Minutes page's (both for server/slate/news-reverse.js); feedWhy: { id: our feeds' words }. appliedTo: { id: the number an Apply wrote }, so a number an Apply wrote is not called his.
  * A move the lineup news made (an applied news entry's men) is the news's, never his mark. No page: the app's server reads it too (server/slate/news-apply.js).
@@ -63,7 +64,7 @@ export function lineupViewOf(c) {
       typedRate: { ...(mine.d ?? {}) }, // which he typed, and the number: minutes (m) or DK per minute (d); `typed` above is both
     };
     view[code] = {
-      order: Array.isArray(T.tier?.order) ? T.tier.order.map(String) : [],
+      fills: rolesFromEngine(T) ? tierFive({ ...T, ...teamFor(T, S), scenario_key: keyOf(S.outs) }, new Set(outs), mine.r ?? {}).fills : null,
       orderAt: T.tier?.lineup_at ?? null,
       five: T.tier && !T.tier.missing ? { applied: Boolean(T.tier.confirmed), why: T.tier.five_why ?? null } : null,
       outs: [...outs],

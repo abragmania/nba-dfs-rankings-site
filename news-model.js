@@ -195,6 +195,7 @@ export function feedEntries({ cards, players, pullChanges, day = null }) {
       flag,
       src: "Monster",
       id: c.id,
+      man: c.dk_id != null ? String(c.dk_id) : null, // his own id: the facts join on it (news-facts.js)
       name: c.name,
       said,
       word: c.word ?? null,
@@ -228,6 +229,7 @@ export function foundEntries(found, teams, day = null) {
         id: `found-${f.at}-${i}`,
         found: true,
         raw: f.text,
+        men: f.men ?? null, // the ids of the men its words name (slate/news-lineups.js withPoolIds)
       };
     })
     .filter(Boolean);

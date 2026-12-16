@@ -3,12 +3,13 @@
 import fs from "../../site/shim/fs.js";
 import path from "../../site/shim/path.js";
 import { dataRoot, readSlateAsBuilt } from "./store.js";
-import { resolveIn } from "../lib/identity.js";
-import { readAliasBook } from "../lib/aliases.js";
+import { manOnTeam, manInLeague } from "../lib/on-team.js";
+import { nameKey } from "../lib/names.js";
 import { readLook } from "./lineup-look.js";
 import { warn } from "../../site/shim/log.js";
 import { throwIfCodeFault } from "../lib/bad-input.js";
 import { withCardStatus } from "../../news-claims.js";
+import { foundNames } from "../../news-facts.js";
 import { readOverrides, hisNumbers } from "./overrides.js";
 import { readScenarios, heldTeams } from "./scenarios.js";
 import { keyOf, outsOf } from "../../console-engine.js";
@@ -38,35 +39,58 @@ export function cardContext(slate, local) {
   return ctx;
 }
 
+const listOf = (v) => (Array.isArray(v) ? v.filter((m) => m && typeof m === "object" && typeof m.name === "string") : []);
+/** A source's rows by team, for a list that names each row's own. */
+const byOwnTeam = (rows) => {
+  const by = new Map();
+  for (const m of rows) by.set(m.team, [...(by.get(m.team) ?? []), m]);
+  return by;
+};
+
 /**
- * The lineup read with DraftKings ids on the men of TwoGun's Out list who joined the pool (out-pool.js joinOutList, Adam 11-19): the read tied names to the board when it was made, and TwoGun's
- * board did not hold these men, so their rows carry no id and no claim of a source could reach them. A row with no id is tied to a pool man of its team through the one identity resolver
- * (server/lib/identity.js): his exact name, the alias book or a nickname spelling, then one near name that is not another board man's (two near men: none). Rows that already carry an id are never changed. players: the slate's men (out_pool marks the joined ones). Returns a
- * new read, or the argument itself when there is no joined man. Pure.
+ * The lineup read with a DraftKings id on every row of a man of the slate: the read tied names to the board as it stood when it was made, so a man who joined the pool since (out-pool.js joinOutList,
+ * Adam 11-19; a later pull), and every man of the NBA's Inactive lists and of the 5-minute check's finds, carries none, and the page cannot tell an odd spelling from another man. A row with no id is
+ * tied to a man of its team through the one door to the resolver (lib/on-team.js), the other names of its own list standing against a near one; a man the slate names without a row (offBoard: [{ name,
+ * team }]) is himself, never a near name's. A find gets `men`: { the name as written: his id }; one that names no team, through Monster's own rows of those names. Rows that already carry an id are never
+ * changed. players: the slate's men. Returns a new read, or the argument itself when the slate has no men. Pure.
  */
-export function withPoolIds(latest, players) {
-  const pool = (players ?? []).filter((p) => p?.out_pool && p.dk_id != null && typeof p.name === "string");
-  if (!pool.length || !latest || typeof latest !== "object") return latest;
-  const read = structuredClone(latest), byTeam = new Map();
-  for (const p of pool) byTeam.set(p.team, [...(byTeam.get(p.team) ?? []), p]);
-  const mates = (team) => (players ?? []).filter((p) => p?.team === team && !p.out_pool).map((p) => p.name);
-  const tie = (m, team, idKey = "id") => {
-    if (!m || m[idKey] != null || typeof m.name !== "string" || !byTeam.has(team)) return;
-    // the one player identity resolver (server/lib/identity.js, 12-08) over his team's pool men: his exact name, the alias book or a nickname spelling, then one near name no other board man has
-    const pool = byTeam.get(team).map((p) => ({ key: String(p.dk_id), name: p.name, team, p }));
-    const r = resolveIn(pool, { name: m.name, team }, { alias: readAliasBook().lookup.alias, rivals: mates(team), crossTeam: false });
-    if (r.key) { m[idKey] = String(r.row.p.dk_id); m.match = r.how === "near" ? "near" : "exact"; }
+export function withPoolIds(latest, players, offBoard = []) {
+  const men = (players ?? []).filter((p) => p?.dk_id != null && typeof p.name === "string" && typeof p.team === "string");
+  if (!men.length || !latest || typeof latest !== "object") return latest;
+  const read = structuredClone(latest), byTeam = byOwnTeam(men), off = byOwnTeam(listOf(offBoard));
+  /** name -> { id, how } for one list's names on a team. */
+  const asker = (team, names) => {
+    const mates = byTeam.get(team), gone = (off.get(team) ?? []).map((m) => m.name), rivals = [...names, ...gone];
+    const without = new Set(gone.map(nameKey).filter((k) => !mates?.some((p) => nameKey(p.name) === k)));
+    return (name) => {
+      const r = mates && !without.has(nameKey(name)) ? manOnTeam(mates, name, team, { idOf: (p) => String(p.dk_id), rivals }) : null;
+      return r?.hit ? { id: String(r.hit.dk_id), how: r.how } : null;
+    };
+  };
+  const tie = (rows, team, idKey = "id") => {
+    const ask = asker(team, rows.map((m) => m.name));
+    for (const m of rows) {
+      const r = m[idKey] == null ? ask(m.name) : null;
+      if (r) Object.assign(m, { [idKey]: r.id, match: r.how === "near" ? "near" : "exact" });
+    }
   };
   for (const [team, block] of Object.entries(read.teams ?? {})) {
     if (!block || typeof block !== "object") continue;
-    for (const b of Object.values(block)) {
-      if (!b || typeof b !== "object") continue;
-      for (const m of Array.isArray(b.men) ? b.men : []) tie(m, team);
-      for (const m of Array.isArray(b.may_not_play) ? b.may_not_play : []) tie(m, team);
-    }
+    for (const b of Object.values(block)) if (b && typeof b === "object") tie([...listOf(b.men), ...listOf(b.may_not_play), ...listOf(b.inactive)], team);
   }
-  for (const m of Array.isArray(read.monster_news?.out) ? read.monster_news.out : []) tie(m, m?.team);
-  for (const c of Array.isArray(read.monster_news?.cards) ? read.monster_news.cards : []) tie(c, c?.team, "dk_id");
+  const news = listOf(read.monster_news?.out), cards = listOf(read.monster_news?.cards);
+  for (const [team, rows] of byOwnTeam(news)) tie(rows, team);
+  for (const [team, rows] of byOwnTeam(cards)) tie(rows, team, "dk_id");
+  const anyTeam = manInLeague(men.map((p) => ({ key: String(p.dk_id), name: p.name, team: p.team })));
+  const noTeam = (name) => {
+    const his = new Set([...news.map((m) => [m.name, m.id]), ...cards.map((c) => [c.name, c.dk_id])].filter(([n, id]) => n === name && id != null).map(([, id]) => String(id)));
+    return his.size ? (his.size === 1 ? [...his][0] : null) : anyTeam({ name, team: null }).key;
+  };
+  for (const f of Array.isArray(read.found_by_check) ? read.found_by_check : []) {
+    const names = foundNames(f?.text), ask = f?.team ? asker(f.team, names) : null;
+    const ids = names.map((name) => [name, ask ? ask(name)?.id : noTeam(name)]).filter(([, id]) => id != null);
+    if (ids.length) f.men = Object.fromEntries(ids);
+  }
   return read;
 }
 
@@ -96,8 +120,8 @@ export function readNewsLineups(slate, { look: withLook = true, cards = true, ca
       if (Array.isArray(f?.finds)) { latest.found_by_check = f.finds; if (f.last_check) latest.last_check = f.last_check; } else latest.found_unreadable = "lineup-finds.json has no finds list";
     } catch (e) { if (e.code !== "ENOENT") latest.found_unreadable = `lineup-finds.json could not be read (${e.name})`; }
     let built = null, poolProblem = null;
-    try { built = readSlateAsBuilt(slate); } catch (e) { throwIfCodeFault(e); poolProblem = `the slate file could not be read (${e.name}), so the Out-list men who joined the pool are not tied to the lineup read`; warn(`lineup read: ${poolProblem}`, { slate }); } // G62: said at the foot of the News tab
-    latest = withPoolIds(latest, built?.players);
+    try { built = readSlateAsBuilt(slate); } catch (e) { throwIfCodeFault(e); poolProblem = `the slate file could not be read (${e.name}), so its men who joined after the lineup read was made are not tied to it`; warn(`lineup read: ${poolProblem}`, { slate }); } // G62: said at the foot of the News tab
+    latest = withPoolIds(latest, built?.players, built?.out_pool?.unbuildable);
     const look = withLook && !latest.prelock_copy ? readLook(slate, dataRoot()) : {}; // the copy kept before lock takes no later look
     if (Object.keys(look).length || latest.look === undefined) latest.look = look; // the site has no cache file: the look baked into the copy stands
     // the last look at each page (cache, git-ignored): a source is fresh by the later of its read and its look (lineup-proposals.js freshnessOf)
