@@ -2,6 +2,7 @@
 // button and ?view=log). It reads GET /api/slate/<slate>/change-log (server/slate/change-log.js) on show, on a slate change and after each new pull; the markup and filters are log-view.js.
 // Nothing here writes. On the public site the same route answers from the baked log (site-src/static-api.js).
 import { esc } from "./board-util.js";
+import { WAIT_LINE } from "./wait-fetch.js";
 import { barHtml, tableHtml, footHtml, footLines, filterRows, chipTeams } from "./log-view.js";
 import { footNotes, splitLines, whyHtml } from "./foot-notes.js";
 
@@ -36,11 +37,11 @@ function drawBody(c) {
 function render(c) {
   if (!c.shown) return;
   if (c.err) {
-    c.el.innerHTML = `<div class="lg-panel"><div class="lg-empty">The Log could not load: ${esc(c.err)}</div></div>`;
+    c.el.innerHTML = `<div class="lg-panel"><div class="lg-empty">The Log could not load: ${esc(c.err)} <button type="button" data-lgretry>Try again</button></div></div>`;
     return;
   }
   if (!c.data) {
-    c.el.innerHTML = `<div class="lg-panel"><div class="lg-empty">Loading ${esc(c.slate ?? "")}...</div></div>`;
+    c.el.innerHTML = `<div class="lg-panel"><div class="lg-empty">Loading ${esc(c.slate ?? "")}...${c.waiting ? ` ${esc(WAIT_LINE)}` : ""}</div></div>`;
     return;
   }
   const hadFocus = document.activeElement?.id === "lgSearch";
@@ -54,14 +55,27 @@ function render(c) {
 }
 
 async function load(c) {
-  const slate = c.slate;
+  const slate = c.slate,
+    gen = (c.gen = (c.gen ?? 0) + 1);
+  // Only a first read waits for a restarting app; the wait ends when he leaves the tab or the slate, or a newer read starts
+  const wait = c.data
+    ? undefined
+    : {
+        current: () => c.shown && slate === c.slate && gen === c.gen,
+        say: () => {
+          c.waiting = true;
+          render(c);
+        },
+      };
+  c.waiting = false;
   try {
-    const data = await c.api(`/api/slate/${encodeURIComponent(slate)}/change-log`);
+    const data = await c.api(`/api/slate/${encodeURIComponent(slate)}/change-log`, wait && { wait });
     if (slate !== c.slate) return;
     Object.assign(c, { data, err: null });
   } catch (e) {
-    if (slate === c.slate) Object.assign(c, { err: e.message });
+    if (slate === c.slate && gen === c.gen) Object.assign(c, { err: e.message }); // a read a newer one replaced says nothing
   }
+  c.waiting = false;
   render(c);
 }
 
@@ -75,6 +89,12 @@ export function createLogTab({ el, api, teams = () => [], onToggle = () => {} })
     }
   });
   el.addEventListener("click", (e) => {
+    if (e.target.closest("[data-lgretry]")) {
+      c.err = null;
+      render(c);
+      load(c);
+      return;
+    }
     const t = e.target.closest("[data-lgteam],[data-lgby]");
     if (!t) return;
     if (t.dataset.lgby) c.by = t.dataset.lgby;
@@ -94,6 +114,7 @@ export function createLogTab({ el, api, teams = () => [], onToggle = () => {} })
     history.replaceState(null, "", `?${q}`);
     onToggle(open);
     if (open) {
+      if (!c.data) c.err = null; // an error from an earlier visit is not shown while this one reads
       render(c);
       load(c);
     }

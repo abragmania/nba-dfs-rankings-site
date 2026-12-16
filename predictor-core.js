@@ -9,7 +9,7 @@
 // rebuild (Adam 10:42-10:55 AM 12-04: the predictor plus five plain rules); each was off by default after its replay, and ARCHIVE.md keeps their grades. The settings that were always on became
 // plain constants the same day (Adam 2:42 PM 12-04); a test or a replay tool passes another value as an argument (null for off).
 import { GAME_MAX, capOf } from "./minutes-cap.js"; // a man's cap, one copy with the board's fit (R23)
-import { ALLOC_PRIOR, benchBase, allocWords, fitTo, contextShift, seenSplit, seenWords, gapShare, coveredBy } from "./predictor-alloc.js";
+import { ALLOC_PRIOR, benchBase, allocWords, satBehind, fitTo, contextShift, seenSplit, seenWords, gapShare, coveredBy } from "./predictor-alloc.js";
 import { ROLE_LEARN, roleGroups, applyRoles, roleWords as roleWordsOf } from "./predictor-role.js"; // the role input (Adam's yes to Q20, 11:54 AM 12-02)
 import { closePull, fullStrength, personalCap } from "./close-minutes.js"; // close-game minutes (Adam 2:11-2:30 PM 12-10): the personal ceiling is on since his yes of 4:16 PM 12-10, the pull off
 import { starterFigure, starterWords, holdFive, keptTop } from "./starter-figure.js"; // the starter figure (question M-15, Adam 7:50 PM 12-10): its "context" part is on since his yes of 8:47 PM 12-10
@@ -161,8 +161,10 @@ function projectOnce(
     starter = null,
     place = null,
     order = null,
+    listed = null,
   } = {},
 ) {
+  // listed: Set of the ids on tonight's injury report, whatever their status (predictor-inputs.js onReportTonight): the sit rule leaves them alone (predictor-alloc.js satBehind); null: nobody
   // order: the depth chart's order by id and Adam's drags on it (predictor-chart.js chartOrder): who joins a short rotation next (predictor-alloc.js nextMen); null: by rank
   // place: { listed: Map id -> every position he plays, moved: Set of ids Adam placed on the chart } for the five's spots (predictor-few.js spotsOf); null: first positions alone
   // close: close-minutes.js closeOf's { e: Map id -> his expected minutes by game closeness, pull } when its setting is on (Adam 2:11-2:30 PM 12-10); null: the flat 36 as before
@@ -239,6 +241,8 @@ function projectOnce(
     pos,
     overlap: posOverlap,
     his: chart?.his ?? null, // the men Adam put out of the rotation himself
+    sat: satBehind(profile, { listed, marked: forceRole, order }), // the healthy men the coach sat in the team's last game, and who played it
+    playedLast: new Set(profile.last?.played ?? []),
     order,
     free: new Set(few.keys()), // R25 men keep their path past the rotation gate (predictor-alloc.js passesGate; R40, 12-14)
   };
@@ -523,6 +527,7 @@ export function predictTeamMinutes(
     ramp = null,
     place = null,
     order = null,
+    listed = null,
   },
 ) {
   const idOf = new Map(men.map((m) => [m.key, m.id])),
@@ -559,6 +564,7 @@ export function predictTeamMinutes(
     ...(ramp ? { ramp } : {}),
     ...(place ? { place } : {}),
     ...(order ? { order } : {}), // the depth chart's order and his drags, by box-score id
+    ...(listed ? { listed } : {}), // the men on tonight's injury report, by box-score id
   });
   const byId = new Map(rows.map((r) => [r.bbr_id, r]));
   return {
@@ -635,6 +641,7 @@ export function profileToJson(p) {
     ...(p.away ? { away: [...p.away].map(([a, row]) => [a, [...row]]) } : {}), // M-16's table (seenOut)
     ...(p.roleBias ? { roleBias: p.roleBias } : {}), // the league's learned role table, plain numbers, only when learned (predictor-role.js)
     ...(p.past?.size ? { past: [...p.past] } : {}), // last season's minutes for tonight's men (R25, fewGames)
+    ...(p.last ? { last: p.last } : {}), // the team's last game: who played and whom the coach sat healthy, lists of ids (the sit rule)
     ...(p.posStart ? { posStart: p.posStart } : {}),
   }; // posStart: this team's starter level at each position (predictor-few.js starterLevel; Adam 7:03 PM 12-14), plain numbers
 }
@@ -656,6 +663,7 @@ export function profileFromJson(j) {
     ...(j.away ? { away: new Map(j.away.map(([a, row]) => [a, new Map(row)])) } : {}),
     ...(j.roleBias ? { roleBias: j.roleBias } : {}),
     ...(Array.isArray(j.past) ? { past: new Map(j.past) } : {}),
+    ...(j.last ? { last: j.last } : {}),
     ...(j.posStart && typeof j.posStart === "object" ? { posStart: j.posStart } : {}),
   };
 }

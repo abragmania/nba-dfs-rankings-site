@@ -4,6 +4,7 @@
 // engine), the live arm word whatif-rule.js (the server's own rule). Nothing here writes the board: Save and Arm write data/slates/<slate>/whatifs.json only, and the news pass decides.
 // On the public site the same routes run in the visitor's browser and his saves stay there (site-src/static-api.js).
 import { esc } from "./board-util.js";
+import { WAIT_LINE } from "./wait-fetch.js";
 import {
   boardTeam,
   runWhatIf,
@@ -128,11 +129,11 @@ function footLines(c, bt, res, w) {
 function render(c) {
   if (!c.on) return;
   if (c.err) {
-    c.el.innerHTML = `<div class="sn-panel"><div class="sn-empty">The Scenario tab could not load: ${esc(c.err)}</div></div>`;
+    c.el.innerHTML = `<div class="sn-panel"><div class="sn-empty">The Scenario tab could not load: ${esc(c.err)} <button type="button" data-snretry>Try again</button></div></div>`;
     return;
   }
   if (!c.inputs) {
-    c.el.innerHTML = `<div class="sn-panel"><div class="sn-empty">Loading ${esc(c.slate ?? "")}...</div></div>`;
+    c.el.innerHTML = `<div class="sn-panel"><div class="sn-empty">Loading ${esc(c.slate ?? "")}...${c.waiting ? ` ${esc(WAIT_LINE)}` : ""}</div></div>`;
     return;
   }
   const G = c.G,
@@ -298,6 +299,11 @@ async function drop(c, id) {
 
 /** A click on the tab's buttons. */
 async function onClick(c, e) {
+  if (e.target.closest?.("[data-snretry]")) {
+    c.err = null;
+    render(c);
+    return load(c);
+  }
   const b = e.target.closest?.("button[data-sn]");
   if (!b || b.disabled || !c.inputs) return;
   const G = c.G,
@@ -349,11 +355,23 @@ function onChange(c, e) {
 
 /** Reads the Console's inputs and his work, and his what-ifs; what he has on show and his drafts stay. */
 async function load(c) {
-  const name = c.slate;
+  const name = c.slate,
+    gen = (c.gen = (c.gen ?? 0) + 1);
+  // Only a first read waits for a restarting app (a tab already drawn keeps its old way); the wait ends when he leaves the tab or the slate, or a newer read starts
+  const wait = c.inputs
+    ? undefined
+    : {
+        current: () => c.on && name === c.slate && gen === c.gen,
+        say: () => {
+          c.waiting = true;
+          render(c);
+        },
+      };
+  c.waiting = false;
   try {
     const [con, wi] = await Promise.all([
-      c.api(`/api/slate/${encodeURIComponent(name)}/console`),
-      c.api(`/api/slate/${encodeURIComponent(name)}/whatifs`),
+      c.api(`/api/slate/${encodeURIComponent(name)}/console`, wait && { wait }),
+      c.api(`/api/slate/${encodeURIComponent(name)}/whatifs`, wait && { wait }),
     ]);
     if (name !== c.slate) return;
     Object.assign(c, {
@@ -364,8 +382,9 @@ async function load(c) {
       err: null,
     });
   } catch (e) {
-    if (name === c.slate) c.err = e.message;
+    if (name === c.slate && gen === c.gen) c.err = e.message; // a read a newer one replaced says nothing
   }
+  c.waiting = false;
   render(c);
 }
 
@@ -402,6 +421,7 @@ export function createScenarioTab({ el, api, toast }) {
         c.slate = slate;
         c.inputs = null;
       }
+      if (!c.inputs) c.err = null; // an error from an earlier visit is not shown while this one reads
       render(c);
       return load(c);
     },

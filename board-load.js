@@ -35,6 +35,7 @@ import {
   tryStore,
   toast,
   api,
+  sayRestarting,
   when,
   saves,
   noPicks,
@@ -82,9 +83,10 @@ async function loadSlateNow(name, slates, gen) {
     await q;
     if (q === saves.settled()) break;
   }
+  const wait = { current: () => gen === loadGen, say: sayRestarting }; // a restarting app is waited for; a newer load or pick ends this wait; the line shows only on the page's first load
   const [slate, picks] = await Promise.all([
-    api(`/api/slate/${encodeURIComponent(name)}`),
-    api(`/api/slate/${encodeURIComponent(name)}/picks`),
+    api(`/api/slate/${encodeURIComponent(name)}`, { wait }),
+    api(`/api/slate/${encodeURIComponent(name)}/picks`, { wait }),
   ]);
   if (gen !== loadGen) return; // superseded by a later pick
   const another = name !== S.name,

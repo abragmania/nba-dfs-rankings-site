@@ -216,7 +216,7 @@ export function allocate(items, profile, cfg, five, capOf, ctx = null, firm = nu
   const fit = new Map(deep.map((x) => [x.id, Math.min(capOf(x), x.min * scale)]));
   const left = TEAM - [...fit.values()].reduce((s, x) => s + x, 0);
   for (const [id, v] of fitTo(rot, capOf, left, firm)) fit.set(id, v);
-  return { fit, deep: new Set(deep.map((x) => x.id)), size: rot.length, pot: Math.min(pot, want), rose, pulled, filled, gated };
+  return { fit, deep: new Set(deep.map((x) => x.id)), size: rot.length, pot: Math.min(pot, want), rose, pulled, filled, gated, sat: ctx?.sat };
 }
 
 const rotationSize = (items, profile, cfg, five) =>
@@ -261,6 +261,20 @@ export function passesGate(profile, id, five = new Set(), free = null) {
   return !(m && !m.carried && m.gate?.rotation === false);
 }
 
+/**
+ * The men the coach sat, healthy, in the team's last game (Adam 6:11 PM 12-15: Jase Richardson, ORL, at 14.8 and 14.1 on nights he sat again): profile.last.sat, less those on tonight's injury report
+ * (listed), those Adam marked Bench or Bench+ tonight (marked) and those he dragged up on the chart (order: predictor-chart.js chartOrder's): his own calls beat this rule. Off the five such a man is behind
+ * the men who played it: out of the usual rotation, in it only for an Out man who did play it or once every other healthy man with minutes is in (rotationOf). His figure is untouched (R40). An old saved
+ * profile holds none.
+ * What his drags say: an `up` pair [a, b] is a man he dragged, a, standing over b; a `down` pair [a, b] is a man he dragged, b, standing under a, and says nothing of a, whom he did not move. A man he
+ * dragged down his column still stands over whoever is below him, so he has `up` pairs too: chartOrder names him in `lowered`, and he is never taken for one dragged up. Pure.
+ */
+export const satBehind = (profile, { listed = null, marked = null, order = null } = {}) => {
+  const lowered = new Set(order?.lowered ?? []),
+    raised = new Set((order?.up ?? []).map(([over]) => over).filter((id) => !lowered.has(id)));
+  return new Set((profile?.last?.sat ?? []).filter((id) => !listed?.has(id) && !marked?.has(id) && !raised.has(id)));
+};
+
 /** Men ranked for the rotation (R40): by figure times playedShare, highest first; the figure itself stays the minutes he gets. */
 const byRank = (xs, profile) => {
   const key = (x) => x.min * playedShare(profile, x.id);
@@ -282,7 +296,8 @@ function rotationOf(everyone, five, size, ctx, profile = null) {
   const items = everyone.filter((x) => five.has(x.id) || !ctx?.his?.has(x.id)),
     rose = new Map(),
     pulled = new Map(),
-    ok = (id) => passesGate(profile, id, five, ctx?.free ?? null);
+    ok = (id) => passesGate(profile, id, five, ctx?.free ?? null),
+    sat = (id) => !five.has(id) && Boolean(ctx?.sat?.has(id));
   if (!ctx)
     return {
       rot: [
@@ -297,7 +312,7 @@ function rotationOf(everyone, five, size, ctx, profile = null) {
     ...ctx.outs.map((o) => ({ id: o.id, min: o.own, out: true })),
   ];
   const usual = byRank(
-      all.filter((x) => ok(x.id)),
+      all.filter((x) => ok(x.id) && (x.out || !sat(x.id))),
       profile,
     ).slice(0, size),
     usualIds = new Set(usual.map((x) => x.id));
@@ -305,7 +320,8 @@ function rotationOf(everyone, five, size, ctx, profile = null) {
     inRot = new Set(rot.map((x) => x.id));
   for (const u of usual.filter((x) => x.out)) {
     if (rot.length >= size) break;
-    const atPos = (x) => !five.has(x.id) && ctx.overlap(ctx.pos.get(u.id), ctx.pos.get(x.id)) >= 0.5,
+    // a man the coach sat behind this Out man's absence already takes no place for it: only an Out man who played the team's last game opens one for him
+    const atPos = (x) => !five.has(x.id) && (!sat(x.id) || ctx.playedLast?.has(u.id)) && ctx.overlap(ctx.pos.get(u.id), ctx.pos.get(x.id)) >= 0.5,
       open = items.filter((x) => !inRot.has(x.id) && !five.has(x.id) && ownOf(x) > 0),
       passers = open.filter((x) => ok(x.id)),
       noneLeft = !items.some((x) => atPos(x) && ok(x.id)); // no bench man at his position passes, in the rotation or not
@@ -319,7 +335,7 @@ function rotationOf(everyone, five, size, ctx, profile = null) {
     }
   }
   const on = rot.filter((x) => five.has(x.id) || (x.own ?? x.min) > 0), // a bench man with no minutes of his own holds no place in it
-    filled = fillRotation(on, items, size, ctx.order ?? null, ok, profile);
+    filled = fillRotation(on, items, size, ctx.order ?? null, ok, profile, sat);
   return { rot: [...on, ...filled], rose, pulled, filled: new Set(filled.map((x) => x.id)) };
 }
 
@@ -331,7 +347,7 @@ const ownOf = (x) => x.own ?? x.min; // a man's own figure, before any Out man's
  * chart had Isaac Jones (0.4 a game) over Tolu Smith, who had just played 21 and 24 (DET), and Jahmai Mashack over Javon Small, who plays every night (MEM). A man with no games for the gate to read
  * goes by his own figure; one the chart does not hold is after those it does, by rank, when all else is equal. Adam's own drags stand over all of it (byDrags). order: predictor-chart.js chartOrder's, or null. Returns the items in order. Pure.
  */
-function nextMen(open, order, ok, profile) {
+function nextMen(open, order, ok, profile, sat = () => false) {
   const ids = order?.ids ?? [],
     place = new Map(ids.map((id, i) => [id, i])),
     at = (id) => place.get(id) ?? ids.length,
@@ -345,7 +361,7 @@ function nextMen(open, order, ok, profile) {
     profile,
   )
     .map((x) => x.id)
-    .sort((a, b) => Number(ok(b)) - Number(ok(a)) || mean(b) - mean(a) || at(a) - at(b));
+    .sort((a, b) => Number(sat(a)) - Number(sat(b)) || Number(ok(b)) - Number(ok(a)) || mean(b) - mean(a) || at(a) - at(b));
   return byDrags(ranked, order).map((id) => itemOf.get(id));
 }
 
@@ -384,7 +400,7 @@ function byDrags(ids, order) {
  * minutes of 12-14 went to three men, and the empty places' minutes were given to the deep bench as its pot (NYK 51.8 on 11-25). Adam's Out and out-of-rotation marks hold: such a man is Out here,
  * never among the items. Returns the items. Pure.
  */
-function fillRotation(rot, items, size, order, ok, profile) {
+function fillRotation(rot, items, size, order, ok, profile, sat) {
   const inRot = new Set(rot.map((x) => x.id)),
     short = size - rot.filter((x) => ownOf(x) > 0).length;
   if (short <= 0) return [];
@@ -393,16 +409,17 @@ function fillRotation(rot, items, size, order, ok, profile) {
     order,
     ok,
     profile,
+    sat,
   ).slice(0, short);
 }
 
 /** A deep man's why-line words (G62), or a deep man risen into the rotation for an Out man at his position; "" for a usual rotation man. */
 export function allocWords(id, a) {
   const g = a.gated?.get(id),
-    gate = g ? `${gateWords(g)}, ` : "";
+    gate = `${a.sat?.has(id) ? "sat the last game healthy, behind the men who played, " : ""}${g ? `${gateWords(g)}, ` : ""}`;
   if (a.pulled?.has(id))
     return `${gate}pulled into tonight's ${a.size}-man rotation in place of a man out at his position: no bench man there passes the rotation test`;
-  if (a.rose?.has(id)) return `in tonight's ${a.size}-man rotation in place of a man out at his position`;
+  if (a.rose?.has(id)) return `${a.sat?.has(id) ? "sat the last game healthy, " : ""}in tonight's ${a.size}-man rotation in place of a man out at his position`;
   if (a.filled?.has(id)) return `${gate}next man into tonight's ${a.size}-man rotation, filled to the number of men this team plays`;
   if (!a.deep.has(id)) return "";
   return `${gate}deep bench (outside tonight's ${a.size}-man rotation): shares the ${a.pot.toFixed(1)} minutes this team's deep bench plays`;

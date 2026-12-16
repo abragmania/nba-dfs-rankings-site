@@ -38,6 +38,7 @@ import { offWhy } from "./console-tipped.js";
 import { footNotes, splitLines } from "./foot-notes.js";
 import { keepInput, readNews, FILTER_KEY, readStore, newsOpt } from "./console-store.js";
 import { commitBox, restoreRow, onClick, onKey } from "./console-input.js";
+import { WAIT_LINE } from "./wait-fetch.js";
 export { stepPin, undoKeyApplies } from "./console-input.js";
 
 /** A console write of his minutes or DK/min on a man: a board number for the same man and kind not yet sent is older and dropped first, and one being
@@ -195,7 +196,7 @@ function showError(c, message) {
   c.loadError = message;
   c.model = null;
   c.E("app").innerHTML =
-    `<div class="fatalc">The console could not load, so nothing here can be trusted or saved: ${esc(message)}</div>`;
+    `<div class="fatalc">The console could not load, so nothing here can be trusted or saved: ${esc(message)} <button type="button" data-cretry>Try again</button></div>`;
 }
 
 function takeInputs(c, out) {
@@ -236,10 +237,19 @@ async function load(c, name) {
     readFail: null,
     inputsAt: null,
   }); // another slate: nothing changed on it yet; the send count goes on (console-auto.js)
-  c.E("app").innerHTML = `<div class="fatalc dimc">Loading ${esc(name)}...</div>`;
+  const loadingHtml = (extra) => `<div class="fatalc dimc">Loading ${esc(name)}...${extra}</div>`,
+    gen = (c.loadGen = (c.loadGen ?? 0) + 1);
+  c.E("app").innerHTML = loadingHtml("");
   c.chartRead = c.chartSaved; // a load reads the inputs whole: no chart save of this page is ahead of it (console-auto.js chartAhead)
   try {
-    const out = await c.api(`/api/slate/${encodeURIComponent(name)}/console`);
+    // A restarting app is waited for, with one quiet line; the wait ends when the slate changes or a newer load starts
+    const wait = {
+      current: () => name === c.slate && gen === c.loadGen,
+      say: () => {
+        if (name === c.slate && !c.model) c.E("app").innerHTML = loadingHtml(` ${esc(WAIT_LINE)}`);
+      },
+    };
+    const out = await c.api(`/api/slate/${encodeURIComponent(name)}/console`, { wait });
     if (name !== c.slate) return;
     takeInputs(c, out);
     c.inputsAt = Date.now();
@@ -291,7 +301,7 @@ async function load(c, name) {
     else c.auto.settleNow(); // old work this page does not send (a locked or older slate, a mark nothing moved) is said in the header, not "up to date"
     watchUsage(c);
   } catch (e) {
-    if (name === c.slate) showError(c, e.message);
+    if (name === c.slate && gen === c.loadGen) showError(c, e.message);
   }
 }
 
@@ -516,7 +526,14 @@ export function createConsole({ el, api, toast, colourOf, onPlayers, onWork, new
       saveDirty(c);
     }, 0);
   };
-  el.addEventListener("click", (e) => onClick(c, e));
+  el.addEventListener("click", (e) => {
+    if (e.target.closest?.("[data-cretry]")) {
+      c.loadError = null;
+      ensure(c, c.slate); // never rejects: its trouble goes to showError
+      return;
+    }
+    onClick(c, e);
+  });
   el.addEventListener("change", (e) => {
     if (e.target.matches?.("input.fin")) commitBox(c, e.target);
     else if (e.target.matches?.("select[data-wload]")) loadPicked(c, e.target);

@@ -27,6 +27,7 @@ import { loadTheme, saveTheme, themeClasses } from "./theme.js";
 import { createConsole } from "./console.js";
 import { createScenarioTab } from "./scenario-tab.js";
 import { createLogTab } from "./log-tab.js";
+import { fetchWhenUp, WAIT_LINE } from "./wait-fetch.js";
 import { createLineupBar } from "./lineup-bar.js";
 import { createBoardMarks } from "./board-marks.js";
 import { confirmedByGame } from "./game-borders.js";
@@ -147,8 +148,9 @@ export const tryStore = (fn) => {
   }
 };
 export const toast = createToast(); // the message beside the clicked control (toast.js)
+const onSite = () => document.documentElement.classList.contains("is-site"); // the public site's reads are its own browser stand-in: nothing there restarts
 export const api = async (url, opts) => {
-  const r = await fetch(url, opts);
+  const r = await fetchWhenUp(fetch, url, opts, { off: onSite() }); // opts.wait: a read waits for a restarting app (wait-fetch.js)
   const body = await r.json().catch(() => ({}));
   if (!r.ok)
     throw Object.assign(new Error(body.error?.message ?? `HTTP ${r.status}`), {
@@ -802,15 +804,26 @@ const fail = (e) => {
   document.querySelector(".work").innerHTML = `<div class="fatal">Could not load the board: ${esc(e.message)}</div>`;
 };
 applyTheme();
+// The first load of the page while the app restarts: one quiet line above the page's frame (never inside .work, whose elements the load fills in); loadWithRetry's Retry button is the error after the wait runs out
+export function sayRestarting() {
+  if (S.slate || document.getElementById("restartLine")) return;
+  document
+    .querySelector(".work")
+    .insertAdjacentHTML("beforebegin", `<div id="restartLine" class="fatal" style="color:var(--mu);padding:0.75rem 0.5rem">${esc(WAIT_LINE)}</div>`);
+}
+const clearRestarting = () => document.getElementById("restartLine")?.remove();
 loadWithRetry(
   async () => {
     // one automatic second try, then a Retry button (load-retry.js, walk-through 12-04 item 8)
-    S.slates = (await api("/api/slates")).slates;
-    if (!S.slates.length) throw new Error("No slates in the archive yet.");
+    try {
+      S.slates = (await api("/api/slates", { wait: { current: () => !S.slate, say: sayRestarting } })).slates;
+      if (!S.slates.length) throw new Error("No slates in the archive yet.");
+      await loadSlate(pickSlate(S.slates, new URLSearchParams(location.search).get("slate")));
+    } finally {
+      clearRestarting(); // the line goes whichever way the wait ended (the Retry button says the failure)
+    }
     const query = new URLSearchParams(location.search),
-      want = query.get("slate"),
       openConsole = query.get("view") === "console";
-    await loadSlate(pickSlate(S.slates, want));
     if (openConsole) setConsole(true);
     else if (query.get("view") === "scenario") setScenario(true);
     else if (query.get("view") === "log") logTab.toggle(true);

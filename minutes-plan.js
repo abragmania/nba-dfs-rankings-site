@@ -139,6 +139,7 @@ export function runPredictor(pred, { playing, five, places, outKeyOf, marks = {}
     ramp: rampRead,
     // every position each man plays and the men Adam placed himself, for the five's spots (predictor-few.js spotsOf; Adam 10:19 AM 12-15); an input made before 12-15 carries none
     place: placeOf(pred.place),
+    listed: new Set(pred.listed_tonight ?? []), // on tonight's injury report; an input made before 12-15 carries none
     order: pred.order ?? null, // the depth chart's order, for the next men into a short rotation; an input made before 12-15 carries none (by rank then)
   });
   afterFiveCut(split, res.notes.outShares, res.notes.outFive, res.notes.seenHeld);
