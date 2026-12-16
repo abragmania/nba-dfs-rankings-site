@@ -34,7 +34,7 @@ export function createPhone(ctx) {
     const c = body.classList;
     return c.contains("log-on")
       ? "log"
-      : c.contains("cv-on") || c.contains("lsw-on") || c.contains("scenario-on")
+      : c.contains("gm-on") || c.contains("cv-on") || c.contains("lsw-on") || c.contains("scenario-on")
         ? "more"
         : c.contains("console-on")
           ? "console"
@@ -59,7 +59,7 @@ export function createPhone(ctx) {
     const themes = `<div class="ph-themes" role="group" aria-label="Theme">${tb("data-shade", "dark", "Dark", !lt)}${tb("data-shade", "light", "Light", lt)}${tb("data-theme", "black", "Black", !lt && !nv)}${tb("data-theme", "navy", "Navy", !lt && nv)}</div>`; // finding 13: the header's theme switch is hidden on a touch screen, so it lives here
     const lo = $("lsBtn"),
       loOn = lo?.classList.contains("on"); // Late Optimize: the header's own switch (Adam 9:39 PM 12-08), hidden on a touch screen
-    sheet.innerHTML = `${themes}${lo ? `<button type="button" data-ph-act="late" aria-pressed="${loOn}"${lo.disabled ? " disabled" : ""}>${loOn ? "Leave Late Optimize" : "Late Optimize"}</button>` : ""}${sn ? `<button type="button" data-ph-act="scenario">Scenario</button>` : ""}${$("cvBtn") ? `<button type="button" data-ph-act="constellation">Constellation</button>` : ""}${en ? `<button type="button" data-ph-act="entries">Entries</button>` : ""}`;
+    sheet.innerHTML = `${themes}${lo ? `<button type="button" data-ph-act="late" aria-pressed="${loOn}"${lo.disabled ? " disabled" : ""}>${loOn ? "Leave Late Optimize" : "Late Optimize"}</button>` : ""}${sn ? `<button type="button" data-ph-act="scenario">Scenario</button>` : ""}${$("cvBtn") ? `<button type="button" data-ph-act="constellation">Constellation</button>` : ""}<button type="button" data-ph-act="gm">GM Mode</button>${en ? `<button type="button" data-ph-act="entries">Entries</button>` : ""}`;
   }
   // The pull status is the desktop's own header status (one source), shown by phone.css as one line under the slate picker on every tab (Adam 5:53 PM 12-05); tapping it opens its own panel.
   function act(a) {
@@ -71,6 +71,10 @@ export function createPhone(ctx) {
     } // its section is on the Build screen
     else if (a === "scenario" && !body.classList.contains("scenario-on")) click("#snBtn");
     else if (a === "constellation" && !body.classList.contains("cv-on")) click("#cvBtn");
+    else if (a === "gm" && (!body.classList.contains("gm-on") || body.classList.contains("lsw-on"))) {
+      if (tabNow() !== "build" && tabNow() !== "players") click('#top [data-view="list"]'); // GM Mode is a view of the list's own screen, so whatever covers it closes first
+      click("[data-gm]");
+    } // Build or Players in the bar goes back to the list
     else if (a === "entries" && !body.classList.contains("lsw-on")) click("[data-lswtab]");
     drawMore();
     sync();

@@ -1,0 +1,249 @@
+/* GM Mode (gm-view.js, gm-cards.js; Adam 4:07 PM 12-16: one team at a time, taking all the space; the language of handoff/gm-mode-2026-12-16/GM4-2560.png). One scene and no boxes: the picker beside the tab
+   switch, the team's sentence, the five standing shoulder to shoulder with the men out crossed out behind them, the bench under its positions. Every size in rem off the viewport root (board.css), so 2560
+   shows the 1920 page scaled; --c is the team's colour, --x an Out man's red, --H the height of a starter's picture. */
+
+/* The screen's own layout: the tab switch and the team, nothing of the list. The table is not laid out at all (it is the slowest thing on the page); board.js measures it again on the way back. */
+body.gm-on #games,body.gm-on .fbar .tools,body.gm-on .fil>:not(.pvsw),body.gm-on #optstrip,body.gm-on #outs,body.gm-on aside.opt,body.gm-on #cashlive,body.gm-on #cashv{display:none}
+body.gm-on .tbl{display:none}
+/* the team's colour runs to the screen's edge: no strip kept free for a scroll bar this screen does not have */
+html:has(body.gm-on){scrollbar-gutter:auto}
+body.gm-on{--gut:clamp(1.25rem,2.2vw,3.75rem);padding-bottom:0}
+body.gm-on .work{display:block}
+body.gm-on .pool{position:relative;min-width:0}
+body.gm-on .fbar{position:static;height:3.5rem;padding:0;background:none}
+body.gm-on .fil{height:100%;margin:0}
+
+.gmv{--am2:#ffb000;--bk:#4fd8ff;--pos:#8fb8ff;--soft:color-mix(in srgb,var(--tx) 72%,var(--bg));position:static;display:flex;flex-direction:column;height:calc(100dvh - var(--gm-top,7.5rem));min-height:41rem;font-family:"Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.gmv[hidden]{display:none}
+.gm-wait{padding:2rem 0;font-size:1.125rem;color:var(--mu)}
+.gmv i{font-style:normal}
+.gmv .up{color:var(--gr)}.gmv .dn{color:var(--rd)}
+.gmv button{padding:0;border:0;background:none;text-align:inherit}
+.gmv :is(button,[data-dk-id]):focus-visible{outline:0.14rem solid var(--tx);outline-offset:0.2rem;border-radius:0.3rem}
+.gmv [data-dk-id]{cursor:pointer}
+
+/* ---------- the picker: tonight's games in tip order, on the tab switch's own line ---------- */
+.gm-bar{position:absolute;top:0;right:0;left:21.5rem;height:3.5rem;display:flex;justify-content:space-between;align-items:center}
+.gm-pg{display:flex;align-items:center;border-radius:0.6rem;background:color-mix(in srgb,var(--tx) 5%,transparent)}
+.gm-pk{position:relative;display:grid;place-items:center;width:3.6rem;height:2.9rem;border-radius:0.6rem;transition:background 0.15s}
+.gm-pk .logo{width:2.15rem;height:2.15rem;opacity:0.72;transition:opacity 0.15s,transform 0.15s}
+.gm-pk:hover .logo{opacity:1}
+.gm-pk.on{background:color-mix(in srgb,var(--c) 45%,var(--bg));box-shadow:inset 0 0 0 0.14rem color-mix(in srgb,var(--c) 60%,var(--tx))}
+.gm-pk.on .logo{opacity:1;transform:scale(1.1)}
+.gm-pk .mk{position:absolute;top:0.22rem;right:0.3rem;width:0.62rem;height:0.62rem;border-radius:50%;background:#ff2f46;box-shadow:0 0 0 0.14rem var(--bg)}
+.gm-pk.mk-back .mk{background:var(--bk)}
+
+/* a light edge, so a dark crest (the Jazz on their own purple, the Nets) still reads */
+body:not(.light) .gmv :is(.gm-pk,.gm-tl,.gm-vs,.gm-lg) .logo{filter:drop-shadow(0 0 0.05rem #fff) drop-shadow(0 0 0.06rem #fff)}
+
+/* ---------- the scene ---------- */
+.gm-view{flex:1 1 0;min-height:0;margin:0 calc(-1*var(--gut))}
+.gm-sc{position:relative;display:flex;flex-direction:column;justify-content:space-between;height:100%;padding:0.9rem var(--gut) 0.5rem;overflow:clip;isolation:isolate;
+  background:radial-gradient(62% 70% at 50% 46%,color-mix(in srgb,var(--c) 34%,transparent),transparent),linear-gradient(color-mix(in srgb,var(--c) 20%,var(--bg)),color-mix(in srgb,var(--c) 7%,var(--bg)) 70%,var(--bg))}
+.gm-wm{position:absolute;z-index:-1;right:-6%;top:-14%;height:100%;aspect-ratio:1;opacity:0.075}
+.gm-wm .logo{width:100%;height:100%;filter:none}
+.gm-sc header{flex:none;display:flex;align-items:center;gap:1.6rem;min-height:7.1rem}
+.gm-tl{flex:none}
+.gm-tl .logo{width:7.2rem;height:7.2rem}
+.gm-say{flex:1;min-width:0}
+.gm-say>b,.gm-say>span{display:block;text-wrap:balance}
+.gm-say>b{font-size:2.7rem;font-weight:700;letter-spacing:-0.025em;line-height:1.12}
+.gm-say>span{margin-top:0.25rem;font-size:1.55rem;font-weight:500;line-height:1.25;color:var(--soft)}
+.gm-tm{display:inline-flex;align-items:center;gap:0.5rem}
+.gm-tm h2{margin:0;font-size:1.25rem;font-weight:600;line-height:1.3;color:color-mix(in srgb,var(--c) 45%,var(--tx))}
+.gm-tm:hover h2{text-decoration:underline;text-underline-offset:0.25rem}
+.gm-tm .b2bdot{width:1rem;height:1rem}
+.gm-vs{flex:none;display:flex;align-items:center;gap:0.8rem;opacity:0.85}
+.gmv .gm-vs{text-align:right}
+.gm-vs:hover{opacity:1}
+.gm-vs span>*{display:block;line-height:1.25;font-style:normal}
+.gm-vs small,.gm-vs em{font-size:1rem;color:var(--soft)}
+.gm-vs b{font-size:1.25rem;font-weight:600}
+.gm-vs .logo{width:3.4rem;height:3.4rem}
+
+/* ---------- the five: each stands on his stage, his name and minutes on one line across the team ---------- */
+.gm-five{flex:1 1 0;min-height:0;max-height:31.5rem;display:grid;grid-template:minmax(0,1fr) auto/var(--cols);column-gap:1.7rem}
+.gm-col{display:grid;grid-row:1/3;grid-template-rows:subgrid;min-width:0}
+.gm-stage{position:relative;container-type:size}
+/* with a man out anywhere, every face leaves his name its room above */
+.gm-sc:has(.gm-of){--air:1.6rem}
+.gm-sc:has(.gm-of) header{margin-bottom:0.7rem}
+.gm-stage>*{--H:min(100cqh - var(--air,0rem),20rem)}
+.gm-fg,.gm-of{position:absolute;bottom:0;left:50%;height:var(--H);aspect-ratio:1040/760;transform:translateX(-50%)}
+/* a press goes to the man it lands on: each picture is a wide box with an empty corner over his neighbour, so only his head (::before) and shoulders (::after) take it, the man in front before the man behind */
+.gm-stage :is(.gm-fg,.gm-of),.gm-stage :is(.gm-fg,.gm-of) *{pointer-events:none}
+:is(.gm-fg,.gm-of)::before,:is(.gm-fg,.gm-of)::after{content:"";position:absolute;pointer-events:auto}
+:is(.gm-fg,.gm-of)::before{left:32%;top:2%;width:36%;height:70%}
+:is(.gm-fg,.gm-of)::after{left:12%;top:72%;width:76%;height:28%}
+.gm-fg{transition:filter 0.15s}
+.has-out .gm-fg{left:26%}
+.gm-col:hover .gm-fg{filter:brightness(1.1)}
+.gm-cut{position:relative;display:grid;place-items:center;width:100%;height:100%}
+.gm-cut .cc-hs{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%}
+.gm-cut .cc-hs.gone{display:none}
+.gm-cut:has(.cc-hs:not(.gone)) .gm-lg{visibility:hidden}
+.gm-lg .logo,.gm-lg .chipx{width:100%;height:100%}
+.gm-lg{width:46%;height:60%}
+.gm-stage .cc-hs{-webkit-mask:linear-gradient(#000 84%,transparent);mask:linear-gradient(#000 84%,transparent)}
+.gm-none{position:absolute;inset:auto 0 1rem;text-align:center;font-size:1.1rem;color:var(--mu)}
+/* what a starter is tonight: a light round him and the words across his chest */
+.gm-col.q .gm-fg{filter:drop-shadow(0 0 0.55rem color-mix(in srgb,var(--am2) 85%,transparent))}
+.gm-col.back .gm-fg{filter:drop-shadow(0 0 0.5rem color-mix(in srgb,var(--bk) 60%,transparent))}
+.gm-col.back:is(.age1,.age2) .gm-fg{filter:drop-shadow(0 0 0.8rem var(--bk))}
+.gm-bd{position:absolute;bottom:0.5rem;left:50%;transform:translateX(-50%);padding:0.15rem 0.85rem;border-radius:2rem;font-size:1.2rem;font-weight:700;line-height:1.4;white-space:nowrap;color:#0a0a0c}
+.has-out .gm-bd{left:26%}
+.gm-bd.am{background:var(--am2)}.gm-bd.bk{background:var(--bk)}.gm-bd.gr{background:#39e58c}
+
+.gm-nb{container-type:inline-size;display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;align-items:center;column-gap:0.5rem;padding-top:0.55rem;border-top:0.14rem solid color-mix(in srgb,var(--c) 70%,var(--tx))}
+/* a name: the first name over the last, the DraftKings position in a chip beside it. The two stay on one line at any length: the chip holds its size (--k its letters) and the name (--e its width in ems)
+   takes what is left, up to its full size */
+.gm-nn{display:block;min-width:0;white-space:nowrap}
+.gm-nn>*{display:block;text-decoration:none}
+.gm-nn>span{display:flex;align-items:center;gap:0.5rem}
+.gm-nn b{font-weight:700;letter-spacing:-0.03em}
+.gm-dk{flex:none;padding:0 0.4rem;border-radius:0.25rem;font:700 1.15rem/1.4 "JetBrains Mono",monospace;background:#ffb000;color:#0a0a0c}
+.gm-nb .gm-nn{grid-column:1/-1}
+.gm-nb .gm-nn u{font-size:1.55rem;font-weight:500;line-height:1.1;color:var(--soft)}
+.gm-nb .gm-nn b{font-size:min(3.05rem,calc((100cqw - var(--k)*0.69rem - 1.4rem)/var(--e)));line-height:3.3rem}
+.gmv strong{font-weight:700;white-space:nowrap}
+.gmv s{margin-left:0.25rem;text-decoration:none;font-size:1.15rem;font-weight:500;letter-spacing:0;color:var(--soft)}
+.gm-nb strong{font-size:2.8rem;line-height:1;letter-spacing:-0.02em}
+.gm-nb strong i{margin-left:0.25rem;font-size:1.45rem;letter-spacing:0}
+.gm-ps{font-size:1.4rem;font-weight:500;color:color-mix(in srgb,var(--tx) 55%,var(--bg))}
+.gm-gain{display:block;font-size:1.3rem;font-weight:600;letter-spacing:-0.01em;line-height:1.25;color:var(--am2);text-wrap:balance}
+.gm-gain span{display:inline-block}
+
+/* ---------- out: as big as he is (size1 to size3 on the stage), as hot as the news is new (age1 to age4) ---------- */
+.gmv .age1{--x:#ff2038}.gmv .age2{--x:#f2475a}.gmv .age3{--x:#d0505f}.gmv .age4{--x:#a8565f}
+.gm-stage{--s:0.71}.gm-stage.size1{--s:0.9}.gm-stage.size2{--s:0.78}
+/* a reason on two lines stands taller: he stands lower, clear of the sentence */
+.gm-stage:has(.two){--s:0.66}.gm-stage.size2:has(.two){--s:0.73}
+.gm-of{left:77%;height:min(calc(var(--H)*var(--s)),calc(100cqh - 4.9rem))}
+.gm-of .cc-hs{filter:grayscale(1) brightness(0.62) contrast(1.05)}
+:is(.age1,.age2)>.gm-of .cc-hs{filter:grayscale(0.75) brightness(0.72)}
+.size2>.gm-of .cc-hs{filter:grayscale(0.7) brightness(0.78)}
+.size1>.gm-of .cc-hs{filter:grayscale(0.45) brightness(0.95)}
+:is(.size1,.age1,.age2)>.gm-of .gm-cut{filter:drop-shadow(0 0 0.8rem color-mix(in srgb,var(--x) 70%,transparent))}
+.gm-x{position:absolute;pointer-events:none}
+.gm-x path{fill:none;stroke:var(--x);stroke-width:0.5rem;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.gm-of .gm-x{left:26%;top:8%;width:48%;height:78%}
+.size1>.gm-of .gm-x path{stroke-width:0.8rem}
+.size2>.gm-of .gm-x path{stroke-width:0.65rem}
+.gm-oc{position:absolute;right:0;bottom:calc(min(var(--H)*var(--s),100cqh - 4.9rem) - 0.3rem);text-align:right;white-space:nowrap;text-shadow:0 0 0.3rem var(--bg),0 0 0.6rem var(--bg)}
+.gm-oc>*{display:block;text-decoration:none;font-style:normal}
+.gm-oc u{font-size:1.25rem;font-weight:500;line-height:1;color:var(--soft)}
+.gm-oc b{font-size:min(2.2rem,calc(55cqw/var(--e)));font-weight:700;letter-spacing:-0.03em;line-height:1.1;color:color-mix(in srgb,var(--x) 70%,var(--tx))}
+.size3>.gm-oc b{font-size:min(1.9rem,calc(55cqw/var(--e)))}
+.gm-oc em{font-size:1.2rem;font-weight:600;letter-spacing:-0.01em;line-height:1.2;color:color-mix(in srgb,var(--x) 45%,var(--tx))}
+.gm-ol em span{white-space:nowrap}
+.gm-oc em.two span{display:block}
+.gm-new{display:inline-block;padding:0 0.4rem;border-radius:0.25rem;background:#ff2038;color:#fff;font-size:1rem;font-weight:700;line-height:1.25;letter-spacing:0.05em;vertical-align:0.05em;text-shadow:none}
+
+/* ---------- the bench, under its positions: shorter benches are drawn larger ---------- */
+.gm-below{--f:clamp(3.45rem,calc(6rem - var(--rows)*0.7rem),5.3rem);flex:none;display:grid;grid-template-columns:var(--cols);gap:0.55rem 1.7rem;margin-top:0.7rem}
+.gm-gc{min-width:0;margin:-0.4rem 0 0.15rem}
+/* the rows are shared by the five positions, so the bench stands on the same lines across the team whatever a man's card holds */
+.gm-bc{display:grid;grid-row:span var(--rows);grid-template-rows:subgrid;min-width:0}
+.gm-bc>.gm-gain{grid-row:1/-1}
+.gm-bn{container-type:inline-size;align-self:center;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:0.7rem;min-width:0}
+.gm-bn.top{align-self:start}
+.gm-th{position:relative;flex:none;height:var(--f);width:calc(var(--f)*1.05);overflow:hidden;border-radius:0.5rem;background:linear-gradient(color-mix(in srgb,var(--c) 24%,transparent),color-mix(in srgb,var(--tx) 7%,transparent))}
+.gm-th .cc-hs{object-fit:cover}
+.gm-bt{min-width:0;font-size:1.15rem;line-height:1.2}
+.gm-bt .gm-nn u{font-size:1.15rem;font-weight:500;color:var(--soft)}
+.gm-bt .gm-nn>span{gap:0.4rem}
+.gm-bt .gm-nn b{font-size:min(1.75rem,calc((100cqw - var(--f)*1.05 - 5.1rem - var(--k)*0.6rem)/var(--e)));line-height:2.05rem}
+.gm-ol .gm-nn b{font-size:min(1.75rem,calc((100cqw - var(--f)*1.05 - 0.8rem)/var(--e)))}
+.gm-bt .gm-dk{font-size:1rem;padding:0 0.3rem}
+.gm-bt small{margin-left:0.15rem;font-size:1rem;font-weight:700;letter-spacing:-0.01em}
+.gm-bt small::before{content:"· "}
+/* his minutes at the end of the row, the arrow under them where they are up or down for a reason */
+.gm-bn strong{min-width:2.6rem;text-align:right;font-size:1.75rem;line-height:1.6rem}
+.gm-bn strong :is(s,i){display:block;margin:0;font-size:1.15rem;line-height:1.2rem}
+.gm-bn strong:has(i) s{display:none}
+.gm-bn .gm-gain{grid-column:1/-1;margin-top:0.2rem;font-size:1.15rem}
+.gm-bt .am{color:var(--am2)}.gm-bt .bk{color:var(--bk)}.gm-bt .gr{color:var(--gr)}
+.gm-bn.q .gm-th{box-shadow:inset 0 0 0 0.16rem var(--am2)}
+.gm-bn.back .gm-th{box-shadow:inset 0 0 0 0.16rem var(--bk)}
+.gm-ol .cc-hs{filter:grayscale(1) brightness(0.55)}
+.gm-ol .gm-x{left:18%;top:10%;width:64%;height:80%}
+.gm-ol .gm-x path{stroke-width:0.28rem}
+.gm-ol .gm-bt{grid-column:2/-1}
+.gm-ol .gm-nn b{color:color-mix(in srgb,var(--x) 60%,var(--tx))}
+.gm-ol u em{margin-left:0.15rem}
+.gm-ol u em::before{content:"· "}
+.gm-ol em{font-style:normal;font-size:1.05rem;letter-spacing:-0.01em;font-weight:600;color:color-mix(in srgb,var(--x) 45%,var(--tx))}
+.gm-ol em .gm-new{margin-right:0.2rem}
+
+/* ---------- the foot of the screen: what the marks mean, and what could not be read of this team; a line of its own, so it covers nobody ---------- */
+.gm-foot{flex:none;display:flex;justify-content:space-between;align-items:baseline;gap:0.3rem 2.5rem;padding:0.3rem 0 0.55rem;font-size:1rem;line-height:1.35;color:var(--soft)}
+.gm-foot p{margin:0}
+.gm-key{flex:none;display:flex;flex-wrap:wrap;gap:0.2rem 1.8rem}
+.gm-key span{display:inline-flex;align-items:center;gap:0.4rem}
+.gm-key .mk{width:0.62rem;height:0.62rem;border-radius:50%;background:#ff2f46}
+.gm-key .mk.bk{background:var(--bk)}
+.gm-key .up{margin-right:-0.3rem}
+.gm-note{text-align:right}
+
+/* ---------- another team: the men step in, quietly ---------- */
+@media (prefers-reduced-motion:no-preference){
+.swap .gm-sc{animation:gm-in 0.22s ease-out}
+.swap .gm-fg .gm-cut,.swap .gm-of .gm-cut{animation:gm-up 0.28s ease-out}
+}
+@keyframes gm-in{from{opacity:0.35}}
+@keyframes gm-up{from{transform:translateY(0.9rem)}}
+
+/* ---------- light ---------- */
+body.light .gmv{--am2:#9a5b00;--bk:#0b7396;--pos:#1f5fbf}
+body.light .gm-sc{background:radial-gradient(62% 70% at 50% 46%,color-mix(in srgb,var(--c) 26%,transparent),transparent),linear-gradient(color-mix(in srgb,var(--c) 16%,var(--bg)),color-mix(in srgb,var(--c) 6%,var(--bg)) 70%,var(--bg))}
+body.light .gm-wm{opacity:0.1}
+body.light .gm-bd.am{background:#ffb000}
+body.light .gm-bd.bk{color:#fff}
+body.light .gm-col.q .gm-fg{filter:drop-shadow(0 0 0.55rem #f0a000)}
+body.light .gm-col.back:is(.age1,.age2) .gm-fg{filter:drop-shadow(0 0 0.6rem #0f9fd0)}
+body.light .gm-of .cc-hs{filter:grayscale(1) brightness(1.05) contrast(0.7)}
+body.light :is(.size1,.age1,.age2)>.gm-of .cc-hs{filter:grayscale(0.8) brightness(1) contrast(0.8)}
+body.light .gm-ol .cc-hs{filter:grayscale(1) contrast(0.7)}
+
+/* ---------- the phone (phone.js's body.phone, a 16px root): one team stacked, position by position, each man with his line and his bench under him; the picker a row he swipes, kept at the top ---------- */
+body.phone.gm-on{--gut:0.75rem;padding-bottom:calc(4.5rem + env(safe-area-inset-bottom))}
+body.phone.gm-on :is(main.work,.pool){display:block}
+body.phone.gm-on :is(#phone,#opt,.fbar){display:none}
+body.phone .gmv:not([hidden]){display:block;height:auto;min-height:0}
+body.phone .gm-bar{position:sticky;left:auto;z-index:5;height:auto;justify-content:flex-start;gap:0.5rem;margin:0 calc(-1*var(--gut));padding:0.375rem var(--gut);overflow-x:auto;scrollbar-width:none;background:var(--bg)}
+body.phone .gm-pg{flex:none}
+body.phone .gm-pk{width:3.25rem;height:2.75rem}
+body.phone .gm-view{height:auto}
+body.phone .gm-sc{display:flex;height:auto;padding-top:0.75rem;padding-bottom:1.5rem}
+body.phone .gm-wm{top:0;height:26rem}
+body.phone .gm-sc header{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0.5rem 0.75rem;min-height:0;margin-bottom:0.875rem}
+body.phone .gm-tl .logo{width:4.25rem;height:4.25rem}
+body.phone .gm-tm{min-height:1.75rem}
+body.phone .gm-tm h2{font-size:1.125rem}
+body.phone .gm-say>b{font-size:1.625rem}
+body.phone .gm-say>span{font-size:1.125rem}
+body.phone .gm-vs{grid-column:1/-1;flex-direction:row-reverse;justify-content:flex-end;min-height:2.75rem;gap:0.625rem}
+body.phone .gm-vs span{display:flex;align-items:baseline;gap:0.375rem}
+body.phone .gm-vs .logo{width:2.25rem;height:2.25rem}
+body.phone :is(.gm-five,.gm-below){display:contents}
+body.phone .gm-below{--f:3.5rem}
+body.phone :is(.gm-col,.gm-gc,.gm-bc){order:var(--i)}
+/* a man with nobody out behind him: his picture beside his name; with one, the two pictures across the screen and the name under them */
+body.phone .gm-col{grid-template:auto/8.25rem minmax(0,1fr);align-items:end;column-gap:0.75rem;margin-top:0.875rem;padding-top:0.625rem;border-top:0.14rem solid color-mix(in srgb,var(--c) 70%,var(--tx))}
+body.phone .gm-col:has(.has-out){grid-template:auto auto/minmax(0,1fr)}
+body.phone .gm-stage{--air:0rem;height:7rem}
+body.phone .gm-stage.has-out{--air:2.25rem;height:12.25rem}
+body.phone .gm-stage.has-out+.gm-nb{padding-top:0.5rem}
+body.phone .gm-stage .gm-x path{stroke-width:0.45rem}
+body.phone .gm-nb{padding-top:0;border-top:0}
+body.phone .gm-nb .gm-nn u{font-size:1.25rem}
+body.phone .gm-nb .gm-nn b{font-size:min(2.5rem,calc((100cqw - var(--k)*0.6rem - 1.2rem)/var(--e)));line-height:2.5rem}
+body.phone .gm-nb .gm-dk{font-size:1rem;padding:0 0.3rem}
+body.phone .gm-nb strong{font-size:2.25rem}
+body.phone .gm-bd{bottom:-0.25rem;width:max-content;max-width:100%;padding:0.1rem 0.6rem;border-radius:0.9rem;font-size:0.9375rem;line-height:1.25;text-align:center;white-space:normal}
+body.phone .has-out .gm-bd{max-width:none}
+body.phone :is(.gm-gc,.gm-bc){display:flex;flex-direction:column;gap:0.55rem;margin:0.625rem 0 0}
+body.phone .gm-bn{align-self:stretch}
+body.phone :is(.gm-gc,.gm-bc):empty{display:none}
+body.phone .gm-foot{flex-direction:column;padding:0.5rem 0;font-size:0.875rem}
+body.phone .gm-note{text-align:left}

@@ -19,6 +19,8 @@ export const logWithStarts = never("The started column box score join");
 /** What shows a trade reads the stored boxes: the men it settles (the headshot ids) were matched at publish, so here nothing shows one. */
 export const movesNow = () => null;
 export const handlePullStatus = never("The app's pull status (the site's status block reads GitHub and its own baked files, site-src/site-pull.js)");
+/** GM Mode's missed games and comebacks are counted from the stored boxes: here static-api.js answers with the ones baked at publish (gm.json). */
+export const handleGm = never("GM Mode's count from the box scores");
 /** Our minutes engine runs at publish, not in the browser: its routes are unknown paths (404) here, and the board's figures are the ones baked in site.json (static-api.js hands makeServer an ourProjection). */
 export const minutesHandler = () => null;
 /** The console's Bench+ suggestions are baked into the console inputs at publish (site-src/bake.mjs), so nothing is added here. */

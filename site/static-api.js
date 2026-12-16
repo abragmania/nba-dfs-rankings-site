@@ -383,6 +383,12 @@ async function cardAnswer(method, params, kind, code, status, message) {
   return new Response(text, { status: 200, headers: JSON_TYPE });
 }
 
+/** GM Mode's answer as baked with the slate (site-src/bake.mjs gm.json), read on every ask so an open page takes a newer publish. */
+async function gmAnswer(slate) {
+  const text = await readBaked(`slates/${slate}/gm.json`);
+  return text === null ? refusal(404, "NO_GM", "GM Mode's count of missed games is not on the public site for this slate yet.") : new Response(text, { status: 200, headers: JSON_TYPE });
+}
+
 /** Answers one /api request as the app would, as a Response; throws AbortError when the signal fires, as fetch does. */
 export async function apiFetch(path, init = {}) {
   const url = new URL(path, "http://127.0.0.1");
@@ -390,6 +396,8 @@ export async function apiFetch(path, init = {}) {
   try {
     if (url.pathname === "/api/player-log") return await cardAnswer(method, url.searchParams, "log", "NO_LOG", 404, "His game log is not on the public site yet.");
     if (url.pathname === "/api/player-usage") return await cardAnswer(method, url.searchParams, "usage", "NO_USAGE", 502, "His usage figures are not on the public site yet.");
+    const gm = method === "GET" ? /^\/api\/slate\/([a-z0-9-]+)\/gm$/.exec(url.pathname) : null;
+    if (gm) return await gmAnswer(gm[1]);
     await loadFor(url.pathname, init.body);
   } catch (e) {
     return refusal(503, "SITE_READ", `The site's files could not be read (${e.message}). Check the connection and reload.`);

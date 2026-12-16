@@ -68,7 +68,8 @@ export async function handleCashShare(req, res, slate, opts) {
   if (req.method === "GET") { // GET ?head=<NBA person id>: a cash card's headshot (cash-heads.js; Adam 11:25 AM 12-08), from this route so the server's route list grows by one line only
     const refused = refuseCrossSiteRead(req.headers);
     if (refused) return fail(res, refused.status, refused.code, refused.message);
-    return serveHead(res, new URL(req.url, "http://127.0.0.1").searchParams.get("head"), { fail });
+    const asked = new URL(req.url, "http://127.0.0.1").searchParams; // &big=1: the large picture GM Mode draws
+    return serveHead(res, asked.get("head"), { fail, big: asked.get("big") === "1" });
   }
   const slateData = openSlate(req, res, slate, "The cash ranks' ask", { getOk: false });
   if (!slateData) return;

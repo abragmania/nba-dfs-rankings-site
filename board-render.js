@@ -26,6 +26,7 @@ import {
   scenarioTab,
   logTab,
   cv,
+  gm,
   theme,
   rememberView,
   pullNow,
@@ -109,6 +110,7 @@ export function renderRows() {
   cash.draw(); // the Cash ranks follow every redraw of the rows: news, starters, projections and his overrides rerank them at once (Adam 12-07)
   renderFilterMarks();
   rememberView();
+  gm.draw(); // GM Mode follows the rows as they do the board: news, lineups, pulls and his own marks
   stickyHeights();
   $("cnt").textContent = `${rows.length} player${rows.length === 1 ? "" : "s"}${sortNote(keys, S.sort)}`;
   // A keyboard user keeps his place, and an open box what he typed: the rows redraw on every pick, save and answer from the server, only the rows whose markup changed (row-patch.js).

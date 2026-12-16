@@ -13,8 +13,12 @@ import { dataDir, warn } from "../../site/shim/log.js";
 import { writeFileAtomic } from "../../site/shim/atomic.js";
 
 export const HEAD_URL = (id) => `https://cdn.nba.com/headshots/nba/latest/260x190/${id}.png`;
+/** The same picture at four times the width, for GM Mode, which draws a man 700 pixels wide: the small one is a blur there. */
+export const HEAD_BIG_URL = (id) => `https://cdn.nba.com/headshots/nba/latest/1040x760/${id}.png`;
 /** The most images kept (about 30 KB each, 18 MB in all: a season's rosters fit); past it the oldest go (G93). A working value. */
 export const HEAD_CACHE_MAX = 600;
+/** The most big images kept (about 180 KB each, 54 MB in all: the starters and the men out of a full slate, with room), in their own folder. A working value. */
+export const HEAD_BIG_CACHE_MAX = 300;
 const MISS_MS = 60 * 60_000;
 const ID = /^\d{1,10}$/;
 
@@ -175,24 +179,24 @@ export function pruneHeads(dir, max = HEAD_CACHE_MAX) {
 const misses = new Map(); // person id -> when the CDN last had no image or failed
 /**
  * GET ?head=<personId>: his image from the cache, else fetched once from the CDN, kept and pruned. 404 (JSON) when there is none or the fetch failed (remembered an hour; the card then shows the
- * logo). deps: { send, fail, root, fetchImpl, now }.
+ * logo). big: the large picture, kept in its own folder under its own ceiling. deps: { send, fail, root, fetchImpl, now }.
  */
-export async function serveHead(res, id, { fail, root = dataDir(), fetchImpl = globalThis.fetch, now = Date.now } = {}) {
+export async function serveHead(res, id, { fail, big = false, root = dataDir(), fetchImpl = globalThis.fetch, now = Date.now } = {}) {
   if (!ID.test(String(id ?? ""))) return fail(res, 400, "BAD_HEAD", "A headshot is asked for by NBA person id.");
-  const dir = path.join(root, "cache", "headshots"), file = path.join(dir, `${id}.png`);
+  const dir = path.join(root, "cache", big ? "headshots-big" : "headshots"), file = path.join(dir, `${id}.png`), missKey = big ? `big ${id}` : id;
   const sendFile = (buf) => { res.writeHead(200, { "content-type": "image/png", "x-content-type-options": "nosniff", "cache-control": "max-age=86400" }); res.end(buf); };
   if (fs.existsSync(file)) return sendFile(fs.readFileSync(file));
-  if (now() - (misses.get(id) ?? -Infinity) < MISS_MS) return fail(res, 404, "NO_HEAD", "No headshot for him (asked within the hour).");
+  if (now() - (misses.get(missKey) ?? -Infinity) < MISS_MS) return fail(res, 404, "NO_HEAD", "No headshot for him (asked within the hour).");
   try {
-    const r = await fetchImpl(HEAD_URL(id), { signal: AbortSignal.timeout(15_000) });
+    const r = await fetchImpl((big ? HEAD_BIG_URL : HEAD_URL)(id), { signal: AbortSignal.timeout(15_000) });
     const buf = Buffer.from(await r.arrayBuffer());
     if (!r.ok || buf.length < 100 || buf.length > 2_000_000) throw new Error(`the CDN answered ${r.status}, ${buf.length} bytes`); // one try, never retried (an image only)
     fs.mkdirSync(dir, { recursive: true });
     writeFileAtomic(file, buf);
-    pruneHeads(dir);
+    pruneHeads(dir, big ? HEAD_BIG_CACHE_MAX : HEAD_CACHE_MAX);
     return sendFile(buf);
   } catch (e) {
-    misses.set(id, now());
+    misses.set(missKey, now());
     return fail(res, 404, "NO_HEAD", `No headshot for him: ${e.message}.`);
   }
 }

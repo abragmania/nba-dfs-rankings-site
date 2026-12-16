@@ -227,6 +227,13 @@ export function cardApi(c, ensure) {
       c.unsure = { slate, lines: unsure };
       return view;
     },
+    /** Every team as the console holds it now, for GM Mode (gm-view.js), which reads and never writes it: { teams: { code: { T, S } }, or null while the slate is still loading, inputs, failed (why it could
+     *  not load, or null) }. Loads nothing: the board's own marks have asked for it. */
+    teamsNow: () => ({
+      teams: c.model ? Object.fromEntries(Object.entries(c.model.TEAMS).map(([code, T]) => [code, { T, S: c.model.ST[code] }])) : null,
+      inputs: c.inputs,
+      failed: c.model ? null : (c.loadError ?? null),
+    }),
     /** The pull dropdown's Problems lines on the starters the app is unsure where to put (Adam 1:45 PM 12-15; five-fit.js), as boardView last found them: one a team, none for a team whose game has started (its
      *  chart can no longer be changed). [] before the console's first read of this slate. */
     positionLines: (slate, nowMs = Date.now()) =>
