@@ -144,6 +144,8 @@ export function readPast(slate, root = dataDir(), { nowMs = Date.now() } = {}) {
   memo.set(key, { at: nowMs, table });
   return table;
 }
+/** Drops the minute-old tables; the boxes and slates read for them stay, by their time and size. For the app's warm-up (server/warm-start.js): what it made must not stand in for a file changed since. */
+export const forgetPast = () => memo.clear();
 
 function pastTable(slate, root) {
   const m = SLATE_RE.exec(String(slate ?? ""));

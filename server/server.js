@@ -341,6 +341,14 @@ function builtSlate(res, slate, opts) {
   return withOurOwnership(tagged, { refit: opts.ownershipRefit }); // AB-Own% as each man's Own %, TwoGun's beside it, and the foot line (Adam 9:58 AM 12-02, "Q17 ok"; the ownership the optimizer reads since Adam 2:23 PM 12-02, through effectivePlayers)
 }
 
+/** The menu's slates: the current slate alone (Adam 1:20 PM 12-01), the newest name, manifest line or slate folder, with a slate.json, by the bake's own rule (slate/current-slate.js). */
+function offeredSlates() {
+  const root = path.join(dataDir(), "slates");
+  let folders = [];
+  try { folders = fs.readdirSync(root); } catch (e) { if (e.code !== "ENOENT") throw e; } // no slates folder: the manifest's answer alone
+  return currentSlates(listSlates(), { folders, hasFile: (s) => fs.existsSync(path.join(root, s, "slate.json")) });
+}
+
 /** Decodes a path segment; a malformed escape (%E0) comes back as "" so the slate-name check refuses it with 400. */
 function safeDecode(s) {
   try {
@@ -357,11 +365,7 @@ async function route(req, res, opts) {
   if (opts.changeLog) watchWrite(req, res, p, boardDoor({ ourPlayers: (s, d) => (opts.ourProjection ? opts.ourProjection(s, d, { nowMs: opts.now(), readOnly: true }) : d), now: opts.now })); // the change log (slate/change-log.js): a writer's change is logged after its answer, the engine read only
   if (p === "/api/slates") {
     if (req.method !== "GET") return fail(res, 405, "METHOD", "GET only.");
-    // The menu offers the current slate alone (Adam 1:20 PM 12-01): the newest name, manifest line or slate folder, with a slate.json, by the bake's own rule (slate/current-slate.js).
-    const root = path.join(dataDir(), "slates");
-    let folders = [];
-    try { folders = fs.readdirSync(root); } catch (e) { if (e.code !== "ENOENT") throw e; } // no slates folder: the manifest's answer alone
-    return send(res, 200, { slates: currentSlates(listSlates(), { folders, hasFile: (s) => fs.existsSync(path.join(root, s, "slate.json")) }) });
+    return send(res, 200, { slates: offeredSlates() });
   }
   if (p === "/api/player-log") return handlePlayerLog(req, res, url);
   if (p === "/api/now") {
@@ -501,27 +505,41 @@ export function makeServer({ optimizeTimeoutMs = OPTIMIZE_CEILING_MS, optimizeUr
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const { beginSwap, warmBoard, warmWhenIdle, askRunning } = await import(new URL("./warm-start.js", import.meta.url).href); // by its address: the public site's build follows imports written as paths, and the site has no warm-up
+  const swap = beginSwap(); // null unless the watcher started this process beside the old app; then nothing is written from here until it has the port
   const loaded = await loadRouteModules(); // refuse to start on a route file that will not load, before anything else starts
   if (!loaded.ok) { error(`${loaded.file} (or a file it imports) would not load; not starting.`, { file: loaded.file, message: loaded.message, stack: loaded.stack }); process.exit(1); }
   Object.assign(routeMods, loaded.mods);
-  startStandingsWatch();
   const port = Number(process.env.PORT) || 8693;
-  startUsageWarm({ port });
   const now = readNowSetting(process.env.NBADFS_NOW);
   if (now.error) { error(now.error); process.exit(1); }
   // A test clock is for a copy with its own data folder, never for the app on its own port: it would make real upload files from a fake now.
   if (now.ms != null && (!process.env.NBADFS_DATA_DIR || port === 8693)) { error("NBADFS_NOW needs NBADFS_DATA_DIR set and a port other than 8693; not starting."); process.exit(1); }
   if (now.ms != null) info(`Late swap test clock: now is ${new Date(now.ms).toISOString()} (NBADFS_NOW)`);
   const pullNowState = { running: null }, optimizer = createWarmWorker();
-  optimizer.warm(); // the first build finds its worker started (build-run.js createWarmWorker)
   // ourProjection: the engine with one kept answer per slate (minutes/engine-cache.js), so a build beside a board and a Console read runs it once
-  makeServer({ seasonFigures: withSeasonFigures, usageTable: seasonUsageTable, nowMs: now.ms, pullNowState, ourProjection: makeEngineCache(withOurProjection), optimizer, primeTotals, changeLog: true, ownershipRefit: refitOwnership, sendAfterSave: true, syncBusy: async () => (await routeModule("pullnow")).syncBusy(dataDir()) }).listen(port, "127.0.0.1", () => {
+  const server = makeServer({ seasonFigures: withSeasonFigures, usageTable: seasonUsageTable, nowMs: now.ms, pullNowState, ourProjection: makeEngineCache(withOurProjection), optimizer, primeTotals, changeLog: true, ownershipRefit: refitOwnership, sendAfterSave: true, syncBusy: async () => (await routeModule("pullnow")).syncBusy(dataDir()) });
+  // Everything below starts only once this process holds the port: on a planned restart the old app is still running, writing and pulling until then (warm-start.js).
+  const started = () => {
     info(`NBA board on http://127.0.0.1:${port}`);
+    startStandingsWatch();
+    startUsageWarm({ port });
+    optimizer.warm(); // the first build finds its worker started (build-run.js createWarmWorker)
     startSnapshotRefresh({ now: () => now.ms ?? Date.now() }); // keeps each team's figures saved for its tip (minutes/refresh.js)
     routeModule("pullnow").then(({ primeStatus }) => primeStatus({ port })).catch((e) => error("the first status could not be made ahead", { error: e.message })); // the age alarm's thread and the GitHub reads, started before his first open (route.js primeStatus)
     const tookOver = routeModule("pullnow").then(({ takeOverAtStart }) => takeOverAtStart({ state: pullNowState, port })).catch((e) => error("the takeover at start could not run", { error: e.message })); // this computer becomes the active machine when the real app starts here (route.js takeOverAtStart; Adam 12-03), before the timers first ask
     tookOver.then(() => routeModule("pullnow")).then(({ startLightCheckIfAllowed }) => startLightCheckIfAllowed({ state: pullNowState, port })).catch((e) => error("the light check could not start", { error: e.message })); // only in the real app: port 8693, on the default data folder or the live copy's NBADFS_DATA_DIR (route.js startLightCheckIfAllowed decides)
     tookOver.then(() => routeModule("pullnow")).then(({ startAutoSaveIfAllowed }) => startAutoSaveIfAllowed({ state: pullNowState, port })).catch((e) => error("the auto-save could not start", { error: e.message })); // his board inputs committed and pushed 15 s after his last change, active machine only (route.js startAutoSaveIfAllowed; Adam 12-03)
     tookOver.then(() => routeModule("pullnow")).then(({ startAutoPullIfAllowed }) => startAutoPullIfAllowed({ state: pullNowState, port })).catch((e) => error("the automatic pulls could not start", { error: e.message })); // the same gate, plus a repo Pull now may write (route.js startAutoPullIfAllowed)
-  });
+  };
+  const warm = (running = null) => warmBoard({ build: builtSlate, newest: () => offeredSlates()[0]?.slate ?? null, now: () => now.ms ?? Date.now(), running });
+  if (swap) {
+    await swap.warm(() => warm(askRunning(port)));
+    swap.take(server, port, started);
+  } else {
+    server.listen(port, "127.0.0.1", () => {
+      started();
+      warmWhenIdle({ warm });
+    });
+  }
 }
