@@ -336,6 +336,7 @@ export const panel = createPanel({
       rememberView();
     }
   } /* a finished build clears the view filters (Adam 11-27) */,
+  catchUp: (stale) => refresher.catchUp(stale), // the refresher is made below; this runs long after
 });
 // The table's own columns, ticked and ordered by Adam per mode (columns.js); the list's and the table's redraws keep each other.
 const columns = columnsControl({
@@ -515,6 +516,7 @@ export const refresher = createRefresher({
   api,
   name: () => S.name,
   busy: () => panel.running() || formHasFocus() || press.pressing(),
+  typing: () => formHasFocus() || press.pressing(), // a catch-up runs while a build is on, but never over a form he holds; an open row box is kept by mergeFresh
   saves: saves.saveCount,
   apply: applyFresh,
   status: ({ failed, waiting = false }) => {

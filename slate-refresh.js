@@ -6,6 +6,8 @@ import { cleanWork } from "./worklineup.js";
 import { goneSlots } from "./lateswap.js";
 
 export const CHECK_MS = 60_000;
+/** The longest a build waits for the page to read the slate again before it shows itself as it is. */
+export const CATCH_UP_MS = 8000;
 
 /** The newest slate's name in a list of { slate } (names sort by date), or null for none. Pure. */
 export const newestSlate = (slates) =>
@@ -241,14 +243,122 @@ export function statusLine(s) {
  * answer must never cover a newer saved number. A failure changes nothing on screen but the line. onBoxes(slate) (the app's box score check, box-note.js) starts after every
  * check's own work, whatever the stamp says, since a gap appears at 6 AM or is filled by hand with no new pull; it is not awaited (a slow answer never holds a refresh), one
  * runs at a time, and it should not throw (its own failure is an "unknown" answer); if it does, the line says so.
+ * catchUp(stale) is a read for a finished build (panel-build.js): it runs while the panel is running, and respects only typing() (a form held, a press under way).
  */
-export function createRefresher({ api, name, busy, saves, apply, status, onBoxes = null, now = Date.now }) {
+export function createRefresher({
+  api,
+  name,
+  busy,
+  saves,
+  apply,
+  status,
+  onBoxes = null,
+  now = Date.now,
+  typing = () => false,
+  catchUpMs = CATCH_UP_MS,
+}) {
   let lastStamp = null,
     lastNews = null,
     running = false,
+    flight = null,
     boxing = null;
   const stampUrl = (slate) => `/api/slate/${encodeURIComponent(slate)}/pull-stamp`;
+  /** One check, never rejecting; tick and catchUp share `running` so two reads of the slate are never out at once. */
+  async function check(slate) {
+    try {
+      const { stamp, news = null } = await api(stampUrl(slate));
+      if (slate !== name()) return;
+      const act = decideCheck({ stamp, lastStamp, busy: busy(), news, lastNews });
+      if (act === "wait") {
+        status({ failed: null, waiting: true });
+        return;
+      }
+      if (act === "fetch") {
+        const at = saves();
+        const fresh = await api(`/api/slate/${encodeURIComponent(slate)}`);
+        if (slate !== name()) return;
+        if (at !== saves() || busy()) {
+          status({ failed: null, waiting: true });
+          return;
+        }
+        const problem = freshProblem(fresh);
+        if (problem) throw new Error(problem);
+        apply(fresh); // a new slate also reads the lineup news again (the News tab, the S chips, the console's inputs), so the news stamp is taken with it
+        lastStamp = stamp;
+        lastNews = news; // only once it is on screen: a failed draw fetches again
+      }
+      status({ failed: null });
+    } catch (e) {
+      if (slate === name()) status({ failed: { ms: now(), reason: e.message } });
+    } finally {
+      running = false;
+      if (onBoxes && !boxing && slate === name()) {
+        // after the stamp and slate work, never awaited, so a slow box answer cannot hold a refresh; one at a time
+        boxing = Promise.resolve()
+          .then(() => onBoxes(slate))
+          .catch((e) => {
+            if (slate === name())
+              status({ failed: { ms: now(), reason: `the box score check failed (${e?.message ?? e})` } });
+          })
+          .finally(() => {
+            boxing = null;
+          });
+      }
+    }
+  }
+  /** `read` as a promise that gives up after catchUpMs, so a build waiting on it can never hang; a late answer is dropped, since nothing is applied after the wait. */
+  function within(read) {
+    let timer;
+    const limit = new Promise((_, no) => {
+      timer = setTimeout(() => no(new Error("the app took too long to answer")), catchUpMs);
+    });
+    return Promise.race([read, limit]).finally(() => clearTimeout(timer));
+  }
   return {
+    /**
+     * Reads the slate again at once and draws it, for a build that scored figures the page does not show yet (the page's copy is older than the app's, and the stamp
+     * that triggers a read had not moved). stale(): whether the page's rows still differ from what the build scored, asked again after any check in flight has been
+     * waited out, since that check may have fixed it. The same protections as tick: never over a newer save, never for another slate, never an answer freshProblem refuses,
+     * never beside another read. Unlike tick it runs while a build is on (that is the point), but not while he is typing in a box or a press is under way: the stamp is
+     * forgotten then, so the next check reads the slate. At most one read, no loop. Resolves true when new rows were drawn; never rejects, a failure is on the status line.
+     */
+    async catchUp(stale) {
+      if (flight) await flight;
+      const slate = name();
+      if (!slate || running || !stale()) return false;
+      if (typing()) {
+        lastStamp = null;
+        return false;
+      }
+      running = true;
+      try {
+        const at = saves();
+        // the stamp first, then the slate, as tick does: a pull landing between is fetched by the next check
+        const { stamp, news = null, fresh } = await within(
+          (async () => ({
+            ...(await api(stampUrl(slate))),
+            fresh: await api(`/api/slate/${encodeURIComponent(slate)}`),
+          }))(),
+        );
+        if (slate !== name()) return false;
+        if (at !== saves() || typing()) {
+          lastStamp = null; // the next check reads it again
+          return false;
+        }
+        const problem = freshProblem(fresh);
+        if (problem) throw new Error(problem);
+        apply(fresh);
+        lastStamp = stamp;
+        lastNews = news;
+        status({ failed: null });
+        return true;
+      } catch (e) {
+        if (slate === name()) status({ failed: { ms: now(), reason: e.message } });
+        return false;
+      } finally {
+        running = false;
+      }
+    },
     /** The stamp as a slate starts loading, read before its figures so a pull landing in between is fetched by the next check. Null when unreadable: the next check fetches. */
     async baseline(slate) {
       try {
@@ -265,46 +375,9 @@ export function createRefresher({ api, name, busy, saves, apply, status, onBoxes
       const slate = name();
       if (running || !slate) return;
       running = true;
-      try {
-        const { stamp, news = null } = await api(stampUrl(slate));
-        if (slate !== name()) return;
-        const act = decideCheck({ stamp, lastStamp, busy: busy(), news, lastNews });
-        if (act === "wait") {
-          status({ failed: null, waiting: true });
-          return;
-        }
-        if (act === "fetch") {
-          const at = saves();
-          const fresh = await api(`/api/slate/${encodeURIComponent(slate)}`);
-          if (slate !== name()) return;
-          if (at !== saves() || busy()) {
-            status({ failed: null, waiting: true });
-            return;
-          }
-          const problem = freshProblem(fresh);
-          if (problem) throw new Error(problem);
-          apply(fresh); // a new slate also reads the lineup news again (the News tab, the S chips, the console's inputs), so the news stamp is taken with it
-          lastStamp = stamp;
-          lastNews = news; // only once it is on screen: a failed draw fetches again
-        }
-        status({ failed: null });
-      } catch (e) {
-        if (slate === name()) status({ failed: { ms: now(), reason: e.message } });
-      } finally {
-        running = false;
-        if (onBoxes && !boxing && slate === name()) {
-          // after the stamp and slate work, never awaited, so a slow box answer cannot hold a refresh; one at a time
-          boxing = Promise.resolve()
-            .then(() => onBoxes(slate))
-            .catch((e) => {
-              if (slate === name())
-                status({ failed: { ms: now(), reason: `the box score check failed (${e?.message ?? e})` } });
-            })
-            .finally(() => {
-              boxing = null;
-            });
-        }
-      }
+      flight = check(slate);
+      await flight;
+      flight = null;
     },
   };
 }

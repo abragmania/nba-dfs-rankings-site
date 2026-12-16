@@ -54,6 +54,7 @@ export function createPanel({
   onClearLocks = () => {},
   onMemory = () => {},
   onBuilt = () => {},
+  catchUp = null, // catchUp(stale): the page reads the slate again and draws it before a finished build is first shown (slate-refresh.js createRefresher().catchUp); none leaves the build as it is
   confirm = askConfirm,
   marksApi = null, // the server's Late Optimize marks (late-keep.js; walkthrough 12-14, item 1): board.js gives the page's api; none keeps them in this browser only
   optApi = null, // the server's copy of the settings and the Min % and Max % (opt-store.js; landmine 5, 12-15); none (the public site) keeps them in this browser only
@@ -122,6 +123,7 @@ export function createPanel({
     onClearLocks,
     onMemory,
     onBuilt,
+    catchUp,
     confirm,
     marksApi,
     opt: optSync({ api: optApi, tryStore, toast, nameOf: (id) => ctx().byId.get(id)?.name ?? `DraftKings id ${id}` }),

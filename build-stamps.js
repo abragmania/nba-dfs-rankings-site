@@ -90,6 +90,10 @@ export function movedFigures(b, rows) {
   return out.sort((x, y) => y.mine - x.mine || (y.size === x.size ? 0 : y.size > x.size ? 1 : -1));
 }
 
+/** Whether the page's rows show different figures from the ones a build's answer scored (`figures`: { dk_id: [projection, salary] }), by the same test as the "Changed since" line. Pure. */
+export const figuresDiffer = (figures, rows) =>
+  Boolean(figures) && movedFigures({ used: { figures }, lineups: [] }, rows).length > 0;
+
 /** The figures part of the line: "projections (D. Booker 41.2 → 44.0, P. George now Out, 63 more)", or "" when none moved. */
 function figureWords(moved) {
   if (!moved.length) return "";

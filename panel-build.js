@@ -7,7 +7,7 @@ import { freshOpt, optRefusal } from "./opt-store.js";
 import { frozenMen } from "./lineups-list.js";
 import { keepBuild, markOld } from "./lineups-panel.js";
 import { newBuild } from "./recent-builds.js";
-import { keysOf } from "./build-stamps.js";
+import { keysOf, figuresDiffer, rowsIn } from "./build-stamps.js";
 import { watchBuild, endWatch, showWait, waitToBuild } from "./build-progress.js";
 import { postBuild, render, own, liveOf, markBad } from "./panel.js";
 
@@ -65,6 +65,22 @@ export async function build(X) {
 function withUnchecked(out, say) {
   if (!say) return out;
   return { ...out, note: (out.lineups.length ? [say, out.note] : [out.note, say]).filter(Boolean).join(" ") };
+}
+
+/** The build scored the app's current figures; this page may still hold older ones (the once-a-minute check had not seen anything move). When the answer's figures
+ *  differ from the rows on screen, the page reads the slate again and draws it before the build is first shown, so "Changed since this build" never opens with
+ *  numbers nobody changed. A man who still differs afterwards is a real change and keeps his line. It is asked once per build; a read that cannot be done leaves
+ *  the build to show as it is (the refresher gives up after its own time limit and says why on the status line). */
+async function catchUpTo(X, mode, used) {
+  const figures = used?.figures;
+  if (!X.catchUp || !figures) return;
+  const stale = () => figuresDiffer(figures, rowsIn(X.ctx(), mode));
+  if (!stale()) return;
+  try {
+    await X.catchUp(stale);
+  } catch (e) {
+    X.toast(`The page could not read the newest numbers before showing this build (${e.message}).`, "err");
+  }
 }
 
 async function buildNow(X, unchecked = null) {
@@ -130,6 +146,8 @@ async function buildNow(X, unchecked = null) {
       unchecked,
     );
     if (P.build !== watch) return; // an abandoned build's answer, even if the panel is back on its slate
+    await catchUpTo(X, mode, out.used);
+    if (P.build !== watch) return;
     const prev = P.results[mode];
     if (!out.lineups.length) markOld(X, mode, out.note, own); // the lineups still on show are from before his last change: no file and no save of them until a build works (Adam 12-15, landmine 1)
     if (!out.lineups.length && prev?.lineups.length)
@@ -229,7 +247,11 @@ async function buildLateSwap(X, settings, watch, unchecked = null) {
     await lsBuild(
       X,
       settings,
-      async (_X, _what, body) => withUnchecked(await postBuild(X, body, watch), unchecked),
+      async (_X, _what, body) => {
+        const out = withUnchecked(await postBuild(X, body, watch), unchecked);
+        if (X.P.build === watch) await catchUpTo(X, mode, out.used);
+        return out;
+      },
       () => X.P.build === watch,
       mode,
     );
