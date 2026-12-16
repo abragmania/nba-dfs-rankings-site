@@ -76,6 +76,16 @@ export function runJobsNeeded({ run = null, read = null, publishedMs = NaN } = {
   return run.conclusion !== "success" || !readWithin(run, read);
 }
 
+/** Whether the run's TwoGun step ("pull") is the only one that failed: the workflow goes on after it, so the news, the save and the publish ran without TwoGun. false when the steps were not read. Pure. */
+export function onlyPullFailed(jobs) {
+  const bad = ranSteps(jobs).filter((s) => s?.conclusion === "failure");
+  return bad.length > 0 && bad.every((s) => s.name === "pull");
+}
+
+/** The last-read record's status (tools/cloud_cycle.mjs recordRead: TwoGun's read alone) as the status block's result. A failed one missed TwoGun only. Pure. */
+const readResult = (status) =>
+  status === "no_board_today" ? { result: "no_board" } : status === "failed" ? { result: "failed", only: "twogun" } : { result: status };
+
 /**
  * The status's cloud entries (12-01: a finished run that did not publish read "The outcome is unknown" until another run published). run: newestDone's
  * { doneMs, createdMs, conclusion }; read: the last read { readMs, status }; publishedMs: the site's publish (NaN where it is not known: the app); jobs (or jobsWhy) when
@@ -84,7 +94,8 @@ export function runJobsNeeded({ run = null, read = null, publishedMs = NaN } = {
  * steps claim a publish (runPublished) AND the site's own publish time is at or after the run's start (two independent proofs; its read is not on this computer yet),
  * or unknown saying what could not be read, that the site shows no publish since the run started, or that it named no reason (a publish in its window with no claim
  * from the run may be another machine's, so it proves nothing). publishedWhy: why the site's publish time is not known, when it is not. The read is its own entry
- * unless the run's entry carries it. [{ atMs, where, result, why? }]. Pure.
+ * unless the run's entry carries it. A run whose "pull" step alone failed missed only TwoGun (onlyPullFailed): its entry says so (only: "twogun"), or "no_board" when its read found none.
+ * [{ atMs, where, result, why?, only? }]. Pure.
  */
 export function cloudEntries({
   run = null,
@@ -100,14 +111,14 @@ export function cloudEntries({
   if (run && Number.isFinite(run.doneMs) && !siteCaughtUp(run, publishedMs)) {
     const at = { atMs: run.doneMs, where: "cloud" };
     const named = jobs ? notPublishedWhy(jobs) : null;
-    if (run.conclusion !== "success")
-      out.push({
-        ...at,
-        result: "failed",
-        why: `cloud pull: ${runVerdict({ status: "completed", conclusion: run.conclusion }, jobs ?? []).why}`,
-      });
+    const why = `cloud pull: ${runVerdict({ status: "completed", conclusion: run.conclusion }, jobs ?? []).why}`;
+    if (run.conclusion !== "success" && onlyPullFailed(jobs)) {
+      const said = named ? { result: "not_published", why: `site not updated: ${named}` } : { result: "failed", only: "twogun", why, ...(within ? readResult(read.status) : {}) };
+      out.push({ ...at, ...said });
+      carried = within;
+    } else if (run.conclusion !== "success") out.push({ ...at, result: "failed", why });
     else if (within) {
-      out.push({ ...at, result: read.status ?? "finished" });
+      out.push({ ...at, ...(read.status ? readResult(read.status) : { result: "finished" }) });
       carried = true;
     } else if (!jobs)
       out.push({
@@ -136,6 +147,6 @@ export function cloudEntries({
       });
   }
   if (!carried && read && Number.isFinite(read.readMs))
-    out.push({ atMs: read.readMs, where: "cloud", result: read.status ?? "unknown" });
+    out.push({ atMs: read.readMs, where: "cloud", ...(read.status ? readResult(read.status) : { result: "unknown" }) });
   return out;
 }

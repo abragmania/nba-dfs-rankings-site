@@ -31,7 +31,9 @@ body.phone .top .pnsum{min-height:2rem;font-size:0.75rem;white-space:nowrap;text
 body.phone .top .pnat{display:inline;font-weight:500;white-space:nowrap}
 body.phone .top .pnsumtext{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} /* the words start at the dot, one line at any width */
 body.phone .top .pnsecs{white-space:normal} /* a section's summary (the source not read, named) wraps rather than cut */
-body.phone .top .pnline{grid-column:1 / -1;grid-row:4;font-size:0.75rem}
+body.phone .top .pnpanel{font-size:0.8125rem}
+body.phone .top .pnpanel :is(.pnup,.pndet,.pnact){min-height:2.75rem;font-size:0.75rem}
+body.phone .top .pnpanel :is(.pnup,.pnact){padding:0 0.875rem}
 /* Adam 5:53 PM 12-05: the desktop's own pull status (same text, colours, panel) is one compact line under the slate picker on every tab; its panel opens over the screen wherever the page is scrolled */
 body.phone .top .pnpanel{position:fixed;left:0.75rem;right:0.75rem;width:auto;max-width:none;top:0.75rem;max-height:calc(100dvh - 5.5rem);overflow-y:auto;z-index:25}
 body.phone .syncnote.err,body.phone .syncnote.warn{padding:0.25rem 0;border:0;background:none;font-size:0.6875rem} /* the lineup news notice: a small line at the foot too (item 5) */

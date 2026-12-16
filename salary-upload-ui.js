@@ -7,13 +7,13 @@ import { esc } from "./board-util.js";
 export const UPLOAD_TITLE =
   "Save your DraftKings salary file (DKSalaries.csv) and build the night's slate from it when TwoGun's board is not up; a night with TwoGun's board keeps the board";
 
-/** The dropdown's salary-file block: its heading, the button and the last upload's answer. u: { busy, line, cls } or null; app: the upload can run here (the app, or the site's runner; false: nothing drawn); pulling: a pull is running (the button waits). Pure. */
+/** The dropdown's salary-file block: the button and the last upload's answer. u: { busy, line, cls } or null; app: the upload can run here (the app, or the site's runner; false: nothing drawn); pulling: a pull is running (the button waits). Pure. */
 export function uploadBlockHtml(u, { app = false, pulling = false } = {}) {
   if (!app) return "";
   const busy = Boolean(u?.busy),
     line = u?.line ? `<div class="pnread pnupline${u.cls ? ` ${u.cls}` : ""}">${esc(u.line)}</div>` : "";
   const title = pulling ? "A pull is running; upload when it ends" : UPLOAD_TITLE;
-  return `<h5>DraftKings salary file</h5><div class="pnacts"><button type="button" class="pnup" data-pn-upload title="${esc(title)}"${busy || pulling ? " disabled" : ""}>${busy ? "Uploading…" : "Upload salary file"}</button></div>${line}`;
+  return `<div class="pnacts"><button type="button" class="pnup" data-pn-upload title="${esc(title)}"${busy || pulling ? " disabled" : ""}>${busy ? "Uploading…" : "Upload salary file"}</button></div>${line}`;
 }
 
 /**

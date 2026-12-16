@@ -80,7 +80,7 @@ export function boardChecksSection(bc, hisPool, { site = false, outPool = null, 
       amber,
       said,
       // the all-clear and head lines repeat the section's summary, so they are not rows (Adam 12-14)
-      lines.filter((l) => l.cls !== "ok" && l.cls !== "head").map((l) => ({ v: l.text, bad: l.cls === "bad" || l.cls === "conflict", kind: l.kind })),
+      lines.filter((l) => l.cls !== "ok" && l.cls !== "head").map((l) => ({ v: l.text, bad: l.cls === "bad" || l.cls === "conflict", kind: l.kind, ...(l.cause ? { cause: l.cause, who: l.who } : {}) })),
     ),
   }; // the lines live only here: no dot on the Player list, the Console or the pull chip (Adam 11:06 AM 12-02)
 }
@@ -156,7 +156,7 @@ export const positionsSection = (lines) =>
         "Positions",
         true,
         `${plural(lines.length, "team")} to settle`,
-        lines.map((v) => ({ v, bad: true, kind: "problem" })),
+        lines.map((v) => ({ v, bad: true, kind: "problem", cause: "starters", who: [v.split(":")[0]] })), // a line opens with its team's name (five-fit.js unsureLine)
       )
     : null;
 
@@ -178,9 +178,15 @@ export const anyAmber = (sections) => (sections ?? []).some((s) => s?.amber);
  * The Problems block's sentences from the sections (Adam 12-14): every row a section tagged kind "problem" at its source (a board self-check failure, a depth chart refresh problem, a source not read, a
  * box score missing for a finished game, a man In with minutes but no DK/min of ours), nothing else; a row with no kind is info. A source row reads "Name not read: why". Pure.
  */
-export function problemsOf(sections) {
+export const problemsOf = (sections) => flagsOf(sections).map((f) => f.text);
+
+/** The same rows with what their source said they are: [{ text, cause, who }]. cause: the name pull-causes.js knows it by (null: a row for Details only); who: the men or teams it is about. Pure. */
+export function flagsOf(sections) {
   const out = [];
-  for (const s of sections ?? []) for (const r of s?.rows ?? []) if (r?.kind === "problem") out.push(s.key === "sources" ? `${r.k} not read: ${r.v}` : String(r.short ?? r.v));
+  for (const s of sections ?? [])
+    for (const r of s?.rows ?? [])
+      if (r?.kind === "problem")
+        out.push({ text: s.key === "sources" ? `${r.k} not read: ${r.v}` : String(r.short ?? r.v), cause: r.cause ?? null, who: r.who ?? [] });
   return out;
 }
 
@@ -190,7 +196,14 @@ const IDENTITY_NOTE = "TwoGun's identity note"; // tools/twogun_row.mjs: TwoGun'
 export function slateProblemLines(slate) {
   if (!slate || typeof slate !== "object") return [];
   const real = (slate.conflicts ?? []).filter((c) => !(typeof c?.field === "string" && c.field.startsWith(TWOGUN_DIFFERS)));
-  return [...(slate.min_ours_problem ? [slate.min_ours_problem] : []), ...(slate.missing ?? []).filter((m) => !(typeof m === "string" && m.startsWith(IDENTITY_NOTE))).map(warningText), ...real.map(warningText)].map((text) => ({ cls: "bad", kind: "problem", text }));
+  const line = (text) => ({ cls: "bad", kind: "problem", text });
+  const ours = slate.min_ours_problem,
+    lost = /engine failed for|could not be read/.test(ours ?? ""); // a whole team without our minutes; an old slate's retired record or a man or two with none is Details only
+  return [
+    ...(ours ? [{ ...line(ours), ...(lost ? { cause: "our-minutes" } : {}) }] : []),
+    ...(slate.missing ?? []).filter((m) => !(typeof m === "string" && m.startsWith(IDENTITY_NOTE))).map((m) => line(warningText(m))),
+    ...real.map((c) => line(warningText(c))),
+  ];
 }
 
 /** The men In tonight with minutes on our side and no DK/min of ours (the Check chip's (c), player-table.js checkOf), as one Problems line with { cls: "bad", kind: "problem" }, or null with none. Pure. */
@@ -198,7 +211,7 @@ export function noRateLine(players) {
   const men = (players ?? []).filter((p) => p?.ours && !outFor(p, { engine: true }) && !isNum(p.ours.rate) && isNum(p.minutes) && p.minutes > 0);
   if (!men.length) return null;
   const names = men.slice(0, 4).map((p) => p.name).join(", ");
-  return { cls: "bad", kind: "problem", text: `${plural(men.length, "man", "men")} projected to play ha${men.length === 1 ? "s" : "ve"} no DK/min of ours, so no projection: ${names}${men.length > 4 ? `, +${men.length - 4} more` : ""}.` };
+  return { cls: "bad", kind: "problem", cause: "no-projection", who: men.map((p) => p.name), text: `${plural(men.length, "man", "men")} projected to play ha${men.length === 1 ? "s" : "ve"} no DK/min of ours, so no projection: ${names}${men.length > 4 ? `, +${men.length - 4} more` : ""}.` };
 }
 
 /** A section of ready-made html rows (pull-now.js folds its status blocks this way, Adam 12-14); its summary is its count of lines. rows: html strings; amber: needs a look. */

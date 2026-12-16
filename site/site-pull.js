@@ -13,6 +13,7 @@
 import { adoptFresh } from "./static-api.js";
 import { poolRowWhy, hasDkId } from "../server/slate/out-pool.js";
 import { pullLine, buildSources, etStamp, cloudState, newestDone, publishedChanges } from "../pull-now.js";
+import { isSalarySlate } from "../pull-causes.js";
 import { officialLine } from "../official-line.js";
 import { deployOutcome, deployRunsUrl } from "../deploy-outcome.js";
 import { readChosen, sendChosen, uploadOutcome, uploadResult, sentFirst, randomTag, UPLOAD_ASK } from "./site-upload.js"; // the site's Upload salary file rides this runner (Adam 10:21 AM 12-09)
@@ -61,7 +62,7 @@ export function pickRun(runs, knownIds) {
 }
 
 // A finished run's result (runVerdict, notPublishedWhy, siteCaughtUp, runJobsNeeded, siteCloudEntries) is one copy with the app's status: server/board/cloud-run.js.
-import { runVerdict, NOT_PUBLISHED, notPublishedWhy, siteCaughtUp, runJobsNeeded, cloudEntries as siteCloudEntries } from "../cloud-run.js";
+import { runVerdict, onlyPullFailed, NOT_PUBLISHED, notPublishedWhy, siteCaughtUp, runJobsNeeded, cloudEntries as siteCloudEntries } from "../cloud-run.js";
 export { runVerdict, NOT_PUBLISHED, notPublishedWhy, siteCaughtUp, runJobsNeeded, siteCloudEntries };
 
 /**
@@ -180,9 +181,9 @@ export const DEPLOY_READ_EVERY = 4;                  // every 4th check also rea
  * The status entry a press that published stands for, so the chip shows the new pull at once: the newest of the new slate's pull time and the run's own entry (cloud-run.js
  * cloudEntries, from the run and its read when that read is in the publish). Entries that need more reads (unknown) are left to the status. Null with none. Pure.
  */
-export function pressLast({ slatePulledMs = NaN, run = null, read = null } = {}) {
+export function pressLast({ slatePulledMs = NaN, run = null, read = null, jobs = null } = {}) {
   const found = Number.isFinite(slatePulledMs) ? [{ atMs: slatePulledMs, where: null, result: "pulled" }] : [];
-  found.push(...siteCloudEntries({ run, read, publishedMs: NaN }).filter((e) => e.result !== "unknown" && e.result !== "failed"));
+  found.push(...siteCloudEntries({ run, read, publishedMs: NaN, jobs }).filter((e) => e.result !== "unknown" && (e.result !== "failed" || e.only)));
   return found.sort((a, b) => b.atMs - a.atMs)[0] ?? null;
 }
 
@@ -337,6 +338,10 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
     const f = await followRun(key, { runId, known, started, progress });
     if (f.result) return done(f.result);
     const ran = { runId: f.runId, theRun: f.theRun };
+    if (!f.verdict.ok && onlyPullFailed(f.jobs)) { // TwoGun alone was not read: the run went on to the news, the save and the publish, so its numbers are taken as any run's
+      const out = await afterSuccess(key, before, f.theRun, f.runId, f.jobs);
+      return done({ ...out, only: "twogun", line: `${out.line} TwoGun's board was not read.` }, { ran });
+    }
     if (!f.verdict.ok) return done({ state: "failed", line: pullLine({ state: "failed", at: etNow(now()), why: `cloud pull: ${f.verdict.why}` }) }, { ran });
     return done(await afterSuccess(key, before, f.theRun, f.runId), { ran });
   }
@@ -357,7 +362,7 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
         errors = 0;
         if (theRun.status !== "completed") { progress?.(`Cloud pull ${["queued", "waiting", "pending", "requested"].includes(theRun.status) ? "waiting in GitHub's queue" : "running"}… ${secs} s`, "Cloud pull…"); continue; }
         const jobs = theRun.conclusion === "success" ? [] : (await (await gh(key, `${API}/repos/${DATA_REPO}/actions/runs/${runId}/jobs`)).json().catch(() => null))?.jobs ?? [];
-        return { verdict: runVerdict(theRun, jobs), theRun, runId };
+        return { verdict: runVerdict(theRun, jobs), jobs, theRun, runId };
       } catch (e) {
         errors += 1;
         if (errors >= POLL_ERRORS) return { result: unknown(`GitHub stopped answering while the cloud pull was followed (${e.message}); it may still finish, and the site then updates by itself; ${CHECK_ACTIONS}`) };
@@ -367,7 +372,7 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
   }
 
   /** The run succeeded: did it publish? Judged by the site repo's meta, never a step's conclusion; then the published slate is taken in place, or the run's step names say why the site was not updated. */
-  async function afterSuccess(key, before, theRun, runId) {
+  async function afterSuccess(key, before, theRun, runId, badJobs = null) { // badJobs: the steps of a run whose TwoGun step alone failed
     let after = null, metaWhy = null, sha = null, pinWhy = null;
     try { sha = await siteHead(key); } catch (e) { pinWhy = `the site's newest commit could not be read: ${e.message}`; }
     try {
@@ -381,14 +386,14 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
       return { state: "saved", line: savedLine(etNow(now()), w.why, w.readWhy) };
     }
     metaKept.set(metaKey(runId, Date.parse(theRun?.updated_at)), { meta: after, atMs: now(), done: true }); // the status after the press reads this publish, not Pages' older copy (freshMetaNeeded)
-    return takePublished(key, after, sha, pinWhy, theRun);
+    return takePublished(key, after, sha, pinWhy, theRun, badJobs);
   }
 
   /**
    * The slate to take: the one on show, or the publish's newest when that is a later day (the board then switches to it, so it needs its files). Every file is read at the commit `sha` (null: main, said).
    * A taken publish also answers `last` (pressLast: the chip's new pull at once) and `follow` (its publish time and site commit, for follow below).
    */
-  async function takePublished(key, after, sha = null, pinWhy = null, theRun = null) {
+  async function takePublished(key, after, sha = null, pinWhy = null, theRun = null, badJobs = null) {
     const shown = slateOnShow?.() || null, latest = typeof after?.latest?.slate === "string" ? after.latest.slate : null;
     const slate = latest && (!shown || latest > shown) ? latest : shown;
     const rels = slate ? [...slateFiles(slate), "slates.json"] : [];
@@ -401,7 +406,7 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
       const f = figuresOf(files[`slates/${slate}/slate.json`], files[`slates/${slate}/pull-moves.json`], files[`slates/${slate}/row-men.json`]);
       let pulledMs = NaN;
       try { pulledMs = Date.parse(JSON.parse(files[`slates/${slate}/slate.json`])?.as_of?.pull_started ?? ""); } catch { pulledMs = NaN; } // read above already (figuresOf); unreadable: the run's own entry stands alone
-      const lr = after?.pull_facts?.last_read, last = pressLast({ slatePulledMs: pulledMs, run: theRun ? runShape(theRun) : null, read: { readMs: Date.parse(lr?.read_at ?? ""), status: lr?.status ?? null } });
+      const lr = after?.pull_facts?.last_read, last = pressLast({ slatePulledMs: pulledMs, run: theRun ? runShape(theRun) : null, read: { readMs: Date.parse(lr?.read_at ?? ""), status: lr?.status ?? null }, jobs: badJobs });
       return { state: "pulled", line: `${pullLine({ state: "pulled", at: etNow(now()), ...f, saved: { state: "pushed" } })}${note ? ` ${note}` : ""}`, ...(note ? { note } : {}), ...(last ? { last } : {}), follow: { publishedAt: after?.publishedAt ?? null, sha } }; // note alone too: an upload's line leads with its own words (site-upload.js uploadResult)
     } catch (e) {
       return { state: "saved", line: `Pulled and published at ${etNow(now())}; the new numbers could not be read here (${e.message}); they arrive within minutes.` };
@@ -500,7 +505,7 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
     if (read?.state === "unreadable") readWhy = `the published read could not be used (${read.why})`;
     const light = name && slate ? publishedChanges({ latest: read?.state === "ok" ? read.latest : null, readWhy, players: slate.players, nowMs }) : null;
     const official = read?.state === "ok" ? officialLine(read.latest, { nowMs }) : null; // the NBA's official fives from the published read, as the app's status says them (Adam 9:05 AM 12-07)
-    return { ...(official?.line ? { official } : {}), readAtMs: nowMs, slate: name, last: found.sort((a, b) => b.atMs - a.atMs)[0] ?? null, running, sources, publishedMs: Number.isNaN(pub) ? null : pub, ...(light ? { light } : {}) }; // publishedMs: a press's red ends once the site publishes after it (pull-now.js freshnessOf)
+    return { ...(official?.line ? { official } : {}), readAtMs: nowMs, slate: name, ...(isSalarySlate(slate) ? { slateFromSalary: true } : {}), last: found.sort((a, b) => b.atMs - a.atMs)[0] ?? null, running, sources, publishedMs: Number.isNaN(pub) ? null : pub, ...(light ? { light } : {}) }; // publishedMs: a press's red ends once the site publishes after it (pull-now.js freshnessOf)
   }
 
   return { run, actions, status, follow, upload: true, label: "Cloud pull…", title: "Start the cloud pull on GitHub (quick run), then show the new numbers here" }; // upload: run({ upload }) takes his salary file, so the dropdown draws its button here too

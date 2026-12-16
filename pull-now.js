@@ -8,6 +8,7 @@ import { sourcesSection, sectionsHtml, problemsOf, htmlSection } from "./foot-se
 import { uploadBlockHtml } from "./salary-upload-ui.js"; // the dropdown's Upload salary file (Adam 1:18 PM 12-04), on the site too (Adam 10:21 AM 12-09)
 import { pulledWords, freshnessOf, dayHtml, AUTO_NOT_RUN } from "./pull-now-fresh.js";
 import { badgeView } from "./pull-now-badge.js";
+import { shownOf, nextPullWords } from "./pull-causes.js";
 export { badgeView, publishedChanges } from "./pull-now-badge.js";
 export {
   FRESH_WINDOW_MS,
@@ -16,7 +17,6 @@ export {
   FRESH_RED_MS,
   firstTipOf,
   ageWords,
-  shortReason,
   pulledWords,
   freshnessOf,
 } from "./pull-now-fresh.js";
@@ -332,7 +332,7 @@ export function busyOf(s) {
   return { busy: why.length > 0, why: why.join("; ") };
 }
 
-/** The summary line's words and class: { summary, title, cls }. Pure. */
+/** The last pull in full, for the Details (what Adam sees is freshnessOf's short status): { summary, title, cls }. Pure. */
 export function statusView(s) {
   const st = s.status,
     b = busyOf(s);
@@ -388,8 +388,8 @@ export const footSectionsOf = (s) =>
   [sourcesSection(s.status?.sources, s.footExtra ?? []), ...(s.foot ?? [])].filter(Boolean);
 
 /**
- * The Problems block's sentences (Adam 12-14), the one source of the block and of the header's green or red dot: what the sections tagged as a problem at their source (foot-sections.js problemsOf), then the freshness tag's
- * words when it says the pull failed or the board is stale (red, or the old amber "press Pull now"). Nothing else is a problem; the rest is folded info. Pure.
+ * Everything flagged, in each source's own words, for the block that opens the Details: what the sections tagged as a problem at their source (foot-sections.js problemsOf), then the freshness tag's words when
+ * it is red or amber, then the inputs past their window. Which of it Adam sees, and in what words, is pull-causes.js's alone. Pure.
  */
 export function problemListOf(s) {
   const out = problemsOf(footSectionsOf(s)), f = freshnessOf(s);
@@ -397,7 +397,7 @@ export function problemListOf(s) {
   out.push(...(s.status?.staleInputs ?? []).filter((t) => typeof t === "string" && t)); // inputs past their refresh window (slate/input-ages.js; Adam 8:12 PM 12-14)
   return out;
 }
-/** The Problems block's html: a green "No problems" line, or a red block with one sentence per problem. pending: no check of the inputs' ages has ended since the app started, so "No problems" is not said yet. */
+/** The flagged block's html: a green "No problems" line, or a red block with one sentence per problem. pending: no check of the inputs' ages has ended since the app started, so "No problems" is not said yet. */
 export const problemsHtml = (list, pending = false) =>
   list.length
     ? `<div class="pnprob bad" role="alert">${list.map((t) => `<div>${esc(t)}</div>`).join("")}</div>`
@@ -405,22 +405,44 @@ export const problemsHtml = (list, pending = false) =>
       ? '<div class="pnprob">Still checking how old the inputs are</div>'
       : '<div class="pnprob ok">✓ No problems</div>';
 
+const kv = (k, v, cls = "") =>
+  `<div class="pnrow"><span>${esc(k)}</span><b${cls ? ` class="${cls}"` : ""}>${v}</b></div>`;
+
+/**
+ * The open panel: the status line (drawn on the phone, whose panel covers the one in the header), one sentence for each cause on the short list (pull-causes.js), the next automatic pull, the press's own
+ * buttons, the salary upload, and one closed line that holds everything else. Pure.
+ */
 function panelHtml(s) {
-  const st = s.status;
-  const kv = (k, v, cls = "") =>
-    `<div class="pnrow"><span>${esc(k)}</span><b${cls ? ` class="${cls}"` : ""}>${v}</b></div>`;
-  const out = [];
-  if (!st)
-    return `<div class="pnpanel" role="region" aria-label="Pull status">${kv("Status", esc(s.statusErr ? `unknown (${s.statusErr})` : "checking…"), s.statusErr ? "pnmiss" : "")}${uploadBlockHtml(s.upload, { app: s.app, pulling: s.running })}</div>`; // the upload never waits on the status read
+  const open = (s.secOpen ?? []).includes("details"),
+    f = freshnessOf(s);
+  const out = [
+    `<div class="pnnow ${f.cls}"><i class="pndot"></i><span>${dayHtml(f.text)}</span></div>`,
+    ...shownOf(s).map((c) => `<div class="pnsay ${c.tone}"${c.tone === "bad" ? ' role="alert"' : ""}>${esc(c.text)}</div>`),
+    s.status?.autoPull ? kv("Next automatic pull", esc(nextPullWords(s.status.autoPull))) : "", // the site has none: its pulls are the desktop app's
+    s.actions?.length
+      ? `<div class="pnacts">${s.actions.map((a, i) => `<button type="button" class="pnact" data-pn-action="${i}">${esc(a.label)}</button>`).join("")}</div>`
+      : "", // the site's, on its key
+    uploadBlockHtml(s.upload, { app: s.app, pulling: s.running }), // his DraftKings salary file (salary-upload-ui.js): the app, and the site through its runner; it never waits on the status read
+    `<button type="button" class="pndet" data-pn-sec="details" aria-expanded="${open}">Details for the lead</button>`,
+    open ? `<div class="pndetb">${detailsHtml(s)}</div>` : "",
+  ];
+  return `<div class="pnpanel" role="region" aria-label="Pull status">${out.join("")}</div>`;
+}
+
+/** The Details: every raw line and time the app has on its pulls and sources, for the lead. What is flagged comes first, then the pulls, then one section each. Pure. */
+function detailsHtml(s) {
+  const st = s.status,
+    out = [];
+  if (!st) return kv("Status", esc(s.statusErr ? `not read (${s.statusErr})` : "checking…"), s.statusErr ? "pnmiss" : "");
   const run = st.running ?? {};
-  // The panel (Adam 12-14): the Problems block, the last pull's When and Result, Running now, the next automatic pull and the salary upload stay in view; every other block is a closed section under "Details" (`more`).
   const more = [];
-  out.push(problemsHtml(problemListOf(s), st.inputsPending === true), "<h5>Most recent pull</h5>");
+  out.push(problemsHtml(problemListOf(s), st.inputsPending === true), `<div class="pnread">${dayHtml(statusView(s).summary)}</div>`, "<h5>Most recent pull</h5>");
   out.push(
     st.last
       ? kv("When", dayHtml(etStamp(st.last.atMs) ?? "unknown")) +
           kv("Result", esc(resultWords(st.last.result))) +
-          (st.last.why ? kv("Note", esc(st.last.why), "pnmiss") : "")
+          (st.last.why ? kv("Note", esc(st.last.why), "pnmiss") : "") +
+          (st.last.hook?.length ? kv("Publish hook", esc(st.last.hook.join("; "))) : "")
       : kv("When", "unknown", "pnmiss"),
   );
   if (st.last) more.push(htmlSection("pull", "Last pull details", [kv("Where", esc(whereWords(st.last.where))), ...(st.last.auto ? [kv("Started by", esc(`the app itself: ${st.last.auto.label ?? "automatic pull"}`))] : [])], false, whereWords(st.last.where)));
@@ -463,6 +485,7 @@ function panelHtml(s) {
   );
   if (st.light) {
     const lrows = [kv("Checked", dayHtml(etStamp(st.light.atMs) ?? "unknown"))];
+    if (st.light.changes?.length) lrows.push(kv("Changed since the pull", esc(st.light.changes.map((c) => c.text).join(", "))));
     for (const u of st.light.unknown ?? []) lrows.push(kv(u.source, esc(`not read (${u.why})`), "pnmiss"));
     for (const n of st.light.notes ?? []) lrows.push(kv(n.source, esc(n.text))); // read but left off the badge, counted with why (G62)
     if (st.light.note) lrows.push(`<div class="pnread">${esc(st.light.note)}</div>`);
@@ -477,18 +500,20 @@ function panelHtml(s) {
     out.push(
       `<div class="pnread pnmiss">${esc(`Automatic pulls, the light check and the lineup check are off: ${st.activeRefusal}`)}</div>`,
     ); // this computer is not the active machine (data/config/active-machine.json; server/pullnow/route.js activeGate); the site has no such block: it runs no checks of its own
-  if (s.actions?.length)
-    out.push(
-      `<div class="pnacts">${s.actions.map((a, i) => `<button type="button" class="pnact" data-pn-action="${i}">${esc(a.label)}</button>`).join("")}</div>`,
-    ); // the press's own buttons (the site's), no longer under the chip on a wide screen
-  out.push(uploadBlockHtml(s.upload, { app: s.app, pulling: s.running })); // his DraftKings salary file (salary-upload-ui.js): the app, and the site through its runner (Adam 10:21 AM 12-09)
   more.push(htmlSection("autosave", "Board inputs save", st.autosave?.line ? [`<div class="pnread">${esc(st.autosave.line)}</div>`] : [])); // the auto-save of his board inputs: the last save or why it is off (server/pullnow/autosave-core.js autosaveLine; Adam 5:36 PM 12-03, G62)
   more.push(htmlSection("takeover", "Active machine", st.takeover?.line ? [`<div class="pnread">${esc(st.takeover.line)}</div>`] : [])); // this app's takeover as the active machine, or why it could not take over (server/pullnow/route.js takeOverAtStart; Adam 12-03); plain, never red
   more.push(htmlSection("press", "This page's last press", s.line ? [`<div class="pnlast">${esc(s.line)}</div>`] : [], s.lineCls === "bad", s.lineCls === "bad" ? "failed" : "1 line"));
   // the "Status read <time>" line is gone (Adam 12-14): the pull's When and the pill already say how old the status is; only a failed read is kept, folded (G62)
   more.push(htmlSection("read", "Status read", s.statusErr ? [`<div class="pnread pnmiss">${esc(`The latest status read failed (${s.statusErr}), so this is the earlier one, read ${etClock(st.readAtMs) ?? "at an unknown time"}`)}</div>`] : [], true, "the latest read failed"));
-  out.push("<h5>Details</h5>", sectionsHtml([...footSectionsOf(s), ...more.filter(Boolean)], s.secOpen, dayHtml)); // Sources, Board checks, Box scores, Site build, Notes and the blocks folded above: one line each until tapped (Adam 12-01, 12-14)
-  return `<div class="pnpanel" role="region" aria-label="Pull status">${out.join("")}</div>`;
+  out.push(sectionsHtml([...footSectionsOf(s), ...more.filter(Boolean)], s.secOpen, dayHtml)); // Sources, Board checks, Box scores, Site build, Notes and the blocks folded above: one line each until tapped (Adam 12-01, 12-14)
+  return out.join("");
+}
+
+/** The header's dot: red only for a red line on the short list (pull-causes.js), green otherwise. Pure. */
+function dotHtml(s) {
+  const n = shownOf(s).filter((c) => c.tone === "bad").length;
+  const title = n ? `${n} problem${n === 1 ? "" : "s"}: open to read` : s.status?.inputsPending ? "Still checking how old the inputs are" : "No problems";
+  return `<i class="pnwarn ${n ? "bad" : "ok"}" title="${title}"></i>`;
 }
 
 /** The status summary line and, when open, its panel. Always drawn (its box is reserved), so a header redraw keeps it. Pure. */
@@ -496,7 +521,7 @@ export function statHtml(s) {
   const f = freshnessOf(s),
     v = { summary: f.text, title: f.title, cls: f.cls },
     at = f.level === "green" ? "" : pulledWords(s.status, s.nowMs || Date.now()); // at: shown on the phone only (phone.css .pnat)
-  return `<span id="pullNowStat" class="pnstat${v.cls ? ` ${v.cls}` : ""}"><button type="button" class="pnsum" data-pn-toggle aria-expanded="${s.open ? "true" : "false"}"${v.title ? ` title="${esc(v.title)}"` : ""}><i class="pndot"></i><span class="pnsumtext">${dayHtml(v.summary)}${at ? `<span class="pnat">${esc(at)}</span>` : ""}</span>${(() => { const n = problemListOf(s).length; return `<i class="pnwarn ${n ? "bad" : "ok"}" title="${n ? `${n} problem${n === 1 ? "" : "s"}: open to read` : s.status?.inputsPending ? "Still checking how old the inputs are" : "No problems"}"></i>`; })()}<span class="pncaret"></span></button>${s.open ? panelHtml(s) : ""}</span>`;
+  return `<span id="pullNowStat" class="pnstat${v.cls ? ` ${v.cls}` : ""}"><button type="button" class="pnsum" data-pn-toggle aria-expanded="${s.open ? "true" : "false"}"${v.title ? ` title="${esc(v.title)}"` : ""}><i class="pndot"></i><span class="pnsumtext">${dayHtml(v.summary)}${at ? `<span class="pnat">${esc(at)}</span>` : ""}</span>${dotHtml(s)}<span class="pncaret"></span></button>${s.open ? panelHtml(s) : ""}</span>`;
 }
 
 /** The Pull now button's extra class from the tag: " fa" (amber outline) or " fr" (red outline), else "". Pure. */

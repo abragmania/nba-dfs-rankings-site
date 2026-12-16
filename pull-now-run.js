@@ -71,6 +71,8 @@ export function createPullNow({
       : b.busy
         ? `Don't press: ${b.why}`
         : (s.siteTitle ?? "Pull TwoGun's board now, rebuild the slate and save it");
+    if (s.running)
+      for (const el of doc.querySelectorAll?.("#pullNowStat .pnsumtext, #pullNowStat .pnnow span") ?? []) el.textContent = freshnessOf(s).text; // the seconds of "Pulling, 7 s" move with the button's
   };
   const drawStat = () => {
     tick();
@@ -189,6 +191,8 @@ export function createPullNow({
     s.pressLast = result?.last ?? null; // the site's press names its new pull (site-pull.js pressLast): the chip shows it at once and no status read takes it back (withPressLast)
     if (s.pressLast) s.status = withPressLast(s.status ?? {}, s.pressLast);
     s.lineAtMs = now();
+    s.lineOnly = result.only ?? null; // "twogun": all but TwoGun was read, which is no failed pull (pull-now-fresh.js pressFailed)
+    s.lineFile = Boolean(file); // an upload's answer is said under its own button
     s.lineKind = result.state; // when and of what kind this press's words were: a later good pull (or, for "saved", a publish) ends their red (freshnessOf)
     if (file) s.upload = { busy: false, line: result.line, cls: CALM.has(result.state) ? "" : "bad" }; // the upload's answer under its button too
     show(result.line, CALM.has(result.state) ? "" : "bad", runner?.actions?.(result) ?? []);
