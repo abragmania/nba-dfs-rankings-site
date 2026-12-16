@@ -168,28 +168,51 @@ export function runOptimize({ url, args, job, timeoutMs, gone, onEnd, setTimer =
 
 /**
  * Runs one named export of the module at `url` on `args` in the optimizer's worker (WORKER_SRC, fn), outside the Build's job and slot: the cash ranks' near-optimal lineups (lineup/cash-share-route.js).
- * Resolves { result } or { cancelled: true } (gone aborted, or stop() called); rejects when the run throws or passes timeoutMs. Returns { done (the promise), stop() }.
+ * Resolves { result } or { cancelled: true } (gone aborted, or stop() called); rejects when the run throws or passes timeoutMs. Returns { done (the promise), stop() }. pool: a warm worker of the
+ * caller's own (createWarmWorker), or null for a thread of this run's own, which a run also starts when the warm one is busy; a warm worker that answered is given back, one that was stopped, failed or
+ * passed its limit is ended and replaced, never reused.
  */
-export function runInWorker({ url, fn, args, timeoutMs, gone = null, setTimer = setTimeout }) {
+export function runInWorker({ url, fn, args, timeoutMs, gone = null, setTimer = setTimeout, pool = null }) {
   let stop = () => {};
   const done = new Promise((resolve, reject) => {
     if (gone?.aborted) return resolve({ cancelled: true });
-    let worker;
-    try { worker = new Worker(WORKER_SRC, { eval: true, workerData: { url, fn, args } }); } catch (e) { return reject(e); }
+    let worker = null, warm = false;
+    const endThread = () => {
+      worker.terminate();
+      if (warm) pool.drop(worker);
+    };
+    try {
+      worker = pool?.take() ?? null;
+      warm = worker !== null;
+      if (warm) worker.postMessage({ url, fn, args });
+      else worker = new Worker(WORKER_SRC, { eval: true, workerData: { url, fn, args } });
+    } catch (e) {
+      if (worker) endThread();
+      return reject(e);
+    }
     let settled = false;
-    const finish = (fnEnd, v) => {
+    const finish = (settle, v, answered = false) => {
       if (settled) return;
       settled = true; clearTimeout(timer); gone?.removeEventListener("abort", onGone);
-      worker.terminate();
-      fnEnd(v);
+      if (warm) for (const [event, listener] of listeners) worker.off(event, listener);
+      if (warm && answered) pool.give(worker);
+      else endThread();
+      settle(v);
     };
     const timer = setTimer(() => finish(reject, new Error(`it ran past its ${Math.round(timeoutMs / 1000)} second limit`)), timeoutMs);
     const onGone = () => finish(resolve, { cancelled: true });
     stop = onGone;
     gone?.addEventListener("abort", onGone);
-    worker.on("message", (m) => { if (m.progress || m.ready) return; if (m.ok) finish(resolve, { result: m.result }); else finish(reject, new Error(m.message)); });
-    worker.on("error", (e) => finish(reject, e));
-    worker.on("exit", (code) => finish(reject, new Error(`the worker stopped without an answer (exit ${code})`)));
+    const listeners = [
+      ["message", (m) => {
+        if (m.progress || m.ready) return;
+        if (m.ok) finish(resolve, { result: m.result }, true);
+        else finish(reject, new Error(m.message));
+      }],
+      ["error", (e) => finish(reject, e)],
+      ["exit", (code) => finish(reject, new Error(`the worker stopped without an answer (exit ${code})`))],
+    ];
+    for (const [event, listener] of listeners) worker.on(event, listener);
   });
   return { done, stop: () => stop() };
 }

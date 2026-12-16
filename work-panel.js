@@ -225,6 +225,51 @@ export function loadSaved(X, l, own) {
   return true;
 }
 
+/**
+ * The Cash ranks' live lineup (Adam 1:47 PM 12-16) becomes the Cash working lineup, whichever mode the panel is open on: the same slots and the same save a Load makes. ids: eight in SLOTS order. A man
+ * he has saved as a Cash lock stays held as a lock; one he has saved as excluded is left out and named, since a build would refuse him. The panel is then open on Cash, so the eight are what he finds
+ * there. Returns { ok, say }: whether they were set, and the sentence the Cash screen shows in its own panel, where a pop-up would cover the lineup.
+ */
+export function useCash(X, ids, own) {
+  const { P } = X;
+  if (P.running) return { ok: false, say: BUILD_RUNNING };
+  if (!P.workReady) {
+    retryWork(X, own);
+    return { ok: false, say: `${NOT_LOADED}. Press it again in a moment.` };
+  }
+  const c = X.ctx(),
+    picks = c.picksOf("Cash"),
+    name = (id) => c.byId.get(id)?.name ?? id,
+    prev = P.workByMode.Cash;
+  const ex = ids.filter((id) => picks.excluded.includes(id));
+  P.workByMode.Cash = cleanWork(workFrom(ids, c.byId, picks.locked), c.byId).map((id) => (ex.includes(id) ? null : id));
+  P.loadedByMode.Cash = null;
+  P.workLeftByMode.Cash = [];
+  const switched = P.mode !== "Cash" && !P.ls; // an open Late Optimize keeps its own mode: what he has marked there was worked in it
+  if (switched) Object.assign(P, { mode: "Cash", showSkipped: false, swap: null });
+  own.render(X);
+  X.onWork();
+  if (switched) {
+    X.onMode("Cash");
+    X.onMemory();
+  }
+  saveWork(X, own, "Cash", prev);
+  // his other saved Cash locks stand beside the eight, as they do in every working lineup: one takes a slot an excluded man left, and one with none is named, since a build holds him too
+  const view = seatWork(P.workByMode.Cash, c.byId, picks.locked),
+    added = view.men.filter((p) => p && !ids.includes(p.dk_id)).map((p) => p.dk_id),
+    noSlot = view.unplaced.map((p) => p.dk_id),
+    lockWord = (list) => `Your saved Cash lock${list.length === 1 ? "" : "s"} on ${list.map(name).join(", ")}`;
+  const notes = [
+    ex.length ? `Left out, excluded for Cash: ${ex.map(name).join(", ")}.` : "",
+    added.length ? `${lockWord(added)} ${added.length === 1 ? "is" : "are"} in it too.` : "",
+    noSlot.length ? `${lockWord(noSlot)} ${noSlot.length === 1 ? "has" : "have"} no slot in it.` : "",
+  ].filter(Boolean);
+  const where = P.ls
+    ? "Your Cash working lineup is set. Close Late Optimize to see it in the Optimizer."
+    : "Now in the Optimizer, set to Cash. Press Player list to see it.";
+  return { ok: true, say: [where, ...notes].join(" ") };
+}
+
 /** The ids Save working lineup saves: a full legal working lineup put in late-swap order (`order`: panel.js lateSwapOrder, so
  *  every saved lineup is kept in one order); null when there is nothing to save. */
 export function saveIds(P, c, order) {

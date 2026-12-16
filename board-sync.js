@@ -37,10 +37,15 @@ async function syncSlates() {
     syncing = false;
   }
 }
-export const checkAll = async () => {
-  await syncSlates();
-  if (!loadsOpen) await refresher.tick();
-};
+let checking = null;
+/** One look for new numbers: the slate list, then the slate on show. A look asked for while one is out is that one, so whoever waits on it waits for its end. */
+export const checkAll = () =>
+  (checking ??= (async () => {
+    await syncSlates();
+    if (!loadsOpen) await refresher.tick();
+  })().finally(() => {
+    checking = null;
+  }));
 export const pullNow = createPullNow({
   reload: () => checkAll(),
   runner: globalThis.nbadfsSitePull ?? null,

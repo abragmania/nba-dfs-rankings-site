@@ -24,7 +24,7 @@ import { optChanged } from "./opt-store.js";
 import { entriesOf } from "./lineups-tab.js";
 import { heldOf, pinAll, savedMen } from "./recent-builds.js";
 import { excludedLine, noteLoad, stillLoaded } from "./late-load.js";
-import { buildButtonsHtml, withWhatif } from "./build-progress.js";
+import { buildButtonsHtml } from "./build-progress.js";
 import { toggleLateSwap } from "./panel-clicks.js";
 export { build } from "./panel-build.js";
 export { onClick, onInput, setSlate, toggleLateSwap } from "./panel-clicks.js";
@@ -214,7 +214,7 @@ const post = (X, what, body, signal) =>
   });
 export async function postBuild(X, body, watch) {
   // the optimize call: a long build's 200 starts before the search ends, so a late failure or a cut-off answer shows only in the body
-  const out = await post(X, "optimize", withWhatif(body, X.ctx().whatif), watch.request.signal); // the page's what-if layer goes with the build (build-progress.js withWhatif)
+  const out = await post(X, "optimize", body, watch.request.signal);
   if (!Array.isArray(out.lineups))
     throw Object.assign(new Error(out.error?.message ?? "the server's answer was cut off"), { code: out.error?.code });
   return out;

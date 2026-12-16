@@ -122,7 +122,7 @@ ${SLOTS.map((s) => `<div class="cv-sys" data-sys="${s}" style="--x:${POS[s][0]}%
 <div class="lv"><table><thead></thead><tbody></tbody></table></div><div class="cv-pfoot"></div></div></div></div>`;
 
 /**
- * deps: { el, api, toast, tryStore, players() (the board with the what-if layer on), slate() (name), games() (the slate's games), pull() (the pull key), whatif() (the what-if changes), mark(id) (board-marks.js
+ * deps: { el, api, toast, tryStore, layer (this tab's own what-if layer: whatif-page.js; its players() is the board with the sitters on), slate() (name), games() (the slate's games), pull() (the pull key), mark(id) (board-marks.js
  * of), settled(id) (a confirmed start has ended his Questionable tag), colourOf(team), when(tip), reloadSaved() (the Lineups tab reads the saved list again), onToggle(open) }. Returns { toggle(open?), close(), isOn(), draw(), setSlate(name), refresh() }.
  */
 export function createConstellation(deps) {
@@ -178,9 +178,9 @@ export function createConstellation(deps) {
 
   /** Everything a draw needs, from the board as it stands now (cheap: the ranks are worked at every draw, as the Cash ranks view does; the share is asked only when its inputs change). */
   function model() {
-    const players = deps.players(),
+    const players = deps.layer.players(),
       injOf = (id) => deps.mark(id)?.inj?.word ?? null;
-    const asked = share.near(players, leaveOut(players, { injOf }), deps.whatif()),
+    const asked = share.near(players, leaveOut(players, { injOf }), deps.layer.changes()),
       tags = {
         noteOf: (id) => deps.mark(id)?.inj?.note ?? null,
         settledOf: deps.settled ?? (() => false),
@@ -497,8 +497,8 @@ export function createConstellation(deps) {
     ].filter(Boolean);
     $(".cv-foot").textContent = foot.join(" · ");
   }
-  /** The what-ifs on, in the rail (Adam 3:18 PM 12-11): the existing If out / If start layer (whatif-layer.js), temporary and never saved; each has its own clear button. */
-  const nameOfId = (id) => deps.players().find((p) => String(p.dk_id) === String(id))?.name ?? id;
+  /** The what-ifs on, in the rail (Adam 3:18 PM 12-11): this tab's own layer (whatif-page.js), temporary and never saved; each has its own clear button. */
+  const nameOfId = (id) => deps.layer.players().find((p) => String(p.dk_id) === String(id))?.name ?? id;
   function renderScenario() {
     const ch = deps.layer.changes(),
       box = $(".cv-wi"),
@@ -595,12 +595,7 @@ export function createConstellation(deps) {
       teamSituation(r.p.team, {
         inputs: st.inputs,
         rows: x.rows,
-        sits: new Set(
-          deps.layer
-            .changes()
-            .filter((c) => c.kind === "out")
-            .map((c) => nameOfId(c.id)),
-        ),
+        sits: new Set(deps.layer.changes().map((c) => nameOfId(c.id))),
       }),
       x.src,
     );
@@ -664,11 +659,11 @@ export function createConstellation(deps) {
     api(`/api/slate/${encodeURIComponent(deps.slate())}/optimize`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(withWhatif(finishRequest(slots, count), deps.whatif())),
+      body: JSON.stringify(withWhatif(finishRequest(slots, count), deps.layer.changes())),
     });
   let finTimer = 0;
   function scheduleFinishes(x, t) {
-    const key = JSON.stringify([deps.slate(), st.slots, deps.pull(), deps.whatif()]);
+    const key = JSON.stringify([deps.slate(), st.slots, deps.pull(), deps.layer.changes()]);
     if (t.n === 8) {
       st.fin = null;
       st.finKey = key;
@@ -909,13 +904,10 @@ export function createConstellation(deps) {
     if (d.wiout) {
       deps.layer.toggleOut(d.wiout);
       return;
-    } // the existing What-if layer: the board re-runs and every planet moves to its new place
+    } // the board re-runs on this tab and every planet moves to its new place
     if (d.wiclear !== undefined) {
       const c = deps.layer.changes()[Number(d.wiclear)];
-      if (c) {
-        if (c.kind === "out") deps.layer.toggleOut(c.id);
-        else deps.layer.start(c.id, c.for);
-      }
+      if (c) deps.layer.toggleOut(c.id);
       return;
     }
     if (d.cvlock !== undefined) lock(d.cvlock, t.closest("[data-slot]")?.dataset.slot ?? null, t.closest(".cv-pl,tr"));

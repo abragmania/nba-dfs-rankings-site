@@ -1,203 +1,272 @@
-/* The Cash ranks view and the what-if banner (cash-view.js, cash-cards.js, whatif-bar.js; Adam 2:02-3:41 PM 12-07; the card design pass 12-08). The app's own tokens only (board.css): every card one
-   fixed size in five position columns, the boldness spent on the locks alone; numbers are the board's monospace (tabular by nature); sizes in rem off the viewport root (G71). */
+/* The Cash ranks screen (cash-view.js, cash-cards.js, cash-live.js, cash-foot.js; Adam's pick of the mock-ups, 12-16): a gold stage of locks, five position columns, the live lineup in the
+   optimizer's place. The app's own tokens (board.css), every size in rem off the viewport root. --c is a card's team colour. */
 
 /* Player list | Cash ranks: the board's segmented control (the position chips' look), the active side in amber. */
 .pvsw{display:flex;border:1px solid var(--ln);flex-shrink:0}
 .pvsw button{background:none;border:0;border-right:1px solid var(--ln);padding:0.25rem 0.625rem;font-weight:700;font-size:0.75rem;color:var(--mu);white-space:nowrap}
 .pvsw button:last-child{border-right:0}
 .pvsw button.on{background:var(--am);color:#000}
-body.cash-on #chips,body.cash-on .colsw,body.cash-on #cnt,body.cash-on #optstrip{display:none}
-/* The Player list's table stays laid out at no height, so its held width (board.js fixTableWidth) still sets the column and the optimizer never moves; the grid takes that width and adds none. */
-body.cash-on .tbl{position:relative;contain:paint;visibility:hidden;height:0;overflow:hidden;border:0} /* position and paint containment clip the hidden table's raised markers, which left empty scrolling below the ranks (visual QA 12-07, V1) */
-.cashv{width:0;min-width:100%}
-body.cash-on .pool{min-width:var(--poolw,0)}
+body.light .pvsw button.on{color:#fff}
 
-/* The five position columns (the lead's pick 12-07): even columns, never narrower than a readable card (15rem); a narrower list wraps them (three, then two) rather than squeezing a card.
-   At 1920 the list's width (about 81.9rem) holds all five; 2560 scales the same page in rem. */
-/* Adam 5:49 PM 12-14: all five columns (C too) fit beside the optimizer panel at 1920 and 2560 (the list is about 74rem wide there): 14rem cards, 5 x 14 + 4 gaps = 72rem; narrower than that wraps as before (the phone keeps its layout) */
-.cv-cols{display:grid;grid-template-columns:repeat(var(--cvn,5),minmax(14rem,1fr));gap:0.375rem;align-items:start}
-@container (max-width:71.9rem){.cv-cols{grid-template-columns:repeat(auto-fill,minmax(15rem,1fr))}}
-.cashv{container-type:inline-size}
-.cv-col{display:grid;gap:0.375rem;align-content:start;min-width:0}
-/* Adam 6:38 PM 12-15: the position and its count sit centered over the column, Show all at the right; equal sides keep them centered whether or not a column has the button */
-.cv-ph{display:grid;grid-template-columns:1fr auto auto 1fr;align-items:center;gap:0.5rem;padding:0 0.125rem 0.125rem;border-bottom:1px solid var(--ln);min-height:1.75rem}
-.cv-ph .grow{display:none}
-.cv-ph b{grid-column:2;font:700 1rem "Space Grotesk",sans-serif}
-.cv-ph .cv-all{justify-self:end}
-.cv-cnt{color:var(--dim);font-size:0.6875rem}
-.cv-all{background:none;border:1px solid var(--ln);color:var(--mu);font-size:0.6563rem;padding:0.0625rem 0.4375rem;white-space:nowrap}
-.cv-all:hover{color:var(--tx);border-color:var(--am)}
-.cv-none{color:var(--dim);font-size:0.75rem;padding:0.5rem 0.25rem}
-.cv-sat{display:flex;flex-wrap:wrap;align-items:center;gap:0.375rem;margin-bottom:0.5rem;color:var(--mu);font-size:0.75rem}
+/* The screen's own layout: the cards take the room, the live lineup a fixed column at the right; the optimizer, its strip and the list's own controls step aside. The table is kept, at no height, so
+   coming back finds it as it was. */
+body.cash-on #chips,body.cash-on .colsw,body.cash-on #cnt,body.cash-on #optstrip,body.cash-on #fsBtn,body.cash-on .nochip{display:none}
+body.cash-on .tbl{position:relative;contain:strict;visibility:hidden;height:0;overflow:hidden;border:0}
+body.cash-on .work{grid-template-columns:minmax(0,1fr) 30rem}
+body.cash-on aside.opt{display:none}
+body.cash-on .pool{grid-column:1;grid-row:1;min-width:0}
+body.cash-on .fbar{display:flex;flex-wrap:wrap;align-items:center;gap:0.3125rem 0.625rem}
+body.cash-on .fbar .tools{margin:0}
+body.cash-on .fbar .fil{display:contents}
+body.cash-on .fbar .tchips{flex-basis:100%}
+/* The player card opened from this screen is for reading: its own locks, excludes, typed boxes and role marks save, and nothing on this screen but the green button does. */
+body.cash-on #card .acts,body.cash-on #card [data-crole],body.cash-on #card [data-star]{display:none}
+body.cash-on #card :is([data-edit],.mstep,.bump-ctl){pointer-events:none}
 
-/* A card (the design pass, Adam 12-08): fixed slots top to bottom, so no text ever changes its size. His face leads, his name and chips beside it, one big number at the right; then one muted
-   line of where he sits, one quiet line of figures, two lines of notes, a footer of quiet icons. The ornament taken off: the team-colour rule down each card's edge (the face's ring says the team). */
-.cc{position:relative;display:grid;grid-template-rows:2.75rem 0.1875rem 0.875rem 0.9375rem 0.8125rem 2rem 1.375rem;row-gap:0.25rem;overflow:visible;padding:0.5rem 0.4rem 0.3125rem 0.5rem;border:1px solid var(--ln);background:var(--p);min-width:0} /* side padding trimmed 5:49 PM 12-14 so the chips row fits five columns (Adam: shrink the card, not the text) */
-/* Adam 2:11 PM 12-08: the surface is heat by how much we like him (his share --h, 0 to 1: the green of the app's palette, deeper with a higher share, text unchanged and readable on every step);
-   his team's colour is the secondary cue, a stripe down the left edge and the face's ring. */
-.cc{background:linear-gradient(135deg,color-mix(in srgb,var(--gr) calc(var(--h,0)*var(--h,0)*24%),var(--p)),color-mix(in srgb,var(--gr) calc(var(--h,0)*var(--h,0)*7%),var(--p)));border-color:color-mix(in srgb,var(--gr) calc(var(--h,0)*var(--h,0)*40%),var(--ln));box-shadow:inset 0.1875rem 0 0 var(--t1)}
-.cc:hover{border-color:#34343c}
-/* The head: his face over both rows; his name and the big number on the first; his chips and the count across the second, under the number too, so nothing crowds */
-.cc-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;align-content:center;column-gap:0.5625rem;row-gap:0.25rem;min-width:0}
-.cc-top{column-gap:0.4375rem}
-.cc-top>.cc-face{grid-row:1 / 3}
-.cc-top>.cc-id{grid-column:2 / 4}
-/* His face (Adam 11:25 AM 12-08): the headshot over his team's logo, which shows when there is none; a thin ring in his team's colour. Fixed size, so every card keeps its size. */
+.cashv,.live{font-family:"Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.cashv[hidden],.live[hidden]{display:none}
+.cashv{container-type:inline-size;overflow-anchor:none} /* cash-view.js keeps the columns' place itself: the browser doing it too would move the page twice */
+.cashv button,.live button{font-family:inherit}
+
+/* His face on the Constellation tab and wherever a round one is drawn: the headshot over his team's logo, a thin ring in his team's colour. */
 .cc-face{position:relative;flex:none;display:inline-grid;place-items:center;width:2.75rem;height:2.75rem;border-radius:50%;background:var(--p2);overflow:hidden;box-shadow:0 0 0 0.0625rem color-mix(in srgb,var(--t1) 70%,transparent)}
 .cc-face .logo,.cc-face .chipx{width:1.375rem;height:1.375rem}
 .cc-face .cc-hs{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 10%;background:var(--p2)}
-.cc-face .cc-hs.gone{display:none}
-.cc-nm{display:flex;align-items:center;gap:0.375rem;min-width:0}
-.cc-nm .name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 0.875rem/1.15 "Space Grotesk",sans-serif;text-align:left}
-.cc-nm .st{flex:none}
-/* Adam 3:00 PM 12-07: his position a clear chip by his name; his salary a chip beside it; Adam 10:45 AM 12-08: a bench man's quiet Bench chip between them, muted, never a warning colour */
-.cc-id{display:flex;align-items:center;gap:0.125rem;min-width:0}
-.cc-id .cc-bench{padding:0 0.125rem}
-.cc-id .cc-tm{padding:0 0.125rem 0 0.125rem;gap:0.1875rem}
-.cc-id .cc-sal{padding:0 0.1875rem}
-/* Adam 2:03 PM 12-08: the position pops (filled amber, the column heads' face, larger) and the team has its logo chip */
-.cc-id .cc-pos{flex:none;font:700 0.8125rem/1.0625rem "Space Grotesk",sans-serif;letter-spacing:0.02em;padding:0 0.1875rem;color:#000;background:var(--am);border-color:var(--am)}
-.cc-tm{flex:none;display:inline-flex;align-items:center;gap:0.25rem;padding:0 0.25rem 0 0.1875rem;border:1px solid var(--ln);background:var(--p2);line-height:1.0625rem}
-.cc-tm .logo,.cc-tm .chipx{width:0.875rem;height:0.875rem;font-size:0.5rem}
-.cc-tm b{font:700 0.6875rem/1.0625rem "Space Grotesk",sans-serif;color:var(--mu)}
-.cc-bench{flex:none;font-size:0.5625rem;line-height:1.0625rem;padding:0 0.25rem;color:var(--mu);border:1px solid var(--ln)}
-.cc-sal{flex:none;font:600 0.6875rem/1.0625rem"JetBrains Mono",monospace;padding:0 0.25rem;color:var(--tx);border:1px solid var(--ln);background:var(--p2)}
-/* The one big number: his share; its count small at the end of the chips row */
-.cc-id .grow{flex:1}
-.cc-score{justify-self:end;font:700 1.1875rem/1"JetBrains Mono",monospace;color:var(--tx);letter-spacing:-0.02em}
-/* His share as a thin bar under the head (Adam 12:11 PM 12-08: visual help): the track faint, the fill the text colour, amber on a lock */
-.cc-bar{height:0.1875rem;background:#1e1e24;overflow:hidden}
-.cc-bar i{display:block;height:100%;background:color-mix(in srgb,var(--tx) 70%,transparent)}
-.cc.lock .cc-bar i{background:var(--am)}
-.cc-of{flex:none;margin-left:auto;font-size:0.5938rem;line-height:0.75rem;color:var(--dim);white-space:nowrap}
-/* Where he sits: his L tag (a lock), his column and number, his overall rank, his game; one muted line */
-.cc-meta{display:flex;align-items:center;gap:0.4375rem;min-width:0;font-size:0.6563rem;line-height:0.875rem;color:var(--dim);white-space:nowrap;overflow:hidden}
-.cc-l{flex:none;color:var(--am);font:700 0.6875rem/1 "Space Grotesk",sans-serif}
-.cc-rk{flex:none;color:var(--mu);font-weight:700}
-.cc-ovr{flex:none}
-.cc-meta .cc-ovw{display:none} /* "#11" alone on the card; the words on hover */
-.cc-game{min-width:0;overflow:hidden;text-overflow:ellipsis}
-/* His figures: one quiet line, the words dim and the numbers plain */
-.cc-figs{display:flex;align-items:baseline;gap:0.75rem;min-width:0;font-size:0.6563rem;line-height:0.9375rem;color:var(--dim);white-space:nowrap;overflow:hidden}
-.cc-figs b{font:600 0.75rem "JetBrains Mono",monospace;color:var(--tx);margin-left:0.1875rem}
-/* His projected ownership (Adam 12:15-12:16 PM 12-08): one small secondary line, shown only, never a cash factor */
-.cc-own{font-size:0.6094rem;line-height:0.8125rem;color:var(--dim);white-space:nowrap;overflow:hidden}
-.cc-own b{color:var(--mu);font-weight:600}
-/* Adam 5:49 PM 12-14: ownership stands out, a bold accent chip inside its line (inline, so the line keeps its fixed height); the AB and TG figures stay quiet */
-.cc-own .cc-ow{display:inline;padding:0 0.3125rem;font-size:0.6875rem;font-weight:700;color:var(--am);background:color-mix(in srgb,var(--am) 18%,transparent);border-radius:0.125rem}
-.cc-own .cc-ow b{color:var(--am);font-weight:800}
+.cc-hs.gone{display:none!important}
+/* The same man cut out, standing on the card's floor: his logo only when no headshot is there. */
+.ck-cut{position:relative;display:grid;place-items:center;overflow:hidden}
+.ck-cut .cc-hs{position:absolute;bottom:0;left:50%;height:100%;max-width:none;transform:translateX(-50%)}
+.ck-cut:has(.cc-hs:not(.gone)) :is(.logo,.chipx){visibility:hidden}
+.ck-cut .logo,.ck-cut .chipx{width:60%;height:60%;object-fit:contain}
+/* A name never wraps or is cut: the page fits it to this box (fit-names.js). */
+.ck-name{display:block;min-width:0;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-align:left;white-space:nowrap;overflow:hidden;cursor:pointer}
+.ck-name:hover{color:var(--am)}
+.ck-wm{position:absolute;pointer-events:none;opacity:.15}
+.ck-wm .logo{width:100%;height:100%;object-fit:contain}
+.ck-wm .chipx{display:none}
+body.light .ck-wm{opacity:.22}
 
-/* A Questionable man's odds of playing and why (Adam 1:13 PM 12-16): its own slot, two or three lines as the reason needs so it is never cut, on his card alone, in the Q badge's blue softened to read as text; the count behind it on hover */
-.cc.q{grid-template-rows:2.75rem 0.1875rem 0.875rem 0.9375rem 0.8125rem auto 2rem 1.375rem}
-.cc-q{min-width:0;font-size:0.6875rem;line-height:0.875rem;color:color-mix(in srgb,var(--bl) 55%,var(--tx));display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
+/* The badges at his name: the Q in this screen's amber (--bl is the badge's own colour, board-util.js injBadge) */
+.ck-tags,.ck-ps{--bl:var(--am)}
+.ck-tags .st,.ck-ps .st{font-size:0.6875rem;height:1.0625rem;padding:0 0.3125rem;width:auto;border-radius:0.125rem}
+.ck-bench{font-size:0.625rem;line-height:1rem;padding:0 0.3125rem;color:var(--mu);border:1px solid var(--ln);border-radius:0.125rem;background:var(--p)}
 
-/* Notes: at most two lines, muted; the full note on hover or focus over the card below; only the injured names and a caution's marker and word carry colour. */
-.cc-notes{position:relative;min-width:0}
-.cc-nt{font-size:0.6875rem;line-height:1rem;color:var(--mu);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;outline:0}
-.cc-nt:hover,.cc-nt:focus{position:absolute;z-index:4;inset:-0.25rem -0.375rem auto;display:block;-webkit-line-clamp:unset;padding:0.25rem 0.375rem;background:var(--p2);border:1px solid var(--ln)}
-.cc-n b{font-weight:600}
-.cc-n .t-out{color:var(--rd)}
-.cc-n .t-q{color:color-mix(in srgb,var(--am) 70%,var(--mu))}
-.cc-n .t-caution{color:var(--or)}
-.cc-mk{font-style:normal;font-size:0.5625rem;margin-right:0.25rem;vertical-align:0.0625rem}
-.cc-sep{color:var(--dim)}
+/* ---------- the stage: each lock a gold card, sharing the row ---------- */
+.ck-stage{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:1rem;margin:0.5rem 0 1rem}
+.ck-lock{display:grid;grid-template-columns:minmax(0,1fr);container-type:inline-size;border:0.1875rem solid var(--am);border-radius:0.625rem;overflow:hidden;box-shadow:0 0 1.75rem color-mix(in srgb,var(--am) 30%,transparent)}
+.ck-in{position:relative;height:16rem;overflow:hidden;background:linear-gradient(105deg,color-mix(in srgb,var(--c) 58%,var(--p)),color-mix(in srgb,var(--c) 8%,var(--p2)) 55%,color-mix(in srgb,var(--am) 16%,var(--p)))}
+.ck-lock .ck-wm{left:24%;top:-2rem;width:19rem;height:19rem}
+/* his shoulder fades out before the words beside it, never a straight cut edge; his box is the card's whole height, so the shadow round his head is not cut off in a line above it */
+.ck-lock .ck-cut{position:absolute;left:0;bottom:0;width:14rem;height:100%;-webkit-mask-image:linear-gradient(90deg,#000 86%,transparent);mask-image:linear-gradient(90deg,#000 86%,transparent)}
+.ck-lock .ck-cut .cc-hs{height:12.5rem;filter:drop-shadow(0 0 1.25rem #0009)}
+.ck-tag{position:absolute;left:0;top:0;z-index:2;display:flex;align-items:center;gap:0.4375rem;padding:0.3125rem 0.9375rem 0.3125rem 0.75rem;border-radius:0 0 0.5rem 0;background:var(--am);color:#000;font-size:0.9375rem;font-weight:700;letter-spacing:0.06em}
+.ck-must{position:absolute;left:0.75rem;top:2rem;z-index:2;font-size:0.8125rem;font-weight:700;color:var(--am);text-shadow:0 0 0.25rem var(--p)}
+.ck-lb{position:absolute;left:14rem;right:1rem;top:0.625rem;bottom:0.5rem;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto auto auto 1fr;column-gap:0.5rem;align-content:start}
+.ck-lb>*{grid-column:1 / -1}
+.ck-ps{grid-column:1!important;grid-row:1;display:flex;align-items:center;gap:0.5rem;font-weight:700;font-size:1rem;color:var(--am)}
+.ck-ps>span:not(.st){color:var(--tx);opacity:.85}
+.ck-lr{grid-column:2!important;grid-row:1 / 4;text-align:right}
+.ck-lr>b{font-size:1.25rem;font-weight:700}
+.ck-first{grid-column:1!important;grid-row:2;margin-top:0.125rem;min-height:1.125rem;font-size:1rem;line-height:1.1;font-weight:500;opacity:.9}
+.ck-lock h2{grid-column:1!important;grid-row:3;margin:0;min-width:0;font-size:1.875rem;line-height:1.1;font-weight:700;letter-spacing:-0.035em}
+.ck-sh{font-size:0.75rem;line-height:1.2;color:var(--tx);opacity:.95}
+.ck-sh b{display:block;font-size:1.5rem;line-height:1.05;font-weight:700}
+.ck-lock .ck-sh{margin-top:0.25rem;font-size:0.8125rem}
+.ck-lock .ck-sh b{font-size:2.375rem;line-height:1;color:var(--am);letter-spacing:-0.03em}
+.ck-why{grid-row:4;margin-top:0.25rem;max-width:34rem;font-size:0.9375rem;line-height:1.35}
+.ck-why b{display:block;font-size:1rem;color:var(--am)}
+.ck-lock .ck-bs{grid-row:5;margin-top:0.375rem}
+.ck-big{grid-row:6;align-self:end;display:flex;justify-content:space-between;gap:1rem;max-width:44rem;padding-top:0.4375rem;border-top:1px solid color-mix(in srgb,var(--am) 40%,transparent)}
+.ck-big span{font-size:0.8125rem;color:var(--mu)}
+.ck-big b{display:block;font-size:1.5rem;line-height:1.05;font-weight:700;color:var(--tx)}
+.ck-own b,.ck-big .ck-own b,.ck-fg .ck-own b{color:var(--bl)}
+/* One lock is as wide as three of the five columns, and low: his figures stand at the right under his share, and the columns under him stay in view. */
+.ck-stage[style*="--n:1"]{width:calc(60% - 0.25rem)}
+@container (min-width:46rem){
+.ck-in{height:12.25rem}
+.ck-lock .ck-wm{left:42%;top:-2rem;width:16rem;height:16rem}
+.ck-lock .ck-cut{left:2rem;width:12.5rem}.ck-lock .ck-cut .cc-hs{height:10rem}
+.ck-lb{left:14.75rem;right:1.25rem;grid-template-columns:minmax(0,1fr) 14.5rem;grid-template-rows:auto auto auto auto 1fr;column-gap:1.5rem}
+.ck-lock h2{font-size:2.25rem}
+.ck-lr{display:flex;align-items:flex-start;justify-content:flex-end;gap:1rem}.ck-lr>b{margin-top:0.25rem;font-size:1.25rem}
+.ck-lock .ck-sh{margin-top:0}.ck-lock .ck-sh b{font-size:3rem}
+.ck-why,.ck-lock .ck-bs{grid-column:1!important}.ck-why{max-width:none}
+.ck-lock .ck-bs{align-self:end}
+.ck-big{grid-column:2!important;grid-row:4 / 6;max-width:none;padding-top:0.5rem}.ck-big b{font-size:1.5rem}
+}
+/* Three or four locks share the row: the man stands at the top with his share beside him, his words under. */
+@container (max-width:34rem){
+.ck-in{height:auto;min-height:26rem;display:flex;flex-direction:column;background:linear-gradient(170deg,color-mix(in srgb,var(--c) 58%,var(--p)),color-mix(in srgb,var(--c) 8%,var(--p2)) 45%,color-mix(in srgb,var(--am) 14%,var(--p)))}
+.ck-lock .ck-wm{left:auto;right:-2rem;top:-1rem;width:15rem;height:15rem}
+.ck-lock .ck-cut{position:relative;left:auto;width:11rem;height:11.75rem;margin:0 0 0 -0.75rem}
+.ck-lock .ck-cut .cc-hs{height:10rem}
+.ck-lb{position:static;flex:1;margin:0;padding:0.5rem 0.875rem 0.75rem;border-top:1px solid color-mix(in srgb,var(--am) 35%,transparent);background:color-mix(in srgb,var(--p) 62%,transparent)}
+.ck-lr{position:absolute;right:0.875rem;top:0.5rem}
+.ck-ps,.ck-first,.ck-lock h2{grid-column:1 / -1!important}
+.ck-first{margin-top:0.125rem}
+.ck-lock h2{font-size:1.75rem}
+.ck-lock .ck-sh{margin-top:3rem}
+.ck-lock .ck-sh b{font-size:2.5rem}
+.ck-why{font-size:0.8125rem}.ck-why b{font-size:1rem}
+.ck-big{gap:0.5rem;margin-top:0.625rem}.ck-big b{font-size:1.5rem}.ck-big span{font-size:0.75rem}
+}
 
-/* The footer: quiet icons (the design pass 12-08), the what-ifs at the left, the open mode's lock and exclude at the right (the Player list's own buttons); each brightens on hover and keyboard
-   focus, and an icon that is on keeps its colour (a what-if amber, his lock green, his exclude red). */
-.cc-ft{display:flex;align-items:center;gap:0.125rem;border-top:1px solid #1b1b20;padding-top:0.125rem}
-.cc-ft .cc-ctl{display:flex;gap:0.125rem} /* not the Player list's .ctl, whose boxed buttons would win over these quiet ones */
-.cc-ic{width:1.375rem;height:1.25rem;display:inline-grid;place-items:center;padding:0;border:1px solid transparent;background:none;color:#5d5d66;transition:color .12s,background-color .12s}
-.cc-ic svg{width:0.8125rem;height:0.8125rem}
-.cc-ic:hover,.cc-ic:focus-visible{color:var(--tx);background:var(--p2);border-color:#2a2a30}
-.cc-ic.out.on,.cc-ic.st.on,.cc-ic.st[aria-expanded="true"]{color:var(--am);background:color-mix(in srgb,var(--am) 14%,transparent);border-color:color-mix(in srgb,var(--am) 55%,transparent)}
-.cc-ic.lk.on{color:var(--gr);background:#39e58c18;border-color:color-mix(in srgb,var(--gr) 55%,transparent)}
-.cc-ic.ex.on{color:var(--rd);background:#ff4d5e18;border-color:color-mix(in srgb,var(--rd) 55%,transparent)}
-.cc.locked .name{color:var(--gr)}
-.cc.excl>:not(.cc-ft){opacity:.35}.cc.excl .name{text-decoration:line-through}
-.cc.sat{opacity:.7}
+/* ---------- the five columns ---------- */
+.ck-cols{margin-top:0.5rem;display:grid;grid-template-columns:repeat(var(--cols,5),minmax(0,1fr));gap:0.625rem;align-items:start}
+.ck-col{min-width:0}
+.ck-col header{display:flex;align-items:flex-end;gap:0.5625rem;height:2.75rem;margin-bottom:0.5rem;border-bottom:0.1875rem solid var(--am)}
+.ck-col header b{font-size:2.5rem;line-height:1;font-weight:700;letter-spacing:-0.04em;color:var(--am)}
+.ck-col header span{padding-bottom:0.25rem;font-size:0.875rem;color:var(--mu);white-space:nowrap}
+.ck-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(14.5rem,100%),1fr));gap:0.4375rem;align-items:start}
+.ck-none{padding:0.5rem 0.25rem;font-size:0.8125rem;color:var(--dim)}
+.ck-more{display:block;margin:0.5rem auto 0;padding:0.1875rem 0.75rem;border:0;background:none;font-size:0.875rem;color:var(--mu)}
+.ck-more:hover{color:var(--am)}
+@container (max-width:71.9rem){.ck-cols{grid-template-columns:repeat(auto-fill,minmax(15rem,1fr))}}
 
-/* The locks: the one bold place, the amber family (Adam 3:33 PM): an amber border, a flat warm panel, his share in amber; same card size as the other cards, no glow. */
-.cc.lock{background:color-mix(in srgb,var(--am) 6%,var(--p));border-color:color-mix(in srgb,var(--am) 50%,var(--ln))}
-.cc.lock .cc-score{color:var(--am)}
+/* A lock in his own column */
+.ck-slim{display:flex;align-items:center;gap:0.5rem;min-width:0;padding:0.3125rem 0.625rem;border:1px solid var(--am);border-radius:0.25rem;background:color-mix(in srgb,var(--am) 12%,var(--p));font-size:0.9375rem;font-weight:700}
+.ck-slim>b{padding:0.0625rem 0.375rem;border-radius:0.1875rem;background:var(--am);color:#000;font-size:0.75rem}
+.ck-slim .ck-name{flex:1}
+.ck-slim>span{color:var(--am)}
 
-/* The Locks strip above the columns (Adam 3:56 PM 12-07): each lock a feature card, a larger face, his name large, his share, the one-line why; flat, no glow, no band. In his column a lock is one
-   slim line. With no locks, one quiet line. */
-.cv-locks{margin-bottom:0.75rem}
-.cv-lh{display:flex;align-items:baseline;gap:0.5rem;padding:0 0.125rem 0.25rem}
-.cv-lh b{font:700 1rem "Space Grotesk",sans-serif;color:var(--am)}
-/* The lock card (Adam 2:04 PM 12-08: the old one cut his name and boxed him in orange): wide cards that fill the row (up to two across), the name whole beside an L badge, the share small at the
-   corner, a gold accent bar down the left edge and a soft glow instead of a box. */
-.cv-lgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(24rem,1fr));gap:0.5rem}
-.cc.feat{grid-template-rows:3.75rem 0.1875rem 0.875rem 0.9375rem 0.8125rem 1.5rem 1.375rem;padding:0.625rem 0.75rem 0.3125rem 0.875rem;border-color:color-mix(in srgb,var(--am) 28%,var(--ln));background:linear-gradient(90deg,color-mix(in srgb,var(--am) 11%,var(--p)),var(--p) 60%);box-shadow:inset 0.25rem 0 0 var(--am),0 0 1.25rem color-mix(in srgb,var(--am) 10%,transparent)}
-.cc.feat .cc-top{column-gap:0.75rem}
-.cc.feat .cc-face{width:3.75rem;height:3.75rem;box-shadow:0 0 0 0.125rem var(--t1)}
-.cc.feat .cc-face .logo{width:1.75rem;height:1.75rem}
-.cc.feat .cc-nm .name{font-size:1.1875rem;overflow:visible;text-overflow:clip}
-.cc-lb{flex:none;font:700 0.75rem/1.0625rem "Space Grotesk",sans-serif;padding:0 0.4375rem;color:#000;background:var(--am);letter-spacing:0.03em}
-.cc.feat .cc-score{font-size:1rem;font-weight:600;align-self:center}
-.cc.feat .cc-of{font-size:0.6563rem}
-.cc.feat .cc-id .cc-pos{font-size:0.875rem}
-/* One lock tonight: the card spreads across the row in four blocks (who, figures and why, share, icons), nothing stretched empty */
-.cv-lgrid:has(>.cc.feat:only-child)>.cc.feat{display:grid;grid-template-columns:auto minmax(15rem,max-content) minmax(0,1fr) 13rem;grid-template-rows:auto auto auto;column-gap:1.25rem;row-gap:0.375rem;align-items:center;padding:0.75rem 1rem 0.625rem 1.125rem}
-.cv-lgrid:has(>.cc.feat:only-child)>.cc.feat>.cc-top{display:contents}
-.cv-lgrid:has(>.cc.feat:only-child) .cc-face{grid-column:1;grid-row:1 / 4}
-.cv-lgrid:has(>.cc.feat:only-child) .cc-nm{grid-column:2;grid-row:1}
-.cv-lgrid:has(>.cc.feat:only-child) .cc-top>.cc-id{grid-column:2;grid-row:2}
-.cv-lgrid:has(>.cc.feat:only-child) .cc-meta{grid-column:2;grid-row:3}
-.cv-lgrid:has(>.cc.feat:only-child) .cc-figs{grid-column:3;grid-row:1;gap:1.5rem;font-size:0.75rem}
-.cv-lgrid:has(>.cc.feat:only-child) .cc-figs b{font-size:0.9375rem}
-.cv-lgrid:has(>.cc.feat:only-child) .cc-own{grid-column:3;grid-row:2;font-size:0.6875rem}
-.cv-lgrid:has(>.cc.feat:only-child) .cc-why{grid-column:3;grid-row:3;font-size:0.8125rem}
-.cv-lgrid:has(>.cc.feat:only-child) .cc-score{grid-column:4;grid-row:1;justify-self:end;font-size:1.75rem}
-.cv-lgrid:has(>.cc.feat:only-child) .cc-bar{grid-column:4;grid-row:2;height:0.25rem}
-.cv-lgrid:has(>.cc.feat:only-child) .cc-ft{grid-column:4;grid-row:3;border-top:0;justify-content:flex-end}
-.cv-lgrid:has(>.cc.feat:only-child) .cc-ft .grow{display:none}
-.cc-why{min-width:0;font-size:0.7188rem;line-height:1rem;color:var(--tx);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden} /* two lines, so the why is whole */
-.cc-why .cc-n{color:var(--tx)}
-.cv-lockrow{display:flex;align-items:center;gap:0.4375rem;min-width:0;padding:0.25rem 0.5rem;border:1px solid color-mix(in srgb,var(--am) 55%,var(--ln));background:color-mix(in srgb,var(--am) 8%,var(--p));font-size:0.75rem;color:color-mix(in srgb,var(--am) 70%,var(--mu))}
-.cv-lockrow b{font:700 0.875rem "Space Grotesk",sans-serif;color:var(--am)}
-.cv-lockrow .name{font-size:0.8125rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cv-nolock{margin-bottom:0.625rem;color:var(--mu);font-size:0.75rem}
+/* The best other play: a big card */
+.ck-hero{min-width:0;overflow:hidden;border:1px solid color-mix(in srgb,var(--c) 45%,var(--ln));background:var(--p)}
+.ck-pic{position:relative;height:6.25rem;overflow:hidden;background:linear-gradient(115deg,color-mix(in srgb,var(--c) 50%,var(--p)),color-mix(in srgb,var(--c) 6%,var(--p2)) 82%)}
+.ck-hero .ck-wm{right:-1.25rem;top:-0.5rem;width:7rem;height:7rem}
+.ck-hero .ck-cut{position:absolute;left:0;bottom:0;width:8.5rem;height:6.125rem}
+.ck-hero .ck-tags{position:absolute;right:0.5rem;top:0.4375rem;display:flex;gap:0.25rem}
+.ck-hero .ck-sh{position:absolute;right:0.625rem;bottom:0.375rem;text-align:right}
+.ck-nm{display:flex;align-items:baseline;gap:0.5rem;min-width:0}
+.ck-hero .ck-nm{padding:0.4375rem 0.6875rem 0;font-size:1.0625rem;font-weight:700}
+.ck-hero .ck-nm .ck-name{flex:1;width:auto}
+.ck-hero .ck-nm>span{font-size:0.9375rem;font-weight:500;color:var(--mu)}
+.ck-fg{display:flex;justify-content:space-between;padding:0.25rem 0.6875rem 0.375rem}
+.ck-fg span{font-size:0.6875rem;color:var(--mu)}
+.ck-fg b{display:block;font-size:1.125rem;line-height:1.2;font-weight:700;color:var(--tx)}
+.ck-note,.ck-odds{font-size:0.8125rem;line-height:1.3;color:color-mix(in srgb,var(--tx) 78%,var(--mu))}
+.ck-note,.ck-odds,.ck-why{text-wrap:balance}
+.ck-odds{color:var(--am);font-weight:600}
+.ck-note .t-out{font-weight:600;color:var(--rd)}
+.ck-hero :is(.ck-note,.ck-odds){padding:0 0.6875rem 0.375rem}
+.ck-hero .ck-bs{padding:0 0.6875rem 0.5625rem}
 
-/* What if: small outlined buttons (the If start list, the sitting line); on, they fill in amber so a what-if reads at a glance. */
-.wi-b{background:var(--p2);border:1px solid #2a2a30;color:var(--mu);font-size:0.6875rem;font-weight:600;padding:0.0625rem 0.5rem;line-height:1.0625rem;white-space:nowrap}
-.wi-b:hover{color:var(--tx);border-color:var(--am)}
-.wi-b.on{background:color-mix(in srgb,var(--am) 18%,transparent);border-color:var(--am);color:var(--am)}
-.wi-b.ghost{background:none;border-color:transparent}
-.wi-b small{color:var(--dim);font-size:0.625rem;margin-left:0.25rem}
-/* The If start list (visual QA 12-07, V4): the five in a fixed two-column grid, Cancel on its own row at the right, the panel covering the card below whole. */
-.cc-pick{position:absolute;z-index:5;left:-1px;right:-1px;top:calc(100% - 1px);min-height:calc(100% + 0.5rem + 1px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:0.3125rem;padding:0.5rem 0.625rem;background:var(--p2);border:1px solid var(--am);box-shadow:0 0.75rem 2rem #000a}
-.cc-pick .wi-b{text-align:left;overflow:hidden;text-overflow:ellipsis;margin:0}
-.cc-pick .ghost{grid-column:1 / -1;justify-self:end}
-.cc-pickq{grid-column:1 / -1;color:var(--mu);font-size:0.6875rem}
-.wi-b[aria-expanded="true"]{background:color-mix(in srgb,var(--am) 18%,transparent);border-color:var(--am);color:var(--am)}
+/* The rest: compact rows */
+.ck-row{display:grid;grid-template-columns:3.375rem minmax(0,1fr);gap:0.5rem;min-width:0;padding:0.375rem 0.5rem 0.4375rem 0.3125rem;border:1px solid var(--ln);border-left:0.1875rem solid var(--c);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 15%,var(--p)),var(--p) 55%)}
+.ck-side{display:grid;justify-items:center;align-content:start;gap:0.1875rem;font-size:0.75rem;font-weight:600;color:var(--mu)}
+.ck-side .ck-cut{width:3.375rem;height:2.75rem}
+.ck-mid{min-width:0}
+.ck-row .ck-nm{gap:0.3125rem;align-items:center;font-size:0.9375rem;font-weight:700}
+.ck-row .ck-nm .ck-name{flex:1;width:auto}
+.ck-row .ck-tags{display:flex;gap:0.1875rem;font-style:normal}
+.ck-row .ck-tags:empty{display:none}
+.ck-row strong{font-size:1.125rem;font-weight:700}
+.ck-ln{display:flex;justify-content:space-between;gap:0.25rem;font-size:0.6875rem;color:var(--mu);white-space:nowrap}
+.ck-ln b{font-size:0.8125rem;font-weight:700;color:var(--tx)}
+.ck-ln .ck-own b{color:var(--bl)}
+.ck-bar{height:0.1875rem;margin:0.1875rem 0 0.25rem;background:color-mix(in srgb,var(--tx) 10%,var(--p))}
+.ck-bar i{display:block;height:100%;background:var(--am)}
+.ck-row :is(.ck-note,.ck-odds){margin-bottom:0.25rem;font-size:0.75rem}
 
-/* A rerank after his own what-if click marks the cards that moved, once, briefly; nothing on load, nothing with reduced motion. */
-@keyframes ccMoved{from{background-color:color-mix(in srgb,var(--am) 16%,var(--p))}to{background-color:var(--p)}}
-.cc.moved{animation:ccMoved 1.2s ease-out 1}
-@media (prefers-reduced-motion:reduce){.cc.moved,.cc-ic{animation:none;transition:none}}
+/* His four buttons */
+.ck-bs,.ck-io{display:flex;gap:0.25rem}
+.ck-bs{flex-wrap:nowrap}
+.ck-b{display:inline-flex;align-items:center;justify-content:center;gap:0.25rem;height:1.5rem;padding:0 0.5rem;border:1px solid color-mix(in srgb,var(--tx) 18%,var(--p));border-radius:0.1875rem;background:color-mix(in srgb,var(--p) 70%,transparent);color:color-mix(in srgb,var(--tx) 78%,var(--mu));font-size:0.75rem;font-weight:600;line-height:1;white-space:nowrap}
+.ck-b svg{width:0.6875rem!important;height:0.6875rem!important}
+.ck-b:hover{border-color:var(--am);color:var(--tx)}
+.ck-io{margin-left:auto;gap:0}
+.ck-io .ck-b:first-child{border-radius:0.1875rem 0 0 0.1875rem}
+.ck-io .ck-b:last-child{margin-left:-1px;border-radius:0 0.1875rem 0.1875rem 0}
+.ck-row .ck-b{height:1.3125rem;padding:0 0.375rem;font-size:0.6875rem}
+.ck-lock .ck-b{height:1.75rem;padding:0 0.75rem;font-size:0.875rem}
+.ck-lock .ck-bs{gap:0.5rem}.ck-lock .ck-io{margin-left:0;gap:0}
+.ck-b.lock.on{border-color:var(--am);background:var(--am);color:#000}
+.ck-b.excl.on,.ck-b.out.on{border-color:var(--rd);background:color-mix(in srgb,var(--rd) 22%,var(--p));color:color-mix(in srgb,var(--rd) 70%,var(--tx))}
+.ck-b.in.on{border-color:color-mix(in srgb,var(--gr) 60%,var(--p));background:color-mix(in srgb,var(--gr) 14%,var(--p));color:var(--gr)}
+/* Pressed: locked gets a gold edge, excluded goes dark with his name struck, his buttons staying bright so the way back is plain */
+.ck-hero.held,.ck-row.held{border-color:var(--am);box-shadow:0 0 0.75rem color-mix(in srgb,var(--am) 28%,transparent)}
+.ck-row.shut .ck-side,.ck-row.shut .ck-mid>:not(.ck-bs),.ck-hero.shut>:not(.ck-bs){opacity:.4}
+.shut .ck-name{text-decoration:line-through}
+/* Sat on this screen */
+.ck-sat{display:grid;grid-template-columns:3.375rem minmax(0,1fr) auto;align-items:center;gap:0.5rem;padding:0.3125rem 0.5rem 0.3125rem 0.3125rem;border:1px dashed var(--rd);background:color-mix(in srgb,var(--rd) 8%,var(--p))}
+.ck-sat .ck-cut{height:2.75rem}
+.ck-sat .ck-cut :is(.cc-hs,.logo,.chipx){filter:grayscale(1) brightness(.65)}
+.ck-sat .ck-cut::after{content:"";position:absolute;inset:0;background:linear-gradient(to top right,transparent 47%,var(--rd) 47% 53%,transparent 53%),linear-gradient(to bottom right,transparent 47%,var(--rd) 47% 53%,transparent 53%)}
+.ck-sat s{display:block;min-width:0;font-size:0.9375rem;font-weight:700;text-decoration-color:var(--rd)}
+.ck-sat .ck-name{text-decoration:line-through;text-decoration-color:var(--rd)}
+.ck-sat small{font-size:0.75rem;color:color-mix(in srgb,var(--rd) 75%,var(--tx))}
+.ck-sat .ck-b{height:1.3125rem;padding:0 0.4375rem;font-size:0.6875rem}
 
-/* The foot (G64): the lock's definition, the score in one line, who was left out and why. */
-.cv-foot{margin-top:0.75rem;border-top:1px solid var(--ln);padding:0.5rem 0.125rem 0.625rem;color:var(--dim);font-size:0.6875rem;line-height:1.1rem;white-space:normal}
-.cv-foot .bad{color:var(--or)}
+/* The foot, closed behind one line: the lock's definition, the score in one line, who was left out and why. */
+.ck-foot summary{width:max-content;font-size:0.8125rem;color:var(--mu);cursor:pointer}
+.ck-foot summary:hover{color:var(--tx)}
+.ck-foot[open] summary{margin-bottom:0.375rem}
+.ck-foot{margin-top:1.25rem;padding:0.5rem 0.125rem 0.625rem;border-top:1px solid var(--ln);font:400 0.6875rem/1.1rem "JetBrains Mono",monospace;color:var(--dim);white-space:normal}
+.ck-foot .bad{color:var(--or)}
 
-/* The what-if banner across the top of every tab: a tinted, hatched amber band, plain words, each change with its x, Clear at the right. */
-.wibar{display:flex;align-items:center;gap:0.5rem;margin:0.375rem 0 0;padding:0.3125rem 0.625rem;border:1px solid color-mix(in srgb,var(--am) 55%,transparent);color:var(--tx);font-size:0.75rem;white-space:nowrap;overflow:hidden;
-  background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--am) 14%,transparent) 0 0.5rem,color-mix(in srgb,var(--am) 8%,transparent) 0.5rem 1rem)}
-.wibar[hidden]{display:none}
-.wi-lead{font-weight:700;color:var(--am)}
-.wi-item{display:inline-flex;align-items:center;gap:0.25rem;padding:0.0625rem 0.125rem 0.0625rem 0.4375rem;border:1px solid color-mix(in srgb,var(--am) 40%,transparent);background:var(--p)}
-.wi-x{background:none;border:0;color:var(--mu);font-size:0.875rem;line-height:1;padding:0 0.25rem}
-.wi-x:hover{color:var(--tx)}
-.wi-bad{color:var(--or);overflow:hidden;text-overflow:ellipsis;min-width:0}
-.wi-clear{background:var(--p);border:1px solid var(--am);color:var(--am);font-weight:700;font-size:0.7188rem;padding:0.1875rem 0.625rem}
+/* ---------- the live lineup ---------- */
+.live{grid-column:2;grid-row:1;position:sticky;top:0.5rem;max-height:calc(100vh - 1rem);overflow-y:auto;scrollbar-width:thin;padding:0.75rem 0.9375rem 0.875rem;border:1px solid var(--ln);border-top:0.1875rem solid var(--gr);background:var(--p);box-shadow:0 0 1.75rem color-mix(in srgb,var(--gr) 12%,transparent);color:var(--tx)}
+.lv-h{display:flex;align-items:center;min-height:1.75rem}
+.lv-h h2{margin:0;font-size:1.375rem;font-weight:700}
+.lv-over{margin-left:auto;min-width:5.5rem;padding:0.1875rem 0.5625rem;border:1px solid color-mix(in srgb,var(--tx) 22%,var(--p));border-radius:0.1875rem;background:none;font-size:0.8125rem;color:var(--mu)}
+.lv-over:hover{color:var(--tx);border-color:var(--am)}
+/* How current it is, its age counting up beside it, the news under it, and Re-run */
+.lv-time{display:flex;align-items:center;justify-content:space-between;gap:0.5rem;margin-top:0.25rem;min-height:2.0625rem;font-size:0.875rem;line-height:1.25;color:color-mix(in srgb,var(--tx) 85%,var(--mu));white-space:nowrap}
+.lv-time small{display:block;font-size:0.75rem;color:var(--mu)}
+.lv-time .late{color:var(--am);font-weight:600}
+.lv-over:disabled{opacity:.6;cursor:default}
+.lv-tags{display:flex;flex-wrap:wrap;align-items:center;gap:0.3125rem;min-height:1.6875rem;margin:0.3125rem 0 0.5rem}
+.lv-tags em{font-style:normal;font-size:0.875rem;color:var(--mu)}
+.lv-tag{display:inline-flex;align-items:center;gap:0.3125rem;height:1.625rem;padding:0 0.625rem;border:1px solid var(--k);border-radius:1rem;background:color-mix(in srgb,var(--k) 15%,var(--p));color:color-mix(in srgb,var(--k) 82%,var(--tx));font-size:0.8125rem;font-weight:700;white-space:nowrap}
+.lv-tag.lock{--k:var(--am)}.lv-tag.in{--k:var(--gr)}.lv-tag.out,.lv-tag.excl{--k:var(--rd)}
+.lv-tag svg{width:0.6875rem!important;height:0.6875rem!important}
+.lv-tag i{display:inline-flex;opacity:.7}
+.lv-tag:hover i{opacity:1}
+.lv-word{margin-bottom:0.375rem;font-size:0.8125rem;color:var(--or)}
+.lv-why{margin-bottom:0.5rem;padding:0.4375rem 0.625rem;border-left:0.1875rem solid var(--rd);background:color-mix(in srgb,var(--rd) 12%,var(--p));font-size:0.9375rem;font-weight:600}
+.lv-body.old{filter:grayscale(1);opacity:.42}
+.lv-wrap{position:relative}
+.lv-wait{position:absolute;left:50%;top:13rem;transform:translate(-50%,-50%);padding:0.5rem 1.125rem;border:1px solid var(--am);border-radius:0.25rem;background:var(--p);font-size:1.125rem;font-weight:700;color:var(--am);white-space:nowrap}
+.lv-none{display:grid;place-items:center;min-height:20rem;color:var(--mu);font-size:0.9375rem}
+.lv-row{display:grid;grid-template-columns:2.25rem 4.375rem minmax(0,1fr) auto 3.25rem;gap:0.5rem;align-items:center;height:3.75rem;margin-bottom:0.28125rem;padding-right:0.75rem;border:1px solid var(--ln);border-left:0.25rem solid var(--c);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 28%,var(--p)),var(--p) 62%);overflow:hidden}
+.lv-row.lv-new{border-color:var(--gr);box-shadow:0 0 0.75rem color-mix(in srgb,var(--gr) 26%,transparent)}
+.lv-row.lv-held{border-color:var(--am);box-shadow:0 0 0.75rem color-mix(in srgb,var(--am) 26%,transparent)}
+.lv-sl{text-align:center;font-size:0.875rem;color:var(--am)}
+.lv-row .ck-cut{height:3.625rem;align-self:end}
+.lv-row .ck-name{font-size:1.125rem;font-weight:700}
+.lv-row small{font-size:0.8125rem;color:var(--mu)}
+.lv-row strong{grid-column:5;text-align:right;font-size:1.4375rem;font-weight:700}
+.lv-marks{--bl:var(--am);display:flex;align-items:center;gap:0.25rem}
+.lv-marks .st{width:auto;height:1.0625rem;padding:0 0.3125rem;border-radius:0.125rem;font-size:0.6875rem}
+.lv-row em{padding:0.0625rem 0.375rem;border-radius:0.1875rem;font-style:normal;font-size:0.6875rem;font-weight:700;color:#000}
+.lv-new em{background:var(--gr)}.lv-held em{background:var(--am)}
+.lv-tot{display:flex;justify-content:space-between;align-items:baseline;margin-top:0.5625rem;padding-top:0.4375rem;border-top:1px solid color-mix(in srgb,var(--tx) 20%,var(--p));font-size:0.875rem;color:var(--mu)}
+.lv-tot b{margin-right:0.4375rem;font-size:2rem;line-height:1.1;font-weight:700;color:var(--tx)}
+.lv-tot i{margin-left:0.5rem;font-style:normal;font-size:1.1875rem;font-weight:700}
+.lv-tot .up{color:var(--gr)}.lv-tot .down{color:var(--rd)}
+.lv-gone{margin:0.25rem 0;font-size:0.875rem;color:color-mix(in srgb,var(--rd) 75%,var(--tx))}
+.lv-gone span{color:var(--mu)}
+.lv-use{display:block;width:100%;margin-top:0.5625rem;padding:0.625rem;border:0;background:var(--gr);color:#000;font-size:1rem;font-weight:700}
+.lv-use:hover{filter:brightness(1.08)}
+.lv-use:disabled{filter:none;opacity:.35;cursor:default}
+.lv-said{margin-top:0.4375rem;font-size:0.875rem;font-weight:600;color:var(--gr)}
+.lv-saved,.lv-foot{margin-top:0.4375rem;font-size:0.8125rem;color:var(--mu)}
+.lv-foot{font-size:0.75rem;white-space:nowrap}
+.lv-saved button{padding:0;border:0;background:none;color:var(--am);font-size:inherit;font-weight:600;text-decoration:underline}
 
-/* Visible keyboard focus on every control here. */
-.cv-lockrow .name:focus-visible,.pvsw button:focus-visible,.cv-all:focus-visible,.wi-b:focus-visible,.wi-x:focus-visible,.wi-clear:focus-visible,.cc .name:focus-visible,.cc-ic:focus-visible{outline:0.125rem solid var(--am);outline-offset:0.0625rem}
+.cashv :is(button):focus-visible,.live :is(button):focus-visible,.pvsw button:focus-visible{outline:0.125rem solid var(--am);outline-offset:0.0625rem}
 
-body.light .wi-b{background:#ffffff;border-color:#b9b9b2}
-body.light .cc-ic{color:#8a8a84}
-body.light .cc-ic:hover,body.light .cc-ic:focus-visible{color:#111;background:#ffffff;border-color:#b9b9b2}
-body.light .cc-ft{border-top-color:#e3e3dd}
-body.light .pvsw button.on{color:#fff}
-body.light .cc-sal{background:#ffffff}
+/* A window too narrow for the cards and the lineup side by side: the lineup goes under the filters, the cards under it. */
+@media (max-width:1280px){
+body.cash-on .work{grid-template-columns:minmax(0,1fr)}
+body.cash-on .pool{grid-row:2}
+.live{grid-column:1;grid-row:1;position:static;max-height:none}
+.lv-men{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(20rem,100%),1fr));gap:0 0.5rem}
+.ck-row .ck-b{padding:0 0.3125rem}
+.lv-foot{white-space:normal}
+}
+
+body.light .ck-lock{box-shadow:0 0 1.25rem color-mix(in srgb,var(--am) 35%,transparent)}
+body.light :is(.ck-tag,.ck-slim>b,.ck-b.lock.on,.lv-use,.lv-row em){color:#fff}
+body.light .ck-sat .ck-cut :is(.cc-hs,.logo,.chipx){filter:grayscale(1)}
+body.light .ck-b{background:#ffffffc0}
+body.light .ck-b.lock.on{background:var(--am)}

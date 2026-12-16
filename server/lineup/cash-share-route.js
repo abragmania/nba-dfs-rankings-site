@@ -1,4 +1,6 @@
-// POST /api/slate/<slate>/cash-share { leave: [dk_id], whatif?: [the page's what-if changes] }: the cash ranks' near-optimal lineups (Adam's question Q90, 10:45 AM 12-08; board/cash-rank.js). The
+// POST /api/slate/<slate>/cash-share { leave: [dk_id], whatif?: [the men sitting in the page's what-if], locks?: [dk_id], excludes?: [dk_id], again?: true (his Re-run: past a kept answer) }: the cash ranks' near-optimal lineups (Adam's question Q90,
+// 10:45 AM 12-08; board/cash-rank.js) and, from the same run, the best lineup (Adam 1:47 PM 12-16, the live lineup beside the ranks): `locks` are the men that one lineup must hold and move no share,
+// `excludes` are in no lineup at all. Both are the screen's temporary changes: read from this ask, never from his saved picks, and never kept. The
 // board's Cash players exactly as a Cash build scores them (slate/effective-players.js, mode Cash: his typed numbers and marks; the page's temporary what-if layer laid on as a build lays it,
 // slate/whatif-temp.js), minus the men the page leaves out (Doubtful), go to lineup/near-optimal.js in the optimizer's own worker (build-run.js runInWorker). His Cash locks,
 // excludes and NO list are not read: the ranks are advice on whom to lock, so his own locks never feed them.
@@ -10,8 +12,9 @@ import { info, error } from "../../site/shim/log.js";
 import { send, fail, readJson, openSlate } from "../slate/http-helpers.js";
 import { hisProblem } from "../slate/out-pool.js";
 import { effectivePlayers } from "../slate/effective-players.js";
-import { layeredForBuild } from "../slate/whatif-temp.js";
-import { runInWorker } from "./build-run.js";
+import { layeredForBuild, keptInputs } from "../slate/whatif-temp.js";
+import { runInWorker, createWarmWorker } from "./build-run.js";
+import { withLook } from "../lib/file-looks.js";
 import { refuseCrossSiteRead } from "../lib/origin.js";
 import { personIndex, personIds, serveHead, refreshPlayerList, HEAD_URL } from "./cash-heads.js";
 import { CASH_SCORE, CASH_SCORE_MODES } from "../../cash-score.js";
@@ -23,18 +26,41 @@ export const cashScoreNow = (env = process.env) => (CASH_SCORE_MODES.includes(en
 export const SHARE_CEILING_MS = 60_000;
 const MAX_LEAVE = 400;
 
-/** The body's leave list: { ids } (strings, deduplicated) or { error }. Pure. */
-export function readLeave(leave) {
-  if (leave == null) return { ids: [] };
-  if (!Array.isArray(leave) || leave.length > MAX_LEAVE || !leave.every((id) => typeof id === "string" && id.length > 0 && id.length < 40)) return { error: `"leave" must be a list of at most ${MAX_LEAVE} DraftKings ids.` };
-  return { ids: [...new Set(leave)].sort() };
+/** One of the body's id lists ("leave", "locks" or "excludes", named in the refusal): { ids } (strings, deduplicated) or { error }. Pure. */
+export function readIds(list, name = "leave") {
+  if (list == null) return { ids: [] };
+  if (!Array.isArray(list) || list.length > MAX_LEAVE || !list.every((id) => typeof id === "string" && id.length > 0 && id.length < 40)) return { error: `"${name}" must be a list of at most ${MAX_LEAVE} DraftKings ids.` };
+  return { ids: [...new Set(list)].sort() };
 }
 
-/** The hash of what a share run reads: the players whole (so no field the optimizer reads can change unseen) and the leave list. Pure. */
-export const shareKey = (players, leave) => crypto.createHash("sha256").update(JSON.stringify([players, leave])).digest("hex");
+const sha256 = (v) => crypto.createHash("sha256").update(JSON.stringify(v)).digest("hex");
+/** The hash of what a share run reads: the players whole (so no field the optimizer reads can change unseen), the men left out and the men locked. sig: the players' own hash, when already made. Pure. */
+export const shareKey = (players, out, locks = [], sig = sha256(players)) => sha256([sig, out, locks]);
+
+/** A kept answer, made the newest of those kept so the board he keeps coming back to is never the one dropped; null when it is not kept. */
+function keptAnswer(slot, key) {
+  const answer = slot.cache.get(key) ?? null;
+  if (answer) {
+    slot.cache.delete(key);
+    slot.cache.set(key, answer);
+  }
+  return answer;
+}
 
 /** The module the worker loads (the public site's worker imports it itself: site-src/opt-worker.js). */
 const NEAR_URL = new URL("./near-optimal.js", import.meta.url).href;
+
+/**
+ * What makes a press on the Cash ranks answer at once, in the app alone (opts.ourProjection is the engine's keeper there, opts.optimizer its warm build worker; the tests and the public site have neither):
+ * { opts (effectivePlayers', whose kept board is not read again because a minute has passed: nothing here prints an age), inputsOf (the Console's inputs, kept: slate/whatif-temp.js keptInputs), pool
+ * (this route's own warm worker, never the Build's) }. The lock-time read (atLock) uses none of it and runs as it always has.
+ */
+function pageSpeed(opts, atLock) {
+  if (atLock || !opts.ourProjection?.stats) return { opts, inputsOf: null, pool: null };
+  opts.cashInputs ??= keptInputs();
+  if (opts.optimizer) opts.cashWorker ??= createWarmWorker();
+  return { opts: { ...opts, ourProjection: (s, data, read) => opts.ourProjection(s, data, { ...read, ages: false }) }, inputsOf: opts.cashInputs, pool: opts.cashWorker ?? null };
+}
 
 /** The route. opts: the server's (shareUrl: the module the worker loads, default near-optimal.js, a test names another; shareRun: the slot's state, made on first use; usageTable; now). */
 export async function handleCashShare(req, res, slate, opts) {
@@ -49,41 +75,69 @@ export async function handleCashShare(req, res, slate, opts) {
   if (!read) return;
   const body = read.body;
   if (!body || typeof body !== "object" || Array.isArray(body)) return fail(res, 400, "BAD_SHARE", "Body must be a JSON object.");
-  const leave = readLeave(body.leave);
-  if (leave.error) return fail(res, 400, "BAD_SHARE", leave.error);
+  const leave = readIds(body.leave), lock = readIds(body.locks, "locks"), excl = readIds(body.excludes, "excludes");
+  const badList = leave.error ?? lock.error ?? excl.error;
+  if (badList) return fail(res, 400, "BAD_SHARE", badList);
+  const both = lock.ids.find((id) => leave.ids.includes(id) || excl.ids.includes(id));
+  if (both) return fail(res, 400, "BAD_SHARE", `DraftKings id ${both} is both locked and left out.`);
   if (res.destroyed || res.closed || !res.socket || res.socket.destroyed) return;
   const usage = Array.isArray(body.whatif) && body.whatif.length && opts.usageTable ? await opts.usageTable() : null;
   const unknownMarks = hisProblem(slateData); // his In and Out calls unreadable: who is Out is unknown, so no lineup is made (fail closed, as a build)
   if (unknownMarks) return fail(res, 409, "HIS_MARKS_UNREADABLE", unknownMarks);
-  const real = effectivePlayers(res, slate, slateData, opts, "Cash");
-  if (!real) return;
-  const wi = layeredForBuild({ slate, slateData, players: real, list: body.whatif, usage, nowMs: opts.now() });
+  const app = pageSpeed(opts, body.at_lock === true);
+  const work = () => {
+    const real = effectivePlayers(res, slate, slateData, app.opts, "Cash");
+    return real && layeredForBuild({ slate, slateData, players: real, list: body.whatif, usage, nowMs: opts.now(), ...(app.inputsOf ? { inputsOf: app.inputsOf } : {}) });
+  };
+  const wi = withLook(null, work); // each file looked at once for both reads (lib/file-looks.js)
+  if (!wi) return;
   if (wi.error) return fail(res, 400, "BAD_WHATIF", `The what-if layer could not be used: ${wi.error}.`);
   const players = wi.players, onBoard = new Set(players.map((p) => String(p.dk_id)));
-  const ids = leave.ids.filter((id) => onBoard.has(id)), notOnBoard = leave.ids.length - ids.length; // a man the page left out who is no longer on the board: counted, never an error (G62)
+  // a man the page names who is no longer on the board: counted, never an error (the page drops him, with a word, when its own board moves)
+  const left = leave.ids.filter((id) => onBoard.has(id)), ids = [...new Set([...left, ...excl.ids.filter((id) => onBoard.has(id))])].sort(), locks = lock.ids.filter((id) => onBoard.has(id));
+  const changesGone = lock.ids.length - locks.length + excl.ids.filter((id) => !onBoard.has(id)).length;
   refreshPlayerList(); // the NBA's player list for the headshot ids, read again at most once a day, never waited on (cash-heads.js)
-  const key = `${slate}|${shareKey(players, ids)}`, slot = (opts.shareRun ??= { cache: new Map(), runs: new Map() });
-  if (slot.cache.has(key)) return send(res, 200, { ...slot.cache.get(key), cash_score: cashScoreNow(), cached: true });
-  const extra = { left_out: ids.length, left_not_on_board: notOnBoard, whatif_line: wi.line ?? null };
-  const out = await shareRun(slot, key, { players, ids, prio: body.at_lock === true, slate, extra }, opts);
+  const sig = sha256(players), keyOf = (held) => `${slate}|${shareKey(players, ids, held, sig)}`, key = keyOf(locks), slot = (opts.shareRun ??= { cache: new Map(), runs: new Map() });
+  // this ask's own counts: a man gone from the board changes no key, so a kept answer may have been made for an ask that named nobody missing
+  const extra = { left_out: left.length, left_not_on_board: leave.ids.length - left.length, changes_not_on_board: changesGone };
+  const kept = body.again === true ? null : keptAnswer(slot, key); // again: his Re-run, searched for afresh
+  if (kept) return send(res, 200, { ...kept, ...extra, cash_score: cashScoreNow(), cached: true });
+  const known = locks.length ? keptAnswer(slot, keyOf([])) : null; // the same board with nobody locked, when just answered: only the lineup is left to find
+  const out = await shareRun(slot, key, { players, ids, locks, known, prio: body.at_lock === true, slate, extra, pool: app.pool }, opts);
   if (out.cancelled) return res.writableFinished || res.destroyed ? undefined : fail(res, 409, "SUPERSEDED", "A newer board's near-optimal lineups are being worked out.");
   if (out.error) return fail(res, 500, "SHARE_FAILED", `The near-optimal lineups could not be worked out: ${out.error}.`);
-  return send(res, 200, { ...out.answer, cash_score: cashScoreNow() });
+  send(res, 200, { ...out.answer, ...extra, cash_score: cashScoreNow() });
+  // the untouched board has been asked for, so the screen is open on it: the Console's inputs are read now, after the answer, and his first Out on this board waits on no read
+  if (app.inputsOf && !body.whatif?.length && !lock.ids.length && !excl.ids.length) setImmediate(() => readAhead(app.inputsOf, slate, slateData, opts));
+  return undefined;
 }
 
-/** How many answers the slot keeps, by key (the page's board and the lock-time read never push each other out). */
-const CACHE_KEEP = 4;
+/** The Console's inputs read into what is kept (keptInputs). A read that fails is logged: the ask that needs them reads again and says why itself. */
+async function readAhead(inputsOf, slate, slateData, opts) {
+  try {
+    const usage = (await opts.usageTable?.()) ?? null;
+    if (usage?.state === "ready") inputsOf(slate, slateData, { usage, nowMs: opts.now() });
+  } catch (e) {
+    error("cash share: the Console's inputs could not be read ahead", { slate, message: e.message, stack: e.stack });
+  }
+}
+
+/** How many answers the slot keeps, by key (the page's board and the lock-time read never push each other out, and taking back the last few changes on the Cash ranks answers without a search). */
+const CACHE_KEEP = 12;
 /**
  * One share run per key (code review of 4bc4d075, item 1): an ask for a key already running waits for that run; an ask for another key stops the page's older runs, never the lock-time read's
  * (prio: cash-prelock.js readOwnBoard sends at_lock), and a prio ask stops nothing, so neither can starve the other. No run is stopped because one asker left: others may be waiting on it.
  * Resolves { answer } | { cancelled: true } | { error }.
  */
-export function shareRun(slot, key, { players, ids, prio, slate, extra }, opts) {
+export function shareRun(slot, key, { players, ids, locks = [], known = null, prio, slate, extra, pool = null }, opts) {
   const have = slot.runs.get(key);
-  if (have) return have.done;
+  if (have) {
+    if (prio) have.prio = true; // the record at lock waits on this search now, so no later page ask may stop it
+    return have.done;
+  }
   if (!prio) for (const [k, r] of slot.runs) if (!r.prio) { r.stop(); slot.runs.delete(k); } // an older board's run: its askers answer 409 SUPERSEDED and the page asks again
   const started = Date.now();
-  const run = runInWorker({ url: opts.shareUrl ?? NEAR_URL, fn: "nearOptimal", args: { players, excluded: ids }, timeoutMs: opts.shareTimeoutMs ?? SHARE_CEILING_MS, setTimer: opts.setTimer });
+  const run = runInWorker({ url: opts.shareUrl ?? NEAR_URL, fn: "nearOptimal", args: { players, excluded: ids, locks, known }, timeoutMs: opts.shareTimeoutMs ?? SHARE_CEILING_MS, setTimer: opts.setTimer, pool });
   const done = run.done.then((out) => {
     if (out.cancelled) return { cancelled: true };
     const ix = personIndex(), heads = personIds(players, ix.byKey, ix.rows); // each man's NBA person id for his card's headshot; a man with none shows his team logo (counted)

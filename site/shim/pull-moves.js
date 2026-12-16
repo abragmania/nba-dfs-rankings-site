@@ -4,6 +4,7 @@
 import fs from "./fs.js";
 import { dataDir } from "./log.js";
 import { appliedMinuteMisses } from "../../server/slate/minute-misses.js";
+import { newsReadMs } from "../../news-read.js";
 
 const bakedFile = (slate) => `${dataDir()}/slates/${slate}/pull-moves.json`;
 const baked = (slate) => (fs.existsSync(bakedFile(slate)) ? JSON.parse(fs.readFileSync(bakedFile(slate))) : null);
@@ -18,7 +19,16 @@ export function pullStamp(slate) {
   const b = baked(slate);
   if (!b) return null;
   const pub = publishOf();
-  return { stamp: pub ? `${b.stamp}|pub:${pub}` : b.stamp, news: b.news ?? null };
+  return { stamp: pub ? `${b.stamp}|pub:${pub}` : b.stamp, news: b.news ?? null, news_read_ms: newsReadOf(slate) };
+}
+/** When the published news was read (board/news-read.js), from the lineup read this page holds (static-api.js freshLineups), its last looks published inside it; null when it holds none or it does not read. */
+function newsReadOf(slate) {
+  try {
+    const file = `${dataDir()}/slates/${slate}/news/lineups/latest.json`;
+    return fs.existsSync(file) ? newsReadMs(JSON.parse(fs.readFileSync(file)), Date.now()) : null;
+  } catch {
+    return null; // the page says the time is not known
+  }
 }
 
 /** The app's check on this visitor's own applied record (his scenarios file in this browser), with the app's helper. An unreadable file is said. */

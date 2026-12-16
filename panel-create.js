@@ -11,6 +11,7 @@ import {
   workAfterRoster,
   otherModeAfterRoster,
   perModeWork,
+  useCash,
 } from "./work-panel.js";
 import { rememberSlots } from "./lateswap.js";
 import { limitOutcome, withLimit, perModeLimits, limitsSaved, saveLimits } from "./row-limits.js";
@@ -190,6 +191,7 @@ export function createPanel({
       onLateSwap();
     }, // Late Optimize: a lock at the position tab's slot (lateswap-panel.js lsLock)
     dropMan: (id) => dropMan(X, id, own),
+    useCash: (ids) => useCash(X, ids, own), // the Cash ranks' live lineup into the Cash working lineup
     toggleLateSwap: () => toggleLateSwap(X),
     lateSwap: () => (P.ls && ctx().name ? lsView(P, ctx()) : null),
     running: () => P.running, // the header's Late swap switch is off while a build runs

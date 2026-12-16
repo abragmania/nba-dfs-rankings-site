@@ -49,6 +49,7 @@
 <link rel="modulepreload" href="columns.js">
 <link rel="modulepreload" href="box-note.js">
 <link rel="modulepreload" href="slate-refresh.js">
+<link rel="modulepreload" href="check-clock.js">
 <link rel="modulepreload" href="filters.js">
 <link rel="modulepreload" href="row-limits.js">
 <link rel="modulepreload" href="opp-view.js">
@@ -72,6 +73,7 @@
 <link rel="modulepreload" href="phone.js">
 <link rel="modulepreload" href="constellation.js">
 <link rel="modulepreload" href="cash-view.js">
+<link rel="modulepreload" href="whatif-page.js">
 <link rel="modulepreload" href="board-load.js">
 <link rel="modulepreload" href="board-render.js">
 <link rel="modulepreload" href="board-chips.js">
@@ -180,7 +182,11 @@
 <link rel="modulepreload" href="cash-notes.js">
 <link rel="modulepreload" href="cash-place.js">
 <link rel="modulepreload" href="cash-cards.js">
-<link rel="modulepreload" href="whatif-bar.js">
+<link rel="modulepreload" href="cash-foot.js">
+<link rel="modulepreload" href="cash-live.js">
+<link rel="modulepreload" href="cash-temp.js">
+<link rel="modulepreload" href="cash-time.js">
+<link rel="modulepreload" href="fit-names.js">
 <link rel="modulepreload" href="colours.js">
 <link rel="modulepreload" href="sources-panel.js">
 <link rel="modulepreload" href="board-check-foot.js">
@@ -294,6 +300,7 @@
 <link rel="modulepreload" href="server/slate/lineup-look.js">
 <link rel="modulepreload" href="news-claims.js">
 <link rel="modulepreload" href="server/slate/minute-misses.js">
+<link rel="modulepreload" href="news-read.js">
 <link rel="modulepreload" href="server/lateswap/screen-ops.js">
 <link rel="modulepreload" href="server/lateswap/screen-model.js">
 <link rel="modulepreload" href="server/ownership/fit-file.js">
@@ -337,7 +344,6 @@
 <body>
 <script>try { var t = localStorage.getItem("nbaboard.theme"); if (t === "light" || t === "navy") document.body.classList.add(t); } catch (e) { /* no storage: the default look, as board.js says */ }</script>
 <header class="top" id="top"></header>
-<div class="wibar" id="wibar" role="status" hidden></div>
 <div class="bcheck" id="bcheck" role="status" hidden></div>
 <section class="games" id="games"></section>
 <div class="dropnote" id="dropnote" hidden></div>
@@ -366,6 +372,7 @@
     <div class="outs" id="outs"></div>
   </section>
   <aside class="opt" id="opt"></aside>
+  <aside class="live" id="cashlive" aria-label="Best lineup right now" hidden></aside>
 </main>
 <section class="opt lineups" id="lineups" hidden></section>
 <section id="console" hidden></section>

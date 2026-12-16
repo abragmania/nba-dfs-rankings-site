@@ -27,15 +27,11 @@ export const EVERY_SHARE = 1; // the report-only lock version: in every near-opt
 export const LOCK_GAP = 4;
 /** The note at the view's foot that says what a Lock is, by the lock rule in use: the share's (LOCK_WORDS) or the new score's (SCORE_LOCK_WORDS). */
 export const LOCK_WORDS = `Lock: a starter with no minutes limit who is in 90% or more of tonight's near-optimal lineups; at most ${LOCK_MAX}, the highest projections first. A Questionable man is never a lock.`;
-export const NO_LOCK_WORDS =
-  "No locks tonight: no starter without a minutes limit or a Questionable tag is in 90% or more of tonight's near-optimal lineups.";
 export const SCORE_LOCK_WORDS = `Lock: a starter with no minutes limit whose new score is the best at one of his positions (PG, SG, SF, PF or C) by ${LOCK_GAP} or more points over the next man there; at most ${LOCK_MAX}, the highest scores first. A Questionable man is never a lock.`;
-export const SCORE_NO_LOCK_WORDS = `No locks tonight: no starter without a minutes limit or a Questionable tag has the best new score at one of his positions by ${LOCK_GAP} or more points.`;
 /** The lock rule a cash score setting uses: "score" under "new" (question C-11), else "share". Pure. */
 export const lockRuleOf = (mode) => (mode === "new" ? "score" : "share");
-/** The lock's words and the no-lock line for a setting. Pure. */
+/** The lock's words for a setting. Pure. */
 export const lockWords = (mode) => (lockRuleOf(mode) === "score" ? SCORE_LOCK_WORDS : LOCK_WORDS);
-export const noLockWords = (mode) => (lockRuleOf(mode) === "score" ? SCORE_NO_LOCK_WORDS : NO_LOCK_WORDS);
 
 /** His injury word is Questionable or Doubtful: the Constellation tab's team strip names both. The ranks tell the two apart (isDoubtful, questionOf). */
 export const isQD = (word) => /^(q|questionable|d|doubtful|gtd|game[- ]time)/i.test(String(word ?? "").trim());

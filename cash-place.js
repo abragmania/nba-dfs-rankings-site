@@ -7,8 +7,6 @@
 // L1, L2... by overall rank. A man with none of the five positions is kept in `unplaced` and counted, never dropped (G62). No tier dividers (Adam's answer to question Q90, 10:45 AM 12-08).
 
 export const COLUMNS = Object.freeze(["PG", "SG", "SF", "PF", "C"]);
-/** How many cards a column shows before its Show all. A working value, not ruled on by Adam. */
-export const COLUMN_TOP = 5;
 
 /** The base position the near-optimal lineups seat him at most among `cols` (ties: his own DraftKings order), or null when they never seat him there. seats: [PG, SG, SF, PF, C]. Pure. */
 export function seatColumn(p, seats, cols = COLUMNS) {
@@ -22,9 +20,10 @@ export function seatColumn(p, seats, cols = COLUMNS) {
 }
 
 /**
- * rows: cashRanks' rows (rank, score, lock, seats, lockLead: a new score lock's { pos, gap }, placed at pos). Returns { columns: { PG: [{ r, pos, lockNo (or null), posNo }] locks first }, unplaced: [rows], placeOf: Map dk_id -> its entry }. Pure.
+ * rows: cashRanks' rows (rank, score, lock, seats, lockLead: a new score lock's { pos, gap }, placed at pos). Returns { columns: { PG: [{ r, pos, lockNo (or null), posNo }] locks first }, unplaced: [rows], placeOf: Map dk_id -> its entry }.
+ * stay(row) -> the column a man keeps whatever the lineups say, or null: the screen's, for a man Adam excluded there, whom no lineup seats any more (cash-view.js); the record at lock names none. Pure.
  */
-export function placeByPosition(rows, { columns = COLUMNS } = {}) {
+export function placeByPosition(rows, { columns = COLUMNS, stay = () => null } = {}) {
   const cols = Object.fromEntries(columns.map((k) => [k, []])),
     unplaced = [];
   const elig = (p) => columns.filter((k) => Array.isArray(p.positions) && p.positions.includes(k));
@@ -40,8 +39,11 @@ export function placeByPosition(rows, { columns = COLUMNS } = {}) {
     if (k) cols[k].push(r);
     else unplaced.push(r);
   } // only locks are placed yet, so a column's length is its locks
+  const kept = new Map(rows.filter((x) => !x.lock).map((r) => [r, stay(r)])),
+    others = (c) => cols[c].filter((x) => !x.lock && !kept.get(x)).length; // a kept man is not counted, so he moves nobody else
   for (const r of rows.filter((x) => !x.lock)) {
-    const k = pick(r, (c) => cols[c].filter((x) => !x.lock).length);
+    const at = kept.get(r),
+      k = columns.includes(at) ? at : pick(r, others);
     if (k) cols[k].push(r);
     else unplaced.push(r);
   }

@@ -69,8 +69,7 @@ function ranks(entries) {
  * The night's context the notes read: { byTeam: Map team -> board rows, teamRank, gameRank (Map -> rank, highest total first), teamN, gameN, opp: { stat: Map opponent team -> rank }, oppN, oppF
  * (Map team -> its factors) }. players: the board's rows (the what-if layer on when it is on); games: the slate's games. Pure.
  */
-export function cashContext(players, games, { startsFor = new Map() } = {}) {
-  // startsFor: the what-if layer's starts, Map id -> the man he starts for
+export function cashContext(players, games) {
   const byTeam = new Map();
   for (const p of players ?? []) {
     if (!byTeam.has(p.team)) byTeam.set(p.team, []);
@@ -88,7 +87,6 @@ export function cashContext(players, games, { startsFor = new Map() } = {}) {
   const opp = Object.fromEntries(Object.keys(STAT_WORDS).map((k) => [k, ranks([...oppF].map(([t, f]) => [t, f[k]]))]));
   return {
     byTeam,
-    startsFor,
     teamRank: ranks(teamTotals),
     gameRank: ranks((games ?? []).map((g) => [g.game, g.total])),
     teamN: teamTotals.filter(([, x]) => isNum(x)).length,
@@ -119,13 +117,13 @@ export function keyMates(p, mates, injOf = () => null) {
  * The lead note (Adam 11:35 AM 12-08): a key teammate Out or Doubtful, his name and word in the injury colour, then what it means for him: he starts in his place, else more usage for him (a
  * high-usage man), else more minutes at his spot. e.g. "Jaylen Brown OUT: more usage for him". null with none. forMan: the man he starts for (outsNote's pick), so that fact is said here once.
  */
-function keyNote(p, keys, forMan, injOf) {
+function keyNote(p, keys, forMan, injOf, nameOf = (q) => q.name) {
   if (!keys.length) return null;
   const word = (q) => (isDoubt(q, injOf) && !outFor(q, { engine: true }) && !q.whatif?.out ? "DOUBTFUL" : "OUT");
   const same = keys.every((q) => word(q) === word(keys[0])); // "Powell and Wilson OUT", or "Powell OUT and Wilson DOUBTFUL"
   const parts = same
-    ? [{ t: `${keys.map((q) => q.name).join(" and ")} ${word(keys[0])}`, tone: "out" }]
-    : keys.flatMap((q, i) => [...(i ? [{ t: " and ", tone: null }] : []), { t: `${q.name} ${word(q)}`, tone: "out" }]);
+    ? [{ t: `${keys.map(nameOf).join(" and ")} ${word(keys[0])}`, tone: "out" }]
+    : keys.flatMap((q, i) => [...(i ? [{ t: " and ", tone: null }] : []), { t: `${nameOf(q)} ${word(q)}`, tone: "out" }]);
   const why =
     forMan && keys.includes(forMan)
       ? keys.length > 1
@@ -140,26 +138,22 @@ function keyNote(p, keys, forMan, injOf) {
   return { kind: "key_out", parts: [...parts, { t: `: ${why}`, tone: null }] };
 }
 
-/** The man he starts for: the what-if's pick, else a usual starter who is out at his position (or the first such), when he starts tonight and does not usually; null otherwise. */
-function startsForMan(p, mates, startsFor) {
-  const isOut = (q) => outFor(q, { engine: true }) || q.whatif?.out,
-    picked = startsFor?.get(String(p.dk_id));
-  if (picked) return mates.find((q) => String(q.dk_id) === picked) ?? null;
+/** The man he starts for: a usual starter who is out at his position (or the first such), when he starts tonight and does not usually; null otherwise. */
+function startsForMan(p, mates) {
+  const isOut = (q) => outFor(q, { engine: true }) || q.whatif?.out;
   if (!(p.role_tonight === "starter" && p.role_usual !== "starter")) return null;
   const starters = mates.filter((q) => isOut(q) && matters(q) && q.role_usual === "starter");
   return starters.find((q) => shares(p, q)) ?? starters[0] ?? null;
 }
 
 /** Who is out that opens his role, or null; the key teammates (keyNote) are not named again. */
-function outsNote(p, mates, startsFor, skip = []) {
+function outsNote(p, mates, skip = []) {
   const isOut = (q) => outFor(q, { engine: true }) || q.whatif?.out,
     outs = mates.filter((q) => isOut(q) && matters(q) && !skip.includes(q));
-  const picked = startsFor?.get(String(p.dk_id)),
-    pickedMan = picked ? (mates.find((q) => String(q.dk_id) === picked) ?? null) : null; // a what-if start: the man he was picked to start for (visual QA 12-07, V5)
   const startsNew = p.role_tonight === "starter" && p.role_usual !== "starter",
     more = minutesUp(p);
-  if (!pickedMan && (!outs.length || !(startsNew || more))) return null;
-  const f = startsForMan(p, mates, startsFor),
+  if (!outs.length || !(startsNew || more)) return null;
+  const f = startsForMan(p, mates),
     forMan = f && !skip.includes(f) ? f : null; // a key teammate he starts for is said in the lead note (keyNote), never twice
   const others = outs.filter((q) => q !== forMan).sort((a, b) => (b.min_usual ?? 0) - (a.min_usual ?? 0)),
     shown = others.slice(0, 3);
@@ -170,8 +164,8 @@ function outsNote(p, mates, startsFor, skip = []) {
   const forPart = forMan
     ? [
         { t: `${outPart.length ? "; s" : "S"}tarts for `, tone: null },
-        { t: last(forMan), tone: isOut(forMan) ? "out" : null },
-        ...(isOut(forMan) ? [{ t: " (out)", tone: null }] : []),
+        { t: last(forMan), tone: "out" },
+        { t: " (out)", tone: null },
       ]
     : [];
   return outPart.length || forPart.length ? { kind: "outs", parts: [...outPart, ...forPart] } : null;
@@ -275,15 +269,45 @@ export function matchupNotes(p, ctx) {
  * (a confirmed start has ended his Questionable tag). Pure.
  */
 export function cashNotes(p, ctx, injOf = () => null, settledOf = () => false) {
-  const mates = (ctx.byTeam.get(p.team) ?? []).filter((q) => q.dk_id !== p.dk_id),
-    keys = keyMates(p, mates, injOf);
-  const key = keyNote(p, keys, startsForMan(p, mates, ctx.startsFor), injOf);
+  const mates = (ctx.byTeam.get(p.team) ?? []).filter((q) => q.dk_id !== p.dk_id);
   return [
-    key,
-    outsNote(p, mates, ctx.startsFor, key ? keys : []), // a key teammate whose note was floored is not hidden from the outs note
+    ...roleNotes(p, mates, injOf),
     ownNote(p),
     totalNote(p, ctx),
     ...matchupNotes(p, ctx),
     questionNote(p, mates, injOf, settledOf),
   ].filter(Boolean);
+}
+
+/** Who is out that opens his role: the key teammates first (keyNote), then the others (outsNote). nameOf: how a key teammate is named. */
+function roleNotes(p, mates, injOf, nameOf) {
+  const keys = keyMates(p, mates, injOf),
+    key = keyNote(p, keys, startsForMan(p, mates), injOf, nameOf);
+  return [key, outsNote(p, mates, key ? keys : [])]; // a key teammate whose note was floored is not hidden from the outs note
+}
+
+/** His minutes moved OPENED_MIN or more by the teammates Adam sat on the screen: "Camara out: 24 minutes (was 9)", else null. */
+function satNote(p, sat) {
+  const d = p.whatif?.dmin;
+  if (!sat.length || !isNum(d) || Math.abs(d) < OPENED_MIN || !isNum(p.minutes)) return null;
+  return {
+    kind: "sat",
+    parts: [
+      ...names(sat, "out"),
+      { t: " out", tone: "out" },
+      { t: `: ${Math.round(p.minutes)} minutes (was ${Math.round(p.minutes - d)})`, tone: null },
+    ],
+  };
+}
+
+/**
+ * The notes the Cash ranks screen shows (Adam 1:59 PM 12-16): only why a man's role or minutes changed, his own minutes limit or return, and what the men sat on this screen did to his minutes. The
+ * totals, the matchups and a Questionable teammate are filler there; the record at lock keeps them all (cashNotes). Men are named by their last names, so a note fits a card. Pure.
+ */
+export function screenNotes(p, ctx, injOf = () => null) {
+  const mates = (ctx.byTeam.get(p.team) ?? []).filter((q) => q.dk_id !== p.dk_id),
+    moved = satNote(p, mates.filter((q) => q.whatif?.out));
+  // a man whose minutes the sitters moved is said to have moved by them once, so they are not named again as teammates out
+  const rest = moved ? mates.filter((q) => !q.whatif?.out) : mates;
+  return [moved, ...roleNotes(p, rest, injOf, last), ownNote(p)].filter(Boolean);
 }

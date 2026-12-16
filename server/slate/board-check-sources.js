@@ -10,16 +10,17 @@ import { LINEUP_KEYS, LINEUP_LABEL, BACKS_ONLY, OFFICIAL_KEY, officialConfirmed,
 
 export const CHECK = "hidden_by_lower_source";
 const RANK_OFFICIAL = 5, RANK_NEWS = 4, RANK_BOARD = 3, RANK_PAGE_CONFIRMED = 3, RANK_PAGE = 2;
+const REPORT_KEY = "nba_report"; // the NBA's injury report, never its lineups file (OFFICIAL_KEY)
 
 /** A claim's rank. key: "board" | "monster_news" | a page key; confirmed: the page's own confirmed mark. */
 export function rankOf(key, confirmed = false) {
   if (key === OFFICIAL_KEY) return RANK_OFFICIAL; // the NBA's own Confirmed list (its five or its Inactive men) outranks every page and feed (Adam 9:05 AM 12-07)
-  if (key === "monster_news") return RANK_NEWS;
+  if (key === "monster_news" || key === REPORT_KEY) return RANK_NEWS; // the engine keeps the report's Out over any page's five, confirmed or not (minutes/inputs.js reportCalls)
   if (key === "board") return RANK_BOARD;
   const place = LINEUP_KEYS.indexOf(key);
   return (confirmed && !BACKS_ONLY.includes(key) ? RANK_PAGE_CONFIRMED : RANK_PAGE) - 0.1 * Math.max(0, place);
 }
-const labelOf = (c) => (c.key === "board" ? "TwoGun's board" : c.key === "monster_news" ? "Monster news" : `${LINEUP_LABEL[c.key] ?? c.key}${c.confirmed ? " (confirmed)" : " (projected)"}`);
+const labelOf = (c) => (c.key === REPORT_KEY ? "the NBA injury report" : c.key === "board" ? "TwoGun's board" : c.key === "monster_news" ? "Monster news" : `${LINEUP_LABEL[c.key] ?? c.key}${c.confirmed ? " (confirmed)" : " (projected)"}`);
 const ok = (b) => b?.state === "ok" && Array.isArray(b.men);
 const best = (list) => list.reduce((a, b) => (b.rank > a.rank ? b : a));
 const claim = (key, confirmed) => ({ key, confirmed, rank: rankOf(key, confirmed) });
@@ -44,6 +45,7 @@ export function sourcesOfReason(text, latest, team) {
   const t = String(text ?? ""), out = [];
   if (/TwoGun/i.test(t)) out.push(claim("board", false));
   if (/Monster news/.test(t)) out.push(claim("monster_news", false));
+  if (/NBA injury report/.test(t)) out.push(claim(REPORT_KEY, false));
   const pages = t.replace(/Monster news/g, "");
   for (const key of LINEUP_KEYS) if (new RegExp(`\\b${LINEUP_LABEL[key]}\\b`).test(pages)) out.push(claim(key, latest?.teams?.[team]?.[key]?.confirmed === true));
   if (new RegExp(`\\b${LINEUP_LABEL[OFFICIAL_KEY]}\\b`).test(pages)) out.push(claim(OFFICIAL_KEY, true)); // an Inactive man on the NBA's official lineup (minutes/inputs.js newsOutsOf's words)

@@ -117,7 +117,7 @@ export function readSettings(mode, settings, slateTeams, slateGames) {
  *  pool never holds him (RULES R4); a man the caller locks, hand-picks or pins is its explicit choice and is named in the run's note instead. */
 export const isNotPlaying = (p) => outFor(p, { engine: true });
 /** A man whose playing is not known (minutes/board.js applyOurs play_unknown: no engine row, or no feed of ours can judge his team): never in the pool unless he put him In (review 11-19, money); skipped with UNKNOWN_WHY. */
-const playUnknown = (p) => p?.play_unknown === true && p?.his !== "in";
+export const playUnknown = (p) => p?.play_unknown === true && p?.his !== "in";
 
 /** What a man lacks for this run, as phrases ("no salary"); empty when he is eligible. */
 function gaps(p, mode, s) {

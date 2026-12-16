@@ -258,8 +258,10 @@ async function freshChangeLog(slate) {
   return text;
 }
 
-/** The published files a path needs, in memory before the app's handler reads them. */
-async function loadFor(pathname) {
+/** A request that carries men sitting (the Cash ranks' Out, the Constellation tab's If he sits): their teams are worked again from the console's inputs (server/slate/whatif-temp.js). */
+const sitsMen = (body) => typeof body === "string" && body.includes('"whatif"');
+/** The published files a request needs, in memory before the app's handler reads them. */
+async function loadFor(pathname, requestBody = null) {
   if (pathname === "/api/slates") return freshSlates();
   const m = /^\/api\/(?:slate|board-check)\/([^/]+)(\/.*)?$/.exec(pathname);
   if (!m) return null;
@@ -277,7 +279,7 @@ async function loadFor(pathname) {
   const jobs = [seedBaked(`slates/${slate}/slate.json`, `${DATA}/${slate}/slate.json`).then((t) => { rosterOf(slate, t); return rowMenOf(slate, t).then(() => t); }), seedBaked(`slates/${slate}/pull-moves.json`, `${DATA}/${slate}/pull-moves.json`), figuresOf(slate), siteOf(slate), editsOf(slate), ownFitOf(slate),
     seedBaked("league/aliases.json", "/data/players/aliases.json")]; // the player alias book (server/lib/aliases.js), so the joins here match as the app's do
   if (m[2] === undefined || m[0].startsWith("/api/board-check/")) jobs.push(freshLineups(slate)); // the board and its self-check read the lineup read (board-check.js), so it is in memory before the first board read, not only after the bar's own ask
-  if (/^\/console/.test(m[2] ?? "")) jobs.push(seedBaked(`slates/${slate}/console-inputs.json`, `${DATA}/${slate}/console-inputs.json`));
+  if (/^\/console/.test(m[2] ?? "") || sitsMen(requestBody)) jobs.push(seedBaked(`slates/${slate}/console-inputs.json`, `${DATA}/${slate}/console-inputs.json`));
   return Promise.all(jobs);
 }
 
@@ -388,7 +390,7 @@ export async function apiFetch(path, init = {}) {
   try {
     if (url.pathname === "/api/player-log") return await cardAnswer(method, url.searchParams, "log", "NO_LOG", 404, "His game log is not on the public site yet.");
     if (url.pathname === "/api/player-usage") return await cardAnswer(method, url.searchParams, "usage", "NO_USAGE", 502, "His usage figures are not on the public site yet.");
-    await loadFor(url.pathname);
+    await loadFor(url.pathname, init.body);
   } catch (e) {
     return refusal(503, "SITE_READ", `The site's files could not be read (${e.message}). Check the connection and reload.`);
   }

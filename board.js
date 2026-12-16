@@ -19,6 +19,7 @@ import { loadWithRetry } from "./load-retry.js";
 import { columnsControl } from "./columns.js";
 import { freshBoxes } from "./box-note.js";
 import { CHECK_MS, createRefresher, pickSlate, picksOnBoard, pullOf } from "./slate-refresh.js";
+import { createCheckClock, tipSpan } from "./check-clock.js";
 import { noFilters, actsOnMan, clearSearch, clearSearchOnClick, clearViewFilters } from "./filters.js";
 import { limitPatch } from "./row-limits.js";
 import { toggleOpp } from "./opp-view.js"; // the opponent breakdown under a row (Adam 3:21 PM 12-09, direction A)
@@ -41,7 +42,8 @@ import { createNoPicks, LATE } from "./no-picks.js";
 import { createWaitParts, sendHold, waitToBuild } from "./build-progress.js";
 import { createPhone } from "./phone.js";
 import { createConstellation } from "./constellation.js"; // the Constellation tab (Adam 2:50 PM 12-11)
-import { createCashView } from "./cash-view.js"; // the Cash ranks view and the temporary what-if layer (Adam 2:02-2:17 PM 12-07): every reader below takes the board through B() and BId()
+import { createCashView } from "./cash-view.js"; // the Cash ranks screen: what Adam tries there stays there, so nothing below reads it
+import { createWhatifLayer } from "./whatif-page.js";
 import {
   loadSlate,
   renderUpdLine,
@@ -104,6 +106,8 @@ export const S = {
   consolePull: null,
   rosterDropped: [],
   upd: { updatedMs: null, failed: null, waiting: false, added: [], removed: [] },
+  boxesAsked: null, // when the stored boxes were last asked about: { slate, ms } (the refresher's onBoxes)
+  checked: null, // the last check for new numbers: { slate, atMs, newsReadMs, failed, waiting } (slate-refresh.js createRefresher)
 };
 /** The picks as the board acts on them (slate-refresh.js picksOnBoard): the optimizer's open mode's own (Adam 11-14, 11-19, 11-20: Cash and
  *  GPP keep separate locks and excludes), so the Player list, the card, the panel and every click show and change that mode's only. */
@@ -133,7 +137,7 @@ export const allSaved = () => ({
   excluded: [...new Set(PICK_MODES.flatMap((m) => S.picks[m].excluded))],
 });
 /** What the Player list shows: his saved picks plus the men not playing tonight, excluded as a derived state (excluded.js, Adam 11-19: nobody leaves the pool). Saves always send livePicks. */
-export const shown = () => shownPicks(livePicks(), B());
+export const shown = () => shownPicks(livePicks(), S.players);
 /** A man's name, on the slate or remembered from an earlier pull this page held; his id when never seen. */
 export const nameOf = (id) => S.byId.get(id)?.name ?? S.known.get(id)?.name ?? `DraftKings id ${id}`;
 
@@ -163,25 +167,21 @@ export const dash = (title) => `<span class="miss" title="${esc(title)}">—</sp
 /** A slate stamp in Eastern time; the slate's own date (from its name) settles the year TwoGun's stamps leave out. */
 export const when = (s) => tipWhen(S.name)(s);
 export const cash = createCashView({
-    S,
-    api,
-    toast,
-    colourOf,
-    when,
-    inj: (id) => boardMarks.of(id)?.inj ?? null,
-    settled: (id) => boardMarks.settled(id),
-    news: () => boardMarks.newsState(),
-    shown: () => shown(),
-    slate: () => S.name,
-    pull: () => pullOf(S.slate).key,
-    onLayer: () => {
-      renderRows();
-      renderPick();
-      cv.draw();
-    },
-  }),
-  B = () => cash.layer.players(),
-  BId = () => cash.layer.byId() ?? S.byId;
+  S,
+  api,
+  toast,
+  colourOf,
+  inj: (id) => boardMarks.of(id)?.inj ?? null,
+  settled: (id) => boardMarks.settled(id),
+  news: () => boardMarks.newsState(),
+  slate: () => S.name,
+  pull: () => pullOf(S.slate).key,
+  known: (id) => S.known.get(id) ?? null,
+  saved: () => picksOnBoard(S.picks.Cash, S.byId),
+  useLineup: (ids) => panel.useCash(ids),
+  check: () => checkAll(),
+  onClose: () => fixTableWidth(), // the table was laid out beside another panel's width
+});
 // The picks and override saves (board-saves.js); settled() lets a build wait for picks and override saves in flight, since the server reads the saved locks and the saved overrides.
 export const saves = createSaves({
   S,
@@ -251,7 +251,7 @@ export const card = initCard({
   colourOf,
   picks: () => shown(),
   figs: () => ({ source: figureSource(S.slate), asOf: when(topStamps(S.slate).board) }),
-  current: (p) => BId().get(p.dk_id) ?? p,
+  current: (p) => S.byId.get(p.dk_id) ?? p,
   marks: (id) => boardMarks.of(id),
   newsState: () => boardMarks.newsState(),
   onDock: () => {
@@ -260,7 +260,7 @@ export const card = initCard({
   },
   roles: cardRoles({ api: () => scenarioConsole, slate: () => S.name, toast }),
   limits: () => panel.limits(),
-  rows: () => B(),
+  rows: () => S.players,
   around: (draw) => editors.around(draw),
 });
 new MutationObserver(() => {
@@ -285,15 +285,14 @@ export const panel = createPanel({
   ctx: () => ({
     name: S.name,
     marks: (id) => boardMarks.of(id),
-    byId: BId(),
-    whatif: cash.layer.changes(),
+    byId: S.byId,
     outList: [],
     outNames: S.outNames,
     knownName: (id) => S.known.get(id)?.name ?? null,
     knownRow: (id) => S.known.get(id) ?? null,
     pull: pullOf(S.slate),
     refreshGen: S.refreshGen,
-    players: B(),
+    players: S.players,
     picks: livePicks(),
     settled,
     unsettled: waitParts.open,
@@ -448,17 +447,23 @@ export const logTab = createLogTab({
     renderTop();
   },
 }); // the Log tab (log-tab.js, Adam 6:05 PM 11-21)
+// The Constellation tab's own If he sits (Adam 3:18 PM 12-11): that tab alone reads it.
+const cvLayer = createWhatifLayer({
+  api,
+  slate: () => S.name,
+  pull: () => (S.slate ? pullOf(S.slate).key : ""),
+  players: () => S.players,
+  onChange: () => cv.draw(),
+});
 export const cv = createConstellation({
   el: $("constellation"),
   api,
   toast,
   tryStore,
-  players: () => B(),
   slate: () => S.name,
   games: () => S.slate?.games ?? [],
   pull: () => (S.slate ? pullOf(S.slate).key : ""),
-  whatif: () => cash.layer.changes(),
-  layer: cash.layer,
+  layer: cvLayer,
   mark: (id) => boardMarks.of(id),
   settled: (id) => boardMarks.settled(id),
   colourOf,
@@ -526,8 +531,15 @@ export const refresher = createRefresher({
     S.upd = { ...S.upd, failed, waiting };
     renderUpdLine();
   },
+  checked: (c) => {
+    S.checked = { ...(S.checked?.slate === c.slate ? S.checked : {}), failed: false, waiting: false, ...c };
+    cash.showTime();
+  },
   onBoxes: async (slate) => {
-    // the box score line and its pull dropdown entry, in step with the stored boxes between pulls (box-note.js freshBoxes); nothing on the site
+    // the box score line and its pull dropdown entry, in step with the stored boxes between pulls (box-note.js freshBoxes); nothing on the site. Once a minute is enough for boxes, however often the
+    // page looks for new numbers: it is the dearest of a look's three reads
+    if (S.boxesAsked?.slate === slate && Date.now() - S.boxesAsked.ms < CHECK_MS - 5_000) return;
+    S.boxesAsked = { slate, ms: Date.now() };
     const f = await freshBoxes(S.slate, () => api("/api/boxes/freshness"));
     if (!f || slate !== S.name || !S.slate) return;
     S.slate = { ...S.slate, box_freshness: f };
@@ -651,6 +663,7 @@ document.addEventListener("click", (e) => {
     logTab.close();
     cv.close();
     if (scenarioTab.isOn()) setScenario(false);
+    cash.close(); // Late Optimize lives in the optimizer panel, whose place the live lineup takes
     setView("list");
     panel.toggleLateSwap().then(fixTableWidth);
   } else if (t.id === "csBtn") {
@@ -833,7 +846,7 @@ loadWithRetry(
     else if (query.get("view") === "scenario") setScenario(true);
     else if (query.get("view") === "log") logTab.toggle(true);
     else if (query.get("view") === "constellation") cv.toggle(true);
-    setInterval(() => checkAll(), CHECK_MS);
+    createCheckClock({ check: checkAll, span: () => tipSpan(S.name, S.slate?.games), doc: document, win: window });
   },
   { box: document.querySelector(".work"), firstLoad: () => !S.slate },
 );

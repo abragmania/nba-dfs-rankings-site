@@ -10,7 +10,8 @@ export const POLL_MS = 500;
 const stopButton = (stopping) =>
   `<button class="ol stop" data-op="stop" title="Keep the lineups built so far and stop this build"${stopping ? " disabled" : ""}>Stop</button>`;
 const route = (name, what) => `/api/slate/${encodeURIComponent(name)}/optimize/${what}`;
-/** A build's body with the page's what-if layer (Adam 2:10 PM 12-07; server/slate/whatif-temp.js re-works it and the build says so): the body as it is when no what-if is on. Pure. */
+/** A request for lineups with a what-if on (the Constellation tab's finishes; server/slate/whatif-temp.js re-works it and the answer says so): the body as it is when no man sits. The optimizer panel's
+ *  own builds never carry one (Adam 1:59 PM 12-16). Pure. */
 export const withWhatif = (body, list) => (Array.isArray(list) && list.length ? { ...body, whatif: list } : body);
 
 /** The running button's words (Standard D15): "Building..." once the first poll has seen the build running, "Stopping..." after Stop; the count is in the message.

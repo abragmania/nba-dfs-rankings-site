@@ -5,6 +5,7 @@ import { pullTime } from "./console-render.js";
 import { cleanWork } from "./worklineup.js";
 import { goneSlots } from "./lateswap.js";
 
+/** Between two checks away from the games; check-clock.js says when they come closer together. */
 export const CHECK_MS = 60_000;
 /** The longest a build waits for the page to read the slate again before it shows itself as it is. */
 export const CATCH_UP_MS = 8000;
@@ -239,7 +240,8 @@ export function statusLine(s) {
 
 /**
  * One check at a time. deps: api(url), name() (the slate on show), busy() (a build running, a form holding focus, a press under way), saves() (a count that moves with every override write), apply(slate) (draws it),
- * status({ failed }) after each check. A moved news stamp (the lineup read moved) is a fetch like a moved slate stamp (decideCheck, 12-02): the rows take the engine's Outs, and the full draw reads the news itself; while busy it waits for the next check. A slate that changed, or an override written, while the fetch was out is thrown away and the next check fetches again: an older
+ * status({ failed }) after each check, checked({ slate, atMs (when a check that found the board as it stands, or drew the new one, began), newsReadMs } or { slate, waiting } or { slate, failed }) beside it, for
+ * what must say how current it is (cash-time.js). A moved news stamp (the lineup read moved) is a fetch like a moved slate stamp (decideCheck, 12-02): the rows take the engine's Outs, and the full draw reads the news itself; while busy it waits for the next check. A slate that changed, or an override written, while the fetch was out is thrown away and the next check fetches again: an older
  * answer must never cover a newer saved number. A failure changes nothing on screen but the line. onBoxes(slate) (the app's box score check, box-note.js) starts after every
  * check's own work, whatever the stamp says, since a gap appears at 6 AM or is filled by hand with no new pull; it is not awaited (a slow answer never holds a refresh), one
  * runs at a time, and it should not throw (its own failure is an "unknown" answer); if it does, the line says so.
@@ -252,6 +254,7 @@ export function createRefresher({
   saves,
   apply,
   status,
+  checked = () => {},
   onBoxes = null,
   now = Date.now,
   typing = () => false,
@@ -265,12 +268,14 @@ export function createRefresher({
   const stampUrl = (slate) => `/api/slate/${encodeURIComponent(slate)}/pull-stamp`;
   /** One check, never rejecting; tick and catchUp share `running` so two reads of the slate are never out at once. */
   async function check(slate) {
+    const asked = now();
     try {
-      const { stamp, news = null } = await api(stampUrl(slate));
+      const { stamp, news = null, news_read_ms: newsReadMs = null } = await api(stampUrl(slate));
       if (slate !== name()) return;
       const act = decideCheck({ stamp, lastStamp, busy: busy(), news, lastNews });
       if (act === "wait") {
         status({ failed: null, waiting: true });
+        checked({ slate, waiting: true });
         return;
       }
       if (act === "fetch") {
@@ -279,6 +284,7 @@ export function createRefresher({
         if (slate !== name()) return;
         if (at !== saves() || busy()) {
           status({ failed: null, waiting: true });
+          checked({ slate, waiting: true });
           return;
         }
         const problem = freshProblem(fresh);
@@ -288,8 +294,12 @@ export function createRefresher({
         lastNews = news; // only once it is on screen: a failed draw fetches again
       }
       status({ failed: null });
+      checked({ slate, atMs: asked, newsReadMs });
     } catch (e) {
-      if (slate === name()) status({ failed: { ms: now(), reason: e.message } });
+      if (slate === name()) {
+        status({ failed: { ms: now(), reason: e.message } });
+        checked({ slate, failed: true });
+      }
     } finally {
       running = false;
       if (onBoxes && !boxing && slate === name()) {
@@ -332,9 +342,10 @@ export function createRefresher({
       }
       running = true;
       try {
-        const at = saves();
+        const at = saves(),
+          asked = now();
         // the stamp first, then the slate, as tick does: a pull landing between is fetched by the next check
-        const { stamp, news = null, fresh } = await within(
+        const { stamp, news = null, news_read_ms: newsReadMs = null, fresh } = await within(
           (async () => ({
             ...(await api(stampUrl(slate))),
             fresh: await api(`/api/slate/${encodeURIComponent(slate)}`),
@@ -351,9 +362,13 @@ export function createRefresher({
         lastStamp = stamp;
         lastNews = news;
         status({ failed: null });
+        checked({ slate, atMs: asked, newsReadMs });
         return true;
       } catch (e) {
-        if (slate === name()) status({ failed: { ms: now(), reason: e.message } });
+        if (slate === name()) {
+          status({ failed: { ms: now(), reason: e.message } });
+          checked({ slate, failed: true });
+        }
         return false;
       } finally {
         running = false;
@@ -361,14 +376,17 @@ export function createRefresher({
     },
     /** The stamp as a slate starts loading, read before its figures so a pull landing in between is fetched by the next check. Null when unreadable: the next check fetches. */
     async baseline(slate) {
+      const asked = now();
       try {
         const b = await api(stampUrl(slate));
         lastStamp = b.stamp;
         lastNews = b.news ?? null;
+        checked({ slate, atMs: asked, newsReadMs: b.news_read_ms ?? null });
       } catch (e) {
         lastStamp = null;
         lastNews = null;
         status({ failed: { ms: now(), reason: e.message } });
+        checked({ slate, failed: true });
       }
     },
     async tick() {

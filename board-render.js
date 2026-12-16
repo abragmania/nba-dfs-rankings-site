@@ -18,7 +18,6 @@ import {
   dash,
   when,
   cash,
-  B,
   noPicks,
   panel,
   shownCols,
@@ -85,7 +84,7 @@ export function renderGames() {
 export function visible() {
   const sp = shown(),
     pill = { ...sp, locked: pillLocked(sp.locked, panel.lateSwap()) }, // the Locked filter shows the men the pill counts (in Late Optimize, the men its run holds)
-    rows = inPoolView(filterPlayers(B(), S, pill), S.poolView, sp); // the In / Out / All view, then the filters inside it (pool-view.js)
+    rows = inPoolView(filterPlayers(S.players, S, pill), S.poolView, sp); // the In / Out / All view, then the filters inside it (pool-view.js)
   return rows.sort((a, b) => comparePlayers(a, b, S.sort, minSourceOf(S.slate)));
 }
 export function renderHead() {
@@ -107,7 +106,7 @@ export function renderRows() {
   const blocks = panel.blocked(); // who cannot go in now (A18); null, so nobody greyed, while that is not known
   const no = new Set(noPicks.ids()); // the open list's NO men (the build mode's, or the late swap list in late swap): pink row and tag (no-picks.js)
   renderChips();
-  cash.draw(); // the Cash ranks follow every redraw of the rows: news, starters, projections, his overrides and the what-if layer rerank them at once (Adam 12-07)
+  cash.draw(); // the Cash ranks follow every redraw of the rows: news, starters, projections and his overrides rerank them at once (Adam 12-07)
   renderFilterMarks();
   rememberView();
   stickyHeights();
