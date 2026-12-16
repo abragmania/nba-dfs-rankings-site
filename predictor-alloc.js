@@ -266,13 +266,16 @@ export function passesGate(profile, id, five = new Set(), free = null) {
  * (listed), those Adam marked Bench or Bench+ tonight (marked) and those he dragged up on the chart (order: predictor-chart.js chartOrder's): his own calls beat this rule. Off the five such a man is behind
  * the men who played it: out of the usual rotation, in it only for an Out man who did play it or once every other healthy man with minutes is in (rotationOf). His figure is untouched (R40). An old saved
  * profile holds none.
+ * Plain bench men only: one healthy night off says nothing of a Bench+ man's place or a usual starter's (Jaylon Tyson, CLE, 12-15: 29, 25, 31, 28, 24 and 29, one sit, and the rule had him at 4.8). The
+ * Bench+ answer is the profile's bench_plus, the field the role input reads (predictor-role.js roleGroups), and the usual five the profile's, so his role words and this rule are one answer.
  * What his drags say: an `up` pair [a, b] is a man he dragged, a, standing over b; a `down` pair [a, b] is a man he dragged, b, standing under a, and says nothing of a, whom he did not move. A man he
  * dragged down his column still stands over whoever is below him, so he has `up` pairs too: chartOrder names him in `lowered`, and he is never taken for one dragged up. Pure.
  */
 export const satBehind = (profile, { listed = null, marked = null, order = null } = {}) => {
   const lowered = new Set(order?.lowered ?? []),
-    raised = new Set((order?.up ?? []).map(([over]) => over).filter((id) => !lowered.has(id)));
-  return new Set((profile?.last?.sat ?? []).filter((id) => !listed?.has(id) && !marked?.has(id) && !raised.has(id)));
+    raised = new Set((order?.up ?? []).map(([over]) => over).filter((id) => !lowered.has(id))),
+    regular = (id) => profile.byId?.get(id)?.bench_plus === true || Boolean(profile.usual?.has(id));
+  return new Set((profile?.last?.sat ?? []).filter((id) => !listed?.has(id) && !marked?.has(id) && !raised.has(id) && !regular(id)));
 };
 
 /** Men ranked for the rotation (R40): by figure times playedShare, highest first; the figure itself stays the minutes he gets. */

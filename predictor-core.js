@@ -241,7 +241,7 @@ function projectOnce(
     pos,
     overlap: posOverlap,
     his: chart?.his ?? null, // the men Adam put out of the rotation himself
-    sat: new Set(), // off until it leaves regulars alone (Jaylon Tyson, 12-15): satBehind(profile, { listed, marked: forceRole, order }), the healthy men the coach sat in the team's last game
+    sat: satBehind(profile, { listed, marked: forceRole, order }), // the healthy men the coach sat in the team's last game, and who played it
     playedLast: new Set(profile.last?.played ?? []),
     order,
     free: new Set(few.keys()), // R25 men keep their path past the rotation gate (predictor-alloc.js passesGate; R40, 12-14)
