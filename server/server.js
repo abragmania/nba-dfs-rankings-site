@@ -32,11 +32,11 @@ export { LATE_ONE_GAME_NOTE } from "./lineup/build-route.js";
 export { mergedFor } from "./slate/effective-players.js";
 import {
   SLATE_NAME, MAX_SAVED, listSlates, readSlate, readPicks, PICK_MODES, checkPicks, savePicks, readLineups, checkLineupBody, addLineups, nameLineups, removeLineup, idsRemovedWith,
-  checkWorking, readWorking, saveWorking, leavingBody,
+  checkWorking, readWorking, saveWorking, leavingBody, leavingPicks,
 } from "./slate/store.js";
 import { replacedWords } from "./slate/mode-file.js";
 import { currentSlates } from "./slate/current-slate.js";
-import { readSpots, readSpotsShown, writeSpots, checkSpotsBody, applySpots, spotsHolding, vacateSpots } from "./slate/spots.js";
+import { readSpots, readSpotsShown, writeSpots, checkSpotsBody, applySpots, applyLeaving, spotsHolding, vacateSpots } from "./slate/spots.js";
 import { readSaved } from "./slate/lateswap-store.js";
 import { heldSpotNames } from "./lateswap/maps.js";
 import { readBuilds, writeBuilds, checkBuildsBody, applyBuilds } from "./slate/builds.js";
@@ -129,7 +129,8 @@ async function handlePicks(req, res, slate) {
   }
   const read = await readJson(req, res);
   if (!read) return;
-  const checked = checkPicks(read.body, slateData);
+  const body = leavingPicks(read.body, slateData, () => readPicks(slate, slateData)), checked = checkPicks(body, slateData);
+  if (body?.left_out) warn("picks sent as a page closed: some could not be kept", { slate, mode: body.mode, ids: body.left_out });
   if (!checked.ok) return fail(res, 400, "BAD_PICKS", checked.message);
   // Read only now, after the body has arrived, and written in the same step: only this mode's lists change (store.js savePicks).
   let saved;
@@ -151,51 +152,89 @@ const syncBusyNow = async (opts) => (await opts.syncBusy?.()) ?? null;
 async function handleOverrides(req, res, slate, opts) {
   const slateData = openSlate(req, res, slate, "Overrides");
   if (!slateData) return;
-  const readCurrent = () => {
-    try {
-      return readOverrides(slate);
-    } catch (e) {
-      if (!e?.code?.startsWith?.("OVERRIDES_")) throw e;
-      error("overrides unreadable", { slate, message: e.message });
-      fail(res, 500, e.code, e.message);
-      return null;
-    }
-  };
   if (req.method === "GET") {
-    const current = readCurrent();
-    return current && send(res, 200, { slate, overrides: publicOverrides(current) });
+    const { current, refused } = overridesNow(slate);
+    return refused ? fail(res, ...refused) : send(res, 200, { slate, overrides: publicOverrides(current) });
   }
   const read = await readJson(req, res);
   if (!read) return;
+  if (read.body?.leaving !== undefined) return leavingOverrides(res, slate, slateData, read.body.leaving, opts);
   const checked = checkChanges(read.body, slateData);
   if (!checked.ok) return fail(res, 400, "BAD_OVERRIDE", checked.message);
-  const mode = checked.mode, marks = touchesMarks(checked); // a thumb, a star or a reset changes the thumbs and stars of the mode he was on only (Adam 1:24 PM 11-20)
-  if (marks && !mode) return fail(res, 400, "BAD_OVERRIDE", NEEDS_MODE);
+  if (touchesMarks(checked) && !checked.mode) return fail(res, 400, "BAD_OVERRIDE", NEEDS_MODE);
   const busy = await syncBusyNow(opts); // GitHub's data is coming down: his write waits (409) so it never lands between the set-aside and the put-back; asked before the read, so nothing awaits between the read and the write
   if (busy) return fail(res, 409, "SYNC_RUNNING", busy);
   // Read the file only now, after the body has arrived: from here to the write nothing awaits, so two overlapping POSTs
   // each apply onto the other's saved result and neither change is lost.
-  const current = readCurrent();
-  if (!current) return;
+  const { refused, written, base, replaced } = changeOverrides(slate, checked, () => withOurs(slate, slateData, opts)); // withOurs: the projections a bump scales and the answer shows, ours or TwoGun's, as the board reads them
+  if (refused) return fail(res, ...refused);
+  send(res, 200, { overrides: publicOverrides(written), players: withMainOwnership(mergedFor(slate, base.players ?? [], written), base.games ?? slateData.games, slate), marks: /* AB-Own% as Own %, as the board's rows (Adam 2:23 PM 12-02) */ marksTrouble(written), ...(replaced ? { replaced_unreadable: replacedMarksWords(checked.mode, replaced) } : {}) });
+}
+
+/** The slate's overrides now: { current }, or { refused: [status, code, message] } when the file cannot be read. */
+function overridesNow(slate) {
+  try {
+    return { current: readOverrides(slate) };
+  } catch (e) {
+    if (!e?.code?.startsWith?.("OVERRIDES_")) throw e;
+    error("overrides unreadable", { slate, message: e.message });
+    return { refused: [500, e.code, e.message] };
+  }
+}
+
+/** One checked change read onto the overrides and written, nothing awaited between: { written, base, replaced } or { refused: [status, code, message] } with nothing written. baseOf() -> the slate with the board's projections. */
+function changeOverrides(slate, checked, baseOf) {
+  const { current, refused } = overridesNow(slate);
+  if (refused) return { refused };
+  const mode = checked.mode, marks = touchesMarks(checked); // a thumb, a star or a reset changes the thumbs and stars of the mode he was on only (Adam 1:24 PM 11-20)
   // His mode's thumbs and stars could not be read: a reset leaves them as stored; a thumb or star change starts the mode from this change (slate/mode-marks.js).
   // The change is worked out first on the mode started empty, so a change refused (a bad value, nothing to scale) copies nothing aside; only then is the old file copied, then written.
   const why = current.modes?.[mode]?.unreadable, replacing = Boolean(why) && checked.kind === "changes" && marks;
   const from = replacing ? replaceUnreadable(current, mode) : current;
-  const base = withOurs(slate, slateData, opts); // the projections a bump scales and the answer shows: ours or TwoGun's, as the board reads them
-  let next;
+  const base = baseOf();
+  let next, replaced = null;
   try {
     next = checked.kind === "resetAll" ? resetAll(from, mode) : checked.kind === "reset" ? resetPlayer(from, checked.id, mode) : applyChanges(from, checked.changes, minutesBase(base.players ?? [], from), mode);
   } catch (e) {
     if (e?.code !== "BUMP_NO_PROJECTION" && e?.code !== "OVERRIDES_INVALID") throw e;
-    return fail(res, 400, e.code, e.message);
+    return { refused: [400, e.code, e.message] };
   }
-  const replaced = replacing ? saveOr500(res, () => copyAside(overridesFile(slate), slate, why)) : null; // a failed copy answers 500 and writes nothing
-  if (replacing && !replaced) return;
+  if (replacing) try { replaced = copyAside(overridesFile(slate), slate, why); } catch (e) { // a failed copy answers 500 and writes nothing
+    if (e?.code !== "COPY_ASIDE_FAILED") throw e;
+    error("save refused: the unreadable file could not be copied aside", { message: e.message });
+    return { refused: [500, "COPY_ASIDE_FAILED", e.message] };
+  }
   if (replaced) { error("overrides held an unreadable mode; copied aside and replaced by a change", { slate, mode, ...replaced }); next = markReplaced(next, mode, replaced); }
   // A write that fails after the copy aside leaves that copy in the history folder and answers 500 (the request's own error path): the file on disk is still the
   // old one, whole, so nothing is lost; the next change in that mode copies it aside again.
-  const written = writeOverrides(slate, next, { his: new Date().toISOString() }); // his click: sets his_at
-  send(res, 200, { overrides: publicOverrides(written), players: withMainOwnership(mergedFor(slate, base.players ?? [], written), base.games ?? slateData.games, slate), marks: /* AB-Own% as Own %, as the board's rows (Adam 2:23 PM 12-02) */ marksTrouble(written), ...(replaced ? { replaced_unreadable: replacedMarksWords(mode, replaced) } : {}) });
+  return { written: writeOverrides(slate, next, { his: new Date().toISOString() }), base, replaced }; // his click: sets his_at
+}
+
+const LEAVING_WAIT = { tries: 15, stepMs: 2000 }; // a bring-down of GitHub's data takes seconds; the page that would have sent the change again is gone, so it is waited out here
+const MAX_LEAVING = 500;
+/**
+ * The changes a page being closed had not had answered (board/board-saves.js), in click order, each as the body it would have been on its own: each is laid on the file as the one before left it, so one
+ * that had landed already changes nothing. One that is refused is logged, as nobody is left to tell, and the rest still go.
+ */
+async function leavingOverrides(res, slate, slateData, bodies, opts) {
+  if (!Array.isArray(bodies) || !bodies.length || bodies.length > MAX_LEAVING) return fail(res, 400, "BAD_OVERRIDE", `"leaving" must be a list of 1 to ${MAX_LEAVING} changes.`);
+  let busy = await syncBusyNow(opts);
+  for (let n = 0; busy && n < LEAVING_WAIT.tries; n++) {
+    await new Promise((r) => opts.setTimer(r, LEAVING_WAIT.stepMs));
+    busy = await syncBusyNow(opts);
+  }
+  const refused = [];
+  let base = null;
+  const baseOf = () => (base ??= withOurs(slate, slateData, opts));
+  for (const body of busy ? [] : bodies) {
+    const checked = checkChanges(body, slateData);
+    const why = !checked.ok ? checked.message : touchesMarks(checked) && !checked.mode ? NEEDS_MODE : changeOverrides(slate, checked, baseOf).refused?.[2];
+    if (why) refused.push(why);
+  }
+  if (busy || refused.length) warn("changes sent as a page closed were not all saved", { slate, sent: bodies.length, refused: busy ? [busy] : refused });
+  if (busy) return fail(res, 409, "SYNC_RUNNING", busy);
+  if (refused.length === bodies.length) return fail(res, 400, "BAD_OVERRIDE", refused.join(" "));
+  send(res, 200, { saved: bodies.length - refused.length, refused });
 }
 
 /** GET the slate's saved lineups; POST { slots, mode } saves one, POST { batch: [{ slots, mode }] } saves many (Save all), each checked
@@ -256,10 +295,12 @@ async function handleSpots(req, res, slate) {
   }
   const read = await readJson(req, res, MAX_SPOTS_BODY);
   if (!read) return;
-  const checked = checkSpotsBody(read.body);
+  const leaving = read.body?.leaving, checked = leaving === undefined ? checkSpotsBody(read.body) : { ok: true }; // a page being closed sends its unanswered changes together (slate/spots.js applyLeaving), each checked there
   if (!checked.ok) return fail(res, 400, "BAD_SPOT", checked.message);
   // Read only now, after the body has arrived, so two overlapping POSTs each apply onto the other's saved result.
-  const next = applySpots(readSpotsShown(slate).spots, checked, readLineups(slate, slateData).lineups);
+  const current = readSpotsShown(slate).spots, { lineups } = readLineups(slate, slateData);
+  const next = leaving === undefined ? applySpots(current, checked, lineups) : applyLeaving(current, leaving, lineups);
+  if (next.refused?.length || (leaving !== undefined && !next.ok)) info("spot changes sent as a page closed: some changed nothing", { slate, why: next.refused ?? next.message }); // one that had landed already is among these
   if (!next.ok) return fail(res, next.status, next.code, next.message);
   send(res, 200, writeSpots(slate, next.spots));
 }

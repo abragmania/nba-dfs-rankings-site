@@ -35,6 +35,13 @@ export function applyPickDiff(lists, diff) {
   return { locked, excluded };
 }
 
+/** Picks changes made one after another as one: each man any of them moved, from his first state to his last. A man who ends as he began stays in, since an earlier change may already be saved. Pure. */
+export function joinPickDiffs(diffs) {
+  const out = {};
+  for (const d of diffs) for (const [id, { from, to }] of Object.entries(d)) out[id] = { from: out[id] ? out[id].from : from, to };
+  return out;
+}
+
 /** The most men a mode may lock: DraftKings classic has eight roster slots (the server's check, store.js checkPicks, reads this one). */
 export const MAX_LOCKED = 8;
 
@@ -95,6 +102,16 @@ export const applyListDiff = (list, d) => [
   ...(list ?? []).filter((id) => !d.remove.includes(id) && !d.add.includes(id)),
   ...d.add,
 ];
+/** NO changes made one after another as one: each man on or off as the last of them left him. Pure. */
+export function joinListDiffs(diffs) {
+  const on = new Map();
+  for (const d of diffs) {
+    for (const id of d.remove) on.set(id, false);
+    for (const id of d.add) on.set(id, true);
+  }
+  const which = (v) => [...on].filter(([, o]) => o === v).map(([id]) => id);
+  return { add: which(true), remove: which(false) };
+}
 
 /** His one working-lineup change: [{ i, from, to }] per slot that differs. Pure. */
 export const slotDiff = (prev, next) =>

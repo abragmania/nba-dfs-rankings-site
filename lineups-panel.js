@@ -11,6 +11,7 @@ import { byIdInMode } from "./mode-rows.js";
 import { outTimesOf } from "./out-flags.js";
 import { oldCount, oldRefusal } from "./build-stamps.js";
 import { updateBuild } from "./lineups-send.js";
+import { sendKeptBuilds } from "./leave-saves.js";
 export {
   keepBuild,
   updateBuild,
@@ -413,10 +414,11 @@ export function inModeOf(X, mode) {
 
 // ---------- the latest build (kept per slate on the server, slate/builds.js) ----------
 /** Reads the slate's builds (only while that slate is still on show). A build made here whose write has not landed stays in front.
- *  Until a read succeeds the list is unknown, never "none". */
+ *  Until a read succeeds the list is unknown, never "none". A build too large to send as the page closed goes first (leave-saves.js). */
 export function readBuildsFor(X, name, own) {
-  const { P } = X;
-  const read = X.api(`/api/slate/${encodeURIComponent(name)}/builds`)
+  const { P } = X,
+    get = () => X.api(`/api/slate/${encodeURIComponent(name)}/builds`);
+  const read = (sendKeptBuilds(X, name)?.then(get) ?? get())
     .then((out) => {
       if (name === X.ctx().name) {
         Object.assign(P, {

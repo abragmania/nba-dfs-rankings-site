@@ -6,7 +6,8 @@
 // GPP: { ... } }, a save sends the open mode's lists with its mode, and the server replaces only that mode's (store.js savePicks).
 import { overlayRows, mergeBodies, isChanges } from "./instant-overrides.js";
 import { inMode } from "./mode-rows.js";
-import { pickDiff, applyPickDiff, pickClashes, pickClashLine, capLocks, capLine, SAVE_ROUNDS } from "./merge-saves.js";
+import { pickDiff, applyPickDiff, joinPickDiffs, pickClashes, pickClashLine, capLocks, capLine, SAVE_ROUNDS } from "./merge-saves.js";
+import { createUnsaved, inGroups } from "./leave-saves.js";
 
 /** A pending change's body as the mode on show takes it (thumbs and stars per mode, Adam 1:24 PM 11-20): whole in its own mode; from the other mode only its
  *  shared typed numbers (proj, own), and a reset of the other mode not at all (its answer brings the shared part). null when nothing is left to show. Pure. */
@@ -232,6 +233,20 @@ function createPicksLine({ S, api, toast, modeNow, renderRows, renderPick, rende
       renderPick();
     }
   }
+  // Sent when the page closes with changes not yet answered (leave-saves.js): one save per slate and mode, which the server lays on the lists it holds then (server/slate/store.js leavingPicks).
+  const unsaved = createUnsaved({
+    api,
+    what: "the locks and excludes",
+    order: 1,
+    requests: (changes) =>
+      inGroups(changes, (c) => `${c.name}|${c.mode}`).map((group) => {
+        const { name, mode, full } = group.at(-1);
+        return {
+          url: `/api/slate/${encodeURIComponent(name)}/picks`,
+          body: { mode, ...full, diff: joinPickDiffs(group.map((c) => c.diff)) },
+        };
+      }),
+  });
   /** Saves the open mode's lists; the other mode's are never sent, so they cannot be changed from here. The mode is taken at the click. */
   function savePicks(next) {
     const mode = modeNow(),
@@ -240,7 +255,8 @@ function createPicksLine({ S, api, toast, modeNow, renderRows, renderPick, rende
     renderRows();
     renderPick();
     const name = S.name,
-      full = { locked: next.locked, excluded: next.excluded };
+      full = { locked: next.locked, excluded: next.excluded },
+      answered = unsaved.add({ name, mode, diff, full });
     countPicks(name, mode, 1);
     saveQueue = saveQueue
       .then(async () => {
@@ -248,6 +264,7 @@ function createPicksLine({ S, api, toast, modeNow, renderRows, renderPick, rende
           await sendPicks(name, mode, diff, full);
         } finally {
           countPicks(name, mode, -1);
+          answered();
         }
       })
       .catch((e) => toast(`Your lock or exclude could not be finished: ${e.message}`, "err")); // the line goes on after any throw
@@ -441,6 +458,18 @@ export function createSaves({
     for (const e of batch) e.sent = true;
     await sendBatch(batch);
   }
+  // Sent when the page closes with changes not yet answered (leave-saves.js): one save per slate with each of them in click order, a reset among them, since requests sent together may arrive in any
+  // order (server.js leavingOverrides).
+  const unsaved = createUnsaved({
+    api,
+    what: "the typed numbers, thumbs and stars",
+    order: 3,
+    requests: (changes) =>
+      inGroups(changes, (c) => c.name).map((group) => ({
+        url: `/api/slate/${encodeURIComponent(group[0].name)}/overrides`,
+        body: { leaving: group.map((c) => c.body) },
+      })),
+  });
   /** His change: on the rows at once (the slate on show), to the server in click order. `body` is plain ({ own }, { bump }, { stars }, { proj }, { reset }, { resetAll }),
    *  worked out from the row as shown. Resolves true when the server kept it, false when it refused, null when not known. A change made on a slate no longer on show still goes to the slate it was made on. */
   function saveOverride(body, what, mode = modeNow()) {
@@ -450,6 +479,7 @@ export function createSaves({
       e.done = r;
     });
     pend.push(e);
+    kept.then(unsaved.add({ name: e.name, body: { ...body, mode } }));
     if (e.name === S.name) reshow();
     ovQueue = ovQueue.then(sendNext).catch((err) => toast(`Your change could not be finished: ${err.message}`, "err")); // the line goes on after any throw
     return kept;

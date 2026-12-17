@@ -4,10 +4,48 @@ import { savedCall } from "./saved-panel.js";
 import { planInOrder, orderSummary } from "./assign-order.js";
 import { effMode, heldOf, keepRecent, pinAll, toRecord } from "./recent-builds.js";
 import { inTime } from "./late-keep.js";
+import { createUnsaved, inGroups, keepForNextOpen } from "./leave-saves.js";
 import { labelOf, noPicks, readBuildsFor, REPLACED } from "./lineups-panel.js";
 
+/**
+ * What goes for the builds when the page closes with writes not yet answered (leave-saves.js): the last write of each build, the newest first. A build that a newer one of its own mode has replaced is
+ * not sent, as the server keeps the newest only. Each is an ordinary write, which the server refuses when it holds a newer build (slate/builds.js applyBuilds). Pure.
+ */
+export function leavingBuilds(changes) {
+  const seen = new Set(),
+    out = [];
+  for (const { slate, body } of [...changes].reverse()) {
+    const keys = [`${slate}|${body.put?.id ?? body.remove}`, ...(body.put ? [`${slate}|mode ${body.put.mode}`] : [])];
+    if (!keys.some((k) => seen.has(k))) out.push({ url: `/api/slate/${encodeURIComponent(slate)}/builds`, body, slate });
+    for (const k of keys) seen.add(k);
+  }
+  return out;
+}
+/** A build that does not fit in what a closing page may send is kept in this browser and sent when the slate is next opened (lineups-panel.js readBuildsFor). */
+const unsavedBuilds = (X) =>
+  (X.P.buildsUnsaved ??= createUnsaved({
+    api: X.api,
+    what: "a build",
+    order: 6,
+    requests: leavingBuilds,
+    tooLarge: ({ slate, body }) => keepForNextOpen(slate, body),
+  }));
+/** The same for the spots: one write per slate with each change in click order, since requests sent together may arrive in any order (slate/spots.js applyLeaving). */
+const unsavedSpots = (X) =>
+  (X.P.spotsUnsaved ??= createUnsaved({
+    api: X.api,
+    what: "the spots",
+    order: 5,
+    requests: (changes) =>
+      inGroups(changes, (c) => c.slate).map((group) => ({
+        url: `/api/slate/${encodeURIComponent(group[0].slate)}/spots`,
+        body: { leaving: group.map((c) => c.body) },
+      })),
+  }));
+
 function sendBuild(X, slate, body, own) {
-  const { P } = X;
+  const { P } = X,
+    answered = unsavedBuilds(X).add({ slate, body });
   const run = (P.buildQueue ?? Promise.resolve()).then(() =>
     X.api(`/api/slate/${encodeURIComponent(slate)}/builds`, {
       method: "POST",
@@ -22,6 +60,7 @@ function sendBuild(X, slate, body, own) {
   P.buildQueue = settled;
   // A failed write is told whichever slate is showing now; the mark on the build's header is only for the slate on show.
   settled.then(({ error }) => {
+    answered();
     if (!error) return;
     const here = slate === X.ctx().name,
       id = body.put?.id;
@@ -141,7 +180,8 @@ const EMPTY_SPOT = { lineup_id: null, slots: null, assigned_at: null };
  *  only the last answer in the queue is drawn. A refused or failed write is read back from the server, never guessed. */
 export function sendSpot(X, slate, body, own, { onOk = null } = {}) {
   const { P } = X,
-    gen = P.spotGen ?? 0;
+    gen = P.spotGen ?? 0,
+    answered = unsavedSpots(X).add({ slate, body });
   P.spotPending = (P.spotPending ?? 0) + 1;
   const run = (P.spotQueue ?? Promise.resolve()).then(() =>
     X.api(`/api/slate/${encodeURIComponent(slate)}/spots`, {
@@ -156,6 +196,7 @@ export function sendSpot(X, slate, body, own, { onOk = null } = {}) {
   );
   P.spotQueue = settled;
   settled.then(({ out, error }) => {
+    answered();
     if (error && slate !== X.ctx().name) {
       X.toast(`Could not change the spot on ${slate}: ${error.message}`, "err");
       return;

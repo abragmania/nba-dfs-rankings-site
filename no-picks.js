@@ -5,7 +5,8 @@
 // the button, tint and chip ("NO · late swap") work on it, and the build lists stay apart. The lists are the server's (lineup/no-list.js,
 // beside his picks); saves go one at a time, in order, as the picks do. The markup helpers are pure and tested in node; createNoPicks wires the saves.
 import { esc } from "./board-util.js";
-import { listDiff, applyListDiff, SAVE_ROUNDS } from "./merge-saves.js";
+import { listDiff, applyListDiff, joinListDiffs, SAVE_ROUNDS } from "./merge-saves.js";
+import { createUnsaved, inGroups } from "./leave-saves.js";
 
 export const NO_MODES = Object.freeze(["Cash", "GPP"]);
 export const LATE = "Late";
@@ -163,16 +164,33 @@ export function createNoPicks({ api, toast, slate, mode, onChange, nameOf = (id)
       }
     }
   }
+  // Sent when the page closes with changes not yet answered (leave-saves.js): one save per slate and list, which the server lays on the list it holds then (lineup/no-list.js leavingNo). A list reset
+  // because it could not be read goes whole, as its ordinary save does: there is nothing to lay it on.
+  const unsaved = createUnsaved({
+    api,
+    what: "the NO list",
+    order: 2,
+    requests: (changes) =>
+      inGroups(changes, (c) => `${c.name}|${c.md}`).map((group) => {
+        const { name, md, ids } = group.at(-1);
+        return {
+          url: url(name),
+          body: { mode: md, ids, ...(group.some((c) => c.reset) ? {} : { diff: joinListDiffs(group.map((c) => c.diff)) }) },
+        };
+      }),
+  });
   function set(m, ids) {
     const name = slate(),
       md = modeOk(m),
-      diff = listDiff(lists[md], ids); // his one change, from the list on show
+      diff = listDiff(lists[md], ids), // his one change, from the list on show
+      answered = unsaved.add({ name, md, ids, diff, reset: error(md) !== null });
     lists = { ...lists, [md]: ids };
     onChange();
     pending++;
     queue = queue.then(async () => {
       try {
         const out = await post(name, md, diff, ids);
+        answered();
         if (out.replaced_unreadable) toast(out.replaced_unreadable, "err");
         if (out.ignored?.length)
           toast(
@@ -186,6 +204,7 @@ export function createNoPicks({ api, toast, slate, mode, onChange, nameOf = (id)
       } catch (e) {
         pending--;
         if (!e.said) toast(`Could not save the NO list: ${e.message}`, "err"); // said: at the page's foot (post)
+        answered(); // refused, and he is told: not sent again
         if (name === slate()) await load(name); // the saved file is the truth
       }
     });

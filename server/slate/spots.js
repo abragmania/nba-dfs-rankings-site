@@ -156,6 +156,26 @@ export function applySpots(current, checked, lineups, now = new Date().toISOStri
   return { ok: true, spots: { ...current, [checked.spot]: { lineup_id: String(l.id), slots: [...l.slots], assigned_at: now } } };
 }
 
+/** The most changes a closing page may send at once: one page's clicks not yet answered are a handful. */
+const MAX_LEAVING = 200;
+/**
+ * The spots after the changes a page being closed had not had answered (board/lineups-send.js), in click order: each is checked and applied as it would be on its own, so one that had landed already, or
+ * that the spots as they are now refuse, changes nothing and the next still goes. Returns { ok, spots, refused: [message] } or { ok: false, status, code, message } when none could be applied.
+ */
+export function applyLeaving(current, bodies, lineups) {
+  if (!Array.isArray(bodies) || !bodies.length || bodies.length > MAX_LEAVING) return { ok: false, status: 400, code: "BAD_SPOT", message: `"leaving" must be a list of 1 to ${MAX_LEAVING} changes.` };
+  let spots = current;
+  const refused = [];
+  for (const body of bodies) {
+    const checked = checkSpotsBody(body),
+      next = checked.ok ? applySpots(spots, checked, lineups) : checked;
+    if (next.ok) spots = next.spots;
+    else refused.push(next.message);
+  }
+  if (refused.length === bodies.length) return { ok: false, status: 409, code: "NOTHING_CHANGED", message: refused.join(" ") };
+  return { ok: true, spots, refused };
+}
+
 /** Assign in order, all or none: every assignment is checked first (the saved lineup exists and is legal, or off the board only and
  *  confirmed; the spot holds the lineup the page expected), then the whole set is applied to a new map. One refusal changes nothing. */
 function applyBulk(current, checked, lineups, now) {

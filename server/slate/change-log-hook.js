@@ -12,6 +12,7 @@ const ids = (sec) => (sec && typeof sec === "object" && !Array.isArray(sec) ? Ob
 
 /** The board overrides route's words per man: a typed projection, a thumb per mode, ownership, a reset. Pure. */
 function overridesWriter(b) {
+  if (Array.isArray(b?.leaving)) return leavingWriter(b.leaving);
   if (b?.resetAll === true) return { by: "you", why: `you reset every board override${MODE(b)}`, allBy: true, teams: null };
   if (typeof b?.reset === "string") return { by: "you", why: `you reset his board overrides${MODE(b)}`, subjects: new Map([[b.reset, {}]]) };
   const subjects = new Map();
@@ -19,6 +20,16 @@ function overridesWriter(b) {
   for (const [id, v] of ids(b?.bump)) subjects.set(id, { kind: "thumb", why: v === null || v === 0 ? `you took his thumb off${MODE(b)}` : `you set his thumb to ${v > 0 ? "+" : ""}${val(v)}${MODE(b)}` });
   for (const [id, v] of ids(b?.own)) if (!subjects.has(id)) subjects.set(id, { why: v === null ? "you cleared his typed ownership" : `you typed his ownership ${val(v)}` });
   return subjects.size ? { by: "you", why: "your board override", subjects } : null;
+}
+
+/** The words for the changes a closing page sent together (server.js leavingOverrides): each man's last one; a reset of them all speaks for every man no later change names. Pure. */
+function leavingWriter(bodies) {
+  const each = bodies.map((b) => (Array.isArray(b?.leaving) ? null : overridesWriter(b))).filter(Boolean);
+  if (!each.length) return null;
+  const all = each.findLast((w) => w.allBy),
+    subjects = new Map();
+  for (const w of each) for (const [id, s] of w.subjects ?? []) subjects.set(id, { why: w.why, ...s });
+  return all ? { ...all, subjects } : { by: "you", why: "your board override", subjects };
 }
 
 const MINUTES_ACTION = {

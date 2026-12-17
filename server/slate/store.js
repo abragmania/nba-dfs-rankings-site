@@ -13,7 +13,7 @@ import { MODES as SPLIT_MODES, readModeFile, saveModeFile, modeTrouble, badBase 
 
 export const SLATE_NAME = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+$/;
 export { MAX_LOCKED } from "../../merge-saves.js"; // one copy: the page caps a merged save with it too
-import { MAX_LOCKED, applySlotDiff } from "../../merge-saves.js";
+import { MAX_LOCKED, applySlotDiff, applyPickDiff, capLocks } from "../../merge-saves.js";
 
 export const dataRoot = dataDir;
 
@@ -252,6 +252,25 @@ export function leavingBody(body, read) {
   if (!Array.isArray(body.diff) || body.diff.length > SLOTS.length || !body.diff.every(isSlot)) return { slots: null };
   const saved = read()[body.mode];
   return { slots: saved.unreadable ? body.slots : applySlotDiff(saved.slots, body.diff).slots };
+}
+
+/**
+ * A picks body as it is to be checked and saved. A page being closed (board/board-saves.js) sends { mode, locked, excluded, diff }: diff the men his changes not yet answered moved, with no `base`, as
+ * leavingBody. They are laid on the lists saved now; a man who has left the slate since is passed over, and a lock past the most a mode may hold is left out as the page's own merge does (capLocks):
+ * both come back named in `left_out`, for the log, as nobody is left to tell. On a mode that cannot be read the whole lists are saved, as any change there is. Any other body is itself.
+ */
+export function leavingPicks(body, slateData, read) {
+  if (body?.diff === undefined || !PICK_MODES.includes(body.mode)) return body;
+  const { mode, locked, excluded, diff } = body,
+    state = (s) => s === null || s === "locked" || s === "excluded";
+  if (!diff || typeof diff !== "object" || Object.keys(diff).length > 2000 || !Object.values(diff).every((d) => d && state(d.from) && state(d.to))) return { mode, locked: null };
+  const saved = read()[mode];
+  if (saved.unreadable) return { mode, locked, excluded };
+  const known = new Set((slateData.players ?? []).map((p) => String(p.dk_id))),
+    his = Object.fromEntries(Object.entries(diff).filter(([id]) => known.has(id))),
+    laid = capLocks(applyPickDiff(saved, his), his, saved),
+    left_out = [...Object.keys(diff).filter((id) => !known.has(id)), ...laid.dropped];
+  return { mode, locked: laid.lists.locked, excluded: laid.lists.excluded, ...(left_out.length ? { left_out } : {}) };
 }
 
 /** One mode's working lineup, as readWorking gives it: { slate, mode, slots, dropped, saved_at, carried, replaced, unreadable }. */

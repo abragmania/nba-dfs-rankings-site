@@ -15,6 +15,7 @@ import { laterThan, badBase } from "../slate/mode-file.js";
 import { refuseCrossSiteRead } from "../lib/origin.js";
 import { countLimits } from "./exposure.js";
 import { DEFAULT_COUNT } from "../../slots.js";
+import { applyListDiff } from "../../merge-saves.js";
 
 export const NO_MODES = Object.freeze(["Cash", "GPP"]);
 export const LATE = "Late";
@@ -82,6 +83,22 @@ export function checkNoBody(body, slateData) {
   return { ok: true, mode: body.mode, ids: ids.filter((id) => known.has(id)), ignored, ...(Object.hasOwn(body, "base") ? { base: body.base } : {}) };
 }
 
+/**
+ * A NO body as it is to be checked and saved. A page being closed (board/no-picks.js) sends { mode, ids, diff: { add, remove } }: his changes not yet answered, with no `base`, since nobody is left to
+ * send it again. They are laid on the list saved now, so one that did land and another page's change both stand. A list that cannot be read now throws NO_UNREADABLE, as a change made on a copy of it
+ * does in saveNo: the file is kept. Any other body is itself.
+ */
+export function leavingNo(body, read) {
+  if (body?.diff === undefined || !(NO_MODES.includes(body.mode) || body.mode === LATE)) return body;
+  const { mode, diff } = body,
+    isList = (v) => Array.isArray(v) && v.length <= 2000 && v.every((id) => typeof id === "string");
+  if (!isList(diff?.add) || !isList(diff.remove)) return { mode, ids: null };
+  const saved = read(),
+    why = saved.unreadable[kindOf(mode)];
+  if (why) throw Object.assign(new Error(`${why}, so a change made as the page closed was not written.`), { code: "NO_UNREADABLE" });
+  return { mode, ids: applyListDiff(saved[mode], diff) };
+}
+
 /** Sets one list, keeping the others of its kind as saved. All of a kind empty: its file keeps only empty lists and saved_at, so a cleared NO leaves no man behind.
  *  Answers as readAllNo. An unreadable file is replaced (so the page can always clear or reset it): the other list of its kind is then
  *  taken as empty, and the answer says so in `replaced_unreadable`. Until then that kind's builds refuse (build-route.js). */
@@ -116,7 +133,7 @@ export async function handleNo(req, res, slate, { openSlate, send, fail, readJso
     else {
       const read = await readJson(req, res);
       if (!read) return;
-      const checked = checkNoBody(read.body, slateData);
+      const checked = checkNoBody(leavingNo(read.body, () => readAllNo(slate, slateData)), slateData);
       if (!checked.ok) return fail(res, 400, "BAD_NO", checked.message);
       answer = saveNo(slate, slateData, checked.mode, checked.ids, checked.base);
       if (checked.ignored.length) answer = { ...answer, ignored: checked.ignored }; // men no longer on the slate: not saved, named back (G62)
