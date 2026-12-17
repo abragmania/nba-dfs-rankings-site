@@ -69,7 +69,7 @@ function giveWay(men, open) {
   };
   for (const x of men.filter((m) => m.seat === "deep").reverse()) give(x.id, Math.min(over, fit.get(x.id)));
   const rotation = men.filter((x) => x.seat === "rotation"),
-    inGroup = (x) => ({ id: x.id, has: fit.get(x.id), free: numberOf(x, x.free), least: x.seat === "five" ? 0 : Math.min(fit.get(x.id), ROTATION_LEAST) });
+    inGroup = (x) => ({ id: x.id, has: fit.get(x.id), free: numberOf(x, x.free), least: x.seat === "five" ? Math.min(fit.get(x.id), x.least ?? 0) : Math.min(fit.get(x.id), ROTATION_LEAST) }); // a starter held to the starter floor (predictor-core.js) is never cut under it
   for (const group of [rotation.filter((x) => !x.plus), rotation.filter((x) => x.plus), men.filter((x) => x.seat === "five")])
     for (const [id, minutes] of shareCut(group.map(inGroup), over)) give(id, minutes);
   const lifted = new Map(men.filter((x) => !cut.has(x.id) && x.v > fit.get(x.id) + 0.05).map((x) => [x.id, { from: x.v, to: fit.get(x.id), usual: x.usual, most: x.most }])),
@@ -112,7 +112,7 @@ function within(men, part, open) {
 
 /**
  * items, in the order of importance (rotation-tonight.js order): [{ id, seat ("five" | "rotation" | "deep" | "none"), plus (a rotation man who gives with the Bench+ men; not given: with the plain bench), v (his number: his figure within his limits and what he is handed of the Out men's; null: none), free (the same before a restriction or a cap override; v when not given),
- * cap (what he is held to), raised (the same once 240 is out of reach), usual, most (a bench man's level, minutes-limits.js; null: no bench limit), fixed (v is Adam's own usual override: he plays it, and the others
+ * cap (what he is held to), raised (the same once 240 is out of reach), least (a starter's floor: the cut never takes him under it; none: 0), usual, most (a bench man's level, minutes-limits.js; null: no bench limit), fixed (v is Adam's own usual override: he plays it, and the others
  * are fitted to what is left) }]. Returns { fit: Map id -> minutes adding to `target`, to the thousandth, over: the numbers came to more than it, cut and lowered: giveWay's, lifted: within's, raised, short (the minutes still
  * lacking), none: [the ids with no figure, left out] }. Pure.
  */

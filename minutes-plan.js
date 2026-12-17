@@ -12,8 +12,7 @@ import { gapNotes, BOARD_MEMBERS } from "./predictor-foot.js";
 import { closeOf, personalCap } from "./close-minutes.js";
 import { rampOf } from "./return-ramp.js";
 import { idleOf } from "./idle-bench.js";
-import { outPartWords, planNotes } from "./minutes-plan-notes.js";
-export { outPartWords } from "./minutes-plan-notes.js";
+import { planNotes } from "./minutes-plan-notes.js";
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 export const r1 = (v) => Math.round(v * 10) / 10;
@@ -116,6 +115,7 @@ export function runPredictor(pred, { playing, five, set = new Map(), marks = {},
     listed: new Set(pred.listed_tonight ?? []), // on tonight's injury report
     order: pred.order ?? null, // the depth chart's order, for the next men into a short rotation
     board: on, // a man off the board who plays holds his seat, and the 240 is shown over the men on it
+    floors: pred.starter_levels ? new Map(Object.entries(pred.starter_levels)) : null, // a normal starter's minutes at each position tonight, by position; none: no starter floor
   });
   const man = (id) => profile.byId.get(idOf.get(id)) ?? null,
     here = playing.filter((id) => idOf.has(id));
@@ -141,7 +141,6 @@ function runGaps(pred, notes, on, five, nameOf) {
     cap_raised: notes.capUsed,
     five: !conf ? "guess" : conf.length === five.size && conf.every((id) => five.has(id)) ? "confirmed" : "not the confirmed five",
     ...(moved.length ? { role_moved: moved } : {}),
-    ...(notes.fiveKeptOut ? { five_kept: true } : {}),
   };
 }
 
@@ -198,16 +197,14 @@ function chartPlan(men, tiers, sets, rowsOf) {
   return { byId: rows, F };
 }
 
-/** His why line: where his figure comes from, its sum, each Out man's part of it, and the minutes it comes to. */
+/** His why line: where his figure comes from, its sum, and the minutes it comes to. */
 function whyLine(m, r, source, P) {
   const away = P.carried?.get(m.id);
   if (source === "none") return `${P.missing ? `The predictor could not run (${P.missing})` : "No box-score games for the predictor"}: his minutes are missing`;
   if (source === "chart") return `${r.why[0].toUpperCase()}${r.why.slice(1)}; = ${r1(r.min)}`;
-  const games = away ? ` from his games for ${away.team} this season, none here yet` : P.known?.has(m.id) || !P.known ? "" : " with no box-score games of his for this team",
-    col = (P.split ?? []).map((o) => ({ from: o.out, v: o.got.get(m.id) ?? 0, five: o.five.get(m.id) ?? 0 })).filter((x) => x.v >= 0.05);
+  const games = away ? ` from his games for ${away.team} this season, none here yet` : P.known?.has(m.id) || !P.known ? "" : " with no box-score games of his for this team";
   return [
     source === "override" ? `${r.why[0].toUpperCase()}${r.why.slice(1)}` : `Predicted ${r1(r.min)}${games} (${r.why})`, // his own figure is never called a prediction
-    ...(col.length ? [`of the minutes from teammates out, ${col.map((x) => outPartWords(x)).join(", ")} (rule 3)`] : []),
     `= ${r1(r.min)}`,
   ].join("; ");
 }
@@ -275,7 +272,7 @@ export function minutesPlan({ men, rowsOf, five, pred, marks = {}, nameOf: nameO
     byId,
     notes: [...planNotes({ P, men, byId, raised, short, personal, nameOf }), ...(P.missing ? [] : gapNotes(P.gaps))],
     total: figs.every(isNum) ? figs.reduce((a, b) => a + b, 0) : null,
-    pot: { gap: 0, given: (P.split ?? []).reduce((a, x) => a + x.total - x.covered, 0) },
+    pot: { gap: 0, given: 0 }, // no Out man's minutes are handed to anyone by name: the fit to 240 settles them
     blend: {
       members: [...BOARD_MEMBERS],
       lacking: { predictor: P.missing ? [] : men.filter((m) => !P.known.has(m.id)).map((m) => m.name) },

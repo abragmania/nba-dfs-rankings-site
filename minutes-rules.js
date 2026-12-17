@@ -4,7 +4,7 @@
 //     a place left open goes to the man who plays that position and has been starting most (depth-cols.js shortFiveFill). His Starter mark puts a man in (in place of the man he picked, else the lowest starter at his column), his Bench or Bench+ mark takes one out.
 //  2. hisNumber: his typed minutes (or his standing minutes override) replace that man's figure and nobody else moves (Adam 1:33 PM 11-17), so the team may come off 240, said; his Out marks and
 //     out-of-rotation marks put a man at 0 before anything runs (console-tier.js), his role marks act through rule 1 and the predictor's role input.
-//  3. An Out man's minutes split the way his coach has split them (the predictor's own split, Adam's "ok" of 11:26 AM 12-04, R22), the bench rotation taking them and the five none (issue M-5, Adam 8:58 AM 12-09).
+//  3. An Out man's minutes are handed to nobody by name: each man plays his own level in his role tonight and the fit to 240 settles what the Outs leave open (Adam 5:27 PM 12-17).
 //  4. team-fit.js fitTeam: the one fit to 240 a team, inside the projection itself (predictor-core.js).
 //  5. chartOrder: the position chart as he set it (the sources' consensus with his moves) decides the order: the five, then the bench by its place in the columns.
 // Rule R15 (a plain bench man never above the lowest starter) is retired on Adam's word, 10:54 AM 12-04; the replay counts how often the new rules put one there.

@@ -21,11 +21,11 @@ export function gapNotes(gaps) {
   // the men no position source and no chart place, by name (predictor-inputs.js pos_none; never DraftKings' position, Adam 2:49-2:58 PM 11-17); an input made before 12-09 has only the count
   if (g.pos_none?.length)
     out.push(
-      `the predictor has no position for ${listWords(g.pos_none)} (no position source or depth chart places ${g.pos_none.length === 1 ? "him" : "them"}; never taken from DraftKings), so an Out man's minutes reach ${g.pos_none.length === 1 ? "him" : "them"} by role only`,
+      `the predictor has no position for ${listWords(g.pos_none)} (no position source or depth chart places ${g.pos_none.length === 1 ? "him" : "them"}; never taken from DraftKings), so no starter floor reaches ${g.pos_none.length === 1 ? "him" : "them"}`,
     );
   else if (g.pos_missing > 0)
     out.push(
-      `the predictor has no listed position for ${menWord(g.pos_missing)}, so an Out man's minutes reach them by role only`,
+      `the predictor has no listed position for ${menWord(g.pos_missing)}, so no starter floor reaches them`,
     );
   if (g.off_healthy?.length)
     out.push(
@@ -41,17 +41,13 @@ export function gapNotes(gaps) {
       `the men off TwoGun's board could not be read (${g.off_list_problem}), so the predictor counts none of them`,
     );
   if (g.past_problem) out.push(g.past_problem); // R25's last season (predictor-inputs.js pastSeason)
+  if (g.starter_levels_problem) out.push(g.starter_levels_problem); // the starter floor's table (predictor-inputs.js starterLevels)
   // what the predictor reads of the slate's depth file (Adam 10:06 AM 11-25): the men Adam himself put out of the rotation, and each starter's backup
   if (g.chart_problem)
     out.push(`the predictor has no depth chart for this team (${g.chart_problem}), so a man you put out of the rotation there may be in it here`);
   if (g.chart_no_id?.length)
     out.push(
       `${menWord(g.chart_no_id.length)} you put out of the rotation ${has(g.chart_no_id.length)} no box-score id, so the predictor cannot keep ${g.chart_no_id.length === 1 ? "him" : "them"} out: ${g.chart_no_id.join(", ")}`,
-    );
-  // an Out man's minutes with nobody on the bench to take them (issue M-5, Adam 8:58 AM 12-09; out-minutes.js): with no healthy bench man in the rotation the five keep their whole share of the Out minutes, said (G62)
-  if (g.five_kept)
-    out.push(
-      "no healthy bench man in the rotation could take the part of the Out minutes the five give up (M-5), so the five kept their whole share",
     );
   // the role input (server/board/predictor-role.js; Adam's yes to Q20, 11:54 AM 12-02; code review of 12-02, items 1 and 5): off for a learning that stopped, a table with nothing
   // learned yet, teams whose games it could not read, and the men it moved (G62); a table learned whole is said once, in the foot
@@ -183,5 +179,6 @@ export function blendFootText(s) {
         ]
       : []),
   ];
-  return `Our minutes: the predictor's figure, an Out man's minutes split the way his coach has split them, fitted to ${TEAM}${gaps.length ? `; ${gaps.join("; ")}` : ""}`; // R22 (Adam 11:26 AM 12-04)
+  // each man from his own level in his role tonight, the minutes an Out man leaves settled by the fit (Adam 5:27 PM 12-17)
+  return `Our minutes: the predictor's figure for each man's role tonight, fitted to ${TEAM}${gaps.length ? `; ${gaps.join("; ")}` : ""}`;
 }

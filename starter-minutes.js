@@ -1,4 +1,5 @@
 // Step 2 of the projected minutes: what a man of tonight's five plays (RULES R25, R45). One weighted mean for every starter: his own starts against a prior when he has few of them, (n x own + w x prior) / (n + w).
+//  Came off the bench earlier but started most of his last 5 games: a regular starter, his own starts (R25's few-games hold aside).
 //  Under 15 starts and he has come off the bench: the prior is what men with his bench minutes play when they start; with no game at all this season, his team's normal starter less 3.
 //  Under 3 games here, or back from 10 or more missed: his starts before the absence, else last season's.
 //  Under 15 starts and he has only ever started: his team's normal starter less 3, at one start's weight.
@@ -33,6 +34,15 @@ export function benchGames(apps, before = null) {
   return { n: bench.length, avg: bench.length ? r3(roleMean(bench, before)) : null, high: top.length >= HIGH_GAMES ? r3(top[HIGH_GAMES - 1]) : null };
 }
 
+/** His last games this season that say whether he is a regular starter now. */
+export const RECENT_GAMES = 5;
+
+/** Whether he started most of his last RECENT_GAMES games this season, every team's (apps oldest first): a regular starter, whatever his bench games earlier in the season. Pure. */
+export function startsNow(apps) {
+  const last = (apps ?? []).slice(-RECENT_GAMES);
+  return last.length >= 3 && last.filter((a) => a.starter).length * 2 > last.length;
+}
+
 /** What a man with this bench mean plays when he starts. Pure. */
 export const lineAt = (avg) => LINE.at0 + LINE.per * avg;
 /** The starts the line weighs as much as, by the bench games behind it. Pure. */
@@ -62,6 +72,11 @@ function priorOf(profile, id) {
     starts = m?.startN ?? 0,
     bench = m?.benchGames ?? { n: 0, avg: null },
     level = fillInLevel(profile);
+  // a man off the bench earlier who started most of his recent games is a starter on his own starts: the new-starter line is for a man who has not been starting
+  if (m?.startsNow && starts > 0 && bench.n > 0) {
+    const few = fewStarts(profile, id);
+    return few ? { kind: "few", w: FEW_K, ...few } : null;
+  }
   if (starts < USUAL_STARTS && bench.n > 0) return { kind: "bench", n: starts, v: lineAt(bench.avg), w: lineWeight(bench.n), bench };
   if (starts === 0) return level === null ? null : { kind: "team", n: 0, v: level, w: 1 };
   const few = fewStarts(profile, id);

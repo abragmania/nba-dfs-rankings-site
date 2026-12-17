@@ -1,29 +1,8 @@
-// The minutes plan's why-line and note words: an Out man's part of a man's figure, the plan's notes and the close-game note (minutes-plan.js).
-import { r1, signed } from "./minutes-plan.js";
+// The minutes plan's note words: the plan's notes and the close-game note (minutes-plan.js).
+import { r1 } from "./minutes-plan.js";
 
-const FIVE_PART_WORDS = "the five's share, all to the bench rotation"; // a bench man's part that the five gave up
-
-/** One Out man's part of a man's figure for his why line (rule 3, G62): what the coach's split gave him, and apart from it what he took of the minutes the five gave up, never credited to the coach. Pure. */
-export function outPartWords(x) {
-  const own = x.v - x.five,
-    coach = `${signed(own)} from ${x.from} as his coach has split such minutes`;
-  if (!(x.five >= 0.05)) return `${signed(x.v)} from ${x.from} as his coach has split such minutes`;
-  return own >= 0.05 ? `${coach}, ${signed(x.five)} ${FIVE_PART_WORDS}` : `${signed(x.five)} from ${x.from}, ${FIVE_PART_WORDS}`;
-}
-
-/** One Out man's note: his minutes and who took them. sp: minutes-plan.js runPredictor's split. */
-function outNote(sp, nameOf) {
-  const held = sp.held >= 0.05 ? `; ${r1(sp.held)} held back, already in the figures of the men he has been out with` : "",
-    given = sp.total - sp.held - sp.covered,
-    mins = sp.deep ? `outside the rotation if in, so only his ${r1(sp.total)} deep-bench minutes` : `his ${r1(sp.total)} minutes`,
-    his = sp.covered >= 0.05 ? `${mins}, ${r1(given)} of them not already covered,` : mins;
-  if (given < 0.05) return `${sp.out} Out: ${sp.deep ? `outside the rotation if in, and his ${r1(sp.total)} deep-bench minutes` : mins} are already covered by the men playing, so nobody is handed any${held} (rule 3)`;
-  const got = [...sp.got]
-    .filter(([, v]) => v >= 0.05)
-    .sort((a, b) => b[1] - a[1])
-    .map(([id, v]) => `${nameOf(id)} ${signed(v)}`);
-  return `${sp.out} Out: ${his} split as his coach has split them (${got.join(", ")})${held}${[...sp.five.values()].some((v) => v >= 0.05) ? " (none to the five: their share to the bench rotation)" : ""} (rule 3)`;
-}
+/** One Out man's note: the minutes he plays in his usual role, open tonight and settled by the fit to 240 (rule 3). sp: minutes-plan.js runPredictor's split. */
+const outNote = (sp) => `${sp.out} Out: his ${r1(sp.total)} minutes are open tonight; the men playing are fitted to 240 without him (rule 3)`;
 
 /** The men whose figure is not from games for this team, or who have none, in the team's notes. */
 function menNotes(men, byId) {
@@ -62,7 +41,7 @@ export function planNotes({ P, men, byId, raised, short, personal, nameOf }) {
   if (P.missing) notes.push(`The minutes predictor could not run for this team (${P.missing}): each man takes his depth chart's usual where it has one, else his minutes are missing`);
   else if (P.empty) notes.push("The minutes predictor has no box-score game of this team's yet: each man takes his depth chart's usual where it has one");
   const ran = !P.missing && !P.empty;
-  if (ran) notes.push(...P.split.filter((sp) => sp.total >= 0.05).map((sp) => outNote(sp, nameOf)));
+  if (ran) notes.push(...P.split.filter((sp) => sp.total >= 0.05).map(outNote));
   notes.push(...menNotes(men, byId));
   if (raised) {
     const over = men.map((m) => ({ name: m.name, e: byId.get(m.id) })).filter((x) => x.e.auto > x.e.ceiling + 0.05);

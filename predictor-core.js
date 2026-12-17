@@ -1,12 +1,13 @@
-// One team's projected minutes (the board and the Console both run it, Adam 9:49 AM 11-25): six steps, each worked once, in this order.
+// One team's projected minutes (the board and the Console both run it, Adam 9:49 AM 11-25): five steps, each worked once, in this order.
 //  1. rotation-tonight.js: each man's seat tonight.    2. starter-minutes.js: what a man of the five plays.    3. bench-minutes.js: what a man off it plays.
-//  4. minutes-limits.js: the most each may have.       5. out-minutes.js: who is handed the Out men's minutes.  6. team-fit.js: the one fit to 240.
-// The five is always given. No salary enters it. Pure, no file or environment reads (the page loads this file): the learner and the box reads are in server/minutes/minutes-predictor.js.
+//  4. minutes-limits.js: the most each may have.       5. team-fit.js: the one fit to 240.
+// Each man starts from his own level in his role tonight; the minutes those levels leave open (an Out man's among them) or put over 240 are settled by the fit alone. Nothing reads who was out in a
+// man's past games: every night is its own set of absences (Adam 5:27 PM 12-17). The five is always given. No salary enters it. Pure, no file or environment reads (the page loads this file): the learner and
+// the box reads are in server/minutes/minutes-predictor.js.
 import { rotationTonight } from "./rotation-tonight.js";
 import { starterMinutes } from "./starter-minutes.js";
 import { benchBase, benchMinutes, benchOwn, fewBench } from "./bench-minutes.js";
 import { limitsOf, limitWords } from "./minutes-limits.js";
-import { outMinutes, seenWords } from "./out-minutes.js";
 import { fitTeam, fitWords } from "./team-fit.js";
 import { ROLE_LEARN, roleGroups, roleWords } from "./predictor-role.js";
 import { personalCap } from "./close-minutes.js";
@@ -19,6 +20,8 @@ export { profileToJson, profileFromJson, chartToJson, chartFromJson } from "./pr
 
 export const TEAM_MIN = 240;
 export const BENCH_SLOTS = 8;
+/** A regular: a man who usually plays this many minutes or more; one Out tonight puts the starter floor on (Adam 5:31 PM 12-17). */
+export const REGULAR_MIN = 25;
 const ADJACENT = new Set(["PG-SG", "SG-SF", "SF-PF", "PF-C"]);
 
 /** How far two positions meet: 1 the same, 0.5 next to each other or one unknown, else 0.15. Pure. */
@@ -33,13 +36,14 @@ const usualMinutes = (profile, id, adjust) =>
   profile.usual.has(id) ? (starterUsual(profile, id) ?? benchBase(profile, id)) : benchOwn(profile, id, { adjust }).v;
 
 /**
- * The team's projected rows: [{ bbr_id, min, slot ("starter" | "bench" | "out"), seat, own (his figure by his own games and role), plain (the same without his usual override), part (what he is handed of the Out
- * men's), computed (his figure within his limits with that part, before the fit), cap, raised, number (his minutes, or his own number when the fit cut him: what the learner holds his real minutes against), why }] with `notes`. opts: starters (the five), out (Set), roster, pos (Map id -> position), adjust (Map id -> minutes
+ * The team's projected rows: [{ bbr_id, min, slot ("starter" | "bench" | "out"), seat, own (his figure by his own games and role), plain (the same without his usual override), part (0: no man is handed an Out
+ * man's minutes by name, the fit settles them), computed (his figure within his limits, before the fit), cap, raised, number (his minutes, or his own number when the fit cut him: what the learner holds his real minutes against), why }] with `notes`. opts: starters (the five), out (Set), roster, pos (Map id -> position), adjust (Map id -> minutes
  * the learner adds; the profile's own when not given), chart ({ his, backup }), forceRole (Map id -> "bp" | "b", his Bench+ or Bench mark), close (close-minutes.js closeOf), ramp
  * (return-ramp.js rampOf), order (predictor-chart.js chartOrder), listed (Set: on tonight's injury report), idle (idle-bench.js idleOf), set (Map id -> { usual, cap, restriction }: Adam's overrides in force and a
- * news restriction), board (Set of the ids the 240 is shown over; none: everyone playing). Each null where the caller has none: the learner, whose past games carry no such input. Pure.
+ * news restriction), board (Set of the ids the 240 is shown over; none: everyone playing), floors (Map position -> a normal starter's minutes at it tonight: with a regular Out, each healthy starter with no
+ * override, restriction, cap or ramp plays at least that; none: no floor). Each null where the caller has none: the learner, whose past games carry no such input. Pure.
  */
-export function projectTeam(profile, { starters = [], out = new Set(), roster = [], pos = new Map(), adjust = profile.adjust ?? null, chart = null, forceRole = null, order = null, listed = null, idle = null, ramp = null, close = null, set = new Map(), board = null } = {}) {
+export function projectTeam(profile, { starters = [], out = new Set(), roster = [], pos = new Map(), adjust = profile.adjust ?? null, chart = null, forceRole = null, order = null, listed = null, idle = null, ramp = null, close = null, set = new Map(), board = null, floors = null } = {}) {
   const five = new Set(starters.filter((id) => !out.has(id))),
     healthy = roster.filter((id) => !out.has(id)),
     overlap = (a, b) => posOverlap(pos.get(a), pos.get(b)),
@@ -49,35 +53,38 @@ export function projectTeam(profile, { starters = [], out = new Set(), roster = 
     outs: roster.filter((id) => out.has(id)),
     few: (id) => fewBench(profile, id) !== null,
   });
-  const outs = seats.freed, // the other Out men open no place; the few deep-bench minutes they had go to the bench rotation
+  const outs = seats.freed, // the Out men whose place opens tonight; the other Out men open none
     roles = roleGroups(profile, { five, healthy, team: [...healthy, ...outs], force: forceRole });
   const starts = new Map([...five].map((id) => [id, starterMinutes(profile, id)])),
-    bench = benchMinutes(profile, { seats, team: roster, gone: new Set(outs), overlap, adjust, roles, usual });
-  const men = new Map(healthy.map((id) => [id, manOf(profile, id, { starts, bench, seats, set, ramp, close })])),
-    takes = (id) => seats.seat.get(id) === "rotation" && !men.get(id).fixed && men.get(id).limits.held < Math.min(men.get(id).limits.hold, men.get(id).limits.most) - 1e-9;
-  const handed = outMinutes(profile, {
-    ...{ outs, deep: bench.outShare, healthy, overlap, usual, backup: chart?.backup ?? null, five: [...five], fixed: (id) => men.get(id).fixed, takers: healthy.filter(takes) },
-    figure: (id) => men.get(id).limits.held,
-    covered: healthy.reduce((s, id) => s + men.get(id).limits.held, 0),
-  });
-  const items = seats.order.filter((id) => !board || board.has(id)).map((id) => itemOf(id, men.get(id), handed, seats.plus.has(id))),
+    bench = benchMinutes(profile, { seats, adjust, roles, usual });
+  const regularOut = roster.some((id) => out.has(id) && profile.byId.has(id) && usualMinutes(profile, id, adjust) >= REGULAR_MIN),
+    floorOf = (id) => (regularOut && floors ? (floors.get(pos.get(id)) ?? null) : null);
+  const men = new Map(healthy.map((id) => [id, manOf(profile, id, { starts, bench, seats, set, ramp, close, floor: floorOf(id), pos: pos.get(id) })]));
+  const items = seats.order.filter((id) => !board || board.has(id)).map((id) => itemOf(id, men.get(id), seats.plus.has(id))),
     F = fitTeam(items, TEAM_MIN),
     itemBy = new Map(items.map((x) => [x.id, x]));
-  const line = { profile, starts, bench, seats, roles, handed, F };
+  const line = { profile, starts, bench, seats, roles, F };
   const rows = roster.map((id) => rowOf(id, men.get(id), itemBy.get(id), line));
-  rows.notes = notesOf({ ...line, rows, men, pos, healthy, outs });
+  rows.notes = notesOf({ ...line, rows, men, pos, healthy, outs, usual });
   return rows;
 }
 
-/** One healthy man before the Out men's minutes: { seat, plain (his figure by his own games and role), own (the same, or Adam's usual override), fixed, ramp (holdOf's, or null), limits }. */
-function manOf(profile, id, { starts, bench, seats, set, ramp, close }) {
+/**
+ * One healthy man before the fit: { seat, plain (his figure by his own games and role), own (the same, or Adam's usual override, or the starter floor), fixed, ramp (holdOf's, or null), floor ({ from, to, at }
+ * when the starter floor raised him, else null), limits }. floor: a normal starter's minutes at his position tonight, or null.
+ */
+function manOf(profile, id, { starts, bench, seats, set, ramp, close, floor = null, pos = null }) {
   const seat = seats.seat.get(id),
     starter = seat === "five",
     plain = (starter ? starts.get(id).v : bench.get(id).v) ?? 0,
     his = set.get(id) ?? {},
     fixed = Number.isFinite(his.usual),
-    own = fixed ? his.usual : plain,
-    hold = fixed ? null : holdOf(ramp?.get(id), own);
+    ramped = fixed ? null : holdOf(ramp?.get(id), plain),
+    holding = ramped && ramped.to < ramped.from - 0.05, // a ramp at his whole usual holds nothing
+    free = starter && !fixed && !holding && his.restriction == null && his.cap == null, // a restriction, a cap or a return ramp below his usual still holds him
+    lift = free && Number.isFinite(floor) && floor > plain ? { from: plain, to: floor, at: pos } : null,
+    hold = lift ? null : ramped,
+    own = fixed ? his.usual : lift ? lift.to : plain;
   const limits = limitsOf({
     ...{ own, starter, mean: plain, ramp: hold, fixed },
     personal: close ? personalCap(close.get(id)) : null,
@@ -85,35 +92,37 @@ function manOf(profile, id, { starts, bench, seats, set, ramp, close }) {
     limit: his.cap ?? null,
     bench: { ...profile.byId.get(id)?.benchGames, base: benchBase(profile, id) },
   });
-  return { seat, plain, own, fixed, ramp: hold, limits };
+  return { seat, plain, own, fixed, ramp: hold, floor: lift, least: free && Number.isFinite(floor) ? floor : 0, limits };
 }
 
 /** His line for the fit. plus: he gives with the Bench+ men (rotation-tonight.js). free: his figure before a restriction or his cap override; the return ramp and the bench limit are his own level, so they stay in it. */
-function itemOf(id, m, handed, plus) {
-  const part = handed.extra.get(id) ?? 0,
-    { held, hold: cap, raised, usual, most } = m.limits;
-  return { id, seat: m.seat, plus, fixed: m.fixed, v: held + part, free: Math.min(m.own, m.ramp?.to ?? Infinity, most ?? Infinity) + part, cap, raised, usual, most };
+function itemOf(id, m, plus) {
+  const { held, hold: cap, raised, usual, most } = m.limits;
+  return { id, seat: m.seat, plus, fixed: m.fixed, v: held, free: Math.min(m.own, m.ramp?.to ?? Infinity, most ?? Infinity), cap, raised, usual, most, least: Math.min(held, m.least) };
 }
 
 /** One row of the answer; a man playing but off the board (x none) holds the figure he has before the fit. */
 function rowOf(id, m, x, line) {
   if (!m) return { bbr_id: id, min: 0, slot: "out", why: "out tonight" };
-  const part = line.handed.extra.get(id) ?? 0,
-    computed = m.limits.held + part,
+  const computed = m.limits.held,
     min = x ? line.F.fit.get(id) : computed;
   return {
-    ...{ bbr_id: id, min, slot: m.seat === "five" ? "starter" : "bench", seat: m.seat, own: m.own, plain: m.plain, part, computed, cap: m.limits.cap, raised: m.limits.raised },
+    ...{ bbr_id: id, min, slot: m.seat === "five" ? "starter" : "bench", seat: m.seat, own: m.own, plain: m.plain, part: 0, computed, cap: m.limits.cap, raised: m.limits.raised },
     number: line.F.cut.get(id) ?? min,
-    why: x ? whyOf(id, m, x, min, part, line) : "",
+    why: x ? whyOf(id, m, x, min, line) : "",
   };
 }
 
 /** His line reads as a sum: his base, with what it is made of in the brackets, then each move after it, the fit's last; every printed figure outside the brackets adds up to the minutes shown. */
-function whyOf(id, m, x, min, part, line) {
+function whyOf(id, m, x, min, line) {
   const b = line.bench.get(id) ?? null,
-    base = m.fixed ? m.own : b ? b.own : m.own,
+    base = m.fixed ? m.own : b ? b.own : m.floor ? m.floor.from : m.own,
     moves = [];
   const move = (v, words) => (Math.abs(v) >= 0.05 ? moves.push([Number(v.toFixed(1)), words]) : 0);
+  if (m.floor) {
+    const up = Number(m.floor.to.toFixed(1)) - Number(m.floor.from.toFixed(1));
+    move(up, `+${up.toFixed(1)} to a normal starter's minutes${m.floor.at ? ` at ${m.floor.at}` : ""} tonight (${m.floor.to.toFixed(1)}), with a regular Out`);
+  }
   if (b && !m.fixed) {
     if (m.seat === "deep") move(b.share - b.own, `${(b.share - b.own).toFixed(1)} to his share of the ${line.bench.pot.toFixed(1)} minutes this team's deep bench plays`);
     if (m.seat === "none") move(-b.own, `${(-b.own).toFixed(1)}: ${line.seats.words.get(id)}`);
@@ -126,26 +135,23 @@ function whyOf(id, m, x, min, part, line) {
     const from = moves.reduce((s, [v]) => s + v, Number(base.toFixed(1))); // what the line has printed so far, so a rounded tenth is never left to the fit
     move(Number(m.limits.held.toFixed(1)) - Number(from.toFixed(1)), limitWords(m.limits, from));
   }
-  const { asked, given } = line.handed,
-    open = given < asked - 0.05 ? ` (their ${asked.toFixed(1)} minutes, ${given.toFixed(1)} of them not already covered)` : "";
-  move(part, `+${part.toFixed(1)} from teammates out${open}`);
   const fit = fitWords({ min, shown: [base, ...moves.map(([v]) => v)], x, F: line.F });
   return [`${baseWords(id, m, base, line)}`, ...moves.map(([, w]) => w), fit].filter(Boolean).join(", ");
 }
 
-function baseWords(id, m, base, { profile, starts, bench, seats, handed }) {
+function baseWords(id, m, base, { profile, starts, bench, seats }) {
   if (m.fixed) return `your standing usual override, ${Math.round(base * 10) / 10}`;
   const man = profile.byId.get(id),
     b = bench.get(id),
     learned = b && Math.abs(b.learned) >= 0.05 ? `${b.learned > 0 ? "+" : ""}${b.learned.toFixed(1)} learned from misses` : "",
     games = !man ? "no games for this team" : man.carried ? `${man.games} games for ${man.carried}, none here yet` : `${man.games} games here`,
     deep = m.seat === "deep" ? `deep bench, outside tonight's ${seats.size}-man rotation` : "";
-  const parts = b ? [man?.leftOut, b.few, m.seat === "none" ? "" : seats.words.get(id), deep, seenWords(handed.seen.get(id)), learned] : [starts.get(id).words];
+  const parts = b ? [man?.leftOut, b.few, m.seat === "none" ? "" : seats.words.get(id), deep, learned] : [starts.get(id).words];
   return `base ${base.toFixed(1)} min (${[games, ...parts].filter(Boolean).join(", ")})`;
 }
 
 /** What the run says of the team, by box-score id, for the plan's notes and the learner (roles). */
-function notesOf({ profile, starts, bench, seats, roles, handed, F, rows, men, pos, healthy, outs }) {
+function notesOf({ profile, starts, bench, seats, roles, F, rows, men, pos, healthy, outs, usual }) {
   const placed = [...healthy, ...outs].filter((id) => profile.byId.has(id) || healthy.includes(id)),
     fresh = [...starts].filter(([, s]) => s.kind === "bench" || s.kind === "team"),
     to = new Map(rows.map((r) => [r.bbr_id, r.min]));
@@ -159,9 +165,9 @@ function notesOf({ profile, starts, bench, seats, roles, handed, F, rows, men, p
     lifted: [...F.lifted].map(([id, l]) => [id, { from: l.from, to: to.get(id) }]),
     ramp: [...men].filter(([, m]) => m.ramp).map(([id, m]) => [id, m.ramp]),
     restedIds: healthy.filter((id) => seats.seat.get(id) === "none"),
-    unmovedIds: seats.unmoved.filter((id) => profile.byId.has(id) && !(bench.outShare.get(id) >= 0.05)), // the rest are named with the minutes they leave (outs)
-    outs: handed.outs,
-    fiveKeptOut: handed.kept,
+    unmovedIds: seats.unmoved.filter((id) => profile.byId.has(id)),
+    // each Out man whose place opens tonight and the minutes he plays in his usual role: open minutes the fit to 240 settles, handed to nobody by name
+    outs: outs.map((u) => ({ u, total: Math.max(0, usual(u)) })),
     seats: seats.seat,
     rotation: seats.size,
     deepPot: bench.pot,
@@ -195,8 +201,7 @@ export function predictTeamMinutes(profile, { men, five, out, forceRole = null, 
       posMissing: n.posMissing.length,
       capUsed: n.capUsed,
       short: n.short,
-      fiveKeptOut: n.fiveKeptOut,
-      outs: n.outs.map((o) => ({ ...o, u: keyOf.get(o.u), got: byKeyOf(o.got), five: byKeyOf(o.five) })),
+      outs: n.outs.map((o) => ({ ...o, u: keyOf.get(o.u) })),
       roleMoved: keys(n.roleMovedIds),
       ramp: byKeyOf(n.ramp),
       fresh: byKeyOf(n.fresh),
