@@ -1,6 +1,7 @@
 // The Lineups tab's drawing: the summary cells, the lineup cards, the compare, the build head, the view model and the whole tab html, moved out of lineups-tab.js.
 import { esc, money, isoToEastern, nameOpen, slateRefMs, shortTime } from "./board-util.js";
 import { SLOTS } from "./slots.js";
+import { OUT_WHY } from "./figures.js";
 import { roleDotHtml } from "./board-marks.js";
 import { cardRowHtml, capLine, lineupTag, isOutNow, gameStampHtml } from "./card-row.js";
 import { chipStacks, gameCountOf } from "./corr.js";
@@ -333,13 +334,14 @@ export function compareLineups(shown, P) {
 function buildHeadHtml(e, { shownN, locks = "", state = "" }) {
   const b = e.b,
     at = builtAtText(e.builtAt);
+  const odd = (b.skipped ?? []).filter((s) => s?.why !== OUT_WHY);
   const bits = [
     locks ? `<span class="lt-bl" title="${b.late ? "The men this Late run kept in their slots in every lineup" : "Men you had locked who are in every lineup of this build"}">${esc(locks)}</span>` : "",
     b.note
       ? `<span class="lt-bn" title="${esc(b.note)}">${esc(b.note.length > 90 ? b.note.slice(0, 89) + "…" : b.note)}</span>`
       : "",
-    b.skipped?.length
-      ? `<span class="lt-bs" title="${esc(b.skipped.map((s) => `${s.name ?? s.dk_id ?? "?"}${s.why ? ` (${s.why})` : ""}`).join(", "))}">${b.skipped.length} ${b.skipped.length === 1 ? "man" : "men"} skipped</span>`
+    odd.length // men who are simply Out are no news (Adam 4:23 PM 12-17)
+      ? `<span class="lt-bs" title="${esc(odd.map((s) => `${s.name ?? s.dk_id ?? "?"}${s.why ? ` (${s.why})` : ""}`).join(", "))}">${odd.length} ${odd.length === 1 ? "man" : "men"} skipped</span>`
       : "",
     b.notKept
       ? `<span class="lt-bk" title="The server did not take this build; it is here until the page is closed">not kept on the server</span>`
