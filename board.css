@@ -85,9 +85,9 @@ th[data-sort]::after{content:"▾";display:inline-block;width:0.5rem;margin:0 -0
 #thead th[data-sort="minutes"]{text-align:center} /* Adam 4:18 PM 12-02: the Min header centred over its stepper */
 /* Band row (player-table.js bandRowHtml): one title spanning each group's columns, over its own header row. The title reads at the same weight as a column head but one step larger, sits on a plate of the group's tone and is underlined by a rule the width of the group; the thin divider at the group's left edge runs through both rows. Amber is kept for meaning. */
 #thead{--bandh:1.625rem}
-#thead .bandrow th{height:var(--bandh);padding:0 0.875rem;text-align:center;vertical-align:middle;font-size:0.75rem;font-weight:700;line-height:1;background:var(--p2);color:var(--mu);cursor:default;box-shadow:none}
-#thead .bandrow th.band{box-shadow:inset 0 -0.125rem 0 color-mix(in srgb,var(--mu) 45%,transparent)}
-#thead .bandrow th.band.gp{background:color-mix(in srgb,var(--tx) 7%,var(--p2));color:var(--tx);box-shadow:inset 0 -0.125rem 0 color-mix(in srgb,var(--tx) 60%,transparent)}
+#thead .bandrow th{height:var(--bandh);padding:0 0.875rem;text-align:center;vertical-align:middle;font-size:0.75rem;font-weight:700;line-height:1;background:var(--p2);color:var(--mu);cursor:default;box-shadow:0 0.1875rem 0 var(--p2)} /* the plate runs on behind the header row under it, so no row shows through the seam mid-scroll */
+#thead .bandrow th.band{box-shadow:inset 0 -0.125rem 0 color-mix(in srgb,var(--mu) 45%,transparent),0 0.1875rem 0 var(--p2)}
+#thead .bandrow th.band.gp{background:color-mix(in srgb,var(--tx) 7%,var(--p2));color:var(--tx);box-shadow:inset 0 -0.125rem 0 color-mix(in srgb,var(--tx) 60%,transparent),0 0.1875rem 0 var(--p2)}
 #thead .bandrow th.bandgap{background:var(--p2)}
 #thead tr.bandrow~tr th{top:calc(var(--fbarh,0rem) + var(--bandh) - 0.0625rem)}
 td{padding:0.125rem 0.75rem;border-bottom:1px solid #18181c;text-align:right;white-space:nowrap}
