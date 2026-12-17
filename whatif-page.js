@@ -2,11 +2,12 @@
 // nothing else on the page reads either. The men sitting live in this page's memory only, one list per slate: never sent to any save route, never in a file, gone on a reload (and so on an app
 // restart). players() is the board with them laid on (whatif-layer.js on the Console's own engine). The Console's inputs (GET /console) are read here once for the board's rows as they stand, and again
 // when those rows move while a man sits; a failed read is said, never taken as none.
-import { toggleOut, layerOverlay, applyOverlay } from "./whatif-layer.js";
+// The Constellation tab's If he plays (Adam 2:55 PM 12-17) is a change in the same list, for a man Out on the board.
+import { toggleOut, toggleIn, layerOverlay, applyOverlay } from "./whatif-layer.js";
 
 /**
  * deps: { api, slate() (the slate on show), pull() (its pull key: the inputs are read again on a new pull), players() (the board's own rows), onChange() (redraw that screen: a click on it, or a read
- * landing) }. Returns { players(), changes(), set(list), toggleOut(id), load(fresh), waiting(), problems() }.
+ * landing) }. Returns { players(), changes(), set(list), toggleOut(id), toggleIn(id), load(fresh), waiting(), problems() }.
  */
 export function createWhatifLayer({ api, slate, pull, players, onChange }) {
   const NONE = [];
@@ -90,6 +91,10 @@ export function createWhatifLayer({ api, slate, pull, players, onChange }) {
     load,
     toggleOut(id) {
       set(toggleOut(changes(), String(id)));
+      onChange();
+    },
+    toggleIn(id) {
+      set(toggleIn(changes(), String(id)));
       onChange();
     },
     /** A man sits and the inputs his team is re-worked from are still being read. */

@@ -49,6 +49,7 @@ import {
   railRow,
   finishInner,
   reasonsHtml,
+  lastName,
   K,
 } from "./constellation-view.js";
 import { keyed, tween, pulse, flyFrom, reduced } from "./constellation-dom.js";
@@ -174,21 +175,32 @@ export function createConstellation(deps) {
         ? localStorage.setItem(WORK(st.slate), JSON.stringify(st.slots))
         : localStorage.removeItem(WORK(st.slate)),
     );
+  /** The ids this tab's what-if has sitting ("out") or playing ("in"). */
+  const idsOn = (kind) =>
+    new Set(
+      deps.layer
+        .changes()
+        .filter((c) => c.kind === kind)
+        .map((c) => c.id),
+    );
   const remPx = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 
   /** Everything a draw needs, from the board as it stands now (cheap: the ranks are worked at every draw, as the Cash ranks view does; the share is asked only when its inputs change). */
   function model() {
     const players = deps.layer.players(),
-      injOf = (id) => deps.mark(id)?.inj?.word ?? null;
+      ins = idsOn("in"),
+      markOf = (id) => (ins.has(String(id)) ? null : deps.mark(id)), // a man of If he plays is in: his Out or Doubtful word and chip are the real night's
+      injOf = (id) => markOf(id)?.inj?.word ?? null;
     const asked = share.near(players, leaveOut(players, { injOf }), deps.layer.changes()),
       tags = {
-        noteOf: (id) => deps.mark(id)?.inj?.note ?? null,
+        noteOf: (id) => markOf(id)?.inj?.note ?? null,
         settledOf: deps.settled ?? (() => false),
         nowMs: Date.now(),
       },
       res = cashRanks(players, { injOf, ...tags, near: asked.near });
     oddsClock.set(res.rows);
-    const m = buildRows({ players, res, games: deps.games(), outs: st.outs, mark: deps.mark, when: deps.when, ...tags }),
+    const outs = ins.size && st.inputs ? bigOuts(st.inputs, ins) : st.outs;
+    const m = buildRows({ players, res, games: deps.games(), outs, mark: markOf, when: deps.when, ...tags }),
       head = headOf(asked.near);
     const pmap = new Map(m.rows.map((r) => [r.id, r.p])),
       scores = m.rows.map((r) => r.v.cash).filter((v) => v !== null);
@@ -491,6 +503,7 @@ export function createConstellation(deps) {
     sv.textContent = st.saving ? "Saving…" : "Save lineup";
     const foot = [
       st.note,
+      ...deps.layer.problems(),
       x.unlisted.unknown ? `${x.unlisted.unknown} not listed: whether they play is not known` : null,
       x.unlisted.noFigure ? `${x.unlisted.noFigure} not listed: no projection or salary` : null,
       st.outsErr ? `Teammate-out tags and team strips unavailable: ${st.outsErr}` : null,
@@ -502,7 +515,7 @@ export function createConstellation(deps) {
   function renderScenario() {
     const ch = deps.layer.changes(),
       box = $(".cv-wi"),
-      words = changeWords(ch, (id) => nameOfId(id).split(" ").slice(-1)[0]);
+      words = changeWords(ch, (id) => lastName(nameOfId(id)));
     box.hidden = !ch.length;
     const html = ch.length
       ? `<b>What-if on</b><small>temporary, never saved</small>${ch.map((c, i) => `<span class="cv-wic">${esc(words[i])}<button data-wiclear="${i}" aria-label="Clear ${esc(words[i])}" title="Clear this what-if">×</button></span>`).join("")}`
@@ -595,7 +608,9 @@ export function createConstellation(deps) {
       teamSituation(r.p.team, {
         inputs: st.inputs,
         rows: x.rows,
-        sits: new Set(deps.layer.changes().map((c) => nameOfId(c.id))),
+        sits: new Set([...idsOn("out")].map(nameOfId)),
+        ins: idsOn("in"),
+        players: deps.layer.players(),
       }),
       x.src,
     );
@@ -703,6 +718,8 @@ export function createConstellation(deps) {
     );
   }
   let hovTimer = 0;
+  /** A hover preview is kept for the board it was made on, this tab's what-if included. */
+  const hovKey = (next) => JSON.stringify([deps.slate(), next, deps.pull(), deps.layer.changes()]);
   function hoverOn(id, slot) {
     if (st.hover?.id === id && st.hover?.slot === slot) return;
     st.hover = { id, slot };
@@ -713,10 +730,10 @@ export function createConstellation(deps) {
         r = x && rowOf(x, id),
         next = r && lockMan({ slots: st.slots, byId: x.pmap, man: r.p, slot });
       if (!next || openOf(next).length === 0) return;
-      const key = JSON.stringify([deps.slate(), next, deps.pull()]);
+      const key = hovKey(next);
       if (st.hovFin.has(key)) return renderHover(x, totalsOf(st.slots, x.pmap));
       queue.hov = async () => {
-        if (st.hover?.id !== id) return;
+        if (st.hover?.id !== id || key !== hovKey(next)) return;
         try {
           const out = await optimize(next, 1),
             l = out.lineups?.[0];
@@ -749,7 +766,7 @@ export function createConstellation(deps) {
       return;
     }
     const next = lockMan({ slots: st.slots, byId: x.pmap, man: r.p, slot: h.slot }),
-      f = next && st.hovFin.get(JSON.stringify([deps.slate(), next, deps.pull()]));
+      f = next && st.hovFin.get(hovKey(next));
     const left = t.left - r.p.salary,
       nOpen = openOf(st.slots).length - 1;
     box.innerHTML = `<div class="t"><b>If you take ${r.p.name.split(" ").slice(-1)[0]}${h.slot ? ` at ${h.slot}` : ""}</b><span class="num">${f ? `${f.total.toFixed(1)} pts` : `${(t.proj + r.p.projection).toFixed(1)} so far`}</span></div><div class="pk">${
@@ -894,7 +911,7 @@ export function createConstellation(deps) {
   el.addEventListener("click", (e) => {
     if (e.target.closest("[data-dk-id]")) return; // a name or a face opens his player card: board.js's one handler
     const t = e.target.closest(
-      "[data-wiout],[data-wiclear],[data-cvlock],[data-pfocus],[data-pick],[data-cvstar],[data-rrow],[data-cvfin],[data-cvmore],[data-cvfill],[data-cvsave],[data-cvreset],[data-cvlocks],[data-cvview],[data-cvsort],[data-cvdir],[data-cvcols],[data-cvtick],[data-cvstep],[data-cvcolreset],[data-cvclose]",
+      "[data-wiout],[data-wiin],[data-wiclear],[data-cvlock],[data-pfocus],[data-pick],[data-cvstar],[data-rrow],[data-cvfin],[data-cvmore],[data-cvfill],[data-cvsave],[data-cvreset],[data-cvlocks],[data-cvview],[data-cvsort],[data-cvdir],[data-cvcols],[data-cvtick],[data-cvstep],[data-cvcolreset],[data-cvclose]",
     );
     if (!t) {
       if (e.target.classList.contains("cv-stage") && st.focus) focusOn(st.focus);
@@ -905,6 +922,11 @@ export function createConstellation(deps) {
       deps.layer.toggleOut(d.wiout);
       return;
     } // the board re-runs on this tab and every planet moves to its new place
+    if (d.wiin) {
+      deps.layer.toggleIn(d.wiin);
+      hideDetail(); // the card was drawn on the board before the click; the next hover draws it on this one
+      return;
+    }
     if (d.wiclear !== undefined) {
       const c = deps.layer.changes()[Number(d.wiclear)];
       if (c) deps.layer.toggleOut(c.id);

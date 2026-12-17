@@ -6,12 +6,12 @@ import { effectsOf, oppShown, shade, pctText, stepPcts } from "./opp-view.js";
 import { outImpact, TIER_WORD } from "./console-impact.js";
 import { isQD, questionOf, questionNow } from "./cash-rank.js";
 
-/** The Out teammates who matter, from the Console's inputs ({ teams: { TEAM: { men: [{ name, out, impact_in }] } } }): { TEAM: [{ name, first, tier, word }] } best first, MAJOR and KEY only. Pure. */
-export function bigOuts(inputs) {
+/** The Out teammates who matter, from the Console's inputs ({ teams: { TEAM: { men: [{ name, out, impact_in }] } } }): { TEAM: [{ name, first, tier, word }] } best first, MAJOR and KEY only. ins: ids playing in the tab's what-if, so not Out on it. Pure. */
+export function bigOuts(inputs, ins = new Set()) {
   const out = {};
   for (const [team, t] of Object.entries(inputs?.teams ?? {})) {
     const list = (t.men ?? [])
-      .filter((m) => m.out)
+      .filter((m) => m.out && !ins.has(String(m.id)))
       .map((m) => ({
         name: m.name,
         first: String(m.name ?? "")
@@ -70,12 +70,22 @@ export function defChip(p) {
 }
 
 /**
- * A team's situation tonight for the strip: { big: [{ name, status ("Out", "Doubtful", "Questionable"), tier (console-impact.js 1 MAJOR, 2 KEY), word, missed (games missed, the Console's count from the boxes: server/boxes/absence.js) }],
+ * A team's situation tonight for the strip: { big: [{ name, status ("Out", "Doubtful", "Questionable", or the what-if's "If out", "If in"), play, tier (console-impact.js 1 MAJOR, 2 KEY), word, missed (games missed, the Console's count from the boxes: server/boxes/absence.js) }],
  * minor (how many more are hurt, tier 3 or lower), five (the projected five: { row, state ("confirmed" or "expected") }), back (men back from a long absence tonight, read from the return ramp's own words in his
  * why-line: { row, missed, k }), noData (no Console inputs for the team: said, never guessed) }. inputs: the Console's { teams }. Pure.
+ * ins: the ids playing in the tab's what-if (status "If in"). players: the board's rows as the tab has them. A big man's play is { id, on } when he is Out on the board with a row and a salary there, or is in
+ * the what-if already (on): the strip's If he plays; null for anyone else.
  */
-export function teamSituation(team, { inputs, rows, sits = new Set() }) {
+export function teamSituation(team, { inputs, rows, sits = new Set(), ins = new Set(), players = [] }) {
   const men = inputs?.teams?.[team]?.men ?? [];
+  const outNow = new Set(
+    players
+      .filter(
+        (p) => p.team === team && p.salary > 0 && p.roster_positions?.length && outFor(p, { engine: true }) && !p.whatif?.out,
+      )
+      .map((p) => String(p.dk_id)),
+  );
+  const playOf = (id) => (ins.has(id) ? { id, on: true } : outNow.has(id) ? { id, on: false } : null);
   const hurt = men
     .filter((m) => m.out || isQD(m.status) || sits.has(m.name))
     .map((m) => {
@@ -85,11 +95,14 @@ export function teamSituation(team, { inputs, rows, sits = new Set() }) {
         status:
           sits.has(m.name) && !m.out
             ? "If out"
-            : m.out
-              ? "Out"
-              : /^d/i.test(String(m.status).trim())
-                ? "Doubtful"
-                : "Questionable",
+            : ins.has(String(m.id))
+              ? "If in"
+              : m.out
+                ? "Out"
+                : /^d/i.test(String(m.status).trim())
+                  ? "Doubtful"
+                  : "Questionable",
+        play: playOf(String(m.id)),
         tier: imp.tier,
         word: TIER_WORD[imp.tier],
         missed: isNum(m.absence?.games_missed) ? m.absence.games_missed : null,
@@ -108,7 +121,7 @@ export function teamSituation(team, { inputs, rows, sits = new Set() }) {
     .sort((a, b) => (b.p.minutes ?? 0) - (a.p.minutes ?? 0))
     .slice(0, 5)
     .map((r) => ({ row: r, state: r.chip?.state === "confirmed" ? "confirmed" : "expected" }));
-  const shown = (m) => m.tier <= 2 || m.status === "If out"; // a what-if sitter is always shown: the strip shows the scenario
+  const shown = (m) => m.tier <= 2 || m.status === "If out" || m.status === "If in"; // a man of the what-if is always shown: the strip shows the scenario
   return { big: hurt.filter(shown), minor: hurt.filter((m) => !shown(m)).length, five, back, noData: !men.length };
 }
 

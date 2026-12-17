@@ -132,6 +132,7 @@ function rowOf(p, a, b, sitting, edits) {
 /**
  * The what-if worked out: { key0, key1, sitters (the men it adds to the board's Outs), already (men asked for who are Out on the board already), gone (ids no longer on the team), rows (every man
  * playing on either side, biggest salary first, the sitters first), hidden (men on 0 minutes both sides, not listed), r0, r1 (the engine's answers), summary }. bt: boardTeam's { T, S }. Pure.
+ * w.ins: men taken off the board's Outs for this sum (whatif-layer.js, If he plays); back: those of them the board has Out.
  */
 export function runWhatIf(bt, wantOut, w = { edits: emptyEdits() }) {
   const { T, S } = bt,
@@ -140,7 +141,8 @@ export function runWhatIf(bt, wantOut, w = { edits: emptyEdits() }) {
   const gone = wantOut.filter((id) => !T.byId[id]),
     already = wantOut.filter((id) => T.byId[id] && outs0.includes(id));
   const sitters = wantOut.filter((id) => T.byId[id] && !outs0.includes(id));
-  const outs1 = [...outs0, ...sitters],
+  const back = (w.ins ?? []).filter((id) => T.byId[id] && outs0.includes(id));
+  const outs1 = [...outs0.filter((id) => !back.includes(id)), ...sitters],
     key1 = keyOf(outs1);
   const r0 = calc(T, S, outs0),
     r1 = calc(T, whatIfState(S, key0, key1, w), outs1);
@@ -148,7 +150,7 @@ export function runWhatIf(bt, wantOut, w = { edits: emptyEdits() }) {
   const rows = [];
   let hidden = 0;
   for (const a of r0.rows) {
-    if (a.out) continue; // Out on the board already: the what-if changes nothing for him
+    if (a.out && !back.includes(a.id)) continue; // Out on the board already: the what-if changes nothing for him
     const b = by1.get(a.id),
       sitting = sitters.includes(a.id);
     if (!sitting && !(a.min > 0) && !(b.min > 0) && !EDIT_KINDS.some((k) => Object.hasOwn(w.edits?.[k] ?? {}, a.id))) {
@@ -166,6 +168,7 @@ export function runWhatIf(bt, wantOut, w = { edits: emptyEdits() }) {
     key1,
     sitters,
     already,
+    back,
     gone,
     rows,
     hidden,

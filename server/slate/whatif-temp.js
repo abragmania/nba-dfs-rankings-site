@@ -1,5 +1,5 @@
 // Lineups asked for with a screen's temporary what-if on: the Cash ranks' near-best and live lineups (lineup/cash-share-route.js) and the Constellation tab's finishes (lineup/build-route.js, whose
-// note says so: Adam 2:10 PM 12-07). The page sends the men sitting (never numbers); this re-works them here with the same pure step the page runs (board/whatif-layer.js on the Console's own
+// note says so: Adam 2:10 PM 12-07). The page sends the men sitting, and the Out men playing (never numbers); this re-works them here with the same pure step the page runs (board/whatif-layer.js on the Console's own
 // engine), on the Console's inputs and his saved work as the page reads them (GET /console), and lays them on the request's own players. Nothing is written: no scenarios, overrides or what-if file,
 // and the layer lives only in the page. The public site runs this in the visitor's browser on its baked inputs (site-src/shim/app-only.js buildInputs).
 // What the app keeps between asks is the Console's inputs alone (keptInputs, 12-16: reading them was 0.75 s of every press of Out), never the men sitting or an answer. The Console's own save, preview

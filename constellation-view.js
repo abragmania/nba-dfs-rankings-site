@@ -94,10 +94,15 @@ export const previewInner = (r, i, src) =>
 export function teamStripHtml(team, s, src) {
   if (s.noData)
     return `<div class="ts"><div class="tsh">${logo(team)} <b>${esc(team)}</b> tonight <small>no Console inputs for this team yet</small></div></div>`;
+  const what = { Out: "OUT", "If out": "IF OUT", "If in": "IF IN", Doubtful: "D" };
+  const playButton = (m) =>
+    m.play
+      ? `<button class="cv-sit" data-wiin="${esc(m.play.id)}" title="${esc(m.play.on ? `Take ${m.name} back Out: the real board` : `What if ${m.name} plays: his team's minutes and projections move. Temporary, never saved`)}">${m.play.on ? "Clear" : "If he plays"}</button>`
+      : "";
   const hurt = s.big
     .map(
       (m) =>
-        `<span class="tsm t${m.tier} ${m.status === "Out" ? "out" : m.status === "If out" ? "sit" : "qd"}" title="${esc(`${m.name}: ${m.status}, ${m.word}${m.missed !== null ? `, ${m.missed} games missed` : ""}`)}"><i>${esc(initials(m.name))}</i><small>${esc(m.name.split(" ").slice(-1)[0])}</small><em>${m.status === "Out" ? "OUT" : m.status === "If out" ? "IF OUT" : m.status === "Doubtful" ? "D" : "Q"} · ${esc(m.word)}</em>${m.missed !== null ? `<em class="g">${m.missed} g missed</em>` : ""}</span>`,
+        `<span class="tsm t${m.tier} ${m.status === "Out" ? "out" : m.status.startsWith("If ") ? "sit" : "qd"}" title="${esc(`${m.name}: ${m.status}, ${m.word}${m.missed !== null ? `, ${m.missed} games missed` : ""}`)}"><i>${esc(initials(m.name))}</i><small>${esc(m.name.split(" ").slice(-1)[0])}</small><em>${what[m.status] ?? "Q"} · ${esc(m.word)}</em>${m.missed !== null ? `<em class="g">${m.missed} g missed</em>` : ""}${playButton(m)}</span>`,
     )
     .join("");
   const back = s.back
