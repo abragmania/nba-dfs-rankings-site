@@ -28,8 +28,10 @@ export const emOf = (text) =>
   );
 const chipOf = (m) => m.dk.join("/");
 // --e the width of the last name in ems, --k the letters of the chip beside it, so gm.css keeps the two on one line by sizing the name alone
-const wide = (m) => `style="--e:${emOf(m.last).toFixed(2)};--k:${chipOf(m).length}"`;
-const chip = (m) => `<span class="gm-dk" title="DraftKings position">${esc(chipOf(m))}</span>`;
+const priceOf = (m) => (m.salary === null || m.salary === undefined ? "" : `$${(m.salary / 1000).toFixed(1)}K`);
+const wide = (m) => `style="--e:${emOf(m.last).toFixed(2)};--k:${chipOf(m).length + priceOf(m).length}"`;
+const chip = (m) =>
+  `<span class="gm-dk" title="DraftKings position">${esc(chipOf(m))}</span>${priceOf(m) ? `<span class="gm-sal" title="DraftKings salary">${esc(priceOf(m))}</span>` : ""}`;
 const name = (m, label = null) =>
   `<span class="gm-nn" ${wide(m)}><u>${esc(m.first)}${label ? ` <small class="${label.cls}">${esc(label.words)}</small>` : ""}</u><span><b>${esc(m.last)}</b>${chip(m)}</span></span>`;
 const minutes = (m) =>

@@ -1,5 +1,5 @@
 // GM Mode's facts (Adam 1:15-3:17 PM 12-16): one team tonight as its chief executive sees it, who starts, who is out, who is back, who is Questionable and who comes off the bench, each man under the position
-// he really plays. No salary, projection, value or ownership anywhere; his DraftKings positions are a label alone. Everything is read as the board has it: tonight's minutes and roles are the board's, the
+// he really plays. No projection, value or ownership anywhere; his salary is shown small beside his positions (Adam 6:35 PM 12-17); his DraftKings positions are a label alone. Everything is read as the board has it: tonight's minutes and roles are the board's, the
 // seats are the Console's own (console-tier.js seatsOf), Questionable is the board's current reading (the caller's), and the games missed and comebacks are counted from the boxes (slate/gm-route.js).
 // Pure: no page, clock or network. The sentences are gm-words.js, the markup gm-cards.js.
 import { isNum, outFor } from "./figures.js";
@@ -159,6 +159,7 @@ function manOf(p, { fact, question, chart }) {
     name: p.name,
     ...splitName(p.name),
     dk: p.positions ?? [],
+    salary: Number.isInteger(p.salary) ? p.salary : null, // shown small beside his positions (Adam 6:35 PM 12-17)
     rookie: Array.isArray(p.our_rate?.prior_seasons) && p.our_rate.prior_seasons.length === 0,
     min,
     move: Math.abs(move) >= MOVE_MIN ? move : 0,
