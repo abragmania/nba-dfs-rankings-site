@@ -34,7 +34,7 @@ const usualMinutes = (profile, id, adjust) =>
 
 /**
  * The team's projected rows: [{ bbr_id, min, slot ("starter" | "bench" | "out"), seat, own (his figure by his own games and role), plain (the same without his usual override), part (what he is handed of the Out
- * men's), computed (his figure within his limits with that part, before the fit), cap, raised, why }] with `notes`. opts: starters (the five), out (Set), roster, pos (Map id -> position), adjust (Map id -> minutes
+ * men's), computed (his figure within his limits with that part, before the fit), cap, raised, number (his minutes, or his own number when the fit cut him: what the learner holds his real minutes against), why }] with `notes`. opts: starters (the five), out (Set), roster, pos (Map id -> position), adjust (Map id -> minutes
  * the learner adds; the profile's own when not given), chart ({ his, backup }), forceRole (Map id -> "bp" | "b", his Bench+ or Bench mark), close (close-minutes.js closeOf), ramp
  * (return-ramp.js rampOf), order (predictor-chart.js chartOrder), listed (Set: on tonight's injury report), idle (idle-bench.js idleOf), set (Map id -> { usual, cap, restriction }: Adam's overrides in force and a
  * news restriction), board (Set of the ids the 240 is shown over; none: everyone playing). Each null where the caller has none: the learner, whose past games carry no such input. Pure.
@@ -60,7 +60,7 @@ export function projectTeam(profile, { starters = [], out = new Set(), roster = 
     figure: (id) => men.get(id).limits.held,
     covered: healthy.reduce((s, id) => s + men.get(id).limits.held, 0),
   });
-  const items = healthy.filter((id) => !board || board.has(id)).map((id) => itemOf(id, men.get(id), handed)),
+  const items = seats.order.filter((id) => !board || board.has(id)).map((id) => itemOf(id, men.get(id), handed)),
     F = fitTeam(items, TEAM_MIN),
     itemBy = new Map(items.map((x) => [x.id, x]));
   const line = { profile, starts, bench, seats, roles, handed, F };
@@ -88,11 +88,11 @@ function manOf(profile, id, { starts, bench, seats, set, ramp, close }) {
   return { seat, plain, own, fixed, ramp: hold, limits };
 }
 
-/** His line for the fit. free: his figure before the limits that are ceilings; the return ramp is not one of them, it is what he plays tonight by his own usual, so the fit cuts from it like any man's figure. */
+/** His line for the fit. */
 function itemOf(id, m, handed) {
   const part = handed.extra.get(id) ?? 0,
     { held, hold: cap, raised, usual, most } = m.limits;
-  return { id, seat: m.seat, fixed: m.fixed, v: held + part, free: Math.min(m.own, m.ramp?.to ?? Infinity) + part, cap, raised, usual, most };
+  return { id, seat: m.seat, fixed: m.fixed, v: held + part, cap, raised, usual, most };
 }
 
 /** One row of the answer; a man playing but off the board (x none) holds the figure he has before the fit. */
@@ -103,6 +103,7 @@ function rowOf(id, m, x, line) {
     min = x ? line.F.fit.get(id) : computed;
   return {
     ...{ bbr_id: id, min, slot: m.seat === "five" ? "starter" : "bench", seat: m.seat, own: m.own, plain: m.plain, part, computed, cap: m.limits.cap, raised: m.limits.raised },
+    number: line.F.cut.get(id) ?? min,
     why: x ? whyOf(id, m, x, min, part, line) : "",
   };
 }
@@ -119,7 +120,7 @@ function whyOf(id, m, x, min, part, line) {
     if (b.role) move(b.role, roleWords(line.roles.get(id), b.role));
     move(b.back, `+${b.back.toFixed(1)} of what the corrections took from the bench`);
   }
-  const under = line.F.over && min < m.limits.held - 0.05; // the fit's cut leaves him under his limit, which then took nothing off him and is not named
+  const under = (line.F.over || line.F.lifted.has(id)) && min < m.limits.held - 0.05; // the fit leaves him under his limit, which then took nothing off him and is not named
   if (m.limits.by === "ramp" || (under && m.ramp)) move(Number(m.ramp.to.toFixed(1)) - Number(m.ramp.from.toFixed(1)), rampWords(m.ramp));
   else if (m.limits.by && !under) {
     const from = moves.reduce((s, [v]) => s + v, Number(base.toFixed(1))); // what the line has printed so far, so a rounded tenth is never left to the fit

@@ -4,6 +4,7 @@
 // Pure; tests/minutes_rules.test.mjs.
 import { predictTeamMinutes, profileFromJson, chartFromJson } from "./predictor-core.js";
 import { fitTeam, fitWords } from "./team-fit.js";
+import { byImportance } from "./rotation-tonight.js";
 import { limitsOf, limitWords } from "./minutes-limits.js";
 import { benchPlusBy } from "./bench-plus-rule.js";
 import { roleMean } from "./role-mean.js";
@@ -174,10 +175,11 @@ function chartPlan(men, tiers, sets, rowsOf) {
       starter = tiers.get(m.id) === "starter",
       own = s.usual ?? (isNum(m.chart_usual) && m.chart_usual > 0 ? m.chart_usual : null),
       l = limitsOf({ own: own ?? 0, starter, fixed: s.usual !== null, mean: starterMean(rowsOf(m.id)), restriction: s.mr?.cap ?? null, limit: s.limit });
-    items.set(m.id, { id: m.id, seat: starter ? "five" : "rotation", fixed: s.usual !== null, v: own === null ? null : l.held, free: own, cap: l.hold, raised: l.raised, usual: null, most: null });
+    items.set(m.id, { id: m.id, seat: starter ? "five" : "rotation", fixed: s.usual !== null, v: own === null ? null : l.held, cap: l.hold, raised: l.raised, usual: null, most: null });
     rows.set(m.id, { own, limits: l });
   }
-  const F = fitTeam([...items.values()]);
+  const order = byImportance(items.keys(), { seatOf: (id) => items.get(id).seat, plus: (id) => tiers.get(id) === "bench_plus", worth: (id) => items.get(id).v ?? 0 }),
+    F = fitTeam(order.map((id) => items.get(id)));
   for (const m of men) {
     const { own, limits: l } = rows.get(m.id),
       s = sets.get(m.id),
