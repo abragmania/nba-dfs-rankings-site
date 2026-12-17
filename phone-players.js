@@ -3,6 +3,7 @@
 // Every control is the desktop's own data attribute: data-sort, data-tab, data-pview, data-star, data-lock, data-dk-id (board.js click handler).
 import { esc, ICON, hisMin } from "./board-util.js";
 import { undoChipHtml } from "./board-marks.js";
+import { noTagHtml } from "./no-picks.js";
 import { valueLook } from "./player-table.js";
 import { POOL_VIEWS } from "./pool-view.js";
 import { lockButton } from "./late-optimize-view.js";
@@ -52,7 +53,7 @@ export const filterLineHtml = (words) =>
     ? `<span class="ph-fl">Filters: ${esc(words.join(", "))}</span> <button type="button" data-ph-clearf>Clear</button>`
     : "";
 
-/** One player row. x: { lock, ex (Sets of dk_ids), colourOf(team), when(tip), L (Late Optimize's view, or null), tab }. In Late Optimize the lock is its own (late-optimize-view.js
+/** One player row. x: { lock, ex, no (Sets of dk_ids; no: the open NO list's men, tagged as in the desktop's row), colourOf(team), when(tip), L (Late Optimize's view, or null), tab }. In Late Optimize the lock is its own (late-optimize-view.js
  *  lockButton): it locks him at the position chip's slot, as on the desktop (Adam 9:34 PM 12-08). */
 export function playerRowHtml(p, x) {
   const id = esc(p.dk_id),
@@ -70,7 +71,7 @@ export function playerRowHtml(p, x) {
   const mu = `<span class="miss" title="no team in this slate file">—</span>`;
   return (
     `<div class="ph-pr${lk ? " lk" : ""}${ex ? " ex" : ""}" style="--t1:${c.t1}">` +
-    `<button type="button" class="ph-main" data-dk-id="${id}"><span class="ph-l1"><b class="ph-nm">${esc(p.name)}</b><span class="ph-pos">${esc(posOf(p))}</span><span class="ph-sal">${salText(p)}</span></span>` +
+    `<button type="button" class="ph-main" data-dk-id="${id}"><span class="ph-l1"><b class="ph-nm">${esc(p.name)}</b><span class="ph-pos">${noTagHtml(Boolean(x.no?.has(p.dk_id)), Boolean(x.L))} ${esc(posOf(p))}</span><span class="ph-sal">${salText(p)}</span></span>` +
     `<span class="ph-l2"><span class="ph-tm">${p.team ? esc(matchupText(p)) : mu}</span><span class="ph-tip">tip ${tip}</span></span>` +
     `<span class="ph-l3"><span>Proj <b>${projText(p)}</b></span><span>Min <b${hisMin(p) ? ' class="ph-ed" title="Minutes set in the console"' : ""}>${minText(p)}</b></span><span>Comb% <b>${ownText(p)}</b></span><span class="ph-tg ph-so">AB% <b>${soloOwnText(p)}</b></span><span class="ph-tg">TG% <b>${tgOwnText(p)}</b></span><span>Val <b class="val${valueLook(x.vscale, p).cls}"${valueLook(x.vscale, p).style}${valueLook(x.vscale, p).tip ? ` title="${esc(valueLook(x.vscale, p).tip)}"` : ""}>${valText(p)}</b></span></span></button>` + // TG% back beside AB% (Adam 2:10 PM 12-10)
     (x.marks?.(p.dk_id)?.m

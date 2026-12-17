@@ -4,6 +4,7 @@
 :root{--cardw:clamp(46rem,38vw,62rem)}
 .card .ch .nm2{font-size:1.1875rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal} /* one line, the full name in its title (VQA 12-10) */
 .card .pbody>.sec{padding-left:0;padding-right:0} /* This season's games lines up with News and Last 10 (VQA 12-10) */
+.card .thru{color:var(--mu);font-weight:400;letter-spacing:0;text-transform:none;white-space:nowrap}
 .card .crole .crf{white-space:nowrap}
 .card .ch .l2 .csv{color:var(--mu);font-weight:400}
 /* control strip */

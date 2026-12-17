@@ -127,7 +127,7 @@ function visibleWithout(S, visible) {
 }
 
 /** The Players screen: the chip groups, the count line with every filter on named (and a Clear), and the rows the table would show, in the table's own order and view. */
-export function drawPlayers({ S, panel, visible, shown, colourOf, when, marks }, drawn) {
+export function drawPlayers({ S, panel, visible, shown, colourOf, when, marks, noIds }, drawn) {
   const sp = shown(),
     rows = visible(),
     sortKey = S.sort.key,
@@ -150,6 +150,7 @@ export function drawPlayers({ S, panel, visible, shown, colourOf, when, marks },
     vscale: valueScale(S.players),
     lock: new Set(sp.locked),
     ex: new Set(sp.excluded),
+    no: new Set(noIds()),
     colourOf,
     when,
     marks,

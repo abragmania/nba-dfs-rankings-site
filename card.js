@@ -10,13 +10,14 @@
 // dropped (its request is also aborted).
 import { esc, money, logo, ICON, statusBadge, focusSelector, restDot, wholeText } from "./board-util.js";
 import { starterChipHtml } from "./board-marks.js";
-import { gamesProblem, usgCell, usgNote } from "./gamerow.js";
+import { gamesProblem, usgCell, usgNote, fetchedAt, logThrough } from "./gamerow.js";
 import { shortDay, absenceSpan } from "./absence-view.js";
-import { createUsageState, usageHtml, chartModel, fetchUsageHttp, closeUsageHttp, fetchedAt } from "./card-usage.js";
+import { createUsageState, usageHtml, chartModel, fetchUsageHttp, closeUsageHttp } from "./card-usage.js";
 import { wireChart } from "./card-chart.js";
 import { cardSourceHtml, newsHtml, barChartHtml, summarise, LAST_N } from "./card-tiles.js";
 import { cardFiguresHtml, SEC_DEFAULT, readSecOpen, writeSecOpen } from "./card-figures.js";
 import { stripInfoHtml } from "./card-strip.js";
+import { putInRo } from "./site-ro.js";
 
 // Why a game's Started cell is a dash (starts.js started_why); a dash is never blank, so a missing box never looks like a bench game. A log with no started field at all (an older baked file) is "unworked".
 const START_WHY = {
@@ -40,6 +41,13 @@ export function startsNoteText(games) {
     bad ? `${bad} whose box score cannot be read` : "",
   ].filter(Boolean);
   return `Started not shown for ${none + bad} game${none + bad === 1 ? "" : "s"}: ${parts.join(", ")}.`;
+}
+/** The date of the log on show beside its heading, "· through Dec 15" (logThrough), its read time in the hover; "" for a log with no read time. */
+function throughHtml(data) {
+  const day = logThrough(data);
+  if (!day) return "";
+  const read = `Read ${fetchedAt(data.fetched_at, null)}${data.games.length ? `; his newest game in it is ${shortDay(data.games[0].date)}` : ""}`;
+  return ` <span class="thru" title="${esc(read)}">· through ${esc(shortDay(day))}</span>`;
 }
 const mins = (v) => wholeText(v) ?? "—"; // nearest whole minute (Adam 5:49 PM 12-14)
 
@@ -206,11 +214,12 @@ export function cardHtml(
   const header = () => {
     const c = colourOf(p.team),
       lk = picks.locked.includes(p.dk_id),
-      ex = picks.excluded.includes(p.dk_id);
+      ex = picks.excluded.includes(p.dk_id),
+      inOff = ex ? putInRo(p, picks.locked) : null;
     const acts =
       p.dk_id == null
         ? ""
-        : `<div class="acts"><button class="a-lk${lk ? " on" : ""}" data-lock="${esc(p.dk_id)}">${ICON.lock}${lk ? "Locked" : "Lock"}</button><button class="a-ex${ex ? " on" : ""}" data-excl="${esc(p.dk_id)}">${ICON.x}${ex ? "Excluded" : "Exclude"}</button></div>`;
+        : `<div class="acts"><button class="a-lk${lk ? " on" : ""}" data-lock="${esc(p.dk_id)}">${ICON.lock}${lk ? "Locked" : "Lock"}</button><button class="a-ex${ex ? " on" : ""}" data-excl="${esc(p.dk_id)}"${inOff ? ` disabled title="${esc(inOff)}"` : ""}>${ICON.x}${ex ? "Excluded" : "Exclude"}</button></div>`;
     return (
       `<div class="ch" style="--t1:${c.t1};--t2:${c.t2}">${logo(p.team, "xl")}<div class="id"><div class="l1"><span class="nm2" title="${esc(p.name)}">${esc(p.name)}</span>${p.positions?.length ? `<span class="pos">${esc(p.positions.join("/"))}</span>` : ""}${starterChipHtml(chip)}${restDot(p)}</div>` + // direction A (Adam 3:20 PM 12-10): name, position tag, the list's START / BENCH pill
       `<div class="l2"><span class="ptm">${esc(p.team)}${p.oppText ? ` ${esc(p.oppText)}` : ""}</span>${salVal ? `<span class="csv">${esc(salVal)}</span>` : ""}<span class="ddtd"><span title="Double-double chance">DD <b>${pct(p.dd_pct, "no double-double chance in this pull")}</b></span> · <span title="Triple-double chance">TD <b>${pct(p.td_pct, "no triple-double chance in this pull")}</b></span></span>${absenceSpan(p.absence)}</div></div>` +
@@ -248,10 +257,10 @@ export function cardHtml(
       recent = games.slice(0, LAST_N),
       s = summarise(recent); // the log is the whole season, newest first
     if (!s)
-      return `<div class="sec">Last 10 games</div><div class="cardmsg">${esc(p.name)} has no regular-season games this season yet (${esc(log.data.source)} lists none).</div>`;
+      return `<div class="sec">Last 10 games</div><div class="cardmsg">${esc(p.name)} has no regular-season games this season yet (${esc(log.data.source)} lists none).${throughHtml(log.data)}</div>`;
     return (
       `<div class="psec"><h3>Last ${s.n === LAST_N ? LAST_N : s.n} game${s.n === 1 ? "" : "s"} (DK pts)</h3>${barChartHtml(recent)}</div>` +
-      `<div class="sec">This season's games</div><div class="logscroll">${logTable(games)}</div>${usgNoteHtml(games)}${startsNoteHtml(games)}`
+      `<div class="sec">This season's games${throughHtml(log.data)}</div><div class="logscroll">${logTable(games)}</div>${usgNoteHtml(games)}${startsNoteHtml(games)}`
     );
   };
   const startsNoteHtml = (games) => {

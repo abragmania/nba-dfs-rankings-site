@@ -101,6 +101,7 @@ td.bmp,th.bmp{padding:0 0.125rem;cursor:default}
 .ctl button:hover{color:var(--tx);border-color:var(--am)}
 .ctl .lk.on{border-color:var(--gr);color:var(--gr);background:#39e58c18}
 .ctl .ex.on{border-color:var(--rd);color:var(--rd);background:#ff4d5e18}
+.ctl .ex:disabled,.card .acts .a-ex:disabled{opacity:.5;cursor:default}
 td.pl{text-align:left;padding-left:0.375rem;padding-right:0.75rem}
 .who{display:flex;align-items:center;gap:0.625rem}
 .who .logo{width:1.375rem;height:1.375rem}

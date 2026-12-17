@@ -40,6 +40,7 @@ import { createSaves, carriedLine, troubleLine, PICK_MODES, marksLines } from ".
 import { workCarriedLine } from "./work-panel.js";
 import { createFullScreen } from "./board-fullscreen.js";
 import { createNoPicks, LATE } from "./no-picks.js";
+import { onSite } from "./site-ro.js";
 import { createWaitParts, sendHold, waitToBuild } from "./build-progress.js";
 import { createPhone } from "./phone.js";
 import { createGmView } from "./gm-view.js"; // GM Mode, the third tab beside Player list and Cash ranks (Adam 3:17 PM 12-16)
@@ -154,8 +155,8 @@ export const tryStore = (fn) => {
   }
 };
 export const toast = createToast(); // the message beside the clicked control (toast.js)
-const onSite = () => document.documentElement.classList.contains("is-site"); // the public site's reads are its own browser stand-in: nothing there restarts
 export const api = async (url, opts) => {
+  // on the public site the reads are its own browser stand-in: nothing there restarts, so nothing waits
   const r = await fetchWhenUp(fetch, url, withAct(opts), { off: onSite() }); // opts.wait: a read waits for a restarting app, and a save that finds nothing listening goes again for a few seconds (wait-fetch.js); withAct: a write says how long ago he last pressed something
   const body = await r.json().catch(() => ({}));
   if (!r.ok)
@@ -386,7 +387,8 @@ export const boardMarks = createBoardMarks({
   onChange: () => {
     if (!S.slate) return;
     card.badge();
-    if (JSON.stringify(scenarioConsole.positionLines(S.name)) !== S.positionsShown) renderSources(); /* a drag, the news or a pull settled a starter's position, or unsettled one (Adam 1:45 PM 12-15) */
+    if (JSON.stringify(scenarioConsole.positionLines(S.name)) !== S.positionsShown)
+      renderSources(); /* a drag, the news or a pull settled a starter's position, or unsettled one (Adam 1:45 PM 12-15) */
     if (formHasFocus()) {
       S.rowsLater = true;
       return;
@@ -620,7 +622,7 @@ export const picks = createPickClicks({
   panel,
   loadSlate: (n) => loadSlate(n),
 });
-createPhone({ S, panel, visible, shown, livePicks, colourOf, when, marks: boardMarks.of }); // under 600 px wide the board is the phone view (phone.js, Adam 3:01 PM 11-30); at 600 and up it does nothing
+createPhone({ S, panel, visible, shown, livePicks, colourOf, when, marks: boardMarks.of, noIds: () => noPicks.ids() }); // under 600 px wide the board is the phone view (phone.js, Adam 3:01 PM 11-30); at 600 and up it does nothing
 
 const editRoot = { querySelector: (sel) => $("tbody").querySelector(sel) ?? $("card")?.querySelector(sel) ?? null }; // the typed boxes (cell-editor.js, standard A3): the list's, then the card's (its Min % and Max %, Adam 3:21 PM 12-09)
 export const editors = createEditors({
@@ -673,7 +675,8 @@ document.addEventListener("click", (e) => {
   if (!t) return;
   const d = t.dataset;
   // GM Mode leaves as any other tab, the Console, the Scenario, the Log or the Constellation opens: its body class would otherwise hide the Player list it gives way to
-  if (gm.on() && (d.view || d.cardConsole || ["csBtn", "snBtn", "lgBtn", "cvBtn"].includes(t.id))) gm.close(Boolean(d.view));
+  if (gm.on() && (d.view || d.cardConsole || ["csBtn", "snBtn", "lgBtn", "cvBtn"].includes(t.id)))
+    gm.close(Boolean(d.view));
   if (actsOnMan(d)) dropSearch(); // lock, NO, exclude, star: the search box empties (Adam 11-14)
   if (d.view) {
     card.close();
@@ -856,7 +859,10 @@ export function sayRestarting() {
   if (S.slate || document.getElementById("restartLine")) return;
   document
     .querySelector(".work")
-    .insertAdjacentHTML("beforebegin", `<div id="restartLine" class="fatal" style="color:var(--mu);padding:0.75rem 0.5rem">${esc(WAIT_LINE)}</div>`);
+    .insertAdjacentHTML(
+      "beforebegin",
+      `<div id="restartLine" class="fatal" style="color:var(--mu);padding:0.75rem 0.5rem">${esc(WAIT_LINE)}</div>`,
+    );
 }
 const clearRestarting = () => document.getElementById("restartLine")?.remove();
 loadWithRetry(

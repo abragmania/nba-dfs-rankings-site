@@ -14,6 +14,7 @@ import { offWhy, teamStarted } from "./console-tipped.js";
 import { chartModel } from "./console-chart.js";
 import { TEAM_NAMES } from "./console-depth.js";
 import { unsureLine } from "./five-fit.js";
+import { asideRo, roleRo } from "./site-ro.js";
 
 /** A step with its send held: the moves of a proposal and of the player card are not sent by themselves. */
 const heldBy = (c, fn) => {
@@ -64,7 +65,9 @@ export function lineupViewOf(c) {
       typedRate: { ...(mine.d ?? {}) }, // which he typed, and the number: minutes (m) or DK per minute (d); `typed` above is both
     };
     view[code] = {
-      fills: rolesFromEngine(T) ? tierFive({ ...T, ...teamFor(T, S), scenario_key: keyOf(S.outs) }, new Set(outs), mine.r ?? {}).fills : null,
+      fills: rolesFromEngine(T)
+        ? tierFive({ ...T, ...teamFor(T, S), scenario_key: keyOf(S.outs) }, new Set(outs), mine.r ?? {}).fills
+        : null,
       orderAt: T.tier?.lineup_at ?? null,
       five: T.tier && !T.tier.missing ? { applied: Boolean(T.tier.confirmed), why: T.tier.five_why ?? null } : null,
       outs: [...outs],
@@ -183,7 +186,9 @@ export function cardApi(c, ensure) {
         applied: c.applied,
         pick: pickChoices(hit.T, S)[hit.p.id] ?? null,
         off: offWhy(c.inputs, hit.code),
-      }; // pick: whom his Starter mark replaces (console-picks.js); off: his team's game has started, the card's controls disabled (console-tipped.js)
+        roleOff: row ? roleRo(hit.T, S, row, c.readOnly === true) : null,
+        asideOff: asideRo(row?.min_aside, c.readOnly === true),
+      }; // pick: whom his Starter mark replaces (console-picks.js); off: his team's game has started, the card's controls disabled (console-tipped.js); roleOff, asideOff: what only the app can set, on the public site (site-ro.js)
     },
     /** The scenario each team is on (lineupViewOf). Throws when the console cannot load. */
     async lineupView(slate) {
@@ -230,7 +235,9 @@ export function cardApi(c, ensure) {
     /** Every team as the console holds it now, for GM Mode (gm-view.js), which reads and never writes it: { teams: { code: { T, S } }, or null while the slate is still loading, inputs, failed (why it could
      *  not load, or null) }. Loads nothing: the board's own marks have asked for it. */
     teamsNow: () => ({
-      teams: c.model ? Object.fromEntries(Object.entries(c.model.TEAMS).map(([code, T]) => [code, { T, S: c.model.ST[code] }])) : null,
+      teams: c.model
+        ? Object.fromEntries(Object.entries(c.model.TEAMS).map(([code, T]) => [code, { T, S: c.model.ST[code] }]))
+        : null,
       inputs: c.inputs,
       failed: c.model ? null : (c.loadError ?? null),
     }),

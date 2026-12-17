@@ -39,6 +39,7 @@ import { footNotes, splitLines } from "./foot-notes.js";
 import { keepInput, readNews, FILTER_KEY, readStore, newsOpt } from "./console-store.js";
 import { commitBox, restoreRow, onClick, onKey } from "./console-input.js";
 import { WAIT_LINE } from "./wait-fetch.js";
+import { onSite } from "./site-ro.js";
 export { stepPin, undoKeyApplies } from "./console-input.js";
 
 /** A console write of his minutes or DK/min on a man: a board number for the same man and kind not yet sent is older and dropped first, and one being
@@ -318,7 +319,9 @@ export async function refresh(c, { players = false } = {}) {
     await c.saveQueue; // his own saves have landed, so what the server holds is comparable
     const gen = c.saveGen,
       chartAt = c.chartSaved; // the chart saves this read sees (console-auto.js chartAhead)
-    const out = await c.api(`/api/slate/${encodeURIComponent(name)}/console${players ? "?players=1" : ""}`, { resend: true }); // players: the board's rows too, after his own chart move (Adam 12-02); resend: his send may be waiting on this read (wait-fetch.js)
+    const out = await c.api(`/api/slate/${encodeURIComponent(name)}/console${players ? "?players=1" : ""}`, {
+      resend: true,
+    }); // players: the board's rows too, after his own chart move (Adam 12-02); resend: his send may be waiting on this read (wait-fetch.js)
     if (name !== c.slate || !c.model) return;
     c.chartRead = chartAt;
     if (Array.isArray(out.players)) c.onPlayers(out.players); // the board shows his chart move or role mark now, before the send's own preview
@@ -507,7 +510,7 @@ export function createConsole({ el, api, toast, colourOf, onPlayers, onWork, new
     render: () => render(c),
     drawBar: () => render(c),
     focusCell: () => {},
-    readOnly: typeof document !== "undefined" && document.documentElement?.classList?.contains("is-site") === true, // the public site: the depth chart is read-only (its routes are the app's only)
+    readOnly: onSite(), // the public site: the depth chart and the role marks are read-only (its routes are the app's only)
   };
   c.api = noteSaves(c, api); // a chart save's notes go to the team's foot
   c.auto = createAutoApply(c, {

@@ -11,6 +11,18 @@ export function fetchedAt(iso, today) {
   const d = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(Date.parse(iso));
   return d === today ? t : `${ET_DATE.format(Date.parse(iso))}, ${t}`;
 }
+const ET_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" });
+/** A night's games are all in a log read this long after its date began: the last of them ends by 3 AM Eastern. */
+const NIGHT_DONE_MS = 27 * 3600_000;
+/** The last day ("YYYY-MM-DD") whose games a log covers: the last night that was over when it was read, or his newest game when that is later (a log read the same night). Null with no read time.
+ *  Never his newest game alone: a man who sat out has an old one in a log read today. data: { fetched_at, games (newest first) }. Pure. */
+export function logThrough(data) {
+  const at = Date.parse(data?.fetched_at ?? "");
+  if (!Number.isFinite(at)) return null;
+  const over = ET_DAY.format(at - NIGHT_DONE_MS),
+    newest = data.games?.[0]?.date ?? "";
+  return newest > over ? newest : over;
+}
 /** Month abbreviations, January first. */
 export const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 /** A season end year -> its label: 2027 -> "2026-27". */

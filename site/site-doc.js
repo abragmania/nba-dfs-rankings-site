@@ -3,7 +3,7 @@
 //             { as_of, pull (the board's pull the read was made on), base: { dk_id: [status, TwoGun minutes] } at that pull, proj_source, proj_problem?, men: { dk_id: fields }, carried: null | { reason, from } }
 //             or null with `ours_gap` saying why
 //   baseline  Adam's overrides, scenarios and saved work, a read-only starting point under a visitor's own browser edits
-//             { as_of, version, overrides, scenarios, saved: { picks, working, lineups, builds, spots } (parsed files or null), saved_meta: { kind: { as_of, carried: null | { reason, from } } } }
+//             { as_of, version, overrides, scenarios, saved: { one key per SAVED_KINDS } (parsed files, null, or { unreadable } for MARK_KINDS), saved_meta: { kind: { as_of, carried: null | { reason, from } } } }
 //   box_freshness  the app's box score freshness answer as of the publish
 //   notes     the lines the board's foot shows (G62, G64): what was carried, what could not be baked, and why
 // Pure.
@@ -11,8 +11,24 @@
 export const SITE_FORMAT = "nba-site-bake/2";
 /** The fields our engine puts on a man (server/minutes/board.js applyOurs): what is baked, and what the browser lays back on the slate's own row. */
 export const OURS_KEYS = Object.freeze(["ours", "our_rate", "role_tonight", "role_usual", "role_change", "role_reason", "proj_source", "projection", "minutes", "value", "tg_projection", "tg_minutes", "tg_value", "proj_note", "play_unknown", "nba_status", "nba_reason", "min_failed"]); // min_failed: his team's minutes failed, the red flag's words (landmine 12, 12-15) // nba_status: the NBA report's Questionable as the bake read it (the cash ranks mark him Q; code review 12-07, R1; ranked since 12-16) // play_unknown: whether he plays is not known, so no build takes him (review 11-19)
-/** The saved-work files the site starts from, by kind (the app keeps them at data/cache/<kind>/<slate>.json). */
-export const SAVED_KINDS = Object.freeze(["picks", "working", "lineups", "builds", "spots"]);
+/** The saved-work files the site starts from, by kind: where the app keeps each, under data/cache. no and no-late are the NO lists (server/lineup/no-list.js), late-marks the Late Optimize marks (server/slate/late-marks.js). */
+const SAVED_FILES = Object.freeze({
+  picks: (slate) => `picks/${slate}.json`,
+  working: (slate) => `working/${slate}.json`,
+  lineups: (slate) => `lineups/${slate}.json`,
+  builds: (slate) => `builds/${slate}.json`,
+  spots: (slate) => `spots/${slate}.json`,
+  no: (slate) => `picks/${slate}.no.json`,
+  "no-late": (slate) => `picks/${slate}.no-late.json`,
+  "late-marks": (slate) => `late-marks/${slate}.json`,
+});
+export const SAVED_KINDS = Object.freeze(Object.keys(SAVED_FILES));
+/** A saved kind's file, relative to data/cache. */
+export const savedFile = (kind, slate) => SAVED_FILES[kind](slate);
+/** The kinds an unreadable file of which is published as unreadable ({ unreadable: why }), never as an earlier copy or as none: an empty NO list would let a build use a man he said no to. */
+export const MARK_KINDS = Object.freeze(["no", "no-late", "late-marks"]);
+/** What the browser holds for a saved kind. An unreadable one is a list, a shape the app's own readers refuse, so the page says it could not be read and that kind's builds stop, as in the app. */
+const savedText = (v) => JSON.stringify(typeof v.unreadable === "string" ? [v.unreadable] : v);
 
 /** One man's baked fields from the engine's answer for him. */
 export const pickOurs = (p) => Object.fromEntries(OURS_KEYS.filter((k) => k in p).map((k) => [k, p[k]]));
@@ -108,7 +124,7 @@ export function baselineFiles(site, slate) {
   if (b.scenarios) out.push({ file: `/data/slates/${slate}/scenarios.json`, text: JSON.stringify(b.scenarios) });
   if (b.whatifs) out.push({ file: `/data/slates/${slate}/whatifs.json`, text: JSON.stringify(b.whatifs) }); // his saved what-ifs (the Scenario tab), whole: a visitor's own saves replace the file in his browser only
   if (b.whatif_status) out.push({ file: `/data/slates/${slate}/whatif-status.json`, text: JSON.stringify(b.whatif_status) }); // the app's last words on them, read-only
-  for (const kind of SAVED_KINDS) if (b.saved?.[kind]) out.push({ file: `/data/cache/${kind}/${slate}.json`, text: JSON.stringify(b.saved[kind]) });
+  for (const kind of SAVED_KINDS) if (b.saved?.[kind]) out.push({ file: `/data/cache/${savedFile(kind, slate)}`, text: savedText(b.saved[kind]) });
   return out;
 }
 

@@ -22,6 +22,7 @@ import { starterChipHtml, undoChipHtml, asideChipHtml } from "./board-marks.js";
 import { stepHtml, wholeText } from "./min-step.js";
 import { tgMin } from "./lineup-proposals.js";
 import { noCellHtml, noTagHtml } from "./no-picks.js";
+import { asideRo, putInRo } from "./site-ro.js";
 
 /** Whether the board's minutes `v` are the figure a set-aside gives (aside.fig: the Console's, or the engine's for a Minutes-page number), within a hundredth: only then is the number shown as set aside. */
 export const asideOnBoard = (aside, v) =>
@@ -446,9 +447,10 @@ function figCell(k, p, x) {
     const gap = minGapOf(p),
       warn = gap ? `<i class="gapw" title="${esc(gapTitle(gap))}">⚠</i>` : "",
       off = x.off; // off: his team's game has started (console-tipped.js): shown, not typeable or stepped
+    const asideOff = aside ? asideRo(aside === mk?.aside ? aside : { ...aside, src: "page" }) : null; // a number the Console does not hold is the Minutes page's
     if (off)
       return `<td class="${col.cls}" title="${esc(off)}"><span class="cu">${aside ? asideChipHtml(p.dk_id, { aside }, off) : mk ? undoChipHtml(p.dk_id, "m", mk, off) : ""}</span>${warn}${stepHtml(`<span class="coff${used ? " ctyped" : ""}" title="${esc(off)}">${v == null ? shown : wholeText(v)}</span>`, p.dk_id, p.team, true)}</td>`;
-    return `<td class="${col.cls}"><span class="cu">${aside ? asideChipHtml(p.dk_id, { aside }) : mk ? undoChipHtml(p.dk_id, "m", mk) : ""}</span>${warn}${stepHtml(`<span class="cedit${used ? " ctyped" : applied ? " min-typed" : ""}" data-edit="cmin" data-id="${esc(p.dk_id)}" title="${esc(withWhy(hover))}">${v == null ? shown : wholeText(v)}</span>`, p.dk_id, p.team, v == null)}</td>`;
+    return `<td class="${col.cls}"><span class="cu">${aside ? asideChipHtml(p.dk_id, { aside }, asideOff) : mk ? undoChipHtml(p.dk_id, "m", mk) : ""}</span>${warn}${stepHtml(`<span class="cedit${used ? " ctyped" : applied ? " min-typed" : ""}" data-edit="cmin" data-id="${esc(p.dk_id)}" title="${esc(withWhy(hover))}">${v == null ? shown : wholeText(v)}</span>`, p.dk_id, p.team, v == null)}</td>`;
   }
   return `<td class="${col.cls}">${shown}</td>`;
 }
@@ -478,6 +480,7 @@ export function rowHtml(p, keys, x) {
   const gone = L && L.started.has(p.dk_id) && !L.inLineup.has(p.dk_id);
   // Any started man's lock and exclude are off in the mode: excluding a frozen man would only make the build fail.
   const btn = (title) => (L && L.started.has(p.dk_id) ? ` disabled title="Game started"` : ` title="${title}"`);
+  const inOff = ex ? putInRo(p, lk ? [p.dk_id] : []) : null;
   // The row's reset sits at the player cell's right edge (the reset is always drawn, hidden when the row has
   // nothing to reset, so the column never changes width).
   const ovr = hasResettable(p);
@@ -496,7 +499,7 @@ export function rowHtml(p, keys, x) {
       case "no":
         return noCellHtml(p, no, Boolean(L), Boolean(L?.started?.has(p.dk_id)));
       case "exclude":
-        return `<td class="ctl">${x.picksUnknown && !L ? unknownPick(id, "excl", x.picksUnknown) : `<button class="ex${ex ? " on" : ""}" data-excl="${id}"${btn("Exclude")}>${ICON.x}</button>`}</td>`;
+        return `<td class="ctl">${x.picksUnknown && !L ? unknownPick(id, "excl", x.picksUnknown) : `<button class="ex${ex ? " on" : ""}" data-excl="${id}"${inOff ? ` disabled title="${esc(inOff)}"` : btn("Exclude")}>${ICON.x}</button>`}</td>`;
       default:
         return figCell(k, p, { ...x, why });
     }

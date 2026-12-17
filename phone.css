@@ -366,7 +366,7 @@ body.phone .card table.log :is(th,td):is(:nth-child(3),:nth-child(4),:nth-child(
 body.phone .card table.log{width:100%}
 /* controls: thumb size, unselected ones legible */
 body.phone #card .crole .seg button.rs{min-height:2.75rem;min-width:2.75rem;color:var(--tx);font-size:0.875rem}
-body.phone #card .crole .seg button.rs:disabled{opacity:0.7}
+body.phone #card .crole .seg button.rs:disabled{opacity:0.45} /* as on the desktop: at 0.7 a lit S still looked live */
 body.phone #card .crole .crb .mstep .msb{height:2.75rem;min-width:2.75rem;color:var(--tx)}
 body.phone #card .crole .crb input{height:2.75rem;min-width:3.5rem;font-size:1rem;color:var(--tx)}
 body.phone #card .ue-seg button{min-height:2.75rem;color:var(--tx)}
