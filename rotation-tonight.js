@@ -133,7 +133,7 @@ function orderTonight(profile, seat, n, j) {
 /**
  * Tonight's seats. n: { five (Set), healthy, outs (ids), usual(id): what he plays in the role he usually has, overlap(a, b): how far two men's positions meet (0 to 1), few(id): R25's men, ramp (Map of the
  * men on it, or null), listed (Set: on tonight's injury report), marked (Map of his Bench and Bench+ marks), order (the chart's order with his drags), his (Set: out of the rotation on Adam's own word), idle
- * (idle-bench.js idleOf's) }. Returns { seat: Map id -> "five" | "rotation" | "deep" | "none", order: the healthy ids by importance, plus: orderTonight's, size, freed: [the Out men whose place is open], unmoved: [the other Out men], words: Map id -> why }. Pure.
+ * (idle-bench.js idleOf's) }. Returns { seat: Map id -> "five" | "rotation" | "deep" | "none", order: the healthy ids by importance, plus: orderTonight's, size, freed: [the Out men whose place is open], unmoved: [the other Out men], filled: Set of the men brought in only to fill a short rotation, words: Map id -> why }. Pure.
  */
 export function rotationTonight(profile, n) {
   const j = judged(profile, n),
@@ -168,6 +168,8 @@ export function rotationTonight(profile, n) {
     size: inIt.size,
     freed,
     unmoved: n.outs.filter((id) => !freed.includes(id)),
+    // the men brought in only to fill a short rotation, in no Out man's place: over 240 they give before the men who play every night (team-fit.js)
+    filled: new Set([...came].filter(([, u]) => u === null).map(([id]) => id)),
     words: new Map(n.healthy.map((id) => [id, seatWords(id, { seat, came, size: inIt.size }, profile, n, j)])),
   };
 }

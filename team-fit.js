@@ -68,6 +68,8 @@ function giveWay(men, open) {
     over -= minutes;
   };
   for (const x of men.filter((m) => m.seat === "deep").reverse()) give(x.id, Math.min(over, fit.get(x.id)));
+  // then the men brought in only to fill a short rotation, the last first: a man who has not been playing gives before one who plays every night
+  for (const x of men.filter((m) => m.seat === "rotation" && m.filled && !m.plus).reverse()) give(x.id, Math.max(0, Math.min(over, fit.get(x.id))));
   const rotation = men.filter((x) => x.seat === "rotation"),
     inGroup = (x) => ({ id: x.id, has: fit.get(x.id), free: numberOf(x, x.free), least: x.seat === "five" ? Math.min(fit.get(x.id), x.least ?? 0) : Math.min(fit.get(x.id), ROTATION_LEAST) }); // a starter held to the starter floor (predictor-core.js) is never cut under it
   for (const group of [rotation.filter((x) => !x.plus), rotation.filter((x) => x.plus), men.filter((x) => x.seat === "five")])
@@ -75,6 +77,20 @@ function giveWay(men, open) {
   const lifted = new Map(men.filter((x) => !cut.has(x.id) && x.v > fit.get(x.id) + 0.05).map((x) => [x.id, { from: x.v, to: fit.get(x.id), usual: x.usual, most: x.most }])),
     lowered = new Map(rotation.filter((x) => cut.has(x.id)).map((x) => [x.id, { from: x.free, to: numberOf(x, x.free), usual: x.usual, most: x.most }]).filter(([, l]) => l.from > l.to + 0.05 || l.to === l.most));
   return { fit, lifted, cut, lowered };
+}
+
+/**
+ * Minutes still open go first to the bench rotation, each man up to his own usual (the most he is held to when lower); only then may a starter go above his own number (his floor, his own starts or his
+ * fill-in figure). Returns the men with those numbers. Pure.
+ */
+function benchFirst(men, open) {
+  const fit = new Map(men.map((x) => [x.id, x.v])),
+    bench = men.filter((x) => x.seat === "rotation" && isNum(x.usual));
+  giveOut(fit, bench.map((x) => x.id), open - sumOf(fit.values()), (id) => {
+    const x = bench.find((b) => b.id === id);
+    return Math.min(x.usual, x.cap);
+  });
+  return men.map((x) => ({ ...x, v: fit.get(x.id) }));
 }
 
 /**
@@ -131,7 +147,8 @@ export function fitTeam(items, target = TEAM_MINUTES) {
     down = giveWay(line, open),
     over = down.cut.size > 0,
     rest = open - sumOf(line.filter((x) => x.seat === "deep").map((x) => down.fit.get(x.id)));
-  const r = over ? { fit: down.fit, lifted: down.lifted, raised: false, left: 0 } : within(men, scaleUp(men, rest), rest),
+  const up = over ? men : benchFirst(men, rest),
+    r = over ? { fit: down.fit, lifted: down.lifted, raised: false, left: 0 } : within(up, scaleUp(up, rest), rest),
     fit = new Map(has.map((x) => [x.id, r3(outside(x) ? x.v : (r.fit.get(x.id) ?? down.fit.get(x.id)))])),
     short = r3(Math.max(0, r.left));
   // the rounding's last thousandths go to the highest man with room for them
@@ -144,6 +161,7 @@ export function fitTeam(items, target = TEAM_MINUTES) {
 
 const GAVE = {
   deep: "the deep bench gives before the rotation does",
+  filled: "a man brought in to fill the rotation gives before the men who play every night",
   rotation: `the bench rotation shares it, none below ${ROTATION_LEAST}`,
   plus: `the Bench+ men share it once the rest of the bench has given, none below ${ROTATION_LEAST}`,
   five: "all of the bench has given what it can",
@@ -166,7 +184,7 @@ export function fitWords({ min, shown, x, F }) {
     const low = F.lowered.get(x.id),
       held = low ? Math.max(v, Math.min(0, tenth(tenth(low.to) - sumOf(shown.map(tenth))))) : 0, // what the bench limit took, the rest is the cut's
       gave = tenth(v - held);
-    return [held < 0 ? `${held.toFixed(1)} ${benchWords(low)}` : "", gave < 0 ? `${gave.toFixed(1)} to bring the team down to ${TEAM_MINUTES}: ${GAVE[x.seat === "rotation" && x.plus ? "plus" : x.seat]}` : ""]
+    return [held < 0 ? `${held.toFixed(1)} ${benchWords(low)}` : "", gave < 0 ? `${gave.toFixed(1)} to bring the team down to ${TEAM_MINUTES}: ${GAVE[x.seat === "rotation" && x.plus ? "plus" : x.seat === "rotation" && x.filled ? "filled" : x.seat]}` : ""]
       .filter(Boolean)
       .join(", ");
   }
