@@ -125,6 +125,10 @@ function checkTeams(players, slate, c) {
   for (const p of players) {
     const t = teams.get(p.team) ?? { sum: 0, missing: [] }, plays = playsOf(p, slate);
     if (plays === null || (plays && !isNum(p.minutes))) t.missing.push(p.name); else if (plays) t.sum += p.minutes;
+    else if (isNum(p.ours?.late_scratch?.minutes)) { // scratched after his team's start: nobody takes his minutes, so the team is checked with them in
+      t.sum += p.ours.late_scratch.minutes;
+      c.ex.add("team_240", "a man scratched after his team's start, whose minutes nobody takes, is counted as he stood", `${p.name} (${p.team})`);
+    }
     teams.set(p.team, t);
   }
   for (const [team, t] of teams) {

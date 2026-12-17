@@ -57,6 +57,7 @@ function outMen(slate, players) {
   const men = [], seen = new Set();
   for (const p of players) {
     if (p.ours?.playing !== false || p.ours?.marks?.status?.by === "you") continue;
+    if (p.ours.late_scratch) continue; // scratched after his team's start: its saved fives are from before it, so every one of them still has him
     seen.add(`${p.team}|${nameKey(p.name)}`);
     men.push({ name: p.name, team: p.team, dk_id: String(p.dk_id), reason: p.ours?.marks?.status?.text ?? (p.ours?.why ?? []).join("; "), listed: false });
   }

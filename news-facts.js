@@ -99,11 +99,14 @@ function moves(part) {
 
 const FOUND = /^(Monster news|Monster|RotoWire|RotoGrinders): (.*)$/; // a find of the 5-minute check: the source, then its parts
 const ROLLED = /^(.+) (\S+) to (\S.*)$/; // one man of Monster's roll-up: "Branden Carlson new to Available"
+const SCRATCHED = /^(.+) scratched at \d{1,2}:\d{2} [AP]M\b/; // a man scratched after his team's start (slate/late-scratch.js): one line, whatever commas its reason holds
 
 /** The men a find's words name, as written: the server puts each one's id beside the find (slate/news-lineups.js withPoolIds), so the list below never has to match a spelling. Pure. */
 export function foundNames(raw) {
   const m = FOUND.exec(String(raw ?? "")),
     out = [];
+  const gone = SCRATCHED.exec(String(raw ?? ""));
+  if (gone) return [gone[1]];
   for (const part of (m ? m[2] : String(raw ?? "")).split(", ")) {
     if (m?.[1] === "Monster news") out.push(ROLLED.exec(part)?.[1]);
     else if (/^[+-]\S/.test(part)) {
@@ -183,6 +186,25 @@ export function newsFacts({ log = [], players = [], conflicts = [], latest = nul
       .filter((f) => f.team === team && f.at != null && f.at <= at + SAME_CHECK_MS && at - f.at <= 60 * 60_000)
       .sort((a, b) => b.at - a.at)[0] ?? null;
   for (const e of found) {
+    const gone = SCRATCHED.exec(String(e.raw ?? ""));
+    if (gone) {
+      push({
+        id: `f:${e.id}`,
+        at: e.at,
+        time: e.time,
+        team: e.team || null,
+        kind: "OUT",
+        man: idIn(e, gone[1]),
+        name: gone[1],
+        plain: e.raw,
+        detail: null,
+        mins: null,
+        react: null,
+        srcs: [],
+        title: e.title,
+      });
+      continue;
+    }
     const m = FOUND.exec(String(e.raw ?? "")),
       label = m ? SOURCES[m[1]] : null,
       body = m ? m[2] : String(e.raw ?? "");
