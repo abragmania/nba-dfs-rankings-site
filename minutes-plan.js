@@ -15,6 +15,7 @@ import { rampOf } from "./return-ramp.js"; // the return ramp (Adam 10:00 PM 12-
 import { starterOf } from "./starter-figure.js"; // the starter figure (question M-15, Adam 7:50 PM 12-10): the input rides on the predictor's (pred.starter) only when its setting is on
 import { absenceOf } from "./absence-rules.js"; // what an absence does to the teammates: the input rides on the predictor's (pred.absence) only when its setting is on
 import { normalOf, levelAfter, holdBench } from "./normal-minutes.js"; // a new starter's minutes and the bench ceiling (Adam 9:14 AM 12-17): the input rides on the predictor's (pred.normal) only when one of them is on
+import { idleOf } from "./idle-bench.js"; // the men who do not really get in: the input rides on the predictor's (pred.idle) only when its setting is on
 import { outPartWords, planNotes } from "./minutes-plan-notes.js";
 export { outPartWords, outKeys } from "./minutes-plan-notes.js";
 
@@ -59,6 +60,12 @@ export function ovGate(value, meta, role) {
 /** A standing minutes override in force for his plan entry e (its role gate passed), else null. */
 export const ovMinutesIn = (ov, e) => (isNum(ov) && e && e.minutes_gate?.ok !== false ? ov : null);
 
+/** The men with minutes of Adam's own in force: typed (ids whose typed number stands), or a standing override (minutes, usual or cap) that applies in tonight's role. A Set of ids. Pure. */
+export function hisMinutes(men, five, typed = new Set()) {
+  const inForce = (m, f) => isNum(m.ov?.[f]) && ovGate(m.ov[f], m.ov.meta?.[f], five.has(m.id) ? "starter" : "bench").ok;
+  return new Set(men.filter((m) => typed.has(m.id) || ["minutes", "usual", "cap"].some((f) => inForce(m, f))).map((m) => m.id));
+}
+
 /** His role word: starter (in the five), bench_plus (his Bench+ mark, else the Bench+ rule of Adam 10:25 AM 11-18 with no Bench mark), else bench. */
 export function tierOf(m, inFive, rows) {
   if (inFive) return "starter";
@@ -71,9 +78,9 @@ export function tierOf(m, inFive, rows) {
  * The predictor run for the team with rule 3 as its Out split: { byId: Map id -> minutes, why: Map id -> words, known: Set ids it has games for, split: [{ out (name), col: Map id -> minutes,
  * wide: Map id -> minutes, pos, total }], unplaced: [names of Out men with no column] } or { missing }. pred: predictor-inputs.js's team input; playing: [{ id, key }]; five: ids; places: Map chart
  * key -> { pos, idx } (depth-cols.js healthyPlaces), null with no chart; outKeyOf(predictor key) -> the Out man's chart key or null; seats: Map id -> where he stands in tonight's five (console-tier.js
- * seatsOf), null with no chart; marks: { id: role }. Pure.
+ * seatsOf), null with no chart; marks: { id: role }; his: Set of the ids with minutes of Adam's own in force (hisMinutes), read by the idle-bench rule alone. Pure.
  */
-export function runPredictor(pred, { playing, five, places, outKeyOf, seats = null, marks = {}, nameOf }) {
+export function runPredictor(pred, { playing, five, places, outKeyOf, seats = null, marks = {}, his = new Set(), nameOf }) {
   if (!pred || pred.missing) return { missing: pred?.missing ?? "no predictor input was made" };
   const profile = profileFromJson(pred.profile),
     on = new Set(playing.map((x) => x.id));
@@ -143,6 +150,7 @@ export function runPredictor(pred, { playing, five, places, outKeyOf, seats = nu
     ramp: rampRead,
     absence: absenceOf(pred.absence ?? null), // null with its setting off (no pred.absence), as before
     normal: normalRead,
+    idle: idleOf(pred.idle ?? null, new Set(pred.men.filter((m) => his.has(m.key)).map((m) => m.id))), // null with its setting off (no pred.idle), as before
     // the five's spots (predictor-few.js spotsOf; Adam 10:19 AM 12-15): the Console's own seats; with no chart, every position each man plays and the men Adam placed himself
     place: seats ? { seats: new Map(pred.men.filter((m) => seats.has(m.key)).map((m) => [m.id, seats.get(m.key)])) } : placeOf(pred.place),
     listed: new Set(pred.listed_tonight ?? []), // on tonight's injury report; an input made before 12-15 carries none
@@ -192,6 +200,8 @@ export function runPredictor(pred, { playing, five, places, outKeyOf, seats = nu
     ramp,
     normal: normalRead ? { ...res.notes.normal, ...(normalRead.bench ? { men: new Map(pred.men.map((m) => [m.key, normalRead.men.get(m.id)])) } : {}) } : null,
     zeroOuts: res.notes.zeroOuts ?? [],
+    rested: (res.notes.rested ?? []).filter((k) => on.has(k)),
+    restedNoReport: pred.idle?.no_report === true, // the idle-bench rule on, and tonight's injury report not read for this team: nobody held out, said in the notes
     starterMeans: res.notes.starterMeans,
   }; // empty: no box-score game of this team's yet
 }
@@ -387,7 +397,7 @@ function benchUnder(F, normal, starts, capOf) {
 /**
  * The plan: { byId: Map id -> entry, notes, total (null when a man has no figure), pot: { gap, given }, blend (the foot's summary: { members, lacking, predictor_missing }), order }. men: the
  * Console's plan men ([{ id, key, name, tg, mr, ov, chart_usual, lid, tier_force }]); rowsOf(id) -> [{ min, started, date }]; five: Set ids; pred: the predictor's team input; places, outKeyOf:
- * runPredictor's; seats: its too; marks: { id: role }. Each entry: { tier, auto, computed (his figure before rule 4), ceiling, computed_ceiling, raised_ceiling, why, label, flag, restriction, used, skipped, minutes_gate, models,
+ * runPredictor's; seats: its too; marks: { id: role }; typed: Set of the ids whose typed number stands, whom the idle-bench rule leaves alone (the number itself goes on after the plan). Each entry: { tier, auto, computed (his figure before rule 4), ceiling, computed_ceiling, raised_ceiling, why, label, flag, restriction, used, skipped, minutes_gate, models,
  * source }. Pure.
  */
 export function minutesPlan({
@@ -399,6 +409,7 @@ export function minutesPlan({
   outKeyOf = () => null,
   seats = null,
   marks = {},
+  typed = new Set(),
   nameOf: nameOf0 = null,
 }) {
   const names = new Map(men.map((m) => [m.id, m.name])),
@@ -410,6 +421,7 @@ export function minutesPlan({
     outKeyOf,
     seats,
     marks,
+    his: hisMinutes(men, five, typed),
     nameOf,
   });
   const rows = new Map(men.map((m) => [m.id, rowsOf(m.id)])),

@@ -132,15 +132,15 @@ export function expectedMinutes(fig, odds) {
  *  minutes for the bench), so max(MINUTES_CAP, e), at most BACKSTOP; null (the flat 36) without a figure. minutes-cap.js capOf's `personal`, in both fits. Pure. */
 export const personalCap = (e) => (isNum(e) ? Math.min(BACKSTOP, Math.max(MINUTES_CAP, e)) : null);
 
-/** Whether a team is at full strength: none of its Out men (outIds, with games here, not carried from another team) is a regular (a usual starter, or REGULAR_MIN+ minutes a game here). profile: the predictor's. Pure. */
-export function fullStrength(profile, outIds) {
-  for (const id of outIds ?? []) {
+/** How many of a team's Out men (outIds, with games here, not carried from another team) are regulars (a usual starter, or REGULAR_MIN+ minutes a game here). profile: the predictor's. Pure. */
+export const regularsOut = (profile, outIds) =>
+  (outIds ?? []).filter((id) => {
     const m = profile?.byId?.get(id);
-    if (!m || m.carried) continue;
-    if (profile.usual?.has(id) || (m.pref ?? 0) >= REGULAR_MIN) return false;
-  }
-  return true;
-}
+    return Boolean(m) && !m.carried && (Boolean(profile.usual?.has(id)) || (m.pref ?? 0) >= REGULAR_MIN);
+  }).length;
+
+/** Whether a team is at full strength: no regular of its is Out. Pure. */
+export const fullStrength = (profile, outIds) => regularsOut(profile, outIds) === 0;
 
 /**
  * Mode "pull": on a full-strength night each man of the five whose expected minutes (e: Map id -> minutes) are above his figure (base: Map id -> minutes) moves `pull` of the way up to them (never

@@ -107,6 +107,10 @@ export function planNotes(P, F, starts, nameOf) {
   if (F.short >= 0.05) notes.push(`This team is short of 240 by ${r1(F.short)}: nobody can take more under the caps`);
   if (P.close) notes.push(closeNote(P.close, starts, nameOf));
   if (P.normal) notes.push(...normalNotes(P.normal, F, nameOf));
+  if (P.rested?.length)
+    notes.push(`Sat healthy or had a token night in most of their last games, so no minutes while the rotation is filled without them: ${P.rested.map(nameOf).join(", ")}`);
+  if (P.restedNoReport)
+    notes.push("Tonight's injury report was not read for this team, so nobody is held at no minutes for sitting or token nights: a hurt man could not be told from a healthy one");
   if (P.zeroOuts?.length)
     notes.push(`Out, but would play no minutes if in, so nobody's minutes move for ${P.zeroOuts.length === 1 ? "him" : "them"}: ${P.zeroOuts.map(nameOf).join(", ")}`);
   if (P.ramp?.size)

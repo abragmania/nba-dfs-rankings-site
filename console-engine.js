@@ -335,7 +335,8 @@ export function minutesFor(
     median = new Set(),
     fromOurs = new Set();
   // Adam 10:36 AM 12-08: always our minutes with his marks and typed minutes on top (the engine knows his flips and the settled edits: a man typed at his own figure is no edit and moves nobody); null with no engine inputs
-  const ours = oursFor(team, outSet, flips, edits, true, consoleIds),
+  // typed: every number of his that stands, the ones that are no edit too, so the idle-bench rule never holds out a man he typed (console-tier.js typedStanding)
+  const ours = oursFor(team, outSet, flips, edits, true, consoleIds, { typed }),
     flipFig = ours; // a flipped man's chart figure is the rule's figure for him in his new role
   const pageAside = {}; // his Minutes-page numbers the plan set aside (console-tier.js), shown on the man with their restore
   for (const p of team.men) {

@@ -32,11 +32,11 @@ export function callLook(team, flips) {
 /** Whether the team's minutes can come from the engine, and if not why: { ok: true } or { ok: false, why } (why null for an older fixture with no engine field at all). */
 export const oursUse = tierUse;
 
-/** { id: { min, basis, median, tier, flag } } for the men the engine has inputs for, or null when the team has none. `withEdits`: his marks and typed minutes go in. */
-export function oursFor(team, outSet, flips = {}, typed = {}, withEdits = false, consoleIds = null) {
+/** { id: { min, basis, median, tier, flag } } for the men the engine has inputs for, or null when the team has none. `withEdits`: his marks and typed minutes go in. opts: tierScenario's (typed). */
+export function oursFor(team, outSet, flips = {}, typed = {}, withEdits = false, consoleIds = null, opts = {}) {
   // consoleIds: console-tier.js tierScenario's
   if (!oursUse(team).ok) return null;
-  const res = tierScenario(team, outSet, flips, typed, withEdits, consoleIds),
+  const res = tierScenario(team, outSet, flips, typed, withEdits, consoleIds, opts),
     out = {};
   for (const p of team.men) if (res.minutes[p.id]) out[p.id] = res.minutes[p.id];
   Object.defineProperty(out, "totalNote", { value: res.notes.length ? res.notes.join("\n") : null, enumerable: false }); // the engine's notes for the team: the five, the pot, the trims; not a man

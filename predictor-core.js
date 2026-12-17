@@ -11,11 +11,12 @@
 import { GAME_MAX, capOf } from "./minutes-cap.js"; // a man's cap, one copy with the board's fit (R23)
 import { ALLOC_PRIOR, benchBase, allocWords, satBehind, fitTo, contextShift, seenSplit, seenWords, gapShare, coveredBy } from "./predictor-alloc.js";
 import { ROLE_LEARN, roleGroups, applyRoles, roleWords as roleWordsOf } from "./predictor-role.js"; // the role input (Adam's yes to Q20, 11:54 AM 12-02)
-import { closePull, fullStrength, personalCap } from "./close-minutes.js"; // close-game minutes (Adam 2:11-2:30 PM 12-10): the personal ceiling is on since his yes of 4:16 PM 12-10, the pull off
+import { closePull, fullStrength, regularsOut, personalCap } from "./close-minutes.js"; // close-game minutes (Adam 2:11-2:30 PM 12-10): the personal ceiling is on since his yes of 4:16 PM 12-10, the pull off
 import { starterFigure, starterWords, holdFive, keptTop } from "./starter-figure.js"; // the starter figure (question M-15, Adam 7:50 PM 12-10): its "context" part is on since his yes of 8:47 PM 12-10
 import { rampRows, rampWords } from "./return-ramp.js"; // the return ramp (Adam 10:00 PM 12-10), on since his yes of 9:35 AM 12-11
 import { projectUnder } from "./absence-rules.js"; // what an absence does to the teammates (ZERO_OUT)
 import { newStarterFigures, normalWords, benchCeiled } from "./normal-minutes.js"; // a new starter's minutes and a bench man's ceiling, two rules, both off
+import { idleMen, IDLE_OUTS } from "./idle-bench.js"; // the men who do not really get in, off
 import {
   FEW_K,
   fewGames,
@@ -105,6 +106,7 @@ export function baseMinutes(profile, id, role) {
 // at his share of his figure and what he gives up goes to his teammates in proportion, nobody pushed past his cap (menCaps) unless already there (R23); the ramp never raises him (return-ramp.js rampRows).
 // absence: absence-rules.js absenceOf's { zero } when its setting is on; null: no such rule, as before.
 // normal: normal-minutes.js normalOf's { starter, bench, men } when either of its settings is on; null: neither rule, as before.
+// idle: idle-bench.js idleOf's Map id -> { n, idle } when its setting is on; null: no such rule, as before.
 export function projectTeam(profile0, { absence = null, ...opts } = {}) {
   const run = (o) => projectCeiled(profile0, o);
   return absence ? projectUnder(opts, run) : run(opts);
@@ -182,6 +184,8 @@ function projectOnce(
     order = null,
     listed = null,
     normal = null,
+    ramp = null,
+    idle = null,
   } = {},
 ) {
   // listed: Set of the ids on tonight's injury report, whatever their status (predictor-inputs.js onReportTonight): the sit rule leaves them alone (predictor-alloc.js satBehind); null: nobody
@@ -275,6 +279,10 @@ function projectOnce(
     playedLast: new Set(profile.last?.played ?? []),
     order,
     free: new Set(few.keys()), // R25 men keep their path past the rotation gate (predictor-alloc.js passesGate; R40, 12-14)
+    // the men who do not really get in, only with the setting on: held out while the rotation is filled without them (predictor-alloc.js restedMen)
+    ...(idle && regularsOut(profile, spotIn.outs) <= IDLE_OUTS
+      ? { idle: idleMen(idle, profile, { listed, marked: forceRole, order }, (id) => five.has(id) || few.has(id) || Boolean(ramp?.men?.has(id))) }
+      : {}),
   };
   const takes = takersOf({ healthy, base, profile, alloc, five, ctx, oor: chart?.oor ?? null }); // R22: only the rotation takes an Out man's minutes
   const split = outShares(profile, {
@@ -434,6 +442,7 @@ function projectOnce(
       ? { starter: { full: fullNight, movedIds: [...figs.keys()], held: held ? Math.round(held.moved * 10) / 10 : 0 } }
       : {}), // the starter figure, only when on (starter-figure.js; M-15)
     ...(normal ? { normal: { fresh: [...fresh].map(([id, f]) => [id, f.v]), deep: [...a.deep].map((id) => [id, fit.get(id) ?? 0]) } } : {}), // normal-minutes.js: the new starters and the deep bench, whom its ceiling hands nothing
+    ...(a.rested?.size ? { restedIds: [...a.rested.keys()] } : {}), // idle-bench.js: the men held out, only when there is one
     ...(alloc ? { rotation: a.size, deepBench: a.deep.size, deepPot: Math.round(a.pot * 10) / 10 } : {}),
   };
   return rows;
@@ -563,6 +572,7 @@ export function predictTeamMinutes(
     listed = null,
     absence = null,
     normal = null,
+    idle = null,
   },
 ) {
   const idOf = new Map(men.map((m) => [m.key, m.id])),
@@ -602,6 +612,7 @@ export function predictTeamMinutes(
     ...(listed ? { listed } : {}), // the men on tonight's injury report, by box-score id
     ...(absence ? { absence } : {}), // the absence rule (absence-rules.js absenceOf), only when on
     ...(normal ? { normal } : {}), // a new starter's minutes and the bench ceiling by box-score id (normal-minutes.js normalOf), only when one is on
+    ...(idle ? { idle } : {}), // each man's sits and token nights here by box-score id (idle-bench.js idleOf), only when on
   });
   const byId = new Map(rows.map((r) => [r.bbr_id, r]));
   return {
@@ -661,6 +672,7 @@ export function predictTeamMinutes(
             ),
           }
         : {}),
+      ...(rows.notes.restedIds ? { rested: rows.notes.restedIds.map((id) => keyOf.get(id)) } : {}), // the men held out (idle-bench.js), only when there is one
       // the absence rule, only when it found one: the Out men who would play nothing if they were in (their keys)
       ...(rows.notes.zeroOutIds ? { zeroOuts: rows.notes.zeroOutIds.map((id) => keyOf.get(id)) } : {}),
     },

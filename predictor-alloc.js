@@ -16,6 +16,7 @@
 // Each man's why line says which part set his minutes (G62). Pure, no file or environment reads (the page loads this file); tests/minutes_alloc.test.mjs.
 
 import { gateWords } from "./rotation-gate.js"; // the rotation gate's words (R40)
+import { idleWords } from "./idle-bench.js"; // the words for a man held out, only with its setting on
 
 const TEAM = 240;
 
@@ -198,7 +199,8 @@ export function fitTo(items, capOf, total = TEAM, firm = null) {
 export function allocate(items, profile, cfg, five, capOf, ctx = null, firm = null) {
   if (!Array.isArray(profile.curve))
     return { fit: fitTo(items, capOf, TEAM, firm), deep: new Set(), size: items.length, pot: 0, rose: new Map() };
-  const { rot, rose, pulled, filled } = rotationOf(items, five, rotationSize(items, profile, cfg, five), ctx, profile),
+  const rested = restedMen(items, profile, five, ctx),
+    { rot, rose, pulled, filled } = rotationOf(withoutRested(items, rested), five, rotationSize(items, profile, cfg, five), ctx, profile),
     inRot = new Set(rot.map((x) => x.id));
   // the men the rotation gate failed (R40), for their why lines (G62): their gate call, the deep and the pulled alike
   const gated = new Map(
@@ -213,11 +215,25 @@ export function allocate(items, profile, cfg, five, capOf, ctx = null, firm = nu
     want = deep.reduce((s, x) => s + x.min, 0);
   const pot = cfg.pot * profile.curve.slice(rot.length, rot.length + deep.length).reduce((s, x) => s + (x || 0), 0);
   const scale = want > pot && want > 0 ? pot / want : 1;
-  const fit = new Map(deep.map((x) => [x.id, Math.min(capOf(x), x.min * scale)]));
+  // a rested man's part of the pot is nobody else's on the deep bench: it stays in what is left for the rotation
+  const fit = new Map(deep.map((x) => [x.id, rested.has(x.id) ? 0 : Math.min(capOf(x), x.min * scale)]));
   const left = TEAM - [...fit.values()].reduce((s, x) => s + x, 0);
   for (const [id, v] of fitTo(rot, capOf, left, firm)) fit.set(id, v);
-  return { fit, deep: new Set(deep.map((x) => x.id)), size: rot.length, pot: Math.min(pot, want), rose, pulled, filled, gated, sat: ctx?.sat };
+  return { fit, deep: new Set(deep.map((x) => x.id)), size: rot.length, pot: Math.min(pot, want), rose, pulled, filled, gated, sat: ctx?.sat, ...(rested.size ? { rested } : {}) };
 }
+
+/**
+ * The men held out tonight (idle-bench.js, only with its setting on: ctx.idle, Map id -> { n, idle }): all of them while as many other healthy men of the rotation (passesGate, and not sat last game) as this
+ * coach usually plays 10 or more minutes (profile.depth) are there; with fewer, nobody, and the next man plays as before. Returns a Map, empty with the setting off. Pure.
+ */
+function restedMen(items, profile, five, ctx) {
+  const held = new Map(items.filter((x) => ctx?.idle?.has(x.id) && !ctx.his?.has(x.id)).map((x) => [x.id, ctx.idle.get(x.id)]));
+  if (!held.size) return held;
+  const there = (x) => !held.has(x.id) && !ctx.his?.has(x.id) && ownOf(x) > 0 && (five.has(x.id) || (!ctx.sat?.has(x.id) && passesGate(profile, x.id, five, ctx.free ?? null)));
+  return items.filter(there).length >= Math.round(profile.depth) ? held : new Map();
+}
+
+const withoutRested = (items, rested) => (rested.size ? items.filter((x) => !rested.has(x.id)) : items);
 
 const rotationSize = (items, profile, cfg, five) =>
   Math.max(items.filter((x) => five.has(x.id)).length, Math.min(items.length, Math.round(profile.depth + cfg.rot)));
@@ -228,7 +244,8 @@ const rotationSize = (items, profile, cfg, five) =>
  */
 export function rotationIds(items, profile, cfg, five, ctx = null) {
   if (!Array.isArray(profile.curve)) return null;
-  return new Set(rotationOf(items, five, rotationSize(items, profile, cfg, five), ctx, profile).rot.map((x) => x.id));
+  const size = rotationSize(items, profile, cfg, five);
+  return new Set(rotationOf(withoutRested(items, restedMen(items, profile, five, ctx)), five, size, ctx, profile).rot.map((x) => x.id));
 }
 
 const byMin = (xs) => [...xs].sort((a, b) => b.min - a.min || (a.id < b.id ? -1 : 1));
@@ -418,6 +435,7 @@ function fillRotation(rot, items, size, order, ok, profile, sat) {
 
 /** A deep man's why-line words (G62), or a deep man risen into the rotation for an Out man at his position; "" for a usual rotation man. */
 export function allocWords(id, a) {
+  if (a.rested?.has(id)) return idleWords(a.rested.get(id));
   const g = a.gated?.get(id),
     gate = `${a.sat?.has(id) ? "sat the last game healthy, behind the men who played, " : ""}${g ? `${gateWords(g)}, ` : ""}`;
   if (a.pulled?.has(id))
