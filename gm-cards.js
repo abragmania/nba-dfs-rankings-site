@@ -56,7 +56,7 @@ const gainLine = (m, x) => {
 export function pickerHtml(games, marks, x) {
   const btn = (code) =>
     `<button type="button" class="gm-pk${marks[code] ? ` mk-${marks[code]}` : ""}" data-gm-team="${esc(code)}" style="--c:${esc(x.colourOf(code).t1)}" aria-pressed="false" ` +
-    `title="${esc(TEAM_NAMES[code] ?? code)}${marks[code] === "out" ? ": a man is out new tonight" : marks[code] === "back" ? ": a man is back tonight" : ""}">${logo(code)}${marks[code] ? `<i class="mk"></i>` : ""}</button>`;
+    `title="${esc(TEAM_NAMES[code] ?? code)}${marks[code] === "out" ? ": a man is out new tonight" : marks[code] === "back" ? ": a man is back tonight" : ""}">${logo(code)}<b>${esc(code)}</b>${marks[code] ? `<i class="mk"></i>` : ""}</button>`;
   return games.map((g) => `<div class="gm-pg">${g.teams.map(btn).join("")}</div>`).join("");
 }
 
@@ -168,7 +168,7 @@ export function sceneHtml(t, opp, x) {
       (ownRow ? gains.map((g, i) => `<div class="gm-gc" style="--i:${i}">${g}</div>`).join("") : "") +
       lines.map((l, i) => `<div class="gm-bc" style="--i:${i}">${ownRow ? "" : gains[i]}${l.join("")}</div>`).join("");
   return (
-    `<section class="gm-sc" style="--c:${esc(x.colourOf(t.code).t1)};--rows:${rows};--cols:${widthsOf(t, x)}"><span class="gm-wm" aria-hidden="true">${logo(t.code)}</span><header>` +
+    `<section class="gm-sc" style="--c:${esc(x.colourOf(t.code).t1)};--rows:${rows};--cols:${widthsOf(t, x)}"><span class="gm-abc" aria-hidden="true">${esc(t.code)}</span><span class="gm-wm" aria-hidden="true">${logo(t.code)}</span><header>` +
     `<button type="button" class="gm-tl" ${toConsole} tabindex="-1" aria-hidden="true">${logo(t.code)}</button>` +
     `<div class="gm-say"><button type="button" class="gm-tm" ${toConsole}><h2>${esc(nickname(t.code))}</h2>${t.b2b ? restDot({ team: t.code, rest_b2b2nd: true }) : ""}</button>` +
     `${first ? `<b>${esc(first)}</b>` : ""}${second ? `<span>${esc(second)}</span>` : ""}</div>` +

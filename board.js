@@ -176,6 +176,7 @@ export const cash = createCashView({
   toast,
   colourOf,
   inj: (id) => boardMarks.of(id)?.inj ?? null,
+  chip: (id) => boardMarks.of(id)?.chip ?? null,
   settled: (id) => boardMarks.settled(id),
   news: () => boardMarks.newsState(),
   slate: () => S.name,

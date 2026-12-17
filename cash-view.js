@@ -61,6 +61,7 @@ export function createCashView({
   toast,
   colourOf,
   inj,
+  chip = () => null,
   settled = () => false,
   news = () => null,
   slate,
@@ -236,6 +237,7 @@ export function createCashView({
       colourOf,
       inj,
       n: res.near && !res.near.error ? res.near.n : null,
+      chip,
       head: (p) => {
         const src = head(p);
         return src && !noImage.has(src) ? src : null;

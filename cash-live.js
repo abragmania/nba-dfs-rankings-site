@@ -1,6 +1,6 @@
 // The live lineup beside the Cash ranks (Adam 1:47 PM 12-16), in the optimizer's place on that screen alone: the best legal Cash lineup with what he has pressed, what changed against the untouched one,
 // and the one button that keeps it. Pure strings, drawn by cash-view.js; the seating is the app's own (slots.js arrangeForLateSwap, the order a Build's lineups take).
-import { esc, money, ICON, injBadge } from "./board-util.js";
+import { esc, money, ICON, injBadge, logo } from "./board-util.js";
 import { isNum } from "./figures.js";
 import { oddsPct } from "./q-odds.js";
 import { SLOTS, SALARY_CAP, arrangeForLateSwap, checkLineup, slotMask } from "./slots.js";
@@ -64,7 +64,7 @@ const questionHtml = (q) => (q ? injBadge("Questionable", q.src === "news" ? "Mo
 
 /** One man of the lineup. Pure. */
 const manHtml = (p, slot, x) =>
-  `<div class="lv-row${x.locked.has(String(p.dk_id)) ? " lv-held" : x.fresh.has(String(p.dk_id)) ? " lv-new" : ""}" style="--c:${x.colourOf(p.team).t1}"><b class="lv-sl">${slot}</b>${cutHtml(p, x.head(p))}<div><button class="ck-name" data-dk-id="${esc(p.dk_id)}" data-fit="${esc(p.name)}" title="${esc(p.name)}">${esc(p.name)}</button><small>${esc(p.team)} · ${Number.isInteger(p.salary) ? money(p.salary) : "—"}</small></div>` +
+  `<div class="lv-row${x.locked.has(String(p.dk_id)) ? " lv-held" : x.fresh.has(String(p.dk_id)) ? " lv-new" : ""}" style="--c:${x.colourOf(p.team).t1}"><b class="lv-sl">${slot}</b>${cutHtml(p, x.head(p))}<div><button class="ck-name" data-dk-id="${esc(p.dk_id)}" data-fit="${esc(p.name)}" title="${esc(p.name)}">${esc(p.name)}</button><small>${logo(p.team)}${esc(p.team)} · ${Number.isInteger(p.salary) ? money(p.salary) : "—"}</small></div>` +
   `<span class="lv-marks">${questionHtml(x.questionOf(p))}${x.locked.has(String(p.dk_id)) ? `<em>LOCKED</em>` : x.fresh.has(String(p.dk_id)) ? `<em>NEW</em>` : ""}</span><strong>${f1(p.projection)}</strong></div>`;
 
 const count = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
