@@ -263,6 +263,8 @@ body.phone #lineups{width:100%;box-sizing:border-box} /* the .opt width the desk
 body.phone :is(#lineups,#console,#log) :is(button,input):not(.pn,.nm,.ca-tm){min-height:2.75rem}
 /* A lineup card's names are whole on a touch screen (walk-through 12-04, item 4): 13 px, wrapped inside the row, never cut to an initial ("D. Mitchell" was Davion or Donovan); lineups-panel.js fitNames leaves them be; the game stamp drops under the name when the row is short */
 body.phone #lineups .crow.lead .pn{font-size:0.8125rem;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.15;overflow-wrap:anywhere}
+/* the phone's card has no room for a whole name beside the game: the initial and the last name, on one line */
+body.phone #lineups .crow.lead .pn[data-short]{font-size:0}body.phone #lineups .crow.lead .pn[data-short]::before{content:attr(data-short);font-size:0.8125rem}
 body.phone #lineups .crow.lead .sn1{flex-wrap:wrap;row-gap:0}
 body.phone #lineups .crow .corr{display:none} /* the CORR game-stack chip (card-row.js, lineups.css .corr) is dropped on the phone and iPad: it took the name's room (Adam 1:51 PM 12-04, item 11) */
 body.phone #lineups .crow.lead{min-height:2.25rem}
