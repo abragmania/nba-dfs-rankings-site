@@ -329,6 +329,54 @@
    "how": "pull: traded",
    "evidence": "2026-12-16-main: DraftKings Terance Mann (NOP) joined Basketball-Reference's Terance Mann (BKN, mannte01) by the resolver's traded step",
    "at": "2026-12-17"
+  },
+  {
+   "bbr_id": "hachiru01",
+   "names": [
+    "Rui Hachimura"
+   ],
+   "teams": [
+    "DEN"
+   ],
+   "box_teams": [
+    "DEN"
+   ],
+   "learned": true,
+   "how": "pull: traded",
+   "evidence": "2026-12-17-main: DraftKings Rui Hachimura (DEN) joined Basketball-Reference's Rui Hachimura (LAC, hachiru01) by the resolver's traded step",
+   "at": "2026-12-17"
+  },
+  {
+   "bbr_id": "jonesde02",
+   "names": [
+    "Derrick Jones Jr."
+   ],
+   "teams": [
+    "DEN"
+   ],
+   "box_teams": [
+    "DEN"
+   ],
+   "learned": true,
+   "how": "pull: traded",
+   "evidence": "2026-12-17-main: DraftKings Derrick Jones Jr. (DEN) joined Basketball-Reference's Derrick Jones Jr. (LAC, jonesde02) by the resolver's traded step",
+   "at": "2026-12-17"
+  },
+  {
+   "bbr_id": "dunnkr01",
+   "names": [
+    "Kris Dunn"
+   ],
+   "teams": [
+    "DEN"
+   ],
+   "box_teams": [
+    "DEN"
+   ],
+   "learned": true,
+   "how": "pull: traded",
+   "evidence": "2026-12-17-main: DraftKings Kris Dunn (DEN) joined Basketball-Reference's Kris Dunn (LAC, dunnkr01) by the resolver's traded step",
+   "at": "2026-12-17"
   }
  ],
  "open": [],
