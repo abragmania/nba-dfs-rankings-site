@@ -184,7 +184,7 @@ export function lateSwapStartMen(P, c, idx = null) {
   return fromBuilt(res?.idx ?? 0) ?? work;
 }
 
-/** The last build's notes, for the panel's foot and the Lineups tab's. The build's own line (build-stamps.js stateHtml: old, or what has changed
+/** The last build's notes, for the Lineups tab (the panel: troubleHtml). The build's own line (build-stamps.js stateHtml: old, or what has changed
  *  since) is drawn inside the panel's .act (render), read from the kept build, so it is there after a reload too; the Lineups tab says it over
  *  the cards. While the lineups are old that line carries the reason, and the failed build's note and error are not said again. */
 function notesHtml(P) {
@@ -202,6 +202,15 @@ function notesHtml(P) {
     if (P.showSkipped) out.push(skippedList(res.skipped));
   }
   return out.join("");
+}
+
+/** What the panel itself says of the last build, inside its sticky Build block so it never scrolls away: only a build that failed or came up short (Adam 4:23 PM 12-17: no notes under Build; who was skipped and the
+ *  rest are on the Lineups tab, notesHtml). */
+function troubleHtml(P) {
+  const res = P.results[P.mode];
+  if (!res || (P.builds ?? []).find((x) => x.mode === P.mode)?.failed) return "";
+  const line = (words) => `<div class="actnote inact err">${esc(words)}</div>`;
+  return `${res.error ? line(res.error) : ""}${res.note && (res.partial || res.kept || !res.lineups.length) ? line(res.note) : ""}`;
 }
 
 // ---------- controller: module-level steps on X = { P (panel state), el, api, toast, tryStore, dash, ctx } ----------
@@ -252,9 +261,9 @@ export function render(X) {
   const buildLine = v || !done ? "" : stateHtml(done, P, c, "actnote bstate"); // inside the sticky .act, so it never slides behind the Build block
   const html = `<div class="oh"><h3>${hide}Optimizer</h3><div class="seg">${MODES.map((m) => `<button data-op="mode" data-m="${m}" class="${m === P.mode ? "on" : ""}"${P.running ? ' disabled title="A build is running; switch after it finishes."' : ""}>${m}</button>`).join("")}</div></div>
 ${settings}<div class="lu${v ? "" : " wk"}">${lineup}</div>
-<div class="act">${buildButtonsHtml(P, ICON.bolt, v ? "Late optimize" : "Build")}${v || !built ? "" : `<button class="ol opentab" data-op="opentab">${built} lineup${built === 1 ? "" : "s"} built: open Lineups</button>`}${buildLine}${v && P.ls.plain ? "" : limitCountHtml(sentLimits(P.limits, c.byId))}
+<div class="act">${buildButtonsHtml(P, ICON.bolt, v ? "Late optimize" : "Build")}${v || !built ? "" : `<button class="ol opentab" data-op="opentab">${built} lineup${built === 1 ? "" : "s"} built: open Lineups</button>`}${buildLine}${v ? "" : troubleHtml(P)}${v && P.ls.plain ? "" : limitCountHtml(sentLimits(P.limits, c.byId))}
 <div class="two"><button class="ol" data-op="save"${canSave ? "" : " disabled"}>Save working lineup</button>${v ? csvButtonsHtml(lsRes) : ""}</div></div>
-${v ? lsNotesHtml(P, c, v, dash) : notesHtml(P, c)}`;
+${v ? lsNotesHtml(P, c, v, dash) : ""}`;
   if (X.shown !== html || el.innerHTML === "") {
     X.shown = html;
     P.drawing = true; // a box the redraw lifts away is not being left (savedNameBlur)

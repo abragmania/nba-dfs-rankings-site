@@ -3,6 +3,7 @@
 // the on-screen lines after Save and after the DK file). Pure strings; the panel's state is passed in, nothing is read here.
 import { esc, isoToEastern } from "./board-util.js";
 import { nameLinks, skippedList, skippedWords } from "./card-row.js";
+import { OUT_WHY } from "./figures.js";
 import { sectionHtml, resultsHtml, runHtml } from "./late-optimize-view.js";
 import { rowsIn, stateHtml } from "./build-stamps.js";
 
@@ -66,7 +67,8 @@ export function lsNotesHtml(P, c, v, dash) {
     out.push(`<div class="actnote">Late swap NO ignored: ${esc(res.noLate.ignored.join("; "))}</div>`);
   if (res?.note && !res.failed)
     out.push(`<div class="actnote wrap${res.partial?.reason === "failed" ? " err" : ""}">${esc(res.note)}</div>`);
-  if (res?.skipped?.length) {
+  // men who are simply Out are no news (Adam 4:23 PM 12-17)
+  if (res?.skipped?.some((s) => s?.why !== OUT_WHY)) {
     out.push(
       `<div class="actnote"><button class="sk" data-op="skipped">${esc(skippedWords(res.skipped))} ${P.showSkipped ? "▾" : "▸"}</button></div>`,
     );
