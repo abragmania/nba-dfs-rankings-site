@@ -13,6 +13,7 @@ import { gapNotes, BOARD_MEMBERS } from "./predictor-foot.js";
 import { closeOf, personalCap } from "./close-minutes.js"; // close-game minutes (Adam 2:11-2:30 PM 12-10): the input rides on the predictor's (pred.close) only when its setting is on
 import { rampOf } from "./return-ramp.js"; // the return ramp (Adam 10:00 PM 12-10): the input rides on the predictor's (pred.ramp) only when its setting is on
 import { starterOf } from "./starter-figure.js"; // the starter figure (question M-15, Adam 7:50 PM 12-10): the input rides on the predictor's (pred.starter) only when its setting is on
+import { absenceOf } from "./absence-rules.js"; // what an absence does to the teammates: the input rides on the predictor's (pred.absence) only when one of its two settings is on
 import { outPartWords, planNotes } from "./minutes-plan-notes.js";
 export { outPartWords, outKeys } from "./minutes-plan-notes.js";
 
@@ -138,6 +139,7 @@ export function runPredictor(pred, { playing, five, places, outKeyOf, seats = nu
     close: closeRead,
     starter: starterRead,
     ramp: rampRead,
+    absence: absenceOf(pred.absence ?? null), // null with both settings off (no pred.absence), as before
     // the five's spots (predictor-few.js spotsOf; Adam 10:19 AM 12-15): the Console's own seats; with no chart, every position each man plays and the men Adam placed himself
     place: seats ? { seats: new Map(pred.men.filter((m) => seats.has(m.key)).map((m) => [m.id, seats.get(m.key)])) } : placeOf(pred.place),
     listed: new Set(pred.listed_tonight ?? []), // on tonight's injury report; an input made before 12-15 carries none
@@ -185,6 +187,8 @@ export function runPredictor(pred, { playing, five, places, outKeyOf, seats = nu
     close,
     starter,
     ramp,
+    floors: res.notes.floors ?? null,
+    zeroOuts: res.notes.zeroOuts ?? [],
     starterMeans: res.notes.starterMeans,
   }; // empty: no box-score game of this team's yet
 }

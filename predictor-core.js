@@ -14,6 +14,7 @@ import { ROLE_LEARN, roleGroups, applyRoles, roleWords as roleWordsOf } from "./
 import { closePull, fullStrength, personalCap } from "./close-minutes.js"; // close-game minutes (Adam 2:11-2:30 PM 12-10): the personal ceiling is on since his yes of 4:16 PM 12-10, the pull off
 import { starterFigure, starterWords, holdFive, keptTop } from "./starter-figure.js"; // the starter figure (question M-15, Adam 7:50 PM 12-10): its "context" part is on since his yes of 8:47 PM 12-10
 import { rampRows, rampWords } from "./return-ramp.js"; // the return ramp (Adam 10:00 PM 12-10), on since his yes of 9:35 AM 12-11
+import { projectUnder } from "./absence-rules.js"; // what an absence does to the teammates, two rules, both off
 import {
   FEW_K,
   fewGames,
@@ -101,7 +102,15 @@ export function baseMinutes(profile, id, role) {
 // figure with it on is benchBase's, over the games he played: R40). roleLearn: the role input's setting, ROLE_LEARN when the profile carries the league's table (roleBias), else null.
 // ramp: return-ramp.js rampOf's { floor, men: Map id -> { missed, k, share } } when its setting is on (Adam 10:00 PM 12-10); null: no ramp, as before. After the projection, a man in it is held
 // at his share of his figure and what he gives up goes to his teammates in proportion, nobody pushed past his cap (menCaps) unless already there (R23); the ramp never raises him (return-ramp.js rampRows).
-export function projectTeam(profile0, opts = {}) {
+// absence: absence-rules.js absenceOf's { floor, zero } when either of its settings is on; null: no such rule, as before.
+export function projectTeam(profile0, { absence = null, ...opts } = {}) {
+  if (!absence) return projectRamped(profile0, opts);
+  const capsOf = (rows, five) => menCaps(five, new Map(rows.notes.starterMeans), opts.close ?? null);
+  return projectUnder(absence, profile0, opts, (o) => projectRamped(profile0, o), capsOf);
+}
+
+/** The projection with the return ramp on it. */
+function projectRamped(profile0, opts) {
   const rows = projectOnce(profile0, opts);
   const r = opts.ramp?.men?.size
     ? rampRows(rows, opts.ramp, menCaps(new Set(opts.starters ?? []), new Map(rows.notes.starterMeans), opts.close ?? null))
@@ -529,6 +538,7 @@ export function predictTeamMinutes(
     place = null,
     order = null,
     listed = null,
+    absence = null,
   },
 ) {
   const idOf = new Map(men.map((m) => [m.key, m.id])),
@@ -566,6 +576,7 @@ export function predictTeamMinutes(
     ...(place ? { place } : {}),
     ...(order ? { order } : {}), // the depth chart's order and his drags, by box-score id
     ...(listed ? { listed } : {}), // the men on tonight's injury report, by box-score id
+    ...(absence ? { absence } : {}), // the two absence rules (absence-rules.js absenceOf), only when one is on
   });
   const byId = new Map(rows.map((r) => [r.bbr_id, r]));
   return {
@@ -617,6 +628,9 @@ export function predictTeamMinutes(
       ...(rows.notes.ramp
         ? { ramp: new Map(rows.notes.ramp.filter(([id]) => keyOf.has(id)).map(([id, h]) => [keyOf.get(id), h])) }
         : {}),
+      // the absence rules, only when one moved something: the men raised in the five (by key, { from, to, starts }) and the Out men who would play nothing if they were in (their keys)
+      ...(rows.notes.floors ? { floors: new Map(rows.notes.floors.map(([id, f]) => [keyOf.get(id), f])) } : {}),
+      ...(rows.notes.zeroOutIds ? { zeroOuts: rows.notes.zeroOutIds.map((id) => keyOf.get(id)) } : {}),
     },
   }; // the return ramp: by key, each man's { missed, k, share, from, to }
 }

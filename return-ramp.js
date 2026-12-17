@@ -34,9 +34,9 @@ export const RETURN_RAMP_OWN = "on"; // "off" | "on"; in games 2 to OWN_K_MAX ba
 // agreed, 4.718 to 4.411. A lower weight for a man who starts tonight and started none of his games back did not clearly win (39 such men, 4.245 off, 4.659 at 0.4, standard error 0.59).
 export const OWN_W = 0.4;
 export const OWN_K_MAX = 3; // from game 4 back the ramp alone: his own games back made the miss no smaller there (2025-26, 1,451 man-games)
-// A did-not-play the day's injury report had as hurt counts as an injury's miss, not the coach's sit (teamSchedule hurtSits). Off until Adam's yes, as it
+// A did-not-play the day's injury report had as hurt counts as an injury's miss, not the coach's sit (teamSchedule hurtSits). It
 // moves men's minutes: 0.16 at most on the ten slates to 12-16, where it put two men on a ramp at 99% and 100% of their usual (Mara, OKC; Flemings, ATL).
-export const RETURN_RAMP_HURT = "off"; // "off" | "on"
+export const RETURN_RAMP_HURT = "on"; // "off" | "on"; on: Adam's yes 9:11 AM 12-17
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 
 /** His share of his usual in return game k after `missed` games out, or 1 (no ramp: under the table's first row, past K_MAX, or bad input). `scale` stretches every row's starting gap (a replay's

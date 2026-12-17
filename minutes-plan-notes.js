@@ -106,6 +106,12 @@ export function planNotes(P, F, starts, nameOf) {
     );
   if (F.short >= 0.05) notes.push(`This team is short of 240 by ${r1(F.short)}: nobody can take more under the caps`);
   if (P.close) notes.push(closeNote(P.close, starts, nameOf));
+  if (P.floors?.size)
+    notes.push(
+      `Starting for an absent teammate, so no fewer minutes than off the bench with him in: ${[...P.floors].map(([k, f]) => `${nameOf(k)} (${r1(f.from)} to ${r1(f.to)})`).join(", ")}`,
+    );
+  if (P.zeroOuts?.length)
+    notes.push(`Out, but would play no minutes if in, so nobody's minutes move for ${P.zeroOuts.length === 1 ? "him" : "them"}: ${P.zeroOuts.map(nameOf).join(", ")}`);
   if (P.ramp?.size)
     notes.push(
       `Return ramp (Adam 10:00 PM 12-10): ${[...P.ramp].map(([k, h]) => `${nameOf(k)} back from ${h.missed} games out, game ${h.k}, ${Math.round(h.share * 100)}% of his usual (${r1(h.from)} to ${r1(h.to)})`).join("; ")}; the minutes he gives up go to his teammates in the fit to 240`,
