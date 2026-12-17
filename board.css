@@ -116,6 +116,7 @@ td.pl{text-align:left;padding-left:0.375rem;padding-right:0.75rem}
 .l2{font-size:0.6875rem;line-height:0.8125rem;color:var(--dim);margin-top:0}
 /* The Player column is as wide as the longest name with its chips: a long matchup or "moved since the pull" line wraps inside that width instead of stretching the column (it pushed Salary far from the names). */
 #tbody td.pl .l2{white-space:nowrap}
+#tbody td.pl .l1{flex-wrap:wrap;row-gap:0.125rem} /* a chip that lands after the column was sized (START / BENCH from the news) goes under the name, never past the column */
 /* Figure columns: one even gap everywhere (the same padding both sides, no minimum width); the season figures add room for the LY/1g/2g marker (below). 0.375rem (was 0.5rem) since the
    AB-Own% column (Adam 9:58 AM 12-02): the table keeps its room beside the optimizer's 28.75rem at 1920 and 2560; the sort arrow still hangs inside the two paddings (0.75rem). */
 td.num,th.num{padding-left:0.3125rem;padding-right:0.3125rem} /* 0.3125rem (12-05): with every Season figure filled the table was 29px past its box at 1920 and cut Max % */
