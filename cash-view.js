@@ -397,6 +397,7 @@ export function createCashView({
         nameOf,
         men: st.good?.men ?? null,
         total: st.good?.lineup.total ?? null,
+        near: st.good?.near ?? null,
         change: got.change,
         busy: got.busy,
         old: got.old,

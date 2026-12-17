@@ -82,8 +82,14 @@ export function savedLine(saved) {
 /** How current the lineup is, and Re-run beside it. Its words are written straight onto the page every second (cash-view.js showTime), so they are no part of this markup and a second passing redraws nothing. */
 const TIME_LINE = `<div class="lv-time"><div><span data-cktime="now"></span><small data-cktime="news"></small></div><button class="lv-over" data-ckrerun title="Check for new numbers now and work out the shares and this lineup again. It does not start a pull">Re-run</button></div>`;
 
+/** How many lineups the shares on the cards are counted on, with the night's band: "80 lineups within 1% of the best". near: the near-optimal answer ({ lineups, pct, capped }), or null. Pure. */
+export const nearLine = (near) =>
+  near?.lineups > 0
+    ? `<div class="lv-near" title="Every different lineup that projects within ${Number((near.pct * 100).toFixed(1))}% of the best one. The percentages on the cards are shares of these. A lock changes the lineup above, not this count"><b>${near.lineups.toLocaleString("en-US")}${near.capped ? "+" : ""}</b> ${near.lineups === 1 ? "lineup" : "lineups"} within ${Number((near.pct * 100).toFixed(1))}% of the best</div>`
+    : "";
+
 /**
- * The panel. s: { list (what he has pressed), nameOf(id), men (seatedLineup's eight, the last good ones when they are not the answer to this set, or null), total, change (cash-temp.js lineupChange),
+ * The panel. s: { near (nearLine's),  list (what he has pressed), nameOf(id), men (seatedLineup's eight, the last good ones when they are not the answer to this set, or null), total, change (cash-temp.js lineupChange),
  * busy (the answer is on its way), old (the men are not the answer to what he has pressed on the board as it stands: greyed, with nobody marked and not for use), why (one plain sentence: no lineup for
  * this set, or null), words ([sentences]: men a board change took out of his changes, a team that could not be re-worked, the app out of reach), said (what Use as my working lineup did, or null), saved,
  * savedWhy (his saved picks could not be read, or null), questionOf(p) (his Questionable tag, or null), head, colourOf }. Pure.
@@ -103,6 +109,7 @@ export function liveHtml(s) {
   const body = s.men
     ? `<div class="lv-men">${s.men.map((p, i) => manHtml(p, SLOTS[i], x)).join("")}</div>` +
       `<div class="lv-tot"><div><b>${f1(s.total)}</b>projected${d ? `<i class="${d > 0 ? "up" : "down"}" title="Against the lineup with nothing changed">${d > 0 ? "+" : "−"}${Math.abs(d).toFixed(1)}</i>` : ""}</div><div><b>${money(left)}</b>left</div></div>` +
+      nearLine(s.near) +
       (s.change.gone.length ? `<div class="lv-gone"><span>Dropped:</span> ${s.change.gone.map((id) => esc(s.nameOf(id))).join(", ")}</div>` : "")
     : `<div class="lv-none">${s.why ? "" : "Working out the best lineup…"}</div>`;
   return (
