@@ -52,7 +52,7 @@ export function shortNames(players) {
 /**
  * deps: { S (board.js state: slate, players, tab and the filters), api, toast, colourOf, inj(id) (his injury ruling as the Player list shows it: board-marks.js), settled(id) (a confirmed start has
  * ended his Questionable tag: board-marks.js), news() (its news state), slate(), pull(), known(id) (a man an earlier pull held), saved() (his saved Cash picks on the board), useLineup(ids) (the
- * eight into the Cash working lineup: panel-create.js; returns { say }, the sentence the panel shows), check() (one look for new numbers: board-sync.js checkAll), onClose() (the Player list is back) }. S.checked: the last look (board.js).
+ * eight into the Cash working lineup: panel-create.js; returns { say }, the sentence the panel shows), check() (one look for new numbers: board-sync.js checkAll), onOpen() (this screen comes up: the Player list's filters are set aside), onClose() (the Player list is back) }. S.checked: the last look (board.js).
  * Returns { draw(), showTime() (a look for new numbers has ended), on(), close(), changes() }.
  */
 export function createCashView({
@@ -70,6 +70,7 @@ export function createCashView({
   saved = () => ({ locked: [], excluded: [] }),
   useLineup,
   check = async () => {},
+  onOpen = () => {},
   onClose = () => {},
 }) {
   const el = document.getElementById("cashv"),
@@ -484,6 +485,7 @@ export function createCashView({
       b.classList.toggle("on", (b.dataset.pv === "cash") === on);
       b.setAttribute("aria-pressed", String((b.dataset.pv === "cash") === on));
     }
+    if (on) onOpen();
     if (on) layer.load(true); // his Console work may have moved since the screen was last open; read ahead, so a first Out waits on nothing
     draw();
     if (!on) onClose();

@@ -30,13 +30,14 @@ export function setFilters(f) {
   $("minSal").value = f.minSal;
   $("maxSal").value = f.maxSal;
 }
-/** The team chips (B4): any number on at once; none on means every team. */
+/** The team chips (B4): any number on at once; none on means every team, which the Cash ranks show as every chip lit (Adam 3:47 PM 12-17). */
 export function renderTeamChips() {
+  const all = !S.teams.length && document.body.classList.contains("cash-on");
   keepFocus($("teamChips"), () => {
     $("teamChips").innerHTML = teamsOf(S.players)
       .map(
         (t) =>
-          `<button class="chip tchip${S.teams.includes(t) ? " on" : ""}" data-fteam="${esc(t)}">${logo(t, "xs")}${esc(t)}</button>`,
+          `<button class="chip tchip${all || S.teams.includes(t) ? " on" : ""}" data-fteam="${esc(t)}">${logo(t, "xs")}${esc(t)}</button>`,
       )
       .join("");
   });

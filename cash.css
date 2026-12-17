@@ -87,7 +87,7 @@ body.light .ck-wm{opacity:.22}
 /* One lock is as wide as three of the five columns, and low: his figures stand at the right under his share, and the columns under him stay in view. */
 .ck-stage[style*="--n:1"]{width:calc(60% - 0.25rem)}
 @container (min-width:46rem){
-.ck-in{height:12.25rem}
+.ck-in{height:13.75rem}
 .ck-lock .ck-wm{left:42%;top:-2rem;width:16rem;height:16rem}
 .ck-lock .ck-cut{left:2rem;width:12.5rem}.ck-lock .ck-cut .cc-hs{height:10rem}
 .ck-lb{left:14.75rem;right:1.25rem;grid-template-columns:minmax(0,1fr) 14.5rem;grid-template-rows:auto auto auto auto 1fr;column-gap:1.5rem}
@@ -238,7 +238,7 @@ body.light .ck-wm{opacity:.22}
 .lv-row .ck-cut{height:3.625rem;align-self:end}
 .lv-row .ck-name{font-size:1.125rem;font-weight:700}
 .lv-row small{font-size:0.8125rem;color:var(--mu)}
-.lv-row small .logo{width:1.125rem;height:1.125rem;margin-right:0.3125rem;object-fit:contain;vertical-align:-0.25rem}
+.lv-row small .logo{display:inline-block;width:1.125rem;height:1.125rem;margin-right:0.3125rem;object-fit:contain;vertical-align:-0.25rem}
 .lv-row strong{grid-column:5;text-align:right;font-size:1.4375rem;font-weight:700}
 .lv-marks{--bl:var(--am);display:flex;align-items:center;gap:0.25rem}
 .lv-marks .st{width:auto;height:1.0625rem;padding:0 0.3125rem;border-radius:0.125rem;font-size:0.6875rem}

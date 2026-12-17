@@ -170,6 +170,7 @@ export const api = async (url, opts) => {
 export const dash = (title) => `<span class="miss" title="${esc(title)}">—</span>`;
 /** A slate stamp in Eastern time; the slate's own date (from its name) settles the year TwoGun's stamps leave out. */
 export const when = (s) => tipWhen(S.name)(s);
+let listFilters = null; // the Player list's own filters while the Cash ranks are up
 export const cash = createCashView({
   S,
   api,
@@ -185,7 +186,15 @@ export const cash = createCashView({
   saved: () => picksOnBoard(S.picks.Cash, S.byId),
   useLineup: (ids) => panel.useCash(ids),
   check: () => checkAll(),
-  onClose: () => fixTableWidth(), // the table was laid out beside another panel's width
+  onOpen: () => {
+    listFilters = { slate: S.name, f: Object.fromEntries(Object.keys(noFilters()).map((k) => [k, S[k]])) };
+    clearViews(false);
+  }, // the Cash ranks open on everyone: what narrows the Player list is the list's alone (Adam 3:47 PM 12-17)
+  onClose: () => {
+    Object.assign(S, listFilters?.slate === S.name ? listFilters.f : noFilters());
+    redrawViews();
+    fixTableWidth(); // the table was laid out beside another panel's width
+  },
 });
 // The picks and override saves (board-saves.js); settled() lets a build wait for picks and override saves in flight, since the server reads the saved locks and the saved overrides.
 export const saves = createSaves({
@@ -820,6 +829,10 @@ clearSearchOnClick(document, S, $("search"), renderRows); // and so does his nex
 function clearViews(pool) {
   if (pool) clearViewFilters(S, DEFAULT_POOL_VIEW);
   else Object.assign(S, noFilters());
+  redrawViews();
+}
+/** The filter bar and the rows as the filters stand. */
+function redrawViews() {
   setFilters(S);
   renderGames();
   renderTabs();
