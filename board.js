@@ -17,6 +17,7 @@ import { createEditors } from "./cell-editor.js";
 import { askConfirm, CONFIRM } from "./confirm.js";
 import { loadWithRetry } from "./load-retry.js";
 import { columnsControl } from "./columns.js";
+import { firstDir } from "./player-table.js";
 import { freshBoxes } from "./box-note.js";
 import { CHECK_MS, createRefresher, pickSlate, picksOnBoard, pullOf } from "./slate-refresh.js";
 import { createCheckClock } from "./check-clock.js";
@@ -720,8 +721,7 @@ document.addEventListener("click", (e) => {
     renderTeamChips();
     renderRows();
   } else if (d.sort) {
-    S.sort =
-      S.sort.key === d.sort ? { key: d.sort, dir: -S.sort.dir } : { key: d.sort, dir: d.sort === "name" ? 1 : -1 };
+    S.sort = { key: d.sort, dir: S.sort.key === d.sort ? -S.sort.dir : firstDir(d.sort) };
     renderHead();
     renderRows();
   } else if (d.tab) {

@@ -98,6 +98,15 @@ export const FIG_COLS = {
     cls: "num ton",
     head: "DK/min, tonight: expected DraftKings points per minute: Proj divided by Min as the board shows them, so it follows minutes set in the console and typed numbers. The arrow compares tonight with the season figure; the small signed number is the move since the last pull",
   },
+  // Cons (Adam 3:34 and 3:36 PM 12-17): how much his minutes swing, a reference nothing else reads; the server's min_swing and its words (minutes/minutes-swing-read.js)
+  min_swing: {
+    key: "min_swing",
+    label: "Cons",
+    cls: "num mswing",
+    title: "no figure for his minutes' consistency",
+    head: "Cons: consistency of his minutes. How far they usually swing, as a percent of his own usual minutes; lower is steadier",
+    firstDir: 1, // steadiest first
+  },
   // Opp and Pace (Adam 3:21 PM 12-09, direction A): each one's effect on his DK/min of ours tonight, a signed percent of his DK/min before the game (opp-view.js); Opp opens the breakdown under the row
   opp: {
     key: "opp",
@@ -161,6 +170,7 @@ const FAM = {
   tg_own: "p",
   minutes: "p",
   dk_tonight: "p",
+  min_swing: "p",
   opp: "p",
   pace: "p",
   dk_per_min: "s",
@@ -169,8 +179,17 @@ const FAM = {
   no: "c",
   exclude: "c",
 };
-/** The columns that open a run of their own with a divider inside the Tonight block (mock-up listA, Adam 3:21 PM 12-09): DK/min with Opp and Pace, then Comb% with AB% (Adam 2:07 PM 12-05). */
-const OPENS_RUN = new Set(["dk_tonight", "proj_own"]);
+/** The runs inside the Tonight block: DK/min with Cons, Opp with Pace (Adam 3:36 PM 12-17), and the three ownership columns (Adam 2:07 PM 12-05). A divider stands where the run changes, so a run keeps
+ *  its walls when its first column is hidden or moved. */
+const RUN = {
+  dk_tonight: "rate",
+  min_swing: "rate",
+  opp: "game",
+  pace: "game",
+  proj_own: "own",
+  solo_own: "own",
+  tg_own: "own",
+};
 /** The band names over the projection and stats families. */
 const BAND = { p: "Projections / Tonight", s: "Season" };
 export const famOf = (k) => FAM[k] ?? "";
@@ -180,7 +199,7 @@ export function famClass(keys, i) {
   // The controls at the far left (after Star or nothing) get no divider.
   const before = i > 0 ? famOf(keys[i - 1]) : "";
   return f
-    ? ` g${f}${i > 0 && ((before !== f && !(f === "c" && !before)) || OPENS_RUN.has(keys[i])) ? " gd" : ""}`
+    ? ` g${f}${i > 0 && ((before !== f && !(f === "c" && !before)) || RUN[keys[i]] !== RUN[keys[i - 1]]) ? " gd" : ""}`
     : "";
 }
 const addClass = (html, add) => (add ? html.replace(/^(<t[dh] class=")([^"]*)"/, `$1$2${add}"`) : html);
@@ -337,6 +356,8 @@ export function comparePlayers(a, b, { key, dir }, source = "twogun") {
 }
 /** Whether a row holds anything a board reset clears: a projection, ownership or bump typed on the board (board-util.js boardTyped). Console figures and news's keep it off. */
 export const hasResettable = (p) => boardTyped(p);
+/** The direction a first press on a column's header sorts: high to low, but names from A and a figure where lower is better (firstDir) from its lowest. */
+export const firstDir = (key) => (key === "name" ? 1 : (FIG_COLS[key]?.firstDir ?? -1));
 /** Every key the table can sort on. A remembered sort must be one of these (view-memory.js). */
 export const SORT_KEYS = ["name", ...Object.keys(FIG_COLS)];
 const CTL_HEAD = { star: "Star", lock: "Lock", no: "NO: builds in this mode leave him out", exclude: "Exclude" };
@@ -410,6 +431,10 @@ function figCell(k, p, x) {
       ? `<td class="${col.cls}"><span class="v">${dash(k === "tg_own" ? col.title : (p.solo_own_note ?? col.title))}</span></td>`
       : `<td class="${col.cls}" title="${esc(withWhy(why))}"><span class="v">${v.toFixed(1)}%</span></td>`;
   }
+  if (k === "min_swing")
+    return v == null
+      ? `<td class="${col.cls}">${dash(p.min_swing_note ?? col.title)}</td>`
+      : `<td class="${col.cls}" title="${esc(withWhy(p.min_swing_note ?? col.head))}">±${Math.round(v * 100)}%</td>`;
   if (k === "opp") return `<td class="${col.cls}">${oppCellInner(p, Boolean(x.oppOpen?.(p.dk_id)), dash)}</td>`; // the toggle opens the breakdown under the row (rowEntries)
   if (k === "pace") return `<td class="${col.cls}">${paceCellInner(p, dash)}</td>`;
   if (k === "pos") {

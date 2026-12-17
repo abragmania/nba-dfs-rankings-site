@@ -32,6 +32,8 @@ export const makeEngineCache = never("Our minutes engine's kept answer");
 export const handlePullNow = never("The app's Pull now (the site's button asks GitHub's cloud job instead, site-src/site-pull.js)");
 /** Our ownership model is fitted on the computer; the site reads the fit baked with the slate (static-api.js), and makeServer is given no refit here. */
 export const refitOwnership = never("Our ownership model's refit");
+/** The Cons column reads two seasons of stored boxes: here each man's figure comes with the season figures baked at publish (static-api.js), and makeServer is given no reader. */
+export const withMinutesSwing = never("The minutes consistency reader");
 
 /**
  * The board's usual minutes read raw pulls in the app. Here the slate-level half (the pull read, and any line it adds to missing) comes from
