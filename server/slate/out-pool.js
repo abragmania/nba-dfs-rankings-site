@@ -8,6 +8,7 @@ import fs from "../../site/shim/fs.js";
 import path from "../../site/shim/path.js";
 import { dataDir, warn } from "../../site/shim/log.js";
 import { throwIfCodeFault } from "../lib/bad-input.js";
+import { takenPart } from "../lib/file-looks.js";
 import { nameKey } from "../lib/names.js";
 import { isNum, isPlain } from "../../figures.js";
 import { outsOf, keyOf } from "../../console-engine.js";
@@ -38,7 +39,7 @@ function minutesEdits(slate) {
  * (role-marks.js newsFlips; Adam 9:30 AM 11-20: the board's engine rebuilds the team on the five they make). The Minutes page's edits always count. No file is no calls; a file that exists but
  * cannot be read is a problem naming it (fail closed). A man marked Out stays Out when another mark has him In.
  */
-export function hisCalls(slate) {
+function readHisCalls(slate) {
   const ins = new Set(), outs = new Set(), newsRoles = new Map(), problems = [];
   try {
     const file = readScenarios(slate), held = heldTeams(file);
@@ -61,6 +62,21 @@ export function hisCalls(slate) {
   for (const id of outs) ins.delete(id); // a man marked both ways: his Out stands
   return { ins, outs, newsRoles, problems };
 }
+
+// A kept engine answer stands on these calls, not on the files they come from, which every Console save of his rewrites (lib/file-looks.js takenPart).
+export const hisCalls = takenPart(readHisCalls, { sign: (c) => JSON.stringify([[...c.ins], [...c.outs], [...c.newsRoles], c.problems]) });
+
+/** The men he typed a projection or an ownership on, on the board; none when the overrides cannot be read. */
+const boardTypedIds = takenPart((slate) => {
+  try {
+    const his = hisNumbers(readOverrides(slate));
+    return [...new Set([...his.proj, ...his.own])];
+  } catch (e) {
+    throwIfCodeFault(e);
+    warn("his-marks: overrides unreadable", { slate, message: e.message });
+    return [];
+  }
+});
 
 /** Why the optimize and late-swap routes must refuse this slate's data, or null: a file of his calls exists but cannot be read, so who is In or Out is unknown. */
 export const hisProblem = (data) => (data?.his_in_pool?.problems?.length ? `Your In and Out calls could not be read: ${data.his_in_pool.problems.join("; ")}. Nothing was built.` : null);
@@ -177,8 +193,7 @@ export function applyHis(slate, data) {
   const calls = hisCalls(slate), onSlate = new Set(data.players.map((p) => String(p.dk_id))), problems = [...calls.problems];
   const joinedIds = new Map(data.players.filter((p) => p.out_pool).map((p) => [xId(p.name), String(p.dk_id)])); // a console mark made on an Out-list man before he joined the pool carries his "x-name" id
   if (joinedIds.size) { for (const k of ["ins", "outs"]) calls[k] = new Set([...calls[k]].map((id) => joinedIds.get(id) ?? id)); for (const id of calls.outs) calls.ins.delete(id); calls.newsRoles = new Map([...calls.newsRoles].map(([id, r]) => [joinedIds.get(id) ?? id, r])); }
-  let typed = [];
-  try { const his = hisNumbers(readOverrides(slate)); typed = [...new Set([...his.proj, ...his.own])]; } catch (e) { throwIfCodeFault(e); warn("his-marks: overrides unreadable", { slate, message: e.message }); }
+  const typed = boardTypedIds(slate);
   const wantIn = [...calls.ins].filter((id) => !onSlate.has(id)), wantTyped = typed.filter((id) => !onSlate.has(id) && !calls.ins.has(id));
   if (!calls.ins.size && !calls.outs.size && !calls.newsRoles.size && !wantTyped.length && !problems.length) return data;
   const news = (id) => (calls.newsRoles.has(id) ? { news_role: calls.newsRoles.get(id).role, news_role_at: calls.newsRoles.get(id).at } : null); // the board's engine reads it over his older standing mark (personal-view.js planInputs); its time judges his typed minutes (typed-aside.js)

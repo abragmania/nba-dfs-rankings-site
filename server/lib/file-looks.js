@@ -7,7 +7,7 @@ import fs from "../../site/shim/fs.js";
 import path from "../../site/shim/path.js";
 
 let look = null; // path -> { stat } or { error }, while a look is open
-let watcher = null; // recordReads' ear: { note(kind, path, answer, re), statSync, readdirSync } (the unwatched fs calls)
+let watcher = null; // recordReads' ear: { note(kind, path, answer, re), part(reader, arg), settled(file, save), statSync, readdirSync } (the last two: the unwatched fs calls)
 let lastAsked = []; // the files the last look was asked about: what openLook looks at for the next one
 
 /** Puts recordReads' ear in place and gives back the one that was there. */
@@ -16,6 +16,25 @@ export function setLookWatcher(next) {
   watcher = next;
   return was;
 }
+
+// ---------- what a run takes out of a file that holds more ----------
+// His Console work and his board numbers sit in one file each (scenarios.json, overrides.json), rewritten whole by every save of his, and our minutes engine takes only a little out of them: his In and
+// Out calls with the news's role flips, and whether he typed a number on a Doubtful man or on a man off the board. An answer kept from such a read stands on what was taken: while the files are
+// untouched it stands, and once one is rewritten the part is worked out again from the files as they are. Any other read of the same file is still watched as the file it is, so a reader that does not
+// say what it takes costs a fresh run, never a wrong answer.
+
+/**
+ * A reader whose answer, not its files, is what a kept answer depends on. read(arg): the reader, which takes everything it answers from arg and from files it opens whatever they hold. sign(value): the
+ * text of all that was taken. stands(value, sig): whether a later reading still says what sig says (by default: the same text). late: sign only when the run has ended, for a value that notes what it
+ * is asked. Returns the reader.
+ */
+export function takenPart(read, { sign = JSON.stringify, stands = (value, sig) => sign(value) === sig, late = false } = {}) {
+  const reader = { read, sign, stands, late };
+  return (arg) => (watcher?.part ? watcher.part(reader, arg) : read(arg));
+}
+
+/** A run's own save of `file` that leaves its answer as a fresh run would give it, so the answer may be kept once the save has landed. save() may throw: the run is then not kept. */
+export const settledSave = (file, save) => (watcher?.settled ? watcher.settled(file, save) : save());
 
 function ask(p) {
   try {

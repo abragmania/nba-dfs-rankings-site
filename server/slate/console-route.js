@@ -46,11 +46,13 @@ export function badSeen(seen, one) {
 const movedTeams = (seen, file) => Object.entries(seen ?? {}).filter(([t, s]) => s !== recordSig(file.teams[t])).map(([t]) => t).sort();
 const movedWords = (teams, did) => `${teams.join(", ")}'s saved work changed since this page read it (the lineup news, a pull or another page wrote it), so nothing was ${did} over it.`;
 
+/** The inputs as this server reads them: the app's kept ones (whatif-temp.js keptInputs, wired by server.js), read again only when something they were made from has moved; else read every time. */
+const inputsOf = (ctx) => ctx.keptInputs ?? buildInputs;
 /** Inputs for a request, or null after answering 500 for a row that cannot be read (never older figures in its place). keep: given the engine read the inputs were made on (console-inputs.js buildInputs). */
 async function inputsFor(res, ctx, slate, slateData, { nowMs = null, keep = null } = {}) {
   const usage = await usageState(ctx);
   try {
-    return buildInputs(slate, slateData, { usage, nowMs: nowMs ?? ctx.now(), keep });
+    return inputsOf(ctx)(slate, slateData, { usage, nowMs: nowMs ?? ctx.now(), keep });
   } catch (e) {
     error("console inputs unreadable", { slate, message: e.message });
     ctx.fail(res, 500, "CONSOLE_INPUTS", `The console's inputs could not be read: ${e.message}`);
@@ -59,7 +61,7 @@ async function inputsFor(res, ctx, slate, slateData, { nowMs = null, keep = null
 }
 
 /** The board's projections (withOurs' answer) on the engine read the request's inputs were made on (keep, nowMs), so a Console request runs the engine once (Adam 12-02: a send took about 5 s); the
- *  engine reads by itself when the inputs kept none (the site's stand-in). Null when the server wires no engine door (ctx.ourPlayers). */
+ *  engine reads by itself, or answers from its own kept figures (minutes/engine-cache.js), when the inputs made none (kept ones, the site's stand-in). Null when the server wires no engine door (ctx.ourPlayers). */
 const oursOn = (ctx, slate, slateData, keep, nowMs) => (ctx.ourPlayers ? ctx.ourPlayers(slate, slateData, keep?.inp ? { nowMs, inp: keep.inp } : { nowMs }) : null);
 /** The board's rows on `ours` (the overrides merged, as effectivePlayers builds them; server.js effectiveRows), or null, a failure logged: for an answer that stands without them (an idle preview, the
  *  console read, his save), whose page then keeps the rows it has, as before. */
@@ -142,7 +144,7 @@ async function handleSave(req, res, slate, ctx) {
  * same engine read), else null. The inputs and the board's base share one engine read (console-inputs.js buildInputs keep), so the send runs the engine once.
  */
 export const sendsAfterSave = (body, ctx) => body?.auto !== true && ctx?.sendAfterSave === true; // his own click only, and only in the app (server.js sendAfterSave)
-export async function sendSaved(slate, team, ctx, { send = resendHeld, build = buildInputs, base = basePlayers, read = readSlate, held = heldView, latest = () => true, log = { info, error } } = {}) { // the injected steps and log are for its test; latest: false once a newer save of the team has landed (handleSave)
+export async function sendSaved(slate, team, ctx, { send = resendHeld, build = inputsOf(ctx), base = basePlayers, read = readSlate, held = heldView, latest = () => true, log = { info, error } } = {}) { // the injected steps and log are for its test; latest: false once a newer save of the team has landed (handleSave)
   const t0 = Date.now(), tick = () => new Promise((r) => setImmediate(r));
   let r;
   let ours = null;

@@ -45,6 +45,7 @@ import { handleOptSettings } from "./slate/opt-settings.js";
 import { readOverrides, writeOverrides, checkChanges, applyChanges, resetPlayer, resetAll, minutesBase, publicOverrides, touchesMarks, NEEDS_MODE, overridesFile } from "./slate/overrides.js";
 import { copyAside, replaceUnreadable, markReplaced, replacedMarksWords, marksTrouble } from "./slate/mode-marks.js";
 import { consoleHandler } from "./slate/console-route.js";
+import { keptInputs } from "./slate/whatif-temp.js";
 import { whatifHandler } from "./slate/whatif-route.js";
 import { handleResend } from "./slate/resend-route.js";
 import { depthHandler } from "./slate/depth-store.js";
@@ -443,6 +444,7 @@ async function route(req, res, opts) {
   if (depth) return depth.handler(req, res, depth.team, { send, fail, readJson, now: opts.now, syncBusy: () => syncBusyNow(opts) });
   const cons = consoleHandler(p); // the scenario console (slate/console-route.js)
   if (cons) return cons.handler(req, res, safeDecode(cons.encodedSlate), { send, fail, readJson, openSlate, syncBusy: () => syncBusyNow(opts), usageTable: opts.usageTable, benchPlus: consoleBenchPlus, now: opts.now, effectivePlayers: (res, slate, slateData) => effectivePlayers(res, slate, slateData, opts), ourPlayers: (slate, slateData, read) => withOurs(slate, slateData, opts, read), sendAfterSave: opts.sendAfterSave === true,
+    keptInputs: opts.ourProjection?.stats ? (opts.keptInputs ??= keptInputs()) : null, // where the engine's figures are kept (the app), the Console's inputs are too, one keeper with the Cash ranks' Out (lineup/cash-share-route.js)
     mergedPlayers: (res, slate, ours) => effectivePlayers(res, slate, ours), effectiveRows: (slate, ours) => effectiveRows(slate, ours) }); // ours: withOurs' answer this request already made (one engine read per Console request, Adam 12-02), the overrides merged onto it as builtSlate does
   const wif = whatifHandler(p); // the Scenario tab's saved what-ifs, and the send right after each of his writes (slate/whatif-route.js; Adam 11-19 and 1:37 PM 11-20)
   if (wif) return wif.handler(req, res, safeDecode(wif.encodedSlate), { send, fail, readJson, openSlate, syncBusy: () => syncBusyNow(opts), usageTable: opts.usageTable, ourPlayers: (slate, slateData) => withOurs(slate, slateData, opts), now: opts.now });

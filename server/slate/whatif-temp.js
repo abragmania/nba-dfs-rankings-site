@@ -2,7 +2,8 @@
 // note says so: Adam 2:10 PM 12-07). The page sends the men sitting (never numbers); this re-works them here with the same pure step the page runs (board/whatif-layer.js on the Console's own
 // engine), on the Console's inputs and his saved work as the page reads them (GET /console), and lays them on the request's own players. Nothing is written: no scenarios, overrides or what-if file,
 // and the layer lives only in the page. The public site runs this in the visitor's browser on its baked inputs (site-src/shim/app-only.js buildInputs).
-// What the app keeps between asks is the Console's inputs alone (keptInputs, 12-16: reading them was 0.75 s of every press of Out), never the men sitting or an answer.
+// What the app keeps between asks is the Console's inputs alone (keptInputs, 12-16: reading them was 0.75 s of every press of Out), never the men sitting or an answer. The Console's own save, preview
+// and read are answered from the same kept inputs (console-route.js inputsFor and sendSaved, through the server's one keeper).
 import { buildInputs } from "../../site/shim/app-only.js";
 import { readScenarios } from "./scenarios.js";
 import { USAGE_OFF } from "./console-route.js";
@@ -20,24 +21,27 @@ const INPUTS_KEPT = 2;
 
 /**
  * buildInputs with its answers kept while everything they were read from stands, by the minutes engine's own keeper (minutes/engine-cache.js): the slate data, every file the read touched (the pull,
- * his saved work and calls, the depth charts, the lineup and injury reads, the box scores), the engine's clock, and the usage table by the table itself, so a table read again starts over. Called as
- * buildInputs is. Not kept, only built: with a usage table that is not ready, and when the engine's read fails (buildInputs then reads for itself and says why). build: given by the tests. The app's
- * server only (cash-share-route.js); the public site's inputs are baked.
+ * his calls, the depth charts, the lineup and injury reads, the box scores), the engine's clock, and the usage table by the table itself, so a table read again starts over. Called as buildInputs is;
+ * keep.inp is the engine read only when one was made for this answer (an answer served from the kept ones made none, and the board's figures then come from their own keeper). Not kept, only built:
+ * with a usage table that is not ready, and when the engine's read fails (buildInputs then reads for itself and says why). build: given by the tests. The app's server only (server.js); the public
+ * site's inputs are baked.
  */
 export function keptInputs({ build = buildInputs, maxAgeMs = INPUTS_MAX_AGE_MS } = {}) {
   const byTable = new WeakMap(); // the usage table's index -> its keeper, so a table replaced takes its kept inputs with it
-  let last = "nothing asked";
-  const answer = (slate, slateData, { usage, nowMs }) => {
+  let last = "nothing asked",
+    handOn = null; // the keep of the call under way
+  const answer = (slate, slateData, { usage, nowMs, keep = null }) => {
     const plain = (why) => {
       last = `not kept (${why})`;
-      return build(slate, slateData, { usage, nowMs });
+      return build(slate, slateData, { usage, nowMs, keep });
     };
     if (usage?.state !== "ready") return plain("the usage table is not ready");
     if (!byTable.has(usage.index)) {
-      const run = (s, data, { nowMs: at, inp }) => build(s, data, { usage, nowMs: at, inp });
+      const run = (s, data, { nowMs: at, inp }) => build(s, data, { usage, nowMs: at, inp, keep: handOn });
       byTable.set(usage.index, makeEngineCache(run, { maxAgeMs, maxEntries: INPUTS_KEPT }));
     }
     const keeper = byTable.get(usage.index);
+    handOn = keep;
     try {
       const inputs = keeper(slate, slateData, { nowMs, ages: false });
       last = keeper.stats().last;
@@ -45,6 +49,8 @@ export function keptInputs({ build = buildInputs, maxAgeMs = INPUTS_MAX_AGE_MS }
     } catch (e) {
       throwIfCodeFault(e);
       return plain(e.message);
+    } finally {
+      handOn = null;
     }
   };
   answer.last = () => last; // "hit" or why not: the tests read it

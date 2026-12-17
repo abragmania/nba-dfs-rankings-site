@@ -53,14 +53,14 @@ const NEAR_URL = new URL("./near-optimal.js", import.meta.url).href;
 
 /**
  * What makes a press on the Cash ranks answer at once, in the app alone (opts.ourProjection is the engine's keeper there, opts.optimizer its warm build worker; the tests and the public site have neither):
- * { opts (effectivePlayers', whose kept board is not read again because a minute has passed: nothing here prints an age), inputsOf (the Console's inputs, kept: slate/whatif-temp.js keptInputs), pool
+ * { opts (effectivePlayers', whose kept board keeps the words of an age in minutes as it was made: nothing here prints one, and a kept answer is found by the players' own hash), inputsOf (the Console's inputs, kept: slate/whatif-temp.js keptInputs), pool
  * (this route's own warm worker, never the Build's) }. The lock-time read (atLock) uses none of it and runs as it always has.
  */
 function pageSpeed(opts, atLock) {
   if (atLock || !opts.ourProjection?.stats) return { opts, inputsOf: null, pool: null };
-  opts.cashInputs ??= keptInputs();
+  opts.keptInputs ??= keptInputs(); // one keeper with the Console's own routes (server.js)
   if (opts.optimizer) opts.cashWorker ??= createWarmWorker();
-  return { opts: { ...opts, ourProjection: (s, data, read) => opts.ourProjection(s, data, { ...read, ages: false }) }, inputsOf: opts.cashInputs, pool: opts.cashWorker ?? null };
+  return { opts: { ...opts, ourProjection: (s, data, read) => opts.ourProjection(s, data, { ...read, ages: false }) }, inputsOf: opts.keptInputs, pool: opts.cashWorker ?? null };
 }
 
 /** The route. opts: the server's (shareUrl: the module the worker loads, default near-optimal.js, a test names another; shareRun: the slot's state, made on first use; usageTable; now). */

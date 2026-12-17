@@ -8,6 +8,7 @@ import { nameKey } from "../lib/names.js";
 import { readLook } from "./lineup-look.js";
 import { warn } from "../../site/shim/log.js";
 import { throwIfCodeFault } from "../lib/bad-input.js";
+import { takenPart } from "../lib/file-looks.js";
 import { withCardStatus } from "../../news-claims.js";
 import { foundNames } from "../../news-facts.js";
 import { readOverrides, hisNumbers } from "./overrides.js";
@@ -18,26 +19,44 @@ import { keyOf, outsOf } from "../../console-engine.js";
  * What the card-status step needs besides the read: the slate's men with TwoGun's status and when it last changed, and the men he typed a number on (a Doubtful card never zeroes them).
  * An unreadable part is left out, not guessed (the card then wins, as news-status.js says with no status time). `local` false (the site bake): only the committed slate file, no typed numbers.
  */
-export function cardContext(slate, local) {
-  const ctx = { players: [], typed: new Set(), problems: [] };
+export const cardContext = (slate, local) => (local ? hisTyped(slate) : { players: [], typed: new Set(), problems: [] });
+
+/** The men he typed on, remembering who was asked about and what it said: a reader asks only about the Doubtful, so an answer kept from it moves with those men alone (hisTyped). */
+class AskedSet extends Set {
+  asked = new Map();
+  has(id) {
+    const on = super.has(id);
+    this.asked?.set(id, on);
+    return on;
+  }
+}
+function readHisTyped(slate) {
+  const ctx = { players: [], typed: new AskedSet(), problems: [] };
   const problem = (text, extra = {}) => { ctx.problems.push(text); warn(`card status: ${text}`, { slate, ...extra }); }; // G62: counted, logged and shown at the foot of the News tab
   // TwoGun's status and when it changed are never read (Adam 11-19, 4:18 PM ET): a card is judged against our own feeds only, so ctx.players stays empty
-  if (local) {
-    try {
-      const o = readOverrides(slate), sent = new Set(o.auto?.min ?? []);
-      ctx.typed = new Set([...hisNumbers(o).proj, ...Object.keys(o.min ?? {}).filter((id) => !sent.has(id))]); // a board number he typed, or a minutes number no send of news or the engine wrote
-    } catch (e) { throwIfCodeFault(e); problem(`the overrides could not be read (${e.message?.slice(0, 80)}), so his typed numbers are not checked`); }
-    try { // his console work on a team he has applied: minutes or DK/min he typed and men he marked S, on the scenario the team is on (Adam 11-13: a Doubtful man's typed minutes stand)
-      const file = readScenarios(slate), held = heldTeams(file);
-      for (const [team, rec] of Object.entries(file.teams ?? {})) {
-        if (!held.has(team)) continue;
-        const mine = (rec?.pins ?? {})[keyOf(outsOf(rec?.on ?? rec?.tonight ?? ""))] ?? {};
-        for (const id of [...Object.keys(mine.m ?? {}), ...Object.keys(mine.d ?? {}), ...Object.keys(mine.r ?? {}).filter((i) => mine.r[i] === "starter")]) ctx.typed.add(String(id));
-      }
-    } catch (e) { throwIfCodeFault(e); problem(`the console work could not be read (${e.message?.slice(0, 80)}), so his typed minutes and S marks are not checked`); }
-  }
+  try {
+    const o = readOverrides(slate), sent = new Set(o.auto?.min ?? []);
+    for (const id of [...hisNumbers(o).proj, ...Object.keys(o.min ?? {}).filter((i) => !sent.has(i))]) ctx.typed.add(id); // a board number he typed, or a minutes number no send of news or the engine wrote
+  } catch (e) { throwIfCodeFault(e); problem(`the overrides could not be read (${e.message?.slice(0, 80)}), so his typed numbers are not checked`); }
+  try { // his console work on a team he has applied: minutes or DK/min he typed and men he marked S, on the scenario the team is on (Adam 11-13: a Doubtful man's typed minutes stand)
+    const file = readScenarios(slate), held = heldTeams(file);
+    for (const [team, rec] of Object.entries(file.teams ?? {})) {
+      if (!held.has(team)) continue;
+      const mine = (rec?.pins ?? {})[keyOf(outsOf(rec?.on ?? rec?.tonight ?? ""))] ?? {};
+      for (const id of [...Object.keys(mine.m ?? {}), ...Object.keys(mine.d ?? {}), ...Object.keys(mine.r ?? {}).filter((i) => mine.r[i] === "starter")]) ctx.typed.add(String(id));
+    }
+  } catch (e) { throwIfCodeFault(e); problem(`the console work could not be read (${e.message?.slice(0, 80)}), so his typed minutes and S marks are not checked`); }
   return ctx;
 }
+// A kept engine answer stands on what was asked of these men, not on the files, which every Console save of his rewrites (lib/file-looks.js takenPart): a number typed on a man no feed has Doubtful moves nothing here.
+const hisTyped = takenPart(readHisTyped, {
+  late: true,
+  sign: (c) => JSON.stringify([[...c.typed.asked], c.problems]),
+  stands: (c, sig) => {
+    const [asked, problems] = JSON.parse(sig);
+    return JSON.stringify(c.problems) === JSON.stringify(problems) && asked.every(([id, on]) => c.typed.has(id) === on);
+  },
+});
 
 const listOf = (v) => (Array.isArray(v) ? v.filter((m) => m && typeof m === "object" && typeof m.name === "string") : []);
 /** A source's rows by team, for a list that names each row's own. */
