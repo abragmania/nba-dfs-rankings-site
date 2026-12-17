@@ -404,7 +404,8 @@ export const boardMarks = createBoardMarks({
       S.rowsLater = true;
       return;
     }
-    renderRows();
+    if (chipSignature() !== chipsMeasured) fixTableWidth();
+    else renderRows();
     if (JSON.stringify(carriedRows()) !== S.carriedShown) renderSources();
     if (panel.swapOpen() || S.view === "lineups")
       panel.render(); /* an open swap panel's marks and Use follow a guess starting or ending (round 2, item 3) */
@@ -619,7 +620,18 @@ export function fixTableWidth() {
   table.style.tableLayout = "fixed";
   Object.assign(S, keep);
   measuring = false;
+  chipsMeasured = chipSignature();
   renderRows();
+}
+// A START / BENCH chip arriving after the measure can push a long name past the held Player column; the signature of the chips at the measure tells onChange whether to measure again.
+let chipsMeasured = "";
+function chipSignature() {
+  return JSON.stringify(
+    (S.players ?? []).map((p) => {
+      const c = boardMarks.of(p.dk_id)?.chip;
+      return [p.dk_id, c ? [c.role, c.state, c.unusual] : null]; // the title is left out: it changes without changing the chip's width
+    }),
+  );
 }
 
 // Lock, Exclude and un-pick clicks, with the In / Out / All toast (pick-clicks.js).
