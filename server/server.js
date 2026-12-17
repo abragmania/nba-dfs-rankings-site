@@ -14,6 +14,7 @@ import { info, warn, error, dataDir } from "../site/shim/log.js";
 import { openLook, withLook } from "./lib/file-looks.js";
 import { noteUse } from "./lib/last-use.js";
 import { watchAct } from "./lib/his-act.js";
+import { createOpenSaves, ENDING_PATH } from "./lib/open-saves.js";
 import { checkLogQuery, getPlayerLog, PlayerLogError } from "../site/shim/app-only.js";
 import { logWithStarts } from "../site/shim/app-only.js";
 
@@ -31,7 +32,7 @@ export { LATE_ONE_GAME_NOTE } from "./lineup/build-route.js";
 export { mergedFor } from "./slate/effective-players.js";
 import {
   SLATE_NAME, MAX_SAVED, listSlates, readSlate, readPicks, PICK_MODES, checkPicks, savePicks, readLineups, checkLineupBody, addLineups, nameLineups, removeLineup, idsRemovedWith,
-  checkWorking, readWorking, saveWorking,
+  checkWorking, readWorking, saveWorking, leavingBody,
 } from "./slate/store.js";
 import { replacedWords } from "./slate/mode-file.js";
 import { currentSlates } from "./slate/current-slate.js";
@@ -284,7 +285,7 @@ async function handleBuilds(req, res, slate) {
 const OPTIMIZE_URL = pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)), "lineup", "optimize.js")).href;
 
 /** GET both modes' working lineups (?mode=Cash|GPP: one); POST { mode, slots: 8 entries, a player id or null each } saves that mode's only
- *  (server/slate/store.js; Adam 11-14, 11-19, 11-20: Cash and GPP keep separate lineups). The answer to a POST is both modes as saved. */
+ *  (server/slate/store.js; Adam 11-14, 11-19, 11-20: Cash and GPP keep separate lineups). A page being closed sends `diff` too (store.js leavingBody). The answer to a POST is both modes as saved. */
 async function handleWorking(req, res, slate) {
   const slateData = openSlate(req, res, slate, "The working lineup");
   if (!slateData) return;
@@ -295,7 +296,7 @@ async function handleWorking(req, res, slate) {
   const read = await readJson(req, res);
   if (!read) return;
   if (!PICK_MODES.includes(read.body?.mode)) return fail(res, 400, "BAD_WORKING", '"mode" must be "Cash" or "GPP": the working lineup is kept per mode. Reload the page if it is older than that.');
-  const checked = checkWorking(read.body, slateData);
+  const checked = checkWorking(leavingBody(read.body, () => readWorking(slate, slateData)), slateData);
   if (!checked.ok) return fail(res, 400, "BAD_WORKING", checked.message);
   let saved;
   try { saved = saveOr500(res, () => saveWorking(slate, read.body.mode, checked.slots, checked.base)); } catch (e) { // read and written in one step: only this mode's lineup changes
@@ -367,6 +368,7 @@ function safeDecode(s) {
 async function route(req, res, opts) {
   const url = new URL(req.url, "http://127.0.0.1");
   const p = url.pathname;
+  if (opts.openSaves && p === ENDING_PATH) return opts.openSaves.answerEnding(req, res, { send, fail }); // a planned restart asks whether a save of his is under way (lib/open-saves.js)
   noteUse(p); // the usage warm-up stands aside while he uses the app (usage/warm.js)
   if (opts.onHisAct) watchAct(req, res, p, opts.onHisAct); // a change he made himself, told once it is saved and answered (lib/his-act.js): the computer he is on becomes the active one
   if (opts.changeLog) watchWrite(req, res, p, boardDoor({ ourPlayers: (s, d) => (opts.ourProjection ? opts.ourProjection(s, d, { nowMs: opts.now(), readOnly: true }) : d), now: opts.now })); // the change log (slate/change-log.js): a writer's change is logged after its answer, the engine read only
@@ -501,11 +503,13 @@ async function route(req, res, opts) {
  *  changeLog: true logs each projection change a write makes (slate/change-log.js); off unless given, so the site and the tests that do not ask write no log.
  *  ownershipRefit: (fit) -> the refit's state, starting a fit of our ownership model when new contest results landed (ownership/refit.js); off unless given, so the tests and the site never start one.
  *  onHisAct: () -> told of each saved change of his own (lib/his-act.js; pullnow/route.js hisActed); off unless given.
+ *  openSaves: the count of his saves under way that a planned restart asks for (lib/open-saves.js); off unless given.
  *  optimizer: the warm optimizer worker builds run on (lineup/build-run.js createWarmWorker); off unless given, so each build of the tests and the site starts its own. */
-export function makeServer({ optimizeTimeoutMs = OPTIMIZE_CEILING_MS, optimizeUrl = OPTIMIZE_URL, seasonFigures = null, nowMs = null, answerStartMs = ANSWER_START_MS, answerKeepaliveMs = ANSWER_KEEPALIVE_MS, setTimer = setTimeout, usageTable = null, pullNowDeps = null, pullNowState = { running: null }, ourProjection = null, primeTotals: prime = null, syncBusy = null, changeLog = false, ownershipRefit = null, sendAfterSave = false, optimizer = null, onHisAct = null } = {}) { // sendAfterSave: R19 12-02, the server sends a team right after his save (console-route.js sendSaved); the app turns it on
-  const opts = { optimizeTimeoutMs, optimizeUrl, answerStartMs, answerKeepaliveMs, setTimer, build: null, seasonFigures, usageTable, ourProjection, primeTotals: prime, syncBusy, changeLog, ownershipRefit, sendAfterSave, optimizer, onHisAct, now: () => nowMs ?? Date.now(), injected: nowMs != null, pullNow: pullNowState, pullNowDeps };
+export function makeServer({ optimizeTimeoutMs = OPTIMIZE_CEILING_MS, optimizeUrl = OPTIMIZE_URL, seasonFigures = null, nowMs = null, answerStartMs = ANSWER_START_MS, answerKeepaliveMs = ANSWER_KEEPALIVE_MS, setTimer = setTimeout, usageTable = null, pullNowDeps = null, pullNowState = { running: null }, ourProjection = null, primeTotals: prime = null, syncBusy = null, changeLog = false, ownershipRefit = null, sendAfterSave = false, optimizer = null, onHisAct = null, openSaves = null } = {}) { // sendAfterSave: R19 12-02, the server sends a team right after his save (console-route.js sendSaved); the app turns it on
+  const opts = { optimizeTimeoutMs, optimizeUrl, answerStartMs, answerKeepaliveMs, setTimer, build: null, seasonFigures, usageTable, ourProjection, primeTotals: prime, syncBusy, changeLog, ownershipRefit, sendAfterSave, optimizer, onHisAct, openSaves, now: () => nowMs ?? Date.now(), injected: nowMs != null, pullNow: pullNowState, pullNowDeps };
   return http.createServer((req, res) => {
-    route(req, res, opts).catch((e) => {
+    const handle = () => route(req, res, opts);
+    (openSaves ? openSaves.watch(req, res, handle) : handle()).catch((e) => {
       error("request failed", { url: req.url, message: e.message });
       // Once the answer has started its status cannot change: the cut connection is what tells the caller it failed.
       if (!res.headersSent) fail(res, 500, "SERVER_ERROR", "The server could not read its data.");
@@ -528,7 +532,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (now.ms != null) info(`Late swap test clock: now is ${new Date(now.ms).toISOString()} (NBADFS_NOW)`);
   const pullNowState = { running: null }, optimizer = createWarmWorker();
   // ourProjection: the engine with one kept answer per slate (minutes/engine-cache.js), so a build beside a board and a Console read runs it once
-  const server = makeServer({ seasonFigures: withSeasonFigures, usageTable: seasonUsageTable, nowMs: now.ms, pullNowState, ourProjection: makeEngineCache(withOurProjection), optimizer, primeTotals, changeLog: true, ownershipRefit: refitOwnership, sendAfterSave: true, onHisAct: () => routeModule("pullnow").then((m) => m.hisActed(pullNowState)), syncBusy: async () => (await routeModule("pullnow")).syncBusy(dataDir()) });
+  const server = makeServer({ seasonFigures: withSeasonFigures, usageTable: seasonUsageTable, nowMs: now.ms, pullNowState, ourProjection: makeEngineCache(withOurProjection), optimizer, primeTotals, changeLog: true, ownershipRefit: refitOwnership, sendAfterSave: true, openSaves: createOpenSaves(), onHisAct: () => routeModule("pullnow").then((m) => m.hisActed(pullNowState)), syncBusy: async () => (await routeModule("pullnow")).syncBusy(dataDir()) });
   // Everything below starts only once this process holds the port: on a planned restart the old app is still running, writing and pulling until then (warm-start.js).
   const started = () => {
     info(`NBA board on http://127.0.0.1:${port}`);

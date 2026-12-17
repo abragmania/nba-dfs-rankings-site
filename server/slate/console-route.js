@@ -121,7 +121,12 @@ async function handleSave(req, res, slate, ctx) {
     // before the send's build and again at its write. `more`: the page has a newer save of the team queued behind this one (console-moves.js saveDirty), so this one is answered at once and its send
     // waits in the background, going only if that newer save never lands (R19: a reload before it still sends this one); the last save of the burst sends before its answer, rows and all.
     const latest = () => recordSig(readScenarios(slate).teams[checked.team]) === answer.seen;
-    if (read.body.more === true) { ctx.send(res, 200, answer); setImmediate(() => sendSaved(slate, checked.team, ctx, { latest })); return; }
+    if (read.body.more === true) {
+      ctx.send(res, 200, answer);
+      await new Promise((next) => setImmediate(next));
+      await sendSaved(slate, checked.team, ctx, { latest }); // the handler ends with it, so a planned restart waits for what it writes (lib/open-saves.js)
+      return;
+    }
     const sent = await sendSaved(slate, checked.team, ctx, { latest });
     ctx.send(res, 200, sent ? { ...answer, players: sent.players, applied: sent.applied } : answer);
   } catch (e) {

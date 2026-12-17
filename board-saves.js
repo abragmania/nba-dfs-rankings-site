@@ -175,7 +175,7 @@ function createPicksLine({ S, api, toast, modeNow, renderRows, renderPick, rende
         if (e.code === "PICKS_CHANGED_ELSEWHERE" && round <= SAVE_ROUNDS) {
           // another page saved first: his one change goes on what it saved, silently
           try {
-            const fresh = await api(url);
+            const fresh = await api(url, { resend: true });
             takeKnown(name, fresh);
             clashes = pickClashes(known.get(key)?.lists, diff);
             continue;

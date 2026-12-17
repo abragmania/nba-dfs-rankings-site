@@ -13,7 +13,7 @@ import { MODES as SPLIT_MODES, readModeFile, saveModeFile, modeTrouble, badBase 
 
 export const SLATE_NAME = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+$/;
 export { MAX_LOCKED } from "../../merge-saves.js"; // one copy: the page caps a merged save with it too
-import { MAX_LOCKED } from "../../merge-saves.js";
+import { MAX_LOCKED, applySlotDiff } from "../../merge-saves.js";
 
 export const dataRoot = dataDir;
 
@@ -239,6 +239,19 @@ export function readWorking(slate, slateData) {
   const modes = PICK_MODES.filter((m) => out[m].carried && out[m].slots.some((id) => id !== null));
   out.carried = modes.length ? { modes, men: out[modes[0]].slots.filter((id) => id !== null).length } : null;
   return out;
+}
+
+/**
+ * A working-lineup body as it is to be checked and saved. A page being closed (board/work-panel.js sendLeaving) sends { mode, slots, diff }: diff his slot changes not yet answered, with no `base`, since it
+ * cannot know whether the save before it landed and nobody is left to send it again. They are laid on the lineup saved now, so one that did land and another page's change both stand; on a mode that
+ * cannot be read, the whole lineup as that page showed it is saved, as any change there is. A diff that is not well formed comes back as no lineup, which checkWorking refuses. Any other body is itself.
+ */
+export function leavingBody(body, read) {
+  if (body?.diff === undefined) return body;
+  const isSlot = (d) => Number.isInteger(d?.i) && d.i >= 0 && d.i < SLOTS.length && [d.from, d.to].every((id) => id === null || typeof id === "string");
+  if (!Array.isArray(body.diff) || body.diff.length > SLOTS.length || !body.diff.every(isSlot)) return { slots: null };
+  const saved = read()[body.mode];
+  return { slots: saved.unreadable ? body.slots : applySlotDiff(saved.slots, body.diff).slots };
 }
 
 /** One mode's working lineup, as readWorking gives it: { slate, mode, slots, dropped, saved_at, carried, replaced, unreadable }. */

@@ -100,6 +100,13 @@ export const applyListDiff = (list, d) => [
 export const slotDiff = (prev, next) =>
   (next ?? []).map((to, i) => ({ i, from: prev?.[i] ?? null, to: to ?? null })).filter((x) => x.from !== x.to);
 
+/** Changes made one after another as one: each slot any of them touched, from its first state to its last. A slot that ends as it began stays in, since an earlier change may already be saved. Pure. */
+export function joinSlotDiffs(diffs) {
+  const bySlot = new Map();
+  for (const d of diffs.flat()) bySlot.set(d.i, { ...d, from: bySlot.has(d.i) ? bySlot.get(d.i).from : d.from });
+  return [...bySlot.values()];
+}
+
 /**
  * `slots` with his slot changes laid on: { slots, clashes: [{ i, theirs, to, moved }] }. A slot the other page also changed, to someone else, takes his (a clash); a man he put in a slot who
  * sits in another slot of theirs leaves that one (moved: its index), so no man is in two slots. Pure.

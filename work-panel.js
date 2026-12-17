@@ -26,7 +26,7 @@ import { rowBlocks } from "./row-block.js";
 import { illegalTag } from "./saved-panel.js";
 import { nameLinks, totals, totalValue } from "./card-row.js";
 import { CONFIRM } from "./confirm.js";
-import { slotDiff, applySlotDiff, slotClashLine, SAVE_ROUNDS } from "./merge-saves.js";
+import { slotDiff, applySlotDiff, joinSlotDiffs, slotClashLine, SAVE_ROUNDS } from "./merge-saves.js";
 
 const N = SLOTS.length;
 export const NOT_LOADED = "The working lineup has not loaded yet";
@@ -286,7 +286,9 @@ function saveWork(X, own, mode, prev) {
     slots = X.P.workByMode[mode],
     diff = slotDiff(prev, slots),
     key = `${name}|${mode}`,
-    queued = (X.P.workQueued ??= new Map());
+    queued = (X.P.workQueued ??= new Map()),
+    change = { name, mode, slots, diff };
+  sendOnLeave(X).push(change);
   queued.set(key, (queued.get(key) ?? 0) + 1);
   X.P.workQueue = (X.P.workQueue ?? Promise.resolve()).then(async () => {
     try {
@@ -307,8 +309,37 @@ function saveWork(X, own, mode, prev) {
       if (name === X.ctx().name) await readWork(X, name, own);
     } finally {
       queued.set(key, queued.get(key) - 1);
+      X.P.workUnsaved = X.P.workUnsaved.filter((c) => c !== change);
     }
   });
+}
+
+/** His changes not yet answered, oldest first. The first call also has them sent when the page is closed or reloaded: a save waiting behind another would go with the page. */
+function sendOnLeave(X) {
+  if (!X.P.workUnsaved) {
+    X.P.workUnsaved = [];
+    globalThis.addEventListener?.("pagehide", () => sendLeaving(X));
+  }
+  return X.P.workUnsaved;
+}
+
+/**
+ * The page is going: one last save per slate and mode with every change not yet answered, kept alive by the browser after the page is gone. The save already on its way is in it too, as nobody can tell
+ * here whether it got there; the server lays the changes on the lineup it holds then (server/slate/store.js leavingBody). Nothing on the page waits for it.
+ */
+export function sendLeaving(X) {
+  const unsaved = X.P.workUnsaved ?? [],
+    keyOf = (c) => `${c.name}|${c.mode}`;
+  for (const key of new Set(unsaved.map(keyOf))) {
+    const changes = unsaved.filter((c) => keyOf(c) === key),
+      { name, mode, slots } = changes.at(-1);
+    X.api(`/api/slate/${encodeURIComponent(name)}/working`, {
+      method: "POST",
+      keepalive: true,
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ mode, slots, diff: joinSlotDiffs(changes.map((c) => c.diff)) }),
+    }).catch((e) => console.warn("The working lineup's last save was not answered before the page closed:", e.message));
+  }
 }
 
 /** The server's lineup for `mode` after a save, taken onto the panel when it differs from the one on show: men off the slate or out of their slot open it (cleanWork), an excluded man is
@@ -384,7 +415,7 @@ async function postWork(X, name, mode, slots, diff) {
         throw Object.assign(e, { said: true });
       }
       try {
-        takeWorkKnown(X, name, await X.api(url));
+        takeWorkKnown(X, name, await X.api(url, { resend: true }));
       } catch (e2) {
         X.P.workClash.set(
           key,

@@ -156,7 +156,7 @@ export const tryStore = (fn) => {
 export const toast = createToast(); // the message beside the clicked control (toast.js)
 const onSite = () => document.documentElement.classList.contains("is-site"); // the public site's reads are its own browser stand-in: nothing there restarts
 export const api = async (url, opts) => {
-  const r = await fetchWhenUp(fetch, url, withAct(opts), { off: onSite() }); // opts.wait: a read waits for a restarting app (wait-fetch.js); withAct: a write says how long ago he last pressed something
+  const r = await fetchWhenUp(fetch, url, withAct(opts), { off: onSite() }); // opts.wait: a read waits for a restarting app, and a save that finds nothing listening goes again for a few seconds (wait-fetch.js); withAct: a write says how long ago he last pressed something
   const body = await r.json().catch(() => ({}));
   if (!r.ok)
     throw Object.assign(new Error(body.error?.message ?? `HTTP ${r.status}`), {

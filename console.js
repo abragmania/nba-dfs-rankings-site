@@ -318,7 +318,7 @@ export async function refresh(c, { players = false } = {}) {
     await c.saveQueue; // his own saves have landed, so what the server holds is comparable
     const gen = c.saveGen,
       chartAt = c.chartSaved; // the chart saves this read sees (console-auto.js chartAhead)
-    const out = await c.api(`/api/slate/${encodeURIComponent(name)}/console${players ? "?players=1" : ""}`); // players: the board's rows too, after his own chart move (Adam 12-02)
+    const out = await c.api(`/api/slate/${encodeURIComponent(name)}/console${players ? "?players=1" : ""}`, { resend: true }); // players: the board's rows too, after his own chart move (Adam 12-02); resend: his send may be waiting on this read (wait-fetch.js)
     if (name !== c.slate || !c.model) return;
     c.chartRead = chartAt;
     if (Array.isArray(out.players)) c.onPlayers(out.players); // the board shows his chart move or role mark now, before the send's own preview

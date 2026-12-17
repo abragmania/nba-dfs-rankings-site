@@ -152,7 +152,7 @@ export function createNoPicks({ api, toast, slate, mode, onChange, nameOf = (id)
           throw Object.assign(e, { said: true });
         }
         try {
-          takeKnown(name, await api(url(name)));
+          takeKnown(name, await api(url(name), { resend: true }));
         } catch (e2) {
           notes.set(
             key,
