@@ -71,7 +71,7 @@ export function pullLine(r) {
   const board = boardShort(r?.board);
   const newsWords =
     r?.news?.status === "failed"
-      ? ` Lineup news not applied: ${bare(r.news.note) ?? "no reason given"}; the board stays on TwoGun's numbers.`
+      ? ` Lineup news not applied: ${bare(r.news.note) ?? "no reason given"}; the board stays ${r.state === "no_board" ? "as it was" : "on TwoGun's numbers"}.`
       : r?.news?.status === "skipped" && !r.news.locked
         ? ` Lineup news not applied: ${bare(r.news.note) ?? "no reason given"}.`
         : r?.news?.applied?.length
