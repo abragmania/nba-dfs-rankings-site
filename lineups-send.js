@@ -45,6 +45,7 @@ function sendBuild(X, slate, body, own) {
  *  11-07, 11-12, 11-14): the other mode's build stays. It never touches the saved lineups: only Save does (savedClick). */
 export function keepBuild(X, b, own) {
   X.P.builds = keepRecent([b, ...(X.P.builds ?? []).filter((x) => x.id !== b.id)]);
+  if (X.P.lt) X.P.lt = { ...X.P.lt, kind: null, men: [], without: [] }; // the tab goes to the kind just built (resolveKind: the newest build's); the men of the old kind do not carry over
   sendBuild(X, X.ctx().name, { put: toRecord(b) }, own);
 }
 export function updateBuild(X, b, own) {

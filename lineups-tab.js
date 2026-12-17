@@ -23,7 +23,31 @@ export {
   modeLabel,
   lateSavedKeys,
   lockedInEveryText,
+  kindOf,
+  kindCounts,
 } from "./lineups-tab-view.js";
+
+/** The kinds the Lineups tab switches between; "Other" holds a saved lineup of no known mode so none is ever hidden (it has a button only when it holds some). */
+export const KINDS = ["Cash", "GPP", "Late", "Other"];
+
+/**
+ * The kind on show. want: the one Adam clicked (null until he does, and again after a new build); view: "build" or "saved"; counts: { build, saved }, each
+ * { Cash, GPP, Late, Other }; newest: the kind of the newest build, or null. Recently generated opens on the kind built last; Saved on the one
+ * last looked at, else the newest build's kind when it has saved lineups, else the first kind that has some. Pure.
+ */
+export function resolveKind(want, view, counts, newest) {
+  if (KINDS.includes(want)) return want;
+  if (view === "build") return newest ?? "Cash";
+  const here = counts.saved;
+  if (newest && here[newest] > 0) return newest;
+  return KINDS.find((k) => here[k] > 0) ?? newest ?? "Cash";
+}
+
+/** The one line for a kind with no lineups when the other kinds have some: "No GPP lineups. Cash has 150."; "" when every kind is empty. what: "" or "saved ". Pure. */
+export function emptyKindLine(kind, here, what = "") {
+  const others = KINDS.filter((k) => k !== kind && here[k] > 0).map((k) => `${k} has ${here[k]}`);
+  return others.length ? `No ${what}${kind} lineups. ${others.join(", ")}.` : "";
+}
 
 /** The Lineups tab's badge: "155 · 3 saved", the built ones a bare number (Adam 4:47 PM 12-15); one part alone when the other is none; "" with neither. Pure. */
 export const tabBadgeText = (built, saved) =>
@@ -41,6 +65,7 @@ export const sortArrow = (key, rev) => ((key === "own") !== !!rev ? "▲" : "▼
 /** The tab's own state: view null means "this build when there is one, else saved". */
 export const freshLt = () => ({
   view: null,
+  kind: null, // Cash, GPP or Late; null until he picks one: the build view then opens on the kind built last (resolveKind)
   show: "cards",
   q: "",
   sort: "proj",

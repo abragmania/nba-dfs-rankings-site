@@ -1,5 +1,5 @@
 // The Lineups tab's click and input handlers: tabClick and tabInput, moved out of lineups-panel.js.
-import { viewModel, SORTS, nextLtSort, nextManFilter } from "./lineups-tab.js";
+import { viewModel, SORTS, KINDS, nextLtSort, nextManFilter } from "./lineups-tab.js";
 import { asked, saveBatch, savedClick, savedNameInput } from "./saved-panel.js";
 import { cleanSpotName } from "./spot-name.js";
 import { compareClick, freshCompare } from "./lineups-compare.js";
@@ -163,6 +163,13 @@ export function tabClick(X, d, own) {
       return true; // the lineups holding a man who is now Out, alone, and back (out-flags.js)
     case "ltview":
       P.lt = { ...P.lt, view: d.v, men: [], without: [], all: false };
+      P.swap = null;
+      redraw();
+      return true;
+    case "ltkind":
+      if (!KINDS.includes(d.k)) return true;
+      // The men filters belong to the lineups of one kind, as to one tab, and an open swap to a card that may no longer be drawn.
+      P.lt = { ...P.lt, kind: d.k, men: [], without: [], all: false };
       P.swap = null;
       redraw();
       return true;

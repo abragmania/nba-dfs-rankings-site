@@ -32,7 +32,7 @@ export function renderTab(X, c, own) {
   if (!el) return;
   readOutTimes(X, c, own);
   const seat = (men, pins) => own.lateSwapSeat(men, pins); // pins: a Late run's Started and Lock men (lineups-tab-view.js viewModel)
-  const key = `${X.P.lt?.view ?? ""}|${X.P.lt?.show ?? "cards"}`; // the same list as last time: its boxes keep their place
+  const key = `${X.P.lt?.view ?? ""}|${X.P.lt?.kind ?? ""}|${X.P.lt?.show ?? "cards"}`; // the same list as last time: its boxes keep their place
   // The boxes are sized before their scroll is put back: a box with no height limit yet has nothing to scroll.
   keepScroll(el, X.tabScrollKey === key, () =>
     keepFocus(el, () => {

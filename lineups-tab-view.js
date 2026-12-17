@@ -44,10 +44,18 @@ import {
   sortEntries,
   filterEntries,
   range,
+  KINDS,
+  resolveKind,
+  emptyKindLine,
 } from "./lineups-tab.js";
 
 /** The word a lineup carries for its mode: Cash, GPP, or Late for a Late Optimize lineup (a built one from a Late run, a saved one saved from one). */
 export const modeLabel = (e) => (e.kind === "build" ? (e.b?.mode === "Late" ? "Late" : e.mode) : e.late ? "Late" : e.mode);
+
+/** The kind a lineup is listed under (the switch on the tab): Cash, GPP or Late; a saved lineup of no known mode is "Other", never dropped. */
+export const kindOf = (e) => (KINDS.includes(modeLabel(e)) ? modeLabel(e) : "Other");
+/** How many of a list each kind holds: { Cash, GPP, Late, Other }. */
+export const kindCounts = (list) => Object.fromEntries(KINDS.map((k) => [k, list.filter((e) => kindOf(e) === k).length]));
 
 export { lateSavedKeys } from "./recent-builds.js"; // moved there with isSavedLate (file split at a seam, 12-15)
 
@@ -354,31 +362,41 @@ export const figuresOf = (P, c, view) =>
 /** What the tab shows: the view, every lineup of it (`all`), those in the mode filter (`inMode`, which the exposure table and
  *  the strip count) and those on show after Filter by player and sort (`shown`, which the CSV and the cards follow). */
 export function viewModel(P, c, seat) {
-  const lists = entriesOf(P, true), // every build and every saved lineup, whatever mode the board is in (Adam, walk-through 12-14, item 1)
-    view = viewOf(P, lists);
+  const lists = entriesOf(P, true); // every build and every saved lineup, whatever mode the board is in (Adam, walk-through 12-14, item 1)
   const outNames = outNamesOfCtx(c);
+  // A saved lineup's Late label is its own stored record (store.js `late`); only one saved before 12-15, with no record, is compared with the run on the page.
+  // Read here, before the lists are counted by kind, so a saved Late lineup is counted under Late.
+  const late = lateSavedKeys(P.builds);
+  for (const e of lists.saved) e.late = e.l.late !== undefined ? e.l.late !== null : isSavedLate(e, late);
+  // A GPP lineup that holds exactly the men of a Cash one is marked ("same as Cash 1"), never hidden: it would read as a bug otherwise. It is read over the
+  // whole list of the view, so it still reads when only the GPP kind is on show.
+  for (const list of [lists.build, lists.saved])
+    for (const e of list) {
+      if (e.mode !== "GPP") continue;
+      const x = list.find((y) => y.mode === "Cash" && setKey(y.ids) === setKey(e.ids));
+      if (x) e.same = x.kind === "build" ? `Cash ${x.n}` : `Cash ${savedLabel(x.l, P.svNames, P.saved)}`;
+    }
+  // One kind at a time (Cash, GPP or Late), never all mixed: the kind on show rules the cards, the exposure, the strip and every button.
+  const kinds = { build: kindCounts(lists.build), saved: kindCounts(lists.saved) };
+  const newest = lists.build.reduce((a, e) => (a == null || (e.builtAt ?? 0) > (a.builtAt ?? 0) ? e : a), null);
+  const view = viewOf(P, lists),
+    kind = resolveKind(P.lt.kind, view, kinds, newest ? kindOf(newest) : null);
   // A recently generated build is frozen: its cards draw the men that build answered with (builtFigures of that build alone), and
   // only a status tag reads live. Saved lineups always draw the board as it is now (Adam, 11-04).
   const own = new Map((P.builds ?? []).map((b) => [b.id, builtFigures(b.lineups, c.byId)]));
   // A Late run's lineup is seated with its Started and Lock men in their own slots (walkthrough 12-15, fault 1); a saved lineup is drawn in
   // the slots it was saved in, never re-seated (cardSeat, second walkthrough 12-15).
-  const all = (view === "build" ? lists.build : lists.saved).map((e) =>
-    prep(e, {
-      byId: e.kind === "build" ? own.get(e.bid) : c.byId,
-      seat: cardSeat(seat, e.kind === "build" ? e.b : null, e.ids),
-      outNames,
-      knownName: c.knownName,
-    }),
-  );
-  // A saved lineup's Late label is its own stored record (store.js `late`); only one saved before 12-15, with no record, is compared with the run on the page.
-  const late = lateSavedKeys(P.builds);
-  for (const e of all) if (e.kind === "saved") e.late = e.l.late !== undefined ? e.l.late !== null : isSavedLate(e, late);
-  // A GPP lineup that holds exactly the men of a Cash one is marked ("same as Cash 1"), never hidden: it would read as a bug otherwise.
-  for (const e of all) {
-    if (e.mode !== "GPP") continue;
-    const x = all.find((y) => y.mode === "Cash" && setKey(y.ids) === setKey(e.ids));
-    if (x) e.same = x.kind === "build" ? `Cash ${x.n}` : `Cash ${savedLabel(x.l, P.svNames, P.saved)}`;
-  }
+  const every = view === "build" ? lists.build : lists.saved;
+  const all = every
+    .filter((e) => kindOf(e) === kind)
+    .map((e) =>
+      prep(e, {
+        byId: e.kind === "build" ? own.get(e.bid) : c.byId,
+        seat: cardSeat(seat, e.kind === "build" ? e.b : null, e.ids),
+        outNames,
+        knownName: c.knownName,
+      }),
+    );
   const inMode = bySpot(all, P.spots, spotOf(P, view));
   const outIn = outKeys(inMode, c.byId); // the lineups holding a man who is now Out (out-flags.js), counted at the top; outOnly shows only them (Adam 8:01 PM 12-02)
   const sorted = sortEntries(
@@ -393,7 +411,7 @@ export function viewModel(P, c, seat) {
   // Builds stay newest first whatever the sort: the sort orders the lineups inside each build.
   const at = new Map((P.builds ?? []).map((b, i) => [b.id, i]));
   const shown = view === "build" ? [...sorted].sort((a, b) => at.get(a.bid) - at.get(b.bid)) : sorted;
-  return { lists, view, all, inMode, shown, outN: outIn.size };
+  return { lists, view, kind, kinds, every: every.length, all, inMode, shown, outN: outIn.size };
 }
 
 /** Compare mode (Adam, 11-11): a held man's row is dimmed so only the men who differ stand out. `held` is the dimmed set, or null when off. */
@@ -455,7 +473,7 @@ function modeCtxs(ctx, { c, P, swapCtx, swapCtxOf }) {
  * c: { byId, picks, picksOf?, colourOf, name }; env: { dash, seat, swapCtx (the mode on show), swapCtxOf? (mode -> that mode's, swap-list.js swapContextFor) }.
  */
 export function lineupsTabHtml(P, c, { dash, seat, swapCtx, swapCtxOf = null, notes = "" }) {
-  const { lists, view, all, inMode, shown, outN } = viewModel(P, c, seat);
+  const { view, kind, kinds, every, all, inMode, shown, outN } = viewModel(P, c, seat);
   const chipRef = slateRefMs(c.name) ?? Date.now(); // a card's tip is Eastern, read against the slate's own date
   const chipWhen = (s) => (shortTime(s, chipRef) ?? "").replace(/ ([AP]M) ET$/, (_, ap) => ap.toLowerCase()); // "7:00 PM ET" -> "7:00pm"
   const run = P.running
@@ -467,11 +485,20 @@ export function lineupsTabHtml(P, c, { dash, seat, swapCtx, swapCtxOf = null, no
   const savedSet = savedTest((P.saved ?? []).filter((l) => !l.swapped));
   const tab = (v, label, n) =>
     `<button class="${v === view ? "on" : ""}" data-op="ltview" data-v="${v}">${label} <b>${n}</b></button>`;
+  // The kind switch: Cash and GPP always, Late when a Late build or saved Late lineup is there (or is on show), Other only when it holds some. Each button
+  // carries the count of the list on show, so the other kind is never hidden without a word.
+  const here = kinds[view],
+    kindBtn = (k) =>
+      `<button class="${k === kind ? "on" : ""}" data-op="ltkind" data-k="${k}" aria-pressed="${k === kind}">${k} <b>${here[k]}</b></button>`;
+  const kindsOn = KINDS.filter(
+    (k) => k === "Cash" || k === "GPP" || k === kind || kinds.build[k] > 0 || kinds.saved[k] > 0,
+  );
+  const kindSwitch = `<span class="lt-tabs lt-kinds" title="One kind of lineup at a time">${kindsOn.map(kindBtn).join("")}</span>`;
   const readErr = view === "saved" && (P.savedError || !P.savedReady);
   const showBtn = (v, label) =>
     `<button class="${(P.lt.show ?? "cards") === v ? "on" : ""}" data-op="ltshow" data-v="${v}">${label}</button>`;
   const top =
-    `<div class="lt-bar"><span class="lt-tabs">${tab("build", "Recently generated", lists.build.length)}${tab("saved", "Saved", lists.saved.length)}</span>` +
+    `<div class="lt-bar"><span class="lt-tabs">${tab("build", "Recently generated", kinds.build[kind])}${tab("saved", "Saved", kinds.saved[kind])}</span>${kindSwitch}` +
     `<span class="lt-tabs lt-show" title="Cards, or every lineup side by side">${showBtn("cards", "Cards")}${showBtn("compare", "Compare")}</span>` +
     `<input class="search lt-q" data-lt="q" placeholder="Filter by player..." value="${esc(P.lt.q)}" autocomplete="off" aria-label="Filter lineups by player">` +
     // Compare has its own sort (every heading); the cards' sort buttons are not drawn there, so there is one set of sort controls.
@@ -498,16 +525,18 @@ export function lineupsTabHtml(P, c, { dash, seat, swapCtx, swapCtxOf = null, no
   let body;
   // A failed read beside builds made on this page says so: the list may be missing builds the server holds.
   const readNote =
-    view === "build" && P.buildsError && all.length
+    view === "build" && P.buildsError && every
       ? `<div class="lt-sw ill">Could not read the recently generated lineups from the server: ${esc(P.buildsError)}. Builds made earlier may be missing here. Click anywhere here to try again.</div>`
       : "";
-  const buildsErr = view === "build" && (P.buildsError || !P.buildsReady) && !all.length;
+  const buildsErr = view === "build" && (P.buildsError || !P.buildsReady) && !every;
   if (readErr)
     body = `<div class="lt-empty">${P.savedError ? `Could not read the saved lineups: ${esc(P.savedError)}. Click anywhere here to try again.` : "Reading the saved lineups"}</div>`;
   else if (buildsErr)
     body = `<div class="lt-empty">${P.buildsError ? `Could not read the recently generated lineups: ${esc(P.buildsError)}. Click anywhere here to try again.` : "Reading the recently generated lineups"}</div>`;
-  else if (!all.length)
+  else if (!every)
     body = `<div class="lt-empty">${view === "build" ? "No lineups generated yet on this slate. Build from the Player list tab." : "No saved lineups for this slate yet."}</div>`;
+  else if (!all.length)
+    body = `<div class="lt-empty">${esc(emptyKindLine(kind, here, view === "build" ? "" : "saved "))}</div>`;
   else {
     const figures = figuresOf(P, c, view);
     // What has become of a man since: the live board decides. A built card holds his earlier row, so "now Out" means he was not
