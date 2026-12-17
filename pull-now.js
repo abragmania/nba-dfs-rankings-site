@@ -16,6 +16,7 @@ export {
   PRESS_SKEW_MS,
   FRESH_RED_MS,
   firstTipOf,
+  allStarted,
   ageWords,
   pulledWords,
   freshnessOf,
@@ -390,9 +391,10 @@ export const footSectionsOf = (s) =>
 /**
  * Everything flagged, in each source's own words, for the block that opens the Details: what the sections tagged as a problem at their source (foot-sections.js problemsOf), then the freshness tag's words when
  * it is red or amber, then the inputs past their window. Which of it Adam sees, and in what words, is pull-causes.js's alone. Pure.
+ * The tag is asked as if games were still to start: the Details keep the raw line of a failed or old pull all night, for the lead.
  */
 export function problemListOf(s) {
-  const out = problemsOf(footSectionsOf(s)), f = freshnessOf(s);
+  const out = problemsOf(footSectionsOf(s)), f = freshnessOf({ ...s, allStarted: false });
   if (f.level === "red" || f.level === "amber") out.push(f.text);
   out.push(...(s.status?.staleInputs ?? []).filter((t) => typeof t === "string" && t)); // inputs past their refresh window (slate/input-ages.js; Adam 8:12 PM 12-14)
   return out;
@@ -551,9 +553,9 @@ export function lineHtml(s) {
     .map((a, i) => `<button type="button" class="pnact" data-pn-action="${i}">${esc(a.label)}</button>`)
     .join("");
   const badge =
-    s.running || s.lineCls === "bad" || (s.heldLight != null && s.heldLight === lightKey(s))
+    s.running || s.allStarted || s.lineCls === "bad" || (s.heldLight != null && s.heldLight === lightKey(s))
       ? null
-      : badgeView(s.status?.light); // heldLight: the site's press keeps its result line until the next slate or publish
+      : badgeView(s.status?.light); // heldLight: the site's press keeps its result line until the next slate or publish; with every game started nothing asks for a pull
   if (badge)
     return `<span id="pullNowLine" class="pnline pnhasbadge" role="status" aria-live="polite"><button type="button" id="pullNowBadge" class="pnbadge" title="${esc(badge.title)}"${busyOf(s).busy ? " disabled" : ""}>${esc(badge.text)}</button>${actions}</span>`;
   return `<span id="pullNowLine" class="pnline${s.lineCls ? ` ${s.lineCls}` : ""}" role="status" aria-live="polite"${s.line ? ` title="${esc(s.line)}"` : ""}><span class="pntext">${esc(s.line ?? "")}</span>${actions}</span>`;

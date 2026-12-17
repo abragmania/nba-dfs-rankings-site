@@ -15,6 +15,15 @@ export function firstTipOf(players, refMs = Date.now()) {
   return t.length ? Math.min(...t) : null;
 }
 
+/**
+ * Whether every game of the slate has started by its listed time, the one copy of that test for all he is told (the badge, the dropdown, the bar over the board, the card, the Console): from then on a pull can
+ * change nothing he can act on. One man whose tip cannot be read, or no men, is not started: the last tip is then not known, and a warning too many is safer than one too few. Pure.
+ */
+export function allStarted(players, nowMs, refMs = nowMs) {
+  const tips = (players ?? []).map((p) => tipMs(p?.tip, refMs));
+  return tips.length > 0 && tips.every(Number.isFinite) && nowMs >= Math.max(...tips);
+}
+
 /** An age as words: "just now", "3 min ago", "1 h 20 min ago". Pure. */
 export function ageWords(ms) {
   const m = Math.floor(Math.max(0, ms) / 60_000);
@@ -25,9 +34,11 @@ export function ageWords(ms) {
   return `${h} h${r ? ` ${r} min` : ""} ago`;
 }
 
+const savedPullMs = (st) => (st?.sources ?? []).find((r) => r?.label === "Newest saved pull")?.atMs;
+
 /** " · pulled 11:14 AM": the newest saved pull's time (the status's "Newest saved pull" row), for the phone's collapsed bar in every state but green, whose words already carry a time; "" when none is known. Pure. */
 export function pulledWords(st, nowMs = Date.now()) {
-  const ms = (st?.sources ?? []).find((r) => r?.label === "Newest saved pull")?.atMs;
+  const ms = savedPullMs(st);
   if (!Number.isFinite(ms)) return "";
   const t = nowMs - ms >= 24 * 3_600_000 ? etStamp(ms) : etClock(ms); // keeps its "ET": the phone names the zone like every other time (walk-through 12-14, item 7)
   return t ? ` · pulled ${t}` : "";
@@ -50,12 +61,25 @@ function pressFailed(s, last) {
   return !((GOOD_RESULT.has(last.result) && later(last.atMs)) || (s.lineKind === "saved" && later(s.status?.publishedMs)));
 }
 
+const goodPull = (last) => GOOD_RESULT.has(last?.result) || last?.result === "finished" || last?.only === "twogun";
+
+/**
+ * The tag once every game has started: [level, text, cause]. Only the site being behind still counts (the page cut off from the app is said before this is asked); a failed pull, an age and a moved TwoGun board
+ * are no news then. The time is the last pull that went well: a failed one's time would read as if it had worked. Pure.
+ */
+function startedTag(s, last) {
+  if (last?.result === "not_published" || (s.lineKind === "saved" && pressFailed(s, last ?? {})))
+    return ["red", "Site not updated", "site-behind"];
+  const at = etClock(goodPull(last) ? last.atMs : savedPullMs(s.status))?.replace(/ ET$/, "");
+  return ["green", `All games have started${at ? `. Last pull ${at}` : ""}`];
+}
+
 /**
  * The freshness tag from the pull status: { level: "green" | "amber" | "red" | "busy" | "unk", text, title, cls, cause }. One short plain status; cause names the line the dropdown says it in (pull-causes.js),
  * absent when nothing is wrong. Red: the page cut off from the app, a pull that failed (not one that missed only TwoGun: last.only), lineup news that did not reach the board, a publish the site did not take, or
  * a last pull over 60 min old inside the 2 hours before the first tip (firstTipMs, null = no age limit). Amber: TwoGun's board changed since the pull, the published lineup read has men Out the board plays (the
  * site), or the pull is 30 to 60 min old in that window. "unk": no pull on record, or a cloud run whose result has not been read (its time alone is said). Green otherwise, a night without TwoGun included.
- * s.nowMs is the clock. Pure.
+ * s.nowMs is the clock; s.allStarted (allStarted's answer) ends the age and every pull worry: startedTag. Pure.
  */
 export function freshnessOf(s) {
   const st = s.status,
@@ -71,13 +95,14 @@ export function freshnessOf(s) {
   if (!s.running && s.statusErr && (!st || nowMs - st.readAtMs > LOST_MS)) return mk("red", "Not connected", "page-lost");
   if (busyOf(s).busy) return mk("busy", busyText(s, nowMs));
   if (!st) return { ...mk("unk", "Checking…"), cls: "" };
+  if (s.allStarted) return mk(...startedTag(s, last));
   if (!last) return pressFailed(s, {}) ? mk("red", "Last pull failed", "pull-failed") : mk("unk", "No pull yet");
   const age = Math.max(0, nowMs - last.atMs),
     when = (age >= 24 * 3_600_000 ? etStamp(last.atMs) : etClock(last.atMs))?.replace(/ ET$/, "") ?? "at a time not saved",
     ageTitle = `Last pull ${ageWords(age)}`;
   const tip = Number.isFinite(s.firstTipMs) ? s.firstTipMs : null,
     inWindow = tip !== null && nowMs >= tip - FRESH_WINDOW_MS;
-  const good = GOOD_RESULT.has(last.result) || last.result === "finished" || last.only === "twogun",
+  const good = goodPull(last),
     unreadRun = last.result === "unknown" && last.where === "cloud"; // a cloud run whose answer is not read yet is neither a failure nor a good pull
   if (pressFailed(s, last)) return mk("red", "Last pull failed", (s.actions ?? []).some((a) => a?.label === "Replace key") ? "site-key" : "pull-failed", ageTitle);
   if (last.result === "not_published") return mk("red", "Site not updated", "site-behind", ageTitle);

@@ -9,19 +9,20 @@ import { freshnessOf } from "./pull-now-fresh.js";
 /**
  * The short list: cause -> { tone, clears }. tone "bad" is a red line and turns the badge's dot red; "quiet" is a plain line and never does. clears: what ends the line. The sentences are in causesOf.
  * TwoGun is quiet whatever happened to it: the board runs without it.
+ * night: still shown once every game has started; the others ask for what no longer matters then, so they are Details only.
  */
 export const SHOWN = Object.freeze({
-  "page-lost": { tone: "bad", clears: "the page reads the app again" },
+  "page-lost": { tone: "bad", night: true, clears: "the page reads the app again" },
   "pull-failed": { tone: "bad", clears: "a later pull that went well" },
   "site-key": { tone: "bad", clears: "a new GitHub key and a press" },
   "news-failed": { tone: "bad", clears: "a pull that puts the lineup news on the board" },
   "board-old": { tone: "bad", clears: "a pull" },
   "twogun-moved": { tone: "bad", clears: "a pull" },
   "site-lineups": { tone: "bad", clears: "a publish that has the men Out" },
-  "site-behind": { tone: "bad", clears: "a later publish of the site" },
+  "site-behind": { tone: "bad", night: true, clears: "a later publish of the site" },
   "report-old": { tone: "bad", clears: "a newer injury report, read by a pull or the light check" },
   "lineups-unread": { tone: "bad", clears: "one lineup page read again" },
-  "marks-unsaved": { tone: "bad", clears: "an auto-save or a pull that reaches GitHub" },
+  "marks-unsaved": { tone: "bad", night: true, clears: "an auto-save or a pull that reaches GitHub" },
   "our-minutes": { tone: "bad", clears: "a pull that works our minutes out" },
   "no-projection": { tone: "bad", clears: "a projection he types, or a DK/min of ours for the man" },
   twogun: { tone: "quiet", clears: "TwoGun's board read by a pull" },
@@ -103,7 +104,8 @@ export function causesOf(s) {
     unsure = who("starters");
   if (bare.length) add("no-projection", `No projection for ${named(bare)}. Type one to use ${bare.length === 1 ? "him" : "them"}.`);
   if (unsure.length) add("starters", `Starters to place: ${named(unsure, 4)}. Drag them on the Console's depth chart.`);
-  const placed = [...found].map(([id, text]) => ({ id, place: SHOWN[id] ? "top" : "details", tone: SHOWN[id]?.tone ?? null, text }));
+  const top = (id) => Boolean(SHOWN[id]) && (!s.allStarted || SHOWN[id].night === true);
+  const placed = [...found].map(([id, text]) => ({ id, place: top(id) ? "top" : "details", tone: SHOWN[id]?.tone ?? null, text }));
   const order = Object.keys(SHOWN);
   return [
     ...placed.filter((c) => c.place === "top").sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)),

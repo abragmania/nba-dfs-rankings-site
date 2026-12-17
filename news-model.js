@@ -21,7 +21,8 @@ import {
 } from "./lineup-proposals.js";
 import { newsRuling, newestStatusCards, statusNote, cleanBody } from "./news-status.js";
 import { isOut } from "./figures.js";
-import { wholeText } from "./board-util.js";
+import { wholeText, slateRefMs } from "./board-util.js";
+import { allStarted } from "./pull-now-fresh.js";
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const stampMs = (s) => {
@@ -306,7 +307,7 @@ export function asOfTimes({ slate, latest }) {
 
 /** The line that says no lineup read is in use and what the fives are instead, or "" with a read in use. Teams on TwoGun's flags (no depth chart) are named. One copy for the Console and the news page. Pure. */
 export function noReadLine(model) {
-  if (model.hasRead && !model.stale) return "";
+  if (model.hasRead && (!model.stale || model.started)) return ""; // an old read is no news once every game has started
   const tg = (model.games ?? []).flatMap((g) => [g.away, g.home]).filter((t) => t?.five?.kind === "twogun");
   const fives = `the starting fives are who has been starting${tg.length ? ` (TwoGun's five for ${tg.map((t) => t.code).join(", ")})` : ""}`;
   return model.hasRead
@@ -495,7 +496,7 @@ export function teamModel({ code, players, latest, stale, cards, view, asOf = {}
 
 /**
  * The page's model. slate: the slate as the board holds it (games, players with pull_move and min_ours, out, pull_changes); latest: the lineup read or null; nowMs: the server's
- * clock; view: the console's lineupView; tip(text) -> "7:30 PM ET" and tipAt(text) -> ms (board-util). Returns { games, log, stale, hasRead, asOf, day, orphans } where orphans lists
+ * clock; view: the console's lineupView; tip(text) -> "7:30 PM ET" and tipAt(text) -> ms (board-util). Returns { games, log, stale, started (every game has), hasRead, asOf, day, orphans } where orphans lists
  * the teams that have players or Out men on the slate but no game row, so none of them vanish: [{ team, players, outs }].
  */
 export function newsModel({ slate, latest: latestIn, nowMs, view, tip = (t) => t, tipAt = () => null }) {
@@ -533,6 +534,7 @@ export function newsModel({ slate, latest: latestIn, nowMs, view, tip = (t) => t
     games,
     log,
     stale,
+    started: allStarted(slate?.players, nowMs, slateRefMs(slate?.slate) ?? nowMs),
     hasRead: Boolean(latest),
     asOf,
     day,

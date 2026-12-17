@@ -2,7 +2,8 @@
 // confirmed him or he is Adam's own pick, orange when only expected), and Adam's typed minutes and DK/min, which the board's Min and DK/m TON
 // cells show with an undo chip. Every write goes through the console (console-card.js), so the console stays the one place they are kept.
 // The pure parts are tested in node; createBoardMarks wires them to the page.
-import { esc, isoToEastern } from "./board-util.js";
+import { esc, isoToEastern, slateRefMs } from "./board-util.js";
+import { allStarted } from "./pull-now-fresh.js";
 import { liveText } from "./console-marks.js";
 import { syncWords } from "./console-auto.js";
 import {
@@ -252,29 +253,40 @@ export function createBoardMarks({
   reload = async () => {},
   restack = () => {},
   timers = globalThis,
+  now = Date.now,
 }) {
   let view = null,
     latest = null,
     newsState = null,
+    noteShown = "",
     newsGen = 0,
     gen = 0,
     statusCards = new Map(),
     byId = new Map(),
     byFor = null,
     lockLine = "";
+  /** The news state as it is told: an old read is no longer said once every game has started. Asked of the clock each time, since no new read comes when the last game starts. */
+  const toldState = () => {
+    const ms = now();
+    return newsState?.stale && allStarted(players(), ms, slateRefMs(slate()) ?? ms) ? { started: true } : newsState;
+  };
   /** The problem with the lineup/news read, in words, or "" (shown with the send state above the list, so it is not only in the console log). */
-  const newsProblem = () =>
-    newsState?.failed
-      ? `Lineup news could not be read: ${newsState.why}`
-      : newsState?.stale
-        ? `Lineup news is ${Number.isFinite(newsState.ageMin) ? `${newsState.ageMin} min old` : "old (age not known)"}, so it is not used`
+  const newsProblem = () => {
+    const st = toldState();
+    return st?.failed
+      ? `Lineup news could not be read: ${st.why}`
+      : st?.stale
+        ? `Lineup news is ${Number.isFinite(st.ageMin) ? `${st.ageMin} min old` : "old (age not known)"}, so it is not used`
         : ""; // finding 11 (Adam 2:08 PM 12-05): a routine stale state reads amber
+  };
   const note = () => {
     if (noteEl) {
       const bad = newsProblem(),
         html =
           api2.syncHtml() +
           (bad ? `<div class="syncnote ${newsState?.failed ? "err" : "warn"}"><b>${esc(bad)}</b></div>` : "");
+      if (html === noteShown) return; // asked at every check for new numbers: the same words are never drawn again
+      noteShown = html;
       noteEl.innerHTML = html;
       noteEl.hidden = !html;
     }
@@ -412,8 +424,10 @@ export function createBoardMarks({
   });
   const api2 = {
     refresh,
-    /** How the lineup/news read stands: null (not read yet), { ok }, { stale, ageMin } or { failed, why }; the player panel says so instead of "no news". */
-    newsState: () => newsState,
+    /** How the lineup/news read stands: null (not read yet), { ok }, { stale, ageMin }, { started } (an old read once every game has started) or { failed, why }; the player panel says so instead of "no news". */
+    newsState: toldState,
+    /** The line above the list judged against the clock again (board-sync.js, at each check). */
+    note,
     /** Whether a confirmed start has settled his Questionable tag, for the cash ranks (startSettles). */
     settled(id) {
       const p = manOf(id);

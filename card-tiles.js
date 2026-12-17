@@ -21,7 +21,7 @@ export function cardSourceHtml(p, figs, dash) {
 }
 
 /** The News box: his newest status card in full (never cut short), with its word and time, under "Basketball Monster news". With no card: the reason when the lineup/news read
- *  was not usable (state: { ok } | { stale, ageMin } | { failed, why } | null for not read yet), else "No news for him in this pull"; TwoGun's injury word, when he has one, is
+ *  was not usable (state: { ok } | { stale, ageMin } | { started }, an old read once every game has started | { failed, why } | null for not read yet), else "No news for him in this pull"; TwoGun's injury word, when he has one, is
  *  shown only on its own and labelled "TwoGun injury report", never under the Monster label.
  *  news: { label, body, at } from board-marks. */
 export function newsHtml(p, news, dash, state = null) {
@@ -44,6 +44,7 @@ export function newsHtml(p, news, dash, state = null) {
       : state === null
         ? "lineup news has not been read yet"
         : "";
+  if (state?.started) return wrap('<span class="mu">All games have started.</span>'); // the read is too old to use, so "no news for him" would claim more than is known
   const tg = ""; // TwoGun's injury status is never shown (Adam 11-19): the card's news is our own feeds'
   if (why) return wrap(`${dash(why)} <span class="mu">${esc(why)}</span>${tg}`);
   return wrap(

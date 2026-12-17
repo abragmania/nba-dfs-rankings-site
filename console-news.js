@@ -52,7 +52,7 @@ export function newsView(read) {
 
 /**
  * One team's news from a read (same as newsView's; V: its answer when the page has it already):
- * { team, opp, feed (its 3 newest facts), folded (vague notes folded for it), byId, byName (by plain name), rows, day, hasRead, stale }, or null when the slate has no game row for it.
+ * { team, opp, feed (its 3 newest facts), folded (vague notes folded for it), byId, byName (by plain name), rows, day, hasRead, stale, started }, or null when the slate has no game row for it.
  */
 export function teamNews(read, code, V = null) {
   if (!read) return null;
@@ -84,6 +84,7 @@ export function teamNews(read, code, V = null) {
     day: model.day,
     hasRead: model.hasRead,
     stale: model.stale,
+    started: model.started,
     feed: V.F.facts.filter((f) => f.team === code).slice(0, 3),
     folded: V.F.folded.byTeam[code] ?? 0,
     checkedAt: model.asOf?.monster ?? null,
@@ -164,8 +165,8 @@ function fiveSection(N, starterIds, placedAt = null) {
     match = matchLine(T, starterIds);
   const whose = { usual: "who has been starting", twogun: "TwoGun's five, no depth chart for this team" }[five.kind]; // an official or last-read five says so in its own head
   const note =
-    N.hasRead && !N.stale
-      ? ""
+    N.hasRead && (!N.stale || N.started)
+      ? "" // an old read is no news once every game has started
       : `${N.hasRead ? "The lineup read is too old to act on" : "No lineup news yet"}${whose ? `: ${whose}` : ""}`;
   return (
     `<section><h3>Starting five <em class="${five.kind}">${FIVE_WORD[five.kind]}</em>${said ? `<em class="n">${esc(said)}</em>` : ""}</h3>` +

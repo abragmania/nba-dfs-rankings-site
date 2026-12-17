@@ -1,9 +1,9 @@
 // The board page's slate-list sync, the check-all and the Pull now button, moved out of board.js.
 import { slateRefMs } from "./board-util.js";
 import { followNewest } from "./slate-refresh.js";
-import { createPullNow, firstTipOf } from "./pull-now.js";
+import { createPullNow, firstTipOf, allStarted } from "./pull-now.js";
 import { loadsOpen, loadSlate, renderUpdLine, drawTop, formHasFocus } from "./board-load.js";
-import { S, api, panel, scenarioConsole, refresher } from "./board.js";
+import { S, api, panel, scenarioConsole, refresher, boardMarks } from "./board.js";
 
 /** Re-reads the slate list: a slate that appeared joins the menu, and the board moves to it when he was on the previous newest (slate-refresh.js followNewest); an older pick stays. */
 let syncing = false;
@@ -43,6 +43,7 @@ export const checkAll = () =>
   (checking ??= (async () => {
     await syncSlates();
     if (!loadsOpen) await refresher.tick();
+    boardMarks.note(); // the last game may have started since the news was read: its age line goes then, with no new read
   })().finally(() => {
     checking = null;
   }));
@@ -50,4 +51,5 @@ export const pullNow = createPullNow({
   reload: () => checkAll(),
   runner: globalThis.nbadfsSitePull ?? null,
   firstTipMs: () => firstTipOf(S.players, slateRefMs(S.name) ?? Date.now()),
+  started: (nowMs) => allStarted(S.players, nowMs, slateRefMs(S.name) ?? nowMs),
 }); // the header's Pull now (pull-now.js); new numbers land through the refresh above

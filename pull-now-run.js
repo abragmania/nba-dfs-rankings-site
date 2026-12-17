@@ -27,6 +27,7 @@ export function createPullNow({
   fetchImpl = (...a) => fetch(...a),
   pollMs = doc === globalThis.document ? STATUS_POLL_MS : 0,
   firstTipMs = null,
+  started = null, // (nowMs) -> whether every game has started (pull-now-fresh.js allStarted over the board's men)
 } = {}) {
   const s = {
     running: false,
@@ -55,7 +56,8 @@ export function createPullNow({
   const tick = () => {
     s.nowMs = now();
     s.firstTipMs = firstTipMs?.() ?? null;
-  }; // the clock and the first tip the tag's ages are read against (redrawn at every status read, so the ages move with it)
+    s.allStarted = started?.(s.nowMs) ?? false;
+  }; // the clock and the tips the tag's ages are read against (redrawn at every status read, so the ages move with it)
   const draw = () => {
     tick();
     const btn = doc?.getElementById("pullNowBtn");
@@ -290,7 +292,10 @@ export function createPullNow({
     poll(true);
   }
   return {
-    html: () => pullNowHtml({ ...s, nowMs: now(), firstTipMs: firstTipMs?.() ?? null }),
+    html: () => {
+      tick();
+      return pullNowHtml(s);
+    },
     press,
     upload,
     state: () => ({ ...s }),
