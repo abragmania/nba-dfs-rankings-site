@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "about": "One entry per man: his Basketball-Reference id and every spelling a source has used for him (server/lib/aliases.js). Written by tools/identity_audit.mjs; open: ties left for the lead.",
+ "about": "One entry per man: his Basketball-Reference id and every spelling a source has used for him (server/lib/aliases.js). Written by tools/identity_audit.mjs and the pull's learn step; open: men left in question; learn: the pull's last failed learn step. An entry marked learned was written by the pull; to take one out, add \"off\": true to it (a deleted one can be learned again).",
  "men": [
   {
    "bbr_id": "jacksgg01",
@@ -56,7 +56,9 @@
   },
   {
    "bbr_id": "yangha01",
-   "box_teams": ["POR"],
+   "box_teams": [
+    "POR"
+   ],
    "names": [
     "Yang Hansen",
     "Hansen Yang"
@@ -67,7 +69,9 @@
   },
   {
    "bbr_id": "cenacch01",
-   "box_teams": ["BOS"],
+   "box_teams": [
+    "BOS"
+   ],
    "names": [
     "Chris Cenac Jr.",
     "Christopher Cenac Jr."
@@ -78,7 +82,9 @@
   },
   {
    "bbr_id": "dortlu01",
-   "box_teams": ["ATL"],
+   "box_teams": [
+    "ATL"
+   ],
    "names": [
     "Luguentz Dort",
     "Lu Dort"
@@ -89,7 +95,9 @@
   },
   {
    "bbr_id": "joneshe01",
-   "box_teams": ["NOP"],
+   "box_teams": [
+    "NOP"
+   ],
    "names": [
     "Herbert Jones",
     "Herb Jones"
@@ -100,7 +108,9 @@
   },
   {
    "bbr_id": "johnsca02",
-   "box_teams": ["DEN"],
+   "box_teams": [
+    "DEN"
+   ],
    "names": [
     "Cameron Johnson",
     "Cam Johnson"
@@ -111,7 +121,9 @@
   },
   {
    "bbr_id": "claxtni01",
-   "box_teams": ["CHI"],
+   "box_teams": [
+    "CHI"
+   ],
    "names": [
     "Nic Claxton",
     "Nicolas Claxton"
@@ -301,7 +313,24 @@
    "how": "by hand",
    "evidence": "his Basketball-Reference page (toppiob01) links his college page under this name, and its seasons agree with his: https://www.sports-reference.com/cbb/players/obadiah-toppin-1.html (data/prenba/players/toppiob01.json); IND in his box of 2026-12-13",
    "at": "2026-12-16"
+  },
+  {
+   "bbr_id": "mannte01",
+   "names": [
+    "Terance Mann"
+   ],
+   "teams": [
+    "NOP"
+   ],
+   "box_teams": [
+    "NOP"
+   ],
+   "learned": true,
+   "how": "pull: traded",
+   "evidence": "2026-12-16-main: DraftKings Terance Mann (NOP) joined Basketball-Reference's Terance Mann (BKN, mannte01) by the resolver's traded step",
+   "at": "2026-12-17"
   }
  ],
- "open": []
+ "open": [],
+ "learn": null
 }
