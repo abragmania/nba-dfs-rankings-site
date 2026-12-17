@@ -34,6 +34,9 @@ export const RETURN_RAMP_OWN = "on"; // "off" | "on"; in games 2 to OWN_K_MAX ba
 // agreed, 4.718 to 4.411. A lower weight for a man who starts tonight and started none of his games back did not clearly win (39 such men, 4.245 off, 4.659 at 0.4, standard error 0.59).
 export const OWN_W = 0.4;
 export const OWN_K_MAX = 3; // from game 4 back the ramp alone: his own games back made the miss no smaller there (2025-26, 1,451 man-games)
+// A did-not-play the day's injury report had as hurt counts as an injury's miss, not the coach's sit (teamSchedule hurtSits). Off until Adam's yes, as it
+// moves men's minutes: 0.16 at most on the ten slates to 12-16, where it put two men on a ramp at 99% and 100% of their usual (Mara, OKC; Flemings, ATL).
+export const RETURN_RAMP_HURT = "off"; // "off" | "on"
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 
 /** His share of his usual in return game k after `missed` games out, or 1 (no ramp: under the table's first row, past K_MAX, or bad input). `scale` stretches every row's starting gap (a replay's
@@ -46,8 +49,9 @@ export function rampShare(missed, k, table = RAMP_TABLE, scale = 1) {
   return Math.min(1, Math.max(0, s));
 }
 
-/** The team's games in the boxes given, oldest first: [{ date, played: Map id -> true, listed: Map id -> "inactive" | "dnp" }]. A team-game with no minutes played is skipped. Pure. */
-export function teamSchedule(boxes, team) {
+/** The team's games in the boxes given, oldest first: [{ date, played: Map id -> true, listed: Map id -> "inactive" | "dnp" }]. A team-game with no minutes played is skipped. hurtSits: a man the box
+ *  writes as a did-not-play whom the day's injury report had hurt (hurtOnReport) is "inactive", an injury's miss like any other, never the coach's call. Pure. */
+export function teamSchedule(boxes, team, hurtSits = false) {
   const out = [];
   for (const b of boxes ?? [])
     for (const t of b?.teams ?? []) {
@@ -55,7 +59,8 @@ export function teamSchedule(boxes, team) {
       const players = t.players ?? [],
         played = new Set(players.filter((p) => p?.bbr_id && !p.did_not_play && p.seconds > 0).map((p) => p.bbr_id));
       if (!played.size) continue;
-      const listed = new Map(players.filter((p) => p?.bbr_id && !played.has(p.bbr_id)).map((p) => [p.bbr_id, "dnp"]));
+      const sat = players.filter((p) => p?.bbr_id && !played.has(p.bbr_id)),
+        listed = new Map(sat.map((p) => [p.bbr_id, hurtSits && hurtOnReport(p) ? "inactive" : "dnp"]));
       for (const x of t.inactive ?? []) if (x?.bbr_id && !played.has(x.bbr_id)) listed.set(x.bbr_id, "inactive");
       out.push({ date: String(b.date ?? ""), gid: String(b.game_id ?? ""), played, listed });
     }
@@ -99,9 +104,10 @@ function returnRun(games, id, minGap, trade = null) {
 }
 
 const HURT = /^(?!Available).*(Injury|Illness|Concussion|Reconditioning)/i;
-/** Whether a man who did not play a game was away hurt: the day's injury report's word where there is one (`listed`, boxes/day-reports.js stampListed), else whether the box has him inactive. Pure. */
-const awayHurt = (p, inactive) =>
-  typeof p.listed === "string" ? HURT.test(p.listed) : p.listed === undefined && inactive;
+/** Whether the day's injury report (`listed`, boxes/day-reports.js stampListed) had a man hurt and not Available that day. Pure. */
+const hurtOnReport = (p) => typeof p.listed === "string" && HURT.test(p.listed);
+/** Whether a man who did not play a game was away hurt: the day's injury report's word where there is one, else whether the box has him inactive. Pure. */
+const awayHurt = (p, inactive) => hurtOnReport(p) || (p.listed === undefined && inactive);
 
 /** Each man's games this season as any team's box lists him: Map id -> [{ date, here (this team's), played, hurt }]. Pure. */
 function listingsOf(boxes, team, ids) {
@@ -152,7 +158,7 @@ export function ownBack(apps, team, from) {
 }
 
 /** The team's ramp input for the predictor's (predictor-inputs.js), as plain JSON: { table, scale, floor, men: [[id, { missed, k }]] } (only the men in a ramp); null with the setting off. trade: count
- *  one absence across a trade (tradeAbsences). own (null: off): { apps: Map id -> his games this season, w }; the input then carries own: { w }, and each man in games 2 to OWN_K_MAX back his own
+ *  one absence across a trade (tradeAbsences). hurtSits: teamSchedule's. own (null: off): { apps: Map id -> his games this season, w }; the input then carries own: { w }, and each man in games 2 to OWN_K_MAX back his own
  *  (ownBack's). With both off the input is as it was before them. Pure. */
 export function rampInput({
   mode,
@@ -165,9 +171,10 @@ export function rampInput({
   floor = RAMP_FLOOR,
   trade = false,
   own = null,
+  hurtSits = false,
 }) {
   if (mode !== "on") return null;
-  const games = teamSchedule(boxes, team),
+  const games = teamSchedule(boxes, team, hurtSits),
     traded = trade ? tradeAbsences(boxes, team, ids, minGap) : null;
   const entry = (id) => {
     const r = returnRun(games, id, minGap, traded?.get(id) ?? null);

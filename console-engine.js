@@ -66,6 +66,7 @@ export const teamFor = (input, record) => ({
   handouts: record?.handouts ?? {},
   combos: record?.combos ?? {},
   tier: input.tier,
+  ...(input.rate_usage ? { rate_usage: input.rate_usage } : {}), // the board's usage inputs: his teammates' DK/min by the board's own rule (console-scenario.js boardRates)
   depth: input.depth ?? null,
   depth_moves: Array.isArray(record?.depth_moves) ? record.depth_moves : null,
   role_marks:

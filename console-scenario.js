@@ -4,6 +4,7 @@ import { FLIP_ROLES, liveFlips, resolveRoles } from "./console-roles.js";
 import { oursUse, rolesFromEngine, oursFor, chartUsualNote } from "./console-ours.js";
 import { unstampedNote, heldNote } from "./typed-aside.js";
 import { withStanding } from "./console-tier.js";
+import { scenarioRates } from "./usage-rate.js";
 import {
   TEAM_USAGE,
   TOTAL_ROUNDING,
@@ -139,10 +140,64 @@ export function rateAt(man, u, m, outTonight = false) {
   const m0 = outTonight ? man.healthy : man.min;
   if (!isNum(u) || !isNum(m) || !isNum(man.usg) || !isNum(m0) || man.usg <= 0 || m < LOW_MINUTES || m0 < LOW_MINUTES)
     return { rate: man.rate, clamped: false };
-  const usageX = u / m / (man.usg / m0),
-    raw = 1 + usageShareOf(man) * (usageX - 1);
-  const held = Math.min(RATE_MULTIPLIER.max, Math.max(RATE_MULTIPLIER.min, raw));
-  return { rate: man.rate * held, clamped: held !== raw, usage_x: usageX, rate_x: held };
+  return followUsage(man, man.rate, u / m / (man.usg / m0));
+}
+
+/** `rate` moved by his scoring share for a usage a minute usageX times the one it stands on, the multiplier held to its range. */
+function followUsage(man, rate, usageX) {
+  const raw = 1 + usageShareOf(man) * (usageX - 1),
+    held = Math.min(RATE_MULTIPLIER.max, Math.max(RATE_MULTIPLIER.min, raw));
+  return { rate: rate * held, clamped: held !== raw, usage_x: usageX, rate_x: held };
+}
+
+const some = (o) => Object.keys(o ?? {}).length > 0;
+
+/**
+ * The team's DK/min in this scenario as the board itself would work them (usage-rate.js scenarioRates on the board's own inputs, team.rate_usage; Adam 1:29 PM 12-16), with what his own usage edits are
+ * judged against: { factor, rates, plain }. plain: every man's usage share as it stands with none of his usage edits (a typed usage, a saved usage hand-out or combination), or null when he made none, as
+ * then no man's DK/min follows anything but the board's factor. Null where the inputs do not carry the board's (a started team, whose DK/min are frozen; a file made before 12-16; a team the engine could
+ * not read): the rates then follow the Console's own usage shares (rateAt). m: the scenario's minutes; mp: its pins; moved: its role moves.
+ */
+function boardRates(team, outSet, tonightSet, m, mp, moved) {
+  const U = team.rate_usage;
+  if (!U?.men) return null;
+  const on = new Set(team.men.map((p) => p.id));
+  const stateOf = (id) => {
+    if (!on.has(id)) return id.startsWith("out:") ? { out: true } : null; // an Out man the Console has no row for counts in the team's normal, as on the board
+    return outSet.has(id) ? { out: true } : { min: m[id], typed: own(mp.m, id) };
+  };
+  const edits = some(pinsOnPlaying(team, outSet, mp.u)) || [team.handouts, team.combos].some((list) => Object.values(list ?? {}).some((e) => some(e?.u)));
+  const bare = (list) => Object.fromEntries(Object.entries(list ?? {}).map(([k, e]) => [k, { ...e, u: undefined }]));
+  const without = { ...team, handouts: bare(team.handouts), combos: bare(team.combos) };
+  return {
+    ...scenarioRates(U, stateOf),
+    plain: edits ? usageFor(without, outSet, tonightSet, m, { ...mp, u: {} }, moved).rate : null,
+  };
+}
+
+/** A man's DK/min by the board's own rule (boardRates' answer B), with his usage edits on top: the board has no typed usage, so his number moves the board's rate by his scoring share. u: usageFor's. */
+function onBoardRate(team, p, { B, u, min, pinnedU, wasOut }) {
+  const base = B.rates.get(p.id) ?? (isNum(p.rate) ? p.rate : null);
+  if (base === null) return { rate: null, clamped: false };
+  const typed = u.rate[p.id],
+    plain = B.plain?.[p.id];
+  const follows = isNum(typed) && isNum(plain) && plain > 0 && min >= LOW_MINUTES && (pinnedU || !u.keep),
+    his = follows ? followUsage(p, base, typed / plain) : { rate: base, clamped: false, usage_x: 1 };
+  const before = wasOut ? 1 : team.rate_usage.tonight; // a man Out tonight carries his rate with no usage step
+  return {
+    ...his,
+    usage_x: isNum(before) && before > 0 ? (B.factor / before) * his.usage_x : null,
+    rate_x: isNum(p.rate) && p.rate > 0 ? his.rate / p.rate : null,
+  };
+}
+
+/** The DK/min a man has in the scenario: his typed one, then the board's rule, else the Console's own usage sharing. ctx: { team, B, u, min, pinned, wasOut, typedRate }. */
+function rateIn(p, { team, B, u, min, pinned, wasOut, typedRate }) {
+  if (pinned.d) return { rate: typedRate, clamped: false };
+  if (p.rate_source === "typed") return { rate: p.rate, clamped: false }; // a DK/min he typed on the board is held like a pin: no usage scaling
+  if (B) return onBoardRate(team, p, { B, u, min, pinnedU: pinned.u, wasOut });
+  if (u.keep && !pinned.u) return { rate: isNum(p.rate) ? p.rate : null, clamped: false };
+  return rateAt(u.asTg(p), u.rate[p.id], min, u.tonight.has(p.id)); // judged against the Tonight usageFor worked on (TwoGun's own where its minutes are in use: round 2, item 1)
 }
 
 export const sum = (rows, k) => {
@@ -232,7 +287,8 @@ export function scenario(team0, outs = [], pins = emptyPins()) {
   const use = oursUse(team),
     clean = oursFor(team, outSet, flips, {}, false, typedIds); // his flips are not read here (no edits), the lineup news's own are (console-tier.js), as on the board
   const oursNote = !use.ok ? oursMissingNote(use.why) : null; // G62: the one place TwoGun's minutes still feed the optimizer, said on the team
-  const u = usageFor(team, outSet, tonightSet, m, mp, moved);
+  const u = usageFor(team, outSet, tonightSet, m, mp, moved),
+    B = boardRates(team, outSet, tonightSet, m, mp, moved);
   const rows = team.men.map((p) => {
     const oc = clean?.[p.id],
       oursFields = {
@@ -270,13 +326,7 @@ export function scenario(team0, outs = [], pins = emptyPins()) {
       p: own(pins.p, p.id),
       r: own(flips, p.id),
     };
-    const held = pinned.d
-      ? { rate: pins.d[p.id], clamped: false }
-      : p.rate_source === "typed"
-        ? { rate: p.rate, clamped: false } // a DK/min he typed on the board is held like a pin: no usage scaling
-        : u.keep && !pinned.u
-          ? { rate: isNum(p.rate) ? p.rate : null, clamped: false }
-          : rateAt(u.asTg(p), u.rate[p.id], m[p.id], u.tonight.has(p.id)); // judged against the Tonight usageFor worked on (TwoGun's own where its minutes are in use: round 2, item 1)
+    const held = rateIn(p, { team, B, u, min: m[p.id], pinned, wasOut: tonightSet.has(p.id), typedRate: pins.d?.[p.id] });
     const formula = isNum(m[p.id]) && isNum(held.rate) ? m[p.id] * held.rate : null;
     const proj = pinned.p ? pins.p[p.id] : formula;
     const backOnZero = tonightSet.has(p.id) && !pinned.m && !pinned.r && !(m[p.id] > 0);
@@ -333,6 +383,9 @@ export function scenario(team0, outs = [], pins = emptyPins()) {
         heldNote(tv.held),
         lostNote,
         u.note,
+        team.rate_usage?.missing
+          ? `DK/min here follow the Console's own usage shares, not the board's: ${team.rate_usage.missing}.`
+          : null,
       ]
         .filter(Boolean)
         .join(" ") || null,
