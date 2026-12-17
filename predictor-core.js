@@ -60,7 +60,7 @@ export function projectTeam(profile, { starters = [], out = new Set(), roster = 
     figure: (id) => men.get(id).limits.held,
     covered: healthy.reduce((s, id) => s + men.get(id).limits.held, 0),
   });
-  const items = seats.order.filter((id) => !board || board.has(id)).map((id) => itemOf(id, men.get(id), handed)),
+  const items = seats.order.filter((id) => !board || board.has(id)).map((id) => itemOf(id, men.get(id), handed, seats.plus.has(id))),
     F = fitTeam(items, TEAM_MIN),
     itemBy = new Map(items.map((x) => [x.id, x]));
   const line = { profile, starts, bench, seats, roles, handed, F };
@@ -88,11 +88,11 @@ function manOf(profile, id, { starts, bench, seats, set, ramp, close }) {
   return { seat, plain, own, fixed, ramp: hold, limits };
 }
 
-/** His line for the fit. */
-function itemOf(id, m, handed) {
+/** His line for the fit. plus: he gives with the Bench+ men (rotation-tonight.js). free: his figure before a restriction or his cap override; the return ramp and the bench limit are his own level, so they stay in it. */
+function itemOf(id, m, handed, plus) {
   const part = handed.extra.get(id) ?? 0,
     { held, hold: cap, raised, usual, most } = m.limits;
-  return { id, seat: m.seat, fixed: m.fixed, v: held + part, cap, raised, usual, most };
+  return { id, seat: m.seat, plus, fixed: m.fixed, v: held + part, free: Math.min(m.own, m.ramp?.to ?? Infinity, most ?? Infinity) + part, cap, raised, usual, most };
 }
 
 /** One row of the answer; a man playing but off the board (x none) holds the figure he has before the fit. */

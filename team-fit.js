@@ -1,6 +1,7 @@
-// Step 6 of the projected minutes: the one fit to 240 (RULES R23, R45). Over 240 the men at the bottom of the order (rotation-tonight.js) give first: the deep bench, down to 0; then the last man of the rotation and
-// the next one up, none below ROTATION_LEAST; the five only when all of the bench is there. When every man has his number and minutes are still open, the five and the bench rotation go up in proportion, a bench man
-// only as far above his usual as bench men really go, and what that leaves over goes down one ladder. Pure, no file or environment reads (the page loads this file); tests/minutes_starters_bench_fit.test.mjs.
+// Step 6 of the projected minutes: the one fit to 240 (RULES R23, R45). Over 240 the men give by group, the least important first (rotation-tonight.js): the deep bench, one man at a time from the bottom, down to 0;
+// then the plain bench men of the rotation together; then its Bench+ men together; then the five together. Inside a rotation group the men give in proportion to their minutes, none below ROTATION_LEAST, and a group
+// gives only once every man of the one below it is at his least. When every man has his number and minutes are still open, the five and the bench rotation go up in proportion, a bench man only as far above his usual
+// as bench men really go, and what that leaves over goes down one ladder. Pure, no file or environment reads (the page loads this file); tests/minutes_starters_bench_fit.test.mjs.
 import { benchTop, LIFT, mostWords } from "./minutes-limits.js";
 import { GAME_MAX } from "./minutes-cap.js";
 import { GATE } from "./rotation-gate.js";
@@ -34,11 +35,30 @@ export function giveOut(min, takers, minutes, capOf) {
 }
 
 /**
- * Each man at his number (a bench man's held to where such men really go, R45), and what those numbers are over `open` taken from the bottom of the order up; the five, when it comes to them, give in proportion. men:
- * in the order of importance. Returns { fit, lifted: as within's, cut: Map id -> the number each man who gave had (empty: the team is not over) }.
+ * What each man of a group gives of `minutes`: every man keeps the same share of his number, none below his least, and a restriction or a cap override is a ceiling, never the figure he is cut from: one above what the
+ * cut leaves him changes nobody, one under it is what he plays. group: [{ id, has (his minutes), free (the same with no such ceiling), least }]. Returns Map id -> minutes given. Pure.
+ */
+function shareCut(group, minutes) {
+  const keeps = (x, share) => Math.max(x.least, Math.min(x.has, share * x.free)),
+    open = sumOf(group.map((x) => x.has)) - minutes;
+  let low = 0,
+    high = 1;
+  for (let i = 0; i < 60; i++) {
+    const mid = (low + high) / 2;
+    if (sumOf(group.map((x) => keeps(x, mid))) > open) high = mid;
+    else low = mid;
+  }
+  return new Map(group.map((x) => [x.id, minutes > 0 ? x.has - keeps(x, low) : 0]));
+}
+
+/**
+ * Each man at his number (a bench man's held to where such men really go, R45), and what those numbers are over `open` taken group by group, the least important first (the head of this file). men: in the order of
+ * importance, which says who gives first on the deep bench alone. Returns { fit, lifted: as within's, cut: Map id -> the number each man who gave had (empty: the team is not over), lowered: as lifted, the bench men held
+ * to less than their figure and then cut }.
  */
 function giveWay(men, open) {
-  const fit = new Map(men.map((x) => [x.id, benchLimited(x) && x.seat !== "deep" ? Math.min(x.v, benchTop(x, x.v)) : x.v])),
+  const numberOf = (x, v) => (benchLimited(x) && x.seat !== "deep" ? Math.min(v, benchTop(x, v)) : v),
+    fit = new Map(men.map((x) => [x.id, numberOf(x, x.v)])),
     cut = new Map();
   let over = sumOf(fit.values()) - open;
   const give = (id, minutes) => {
@@ -47,16 +67,14 @@ function giveWay(men, open) {
     fit.set(id, fit.get(id) - minutes);
     over -= minutes;
   };
-  for (const x of men.filter((m) => m.seat !== "five").reverse()) {
-    const least = x.seat === "deep" ? 0 : Math.min(fit.get(x.id), ROTATION_LEAST);
-    give(x.id, Math.min(over, fit.get(x.id) - least));
-  }
-  const five = men.filter((x) => x.seat === "five"),
-    all = sumOf(five.map((x) => fit.get(x.id))),
-    share = all > 0 ? Math.min(1, over / all) : 0;
-  for (const x of five) give(x.id, share * fit.get(x.id));
-  const lifted = new Map(men.filter((x) => !cut.has(x.id) && x.v > fit.get(x.id) + 0.05).map((x) => [x.id, { from: x.v, to: fit.get(x.id), usual: x.usual, most: x.most }]));
-  return { fit, lifted, cut };
+  for (const x of men.filter((m) => m.seat === "deep").reverse()) give(x.id, Math.min(over, fit.get(x.id)));
+  const rotation = men.filter((x) => x.seat === "rotation"),
+    inGroup = (x) => ({ id: x.id, has: fit.get(x.id), free: numberOf(x, x.free), least: x.seat === "five" ? 0 : Math.min(fit.get(x.id), ROTATION_LEAST) });
+  for (const group of [rotation.filter((x) => !x.plus), rotation.filter((x) => x.plus), men.filter((x) => x.seat === "five")])
+    for (const [id, minutes] of shareCut(group.map(inGroup), over)) give(id, minutes);
+  const lifted = new Map(men.filter((x) => !cut.has(x.id) && x.v > fit.get(x.id) + 0.05).map((x) => [x.id, { from: x.v, to: fit.get(x.id), usual: x.usual, most: x.most }])),
+    lowered = new Map(rotation.filter((x) => cut.has(x.id)).map((x) => [x.id, { from: x.free, to: numberOf(x, x.free), usual: x.usual, most: x.most }]).filter(([, l]) => l.from > l.to + 0.05 || l.to === l.most));
+  return { fit, lifted, cut, lowered };
 }
 
 /** Minutes still open: everyone up in proportion, nobody past what he is held to (a man who would pass it stays at it and the rest share the remainder). What nobody could take is left to within. */
@@ -93,13 +111,13 @@ function within(men, part, open) {
 }
 
 /**
- * items, in the order of importance (rotation-tonight.js order): [{ id, seat ("five" | "rotation" | "deep" | "none"), v (his number: his figure within his limits and what he is handed of the Out men's; null: none),
+ * items, in the order of importance (rotation-tonight.js order): [{ id, seat ("five" | "rotation" | "deep" | "none"), plus (a rotation man who gives with the Bench+ men; not given: with the plain bench), v (his number: his figure within his limits and what he is handed of the Out men's; null: none), free (the same before a restriction or a cap override; v when not given),
  * cap (what he is held to), raised (the same once 240 is out of reach), usual, most (a bench man's level, minutes-limits.js; null: no bench limit), fixed (v is Adam's own usual override: he plays it, and the others
- * are fitted to what is left) }]. Returns { fit: Map id -> minutes adding to `target`, to the thousandth, over: the numbers came to more than it, cut: giveWay's, lifted: within's, raised, short (the minutes still
+ * are fitted to what is left) }]. Returns { fit: Map id -> minutes adding to `target`, to the thousandth, over: the numbers came to more than it, cut and lowered: giveWay's, lifted: within's, raised, short (the minutes still
  * lacking), none: [the ids with no figure, left out] }. Pure.
  */
 export function fitTeam(items, target = TEAM_MINUTES) {
-  const has = items.filter((x) => isNum(x.v)).map((x) => ({ ...x, v: Math.min(Math.max(0, x.v), x.cap) })),
+  const has = items.filter((x) => isNum(x.v)).map((x) => ({ ...x, v: Math.min(Math.max(0, x.v), x.cap), free: Math.max(0, x.free ?? x.v) })),
     outside = (x) => x.fixed || x.seat === "none",
     line = has.filter((x) => !outside(x)),
     men = line.filter((x) => x.seat !== "deep"),
@@ -115,18 +133,22 @@ export function fitTeam(items, target = TEAM_MINUTES) {
     high = men.filter((x) => fit.get(x.id) > 0).sort((a, b) => fit.get(b.id) - fit.get(a.id)),
     to = high.find((x) => fit.get(x.id) + diff <= (r.raised ? x.raised : x.cap)) ?? high[0];
   if (to && diff) fit.set(to.id, r3(fit.get(to.id) + diff));
-  return { fit, over, cut: down.cut, lifted: r.lifted, raised: r.raised, short: men.length ? short : r3(open), none: items.filter((x) => !isNum(x.v)).map((x) => x.id) };
+  return { fit, over, cut: down.cut, lowered: down.lowered, lifted: r.lifted, raised: r.raised, short: men.length ? short : r3(open), none: items.filter((x) => !isNum(x.v)).map((x) => x.id) };
 }
 
 const GAVE = {
   deep: "the deep bench gives before the rotation does",
-  rotation: `the last men of the rotation give first, none below ${ROTATION_LEAST}`,
+  rotation: `the bench rotation shares it, none below ${ROTATION_LEAST}`,
+  plus: `the Bench+ men share it once the rest of the bench has given, none below ${ROTATION_LEAST}`,
   five: "all of the bench has given what it can",
 };
 
+const benchWords = (l) =>
+  l.to >= l.most - 1e-9 ? mostWords(l.most) : `as bench men go only ${Math.round(LIFT * 100)}% as far above their usual (his ${l.usual.toFixed(1)}) as the minutes open to them`;
+
 /**
- * The fit's part of his why line, as printed, so the figures on the line add up to the minutes shown. min: his minutes; shown: the other figures the line prints; x: his fit item; F: fitTeam's answer. "" when it
- * moved him nothing. Pure.
+ * The fit's part of his why line, as printed, so the figures on the line add up to the minutes shown: a bench man held to where such men go and then cut has a figure for each. min: his minutes; shown: the other figures
+ * the line prints; x: his fit item; F: fitTeam's answer. "" when it moved him nothing. Pure.
  */
 export function fitWords({ min, shown, x, F }) {
   const tenth = (v) => Number(v.toFixed(1)),
@@ -134,8 +156,15 @@ export function fitWords({ min, shown, x, F }) {
     lift = F.lifted.get(x.id);
   if (v === 0) return "";
   const d = `${v > 0 ? "+" : ""}${v.toFixed(1)}`;
-  if (v < 0 && F.cut.has(x.id)) return `${d} to bring the team down to ${TEAM_MINUTES}: ${GAVE[x.seat]}`;
-  if (v < 0 && lift) return `${d} ${lift.to >= lift.most - 1e-9 ? mostWords(lift.most) : `as bench men go only ${Math.round(LIFT * 100)}% as far above their usual (his ${lift.usual.toFixed(1)}) as the minutes open to them`}`;
+  if (v < 0 && F.cut.has(x.id)) {
+    const low = F.lowered.get(x.id),
+      held = low ? Math.max(v, Math.min(0, tenth(tenth(low.to) - sumOf(shown.map(tenth))))) : 0, // what the bench limit took, the rest is the cut's
+      gave = tenth(v - held);
+    return [held < 0 ? `${held.toFixed(1)} ${benchWords(low)}` : "", gave < 0 ? `${gave.toFixed(1)} to bring the team down to ${TEAM_MINUTES}: ${GAVE[x.seat === "rotation" && x.plus ? "plus" : x.seat]}` : ""]
+      .filter(Boolean)
+      .join(", ");
+  }
+  if (v < 0 && lift) return `${d} ${benchWords(lift)}`;
   if (v < 0 && min >= x.cap - 0.05) return `${d} to stay at his cap of ${x.cap.toFixed(1)}`;
   return `${d} to bring the team ${v < 0 ? "down" : "up"} to ${TEAM_MINUTES}${v > 0 && F.raised && min > x.cap + 0.05 ? `, the caps raised to ${GAME_MAX} for it` : ""}`;
 }

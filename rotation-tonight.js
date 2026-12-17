@@ -109,7 +109,7 @@ function inFor(u, { bench, open }, profile, n, j) {
   return nextIn(from.filter(atPos), n, j)[0];
 }
 
-/** The order of importance, in which the last man gives first when the team is over 240 (team-fit.js): the five, the Bench+ men, the rest of the rotation, the deep bench, each group by worth(id), the most first. seatOf(id): his seat; plus(id): he is Bench+. Pure. */
+/** The order of importance, whose last group gives first when the team is over 240 (team-fit.js): the five, the Bench+ men, the rest of the rotation, the deep bench, each group by worth(id), the most first. seatOf(id): his seat; plus(id): he is Bench+. Pure. */
 export function byImportance(ids, { seatOf, plus, worth }) {
   const group = (id) => ({ five: 0, rotation: plus(id) ? 1 : 2, deep: 3, none: 4 })[seatOf(id)];
   return [...ids].sort((a, b) => group(a) - group(b) || worth(b) - worth(a) || (a < b ? -1 : 1));
@@ -117,20 +117,23 @@ export function byImportance(ids, { seatOf, plus, worth }) {
 
 /**
  * Tonight's order: byImportance by what each man usually plays, his Bench and Bench+ marks read, Adam's drags over the bench rotation and over the deep bench. A usual starter on the bench tonight, here or on the
- * team he came from, stands with the Bench+ men: the bench man of the moment is never ahead of him for being called one. Pure.
+ * team he came from, stands with the Bench+ men: the bench man of the moment is never ahead of him for being called one. Returns { order: the ids, plus: Set of the rotation's men who stand with the Bench+ men }. Pure.
  */
 function orderTonight(profile, seat, n, j) {
   const starts = (id) => profile.usual?.has(id) || profile.byId.get(id)?.startShare > 0.5,
     plus = (id) => n.marked?.get(id) === "bp" || (n.marked?.get(id) !== "b" && (profile.byId.get(id)?.bench_plus === true || starts(id))),
     ids = byImportance(n.healthy, { seatOf: (id) => seat.get(id), plus, worth: j.rank }),
     of = (s) => ids.filter((id) => seat.get(id) === s);
-  return [...of("five"), ...byDrags(of("rotation"), n.order), ...byDrags(of("deep"), n.order), ...of("none")];
+  return {
+    order: [...of("five"), ...byDrags(of("rotation"), n.order), ...byDrags(of("deep"), n.order), ...of("none")],
+    plus: new Set(of("rotation").filter(plus)),
+  };
 }
 
 /**
  * Tonight's seats. n: { five (Set), healthy, outs (ids), usual(id): what he plays in the role he usually has, overlap(a, b): how far two men's positions meet (0 to 1), few(id): R25's men, ramp (Map of the
  * men on it, or null), listed (Set: on tonight's injury report), marked (Map of his Bench and Bench+ marks), order (the chart's order with his drags), his (Set: out of the rotation on Adam's own word), idle
- * (idle-bench.js idleOf's) }. Returns { seat: Map id -> "five" | "rotation" | "deep" | "none", order: the healthy ids by importance, size, freed: [the Out men whose place is open], unmoved: [the other Out men], words: Map id -> why }. Pure.
+ * (idle-bench.js idleOf's) }. Returns { seat: Map id -> "five" | "rotation" | "deep" | "none", order: the healthy ids by importance, plus: orderTonight's, size, freed: [the Out men whose place is open], unmoved: [the other Out men], words: Map id -> why }. Pure.
  */
 export function rotationTonight(profile, n) {
   const j = judged(profile, n),
@@ -161,7 +164,7 @@ export function rotationTonight(profile, n) {
     seat = new Map(n.healthy.map((id) => [id, seatOf(id)]));
   return {
     seat,
-    order: orderTonight(profile, seat, n, j),
+    ...orderTonight(profile, seat, n, j),
     size: inIt.size,
     freed,
     unmoved: n.outs.filter((id) => !freed.includes(id)),
