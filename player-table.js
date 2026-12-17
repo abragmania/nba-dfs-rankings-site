@@ -536,7 +536,7 @@ export function rowHtml(p, keys, x) {
         return figCell(k, p, { ...x, why });
     }
   };
-  return `<tr class="team${lk ? " locked" : ""}${ex ? " excl" : ""}${no ? " isno" : ""}${gone ? " started" : ""}${L ? " pk" : why ? " blk" : " pk"}${x.inl?.has(p.dk_id) ? " inl" : ""}" data-row="${id}" style="--t1:${c.t1};--t2:${c.t2}"${gone ? ` title="His game is marked started: Late optimize will not add him; lock him in if he is in your entry"` : why ? ` title="${esc(why)}"` : ""}>${keys.map((k, i) => addClass(cell(k), famClass(keys, i))).join("")}</tr>`;
+  return `<tr class="team${lk ? " locked" : ""}${ex ? " excl" : ""}${outFor(p, { engine: true }) ? " isout" : ""}${no ? " isno" : ""}${gone ? " started" : ""}${L ? " pk" : why ? " blk" : " pk"}${x.inl?.has(p.dk_id) ? " inl" : ""}" data-row="${id}" style="--t1:${c.t1};--t2:${c.t2}"${gone ? ` title="His game is marked started: Late optimize will not add him; lock him in if he is in your entry"` : why ? ` title="${esc(why)}"` : ""}>${keys.map((k, i) => addClass(cell(k), famClass(keys, i))).join("")}</tr>`;
 }
 
 /** The table body's entries for one man (row-patch.js draws each as one element): his row, then his opponent breakdown when it is open and the Opp column is shown
