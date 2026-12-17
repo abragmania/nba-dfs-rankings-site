@@ -104,7 +104,7 @@ export const FIG_COLS = {
     label: "Cons",
     cls: "num mswing",
     title: "no figure for his minutes' consistency",
-    head: "Cons: consistency of his minutes. How far they usually swing, as a percent of his own usual minutes; lower is steadier",
+    head: "Cons: how consistent his minutes are, out of 100; higher is steadier. 90 means he usually lands within 10% of his usual minutes. Green 88 or more, red under 78",
     firstDir: 1, // steadiest first
   },
   // Opp and Pace (Adam 3:21 PM 12-09, direction A): each one's effect on his DK/min of ours tonight, a signed percent of his DK/min before the game (opp-view.js); Opp opens the breakdown under the row
@@ -190,6 +190,13 @@ const RUN = {
   solo_own: "own",
   tg_own: "own",
 };
+/** Cons as a score out of 100, higher steadier: 100 less his swing in percent of his usual minutes, never under 0. The cut-offs of the colours are the lead's picks (Adam 4:18 PM 12-17: make it make sense at a glance). Pure. */
+export const consScore = (swing) => Math.max(0, 100 - Math.round(swing * 100));
+/** The score over a small bar that fills and colours with it; the bar starts at 50, under which nobody's minutes can be counted on. */
+function consCell(swing, cls, title) {
+  const s = consScore(swing);
+  return `<td class="${cls}" title="${esc(`${s} out of 100. ${title}`)}"><span class="cons ${s >= 88 ? "hi" : s < 78 ? "lo" : "mid"}" style="--f:${Math.max(0, (s - 50) * 2)}%">${s}</span></td>`;
+}
 /** The band names over the projection and stats families. */
 const BAND = { p: "Projections / Tonight", s: "Season" };
 export const famOf = (k) => FAM[k] ?? "";
@@ -434,7 +441,7 @@ function figCell(k, p, x) {
   if (k === "min_swing")
     return v == null
       ? `<td class="${col.cls}">${dash(p.min_swing_note ?? col.title)}</td>`
-      : `<td class="${col.cls}" title="${esc(withWhy(p.min_swing_note ?? col.head))}">±${Math.round(v * 100)}%</td>`;
+      : consCell(v, col.cls, withWhy(p.min_swing_note ?? col.head));
   if (k === "opp") return `<td class="${col.cls}">${oppCellInner(p, Boolean(x.oppOpen?.(p.dk_id)), dash)}</td>`; // the toggle opens the breakdown under the row (rowEntries)
   if (k === "pace") return `<td class="${col.cls}">${paceCellInner(p, dash)}</td>`;
   if (k === "pos") {
