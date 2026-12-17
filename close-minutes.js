@@ -1,21 +1,16 @@
-// Close-game minutes (Adam 2:11-2:30 PM 12-10): a starter's ceiling in the fit to 240 is his own minutes by game closeness instead of the flat 36 (minutes-cap.js capOf, R23).
+// Close-game minutes (Adam 2:11-2:30 PM 12-10; on since his yes of 4:16 PM 12-10): a starter's ceiling in the fit to 240 is his own minutes by game closeness instead of the flat 36 (minutes-cap.js capOf, R23).
 //  1. His close-game figure: his minutes in his regulation starts (no overtime) decided by CLOSE_MAX or fewer, this season blended with last season by games (closeFigures; SEASON_K_GAMES).
 //  2. His blowout figure: the same in starts decided by BLOWOUT_MIN or more, held toward his close figure less the league's gap when he has few such games (BLOWOUT_K, BLOWOUT_GAP).
 //  3. Tonight's line sets the mix (marginOdds): the final margin around the line is normal with MARGIN_SD, measured from our boxes and the slates' lines; one figure for both sides (Adam 2:30 PM
 //     12-10: no model of which side's starters sit earlier). A team with no line takes the season's own shares of close, middle and blowout games (leagueOdds), said in the team's notes (G62).
-//  4. His expected minutes (expectedMinutes) are his ceiling (personalCap: never under 36, at most BACKSTOP; Adam 5:35 PM 12-10); a man under MIN_CLOSE_STARTS close starts keeps 36. Mode "pull" also lifts a starter's own figure
-//     toward it on a night with no regular Out (closePull), the extra off the bench by the fit's R23 rule.
-// The setting (CLOSE_MINUTES_MODE) is "ceiling", since Adam's yes of 4:16 PM 12-10 (the personal ceiling only); the pull is off. Pure, no file or environment reads (the page loads predictor-core.js, which imports
-// this file); the server's reads are server/minutes/close-inputs.js. Tests: tests/close_minutes.test.mjs.
+//  4. His expected minutes (expectedMinutes) are his ceiling (personalCap: never under 36, at most BACKSTOP; Adam 5:35 PM 12-10); a man under MIN_CLOSE_STARTS close starts keeps 36.
+// Pure, no file or environment reads (the page loads this file); the server's reads are server/minutes/close-inputs.js. Tests: tests/close_minutes.test.mjs.
 import { MINUTES_CAP } from "./minutes-cap.js"; // the flat cap a personal ceiling never goes under (Adam 5:35 PM 12-10)
 
-/** The setting: "off" (the flat 36, as before), "ceiling" (his expected minutes are his ceiling) or "pull" (ceiling, plus the full-strength pull). */
-export const CLOSE_MINUTES_MODE = "ceiling"; // on as the personal ceiling only (Adam 4:16 PM 12-10: "personal ceilling only"); the pull stays off (it graded worse)
-export const CLOSE_MODES = Object.freeze(["off", "ceiling", "pull"]);
 export const CLOSE_MAX = 10; // a close game: decided by this many points or fewer (Adam 2:11 PM 12-10)
 export const BLOWOUT_MIN = 20; // a blowout: decided by this many or more (Adam 2:11 PM 12-10)
 // The final margin's spread around the line, measured 12-10: 192 games of this season's slates (10-29 to 12-08) with a line (ESPN's, else TwoGun's) and our box: residual SD 13.85, mean -0.95
-// (the outside figure is 12-13). A replay passes the spread measured on the nights before each night.
+// (the outside figure is 12-13).
 export const MARGIN_SD = 13.85;
 // A game decided by 11 to 19: his minutes sit this share of the way from his close figure to his blowout figure. Measured on 2025-26 regular-season starters with 20+ starts, against their own mean:
 // close +1.38, middle +0.08, blowout -2.77, so (1.38 - 0.08) / (1.38 + 2.77) = 0.31 (this season 0.26).
@@ -27,8 +22,7 @@ export const BLOWOUT_K = 4;
 export const SEASON_K_GAMES = 7;
 export const BACKSTOP = 40; // the league backstop: no personal ceiling above it (Adam 2:30 PM 12-10, "about 40")
 export const MIN_CLOSE_STARTS = 5; // fewer close starts (this season and last together): he keeps the flat 36
-export const REGULAR_MIN = 20; // a regular: a usual starter, or 20+ minutes a game here (the Bench+ level); a night with one Out is not full strength
-export const PULL = 1; // mode "pull": the share of the way a starter's figure moves up toward his expected minutes on a full-strength night
+export const REGULAR_MIN = 20; // a regular: a usual starter, or 20+ minutes a game here (the Bench+ level)
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const mean = (xs) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : null);
@@ -69,14 +63,6 @@ export function teamLine(games, team) {
   const g = (games ?? []).find((x) => x && (x.home === team || x.away === team));
   if (!g || !isNum(g.spread) || (g.favourite !== g.home && g.favourite !== g.away)) return null;
   return (g.favourite === team ? 1 : -1) * Math.abs(g.spread);
-}
-
-/** The margin's spread around the line from games [{ margin, line }] (his side's): the residuals' standard deviation, or null under `min` games. Pure. */
-export function marginSpread(games, min = 30) {
-  const r = (games ?? []).filter((g) => isNum(g.margin) && isNum(g.line)).map((g) => g.margin - g.line);
-  if (r.length < min) return null;
-  const m = mean(r);
-  return Math.sqrt(r.reduce((s, x) => s + (x - m) ** 2, 0) / (r.length - 1));
 }
 
 /** Each man's regulation starts from boxes ({ overtime, score, teams: [{ players: [{ bbr_id, starter, did_not_play, seconds }] }] }): Map id -> [{ date, margin (absolute), min }]. Pure. */
@@ -129,7 +115,7 @@ export function expectedMinutes(fig, odds) {
 }
 
 /** His ceiling in the fit from his expected minutes: it only raises the flat 36, never lowers it (Adam 5:35 PM 12-10: big-minute starters can go higher, a starter's low figure must not free
- *  minutes for the bench), so max(MINUTES_CAP, e), at most BACKSTOP; null (the flat 36) without a figure. minutes-cap.js capOf's `personal`, in both fits. Pure. */
+ *  minutes for the bench), so max(MINUTES_CAP, e), at most BACKSTOP; null (the flat 36) without a figure. minutes-cap.js capOf's `personal`. Pure. */
 export const personalCap = (e) => (isNum(e) ? Math.min(BACKSTOP, Math.max(MINUTES_CAP, e)) : null);
 
 /** How many of a team's Out men (outIds, with games here, not carried from another team) are regulars (a usual starter, or REGULAR_MIN+ minutes a game here). profile: the predictor's. Pure. */
@@ -139,28 +125,9 @@ export const regularsOut = (profile, outIds) =>
     return Boolean(m) && !m.carried && (Boolean(profile.usual?.has(id)) || (m.pref ?? 0) >= REGULAR_MIN);
   }).length;
 
-/** Whether a team is at full strength: no regular of its is Out. Pure. */
-export const fullStrength = (profile, outIds) => regularsOut(profile, outIds) === 0;
-
-/**
- * Mode "pull": on a full-strength night each man of the five whose expected minutes (e: Map id -> minutes) are above his figure (base: Map id -> minutes) moves `pull` of the way up to them (never
- * down; Adam 2:30 PM 12-10: a high-minute starter plays that much in close games, the bench does not have more). Returns Map id -> { from, to }. Pure.
- */
-export function closePull({ five, base, e, pull = PULL, full = true }) {
-  const out = new Map();
-  if (!full || !(pull > 0) || !e) return out;
-  for (const id of five) {
-    const v = base.get(id),
-      t = e.get(id);
-    if (isNum(v) && isNum(t) && t > v + 1e-9) out.set(id, { from: v, to: v + pull * (Math.min(t, BACKSTOP) - v) });
-  }
-  return out;
-}
-
-/** The team's close-minutes input carried to the board and the page (predictor-inputs.js), as plain JSON: { mode, pull, line, sd, odds, from ("line" | "league"), men: [[box id, { e, close, blow,
- *  n_close, n_blow }]] }; null when the mode is off or no odds can be had (said by the caller). figs: Map id -> closeFigures'. Pure. */
-export function closeInput({ mode = CLOSE_MINUTES_MODE, line = null, sd = MARGIN_SD, league = null, figs, ids }) {
-  if (mode !== "ceiling" && mode !== "pull") return null;
+/** The team's close-minutes input carried to the board and the page (predictor-inputs.js), as plain JSON: { line, sd, odds, from ("line" | "league"), men: [[box id, { e, close, blow, n_close,
+ *  n_blow }]] }; null when no odds can be had. figs: Map id -> closeFigures'. Pure. */
+export function closeInput({ line = null, sd = MARGIN_SD, league = null, figs, ids }) {
   const lined = marginOdds(line, sd),
     odds = lined ?? (league ? { close: league.close, mid: league.mid, blow: league.blow } : null);
   if (!odds) return null;
@@ -170,22 +137,9 @@ export function closeInput({ mode = CLOSE_MINUTES_MODE, line = null, sd = MARGIN
       e = expectedMinutes(f, odds);
     if (isNum(e)) men.push([id, { e, close: f.close, blow: f.blow, n_close: f.nClose, n_blow: f.nBlow }]);
   }
-  return {
-    mode,
-    pull: mode === "pull" ? PULL : 0,
-    line: lined ? line : null,
-    sd,
-    odds,
-    from: lined ? "line" : "league",
-    men,
-  };
+  return { line: lined ? line : null, sd, odds, from: lined ? "line" : "league", men };
 }
 
-/** The close-minutes input read back for projectTeam: { e: Map box id -> expected minutes, pull } or null (off, or none given). Pure. */
-export function closeOf(input) {
-  if (!input || (input.mode !== "ceiling" && input.mode !== "pull") || !Array.isArray(input.men)) return null;
-  return {
-    e: new Map(input.men.filter(([, v]) => isNum(v?.e)).map(([id, v]) => [id, v.e])),
-    pull: input.mode === "pull" && isNum(input.pull) ? input.pull : 0,
-  };
-}
+/** The input read back for projectTeam: Map box id -> his expected minutes, or null with none given. Pure. */
+export const closeOf = (input) =>
+  Array.isArray(input?.men) ? new Map(input.men.filter(([, v]) => isNum(v?.e)).map(([id, v]) => [id, v.e])) : null;

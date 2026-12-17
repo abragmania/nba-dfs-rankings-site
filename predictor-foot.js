@@ -27,10 +27,6 @@ export function gapNotes(gaps) {
     out.push(
       `the predictor has no listed position for ${menWord(g.pos_missing)}, so an Out man's minutes reach them by role only`,
     );
-  if (isNum(g.cap_raised))
-    out.push(
-      `the predictor's caps could not hold ${TEAM} for this team, so they were raised to ${g.cap_raised}`,
-    );
   if (g.off_healthy?.length)
     out.push(
       `${menWord(g.off_healthy.length)} off TwoGun's board whom no feed of ours has Out ${g.off_healthy.length === 1 ? "is" : "are"} counted as playing by the predictor${g.off_rule ? " (a lineup page of ours has him in its five, or he played lately in our box scores)" : ""}: ${g.off_healthy.join(", ")}`,
@@ -45,25 +41,17 @@ export function gapNotes(gaps) {
       `the men off TwoGun's board could not be read (${g.off_list_problem}), so the predictor counts none of them`,
     );
   if (g.past_problem) out.push(g.past_problem); // R25's last season (predictor-inputs.js pastSeason)
-  // the depth-chart prior and the lock five (Adam 10:06 AM 11-25)
+  // what the predictor reads of the slate's depth file (Adam 10:06 AM 11-25): the men Adam himself put out of the rotation, and each starter's backup
   if (g.chart_problem)
-    out.push(`the predictor has no depth chart for this team (${g.chart_problem}), so its lean from the chart is off`);
+    out.push(`the predictor has no depth chart for this team (${g.chart_problem}), so a man you put out of the rotation there may be in it here`);
   if (g.chart_no_id?.length)
     out.push(
-      `${menWord(g.chart_no_id.length)} on the depth chart ${has(g.chart_no_id.length)} no box-score id, so the predictor's lean from the chart cannot reach ${g.chart_no_id.length === 1 ? "him" : "them"}: ${g.chart_no_id.join(", ")}`,
+      `${menWord(g.chart_no_id.length)} you put out of the rotation ${has(g.chart_no_id.length)} no box-score id, so the predictor cannot keep ${g.chart_no_id.length === 1 ? "him" : "them"} out: ${g.chart_no_id.join(", ")}`,
     );
-  for (const u of g.unrotated ?? [])
-    out.push(
-      `no rotation man could take ${u}'s minutes; they were split as his coach has split them, deep bench included`,
-    ); // R22's degrade (G62; predictor-core.js rotationOnly)
-  // the five's cut's edge (Q76, Adam 12:18 PM 12-07; issue M-5, Adam 8:58 AM 12-09; predictor-core.js starterOutShare): with no healthy bench man in the rotation the five keep their whole share of the Out minutes, said (G62)
+  // an Out man's minutes with nobody on the bench to take them (issue M-5, Adam 8:58 AM 12-09; out-minutes.js): with no healthy bench man in the rotation the five keep their whole share of the Out minutes, said (G62)
   if (g.five_kept)
     out.push(
       "no healthy bench man in the rotation could take the part of the Out minutes the five give up (M-5), so the five kept their whole share",
-    );
-  if (g.chart_moved?.length)
-    out.push(
-      `the predictor's figure for ${listWords(g.chart_moved)} lean${g.chart_moved.length === 1 ? "s" : ""} lower: the depth chart has ${g.chart_moved.length === 1 ? "him" : "them"} out of the rotation`,
     );
   // the role input (server/board/predictor-role.js; Adam's yes to Q20, 11:54 AM 12-02; code review of 12-02, items 1 and 5): off for a learning that stopped, a table with nothing
   // learned yet, teams whose games it could not read, and the men it moved (G62); a table learned whole is said once, in the foot
@@ -118,7 +106,6 @@ export function blendSummary(teamBlends) {
     chart_missing: g("chart_problem")
       .filter(([, v]) => v)
       .map(([t]) => t),
-    chart_moved: g("chart_moved").reduce((s, [, v]) => s + (v?.length ?? 0), 0),
     chart_no_id: g("chart_no_id").reduce((s, [, v]) => s + (v?.length ?? 0), 0), // code review 11-25, item 3
     // the role input (code review of 12-02, item 1): its problem (one for the slate), its league table (one for the slate), the men it moved, each only when any
     ...(g("roles_problem").some(([, v]) => v) ? { roles_problem: g("roles_problem").find(([, v]) => v)[1] } : {}),
@@ -185,11 +172,6 @@ export function blendFootText(s) {
         ]
       : []),
     ...(pg.chart_missing?.length ? [`the predictor has no depth chart for ${pg.chart_missing.join(", ")}`] : []),
-    ...(pg.chart_moved > 0
-      ? [
-          `the depth chart lowered the predictor's figure for ${menWord(pg.chart_moved)} out of the rotation (each team's notes name them)`,
-        ]
-      : []),
     ...(pg.roles_problem ? [`the predictor's role input is off (${pg.roles_problem})`] : []),
     ...(pg.role_table ? [roleTableWords(pg.role_table)] : []),
     ...(pg.role_moved > 0
@@ -197,7 +179,7 @@ export function blendFootText(s) {
       : []),
     ...(pg.chart_no_id > 0
       ? [
-          `${menWord(pg.chart_no_id)} on the depth charts ${has(pg.chart_no_id)} no box-score id, so the predictor's lean from the chart cannot reach ${pg.chart_no_id === 1 ? "him" : "them"}`,
+          `${menWord(pg.chart_no_id)} you put out of the rotation ${has(pg.chart_no_id)} no box-score id, so the predictor cannot keep ${pg.chart_no_id === 1 ? "him" : "them"} out`,
         ]
       : []),
   ];

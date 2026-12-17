@@ -7,7 +7,7 @@
 // Typed minutes (Adam 1:33 PM 11-17): the plan is worked as if nothing were typed, then a typed man's figure, or a standing minutes override in force, is replaced by his number; nobody else moves for
 // it, so the team may come to more or less than 240, said plainly (minutes-rules.js hisNumber).
 import { pickFive, hisNumber, chartOrder } from "./minutes-rules.js";
-import { minutesPlan, outKeys, ovMinutesIn, ROLE_OF_TIER, starterMean } from "./minutes-plan.js";
+import { minutesPlan, ovMinutesIn, ROLE_OF_TIER, starterMean } from "./minutes-plan.js";
 import { marksNote, newsFlips, newsFlipTimes, newerThanFive, newsHeldNote, newsOverNote } from "./role-marks.js";
 import { typedVerdicts, unstampedNote, heldNote } from "./typed-aside.js";
 import {
@@ -15,7 +15,6 @@ import {
   tonightCols,
   usualFive,
   usualHere,
-  healthyPlaces,
   fillEmpty,
   balanceFive,
   shortFiveFill,
@@ -187,16 +186,6 @@ function pageVerdicts(team, plan, consoleIds, flips, order) {
   });
 }
 
-/**
- * The men whose typed number stands tonight, known before the plan runs (a verdict reads only which side of the starter line a man is on), for the idle-bench rule, which leaves them alone
- * (minutes-plan.js hisMinutes): the Console's (typed: { id: minutes }) and the Minutes page's that no role change set aside. A Set of ids. Pure.
- */
-function typedStanding(team, five, consoleIds, flips, order, typed) {
-  const sides = { byId: new Map(order.map((id) => [id, { tier: five.has(id) ? "starter" : "bench", auto: 0 }])) };
-  const page = pageVerdicts(team, sides, consoleIds, flips, order).kept;
-  return new Set([...Object.keys(page), ...Object.keys(typed).filter((id) => isNum(typed[id]))]);
-}
-
 /** Adam's q12: the flips that are the lineup news's call only, older than the applied confirmed five and against it, set aside: { dropped: [ids], roles }. His own flips stay. Pure. */
 export function q12Drops(team, flips) {
   const nAt = newsFlipTimes(team.news, flips),
@@ -314,8 +303,7 @@ const planMenOf = (T, order, five, mark) =>
 /**
  * One scenario: { minutes: { id: { min, basis (the why line), median: false, tier, flag, label } }, roles: { id: role }, five: [ids], notes, total_note, tier_of }. outSet: the scenario's Outs; flips:
  * { id: role } (his marks); typed: { id: minutes } (each replaces that man's figure; nobody else moves). With `edits` false his flips and typed minutes are ignored, the lineup news's flips still count;
- * his standing marks and his Minutes-page typed minutes always count. opts.full adds { plan, men, typed (his Minutes-page numbers judged), five_kind }. opts.typed: every Console number that stands, for
- * the idle-bench rule, when `typed` leaves out a number equal to the man's own figure (console-engine.js minutesFor); none: `typed`.
+ * his standing marks and his Minutes-page typed minutes always count. opts.full adds { plan, men, typed (his Minutes-page numbers judged), five_kind }.
  */
 export function tierScenario(team, outSet, flips = {}, typed = {}, edits = false, consoleIds = null, opts = {}) {
   const block = new Set(consoleIds ?? Object.keys(edits ? typed : {}));
@@ -338,20 +326,7 @@ export function tierScenario(team, outSet, flips = {}, typed = {}, edits = false
   notes.push(...fiveNotes);
   // name_key: the server's names.js key on each Out man (tier-core.js), never worked here: this module runs in the browser, which is served server/board/ only (code review of 12-04)
   const ch = pageChart(team),
-    outs = [...gone]
-      .filter(known)
-      .map((id) => ({ lid: id, name: T.men[id].name, name_key: T.men[id].name_key ?? null, key: keyOfId(T, id) }))
-      .concat(
-        fixed.map((o) => ({
-          lid: null,
-          name: o.name,
-          name_key: o.name_key ?? null,
-          key: String(o.id ?? "").replace(/^out:/, ""),
-        })),
-      );
-  const places = ch
-    ? healthyPlaces(ch, new Set([...order.map((id) => keyOfId(T, id)), ...outs.map((o) => o.key)].filter(Boolean)))
-    : null;
+    outs = [...[...gone].filter(known).map((id) => T.men[id]), ...fixed].map((o) => ({ name: o.name, name_key: o.name_key ?? null }));
   const playing = team.men.filter((p) => !gone.has(p.id)).map((p) => p.id),
     noInputs = playing.filter((id) => !known(id));
   if (noInputs.length)
@@ -364,11 +339,7 @@ export function tierScenario(team, outSet, flips = {}, typed = {}, edits = false
     rowsOf: (id) => rowsOf(T, id),
     five,
     pred: T.predictor ?? null,
-    places,
-    outKeyOf: outKeys(outs, (id) => keyOfId(T, id)),
-    seats: seatsOf(team, order, five),
     marks: mark,
-    typed: T.predictor?.idle ? typedStanding(team, five, [...block], flips, order, opts.typed ?? (edits ? typed : {})) : new Set(),
     nameOf: (k) => T.men[k]?.name ?? outs.find((o) => o.name_key && `out:${o.name_key}` === k)?.name ?? null,
   });
   const cv = ch ? chartView(team, pageChart(team, order), order) : null;

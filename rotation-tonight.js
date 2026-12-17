@@ -1,0 +1,165 @@
+// Step 1 of the projected minutes: each man's seat tonight, the one answer every later step reads (RULES R22, R24, R40, R42, R46).
+//  five: he starts. rotation: a bench man who plays. deep: he shares what a deep bench gets. none: no minutes.
+// The usual rotation is the men with the most minutes of their own among those who pass the rotation test, the Out men included; each Out man in it opens a place, and an Out man outside it changes nobody.
+// A man long Out is judged like the rest, by the games he was available for and the minutes he played in them, so he keeps his place in it however long he is away.
+// Pure, no file or environment reads (the page loads this file); tests/minutes_rotation.test.mjs.
+import { gateWords } from "./rotation-gate.js";
+import { IDLE_MOST, IDLE_OUTS, idleWords } from "./idle-bench.js";
+import { regularsOut } from "./close-minutes.js";
+
+/** The men this coach plays tonight: his usual count of men with 10 or more minutes, and one more. */
+export const ROTATION_EXTRA = 1;
+
+/**
+ * The share of his games here he played, the games his coach sat him counting against it: where a DNP counts, in who is in the rotation and never in his minutes (R40). Each game weighs as his figure weighs
+ * it, so an early-season DNP fades; a carried man and one without those weights keep the plain counts; 1 with no games. Pure.
+ */
+export function playedShare(profile, id) {
+  const m = profile?.byId?.get(id);
+  if (!m) return 1;
+  if (!m.carried && Number.isFinite(m.wGames) && Number.isFinite(m.wBenched) && m.wGames + m.wBenched > 0)
+    return m.wGames / (m.wGames + m.wBenched);
+  const g = m.games ?? 0,
+    z = m.benched ?? 0;
+  return g + z > 0 ? g / (g + z) : 1;
+}
+
+/**
+ * Whether a healthy sit says nothing of a man's place, for R42 and R46 alike: he is on tonight's injury report (listed), Adam marked him Bench or Bench+ (marked) or dragged him up the chart (order), or he is a
+ * Bench+ man or a usual starter. A man dragged down his own column still stands over the men below him, so the chart names him in order.lowered and he is not taken for one dragged up. Pure.
+ */
+export function sitsSayNothing(profile, { listed = null, marked = null, order = null } = {}) {
+  const lowered = new Set(order?.lowered ?? []),
+    raised = new Set((order?.up ?? []).map(([over]) => over).filter((id) => !lowered.has(id)));
+  return (id) =>
+    Boolean(listed?.has(id) || marked?.has(id) || raised.has(id) || profile.byId.get(id)?.bench_plus === true || profile.usual?.has(id));
+}
+
+/** The order with Adam's drags on the chart kept (R24): a man he dragged goes in right before the first man he put him over, and waits for the men he put him under. ids: the order; up, down:
+ *  predictor-chart.js chartOrder's pairs [over, under]. Drags that contradict each other leave the order as it was given. Pure. */
+function byDrags(ids, order) {
+  const left = [...ids],
+    out = [],
+    over = (pairs, id) => left.find((y) => (pairs ?? []).some(([a, b]) => b === id && a === y));
+  // who goes in when `id` is up: a man dragged over him; null when he waits for one he was dragged under (unless he is himself being put in over someone: sent) or the way comes back on itself (passed)
+  const first = (id, sent, passed = new Set()) => {
+    if (passed.has(id)) return null;
+    passed.add(id);
+    const dragged = over(order?.up, id);
+    if (dragged) return first(dragged, true, passed);
+    const above = over(order?.down, id);
+    if (!above) return id;
+    return sent ? first(above, true, passed) : null;
+  };
+  while (left.length) {
+    let id = null;
+    for (const x of left) if ((id = first(x, false))) break;
+    if (!id) return [...ids];
+    out.push(...left.splice(left.indexOf(id), 1));
+  }
+  return out;
+}
+
+/** What each man is judged by: { passes (the rotation test, R40), sat (sat the team's last game healthy, R42), kept (Adam put him out of the rotation himself), rank, mean }, each a function of his id. */
+function judged(profile, n) {
+  const m = (id) => profile.byId.get(id),
+    sitsNothing = sitsSayNothing(profile, n),
+    satLast = new Set((profile.last?.sat ?? []).filter((id) => !n.five.has(id) && !sitsNothing(id)));
+  return {
+    // a man in the five, one with few games to read, one carried from another team and one with too few games to judge all pass
+    passes: (id) => n.five.has(id) || n.few(id) || !m(id) || Boolean(m(id).carried) || m(id).gate?.rotation !== false,
+    sat: (id) => satLast.has(id),
+    kept: (id) => Boolean(n.his?.has(id)) && !n.five.has(id),
+    rank: (id) => n.usual(id) * playedShare(profile, id),
+    mean: (id) => (m(id)?.gate?.n > 0 ? m(id).gate.mean : n.usual(id)),
+    sitsNothing,
+  };
+}
+
+/** R46: the men who do not really get in, while the rotation is full without them and at most IDLE_OUTS regulars are Out; an empty Set when nobody is held at no minutes. */
+function idleNow(profile, n, j) {
+  if (!n.idle?.size || regularsOut(profile, n.outs) > IDLE_OUTS) return new Set();
+  const leave = (id) => n.five.has(id) || n.few(id) || Boolean(n.ramp?.has(id)) || j.sitsNothing(id) || j.kept(id),
+    held = new Set(n.healthy.filter((id) => n.idle.get(id)?.idle >= IDLE_MOST && !leave(id))),
+    there = (id) => !held.has(id) && !j.kept(id) && n.usual(id) > 0 && !j.sat(id) && j.passes(id);
+  return n.healthy.filter(there).length >= Math.round(profile.depth) ? held : new Set();
+}
+
+/** Who is next in, the one order for an Out man's place and a short rotation (R22, R24): those who pass the test, then the rest, each by recent minutes a game, the chart breaking ties, Adam's drags over all of it.
+ *  sat(id): the men who go behind the others for having sat the last game healthy (R42). */
+function nextIn(open, n, j, sat = () => false) {
+  const place = new Map((n.order?.ids ?? []).map((id, i) => [id, i])),
+    at = (id) => place.get(id) ?? place.size,
+    worse = (f) => (a, b) => Number(f(a)) - Number(f(b));
+  const ranked = [...open].sort(
+    (a, b) => worse(sat)(a, b) || worse((id) => !j.passes(id))(a, b) || j.mean(b) - j.mean(a) || at(a) - at(b) || j.rank(b) - j.rank(a) || (a < b ? -1 : 1),
+  );
+  return byDrags(ranked, n.order);
+}
+
+/**
+ * The man at the Out man u's position who takes his place, or undefined when the place goes to the next man in instead: one who passes the test, and one who fails it only when no bench man at that position passes
+ * and nobody outside the rotation does. A healthy sit does not count against him for a man who played that game, and keeps him out of any other man's place (R42). bench: the men who may play; open: those still out.
+ */
+function inFor(u, { bench, open }, profile, n, j) {
+  const sits = !(profile.last?.played ?? []).includes(u),
+    atPos = (id) => n.overlap(u, id) >= 0.5 && !(sits && j.sat(id)),
+    passers = open.filter(j.passes),
+    from = passers.length ? passers : bench.some((id) => atPos(id) && j.passes(id)) ? [] : open;
+  return nextIn(from.filter(atPos), n, j)[0];
+}
+
+/**
+ * Tonight's seats. n: { five (Set), healthy, outs (ids), usual(id): what he plays in the role he usually has, overlap(a, b): how far two men's positions meet (0 to 1), few(id): R25's men, ramp (Map of the
+ * men on it, or null), listed (Set: on tonight's injury report), marked (Map of his Bench and Bench+ marks), order (the chart's order with his drags), his (Set: out of the rotation on Adam's own word), idle
+ * (idle-bench.js idleOf's) }. Returns { seat: Map id -> "five" | "rotation" | "deep" | "none", size, freed: [the Out men whose place is open], unmoved: [the other Out men], words: Map id -> why }. Pure.
+ */
+export function rotationTonight(profile, n) {
+  const j = judged(profile, n),
+    team = Math.round(profile.depth + ROTATION_EXTRA), // the men this coach plays, however few are healthy tonight: an Out man is judged against this many
+    size = Math.max(n.five.size, Math.min(n.healthy.length, team)),
+    none = idleNow(profile, n, j);
+  const here = (id) => Boolean(profile.byId.get(id)) && !profile.byId.get(id).carried, // a man carried from another team was never in this one's rotation, so his absence opens no place
+    plays = (id) => n.usual(id) > 0 && j.passes(id) && !j.kept(id) && !none.has(id);
+  const usual = [...n.healthy.filter((id) => plays(id) && !j.sat(id)), ...n.outs.filter((id) => here(id) && plays(id))]
+      .sort((a, b) => j.rank(b) - j.rank(a) || n.usual(b) - n.usual(a) || (a < b ? -1 : 1))
+      .slice(0, Math.max(size, team)),
+    freed = usual.filter((id) => n.outs.includes(id));
+  const inIt = new Set([...n.five, ...usual.filter((id) => n.healthy.includes(id))]),
+    came = new Map(),
+    bench = n.healthy.filter((id) => !n.five.has(id) && !none.has(id) && !j.kept(id)),
+    openNow = () => bench.filter((id) => !inIt.has(id) && n.usual(id) > 0);
+  const comesIn = (id, u) => {
+    inIt.add(id);
+    came.set(id, u);
+  };
+  for (const u of freed) {
+    const pick = inIt.size < size ? inFor(u, { bench, open: openNow() }, profile, n, j) : null;
+    if (pick) comesIn(pick, u);
+  }
+  // a man of the five from outside the usual rotation makes it one more than `size`: no place is open then
+  for (const id of nextIn(openNow(), n, j, j.sat).slice(0, Math.max(0, size - inIt.size))) comesIn(id, null);
+  const seatOf = (id) => (n.five.has(id) ? "five" : inIt.has(id) ? "rotation" : none.has(id) ? "none" : "deep"),
+    seat = new Map(n.healthy.map((id) => [id, seatOf(id)]));
+  return {
+    seat,
+    size: inIt.size,
+    freed,
+    unmoved: n.outs.filter((id) => !freed.includes(id)),
+    words: new Map(n.healthy.map((id) => [id, seatWords(id, { seat, came, size: inIt.size }, profile, n, j)])),
+  };
+}
+
+/** His why-line words: "" for the five and a man in the usual rotation. */
+function seatWords(id, { seat, came, size }, profile, n, j) {
+  const s = seat.get(id);
+  if (s === "none") return idleWords(n.idle.get(id));
+  if (s === "five" || (s === "rotation" && !came.has(id))) return "";
+  const why = [
+    j.sat(id) ? "sat the last game healthy" : "",
+    j.kept(id) ? "out of the rotation on your word" : j.passes(id) ? "" : gateWords(profile.byId.get(id).gate),
+  ].filter(Boolean);
+  if (s === "deep") return why.join(", ");
+  const u = came.get(id);
+  return [...why, u ? `takes the place of a man out in tonight's ${size}-man rotation` : `next man into tonight's ${size}-man rotation`].join(", ");
+}

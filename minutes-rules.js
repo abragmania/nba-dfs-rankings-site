@@ -4,21 +4,16 @@
 //     a place left open goes to the man who plays that position and has been starting most (depth-cols.js shortFiveFill). His Starter mark puts a man in (in place of the man he picked, else the lowest starter at his column), his Bench or Bench+ mark takes one out.
 //  2. hisNumber: his typed minutes (or his standing minutes override) replace that man's figure and nobody else moves (Adam 1:33 PM 11-17), so the team may come off 240, said; his Out marks and
 //     out-of-rotation marks put a man at 0 before anything runs (console-tier.js), his role marks act through rule 1 and the predictor's role input.
-//  3. An Out man's minutes split the way his coach has split them (the predictor's own split, minutes-plan.js OUT_SPLIT "predictor": Adam's "ok" of 11:26 AM 12-04, R22), the men in the five then taking none of them and their share going to the bench rotation (predictor-core.js STARTER_OUT_SHARE 0, Adam 8:58 AM 12-09, issue M-5; a quarter before, Q76 12-07). columnSplit is the replay
-//     switch's other reading (OUT_SPLIT "column"): his minutes to the healthy men below him in his column on the position chart, in the predictor's own proportions, each to 36; team-wide by the
-//     predictor's shares only when his column has nobody healthy or all are at 36 (Adam 10:53 AM 12-04: the next man down fills his spot; the lead's reading B, 11:03 AM 12-04).
-//  4. fitTeam: one fit to 240 a team in proportion, nobody above 36 unless his own starter mean is, nobody above a news restriction or his cap override; caps raised to 48 only when 240 cannot be
-//     reached under them, said. The cap itself is minutes-cap.js capOf, the predictor's fit's too.
+//  3. An Out man's minutes split the way his coach has split them (the predictor's own split, Adam's "ok" of 11:26 AM 12-04, R22), the bench rotation taking them and the five none (issue M-5, Adam 8:58 AM 12-09).
+//  4. team-fit.js fitTeam: the one fit to 240 a team, inside the projection itself (predictor-core.js).
 //  5. chartOrder: the position chart as he set it (the sources' consensus with his moves) decides the order: the five, then the bench by its place in the columns.
 // Rule R15 (a plain bench man never above the lowest starter) is retired on Adam's word, 10:54 AM 12-04; the replay counts how often the new rules put one there.
 // Pure, no file or environment reads: the Console page loads this file and runs the same rules in the browser.
 import { POSITIONS } from "./depth-cols.js";
-import { benchFirst } from "./predictor-alloc.js";
-import { MINUTES_CAP, capOf } from "./minutes-cap.js"; // rule 4's caps, one copy with the predictor's own fit
+import { TEAM_MINUTES } from "./team-fit.js";
 export { MINUTES_CAP, GAME_MAX, capOf } from "./minutes-cap.js";
+export { TEAM_MINUTES, fitTeam } from "./team-fit.js";
 
-export const TEAM_MINUTES = 240;
-const EPS = 1e-9;
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const r1 = (v) => Math.round(v * 10) / 10;
 
@@ -153,90 +148,6 @@ export function hisNumber(figs, typed = new Map(), ov = new Map(), names = new M
 }
 
 /**
- * Rule 3, one Out man's minutes: give (what the predictor would give him) to the men below him in his column (below: ids, nearest first), in the predictor's own proportions (weight(id): his share of
- * this Out man in the predictor's split; all 0: equal), each up to cap (now(id): his minutes so far); what the column cannot hold goes team-wide (all: every healthy man) by the same weights, no cap
- * here (rule 4's fit caps it). Returns { add: Map id -> minutes, col (to the column), wide (team-wide) }. Pure.
- */
-export function columnSplit({ give, below = [], all = [], weight = () => 0, now = () => 0, cap = MINUTES_CAP }) {
-  const add = new Map(),
-    got = (id) => add.get(id) ?? 0,
-    w = (ids) => {
-      const ws = ids.map((id) => Math.max(0, weight(id) || 0)),
-        s = ws.reduce((a, b) => a + b, 0);
-      return s > EPS ? ws.map((x) => x / s) : ids.map(() => 1 / ids.length);
-    };
-  let left = Math.max(0, give || 0),
-    col = 0;
-  for (let round = 0; round < 50 && left > EPS; round++) {
-    const room = below.filter((id) => now(id) + got(id) < cap - EPS);
-    if (!room.length) break;
-    const sh = w(room);
-    let took = 0;
-    room.forEach((id, i) => {
-      const t = Math.min(left * sh[i], cap - now(id) - got(id));
-      add.set(id, got(id) + t);
-      took += t;
-    });
-    left -= took;
-    col += took;
-    if (took < EPS) break;
-  }
-  const wide = left > EPS && all.length ? left : 0;
-  if (wide) {
-    const sh = w(all);
-    all.forEach((id, i) => add.set(id, got(id) + wide * sh[i]));
-  }
-  return { add, col, wide };
-}
-
-/**
- * Rule 4, one fit: items [{ id, v (his figure, null: none), cap, hard (a restriction or cap override that never rises; none: undefined), starter (in the five) }] fitted to `target`: over it the
- * bench gives first (R23, benchFirst), under it in proportion, each held to his cap; when the caps cannot hold the target they rise to GAME_MAX, said (`raised`);
- * a man with no figure is left out (`none`) and the team is fitted without him. Returns { fit: Map id -> minutes, raised: bool, short (minutes the team still lacks, 0 when none), none: [ids] }. Pure.
- */
-export function fitTeam(items, target = TEAM_MINUTES) {
-  const has = items.filter((x) => isNum(x.v)),
-    none = items.filter((x) => !isNum(x.v)).map((x) => x.id);
-  const run = (capAt) => {
-    // R23 over the target (Adam 4:20 PM 12-04): the bench gives first, a starter (x.starter) never below his figure (predictor-alloc.js benchFirst, the one copy); under it, in proportion as before
-    const over = benchFirst(
-      has.map((x) => ({ id: x.id, min: Math.max(0, x.v), x })),
-      (y) => capAt(y.x),
-      target,
-      (y) => y.x.starter === true,
-    );
-    if (over) return new Map(has.map((x) => [x.id, over.get(x.id) ?? 0]));
-    const fit = new Map(),
-      fixed = new Set();
-    for (let round = 0; round <= has.length; round++) {
-      const free = has.filter((x) => !fixed.has(x.id)),
-        left = target - [...fixed].reduce((s, id) => s + fit.get(id), 0),
-        tot = free.reduce((s, x) => s + Math.max(0, x.v), 0);
-      const val = (x) => (tot > EPS ? (Math.max(0, x.v) / tot) * Math.max(0, left) : 0),
-        over = free.filter((x) => val(x) > capAt(x) + EPS);
-      if (!over.length) {
-        for (const x of free) fit.set(x.id, val(x));
-        break;
-      }
-      for (const x of over) {
-        fit.set(x.id, capAt(x));
-        fixed.add(x.id);
-      }
-    }
-    return fit;
-  };
-  const sum = (f) => [...f.values()].reduce((s, v) => s + v, 0);
-  let fit = run((x) => x.cap),
-    raised = false;
-  // the 36 cap rises; a news restriction and his cap override (hard) never do (R23: nobody above either)
-  if (has.length && sum(fit) < target - 0.05) {
-    fit = run((x) => capOf({ starterMean: x.cap, restriction: x.hard, raised: true }));
-    raised = true;
-  }
-  return { fit, raised, short: Math.max(0, Math.round((target - sum(fit)) * 100) / 100), none };
-}
-
-/**
  * Rule 5, the order: the five in column order (PG to C), then the bench by its place in the columns (every column's next man, then the one after, PG to C), then the men on no column in `rest`'s
  * order. five: ids; view: { PG: [keys], ..., none: [keys] } over tonight's playing men; idOf: Map key -> id; rest: every playing id in tonight's order. Pure.
  */
@@ -257,16 +168,4 @@ export function chartOrder({ five, view = null, idOf = new Map(), rest = [] }) {
   for (let r = 0; bench.some((c) => c.length > r); r++) for (const c of bench) put(c[r]);
   for (const id of rest) put(id);
   return out;
-}
-
-/** The men below an Out man in his column (rule 3): his healthy place (places: Map key -> { pos, idx }, depth-cols.js healthyPlaces), tonight's playing men ([{ id, key }]) there below him, nearest
- *  first, as ids; null when the chart gives him no column. Pure. */
-export function belowIn(places, outKey, playing) {
-  const me = places?.get(outKey);
-  if (!me?.pos || !isNum(me.idx)) return null;
-  const at = (x) => places.get(x.key);
-  return playing
-    .filter((x) => at(x)?.pos === me.pos && at(x).idx > me.idx)
-    .sort((a, b) => at(a).idx - at(b).idx)
-    .map((x) => x.id);
 }

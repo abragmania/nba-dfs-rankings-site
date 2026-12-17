@@ -1,5 +1,5 @@
 // The rotation test, one copy (R40, Adam 4:05 PM 12-14: a DNP counts only toward whether a man is in the rotation, never in a minutes mean). The depth build (server/slate/depth-build.js
-// recentOf) and the minutes predictor's rotation pick (predictor-alloc.js, through minutes-predictor.js profileFromGames' `gate`) both call it, so the chart and the predictor judge a man
+// recentOf) and the minutes predictor's rotation pick (rotation-tonight.js, through minutes-predictor.js profileFromGames' `gate`) both call it, so the chart and the predictor judge a man
 // alike (the lead's brief of 12-14: Dailyn Swain, out of the rotation on the built chart, was still put in the predictor's rotation). Pure, no imports: the page loads it.
 
 // rot_min 10 / rot_share 0.5 (Adam 3:34 PM 12-14) and rot_mean 8 (chosen on the 2027 boxes on 12-14: 10+ in half his games alone took in men averaging 6.3 minutes, a garbage-time spread of

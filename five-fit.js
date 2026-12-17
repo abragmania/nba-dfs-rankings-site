@@ -1,5 +1,5 @@
 // Which arrangement of the five fits best, the five judged together (Adam 1:45 and 1:47 PM 12-15: "there's 5 starters and 5 positons so it shouldn't be that hard to figure this out"; an alert is the
-// exception). The one placement: the depth chart, the Console and the minutes all seat the five with it (depth-cols.js balanceFive, console-tier.js seatsOf, predictor-few.js spotsOf).
+// exception). The one placement: the depth chart, the Console and the Minutes page all seat the five with it (depth-cols.js balanceFive, console-tier.js seatsOf); a seat never sets a man's minutes.
 // Two voices say where a man plays: Basketball-Reference's (his share of minutes at each position from its play-by-play, counting less the fewer his minutes, else its listed position) and ESPN's depth chart's
 // (every list he is on, the higher his place there the more). Neither is trusted alone: the play-by-play guesses positions from who was on the floor, so it had Julius Randle at SF for a third of his
 // minutes and Danny Wolf, a big, at SG. Never DraftKings' positions.

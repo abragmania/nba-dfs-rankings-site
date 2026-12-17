@@ -4,7 +4,7 @@
 // The chart is a SEED (the position sources' consensus, server/minutes/pos-consensus.js: { PG: [keys], ..., none: [keys with no position] }) with Adam's MOVES replayed on it in time order. A move
 // { key, pos, after, before, at } puts the man in column `pos` directly below `after` (null: at the top) or, when `after` is not in that column, directly above `before` (null: at the bottom). His
 // moves are standing (they carry to later nights) and win over every source; only his newest move per man is kept (addMove), so the list never grows past the team's men.
-// Bench order (Adam 2:14 PM): Bench+ men first, then every 2nd, then every 3rd and below, ties broken by a blend of last 10 and season minutes a game (Adam 11:40 AM 11-18, bench-blend.js); men with no position after them.
+// The order of the bench on every page is the chart read across (minutes-rules.js chartOrder).
 import { POSITIONS, bestFive, factsOf, factsFromList, fitCost, unsureOf } from "./five-fit.js";
 export { POSITIONS };
 
@@ -333,9 +333,6 @@ export function shortFiveFill(
   return out;
 }
 
-/** The top man of each column tonight, in PG..C order. */
-export const columnTops = (view) => POSITIONS.map((p) => view[p][0]).filter(Boolean);
-
 /**
  * Who starts before any five is named (Adam 10:19 AM 12-15: the actual starters, his own calls on top): the top man of each column he has moved somebody in, then the team's usual five who are
  * playing (the first five of starts: keys, server/minutes/usual-role.js's order by the box scores; a man he moved under another is passed over). These are the known ones (usualHere); the places of the ones Out
@@ -351,24 +348,6 @@ export function usualHere(view, moved = new Set(), starts = []) {
     his = POSITIONS.filter((p) => view[p].some((k) => moved.has(k))).map((p) => view[p][0]);
   const usual = starts.slice(0, POSITIONS.length).filter((k) => here.has(k) && !his.includes(k) && !moved.has(k));
   return [...his, ...usual].slice(0, POSITIONS.length);
-}
-
-/**
- * TwoGun's flagged men in the order the flag five reads them (tiers.js chooseFive, role-marks.js realFive): tonight's order, except that a man the rotation step promoted into an Out man's place goes back to
- * his own place among them, by his standing chart place (rank), before the first unpromoted flagged man below him there; with no rank, last. So a man's Out moves nobody across the five's line by the
- * promotion alone (builder A2, 12-02: 11-04 ATL, Jalen Johnson Out, a usual starter on the bench, promoted Dort to the top of the order, and "promoted last" then dropped Dort from the five he held with
- * Johnson in; Adam 12-02: no healthy teammate loses minutes when a man goes Out). fl: [{ id, promoted, rank }] in tonight's order. Returns the ids as strings. Pure.
- */
-export function flagOrder(fl) {
-  const out = fl.filter((o) => !o.promoted);
-  for (const p of fl.filter((o) => o.promoted)) {
-    const i = Number.isFinite(p.rank)
-      ? out.findIndex((o) => !o.promoted && Number.isFinite(o.rank) && o.rank > p.rank)
-      : -1;
-    if (i < 0) out.push(p);
-    else out.splice(i, 0, p);
-  }
-  return out.map((o) => String(o.id));
 }
 
 /**
@@ -390,17 +369,6 @@ export function depthPlaces(view, five) {
   }
   for (const k of view.none) out.set(k, { pos: null, idx: null, rank: null, tag: five.has(k) ? "S" : "" });
   return out;
-}
-
-/**
- * The healthy chart (the lead's fix of 11-17): the chart cut to tonight's men AND the team's Out men, each in his place; its column tops are the healthy five. Map key -> { pos, rank (as depthPlaces, against
- * the healthy five), starter (a healthy top) }. Used for an Out man's healthy role (pairing); bench spots count the men here tonight only (Adam 3:02 PM 11-18). Pure.
- */
-export function healthyPlaces(chart, keys) {
-  const view = tonightCols(chart, keys),
-    tops = new Set(columnTops(view)),
-    pl = depthPlaces(view, tops);
-  return new Map([...pl].map(([k, p]) => [k, { pos: p.pos, rank: p.rank, idx: p.idx, starter: tops.has(k) }]));
 }
 
 /**
@@ -431,94 +399,3 @@ export function posMove(view, key, pos, at) {
 
 /** The moves list with `move` as his newest (his older move dropped). */
 export const addMove = (moves, move) => [...(moves ?? []).filter((m) => m.key !== move.key), move];
-
-/**
- * The bench in Adam's order (2:14 PM 11-17): men = [{ key, bplus (Bench+ tonight), blend (his blend of last 10 and season minutes a game, bench-blend.js benchBlend; null with no game) }] off the five; places:
- * depthPlaces. Bench+ first, then rank 1 (the 2nds), rank 2 (the 3rds) and on, then the men with no position; inside a group the higher blend first (Adam 11:40 AM 11-18; none last), then the chart's own
- * order. Returns the men in that order, each with `group` (0 Bench+, n the rank, 99 no position). Pure.
- * A man with no game this season (Adam 1:19 PM 12-01 on a call-up, his ruling of 11-30: minutes like any other man) is placed in his level by the depth sources, never simply last. He is marked by `nog`
- * (given only when his games were read and there are none: a matched man, the box scores read; the review of 12-01, finding 1: a man whose games were not read keeps the order above): { why: null | "moved"
- * (your move on the standing chart names him: that place decides, tiers.js byStanding; finding 2) | "unread" (the read carries no sources' places; finding 5) }. m.src is the mean of the sources' places
- * for a man at his column (0 the top; null: none places him there) and m.srcBy each source's ({ espn? }; pos-consensus.js teamConsensus src). He goes in right after the last man of his level with a
- * game (in their minutes order) whom the sources place at or above him or do not place (finding 3; a tie goes to the man with games, as minutes break every tie in a level), ahead of them all when there is
- * none; several such men are each placed against the men with games only. A man the sources do not place at his column, or marked "moved" or "unread", goes last in his level. Each man with `nog` comes
- * out with `nogame`: { by (his place, null: not placed), why, srcBy, after (the man he follows, null: none), of (men of his level with a game) }; noGameWords says it.
- */
-export function benchOrder(men, places) {
-  const groupOf = (m) => (m.bplus ? 0 : (places.get(m.key)?.rank ?? 99));
-  const blend = (m) => (typeof m.blend === "number" && Number.isFinite(m.blend) ? m.blend : -1);
-  // the last tie-break is the name (when given), never the list's order: the board's engine and the console list the men in different orders and must agree
-  const tie = (a, b) =>
-    (places.get(a.key)?.idx ?? 99) - (places.get(b.key)?.idx ?? 99) ||
-    String(a.name ?? "").localeCompare(String(b.name ?? "")) ||
-    a.i - b.i;
-  const all = men.map((m, i) => ({ ...m, group: groupOf(m), i }));
-  return [...new Set(all.map((m) => m.group))]
-    .sort((a, b) => a - b)
-    .flatMap((g) =>
-      levelOrder(
-        all.filter((m) => m.group === g),
-        blend,
-        tie,
-      ),
-    );
-}
-
-/** One level of benchOrder: the men with a game by blend, each placeable man with none at his depth sources' place among them (benchOrder's rule), every other man with no blend last as before. Pure. */
-function levelOrder(level, blend, tie) {
-  const rk = (m) => (typeof m.src === "number" && Number.isFinite(m.src) ? m.src : null),
-    placeable = (m) => blend(m) < 0 && Boolean(m.nog) && !m.nog.why && rk(m) !== null;
-  const played = level.filter((m) => blend(m) >= 0).sort((a, b) => blend(b) - blend(a) || tie(a, b));
-  const at = level
-    .filter(placeable)
-    .map((m) => ({ m, k: played.reduce((k, p, i) => (rk(p) === null || rk(p) <= rk(m) ? i + 1 : k), 0) }))
-    .sort((a, b) => a.k - b.k || rk(a.m) - rk(b.m) || tie(a.m, b.m));
-  const out = [];
-  for (let i = 0; i <= played.length; i++) {
-    for (const a of at)
-      if (a.k === i)
-        out.push({
-          ...a.m,
-          nogame: {
-            by: rk(a.m),
-            why: null,
-            srcBy: a.m.srcBy ?? null,
-            after: i ? (played[i - 1].name ?? played[i - 1].key) : null,
-            of: played.length,
-          },
-        });
-    if (i < played.length) out.push(played[i]);
-  }
-  const rest = level
-    .filter((m) => blend(m) < 0 && !placeable(m))
-    .sort(tie)
-    .map((m) =>
-      m.nog ? { ...m, nogame: { by: null, why: m.nog.why ?? null, srcBy: null, after: null, of: played.length } } : m,
-    );
-  return [...out, ...rest];
-}
-
-/** The one ranked source's place in words: "ESPN's depth chart places him 5th at C"; a read that kept only the average says that. Pure. */
-function srcWords(by, mean, pos) {
-  if (Number.isInteger(by?.espn)) return `ESPN's depth chart places him ${ordinal(by.espn + 1)} at ${pos}`;
-  return `the depth sources place him ${Math.round((mean + 1) * 10) / 10} at ${pos} on average`;
-}
-
-/** How benchOrder placed a man with no game this season in his level (e: its entry, e.pos his column), for his row; null for any other man. Pure. */
-export function noGameWords(e) {
-  const n = e?.nogame;
-  if (!n) return null;
-  if (n.why === "moved")
-    return "no game this season; your move on the standing chart names him, so that place decides, not the depth sources: last in his level unless his standing place is higher";
-  if (n.why === "unread")
-    return "no game this season; this read carries no depth sources' places (made before they were kept), so last in his level";
-  if (n.by === null)
-    return `no game this season and no depth source places him${e.pos ? ` at ${e.pos}` : ""}, so last in his level`;
-  const men = `${n.of} ${n.of === 1 ? "man" : "men"}`;
-  const where = !n.of
-    ? "no man of his level has a game"
-    : n.after === null
-      ? `ahead of the ${men} of his level with a game, all placed lower`
-      : `after ${n.after}, the last of the ${men} of his level with a game whom they place as high or higher or do not place (a tie goes to the man with games)`;
-  return `no game this season, so placed in his level by the depth sources: ${srcWords(n.srcBy, n.by, e.pos)}, ${where}`;
-}
