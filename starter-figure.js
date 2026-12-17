@@ -176,20 +176,26 @@ export function holdFive(fit, own, five, takers, capOf) {
     }
   }
   if (!(pool > 1e-9)) return { fit, moved: 0 };
-  let left = pool;
+  const left = giveOut(out, takers, pool, capOf);
+  if (left > 1e-9) for (const [id, g] of gave) out.set(id, out.get(id) + (left * g) / pool);
+  return { fit: out, moved: pool - Math.max(0, left) };
+}
+
+/** Hands `minutes` to the takers who play, in proportion to their minutes, each to capOf(id) (one already past it takes none): min (Map id -> minutes) is changed in place, what nobody could take returned. */
+export function giveOut(min, takers, minutes, capOf) {
+  let left = minutes;
   for (let round = 0; round < 20 && left > 1e-9; round++) {
-    const room = takers.filter((id) => (out.get(id) ?? 0) > 0 && (out.get(id) ?? 0) < capOf(id) - 1e-9),
-      w = room.reduce((s, id) => s + out.get(id), 0);
+    const room = takers.filter((id) => (min.get(id) ?? 0) > 0 && min.get(id) < capOf(id) - 1e-9),
+      w = room.reduce((s, id) => s + min.get(id), 0);
     if (!room.length || !(w > 0)) break;
     let took = 0;
     for (const id of room) {
-      const t = Math.min((left * out.get(id)) / w, capOf(id) - out.get(id));
-      out.set(id, out.get(id) + t);
+      const t = Math.min((left * min.get(id)) / w, capOf(id) - min.get(id));
+      min.set(id, min.get(id) + t);
       took += t;
     }
     left -= took;
     if (took < 1e-9) break;
   }
-  if (left > 1e-9) for (const [id, g] of gave) out.set(id, out.get(id) + (left * g) / pool);
-  return { fit: out, moved: pool - Math.max(0, left) };
+  return left;
 }

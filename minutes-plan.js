@@ -13,7 +13,8 @@ import { gapNotes, BOARD_MEMBERS } from "./predictor-foot.js";
 import { closeOf, personalCap } from "./close-minutes.js"; // close-game minutes (Adam 2:11-2:30 PM 12-10): the input rides on the predictor's (pred.close) only when its setting is on
 import { rampOf } from "./return-ramp.js"; // the return ramp (Adam 10:00 PM 12-10): the input rides on the predictor's (pred.ramp) only when its setting is on
 import { starterOf } from "./starter-figure.js"; // the starter figure (question M-15, Adam 7:50 PM 12-10): the input rides on the predictor's (pred.starter) only when its setting is on
-import { absenceOf } from "./absence-rules.js"; // what an absence does to the teammates: the input rides on the predictor's (pred.absence) only when one of its two settings is on
+import { absenceOf } from "./absence-rules.js"; // what an absence does to the teammates: the input rides on the predictor's (pred.absence) only when its setting is on
+import { normalOf, levelAfter, holdBench } from "./normal-minutes.js"; // a new starter's minutes and the bench ceiling (Adam 9:14 AM 12-17): the input rides on the predictor's (pred.normal) only when one of them is on
 import { outPartWords, planNotes } from "./minutes-plan-notes.js";
 export { outPartWords, outKeys } from "./minutes-plan-notes.js";
 
@@ -128,6 +129,7 @@ export function runPredictor(pred, { playing, five, places, outKeyOf, seats = nu
   const closeRead = closeOf(pred.close ?? null); // null with the setting off (no pred.close): the flat 36, as before
   const starterRead = starterOf(pred.starter ?? null); // null with the setting off (no pred.starter): the plain mean of all his starts and the fit, as before
   const rampRead = rampOf(pred.ramp ?? null); // null with the setting off (no pred.ramp): no return ramp, as before
+  const normalRead = normalOf(pred.normal ?? null); // null with both settings off (no pred.normal), as before
   const res = predictTeamMinutes(profile, {
     men: pred.men.map((m) => ({ key: m.key, id: m.id })),
     five: [...five],
@@ -139,7 +141,8 @@ export function runPredictor(pred, { playing, five, places, outKeyOf, seats = nu
     close: closeRead,
     starter: starterRead,
     ramp: rampRead,
-    absence: absenceOf(pred.absence ?? null), // null with both settings off (no pred.absence), as before
+    absence: absenceOf(pred.absence ?? null), // null with its setting off (no pred.absence), as before
+    normal: normalRead,
     // the five's spots (predictor-few.js spotsOf; Adam 10:19 AM 12-15): the Console's own seats; with no chart, every position each man plays and the men Adam placed himself
     place: seats ? { seats: new Map(pred.men.filter((m) => seats.has(m.key)).map((m) => [m.id, seats.get(m.key)])) } : placeOf(pred.place),
     listed: new Set(pred.listed_tonight ?? []), // on tonight's injury report; an input made before 12-15 carries none
@@ -187,7 +190,7 @@ export function runPredictor(pred, { playing, five, places, outKeyOf, seats = nu
     close,
     starter,
     ramp,
-    floors: res.notes.floors ?? null,
+    normal: normalRead ? { ...res.notes.normal, ...(normalRead.bench ? { men: new Map(pred.men.map((m) => [m.key, normalRead.men.get(m.id)])) } : {}) } : null,
     zeroOuts: res.notes.zeroOuts ?? [],
     starterMeans: res.notes.starterMeans,
   }; // empty: no box-score game of this team's yet
@@ -365,6 +368,23 @@ function startOf(m, tier, P) {
 }
 
 /**
+ * The board's fit with the bench rule on it (normal-minutes.js holdBench), for what a restriction, a cap override or a ramp sent back to the bench. normal: runPredictor's, with `men` only when the
+ * rule is on. A man on Adam's own usual override is never held: that figure is his. Pure.
+ */
+function benchUnder(F, normal, starts, capOf) {
+  if (!normal?.men) return F;
+  const ids = (want) => [...starts.values()].filter((x) => (x.tier === "starter") === want && isNum(x.s.v)).map((x) => x.m.id),
+    h = holdBench(F.fit, {
+      five: ids(true),
+      bench: ids(false),
+      deep: new Set((normal.deep ?? []).map(([id]) => id)),
+      levelOf: (id) => (starts.get(id).s.source === "override" ? { usual: F.fit.get(id), most: Infinity } : levelAfter(normal.men.get(id), starts.get(id).s.v)),
+      capOf: (id) => capOf(starts.get(id)),
+    });
+  return h ? { ...F, fit: h.min } : F;
+}
+
+/**
  * The plan: { byId: Map id -> entry, notes, total (null when a man has no figure), pot: { gap, given }, blend (the foot's summary: { members, lacking, predictor_missing }), order }. men: the
  * Console's plan men ([{ id, key, name, tg, mr, ov, chart_usual, lid, tier_force }]); rowsOf(id) -> [{ min, started, date }]; five: Set ids; pred: the predictor's team input; places, outKeyOf:
  * runPredictor's; seats: its too; marks: { id: role }. Each entry: { tier, auto, computed (his figure before rule 4), ceiling, computed_ceiling, raised_ceiling, why, label, flag, restriction, used, skipped, minutes_gate, models,
@@ -414,15 +434,20 @@ export function minutesPlan({
   const rampHold = (x) =>
     x.s.source === "predictor" && isNum(P.ramp?.get(x.m.id)?.to) ? P.ramp.get(x.m.id).to : Infinity;
   const hardAll = (x) => Math.min(hardOf(x), rampHold(x));
-  const F = fitTeam(
-    [...starts.values()].map((x) => ({
-      id: x.m.id,
-      v: x.s.v,
-      cap: Math.min(x.cap, rampHold(x)),
-      starter: x.tier === "starter",
-      ...(Number.isFinite(hardAll(x)) ? { hard: hardAll(x) } : {}),
-    })),
-    TEAM_MINUTES,
+  const F = benchUnder(
+    fitTeam(
+      [...starts.values()].map((x) => ({
+        id: x.m.id,
+        v: x.s.v,
+        cap: Math.min(x.cap, rampHold(x)),
+        starter: x.tier === "starter",
+        ...(Number.isFinite(hardAll(x)) ? { hard: hardAll(x) } : {}),
+      })),
+      TEAM_MINUTES,
+    ),
+    P.normal,
+    starts,
+    (x) => Math.min(x.cap, rampHold(x)),
   );
   const colOf = new Map();
   const addCol = (id, x) => colOf.set(id, [...(colOf.get(id) ?? []), x]);

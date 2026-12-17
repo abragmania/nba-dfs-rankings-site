@@ -14,7 +14,8 @@ import { ROLE_LEARN, roleGroups, applyRoles, roleWords as roleWordsOf } from "./
 import { closePull, fullStrength, personalCap } from "./close-minutes.js"; // close-game minutes (Adam 2:11-2:30 PM 12-10): the personal ceiling is on since his yes of 4:16 PM 12-10, the pull off
 import { starterFigure, starterWords, holdFive, keptTop } from "./starter-figure.js"; // the starter figure (question M-15, Adam 7:50 PM 12-10): its "context" part is on since his yes of 8:47 PM 12-10
 import { rampRows, rampWords } from "./return-ramp.js"; // the return ramp (Adam 10:00 PM 12-10), on since his yes of 9:35 AM 12-11
-import { projectUnder } from "./absence-rules.js"; // what an absence does to the teammates, two rules, both off
+import { projectUnder } from "./absence-rules.js"; // what an absence does to the teammates (ZERO_OUT)
+import { newStarterFigures, normalWords, benchCeiled } from "./normal-minutes.js"; // a new starter's minutes and a bench man's ceiling, two rules, both off
 import {
   FEW_K,
   fewGames,
@@ -102,11 +103,20 @@ export function baseMinutes(profile, id, role) {
 // figure with it on is benchBase's, over the games he played: R40). roleLearn: the role input's setting, ROLE_LEARN when the profile carries the league's table (roleBias), else null.
 // ramp: return-ramp.js rampOf's { floor, men: Map id -> { missed, k, share } } when its setting is on (Adam 10:00 PM 12-10); null: no ramp, as before. After the projection, a man in it is held
 // at his share of his figure and what he gives up goes to his teammates in proportion, nobody pushed past his cap (menCaps) unless already there (R23); the ramp never raises him (return-ramp.js rampRows).
-// absence: absence-rules.js absenceOf's { floor, zero } when either of its settings is on; null: no such rule, as before.
+// absence: absence-rules.js absenceOf's { zero } when its setting is on; null: no such rule, as before.
+// normal: normal-minutes.js normalOf's { starter, bench, men } when either of its settings is on; null: neither rule, as before.
 export function projectTeam(profile0, { absence = null, ...opts } = {}) {
-  if (!absence) return projectRamped(profile0, opts);
-  const capsOf = (rows, five) => menCaps(five, new Map(rows.notes.starterMeans), opts.close ?? null);
-  return projectUnder(absence, profile0, opts, (o) => projectRamped(profile0, o), capsOf);
+  const run = (o) => projectCeiled(profile0, o);
+  return absence ? projectUnder(opts, run) : run(opts);
+}
+
+/** The projection with the bench ceiling on it (normal-minutes.js benchCeiled), after the ramp: a man on one stays where it holds him. */
+function projectCeiled(profile0, opts) {
+  const rows = projectRamped(profile0, opts);
+  if (!opts.normal?.bench) return rows;
+  const caps = menCaps(new Set(opts.starters ?? []), new Map(rows.notes.starterMeans), opts.close ?? null),
+    ramp = new Map(rows.notes.ramp ?? []);
+  return benchCeiled(profile0, rows, opts.normal, (id) => (ramp.has(id) ? ramp.get(id).to : caps(id)));
 }
 
 /** The projection with the return ramp on it. */
@@ -171,6 +181,7 @@ function projectOnce(
     place = null,
     order = null,
     listed = null,
+    normal = null,
   } = {},
 ) {
   // listed: Set of the ids on tonight's injury report, whatever their status (predictor-inputs.js onReportTonight): the sit rule leaves them alone (predictor-alloc.js satBehind); null: nobody
@@ -212,7 +223,15 @@ function projectOnce(
       : true,
     figs = new Map(),
     meanOf = new Map(); // his own starter mean, before his starts are counted: what R25 counts by his games instead (fewGames)
+  // a new starter plays what such men play when they start (normal-minutes.js), only with its setting on: in place of the mean of his few starts, the first-time starter's figure and R25's
+  const fresh = newStarterFigures(
+      profile,
+      healthy.filter((id) => five.has(id)),
+      normal,
+    ),
+    noStart = (id) => zero.has(id) && !fresh.has(id);
   const startOf = (id) => {
+    if (fresh.has(id)) return fresh.get(id).v;
     const su = starterUsual(profile, id),
       sf = starter && su !== null ? starterFigure(starter, id, { usual: su, full: fullNight }) : null,
       mine = sf ? sf.v : su;
@@ -225,9 +244,10 @@ function projectOnce(
   const baseAt = (seen) =>
     new Map(healthy.map((id) => [id, five.has(id) ? (startOf(id) ?? zero.get(id) ?? own(id, true)) : Math.max(0, own(id, false) + adj(id) + ctxOf(id, seen(id)))]));
   // M-16 (code review 12-14): an R25 man's figure is mostly his prior (FEW_K's weight over his 1-2 games), not his recent games, so his Outs shift and split as before
-  const prior = new Set(fewGames(profile, { healthy, five, base: asR25(baseAt(() => false)), skip: zero, pos }, fewK).keys()),
+  const skip = new Set([...zero.keys(), ...fresh.keys()]),
+    prior = new Set(fewGames(profile, { healthy, five, base: asR25(baseAt(() => false)), skip, pos }, fewK).keys()),
     base = baseAt((id) => !prior.has(id));
-  const few = fewGames(profile, { healthy, five, base: asR25(base), skip: zero, pos }, fewK); // R25: few games here count against his prior
+  const few = fewGames(profile, { healthy, five, base: asR25(base), skip, pos }, fewK); // R25: few games here count against his prior
   for (const [id, f] of few) {
     base.set(id, f.v);
     figs.delete(id);
@@ -361,19 +381,21 @@ function projectOnce(
       short,
       adj(id),
       [
-        five.has(id) && !few.has(id)
-          ? figs.has(id)
-            ? starterWords(figs.get(id))
-            : starterUsualWords(profile, id)
-          : "",
+        fresh.has(id)
+          ? normalWords(fresh.get(id))
+          : five.has(id) && !few.has(id)
+            ? figs.has(id)
+              ? starterWords(figs.get(id))
+              : starterUsualWords(profile, id)
+            : "",
         !five.has(id) ? profile.byId.get(id)?.leftOut : few.has(id) ? "" : profile.byId.get(id)?.startCut, // the games left out of his own figure, whichever one is named
         meanOf.has(id) && !few.has(id) && first.has(id)
           ? heldWords(meanOf.get(id), profile.byId.get(id).startN, first.get(id), means.get(id))
           : "",
-        zero.has(id) ? noStartWords(zero.get(id), zero.from.get(id), zero.mix.get(id)) : "",
+        noStart(id) ? noStartWords(zero.get(id), zero.from.get(id), zero.mix.get(id)) : "",
         few.has(id) ? fewWords(few.get(id)) : "",
         pulled.has(id) ? pullWords(pulled.get(id), close.e.get(id)) : "",
-        zero.has(id) ? "" : spotNamed(profile, id, five),
+        skip.has(id) ? "" : spotNamed(profile, id, five),
         oorIds.has(id) && !five.has(id) ? "out of the rotation on the depth chart, leans lower" : "",
         allocManWords(profile, id, a, alloc),
         seenWords(seen.held.get(id)),
@@ -411,6 +433,7 @@ function projectOnce(
     ...(starter
       ? { starter: { full: fullNight, movedIds: [...figs.keys()], held: held ? Math.round(held.moved * 10) / 10 : 0 } }
       : {}), // the starter figure, only when on (starter-figure.js; M-15)
+    ...(normal ? { normal: { fresh: [...fresh].map(([id, f]) => [id, f.v]), deep: [...a.deep].map((id) => [id, fit.get(id) ?? 0]) } } : {}), // normal-minutes.js: the new starters and the deep bench, whom its ceiling hands nothing
     ...(alloc ? { rotation: a.size, deepBench: a.deep.size, deepPot: Math.round(a.pot * 10) / 10 } : {}),
   };
   return rows;
@@ -539,6 +562,7 @@ export function predictTeamMinutes(
     order = null,
     listed = null,
     absence = null,
+    normal = null,
   },
 ) {
   const idOf = new Map(men.map((m) => [m.key, m.id])),
@@ -576,7 +600,8 @@ export function predictTeamMinutes(
     ...(place ? { place } : {}),
     ...(order ? { order } : {}), // the depth chart's order and his drags, by box-score id
     ...(listed ? { listed } : {}), // the men on tonight's injury report, by box-score id
-    ...(absence ? { absence } : {}), // the two absence rules (absence-rules.js absenceOf), only when one is on
+    ...(absence ? { absence } : {}), // the absence rule (absence-rules.js absenceOf), only when on
+    ...(normal ? { normal } : {}), // a new starter's minutes and the bench ceiling by box-score id (normal-minutes.js normalOf), only when one is on
   });
   const byId = new Map(rows.map((r) => [r.bbr_id, r]));
   return {
@@ -628,8 +653,15 @@ export function predictTeamMinutes(
       ...(rows.notes.ramp
         ? { ramp: new Map(rows.notes.ramp.filter(([id]) => keyOf.has(id)).map(([id, h]) => [keyOf.get(id), h])) }
         : {}),
-      // the absence rules, only when one moved something: the men raised in the five (by key, { from, to, starts }) and the Out men who would play nothing if they were in (their keys)
-      ...(rows.notes.floors ? { floors: new Map(rows.notes.floors.map(([id, f]) => [keyOf.get(id), f])) } : {}),
+      // the normal-minutes rules, only with one on: the new starters' figures, the bench men held with their minutes before it, the deep bench, each by key
+      ...(rows.notes.normal
+        ? {
+            normal: Object.fromEntries(
+              Object.entries(rows.notes.normal).map(([k, list]) => [k, list.map(([id, v]) => [keyOf.get(id), v])]),
+            ),
+          }
+        : {}),
+      // the absence rule, only when it found one: the Out men who would play nothing if they were in (their keys)
       ...(rows.notes.zeroOutIds ? { zeroOuts: rows.notes.zeroOutIds.map((id) => keyOf.get(id)) } : {}),
     },
   }; // the return ramp: by key, each man's { missed, k, share, from, to }

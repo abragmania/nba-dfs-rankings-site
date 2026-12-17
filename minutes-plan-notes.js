@@ -106,10 +106,7 @@ export function planNotes(P, F, starts, nameOf) {
     );
   if (F.short >= 0.05) notes.push(`This team is short of 240 by ${r1(F.short)}: nobody can take more under the caps`);
   if (P.close) notes.push(closeNote(P.close, starts, nameOf));
-  if (P.floors?.size)
-    notes.push(
-      `Starting for an absent teammate, so no fewer minutes than off the bench with him in: ${[...P.floors].map(([k, f]) => `${nameOf(k)} (${r1(f.from)} to ${r1(f.to)})`).join(", ")}`,
-    );
+  if (P.normal) notes.push(...normalNotes(P.normal, F, nameOf));
   if (P.zeroOuts?.length)
     notes.push(`Out, but would play no minutes if in, so nobody's minutes move for ${P.zeroOuts.length === 1 ? "him" : "them"}: ${P.zeroOuts.map(nameOf).join(", ")}`);
   if (P.ramp?.size)
@@ -119,6 +116,18 @@ export function planNotes(P, F, starts, nameOf) {
   if (P.starter)
     notes.push(
       `Starter figure (setting ${P.starter.parts.join(", ")}; question M-15): ${P.starter.full ? "a full-strength night" : "a regular is Out"}; figure moved for ${P.starter.moved.map(nameOf).join(", ") || "nobody"}${P.starter.held >= 0.05 ? `; ${r1(P.starter.held)} minutes the fit would have added to the five went to the bench rotation` : ""}`,
+    );
+  return notes;
+}
+
+/** The team's notes on the two normal-minutes rules, only with one on (normal-minutes.js): the new starters, and the bench men held to what they normally play. n: runPredictor's `normal`. */
+function normalNotes(n, F, nameOf) {
+  const notes = [];
+  if (n.fresh?.length)
+    notes.push(`New to the five, so projected for what such men play when they start: ${n.fresh.map(([k, v]) => `${nameOf(k)} ${r1(v)}`).join(", ")}`);
+  if (n.held?.length)
+    notes.push(
+      `Held to what bench men normally play, the rest to the other bench men, then the five: ${n.held.map(([k, v]) => `${nameOf(k)} (${r1(v)} to ${r1(F.fit.get(k) ?? 0)})`).join(", ")}`,
     );
   return notes;
 }
