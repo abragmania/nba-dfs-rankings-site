@@ -27,6 +27,13 @@ export const RAMP_TABLE = Object.freeze([
   Object.freeze({ from: 6, start: 0.8725, climb: 0.65 }),
   Object.freeze({ from: 3, start: 0.91, climb: 0.5 }),
 ]);
+// Two parts, on since Adam's yes of 7:57 PM 12-16 to the table of the men they move (question M-26), each read only while RETURN_RAMP is on.
+export const RETURN_RAMP_TRADE = "on"; // "off" | "on"; one absence counted across a trade (tradeAbsences)
+export const RETURN_RAMP_OWN = "on"; // "off" | "on"; in games 2 to OWN_K_MAX back he is held at OWN_W x his mean minutes in his games back + the rest x the ramp's figure
+// Picked on the earlier half of 2025-26's nights in the real predictor (mean miss of the men held, off / 0.2 / 0.3 / 0.4 / 0.5 / 0.6: 4.777 / 4.579 / 4.522 / 4.510 / 4.540 / 4.598); the later half
+// agreed, 4.718 to 4.411. A lower weight for a man who starts tonight and started none of his games back did not clearly win (39 such men, 4.245 off, 4.659 at 0.4, standard error 0.59).
+export const OWN_W = 0.4;
+export const OWN_K_MAX = 3; // from game 4 back the ramp alone: his own games back made the miss no smaller there (2025-26, 1,451 man-games)
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 
 /** His share of his usual in return game k after `missed` games out, or 1 (no ramp: under the table's first row, past K_MAX, or bad input). `scale` stretches every row's starting gap (a replay's
@@ -61,6 +68,13 @@ export function teamSchedule(boxes, team) {
  * K_MAX. Tonight he plays (the caller asks only for healthy men). Pure.
  */
 export function returnOf(games, id, minGap = MIN_GAP) {
+  const r = returnRun(games, id, minGap);
+  return r ? { missed: r.missed, k: r.k } : null;
+}
+
+/** returnOf's answer with `at`, the index in games of his first game back (games.length when tonight is it). trade: the games he missed in an absence that began on another team and ended with his
+ *  first game here (tradeAbsences), or null; it stands in place of the run before his first game here. Pure. */
+function returnRun(games, id, minGap, trade = null) {
   const idx = games.map((g, i) => (g.played.has(id) ? i : -1)).filter((i) => i >= 0);
   const runs = []; // [from, to) of each run of missed games: before his first game, between his games, and since his last
   if (!idx.length) runs.push([0, games.length, true]);
@@ -71,19 +85,75 @@ export function returnOf(games, id, minGap = MIN_GAP) {
   }
   for (let r = runs.length - 1; r >= 0; r--) {
     const [a, b, lead] = runs[r],
-      missed = b - a;
+      moved = lead && trade !== null,
+      missed = moved ? trade : b - a;
     if (missed < minGap) continue;
     const gap = games.slice(a, b),
       listed = gap.filter((g) => g.listed.has(id)).length,
       dnp = gap.filter((g) => g.listed.get(id) === "dnp").length;
-    if (dnp * 2 > missed || (lead && listed * 2 < missed)) return null; // his latest run is no injury absence (or he was not on the team yet)
+    if (!moved && (dnp * 2 > missed || (lead && listed * 2 < missed))) return null; // his latest run is no injury absence (or he was not on the team yet)
     const k = idx.filter((i) => i >= b).length + 1;
-    return k <= K_MAX ? { missed, k } : null;
+    return k <= K_MAX ? { missed, k, at: b } : null;
   }
   return null;
 }
 
-/** The team's ramp input for the predictor's (predictor-inputs.js), as plain JSON: { table, scale, floor, men: [[id, { missed, k }]] } (only the men in a ramp); null with the setting off. Pure. */
+const HURT = /^(?!Available).*(Injury|Illness|Concussion|Reconditioning)/i;
+/** Whether a man who did not play a game was away hurt: the day's injury report's word where there is one (`listed`, boxes/day-reports.js stampListed), else whether the box has him inactive. Pure. */
+const awayHurt = (p, inactive) =>
+  typeof p.listed === "string" ? HURT.test(p.listed) : p.listed === undefined && inactive;
+
+/** Each man's games this season as any team's box lists him: Map id -> [{ date, here (this team's), played, hurt }]. Pure. */
+function listingsOf(boxes, team, ids) {
+  const out = new Map((ids ?? []).filter(Boolean).map((id) => [id, []]));
+  for (const b of boxes ?? [])
+    for (const t of b?.teams ?? []) {
+      const add = (p, inactive) => {
+        if (!out.has(p?.bbr_id)) return;
+        const played = !inactive && !p.did_not_play && p.seconds > 0;
+        out
+          .get(p.bbr_id)
+          .push({ date: String(b.date ?? ""), here: t.code === team, played, hurt: !played && awayHurt(p, inactive) });
+      };
+      for (const p of t?.players ?? []) add(p, false);
+      for (const p of t?.inactive ?? []) add(p, true);
+    }
+  return out;
+}
+
+/**
+ * The men whose absence began on another team and ended with their first game for this one (or ends tonight): Map id -> the games missed, each team's while its box listed him, from his last game for
+ * another team on. It is an absence when minGap or more were missed, more than half of them hurt (awayHurt) and one or more of those on the other team: a man traded healthy has none, and the games
+ * neither team's box lists him for are not counted. Pure.
+ */
+export function tradeAbsences(boxes, team, ids, minGap = MIN_GAP) {
+  const out = new Map();
+  for (const [id, games] of listingsOf(boxes, team, ids)) {
+    const dates = (here) =>
+        games
+          .filter((g) => g.played && g.here === here)
+          .map((g) => g.date)
+          .sort(),
+      last = dates(false).at(-1) ?? "",
+      first = dates(true)[0] ?? "9999";
+    const gap = games.filter((g) => !g.played && g.date > last && g.date < first),
+      hurt = gap.filter((g) => g.hurt);
+    if (gap.length >= minGap && hurt.length * 2 > gap.length && hurt.some((g) => !g.here)) out.set(id, gap.length);
+  }
+  return out;
+}
+
+/** What he has played in his games back: { mean (minutes a game), games (how many) }, or null with none. apps: his games this season, oldest first ([{ date, team, min }], minutes at 240 a team); from:
+ *  the date of his first game back. Pure. */
+export function ownBack(apps, team, from) {
+  const back = (apps ?? []).filter((g) => g.team === team && g.date >= from);
+  if (!back.length) return null;
+  return { mean: Math.round((back.reduce((s, g) => s + g.min, 0) / back.length) * 1000) / 1000, games: back.length };
+}
+
+/** The team's ramp input for the predictor's (predictor-inputs.js), as plain JSON: { table, scale, floor, men: [[id, { missed, k }]] } (only the men in a ramp); null with the setting off. trade: count
+ *  one absence across a trade (tradeAbsences). own (null: off): { apps: Map id -> his games this season, w }; the input then carries own: { w }, and each man in games 2 to OWN_K_MAX back his own
+ *  (ownBack's). With both off the input is as it was before them. Pure. */
 export function rampInput({
   mode,
   boxes,
@@ -93,29 +163,59 @@ export function rampInput({
   scale = 1,
   minGap = MIN_GAP,
   floor = RAMP_FLOOR,
+  trade = false,
+  own = null,
 }) {
   if (mode !== "on") return null;
-  const games = teamSchedule(boxes, team);
+  const games = teamSchedule(boxes, team),
+    traded = trade ? tradeAbsences(boxes, team, ids, minGap) : null;
+  const entry = (id) => {
+    const r = returnRun(games, id, minGap, traded?.get(id) ?? null);
+    if (!r) return null;
+    const back = own && r.k >= 2 && r.k <= OWN_K_MAX ? ownBack(own.apps.get(id), team, games[r.at].date) : null;
+    return { missed: r.missed, k: r.k, ...(back ? { own: back } : {}) };
+  };
   const men = (ids ?? [])
     .filter(Boolean)
-    .map((id) => [id, returnOf(games, id, minGap)])
+    .map((id) => [id, entry(id)])
     .filter(([, r]) => r);
-  return { table: table.map((r) => ({ ...r })), scale, floor, men };
+  return {
+    table: table.map((r) => ({ ...r })),
+    scale,
+    floor,
+    men,
+    ...(own ? { own: { w: own.w } } : {}),
+  };
 }
 
-/** The input read back for projectTeam: { table, scale, floor, men: Map id -> { missed, k, share } } (only men with a share under 1), or null (off, none given or bad). Pure. */
+/** The input read back for projectTeam: { table, scale, floor, men: Map id -> { missed, k, share } } (only men with a share under 1), or null (off, none given or bad). With his own games back on the
+ *  input, such a man carries own: { mean, games, w }. Pure. */
 export function rampOf(input) {
   if (!input || !Array.isArray(input.men) || !Array.isArray(input.table)) return null;
   const table = input.table.filter((r) => r && isNum(r.from) && isNum(r.start) && isNum(r.climb)),
     scale = isNum(input.scale) ? input.scale : 1,
     floor = isNum(input.floor) ? input.floor : RAMP_FLOOR;
-  const men = new Map();
+  const men = new Map(),
+    w = isNum(input.own?.w) ? input.own.w : null;
   for (const [id, r] of input.men) {
     if (!id || !r || !isNum(r.missed) || !isNum(r.k)) continue;
     const share = rampShare(r.missed, r.k, table, scale);
-    if (share < 1 - 1e-9) men.set(id, { missed: r.missed, k: r.k, share });
+    const own = w !== null && isNum(r.own?.mean) ? { own: { ...r.own, w } } : {};
+    if (share < 1 - 1e-9) men.set(id, { missed: r.missed, k: r.k, share, ...own });
   }
   return { table, scale, floor, men };
+}
+
+/**
+ * Where one man on the ramp is held: { missed, k, share, from (his figure), to }. With his games back read (m.own), what he has played in them counts for w of it and the ramp for the rest, never above
+ * his figure; share is then the part of his figure he is held at, and own says what he has played ({ mean, games }). Pure.
+ */
+function holdOf(m, r) {
+  const ramp = r.min * m.share,
+    base = { missed: m.missed, k: m.k, share: m.share, from: r.min, to: ramp };
+  if (!m.own) return base;
+  const to = Math.min(r.min, m.own.w * m.own.mean + (1 - m.own.w) * ramp);
+  return { ...base, share: to / r.min, to, own: { mean: m.own.mean, games: m.own.games } };
 }
 
 /**
@@ -127,8 +227,7 @@ export function rampRows(rows, ramp, capFor, max = GAME_MAX) {
   const held = new Map();
   for (const r of rows ?? []) {
     const m = ramp?.men?.get(r.bbr_id);
-    if (m && r.slot !== "out" && r.min > 0 && r.min >= (ramp.floor ?? 0))
-      held.set(r.bbr_id, { missed: m.missed, k: m.k, share: m.share, from: r.min, to: r.min * m.share });
+    if (m && r.slot !== "out" && r.min > 0 && r.min >= (ramp.floor ?? 0)) held.set(r.bbr_id, holdOf(m, r));
   }
   if (!held.size) return null;
   const min = new Map(rows.map((r) => [r.bbr_id, r.min])),
@@ -164,6 +263,9 @@ export function rampRows(rows, ramp, capFor, max = GAME_MAX) {
   return { min, held, gave };
 }
 
-/** His why-line words (G62): "-3.9 on his return ramp (back from N games out, game k: x% of his usual)", the change as printed (to less from, each to a tenth) so his line adds up. Pure. */
+/** His why-line words (G62): "-3.9 on his return ramp (back from N games out, game k: x% of his usual)", the change as printed (to less from, each to a tenth) so his line adds up; with his own games
+ *  back read, what he has played in them in place of the share. Pure. */
 export const rampWords = (r) =>
-  `${(Number(r.to.toFixed(1)) - Number(r.from.toFixed(1))).toFixed(1)} on his return ramp (back from ${r.missed} games out, game ${r.k}: ${Math.round(r.share * 100)}% of his usual)`;
+  `${(Number(r.to.toFixed(1)) - Number(r.from.toFixed(1))).toFixed(1)} on his return ramp (back from ${r.missed} games out, game ${r.k}: ${
+    r.own ? `he has played ${Math.round(r.own.mean)} a game since` : `${Math.round(r.share * 100)}% of his usual`
+  })`;
