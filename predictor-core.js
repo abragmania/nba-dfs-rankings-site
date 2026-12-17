@@ -40,8 +40,8 @@ const usualMinutes = (profile, id, adjust) =>
  * man's minutes by name, the fit settles them), computed (his figure within his limits, before the fit), cap, raised, number (his minutes, or his own number when the fit cut him: what the learner holds his real minutes against), why }] with `notes`. opts: starters (the five), out (Set), roster, pos (Map id -> position), adjust (Map id -> minutes
  * the learner adds; the profile's own when not given), chart ({ his, backup }), forceRole (Map id -> "bp" | "b", his Bench+ or Bench mark), close (close-minutes.js closeOf), ramp
  * (return-ramp.js rampOf), order (predictor-chart.js chartOrder), listed (Set: on tonight's injury report), idle (idle-bench.js idleOf), set (Map id -> { usual, cap, restriction }: Adam's overrides in force and a
- * news restriction), board (Set of the ids the 240 is shown over; none: everyone playing), floors (Map position -> a normal starter's minutes at it tonight: with a regular Out, each healthy starter with no
- * override, restriction, cap or ramp plays at least that; none: no floor). Each null where the caller has none: the learner, whose past games carry no such input. Pure.
+ * news restriction), board (Set of the ids the 240 is shown over; none: everyone playing), floors (Map position -> a normal starter's minutes at it tonight: with a regular Out, each healthy starter who has been starting, with no
+ * override, restriction, cap or ramp below his usual, plays at least that; none: no floor). Each null where the caller has none: the learner, whose past games carry no such input. Pure.
  */
 export function projectTeam(profile, { starters = [], out = new Set(), roster = [], pos = new Map(), adjust = profile.adjust ?? null, chart = null, forceRole = null, order = null, listed = null, idle = null, ramp = null, close = null, set = new Map(), board = null, floors = null } = {}) {
   const five = new Set(starters.filter((id) => !out.has(id))),
@@ -57,7 +57,8 @@ export function projectTeam(profile, { starters = [], out = new Set(), roster = 
     roles = roleGroups(profile, { five, healthy, team: [...healthy, ...outs], force: forceRole });
   const starts = new Map([...five].map((id) => [id, starterMinutes(profile, id)])),
     bench = benchMinutes(profile, { seats, adjust, roles, usual });
-  const regularOut = roster.some((id) => out.has(id) && profile.byId.has(id) && usualMinutes(profile, id, adjust) >= REGULAR_MIN),
+  // a regular Out tonight: one whose place opens (rotation-tonight.js freed); a man long gone who would not be in the rotation if in changes nobody's role tonight
+  const regularOut = outs.some((id) => profile.byId.has(id) && usualMinutes(profile, id, adjust) >= REGULAR_MIN),
     floorOf = (id) => (regularOut && floors ? (floors.get(pos.get(id)) ?? null) : null);
   const men = new Map(healthy.map((id) => [id, manOf(profile, id, { starts, bench, seats, set, ramp, close, floor: floorOf(id), pos: pos.get(id) })]));
   const items = seats.order.filter((id) => !board || board.has(id)).map((id) => itemOf(id, men.get(id), seats.plus.has(id))),
@@ -81,7 +82,9 @@ function manOf(profile, id, { starts, bench, seats, set, ramp, close, floor = nu
     fixed = Number.isFinite(his.usual),
     ramped = fixed ? null : holdOf(ramp?.get(id), plain),
     holding = ramped && ramped.to < ramped.from - 0.05, // a ramp at his whole usual holds nothing
-    free = starter && !fixed && !holding && his.restriction == null && his.cap == null, // a restriction, a cap or a return ramp below his usual still holds him
+    // only a man who has been starting (most of his last 5, or one of the usual five) is held to a normal starter's minutes; a fill-in keeps his own figure (R45)
+    starting = profile.byId.get(id)?.startsNow === true || profile.usual?.has(id) === true,
+    free = starter && starting && !fixed && !holding && his.restriction == null && his.cap == null, // a restriction, a cap or a return ramp below his usual still holds him
     lift = free && Number.isFinite(floor) && floor > plain ? { from: plain, to: floor, at: pos } : null,
     hold = lift ? null : ramped,
     own = fixed ? his.usual : lift ? lift.to : plain;

@@ -64,6 +64,8 @@ export function pickerHtml(games, marks, x) {
 /** The one man out at a seat who stands behind his replacement: a starter who is missing before a big man off the bench (gm-model.js onStage), the biggest of them; everyone else is a line under the position. */
 const standsOut = (outs) => outs.find((o) => o.missing) ?? outs.find(onStage) ?? null;
 
+/** How big a man out is, over his name, for the two biggest sizes (gm-model.js sizeOf; Adam 5:24 PM 12-17: a key man crossed out must read as one). */
+const bigTag = (o) => (o.size === 1 ? `<i class="gm-big">STAR</i>` : o.size === 2 ? `<i class="gm-big key">KEY PLAYER</i>` : "");
 const newTag = (o) => (gameOut(o) === 1 ? `<i class="gm-new">NEW</i> ` : "");
 /** The most letters of his reason that fit on one line beside his replacement's head; a star's stands above that head and always keeps to one. */
 const WHY_MAX = 17;
@@ -81,7 +83,7 @@ function whyHtml(o) {
 /** A man out on the stage: crossed out, sized by how big he is and coloured by how new it is; and his name and why over his head, drawn last so no replacement's hair covers it. */
 const outFigure = (o, x) => `<span class="gm-of" ${open(o)}>${cut(o, x, "", true)}${CROSS}</span>`;
 const outCaption = (o) =>
-  `<span class="gm-oc" data-dk-id="${esc(o.id)}" ${wide(o)}><u>${esc(o.first)}</u><b>${esc(o.last)}</b>${whyHtml(o)}</span>`;
+  `<span class="gm-oc" data-dk-id="${esc(o.id)}" ${wide(o)}>${bigTag(o)}<u>${esc(o.first)}</u><b>${esc(o.last)}</b>${whyHtml(o)}</span>`;
 
 /** One seat's picture: the man out behind his replacement, the replacement in front. */
 function stageHtml({ man: m }, out, x) {

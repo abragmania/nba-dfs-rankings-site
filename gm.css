@@ -136,6 +136,8 @@ body:not(.light) .gmv :is(.gm-pk,.gm-tl,.gm-vs,.gm-lg) .logo{filter:drop-shadow(
 .size2>.gm-of .gm-x path{stroke-width:0.65rem}
 .gm-oc{position:absolute;right:0;bottom:calc(min(var(--H)*var(--s),100cqh - 4.9rem) - 0.3rem);text-align:right;white-space:nowrap;text-shadow:0 0 0.3rem var(--bg),0 0 0.6rem var(--bg)}
 .gm-oc>*{display:block;text-decoration:none;font-style:normal}
+.gm-oc .gm-big{display:inline-block;margin-bottom:0.3rem;padding:0.1rem 0.5rem;border-radius:0.3rem;font-size:0.85rem;font-weight:800;font-style:normal;letter-spacing:0.08em;line-height:1.2;text-shadow:none;color:#1a1000;background:#ffc23d}
+.gm-oc .gm-big.key{color:var(--tx);background:none;box-shadow:inset 0 0 0 0.12rem #ffc23d}
 .gm-oc u{font-size:1.25rem;font-weight:500;line-height:1;color:var(--soft)}
 .gm-oc b{font-size:min(2.2rem,calc(55cqw/var(--e)));font-weight:700;letter-spacing:-0.03em;line-height:1.1;color:color-mix(in srgb,var(--x) 70%,var(--tx))}
 .size3>.gm-oc b{font-size:min(1.9rem,calc(55cqw/var(--e)))}
