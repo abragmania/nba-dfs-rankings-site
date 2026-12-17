@@ -77,11 +77,14 @@ function giveWay(men, open) {
   return { fit, lifted, cut, lowered };
 }
 
-/** Minutes still open: everyone up in proportion, nobody past what he is held to (a man who would pass it stays at it and the rest share the remainder). What nobody could take is left to within. */
+/**
+ * Minutes still open: everyone up in proportion, nobody past what he is held to (a man who would pass it stays at it and the rest share the remainder). A man the starter floor lifted takes none of it
+ * (floored): the floor already raised him. What nobody could take is left to within.
+ */
 function scaleUp(men, open) {
   const fit = new Map(men.map((x) => [x.id, x.v])),
     cap = new Map(men.map((x) => [x.id, x.cap]));
-  giveOut(fit, men.map((x) => x.id), open - sumOf(fit.values()), (id) => cap.get(id));
+  giveOut(fit, men.filter((x) => !x.floored).map((x) => x.id), open - sumOf(fit.values()), (id) => cap.get(id));
   return fit;
 }
 
@@ -104,6 +107,9 @@ function within(men, part, open) {
     [bench, (id) => by.get(id).cap],
   ];
   let left = open - sumOf(fit.values());
+  // the men the starter floor lifted take more only once every other man is at his limit (a bench man at the most bench men play, a starter at his cap): the ladder without them, then as before
+  const unlifted = (xs) => xs.filter((x) => !x.floored);
+  for (const [who, capAt] of ladder.slice(0, 4)) left = giveOut(fit, ids(unlifted(who)), left, capAt);
   for (const [who, capAt] of ladder) left = giveOut(fit, ids(who), left, capAt);
   const raised = left > 0.05;
   if (raised) left = giveOut(fit, ids(men), left, (id) => by.get(id).raised);
@@ -112,7 +118,7 @@ function within(men, part, open) {
 
 /**
  * items, in the order of importance (rotation-tonight.js order): [{ id, seat ("five" | "rotation" | "deep" | "none"), plus (a rotation man who gives with the Bench+ men; not given: with the plain bench), v (his number: his figure within his limits and what he is handed of the Out men's; null: none), free (the same before a restriction or a cap override; v when not given),
- * cap (what he is held to), raised (the same once 240 is out of reach), least (a starter's floor: the cut never takes him under it; none: 0), usual, most (a bench man's level, minutes-limits.js; null: no bench limit), fixed (v is Adam's own usual override: he plays it, and the others
+ * cap (what he is held to), raised (the same once 240 is out of reach), least (a starter's floor: the cut never takes him under it; none: 0), floored (the floor lifted him: he takes more only after every other man is at his limit), usual, most (a bench man's level, minutes-limits.js; null: no bench limit), fixed (v is Adam's own usual override: he plays it, and the others
  * are fitted to what is left) }]. Returns { fit: Map id -> minutes adding to `target`, to the thousandth, over: the numbers came to more than it, cut and lowered: giveWay's, lifted: within's, raised, short (the minutes still
  * lacking), none: [the ids with no figure, left out] }. Pure.
  */

@@ -101,7 +101,7 @@ function manOf(profile, id, { starts, bench, seats, set, ramp, close, floor = nu
 /** His line for the fit. plus: he gives with the Bench+ men (rotation-tonight.js). free: his figure before a restriction or his cap override; the return ramp and the bench limit are his own level, so they stay in it. */
 function itemOf(id, m, plus) {
   const { held, hold: cap, raised, usual, most } = m.limits;
-  return { id, seat: m.seat, plus, fixed: m.fixed, v: held, free: Math.min(m.own, m.ramp?.to ?? Infinity, most ?? Infinity), cap, raised, usual, most, least: Math.min(held, m.least) };
+  return { id, seat: m.seat, plus, fixed: m.fixed, v: held, free: Math.min(m.own, m.ramp?.to ?? Infinity, most ?? Infinity), cap, raised, usual, most, least: Math.min(held, m.least), floored: Boolean(m.floor) };
 }
 
 /** One row of the answer; a man playing but off the board (x none) holds the figure he has before the fit. */
