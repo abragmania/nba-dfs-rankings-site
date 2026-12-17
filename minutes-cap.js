@@ -15,7 +15,7 @@ const isNum = (v) => typeof v === "number" && Number.isFinite(v);
  *  personal: in the five, his own minutes by game closeness in place of the 36 (close-minutes.js personalCap, never under 36: Adam 2:11-2:30 PM and 5:35 PM 12-10).
  *  restriction, limit: a news restriction and Adam's cap override. Nothing passes them, the raised caps included.
  *  raised: 240 could not be reached under the caps, so they rise to 48.
- * His own past minutes are no cap on a bench man: men go past their usual when teammates are out (Adam 2:24 PM 12-15), and a ceiling there sent an Out man's minutes to the five, against R22.
+ * A bench man goes past his usual when teammates are out, by about half of what the split hands him and to about 30 (normal-minutes.js, Adam 9:14 AM 12-17); that is not a cap kept here.
  */
 export function capOf({
   starterMean = null,

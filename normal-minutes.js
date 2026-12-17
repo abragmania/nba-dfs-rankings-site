@@ -1,4 +1,4 @@
-// What a man normally plays in tonight's role (Adam 9:14 AM 12-17), two rules, each behind its own setting, both off until he has seen the table of the men they move.
+// What a man normally plays in tonight's role (Adam 9:14 AM 12-17), two rules, each behind its own setting, both on since his yes of 10:17 AM 12-17 to the table of the men they move (question M-31; RULES R45).
 //  NEW_STARTER: a man in the five with under USUAL_STARTS starts this season who has also come off the bench is projected for what such men play when they start, a line on his bench minutes (LINE).
 //    His own starts take over as they grow, half the figure at OWN_STARTS of them, fewer while he has under LINE_GAMES bench games (lineWeight). It stands in place of the
 //    average of his few starts (predictor-few.js startsHeld), the first-time starter's figure (noStartFive) and R25's. A man with no game at all this season takes his team's normal starter, less what a fill-in plays under it. A man who has started every game he has played is no new
@@ -13,8 +13,8 @@ import { roleMean, starterUsual } from "./predictor-few.js";
 import { ALLOC_PRIOR, benchBase } from "./predictor-alloc.js";
 import { giveOut } from "./starter-figure.js";
 
-export const NEW_STARTER = "off"; // "off" | "on"
-export const BENCH_CEILING = "off"; // "off" | "on"
+export const NEW_STARTER = "on"; // "off" | "on"
+export const BENCH_CEILING = "on"; // "off" | "on"
 export const NORMAL_MODES = Object.freeze(["off", "on"]);
 
 /** From this many starts this season on he is a usual starter, and his figure is as it was. */
