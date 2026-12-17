@@ -53,7 +53,7 @@ export const shareTitle = (r, n) =>
     .filter(Boolean)
     .join(". ");
 const shareHtml = (r, x) =>
-  `<div class="ck-sh" title="${esc(shareTitle(r, x.n ?? null))}"><b>${r.score === null ? "…" : sharePct(r.score)}</b>of best lineups</div>`;
+  `<div class="ck-sh" title="${esc(shareTitle(r, x.n ?? null))}"><b>${r.score === null ? "…" : sharePct(r.score)}${x.n > 0 ? ` <small>of ${x.n.toLocaleString("en-US")}</small>` : ""}</b>${x.n > 0 ? "" : "of "}best lineups</div>`;
 
 /** The quiet Bench chip (Adam 10:45 AM 12-08: small, not a warning): a man whose role tonight is set and is not starter. Pure. */
 export const benchChip = (p) =>
