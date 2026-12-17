@@ -85,7 +85,8 @@ function giveWay(men, open) {
  */
 function benchFirst(men, open) {
   const fit = new Map(men.map((x) => [x.id, x.v])),
-    bench = men.filter((x) => x.seat === "rotation" && isNum(x.usual));
+    // a man brought in only to fill the rotation is not raised to his usual here: his usual is over the few games he played, and he is reached only when the others are full (topFirst)
+    bench = men.filter((x) => x.seat === "rotation" && isNum(x.usual) && !x.filled);
   giveOut(fit, bench.map((x) => x.id), open - sumOf(fit.values()), (id) => {
     const x = bench.find((b) => b.id === id);
     return Math.min(x.usual, x.cap);
@@ -94,13 +95,32 @@ function benchFirst(men, open) {
 }
 
 /**
+ * With a regular Out, the minutes left once every bench man is at his own usual go to the top of the bench first: the Bench+ men, then the rest of the rotation in order, the men brought in to fill it
+ * last. Each keeps LIFT of what reaches him, as R45 has a bench man keep of a lift, up to the most bench men play, and the rest goes on to the next. Returns the men with those numbers, each bench man's
+ * usual at his new number so the ladder after it does not take the lift back. Pure.
+ */
+function topFirst(men, open) {
+  const fit = new Map(men.map((x) => [x.id, x.v])),
+    bench = men.filter((x) => x.seat === "rotation" && isNum(x.usual)),
+    order = [...bench.filter((x) => !x.filled), ...bench.filter((x) => x.filled)];
+  let left = open - sumOf(fit.values());
+  for (const x of order) {
+    if (!(left > 1e-9)) break;
+    const keep = Math.min(Math.max(0, Math.min(x.most ?? x.cap, x.cap) - fit.get(x.id)), LIFT * left);
+    fit.set(x.id, fit.get(x.id) + keep);
+    left -= keep;
+  }
+  return men.map((x) => (bench.includes(x) ? { ...x, v: fit.get(x.id), usual: Math.max(x.usual, fit.get(x.id)), topped: true } : x));
+}
+
+/**
  * Minutes still open: everyone up in proportion, nobody past what he is held to (a man who would pass it stays at it and the rest share the remainder). A man the starter floor lifted takes none of it
- * (floored): the floor already raised him. What nobody could take is left to within.
+ * (floored): the floor already raised him; a bench man the top of the bench took first takes none either (topped). What nobody could take is left to within.
  */
 function scaleUp(men, open) {
   const fit = new Map(men.map((x) => [x.id, x.v])),
     cap = new Map(men.map((x) => [x.id, x.cap]));
-  giveOut(fit, men.filter((x) => !x.floored).map((x) => x.id), open - sumOf(fit.values()), (id) => cap.get(id));
+  giveOut(fit, men.filter((x) => !x.floored && !x.topped).map((x) => x.id), open - sumOf(fit.values()), (id) => cap.get(id));
   return fit;
 }
 
@@ -124,7 +144,7 @@ function within(men, part, open) {
   ];
   let left = open - sumOf(fit.values());
   // the men the starter floor lifted take more only once every other man is at his limit (a bench man at the most bench men play, a starter at his cap): the ladder without them, then as before
-  const unlifted = (xs) => xs.filter((x) => !x.floored);
+  const unlifted = (xs) => xs.filter((x) => !x.floored && !x.filled); // a man brought in to fill the rotation waits with them
   for (const [who, capAt] of ladder.slice(0, 4)) left = giveOut(fit, ids(unlifted(who)), left, capAt);
   for (const [who, capAt] of ladder) left = giveOut(fit, ids(who), left, capAt);
   const raised = left > 0.05;
@@ -135,10 +155,10 @@ function within(men, part, open) {
 /**
  * items, in the order of importance (rotation-tonight.js order): [{ id, seat ("five" | "rotation" | "deep" | "none"), plus (a rotation man who gives with the Bench+ men; not given: with the plain bench), v (his number: his figure within his limits and what he is handed of the Out men's; null: none), free (the same before a restriction or a cap override; v when not given),
  * cap (what he is held to), raised (the same once 240 is out of reach), least (a starter's floor: the cut never takes him under it; none: 0), floored (the floor lifted him: he takes more only after every other man is at his limit), usual, most (a bench man's level, minutes-limits.js; null: no bench limit), fixed (v is Adam's own usual override: he plays it, and the others
- * are fitted to what is left) }]. Returns { fit: Map id -> minutes adding to `target`, to the thousandth, over: the numbers came to more than it, cut and lowered: giveWay's, lifted: within's, raised, short (the minutes still
+ * are fitted to what is left) }]. regularOut: a regular is Out tonight, so what the bench's usuals leave open goes to the top of the bench first (topFirst). Returns { fit: Map id -> minutes adding to `target`, to the thousandth, over: the numbers came to more than it, cut and lowered: giveWay's, lifted: within's, raised, short (the minutes still
  * lacking), none: [the ids with no figure, left out] }. Pure.
  */
-export function fitTeam(items, target = TEAM_MINUTES) {
+export function fitTeam(items, target = TEAM_MINUTES, { regularOut = false } = {}) {
   const has = items.filter((x) => isNum(x.v)).map((x) => ({ ...x, v: Math.min(Math.max(0, x.v), x.cap), free: Math.max(0, x.free ?? x.v) })),
     outside = (x) => x.fixed || x.seat === "none",
     line = has.filter((x) => !outside(x)),
@@ -147,7 +167,8 @@ export function fitTeam(items, target = TEAM_MINUTES) {
     down = giveWay(line, open),
     over = down.cut.size > 0,
     rest = open - sumOf(line.filter((x) => x.seat === "deep").map((x) => down.fit.get(x.id)));
-  const up = over ? men : benchFirst(men, rest),
+  const first = over ? men : benchFirst(men, rest),
+    up = over || !regularOut ? first : topFirst(first, rest),
     r = over ? { fit: down.fit, lifted: down.lifted, raised: false, left: 0 } : within(up, scaleUp(up, rest), rest),
     fit = new Map(has.map((x) => [x.id, r3(outside(x) ? x.v : (r.fit.get(x.id) ?? down.fit.get(x.id)))])),
     short = r3(Math.max(0, r.left));
