@@ -257,6 +257,7 @@ td.gp.own.alt{color:var(--tx);font-weight:500}
 #thead th.opp,#tbody td.opp{min-width:4.375rem}
 #thead th.ton,#tbody td.ton{min-width:4.75rem} /* a rate he typed carries its undo mark and its arrow beside the figure */
 #thead th.proj,#tbody td.proj{min-width:4rem}
+#tbody td.num:has(>.mstep){min-width:6.875rem} /* Min with its undo mark, its warning mark and both steps */
 #thead th.val,#tbody td.val{min-width:3.25rem}
 .miss{color:var(--dim);text-decoration:underline dotted;text-underline-offset:0.1875rem}
 tr.locked:not(.team) td{background:#39e58c0c}tr.locked:not(.team) td.ctl{box-shadow:inset 0.1875rem 0 var(--gr)}tr.locked .name{color:var(--gr)}
