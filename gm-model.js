@@ -276,6 +276,17 @@ export function teamModel(code, players, { work = null, facts = {}, questionOf =
       Object.fromEntries(SEATS.map((s) => [s, list.filter((m) => m.seat === s).sort(sort)]));
   for (const [seat, m] of at) m.seat = seat;
   for (const m of bench) m.seat = seatOf(m);
+  // a column with nobody under its starter takes one bench man who also plays that position, from a column that keeps another (display only)
+  for (const seat of SEATS) {
+    if (bench.some((m) => m.seat === seat)) continue;
+    const fits = (m) =>
+      !m.starter &&
+      !m.q &&
+      bench.filter((x) => x.seat === m.seat).length > 1 &&
+      (m.dk.includes(seat) || tier?.depth?.votes?.[keyOf(m)]?.pos === seat);
+    const pick = bench.filter(fits).sort((a, b) => b.min - a.min || b.weight - a.weight)[0];
+    if (pick) pick.seat = seat;
+  }
   // the man who runs the point leaves the point, also where the chart lists him at the other guard spot beside a second point guard (the sentence says who runs it now)
   const point = (m) => runsPoint(m) && tier?.depth?.votes?.[keyOf(m)]?.pos === SEATS[0];
   for (const m of outs) m.seat = point(m) ? SEATS[0] : seatOf(m);

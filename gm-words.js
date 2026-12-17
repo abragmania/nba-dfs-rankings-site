@@ -139,6 +139,20 @@ export function gainWords(gains, say) {
   return named.slice(0, GAIN_NAMES).map((g) => (g.starts ? `${g.name} starts${g.at ? ` at ${g.at}` : ""}` :`${g.name} +${g.more}`)).join(", ");
 }
 
+/**
+ * A gainWords line taken apart, for the card that shows the fill-in on his own line: { fills: [{ name, at }] (the men who start, as said), rest: what is left of the line, or null }. A line this file did not write has no fills. Pure.
+ */
+export function splitGains(words) {
+  const fills = [],
+    rest = [];
+  for (const piece of words ? words.split(", ") : []) {
+    const hit = /^(.+) starts(?: at (\S+))?$/.exec(piece);
+    if (hit) fills.push({ name: hit[1], at: hit[2] ?? null });
+    else rest.push(piece);
+  }
+  return { fills, rest: rest.length ? rest.join(", ") : null };
+}
+
 const sentence = (words) => `${words[0].toUpperCase()}${words.slice(1)}.`;
 
 /**

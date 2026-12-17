@@ -5,7 +5,7 @@
 import { esc, logo, restDot } from "./board-util.js";
 import { TEAM_NAMES } from "./console-depth.js";
 import { SEATS, ageOf, backWords, gameOut, onStage, outWords, BACK_FAR } from "./gm-model.js";
-import { teamSentences } from "./gm-words.js";
+import { teamSentences, splitGains } from "./gm-words.js";
 
 /** "Suns", "Trail Blazers": the team's name as it is said. Pure. */
 export const nickname = (code) => {
@@ -117,8 +117,36 @@ const outLine = (m, x, row) => {
   );
 };
 
-const benchMan = (m, x, row) =>
-  `<div class="gm-bn ${stateCls(m)} ${row}" ${open(m)}><span class="gm-th">${cut(m, x)}</span><div class="gm-bt">${name(m, labelOf(m))}</div>${minutes(m)}${gainLine(m, x)}</div>`;
+/** The mark on a fill-in's own line: "Starts if Brown sits", "Starts at PG if Brown sits". fill: { sitter (his name as said), at }. */
+const fillWords = (fill) => `Starts${fill.at ? ` at ${fill.at}` : ""} if ${fill.sitter} sits`;
+const fillLine = (fill) => (fill ? `<small class="gm-gain"><span>${esc(fillWords(fill))}</span></small>` : "");
+
+const benchMan = (m, x, row, fill = null) =>
+  `<div class="gm-bn ${stateCls(m)} ${row}" ${open(m)}><span class="gm-th">${cut(m, x)}</span><div class="gm-bt">${name(m, labelOf(m))}</div>${minutes(m)}${fillLine(fill)}${gainLine(m, x)}</div>`;
+
+/**
+ * Where each Questionable starter's fill-in is shown: { fills: Map bench man id -> { sitter, at }, x: the same x with gains(man) giving a starter only what is left of his line }. A fill-in not on the bench cards stays in the starter's line.
+ */
+function fillsOf(t, x) {
+  const fills = new Map(),
+    left = new Map(),
+    shown = new Map(SEATS.flatMap((seat) => t.bench[seat].map((m) => [m.say, m])));
+  for (const { man } of t.five) {
+    const words = man?.q ? x.gains(man) : null;
+    if (!words) continue;
+    const { fills: starts, rest } = splitGains(words),
+      kept = [];
+    for (const f of starts) {
+      const b = shown.get(f.name);
+      if (b && !fills.has(b.id)) fills.set(b.id, { sitter: man.say, at: f.at });
+      else kept.push(f);
+    }
+    // a fill-in the cards do not show keeps his words, in the order the line had them
+    const piece = (f) => `${f.name} starts${f.at ? ` at ${f.at}` : ""}`;
+    left.set(man.id, [...kept.map(piece), ...(rest ? [rest] : [])].join(", ") || null);
+  }
+  return { fills, x: { ...x, gains: (m) => (left.has(m.id) ? left.get(m.id) : x.gains(m)) } };
+}
 
 /** The letters of the longer line when an "If he sits" line breaks in two between two men, at the break that keeps it shortest. */
 function halfOf(words) {
@@ -128,7 +156,7 @@ function halfOf(words) {
 }
 
 /** The widths of the five positions, as the screen's share of each: a man out behind his replacement takes more, so both faces are seen, and so does a long name or line, so it stays large. In the rem gm.css writes them at. */
-const widthsOf = (t, x) =>
+const widthsOf = (t, x, fills) =>
   SEATS.map((seat, i) => {
     const five = t.five[i].man,
       up = standsOut(t.outs[seat]),
@@ -139,7 +167,11 @@ const widthsOf = (t, x) =>
         sits ? halfOf(sits) * 0.69 + 0.5 : 0,
         ...t.outs[seat].filter((m) => m !== up).map((m) => emOf(m.first) * 1.1 + outWords(m).length * 0.56 + (gameOut(m) === 1 ? 10 : 7)),
         ...t.bench[seat].map((m) =>
-          Math.max(emOf(m.last) * 1.75 + chipOf(m).length * 0.6 + 9.5, emOf(m.first) * 1.1 + (labelOf(m)?.words.length ?? 0) * 0.55 + 10.5),
+          Math.max(
+            emOf(m.last) * 1.75 + chipOf(m).length * 0.6 + 9.5,
+            emOf(m.first) * 1.1 + (labelOf(m)?.words.length ?? 0) * 0.55 + 10.5,
+            fills.has(m.id) ? fillWords(fills.get(m.id)).length * 0.69 + 0.5 : 0,
+          ),
         ),
       ];
     return `minmax(0,${Math.min(Math.max(...needs), 27).toFixed(1)}fr)`;
@@ -149,8 +181,9 @@ const widthsOf = (t, x) =>
  * One team, the whole scene. t: gm-model.js teamModel; opp: { code, home (this team is at home), tip } or null; x: { colourOf(team) -> { t1 }, head(man, big) -> address or null, gains(man) -> the line of who
  * gains if he sits, or null }. Pure.
  */
-export function sceneHtml(t, opp, x) {
-  const [first, second] = teamSentences(t),
+export function sceneHtml(t, opp, gx) {
+  const { fills, x } = fillsOf(t, gx),
+    [first, second] = teamSentences(t),
     code = esc(t.code),
     toConsole = `data-card-console="${code}" title="Open the ${esc(nickname(t.code))} in the Console"`;
   // --i: the position's place in the team, by which a phone stacks each man with his own line and bench (gm.css)
@@ -158,8 +191,8 @@ export function sceneHtml(t, opp, x) {
     gains = t.five.map((s) => (s.man ? gainLine(s.man, x) : "")),
     under = SEATS.map((seat) => [...t.outs[seat].filter((m) => m !== standsOut(t.outs[seat])), ...t.bench[seat]]),
     // a row with an "If he sits" line under one of its men is held by its top, so every face of the row stays on one line across the team
-    top = (k) => (under.some((l) => l[k]?.q && x.gains(l[k])) ? "top" : ""),
-    lines = under.map((l) => l.map((m, k) => (m.out ? outLine : benchMan)(m, x, top(k))));
+    top = (k) => (under.some((l) => l[k] && ((l[k].q && x.gains(l[k])) || fills.has(l[k].id))) ? "top" : ""),
+    lines = under.map((l) => l.map((m, k) => (m.out ? outLine(m, x, top(k)) : benchMan(m, x, top(k), fills.get(m.id)))));
   // --rows: the tallest column of the bench, so a short bench is drawn larger and a long one leaves the five their room
   const rows = Math.max(1, ...lines.map((l) => l.length)),
     // the starters' "If he sits" lines have a row of their own, so the bench starts on one line across the team; with no bench man under any of them they stand in the bench's own row
@@ -168,7 +201,7 @@ export function sceneHtml(t, opp, x) {
       (ownRow ? gains.map((g, i) => `<div class="gm-gc" style="--i:${i}">${g}</div>`).join("") : "") +
       lines.map((l, i) => `<div class="gm-bc" style="--i:${i}">${ownRow ? "" : gains[i]}${l.join("")}</div>`).join("");
   return (
-    `<section class="gm-sc" style="--c:${esc(x.colourOf(t.code).t1)};--rows:${rows};--cols:${widthsOf(t, x)}"><span class="gm-abc" aria-hidden="true">${esc(t.code)}</span><span class="gm-wm" aria-hidden="true">${logo(t.code)}</span><header>` +
+    `<section class="gm-sc" style="--c:${esc(x.colourOf(t.code).t1)};--rows:${rows};--cols:${widthsOf(t, x, fills)}"><span class="gm-abc" aria-hidden="true">${esc(t.code)}</span><span class="gm-wm" aria-hidden="true">${logo(t.code)}</span><header>` +
     `<button type="button" class="gm-tl" ${toConsole} tabindex="-1" aria-hidden="true">${logo(t.code)}</button>` +
     `<div class="gm-say"><button type="button" class="gm-tm" ${toConsole}><h2>${esc(nickname(t.code))}</h2>${t.b2b ? restDot({ team: t.code, rest_b2b2nd: true }) : ""}</button>` +
     `${first ? `<b>${esc(first)}</b>` : ""}${second ? `<span>${esc(second)}</span>` : ""}</div>` +
