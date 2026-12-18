@@ -6,7 +6,7 @@
 import fs from "../../site/shim/fs.js";
 import path from "../../site/shim/path.js";
 import { dataDir } from "../../site/shim/log.js";
-import { SOLO_FEATURES, SOLO_FALLBACK } from "./model-core.js";
+import { SOLO_MODELS, soloModelOf } from "./model-core.js";
 import { readPast } from "./past.js";
 import { ceilingUsable } from "./guards.js";
 
@@ -58,11 +58,13 @@ export function checkFit(d) {
 export function checkSolo(s) {
   if (s === undefined || s === null) return { solo: null };
   if (typeof s?.problem === "string") return { solo: null, problem: s.problem }; // the fit could not make it (tools/ownership_fit.mjs), said as the fit said it
-  if (!s || typeof s !== "object" || !Array.isArray(s.features) || s.features.join(",") !== SOLO_FEATURES.join(",")) return { solo: null, problem: `AB%'s ${STALE_WORDS.replace(/^the /, "")}`, stale: true };
-  if (!usableModel(s, SOLO_FEATURES.length)) return { solo: null, problem: "AB%'s fit has no usable weights" };
+  // either model is read as the fit carries it (model-core.js SOLO_MODELS); one that is not the setting's is fitted again by the app (board-own.js)
+  const model = SOLO_MODELS[soloModelOf(s?.features)];
+  if (!model) return { solo: null, problem: `AB%'s ${STALE_WORDS.replace(/^the /, "")}`, stale: true };
+  if (!usableModel(s, model.features.length)) return { solo: null, problem: "AB%'s fit has no usable weights" };
   // question O-7: an input range or ceiling that cannot be used is never read as none: AB% is blank, said, and the app fits again
-  if (!guardPartsOk(s, SOLO_FEATURES.length)) return { solo: null, problem: "AB%'s fit has an input range or slate-size ceiling that is not usable", stale: true };
-  const fb = s.fallback, fbOk = fb && Array.isArray(fb.features) && fb.features.join(",") === SOLO_FALLBACK.join(",") && usableModel(fb, SOLO_FALLBACK.length) && guardPartsOk(fb, SOLO_FALLBACK.length);
+  if (!guardPartsOk(s, model.features.length)) return { solo: null, problem: "AB%'s fit has an input range or slate-size ceiling that is not usable", stale: true };
+  const fb = s.fallback, nf = model.fallback.length, fbOk = fb && Array.isArray(fb.features) && fb.features.join(",") === model.fallback.join(",") && usableModel(fb, nf) && guardPartsOk(fb, nf);
   return { solo: { ...s, fallback: fbOk ? fb : null } }; // no spend range: AB%'s spend step runs every night (Adam 12-05, item 6)
 }
 

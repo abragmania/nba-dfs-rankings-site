@@ -9,7 +9,8 @@ import { readFit, readShare, shareRetryDue } from "./fit-file.js";
 import { combOwn, combFoot, refitWords, pickShare, asMainOwn, NEEDS_PAST, AB_ALONE_WORDS } from "./live.js";
 import { readPast, checkPast } from "./past.js";
 import { applySolo, soloFoot, soloPool } from "./solo-live.js";
-import { SOLO_FEATURES } from "./model-core.js";
+import { soloModelOf } from "./model-core.js";
+import { inputsSetting } from "./inputs.js";
 import { guardSettings, guardsDiffer } from "./guards.js";
 import { error } from "../../site/shim/log.js";
 import { throwIfCodeFault } from "../lib/bad-input.js"; // the share read names a file it cannot use; a fault in our code is thrown, never a share not read
@@ -37,15 +38,17 @@ function pastOf(fit, slate) {
 function ownershipOf(players, games, slate, refit) {
   const read = readFit(), fit = read.fit ?? null;
   let soloShare = null, want = null;
-  if (fit?.solo && SOLO_FEATURES.includes("opt_share")) ({ share: soloShare, want } = shareFor(slate, soloPool(players), "solo"));
+  if (fit?.solo?.features.includes("opt_share")) ({ share: soloShare, want } = shareFor(slate, soloPool(players), "solo"));
   const past = pastOf(fit, slate);
   let state = null;
-  const guards = guardSettings();
+  const guards = guardSettings(), set = inputsSetting();
   if (refit) {
     // stale (G62, the lead 3:08 PM 12-05): a saved fit made for other inputs than the code's starts the refit now, never waiting for new contest results; also a fit whose guards
     // (question O-7, guards.js) differ from the settings: the board reads the saved fit as it is until the new one lands
     const guardStale = Boolean(fit?.solo) && guardsDiffer(fit.solo, guards);
-    try { state = refit(fit, { share: want, stale: Boolean(read.stale || fit?.solo_stale || guardStale) }); } catch (e) { state = { failed: `it could not be started (${e.message.slice(0, 120)})` }; error("the ownership refit could not be started", { message: e.message }); }
+    // likewise a fit on the other model's inputs than NBADFS_OWN_INPUTS asks for (inputs.js)
+    const inputsStale = Boolean(fit?.solo) && soloModelOf(fit.solo.features) !== set.inputs;
+    try { state = refit(fit, { share: want, stale: Boolean(read.stale || fit?.solo_stale || guardStale || inputsStale) }); } catch (e) { state = { failed: `it could not be started (${e.message.slice(0, 120)})` }; error("the ownership refit could not be started", { message: e.message }); }
   }
   let solo;
   try { solo = applySolo(players, games, fit?.solo ?? null, { share: soloShare, past, spend: fit?.spend?.mean ?? null }); } catch (e) {
@@ -54,7 +57,7 @@ function ownershipOf(players, games, slate, refit) {
   }
   // AB%'s blank reason: its own part's problem, or the whole fit's, with the refit for new inputs said after it (G62, the lead 3:08 PM 12-05)
   const soloWhy = fit?.solo_problem ?? read.problem ?? null, stale = Boolean(read.stale || fit?.solo_stale);
-  const sf = soloFoot(solo, fit?.solo ?? null, soloWhy ? `${soloWhy}${stale ? refitWords(state) : ""}` : null, guards.problems);
+  const sf = soloFoot(solo, fit?.solo ?? null, soloWhy ? `${soloWhy}${stale ? refitWords(state) : ""}` : null, [...guards.problems, ...set.problems]);
   const abWhy = solo.state === "ok" ? null : sf.line.replace(/^AB%: (blank(?: tonight)?: )?/, "");
   return { read, fit, state, solo, sf, comb: combOwn(players, solo, abWhy) };
 }

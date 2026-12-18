@@ -109,6 +109,19 @@ export function teamFeatures(men) {
   return men.map((m) => (m.out ? null : [isNum(m.team_spread) ? (Math.abs(m.team_spread) - spreadMean) / 10 : 0, ...by.get(m.team)]));
 }
 
+/** The rising model's reads of his recent games against his own season average (inputs.js), in formFeatures' order. */
+export const FORM_FEATURES = Object.freeze(["last_vs_avg", "last3_vs_avg", "last5_vs_avg"]);
+
+/**
+ * Each man's FORM_FEATURES row (Out men: null): his last game, last three and last five less his season average, in tens
+ * of DraftKings points, clipped as the past inputs are. No read of tonight's projection, so more of it moves none of
+ * them. A figure unknown reads as no change (0). men: [{ out, avg_dk, last_dk, last3_dk, last5_dk }]. Pure.
+ */
+export function formFeatures(men) {
+  const less = (v, avg) => (isNum(v) && isNum(avg) ? clip((v - avg) / 10) : 0);
+  return men.map((m) => (m.out ? null : [m.last_dk, m.last3_dk, m.last5_dk].map((v) => less(v, m.avg_dk))));
+}
+
 /** The men playing whose game's spread is unknown (teamFeatures reads them at the slate's average): their names. men: as teamFeatures'. Pure. */
 export const spreadUnknown = (men) => men.filter((m) => !m.out && !isNum(m.team_spread)).map((m) => m.name);
 

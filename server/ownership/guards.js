@@ -74,7 +74,7 @@ export function ceilingOf(nights) {
 export function ceilingFor(ceiling, games) {
   const group = sizeGroupOf(games), own = group ? ceiling.groups?.[group] : null, use = own && own.nights >= ceiling.min_nights ? own : ceiling.all;
   const cap = Math.min(100, use.top + ceiling.margin);
-  return { group, cap, knee: cap - ceiling.knee, from: use === own ? "group" : "all" };
+  return { group, cap, knee: cap - ceiling.knee, from: use === own ? "group" : "all", ...(ceiling.even === true ? { even: true } : {}) }; // even: the rising model's (easeEvenly)
 }
 
 /** One share eased above the knee toward the cap (never reaching it); at or under the knee, as it was. Pure. */
@@ -103,9 +103,32 @@ export function easeTop(raw, { cap, knee }, fill, { total, max }) {
   return eased.size ? { out, eased: [...eased] } : null;
 }
 
+/**
+ * easeTop on one scale for everybody (12-18; the rising model's, a ceiling marked even): each man softTop(scale x his
+ * share), the one scale that brings the sum to total, so more share before this step is always more after it. easeTop
+ * lifts the men under the knee by what the eased ones give up, but a man who starts just above the knee gets no lift,
+ * so a little more share can end lower. Returns { out, eased: [index] }, or null when nobody passes the knee or the men
+ * cannot hold total under the cap. Pure.
+ */
+export function easeEvenly(raw, { cap, knee }, { total }) {
+  if (!raw.some((v) => v > knee) || raw.filter((v) => v > 0).length * cap <= total) return null;
+  const at = (k) => raw.map((v) => softTop(k * v, cap, knee)),
+    sumAt = (k) => at(k).reduce((a, b) => a + b, 0);
+  let lo = 0,
+    hi = 1;
+  for (let turn = 0; turn < 60 && sumAt(hi) < total; turn++) hi *= 2;
+  if (sumAt(hi) < total) return null;
+  for (let turn = 0; turn < 80; turn++) {
+    const mid = (lo + hi) / 2;
+    if (sumAt(mid) < total) lo = mid;
+    else hi = mid;
+  }
+  return { out: at(hi), eased: raw.map((_, i) => i).filter((i) => hi * raw[i] > knee) };
+}
+
 /** A fit file's ceiling part checked: true when usable. Pure. */
 export function ceilingUsable(c) {
   const part = (p) => p && isNum(p.top) && p.top > 0 && Number.isInteger(p.nights) && p.nights > 0;
-  return Boolean(c && isNum(c.margin) && isNum(c.knee) && c.knee > 0 && Number.isInteger(c.min_nights) && part(c.all) && c.groups && typeof c.groups === "object"
+  return Boolean(c && isNum(c.margin) && isNum(c.knee) && c.knee > 0 && Number.isInteger(c.min_nights) && (c.even === undefined || c.even === true) && part(c.all) && c.groups && typeof c.groups === "object"
     && Object.entries(c.groups).every(([k, p]) => SIZE_GROUPS.some((g) => g.name === k) && part(p)));
 }
