@@ -287,7 +287,9 @@ export function teamModel(code, players, { work = null, facts = {}, questionOf =
       !m.q &&
       bench.filter((x) => x.seat === m.seat).length > 1 &&
       (m.dk.includes(seat) || tier?.depth?.votes?.[keyOf(m)]?.pos === seat);
-    const pick = bench.filter(fits).sort((a, b) => b.min - a.min || b.weight - a.weight)[0];
+    // the man who belongs there most: one who does not play the position he would leave, then one DraftKings has there first, then minutes (12-18: Johnson, PG/SG, went under the point guard and Carrington, PG, stayed at SG)
+    const away = (m) => Number(!m.dk.includes(m.seat)) * 2 + Number(m.dk[0] === seat);
+    const pick = bench.filter(fits).sort((a, b) => away(b) - away(a) || b.min - a.min || b.weight - a.weight)[0];
     if (pick) pick.seat = seat;
   }
   // the man who runs the point leaves the point, also where the chart lists him at the other guard spot beside a second point guard (the sentence says who runs it now)
