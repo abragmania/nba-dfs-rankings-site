@@ -100,10 +100,24 @@ function lineupAround(players, s, locks, exSet, free, maxSteps) {
 }
 
 /**
+ * The near-best lineups as the answer carries them to the page, small enough for every press: { ids (the men used, each once), men (a lineup as eight places in ids), totals (each lineup's projected
+ * total) }, best first. list: the collector's lineups; men: the pool they index. board/cash-rank.js rankedLineup reads it. Pure.
+ */
+function packSets(list, men) {
+  const at = new Map();
+  const placeOf = (i) => {
+    if (!at.has(i)) at.set(i, at.size);
+    return at.get(i);
+  };
+  const packed = list.map(({ set }) => set.map(placeOf));
+  return { ids: [...at.keys()].map((i) => men[i].dk_id), men: packed, totals: list.map(({ v }) => round2(v)) };
+}
+
+/**
  * nearOptimal({ players, excluded: [dk_id] (the men the ranks leave out: Doubtful, and the men Adam excluded on the Cash ranks screen), locks: [dk_id] (the men `lineup` must hold), pct (null: the band by slate size, bandFor; a test or the replay may name one), cap, maxSteps }) ->
  * { best (the best lineup's projected total), floor (the bar: best x (1 - pct)), pct (the band used: Adam 10:45 AM 12-08 "a percent or so", by slate size 12:21 PM), games (the slate's), band_by ("slate" | "asked"), cap, lineups (how many were found, at most cap), capped (more than cap reached the bar),
  *   proven (false when the step ceiling stopped the search: the count may be short), counts: { dk_id: lineups he is in }, seats: { dk_id: [PG, SG, SF, PF, C] (the lineups he sits at each base
- *   position in, summed over the lineups as baseShares counts each one) }, best_ids: [dk_id] (the best lineup), lineup (lineupAround: the best one holding every lock; error says why there is none), pool (men the search could use),
+ *   position in, summed over the lineups as baseShares counts each one) }, best_ids: [dk_id] (the best lineup), lineup (lineupAround: the best one holding every lock; error says why there is none), near_sets (packSets: the near-best lineups themselves, none when no lineup could be made), pool (men the search could use),
  *   skipped: { out, unknown, unscored } (counts of men the Cash pool leaves out and why, G62), steps, error (null, or why no lineup could be made) }; with `sets`, the lineups themselves
  *   (sets: [{ ids (sorted), v }] best first: the tests and the replay read them). known: this function's own answer for the same players and excluded with nobody locked, when the caller still has it:
  *   everything but `lineup` is then taken from it, since a lock moves nothing else, and only that lineup is searched for. Pure.
@@ -148,6 +162,6 @@ export function nearOptimal({ players, excluded = [], locks = [], pct = null, ca
   const best_ids = first.set.map((i) => ctx.sorted[i].dk_id);
   const lineup = lineupAround(players, s, held, exSet, { ids: best_ids, total: round2(best), proven: first.proven }, maxSteps);
   return { best: round2(best), floor: round2(floor), pct: band, games, band_by: pct == null ? "slate" : "asked", bands: BANDS, cap, lineups: list.length, capped: near.capped, proven: r.proven && first.proven, counts, seats,
-    best_ids, lineup, pool: pool.length, skipped, steps, error: null,
+    best_ids, lineup, near_sets: packSets(list, ctx.sorted), pool: pool.length, skipped, steps, error: null,
     ...(sets ? { sets: list.map(({ set, v }) => ({ ids: set.map((i) => ctx.sorted[i].dk_id).sort(), v: round2(v) })) } : {}) };
 }

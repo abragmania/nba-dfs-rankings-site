@@ -1,6 +1,6 @@
 // POST /api/slate/<slate>/cash-share { leave: [dk_id], whatif?: [the men sitting in the page's what-if], locks?: [dk_id], excludes?: [dk_id], again?: true (his Re-run: past a kept answer) }: the cash ranks' near-optimal lineups (Adam's question Q90,
 // 10:45 AM 12-08; board/cash-rank.js) and, from the same run, the best lineup (Adam 1:47 PM 12-16, the live lineup beside the ranks): `locks` are the men that one lineup must hold and move no share,
-// `excludes` are in no lineup at all. Both are the screen's temporary changes: read from this ask, never from his saved picks, and never kept. The
+// `excludes` are in no lineup at all. The answer carries the near-best lineups too (near_sets), and the page takes the one the ranks like most (board/cash-rank.js rankedLineup). Both are the screen's temporary changes: read from this ask, never from his saved picks, and never kept. The
 // board's Cash players exactly as a Cash build scores them (slate/effective-players.js, mode Cash: his typed numbers and marks; the page's temporary what-if layer laid on as a build lays it,
 // slate/whatif-temp.js), minus the men the page leaves out (Doubtful), go to lineup/near-optimal.js in the optimizer's own worker (build-run.js runInWorker). His Cash locks,
 // excludes and NO list are not read: the ranks are advice on whom to lock, so his own locks never feed them.

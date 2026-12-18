@@ -5,7 +5,7 @@
 // What he presses on a man, Lock, Exclude, In or Out, is a list in this page's memory and nothing else (cash-temp.js): no other tab reads it, no press saves anything, and leaving the screen and
 // coming back keeps it until Start over, another slate or a reload. The one thing that saves is Use as my working lineup, through the panel's own path.
 // The search is asked of the server only when what it reads changes (cash-share.js), in two steps: the untouched board, which the changes are compared with, then the same board with his changes.
-import { cashRanks, leaveOut, questionOf, questionNow } from "./cash-rank.js";
+import { cashRanks, rankedLineup, leaveOut, questionOf, questionNow } from "./cash-rank.js";
 import { createShareAsk } from "./cash-share.js";
 import { cashContext, screenNotes } from "./cash-notes.js";
 import { placeByPosition, COLUMNS } from "./cash-place.js";
@@ -155,9 +155,19 @@ export function createCashView({
     layer.set(idsOf(st.list, "out").map((id) => ({ kind: "out", id })));
   }
 
-  /** The answers for the board and his changes: { near (what the ranks read), change, busy (the lineup is being worked out), waiting (an answer is on its way, the ranks' too), old (the lineup held is not
-   *  the answer to what he has pressed), stands, answer (the one that stands), why, error (an ask failed) }. */
-  function answers(players, lost) {
+  /** The ranks of these men as this screen has them, on a near-best answer. */
+  const ranksOf = (players, near) =>
+    cashRanks(players, {
+      injOf: injWord,
+      noteOf: (id) => inj(id)?.note ?? null,
+      settledOf: (id) => has(st.list, "in", id) || settled(id), // his In on a Questionable man ends the tag, as a confirmed start does
+      nowMs: Date.now(),
+      near,
+    });
+
+  /** The asks for the board and his changes, the newest answer kept for the ranks (st.near): { own (the untouched board's rows), b (its answer), touched, now (the answer for his changes), a (that answer
+   *  when it is this board's, or null) }. */
+  function asks(players, lost) {
     const own = cashRows().out,
       b = base.near(own, leaveOut(own, { injOf: injWord }), []),
       touched = changesSearch(st.list);
@@ -173,15 +183,25 @@ export function createCashView({
             layer.changes().filter((c) => !lost.includes(c.id)),
             { locks: idsOf(st.list, "lock"), excludes: [...idsOf(st.list, "excl"), ...lost], soon: true },
           );
-    const a = now.current && !now.error ? now.near : null,
-      error = now.error ?? b.error,
-      byId = new Map(players.map((p) => [String(p.dk_id), p])),
-      tooMany = spotProblem(idsOf(st.list, "lock").map((id) => byId.get(id)).filter(Boolean)); // told at the press: no search can change it
+    const a = now.current && !now.error ? now.near : null;
     if (a && !a.error) st.near = a;
+    return { own, b, touched, now, a };
+  }
+
+  /** What the panel shows for those asks, the lineup chosen by the ranks on show (res): { near (what the ranks read), change, busy (the lineup is being worked out), waiting (an answer is on its way, the
+   *  ranks' too), old (the lineup held is not the answer to what he has pressed), stands, answer (the one that stands), why, error (an ask failed) }. */
+  function answers(players, { own, b, touched, now, a }, res) {
+    const error = now.error ?? b.error,
+      locked = idsOf(st.list, "lock"),
+      byId = new Map(players.map((p) => [String(p.dk_id), p])),
+      tooMany = spotProblem(locked.map((id) => byId.get(id)).filter(Boolean)), // told at the press: no search can change it
+      lineup = rankedLineup(a, res, locked),
+      seat = (ids) => (breaksList(ids, st.list) ? null : seatedLineup(ids, (id) => byId.get(String(id)) ?? null, slateRefMs(slate()) ?? Date.now()));
     let why = tooMany;
-    if (why === null && a?.lineup?.ids) {
-      const men = breaksList(a.lineup.ids, st.list) ? null : seatedLineup(a.lineup.ids, (id) => byId.get(String(id)) ?? null, slateRefMs(slate()) ?? Date.now());
-      if (men) st.good = { near: a, lineup: a.lineup, men, set: setOf(st.list), rows: S.players };
+    if (why === null && lineup) {
+      // a top lineup this page cannot seat means the app's board is another one, so no choice made on this page's ranks is the answer either
+      const men = seat(a.lineup.ids) && seat(lineup.ids);
+      if (men) st.good = { near: a, lineup, men, set: setOf(st.list), rows: S.players };
       // the app's board is not this page's: a man of the lineup, or one he locked, is on one of them only
       else why = "The newest lineup does not fit the board on this page yet. It follows with the next check for new numbers.";
     } else if (why === null && a) why = a.lineup?.error ?? a.error ?? "No lineup could be made.";
@@ -189,7 +209,8 @@ export function createCashView({
       why = OUT_OF_REACH.test(now.error) ? "Could not reach the app. It is asked again at the next check." : `The best lineup could not be worked out: ${now.error}.`;
     return {
       near: st.near,
-      change: touched && b.current ? lineupChange(st.good?.lineup, b.near?.lineup) : lineupChange(null, null),
+      // the untouched lineup is chosen the same way, by its own board's ranks, so only his presses show as changes
+      change: touched && b.current && b.near ? lineupChange(st.good?.lineup, rankedLineup(b.near, ranksOf(own, b.near))) : lineupChange(null, null),
       busy: !now.current && !tooMany,
       waiting: !now.current,
       old: st.good !== null && (st.good.set !== setOf(st.list) || st.good.rows !== S.players),
@@ -211,17 +232,12 @@ export function createCashView({
       sitting = idsOf(st.list, "out"),
       outNow = new Map(players.map((p) => [String(p.dk_id), p.whatif?.out === true])),
       lost = layer.waiting() ? [] : sitting.filter((id) => !outNow.get(id)),
-      got = answers(players, lost);
-    const res = cashRanks(
-      players.filter((p) => !sitting.includes(String(p.dk_id))),
-      {
-        injOf: injWord,
-        noteOf: (id) => inj(id)?.note ?? null,
-        settledOf: (id) => has(st.list, "in", id) || settled(id), // his In on a Questionable man ends the tag, as a confirmed start does
-        nowMs: Date.now(),
-        near: got.near,
-      },
-    );
+      asked = asks(players, lost),
+      res = ranksOf(
+        players.filter((p) => !sitting.includes(String(p.dk_id))),
+        st.near,
+      ),
+      got = answers(players, asked, res);
     const shut = (id) => has(st.list, "excl", String(id));
     for (const r of res.rows)
       if (shut(r.p.dk_id)) {
@@ -400,6 +416,7 @@ export function createCashView({
         nameOf,
         men: st.good?.men ?? null,
         total: st.good?.lineup.total ?? null,
+        top: st.good?.lineup.top_total ?? null,
         near: st.good?.near ?? null,
         change: got.change,
         busy: got.busy,

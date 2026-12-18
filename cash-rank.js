@@ -280,6 +280,44 @@ export function cashRanks(
   };
 }
 
+/** Each man's new score in hundredths, so sums of eight compare exactly, by id; empty when the cards are not ordered by that score. res: cashRanks' answer. Pure. */
+const rankPoints = (res) =>
+  new Map(
+    (res?.mode === "new" ? res.rows : [])
+      .filter((r) => isNum(r.fresh?.score))
+      .map((r) => [String(r.p.dk_id), Math.round(r.fresh.score * 100)]),
+  );
+const sumOf = (list) => list.reduce((t, v) => t + v, 0);
+const idLine = (ids) => ids.map(String).sort().join();
+
+/**
+ * The Cash ranks' best lineup (Adam 9:13 AM 12-18, question C-14): of the near-best lineups that hold every man of `locks`, the one whose eight men's new scores add up highest; ties by the higher
+ * projected total, then by the men's ids. A lineup with a man the ranks do not score is passed over, never counted as if he had zero. When none is left to choose (no scores, or no near-best lineup
+ * holds his locks), the top projected lineup holding his locks, near.lineup. near: nearOptimal's answer; res: cashRanks' on the same board and answer. Returns { ids, total, top_total (near.lineup's),
+ * rank_score (null when one of the eight has no score) }, or null with no lineup. The page (cash-view.js) and the record at lock (slate/cash-prelock.js) both choose here. Pure.
+ */
+export function rankedLineup(near, res, locks = []) {
+  const top = near?.lineup;
+  if (!top?.ids) return null;
+  const points = rankPoints(res),
+    { ids = [], men = [], totals = [] } = near.near_sets ?? {},
+    worth = ids.map((id) => points.get(String(id))),
+    places = ids.map(String),
+    held = locks.map((id) => places.indexOf(String(id)));
+  let best = null;
+  men.forEach((set, i) => {
+    if (!held.every((at) => set.includes(at)) || set.some((at) => worth[at] === undefined)) return;
+    const score = sumOf(set.map((at) => worth[at])),
+      ahead = best === null ? 1 : score - best.score || totals[i] - best.total;
+    if (ahead < 0) return;
+    const line = { ids: set.map((at) => ids[at]), total: totals[i], score };
+    if (ahead > 0 || idLine(line.ids) < idLine(best.ids)) best = line;
+  });
+  if (best) return { ids: best.ids, total: best.total, top_total: top.total, rank_score: best.score / 100 };
+  const own = top.ids.map((id) => points.get(String(id)));
+  return { ids: top.ids, total: top.total, top_total: top.total, rank_score: own.includes(undefined) ? null : sumOf(own) / 100 };
+}
+
 /** The DraftKings positions a chip takes (G: PG or SG, F: SF or PF, UTIL or ALL: everyone), by his own eligibility. Pure. */
 export const inPos = (p, tab) =>
   !tab ||

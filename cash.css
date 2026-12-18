@@ -242,6 +242,7 @@ body.light .ck-wm{opacity:.22}
 .lv-new em{background:var(--gr)}.lv-held em{background:var(--am)}
 .lv-tot{display:flex;justify-content:space-between;align-items:baseline;margin-top:0.5625rem;padding-top:0.4375rem;border-top:1px solid color-mix(in srgb,var(--tx) 20%,var(--p));font-size:0.875rem;color:var(--mu)}
 .lv-tot b{margin-right:0.4375rem;font-size:2rem;line-height:1.1;font-weight:700;color:var(--tx)}
+.lv-under{font-size:0.875rem;color:var(--mu)}
 .lv-near{margin-top:0.125rem;font-size:0.9375rem;color:var(--mu)}.lv-near b{font-size:1.1875rem;color:var(--am)}
 .lv-tot i{margin-left:0.5rem;font-style:normal;font-size:1.1875rem;font-weight:700}
 .lv-tot .up{color:var(--gr)}.lv-tot .down{color:var(--rd)}
