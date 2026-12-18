@@ -3,15 +3,14 @@
    shows the 1920 page scaled; --c is the team's colour, --x an Out man's red, --H the height of a starter's picture. */
 
 /* The screen's own layout: the tab switch and the team, nothing of the list. The table is not laid out at all (it is the slowest thing on the page); board.js measures it again on the way back. */
-body.gm-on #games,body.gm-on .fbar .tools,body.gm-on .fil>:not(.pvsw),body.gm-on #optstrip,body.gm-on #outs,body.gm-on aside.opt,body.gm-on #cashlive,body.gm-on #cashv{display:none}
+body.gm-on #games,body.gm-on .fbar>*,body.gm-on #optstrip,body.gm-on #outs,body.gm-on aside.opt,body.gm-on #cashlive,body.gm-on #cashv{display:none}
 body.gm-on .tbl{display:none}
 /* the team's colour runs to the screen's edge: no strip kept free for a scroll bar this screen does not have */
 html:has(body.gm-on){scrollbar-gutter:auto}
 body.gm-on{--gut:clamp(1.25rem,2.2vw,3.75rem);padding-bottom:0}
 body.gm-on .work{display:block}
 body.gm-on .pool{position:relative;min-width:0}
-body.gm-on .fbar{position:static;height:3.5rem;padding:0;background:none}
-body.gm-on .fil{height:100%;margin:0}
+body.gm-on .fbar{position:static;height:3.5rem;padding:0;background:none} /* the list's filter bar is hidden; its height is the band the team picker sits in */
 
 .gmv{--am2:#ffb000;--bk:#4fd8ff;--pos:#8fb8ff;--soft:color-mix(in srgb,var(--tx) 72%,var(--bg));position:static;display:flex;flex-direction:column;height:calc(100dvh - var(--gm-top,7.5rem));min-height:41rem;font-family:"Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
 .gmv[hidden]{display:none}
@@ -23,7 +22,7 @@ body.gm-on .fil{height:100%;margin:0}
 .gmv [data-dk-id]{cursor:pointer}
 
 /* ---------- the picker: tonight's games in tip order, on the tab switch's own line ---------- */
-.gm-bar{position:absolute;top:0;right:0;left:21.5rem;height:3.5rem;display:flex;justify-content:flex-start;gap:0.5rem;align-items:center} /* as the Player list's games: their own size from the left, never spread; more games than fit share the line (Adam 3:43 PM 12-17) */
+.gm-bar{position:absolute;top:0;right:0;left:0;height:3.5rem;display:flex;justify-content:flex-start;gap:0.5rem;align-items:center} /* as the Player list's games: their own size from the left, never spread; more games than fit share the line (Adam 3:43 PM 12-17) */
 .gm-pg{container-type:inline-size;flex:0 1 11rem;min-width:0;display:flex;align-items:center;border-radius:0.6rem;background:color-mix(in srgb,var(--tx) 5%,transparent)}
 .gm-pk{position:relative;display:flex;align-items:center;justify-content:center;gap:0.4rem;flex:1 1 0;min-width:0;height:2.9rem;border-radius:0.6rem;transition:background 0.15s}
 .gm-pk .logo{width:2.15rem;height:2.15rem;opacity:0.72;transition:opacity 0.15s,transform 0.15s}

@@ -53,6 +53,8 @@
 <link rel="modulepreload" href="slate-refresh.js">
 <link rel="modulepreload" href="check-clock.js">
 <link rel="modulepreload" href="filters.js">
+<link rel="modulepreload" href="board-switch.js">
+<link rel="modulepreload" href="player-fit.js">
 <link rel="modulepreload" href="row-limits.js">
 <link rel="modulepreload" href="opp-view.js">
 <link rel="modulepreload" href="view-memory.js">
@@ -371,17 +373,19 @@
   <section class="pool">
     <div class="fbar" id="fbar">
     <div class="tools">
-      <div class="tabs" id="tabs"></div>
       <div class="chips" id="chips"></div>
       <input class="search" id="search" placeholder="Search" autocomplete="off">
       <span class="cnt" id="cnt"></span>
       <div class="colsw"><button class="chip" id="colsBtn" aria-expanded="false" title="Choose and order the table's columns">Columns</button><div class="colpop" id="colPop" hidden></div></div>
     </div>
     <div class="fil">
-      <div class="pvsw" id="pvsw" role="group" aria-label="Player list, Cash ranks or GM Mode"><button data-pv="list" class="on" aria-pressed="true">Player list</button><button data-pv="cash" aria-pressed="false">Cash ranks</button><button data-gm aria-pressed="false">GM Mode</button></div>
+      <div class="pvsw" id="pvsw" role="group" aria-label="Player list, Cash ranks or GM Mode" hidden><button data-pv="list" class="on" aria-pressed="true">Player list</button><button data-pv="cash" aria-pressed="false">Cash ranks</button><button data-gm aria-pressed="false">GM Mode</button></div>
       <label>Min salary<input class="search salb" id="minSal" inputmode="numeric" autocomplete="off"></label>
       <label>Max salary<input class="search salb" id="maxSal" inputmode="numeric" autocomplete="off"></label>
       <button class="chip" id="clearF" disabled>Clear filters</button>
+    </div>
+    <div class="posrow">
+      <div class="tabs" id="tabs"></div>
       <div class="tchips" id="teamChips"></div>
     </div>
     </div>

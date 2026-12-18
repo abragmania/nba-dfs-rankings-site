@@ -1,12 +1,7 @@
 /* The Cash ranks screen (cash-view.js, cash-cards.js, cash-live.js, cash-foot.js; Adam's pick of the mock-ups, 12-16): a gold stage of locks, five position columns, the live lineup in the
    optimizer's place. The app's own tokens (board.css), every size in rem off the viewport root. --c is a card's team colour. */
 
-/* Player list | Cash ranks: the board's segmented control (the position chips' look), the active side in amber. */
-.pvsw{display:flex;border:1px solid var(--ln);flex-shrink:0}
-.pvsw button{background:none;border:0;border-right:1px solid var(--ln);padding:0.25rem 0.625rem;font-weight:700;font-size:0.75rem;color:var(--mu);white-space:nowrap}
-.pvsw button:last-child{border-right:0}
-.pvsw button.on{background:var(--am);color:#000}
-body.light .pvsw button.on{color:#fff}
+/* #pvsw (Player list, Cash ranks, GM Mode) is hidden: the header's BOARD group (board-switch.js) presses its buttons, and cash-view.js and gm-view.js keep it as the one place they listen. */
 
 /* The screen's own layout: the cards take the room, the live lineup a fixed column at the right; the optimizer, its strip and the list's own controls step aside. The table is kept, at no height, so
    coming back finds it as it was. */
@@ -18,7 +13,7 @@ body.cash-on .pool{grid-column:1;grid-row:1;min-width:0}
 body.cash-on .fbar{display:flex;flex-wrap:wrap;align-items:center;gap:0.3125rem 0.625rem}
 body.cash-on .fbar .tools{margin:0}
 body.cash-on .fbar .fil{display:contents}
-body.cash-on .fbar .tchips{flex-basis:100%}
+body.cash-on .fbar .posrow{flex-basis:100%;margin:0}
 /* The player card opened from this screen is for reading: its own locks, excludes, typed boxes and role marks save, and nothing on this screen but the green button does. */
 body.cash-on #card .acts,body.cash-on #card [data-crole],body.cash-on #card [data-star]{display:none}
 body.cash-on #card :is([data-edit],.mstep,.bump-ctl){pointer-events:none}
@@ -260,7 +255,7 @@ body.light .ck-wm{opacity:.22}
 .lv-foot{font-size:0.75rem;white-space:nowrap}
 .lv-saved button{padding:0;border:0;background:none;color:var(--am);font-size:inherit;font-weight:600;text-decoration:underline}
 
-.cashv :is(button):focus-visible,.live :is(button):focus-visible,.pvsw button:focus-visible{outline:0.125rem solid var(--am);outline-offset:0.0625rem}
+.cashv :is(button):focus-visible,.live :is(button):focus-visible{outline:0.125rem solid var(--am);outline-offset:0.0625rem}
 
 /* A window too narrow for the cards and the lineup side by side: the lineup goes under the filters, the cards under it. */
 @media (max-width:1280px){

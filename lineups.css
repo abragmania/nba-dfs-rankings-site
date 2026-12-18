@@ -15,15 +15,21 @@ body.lineups-on{padding-bottom:0} /* the tab ends at its scrolling boxes, sized 
 #lineups[hidden]{display:none}
 .top{gap:0.625rem 0.75rem} /* the Player list / Lineups switch joins the first header line at the wide size */
 .vtabs{display:flex;border:1px solid var(--ln)}
-.vtabs button:last-child{min-width:6.5rem;text-align:center} /* the count appearing or not never moves the header */
 .vtabs button{background:none;border:0;border-right:1px solid var(--ln);padding:0.25rem 0.75rem;font-weight:700;font-size:0.75rem;color:var(--mu)}
 .vtabs button:last-child{border-right:0}
 .vtabs button.on{background:var(--am);color:#000}
 .vtabs b{font-weight:800}
 /* Main view navigation (Adam 2:41 PM): the header's tabs read as the page's main nav, stronger than the minor header buttons. */
 .top .vtabs{border:2px solid var(--am);border-radius:0.375rem;overflow:hidden;background:var(--p2)}
-.top .vtabs button{padding:0.5rem 1.125rem;font-family:"Space Grotesk",sans-serif;font-weight:800;font-size:0.9375rem;letter-spacing:0.0125rem;color:var(--tx);border-right:2px solid var(--ln)}
-.top .vtabs button:last-child{border-right:0;min-width:7rem}
+.top .vtabs button{padding:0.375rem 0.75rem;font-family:"Space Grotesk",sans-serif;font-weight:800;font-size:0.8125rem;letter-spacing:0.0125rem;color:var(--tx);border-right:2px solid var(--ln)}
+.top .vtabs button:last-child{border-right:0}
+/* The header's three groups (board-views.js group): a small dim caption over each segmented control. The Lineups button holds its width so the count appearing never moves the rest. */
+.top .tgrp{display:flex;flex-direction:column;gap:0.125rem}
+.top .tcap{font-size:0.5625rem;font-weight:700;letter-spacing:0.09em;text-transform:uppercase;color:var(--mu);line-height:1;padding-left:0.125rem}
+.top .tgrp .vtabs{margin-left:0}
+.top .vtabs [data-view="lineups"]{min-width:5.5rem;text-align:center}
+.top .vtabs .lsw{border:0;border-right:0;border-radius:0}
+.top .vtabs .lsw svg{width:0.75rem;height:0.75rem}
 .top .vtabs button:not(.on):hover{background:var(--ln)}
 .top .vtabs button.on{background:var(--am);color:#000}
 body.light .top .vtabs button.on{color:#fff}
@@ -33,8 +39,8 @@ body.light .top .vtabs button.on{color:#fff}
 .top .lswnav button:not(.on):hover{background:var(--ln)}
 .top .lswnav button.on{background:var(--am);color:#000}
 body.light .top .lswnav button.on{color:#fff}
-@media (max-width:2640px){.top .vtabs button{padding:0.5rem 0.8125rem;font-size:0.875rem}.top .vtabs button:last-child{min-width:6.25rem}.top .lswnav{margin-left:0.375rem}.top .lswnav button{padding:0.5rem 0.8125rem;font-size:0.875rem}}
-@media (min-width:901px) and (pointer:coarse) and (max-width:1399px){body.card-docked .top .vtabs button{padding:0.5rem 0.5625rem;font-size:0.8125rem}body.card-docked .top .vtabs button:last-child{min-width:0}body.card-docked .top .lswnav button{padding:0.5rem 0.5625rem;font-size:0.8125rem}}
+@media (max-width:2640px){.top .lswnav{margin-left:0.375rem}.top .lswnav button{padding:0.5rem 0.8125rem;font-size:0.875rem}}
+@media (min-width:901px) and (pointer:coarse) and (max-width:1399px){body.card-docked .top .vtabs button{padding:0.375rem 0.5rem;font-size:0.75rem}body.card-docked .top .vtabs [data-view="lineups"]{min-width:0}body.card-docked .top .lswnav button{padding:0.5rem 0.5625rem;font-size:0.8125rem}}
 /* The player list's panel: count beside Build, the other settings one click away. */
 .opt .cntrow{padding:0.3125rem 1rem;border-bottom:1px solid var(--ln)}
 .opt .cntrow label{display:flex;align-items:center;gap:0.75rem;font-size:0.6875rem;color:var(--mu)}

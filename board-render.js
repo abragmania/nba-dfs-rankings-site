@@ -2,6 +2,7 @@
 import { keepFocus } from "./board-util.js";
 import { inPoolView } from "./pool-view.js";
 import { fitGameStrip } from "./games-fit.js";
+import { fitPlayerCol } from "./player-fit.js";
 import { sortNote } from "./columns.js";
 import { valueScale, headHtml, rowEntries, comparePlayers, minSourceOf } from "./player-table.js";
 import { filterPlayers } from "./filters.js";
@@ -139,4 +140,5 @@ export function renderRows() {
       ),
     ),
   );
+  fitPlayerCol(); // the Player column to the widest name on show (player-fit.js)
 }

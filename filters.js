@@ -8,11 +8,7 @@ const plain = (s) => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerC
 /** Every filter off. */
 export const noFilters = () => ({ tab: "ALL", q: "", game: null, pickFilter: null, teams: [], minSal: "", maxSal: "" });
 
-/** The data-attributes of a click that acts on a man (Adam 11-14: lock, NO, exclude, star): such an act empties the search box. Typing, a card, sorting and filters are not acts. */
-const ACT_KEYS = ["lock", "excl", "star", "no"];
-export const actsOnMan = (dataset) => ACT_KEYS.some((k) => dataset?.[k] != null);
-
-/** Empties the search box after an act on a man (Adam 11-14): `state.q` resets, the input empties and `redraw` shows the full list. Nothing happens, and nothing redraws, when no search is typed. Returns whether it cleared. */
+/** Empties the search box: `state.q` resets, the input empties and `redraw` shows the full list. Nothing happens, and nothing redraws, when no search is typed. Returns whether it cleared. */
 export function clearSearch(state, input, redraw) {
   if (state.q === "") return false;
   state.q = "";
@@ -24,11 +20,19 @@ export function clearSearch(state, input, redraw) {
 /** Where a click keeps the search: the list's rows (his Min box, its - / +, a lock, NO or pick: Adam 6:29 PM 12-01) and the player panel a name opens, so the man he searched stays on show while he works on him (Adam 7:04 PM 12-17). */
 export const KEEPS_SEARCH = "#tbody, #card";
 
-/** Adam 11-27 (2:08 PM): after he has typed in the search box, his next click outside it and outside the man he is working on (KEEPS_SEARCH) empties the box and shows the full list; the click still does its own work (this listener sits on the document, so it runs after the click's own handlers). Typing alone never clears. */
+/** After he has typed in the search box, his next click outside it and outside the man he is working on (KEEPS_SEARCH) empties the box and shows the full list; the click still does its own work (the clearing runs after the click's own handlers). Typing alone never clears.
+ *  Where the click landed is read in the capture phase, before any handler runs: a handler that redraws the card or the rows detaches the clicked element, and a detached element no longer reports that it sat inside the card or the list. */
 export function clearSearchOnClick(doc, state, input, redraw) {
-  doc.addEventListener("click", (e) => {
-    if (e.target !== input && !input.contains?.(e.target) && !e.target.closest?.(KEEPS_SEARCH))
-      clearSearch(state, input, redraw);
+  let keep = false;
+  doc.addEventListener(
+    "click",
+    (e) => {
+      keep = e.target === input || Boolean(input.contains?.(e.target)) || Boolean(e.target.closest?.(KEEPS_SEARCH));
+    },
+    true,
+  );
+  doc.addEventListener("click", () => {
+    if (!keep) clearSearch(state, input, redraw);
   });
 }
 

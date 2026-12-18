@@ -21,7 +21,9 @@ import { firstDir } from "./player-table.js";
 import { freshBoxes } from "./box-note.js";
 import { CHECK_MS, createRefresher, pickSlate, picksOnBoard, pullOf } from "./slate-refresh.js";
 import { createCheckClock } from "./check-clock.js";
-import { noFilters, actsOnMan, clearSearch, clearSearchOnClick, clearViewFilters } from "./filters.js";
+import { noFilters, clearSearchOnClick, clearViewFilters } from "./filters.js";
+import { mountBoardSwitch } from "./board-switch.js";
+import { holdPlayerCol } from "./player-fit.js";
 import { limitPatch } from "./row-limits.js";
 import { toggleOpp } from "./opp-view.js"; // the opponent breakdown under a row (Adam 3:21 PM 12-09, direction A)
 import { saveView, DEFAULT_SORT } from "./view-memory.js";
@@ -539,6 +541,7 @@ export function rememberView() {
 }
 
 mountLateSwap({ noPicks: { ...noPicks, settled: allSettled } }); // the Late swap tab and screen (lsw-main.js); it shows and saves the same late swap NO list, and its re-optimize waits for every save and his typed minutes (review 11-21 F3)
+mountBoardSwitch({ top: $("top"), body: document.body, sw: $("pvsw") }); // the header's Player list, Cash ranks and GM Mode (board-switch.js)
 
 // ---------- loading ----------
 /** The slate's rows as the board holds them: each with his opponent's words. */
@@ -618,6 +621,7 @@ export function fixTableWidth() {
   } // the measured widths held: filtering to one row moves no column (finding 10)
   table.prepend(cg);
   table.style.tableLayout = "fixed";
+  holdPlayerCol(table); // the Player column then follows the men on show (player-fit.js)
   Object.assign(S, keep);
   measuring = false;
   chipsMeasured = chipSignature();
@@ -831,9 +835,6 @@ document.addEventListener("change", (e) => {
     panel.pin(lspin, to);
   } // "—" unpins; the choice made, the picker lets go, so it cannot hold off new numbers
 });
-function dropSearch() {
-  clearSearch(S, $("search"), renderRows);
-} // an act on a man empties the search box (Adam 11-14; filters.js clearSearch)
 clearSearchOnClick(document, S, $("search"), renderRows); // and so does his next click outside it (Adam 11-27)
 /** After a build (Adam 11-27, asked again): every view filter off, the full list shown (filters.js clearViewFilters); the Clear filters button keeps the In / Out / All view. */
 function clearViews(pool) {
