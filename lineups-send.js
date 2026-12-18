@@ -412,7 +412,7 @@ export async function saveSwapped(X, id, own) {
     held = heldSpots(P.spots, l.id);
   // Every man is pinned where the card shows him, so the swap changes one man and the server moves nobody; a Late lineup keeps its record.
   const held0 = heldOf(l.late, l.slots),
-    body = { slots: l.slots, mode: l.mode, pinned: pinAll(l.slots), ...(held0 ? { late: held0 } : {}) };
+    body = { slots: l.slots, mode: l.mode, pinned: pinAll(l.slots), ...(held0 ? { late: held0 } : {}), ...(l.built_on ? { built_on: l.built_on } : {}) };
   let kept = false;
   const took = await savedCall(X, body, "save the lineup", own, (out) => {
     kept = out.kept?.length > 0;

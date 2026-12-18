@@ -530,6 +530,7 @@ export function workLineupHtml(P, c, { slotRow, capLine, dash }) {
       unknown: !P.workReady,
       perOpen,
       valueTot: totalValue(v.men.filter(Boolean)),
+      cash: P.mode === "Cash",
     }) + // an unread lineup is unknown, never $0 or a partial sum
     (v.unplaced.length
       ? `<div class="capt"><span class="none">No open slot for: ${nameLinks(v.unplaced)}</span></div>`

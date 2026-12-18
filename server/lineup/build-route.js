@@ -111,7 +111,7 @@ export async function handleOptimize(req, res, slate, opts) {
   info("build rerun record", { slate, ...rerun }); // once per build, so a build is reproducible from the server log until the saved build carries it
   const lost = late.plain ? null : droppedPicksNote(picks, { late: lateSwap }); // a saved lock or exclude on a man who has left the slate is named first in the note (landmine 6, 12-15)
   const noOut = wi.line || lost ? { ...(nb.noOut ?? {}), applied: nb.noOut?.applied ?? null, first: lost, note: [wi.line, nb.noOut?.note].filter(Boolean).join(" ") || null } : nb.noOut; // the what-if line rides the build's note, so the build and its saved copy say it
-  const used = usedBy({ slate, slateData, mode: body.mode, players, picks, lateSwap, plain: late.plain, hand: handIdList.length > 0 && !holdPins, limits: settings.exposure != null, nowMs: opts.now() }); // the times and figures this build read, kept with it (landmines 3 and 4, 12-15)
+  const used = usedBy({ slate, slateData, mode: body.mode, players, picks, lateSwap, plain: late.plain, hand: handIdList.length > 0 && !holdPins, limits: settings.exposure != null, buildOn: settings.buildOn, nowMs: opts.now() }); // the times and figures this build read, kept with it (landmines 3 and 4, 12-15)
   const gone = new AbortController();
   res.on("close", () => { if (!res.writableFinished) gone.abort(); });
   const job = newJob(slate);

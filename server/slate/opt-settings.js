@@ -9,6 +9,7 @@ import { dataRoot } from "./store.js";
 import { MODES, readModeFile, saveModeFile, replacedWords } from "./mode-file.js";
 import { error } from "../../site/shim/log.js";
 import { SLOTS } from "../../slots.js";
+import { BUILD_ON } from "../../floor.js";
 import { RAW_FIELDS, MAX_LOW_RULES, panelRule } from "../../settings-panel.js";
 import { clashesOf, clashWords, isRuleKey, layChange, ruleKey } from "../../opt-change.js";
 import { send, fail, readJson, openSlate } from "./http-helpers.js";
@@ -49,6 +50,7 @@ function partsProblem(parts, mode, off = false) {
       if (!Array.isArray(v) || v.length > MAX_LOW_RULES || v.some((r) => !panelRule(r))) return `holds ownership rules that are not a list of at most ${MAX_LOW_RULES} rules`;
     } else if (!RAW_FIELDS.includes(k)) return `has a setting the page does not know: ${short(k)}`;
     else if (typeof v !== "string" || v.length > TEXT_MAX) return `${short(k)} must be the text as typed, at most ${TEXT_MAX} characters`;
+    else if (k === "buildOn" && !BUILD_ON.includes(v)) return `must build on one of: ${BUILD_ON.join(", ")}`;
   }
   if (Object.keys(teams).length > MAX_TEAMS || Object.keys(limits).length > MAX_LIMITS) return "holds more team or player limits than a slate has";
   for (const [k, v] of Object.entries(teams)) {

@@ -7,6 +7,8 @@ import { withInFigures } from "./out-pool.js";
 import { readOverrides, mergeOverrides } from "./overrides.js";
 import { MARK_MODES, marksOrNone, marksTrouble } from "./mode-marks.js";
 import { withModes } from "../../mode-rows.js";
+import { withFloor } from "../../floor.js";
+import { withLook } from "../lib/file-looks.js";
 import { fail } from "./http-helpers.js";
 import { withMainOwnership } from "../ownership/board-own.js";
 
@@ -27,7 +29,7 @@ function heldFor(slate) {
  */
 export function mergedFor(slate, players, overrides, { mode = null } = {}) {
   const held = heldFor(slate);
-  const merge = (o, m) => withInFigures(mergeOverrides(players, o, { held, mode: m }));
+  const merge = (o, m) => withInFigures(mergeOverrides(players, o, { held, mode: m })).map(withFloor); // the floor last, from the figures his numbers left (board/floor.js)
   if (mode) return merge(overrides, mode);
   const shared = () => merge({ ...(overrides ?? {}), modes: undefined, bump: {}, stars: [] }, "GPP"); // no thumbs and no stars: the shared figures
   const byMode = {}, unknown = {};
@@ -63,9 +65,13 @@ export function effectivePlayers(res, slate, slateData, opts = null, mode = null
  *  carrying our figures (withOurs' answer) with opts null to merge onto it without running the engine again. */
 export function effectiveRows(slate, slateData, opts = null, mode = null) {
   // Adam 2:23 PM 12-02: AB-Own% is the ownership every reader uses (his typed Own % first, TwoGun's when ours is blank), TwoGun's kept as tg_own (server/ownership/board-own.js)
-  return withMainOwnership(mergedFor(slate, withOurs(slate, slateData, opts).players ?? [], readOverrides(slate), { mode }), slateData?.games, slate);
+  const ours = withLook(null, () => withOurs(slate, slateData, opts)); // the engine and the floors' own nights look at the same box scores: one look for both
+  return withMainOwnership(mergedFor(slate, ours.players ?? [], readOverrides(slate), { mode }), slateData?.games, slate);
 }
 
 /** The slate with our minutes engine's figures (server/minutes/board.js) when the server has it wired (opts.ourProjection; the app does, the tests and the site do not); otherwise as built.
  *  read: { nowMs, inp } of a request that read the engine already (console-route.js: one engine read per Console request, Adam 12-02); without it the engine reads at opts.now(). */
-export const withOurs = (slate, slateData, opts, read = null) => (opts?.ourProjection ? opts.ourProjection(slate, slateData, read?.inp ? { nowMs: read.nowMs, inp: read.inp } : { nowMs: opts.now() }) : slateData);
+export function withOurs(slate, slateData, opts, read = null) {
+  const ours = opts?.ourProjection ? opts.ourProjection(slate, slateData, read?.inp ? { nowMs: read.nowMs, inp: read.inp } : { nowMs: opts.now() }) : slateData;
+  return opts?.minutesLows ? opts.minutesLows(slate, ours) : ours; // each man's own worst nights in minutes, what his floor is made from (board/floor.js), from here so every reader's rows carry the same
+}

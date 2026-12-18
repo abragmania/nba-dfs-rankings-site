@@ -152,10 +152,11 @@ export function shapeOf(men) {
   return studs >= 2 && floor <= SCRUB ? "stars and scrubs" : floor >= BALANCED_FLOOR ? "balanced" : "mixed";
 }
 
-/** The optimizer's ask for the finishes: the Cash optimizer with the locked men hand-picked (server/lineup/build-route.js handPicks). count: lineups to read, so a stars-and-scrubs finish can be chosen among them. */
-export const finishRequest = (slots, count = 25) => ({
+/** The optimizer's ask for the finishes: the Cash optimizer with the locked men hand-picked (server/lineup/build-route.js handPicks). count: lineups to read, so a stars-and-scrubs finish can be chosen among them.
+ *  buildOn: the Cash optimizer's own Build on setting ("projection" or "floor"), null when it cannot be used. */
+export const finishRequest = (slots, count = 25, buildOn = null) => ({
   mode: "Cash",
-  settings: { count },
+  settings: { count, ...(buildOn ? { buildOn } : {}) },
   handPicks: [...slots],
   holdSlots: true,
 }); // holdSlots: the route holds each locked man in his own star (build-route.js), so every lineup back can be applied

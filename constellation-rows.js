@@ -1,5 +1,5 @@
 // The Constellation tab's men (Adam 2:50 PM 12-11): every man who can be played tonight as one row with the figures a cash lineup is judged on, worked out from what the board already holds and
-// nothing new: the cash ranks (cash-rank.js, the new score's order and its locks), the games' ESPN lines, the opponent shade (opp-view.js), the START/BENCH chip and injury word (board-marks.js),
+// nothing new: the cash ranks (cash-rank.js, its order and its locks), the games' ESPN lines, the opponent shade (opp-view.js), the START/BENCH chip and injury word (board-marks.js),
 // and the teammates Out as the Console's impact tiers read them (console-impact.js: only a MAJOR or KEY man is named, never the bench). Pure: no DOM, no network.
 import { outFor, isNum } from "./figures.js";
 import { effectsOf, oppShown, shade, pctText, stepPcts } from "./opp-view.js";
@@ -126,7 +126,7 @@ export function teamSituation(team, { inputs, rows, sits = new Set(), ins = new 
 }
 
 /**
- * The men: rows for every board man who is not Out, whose play is known and who has a projection and a salary, in the cash order (the new score's rank; a man the ranks leave out, the
+ * The men: rows for every board man who is not Out, whose play is known and who has a projection and a salary, in the cash order (the cash ranks'; a man the ranks leave out, the
  * Doubtful and the under-15-minute, after them by projection). deps: { players (the board as it stands), res (cashRanks' answer or null before the first), games, outs (bigOuts), mark(id) (board-marks.js
  * of: { chip, inj }), when(tip), noteOf, settledOf and nowMs (cashRanks' own, so a man's Questionable tag and odds here are the ranks') }. A row's tag is { question, settled } (cash-rank.js
  * questionNow), its q the word of the Q mark. Returns { rows, byId, unlisted: { noFigure, unknown } (counted, G62), locks: [ids] }. Pure.
@@ -173,7 +173,6 @@ export function buildRows({
       r,
       rank: r?.rank ?? null,
       lock: Boolean(r?.lock),
-      lockLead: r?.lockLead ?? null,
       chip: m?.chip ?? null,
       inj,
       q,
@@ -189,7 +188,7 @@ export function buildRows({
         proj: p.projection,
         val: value,
         min: isNum(p.minutes) ? p.minutes : null,
-        cash: isNum(r?.fresh?.score) ? r.fresh.score : null,
+        cash: isNum(r?.score) ? Math.round(r.score * 1000) / 10 : null, // the share of the near-optimal lineups he is in, in percent
         own: isNum(p.proj_own) ? p.proj_own : null,
         total: ln.total,
         def: def ? def.t : null,

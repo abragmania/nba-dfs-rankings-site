@@ -4,8 +4,8 @@
 // which save. A name is fitted to its place on the page, never cut (fit-names.js reads data-fit).
 import { esc, money, logo, ICON, questionBadge, wholeText } from "./board-util.js";
 import { isNum, valuePer1k } from "./figures.js";
-import { lockWords, sharePct, shareWords } from "./cash-rank.js";
-import { partsWords, CASH_SCORE } from "./cash-score.js";
+import { LOCK_WORDS, sharePct, shareWords } from "./cash-rank.js";
+import { floorPer1k } from "./floor.js";
 import { oddsPct, oddsLine, oddsHover } from "./q-odds.js";
 import { starterChipHtml } from "./board-marks.js";
 
@@ -40,16 +40,16 @@ export const ownTitle = (p) => {
   const one = (v) => (isNum(v) ? `${v.toFixed(1)}%` : "none");
   return `Projected ownership, shown only (never part of the cash score): Comb% ${one(p.proj_own)}, AB% ${one(p.solo_own)}, TG% ${one(p.tg_own)}`;
 };
-/** Projection, value, minutes and ownership under each other's names, for the stage and the big cards. Pure. */
+/** Projection, floor, value, minutes and ownership under each other's names, for the stage and the big cards. Pure. */
 const figsHtml = (p) =>
-  `<span><b>${f1(p.projection)}</b>proj</span><span title="Projected points per $1K of salary"><b>${f2(valOf(p))}</b>value</span><span><b>${wholeText(p.minutes) ?? "—"}</b>min</span><span class="ck-own" title="${esc(ownTitle(p))}"><b>${pct0(p.proj_own)}</b>own</span>`;
+  `<span><b>${f1(p.projection)}</b>proj</span><span title="${esc(p.floor_why ?? "")}"><b>${f1(p.floor)}</b>floor</span><span title="Projected points per $1K of salary"><b>${f2(valOf(p))}</b>value</span><span><b>${wholeText(p.minutes) ?? "—"}</b>min</span><span class="ck-own" title="${esc(ownTitle(p))}"><b>${pct0(p.proj_own)}</b>own</span>`;
 
-/** The hover behind a man's share: his count of tonight's best lineups, and the score that ranks him with its parts. n: tonight's count, null before the first answer. Pure. */
+/** The hover behind a man's share: his count of tonight's best lineups, his rank, and the floor for his salary that parts him from a man of the same share. n: tonight's count, null before the first answer. Pure. */
 export const shareTitle = (r, n) =>
   [
-    r.score === null || n === null ? "Tonight's near-optimal lineups are being worked out" : `He is ${shareWords(r.k, n)}`,
+    r.score === null || n === null ? "Tonight's near-optimal lineups are being worked out" : `He is ${shareWords(r.k, n)}, built on floors`,
     `#${r.rank} overall`,
-    r.fresh ? partsWords(r.fresh) : null,
+    isNum(floorPer1k(r.p)) ? `${floorPer1k(r.p).toFixed(2)} floor points per $1K, which breaks a tie` : null,
   ]
     .filter(Boolean)
     .join(". ");
@@ -88,18 +88,14 @@ export function buttonsHtml(r, x) {
 
 /**
  * Why a man is a lock, in plain words: { head, text }. The head is what opened his role when something did ("Lillard and Holiday out"), else his standing; the text adds what that means for him and
- * how far ahead of the next man he is. r: his row (lockLead under the new score's rule); notes: screenNotes; n: tonight's lineups. Pure.
+ * how many of the best lineups he is in. r: his row; notes: screenNotes; n: tonight's lineups. Pure.
  */
 export function lockWhy(r, notes, n) {
   const role = notes.find((x) => x.kind === "key_out" || x.kind === "outs" || x.kind === "sat"),
     [lead, after] = role ? noteText([role]).split(/:\s*/) : [],
-    pos = r.lockLead?.pos,
-    head = lead ? lead.replace(/ OUT$/, " out") : r.rank === 1 ? "Best play on the board" : pos ? `Best ${ONE_OF[pos]} tonight` : "In nearly every best lineup";
-  const more = after ? `${after[0].toUpperCase()}${after.slice(1)}. ` : "",
-    gap = r.lockLead
-      ? `No other ${ONE_OF[pos]} is within ${Math.floor(r.lockLead.gap)} points of his score.`
-      : `A starter in ${r.k} of ${n ?? r.k} of tonight's best lineups.`;
-  return { head, text: more + gap };
+    head = lead ? lead.replace(/ OUT$/, " out") : r.rank === 1 ? "Best play on the board" : "In nearly every best lineup";
+  const more = after ? `${after[0].toUpperCase()}${after.slice(1)}. ` : "";
+  return { head, text: `${more}In ${r.k.toLocaleString("en-US")} of ${(n ?? r.k).toLocaleString("en-US")} of tonight's best lineups.` };
 }
 
 const tint = (p, x) => ` style="--c:${x.colourOf(p.team).t1}"`;
@@ -112,7 +108,7 @@ export function stageCardHtml(e, notes, x) {
     why = lockWhy(r, notes, x.n),
     words = String(p.name).split(" ");
   return (
-    `<article class="ck-lock${marks(p, x)}" data-ckman="${esc(p.dk_id)}"${tint(p, x)}><div class="ck-in"><span class="ck-wm">${logo(p.team)}</span>${cutHtml(p, x.head(p))}<b class="ck-tag" title="${esc(lockWords(x.mode ?? CASH_SCORE))}">${ICON.lock}LOCK ${e.lockNo}</b><span class="ck-must">Must play</span>` +
+    `<article class="ck-lock${marks(p, x)}" data-ckman="${esc(p.dk_id)}"${tint(p, x)}><div class="ck-in"><span class="ck-wm">${logo(p.team)}</span>${cutHtml(p, x.head(p))}<b class="ck-tag" title="${esc(LOCK_WORDS)}">${ICON.lock}LOCK ${e.lockNo}</b><span class="ck-must">Must play</span>` +
     `<div class="ck-lb"><div class="ck-lr"><b>${sal(p)}</b>${shareHtml(r, x)}</div><div class="ck-ps">${esc((p.positions ?? []).join("/"))} <span>${esc(p.team)}</span>${roleChip(p, x)}${badges(r, x)}</div><div class="ck-first">${words.length > 1 ? esc(words[0]) : ""}</div><h2>${nameHtml(p, { last: true })}</h2>` +
     `<div class="ck-why"><b>${esc(why.head)}</b>${esc(why.text)}</div>${buttonsHtml(r, x)}<div class="ck-big">${figsHtml(p)}</div></div></div></article>`
   );
@@ -138,7 +134,7 @@ export function rowHtml(e, notes, x) {
     p = r.p;
   return (
     `<article class="ck-row${marks(p, x)}" data-ckman="${esc(p.dk_id)}"${tint(p, x)}><div class="ck-side">${cutHtml(p, x.head(p))}<span>${sal(p)}</span>${roleChip(p, x)}</div><div class="ck-mid"><div class="ck-nm">${nameHtml(p)}<i class="ck-tags">${badges(r, x)}</i><strong title="${esc(shareTitle(r, x.n ?? null))}">${r.score === null ? "…" : sharePct(r.score)}</strong></div>` +
-    `<div class="ck-ln"><span><b>${f1(p.projection)}</b> proj</span><span><b>${f2(valOf(p))}</b> val</span><span><b>${wholeText(p.minutes) ?? "—"}</b> min</span><span class="ck-own" title="${esc(ownTitle(p))}"><b>${pct0(p.proj_own)}</b></span></div><div class="ck-bar"><i style="width:${r.score === null ? 0 : Math.round(r.score * 1000) / 10}%"></i></div>` +
+    `<div class="ck-ln"><span><b>${f1(p.projection)}</b> proj</span><span title="${esc(p.floor_why ?? "")}"><b>${f1(p.floor)}</b> floor</span><span><b>${wholeText(p.minutes) ?? "—"}</b> min</span><span class="ck-own" title="${esc(ownTitle(p))}"><b>${pct0(p.proj_own)}</b></span></div><div class="ck-bar"><i style="width:${r.score === null ? 0 : Math.round(r.score * 1000) / 10}%"></i></div>` +
     `${oddsHtml(r.question?.odds)}${notes.length ? `<div class="ck-note" title="${esc(noteText(notes))}">${noteHtml(notes[0])}</div>` : ""}${buttonsHtml(r, x)}</div></article>`
   );
 }

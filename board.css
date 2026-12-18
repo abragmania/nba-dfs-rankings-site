@@ -121,12 +121,12 @@ td.pl{text-align:left;padding-left:0.375rem;padding-right:0.75rem}
 td.num,th.num{padding-left:0.3125rem;padding-right:0.3125rem} /* 0.3125rem (12-05): with every Season figure filled the table was 29px past its box at 1920 and cut Max % */
 /* Position column (player-table.js pos): quiet left-aligned text, a gap before Salary. */
 td.posc,th.posc{text-align:left;padding-left:0.5rem;padding-right:0.5rem}
-td.posc{color:color-mix(in srgb,var(--tx) 86%,var(--p));font-size:0.75rem;font-weight:600}
+td.posc{color:color-mix(in srgb,var(--tx) 94%,var(--p));font-size:0.75rem;font-weight:600}
 /* Salary closes the left half; the Projections / Tonight group opens after a wider gap so the divider never crowds it. */
 td.sal,th.sal{padding-right:0.875rem}
 td.num.gd,th.num.gd{padding-left:0.625rem} /* 0.625rem (12-05): the table's room at 1920 with every figure filled */ /* 0.875rem (was 1rem) with the AB-Own% column (Adam 9:58 AM 12-02): the table's room at 2560 */
 td.alt{color:var(--mu);font-weight:400}td.alt.dim{color:var(--dim)} /* Ours beside Min (player-table.js min_other): the other source, so a shade quieter than Min; blank and dimmer with no figure */
-td.sal{color:var(--mu)}
+td.sal{color:color-mix(in srgb,var(--tx) 94%,var(--p));font-weight:600} /* near-white like the position, not grey (Adam 12:27 to 12:44 PM 12-18) */
 /* Two groups of figures (player-table.js famOf). Projections (Proj, Val, Own, Min, Ours, DK/m TON): tonight's numbers, one tinted band down header and rows,
    one size, text colour, weight 500, right-aligned; Proj alone is bold as the headline. Stats (DK/m SZN, Usg, Usual): what happened, untinted, muted, weight 400, one right edge with room for the LY/1g/2g marker.
    Colour is kept only for meaning: the TON arrow (green up, red down), a typed number's amber box, the amber LY marker. A thin divider opens each group. */
@@ -137,11 +137,11 @@ td.fig{color:var(--mu);font-weight:400}
 td.fig,th.fig{padding-right:0.875rem}
 td.fig .tg{position:absolute;margin-left:0.125rem;font:700 0.5625rem "JetBrains Mono",monospace;color:var(--mu);transform:translateY(-0.25rem)}
 td.fig .tg.ly{color:var(--am)}
-td.gp.proj{font-weight:700}
-/* Calculated and reference cells (Adam 4:34 PM 11-17): Value is computed and TG Min is TwoGun's own, so neither carries the "you can type here" box; both sit plain and a shade quieter. */
-td.gp.val{font-weight:400;color:color-mix(in srgb,var(--tx) 72%,var(--mu))}
+td.gp.proj{font-weight:800}
+/* Calculated and reference cells (Adam 4:34 PM 11-17): Value is computed and TG Min is TwoGun's own, so neither carries the "you can type here" box; both sit plain and a shade quieter, near-white (Adam 12:27 to 12:44 PM 12-18: no tint, the green scale alone marks the best). */
+td.gp.val{font-weight:500;color:color-mix(in srgb,var(--tx) 88%,var(--p))}
 /* DK/m TON: the arrow is against the season figure (DK/m SZN), read from the value, not the neighbouring cell. */
-.ton-arr{font-style:normal;font-size:0.5625rem;margin-right:0.25rem;vertical-align:0.0625rem}
+.ton-arr{display:inline-block;width:0.7rem;margin-left:0.2rem;font-style:normal;font-size:0.5625rem;text-align:left;vertical-align:0.0625rem} /* the arrow follows the figure in a slot of fixed width, so the figures line up whether or not one shows */
 .ton-arr.up{color:var(--gr)}.ton-arr.dn{color:var(--rd)}
 /* A laptop's window: tighter figure cells, so table and panel still fit beside each other (the LY marker's room stays on the season figures). */
 @media (max-width:2640px){
@@ -252,15 +252,16 @@ td.own,th.own{width:2.75rem;min-width:2.75rem;text-align:right;white-space:nowra
 td.num.gd.own,th.num.gd.own{padding-left:0.5rem} /* the trio's divider is the thin line alone, no wider gap: the table's room at 1920 */
 td.gp.own.alt{color:var(--tx);font-weight:500}
 /* The widths are measured once and held (board.js fixTableWidth), so each figure column has a floor that fits its widest figure in its box: a list measured before its figures were in stayed too narrow, and Comb% ran into AB% (Adam 6:02 PM 12-16). */
-#thead th.gd.own,#tbody td.gd.own{min-width:4.25rem}
+#thead th.gd.own,#tbody td.gd.own{min-width:4rem}
 #thead th.own.alt,#tbody td.own.alt{min-width:3.25rem}
 #thead th.pace,#tbody td.pace{min-width:3.125rem}
 #thead th.mswing,#tbody td.mswing{min-width:3rem}
 #thead th.opp,#tbody td.opp{min-width:4.375rem}
-#thead th.ton,#tbody td.ton{min-width:4.75rem} /* a rate he typed carries its undo mark and its arrow beside the figure */
-#thead th.proj,#tbody td.proj{min-width:4rem}
-#tbody td.num:has(>.mstep){min-width:6.875rem} /* Min with its undo mark, its warning mark and both steps */
-#thead th.val,#tbody td.val{min-width:3.25rem}
+#thead th.ton,#tbody td.ton{min-width:4.75rem} /* the figure, its arrow slot, and a rate he typed carries its undo mark beside the figure */
+#thead th.proj,#tbody td.proj{min-width:3.25rem}
+#thead th.floor,#tbody td.floor,#thead th.fval,#tbody td.fval{min-width:3rem}
+#tbody td.num:has(>.mstep){min-width:5.75rem} /* Min: the one control, with room each side for its undo mark and its warning mark */
+#thead th.val,#tbody td.val{min-width:3rem}
 .miss{color:var(--dim);text-decoration:underline dotted;text-underline-offset:0.1875rem}
 tr.locked:not(.team) td{background:#39e58c0c}tr.locked:not(.team) td.ctl{box-shadow:inset 0.1875rem 0 var(--gr)}tr.locked .name{color:var(--gr)}
 tr.team.locked{background:linear-gradient(#39e58c0a,#39e58c0a),linear-gradient(90deg,color-mix(in srgb,var(--t1) 3%,transparent) 0,transparent 7.5rem)}

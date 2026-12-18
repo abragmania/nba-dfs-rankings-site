@@ -9,7 +9,7 @@ import { poolCounts } from "./pool-view.js";
 import { lateSwapOrder } from "./panel.js";
 import { builtFigures } from "./lineups-list.js";
 import { modeLabel } from "./lineups-tab-view.js";
-import { latePinsOf } from "./recent-builds.js";
+import { builtOnOf, latePinsOf } from "./recent-builds.js";
 import { totals } from "./card-row.js";
 
 const $ = (id) => document.getElementById(id);
@@ -100,6 +100,8 @@ export function drawBuild({ S, panel, livePicks, colourOf, when }, drawn, open) 
       total: e.total,
       mode: e.b?.mode === "Late" ? `Late (${e.mode})` : modeLabel(e),
       men: seated,
+      cash: e.mode === "Cash",
+      builtOn: builtOnOf(e.b),
       notKept: notKeptOf(e),
       builtAt: e.builtAt, // the card's "built 6:52 PM" (Adam 8:02 PM 12-02)
       locked: e.b?.mode !== "Late" && e.mode === panel.mode?.() ? locked : noLocks,

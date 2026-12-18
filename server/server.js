@@ -52,7 +52,7 @@ import { depthHandler } from "./slate/depth-store.js";
 import { minutesHandler, consoleBenchPlus } from "../site/shim/app-only.js";
 import { withOurProjection, primeTotals, startSnapshotRefresh, makeEngineCache } from "../site/shim/app-only.js";
 import { markHisEdits, keepTipRecords } from "../site/shim/app-only.js";
-import { withMinutesSwing } from "../site/shim/app-only.js"; // app only, as the engine above
+import { withMinutesLows, withMinutesSwing } from "../site/shim/app-only.js"; // app only, as the engine above
 import { readNewsLineups } from "./slate/news-lineups.js";
 import { withUsualMinutes } from "../site/shim/app-only.js";
 import { withOurMinutes } from "./slate/our-minutes.js";
@@ -552,11 +552,13 @@ async function route(req, res, opts) {
  *  changeLog: true logs each projection change a write makes (slate/change-log.js); off unless given, so the site and the tests that do not ask write no log.
  *  ownershipRefit: (fit) -> the refit's state, starting a fit of our ownership model when new contest results landed (ownership/refit.js); off unless given, so the tests and the site never start one.
  *  minutesSwing: (slate, slateData) -> slateData with each man's Cons figure (minutes/minutes-swing-read.js withMinutesSwing); off unless given: the site's is baked with the season figures.
+ *  minutesLows: (slate, slateData) -> slateData with each man's own worst nights in minutes, what his floor is made from (minutes/minutes-swing-read.js withMinutesLows); off unless given: every floor
+ *  then rests on men of his role and minutes. The site's reads the ones baked with the slate.
  *  onHisAct: () -> told of each saved change of his own (lib/his-act.js; pullnow/route.js hisActed); off unless given.
  *  openSaves: the count of his saves under way that a planned restart asks for (lib/open-saves.js); off unless given.
  *  optimizer: the warm optimizer worker builds run on (lineup/build-run.js createWarmWorker); off unless given, so each build of the tests and the site starts its own. */
-export function makeServer({ optimizeTimeoutMs = OPTIMIZE_CEILING_MS, optimizeUrl = OPTIMIZE_URL, seasonFigures = null, nowMs = null, answerStartMs = ANSWER_START_MS, answerKeepaliveMs = ANSWER_KEEPALIVE_MS, setTimer = setTimeout, usageTable = null, pullNowDeps = null, pullNowState = { running: null }, ourProjection = null, primeTotals: prime = null, syncBusy = null, changeLog = false, ownershipRefit = null, sendAfterSave = false, optimizer = null, onHisAct = null, openSaves = null, minutesSwing = null } = {}) { // sendAfterSave: R19 12-02, the server sends a team right after his save (console-route.js sendSaved); the app turns it on
-  const opts = { optimizeTimeoutMs, optimizeUrl, answerStartMs, answerKeepaliveMs, setTimer, build: null, seasonFigures, usageTable, ourProjection, primeTotals: prime, syncBusy, changeLog, ownershipRefit, sendAfterSave, optimizer, onHisAct, openSaves, minutesSwing, now: () => nowMs ?? Date.now(), injected: nowMs != null, pullNow: pullNowState, pullNowDeps };
+export function makeServer({ optimizeTimeoutMs = OPTIMIZE_CEILING_MS, optimizeUrl = OPTIMIZE_URL, seasonFigures = null, nowMs = null, answerStartMs = ANSWER_START_MS, answerKeepaliveMs = ANSWER_KEEPALIVE_MS, setTimer = setTimeout, usageTable = null, pullNowDeps = null, pullNowState = { running: null }, ourProjection = null, primeTotals: prime = null, syncBusy = null, changeLog = false, ownershipRefit = null, sendAfterSave = false, optimizer = null, onHisAct = null, openSaves = null, minutesSwing = null, minutesLows = null } = {}) { // sendAfterSave: R19 12-02, the server sends a team right after his save (console-route.js sendSaved); the app turns it on
+  const opts = { optimizeTimeoutMs, optimizeUrl, answerStartMs, answerKeepaliveMs, setTimer, build: null, seasonFigures, usageTable, ourProjection, primeTotals: prime, syncBusy, changeLog, ownershipRefit, sendAfterSave, optimizer, onHisAct, openSaves, minutesSwing, minutesLows, now: () => nowMs ?? Date.now(), injected: nowMs != null, pullNow: pullNowState, pullNowDeps };
   return http.createServer((req, res) => {
     const handle = () => route(req, res, opts);
     (openSaves ? openSaves.watch(req, res, handle) : handle()).catch((e) => {
@@ -582,7 +584,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (now.ms != null) info(`Late swap test clock: now is ${new Date(now.ms).toISOString()} (NBADFS_NOW)`);
   const pullNowState = { running: null }, optimizer = createWarmWorker();
   // ourProjection: the engine with one kept answer per slate (minutes/engine-cache.js), so a build beside a board and a Console read runs it once
-  const server = makeServer({ seasonFigures: withSeasonFigures, minutesSwing: withMinutesSwing, usageTable: seasonUsageTable, nowMs: now.ms, pullNowState, ourProjection: makeEngineCache(withOurProjection), optimizer, primeTotals, changeLog: true, ownershipRefit: refitOwnership, sendAfterSave: true, openSaves: createOpenSaves(), onHisAct: () => routeModule("pullnow").then((m) => m.hisActed(pullNowState)), syncBusy: async () => (await routeModule("pullnow")).syncBusy(dataDir()) });
+  const server = makeServer({ seasonFigures: withSeasonFigures, minutesSwing: withMinutesSwing, minutesLows: withMinutesLows, usageTable: seasonUsageTable, nowMs: now.ms, pullNowState, ourProjection: makeEngineCache(withOurProjection), optimizer, primeTotals, changeLog: true, ownershipRefit: refitOwnership, sendAfterSave: true, openSaves: createOpenSaves(), onHisAct: () => routeModule("pullnow").then((m) => m.hisActed(pullNowState)), syncBusy: async () => (await routeModule("pullnow")).syncBusy(dataDir()) });
   // Everything below starts only once this process holds the port: on a planned restart the old app is still running, writing and pulling until then (warm-start.js).
   const started = () => {
     info(`NBA board on http://127.0.0.1:${port}`);

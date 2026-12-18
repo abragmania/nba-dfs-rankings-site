@@ -485,6 +485,7 @@ export const cv = createConstellation({
   settled: (id) => boardMarks.settled(id),
   colourOf,
   when,
+  buildOn: () => panel.cashBuildOn(),
   reloadSaved: () => panel.reloadSaved(),
   onToggle: (open) => {
     if (open) {

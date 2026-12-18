@@ -109,6 +109,7 @@ body.phone #opt .seg{grid-row:1;grid-column:1;border:1px solid var(--ln)}
 body.phone #opt .seg button{min-height:2.75rem;min-width:2.75rem;padding:0 0.5rem;font-size:0.8125rem}
 body.phone #opt .cntrow label{grid-row:1;grid-column:2;display:flex;align-items:stretch;gap:0;font-size:0;color:inherit;border:1px solid var(--ln)}
 body.phone #opt .cntrow input{width:2.75rem;height:auto;min-height:2.75rem;border:0;font-size:1rem;font-weight:700;text-align:center;padding:0;background:var(--p2)}
+body.phone #opt .bon{grid-column:1 / -1;justify-content:space-between;font-size:0.8125rem}body.phone #opt .bon .seg button{padding:0 0.75rem;font-size:0.875rem} /* Cash's Build on switch, a row of its own under Cash / GPP and Build */
 body.phone #opt .ph-step{width:2.75rem;min-height:2.75rem;border:0;background:none;color:var(--tx);font-size:1.25rem;font-weight:700;padding:0}
 body.phone #opt .go{grid-row:1;grid-column:3;min-height:2.75rem;width:auto;padding:0 0.375rem;font-size:0.8125rem;white-space:nowrap;overflow:hidden}
 body.phone #opt .go svg{display:none}
@@ -141,6 +142,7 @@ body.phone #opt .actnote .sk{min-height:2.75rem}
 .ph-luh .ph-lun{color:var(--am)}.ph-luh .ph-luo{color:var(--mu);font-weight:500}
 .ph-luh:has(.ph-made){flex-wrap:wrap;row-gap:0.125rem}
 .ph-luh .ph-made{order:9;flex-basis:100%;color:var(--mu);font-weight:500;font-size:0.6875rem} /* "built 6:52 PM" on its own line under the figures (Adam 8:02 PM 12-02) */
+.ph-luh.wfl .ph-made{flex-basis:auto} /* a Cash header holds its floor too, so its Comb% is on a phone's second line and the time sits beside it */
 .ph-bad{padding:0.375rem 0.625rem;color:var(--rd);font-size:0.75rem;border-bottom:1px solid var(--ln);white-space:normal}
 body.phone #opt .actnote.bstate{display:none} /* the Built lineups list on the same screen says it over the build itself */
 .ph-bstate{margin:0.25rem 0 0.375rem;color:var(--am);font-size:0.75rem;white-space:normal}.ph-bstate.err,.ph-made .ph-oldtag{color:var(--rd)} /* a build's one line: old, or what changed since (build-stamps.js) */

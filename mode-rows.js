@@ -1,7 +1,8 @@
 // A board row's figures per mode (Adam 1:24 PM ET 11-20: thumbs and stars are kept per mode; server/slate/mode-marks.js). The server answers each
 // row with its shared figures on top (GPP's thumbs and stars applied, the mode a reader that names none works on) and `modes`: for Cash and GPP the
 // fields a thumb or a star moves, as that mode's merge gives them. The page shows a row in the mode on show (inMode); an Entries re-fill scores a
-// spot in its own mode the same way. Pure, no imports: the page and the server load it.
+// spot in its own mode the same way. Pure: the page and the server load it.
+import { withFloor } from "./floor.js";
 
 export const ROW_MODES = Object.freeze(["Cash", "GPP"]);
 /** The row fields a thumb or a star changes (server/slate/overrides.js mergeOverrides): what each mode's part holds. */
@@ -37,7 +38,7 @@ export function inMode(row, mode) {
   }
   if (part.marks_unknown) next.marks_unknown = true;
   else delete next.marks_unknown;
-  return next;
+  return withFloor(next); // his floor follows the mode's own projection (a thumb is one mode's)
 }
 
 /** The board's id -> row map with every row in `mode` (a card of the other mode is drawn and swapped on its own mode's figures). Pure: a new Map. */

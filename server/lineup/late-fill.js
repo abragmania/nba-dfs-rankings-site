@@ -36,8 +36,8 @@ export function afterNoList({ players, exposure, before, after }) {
   return { exposure: Object.keys(rest).length ? rest : null, dropped: ids.map((id) => players.find((p) => p.dk_id === id)?.name ?? `DraftKings id ${id}`) };
 }
 
-/** The settings a Settings-off fill runs with: the lineup count and the pins, nothing else of his. */
-export const plainSettings = (settings, pinned) => ({ ...(settings?.count != null ? { count: settings.count } : {}), pinned: pinned ?? {} });
+/** The settings a Settings-off fill runs with: the lineup count, the number it builds on (the switch on that same row) and the pins, nothing else of his. */
+export const plainSettings = (settings, pinned) => ({ ...(settings?.count != null ? { count: settings.count } : {}), ...(settings?.buildOn != null ? { buildOn: settings.buildOn } : {}), pinned: pinned ?? {} });
 
 /**
  * The late fill's locks, excludes and Min % / Max % from his own (or none with plain). started: the men of startedGames and of every

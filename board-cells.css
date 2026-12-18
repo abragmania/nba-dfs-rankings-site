@@ -168,7 +168,6 @@ body.fs-list .colsw{margin-left:0}
 body.fs-list #thead tr th:last-child,body.fs-list #tbody tr.team td:last-child{width:auto} /* the spare width spreads over the columns instead of stranding the last one (tr.team: as strong as the rule below that gives the last one everything; Adam 6:31 PM 12-15) */
 body.fs-list :is(#thead tr:last-child,#tbody tr.team) :is(.ctl,.bmp,.pl){width:1%} /* the buttons and the name stay together; the figures share the room evenly */
 body.fs-list :is(#thead tr:last-child,#tbody tr.team) .own{width:auto}
-body.fs-list #thead th[data-sort="minutes"]{text-align:right;padding-right:1.9375rem} /* over the minutes themselves, left of the + button, however wide the column is */
 @media (max-width:1300px){
   .work,.pool{min-width:0;max-width:100%}
   .tbl{position:sticky;top:var(--fbarh,0rem);overflow:auto;max-height:calc(100dvh - var(--fbarh,0rem) - 0.75rem)}
@@ -234,11 +233,6 @@ td:has(> .cedit){position:relative}
 .cu:not(:empty){margin-right:0.1875rem;margin-left:-0.3125rem} /* into the cell's own left padding (every figure cell keeps at least 0.375rem), never past its edge */
 .cu>.cundo{position:static}
 .cundo{width:1rem;height:1rem;padding:0;border:1px solid color-mix(in srgb,var(--am) 70%,transparent);background:color-mix(in srgb,var(--am) 12%,transparent);color:var(--am);font:700 0.75rem/1 "Segoe UI",system-ui,sans-serif;display:inline-grid;place-items:center;border-radius:0.1875rem;vertical-align:middle}
-/* L10 (lead, 10:5x AM 12-04): 0.25rem more left padding on Value (a visible gap after Proj); DK/min's went back to the column's own 0.375rem once its chip sat inside its cell (12-05),
-   Min's 0.625rem right padding keeping the gap after its plus button */
-#tbody td.num.val{padding-left:0.625rem}
-/* the table's column widths are fixed (fixTableWidth) and its figures sit right-aligned, so a left padding alone moves nothing: these two push the figure and the chip 0.25rem away from the neighbour that crowded them */
-#tbody td.num.proj,#tbody td.num:has(>.mstep){padding-right:0.625rem}
 .cundo:hover{background:var(--am);color:#000}
 /* The S chip: green when a lineup source confirmed him or he is Adam's own pick, orange when only expected. */
 .schip{display:inline-flex;align-items:center;padding:0 0.3rem;height:0.8rem;font-size:0.5rem;font-weight:800;letter-spacing:0.04em;border-radius:0.4rem;margin-left:0.3rem;vertical-align:middle;flex-shrink:0;cursor:default;white-space:pre}
@@ -246,11 +240,11 @@ td:has(> .cedit){position:relative}
 .schip.expected{color:#f08a24;box-shadow:inset 0 0 0 0.0625rem #f08a24}
 body.light .schip.confirmed{color:#1a9e50;box-shadow:inset 0 0 0 0.0625rem #1a9e50}
 body.light .schip.expected{color:#c25e00;box-shadow:inset 0 0 0 0.0625rem #c25e00}
-/* BENCH reads apart from START at a glance (Adam 7:14 PM 12-17): a filled blue pill with light letters; its ring still says confirmed (green) or only expected (orange), as START's does. */
-.schip.bench{color:#dbe7ff;background:#2f5fb8}
+/* BENCH reads apart from START at a glance (Adam 7:14 PM 12-17): a filled pill, now dark navy with bright blue letters and a little larger than START (Adam 12:27 to 12:44 PM 12-18); its ring still says confirmed (green) or only expected (orange), as START's does. The same pill on every theme. */
+.schip.bench{color:#9fd0ff;background:#0c2140;height:0.9rem;font-size:0.5625rem;letter-spacing:0.05em}
 .schip.bench.confirmed{box-shadow:inset 0 0 0 0.09rem #3ccf7a}
 .schip.bench.expected{box-shadow:inset 0 0 0 0.09rem #f08a24}
-body.light .schip.bench{color:#fff;background:#3a6fd0}
+body.light .schip.bench{color:#9fd0ff;background:#0c2140}
 body.light .schip.bench.confirmed{box-shadow:inset 0 0 0 0.09rem #1a9e50}
 body.light .schip.bench.expected{box-shadow:inset 0 0 0 0.09rem #c25e00}
 body.light .cedit.ctyped{background:#9a5b0018}
@@ -304,7 +298,39 @@ body.light .rdot.confirmed{background:#1a9e50;border-color:#1a9e50}
 body.light .rdot.expected{background:#c25e00;border-color:#c25e00}
 body.light .rdot.bench{background:transparent}
 /* Value scale (Adam 5:27 PM 12-10): --vt (0..1, player-table.js valueScale) blends the figure from its normal colour to green and tints its background; bold from half way up (.vhi). Desktop cell, phone and iPad row. */
-td.val[style*="--vt"],body .ph-l3 b.val[style*="--vt"]{--vg:#3ccf7a}
-body.light td.val[style*="--vt"],body.light .ph-l3 b.val[style*="--vt"]{--vg:#1a9e50}
-td.val[style*="--vt"] .v,body .ph-l3 b.val[style*="--vt"]{color:color-mix(in srgb,var(--vg) calc(var(--vt) * 100%),var(--tx));background:color-mix(in srgb,var(--vg) calc(var(--vt) * 18%),transparent);border-radius:0.1875rem;padding:0 0.25rem}
-td.val.vhi .v,body .ph-l3 b.val.vhi{font-weight:700}
+td.val[style*="--vt"],td.fval[style*="--vt"],body .ph-l3 b.val[style*="--vt"]{--vg:#3ccf7a}
+body.light td.val[style*="--vt"],body.light td.fval[style*="--vt"],body.light .ph-l3 b.val[style*="--vt"]{--vg:#1a9e50}
+/* --vb is the figure's own colour before the green (Val near-white, Floor val a soft blue-grey, set with the Floor look below); the phone's figure has none and keeps the text colour. */
+td.val[style*="--vt"] .v,td.fval[style*="--vt"] .v,body .ph-l3 b.val[style*="--vt"]{color:color-mix(in srgb,var(--vg) calc(var(--vt) * 100%),var(--vb,var(--tx)));background:color-mix(in srgb,var(--vg) calc(var(--vt) * 18%),transparent);border-radius:0.1875rem;padding:0 0.25rem}
+td.val.vhi .v,td.fval.vhi .v,body .ph-l3 b.val.vhi{font-weight:700}
+
+/* The Projections / Tonight block as Adam's mock-up drew it (12:27 to 12:44 PM 12-18): every figure and its header centred, thin walls between the runs (player-table.js RUN),
+   Proj the boldest figure, plain near-white with Val; Floor and its Val a soft blue; the green scale alone marks the best Val. Widths are the columns' own min-widths (board.css), measured once and held. */
+#thead th.gp,#tbody td.gp{text-align:center}
+#thead th.num.gp,#tbody td.num.gp{padding-left:0.3125rem;padding-right:0.3125rem}
+#thead th.num.gp.ton{padding-right:1.2125rem} /* the arrow's slot is on the figure's right: the head centres over the figure alone */
+#tbody td.proj{font-size:0.9375rem;font-weight:800;color:var(--tx)}
+#tbody td.proj .bump-fig{min-width:4ch;padding:0 0.125rem}
+#tbody td.val{--vb:color-mix(in srgb,var(--tx) 88%,var(--p));font-size:0.8125rem}
+#tbody td.floor{font-size:0.875rem;font-weight:600;color:#8fc4de}
+#tbody td.fval{--vb:#7f9aa8;font-size:0.8125rem;font-weight:500;color:#7f9aa8}
+body.light #tbody td.floor{color:#1d6f96}
+body.light #tbody td.fval{--vb:#587889;color:#587889}
+#tbody td.val .v,#tbody td.floor .v,#tbody td.fval .v{display:inline-block;min-width:4ch;padding:0 0.1875rem;text-align:right} /* one box width, so the decimals line up under a centred head */
+#thead th.proj:not(.s),#thead th.val:not(.s){color:var(--tx)}
+#thead th.floor:not(.s),#thead th.fval:not(.s){color:#8fc4de}
+body.light #thead th.floor:not(.s),body.light #thead th.fval:not(.s){color:#1d6f96}
+/* The ownership three: centred in the run, the typed-box's right pull-out dropped (it was there to keep right-aligned digits on the column's edge) */
+#tbody td.own .v{min-width:5ch;text-align:right}
+#tbody td.own .v.ov-own:not(.ov-typed),#tbody td.own .v.ov-typed{min-width:5ch;margin-right:0}
+/* DK/min tonight: no box around the figure (a click still opens it to type; his typed number keeps its amber mark), centred, with the arrow tight on its right. The undo chip hangs left of the figure out of the flow, so a typed figure sits where the others do. */
+#tbody td.ton .cedit:not(.ctyped):not(.min-typed){min-width:0;margin:0;padding:0 0.1875rem;box-shadow:none;background:none;font-weight:600;font-size:0.875rem;text-align:center}
+#tbody td.ton .cedit:not(.ctyped):not(.min-typed):hover{text-decoration:underline dotted;text-underline-offset:0.1875rem}
+#tbody td.ton .cedit.ctyped{min-width:0;margin:0;padding:0 0.1875rem;text-align:center}
+#tbody td.ton .cu,#tbody td.num:has(>.mstep) .cu{position:relative;display:inline-block;width:0;height:1rem;margin:0;vertical-align:middle}
+#tbody td.ton .cu>.cundo,#tbody td.num:has(>.mstep) .cu>.cundo{position:absolute;right:0.0625rem;top:0}
+/* Room for that chip: Min and DK/min carry more padding on the left than the right, so the chip stays inside its own column, clear of the wall, with the figure at the same place in every row. The heads carry the same, so they stay centred over the figures. */
+#tbody td.num.gp:has(>.mstep),#thead th.num.gp[data-sort="minutes"]{padding-left:0.9375rem}
+#tbody td.num.gp.ton,#thead th.num.gp.ton{padding-left:1.0625rem}
+/* Min's warning mark hangs right of the stepper (width 0), so the stepper stays centred with or without it */
+#tbody td.num:has(>.mstep) .gapw{display:inline-block;width:0;margin:0;overflow:visible;text-indent:0.25rem;vertical-align:middle}

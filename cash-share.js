@@ -1,6 +1,6 @@
 // The page's ask for the cash ranks' near-optimal lineups and the live best lineup (Adam's question Q90, 10:45 AM 12-08; the live lineup 1:47 PM 12-16; the server's side is
 // server/lineup/cash-share-route.js, the search server/lineup/near-optimal.js).
-// The ranks are drawn at every draw, but the search is asked for only when what it reads changes (Adam: recompute only when the board changes): the slate, each man's id, salary, projection,
+// The ranks are drawn at every draw, but the search is asked for only when what it reads changes (Adam: recompute only when the board changes): the slate, each man's id, salary, projection, floor,
 // slots, team, game and In or Out marks, the men left out (Doubtful), the what-if layer and the screen's own locks and excludes. Until the first answer the cards say the lineups are being worked
 // out; after a change the last answer stands until the new one comes. An answer to an ask that a newer one has replaced is dropped, whichever lands last, so old numbers are never drawn over a
 // newer state. An ask the server stopped for another board (409 SUPERSEDED) is asked again shortly while this board is still the one shown (code review of 4bc4d075, item 1), at most
@@ -15,6 +15,7 @@ export function askKey(slate, players, leave, changes, picks = null) {
     p.dk_id,
     p.salary,
     p.projection,
+    p.floor,
     p.roster_positions,
     p.team,
     p.game,

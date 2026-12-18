@@ -3,8 +3,18 @@
 .msb{width:1.125rem;height:1.125rem;padding:0;display:inline-grid;place-items:center;border:1px solid color-mix(in srgb,var(--mu) 38%,transparent);border-radius:0.1875rem;background:transparent;color:var(--mu);font:700 0.8125rem/1 "Segoe UI",system-ui,sans-serif;cursor:pointer}
 .msb:hover:not(:disabled){border-color:var(--tx);color:var(--tx);background:color-mix(in srgb,var(--tx) 8%,transparent)}
 .msb:disabled{opacity:.35;cursor:default}
-/* the player list: the figure is a centred whole number between the buttons; it still opens to type on a click */
-#tbody .mstep>.cedit.cedit{min-width:2ch;padding:0 0.125rem;margin-right:0;text-align:center}
+/* the player list's Min is one control (Adam 12:27 to 12:44 PM 12-18): a single rounded outline holding minus, the whole number and plus; the two buttons are one width and their signs are drawn
+   as bars (font glyphs sit low), so they centre. The number still opens to type on a click. The card and the console keep the two small buttons: these rules stop at the list's body. */
+#tbody .mstep{align-items:stretch;gap:0;height:1.375rem;border:1px solid color-mix(in srgb,var(--mu) 55%,transparent);border-radius:0.3125rem;overflow:hidden;background:var(--p2)}
+#tbody .mstep .msb{position:relative;width:1.25rem;height:auto;border:0;border-radius:0;background:transparent;font-size:0}
+#tbody .mstep .msb::before,#tbody .mstep .msb:last-child::after{content:"";position:absolute;left:50%;top:50%;background:currentColor;border-radius:0.0625rem}
+#tbody .mstep .msb::before{width:0.5rem;height:0.09375rem;margin:-0.046875rem 0 0 -0.25rem}
+#tbody .mstep .msb:last-child::after{width:0.09375rem;height:0.5rem;margin:-0.25rem 0 0 -0.046875rem}
+#tbody .mstep .msb:hover:not(:disabled){background:color-mix(in srgb,var(--tx) 12%,transparent)}
+#tbody .mstep>.cedit.cedit{display:flex;align-items:center;justify-content:center;min-width:1.75rem;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;outline:0;background:color-mix(in srgb,var(--tx) 7%,transparent);color:var(--tx);font-weight:700;font-size:0.875rem;line-height:1;text-align:center}
+/* his typed number, and one the console set: the amber stays on the number and the outline, in the control's own frame */
+#tbody .mstep>.cedit.ctyped,#tbody .mstep>.cedit.min-typed{background:color-mix(in srgb,var(--am) 16%,transparent);color:var(--am);outline:0;box-shadow:none}
+#tbody .mstep:has(>.ctyped){border-color:color-mix(in srgb,var(--am) 75%,transparent)}
 /* a set-aside number only the app can bring back (player-table.js asideRo): its restore chip disabled */
 #tbody .cundo:disabled{opacity:.45;cursor:default}
 /* the console: the Min column holds the two buttons and a narrower box (4rem before, 8rem with an undo chip) */
@@ -17,4 +27,4 @@
 #card .crole .crb .mstep .msb{height:1.5rem;width:1.375rem}
 @media (max-width:899px){#card .crole .crb .mstep .msb{height:2.25rem}#console .mstep .msb{height:2.25rem}}
 /* his number shown before the server's answer (instant-pins.js): the Min figure and his row's Proj and Value dimmed and slanted until it settles */
-#tbody .mstep.pend>.cedit,#tbody tr:has(.mstep.pend)>td.proj,#tbody tr:has(.mstep.pend)>td.val,.swt td.swpj.pend{opacity:.6;font-style:italic}
+#tbody .mstep.pend>.cedit,#tbody tr:has(.mstep.pend)>td.proj,#tbody tr:has(.mstep.pend)>td.val,#tbody tr:has(.mstep.pend)>td.floor,#tbody tr:has(.mstep.pend)>td.fval,.swt td.swpj.pend{opacity:.6;font-style:italic}

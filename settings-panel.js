@@ -3,6 +3,7 @@
 // ownership rules (GPP only; own-rules.js). Everything here is pure or touches browser storage only; the clicks live in panel.js.
 import { esc } from "./board-util.js";
 import { SLOTS, DEFAULT_COUNT, MAX_COUNT } from "./slots.js";
+import { BUILD_ON } from "./floor.js";
 import { readLimits, sentLimits, probeJson, ABSENT } from "./row-limits.js";
 import { toRule, ruleWords, ruleChip, ownConflict, sameRule } from "./own-rules.js";
 
@@ -17,6 +18,7 @@ const DEFAULTS = {
   teamMax: String(N),
   varOn: "",
   varPct: "10",
+  buildOn: "floor", // Cash only: the number a Cash build is worked on (board/floor.js BUILD_ON); settings saved before the switch read as this
 };
 const FIELDS = Object.keys(DEFAULTS);
 export const RAW_FIELDS = Object.freeze([...FIELDS]); // what the app keeps of the typed fields too (slate/opt-settings.js)
@@ -49,7 +51,7 @@ export function liveOverrides(overrides, games) {
 
 /**
  * Reads the settings as typed (strings) into the optimizer's settings. Returns { settings, bad } where bad maps a field to
- * its message; a bad field is never sent. Commas are allowed in numbers ("48,000"). Max total own and Ownership are GPP only;
+ * its message; a bad field is never sent. Commas are allowed in numbers ("48,000"). Build on is Cash only; Max total own and Ownership are GPP only;
  * the ownership rules come as raw.lowRules, a list of own-rules.js rules already checked when added or loaded, sent as lowOwned.
  */
 export function readSettings(raw, mode, overrides = {}) {
@@ -92,6 +94,11 @@ export function readSettings(raw, mode, overrides = {}) {
   }
   if (Object.keys(ov).length) settings.teamOverrides = ov;
   if (Object.keys(gameOv).length) settings.gameOverrides = gameOv;
+  if (mode === "Cash") {
+    const on = raw?.buildOn ?? DEFAULTS.buildOn;
+    if (BUILD_ON.includes(on)) settings.buildOn = on;
+    else bad.buildOn = "Build on must be Projection or Floor: press one.";
+  }
   if (mode === "GPP") {
     const own = take("maxTotalOwn", "Max total own", 0, N * 100, { optional: true, decimal: true });
     if (own != null) settings.maxTotalOwn = own;
@@ -324,13 +331,25 @@ export function perModeOverrides(P, byMode = { Cash: {}, GPP: {} }, bad = []) {
   return P;
 }
 
-/** The Lineups count box on its own (it sits beside Build on the player list; settingsHtml leaves it out there). */
+/** The number Cash builds on now: P's own setting as a build would send it, null in a mode that has none (GPP) or when it cannot be used. Pure. */
+export const buildOnNow = (P) => readSettings(P.raw?.[P.mode], P.mode).settings.buildOn ?? null;
+
+/** The switch between the two numbers a Cash build can be worked on; "" in GPP, which is always built on projections. It sits beside the Lineups box and in Late Optimize's row. Pure. */
+export function buildOnHtml(P) {
+  if (P.mode !== "Cash") return "";
+  const now = buildOnNow(P),
+    one = (v, word, title) =>
+      `<button data-op="buildon" data-v="${v}" class="${v === now ? "on" : ""}" aria-pressed="${v === now}" title="${title}">${word}</button>`;
+  return `<div class="bon"><span>Build on</span><div class="seg">${one("projection", "Projection", "Find the lineups with the most projected points")}${one("floor", "Floor", "Find the lineups with the highest floor: each man's projection at the minutes he falls to on his worst 1 night in 4")}</div></div>`;
+}
+
+/** The Lineups count box on its own with the Build on switch beside it (they sit over Build on the player list; settingsHtml leaves the box out there). */
 export function countHtml(P, games = []) {
   const raw = P.raw[P.mode],
     { bad } = readSettings(raw, P.mode, liveOverrides(P.overrides, games));
   const msg = Object.values(bad)[0] ?? "";
   return (
-    `<div class="cntrow"><label>Lineups<input data-f="count" value="${esc(raw.count)}" inputmode="decimal" autocomplete="off"${bad.count ? ` class="bad" title="${esc(bad.count)}"` : ""}></label>` +
+    `<div class="cntrow"><label>Lineups<input data-f="count" value="${esc(raw.count)}" inputmode="decimal" autocomplete="off"${bad.count ? ` class="bad" title="${esc(bad.count)}"` : ""}></label>${buildOnHtml(P)}` +
     `<div class="cntmsg"${msg && !P.setOpen ? "" : " hidden"} title="${esc(msg)}">${esc(msg)}</div></div>`
   );
 }
@@ -439,11 +458,12 @@ export function refillState(tryStore, slate) {
       typed = readRaw(tryStore, mode, slate);
     const { settings: s, bad } = readSettings(typed.raw, mode, ov.overrides);
     settingsBad[mode] = [
-      ...Object.keys(bad).filter((f) => !["count", "minUnique", "varPct"].includes(f)), // a re-fill builds one lineup, so these three are never used
+      ...Object.keys(bad).filter((f) => !["count", "minUnique", "varPct", "buildOn"].includes(f)), // a re-fill builds one lineup, on projections, so these are never used
       ...(typed.unreadable ? ["typed settings"] : []),
       ...(ov.unreadable ? ["team and game limits"] : []),
       ...(typed.rulesDropped > 0 ? ["ownership rules"] : []),
     ];
+    delete s.buildOn; // the Entries screen always re-fills on projections
     settings[mode] = s;
   }
   // Each mode's own set (row-limits.js, per mode since 11-20): Cash spots obey Cash's and GPP spots GPP's, as in the main build (landmine 8, 12-15).

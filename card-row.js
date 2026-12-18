@@ -12,7 +12,16 @@ const valueOf = (p) => (typeof p.value === "number" ? p.value : valuePer1k(p.pro
 /** A lineup's totals from the slate's current figures; each is null when any man (or his figure) is missing (RULES R1). */
 export function totals(men) {
   const sum = (f) => (men.every((p) => p && typeof p[f] === "number") ? men.reduce((t, p) => t + p[f], 0) : null);
-  return { salary: sum("salary"), projection: sum("projection"), own: sum("proj_own") };
+  return { salary: sum("salary"), projection: sum("projection"), floor: sum("floor"), own: sum("proj_own") };
+}
+
+/** A Cash lineup's floor for its foot: the figure, or the dash with why. on: the number the lineup was built on (or would be now), which lights the floor when it is that one. `quiet`: the working
+ *  lineup's own small line under its projection. Pure. */
+export function floorHtml(floor, { on = null, why = "", dash, quiet = false }) {
+  const text = floor == null ? dash(why) : dec1(floor),
+    title = `What these men give at the minutes each falls to on his worst 1 night in 4${on ? `. Built on ${on}s` : ""}`,
+    cls = `fl${on === "floor" ? " on" : ""}`;
+  return quiet ? `<em class="of ${cls}" title="${title}">Floor ${text}</em>` : `<span class="${cls}" title="${title}">Floor <b>${text}</b></span>`;
 }
 
 /** A lineup's value: its projection per $1,000 of its salary (the table's Val form); null with no men, a man's figure missing, or no salary. Pure. */
@@ -236,8 +245,9 @@ export function cardRowHtml({
  * Own. With nobody in yet the two scores are dashes, never zero. Over the cap, Salary left is a red negative.
  * `unknown`: the lineup itself has not been read, so nothing here can be known: all four are dashes and the bar is empty.
  * `perOpen` and `valueTot` (a number or null) are the working lineup's extra figures: Per open slot and Value; absent for the cards.
+ * `cash`: a Cash lineup, whose floor stands beside its projection (floorHtml); a GPP one says nothing of floors. `builtOn`: the number it was built on, or null.
  */
-export function capLine(men, { dash, unknown = false, short = false, perOpen = null, valueTot }) {
+export function capLine(men, { dash, unknown = false, short = false, perOpen = null, valueTot, cash = false, builtOn = null }) {
   if (unknown) {
     const d = dash("the working lineup has not loaded");
     return `<div class="cap"><div class="capbar"><i style="width:0%"></i></div><div class="capt">${["Salary used", "Salary left", "Proj", "Comb%"].map((l) => `<span>${l} <b>${d}</b></span>`).join("")}${valueTot === undefined ? "" : `<span class="tval">Value <b>${d}</b></span>`}</div></div>`;
@@ -251,7 +261,9 @@ export function capLine(men, { dash, unknown = false, short = false, perOpen = n
     ? "a man in this lineup has no figure here or is no longer on this slate"
     : "no man in this lineup yet";
   const score = (v, f) => (v == null || !men.length ? dash(why) : f(v));
-  // `short` (the Lineups tab's cards): "Salary $50,000  Left $0  Proj 285.5  Own 172.6%", all on one line.
+  const work = valueTot !== undefined,
+    floor = cash ? floorHtml(men.length ? t.floor : null, { on: builtOn, why, dash, quiet: work }) : "";
+  // `short` (the Lineups tab's cards): "Salary $50,000  Left $0  Proj 285.5  Floor 259.4  Own 172.6%", all on one line.
   const parts = [
     short
       ? `<span>Salary <b>${known ? money(t.salary) : dash(why)}</b></span>`
@@ -259,7 +271,8 @@ export function capLine(men, { dash, unknown = false, short = false, perOpen = n
     over
       ? `<span class="overcap">${short ? "Left" : "Salary left"} <b>−${money(used - SALARY_CAP)}</b></span>`
       : `<span>${short ? "Left" : "Salary left"} <b>${known ? money(SALARY_CAP - used) : dash(why)}</b></span>`,
-    `<span>Proj <b>${score(t.projection, dec1)}</b></span>`,
+    `<span>Proj <b>${score(t.projection, dec1)}</b>${work ? floor : ""}</span>`,
+    ...(floor && !work ? [floor] : []),
     `<span>Comb% <b>${score(t.own, (v) => v.toFixed(1) + "%")}</b></span>`,
     // The working lineup only: salary left spread over the open slots, a plain average (null: nothing to show).
     ...(perOpen == null

@@ -5,6 +5,7 @@
 // The picks are kept per mode (Adam 11-14; his yes 5:14 PM ET 11-19 and "yes go" 12:42 PM ET 11-20): S.picks is { Cash: { locked, excluded },
 // GPP: { ... } }, a save sends the open mode's lists with its mode, and the server replaces only that mode's (store.js savePicks).
 import { overlayRows, mergeBodies, isChanges } from "./instant-overrides.js";
+import { withFloor } from "./floor.js";
 import { inMode } from "./mode-rows.js";
 import { pickDiff, applyPickDiff, joinPickDiffs, pickClashes, pickClashLine, capLocks, capLine, SAVE_ROUNDS } from "./merge-saves.js";
 import { createUnsaved, inGroups } from "./leave-saves.js";
@@ -341,7 +342,7 @@ export function createSaves({
       return q;
     });
     server = store;
-    return shown;
+    return shown.map(withFloor); // his floor moves with every guess above, before the server answers
   }
   /** The rows with every guess taken off: each guessed man's server row. */
   const bare = (rows) => rows.map((p) => server.get(String(p.dk_id)) ?? p);

@@ -2,8 +2,8 @@
 // cash-view.js; the record at lock reads sourceLines (server/slate/cash-prelock.js).
 import { esc, wholeText } from "./board-util.js";
 import { isNum } from "./figures.js";
-import { lockWords, lockRuleOf, MIN_MINUTES, LOCK_GAP, lockNeed } from "./cash-rank.js";
-import { SCORE_WORDS } from "./cash-score.js";
+import { LOCK_WORDS, MIN_MINUTES, SCORE_WORDS, lockNeed } from "./cash-rank.js";
+import { floorByGroup } from "./floor.js";
 
 const men = (n) => `${n} m${n === 1 ? "an" : "en"}`;
 /** The men a foot line counts, each named (G62: every board man is ranked or named with why; 12-07's record only counted them): ": A 14.8, B 14.2", "" with none. Pure. */
@@ -45,29 +45,15 @@ export function sourceLines(report, news, { site = false, tagLog = null } = {}) 
 }
 
 const pts = (v) => (isNum(v) ? v.toFixed(1) : "—");
-/** Tonight's lock figures for the foot: how many near-optimal lineups and how many locks, and the men who meet the lock rule's bar but are not locks (Questionable, a bench man, a minutes limit, past the cap
- *  of 4): under the share's rule the men in 90% or more of the lineups (issue C-6), under the new score's the men with the best score at a position by LOCK_GAP or more (question C-11). Pure. */
+/** Tonight's lock figures for the foot: how many near-optimal lineups and how many locks, and the men in 90% or more of the lineups who are not locks (Questionable, excluded here, past the cap of 4). Pure. */
 export function lockTonight(res) {
   const nr = res.near,
-    locks = res.rows.filter((r) => r.lock).length,
-    score = (res.locks?.rule ?? lockRuleOf(res.mode)) === "score";
+    locks = res.rows.filter((r) => r.lock).length;
   if (!nr || nr.error) return "";
   const why = (r) =>
-    r.question
-      ? "Questionable"
-      : r.parts.role !== "starter"
-        ? "not a starter"
-        : r.parts.limit
-          ? "minutes limit"
-          : r.excluded
-            ? "you excluded him here"
-            : `past the ${res.locks?.all?.ids?.length ?? 0} with higher ${score ? "scores" : "projections"}`;
-  const lead = new Set((res.locks?.all?.leaders ?? []).map((l) => l.id));
-  const not = res.rows
-    .filter((r) => !r.lock && (score ? lead.has(String(r.p.dk_id)) : nr.n > 0 && r.k >= lockNeed(nr.n)))
-    .map((r) => `${r.p.name} (${why(r)})`);
-  const bar = score ? `Best new score at a position by ${LOCK_GAP} or more` : "In 90% or more";
-  return ` Tonight: ${nr.n} near-optimal lineup${nr.n === 1 ? "" : "s"}, ${locks ? `${locks} lock${locks === 1 ? "" : "s"}` : "no locks"}.${not.length ? ` ${bar} but not a lock: ${not.join(", ")}.` : ""}`;
+    r.question ? "Questionable" : r.excluded ? "you excluded him here" : `past the ${res.locks?.all?.ids?.length ?? 0} with higher shares`;
+  const not = res.rows.filter((r) => !r.lock && nr.n > 0 && r.k >= lockNeed(nr.n)).map((r) => `${r.p.name} (${why(r)})`);
+  return ` Tonight: ${nr.n.toLocaleString("en-US")} near-optimal lineup${nr.n === 1 ? "" : "s"}, ${locks ? `${locks} lock${locks === 1 ? "" : "s"}` : "no locks"}.${not.length ? ` In 90% or more but not a lock: ${not.join(", ")}.` : ""}`;
 }
 
 /** The score's line for the foot: what the share is, tonight's bar and count, the cap, and a search that stopped short. Pure. */
@@ -75,12 +61,12 @@ export function scoreWords(res, { shareError = null } = {}) {
   const nr = res.near,
     P = (v) => `${+(v * 100).toFixed(2)}%`,
     pct = nr?.pct != null ? P(nr.pct) : "the night's band";
-  // Adam 12:21 PM 12-08: the band by slate size, said from the answer's own table (lineup/near-optimal.js BANDS: [{ games (at least), pct }] widest last)
+  // the band by slate size (question C-16), said from the answer's own table (lineup/near-optimal.js BANDS: [{ games (at least), pct }] widest last)
   const B = Array.isArray(nr?.bands) ? nr.bands : [],
     rule = B.length
       ? ` (${B.map((b, i) => (i === B.length - 1 ? `${P(b.pct)} on fewer games` : `${P(b.pct)} on ${b.games}${i ? `-${B[i - 1].games - 1}` : " or more"} games`)).join(", ")})`
       : "";
-  const base = `Score: the share of tonight's near-optimal Cash lineups he is in: every distinct lineup within the night's band of the best lineup's projected total${rule}, from the app's Cash optimizer on the board's projections (Questionable men in, Doubtful men left out), at most ${(nr?.cap ?? 1000).toLocaleString("en-US")} of them. A Questionable man's odds of playing are shown only: they never change his score or his rank.`;
+  const base = `${SCORE_WORDS} Near-optimal: every distinct lineup within the night's band of the best lineup's floor${rule}, from the app's Cash optimizer (Questionable men in, Doubtful men left out), at most ${(nr?.cap ?? 10000).toLocaleString("en-US")} of them. A Questionable man's odds of playing are shown only: they never change his score or his rank.`;
   if (shareError)
     return {
       text: `${base} They could not be worked out (${shareError}), so no man has a score and there are no locks.`,
@@ -88,24 +74,17 @@ export function scoreWords(res, { shareError = null } = {}) {
     };
   if (!nr) return { text: `${base} Working them out for this board.`, bad: false };
   if (nr.error) return { text: `${base} None could be made: ${nr.error}`, bad: true };
-  const tonight = ` Tonight: band ${pct}${Number.isInteger(nr.games) ? ` (${nr.games} game${nr.games === 1 ? "" : "s"})` : ""}, best ${pts(nr.best)}, bar ${pts(nr.floor)}, ${nr.n} lineup${nr.n === 1 ? "" : "s"}${nr.capped ? ` (the cap: more reached the bar, the best ${nr.n} kept)` : ""}.`;
+  const tonight = ` Tonight: band ${pct}${Number.isInteger(nr.games) ? ` (${nr.games} game${nr.games === 1 ? "" : "s"})` : ""}, best floor ${pts(nr.best)}, bar ${pts(nr.floor)}, ${nr.n.toLocaleString("en-US")} lineup${nr.n === 1 ? "" : "s"}${nr.capped ? ` (the cap: more reached the bar, the best ${nr.n.toLocaleString("en-US")} kept)` : ""}.`;
   return {
     text: base + tonight + (nr.proven ? "" : " The search stopped at its step limit, so the count may be short."),
     bad: !nr.proven,
   };
 }
 
-/** The new score's foot line under its setting (Adam 12-10; ours read, 12-11): which order the cards are in, the score's words, and the men whose new score read his own projection, TwoGun's
- *  (ours missing) or none (G62). "" under "share". Pure. */
-export function freshFoot(res) {
-  if (!res.mode || res.mode === "share") return "";
-  const c = res.scoreRead ?? {},
-    other = [
-      c.typed ? `${men(c.typed)} read your own projection or minutes` : "",
-      c.twogun ? `${men(c.twogun)} with no projection of ours read TwoGun's` : "",
-      c.none ? `${men(c.none)} with no projection at all, so no new score` : "",
-    ].filter(Boolean);
-  return `${res.mode === "new" ? "Ranked by the new score." : "Ranked by the share; the new score is worked beside it (a test setting)."} ${SCORE_WORDS}${other.length ? ` ${other.join("; ")}.` : ""}`;
+/** The ranked men whose floor rests on men of their role and minutes alone, their own nights in the role too few or not found (G62). "" with none. Pure. */
+export function floorFoot(res) {
+  const by = res.rows.filter((r) => floorByGroup(r.p)).map((r) => r.p.name);
+  return by.length ? `${men(by.length)} with too few nights of ${by.length === 1 ? "his" : "their"} own in tonight's role, floor from men like ${by.length === 1 ? "him" : "them"}: ${by.join(", ")}.` : "";
 }
 
 /** The foot's lines (G64), closed behind one "Notes" line that counts what went wrong: the lock's definition with tonight's count, the score in one line, the placing, who is left out and why, every man not
@@ -127,7 +106,7 @@ export function footHtml(
     sources = sourceLines(report, news, { site, tagLog }),
     wrong = sources.length + (sc.bad ? 1 : 0) + (unplaced ? 1 : 0);
   return (
-    `<details class="ck-foot"${open ? " open" : ""}><summary>Notes${wrong ? `<span class="bad"> · ${wrong} ${wrong === 1 ? "problem" : "problems"}</span>` : ""}</summary>${line("", lockWords(res.mode) + lockTonight(res))}${line(sc.bad ? "bad" : "", sc.text)}${freshFoot(res) ? line("", freshFoot(res)) : ""}` +
+    `<details class="ck-foot"${open ? " open" : ""}><summary>Notes${wrong ? `<span class="bad"> · ${wrong} ${wrong === 1 ? "problem" : "problems"}</span>` : ""}</summary>${line("", LOCK_WORDS + lockTonight(res))}${line(sc.bad ? "bad" : "", sc.text)}${floorFoot(res) ? line("", floorFoot(res)) : ""}` +
     line(
       "",
       "Each man shows once, at the eligible position where he ranks best; locks are spread across positions as a lineup would use them.",

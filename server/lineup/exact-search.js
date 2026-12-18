@@ -41,7 +41,7 @@ function sumFirst(arr, i, k) {
  * and the suffix tables the bounds read.
  */
 export function buildContext(pool, lockedMen, mode, s) {
-  const obj = (p) => p.projection; // Cash and GPP alike
+  const obj = s.buildOn === "floor" ? (p) => p.floor : (p) => p.projection; // the floor in a Cash run that asks for it (optimize.js readSettings)
   const sorted = [...pool].sort((a, b) => obj(b) - obj(a) || a.salary - b.salary || byIdOrder(a.dk_id, b.dk_id));
   const n = sorted.length;
   const all = [...lockedMen, ...sorted];

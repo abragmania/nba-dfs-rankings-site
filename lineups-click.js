@@ -3,7 +3,7 @@ import { viewModel, SORTS, KINDS, nextLtSort, nextManFilter } from "./lineups-ta
 import { asked, saveBatch, savedClick, savedNameInput } from "./saved-panel.js";
 import { cleanSpotName } from "./spot-name.js";
 import { compareClick, freshCompare } from "./lineups-compare.js";
-import { withoutLineup, effMode, heldOf, latePinsOf, savedMen } from "./recent-builds.js";
+import { builtOnOf, withoutLineup, effMode, heldOf, latePinsOf, savedMen } from "./recent-builds.js";
 import { oldCount, oldRefusal } from "./build-stamps.js";
 import {
   buildOf,
@@ -38,6 +38,7 @@ function saveCard(X, d, own) {
       saveNo: () => b.no ?? null,
       savePins: () => latePinsOf(b, ids), // a Late run's held men keep their slots in the store's seating (money review 12-15, item 2)
       saveLate: () => heldOf(b.late, ids), // and who they are is kept with the saved lineup (second walkthrough 12-15)
+      saveBuiltOn: () => builtOnOf(b),
     },
   );
 }
@@ -57,6 +58,7 @@ function saveAll(X, own) {
         ...(e.b?.no?.length ? { no: e.b.no } : {}),
         ...(pinned ? { pinned } : {}),
         ...(late ? { late } : {}),
+        ...(builtOnOf(e.b) ? { built_on: builtOnOf(e.b) } : {}),
       };
     });
   if (items.length) saveBatch(X, items, own, old.length ? `; ${oldCount(old)} NOT saved` : "");
@@ -258,7 +260,7 @@ export function tabClick(X, d, own) {
       redraw();
       return true;
     case "ltsort":
-      if (SORTS.some(([k]) => k === d.s)) Object.assign(P.lt, nextLtSort(P.lt, d.s));
+      if (SORTS.some(([k]) => k === d.s)) Object.assign(P.lt, nextLtSort(viewModel(P, X.ctx(), seatWith(own)).by, d.s)); // from the sort on show, his or the default, so a press on it reverses it
       redraw();
       return true;
     // Each Filter click adds a man (only lineups holding all of them show); clicking a filtered man again takes him out.

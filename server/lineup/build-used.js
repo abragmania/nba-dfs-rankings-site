@@ -8,13 +8,15 @@ import { readNoKind, kindOf, LATE } from "./no-list.js";
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
 /**
- * { times, figures }. times: each saved file's own saved time (ISO, null when there is none or the build did not read it), `figures` the moment
+ * { build_on?, times, figures }. times: each saved file's own saved time (ISO, null when there is none or the build did not read it), `figures` the moment
  * our minutes and projections were read for this build. `limits` is when the mode's settings were last saved (slate/opt-settings.js), or the
  * build's own time when the app keeps none (the public site, whose Min % and Max % live in the browser). figures: { dk_id: [projection, salary] } of every man the search was handed.
+ * build_on (Cash only): "projection" or "floor", the number the search was worked on (buildOn: as the settings name it; none is the optimizer's own default, the projection).
  */
-export function usedBy({ slate, slateData, mode, players, picks, lateSwap = false, plain = false, hand = false, limits = false, nowMs }) {
+export function usedBy({ slate, slateData, mode, players, picks, lateSwap = false, plain = false, hand = false, limits = false, buildOn = null, nowMs }) {
   const now = new Date(nowMs).toISOString();
   return {
+    ...(mode === "Cash" ? { build_on: buildOn ?? "projection" } : {}),
     times: {
       built: now,
       pull: slateData.as_of?.pull_started ?? null,

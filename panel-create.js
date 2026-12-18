@@ -1,6 +1,6 @@
 // The optimizer panel's factory: createPanel, which holds the panel's state and returns its api, moved out of panel.js.
 import { lsView, lsPin, lsOut, lsLock } from "./lateswap-panel.js";
-import { loadRaw, perModeOverrides } from "./settings-panel.js";
+import { buildOnNow, loadRaw, perModeOverrides } from "./settings-panel.js";
 import { readSaved, savedNameKey, savedNameBlur } from "./saved-panel.js";
 import {
   shownIds,
@@ -173,6 +173,7 @@ export function createPanel({
     },
     memory: () => ({ mode: P.mode, expSort: P.expSort, expPos: P.expPos }),
     mode: () => P.mode,
+    cashBuildOn: () => buildOnNow({ mode: "Cash", raw: P.raw }), // the Cash optimizer's Build on, whatever mode is on show: the Constellation tab's finishes work on it too
     builtCount: () => entriesOf(P, true).build.length,
     tabBadge: () => tabBadgeText(entriesOf(P, true).build.length, P.savedReady ? (P.saved ?? []).length : 0), // "155 · 3 saved" on the Lineups tab, every mode counted (walk-through 12-14, item 1)
     built: () => entriesOf(P, true).build, // built: every mode's latest build (Cash, GPP, Late), one entry per lineup ({ n, mode, ids, b }); the phone Build screen lists them as the Lineups tab does (walkthrough 12-14, item 4)

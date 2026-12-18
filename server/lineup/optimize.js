@@ -1,7 +1,7 @@
 // DraftKings NBA classic lineup optimizer: exact branch and bound for Cash, a fast seeded search with a short exact run for GPP
 // (fast-search.js); pure (no file or network access). Besides settings.variancePct's random source, the one outside input is the reference time used to read year-less tip stamps for late-swap seating: args.refMs, read from the clock
 // (Date.now()) only at the entry point when the caller leaves it out; everything below takes it as an argument.
-// Cash and GPP both maximize total projection. GPP adds its optional ownership limits (max total ownership, ownership rules).
+// Cash and GPP both maximize total projection, or Cash the total floor when asked (settings.buildOn; board/floor.js). GPP adds its optional ownership limits (max total ownership, ownership rules).
 // The projection is the effective one the server passes in (Adam's typed number or bump, server/slate/overrides.js). The
 // feed's ceiling is never read: a lineup carries no ceiling total and a man with none is never skipped for it (optimizer
 // standard A21). A man missing a figure the run needs is skipped and never scored as zero (RULES R1).
@@ -11,6 +11,7 @@ import { readExposure, countLimits, limitStart, buildLimited } from "./exposure.
 import { fastLineup, checkFastLineup, jitter, seededRandom } from "./fast-search.js";
 import { isNum, byIdOrder, buildContext, baseState, canFinish, solve } from "./exact-search.js"; // the exact search, split out (global rule: files over 600 lines)
 import { outFor, OUT_WHY, UNKNOWN_WHY } from "../../figures.js";
+import { BUILD_ON } from "../../floor.js";
 import { readOwnRules, ruleCounts, ruleMet, ruleWords, noFigureNote, liftForHeld } from "../../own-rules.js";
 
 const N = SLOTS.length;
@@ -35,7 +36,7 @@ const FAST_SEED = 20261104;
 export const MAX_SEED = 2 ** 32 - 1;
 export const isSeed = (v) => Number.isInteger(v) && v >= 0 && v <= MAX_SEED;
 
-const SETTING_KEYS = ["count", "minUnique", "minSalary", "teamMax", "teamMin", "teamOverrides", "gameOverrides", "maxTotalOwn", "lowOwned", "maxSteps", "pinned", "exposure", "variancePct"];
+const SETTING_KEYS = ["count", "minUnique", "minSalary", "teamMax", "teamMin", "teamOverrides", "gameOverrides", "maxTotalOwn", "lowOwned", "maxSteps", "pinned", "exposure", "variancePct", "buildOn"];
 const isInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
 const isPlain = (v) => v != null && typeof v === "object" && !Array.isArray(v);
 const round2 = (v) => Math.round(v * 100) / 100;
@@ -73,6 +74,9 @@ export function readSettings(mode, settings, slateTeams, slateGames) {
   const vary = st.variancePct;
   if (vary != null && !(isNum(vary) && vary >= 0 && vary <= 100)) return { error: "Variance must be a percentage from 0 to 100." };
   s.variancePct = mode === "GPP" && vary > 0 ? vary : null;
+  // The number a Cash run maximizes (question C-15, 12-18): the projection unless the caller names the floor. Checked in either mode, read in Cash alone: GPP stays on projections.
+  if (st.buildOn != null && !BUILD_ON.includes(st.buildOn)) return { error: 'Build on must be "projection" or "floor".' };
+  s.buildOn = mode === "Cash" ? (st.buildOn ?? "projection") : "projection";
   // GPP puts speed first (Adam, 11-04). Cash, and a caller naming its own step limit, get the exact search.
   s.fast = s.variancePct != null || (mode === "GPP" && (st.maxSteps == null || st.maxSteps === NO_STEP_LIMIT));
   if (!isPlain(s.teamOverrides)) return { error: "Team overrides must map a team to {min, max}." };
@@ -129,8 +133,9 @@ function gaps(p, mode, s) {
   if (typeof p.dk_id !== "string" || !p.dk_id) g.push("no DraftKings id");
   if (p.salary == null) g.push("no salary");
   else if (!isSalary(p.salary)) g.push("a salary that is not a positive whole number");
-  // Both modes score the projection; nothing else is needed to score a man.
+  // Both modes score the projection, or Cash the floor made from it; nothing else is needed to score a man.
   figure(p.projection, "projection");
+  if (s.buildOn === "floor" && isNum(p.projection)) figure(p.floor, "floor");
   if (!Array.isArray(p.roster_positions) || !p.roster_positions.length) g.push("no roster positions");
   if (p.team == null) g.push("no team");
   if (p.game == null) g.push("no game");
@@ -377,6 +382,7 @@ export function preparePool(players, mode, s, lockSet, exSet) {
  * settings.pinned (late swap): { dk_id: slot }; each pinned man is in every lineup at exactly that slot, counts toward the
  * cap, team limits and ownership rules like a locked man, and is never re-seated. Pins work in Cash and GPP.
  * settings.gameOverrides: { game: { min?, max? } }, men from either team in that game; a min is a hard requirement.
+ * settings.buildOn (Cash only): "projection" (the default) or "floor", the number the search maximizes and the lineups come back best first by; a lineup's `projection` is its projected total either way.
  * GPP is the fast build (fast-search.js): every hard rule holds, a lineup may be not proven best, and the note says so in one line.
  * Naming settings.maxSteps below the app's no-limit value asks for the exact search; Cash always has it.
  * settings.variancePct (GPP only): each lineup is searched on every man's projection varied by a uniform plus or minus that percent,

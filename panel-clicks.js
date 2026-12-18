@@ -114,6 +114,12 @@ export function onClick(X, e) {
       saveRaw(X.tryStore, "GPP", P.raw.GPP, X.ctx().name);
       optChanged(X, "GPP", { raw: { varOn: d.v } });
       return render(X);
+    // Cash only (settings-panel.js buildOnHtml): the number the next Build, Late optimize and Constellation finish work on.
+    case "buildon":
+      P.raw.Cash.buildOn = d.v;
+      saveRaw(X.tryStore, "Cash", P.raw.Cash, X.ctx().name);
+      optChanged(X, "Cash", { raw: { buildOn: d.v } });
+      return render(X);
   }
 }
 

@@ -37,7 +37,7 @@ import { names } from "./lateswap-notes.js";
 import { loadLate, keepNote, fetchLate, holdLate, waitLate, markSeated } from "./late-keep.js";
 import { asked, lateCopyLine, savedCall, savedLetterOf } from "./saved-panel.js";
 import { replacingLine, seatStarted, seatChosen } from "./late-seat.js";
-import { heldOf, savedMen } from "./recent-builds.js";
+import { builtOnOf, heldOf, savedMen } from "./recent-builds.js";
 import { clearLoad } from "./late-load.js";
 import { oldRefusal } from "./build-stamps.js";
 export { replacingLine, seatStarted, seatChosen }; // moved to late-seat.js (file split at a seam, 12-15); their callers keep this path
@@ -384,7 +384,8 @@ function lsSave(X, res, at, own) {
     line = savedLine(at + 1, res.lineups.length, res.mode, menNames(l, X.ctx().byId));
   // One confirmation, in the panel (fault 5, 12-15); a lineup the server already holds is named, never relabelled (fault 6).
   const late = heldOf(res.late, l.ids), // its Started and Lock men are kept with it (second walkthrough 12-15)
-    body = { slots: l.ids, mode: res.mode, pinned: res.pinned ?? {}, ...(late ? { late } : {}) };
+    on = builtOnOf(res),
+    body = { slots: l.ids, mode: res.mode, pinned: res.pinned ?? {}, ...(late ? { late } : {}), ...(on ? { built_on: on } : {}) };
   savedCall(X, body, "save the lineup", own, (out) => {
     if (X.P.ls) X.P.ls.saveNote = lateCopyLine(out, X.P)?.text ?? twinLine(out, l.ids, res.mode, at + 1, X.P) ?? line;
     return true;
@@ -440,6 +441,7 @@ export function lsOpenRun(X, b) {
     limitsDropped: [],
     noLate: null,
     rerun: b.rerun ?? null,
+    used: b.used ?? null,
     late,
     runId: b.id,
     kept: true,

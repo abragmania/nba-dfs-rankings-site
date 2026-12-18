@@ -10,6 +10,7 @@
 import { boardTeam, runWhatIf, emptyEdits } from "./whatif-model.js";
 import { teamStarted } from "./console-tipped.js";
 import { guessProjection } from "./instant-overrides.js";
+import { withFloor } from "./floor.js";
 import { isNum, isPlain, valuePer1k, round2 } from "./figures.js";
 
 /** How many changes one layer may hold. A working limit, not ruled on by Adam. */
@@ -195,4 +196,8 @@ export function layeredRow(p, e) {
 }
 
 /** The board's rows with the overlay laid on. Pure. */
-export const applyOverlay = (players, overlay) => players.map((p) => layeredRow(p, overlay.men.get(String(p.dk_id))));
+export const applyOverlay = (players, overlay) =>
+  players.map((p) => {
+    const e = overlay.men.get(String(p.dk_id));
+    return e ? withFloor(layeredRow(p, e)) : p; // his floor moves with the minutes, the projection and the role the what-if gives him
+  });

@@ -9,9 +9,9 @@ import { frozenMen } from "./lineups-list.js";
 import { oldLine } from "./build-stamps.js";
 
 /** What a Late optimize run sends: with Settings on, every Build setting of the clicked mode plus its Min % and Max % (Adam 9:26 PM
- *  12-08); with Settings off only the count (the server reads no setting or pick of his then). Pure. */
+ *  12-08); with Settings off only the count and, in Cash, the number it builds on (the server reads no other setting and no pick of his then). Pure. */
 export function lateSettings({ settings, count, plain, limits }) {
-  if (plain) return { count };
+  if (plain) return { count, ...(settings?.buildOn ? { buildOn: settings.buildOn } : {}) };
   return { ...settings, count, ...(limits ? { exposure: limits } : {}) };
 }
 

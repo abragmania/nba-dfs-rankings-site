@@ -4,7 +4,7 @@ import { inPoolView } from "./pool-view.js";
 import { fitGameStrip } from "./games-fit.js";
 import { fitPlayerCol } from "./player-fit.js";
 import { sortNote } from "./columns.js";
-import { valueScale, headHtml, rowEntries, comparePlayers, minSourceOf } from "./player-table.js";
+import { valueScale, floorValue, headHtml, rowEntries, comparePlayers, minSourceOf } from "./player-table.js";
 import { filterPlayers } from "./filters.js";
 import { oppOpen } from "./opp-view.js";
 import { topHtml, gamesHtml, headTitle as viewHeadTitle, pillLocked } from "./board-views.js";
@@ -116,6 +116,7 @@ export function renderRows() {
   // A keyboard user keeps his place, and an open box what he typed: the rows redraw on every pick, save and answer from the server, only the rows whose markup changed (row-patch.js).
   const x = {
     vscale: valueScale(S.players) /* once per render, the whole slate, not the filter */,
+    fscale: valueScale(S.players, floorValue) /* Floor val on its own scale, so it keeps moving with every change of numbers */,
     dash,
     when,
     colourOf,

@@ -2,7 +2,7 @@
 // 10:45 AM 12-08; board/cash-rank.js) and, from the same run, the best lineup (Adam 1:47 PM 12-16, the live lineup beside the ranks): `locks` are the men that one lineup must hold and move no share,
 // `excludes` are in no lineup at all. The answer carries the near-best lineups too (near_sets), and the page takes the one the ranks like most (board/cash-rank.js rankedLineup). Both are the screen's temporary changes: read from this ask, never from his saved picks, and never kept. The
 // board's Cash players exactly as a Cash build scores them (slate/effective-players.js, mode Cash: his typed numbers and marks; the page's temporary what-if layer laid on as a build lays it,
-// slate/whatif-temp.js), minus the men the page leaves out (Doubtful), go to lineup/near-optimal.js in the optimizer's own worker (build-run.js runInWorker). His Cash locks,
+// slate/whatif-temp.js), minus the men the page leaves out (Doubtful), go to lineup/near-optimal.js, always on their floors whatever the Cash optimizer is set to build on (question C-15, 12-18), in the optimizer's own worker (build-run.js runInWorker). His Cash locks,
 // excludes and NO list are not read: the ranks are advice on whom to lock, so his own locks never feed them.
 // Its own slot, never the Build's (opts.build): a share run never blocks or 409s a Build, and a Build never blocks it. Runs are by key (shareRun): the same board's asks share one run; a newer
 // board's ask stops the page's older run (409 SUPERSEDED, the page asks again), never the lock-time read's. Answers are kept by the hash of what the search read (the last CACHE_KEEP), so an ask
@@ -18,10 +18,6 @@ import { withLook } from "../lib/file-looks.js";
 import { refuseCrossSiteRead } from "../lib/origin.js";
 import { personIndex, personIds, serveHead, refreshPlayerList, HEAD_URL } from "./cash-heads.js";
 import { readAliasBook } from "../lib/aliases.js";
-import { CASH_SCORE, CASH_SCORE_MODES } from "../../cash-score.js";
-
-/** The cash score setting the answer carries (Adam 12-10, board/cash-score.js): CASH_SCORE, or the server's NBADFS_CASH_SCORE when it names a mode ("share", "new", "compare"). Pure of disk. */
-export const cashScoreNow = (env = process.env) => (CASH_SCORE_MODES.includes(env.NBADFS_CASH_SCORE) ? env.NBADFS_CASH_SCORE : CASH_SCORE);
 
 /** The longest one share run may take before it is stopped and said (a main slate measured about 0.1 s; a safety net, not a target). */
 export const SHARE_CEILING_MS = 60_000;
@@ -103,12 +99,12 @@ export async function handleCashShare(req, res, slate, opts) {
   // this ask's own counts: a man gone from the board changes no key, so a kept answer may have been made for an ask that named nobody missing
   const extra = { left_out: left.length, left_not_on_board: leave.ids.length - left.length, changes_not_on_board: changesGone };
   const kept = body.again === true ? null : keptAnswer(slot, key); // again: his Re-run, searched for afresh
-  if (kept) return send(res, 200, { ...kept, ...extra, cash_score: cashScoreNow(), cached: true });
+  if (kept) return send(res, 200, { ...kept, ...extra, cached: true });
   const known = locks.length ? keptAnswer(slot, keyOf([])) : null; // the same board with nobody locked, when just answered: only the lineup is left to find
   const out = await shareRun(slot, key, { players, ids, locks, known, prio: body.at_lock === true, slate, extra, pool: app.pool }, opts);
   if (out.cancelled) return res.writableFinished || res.destroyed ? undefined : fail(res, 409, "SUPERSEDED", "A newer board's near-optimal lineups are being worked out.");
   if (out.error) return fail(res, 500, "SHARE_FAILED", `The near-optimal lineups could not be worked out: ${out.error}.`);
-  send(res, 200, { ...out.answer, ...extra, cash_score: cashScoreNow() });
+  send(res, 200, { ...out.answer, ...extra });
   // the untouched board has been asked for, so the screen is open on it: the Console's inputs are read now, after the answer, and his first Out on this board waits on no read
   if (app.inputsOf && !body.whatif?.length && !lock.ids.length && !excl.ids.length) setImmediate(() => readAhead(app.inputsOf, slate, slateData, opts));
   return undefined;
@@ -139,7 +135,7 @@ export function shareRun(slot, key, { players, ids, locks = [], known = null, pr
   }
   if (!prio) for (const [k, r] of slot.runs) if (!r.prio) { r.stop(); slot.runs.delete(k); } // an older board's run: its askers answer 409 SUPERSEDED and the page asks again
   const started = Date.now();
-  const run = runInWorker({ url: opts.shareUrl ?? NEAR_URL, fn: "nearOptimal", args: { players, excluded: ids, locks, known }, timeoutMs: opts.shareTimeoutMs ?? SHARE_CEILING_MS, setTimer: opts.setTimer, pool });
+  const run = runInWorker({ url: opts.shareUrl ?? NEAR_URL, fn: "nearOptimal", args: { players, on: "floor", excluded: ids, locks, known }, timeoutMs: opts.shareTimeoutMs ?? SHARE_CEILING_MS, setTimer: opts.setTimer, pool });
   const done = run.done.then((out) => {
     if (out.cancelled) return { cancelled: true };
     const heads = personIds(players, personIndex(), { alias: readAliasBook().lookup.alias }); // each man's NBA person id for his card's headshot; a man with none shows his team logo (counted)

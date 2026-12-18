@@ -259,7 +259,6 @@ export function createCashView({
         const src = head(p);
         return src && !noImage.has(src) ? src : null;
       },
-      mode: res.mode,
     };
     st.errAt = got.error ? (st.errAt ?? Date.now()) : null;
     drawDeck({ res, place, x, sitting, got, quiet, notesOf: (e) => screenNotes(e.r.p, ctx, injWord) });
@@ -416,7 +415,8 @@ export function createCashView({
         nameOf,
         men: st.good?.men ?? null,
         total: st.good?.lineup.total ?? null,
-        top: st.good?.lineup.top_total ?? null,
+        floor: st.good?.lineup.floor ?? null,
+        top: st.good?.lineup.top_floor ?? null,
         near: st.good?.near ?? null,
         change: got.change,
         busy: got.busy,

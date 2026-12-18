@@ -55,12 +55,13 @@ export function chipName(name) {
   return w.length < 2 ? (w[0] ?? "") : w.slice(1).join(" ");
 }
 
-/** A lineup's header figures from its seated men (a stale stub or a missing man makes a total null, card-row.js totals): salary, projection, own = sum of proj_own. */
+/** A lineup's header figures from its seated men (a stale stub or a missing man makes a total null, card-row.js totals): salary, projection, floor (a Cash lineup's alone is drawn), own = sum of proj_own. */
 export function lineupFigures(men) {
   const t = totals(men.map((p) => (p?.stale ? null : p)));
   return {
     salary: t.salary == null ? dashOf("a man's salary is missing") : esc(money(t.salary)),
     projection: t.projection == null ? dashOf("a man's projection is missing") : `${esc(t.projection.toFixed(1))} pts`,
+    floor: t.floor == null ? dashOf("a man's floor was not kept with this lineup") : esc(t.floor.toFixed(1)),
     own: t.own == null ? dashOf("a man's ownership is missing") : `Comb% ${esc(Math.round(t.own))}% total`, // the three ownership columns' names (Adam 12-05, item 1)
   };
 }

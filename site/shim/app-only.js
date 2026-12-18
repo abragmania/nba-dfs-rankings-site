@@ -38,6 +38,8 @@ export const handlePullNow = never("The app's Pull now (the site's button asks G
 export const refitOwnership = never("Our ownership model's refit");
 /** The Cons column reads two seasons of stored boxes: here each man's figure comes with the season figures baked at publish (static-api.js), and makeServer is given no reader. */
 export const withMinutesSwing = never("The minutes consistency reader");
+/** What the floors are made from, read from the same boxes: baked beside it (static-api.js bakedLows). */
+export const withMinutesLows = never("The floors' box score reader");
 
 /**
  * The board's usual minutes read raw pulls in the app. Here the slate-level half (the pull read, and any line it adds to missing) comes from

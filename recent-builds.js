@@ -18,6 +18,7 @@ export const ROW_KEYS = [
   "roster_positions",
   "salary",
   "projection",
+  "floor",
   "proj_own",
   "value",
   "minutes",
@@ -35,6 +36,8 @@ export const KEEP_BUILDS = 1;
 const BUILD_MODES = ["Cash", "GPP", "Late"];
 /** The board mode a build belongs to: a Late run's own (Cash or GPP), else its mode. Pure. */
 export const effMode = (b) => b?.late?.mode ?? b?.mode;
+/** The number a Cash build was worked on ("projection" or "floor"), what its lineups are saved with; null for a GPP build, or one from before 12-18, which says none. Pure. */
+export const builtOnOf = (b) => (effMode(b) === "Cash" ? (b?.used?.build_on ?? null) : null);
 /** The newest build of each mode, newest first: what a slate keeps (an older file holding more reads as the newest of each mode only).
  *  A build of no known mode is never kept (the server refuses one, slate/builds.js checkBuild). */
 export function keepRecent(list) {

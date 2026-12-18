@@ -279,7 +279,8 @@ export function savedClick(X, d, own) {
       const ids = own.saveIds(X),
         no = own.saveNo?.(X) ?? null,
         pinned = own.savePins?.(X) ?? null, // a Late run's card: its held men keep their slots in the store's seating (money review 12-15, item 2)
-        late = own.saveLate?.(X) ?? null; // and its Started and Lock men are kept with the saved lineup
+        late = own.saveLate?.(X) ?? null, // and its Started and Lock men are kept with the saved lineup
+        on = own.saveBuiltOn?.(X) ?? null; // the number a Cash build was worked on (recent-builds.js builtOnOf)
       if (ids)
         savedCall(
           X,
@@ -289,6 +290,7 @@ export function savedClick(X, d, own) {
             ...(no?.length ? { no } : {}),
             ...(pinned ? { pinned } : {}),
             ...(late ? { late } : {}),
+            ...(on ? { built_on: on } : {}),
           },
           "save the lineup",
           own,

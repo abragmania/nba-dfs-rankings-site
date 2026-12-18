@@ -88,7 +88,7 @@ async function buildNow(X, unchecked = null) {
   const { settings, bad } = readSettings(P.raw[P.mode], P.mode, liveOf(X));
   const name = X.ctx().name,
     mode = P.mode;
-  const wrong = Object.keys(bad).find((k) => !P.ls || (!P.ls.plain && k !== "count"));
+  const wrong = Object.keys(bad).find((k) => !P.ls || k === "buildOn" || (!P.ls.plain && k !== "count")); // Build on is read with Settings off too
   if (wrong) {
     pageRefused(X, mode, bad[wrong]);
     return markBad(X);

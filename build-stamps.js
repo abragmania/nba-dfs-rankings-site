@@ -1,5 +1,5 @@
 // What a build was made with, and what has changed since (landmines 1, 3 and 4, Adam 12-15). A kept build carries `used`:
-//   { times: { built, pull, figures, overrides, picks, no, working, limits }, figures: { dk_id: [projection, salary] },
+//   { build_on (Cash only: "projection" or "floor"), times: { built, pull, figures, overrides, picks, no, working, limits }, figures: { dk_id: [projection, salary] },
 //     keys: { picks, no, over, limits, work } }
 // times and figures come from the server's answer (lineup/build-used.js), so they are the ones the search scored; keys are the page's
 // own lists at the click. It is stored with the build (slate/builds.js), so a reload or another computer still says what changed. Only a
@@ -11,7 +11,7 @@ import { byIdInMode } from "./mode-rows.js";
 import { picksMoved, limitsMoved, oversMoved } from "./slate-refresh.js";
 import { workKey } from "./worklineup.js";
 import { sentLimits } from "./row-limits.js";
-import { effMode } from "./recent-builds.js";
+import { builtOnOf, effMode } from "./recent-builds.js";
 import { clockText } from "./out-flags.js";
 
 /** The board's rows in `mode`: as they are when it is the mode on show. */
@@ -171,7 +171,7 @@ export function timesText(b) {
   if (!t) return `Built ${clockText(b?.built_at) ?? "at an unknown time"}${b?.used_dropped ? "; what it was built with could not be kept" : ""}`;
   const part = (word, v) => (at(v) ? `${word} ${at(v)}` : null);
   return [
-    `Built ${clockText(b.built_at)}`,
+    `Built ${clockText(b.built_at)}${builtOnOf(b) ? ` on ${builtOnOf(b)}s` : ""}`,
     part("pull", t.pull),
     part("minutes and projections", t.figures),
     part("your numbers saved", t.overrides),
@@ -195,5 +195,6 @@ export function withBuiltFigures(live, built) {
   if (!live || !built) return live ?? built;
   const out = { ...live };
   for (const k of ["salary", "projection", "value", "proj_own", "minutes"]) if (k in built) out[k] = built[k];
+  out.floor = built.floor ?? null; // a build from before 12-18 kept none: the floor now never stands beside the projection then
   return out;
 }

@@ -6,6 +6,7 @@ import { dataDir } from "../../site/shim/log.js";
 import { writeFileAtomic } from "../../site/shim/atomic.js";
 import { BadInputError, asBadInput } from "../lib/bad-input.js";
 import { SLOTS, checkLineup, setKey, arrangeForLateSwap } from "../../slots.js";
+import { BUILD_ON } from "../../floor.js";
 import { slateRefMs } from "../../board-util.js";
 import { noNamesOk, noOf, NO_NAMES_RULE } from "../../recent-builds.js";
 import { applyHis, joinRowMen, statusFree, outNames } from "./out-pool.js";
@@ -286,7 +287,8 @@ export function saveWorking(slate, mode, slots, base = undefined) { // base: the
   return { replaced: saveModeFile({ file: workingFile(slate), rel: workingRel(slate), slate, mode, fields: { slots }, parse: parseWorkingMode, empty: () => ({ slots: openSlots() }), base }) };
 }
 
-// ---------- saved lineups: cache/lineups/<slate>.json, { slate, next_id, lineups: [{ id, mode, slots, names, saved_at, late, no?, label?, label_at? }] } ----------
+// ---------- saved lineups: cache/lineups/<slate>.json, { slate, next_id, lineups: [{ id, mode, slots, names, saved_at, late, no?, built_on?, label?, label_at? }] } ----------
+// `built_on` is the number the Cash build it came from was worked on ("projection" or "floor"); a lineup made by hand, a GPP one and one saved before 12-18 have none.
 // `label` is the name he typed on its card ("" when he took it off again, absent when he never named it) and `label_at` when; kept with the lineup so it
 // follows him to his other computer, whatever number the lineup has there (a merge may give it a new one, saved-merge.js).
 // `slots` is the lineup slot for slot, as the page shows it, its DK file and its spots write it, and Late swap starts from it: nothing re-seats
@@ -385,10 +387,14 @@ function checkOne(body, slateData) {
   // The NO line of the build it came from (lineup/no-list.js, Adam 11-19): kept with the saved lineup, so it stays after the NO is cleared.
   if (!noNamesOk(body.no)) return bad(NO_NAMES_RULE);
   const no = noOf(body.no); // each name cut to 60 characters, so a long name never refuses the save
-  return { ok: true, slots, mode: body.mode, pinned, late: held.value, ...(no ? { no } : {}) };
+  const on = body.built_on ?? null;
+  if (on !== null && !(body.mode === "Cash" && BUILD_ON.includes(on))) return bad(`"built_on" must be one of ${BUILD_ON.join(", ")}, on a Cash lineup.`);
+  return { ok: true, slots, mode: body.mode, pinned, late: held.value, ...(no ? { no } : {}), ...(on ? { built_on: on } : {}) };
 }
-/** A checked lineup as an item to save: slots, mode, pins, a Late lineup's Started and Lock men (else null), and its NO line when it has one. */
-const itemOf = (c) => ({ slots: c.slots, mode: c.mode, pinned: c.pinned, late: c.late, ...(c.no ? { no: c.no } : {}) });
+/** What a lineup keeps of the build it came from, when it came from one: its NO line, and the number a Cash build was worked on. */
+const fromBuild = (it) => ({ ...(it.no ? { no: it.no } : {}), ...(it.built_on ? { built_on: it.built_on } : {}) });
+/** A checked lineup as an item to save: slots, mode, pins, a Late lineup's Started and Lock men (else null), and fromBuild. */
+const itemOf = (c) => ({ slots: c.slots, mode: c.mode, pinned: c.pinned, late: c.late, ...fromBuild(c) });
 
 export const MAX_BATCH = 150; // lineups in one Save all call: a DraftKings contest's most entries
 
@@ -480,13 +486,13 @@ export function addLineups(slate, items, slateData, { spots = null } = {}) {
       const id = String(file.next_id + done.saved);
       at.set(identity(it), lineups.length);
       fresh.add(id);
-      lineups.push({ id, mode: it.mode, slots, names, saved_at: now, late: it.late ?? null, ...(it.no ? { no: it.no } : {}) });
+      lineups.push({ id, mode: it.mode, slots, names, saved_at: now, late: it.late ?? null, ...fromBuild(it) });
       done.saved += 1;
       continue;
     }
     const copy = lineups[i],
       holders = fresh.has(String(copy.id)) ? [] : spots && (spots.get(String(copy.id)) ?? []);
-    const { what, lineup } = lateOnCopy(copy, { slots, names, saved_at: now, late: it.late, ...(it.no ? { no: it.no } : {}) }, holders);
+    const { what, lineup } = lateOnCopy(copy, { slots, names, saved_at: now, late: it.late, ...fromBuild(it) }, holders);
     lineups[i] = lineup;
     if (what === "already") done.already += 1;
     else if (what === "kept") done.kept.push({ id: String(copy.id), spots: holders });
@@ -503,7 +509,7 @@ export function addLineups(slate, items, slateData, { spots = null } = {}) {
 const sameList = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 /**
  * A Late lineup saved on a copy already saved with the same men (12-15, money: the copy's old slots could put a started man in the wrong slot
- * of a file). next: { slots, names, saved_at, late, no? } as a new save would store them. Returns { what, lineup }: "already" (same slots, same record: nothing changes), "recorded" (same slots: the Started and Lock men are
+ * of a file). next: { slots, names, saved_at, late, no?, built_on? } as a new save would store them. Returns { what, lineup }: "already" (same slots, same record: nothing changes), "recorded" (same slots: the Started and Lock men are
  * added), "updated" (the slots, the names, the record and the time are the new ones), or "kept": the copy sits on a spot (holders: the spots' names,
  * null when they could not be read) in other slots, so it stays exactly as it is and the page says so. Pure.
  */
@@ -515,7 +521,7 @@ function lateOnCopy(copy, next, holders) {
     return sameList(men(had), men(late)) ? { what: "already", lineup: copy } : { what: "recorded", lineup: { ...copy, late } };
   }
   if (!holders || holders.length) return { what: "kept", lineup: copy };
-  const { no: _was, ...rest } = copy; // the NO line is the run's own, as for a new save
+  const { no: _was, built_on: _on, ...rest } = copy; // the NO line and the number it was built on are the run's own, as for a new save
   return { what: "updated", lineup: { ...rest, ...next } };
 }
 

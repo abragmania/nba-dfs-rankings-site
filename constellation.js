@@ -2,7 +2,7 @@
 // An open star shows its four best men as small planets; a click zooms the view onto that star and its ranked options fan out around it in rings (best closest and brightest, sized by cash score); hovering a planet
 // floats his detail card and his team's strip beside it; the planet's + locks him (he flies into the star, the view zooms back out, the path draws); his name or face opens the player card. The list view (a
 // sortable table) is a small secondary toggle. The rail keeps the lineup, the running totals and the optimizer's own finishes (the Cash optimizer with the locked men hand-picked: POST /optimize handPicks, no second
-// optimizer). At the start the middle holds Top plays tonight as planets. The order is the cash ranks' (cash-rank.js: the new score), never raw projection. A man who does not fit is a dim grey planet in his ranked place
+// optimizer). At the start the middle holds Top plays tonight as planets. The order is the cash ranks' (cash-rank.js: the share of the near-optimal lineups), never raw projection. A man who does not fit is a dim grey planet in his ranked place
 // with why: over by $X, no spot left for a C, or both (constellation-math.js). Wiring follows the Log tab (log-tab.js); Save writes the lineup the way the Lineups tab does (POST /lineups).
 import { SLOTS, SALARY_CAP } from "./slots.js";
 import { cashRanks, leaveOut } from "./cash-rank.js";
@@ -674,11 +674,11 @@ export function createConstellation(deps) {
     api(`/api/slate/${encodeURIComponent(deps.slate())}/optimize`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(withWhatif(finishRequest(slots, count), deps.layer.changes())),
+      body: JSON.stringify(withWhatif(finishRequest(slots, count, deps.buildOn()), deps.layer.changes())),
     });
   let finTimer = 0;
   function scheduleFinishes(x, t) {
-    const key = JSON.stringify([deps.slate(), st.slots, deps.pull(), deps.layer.changes()]);
+    const key = JSON.stringify([deps.slate(), st.slots, deps.pull(), deps.layer.changes(), deps.buildOn()]);
     if (t.n === 8) {
       st.fin = null;
       st.finKey = key;
@@ -718,8 +718,8 @@ export function createConstellation(deps) {
     );
   }
   let hovTimer = 0;
-  /** A hover preview is kept for the board it was made on, this tab's what-if included. */
-  const hovKey = (next) => JSON.stringify([deps.slate(), next, deps.pull(), deps.layer.changes()]);
+  /** A hover preview is kept for the board it was made on, this tab's what-if and the Build on setting included. */
+  const hovKey = (next) => JSON.stringify([deps.slate(), next, deps.pull(), deps.layer.changes(), deps.buildOn()]);
   function hoverOn(id, slot) {
     if (st.hover?.id === id && st.hover?.slot === slot) return;
     st.hover = { id, slot };

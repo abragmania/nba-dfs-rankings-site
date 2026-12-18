@@ -288,7 +288,17 @@ const bakedOurs = (slate, slateData) => applyOursDoc(slateData, siteDoc(slate));
 
 // The parity check (tools/site_parity.mjs loadSite) sets this before loading, so the site and the app copy answer at one shared reference time and an age in minutes cannot tick between them; a visitor never sets it, so the site reads the real clock.
 const PARITY_NOW = Number.isFinite(globalThis.NBADFS_PARITY_NOW_MS) ? globalThis.NBADFS_PARITY_NOW_MS : null;
-const server = makeServer({ seasonFigures: bakedFigures, ourProjection: bakedOurs, nowMs: PARITY_NOW });
+const lowsRead = { text: null, of: new Map() }; // the last figures.json read for its low_min, so a press does not parse it again
+/** The app's minutesLows hook: each man's own worst nights in minutes as baked with the season figures (figures.json), so a floor here is the app's; with none baked, every floor rests on men like him. */
+function bakedLows(slate, slateData) {
+  const text = peek(`${DATA}/${slate}/figures.json`);
+  if (text !== lowsRead.text) {
+    const men = text === null ? {} : (JSON.parse(text).players ?? {});
+    Object.assign(lowsRead, { text, of: new Map(Object.entries(men).map(([id, f]) => [id, f.low_min ?? null])) });
+  }
+  return { ...slateData, players: slateData.players.map((p) => ({ ...p, low_min: lowsRead.of.get(String(p.dk_id)) ?? null })) };
+}
+const server = makeServer({ seasonFigures: bakedFigures, ourProjection: bakedOurs, minutesLows: bakedLows, nowMs: PARITY_NOW });
 
 /** A request as the app's handler reads one. The body arrives once its reader is listening. */
 function makeRequest(method, url, headers, body) {

@@ -4,9 +4,11 @@
 // Late optimize made. Pure strings, tested in node (tests/late_optimize.test.mjs).
 import { esc, ICON, money } from "./board-util.js";
 import { SLOTS } from "./slots.js";
-import { cardRowHtml, shortName } from "./card-row.js";
+import { cardRowHtml, floorHtml, shortName, totals } from "./card-row.js";
 import { slotState, tabSlot, slotWords, resultWord, markOverLine } from "./late-optimize.js";
 import { nowTotal, withBuiltFigures } from "./build-stamps.js";
+import { builtOnOf } from "./recent-builds.js";
+import { buildOnHtml } from "./settings-panel.js";
 
 /** The one line under the heading: how the section works, in plain words. */
 export const HOW =
@@ -119,13 +121,13 @@ export function gamesHtml(v) {
   return `<div class="logames"><span>Started</span>${(v.games ?? []).map(one).join("")}</div>${over ? `<div class="lotip" role="status">${esc(over)}</div>` : ""}`;
 }
 
-/** The lineup count and the Settings on/off switch, beside Late optimize. */
-export function controlsHtml(count, plain, bad = null) {
+/** The lineup count, the Build on switch (Cash: settings-panel.js buildOnHtml, "" in GPP; read with Settings off too) and the Settings on/off switch, beside Late optimize. */
+export function controlsHtml(count, plain, bad = null, buildOn = "") {
   const set = plain
-    ? "Settings off: top projections, only your locks, the started games and the cap"
+    ? `Settings off: ${buildOn ? "the highest total of what Build on names" : "top projections"}, only your locks, the started games and the cap`
     : "Settings on: your Build settings, excludes, NO list and Min % / Max % apply (build locks never do: only the men in these slots are held)";
   return (
-    `<div class="loctl"><label>Lineups<button class="lostep" data-op="lscount" data-s="-1" aria-label="One fewer lineup">−</button><input data-lscount value="${esc(count)}" inputmode="numeric" autocomplete="off"${bad ? ` class="bad" title="${esc(bad)}"` : ""}><button class="lostep" data-op="lscount" data-s="1" aria-label="One more lineup">+</button></label>` +
+    `<div class="loctl"><label>Lineups<button class="lostep" data-op="lscount" data-s="-1" aria-label="One fewer lineup">−</button><input data-lscount value="${esc(count)}" inputmode="numeric" autocomplete="off"${bad ? ` class="bad" title="${esc(bad)}"` : ""}><button class="lostep" data-op="lscount" data-s="1" aria-label="One more lineup">+</button></label>${buildOn}` +
     `<button class="loset${plain ? " off" : ""}" data-op="lsplain" aria-pressed="${!plain}" title="${set}. Press to switch.">Settings ${plain ? "off" : "on"}</button></div>`
   );
 }
@@ -143,8 +145,8 @@ export function sectionHtml(P, c, v, { dash, capLine, asOf, phone = false }) {
   const key = `<div class="lokey"><span class="k frz" title="His game has tipped, or you marked him: DraftKings will not let him change">Started</span><span class="k pnd" title="Your own pick to keep">Lock</span><span class="k" title="Late optimize fills it">Open</span></div>`;
   return (
     `${head}<div class="lohow">${phone ? HOW_PHONE : HOW}</div>${key}${gamesHtml(v)}${SLOTS.map((_, i) => slotRow(i, v.men[i], v, dash, c.colourOf)).join("")}` +
-    capLine(filled, { dash }) +
-    controlsHtml(P.lsCount ?? 5, P.ls.plain === true, P.lsCountBad ?? null)
+    capLine(filled, { dash, cash: P.mode === "Cash" }) +
+    controlsHtml(P.lsCount ?? 5, P.ls.plain === true, P.lsCountBad ?? null, buildOnHtml(P))
   );
 }
 
@@ -156,8 +158,10 @@ export function resultsHtml(res, byId, { dash = () => "—", colourOf = null, sh
   if (!res?.lineups.length) return "";
   const n = res.lineups.length,
     pins = new Set(Object.keys(res.pinned ?? {})),
-    frozen = res.lineups.some((l) => l.men?.length);
-  const head = `<div class="lorh"><b>${n} lineup${n === 1 ? "" : "s"}</b><span>${esc(res.mode)} · Settings ${res.plain ? "off" : "on"}${res.kept ? " · from an earlier run" : ""}${frozen ? " · figures as built" : ""}</span></div>${state}`;
+    frozen = res.lineups.some((l) => l.men?.length),
+    cash = res.mode === "Cash", // a Cash lineup's floor stands beside its projection (card-row.js floorHtml); a GPP one's is never named
+    builtOn = builtOnOf(res);
+  const head = `<div class="lorh"><b>${n} lineup${n === 1 ? "" : "s"}</b><span>${esc(res.mode)} ·${builtOn ? ` Built on ${builtOn}s ·` : ""} Settings ${res.plain ? "off" : "on"}${res.kept ? " · from an earlier run" : ""}${frozen ? " · figures as built" : ""}</span></div>${state}`;
   // Each lineup is drawn in full (Adam 7:10 PM 12-14): its 8 men by slot in the panel's row style, never one collapsed line.
   const row = (l, i) => {
     const added = l.ids
@@ -166,9 +170,11 @@ export function resultsHtml(res, byId, { dash = () => "—", colourOf = null, sh
     const proj = typeof l.projection === "number" ? l.projection.toFixed(1) : "—",
       sal = typeof l.salary === "number" ? money(l.salary) : "—",
       now = frozen ? nowTotal(l.ids, l.projection, rows) : null;
+    const menOf = l.ids.map((id) => withBuiltFigures(byId.get(id), l.men?.find((m) => m.dk_id === id) ?? null) ?? l.slots.find((m) => m.dk_id === id)),
+      floor = cash ? floorHtml(totals(menOf).floor, { on: builtOn, why: "a man in this lineup has no floor kept with it", dash }) : "";
     const men = SLOTS.map((slot, k) => {
       const id = l.ids[k],
-        p = withBuiltFigures(byId.get(id), l.men?.find((m) => m.dk_id === id) ?? null) ?? l.slots.find((m) => m.dk_id === id);
+        p = menOf[k];
       return cardRowHtml({
         slot,
         p: p ?? { dk_id: id, stale: true },
@@ -180,7 +186,7 @@ export function resultsHtml(res, byId, { dash = () => "—", colourOf = null, sh
       });
     }).join("");
     const on = i === res.idx;
-    return `<div class="lolu${on ? " on" : ""}"><div class="lorow${on ? " on" : ""}"><button class="lopick" data-op="lspage" data-i="${i}" title="Select lineup ${i + 1}: Save working lineup saves the selected one"><b>${i + 1}</b><span class="lop">${proj}</span><span class="los">${sal}</span><span class="lon">${now ? `<em class="lonow" title="These men on the board now">now ${now}</em>` : ""}${esc(added.join(", ") || "no change")}</span></button><button class="losel${on ? " on" : ""}" data-op="lspage" data-i="${i}" aria-pressed="${on}" title="${on ? `Lineup ${i + 1} is selected: Save working lineup and Download DK CSV use it` : `Select lineup ${i + 1}: Save working lineup and Download DK CSV use it`}">${on ? "✓ Selected" : "Select"}</button><button class="locp" data-op="lscopy" data-i="${i}"${res.failed ? " disabled" : ""} title="Copy lineup ${i + 1} for DraftKings: one line per slot, name and id">Copy</button></div>${men}</div>`;
+    return `<div class="lolu${on ? " on" : ""}"><div class="lorow${on ? " on" : ""}"><button class="lopick${cash ? " wfl" : ""}" data-op="lspage" data-i="${i}" title="Select lineup ${i + 1}: Save working lineup saves the selected one"><b>${i + 1}</b><span class="lop">${proj}</span>${floor}<span class="los">${sal}</span><span class="lon">${now ? `<em class="lonow" title="These men on the board now">now ${now}</em>` : ""}${esc(added.join(", ") || "no change")}</span></button><button class="losel${on ? " on" : ""}" data-op="lspage" data-i="${i}" aria-pressed="${on}" title="${on ? `Lineup ${i + 1} is selected: Save working lineup and Download DK CSV use it` : `Select lineup ${i + 1}: Save working lineup and Download DK CSV use it`}">${on ? "✓ Selected" : "Select"}</button><button class="locp" data-op="lscopy" data-i="${i}"${res.failed ? " disabled" : ""} title="Copy lineup ${i + 1} for DraftKings: one line per slot, name and id">Copy</button></div>${men}</div>`;
   };
   const few = showAll ? res.lineups : res.lineups.slice(0, FEW);
   const more =

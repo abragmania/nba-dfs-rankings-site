@@ -6,7 +6,7 @@
 // tint, the slot as small muted text and a CORR chip on a game stack (corr.js).
 import { esc, nameOpen, outNameOpen } from "./board-util.js";
 import { totals } from "./card-row.js";
-import { effMode } from "./recent-builds.js";
+import { builtOnOf, effMode } from "./recent-builds.js";
 import { savedLetterOf } from "./saved-panel.js";
 import { MAX_SPOTS } from "./spot-name.js";
 import { unavailableMen, unavailableLabel } from "./out-flags.js";
@@ -55,11 +55,24 @@ export const tabBadgeText = (built, saved) =>
 
 export const SORTS = [
   ["proj", "Projection", "Most projected points first"],
+  ["floor", "Floor", "Highest floor first"], // Cash only (sortsFor)
   ["sal", "Salary", "Most salary used first"],
   ["own", "Ownership", "Lowest total ownership first"],
   ["new", "Newest", "Newest first (a build's own order)"],
 ];
-/** The arrow on the sort in force: up is low to high, down is high to low (Projection and Salary start down, Ownership starts up). */
+/** The sorts a kind has: the floor is a Cash number, so the other kinds have no button for it. Pure. */
+export const sortsFor = (kind) => SORTS.filter(([k]) => k !== "floor" || kind === "Cash");
+/**
+ * The sort in force: { sort, rev }. The one he pressed stands; before he presses any, Cash goes by floor when its newest build was built on floors, and everything else by projection. A floor sort he
+ * pressed in Cash reads as projection on a kind that has none. Pure.
+ */
+export function sortInForce(lt, kind, builds) {
+  const cash = kind === "Cash";
+  if (lt.sort && (cash || lt.sort !== "floor")) return { sort: lt.sort, rev: !!lt.rev };
+  const onFloors = builtOnOf((builds ?? []).find((b) => b.mode === "Cash")) === "floor";
+  return { sort: cash && onFloors ? "floor" : "proj", rev: false };
+}
+/** The arrow on the sort in force: up is low to high, down is high to low (Projection, Floor and Salary start down, Ownership starts up). */
 export const sortArrow = (key, rev) => ((key === "own") !== !!rev ? "▲" : "▼");
 
 /** The tab's own state: view null means "this build when there is one, else saved". */
@@ -68,7 +81,7 @@ export const freshLt = () => ({
   kind: null, // Cash, GPP or Late; null until he picks one: the build view then opens on the kind built last (resolveKind)
   show: "cards",
   q: "",
-  sort: "proj",
+  sort: null, // null until he presses one: sortInForce picks it
   rev: false,
   men: [],
   without: [],
@@ -281,9 +294,9 @@ export function prep(e, { byId, seat, outNames = new Set(), knownName = null }) 
 export const nextLtSort = (lt, key) => (lt.sort === key ? { sort: key, rev: !lt.rev } : { sort: key, rev: false });
 
 /** Sorts by a total, a missing one last either way. Every key sorts both ways: `rev` turns the key's natural direction round
- *  (natural: Projection and Salary high to low, Ownership low to high, Newest the order given). Anything unknown keeps the order given. A new array. */
+ *  (natural: Projection, Floor and Salary high to low, Ownership low to high, Newest the order given). Anything unknown keeps the order given. A new array. */
 export function sortEntries(list, key, rev = false) {
-  const f = { proj: (x) => x.t.projection, sal: (x) => x.t.salary, own: (x) => x.t.own }[key];
+  const f = { proj: (x) => x.t.projection, floor: (x) => x.t.floor, sal: (x) => x.t.salary, own: (x) => x.t.own }[key];
   if (!f) return rev && key === "new" ? [...list].reverse() : [...list];
   const dir = (key === "own" ? 1 : -1) * (rev ? -1 : 1);
   return [...list].sort((a, b) => {

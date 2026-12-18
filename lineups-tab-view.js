@@ -21,12 +21,13 @@ import { compareHtml, freshCompare } from "./lineups-compare.js";
 import { NAME_MAX, savedLetterOf } from "./saved-panel.js";
 import { HINT } from "./cell-editor.js";
 import { byIdInMode } from "./mode-rows.js";
-import { cardSeat, heldOf, lateSavedKeys, isSavedLate } from "./recent-builds.js";
+import { builtOnOf, cardSeat, heldOf, lateSavedKeys, isSavedLate } from "./recent-builds.js";
 import { nowTotal, oldLine, stateHtml, timesText } from "./build-stamps.js";
 import { lateHeldText } from "./late-optimize.js";
 import { outMenOf, liveMenOf, outKeys, madeText, beforeNewsText, outBarHtml } from "./out-flags.js";
 import {
-  SORTS,
+  sortsFor,
+  sortInForce,
   sortArrow,
   spotNames,
   heldSpots,
@@ -238,7 +239,7 @@ function cardHtml(
   const foot =
     capLine(
       e.men.map((p) => (p?.stale ? null : p)),
-      { dash, short: true },
+      { dash, short: true, cash: e.mode === "Cash", builtOn: e.kind === "build" ? builtOnOf(e.b) : (e.l?.built_on ?? null) },
     ) + (now ? `<div class="lt-nowl">On the board now: <b>${now}</b></div>` : "");
   if (e.kind === "build") {
     const isSaved = savedSet(e),
@@ -401,19 +402,20 @@ export function viewModel(P, c, seat) {
     );
   const inMode = bySpot(all, P.spots, spotOf(P, view));
   const outIn = outKeys(inMode, c.byId); // the lineups holding a man who is now Out (out-flags.js), counted at the top; outOnly shows only them (Adam 8:01 PM 12-02)
+  const by = sortInForce(P.lt, kind, P.builds);
   const sorted = sortEntries(
     filterEntries(
       P.lt.outOnly ? inMode.filter((e) => outIn.has(e.key)) : inMode,
       { q: P.lt.q, men: P.lt.men ?? [], without: P.lt.without ?? [] },
       false,
     ),
-    P.lt.sort,
-    P.lt.rev,
+    by.sort,
+    by.rev,
   );
   // Builds stay newest first whatever the sort: the sort orders the lineups inside each build.
   const at = new Map((P.builds ?? []).map((b, i) => [b.id, i]));
   const shown = view === "build" ? [...sorted].sort((a, b) => at.get(a.bid) - at.get(b.bid)) : sorted;
-  return { lists, view, kind, kinds, every: every.length, all, inMode, shown, outN: outIn.size };
+  return { lists, view, kind, kinds, every: every.length, all, inMode, shown, outN: outIn.size, by };
 }
 
 /** Compare mode (Adam, 11-11): a held man's row is dimmed so only the men who differ stand out. `held` is the dimmed set, or null when off. */
@@ -475,7 +477,7 @@ function modeCtxs(ctx, { c, P, swapCtx, swapCtxOf }) {
  * c: { byId, picks, picksOf?, colourOf, name }; env: { dash, seat, swapCtx (the mode on show), swapCtxOf? (mode -> that mode's, swap-list.js swapContextFor) }.
  */
 export function lineupsTabHtml(P, c, { dash, seat, swapCtx, swapCtxOf = null, notes = "" }) {
-  const { view, kind, kinds, every, all, inMode, shown, outN } = viewModel(P, c, seat);
+  const { view, kind, kinds, every, all, inMode, shown, outN, by } = viewModel(P, c, seat);
   const chipRef = slateRefMs(c.name) ?? Date.now(); // a card's tip is Eastern, read against the slate's own date
   const chipWhen = (s) => (shortTime(s, chipRef) ?? "").replace(/ ([AP]M) ET$/, (_, ap) => ap.toLowerCase()); // "7:00 PM ET" -> "7:00pm"
   const run = P.running
@@ -506,7 +508,7 @@ export function lineupsTabHtml(P, c, { dash, seat, swapCtx, swapCtxOf = null, no
     // Compare has its own sort (every heading); the cards' sort buttons are not drawn there, so there is one set of sort controls.
     ((P.lt.show ?? "cards") === "compare"
       ? ""
-      : `<span class="lt-sort"><em>Sort</em>${SORTS.map(([k, l, t]) => `<button class="${P.lt.sort === k ? "on" : ""}" data-op="ltsort" data-s="${k}" title="${esc(t)}${P.lt.sort === k ? "; click again to reverse" : ""}">${l}${P.lt.sort === k ? ` <i class="arr">${sortArrow(k, P.lt.rev)}</i>` : ""}</button>`).join("")}</span>`) +
+      : `<span class="lt-sort"><em>Sort</em>${sortsFor(kind).map(([k, l, t]) => `<button class="${by.sort === k ? "on" : ""}" data-op="ltsort" data-s="${k}" title="${esc(t)}${by.sort === k ? "; click again to reverse" : ""}">${l}${by.sort === k ? ` <i class="arr">${sortArrow(k, by.rev)}</i>` : ""}</button>`).join("")}</span>`) +
     (view === "saved"
       ? P.spotsReady
         ? `<span class="lt-sort lt-spotf"><em>Spot</em><span class="lt-spotbtns">${[["All", "All"], ["None", "Unassigned"], ...spotNames(P.spots).map((n) => [n, n])].map(([k, l]) => `<button class="${P.lt.spot === k ? "on" : ""}" data-op="ltspot" data-s="${esc(k)}">${esc(l)}</button>`).join("")}</span><span class="lt-spotn" aria-hidden="true"></span></span>` +

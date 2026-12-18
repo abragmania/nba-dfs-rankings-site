@@ -6,6 +6,7 @@
 import { esc, money, questionBadge, mrChip, logo, nameOpen, wholeText } from "./board-util.js";
 import { oddsPct, oddsLine, oddsHover } from "./q-odds.js";
 import { faceHtml } from "./cash-cards.js";
+import { LOCK_WORDS } from "./cash-rank.js";
 import { starterChipHtml } from "./board-marks.js";
 import { oppChipsHtml } from "./opp-view.js";
 import { SLOTS } from "./slots.js";
@@ -49,11 +50,8 @@ const pill = (r) =>
 /** The chips a cash lineup is judged on, prominent: START/BENCH (confirmed green, expected orange), a minutes limit (MR), the injury badge (Questionable). */
 export const certainHtml = (r) =>
   `${pill(r)}${r.q || r.inj ? questionBadge(r.p, r.inj, r, oddsPct(r.question?.odds)) : mrChip(r.mr)}`; // the badge carries the minutes-limit chip itself
-const scoreText = (r) => (r.v.cash === null ? "—" : r.v.cash.toFixed(1));
-const lockMark = (r) =>
-  r.lock
-    ? `<span class="cv-lk" title="A cash lock tonight: ${esc(r.lockLead ? `the best new score at ${r.lockLead.pos} by ${r.lockLead.gap.toFixed(1)}` : "the cash ranks' lock")}">LOCK</span>`
-    : "";
+const scoreText = (r) => (r.v.cash === null ? "—" : `${Math.round(r.v.cash)}%`);
+const lockMark = (r) => (r.lock ? `<span class="cv-lk" title="${esc(LOCK_WORDS)}">LOCK</span>` : "");
 const faceOpen = (r, src) =>
   `<span class="cv-fo" data-dk-id="${esc(r.id)}" role="button" tabindex="0" title="Open ${esc(r.p.name)}'s card">${faceHtml(r.p, src)}</span>`;
 
@@ -124,7 +122,7 @@ export function teamStripHtml(team, s, src) {
 export const detailHtml = (r, src, strip) =>
   `<div class="dh">${faceHtml(r.p, src(r))}<div class="dn"><b>${esc(r.p.name)}</b><small>${esc(r.p.team)} ${esc(posText(r.p))} · ${K(r.p.salary)}</small></div><div class="dp"><b>${f1(r.v.proj)}</b><small>proj</small></div></div>` +
   `<div class="dg"><span>${esc(String(r.p.oppText ?? "").split(" ")[0])}</span>${oppHtml(r)} · ${lineHtml(r)}</div><div class="dm">${meterHtml(r)}</div>${oppChipsHtml(r.p)}` +
-  `<div class="dr"><span><b>${wholeText(r.v.min) ?? "—"}</b> min</span><span><b>${f1(r.v.val)}</b> value</span><span title="The new cash score (cash-score.js)">cash <b>${scoreText(r)}</b></span><span class="dim" title="Projected ownership, Comb%: shown only (R29)">${r.v.own === null ? "—" : `${Math.round(r.v.own)}%`} own</span>${lockMark(r)}</div>` +
+  `<div class="dr"><span><b>${wholeText(r.v.min) ?? "—"}</b> min</span><span><b>${f1(r.v.val)}</b> value</span><span title="The share of tonight's near-optimal Cash lineups he is in, built on floors">cash <b>${scoreText(r)}</b></span><span class="dim" title="Projected ownership, Comb%: shown only (R29)">${r.v.own === null ? "—" : `${Math.round(r.v.own)}%`} own</span>${lockMark(r)}</div>` +
   `<div class="dc">${certainHtml(r)}${r.q ? `<button class="cv-sit big" data-wiout="${esc(r.id)}" title="Lay the existing If out what-if on him: his teammates' minutes, DK/min and projections re-run; temporary, never saved">If he sits</button>` : ""}</div>${r.question?.odds ? `<div class="cv-odds">${esc(oddsLine(r.question.odds))}</div>` : ""}${tagHtml(r)}${strip}`;
 
 /** The list's cell for one column. */

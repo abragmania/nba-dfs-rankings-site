@@ -19,6 +19,7 @@ import path from "../../site/shim/path.js";
 import { dataRoot } from "./store.js";
 import { writeFileAtomic } from "../../site/shim/atomic.js";
 import { SLOTS, MAX_COUNT } from "../../slots.js";
+import { BUILD_ON } from "../../floor.js";
 import * as log from "../../site/shim/log.js";
 
 import { ROW_KEYS, KEEP_BUILDS, keepRecent, noNamesOk, noOf, NO_NAMES_RULE } from "../../recent-builds.js";
@@ -116,7 +117,8 @@ export function checkUsed(u) {
   if (keys !== null && (!plain(keys) || !Object.values(keys).every((k) => k === null || typeof k === "string"))) return no("keys must be texts");
   const figure = (v) => v === null || Number.isFinite(v);
   if (figures !== null && (!plain(figures) || !Object.values(figures).every((f) => Array.isArray(f) && f.length === 2 && f.every(figure)))) return no("figures must be a projection and a salary for each man");
-  return { value: { times: times && { ...times }, keys: keys && { ...keys }, figures } };
+  if (u.build_on != null && !BUILD_ON.includes(u.build_on)) return no(`build_on must be one of: ${BUILD_ON.join(", ")}`); // none on a GPP build, or a Cash one from before 12-18
+  return { value: { ...(u.build_on != null ? { build_on: u.build_on } : {}), times: times && { ...times }, keys: keys && { ...keys }, figures } };
 }
 
 /** The mark of a build whose mode was built again with no lineups, made whole: { at, why } or null. A mark that is there but damaged still counts (fails closed). Pure. */

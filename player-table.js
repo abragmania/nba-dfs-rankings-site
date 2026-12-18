@@ -33,13 +33,14 @@ export const asideOnBoard = (aside, v) =>
  * For each man playing (not Out) with a value: t = (his value - tonight's median) / (tonight's best - the median), clamped 0..1 and eased (t^3) so only the night's standouts light up.
  * Returns Map(dk_id -> t) with .median and .best on it (null when no man has a value). Out men and men with no value are not in the map.
  */
-export function valueScale(players) {
+export function valueScale(players, read = (p) => p.value) {
   const vals = [],
     ids = [];
   for (const p of players ?? []) {
-    if (!isNum(p?.value) || outFor(p, { engine: true })) continue;
-    vals.push(p.value);
-    ids.push([p.dk_id, p.value]);
+    const v = p ? read(p) : null;
+    if (!isNum(v) || outFor(p, { engine: true })) continue;
+    vals.push(v);
+    ids.push([p.dk_id, v]);
   }
   const m = new Map();
   m.median = m.best = null;
@@ -55,14 +56,19 @@ export function valueScale(players) {
   return m;
 }
 
-/** A Value figure's look from the scale: the class, the CSS variable on the cell (--vt, 0..1, board-cells.css blends green by it) and the hover; empty for a man not on the scale. */
-export function valueLook(scale, p) {
+/** A man's floor per $1,000 of salary; null with no floor or no salary (never a stand-in): the Floor val column, its scale and its sort. */
+export const floorValue = (p) =>
+  isNum(p?.floor) && isNum(p?.salary) && p.salary > 0 ? p.floor / (p.salary / 1000) : null;
+
+/** A Value figure's look from the scale: the class, the CSS variable on the cell (--vt, 0..1, board-cells.css blends green by it) and the hover; empty for a man not on the scale.
+ *  `read` and `word` name the figure the scale was made from (Val reads p.value, Floor val reads floorValue). */
+export function valueLook(scale, p, read = (q) => q.value, word = "value") {
   const t = scale?.get(p.dk_id);
   if (t == null) return { cls: "", style: "", tip: "" };
   return {
     cls: t > 0.5 ? " vhi" : "",
     style: ` style="--vt:${t.toFixed(3)}"`,
-    tip: `value ${p.value.toFixed(2)}, tonight's median ${scale.median.toFixed(2)}, best ${scale.best.toFixed(2)}`,
+    tip: `${word} ${read(p).toFixed(2)}, tonight's median ${scale.median.toFixed(2)}, best ${scale.best.toFixed(2)}`,
   };
 }
 
@@ -129,10 +135,25 @@ export const FIG_COLS = {
   },
   value: {
     key: "value",
-    label: "Value",
+    label: "Val",
     cls: "num val",
     title: "no value in this pull",
-    head: "Value: projected points per $1,000 of salary",
+    head: "Val: projected points per $1,000 of salary",
+  },
+  // Floor and its value (Adam 12:27 to 12:44 PM 12-18): the floor is the server's p.floor with its plain sentence p.floor_why on hover; the value is that floor per $1,000 of salary, on its own night's scale
+  floor: {
+    key: "floor",
+    label: "Floor",
+    cls: "num floor",
+    title: "no floor for him in this pull",
+    head: "Floor: what he is projected to score on a bad night. Hover a figure for why",
+  },
+  floor_value: {
+    key: "floor_value",
+    label: "Val",
+    cls: "num fval",
+    title: "no floor value: he has no floor or no salary",
+    head: "Val (Floor): his floor per $1,000 of salary",
   },
   // Adam 2:23 PM 12-02 ("let's use AB-Own% and put Twogun next to it"): Own % is AB-Own% (server/ownership/live.js asMainOwn), his typed number first; the optimizer reads it.
   // Adam 1:23-1:38 PM 12-05 (item 1): the three ownership columns are Comb% (combined: AB-Own%), AB% (Adam's own: AB-Own-Solo%) and TG% (TwoGun's); labels only, keys unchanged
@@ -165,6 +186,8 @@ export const FIG_COLS = {
 const FAM = {
   projection: "p",
   value: "p",
+  floor: "p",
+  floor_value: "p",
   proj_own: "p",
   solo_own: "p",
   tg_own: "p",
@@ -179,9 +202,14 @@ const FAM = {
   no: "c",
   exclude: "c",
 };
-/** The runs inside the Tonight block: DK/min with Cons, Opp with Pace (Adam 3:36 PM 12-17), and the three ownership columns (Adam 2:07 PM 12-05). A divider stands where the run changes, so a run keeps
- *  its walls when its first column is hidden or moved. */
+/** The runs inside the Tonight block: Proj with its Val, Floor with its Val, Min alone, DK/min with Cons, Opp with Pace (Adam 3:36 PM 12-17), and the three ownership columns (Adam 2:07 PM 12-05); the walls between them are Adam's 12:27 to 12:44 PM 12-18 mock-up.
+ *  A divider stands where the run changes, so a run keeps its walls when its first column is hidden or moved. */
 const RUN = {
+  projection: "proj",
+  value: "proj",
+  floor: "floor",
+  floor_value: "floor",
+  minutes: "min",
   dk_tonight: "rate",
   min_swing: "rate",
   opp: "game",
@@ -313,11 +341,13 @@ export const sortValue = (p, key) =>
     ? posText(p)
     : key === "dk_tonight"
       ? dkTonight(p)
-      : key === "opp"
-        ? oppSort(p)
-        : key === "pace"
-          ? paceSort(p)
-          : p[key];
+      : key === "floor_value"
+        ? floorValue(p)
+        : key === "opp"
+          ? oppSort(p)
+          : key === "pace"
+            ? paceSort(p)
+            : p[key];
 /** The Proj cell's hover under our minutes engine: why his figure is missing, or ours against TwoGun's; null on TwoGun's own figures. */
 export function projTitle(p) {
   if (p.proj_note) return p.proj_note;
@@ -336,16 +366,17 @@ export const noTonight = (p) =>
 /** The Tonight cell: the figure, its arrow against the season's and both numbers on hover. */
 function tonightCell(p, col, dash, withWhy, mark) {
   const v = dkTonight(p);
-  if (v === null) return `<td class="${col.cls}"><span class="cu"></span>${dash(noTonight(p))}</td>`;
+  if (v === null) return `<td class="${col.cls}"><span class="cu"></span>${dash(noTonight(p))}<i class="ton-arr"></i></td>`;
   const season = p.dk_per_min,
     d = typeof season === "number" ? Math.round((v - season) * 100) / 100 : null;
   const yours = hisProj(p) || p.ovr?.steps || hisMin(p) ? " · from your projection or minutes set in the console" : "";
   const title = `${d === null ? `Tonight ${v.toFixed(2)}; no season figure to compare` : `Tonight ${v.toFixed(2)}, season ${season.toFixed(2)}, ${d > 0 ? "+" : ""}${d.toFixed(2)}`}${mark ? " · your typed DK/min" : yours}. Click to type his DK/min; Proj = Min × DK/min`;
+  // The arrow follows the figure in a slot of fixed width, drawn empty when there is none, so every figure in the column lines up.
   const arrow =
     d !== null && Math.abs(d) > TON_ARROW_BAND
       ? `<i class="ton-arr ${d > 0 ? "up" : "dn"}">${d > 0 ? "▲" : "▼"}</i>`
-      : "";
-  return `<td class="${col.cls}" title="${esc(withWhy(title))}"><span class="cu">${undoChipHtml(p.dk_id, "d", mark)}</span>${arrow}<span class="cedit${mark ? " ctyped" : ""}" data-edit="crate" data-id="${esc(p.dk_id)}">${v.toFixed(2)}</span></td>`;
+      : `<i class="ton-arr"></i>`;
+  return `<td class="${col.cls}" title="${esc(withWhy(title))}"><span class="cu">${undoChipHtml(p.dk_id, "d", mark)}</span><span class="cedit${mark ? " ctyped" : ""}" data-edit="crate" data-id="${esc(p.dk_id)}">${v.toFixed(2)}</span>${arrow}</td>`;
 }
 /** The table's row order for sort { key, dir }: a blank figure goes last either way, ties by name. */
 export function comparePlayers(a, b, { key, dir }, source = "twogun") {
@@ -396,6 +427,21 @@ export function bandRowHtml(keys) {
 /** A number he typed on a man who is Out: kept, drawn struck (his number, not the 0 he projects), and used once he is In (figures.js projAside, the merge's own rule). */
 const struckOut = (p) => projAside(p, p?.ovr?.projection);
 
+/** The Floor and Floor val cells: both read-only. A man with no floor (the server put none, or p.floor is missing) gets the board's dash with the reason on hover, never a zero.
+ *  Floor's hover is the server's plain sentence; Floor val is shaded on its own night's scale (x.fscale), as Val is. */
+function floorCell(k, p, x, withWhy) {
+  const col = FIG_COLS[k];
+  if (!isNum(p.floor)) return `<td class="${col.cls}">${x.dash(withWhy(p.floor_why || col.title))}</td>`;
+  if (k === "floor") {
+    const why = p.floor_why ? ` title="${esc(withWhy(p.floor_why))}"` : "";
+    return `<td class="${col.cls}"${why}><span class="v">${p.floor.toFixed(1)}</span></td>`;
+  }
+  const fv = floorValue(p);
+  if (fv === null) return `<td class="${col.cls}">${x.dash(withWhy(col.title))}</td>`;
+  const vl = valueLook(x.fscale, p, floorValue, "floor value");
+  return `<td class="${col.cls}${vl.cls}"${vl.style}${vl.tip ? ` title="${esc(withWhy(vl.tip))}"` : ""}><span class="v">${fv.toFixed(2)}</span></td>`;
+}
+
 /** Adam's overrides (server/slate/overrides.js): a click on Proj or Own opens its editor; a typed number wears the marker
  *  with the base on hover; Val follows the effective projection. */
 function figCell(k, p, x) {
@@ -405,6 +451,7 @@ function figCell(k, p, x) {
   // A figure's own hover keeps its use and carries why the row is greyed after it, as it hides the row's own hover.
   const also = x.why ?? "";
   const withWhy = (t) => (also ? `${t} · ${also}` : t);
+  if (k === "floor" || k === "floor_value") return floorCell(k, p, x, withWhy);
   if (k === "projection")
     return `<td class="${col.cls}${struckOut(p) ? " ostruck" : ""}"${projTitle(p) || struckOut(p) ? ` title="${esc([projTitle(p), struckOut(p) ? "Your number is kept while he is Out; it counts once he is In" : ""].filter(Boolean).join(" · "))}"` : ""}>${bumpFigureHtml(p, struckOut(p) ? p.ovr.projection.toFixed(1) : v == null ? dash(p.proj_note ?? col.title) : v.toFixed(1), also)}</td>`; // struck: his kept number, the projection itself is 0 (round 2 item 4)
   if (k === "dk_tonight") return tonightCell(p, col, dash, withWhy, x.mark?.d);
@@ -423,8 +470,7 @@ function figCell(k, p, x) {
         ? `From the ${p.ovr?.projection != null ? (p.auto?.proj && !p.ovr?.steps ? "console" : "typed") : "bumped"} projection; base ${p.base.value == null ? "none" : p.base.value.toFixed(2)}`
         : "";
     if (v == null) return `<td class="${col.cls}"><span class="${vcls}"${edit}>${dash(col.title)}</span></td>`;
-    const vl = own ? { cls: "", style: "", tip: "" } : valueLook(x.vscale, p);
-    const tdTitleText = [vl.tip, movedNote].filter(Boolean).join(" · "); // the scale's hover, then the bump's note when there is one
+    const vl = own ? { cls: "", style: "", tip: "" } : valueLook(x.vscale, p);    const tdTitleText = [vl.tip, movedNote].filter(Boolean).join(" · "); // the scale's hover, then the bump's note when there is one
     const tdTitle = tdTitleText ? ` title="${esc(withWhy(tdTitleText))}"` : "";
     return `<td class="${col.cls}${vl.cls}"${vl.style}${tdTitle}><span class="${vcls}"${edit}>${k === "value" ? v.toFixed(2) : v.toFixed(1) + "%"}</span></td>`;
   }
@@ -476,7 +522,7 @@ function figCell(k, p, x) {
     const gap = minGapOf(p),
       warn = gap ? `<i class="gapw" title="${esc(gapTitle(gap))}">⚠</i>` : "";
     const asideOff = aside ? asideRo(aside === mk?.aside ? aside : { ...aside, src: "page" }) : null; // a number the Console does not hold is the Minutes page's
-    return `<td class="${col.cls}"><span class="cu">${aside ? asideChipHtml(p.dk_id, { aside }, asideOff) : mk ? undoChipHtml(p.dk_id, "m", mk) : ""}</span>${warn}${stepHtml(`<span class="cedit${used ? " ctyped" : applied ? " min-typed" : ""}" data-edit="cmin" data-id="${esc(p.dk_id)}" title="${esc(withWhy(hover))}">${v == null ? shown : wholeText(v)}</span>`, p.dk_id, p.team, v == null)}</td>`;
+    return `<td class="${col.cls}"><span class="cu">${aside ? asideChipHtml(p.dk_id, { aside }, asideOff) : mk ? undoChipHtml(p.dk_id, "m", mk) : ""}</span>${stepHtml(`<span class="cedit${used ? " ctyped" : applied ? " min-typed" : ""}" data-edit="cmin" data-id="${esc(p.dk_id)}" title="${esc(withWhy(hover))}">${v == null ? shown : wholeText(v)}</span>`, p.dk_id, p.team, v == null)}${warn}</td>`; // the gap mark sits right of the stepper and the undo chip left of it, each hung out of the flow (board-cells.css), so the stepper stays centred with or without them
   }
   return `<td class="${col.cls}">${shown}</td>`;
 }
