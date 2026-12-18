@@ -71,7 +71,7 @@ import { refitOwnership } from "../site/shim/app-only.js"; // app only (the site
 const BOARD_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "board");
 // A kept build of 150 lineups measured about 36 KB on the 2026-11-07 slate; a bigger slate's skipped list can pass 64 KB, so the
 // builds route alone takes more. checkBuild (slate/builds.js) still bounds every part of it.
-const MAX_BUILD_BODY = 256 * 1024;
+const MAX_BUILD_BODY = 1024 * 1024; // 500 lineups (12-18)
 const MAX_SPOTS_BODY = 128 * 1024; // 150 spots in a restore (spots plus expect) come to about 50 KB
 const TYPES = {
   ".html": "text/html; charset=utf-8",

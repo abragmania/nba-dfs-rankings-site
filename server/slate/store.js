@@ -294,7 +294,7 @@ export function saveWorking(slate, mode, slots, base = undefined) { // base: the
 // `slots` is the lineup slot for slot, as the page shows it, its DK file and its spots write it, and Late swap starts from it: nothing re-seats
 // it after the save. `late` is { started, lock } (dk_ids) for a lineup saved from a Late Optimize run, null for any other; a lineup saved
 // before 12-15 has no `late` at all: whether it came from a Late run is then unknown, never guessed here.
-export const MAX_SAVED = 300; // per slate (shown lineups, copies in an older file not counted); room for two full builds of 150
+export const MAX_SAVED = 1000; // per slate (shown lineups, copies in an older file not counted); room for two full builds of 500 (slots.js MAX_COUNT)
 const LABEL_MAX = 40; // the name box's own limit (board/saved-panel.js NAME_MAX; a test holds the two to each other)
 const MODES = ["Cash", "GPP"];
 const lineupsFile = (slate) => path.join(dataRoot(), "cache", "lineups", `${slate}.json`);
