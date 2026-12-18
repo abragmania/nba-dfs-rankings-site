@@ -71,7 +71,7 @@ function startedTag(s, last) {
   if (last?.result === "not_published" || (s.lineKind === "saved" && pressFailed(s, last ?? {})))
     return ["red", "Site not updated", "site-behind"];
   const at = etClock(goodPull(last) ? last.atMs : savedPullMs(s.status))?.replace(/ ET$/, "");
-  return ["green", `All games have started${at ? `. Last pull ${at}` : ""}`];
+  return ["green", `Games started${at ? `, pulled ${at}` : ""}`];
 }
 
 /**
