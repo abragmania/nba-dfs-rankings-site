@@ -348,14 +348,26 @@ export function blendPred(night, ours, alpha) {
   return normalize800(night.men.map((m, i) => (m.out ? 0 : alpha * m.tg_own + (1 - alpha) * ours[i])));
 }
 
-/** The penalty chosen by leave-one-out inside the training nights (the held-out night never seen): { lambda, mae, oof: [pred per training night] }. guards: { clamp, ceiling } (fitModel's). */
+/**
+ * The penalty chosen by leave-one-out inside the training nights (the held-out night never seen): { lambda, mae, oof: [pred per training night], ceilings: [each night's ceiling from its
+ * own leave-one-out fit, null with the guard off] }. guards: { clamp, ceiling } (fitModel's). lambda, mae and oof are as predictModel gives them (predictDetail's pred is the same number).
+ */
 export function tuneLambda(train, useTg, lambdas = LAMBDAS, guards = {}) {
   let best = null;
   for (const lambda of lambdas) {
-    const oof = leaveOneOut(train, (tr, te) => predictModel(fitModel(tr, { useTg, lambda, ...guardOpts(guards) }), te)).map((r) => r.pred), mae = pooledMae(train, oof);
-    if (!best || mae < best.mae) best = { lambda, mae, oof };
+    const detail = leaveOneOut(train, (tr, te) => predictDetail(fitModel(tr, { useTg, lambda, ...guardOpts(guards) }), te)).map((r) => r.pred), oof = detail.map((d) => d.pred), mae = pooledMae(train, oof);
+    if (!best || mae < best.mae) best = { lambda, mae, oof, ceilings: detail.map((d) => d.ceiling) };
   }
   return best;
+}
+
+/**
+ * The grade's folds from the one penalty search the fit already made (tuneLambda's answer): [{ pred, ceiling, lambda }] per night. Each night's prediction and ceiling come from a model
+ * fitted on the other nights alone, never seeing that night; only the single penalty was chosen on all nights, so the grade can read very slightly low against nestedFolds, which
+ * chooses the penalty again inside every fold (3,000 more fits; tools/ownership_solo.mjs and the back-tests still use it by hand). Pure.
+ */
+export function singleFolds(tuned) {
+  return tuned.oof.map((pred, k) => ({ pred, ceiling: tuned.ceilings[k], lambda: tuned.lambda }));
 }
 
 /** The standalone model's prediction for one held-out night from its training nights alone, the penalty chosen by leave one night out inside them: { pred, ts (tuneLambda's) }. Pure. */
