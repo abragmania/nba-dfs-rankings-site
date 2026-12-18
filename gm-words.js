@@ -13,6 +13,8 @@ const STARTER_MIN = 30;
 const RISE_MIN = 6;
 /** The biggest three sizes are big men; the smallest named size is a role player. */
 const BIG = 3;
+/** A man out is said in the sentences only when he is a star or a key player (sizes 1 and 2) or a starter who is missing (Adam 5:49 PM 12-18: nobody lesser). */
+const KEY = 2;
 
 const list = (words, join = "and") =>
   words.length < 2 ? (words[0] ?? "") : `${words.slice(0, -1).join(", ")} ${join} ${words.at(-1)}`;
@@ -161,12 +163,11 @@ const sentence = (words) => `${words[0].toUpperCase()}${words.slice(1)}.`;
 export function teamSentences(t) {
   const outs = Object.values(t.outs).flat(),
     allBig = outs
-      .filter((m) => !m.doubtful && (m.size <= BIG || m.missing))
+      .filter((m) => !m.doubtful && (m.size <= KEY || m.missing))
       .sort((a, b) => Number(isNew(b)) - Number(isNew(a)) || byWeight(a, b)),
     current = allBig.filter((m) => m.size < BIG || m.missing || !isSettled(m)), // a lesser man long gone who is no starter is said only when nobody else of size is out
     big = current.length ? current : allBig,
-    doubtful = outs.filter((m) => m.doubtful && (m.size <= BIG || m.missing)).sort(byWeight),
-    small = outs.filter((m) => !allBig.includes(m) && !doubtful.includes(m)).sort(byWeight);
+    doubtful = outs.filter((m) => m.doubtful && (m.size <= KEY || m.missing)).sort(byWeight);
   const asked = t.men.filter((m) => m.q).sort(byWeight),
     askedBig = asked.filter((m) => m.starter || m.size <= BIG),
     back = t.men.filter((m) => m.state === "back" && m.size <= BIG && !(m.back.first && m.rookie)).sort(byWeight);
@@ -207,8 +208,7 @@ export function teamSentences(t) {
   } else {
     const change = follows(t, [], null);
     if (change) first = change;
-    else if (t.usualFive) first = small.length ? `The usual five, with ${list(names(small.slice(0, 2)))} out` : "The usual five";
-    else if (small.length) first = `${list(names(small.slice(0, 2)))} ${small.length > 1 ? "are" : "is"} out`;
+    else if (t.usualFive) first = "The usual five";
     else if (t.five.every((x) => x.man)) first = "Nobody of note is out";
   }
   if (!second && !askedBig.length) second = questionClause(asked);

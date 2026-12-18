@@ -154,6 +154,12 @@ body:not(.light) .gmv :is(.gm-pk,.gm-tl,.gm-vs,.gm-lg) .logo{filter:drop-shadow(
 .gm-below{--f:clamp(2.9rem,calc(6rem - var(--rows)*0.7rem - var(--sl,0)*1.4rem/var(--rows)),5.3rem);flex:none;display:grid;grid-template-columns:var(--cols);gap:0.55rem 1.7rem;margin-top:0.7rem}
 /* the rows are shared by the five positions, so the bench stands on the same lines across the team whatever a man's card holds */
 .gm-bc{display:grid;grid-row:span var(--rr,var(--rows));grid-template-rows:subgrid;min-width:0}
+/* a soft darker ground under each position's bench, no border, so its names do not float (Adam 5:45 PM 12-18); its sides stand out by its own padding, so faces and minutes keep the starter's lines */
+body:not(.phone) .gm-below{margin-top:0.9rem}
+body:not(.phone) .gm-bc{margin:0 -0.65rem;padding:0.5rem 0.65rem;border-radius:0.7rem;background:linear-gradient(#0000004d,#00000026)}
+body.light:not(.phone) .gm-bc{background:linear-gradient(#0000001a,#0000000d)}
+body:not(.phone) .gm-bc:empty{background:none}
+.gm-bn+.gm-rest{padding-top:0.4rem;border-top:0.06rem solid color-mix(in srgb,var(--tx) 16%,transparent)}
 /* the men with no card (Adam 5:28 and 5:33 PM 12-18): quiet lines at the foot of their position's last card, no pictures, small muted words; the bench cards give up the room (--sl) */
 .gm-rest{display:block;align-self:start;margin-top:0.3rem;font-size:0.95rem;line-height:1.45;color:color-mix(in srgb,var(--soft) 78%,transparent)}
 /* set as a bench card is: his name, position and salary on one line, his minutes at the column's right edge under the others', his mark on a line of its own */
