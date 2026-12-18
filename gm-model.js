@@ -17,7 +17,7 @@ export const ROLE_GONE = 10;
 export const BENCH_MIN = 9;
 /** A Questionable man's label says how many games he has been out from this many on. */
 export const BACK_FAR = 5;
-export const MOVE_MIN = 4;
+export const MOVE_MIN = 2; // Adam 5:22 PM 12-18 (question X-9): from 4, when several men up 2 or 3 showed nothing
 
 /** 1 (a star) to 5 (not named when out), from his usual minutes times his usual DraftKings points a minute. Pure. */
 export const sizeOf = (weight) => {
