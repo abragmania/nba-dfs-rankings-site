@@ -50,6 +50,7 @@ body.light .ck-wm{opacity:.22}
 .ck-tags,.ck-ps{--bl:var(--am)}
 .ck-tags .st,.ck-ps .st{font-size:0.6875rem;height:1.0625rem;padding:0 0.3125rem;width:auto;border-radius:0.125rem}
 .cashv .schip,#cashv .schip{margin-left:0;height:1rem;font-size:0.625rem;padding:0 0.375rem;border-radius:0.5rem;background:color-mix(in srgb,var(--p) 82%,transparent)}
+.cashv .schip.bench,#cashv .schip.bench{background:#2f5fb8} /* the list's filled BENCH pill on the cards too */
 #cashv .ck-ps .schip{margin-left:0.375rem}
 #cashv .ck-side .schip{height:0.875rem;margin-top:0.125rem;padding:0 0.25rem;font-size:0.5625rem;letter-spacing:0}
 .ck-bench{font-size:0.625rem;line-height:1rem;padding:0 0.3125rem;color:var(--mu);border:1px solid var(--ln);border-radius:0.125rem;background:var(--p)}
