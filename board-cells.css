@@ -332,5 +332,6 @@ body.light #thead th.floor:not(.s),body.light #thead th.fval:not(.s){color:#1d6f
 /* Room for that chip: Min and DK/min carry more padding on the left than the right, so the chip stays inside its own column, clear of the wall, with the figure at the same place in every row. The heads carry the same, so they stay centred over the figures. */
 #tbody td.num.gp:has(>.mstep),#thead th.num.gp[data-sort="minutes"]{padding-left:0.9375rem}
 #tbody td.num.gp.ton,#thead th.num.gp.ton{padding-left:1.0625rem}
-/* Min's warning mark hangs right of the stepper (width 0), so the stepper stays centred with or without it */
-#tbody td.num:has(>.mstep) .gapw{display:inline-block;width:0;margin:0;overflow:visible;text-indent:0.25rem;vertical-align:middle}
+/* Min's warning mark sits in the cell's top right corner, out of the line, so the stepper stays centred with or without it and the mark never crosses into the next column */
+#tbody td.num:has(>.gapw){position:relative}
+#tbody td.num:has(>.mstep) .gapw{position:absolute;right:0.0625rem;top:0.0625rem;margin:0;font-size:0.6875rem;line-height:1}
