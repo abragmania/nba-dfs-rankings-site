@@ -15,6 +15,8 @@ export const AGE_CUTS = [1, 3, 10];
 export const ROLE_GONE = 10;
 /** A man on the bench is shown from this many minutes tonight, and an arrow from this many over or under his usual. */
 export const BENCH_MIN = 9;
+/** A man counts in tonight's rotation from this many minutes, as the minutes model counts a coach's (rotation-tonight.js). */
+export const ROTATION_MIN = 10;
 /** A Questionable man's label says how many games he has been out from this many on. */
 export const BACK_FAR = 5;
 export const MOVE_MIN = 2; // Adam 5:22 PM 12-18 (question X-9): from 4, when several men up 2 or 3 showed nothing
@@ -239,7 +241,7 @@ function seatFive(five, seats) {
 const stateOf = (m) => (m.q ? "q" : m.back ? "back" : m.starter && m.regular === false ? "fill" : null);
 
 /**
- * One team tonight: { code, b2b, five: [{ seat, man | null }], outs: { seat: [men] }, bench: { seat: [men] }, men (every man shown), usualFive (the five are the usual starters: true, false or null),
+ * One team tonight: { code, b2b, five: [{ seat, man | null }], outs: { seat: [men] }, bench: { seat: [men] }, rest: { seat: [men] } (the healthy men with no bench card, most minutes first), men (every man with a card), usualFive (the five are the usual starters: true, false or null),
  * benched (usual starters who come off the bench tonight), names (every man of the team by his id, as a sentence says him), chart (whether the Console's chart seated them), changing (a man ruled out still has a starter's role: his Out is in and the new five is not yet) }. players: the team's board rows; work: the Console's { T, S } for the team, or null;
  * facts: the /gm answer's men; questionOf(p) -> true while he is Questionable now. Pure.
  */
@@ -291,6 +293,9 @@ export function teamModel(code, players, { work = null, facts = {}, questionOf =
   // the man who runs the point leaves the point, also where the chart lists him at the other guard spot beside a second point guard (the sentence says who runs it now)
   const point = (m) => runsPoint(m) && tier?.depth?.votes?.[keyOf(m)]?.pos === SEATS[0];
   for (const m of outs) m.seat = point(m) ? SEATS[0] : seatOf(m);
+  // every other healthy man stands as a quiet line under the position he plays or would fit at (Adam 5:33 PM 12-18); seated after the move above, so he changes no bench card's place
+  const rest = men.filter((m) => !m.out && !m.starter && !bench.includes(m));
+  for (const m of rest) m.seat = seatOf(m);
   const known = five.length === SEATS.length ? five.map((m) => m.regular) : [null];
   return {
     code,
@@ -298,6 +303,8 @@ export function teamModel(code, players, { work = null, facts = {}, questionOf =
     five: SEATS.map((seat) => ({ seat, man: at.get(seat) ?? null })),
     outs: bySeat(outs, (a, b) => a.size - b.size || b.weight - a.weight),
     bench: bySeat(bench, (a, b) => b.min - a.min || b.weight - a.weight),
+    rest: bySeat(rest, (a, b) => b.min - a.min || b.weight - a.weight),
+    rotation: men.filter((m) => !m.out && m.min >= ROTATION_MIN).length, // "10-man rotation" beside the team's name (Adam 5:42 PM 12-18)
     men: [...five, ...outs, ...bench.filter((m) => !m.starter)],
     usualFive: known.every((r) => r === true) ? true : known.some((r) => r === false) ? false : null,
     benched,

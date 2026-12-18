@@ -130,24 +130,24 @@ function follows(t, outs, single) {
 /** The most men a "who gains" line names. */
 const GAIN_NAMES = 3;
 /**
- * The small line under a Questionable man: who gains if he sits, "McLaughlin starts, Bryant +9", a starter at another position than his named with it ("starts at PG": the five moves over, he does not take his place). gains: gm-model.js gainsIf's, already in the order to say them; say(id) -> his name as said, or null for
+ * The small line under a Questionable man: who gains if he sits, "McLaughlin starts +20, Bryant +9" (his minutes more), a starter at another position than his named with it ("starts at PG": the five moves over, he does not take his place). gains: gm-model.js gainsIf's, already in the order to say them; say(id) -> his name as said, or null for
  * a man who is not the team's (then he is not named). null with nobody to name. Pure.
  */
 export function gainWords(gains, say) {
   const named = gains.map((g) => ({ ...g, name: say(g.id) })).filter((g) => g.name);
   if (!named.length) return null;
-  return named.slice(0, GAIN_NAMES).map((g) => (g.starts ? `${g.name} starts${g.at ? ` at ${g.at}` : ""}` :`${g.name} +${g.more}`)).join(", ");
+  return named.slice(0, GAIN_NAMES).map((g) => `${g.name}${g.starts ? ` starts${g.at ? ` at ${g.at}` : ""}` : ""}${g.starts && !(g.more > 0) ? "" : ` +${g.more}`}`).join(", ");
 }
 
 /**
- * A gainWords line taken apart, for the card that shows the fill-in on his own line: { fills: [{ name, at }] (the men who start, as said), rest: what is left of the line, or null }. A line this file did not write has no fills. Pure.
+ * A gainWords line taken apart, for the card that shows the fill-in on his own line: { fills: [{ name, at, more }] (the men who start, as said; more: his minutes more, 0 when not said), rest: what is left of the line, or null }. A line this file did not write has no fills. Pure.
  */
 export function splitGains(words) {
   const fills = [],
     rest = [];
   for (const piece of words ? words.split(", ") : []) {
-    const hit = /^(.+) starts(?: at (\S+))?$/.exec(piece);
-    if (hit) fills.push({ name: hit[1], at: hit[2] ?? null });
+    const hit = /^(.+) starts(?: at (\S+))?(?: \+(\d+))?$/.exec(piece);
+    if (hit) fills.push({ name: hit[1], at: hit[2] ?? null, more: Number(hit[3] ?? 0) });
     else rest.push(piece);
   }
   return { fills, rest: rest.length ? rest.join(", ") : null };

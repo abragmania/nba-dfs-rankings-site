@@ -4,7 +4,7 @@
 // A man long Out is judged like the rest, by the games he was available for and the minutes he played in them, so he keeps his place in it however long he is away.
 // Pure, no file or environment reads (the page loads this file); tests/minutes_rotation.test.mjs.
 import { gateWords } from "./rotation-gate.js";
-import { IDLE_MOST, IDLE_OUTS, idleWords } from "./idle-bench.js";
+import { IDLE_MOST, IDLE_OUTS, backIn, idleWords } from "./idle-bench.js";
 import { regularsOut } from "./close-minutes.js";
 
 /** The men this coach plays tonight: his usual count of men with 10 or more minutes, and one more. */
@@ -76,13 +76,22 @@ function judged(profile, n) {
   };
 }
 
-/** R46: the men who do not really get in, while the rotation is full without them and at most IDLE_OUTS regulars are Out; an empty Set when nobody is held at no minutes. */
+/**
+ * R46: { held: Set of the men who do not really get in, while the rotation is full without them and at most IDLE_OUTS regulars are Out, words: Map id -> why, for them and for a man his last two games bring
+ * back }; both empty when nobody is held at no minutes. A regular (close-minutes.js regularsOut's) who missed both of those games and plays tonight keeps him held.
+ */
 function idleNow(profile, n, j) {
-  if (!n.idle?.size || regularsOut(profile, n.outs) > IDLE_OUTS) return new Set();
+  const none = { held: new Set(), words: new Map() };
+  if (!n.idle?.size || regularsOut(profile, n.outs) > IDLE_OUTS) return none;
   const leave = (id) => n.five.has(id) || n.few(id) || Boolean(n.ramp?.has(id)) || j.sitsNothing(id) || j.kept(id),
-    held = new Set(n.healthy.filter((id) => n.idle.get(id)?.idle >= IDLE_MOST && !leave(id))),
+    returned = (id) => n.healthy.includes(id) && regularsOut(profile, [id]) > 0,
+    idle = n.healthy.filter((id) => n.idle.get(id)?.idle >= IDLE_MOST && !leave(id)),
+    back = new Map(idle.map((id) => [id, backIn(n.idle.get(id), returned)])),
+    held = new Set(idle.filter((id) => !back.get(id)?.in)),
     there = (id) => !held.has(id) && !j.kept(id) && n.usual(id) > 0 && !j.sat(id) && j.passes(id);
-  return n.healthy.filter(there).length >= Math.round(profile.depth) ? held : new Set();
+  if (n.healthy.filter(there).length < Math.round(profile.depth)) return none;
+  const wordsOf = (id) => [held.has(id) ? idleWords(n.idle.get(id)) : "", back.get(id)?.words].filter(Boolean).join(", ");
+  return { held, words: new Map(idle.map((id) => [id, wordsOf(id)])) };
 }
 
 /** Who is next in, the one order for an Out man's place and a short rotation (R22, R24): those who pass the test, then the rest, each by recent minutes a game, the chart breaking ties, Adam's drags over all of it.
@@ -139,7 +148,7 @@ export function rotationTonight(profile, n) {
   const j = judged(profile, n),
     team = Math.round(profile.depth + ROTATION_EXTRA), // the men this coach plays, however few are healthy tonight: an Out man is judged against this many
     size = Math.max(n.five.size, Math.min(n.healthy.length, team)),
-    none = idleNow(profile, n, j);
+    { held: none, words: idleWhy } = idleNow(profile, n, j);
   const here = (id) => Boolean(profile.byId.get(id)) && !profile.byId.get(id).carried, // a man carried from another team was never in this one's rotation, so his absence opens no place
     plays = (id) => n.usual(id) > 0 && j.passes(id) && !j.kept(id) && !none.has(id);
   const usual = [...n.healthy.filter((id) => plays(id) && !j.sat(id)), ...n.outs.filter((id) => here(id) && plays(id))]
@@ -170,16 +179,17 @@ export function rotationTonight(profile, n) {
     unmoved: n.outs.filter((id) => !freed.includes(id)),
     // the men brought in only to fill a short rotation, in no Out man's place: over 240 they give before the men who play every night (team-fit.js)
     filled: new Set([...came].filter(([, u]) => u === null).map(([id]) => id)),
-    words: new Map(n.healthy.map((id) => [id, seatWords(id, { seat, came, size: inIt.size }, profile, n, j)])),
+    words: new Map(n.healthy.map((id) => [id, seatWords(id, { seat, came, size: inIt.size, idleWhy }, profile, n, j)])),
   };
 }
 
-/** His why-line words: "" for the five and a man in the usual rotation. */
-function seatWords(id, { seat, came, size }, profile, n, j) {
-  const s = seat.get(id);
-  if (s === "none") return idleWords(n.idle.get(id));
-  if (s === "five" || (s === "rotation" && !came.has(id))) return "";
+/** His why-line words: "" for the five and a man in the usual rotation, but for one his last two games bring back (idleWhy: idleNow's words). */
+function seatWords(id, { seat, came, size, idleWhy }, profile, n, j) {
+  const s = seat.get(id),
+    idle = idleWhy.get(id) ?? "";
+  if (s === "none" || s === "five" || (s === "rotation" && !came.has(id))) return idle;
   const why = [
+    idle,
     j.sat(id) ? "sat the last game healthy" : "",
     j.kept(id) ? "out of the rotation on your word" : j.passes(id) ? "" : gateWords(profile.byId.get(id).gate),
   ].filter(Boolean);
