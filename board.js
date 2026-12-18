@@ -685,8 +685,7 @@ $("tbody").addEventListener("click", (e) => {
   const tr = e.target.closest("tr[data-row]");
   if (tr && !tr.classList.contains("blk") && getSelection?.().isCollapsed !== false) {
     const id = tr.dataset.row;
-    dropSearch();
-    panel.rowClick(id, S.tab);
+    panel.rowClick(id, S.tab); // the search stays: he is still working on the man he searched (Adam 7:04 PM 12-17)
   } // a drag to select text is not a pick
 });
 
@@ -700,7 +699,6 @@ document.addEventListener("click", (e) => {
   // GM Mode leaves as any other tab, the Console, the Scenario, the Log or the Constellation opens: its body class would otherwise hide the Player list it gives way to
   if (gm.on() && (d.view || d.cardConsole || ["csBtn", "snBtn", "lgBtn", "cvBtn"].includes(t.id)))
     gm.close(Boolean(d.view));
-  if (actsOnMan(d)) dropSearch(); // lock, NO, exclude, star: the search box empties (Adam 11-14)
   if (d.view) {
     card.close();
     logTab.close();

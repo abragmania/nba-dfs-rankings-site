@@ -87,4 +87,4 @@
 /* The tab's label turns amber while the news needs Adam (board.js). */
 .vtabs button.need:not(.on){color:var(--am)}
 body.lsw-on #news,body.console-on #news{display:none!important}
-body.news-on .games,body.news-on .pool,body.news-on aside.opt,body.news-on #dropnote{display:none}
+body.news-on .games,body.news-on .pool,body.news-on aside.opt,body.news-on #cashlive,body.news-on #dropnote{display:none}

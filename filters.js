@@ -21,11 +21,13 @@ export function clearSearch(state, input, redraw) {
   return true;
 }
 
-/** Adam 11-27 (2:08 PM): after he has typed in the search box, his next click anywhere outside it empties the box and shows the full list; the click still does its own work (this listener sits on the document, so it runs after the click's own handlers). Typing alone never clears. */
+/** Where a click keeps the search: the list's rows (his Min box, its - / +, a lock, NO or pick: Adam 6:29 PM 12-01) and the player panel a name opens, so the man he searched stays on show while he works on him (Adam 7:04 PM 12-17). */
+export const KEEPS_SEARCH = "#tbody, #card";
+
+/** Adam 11-27 (2:08 PM): after he has typed in the search box, his next click outside it and outside the man he is working on (KEEPS_SEARCH) empties the box and shows the full list; the click still does its own work (this listener sits on the document, so it runs after the click's own handlers). Typing alone never clears. */
 export function clearSearchOnClick(doc, state, input, redraw) {
-  // never on the list's own rows: his click into a man's Min box or its - / + kept emptying the search and dropping the man (Adam 6:29 PM 12-01)
   doc.addEventListener("click", (e) => {
-    if (e.target !== input && !input.contains?.(e.target) && !e.target.closest?.("#tbody"))
+    if (e.target !== input && !input.contains?.(e.target) && !e.target.closest?.(KEEPS_SEARCH))
       clearSearch(state, input, redraw);
   });
 }

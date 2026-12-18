@@ -8,7 +8,7 @@
 .opt .swt{width:100%;border-collapse:collapse;white-space:nowrap}.opt .swt th{background:none;color:var(--dim);font-size:0.6563rem;text-align:right;padding:0.125rem 0.375rem 0.1875rem 0;cursor:default}.opt .swt td{text-align:right;padding:0.1875rem 0.375rem 0.1875rem 0;color:var(--mu);border-bottom:1px solid #18181c;font-variant-numeric:tabular-nums}
 .opt .swt th.swl,.opt .swt td.swl{text-align:left;width:99%;color:var(--tx)}.opt .swt .swpj{color:var(--am);font-weight:700}.opt .swt .swo{color:var(--bl)}.opt .swt b.neg{color:var(--rd)}.opt .swt b.pos0{color:var(--gr)}
 .opt .swn{color:var(--rd);font-size:0.7188rem;padding:0.25rem 0}
-body.lineups-on .games,body.lineups-on .pool,body.lineups-on aside.opt,body.lineups-on #dropnote{display:none}
+body.lineups-on .games,body.lineups-on .pool,body.lineups-on aside.opt,body.lineups-on #cashlive,body.lineups-on #dropnote{display:none}
 body.console-on #lineups{display:none}
 #lineups.opt{border:0;box-shadow:none;background:none;padding:0}
 body.lineups-on{padding-bottom:0} /* the tab ends at its scrolling boxes, sized to the screen (lineups-panel.js sizeBoxes): no band under them */
