@@ -237,6 +237,33 @@ export function createConstellation(deps) {
     return m;
   };
 
+  /** With one slot left the cash ranks must not decide: the best use of the last slot is the most points he can still afford, so the fan, the preview and the list go by projection. */
+  const lastSlot = () => openOf(st.slots).length === 1;
+  /** The men who fit slot s, highest projection first (a man with no projection last). */
+  const lastRanked = (x, rows, s) =>
+    sortRows(
+      rows.filter((r) => fit(x, r, s).ok),
+      "proj",
+      "desc",
+    );
+  /** The sort the list really shows: projection while one slot is open unless he picked another sort on that last slot (st.pickedLast, kept apart and never saved), else his own. */
+  const shownSort = () => (lastSlot() ? (st.pickedLast ?? { key: "proj", dir: "desc" }) : st.sort);
+  /** His pick of a sort: on the last slot it holds there alone, so his own sort is back with the next open slot. */
+  const pickSort = (next) => {
+    if (lastSlot()) st.pickedLast = next;
+    else {
+      st.sort = next;
+      savePref();
+    }
+  };
+  /** A planet's size by projection within a pool (the last slot), min..min+span rem; a man with no projection the smallest. */
+  const sizeByProj = (ranked, r, min, span) => {
+    const vals = ranked.map((c) => c.v.proj).filter(Number.isFinite),
+      lo = Math.min(...vals),
+      hi = Math.max(...vals);
+    return min + span * (Number.isFinite(r.v.proj) ? (r.v.proj - lo) / (hi - lo || 1) : 0.1);
+  };
+
   function draw() {
     if (!st.on || !deps.slate()) return;
     cancelAnimationFrame(drawTimer);
@@ -283,6 +310,7 @@ export function createConstellation(deps) {
     if (t.n === 8) st.hover = null;
     const fin = ghostFinish(),
       ghost = st.focus || !fin || !st.cgPicked ? null : fin; // a finish's names show on the stars and in the rail only once he has picked that finish (3:30 PM 12-11: nobody twice on screen)
+    if (!lastSlot()) st.pickedLast = null; // his pick on the last slot holds only until the number of open slots changes
     renderStage(x, t, ghost);
     renderTop(x, t);
     scheduleFinishes(x, t); // before the rail draws: the finishes shown are always for the lineup on show (code review 12-11, item 1)
@@ -304,7 +332,7 @@ export function createConstellation(deps) {
     if (!st.focus && !TOP_N[t.n]) {
       const open = openOf(st.slots);
       for (const s of open) plan.set(s, []);
-      for (const c of x.rows) {
+      for (const c of open.length === 1 ? sortRows(x.rows, "proj", "desc") : x.rows) {
         if (lit.has(c.id)) continue;
         const s = open.find((o) => plan.get(o).length < 2 && fitsSlot(c.p, o) && fit(x, c, o).ok);
         if (s) plan.get(s).push(c);
@@ -348,22 +376,29 @@ export function createConstellation(deps) {
       let rings = "";
       if (!r && planets && s === st.focus) {
         const pool = eligible(s),
-          tiers = tierOf(pool),
+          last = lastSlot(),
+          ranked = last ? lastRanked(x, pool, s) : null,
+          tiers = last ? null : tierOf(pool),
           fits = new Map(pool.map((c) => [c.id, fit(x, c, s)]));
         // Core (greyed too: the stud he is missing) inner; Strong who fit middle; everyone else (Fallback and Strong who do not fit) collapsed, outer when asked for
-        const core = pool.filter((c) => tiers.get(c.id) === 1),
-          strong = pool.filter((c) => tiers.get(c.id) === 2 && fits.get(c.id).ok),
-          rest = pool.filter((c) => tiers.get(c.id) === 3 || (tiers.get(c.id) === 2 && !fits.get(c.id).ok));
+        // The last slot: only men who fit, by projection: first 3 inner, next 5 middle, the rest behind "more"
+        const core = last ? ranked.slice(0, 3) : pool.filter((c) => tiers.get(c.id) === 1),
+          strong = last ? ranked.slice(3, 8) : pool.filter((c) => tiers.get(c.id) === 2 && fits.get(c.id).ok),
+          rest = last
+            ? ranked.slice(8)
+            : pool.filter((c) => tiers.get(c.id) === 3 || (tiers.get(c.id) === 2 && !fits.get(c.id).ok));
         st.moreN = rest.length;
         const put = (list, tier, k0 = 0) =>
           list.forEach((c, k) => {
             const [px, py] = ringAt(list.length, RING[tier], k, tier === 2 ? 0.25 : 0.5), // Strong is staggered a quarter step from Core: no two planets or labels meet at the bottom (visual QA 12-11, item 3)
               [c1, c2, gl] = TCOL[tier],
               f = fits.get(c.id),
-              d = sizeOf(x, c, TSIZE[tier][0], TSIZE[tier][1]);
+              d = last
+                ? sizeByProj(ranked, c, TSIZE[tier][0], TSIZE[tier][1])
+                : sizeOf(x, c, TSIZE[tier][0], TSIZE[tier][1]);
             fan.push({
               key: `${s}:${c.id}`,
-              inner: planetInner(c, x.src(c), d, tier),
+              inner: planetInner(c, x.src(c), d, last ? 0 : tier), // Core and Strong are the cash ranks' words: not on the last slot's men, who go by projection
               cls: `${f.ok ? "" : "off"}${c.tag ? " lit" : ""} t${tier} b${tier === 3 ? 2 : 0}`.trim(),
               rs: reasonsHtml(f),
               style: `left:${px.toFixed(2)}rem;top:${py.toFixed(2)}rem;--dx:${px.toFixed(2)}rem;--dy:${py.toFixed(2)}rem;--c1:${c1};--c2:${c2};--g:${gl}rem;--k:${(k + k0) % 5}`,
@@ -379,8 +414,8 @@ export function createConstellation(deps) {
             ? `<div class="cv-ring t${tier}" style="left:${-RING[tier].rx}rem;top:${-RING[tier].ry}rem;width:${2 * RING[tier].rx}rem;height:${2 * RING[tier].ry}rem"><span>${word}</span></div>`
             : "";
         rings =
-          ring(1, core.length, "CORE") +
-          ring(2, strong.length, "STRONG") +
+          ring(1, core.length, last ? "MOST POINTS" : "CORE") +
+          ring(2, strong.length, last ? "NEXT" : "STRONG") +
           ring(3, shown.length, `FALLBACK${rest.length - shown.length ? ` · +${rest.length - shown.length}` : ""}`);
       }
       const rbox = $(`[data-rings="${s}"]`);
@@ -551,7 +586,7 @@ export function createConstellation(deps) {
     const lit = new Set(st.slots.filter(Boolean)),
       n = x.rows.filter((r) => !lit.has(r.id) && fitsSlot(r.p, s)).length;
     bar.querySelector(".big").textContent = s;
-    bar.querySelector(".fsub").textContent = `${n} men by cash score · greyed men no longer fit the cap or a slot`;
+    bar.querySelector(".fsub").textContent = `${n} men by ${lastSlot() ? "projection" : "cash score"} · greyed men no longer fit the cap or a slot`;
     for (const b of $$("[data-cvview]")) b.classList.toggle("on", b.dataset.cvview === st.view);
     const mb = $("[data-cvmore]");
     mb.hidden = !(st.view === "planets" && st.moreN > 0 && !narrow());
@@ -565,19 +600,30 @@ export function createConstellation(deps) {
     if (!slot) return;
     const lit = new Set(st.slots.filter(Boolean)),
       eligibleRows = x.rows.filter((r) => !lit.has(r.id) && fitsSlot(r.p, slot));
-    tierOf(eligibleRows);
-    const pool = sortRows(eligibleRows, st.sort.key, st.sort.dir);
+    const sort = shownSort();
+    let pool;
+    tierOf(eligibleRows); // the tier column is the cash ranks' word on every slot, the last one included
+    if (lastSlot()) {
+      const ranked = lastRanked(x, eligibleRows, slot),
+        out = eligibleRows.filter((r) => !ranked.includes(r));
+      // his own pick wins; by default projection with the men who do not fit after all who do
+      pool = st.pickedLast
+        ? sortRows(eligibleRows, sort.key, sort.dir)
+        : [...ranked, ...sortRows(out, "proj", "desc")];
+    } else {
+      pool = sortRows(eligibleRows, sort.key, sort.dir);
+    }
     const fits = new Map(pool.map((r) => [r.id, fit(x, r, slot)])),
       open = openOf(st.slots),
       most = SALARY_CAP - t.salary - (x.filler.fill(open.filter((s) => s !== slot)) ?? 0);
     $(".ph .big").textContent = slot;
     $(".ph .sub").innerHTML =
-      `<b>${pool.length}</b> men by ${SORTS.find(([k]) => k === st.sort.key)[1].toLowerCase()} · most you can spend here <b>${K(Math.max(0, most))}</b> · ${K(t.avgOpen)} average per open slot`;
-    $("[data-cvsortsel]").value = st.sort.key;
-    $("[data-cvdir]").textContent = st.sort.dir === "desc" ? "High to low" : "Low to high";
+      `<b>${pool.length}</b> men by ${SORTS.find(([k]) => k === sort.key)[1].toLowerCase()} · most you can spend here <b>${K(Math.max(0, most))}</b> · ${K(t.avgOpen)} average per open slot`;
+    $("[data-cvsortsel]").value = sort.key;
+    $("[data-cvdir]").textContent = sort.dir === "desc" ? "High to low" : "Low to high";
     const keys = shownCols(st.cols),
       th = $(".cv-pbox thead"),
-      h = headHtml(keys, st.sort);
+      h = headHtml(keys, sort);
     if (th._h !== h) {
       th.innerHTML = h;
       th._h = h;
@@ -967,20 +1013,20 @@ export function createConstellation(deps) {
       hideDetail();
       draw();
     } else if (d.cvsort) {
-      st.sort = {
+      const cur = shownSort(); // a press reverses the sort on show, which on the last slot may be the projection default
+      pickSort({
         key: d.cvsort,
         dir:
-          st.sort.key === d.cvsort
-            ? st.sort.dir === "desc"
+          cur.key === d.cvsort
+            ? cur.dir === "desc"
               ? "asc"
               : "desc"
             : (colOf(LIST_COLUMNS.find((c) => c.sort === d.cvsort)?.key)?.first ?? "desc"),
-      };
-      savePref();
+      });
       draw();
     } else if (t.matches("[data-cvdir]")) {
-      st.sort = { ...st.sort, dir: st.sort.dir === "desc" ? "asc" : "desc" };
-      savePref();
+      const cur = shownSort();
+      pickSort({ ...cur, dir: cur.dir === "desc" ? "asc" : "desc" });
       draw();
     } else if (t.matches("[data-cvcols]")) {
       const pop = $(".cv-colpop");
@@ -998,8 +1044,7 @@ export function createConstellation(deps) {
   });
   el.addEventListener("change", (e) => {
     if (e.target.matches("[data-cvsortsel]")) {
-      st.sort = { key: e.target.value, dir: e.target.value === "sal" ? "asc" : "desc" };
-      savePref();
+      pickSort({ key: e.target.value, dir: e.target.value === "sal" ? "asc" : "desc" });
       draw();
     } else if (e.target.matches("[data-cvtick]")) colsChanged(toggleCol(st.cols, e.target.dataset.cvtick));
   });
