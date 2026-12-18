@@ -146,7 +146,86 @@ export function marksById(marks, men) {
   return Object.fromEntries(men.filter((m) => m.key && byKey.has(m.key)).map((m) => [String(m.id), byKey.get(m.key)]));
 }
 
-/** His picks of whom a Starter mark replaces, by man id: { id: the replaced man's id (his chart key when no man of `men` has it) } for the men of `men` ([{ id, key }]) a Starter mark with `replaces` names. Pure. */
+/** Each standing mark's time by tonight's man id: { id: at }. board: [{ id, key }]. Pure. */
+export function marksAtById(marks, board) {
+  const at = new Map((marks ?? []).map((m) => [m.key, m.at]));
+  return Object.fromEntries(
+    board.filter((b) => b.key && at.has(b.key)).map((b) => [String(b.id), at.get(b.key)]),
+  );
+}
+
+/** Null when the body is { action: "role", marks: [{ key, role, replaces? }], base }, else the reason (the console's role send; replaces: the chart key of the man a Starter mark was picked to replace). */
+export function roleBodyProblem(b) {
+  if (!b || typeof b !== "object" || Object.keys(b).some((k) => !["action", "marks", "base"].includes(k)))
+    return 'Send { "action": "role", "marks": [...], "base": "..." }.';
+  if (typeof b.base !== "string" || b.base.length > 20000)
+    return 'Send "base": the role marks as this page read them (role_marks_stamp).';
+  const why = badRoleMarks(b.marks, { stamped: false });
+  return why ? `The role marks are not well formed: ${why}.` : null;
+}
+
+/**
+ * A role send worked out on the team's marks now, one copy for the app's route (server/minutes/route.js) and the public site's own browser (site-src/my-minutes.js): { marks: the slate's marks to keep } or
+ * { status, code, why }. live: the slate's marks now; tonight: the Set of chart keys on tonight's board; knows(key): whether the team's chart has the man. A mark on a man not on tonight's board stands
+ * untouched; a kept mark keeps its time; each new one is stamped with this slate (Adam 4:27 PM 11-20: a mark lasts one slate). Pure.
+ */
+export function rolesToSave(b, { team, slate, at, live, tonight, knows }) {
+  const bad = (status, code, why) => ({ status, code, why }),
+    stranger = b.marks.find((m) => !tonight.has(m.key) || !knows(m.key));
+  if (stranger)
+    return bad(400, "MINUTES_BAD_BODY", `${String(stranger.key).slice(0, 40)} is not a man on ${team}'s board tonight.`);
+  const noMan = b.marks.find((m) => m.replaces !== undefined && !knows(m.replaces)); // a pick names a man of the team's chart (the review of 11-21)
+  if (noMan)
+    return bad(
+      400,
+      "MINUTES_BAD_BODY",
+      `${String(noMan.replaces).slice(0, 40)}, picked for ${String(noMan.key).slice(0, 40)} to replace, is not a man on ${team}'s chart.`,
+    );
+  if (b.base !== marksStamp(live))
+    return bad(
+      409,
+      "MINUTES_ROLES_MOVED",
+      `${team}'s role marks changed since this page read them (another page or the other computer); refresh to see them, then mark again.`,
+    );
+  return { marks: [...(live ?? []).filter((m) => !tonight.has(m.key)), ...stampMarks(live, b.marks, at, slate)] };
+}
+
+/**
+ * The lineup news's role calls on a team's slate rows (out-pool.js stamps p.news_role and p.news_role_at; Adam 9:30 AM 11-20) as the Console's scenario record carries them: { flips: { id: role }, news:
+ * { key: entry } (newsFlips reads them), notes }. A role the calculation has no tier for is left out and named (G62). Pure.
+ */
+export function boardNews(players, team) {
+  const flips = {},
+    news = {},
+    odd = [];
+  for (const p of players ?? []) {
+    if (p.team !== team || p.news_role === undefined || p.news_role === null) continue;
+    const id = String(p.dk_id);
+    if (!MARK_ROLES.includes(p.news_role)) {
+      odd.push(`${p.name} (${p.news_role})`);
+      continue;
+    }
+    flips[id] = p.news_role;
+    news[`board|${id}`] = {
+      sig: `board${id}`,
+      at: p.news_role_at ?? null,
+      text: "the lineup news's role call on the slate",
+      state: "applied",
+      men: [{ id, kind: "r", to: p.news_role }],
+    };
+  }
+  return {
+    flips,
+    news,
+    notes: odd.length
+      ? [
+          `${odd.length} lineup news role call${odd.length === 1 ? "" : "s"} the minutes engine has no tier for, so not used: ${odd.join(", ")}`,
+        ]
+      : [],
+  };
+}
+
+/** His picks of whom a Starter mark replaces, by man id:{ id: the replaced man's id (his chart key when no man of `men` has it) } for the men of `men` ([{ id, key }]) a Starter mark with `replaces` names. Pure. */
 export function picksById(marks, men) {
   const idOf = new Map(men.filter((m) => m.key).map((m) => [m.key, String(m.id)]));
   return Object.fromEntries(

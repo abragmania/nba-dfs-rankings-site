@@ -14,11 +14,12 @@ const ids = (sec) => (sec && typeof sec === "object" && !Array.isArray(sec) ? Ob
 function overridesWriter(b) {
   if (Array.isArray(b?.leaving)) return leavingWriter(b.leaving);
   if (b?.resetAll === true) return { by: "you", why: `you reset every board override${MODE(b)}`, allBy: true, teams: null };
-  if (typeof b?.reset === "string") return { by: "you", why: `you reset his board overrides${MODE(b)}`, subjects: new Map([[b.reset, {}]]) };
+  if (typeof b?.reset === "string") return { by: "you", why: `you reset his board overrides${MODE(b)}`, subjects: new Map([[b.reset, { kinds: ["projection"] }]]) };
   const subjects = new Map();
-  for (const [id, v] of ids(b?.proj)) subjects.set(id, { why: v === null ? "you cleared his typed projection" : `you typed his projection ${val(v)}` });
-  for (const [id, v] of ids(b?.bump)) subjects.set(id, { kind: "thumb", why: v === null || v === 0 ? `you took his thumb off${MODE(b)}` : `you set his thumb to ${v > 0 ? "+" : ""}${val(v)}${MODE(b)}` });
-  for (const [id, v] of ids(b?.own)) if (!subjects.has(id)) subjects.set(id, { why: v === null ? "you cleared his typed ownership" : `you typed his ownership ${val(v)}` });
+  // kinds: the logged moves his words can explain; a typed ownership moves no logged figure, so a minutes or projection move on him is another cause's (change-log.js diffFigures)
+  for (const [id, v] of ids(b?.proj)) subjects.set(id, { kinds: ["projection"], why: v === null ? "you cleared his typed projection" : `you typed his projection ${val(v)}` });
+  for (const [id, v] of ids(b?.bump)) subjects.set(id, { kinds: ["projection"], kind: "thumb", why: v === null || v === 0 ? `you took his thumb off${MODE(b)}` : `you set his thumb to ${v > 0 ? "+" : ""}${val(v)}${MODE(b)}` });
+  for (const [id, v] of ids(b?.own)) if (!subjects.has(id)) subjects.set(id, { kinds: [], why: v === null ? "you cleared his typed ownership" : `you typed his ownership ${val(v)}` });
   return subjects.size ? { by: "you", why: "your board override", subjects } : null;
 }
 
@@ -95,6 +96,8 @@ export function writerOf(pathname, body, decode = decodeURIComponent) {
   return null;
 }
 
+const answered = new Set(); // writers answered 200 and not yet logged
+
 /**
  * The door on a POST to a writer's route. rec: { snapshot(slate) -> figures or null (the board before the write, for a slate with no state yet), record(slate, w, before) }. res.end is wrapped once: the
  * first end answers, and only a 200 is logged, on the next turn (setImmediate), so the answer never waits on the engine; a second end is passed through and logs nothing. Never throws into the answer.
@@ -109,8 +112,12 @@ export function watchWrite(req, res, pathname, rec, defer = setImmediate) {
     if (done) return out;
     done = true;
     if (res.statusCode !== 200) return out;
+    // answered at once, logged a turn later: a write answered meanwhile is in the board this record reads, so it is named to this record as pending, to be given its own cause, not this one's
+    let w = null;
+    try { w = writerOf(pathname, req.jsonBody ?? null); } catch (e) { warn("change log: a write's words could not be made", { path: pathname, error: e.message }); }
+    if (w) answered.add(w);
     defer(() => {
-      try { const w = writerOf(pathname, req.jsonBody ?? null); if (w) rec.record(w.slate, w, w.slate === slate ? before : null); } catch (e) { warn("change log: a write could not be logged (the save itself stands)", { path: pathname, error: e.message }); }
+      try { if (w) rec.record(w.slate, { ...w, pending: [...answered].filter((o) => o !== w && o.slate === w.slate) }, w.slate === slate ? before : null); } catch (e) { warn("change log: a write could not be logged (the save itself stands)", { path: pathname, error: e.message }); } finally { answered.delete(w); }
     });
     return out;
   };

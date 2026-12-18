@@ -304,10 +304,10 @@ export function saveDepth(c) {
 
 /**
  * His standing role marks (Adam 10:25 AM 11-18) for every team whose list changed since this page last saved or read it go to the standing chart (POST /api/minutes/<slate>/team/<TEAM>, action role), in
- * the save line as saveDepth's are: [{ key, role }] for tonight's men (the route keeps a mark on a man not on tonight's board). A refusal stays on show like a failed save. The public site saves none.
+ * the save line as saveDepth's are: [{ key, role }] for tonight's men (the route keeps a mark on a man not on tonight's board). A refusal stays on show like a failed save. On the public site
+ * the same send is answered in the visitor's own browser and kept there (site-src/my-minutes.js).
  */
 export function saveRoles(c) {
-  if (c.readOnly) return;
   const name = c.slate;
   c.rolesSaved ??= {};
   for (const [code, S] of Object.entries(c.model.ST)) {

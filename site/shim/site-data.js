@@ -7,6 +7,7 @@ import fs, { readRaw } from "./fs.js";
 import { dataDir } from "./log.js";
 import { footLines } from "../site-doc.js";
 import { layerLines } from "../layers.js";
+import { ownLines } from "../my-minutes.js";
 import { checkBoard } from "../../server/slate/board-check.js";
 import { aliasCheck } from "../../server/lib/aliases.js";
 import { readOverrides } from "../../server/slate/overrides.js";
@@ -38,7 +39,7 @@ export function runBoardCheck(slate, built, nowMs) {
   }
   // The baked notes, then a line for each of his files that moved after this visitor's last change (layers.js).
   const doc = siteDoc(slate);
-  const lines = [...footLines(doc), ...["overrides", "scenarios"].flatMap((k) => layerLines(slate, k, readRaw(`${dataDir()}/slates/${slate}/${k}.json`)))];
+  const lines = [...footLines(doc), ...["overrides", "scenarios"].flatMap((k) => layerLines(slate, k, readRaw(`${dataDir()}/slates/${slate}/${k}.json`))), ...ownLines(slate)];
   // What the app's check reads from the computer, baked at publish (site-src/bake-site.mjs checkPart): the depth charts' ages and refresh lines, and the minutes scoreboard line.
   const minutes = doc?.check ? { minutes_line: doc.check.minutes_line, ...(typeof doc.check.rate_line === "string" ? { rate_line: doc.check.rate_line, rate_flag: Boolean(doc.check.rate_flag) } : {}) } : {}; // rate: the DK/min watch as baked (question M-10)
   try {

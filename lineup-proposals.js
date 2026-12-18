@@ -13,6 +13,7 @@
 // Applying: there is no Apply button. isAuto says which proposals apply themselves (an Out; a start only from confirmed lineups) and autoPlan which of those are new; the rest are words only.
 // The rule on his marks (Adam, 11-09): a man a source rules Out goes Out over his typed minutes, typed DK/min and S, and the note says what it overrode; only a man he put back in himself gets no Out.
 // A start never overrides a mark: no start for a man he benched, none on a team where a man he marked S is not in the sources' five, none that benches a man he typed numbers for.
+// His Starter, Bench+ and Bench marks carry their time (view marks.standing), and the newer of the mark and the five wins: one made before the sources' five was read (fiveSinceMs) gives way to it.
 // A proposal built from a name matched only nearly (match "near") on an Out has `nearApply` (no Apply); when the read is over 90 minutes old, or
 // of unknown age, every proposal has `noApply` and `stale` says so.
 import { wholeText } from "./board-util.js";
@@ -355,6 +356,20 @@ export function settledFive(latest, team, skip = new Set()) {
     }
   }
   return { first, q, dropped };
+}
+
+/**
+ * When the five in force (used: settledFive's q.used) was first read as it is now, in ms, or null when not known: five_since, stamped by tools/lineups_nba_read.mjs on the NBA's official
+ * five (a block saved without it: its last change) and by tools/lineups_read.mjs on each page's, the first page to show it counting. Never a page's latest fetch, which moves every few minutes on an unchanged five. Pure.
+ */
+export function fiveSinceMs(latest, team, used) {
+  const times = used.map((k) => {
+    const b = latest.teams[team][k],
+      src = latest.sources?.[k];
+    if (k === OFFICIAL_KEY) return msOf(b.five_since ?? b.changed_at ?? b.confirmed_at);
+    return msOf(b.five_since !== undefined ? b.five_since : (src?.unchanged_since ?? src?.saved_at ?? src?.fetched_at));
+  });
+  return times.length && !times.includes(null) ? Math.min(...times) : null;
 }
 
 /**

@@ -9,8 +9,8 @@ const WORD = { starter: "Starter", bench_plus: "Bench+", bench: "Bench" };
 const dateOf = (at) =>
   new Date(at).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "numeric", day: "numeric" });
 
-/** The foot block for team `code` (T its model team, S his work on it), or "" when there is nothing to say. ro: the public site's read-only copy (no buttons). */
-export function roleMarksFootHtml(T, S, code, ro = false) {
+/** The foot block for team `code` (T its model team, S his work on it), or "" when there is nothing to say. */
+export function roleMarksFootHtml(T, S, code) {
   const marks = S?.role_marks ?? {},
     ids = Object.keys(marks).filter((id) => T?.byId?.[id]),
     name = (id) => T.byId[id]?.name ?? id;
@@ -38,7 +38,7 @@ export function roleMarksFootHtml(T, S, code, ro = false) {
   const lines = [];
   if (ids.length)
     lines.push(
-      `Your role marks for tonight's slate: ${ids.map((id) => `${esc(name(id))} ${WORD[marks[id]]}${inPlace(id)} (${when(id)})${ro ? "" : ` <button class="rv" type="button" data-clear-mark="${esc(id)}" data-team="${esc(code)}" title="Back to the Bench+ rule and tonight's five">Clear</button>`}`).join("; ")}`,
+      `Your role marks for tonight's slate: ${ids.map((id) => `${esc(name(id))} ${WORD[marks[id]]}${inPlace(id)} (${when(id)}) <button class="rv" type="button" data-clear-mark="${esc(id)}" data-team="${esc(code)}" title="Back to the Bench+ rule and tonight's five">Clear</button>`).join("; ")}`,
     );
   if (flips.length)
     lines.push(

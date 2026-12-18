@@ -154,7 +154,7 @@ function pageHtml(c, news) {
   footNotes.set("Console saves", sn.rest, sn.warn);
   const edited = c.inputs.teams?.[G.cur]?.edited_note, editedFoot = edited ? `<p class="cfoot">${esc(`${G.cur}: ${edited}`)}</p>` : ""; // a started team he changed: its figures were made again at his edit (minutes/snapshot.js)
   if (G.view !== "all")
-    return `${withAllChip(team, false)}${roleMarksFootHtml(c.model.TEAMS[G.cur], c.model.ST[G.cur], G.cur, c.readOnly === true)}${saveNotesFootHtml(sn.warn)}${editedFoot}${foot}`; // his standing role marks, at the foot (G64)
+    return `${withAllChip(team, false)}${roleMarksFootHtml(c.model.TEAMS[G.cur], c.model.ST[G.cur], G.cur)}${saveNotesFootHtml(sn.warn)}${editedFoot}${foot}`; // his standing role marks, at the foot (G64)
   const words = !news
     ? "No lineup news is wired on this page."
     : news.state === "loading"
@@ -504,7 +504,7 @@ export function createConsole({ el, api, toast, colourOf, onPlayers, onWork, new
     render: () => render(c),
     drawBar: () => render(c),
     focusCell: () => {},
-    readOnly: onSite(), // the public site: the depth chart and the role marks are read-only (its routes are the app's only)
+    readOnly: onSite(), // the public site: the depth chart's drags are read-only; his role marks, his In and his typed minutes are kept in the visitor's own browser (site-src/my-minutes.js)
   };
   c.api = noteSaves(c, api); // a chart save's notes go to the team's foot
   c.auto = createAutoApply(c, {

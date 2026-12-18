@@ -30,15 +30,14 @@ export function roleBoxHtml(v, state = {}) {
   if (!v) return `${head}<div class="cardmsg">He is on no team of this slate's console.</div>`;
   const r = v.row,
     p = v.man;
-  // why: a control only the app can carry out, on the public site (site-ro.js); a started team's controls stay live (Adam 7:08 PM 12-17)
-  const tip = (title, why = null) => (why ? ` disabled title="${esc(why)}"` : ` title="${esc(title)}"`);
-  const seg = `<span class="seg">${ROLES.map((k) => `<button type="button" class="rs${r.role === k ? ` on ${k}${r.pinned.r || (k === "out" && r.out) ? " set" : ""}` : ""}" data-crole-set="${k}"${tip(ROLE_LABEL[k], k === "out" && !r.out ? null : v.roleOff)}>${ROLE_SHORT[k]}</button>`).join("")}</span>`;
+  const tip = (title) => ` title="${esc(title)}"`; // every control stays live, on a started team (Adam 7:08 PM 12-17) and on the public site too
+  const seg = `<span class="seg">${ROLES.map((k) => `<button type="button" class="rs${r.role === k ? ` on ${k}${r.pinned.r || (k === "out" && r.out) ? " set" : ""}` : ""}" data-crole-set="${k}"${tip(ROLE_LABEL[k])}>${ROLE_SHORT[k]}</button>`).join("")}</span>`;
   const boxOf = (k, val, text) => {
     const pinned = !r.out && r.pinned[k];
     const input = `<input data-crk="${k}" inputmode="decimal" autocomplete="off" value="${r.out ? (k === "m" ? "OUT" : "") : isNum(val) ? text(val) : ""}" placeholder="${MISS}"${r.out ? " readonly" : ""} title="${esc(`${k === "m" ? `Minutes, 0 to ${PIN_MAX.m}` : `DK points per minute, 0 to ${PIN_MAX.d}`}: typed numbers are kept as typed. Empty clears it.`)}">`;
     const aside =
       k === "m" && !r.out && r.min_aside
-        ? `<button type="button" class="x" data-crrestore="1"${tip(`${r.min_aside.words.charAt(0).toUpperCase()}${r.min_aside.words.slice(1)}. Click to use it again`, v.asideOff)}>&#8617; ${esc(wholeText(r.min_aside.value) ?? "")}</button>`
+        ? `<button type="button" class="x" data-crrestore="1"${tip(`${r.min_aside.words.charAt(0).toUpperCase()}${r.min_aside.words.slice(1)}. Click to use it again`)}>&#8617; ${esc(wholeText(r.min_aside.value) ?? "")}</button>`
         : ""; // Adam 9:46 AM 11-20 (typed-aside.js)
     return `<span class="crb${pinned ? " pin" : ""}">${k === "m" ? "Min" : "DK/min"}${k === "m" ? stepHtml(input, v.id, v.team, r.out || !isNum(val)) : input}${pinned ? `<button type="button" class="x" data-crx="${k}"${tip("Clear what you typed")}>clear</button>` : ""}${aside}</span>`;
   };
@@ -58,7 +57,7 @@ export function roleBoxHtml(v, state = {}) {
     ? `<div class="crs">The console's scenario has ${wholeText(r.min)} min (${esc(basisText(r))} minutes); the board above uses ${word ? `${esc(word)}: ` : ""}${wholeText(b.minutes)}.</div>`
     : "";
   return (
-    `${head}<div class="crr">${seg}${boxOf("m", r.min, wholeText)}${boxOf("d", r.rate, (x) => x.toFixed(2))}<span class="crf" title="Projection = minutes × DK per minute. Minutes come from: ${esc(basisText(r))}">= <b class="${r.pinned.m || r.pinned.d || r.pinned.r ? "pin" : ""}">${proj}</b></span>${medianFlag(r)}</div>${pickLineHtml(v.team, v.id, v.pick, { attr: "data-crpick", label: "His Starter mark replaces", off: v.roleOff ?? null })}` +
+    `${head}<div class="crr">${seg}${boxOf("m", r.min, wholeText)}${boxOf("d", r.rate, (x) => x.toFixed(2))}<span class="crf" title="Projection = minutes × DK per minute. Minutes come from: ${esc(basisText(r))}">= <b class="${r.pinned.m || r.pinned.d || r.pinned.r ? "pin" : ""}">${proj}</b></span>${medianFlag(r)}</div>${pickLineHtml(v.team, v.id, v.pick, { attr: "data-crpick", label: "His Starter mark replaces" })}` +
     `${differ}${moves}${err}` +
     `<div class="crr"><span class="crsaid">${state.busy ? "Sending to the board…" : esc(state.said ?? "")}</span></div>${refusal}${notes}`
   );

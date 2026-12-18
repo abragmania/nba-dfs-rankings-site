@@ -98,7 +98,7 @@ function withUnplaced(team, outSet, flipped, won, ids) {
   };
 }
 
-/** The roles from the minutes engine (Adam 11-12): Starter is tonight's five (the official or lineup pages' five, else who has been starting) with every man marked S; Bench+ and Bench are the engine's tiers, his marks forcing them. A man with no inputs for the engine is Bench or Out of rotation by TwoGun's minutes. */
+/** The roles from the minutes engine (Adam 11-12): Starter is tonight's five (the official or lineup pages' five, else who has been starting) with every man marked S; Bench+ and Bench are the engine's tiers, his marks forcing them. A man with no inputs for the engine is Bench or Out of rotation by our own minutes (ours_min), Out of rotation with none. */
 function resolveFromTier(team, outSet, flips) {
   const flipped = liveFlips(team, outSet, flips),
     res = tierScenario(team, outSet, flipped, {}, true),
@@ -108,7 +108,14 @@ function resolveFromTier(team, outSet, flips) {
   // never more than five (Adam 3:52 PM 11-20, Q13): the engine's five stands, its minutes being worked on it; an S call it cannot place fills only a place it leaves open (withUnplaced)
   const u = withUnplaced(team, outSet, flipped, won, res.five),
     five = new Set(u.ids),
-    cut = [];
+    cut = [],
+    noOurs = [];
+  // a man the engine gives no role is Bench or Out of rotation by OUR minutes (ours_min), never TwoGun's, which are for comparison only
+  const byOurs = (p) => {
+    if (isNum(p.ours_min) && p.ours_min > 0) return "bench";
+    noOurs.push(p.name ?? p.id);
+    return "oor";
+  };
   for (const p of team.men) {
     if (outSet.has(p.id)) roles[p.id] = "out";
     else if (
@@ -118,15 +125,17 @@ function resolveFromTier(team, outSet, flips) {
     )
       roles[p.id] = flipped[p.id];
     else {
-      const r = res.roles[p.id] ?? (isNum(p.min) && p.min > 0 ? "bench" : "oor"),
+      const r = res.roles[p.id] ?? byOurs(p),
         off = r === "starter" && !five.has(p.id); // the round-2 review: a "starter" the plan gives a man outside the five (one typed with no place in its order) is never a sixth
       if (off && !u.left.includes(p.id)) cut.push(p.name ?? p.id);
-      roles[p.id] = off ? (isNum(p.min) && p.min > 0 ? "bench" : "oor") : r;
+      roles[p.id] = off ? byOurs(p) : r;
       if (won[p.id] === "starter" && roles[p.id] !== "starter") roles[p.id] = benchedCall(roles[p.id]);
     }
   }
   const said = cut.length ? `${cut.join(", ")} not used as a starter: the minutes engine's five is full` : null; // G62
-  return { roles, flipped, note: [...notes, u.note, said].filter(Boolean).join(" ") || null };
+  const lacking = [...new Set(noOurs)],
+    none = lacking.length ? `${lacking.join(", ")} ${lacking.length === 1 ? "has" : "have"} no minutes of ours, so Out of rotation (TwoGun's minutes are for comparison only)` : null;
+  return { roles, flipped, note: [...notes, u.note, said, none].filter(Boolean).join(" ") || null };
 }
 
 function resolveByRule(team, outSet, flips) {

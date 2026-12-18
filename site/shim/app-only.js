@@ -3,6 +3,7 @@
 // never started, and buildInputs reads the console's inputs that were baked at publish.
 import fs from "./fs.js";
 import { dataDir } from "./log.js";
+import { laidInputs } from "../my-minutes.js";
 
 const never = (what) => () => { throw new Error(`${what} runs only in the app on the computer.`); };
 
@@ -21,9 +22,10 @@ export const movesNow = () => null;
 export const handlePullStatus = never("The app's pull status (the site's status block reads GitHub and its own baked files, site-src/site-pull.js)");
 /** GM Mode's missed games and comebacks are counted from the stored boxes: here static-api.js answers with the ones baked at publish (gm.json). */
 export const handleGm = never("GM Mode's count from the box scores");
-/** Our minutes engine runs at publish, not in the browser: its routes are unknown paths (404) here, and the board's figures are the ones baked in site.json (static-api.js hands makeServer an ourProjection). */
+/** Our minutes engine's reads run at publish, not in the browser: its routes are unknown paths (404) here, but for the page's role marks, In and typed minutes, which static-api.js answers first (../my-minutes.js);
+ *  the board's figures are the ones baked in site.json, a team he changed worked again (static-api.js hands makeServer an ourProjection). */
 export const minutesHandler = () => null;
-/** The site has no tip snapshot (its Console edits are the browser's own), so no team is ever made again at his edit: the empty shape the console route reads. */
+/** The site has no tip snapshot to make again (a team he changes is worked on every read, ../my-minutes.js): the empty shape the console route reads. */
 export const markHisEdits = () => ({ marked: [], notes: [] });
 /** Same: no tip record is kept on the site, and the console route ignores what this answers. */
 export const keepTipRecords = () => {};
@@ -56,5 +58,9 @@ export function withUsualMinutes(slate, slateData) {
   };
 }
 
-/** The console's inputs as baked at publish, without the bake's own mark (desktop_bake: which read the next bake may carry). A missing file throws, which the console route answers with its own sentence. */
-export const buildInputs = (slate) => { const { desktop_bake: _mark, ...inputs } = JSON.parse(fs.readFileSync(`${dataDir()}/slates/${slate}/console-inputs.json`)); return inputs; };
+/** The console's inputs as baked at publish, this browser's own role marks, In and typed minutes laid on (../my-minutes.js), without the bake's own mark (desktop_bake: which read the next bake may carry). A missing file throws, which the console route answers with its own sentence. */
+export const buildInputs = (slate) => {
+  fs.readFileSync(`${dataDir()}/slates/${slate}/console-inputs.json`); // throws the missing file's own error
+  const { desktop_bake: _mark, ...inputs } = laidInputs(slate);
+  return inputs;
+};

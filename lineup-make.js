@@ -19,6 +19,7 @@ import {
   outVsFive,
   idsOf,
   settledFive,
+  fiveSinceMs,
   OLD_FIVE,
   conflictRow,
   contestedRow,
@@ -56,10 +57,10 @@ export function makeProposals({ latest: latestIn, players, view = null, nowMs = 
     );
     const marks = v.marks ?? {},
       markedOut = new Set(marks.out ?? []),
-      markedS = new Set(marks.s ?? []),
+      standing = Object.entries(marks.standing ?? {}),
+      markedS = new Set([...(marks.s ?? []), ...standing.filter(([, m]) => m.role === "starter").map(([id]) => id)]),
       typed = new Set(marks.typed ?? []),
-      markedIn = new Set(marks.in ?? []),
-      benched = new Set(marks.benched ?? []);
+      markedIn = new Set(marks.in ?? []);
     const settled = settledFive(latest, team);
     let q = settled.first;
     if (q.conflict) {
@@ -170,7 +171,12 @@ export function makeProposals({ latest: latestIn, players, view = null, nowMs = 
         ),
       );
     if (unmatched.length || unknown.length) continue;
-    if ([...markedS].some((id) => !q.five.has(id))) continue; // a man he marked S is not in the sources' five: their five contradicts his mark
+    // Of his role marks, those the five is not newer than still hold against it; a time not known leaves the mark standing (as console-tier.js flipWins).
+    const since = fiveSinceMs(latest, team, q.used),
+      held = standing.filter(([, m]) => !(Number.isFinite(m.at) && since !== null && m.at < since)),
+      holdsS = [...(marks.s ?? []), ...held.filter(([, m]) => m.role === "starter").map(([id]) => id)],
+      benched = new Set([...(marks.benched ?? []), ...held.filter(([, m]) => m.role !== "starter").map(([id]) => id)]);
+    if (holdsS.some((id) => !q.five.has(id))) continue; // a man he marked S is not in the sources' five: their five contradicts his mark
     const hardOut = (id) => consoleOut.has(id) || markedOut.has(id) || (claims.out.has(id) && !contested.has(id));
     const outNow = (id) => hardOut(id) || contested.has(id); // a contested man is neither started nor benched here, unless the five is short and a man fills in (below)
     // A disputed man leaves the five short: the open place goes to the man the engine starts there (view.fills: console-tier.js tierFive, the one rule on it), never to another pick of the bar's; the disputed man goes to the bench.

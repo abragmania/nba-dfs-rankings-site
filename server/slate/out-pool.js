@@ -34,6 +34,26 @@ function minutesEdits(slate) {
 }
 
 /**
+ * His Console calls in a scenarios file, by team: Map team -> { ins, outs: [ids], roles: Map id -> { role, at } (the lineup news's) }, read as readHisCalls says. held: the teams counted, those he has applied
+ * unless given; the public site also counts one its visitor has just changed (site-src/my-minutes.js). Pure.
+ */
+export function teamCalls(file, held = heldTeams(file)) {
+  const out = new Map();
+  for (const [team, rec] of Object.entries(file.teams ?? {})) {
+    if (!held.has(team)) continue;
+    const S = { outs: outsOf(rec?.on ?? rec?.tonight ?? ""), pins: rec?.pins ?? {} };
+    const byNews = new Set(Object.values(rec?.news ?? {}).filter((e) => e?.state === "applied").flatMap((e) => (e.men ?? []).filter((m) => m.kind === "out" && manAsLeft(S, m)).map((m) => String(m.id))));
+    const flips = S.pins[keyOf(S.outs)]?.r, at = newsFlipTimes(rec?.news, flips);
+    out.set(team, {
+      ins: (rec?.mine?.in ?? []).map(String),
+      outs: (rec?.mine?.out ?? []).map(String).filter((id) => !byNews.has(id)),
+      roles: new Map(Object.entries(newsFlips(rec?.news, flips)).map(([id, role]) => [id, { role, at: at[id] ?? null }])),
+    });
+  }
+  return out;
+}
+
+/**
  * His marks on a slate: { ins, outs (Sets of ids), newsRoles (Map id -> { role, at }), problems }. The console's `mine` counts only for a team he has applied (scenarios.js heldTeams: the console reaches the board only through Apply),
  * and an Out that the lineup news made and that still stands as it left him is the news's, not his. newsRoles: the lineup news's role flips still in force on an applied team's scenario on show
  * (role-marks.js newsFlips; Adam 9:30 AM 11-20: the board's engine rebuilds the team on the five they make). The Minutes page's edits always count. No file is no calls; a file that exists but
@@ -42,15 +62,10 @@ function minutesEdits(slate) {
 function readHisCalls(slate) {
   const ins = new Set(), outs = new Set(), newsRoles = new Map(), problems = [];
   try {
-    const file = readScenarios(slate), held = heldTeams(file);
-    for (const [team, rec] of Object.entries(file.teams ?? {})) {
-      if (!held.has(team)) continue;
-      const S = { outs: outsOf(rec?.on ?? rec?.tonight ?? ""), pins: rec?.pins ?? {} };
-      const byNews = new Set(Object.values(rec?.news ?? {}).filter((e) => e?.state === "applied").flatMap((e) => (e.men ?? []).filter((m) => m.kind === "out" && manAsLeft(S, m)).map((m) => String(m.id))));
-      for (const id of rec?.mine?.in ?? []) ins.add(String(id));
-      for (const id of rec?.mine?.out ?? []) if (!byNews.has(String(id))) outs.add(String(id));
-      const flips = S.pins[keyOf(S.outs)]?.r, at = newsFlipTimes(rec?.news, flips);
-      for (const [id, role] of Object.entries(newsFlips(rec?.news, flips))) newsRoles.set(id, { role, at: at[id] ?? null });
+    for (const c of teamCalls(readScenarios(slate)).values()) {
+      for (const id of c.ins) ins.add(id);
+      for (const id of c.outs) outs.add(id);
+      for (const [id, r] of c.roles) newsRoles.set(id, r);
     }
   } catch (e) { throwIfCodeFault(e); problems.push(`scenarios.json: ${e.message}`); warn("his-marks: scenarios unreadable", { slate, message: e.message }); }
   try {

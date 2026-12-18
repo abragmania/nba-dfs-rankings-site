@@ -24,6 +24,7 @@ export const KINDS = Object.freeze(["out_in", "role", "minutes", "projection", "
 export const MOVE_MIN = 0.1; // minutes and DK points: a smaller move is not a change (the board shows one decimal)
 export const ROWS_MAX = 2000; // the GET answer's newest lines; the older ones are counted at the foot
 export const DRIFT_WHY = "moved between logged steps (a feed re-read, a pull from the other computer or the cloud, or the clock)";
+export const UNCAUGHT_WHY = "cause not caught: nothing the app wrote at this moment explains this figure (a feed re-read, a pull from the other computer, or a write the log did not see)";
 const WHY_MAX = 400;
 const ENGINE_FAILED = /^our minutes engine failed for [A-Z]{2,4}: /;
 
@@ -174,18 +175,40 @@ export function diffFigures(prev, next, w) {
   for (const [id, a] of Object.entries(prev ?? {})) if (!next[id]) { men[id] = { ...a, gone: true }; if (!a.gone) gone.push(a.n ?? id); }
   for (const id of Object.keys(men)) if (men[id].gone === undefined) delete men[id].gone;
   if (!w.allBy && !named) for (const x of all) if (inScope(x.b.t) && x.mv.some((m) => m.kind === "out_in" || m.kind === "role")) subjects.set(x.id, {});
+  // a writer's man owns only the kinds of move his words can explain (s.kinds: a typed ownership explains none of them); the rest takes the cause of another answered write not yet logged, else says none was caught
+  const explains = (id, kind) => !subjects.get(id)?.kinds || subjects.get(id).kinds.includes(kind);
+  const pendingMen = (w.pending ?? []).map((p) => ({ p, men: namedMen(p, next) }));
+  const lateCause = (id, b, kind) => {
+    for (const { p, men: named } of pendingMen) {
+      const s2 = named.get(id), reach = !p.teams || p.teams.includes(b.t);
+      if (s2 ? !s2.kinds || s2.kinds.includes(kind) : p.allBy && reach) return { by: p.by, why: cut(s2?.why ?? p.why) };
+    }
+    return { by: "engine", why: UNCAUGHT_WHY };
+  };
+  // an answered write that names this man and explains this kind owns his move even over an allBy writer's (a Console send's record that ran first)
+  const pendingOwns = (id, kind) => pendingMen.some(({ men: named }) => named.has(id) && (!named.get(id).kinds || named.get(id).kinds.includes(kind)));
+  // a typed projection or thumb moves no teammate; only a writer whose change re-plans the team (minutes, Out and In, role, depth: a subject with no kinds limit) reads as a re-plan
+  const replans = w.allBy || !named || [...subjects.values()].some((s) => !s.kinds);
   const causeOf = new Map(); // team -> words of the writer's own men on it
-  for (const x of all) if (subjects.has(x.id)) causeOf.set(x.b.t, [...(causeOf.get(x.b.t) ?? []), causeWords(x.b.n, x.mv)]);
+  for (const x of all) {
+    const mine = x.mv.filter((m) => subjects.has(x.id) && explains(x.id, m.kind));
+    if (mine.length) causeOf.set(x.b.t, [...(causeOf.get(x.b.t) ?? []), causeWords(x.b.n, mine)]);
+  }
   const lines = [];
   for (const { id, a, b, mv } of all) {
     const own = inScope(b.t) && (w.allBy || subjects.has(id)), s = subjects.get(id) ?? {};
     const cause = causeOf.get(b.t)?.slice(0, 3).join(", ");
     // the engine's lines keep the writer's short words, so the 400-character cut never takes the pull's stamp off the end (the review of 11-30)
-    const why = !inScope(b.t) ? DRIFT_WHY : own ? cut(`${s.why ?? causeWhy(w, a, b, mv)}`) : cut(`engine re-plan after ${cause ? `${cause} (${w.by}: ${w.why})` : `${w.by}: ${w.why}`}`);
     for (const m of mv) {
-      const words = own && m.kind === "out_in" && m.to === "Out" && b.w && !String(why).includes(b.w) ? cut(`${why}: ${b.w}`) : why;
+      const mineHere = own && (w.allBy ? !pendingOwns(id, m.kind) : explains(id, m.kind));
+      let by = mineHere ? w.by : "engine", why;
+      if (!inScope(b.t)) why = DRIFT_WHY;
+      else if (mineHere) why = cut(`${s.why ?? causeWhy(w, a, b, mv)}`);
+      else if (own || !replans) ({ by, why } = lateCause(id, b, m.kind));
+      else why = cut(`engine re-plan after ${cause ? `${cause} (${w.by}: ${w.why})` : `${w.by}: ${w.why}`}`);
+      const words = mineHere && m.kind === "out_in" && m.to === "Out" && b.w && !String(why).includes(b.w) ? cut(`${why}: ${b.w}`) : why;
       // min_from, min_to: his minutes in the logged state and on the board now, beside every line (Adam 11:35 AM 11-30: "minutes before, minutes after"); a missing one stays null (R1)
-      lines.push({ at: w.at, team: b.t, dk_id: id, name: b.n, kind: own && s.kind && m.kind === "projection" ? s.kind : m.kind, ...(m.mode ? { mode: m.mode } : {}), from: m.from, to: m.to, min_from: a.min ?? null, min_to: b.min ?? null, by: own ? w.by : "engine", why: words });
+      lines.push({ at: w.at, team: b.t, dk_id: id, name: b.n, kind: mineHere && s.kind && m.kind === "projection" ? s.kind : m.kind, ...(m.mode ? { mode: m.mode } : {}), from: m.from, to: m.to, min_from: a.min ?? null, min_to: b.min ?? null, by, why: words });
     }
   }
   return { lines, men, unjudged: [...unjudgedWhy], added, gone };

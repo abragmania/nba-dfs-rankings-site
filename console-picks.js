@@ -39,21 +39,18 @@ export function pickChoices(T, S) {
  * The line of name buttons for one man (ch: pickChoices's), or "". attrs: the click's data attributes, "data-rpick" on the Console (with data-ri and data-team) or "data-crpick" on the player card. The man
  * benched is lit; amber (rpk-mine; a bare "set" class is taken by another page's grid) when it is his pick. A click on the lit man sends "" (the rule's choice again, also clearing a pick that no longer applies); on another man, his id. Pure.
  */
-export function pickLineHtml(team, id, ch, { attr = "data-rpick", label = "Replaces", off = null } = {}) {
-  // off: why only the app can pick (the public site, site-ro.js): every button disabled, its hover saying why
+export function pickLineHtml(team, id, ch, { attr = "data-rpick", label = "Replaces" } = {}) {
   if (!ch?.from?.length) return "";
   const nm = (x) => esc(ch.names?.[x] ?? x),
     rule = nm(ch.dflt);
   const btn = (x) => {
     const on = x === ch.gone,
-      title =
-        off ??
-        (on
-          ? ch.picked
-            ? `Your pick: ${ch.names?.[x] ?? x} goes to the bench for him. Click to go back to the rule's choice (${ch.names?.[ch.dflt] ?? ch.dflt})`
-            : `The rule's choice: ${ch.names?.[x] ?? x} goes to the bench for him`
-          : `Click: he takes ${ch.names?.[x] ?? x}'s place instead`);
-    return `<button type="button" class="rpk-b${on ? " on" : ""}${on && ch.picked ? " rpk-mine" : ""}" ${attr}="${on ? "" : esc(x)}" data-ri="${esc(id)}" data-team="${esc(team)}" title="${esc(title)}"${off || (on && ch.mine == null) ? " disabled" : ""}>${nm(x)}</button>`;
+      title = on
+        ? ch.picked
+          ? `Your pick: ${ch.names?.[x] ?? x} goes to the bench for him. Click to go back to the rule's choice (${ch.names?.[ch.dflt] ?? ch.dflt})`
+          : `The rule's choice: ${ch.names?.[x] ?? x} goes to the bench for him`
+        : `Click: he takes ${ch.names?.[x] ?? x}'s place instead`;
+    return `<button type="button" class="rpk-b${on ? " on" : ""}${on && ch.picked ? " rpk-mine" : ""}" ${attr}="${on ? "" : esc(x)}" data-ri="${esc(id)}" data-team="${esc(team)}" title="${esc(title)}"${on && ch.mine == null ? " disabled" : ""}>${nm(x)}</button>`;
   };
   return `<div class="rpk"><span class="rpk-l" title="Whom his Starter mark replaces in the five; the rule's choice is ${rule}">${esc(label)}</span>${ch.from.map(btn).join("")}</div>`;
 }

@@ -15,8 +15,6 @@
 /* his typed number, and one the console set: the amber stays on the number and the outline, in the control's own frame */
 #tbody .mstep>.cedit.ctyped,#tbody .mstep>.cedit.min-typed{background:color-mix(in srgb,var(--am) 16%,transparent);color:var(--am);outline:0;box-shadow:none}
 #tbody .mstep:has(>.ctyped){border-color:color-mix(in srgb,var(--am) 75%,transparent)}
-/* a set-aside number only the app can bring back (player-table.js asideRo): its restore chip disabled */
-#tbody .cundo:disabled{opacity:.45;cursor:default}
 /* the console: the Min column holds the two buttons and a narrower box (4rem before, 8rem with an undo chip) */
 #console input.fin.mfin{width:2.25rem;padding:0 0.125rem;text-align:center}
 #console .mstep .msb{height:1.875rem;width:1.25rem}

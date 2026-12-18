@@ -4,6 +4,26 @@
 // position. Tests: tests/minutes_usage_boost.test.mjs (the factor), tests/minutes_our_rate.test.mjs (the line), tests/whatif_usage.test.mjs (the Console's side against the board's).
 import { isNum, round2 } from "./figures.js";
 
+/**
+ * The men's usage shares from each one's league usage percent (usg_pct), his minutes and who is out: usg (his share of the team's Tonight, or what a man out comes back with) and usg_usual, else why not
+ * in missing.usg. One copy for the Console's inputs (server/slate/console-inputs.js) and the public site's, worked again on a visitor's own In (site-src/my-minutes.js). Changes the men in place.
+ */
+export function usageShares(men) {
+  const known = men.filter((p) => isNum(p.usg_pct));
+  const denom = known.filter((p) => !p.out && isNum(p.min)).reduce((s, p) => s + p.usg_pct * p.min, 0);
+  const usual = (p) => p.healthy ?? p.min;
+  const usualSum = known.filter((p) => isNum(usual(p))).reduce((s, p) => s + p.usg_pct * usual(p), 0);
+  for (const p of known) {
+    const onFloor = p.out ? p.healthy : p.min;
+    if (isNum(onFloor) && denom > 0) p.usg = ((p.usg_pct * onFloor) / denom) * 100;
+    else
+      p.missing.usg = isNum(onFloor)
+        ? "nobody on his team has both usage and minutes"
+        : "his usage share needs his minutes";
+    if (isNum(usual(p)) && usualSum > 0) p.usg_usual = ((p.usg_pct * usual(p)) / usualSum) * 100;
+  }
+}
+
 /** The volume parts the factor multiplies. */
 export const VOLUME = ["fg2a", "fg3a", "fta", "upm"];
 /** Player-minutes in a regulation game: both sums are per this many. */

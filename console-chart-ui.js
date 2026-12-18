@@ -60,7 +60,7 @@ export function chartClick(c, e) {
       row = c.model?.TEAMS[team]
         ? calc(c.model.TEAMS[team], c.model.ST[team], c.model.ST[team].outs).rows.find((r) => r.id === id)
         : null;
-    if (row && !c.readOnly && row.role !== "starter")
+    if (row && row.role !== "starter")
       setRole(c, team, id, row.role === "bench_plus" ? "bench" : "bench_plus");
     return true;
   }

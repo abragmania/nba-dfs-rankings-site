@@ -2,7 +2,8 @@
 // running the app's own request handler (server/server.js makeServer) on its own request and answer objects. Picks, overrides,
 // lineups, the working lineup, the console, the optimizer's progress and Stop are therefore the app's own code; only its files differ
 // (shim/fs.js: published files from baked/, a visitor's own in this browser). The two card routes read outside sites in the app, so
-// here they answer from the card files baked at publish. Nothing leaves the browser except the reads of baked/.
+// here they answer from the card files baked at publish. A role mark, an In and typed minutes, which the app sends to its minutes engine, are
+// answered and kept here too (my-minutes.js). Nothing leaves the browser except the reads of baked/.
 import "./shim/globals.js";
 import { makeServer } from "../server/server.js";
 import { nameKey } from "../server/lib/names.js";
@@ -10,6 +11,7 @@ import fs, { seed, dropKept, peek, setLayer } from "./shim/fs.js";
 import { setBaseline, setRoster, layeredPath, encode, decode, migrate } from "./layers.js";
 import { applyOursDoc, baselineFiles } from "./site-doc.js";
 import { siteDoc } from "./shim/site-data.js";
+import { answerMinutes, layEdits, workedAgain, worksAgain } from "./my-minutes.js";
 
 const DATA = "/data/slates";
 const JSON_TYPE = { "content-type": "application/json; charset=utf-8" };
@@ -78,13 +80,8 @@ const rowMenOf = (slate, slateText) => loadOnce(`slates/${slate}/row-men.json`, 
   if (typeof from === "string" && from === builtFrom) seed(`/data/${from}/board_row.json`, JSON.stringify({ players }));
   return text;
 });
-/** His Minutes-page calls (minutes-edits.json), which the app's read of the slate applies (out-pool.js applyHis); none baked: none here either. */
-const editsOf = (slate) => loadOnce(`slates/${slate}/minutes-edits.json`, () => readBaked(`slates/${slate}/minutes-edits.json`)).then((text) => {
-  const file = `${DATA}/${slate}/minutes-edits.json`;
-  if (text !== null) seed(file, text);
-  else dropKept(file);
-  return text;
-});
+/** His Minutes-page calls (minutes-edits.json), which the app's read of the slate applies (out-pool.js applyHis), this visitor's own In and typed minutes on them (my-minutes.js); none baked and none of his own: none here either. */
+const editsOf = (slate) => loadOnce(`slates/${slate}/minutes-edits.json`, () => readBaked(`slates/${slate}/minutes-edits.json`)).then((text) => { layEdits(slate, text); return text; });
 
 // ---------- the slate's site.json: our figures, and his overrides, scenarios and saved work as the starting point (site-src/site-doc.js) ----------
 setLayer({ encode, decode, migrate });
@@ -279,15 +276,24 @@ async function loadFor(pathname, requestBody = null) {
   const jobs = [seedBaked(`slates/${slate}/slate.json`, `${DATA}/${slate}/slate.json`).then((t) => { rosterOf(slate, t); return rowMenOf(slate, t).then(() => t); }), seedBaked(`slates/${slate}/pull-moves.json`, `${DATA}/${slate}/pull-moves.json`), figuresOf(slate), siteOf(slate), editsOf(slate), ownFitOf(slate),
     seedBaked("league/aliases.json", "/data/players/aliases.json")]; // the player alias book (server/lib/aliases.js), so the joins here match as the app's do
   if (m[2] === undefined || m[0].startsWith("/api/board-check/")) jobs.push(freshLineups(slate)); // the board and its self-check read the lineup read (board-check.js), so it is in memory before the first board read, not only after the bar's own ask
-  if (/^\/console/.test(m[2] ?? "") || sitsMen(requestBody)) jobs.push(seedBaked(`slates/${slate}/console-inputs.json`, `${DATA}/${slate}/console-inputs.json`));
-  return Promise.all(jobs);
+  const inputs = () => seedBaked(`slates/${slate}/console-inputs.json`, `${DATA}/${slate}/console-inputs.json`);
+  if (/^\/console/.test(m[2] ?? "") || sitsMen(requestBody)) jobs.push(inputs());
+  await Promise.all(jobs);
+  if (worksAgain(slate)) await inputs(); // a team of this visitor's own making is worked again from them (my-minutes.js), judged once his saved work and the published one are both in hand
+  return null;
 }
 
-/** The app's ourProjection hook (server/server.js withOurs): our engine's figures as baked at publish; with none baked, TwoGun's numbers, marked on every man and in the slate's proj_problem. */
-const bakedOurs = (slate, slateData) => applyOursDoc(slateData, siteDoc(slate));
+/** The app's ourProjection hook (server/server.js withOurs): our engine's figures as baked at publish, the teams this visitor changed worked again on top (my-minutes.js); with none baked, TwoGun's numbers, marked on every man and in the slate's proj_problem. */
+const bakedOurs = (slate, slateData) => workedAgain(slate, applyOursDoc(slateData, siteDoc(slate)));
 
 // The parity check (tools/site_parity.mjs loadSite) sets this before loading, so the site and the app copy answer at one shared reference time and an age in minutes cannot tick between them; a visitor never sets it, so the site reads the real clock.
 const PARITY_NOW = Number.isFinite(globalThis.NBADFS_PARITY_NOW_MS) ? globalThis.NBADFS_PARITY_NOW_MS : null;
+/** The page's send of a role mark, an In or a typed number (the app's minutes route), answered in this browser (my-minutes.js). */
+async function minutesAnswer(slate, team, body) {
+  await loadFor(`/api/slate/${slate}/console`);
+  const r = answerMinutes(slate, team, body, PARITY_NOW ?? Date.now());
+  return answer(r.status, r.body);
+}
 const lowsRead = { text: null, of: new Map() }; // the last figures.json read for its low_min, so a press does not parse it again
 /** The app's minutesLows hook: each man's own worst nights in minutes as baked with the season figures (figures.json), so a floor here is the app's; with none baked, every floor rests on men like him. */
 function bakedLows(slate, slateData) {
@@ -408,6 +414,8 @@ export async function apiFetch(path, init = {}) {
     if (url.pathname === "/api/player-usage") return await cardAnswer(method, url.searchParams, "usage", "NO_USAGE", 502, "His usage figures are not on the public site yet.");
     const gm = method === "GET" ? /^\/api\/slate\/([a-z0-9-]+)\/gm$/.exec(url.pathname) : null;
     if (gm) return await gmAnswer(gm[1]);
+    const mins = method === "POST" ? /^\/api\/minutes\/([a-z0-9-]+)\/team\/([A-Z]{2,4})$/.exec(url.pathname) : null;
+    if (mins) return await minutesAnswer(mins[1], mins[2], init.body);
     await loadFor(url.pathname, init.body);
   } catch (e) {
     return refusal(503, "SITE_READ", `The site's files could not be read (${e.message}). Check the connection and reload.`);

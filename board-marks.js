@@ -217,11 +217,10 @@ export const starterChipHtml = (chip) =>
     ? `<span class="schip ${chip.role ?? "start"} ${chip.state}" title="${esc(chip.title)}">${chip.unusual ? (chip.role === "bench" ? "\u25BC " : "\u25B2 ") : ""}${chip.role === "bench" ? "BENCH" : "START"}</span>`
     : "";
 
-/** His typed minutes a later role change set aside (typed-aside.js): a small restore button in the undo chip's place; its hover says what happened. Nothing when none is set aside. ro: why it cannot be
- *  brought back from the board (player-table.js asideRo), disabled with that hover, or null. */
-export const asideChipHtml = (id, mark, ro = null) =>
+/** His typed minutes a later role change set aside (typed-aside.js): a small restore button in the undo chip's place; its hover says what happened. Nothing when none is set aside. */
+export const asideChipHtml = (id, mark) =>
   mark?.aside
-    ? `<button class="cundo" type="button" data-mrestore="${esc(id)}" title="${esc(ro ?? `${mark.aside.words.charAt(0).toUpperCase()}${mark.aside.words.slice(1)}. Click to use it again`)}"${ro ? " disabled" : ""}>&#8617;</button>`
+    ? `<button class="cundo" type="button" data-mrestore="${esc(id)}" title="${esc(`${mark.aside.words.charAt(0).toUpperCase()}${mark.aside.words.slice(1)}. Click to use it again`)}">&#8617;</button>`
     : "";
 /** The figure the chip goes back to (the engine's: mark.live), as the cell shows it: whole minutes, DK/min to two places; "" when there is none (Adam 5:25 PM 12-03: the chip says what it reverts to). */
 const revertFig = (kind, mark) =>

@@ -254,19 +254,34 @@ async function handleApply(req, res, slate, ctx) {
     if (Object.hasOwn(read.body, "file_base") && (read.body.file_base ?? null) !== (file.his_at ?? null)) return ctx.fail(res, 409, "CHANGED_ELSEWHERE", "Your saved work changed since this page read it (another page, or the other computer's work came down), so nothing was sent.");
     const moved = movedTeams(read.body.seen, file); // a team record the server wrote since the page's read (news, what-if, resend: his_at carried); the page reads again and sends once more (console-auto.js sendWith)
     if (moved.length) return ctx.fail(res, 409, "CHANGED_ELSEWHERE", movedWords(moved, "sent"));
+    // his own send: a started team's tip record, when none was saved, is made from the inputs before the write (minutes/snapshot.js); after it the started teams it changed are made again with it, and the
+    // board's figures read again, so the rows answered carry those teams as made now
+    const keepHis = (codes) => { if (his) ctx.keepTips?.(slate, codes); };
+    const editHis = (codes) => {
+      const edited = his ? hisEdit(ctx, slate, codes) : { marked: [], said: {} };
+      if (edited.marked.length) ours = oursOn(ctx, slate, slateData, null, ctx.now());
+      return edited;
+    };
     if (!plan.changes.length && !plan.min_moves && !plan.flag_moves && !plan.dropped) {
-      if (plan.holds) writeScenarios(slate, { ...file, applied: applyRecord(plan, overrides, file.applied, new Date(ctx.now()).toISOString()).applied }, { his }); // no number moved, but the mark is held: only the record is written
-      const held = plan.holds ? readScenarios(slate).applied : file.applied;
+      // no number moved, but the mark is held: only the record is written. A started team's figures stand still, so his first Out on one lands here, and the board's engine counts it only from this record
+      // on (slate/out-pool.js teamCalls): the team is made again now. The same send once more finds the hold recorded and makes nothing.
+      let held = file.applied, edited = { said: {} };
+      if (plan.holds) {
+        const heldTeams = teams.only ? [...teams.only] : plan.teams.filter((t) => t.held).map((t) => t.team);
+        keepHis(heldTeams);
+        writeScenarios(slate, { ...file, applied: applyRecord(plan, overrides, file.applied, new Date(ctx.now()).toISOString()).applied }, { his });
+        held = readScenarios(slate).applied;
+        edited = editHis(heldTeams);
+      }
       const now = shown();
       if (!now) return;
-      return ctx.send(res, 200, { applied: appliedView(held, overrides), changed: 0, min_changed: 0, refused: plan.refused, missing: plan.missing, players: now, his_at: readScenarios(slate).his_at ?? null });
+      return ctx.send(res, 200, { applied: appliedView(held, overrides), changed: 0, min_changed: 0, refused: plan.refused, missing: plan.missing, players: now, his_at: readScenarios(slate).his_at ?? null, ...edited.said });
     }
     const rec = applyRecord(plan, overrides, file.applied, new Date(ctx.now()).toISOString());
     const hisTeams = teams.only ? [...teams.only] : [...new Set(plan.changes.map((c) => c.team))];
-    if (his) ctx.keepTips?.(slate, hisTeams); // a started team's tip record, when none was saved, is made from the inputs before his send (minutes/snapshot.js)
+    keepHis(hisTeams);
     const written = writeApply(slate, file, overrides, rec, players, his);
-    const edited = his ? hisEdit(ctx, slate, hisTeams) : { marked: [], said: {} }; // his own send: the started teams it changed are made again with it
-    if (edited.marked.length) ours = oursOn(ctx, slate, slateData, null, ctx.now()); // the board's figures read again, so the rows answered carry those teams as made now
+    const edited = editHis(hisTeams);
     const now = shown();
     if (!now) return;
     ctx.send(res, 200, { applied: appliedView(rec.applied, written), changed: plan.changes.length, min_changed: plan.min_moves, refused: plan.refused, missing: plan.missing, players: now, his_at: his ?? file.his_at ?? null, ...edited.said });

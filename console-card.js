@@ -1,7 +1,7 @@
 // The console's reach outside its own screen: the calls the player card (card-role.js), the lineup bar and the board's own cells
 // (board-marks.js) make to read and write the same work the console holds.
 import { fiveFrom, rolesFromEngine } from "./console-ours.js";
-import { tierFive } from "./console-tier.js";
+import { callTimes, tierFive, withStanding } from "./console-tier.js";
 import { calc, plain } from "./console-model.js";
 import { keyOf, outsOf, teamFor } from "./console-engine.js";
 import * as M from "./console-moves.js";
@@ -14,7 +14,6 @@ import { teamStarted } from "./console-tipped.js";
 import { chartModel } from "./console-chart.js";
 import { TEAM_NAMES } from "./console-depth.js";
 import { unsureLine } from "./five-fit.js";
-import { asideRo, roleRo } from "./site-ro.js";
 
 /** A step with its send held: the moves of a proposal and of the player card are not sent by themselves. */
 const heldBy = (c, fn) => {
@@ -39,9 +38,24 @@ function backOut(c, base, sets) {
 }
 
 /**
+ * His Starter, Bench+ and Bench marks in force on the scenario on show (none a newer call reads over, console-tier.js withStanding): { id: { role, at } }, at when he made it in ms, not finite when it was made on
+ * this page just now or its time is unknown. flips: the scenario's role flips.
+ */
+function standingInForce(T, S, flips) {
+  const team = { ...T, ...teamFor(T, S), scenario_key: keyOf(S.outs) },
+    now = withStanding(team, flips),
+    { markAt } = callTimes(team, flips);
+  return Object.fromEntries(
+    Object.entries(team.role_marks ?? T.tier?.role_marks ?? {})
+      .filter(([id, role]) => now[id] === role)
+      .map(([id, role]) => [id, { role, at: markAt(id) }]),
+  );
+}
+
+/**
  * The scenario each team is on, his marks included, for the lineup proposals (lineup-proposals.js): { team: { roles: { id: role }, outs: [id],
  * min: { id: minutes }, fills: [ids: who the engine starts in the places the pages' five leaves open] or null with no engine inputs, orderAt (the lineup read they were worked from), five: { applied: whether the engine used the pages' five, why }, marks, news } }. marks are his own: { out: [men he marked Out beyond TwoGun's], s: [men he marked S], typed: [men with typed
- * minutes or DK/min], in: [men he put back in], benched: [men he sent to the bench or out of the rotation] }; how news treats them is the rule in lineup-proposals.js.
+ * minutes or DK/min], in: [men he put back in], benched: [men he sent to the bench or out of the rotation], standing: his role marks in force with their times (standingInForce) }; how news treats them is the rule in lineup-proposals.js.
  * newsOut: the men an applied news Out still holds exactly as it left them; tonightOut: the Console's Tonight Outs, our feeds' and his Minutes page's (both for server/slate/news-reverse.js); feedWhy: { id: our feeds' words }. appliedTo: { id: the number an Apply wrote }, so a number an Apply wrote is not called his.
  * A move the lineup news made (an applied news entry's men) is the news's, never his mark. No page: the app's server reads it too (server/slate/news-apply.js).
  */
@@ -63,6 +77,7 @@ export function lineupViewOf(c) {
       benched: flips(["bench_plus", "bench", "oor"]), // a man he put back in; a man he sent to the bench or out of the rotation
       typedMin: { ...(mine.m ?? {}) },
       typedRate: { ...(mine.d ?? {}) }, // which he typed, and the number: minutes (m) or DK per minute (d); `typed` above is both
+      standing: standingInForce(T, S, mine.r ?? {}),
     };
     view[code] = {
       fills: rolesFromEngine(T)
@@ -185,9 +200,7 @@ export function cardApi(c, ensure) {
         saveErr: c.saveErrs[hit.code] ?? null,
         applied: c.applied,
         pick: pickChoices(hit.T, S)[hit.p.id] ?? null,
-        roleOff: row ? roleRo(hit.T, S, row, c.readOnly === true) : null,
-        asideOff: asideRo(row?.min_aside, c.readOnly === true),
-      }; // pick: whom his Starter mark replaces (console-picks.js); roleOff, asideOff: what only the app can set, on the public site (site-ro.js); a started team's card stays live (Adam 7:08 PM 12-17)
+      }; // pick: whom his Starter mark replaces (console-picks.js); a started team's card stays live (Adam 7:08 PM 12-17)
     },
     /** The scenario each team is on (lineupViewOf). Throws when the console cannot load. */
     async lineupView(slate) {

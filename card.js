@@ -17,7 +17,6 @@ import { wireChart } from "./card-chart.js";
 import { cardSourceHtml, newsHtml, barChartHtml, summarise, LAST_N } from "./card-tiles.js";
 import { cardFiguresHtml, SEC_DEFAULT, readSecOpen, writeSecOpen } from "./card-figures.js";
 import { stripInfoHtml } from "./card-strip.js";
-import { putInRo } from "./site-ro.js";
 
 // Why a game's Started cell is a dash (starts.js started_why); a dash is never blank, so a missing box never looks like a bench game. A log with no started field at all (an older baked file) is "unworked".
 const START_WHY = {
@@ -214,12 +213,11 @@ export function cardHtml(
   const header = () => {
     const c = colourOf(p.team),
       lk = picks.locked.includes(p.dk_id),
-      ex = picks.excluded.includes(p.dk_id),
-      inOff = ex ? putInRo(p, picks.locked) : null;
+      ex = picks.excluded.includes(p.dk_id);
     const acts =
       p.dk_id == null
         ? ""
-        : `<div class="acts"><button class="a-lk${lk ? " on" : ""}" data-lock="${esc(p.dk_id)}">${ICON.lock}${lk ? "Locked" : "Lock"}</button><button class="a-ex${ex ? " on" : ""}" data-excl="${esc(p.dk_id)}"${inOff ? ` disabled title="${esc(inOff)}"` : ""}>${ICON.x}${ex ? "Excluded" : "Exclude"}</button></div>`;
+        : `<div class="acts"><button class="a-lk${lk ? " on" : ""}" data-lock="${esc(p.dk_id)}">${ICON.lock}${lk ? "Locked" : "Lock"}</button><button class="a-ex${ex ? " on" : ""}" data-excl="${esc(p.dk_id)}">${ICON.x}${ex ? "Excluded" : "Exclude"}</button></div>`;
     return (
       `<div class="ch" style="--t1:${c.t1};--t2:${c.t2}">${logo(p.team, "xl")}<div class="id"><div class="l1"><span class="nm2" title="${esc(p.name)}">${esc(p.name)}</span>${p.positions?.length ? `<span class="pos">${esc(p.positions.join("/"))}</span>` : ""}${starterChipHtml(chip)}${restDot(p)}</div>` + // direction A (Adam 3:20 PM 12-10): name, position tag, the list's START / BENCH pill
       `<div class="l2"><span class="ptm">${esc(p.team)}${p.oppText ? ` ${esc(p.oppText)}` : ""}</span>${salVal ? `<span class="csv">${esc(salVal)}</span>` : ""}<span class="ddtd"><span title="Double-double chance">DD <b>${pct(p.dd_pct, "no double-double chance in this pull")}</b></span> · <span title="Triple-double chance">TD <b>${pct(p.td_pct, "no triple-double chance in this pull")}</b></span></span>${absenceSpan(p.absence)}</div></div>` +
