@@ -1,7 +1,8 @@
 // Step 6 of the projected minutes: the one fit to 240 (RULES R23, R45). Over 240 the men give by group, the least important first (rotation-tonight.js): the deep bench, one man at a time from the bottom, down to 0;
 // then the plain bench men of the rotation together; then its Bench+ men together; then the five together. Inside a rotation group the men give in proportion to their minutes, none below ROTATION_LEAST, and a group
 // gives only once every man of the one below it is at his least. When every man has his number and minutes are still open, the five and the bench rotation go up in proportion, a bench man only as far above his usual
-// as bench men really go, and what that leaves over goes down one ladder. Pure, no file or environment reads (the page loads this file); tests/minutes_starters_bench_fit.test.mjs.
+// as bench men really go, and what that leaves over goes down one ladder. With a regular Out the open minutes first go to the top of the bench, split between the bigs and the guards and wings by which of them is short
+// of its usual part of the 240, so an Out centre's minutes go to a big before a guard. Pure, no file or environment reads (the page loads this file); tests/minutes_starters_bench_fit.test.mjs.
 import { benchTop, LIFT, mostWords } from "./minutes-limits.js";
 import { GAME_MAX } from "./minutes-cap.js";
 import { GATE } from "./rotation-gate.js";
@@ -11,6 +12,11 @@ export const TEAM_MINUTES = 240;
 export const ROTATION_LEAST = GATE.rot_min;
 // What each of the five takes of what the bench cannot before the bench has the rest up to its ceilings: with many out they do not all go to their caps (2025-26, 272 starts handed 4 or more were 4.1 over).
 export const FIVE_MORE = 2;
+// The two groups a team's minutes divide into, with each one's part: two of the five places are a big's, so 96 of 240 minutes, and 144 are the guards' and wings'.
+const GROUPS = [
+  { group: new Set(["PF", "C"]), part: 2 / 5 },
+  { group: new Set(["PG", "SG", "SF"]), part: 3 / 5 },
+];
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const sumOf = (xs) => [...xs].reduce((s, x) => s + x, 0);
@@ -94,22 +100,46 @@ function benchFirst(men, open) {
   return men.map((x) => ({ ...x, v: fit.get(x.id) }));
 }
 
-/**
- * With a regular Out, the minutes left once every bench man is at his own usual go to the top of the bench first: the Bench+ men, then the rest of the rotation in order, the men brought in to fill it
- * last. Each keeps LIFT of what reaches him, as R45 has a bench man keep of a lift, up to the most bench men play, and the rest goes on to the next. Returns the men with those numbers, each bench man's
- * usual at his new number so the ladder after it does not take the lift back. Pure.
- */
-function topFirst(men, open) {
-  const fit = new Map(men.map((x) => [x.id, x.v])),
-    bench = men.filter((x) => x.seat === "rotation" && isNum(x.usual)),
-    order = [...bench.filter((x) => !x.filled), ...bench.filter((x) => x.filled)];
-  let left = open - sumOf(fit.values());
+/** `minutes` down the order, each man keeping LIFT of what reaches him up to the most he may play: fit (Map id -> minutes) is changed in place, what is left over returned. Pure but for fit. */
+function walkDown(fit, order, minutes) {
+  let left = minutes;
   for (const x of order) {
     if (!(left > 1e-9)) break;
     const keep = Math.min(Math.max(0, Math.min(x.most ?? x.cap, x.cap) - fit.get(x.id)), LIFT * left);
     fit.set(x.id, fit.get(x.id) + keep);
     left -= keep;
   }
+  return left;
+}
+
+/**
+ * How the open minutes split between the bigs and the guards and wings: in proportion to how far each group's men (players: [{ pos, v }]) are short of its part of `target`. Returns [{ group (Set of positions), share }],
+ * or [] when a man's position is not known or neither group is short: nothing then says whose minutes are open. Pure.
+ */
+function groupShares(players, target) {
+  if (players.some((x) => !GROUPS.some((g) => g.group.has(x.pos)))) return [];
+  const lacks = GROUPS.map(({ group, part }) => Math.max(0, part * target - sumOf(players.filter((x) => group.has(x.pos)).map((x) => x.v)))),
+    all = sumOf(lacks);
+  return all > 1e-9 ? GROUPS.map(({ group }, i) => ({ group, share: lacks[i] / all })) : [];
+}
+
+/**
+ * With a regular Out, the minutes left once every bench man is at his own usual go to the top of the bench first: the Bench+ men, then the rest of the rotation in order, the men brought in to fill it
+ * last. They are split between the bigs and the guards and wings first (groupShares), so a centre's minutes go to the backup big before a guard who stands above him; what a group's men leave goes down the whole
+ * order. Each keeps LIFT of what reaches him, as R45 has a bench man keep of a lift, up to the most bench men play, and the rest goes on to the next. others: the men the fit does not move here (the deep bench,
+ * Adam's fixed men), whose minutes count in their group's. Returns the men with those numbers, each bench man's usual at his new number so the ladder after it does not take the lift back. Pure.
+ */
+function topFirst(men, open, others, target) {
+  const fit = new Map(men.map((x) => [x.id, x.v])),
+    bench = men.filter((x) => x.seat === "rotation" && isNum(x.usual)),
+    order = [...bench.filter((x) => !x.filled), ...bench.filter((x) => x.filled)],
+    minutes = open - sumOf(fit.values());
+  let left = minutes;
+  for (const { group, share } of groupShares([...men, ...others.filter((x) => x.v > 0)], target)) {
+    const part = minutes * share;
+    left += walkDown(fit, order.filter((x) => group.has(x.pos)), part) - part;
+  }
+  walkDown(fit, order, left);
   return men.map((x) => (bench.includes(x) ? { ...x, v: fit.get(x.id), usual: Math.max(x.usual, fit.get(x.id)), topped: true } : x));
 }
 
@@ -155,7 +185,7 @@ function within(men, part, open) {
 /**
  * items, in the order of importance (rotation-tonight.js order): [{ id, seat ("five" | "rotation" | "deep" | "none"), plus (a rotation man who gives with the Bench+ men; not given: with the plain bench), v (his number: his figure within his limits and what he is handed of the Out men's; null: none), free (the same before a restriction or a cap override; v when not given),
  * cap (what he is held to), raised (the same once 240 is out of reach), least (a starter's floor: the cut never takes him under it; none: 0), floored (the floor lifted him: he takes more only after every other man is at his limit), usual, most (a bench man's level, minutes-limits.js; null: no bench limit), fixed (v is Adam's own usual override: he plays it, and the others
- * are fitted to what is left) }]. regularOut: a regular is Out tonight, so what the bench's usuals leave open goes to the top of the bench first (topFirst). Returns { fit: Map id -> minutes adding to `target`, to the thousandth, over: the numbers came to more than it, cut and lowered: giveWay's, lifted: within's, raised, short (the minutes still
+ * are fitted to what is left), pos (his one position, PG to C; null: not known, and the bench is then filled in order with no regard to position) }]. regularOut: a regular is Out tonight, so what the bench's usuals leave open goes to the top of the bench first (topFirst). Returns { fit: Map id -> minutes adding to `target`, to the thousandth, over: the numbers came to more than it, cut and lowered: giveWay's, lifted: within's, raised, short (the minutes still
  * lacking), none: [the ids with no figure, left out] }. Pure.
  */
 export function fitTeam(items, target = TEAM_MINUTES, { regularOut = false } = {}) {
@@ -168,7 +198,8 @@ export function fitTeam(items, target = TEAM_MINUTES, { regularOut = false } = {
     over = down.cut.size > 0,
     rest = open - sumOf(line.filter((x) => x.seat === "deep").map((x) => down.fit.get(x.id)));
   const first = over ? men : benchFirst(men, rest),
-    up = over || !regularOut ? first : topFirst(first, rest),
+    others = [...has.filter(outside), ...line.filter((x) => x.seat === "deep").map((x) => ({ ...x, v: down.fit.get(x.id) }))],
+    up = over || !regularOut ? first : topFirst(first, rest, others, target),
     r = over ? { fit: down.fit, lifted: down.lifted, raised: false, left: 0 } : within(up, scaleUp(up, rest), rest),
     fit = new Map(has.map((x) => [x.id, r3(outside(x) ? x.v : (r.fit.get(x.id) ?? down.fit.get(x.id)))])),
     short = r3(Math.max(0, r.left));
