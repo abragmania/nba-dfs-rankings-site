@@ -10,7 +10,7 @@ import { marksOf, newsOwned } from "./console-marks.js";
 import { hashOf } from "./lineup-proposals.js";
 import { recentStarts } from "./board-marks.js";
 import { pickChoices, setPick } from "./console-picks.js";
-import { offWhy, teamStarted } from "./console-tipped.js";
+import { teamStarted } from "./console-tipped.js";
 import { chartModel } from "./console-chart.js";
 import { TEAM_NAMES } from "./console-depth.js";
 import { unsureLine } from "./five-fit.js";
@@ -185,10 +185,9 @@ export function cardApi(c, ensure) {
         saveErr: c.saveErrs[hit.code] ?? null,
         applied: c.applied,
         pick: pickChoices(hit.T, S)[hit.p.id] ?? null,
-        off: offWhy(c.inputs, hit.code),
         roleOff: row ? roleRo(hit.T, S, row, c.readOnly === true) : null,
         asideOff: asideRo(row?.min_aside, c.readOnly === true),
-      }; // pick: whom his Starter mark replaces (console-picks.js); off: his team's game has started, the card's controls disabled (console-tipped.js); roleOff, asideOff: what only the app can set, on the public site (site-ro.js)
+      }; // pick: whom his Starter mark replaces (console-picks.js); roleOff, asideOff: what only the app can set, on the public site (site-ro.js); a started team's card stays live (Adam 7:08 PM 12-17)
     },
     /** The scenario each team is on (lineupViewOf). Throws when the console cannot load. */
     async lineupView(slate) {

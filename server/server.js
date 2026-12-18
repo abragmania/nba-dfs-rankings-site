@@ -51,6 +51,7 @@ import { handleResend } from "./slate/resend-route.js";
 import { depthHandler } from "./slate/depth-store.js";
 import { minutesHandler, consoleBenchPlus } from "../site/shim/app-only.js";
 import { withOurProjection, primeTotals, startSnapshotRefresh, makeEngineCache } from "../site/shim/app-only.js";
+import { markHisEdits, keepTipRecords } from "../site/shim/app-only.js";
 import { withMinutesSwing } from "../site/shim/app-only.js"; // app only, as the engine above
 import { readNewsLineups } from "./slate/news-lineups.js";
 import { withUsualMinutes } from "../site/shim/app-only.js";
@@ -444,7 +445,10 @@ async function route(req, res, opts) {
   const depth = depthHandler(p); // the saved depth charts (slate/depth-store.js)
   if (depth) return depth.handler(req, res, depth.team, { send, fail, readJson, now: opts.now, syncBusy: () => syncBusyNow(opts) });
   const cons = consoleHandler(p); // the scenario console (slate/console-route.js)
-  if (cons) return cons.handler(req, res, safeDecode(cons.encodedSlate), { send, fail, readJson, openSlate, syncBusy: () => syncBusyNow(opts), usageTable: opts.usageTable, benchPlus: consoleBenchPlus, now: opts.now, effectivePlayers: (res, slate, slateData) => effectivePlayers(res, slate, slateData, opts), ourPlayers: (slate, slateData, read) => withOurs(slate, slateData, opts, read), sendAfterSave: opts.sendAfterSave === true,
+  if (cons) return cons.handler(req, res, safeDecode(cons.encodedSlate), { send, fail, readJson, openSlate, syncBusy: () => syncBusyNow(opts), usageTable: opts.usageTable, benchPlus: consoleBenchPlus, now: opts.now,
+    hisEdited: opts.ourProjection ? (slate, teams) => markHisEdits(slate, teams, { nowMs: opts.now() }) : null, // his own Console work on a started team makes its figures again (minutes/snapshot.js); only where the engine's figures are served
+    keepTips: opts.ourProjection ? (slate, teams) => keepTipRecords(slate, teams, { nowMs: opts.now() }) : null, // before that write: a started team with no tip record gets it from the inputs as they were
+    effectivePlayers: (res, slate, slateData) => effectivePlayers(res, slate, slateData, opts), ourPlayers: (slate, slateData, read) => withOurs(slate, slateData, opts, read), sendAfterSave: opts.sendAfterSave === true,
     keptInputs: opts.ourProjection?.stats ? (opts.keptInputs ??= keptInputs()) : null, // where the engine's figures are kept (the app), the Console's inputs are too, one keeper with the Cash ranks' Out (lineup/cash-share-route.js)
     mergedPlayers: (res, slate, ours) => effectivePlayers(res, slate, ours), effectiveRows: (slate, ours) => effectiveRows(slate, ours) }); // ours: withOurs' answer this request already made (one engine read per Console request, Adam 12-02), the overrides merged onto it as builtSlate does
   const wif = whatifHandler(p); // the Scenario tab's saved what-ifs, and the send right after each of his writes (slate/whatif-route.js; Adam 11-19 and 1:37 PM 11-20)

@@ -1,6 +1,6 @@
 {
-  "publishedAt": "2026-12-18T00:37:46.657Z",
-  "sourceCommit": "e7ff25ee16bf58feda8ef39291a6704bb17f6dbc",
+  "publishedAt": "2026-12-18T00:53:31.847Z",
+  "sourceCommit": "3db797e4b0045fb95601897e08f5d84fc858dad1",
   "latest": {
     "slate": "2026-12-17-main",
     "players": 107,
@@ -13,18 +13,18 @@
   "console_missing": [],
   "files_missing": [],
   "cards": {
-    "log": 0,
+    "log": 10,
     "usage": 0,
-    "kept": 210,
+    "kept": 200,
     "none": 4
   },
   "pull_facts": {
     "slate": "2026-12-17-main",
     "bbm_checked_at": "2026-12-18T00:05:22.000Z",
     "nba_edition": {
-      "label": "7:30 PM",
-      "published_at": "2026-12-18T00:30:04.000Z",
-      "seen_at": "2026-12-18T00:33:19.000Z"
+      "label": "7:45 PM",
+      "published_at": "2026-12-18T00:45:04.000Z",
+      "seen_at": "2026-12-18T00:48:20.000Z"
     },
     "last_read": {
       "read_at": "2026-12-14T19:36:32.924Z",

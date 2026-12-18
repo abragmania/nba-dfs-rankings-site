@@ -23,6 +23,10 @@ export const handlePullStatus = never("The app's pull status (the site's status 
 export const handleGm = never("GM Mode's count from the box scores");
 /** Our minutes engine runs at publish, not in the browser: its routes are unknown paths (404) here, and the board's figures are the ones baked in site.json (static-api.js hands makeServer an ourProjection). */
 export const minutesHandler = () => null;
+/** The site has no tip snapshot (its Console edits are the browser's own), so no team is ever made again at his edit: the empty shape the console route reads. */
+export const markHisEdits = () => ({ marked: [], notes: [] });
+/** Same: no tip record is kept on the site, and the console route ignores what this answers. */
+export const keepTipRecords = () => {};
 /** The console's Bench+ suggestions are baked into the console inputs at publish (site-src/bake.mjs), so nothing is added here. */
 export const consoleBenchPlus = () => {};
 export const withOurProjection = never("Our minutes engine");

@@ -34,7 +34,6 @@ import { landingHtml, teamBarOf, withAllChip } from "./console-all.js";
 import { chartChange, wireChartDrag, showInjured } from "./console-chart-ui.js";
 import { clearQueued } from "./instant-pins.js";
 import { replayTeam, rebaseHistory, replayHistory, BESIDE } from "./console-replay.js";
-import { offWhy } from "./console-tipped.js";
 import { footNotes, splitLines } from "./foot-notes.js";
 import { keepInput, readNews, FILTER_KEY, readStore, newsOpt } from "./console-store.js";
 import { commitBox, restoreRow, onClick, onKey } from "./console-input.js";
@@ -148,18 +147,14 @@ function pageHtml(c, news) {
     readOnly: c.readOnly,
     whatifs: c.whatifs?.teams?.[G.cur]?.whatifs ?? [],
     whatifsErr: c.whatifsErr ?? null,
-    off: offWhy(c.inputs, G.cur),
-  }); // off: the team's game has started, its edit controls drawn disabled (console-tipped.js)
+  }); // a started team's controls stay live (Adam 7:08 PM 12-17): he may work its figures after the tip
   const held = sendFootText(c.sync),
     foot = `${held ? `<p class="cfoot">${esc(held)}</p>` : ""}${readFootHtml(c.readFail, c.inputsAt)}`; // a send the moving numbers held back, and a failed refresh: at the page's foot, under either view (G64)
-  const sn = splitLines([
-    ...(c.saveNotes[G.cur] ?? []),
-    ...(c.replayNotes?.[G.cur] ?? []),
-    ...(c.lockNotes?.[G.cur] ?? []),
-  ]); // the save, replay and lock notes: warnings stay at the foot, the rest is the dropdown's Notes (Adam 12-01)
+  const sn = splitLines([...(c.saveNotes[G.cur] ?? []), ...(c.replayNotes?.[G.cur] ?? [])]); // the save and replay notes: warnings stay at the foot, the rest is the dropdown's Notes (Adam 12-01)
   footNotes.set("Console saves", sn.rest, sn.warn);
+  const edited = c.inputs.teams?.[G.cur]?.edited_note, editedFoot = edited ? `<p class="cfoot">${esc(`${G.cur}: ${edited}`)}</p>` : ""; // a started team he changed: its figures were made again at his edit (minutes/snapshot.js)
   if (G.view !== "all")
-    return `${withAllChip(team, false)}${roleMarksFootHtml(c.model.TEAMS[G.cur], c.model.ST[G.cur], G.cur, c.readOnly === true || offWhy(c.inputs, G.cur) !== null)}${saveNotesFootHtml(sn.warn)}${foot}`; // his standing role marks, at the foot (G64)
+    return `${withAllChip(team, false)}${roleMarksFootHtml(c.model.TEAMS[G.cur], c.model.ST[G.cur], G.cur, c.readOnly === true)}${saveNotesFootHtml(sn.warn)}${editedFoot}${foot}`; // his standing role marks, at the foot (G64)
   const words = !news
     ? "No lineup news is wired on this page."
     : news.state === "loading"
@@ -230,7 +225,6 @@ async function load(c, name) {
     saveErrs: {},
     saveNotes: {},
     replayNotes: {},
-    lockNotes: {},
     replays: {},
     sync: { state: "ok", at: null, seq: c.sendSeq ?? 0 },
     touched: new Set(),

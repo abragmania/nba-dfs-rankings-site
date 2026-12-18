@@ -9,6 +9,7 @@
 // read the overrides after the main lock.
 import { refuseCrossSiteRead } from "../lib/origin.js";
 import { error, info } from "../../site/shim/log.js";
+import { throwIfCodeFault } from "../lib/bad-input.js";
 import { resendHeld } from "./resend.js";
 import { SLATE_NAME, readSlate } from "./store.js";
 import { buildInputs } from "../../site/shim/app-only.js";
@@ -33,6 +34,23 @@ const syncRefusal = async (res, ctx) => { const busy = (await ctx.syncBusy?.()) 
 const hisNow = (ctx) => new Date(ctx.now()).toISOString(); // the time of his click: it becomes his_at on what he writes (scenarios.js, overrides.js)
 
 const usageState = async (ctx) => (ctx.usageTable ? ctx.usageTable() : USAGE_OFF);
+
+/**
+ * After his own click has been written (never an `auto` save or send): each of `teams` whose game has started gets its figures made again at this edit (ctx.hisEdited, the app's minutes/snapshot.js
+ * markHisEdits; Adam 7:08 PM 12-17), so his work on a started team reaches the board. Answers { marked: [teams made again], said: { edit_notes } naming any team that could not be, else {} }.
+ * The site has no engine: nothing there.
+ */
+function hisEdit(ctx, slate, teams) {
+  if (!ctx.hisEdited || !teams.length) return { marked: [], said: {} };
+  try {
+    const r = ctx.hisEdited(slate, teams);
+    return { marked: r.marked, said: r.notes.length ? { edit_notes: r.notes } : {} };
+  } catch (e) {
+    throwIfCodeFault(e); // his save stands either way; a file that cannot be read is said, a fault in our code stops the step (lib/bad-input.js)
+    error("console: his edit on a started team could not be made into its figures", { slate, teams, message: e.message });
+    return { marked: [], said: { edit_notes: [`The figures of ${teams.join(", ")} could not be re-made at your edit (${e.message})`] } };
+  }
+}
 
 const SIG = /^[0-9a-f]{1,32}$/;
 /** A body's `seen` ({ TEAM: sig } on a send, one sig on a save; console-model.js recordSig): null when absent or well formed, else why. Outside input, checked before any file is read. */
@@ -114,11 +132,13 @@ async function handleSave(req, res, slate, ctx) {
     // `seen`: the record as the page last read or wrote it, so a write that carried his_at (the news pass, a what-if, a resend) is seen too (11-13 audit, state 1).
     if (read.body.seen !== undefined && movedTeams({ [checked.team]: read.body.seen }, file).length) return ctx.fail(res, 409, "CHANGED_ELSEWHERE", movedWords([checked.team], "written"));
     // `auto`: no click of his started this save (a load, a pull, the lineup bar's news), so his_at is carried and only a click moves it.
+    if (read.body.auto !== true) ctx.keepTips?.(slate, [checked.team]); // a started team's tip record, when none was saved, is made from the inputs before his change (minutes/snapshot.js)
     const written = writeScenarios(slate, { ...file, teams: { ...file.teams, [checked.team]: checked.record } }, { his: read.body.auto === true ? null : hisNow(ctx), team: checked.team });
     const answer = { saved: checked.team, his_at: written.teams[checked.team]?.his_at ?? null, file_his_at: written.his_at ?? null, seen: recordSig(readScenarios(slate).teams[checked.team]) }; // seen: as read back, the stamps block rejoined
     // R19 (12-02): his save reaches the board even when he reloads before the page's own send ends. Adam 12-02 (a send took about 5 s): the server's send is made before this answer, which carries
     // the board's rows it left, so the board shows his change as the save lands; the page's own preview that follows finds it sent. The save itself is written above whatever the send does.
-    if (!sendsAfterSave(read.body, ctx)) return ctx.send(res, 200, answer);
+    const his = read.body.auto === true ? [] : [checked.team]; // the teams his own click changed: a started one gets its figures made again (hisEdit), after the server's send has put his work on the board
+    if (!sendsAfterSave(read.body, ctx)) return ctx.send(res, 200, { ...answer, ...hisEdit(ctx, slate, his).said });
     // the review of 86bfc02d: a burst of saves runs one server send, not one per save. `latest`: no newer save of the team has landed since this one (the record on disk is still this one), checked
     // before the send's build and again at its write. `more`: the page has a newer save of the team queued behind this one (console-moves.js saveDirty), so this one is answered at once and its send
     // waits in the background, going only if that newer save never lands (R19: a reload before it still sends this one); the last save of the burst sends before its answer, rows and all.
@@ -126,11 +146,14 @@ async function handleSave(req, res, slate, ctx) {
     if (read.body.more === true) {
       ctx.send(res, 200, answer);
       await new Promise((next) => setImmediate(next));
-      await sendSaved(slate, checked.team, ctx, { latest }); // the handler ends with it, so a planned restart waits for what it writes (lib/open-saves.js)
+      if (await sendSaved(slate, checked.team, ctx, { latest })) hisEdit(ctx, slate, his); // the handler ends with it, so a planned restart waits for what it writes (lib/open-saves.js); a failure is logged there
       return;
     }
     const sent = await sendSaved(slate, checked.team, ctx, { latest });
-    ctx.send(res, 200, sent ? { ...answer, players: sent.players, applied: sent.applied } : answer);
+    const edited = hisEdit(ctx, slate, his);
+    // a started team made again: the send's rows came before it, so the page reads the board afresh (its own preview that follows) rather than take them
+    const rows = sent && !edited.marked.length ? { players: sent.players, applied: sent.applied } : {};
+    ctx.send(res, 200, { ...answer, ...rows, ...edited.said });
   } catch (e) {
     if (!answerFileError(res, ctx, slate, e)) throw e;
   }
@@ -210,7 +233,8 @@ async function handleApply(req, res, slate, ctx) {
   const seenWhy = badSeen(read.body.seen, false);
   if (seenWhy) return ctx.fail(res, 400, "BAD_SCENARIO", seenWhy);
   // the board's own figures (the engine's on), the same base the server's resend plans against, on the engine read the inputs were made on (one engine run per request, Adam 12-02)
-  const ours = oursOn(ctx, slate, slateData, keep, nowMs), players = basePlayers(slate, slateData, nowMs, ctx.ourPlayers ? () => ours : undefined).players;
+  let ours = oursOn(ctx, slate, slateData, keep, nowMs);
+  const players = basePlayers(slate, slateData, nowMs, ctx.ourPlayers ? () => ours : undefined).players;
   // the answer's players are built as the board builds them (null after a 500): the overrides merged onto those same figures (server.js mergedPlayers), the engine not run again
   const shown = () => (ctx.mergedPlayers && ours ? ctx.mergedPlayers(res, slate, ours) : ctx.effectivePlayers ? ctx.effectivePlayers(res, slate, slateData) : mergeOverrides(players, readOverrides(slate)));
   if (read.body?.preview !== true && await syncRefusal(res, ctx)) return; // asked before the files are read: a send waits while GitHub's data comes down
@@ -238,10 +262,14 @@ async function handleApply(req, res, slate, ctx) {
       return ctx.send(res, 200, { applied: appliedView(held, overrides), changed: 0, min_changed: 0, refused: plan.refused, missing: plan.missing, players: now, his_at: readScenarios(slate).his_at ?? null });
     }
     const rec = applyRecord(plan, overrides, file.applied, new Date(ctx.now()).toISOString());
+    const hisTeams = teams.only ? [...teams.only] : [...new Set(plan.changes.map((c) => c.team))];
+    if (his) ctx.keepTips?.(slate, hisTeams); // a started team's tip record, when none was saved, is made from the inputs before his send (minutes/snapshot.js)
     const written = writeApply(slate, file, overrides, rec, players, his);
+    const edited = his ? hisEdit(ctx, slate, hisTeams) : { marked: [], said: {} }; // his own send: the started teams it changed are made again with it
+    if (edited.marked.length) ours = oursOn(ctx, slate, slateData, null, ctx.now()); // the board's figures read again, so the rows answered carry those teams as made now
     const now = shown();
     if (!now) return;
-    ctx.send(res, 200, { applied: appliedView(rec.applied, written), changed: plan.changes.length, min_changed: plan.min_moves, refused: plan.refused, missing: plan.missing, players: now, his_at: his ?? file.his_at ?? null });
+    ctx.send(res, 200, { applied: appliedView(rec.applied, written), changed: plan.changes.length, min_changed: plan.min_moves, refused: plan.refused, missing: plan.missing, players: now, his_at: his ?? file.his_at ?? null, ...edited.said });
   } catch (e) {
     if (!answerFileError(res, ctx, slate, e)) throw e;
   }

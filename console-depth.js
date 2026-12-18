@@ -79,9 +79,9 @@ export function outUsage(p) {
     ? `<span class="ousg cmiss" title="${esc(`no usage figure: ${p.missing?.usg ?? "missing"}`)}">—</span>`
     : `<span class="ousg" title="His usage %">${v.toFixed(1)}%</span>`;
 }
-const chip = (team, id, kind, mark, text, off = null) =>
-  `<button class="rv" type="button" data-undo="${kind}" data-id="${esc(id)}" data-team="${esc(team)}"${hover(off, `${mark.news ? `From the lineup news (${mark.news}). ` : ""}${liveText(kind, mark)}. Click to drop ${mark.news ? "it" : "your mark"}`)}>&#8634; ${esc(text)}</button>`;
-/** A control's hover, or, once the team's game has started (off: console-tipped.js startedWhy), disabled with that hover instead (Adam 11-21: no refusal boxes). */
+const chip = (team, id, kind, mark, text) =>
+  `<button class="rv" type="button" data-undo="${kind}" data-id="${esc(id)}" data-team="${esc(team)}"${hover(null, `${mark.news ? `From the lineup news (${mark.news}). ` : ""}${liveText(kind, mark)}. Click to drop ${mark.news ? "it" : "your mark"}`)}>&#8634; ${esc(text)}</button>`;
+/** A control's hover, or, where only the app can make the change (off: the public site's words, site-ro.js), disabled with that hover instead. A started team's controls stay live (Adam 7:08 PM 12-17). */
 const hover = (off, title) => (off ? ` disabled title="${esc(off)}"` : ` title="${esc(title)}"`);
 
 const SUFFIX = /^(?:jr\.?|sr\.?|ii|iii|iv|v)$/i;
@@ -228,18 +228,17 @@ export function usageText(r) {
 }
 
 /** A typed number box (minutes or DK/min) with its undo chip slot. */
-function numBox(team, r, k, mark, off = null, site = false) {
-  // off: the team's game has started (console-tipped.js): the box is read-only and its buttons disabled, the hover saying why
+function numBox(team, r, k, mark, site = false) {
   const v = k === "m" ? r.min : r.rate,
     shown = k === "m" ? wholeText(v) : f2(v); // minutes show as the nearest whole minute, with the - and + buttons (min-step.js)
   const label = k === "m" ? "minutes" : "DK points per minute",
     usage = k === "d" ? `\n${usageText(r)}` : "";
-  const box = `<input class="fin${k === "m" ? " mfin" : ""}${mark && !(k === "m" && r.min_aside) ? " pin" : ""}" data-k="${k}" data-id="${esc(r.id)}" data-team="${esc(team)}" value="${shown ?? ""}"${k === "m" && isNum(v) ? ` data-exact="${Math.round(v * 1000) / 1000}"` : ""} inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="${esc(r.p.name)} ${label}" title="${esc(off ?? `${mark ? "Your number. " : ""}Type his ${label}; Enter keeps it. Projection = minutes x DK/min${usage}`)}"${shown === null ? ` placeholder="—"` : ""}${off ? " readonly" : ""}>`;
+  const box = `<input class="fin${k === "m" ? " mfin" : ""}${mark && !(k === "m" && r.min_aside) ? " pin" : ""}" data-k="${k}" data-id="${esc(r.id)}" data-team="${esc(team)}" value="${shown ?? ""}"${k === "m" && isNum(v) ? ` data-exact="${Math.round(v * 1000) / 1000}"` : ""} inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="${esc(r.p.name)} ${label}" title="${esc(`${mark ? "Your number. " : ""}Type his ${label}; Enter keeps it. Projection = minutes x DK/min${usage}`)}"${shown === null ? ` placeholder="—"` : ""}>`;
   const aside =
     k === "m" && r.min_aside
-      ? `<button class="rv" type="button" data-restore="${esc(r.id)}" data-team="${esc(team)}"${hover(off ?? asideRo(r.min_aside, site), `${r.min_aside.words.charAt(0).toUpperCase()}${r.min_aside.words.slice(1)}. Click to use it again`)}>&#8617; ${esc(wholeText(r.min_aside.value) ?? "")}</button>`
+      ? `<button class="rv" type="button" data-restore="${esc(r.id)}" data-team="${esc(team)}"${hover(asideRo(r.min_aside, site), `${r.min_aside.words.charAt(0).toUpperCase()}${r.min_aside.words.slice(1)}. Click to use it again`)}>&#8617; ${esc(wholeText(r.min_aside.value) ?? "")}</button>`
       : ""; // Adam 9:46 AM 11-20 (typed-aside.js)
-  return `<span class="nb nb-${k}">${k === "m" ? stepHtml(box, r.id, team, Boolean(off) || r.out || shown === null) : box}<span class="cs">${aside || (mark ? chip(team, r.id, k, mark, k === "m" ? (wholeText(mark.live) ?? "—") : (f2(mark.live) ?? "—"), off) : "")}</span></span>`;
+  return `<span class="nb nb-${k}">${k === "m" ? stepHtml(box, r.id, team, r.out || shown === null) : box}<span class="cs">${aside || (mark ? chip(team, r.id, k, mark, k === "m" ? (wholeText(mark.live) ?? "—") : (f2(mark.live) ?? "—")) : "")}</span></span>`;
 }
 
 /** Salary and Value: read-only plain text (Adam 10:17 AM 11-18, never a box). A missing salary or projection is a dash with the reason, never 0. */
@@ -296,11 +295,11 @@ const posHover = (T, id) => {
  * One man in the Starters or the Bench (Adam 2:02-2:04 PM 11-17): Pos/#, Player with his status chip, Min and DK/min boxes, Proj, TwoGun's own minutes and projection as plain text, the Basis in short
  * words (the full why on hover), S and Out. N: the team's news (console-news.js teamNews) or null.
  */
-function manRow(team, r, T, S, mk, rank, N, vr, off = null, site = false) {
-  // off: the team's game has started (console-tipped.js): every edit control disabled, the hover saying why; site: the public site, whose role buttons are read-only (site-ro.js)
+function manRow(team, r, T, S, mk, rank, N, vr, site = false) {
+  // site: the public site, whose role buttons are read-only (site-ro.js); a started team's controls stay live (Adam 7:08 PM 12-17)
   const p = r.p,
-    sOff = off ?? roleRo(T, S, r, site),
-    bpOff = off ?? (site ? ROLE_IN_APP : null),
+    sOff = roleRo(T, S, r, site),
+    bpOff = site ? ROLE_IN_APP : null,
     b = basisOf(r, T, S),
     starter = r.role === "starter",
     av = avgFigures(T, p);
@@ -311,27 +310,25 @@ function manRow(team, r, T, S, mk, rank, N, vr, off = null, site = false) {
         "r",
         mk.r,
         flipText(mk.r, mk.r.live === "starter" ? "S" : mk.r.live === "oor" ? "DNP" : "bench"),
-        off,
       )
     : "";
-  const omark = mk?.out ? chip(team, r.id, "out", mk.out, "out", off) : "";
+  const omark = mk?.out ? chip(team, r.id, "out", mk.out, "out") : "";
   const proj = isNum(r.proj)
     ? `<b class="pj${r.pinned.m || r.pinned.d ? " pin" : ""}">${f1(r.proj)}</b>`
     : miss(r.missing.join(", ") || "no projection");
   return `<div class="row${mk ? " marked" : ""}" data-row="${esc(r.id)}">
 <span class="ps"${posHover(T, r.id)}>${esc(starter ? rank || pos0(p) || "—" : rank)}</span>
 <span class="who">${consoleNameOpen(p, p.name, "span", "nm")}<span class="pp">${esc(p.pos ?? "")}</span>${nameChip(N, p)}${mrChip(T.tier?.men?.[r.id]?.mr, "nwc nchip mrc")}${basisChips(b)}</span>
-${salCell(p)}${numBox(team, r, "m", mk?.m, off, site)}${tgCell(p.tg_min, "minutes", "tgm")}${numBox(team, r, "d", mk?.d, off)}
+${salCell(p)}${numBox(team, r, "m", mk?.m, site)}${tgCell(p.tg_min, "minutes", "tgm")}${numBox(team, r, "d", mk?.d)}
 <span class="r">${proj}</span>${tgCell(p.tg_proj, "projection", "tgp")}${valCell(r, vr)}${avgCell(av.season, av.whySeason, av.nSeason, "avs")}${avgCell(av.last10, av.whyLast, av.nLast, "avl")}
 <span class="tgl"><button class="tg s${starter ? " on" : ""}" type="button" data-s="${esc(r.id)}" data-team="${esc(team)}"${hover(sOff, starter ? "Starting. Click to send him to the bench" : "Click to mark him a starter (S)")}>S</button><span class="cs">${rmark}</span></span>
 <span class="tgl"><button class="tg bp${r.role === "bench_plus" ? " on" : ""}" type="button" data-dbp="1" data-id="${esc(r.id)}" data-team="${esc(team)}"${bpOff ? hover(bpOff) : starter ? ' disabled title="A starter is not Bench+"' : ` title="${r.role === "bench_plus" ? "Bench+ tonight. Click to make him plain Bench" : "Click to make him Bench+ tonight: he goes to the head of the bench order"}"`}>B+</button></span>
-<span class="tgl"><button class="tg o" type="button" data-out="${esc(r.id)}" data-team="${esc(team)}"${hover(off, "Click to mark him Out")}>Out</button><span class="cs">${omark}</span></span>
+<span class="tgl"><button class="tg o" type="button" data-out="${esc(r.id)}" data-team="${esc(team)}"${hover(null, "Click to mark him Out")}>Out</button><span class="cs">${omark}</span></span>
 </div>`;
 }
 
 /** One man in the Out list: his status and where it comes from; the Out toggle brings him back. */
-function outRow(team, r, T, mk, N, pos = null, off = null, site = false) {
-  // off: manRow's
+function outRow(team, r, T, mk, N, pos = null, site = false) {
   const p = r.p,
     theirs = T.tonight.includes(r.id),
     st = STATUS(p.status),
@@ -345,9 +342,9 @@ function outRow(team, r, T, mk, N, pos = null, off = null, site = false) {
       : mk?.out?.news
         ? `<span class="stag k-ch">News</span>${esc(mk.out.news)}`
         : `<span class="stag k-you">Yours</span>you marked him Out`; // an Out the lineup news made is the news's, not his
-  const omark = mk?.out ? chip(team, r.id, "out", mk.out, "in", off) : "";
+  const omark = mk?.out ? chip(team, r.id, "out", mk.out, "in") : "";
   return `<div class="oline imp-r${imp.tier}" data-row="${esc(r.id)}" title="${esc(imp.why)}"><span class="ps">${esc(pos ?? (pos0(p) || "—"))}</span><span class="onw">${consoleNameOpen(p, p.name, "span", "onm")}${impactTag(imp, st)}</span>${outUsage(p)}
-<span class="tgl"><button class="tg o on" type="button" data-out="${esc(r.id)}" data-team="${esc(team)}"${hover(off ?? (site && theirs ? IN_IN_APP : null), "Out. Click to bring him back in")}>Out</button><span class="cs">${omark}</span></span>
+<span class="tgl"><button class="tg o on" type="button" data-out="${esc(r.id)}" data-team="${esc(team)}"${hover(site && theirs ? IN_IN_APP : null, "Out. Click to bring him back in")}>Out</button><span class="cs">${omark}</span></span>
 ${outNote(N, p)}<div class="why">${src}${isNum(p.healthy) && p.healthy > 0 ? ` &middot; usual ${wholeText(p.healthy)} min` : ""}${absenceRow(p.absence)}</div></div>`;
 }
 
@@ -438,8 +435,7 @@ function teamBody(model, code, news, view = {}) {
     S = model.ST[code],
     res = calc(T, S, S.outs),
     marks = marksOf(T, S),
-    N = news?.N ?? null,
-    off = view.off ?? null; // off: the team's game has started (console-tipped.js startedWhy)
+    N = news?.N ?? null;
   const rows = res.rows,
     playing = rows.filter((r) => !r.out),
     cm = chartModel(T, S, rows); // our depth chart (Adam 11-17); null on inputs without one
@@ -508,10 +504,10 @@ function teamBody(model, code, news, view = {}) {
   const auto = calc(T, { ...S, pins: {} }, T.tonight).totals,
     picks = pickChoices(T, S); // whom each Starter mark of his replaces, one line under his row (console-picks.js)
   const typedAdd = (res.totals.min ?? 0) - (auto.min ?? 0);
-  const main = `<section class="box"><h2>Starters <small>${starters.length} &middot; ${wholeText(sumMin(starters))} min</small></h2>${HEAD("Pos")}${starters.map((r) => manRow(code, r, T, S, marks[r.id], cpos(r), N, vr, off, view.ro === true) + pickLineHtml(code, r.id, picks[r.id], { off: off ?? (view.ro === true ? ROLE_IN_APP : null) })).join("") || `<div class="none">Nobody is starting. Mark five men S.</div>`}</section>
-<section class="box"><h2>Bench <small>bench order &middot; ${wholeText(sumMin(bench))} min</small></h2>${HEAD("#")}${bench.map((r, i) => manRow(code, r, T, S, marks[r.id], String(6 + i), N, vr, off, view.ro === true)).join("") || `<div class="none">Nobody is on the bench.</div>`}<div class="row tot"><span></span><span class="who">Team total</span><span></span><span class="mt">${wholeText(res.totals.min) ?? "—"}</span></div>${benchPlusHtml(T.bench_plus)}</section>`;
-  const outBox = `<section class="box"><h2>Out / injured <small>${outs.length} ${outs.length === 1 ? "man" : "men"}</small></h2>${outs.map((r) => outRow(code, r, T, marks[r.id], N, cm ? (cm.posOf(r.id) ?? "—") : null, off, view.ro === true)).join("") || `<div class="none">Nobody is out.</div>`}</section>`;
-  const side = `${chartHtml(code, cm, { sel: view.sel ?? null, ro: view.ro === true || Boolean(off), showInj: view.showInj === true, roWhy: off ? "game started: read only" : null })}${cm ? outBox : ""}<section class="box"><h2>Team total</h2><div class="tot">
+  const main = `<section class="box"><h2>Starters <small>${starters.length} &middot; ${wholeText(sumMin(starters))} min</small></h2>${HEAD("Pos")}${starters.map((r) => manRow(code, r, T, S, marks[r.id], cpos(r), N, vr, view.ro === true) + pickLineHtml(code, r.id, picks[r.id], { off: view.ro === true ? ROLE_IN_APP : null })).join("") || `<div class="none">Nobody is starting. Mark five men S.</div>`}</section>
+<section class="box"><h2>Bench <small>bench order &middot; ${wholeText(sumMin(bench))} min</small></h2>${HEAD("#")}${bench.map((r, i) => manRow(code, r, T, S, marks[r.id], String(6 + i), N, vr, view.ro === true)).join("") || `<div class="none">Nobody is on the bench.</div>`}<div class="row tot"><span></span><span class="who">Team total</span><span></span><span class="mt">${wholeText(res.totals.min) ?? "—"}</span></div>${benchPlusHtml(T.bench_plus)}</section>`;
+  const outBox = `<section class="box"><h2>Out / injured <small>${outs.length} ${outs.length === 1 ? "man" : "men"}</small></h2>${outs.map((r) => outRow(code, r, T, marks[r.id], N, cm ? (cm.posOf(r.id) ?? "—") : null, view.ro === true)).join("") || `<div class="none">Nobody is out.</div>`}</section>`;
+  const side = `${chartHtml(code, cm, { sel: view.sel ?? null, ro: view.ro === true, showInj: view.showInj === true })}${cm ? outBox : ""}<section class="box"><h2>Team total</h2><div class="tot">
 <div class="big"><span>Minutes tonight</span><b class="${Math.abs(typedAdd) >= 0.05 ? "warn" : ""}">${wholeText(res.totals.min) ?? "—"} min</b></div>
 <div><span>Without your marks</span><b>${wholeText(auto.min) ?? "—"} min</b></div>
 ${Math.abs(typedAdd) >= 0.05 ? `<div class="warn"><span>Your marks add</span><b>${typedAdd > 0 ? "+" : ""}${wholeText(typedAdd)}</b></div>` : ""}
@@ -557,7 +553,6 @@ export function depthHtml(model, code, opts) {
     showInj: opts.showInj === true,
     ro: opts.readOnly === true,
     when: opts.when,
-    off: opts.off ?? null,
   });
   const words = syncWords(opts.sync),
     syncText = `<span class="sync ${words.cls}" title="${esc([words.text, ...words.lines].join(" · "))}"><i></i>${esc(words.text)}</span>`;

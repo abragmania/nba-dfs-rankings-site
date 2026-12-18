@@ -7,7 +7,6 @@ import { sortNote } from "./columns.js";
 import { valueScale, headHtml, rowEntries, comparePlayers, minSourceOf } from "./player-table.js";
 import { filterPlayers } from "./filters.js";
 import { oppOpen } from "./opp-view.js";
-import { offWhy } from "./console-tipped.js";
 import { topHtml, gamesHtml, headTitle as viewHeadTitle, pillLocked } from "./board-views.js";
 import { renderSources } from "./board-load.js";
 import {
@@ -130,8 +129,7 @@ export function renderRows() {
     marks: boardMarks.of,
     no,
     picksUnknown: livePicks().unreadable ?? null,
-    offOf: (team) => offWhy({ slate: S.name, games: S.slate?.games, lock: S.slate?.lock }, team),
-  }; // offOf: a tipped team's Min and DK/m TON shown, not typeable (console-tipped.js); oppOpen: his opponent breakdown open under his row
+  }; // oppOpen: his opponent breakdown open under his row; a started team's Min and DK/m TON stay typeable (Adam 7:08 PM 12-17)
   editors.around(() =>
     keepFocus($("tbody"), () =>
       rowPatch.draw(

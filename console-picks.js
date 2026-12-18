@@ -40,7 +40,7 @@ export function pickChoices(T, S) {
  * benched is lit; amber (rpk-mine; a bare "set" class is taken by another page's grid) when it is his pick. A click on the lit man sends "" (the rule's choice again, also clearing a pick that no longer applies); on another man, his id. Pure.
  */
 export function pickLineHtml(team, id, ch, { attr = "data-rpick", label = "Replaces", off = null } = {}) {
-  // off: the team's game has started (console-tipped.js): every button disabled, its hover saying why
+  // off: why only the app can pick (the public site, site-ro.js): every button disabled, its hover saying why
   if (!ch?.from?.length) return "";
   const nm = (x) => esc(ch.names?.[x] ?? x),
     rule = nm(ch.dflt);

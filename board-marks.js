@@ -217,23 +217,24 @@ export const starterChipHtml = (chip) =>
     ? `<span class="schip ${chip.role ?? "start"} ${chip.state}" title="${esc(chip.title)}">${chip.unusual ? (chip.role === "bench" ? "\u25BC " : "\u25B2 ") : ""}${chip.role === "bench" ? "BENCH" : "START"}</span>`
     : "";
 
-/** His typed minutes a later role change set aside (typed-aside.js): a small restore button in the undo chip's place; its hover says what happened. Nothing when none is set aside. */
-export const asideChipHtml = (id, mark, off = null) =>
+/** His typed minutes a later role change set aside (typed-aside.js): a small restore button in the undo chip's place; its hover says what happened. Nothing when none is set aside. ro: why it cannot be
+ *  brought back from the board (player-table.js asideRo), disabled with that hover, or null. */
+export const asideChipHtml = (id, mark, ro = null) =>
   mark?.aside
-    ? `<button class="cundo" type="button" data-mrestore="${esc(id)}" title="${esc(off ?? `${mark.aside.words.charAt(0).toUpperCase()}${mark.aside.words.slice(1)}. Click to use it again`)}"${off ? " disabled" : ""}>&#8617;</button>`
+    ? `<button class="cundo" type="button" data-mrestore="${esc(id)}" title="${esc(ro ?? `${mark.aside.words.charAt(0).toUpperCase()}${mark.aside.words.slice(1)}. Click to use it again`)}"${ro ? " disabled" : ""}>&#8617;</button>`
     : "";
-/** An undo chip on a Min (m) or DK/m TON (d) cell: one click drops his typed number. off: his team's game has started (console-tipped.js startedWhy): disabled, the hover saying why. */
 /** The figure the chip goes back to (the engine's: mark.live), as the cell shows it: whole minutes, DK/min to two places; "" when there is none (Adam 5:25 PM 12-03: the chip says what it reverts to). */
 const revertFig = (kind, mark) =>
   typeof mark.live !== "number" ? "" : kind === "m" ? String(Math.round(mark.live)) : mark.live.toFixed(2);
-export const undoChipHtml = (id, kind, mark, off = null) => {
+/** An undo chip on a Min (m) or DK/m TON (d) cell: one click drops his typed number, on a started team too (Adam 7:08 PM 12-17). */
+export const undoChipHtml = (id, kind, mark) => {
   if (!mark) return "";
   const fig = revertFig(kind, mark),
     what = kind === "m" ? "minutes" : "DK/min";
   const hover = fig
     ? `Your typed ${what}; the engine has ${fig}. Click to go back`
     : `Your typed ${what}; the engine has no figure. Click to drop it`;
-  return `<button class="cundo" type="button" data-unmark="${kind}" data-id="${esc(id)}" title="${esc(off ?? hover)}"${off ? " disabled" : ""}>&#8634;</button>`; // arrow only (Adam 10:39 AM 12-04: no old figure on the cell); the figure is in the hover
+  return `<button class="cundo" type="button" data-unmark="${kind}" data-id="${esc(id)}" title="${esc(hover)}">&#8634;</button>`; // arrow only (Adam 10:39 AM 12-04: no old figure on the cell); the figure is in the hover
 };
 
 /**
@@ -263,8 +264,7 @@ export function createBoardMarks({
     gen = 0,
     statusCards = new Map(),
     byId = new Map(),
-    byFor = null,
-    lockLine = "";
+    byFor = null;
   /** The news state as it is told: an old read is no longer said once every game has started. Asked of the clock each time, since no new read comes when the last game starts. */
   const toldState = () => {
     const ms = now();
@@ -469,16 +469,9 @@ export function createBoardMarks({
         });
         await reload();
       } catch (e) {
-        if (e?.code === "MINUTES_LOCKED") {
-          lockLine = `${p?.name ?? `DraftKings id ${id}`}'s typed minutes were not brought back: ${e.message}`;
-          onChange();
-          return;
-        } // the game started before the page knew: one foot line, never a toast (Adam 11-21; console-tipped.js)
         toast(`Your number was not brought back: ${e.message}`, "err");
       }
     },
-    /** The foot line for a restore the server refused because the team's game had started (board.js carriedRows), or "". */
-    lockLine: () => lockLine,
     /** His undo chip. A number of his not yet sent goes with it; one being written now lands first, so the undo is the last word (a promise then). */
     drop(id, kind) {
       instant.cancel(id, kind);
@@ -487,10 +480,7 @@ export function createBoardMarks({
       dropNow(id, kind);
     },
     /** A new slate on show (board.js loadSlate, only when the slate's name changes): his numbers still on their way belong to the slate he left (instant-pins.js reset). */
-    reset: () => {
-      lockLine = "";
-      return instant.reset();
-    },
+    reset: () => instant.reset(),
     /** A row with his typed numbers on their way laid on, as a copy (board-saves.js overlay asks this for every row). */
     over: (row) => instant.over(row),
     /** His numbers waiting in the line handed off now; resolves once the line is idle (a slate switch and a build wait on it). */

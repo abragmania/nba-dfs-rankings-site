@@ -133,7 +133,6 @@ export const carriedRows = () =>
     ],
     ["Working lineup", [workCarriedLine(panel.workFoot()?.carried), troubleLine(panel.workFoot(), "working lineup")]],
     ["Thumbs and stars", marksLines(S.slate?.marks)],
-    ["Typed minutes", [boardMarks.lockLine(), ""]],
   ]
     .map(([k, v]) => [k, v.filter(Boolean).join(" "), v[1] !== ""])
     .filter(([, v]) => v); // an unreadable or emptied mode in red (review 11-20)
@@ -682,7 +681,7 @@ $("tbody").addEventListener("change", (e) => rowPatch.forget(e.target.closest?.(
 // Never on a control: the star, lock and exclude cells, the name (it opens his card), the reset, the thumbs cell, an
 // editable figure, or an open editor. Not on a greyed row (A18), and not on the press that closed an editor (it only closes
 // it). In Late Optimize a row click or the row's lock locks him at the position tab's slot (Adam 9:34 PM 12-08; panel.js rowClick).
-const ROW_CONTROLS = "td.ctl, td.bmp, td.lim, button, input, select, a, [data-edit], .coff, .ovt, .bump-ctl"; // .coff: a tipped team's Min or DK/m TON, shown not typeable (player-table.js): a click there is no row click
+const ROW_CONTROLS = "td.ctl, td.bmp, td.lim, button, input, select, a, [data-edit], .ovt, .bump-ctl";
 $("tbody").addEventListener("click", (e) => {
   if ((e.target.closest(ROW_CONTROLS) && !e.target.closest("[data-lslock]:not(:disabled)")) || editors.closedByPress())
     return;

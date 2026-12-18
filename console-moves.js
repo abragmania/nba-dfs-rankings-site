@@ -21,7 +21,6 @@ import { EMPTY_RECORD } from "./figures.js";
 import { alignNews, endNewsOuts, marksOf } from "./console-marks.js";
 import { addMove } from "./depth-cols.js";
 import { STAMP_ROLES } from "./typed-aside.js";
-import { lockedSay } from "./console-tipped.js";
 import { toggleOut, setRole, clearStanding } from "./console-edits.js";
 export {
   setNews,
@@ -293,7 +292,7 @@ export function saveDepth(c) {
           c.drawBar();
         }
       } catch (e) {
-        if (name !== c.slate || lockedSay(c, code, "depth chart", e)) return; // the game has started: one foot line, no banner or toast (console-tipped.js)
+        if (name !== c.slate) return;
         c.depthSaved[code] = "unsaved";
         c.saveErrs[`chart ${code}`] = `${code}'s depth chart not saved: ${e.message}`;
         c.drawBar();
@@ -349,7 +348,7 @@ export function saveRoles(c) {
           c.drawBar();
         }
       } catch (e) {
-        if (name !== c.slate || lockedSay(c, code, "role mark", e)) return; // the game has started: one foot line, no banner or toast (console-tipped.js)
+        if (name !== c.slate) return;
         if (e.code === "MINUTES_ROLES_MOVED") {
           // another page or the other computer saved this team's marks since this page read them: the next refresh takes theirs, said
           c.rolesSaved[code] = "conflict";
