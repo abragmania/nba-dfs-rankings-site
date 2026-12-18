@@ -205,7 +205,7 @@ export function sceneHtml(t, opp, gx) {
       (ownRow ? gains.map((g, i) => `<div class="gm-gc" style="--i:${i}">${g}</div>`).join("") : "") +
       lines.map((l, i) => `<div class="gm-bc" style="--i:${i}">${ownRow ? "" : gains[i]}${l.join("")}</div>`).join("");
   return (
-    `<section class="gm-sc" style="--c:${esc(x.colourOf(t.code).t1)};--c2:${esc(x.colourOf(t.code).t2 ?? x.colourOf(t.code).t1)};--rows:${rows};--cols:${widthsOf(t, x, fills)}"><span class="gm-abc" aria-hidden="true">${esc(t.code)}</span><span class="gm-wm" aria-hidden="true">${logo(t.code)}</span><header>` +
+    `<section class="gm-sc" style="--c:${esc(x.colourOf(t.code).t1)};--c2:${esc(x.colourOf(t.code).g2 ?? x.colourOf(t.code).t2 ?? x.colourOf(t.code).t1)};--rows:${rows};--cols:${widthsOf(t, x, fills)}"><span class="gm-abc" aria-hidden="true">${esc(t.code)}</span><span class="gm-wm" aria-hidden="true">${logo(t.code)}</span><header>` +
     `<button type="button" class="gm-tl" ${toConsole} tabindex="-1" aria-hidden="true">${logo(t.code)}</button>` +
     `<div class="gm-say"><button type="button" class="gm-tm" ${toConsole}><h2>${esc(nickname(t.code))}</h2>${t.b2b ? restDot({ team: t.code, rest_b2b2nd: true }) : ""}</button>` +
     `${first ? `<b>${esc(first)}</b>` : ""}${second ? `<span>${esc(second)}</span>` : ""}</div>` +

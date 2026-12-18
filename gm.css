@@ -43,6 +43,7 @@ body:not(.light) .gmv :is(.gm-pk,.gm-tl,.gm-vs,.gm-lg) .logo{filter:drop-shadow(
 .gm-view{flex:1 1 0;min-height:0;margin:0 calc(-1*var(--gut))}
 .gm-sc{position:relative;display:flex;flex-direction:column;justify-content:space-between;height:100%;padding:0.9rem var(--gut) 0.5rem;overflow:clip;isolation:isolate;
   background:radial-gradient(55% 60% at 50% 44%,color-mix(in srgb,var(--c) 52%,transparent),transparent),radial-gradient(40% 50% at 88% 12%,color-mix(in srgb,var(--c2,var(--c)) 30%,transparent),transparent),radial-gradient(40% 50% at 8% 90%,color-mix(in srgb,var(--c2,var(--c)) 22%,transparent),transparent),linear-gradient(color-mix(in srgb,var(--c) 34%,var(--bg)),color-mix(in srgb,var(--c) 16%,var(--bg)) 70%,color-mix(in srgb,var(--c) 6%,var(--bg)))} /* both team colours, stronger (Adam 6:38 PM 12-17) */
+.gm-sc{--soft:color-mix(in srgb,var(--tx) 82%,var(--c))} /* the lighter words carry the team's colour, so none reads as grey on it (Adam 9:04 AM 12-18) */
 .gm-wm{position:absolute;z-index:-1;right:-6%;top:-14%;height:100%;aspect-ratio:1;opacity:0.075}
 .gm-abc{position:absolute;z-index:-1;left:50%;top:50%;transform:translate(-50%,-56%);font-size:36rem;font-weight:700;line-height:1;letter-spacing:-0.03em;white-space:nowrap;color:var(--tx);opacity:0.05;pointer-events:none;user-select:none} /* his team's code across the backdrop (Adam 3:46 PM 12-17) */
 .gm-wm .logo{width:100%;height:100%;filter:none}
@@ -115,7 +116,7 @@ body:not(.light) .gmv :is(.gm-pk,.gm-tl,.gm-vs,.gm-lg) .logo{filter:drop-shadow(
 .gmv s{margin-left:0.25rem;text-decoration:none;font-size:1.15rem;font-weight:500;letter-spacing:0;color:var(--soft)}
 .gm-nb strong{font-size:2.8rem;line-height:1;letter-spacing:-0.02em}
 .gm-nb strong i{margin-left:0.25rem;font-size:1.45rem;letter-spacing:0}
-.gm-ps{font-size:1.4rem;font-weight:500;color:color-mix(in srgb,var(--tx) 55%,var(--bg))}
+.gm-ps{font-size:1.4rem;font-weight:500;color:color-mix(in srgb,var(--tx) 64%,var(--c))}
 .gm-gain{display:block;font-size:1.3rem;font-weight:600;letter-spacing:-0.01em;line-height:1.25;color:var(--am2);text-wrap:balance}
 .gm-gain span{display:inline-block}
 

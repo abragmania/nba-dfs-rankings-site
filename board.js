@@ -499,7 +499,7 @@ export const cv = createConstellation({
 export const gm = createGmView({
   S,
   api,
-  colourOf,
+  colourOf: teamColors, // a team's own colours: one team fills the screen, so none is moved off its colour to keep it apart from another, as the list's are (Adam 9:04 AM 12-18)
   when,
   inj: (id) => boardMarks.of(id)?.inj ?? null,
   settled: (id) => boardMarks.settled(id),
