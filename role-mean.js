@@ -43,6 +43,13 @@ export function withoutCutShort(games, before = null) {
 }
 /** A man's mean in one role, his games oldest first: the recent ones weigh most and a night cut short is out; null with none. Pure. */
 export const roleMean = (games, before = null) => decayMean(withoutCutShort(games, before).map((g) => g.min));
+/** The last games in a role whose plain mean stops the starter floor (predictor-core.js). */
+export const LAST_GAMES = 5;
+/** The plain mean of a man's last LAST_GAMES games in one role, oldest first, the same nights cut short out as in roleMean: { n (how many it is over), avg }, or null with none. Pure. */
+export function lastMean(games, before = null) {
+  const last = withoutCutShort(games, before).slice(-LAST_GAMES);
+  return last.length ? { n: last.length, avg: last.reduce((s, g) => s + g.min, 0) / last.length } : null;
+}
 /** Its words, so no game goes unsaid (G62), e.g. "left out: 22 min 12-05 (blowout)"; "" with none. */
 export const cutShortWords = (games, before = null) => {
   const kept = new Set(withoutCutShort(games, before)),

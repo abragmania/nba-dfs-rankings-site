@@ -41,7 +41,7 @@ const usualMinutes = (profile, id, adjust) =>
  * the learner adds; the profile's own when not given), chart ({ his, backup }), forceRole (Map id -> "bp" | "b", his Bench+ or Bench mark), close (close-minutes.js closeOf), ramp
  * (return-ramp.js rampOf), order (predictor-chart.js chartOrder), listed (Set: on tonight's injury report), idle (idle-bench.js idleOf), set (Map id -> { usual, cap, restriction }: Adam's overrides in force and a
  * news restriction), board (Set of the ids the 240 is shown over; none: everyone playing), floors (Map position -> a normal starter's minutes at it tonight: with a regular Out, each healthy starter who has been starting, with no
- * override, restriction, cap or ramp below his usual, plays at least that; none: no floor). Each null where the caller has none: the learner, whose past games carry no such input. Pure.
+ * override, restriction, cap or ramp below his usual, is raised to that, but never past the mean of his own last 5 starts; none: no floor). Each null where the caller has none: the learner, whose past games carry no such input. Pure.
  */
 export function projectTeam(profile, { starters = [], out = new Set(), roster = [], pos = new Map(), adjust = profile.adjust ?? null, chart = null, forceRole = null, order = null, listed = null, idle = null, ramp = null, close = null, set = new Map(), board = null, floors = null } = {}) {
   const five = new Set(starters.filter((id) => !out.has(id))),
@@ -71,8 +71,19 @@ export function projectTeam(profile, { starters = [], out = new Set(), roster = 
 }
 
 /**
- * One healthy man before the fit: { seat, plain (his figure by his own games and role), own (the same, or Adam's usual override, or the starter floor), fixed, ramp (holdOf's, or null), floor ({ from, to, at }
- * when the starter floor raised him, else null), limits }. floor: a normal starter's minutes at his position tonight, or null.
+ * The starter floor's raise for one man: { from (his own figure), to, level (a normal starter's minutes at his position), at (the position), stop (his last starts, { n, avg }, when they stopped it short of the level,
+ * else null) }, or null when nothing raises him. It stops at the mean of his own last starts: a man whose coach has started him at 25 minutes is not given 32 because other teams' starters play that. With no start
+ * to read there is no raise. last: the profile's lastStarts (role-mean.js lastMean). Pure.
+ */
+function floorLift({ plain, level, last, at }) {
+  if (!Number.isFinite(level) || !Number.isFinite(last?.avg)) return null;
+  const to = Math.min(level, last.avg);
+  return to > plain ? { from: plain, to, level, at, stop: to < level ? last : null } : null;
+}
+
+/**
+ * One healthy man before the fit: { seat, plain (his figure by his own games and role), own (the same, or Adam's usual override, or the starter floor), fixed, ramp (holdOf's, or null), floor (floorLift's when
+ * the starter floor raised him, else null), limits }. floor: a normal starter's minutes at his position tonight, or null.
  */
 function manOf(profile, id, { starts, bench, seats, set, ramp, close, floor = null, pos = null }) {
   const seat = seats.seat.get(id),
@@ -85,7 +96,7 @@ function manOf(profile, id, { starts, bench, seats, set, ramp, close, floor = nu
     // only a man who has been starting (most of his last 5, or one of the usual five) is held to a normal starter's minutes; a fill-in keeps his own figure (R45)
     starting = profile.byId.get(id)?.startsNow === true || profile.usual?.has(id) === true,
     free = starter && starting && !fixed && !holding && his.restriction == null && his.cap == null, // a restriction, a cap or a return ramp below his usual still holds him
-    lift = free && Number.isFinite(floor) && floor > plain ? { from: plain, to: floor, at: pos } : null,
+    lift = free ? floorLift({ plain, level: floor, last: profile.byId.get(id)?.lastStarts, at: pos }) : null,
     hold = lift ? null : ramped,
     own = fixed ? his.usual : lift ? lift.to : plain;
   const limits = limitsOf({
@@ -124,7 +135,7 @@ function whyOf(id, m, x, min, line) {
   const move = (v, words) => (Math.abs(v) >= 0.05 ? moves.push([Number(v.toFixed(1)), words]) : 0);
   if (m.floor) {
     const up = Number(m.floor.to.toFixed(1)) - Number(m.floor.from.toFixed(1));
-    move(up, `+${up.toFixed(1)} to a normal starter's minutes${m.floor.at ? ` at ${m.floor.at}` : ""} tonight (${m.floor.to.toFixed(1)}), with a regular Out`);
+    move(up, floorWords(m.floor, up));
   }
   if (b && !m.fixed) {
     if (m.seat === "deep") move(b.share - b.own, `${(b.share - b.own).toFixed(1)} to his share of the ${line.bench.pot.toFixed(1)} minutes this team's deep bench plays`);
@@ -140,6 +151,13 @@ function whyOf(id, m, x, min, line) {
   }
   const fit = fitWords({ min, shown: [base, ...moves.map(([v]) => v)], x, F: line.F });
   return [`${baseWords(id, m, base, line)}`, ...moves.map(([, w]) => w), fit].filter(Boolean).join(", ");
+}
+
+/** The starter floor's part of his line. up: the raise as printed. A stop that prints the same tenth as the level is not named: the two figures would read as one. */
+function floorWords({ to, level, at, stop }, up) {
+  const stopped = stop && to.toFixed(1) !== level.toFixed(1),
+    starts = stop?.n === 1 ? "last start" : `last ${stop?.n} starts`;
+  return `+${up.toFixed(1)} ${stopped ? "toward" : "to"} a normal starter's minutes${at ? ` at ${at}` : ""} tonight (${level.toFixed(1)}), ${stopped ? `stopped at his ${starts} (${to.toFixed(1)}), ` : ""}with a regular Out`;
 }
 
 function baseWords(id, m, base, { profile, starts, bench, seats }) {
