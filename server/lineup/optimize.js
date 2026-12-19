@@ -222,16 +222,18 @@ function lineupOf(men, proven, refMs, pinned) {
 /** True when late-swap pins are in the run. */
 const latePinned = (s) => Object.keys(s.pinned).length > 0;
 /** How the men held in every lineup are named: "locked", "locked or pinned" (late swap) or "locked or hand-picked". */
-const heldWord = (s) => (latePinned(s) ? "locked or pinned" : s.hand ? "locked or hand-picked" : "locked");
+const heldWord = (s) => (latePinned(s) ? (s.late ? "locked or Started" : "locked or pinned") : s.hand ? "locked or hand-picked" : "locked");
+/** A Late Optimize refusal names the men it holds, since they are all his own marks: " (A, B)"; "" in any other run. */
+const heldNames = (s, men) => (s.late && men.length ? ` (${men.map((p) => p.name).join(", ")})` : "");
 
 /** Checks the locked men and the team minimums against what is available; returns a plain-English reason no lineup can exist, or null. */
 export function startProblem(lockedMen, pool, s) {
   const pinned = latePinned(s), held = heldWord(s);
   if (lockedMen.length > N) return `${lockedMen.length} players are ${held}; a lineup holds ${N}.`;
   const placed = assign(lockedMen, { pinned: s.pinned });
-  if (!placed.ok) return `No legal roster slot for ${s.hand ? "locked or hand-picked" : "locked"}: ${placed.unplaced.map((p) => p.name).join(", ")}${pinned ? " (around the pinned players)" : ""}.`;
+  if (!placed.ok) return `No legal roster slot for ${s.hand ? "locked or hand-picked" : "locked"}: ${placed.unplaced.map((p) => p.name).join(", ")}${pinned ? (s.late ? " (around the Started men)" : " (around the pinned players)") : ""}.`;
   const salary = lockedMen.reduce((t, p) => t + p.salary, 0);
-  if (salary > s.cap) return `The ${s.hand ? "locked and hand-picked" : "locked"} players' salary ${money(salary)} is over the ${money(s.cap)} cap.`;
+  if (salary > s.cap) return `The ${s.hand ? "locked and hand-picked" : s.late ? held : "locked"} players' salary ${money(salary)}${heldNames(s, lockedMen)} is over the ${money(s.cap)} cap.`;
   // With 8 held men no search step runs, so this is the one check of their ownership against the cap.
   const heldOwn = lockedMen.reduce((t, p) => t + p.proj_own, 0);
   if (s.maxTotalOwn != null && heldOwn > s.maxTotalOwn + EPS) return `The ${held} players' total ownership ${round2(heldOwn)}% is over the ${s.maxTotalOwn}% limit.`;
@@ -336,7 +338,7 @@ export function preparePool(players, mode, s, lockSet, exSet) {
   for (const id of Object.keys(s.exposure)) if (!byId.has(id)) return { skipped, error: `Player ${id} has a Min % or Max % and is not on this slate.` };
   for (const id of exSet) if (!byId.has(id)) return { skipped, error: `Excluded player ${id} is not in this slate file.` };
   for (const id of lockSet) {
-    if (!byId.has(id)) return { skipped, error: `Locked player ${id} is not in this slate file.` };
+    if (!byId.has(id)) return { skipped, error: s.late ? `Your Lock ${id} is not on this slate.` : `Locked player ${id} is not in this slate file.` };
     if (exSet.has(id)) return { skipped, error: `${byId.get(id).p.name} is both locked and excluded.` };
   }
   // Pins come from the request, so their errors never end "in this slate file" (the server reads that ending as its own data's fault).
@@ -364,6 +366,8 @@ export function preparePool(players, mode, s, lockSet, exSet) {
   skipped.sort((a, b) => (a.dk_id == null) - (b.dk_id == null) || byIdOrder(a.dk_id ?? "", b.dk_id ?? "") || byIdOrder(a.name ?? "", b.name ?? ""));
   const lockedMen = [...lockSet].map((id) => byId.get(id));
   const lockedGaps = lockedMen.filter(({ g }) => g.length);
+  // A late swap Lock comes from the request, as a pin does, so this is worded as the request's fault, never the slate file's.
+  if (s.late && lockedGaps.length) return { skipped, error: lockedGaps.map(({ p, g }) => `Your Lock ${p.name} has ${g.join(", ")} in this slate file, so no lineup with him can be scored.`).join(" ") };
   if (lockedGaps.length) return { skipped, error: lockedGaps.map(({ p, g }) => `${p.name} has ${g.join(", ")} in this slate file`).join("; ") + "." };
   return { lockedMen: lockedMen.map(({ p }) => p), pool, skipped, lockSet };
 }
@@ -392,10 +396,12 @@ export function preparePool(players, mode, s, lockSet, exSet) {
  * handPicked (the working lineup, Adam 5:34 PM ET 2026-10-29): [dk_id]; each is in every lineup as if locked for this run
  * only, in Cash and GPP, under every other setting. He holds no slot: he may sit in any slot his positions allow (Adam,
  * 2:58 PM ET 2026-10-29: "that doesn't mean he HAS to be locked in at SG ... He can play either position").
+ * late (build-route.js, a Late Optimize run): `locked` are his Lock men of that run, at any slot around the pins, so a refusal names the men held
+ * and an at-most ownership rule they already break is held to what they hold, as for pinned men.
  * onProgress (the server's worker, lineup/build-run.js): called with { done: 0, of, skipped } once the search starts, then with
  * { done, of, lineup } as each lineup finishes. It changes nothing about the search or its result.
  */
-export function optimize({ players, mode, settings, locked = [], excluded = [], handPicked = [], refMs = Date.now(), onProgress = null, random = Math.random, seed = null }) {
+export function optimize({ players, mode, settings, locked = [], excluded = [], handPicked = [], refMs = Date.now(), onProgress = null, random = Math.random, seed = null, late = false }) {
   if (mode !== "Cash" && mode !== "GPP") return fail([], 'Mode must be "Cash" or "GPP".');
   if (seed !== null && !isSeed(seed)) return fail([], `The seed must be a whole number from 0 to ${MAX_SEED}.`);
   if (seed !== null) random = seededRandom(seed);
@@ -415,6 +421,7 @@ export function optimize({ players, mode, settings, locked = [], excluded = [], 
   const handProblem = checkHandPicked(players, handPicked, exSet, mode, s);
   if (handProblem) return fail([], handProblem);
   s.hand = handPicked.length > 0;
+  s.late = late === true;
   const lockIds = new Set([...locked, ...handPicked]);
   const result = runSearch(players, mode, s, lockIds, exSet, refMs, onProgress);
   // A man Out who is held anyway (locked, hand-picked or pinned: the caller's own choice) is named, never rostered silently.
@@ -502,7 +509,7 @@ function runSearch(players, mode, s, lockIds, exSet, refMs, onProgress) {
   if (prep.error) return fail(prep.skipped, prep.error);
   const { lockedMen, pool, skipped, lockSet } = prep; // lockSet holds the locked and the pinned men
   s.usable = [...lockedMen, ...pool]; // the men an ownership rule could count, for the no-figure note
-  if (latePinned(s)) ({ rules: s.ownRules, note: s.liftNote } = liftForHeld(s.ownRules, lockedMen)); // late swap: a broken at most is held, not refused
+  if (latePinned(s) || s.late) ({ rules: s.ownRules, note: s.liftNote } = liftForHeld(s.ownRules, lockedMen)); // late swap: a broken at most is held, not refused
   const done = (lineups, note) => ({ lineups, skipped, note, error: null });
   const allPicked = players.length > 0 && players.every((p) => exSet.has(p.dk_id) || lockSet.has(p.dk_id));
   if (!pool.length && lockedMen.length < N && allPicked) return done([], "Every player is excluded.");
@@ -545,7 +552,7 @@ function runSearch(players, mode, s, lockIds, exSet, refMs, onProgress) {
     if (!set) {
       const words = gameLimitWords(s);
       note = r === 0
-        ? (words ? `No lineup meets these settings with these game limits: ${words}.` : "No lineup meets these settings.")
+        ? (words ? `No lineup meets these settings with these game limits: ${words}.` : `No lineup meets these settings${s.late && lockedMen.length ? ` around the men you hold${heldNames(s, lockedMen)}` : ""}.`)
         : `No other lineup differs by at least ${s.minUnique} player${s.minUnique === 1 ? "" : "s"} from ${r === 1 ? "lineup 1" : `each of lineups 1–${r}`} under these settings.`;
       break;
     }

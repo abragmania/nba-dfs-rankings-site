@@ -22,7 +22,7 @@ import { sentLimits, limitCountHtml } from "./row-limits.js";
 import { renderTab, readMarks, readSpotsFor, refit } from "./lineups-panel.js";
 import { optChanged } from "./opt-store.js";
 import { entriesOf } from "./lineups-tab.js";
-import { heldOf, pinAll, savedMen } from "./recent-builds.js";
+import { heldOf, latePinsOf, pinAll, savedMen } from "./recent-builds.js";
 import { excludedLine, noteLoad, stillLoaded } from "./late-load.js";
 import { buildButtonsHtml } from "./build-progress.js";
 import { toggleLateSwap } from "./panel-clicks.js";
@@ -362,11 +362,11 @@ export async function download(X, which = "sel") {
     })
     .find(Boolean);
   if (refused) return X.toast(`DK file not written. ${refused}`, "err");
-  // In late swap mode a pinned man is written in his pinned slot, never re-seated; every other man is seated by the
-  // late-swap rule.
+  // In late swap mode a Started or Lock man is written in the slot the lineup on screen has him in, never re-seated; every other man is
+  // seated by the late-swap rule.
   const out = dkCsv(
     pick.lineups.map((l) => l.ids.map((id) => c.byId.get(id) ?? null)),
-    { pinned: ls ? res.pinned : null },
+    { pinsOf: (i) => (ls ? (latePinsOf(res, pick.lineups[i].ids) ?? res.pinned) : null) },
   );
   if (!out.ok) return X.toast(`DK file not written. ${out.problems[0]}`, "err");
   const one = pick.nums.length === 1 ? `-lineup${pick.nums[0]}` : `-${pick.lineups.length}lineups`;

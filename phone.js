@@ -202,7 +202,7 @@ export function createPhone(ctx) {
       if (!t || t.disabled) return;
       const d = t.dataset;
       if (d.lslock)
-        ctx.panel.rowClick(d.lslock, S.tab); // Late Optimize's lock on a Players row: at the position chip's slot, as the desktop's row lock (Adam 9:34 PM 12-08)
+        ctx.panel.rowClick(d.lslock, S.tab); // Late Optimize's lock on a Players row: a Lock at any spot, or a Started man at the position chip's slot, as the desktop's row lock
       else if (d.phTab) go(d.phTab);
       else if (d.phAct) act(d.phAct);
       else if (d.phStep) stepCount(Number(d.phStep));

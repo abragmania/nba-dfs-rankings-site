@@ -123,7 +123,7 @@ export function renderRows() {
     lock,
     ex,
     L,
-    tab: S.tab /* Late Optimize locks at the tab's slot */,
+    tab: S.tab /* Late Optimize puts a Started man at the tab's slot */,
     inl,
     blocks,
     oppOpen,

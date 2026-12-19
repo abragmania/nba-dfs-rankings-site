@@ -190,7 +190,7 @@ export function createPanel({
       lsLock(X, id, tab);
       render(X);
       onLateSwap();
-    }, // Late Optimize: a lock at the position tab's slot (lateswap-panel.js lsLock)
+    }, // Late Optimize: a Lock at any spot, or a Started man at the position tab's slot (lateswap-panel.js lsLock)
     dropMan: (id) => dropMan(X, id, own),
     useCash: (ids) => useCash(X, ids, own), // the Cash ranks' live lineup into the Cash working lineup
     toggleLateSwap: () => toggleLateSwap(X),

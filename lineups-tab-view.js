@@ -337,7 +337,7 @@ function buildHeadHtml(e, { shownN, locks = "", state = "" }) {
     at = builtAtText(e.builtAt);
   const odd = (b.skipped ?? []).filter((s) => s?.why !== OUT_WHY);
   const bits = [
-    locks ? `<span class="lt-bl" title="${b.late ? "The men this Late run kept in their slots in every lineup" : "Men you had locked who are in every lineup of this build"}">${esc(locks)}</span>` : "",
+    locks ? `<span class="lt-bl" title="${b.late ? "The men in every lineup of this Late run: Started men in their spots, Lock men at any spot" : "Men you had locked who are in every lineup of this build"}">${esc(locks)}</span>` : "",
     b.note
       ? `<span class="lt-bn" title="${esc(b.note)}">${esc(b.note.length > 90 ? b.note.slice(0, 89) + "…" : b.note)}</span>`
       : "",

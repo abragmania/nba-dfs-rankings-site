@@ -3,7 +3,7 @@
 import { SLOTS } from "./slots.js";
 import { goneRefusal, lateEntries, startedSince } from "./lateswap.js";
 import { sentLimits } from "./row-limits.js";
-import { lsView, refresh, readNow, countOf } from "./lateswap-panel.js";
+import { lsView, refresh, readNow, countOf, seatSelected } from "./lateswap-panel.js";
 import { names } from "./lateswap-notes.js";
 import { frozenMen } from "./lineups-list.js";
 import { oldLine } from "./build-stamps.js";
@@ -16,8 +16,9 @@ export function lateSettings({ settings, count, plain, limits }) {
 }
 
 /**
- * Builds in the mode: re-reads now (a game may have started since), pins every frozen and pinned man, and asks the server
- * to fill the open slots. `post` is the panel's POST helper; the server leaves out every man of a game marked started who is not pinned.
+ * Builds in the mode: re-reads now (a game may have started since), pins every Started man to his slot, sends the Lock men as lateLocks (in
+ * every lineup, at any spot), and asks the server to fill the rest. `post` is the panel's POST helper; the server leaves out every man of a
+ * game marked started who is not pinned, and refuses a Lock whose game has started by its own clock.
  * `current` is false once the panel has abandoned this build (a move to another slate, even if it has moved back). `mode` is the mode
  * taken at the click (panel.js buildLateSwap), with `settings` read for it then: never the mode on show later (review 11-20, money).
  */
@@ -58,6 +59,7 @@ export async function lsBuild(X, settings, post, current = () => true, mode = X.
     mode,
     settings: { ...sent, pinned: v.pinned },
     lateSwap: true,
+    lateLocks: v.lateLocks,
     startedGames: v.startedGames,
     ...(plain ? { plain: true } : {}),
   });
@@ -97,13 +99,14 @@ export async function lsBuild(X, settings, post, current = () => true, mode = X.
   X.P.ls.saveNote = null; // the lines about the last lineups' save and file belong to those lineups
   X.P.ls.csvNote = null;
   X.P.ls.msg = null; // the built lineups are drawn under the slots (resultsHtml); the slots keep only his marked men
+  seatSelected(X); // each Lock drawn where lineup 1, now the selected one, seats him
   refresh(X);
 }
 
 /** A Late Optimize run's record (slate/builds.js checkLate): the board mode it ran in, the time, the Started men (frozen slots) and the Lock
- *  men (the other pins) by dk_id, and the games marked started. slots: the working lineup's dk_ids; v: lsView's answer. Pure. */
+ *  men (every other seated man) by dk_id, and the games marked started. slots: the working lineup's dk_ids; v: lsView's answer. Pure. */
 export function lateRecord(slots, v, { mode, plain, at = Date.now() }) {
-  const ids = (frozen) => slots.filter((id, i) => id != null && v.pinned[id] != null && v.frozen.has(i) === frozen);
+  const ids = (frozen) => slots.filter((id, i) => id != null && v.frozen.has(i) === frozen);
   return { mode, at, plain: plain === true, started: ids(true), lock: ids(false), started_games: [...v.startedGames] };
 }
 

@@ -10,7 +10,7 @@ import { hisProblem } from "../slate/out-pool.js";
 import { send, fail, readJson, openSlate } from "../slate/http-helpers.js";
 import { effectivePlayers } from "../slate/effective-players.js";
 import { slateRefMs } from "../../lateswap.js";
-import { readLateBody, lateFill, plainSettings, afterNoList } from "./late-fill.js";
+import { readLateBody, readLateLocks, lateFill, plainSettings, afterNoList } from "./late-fill.js";
 import { DEFAULT_COUNT, SLOTS } from "../../slots.js";
 import { ONE_GAME_NOTE, MAX_SEED, isSeed } from "./optimize.js";
 import { APP_MAX_STEPS, newJob, runOptimize, keepAnswerOpen, partialResult } from "./build-run.js";
@@ -50,6 +50,9 @@ export async function handleOptimize(req, res, slate, opts) {
   // Late Optimize (Adam 9:25-9:26 PM 12-08): the games he marked started and Settings off; Min % and Max % apply in late swap too (late-fill.js).
   const late = readLateBody(body, slateData.players, lateSwap);
   if (late.error) return fail(res, 400, "BAD_SETTINGS", late.error);
+  const lateLockList = readLateLocks(body, slateData.players, lateSwap, pinned); // his Lock men: in every lineup, at any spot (Adam 12:26 PM 12-19)
+  if (lateLockList.error) return fail(res, 400, "BAD_SETTINGS", lateLockList.error);
+  const { lateLocks } = lateLockList;
   // The working lineup's hand-picked men (Adam, 5:34 PM ET 2026-10-29): held in every lineup of this build only, outside
   // late swap (which has its own pins). They come from the body as the working lineup's 8 slots (each a player id or null),
   // checked here against the slate; each man is in the lineup and may take any slot his positions allow (Adam, 2:58 PM ET
@@ -85,13 +88,14 @@ export async function handleOptimize(req, res, slate, opts) {
   let { locked, excluded } = picks, lateOut = null, exposure = body.settings?.exposure ?? null;
   if (lateSwap) {
     // Every man of a started game who is not pinned (so not in the working lineup) is left out, a saved lock among them too; Settings off reads none of his picks (late-fill.js).
-    // Adam 12-14 (walkthrough fix 1): the mode's saved build locks never reach a Late Optimize run; only the men in its own slots (the pins) are held.
-    const lf = lateFill({ players, pinned: pinned ?? {}, startedGames: late.startedGames, nowMs: opts.now(), refMs: slateRefMs(slate), locked: [], excluded, exposure, plain: late.plain });
+    // Adam 12-14 (walkthrough fix 1): the mode's saved build locks never reach a Late Optimize run; only the men in its own slots (the pins and lateLocks) are held.
+    const lf = lateFill({ players, pinned: pinned ?? {}, lateLocks, startedGames: late.startedGames, nowMs: opts.now(), refMs: slateRefMs(slate), locked: [], excluded, exposure, plain: late.plain });
+    if (lf.error) return fail(res, 400, "BAD_SETTINGS", lf.error);
     ({ locked, excluded, exposure, lateOut } = lf);
   }
   // His NO list (lineup/no-list.js noForBuild, Adam 11-19): a build reads its mode's list, late swap its own late swap list (never the
   // build's); out of every lineup of this run only. An unreadable list builds nothing (fail closed). Late swap names what it did in late_swap.no. Settings off reads no list.
-  const nb = late.plain ? { excluded, exposure, noOut: null, late: null } : noForBuild({ slate, slateData, players, mode: body.mode, lateSwap, locked, excluded, handPicked: handIdList, exposure, pinned: pinned ?? {}, count: Number.isInteger(body.settings?.count) ? body.settings.count : DEFAULT_COUNT });
+  const nb = late.plain ? { excluded, exposure, noOut: null, late: null } : noForBuild({ slate, slateData, players, mode: body.mode, lateSwap, locked, excluded, handPicked: handIdList, exposure, pinned: { ...pinned, ...Object.fromEntries(lateLocks.map((id) => [id, null])) }, count: Number.isInteger(body.settings?.count) ? body.settings.count : DEFAULT_COUNT });
   if (nb.error) { if (nb.error.status === 500) error("NO list unreadable", { slate, message: nb.error.message }); return fail(res, nb.error.status, nb.error.code, nb.error.message); }
   // Late swap: a Min % or Max % on a man the NO list left out is set aside and named, never a refusal of the run (late-fill.js afterNoList, code review 12-08).
   const an = lateOut ? afterNoList({ players, exposure: nb.exposure, before: excluded, after: nb.excluded }) : { exposure: nb.exposure, dropped: [] };
@@ -107,7 +111,7 @@ export async function handleOptimize(req, res, slate, opts) {
   // so a build without variance answers the same record every time (the site's build matches the app's digit for digit). No secret: Math.random, which the site has too.
   const varied = body.mode === "GPP" && typeof settings.variancePct === "number" && settings.variancePct > 0;
   const seed = body.seed ?? (varied ? Math.floor(Math.random() * (MAX_SEED + 1)) : null);
-  const args = { players, mode: body.mode, settings, locked, excluded, handPicked: holdPins ? [] : handIdList, seed }, rerun = rerunOf(args, lateSwap);
+  const args = { players, mode: body.mode, settings, locked, excluded, handPicked: holdPins ? [] : handIdList, seed, ...(lateSwap ? { late: true } : {}) }, rerun = rerunOf(args, lateSwap);
   info("build rerun record", { slate, ...rerun }); // once per build, so a build is reproducible from the server log until the saved build carries it
   const lost = late.plain ? null : droppedPicksNote(picks, { late: lateSwap }); // a saved lock or exclude on a man who has left the slate is named first in the note (landmine 6, 12-15)
   const noOut = wi.line || lost ? { ...(nb.noOut ?? {}), applied: nb.noOut?.applied ?? null, first: lost, note: [wi.line, nb.noOut?.note].filter(Boolean).join(" ") || null } : nb.noOut; // the what-if line rides the build's note, so the build and its saved copy say it
@@ -152,7 +156,8 @@ export function buildTiming({ marks, job, body, engine, end }) {
 /** What a build needs to be made again (the 11-13 audit: a variance build could not be reproduced): its seed (null for a build with no variance, which draws
  *  nothing), mode and full settings as the search read them, the locks, excludes and hand-picked men it ran with, and the sha256 of the players it scored.
  *  A POST of this mode, settings and seed gives the same lineups only while the effective players, the saved picks, the NO list and late swap's started set
- *  are unchanged (optimize.js seed): players_sha256 confirms the players were the same, it cannot restore them. */
+ *  are unchanged (optimize.js seed): players_sha256 confirms the players were the same, it cannot restore them. In a late swap record `locked` is the
+ *  run's lateLocks and nothing else (no saved lock reaches one), so they go back as body.lateLocks, the pins with the settings. */
 export function rerunOf(args, lateSwap) {
   return {
     seed: args.seed, mode: args.mode, settings: args.settings, locked: args.locked, excluded: args.excluded, hand_picked: args.handPicked, late_swap: lateSwap,

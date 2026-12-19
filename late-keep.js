@@ -20,7 +20,7 @@ export function inTime(p, ms = MARKS_WAIT_MS) {
   return Promise.race([Promise.resolve(p), late]).finally(() => clearTimeout(t));
 }
 
-/** The part of the mode's state that is his own marks: slots, Lock pins, hand Started marks, started-game marks. Pure. */
+/** The part of the mode's state that is his own marks: slots, Lock marks (userPins, the slots they are drawn in), hand Started marks, started-game marks. Pure. */
 export const packLate = (ls) => ({
   slots: ls.slots,
   userPins: ls.userPins,

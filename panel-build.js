@@ -228,7 +228,7 @@ function pageRefused(X, mode, why) {
   render(X);
 }
 
-/** A late-swap build: the frozen and pinned men go to the server as pins and only the open slots are filled. */
+/** A late-swap build: the Started men go to the server as pins, the Lock men as men to keep at any spot, and the rest is filled. */
 async function buildLateSwap(X, settings, watch, unchecked = null) {
   const name = X.ctx().name,
     mode = X.P.mode;

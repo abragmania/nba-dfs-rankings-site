@@ -44,7 +44,9 @@ export function lsNotesHtml(P, c, v, dash) {
   );
   if (run && !own) out.push(runHtml(run, c.byId, etOf(run.late?.at), v.busy, stateHtml(run, P, c, "lost", said)));
   if (P.ls.msg) out.push(`<div class="actnote">${lsMsgHtml(P.ls, c.byId)}</div>`);
-  if (res?.lineups.length && JSON.stringify(res.pinned ?? {}) !== JSON.stringify(v.pinned))
+  // the Started men with their spots and the Lock men without: a Lock drawn in another slot is the same run
+  const marks = (pinned, locks) => JSON.stringify([Object.entries(pinned ?? {}).sort(), [...(locks ?? [])].sort()]);
+  if (res?.lineups.length && marks(res.pinned, res.late?.lock) !== marks(v.pinned, v.lateLocks))
     out.push(`<div class="actnote">Made before your last lock or started-game change; Late optimize again.</div>`);
   if (res?.error && !res.failed) out.push(`<div class="actnote err">${esc(res.error)}</div>`); // an old run's line says it
   if (res?.droppedLocks?.length)

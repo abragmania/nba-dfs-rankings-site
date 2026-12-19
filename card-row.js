@@ -203,6 +203,7 @@ export function cardRowHtml({
   stamp = "",
   out = false,
   dot = "",
+  noteOnly = false, // the second line holds the note alone (Late Optimize's slots: beside the matchup its words were cut; the row's title has the matchup)
 }) {
   if (wk) return wkRowHtml({ slot, p, dash, colourOf, cls, attrs, ctl, note, emptyLabel, when });
   if (out && p && !p.stale) cls = `${cls}${cls ? " " : ""}isout`;
@@ -228,7 +229,7 @@ export function cardRowHtml({
   return row(
     colourOf ? " tm" : "",
     teamAttr(p.team, colourOf),
-    `${logo(p.team, "sm")}<div class="sn"><div class="sn1">${logoLead ? nameLink(p, longName(cardName(p.name)), shortName(p.name), cardName(p.name)) : nameLink(p, "", shortName(p.name))}${out ? OUT_TAG : ""}${dot}${restDot(p)}${p.positions?.length ? `<span class="pos">${esc(p.positions.join("/"))}</span>` : ""}${statusBadge(p)}${chip}${stamp}</div><small>${esc(p.team)} ${matchup}${note ? ` · ${esc(note)}` : ""}</small></div>${ctlCell}` +
+    `${logo(p.team, "sm")}<div class="sn"><div class="sn1">${logoLead ? nameLink(p, longName(cardName(p.name)), shortName(p.name), cardName(p.name)) : nameLink(p, "", shortName(p.name))}${out ? OUT_TAG : ""}${dot}${restDot(p)}${p.positions?.length ? `<span class="pos">${esc(p.positions.join("/"))}</span>` : ""}${statusBadge(p)}${chip}${stamp}</div><small>${noteOnly ? esc(note) : `${esc(p.team)} ${matchup}${note ? ` · ${esc(note)}` : ""}`}</small></div>${ctlCell}` +
       fig("ss", "Sal", p.salary == null ? dash("no salary in this slate file") : money(p.salary)) +
       fig("sp", "Proj", p.projection == null ? dash("no projection in this pull") : p.projection.toFixed(1)) +
       (logoLead ? fig("sv", "Val", valueOf(p) == null ? dash("no value in this pull") : valueOf(p).toFixed(2)) : "") + // the Lineups card's Value (Adam 2:13 PM 12-04): shown on the phone and iPad only (phone.css), same figure and form as the Player list's Val

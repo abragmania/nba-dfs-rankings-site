@@ -1,7 +1,7 @@
 // The optimizer panel in late swap mode, Late Optimize (Adam, 2026-10-29, layout A: a switch in the page header; reworked 9:22-9:34 PM
-// 12-08). The panel shows the working lineup's 8 slots: a man in a game Adam marks started is locked in his slot, a man he locks from a
-// position tab holds that slot, a man Late optimize put there may change, and an empty slot is open; Late optimize fills only the
-// slots nobody holds, from games not marked started. Which games have started is his mark per game, a game whose tip has passed marked
+// 12-08). The panel shows the working lineup's 8 slots (Adam 12:26 PM 12-19): a man whose game has started, or whom he marks Started, stays in
+// his slot; a Lock is in every lineup at whatever spot works, so his slot is only where he is drawn; an empty slot is open. Late optimize fills
+// the rest from games not marked started. Which games have started is his mark per game, a game whose tip has passed marked
 // by default (late-optimize.js gameMarks). "Now" comes from the server (GET /api/now), so a test clock there reaches the page too.
 // The markup is late-optimize-view.js. Outside the mode none of this runs.
 import { SLOTS, MAX_COUNT, setKey } from "./slots.js";
@@ -22,8 +22,6 @@ import {
 import {
   gameMarks,
   startedOfGames,
-  lockAt,
-  takeOut,
   keepAt,
   markSlot,
   tabSlot,
@@ -32,12 +30,13 @@ import {
   menNames,
   savedLine,
 } from "./late-optimize.js";
+import { lockAt, takeOut, seatLike } from "./late-place.js";
 import { lockButton } from "./late-optimize-view.js";
 import { names } from "./lateswap-notes.js";
 import { loadLate, keepNote, fetchLate, holdLate, waitLate, markSeated } from "./late-keep.js";
 import { asked, lateCopyLine, savedCall, savedLetterOf } from "./saved-panel.js";
 import { replacingLine, seatStarted, seatChosen } from "./late-seat.js";
-import { builtOnOf, heldOf, savedMen } from "./recent-builds.js";
+import { builtOnOf, heldOf, latePinsOf, savedMen } from "./recent-builds.js";
 import { clearLoad } from "./late-load.js";
 import { oldRefusal } from "./build-stamps.js";
 export { replacingLine, seatStarted, seatChosen }; // moved to late-seat.js (file split at a seam, 12-15); their callers keep this path
@@ -59,7 +58,9 @@ export function lsView(P, c, pageNowMs = performance.now()) {
   // A man a new pull dropped keeps his slot, drawn by name from his last row; if he had started, he stays frozen. Never an open slot for a build to fill.
   const gone = goneSlots(ls.slots, c.byId, ls.last, { nowMs, refMs });
   for (const g of gone) if (g.started) started.add(g.id);
-  const { pinned, frozen } = pinsOf({ slots: ls.slots, userPins: ls.userPins, started });
+  // Only a Started man is pinned to his slot (Adam 12:26 PM 12-19): his Lock marks never pin.
+  const { pinned, frozen } = pinsOf({ slots: ls.slots, started });
+  const byGame = new Set(frozen);
   // A man he marked Started by hand is a pin and a frozen slot too (Adam 7:06 PM 12-14); `hand` tells his mark from a tip.
   const hand = new Set((ls.handStarted ?? []).filter((id) => ls.slots.includes(id)));
   ls.slots.forEach((id, i) => {
@@ -68,12 +69,12 @@ export function lsView(P, c, pageNowMs = performance.now()) {
       pinned[id] = SLOTS[i];
     }
   });
-  // Every seated man is held in his slot (walkthrough 12-15, fault 1): a slot holds only men he marked, and the panel draws every one
-  // that is not Started as his Lock (slotState), so the run is sent exactly what he sees. A man seated by a game mark he then took
-  // off, or by a record with no Lock mark, was drawn as Lock but never pinned, and Late optimize moved or dropped him.
-  ls.slots.forEach((id, i) => {
-    if (id != null) pinned[id] = SLOTS[i];
-  });
+  // Every other seated man is a Lock, marked or not (walkthrough 12-15, fault 1: the run is sent exactly what the panel draws, so a man
+  // seated by a game mark he then took off, or by a record with no Lock mark, is never dropped): in every lineup, at any spot.
+  const locks = new Set(ls.slots.flatMap((id, i) => (id != null && !frozen.has(i) ? [i] : [])));
+  const lateLocks = [...new Set([...locks].map((i) => ls.slots[i]))];
+  // A man still carrying a Lock mark whose game has started is Started in a seat the page chose; S, a move or a take-out settles it.
+  const check = new Set([...byGame].filter((i) => (ls.userPins ?? []).includes(i) && !hand.has(ls.slots[i])));
   const men = ls.slots.map((id) =>
     id == null ? undefined : (c.byId.get(id) ?? { ...(ls.last?.[id]?.row ?? { dk_id: id, stale: true }), gone: true }),
   );
@@ -86,9 +87,12 @@ export function lsView(P, c, pageNowMs = performance.now()) {
     startedGames: marks.startedGames,
     pinned,
     frozen,
+    byGame,
     hand,
-    // his own Lock marks, so a Lock on a man whose game then started still shows (fix 3); a seated man who is not Started is a Lock (fault 1, 12-15)
-    locks: new Set(ls.slots.flatMap((id, i) => (id != null && ((ls.userPins ?? []).includes(i) || !frozen.has(i)) ? [i] : []))),
+    locks,
+    lateLocks,
+    held: [...Object.keys(pinned), ...lateLocks],
+    check,
     men,
     gone,
     busy: P.running === true,
@@ -186,7 +190,7 @@ export function startSlots(men) {
   return men.map((p) => p?.dk_id ?? null);
 }
 
-/** The table row's lock in the mode (board.js puts it in the row's control cell): it locks him at the position tab's slot. */
+/** The table row's lock in the mode (board.js puts it in the row's control cell); the tab picks the slot of a Started man only. */
 export function rowPin(p, v, tab = "ALL") {
   return lockButton(p, v, tab);
 }
@@ -289,8 +293,8 @@ export function lsUnpin(X, idx) {
   touched(X.P.ls);
 }
 
-/** A lock from the player list (its lock button or a row click, Adam 9:25 and 9:34 PM 12-08): the man is locked at the position
- *  tab's slot, started or not (lockAt); a man Late optimize put in the lineup is locked where he sits. A refusal is the panel's message. */
+/** A lock from the player list (its lock button or a row click; late-place.js lockAt): a man not started becomes a Lock at any spot, a Started
+ *  man goes to the position tab's slot, the Locks moving out of his way. A refusal is the panel's message, and a toast where he pressed. */
 export function lsLock(X, id, tab = "ALL") {
   const ls = X.P.ls;
   if (!ls) return;
@@ -301,13 +305,15 @@ export function lsLock(X, id, tab = "ALL") {
   const c = X.ctx(),
     p = c.byId.get(id);
   if (!p) return;
-  const v = lsView(X.P, c),
-    at = ls.slots.indexOf(id),
-    idx = tabSlot(tab);
-  const out = lockAt(ls, p, idx, { started: v.started });
+  const v = lsView(X.P, c);
+  const out = lockAt(ls, p, tabSlot(tab), {
+    started: new Set([...v.started, ...v.hand]),
+    rowOf: (man) => c.byId.get(man) ?? ls.last?.[man]?.row ?? null,
+  });
   if (out.msg) {
     ls.msg = out.msg;
     ls.msgMen = null;
+    X.toast?.(out.msg);
     return;
   }
   X.P.ls = { ...ls, ...out.ls, msg: null };
@@ -348,16 +354,27 @@ export function lsInput(X, target) {
   return true;
 }
 
-/** Selects built lineup i (the one Save working lineup keeps); the slots keep only his Started and Lock men (Adam 7:06 PM 12-14), the
- *  built lineups are all drawn under them. A lineup holding a man whose game started after the build is flagged; Build takes him out. */
+/** Draws the Lock men where the selected lineup seats them, so a Lock whose game then starts is drawn where that lineup has him. */
+export function seatSelected(X) {
+  const ls = X.P.ls,
+    l = ls.res?.lineups[ls.res.idx];
+  if (l) Object.assign(ls, seatLike(ls, l.ids, new Set(Object.keys(lsView(X.P, X.ctx()).pinned))));
+}
+
+/** Selects built lineup i (the one Save working lineup keeps); the slots keep only his Started and Lock men (Adam 7:06 PM 12-14), each Lock
+ *  drawn where that lineup seats him; the built lineups are all drawn under them. A lineup holding a man Late optimize added whose game started
+ *  after the build is flagged; Build takes him out. */
 export function lsPage(X, i) {
   const res = X.P.ls.res;
   if (!res?.lineups.length) return;
   res.idx = Math.max(0, Math.min(res.lineups.length - 1, i));
   X.P.ls.saveNote = null; // the Save and file lines named the lineup selected before
   X.P.ls.csvNote = null;
+  seatSelected(X);
   const ids = res.lineups[res.idx].ids;
-  const fresh = startedSince(res.started ?? [], lsView(X.P, X.ctx()).started).filter((id) => ids.includes(id));
+  const fresh = startedSince(res.started ?? [], lsView(X.P, X.ctx()).started).filter(
+    (id) => ids.includes(id) && !X.P.ls.slots.includes(id), // a man in his slots stays: he is Started there now
+  );
   X.P.ls.msg = fresh.length
     ? `This lineup holds ${names(fresh, X.ctx().byId)}, whose game started after the build; Late optimize will take him out.`
     : null;
@@ -385,7 +402,7 @@ function lsSave(X, res, at, own) {
   // One confirmation, in the panel (fault 5, 12-15); a lineup the server already holds is named, never relabelled (fault 6).
   const late = heldOf(res.late, l.ids), // its Started and Lock men are kept with it (second walkthrough 12-15)
     on = builtOnOf(res),
-    body = { slots: l.ids, mode: res.mode, pinned: res.pinned ?? {}, ...(late ? { late } : {}), ...(on ? { built_on: on } : {}) };
+    body = { slots: l.ids, mode: res.mode, pinned: latePinsOf(res, l.ids) ?? res.pinned ?? {}, ...(late ? { late } : {}), ...(on ? { built_on: on } : {}) };
   savedCall(X, body, "save the lineup", own, (out) => {
     if (X.P.ls) X.P.ls.saveNote = lateCopyLine(out, X.P)?.text ?? twinLine(out, l.ids, res.mode, at + 1, X.P) ?? line;
     return true;
@@ -417,7 +434,7 @@ export function lsOpenRun(X, b) {
   const c = X.ctx(),
     first = b.lineups[0]?.ids ?? [];
   const pinned = Object.fromEntries(
-    [...late.started, ...late.lock].filter((id) => first.includes(id)).map((id) => [id, SLOTS[first.indexOf(id)]]),
+    late.started.filter((id) => first.includes(id)).map((id) => [id, SLOTS[first.indexOf(id)]]), // a Lock has no slot of his own (late.lock names him)
   );
   const sum = (men, k) => (men.every((m) => typeof m?.[k] === "number") ? men.reduce((t, m) => t + m[k], 0) : null);
   ls.res = {
@@ -558,7 +575,7 @@ export function lsClick(X, d, own) {
       return true;
     // The pins go with it (a started man keeps his slot when the server seats the saved lineup), so choosing it later is not refused.
     case "save":
-      // The selected built lineup, with the pins it was built under (its men sit in those slots), not today's marks.
+      // The selected built lineup, its Started and Lock men held where it seats them, not where today's marks do.
       if (ls.res?.lineups.length) {
         // The lineup is read once, here, from the selected index at this click; the line on the page names it (walkthrough 12-14, fix 4).
         const res = ls.res,

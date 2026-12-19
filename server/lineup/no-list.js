@@ -167,7 +167,7 @@ export const noLine = (names) => (Array.isArray(names) && names.length ? `NO: ${
  * The build route's NO step (build-route.js): reads the list and applies the build's mode. Outside late swap an unreadable list is
  * { error: 500 NO_UNREADABLE } (nothing is built); NO men of the mode no longer among the build's players are named in the note (G62).
  * In late swap (Adam 5:28 PM 11-19) only the late swap list is read (the build lists never carry over): its men leave the open slots; a
- * NO man pinned in the entry (started, or pinned by hand) or locked by him stays (Adam 6:16 and 6:19 PM 11-19: his own choices win, no
+ * NO man held in the entry (`pinned`: Started in his spot, or a Late Optimize Lock at any spot) or locked by him stays (Adam 6:16 and 6:19 PM 11-19: his own choices win, no
  * note); a damaged late swap file refuses, a damaged build file does not touch late swap. `late` is the answer's late_swap.no (data):
  * { applied: [name], pinned: [name], ignored: [words] }. Out: { error } or { excluded, exposure, noOut: { applied, note }, late }.
  */

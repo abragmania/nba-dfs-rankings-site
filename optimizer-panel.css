@@ -257,11 +257,12 @@ body{--fl:#6fd0ff;--flt:var(--fl)}body.light{--flt:#0a6b9c}
 .lu .crow.lslot.noctl{grid-template-columns:2.5rem 1.5rem minmax(0,1fr) 3.75rem 2.75rem 3.5rem}
 .opt .crow .sn1:has(.pn.nwrap){flex-wrap:wrap;row-gap:0}
 .opt .crow .pn.nwrap{flex:0 0 auto;max-width:100%;white-space:normal;overflow:visible;text-overflow:clip}
-/* Slot state words (Adam 7:06 PM 12-14): Started blue, Lock amber, shown on the row's second line; the small switch S / L / x at its end. */
+/* Slot state words (Adam 7:06 PM 12-14): Started blue, Lock amber, shown on the row's second line; the small switch S / lock / x at its end. */
 .lu .crow.lslot.frz .sn small,.lu .crow.lslot.pnd .sn small{display:block}
 .lu .crow.lslot.frz .sn small{color:var(--bl)}.lu .crow.lslot.pnd .sn small{color:var(--am)}
 .lsmk{display:inline-flex;gap:0.125rem;justify-content:flex-end}
 .lsm{min-width:1.375rem;height:1.375rem;padding:0;background:none;border:1px solid var(--ln);color:var(--mu);font-size:0.625rem;font-weight:800;cursor:pointer}
+.lsm svg{display:block;margin:auto}
 .lsm:hover{color:var(--tx);border-color:var(--mu)}
 .lslot.frz .lsm.on{background:var(--bl);border-color:var(--bl);color:#000}.lslot.pnd .lsm.on{background:var(--am);border-color:var(--am);color:#000}
 .lsm:disabled{opacity:.4;cursor:not-allowed}
@@ -286,7 +287,7 @@ tr.started td{opacity:.32}tr.started td.pl{opacity:.55}
 tr.started td.ctl button{visibility:hidden}
 .unpin:disabled{opacity:.5;cursor:not-allowed}
 /* Late Optimize (late-optimize-view.js, Adam 9:22-9:34 PM 12-08): heading with Clear, the how line, a started switch per game, the
-   count and Settings switch, the list of lineups made; in the table the row's lock shows the slot he is locked at. */
+   count and Settings switch, the list of lineups made; in the table a Lock's button is a lit lock, a Started man's shows his spot. */
 .opt .lohd>span:first-child{font-size:0.875rem;font-weight:800}
 .opt .lor{display:inline-flex;align-items:center;gap:0.5rem}
 .opt .loclr,.opt .logames .lg,.opt .loset,.opt .lostep,.opt .locp,.lskeep{background:none;border:1px solid var(--ln);color:var(--mu);font-size:0.6875rem;font-weight:700;min-height:1.5rem;padding:0 0.5rem;cursor:pointer}
@@ -333,7 +334,7 @@ tr.started td.ctl button{visibility:hidden}
 .ctl .lslk.on{border-color:var(--am);color:#000;background:var(--am)}.ctl .lslk.on.frz{border-color:var(--bl);background:var(--bl)}
 .ctl .lslk.fill{border-style:dashed;color:var(--tx)}
 .ctl .lslk i{display:none;font-style:normal;font-size:0.5rem;font-weight:800;line-height:1}
-.ctl .lslk.on svg,.ctl .lslk.fill svg{display:none}.ctl .lslk.on i,.ctl .lslk.fill i{display:block}
+.ctl .lslk.on.frz svg,.ctl .lslk.fill svg{display:none}.ctl .lslk.on i,.ctl .lslk.fill i{display:block}
 .ctl .lslk:disabled{opacity:.4;cursor:not-allowed}
 tr.started td.ctl.ls{opacity:1}tr.started td.ctl.ls button{visibility:visible}
 .toast{position:fixed;left:50%;bottom:1.5rem;transform:translateX(-50%);background:var(--p2);border:1px solid var(--am);color:var(--am);font-weight:700;font-size:0.75rem;padding:0.5rem 0.875rem;z-index:16;white-space:normal;max-width:min(26.25rem,90vw);pointer-events:none}

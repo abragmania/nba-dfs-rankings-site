@@ -41,7 +41,7 @@ export function topHtml({
   return `<div class="brand"><span class="mk"></span>NBA_BOARD<small>dk classic</small></div>
 <select class="slate" id="slateSel">${slates.some((x) => x.slate === name) ? "" : `<option value="${esc(name)}" selected>${esc(slateLabel(name))} · ${s.games.length} game${s.games.length === 1 ? "" : "s"} · ${PAST_SLATE_WORDS}</option>`}${slates.map((x) => `<option value="${esc(x.slate)}"${x.slate === name ? " selected" : ""}>${esc(slateLabel(x.slate))}${x.slate === name ? ` · ${s.games.length} game${s.games.length === 1 ? "" : "s"}` : ""}</option>`).join("")}</select>
 ${group("Board", `<button data-view="list" class="${view === "lineups" || consoleOn || scenarioOn || logOn || cvOn ? "" : "on"}">Player list</button><button data-bv="cash" aria-pressed="false">Cash ranks</button><button data-bv="gm" aria-pressed="false">GM Mode</button>`)}
-${group("Lineups", `<button data-view="lineups" class="${view === "lineups" && !consoleOn && !scenarioOn && !logOn && !cvOn ? "on" : ""}">Lineups${panel.tabBadge?.() ? ` <b>${esc(panel.tabBadge())}</b>` : ""}</button><button data-lswtab="1">Entries</button><button id="lsBtn" class="lsw${panel.lateSwap() ? " on" : ""}" title="${panel.lateSwap() ? "Leave Late Optimize" : "Late Optimize: lock your entry's men in their slots, mark the games started, and fill the open slots from games not started"}"${panel.running() ? " disabled" : ""}>${ICON.lock} Late Optimize</button>`)}
+${group("Lineups", `<button data-view="lineups" class="${view === "lineups" && !consoleOn && !scenarioOn && !logOn && !cvOn ? "on" : ""}">Lineups${panel.tabBadge?.() ? ` <b>${esc(panel.tabBadge())}</b>` : ""}</button><button data-lswtab="1">Entries</button><button id="lsBtn" class="lsw${panel.lateSwap() ? " on" : ""}" title="${panel.lateSwap() ? "Leave Late Optimize" : "Late Optimize: put your started men in their spots, lock the men you want in every lineup, and fill the rest from games not started"}"${panel.running() ? " disabled" : ""}>${ICON.lock} Late Optimize</button>`)}
 ${group("Tools", `<button id="csBtn" class="${consoleOn ? "on" : ""}${news?.need ? " need" : ""}" title="${news?.need ? "Lineup news that needs your look (open the Console: All teams)" : consoleOn ? "Back to the board" : "Scenario console: minutes and usage when men sit, and tonight's lineup news"}">Console${news?.n ? ` <b>${news.n}</b>` : ""}</button>${scenarioOn === undefined ? "" : `<button id="snBtn" class="${scenarioOn ? "on" : ""}" title="${scenarioOn ? "Back to the board" : "What if a man sits: where his minutes and usage go in our engine, with your edits saved and armed"}">Scenario</button>`}${cvOn === undefined ? "" : `<button id="cvBtn" class="${cvOn ? "on" : ""}" title="${cvOn ? "Back to the board" : "Build a cash lineup by hand: eight stars, the best men for each, the optimizer's finishes"}">Constellation</button>`}${logOn === undefined ? "" : `<button id="lgBtn" class="${logOn ? "on" : ""}" title="${logOn ? "Back to the board" : "Every change to a man's projection, minutes, In or Out and role on this slate, and who made it"}">Log</button>`}`)}
 ${badges ? `<div class="stamps">${badges}</div>` : ""}
 ${pullNow.html()}
@@ -111,10 +111,10 @@ export function headTitle(slate, players, c) {
 
 /**
  * The men the Locked pill counts and its filter shows (walkthrough 12-14, item 2). Outside Late Optimize: his board locks. In it (late:
- * lsView's answer): the men the Late run holds, his Started and Lock marks and the men whose game has tipped in the slots (late.pinned),
- * because that run is sent exactly these pins and none of the board locks (lateswap-run.js lsBuild, lineup/build-route.js). Pure.
+ * lsView's answer): the men the Late run holds, every Started and Lock man in the slots (late.held), because that run is sent exactly these
+ * men and none of the board locks (lateswap-run.js lsBuild, lineup/build-route.js). Pure.
  */
-export const pillLocked = (boardLocked, late) => (late ? Object.keys(late.pinned ?? {}) : boardLocked);
+export const pillLocked = (boardLocked, late) => (late ? (late.held ?? Object.keys(late.pinned ?? {})) : boardLocked);
 
 /** Locked and Starred filter chips with their counts (only men still on the slate are counted); 0 is dim but clickable. Between
  *  them, where the Excluded chip sat, the In / Out / All switch (pool-view.js, Adam 11-20). Then "Reset all overrides" (A6): it clears

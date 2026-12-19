@@ -89,7 +89,7 @@ body.phone #opt .lores,body.phone #opt .lu,body.phone #opt .actnote{min-width:0;
 .ph-pr .lslk{display:grid;place-items:center;width:2.75rem;height:2.75rem;border:1px solid var(--ln);background:none;color:var(--mu);padding:0}
 .ph-pr .lslk i{display:none;font-style:normal;font-weight:800;font-size:0.75rem}
 .ph-pr .lslk.on,.ph-pr .lslk.fill{color:var(--tx)}.ph-pr .lslk.on{background:var(--am);border-color:var(--am);color:#000}.ph-pr .lslk.on.frz{background:var(--bl);border-color:var(--bl)}.ph-pr .lslk.fill{border-style:dashed}
-.ph-pr .lslk.on svg,.ph-pr .lslk.fill svg{display:none}.ph-pr .lslk.on i,.ph-pr .lslk.fill i{display:block}
+.ph-pr .lslk.on.frz svg,.ph-pr .lslk.fill svg{display:none}.ph-pr .lslk.on i,.ph-pr .lslk.fill i{display:block}
 .ph-pr .lslk:disabled{opacity:.4}
 /* Build settings on the phone (Adam 7:14 PM 12-05): the panel's own "Build settings" button and block (settings-panel.js settingsHtml, same storage), collapsed by default, touch size, full width under the Cash / GPP row. */
 body.phone #opt .setop{display:block;grid-column:1 / -1;width:100%;min-height:2.75rem;padding:0 0.75rem;border:1px solid var(--ln);background:var(--p2,var(--p));color:var(--tx);font-size:0.875rem;font-weight:700;text-align:left}

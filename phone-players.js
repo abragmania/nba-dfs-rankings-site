@@ -54,7 +54,7 @@ export const filterLineHtml = (words) =>
     : "";
 
 /** One player row. x: { lock, ex, no (Sets of dk_ids; no: the open NO list's men, tagged as in the desktop's row), colourOf(team), when(tip), L (Late Optimize's view, or null), tab }. In Late Optimize the lock is its own (late-optimize-view.js
- *  lockButton): it locks him at the position chip's slot, as on the desktop (Adam 9:34 PM 12-08). */
+ *  lockButton): a Lock at any spot, or a Started man at the position chip's slot, as on the desktop. */
 export function playerRowHtml(p, x) {
   const id = esc(p.dk_id),
     c = x.colourOf(p.team),

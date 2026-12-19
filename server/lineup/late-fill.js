@@ -1,9 +1,10 @@
-// Late Optimize's fill rule on the server (Adam 9:22-9:34 PM 12-08): the men in the working lineup's slots (pins) stay where they
-// are, whatever their game; every other man of a game Adam marked started leaves the pool; the open slots are filled from the rest.
-// With Settings off the build reads none of his settings or selections: only the pins, the started marks and the cap. Pure (no file,
-// network or clock: now is passed in), so the rule is tested directly (tests/late_optimize.test.mjs).
+// Late Optimize's fill rule on the server (Adam 9:22-9:34 PM 12-08, 12:26 PM 12-19): the Started men (pins) stay in their slots, whatever
+// their game; his Lock men (lateLocks) are in every lineup at whatever spot works; every other man of a game Adam marked started leaves the
+// pool; the rest is filled from the men left. With Settings off the build reads none of his settings or selections: only the pins, the Lock
+// men, the started marks and the cap. Pure (no file, network or clock: now is passed in), so the rule is tested directly (tests/late_optimize.test.mjs).
 import { startedSplit, leftOut } from "../../lateswap.js";
 import { startedOfGames } from "../../late-optimize.js";
+import { SLOTS } from "../../slots.js";
 
 /**
  * Reads a late swap request's own fields: body.startedGames (the games he marked started: a list of the slate's game names; absent
@@ -20,6 +21,27 @@ export function readLateBody(body, players, lateSwap) {
   const unknown = sg.filter((g) => !games.has(g));
   if (unknown.length) return { error: `${unknown.join(", ")} ${unknown.length === 1 ? "is not a game" : "are not games"} on this slate.` };
   return { startedGames: [...new Set(sg)], plain: plain === true };
+}
+
+/**
+ * Reads a late swap request's Lock men: body.lateLocks, a list of dk_ids on the slate, each once and none of them pinned, at most a lineup's
+ * worth with the pins; absent is none. pinned: the request's pins as sent. Returns { error } or { lateLocks: [dk_id] }.
+ */
+export function readLateLocks(body, players, lateSwap, pinned) {
+  const ids = body?.lateLocks;
+  if (ids == null) return { lateLocks: [] };
+  if (!lateSwap) return { error: "Late Locks are used only in late swap mode." };
+  if (!Array.isArray(ids) || !ids.every((id) => typeof id === "string")) return { error: "Late Locks must be a list of DraftKings ids." };
+  const byId = new Map((players ?? []).map((p) => [p.dk_id, p])), name = (id) => byId.get(id)?.name ?? id.slice(0, 40);
+  const unknown = ids.filter((id) => !byId.has(id));
+  if (unknown.length) return { error: `Lock ${unknown.map(name).join(", ")} ${unknown.length === 1 ? "is" : "are"} not on this slate.` };
+  const twice = ids.find((id, i) => ids.indexOf(id) !== i);
+  if (twice !== undefined) return { error: `${name(twice)} is listed twice among the Late Locks.` };
+  const both = ids.filter((id) => Object.hasOwn(pinned ?? {}, id));
+  if (both.length) return { error: `${both.map(name).join(", ")} cannot be both Started in a spot and a Lock at any spot.` };
+  const held = ids.length + Object.keys(pinned ?? {}).length;
+  if (held > SLOTS.length) return { error: `A lineup holds ${SLOTS.length} men; this run has ${held} Started and Lock men.` };
+  return { lateLocks: [...ids] };
 }
 
 /**
@@ -44,22 +66,26 @@ export const plainSettings = (settings, pinned) => ({ ...(settings?.count != nul
  * game whose tip has passed, or by the clock alone when that is null (nowMs, refMs). A man of a started game who is not pinned is left out (a saved lock on him is named in
  * dropped_locks); a pin beats a saved exclude (named in pinned_not_excluded). A Min % or Max % on a pinned man (he is in every
  * lineup) or on a man left out (he can be in none) cannot bind and is set aside for this fill, named in limits_dropped, never refused.
- * Returns { locked, excluded, exposure, lateOut }.
+ * lateLocks: his Lock men, added to `locked` with Settings on and off; each beats an exclude and a limit as a pin does. One whose game has
+ * started can be neither dropped nor added in silence: { error } names him, and the page, its clock past the tip, draws him Started.
+ * Returns { locked, excluded, exposure, lateOut }, or { error }.
  */
-export function lateFill({ players, pinned = {}, startedGames = null, nowMs, refMs, locked = [], excluded = [], exposure = null, plain = false }) {
+export function lateFill({ players, pinned = {}, lateLocks = [], startedGames = null, nowMs, refMs, locked = [], excluded = [], exposure = null, plain = false }) {
   const split = startedSplit(players, { nowMs, refMs }),
     noTip = new Set(split.untimed.map((p) => p.dk_id));
   // His started games, plus every man whose tip has truly passed, whatever the page sent: a "not started" mark ends at the tip (landmine 2, 12-15).
   const tipped = [...split.started].filter((id) => !noTip.has(id));
   const started = startedGames ? new Set([...startedOfGames(players, startedGames), ...tipped]) : split.started;
+  const nameOf = (id) => players.find((p) => p.dk_id === id)?.name ?? `DraftKings id ${id}`;
+  const begun = lateLocks.filter((id) => started.has(id));
+  if (begun.length) return { error: `${begun.map(nameOf).join(", ")}: the game has started, so ${begun.length === 1 ? "he" : "they"} cannot be a Lock at any spot. Check ${begun.length === 1 ? "his DraftKings spot" : "their DraftKings spots"} and run Late optimize again.` };
   const held = plain ? [] : locked, saved = plain ? [] : excluded;
   const lo = leftOut({ players, started, pinned, locked: held });
-  const out = new Set(lo.excluded), pinIds = new Set(Object.keys(pinned));
-  const nextLocked = held.filter((id) => !out.has(id));
+  const out = new Set(lo.excluded), pinIds = new Set([...Object.keys(pinned), ...lateLocks]); // the men in every lineup, at their spots or any
+  const nextLocked = [...new Set([...held.filter((id) => !out.has(id)), ...lateLocks])];
   const unexcluded = saved.filter((id) => pinIds.has(id));
   const nextExcluded = [...new Set([...saved, ...lo.excluded])].filter((id) => !pinIds.has(id));
   const lim = !plain && exposure && typeof exposure === "object" && !Array.isArray(exposure) ? exposure : null;
-  const nameOf = (id) => players.find((p) => p.dk_id === id)?.name ?? `DraftKings id ${id}`;
   const setAside = lim ? Object.keys(lim).filter((id) => pinIds.has(id) || out.has(id)) : [];
   // Anything that is not a set of limits goes on as given, so the optimizer refuses it in its own words (never dropped here).
   const nextExposure = plain ? null : lim ? Object.fromEntries(Object.entries(lim).filter(([id]) => !setAside.includes(id))) : exposure;
