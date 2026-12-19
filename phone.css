@@ -310,6 +310,8 @@ body.phone #log .lg-t td.lg-bw{grid-column:4;grid-row:1}
 body.phone #log .lg-t td.lg-wh{grid-column:1 / span 2;grid-row:2;color:var(--tx)}
 body.phone #log .lg-t td.lg-ft{grid-column:3;grid-row:2}
 body.phone #log .lg-t td.lg-mv{grid-column:4;grid-row:2}
+body.phone #log .lg-t td.lg-sm{grid-column:2 / span 2;grid-row:1}
+body.phone #log .lg-sm .logo{margin:0 0.2rem 0 0.25rem}body.phone #log .lg-fold .lg-car{width:0.8rem}
 body.phone #log .lg-t td.lg-why{grid-column:1 / -1;grid-row:3;color:var(--dim);font-size:0.6875rem}
 body.phone #log .lg-t tbody tr.lg-big td:first-child{box-shadow:none}
 body.phone #log .lg-t tbody tr.lg-big{box-shadow:inset 0.25rem 0 0 var(--am)}

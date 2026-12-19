@@ -130,6 +130,29 @@ export function filterRows(rows, { q = "", teams = new Set(), by = "all" } = {})
   );
 }
 
+/** One line a man per change: his minutes line goes when his projection line of the same moment is there, as that line already shows his minutes before and after. Order kept. Pure. */
+export function oneLineEach(rows) {
+  const key = (r) => `${r.at}|${r.dk_id ?? r.name}`,
+    shown = new Set(rows.filter((r) => r.kind === "projection" && isNum(r.min_to)).map(key));
+  return rows.filter((r) => r.kind !== "minutes" || !shown.has(key(r)));
+}
+
+/** The small moves of one update, folded: each item a row, or { fold (its key), rows } standing where the first of them stood. His own changes and a lone small move stay rows. Pure. */
+export function foldSmall(rows) {
+  const groups = new Map(),
+    key = (r) => (r.by !== "you" && changeSize(r) === "small" ? `${r.at}|${r.by}` : null);
+  for (const r of rows) {
+    const k = key(r);
+    if (k) groups.set(k, [...(groups.get(k) ?? []), r]);
+  }
+  return rows.flatMap((r) => {
+    const k = key(r),
+      g = groups.get(k);
+    if (!g || g.length < 2) return [r];
+    return g[0] === r ? [{ fold: k, rows: g }] : [];
+  });
+}
+
 /** The teams the chips offer: the slate's (its board), then any a line names that the board does not, sorted. Pure. */
 export function chipTeams(slateTeams, rows) {
   const out = new Set(slateTeams ?? []);
@@ -165,12 +188,26 @@ export function barHtml({ q = "", teams = [], on = new Set(), by = "all" }) {
   );
 }
 
-/** The table of change lines (at most ROW_CAP). ref: the newest line's time, so an older day's line carries its weekday. Pure. */
-export function tableHtml(rows, ref = null) {
+/** A fold's line: when, which teams, how many men moved a little, and who with how much; a click opens it. Pure. */
+function foldHtml(f, ref, open) {
+  const r = f.rows[0],
+    by = String(r.by ?? "").replace(/\s+/g, "-"),
+    teams = [...new Set(f.rows.map((x) => x.team).filter(Boolean))],
+    who = f.rows.map((x) => `${x.name} ${moveText(x)}`).join(", ");
+  return (
+    `<tr class="lg-fold${open ? " open" : ""}" data-lgfold="${esc(f.fold)}" title="${open ? "Hide" : "Show"} the small moves"><td class="lg-at">${esc(timeText(r.at, ref))}</td>` +
+    `<td class="lg-sm" colspan="7"><span class="lg-car">${open ? "▾" : "▸"}</span>${f.rows.length} small moves ${teams.map((t) => `<span class="lg-st">${logo(t, "xs")}<b>${esc(t)}</b></span>`).join(" ")}</td>` +
+    `<td class="lg-bw"><span class="lg-tag b-${esc(by)}">${esc(byWord(r.by))}</span></td><td class="lg-why" title="${esc(who)}">${esc(who)}</td></tr>`
+  );
+}
+
+/** The table of change lines (at most ROW_CAP), the small moves of each update folded to one line unless its key is in `open`. ref: the newest line's time, so an older day's line carries its weekday. Pure. */
+export function tableHtml(rows, ref = null, open = null) {
   if (!rows.length) return `<div class="lg-empty">No change matches.</div>`;
-  const body = rows
-    .slice(0, ROW_CAP)
+  const lines = open ? foldSmall(rows.slice(0, ROW_CAP)).flatMap((x) => (x.fold && open.has(x.fold) ? [x, ...x.rows] : [x])) : rows.slice(0, ROW_CAP);
+  const body = lines
     .map((r) => {
+      if (r.fold) return foldHtml(r, ref, open.has(r.fold));
       const d = dirOf(r),
         by = String(r.by ?? "").replace(/\s+/g, "-"),
         mv = moveText(r);
@@ -231,7 +268,7 @@ export function footLines({
   const n = (v) => v.toFixed(1);
   const pct = (v) => `${Math.round(v * 100)}%`;
   lines.push(
-    `Highlighted: a big change (In or Out, a role change, minutes moved ${n(BIG_MINUTES)} or more, or ${n(BIG_MINUTES_FLOOR)} or more and ${pct(BIG_MINUTES_SHARE)} or more; the projection moved ${n(BIG_POINTS)} DK points or more, or ${n(BIG_POINTS_FLOOR)} or more and ${pct(BIG_POINTS_SHARE)} or more). Muted: a small one (the projection moved under ${n(SMALL_MOVE)} point and the minutes under ${n(SMALL_MOVE)}). Min before and Min after are his minutes logged before the change and on the board after it; a line logged before those columns existed shows — in both.`,
+    `Highlighted: a big change (In or Out, a role change, minutes moved ${n(BIG_MINUTES)} or more, or ${n(BIG_MINUTES_FLOOR)} or more and ${pct(BIG_MINUTES_SHARE)} or more; the projection moved ${n(BIG_POINTS)} DK points or more, or ${n(BIG_POINTS_FLOOR)} or more and ${pct(BIG_POINTS_SHARE)} or more). Small moves (the projection moved under ${n(SMALL_MOVE)} point and the minutes under ${n(SMALL_MOVE)}) are muted, and those of one update share one line: click it to see each. Min before and Min after are his minutes logged before the change and on the board after it; a line logged before those columns existed shows — in both.`,
   );
   return lines;
 }

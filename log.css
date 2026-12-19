@@ -24,6 +24,12 @@ body.log-on .games,body.log-on main.work,body.log-on #dropnote,body.log-on #line
 #log .lg-t tbody tr.lg-big td{background:color-mix(in srgb,var(--am) 11%,transparent)}
 #log .lg-t tbody tr.lg-big td:first-child{box-shadow:inset 0.25rem 0 0 var(--am)}
 #log .lg-t tbody tr.lg-small td{opacity:0.58}
+#log .lg-t tbody tr.lg-fold{cursor:pointer}
+#log .lg-t tbody tr.lg-fold td{color:var(--mu)}
+#log .lg-fold .lg-car{display:inline-block;width:1.1rem;color:var(--am)}
+#log .lg-sm .logo{display:inline-block;vertical-align:-0.2rem;margin:0 0.3rem 0 0.6rem}
+#log .lg-sm .lg-st{white-space:nowrap}
+#log .lg-sm b{font-weight:600}
 #log .lg-t tbody tr:hover td{background:var(--p2)}
 #log .lg-t tbody tr.lg-big:hover td{background:color-mix(in srgb,var(--am) 18%,var(--p2))}
 #log .lg-at{color:var(--mu)}

@@ -3,18 +3,18 @@
 // Nothing here writes. On the public site the same route answers from the baked log (site-src/static-api.js).
 import { esc } from "./board-util.js";
 import { WAIT_LINE } from "./wait-fetch.js";
-import { barHtml, tableHtml, footHtml, footLines, filterRows, chipTeams } from "./log-view.js";
+import { barHtml, tableHtml, footHtml, footLines, filterRows, oneLineEach, chipTeams } from "./log-view.js";
 import { footNotes, splitLines, whyHtml } from "./foot-notes.js";
 
 /** Draws the table and foot for the filters on show; the bar is drawn once per load, so the search box keeps its focus. */
 function drawBody(c) {
   const all = c.data?.rows ?? [],
-    rows = filterRows(all, { q: c.q, teams: c.on, by: c.by }),
+    rows = oneLineEach(filterRows(all, { q: c.q, teams: c.on, by: c.by })),
     d = c.data ?? {};
-  c.el.querySelector(".lg-body").innerHTML = tableHtml(rows, rows[0]?.at ?? null);
+  c.el.querySelector(".lg-body").innerHTML = tableHtml(rows, rows[0]?.at ?? null, c.q.trim() ? null : c.open); // a search shows every match, small ones too
   const [shown, ...more] = footLines({
     shown: rows.length,
-    total: d.total ?? filterRows(all).length,
+    total: oneLineEach(filterRows(all)).length + (d.older ?? 0),
     bad: d.bad ?? 0,
     repeats: d.repeats ?? 0,
     older: d.older ?? 0,
@@ -81,7 +81,7 @@ async function load(c) {
 
 /** deps: { el, api (the board's fetch helper), teams () -> the slate's team codes, onToggle(open) (the board's tab bar and the others' state) }. Returns { toggle(open?), close(), isOn(), setSlate(slate), refresh() }. */
 export function createLogTab({ el, api, teams = () => [], onToggle = () => {} }) {
-  const c = { el, api, teams, shown: false, slate: null, data: null, err: null, q: "", on: new Set(), by: "all" };
+  const c = { el, api, teams, shown: false, slate: null, data: null, err: null, q: "", on: new Set(), by: "all", open: new Set() };
   el.addEventListener("input", (e) => {
     if (e.target.id === "lgSearch") {
       c.q = e.target.value;
@@ -93,6 +93,12 @@ export function createLogTab({ el, api, teams = () => [], onToggle = () => {} })
       c.err = null;
       render(c);
       load(c);
+      return;
+    }
+    const fold = e.target.closest("[data-lgfold]")?.dataset.lgfold;
+    if (fold) {
+      if (!c.open.delete(fold)) c.open.add(fold);
+      drawBody(c);
       return;
     }
     const t = e.target.closest("[data-lgteam],[data-lgby]");
