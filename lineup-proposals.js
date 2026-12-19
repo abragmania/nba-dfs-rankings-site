@@ -40,7 +40,7 @@ export const officialConfirmed = (block) => {
   const b = block?.[OFFICIAL_KEY];
   return b?.state === "ok" && b.confirmed === true && Array.isArray(b.men) && b.men.length === 5 ? b : null;
 };
-/** Pages whose "confirmed" mark only backs another page until a real confirmed card has been seen (RotoGrinders, 11-11): it can join an agreement, never stand alone. */
+/** Pages whose "confirmed" mark only backs another page (RotoGrinders, 11-11): it never settles a difference with another confirmed page; as the only confirmed page its five is used (qualifying). */
 export const BACKS_ONLY = Object.freeze(["rotogrinders"]);
 /** Pages that carry no injury statuses: their five says nothing about who is Out, so it never counts against an Out claim. */
 export const NO_STATUS = Object.freeze(["rotogrinders"]);
@@ -284,7 +284,7 @@ const sameSet = (a, b) => a.size === b.size && [...a].every((x) => b.has(x));
 
 /**
  * The five for one team: { q: ids that qualify to start, five: ids counted as the sources' five, used: sources in play, pages: the pages read, vote: true for a projected vote, conflict: text|null }.
- * `skip`: pages left out (one with a man not matched to a slate player). Confirmed: the five two or more confirmed pages agree on; else a lone confirmed page (never one in BACKS_ONLY); else, when
+ * `skip`: pages left out (one with a man not matched to a slate player). Confirmed: the five two or more confirmed pages agree on; else a lone confirmed page (of two that differ, never one in BACKS_ONLY); else, when
  * all three are confirmed and differ, Monster's; two confirmed that differ with no third are a conflict. Projected: the men at least two pages name, ranked by page count and cut to five, a tie at the
  * cut broken by Monster's five.
  */
@@ -313,7 +313,8 @@ function qualifying(latest, team, skip = new Set()) {
       !confs.includes("monster") || best.includes("monster") || best.filter((k) => !BACKS_ONLY.includes(k)).length >= 2;
     if (best.length >= 2 && beats) return pick(best, idsOf(b[best[0]]));
     if (best.length >= 2 && !beats) return pick(["monster"], idsOf(b.monster));
-    const solo = confs.filter((k) => !BACKS_ONLY.includes(k));
+    // the only confirmed page wins over expected ones, RotoGrinders too (question M-41, Adam's yes 12-19: its confirmed five was right 286 times of 289 on 35 saved nights)
+    const solo = confs.length === 1 ? confs : confs.filter((k) => !BACKS_ONLY.includes(k));
     if (confs.length >= 2 && confs.includes("monster")) return pick(["monster"], idsOf(b.monster)); // two or three confirmed and none agree: a confirmed Monster wins (Adam 11-11)
     if (solo.length === 1) return pick(solo, idsOf(b[solo[0]]));
     if (solo.length >= 2) return { ...none, conflict: "the confirmed lineups differ and no two agree" };

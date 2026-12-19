@@ -66,7 +66,7 @@ export function spotOptions(state, args) {
   if (lim.error) return fail(lim.error);
   const before = lineupOf(state, spot), entries = spotEntries(state, spot);
   const run = (a) => runFill({ ...a, settings: { ...a.settings, count } });
-  const f = keptFill(state, spot, ctx, { out: new Set([...unusableIn(state, spot), ...excludedFor(excluded, spotModeOf(state, spot, mode)), ...remove]), keep: kept.of(spot), mode, settings, settingsByMode, games: gm.games, overLimit: lim.overLimit }, run, (x) => x.lineups?.[0]?.ids ?? null);
+  const f = keptFill(state, spot, ctx, { out: new Set([...unusableIn(state, spot), ...excludedFor(excluded, spotModeOf(state, spot, mode)), ...remove]), keep: kept.of(spot), mode, settings, settingsByMode, games: gm.games, overLimit: lim.overLimit }, run);
   const r = f.fill, notes = [...gm.notes, ...kept.notes, ...f.keptNotes];
   notes.push(...maxNotes([...lim.overLimit].filter((id) => !f.stays.has(id) && !f.notAddable.has(id) && ctx.byId.has(id) && !isBoardOut(ctx.byId.get(id))), lim.limits.of(spot), ctx));
   const stuck = remove.filter((id) => frozenWhy(id, ctx) && before.includes(id));
@@ -275,7 +275,7 @@ function planFor(state, ctx, { names, wants, kept, gm, fillOpts, exOf, noIds = [
   const best = (spot, lock) => {
     const key = `${spot}|${[...lock].sort().join(",")}`;
     if (!seen.has(key)) {
-      const f = keptFill(state, spot, ctx, { ...fillOpts(spot), lock }, (a) => runFill({ ...a, settings: { ...a.settings, count: 1 } }), (x) => x.lineups?.[0]?.ids ?? null);
+      const f = keptFill(state, spot, ctx, { ...fillOpts(spot), lock }, (a) => runFill({ ...a, settings: { ...a.settings, count: 1 } }));
       seen.set(key, f.fill.lineups ? { ids: f.fill.lineups[0].ids, score: fillScore(f.fill.lineups[0].ids, ctx, modeOf(spot)) } : { why: f.fill.why }); // costed on the spot's own mode's figures
     }
     return seen.get(key);

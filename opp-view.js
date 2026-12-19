@@ -218,7 +218,7 @@ export function usageLabelHtml(x, usg = null, big = null) {
   return `Usage${fig ? ` <b class="cfug">${esc(fig)}</b>` : ""}${who ? `<span class="cfout">${esc(who)}</span>` : ""}`;
 }
 
-/** The card's DK/min build rows (card-figures.js): recent form (his base with the bonus, against the card's Season row), opponent net with its factor list as a note, pace, usage boost, the third-year step, then the sum. */
+/** The card's DK/min build rows (card-figures.js): past seasons and the double-double bonus (his base with the bonus, against the card's Season row), opponent net with its factor list as a note, pace, usage boost, the third-year step, then the sum. */
 export function buildRows(p, dash, big = null) {
   const e = effectsOf(p);
   if (!e) return [{ label: "DK/min build", ours: dash(noEffects(p)) }];
@@ -237,20 +237,20 @@ export function buildRows(p, dash, big = null) {
       ? dash("no DK/min before tonight's game to size it")
       : `<small class="cfk">${dkText(s.k)}</small> <span class="oxn ${shade(s.t)}">${pctText(s.t)}</span>`;
   const sum = thou(e.season) + (by.usage?.k ?? 0) + s.k + (by.pace?.k ?? 0) + (by.adjust?.k ?? 0) + (by.bonus?.state === "on" ? by.bonus.k : 0);
-  // No Base rate row; the build starts from the card's Season row and its first step is Recent form: his model base with the double-double bonus minus Season, the bonus in no row
-  // of its own (Adam 5:20 PM 12-14). Season missing: Recent form's base figure itself is the starting line, with a dash note.
+  // No Base rate row; the build starts from the card's Season row and its first step is Past seasons + DD bonus (named for what it is, question M-40, Adam 12-19; it was Recent form): his model base with the double-double bonus minus Season, the bonus in no row
+  // of its own (Adam 5:20 PM 12-14). Season missing: that row's base figure itself is the starting line, with a dash note.
   const base = thou(e.season) + (by.bonus?.state === "on" ? by.bonus.k : 0),
     hasSeason = typeof p.dk_per_min === "number" && Number.isFinite(p.dk_per_min),
     rk = hasSeason ? base - thou(p.dk_per_min) : 0;
   const recent = hasSeason
     ? {
-        label: "Recent form",
-        note: "our rate from his recent stat line, double-double bonus included, against his season DK/min",
-        ours: `${(base / 1000).toFixed(3)} ${fig({ state: "on", factor: null, k: rk, t: tenths(rk / 1000, p.dk_per_min), why: "recent form against his season DK/min" })}`,
+        label: "Past seasons + DD bonus",
+        note: "this season's DK/min blended with his past seasons', his double-double bonus added, against this season's alone",
+        ours: `${(base / 1000).toFixed(3)} ${fig({ state: "on", factor: null, k: rk, t: tenths(rk / 1000, p.dk_per_min), why: "his past seasons and double-double bonus against this season's DK/min alone" })}`,
       }
     : {
-        label: "Recent form",
-        note: "our rate from his recent stat line, double-double bonus included, against his season DK/min",
+        label: "Past seasons + DD bonus",
+        note: "this season's DK/min blended with his past seasons', his double-double bonus added, against this season's alone",
         ours: `${(base / 1000).toFixed(3)} ${dash("no season DK/min to compare with, so his base rate is the starting line")}`,
       };
   return [

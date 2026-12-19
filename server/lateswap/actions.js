@@ -183,16 +183,14 @@ function fillAvoiding(args, taken) {
  * What one spot's re-fill hands optimize(), shared by every re-fill, the options list and the Min % costing: { args, pinned, scoreless,
  * stays, notAddable }. Frozen men are pinned to the slots their entries hold them in; nobody in `out` or `overLimit` is added; lock: men
  * who must be in it, in any open slot. games: the games Adam excluded on the Entries screen, whose men are never added (a frozen or
- * locked man stays). keep: the men Adam locked into this spot; one whose game has not started stays, pinned to his slot in the spot's
- * lineup when keepSlots is true and that slot is free, else held in any slot (a started one is frozen already).
+ * locked man stays). keep: the men Adam locked into this spot; one whose game has not started stays in the lineup, in any slot he can play
+ * (question C-18, Adam's yes of 12-19: only a started man is held in a slot, and he is frozen already).
  */
-export function fillArgs(state, spot, ctx, { out, lock: given = [], keep = [], keepSlots = true, mode = null, settings = null, settingsByMode = null, overLimit = new Set(), games = new Set() }) {
-  const pinned = spotPins(state, spot, ctx), now = lineupOf(state, spot), lock = [...given];
-  const taken = new Set(Object.values(pinned));
+export function fillArgs(state, spot, ctx, { out, lock: given = [], keep = [], mode = null, settings = null, settingsByMode = null, overLimit = new Set(), games = new Set() }) {
+  const pinned = spotPins(state, spot, ctx), lock = [...given];
   for (const id of keep) {
     if (id in pinned || lock.includes(id) || ctx.started.has(id) || ctx.untimed.has(id)) continue;
-    const at = now.indexOf(id);
-    if (keepSlots && at >= 0 && !taken.has(SLOTS[at])) { pinned[id] = SLOTS[at]; taken.add(SLOTS[at]); } else lock.push(id);
+    lock.push(id);
   }
   // A pin with no projection still counts his salary, team, game and slot. The stand-in 0 goes only to this search, where every lineup
   // carries it alike, so it cannot change the pick; it is never stored, and spotView's total for him is missing, never zero (RULES R1).
@@ -212,20 +210,13 @@ export function fillArgs(state, spot, ctx, { out, lock: given = [], keep = [], k
 }
 
 /**
- * One search with Adam's kept men: first each in his own slot, and when that finds nothing, again with them in any legal slot. run(args)
- * searches; lineupOf(result) is its first lineup or null. Returns fillArgs' fields, the result as fill, and keptNotes naming a kept man
- * who moved slot, and one who could not be held because his game started or his tip is unreadable and no entry holds him.
+ * One search with Adam's kept men in it, each in any legal slot. run(args) searches. Returns fillArgs' fields, the result as fill, and
+ * keptNotes naming a kept man who could not be held because his game started or his tip is unreadable and no entry holds him.
  */
-export function keptFill(state, spot, ctx, opts, run, lineupOf1) {
+export function keptFill(state, spot, ctx, opts, run) {
   const gap = marksGap(ctx, spotModeOf(state, spot, opts.mode ?? null)); // that mode's thumbs and stars unreadable: no search at all (fails closed); callers say so in words first
   if (gap) return { ...fillArgs(state, spot, ctx, opts), fill: { why: gap, proven: null }, keptNotes: [] };
-  let f = fillArgs(state, spot, ctx, opts), fill = run(f.args);
-  const frozen = spotPins(state, spot, ctx);
-  const slotted = (opts.keep ?? []).filter((id) => id in f.pinned && !(id in frozen));
-  if (!lineupOf1(fill) && slotted.length) { f = fillArgs(state, spot, ctx, { ...opts, keepSlots: false }); fill = run(f.args); }
-  const now = lineupOf(state, spot), got = lineupOf1(fill);
-  const movedMen = got ? slotted.filter((id) => got.indexOf(id) !== now.indexOf(id)) : [];
-  const keptNotes = movedMen.length ? [`Kept, in another slot so the lineup stays legal: ${movedMen.map((id) => `${nameOf(id, ctx)} (${SLOTS[now.indexOf(id)]} to ${SLOTS[got.indexOf(id)]})`).join(", ")}.`] : [];
+  const f = fillArgs(state, spot, ctx, opts), fill = run(f.args), frozen = spotPins(state, spot, ctx), keptNotes = [];
   for (const id of (opts.keep ?? []).filter((k) => !(k in frozen) && (ctx.started.has(k) || ctx.untimed.has(k)))) keptNotes.push(`Kept ${nameOf(id, ctx)} was not held: ${ctx.started.has(id) ? "his game started" : "his tip time is unreadable"}.`);
   return { ...f, fill, keptNotes };
 }
@@ -241,7 +232,7 @@ export function refill(state, spot, ctx, { out, lock, keep = [], mode, settings,
   const before = lineupOf(state, spot), entries = spotEntries(state, spot);
   const gap = marksGap(ctx, spotModeOf(state, spot, mode ?? null));
   if (gap) return { outcome: flagged(state, spot, gap, { amber: true, notes: extra }) };
-  const { fill, scoreless, stays, notAddable, keptNotes } = keptFill(state, spot, ctx, { out, lock, keep, mode, settings, settingsByMode, overLimit, games }, (args) => fillAvoiding(args, taken), (f) => f.lineup);
+  const { fill, scoreless, stays, notAddable, keptNotes } = keptFill(state, spot, ctx, { out, lock, keep, mode, settings, settingsByMode, overLimit, games }, (args) => fillAvoiding(args, taken));
   if (!fill.lineup) return { outcome: flagged(state, spot, `No legal fill: ${fill.why}`, { amber: true, proven: fill.proven, notes: extra }) };
   const bad = [...entries.filter(holdsMen).flatMap((e) => frozenProblems(e, fill.lineup, ctx, lock)), ...lineupProblems(fill.lineup, ctx)];
   if (bad.length) return { outcome: flagged(state, spot, `No legal fill: ${bad.join(" ")}`, { amber: true, proven: fill.proven, notes: extra }) };
