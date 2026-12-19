@@ -305,6 +305,12 @@ export function teamModel(code, players, { work = null, facts = {}, questionOf =
     const pick = bench.filter(fits).sort((a, b) => away(b) - away(a) || b.min - a.min || b.weight - a.weight)[0];
     if (pick) pick.seat = seat;
   }
+  // a third man under one starter makes every face smaller: the one who does not play that position goes to his own, where fewer stand (display only)
+  const under = (seat) => bench.filter((m) => m.seat === seat).length;
+  for (const m of bench.filter((b) => !b.starter && !b.dk.includes(b.seat)).sort((a, b) => a.min - b.min)) {
+    const to = m.dk.filter((s) => SEATS.includes(s)).sort((a, b) => under(a) - under(b))[0];
+    if (under(m.seat) > 2 && to && under(to) < under(m.seat) - 1) m.seat = to;
+  }
   tradeSeats(bench.filter((m) => !m.starter));
   // the man who runs the point leaves the point, also where the chart lists him at the other guard spot beside a second point guard (the sentence says who runs it now)
   const point = (m) => runsPoint(m) && tier?.depth?.votes?.[keyOf(m)]?.pos === SEATS[0];

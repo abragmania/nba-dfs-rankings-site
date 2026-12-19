@@ -145,7 +145,13 @@ function marksOf(t, x) {
       if (hit) add(hit[1], { more: Number(hit[2]) });
     }
   }
-  return marks;
+  return new Map([...marks].map(([id, list]) => [id, oneEach(list)]));
+}
+/** The same gain from several men is one mark: "+6 if Powell or Jones sits". Pure. */
+function oneEach(list) {
+  const by = new Map();
+  for (const k of list) by.set(k.more ?? k, [...(by.get(k.more ?? k) ?? []), k]);
+  return [...by.values()].map((l) => ({ ...l[0], sitter: l.map((k) => k.sitter).join(", ").replace(/, ([^,]+)$/, " or $1") }));
 }
 
 /** The men with no card at one position (Adam 5:28 and 5:33 PM 12-18): quiet lines under its last card, a man with a mark first, then the most minutes; no picture, his name opens his card. */
