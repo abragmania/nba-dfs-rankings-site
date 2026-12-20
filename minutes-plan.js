@@ -9,7 +9,6 @@ import { limitsOf, limitWords } from "./minutes-limits.js";
 import { benchPlusBy } from "./bench-plus-rule.js";
 import { roleMean } from "./role-mean.js";
 import { gapNotes, BOARD_MEMBERS } from "./predictor-foot.js";
-import { closeOf, personalCap } from "./close-minutes.js";
 import { rampOf } from "./return-ramp.js";
 import { idleOf } from "./idle-bench.js";
 import { planNotes } from "./minutes-plan-notes.js";
@@ -86,7 +85,7 @@ function setOn(m, tier) {
 }
 
 /**
- * The predictor run for the team: { byId: Map id -> projectTeam's row, known: Set of the ids it has games for, carried: Map id -> { team, games }, split (its Out men, each by name), gaps, notes, close, empty } or
+ * The predictor run for the team: { byId: Map id -> projectTeam's row, known: Set of the ids it has games for, carried: Map id -> { team, games }, split (its Out men, each by name), gaps, notes, empty } or
  * { missing }. pred: predictor-inputs.js's team input; playing: ids; five: ids; set: Map id -> { usual, cap, restriction }; marks: { id: role }; his: the ids the idle-bench rule leaves alone. Pure.
  */
 export function runPredictor(pred, { playing, five, set = new Map(), marks = {}, his = new Set(), nameOf }) {
@@ -100,13 +99,11 @@ export function runPredictor(pred, { playing, five, set = new Map(), marks = {},
       .filter(([, r]) => r === "bench_plus" || r === "bench")
       .map(([id, r]) => [id, r === "bench_plus" ? "bp" : "b"]),
   );
-  const close = closeOf(pred.close); // each part null when its input is not there: the rule then says nothing
   const res = predictTeamMinutes(profile, {
     men: pred.men.map((m) => ({ key: m.key, id: m.id })),
     five: [...five],
     out,
     set,
-    close,
     pos: new Map(pred.pos ?? []),
     chart: chartFromJson(pred.chart ?? null),
     forceRole: force,
@@ -126,21 +123,18 @@ export function runPredictor(pred, { playing, five, set = new Map(), marks = {},
     split: res.notes.outs.map((o) => ({ ...o, out: nameOf(o.u) })),
     notes: { ...res.notes, no_report: pred.idle?.no_report === true },
     gaps: runGaps(pred, res.notes, on, five, nameOf),
-    close: close ? { read: close, input: pred.close, idOf } : null,
     empty: !(profile.games > 0), // no box-score game of this team's yet
   };
 }
 
 /** What the predictor's run itself ran short of, added to its input's gaps for the team's notes and the foot (G62). Pure. */
 function runGaps(pred, notes, on, five, nameOf) {
-  const conf = pred.confirmed_five ?? null,
-    moved = notes.roleMoved.filter((k) => on.has(k)).map(nameOf);
+  const conf = pred.confirmed_five ?? null;
   return {
     ...(pred.gaps ?? {}),
     pos_missing: notes.posMissing,
     cap_raised: notes.capUsed,
     five: !conf ? "guess" : conf.length === five.size && conf.every((id) => five.has(id)) ? "confirmed" : "not the confirmed five",
-    ...(moved.length ? { role_moved: moved } : {}),
   };
 }
 
@@ -266,11 +260,9 @@ export function minutesPlan({ men, rowsOf, five, pred, marks = {}, nameOf: nameO
     short = C ? C.F.short : P.notes.short;
   const byId = new Map(men.map((m) => [m.id, entryOf(m, tiers.get(m.id), sets.get(m.id), byRow.get(m.id), P, raised)])),
     figs = [...byId.values()].map((e) => e.auto);
-  // each starter's ceiling by game closeness, for the note that says where it came from
-  const personal = (id) => (tiers.get(id) === "starter" && P.close ? personalCap(P.close.read.get(P.close.idOf.get(id))) : null);
   return {
     byId,
-    notes: [...planNotes({ P, men, byId, raised, short, personal, nameOf }), ...(P.missing ? [] : gapNotes(P.gaps))],
+    notes: [...planNotes({ P, men, byId, raised, short, nameOf }), ...(P.missing ? [] : gapNotes(P.gaps))],
     total: figs.every(isNum) ? figs.reduce((a, b) => a + b, 0) : null,
     pot: { gap: 0, given: 0 }, // no Out man's minutes are handed to anyone by name: the fit to 240 settles them
     blend: {

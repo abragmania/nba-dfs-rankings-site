@@ -11,19 +11,17 @@ const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 /**
  * His cap. The inputs, each null when it says nothing of him:
  *  starterMean: in the five, his own mean as a starter, counted by how many starts it rests on (starter-minutes.js starterMinutes); above 36 it is his cap.
- *  personal: in the five, his own minutes by game closeness in place of the 36 (close-minutes.js personalCap, never under 36: Adam 2:11-2:30 PM and 5:35 PM 12-10).
  *  restriction, limit: a news restriction and Adam's cap override. Nothing passes them, the raised caps included.
  *  raised: 240 could not be reached under the caps, so they rise to 48.
  * A bench man goes past his usual when teammates are out, by about half of what the split hands him and to about 30 (minutes-limits.js, Adam 9:14 AM 12-17); that is not a cap kept here.
  */
 export function capOf({
   starterMean = null,
-  personal = null,
   restriction = null,
   limit = null,
   raised = false,
 } = {}) {
-  const role = Math.max(isNum(personal) ? personal : MINUTES_CAP, isNum(starterMean) ? starterMean : 0);
+  const role = Math.max(MINUTES_CAP, isNum(starterMean) ? starterMean : 0);
   return Math.min(
     raised ? Math.max(role, GAME_MAX) : role,
     isNum(restriction) ? restriction : Infinity,

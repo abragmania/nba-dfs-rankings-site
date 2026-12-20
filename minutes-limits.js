@@ -18,14 +18,14 @@ export const ceilingOf = (bench) => Math.min(BENCH_TOP, Math.max(BENCH_MOST, ben
 export const benchTop = ({ usual, most }, v) => Math.min(most, !isNum(usual) ? v : v > usual ? usual + LIFT * (v - usual) : usual);
 
 /**
- * One man's limits. own: his figure; starter: he is in the five; mean: his own figure as a starter, his cap where it is above 36; personal: his close-game ceiling (close-minutes.js personalCap); restriction, limit: a
+ * One man's limits. own: his figure; starter: he is in the five; mean: his own figure as a starter, his cap where it is above 36; restriction, limit: a
  * news restriction and Adam's cap override; ramp: where the return ramp holds him (return-ramp.js holdOf), or null; bench: his bench games (benchGames') with base, his
- * bench figure by his games alone (bench-minutes.js benchBase): the higher of the two is his bench usual, so what the learner, an absence or his role adds is a lift like any other; fixed: his figure is Adam's own usual override, which only a
+ * bench figure by his games alone (bench-minutes.js benchBase): the higher of the two is his bench usual, so what the learner or an absence adds is a lift like any other; fixed: his figure is Adam's own usual override, which only a
  * restriction or his cap override goes below; no bench given: no bench limit. Returns { cap (as the board shows it), most he is held to in the fit as `hold`, raised (the same once 240 is out of reach: never past a restriction, his cap override or the ramp), usual and most (a bench
  * man's level; null for the five and a fixed man, usual also for one with no bench game), held (his figure within all of it), by ("ramp" | "restriction" | "limit" | "bench" | "cap" | null: what took something off it) }. Pure.
  */
-export function limitsOf({ own, starter, mean = null, personal = null, restriction = null, limit = null, ramp = null, bench = null, fixed = false }) {
-  const capIn = { starterMean: fixed ? own : starter ? mean : null, personal: starter ? personal : null, restriction, limit },
+export function limitsOf({ own, starter, mean = null, restriction = null, limit = null, ramp = null, bench = null, fixed = false }) {
+  const capIn = { starterMean: fixed ? own : starter ? mean : null, restriction, limit },
     cap = capOf(capIn),
     to = ramp?.to ?? Infinity,
     level = starter || fixed || !bench ? null : { usual: isNum(bench?.avg) ? Math.max(bench.avg, bench.base ?? 0) : null, most: ceilingOf(bench) },

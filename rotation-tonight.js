@@ -5,7 +5,16 @@
 // Pure, no file or environment reads (the page loads this file); tests/minutes_rotation.test.mjs.
 import { gateWords } from "./rotation-gate.js";
 import { IDLE_MOST, IDLE_OUTS, backIn, idleWords } from "./idle-bench.js";
-import { regularsOut } from "./close-minutes.js";
+
+/** A regular: a usual starter, or this many minutes a game here. */
+export const REGULAR_MIN = 20;
+
+/** How many of a team's Out men (outIds, with games here, not carried from another team) are regulars. profile: the predictor's. Pure. */
+export const regularsOut = (profile, outIds) =>
+  (outIds ?? []).filter((id) => {
+    const m = profile?.byId?.get(id);
+    return Boolean(m) && !m.carried && (Boolean(profile.usual?.has(id)) || (m.pref ?? 0) >= REGULAR_MIN);
+  }).length;
 
 /** The men this coach plays tonight: his usual count of men with 10 or more minutes, and one more. */
 export const ROTATION_EXTRA = 1;
@@ -66,8 +75,8 @@ function judged(profile, n) {
     sitsNothing = sitsSayNothing(profile, n),
     satLast = new Set((profile.last?.sat ?? []).filter((id) => !n.five.has(id) && !sitsNothing(id)));
   return {
-    // a man in the five, one with few games to read, one carried from another team and one with too few games to judge all pass
-    passes: (id) => n.five.has(id) || n.few(id) || !m(id) || Boolean(m(id).carried) || m(id).gate?.rotation !== false,
+    // a man in the five, one carried from another team and one with too few games to judge all pass
+    passes: (id) => n.five.has(id) || !m(id) || Boolean(m(id).carried) || m(id).gate?.rotation !== false,
     sat: (id) => satLast.has(id),
     kept: (id) => Boolean(n.his?.has(id)) && !n.five.has(id),
     rank: (id) => n.usual(id) * playedShare(profile, id),
@@ -78,12 +87,12 @@ function judged(profile, n) {
 
 /**
  * R46: { held: Set of the men who do not really get in, while the rotation is full without them and at most IDLE_OUTS regulars are Out, words: Map id -> why, for them and for a man his last two games bring
- * back }; both empty when nobody is held at no minutes. A regular (close-minutes.js regularsOut's) who missed both of those games and plays tonight keeps him held.
+ * back }; both empty when nobody is held at no minutes. A regular (regularsOut's) who missed both of those games and plays tonight keeps him held.
  */
 function idleNow(profile, n, j) {
   const none = { held: new Set(), words: new Map() };
   if (!n.idle?.size || regularsOut(profile, n.outs) > IDLE_OUTS) return none;
-  const leave = (id) => n.five.has(id) || n.few(id) || Boolean(n.ramp?.has(id)) || j.sitsNothing(id) || j.kept(id),
+  const leave = (id) => n.five.has(id) || Boolean(n.ramp?.has(id)) || j.sitsNothing(id) || j.kept(id),
     returned = (id) => n.healthy.includes(id) && regularsOut(profile, [id]) > 0,
     idle = n.healthy.filter((id) => n.idle.get(id)?.idle >= IDLE_MOST && !leave(id)),
     back = new Map(idle.map((id) => [id, backIn(n.idle.get(id), returned)])),
@@ -140,7 +149,7 @@ function orderTonight(profile, seat, n, j) {
 }
 
 /**
- * Tonight's seats. n: { five (Set), healthy, outs (ids), usual(id): what he plays in the role he usually has, overlap(a, b): how far two men's positions meet (0 to 1), few(id): R25's men, ramp (Map of the
+ * Tonight's seats. n: { five (Set), healthy, outs (ids), usual(id): what he plays in the role he usually has, overlap(a, b): how far two men's positions meet (0 to 1), ramp (Map of the
  * men on it, or null), listed (Set: on tonight's injury report), marked (Map of his Bench and Bench+ marks), order (the chart's order with his drags), his (Set: out of the rotation on Adam's own word), idle
  * (idle-bench.js idleOf's) }. Returns { seat: Map id -> "five" | "rotation" | "deep" | "none", order: the healthy ids by importance, plus: orderTonight's, size, freed: [the Out men whose place is open], unmoved: [the other Out men], filled: Set of the men brought in only to fill a short rotation, words: Map id -> why }. Pure.
  */

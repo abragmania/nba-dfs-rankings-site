@@ -1,12 +1,8 @@
-// Step 2 of the projected minutes: what a man of tonight's five plays (RULES R25, R45). One weighted mean for every starter: his own starts against a prior when he has few of them, (n x own + w x prior) / (n + w).
-//  Came off the bench earlier but started most of his last 5 games: a regular starter, his own starts (R25's few-games hold aside).
-//  Under 15 starts and he has come off the bench: the prior is what men with his bench minutes play when they start; with no game at all this season, his team's normal starter less 3.
-//  Under 3 games here, or back from 10 or more missed: his starts before the absence, else last season's.
-//  Under 15 starts and he has only ever started: his team's normal starter less 3, at one start's weight.
-//  Everyone else: his own starts, whole.
+// Step 2 of the projected minutes: what a man of tonight's five plays (RULE R45): the mean of his own starts, with two exceptions.
+//  A new starter (under 15 starts, games off the bench, not one who started most of his last 5): his starts count against what men with his bench minutes play when they start, (n x own + w x line) / (n + w).
+//  No game at all this season: his team's normal starter less 3.
 // Pure, no file or environment reads (the page loads this file); tests/minutes_starters.test.mjs.
 import { roleMean, starterUsual } from "./role-mean.js";
-import { FEW_K, FEW_MAX, PAST_MIN_GAMES } from "./bench-minutes.js";
 
 /** From this many starts this season on he is a usual starter and his own starts stand whole. */
 export const USUAL_STARTS = 15;
@@ -18,8 +14,6 @@ export const OWN_STARTS = 4;
 export const LINE_GAMES = 5;
 // Men whose first game of the season was a start played 3.3 under their team's starters (2025-26), all fill-ins 1.7 under.
 export const FILL_IN_UNDER = 3;
-/** One start is a direct look at tonight's role, so it counts as much as his team's normal starter for a man who has only ever started. */
-export const START_K = 1;
 /** His own high level off the bench is his third-highest game there, so one or two odd nights never set it. */
 export const HIGH_GAMES = 3;
 
@@ -54,34 +48,15 @@ export function fillInLevel(profile) {
   return curve.length ? curve.reduce((s, v) => s + v, 0) / curve.length - FILL_IN_UNDER : null;
 }
 
-/** R25 in the five: { n (his games that count, every team's), v, from } for a man with few games here and starts to hold him to, else null. Back tonight from a long absence, the starts before it are his figure. */
-function fewStarts(profile, id) {
-  const m = profile.byId.get(id),
-    here = m.carried ? 0 : (m.since ?? m.games),
-    n = here + (m.elsewhere ?? 0);
-  if ((!m.carried && here === 0) || n >= FEW_MAX) return null;
-  const past = profile.past?.get(id) ?? null;
-  if (!m.carried && m.pre?.sn >= PAST_MIN_GAMES)
-    return { n, v: m.pre.smean, from: `his own starts here before his absence${m.pre.scut ? ` (${m.pre.scut})` : ""}` };
-  return past?.sn >= PAST_MIN_GAMES ? { n, v: past.s, from: "his starts last season" } : null;
-}
-
-/** What his own starts are held toward: { kind ("bench" | "team" | "few" | "first"), n, v, w, from }, or null when they stand whole. */
+/** What stands against or in place of his own starts: { kind ("bench" | "team"), n, v, w, bench }, or null when they stand whole. */
 function priorOf(profile, id) {
   const m = profile.byId.get(id) ?? null,
     starts = m?.startN ?? 0,
     bench = m?.benchGames ?? { n: 0, avg: null },
     level = fillInLevel(profile);
   // a man off the bench earlier who started most of his recent games is a starter on his own starts: the new-starter line is for a man who has not been starting
-  if (m?.startsNow && starts > 0 && bench.n > 0) {
-    const few = fewStarts(profile, id);
-    return few ? { kind: "few", w: FEW_K, ...few } : null;
-  }
-  if (starts < USUAL_STARTS && bench.n > 0) return { kind: "bench", n: starts, v: lineAt(bench.avg), w: lineWeight(bench.n), bench };
-  if (starts === 0) return level === null ? null : { kind: "team", n: 0, v: level, w: 1 };
-  const few = fewStarts(profile, id);
-  if (few) return { kind: "few", w: FEW_K, ...few };
-  return starts >= USUAL_STARTS || level === null ? null : { kind: "first", n: starts, v: level, w: START_K };
+  if (bench.n > 0 && starts < USUAL_STARTS && !(m.startsNow && starts > 0)) return { kind: "bench", n: starts, v: lineAt(bench.avg), w: lineWeight(bench.n), bench };
+  return starts > 0 || level === null ? null : { kind: "team", n: 0, v: level, w: 1 };
 }
 
 /**
@@ -92,22 +67,19 @@ export function starterMinutes(profile, id) {
   const own = starterUsual(profile, id),
     prior = priorOf(profile, id),
     v = own === null ? (prior?.v ?? null) : prior ? (prior.n * own + prior.w * prior.v) / (prior.n + prior.w) : own;
-  return { v, kind: prior?.kind ?? null, words: wordsOf(profile, id, { own, prior, v }) };
+  return { v, kind: prior?.kind ?? null, words: wordsOf(profile, id, { own, prior }) };
 }
 
-function wordsOf(profile, id, { own, prior, v }) {
+function wordsOf(profile, id, { own, prior }) {
   const m = profile.byId.get(id),
     team = m?.elsewhere > 0 ? " this season, every team's" : "",
     mine = own === null ? "" : `usual as a starter: ${own.toFixed(1)} min over ${plural(m.startN, "start")}${team}${m.startN > 1 ? ", the recent ones weighing most" : ""}`,
     cut = m?.startCut ?? "";
   if (!prior) return [mine, cut].filter(Boolean).join(", ");
-  const at = prior.v.toFixed(1),
-    half = `half weight at ${Number(prior.w.toFixed(1))} ${prior.kind === "few" ? "games" : prior.w === 1 ? "start" : "starts"}`;
+  const at = prior.v.toFixed(1);
   if (prior.kind === "team") return `new starter with no games this season: his team's normal starter less ${FILL_IN_UNDER} (${at})`;
-  if (prior.kind === "bench") {
-    const norm = `new starter: a man with his ${prior.bench.avg.toFixed(1)} over ${plural(prior.bench.n, "bench game")} plays ${at} when he starts`;
-    return own === null ? norm : [`${norm}, his own ${plural(prior.n, "start")} (${own.toFixed(1)}) counted against it, ${half}`, cut].filter(Boolean).join(", ");
-  }
-  const from = prior.kind === "few" ? prior.from : `his team's normal starter less ${FILL_IN_UNDER}`;
-  return [mine, cut, `held to ${v.toFixed(1)}: ${plural(prior.n, prior.kind === "few" ? "game" : "start")} counted against ${from} (${at}), ${half}`].filter(Boolean).join(", ");
+  const norm = `new starter: a man with his ${prior.bench.avg.toFixed(1)} over ${plural(prior.bench.n, "bench game")} plays ${at} when he starts`;
+  if (own === null) return norm;
+  const half = `half weight at ${Number(prior.w.toFixed(1))} ${prior.w === 1 ? "start" : "starts"}`;
+  return [`${norm}, his own ${plural(prior.n, "start")} (${own.toFixed(1)}) counted against it, ${half}`, cut].filter(Boolean).join(", ");
 }

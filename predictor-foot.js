@@ -40,7 +40,6 @@ export function gapNotes(gaps) {
     out.push(
       `the men off TwoGun's board could not be read (${g.off_list_problem}), so the predictor counts none of them`,
     );
-  if (g.past_problem) out.push(g.past_problem); // R25's last season (predictor-inputs.js pastSeason)
   if (g.starter_levels_problem) out.push(g.starter_levels_problem); // the starter floor's table (predictor-inputs.js starterLevels)
   // what the predictor reads of the slate's depth file (Adam 10:06 AM 11-25): the men Adam himself put out of the rotation, and each starter's backup
   if (g.chart_problem)
@@ -48,24 +47,6 @@ export function gapNotes(gaps) {
   if (g.chart_no_id?.length)
     out.push(
       `${menWord(g.chart_no_id.length)} you put out of the rotation ${has(g.chart_no_id.length)} no box-score id, so the predictor cannot keep ${g.chart_no_id.length === 1 ? "him" : "them"} out: ${g.chart_no_id.join(", ")}`,
-    );
-  // the role input (server/board/predictor-role.js; Adam's yes to Q20, 11:54 AM 12-02; code review of 12-02, items 1 and 5): off for a learning that stopped, a table with nothing
-  // learned yet, teams whose games it could not read, and the men it moved (G62); a table learned whole is said once, in the foot
-  if (g.roles_problem)
-    out.push(
-      `the predictor's role input is off (${g.roles_problem}), so its figures do not learn from tonight's roles`,
-    );
-  if (g.role_table && !g.role_table.groups)
-    out.push(
-      "the predictor's role input has learned nothing yet (no role group in the season's games before tonight), so it moves nobody",
-    );
-  if (g.role_table?.failed?.length)
-    out.push(
-      `the predictor's role input could not learn from ${g.role_table.failed.length} team${g.role_table.failed.length === 1 ? "'s" : "s'"} games (${g.role_table.failed.join(", ")}), so its table comes from the other ${g.role_table.teams} team${g.role_table.teams === 1 ? "" : "s"}`,
-    );
-  if (g.role_moved?.length)
-    out.push(
-      `the predictor's role input moved ${listWords(g.role_moved)}: what men in ${g.role_moved.length === 1 ? "his" : "their"} role tonight played against the predictor here (each why line says his role and by how much)`,
     );
   if (g.five === "not the confirmed five")
     out.push(
@@ -103,12 +84,6 @@ export function blendSummary(teamBlends) {
       .filter(([, v]) => v)
       .map(([t]) => t),
     chart_no_id: g("chart_no_id").reduce((s, [, v]) => s + (v?.length ?? 0), 0), // code review 11-25, item 3
-    // the role input (code review of 12-02, item 1): its problem (one for the slate), its league table (one for the slate), the men it moved, each only when any
-    ...(g("roles_problem").some(([, v]) => v) ? { roles_problem: g("roles_problem").find(([, v]) => v)[1] } : {}),
-    ...(g("role_table").some(([, v]) => v) ? { role_table: g("role_table").find(([, v]) => v)[1] } : {}),
-    ...(g("role_moved").some(([, v]) => v?.length)
-      ? { role_moved: g("role_moved").reduce((s, [, v]) => s + (v?.length ?? 0), 0) }
-      : {}),
   };
   return {
     members: on[0][1].members,
@@ -119,15 +94,6 @@ export function blendSummary(teamBlends) {
     lacking,
     predictor_gaps,
   };
-}
-
-/** The role input's league table in the foot's words (code review of 12-02, item 1): what it learned from, or that it has learned nothing yet, and the teams it could not read. Pure. */
-function roleTableWords(t) {
-  const failed = t.failed?.length
-    ? `; it could not learn from ${t.failed.length} team${t.failed.length === 1 ? "'s" : "s'"} games (${t.failed.join(", ")})`
-    : "";
-  if (!t.groups) return `the predictor's role input has learned nothing yet, so it moves nobody${failed}`;
-  return `the predictor's role input learned from ${t.men.toLocaleString("en-US")} man-games of ${t.teams} team${t.teams === 1 ? "" : "s"} in ${t.groups} role group${t.groups === 1 ? "" : "s"}${failed}`;
 }
 
 /** The foot's words for the summary: what the minutes are, then who lacks a model, what the predictor ran short of and how many men a rule moved (the teams' notes name the men); "" with none. Pure. */
@@ -168,11 +134,6 @@ export function blendFootText(s) {
         ]
       : []),
     ...(pg.chart_missing?.length ? [`the predictor has no depth chart for ${pg.chart_missing.join(", ")}`] : []),
-    ...(pg.roles_problem ? [`the predictor's role input is off (${pg.roles_problem})`] : []),
-    ...(pg.role_table ? [roleTableWords(pg.role_table)] : []),
-    ...(pg.role_moved > 0
-      ? [`the predictor's role input moved ${menWord(pg.role_moved)} (each team's notes name them)`]
-      : []),
     ...(pg.chart_no_id > 0
       ? [
           `${menWord(pg.chart_no_id)} you put out of the rotation ${has(pg.chart_no_id)} no box-score id, so the predictor cannot keep ${pg.chart_no_id === 1 ? "him" : "them"} out`,

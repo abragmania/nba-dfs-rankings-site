@@ -1,6 +1,7 @@
 // A man's mean in one role, the one copy (RULES R40): over games he played, the recent ones weighing most, his nights cut short out. The predictor, the plan, the Console's role flips and the usual five all read it.
 // Pure, no file or environment reads (the page loads this file).
-import { BLOWOUT_MIN } from "./close-minutes.js";
+/** A blowout: decided by this many points or more (Adam 2:11 PM 12-10). */
+export const BLOWOUT_MIN = 20;
 
 /** A role mean's recency (Adam 7:03 PM 12-14, Coby White's ramp: 25.1 over 16 starts, his last six 30 to 33): each game one further back weighs this much of the one after it, as the rotation
  *  gate weighs its games (rotation-gate.js GATE.decay); over games he played only (R40). */

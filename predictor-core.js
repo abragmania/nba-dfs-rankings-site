@@ -6,16 +6,13 @@
 // the box reads are in server/minutes/minutes-predictor.js.
 import { rotationTonight } from "./rotation-tonight.js";
 import { starterMinutes } from "./starter-minutes.js";
-import { benchBase, benchMinutes, benchOwn, fewBench } from "./bench-minutes.js";
+import { benchBase, benchMinutes, benchOwn } from "./bench-minutes.js";
 import { limitsOf, limitWords } from "./minutes-limits.js";
 import { fitTeam, fitWords } from "./team-fit.js";
-import { ROLE_LEARN, roleGroups, roleWords } from "./predictor-role.js";
-import { personalCap } from "./close-minutes.js";
 import { holdOf, rampWords } from "./return-ramp.js";
 import { starterUsual } from "./role-mean.js";
 import { GAME_MAX } from "./minutes-cap.js";
 export { starterUsual } from "./role-mean.js";
-export { FEW_K, FEW_MAX, PAST_MIN_GAMES } from "./bench-minutes.js";
 export { profileToJson, profileFromJson, chartToJson, chartFromJson } from "./predictor-json.js";
 
 export const TEAM_MIN = 240;
@@ -38,12 +35,12 @@ const usualMinutes = (profile, id, adjust) =>
 /**
  * The team's projected rows: [{ bbr_id, min, slot ("starter" | "bench" | "out"), seat, own (his figure by his own games and role), plain (the same without his usual override), part (0: no man is handed an Out
  * man's minutes by name, the fit settles them), computed (his figure within his limits, before the fit), cap, raised, number (his minutes, or his own number when the fit cut him: what the learner holds his real minutes against), why }] with `notes`. opts: starters (the five), out (Set), roster, pos (Map id -> position), adjust (Map id -> minutes
- * the learner adds; the profile's own when not given), chart ({ his, backup }), forceRole (Map id -> "bp" | "b", his Bench+ or Bench mark), close (close-minutes.js closeOf), ramp
+ * the learner adds; the profile's own when not given), chart ({ his, backup }), forceRole (Map id -> "bp" | "b", his Bench+ or Bench mark), ramp
  * (return-ramp.js rampOf), order (predictor-chart.js chartOrder), listed (Set: on tonight's injury report), idle (idle-bench.js idleOf), set (Map id -> { usual, cap, restriction }: Adam's overrides in force and a
  * news restriction), board (Set of the ids the 240 is shown over; none: everyone playing), floors (Map position -> a normal starter's minutes at it tonight: with a regular Out, each healthy starter who has been starting, with no
  * override, restriction, cap or ramp below his usual, is raised to that, but never past the mean of his own last 5 starts; none: no floor). Each null where the caller has none: the learner, whose past games carry no such input. Pure.
  */
-export function projectTeam(profile, { starters = [], out = new Set(), roster = [], pos = new Map(), adjust = profile.adjust ?? null, chart = null, forceRole = null, order = null, listed = null, idle = null, ramp = null, close = null, set = new Map(), board = null, floors = null } = {}) {
+export function projectTeam(profile, { starters = [], out = new Set(), roster = [], pos = new Map(), adjust = profile.adjust ?? null, chart = null, forceRole = null, order = null, listed = null, idle = null, ramp = null, set = new Map(), board = null, floors = null } = {}) {
   const five = new Set(starters.filter((id) => !out.has(id))),
     healthy = roster.filter((id) => !out.has(id)),
     overlap = (a, b) => posOverlap(pos.get(a), pos.get(b)),
@@ -51,20 +48,18 @@ export function projectTeam(profile, { starters = [], out = new Set(), roster = 
   const seats = rotationTonight(profile, {
     ...{ five, healthy, usual, overlap, ramp, listed, order, idle, marked: forceRole, his: chart?.his ?? null },
     outs: roster.filter((id) => out.has(id)),
-    few: (id) => fewBench(profile, id) !== null,
   });
   const outs = seats.freed, // the Out men whose place opens tonight; the other Out men open none
-    roles = roleGroups(profile, { five, healthy, team: [...healthy, ...outs], force: forceRole });
-  const starts = new Map([...five].map((id) => [id, starterMinutes(profile, id)])),
-    bench = benchMinutes(profile, { seats, adjust, roles, usual });
+    starts = new Map([...five].map((id) => [id, starterMinutes(profile, id)])),
+    bench = benchMinutes(profile, { seats, adjust, usual });
   // a regular Out tonight: one whose place opens (rotation-tonight.js freed); a man long gone who would not be in the rotation if in changes nobody's role tonight
   const regularOut = outs.some((id) => profile.byId.has(id) && usualMinutes(profile, id, adjust) >= REGULAR_MIN),
     floorOf = (id) => (regularOut && floors ? (floors.get(pos.get(id)) ?? null) : null);
-  const men = new Map(healthy.map((id) => [id, manOf(profile, id, { starts, bench, seats, set, ramp, close, floor: floorOf(id), pos: pos.get(id) })]));
+  const men = new Map(healthy.map((id) => [id, manOf(profile, id, { starts, bench, seats, set, ramp, floor: floorOf(id), pos: pos.get(id) })]));
   const items = seats.order.filter((id) => !board || board.has(id)).map((id) => ({ ...itemOf(id, men.get(id), seats.plus.has(id)), filled: seats.filled?.has(id) === true, pos: pos.get(id) ?? null })),
     F = fitTeam(items, TEAM_MIN, { regularOut }),
     itemBy = new Map(items.map((x) => [x.id, x]));
-  const line = { profile, starts, bench, seats, roles, F };
+  const line = { profile, starts, bench, seats, F };
   const rows = roster.map((id) => rowOf(id, men.get(id), itemBy.get(id), line));
   rows.notes = notesOf({ ...line, rows, men, pos, healthy, outs, usual });
   return rows;
@@ -85,7 +80,7 @@ function floorLift({ plain, level, last, at }) {
  * One healthy man before the fit: { seat, plain (his figure by his own games and role), own (the same, or Adam's usual override, or the starter floor), fixed, ramp (holdOf's, or null), floor (floorLift's when
  * the starter floor raised him, else null), limits }. floor: a normal starter's minutes at his position tonight, or null.
  */
-function manOf(profile, id, { starts, bench, seats, set, ramp, close, floor = null, pos = null }) {
+function manOf(profile, id, { starts, bench, seats, set, ramp, floor = null, pos = null }) {
   const seat = seats.seat.get(id),
     starter = seat === "five",
     plain = (starter ? starts.get(id).v : bench.get(id).v) ?? 0,
@@ -101,7 +96,6 @@ function manOf(profile, id, { starts, bench, seats, set, ramp, close, floor = nu
     own = fixed ? his.usual : lift ? lift.to : plain;
   const limits = limitsOf({
     ...{ own, starter, mean: plain, ramp: hold, fixed },
-    personal: close ? personalCap(close.get(id)) : null,
     restriction: his.restriction ?? null,
     limit: his.cap ?? null,
     bench: { ...profile.byId.get(id)?.benchGames, base: benchBase(profile, id) },
@@ -138,10 +132,8 @@ function whyOf(id, m, x, min, line) {
     move(up, floorWords(m.floor, up));
   }
   if (b && !m.fixed) {
-    if (m.seat === "deep") move(b.share - b.own, `${(b.share - b.own).toFixed(1)} to his share of the ${line.bench.pot.toFixed(1)} minutes this team's deep bench plays`);
+    if (m.seat === "deep") move(b.v - b.own, `${(b.v - b.own).toFixed(1)} to his share of the ${line.bench.pot.toFixed(1)} minutes this team's deep bench plays`);
     if (m.seat === "none") move(-b.own, `${(-b.own).toFixed(1)}: ${line.seats.words.get(id)}`);
-    if (b.role) move(b.role, roleWords(line.roles.get(id), b.role));
-    move(b.back, `+${b.back.toFixed(1)} of what the corrections took from the bench`);
   }
   const under = (line.F.over || line.F.lifted.has(id)) && min < m.limits.held - 0.05; // the fit leaves him under his limit, which then took nothing off him and is not named
   if (m.limits.by === "ramp" || (under && m.ramp)) move(Number(m.ramp.to.toFixed(1)) - Number(m.ramp.from.toFixed(1)), rampWords(m.ramp));
@@ -167,12 +159,12 @@ function baseWords(id, m, base, { profile, starts, bench, seats }) {
     learned = b && Math.abs(b.learned) >= 0.05 ? `${b.learned > 0 ? "+" : ""}${b.learned.toFixed(1)} learned from misses` : "",
     games = !man ? "no games for this team" : man.carried ? `${man.games} games for ${man.carried}, none here yet` : `${man.games} games here`,
     deep = m.seat === "deep" ? `deep bench, outside tonight's ${seats.size}-man rotation` : "";
-  const parts = b ? [man?.leftOut, b.few, m.seat === "none" ? "" : seats.words.get(id), deep, learned] : [starts.get(id).words];
+  const parts = b ? [man?.leftOut, m.seat === "none" ? "" : seats.words.get(id), deep, learned] : [starts.get(id).words];
   return `base ${base.toFixed(1)} min (${[games, ...parts].filter(Boolean).join(", ")})`;
 }
 
-/** What the run says of the team, by box-score id, for the plan's notes and the learner (roles). */
-function notesOf({ profile, starts, bench, seats, roles, F, rows, men, pos, healthy, outs, usual }) {
+/** What the run says of the team, by box-score id, for the plan's notes. */
+function notesOf({ profile, starts, bench, seats, F, rows, men, pos, healthy, outs, usual }) {
   const placed = [...healthy, ...outs].filter((id) => profile.byId.has(id) || healthy.includes(id)),
     fresh = [...starts].filter(([, s]) => s.kind === "bench" || s.kind === "team"),
     to = new Map(rows.map((r) => [r.bbr_id, r.min]));
@@ -180,8 +172,6 @@ function notesOf({ profile, starts, bench, seats, roles, F, rows, men, pos, heal
     posMissing: pos.size ? placed.filter((id) => !pos.has(id)) : [],
     capUsed: F.raised ? GAME_MAX : null,
     short: F.short,
-    roles,
-    roleMovedIds: [...bench].filter(([, b]) => Math.abs(b.role) >= ROLE_LEARN.say).map(([id]) => id),
     fresh: fresh.map(([id, s]) => [id, s.v]),
     lifted: [...F.lifted].map(([id, l]) => [id, { from: l.from, to: to.get(id) }]),
     ramp: [...men].filter(([, m]) => m.ramp).map(([id, m]) => [id, m.ramp]),
@@ -223,7 +213,6 @@ export function predictTeamMinutes(profile, { men, five, out, forceRole = null, 
       capUsed: n.capUsed,
       short: n.short,
       outs: n.outs.map((o) => ({ ...o, u: keyOf.get(o.u) })),
-      roleMoved: keys(n.roleMovedIds),
       ramp: byKeyOf(n.ramp),
       fresh: byKeyOf(n.fresh),
       lifted: byKeyOf(n.lifted),

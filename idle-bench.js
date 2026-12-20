@@ -8,7 +8,7 @@ export const IDLE_MOST = 3;
 /** Under this many minutes is a token night, the end of a decided game: Denver's Diallo, Nnaji and Tyus Jones had 3 and 4 in the two games before 12-15 and then did not play. */
 export const TOKEN_MIN = 5;
 /**
- * The most regulars Out (close-minutes.js regularsOut) for anyone to be held out. With more a coach reaches down his bench: such men, the rotation full by count, played 2.3 and 2.8 a game with none and one out
+ * The most regulars Out (rotation-tonight.js regularsOut) for anyone to be held out. With more a coach reaches down his bench: such men, the rotation full by count, played 2.3 and 2.8 a game with none and one out
  * in 2025-26, its sits counted without a report (817 and 1,047 men, 2.2 projected for both), 4.1 with two (496, 2.8) and 6.0 with three or more (295, 4.1).
  */
 export const IDLE_OUTS = 1;

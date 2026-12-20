@@ -16,8 +16,6 @@ export function profileToJson(p) {
     usual: [...p.usual],
     adjust: p.adjust ? [...p.adjust] : null,
     ...(p.curve ? { curve: p.curve } : {}), // every man's minutes slot by slot, for the deep bench
-    ...(p.roleBias ? { roleBias: p.roleBias } : {}), // the league's learned role table, only when learned (predictor-role.js)
-    ...(p.past?.size ? { past: [...p.past] } : {}), // last season's minutes for tonight's men (R25)
     ...(p.last ? { last: p.last } : {}), // the team's last game: who played and whom the coach sat healthy (R42)
   };
 }
@@ -34,8 +32,6 @@ export function profileFromJson(j) {
     usual: new Set(j.usual),
     adjust: j.adjust ? new Map(j.adjust) : null,
     ...(j.curve ? { curve: j.curve } : {}),
-    ...(j.roleBias ? { roleBias: j.roleBias } : {}),
-    ...(Array.isArray(j.past) ? { past: new Map(j.past) } : {}),
     ...(j.last ? { last: j.last } : {}),
   };
 }

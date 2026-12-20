@@ -35,8 +35,8 @@ function runNotes(n, nameOf) {
   return notes;
 }
 
-/** The team's notes on the rules (G62). P: minutes-plan.js runPredictor's; byId: the entries; raised, short: the fit's; personal(id): a starter's close-game ceiling, or null. */
-export function planNotes({ P, men, byId, raised, short, personal, nameOf }) {
+/** The team's notes on the rules (G62). P: minutes-plan.js runPredictor's; byId: the entries; raised, short: the fit's. */
+export function planNotes({ P, men, byId, raised, short, nameOf }) {
   const notes = [];
   if (P.missing) notes.push(`The minutes predictor could not run for this team (${P.missing}): each man takes his depth chart's usual where it has one, else his minutes are missing`);
   else if (P.empty) notes.push("The minutes predictor has no box-score game of this team's yet: each man takes his depth chart's usual where it has one");
@@ -48,18 +48,6 @@ export function planNotes({ P, men, byId, raised, short, personal, nameOf }) {
     notes.push(`The caps could not hold 240, so they rose to 48 for this team: ${over.map((x) => `${x.name} ${r1(x.e.auto)}`).join(", ")}`);
   }
   if (short >= 0.05) notes.push(`This team is short of 240 by ${r1(short)}: nobody can take more under the caps`);
-  if (ran && P.close) notes.push(closeNote(P.close.input, men, byId, personal));
   if (ran) notes.push(...runNotes(P.notes, nameOf));
   return notes;
-}
-
-/** The team's note on close-game minutes (close-minutes.js; G62): the odds and where they came from, each starter's ceiling by game closeness. i: closeInput's. */
-function closeNote(i, men, byId, personal) {
-  const pct = (v) => `${Math.round(v * 100)}%`,
-    odds = `close ${pct(i.odds.close)}, blowout ${pct(i.odds.blow)}`,
-    from = i.from === "line" ? `line ${i.line > 0 ? "+" : ""}${r1(i.line)}, spread ${r1(i.sd)}: ${odds}` : `no line for this game, so the season's share of games: ${odds}`,
-    five = men.filter((m) => byId.get(m.id).tier === "starter"),
-    caps = five.filter((m) => personal(m.id) !== null).map((m) => `${m.name} ${r1(byId.get(m.id).ceiling)}`),
-    kept = five.filter((m) => personal(m.id) === null).map((m) => m.name);
-  return `Close-game minutes (${from}): starters' ceilings ${caps.join(", ") || "none"}${kept.length ? `; too few close starts, so 36: ${kept.join(", ")}` : ""}${i.problem ? `; ${i.problem}` : ""}`;
 }

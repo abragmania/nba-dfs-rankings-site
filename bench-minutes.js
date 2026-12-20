@@ -1,47 +1,22 @@
-// Step 3 of the projected minutes: what a man off the five plays by his own games in his bench role (RULES R25, R40, R42).
-//  A rotation man: his mean off the bench, what the learner adds, his games before an absence or for another team when he has few here, and what men in his role tonight play against that figure.
+// Step 3 of the projected minutes: what a man off the five plays by his own games in his bench role (RULES R40, R42).
+//  A rotation man: his mean off the bench here, and what the learner adds.
 //  A deep man: his share of the minutes this team's deep bench gets, never more than his own figure. A man at no minutes: 0. Nothing here reads who was out in his past games (Adam 5:27 PM 12-17).
 // Pure, no file or environment reads (the page loads this file); tests/minutes_bench.test.mjs.
 
-/** k: the games that weigh as much as his all-games mean against his bench mean. pot: the deep bench's minutes as a multiple of what its places play here. Set on the first 24 nights. */
-export const BENCH = Object.freeze({ k: 4, pot: 2.5 });
+/** pot: the deep bench's minutes as a multiple of what its places play here. Set on the first 24 nights. */
+export const BENCH = Object.freeze({ pot: 2.5 });
 
-/** R25: a man with fewer games here than FEW_MAX (or since he missed ten or more) is held toward a prior that weighs as much as FEW_K games; a role mean stands as one over PAST_MIN_GAMES or more. */
-export const FEW_K = 6;
-export const FEW_MAX = 3;
-export const PAST_MIN_GAMES = 3;
-
-const isNum = (v) => typeof v === "number" && Number.isFinite(v);
-const plural = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
-
-/** His mean over the bench games he played, held toward his mean over all his games; 0 with no games here. Pure. */
+/** His mean over the bench games he played here; with none, his mean over all his games; 0 with no games here. Pure. */
 export function benchBase(profile, id) {
   const m = profile.byId.get(id);
   if (!m) return 0;
-  const n = m.roleN.b,
-    own = n > 0 ? m.roleMean.b : m.pref;
-  return (n * own + BENCH.k * m.pref) / (n + BENCH.k);
+  return m.roleN.b > 0 ? m.roleMean.b : m.pref;
 }
 
-/** R25 off the five: { n (his games that count), prior, from (words) } for a man with few games here and games before his absence or for another team to hold him to; null for the rest. Pure. */
-export function fewBench(profile, id) {
-  const m = profile.byId.get(id);
-  if (!m || m.carried) return null; // a carried man's figure is already his other team's games
-  const n = m.since ?? m.games;
-  if (n === 0 || n >= FEW_MAX) return null; // back tonight from a long absence: the games before it are his figure
-  if (m.pre) return { n, prior: m.pre.mean, from: "his own games here before his absence" };
-  if (!(m.elsewhere > 0) || !isNum(m.elsewhereMean)) return null;
-  return { n, prior: m.elsewhereMean, from: `his ${plural(m.elsewhere, "game")} this season for ${m.elsewhereFrom?.join(" and ") || "another team"}` };
-}
-
-const fewWords = (f) => `${plural(f.n, "game")} counted against ${f.from} (${f.prior.toFixed(1)}), half weight at ${FEW_K} games`;
-
-/** A man's own figure off the bench, before his role's correction: { v, few (fewBench's, or null), learned (what the learner added) }. adjust: Map id -> minutes the learner adds. Pure. */
+/** A man's own figure off the bench: { v, learned (what the learner added) }. adjust: Map id -> minutes the learner adds. Pure. */
 export function benchOwn(profile, id, { adjust = null } = {}) {
-  const learned = profile.byId.has(id) ? (adjust?.get(id) ?? 0) : 0,
-    own = Math.max(0, benchBase(profile, id) + learned),
-    few = fewBench(profile, id);
-  return { v: few ? (few.n * own + FEW_K * few.prior) / (few.n + FEW_K) : own, few, learned };
+  const learned = profile.byId.has(id) ? (adjust?.get(id) ?? 0) : 0;
+  return { v: Math.max(0, benchBase(profile, id) + learned), learned };
 }
 
 /**
@@ -59,32 +34,14 @@ function deepPot(profile, seats, figure) {
 }
 
 /**
- * Every man off the five: Map id -> { v (his minutes), own (his figure before his seat and his role), share (what his seat leaves of it), role (his role's correction), back (what the corrections took from the bench,
- * his part), learned, few (words) }, with `pot`. seats: rotation-tonight.js's; roles: predictor-role.js roleGroups'; usual(id): a man's figure in the role he usually has. Pure.
+ * Every man off the five: Map id -> { v (his minutes: what his seat leaves of his figure), own (his figure before his seat), learned }, with `pot`. seats: rotation-tonight.js's; usual(id): a man's figure in the
+ * role he usually has. Pure.
  */
-export function benchMinutes(profile, { seats, adjust, roles, usual }) {
+export function benchMinutes(profile, { seats, adjust, usual }) {
   const ids = [...seats.seat].filter(([, s]) => s !== "five").map(([id]) => id),
     own = new Map(ids.map((id) => [id, benchOwn(profile, id, { adjust })])),
-    { pot, scale } = deepPot(profile, seats, (id) => own.get(id)?.v ?? usual(id));
-  const out = new Map();
-  for (const [id, o] of own) {
-    const seat = seats.seat.get(id),
-      share = seat === "none" ? 0 : seat === "deep" ? o.v * scale : o.v,
-      bias = share > 0 ? (profile.roleBias?.[roles.get(id)?.key] ?? 0) : 0,
-      v = Math.max(0, share + bias);
-    out.set(id, { v, own: o.v, share, role: v - share, back: 0, learned: o.learned, few: o.few ? fewWords(o.few) : "" });
-  }
-  handBack([...out].filter(([id]) => seats.seat.get(id) === "rotation").map(([, b]) => b), [...out.values()].reduce((s, b) => s + b.role, 0));
+    { pot, scale } = deepPot(profile, seats, (id) => own.get(id)?.v ?? usual(id)),
+    part = { none: 0, deep: scale };
+  const out = new Map([...own].map(([id, o]) => [id, { v: o.v * (part[seats.seat.get(id)] ?? 1), own: o.v, learned: o.learned }]));
   return Object.assign(out, { pot });
-}
-
-/** What the role corrections took from the bench, all of them together, goes back to the bench rotation in proportion, so the five, who take no correction, are handed none of it (R23). men: the rotation's entries,
- *  changed in place; net: the corrections' sum (0 or more: nothing was taken). */
-function handBack(men, net) {
-  const all = men.reduce((s, b) => s + b.v, 0);
-  if (!(net < 0) || !(all > 0)) return;
-  for (const b of men) {
-    b.back = (-net * b.v) / all;
-    b.v += b.back;
-  }
 }
