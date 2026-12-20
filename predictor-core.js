@@ -56,7 +56,7 @@ export function projectTeam(profile, { starters = [], out = new Set(), roster = 
   const regularOut = outs.some((id) => profile.byId.has(id) && usualMinutes(profile, id, adjust) >= REGULAR_MIN),
     floorOf = (id) => (regularOut && floors ? (floors.get(pos.get(id)) ?? null) : null);
   const men = new Map(healthy.map((id) => [id, manOf(profile, id, { starts, bench, seats, set, ramp, floor: floorOf(id), pos: pos.get(id) })]));
-  const items = seats.order.filter((id) => !board || board.has(id)).map((id) => ({ ...itemOf(id, men.get(id), seats.plus.has(id)), filled: seats.filled?.has(id) === true, pos: pos.get(id) ?? null })),
+  const items = seats.order.filter((id) => !board || board.has(id)).map((id) => ({ ...itemOf(id, men.get(id), seats.plus.has(id)), filled: seats.filled?.has(id) === true, pos: pos.get(id) ?? null, up: five.has(id) && !men.get(id)?.fixed ? (profile.byId.get(id)?.startUp ?? 0) : 0 })),
     F = fitTeam(items, TEAM_MIN, { regularOut }),
     itemBy = new Map(items.map((x) => [x.id, x]));
   const line = { profile, starts, bench, seats, F };

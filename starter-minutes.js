@@ -73,7 +73,7 @@ export function starterMinutes(profile, id) {
 function wordsOf(profile, id, { own, prior }) {
   const m = profile.byId.get(id),
     team = m?.elsewhere > 0 ? " this season, every team's" : "",
-    mine = own === null ? "" : `usual as a starter: ${own.toFixed(1)} min over ${plural(m.startN, "start")}${team}${m.startN > 1 ? ", the recent ones weighing most" : ""}`,
+    mine = own === null ? "" : `usual as a starter: ${own.toFixed(1)} min over ${plural(m.startN, "start")}${team}${m.startN > 1 ? ", the recent ones weighing most" : ""}${m.startUp >= 0.05 ? `, ${m.startUp.toFixed(1)} of it toward what he plays in games that are no blowout` : ""}`,
     cut = m?.startCut ?? "";
   if (!prior) return [mine, cut].filter(Boolean).join(", ");
   const at = prior.v.toFixed(1);

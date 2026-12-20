@@ -44,6 +44,31 @@ export function withoutCutShort(games, before = null) {
 }
 /** A man's mean in one role, his games oldest first: the recent ones weigh most and a night cut short is out; null with none. Pure. */
 export const roleMean = (games, before = null) => decayMean(withoutCutShort(games, before).map((g) => g.min));
+/** The middle of games listed oldest first, the recent ones weighing most as in decayMean: one odd night does not move it. Pure. */
+function recentMiddle(games) {
+  const by = games.map((g, i) => [g.min, ROLE_DECAY ** (games.length - 1 - i)]).sort((a, b) => a[0] - b[0]),
+    all = by.reduce((s, [, w]) => s + w, 0);
+  let sum = 0,
+    prev = null;
+  for (const [v, w] of by) {
+    const at = (sum + w / 2) / all;
+    if (at >= 0.5) return prev ? prev.v + ((v - prev.v) * (0.5 - prev.at)) / (at - prev.at) : v;
+    prev = { v, at };
+    sum += w;
+  }
+  return prev.v;
+}
+// A starter's mean sits under what he plays in a normal game, since a foul-trouble or lopsided night pulls it down and nothing pulls it up. Half the gap, tested over 42 nights: the whole gap put stars too high.
+export const START_RAISE = 0.5;
+/** The games of weight his mean keeps in the middle he is raised toward, so a few starts do not decide it. */
+export const START_KEEP = 3;
+/** What a starter's mean is raised: START_RAISE of the way to the middle of his starts that were no blowout; 0 when that is not above it, or with no such start. games: his starts, oldest first. Pure. */
+export function startRaise(games, before = null) {
+  const own = roleMean(games, before),
+    normal = games.filter((g) => !(Math.abs(g.margin) >= BLOWOUT_MIN));
+  if (own === null || !normal.length) return 0;
+  return Math.max(0, START_RAISE * ((normal.length * recentMiddle(normal) + START_KEEP * own) / (normal.length + START_KEEP) - own));
+}
 /** The last games in a role whose plain mean stops the starter floor (predictor-core.js). */
 export const LAST_GAMES = 5;
 /** The plain mean of a man's last LAST_GAMES games in one role, oldest first, the same nights cut short out as in roleMean: { n (how many it is over), avg }, or null with none. Pure. */

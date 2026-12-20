@@ -21,7 +21,7 @@ import { checkHiddenByLowerSource } from "./board-check-sources.js";
 
 export { PROJ_TOL, MIN_TOL }; // one copy, in overrides.js (the board's own stale test uses them too)
 export const TEAM_MINUTES = 240; // regulation; overtime is never counted (the engine's box minutes are overtime-scaled to 240)
-export const TEAM_TOL = 5; // the engine lands within 0.02 of 240 unless nobody can take the pot; 5 minutes (about 2%) leaves room for a typed whole-minute number and still catches a missing starter (about 20)
+export const TEAM_TOL = 5.5; // a team may stay up to 5 over 240 by its starters' raises (team-fit.js OVER_MOST); this still catches a missing starter (about 20)
 export const CHECKS = ["projection_math", "minutes_ceiling", "stored_override", "hidden_by_lower_source", "team_240", "opponent_factors", "player_names"];
 
 const has = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
