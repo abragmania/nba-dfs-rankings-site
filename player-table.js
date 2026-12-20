@@ -272,13 +272,33 @@ export function checkGapOf(p) {
 /** The hover for the gap mark. */
 export const gapTitle = (g) =>
   `${g.word ?? "Ours"} ${wholeText(g.ours)} vs TwoGun ${wholeText(g.tg)}: a ${wholeText(g.gap)}-minute gap. Check his role before using him.`;
+/** Our DK per minute this share or more over TwoGun's flags a man at CHECK_VALUE or more (Adam 3:44 PM 12-20: TwoGun's leans hard on recent games, so a gap this wide means a cold spell or a new role). */
+export const RATE_GAP_SHARE = 0.2;
+/** Both sides' minutes must be at least this for their DK per minute to be compared: a few minutes make a per-minute figure noise. */
+const RATE_GAP_MIN_MINUTES = 12;
+/** Our DK per minute against TwoGun's: { ours, tg, share } when ours is RATE_GAP_SHARE or more over at a Value of CHECK_VALUE or more, under our engine; else null. Pure. */
+export function rateGapOf(p) {
+  if (p?.proj_source !== "ours" || outFor(p, { engine: true })) return null;
+  const ok = (proj, min) => isNum(proj) && isNum(min) && min >= RATE_GAP_MIN_MINUTES;
+  if (!ok(p.projection, p.minutes) || !ok(p.tg_projection, p.tg_minutes) || p.tg_projection <= 0) return null;
+  const ours = p.projection / p.minutes,
+    tg = p.tg_projection / p.tg_minutes,
+    share = Math.round((ours / tg - 1) * 1000) / 1000, // to the tenth of a percent, so 1.50 against 1.25 reads 20% and not 19.99...
+    v = shownValue(p);
+  return share >= RATE_GAP_SHARE && (v === null || v >= CHECK_VALUE) ? { ours, tg, share } : null;
+}
 /**
- * Why a man is worth a look (the Check chip; an alert only, nothing changed or blanked): [reason], [] with none. Only a minutes gap with TwoGun that matters, as checkGapOf
- * reads it (Adam 3:37 PM 12-20): the small-sample and no-DK/min reasons left the chip (a man with no DK/min of ours still shows in the pull dropdown's Problems, noRateLine). Pure.
+ * Why a man is worth a look (the Check chip; an alert only, nothing changed or blanked): [reason], [] with none. A minutes gap with TwoGun that matters, as checkGapOf reads it
+ * (Adam 3:37 PM 12-20), and our DK per minute far over TwoGun's (rateGapOf, 3:44 PM). The small-sample and no-DK/min reasons left the chip (a man with no DK/min of ours still
+ * shows in the pull dropdown's Problems, noRateLine). Pure.
  */
 export function checkOf(p) {
-  const g = checkGapOf(p);
-  return g ? [`${g.word ?? "Ours"} ${wholeText(g.ours)} vs TwoGun ${wholeText(g.tg)} minutes, a ${wholeText(g.gap)}-minute gap`] : [];
+  const g = checkGapOf(p),
+    r = rateGapOf(p);
+  return [
+    ...(g ? [`${g.word ?? "Ours"} ${wholeText(g.ours)} vs TwoGun ${wholeText(g.tg)} minutes, a ${wholeText(g.gap)}-minute gap`] : []),
+    ...(r ? [`DK per minute ${r.ours.toFixed(2)} vs TwoGun ${r.tg.toFixed(2)}, ours ${Math.round(r.share * 100)}% higher`] : []),
+  ];
 }
 /**
  * The Check chip beside the pull chips: every man worth a look with his reason on his hover line, a click filters to them (filters.js "gap").
@@ -286,7 +306,7 @@ export function checkOf(p) {
  */
 export function gapChipHtml(players, on) {
   const men = players.map((p) => ({ p, w: checkOf(p) })).filter((x) => x.w.length);
-  const rule = `ours ${GAP_WARN}+ minutes under TwoGun's, or ${GAP_WARN}+ over at a Value of ${CHECK_VALUE} or more`;
+  const rule = `ours ${GAP_WARN}+ minutes under TwoGun's, or ${GAP_WARN}+ over at a Value of ${CHECK_VALUE} or more; our DK per minute ${Math.round(RATE_GAP_SHARE * 100)}%+ over TwoGun's at a Value of ${CHECK_VALUE} or more`;
   if (!men.length) {
     const compared = players.filter((p) => {
       const f = gapFigures(p);
