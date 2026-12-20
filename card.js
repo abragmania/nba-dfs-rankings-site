@@ -1,7 +1,7 @@
 // The player panel (Layout A+C, Adam 11-13): docked on the right of the board when a player's name is clicked; the table shrinks beside it and
 // stays live. Esc or its Close ends it, and the keyboard goes back where it was. Top to bottom: header (Lock / Exclude reuse the board's own
 // data-lock / data-excl click path, so there is no second save path, with double-double and triple-double chance), Tonight and Stats figure
-// tiles (card-tiles.js), his role and minutes block (card-role.js) beside his News in full, the last-10 bars, the whole season's game log (its own
+// tiles (card-tiles.js), his role and minutes block (card-role.js) beside his News in full, the whole season's game log (its own
 // scroll box) from /api/player-log, then the seasons table and the efficiency chart (card-usage.js), and the figures' source and as-of time (optimizer
 // standard A8), since a name in the lineup or the Out list may open a panel with no row beside it.
 // Every missing figure is the board's dash with a reason; nothing is ever zero-filled or borrowed from another player.
@@ -14,7 +14,7 @@ import { gamesProblem, usgCell, usgNote, fetchedAt, logThrough } from "./gamerow
 import { shortDay, absenceSpan } from "./absence-view.js";
 import { createUsageState, usageHtml, chartModel, fetchUsageHttp, closeUsageHttp } from "./card-usage.js";
 import { wireChart } from "./card-chart.js";
-import { cardSourceHtml, newsHtml, barChartHtml, summarise, LAST_N } from "./card-tiles.js";
+import { cardSourceHtml, newsHtml } from "./card-tiles.js";
 import { cardFiguresHtml, SEC_DEFAULT, readSecOpen, writeSecOpen } from "./card-figures.js";
 import { stripInfoHtml } from "./card-strip.js";
 
@@ -244,20 +244,17 @@ export function cardHtml(
       )
       .join("") +
     `</tbody></table>`;
-  const lastTen = () => {
+  const gameLog = () => {
     if (log.state === "waiting")
-      return `<div class="sec">Last 10 games</div><div class="cardmsg">Waiting for the board server…</div>`;
+      return `<div class="sec">This season's games</div><div class="cardmsg">Waiting for the board server…</div>`;
     if (log.state === "loading" || log.state === "idle")
-      return `<div class="sec">Last 10 games</div><div class="cardmsg">Loading the game log…</div>`;
+      return `<div class="sec">This season's games</div><div class="cardmsg">Loading the game log…</div>`;
     if (log.state === "error")
-      return `<div class="sec">Last 10 games</div><div class="cardmsg err">No game log for ${esc(p.name)}: ${esc(log.message)}</div>`;
-    const games = log.data.games,
-      recent = games.slice(0, LAST_N),
-      s = summarise(recent); // the log is the whole season, newest first
-    if (!s)
-      return `<div class="sec">Last 10 games</div><div class="cardmsg">${esc(p.name)} has no regular-season games this season yet (${esc(log.data.source)} lists none).${throughHtml(log.data)}</div>`;
+      return `<div class="sec">This season's games</div><div class="cardmsg err">No game log for ${esc(p.name)}: ${esc(log.message)}</div>`;
+    const games = log.data.games; // the whole season, newest first
+    if (!games.length)
+      return `<div class="sec">This season's games</div><div class="cardmsg">${esc(p.name)} has no regular-season games this season yet (${esc(log.data.source)} lists none).${throughHtml(log.data)}</div>`;
     return (
-      `<div class="psec"><h3>Last ${s.n === LAST_N ? LAST_N : s.n} game${s.n === 1 ? "" : "s"} (DK pts)</h3>${barChartHtml(recent)}</div>` +
       `<div class="sec">This season's games${throughHtml(log.data)}</div><div class="logscroll">${logTable(games)}</div>${usgNoteHtml(games)}${startsNoteHtml(games)}`
     );
   };
@@ -272,15 +269,15 @@ export function cardHtml(
     const n = usgNote(games, usage);
     return n ? `<div class="ue-warn logwarn">${esc(n)}</div>` : "";
   };
-  // One column (Adam 4:02 PM 12-10): the header and the control strip (role buttons, minutes boxes, everything gathered about his minutes and status) stay above the body and never collapse; then the three
-  // collapsible sections, news, the last 10, the game log, and the seasons table beside the efficiency charts at the bottom.
+  // One column (Adam 4:02 PM 12-10): the header and the control strip (role buttons, minutes boxes, everything gathered about his minutes and status) stay above the body and never collapse; then the
+  // figures (card-figures.js), news, the game log, and the seasons table beside the efficiency charts at the bottom.
   const strip = `<div class="cstrip">${roleSlot ? `<div class="crole" data-crole></div>` : ""}<div class="cinfo">${stripInfoHtml(p, { dash, log, chip, inj, settled })}</div></div>`;
   const u = usageHtml(p, usage, ui, { dash }),
     cut = Math.max(0, u.indexOf('<div class="ue">')); // the seasons table is the part before the chart's own box
   return (
     header() +
     strip +
-    `<div class="pbody">${cardFiguresHtml(p, { dash, limits, open, mates })}${newsHtml(p, news, dash, newsState)}${lastTen()}<div class="pbot"><div class="pbs">${u.slice(0, cut)}</div><div class="pbc">${u.slice(cut)}</div></div>${cardSourceHtml(p, figs, dash)}</div>`
+    `<div class="pbody">${cardFiguresHtml(p, { dash, limits, open, mates })}${newsHtml(p, news, dash, newsState)}${gameLog()}<div class="pbot"><div class="pbs">${u.slice(0, cut)}</div><div class="pbc">${u.slice(cut)}</div></div>${cardSourceHtml(p, figs, dash)}</div>`
   );
 }
 

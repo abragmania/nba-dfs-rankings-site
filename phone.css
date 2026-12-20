@@ -346,9 +346,10 @@ body.phone .card .psec,body.phone .card .two,body.phone .card .psrc{margin:0 0.7
 body.phone .card .logscroll,body.phone .card .psec{overflow-x:auto}
 /* the middle: the figures table (card-figures.js) a little larger to read and tap, its Min % and Max % boxes thumb size; News before the console's explanation */
 body.phone .card .cf-tbl{font-size:0.8125rem}
-body.phone .card .cf-tbl col:nth-child(1){width:46%}
-body.phone .card .cf-tbl col:nth-child(2){width:30%} /* Ours holds the two exposure boxes (VQA 12-09: the Max box was cut at 390) */
-body.phone .card .cf-tbl col:nth-child(3){width:24%}
+body.phone .card .cvsb{position:static;padding:0.5rem 0.75rem}
+body.phone .card .cvs th,body.phone .card .cvs td{padding:0.125rem 0.1875rem}
+body.phone .card .cvs .me td,body.phone .card .cvs .tg td{font-size:0.9375rem}
+body.phone .card .cexp{margin:0 0.75rem}
 body.phone .card .cstrip{margin:0.5rem 0.75rem}
 body.phone .card .cf-tbl td{padding:0.25rem 0.375rem}
 body.phone .card .cflim{gap:0.125rem}
@@ -362,9 +363,6 @@ body.phone .card:not([hidden]){overflow-y:auto;display:block} /* :not([hidden]):
 body.phone .card .pbody{overflow:visible}
 body.phone .card .pbot{grid-template-columns:minmax(0,1fr)}
 body.phone .card .cfd>summary{min-height:2.75rem;flex-wrap:wrap;row-gap:0}
-body.phone .card .cfcols b{width:auto;flex:0 0 55.5%;padding-right:0.375rem}
-body.phone .card .cfcols b.t{flex-basis:44.5%}
-body.phone .card .cfcols{flex:0 0 54%;margin-left:auto} /* the last 54% of the line: Ours over the table's 30% column, TwoGun over its 24% one */
 body.phone #card .crole .rs.on.starter,body.phone #card .crole .rs.on.bench_plus,body.phone #card .crole .rs.on.out{color:var(--p)} /* the chosen role's light-on-colour text, as on the desktop (VQA 12-10) */
 body.phone .card .news>.miss{display:none} /* the dash before the news sentence is the board's missing-figure mark: the sentence says it */
 /* the game log: Date, Opp, Min, Pts and DK */

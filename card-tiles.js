@@ -1,17 +1,7 @@
-// The player panel's source line, News box and last-10 bar chart (Adam's Layout A+C, 11-13); its figures table is card-figures.js (Adam 3:21 PM 12-09, direction A). DOM-free strings, tested in node.
+// The player panel's source line and News box (Adam's Layout A+C, 11-13); its figures table is card-figures.js (Adam 3:21 PM 12-09, direction A). DOM-free strings, tested in node.
 // Every figure is the board's own for him; a missing one is the board's dash with its reason, never zero and never another man's (RULES R1, G62).
 import { esc, hasHis, isoToEastern } from "./board-util.js";
 import { cardWord } from "./news-status.js";
-
-export const LAST_N = 10; // the summary and bars cover this many of the most recent games; the log below lists them all
-
-/** Last-N summary: average DK points, average minutes, DK points per minute, over the games given. Null for no games. */
-export function summarise(games) {
-  if (!games.length) return null;
-  const dk = games.reduce((s, g) => s + g.dk, 0),
-    min = games.reduce((s, g) => s + g.min, 0);
-  return { n: games.length, dk: dk / games.length, min: min / games.length, perMin: min > 0 ? dk / min : null };
-}
 
 /** The source line at the foot of the panel: whose figures the Tonight tiles are, as of when, and whether his own changes are in them. */
 export function cardSourceHtml(p, figs, dash) {
@@ -51,13 +41,4 @@ export function newsHtml(p, news, dash, state = null) {
     tg ||
       `<span class="mu" title="no news card and no injury status for him in this pull">No news for him in this pull.</span>`,
   );
-}
-
-/** The last-N bar chart: DK points per game, oldest on the left, bars tall by points, bars at or above his average in green. */
-export function barChartHtml(games) {
-  const pts = games.map((g) => g.dk).reverse();
-  if (!pts.length) return "";
-  const hi = Math.max(...pts),
-    avg = pts.reduce((s, v) => s + v, 0) / pts.length;
-  return `<div class="chart" role="img" aria-label="DK points in his last ${pts.length} games, oldest first">${pts.map((v) => `<div class="bar" title="${v.toFixed(2)} DK pts"><span>${Number.isInteger(v) ? v : v.toFixed(1)}</span><i class="${v >= avg ? "hi" : ""}" style="height:${hi > 0 ? Math.max(2, (v / hi) * 100).toFixed(1) : 2}%"></i></div>`).join("")}</div>`;
 }
