@@ -1,40 +1,43 @@
 {
  "slate": "2026-12-20-main",
- "generated_at": "2026-12-20T17:57:05.187Z",
+ "generated_at": "2026-12-20T17:59:06.242Z",
  "status": "ok",
- "slate_built_from": "slates/2026-12-20-main/raw/2026-12-20T125701-0500",
+ "slate_built_from": "slates/2026-12-20-main/raw/2026-12-20T125902-0500",
  "sources": {
   "monster": {
    "url": "https://basketballmonster.com/nbalineups.aspx",
    "status": "ok",
-   "fetched_at": "2026-12-20T17:57:05.148Z",
+   "fetched_at": "2026-12-20T17:59:06.223Z",
    "saved_as": "news/lineups/pages/monster-2026-12-20T125705-0500.html.gz",
    "saved_at": "2026-12-20T17:57:05.148Z",
+   "unchanged_since": "2026-12-20T17:57:05.148Z",
    "parsed_sha": "6fae4905dfcc43411e9be3ed4a06980060be2b3001ee041b0cb390f4863f07b0",
-   "sha256": "d366d59446065f397f5d520174d7a50444e6cb5fbb038fdf9b439db36e596723"
+   "sha256": "3b17a1d51c0395639da400f9fb121695f8fc0d92d921c8561689c40c0280e5c5"
   },
   "rotowire": {
    "url": "https://www.rotowire.com/basketball/nba-lineups.php",
    "status": "ok",
-   "fetched_at": "2026-12-20T17:57:02.859Z",
+   "fetched_at": "2026-12-20T17:59:04.001Z",
    "saved_as": "news/lineups/pages/rotowire-2026-12-20T125702-0500.html.gz",
    "saved_at": "2026-12-20T17:57:02.859Z",
+   "unchanged_since": "2026-12-20T17:57:02.859Z",
    "parsed_sha": "68bf5c15b98d1e82bf2b20d73b8ce3468425a53344af20ae3a36b41defebd02d",
-   "sha256": "97635efa0fb5d190dab0d2592b0ab83638fe39e80d57d32e50b55c17b1dc4fee"
+   "sha256": "dc0de4030028806ab37d15a1d74541bdc482b0b8a560b5935f41e417d2f18d31"
   },
   "rotogrinders": {
    "url": "https://rotogrinders.com/lineups/nba?site=draftkings",
    "status": "ok",
-   "fetched_at": "2026-12-20T17:57:02.970Z",
+   "fetched_at": "2026-12-20T17:59:04.094Z",
    "saved_as": "news/lineups/pages/rotogrinders-2026-12-20T125702-0500.html.gz",
    "saved_at": "2026-12-20T17:57:02.970Z",
+   "unchanged_since": "2026-12-20T17:57:02.970Z",
    "parsed_sha": "b123bf28d46690005c235fc1a0b01a8431db5f7f1b46ef4637874711ecc31b96",
    "sha256": "57c247864499581055a7eb71741689b5b5b41c79df59f5a941ffe9888491c1ba"
   }
  },
  "monster_news": {
   "status": "ok",
-  "fetched_at": "2026-12-20T17:57:01.065Z",
+  "fetched_at": "2026-12-20T17:59:02.270Z",
   "changed_at": "2026-12-20T12:57:01-05:00",
   "saved_as": "news/bbm/2026-12-20T125701-0500.html",
   "out": [
