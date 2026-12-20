@@ -66,6 +66,7 @@
 .card .cf-tbl th,.card .cf-tbl td{height:auto;text-align:right;white-space:nowrap}
 .card .cf-tbl td{position:relative;padding:0.125rem 0.5rem;color:var(--tx);font-weight:700;vertical-align:middle}
 .card .cf-tbl td:first-child{text-align:left;color:var(--mu);font-weight:400;padding-left:1.25rem;white-space:normal}
+.card .cf-tbl td.tgc{color:var(--bl);width:1%}.card .cf-tbl td.tgc small{font-size:0.625rem;font-weight:400}
 .card .cf-tbl .cfug{color:var(--tx);font-weight:800;font-size:0.8125rem;margin-left:0.125rem}
 .card .cf-tbl .cfout{display:block;font-size:0.625rem;color:var(--dim);font-weight:400}
 .card .cf-tbl td i.cfdd{color:var(--dim);font-size:0.5625rem;font-weight:400}

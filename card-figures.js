@@ -1,6 +1,6 @@
 // The player card's figures (Adam 1:11 PM 12-20: "look up and see my vs twoguns mins and other stuff"): one small table, his row over TwoGun's over the difference, for minutes, DK per minute, projection,
 // value and ownership, which stays in sight while the card scrolls; then the exposure line (Comb%, the Min % and Max % boxes of row-limits.js, opened by cell-editor.js); then DK per minute, the one collapsible
-// section, ours alone (TwoGun shows no steps). The long explanations are hover titles. The Opponent row is followed by one cell per stat (opp-view.js oppChipsHtml), green when the defense is weak on it and
+// section, ours, with TwoGun's one DK/min at the right of Tonight's (Adam 12-20). The long explanations are hover titles. The Opponent row is followed by one cell per stat (opp-view.js oppChipsHtml), green when the defense is weak on it and
 // red when strong. DOM-free strings, tested in node; a missing figure is the board's dash with its reason, never zero and never another man's (RULES R1, G62).
 import { esc, wholeText, figSourceWord } from "./board-util.js";
 import { minGapOf, gapTitle, dkTonight, noTonight } from "./player-table.js";
@@ -52,9 +52,9 @@ const section = (key, name, figs, rows, open) =>
 /** A summary figure: label and bold value (value is html). */
 const fg = (label, v, cls = "") =>
   `<span class="cff${cls ? ` ${cls}` : ""}">${label ? `<i>${label}</i> ` : ""}<b>${v}</b></span>`;
-/** One figure row: label (its explanation is the hover title, never a line under it) and our figure (html, already escaped or the dash). mark: html after the label (tonight's move). */
-const row = ({ label, labelHtml = "", note = "", mark = "", ours, cls = "" }) =>
-  `<tr${cls ? ` class="${cls}"` : ""}><td${note ? ` title="${esc(note)}"` : ""}>${labelHtml || esc(label)}${mark}</td><td>${ours}</td></tr>`;
+/** One figure row: label (its explanation is the hover title, never a line under it) and our figure (html, already escaped or the dash), then TwoGun's where the row has one (tg, html). mark: html after the label (tonight's move). */
+const row = ({ label, labelHtml = "", note = "", mark = "", ours, tg = "", cls = "" }) =>
+  `<tr${cls ? ` class="${cls}"` : ""}><td${note ? ` title="${esc(note)}"` : ""}>${labelHtml || esc(label)}${mark}</td><td>${ours}</td><td class="tgc">${tg}</td></tr>`;
 
 /** The table at the top: the board's row (Yours, Ours or TwoGun, whose figure it is) over TwoGun's over the difference, five figures wide. */
 function versusHtml(p, num, whose, rate) {
@@ -112,7 +112,7 @@ function rateRows(p, num, off, dash, big) {
   for (const r of steps) {
     rows.push(row({ ...r, cls: r.cls ?? "" }));
     if (/^Opponent/.test(r.label))
-      rows.push(`<tr class="cfx"><td colspan="2">${oppChipsHtml(p)}</td></tr>`);
+      rows.push(`<tr class="cfx"><td colspan="3">${oppChipsHtml(p)}</td></tr>`);
   }
   const note = `Tonight's DK/min: his projection ÷ his minutes${dd === null ? "" : `; the rows above add up to it (the double-double bonus ${dd} is inside Past seasons + DD bonus)`}; TwoGun's is his projection ÷ his minutes`;
   const ours = typed && Number.isFinite(sumNum) ? sumNum : (ton ?? (Number.isFinite(sumNum) ? sumNum : null)),
@@ -133,6 +133,7 @@ function rateRows(p, num, off, dash, big) {
       mark: vs,
       ours:
         ours === null ? num(null, String, off ?? noTonight(p)) : `<b>${ours.toFixed(3)}</b>`,
+      tg: `<small>TwoGun</small> ${tg.value === null ? dash(tg.why) : tg.value.toFixed(3)}`,
       cls: "csum",
     }),
   );
