@@ -17,7 +17,7 @@ import {
 import { bumpControlHtml, bumpFigureHtml } from "./bump-control.js";
 import { rowPin } from "./lateswap-panel.js";
 import { oppCellInner, paceCellInner, oppStripHtml, oppSort, paceSort } from "./opp-view.js";
-import { tonightRate, isNum, projAside, outFor } from "./figures.js";
+import { tonightRate, isNum, projAside, outFor, valuePer1k } from "./figures.js";
 import { starterChipHtml, undoChipHtml, asideChipHtml } from "./board-marks.js";
 import { stepHtml, wholeText } from "./min-step.js";
 import { tgMin } from "./lineup-proposals.js";
@@ -241,10 +241,6 @@ const addClass = (html, add) => (add ? html.replace(/^(<t[dh] class=")([^"]*)"/,
 export const minSourceOf = (slate) => (slate?.min_source === "ours" ? "ours" : "twogun");
 /** Minutes; Adam 11-12: flag ours vs TwoGun this far apart. */
 export const GAP_WARN = 10;
-/** The Check chip's rate checks (b) and (c) look only at men projected this many minutes or more on our side (Adam 11:41 AM 12-10: clean up the chip). */
-export const CHECK_MIN_MINUTES = 12;
-/** A DK per minute is a small sample when this season's plus past seasons' minutes are under this (Adam 11:41 AM 12-10); the model's own enough_minutes is untouched. */
-export const CHECK_SMALL_SAMPLE = 300;
 /** The two figures a gap compares, each to the tenth: the one the board shows as ours (p.minutes under our engine, typed or not; min_ours in TwoGun mode and on the site) and TwoGun's own as pulled; null on a side with no number. */
 function gapFigures(p) {
   const t = (v) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v * 10) / 10 : null);
@@ -259,69 +255,50 @@ export function minGapOf(p) {
     ? { ours, tg, gap, word: p.proj_source === "ours" ? figSourceWord(p, "min") || "Ours" : "Ours" }
     : null;
 }
+/** A man ours has too high is worth a look only at this Value or more: under it he moves no lineup (Adam 3:37 PM 12-20). */
+export const CHECK_VALUE = 5;
+/** His Value as the Player list shows it: the row's, else projection per $1,000; null when unknown. */
+const shownValue = (p) => (isNum(p?.value) ? p.value : valuePer1k(p?.projection, p?.salary));
+/**
+ * The gap the Check chip and the Min cell's mark show (Adam 3:37 PM 12-20): ours GAP_WARN or more under TwoGun's (he may want him much higher), or ours that far over TwoGun's
+ * with a Value of CHECK_VALUE or more (too high on a man he would use); else null. A Value that cannot be worked still shows him, so an unknown is never taken as cheap. Pure.
+ */
+export function checkGapOf(p) {
+  const g = minGapOf(p);
+  if (!g || g.ours < g.tg) return g;
+  const v = shownValue(p);
+  return v === null || v >= CHECK_VALUE ? g : null;
+}
 /** The hover for the gap mark. */
 export const gapTitle = (g) =>
   `${g.word ?? "Ours"} ${wholeText(g.ours)} vs TwoGun ${wholeText(g.tg)}: a ${wholeText(g.gap)}-minute gap. Check his role before using him.`;
-/** His rate fields: the row's our_rate (minutes/board.js rateFacts: prior_seasons, season_minutes, prior_minutes, enough_minutes, why), on the row or under ours; null when the row carries none. */
-const rateFieldsOf = (p) => p?.our_rate ?? p?.ours?.our_rate ?? null;
-/** His projected minutes on our side: the figure the gap uses, else the row's minutes; null with neither. */
-const oursMinutes = (p) => gapFigures(p).ours ?? (isNum(p?.minutes) ? p.minutes : null);
-/** Whether the small-sample check (b) covers him: projected CHECK_MIN_MINUTES or more. */
-const rateChecked = (p) => {
-  const m = oursMinutes(p);
-  return m !== null && m >= CHECK_MIN_MINUTES;
-};
 /**
- * Why a man is worth a look (the Check chip, Adam 1:55-1:56 PM 12-05; an alert only, nothing changed or blanked): [reason], [] with none. (a) ours and TwoGun's minutes GAP_WARN or
- * more apart; (b) his DK per minute from a small sample (Adam 10:40 AM 12-07): this season's minutes plus his prior's past-season minutes under CHECK_SMALL_SAMPLE, his figure and minutes named; (c) no DK per minute of ours at all, with the
- * reason. (b) and (c) only for a man playing on our engine (an Out man needs no rate); (b) also only for a man projected CHECK_MIN_MINUTES or more on our side (Adam 11:41 AM 12-10; a deep bench man's small sample moves no lineup), while (c) covers every such man whatever his minutes (Adam 11:44 AM 12-10). Pure.
+ * Why a man is worth a look (the Check chip; an alert only, nothing changed or blanked): [reason], [] with none. Only a minutes gap with TwoGun that matters, as checkGapOf
+ * reads it (Adam 3:37 PM 12-20): the small-sample and no-DK/min reasons left the chip (a man with no DK/min of ours still shows in the pull dropdown's Problems, noRateLine). Pure.
  */
 export function checkOf(p) {
-  const why = [],
-    g = minGapOf(p);
-  if (g)
-    why.push(
-      `${g.word ?? "Ours"} ${wholeText(g.ours)} vs TwoGun ${wholeText(g.tg)} minutes, a ${wholeText(g.gap)}-minute gap`,
-    );
-  if (!p?.ours || outFor(p, { engine: true })) return why;
-  const r = rateFieldsOf(p),
-    m = r?.season_minutes,
-    pm = isNum(r?.prior_minutes) ? r.prior_minutes : null;
-  if (!isNum(p.ours.rate))
-    why.push(
-      `no DK per minute of ours: ${String(r?.why ?? p.ours.missing ?? "our rate was not worked for him").replace(/^no DK\/min of (ours|his own): /, "")}`,
-    ); // (c) for every man on our engine whatever his minutes (Adam 11:44 AM 12-10: he fills these in by hand)
-  else if (rateChecked(p) && r && isNum(m) && pm !== null && m + pm < CHECK_SMALL_SAMPLE) {
-    // G62: a row that predates the prior-minutes field cannot be sized, so it is counted in the chip's zero line, not flagged
-    const mn = (n) => `${Math.round(n)} minute${Math.round(n) === 1 ? "" : "s"}`;
-    why.push(
-      `DK per minute ${p.ours.rate.toFixed(2)} from a small sample: ${mn(m)} this season, ${Math.round(pm)} in past seasons (under ${CHECK_SMALL_SAMPLE})`,
-    );
-  }
-  return why;
+  const g = checkGapOf(p);
+  return g ? [`${g.word ?? "Ours"} ${wholeText(g.ours)} vs TwoGun ${wholeText(g.tg)} minutes, a ${wholeText(g.gap)}-minute gap`] : [];
 }
 /**
- * The Check chip beside the pull chips (was Min gap; Adam 1:55-1:56 PM 12-05): every man worth a look with his reasons on his hover line, a click filters to them (filters.js "gap").
- * At zero it is dim and disabled with the counts (G62): men compared on minutes and lacking a figure, men checked for their rate and men whose row carries no rate fields; with the
- * filter on it stays live so he can turn it off.
+ * The Check chip beside the pull chips: every man worth a look with his reason on his hover line, a click filters to them (filters.js "gap").
+ * At zero it is dim and disabled with the counts (G62); with the filter on it stays live so he can turn it off.
  */
 export function gapChipHtml(players, on) {
   const men = players.map((p) => ({ p, w: checkOf(p) })).filter((x) => x.w.length);
+  const rule = `ours ${GAP_WARN}+ minutes under TwoGun's, or ${GAP_WARN}+ over at a Value of ${CHECK_VALUE} or more`;
   if (!men.length) {
     const compared = players.filter((p) => {
-        const f = gapFigures(p);
-        return f.ours !== null && f.tg !== null;
-      }).length,
-      playing = players.filter((p) => p?.ours && !outFor(p, { engine: true }));
-    const noFields = playing.filter((p) => isNum(p.ours.rate) && !rateFieldsOf(p)).length;
-    const why = `No man to check: none ${GAP_WARN}+ minutes apart (${compared} compared, ${players.length - compared} lacked a figure on one side or both); ${playing.length} playing on our engine checked for a DK per minute, ${playing.filter(rateChecked).length} projected ${CHECK_MIN_MINUTES}+ minutes also checked for a small sample (${playing.filter((p) => !rateChecked(p)).length} under ${CHECK_MIN_MINUTES} minutes not)${noFields ? `, ${noFields} of them with no rate fields on the row to size its sample` : ""}.`;
+      const f = gapFigures(p);
+      return f.ours !== null && f.tg !== null;
+    }).length;
+    const why = `No man to check (${rule}): ${compared} compared, ${players.length - compared} lacked a figure on one side or both.`;
     return on
       ? `<button data-chip="gap" class="chip gapchip on zero" title="${esc(`${why} Click to show everyone again`)}">⚠ Check <b>0</b></button>`
       : `<button class="chip gapchip zero" disabled title="${esc(why)}">⚠ Check <b>0</b></button>`;
   }
-  const skipped = players.filter((p) => p?.ours && !outFor(p, { engine: true }) && !rateChecked(p)).length;
   const names = men.map(({ p, w }) => `${p.name}: ${w.join("; ")}`).join("\n");
-  return `<button data-chip="gap" class="chip gapchip${on ? " on" : ""}" title="${esc(`${men.length} player${men.length === 1 ? "" : "s"} worth a look (nothing is changed).${skipped ? ` ${skipped} ${skipped === 1 ? "man" : "men"} under ${CHECK_MIN_MINUTES} minutes not checked for a small sample.` : ""} ${on ? "Click to show everyone again" : "Click to show only these men"}\n${names}`)}">⚠ Check <b>${men.length}</b></button>`;
+  return `<button data-chip="gap" class="chip gapchip${on ? " on" : ""}" title="${esc(`${men.length} player${men.length === 1 ? "" : "s"} worth a look (${rule}; nothing is changed). ${on ? "Click to show everyone again" : "Click to show only these men"}\n${names}`)}">⚠ Check <b>${men.length}</b></button>`;
 }
 /** Min minus Usual, to the tenth as Min shows; null when either figure is missing (never a stand-in): the player card's Usual minutes row. */
 export const minChg = (p) =>
@@ -518,7 +495,7 @@ function figCell(k, p, x) {
       : applied && !aside
         ? `From the console; ${tgText}. Click to type his minutes`
         : "Click to type his minutes; Proj = Min × DK/min";
-    const gap = minGapOf(p),
+    const gap = checkGapOf(p),
       warn = gap ? `<i class="gapw" title="${esc(gapTitle(gap))}">⚠</i>` : "";
     return `<td class="${col.cls}"><span class="cu">${aside ? asideChipHtml(p.dk_id, { aside }) : mk ? undoChipHtml(p.dk_id, "m", mk) : ""}</span>${stepHtml(`<span class="cedit${used ? " ctyped" : applied ? " min-typed" : ""}" data-edit="cmin" data-id="${esc(p.dk_id)}" title="${esc(withWhy(hover))}">${v == null ? shown : wholeText(v)}</span>`, p.dk_id, p.team, v == null)}${warn}</td>`; // the gap mark sits right of the stepper and the undo chip left of it, each hung out of the flow (board-cells.css), so the stepper stays centred with or without them
   }
