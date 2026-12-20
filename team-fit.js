@@ -215,7 +215,7 @@ const GAVE = {
   deep: "the deep bench gives before the rotation does",
   filled: "a man brought in to fill the rotation gives before the men who play every night",
   rotation: `the bench rotation shares it, none below ${ROTATION_LEAST}`,
-  plus: `the Bench+ men share it once the rest of the bench has given, none below ${ROTATION_LEAST}`,
+  plus: `the Bench+ men and those who play every night share it once the rest of the bench has given, none below ${ROTATION_LEAST}`,
   five: "all of the bench has given what it can",
 };
 

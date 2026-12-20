@@ -16,6 +16,11 @@ export const regularsOut = (profile, outIds) =>
     return Boolean(m) && !m.carried && (Boolean(profile.usual?.has(id)) || (m.pref ?? 0) >= REGULAR_MIN);
   }).length;
 
+/** The games a man must have been available for before playing in every one of them says he plays every night. */
+export const STEADY_GAMES = 5;
+/** Whether he played the rotation's minutes in every one of his last games he was available for (the rotation test's own count; Adam 12-20, Mitchell Robinson). Pure. */
+export const everyNight = (m) => (m?.gate?.n ?? 0) >= STEADY_GAMES && m.gate.ten === m.gate.n;
+
 /** The men this coach plays tonight: his usual count of men with 10 or more minutes, and one more. */
 export const ROTATION_EXTRA = 1;
 
@@ -135,11 +140,11 @@ export function byImportance(ids, { seatOf, plus, worth }) {
 
 /**
  * Tonight's order: byImportance by what each man usually plays, his Bench and Bench+ marks read, Adam's drags over the bench rotation and over the deep bench. A usual starter on the bench tonight, here or on the
- * team he came from, stands with the Bench+ men: the bench man of the moment is never ahead of him for being called one. Returns { order: the ids, plus: Set of the rotation's men who stand with the Bench+ men }. Pure.
+ * team he came from, stands with the Bench+ men: the bench man of the moment is never ahead of him for being called one. So does a man who plays every night (everyNight). Returns { order: the ids, plus: Set of the rotation's men who stand with the Bench+ men }. Pure.
  */
 function orderTonight(profile, seat, n, j) {
   const starts = (id) => profile.usual?.has(id) || profile.byId.get(id)?.startShare > 0.5,
-    plus = (id) => n.marked?.get(id) === "bp" || (n.marked?.get(id) !== "b" && (profile.byId.get(id)?.bench_plus === true || starts(id))),
+    plus = (id) => n.marked?.get(id) === "bp" || (n.marked?.get(id) !== "b" && (profile.byId.get(id)?.bench_plus === true || starts(id) || everyNight(profile.byId.get(id)))),
     ids = byImportance(n.healthy, { seatOf: (id) => seat.get(id), plus, worth: j.rank }),
     of = (s) => ids.filter((id) => seat.get(id) === s);
   return {
