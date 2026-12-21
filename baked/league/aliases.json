@@ -377,6 +377,23 @@
    "how": "pull: traded",
    "evidence": "2026-12-17-main: DraftKings Kris Dunn (DEN) joined Basketball-Reference's Kris Dunn (LAC, dunnkr01) by the resolver's traded step",
    "at": "2026-12-17"
+  },
+  {
+   "bbr_id": "wagnemo01",
+   "names": [
+    "Moritz Wagner",
+    "Moe Wagner"
+   ],
+   "teams": [
+    "BKN"
+   ],
+   "box_teams": [
+    "BKN"
+   ],
+   "learned": true,
+   "how": "pull: another source's spelling",
+   "evidence": "2026-12-21-main: DraftKings Moritz Wagner (BKN) is RotoGrinders' lineups' Moe Wagner by his team and position (C; nobody else of that last name on BKN)",
+   "at": "2026-12-21"
   }
  ],
  "open": [],
