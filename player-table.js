@@ -18,7 +18,7 @@ import { bumpControlHtml, bumpFigureHtml } from "./bump-control.js";
 import { rowPin } from "./lateswap-panel.js";
 import { oppCellInner, paceCellInner, oppStripHtml, oppSort, paceSort } from "./opp-view.js";
 import { tonightRate, isNum, projAside, outFor, valuePer1k } from "./figures.js";
-import { listRoleHtml, undoChipHtml, asideChipHtml } from "./board-marks.js";
+import { starterChipHtml, undoChipHtml, asideChipHtml } from "./board-marks.js";
 import { stepHtml, wholeText } from "./min-step.js";
 import { tgMin } from "./lineup-proposals.js";
 import { noCellHtml, noTagHtml } from "./no-picks.js";
@@ -556,7 +556,7 @@ export function rowHtml(p, keys, x) {
       case "star":
         return `<td class="ctl"><button class="fav${p.starred ? " on" : ""}" data-star="${id}" title="${p.starred ? "Unstar" : "Star"}">${p.starred ? "★" : "☆"}</button></td>`;
       case "name":
-        return `<td class="pl"><div class="who">${logo(p.team)}<div class="nm"><div class="l1"><button class="name" data-dk-id="${id}">${esc(p.name)}</button>${noTagHtml(no, Boolean(L))}${listRoleHtml(x.mark?.chip)}${restDot(p)}${statusBadge(p, x.mark?.inj, x.mark?.settled)}</div><div class="l2">${esc(p.team)} ${p.oppText ? esc(p.oppText) : dash("no opponent in this slate file")} · ${p.tip ? esc(x.when(p.tip)) : dash("no tip time in this slate file")}</div></div>${tools}</div></td>`;
+        return `<td class="pl"><div class="who">${logo(p.team)}<div class="nm"><div class="l1"><button class="name" data-dk-id="${id}">${esc(p.name)}</button>${noTagHtml(no, Boolean(L))}${starterChipHtml(x.mark?.chip)}${restDot(p)}${statusBadge(p, x.mark?.inj, x.mark?.settled)}</div><div class="l2">${esc(p.team)} ${p.oppText ? esc(p.oppText) : dash("no opponent in this slate file")} · ${p.tip ? esc(x.when(p.tip)) : dash("no tip time in this slate file")}</div></div>${tools}</div></td>`;
       case "thumbs":
         return `<td class="bmp">${bumpControlHtml(p)}</td>`;
       // Late Optimize: the lock is the mode's own (rowPin: any spot, or a Started man's at the position tab's slot); a Build lock is still set from the player card.
