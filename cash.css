@@ -182,17 +182,17 @@ body.light .ck-wm{opacity:.22}
 .ck-b.lock.on{border-color:var(--am);background:var(--am);color:#000}
 .ck-b.excl.on,.ck-b.out.on{border-color:var(--rd);background:color-mix(in srgb,var(--rd) 22%,var(--p));color:color-mix(in srgb,var(--rd) 70%,var(--tx))}
 .ck-b.in.on{border-color:color-mix(in srgb,var(--gr) 60%,var(--p));background:color-mix(in srgb,var(--gr) 14%,var(--p));color:var(--gr)}
-/* Pressed: locked gets a gold edge, excluded goes dark with his name struck, his buttons staying bright so the way back is plain */
+/* Pressed: locked gets a gold edge, excluded goes dark, his buttons staying bright so the way back is plain */
 .ck-hero.held,.ck-row.held{border-color:var(--am);box-shadow:0 0 0.75rem color-mix(in srgb,var(--am) 28%,transparent)}
 .ck-row.shut .ck-side,.ck-row.shut .ck-mid>:not(.ck-bs),.ck-hero.shut>:not(.ck-bs){opacity:.4}
-.shut .ck-name{text-decoration:line-through}
+.shut .ck-name{color:var(--mu)}
 /* Sat on this screen */
 .ck-sat{display:grid;grid-template-columns:3.375rem minmax(0,1fr) auto;align-items:center;gap:0.5rem;padding:0.3125rem 0.5rem 0.3125rem 0.3125rem;border:1px dashed var(--rd);background:color-mix(in srgb,var(--rd) 8%,var(--p))}
 .ck-sat .ck-cut{height:2.75rem}
 .ck-sat .ck-cut :is(.cc-hs,.logo,.chipx){filter:grayscale(1) brightness(.65)}
 .ck-sat .ck-cut::after{content:"";position:absolute;inset:0;background:linear-gradient(to top right,transparent 47%,var(--rd) 47% 53%,transparent 53%),linear-gradient(to bottom right,transparent 47%,var(--rd) 47% 53%,transparent 53%)}
-.ck-sat s{display:block;min-width:0;font-size:0.9375rem;font-weight:700;text-decoration-color:var(--rd)}
-.ck-sat .ck-name{text-decoration:line-through;text-decoration-color:var(--rd)}
+.ck-sat s{display:block;min-width:0;font-size:0.9375rem;font-weight:700;text-decoration:none}
+.ck-sat .ck-name{color:var(--mu)}
 .ck-sat small{font-size:0.75rem;color:color-mix(in srgb,var(--rd) 75%,var(--tx))}
 .ck-sat .ck-b{height:1.3125rem;padding:0 0.4375rem;font-size:0.6875rem}
 

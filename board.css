@@ -266,7 +266,7 @@ td.gp.own.alt{color:var(--tx);font-weight:500}
 .miss{color:var(--dim);text-decoration:underline dotted;text-underline-offset:0.1875rem}
 tr.locked:not(.team) td{background:#39e58c0c}tr.locked:not(.team) td.ctl{box-shadow:inset 0.1875rem 0 var(--gr)}tr.locked .name{color:var(--gr)}
 tr.team.locked{background:linear-gradient(#39e58c0a,#39e58c0a),linear-gradient(90deg,color-mix(in srgb,var(--t1) 3%,transparent) 0,transparent 7.5rem)}
-tr.excl td{opacity:.3}tr.excl:not(.isout) .name{text-decoration:line-through} /* a man who is Out carries his OUT tag and no line (Adam 4:58 PM 12-17) */
+tr.excl td{opacity:.3}tr.excl.isout.isdoubt td{opacity:.7} /* no name is ever struck through, on any screen (Adam 12:43 PM 12-21): his tag, the dimmed row and the lit X say it */
 .nores{padding:1.875rem;text-align:center;color:var(--dim)}
 .outs{margin-top:0.625rem;width:0;min-width:100%}
 .outs:empty{display:none}

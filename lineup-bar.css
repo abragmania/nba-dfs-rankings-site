@@ -27,7 +27,7 @@
 .nwd{color:var(--mu)}
 .nwk i{font-style:normal;font-size:0.625rem;font-weight:800;border:1px solid var(--am);color:var(--am);padding:0 0.25rem}
 .nwl{font-size:0.6875rem;color:var(--mu);overflow:hidden}.nwl b{font-weight:700}.nwl b.up{color:var(--gr)}.nwl b.dn{color:var(--rd)}
-.nwr.out .nwn{color:var(--mu);text-decoration:line-through;text-decoration-color:var(--mu)}
+.nwr.out .nwn{color:var(--mu)}
 .nwr.none{padding-left:0.625rem}
 .nwc{font-size:0.5938rem;font-weight:800;letter-spacing:0;text-align:center;padding:0.0625rem 0;border:1px solid currentColor;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis}
 .nwc.ok{color:var(--gr)}.nwc.pr{color:#7fd6a8}.nwc.qu{color:var(--am)}.nwc.db{color:var(--or)}.nwc.ou{color:var(--rd)}.nwc.rt{color:var(--bl)}.nwc.mrc{color:var(--mrc)}.nwc.xx{color:var(--mu)}

@@ -6,6 +6,7 @@ import { undoChipHtml, listRoleHtml } from "./board-marks.js";
 import { noTagHtml } from "./no-picks.js";
 import { valueLook } from "./player-table.js";
 import { POOL_VIEWS } from "./pool-view.js";
+import { doubtfulNow } from "./figures.js";
 import { lockButton } from "./late-optimize-view.js";
 import {
   SORT_CHIPS,
@@ -73,7 +74,7 @@ export function playerRowHtml(p, x) {
     : `<span class="miss" title="no tip time in this slate file">—</span>`;
   const mu = `<span class="miss" title="no team in this slate file">—</span>`;
   return (
-    `<div class="ph-pr${lk ? " lk" : ""}${ex ? " ex" : ""}" style="--t1:${c.t1}">` +
+    `<div class="ph-pr${lk ? " lk" : ""}${ex ? " ex" : ""}${doubtfulNow(p) ? " dbt" : ""}" style="--t1:${c.t1}">` +
     `<button type="button" class="ph-main" data-dk-id="${id}"><span class="ph-l1"><b class="ph-nm">${esc(p.name)}</b><span class="ph-pos">${noTagHtml(Boolean(x.no?.has(p.dk_id)), Boolean(x.L))} ${esc(posOf(p))}</span><span class="ph-sal">${salText(p)}</span></span>` +
     `<span class="ph-l2"><span class="ph-tm">${p.team ? esc(matchupText(p)) : mu}</span><span class="ph-tip">tip ${tip}</span><span class="ph-mk">${marksHtml(p, x.marks?.(p.dk_id))}</span></span>` +
     `<span class="ph-l3"><span>Proj <b>${projText(p)}</b></span><span>Min <b${hisMin(p) ? ' class="ph-ed" title="Minutes set in the console"' : ""}>${minText(p)}</b></span><span>Comb% <b>${ownText(p)}</b></span><span class="ph-tg ph-so">AB% <b>${soloOwnText(p)}</b></span><span class="ph-tg">TG% <b>${tgOwnText(p)}</b></span><span>Val <b class="val${valueLook(x.vscale, p).cls}"${valueLook(x.vscale, p).style}${valueLook(x.vscale, p).tip ? ` title="${esc(valueLook(x.vscale, p).tip)}"` : ""}>${valText(p)}</b></span></span></button>` + // TG% back beside AB% (Adam 2:10 PM 12-10)

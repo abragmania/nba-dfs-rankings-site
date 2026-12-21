@@ -186,6 +186,7 @@ body.fs-list :is(#thead tr:last-child,#tbody tr.team) .own{width:auto}
   #tbody tr.blk td.pl>*{opacity:.42}#tbody tr.blk td.ctl:first-child>*{opacity:.75}
   #tbody tr.started td.pl>*{opacity:.55}#tbody tr.started td.ctl:first-child>*{opacity:.32}
   #tbody tr.excl td.pl>*,#tbody tr.excl td.ctl:first-child>*{opacity:.3}
+  #tbody tr.isdoubt.isout td.pl>*,#tbody tr.isdoubt.isout td.ctl:first-child>*{opacity:.7}
   #tbody tr.blk.locked:not(.excl) td.pl>*,#tbody tr.blk.locked:not(.excl) td.ctl:first-child>*{opacity:1}
 }
 @media (max-width:900px){

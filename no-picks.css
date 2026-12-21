@@ -29,12 +29,12 @@ tr.isno .name{color:var(--tx)}
 #lsw .lbr .nob:disabled{cursor:default;opacity:.5}
 #lsw .lbr.isno{background:color-mix(in srgb,var(--no) 10%,transparent)}
 #lsw .lbr.isno .notag{margin-left:0}
-/* The Lineups tab: the NO line under a lineup's heading, muted; the Without chips red and struck. */
+/* The Lineups tab: the NO line under a lineup's heading, muted; the Without chips red. */
 #lineups .lt-no{font-size:0.6563rem;color:var(--dim);padding:0 0 0.25rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #lineups .lt-chips.wo-only{border-color:var(--rd);background:color-mix(in srgb,var(--rd) 6%,transparent)}
 #lineups .lt-chips em.lt-wo{color:var(--rd);font-weight:700;margin-left:0.25rem}
 #lineups .lt-chip.wo{border-color:var(--rd)}
-#lineups .lt-chip.wo b,#lineups .lt-chip.wo [data-dk-id]{text-decoration:line-through;text-decoration-color:var(--rd);text-decoration-thickness:0.125rem}
+#lineups .lt-chip.wo b,#lineups .lt-chip.wo [data-dk-id]{color:var(--rd)}
 #lineups .lt-chip.wo button{color:var(--rd)}
 #lineups .lt-chip.wo button:hover{color:var(--tx)}
 #lineups .lt-ex .ext .xf.xw{margin-left:0.125rem}

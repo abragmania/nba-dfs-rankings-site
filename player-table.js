@@ -17,7 +17,7 @@ import {
 import { bumpControlHtml, bumpFigureHtml } from "./bump-control.js";
 import { rowPin } from "./lateswap-panel.js";
 import { oppCellInner, paceCellInner, oppStripHtml, oppSort, paceSort } from "./opp-view.js";
-import { tonightRate, isNum, projAside, outFor, valuePer1k } from "./figures.js";
+import { tonightRate, isNum, projAside, doubtfulNow, outFor, valuePer1k } from "./figures.js";
 import { listRoleHtml, undoChipHtml, asideChipHtml } from "./board-marks.js";
 import { stepHtml, wholeText } from "./min-step.js";
 import { tgMin } from "./lineup-proposals.js";
@@ -570,7 +570,7 @@ export function rowHtml(p, keys, x) {
         return figCell(k, p, { ...x, why });
     }
   };
-  return `<tr class="team${lk ? " locked" : ""}${ex ? " excl" : ""}${outFor(p, { engine: true }) ? " isout" : ""}${no ? " isno" : ""}${gone ? " started" : ""}${L ? " pk" : why ? " blk" : " pk"}${x.inl?.has(p.dk_id) ? " inl" : ""}" data-row="${id}" style="--t1:${c.t1};--t2:${c.t2}"${gone ? ` title="His game has started: Late optimize will not add him. If he is in your entry, press his lock on the tab of his DraftKings spot"` : why ? ` title="${esc(why)}"` : ""}>${keys.map((k, i) => addClass(cell(k), famClass(keys, i))).join("")}</tr>`;
+  return `<tr class="team${lk ? " locked" : ""}${ex ? " excl" : ""}${outFor(p, { engine: true }) ? " isout" : ""}${doubtfulNow(p) ? " isdoubt" : ""}${no ? " isno" : ""}${gone ? " started" : ""}${L ? " pk" : why ? " blk" : " pk"}${x.inl?.has(p.dk_id) ? " inl" : ""}" data-row="${id}" style="--t1:${c.t1};--t2:${c.t2}"${gone ? ` title="His game has started: Late optimize will not add him. If he is in your entry, press his lock on the tab of his DraftKings spot"` : why ? ` title="${esc(why)}"` : ""}>${keys.map((k, i) => addClass(cell(k), famClass(keys, i))).join("")}</tr>`;
 }
 
 /** The table body's entries for one man (row-patch.js draws each as one element): his row, then his opponent breakdown when it is open and the Opp column is shown

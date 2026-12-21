@@ -2,6 +2,7 @@
 import { isKnownTeam } from "./teams.js";
 import { isQD, questionNow } from "./cash-rank.js";
 import { oddsLabel, oddsHover } from "./q-odds.js";
+import { doubtfulNow } from "./figures.js";
 
 /** G71: real pixels in one design pixel (1/16 rem): 1 at a 16px root (1920 wide), 1.333 at 2560. For the few JS offsets and limits written in design pixels; 1 outside a browser. */
 export const remScale = () =>
@@ -347,7 +348,7 @@ const statusBadgeBase = (p, inj) =>
       : inj
         ? injBadge(inj.word, `Monster news${inj.note ? `: ${inj.note}` : ""}`)
         : p?.ours?.playing === false
-          ? injBadge("Out", p.ours.marks?.status?.text ?? "not playing tonight on our own injury feeds")
+          ? injBadge(doubtfulNow(p) ? "Doubtful" : "Out", p.ours.marks?.status?.text ?? "not playing tonight on our own injury feeds")
           : injBadge(null)) + minutesChips(p);
 /** The chips after his status letter: his minutes limit, and his team's minutes failed (minutes/board.js applyOurs; landmine 12, Adam 12-15). */
 const minutesChips = (p) =>
