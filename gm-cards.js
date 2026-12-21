@@ -31,7 +31,7 @@ const chipOf = (m) => m.dk.join("/");
 const priceOf = (m) => (m.salary === null || m.salary === undefined ? "" : `$${(m.salary / 1000).toFixed(1)}K`);
 const wide = (m) => `style="--e:${emOf(m.last).toFixed(2)};--k:${chipOf(m).length + priceOf(m).length}"`;
 const chip = (m) =>
-  `<span class="gm-dk" title="DraftKings position">${esc(chipOf(m))}</span>${priceOf(m) ? `<span class="gm-sal ${m.salary >= 8000 ? "hi" : m.salary >= 5000 ? "mid" : "lo"}" title="DraftKings salary">${esc(priceOf(m))}</span>` : ""}`;
+  `<span class="gm-dk" title="DraftKings position">${esc(chipOf(m))}</span>${priceOf(m) ? `<span class="gm-sal" title="DraftKings salary">${esc(priceOf(m))}</span>` : ""}`;
 const name = (m, label = null) =>
   `<span class="gm-nn" ${wide(m)}><u>${esc(m.first)}${label ? ` <small class="${label.cls}">${esc(label.words)}</small>` : ""}</u><span><b>${esc(m.last)}</b>${chip(m)}</span></span>`;
 const minutes = (m) =>
@@ -63,12 +63,12 @@ const standsOut = (outs) => outs.find((o) => o.missing) ?? outs.find(onStage) ??
 /** How big a man out is, over his name, for the two biggest sizes (gm-model.js sizeOf; Adam 5:24 PM 12-17: a key man crossed out must read as one). */
 const bigTag = (o) => (o.size === 1 ? `<i class="gm-big">STAR</i>` : o.size === 2 ? `<i class="gm-big key">KEY PLAYER</i>` : "");
 const newTag = (o) => (gameOut(o) === 1 ? `<i class="gm-new">NEW</i> ` : "");
-/** The most letters of his reason that fit on one line beside his replacement's head; a star's stands above that head and always keeps to one. */
+/** The most letters of his reason that fit on one line over his chest or beside his replacement's head. */
 const WHY_MAX = 17;
 /** Why he is out and for how long, over his head: "Knee · 10th game", or "Hamstring" over "3rd game" where one line would reach the replacement's hair. */
 function whyHtml(o) {
   const words = outWords(o);
-  return o.size > 1 && words.length + (gameOut(o) === 1 ? 4 : 0) > WHY_MAX
+  return words.length + (gameOut(o) === 1 ? 4 : 0) > WHY_MAX
     ? `<em class="two">${newTag(o)}${words
         .split(" · ")
         .map((w) => `<span>${esc(w)}</span>`)
@@ -82,10 +82,10 @@ const outCaption = (o) =>
   `<span class="gm-oc" data-dk-id="${esc(o.id)}" ${wide(o)}>${bigTag(o)}<u>${esc(o.first)}</u><b>${esc(o.last)}</b>${whyHtml(o)}</span>`;
 
 /** One seat's picture: the man out behind his replacement, the replacement in front. */
-function stageHtml({ man: m }, out, x) {
+function stageHtml({ man: m, seat }, out, x) {
   const label = m ? labelOf(m) : null;
   return (
-    `<div class="gm-stage${out ? ` has-out size${Math.min(out.size, 3)} age${ageOf(gameOut(out))}` : ""}">${out ? outFigure(out, x) : ""}` +
+    `<div class="gm-stage${out ? ` has-out size${Math.min(out.size, 3)} age${ageOf(gameOut(out))}` : ""}"><span class="gm-seat">${seat}</span>${out ? outFigure(out, x) : ""}` +
     (m ? `<span class="gm-fg">${cut(m, x, "", true)}</span>` : `<span class="gm-none">No starter named</span>`) +
     `${out ? outCaption(out) : ""}${label ? `<span class="gm-bd ${label.cls}">${esc(label.words)}</span>` : ""}</div>`
   );
