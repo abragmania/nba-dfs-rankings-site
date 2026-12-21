@@ -71,6 +71,7 @@
 .top .pnrow{align-items:baseline}
 .top .pnrow b{white-space:normal;overflow-wrap:anywhere;min-width:0;flex:0 1 auto}
 .top .pnrow>span{flex:none;max-width:45%}
+.top .pnpanel>.pnrow>span{max-width:none} /* the next automatic pull: a short time beside it, so its label never wraps */
 .top .pnsecb .pnrow.pnnote>b{overflow-wrap:anywhere}
 
 /* finding 3: the phone row's revert chip (its typed minutes) sits inside the row beside the Min figure, the desktop chip at the same size */

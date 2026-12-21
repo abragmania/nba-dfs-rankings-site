@@ -4,11 +4,11 @@
 import { etStamp } from "./board-util.js";
 import { flagsOf } from "./foot-sections.js";
 import { footSectionsOf, problemListOf } from "./pull-now.js";
-import { freshnessOf } from "./pull-now-fresh.js";
+import { freshnessOf, twogunMiss, unreadFeeds, oldFeeds } from "./pull-now-fresh.js";
 
 /**
  * The short list: cause -> { tone, clears }. tone "bad" is a red line and turns the badge's dot red; "quiet" is a plain line and never does. clears: what ends the line. The sentences are in causesOf.
- * TwoGun is quiet whatever happened to it: the board runs without it.
+ * TwoGun's own line is quiet: the board runs without it. Only a board of its that could not be read at the last pull is asked for once more, as any other source is (source-unread; Adam 12-21).
  * night: still shown once every game has started; the others ask for what no longer matters then, so they are Details only.
  */
 export const SHOWN = Object.freeze({
@@ -17,6 +17,8 @@ export const SHOWN = Object.freeze({
   "site-key": { tone: "bad", clears: "a new GitHub key and a press" },
   "news-failed": { tone: "bad", clears: "a pull that puts the lineup news on the board" },
   "board-old": { tone: "bad", clears: "a pull" },
+  "source-old": { tone: "bad", clears: "a pull that reads the source" },
+  "source-unread": { tone: "bad", clears: "the next pull, whether or not it reads the source" },
   "twogun-moved": { tone: "bad", clears: "a pull" },
   "site-lineups": { tone: "bad", clears: "a publish that has the men Out" },
   "site-behind": { tone: "bad", night: true, clears: "a later publish of the site" },
@@ -36,18 +38,14 @@ export const isSalarySlate = (slate) => /salary file/i.test(String(slate?.label 
 
 const clock = (ms) => etStamp(ms)?.replace(/^[^,]+, [^,]+, /, "").replace(/ ET$/, "") ?? null;
 const named = (names, n = 3) => `${names.slice(0, n).join(", ")}${names.length > n ? ` and ${names.length - n} more` : ""}`;
-const SIGN_IN = /refused the saved sign-in|no TwoGun sign-in is saved|sign-in is now unknown/i;
 
-/** The one line on TwoGun, or null when its board was read. A look after the last pull that read TwoGun again ends what that pull said of it. Pure. */
+/** The one line on TwoGun, or null when its board was read. A look after the last pull that read TwoGun again ends what that pull said of it (twogunMiss). Pure. */
 function twogunText(st) {
   const last = st?.last ?? null,
     light = st?.light ?? null;
   const board = (st?.sources ?? []).find((r) => r?.label === "TwoGun board")?.text ?? null,
     kept = board ? ` Its numbers here are from ${board.replace(/ ET$/, "")}.` : "";
-  const looks = (light?.unknown ?? []).filter((u) => u?.source === "TwoGun board"),
-    readSince = light?.atMs > last?.atMs && !light.site && !looks.length;
-  const failed = last?.only === "twogun" && !readSince,
-    signIn = looks.some((u) => SIGN_IN.test(u.why ?? "")) || (failed && SIGN_IN.test(last.why ?? ""));
+  const { failed, signIn } = twogunMiss(st);
   if (st?.slateFromSalary) {
     if ((light?.changes ?? []).some((c) => c?.source === "twogun")) return "TwoGun has posted its board. Press Pull now to use it.";
     return failed || signIn
@@ -63,15 +61,24 @@ function twogunText(st) {
     : "TwoGun has no board yet today. Upload your salary file to start without it.";
 }
 
+const lastRead = (f) => (Number.isFinite(f.okMs) ? ` (last read ${clock(f.okMs)})` : "");
+/** Every source's own sentence, one after the other: which one, and since when. Pure. */
+const unreadText = (feeds) =>
+  `${feeds.map((f) => `${f.name} could not be read at ${clock(f.failMs)}${lastRead(f)}.`).join(" ")} Press Pull now to try again.`;
+const oldText = (feeds) => `${feeds.map((f) => `${f.name}: last read ${clock(f.okMs)}.`).join(" ")} Press Pull now.`;
+
 /** The sentence for the freshness verdict's cause (pull-now-fresh.js freshnessOf names it). Pure. */
-function freshText(id, s) {
-  const changes = s.status?.light?.changes ?? [];
+function freshText(id, s, nowMs) {
+  const st = s.status,
+    changes = st?.light?.changes ?? [];
+  if (id === "source-unread") return unreadText(unreadFeeds(st));
+  if (id === "source-old") return oldText(oldFeeds(s, nowMs));
+  if (id === "board-old") return `The game lines${st.slateFromSalary ? " and injuries" : ", injuries and TwoGun's board"} were last pulled at ${clock(st.last.atMs)}. Press Pull now.`;
   return {
     "page-lost": "This page has lost the app, so nothing here is updating. Reload the page.",
     "pull-failed": "The last pull failed, so the board may be old. Press Pull now.",
     "site-key": "GitHub did not take the saved key, so nothing was pulled. Press Replace key.",
     "news-failed": "The last pull could not put the lineup news on the board. Press Pull now.",
-    "board-old": "The board is getting old this close to the first game. Press Pull now.",
     "twogun-moved": "TwoGun changed its board since your pull. Press Pull now.",
     "site-lineups": `The lineup pages have ${named(changes.map((c) => c.text))} Out, but the board still plays ${changes.length === 1 ? "him" : "them"}. Press Pull now.`,
     "site-behind": "The last pull did not reach the public site, so the site shows older numbers. Press Pull now.",
@@ -90,8 +97,8 @@ export function causesOf(s) {
   };
   const nowMs = Number.isFinite(s.nowMs) && s.nowMs > 0 ? s.nowMs : Date.now();
   const fresh = freshnessOf(s).cause;
-  if (fresh) add(fresh, freshText(fresh, s));
-  add("twogun", twogunText(st));
+  if (fresh) add(fresh, freshText(fresh, s, nowMs));
+  if (fresh !== "source-unread" || !unreadFeeds(st).some((f) => f.id === "twogun")) add("twogun", twogunText(st)); // said once: the source's own line names TwoGun already
   if (st?.reportOld) add("report-old", "The NBA injury report here is old or missing, so a late Out may not show. Press Pull now.");
   const down = (st?.light?.down ?? []).find((d) => d?.source === "lineups" && nowMs - d.sinceMs >= UNREAD_MS);
   if (down) add("lineups-unread", `No lineup page could be read since ${clock(down.sinceMs)}, so starting fives may be old.`);

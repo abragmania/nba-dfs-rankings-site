@@ -14,6 +14,7 @@ import { adoptFresh } from "./static-api.js";
 import { poolRowWhy, hasDkId } from "../server/slate/out-pool.js";
 import { pullLine, buildSources, etStamp, cloudState, newestDone, publishedChanges } from "../pull-now.js";
 import { isSalarySlate } from "../pull-causes.js";
+import { feedsOf, feedRows } from "../pull-now-fresh.js";
 import { officialLine } from "../official-line.js";
 import { deployOutcome, deployRunsUrl } from "../deploy-outcome.js";
 import { readChosen, sendChosen, uploadOutcome, uploadResult, sentFirst, randomTag, UPLOAD_ASK } from "./site-upload.js"; // the site's Upload salary file rides this runner (Adam 10:21 AM 12-09)
@@ -495,6 +496,8 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
     const steps = cloudRun && runJobsNeeded({ run: cloudRun, read: lastRead, publishedMs: pub }) ? await runJobs(key, cloudRun.id ?? null, cloudRun.doneMs) : { jobs: null, jobsWhy: null }; // the run's own reason, never "unknown" for a run that named one
     found.push(...siteCloudEntries({ run: cloudRun, read: lastRead, publishedMs: pub, publishedWhy: metaWhy, ...steps }));
     const sources = buildSources({ slateName: name, slate, entry, bbm: news?.bbm ?? null, nba: news?.nba ?? null, noNews, refMs: nowMs });
+    const feeds = feedsOf(factsFit ? facts.public_reads : null); // ESPN's reads as published; the NBA report's and Monster's failures stay on the computer that pulled
+    sources.push(...feedRows(feeds));
     if (!Number.isNaN(pub)) sources.push({ label: "Site published", text: etStamp(pub), note: null });
     if (landed) sources.push(landed); // this page's last press: whether Pages served its publish (follow)
     const left = Array.isArray(meta?.skipped) ? meta.skipped.filter((s) => typeof s?.slate === "string") : [];
@@ -505,7 +508,7 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
     if (read?.state === "unreadable") readWhy = `the published read could not be used (${read.why})`;
     const light = name && slate ? publishedChanges({ latest: read?.state === "ok" ? read.latest : null, readWhy, players: slate.players, nowMs }) : null;
     const official = read?.state === "ok" ? officialLine(read.latest, { nowMs }) : null; // the NBA's official fives from the published read, as the app's status says them (Adam 9:05 AM 12-07)
-    return { ...(official?.line ? { official } : {}), readAtMs: nowMs, slate: name, ...(isSalarySlate(slate) ? { slateFromSalary: true } : {}), last: found.sort((a, b) => b.atMs - a.atMs)[0] ?? null, running, sources, publishedMs: Number.isNaN(pub) ? null : pub, ...(light ? { light } : {}) }; // publishedMs: a press's red ends once the site publishes after it (pull-now.js freshnessOf)
+    return { ...(official?.line ? { official } : {}), ...(feeds.length ? { feeds } : {}), readAtMs: nowMs, slate: name, ...(isSalarySlate(slate) ? { slateFromSalary: true } : {}), last: found.sort((a, b) => b.atMs - a.atMs)[0] ?? null, running, sources, publishedMs: Number.isNaN(pub) ? null : pub, ...(light ? { light } : {}) }; // publishedMs: a press's red ends once the site publishes after it (pull-now.js freshnessOf)
   }
 
   return { run, actions, status, follow, upload: true, label: "Cloud pull…", title: "Start the cloud pull on GitHub (quick run), then show the new numbers here" }; // upload: run({ upload }) takes his salary file, so the dropdown draws its button here too
