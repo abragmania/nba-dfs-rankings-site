@@ -256,18 +256,34 @@ export function claimsFor(latestIn, team, skip = new Set()) {
   return { out, five, dropped };
 }
 
-/** Two feeds disagree about a man when one has him Out and a different feed lists him in its five. */
+/**
+ * Whether a page's five claim (f) contradicts the Out claims on the same man (outs): another feed's, on a page that carries statuses. A fresh Out on Monster's news, matched by his exact name, is only
+ * contradicted by a confirmed five (Adam 11:32 AM 12-21): the projected ones run about ten minutes behind it, and none of the 87 men they still listed that way over 33 nights played. Pure.
+ */
+export const contradictsOut = (f, outs) =>
+  !NO_STATUS.includes(f.key) &&
+  outs.some((o) => o.key !== f.key) &&
+  (f.lineup === "confirmed" || !outs.some((o) => o.key === "monster_news" && !o.held && !o.near));
+
+/** Two feeds disagree about a man when one has him Out and a different feed lists him in its five (contradictsOut). */
 export function outVsFive(claims) {
   const rows = [];
   for (const [id, outs] of claims.out) {
     if (outs.some((o) => o.key === OFFICIAL_KEY)) continue; // the league's own Inactive list is never disputed by a page (Adam 9:05 AM 12-07)
-    const fives = (claims.five.get(id) ?? []).filter(
-      (f) => !NO_STATUS.includes(f.key) && outs.some((o) => o.key !== f.key),
-    );
+    const fives = (claims.five.get(id) ?? []).filter((f) => contradictsOut(f, outs));
     if (fives.length) rows.push({ id, outs, fives });
   }
   return rows;
 }
+
+/** The men Out whom a page still lists in its five without a dispute (Monster's news won over a projected five): [{ id, outs, fives }], to be said, never acted on. */
+export const overruledFives = (claims) => {
+  const disputed = new Set(outVsFive(claims).map((c) => c.id));
+  return [...claims.out]
+    .filter(([id, outs]) => !disputed.has(id) && outs.some((o) => o.key === "monster_news"))
+    .map(([id, outs]) => ({ id, outs, fives: (claims.five.get(id) ?? []).filter((f) => !NO_STATUS.includes(f.key)) }))
+    .filter((c) => c.fives.length);
+};
 
 /**
  * The men any fresh source has in its five, less the ones a source has Out: ids as strings. fiveFor's vote needs two pages on a man, so a five the Out man has just left is one short

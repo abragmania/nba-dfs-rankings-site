@@ -9,12 +9,12 @@ import {
   withFreshness,
   blockFresh,
   outVsFive,
+  contradictsOut,
   tgMin,
   claimsFor,
   officialConfirmed,
   OFFICIAL_KEY,
   LINEUP_LABEL,
-  NO_STATUS,
   NO_FLAG_WORDS,
   BACKS_ONLY,
   statusWords,
@@ -366,9 +366,7 @@ export function teamModel({ code, players, latest, stale, cards, statuses = [], 
   const unsettledFeeds = (id) => {
     const outs = claims?.out.get(String(id));
     if (!outs) return [];
-    const clash = (claims.five.get(String(id)) ?? []).some(
-      (f) => !NO_STATUS.includes(f.key) && outs.some((o) => o.key !== f.key),
-    ); // a page with no statuses cannot contradict an Out
+    const clash = (claims.five.get(String(id)) ?? []).some((f) => contradictsOut(f, outs));
     return clash || outs.every((o) => o.near) ? [...new Set(outs.map((o) => FEED[o.key] ?? o.key))] : [];
   };
   let five = new Set(),
