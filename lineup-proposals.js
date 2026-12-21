@@ -276,15 +276,6 @@ export function outVsFive(claims) {
   return rows;
 }
 
-/** The men Out whom a page still lists in its five without a dispute (Monster's news won over a projected five): [{ id, outs, fives }], to be said, never acted on. */
-export const overruledFives = (claims) => {
-  const disputed = new Set(outVsFive(claims).map((c) => c.id));
-  return [...claims.out]
-    .filter(([id, outs]) => !disputed.has(id) && outs.some((o) => o.key === "monster_news"))
-    .map(([id, outs]) => ({ id, outs, fives: (claims.five.get(id) ?? []).filter((f) => !NO_STATUS.includes(f.key)) }))
-    .filter((c) => c.fives.length);
-};
-
 /**
  * The men any fresh source has in its five, less the ones a source has Out: ids as strings. fiveFor's vote needs two pages on a man, so a five the Out man has just left is one short
  * while only one page names who starts for him; that one naming beats any guess of ours (depth-cols.js shortFiveFill). skip: pages not read. Pure.
