@@ -20,10 +20,13 @@ export function decayMean(mins, k = ROLE_DECAY) {
 }
 
 /** A night cut short (Adam 5:13 PM 12-15): a regular's game CUT_UNDER or more minutes under his usual, the median of his other games in the role (CUT_OTHERS or more of them), that was a blowout or was
- *  followed by an absence from his team's next game. It says nothing of his role. The usual must be CUT_USUAL or more: a bench man's short night in either is ordinary. */
+ *  followed by an absence from his team's next game; or a start, whatever the score, FOUL_UNDER or more under with FOULS fouls, or under half his usual (Adam 12:00 PM 12-21: Sabonis held at 30.4 by nights of
+ *  19 and 21 in foul trouble, Dylan Harper by one of 8 minutes; over 43 nights the 156 starters it moves went from a miss of 3.95 to 3.84). It says nothing of his role. The usual must be CUT_USUAL or more: a bench man's short night in either is ordinary. */
 export const CUT_USUAL = 20;
 export const CUT_UNDER = 10;
 export const CUT_OTHERS = 3;
+export const FOULS = 5;
+export const FOUL_UNDER = 8;
 /** What can cut a game short, in words, or null; an absence on `before` (a date) or later is not known yet. */
 const cutBy = (g, before) =>
   Math.abs(g.margin) >= BLOWOUT_MIN ? "blowout" : g.missed_next && (!before || g.missed_next < before) ? "missed the next game" : g.hurt && (!before || g.hurt <= before) ? "left hurt" : null; // hurt: day-reports.js markHurt (Adam 5:45 PM 12-19)
@@ -33,14 +36,20 @@ const cutBy = (g, before) =>
  * two starts). Pure.
  */
 export function withoutCutShort(games, before = null) {
-  const kept = games.filter((g) => {
-    if (!cutBy(g, before)) return true;
-    const others = games.filter((o) => o !== g).map((o) => o.min).sort((a, b) => a - b),
-      mid = others.length >> 1,
-      usual = others.length % 2 ? others[mid] : (others[mid - 1] + others[mid]) / 2;
-    return others.length < CUT_OTHERS || usual < CUT_USUAL || usual - g.min < CUT_UNDER;
-  });
+  const kept = games.filter((g) => !whyShort(g, games, before));
   return kept.length < CUT_OTHERS ? games : kept;
+}
+/** Why one of his games is a night cut short, in words, or null when it stands. */
+function whyShort(g, games, before) {
+  const others = games.filter((o) => o !== g).map((o) => o.min).sort((a, b) => a - b),
+    mid = others.length >> 1;
+  if (others.length < CUT_OTHERS) return null;
+  const usual = others.length % 2 ? others[mid] : (others[mid - 1] + others[mid]) / 2,
+    under = usual - g.min;
+  if (usual < CUT_USUAL || under < FOUL_UNDER) return null;
+  const cut = under >= CUT_UNDER ? cutBy(g, before) : null;
+  if (cut || !g.starter) return cut; // off the bench a short night in foul trouble is the coach's choice as often as not: leaving those out made bench men worse (4.95 to 5.32)
+  return g.pf >= FOULS ? "foul trouble" : g.min < usual / 2 ? "under half his usual" : null;
 }
 /** A man's mean in one role, his games oldest first: the recent ones weigh most and a night cut short is out; null with none. Pure. */
 export const roleMean = (games, before = null) => decayMean(withoutCutShort(games, before).map((g) => g.min));
@@ -76,10 +85,44 @@ export function lastMean(games, before = null) {
   const last = withoutCutShort(games, before).slice(-LAST_GAMES);
   return last.length ? { n: last.length, avg: last.reduce((s, g) => s + g.min, 0) / last.length } : null;
 }
+/** A main starter is projected for a normal game (question M-56, Adam's yes 12:08 PM 12-21, "a little"): one whose usual is MAIN_MIN or more over MAIN_STARTS or more starts goes MAIN_LIFT of the way up to the
+ *  mean of his last BACK_STARTS starts that were no blowout and no night cut short; never down. Pure. */
+export const MAIN_MIN = 28;
+export const MAIN_STARTS = 6;
+export const MAIN_LIFT = 0.5;
+export function mainLift(starts, usual, before = null) {
+  if (!(usual >= MAIN_MIN) || starts.length < MAIN_STARTS) return 0;
+  const last = withoutCutShort(starts, before).filter((g) => !(Math.abs(g.margin) >= BLOWOUT_MIN)).slice(-BACK_STARTS);
+  return last.length < BACK_STARTS ? 0 : Math.max(0, MAIN_LIFT * (last.reduce((s, g) => s + g.min, 0) / last.length - usual));
+}
+/** A man back from a long absence (Adam 10:16 AM and 11:58 AM 12-21, Ja Morant: 33.2 while his last five starts were 36): his short first games back hold his mean down, so once he has played BACK_FROM
+ *  games since, a starter's figure is at least the plain mean of his last BACK_STARTS starts since that were no blowout, until he has played BACK_UNTIL. Over 43 nights the 40 starters it moved went from a
+ *  miss of 4.28 to 4.01 (1.1 minutes up each); the same step for starters with no absence made theirs worse (3.42 to 3.50), so it is for these men alone. */
+export const BACK_GAP = 5; // games away in a row that make the absence a long one
+export const BACK_FROM = 5;
+export const BACK_UNTIL = 20;
+export const BACK_STARTS = 5;
+/** That mean: { v, n (the starts it is over), missed }, or null for any other man or with under 4 such starts. apps: all his games, oldest first, the first one back marked `back` (markBack). Pure. */
+export function sinceBack(apps) {
+  const at = apps.findLastIndex((a) => a.back >= BACK_GAP),
+    since = at < 0 ? [] : apps.slice(at);
+  if (since.length < BACK_FROM || since.length > BACK_UNTIL) return null;
+  const last = since.filter((a) => a.starter && !(Math.abs(a.margin) >= BLOWOUT_MIN)).slice(-BACK_STARTS);
+  return last.length < 4 ? null : { v: last.reduce((s, a) => s + a.min, 0) / last.length, n: last.length, missed: apps[at].back };
+}
+/** Marks a man's first game back with how many of the team's games in a row he was away from (back). gone: a Map the caller keeps over all games, oldest first; the rest as markMissed. */
+export function markBack(gone, { team = "", away, rows }) {
+  for (const id of away) gone.set(`${team}|${id}`, (gone.get(`${team}|${id}`) ?? 0) + 1);
+  for (const [id, row] of rows) {
+    const n = gone.get(`${team}|${id}`) ?? 0;
+    if (n) row.back = n;
+    gone.delete(`${team}|${id}`);
+  }
+}
 /** Its words, so no game goes unsaid (G62), e.g. "left out: 22 min 12-05 (blowout)"; "" with none. */
 export const cutShortWords = (games, before = null) => {
   const kept = new Set(withoutCutShort(games, before)),
-    out = games.filter((g) => !kept.has(g)).map((g) => `${Math.round(g.min)} min ${g.date.slice(5)} (${cutBy(g, before)})`);
+    out = games.filter((g) => !kept.has(g)).map((g) => `${Math.round(g.min)} min ${g.date.slice(5)} (${whyShort(g, games, before)})`);
   return out.length ? `left out: ${out.join(", ")}` : "";
 };
 /** Marks, on each man's last game for the team, that he was away from this one (missed_next). last: a Map the caller keeps over the teams' games, oldest first; away: the ids away from this game (a coach's

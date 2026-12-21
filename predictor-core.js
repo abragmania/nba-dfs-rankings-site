@@ -4,8 +4,8 @@
 // Each man starts from his own level in his role tonight; the minutes those levels leave open (an Out man's among them) or put over 240 are settled by the fit alone. Nothing reads who was out in a
 // man's past games: every night is its own set of absences (Adam 5:27 PM 12-17). The five is always given. No salary enters it. Pure, no file or environment reads (the page loads this file): the learner and
 // the box reads are in server/minutes/minutes-predictor.js.
-import { rotationTonight } from "./rotation-tonight.js";
-import { starterMinutes } from "./starter-minutes.js";
+import { rotationTonight, sitOut } from "./rotation-tonight.js";
+import { starterMinutes, whenScarce } from "./starter-minutes.js";
 import { benchBase, benchMinutes, benchOwn } from "./bench-minutes.js";
 import { limitsOf, limitWords } from "./minutes-limits.js";
 import { fitTeam, fitWords } from "./team-fit.js";
@@ -45,16 +45,16 @@ export function projectTeam(profile, { starters = [], out = new Set(), roster = 
     healthy = roster.filter((id) => !out.has(id)),
     overlap = (a, b) => posOverlap(pos.get(a), pos.get(b)),
     usual = (id) => set.get(id)?.usual ?? usualMinutes(profile, id, adjust);
-  const seats = rotationTonight(profile, {
-    ...{ five, healthy, usual, overlap, ramp, listed, order, idle, marked: forceRole, his: chart?.his ?? null },
-    outs: roster.filter((id) => out.has(id)),
-  });
+  const tonight = { five, healthy, usual, overlap, ramp, listed, order, idle, marked: forceRole, his: chart?.his ?? null, out, outs: roster.filter((id) => out.has(id)) },
+    seats = rotationTonight(profile, tonight),
+    // the regulars Out tonight whose place opens (rotation-tonight.js freed); a man long gone who would not be in the rotation if in changes nobody's role tonight
+    regularsOut = seats.freed.filter((id) => profile.byId.has(id) && usualMinutes(profile, id, adjust) >= REGULAR_MIN).length,
+    regularOut = regularsOut > 0;
+  if (regularOut) sitOut(profile, seats, tonight);
   const outs = seats.freed, // the Out men whose place opens tonight; the other Out men open none
-    starts = new Map([...five].map((id) => [id, starterMinutes(profile, id)])),
+    starts = new Map([...five].map((id) => [id, whenScarce(starterMinutes(profile, id), regularsOut)])),
     bench = benchMinutes(profile, { seats, adjust, usual });
-  // a regular Out tonight: one whose place opens (rotation-tonight.js freed); a man long gone who would not be in the rotation if in changes nobody's role tonight
-  const regularOut = outs.some((id) => profile.byId.has(id) && usualMinutes(profile, id, adjust) >= REGULAR_MIN),
-    floorOf = (id) => (regularOut && floors ? (floors.get(pos.get(id)) ?? null) : null);
+  const floorOf = (id) => (regularOut && floors ? (floors.get(pos.get(id)) ?? null) : null);
   const men = new Map(healthy.map((id) => [id, manOf(profile, id, { starts, bench, seats, set, ramp, floor: floorOf(id), pos: pos.get(id) })]));
   const items = seats.order.filter((id) => !board || board.has(id)).map((id) => ({ ...itemOf(id, men.get(id), seats.plus.has(id)), filled: seats.filled?.has(id) === true, pos: pos.get(id) ?? null, up: five.has(id) && !men.get(id)?.fixed ? (profile.byId.get(id)?.startUp ?? 0) : 0 })),
     F = fitTeam(items, TEAM_MIN, { regularOut }),

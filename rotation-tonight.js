@@ -197,6 +197,32 @@ export function rotationTonight(profile, n) {
   };
 }
 
+/** A real man of the team: one who usually plays this much. A man who played the last game and is out tonight opens a place for one who sat it; one who comes back closes a place. */
+export const REAL_MIN = 12;
+
+/**
+ * Who gets nothing tonight with a regular Out (question M-53, Adam 12:09 PM 12-21: with only so many men left, the minutes are theirs): a man outside the usual rotation whom the coach sat healthy in the last
+ * game stays out, but for as many as the real men gone since. Over 43 nights such men played 2 minutes where the app gave them 7. seats: rotationTonight's; n: its input, with `out` (Set). Changes seats (seat, order,
+ * size, filled, words) and returns the Set of those men; a man on the injury report, marked, or dragged up by Adam is never one. Pure but for seats.
+ */
+export function sitOut(profile, seats, n) {
+  const last = new Set(profile.last?.played ?? []),
+    sat = new Set((profile.last?.sat ?? []).filter((id) => !sitsSayNothing(profile, n)(id))),
+    real = (id) => profile.byId.has(id) && n.usual(id) >= REAL_MIN,
+    gone = [...n.out].filter((id) => last.has(id) && real(id)).length,
+    back = n.healthy.filter((id) => last.size && !last.has(id) && !sat.has(id) && real(id)).length,
+    deep = (id) => seats.seat.get(id) === "deep",
+    outside = [...seats.filled, ...seats.order.filter(deep)].filter((id) => sat.has(id)),
+    none = new Set(outside.slice(Math.max(0, gone - back)));
+  for (const id of none) {
+    if (seats.filled.delete(id)) seats.size -= 1;
+    seats.seat.set(id, "none");
+    seats.words.set(id, "sat the last game healthy, and the men who play take the minutes with a regular out");
+  }
+  seats.order = [...seats.order.filter((id) => !none.has(id)), ...seats.order.filter((id) => none.has(id))];
+  return none;
+}
+
 /** His why-line words: "" for the five and a man in the usual rotation, but for one his last two games bring back (idleWhy: idleNow's words). */
 function seatWords(id, { seat, came, size, idleWhy }, profile, n, j) {
   const s = seat.get(id),

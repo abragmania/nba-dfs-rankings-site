@@ -42,6 +42,18 @@ export const lineAt = (avg) => LINE.at0 + LINE.per * avg;
 /** The starts the line weighs as much as, by the bench games behind it. Pure. */
 export const lineWeight = (n) => OWN_STARTS * Math.min(1, n / LINE_GAMES);
 
+/** What each starter plays above his own number when this many regulars are Out (question M-53, Adam 12:10 PM 12-21: his average says what he plays on a healthy team, and scarcity drives the minutes once men are
+ *  missing). Over 43 nights starters ran 0.4 under what they played with two regulars Out and 1.8 with three or more, none with one; the fit takes it from the bench, the men who fill in first. */
+export const SCARCE_UP = Object.freeze({ 2: 0.7, 3: 2 });
+/** That raise never takes a man past this; one already past it keeps his number. */
+export const SCARCE_TOP = 38;
+/** A starter's answer (starterMinutes') with it. outs: how many regulars are Out tonight. Pure. */
+export function whenScarce(x, outs) {
+  const up = SCARCE_UP[Math.min(3, outs)] ?? 0,
+    v = up && isNum(x.v) ? Math.max(x.v, Math.min(SCARCE_TOP, x.v + up)) : x.v;
+  return v > x.v + 1e-9 ? { ...x, v, words: [x.words, `${(v - x.v).toFixed(1)} of it with ${outs} regulars out`].filter(Boolean).join(", ") } : x;
+}
+
 /** This team's normal starter less FILL_IN_UNDER, or null with no games of its own to read. Pure. */
 export function fillInLevel(profile) {
   const curve = (profile.starterCurve ?? []).filter((v) => v > 0);
@@ -73,7 +85,8 @@ export function starterMinutes(profile, id) {
 function wordsOf(profile, id, { own, prior }) {
   const m = profile.byId.get(id),
     team = m?.elsewhere > 0 ? " this season, every team's" : "",
-    mine = own === null ? "" : `usual as a starter: ${own.toFixed(1)} min over ${plural(m.startN, "start")}${team}${m.startN > 1 ? ", the recent ones weighing most" : ""}${m.startUp >= 0.05 ? `, ${m.startUp.toFixed(1)} of it toward what he plays in games that are no blowout` : ""}`,
+    back = m?.startBack,
+    mine = own === null ? "" : back ? `${own.toFixed(1)} min over his last ${plural(back.n, "start")} that were no blowout since he came back from ${plural(back.missed, "game")} out` : `usual as a starter: ${own.toFixed(1)} min over ${plural(m.startN, "start")}${team}${m.startN > 1 ? ", the recent ones weighing most" : ""}${m.startUp >= 0.05 ? `, ${m.startUp.toFixed(1)} of it toward what he plays in games that are no blowout` : ""}${m.startLift >= 0.05 ? `, ${m.startLift.toFixed(1)} of it toward his last 5 normal starts` : ""}`,
     cut = m?.startCut ?? "";
   if (!prior) return [mine, cut].filter(Boolean).join(", ");
   const at = prior.v.toFixed(1);
