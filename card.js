@@ -1,8 +1,8 @@
 // The player panel (Layout A+C, Adam 11-13): docked on the right of the board when a player's name is clicked; the table shrinks beside it and
 // stays live. Esc or its Close ends it, and the keyboard goes back where it was. Top to bottom: header (Lock / Exclude reuse the board's own
 // data-lock / data-excl click path, so there is no second save path, with double-double and triple-double chance), Tonight and Stats figure
-// tiles (card-tiles.js), his role and minutes block (card-role.js) beside his News in full, the whole season's game log (its own
-// scroll box) from /api/player-log, then the seasons table and the efficiency chart (card-usage.js), and the figures' source and as-of time (optimizer
+// tiles (card-tiles.js), his role and minutes block (card-role.js) with his News in full when he has any, the seasons table, the whole season's game log (its own
+// scroll box) from /api/player-log, then the efficiency chart (card-usage.js), and the figures' source and as-of time (optimizer
 // standard A8), since a name in the lineup or the Out list may open a panel with no row beside it.
 // Every missing figure is the board's dash with a reason; nothing is ever zero-filled or borrowed from another player.
 // The state (which player, which log) lives in createCardState and the markup in cardHtml, both DOM-free so the swap
@@ -268,14 +268,14 @@ export function cardHtml(
     return n ? `<div class="ue-warn logwarn">${esc(n)}</div>` : "";
   };
   // One column (Adam 4:02 PM 12-10): the header and the control strip (role buttons, minutes boxes, everything gathered about his minutes and status) stay above the body and never collapse; then the
-  // figures (card-figures.js), news, the game log, and the seasons table beside the efficiency charts at the bottom.
+  // figures (card-figures.js), his news when he has any, the seasons table, the game log, and the efficiency charts at the bottom.
   const strip = `<div class="cstrip">${roleSlot ? `<div class="crole" data-crole></div>` : ""}<div class="cinfo">${stripInfoHtml(p, { dash, log, chip, inj, settled })}</div></div>`;
   const u = usageHtml(p, usage, ui, { dash }),
     cut = Math.max(0, u.indexOf('<div class="ue">')); // the seasons table is the part before the chart's own box
   return (
     header() +
     strip +
-    `<div class="pbody">${cardFiguresHtml(p, { dash, limits, open, mates })}${newsHtml(p, news, dash, newsState)}${gameLog()}<div class="pbot"><div class="pbs">${u.slice(0, cut)}</div><div class="pbc">${u.slice(cut)}</div></div>${cardSourceHtml(p, figs, dash)}</div>`
+    `<div class="pbody">${cardFiguresHtml(p, { dash, limits, open, mates })}${newsHtml(p, news, dash, newsState)}<div class="pbot">${u.slice(0, cut)}</div>${gameLog()}<div class="pbot">${u.slice(cut)}</div>${cardSourceHtml(p, figs, dash)}</div>`
   );
 }
 

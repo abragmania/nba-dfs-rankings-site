@@ -1,6 +1,6 @@
 /* The player card's layout and figures (Adam 3:21 PM 12-09 direction A; 3:20 PM-4:03 PM 12-10, mock-up card A; card-figures.js, card-strip.js): ONE column. The header and the control strip sit above the scrolling
    body and never collapse (the card is a flex column, so they stay put while the body scrolls); then three collapsible sections (a summary line when shut, the rows when open: ours bold in the first number column,
-   TwoGun's in the right-hand one in the TwoGun tint, console.css --tgt's blue), news, the last 10, the game log, and the seasons table beside the efficiency charts. G71: every size in rem off the root. */
+   TwoGun's in the right-hand one in the TwoGun tint, console.css --tgt's blue), news when he has any, the seasons table, the game log, and the efficiency charts. G71: every size in rem off the root. */
 :root{--cardw:clamp(46rem,38vw,62rem)}
 .card .ch .nm2{font-size:1.1875rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal} /* one line, the full name in its title (VQA 12-10) */
 .card .pbody>.sec{padding-left:0;padding-right:0} /* This season's games lines up with News and Last 10 (VQA 12-10) */
@@ -20,7 +20,7 @@
 .card .pbody>*{margin-left:1rem;margin-right:1rem}
 .card .pbody .psec,.card .pbody .psrc{margin-left:1rem;margin-right:1rem}
 .card .pbody .logscroll,.card .pbody .cardmsg,.card .pbody .gsnote{margin-left:1rem;margin-right:1rem}
-.card .pbot{display:grid;grid-template-columns:fit-content(22rem) minmax(0,1fr);gap:0.75rem 1.5rem;align-items:start}
+.card .pbot{min-width:0;overflow-x:auto}
 .card .pbot .ue-chart{max-width:100%}
 .card .pbot .ue-lgd{flex-wrap:wrap;gap:0.125rem 0.75rem}
 .card .pbot .ue-hd{flex-wrap:wrap}
@@ -96,6 +96,3 @@
 .ox-n{color:var(--mu)}
 .oxk.ox-g1 i,.oxk.ox-g2 i,.oxk.ox-g3 i,.oxk.ox-r1 i,.oxk.ox-r2 i,.oxk.ox-r3 i{color:inherit;opacity:0.8}
 .card .cff.oxn b{color:inherit}
-@media (max-width:899px), (pointer:coarse) and (max-width:1399px){
-  .card .pbot{grid-template-columns:minmax(0,1fr)}
-}
