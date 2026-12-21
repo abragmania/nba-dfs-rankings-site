@@ -24,7 +24,7 @@ export const clockNow = (ms = Date.now()) => `${new Date(ms).toLocaleTimeString(
 
 /** The slate on show: its date as plain words when it is the only one there is (Adam 12:51 PM 12-21), else the menu. The hidden box keeps its name where the page reads it (#slateSel). */
 function slateHtml(slates, name, s) {
-  if (slates.length === 1 && slates[0].slate === name) return `<span class="slate one">${esc(slateLabel(name))}</span><input type="hidden" id="slateSel" value="${esc(name)}">`;
+  if (slates.length === 1 && slates[0].slate === name) return `<span class="slate one">${esc(slateLabel(name).replace(/ · Main$/, ""))}</span><input type="hidden" id="slateSel" value="${esc(name)}">`;
   return `<select class="slate" id="slateSel">${slates.some((x) => x.slate === name) ? "" : `<option value="${esc(name)}" selected>${esc(slateLabel(name))} · ${s.games.length} game${s.games.length === 1 ? "" : "s"} · ${PAST_SLATE_WORDS}</option>`}${slates.map((x) => `<option value="${esc(x.slate)}"${x.slate === name ? " selected" : ""}>${esc(slateLabel(x.slate))}${x.slate === name ? ` · ${s.games.length} game${s.games.length === 1 ? "" : "s"}` : ""}</option>`).join("")}</select>`;
 }
 

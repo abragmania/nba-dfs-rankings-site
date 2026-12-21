@@ -6,10 +6,10 @@ body.log-on .games,body.log-on main.work,body.log-on #dropnote,body.log-on #line
 #log .lg-bar{display:flex;align-items:center;gap:0.75rem;padding:0.6rem 0.9rem;border-bottom:1px solid var(--ln);white-space:nowrap}
 #log .lg-search{width:17rem;flex:none;background:var(--p2);border:1px solid var(--ln);color:var(--tx);padding:0.3rem 0.55rem;font-size:0.8125rem}
 #log .lg-search:focus{outline:0;border-color:var(--am)}
-#log .lg-teams{display:flex;flex-wrap:nowrap;gap:0.125rem;min-width:0;overflow-x:auto;flex:1 1 auto;scrollbar-width:thin}
+#log .lg-teams{display:flex;flex-wrap:nowrap;gap:0.125rem;min-width:0;overflow-x:auto;flex:0 1 auto;scrollbar-width:thin}
 #log .lg-teams .tchip{flex:none}
 #log .lg-all{padding:0.0625rem 0.45rem}
-#log .lg-k{color:var(--mu);font-size:0.75rem;letter-spacing:0.03em}
+#log .lg-k{margin-left:2.5rem;color:var(--mu);font-size:0.75rem;letter-spacing:0.03em}
 #log .lg-bys{display:inline-flex;border:1px solid var(--ln);flex:none}
 #log .lg-by{background:none;border:0;border-right:1px solid var(--ln);color:var(--mu);padding:0.25rem 0.6rem;font-size:0.75rem;font-weight:600}
 #log .lg-by:last-child{border-right:0}
