@@ -5,7 +5,7 @@
 
 /* The screen's own layout: the cards take the room, the live lineup a fixed column at the right; the optimizer, its strip and the list's own controls step aside. The table is kept, at no height, so
    coming back finds it as it was. */
-body.cash-on #chips,body.cash-on .colsw,body.cash-on #cnt,body.cash-on #optstrip,body.cash-on #fsBtn,body.cash-on .nochip{display:none}
+body.cash-on #chips,body.cash-on .colsw,body.cash-on #cnt,body.cash-on #optstrip,body.cash-on #fsBtn,body.cash-on .nochip,body.cash-on #teamChips .tchip{display:none}
 body.cash-on .tbl{position:relative;contain:strict;visibility:hidden;height:0;overflow:hidden;border:0}
 body.cash-on .work{grid-template-columns:minmax(0,1fr) 30rem}
 body.cash-on aside.opt{display:none}
