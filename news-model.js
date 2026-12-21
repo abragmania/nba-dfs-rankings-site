@@ -9,7 +9,6 @@ import {
   withFreshness,
   blockFresh,
   outVsFive,
-  contradictsOut,
   tgMin,
   claimsFor,
   officialConfirmed,
@@ -17,6 +16,7 @@ import {
   LINEUP_LABEL,
   NO_FLAG_WORDS,
   BACKS_ONLY,
+  NO_STATUS,
   statusWords,
 } from "./lineup-proposals.js";
 import { newsRuling, newestStatusCards, statusEntries, statusNote, cleanBody } from "./news-status.js";
@@ -366,7 +366,9 @@ export function teamModel({ code, players, latest, stale, cards, statuses = [], 
   const unsettledFeeds = (id) => {
     const outs = claims?.out.get(String(id));
     if (!outs) return [];
-    const clash = (claims.five.get(String(id)) ?? []).some((f) => contradictsOut(f, outs));
+    const clash = (claims.five.get(String(id)) ?? []).some(
+      (f) => !NO_STATUS.includes(f.key) && outs.some((o) => o.key !== f.key),
+    ); // whoever wins it: a five one of whose men is Out elsewhere is never shown as plain Confirmed. A page with no statuses cannot contradict an Out
     return clash || outs.every((o) => o.near) ? [...new Set(outs.map((o) => FEED[o.key] ?? o.key))] : [];
   };
   let five = new Set(),
