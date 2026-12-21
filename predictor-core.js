@@ -99,7 +99,7 @@ function manOf(profile, id, { starts, bench, seats, set, ramp, floor = null, pos
     plain = (starter ? starts.get(id).v : bench.get(id).v) ?? 0,
     his = set.get(id) ?? {},
     fixed = Number.isFinite(his.usual),
-    ramped = fixed ? null : holdOf(ramp?.get(id), plain),
+    ramped = fixed ? null : holdOf(ramp?.get(id), plain, starter || profile.byId.get(id)?.gate?.rotation !== false),
     holding = ramped && ramped.to < ramped.from - 0.05, // a ramp at his whole usual holds nothing
     // only a man who has been starting (most of his last 5, or one of the usual five) is held to a normal starter's minutes; a fill-in keeps his own figure (R45)
     starting = profile.byId.get(id)?.startsNow === true || profile.usual?.has(id) === true,

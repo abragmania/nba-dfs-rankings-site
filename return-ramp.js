@@ -8,9 +8,6 @@
 // Pure, no file or environment reads (the page loads predictor-core.js, which imports this file); the server's reads are server/minutes/ramp-inputs.js. Tests: tests/return_ramp.test.mjs.
 export const MIN_GAP = 3; // games missed in a row that make a return: 1 or 2 missed, game 1 back is 97% of his usual (832 returns, 2025-26 and this season), no ramp
 export const K_MAX = 10; // past his tenth game back the ramp is over, whatever the share
-// Only a man with a real role: his own figure tonight, before the team is fitted to 240, at least this (a full bench that cuts a regular's figure says nothing of his role). Men projected low who come back from a run on the inactive list are mostly two-way and G League men, who played MORE
-// than projected on their return (this season's replay: 143 such games under 10 minutes projected, actual 1.39 times the figure). Floors 15, 20 and 25 were replayed; 25 was the pick.
-export const RAMP_FLOOR = 25;
 // By games missed (the first row whose `from` he reaches, highest first): his game-1 share of his usual and the climb (the part of the gap left after each game). Shape fit 12-10 to 1,216 injury
 // returns of 2025-26 and this season (data/boxes; minutes at 240 a team, his usual his role games before the absence without blowouts, against what men with no absence play on the same footing):
 // game 1 / 2 / 3 / 4 / 5 measured 3-5 missed 86 / 96 / 98 / 96 / 96 (184 returns), 6-10 82 / 88 / 93 / 97 / 93 (117), 11-20 77 / 87 / 89 / 91 / 94 (67), 21+ 69 / 76 / 86 / 86 / 92 (16);
@@ -169,11 +166,12 @@ export function rampOf(input) {
 }
 
 /**
- * Where one man on the ramp (m: rampOf's) is held, his figure without it being `min`: { missed, k, share, from (min), to }, or null when his figure is under RAMP_FLOOR. With his games back read
+ * Where one man on the ramp (m: rampOf's) is held, his figure without it being `min`: { missed, k, share, from (min), to }, or null for a man with no real role (real false: men back from the inactive list who were never in the rotation are mostly two-way men, who play more than projected on their return). A bench man of the
+ * rotation is held like a starter (Adam 1:18 PM 12-21: Luke Kennard at 30 a game after 5 missed). With his games back read
  * (m.own), what he has played in them counts for OWN_W of it and the ramp for the rest, never above his figure; share is then the part of his figure he is held at, and own says what he has played. Pure.
  */
-export function holdOf(m, min) {
-  if (!m || !(min >= RAMP_FLOOR)) return null;
+export function holdOf(m, min, real = true) {
+  if (!m || !real || !(min > 0)) return null;
   const ramp = min * m.share,
     base = { missed: m.missed, k: m.k, share: m.share, from: min, to: ramp };
   if (!m.own) return base;
