@@ -1,6 +1,7 @@
 // Small helpers shared by the board page and the optimizer panel.
 import { isKnownTeam } from "./teams.js";
 import { isQD, questionNow } from "./cash-rank.js";
+import { oddsLabel, oddsHover } from "./q-odds.js";
 
 /** G71: real pixels in one design pixel (1/16 rem): 1 at a 16px root (1920 wide), 1.333 at 2560. For the few JS offsets and limits written in design pixels; 1 outside a browser. */
 export const remScale = () =>
@@ -304,13 +305,19 @@ const INJ = {
   out: ["OUT", "var(--rd)"],
   in: ["In", "var(--gr)"],
 }; // OUT spelled out (Adam 4:32 PM 11-19: "under the excluded tab with an OUT chip")
+/** A Questionable man's badge with the way he leans and his odds of playing (q-odds.js oddsLabel): "Q/P 80%" in Probable's green, "Q/Q 55%" in Questionable's blue, "Q/D 30%" in Doubtful's orange; a
+ *  plain "Q" when his odds are not known. The title says who has him Questionable, then why the odds are what they are. */
+export function oddsBadge(odds, source) {
+  const { text, lean } = oddsLabel(odds);
+  return `<span class="st${text.length > 1 ? " w odds" : ""}" style="background:${INJ[lean][1]}" title="${esc(`Questionable (${source}). ${oddsHover(odds)}`.trim())}">${esc(text)}</span>`;
+}
+
 /** Injury-status letter badge in Basketball Monster's colours (P green, Q blue, D orange, O red); other statuses show
- *  their first letter dimmed. The title keeps the full word. Missing status renders nothing. tail: a figure after the letter ("Q 70%"). */
-export function injBadge(status, source = "injury report", tail = "") {
+ *  their first letter dimmed. The title keeps the full word. Missing status renders nothing. */
+export function injBadge(status, source = "injury report") {
   const s = String(status ?? "").trim();
   if (!s) return "";
-  const [letter, bg] = INJ[s.toLowerCase()] ?? [s[0].toUpperCase(), "var(--dim)"],
-    text = tail ? `${letter} ${tail}` : letter;
+  const [text, bg] = INJ[s.toLowerCase()] ?? [s[0].toUpperCase(), "var(--dim)"];
   return `<span class="st${text.length > 1 ? " w" : ""}" style="background:${bg}" title="${esc(s)} (${esc(source)})">${esc(text)}</span>`;
 }
 
@@ -328,7 +335,7 @@ export const restDot = (p) =>
 export const statusBadge = (p, inj = null, settled = false) => {
   // One Q for a Questionable from either source (cash-rank.js questionNow), unless his news word is another status (Out, Doubtful win) or a confirmed start settled the tag.
   const other = Boolean(p?.his) || Boolean(inj?.word && !isQD(inj.word)),
-    q = other ? { question: null, settled: null } : questionNow(p, inj?.word, { settled });
+    q = other ? { question: null, settled: null } : questionNow(p, inj?.word, { settled, note: inj?.note ?? null, nowMs: Date.now() });
   if (q.question) return questionBadge(p, inj, q);
   return statusBadgeBase(p, q.settled ? null : inj);
 };
@@ -347,17 +354,16 @@ const minutesChips = (p) =>
   mrChip(p?.ours?.mr) + (p?.min_failed ? `<span class="st w mnf" title="${esc(p.min_failed)}">No min</span>` : "");
 
 /** A man's badge where the cash ranks show him (the Cash ranks' cards, the Constellation tab): statusBadge's, but a Questionable tag (cash-rank.js questionNow: { question, settled }) is always one Q,
- *  whichever source says it, with his odds of playing (pct: "70%", "" with none). statusBadge knows only the news, so a Questionable from the NBA report alone would show nothing there, and his own
+ *  whichever source says it, with his odds of playing (oddsBadge, from question.odds). statusBadge knows only the news, so a Questionable from the NBA report alone would show nothing there, and his own
  *  In would hide it while the man still can't be a lock. A tag a confirmed start has settled shows no Q. */
-export const questionBadge = (p, inj, { question = null, settled = null } = {}, pct = "") =>
+export const questionBadge = (p, inj, { question = null, settled = null } = {}) =>
   question
     ? (p?.his === "in" ? injBadge("In", "you put him In") : "") +
-      injBadge(
-        "Questionable",
+      oddsBadge(
+        question.odds,
         question.src === "news"
           ? `Monster news${inj?.note ? `: ${inj.note}` : ""}`
           : `NBA injury report${p?.nba_reason ? `: ${p.nba_reason}` : ""}`,
-        pct,
       ) +
       minutesChips(p)
     : statusBadgeBase(p, settled === "news" ? null : inj);

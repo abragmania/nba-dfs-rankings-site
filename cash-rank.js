@@ -5,7 +5,7 @@
 //
 // QUESTIONABLE MEN (Adam 1:12 PM 12-16, question C-13): ranked like anyone else, in the near-optimal lineups and scored the same, each row carrying the fact so his card shows a Q; never a lock,
 // because a lock is a man a lineup can't do without and he may not play. They were left out from 12-07 until a 45% owned man was missing from the list on 12-15 only for his tag. Doubtful men stay
-// left out and named at the foot.
+// left out and named at the foot, and so does one his odds of playing sit (q-odds.js sitsByOdds, through the minutes engine: he is Out on the board, so no lineup has him).
 // THE SCORE (question C-15, Adam's yes 12:44 PM 12-18): predictable minutes drive Cash, and nothing is weighted by hand. The app's own Cash optimizer, on the men's floors (board/floor.js: a man's
 // projection at the minutes he falls to one night in four) with his typed numbers and marks in and the Doubtful men out, finds every distinct lineup within the night's band of the best one's floor,
 // at most a cap of them (server/lineup/near-optimal.js; the server runs it in the optimizer's worker: lineup/cash-share-route.js). A man's score is the share of those lineups he is in; ties go to the
@@ -35,16 +35,17 @@ const isDoubtful = (word) => isQD(word) && /^d/i.test(String(word).trim());
 
 /**
  * A man's Questionable tag, or null: { word: "Questionable", src: "news" (his injury word as the badge shows it: Questionable, Q, GTD, game-time) or "NBA report" (p.nba_status) }. One tag when both
- * say it, the news's. A Doubtful news word is the worse one and wins, so he has no Questionable tag. Pure.
+ * say it, the news's. A man his odds sit (p.q_sat, minutes/board.js) is Out on the board, where no news word is shown for him: he is still Questionable, by the news when the report does not say it. A Doubtful news word is the worse one and wins, so he has no Questionable tag. Pure.
  */
 export function questionOf(p, injWord) {
   if (isDoubtful(injWord)) return null;
   if (isQD(injWord)) return { word: "Questionable", src: "news" };
-  return p?.nba_status === "Questionable" ? { word: "Questionable", src: "NBA report" } : null;
+  if (p?.nba_status === "Questionable") return { word: "Questionable", src: "NBA report" };
+  return p?.q_sat ? { word: "Questionable", src: "news" } : null;
 }
 
 /**
- * The same tag with what the ranks say of it: { question, settled }. question: questionOf's answer with `odds` (q-odds.js qOdds: how often men tagged like this play; shown only, never in a score),
+ * The same tag with what the ranks say of it: { question, settled }. question: questionOf's answer with `odds` (q-odds.js qOdds: how often men tagged like this play; never in a score, and under half the time he is not on the ranks at all),
  * or null. settled: the source ("news" or "NBA report") of a tag a confirmed start has ended, so his card drops that source's Q too; null with none. note: the news card's words, the reason when
  * the report gives none; nowMs: the time the odds are read at (none asked for without it). Pure.
  */

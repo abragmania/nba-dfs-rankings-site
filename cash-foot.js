@@ -66,7 +66,7 @@ export function scoreWords(res, { shareError = null } = {}) {
     rule = B.length
       ? ` (${B.map((b, i) => (i === B.length - 1 ? `${P(b.pct)} on fewer games` : `${P(b.pct)} on ${b.games}${i ? `-${B[i - 1].games - 1}` : " or more"} games`)).join(", ")})`
       : "";
-  const base = `${SCORE_WORDS} Near-optimal: every distinct lineup within the night's band of the best lineup's floor${rule}, from the app's Cash optimizer (Questionable men in, Doubtful men left out), at most ${(nr?.cap ?? 10000).toLocaleString("en-US")} of them. A Questionable man's odds of playing are shown only: they never change his score or his rank.`;
+  const base = `${SCORE_WORDS} Near-optimal: every distinct lineup within the night's band of the best lineup's floor${rule}, from the app's Cash optimizer (Questionable men in when their odds of playing are 50% or more, Doubtful men left out), at most ${(nr?.cap ?? 10000).toLocaleString("en-US")} of them. A Questionable man under 50% to play is projected to sit, so he is in no lineup; over it, his odds change neither his score nor his rank.`;
   if (shareError)
     return {
       text: `${base} They could not be worked out (${shareError}), so no man has a score and there are no locks.`,

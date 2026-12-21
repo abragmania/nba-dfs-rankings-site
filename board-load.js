@@ -6,6 +6,7 @@ import { warnFootHtml } from "./board-check-foot.js";
 import { footSections } from "./foot-sections.js";
 import { footNotes } from "./foot-notes.js";
 import { keepFocus } from "./board-util.js";
+import { useCounts } from "./q-odds.js";
 import { withoutOldFilter } from "./pool-view.js";
 import { SORT_KEYS } from "./player-table.js";
 import { boxNote, absenceNote } from "./box-note.js";
@@ -112,6 +113,7 @@ async function loadSlateNow(name, slates, gen) {
   if (another) boardMarks.reset(); // his typed numbers still on their way belong to the slate he left (instant-pins.js)
   S.name = name;
   S.slate = slate;
+  useCounts(slate.q_counts);
   S.picks = saves.picksFromRead(name, picksByMode(picks), another ? null : S.picks, picks);
   /* a mode with a save still on its way keeps the page's lists (round 2, item 9); picks: each taken mode's base (board-saves.js) */ S.picksFoot =
     footOf(picks);
@@ -253,6 +255,7 @@ export function applyFresh(slate) {
   const { players, held, added, removed } = mergeFresh(saves.bare(S.players), boardRows(slate), editors.openId()); // the server's rows under his pending guesses (board-saves.js), laid over again below
   S.known = rememberRows(S.known, S.players);
   S.slate = slate;
+  useCounts(slate.q_counts);
   S.players = saves.overlay(players);
   S.held = held;
   S.refreshGen++;

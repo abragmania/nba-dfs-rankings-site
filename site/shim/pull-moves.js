@@ -62,5 +62,5 @@ export function withPullMoves(slate, input) {
   const q_log = { problem: qf ? (qf.problem ?? null) : "it was not published with this slate" };
   const withQ = (p) => (qf?.men?.[String(p.dk_id)] ? { ...p, q_facts: qf.men[String(p.dk_id)] } : p);
   const outs = Array.isArray(slateData.out) ? { out: slateData.out.map((o) => (ab?.out?.[`${o.team}|${o.name}`] ? { ...o, absence: ab.out[`${o.team}|${o.name}`] } : o)) } : {};
-  return { ...slateData, ...outs, absence_state, q_log, rest: { state: b.rest?.state ?? "unknown", ...(b.rest?.why ? { why: b.rest.why } : {}) }, pull_changes: b.pull_changes, players: (slateData.players ?? []).map((p) => withQ(withAb(mark(moves[String(p.dk_id)] ? { ...p, pull_move: moves[String(p.dk_id)] } : p)))) };
+  return { ...slateData, ...outs, absence_state, q_log, ...(qf?.counts ? { q_counts: qf.counts } : {}), rest: { state: b.rest?.state ?? "unknown", ...(b.rest?.why ? { why: b.rest.why } : {}) }, pull_changes: b.pull_changes, players: (slateData.players ?? []).map((p) => withQ(withAb(mark(moves[String(p.dk_id)] ? { ...p, pull_move: moves[String(p.dk_id)] } : p)))) };
 }

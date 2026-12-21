@@ -1,8 +1,7 @@
 // The live lineup beside the Cash ranks (Adam 1:47 PM 12-16), in the optimizer's place on that screen alone: the near-best Cash lineup the ranks like most with what he has pressed (cash-rank.js
 // rankedLineup), what changed against the untouched one, and the one button that keeps it. Pure strings, drawn by cash-view.js; the seating is the app's own (slots.js arrangeForLateSwap, the order a Build's lineups take).
-import { esc, money, ICON, injBadge, logo } from "./board-util.js";
+import { esc, money, ICON, oddsBadge, logo } from "./board-util.js";
 import { isNum } from "./figures.js";
-import { oddsPct } from "./q-odds.js";
 import { SLOTS, SALARY_CAP, arrangeForLateSwap, checkLineup, slotMask } from "./slots.js";
 import { cutHtml, ONE_OF } from "./cash-cards.js";
 import { tagsOf } from "./cash-temp.js";
@@ -59,8 +58,8 @@ const TAG_ICON = { lock: ICON.lock, excl: "", in: "", out: "" };
 const tagHtml = (t) =>
   `<button class="lv-tag ${t.kind}" data-ck="${t.kind}" data-man="${esc(t.id)}" data-tag title="Take this off">${TAG_ICON[t.kind]}${esc(t.words)}<i aria-hidden="true">${ICON.x}</i></button>`;
 
-/** A Questionable man's tag on his row, with his odds of playing: "Q 30%". q: his tag (cash-rank.js questionNow), or null. Pure. */
-const questionHtml = (q) => (q ? injBadge("Questionable", q.src === "news" ? "Monster news" : "NBA injury report", oddsPct(q.odds)) : "");
+/** A Questionable man's tag on his row, with his odds of playing: "Q/D 30%". q: his tag (cash-rank.js questionNow), or null. Pure. */
+const questionHtml = (q) => (q ? oddsBadge(q.odds, q.src === "news" ? "Monster news" : "NBA injury report") : "");
 
 /** One man of the lineup. Pure. */
 const manHtml = (p, slot, x) =>

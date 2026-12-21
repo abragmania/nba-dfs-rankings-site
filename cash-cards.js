@@ -6,7 +6,7 @@ import { esc, money, logo, ICON, questionBadge, wholeText } from "./board-util.j
 import { isNum, valuePer1k } from "./figures.js";
 import { LOCK_WORDS, sharePct, shareWords } from "./cash-rank.js";
 import { floorPer1k } from "./floor.js";
-import { oddsPct, oddsLine, oddsHover } from "./q-odds.js";
+import { oddsLine, oddsHover } from "./q-odds.js";
 import { starterChipHtml } from "./board-marks.js";
 
 /** How many men a column shows under its locks before "N more": the big card and these many rows. With a stage above, one row fewer. */
@@ -67,7 +67,7 @@ const roleChip = (p, x) => starterChipHtml(x.chip?.(p.dk_id)) || benchChip(p);
 export const oddsHtml = (odds) =>
   odds ? `<div class="ck-odds" title="${esc(oddsHover(odds))}">${esc(oddsLine(odds))}</div>` : "";
 /** The badges at his name: Q with his odds, his minutes limit, his own In. Pure. */
-const badges = (r, x) => questionBadge(r.p, x.inj(r.p.dk_id), r, oddsPct(r.question?.odds));
+const badges = (r, x) => questionBadge(r.p, x.inj(r.p.dk_id), r);
 
 const LABEL = { lock: "Lock", excl: "Exclude", in: "In", out: "Out" };
 const HOVER = {

@@ -62,12 +62,11 @@ function outClause(men, joined = false) {
 }
 const doubtfulClause = (men) => (men.length ? `${counted(men)} ${areIs(men)} Doubtful` : null);
 
-/** The Questionable: "Duren could be back after 23 games out" (joined to another clause, "Duren could be back"), "Wembanyama and Harper are Questionable". */
+/** The Questionable: "Duren is Questionable after 23 games out" (joined to another clause, "Duren is Questionable"), "Wembanyama and Harper are Questionable". Never that one of them is back: he may not play. */
 function questionClause(men, joined = false) {
   if (!men.length) return null;
   const [m] = men;
-  if (men.length === 1 && m.back?.game === 1)
-    return `${m.say} could be back${joined ? "" : ` after ${m.back.missed} games out`}`;
+  if (men.length === 1 && m.back?.game === 1 && !joined) return `${m.say} is Questionable after ${m.back.missed} games out`;
   return `${counted(men)} ${areIs(men)} Questionable`;
 }
 /** The big men just back: "LaVine is back after 6 games out", "Mobley is in his 4th game back". A rookie with no game before it is back from nothing, so nothing is said. */
@@ -163,13 +162,13 @@ const sentence = (words) => `${words[0].toUpperCase()}${words.slice(1)}.`;
 export function teamSentences(t) {
   const outs = Object.values(t.outs).flat(),
     allBig = outs
-      .filter((m) => !m.doubtful && (m.size <= KEY || m.missing))
+      .filter((m) => !m.doubtful && !m.sat && (m.size <= KEY || m.missing))
       .sort((a, b) => Number(isNew(b)) - Number(isNew(a)) || byWeight(a, b)),
     current = allBig.filter((m) => m.size < BIG || m.missing || !isSettled(m)), // a lesser man long gone who is no starter is said only when nobody else of size is out
     big = current.length ? current : allBig,
     doubtful = outs.filter((m) => m.doubtful && (m.size <= KEY || m.missing)).sort(byWeight);
-  const asked = t.men.filter((m) => m.q).sort(byWeight),
-    askedBig = asked.filter((m) => m.starter || m.size <= BIG),
+  const asked = [...t.men.filter((m) => m.q), ...outs.filter((m) => m.sat)].sort(byWeight), // one his odds sit is Questionable all the same, never ruled out
+    askedBig = asked.filter((m) => m.starter || m.missing || m.size <= BIG),
     back = t.men.filter((m) => m.state === "back" && m.size <= BIG && !(m.back.first && m.rookie)).sort(byWeight);
 
   // the usual starters with only long-settled, lesser absences: nothing has changed
@@ -194,7 +193,7 @@ export function teamSentences(t) {
     if (facts.length && lead && !unchanged && big.length < NAMES_MAX && !big.some(isNew) && facts[0][0].length === 1) {
       const [men, clause] = facts[0],
         more = clause(men, true);
-      joined = `${outClause(big, true).words}, ${/could be back/.test(more) ? "but" : "and"} ${more}`;
+      joined = `${outClause(big, true).words}, and ${more}`;
       if (joined.length < LINE_MAX) {
         first = joined;
         facts.shift();

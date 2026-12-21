@@ -5,6 +5,7 @@
 import { isNum, outFor } from "./figures.js";
 import { pageChart, seatsOf } from "./console-tier.js";
 import { recentStarts, usuallyStarts } from "./board-marks.js";
+import { SAT_BY_ODDS } from "./q-odds.js";
 
 export const SEATS = ["PG", "SG", "SF", "PF", "C"];
 /** How big a player he is: his usual minutes times his usual DraftKings points a minute, the cuts of sizes 1 (a star) to 4 (a role player); below the last he is not named when out. */
@@ -97,7 +98,7 @@ const NO_INJURY = /g league|two-? ?way|on assignment|coach's decision/i;
 export function reasonsOf(text) {
   const t = String(text ?? ""),
     report = /on the NBA injury report \((.*)\)\s*$/.exec(t)?.[1] ?? null,
-    news = /Monster news \((.*?)\)(?=;|$|\s—)/.exec(t)?.[1]?.replace(/\s*-\s*Est\. Return.*$/i, "") ?? null;
+    news = (/Monster news \((.*?)\)(?=;|$|\s—)/.exec(t) ?? (SAT_BY_ODDS.test(t) ? /\(([^()]*)\)$/.exec(t) : null))?.[1]?.replace(/\s*-\s*Est\. Return.*$/i, "") ?? null; // a man his odds sit carries his injury at the end
   return [report?.replace(/^Injury\/Illness\s*-\s*/i, "") ?? null, news];
 }
 const partOf = (reason) => {
@@ -171,6 +172,7 @@ function manOf(p, { fact, question, chart }) {
     out,
     doubtful: out && (/^doubtful/i.test(status) || p.nba_status === "Doubtful"),
     q: !out && question,
+    sat: out && p.q_sat === true, // Questionable, and his odds of playing sit him
     missed: count?.missed ?? null,
     playedYet: count?.played ?? null,
     back: out ? null : (fact?.back ?? null),
@@ -348,13 +350,13 @@ export function backWords(m) {
   return `${ordinal(game)} game back`;
 }
 
-/** An Out man's line: "Knee · 10th game", "Shoulder · season", "Calf, rest", "Neck, Doubtful · 4th game". His first game out carries the NEW tag instead of a count. Pure. */
+/** An Out man's line: "Knee · 10th game", "Shoulder · season", "Calf, rest", "Neck, Doubtful · 4th game", "Knee, Questionable" (his odds of playing sit him). His first game out carries the NEW tag instead of a count. Pure. */
 export function outWords(m) {
   const n = gameOut(m),
     word = m.why.word ?? "Out",
     rest = m.why.rest && n === 1 && word !== "Rest" ? ", rest" : "",
     count = n === Infinity ? "season" : n > 1 ? `${ordinal(n)} game` : "";
-  return [`${word}${rest}${m.doubtful ? ", Doubtful" : ""}`, count].filter(Boolean).join(" · ");
+  return [`${word}${rest}${m.doubtful ? ", Doubtful" : m.sat ? ", Questionable" : ""}`, count].filter(Boolean).join(" · ");
 }
 
 // ---------- who gains if a Questionable man sits ----------

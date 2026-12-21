@@ -4,7 +4,7 @@
 // chip and injury badge are board-util.js's; the per-stat opponent chips are opp-view.js's, shaded as on the player card (green a defense to target, red a tough one). A name or a face opens the player card
 // (data-dk-id: board.js's one handler); the + button locks him (data-cvlock).
 import { esc, money, questionBadge, mrChip, logo, nameOpen, wholeText } from "./board-util.js";
-import { oddsPct, oddsLine, oddsHover } from "./q-odds.js";
+import { oddsLabel, oddsLine, oddsHover } from "./q-odds.js";
 import { faceHtml } from "./cash-cards.js";
 import { LOCK_WORDS } from "./cash-rank.js";
 import { starterChipHtml } from "./board-marks.js";
@@ -49,7 +49,7 @@ const pill = (r) =>
     : "");
 /** The chips a cash lineup is judged on, prominent: START/BENCH (confirmed green, expected orange), a minutes limit (MR), the injury badge (Questionable). */
 export const certainHtml = (r) =>
-  `${pill(r)}${r.q || r.inj ? questionBadge(r.p, r.inj, r, oddsPct(r.question?.odds)) : mrChip(r.mr)}`; // the badge carries the minutes-limit chip itself
+  `${pill(r)}${r.q || r.inj ? questionBadge(r.p, r.inj, r) : mrChip(r.mr)}`; // the badge carries the minutes-limit chip itself
 const scoreText = (r) => (r.v.cash === null ? "—" : `${Math.round(r.v.cash)}%`);
 const lockMark = (r) => (r.lock ? `<span class="cv-lk" title="${esc(LOCK_WORDS)}">LOCK</span>` : "");
 const faceOpen = (r, src) =>
@@ -81,7 +81,7 @@ const tagHtml = (r) =>
  * `.rs` holds why he is greyed. A name and a face open his player card.
  */
 export const planetInner = (r, src, d, tier = 0) =>
-  `<div class="cv-drift" style="--d:${d.toFixed(2)}rem">${tier === 1 ? `<i class="cv-tier c">CORE</i>` : tier === 2 ? `<i class="cv-tier s">STRONG</i>` : ""}<div class="cv-pc"><span class="cv-pf">${faceOpen(r, src)}</span><b class="cv-pj">${f1(r.v.proj)}</b>${r.tag ? `<i class="cv-bolt" title="${esc(r.tag.text)}">⚡</i>` : ""}${r.q ? `<i class="cv-q" title="${esc(oddsHover(r.question?.odds) || r.q)}">Q</i>` : ""}</div>` +
+  `<div class="cv-drift" style="--d:${d.toFixed(2)}rem">${tier === 1 ? `<i class="cv-tier c">CORE</i>` : tier === 2 ? `<i class="cv-tier s">STRONG</i>` : ""}<div class="cv-pc"><span class="cv-pf">${faceOpen(r, src)}</span><b class="cv-pj">${f1(r.v.proj)}</b>${r.tag ? `<i class="cv-bolt" title="${esc(r.tag.text)}">⚡</i>` : ""}${r.q ? `<i class="cv-q${r.question ? ` ${oddsLabel(r.question.odds).lean}` : ""}" title="${esc(oddsHover(r.question?.odds) || r.q)}">${r.question ? esc(oddsLabel(r.question.odds).text) : "Q"}</i>` : ""}</div>` +
   `<button class="cv-plus" data-cvlock="${esc(r.id)}" title="Lock ${esc(r.p.name)} in" aria-label="Lock ${esc(r.p.name)} in">+</button>` +
   `<div class="cv-lab"><div class="cv-ln">${logo(r.p.team)}${nameOpen(lastName(r.p.name), r.id, "b")}</div><span>${K(r.p.salary)} · ${esc(r.p.oppText ?? "")}</span><span class="rs"></span>${r.q ? `<button class="cv-sit" data-wiout="${esc(r.id)}" title="What if ${esc(r.p.name)} sits: his teammates' minutes and projections move (the temporary what-if layer, never saved)">if sits</button>` : ""}</div></div>`;
 /** A small preview planet on an unfocused star: his face, projection, name and salary; a click opens the star. */
