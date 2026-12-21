@@ -5,10 +5,10 @@
 // man's past games: every night is its own set of absences (Adam 5:27 PM 12-17). The five is always given. No salary enters it. Pure, no file or environment reads (the page loads this file): the learner and
 // the box reads are in server/minutes/minutes-predictor.js.
 import { rotationTonight, sitOut } from "./rotation-tonight.js";
-import { starterMinutes, whenScarce } from "./starter-minutes.js";
+import { starterMinutes, whenScarce, normalOf, normalLifts } from "./starter-minutes.js";
 import { benchBase, benchMinutes, benchOwn } from "./bench-minutes.js";
 import { limitsOf, limitWords } from "./minutes-limits.js";
-import { fitTeam, fitWords } from "./team-fit.js";
+import { fitTeam, fitWords, OVER_MOST } from "./team-fit.js";
 import { holdOf, rampWords } from "./return-ramp.js";
 import { starterUsual } from "./role-mean.js";
 import { GAME_MAX } from "./minutes-cap.js";
@@ -52,17 +52,30 @@ export function projectTeam(profile, { starters = [], out = new Set(), roster = 
     regularOut = regularsOut > 0;
   if (regularOut) sitOut(profile, seats, tonight);
   const outs = seats.freed, // the Out men whose place opens tonight; the other Out men open none
-    starts = new Map([...five].map((id) => [id, whenScarce(starterMinutes(profile, id), regularsOut)])),
-    bench = benchMinutes(profile, { seats, adjust, usual });
+    bench = benchMinutes(profile, { seats, adjust, usual }),
+    starts = new Map([...five].map((id) => [id, whenScarce(starterMinutes(profile, id), regularsOut)]));
   const floorOf = (id) => (regularOut && floors ? (floors.get(pos.get(id)) ?? null) : null);
   const men = new Map(healthy.map((id) => [id, manOf(profile, id, { starts, bench, seats, set, ramp, floor: floorOf(id), pos: pos.get(id) })]));
   const items = seats.order.filter((id) => !board || board.has(id)).map((id) => ({ ...itemOf(id, men.get(id), seats.plus.has(id)), filled: seats.filled?.has(id) === true, pos: pos.get(id) ?? null, up: five.has(id) && !men.get(id)?.fixed ? (profile.byId.get(id)?.startUp ?? 0) : 0 })),
     F = fitTeam(items, TEAM_MIN, { regularOut }),
     itemBy = new Map(items.map((x) => [x.id, x]));
+  F.normal = toNormal(profile, items, men, F, regularsOut);
   const line = { profile, starts, bench, seats, F };
   const rows = roster.map((id) => rowOf(id, men.get(id), itemBy.get(id), line));
   rows.notes = notesOf({ ...line, rows, men, pos, healthy, outs, usual });
   return rows;
+}
+
+/** Raises, after the fit, each starter whose recent games hold his own figure under his normal (normalLifts), to his normal and what the men out add to it (whenScarce) and no further, the team never past OVER_MOST over TEAM_MIN by it; F.fit is changed in place. A man Adam fixed, held to a restriction, a
+ *  cap or a return ramp is left. Returns Map id -> minutes. Pure but for F.fit. */
+function toNormal(profile, items, men, F, regularsOut) {
+  const held = items.filter((x) => x.seat === "five" && F.fit.has(x.id) && men.get(x.id).free && !men.get(x.id).ramp && normalOf(profile, x.id)),
+    usual = (x) => starterMinutes(profile, x.id).v,
+    spare = TEAM_MIN + OVER_MOST - [...F.fit.values()].reduce((s, v) => s + v, 0);
+  const shortOf = (x) => { const { v } = normalOf(profile, x.id); return Math.min(v - Math.max(usual(x), men.get(x.id).floor?.to ?? 0), whenScarce({ v }, regularsOut).v - F.fit.get(x.id)); },
+    lifts = normalLifts(held.map((x) => ({ id: x.id, short: shortOf(x), room: x.cap - F.fit.get(x.id) })), spare);
+  for (const [id, v] of lifts) F.fit.set(id, F.fit.get(id) + v);
+  return lifts;
 }
 
 /**
@@ -100,7 +113,7 @@ function manOf(profile, id, { starts, bench, seats, set, ramp, floor = null, pos
     limit: his.cap ?? null,
     bench: { ...profile.byId.get(id)?.benchGames, base: benchBase(profile, id) },
   });
-  return { seat, plain, own, fixed, ramp: hold, floor: lift, least: free && Number.isFinite(floor) ? floor : 0, limits };
+  return { seat, plain, own, fixed, free, ramp: hold, floor: lift, least: free && Number.isFinite(floor) ? floor : 0, limits };
 }
 
 /** His line for the fit. plus: he gives with the Bench+ men (rotation-tonight.js). free: his figure before a restriction or his cap override; the return ramp and the bench limit are his own level, so they stay in it. */
@@ -116,9 +129,17 @@ function rowOf(id, m, x, line) {
     min = x ? line.F.fit.get(id) : computed;
   return {
     ...{ bbr_id: id, min, slot: m.seat === "five" ? "starter" : "bench", seat: m.seat, own: m.own, plain: m.plain, part: 0, computed, cap: m.limits.cap, raised: m.limits.raised },
-    number: line.F.cut.get(id) ?? min,
-    why: x ? whyOf(id, m, x, min, line) : "",
+    number: Math.max(line.F.cut.get(id) ?? min, min),
+    why: x ? whyOf(id, m, x, min - (line.F.normal.get(id) ?? 0), line) + normalWords(id, min, line) : "",
   };
+}
+
+/** The part of his line that says his raise to his own normal, as printed. */
+function normalWords(id, min, { profile, F }) {
+  const up = F.normal.get(id);
+  if (!up) return "";
+  const { v, n } = normalOf(profile, id);
+  return `, +${(Number(min.toFixed(1)) - Number((min - up).toFixed(1))).toFixed(1)} toward his own normal, ${v.toFixed(1)} over ${n} starts, which a few low games do not lower`;
 }
 
 /** His line reads as a sum: his base, with what it is made of in the brackets, then each move after it, the fit's last; every printed figure outside the brackets adds up to the minutes shown. */

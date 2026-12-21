@@ -54,6 +54,20 @@ export function whenScarce(x, outs) {
   return v > x.v + 1e-9 ? { ...x, v, words: [x.words, `${(v - x.v).toFixed(1)} of it with ${outs} regulars out`].filter(Boolean).join(", ") } : x;
 }
 
+/** A regular starter's own normal (role-mean.js startNormal), which his last few games never take him under (question M-57, Adam's yes 12:42 PM 12-21); null for any other man. Pure. */
+export function normalOf(profile, id) {
+  const m = profile.byId.get(id);
+  return m?.startsNow || profile.usual?.has(id) ? (m?.startNormal ?? null) : null;
+}
+/** What each starter goes up after the fit, so that nobody gives a minute for it: men: [{ id, short (what his own figure is under his normal), room (to his cap) }]; spare: the minutes the team may still
+ *  stand over. All in proportion when spare is less than they need. Returns Map id -> minutes, the men who move only. Pure. */
+export function normalLifts(men, spare) {
+  const want = men.map((x) => [x.id, Math.max(0, Math.min(x.short, x.room))]).filter(([, v]) => v >= 0.05),
+    all = want.reduce((t, [, v]) => t + v, 0),
+    part = all > 0 ? Math.min(1, Math.max(0, spare) / all) : 0;
+  return new Map(want.map(([id, v]) => [id, Math.round(v * part * 1000) / 1000]).filter(([, v]) => v >= 0.05));
+}
+
 /** This team's normal starter less FILL_IN_UNDER, or null with no games of its own to read. Pure. */
 export function fillInLevel(profile) {
   const curve = (profile.starterCurve ?? []).filter((v) => v > 0);

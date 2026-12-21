@@ -95,6 +95,13 @@ export function mainLift(starts, usual, before = null) {
   const last = withoutCutShort(starts, before).filter((g) => !(Math.abs(g.margin) >= BLOWOUT_MIN)).slice(-BACK_STARTS);
   return last.length < BACK_STARTS ? 0 : Math.max(0, MAIN_LIFT * (last.reduce((s, g) => s + g.min, 0) / last.length - usual));
 }
+/** A starter's own normal (question M-57): the plain mean of his starts this season that were no blowout and no night cut short, every one counting the same: { v, n }; null under NORMAL_STARTS of them. Over 43
+ *  nights the 164 starters it raised by a minute or more went from a miss of 3.37 to 3.31, all starters 4.00 to 4.01. Pure. */
+export const NORMAL_STARTS = 6;
+export function startNormal(starts, before = null) {
+  const l = withoutCutShort(starts, before).filter((g) => !(Math.abs(g.margin) >= BLOWOUT_MIN));
+  return l.length < NORMAL_STARTS ? null : { v: l.reduce((s, g) => s + g.min, 0) / l.length, n: l.length };
+}
 /** A man back from a long absence (Adam 10:16 AM and 11:58 AM 12-21, Ja Morant: 33.2 while his last five starts were 36): his short first games back hold his mean down, so once he has played BACK_FROM
  *  games since, a starter's figure is at least the plain mean of his last BACK_STARTS starts since that were no blowout, until he has played BACK_UNTIL. Over 43 nights the 40 starters it moved went from a
  *  miss of 4.28 to 4.01 (1.1 minutes up each); the same step for starters with no absence made theirs worse (3.42 to 3.50), so it is for these men alone. */
