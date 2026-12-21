@@ -217,6 +217,9 @@ export const starterChipHtml = (chip) =>
     ? `<span class="schip ${chip.role ?? "start"} ${chip.state}" title="${esc(chip.title)}">${chip.unusual ? (chip.role === "bench" ? "\u25BC " : "\u25B2 ") : ""}${chip.role === "bench" ? "BENCH" : "START"}</span>`
     : "";
 
+/** The Player list's mark (Adam 11:20 AM 12-21): an ordinary starter is the Lineups tab's filled dot; a bench man keeps his BENCH pill, and a man who does not usually start his pill with the arrow. */
+export const listRoleHtml = (chip) => (chip && chip.role !== "bench" && !chip.unusual ? roleDotHtml(chip) : starterChipHtml(chip));
+
 /** His typed minutes a later role change set aside (typed-aside.js): a small restore button in the undo chip's place; its hover says what happened. Nothing when none is set aside. */
 export const asideChipHtml = (id, mark) =>
   mark?.aside
