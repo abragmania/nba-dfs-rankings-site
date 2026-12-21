@@ -68,17 +68,21 @@ function whyWords(group, f, nowMs) {
         : f.off > 0
           ? "not on his team's list last game"
           : "played last game";
-  return `${last}, ${taggedWords(f.tag_ms, nowMs)}`;
+  const tagged = taggedWords(f.tag_ms, nowMs);
+  return `${last}, ${f.listed ? tagged.replace("tagged", "listed Questionable") : tagged}`;
 }
 
 /**
  * His odds: { state: "ok", pct (the group's share that played, a whole number), n, of, group, hours (which counts: 3 or 6 before tip), since, why, reason, tag_ms }; state "few" (pct null: under
  * MIN_GROUP men in the group) or "unknown" (pct, n, of and group null; why says what is missing). facts: his row's q_facts, or null when the answer carried none; b2b: his rest_b2b2nd; reason:
- * the report's or the news's words. counts: Q_ODDS, or a test's own. Pure.
+ * the report's or the news's words. counts: Q_ODDS, or a test's own. With no tag on the report, the time his square on Monster's status list turned Questionable (facts.square_ms) stands in for it
+ * and the answer says `listed`. Pure.
  */
 export function qOdds({ facts = null, b2b = null, reason = null }, nowMs, counts = Q_ODDS) {
-  const f = { ...facts, b2b },
-    base = { reason: reasonWords(reason), tag_ms: facts?.tag_ms ?? null, since: counts.since };
+  const listed = !isNum(facts?.tag_ms) && isNum(facts?.square_ms),
+    tag_ms = listed ? facts.square_ms : (facts?.tag_ms ?? null),
+    f = { ...facts, tag_ms, listed, b2b },
+    base = { reason: reasonWords(reason), tag_ms, since: counts.since, ...(listed ? { listed } : {}) };
   const unknown = (why) => ({ state: "unknown", pct: null, n: null, of: null, group: null, hours: null, why, ...base });
   if (unmeasured(reason)) return unknown("a roster move, not measured");
   if (!facts) return unknown("the facts behind it are not here");
@@ -116,7 +120,12 @@ export function oddsHover(o) {
   const count = o.group
     ? `${o.n} of ${o.of} rotation men tagged Questionable like this have played since ${md}, counted ${o.hours} hours before tip. `
     : "";
-  return `${oddsLine(o)}. ${count}${isNum(o.tag_ms) ? `Tagged ${etStamp(o.tag_ms)}. ` : "Tag time not known. "}Shown only: it does not change his score or rank.`;
+  const when = !isNum(o.tag_ms)
+    ? "Tag time not known. "
+    : o.listed
+      ? `On Monster's status list as Questionable by ${etStamp(o.tag_ms)}. `
+      : `Tagged ${etStamp(o.tag_ms)}. `;
+  return `${oddsLine(o)}. ${count}${when}Shown only: it does not change his score or rank.`;
 }
 
 /** The most time that passes between two looks at the clock: "tagged today" turns at midnight, and nothing else would redraw an idle page. */

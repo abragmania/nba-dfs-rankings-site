@@ -100,6 +100,7 @@ export function withPoolIds(latest, players, offBoard = []) {
   const news = listOf(read.monster_news?.out), cards = listOf(read.monster_news?.cards);
   for (const [team, rows] of byOwnTeam(news)) tie(rows, team);
   for (const [team, rows] of byOwnTeam(cards)) tie(rows, team, "dk_id");
+  for (const key of ["statuses", "ended"]) for (const [team, rows] of byOwnTeam(listOf(read.monster_news?.[key]))) tie(rows, team, "dk_id"); // the status list's squares: a man TwoGun had Out when the read was made still sits by his Doubtful
   const anyTeam = manInLeague(men.map((p) => ({ key: String(p.dk_id), name: p.name, team: p.team })));
   const noTeam = (name) => {
     const his = new Set([...news.map((m) => [m.name, m.id]), ...cards.map((c) => [c.name, c.dk_id])].filter(([n, id]) => n === name && id != null).map(([, id]) => String(id)));

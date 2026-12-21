@@ -16,7 +16,7 @@ import {
   LINEUP_LABEL,
   BACKS_ONLY,
 } from "./lineup-proposals.js";
-import { newsRuling, newestStatusCards } from "./news-status.js";
+import { newsRuling, newestStatusCards, statusEntries } from "./news-status.js";
 import { createInstantPins } from "./instant-pins.js";
 import { questionOf } from "./cash-rank.js";
 
@@ -262,6 +262,7 @@ export function createBoardMarks({
     newsGen = 0,
     gen = 0,
     statusCards = new Map(),
+    newsCards = new Map(),
     byId = new Map(),
     byFor = null;
   /** The news state as it is told: an old read is no longer said once every game has started. Asked of the clock each time, since no new read comes when the last game starts. */
@@ -316,7 +317,8 @@ export function createBoardMarks({
         if (ng !== newsGen || name !== slate()) return;
         latest = out.l;
         newsState = out.st;
-        statusCards = newestStatusCards(latest?.monster_news?.cards); // a stale or failed read is null here, so it gives no ruling
+        statusCards = newestStatusCards(statusEntries(latest?.monster_news)); // a stale or failed read is null here, so it gives no ruling
+        newsCards = newestStatusCards(latest?.monster_news?.cards); // the player panel's News box shows news alone, never a square of the status list
         note();
         onChange();
       });
@@ -435,7 +437,7 @@ export function createBoardMarks({
     of(id) {
       const v = view?.[String(id)],
         inj = ruling(id),
-        nc = statusCards.get(String(id));
+        nc = newsCards.get(String(id));
       const settled = api2.settled(id);
       if (!v && !inj && !nc && !settled) return null;
       // news: his newest status card whole (label, body, at), for the player panel's News box, shown in full.

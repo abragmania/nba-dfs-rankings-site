@@ -19,7 +19,7 @@ import {
   BACKS_ONLY,
   statusWords,
 } from "./lineup-proposals.js";
-import { newsRuling, newestStatusCards, statusNote, cleanBody } from "./news-status.js";
+import { newsRuling, newestStatusCards, statusEntries, statusNote, cleanBody } from "./news-status.js";
 import { isOut } from "./figures.js";
 import { wholeText, slateRefMs } from "./board-util.js";
 import { allStarted } from "./pull-now-fresh.js";
@@ -260,7 +260,13 @@ export function checkFoot(latest, day = null) {
   );
   if (teams.length) out.push(`Saved fives kept because the page no longer listed them: ${teams.join("; ")}.`);
   for (const p of latest?.card_status_problems ?? []) out.push(`Status cards: ${p}.`);
-  for (const s of latest?.card_status_skipped ?? []) out.push(`Status card for ${s.name ?? s.id} set aside: ${s.why}.`);
+  for (const s of latest?.card_status_skipped ?? [])
+    out.push(`Status ${s.list ? "square" : "card"} for ${s.name ?? s.id} set aside: ${s.why}.`);
+  const noMan = latest?.status_unmatched ?? [];
+  if (noMan.length)
+    out.push(
+      `Monster's status list: ${noMan.length} ${noMan.length === 1 ? "man" : "men"} matched to nobody on the board, so not used (${noMan.map((m) => `${m.name} ${m.team}: ${m.word}`).join("; ")}).`,
+    );
   const unrec = Array.isArray(latest?.monster_news?.unrecognised) ? latest.monster_news.unrecognised : []; // G62: a square the app does not know is counted here with the site's own words, never dropped
   if (unrec.length)
     out.push(
@@ -331,8 +337,9 @@ const listFive = (start) => ({ kind: start?.from ?? "twogun", mine: start?.mine 
  * PLAY, or in Monster's news) is chipped Out and is not in the five.
  * starters is the Console's one starters list whenever view has it (Adam 10:19 AM 12-15), never a page's own five or TwoGun's flags beside it; drawn: the words for that list ({ kind, by, ... } as five): five's own when
  * the list is that five, else where the list comes from. pageFive: the men of the pages' five, for the line that says who differs (null with no page's five).
+ * cards: Monster's news cards; statuses: the squares of its status list, read for a man's status word alone (news-status.js statusEntries).
  */
-export function teamModel({ code, players, latest, stale, cards, view, asOf = {}, day = null }) {
+export function teamModel({ code, players, latest, stale, cards, statuses = [], ended = [], view, asOf = {}, day = null }) {
   const mine = (players ?? []).filter((p) => p.team === code);
   const block = latest?.teams?.[code] ?? {}; // with every source stale the fives are still not used (usable), but the kept Outs are (claims)
   const ok = (b) => b?.state === "ok" && Array.isArray(b.men);
@@ -422,7 +429,7 @@ export function teamModel({ code, players, latest, stale, cards, view, asOf = {}
       if (m.id != null && m.status === "Note" && typeof m.detail === "string" && m.detail.trim())
         lineNote.set(String(m.id), `Note: ${m.detail.trim()}`);
   const { byId: cardById, byName: cardByName } = cardIndex((cards ?? []).filter((c) => c.team === code));
-  const statusCards = newestStatusCards((cards ?? []).filter((c) => c.team === code));
+  const statusCards = newestStatusCards(statusEntries({ cards, statuses, ended }).filter((c) => c.team === code)); // the status list's squares give the row its word, never a line in the news log
   const srcReadAt = Math.max(asOf.monster ?? -Infinity, asOf.rotowire ?? -Infinity, asOf.rotogrinders ?? -Infinity);
   const row = (p) => {
     // The newest news ruling shows on the row unless a lineup page read after the card says otherwise (news-status.js holds the rule).
@@ -502,13 +509,14 @@ export function teamModel({ code, players, latest, stale, cards, view, asOf = {}
 export function newsModel({ slate, latest: latestIn, nowMs, view, tip = (t) => t, tipAt = () => null }) {
   const latest = withFreshness(latestIn, nowMs); // each source judged on its own
   const stale = latest ? Boolean(staleOf(latest, nowMs)) : true;
-  const cards = Array.isArray(latest?.monster_news?.cards) ? latest.monster_news.cards : [];
+  const cards = Array.isArray(latest?.monster_news?.cards) ? latest.monster_news.cards : [],
+    statuses = Array.isArray(latest?.monster_news?.statuses) ? latest.monster_news.statuses : [];
   const asOf = asOfTimes({ slate, latest }),
     day = dayOf(slate);
   const games = (slate?.games ?? []).map((g) => {
     const t0 = tipAt(g.tip),
       status = !isNum(t0) ? null : nowMs < t0 ? "Pregame" : "Started";
-    const make = (code) => teamModel({ code, players: slate.players, latest, stale, cards, view, asOf, day });
+    const make = (code) => teamModel({ code, players: slate.players, latest, stale, cards, statuses, ended: latest?.monster_news?.ended, view, asOf, day });
     return { game: g.game, away: make(g.away), home: make(g.home), tip: tip(g.tip), status, line: g.line ?? null };
   });
   const inGames = new Set((slate?.games ?? []).flatMap((g) => [g.home, g.away]));

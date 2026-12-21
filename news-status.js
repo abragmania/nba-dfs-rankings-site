@@ -61,7 +61,25 @@ export function statusNote(card) {
   return cleanBody(card.body) ?? card.word ?? null;
 }
 
-/** The newest status-giving card of each man, by dk_id: a card with no time never wins. A newer Out card is kept too (it gives no word, so it blocks an older IN). */
+/**
+ * Everything on Monster's news page that gives a man a status before his game: its news cards, then its status list's Doubtful, Questionable, Probable and Playing squares (tools/lineups_read.mjs
+ * statusEntry, marked `list`, timed by when his run of that status began). Read this where a status is judged; news shown as news reads the cards alone. A read saved before the squares were kept has
+ * the cards only. Pure.
+ */
+export function statusEntries(news) {
+  const gone = new Map((Array.isArray(news?.ended) ? news.ended : []).map((e) => [String(e.dk_id), Date.parse(e.at ?? "")])); // the list dropped his Doubtful square: a Doubtful card from before then is over too
+  return [
+    ...(Array.isArray(news?.cards) ? news.cards : []).filter(
+      (c) => !(cardWord(c) === "Doubtful" && c.dk_id != null && Date.parse(c.at ?? "") < gone.get(String(c.dk_id))),
+    ),
+    ...(Array.isArray(news?.statuses) ? news.statuses : []),
+  ];
+}
+
+/**
+ * The newest status-giving card or square of each man, by dk_id: one with no time never wins. A newer Out card is kept too (it gives no word, so it blocks an older IN). A square newer than a card that
+ * says the same keeps the card's fuller words, at the square's time.
+ */
 export function newestStatusCards(cards) {
   const by = new Map();
   for (const c of cards ?? []) {
@@ -69,7 +87,9 @@ export function newestStatusCards(cards) {
     const t = Date.parse(c.at ?? "");
     if (!Number.isFinite(t)) continue;
     const old = by.get(String(c.dk_id));
-    if (!old || t > Date.parse(old.at)) by.set(String(c.dk_id), c);
+    if (old && t <= Date.parse(old.at)) continue;
+    const sameWord = c.list && old && !old.list && cardWord(old) === cardWord(c);
+    by.set(String(c.dk_id), sameWord ? { ...old, at: c.at } : c);
   }
   return by;
 }
