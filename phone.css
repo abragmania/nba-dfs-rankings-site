@@ -23,6 +23,9 @@ body.phone .top .tgrp,body.phone .top .vtabs,body.phone .top .stamps,body.phone 
 body.phone .top .brand{grid-column:1;grid-row:1;font-size:1.25rem;gap:0.5rem}
 body.phone .top .pullnow{grid-column:2;grid-row:1;justify-self:end;min-width:8rem;min-height:2.75rem;padding:0 1rem;font-weight:700}
 body.phone .top select.slate{grid-column:1 / -1;grid-row:2;max-width:none;width:100%;min-height:2.75rem;min-width:0;text-overflow:ellipsis}
+body.phone .top .slate.one{grid-column:1;grid-row:2;padding:0}
+body.phone .top .tclock{grid-column:2;grid-row:2;justify-self:end;padding:0}
+body.phone .top:has(select.slate) .tclock{grid-row:4;grid-column:1 / -1;justify-self:start}
 body.phone .top .pnbox{display:contents}
 body.phone .top .pnstat{grid-column:1 / -1;grid-row:3;position:static;justify-self:start;min-width:0;max-width:100%}
 body.phone .top:has(.pnstat.fred) .pnstat{justify-self:stretch} /* a failed pull's long sentence gets the full width */

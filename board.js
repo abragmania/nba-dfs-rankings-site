@@ -21,6 +21,7 @@ import { firstDir } from "./player-table.js";
 import { freshBoxes } from "./box-note.js";
 import { CHECK_MS, createRefresher, pickSlate, picksOnBoard, pullOf } from "./slate-refresh.js";
 import { createCheckClock } from "./check-clock.js";
+import { clockNow } from "./board-views.js"; // the header's clock
 import { noFilters, clearSearchOnClick, clearViewFilters } from "./filters.js";
 import { mountBoardSwitch } from "./board-switch.js";
 import { holdPlayerCol } from "./player-fit.js";
@@ -820,6 +821,10 @@ document.addEventListener("keydown", (e) => {
   e.preventDefault();
   e.target.click();
 });
+setInterval(() => {
+  const el = $("topClock");
+  if (el) el.textContent = clockNow();
+}, 1000);
 document.addEventListener("focusout", (e) => {
   if (e.target.id !== "slateSel" || !S.topStale) return;
   S.topStale = false;

@@ -19,7 +19,16 @@ export function slateLabel(name) {
 /** One header group: a small caption over a segmented control, so the header reads as three short groups instead of one long string of buttons. */
 const group = (caption, buttons) => `<div class="tgrp"><span class="tcap">${caption}</span><span class="vtabs">${buttons}</span></div>`;
 
-/** The header: slate menu, the Board, Lineups and Tools groups, problem badges, Pull now and theme. `panel` and `pullNow` are the page's own. */
+/** The time now in Eastern, to the second, for the header's clock (Adam 12:51 PM 12-21). ms: an instant, now when not given. */
+export const clockNow = (ms = Date.now()) => `${new Date(ms).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit", timeZone: "America/New_York" })} ET`;
+
+/** The slate on show: its date as plain words when it is the only one there is (Adam 12:51 PM 12-21), else the menu. The hidden box keeps its name where the page reads it (#slateSel). */
+function slateHtml(slates, name, s) {
+  if (slates.length === 1 && slates[0].slate === name) return `<span class="slate one">${esc(slateLabel(name))}</span><input type="hidden" id="slateSel" value="${esc(name)}">`;
+  return `<select class="slate" id="slateSel">${slates.some((x) => x.slate === name) ? "" : `<option value="${esc(name)}" selected>${esc(slateLabel(name))} · ${s.games.length} game${s.games.length === 1 ? "" : "s"} · ${PAST_SLATE_WORDS}</option>`}${slates.map((x) => `<option value="${esc(x.slate)}"${x.slate === name ? " selected" : ""}>${esc(slateLabel(x.slate))}${x.slate === name ? ` · ${s.games.length} game${s.games.length === 1 ? "" : "s"}` : ""}</option>`).join("")}</select>`;
+}
+
+/** The header: slate and clock, the Board, Lineups and Tools groups, problem badges, Pull now and theme. `panel` and `pullNow` are the page's own. */
 export function topHtml({
   s,
   slates,
@@ -39,7 +48,7 @@ export function topHtml({
   const { injuries, injuriesAbsent } = topStamps(s);
   const badges = badgeHtml({ injuriesMissing: injuriesAbsent && !when(injuries), projProblem: s.proj_problem ?? "", teams: noMinutesTeams(s) });
   return `<div class="brand"><span class="mk"></span>NBA_BOARD<small>dk classic</small></div>
-<select class="slate" id="slateSel">${slates.some((x) => x.slate === name) ? "" : `<option value="${esc(name)}" selected>${esc(slateLabel(name))} · ${s.games.length} game${s.games.length === 1 ? "" : "s"} · ${PAST_SLATE_WORDS}</option>`}${slates.map((x) => `<option value="${esc(x.slate)}"${x.slate === name ? " selected" : ""}>${esc(slateLabel(x.slate))}${x.slate === name ? ` · ${s.games.length} game${s.games.length === 1 ? "" : "s"}` : ""}</option>`).join("")}</select>
+${slateHtml(slates, name, s)}<span class="tclock" id="topClock" title="Eastern time now">${clockNow()}</span>
 ${group("Board", `<button data-view="list" class="${view === "lineups" || consoleOn || scenarioOn || logOn || cvOn ? "" : "on"}">Player list</button><button data-bv="cash" aria-pressed="false">Cash ranks</button><button data-bv="gm" aria-pressed="false">GM Mode</button>`)}
 ${group("Lineups", `<button data-view="lineups" class="${view === "lineups" && !consoleOn && !scenarioOn && !logOn && !cvOn ? "on" : ""}">Lineups${panel.tabBadge?.() ? ` <b>${esc(panel.tabBadge())}</b>` : ""}</button><button data-lswtab="1">Entries</button><button id="lsBtn" class="lsw${panel.lateSwap() ? " on" : ""}" title="${panel.lateSwap() ? "Leave Late Optimize" : "Late Optimize: put your started men in their spots, lock the men you want in every lineup, and fill the rest from games not started"}"${panel.running() ? " disabled" : ""}>${ICON.lock} Late Optimize</button>`)}
 ${group("Tools", `<button id="csBtn" class="${consoleOn ? "on" : ""}${news?.need ? " need" : ""}" title="${news?.need ? "Lineup news that needs your look (open the Console: All teams)" : consoleOn ? "Back to the board" : "Scenario console: minutes and usage when men sit, and tonight's lineup news"}">Console${news?.n ? ` <b>${news.n}</b>` : ""}</button>${scenarioOn === undefined ? "" : `<button id="snBtn" class="${scenarioOn ? "on" : ""}" title="${scenarioOn ? "Back to the board" : "What if a man sits: where his minutes and usage go in our engine, with your edits saved and armed"}">Scenario</button>`}${cvOn === undefined ? "" : `<button id="cvBtn" class="${cvOn ? "on" : ""}" title="${cvOn ? "Back to the board" : "Build a cash lineup by hand: eight stars, the best men for each, the optimizer's finishes"}">Constellation</button>`}${logOn === undefined ? "" : `<button id="lgBtn" class="${logOn ? "on" : ""}" title="${logOn ? "Back to the board" : "Every change to a man's projection, minutes, In or Out and role on this slate, and who made it"}">Log</button>`}`)}
