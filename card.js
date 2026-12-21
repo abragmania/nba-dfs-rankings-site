@@ -8,7 +8,7 @@
 // The state (which player, which log) lives in createCardState and the markup in cardHtml, both DOM-free so the swap
 // rule is tested: opening a player shows Loading at once, and a log that arrives for a panel since closed or swapped is
 // dropped (its request is also aborted).
-import { esc, money, logo, ICON, statusBadge, focusSelector, restDot, wholeText } from "./board-util.js";
+import { esc, logo, ICON, statusBadge, focusSelector, restDot, wholeText } from "./board-util.js";
 import { starterChipHtml } from "./board-marks.js";
 import { gamesProblem, usgCell, usgNote, fetchedAt, logThrough } from "./gamerow.js";
 import { shortDay, absenceSpan } from "./absence-view.js";
@@ -17,6 +17,7 @@ import { wireChart } from "./card-chart.js";
 import { cardSourceHtml, newsHtml } from "./card-tiles.js";
 import { cardFiguresHtml, SEC_DEFAULT, readSecOpen, writeSecOpen } from "./card-figures.js";
 import { stripInfoHtml } from "./card-strip.js";
+import { bioHtml } from "./card-bio.js";
 
 // Why a game's Started cell is a dash (starts.js started_why); a dash is never blank, so a missing box never looks like a bench game. A log with no started field at all (an older baked file) is "unworked".
 const START_WHY = {
@@ -201,15 +202,9 @@ export function cardHtml(
     chip = null,
     open = SEC_DEFAULT,
     mates = null,
+    bio = null,
   },
 ) {
-  const pct = (v, why) => (typeof v === "number" ? v.toFixed(1) + "%" : dash(why));
-  const salVal = [
-    typeof p.salary === "number" ? money(p.salary) : (p.salary_text ?? null),
-    typeof p.value === "number" ? `Value ${p.value.toFixed(2)}` : null,
-  ]
-    .filter(Boolean)
-    .join(" · "); // the header's salary and value (mock-up card, Adam 3:21 PM 12-09)
   const header = () => {
     const c = colourOf(p.team),
       lk = picks.locked.includes(p.dk_id),
@@ -220,12 +215,15 @@ export function cardHtml(
         : `<div class="acts"><button class="a-lk${lk ? " on" : ""}" data-lock="${esc(p.dk_id)}">${ICON.lock}${lk ? "Locked" : "Lock"}</button><button class="a-ex${ex ? " on" : ""}" data-excl="${esc(p.dk_id)}">${ICON.x}${ex ? "Excluded" : "Exclude"}</button></div>`;
     return (
       `<div class="ch" style="--t1:${c.t1};--t2:${c.t2}">${logo(p.team, "xl")}<div class="id"><div class="l1"><span class="nm2" title="${esc(p.name)}">${esc(p.name)}</span>${p.positions?.length ? `<span class="pos">${esc(p.positions.join("/"))}</span>` : ""}${starterChipHtml(chip)}${restDot(p)}</div>` + // direction A (Adam 3:20 PM 12-10): name, position tag, the list's START / BENCH pill
-      `<div class="l2"><span class="ptm">${esc(p.team)}${p.oppText ? ` ${esc(p.oppText)}` : ""}</span>${salVal ? `<span class="csv">${esc(salVal)}</span>` : ""}<span class="ddtd"><span title="Double-double chance">DD <b>${pct(p.dd_pct, "no double-double chance in this pull")}</b></span> · <span title="Triple-double chance">TD <b>${pct(p.td_pct, "no triple-double chance in this pull")}</b></span></span>${absenceSpan(p.absence)}</div></div>` +
+      `<div class="l2"><span class="ptm">${esc(p.team)}${p.oppText ? ` ${esc(p.oppText)}` : ""}</span>${absenceSpan(p.absence)}</div></div>` + // his salary and value are in the figures beside Min and DK/min (card-role.js), the double-double chances in the figures table
+      `<div class="chb">` + // the buttons stay together: a long name takes the first line and they go whole to the next, never cutting the name (Adam 12-21)
       (p.team
-        ? `<button class="a-cn" type="button" data-card-console="${esc(p.team)}" title="Close this card and open ${esc(p.team)}'s page in the Console">Console</button>`
-        : "") + // L10 (Adam 10:17 AM 12-04): the card's way to his team's Console page
+        ? `<span class="cnbtns"><button class="a-cn" type="button" data-card-console="${esc(p.team)}" title="Close this card and open ${esc(p.team)}'s page in the Console">Console</button><button class="a-cn" type="button" data-card-gm="${esc(p.team)}" title="Close this card and open ${esc(p.team)} in GM Mode">GM Mode</button></span>`
+        : "") + // L10 (Adam 10:17 AM 12-04): the card's way to his team's Console page; 12-21: and to GM Mode, side by side
       acts +
-      `<button class="close" data-card-close title="Close (Esc)"><kbd>ESC</kbd>&#10005;</button></div>`
+      `<button class="close" data-card-close title="Close (Esc)"><kbd>ESC</kbd>&#10005;</button></div>` +
+      bioHtml(bio) + // under the buttons, running the header's whole width (Adam 12-21); "" when nothing is known
+      `</div>`
     );
   };
   // started: true -> a coloured S; false -> blank (came off the bench); anything else (null, or an old answer without it) -> a faint dash, never a blank, so a missing box never reads as a bench game.
@@ -351,8 +349,28 @@ export function initCard({
       ? `${row} td{background-color:color-mix(in srgb,var(--am) 9%,transparent)!important}${row} td:first-child{box-shadow:inset 3px 0 var(--am)!important}`
       : "";
   };
+  // His bio line (card-bio.js): asked once per man for the page's life; a man with none, or an answer that could not be read, has no line. The card draws at once and again when it lands.
+  const bios = new Map(),
+    askedBio = new Set();
+  const bioKey = (p) => `${p.team}|${p.name}`;
+  const askBio = (p) => {
+    const k = bioKey(p);
+    if (!p.team || !p.name || askedBio.has(k)) return;
+    askedBio.add(k);
+    fetch(`/api/player-bio?name=${encodeURIComponent(p.name)}&team=${encodeURIComponent(p.team)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((a) => {
+        if (a?.bio) bios.set(k, a.bio);
+        if (a?.bio && state.player && bioKey(state.player) === k) render();
+      })
+      .catch((e) => {
+        askedBio.delete(k); // asked again at his next opening
+        console.warn(`The bio line for ${p.name} could not be read:`, e);
+      });
+  };
   const render = () => {
     const p = state.player && current(state.player);
+    if (p) askBio(p);
     const opening = Boolean(p) && el.hidden,
       closing = !p && !el.hidden;
     if (opening) remember();
@@ -389,6 +407,7 @@ export function initCard({
             newsState: newsState(),
             limits: limits(),
             mates: rows(),
+            bio: bios.get(bioKey(p)) ?? null,
           })
         : "";
     }); // a Min % or Max % box open in the card stays open across the redraw

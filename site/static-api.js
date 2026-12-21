@@ -416,6 +416,7 @@ export async function apiFetch(path, init = {}) {
     if (gm) return await gmAnswer(gm[1]);
     const mins = method === "POST" ? /^\/api\/minutes\/([a-z0-9-]+)\/team\/([A-Z]{2,4})$/.exec(url.pathname) : null;
     if (mins) return await minutesAnswer(mins[1], mins[2], init.body);
+    if (url.pathname === "/api/player-bio") await Promise.all([seedBaked("league/bio.json", "/data/players/bio.json"), seedBaked("league/aliases.json", "/data/players/aliases.json")]); // the card's bio line: the bio file and the alias book its man is found through
     await loadFor(url.pathname, init.body);
   } catch (e) {
     return refusal(503, "SITE_READ", `The site's files could not be read (${e.message}). Check the connection and reload.`);

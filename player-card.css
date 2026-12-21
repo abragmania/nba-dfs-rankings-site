@@ -55,8 +55,15 @@ body.light .optstrip .osseg button.on{color:#fff}
 .ch .l2{display:flex;flex-wrap:wrap;align-items:center;gap:0 0.625rem;font-size:0.6875rem;margin-top:0.25rem;color:var(--mu);white-space:nowrap} /* L10: wraps whole items under the buttons instead of running beneath Lock (TD 0.0% was covered at 1920) */
 .a-cn{flex-shrink:0;padding:0.3125rem 0.625rem;font-weight:800;font-size:0.7188rem;background:none;border:1px solid var(--am);color:var(--am);cursor:pointer}
 .a-cn:hover{background:var(--am);color:#000}
-.ddtd b{color:var(--tx);font-weight:700}
-.acts{display:flex;gap:0.375rem;flex-shrink:0}
+/* Console and GM Mode side by side at the top of the header, as Lock, Exclude and ESC are, so the bio line under them runs the header's whole width (Adam 12-21) */
+.ch .chb{display:flex;align-items:flex-start;gap:0.625rem;flex-shrink:0;margin-left:auto}
+.ch .id{flex:1 1 auto}
+.cnbtns{display:flex;gap:0.375rem;flex-shrink:0;align-self:flex-start}
+.ch .bio{order:9;flex:0 0 100%;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 0.5rem;font:500 0.75rem "JetBrains Mono",monospace;line-height:1.2;color:var(--mu)}
+.ch .bio .bh{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:0 0.5rem;white-space:nowrap}
+.ch .bio .bh1{color:var(--tx)}.ch .bio .bh2{color:var(--mu)}
+.ch .bio .bd{font-style:normal;color:var(--mu)}
+.acts{display:flex;gap:0.375rem;flex-shrink:0;align-self:flex-start}
 .acts button{display:flex;align-items:center;gap:0.375rem;padding:0.3125rem 0.625rem;font-weight:800;font-size:0.7188rem;background:none;border:1px solid}
 .a-lk{border-color:var(--gr)!important;color:var(--gr)}.a-lk:hover,.a-lk.on{background:#39e58c1f}
 .a-ex{border-color:var(--rd)!important;color:var(--rd)}.a-ex:hover,.a-ex.on{background:#ff4d5e1f}

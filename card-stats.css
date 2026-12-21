@@ -6,7 +6,6 @@
 .card .pbody>.sec{padding-left:0;padding-right:0} /* This season's games lines up with News and Last 10 (VQA 12-10) */
 .card .thru{color:var(--mu);font-weight:400;letter-spacing:0;text-transform:none;white-space:nowrap}
 .card .crole .crf{white-space:nowrap}
-.card .ch .l2 .csv{color:var(--mu);font-weight:400}
 /* control strip */
 .card .cstrip{flex:none;display:flex;flex-direction:column;gap:0.375rem;padding:0.5rem 1rem 0.5rem;border-bottom:1px solid var(--ln);background:var(--p)}
 .card .cstrip .crole{padding:0}

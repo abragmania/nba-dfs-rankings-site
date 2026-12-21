@@ -234,6 +234,7 @@ body.light #console .nwc.pr{color:#2f9b66} /* Probable: darkened from the News t
 @media (max-width:899px), (pointer:coarse) and (max-width:1399px){
   #card .crole .rs,#card .crole .crb input{height:2.25rem;min-width:2.5rem}
   /* The card's header on a narrow card: name and Close on the first line, Lock and Exclude on their own, then the figures. */
+  #card .ch .chb{flex-wrap:wrap;flex:1 1 100%}
   #card .ch .close{order:3}
   #card .ch .acts{order:4;flex-basis:100%}
   #card .ch .acts button{min-height:2.25rem}
@@ -251,7 +252,12 @@ body.light #console .nwc.pr{color:#2f9b66} /* Probable: darkened from the News t
 #card .crole .rs.on.set{box-shadow:inset 0 -0.1875rem 0 var(--am,#ffb000)}
 #card .crole .rs.on.out.set{box-shadow:none}
 #card .crole .crr{display:flex;flex-wrap:wrap;align-items:center;gap:0.375rem 0.875rem;margin-top:0.375rem}
-#card .crole .crf{font-size:0.75rem;color:var(--mu,#999)}#card .crole .crf b{color:inherit;font-size:0.8125rem}#card .crole .crf b.pin{color:var(--am,#ffb000)}
+#card .crole .crf{display:inline-flex;align-items:flex-end;gap:1.25rem;font-size:0.75rem;color:var(--mu,#999)}
+#card .crole .cfg{display:inline-flex;flex-direction:column;align-items:flex-start;gap:0;line-height:1.1}
+#card .crole .cfg i{font-style:normal;font-size:0.625rem;font-weight:600;letter-spacing:0.075rem;text-transform:uppercase;color:var(--mu,#999)}
+#card .crole .cfg b{font-variant-numeric:tabular-nums;color:var(--tx)}
+#card .crole .cfg-p b{font-size:1.75rem;font-weight:800;color:var(--am,#ffb000)}
+#card .crole .cfg-v b,#card .crole .cfg-s b{font-size:1.25rem;font-weight:700}
 #card .crole .crb{display:inline-flex;align-items:center;gap:0.3125rem;font-size:0.75rem;color:var(--mu,#999)}
 #card .crole .crb input{width:3.625rem;height:1.5rem;text-align:right;font-weight:700;background:transparent;border:1px solid var(--ln,#333);color:inherit;padding:0 0.375rem}
 #card .crole .crb.pin input{border-color:var(--am,#ffb000);color:var(--am,#ffb000)}

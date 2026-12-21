@@ -697,7 +697,7 @@ $("tbody").addEventListener("click", (e) => {
 // ---------- events ----------
 document.addEventListener("click", (e) => {
   const t = e.target.closest(
-    "[data-oppx],[data-sort],[data-tab],[data-game],[data-card-console],[data-dk-id],[data-out-i],[data-out-name],[data-lock],[data-excl],[data-unpick],[data-chip],[data-view],[data-theme],[data-star],[data-reset],[data-edit],[data-unmark],[data-mrestore],[data-mstep],[data-fteam],[data-shade],[data-no],[data-nox],[data-noclear],[data-noretry],[data-pview],#ovReset,#clearF,#lsBtn,#csBtn,#snBtn,#lgBtn,#cvBtn,#outTog",
+    "[data-oppx],[data-sort],[data-tab],[data-game],[data-card-console],[data-card-gm],[data-dk-id],[data-out-i],[data-out-name],[data-lock],[data-excl],[data-unpick],[data-chip],[data-view],[data-theme],[data-star],[data-reset],[data-edit],[data-unmark],[data-mrestore],[data-mstep],[data-fteam],[data-shade],[data-no],[data-nox],[data-noclear],[data-noretry],[data-pview],#ovReset,#clearF,#lsBtn,#csBtn,#snBtn,#lgBtn,#cvBtn,#outTog",
   );
   if (!t) return;
   const d = t.dataset;
@@ -757,6 +757,15 @@ document.addEventListener("click", (e) => {
     S.game = S.game === d.game ? null : d.game;
     renderGames();
     renderRows();
+  } else if (d.cardGm) {
+    // the card's GM Mode button (Adam 12-21): the card closes, every other tab gives way as the Player list's own button makes them, and GM Mode opens on his team by its own door (gm-view.js open)
+    card.close();
+    logTab.close();
+    cv.close();
+    if (scenarioConsole.isOn()) setConsole(false);
+    if (scenarioTab.isOn()) setScenario(false);
+    setView("list");
+    gm.open(d.cardGm);
   } else if (d.cardConsole) {
     const manId = $("card")?.querySelector(".acts [data-lock],.acts [data-excl]")?.dataset.lock ?? null;
     card.close();

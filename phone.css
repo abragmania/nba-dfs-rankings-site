@@ -328,13 +328,16 @@ body.phone #card .ch .close{grid-column:1 / 3;grid-row:1}
 body.phone #card .ch .ph-cstar{grid-column:3;grid-row:1}
 body.phone #card .ch>.logo,body.phone #card .ch>.chipx{grid-column:1;grid-row:2}
 body.phone #card .ch>.id{grid-column:2 / 4;grid-row:2}
-body.phone #card .ch .a-cn{grid-column:2 / 4;grid-row:3;justify-self:start;min-height:2.25rem}
+body.phone #card .ch .chb{display:contents}
+body.phone #card .ch .bio{grid-column:1 / 4;grid-row:3;flex-direction:column;gap:0.125rem;font-size:0.8125rem}
+body.phone #card .ch .bio .bsep{display:none}
+body.phone #card .ch .cnbtns{grid-column:1 / 4;grid-row:4;display:grid;grid-template-columns:1fr 1fr;gap:0.5rem}
+body.phone #card .ch .a-cn{justify-content:center;min-height:2.25rem}
 body.phone #card .ch .close{order:-1;flex:1 1 0;min-width:0;justify-content:flex-start;height:2.75rem;border:0;padding:0;font-size:0;color:var(--am);background:none}
 body.phone .card .ch .close kbd{display:none}
 body.phone .card .ch .close::before{content:attr(data-ph-back);font:700 1rem "JetBrains Mono",monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.phone #card .ch .ph-cstar{order:-1;flex:none;width:2.75rem;height:2.75rem;border:0;background:none;color:var(--mu);font-size:1.5rem;padding:0}
 body.phone #card .ch .ph-cstar.on{color:var(--am)}
-body.phone .card .ch .l2 .csv{font-weight:700;color:var(--tx)}
 body.phone .card .ph-cgame{margin-top:0.25rem;font-size:0.8125rem;color:var(--mu)}
 body.phone .card .ch .id{flex:1 1 0}
 body.phone .card .nm2{font-size:1.5rem;white-space:normal}
@@ -362,6 +365,7 @@ body.phone .card .cflim .limb{width:2.5rem;height:2.5rem;font-size:0.875rem}
 body.phone .card .cf-tbl small.cfk{display:block;margin:0} /* a build step's DK/min over its percent: the narrow column holds both */
 body.phone #card .crole .crb{display:flex;align-items:center;gap:0.5rem}
 body.phone #card .crole .crr{gap:0.5rem 0.75rem}
+body.phone #card .crole .crf{flex:0 0 100%;gap:1.5rem} /* the projection, value and salary are their own row under Min and DK/min (Adam 12-21) */
 /* the card scrolls as one page on a phone (Adam 4:02 PM 12-10): the header and the control strip scroll away with the rest, nothing is pinned but Lock and Exclude */
 body.phone .card:not([hidden]){overflow-y:auto;display:block} /* :not([hidden]): without it the closed, empty card covered the whole phone view (found 12-14) */
 body.phone .card .pbody{overflow:visible}

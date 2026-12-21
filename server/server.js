@@ -16,6 +16,7 @@ import { noteUse } from "./lib/last-use.js";
 import { watchAct } from "./lib/his-act.js";
 import { createOpenSaves, ENDING_PATH } from "./lib/open-saves.js";
 import { checkLogQuery, getPlayerLog, PlayerLogError } from "../site/shim/app-only.js";
+import { readBio, bioFor } from "./lib/bio-file.js";
 import { logWithStarts } from "../site/shim/app-only.js";
 
 const warnedStarts = new Set(); // box-reading problems already logged, each distinct message once
@@ -379,6 +380,15 @@ async function handlePlayerLog(req, res, url) {
   }
 }
 
+/** GET /api/player-bio?name=&team= : what data/players/bio.json holds of him (height, weight, birth date, college, country, draft, season), or { bio: null }. Nothing is fetched: the file is the pull's (slate/bio-refresh.js). */
+function handlePlayerBio(req, res, url) {
+  if (req.method !== "GET") return fail(res, 405, "METHOD", "GET only.");
+  const q = checkLogQuery(url.searchParams);
+  if (!q.ok) return fail(res, 400, "BAD_QUERY", q.message);
+  const { doc, damaged } = readBio(dataDir());
+  return send(res, 200, damaged ? { bio: null, as_of: null, problem: "the bio file cannot be read" } : bioFor(doc, q.name, q.team));
+}
+
 /** The slate as the board shows it (before the season figures): our projections or TwoGun's, Adam's overrides on top, usual minutes, pull moves, rest, status and box freshness. Returns null after sending a 404 or 500. */
 function builtSlate(res, slate, opts) {
   const data = readSlate(slate);
@@ -421,6 +431,7 @@ async function route(req, res, opts) {
     return send(res, 200, { slates: offeredSlates() });
   }
   if (p === "/api/player-log") return handlePlayerLog(req, res, url);
+  if (p === "/api/player-bio") return handlePlayerBio(req, res, url);
   if (p === "/api/now") {
     // The time late swap reads as now: the test clock when one is set, else the real clock.
     if (req.method !== "GET") return fail(res, 405, "METHOD", "GET only.");
