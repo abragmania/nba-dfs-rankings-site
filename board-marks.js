@@ -217,8 +217,12 @@ export const starterChipHtml = (chip) =>
     ? `<span class="schip ${chip.role ?? "start"} ${chip.state}" title="${esc(chip.title)}">${chip.unusual ? (chip.role === "bench" ? "\u25BC " : "\u25B2 ") : ""}${chip.role === "bench" ? "BENCH" : "START"}</span>`
     : "";
 
-/** The Player list's mark (Adam 11:20 AM 12-21): an ordinary starter is the Lineups tab's filled dot; a bench man keeps his BENCH pill, and a man who does not usually start his pill with the arrow. */
-export const listRoleHtml = (chip) => (chip && chip.role !== "bench" && !chip.unusual ? roleDotHtml(chip) : starterChipHtml(chip));
+/** The Player list's mark (Adam 11:21 AM 12-21): every man has a filled dot, orange until his team's five is confirmed and green once it is; BENCH, and START or BENCH with the arrow for an unusual one, stand beside it in one colour. */
+export const listRoleHtml = (chip) =>
+  !chip
+    ? ""
+    : roleDotHtml({ ...chip, role: "start" }) +
+      (chip.role === "bench" || chip.unusual ? starterChipHtml({ ...chip, state: "plain" }) : "");
 
 /** His typed minutes a later role change set aside (typed-aside.js): a small restore button in the undo chip's place; its hover says what happened. Nothing when none is set aside. */
 export const asideChipHtml = (id, mark) =>

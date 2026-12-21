@@ -297,6 +297,7 @@ body.console-on .syncnote{display:none}
 body.light .rdot.confirmed{background:#1a9e50;border-color:#1a9e50}
 body.light .rdot.expected{background:#c25e00;border-color:#c25e00}
 body.light .rdot.bench{background:transparent}
+.schip.plain{color:#9fd0ff;background:#0c2140;height:0.9rem;font-size:0.5625rem;letter-spacing:0.05em} /* the Player list's BENCH and arrow chips: the dot beside them says confirmed or not */
 /* Value scale (Adam 5:27 PM 12-10): --vt (0..1, player-table.js valueScale) blends the figure from its normal colour to green and tints its background; bold from half way up (.vhi). Desktop cell, phone and iPad row. */
 td.val[style*="--vt"],td.fval[style*="--vt"],body .ph-l3 b.val[style*="--vt"]{--vg:#3ccf7a}
 body.light td.val[style*="--vt"],body.light td.fval[style*="--vt"],body.light .ph-l3 b.val[style*="--vt"]{--vg:#1a9e50}
