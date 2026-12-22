@@ -18,6 +18,7 @@ const open = (m) => `data-dk-id="${esc(m.id)}" tabindex="0" role="button" title=
 /** The small control that flips him to sit, or to play when he is out, and back. x.flips: id -> "sits" | "plays", the men flipped; null or absent: no what-if can be worked here, so no control. */
 function flipBtn(m, x, cls = "") {
   if (!x.flips) return "";
+  if (m.out && !m.sat && !x.flips.has(m.id)) return ""; // no Play on a man ruled out (Adam 6:08 PM 12-22); one his odds sit is only Questionable, so he keeps it
   const set = x.flips.has(m.id),
     words = set ? "Undo" : m.out ? "Play" : m.q ? (cls ? `What if ${m.last} sits?` : "If he sits") : "Sit", // named on the stage, where it sat apart from him (Adam 5:59 PM 12-22); a bench man's rides on his own small picture, where a name would cover his
     title = set ? `Put ${m.name} back as he is tonight` : `See the minutes with ${m.name} ${m.out ? "playing" : "sitting"}`;
@@ -55,9 +56,9 @@ const minutes = (m) =>
 /** His label's words and look: "Questionable · missed 23", "4th game back", "Fill-in starter"; null with none. */
 function labelOf(m) {
   if (m.state === "q") {
-    const lean = m.q?.lean ?? "questionable";
-    const tag = m.q?.text && m.q.text !== "Q" ? m.q.text : "Questionable"; // odds not known: the plain word
-    return { cls: lean === "probable" ? "gr" : "am", words: `${tag}${m.missed >= BACK_FAR ? ` · missed ${m.missed}` : ""}` };
+    // just the Q tag ("Q/P 80%", or "Q" with no odds), always amber so it never reads like a green Fill-in starter (Adam 6:08-6:09 PM 12-22)
+    const tag = m.q?.text ?? "Q";
+    return { cls: "am", words: `${tag}${m.missed >= BACK_FAR ? ` · missed ${m.missed}` : ""}` };
   }
   if (m.state === "back") return { cls: "bk", words: backWords(m) };
   if (m.state === "plays") return { cls: "bk", words: "Plays" };

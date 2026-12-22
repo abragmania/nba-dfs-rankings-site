@@ -155,10 +155,8 @@ body.phone .gmv .gm-gm .gm-flip{position:static;display:inline-block;margin-left
 /* a reason on two lines stands taller: he stands lower, clear of the sentence */
 .gm-stage:has(.two){--s:0.66}.gm-stage.size2:has(.two){--s:0.73}
 .gm-of{left:77%;height:min(calc(var(--H)*var(--s)),calc(100cqh - var(--lab,4.9rem)))}
-.gm-of .cc-hs{filter:grayscale(1) brightness(0.62) contrast(1.05)}
-:is(.age1,.age2)>.gm-of .cc-hs{filter:grayscale(0.75) brightness(0.72)}
-.size2>.gm-of .cc-hs{filter:grayscale(0.7) brightness(0.78)}
-.size1>.gm-of .cc-hs{filter:grayscale(0.45) brightness(0.95)}
+/* every man out is plainly grey and dim, however big or new, so he never reads as the man who plays (Adam 6:08 PM 12-22: Curry looked like Melton) */
+.gm-of .cc-hs{filter:grayscale(1) brightness(0.5) contrast(1.05);opacity:0.8}
 :is(.size1,.age1,.age2)>.gm-of .gm-cut{filter:drop-shadow(0 0 0.8rem color-mix(in srgb,var(--x) 70%,transparent))}
 .gm-x{position:absolute;pointer-events:none}
 .gm-x path{fill:none;stroke:var(--x);stroke-width:0.5rem;stroke-linecap:round;vector-effect:non-scaling-stroke}
@@ -313,8 +311,7 @@ body.light .gm-bd.am{color:#7a4a00;background:color-mix(in srgb,#fff 80%,transpa
 body.light .gm-bd.bk{color:#fff}
 body.light .gm-col.q .gm-fg{filter:none}
 body.light .gm-col.back:is(.age1,.age2) .gm-fg{filter:drop-shadow(0 0 0.6rem #0f9fd0)}
-body.light .gm-of .cc-hs{filter:grayscale(1) brightness(1.05) contrast(0.7)}
-body.light :is(.size1,.age1,.age2)>.gm-of .cc-hs{filter:grayscale(0.8) brightness(1) contrast(0.8)}
+body.light .gm-of .cc-hs{filter:grayscale(1) brightness(1.05) contrast(0.6);opacity:0.6}
 body.light .gm-ol .cc-hs{filter:grayscale(1) contrast(0.7)}
 
 /* ---------- the phone (phone.js's body.phone, a 16px root): one team stacked, position by position, each man with his line and his bench under him; the picker a row he swipes, kept at the top ---------- */
