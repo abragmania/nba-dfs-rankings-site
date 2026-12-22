@@ -77,6 +77,8 @@ td.proj,td.own{position:relative}
 .tchip.on{background:var(--am);border-color:var(--am);color:#000}
 /* The filter bar and, under it, the table header stay on screen (standard A15, B7; board.js measures the bar). Collapsed borders scroll away with the rows, so the header's line is a shadow. An open typed box (z-index 3 and up) stays over both, and the Columns list inside the bar over the header. */
 .fbar{position:sticky;top:0;z-index:2;background:var(--bg);padding-top:0.25rem}
+/* The filter rows sit as one block toward the middle, not hard left (Adam 1:26 PM 12-22): the side padding narrows them to a column about their own width, so the rows stay lined up with each other; on a narrow list it is 0. */
+body:not(.phone):not(.cash-on) .fbar{padding-inline:max(0px,calc((100% - 58rem) / 2))}
 /* The bar's measured height rounds, so the header tucks 1px under the bar and no row shows through between them. */
 #thead th{position:sticky;top:calc(var(--fbarh,0rem) - 0.0625rem);z-index:1;box-shadow:inset 0 -0.0625rem var(--ln)}
 /* A row's Min % and Max % boxes (row-limits.js, standard B10): a figure's box that opens the one typed box over itself. */
