@@ -8,7 +8,7 @@ import { etDay } from "./news-model.js";
 
 /** Adam 1:35 PM 11-19: a restriction with no number caps him at 25 ("25 or less"); a number in the note caps him at that number instead, above 25 or not. */
 export const MR_DEFAULT_CAP = 25;
-const MIN_CAP = 1,
+export const MIN_CAP = 1,
   MAX_CAP = 48; // a game's minutes; a number outside is not a cap
 
 const MIN_W = String.raw`(?:minutes|minute|mins?)`;

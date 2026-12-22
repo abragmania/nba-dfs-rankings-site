@@ -16,6 +16,13 @@ export const FAR_MS = 4.5 * HOUR;
 export const MIN_GROUP = 5;
 /** Under this he sits. */
 export const SIT_UNDER = 50;
+/** The counts are taken this many hours before the tip: the far ones and the near ones. Only the near ones can sit a man. */
+export const COUNTED_AT = Object.freeze({ far: 6, near: 3 });
+/** Games missed in a row that put him with the men away, and with the men long away. */
+export const AWAY_GAMES = 2;
+export const LONG_GAMES = 5;
+/** The share that played with nobody counted yet. */
+export const NO_COUNTS = 0.5;
 /** Tags the counts leave out: they are roster moves, not a man who may be hurt. The measuring tool reads the same test. */
 export const unmeasured = (reason) => /G League|Two-\s*Way|Trade/i.test(reason ?? "");
 
@@ -42,10 +49,10 @@ export const GROUPS = Object.freeze(Object.keys(PARENT));
 export function oddsGroup(f) {
   const no = (why) => ({ group: null, why });
   if (f.played === false) return no("he has not played this season");
-  const away = isNum(f.missed) && f.missed >= 2;
-  if (!away && (!isNum(f.missed) || f.missed + (f.gap ?? 0) >= 2)) return no("how many games he has missed is not known");
+  const away = isNum(f.missed) && f.missed >= AWAY_GAMES;
+  if (!away && (!isNum(f.missed) || f.missed + (f.gap ?? 0) >= AWAY_GAMES)) return no("how many games he has missed is not known");
   if (f.leftover) return { group: away ? "leftover_back" : "leftover" };
-  if (away) return { group: f.missed >= 5 ? "long" : "back" };
+  if (away) return { group: f.missed >= LONG_GAMES ? "long" : "back" };
   if (f.b2b !== true && f.b2b !== false) return no("whether his team played yesterday is not known");
   if (f.b2b) return f.gap > 0 ? no("last night's box is not in yet") : { group: f.missed === 1 ? "one" : "b2b" };
   if (!isNum(f.tag_ms)) return no("no saved time for his tag");
@@ -55,7 +62,7 @@ export function oddsGroup(f) {
 }
 
 /** How many men a small group is drawn toward its larger one by: at 10 men his own group and the larger one count alike. */
-const PULL = 10;
+export const PULL = 10;
 /** The share of a group that played, in percent, drawn toward its larger group's, and that one's toward everybody's: a group of 9 is not taken at its word. hours: 3 or 6. Pure. */
 export function groupShare(counts, hours, group) {
   const at = counts.hours[hours],
@@ -63,7 +70,7 @@ export function groupShare(counts, hours, group) {
     drawn = ([n, of], to) => (n + PULL * to) / (of + PULL),
     [n, of] = sum(GROUPS),
     larger = sum(GROUPS.filter((g) => PARENT[g] === PARENT[group]));
-  return 100 * drawn(at[group], drawn(larger, of ? n / of : 0.5));
+  return 100 * drawn(at[group], drawn(larger, of ? n / of : NO_COUNTS));
 }
 
 /** A reason as a few plain words: "Injury/Illness - Low Back Tightness" -> "low back tightness"; "Left Toe; Soreness" -> "left toe soreness"; the part before a slash or " - ". "" with none. Pure. */
@@ -133,7 +140,7 @@ export function qOdds({ facts = null, b2b = null, reason = null }, nowMs, counts
   if (!group) return unknown(why);
   if (!isNum(f.tip_ms)) return unknown("his tip time is not known");
   const mark = f.tip_ms - FAR_MS,
-    hours = nowMs < mark ? 6 : 3,
+    hours = nowMs < mark ? COUNTED_AT.far : COUNTED_AT.near,
     [n, of] = counts.hours[hours][group],
     enough = of >= MIN_GROUP;
   return {
@@ -163,7 +170,7 @@ export function firstTag(facts) {
  */
 export function sitsByOdds(odds, { his = false, confirmed = false, tipped = false } = {}) {
   if (his || confirmed || tipped || odds?.state !== "ok") return false;
-  return odds.hours === 3 && odds.share < SIT_UNDER;
+  return odds.hours === COUNTED_AT.near && odds.share < SIT_UNDER;
 }
 
 const near5 = (share) => Math.round(share / 5) * 5;

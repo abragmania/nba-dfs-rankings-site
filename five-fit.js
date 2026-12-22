@@ -22,7 +22,14 @@ export const ESPN_APART = 2;
 export const THIN_MIN = 200;
 /** Two fives ESPN cannot separate, with another man at PG: the one who passes this much more (assists a minute) runs the point, and it is no toss-up (Donovan Mitchell, not Sam Merrill, 12-01). */
 export const PASSER = 1.25;
-const UNLISTED = 99;
+/** The place on ESPN's list of a man it does not list at a position: behind everyone. */
+export const UNLISTED = 99;
+/** A big has this much of him or more at PF and C, and less than BIG_GUARD of him at the guard spots. */
+export const BIG_INSIDE = 0.5;
+export const BIG_GUARD = 0.1;
+/** This much of him at a position says he plays there, and a spot FAR_SPOTS or more from all of those is far from his. */
+export const PLAYS = 0.05;
+export const FAR_SPOTS = 2;
 
 const known = (p) => POSITIONS.includes(p);
 /** { P: n } made to add to 1 as [PG, SG, SF, PF, C]; null with nothing in it. */
@@ -68,10 +75,9 @@ export function factsFromList(list, back = 0) {
 /** His place in the size order: the average of where he plays, 0 PG to 4 C. */
 const sizeOf = (at) => at.reduce((s, x, i) => s + x * i, 0);
 /** A big: half or more of him at PF and C, and next to nothing at the guard spots (Julius Randle, not a wing like Boston's Jordan Walsh, whom one list calls a PF and the other an SG). Pure. */
-export const isBig = (f) => f.at !== null && f.at[3] + f.at[4] >= 0.5 && f.at[0] + f.at[1] < 0.1;
+export const isBig = (f) => f.at !== null && f.at[3] + f.at[4] >= BIG_INSIDE && f.at[0] + f.at[1] < BIG_GUARD;
 /** Whether position number `p` is two or more spots from anywhere he plays (PLAYS of him or more): Donovan Mitchell at PF. Pure. */
-const PLAYS = 0.05;
-const isFar = (f, p) => f.at !== null && f.at.every((x, i) => x < PLAYS || Math.abs(i - p) >= 2);
+const isFar = (f, p) => f.at !== null && f.at.every((x, i) => x < PLAYS || Math.abs(i - p) >= FAR_SPOTS);
 
 /** His cost at position number `p` (the header's rule); a man no source places costs the same everywhere, so he takes the spot the others leave. Pure. */
 export const fitCost = (f, p) => (f.at ? 1 - Math.sqrt(f.at[p]) + SIZE * (p - sizeOf(f.at)) ** 2 : 1);

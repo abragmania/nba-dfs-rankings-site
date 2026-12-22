@@ -4,18 +4,19 @@
 //     a place left open goes to the man who plays that position and has been starting most (depth-cols.js shortFiveFill). His Starter mark puts a man in (in place of the man he picked, else the lowest starter at his column), his Bench or Bench+ mark takes one out.
 //  2. hisNumber: his typed minutes (or his standing minutes override) replace that man's figure and nobody else moves (Adam 1:33 PM 11-17), so the team may come off 240, said; his Out marks and
 //     out-of-rotation marks put a man at 0 before anything runs (console-tier.js), his role marks act through rule 1 and the predictor's role input.
-//  3. An Out man's minutes are handed to nobody by name: each man plays his own level in his role tonight and the fit to 240 settles what the Outs leave open (Adam 5:27 PM 12-17).
-//  4. team-fit.js fitTeam: the one fit to 240 a team, inside the projection itself (predictor-core.js).
+//  3. An Out man's minutes are handed to nobody by name: they are open at his spots, and the men who play those spots tonight take them (Adam 5:27 PM 12-17).
+//  4. team-minutes.js settle: the one step to 240 a team, spot by spot, inside the projection itself (predictor-core.js).
 //  5. chartOrder: the position chart as he set it (the sources' consensus with his moves) decides the order: the five, then the bench by its place in the columns.
 // Rule R15 (a plain bench man never above the lowest starter) is retired on Adam's word, 10:54 AM 12-04; the replay counts how often the new rules put one there.
 // Pure, no file or environment reads: the Console page loads this file and runs the same rules in the browser.
 import { POSITIONS } from "./depth-cols.js";
-import { TEAM_MINUTES } from "./team-fit.js";
-export { MINUTES_CAP, GAME_MAX, capOf } from "./minutes-cap.js";
-export { TEAM_MINUTES, fitTeam } from "./team-fit.js";
+import { TEAM_MINUTES } from "./team-minutes.js";
+export { TEAM_MINUTES } from "./team-minutes.js";
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const r1 = (v) => Math.round(v * 10) / 10;
+/** The men who start. */
+export const FIVE = 5;
 
 /**
  * Rule 1, the five. pool: tonight's playing men in order (ids); conf: { ids, kind } (the lineup pages' five) or null; tops: who starts with no five named (ids, depth-cols.js usualFive over the pool), null with no chart; sure: the ones of tops who are usual
@@ -55,18 +56,18 @@ export function pickFive({
     ids = [];
     kind = "none";
   }
-  if (ids.length > 5) {
-    notes.push(`${ids.length} men named to start; the first 5 on tonight's order are used`);
-    ids = pool.filter((id) => ids.includes(id)).slice(0, 5);
+  if (ids.length > FIVE) {
+    notes.push(`${ids.length} men named to start; the first ${FIVE} on tonight's order are used`);
+    ids = pool.filter((id) => ids.includes(id)).slice(0, FIVE);
   }
   const topUp = (list, next, skip = () => false) => {
     const add = [...new Set([...next, ...(tops ?? []), ...pool].map(String))]
       .filter((id) => here.has(id) && !list.includes(id) && !skip(id) && !disputed(id))
-      .slice(0, 5 - list.length);
+      .slice(0, FIVE - list.length);
     return [...list, ...add];
   };
   const named = new Set(kind === "chart" && sure ? ids.filter((id) => sure.map(String).includes(id)) : ids); // the men the source itself named, before any fill: with no pages' five, the usual starters playing
-  if (ids.length < 5) {
+  if (ids.length < FIVE) {
     const before = ids.length;
     ids = topUp(ids, fill);
     if (ids.length > before)
@@ -86,7 +87,7 @@ export function pickFive({
     return fills.length ? at(fills) : at(free);
   };
   for (const w of pool.filter((id) => marked(id) && !ids.includes(id))) {
-    if (ids.length < 5) {
+    if (ids.length < FIVE) {
       ids.push(w);
       continue;
     }
@@ -106,7 +107,7 @@ export function pickFive({
     choices[w] = { gone: target, dflt, picked: target === pick, from: [...free], more: [] }; // the Console's one-click pick line (console-picks.js pickChoices): the men he could replace, the rule's choice and whether his pick is in force
     notes.push(`${nameOf(w)} starts on a Starter mark in place of ${nameOf(target)}`);
   }
-  if (ids.length < 5) ids = topUp(ids, refill(ids, off), off);
+  if (ids.length < FIVE) ids = topUp(ids, refill(ids, off), off);
   for (const id of real.filter((x) => off(x) && !ids.includes(x)))
     notes.push(`${nameOf(id)} is off the five on a ${marks[id] === "bench_plus" ? "Bench+" : "Bench"} mark`);
   return { five: new Set(ids), kind, real, claims, choices, notes };

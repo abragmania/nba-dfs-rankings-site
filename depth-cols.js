@@ -5,7 +5,7 @@
 // { key, pos, after, before, at } puts the man in column `pos` directly below `after` (null: at the top) or, when `after` is not in that column, directly above `before` (null: at the bottom). His
 // moves are standing (they carry to later nights) and win over every source; only his newest move per man is kept (addMove), so the list never grows past the team's men.
 // The order of the bench on every page is the chart read across (minutes-rules.js chartOrder).
-import { POSITIONS, bestFive, factsOf, factsFromList, fitCost, unsureOf } from "./five-fit.js";
+import { POSITIONS, UNLISTED, bestFive, factsOf, factsFromList, unsureOf } from "./five-fit.js";
 export { POSITIONS };
 
 const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
@@ -99,6 +99,9 @@ export function chartCols(seed, moves = []) {
   return { cols, none, posOf, moved, bad };
 }
 
+/** This many of the pages' starters in one column: one of them is the first to fill a column nobody plays tonight. */
+export const SHARED_COLUMN = 2;
+
 /**
  * No empty column tonight (the lead, 11-17): a position with no man of `present` (Set of keys) takes the best man with any vote or listing there (alts: key -> { P: { score, espn } }, pos-consensus.js): first one the
  * lineup pages name in the five (`likely`, Set of keys) who sits in a column holding two of that five, then any man of the five, then the higher score, then ESPN's place there, then name. Never a man Adam moved
@@ -122,10 +125,10 @@ export function fillEmpty(chart, present, alts, likely = new Set(), nameOf = (k)
         return {
           k,
           from,
-          two: likely.has(k) && pages(from) >= 2 ? 0 : 1,
+          two: likely.has(k) && pages(from) >= SHARED_COLUMN ? 0 : 1,
           five: likely.has(k) ? 0 : 1,
           score: a.score,
-          espn: Number.isInteger(a.espn) ? a.espn : 99,
+          espn: Number.isInteger(a.espn) ? a.espn : UNLISTED,
         };
       })
       .sort(
@@ -248,34 +251,14 @@ export const PLAYS_THERE = 0.1;
 const isCenter = (at) => at !== null && at[4] > 0 && at[4] === Math.max(...at);
 
 /**
- * The men who started in the missing men's places the last time they sat: for each of `lost`, the free starters (`free`: in tonight, in the rotation and not a known starter) of his team's newest game without
- * him (without: usual-role.js startersWithout's) that has no more of them than men are missing tonight. With more, another man was away that night too and one of them started for that man: when every game is
- * so, only the one of the newest who fits the missing man's own place best counts. factsOfMan(key): five-fit.js factsOf's. Returns a Set of keys. Pure.
- */
-function startedLastTime(lost, without, free, factsOfMan) {
-  const last = lost.map((m) => {
-    const games = (without[m] ?? []).map((five) => five.filter(free)).filter((men) => men.length),
-      his = factsOfMan(m).at,
-      place = his ? his.indexOf(Math.max(...his)) : null,
-      fit = (k) => (place === null ? 0 : fitCost(factsOfMan(k), place));
-    return games.find((men) => men.length <= lost.length) ?? (games[0] ?? []).reduce((a, k) => (a.length && fit(a[0]) <= fit(k) ? a : [k]), []);
-  });
-  return new Set(last.flat());
-}
-
-/**
  * For a short five: who takes each place the missing men leave, the surest first. The known starters are seated where they fit best together (seatMen, as the Console seats a whole five), and each position left
- * over goes, the first that answers: to the man a lineup page names (named); to the next man of a column Adam has moved somebody in; to the man who started the last time the missing man sat (startedLastTime);
- * among the men in the rotation, before any man out of it (idle), to the one who plays it (PLAYS_THERE), else plays nearest to it, then whoever has been starting most (starts: usual-role.js's order), then the column's
- * order. The center's place goes to a center while one is here (Adam 5:01 PM 12-16: when a center sits, another center starts). The columns alone do not say which place is open: San Antonio 12-16, Wembanyama
- * Out, had Harper charted at SG, so PG read as empty and a third guard started with a center on the bench. In a column of his moves only the next man can start, unless a page names another. five: Set of keys;
- * lost: the missing men's keys; moved: the men his moves placed, who keep their columns; facts: key -> five-fit.js factsOf's. Pure.
+ * over goes, the first that answers: to the man a lineup page names (named); to the next man of a column Adam has moved somebody in; among the men in the rotation, before any man out of it (idle), to the one who
+ * plays it (PLAYS_THERE), else plays nearest to it, then whoever has been starting most (starts: usual-role.js's order), then the column's order. The center's place goes to a center while one is here (Adam 5:01 PM
+ * 12-16: when a center sits, another center starts). Who started the last time the missing man sat is never read: that night had its own men out. The columns alone do not say which place is open: San Antonio 12-16,
+ * Wembanyama Out, had Harper charted at SG, so PG read as empty and a third guard started with a center on the bench. In a column of his moves only the next man can start, unless a page names another. five: Set of
+ * keys; moved: the men his moves placed, who keep their columns; facts: key -> five-fit.js factsOf's. Pure.
  */
-export function shortFiveFill(
-  view,
-  five,
-  { moved = new Set(), facts = {}, nameOf = (k) => k, starts = [], named = [], lost = [], without = {}, idle = [] } = {},
-) {
+export function shortFiveFill(view, five, { moved = new Set(), facts = {}, nameOf = (k) => k, starts = [], named = [], idle = [] } = {}) {
   if (five.size >= POSITIONS.length) return [];
   const posOf = new Map(POSITIONS.flatMap((p) => view[p].map((k) => [k, p]))),
     { movers, held, best } = seatMen([...five], posOf, moved, facts, nameOf),
@@ -283,12 +266,6 @@ export function shortFiveFill(
     his = new Set(POSITIONS.filter((p) => view[p].some((k) => moved.has(k)))),
     taken = new Set(five),
     here = [...POSITIONS.flatMap((p) => view[p]), ...(view.none ?? [])],
-    lastTime = startedLastTime(
-      lost,
-      without,
-      (k) => here.includes(k) && !five.has(k) && !idle.includes(k),
-      (k) => factsAt(facts, k, posOf.get(k)),
-    ),
     out = [];
   let open = POSITIONS.filter((p) => !seated.has(p));
   const placeIn = (list, k) => (list.includes(k) ? list.indexOf(k) : list.length),
@@ -300,10 +277,10 @@ export function shortFiveFill(
       at = moved.has(k) ? factsFromList([own]).at : factsAt(facts, k, own).at,
       away = at ? Math.min(...at.map((x, j) => (x >= PLAYS_THERE ? Math.abs(j - i) : POSITIONS.length))) : POSITIONS.length;
     return [
+      own === p || away <= 1 ? 0 : 1, // he plays there or next to it: a big is never the answer to a guard sitting, whoever names him
       named.includes(k) ? 0 : 1,
       his.has(p) && own === p ? 0 : 1,
       p === "C" && !isCenter(at) ? 1 : 0,
-      lastTime.has(k) ? 0 : 1,
       idle.includes(k) ? 1 : 0,
       away,
       placeIn(starts, k),

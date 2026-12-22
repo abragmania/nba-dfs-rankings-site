@@ -1,6 +1,5 @@
 // The minutes predictor's words (renamed from minutes-blend-words.js on 12-04, when the blend was deleted): what the predictor ran short of for a team (G62, the team's notes; minutes-plan.js) and the
 // slate's summary for the board's foot (G64: notes at the foot, never the main view). Pure strings; the page loads this file too.
-import { isNum } from "./figures.js";
 
 const TEAM = 240;
 /** What the board's minutes are since 12-04 (minutes-plan.js): the predictor's figure with the five rules; the scoreboard stamps it on each night it grades (board_members). */
@@ -9,7 +8,7 @@ const LACK_PREDICTOR = "no box-score games for the predictor";
 const listWords = (a) => (a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a.at(-1)}`);
 const menWord = (n) => `${n} m${n === 1 ? "an" : "en"}`;
 const has = (n) => (n === 1 ? "has" : "have");
-/** What the predictor ran short of, as the team's notes (G62). gaps: predictorInput's gaps with the run's pos_missing and cap_raised. Pure. */
+/** What the predictor ran short of, as the team's notes (G62). gaps: predictorInput's gaps with the run's pos_missing. Pure. */
 export function gapNotes(gaps) {
   const g = gaps ?? {},
     out = [];
@@ -21,11 +20,11 @@ export function gapNotes(gaps) {
   // the men no position source and no chart place, by name (predictor-inputs.js pos_none; never DraftKings' position, Adam 2:49-2:58 PM 11-17); an input made before 12-09 has only the count
   if (g.pos_none?.length)
     out.push(
-      `the predictor has no position for ${listWords(g.pos_none)} (no position source or depth chart places ${g.pos_none.length === 1 ? "him" : "them"}; never taken from DraftKings), so no starter floor reaches ${g.pos_none.length === 1 ? "him" : "them"}`,
+      `the predictor has no position for ${listWords(g.pos_none)} (no position source or depth chart places ${g.pos_none.length === 1 ? "him" : "them"}; never taken from DraftKings), so every spot is alike to ${g.pos_none.length === 1 ? "him" : "them"}`,
     );
   else if (g.pos_missing > 0)
     out.push(
-      `the predictor has no listed position for ${menWord(g.pos_missing)}, so no starter floor reaches them`,
+      `the predictor has no listed position for ${menWord(g.pos_missing)}, so every spot is alike to them`,
     );
   if (g.off_healthy?.length)
     out.push(
@@ -40,7 +39,6 @@ export function gapNotes(gaps) {
     out.push(
       `the men off TwoGun's board could not be read (${g.off_list_problem}), so the predictor counts none of them`,
     );
-  if (g.starter_levels_problem) out.push(g.starter_levels_problem); // the starter floor's table (predictor-inputs.js starterLevels)
   // what the predictor reads of the slate's depth file (Adam 10:06 AM 11-25): the men Adam himself put out of the rotation, and each starter's backup
   if (g.chart_problem)
     out.push(`the predictor has no depth chart for this team (${g.chart_problem}), so a man you put out of the rotation there may be in it here`);
@@ -71,9 +69,6 @@ export function blendSummary(teamBlends) {
     set_aside: Math.max(0, ...g("set_aside").map(([, v]) => v?.count ?? 0)),
     pos_problem: g("pos_problem").find(([, v]) => v)?.[1] ?? null,
     pos_missing: g("pos_missing").reduce((s, [, v]) => s + (v ?? 0), 0),
-    cap_raised: g("cap_raised")
-      .filter(([, v]) => isNum(v))
-      .map(([t]) => t),
     off_healthy: g("off_healthy").reduce((s, [, v]) => s + (v?.length ?? 0), 0),
     off_list_problem: g("off_list_problem").find(([, v]) => v)?.[1] ?? null,
     off_sitting: g("off_sitting").reduce((s, [, v]) => s + (v?.length ?? 0), 0), // the rule from our box scores (off-board.js)
@@ -116,7 +111,6 @@ export function blendFootText(s) {
       : []),
     ...(pg.pos_problem ? [`for the predictor, ${pg.pos_problem}`] : []),
     ...(pg.pos_missing > 0 ? [`the predictor has no listed position for ${menWord(pg.pos_missing)}`] : []),
-    ...(pg.cap_raised?.length ? [`the predictor raised its caps for ${pg.cap_raised.join(", ")}`] : []),
     ...(pg.off_healthy > 0
       ? [
           `${menWord(pg.off_healthy)} off TwoGun's board ${pg.off_healthy === 1 ? "is" : "are"} counted as playing by the predictor`,
@@ -140,6 +134,6 @@ export function blendFootText(s) {
         ]
       : []),
   ];
-  // each man from his own level in his role tonight, the minutes an Out man leaves settled by the fit (Adam 5:27 PM 12-17)
-  return `Our minutes: the predictor's figure for each man's role tonight, fitted to ${TEAM}${gaps.length ? `; ${gaps.join("; ")}` : ""}`;
+  // the team first, then each man inside it (Adam 1:16 to 1:36 PM 12-21)
+  return `Our minutes: ${TEAM} a team, 48 at each spot; each man claims his own normal and the open minutes go to the men who play the spot, the starters first${gaps.length ? `; ${gaps.join("; ")}` : ""}`;
 }

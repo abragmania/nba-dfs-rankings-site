@@ -13,8 +13,8 @@ export const TOKEN_MIN = 5;
  */
 export const IDLE_OUTS = 1;
 /**
- * A man with this many minutes or more in each of his last BACK_GAMES games here is back in the rotation, so he is not held out (Adam 5:28 PM 12-18), unless a regular whose absence got him in plays tonight.
- * Every game from 11-10 to 12-17 (490 team games): 8, 10 and 12 are level, mean miss 4.211 to 4.212 against 4.211 without the rule; it frees 9, 4 and 2 held men, and the exception never came up.
+ * A man with this many minutes or more in each of his last BACK_GAMES games here is back in the rotation, so he is not held out (Adam 5:28 PM 12-18), whoever was out in them.
+ * Every game from 11-10 to 12-17 (490 team games): 8, 10 and 12 are level, mean miss 4.211 to 4.212 against 4.211 without the rule; it frees 9, 4 and 2 held men.
  */
 export const BACK_MIN = 10;
 export const BACK_GAMES = 2;
@@ -25,42 +25,31 @@ const isCount = (v) => Number.isInteger(v) && v >= 0;
  * The team's input for the predictor's (predictor-inputs.js), as plain JSON: { men: [[id, { n (his last games here, IDLE_GAMES at most), idle (how many of them he sat healthy or had a token night), back
  * (backOf's, only with one) }]] }, only the men with an idle game. A game he was away from is left out, and so is a sit on a day with no injury report read to say he was healthy: the box writes the same
  * "Did Not Play" for a hurt man. games: minutes-predictor.js teamGames', oldest first. read: whether tonight's report was read for this team; without it a hurt man cannot be told from a healthy one, so
- * nobody may be held out: { men: [], no_report: true }, said in the team's notes. shares(a, b): the two men share a DraftKings position; nameOf(id): his name. Pure.
+ * nobody may be held out: { men: [], no_report: true }, said in the team's notes. Pure.
  */
-export function idleInput({ games, ids, read, shares = () => false, nameOf = (id) => id }) {
+export function idleInput({ games, ids, read }) {
   if (!read) return { men: [], no_report: true };
   const lines = new Map((ids ?? []).map((id) => [id, []]));
   for (const g of games) {
-    const away = g.away ?? [];
-    for (const p of g.players) lines.get(p.id)?.push({ min: p.raw, away });
-    for (const id of [...(g.sat_healthy ?? []), ...(g.under_minute ?? [])]) lines.get(id)?.push({ min: 0, away });
+    for (const p of g.players) lines.get(p.id)?.push(p.raw);
+    for (const id of [...(g.sat_healthy ?? []), ...(g.under_minute ?? [])]) lines.get(id)?.push(0);
   }
-  const mates = (id) => [...lines.keys()].filter((x) => x !== id && shares(id, x)).map((x) => [x, nameOf(x)]);
   const men = [...lines].map(([id, all]) => {
-    const xs = all.slice(-IDLE_GAMES),
-      back = backOf(xs, () => mates(id));
-    return [id, { n: xs.length, idle: xs.filter((x) => x.min < TOKEN_MIN).length, ...(back ? { back } : {}) }];
+    const mins = all.slice(-IDLE_GAMES),
+      back = backOf(mins);
+    return [id, { n: mins.length, idle: mins.filter((v) => v < TOKEN_MIN).length, ...(back ? { back } : {}) }];
   });
   return { men: men.filter(([, m]) => m.idle > 0) };
 }
 
-/** His last BACK_GAMES games here when each was real minutes: { mins (whole minutes, for the words), without: [[id, name]] of the mates away from all of them }, else null. Whether one is a regular playing tonight is backIn's. Pure. */
-function backOf(xs, mates) {
-  const last = xs.slice(-BACK_GAMES);
-  if (last.length < BACK_GAMES || last.some((x) => x.min < BACK_MIN)) return null;
-  return { mins: last.map((x) => Math.round(x.min)), without: mates().filter(([id]) => last.every((x) => x.away.includes(id))) };
+/** His last BACK_GAMES games here when each was real minutes: { mins (whole minutes, for the words) }, else null. Pure. */
+function backOf(mins) {
+  const last = mins.slice(-BACK_GAMES);
+  return last.length < BACK_GAMES || last.some((v) => v < BACK_MIN) ? null : { mins: last.map((v) => Math.round(v)) };
 }
 
-/**
- * Whether his last two games bring him back: { in, words }, or null when he has no such games or the input was saved before they were carried. Not in when a man away from both is playing tonight:
- * returned(id), a regular of the team (rotation-tonight.js). Pure.
- */
-export function backIn(m, returned) {
-  if (!Array.isArray(m?.back?.mins)) return null;
-  const who = (m.back.without ?? []).find(([id]) => returned(id));
-  if (who) return { in: false, words: `held: his two games came while ${who[1]} was out, and he is back` };
-  return { in: true, words: `back in: ${m.back.mins.join(" and ")} minutes in his last two games` };
-}
+/** The words for a man his last two games bring back in, or null when he has no such games or the input was saved before they were carried. Pure. */
+export const backIn = (m) => (Array.isArray(m?.back?.mins) ? `back in: ${m.back.mins.join(" and ")} minutes in his last two games` : null);
 
 /** The input read back for projectTeam: Map id -> { n, idle }, or null with it off. his: Set of the ids with a usual or cap override of Adam's in force, whom the rule leaves alone (minutes-plan.js hisFigures). Pure. */
 export const idleOf = (input, his = new Set()) =>

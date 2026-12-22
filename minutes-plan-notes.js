@@ -1,7 +1,7 @@
 // The minutes plan's note words: the plan's notes and the close-game note (minutes-plan.js).
 import { r1 } from "./minutes-plan.js";
 
-/** One Out man's note: the minutes he plays in his usual role, open tonight and settled by the fit to 240 (rule 3). sp: minutes-plan.js runPredictor's split. */
+/** One Out man's note: the minutes he plays in his usual role, open tonight at his spots (rule 3). sp: minutes-plan.js runPredictor's split. */
 const outNote = (sp) => `${sp.out} Out: his ${r1(sp.total)} minutes are open tonight; the men playing are fitted to 240 without him (rule 3)`;
 
 /** The men whose figure is not from games for this team, or who have none, in the team's notes. */
@@ -22,32 +22,28 @@ function menNotes(men, byId) {
 function runNotes(n, nameOf) {
   const notes = [],
     named = (ids) => ids.map(nameOf).join(", ");
-  if (n.fresh.size) notes.push(`New to the five, so projected for what such men play when they start: ${[...n.fresh].map(([k, v]) => `${nameOf(k)} ${r1(v)}`).join(", ")}`);
-  if (n.lifted.size)
-    notes.push(`Held to what bench men normally play, the rest to the other bench men, then the five: ${[...n.lifted].map(([k, v]) => `${nameOf(k)} (${r1(v.from)} to ${r1(v.to)})`).join(", ")}`);
+  if (n.fresh.size) notes.push(`Not usual starters, so they go up as far as this team's starters at the spot play: ${[...n.fresh].map(([k, v]) => `${nameOf(k)} (${v.spot}, ${r1(v.upper)})`).join(", ")}`);
+  if (n.zeroed.length) notes.push(`More minutes claimed than the game has, so the last men in the order get none: ${named(n.zeroed)}`);
   if (n.rested.length) notes.push(`Sat healthy or had a token night in most of their last games, so no minutes while the rotation is filled without them: ${named(n.rested)}`);
+  if (n.unneeded?.length) notes.push(`Out of tonight's rotation, as the men ahead of them already fill the game: ${named(n.unneeded)}`);
   if (n.no_report) notes.push("Tonight's injury report was not read for this team, so nobody is held at no minutes for sitting or token nights: a hurt man could not be told from a healthy one");
   if (n.unmoved.length) notes.push(`Out, but would not be in the rotation if in, so nobody's minutes move for ${n.unmoved.length === 1 ? "him" : "them"}: ${named(n.unmoved)}`);
   if (n.ramp.size)
     notes.push(
-      `Return ramp (Adam 10:00 PM 12-10): ${[...n.ramp].map(([k, h]) => `${nameOf(k)} back from ${h.missed} games out, game ${h.k}, ${Math.round(h.share * 100)}% of his usual (${r1(h.from)} to ${r1(h.to)})`).join("; ")}; the minutes he gives up go to his teammates in the fit to 240`,
+      `Return ramp (Adam 10:00 PM 12-10): ${[...n.ramp].map(([k, h]) => `${nameOf(k)} back from ${h.missed} games out, game ${h.k}, ${Math.round(h.share * 100)}% of his usual (${r1(h.from)} to ${r1(h.to)})`).join("; ")}; the minutes he gives up are open to his teammates`,
     );
   return notes;
 }
 
-/** The team's notes on the rules (G62). P: minutes-plan.js runPredictor's; byId: the entries; raised, short: the fit's. */
-export function planNotes({ P, men, byId, raised, short, nameOf }) {
+/** The team's notes on the rules (G62). P: minutes-plan.js runPredictor's; byId: the entries; short: the minutes nobody could take. */
+export function planNotes({ P, men, byId, short, nameOf }) {
   const notes = [];
   if (P.missing) notes.push(`The minutes predictor could not run for this team (${P.missing}): each man takes his depth chart's usual where it has one, else his minutes are missing`);
   else if (P.empty) notes.push("The minutes predictor has no box-score game of this team's yet: each man takes his depth chart's usual where it has one");
   const ran = !P.missing && !P.empty;
   if (ran) notes.push(...P.split.filter((sp) => sp.total >= 0.05).map(outNote));
   notes.push(...menNotes(men, byId));
-  if (raised) {
-    const over = men.map((m) => ({ name: m.name, e: byId.get(m.id) })).filter((x) => x.e.auto > x.e.ceiling + 0.05);
-    notes.push(`The caps could not hold 240, so they rose to 48 for this team: ${over.map((x) => `${x.name} ${r1(x.e.auto)}`).join(", ")}`);
-  }
-  if (short >= 0.05) notes.push(`This team is short of 240 by ${r1(short)}: nobody can take more under the caps`);
+  if (short >= 0.05) notes.push(`This team is short of 240 by ${r1(short)}: nobody can take more`);
   if (ran) notes.push(...runNotes(P.notes, nameOf));
   return notes;
 }

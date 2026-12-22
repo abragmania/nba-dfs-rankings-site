@@ -1,13 +1,13 @@
 // One team's minutes plan (Adam 1:49 PM 12-03 and 10:42-10:55 AM 12-04): what Adam and the news set on each man is passed into the one projection (predictor-core.js), and its answer is worded for the page. Nothing
-// is fitted here but a team the predictor cannot run for, whose men take their depth chart's usual through the same fit (team-fit.js). The board's engine (server/minutes/one-plan.js) and the Console
+// is worked here but a team the predictor cannot run for, whose men take their depth chart's usual through the same step (team-minutes.js settle). The board's engine (server/minutes/one-plan.js) and the Console
 // (console-tier.js tierScenario, in the browser) both run this one function, so a man's minutes are the same on both. A man with no figure at all is missing, named; never a stand-in (R1).
 // Pure; tests/minutes_rules.test.mjs.
 import { predictTeamMinutes, profileFromJson, chartFromJson } from "./predictor-core.js";
-import { fitTeam, fitWords } from "./team-fit.js";
+import { settle, GAME_MAX } from "./team-minutes.js";
+import { claimsAt, playsOf } from "./team-spots.js";
+import { movesOf, whyLine as movesLine } from "./minutes-moves.js";
 import { byImportance } from "./rotation-tonight.js";
-import { limitsOf, limitWords } from "./minutes-limits.js";
 import { benchPlusBy } from "./bench-plus-rule.js";
-import { roleMean } from "./role-mean.js";
 import { gapNotes, BOARD_MEMBERS } from "./predictor-foot.js";
 import { rampOf } from "./return-ramp.js";
 import { idleOf } from "./idle-bench.js";
@@ -27,14 +27,6 @@ export function recentOf(rows, since) {
     total = mine.reduce((s, r) => s + r.min, 0);
   return { n: mine.length, total, avg: mine.length ? total / mine.length : null };
 }
-
-/** A man's mean over his starts this season (rows: [{ min, started, date, margin, missed_next }]), as his starter figure has it (role-mean.js roleMean), or null. */
-export const starterMean = (rows) =>
-  roleMean(
-    (rows ?? [])
-      .filter((r) => r.started === true)
-      .sort((a, b) => String(a.date ?? "").localeCompare(String(b.date ?? ""))),
-  );
 
 /** The role a standing override applies in (Adam 11-12): the one saved with it, else the one he held when it was set, as the server read it (overrides/apply.js ovMeta), else null (any role). Pure. */
 export const overrideRole = (meta) => (meta?.role === "starter" || meta?.role === "bench" ? meta.role : null);
@@ -91,8 +83,11 @@ function setOn(m, tier) {
 export function runPredictor(pred, { playing, five, set = new Map(), marks = {}, his = new Set(), nameOf }) {
   if (!pred || pred.missing) return { missing: pred?.missing ?? "no predictor input was made" };
   const profile = profileFromJson(pred.profile),
+    men = [...profile.byId.values()],
     on = new Set(playing),
     idOf = new Map(pred.men.map((m) => [m.key, m.id]));
+  // without each man's own figures everybody would come out at 0
+  if (men.length && !men.some((m) => m.figs)) return { missing: "these inputs were saved before the minutes were rebuilt; the next pull makes new ones" };
   const out = new Set([...pred.men.filter((m) => !String(m.key).startsWith("out:") && !on.has(m.key)).map((m) => m.key), ...(pred.off_out ?? [])]);
   const force = new Map(
     Object.entries(marks)
@@ -105,6 +100,7 @@ export function runPredictor(pred, { playing, five, set = new Map(), marks = {},
     out,
     set,
     pos: new Map(pred.pos ?? []),
+    spots: new Map(pred.spots ?? []), // where each man has really played this season, as shares
     chart: chartFromJson(pred.chart ?? null),
     forceRole: force,
     ramp: rampOf(pred.ramp),
@@ -112,7 +108,7 @@ export function runPredictor(pred, { playing, five, set = new Map(), marks = {},
     listed: new Set(pred.listed_tonight ?? []), // on tonight's injury report
     order: pred.order ?? null, // the depth chart's order, for the next men into a short rotation
     board: on, // a man off the board who plays holds his seat, and the 240 is shown over the men on it
-    floors: pred.starter_levels ? new Map(Object.entries(pred.starter_levels)) : null, // a normal starter's minutes at each position tonight, by position; none: no starter floor
+    nameOf,
   });
   const man = (id) => profile.byId.get(idOf.get(id)) ?? null,
     here = playing.filter((id) => idOf.has(id));
@@ -133,7 +129,6 @@ function runGaps(pred, notes, on, five, nameOf) {
   return {
     ...(pred.gaps ?? {}),
     pos_missing: notes.posMissing,
-    cap_raised: notes.capUsed,
     five: !conf ? "guess" : conf.length === five.size && conf.every((id) => five.has(id)) ? "confirmed" : "not the confirmed five",
   };
 }
@@ -158,37 +153,34 @@ function gamesFlag(m, v, P) {
 }
 
 /**
- * A team the predictor cannot run for: each man's usual override, else his depth chart's usual, through the same limits and the same fit. Returns { byId: Map id -> a row shaped as projectTeam's, or { source: "none" }, F }.
+ * A team the predictor cannot run for: each man's usual override, else his depth chart's usual, through the same step to 240. Nothing says where they play, so every spot is alike to them. Returns { byId: Map id -> a row
+ * shaped as projectTeam's (min null for a man with neither), short }.
  */
-function chartPlan(men, tiers, sets, rowsOf) {
-  const items = new Map(),
-    rows = new Map();
-  for (const m of men) {
+function chartPlan(men, tiers, sets) {
+  const { shares } = playsOf(null);
+  const itemOf = (m) => {
     const s = sets.get(m.id),
       starter = tiers.get(m.id) === "starter",
+      fixed = s.usual !== null,
       own = s.usual ?? (isNum(m.chart_usual) && m.chart_usual > 0 ? m.chart_usual : null),
-      l = limitsOf({ own: own ?? 0, starter, fixed: s.usual !== null, mean: starterMean(rowsOf(m.id)), restriction: s.mr?.cap ?? null, limit: s.limit });
-    items.set(m.id, { id: m.id, seat: starter ? "five" : "rotation", plus: tiers.get(m.id) === "bench_plus", fixed: s.usual !== null, v: own === null ? null : l.held, free: own, cap: l.hold, raised: l.raised, usual: null, most: null });
-    rows.set(m.id, { own, limits: l });
-  }
-  const order = byImportance(items.keys(), { seatOf: (id) => items.get(id).seat, plus: (id) => tiers.get(id) === "bench_plus", worth: (id) => items.get(id).v ?? 0 }),
-    F = fitTeam(order.map((id) => items.get(id)));
-  for (const m of men) {
-    const { own, limits: l } = rows.get(m.id),
-      s = sets.get(m.id),
-      base = { cap: l.cap, raised: l.raised, part: 0, own };
-    if (own === null) {
-      rows.set(m.id, { ...base, min: null, computed: null });
-      continue;
-    }
-    const under = F.over && F.fit.get(m.id) < l.held - 0.05, // the cut leaves him under his limit, which then took nothing off him
-      held = under ? "" : limitWords(l, own),
-      took = held ? Number(l.held.toFixed(1)) - Number(own.toFixed(1)) : 0,
-      name = s.usual !== null ? `your standing usual override, ${r1(own)}` : `no box-score games for the predictor: his depth chart's usual ${r1(own)}`,
-      fit = fitWords({ min: F.fit.get(m.id), shown: [own, took], x: items.get(m.id), F });
-    rows.set(m.id, { ...base, min: F.fit.get(m.id), computed: l.held, why: [name, held, fit].filter(Boolean).join(", ") });
-  }
-  return { byId: rows, F };
+      limits = [["restriction", s.mr?.cap], ["limit", s.limit]].filter(([, v]) => isNum(v)).sort((a, b) => a[1] - b[1]);
+    return { id: m.id, seat: starter ? "five" : "rotation", usual: starter, plays: shares, at: claimsAt(shares), normal: own, upper: own, limit: limits[0]?.[1] ?? null, by: limits[0]?.[0] ?? null, held: false, fixed, top: tiers.get(m.id) === "bench_plus" };
+  };
+  const items = new Map(men.map((m) => [m.id, itemOf(m)])),
+    known = [...items.values()].filter((x) => x.normal !== null),
+    order = byImportance(known.map((x) => x.id), { seatOf: (id) => items.get(id).seat, plus: (id) => tiers.get(id) === "bench_plus", worth: (id) => items.get(id).normal }),
+    S = settle(order.map((id) => items.get(id)));
+  const rowFor = (x) => {
+    const cap = Math.min(GAME_MAX, x.limit ?? GAME_MAX);
+    if (x.normal === null) return { cap, part: 0, own: null, min: null, computed: null };
+    const min = S.min.get(x.id),
+      claim = S.claim.get(x.id),
+      f = { v: x.normal, of: "all", n: 0, left: "" },
+      moves = movesOf({ min, f, man: null, seat: x.seat, spot: null, plays: { shares, from: "none" }, at: x.at, hold: null, limit: x.limit === null ? null : { kind: x.by, v: x.limit }, fixed: x.fixed ? x.normal : null, claim, open: S.open, upper: x.normal, asked: S.asked });
+    moves[0].words = x.fixed ? `your standing usual override, ${r1(x.normal)}` : `no box-score games for the predictor: his depth chart's usual ${r1(x.normal)}`;
+    return { cap, part: 0, own: x.normal, min, computed: claim, normal: x.normal, upper: x.normal, moves, why: movesLine(moves, min) };
+  };
+  return { byId: new Map([...items].map(([id, x]) => [id, rowFor(x)])), short: S.short };
 }
 
 /** His why line: where his figure comes from, its sum, and the minutes it comes to. */
@@ -203,8 +195,8 @@ function whyLine(m, r, source, P) {
   ].join("; ");
 }
 
-/** One man's entry: { tier, auto (his minutes), computed (his figure before the fit), ceiling, computed_ceiling, raised_ceiling, why, source, flag, restriction, used, skipped, minutes_gate, models, label, ... }. */
-function entryOf(m, tier, s, r, P, raised) {
+/** One man's entry: { tier, auto (his minutes), computed (what he claims before the open minutes), ceiling, computed_ceiling, normal, upper, moves, spot, fill_in, held (projectTeam's), why, source, flag, restriction, used, skipped, minutes_gate, models, label, ... }. */
+function entryOf(m, tier, s, r, P) {
   const ran = !P.missing && !P.empty,
     source = !isNum(r?.min) ? "none" : s.usual !== null ? "override" : ran ? "predictor" : "chart",
     auto = source === "none" ? null : r.min,
@@ -217,7 +209,13 @@ function entryOf(m, tier, s, r, P, raised) {
     computed: source === "override" ? r.own : (r?.computed ?? null),
     ceiling: r?.cap ?? null,
     computed_ceiling: r?.cap ?? null,
-    raised_ceiling: raised ? (r?.raised ?? null) : null, // the cap the fit held him to instead, for the board's self-check (board-check.js)
+    normal: r?.normal ?? null,
+    upper: r?.upper ?? null,
+    moves: r?.moves ?? [],
+    spot: r?.spot ?? null,
+    minutes_at: r?.minutes_at ?? null,
+    fill_in: r?.fill_in === true,
+    held: r?.held ?? null,
     why: whyLine(m, r, source, P),
     source,
     basis: source,
@@ -254,17 +252,16 @@ export function minutesPlan({ men, rowsOf, five, pred, marks = {}, nameOf: nameO
     set: new Map([...sets].map(([id, s]) => [id, { usual: s.usual, cap: s.limit, restriction: s.mr?.cap ?? null }])),
     his: hisFigures(men, five),
   });
-  const C = P.missing || P.empty ? chartPlan(men, tiers, sets, rowsOf) : null,
+  const C = P.missing || P.empty ? chartPlan(men, tiers, sets) : null,
     byRow = C ? C.byId : P.byId,
-    raised = C ? C.F.raised : P.notes.capUsed !== null,
-    short = C ? C.F.short : P.notes.short;
-  const byId = new Map(men.map((m) => [m.id, entryOf(m, tiers.get(m.id), sets.get(m.id), byRow.get(m.id), P, raised)])),
+    short = C ? C.short : P.notes.short;
+  const byId = new Map(men.map((m) => [m.id, entryOf(m, tiers.get(m.id), sets.get(m.id), byRow.get(m.id), P)])),
     figs = [...byId.values()].map((e) => e.auto);
   return {
     byId,
-    notes: [...planNotes({ P, men, byId, raised, short, nameOf }), ...(P.missing ? [] : gapNotes(P.gaps))],
+    notes: [...planNotes({ P, men, byId, short, nameOf }), ...(P.missing ? [] : gapNotes(P.gaps))],
     total: figs.every(isNum) ? figs.reduce((a, b) => a + b, 0) : null,
-    pot: { gap: 0, given: 0 }, // no Out man's minutes are handed to anyone by name: the fit to 240 settles them
+    pot: { gap: 0, given: 0 }, // no Out man's minutes are handed to anyone by name: they are open minutes at his spots
     blend: {
       members: [...BOARD_MEMBERS],
       lacking: { predictor: P.missing ? [] : men.filter((m) => !P.known.has(m.id)).map((m) => m.name) },

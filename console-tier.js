@@ -1,5 +1,5 @@
 // The one minutes calculation (Adam 11-12: one minutes model; Adam 12:42-12:43 PM 12-03, "make it calculate ONCE"; rebuilt on Adam's orders of 1:49 PM 12-03 and 10:42-10:55 AM 12-04): the minutes
-// predictor's figure for each man, then the five plain rules of minutes-rules.js (the five; his typed minutes and marks; an Out man's minutes down his column; one fit to 240 and the 36 cap; the
+// predictor's figure for each man, then the five plain rules of minutes-rules.js (the five; his typed minutes and marks; an Out man's minutes open at his spots; one step to 240; the
 // chart's order), worked by minutes-plan.js. Pure ES module shared by the Console page and the server: the board's engine runs tierScenario on the same inputs for tonight (server/minutes/one-plan.js),
 // so a man's minutes are the same on the board, the Console and the site. The inputs carry, per team, `tier` (server/minutes/tier-inputs.js): each man's games, TwoGun's figure, his standing
 // overrides, tonight's order, the lineup pages' five, our position chart and the predictor's team input.
@@ -7,7 +7,7 @@
 // Typed minutes (Adam 1:33 PM 11-17): the plan is worked as if nothing were typed, then a typed man's figure, or a standing minutes override in force, is replaced by his number; nobody else moves for
 // it, so the team may come to more or less than 240, said plainly (minutes-rules.js hisNumber).
 import { pickFive, hisNumber, chartOrder } from "./minutes-rules.js";
-import { minutesPlan, ovMinutesIn, ROLE_OF_TIER, starterMean } from "./minutes-plan.js";
+import { minutesPlan, ovMinutesIn, ROLE_OF_TIER } from "./minutes-plan.js";
 import { marksNote, newsFlips, newsFlipTimes, newerThanFive, newsHeldNote, newsOverNote } from "./role-marks.js";
 import { typedVerdicts, unstampedNote, heldNote } from "./typed-aside.js";
 import {
@@ -98,29 +98,23 @@ export function tierFive(team, outSet, markIn = {}) {
     seating = cv
       ? {
           moved: ch.moved,
-          facts: Object.fromEntries([...new Set([...cv.idOf.keys(), ...Object.keys(T.depth.votes ?? {})])].map((k) => [k, factsOf(T.depth.votes?.[k])])), // the missing men's too: whose place it is
+          facts: Object.fromEntries([...cv.idOf.keys()].map((k) => [k, factsOf(T.depth.votes?.[k])])),
           nameOf: (k) => T.depth.names?.[k] ?? k,
           starts: T.depth.starts ?? [],
-          without: T.depth.without ?? {},
+          named: (T.page_starters ?? []).map((id) => keyOfId(T, id)).filter(Boolean), // the men a lineup page starts, first for any place left open
           idle: T.depth.idle ?? [],
         }
       : null;
   const keysOf = (ids) => new Set(ids.map((id) => keyOfId(T, id)).filter(Boolean));
   // a man the pages dispute (Out on one, in another's five) is neither Out nor in the five, so his place is one to fill and never his own to fill
   const disputed = (id) => Boolean(conf?.ids.length) && (T.confirmed.contested ?? []).includes(id);
-  // how the place a man leaves is filled, on every path alike: the men a lineup page starts, and whose place it is (the pages' five's missing men, else the usual five's); off: the men a mark of his took off the five
-  const fillOpts = (off = () => false) => {
-    const away = (k) => !cv.idOf.has(k) || off(cv.idOf.get(k)) || disputed(cv.idOf.get(k)),
-      pages = [...keysOf([...(T.confirmed?.ids ?? []), ...(T.confirmed?.contested ?? [])])].filter(away);
-    return { ...seating, named: [...keysOf(T.page_starters ?? [])], lost: pages.length ? pages : seating.starts.slice(0, 5).filter(away) };
-  };
-  const tops = cv ? usualFive(cv.view, ch.moved, seating.starts, fillOpts()).map((k) => cv.idOf.get(k)) : null, // no five named yet: the usual starters of the men playing (Adam 10:19 AM 12-15)
+  const tops = cv ? usualFive(cv.view, ch.moved, seating.starts, seating).map((k) => cv.idOf.get(k)) : null, // no five named yet: the usual starters of the men playing (Adam 10:19 AM 12-15)
     sure = cv ? usualHere(cv.view, ch.moved, seating.starts).map((k) => cv.idOf.get(k)) : null;
   const nextFor = (ids, off = () => false) => {
     if (!cv) return [];
     const free = (id) => !off(id) && !disputed(id),
       view = Object.fromEntries(Object.entries(cv.view).map(([p, col]) => [p, col.filter((k) => free(cv.idOf.get(k)))]));
-    return shortFiveFill(view, keysOf(ids), fillOpts(off)).map((k) => cv.idOf.get(k));
+    return shortFiveFill(view, keysOf(ids), seating).map((k) => cv.idOf.get(k));
   };
   const standing = team.role_marks ?? T.role_marks ?? {},
     news = newsFlips(team.news, mark),
@@ -441,5 +435,3 @@ export function tierScenario(team, outSet, flips = {}, typed = {}, edits = false
   };
   return opts.full ? { ...out, plan, men, typed: pv, five_kind: base.kind } : out;
 }
-
-export { starterMean };

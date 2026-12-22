@@ -49,6 +49,8 @@ export const NO_FLAG_WORDS = Object.freeze(["Starting", "Playing", "Note", "Off 
 export const ORDER = ["nba", "monster", "monster_news", "rotowire", "rotogrinders"]; // the order sources are named in (the league's own list first)
 export const LABEL = { ...LINEUP_LABEL, monster_news: "Monster" };
 export const STALE_MIN = 90;
+/** The lineup pages that must agree before their five, or a man in it, counts. */
+export const PAGES_AGREE = 2;
 const msOf = (iso) => {
   const t = Date.parse(iso ?? "");
   return Number.isNaN(t) ? null : t;
@@ -321,16 +323,16 @@ function qualifying(latest, team, skip = new Set()) {
       .reduce((a, c) => (c.length > a.length ? c : a), []);
     // a group that beats a confirmed Monster must hold two pages that are not back-only; otherwise Monster's five stands
     const beats =
-      !confs.includes("monster") || best.includes("monster") || best.filter((k) => !BACKS_ONLY.includes(k)).length >= 2;
-    if (best.length >= 2 && beats) return pick(best, idsOf(b[best[0]]));
-    if (best.length >= 2 && !beats) return pick(["monster"], idsOf(b.monster));
+      !confs.includes("monster") || best.includes("monster") || best.filter((k) => !BACKS_ONLY.includes(k)).length >= PAGES_AGREE;
+    if (best.length >= PAGES_AGREE && beats) return pick(best, idsOf(b[best[0]]));
+    if (best.length >= PAGES_AGREE && !beats) return pick(["monster"], idsOf(b.monster));
     // the only confirmed page wins over expected ones, RotoGrinders too (question M-41, Adam's yes 12-19: its confirmed five was right 286 times of 289 on 35 saved nights)
     const solo = confs.length === 1 ? confs : confs.filter((k) => !BACKS_ONLY.includes(k));
-    if (confs.length >= 2 && confs.includes("monster")) return pick(["monster"], idsOf(b.monster)); // two or three confirmed and none agree: a confirmed Monster wins (Adam 11-11)
+    if (confs.length >= PAGES_AGREE && confs.includes("monster")) return pick(["monster"], idsOf(b.monster)); // two or three confirmed and none agree: a confirmed Monster wins (Adam 11-11)
     if (solo.length === 1) return pick(solo, idsOf(b[solo[0]]));
-    if (solo.length >= 2) return { ...none, conflict: "the confirmed lineups differ and no two agree" };
+    if (solo.length >= PAGES_AGREE) return { ...none, conflict: "the confirmed lineups differ and no two agree" };
   }
-  if (oks.length >= 2) {
+  if (oks.length >= PAGES_AGREE) {
     // projected fives (or a confirmed mark that only backs): the men at least two pages name; a man a page marks Out is not counted (Adam 11-12)
     const count = new Map(),
       outAny = new Set(oks.flatMap((k) => b[k].men.filter((m) => m.status === "Out" && m.id != null).map((m) => m.id))); // a man any page marks Out takes no place in the vote
@@ -338,7 +340,7 @@ function qualifying(latest, team, skip = new Set()) {
       for (const m of b[k].men) if (m.id != null && !outAny.has(m.id)) count.set(m.id, (count.get(m.id) ?? 0) + 1);
     const mon = b.monster && oks.includes("monster") ? idsOf(b.monster) : new Set();
     const ranked = [...count]
-      .filter(([, n]) => n >= 2)
+      .filter(([, n]) => n >= PAGES_AGREE)
       .sort((x, y) => y[1] - x[1] || Number(mon.has(y[0])) - Number(mon.has(x[0])));
     const q = new Set(ranked.slice(0, 5).map(([id]) => id));
     return { q, five: q, used: oks, pages: oks, vote: true, cut: ranked.slice(5).map(([id]) => id), conflict: null };
@@ -357,7 +359,7 @@ export function settledFive(latest, team, skip = new Set()) {
   const dirty = first.used.filter((k) => latest.teams[team][k].men.some((m) => m.id == null));
   if (dirty.length) {
     const q2 = qualifying(latest, team, new Set([...skip, ...dirty]));
-    if (q2.pages.length >= 2 && !q2.conflict) {
+    if (q2.pages.length >= PAGES_AGREE && !q2.conflict) {
       dropped = {
         pages: dirty,
         names: [

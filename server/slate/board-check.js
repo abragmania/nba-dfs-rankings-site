@@ -3,15 +3,15 @@
 //  1. projection_math: a playing man's projection = effectiveProjection(minutes x the engine's DK/min (ours.rate), no typed number, his bump steps), within PROJ_TOL. Exempt only a number typed on the board:
 //     in overrides.proj and in neither auto.proj nor auto.pin (the test hisNumbers uses in overrides.js). A bump is checked, never exempt. A file with no auto flags is from before them: its stored figures are
 //     exempt but named "stored before the auto flags existed", never "typed by you".
-//  2. minutes_ceiling: the engine's minutes are no higher than his cap (ours.ceiling: minutes-plan.js, rule 4 of RULES.md R23: 36, his own starter mean above it, a restriction or his cap override).
-//     A man on a team whose caps rose to 48 to reach 240 (the plan's "rose to 48" note) is checked against that raised cap (ours.raised_ceiling) instead; when he is above his usual cap he is
-//     counted and named as left out of it (G62). Exempt only typed minutes (marks.minutes by "you", undo true) and a standing minutes override in use (ours.standing_min).
+//  2. minutes_ceiling: the engine's minutes are no higher than his cap (ours.ceiling: a game's 48, a restriction or his cap override). On a view saved while caps could rise to reach 240 a man is checked against
+//     that raised cap (ours.raised_ceiling) instead, counted and named as left out of it (G62). Exempt only typed minutes (marks.minutes by "you", undo true) and a standing minutes override in use (ours.standing_min).
 //  3. stored_override: a number a send wrote (listed in auto.proj / auto.min) must equal what the engine computes now; Adam's own number passes. A man Out has his stored minutes set aside, said.
 //  4. hidden_by_lower_source / conflict: board-check-sources.js.
 //  5. team_240: each team's playing minutes, as shown, add to TEAM_MINUTES within TEAM_TOL. A team off only by his own marks (the Console's "Without your marks" total is within TEAM_TOL) is exempt, named with what they add (Adam 10:16 AM 12-04); marksOf supplies it (board-check-marks.js).
 //  6. opponent_factors: on a slate with games, every team's DK/min carries tonight's opponent (checkOpponent); the teams that do not are one failure naming them.
 //  7. player_names: every source's men on tonight's teams are matched to the right man (names-check.js; Adam 3:11 PM 12-16). A man who cannot be matched, or two claiming one row, is a failure with his team and
 //     the source; he is settled by one line in data/players/aliases.json.
+//  8. starter_under_bench: a starter nothing holds is not under a bench man of his own team at his spot, nor left short of his room while one took open minutes there (checkStarters).
 //  The role checks of 12-02 (bench_above_starter, start_cap, role_floor) went with the tier engine and rule R15 (retired 12-04, the minutes rebuild: the predictor plus RULES.md R20-R24 set no role
 //  floor or bench order), so nothing of the plan is judged against them.
 import { isNum, round2 } from "../../figures.js";
@@ -21,8 +21,8 @@ import { checkHiddenByLowerSource } from "./board-check-sources.js";
 
 export { PROJ_TOL, MIN_TOL }; // one copy, in overrides.js (the board's own stale test uses them too)
 export const TEAM_MINUTES = 240; // regulation; overtime is never counted (the engine's box minutes are overtime-scaled to 240)
-export const TEAM_TOL = 5.5; // a team may stay up to 5 over 240 by its starters' raises (team-fit.js OVER_MOST); this still catches a missing starter (about 20)
-export const CHECKS = ["projection_math", "minutes_ceiling", "stored_override", "hidden_by_lower_source", "team_240", "opponent_factors", "player_names"];
+export const TEAM_TOL = 5; // the engine lands within 0.02 of 240 unless nobody can take more; 5 minutes (about 2%) leaves room for a typed whole-minute number and still catches a missing starter (about 20)
+export const CHECKS = ["projection_math", "minutes_ceiling", "starter_under_bench", "stored_override", "hidden_by_lower_source", "team_240", "opponent_factors", "player_names"];
 
 const has = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
 const f1 = (v) => (Math.round(v * 10) / 10).toFixed(1);
@@ -75,6 +75,31 @@ function checkCeiling(players, c) {
       continue;
     }
     bad.push(fail("minutes_ceiling", p, ours.minutes, ours.ceiling, `${p.name} has ${f1(ours.minutes)} minutes, above his cap of ${f1(ours.ceiling)} (${ours.tier ?? "no tier"})`));
+  }
+}
+
+/** The step that put a starter where he is: the move that took most off him, else his own normal, the first one. */
+const stepOf = (moves) => {
+  const down = (moves ?? []).slice(1).filter((m) => m.delta < 0).sort((a, b) => a.delta - b.delta)[0];
+  return (down ?? moves?.[0])?.words ?? "no step is on file for him";
+};
+
+/**
+ * Check 8: a starter nothing holds (no return ramp, limit or number of Adam's) is not under a bench man of his own team at his spot, and a fill-in starter is not left short of how far he goes while a bench man at his spot
+ * took open minutes. Judged by his own team's men alone, never by a set figure. A man on a view saved before the spots were kept is not judged.
+ */
+function checkStarters(players, c) {
+  const his = (o) => o.standing_min === true || o.marks?.minutes?.by === "you" || o.held === "own";
+  const men = players.filter((p) => p.ours && p.ours.playing !== false && isNum(p.ours.minutes) && p.ours.spot && !his(p.ours));
+  for (const p of men.filter((x) => x.ours.tier === "starter" && !x.ours.held)) {
+    const o = p.ours,
+      bench = men.filter((x) => x.team === p.team && x.ours.tier !== "starter" && x.ours.spot === o.spot),
+      over = bench.filter((x) => x.ours.minutes > o.minutes + MIN_TOL).sort((a, b) => b.ours.minutes - a.ours.minutes)[0],
+      // what he gave back to a bench man by their games together is no room left open
+      gave = (o.moves ?? []).filter((m) => m.step === "together").reduce((s, m) => s - m.delta, 0),
+      took = o.fill_in && o.minutes + gave < o.upper - MIN_TOL ? bench.find((x) => (x.ours.moves ?? []).some((m) => m.step === "open" && m.delta > MIN_TOL)) : null;
+    if (over) c.bad.push(fail("starter_under_bench", p, o.minutes, over.ours.minutes, `${p.name} starts at ${o.spot} with ${f1(o.minutes)} minutes, under ${over.name}'s ${f1(over.ours.minutes)} off the bench there: ${stepOf(o.moves)}`));
+    else if (took) c.bad.push(fail("starter_under_bench", p, o.minutes, o.upper, `${p.name} starts at ${o.spot} with ${f1(o.minutes)} minutes and room up to ${f1(o.upper)}, but ${took.name} took open minutes there off the bench: ${stepOf(o.moves)}`));
   }
 }
 
@@ -235,6 +260,7 @@ export function checkBoard({ slate, overrides = null, overridesProblem = null, l
   } else {
     checkProjection(players, c);
     checkCeiling(players, c);
+    checkStarters(players, c);
     checkOpponent(players, slate.games, c);
   }
   checkStored(players, c);

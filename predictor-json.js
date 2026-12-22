@@ -5,8 +5,9 @@
 export const chartToJson = (c) => (c ? { his: [...c.his], backup: [...c.backup] } : null);
 export const chartFromJson = (j) => (j ? { his: new Set(j.his ?? []), backup: new Map(j.backup) } : null);
 
-/** A team profile (minutes-predictor.js teamProfile): its Maps and Set as lists; the learner's summary is left out (the server keeps it). Pure. */
-export function profileToJson(p) {
+/** A team profile (minutes-predictor.js teamProfile): its Maps and Set as lists; the learner's summary is left out (the server keeps it). ids: tonight's men, whose games together are all it carries of them; null: everyone's. Pure. */
+export function profileToJson(p, ids = null) {
+  const on = ids ? new Set(ids) : null;
   return {
     games: p.games,
     starterCurve: p.starterCurve,
@@ -15,8 +16,9 @@ export function profileToJson(p) {
     order: p.order,
     usual: [...p.usual],
     adjust: p.adjust ? [...p.adjust] : null,
-    ...(p.curve ? { curve: p.curve } : {}), // every man's minutes slot by slot, for the deep bench
+    ...(p.starts ? { starts: p.starts } : {}), // this team's starts by man, for how far a fill-in starter goes
     ...(p.last ? { last: p.last } : {}), // the team's last game: who played and whom the coach sat healthy (R42)
+    ...(p.together ? { together: Object.fromEntries(Object.entries(p.together).filter(([id]) => !on || on.has(id))) } : {}), // what each man played in the team's close games, for how two of them share minutes
   };
 }
 
@@ -31,7 +33,8 @@ export function profileFromJson(j) {
     byId: new Map(j.order.map((m) => [m.id, m])),
     usual: new Set(j.usual),
     adjust: j.adjust ? new Map(j.adjust) : null,
-    ...(j.curve ? { curve: j.curve } : {}),
+    ...(j.starts ? { starts: j.starts } : {}),
     ...(j.last ? { last: j.last } : {}),
+    ...(j.together ? { together: j.together } : {}),
   };
 }
