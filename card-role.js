@@ -77,7 +77,7 @@ export function roleBoxHtml(v, state = {}) {
     : "";
   return (
     // Two panels (Adam 12-22): what he sets, and what he gets for it; the card's information line joins the second (card-stats.css)
-    `${head}<div class="cset"><span class="chd">You set</span>${seg}<div class="cbx">${boxOf("m", r.min, wholeText)}${boxOf("d", r.rate, (x) => x.toFixed(2))}</div></div>` +
+    `${head}<div class="cset"><span class="chd">You set</span><div class="csegr">${seg}<span class="crname ${r.out ? "out" : esc(r.role ?? "")}">${esc(r.out ? ROLE_LABEL.out : ROLE_LABEL[r.role] ?? "")}</span></div><div class="cbx">${boxOf("m", r.min, wholeText)}${boxOf("d", r.rate, (x) => x.toFixed(2))}</div></div>` +
     `<div class="cget"><span class="chd">You get</span>${figGroup(r, proj, b ?? p)}${medianFlag(r)}</div>${pickLineHtml(v.team, v.id, v.pick, { attr: "data-crpick", label: "His Starter mark replaces" })}` +
     `${differ}${moves}${err}` +
     `<div class="crr"><span class="crsaid">${state.busy ? "Sending to the board…" : esc(state.said ?? "")}</span></div>${refusal}${notes}`

@@ -9,7 +9,6 @@
 // rule is tested: opening a player shows Loading at once, and a log that arrives for a panel since closed or swapped is
 // dropped (its request is also aborted).
 import { esc, logo, ICON, statusBadge, focusSelector, restDot, wholeText } from "./board-util.js";
-import { starterChipHtml } from "./board-marks.js";
 import { gamesProblem, usgCell, usgNote, fetchedAt, logThrough } from "./gamerow.js";
 import { shortDay, absenceSpan } from "./absence-view.js";
 import { createUsageState, usageHtml, chartModel, fetchUsageHttp, closeUsageHttp } from "./card-usage.js";
@@ -214,7 +213,7 @@ export function cardHtml(
         ? ""
         : `<div class="acts"><button class="a-lk${lk ? " on" : ""}" data-lock="${esc(p.dk_id)}">${ICON.lock}${lk ? "Locked" : "Lock"}</button><button class="a-ex${ex ? " on" : ""}" data-excl="${esc(p.dk_id)}">${ICON.x}${ex ? "Excluded" : "Exclude"}</button></div>`;
     return (
-      `<div class="ch" style="--t1:${c.t1};--t2:${c.t2}">${logo(p.team, "xl")}<div class="id"><div class="l1"><span class="nm2" title="${esc(p.name)}">${esc(p.name)}</span>${p.positions?.length ? `<span class="pos">${esc(p.positions.join("/"))}</span>` : ""}${starterChipHtml(chip)}${restDot(p)}</div>` + // direction A (Adam 3:20 PM 12-10): name, position tag, the list's START / BENCH pill
+      `<div class="ch" style="--t1:${c.t1};--t2:${c.t2}">${logo(p.team, "xl")}<div class="id"><div class="l1"><span class="nm2" title="${esc(p.name)}">${esc(p.name)}</span>${p.positions?.length ? `<span class="pos">${esc(p.positions.join("/"))}</span>` : ""}${restDot(p)}</div>` + // the START / BENCH pill left the header; his role is written beside the role buttons (Adam 5:34 PM 12-22) // direction A (Adam 3:20 PM 12-10): name, position tag, the list's START / BENCH pill
       `<div class="l2"><span class="ptm">${esc(p.team)}${p.oppText ? ` ${esc(p.oppText)}` : ""}</span>${absenceSpan(p.absence)}</div></div>` + // his salary and value are in the figures beside Min and DK/min (card-role.js), the double-double chances in the figures table
       bioHtml(bio) + // on the lines under his name (Adam 12-22); "" when nothing is known
       `<div class="chb">` + // one toolbar row under all of that: Lock, Exclude, Console, GM Mode, and ESC at the far right (Adam 12-22)
