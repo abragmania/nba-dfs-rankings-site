@@ -146,16 +146,18 @@ const missedAsStarter = (m) => m.out && (m.usualRole === "starter" || (m.lastSta
 
 /**
  * One board man as GM Mode reads him. fact: his entry in the /gm answer, or null; chart: his entry on the Console's inputs (his games, and his usual minutes from our own box scores: the one usual that
- * means the same every night, where the board's own column is TwoGun's healthy minutes on a night his board is up, a 2 for a man who has played 15 a game), or undefined. Pure.
+ * means the same every night, where the board's own column is TwoGun's healthy minutes on a night his board is up, a 2 for a man who has played 15 a game), or undefined. In a what-if (whatIfRows) flip is
+ * "sits" or "plays" for a man he has flipped, and before is what he is tonight, { min, starter }: delta is then the change the flips make, and the arrow against his usual is left off. Pure.
  */
-function manOf(p, { fact, question, chart }) {
+function manOf(p, { fact, question, chart, flip = null, before = null }) {
   const out = outFor(p, { engine: true }),
     count = missedOf(p, fact),
     min = Math.round(p.minutes ?? 0),
     own = [chart?.chart_usual, p.min_usual].find(isNum),
     weight = isNum(own) && isNum(p.dk_per_min) ? own * p.dk_per_min : 0,
     status = p.ours?.marks?.status?.text ?? "",
-    move = isNum(own) ? min - Math.round(own) : 0;
+    move = !before && isNum(own) ? min - Math.round(own) : 0, // in a what-if the arrow against his usual is left off: only the flip's change is marked
+    delta = before ? min - before.min : 0;
   const m = {
     id: String(p.dk_id),
     team: p.team,
@@ -166,6 +168,7 @@ function manOf(p, { fact, question, chart }) {
     rookie: Array.isArray(p.our_rate?.prior_seasons) && p.our_rate.prior_seasons.length === 0,
     min,
     move: Math.abs(move) >= MOVE_MIN ? move : 0,
+    delta, // what-if minutes less tonight's, any size; 0 outside a what-if
     usual: own ?? null,
     weight,
     size: sizeOf(weight),
@@ -183,7 +186,23 @@ function manOf(p, { fact, question, chart }) {
     lastStarted: chart?.rows?.at(-1)?.[1] === 1,
   };
   m.missing = missedAsStarter(m);
-  return m;
+  return flip ? flipped(m, flip, before) : m;
+}
+
+/** A man he has flipped: sitting he is out for no counted games and stands up top if he starts tonight; playing he is neither Questionable nor a comeback. Pure. */
+function flipped(m, flip, before) {
+  if (flip === "plays") return { ...m, flip, q: false, back: null };
+  return {
+    ...m,
+    flip,
+    q: false,
+    sat: false,
+    doubtful: false,
+    back: null,
+    missed: null,
+    why: { word: "Sits", kind: "hurt", rest: false },
+    missing: before?.starter === true || m.usualRole === "starter",
+  };
 }
 
 /** Tonight's game number in an Out man's absence: 1 the first; null with no count; Infinity when he has missed the whole season so far. Pure. */
@@ -195,6 +214,7 @@ export const gameOut = (m) =>
  * is not hurt, nor a role player whose absence is settled (ROLE_GONE). Pure.
  */
 export function namedOut(m) {
+  if (m.flip === "sits") return true; // he sat him: he is shown crossed out whatever his size
   if (!m.out || m.why.kind === "sent") return false;
   if (m.why.kind !== "hurt" && m.playedYet === false) return false;
   return m.missing || m.size < SIZE_CUTS.length || (m.size === SIZE_CUTS.length && !(gameOut(m) >= ROLE_GONE));
@@ -240,7 +260,7 @@ function seatFive(five, seats) {
 }
 
 /** What a starter's or bench man's card says of him, the strongest first: "q", "back", "fill" (a starter who does not usually start) or null. */
-const stateOf = (m) => (m.q ? "q" : m.back ? "back" : m.starter && m.regular === false ? "fill" : null);
+const stateOf = (m) => (m.flip === "plays" ? "plays" : m.q ? "q" : m.back ? "back" : m.starter && m.regular === false ? "fill" : null);
 
 /**
  * Two bench men change places when that puts both at positions DraftKings lists them at and one was not (display only): Johnson (PG/SG) under the point guard and Carrington (PG) at shooting guard were the wrong way
@@ -256,17 +276,19 @@ function tradeSeats(list) {
 }
 
 /**
- * One team tonight: { code, b2b, five: [{ seat, man | null }], outs: { seat: [men] }, bench: { seat: [men] }, rest: { seat: [men] } (the healthy men with no bench card, most minutes first), men (every man with a card), usualFive (the five are the usual starters: true, false or null),
+ * One team tonight: { code, b2b, five: [{ seat, man | null }], outs: { seat: [men] }, bench: { seat: [men] }, rest: { seat: [men] } (the healthy men with no bench card, most minutes first), gone: { seat: [men] } (the men out who are not named, so that every man can be flipped), men (every man with a card), usualFive (the five are the usual starters: true, false or null),
  * benched (usual starters who come off the bench tonight), names (every man of the team by his id, as a sentence says him), chart (whether the Console's chart seated them), changing (a man ruled out still has a starter's role: his Out is in and the new five is not yet) }. players: the team's board rows; work: the Console's { T, S } for the team, or null;
- * facts: the /gm answer's men; questionOf(p) -> true while he is Questionable now. Pure.
+ * facts: the /gm answer's men; questionOf(p) -> true while he is Questionable now; flips (id -> "sits" or "plays") and tonight (id -> { min, starter }) in a what-if, players then whatIfRows'. Pure.
  */
-export function teamModel(code, players, { work = null, facts = {}, questionOf = () => false } = {}) {
+export function teamModel(code, players, { work = null, facts = {}, questionOf = () => false, flips = null, tonight = null } = {}) {
   const tier = work?.T?.tier?.missing ? null : (work?.T?.tier ?? null),
     men = players.map((p) =>
       manOf(p, {
         fact: facts[String(p.dk_id)] ?? null,
         question: questionOf(p),
         chart: tier?.men?.[String(p.dk_id)],
+        flip: flips?.get(String(p.dk_id)) ?? null,
+        before: tonight?.get(String(p.dk_id)) ?? null,
       }),
     );
   const outs = men.filter(namedOut),
@@ -328,7 +350,8 @@ export function teamModel(code, players, { work = null, facts = {}, questionOf =
   // every other healthy man stands as a quiet line under the position he plays or would fit at (Adam 5:33 PM 12-18); seated after the move above, so he changes no bench card's place
   const rest = men.filter((m) => !m.out && !m.starter && !bench.includes(m));
   // his DraftKings position decides where the chart has him at one he does not list (Adam 5:49 PM 12-18: those positions are set)
-  for (const m of rest) {
+  const gone = men.filter((m) => m.out && !outs.includes(m));
+  for (const m of [...rest, ...gone]) {
     const seat = seatOf(m);
     m.seat = m.dk.includes(seat) ? seat : (SEATS.find((s) => m.dk.includes(s)) ?? seat);
   }
@@ -340,6 +363,7 @@ export function teamModel(code, players, { work = null, facts = {}, questionOf =
     outs: bySeat(outs, (a, b) => a.size - b.size || b.weight - a.weight),
     bench: bySeat(bench, (a, b) => b.min - a.min || b.weight - a.weight),
     rest: bySeat(rest, (a, b) => b.min - a.min || b.weight - a.weight),
+    gone: bySeat(gone, (a, b) => b.weight - a.weight),
     rotation: men.filter((m) => !m.out && m.min >= ROTATION_MIN).length, // "10-man rotation" beside the team's name (Adam 5:42 PM 12-18)
     men: [...five, ...outs, ...bench.filter((m) => !m.starter)],
     usualFive: known.every((r) => r === true) ? true : known.some((r) => r === false) ? false : null,
@@ -365,6 +389,35 @@ export function outWords(m) {
     rest = m.why.rest && n === 1 && word !== "Rest" ? ", rest" : "",
     count = n === Infinity ? "season" : n > 1 ? `${ordinal(n)} game` : "";
   return [`${word}${rest}${m.doubtful ? ", Doubtful" : m.sat ? ", Questionable" : ""}`, count].filter(Boolean).join(" · ");
+}
+
+// ---------- a what-if: men he has flipped to sit or to play ----------
+/**
+ * The team's board rows as the what-if engine's answer (whatif-model.js runWhatIf) has them, for teamModel to draw: { rows, tonight: id -> { min, starter } as the board has him now, unworked (flips the
+ * engine did not take, by name), kept (men with minutes tonight the engine gives none, who keep tonight's) }. flips: id -> "sits" | "plays". Nothing is changed in players. Pure.
+ */
+export function whatIfRows(players, result, flips) {
+  const after = new Map(result.r1.rows.map((r) => [String(r.id), r])),
+    role = (r) => (r.role === "starter" ? "starter" : "bench"),
+    tonight = new Map(),
+    unworked = [],
+    kept = [];
+  const rows = players.map((p) => {
+    const id = String(p.dk_id),
+      r = after.get(id),
+      flip = flips.get(id) ?? null,
+      out = outFor(p, { engine: true });
+    tonight.set(id, { min: Math.round(p.minutes ?? 0), starter: !out && p.role_tonight === "starter" });
+    if (flip === "sits" && result.sitters.map(String).includes(id)) return { ...p, his: "out", minutes: 0, role_tonight: null };
+    if (flip === "plays" && result.back.map(String).includes(id) && isNum(r?.min))
+      return { ...p, his: "in", ours: { ...p.ours, playing: true }, minutes: r.min, role_tonight: role(r) };
+    if (flip) unworked.push(p.name);
+    if (out) return p;
+    if (r && !r.out && isNum(r.min)) return { ...p, minutes: r.min, role_tonight: role(r) };
+    if (p.minutes > 0) kept.push(p.name);
+    return p;
+  });
+  return { rows, tonight, unworked, kept };
 }
 
 // ---------- who gains if a Questionable man sits ----------

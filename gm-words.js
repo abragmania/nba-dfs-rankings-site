@@ -154,6 +154,12 @@ export function splitGains(words) {
   return { fills, rest: rest.length ? rest.join(", ") : null };
 }
 
+/** What a what-if is called, in place of the team's sentences: "If Poeltl sits and Barnes plays". sits, plays: the names as said. Pure. */
+export function whatIfWords(sits, plays) {
+  const part = (men, one, more) => (men.length ? `${list(men)} ${men.length > 1 ? more : one}` : null);
+  return `If ${[part(sits, "sits", "sit"), part(plays, "plays", "play")].filter(Boolean).join(" and ")}`;
+}
+
 const sentence = (words) => `${words[0].toUpperCase()}${words.slice(1)}.`;
 
 /**

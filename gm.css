@@ -122,6 +122,33 @@ body:not(.phone) .gm-view{margin:0 calc(1.2vw - var(--gut));border-radius:0.9rem
 .gm-gain span{display:inline-block}
 .gm-nb .gm-gain{grid-column:1/-1}
 
+/* ---------- the what-if (Adam 11:00 AM 12-22): a small control on every man, seen when the mouse or keyboard is on him, always for a Questionable man and a man flipped; and the minutes it moves, in a filled mark ---------- */
+.gmv .gm-flip{position:absolute;z-index:3;padding:0.1rem 0.45rem;border-radius:0.35rem;font:700 0.85rem/1.35 "Space Grotesk",sans-serif;white-space:nowrap;cursor:pointer;color:#fff;background:#000000c7;box-shadow:inset 0 0 0 0.08rem #ffffff66;opacity:0}
+.gmv .gm-flip:is(.gm-shown,:focus-visible),.gmv [data-dk-id]:hover .gm-flip{opacity:1}
+.gmv .gm-flip:hover{background:#000;box-shadow:inset 0 0 0 0.1rem #fff}
+.gm-flip.gm-on-five{left:3.2rem;top:0.35rem}
+.gm-flip.gm-on-out{right:0.5rem;top:2.1rem}
+.gm-bn,.gm-rm,.gm-gm{position:relative}
+.gm-bn .gm-flip{left:0.2rem;top:0.2rem}
+.gm-rm .gm-flip{right:4.6rem;top:0}
+.gm-gone{display:flex;flex-wrap:wrap;align-items:baseline;gap:0.1rem 0.8rem;margin-top:0.2rem}
+.gm-gm b{font-weight:500;text-decoration:line-through;text-decoration-thickness:0.08rem}
+.gm-gm .gm-flip{left:0;top:0}
+/* the mark outranks the minutes' own small arrows and words: filled, the same on every card */
+.gmv i.gm-d.gm-d{display:inline-block;margin:0 0 0 0.35rem;padding:0 0.35rem;border-radius:0.35rem;font-size:1.25rem;font-weight:800;line-height:1.4;letter-spacing:0;white-space:nowrap;vertical-align:middle;color:#06120a;background:#39e58c}
+.gmv i.gm-d.minus{color:#fff;background:#e0303f}
+.gmv .gm-rm i.gm-d.gm-d,.gmv .gm-gm i.gm-d.gm-d{font-size:0.95rem}
+.gmv .gm-oc i.gm-d.gm-d{align-self:flex-end;margin-top:0.15rem;text-shadow:none}
+.gmv .gm-bn strong i.gm-d.gm-d{display:block;width:max-content;margin:0.15rem 0 0 auto} /* under his minutes, as the small arrow is: beside them it ran into his name */
+.gmv .gm-back{margin-top:0.3rem;padding:0.2rem 0.8rem;border-radius:2rem;font-size:1rem;font-weight:700;cursor:pointer;background:color-mix(in srgb,var(--tx) 14%,transparent);box-shadow:inset 0 0 0 0.08rem color-mix(in srgb,var(--tx) 45%,transparent)}
+.gmv .gm-back:hover{background:color-mix(in srgb,var(--tx) 26%,transparent)}
+body.phone .gmv .gm-flip{opacity:1;padding:0.25rem 0.5rem;font-size:0.8125rem}
+body.phone .gm-flip.gm-on-five{left:0;top:0}
+body.phone .gm-flip.gm-on-out{right:0;top:auto;bottom:0} /* up top it lay across the out man's name */
+body.phone .gm-rm{grid-template-columns:minmax(0,auto) auto auto minmax(2.6rem,1fr) auto}
+body.phone .gmv .gm-rm .gm-flip{position:static}
+body.phone .gmv .gm-gm .gm-flip{position:static;display:inline-block;margin-left:0.3rem}
+
 /* ---------- out: as big as he is (size1 to size3 on the stage), as hot as the news is new (age1 to age4) ---------- */
 .gmv .age1{--x:#ff2038}.gmv .age2{--x:#f2475a}.gmv .age3{--x:#d0505f}.gmv .age4{--x:#a8565f}
 .gm-stage{--s:0.71}.gm-stage.size1{--s:0.9}.gm-stage.size2{--s:0.78}

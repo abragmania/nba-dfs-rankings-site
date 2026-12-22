@@ -15,6 +15,14 @@ export const nickname = (code) => {
 
 const CROSS = `<svg class="gm-x" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M8 8L92 92M92 8L8 92"/></svg>`;
 const open = (m) => `data-dk-id="${esc(m.id)}" tabindex="0" role="button" title="Open ${esc(m.name)}'s card"`;
+/** The small control that flips him to sit, or to play when he is out, and back. x.flips: id -> "sits" | "plays", the men flipped; null or absent: no what-if can be worked here, so no control. */
+function flipBtn(m, x, cls = "") {
+  if (!x.flips) return "";
+  const set = x.flips.has(m.id),
+    words = set ? "Undo" : m.out ? "Play" : m.q ? "If he sits" : "Sit",
+    title = set ? `Put ${m.name} back as he is tonight` : `See the minutes with ${m.name} ${m.out ? "playing" : "sitting"}`;
+  return `<button type="button" class="gm-flip${cls}${set || m.q ? " gm-shown" : ""}" data-gm-flip="${esc(m.id)}" title="${esc(title)}">${words}</button>`;
+}
 // his picture with his team's logo behind it: a man with no picture, or one that does not load (gm-view.js marks it gone), shows the logo. big: the large picture, for the men on the stage
 const cut = (m, x, cls = "", big = false) => {
   const src = x.head(m, big);
@@ -34,15 +42,21 @@ const chip = (m) =>
   `<span class="gm-dk" title="DraftKings position">${esc(chipOf(m))}</span>${priceOf(m) ? `<span class="gm-sal" title="DraftKings salary">${esc(priceOf(m))}</span>` : ""}`;
 const name = (m, label = null) =>
   `<span class="gm-nn" ${wide(m)}><u>${esc(m.first)}${label ? ` <small class="${label.cls}">${esc(label.words)}</small>` : ""}</u><span><b>${esc(m.last)}</b>${chip(m)}</span></span>`;
+/** What a what-if's flips do to his minutes, "+6" or "−4" in a filled mark; nothing for a man they do not move. */
+const deltaHtml = (m) =>
+  m.delta
+    ? `<i class="gm-d ${m.delta > 0 ? "plus" : "minus"}" title="${m.min} minutes, ${m.min - m.delta} tonight">${m.delta > 0 ? "+" : "−"}${Math.abs(m.delta)}</i>`
+    : "";
 const minutes = (m) =>
   m.min === null
     ? ""
-    : `<strong>${m.min}<s>min</s>${m.move ? `<i class="${m.move > 0 ? "up" : "dn"}">${m.move > 0 ? "▲" : "▼"}${Math.abs(m.move)}</i>` : ""}</strong>`;
+    : `<strong>${m.min}<s>min</s>${m.move ? `<i class="${m.move > 0 ? "up" : "dn"}">${m.move > 0 ? "▲" : "▼"}${Math.abs(m.move)}</i>` : ""}${deltaHtml(m)}</strong>`;
 
 /** His label's words and look: "Questionable · missed 23", "4th game back", "Fill-in starter"; null with none. */
 function labelOf(m) {
   if (m.state === "q") return { cls: "am", words: `Questionable${m.missed >= BACK_FAR ? ` · missed ${m.missed}` : ""}` };
   if (m.state === "back") return { cls: "bk", words: backWords(m) };
+  if (m.state === "plays") return { cls: "bk", words: "Plays" };
   return m.state === "fill" ? { cls: "gr", words: "Fill-in starter" } : null;
 }
 const stateCls = (m) => (m.state === "back" ? `back age${ageOf(m.back.game)}` : (m.state ?? ""));
@@ -79,7 +93,7 @@ function whyHtml(o) {
 /** A man out on the stage: crossed out, sized by how big he is and coloured by how new it is; and his name and why over his head, drawn last so no replacement's hair covers it. */
 const outFigure = (o, x) => `<span class="gm-of" ${open(o)}>${cut(o, x, "", true)}${CROSS}</span>`;
 const outCaption = (o) =>
-  `<span class="gm-oc" data-dk-id="${esc(o.id)}" ${wide(o)}>${bigTag(o)}<u>${esc(o.first)}</u><b>${esc(o.last)}</b>${whyHtml(o)}</span>`;
+  `<span class="gm-oc" data-dk-id="${esc(o.id)}" ${wide(o)}>${bigTag(o)}<u>${esc(o.first)}</u><b>${esc(o.last)}</b>${whyHtml(o)}${deltaHtml(o)}</span>`;
 
 /** One seat's picture: the man out behind his replacement, the replacement in front. */
 function stageHtml({ man: m, seat }, out, x) {
@@ -87,7 +101,8 @@ function stageHtml({ man: m, seat }, out, x) {
   return (
     `<div class="gm-stage${out ? ` has-out size${Math.min(out.size, 3)} age${ageOf(gameOut(out))}` : ""}"><span class="gm-seat">${seat}</span>${out ? outFigure(out, x) : ""}` +
     (m ? `<span class="gm-fg">${cut(m, x, "", true)}</span>` : `<span class="gm-none">No starter named</span>`) +
-    `${out ? outCaption(out) : ""}${label ? `<span class="gm-bd ${label.cls}">${esc(label.words)}</span>` : ""}</div>`
+    `${out ? outCaption(out) : ""}${label ? `<span class="gm-bd ${label.cls}">${esc(label.words)}</span>` : ""}` +
+    `${m ? flipBtn(m, x, " gm-on-five") : ""}${out ? flipBtn(out, x, " gm-on-out") : ""}</div>`
   );
 }
 
@@ -111,7 +126,7 @@ const outLine = (m, x, row) => {
     beside = m.first.length + words.length + (gameOut(m) === 1 ? 5 : 0) <= OUT_LINE_MAX;
   return (
     `<div class="gm-bn gm-ol age${ageOf(gameOut(m))} ${row}" ${open(m)}><span class="gm-th">${cut(m, x)}${CROSS}</span><div class="gm-bt">` +
-    `<span class="gm-nn" ${wide(m)}><u>${esc(m.first)}${beside ? ` ${why}` : ""}</u><span><b>${esc(m.last)}</b></span></span>${beside ? "" : why}</div></div>`
+    `<span class="gm-nn" ${wide(m)}><u>${esc(m.first)}${beside ? ` ${why}` : ""}</u><span><b>${esc(m.last)}</b></span></span>${beside ? "" : why}</div>${deltaHtml(m)}${flipBtn(m, x)}</div>`
   );
 };
 
@@ -121,7 +136,7 @@ const markWords = (k) => (k.more === undefined ? `Starts${k.at ? ` at ${k.at}` :
 const markLine = (list) => (list ? `<small class="gm-gain">${list.map((k) => `<span>${esc(markWords(k))}</span>`).join(" ")}</small>` : "");
 
 const benchMan = (m, x, row, marks) =>
-  `<div class="gm-bn ${stateCls(m)} ${row}" ${open(m)}><span class="gm-th">${cut(m, x)}</span><div class="gm-bt">${name(m, labelOf(m))}</div>${minutes(m)}${markLine(marks.get(m.id))}</div>`;
+  `<div class="gm-bn ${stateCls(m)} ${row}" ${open(m)}><span class="gm-th">${cut(m, x)}</span><div class="gm-bt">${name(m, labelOf(m))}</div>${minutes(m)}${markLine(marks.get(m.id))}${flipBtn(m, x)}</div>`;
 
 /**
  * The marks of the team: Map man id -> [{ sitter, at } | { sitter, more }], one for each Questionable man whose sitting gains him a start or GAIN_MIN minutes, put on that man wherever he is shown: a starter's nameplate, a bench card or a quiet line.
@@ -154,13 +169,15 @@ function oneEach(list) {
   return [...by.values()].map((l) => ({ ...l[0], sitter: l.map((k) => k.sitter).join(", ").replace(/, ([^,]+)$/, " or $1") }));
 }
 
-/** The men with no card at one position (Adam 5:28 and 5:33 PM 12-18): quiet lines under its last card, a man with a mark first, then the most minutes; no picture, his name opens his card. */
-function restLines(list, marks) {
+/** The men with no card at one position (Adam 5:28 and 5:33 PM 12-18): quiet lines under its last card, a man with a mark first, then the most minutes; no picture, his name opens his card. gone: the men out who are not named, their names run on under them, so that every man can be flipped. */
+function restLines(list, gone, marks, x) {
   const one = (m) =>
-    `<span class="gm-rm" ${open(m)}><b>${esc(m.name)}</b><i>${esc(chipOf(m))}</i><i>${esc(priceOf(m))}</i><strong>${m.min}<s>min</s></strong>` +
+    `<span class="gm-rm" ${open(m)}><b>${esc(m.name)}</b><i>${esc(chipOf(m))}</i><i>${esc(priceOf(m))}</i><strong>${m.min}<s>min</s>${deltaHtml(m)}</strong>${flipBtn(m, x)}` +
     `${marks.has(m.id) ? `<em>${esc(marks.get(m.id).map(markWords).join(", "))}</em>` : ""}</span>`;
+  const off = (m) => `<span class="gm-gm" ${open(m)}><b>${esc(m.name)}</b>${deltaHtml(m)}${flipBtn(m, x)}</span>`;
   const first = [...list].sort((a, b) => Number(marks.has(b.id)) - Number(marks.has(a.id)));
-  return first.length ? `<span class="gm-rest">${first.map(one).join("")}</span>` : "";
+  if (!first.length && !gone.length) return "";
+  return `<span class="gm-rest">${first.map(one).join("")}${gone.length ? `<span class="gm-gone"><i>Out</i>${gone.map(off).join("")}</span>` : ""}</span>`;
 }
 /** The widths of the five positions, as the screen's share of each: a man out behind his replacement takes more, so both faces are seen, and so does a long name or mark, so it stays large. In the rem gm.css writes them at. */
 const widthsOf = (t, marks) =>
@@ -184,7 +201,7 @@ const widthsOf = (t, marks) =>
 
 /**
  * One team, the whole scene. t: gm-model.js teamModel; opp: { code, home (this team is at home), tip } or null; x: { colourOf(team) -> { t1 }, head(man, big) -> address or null, gains(man) -> the line of who
- * gains if he sits, or null }. Pure.
+ * gains if he sits, or null; flips: id -> "sits" | "plays" (flipBtn); whatif: what the flips are called, which then stands where the sentences do with the way back under it }. Pure.
  */
 export function sceneHtml(t, opp, x) {
   const marks = marksOf(t, x),
@@ -199,7 +216,7 @@ export function sceneHtml(t, opp, x) {
         big = (m) => m.size <= 2;
       return [...outs.filter(big), ...t.bench[seat], ...outs.filter((m) => !big(m))];
     }),
-    restOf = SEATS.map((seat) => restLines(t.rest[seat], marks)),
+    restOf = SEATS.map((seat) => restLines(t.rest[seat], t.gone[seat], marks, x)),
     // a row with a mark under one of its men is held by its top, so every face of the row stays on one line across the team
     top = (k) => (under.some((l) => l[k] && marks.has(l[k].id)) ? "top" : ""),
     lines = under.map((l) => l.map((m, k) => (m.out ? outLine(m, x, top(k)) : benchMan(m, x, top(k), marks)))),
@@ -211,12 +228,14 @@ export function sceneHtml(t, opp, x) {
   // --sl: the most quiet lines under one position, which the bench cards give up
   const rows = Math.max(1, ...lines.map((l) => l.length)),
     rr = rows + (lines.some((l, i) => restOf[i] && l.length === rows) ? 1 : 0),
-    sl = Math.max(0, ...SEATS.map((seat) => t.rest[seat].length));
+    sl = Math.max(0, ...SEATS.map((seat) => t.rest[seat].length + Math.ceil(t.gone[seat].length / 2)));
   return (
     `<section class="gm-sc" style="--c:${esc(x.colourOf(t.code).t1)};--c2:${esc(x.colourOf(t.code).g2 ?? x.colourOf(t.code).t2 ?? x.colourOf(t.code).t1)};--rows:${rows};--rr:${rr};--sl:${sl};--cols:${widthsOf(t, marks)}"><span class="gm-abc" aria-hidden="true">${esc(t.code)}</span><span class="gm-wm" aria-hidden="true">${logo(t.code)}</span><header>` +
     `<button type="button" class="gm-tl" ${toConsole} tabindex="-1" aria-hidden="true">${logo(t.code)}</button>` +
     `<div class="gm-say"><button type="button" class="gm-tm" ${toConsole}><h2>${esc(nickname(t.code))}</h2>${t.rotation ? `<small class="gm-rot" title="The men we expect to play 10 minutes or more">${t.rotation}-man rotation</small>` : ""}${t.b2b ? restDot({ team: t.code, rest_b2b2nd: true }) : ""}</button>` +
-    `${first ? `<b>${esc(first)}</b>` : ""}${second ? `<span>${esc(second)}</span>` : ""}</div>` +
+    (x.whatif
+      ? `<b>${esc(x.whatif)}</b><button type="button" class="gm-back" data-gm-tonight>Back to tonight</button></div>`
+      : `${first ? `<b>${esc(first)}</b>` : ""}${second ? `<span>${esc(second)}</span>` : ""}</div>`) +
     (opp
       ? `<button type="button" class="gm-vs" data-gm-team="${esc(opp.code)}" title="Show the ${esc(nickname(opp.code))}"><span><small>${opp.home ? "vs" : "at"}</small><b>${esc(nickname(opp.code))}</b>${opp.tip ? `<em>${esc(opp.tip)}</em>` : ""}</span>${logo(opp.code)}</button>`
       : "") +
@@ -224,9 +243,12 @@ export function sceneHtml(t, opp, x) {
   );
 }
 
-/** The last line of the screen: what the marks mean (the blue dot only on a night one is in the row), and beside it what could not be read or counted of the team on show. It has its own room, so it covers nobody. marks: the picker's. Pure. */
-export const footHtml = (lines, marks) =>
+/** The last line of the screen: what the marks mean (the blue dot only on a night one is in the row), and beside it what could not be read or counted of the team on show. It has its own room, so it covers nobody. marks: the picker's; whatif: the minutes marks are then the flips'. Pure. */
+export const footHtml = (lines, marks, whatif = false) =>
   `<p class="gm-key"><span><i class="mk"></i>new out tonight</span>` +
   (Object.values(marks).includes("back") ? `<span><i class="mk bk"></i>back tonight</span>` : "") +
-  `<span><i class="b2bdot b2b2"></i>second night in a row</span><span><i class="up">▲</i><i class="dn">▼</i>minutes against his usual</span></p>` +
+  `<span><i class="b2bdot b2b2"></i>second night in a row</span>` +
+  (whatif
+    ? `<span><i class="gm-d plus">+</i><i class="gm-d minus">−</i>minutes the what-if moves</span></p>`
+    : `<span><i class="up">▲</i><i class="dn">▼</i>minutes against his usual</span></p>`) +
   (lines.length ? `<p class="gm-note">${lines.map(esc).join(" ")}</p>` : "");

@@ -2,13 +2,15 @@
 // a sentence or two; a row of tonight's games across the top picks the team. Read only: nothing is saved from here but the team last looked at. It draws from the board's own rows and the Console's own work as
 // they stand (gm-model.js, gm-words.js, gm-cards.js), so news, lineups and pulls move it as they move the Player list; only the markup that changed is replaced, so he keeps his place and no picture blinks.
 // What the rows do not carry (games missed, comebacks, headshots) is one small answer for the whole slate asked for when the tab is open (GET .../gm, server/slate/gm-route.js), so switching teams asks
-// nothing. Who gains if a Questionable man sits is worked for the team on show by the what-if engine the Scenario tab and the cash ranks use.
+// nothing. Who gains if a Questionable man sits is worked for the team on show by the what-if engine the Scenario tab and the cash ranks use, and so is the screen's own what-if (Adam 11:00 AM 12-22):
+// any man flipped to sit or, when out, to play, the team redrawn from the engine's answer. That is held on this page alone, is never saved, and ends with the team, the pull or the tab.
 import { questionNow } from "./cash-rank.js";
 import { createHeads } from "./head-src.js";
-import { teamModel, gainsIf, seatsIf, newsScore, newsMark, onStage } from "./gm-model.js";
-import { gainWords } from "./gm-words.js";
+import { teamModel, gainsIf, seatsIf, whatIfRows, newsScore, newsMark, onStage } from "./gm-model.js";
+import { gainWords, whatIfWords } from "./gm-words.js";
 import { pickerHtml, sceneHtml, footHtml } from "./gm-cards.js";
-import { runWhatIf } from "./whatif-model.js";
+import { runWhatIf, emptyEdits } from "./whatif-model.js";
+import { outFor } from "./figures.js";
 import { teamStarted } from "./console-tipped.js";
 import { tipMs, slateRefMs } from "./board-util.js";
 
@@ -36,7 +38,7 @@ export const pictureOf = (src, failed, big = false) =>
  */
 export function footLines(t, { why, chartFailed, faceless }) {
   const lines = [],
-    noCount = t.men.filter((m) => m.out && m.missed === null).map((m) => m.name);
+    noCount = t.men.filter((m) => m.out && m.flip !== "sits" && m.missed === null).map((m) => m.name);
   if (why) lines.push(`Games missed and comebacks could not be counted (${why}), so only what the board itself holds is shown.`);
   if (noCount.length) lines.push(`Games missed not known, so no count is shown: ${named(noCount)}.`);
   if (chartFailed) lines.push(`The Console's depth charts could not be read (${chartFailed}), so men stand at their DraftKings positions.`);
@@ -121,6 +123,33 @@ export function createGmView({ S, api, colourOf, when, inj, settled, work, reche
     return by;
   }
 
+  // ---------- the what-if ----------
+  const flips = new Map(); // id -> "sits" | "plays", of the team on show
+  let flipsFor = ""; // the slate, pull and team they were made on: another ends them
+  const canWork = (w, code) => {
+    const tier = w.teams?.[code]?.T?.tier;
+    return Boolean(tier) && !tier.missing;
+  };
+  /** The team redrawn with the flips: { t, words, lines (what could not be worked, for the foot) }, t and words null when the engine failed; null with no flip left. model(rows, more): teamModel for this team. */
+  function whatIfNow(tonight, w, men, model) {
+    const out = new Map(men.map((p) => [String(p.dk_id), outFor(p, { engine: true })]));
+    for (const [id, kind] of flips) if (out.get(id) !== (kind === "plays")) flips.delete(id); // news has since made it so, or he is gone
+    if (!flips.size) return null;
+    const of = (kind) => [...flips].filter(([, k]) => k === kind).map(([id]) => id);
+    try {
+      const result = runWhatIf(w.teams[tonight.code], of("sits"), { edits: emptyEdits(), ins: of("plays") }),
+        { rows, tonight: before, unworked, kept } = whatIfRows(men, result, flips),
+        said = (kind) => of(kind).map((id) => tonight.names[id]),
+        lines = [];
+      if (unworked.length) lines.push(`The Console cannot work these, so nothing moves for them: ${named(unworked)}.`);
+      if (kept.length) lines.push(`Not on the Console, so tonight's minutes are kept: ${named(kept)}.`);
+      return { t: model(rows, { flips, tonight: before }), words: whatIfWords(said("sits"), said("plays")), lines };
+    } catch (e) {
+      console.error(`GM Mode: the what-if for ${tonight.code} could not be worked:`, e);
+      return { t: null, words: null, lines: [`The what-if could not be worked (${e.message}), so tonight is shown.`] };
+    }
+  }
+
   // ---------- drawing ----------
   const held = { bar: "", scene: "", notes: "", pick: null };
   let bar = null,
@@ -164,7 +193,15 @@ export function createGmView({ S, api, colourOf, when, inj, settled, work, reche
         void stage.offsetWidth; // the quiet fade starts again from the first frame
         stage.classList.add("swap");
       }
-      const again = a?.dkId ? `[data-dk-id="${CSS.escape(a.dkId)}"]` : a?.cardConsole ? ".gm-tm" : a?.gmTeam ? ".gm-vs" : null;
+      const again = a?.gmFlip
+        ? `[data-gm-flip="${CSS.escape(a.gmFlip)}"]`
+        : a?.dkId
+          ? `[data-dk-id="${CSS.escape(a.dkId)}"]`
+          : a?.cardConsole
+            ? ".gm-tm"
+            : a?.gmTeam
+              ? ".gm-vs"
+              : null;
       if (again) stage.querySelector(again)?.focus({ preventScroll: true });
     }
     if (held.notes !== html.notes) notes.innerHTML = held.notes = html.notes;
@@ -228,24 +265,29 @@ export function createGmView({ S, api, colourOf, when, inj, settled, work, reche
         (a, b) => (tipMs(a.tip, ref) ?? Infinity) - (tipMs(b.tip, ref) ?? Infinity) || a.game.localeCompare(b.game),
       );
     const order = games.flatMap((g) => [g.away, g.home]),
-      teams = new Map(
-        order.map((c) => {
-          const men = S.players.filter((p) => p.team === c);
-          return [c, teamModel(c, men, { work: w.teams?.[c] ?? null, facts, questionOf: isQ })];
-        }),
-      );
+      menOf = (c) => S.players.filter((p) => p.team === c),
+      modelOf = (c, men, more) => teamModel(c, men, { work: w.teams?.[c] ?? null, facts, questionOf: isQ, ...more }),
+      teams = new Map(order.map((c) => [c, modelOf(c, menOf(c))]));
     if (!teams.has(pick)) pick = tryStore(() => localStorage.getItem(TEAM_KEY)) ?? null;
     if (!teams.has(pick)) pick = firstTeam(order, (c) => newsScore(teams.get(c)));
     if (new URLSearchParams(location.search).get("team") !== pick) addressOf(true, pick);
-    const t = teams.get(pick),
+    const here = `${keyNow()}|${pick}`;
+    if (flipsFor !== here) flips.clear();
+    flipsFor = here;
+    const tonight = teams.get(pick),
+      can = canWork(w, pick),
+      wi = can && flips.size ? whatIfNow(tonight, w, menOf(pick), (rows, more) => modelOf(pick, rows, more)) : null,
+      t = wi?.t ?? tonight,
       g = games.find((x) => x.away === pick || x.home === pick),
       home = g?.home === pick,
-      gains = gainsNow(t, w),
+      gains = wi?.t ? new Map() : gainsNow(t, w), // tonight's "if he sits" lines say nothing true of a what-if
       src = headOf(out);
     const x = {
       colourOf,
       gains: (m) => gains.get(m.id) ?? null,
       head: (m, big = false) => pictureOf((b) => src({ dk_id: m.id }, b), noImage, big),
+      flips: can ? flips : null,
+      whatif: wi?.words ?? null,
     };
     const marks = Object.fromEntries([...teams].map(([c, m]) => [c, newsMark(m)]));
     paint(
@@ -253,18 +295,23 @@ export function createGmView({ S, api, colourOf, when, inj, settled, work, reche
         bar: pickerHtml(games.map((q) => ({ teams: [q.away, q.home] })), marks, x),
         scene: sceneHtml(t, g ? { code: home ? g.away : g.home, home, tip: when(g.tip) } : null, x),
         notes: footHtml(
-          footLines(t, {
-            why: ans.err ?? (out?.state === "unknown" ? out.why : null),
-            chartFailed: w.failed,
-            faceless: out ? t.men.filter((m) => !x.head(m)).map((m) => m.name) : [],
-          }),
+          [
+            ...(wi?.lines ?? []),
+            ...(can || w.failed ? [] : ["The Console has no minutes inputs for this team, so no what-if can be worked."]),
+            ...footLines(t, {
+              why: ans.err ?? (out?.state === "unknown" ? out.why : null),
+              chartFailed: w.failed,
+              faceless: out ? t.men.filter((m) => !x.head(m)).map((m) => m.name) : [],
+            }),
+          ],
           marks,
+          Boolean(wi?.t),
         ),
       },
       pick,
     );
     preload(order, teams, x);
-    settleFive(t.changing);
+    settleFive(tonight.changing);
     el.dataset.order = order.join(",");
   }
   /** Redraws once a frame however many events ask: the board redraws its rows on every one. */
@@ -295,7 +342,24 @@ export function createGmView({ S, api, colourOf, when, inj, settled, work, reche
     const top = el.getBoundingClientRect().top; // on a phone, where a team is longer than the screen, the next one is read from its first line
     if (top < 0) window.scrollBy(0, top);
   }
+  /** A man's control: flips him to sit, or to play when he is out, and back again. */
+  function flip(id) {
+    if (!flips.delete(id)) {
+      const p = S.players.find((q) => String(q.dk_id) === id);
+      if (p) flips.set(id, outFor(p, { engine: true }) ? "plays" : "sits");
+    }
+    drawNow();
+  }
   el.addEventListener("click", (e) => {
+    const f = e.target.closest("[data-gm-flip]");
+    if (f) {
+      e.stopPropagation(); // the card around it opens his player card on a press
+      return flip(f.dataset.gmFlip);
+    }
+    if (e.target.closest("[data-gm-tonight]")) {
+      flips.clear();
+      return drawNow();
+    }
     const b = e.target.closest("[data-gm-team]");
     if (b) choose(b.dataset.gmTeam);
   });
@@ -326,6 +390,7 @@ export function createGmView({ S, api, colourOf, when, inj, settled, work, reche
       draw();
       window.scrollTo(0, 0);
     } else {
+      flips.clear();
       addressOf(false);
       onClose();
       window.scrollTo(0, toList ? listAt : 0);
