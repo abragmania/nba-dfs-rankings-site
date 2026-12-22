@@ -58,7 +58,7 @@ export function roleBoxHtml(v, state = {}) {
       k === "m" && !r.out && r.min_aside
         ? `<button type="button" class="x" data-crrestore="1"${tip(`${r.min_aside.words.charAt(0).toUpperCase()}${r.min_aside.words.slice(1)}. Click to use it again`)}>&#8617; ${esc(wholeText(r.min_aside.value) ?? "")}</button>`
         : ""; // Adam 9:46 AM 11-20 (typed-aside.js)
-    return `<span class="crb${pinned ? " pin" : ""}">${k === "m" ? "Min" : "DK/min"}${k === "m" ? stepHtml(input, v.id, v.team, r.out || !isNum(val)) : input}${pinned ? `<button type="button" class="x" data-crx="${k}"${tip("Clear what you typed")}>clear</button>` : ""}${aside}</span>`;
+    return `<span class="crb${pinned ? " pin" : ""}"><span class="crl">${k === "m" ? "Min" : "DK/min"}</span>${k === "m" ? stepHtml(input, v.id, v.team, r.out || !isNum(val)) : input}${pinned ? `<button type="button" class="x" data-crx="${k}"${tip("Clear what you typed")}>clear</button>` : ""}${aside}</span>`;
   };
   const proj = r.out ? "0.0" : isNum(r.proj) ? f1(r.proj) : MISS;
   const moves = v.moves.length
