@@ -201,19 +201,15 @@ export const sitWords = (o) =>
 /** Those words' opening, by which a reader tells a man his odds sit from one a source has Out. */
 export const SAT_BY_ODDS = /^Questionable, plays (?:about|just under) \d+%/;
 
-/** The line's hover: the count behind it, when he was tagged, and what it does. Pure. */
+/** The line's hover, one short line each (Adam 10:43 AM 12-22: the old paragraph was unreadable): his odds and why, the count behind them, when he was tagged, what it does. Pure. */
 export function oddsHover(o) {
   if (!o) return "";
   const md = String(o.since ?? "").slice(5);
-  const count = o.group
-    ? `${o.n} of ${o.of} rotation men tagged Questionable like this have played since ${md}, counted ${o.hours} hours before tip; so small a count is drawn toward the men nearest to it. `
-    : "";
-  const when = !isNum(o.tag_ms)
-    ? "Tag time not known. "
-    : o.listed
-      ? `On Monster's status list as Questionable by ${etStamp(o.tag_ms)}. `
-      : `Tagged ${etStamp(o.tag_ms)}. `;
-  return `${oddsLine(o)}. ${count}${when}From 4.5 hours before tip, a man under ${SIT_UNDER}% is projected to sit; until then, and at ${SIT_UNDER}% or more, he is projected to play. Your own In, Out or typed number stands over it.`;
+  const lines = [oddsLine(o)];
+  if (o.group) lines.push(`Tagged like him: ${o.n} of ${o.of} played (since ${md})`);
+  lines.push(!isNum(o.tag_ms) ? "Tag time not known" : `${o.listed ? "On Monster's list by" : "Tagged"} ${etStamp(o.tag_ms)}`);
+  lines.push(`Under ${SIT_UNDER}% sits him from 4.5 h before tip. Your In or Out wins.`);
+  return lines.join("\n");
 }
 
 /** The most time that passes between two looks at the clock: "tagged today" turns at midnight, and nothing else would redraw an idle page. */
