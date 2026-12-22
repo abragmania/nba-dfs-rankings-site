@@ -170,7 +170,7 @@ function share(group, men, x, top, only = null) {
     }
 }
 /** How little at a time the equal parts are handed out: small enough that the order of the men does not matter. */
-const SHARE_STEP = 0.1;
+export const SHARE_STEP = 0.1;
 
 /** The men left over after the rotation, each by what he plays himself, the most first: each goes up to his average over his bench games for this team (teamAvg; his normal when he has none), never past top(m),
  *  before the next man gets any, standing where he plays and the team sliding over to make room (makeRoom's small). x is changed in place. */
@@ -271,22 +271,27 @@ function fitTeam(men, x, rises) {
   const plain = men.filter((m) => !m.fixed && m.seat === "rotation" && !m.top),
     wentUp = sumOf(rises.values());
   // what the averages alone are over, the plain bench and the stand-ins give in the same proportion; every usual starter keeps his usual (Adam 6:10 PM 12-21, through the rules repo: the starters' minutes are the ones to get right)
-  give([...plain, ...men.filter((m) => !m.fixed && standIn(m))], () => 0, TEAM_MINUTES + wentUp);
+  // a man team need forced in keeps a real backup's floor (predictor-core.js flowOuts): what the spot needs of him is no average to scale down
+  give([...plain, ...men.filter((m) => !m.fixed && standIn(m))], (m) => m.floor ?? 0, TEAM_MINUTES + wentUp);
   const over = Math.min(wentUp, total() - TEAM_MINUTES);
   if (over > EPS)
     for (const u of men.filter((m) => standIn(m) && rises.get(m.id) > EPS)) {
       // his own normal is the floor, never what is left after the first give has already scaled him down
       const floor = new Map([[u.id, Math.min(has(u), u.normal)]]);
-      give([u, ...plain.filter((m) => !bigAndSmall(m, u))], (m) => floor.get(m.id) ?? 0, total() - (over * rises.get(u.id)) / wentUp);
+      give([u, ...plain.filter((m) => !bigAndSmall(m, u))], (m) => floor.get(m.id) ?? m.floor ?? 0, total() - (over * rises.get(u.id)) / wentUp);
     }
   give(men.filter((m) => !m.fixed && m.seat === "rotation" && m.top), () => 0);
 }
 
-/** Rounds to the thousandth, the team's sum kept: the last thousandths go to the man with the most who has room for them. */
-function rounded(men, has, total) {
+/**
+ * Rounds to the thousandth, the team's sum kept: the last thousandths go to the man with the most who has room for them, first among the men the fitting already moved off what they claimed, so a man held
+ * at his own figure (a starter at his usual) is never nudged a thousandth under it (minutes_alloc: a1's 36 came out 35.999). claim: Map id -> what he claimed, none: every man is a candidate alike.
+ */
+function rounded(men, has, total, claim = null) {
   const min = new Map([...has].map(([id, v]) => [id, r3(v)])),
     diff = r3(total - sumOf(min.values())),
-    to = men.filter((m) => !m.fixed && min.get(m.id) > 0 && min.get(m.id) + diff <= m.most).sort((a, b) => min.get(b.id) - min.get(a.id))[0];
+    room = men.filter((m) => !m.fixed && min.get(m.id) > 0 && min.get(m.id) + diff <= m.most).sort((a, b) => min.get(b.id) - min.get(a.id)),
+    to = room.find((m) => claim && Math.abs(has.get(m.id) - (claim.get(m.id) ?? 0)) > EPS) ?? room[0];
   if (to && diff) min.set(to.id, r3(min.get(to.id) + diff));
   return min;
 }
@@ -343,7 +348,7 @@ export function settle(men, places = 0) {
   left = shareRest(free.filter((m) => !m.held), has, left, ceiling);
   left = shareRest(free.filter((m) => m.held), has, left, ceiling);
   const short = left > EPS ? r3(left) : 0;
-  return { x, asked, min: rounded(all, has, TEAM_MINUTES - short), claim: new Map([...claim].map(([id, v]) => [id, r3(v)])), open, short };
+  return { x, asked, min: rounded(all, has, TEAM_MINUTES - short, claim), claim: new Map([...claim].map(([id, v]) => [id, r3(v)])), open, short };
 }
 
 /** Whether two men can fill one position: a spot each plays for a real part of his time (PLAYS_SPOT), or stands at tonight. A wing who had a few minutes at the four is no rival of a centre's. Pure. */

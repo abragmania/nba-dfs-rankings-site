@@ -13,6 +13,7 @@ function normalWords(f, man, starter) {
   const from = man?.carried ? ` for ${man.carried}, none here yet` : "";
   if (!f.of) return `no games for this team`;
   if (f.of === "team") return `no games this season: what this team's starters at his spot play`;
+  if (f.of === "dressed") return `the average of ${f.left}`; // a bench man's usual from his games dressed (role-mean.js dressedFigure)
   const games = f.of === "s" ? plural(f.n, "start") : f.of === "b" ? plural(f.n, "game") + " off the bench" : plural(f.n, "game");
   return [`the plain average of ${games}${from}`, starter && f.fillIn ? "not a usual starter" : "", f.left].filter(Boolean).join(", ");
 }
@@ -34,7 +35,7 @@ function openWords(at, open, up, min, standIn, took) {
  * playsOf's; at: where he claims; hold: return-ramp.js holdOf's, or null; limit: { v, kind ("restriction" | "limit") } or null; fixed: Adam's own usual for him, or null; claim: what he claimed; open: the minutes open at
  * each spot; upper: how far he goes tonight; asked: what the team's men came to before the fit; usual: the same before anyone starting in went up; now: his minutes at each spot in the end; shared: what he then took back or gave back (team-minutes.js settleTogether's, each with the other man's name), on top of min. Pure.
  */
-export function movesOf({ min, f, man, seat, seatWhy = "", spot, plays, at, hold, limit, fixed, claim, open, upper, asked = 0, usual = 0, now = {}, shared = [] }) {
+export function movesOf({ min, f, man, seat, seatWhy = "", spot, plays, at, hold, limit, fixed, claim, open, upper, asked = 0, usual = 0, now = {}, shared = [], flow = 0, flowWords = "" }) {
   const moves = [{ step: "normal", delta: f.v, words: `base ${f.v.toFixed(1)} min (${[normalWords(f, man, seat === "five"), spotWords(spot, plays), seat === "none" ? "" : seatWhy].filter(Boolean).join("; ")})` }];
   // under two thousandths is the rounding of the sums, no move of his
   const add = (step, delta, words) => (Math.abs(delta) > 0.002 ? moves.push({ step, delta, words }) : 0);
@@ -53,10 +54,13 @@ export function movesOf({ min, f, man, seat, seatWhy = "", spot, plays, at, hold
   }
   if (!plan) return moves;
   for (const s of shared) add("together", s.delta, sharedWords(s));
-  const eased = hold ? hold.to : f.v;
+  // the Out men's minutes that flowed to him (predictor-core.js flowOuts) are part of his claim: said on their own, and his own figure is the rest of it
+  add("need", flow, flowWords);
+  const eased = hold ? hold.to : f.v,
+    own = claim - flow;
   if (hold) add("hold", eased - f.v, rampWords(hold));
-  if (claim < eased - 1e-9 && limit && (seat === "five" || limit.v <= BENCH_MAX)) add("limit", claim - eased, limitWords(limit));
-  else if (claim < eased - 1e-9 && seat !== "five") add("past_high", claim - eased, `a bench player stops at ${BENCH_MAX}`);
+  if (own < eased - 1e-9 && limit && (seat === "five" || limit.v <= BENCH_MAX)) add("limit", own - eased, limitWords(limit));
+  else if (own < eased - 1e-9 && seat !== "five") add("past_high", own - eased, `a bench player stops at ${BENCH_MAX}`);
   return moves;
 }
 

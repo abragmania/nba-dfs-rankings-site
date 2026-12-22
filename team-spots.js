@@ -80,8 +80,10 @@ export const loadsOf = (x) => Object.fromEntries(SPOTS.map((s) => [s, sumOf([...
 export function mayStand(m, spot, near) {
   const his = (s) => (m.plays[s] ?? 0) > 0 || (m.at[s] ?? 0) > 0;
   const away = Math.abs(SPOTS.indexOf(mainSpot(m.plays)) - SPOTS.indexOf(spot));
-  return his(spot) || (near && away <= (near === "far" ? 2 : 1));
+  return his(spot) || (near && away <= (near === "far" ? STAND_FAR : 1));
 }
+/** How many spots from the one he mostly plays a man may stand for a team with nobody closer: two, so a team plays small or big, and never a guard at centre. */
+export const STAND_FAR = 2;
 
 /** The shortest way from one spot to one that `isEnd` accepts, each step between neighbours and only where men can make it. Array of spots, or null. Pure. */
 export function wayTo(men, x, from, isEnd, near) {

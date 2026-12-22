@@ -105,6 +105,73 @@ export function recentFigure(games, before = null) {
     above = kept.filter((g) => g.min > v + 1e-9).map((g) => g.min);
   return { ...base, v: r3(v), up: r3(above.length ? meanOf(above) : v) };
 }
+/** A bench man's usual from his last games dressed for the team (the lead's measure of 11:13 AM 12-22 over 2,908 bench games this season, a sit scored 0: his long figure missed by 6.41 minutes,
+ *  his last 5 dressed by 5.82). Not live: on a branch, for Adam's word. */
+export const DRESSED_SHORT = 5;
+export const DRESSED_LONG = 10;
+/** When his last DRESSED_SHORT run this far or more over his long figure, a short spike that partly fades: the mean of his last DRESSED_SHORT and last DRESSED_LONG is used instead. */
+export const DRESSED_SPIKE = 4;
+/**
+ * An injury exit, for his dressed games (Adam 11:21 AM 12-22, M-86; code review 12-22, finding 2): he left hurt (the day's report, on or before `before`) or missed his team's next game (dated before `before`), and
+ * played CUT_UNDER or more under the median of his other games, or under SHORT_START_SHARE of it. Read before any blowout, with no minimum usual: a 15-minute bench man who leaves after 3 is one. Needs CUT_OTHERS
+ * other games. Pure.
+ */
+export function injuryExit(g, games, before = null) {
+  const hurt = (g.hurt && (!before || g.hurt <= before)) || (g.missed_next && (!before || g.missed_next < before));
+  if (!hurt) return false;
+  const others = games.filter((o) => o !== g).map((o) => o.min).sort((a, b) => a - b),
+    mid = others.length >> 1;
+  if (others.length < CUT_OTHERS) return false;
+  const usual = others.length % 2 ? others[mid] : (others[mid - 1] + others[mid]) / 2;
+  return usual - g.min >= CUT_UNDER || g.min < usual * SHORT_START_SHARE;
+}
+/**
+ * His played games left out of his dressed games: { eased, hurt (Sets of their dates) }: the ones he was still being eased in after an injury (as normalGames leaves them out) and his injury exits (injuryExit), each
+ * kind only while CUT_OTHERS or more games stay, as normalGames keeps. A blowout stays in (Adam: he is not convinced blowouts matter). played: his games played for the team, oldest first (normalGames' shape),
+ * those dated before `before` read; before: a date, or null for every game given. Pure.
+ */
+export function dressedLeftOut(played, before = null) {
+  const games = (played ?? []).filter((g) => !before || g.date < before),
+    eased = settledGames(games),
+    settled = eased.length >= CUT_OTHERS ? eased : games,
+    healthy = settled.filter((g) => !injuryExit(g, settled, before)),
+    kept = healthy.length >= CUT_OTHERS ? healthy : settled,
+    inSettled = new Set(settled),
+    keep = new Set(kept);
+  return { eased: new Set(games.filter((g) => !inSettled.has(g)).map((g) => g.date)), hurt: new Set(settled.filter((g) => !keep.has(g)).map((g) => g.date)) };
+}
+/**
+ * His games dressed for the team: { mins (his minutes in each, oldest first), eased, hurt (how many games of each kind dressedLeftOut left out within the span of his last DRESSED_LONG dressed games, the ones his
+ * figure reads: a return in November is not said in December) }. entries: [{ date, min, sat (the coach sat him: 0) }]; played, before: dressedLeftOut's. Every coach's sit counts 0 (Adam 11:21 AM 12-22, M-85: a
+ * game he did not play), a sit he has played since as much as one at the end (Adam's ruling, restated by the code review of 12-22: 20, sit, 20, sit, 20 is 12, not 20). Pure.
+ */
+export function dressedMinutes(entries, played, before = null) {
+  const out = dressedLeftOut(played, before),
+    list = (entries ?? []).filter((e) => !before || e.date < before),
+    kept = list.filter((e) => e.sat || (!out.eased.has(e.date) && !out.hurt.has(e.date))),
+    from = kept.at(-DRESSED_LONG)?.date ?? kept[0]?.date ?? "",
+    within = (dates) => [...dates].filter((d) => d >= from).length;
+  return { mins: kept.map((e) => e.min), eased: within(out.eased), hurt: within(out.hurt) };
+}
+/**
+ * A bench man's own figure from his games dressed for the team (in the box's player list: a game the coach sat him counts 0; a game he was inactive or away is no game of this list): { v, up, n, left, of:
+ * "dressed" }, or null with fewer than DRESSED_SHORT such games or no long figure. v: the mean of his last DRESSED_SHORT; when that is DRESSED_SPIKE or more over long.v, the mean of it and the mean of
+ * his last DRESSED_LONG. up: the mean of his last DRESSED_LONG games above v, else v. dressed: dressedMinutes' { mins, eased, hurt }; long: the figure it replaces ({ v, ... }). Pure.
+ */
+export function dressedFigure(dressed, long) {
+  const xs = (dressed?.mins ?? []).filter((v) => Number.isFinite(v));
+  if (xs.length < DRESSED_SHORT || !Number.isFinite(long?.v)) return null;
+  const short = meanOf(xs.slice(-DRESSED_SHORT)),
+    ten = xs.slice(-DRESSED_LONG),
+    spike = short >= long.v + DRESSED_SPIKE,
+    v = spike ? meanOf([short, meanOf(ten)]) : short,
+    above = ten.filter((m) => m > v + 1e-9);
+  const words = spike
+    ? `his last ${DRESSED_SHORT} games dressed (${r3(short)}) run ${DRESSED_SPIKE}+ over his season's ${r3(long.v)}, so the mean of them and his last ${ten.length} (${r3(meanOf(ten))})`
+    : `his last ${DRESSED_SHORT} games dressed, a coach's sit counting 0`;
+  const out = [dressed.hurt && `${dressed.hurt} left hurt`, dressed.eased && `${dressed.eased} just back from injury`].filter(Boolean); // G62: the games left out are said
+  return { v: r3(v), up: r3(above.length ? meanOf(above) : v), n: ten.length, left: out.length ? `${words}, left out: ${out.join(", ")}` : words, of: "dressed" };
+}
 /** Marks, on each man's last game for the team, that he was away from this one (missed_next). last: a Map the caller keeps over the teams' games, oldest first; away: the ids away from this game (a coach's
  *  did-not-play is not away); rows: Map id -> his row of it. */
 export function markMissed(last, { team = "", date, away, rows }) {
