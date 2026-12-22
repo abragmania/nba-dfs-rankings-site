@@ -18,9 +18,9 @@ const open = (m) => `data-dk-id="${esc(m.id)}" tabindex="0" role="button" title=
 /** The small control that flips him to sit, or to play when he is out, and back. x.flips: id -> "sits" | "plays", the men flipped; null or absent: no what-if can be worked here, so no control. */
 function flipBtn(m, x, cls = "") {
   if (!x.flips) return "";
-  if (m.out && !m.sat && !x.flips.has(m.id)) return ""; // no Play on a man ruled out (Adam 6:08 PM 12-22); one his odds sit is only Questionable, so he keeps it
+  if (m.out && !x.flips.has(m.id)) return ""; // no Play button on any man out (Adam 6:08 and 6:13 PM 12-22)
   const set = x.flips.has(m.id),
-    words = set ? "Undo" : m.out ? "Play" : "Sit", // the same word for a Questionable man (Adam 6:11 PM 12-22)
+    words = set ? "Undo" : "Sit", // the same word for a Questionable man (Adam 6:11 PM 12-22)
     title = set ? `Put ${m.name} back as he is tonight` : `See the minutes with ${m.name} ${m.out ? "playing" : "sitting"}`;
   return `<button type="button" class="gm-flip${cls}${set ? " gm-shown" : ""}" data-gm-flip="${esc(m.id)}" title="${esc(title)}">${words}</button>`;
 }
