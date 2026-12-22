@@ -20,7 +20,7 @@ function flipBtn(m, x, cls = "") {
   if (!x.flips) return "";
   if (m.out && !m.sat && !x.flips.has(m.id)) return ""; // no Play on a man ruled out (Adam 6:08 PM 12-22); one his odds sit is only Questionable, so he keeps it
   const set = x.flips.has(m.id),
-    words = set ? "Undo" : m.out ? "Play" : m.q ? (cls ? `What if ${m.last} sits?` : "If he sits") : "Sit", // named on the stage, where it sat apart from him (Adam 5:59 PM 12-22); a bench man's rides on his own small picture, where a name would cover his
+    words = set ? "Undo" : m.out ? "Play" : "Sit", // the same word for a Questionable man (Adam 6:11 PM 12-22)
     title = set ? `Put ${m.name} back as he is tonight` : `See the minutes with ${m.name} ${m.out ? "playing" : "sitting"}`;
   return `<button type="button" class="gm-flip${cls}${set ? " gm-shown" : ""}" data-gm-flip="${esc(m.id)}" title="${esc(title)}">${words}</button>`;
 }
