@@ -76,7 +76,9 @@ export function roleBoxHtml(v, state = {}) {
     ? `<div class="crs">The console's scenario has ${wholeText(r.min)} min (${esc(basisText(r))} minutes); the board above uses ${word ? `${esc(word)}: ` : ""}${wholeText(b.minutes)}.</div>`
     : "";
   return (
-    `${head}<div class="crr">${seg}${boxOf("m", r.min, wholeText)}${boxOf("d", r.rate, (x) => x.toFixed(2))}${figGroup(r, proj, b ?? p)}${medianFlag(r)}</div>${pickLineHtml(v.team, v.id, v.pick, { attr: "data-crpick", label: "His Starter mark replaces" })}` +
+    // Two panels (Adam 12-22): what he sets, and what he gets for it; the card's information line joins the second (card-stats.css)
+    `${head}<div class="cset"><span class="chd">You set</span>${seg}<div class="cbx">${boxOf("m", r.min, wholeText)}${boxOf("d", r.rate, (x) => x.toFixed(2))}</div></div>` +
+    `<div class="cget"><span class="chd">You get</span>${figGroup(r, proj, b ?? p)}${medianFlag(r)}</div>${pickLineHtml(v.team, v.id, v.pick, { attr: "data-crpick", label: "His Starter mark replaces" })}` +
     `${differ}${moves}${err}` +
     `<div class="crr"><span class="crsaid">${state.busy ? "Sending to the board…" : esc(state.said ?? "")}</span></div>${refusal}${notes}`
   );

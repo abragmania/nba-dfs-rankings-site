@@ -322,7 +322,9 @@ export function seasonsTable(data, dash) {
       );
     })
     .join("");
-  return `${heading}<table class="log ue-tbl sst"><thead><tr><th class="l">Season</th><th class="l tm">Team</th><th title="Games played">GP</th><th title="Minutes per game">Min</th><th title="DK points per minute, full DraftKings scoring (bonuses included); the chart below uses the league basis">DK/min</th><th title="Usage rate, Basketball-Reference">USG%</th></tr></thead><tbody>${rows}</tbody></table>`;
+  // The box shows the newest 8 seasons, a traded one's team rows included, and scrolls to the rest (Adam 12-22).
+  const shown = c.seasons.filter((r) => seasons.indexOf(r.season) < 8).length;
+  return `${heading}<div class="sstscroll" style="--sstrows:${shown}"><table class="log ue-tbl sst"><thead><tr><th class="l">Season</th><th class="l tm">Team</th><th title="Games played">GP</th><th title="Minutes per game">Min</th><th title="DK points per minute, full DraftKings scoring (bonuses included); the chart below uses the league basis">DK/min</th><th title="Usage rate, Basketball-Reference">USG%</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 const legend = () => {

@@ -216,13 +216,13 @@ export function cardHtml(
     return (
       `<div class="ch" style="--t1:${c.t1};--t2:${c.t2}">${logo(p.team, "xl")}<div class="id"><div class="l1"><span class="nm2" title="${esc(p.name)}">${esc(p.name)}</span>${p.positions?.length ? `<span class="pos">${esc(p.positions.join("/"))}</span>` : ""}${starterChipHtml(chip)}${restDot(p)}</div>` + // direction A (Adam 3:20 PM 12-10): name, position tag, the list's START / BENCH pill
       `<div class="l2"><span class="ptm">${esc(p.team)}${p.oppText ? ` ${esc(p.oppText)}` : ""}</span>${absenceSpan(p.absence)}</div></div>` + // his salary and value are in the figures beside Min and DK/min (card-role.js), the double-double chances in the figures table
-      `<div class="chb">` + // the buttons stay together: a long name takes the first line and they go whole to the next, never cutting the name (Adam 12-21)
+      bioHtml(bio) + // on the lines under his name (Adam 12-22); "" when nothing is known
+      `<div class="chb">` + // one toolbar row under all of that: Lock, Exclude, Console, GM Mode, and ESC at the far right (Adam 12-22)
+      acts +
       (p.team
         ? `<span class="cnbtns"><button class="a-cn" type="button" data-card-console="${esc(p.team)}" title="Close this card and open ${esc(p.team)}'s page in the Console">Console</button><button class="a-cn" type="button" data-card-gm="${esc(p.team)}" title="Close this card and open ${esc(p.team)} in GM Mode">GM Mode</button></span>`
         : "") + // L10 (Adam 10:17 AM 12-04): the card's way to his team's Console page; 12-21: and to GM Mode, side by side
-      acts +
       `<button class="close" data-card-close title="Close (Esc)"><kbd>ESC</kbd>&#10005;</button></div>` +
-      bioHtml(bio) + // under the buttons, running the header's whole width (Adam 12-21); "" when nothing is known
       `</div>`
     );
   };
