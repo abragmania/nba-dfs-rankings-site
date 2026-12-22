@@ -87,7 +87,7 @@ body.light .top .lswnav button.on{color:#fff}
 #lineups .lt-more button{background:none;border:1px solid var(--am);color:var(--am);font-weight:800;font-size:0.75rem;padding:0.3125rem 1rem;width:auto}
 #lineups .lt-bl{color:var(--tx);font-size:0.75rem;font-weight:600} /* the men locked in every lineup of a build (walk-through 12-14, item 2) */
 #lineups .lt-ex,#lineups .lt-cards{min-height:min(36rem,calc(100dvh - 16rem))} /* the saved list is never a short stub beside the built one (item 3) */
-#lineups .lt-cards{display:grid;grid-template-columns:repeat(auto-fill,24.25rem);justify-content:start;gap:0.5rem;align-items:start} /* every card one width, never stretched; three fit beside the exposure table at every desktop width (Adam 5:04 PM 12-17) */
+#lineups .lt-cards{display:grid;grid-template-columns:repeat(3,minmax(0,24.25rem));justify-content:start;gap:0.5rem;align-items:start} /* always three across beside the exposure table: a fixed-width auto-fill dropped to two when the box was a hair short (Adam 5:04 PM 12-17, 6:29 PM 12-22) */
 #lineups .lt-ex .ext td,#lineups .lt-ex .ext th{padding-right:0.125rem}
 #lineups .lt-away{margin:0.625rem 0.125rem;color:var(--dim);font-size:0.75rem}
 #lineups .lt-other{margin:0.875rem 0 0.5rem}
