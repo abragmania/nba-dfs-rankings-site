@@ -1,14 +1,16 @@
 // The player card's usage section: the "Efficiency and role" chart (card-chart.js) with Career / This season tabs (Week /
 // Month inside This season), the past-seasons table, and the sources line; plus the state that loads it from
-// /api/player-usage apart from the game log, so the log shows first. Pieces the server is still fetching come back
-// pending and are asked for again every POLL_MS, at most MAX_POLLS times; a failed read is asked for again, at most MAX_RETRIES times. A missing figure is a dash with its reason,
+// /api/player-usage apart from the game log, so the log shows first. The server answers within 1.5 s with what it has on
+// disk (player_usage.js CAP_MS); pieces it is still fetching come back pending and are asked for again every POLL_MS
+// (2 s, so a piece shows soon after it lands), at most MAX_POLLS times (the same 150 s window as before 12-22's 6 s x 25);
+// a failed read is asked for again, at most MAX_RETRIES times. A missing figure is a dash with its reason,
 // never zero and never another season's or player's figure. DOM-free except fetchUsageHttp.
 import { esc, wholeText } from "./board-util.js";
 import { chartParts, isNum, SMALL } from "./card-chart.js";
 import { MONTHS, seasonLabel, fetchedAt } from "./gamerow.js";
 
-export const POLL_MS = 6000;
-export const MAX_POLLS = 25;
+export const POLL_MS = 2000;
+export const MAX_POLLS = 75;
 export const MAX_RETRIES = 3; // asks again for a failed read, per open card
 const DAY = 86_400_000;
 const PIECES = ["opener", "career", "view", "game_usage"];
@@ -373,9 +375,10 @@ export function usageHtml(p, usage, ui, { dash }) {
   if (!model.why && ui.tab === "career")
     for (const x of model.points)
       if (x.dkNote && x.dk === null) notes.unshift(`DK pts/min missing for ${x.label}: ${x.dkNote}.`);
+  // This season's game-by-game USG% comes from our saved box scores (server/usage/box_usage.js), a past season's from Basketball-Reference's game log.
   if (errs?.bbr)
     notes.unshift(
-      `USG% missing: Basketball-Reference's ${ui.tab === "season" ? "game log" : "player page"} could not be read (${errs.bbr}).`,
+      `USG% missing: ${ui.tab !== "season" ? "Basketball-Reference's player page" : v.season === data.season ? "this season's game-by-game usage" : "Basketball-Reference's game log"} could not be read (${errs.bbr}).`,
     );
   if (!model.why && ui.tab === "career")
     for (const x of model.points) if (x.gamesNote) notes.unshift(`Games and minutes missing for ${x.gamesNote}.`);

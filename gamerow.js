@@ -48,24 +48,34 @@ export const gamesProblem = (games, opts) => {
   return null;
 };
 
-/** A game-log row's USG% cell from the card's usage state (card-usage.js): the figure from Basketball-Reference's game
- *  log for that date, "…" while it loads, or a dash with the reason (never zero). dash(title) is the board's dash. */
+/** A game-log row's USG% cell from the card's usage state (card-usage.js): the figure for that date (this season's from
+ *  our saved box scores, server/usage/box_usage.js), "…" while it loads, or a dash with the reason (never zero). A game
+ *  left out of season figures (the NBA Cup Final, which ESPN's log lists) keeps its row with a dash saying so.
+ *  dash(title) is the board's dash. */
 export function usgCell(date, usage, dash) {
-  const wait = '<td class="u" title="Loading usage from Basketball-Reference">…</td>';
+  const wait = '<td class="u" title="Loading usage">…</td>';
   const f = logFault(usage);
   if (f?.wait) return wait;
   if (f) return `<td class="u">${dash(f.cell)}</td>`;
-  const g = usage.data.game_usage.value.games.find((x) => x.date === date);
+  const v = usage.data.game_usage.value;
+  const left = leftOut(v, date);
+  if (left) return `<td class="u">${dash(left.why)}</td>`;
+  const g = v.games.find((x) => x.date === date);
   const why = gameFault(g);
-  if (why) return `<td class="u">${dash(GAME_WHY[why])}</td>`;
+  if (why) return `<td class="u">${dash(why === "blank" && g.why ? `no USG% for this game: ${g.why}` : gameWhy(v)[why])}</td>`;
   return `<td class="u">${g.usg.toFixed(1)}</td>`;
 }
 
+/** The answer's word for figures worked out from our saved box scores (server/usage/box_usage.js BOX_SOURCE). */
+const BOX_SOURCE = "box scores";
+const fromBoxes = (v) => v?.source === BOX_SOURCE;
+/** The answer's entry for a game left out of season figures on that date, or undefined. */
+const leftOut = (v, date) => (Array.isArray(v?.left_out) ? v.left_out.find((x) => x.date === date) : undefined);
 // The reasons usgCell (hover title) and usgNote (sentence under the table) share, so the two never disagree.
-const GAME_WHY = {
-  noRow: "Basketball-Reference's game log has no row for this game yet",
-  blank: "Basketball-Reference left this game's USG% blank",
-};
+const gameWhy = (v) =>
+  fromBoxes(v)
+    ? { noRow: "no box score of this game is saved yet", blank: "this game's box score lacks what USG% needs" }
+    : { noRow: "Basketball-Reference's game log has no row for this game yet", blank: "Basketball-Reference left this game's USG% blank" };
 /** Why one game has no figure ("noRow" | "blank"), or null when it has one. g is its row in the usage answer, if any. */
 const gameFault = (g) => (!g ? "noRow" : Number.isFinite(g.usg) ? null : "blank");
 /** Why the whole log has no figures: { wait: true } while loading or polling, { cell, note, paused? } when it is missing
@@ -124,20 +134,36 @@ export function usgNote(games, usage) {
     return `USG% missing for every game: ${strip(f.note)}.${tail}`;
   }
   const gu = usage.data.game_usage;
-  const byDate = new Map(gu.value.games.map((x) => [x.date, x]));
-  const faults = games.map((g) => gameFault(byDate.get(g.date))).filter(Boolean);
-  if (!faults.length) return null;
+  const v = gu.value;
+  // Box files the server could not read are said here, counted, even when every game shown has its figure (G62).
+  const unread = Array.isArray(v.unread) && v.unread.length ? ` ${v.unread.length} saved box score file${v.unread.length === 1 ? "" : "s"} could not be read (${v.unread[0]}${v.unread.length > 1 ? "; …" : ""}).` : "";
+  const byDate = new Map(v.games.map((x) => [x.date, x]));
+  // A game left out of season figures (the NBA Cup Final) is no missing figure: its cell says why.
+  const counted = games.filter((g) => !leftOut(v, g.date));
+  const faults = counted.map((g) => gameFault(byDate.get(g.date))).filter(Boolean);
+  if (!faults.length) return unread ? unread.trim() : null;
   const noRow = faults.filter((x) => x === "noRow").length,
     blank = faults.length - noRow;
   const one = faults.length === 1;
-  const read = noRow && gu.value.as_of ? fetchedAt(gu.value.as_of, usage.data.today) : null;
-  const seen = read ? ` (log read ${read})` : "";
-  const log = "Basketball-Reference's game log";
-  const why =
-    noRow && blank
-      ? `${log} has no row yet for ${noRow} and left ${blank} blank${seen}`
-      : noRow
-        ? `${log} has no row for ${one ? "that game" : "those games"} yet${seen}`
-        : `Basketball-Reference left ${one ? "that game's" : "those games'"} USG% blank`;
-  return `USG% missing for ${faults.length === games.length ? "every game" : `${faults.length} of ${games.length} games`}: ${why}.`;
+  let why;
+  if (fromBoxes(v)) {
+    const through = noRow && v.through ? ` (box scores saved through ${ET_DATE.format(Date.parse(`${v.through}T12:00:00Z`))})` : "";
+    why =
+      noRow && blank
+        ? `no box score is saved yet for ${noRow} and ${blank} lack${blank === 1 ? "s" : ""} what USG% needs${through}`
+        : noRow
+          ? `no box score of ${one ? "that game" : "those games"} is saved yet${through}`
+          : `${one ? "that game's box score lacks" : "those games' box scores lack"} what USG% needs`;
+  } else {
+    const read = noRow && v.as_of ? fetchedAt(v.as_of, usage.data.today) : null;
+    const seen = read ? ` (log read ${read})` : "";
+    const log = "Basketball-Reference's game log";
+    why =
+      noRow && blank
+        ? `${log} has no row yet for ${noRow} and left ${blank} blank${seen}`
+        : noRow
+          ? `${log} has no row for ${one ? "that game" : "those games"} yet${seen}`
+          : `Basketball-Reference left ${one ? "that game's" : "those games'"} USG% blank`;
+  }
+  return `USG% missing for ${faults.length === counted.length ? "every game" : `${faults.length} of ${counted.length} games`}: ${why}.${unread}`;
 }
