@@ -1,7 +1,7 @@
 // A Questionable man's odds of playing (Adam 1:13 PM 12-16, 10:57 AM 12-21): how often men tagged Questionable in the same spot have played this season, with the reason in one short line, and whether he
 // is projected in on them. The counts are measured (tools/q_odds.mjs, from the saved NBA reports, the saved Monster pages and the stored box scores), never set by hand, and made again after each night
-// (slate/q-counts.js); a man the facts cannot place, or a group too small to say anything, shows that in words and no number, and he plays. sitsByOdds is the one place that decides: the minutes engine
-// asks it (minutes/inputs.js oddsSitsOf), and the board, the builds, the Cash ranks, GM Mode, the Console and the public site all read what the engine answered. Pure ES module but for createOddsClock's
+// (slate/q-counts.js); a man the facts cannot place, or a group too small to say anything, shows that in words and no number. Whatever his odds, a Questionable man plays (Adam 6:14 PM 12-22): sitsByOdds
+// answers no for every man, and the odds only show on his tag and line. Pure ES module but for createOddsClock's
 // timer and the counts in use (useCounts): each view works the words from the facts on his row (slate/q-facts.js) and the time now, so they turn with the clock and with each new report.
 import { isNum } from "./figures.js";
 import { etStamp } from "./board-util.js";
@@ -14,9 +14,9 @@ export const LATE_TAG_MS = 8 * HOUR;
 export const FAR_MS = 4.5 * HOUR;
 /** A group with fewer men than this says nothing. */
 export const MIN_GROUP = 5;
-/** Under this he sits. */
+/** Under this his line says "just under" at 50% (sitWords); it sits nobody (Adam 6:14 PM 12-22). */
 export const SIT_UNDER = 50;
-/** The counts are taken this many hours before the tip: the far ones and the near ones. Only the near ones can sit a man. */
+/** The counts are taken this many hours before the tip: the far ones and the near ones. */
 export const COUNTED_AT = Object.freeze({ far: 6, near: 3 });
 /** Games missed in a row that put him with the men away, and with the men long away. */
 export const AWAY_GAMES = 2;
@@ -164,13 +164,11 @@ export function firstTag(facts) {
 }
 
 /**
- * Whether his odds sit him: { minutes 0, his teammates take them }. From 4.5 hours before his tip, under 50% he sits; at 50% or more he plays, and odds nobody can give play him. Before that he plays
- * whatever they say: judged by the other nights' counts, 15 of the 26 men a morning rule sat played, against 24 of 58 later on. So he turns at most once by the clock. Never a man Adam typed on or put
- * In (his), one in a confirmed five, or one whose game has tipped. Pure.
+ * Whether his odds sit him: never. Every Questionable man counts as playing, whatever his odds (Adam 6:14 PM 12-22); the odds are worked out and shown on his tag only. Kept as the one answer the minutes
+ * engine asks (minutes/odds-sits.js), so a team already tipped still reads the men a snapshot froze as sat. Pure.
  */
-export function sitsByOdds(odds, { his = false, confirmed = false, tipped = false } = {}) {
-  if (his || confirmed || tipped || odds?.state !== "ok") return false;
-  return odds.hours === COUNTED_AT.near && odds.share < SIT_UNDER;
+export function sitsByOdds() {
+  return false;
 }
 
 const near5 = (share) => Math.round(share / 5) * 5;
@@ -208,7 +206,7 @@ export function oddsHover(o) {
   const lines = [oddsLine(o)];
   if (o.group) lines.push(`Tagged like him: ${o.n} of ${o.of} played (since ${md})`);
   lines.push(!isNum(o.tag_ms) ? "Tag time not known" : `${o.listed ? "On Monster's list by" : "Tagged"} ${etStamp(o.tag_ms)}`);
-  lines.push(`Under ${SIT_UNDER}% sits him from 4.5 h before tip. Your In or Out wins.`);
+  lines.push("Counted as playing whatever the odds. Your In or Out wins.");
   return lines.join("\n");
 }
 

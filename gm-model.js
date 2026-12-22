@@ -175,7 +175,7 @@ function manOf(p, { fact, question, chart, flip = null, before = null }) {
     out,
     doubtful: out && (/^doubtful/i.test(status) || p.nba_status === "Doubtful"),
     q: !out && question,
-    sat: out && p.q_sat === true, // Questionable, and his odds of playing sit him
+    sat: out && p.q_sat === true, // Questionable, sat on his odds by a snapshot saved at a tip before odds stopped sitting anyone (Adam 6:14 PM 12-22)
     missed: count?.missed ?? null,
     playedYet: count?.played ?? null,
     back: out ? null : (fact?.back ?? null),
