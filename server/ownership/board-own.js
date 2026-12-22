@@ -34,6 +34,12 @@ function pastOf(fit, slate) {
   } catch (e) { error("the ownership model's past inputs could not be read", { slate, message: e.message }); return { problem: `his past could not be read (${e.message.slice(0, 120)})` }; }
 }
 
+/**
+ * Whether AB%'s saved fit predates its ESPN-only game lines (question O-16, Adam 5:14 PM 12-22): a fit with no ESPN game count was trained with TwoGun's line on past nights, so it
+ * starts the refit by itself; the board reads it as it is until the new one lands. solo: the fit's solo part (null: no fit, nothing to refit for this). Pure.
+ */
+export const linesStale = (solo) => Boolean(solo) && !Number.isInteger(solo.game_lines?.espn_games);
+
 /** Our ownership for these players: { read, fit, state (the refit's), solo (solo-live.js applySolo's), comb (live.js combOwn's), sf (AB%'s foot) }. refit as withOurOwnership takes it. */
 function ownershipOf(players, games, slate, refit) {
   const read = readFit(), fit = read.fit ?? null;
@@ -48,7 +54,7 @@ function ownershipOf(players, games, slate, refit) {
     const guardStale = Boolean(fit?.solo) && guardsDiffer(fit.solo, guards);
     // likewise a fit on the other model's inputs than NBADFS_OWN_INPUTS asks for (inputs.js)
     const inputsStale = Boolean(fit?.solo) && soloModelOf(fit.solo.features) !== set.inputs;
-    try { state = refit(fit, { share: want, stale: Boolean(read.stale || fit?.solo_stale || guardStale || inputsStale) }); } catch (e) { state = { failed: `it could not be started (${e.message.slice(0, 120)})` }; error("the ownership refit could not be started", { message: e.message }); }
+    try { state = refit(fit, { share: want, stale: Boolean(read.stale || fit?.solo_stale || guardStale || inputsStale || linesStale(fit?.solo)) }); } catch (e) { state = { failed: `it could not be started (${e.message.slice(0, 120)})` }; error("the ownership refit could not be started", { message: e.message }); }
   }
   let solo;
   try { solo = applySolo(players, games, fit?.solo ?? null, { share: soloShare, past, spend: fit?.spend?.mean ?? null }); } catch (e) {

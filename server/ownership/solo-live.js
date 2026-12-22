@@ -49,6 +49,17 @@ export function espnLines(games) {
 }
 
 /**
+ * A past game's line as AB% may read it (Adam 5:14 PM 12-22, question O-16: no TwoGun line anywhere in AB%, its training included): the game itself when its line is ESPN's,
+ * else ESPN's line for it from the night's espn-lines.json (backfill: Map game -> that file's game, tools/ownership_backtest.mjs readEspnBackfill), else null. A TwoGun line is
+ * never returned. Returns { game (lineOf's shape: favourite, spread, total, implied), from: "slate" | "backfill" } or null. Pure.
+ */
+export function espnLineOf(game, backfill) {
+  if (game?.line_source === "espn") return { game, from: "slate" };
+  const b = typeof game?.game === "string" ? backfill?.get(game.game) : null;
+  return b ? { game: b, from: "backfill" } : null;
+}
+
+/**
  * AB% for every board man. solo: the fit's solo part ({ features, w, mu, sd, fallback }), or null; share: pickShare's on soloPool; past: the past table; spend:
  * the field's average lineup spend. Returns { state: "ok" | "no_fit" | "refused", byId: Map dk_id -> { own, note }, counts, why }. A man with no projection of ours, or another figure,
  * gets none, named (no_proj). Refused when more than half the men playing lack a figure, too few men hold 800%, or the night has no games.
@@ -144,7 +155,12 @@ function soloLeftWords(solo) {
   if (notGpp.length) parts.push(`${notGpp.length} night${s(notGpp.length)} skipped with no GPP contest (${list(notGpp.map((l) => `${l.slate}: ${l.why}`))})`);
   if (thin.length) parts.push(`${thin.length} night${s(thin.length)} left out of AB%'s fit and grade, too few men with our projection (${list(thin.map((l) => l.slate))})`);
   if (cold.length) parts.push(`${cold.length} night${s(cold.length)} left out of the grade, TwoGun's read empty or cold (${list(cold.map((l) => `${l.night}: ${l.why}`))})`);
-  if (Number.isInteger(gl?.espn_nights) && Number.isInteger(gl?.twogun_nights)) parts.push(`game lines: ${gl.espn_nights} night${s(gl.espn_nights)} ESPN, ${gl.twogun_nights} TwoGun`);
+  // question O-16: the fit reads ESPN's lines only; a fit made before it counted its nights by source and says so until the next fit
+  if (Number.isInteger(gl?.espn_games) && Number.isInteger(gl?.no_line_games)) {
+    const back = Number.isInteger(gl.backfill_games) && gl.backfill_games > 0 ? ` (${gl.backfill_games} from ESPN's game summaries for past nights)` : "";
+    const none = gl.no_line_games > 0 ? `; ${gl.no_line_games} game${s(gl.no_line_games)} with no ESPN line on ${gl.no_line_nights?.length ?? "?"} night${s(gl.no_line_nights?.length ?? 0)}, read with no game line` : "";
+    parts.push(`game lines ESPN's only: ${gl.espn_games} game${s(gl.espn_games)}${back}${none}`);
+  } else if (Number.isInteger(gl?.espn_nights) && Number.isInteger(gl?.twogun_nights)) parts.push(`game lines: ${gl.espn_nights} night${s(gl.espn_nights)} ESPN, ${gl.twogun_nights} TwoGun`);
   const su = solo?.spread_unknown; // code review 12-08 (G20): a man with no game spread is read at his slate's average, counted
   if (Number.isInteger(su?.men) && su.men > 0) parts.push(`${men(su.men)} in the fit with no game spread on ${su.nights.length} night${s(su.nights.length)}, read at the slate's average spread`);
   const nu = solo?.usage_unknown; // Adam 12-05, item 7: an Out teammate with no usage in the boxes frees none in the fit (G62)
