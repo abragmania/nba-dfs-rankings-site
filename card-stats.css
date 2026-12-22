@@ -20,19 +20,33 @@
 .card .cstrip:has(.cset){display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:0.5rem;row-gap:0}
 .card .cstrip:has(.cset) .crole{display:contents}
 .card .cstrip:has(.cset) .crole>*{grid-column:1 / -1}
-.card .cstrip .cset,.card .cstrip .cget,.card .cstrip:has(.cset) .cinfo{border:1px solid var(--ln);padding:0.375rem 0.75rem}
-.card .cstrip .crole>.cset{display:flex;flex-direction:column;align-items:flex-start;gap:0.375rem;grid-column:1;grid-row:1 / 3;border-radius:0.375rem}
-.card .cstrip .crole>.cget{display:flex;flex-wrap:wrap;align-content:flex-start;align-items:flex-end;gap:0.25rem 1rem;grid-column:2;grid-row:1;border-bottom:0;border-radius:0.375rem 0.375rem 0 0;background:var(--p2)}
-.card .cstrip:has(.cset) .cinfo{grid-column:2;grid-row:2;align-content:flex-end;border-top:0;border-radius:0 0 0.375rem 0.375rem;background:var(--p2)}
-.card .cstrip .chd{flex:0 0 100%;font-size:0.625rem;font-weight:700;letter-spacing:0.075rem;text-transform:uppercase;color:var(--mu)}
-.card .cstrip .cset .chd{flex:none;color:var(--am)}
-.card .cstrip .cbx{display:flex;flex-wrap:wrap;align-items:center;gap:0.375rem 0.5rem}
-.card .cstrip .crole>.cset,.card .cstrip:has(.cset) .cinfo{padding-left:0.5rem;padding-right:0.5rem}
-.card .cstrip:has(.cset) .cinfo{column-gap:0.5rem}
+.card .cstrip .cset,.card .cstrip .cget,.card .cstrip:has(.cset) .cinfo{border:1px solid var(--ln);background:var(--p2)}
+.card .cstrip .crole>.cset{display:flex;flex-direction:column;align-items:center;gap:0.625rem;padding:0 0.625rem 0.75rem;grid-column:1;grid-row:1 / 3;border-radius:0.5rem}
+.card .cstrip .crole>.cget{display:flex;flex-wrap:wrap;justify-content:center;align-content:space-between;gap:0.625rem 0.5rem;padding:0 0.625rem 0.75rem;grid-column:2;grid-row:1;border-bottom:0;border-radius:0.5rem 0.5rem 0 0}
+.card .cstrip:has(.cset) .cinfo{grid-column:2;grid-row:2;display:grid;grid-auto-flow:column;justify-content:space-evenly;align-content:center;gap:0.625rem;padding:0.5rem 0.375rem;border-radius:0 0 0.5rem 0.5rem}
+/* each panel's name: one small-caps title over a hairline, the same in both, so the two line up */
+.card .cstrip .chd{flex:0 0 100%;align-self:stretch;text-align:center;padding:0.4375rem 0 0.3125rem;border-bottom:1px solid var(--ln);font-size:0.625rem;font-weight:700;letter-spacing:0.125rem;text-transform:uppercase;color:var(--mu)}
+.card .cstrip .cset .chd{flex:none} /* a column: a full basis would be its whole height */
+.card .cstrip .cbx{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:0.5rem 1.25rem}
+/* the figures he gets: three equal columns, the labels on one line and the numbers on one baseline */
+#card .crole .cget .crf{flex:0 0 100%;align-self:center;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto auto;row-gap:0.375rem;column-gap:0.5rem}
+#card .crole .cget .cfg{display:grid;grid-row:span 2;grid-template-rows:subgrid;justify-items:center;align-items:baseline;line-height:1}
+#card .crole .cget .cfg i{font-size:0.625rem;letter-spacing:0.075rem;color:var(--mu)}
+#card .crole .cget .cfg b{line-height:1}
+#card .crole .cget .cfg-p b{font-size:2.25rem}
+#card .crole .cget .cfg-v b,#card .crole .cget .cfg-s b{font-size:1.5rem}
+/* where the minutes come from and what he has played: one small label over each value, in equal columns */
+.card .cstrip:has(.cset) .cinfo .ci{display:flex;flex-direction:column;align-items:center;gap:0.1875rem;white-space:nowrap}
+.card .cstrip:has(.cset) .cinfo .ci:empty{display:none} /* the injury tag's place with no tag: no column of its own */
+.card .cstrip:has(.cset) .cinfo .ci i{font-size:0.625rem;font-weight:600;letter-spacing:0.0625rem;color:var(--mu)}
+.card .cstrip:has(.cset) .cinfo .ci b{display:flex;align-items:baseline;gap:0.25rem;font-size:0.875rem}
+.card .cstrip:has(.cset) .cinfo .ci b i{font-size:0.75rem;letter-spacing:0}
+.card .cstrip:has(.cset) .cinfo .ci b i.up{color:var(--gr)}.card .cstrip:has(.cset) .cinfo .ci b i.dn{color:var(--rd)}.card .cstrip:has(.cset) .cinfo .ci b i.gapw{color:var(--am)}
+.card .cstrip:has(.cset) .crr:has(>.crsaid:empty){display:none}
 body.phone .card .cstrip:has(.cset){grid-template-columns:minmax(0,1fr)}
 body.phone .card .cstrip .crole>.cset{grid-column:1;grid-row:1;margin-bottom:0.5rem}
 body.phone .card .cstrip .crole>.cget{grid-column:1;grid-row:2}
-body.phone .card .cstrip:has(.cset) .cinfo{grid-column:1;grid-row:3}
+body.phone .card .cstrip:has(.cset) .cinfo{grid-column:1;grid-row:3;grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:0.5rem}
 /* the header (Adam 12-22): name, then team and bio on the lines under it, then one row of matching buttons with ESC at its far right. The phone keeps its own arrangement (phone.css). */
 body:not(.phone) .card .ch{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0.25rem 0.75rem}
 body:not(.phone) .card .ch>.logo,body:not(.phone) .card .ch>.chipx{grid-column:1;grid-row:1 / 3;align-self:start}
@@ -125,25 +139,46 @@ body:not(.phone) #card .ch .acts button:active,#card .ch .a-cn:active{transform:
 .card .cf-tbl tr.csum td:nth-child(2){font-size:1.5rem;color:var(--am)}
 .card .cf-tbl tr.csum td.tgc{font-size:1.0625rem}
 /* what he can type is a filled, outlined field; what the app works out (projection, value, salary) stays bare figures past a rule (Adam 12-22) */
-#card .cstrip .crole .crb input,.card .cexp .limb{background:color-mix(in srgb,var(--tx) 11%,var(--p));border:1px solid color-mix(in srgb,var(--tx) 48%,var(--p));border-radius:0.25rem;cursor:text}
-#card .cstrip .crole .crb input{height:1.875rem;font-size:0.9375rem;color:var(--tx)}
-#card .cstrip .crole .crb input:hover,#card .cstrip .crole .crb input:focus,.card .cexp .limb:hover:not(:disabled),.card .cexp .limb:focus-visible{border-color:var(--am)}
-#card .cstrip .crole .crb.pin input,.card .cexp .limb.on{border-color:var(--am);color:var(--am)}
-#card .cstrip .crole .crb input[readonly]{opacity:0.55;cursor:default}
-/* Min and DK/min: the name sits over its box, larger, and the two boxes draw the eye first (Adam 4:41 PM 12-22) */
-#card .crole .crb{flex-direction:column;align-items:center;row-gap:0.25rem;flex-wrap:nowrap}
-#card .cset .cbx{margin-top:0.75rem}
-/* his role in words beside the five role buttons (Adam 5:34 PM 12-22) */
-#card .cset .csegr{display:flex;align-items:center;gap:0.875rem}
-#card .cset .crname{font-size:1.125rem;font-weight:800;color:var(--tx);white-space:nowrap}
+.card .cexp .limb{background:color-mix(in srgb,var(--tx) 11%,var(--p));border:1px solid color-mix(in srgb,var(--tx) 48%,var(--p));border-radius:0.25rem;cursor:text}
+.card .cexp .limb:hover:not(:disabled),.card .cexp .limb:focus-visible{border-color:var(--am)}
+.card .cexp .limb.on{border-color:var(--am);color:var(--am)}
+/* his role: the five buttons, with his role in words beside them (Adam 5:34 PM 12-22) */
+#card .cset .csegr{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0.5rem 0.75rem}
+#card .cset .seg{border:0;background:none} /* the buttons are the whole control: no second outline round them */
+#card .cset .seg .rs{height:2rem;min-width:2.5rem;font-size:0.8125rem;background:var(--p)}
+#card .cset .seg .rs:first-child{border-radius:0.375rem 0 0 0.375rem}
+#card .cset .seg .rs:last-child{border-radius:0 0.375rem 0.375rem 0}
+#card .cset .seg .rs:hover{color:var(--tx)}
+#card .cset .seg .rs.on.starter{background:var(--gr);color:var(--p)}
+#card .cset .seg .rs.on.bench_plus{background:var(--am);color:var(--p)}
+#card .cset .seg .rs.on.bench{background:color-mix(in srgb,var(--gr) 22%,var(--p));color:var(--tx)}
+#card .cset .seg .rs.on.oor{background:color-mix(in srgb,var(--mu) 30%,var(--p));color:var(--tx)}
+#card .cset .seg .rs.on.out{background:var(--rd);color:var(--p)}
+#card .cset .crname{min-width:6rem;font-size:1rem;font-weight:800;color:var(--tx);white-space:nowrap}
 #card .cset .crname.starter{color:#3ddc84}
 #card .cset .crname.out{color:var(--rd,#ff5c5c)}
-#card .crole .crb .crl{flex:0 0 100%;text-align:center;font-size:0.9375rem;font-weight:600;color:var(--tx);letter-spacing:0.01em}
-#card .cstrip .crole .crb input{height:2.25rem;font-size:1.1875rem;font-weight:800;background:color-mix(in srgb,var(--tx) 16%,var(--p));border:1.5px solid color-mix(in srgb,var(--tx) 75%,var(--p))}
-#card .cstrip .crole .crb.pin input{border-color:var(--am);color:var(--am)}
-#card .crole .crb .mstep input[data-crk="m"]{width:3rem}
-#card .crole .crb .mstep input[data-crk="d"]{width:4rem}
-#card .cstrip .crole .crb .mstep .msb{height:2.25rem;width:1.75rem}/* the opponent's seven stats as one even row of cells, the stat's name over its effect */
+/* Min and DK/min: the name centred over one field holding minus, the number and plus; the two draw the eye first (Adam 4:41 PM 12-22) */
+#card .cset .crb{flex-direction:column;align-items:center;row-gap:0.375rem;flex-wrap:nowrap}
+#card .cset .crb .crl{text-align:center;font-size:0.9375rem;font-weight:700;color:var(--tx);letter-spacing:0.02em;line-height:1}
+#card .cset .crb .mstep{align-items:stretch;gap:0;height:2.75rem;overflow:hidden;border:1.5px solid color-mix(in srgb,var(--tx) 65%,var(--p));border-radius:0.5rem;background:var(--p)}
+#card .cset .crb .mstep:focus-within,#card .cset .crb .mstep:hover{border-color:var(--am)}
+#card .cset .crb.pin .mstep{border-color:var(--am)}
+#card .cstrip .cset .crb .mstep .msb{width:2rem;height:auto;border:0;border-radius:0;font-size:1.125rem;color:var(--tx)}
+#card .cstrip .cset .crb .mstep .msb:hover:not(:disabled){background:color-mix(in srgb,var(--tx) 12%,transparent)}
+#card .cstrip .cset .crb .mstep input{width:4rem;height:100%;min-width:0;padding:0;text-align:center;border:0;border-left:1px solid var(--ln);border-right:1px solid var(--ln);border-radius:0;background:color-mix(in srgb,var(--tx) 13%,var(--p));color:var(--tx);font-size:1.375rem;font-weight:800;font-variant-numeric:tabular-nums;cursor:text}
+#card .cstrip .cset .crb.pin .mstep input{color:var(--am);background:color-mix(in srgb,var(--am) 14%,var(--p))}
+#card .cstrip .cset .crb .mstep input[readonly]{opacity:0.55;cursor:default}
+body.phone #card .cstrip .cset .crb .mstep{height:3rem}
+body.phone #card .cstrip .cset .crb .mstep .msb{width:2.75rem}
+/* the phone: Min and DK/min stay side by side, his role stays beside the buttons where the name fits, and the three figures fit the panel */
+body.phone #card .cstrip .cset .crb .mstep input{width:3.25rem;font-size:1.25rem}
+body.phone #card .cstrip .crole>.cset{padding-left:0.25rem;padding-right:0.25rem}
+body.phone #card .cset .cbx{column-gap:0.75rem}
+body.phone #card .cset .csegr{column-gap:0.5rem}
+body.phone #card .cset .crname{min-width:0}
+body.phone #card .crole .cget .cfg-p b{font-size:2rem}
+body.phone #card .crole .cget .cfg-v b,body.phone #card .crole .cget .cfg-s b{font-size:1.25rem}
+/* the opponent's seven stats as one even row of cells, the stat's name over its effect */
 .card .cfx .oxc{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0.125rem}
 .card .cfx .oxk{flex-direction:column;align-items:center;gap:0;padding:0.125rem 0;font-size:0.6875rem;white-space:nowrap}
 .card .cfx .oxk i{margin:0;font-size:0.5625rem}
