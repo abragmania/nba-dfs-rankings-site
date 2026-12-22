@@ -246,7 +246,8 @@ function fillAll(men, x, places) {
 /**
  * The men's own averages often add to more than a game has, as each holds nights when somebody else was away, and a stand-in going up adds more. The usual starters and the top of the bench (top) keep their normals. What the averages
  * alone are over is given by the plain bench men and the stand-ins, each the same part of his. What a stand-in went up by (rises: Map id -> minutes) is given by him, down to his own normal, and the plain bench men, each the same part, but never by a big for a guard or a guard for a big (bigAndSmall):
- * what those cannot give, he does not get. Only when all that is not enough does the top of the bench give, each the same part. x is changed in place.
+ * what those cannot give, he does not get. Only when all that is not enough does the top of the bench give, each the same part, and only when even that is not enough the usual starters, each the same part.
+ * A man with Adam's own number never gives, nor a forced man below his floor. x is changed in place.
  */
 function fitTeam(men, x, rises) {
   const has = (m) => sumOf(Object.values(x.get(m.id))),
@@ -281,6 +282,8 @@ function fitTeam(men, x, rises) {
       give([u, ...plain.filter((m) => !bigAndSmall(m, u))], (m) => floor.get(m.id) ?? m.floor ?? 0, total() - (over * rises.get(u.id)) / wentUp);
     }
   give(men.filter((m) => !m.fixed && m.seat === "rotation" && m.top), () => 0);
+  // still over with everyone else at his floor (Toronto 12-22: Adam's own 35 for two starters and a forced backup at his floor left 242.2): the usual starters give last, each the same part, so the team is 240
+  give(men.filter((m) => !m.fixed && m.seat === "five" && m.usual), (m) => m.floor ?? 0);
 }
 
 /**
