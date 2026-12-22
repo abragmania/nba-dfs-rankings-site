@@ -19,7 +19,7 @@ const open = (m) => `data-dk-id="${esc(m.id)}" tabindex="0" role="button" title=
 function flipBtn(m, x, cls = "") {
   if (!x.flips) return "";
   const set = x.flips.has(m.id),
-    words = set ? "Undo" : m.out ? "Play" : m.q ? "If he sits" : "Sit",
+    words = set ? "Undo" : m.out ? "Play" : m.q ? `What if ${m.last} sits?` : "Sit", // named, so it is plainly about him (Adam 5:59 PM 12-22)
     title = set ? `Put ${m.name} back as he is tonight` : `See the minutes with ${m.name} ${m.out ? "playing" : "sitting"}`;
   return `<button type="button" class="gm-flip${cls}${set || m.q ? " gm-shown" : ""}" data-gm-flip="${esc(m.id)}" title="${esc(title)}">${words}</button>`;
 }
@@ -79,7 +79,8 @@ export function pickerHtml(games, marks, x) {
 const standsOut = (outs) => outs.find((o) => o.missing) ?? outs.find(onStage) ?? null;
 
 /** How big a man out is, over his name, for the two biggest sizes (gm-model.js sizeOf; Adam 5:24 PM 12-17: a key man crossed out must read as one). */
-const bigTag = (o) => (o.size === 1 ? `<i class="gm-big">STAR</i>` : o.size === 2 ? `<i class="gm-big key">KEY PLAYER</i>` : "");
+// Sits just above his own name, so it reads as his (Adam 5:59 PM 12-22: alone in the card's corner it looked like the starter's).
+const bigTag = (o) => (o.size === 1 ? `<i class="gm-big">STAR OUT</i>` : o.size === 2 ? `<i class="gm-big key">KEY PLAYER OUT</i>` : "");
 const newTag = (o) => (gameOut(o) === 1 ? `<i class="gm-new">NEW</i> ` : "");
 /** The most letters of his reason that fit on one line over his chest or beside his replacement's head. */
 const WHY_MAX = 17;
