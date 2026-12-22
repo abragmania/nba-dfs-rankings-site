@@ -203,7 +203,7 @@ export function namedOut(m) {
 /** The usual minutes that make a man off the bench as much of an absence as a starter's. */
 export const STAGE_MIN = 24;
 /** Whether an Out man stands on the stage behind a starter, where he reads as a starter who is out: one who is (missedAsStarter), or one who plays STAGE_MIN or more as a rule. Anyone else is a line in the bench. Pure. */
-export const onStage = (m) => m.out && (m.missing || (isNum(m.usual) && m.usual >= STAGE_MIN));
+export const onStage = (m) => m.out && (m.missing || m.size === 1 || (isNum(m.usual) && m.usual >= STAGE_MIN)); // a star out always stands up top, however long he has been gone (Adam 10:57 AM 12-22: Leonard, 27 games out)
 
 // ---------- one team ----------
 /**
@@ -317,6 +317,14 @@ export function teamModel(code, players, { work = null, facts = {}, questionOf =
   // the man who runs the point leaves the point, also where the chart lists him at the other guard spot beside a second point guard (the sentence says who runs it now)
   const point = (m) => runsPoint(m) && tier?.depth?.votes?.[keyOf(m)]?.pos === SEATS[0];
   for (const m of outs) m.seat = point(m) ? SEATS[0] : seatOf(m);
+  // only one man stands up top at a position: a second there (Leonard beside Barnes at SF, Adam 10:57 AM 12-22) moves over the starter at another position he plays where nobody stands, else to a neighbouring one
+  const stands = (s) => outs.filter((o) => o.seat === s && onStage(o)).sort((a, b) => Number(b.missing) - Number(a.missing) || a.size - b.size || b.weight - a.weight);
+  for (const seat of SEATS)
+    for (const m of stands(seat).slice(1)) {
+      const at = SEATS.indexOf(seat), free = (s) => s !== seat && stands(s).length === 0;
+      const to = SEATS.find((s) => m.dk.includes(s) && free(s)) ?? [SEATS[at + 1], SEATS[at - 1]].find((s) => s && free(s));
+      if (to) m.seat = to;
+    }
   // every other healthy man stands as a quiet line under the position he plays or would fit at (Adam 5:33 PM 12-18); seated after the move above, so he changes no bench card's place
   const rest = men.filter((m) => !m.out && !m.starter && !bench.includes(m));
   // his DraftKings position decides where the chart has him at one he does not list (Adam 5:49 PM 12-18: those positions are set)

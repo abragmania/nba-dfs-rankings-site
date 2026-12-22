@@ -41,6 +41,7 @@ body:not(.light) .gmv :is(.gm-pk,.gm-tl,.gm-vs,.gm-lg) .logo{filter:drop-shadow(
 
 /* ---------- the scene ---------- */
 .gm-view{flex:1 1 0;min-height:0;margin:0 calc(-1*var(--gut))}
+body:not(.phone) .gm-view{margin:0 calc(1.2vw - var(--gut));border-radius:0.9rem;overflow:clip} /* pulled in a little from the screen's edges (Adam 10:58 AM 12-22: just a little) */
 .gm-sc{position:relative;display:flex;flex-direction:column;justify-content:space-between;height:100%;padding:0.9rem var(--gut) 0.5rem;overflow:clip;isolation:isolate;
   background:radial-gradient(55% 60% at 50% 44%,color-mix(in srgb,var(--c) 52%,transparent),transparent),radial-gradient(40% 50% at 88% 12%,color-mix(in srgb,var(--c2,var(--c)) 30%,transparent),transparent),radial-gradient(40% 50% at 8% 90%,color-mix(in srgb,var(--c2,var(--c)) 22%,transparent),transparent),linear-gradient(color-mix(in srgb,var(--c) 34%,var(--bg)),color-mix(in srgb,var(--c) 16%,var(--bg)) 70%,color-mix(in srgb,var(--c) 6%,var(--bg)))} /* both team colours, stronger (Adam 6:38 PM 12-17) */
 .gm-sc{--soft:color-mix(in srgb,var(--tx) 82%,var(--c))} /* the lighter words carry the team's colour, so none reads as grey on it (Adam 9:04 AM 12-18) */
@@ -93,12 +94,12 @@ body:not(.light) .gmv :is(.gm-pk,.gm-tl,.gm-vs,.gm-lg) .logo{filter:drop-shadow(
 .gm-stage .cc-hs{-webkit-mask:linear-gradient(#000 84%,transparent);mask:linear-gradient(#000 84%,transparent)}
 .gm-none{position:absolute;inset:auto 0 1rem;text-align:center;font-size:1.1rem;color:var(--mu)}
 /* what a starter is tonight: a light round him and the words across his chest */
-.gm-col.q .gm-fg{filter:drop-shadow(0 0 0.55rem color-mix(in srgb,var(--am2) 85%,transparent))}
+.gm-col.q .gm-fg{filter:none} /* no yellow halo round a Questionable man (Adam 10:55 AM 12-22): his label says it */
 .gm-col.back .gm-fg{filter:drop-shadow(0 0 0.5rem color-mix(in srgb,var(--bk) 60%,transparent))}
 .gm-col.back:is(.age1,.age2) .gm-fg{filter:drop-shadow(0 0 0.8rem var(--bk))}
 .gm-bd{position:absolute;bottom:0.5rem;left:50%;transform:translateX(-50%);padding:0.15rem 0.85rem;border-radius:2rem;font-size:1.2rem;font-weight:700;line-height:1.4;white-space:nowrap;color:#0a0a0c}
 .has-out .gm-bd{left:26%}
-.gm-bd.am{background:var(--am2)}.gm-bd.bk{background:var(--bk)}.gm-bd.gr{background:#39e58c}
+.gm-bd.am{color:#ffd88a;background:color-mix(in srgb,#0a0a0c 58%,transparent);backdrop-filter:blur(0.4rem);box-shadow:inset 0 0 0 0.1rem color-mix(in srgb,#ffc23d 60%,transparent)}.gm-bd.bk{background:var(--bk)}.gm-bd.gr{background:#39e58c}
 
 .gm-nb{container-type:inline-size;display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;align-items:center;column-gap:0.5rem;padding-top:0.55rem;border-top:0.14rem solid color-mix(in srgb,var(--c) 70%,var(--tx))}
 /* a name: the first name over the last, the DraftKings position in a chip beside it. The two stay on one line at any length: the chip holds its size (--k its letters) and the name (--e its width in ems)
@@ -107,7 +108,7 @@ body:not(.light) .gmv :is(.gm-pk,.gm-tl,.gm-vs,.gm-lg) .logo{filter:drop-shadow(
 .gm-nn>*{display:block;text-decoration:none}
 .gm-nn>span{display:flex;align-items:center;gap:0.5rem}
 .gm-nn b{font-weight:700;letter-spacing:-0.03em}
-.gm-dk{flex:none;padding:0 0.3rem;border-radius:0.25rem;font:700 0.8rem/1.4 "JetBrains Mono",monospace;background:#ffb000;color:#0a0a0c}
+.gm-dk{flex:none;padding:0 0.3rem;border-radius:0.25rem;font:700 0.8rem/1.4 "JetBrains Mono",monospace;background:color-mix(in srgb,var(--tx) 16%,transparent);color:var(--tx)} /* a quiet chip, not yellow (Adam 10:55 AM 12-22) */
 .gm-sal{flex:none;margin-left:0.4rem;padding:0 0.3rem;border-radius:0.25rem;font:700 1.05rem/1.35 "JetBrains Mono",monospace;color:var(--tx)} /* one colour at every price (Adam 10:54 AM 12-21) */
 .gm-nb .gm-nn{grid-column:1/-1}
 .gm-nb .gm-nn u{font-size:1.55rem;font-weight:500;line-height:1.1;color:var(--soft)}
@@ -117,7 +118,7 @@ body:not(.light) .gmv :is(.gm-pk,.gm-tl,.gm-vs,.gm-lg) .logo{filter:drop-shadow(
 .gm-nb strong{font-size:2.8rem;line-height:1;letter-spacing:-0.02em}
 .gm-nb strong i{margin-left:0.25rem;font-size:1.45rem;letter-spacing:0}
 .gm-ps{font-size:1.4rem;font-weight:500;color:color-mix(in srgb,var(--tx) 64%,var(--c))}
-.gm-gain{display:block;font-size:1.3rem;font-weight:600;letter-spacing:-0.01em;line-height:1.25;color:var(--am2);text-wrap:balance}
+.gm-gain{display:block;font-size:1.3rem;font-weight:600;letter-spacing:-0.01em;line-height:1.25;color:color-mix(in srgb,var(--am2) 38%,var(--tx));text-wrap:balance}
 .gm-gain span{display:inline-block}
 .gm-nb .gm-gain{grid-column:1/-1}
 
@@ -139,8 +140,8 @@ body:not(.light) .gmv :is(.gm-pk,.gm-tl,.gm-vs,.gm-lg) .logo{filter:drop-shadow(
 .size2>.gm-of .gm-x path{stroke-width:0.65rem}
 .gm-oc{position:absolute;right:0;bottom:calc(min(var(--H)*var(--s),100cqh - var(--lab,4.9rem)) - 0.3rem);text-align:right;white-space:nowrap;text-shadow:0 0 0.3rem var(--bg),0 0 0.6rem var(--bg)}
 .gm-oc>*{display:block;text-decoration:none;font-style:normal}
-.gm-oc .gm-big{display:inline-block;margin-bottom:0.3rem;padding:0.1rem 0.5rem;border-radius:0.3rem;font-size:0.85rem;font-weight:800;font-style:normal;letter-spacing:0.08em;line-height:1.2;text-shadow:none;color:#1a1000;background:#ffc23d}
-.gm-oc .gm-big.key{color:var(--tx);background:none;box-shadow:inset 0 0 0 0.12rem #ffc23d}
+.gm-oc .gm-big{display:inline-block;margin-bottom:0.3rem;padding:0.1rem 0.5rem;border-radius:0.3rem;font-size:0.85rem;font-weight:800;font-style:normal;letter-spacing:0.08em;line-height:1.2;text-shadow:none;color:var(--tx);background:color-mix(in srgb,var(--tx) 16%,transparent)}
+.gm-oc .gm-big.key{color:var(--tx);background:none;box-shadow:inset 0 0 0 0.12rem color-mix(in srgb,var(--tx) 55%,transparent)}
 .gm-oc u{font-size:1.25rem;font-weight:500;line-height:1;color:var(--soft)}
 .gm-oc b{font-size:min(2.2rem,calc(55cqw/var(--e)));font-weight:700;letter-spacing:-0.03em;line-height:1.1;color:color-mix(in srgb,var(--x) 70%,var(--tx))}
 .size3>.gm-oc b{font-size:min(1.9rem,calc(55cqw/var(--e)))}
@@ -169,7 +170,7 @@ body:not(.phone) .gm-bc:empty{background:none}
 .gm-rm strong s{margin-left:0.2rem;font-size:0.8rem;font-weight:500;text-decoration:none}
 .gm-rm:hover b{text-decoration:underline;text-underline-offset:0.2rem}
 .gm-rm i{font-size:0.85rem;font-style:normal;white-space:nowrap}
-.gm-rm em{grid-column:1/-1;margin-top:-0.15rem;font-style:normal;font-weight:700;color:var(--am2)}
+.gm-rm em{grid-column:1/-1;margin-top:-0.15rem;font-style:normal;font-weight:700;color:color-mix(in srgb,var(--am2) 38%,var(--tx))}
 .gm-bn{container-type:inline-size;align-self:center;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:0.7rem;min-width:0}
 .gm-bn.top{align-self:start}
 .gm-th{position:relative;flex:none;height:var(--f);width:calc(var(--f)*1.05);overflow:hidden;border-radius:0.5rem;background:linear-gradient(color-mix(in srgb,var(--c) 24%,transparent),color-mix(in srgb,var(--tx) 7%,transparent))}
@@ -187,8 +188,8 @@ body:not(.phone) .gm-bc:empty{background:none}
 .gm-bn strong :is(s,i){display:block;margin:0;font-size:1.15rem;line-height:1.2rem}
 .gm-bn strong:has(i) s{display:none}
 .gm-bn .gm-gain{grid-column:1/-1;margin-top:0.2rem;font-size:1.15rem}
-.gm-bt .am{color:var(--am2)}.gm-bt .bk{color:var(--bk)}.gm-bt .gr{color:var(--gr)}
-.gm-bn.q .gm-th{box-shadow:inset 0 0 0 0.16rem var(--am2)}
+.gm-bt .am{color:color-mix(in srgb,var(--am2) 38%,var(--tx))}.gm-bt .bk{color:var(--bk)}.gm-bt .gr{color:var(--gr)}
+.gm-bn.q .gm-th{box-shadow:inset 0 0 0 0.16rem color-mix(in srgb,var(--am2) 55%,transparent)}
 .gm-bn.back .gm-th{box-shadow:inset 0 0 0 0.16rem var(--bk)}
 .gm-ol .cc-hs{filter:grayscale(1) brightness(0.55)}
 .gm-ol .gm-x{left:18%;top:10%;width:64%;height:80%}
@@ -279,9 +280,9 @@ body:not(.phone) .gm-rest{font-size:1.1rem}
 body.light .gmv{--am2:#9a5b00;--bk:#0b7396;--pos:#1f5fbf}
 body.light .gm-sc{background:radial-gradient(62% 70% at 50% 46%,color-mix(in srgb,var(--c) 26%,transparent),transparent),linear-gradient(color-mix(in srgb,var(--c) 16%,var(--bg)),color-mix(in srgb,var(--c) 6%,var(--bg)) 70%,var(--bg))}
 body.light .gm-wm{opacity:0.1}
-body.light .gm-bd.am{background:#ffb000}
+body.light .gm-bd.am{color:#7a4a00;background:color-mix(in srgb,#fff 80%,transparent);box-shadow:inset 0 0 0 0.1rem color-mix(in srgb,#c98a00 55%,transparent)}
 body.light .gm-bd.bk{color:#fff}
-body.light .gm-col.q .gm-fg{filter:drop-shadow(0 0 0.55rem #f0a000)}
+body.light .gm-col.q .gm-fg{filter:none}
 body.light .gm-col.back:is(.age1,.age2) .gm-fg{filter:drop-shadow(0 0 0.6rem #0f9fd0)}
 body.light .gm-of .cc-hs{filter:grayscale(1) brightness(1.05) contrast(0.7)}
 body.light :is(.size1,.age1,.age2)>.gm-of .cc-hs{filter:grayscale(0.8) brightness(1) contrast(0.8)}
