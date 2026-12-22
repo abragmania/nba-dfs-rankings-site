@@ -54,7 +54,11 @@ const minutes = (m) =>
 
 /** His label's words and look: "Questionable · missed 23", "4th game back", "Fill-in starter"; null with none. */
 function labelOf(m) {
-  if (m.state === "q") return { cls: "am", words: `Questionable${m.missed >= BACK_FAR ? ` · missed ${m.missed}` : ""}` };
+  if (m.state === "q") {
+    const lean = m.q?.lean ?? "questionable";
+    const tag = m.q?.text && m.q.text !== "Q" ? m.q.text : "Questionable"; // odds not known: the plain word
+    return { cls: lean === "probable" ? "gr" : "am", words: `${tag}${m.missed >= BACK_FAR ? ` · missed ${m.missed}` : ""}` };
+  }
   if (m.state === "back") return { cls: "bk", words: backWords(m) };
   if (m.state === "plays") return { cls: "bk", words: "Plays" };
   return m.state === "fill" ? { cls: "gr", words: "Fill-in starter" } : null;
