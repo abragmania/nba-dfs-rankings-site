@@ -235,7 +235,7 @@ body:not(.phone) .gm-below{margin-bottom:auto;--f:clamp(4.4rem,calc(8.2rem - var
 body:not(.phone) .gm-nb .gm-nn{grid-area:1/1}
 body:not(.phone) .gm-nb .gm-nn>span{flex-wrap:wrap;gap:0.1rem 0.5rem}
 body:not(.phone) .gm-nb .gm-nn u{font-size:1.45rem}
-body:not(.phone) .gm-nb .gm-nn b{flex:0 0 100%;font-size:min(2.9rem,calc((100cqw - 8.6rem)/var(--e)));line-height:3rem}
+body:not(.phone) .gm-nb .gm-nn b{flex:0 0 100%;font-size:clamp(1.7rem,calc((100cqw - 6.4rem)/var(--e)),2.9rem);line-height:3rem;overflow:hidden;text-overflow:ellipsis} /* never shrunk to fine print on a narrower window (Adam 11:18 AM 12-22: Shead's name); a long one past the floor is cut, not shrunk */
 body:not(.phone) .gm-nb .gm-dk{font-size:0.95rem}
 body:not(.phone) .gm-nb .gm-sal{margin-left:0;font-size:1.2rem}
 body:not(.phone) .gm-nb .gm-ps{display:none}
