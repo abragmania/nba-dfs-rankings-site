@@ -1,7 +1,7 @@
 /* The player card's layout and figures (Adam 3:21 PM 12-09 direction A; 3:20 PM-4:03 PM 12-10, mock-up card A; card-figures.js, card-strip.js): ONE column. The header and the control strip sit above the scrolling
    body and never collapse (the card is a flex column, so they stay put while the body scrolls); then three collapsible sections (a summary line when shut, the rows when open: ours bold in the first number column,
    TwoGun's in the right-hand one in the TwoGun tint, console.css --tgt's blue), news when he has any, the seasons table, the game log, and the efficiency charts. G71: every size in rem off the root. */
-:root{--cardw:clamp(46rem,38vw,62rem)}
+:root{--cardw:clamp(46rem,38vw,62rem);--cardcol:36rem} /* --cardcol: the one column the card's tables stop at, so no row is read across the whole panel (Adam 12-22) */
 .card .ch .nm2{font-size:1.1875rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal} /* one line, the full name in its title (VQA 12-10) */
 .card .pbody>.sec{padding-left:0;padding-right:0} /* This season's games lines up with News and Last 10 (VQA 12-10) */
 .card .thru{color:var(--mu);font-weight:400;letter-spacing:0;text-transform:none;white-space:nowrap}
@@ -29,10 +29,14 @@
 .card .pbot table.log{width:100%;margin:0.375rem 0 0}
 .card .pbot .ue{border-top:0;padding-top:0}
 .card .pbot .ue-tbl td{padding-top:0.0625rem;padding-bottom:0.0625rem}
+.card .pbot table.sst{width:auto}
+.card .pbot .sst th,.card .pbot .sst td{padding-left:0.625rem;padding-right:0.625rem}
+.card .logscroll,.card .pbody .psec,.card .gsnote,.card .logwarn{max-width:var(--cardcol)}
+.card .logscroll .log th,.card .logscroll .log td{padding-left:0.3125rem;padding-right:0.3125rem}
 /* his row over TwoGun's over the difference (Adam 1:11 PM 12-20): stays at the top while the rest of the card scrolls */
 .card .pbody{padding-top:0}
 .card .pbody .cvsb{position:sticky;top:0;z-index:2;margin:0;padding:0.5rem 1rem 0.375rem;background:var(--p);border-bottom:1px solid var(--ln)}
-.card .cvs{width:100%;max-width:34rem;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}
+.card .cvs{width:100%;max-width:var(--cardcol);border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}
 .card .cvs th,.card .cvs td{height:auto;padding:0.125rem 0.5rem;text-align:right;white-space:nowrap;border:0;background:none;position:static}
 .card .cvs thead th{font-size:0.625rem;font-weight:700;color:var(--dim);letter-spacing:0.03125rem;text-transform:none}
 .card .cvs tbody th{text-align:left;padding-left:0;font-size:0.75rem;font-weight:700}
@@ -45,7 +49,7 @@
 .card .cexp b{color:var(--tx);font-weight:800}
 /* the DK per minute section */
 .card .cfig{display:flex;flex-direction:column;align-items:flex-start;gap:0.375rem}
-.card .cfd{width:100%;max-width:34rem} /* the same width as the table above it */
+.card .cfd{width:100%;max-width:var(--cardcol)} /* the same width as the table above it */
 .card .cfd{border-bottom:1px solid var(--ln)}
 .card .cfd>summary{display:flex;align-items:center;gap:0.625rem;cursor:pointer;list-style:none;padding:0.1875rem 0;user-select:none}
 .card .cfd>summary::-webkit-details-marker{display:none}
@@ -79,6 +83,19 @@
 .card .cf-tbl i.dim{color:var(--mu)}
 .card .cf-tbl i.gapw{color:var(--am)}
 .card .cf-tbl tr.cfx td{padding:0 0.5rem 0.25rem 1.25rem;white-space:normal;background:none}
+/* the three figures the section is read for (Adam 12-22): the season's, the past seasons' and tonight's, larger than the steps between them */
+.card .cf-tbl tr.ckey td,.card .cf-tbl tr.csum td{font-size:1.1875rem;font-weight:800}
+.card .cf-tbl tr.ckey td:first-child,.card .cf-tbl tr.csum td:first-child{font-size:0.8125rem;font-weight:800;color:var(--tx)}
+.card .cf-tbl tr.ckey td i,.card .cf-tbl tr.csum td i{font-size:0.75rem}
+.card .cf-tbl tr.csum td:nth-child(2){font-size:1.5rem;color:var(--am)}
+.card .cf-tbl tr.csum td.tgc{font-size:1.0625rem}
+/* what he can type is a filled, outlined field; what the app works out (projection, value, salary) stays bare figures past a rule (Adam 12-22) */
+#card .cstrip .crole .crb input,.card .cexp .limb{background:color-mix(in srgb,var(--tx) 11%,var(--p));border:1px solid color-mix(in srgb,var(--tx) 48%,var(--p));border-radius:0.25rem;cursor:text}
+#card .cstrip .crole .crb input{height:1.875rem;font-size:0.9375rem;color:var(--tx)}
+#card .cstrip .crole .crb input:hover,#card .cstrip .crole .crb input:focus,.card .cexp .limb:hover:not(:disabled),.card .cexp .limb:focus-visible{border-color:var(--am)}
+#card .cstrip .crole .crb.pin input,.card .cexp .limb.on{border-color:var(--am);color:var(--am)}
+#card .cstrip .crole .crb input[readonly]{opacity:0.55;cursor:default}
+body:not(.phone) #card .cstrip .crole .crf{border-left:1px solid var(--ln);padding-left:1rem;margin-left:0.25rem}
 /* the opponent's seven stats as one even row of cells, the stat's name over its effect */
 .card .cfx .oxc{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0.125rem}
 .card .cfx .oxk{flex-direction:column;align-items:center;gap:0;padding:0.125rem 0;font-size:0.6875rem;white-space:nowrap}

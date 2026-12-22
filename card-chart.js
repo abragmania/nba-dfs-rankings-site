@@ -160,17 +160,20 @@ export function chartParts(model) {
   const X = (i) => (n === 1 ? (x0 + x1) / 2 : x0 + padX + (i * (x1 - x0 - 2 * padX)) / (n - 1));
   const xs = P.map((_, i) => X(i));
   const axisY = top + ph + gap + ph;
-  // Team-change labels: a second row when two would touch.
+  // Team-change labels: each on the first row where its words clear the one before (about 7 units a letter at .ue-mvt's size).
   const moves = (model.moves ?? []).map((m) => ({
     ...m,
     x: m.mid || m.index === 0 ? X(m.index) : (X(m.index - 1) + X(m.index)) / 2,
   }));
-  let lastX = [-1e9, -1e9];
+  const ends = [];
   for (const m of moves) {
-    m.row = m.x - lastX[0] >= 52 ? 0 : 1;
-    lastX[m.row] = m.x;
+    const half = (`to ${m.team}${m.mid ? " (mid-season)" : ""}`.length * 7) / 2;
+    let row = 0;
+    while (row < ends.length && m.x - half < ends[row] + 6) row++;
+    m.row = row;
+    ends[row] = m.x + half;
   }
-  const rows = moves.length ? 1 + Math.max(...moves.map((m) => m.row)) : 0;
+  const rows = ends.length;
   const H = axisY + 24 + rows * 15 + 4;
   let s = "";
   const Ys = METRICS.map((m, k) => {

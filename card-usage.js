@@ -314,15 +314,15 @@ export function seasonsTable(data, dash) {
         none = isNum(r.games) && r.games === 0;
       return (
         `<tr class="${[tot ? "tot" : "", now ? "now" : ""].join(" ").trim()}"><td class="ue-l">${esc(r.label ?? seasonLabel(r.season))}${now ? '<em class="sofar" title="This season is still being played">so far</em>' : ""}</td>` +
+        `<td class="ue-l tm"${tot ? ' title="All his teams that season, combined"' : ""}>${esc(r.team)}</td>` +
         `<td>${cell(r.games, 0, c.errors.espn ? `ESPN failed: ${c.errors.espn}` : "no games count")}</td>` +
         `<td>${isNum(r.avg_minutes) ? wholeText(r.avg_minutes) : dash("no minutes for this row")}</td>` + // whole minutes (Adam 5:49 PM 12-14)
         `<td>${cell(r.dk_per_min, 2, none ? zeroWhy(r) : isNum(r.dk_per_game) ? "no minutes for this row" : espnWhy(r))}</td>` +
-        `<td>${cell(r.usg, 1, c.errors.bbr ? `Basketball-Reference: ${c.errors.bbr}` : "Basketball-Reference has no USG% for this row")}</td>` +
-        `<td class="ue-l tm"${tot ? ' title="All his teams that season, combined"' : ""}>${esc(r.team)}</td></tr>`
+        `<td>${cell(r.usg, 1, c.errors.bbr ? `Basketball-Reference: ${c.errors.bbr}` : "Basketball-Reference has no USG% for this row")}</td></tr>`
       );
     })
     .join("");
-  return `${heading}<table class="log ue-tbl sst"><thead><tr><th class="l">Season</th><th title="Games played">GP</th><th title="Minutes per game">Min</th><th title="DK points per minute, full DraftKings scoring (bonuses included); the chart below uses the league basis">DK/min</th><th title="Usage rate, Basketball-Reference">USG%</th><th class="l tm">Team</th></tr></thead><tbody>${rows}</tbody></table>`;
+  return `${heading}<table class="log ue-tbl sst"><thead><tr><th class="l">Season</th><th class="l tm">Team</th><th title="Games played">GP</th><th title="Minutes per game">Min</th><th title="DK points per minute, full DraftKings scoring (bonuses included); the chart below uses the league basis">DK/min</th><th title="Usage rate, Basketball-Reference">USG%</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 const legend = () => {

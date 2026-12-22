@@ -268,14 +268,13 @@ export function cardHtml(
     return n ? `<div class="ue-warn logwarn">${esc(n)}</div>` : "";
   };
   // One column (Adam 4:02 PM 12-10): the header and the control strip (role buttons, minutes boxes, everything gathered about his minutes and status) stay above the body and never collapse; then the
-  // figures (card-figures.js), his news when he has any, the seasons table, the game log, and the efficiency charts at the bottom.
+  // figures (card-figures.js), his news when he has any, this season's game log, the seasons table (Adam 12-22: this season first), and the efficiency charts at the bottom.
   const strip = `<div class="cstrip">${roleSlot ? `<div class="crole" data-crole></div>` : ""}<div class="cinfo">${stripInfoHtml(p, { dash, log, chip, inj, settled })}</div></div>`;
-  const u = usageHtml(p, usage, ui, { dash }),
-    cut = Math.max(0, u.indexOf('<div class="ue">')); // the seasons table is the part before the chart's own box
+  const u = usageHtml(p, usage, ui, { dash }); // the seasons table, then the chart's own box
   return (
     header() +
     strip +
-    `<div class="pbody">${cardFiguresHtml(p, { dash, limits, open, mates })}${newsHtml(p, news, dash, newsState)}<div class="pbot">${u.slice(0, cut)}</div>${gameLog()}<div class="pbot">${u.slice(cut)}</div>${cardSourceHtml(p, figs, dash)}</div>`
+    `<div class="pbody">${cardFiguresHtml(p, { dash, limits, open, mates })}${newsHtml(p, news, dash, newsState)}${gameLog()}<div class="pbot">${u}</div>${cardSourceHtml(p, figs, dash)}</div>`
   );
 }
 

@@ -63,12 +63,13 @@ function versusHtml(p, num, whose, rate) {
   const gap = minGapOf(p),
     f1 = (v) => v.toFixed(1),
     f2 = (v) => v.toFixed(2),
+    fx = (v) => `${v.toFixed(2)}x`,
     pc = (v) => `${v.toFixed(1)}%`;
   const cols = [
     { h: "Min", tip: how ? `Minutes tonight (${how})` : "Minutes tonight", a: p.minutes, b: tgMin(p), f: wholeText, no: "no projected minutes in this pull", noTg: "no TwoGun minutes in this pull" },
     { h: "DK/min", tip: "Projection ÷ minutes", a: dkTonight(p) ?? rate.total, b: rate.tgv, f: f2, no: noTonight(p), noTg: tgRate(p).why },
     { h: "Proj", tip: "Projection", a: p.projection, b: tgProj(p), f: f1, no: p.proj_note ?? "no projection in this pull", noTg: "no TwoGun projection in this pull" },
-    { h: "Value", tip: "Projection per $1,000 of salary", a: isNum(p.value) ? p.value : valuePer1k(p.projection, p.salary), b: valuePer1k(tgProj(p), p.salary), f: f2, no: "no projection or salary, so no value", noTg: "no TwoGun projection or no salary, so no TwoGun value" },
+    { h: "Value", tip: "Projection per $1,000 of salary", a: isNum(p.value) ? p.value : valuePer1k(p.projection, p.salary), b: valuePer1k(tgProj(p), p.salary), f: fx, no: "no projection or salary, so no value", noTg: "no TwoGun projection or no salary, so no TwoGun value" },
     { h: "AB%", tip: "Ownership: our AB% against TwoGun's one figure (TG%)", a: p.solo_own, b: p.tg_own, f: pc, no: p.solo_own_note ?? "no AB% for him", noTg: "no TwoGun ownership for him" },
   ];
   // The difference is of the figures as shown, so the three rows always add up to the eye.
@@ -105,12 +106,13 @@ function rateRows(p, num, off, dash, big) {
   const rows = [
     row({
       label: "Season",
+      cls: "ckey",
       mark: isNum(p.dk_per_min) ? tag : "",
       ours: num(p.dk_per_min, (v) => v.toFixed(3), p.dk_per_min_note ?? "no DK points per minute from the server"),
     }),
   ];
   for (const r of steps) {
-    rows.push(row({ ...r, cls: r.cls ?? "" }));
+    rows.push(row({ ...r, cls: /^Past seasons/.test(r.label) ? "ckey" : (r.cls ?? "") }));
     if (/^Opponent/.test(r.label))
       rows.push(`<tr class="cfx"><td colspan="3">${oppChipsHtml(p)}</td></tr>`);
   }
