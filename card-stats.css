@@ -132,7 +132,8 @@ body:not(.phone) #card .ch .acts button:active,#card .ch .a-cn:active{transform:
 #card .cstrip .crole .crb input[readonly]{opacity:0.55;cursor:default}
 /* Min and DK/min: the name sits over its box, larger, and the two boxes draw the eye first (Adam 4:41 PM 12-22) */
 #card .crole .crb{flex-wrap:wrap;row-gap:0.25rem}
-#card .crole .crb .crl{flex:0 0 100%;font-size:0.9375rem;font-weight:600;color:var(--tx);letter-spacing:0.01em}
+#card .cset .cbx{margin-top:0.75rem}
+#card .crole .crb .crl{flex:0 0 100%;text-align:center;font-size:0.9375rem;font-weight:600;color:var(--tx);letter-spacing:0.01em}
 #card .cstrip .crole .crb input{height:2.25rem;font-size:1.1875rem;font-weight:800;background:color-mix(in srgb,var(--tx) 16%,var(--p));border:1.5px solid color-mix(in srgb,var(--tx) 75%,var(--p))}
 #card .cstrip .crole .crb.pin input{border-color:var(--am);color:var(--am)}
 #card .crole .crb .mstep input[data-crk="m"]{width:3rem}
