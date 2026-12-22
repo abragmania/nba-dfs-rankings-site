@@ -263,7 +263,7 @@ body.light .ck-wm{opacity:.22}
 body.cash-on .work{grid-template-columns:minmax(0,1fr)}
 body.cash-on .pool{grid-row:2}
 .live{grid-column:1;grid-row:1;position:static;max-height:none}
-.lv-men{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(20rem,100%),1fr));gap:0 0.5rem}
+.lv-men{max-width:40rem} /* a lineup is always one man under another, never a grid (Adam 6:18 PM 12-22) */
 .ck-row .ck-b{padding:0 0.3125rem}
 .lv-foot{white-space:normal}
 }
