@@ -134,7 +134,10 @@ body:not(.phone) #card .ch .acts button:active,#card .ch .a-cn:active{transform:
 #card .crole .crb{flex-wrap:wrap;row-gap:0.25rem}
 #card .crole .crb .crl{flex:0 0 100%;font-size:0.9375rem;font-weight:600;color:var(--tx);letter-spacing:0.01em}
 #card .cstrip .crole .crb input{height:2.25rem;font-size:1.1875rem;font-weight:800;background:color-mix(in srgb,var(--tx) 16%,var(--p));border:1.5px solid color-mix(in srgb,var(--tx) 75%,var(--p))}
-#card .cstrip .crole .crb.pin input{border-color:var(--am);color:var(--am)}/* the opponent's seven stats as one even row of cells, the stat's name over its effect */
+#card .cstrip .crole .crb.pin input{border-color:var(--am);color:var(--am)}
+#card .crole .crb .mstep input[data-crk="m"]{width:3rem}
+#card .crole .crb .mstep input[data-crk="d"]{width:4rem}
+#card .cstrip .crole .crb .mstep .msb{height:2.25rem;width:1.75rem}/* the opponent's seven stats as one even row of cells, the stat's name over its effect */
 .card .cfx .oxc{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0.125rem}
 .card .cfx .oxk{flex-direction:column;align-items:center;gap:0;padding:0.125rem 0;font-size:0.6875rem;white-space:nowrap}
 .card .cfx .oxk i{margin:0;font-size:0.5625rem}

@@ -14,6 +14,20 @@ export function stepMinutes(shown, dir) {
   return w === null ? null : Math.min(PIN_MAX.m, Math.max(0, w + (dir < 0 ? -1 : 1)));
 }
 
+/** DK/min's step (Adam 4:42 PM 12-22): the shown figure rounded to 0.01, moved by 0.01, kept from 0 up to the console's ceiling. null with no figure. */
+export function stepRate(shown, dir) {
+  if (typeof shown !== "number" || !Number.isFinite(shown)) return null;
+  const c = Math.round(shown * 100) + (dir < 0 ? -1 : 1);
+  return Math.min(PIN_MAX.d, Math.max(0, c / 100));
+}
+
+/** DK/min's box between its two buttons; data-dstep is -1 or 1. */
+export function rateStepHtml(inner, off = false) {
+  const b = (down) =>
+    `<button class="msb" type="button" data-dstep="${down ? -1 : 1}" title="${down ? "0.01 less" : "0.01 more"}" aria-label="${down ? "0.01 less DK points per minute" : "0.01 more DK points per minute"}"${off ? " disabled" : ""}>${down ? "&minus;" : "+"}</button>`;
+  return `<span class="mstep">${b(true)}${inner}${b(false)}</span>`;
+}
+
 /** One button. data-mstep is -1 or 1; data-id and data-team say whose minutes. */
 export function stepButtonHtml(dir, id, team = "", off = false) {
   const down = dir < 0;

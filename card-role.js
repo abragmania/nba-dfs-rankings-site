@@ -2,7 +2,7 @@
 // same console work as the console's own controls (console-card.js). Each change goes to the board by itself, as the console's own changes do;
 // a change the send would hold back is taken back and said. Typed numbers are his: never scaled, never refused (0 to the pin limits). roleBoxHtml is DOM-free; cardRoles wires it.
 import { esc, figSourceWord, money } from "./board-util.js";
-import { stepHtml, stepMinutes, wholeText } from "./min-step.js";
+import { stepHtml, stepMinutes, wholeText, rateStepHtml, stepRate } from "./min-step.js";
 import { ROLES, ROLE_LABEL, ROLE_SHORT } from "./console-roles.js";
 import { PIN_MAX } from "./override-limits.js";
 import { isNum, valuePer1k } from "./figures.js";
@@ -58,7 +58,7 @@ export function roleBoxHtml(v, state = {}) {
       k === "m" && !r.out && r.min_aside
         ? `<button type="button" class="x" data-crrestore="1"${tip(`${r.min_aside.words.charAt(0).toUpperCase()}${r.min_aside.words.slice(1)}. Click to use it again`)}>&#8617; ${esc(wholeText(r.min_aside.value) ?? "")}</button>`
         : ""; // Adam 9:46 AM 11-20 (typed-aside.js)
-    return `<span class="crb${pinned ? " pin" : ""}"><span class="crl">${k === "m" ? "Min" : "DK/min"}</span>${k === "m" ? stepHtml(input, v.id, v.team, r.out || !isNum(val)) : input}${pinned ? `<button type="button" class="x" data-crx="${k}"${tip("Clear what you typed")}>clear</button>` : ""}${aside}</span>`;
+    return `<span class="crb${pinned ? " pin" : ""}"><span class="crl">${k === "m" ? "Min" : "DK/min"}</span>${k === "m" ? stepHtml(input, v.id, v.team, r.out || !isNum(val)) : rateStepHtml(input, r.out || !isNum(val))}${pinned ? `<button type="button" class="x" data-crx="${k}"${tip("Clear what you typed")}>clear</button>` : ""}${aside}</span>`;
   };
   const proj = r.out ? "0.0" : isNum(r.proj) ? f1(r.proj) : MISS;
   const moves = v.moves.length
@@ -161,6 +161,7 @@ export function cardRoles({ api, slate, toast }) {
       const set = e.target.closest("[data-crole-set]"),
         clear = e.target.closest("[data-crx]"),
         step = e.target.closest("[data-mstep]"),
+        dstep = e.target.closest("[data-dstep]"),
         back = e.target.closest("[data-crrestore]"),
         pick = e.target.closest("[data-crpick]");
       if (pick && !pick.disabled) {
@@ -186,6 +187,17 @@ export function cardRoles({ api, slate, toast }) {
           return send();
         });
       }
+      if (dstep && !dstep.disabled) {
+        const n = stepRate(view.row.rate, Number(dstep.dataset.dstep));
+        if (n === null) return toast("There is no DK/min figure to step from; type his DK/min.", "err");
+        fresh();
+        last = { id: view.id, k: "d", n };
+        const { team, id } = view;
+        return afterBoard(id, "d", () => {
+          api().setPin(team, id, "d", n);
+          return send();
+        });
+      } // DK/min by 0.01 (Adam 4:42 PM 12-22)
       if (set) {
         fresh();
         last = null;
