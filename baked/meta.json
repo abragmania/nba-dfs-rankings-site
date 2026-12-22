@@ -1,6 +1,6 @@
 {
-  "publishedAt": "2026-12-22T23:33:41.856Z",
-  "sourceCommit": "6e48e20a0ab7b5094d5399f3321ef75ed6902613",
+  "publishedAt": "2026-12-22T23:37:14.283Z",
+  "sourceCommit": "179efa5c8aaf2356b3a4c110fd8cb5f9a27bd2b8",
   "latest": {
     "slate": "2026-12-22-main",
     "players": 107,
@@ -13,9 +13,9 @@
   "console_missing": [],
   "files_missing": [],
   "cards": {
-    "log": 3,
+    "log": 0,
     "usage": 0,
-    "kept": 208,
+    "kept": 211,
     "none": 3
   },
   "pull_facts": {
