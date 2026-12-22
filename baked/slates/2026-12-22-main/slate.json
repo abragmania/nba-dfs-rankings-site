@@ -2,17 +2,17 @@
   "slate": "2026-12-22-main",
   "date": "2026-12-22",
   "label": "TwoGun nba_projections row (slate group 158653)",
-  "built_from": "slates/2026-12-22-main/raw/2026-12-22T100509-0500",
+  "built_from": "slates/2026-12-22-main/raw/2026-12-22T113648-0500",
   "as_of": {
-    "board_updated": "Tue, Dec 22, 7:40 AM CT",
-    "injury_report": "Tue, Dec 22, 7:30 AM CT (row meta.report)",
-    "pull_started": "2026-12-22T10:05:09-05:00",
+    "board_updated": "Tue, Dec 22, 10:23 AM CT",
+    "injury_report": "Tue, Dec 22, 10:15 AM CT (row meta.report)",
+    "pull_started": "2026-12-22T11:36:48-05:00",
     "page_updated": null
   },
   "as_of_by_source": {
     "twogun_row": {
-      "updated": "Tue, Dec 22, 7:40 AM CT",
-      "injury_report": "Tue, Dec 22, 7:30 AM CT"
+      "updated": "Tue, Dec 22, 10:23 AM CT",
+      "injury_report": "Tue, Dec 22, 10:15 AM CT"
     }
   },
   "lock": "Tue, Dec 22, 6:00 PM CT",
@@ -24,7 +24,7 @@
     "final_pre_lock": "pull.json final_pre_lock",
     "game": "board_row.json games[].game",
     "tip": "board_row.json games[].tip",
-    "line": "ESPN scoreboard odds (raw/2026-12-22T100509-0500/public/2026-12-22T100509-0500/espn_scoreboard.json): overUnder and pointSpread.home.close.line",
+    "line": "ESPN scoreboard odds (raw/2026-12-22T113648-0500/public/2026-12-22T113648-0500/espn_scoreboard.json): overUnder and pointSpread.home.close.line",
     "favourite": "worked out from ESPN's home spread",
     "spread": "worked out from ESPN's home spread",
     "total": "ESPN scoreboard odds overUnder",
@@ -52,13 +52,13 @@
     "on_report_but_playing": "board_row.json players[].status of the men on the board",
     "slate_list": "TwoGun's board (board_row.json): 81 men in the pool, 26 on the out list",
     "game_lines": "ESPN for 3 of 3 games",
-    "public_read": "raw/2026-12-22T100509-0500/public/2026-12-22T100509-0500",
+    "public_read": "raw/2026-12-22T113648-0500/public/2026-12-22T113648-0500",
     "fallback": null,
     "public_note": "Men, ids, salaries, positions, games and tips: TwoGun's board (81 men, 3 games). Game lines: ESPN for 3 of 3 games. DraftKings is not read (Adam's order of 12-03)."
   },
   "games": [
     {"game":"TOR@WAS","away":"TOR","home":"WAS","tip":"Tue, Dec 22, 6:00 PM CT","line":"WAS −1.5, total 221.5","favourite":"WAS","spread":-1.5,"total":221.5,"implied":{"TOR":110,"WAS":111.5},"line_source":"espn","twogun":{"line":"WAS −1.5, total 221.5","favourite":"WAS","spread":-1.5,"total":221.5,"implied":{"TOR":110,"WAS":111.5}}},
-    {"game":"DET@OKC","away":"DET","home":"OKC","tip":"Tue, Dec 22, 7:00 PM CT","line":"OKC −1.5, total 218.5","favourite":"OKC","spread":-1.5,"total":218.5,"implied":{"DET":108.5,"OKC":110},"line_source":"espn","twogun":{"line":"OKC −1.5, total 219.5","favourite":"OKC","spread":-1.5,"total":219.5,"implied":{"DET":109,"OKC":110.5}}},
+    {"game":"DET@OKC","away":"DET","home":"OKC","tip":"Tue, Dec 22, 7:00 PM CT","line":"OKC −1.5, total 219.5","favourite":"OKC","spread":-1.5,"total":219.5,"implied":{"DET":109,"OKC":110.5},"line_source":"espn","twogun":{"line":"OKC −1.5, total 219.5","favourite":"OKC","spread":-1.5,"total":219.5,"implied":{"DET":109,"OKC":110.5}}},
     {"game":"DAL@GSW","away":"DAL","home":"GSW","tip":"Tue, Dec 22, 9:30 PM CT","line":"GSW −3.5, total 227.5","favourite":"GSW","spread":-3.5,"total":227.5,"implied":{"DAL":112,"GSW":115.5},"line_source":"espn","twogun":{"line":"GSW −3.5, total 227.5","favourite":"GSW","spread":-3.5,"total":227.5,"implied":{"DAL":112,"GSW":115.5}}}
   ],
   "players": [
@@ -186,8 +186,6 @@
     "Tre Johnson (WAS $3.2K): Questionable, but likely playing — projected as playing",
     "Tobi Lawal (DAL $3K): Questionable, but likely playing — projected as playing"
   ],
-  "conflicts": [
-    {"player":null,"field":"TwoGun differs: DET@OKC total","values":{"ESPN":218.5,"board_row.json":219.5}}
-  ],
+  "conflicts": [],
   "missing": []
 }
