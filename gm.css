@@ -265,7 +265,7 @@ body:not(.phone) .gm-oc{right:0;top:0;bottom:0;left:52%;display:flex;flex-direct
 body:not(.phone) .gm-oc u{margin-top:auto}
 body:not(.phone) .gm-oc .gm-big{margin:auto 0 0.25rem;-webkit-mask:none}
 /* the tag takes the push down, so it rides on top of his name, not in the card's corner */
-.gm-oc .gm-big + u{margin-top:0}
+body:not(.phone) .gm-oc .gm-big + u{margin-top:0}
 body:not(.phone) .gm-oc u{font-size:1.1rem}
 body:not(.phone) .gm-oc em{white-space:normal;text-wrap:balance}
 body:not(.phone) .gm-oc b{font-size:min(1.9rem,calc(42cqw/var(--e)))}

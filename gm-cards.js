@@ -19,9 +19,9 @@ const open = (m) => `data-dk-id="${esc(m.id)}" tabindex="0" role="button" title=
 function flipBtn(m, x, cls = "") {
   if (!x.flips) return "";
   const set = x.flips.has(m.id),
-    words = set ? "Undo" : m.out ? "Play" : m.q ? `What if ${m.last} sits?` : "Sit", // named, so it is plainly about him (Adam 5:59 PM 12-22)
+    words = set ? "Undo" : m.out ? "Play" : m.q ? (cls ? `What if ${m.last} sits?` : "If he sits") : "Sit", // named on the stage, where it sat apart from him (Adam 5:59 PM 12-22); a bench man's rides on his own small picture, where a name would cover his
     title = set ? `Put ${m.name} back as he is tonight` : `See the minutes with ${m.name} ${m.out ? "playing" : "sitting"}`;
-  return `<button type="button" class="gm-flip${cls}${set || m.q ? " gm-shown" : ""}" data-gm-flip="${esc(m.id)}" title="${esc(title)}">${words}</button>`;
+  return `<button type="button" class="gm-flip${cls}${set ? " gm-shown" : ""}" data-gm-flip="${esc(m.id)}" title="${esc(title)}">${words}</button>`;
 }
 // his picture with his team's logo behind it: a man with no picture, or one that does not load (gm-view.js marks it gone), shows the logo. big: the large picture, for the men on the stage
 const cut = (m, x, cls = "", big = false) => {
