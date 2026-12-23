@@ -88,6 +88,14 @@ export const FIG_COLS = {
     title: "no minutes in this pull",
     head: "Minutes: tonight's minutes on this board (click a figure to type your own)",
   },
+  // New min (Adam 4:48 PM 12-23, question M-100): the server's new_min and new_min_note (minutes2/board-figure.js); read-only, nothing else reads it
+  new_min: {
+    key: "new_min",
+    label: "New min",
+    cls: "num newmin",
+    title: "no figure from the separate minutes model",
+    head: "New min: the separate learned minutes model, view only; nothing uses it",
+  },
   // This season's figures from Basketball-Reference, attached by the server (usage/board_figures.js); each player's
   // *_note says why a figure is missing, and *_tag marks last season's figure ("LY") or a 1-2 game sample ("1g", "2g").
   dk_per_min: {
@@ -191,6 +199,7 @@ const FAM = {
   solo_own: "p",
   tg_own: "p",
   minutes: "p",
+  new_min: "p",
   dk_tonight: "p",
   min_swing: "p",
   opp: "p",
@@ -209,6 +218,7 @@ const RUN = {
   floor: "floor",
   floor_value: "floor",
   minutes: "min",
+  new_min: "min",
   dk_tonight: "rate",
   min_swing: "rate",
   opp: "game",
@@ -500,6 +510,10 @@ function figCell(k, p, x) {
       ? `<td class="${col.cls}"><span class="v">${dash(k === "tg_own" ? col.title : (p.solo_own_note ?? col.title))}</span></td>`
       : `<td class="${col.cls}" title="${esc(withWhy(why))}"><span class="v">${v.toFixed(1)}%</span></td>`;
   }
+  if (k === "new_min")
+    return isNum(v)
+      ? `<td class="${col.cls}" title="${esc(withWhy(p.new_min_note ?? col.head))}"><span class="v">${v.toFixed(1)}</span></td>`
+      : `<td class="${col.cls}">${dash(p.new_min_note ?? col.title)}</td>`;
   if (k === "min_swing")
     return v == null
       ? `<td class="${col.cls}">${dash(p.min_swing_note ?? col.title)}</td>`

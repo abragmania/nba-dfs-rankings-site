@@ -143,7 +143,8 @@ body{--fl:#6fd0ff;--flt:var(--fl)}body.light{--flt:#0a6b9c}
 .pview .pv.on{background:var(--am);color:#000}.pview .pv.on b{color:#000}
 .lkd{background:none;border:1px solid var(--gr);width:1.5rem;height:1.5rem;padding:0;display:inline-grid;place-items:center}
 .lkd:hover{background:#39e58c22}
-.luh{display:flex;justify-content:space-between;font-size:0.6875rem;color:var(--dim);padding:0.375rem 0 0.1875rem}
+.luh{display:flex;justify-content:space-between;gap:0.75rem;font-size:0.6875rem;color:var(--dim);padding:0.375rem 0 0.1875rem;white-space:nowrap} /* the gap and one line: at the narrower optimizer (26.5rem) the title met "0 of 8 slots" */
+.luh button{white-space:nowrap}
 /* The one lineup row (card-row.js, optimizer standard A5, A19, A20): the working lineup, every result card and late swap mode. Slot, logo, name with injury letter over position and matchup, the control cell when it has one, then Sal, Proj, Own. A team's row carries the full gradient and stripe. */
 .crow{--ctl:1.5rem;display:grid;grid-template-columns:2.5rem 1.5rem minmax(0,1fr) var(--ctl) 5rem 3.875rem 4.125rem;align-items:center;gap:0.5rem;padding:0.125rem 0.25rem 0.125rem 0.5rem;border-bottom:1px dashed #222227;min-height:2rem}
 .crow.noctl{grid-template-columns:2.5rem 1.5rem minmax(0,1fr) 5rem 3.875rem 4.125rem}

@@ -339,6 +339,9 @@ body.phone .card .ch .close::before{content:attr(data-ph-back);font:700 1rem "Je
 body.phone #card .ch .ph-cstar{order:-1;flex:none;width:2.75rem;height:2.75rem;border:0;background:none;color:var(--mu);font-size:1.5rem;padding:0}
 body.phone #card .ch .ph-cstar.on{color:var(--am)}
 body.phone .card .ph-cgame{margin-top:0.25rem;font-size:0.8125rem;color:var(--mu)}
+body.phone .card .ch .id:has(.ph-cgame) .l2 .ctip{display:none} /* the game line under it opens with the same tip */
+body.phone .ph-nmin{font-size:0.75rem;color:var(--mu);white-space:nowrap} /* the list's New min column, beside Min */
+body.phone .ph-flags .gapchip{min-height:2.75rem;margin:0;font-size:0.875rem}
 body.phone .card .ch .id{flex:1 1 0}
 body.phone .card .nm2{font-size:1.5rem;white-space:normal}
 body.phone .card .ch .l2{flex-wrap:wrap;white-space:normal;gap:0.25rem 0.625rem;font-size:0.8125rem}

@@ -270,7 +270,9 @@ body.console-on .syncnote{display:none}
 .chip.gapchip{margin-right:0.375rem;border-color:var(--rd);color:var(--rd)}.chip.gapchip b{color:var(--rd);margin-left:0.125rem}
 .chip.gapchip.on{background:var(--rd);color:#000}.chip.gapchip.on b{color:#000}
 /* the Check and Update chips belong to the Player list only (Adam 5:21 PM 12-23) */
-:is(body.cash-on,body.console-on,body.cv-on,body.gm-on,body.inj-on,body.lineups-on,body.log-on,body.lsw-on,body.news-on,body.scenario-on) :is(.chip.gapchip,.chip.updchip,.syncnote){display:none}
+:is(body.cash-on,body.console-on,body.cv-on,body.gm-on,body.inj-on,body.lineups-on,body.log-on,body.lsw-on,body.news-on,body.scenario-on) :is(.chip.gapchip,.chip.updchip){display:none}
+/* the send note ("On the board, N held back") is shown on no screen (Adam 5:58 PM 12-23); what it says stays in the pull dropdown's notes */
+.syncnote{display:none}
 
 /* A man's name that opens his card (board.js reads data-dk-id from any click): the Out list names' look. */
 .nml{cursor:pointer}.nml:hover{color:var(--am);text-decoration:underline}

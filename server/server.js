@@ -55,6 +55,7 @@ import { minutesHandler, consoleBenchPlus } from "../site/shim/app-only.js";
 import { withOurProjection, primeTotals, startSnapshotRefresh, makeEngineCache } from "../site/shim/app-only.js";
 import { markHisEdits, keepTipRecords } from "../site/shim/app-only.js";
 import { withMinutesLows, withMinutesSwing } from "../site/shim/app-only.js"; // app only, as the engine above
+import { withNewMinutes } from "../site/shim/app-only.js"; // app only: the New min column (question M-100)
 import { readNewsLineups } from "./slate/news-lineups.js";
 import { withUsualMinutes } from "../site/shim/app-only.js";
 import { withOurMinutes } from "./slate/our-minutes.js";
@@ -566,7 +567,8 @@ async function route(req, res, opts) {
     const { merged, check } = withLook(await openLook(), () => {
       const built = builtSlate(res, slate, opts);
       const check = built && runAndLogOnChange(slate, built, opts.now()); // the board checks itself before Adam sees it (G65); its foot shows the answer (none on the public site)
-      return { merged: built && opts.minutesSwing ? opts.minutesSwing(slate, built) : built, check }; // the Cons column: a reference put on the answer last, so nothing above reads it
+      const swung = built && opts.minutesSwing ? opts.minutesSwing(slate, built) : built; // the Cons column: a reference put on the answer last, so nothing above reads it
+      return { merged: swung && opts.newMinutes ? opts.newMinutes(slate, swung) : swung, check }; // the New min column (question M-100), view only, put on last for the same reason
     });
     if (!merged) return;
     const out = check ? { ...merged, board_check: check } : merged;
@@ -595,11 +597,12 @@ async function route(req, res, opts) {
  *  minutesSwing: (slate, slateData) -> slateData with each man's Cons figure (minutes/minutes-swing-read.js withMinutesSwing); off unless given: the site's is baked with the season figures.
  *  minutesLows: (slate, slateData) -> slateData with each man's own worst nights in minutes, what his floor is made from (minutes/minutes-swing-read.js withMinutesLows); off unless given: every floor
  *  then rests on men of his role and minutes. The site's reads the ones baked with the slate.
+ *  newMinutes: (slate, slateData) -> slateData with each man's New min figure, the separate learned minutes model's (minutes2/board-figure.js withNewMinutes), view only; off unless given.
  *  onHisAct: () -> told of each saved change of his own (lib/his-act.js; pullnow/route.js hisActed); off unless given.
  *  openSaves: the count of his saves under way that a planned restart asks for (lib/open-saves.js); off unless given.
  *  optimizer: the warm optimizer worker builds run on (lineup/build-run.js createWarmWorker); off unless given, so each build of the tests and the site starts its own. */
-export function makeServer({ optimizeTimeoutMs = OPTIMIZE_CEILING_MS, optimizeUrl = OPTIMIZE_URL, seasonFigures = null, nowMs = null, answerStartMs = ANSWER_START_MS, answerKeepaliveMs = ANSWER_KEEPALIVE_MS, setTimer = setTimeout, usageTable = null, pullNowDeps = null, pullNowState = { running: null }, ourProjection = null, primeTotals: prime = null, syncBusy = null, changeLog = false, ownershipRefit = null, sendAfterSave = false, optimizer = null, onHisAct = null, openSaves = null, minutesSwing = null, minutesLows = null } = {}) { // sendAfterSave: R19 12-02, the server sends a team right after his save (console-route.js sendSaved); the app turns it on
-  const opts = { optimizeTimeoutMs, optimizeUrl, answerStartMs, answerKeepaliveMs, setTimer, build: null, seasonFigures, usageTable, ourProjection, primeTotals: prime, syncBusy, changeLog, ownershipRefit, sendAfterSave, optimizer, onHisAct, openSaves, minutesSwing, minutesLows, now: () => nowMs ?? Date.now(), injected: nowMs != null, pullNow: pullNowState, pullNowDeps };
+export function makeServer({ optimizeTimeoutMs = OPTIMIZE_CEILING_MS, optimizeUrl = OPTIMIZE_URL, seasonFigures = null, nowMs = null, answerStartMs = ANSWER_START_MS, answerKeepaliveMs = ANSWER_KEEPALIVE_MS, setTimer = setTimeout, usageTable = null, pullNowDeps = null, pullNowState = { running: null }, ourProjection = null, primeTotals: prime = null, syncBusy = null, changeLog = false, ownershipRefit = null, sendAfterSave = false, optimizer = null, onHisAct = null, openSaves = null, minutesSwing = null, minutesLows = null, newMinutes = null } = {}) { // sendAfterSave: R19 12-02, the server sends a team right after his save (console-route.js sendSaved); the app turns it on
+  const opts = { optimizeTimeoutMs, optimizeUrl, answerStartMs, answerKeepaliveMs, setTimer, build: null, seasonFigures, usageTable, ourProjection, primeTotals: prime, syncBusy, changeLog, ownershipRefit, sendAfterSave, optimizer, onHisAct, openSaves, minutesSwing, minutesLows, newMinutes, now: () => nowMs ?? Date.now(), injected: nowMs != null, pullNow: pullNowState, pullNowDeps };
   return http.createServer((req, res) => {
     const handle = () => route(req, res, opts);
     (openSaves ? openSaves.watch(req, res, handle) : handle()).catch((e) => {
@@ -625,7 +628,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (now.ms != null) info(`Late swap test clock: now is ${new Date(now.ms).toISOString()} (NBADFS_NOW)`);
   const pullNowState = { running: null }, optimizer = createWarmWorker();
   // ourProjection: the engine with one kept answer per slate (minutes/engine-cache.js), so a build beside a board and a Console read runs it once
-  const server = makeServer({ seasonFigures: withSeasonFigures, minutesSwing: withMinutesSwing, minutesLows: withMinutesLows, usageTable: seasonUsageTable, nowMs: now.ms, pullNowState, ourProjection: makeEngineCache(withOurProjection), optimizer, primeTotals, changeLog: true, ownershipRefit: refitOwnership, sendAfterSave: true, openSaves: createOpenSaves(), onHisAct: () => routeModule("pullnow").then((m) => m.hisActed(pullNowState)), syncBusy: async () => (await routeModule("pullnow")).syncBusy(dataDir()) });
+  const server = makeServer({ seasonFigures: withSeasonFigures, minutesSwing: withMinutesSwing, minutesLows: withMinutesLows, newMinutes: withNewMinutes, usageTable: seasonUsageTable, nowMs: now.ms, pullNowState, ourProjection: makeEngineCache(withOurProjection), optimizer, primeTotals, changeLog: true, ownershipRefit: refitOwnership, sendAfterSave: true, openSaves: createOpenSaves(), onHisAct: () => routeModule("pullnow").then((m) => m.hisActed(pullNowState)), syncBusy: async () => (await routeModule("pullnow")).syncBusy(dataDir()) });
   // Everything below starts only once this process holds the port: on a planned restart the old app is still running, writing and pulling until then (warm-start.js).
   const started = () => {
     info(`NBA board on http://127.0.0.1:${port}`);

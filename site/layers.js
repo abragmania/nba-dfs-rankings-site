@@ -3,7 +3,7 @@
 // Adam's later numbers, a man he did touch keeps his, and the board foot says when the baseline moved after his last save. No imports, so the fs shim and the tests load it. Pure but for `baselines`.
 
 const MARK = 1;
-const SECTIONS = ["proj", "own", "bump", "min"];
+const SECTIONS = ["proj", "own", "bump", "min", "min_ref"]; // min_ref: what the model said beside a typed minutes number (the Update chip), carried per man like the number it sits beside
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
@@ -73,6 +73,7 @@ export function mergeOverrides(B, layer) {
   for (const sec of SECTIONS) out[sec] = { ...(B?.[sec] ?? {}) };
   const edited = {};
   for (const sec of SECTIONS) for (const [id, v] of Object.entries(layer.edits?.[sec] ?? {})) { (edited[sec] ??= new Set()).add(id); if (v === null) delete out[sec][id]; else out[sec][id] = v; }
+  if (!Object.keys(out.min_ref).length) delete out.min_ref; // a file with no reference keeps the app's shape
   const stars = new Set(B?.stars ?? []);
   for (const [id, on] of Object.entries(layer.edits?.stars ?? {})) { if (on) stars.add(id); else stars.delete(id); }
   out.stars = [...stars];
@@ -117,7 +118,9 @@ function appliedFrom(parts, top) {
 }
 
 export function splitScenarios(W, B, version, teamOf = () => "?") {
-  const w = W.teams ?? {}, b = B?.teams ?? {}, teams = {};
+  // The app writes each team's stamps to a top-level block (scenarios.js writeScenarios); the baseline carries them on the records, as readScenarios gives them. Joined here, or every stamped
+  // team reads as changed by the visitor and loses its stamps, and his first typed minutes are refused as "changed outside this page".
+  const w = Object.fromEntries(Object.entries(W.teams ?? {}).map(([t, rec]) => [t, W.stamps?.[t] && rec ? { ...rec, stamps: W.stamps[t] } : rec])), b = B?.teams ?? {}, teams = {};
   for (const t of new Set([...Object.keys(w), ...Object.keys(b)])) {
     if (!has(w, t)) teams[t] = null;
     else if (!has(b, t) || !same(w[t], b[t])) teams[t] = w[t];

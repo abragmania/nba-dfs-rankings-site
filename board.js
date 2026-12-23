@@ -24,7 +24,7 @@ import { createCheckClock } from "./check-clock.js";
 import { clockNow } from "./board-views.js"; // the header's clock
 import { noFilters, clearSearchOnClick, clearViewFilters } from "./filters.js";
 import { mountBoardSwitch } from "./board-switch.js";
-import { holdPlayerCol } from "./player-fit.js";
+import { holdPlayerCol, holdToShown } from "./player-fit.js";
 import { limitPatch } from "./row-limits.js";
 import { toggleOpp } from "./opp-view.js"; // the opponent breakdown under a row (Adam 3:21 PM 12-09, direction A)
 import { saveView, DEFAULT_SORT } from "./view-memory.js";
@@ -671,6 +671,11 @@ export function fixTableWidth() {
   table.prepend(cg);
   table.style.tableLayout = "fixed";
   holdPlayerCol(table); // the Player column then follows the men on show (player-fit.js)
+  // held at the default In view's names, not the Out men's too, so the table keeps room for every figure column (Adam 5:20 PM 12-23); the Out and All views widen it (player-fit.js)
+  Object.assign(S, noFilters(), { poolView: DEFAULT_POOL_VIEW });
+  renderRows();
+  holdToShown();
+  S.poolView = view;
   Object.assign(S, keep);
   measuring = false;
   chipsMeasured = chipSignature();

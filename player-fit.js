@@ -1,9 +1,11 @@
 // The Player column's width follows the men on show. fixTableWidth (board.js) holds every column's width from the full list so the optimizer beside the table
 // never slides; that left a filtered list (one position, one searched man) with a Player column as wide as the longest name on the slate. Here the Player
 // column is fitted to the widest name block among the rows on show, and the room it gives up goes to the last column, so the table's width, and every
-// other column, stay exactly as held.
+// other column, stay exactly as held. Since Adam's 5:20 PM 12-23 word (room for New min), the held Player width is the default In view's, not the full
+// list's (holdToShown), so a long Out man's name no longer widens the table; the Out and All views widen the Player column and the table by what their names
+// need (playerColPlan), so no name is ever clipped, and the In view goes back to the held widths.
 
-let held = null; // { table, i: Player column, last: last column, player: its held width (px), end: the last column's held width (px) }
+let held = null; // { table, i: Player column, last: last column, player: its held width (px), end: the last column's held width (px), width: the table's held width (px) }
 
 /** Called by fixTableWidth right after it builds the table's colgroup from the full list: remembers the widths it held. */
 export function holdPlayerCol(table) {
@@ -18,7 +20,42 @@ export function holdPlayerCol(table) {
     last: cols.length - 1,
     player: parseFloat(cols[i].style.width),
     end: parseFloat(cols[cols.length - 1].style.width),
+    width: parseFloat(table.style.width),
   };
+  held.full = held.player; // the full list's width: every name is measured at it, so none reads as wrapped
+}
+
+/** Lays the Player column at the full list's width for a measure (the table wider by as much), so a long name is measured whole. */
+const measureWidths = () => ({ player: held.full, end: held.end, width: held.width + held.full - held.player });
+
+/**
+ * The widths for the rows on show: { player, end, width } (px) from the held ones h and what the rows need (null when nothing could be measured). Narrower rows give their
+ * room to the last column and the table keeps its width; wider rows (a long Out man's name) widen the Player column and the table by the difference; within 2 px the held
+ * widths stand. Pure.
+ */
+export function playerColPlan(h, need) {
+  if (need === null || Math.abs(need - h.player) <= 2) return { player: h.player, end: h.end, width: h.width };
+  if (need < h.player) return { player: need, end: h.end + h.player - need, width: h.width };
+  return { player: need, end: h.end, width: h.width + need - h.player };
+}
+
+function apply(cols, w) {
+  cols[held.i].style.width = `${w.player}px`;
+  cols[held.last].style.width = `${w.end}px`;
+  if (Number.isFinite(w.width)) held.table.style.width = `${w.width}px`;
+}
+
+/** Called by fixTableWidth with the default view on show and no filter: the Player column is held at what those rows need and the table narrows by what it gives up. */
+export function holdToShown() {
+  if (!held || !held.table.isConnected) return;
+  const cols = held.table.querySelector("colgroup")?.children;
+  if (!cols || cols.length !== held.last + 1) return;
+  apply(cols, measureWidths());
+  const need = neededWidth(held.table, held.i);
+  if (need === null || need >= held.player - 2 || !Number.isFinite(held.width)) return;
+  held.width -= held.player - need;
+  held.player = need;
+  apply(cols, held);
 }
 
 const sideSpace = (el) => {
@@ -54,10 +91,6 @@ export function fitPlayerCol() {
   if (!cols || cols.length !== held.last + 1) return;
   const td = held.table.querySelector("#tbody td.pl");
   if (td && getComputedStyle(td).maxWidth !== "none") return; // the narrow layouts give the column its own fixed width (board-cells.css)
-  cols[held.i].style.width = `${held.player}px`; // measured at the held width, so a name never reads as wrapped
-  cols[held.last].style.width = `${held.end}px`;
-  const need = neededWidth(held.table, held.i);
-  if (need === null || need >= held.player - 2) return;
-  cols[held.i].style.width = `${need}px`;
-  cols[held.last].style.width = `${held.end + held.player - need}px`;
+  apply(cols, measureWidths()); // measured at the full list's width, so a name never reads as wrapped
+  apply(cols, playerColPlan(held, neededWidth(held.table, held.i)));
 }

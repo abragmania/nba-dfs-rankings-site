@@ -304,7 +304,13 @@ function bakedLows(slate, slateData) {
   }
   return { ...slateData, players: slateData.players.map((p) => ({ ...p, low_min: lowsRead.of.get(String(p.dk_id)) ?? null })) };
 }
-const server = makeServer({ seasonFigures: bakedFigures, ourProjection: bakedOurs, minutesLows: bakedLows, nowMs: PARITY_NOW });
+/** The app's newMinutes hook: the New min column's figures as baked with the slate (site.json new_minutes); a visitor's own changes do not work them again. */
+function bakedNewMinutes(slate, slateData) {
+  const of = siteDoc(slate)?.new_minutes;
+  if (!of) return slateData; // none baked: the column's own dash says no figure
+  return { ...slateData, players: slateData.players.map((p) => ({ ...p, ...(of[String(p.dk_id)] ?? { new_min: null, new_min_note: "No figure: it was not published with this slate" }) })) };
+}
+const server = makeServer({ seasonFigures: bakedFigures, ourProjection: bakedOurs, minutesLows: bakedLows, newMinutes: bakedNewMinutes, nowMs: PARITY_NOW });
 
 /** A request as the app's handler reads one. The body arrives once its reader is listening. */
 function makeRequest(method, url, headers, body) {

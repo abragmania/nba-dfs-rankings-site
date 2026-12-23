@@ -21,6 +21,7 @@ export const COLUMNS = [
   { key: "floor", label: "Floor" },
   { key: "floor_value", label: "Floor val" },
   { key: "minutes", label: "Min" },
+  { key: "new_min", label: "New min" }, // the separate learned minutes model's figure, view only, nothing reads it (Adam 4:48 PM 12-23, question M-100; minutes2/board-figure.js); a remembered state gets it after Min by cleanColumns
   { key: "dk_tonight", label: "DK/min Tonight" },
   { key: "min_swing", label: "Cons" }, // how much his minutes swing, beside DK/min, read-only (Adam 3:34 and 3:36 PM 12-17; minutes/minutes-swing.js)
   { key: "opp", label: "Opp" },

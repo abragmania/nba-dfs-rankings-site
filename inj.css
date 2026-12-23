@@ -110,4 +110,24 @@ body:not(.light) .injv .logo{filter:drop-shadow(0 0 0.05rem #fff) drop-shadow(0 
 /* ---------- light ---------- */
 body.light .ij-tier.t-star{background:#e0a100}
 body.light .ij-faint .ij-tier.t-star{background:none;color:#8a5a00;box-shadow:inset 0 0 0 0.06rem #c98a00} /* outlined on the quiet lines here too, never amber on amber */
-/* the phone's layout is its own follow-up job (Adam 2:38 PM 12-23: the desktop first) */
+
+/* ---------- the phone (phone.js): one column, the views across the width, a man's words on as many lines as they need ---------- */
+body.phone.inj-on :is(main.work,.pool){display:block}
+body.phone.inj-on #phone{display:none}
+body.phone.inj-on{padding-bottom:calc(4.5rem + env(safe-area-inset-bottom))}
+body.phone.inj-on .injv{padding:0.6rem 0.5rem 0}
+body.phone .ij-head{flex-direction:column;align-items:stretch;gap:0.6rem}
+body.phone .ij-say b{font-size:1.4rem}
+body.phone .ij-say span{font-size:0.9rem}
+body.phone .injv .ij-views button{flex:1;min-height:2.75rem;padding:0 0.5rem;font-size:0.9rem}
+body.phone .ij-grid{columns:1}
+body.phone .ij-game>header{flex-wrap:wrap;gap:0.3rem 0.7rem;padding:0.4rem 0.6rem}
+body.phone .ij-team{padding:0.45rem 0.5rem 0.65rem}
+body.phone .ij-big{grid-template-columns:4.2rem minmax(0,1fr);gap:0.6rem;padding:0.4rem 0.5rem 0.4rem 0.4rem}
+body.phone .ij-face{width:4.2rem;height:3.1rem;margin-left:0.1rem}
+body.phone .ij-l1{flex-wrap:wrap;gap:0.3rem 0.5rem}
+body.phone .ij-big .ij-nm{font-size:1.2rem}
+body.phone .ij-why{white-space:normal;font-size:0.9rem}
+body.phone .ij-l2{flex-wrap:wrap;gap:0.2rem 0.5rem}
+body.phone :is(.ij-mid,.ij-faint){flex-wrap:wrap;gap:0.2rem 0.5rem;padding-right:0.5rem}
+body.phone .ij-small{padding-left:0.8rem}

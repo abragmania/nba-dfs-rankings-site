@@ -79,7 +79,7 @@ body.light .ck-wm{opacity:.22}
 .ck-why{grid-row:4;margin-top:0.25rem;max-width:34rem;font-size:0.9375rem;line-height:1.35}
 .ck-why b{display:block;font-size:1rem;color:var(--am)}
 .ck-lock .ck-bs{grid-row:5;margin-top:0.375rem}
-.ck-big{grid-row:6;align-self:end;display:flex;justify-content:space-between;gap:1rem;max-width:44rem;padding-top:0.4375rem;border-top:1px solid color-mix(in srgb,var(--am) 40%,transparent)}
+.ck-big{grid-row:6;align-self:end;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0.25rem 1rem;max-width:44rem;padding-top:0.4375rem;border-top:1px solid color-mix(in srgb,var(--am) 40%,transparent)}
 .ck-big span{font-size:0.8125rem;color:var(--mu)}
 .ck-big b{display:block;font-size:1.5rem;line-height:1.05;font-weight:700;color:var(--tx)}
 .ck-own b,.ck-big .ck-own b,.ck-fg .ck-own b{color:var(--bl)}
@@ -290,6 +290,13 @@ body.cash-on .work{grid-template-columns:minmax(0,1fr)}
 body.cash-on .pool{grid-row:2}
 .live{grid-column:1;grid-row:1;position:static;max-height:none}
 }
+
+/* the phone (phone.js, More > Cash ranks): its own screen, the best lineup above the cards; cash-on stays set behind the other tabs, so each rule names the screen on top */
+body.phone.cash-on:not(.lineups-on,.console-on,.cv-on,.gm-on,.inj-on,.log-on,.lsw-on,.scenario-on) main.work{display:grid}
+body.phone.cash-on:not(.lineups-on,.console-on,.cv-on,.gm-on,.inj-on,.log-on,.lsw-on,.scenario-on) .pool{display:block}
+body.phone.cash-on:not(.lineups-on,.console-on,.cv-on,.gm-on,.inj-on,.log-on,.lsw-on,.scenario-on) #phone{display:none}
+body.phone.cash-on:not(.lineups-on,.console-on,.cv-on,.gm-on,.inj-on,.log-on,.lsw-on,.scenario-on){padding-bottom:calc(4.5rem + env(safe-area-inset-bottom))}
+body.phone .ck-stage[style*="--n"]{grid-template-columns:minmax(0,1fr);width:auto} /* each lock the phone's whole width, one under another */
 
 body.light .ck-lock{box-shadow:0 0 1.25rem color-mix(in srgb,var(--am) 35%,transparent)}
 body.light :is(.ck-tag,.ck-slim>b,.ck-b.lock.on,.lv-use,.lv-row em){color:#fff}

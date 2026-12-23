@@ -64,7 +64,7 @@ body.light .b2bdot{background:#6b3fd0}
 .chipx{display:inline-grid;place-items:center;background:#ffffff14;color:var(--mu);font-weight:800;font-size:0.5625rem;border:1px solid var(--ln)}
 .chipx.lg{width:1.375rem;height:1.375rem}.chipx.md{width:1.375rem;height:1.375rem}.chipx.sm{width:1.375rem;height:1.375rem}.chipx.xs{width:1rem;height:1rem;font-size:0.4375rem}
 /* The table takes its content's width and the panel the rest, so table and panel end at the page's right edge with the banner above them. */
-.work{display:grid;grid-template-columns:minmax(0,max-content) minmax(28.75rem,1fr);gap:1rem;align-items:start}
+.work{display:grid;grid-template-columns:minmax(0,max-content) minmax(26.5rem,1fr);gap:1rem;align-items:start} /* 26.5rem (was 28.75): the optimizer's empty room goes to the table, so New min fits with TG% whole at 1920 and 2560 (Adam 5:20 PM 12-23) */
 .tools{display:flex;align-items:center;gap:0.5rem;margin-bottom:0.3125rem}
 .tabs{display:flex;border:1px solid var(--ln)}
 .tabs button{background:none;border:0;border-right:1px solid var(--ln);padding:0.25rem 0.625rem;font-weight:700;font-size:0.75rem;color:var(--mu)}
@@ -120,7 +120,7 @@ td.pl{text-align:left;padding-left:0.375rem;padding-right:0.75rem}
 /* The Player column is as wide as the longest name with its chips: a long matchup or "moved since the pull" line wraps inside that width instead of stretching the column (it pushed Salary far from the names). */
 #tbody td.pl .l2{white-space:nowrap}
 /* Figure columns: one even gap everywhere (the same padding both sides, no minimum width); the season figures add room for the LY/1g/2g marker (below). 0.375rem (was 0.5rem) since the
-   AB-Own% column (Adam 9:58 AM 12-02): the table keeps its room beside the optimizer's 28.75rem at 1920 and 2560; the sort arrow still hangs inside the two paddings (0.75rem). */
+   AB-Own% column (Adam 9:58 AM 12-02): the table keeps its room beside the optimizer's 26.5rem at 1920 and 2560; the sort arrow still hangs inside the two paddings (0.75rem). */
 td.num,th.num{padding-left:0.3125rem;padding-right:0.3125rem} /* 0.3125rem (12-05): with every Season figure filled the table was 29px past its box at 1920 and cut Max % */
 /* Position column (player-table.js pos): quiet left-aligned text, a gap before Salary. */
 td.posc,th.posc{text-align:left;padding-left:0.5rem;padding-right:0.5rem}
@@ -251,16 +251,17 @@ td.gp.val{font-weight:500;color:color-mix(in srgb,var(--tx) 88%,var(--p))}
 td.val .v,td.own .v{display:inline-block}
 td.val{min-width:2.75rem} /* Val is a plain figure: no bar, so no room kept for one */
 /* Comb%, AB% and TG% (Adam 2:07 PM 12-05: all three seen, clear, not ugly): one width, right-aligned, one weight and colour, so the three read as a set side by side; a divider opens them (player-table.js famClass) */
-td.own,th.own{width:2.75rem;min-width:2.75rem;text-align:right;white-space:nowrap} /* 2.75rem holds "100.0%" and keeps Max % in view at 1920 */
+td.own,th.own{width:2.375rem;min-width:2.375rem;text-align:right;white-space:nowrap} /* 2.375rem holds "40.0%"; a rare "100.0%" widens its column when measured; the trio's floors below were cut so New min fits between Min and DK/min (Adam 5:20 PM 12-23: far wider than their figures) */
 td.num.gd.own,th.num.gd.own{padding-left:0.5rem} /* the trio's divider is the thin line alone, no wider gap: the table's room at 1920 */
 td.gp.own.alt{color:var(--tx);font-weight:500}
 /* The widths are measured once and held (board.js fixTableWidth), so each figure column has a floor that fits its widest figure in its box: a list measured before its figures were in stayed too narrow, and Comb% ran into AB% (Adam 6:02 PM 12-16). */
-#thead th.gd.own,#tbody td.gd.own{min-width:4rem}
-#thead th.own.alt,#tbody td.own.alt{min-width:3.25rem}
-#thead th.pace,#tbody td.pace{min-width:3.125rem}
+#thead th.gd.own,#tbody td.gd.own{min-width:3.25rem}
+#thead th.own.alt,#tbody td.own.alt{min-width:2.375rem}
+#thead th.pace,#tbody td.pace{min-width:2.875rem}
 #thead th.mswing,#tbody td.mswing{min-width:3rem}
-#thead th.opp,#tbody td.opp{min-width:4.375rem}
-#thead th.ton,#tbody td.ton{min-width:4.75rem} /* the figure, its arrow slot, and a rate he typed carries its undo mark beside the figure */
+#tbody td.newmin{color:var(--mu)} /* New min (question M-100): view only, so quieter */
+#thead th.opp,#tbody td.opp{min-width:3.75rem} /* "-12.3% ·" holds in it (Adam 5:20 PM 12-23: room for New min) */
+#thead th.ton,#tbody td.ton{min-width:4.25rem} /* the figure, its arrow slot, and a rate he typed carries its undo mark beside the figure */
 #thead th.proj,#tbody td.proj{min-width:3.25rem}
 #thead th.floor,#tbody td.floor,#thead th.fval,#tbody td.fval{min-width:3rem}
 #tbody td.num:has(>.mstep){min-width:5.75rem} /* Min: the one control, with room each side for its undo mark and its warning mark */
