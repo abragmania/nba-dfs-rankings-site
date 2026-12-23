@@ -373,7 +373,10 @@ function tonightCell(p, col, dash, withWhy, mark) {
     d !== null && Math.abs(d) > TON_ARROW_BAND
       ? `<i class="ton-arr ${d > 0 ? "up" : "dn"}">${d > 0 ? "▲" : "▼"}</i>`
       : `<i class="ton-arr"></i>`;
-  return `<td class="${col.cls}" title="${esc(withWhy(title))}"><span class="cu">${undoChipHtml(p.dk_id, "d", mark)}</span><span class="cedit${mark ? " ctyped" : ""}" data-edit="crate" data-id="${esc(p.dk_id)}">${v.toFixed(2)}</span>${arrow}</td>`;
+  // every man on the Check list shows its mark on the figure that put him there (Adam 5:15 PM 12-23: Holiday was listed with no mark)
+  const rg = hisMin(p) ? null : rateGapOf(p),
+    rwarn = rg ? `<i class="gapw" title="${esc(`DK per minute ${rg.ours.toFixed(2)} vs TwoGun ${rg.tg.toFixed(2)}, ours ${Math.round(rg.share * 100)}% higher. Check his role before using him.`)}">⚠</i>` : "";
+  return `<td class="${col.cls}" title="${esc(withWhy(title))}"><span class="cu">${undoChipHtml(p.dk_id, "d", mark)}</span>${rwarn}<span class="cedit${mark ? " ctyped" : ""}" data-edit="crate" data-id="${esc(p.dk_id)}">${v.toFixed(2)}</span>${arrow}</td>`;
 }
 /** The table's row order for sort { key, dir }: a blank figure goes last either way, ties by name. */
 export function comparePlayers(a, b, { key, dir }, source = "twogun") {
@@ -516,7 +519,7 @@ function figCell(k, p, x) {
       : applied && !aside
         ? `From the console; ${tgText}. Click to type his minutes`
         : "Click to type his minutes; Proj = Min × DK/min";
-    const gap = checkGapOf(p),
+    const gap = hisMin(p) ? null : checkGapOf(p),
       warn = gap ? `<i class="gapw" title="${esc(gapTitle(gap))}">⚠</i>` : "";
     return `<td class="${col.cls}"><span class="cu">${aside ? asideChipHtml(p.dk_id, { aside }) : mk ? undoChipHtml(p.dk_id, "m", mk) : ""}</span>${stepHtml(`<span class="cedit${used ? " ctyped" : applied ? " min-typed" : ""}" data-edit="cmin" data-id="${esc(p.dk_id)}" title="${esc(withWhy(hover))}">${v == null ? shown : wholeText(v)}</span>`, p.dk_id, p.team, v == null)}${warn}</td>`; // the gap mark sits right of the stepper and the undo chip left of it, each hung out of the flow (board-cells.css), so the stepper stays centred with or without them
   }
