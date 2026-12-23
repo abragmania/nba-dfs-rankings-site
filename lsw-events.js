@@ -25,6 +25,8 @@ import {
   scopeOf,
   manName,
   mapAction,
+  fillSpots,
+  undoFillSpots,
   askGo,
 } from "./lsw-main.js";
 
@@ -82,6 +84,45 @@ export async function onClick(e) {
     }
     case "keepTaken":
       return void (await act({ op: "keepTakenBack", spot: d.spot }, { label: `Keep ${d.spot} as it is` }));
+    case "keepAllTaken": {
+      for (const p of M.pendingSpots.filter((x) => x.takenBack)) {
+        const j = await act({ op: "keepTakenBack", spot: p.spot }, { label: `Keep ${p.spot} as it is` });
+        if (!j || j.refused) return; // the refusal is on the screen; the spots not reached still ask
+      }
+      return;
+    }
+    case "resetAllTaken": {
+      const all = M.pendingSpots.filter((x) => x.takenBack && x.canReset),
+        asks = [],
+        stuck = [];
+      let done = 0;
+      for (const p of all) {
+        const body = { op: "undoSpot", spot: p.spot };
+        const j = await act(body);
+        if (!j || j.refused) return;
+        L.ask = null; // collected here: one question left on the screen would hide the others
+        const o = j.outcomes?.[0];
+        if (j.confirms?.length) asks.push({ body, confirm: j.confirms[0] });
+        else if (o?.status === "flagged") stuck.push(`${p.spot}: ${o.reason}`);
+        else done += 1;
+      }
+      L.askMany = asks;
+      const names = asks.map((q) => q.body.spot);
+      const need = names.length ? `; ${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)} need` : `${names[0]} needs`} your answer` : "";
+      L.msg = { kind: names.length || stuck.length ? "warn" : "ok", text: `Reset ${done} of ${all.length}${need}${stuck.length ? `; not reset: ${stuck.join("; ")}` : ""}.` };
+      return render();
+    }
+    case "askOne": {
+      const q = (L.askMany ?? []).find((x) => x.body.spot === d.spot);
+      if (!q) return;
+      L.askMany = L.askMany.filter((x) => x !== q);
+      return void (await act({ ...q.body, confirmOut: true, confirmMen: idsOfAlert(q.confirm) }, { label: `Reset ${d.spot} to its upload` }));
+    }
+    case "unassignAll": {
+      const held = M.entries.filter((x) => !x.noSpot);
+      if (!held.length) return;
+      return void (await mapAction({ op: "mapSet", pairs: held.map((x) => [x.entryId, null]), newSpots: [] }, `Unassigned all ${held.length} ${held.length === 1 ? "row" : "rows"}`));
+    }
     case "confirmMan":
       return void (await act({ op: "confirmMan", spot: d.spot, man: d.man }));
     case "reload":
@@ -126,9 +167,10 @@ export async function onClick(e) {
         if (!spot) return;
         if (!M.spots.some((s) => s.name === spot)) newSpots = [spot];
       }
-      L.fillSpot = spot;
+      const none = spot === "__none"; // Unassign: the selected rows lose their spots in one click
+      if (!none) L.fillSpot = spot;
       let pairs;
-      if (a === "fill") pairs = rows.map((x) => [x.entryId, spot]);
+      if (a === "fill") pairs = rows.map((x) => [x.entryId, none ? null : spot]);
       else {
         // consecutive spots in row order, from the spot picked: only spots that exist, and none are made
         const n = numberInOrder(
@@ -148,12 +190,15 @@ export async function onClick(e) {
           return render();
         }
         pairs = n.pairs;
+        newSpots = n.created;
       }
       return void (await mapAction(
         { op: "mapSet", pairs, newSpots },
-        a === "fill" ? `Filled ${rows.length} into ${spot}` : `Numbered ${rows.length} rows from ${spot}`,
+        a !== "fill" ? `Numbered ${rows.length} rows from ${spot}${newSpots.length ? `; new spots: ${newSpots.join(", ")}` : ""}` : none ? `Unassigned ${rows.length} ${rows.length === 1 ? "row" : "rows"}` : `Filled ${rows.length} into ${spot}`,
       ));
     }
+    case "fillSpots":
+      return void (await fillSpots());
     case "autoFill":
       return void (await mapAction({ op: "autoFill" }, "Auto-filled"));
     case "reassignAll":
@@ -162,6 +207,7 @@ export async function onClick(e) {
     case "undoFill": {
       const u = L.fillUndo;
       if (!u) return;
+      if (u.lineups) return void (await undoFillSpots());
       const j = await act({
         op: "mapSet",
         pairs: u.prior,

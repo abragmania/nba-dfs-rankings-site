@@ -3,13 +3,13 @@
 //   POST /api/slate/<slate>/lateswap   { op } one of: upload { text, fileName } | useUpload { file } | assign { entryIds, spot } |
 //        acceptProposals | setLineup { spot, lineupId, confirmOut?, confirmMen? } | syncConfirm { spot, confirmOut, confirmMen } |
 //        confirmMan { spot, man } | remove { man, backup?, scope, confirmOut?, confirmMen? } | swap { spot, slot, inId, confirmOut?, confirmMen? } |
-//        reset { scope, man? } | undoSpot { spot } | undoAll | allow { spot, man } | dismissNotes | export { kind, spots?, fp } |
+//        reset { scope, man? } | undoSpot { spot } | undoAll | unfill { spots, stamps } |allow { spot, man } | dismissNotes | export { kind, spots?, fp } |
 //        options { spot, count?, remove? } | pickOption { spot, lineup, current, proven?, remove?, confirmOut?, confirmMen? } |
 //        reoptimize { scope, remove?, atLeast?, confirmOut?, confirmMen? } | excludeGames { games } | keepMen { spot, keep } |
 //        mapSet { pairs, newSpots, mapFp } | autoFill { mapFp } | resetEntries { afterExport? } | reassignAll { mapFp, afterExport? }
 //        (pickOption's current: the lineup its options were worked out from. reassignAll is resetEntries then autoFill as one change.)
 //        After an export later than the entries file, resetEntries, reassignAll and every lineup or map op (screen-ops.js LINEUP_OPS:
-//        remove, reoptimize, pickOption, swap, reset, undoSpot, undoAll, setLineup, syncConfirm, assign, mapSet, autoFill, acceptProposals)
+//        remove, reoptimize, pickOption, swap, reset, undoSpot, undoAll, unfill, setLineup, syncConfirm, assign, mapSet, autoFill, acceptProposals)
 //        are refused unless afterExport is that export's stamp (the model's file.exportedAt), and every Lineups-tab lineup waits as pending.
 // Answers: 200 with the model for everything the engine decided (refused: "words" when it would not, confirms when it asks about an Out or
 // gone man); an HTTP error only when something failed. An export carries the fingerprint of what the page drew; another one now means the

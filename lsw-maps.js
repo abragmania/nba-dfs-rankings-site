@@ -6,6 +6,8 @@
 import { esc, money, f1, spotColour, outFlag, outChip, nameOpen, poolFor } from "./lsw-common.js";
 import { logo } from "./board-util.js";
 import { savedLabel } from "./lineups-tab.js";
+import { gppNumber } from "./assign-order.js";
+import { MAX_SPOTS, isCashSpot } from "./spot-name.js";
 
 /** A saved lineup by the name the Lineups tab gives it (the name Adam typed, else Lineup A, B, C by its place saved); L.svNames are read in lsw-main.js. */
 export const lineupName = (l, L) => savedLabel(l, L.svNames, L.saved);
@@ -38,15 +40,27 @@ export function rangeBetween(rowIds, from, to) {
 }
 
 /**
- * Number in order: the selected rows in row order get consecutive spots from `start`, in the order the spots are listed. Only spots that
- * exist are used and none is made. { pairs } or { short, have } when there are too few spots from there; nothing changes then.
+ * Number in order: the selected rows in row order get consecutive spots from `start`, in the order the spots are listed. From a GPP spot the
+ * numbers carry on past the last one, the new GPP #n spots named in `created` (at most MAX_SPOTS besides Cash). From any other spot only spots
+ * that exist are used. { pairs, created } or { short, have } when there are too few spots from there; nothing changes then.
  */
 export function numberInOrder(rowIds, spotNames, start) {
   const at = spotNames.indexOf(start);
   if (at < 0) return { unknown: start };
-  const have = spotNames.length - at;
-  if (rowIds.length > have) return { short: rowIds.length - have, have };
-  return { pairs: rowIds.map((id, i) => [id, spotNames[at + i]]) };
+  const list = spotNames.slice(at),
+    have = list.length,
+    created = [];
+  if (rowIds.length > have && gppNumber(start) !== null) {
+    let next = Math.max(...spotNames.map((n) => gppNumber(n) ?? 0)) + 1;
+    let room = MAX_SPOTS - spotNames.filter((n) => !isCashSpot(n)).length;
+    for (; list.length < rowIds.length && room > 0; room--) {
+      const name = `GPP #${next++}`;
+      list.push(name);
+      created.push(name);
+    }
+  }
+  if (rowIds.length > list.length) return { short: rowIds.length - list.length, have };
+  return { pairs: rowIds.map((id, i) => [id, list[i]]), created };
 }
 
 /** The one-line status of each tab, { text, bad }: red when something is empty. */
@@ -74,7 +88,7 @@ export function tabStatus(M) {
 }
 
 const spotOptions = (M, sel) =>
-  `<option value="">Choose a spot</option>${M.spots.map((s) => `<option${s.name === sel ? " selected" : ""}>${esc(s.name)}</option>`).join("")}<option value="__new">+ New spot…</option>`;
+  `<option value="">Choose a spot</option>${M.spots.map((s) => `<option${s.name === sel ? " selected" : ""}>${esc(s.name)}</option>`).join("")}<option value="__new">+ New spot…</option><option value="__none">Unassign</option>`;
 
 /** The options of one entry's spot menu. `all` false: only what the entry holds now (the menu fills in the rest when it is opened,
  *  lsw-main.js fillChoices: 150 entries by 150 spots is 22,500 options, which took the browser about half a second to draw). */
@@ -119,12 +133,13 @@ export function entriesHtml(M, L) {
   const allSel = M.entries.length > 0 && nSel === M.entries.length;
   const fresh = [...(L.newIds ?? [])].filter((id) => M.entries.some((e) => e.entryId === id));
   const none = nSel ? "" : " disabled";
-  const undo = L.fillUndo
-    ? `<div class="fillnote"><span>${esc(L.fillUndo.text)}</span><button class="ol" data-lsw="undoFill">Undo</button></div>`
+  const undo = L.fillUndo && !L.fillUndo.lineups
+    ?`<div class="fillnote"><span>${esc(L.fillUndo.text)}</span><button class="ol" data-lsw="undoFill">Undo</button></div>`
     : "";
   return `<section class="mapcol tabq"><div class="mh"><span class="t">Step 1 · Give each DraftKings entry a spot</span><span class="muted">A spot (Cash, GPP #1, GPP #2…) is one lineup; every entry in it plays that lineup.</span><span class="grow"></span><span class="muted">${M.entries.length} entries in ${groups.length} contests</span></div>
 <div class="bulk"><button class="${un.length ? "go" : "ol"}" data-lsw="autoFill" title="Fills every empty row: Cash for the Double Ups, GPP #1 for the first entry of each other contest, GPP #2 for the second, and so on. Rows that already have a spot are not touched."${un.length ? "" : " disabled"}>Auto-fill empty rows${un.length ? ` (${un.length})` : ""}</button>
 <button class="ol" data-lsw="reassignAll" title="Reset entries, then Auto-fill, as on a first upload: every spot row is rebuilt from the uploaded file's lineups, Cash goes to the Double Ups, GPP #1 to the first entry of each other contest, GPP #2 to the second, and so on. No Undo; it asks first."${M.entries.length ? "" : " disabled"}>Re-assign all (auto)</button>
+<button class="ol" data-lsw="unassignAll" title="Every row loses its spot, in one click, with Undo. The spots and their lineups stay."${un.length < M.entries.length ? "" : " disabled"}>Unassign all</button>
 <button class="ol" data-lsw="resetEntries" title="Clears every row's spot and the spot rows, back to how the file was just uploaded, so Auto-fill offers itself again. Locked men and men taken out of single spots go too; the take-out list, put in at least and excluded games stay. It asks first.">Reset entries</button>
 <span class="cb${allSel ? " on" : ""}" data-lsw="pickAll" role="checkbox" aria-checked="${allSel}" tabindex="0" title="Select every row"></span><span class="muted">${nSel} selected</span>
 <button class="ol" data-lsw="selectUnmapped"${un.length ? "" : " disabled"}>Select empty rows</button><span class="grow"></span>
@@ -203,8 +218,8 @@ ${s.alert ? outFlag(s) : ""}${ask ? `<div class="alert"><b>${esc(ask.confirms[0]
 
 /** Tab 2. */
 export function lineupsHtml(M, L) {
-  return `<section class="mapcol tabq"><div class="mh"><span class="t">Step 2 · Put a lineup in each spot</span><span class="grow"></span><span class="muted">${M.spots.length} ${M.spots.length === 1 ? "spot" : "spots"}, made in tab 1</span></div>
-${L.savedErr ? `<div class="rs red">${esc(L.savedErr)}</div>` : !(L.saved ?? []).length && L.savedLoaded ? '<div class="rs">No saved lineups for this slate yet. Save one from the Lineups tab of the board, then come back here.</div>' : ""}
+  return `<section class="mapcol tabq"><div class="mh"><span class="t">Step 2 · Put a lineup in each spot</span><button class="go" data-lsw="fillSpots" title="Every spot still on your uploaded lineup, or on none, takes a saved lineup in one click: the GPP spots the GPP lineups, highest projection first, and Cash the Cash lineup when one is saved. A lineup you set or swapped is left."${(L.saved ?? []).length && M.spots.length && !L.busy ? "" : " disabled"}>Fill spots from saved lineups</button><span class="grow"></span><span class="muted">${M.spots.length} ${M.spots.length === 1 ? "spot" : "spots"}, made in tab 1</span></div>
+${L.fillUndo?.lineups ? `<div class="fillnote"><span>${esc(L.fillUndo.text)}</span><button class="ol" data-lsw="undoFill">Undo</button></div>` : ""}${L.savedErr ? `<div class="rs red">${esc(L.savedErr)}</div>` : !(L.saved ?? []).length && L.savedLoaded ? '<div class="rs">No saved lineups for this slate yet. Save one from the Lineups tab of the board, then come back here.</div>' : ""}
 ${M.spots.length ? M.spots.map((s) => spotRow(s, M, L)).join("") : '<div class="rs">No spots yet. Give your entries a spot in tab 1 first.</div>'}
 <div class="hints"><div><b>NEXT UPLOAD</b>Spots you have set stay as they are. Contests you have not seen arrive with <em class="red">No lineup assigned</em>.</div><div><b>TO CHANGE A SPOT'S LINEUP</b>Pick another saved lineup from the list on its row. Entries do not move.</div></div></section>`;
 }

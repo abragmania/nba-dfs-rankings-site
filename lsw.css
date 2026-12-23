@@ -205,7 +205,7 @@ body.light #lsw .go{color:#fff}
 #lsw .tab3 .tt{font:700 1.25rem "Space Grotesk"}#lsw .tab3 small{font:600 0.75rem "JetBrains Mono";color:var(--gr)}
 #lsw .tab3.bad small{color:var(--rd2)}#lsw .tab3.on{border-color:var(--am);background:#ffb00014;box-shadow:inset 0 -0.1875rem var(--am)}#lsw .tab3.on b{background:var(--am);color:#111}
 #lsw .subtabs{display:flex;gap:0;margin-bottom:0.625rem}#lsw .subtabs button{border:1px solid var(--ln);background:none;color:var(--mu);padding:0.5rem 1.375rem;font:700 0.8125rem "JetBrains Mono"}#lsw .subtabs button.on{background:var(--am);color:#111;border-color:var(--am)}
-#lsw .lrow{display:grid;grid-template-columns:6.875rem minmax(0,1fr) 4.875rem 5.625rem 15.625rem;gap:1rem;align-items:center;padding:0.75rem 1rem;border-bottom:1px solid var(--ln);box-shadow:inset 0.25rem 0 0 var(--sc)}
+#lsw .lrow{display:grid;grid-template-columns:6.875rem minmax(0,1fr) 4.875rem 5.625rem 20.625rem;gap:1rem;align-items:center;padding:0.75rem 1rem;border-bottom:1px solid var(--ln);box-shadow:inset 0.25rem 0 0 var(--sc)}
 #lsw .lrow.nolu{background:#ff4d5e12;box-shadow:inset 0.25rem 0 0 var(--rd2)}#lsw .lrow.outc{box-shadow:inset 0.25rem 0 0 var(--rd2)}
 #lsw .lname{font:700 0.8125rem "JetBrains Mono";color:var(--mu);margin-bottom:0.25rem}#lsw .lmen{display:flex;flex-wrap:wrap;gap:0.25rem 0.875rem;font:600 0.875rem "Space Grotesk"}#lsw .mm{display:inline-flex;align-items:center;gap:0.3125rem;white-space:nowrap}
 #lsw .lrow .pj small{display:block;font:500 0.625rem "JetBrains Mono";color:var(--mu)}#lsw .lrow .le{color:var(--mu);font:600 0.875rem "Space Grotesk"}#lsw .lrow .le b{color:var(--tx);font-size:1.125rem}

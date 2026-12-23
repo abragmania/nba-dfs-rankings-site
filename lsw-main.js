@@ -27,6 +27,8 @@ export {
   scopeOf,
   manName,
   mapAction,
+  fillSpots,
+  undoFillSpots,
   askGo,
 } from "./lsw-upload-flow.js";
 
@@ -292,7 +294,21 @@ function bannerHtml() {
         '<div class="msg warn"><button data-lsw="dismissNotes">Dismiss these notes about the Lineups tab</button></div>',
       );
   }
+  const taken = (M?.pendingSpots ?? []).filter((p) => p.takenBack),
+    many = taken.length > 1; // Delete all on the Lineups tab takes every spot's lineup back at once: one answer for all of them
+  const takenHtml = (p) =>
+    `<b>${esc(p.spot)}:</b> the Lineups tab took this lineup back, but ${esc(p.spot)} still holds ${esc(p.holds.map((h) => h.name).join(", "))}. Its entries stay out of the upload file until you answer. ${p.canReset ? `<button class="go red2" data-lsw="resetSpot" data-spot="${esc(p.spot)}">Reset to upload</button> ` : ""}<button class="ol" data-lsw="keepTaken" data-spot="${esc(p.spot)}">Keep it</button>`;
+  if (many) {
+    const n = taken.filter((p) => p.canReset).length;
+    parts.push(
+      `<div class="alert"><b>${taken.length} spots:</b> the Lineups tab took their lineups back, and the spots still hold them. Their entries stay out of the upload file until you answer. <button class="go red2" data-lsw="keepAllTaken">Keep all ${taken.length}</button> ${n ? `<button class="ol" data-lsw="resetAllTaken">Reset ${n === taken.length ? "all" : "these"} ${n} to upload</button>` : ""}<details><summary>Answer them one by one</summary>${taken.map((p) => `<div>${takenHtml(p)}</div>`).join("")}</details></div>`,
+    );
+  }
   for (const p of M?.pendingSpots ?? []) {
+    if (p.takenBack) {
+      if (!many) parts.push(`<div class="alert">${takenHtml(p)}</div>`);
+      continue;
+    }
     const why = [
       p.alert?.text,
       p.back?.length ? `It holds ${p.back.map((b) => b.name).join(", ")}, taken out of ${p.spot} earlier.` : "",
@@ -301,12 +317,6 @@ function bannerHtml() {
     ]
       .filter(Boolean)
       .join(" ");
-    if (p.takenBack) {
-      parts.push(
-        `<div class="alert"><b>${esc(p.spot)}:</b> the Lineups tab took this lineup back, but ${esc(p.spot)} still holds ${esc(p.holds.map((h) => h.name).join(", "))}. Its entries stay out of the upload file until you answer. ${p.canReset ? `<button class="go red2" data-lsw="resetSpot" data-spot="${esc(p.spot)}">Reset to upload</button> ` : ""}<button class="ol" data-lsw="keepTaken" data-spot="${esc(p.spot)}">Keep it</button></div>`,
-      );
-      continue;
-    }
     if (p.incomplete) {
       parts.push(
         `<div class="alert"><b>${esc(p.spot)}:</b> the Lineups tab gave it ${esc(savedNameOf(p.lineupId))}, which does not hold 8 men, so it cannot be used. Pick another on the Lineups tab.</div>`,
@@ -316,6 +326,11 @@ function bannerHtml() {
     parts.push(
       `<div class="alert"><b>${esc(p.spot)}:</b> the Lineups tab gave it ${esc(savedNameOf(p.lineupId))}, which is not applied yet. ${esc(why)} <button class="go red2" data-lsw="syncGo" data-spot="${esc(p.spot)}">Use anyway</button></div>`,
     );
+  }
+  // Reset all's questions, one for each spot, for as long as the spot still asks.
+  for (const q of L.askMany ?? []) {
+    if (!taken.some((p) => p.spot === q.body.spot)) continue;
+    parts.push(`<div class="alert"><b>${esc(q.body.spot)}:</b> ${esc(q.confirm.alert?.text ?? "")} <button class="go red2" data-lsw="askOne" data-spot="${esc(q.body.spot)}">Use anyway</button></div>`);
   }
   if (L.ask && L.ask.body.op !== "setLineup") {
     const armed = Date.now() - L.ask.armedAt >= 500;

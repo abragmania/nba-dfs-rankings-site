@@ -13,6 +13,7 @@ import { mapFp } from "./screen-model.js";
 import { dropLateLocks, landLateLocks, recordFor, settleLateLocks } from "./late-locks.js";
 import { suggestShell, shellSummary } from "./shell.js";
 import { LS_MODES, boardExcludes, excludesGap } from "./board-excludes.js";
+import { SLOTS } from "../../slots.js";
 const REFILLS = ["remove", "reoptimize", "options"]; // the ops that fill slots on their own and so need the board's excludes
 
 const refused = (saved, error) => ({ saved, outcomes: [], error });
@@ -234,7 +235,7 @@ export function resetRefusal(saved, body) {
 
 /** The ops that change a spot's lineup through the engine, each judging started men against the uploaded entries file; the map ops are here
  *  too (review 11-19 F2): an entry given a spot, or a spot row made from the file, takes a lineup judged from that file. */
-export const LINEUP_OPS = ["remove", "reoptimize", "pickOption", "swap", "reset", "undoSpot", "undoAll", "setLineup", "syncConfirm", "assign", "mapSet", "autoFill", "acceptProposals"];
+export const LINEUP_OPS = ["remove", "reoptimize", "pickOption", "swap", "reset", "undoSpot", "undoAll", "unfill", "setLineup", "syncConfirm", "assign", "mapSet", "autoFill", "acceptProposals"];
 
 /** The same refusal for every op that changes lineups (review F1 11-19, the short-term fix): after an export later than the entries file,
  *  a started man is still judged from that file, so a change could move a man DraftKings has locked or put back one from the old file. It
@@ -577,6 +578,26 @@ function applyOpInner(saved, body, { slate, nowMs, lineups = [], spotsFile = {},
       const o = r.outcomes[0];
       const state = o && o.status !== "flagged" && o.status !== "confirm" ? allowAgain(r.state, [body.spot]) : r.state;
       return putBack({ ...r, state });
+    }
+    // Undo of "Fill spots from saved lineups": each spot it changed held his uploaded lineup or none, and goes back to just that, never to a
+    // lineup the request names. stamps: the Lineups tab's stamp the spot had used up before the fill, which the page then puts back in its file.
+    case "unfill": {
+      const names = body.spots;
+      if (!Array.isArray(names) || !names.length || !names.every((n) => spotNames(s).includes(n) && Object.hasOwn(s.spots, n))) return refused(saved, "Say which spots go back.");
+      const up = names.filter((n) => s.spots[n].atUpload);
+      const r = up.length ? resetSpots(s, { scope: { type: "chosen", spots: up }, confirmOut: true, slate, nowMs }) : { state: s, outcomes: [], error: null };
+      if (r.error) return refused(saved, r.error);
+      const rows = { ...r.state.spots };
+      for (const n of up) rows[n] = { ...rows[n], confirmedOut: s.spots[n].confirmedOut }; // putting it back is no go-ahead for an Out man
+      for (const n of names) if (!s.spots[n].atUpload) rows[n] = { ...rows[n], lineup: SLOTS.map(() => null), proven: null };
+      const outcomes = [...r.outcomes, ...names.filter((n) => !s.spots[n].atUpload).map((spot) => ({ spot, status: "changed" }))];
+      const spotSync = { ...saved.spotSync };
+      for (const n of names) {
+        if (typeof body.stamps?.[n] === "string") spotSync[n] = body.stamps[n];
+        else delete spotSync[n];
+      }
+      const out = putBack({ ...r, state: { ...r.state, spots: rows }, outcomes });
+      return { ...out, saved: { ...out.saved, spotSync } };
     }
     case "undoAll": {
       const r = confirmable((ok) => resetSpots(s, { scope: { type: "chosen", spots: spotNames(s) }, confirmOut: ok, slate, nowMs }), body);

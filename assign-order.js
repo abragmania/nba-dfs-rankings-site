@@ -14,7 +14,7 @@ export const gppNumber = (name) => {
  * current"; skip: lineup ids left out (the ones with a man who cannot play, when he said "Skip those"); uploaded: names of spots that still hold
  * a lineup from the DraftKings file he uploaded in late swap (they hold a lineup the spots file does not know).
  *
- * By default only free GPP spots are filled and only lineups holding no spot (Cash counts as a spot) are placed; a spot still holding the
+ * When every GPP spot holds only the uploaded lineup, they are filled as with replace and none is made. Otherwise, by default only free GPP spots are filled and only lineups holding no spot (Cash counts as a spot) are placed; a spot still holding the
  * uploaded lineup is held, not free. With replace every existing GPP spot is given, and every shown lineup placed, in order. A Cash-mode
  * lineup is never put on a GPP spot. The spots that exist are used first, in number order; a new "GPP #n" is made only when the lineups run
  * past the last one (n after the highest existing number, uploaded spots counted). A swapped lineup that is not saved cannot hold a spot and
@@ -41,7 +41,10 @@ export function planInOrder({ lineups, spots, replace = false, skip = new Set(),
     .map((n) => [gppNumber(n), n])
     .filter(([k]) => k !== null)
     .sort((a, b) => a[0] - b[0]);
-  const free = existing.filter(([, n]) => replace || !isHeld(n)).map(([, n]) => n);
+  // Every GPP spot still on his uploaded file's lineup: those are the spots his entries play, so they are filled. A new spot would be in no entry.
+  const onlyUploaded = existing.length > 0 && existing.every(([, n]) => up.has(n) && spots[n]?.lineup_id == null);
+  const over = replace || onlyUploaded;
+  const free = existing.filter(([, n]) => over || !isHeld(n)).map(([, n]) => n);
   let next = (existing.length ? existing.at(-1)[0] : 0) + 1,
     counted = names.filter((n) => !isCashSpot(n)).length;
   const assignments = [],
@@ -50,7 +53,7 @@ export function planInOrder({ lineups, spots, replace = false, skip = new Set(),
   for (const l of wanted) {
     let spot = free.shift();
     if (!spot) {
-      if (counted >= MAX_SPOTS || names.length + created.length >= MAX_TOTAL_SPOTS) {
+      if (onlyUploaded || counted >= MAX_SPOTS || names.length + created.length >= MAX_TOTAL_SPOTS) {
         left.push(String(l.id));
         continue;
       }
@@ -61,7 +64,7 @@ export function planInOrder({ lineups, spots, replace = false, skip = new Set(),
     assignments.push({ spot, lineupId: String(l.id) });
   }
   const took = assignments.filter((a) => isHeld(a.spot));
-  const keptUploaded = replace
+  const keptUploaded = over
     ? []
     : existing.map(([, n]) => n).filter((n) => up.has(n) && spots[n]?.lineup_id == null);
   return {

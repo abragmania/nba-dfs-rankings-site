@@ -1,5 +1,7 @@
 // The Late Swap panel's export, file read, upload and name-mapping flow, moved out of lsw-main.js.
 import { scopeFor } from "./lsw-all.js";
+import { poolFor } from "./lsw-common.js";
+import { planFill, fillWords } from "./fill-spots.js";
 import { loadSavedNames, namesOf as cardNames } from "./saved-panel.js";
 import { fresh, L, epoch, request, take, load, act, idsOfAlert, render, landing } from "./lsw-main.js";
 
@@ -178,13 +180,102 @@ export function manName(id) {
   for (const s of L.M.spots) for (const x of s.slots) if (x.dk_id === id && x.man) return x.man.name;
   return L.M.pool.find((p) => p.dk_id === id)?.name ?? L.M.removals.find((r) => r.id === id)?.name ?? id;
 }
+const spotsUrl = () => `/api/slate/${encodeURIComponent(L.slate)}/spots`;
+/** The Lineups tab's spots file as the server holds it now, or one change sent to it. */
+async function spotsFile(body) {
+  const r = await fetch(spotsUrl(), body ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : undefined);
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error?.message ?? `HTTP ${r.status}`);
+  return j.spots ?? {};
+}
+
+/** Puts back what the last fill changed: each spot to the lineup it held (his uploaded one, or none) and the Lineups tab's spots to what
+ *  they were. The spots here go first, so a Cancel on the after-export ask changes nothing. */
+export async function undoFillSpots() {
+  const u = L.fillUndo;
+  if (L.busy || !u?.lineups) return;
+  const mine = epoch;
+  const stamps = Object.fromEntries(u.spots.map((s) => [s, u.before[s]?.assigned_at ?? null]));
+  const j = await act({ op: "unfill", spots: u.spots, stamps }, { label: "Undo the fill" });
+  if (!j || j.refused || mine !== epoch) return;
+  L.fillUndo = null;
+  L.busy = true;
+  try {
+    await spotsFile({ restore: { spots: u.before, expect: u.after } });
+    if (mine !== epoch) return;
+    L.busy = false;
+    await load(true);
+    const stuck = (j.outcomes ?? []).filter((o) => o.status === "flagged").map((o) => `${o.spot} (${o.reason})`);
+    L.msg = stuck.length ? { kind: "warn", text: `Undone, except ${stuck.join(", ")}.` } : { kind: "ok", text: "Undone: every spot holds what it held before the fill." };
+  } catch (e) {
+    if (mine !== epoch) return;
+    L.busy = false;
+    L.msg = { kind: "err", text: `The spots here are back, but the Lineups tab's spots could not be put back: ${e.message}` };
+  }
+  render();
+}
+
+/** Every spot on his uploaded lineup, or on none, takes a saved lineup at once (fill-spots.js). Each goes the way the spot's own menu sends
+ *  it, so the after-export ask and the engine's checks hold. It is not all or nothing: the first one refused stops the run and says how far it
+ *  got, and Undo covers the spots already changed. */
+export async function fillSpots() {
+  if (L.busy || !L.M) return;
+  const mine = epoch;
+  await loadSaved();
+  if (mine !== epoch) return;
+  if (L.savedErr) {
+    L.msg = { kind: "err", text: L.savedErr };
+    return render();
+  }
+  const pools = new Map();
+  const pool = (mode) => {
+    if (!pools.has(mode)) pools.set(mode, new Map(poolFor(L.M, mode).map((p) => [p.dk_id, p])));
+    return pools.get(mode);
+  };
+  // A spot waiting on a lineup from the Lineups tab is one he set, though it still reads as uploaded here.
+  const waiting = new Set((L.M.pendingSpots ?? []).map((p) => p.spot));
+  const spots = L.M.spots.map((s) => ({ name: s.name, mode: s.mode, lineup: s.slots.map((x) => x.dk_id), free: (s.blank || s.source?.kind === "upload") && !waiting.has(s.name) }));
+  const plan = planFill({ spots, saved: L.saved, pool });
+  let before;
+  try {
+    before = await spotsFile();
+  } catch (e) {
+    L.msg = { kind: "err", text: `No spot was filled: ${e.message}` };
+    return render();
+  }
+  const done = [];
+  let stopped = null;
+  for (const a of plan.assignments) {
+    const busy = L.busy;
+    const j = await act({ op: "setLineup", spot: a.spot, lineupId: a.lineup_id });
+    if (mine !== epoch) return;
+    if (!j || j.refused || j.confirms?.length) {
+      const why = j?.refused ?? (j ? `${a.spot} asks for your go-ahead` : busy ? "another action was still running" : (L.msg?.text ?? "it got no answer"));
+      stopped = `${done.length} of ${plan.assignments.length} spots were filled, then it stopped at ${a.spot}: ${why}`;
+      break;
+    }
+    done.push(a.spot);
+  }
+  L.fillUndo = null;
+  if (done.length) {
+    try {
+      L.fillUndo = { lineups: true, spots: done, before, after: await spotsFile(), text: `Filled ${done.join(", ")}.` };
+    } catch (e) {
+      stopped = `${stopped ?? fillWords(plan)} There is no Undo: ${e.message}`;
+    }
+    if (mine !== epoch) return;
+  }
+  L.msg = stopped ? { kind: "err", text: stopped } : { kind: plan.empty.length || plan.out || plan.asSet.length || plan.twice.length || plan.holdsOut.length ? "warn" : "ok", text: fillWords(plan) };
+  render();
+}
+
 /** A change of the map in one call (Fill, Number in order, Auto-fill): the answer says what it did and keeps what was there for Undo. */
 export async function mapAction(body, label) {
   const j = await act({ ...body, mapFp: L.M.mapFp });
   if (!j || j.refused || !j.mapResult) return j;
   const r = j.mapResult,
-    over = r.overwritten
-      ? `; ${r.overwritten} ${r.overwritten === 1 ? "row" : "rows"} already had a spot and got the new one`
+    over = r.overwritten && !body.pairs?.every((p) => p[1] === null)
+      ?`; ${r.overwritten} ${r.overwritten === 1 ? "row" : "rows"} already had a spot and got the new one`
       : "";
   const made = r.created?.length ? `. New spots: ${r.created.join(", ")}` : "";
   const what = body.op === "autoFill" ? `${label} ${r.count} empty rows: ${r.summary}${made}` : `${label}${over}`;
