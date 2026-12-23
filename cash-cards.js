@@ -8,6 +8,7 @@ import { LOCK_WORDS, sharePct, shareWords } from "./cash-rank.js";
 import { floorPer1k } from "./floor.js";
 import { oddsLine, oddsHover } from "./q-odds.js";
 import { starterChipHtml } from "./board-marks.js";
+import { stepHtml } from "./min-step.js";
 
 /** How many men a column shows under its locks before "N more": the big card and these many rows. With a stage above, one row fewer. */
 export const SHOWN = Object.freeze({ plain: 5, stage: 4 });
@@ -43,9 +44,30 @@ export const ownTitle = (p) => {
   const one = (v) => (isNum(v) ? `${v.toFixed(1)}%` : "none");
   return `Projected ownership, shown only (never part of the cash score): Comb% ${one(p.proj_own)}, AB% ${one(p.solo_own)}, TG% ${one(p.tg_own)}`;
 };
+/**
+ * His minutes between a minus and a plus, the Player list's own stepper (min-step.js; Adam 3:01 PM 12-23): a press sets his minutes for tonight's board through the list's one write (board.js sends a
+ * press in #cashv to board-players.js stepRowMinutes), so these ranks, the best lineup, the Player list and GM Mode all follow. Off for a man with no minutes or one Out on this screen. Pure.
+ */
+export function minStepHtml(p) {
+  // a figure this screen's Outs or In moved is not the board's, and a press steps from the board's: off, with why, so the shown number never jumps to another one
+  const brought = p.whatif?.in === true,
+    moved = brought || (isNum(p.whatif?.dmin) && Math.round(p.whatif.dmin) !== 0),
+    title = brought
+      ? "Brought in by this screen's In; set his minutes on the Player list"
+      : moved
+        ? "Moved by this screen's Outs; set his minutes on the Player list"
+        : "His minutes tonight; a press moves them by one on the board, as on the Player list";
+  return stepHtml(
+    `<b class="ck-mv" title="${esc(title)}">${wholeText(p.minutes) ?? "—"}</b>`,
+    p.dk_id,
+    p.team,
+    !isNum(p.minutes) || p.whatif?.out === true || moved,
+  );
+}
+
 /** Projection, floor, value, minutes and ownership under each other's names, for the stage and the big cards. Pure. */
 const figsHtml = (p) =>
-  `<span><b>${f1(p.projection)}</b>proj</span><span title="${esc(p.floor_why ?? "")}"><b>${f1(p.floor)}</b>floor</span><span title="Projected points per $1K of salary"><b>${f2(valOf(p))}</b>value</span><span><b>${wholeText(p.minutes) ?? "—"}</b>min</span><span class="ck-own" title="${esc(ownTitle(p))}"><b>${pct0(p.proj_own)}</b>own</span>`;
+  `<span><b>${f1(p.projection)}</b>proj</span><span title="${esc(p.floor_why ?? "")}"><b>${f1(p.floor)}</b>floor</span><span title="Projected points per $1K of salary"><b>${f2(valOf(p))}</b>value</span><span class="ck-mn">${minStepHtml(p)}min</span><span class="ck-own" title="${esc(ownTitle(p))}"><b>${pct0(p.proj_own)}</b>own</span>`;
 
 /** The hover behind a man's share: his count of tonight's best lineups, his rank, and the floor for his salary that parts him from a man of the same share. n: tonight's count, null before the first answer. Pure. */
 export const shareTitle = (r, n) =>
@@ -137,13 +159,13 @@ export function rowHtml(e, notes, x) {
     p = r.p;
   return (
     `<article class="ck-row${marks(p, x)}" data-ckman="${esc(p.dk_id)}"${tint(p, x)}><div class="ck-side">${cutHtml(p, x.head(p))}<span>${sal(p)}</span>${roleChip(p, x)}</div><div class="ck-mid"><div class="ck-nm">${nameHtml(p)}${posHtml(p)}<i class="ck-tags">${badges(r, x)}</i><strong title="${esc(shareTitle(r, x.n ?? null))}">${r.score === null ? "…" : sharePct(r.score)}</strong></div>` +
-    `<div class="ck-ln"><span><b>${f1(p.projection)}</b> proj</span><span title="${esc(p.floor_why ?? "")}"><b>${f1(p.floor)}</b> floor</span><span><b>${wholeText(p.minutes) ?? "—"}</b> min</span><span class="ck-own" title="${esc(ownTitle(p))}"><b>${pct0(p.proj_own)}</b></span></div><div class="ck-bar"><i style="width:${r.score === null ? 0 : Math.round(r.score * 1000) / 10}%"></i></div>` +
+    `<div class="ck-ln"><span><b>${f1(p.projection)}</b> proj</span><span title="${esc(p.floor_why ?? "")}"><b>${f1(p.floor)}</b> floor</span><span class="ck-mn">${minStepHtml(p)}</span><span class="ck-own" title="${esc(ownTitle(p))}"><b>${pct0(p.proj_own)}</b></span></div><div class="ck-bar"><i style="width:${r.score === null ? 0 : Math.round(r.score * 1000) / 10}%"></i></div>` +
     `${oddsHtml(r.question?.odds)}${notes.length ? `<div class="ck-note" title="${esc(noteText(notes))}">${noteHtml(notes[0])}</div>` : ""}${buttonsHtml(r, x)}</div></article>`
   );
 }
-/** A lock in his own column: one slim gold line, his name opening his panel. Pure. */
+/** A lock in his own column: one slim gold line, his name opening his panel, his minutes stepper at its end. Pure. */
 export const slimHtml = (e) =>
-  `<div class="ck-slim"><b>L${e.lockNo}</b>${nameHtml(e.r.p)}<span>${sharePct(e.r.score)}</span></div>`;
+  `<div class="ck-slim"><b>L${e.lockNo}</b>${nameHtml(e.r.p)}<span>${sharePct(e.r.score)}</span>${minStepHtml(e.r.p)}</div>`;
 /** A man Adam sat on this screen: struck out where he was, In bringing him back. Pure. */
 export const satHtml = (p, x) =>
   `<div class="ck-sat" data-ckman="${esc(p.dk_id)}">${cutHtml(p, x.head(p))}<div><s>${nameHtml(p)}</s><small>Out on this screen</small></div><span class="ck-io">${button("in", p, false)}${button("out", p, true)}</span></div>`;

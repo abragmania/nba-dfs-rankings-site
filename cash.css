@@ -170,6 +170,23 @@ body.light .ck-wm{opacity:.22}
 .ck-bar i{display:block;height:100%;background:var(--am)}
 .ck-row :is(.ck-note,.ck-odds){margin-bottom:0.25rem;font-size:0.75rem}
 
+/* His minutes stepper on every card (Adam 3:01 PM 12-23): the Player list's control (min-step.css), sized to each card; the "min" word stays where the figure's label was */
+.ck-fg .ck-mn,.ck-big .ck-mn{display:flex;flex-direction:column;align-items:center}
+.ck-fg{gap:0.375rem}
+#cashv .ck-fg .mstep{height:1.375rem;margin:0}
+#cashv .ck-fg .mstep .msb{width:1.125rem}
+#cashv .ck-fg .mstep>.ck-mv{min-width:1.625rem;font-size:1rem}
+#cashv .ck-big .mstep{height:1.875rem;margin-bottom:0.0625rem}
+#cashv .ck-big .mstep .msb{width:1.5rem}
+#cashv .ck-big .mstep>.ck-mv{min-width:2.375rem;font-size:1.375rem}
+/* a compact row's stepper takes the place of its "31 min" figure, about as wide, so the figures line keeps its room; the control itself says minutes */
+.ck-ln .ck-mn{display:inline-flex;align-items:center}
+#cashv .ck-ln .mstep{height:1.125rem;border-radius:0.25rem}
+#cashv .ck-ln .mstep .msb{width:0.9375rem}
+#cashv .ck-ln .mstep>.ck-mv{min-width:1.25rem;font-size:0.8125rem}
+#cashv .ck-slim .mstep{height:1.25rem}
+#cashv .ck-slim .mstep>.ck-mv{min-width:1.5rem;font-size:0.8125rem}
+
 /* His four buttons */
 .ck-bs,.ck-io{display:flex;gap:0.25rem}
 .ck-bs{flex-wrap:nowrap}

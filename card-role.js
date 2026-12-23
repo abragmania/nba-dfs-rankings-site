@@ -1,5 +1,6 @@
 // The player card's role and minutes block (Adam, 11-06): his role buttons, a minutes box and a DK points per minute box, writing the
-// same console work as the console's own controls (console-card.js). Each change goes to the board by itself, as the console's own changes do;
+// same console work as the console's own controls (console-card.js); the Min box writes his minutes for tonight's board exactly as the Player list's stepper does (boardMinutes, Adam 12:56 PM 12-23),
+// so the board, the Cash ranks and GM Mode show it at once. Each other change goes to the board by itself, as the console's own changes do;
 // a change the send would hold back is taken back and said. Typed numbers are his: never scaled, never refused (0 to the pin limits). roleBoxHtml is DOM-free; cardRoles wires it.
 import { esc, figSourceWord, money } from "./board-util.js";
 import { stepHtml, stepMinutes, wholeText, rateStepHtml, stepRate } from "./min-step.js";
@@ -8,8 +9,61 @@ import { PIN_MAX } from "./override-limits.js";
 import { isNum, valuePer1k } from "./figures.js";
 import { basisText, medianFlag } from "./console-render.js";
 import { typedText } from "./console-model.js";
-import { clearQueued } from "./instant-pins.js";
+import { clearQueued, isPending, STUCK_MS } from "./instant-pins.js";
 import { pickLineHtml } from "./console-picks.js";
+
+/**
+ * His minutes for tonight's board, the one write the Player list's Min stepper makes (board-players.js stepRowMinutes: boardMarks.setPin, its undo chip: boardMarks.drop), for the card's Min box and the
+ * Cash ranks' cards (Adam 12:56 PM and 3:01 PM 12-23). marks() -> the board's marks layer (board-marks.js), rows() -> the board's rows on show, his number on its way laid on (S.players).
+ * set(id, v) resolves true once the console has his number; of(id) is the minutes the board shows him at, null with no row.
+ */
+export function boardMinutes(marks, rows) {
+  return {
+    set: (id, v) => marks().setPin(id, "m", v),
+    drop: (id) => marks().drop(id, "m"),
+    of: (id) => {
+      const p = (rows() ?? []).find((x) => String(x?.dk_id) === String(id));
+      return isNum(p?.minutes) ? p.minutes : null;
+    },
+  };
+}
+
+/**
+ * What one Min box action writes, through `minutes` (boardMinutes). view: manView's answer; act: { step: -1 | 1 }, { typed: text } (empty clears) or { clear: true }. The step goes from the minutes the
+ * board shows him at (as the Player list's stepper does), else the console's figure. Returns { n, done } (his number, the write's promise), { cleared, done }, { same } (his number is already that) or
+ * { err } (words for a toast); nothing is written on same or err. last: the number this card last sent, so Enter then the box's change event is one write.
+ */
+export function cardMinutes(minutes, view, act, last = null) {
+  const shown = minutes.of(view.id) ?? view.row.min;
+  if (act.clear || (act.typed !== undefined && String(act.typed).trim() === "")) {
+    if (!view.row.pinned.m && !isPending(view.id)) return { same: true }; // a number still on its way is cleared too (boardMarks.drop cancels it)
+    return { cleared: true, done: Promise.resolve(minutes.drop(view.id)) };
+  }
+  let n;
+  if (act.step !== undefined) {
+    n = stepMinutes(shown, act.step);
+    if (n === null) return { err: "There is no minutes figure to step from; type his minutes." };
+  } else {
+    n = Number(String(act.typed).trim());
+    if (!Number.isFinite(n) || n < 0) return { err: "Minutes must be a number from 0 up." };
+    if ((view.row.pinned.m && isNum(shown) && Math.abs(shown - n) < 1e-9) || (last && last.id === view.id && last.n === n))
+      return { same: true };
+  }
+  return { n, done: minutes.set(view.id, n) };
+}
+
+/**
+ * The landed line once his number is no longer pending: "saved" only when the board now shows the number he sent (whole minutes), else no line at all, since a failed send or one that
+ * passed STUCK_MS has said so in its own toast; "cleared" stays. landed: { id, word, then, n }; boardMin: the board's minutes for him now, null with no row. Pure.
+ */
+export function landedNow(landed, boardMin) {
+  if (landed?.word !== "going") return landed;
+  if (landed.then !== "saved") return { ...landed, word: landed.then };
+  return isNum(boardMin) && isNum(landed.n) && Math.round(boardMin) === Math.round(landed.n) ? { ...landed, word: "saved" } : null;
+}
+
+/** How long the card waits for his minutes to land before it draws what the board has (the board's own layer gives up at STUCK_MS and says so). */
+const WATCH_MS = STUCK_MS + 2000;
 
 /** The card writes his number straight to the console: the board's own number for him of that kind not yet sent is older and is dropped first,
  *  and one being written now lands before the card's (instant-pins.js clearQueued), so the card's is the last word. */
@@ -40,7 +94,15 @@ export function figGroup(r, proj, man) {
   );
 }
 
-/** The block for one man. v: manView's answer, or null when he is on no team of the console; state: { loading, error, said, notes, refusal, busy }. */
+/** The line under the boxes about his Min box write: on its way while the board's number for him is pending, then that it has landed; null for another man or none. Pure but for the pending set. */
+export function landedText(v, landed) {
+  if (!landed || !v || landed.id !== String(v.id)) return null;
+  if (landed.word === "going" || isPending(v.id)) return "Your minutes are on their way to the board…";
+  return landed.word === "cleared" ? "Cleared: the board is back on its own minutes." : "Saved: the board has your minutes.";
+}
+
+/** The block for one man. v: manView's answer, or null when he is on no team of the console; state: { loading, error, said, notes, refusal, busy, boardMin (the minutes the board shows him at,
+ *  his number on its way included), landed ({ id, word }: his minutes are on the board) }. */
 export function roleBoxHtml(v, state = {}) {
   const head = ""; // the control strip (Adam 4:02 PM 12-10) has no heading: the buttons and boxes are self-explanatory, their explanations are hovers
   if (state.loading) return `${head}<div class="cardmsg">Loading the console…</div>`;
@@ -60,6 +122,7 @@ export function roleBoxHtml(v, state = {}) {
         : ""; // Adam 9:46 AM 11-20 (typed-aside.js)
     return `<span class="crb${pinned ? " pin" : ""}"><span class="crl">${k === "m" ? "Min" : "DK/min"}</span>${k === "m" ? stepHtml(input, v.id, v.team, r.out || !isNum(val)) : rateStepHtml(input, r.out || !isNum(val))}${pinned ? `<button type="button" class="x" data-crx="${k}"${tip("Clear what you typed")}>clear</button>` : ""}${aside}</span>`;
   };
+  const minShown = isNum(state.boardMin) ? state.boardMin : r.min; // the board's minutes, the figure his Min box writes (boardMinutes)
   const proj = r.out ? "0.0" : isNum(r.proj) ? f1(r.proj) : MISS;
   const moves = v.moves.length
     ? `<div class="crm">To keep five starters: ${v.moves.map((m) => `${esc(m.name)} ${esc(ROLE_LABEL[m.from])} to ${esc(ROLE_LABEL[m.to])}`).join(", ")}. Ctrl+Z in the console undoes it.</div>`
@@ -71,16 +134,17 @@ export function roleBoxHtml(v, state = {}) {
     : "";
   const b = state.board; // the header's own figures, so a console figure that differs says so
   const word = b ? figSourceWord(b, "min") : "";
-  const differs = b && isNum(b.minutes) && isNum(r.min) && !r.out && wholeText(b.minutes) !== wholeText(r.min); // minutes show whole (Adam 5:49 PM 12-14), so two figures that read the same are not "different"
+  const differs =
+    b && isNum(b.minutes) && isNum(r.min) && !r.out && !isPending(v.id) && wholeText(b.minutes) !== wholeText(r.min); // minutes show whole (Adam 5:49 PM 12-14), so two figures that read the same are not "different"; not while his number is on its way
   const differ = differs
     ? `<div class="crs">The console's scenario has ${wholeText(r.min)} min (${esc(basisText(r))} minutes); the board above uses ${word ? `${esc(word)}: ` : ""}${wholeText(b.minutes)}.</div>`
     : "";
   return (
     // Two panels (Adam 12-22): what he sets, and what he gets for it; the card's information line joins the second (card-stats.css)
-    `${head}<div class="cset"><span class="chd">You set</span><div class="csegr">${seg}<span class="crname ${r.out ? "out" : esc(r.role ?? "")}">${esc(r.out ? ROLE_LABEL.out : ROLE_LABEL[r.role] ?? "")}</span></div><div class="cbx">${boxOf("m", r.min, wholeText)}${boxOf("d", r.rate, (x) => x.toFixed(2))}</div></div>` +
+    `${head}<div class="cset"><span class="chd">You set</span><div class="csegr">${seg}<span class="crname ${r.out ? "out" : esc(r.role ?? "")}">${esc(r.out ? ROLE_LABEL.out : ROLE_LABEL[r.role] ?? "")}</span></div><div class="cbx">${boxOf("m", minShown, wholeText)}${boxOf("d", r.rate, (x) => x.toFixed(2))}</div></div>` +
     `<div class="cget"><span class="chd">You get</span>${figGroup(r, proj, b ?? p)}${medianFlag(r)}</div>${pickLineHtml(v.team, v.id, v.pick, { attr: "data-crpick", label: "His Starter mark replaces" })}` +
     `${differ}${moves}${err}` +
-    `<div class="crr"><span class="crsaid">${state.busy ? "Sending to the board…" : esc(state.said ?? "")}</span></div>${refusal}${notes}`
+    `<div class="crr"><span class="crsaid">${state.busy ? "Sending to the board…" : esc(landedText(v, state.landed) ?? state.said ?? "")}</span></div>${refusal}${notes}`
   );
 }
 
@@ -93,15 +157,18 @@ export function sentText(out) {
 
 /**
  * The card's hook: fill(p, slot) draws the block into the card's slot and wires it. deps: { api() -> the console's card calls,
- * slate() -> the slate on show, toast(msg, kind) }. Each change redraws the block from the console's work.
+ * slate() -> the slate on show, toast(msg, kind), minutes (boardMinutes: the Min box writes his minutes for tonight's board, as the Player list's stepper does) }.
+ * Each change redraws the block from the console's work.
  */
-export function cardRoles({ api, slate, toast }) {
+export function cardRoles({ api, slate, toast, minutes }) {
   let said = "",
     notes = [],
-    refusal = "";
+    refusal = "",
+    landed = null; // { id, word: "going" | "saved" | "cleared" }: his last Min box write, for the line under the boxes (landedText)
   return function fill(p, slot) {
     if (!slot) return;
     const who = { id: p.dk_id, name: p.name, team: p.team };
+    let watching = false;
     const draw = async (state = {}) => {
       try {
         const v = await api().manView(slate(), who);
@@ -111,7 +178,11 @@ export function cardRoles({ api, slate, toast }) {
               a && slot.contains(a) && a.matches("[data-crk]")
                 ? { k: a.dataset.crk, typed: typedText(a), s: a.selectionStart, e: a.selectionEnd }
                 : null; // the box he is typing in
-          slot.innerHTML = roleBoxHtml(v, { said, notes, refusal, board: p, ...state });
+          const boardMin = v ? minutes.of(v.id) : null;
+          if (v && landed?.word === "going" && landed.id === String(v.id) && boardMin !== null && !isPending(v.id))
+            landed = landedNow(landed, boardMin); // it landed while another draw of the card was watching
+          slot.innerHTML = roleBoxHtml(v, { said, notes, refusal, board: p, boardMin, landed, ...state });
+          if (v && isPending(v.id)) watch(); // drawn pending: drawn again once the board has his number
           const el = at && slot.querySelector(`[data-crk="${at.k}"]`);
           if (el && !el.readOnly) {
             el.focus({ preventScroll: true });
@@ -132,6 +203,7 @@ export function cardRoles({ api, slate, toast }) {
       said = "";
       notes = [];
       refusal = "";
+      landed = null;
     };
     slot.innerHTML = roleBoxHtml(null, { loading: true });
     let view = null;
@@ -140,6 +212,51 @@ export function cardRoles({ api, slate, toast }) {
     });
     const redraw = async () => {
       view = await draw();
+    };
+    /** While the board's number for him is pending (instant-pins.js), a look every quarter second; once it has landed the block is drawn again, his figure in its normal look and the line saying so. */
+    function watch() {
+      if (watching) return;
+      watching = true;
+      const from = Date.now();
+      const look = () => {
+        if (!slot.isConnected) {
+          watching = false;
+          return;
+        }
+        if (isPending(view?.id ?? who.id) && Date.now() - from < WATCH_MS) {
+          setTimeout(look, 250);
+          return;
+        }
+        watching = false;
+        if (landed?.word === "going") landed = landedNow(landed, minutes.of(landed.id));
+        redraw();
+      };
+      setTimeout(look, 250);
+    }
+    /** A Min box action (cardMinutes): his minutes for tonight's board, the Player list stepper's write. The board, the Cash ranks and GM Mode show it at once; the box shows it pending until it lands. */
+    const writeMinutes = async (act) => {
+      if (!view) return;
+      const w = cardMinutes(minutes, view, act, last?.k === "m" ? last : null);
+      if (w.err) {
+        toast(w.err, "err");
+        return redraw();
+      }
+      if (w.same) return;
+      fresh();
+      const id = String(view.id);
+      last = w.n !== undefined ? { id: view.id, k: "m", n: w.n } : null;
+      landed = { id, word: "going", then: w.cleared ? "cleared" : "saved", n: w.n ?? null };
+      redraw(); // his number in the box at once, in the pending look
+      const kept = await w.done;
+      if (kept === false) {
+        landed = null; // the board's layer said why in a toast
+        last = null; // refused, so the same number typed again is tried again
+        return redraw();
+      }
+      if (isPending(id)) return watch();
+      await api().idle?.(); // no row on the board to show it pending: landed once the console's send has gone
+      if (landed?.id === id) landed = landedNow(landed, minutes.of(id));
+      return redraw();
     };
     /** The card's change goes to the board by itself, checked and sent in one step (console-card.js applyNow). A refusal takes the card's moves back and says why; nothing is sent. */
     const send = async () => {
@@ -176,17 +293,7 @@ export function cardRoles({ api, slate, toast }) {
         api().restoreCard(view.team, view.id);
         return send();
       } // his set-aside typed minutes back in use (Adam 9:46 AM 11-20)
-      if (step && !step.disabled) {
-        const n = stepMinutes(view.row.min, Number(step.dataset.mstep));
-        if (n === null) return toast("There is no minutes figure to step from; type his minutes.", "err");
-        fresh();
-        last = { id: view.id, k: "m", n };
-        const { team, id } = view;
-        return afterBoard(id, "m", () => {
-          api().setPin(team, id, "m", n);
-          return send();
-        });
-      }
+      if (step && !step.disabled) return writeMinutes({ step: Number(step.dataset.mstep) });
       if (dstep && !dstep.disabled) {
         const n = stepRate(view.row.rate, Number(dstep.dataset.dstep));
         if (n === null) return toast("There is no DK/min figure to step from; type his DK/min.", "err");
@@ -204,6 +311,7 @@ export function cardRoles({ api, slate, toast }) {
         api().setRole(view.team, view.id, set.dataset.croleSet);
         return send();
       }
+      if (clear && clear.dataset.crx === "m") return writeMinutes({ clear: true });
       if (clear) {
         fresh();
         last = null;
@@ -219,6 +327,7 @@ export function cardRoles({ api, slate, toast }) {
       if (!view || inp.readOnly) return;
       const k = inp.dataset.crk,
         text = inp.value.trim();
+      if (k === "m") return writeMinutes({ typed: text });
       fresh();
       const { team, id } = view;
       if (text === "") {

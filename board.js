@@ -6,7 +6,7 @@ import { shownPicks } from "./excluded.js";
 import { esc, tipWhen, tipMs, slateRefMs, shortTime, topStamps, keepFocus } from "./board-util.js";
 import { createPanel } from "./panel.js";
 import { initCard, figureSource } from "./card.js";
-import { cardRoles } from "./card-role.js";
+import { cardRoles, boardMinutes } from "./card-role.js";
 import { bumpPatch } from "./bump-control.js";
 import { bumpOf } from "./instant-overrides.js";
 import { createRowPatch } from "./row-patch.js";
@@ -275,7 +275,15 @@ export const card = initCard({
     fixTableWidth();
     stickyHeights();
   },
-  roles: cardRoles({ api: () => scenarioConsole, slate: () => S.name, toast }),
+  roles: cardRoles({
+    api: () => scenarioConsole,
+    slate: () => S.name,
+    toast,
+    minutes: boardMinutes(
+      () => boardMarks,
+      () => S.players,
+    ), // the Min box writes what the Player list's stepper writes (Adam 12:56 PM 12-23)
+  }),
   limits: () => panel.limits(),
   rows: () => S.players,
   around: (draw) => editors.around(draw),
@@ -818,8 +826,8 @@ document.addEventListener("click", (e) => {
     saveOverride({ stars: { [d.star]: !S.byId.get(d.star)?.starred } }, "the star"); // from the star as shown (instant-overrides.js): a second click turns it back
   else if (d.reset) saveOverride({ reset: d.reset }, "the reset");
   else if (d.mstep) {
-    if (t.closest("#tbody")) stepRowMinutes(d.id, Number(d.mstep));
-  } // the - and + in a player list Min cell (min-step.js); the console's and the card's own handlers take theirs
+    if (t.closest("#tbody, #cashv")) stepRowMinutes(d.id, Number(d.mstep));
+  } // the - and + in a player list Min cell and on a Cash ranks card (min-step.js; Adam 3:01 PM 12-23): one write; the console's and the card's own handlers take theirs
   else if (d.unmark) boardMarks.drop(d.id, d.unmark);
   else if (d.oppx) {
     toggleOpp(d.oppx);
