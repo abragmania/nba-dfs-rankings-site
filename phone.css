@@ -376,8 +376,8 @@ body.phone .card .pbot{grid-template-columns:minmax(0,1fr)}
 body.phone .card .cfd>summary{min-height:2.75rem;flex-wrap:wrap;row-gap:0}
 body.phone #card .crole .rs.on.starter,body.phone #card .crole .rs.on.bench_plus,body.phone #card .crole .rs.on.out{color:var(--p)} /* the chosen role's light-on-colour text, as on the desktop (VQA 12-10) */
 body.phone .card .news>.miss{display:none} /* the dash before the news sentence is the board's missing-figure mark: the sentence says it */
-/* the game log: Date, Opp, Min, Pts and DK; the seasons table is also a .log and keeps all six of its columns */
-body.phone .card table.log:not(.sst) :is(th,td):is(:nth-child(3),:nth-child(4),:nth-child(n+7):nth-child(-n+13)){display:none}
+/* the game log: Date, Opp, S (started), Min, Pts and DK (S kept: Adam 6:47 PM 12-23); the seasons table is also a .log and keeps all six of its columns */
+body.phone .card table.log:not(.sst) :is(th,td):is(:nth-child(3),:nth-child(n+7):nth-child(-n+13)){display:none}
 /* the DK per minute section's three large figures, a size down so their rows stay short */
 body.phone .card .cf-tbl tr.ckey td{font-size:1rem}
 body.phone .card .cf-tbl tr.csum td:nth-child(2){font-size:1.25rem}
