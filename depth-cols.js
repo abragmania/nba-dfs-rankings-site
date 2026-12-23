@@ -277,8 +277,9 @@ export function shortFiveFill(view, five, { moved = new Set(), facts = {}, nameO
       at = moved.has(k) ? factsFromList([own]).at : factsAt(facts, k, own).at,
       away = at ? Math.min(...at.map((x, j) => (x >= PLAYS_THERE ? Math.abs(j - i) : POSITIONS.length))) : POSITIONS.length;
     return [
-      own === p || away <= 1 ? 0 : 1, // he plays there or next to it: a big is never the answer to a guard sitting, whoever names him
+      // a lineup page's word on who starts is news, not a guess, and takes the open place before any fit; San Antonio 12-16 really started a third guard for its center
       named.includes(k) ? 0 : 1,
+      own === p || away <= 1 ? 0 : 1, // among the guesses, he plays there or next to it: a big is never the guess for a guard sitting
       his.has(p) && own === p ? 0 : 1,
       p === "C" && !isCenter(at) ? 1 : 0,
       idle.includes(k) ? 1 : 0,
