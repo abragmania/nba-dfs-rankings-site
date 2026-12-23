@@ -8,12 +8,37 @@ import { tagsOf } from "./cash-temp.js";
 
 const f1 = (v) => (isNum(v) ? v.toFixed(1) : "—");
 
-/** The eight men of `ids` in their slots, or null when one is not on the board or they are not a legal lineup on it. rowOf(id) -> his board row; refMs: the clock a tip with no year is read on. Pure. */
-export function seatedLineup(ids, rowOf, refMs) {
+/** The eight men of `ids` in their slots, or null when one is not on the board or they are not a legal lineup on it. rowOf(id) -> his board row; refMs: the clock a tip with no year is read on;
+ *  seatsOf(p) -> his near-best seats at [PG, SG, SF, PF, C] (cash-rank.js rows' seats), when given the men sit by bestSeats in place of tip order. Pure. */
+export function seatedLineup(ids, rowOf, refMs, seatsOf = null) {
   const men = (ids ?? []).map(rowOf);
   if (men.length !== SLOTS.length || !men.every(Boolean)) return null;
   const { ok, slots } = arrangeForLateSwap(men, { refMs });
-  return ok && checkLineup(slots).ok ? slots : null;
+  if (!(ok && checkLineup(slots).ok)) return null;
+  const best = seatsOf ? bestSeats(slots, seatsOf) : null;
+  return best && checkLineup(best).ok ? best : slots;
+}
+
+/**
+ * The same eight men with each of PG, SG, SF, PF and C held by the man the near-best lineups seat there most, and the rest in G, F and UTIL (Adam 2:55 PM 12-23: the best play at each
+ * position in its own spot; the lineup itself never changes). The legal arrangement with the most seats at the five positions; null when no seats are known. Pure.
+ */
+export function bestSeats(men, seatsOf) {
+  const masks = men.map(slotMask), seats = men.map((p) => seatsOf(p) ?? null);
+  if (!seats.some((s) => Array.isArray(s))) return null;
+  const at = (k, i) => (Array.isArray(seats[k]) && Number.isFinite(seats[k][i]) ? seats[k][i] : 0);
+  let bestScore = -1, best = null;
+  const pick = (slot, used, order, score) => {
+    if (slot === SLOTS.length) { if (score > bestScore) { bestScore = score; best = order.slice(); } return; }
+    for (let k = 0; k < men.length; k++) {
+      if (used & (1 << k) || !(masks[k] & (1 << slot))) continue;
+      order.push(k);
+      pick(slot + 1, used | (1 << k), order, score + (slot < 5 ? at(k, slot) : 0));
+      order.pop();
+    }
+  };
+  pick(0, 0, [], 0);
+  return best ? best.map((k) => men[k]) : null;
 }
 
 /** Whether a lineup goes against what he has pressed: a locked man missing from it, or an excluded or sat man in it. Pure. */

@@ -196,7 +196,8 @@ export function createCashView({
       byId = new Map(players.map((p) => [String(p.dk_id), p])),
       tooMany = spotProblem(locked.map((id) => byId.get(id)).filter(Boolean)), // told at the press: no search can change it
       lineup = rankedLineup(a, res, locked),
-      seat = (ids) => (breaksList(ids, st.list) ? null : seatedLineup(ids, (id) => byId.get(String(id)) ?? null, slateRefMs(slate()) ?? Date.now()));
+      seatsById = new Map((res?.rows ?? []).map((r) => [String(r.p?.dk_id), r.seats])), // each man in the spot the near-best lineups seat him most (Adam 2:55 PM 12-23)
+      seat = (ids) => (breaksList(ids, st.list) ? null : seatedLineup(ids, (id) => byId.get(String(id)) ?? null, slateRefMs(slate()) ?? Date.now(), (p) => seatsById.get(String(p.dk_id)) ?? null));
     let why = tooMany;
     if (why === null && lineup) {
       // a top lineup this page cannot seat means the app's board is another one, so no choice made on this page's ranks is the answer either
