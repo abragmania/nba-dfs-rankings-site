@@ -293,6 +293,7 @@ export function rateGapOf(p) {
  * shows in the pull dropdown's Problems, noRateLine). Pure.
  */
 export function checkOf(p) {
+  if (hisMin(p)) return []; // minutes he set himself are already checked by him (Adam 5:13 PM 12-23, Holiday at his own 32)
   const g = checkGapOf(p),
     r = rateGapOf(p);
   return [
