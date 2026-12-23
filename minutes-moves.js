@@ -15,7 +15,13 @@ function normalWords(f, man, starter) {
   if (f.of === "team") return `no games this season: what this team's starters at his spot play`;
   if (f.of === "dressed") return `the average of ${f.left}`; // a bench man's usual from his games dressed (role-mean.js dressedFigure)
   const games = f.of === "s" ? plural(f.n, "start") : f.of === "b" ? plural(f.n, "game") + " off the bench" : plural(f.n, "game");
-  return [`the plain average of ${games}${from}`, starter && f.fillIn ? "not a usual starter" : "", f.left].filter(Boolean).join(", ");
+  // lead: his starts with the latest weighing most (predictor-core.js starterFigs), no plain average
+  const own = [f.lead ? `the average of ${games}${from}, the latest weighing most` : `the plain average of ${games}${from}`, starter && f.fillIn ? "not a usual starter" : "", f.left].filter(Boolean).join(", ");
+  // blend: his starts are some games old, so they count only in part beside what a fill-in has (predictor-core.js startedFigure)
+  if (!f.blend) return own;
+  const pct = Math.round(f.blend.w * 100),
+    rest = f.blend.bOf === "b" ? `the ${f.blend.b.toFixed(1)} of his games off the bench` : f.blend.bOf === "team" ? `the ${f.blend.b.toFixed(1)} this team's starters at his spot play` : `the ${f.blend.b.toFixed(1)} of all his games`;
+  return `${pct}% his starts' ${f.blend.s.toFixed(1)} (${own}; his latest start some games back) and ${100 - pct}% ${rest}`;
 }
 
 const spotWords = (spot, plays) => (plays.from === "none" ? "no position known" : `${spot ? `starts at ${spot}` : `plays mostly ${mainSpot(plays.shares)}`}${plays.from === "chart" ? ", his position from the depth chart alone" : ""}`);

@@ -97,6 +97,32 @@ const usualStarter = (profile, id) => {
   const figs = profile.byId.get(id)?.figs;
   return profile.usual?.has(id) === true && !(figs?.b && (figs.s?.n ?? 0) <= FEW_STARTS);
 };
+/**
+ * A man in tonight's five with a start of his own this season is a starter, whatever the usual five says (Adam 12-23: "a starter is a starter"; Daniss Jenkins had started 20 straight at 28-42 and was given
+ * his 7 old bench games, capped at 28.5). Pure.
+ */
+export const startsAsStarter = (profile, id, starter) => starter && (usualStarter(profile, id) || Boolean(profile.byId.get(id)?.figs?.s));
+/**
+ * The figures of a starter outside the usual five: his own starts with the recent ones leading (minutes-predictor.js figuresOf sRecent), even from a few (Jayson Kent's 18-34 say 25, not the 31 a starter
+ * at his spot plays). A usual starter keeps his season's starts: on this season's games the recent lead did no better for him. Pure.
+ */
+export const starterFigs = (figs) => (figs?.sRecent ? { ...figs, s: { ...figs.sRecent, lead: true } } : figs);
+
+/**
+ * The figures of a man in the five with starts of his own who is no usual starter (code review 12-23): his starts' figure (starterFigs) blended with what a fill-in would have (his bench games going up toward a
+ * starter's minutes at his spot: ownFigures with asStarter) by how fresh his latest start is (sRecent.latest: 1 when it was his last game, ROLE_DECAY less for every game he has played since), so starts a month
+ * of bench games old fade (Saddiq Bey's mid-November starts), never switch off at a count. A man back from an injury is then eased toward this figure by the return ramp as anyone is (manOf's holdOf: the next
+ * step from what he played last, never straight back to his old starts). { ...ownFigures', blend: { w, s, b } when w < 1 }. Pure.
+ */
+export function startedFigure(figs, asStarter = null) {
+  const lead = starterFigs(figs),
+    fs = ownFigures(lead, { starter: true, usual: true }),
+    fb = ownFigures(figs, { starter: true, usual: false, spotMean: asStarter }),
+    latest = lead?.s?.latest,
+    w = isNum(latest) ? latest : 1,
+    mix = (a, b) => w * a + (1 - w) * b;
+  return { ...fs, v: mix(fs.v, fb.v), up: mix(fs.up, fb.up), fillIn: false, ...(w < 1 ? { blend: { w, s: fs.v, b: fb.v, bOf: fb.of } } : {}) };
+}
 
 /**
  * A man brought in from outside the usual rotation is needed only while the men ahead of him leave minutes open: with what they usually play (a stand-in starter at his starter's share) already filling the game, he is out of
@@ -184,7 +210,9 @@ const noMoreThan = (v, top) => (isNum(v) && isNum(top) ? Math.min(v, top) : v);
 function manOf(profile, id, { seat, spot, plays, set, ramp, mates, kept, top, idle = false }) {
   const man = profile.byId.get(id) ?? null,
     starter = seat === "five",
-    usual = usualStarter(profile, id),
+    // a man in tonight's five with starts of his own is a starter, as a usual starter is: his own starts, nobody else's starts cap him (startsAsStarter, starterFigs); a man with no start yet is
+    // still a fill-in, his bench games going up toward a starter's minutes at his spot (on this season's games basing him on that spot figure missed real minutes by more: 6.60 a man, against 6.05)
+    usual = startsAsStarter(profile, id, starter) || usualStarter(profile, id),
     his = set.get(id) ?? {},
     fixed = isNum(his.usual),
     where = plays(id),
@@ -196,8 +224,9 @@ function manOf(profile, id, { seat, spot, plays, set, ramp, mates, kept, top, id
     // a plain bench or fringe man's usual follows his recent run; a usual starter's, a Bench+ man's and a stand-in's never do (Adam 5:27 PM 12-21)
     plainMan = !usual && !top && !starter,
     // a man come from another team has his bench games there set aside (predictor-carry.js), so their recent run is not his bench figure here either
+    started = starter && usual && !usualStarter(profile, id),
     figs = plainMan && !man?.carried && man?.figs?.recent ? { ...man.figs, b: man.figs.recent } : man?.figs,
-    long = ownFigures(figs, { starter, usual, spotMean: starter ? asStarter : null }),
+    long = started ? startedFigure(figs, asStarter) : ownFigures(figs, { starter, usual, spotMean: starter ? asStarter : null }),
     // a bench man's usual follows his last games dressed here, a coach's sit counting 0 (the lead's measure of 11:13 AM 12-22; Adam M-85, M-86); a usual starter's and a man in tonight's five keep the figure above
     f = !usual && !starter ? benchFigure(man, long) : long,
     // one who has played his normal again since this return is through it. A normal made of games back from injury is already what he plays while he works his way back: the table would cut him twice, so only a game back

@@ -16,6 +16,8 @@ export const K_MAX = 10; // past his tenth game back the ramp is over, whatever 
 export const OWN_SAY = 0.5;
 /** An absence is an injury's by what most of its games were: over this share of them. */
 export const MOST = 0.5;
+/** A run of missed games inside a comeback is a pause in it, not a new return, when it is no more than this share of the absence he is coming back from (comebacks): 3 out after 12 is a pause, 3 after 4 a new hurt. */
+export const PAUSE_SHARE = 0.5;
 // By games missed (the first row whose `from` he reaches, highest first): his share of his usual in each game back, full after the last one listed. Adam's judgment of 3:34 PM 12-21, quicker than what was measured
 // 12-10 on 1,216 injury returns of 2025-26 and this season (game 1 / 2 / 3: 3-5 missed 86 / 96 / 98, 6-10 82 / 88 / 93, 11-20 77 / 87 / 89, 21+ 69 / 76 / 86).
 export const RAMP_TABLE = Object.freeze([
@@ -94,7 +96,24 @@ function absencesOf(games, id, trade = null) {
       dnp = gap.filter((g) => g.listed.get(id) === "dnp").length;
     return { missed, at: b, hurt: moved || !(dnp > missed * MOST || (lead && listed < missed * MOST)) };
   });
-  return { runs: runs.filter((r) => r.missed >= MIN_GAP), idx };
+  return { runs: comebacks(runs.filter((r) => r.missed >= MIN_GAP), idx), idx };
+}
+
+/**
+ * The runs with each pause in a comeback folded into it (Adam 12-23: back from a long injury, a man sits a game, plays, sits a few, and is still on the way back from that injury). A run of missed games while he is
+ * still being eased in (under K_MAX games played since the return) and no more than PAUSE_SHARE of the absence he is coming back from, a rest, a few games sat or a minor knock, is a pause in that comeback: his
+ * return stays the long absence's end and he keeps climbing from what he last played. A longer one starts a new return: how long counts as long is the comeback's own absence, no set number of games. runs:
+ * oldest first; idx: the games he played. Pure.
+ */
+function comebacks(runs, idx) {
+  const out = [];
+  for (const r of runs) {
+    const cur = out.at(-1),
+      playedBack = cur ? idx.filter((i) => i >= cur.at && i < r.at).length : 0;
+    if (cur?.hurt && playedBack < K_MAX && r.missed <= cur.missed * PAUSE_SHARE) continue;
+    out.push(r);
+  }
+  return out;
 }
 
 /** Map date -> the date he came back in that return, of the games he was being eased in for this team, after any injury absence this season: his first K_MAX games back. They say how he came back, not what
