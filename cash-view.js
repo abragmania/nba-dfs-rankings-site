@@ -342,7 +342,7 @@ export function createCashView({
   /** The stage, the columns and the foot; quiet: the shares have never been in, so the headings stand alone. */
   function drawDeck({ res, place, x, sitting, got, quiet, notesOf }) {
     // the Player list's Locked, Excluded and Starred filters read his saved picks and have no chip on this screen, so they do not thin it
-    const pick = S.pickFilter === "gap" ? "gap" : null,
+    const pick = null, // the Check filter belongs to the Player list only (Adam 5:16 PM 12-23)
       men = res.rows.map((r) => r.p),
       keep = new Set(filterPlayers(men, { ...S, tab: "ALL", pickFilter: pick }, {}).map((p) => p.dk_id)),
       kept = (e) => keep.has(e.r.p.dk_id);
