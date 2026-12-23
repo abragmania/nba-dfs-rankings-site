@@ -295,7 +295,7 @@ export function createGmView({ S, api, colourOf, when, inj, settled, work, reche
     const marks = Object.fromEntries([...teams].map(([c, m]) => [c, newsMark(m)]));
     paint(
       {
-        bar: pickerHtml(games.map((q) => ({ teams: [q.away, q.home] })), marks, x),
+        bar: pickerHtml(games.map((q) => ({ teams: [q.away, q.home], tip: q.tip ? String(when(q.tip) ?? "").replace(/\s*(PM|AM)?\s*ET$/i, "") : "" })), marks, x),
         scene: sceneHtml(t, g ? { code: home ? g.away : g.home, home, tip: when(g.tip) } : null, x),
         notes: footHtml(
           [

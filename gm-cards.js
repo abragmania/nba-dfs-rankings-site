@@ -74,7 +74,8 @@ export function pickerHtml(games, marks, x) {
   const btn = (code) =>
     `<button type="button" class="gm-pk${marks[code] ? ` mk-${marks[code]}` : ""}" data-gm-team="${esc(code)}" style="--c:${esc(x.colourOf(code).t1)}" aria-pressed="false" ` +
     `title="${esc(TEAM_NAMES[code] ?? code)}${marks[code] === "out" ? ": a man is out new tonight" : marks[code] === "back" ? ": a man is back tonight" : ""}">${logo(code)}<b>${esc(code)}</b>${marks[code] ? `<i class="mk"></i>` : ""}</button>`;
-  return games.map((g) => `<div class="gm-pg">${g.teams.map(btn).join("")}</div>`).join("");
+  // the start time sits small between the two teams (Adam 5:27 PM 12-23)
+  return games.map((g) => `<div class="gm-pg">${btn(g.teams[0])}${g.tip ? `<small class="gm-pt">${esc(g.tip)}</small>` : ""}${btn(g.teams[1])}</div>`).join("");
 }
 
 // ---------- the scene ----------
