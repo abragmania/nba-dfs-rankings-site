@@ -24,7 +24,7 @@
     "final_pre_lock": "pull.json final_pre_lock",
     "game": "board_row.json games[].game",
     "tip": "board_row.json games[].tip",
-    "line": "ESPN scoreboard odds (raw/2026-12-22T184900-0500/public/2026-12-22T195031-0500/espn_scoreboard.json; tipped games from the newest read before their tip: TOR@WAS raw/2026-12-22T184900-0500/public/2026-12-22T185029-0500): overUnder and pointSpread.home.close.line",
+    "line": "ESPN scoreboard odds (raw/2026-12-22T184900-0500/public/2026-12-22T220330-0500/espn_scoreboard.json; tipped games from the newest read before their tip: TOR@WAS raw/2026-12-22T184900-0500/public/2026-12-22T185029-0500, DET@OKC raw/2026-12-22T184900-0500/public/2026-12-22T195031-0500): overUnder and pointSpread.home.close.line",
     "favourite": "worked out from ESPN's home spread",
     "spread": "worked out from ESPN's home spread",
     "total": "ESPN scoreboard odds overUnder",
@@ -52,14 +52,14 @@
     "on_report_but_playing": "board_row.json players[].status of the men on the board",
     "slate_list": "TwoGun's board (board_row.json): 76 men in the pool, 31 on the out list",
     "game_lines": "ESPN for 3 of 3 games",
-    "public_read": "raw/2026-12-22T184900-0500/public/2026-12-22T195031-0500",
+    "public_read": "raw/2026-12-22T184900-0500/public/2026-12-22T220330-0500",
     "fallback": null,
-    "public_note": "Men, ids, salaries, positions, games and tips: TwoGun's board (76 men, 3 games). Game lines: ESPN for 3 of 3 games. A game at or past its tip keeps ESPN's pre-game line from the newest read before its tip: TOR@WAS from raw/2026-12-22T184900-0500/public/2026-12-22T185029-0500. DraftKings is not read (Adam's order of 12-03)."
+    "public_note": "Men, ids, salaries, positions, games and tips: TwoGun's board (76 men, 3 games). Game lines: ESPN for 3 of 3 games. Games at or past their tip keep ESPN's pre-game line from the newest read before their tip: TOR@WAS from raw/2026-12-22T184900-0500/public/2026-12-22T185029-0500; DET@OKC from raw/2026-12-22T184900-0500/public/2026-12-22T195031-0500. DraftKings is not read (Adam's order of 12-03)."
   },
   "games": [
     {"game":"TOR@WAS","away":"TOR","home":"WAS","tip":"Tue, Dec 22, 6:00 PM CT","line":"TOR −1.5, total 221.5","favourite":"TOR","spread":-1.5,"total":221.5,"implied":{"TOR":111.5,"WAS":110},"line_source":"espn","twogun":{"line":"TOR −1.5, total 221.5","favourite":"TOR","spread":-1.5,"total":221.5,"implied":{"TOR":111.5,"WAS":110}}},
     {"game":"DET@OKC","away":"DET","home":"OKC","tip":"Tue, Dec 22, 7:00 PM CT","line":"DET −1.5, total 217.5","favourite":"DET","spread":-1.5,"total":217.5,"implied":{"DET":109.5,"OKC":108},"line_source":"espn","twogun":{"line":"OKC −1.5, total 217.5","favourite":"OKC","spread":-1.5,"total":217.5,"implied":{"DET":108,"OKC":109.5}}},
-    {"game":"DAL@GSW","away":"DAL","home":"GSW","tip":"Tue, Dec 22, 9:30 PM CT","line":"DAL −3.5, total 221.5","favourite":"DAL","spread":-3.5,"total":221.5,"implied":{"DAL":112.5,"GSW":109},"line_source":"espn","twogun":{"line":"DAL −3.5, total 221.5","favourite":"DAL","spread":-3.5,"total":221.5,"implied":{"DAL":112.5,"GSW":109}}}
+    {"game":"DAL@GSW","away":"DAL","home":"GSW","tip":"Tue, Dec 22, 9:30 PM CT","line":"DAL −3.5, total 222.5","favourite":"DAL","spread":-3.5,"total":222.5,"implied":{"DAL":113,"GSW":109.5},"line_source":"espn","twogun":{"line":"DAL −3.5, total 221.5","favourite":"DAL","spread":-3.5,"total":221.5,"implied":{"DAL":112.5,"GSW":109}}}
   ],
   "players": [
     {"dk_id":"45433347","name":"Cooper Flagg","team":"DAL","opponent":"GSW","game":"DAL@GSW","positions":["PG","SF"],"roster_positions":["PG","SF","F","G","UTIL"],"tip":"Tue, Dec 22, 9:30 PM CT","salary":11100,"minutes":35.9,"projection":55.87,"ceiling":66.42,"value":5.03,"proj_own":23.1,"injury_status":null,"starter":true,"dd_pct":25.1,"td_pct":2.3,"no_history":null},
@@ -184,7 +184,8 @@
     "Tobi Lawal (DAL $3K): Questionable, but likely playing — projected as playing"
   ],
   "conflicts": [
-    {"player":null,"field":"TwoGun differs: DET@OKC OKC spread","values":{"ESPN":1.5,"board_row.json":-1.5}}
+    {"player":null,"field":"TwoGun differs: DET@OKC OKC spread","values":{"ESPN":1.5,"board_row.json":-1.5}},
+    {"player":null,"field":"TwoGun differs: DAL@GSW total","values":{"ESPN":222.5,"board_row.json":221.5}}
   ],
   "missing": []
 }
