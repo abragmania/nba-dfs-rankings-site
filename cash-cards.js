@@ -30,6 +30,9 @@ export const cutHtml = (p, src) =>
 const nameHtml = (p, { last = false } = {}) =>
   `<button class="ck-name" data-dk-id="${esc(p.dk_id)}" data-fit="${esc(p.name)}"${last ? " data-fit-last" : ""} title="${esc([p.name, p.team, p.oppText].filter(Boolean).join(" "))}">${esc(p.name)}</button>`;
 
+/** His DraftKings positions beside his name (Adam 2:53 PM 12-23: a man shown under SF may also fill SG or PF, so the column's share reads right). Pure. */
+const posHtml = (p) => (p.positions?.length ? `<span class="ck-pos">${esc(p.positions.join("/"))}</span>` : "");
+
 const valOf = (p) => (isNum(p.value) ? p.value : valuePer1k(p.projection, p.salary)); // the Player list's Val; never 0 when missing
 const f1 = (v) => (isNum(v) ? v.toFixed(1) : "—");
 const f2 = (v) => (isNum(v) ? v.toFixed(2) : "—");
@@ -125,7 +128,7 @@ export function heroHtml(e, notes, x) {
     p = r.p;
   return (
     `<article class="ck-hero${marks(p, x)}" data-ckman="${esc(p.dk_id)}"${tint(p, x)}><div class="ck-pic"><span class="ck-wm">${logo(p.team)}</span>${cutHtml(p, x.head(p))}<div class="ck-tags">${roleChip(p, x)}${badges(r, x)}</div>${shareHtml(r, x)}</div>` +
-    `<div class="ck-nm">${nameHtml(p)}<span>${sal(p)}</span></div><div class="ck-fg">${figsHtml(p)}</div>${oddsHtml(r.question?.odds)}${notes.length ? `<div class="ck-note" title="${esc(noteText(notes))}">${noteHtml(notes[0])}</div>` : ""}${buttonsHtml(r, x)}</article>`
+    `<div class="ck-nm">${nameHtml(p)}${posHtml(p)}<span>${sal(p)}</span></div><div class="ck-fg">${figsHtml(p)}</div>${oddsHtml(r.question?.odds)}${notes.length ? `<div class="ck-note" title="${esc(noteText(notes))}">${noteHtml(notes[0])}</div>` : ""}${buttonsHtml(r, x)}</article>`
   );
 }
 /** A compact row. Pure. */
@@ -133,7 +136,7 @@ export function rowHtml(e, notes, x) {
   const { r } = e,
     p = r.p;
   return (
-    `<article class="ck-row${marks(p, x)}" data-ckman="${esc(p.dk_id)}"${tint(p, x)}><div class="ck-side">${cutHtml(p, x.head(p))}<span>${sal(p)}</span>${roleChip(p, x)}</div><div class="ck-mid"><div class="ck-nm">${nameHtml(p)}<i class="ck-tags">${badges(r, x)}</i><strong title="${esc(shareTitle(r, x.n ?? null))}">${r.score === null ? "…" : sharePct(r.score)}</strong></div>` +
+    `<article class="ck-row${marks(p, x)}" data-ckman="${esc(p.dk_id)}"${tint(p, x)}><div class="ck-side">${cutHtml(p, x.head(p))}<span>${sal(p)}</span>${roleChip(p, x)}</div><div class="ck-mid"><div class="ck-nm">${nameHtml(p)}${posHtml(p)}<i class="ck-tags">${badges(r, x)}</i><strong title="${esc(shareTitle(r, x.n ?? null))}">${r.score === null ? "…" : sharePct(r.score)}</strong></div>` +
     `<div class="ck-ln"><span><b>${f1(p.projection)}</b> proj</span><span title="${esc(p.floor_why ?? "")}"><b>${f1(p.floor)}</b> floor</span><span><b>${wholeText(p.minutes) ?? "—"}</b> min</span><span class="ck-own" title="${esc(ownTitle(p))}"><b>${pct0(p.proj_own)}</b></span></div><div class="ck-bar"><i style="width:${r.score === null ? 0 : Math.round(r.score * 1000) / 10}%"></i></div>` +
     `${oddsHtml(r.question?.odds)}${notes.length ? `<div class="ck-note" title="${esc(noteText(notes))}">${noteHtml(notes[0])}</div>` : ""}${buttonsHtml(r, x)}</div></article>`
   );
