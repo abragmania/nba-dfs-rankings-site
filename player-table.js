@@ -318,6 +318,31 @@ export function gapChipHtml(players, on) {
   const names = men.map(({ p, w }) => `${p.name}: ${w.join("; ")}`).join("\n");
   return `<button data-chip="gap" class="chip gapchip${on ? " on" : ""}" title="${esc(`${men.length} player${men.length === 1 ? "" : "s"} worth a look (${rule}; nothing is changed). ${on ? "Click to show everyone again" : "Click to show only these men"}\n${names}`)}">⚠ Check <b>${men.length}</b></button>`;
 }
+export const UPDATE_SHARE = 0.25; // Adam 5:19 PM 12-23
+/**
+ * Why a man is on the Update chip, or null: minutes of his are on the row and the model's figure has moved UPDATE_SHARE or more from what it said when he typed them (overrides.js min_ref). A number
+ * saved with no reference is not known and not listed; one he has just retyped (not yet answered) no longer matches its reference. Pure.
+ */
+export function updateOf(p) {
+  const ref = p?.min_ref;
+  if (!ref || !hisMin(p) || !isNum(p.base_minutes) || !isNum(p.minutes) || Math.abs(p.minutes - ref.typed) >= 0.05) return null;
+  const moved = Math.abs(p.base_minutes - ref.model);
+  if (moved === 0 || moved < UPDATE_SHARE * ref.model) return null;
+  return `model ${wholeText(ref.model)} when you set ${wholeText(ref.typed)}; now ${wholeText(p.base_minutes)}${ref.news ? ` after ${ref.news}` : ", with no teammate ruled out or back since"}`;
+}
+/** The Update chip beside the Check chip, on the Player list only: the men updateOf names, a click filters to them (filters.js "update"). At zero it is dim; with the filter on it stays live. */
+export function updateChipHtml(players, on) {
+  const men = players.map((p) => ({ p, w: updateOf(p) })).filter((x) => x.w);
+  const rule = `your typed minutes, and the model's have moved ${Math.round(UPDATE_SHARE * 100)}% or more since`;
+  if (!men.length) {
+    const why = `No man to update (${rule}).`;
+    return on
+      ? `<button data-chip="update" class="chip gapchip updchip on zero" title="${esc(`${why} Click to show everyone again`)}">⚠ Update <b>0</b></button>`
+      : `<button class="chip gapchip updchip zero" disabled title="${esc(why)}">⚠ Update <b>0</b></button>`;
+  }
+  const names = men.map(({ p, w }) => `${p.name}: ${w}`).join("\n");
+  return `<button data-chip="update" class="chip gapchip updchip${on ? " on" : ""}" title="${esc(`${men.length} player${men.length === 1 ? "" : "s"} to update (${rule}). ${on ? "Click to show everyone again" : "Click to show only these men"}\n${names}`)}">⚠ Update <b>${men.length}</b></button>`;
+}
 /** Min minus Usual, to the tenth as Min shows; null when either figure is missing (never a stand-in): the player card's Usual minutes row. */
 export const minChg = (p) =>
   typeof p.minutes === "number" && typeof p.min_usual === "number"
@@ -514,7 +539,8 @@ function figCell(k, p, x) {
         ? `From the console; ${tgText}. Click to type his minutes`
         : "Click to type his minutes; Proj = Min × DK/min";
     const gap = checkGapOf(p),
-      warn = gap ? `<i class="gapw" title="${esc(gapTitle(gap))}">⚠</i>` : "";
+      why = [gap ? gapTitle(gap) : null, updateOf(p)].filter(Boolean), // one mark, both reasons on its hover
+      warn = why.length ? `<i class="gapw" title="${esc(why.join("\n"))}">⚠</i>` : "";
     return `<td class="${col.cls}"><span class="cu">${aside ? asideChipHtml(p.dk_id, { aside }) : mk ? undoChipHtml(p.dk_id, "m", mk) : ""}</span>${stepHtml(`<span class="cedit${used ? " ctyped" : applied ? " min-typed" : ""}" data-edit="cmin" data-id="${esc(p.dk_id)}" title="${esc(withWhy(hover))}">${v == null ? shown : wholeText(v)}</span>`, p.dk_id, p.team, v == null)}${warn}</td>`; // the gap mark sits right of the stepper and the undo chip left of it, each hung out of the flow (board-cells.css), so the stepper stays centred with or without them
   }
   return `<td class="${col.cls}">${shown}</td>`;

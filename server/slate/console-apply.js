@@ -203,6 +203,7 @@ function planTeam(plan, t, rec, key, ctx) {
     planProj(plan, ctx, t, man, r, his, ["m", "u", "d", "p", "r"].some((k) => Object.hasOwn(live[k] ?? {}, r.id)));
     const kept = projStored(plan, ctx, r.id);
     minMoves += planMinutes(plan, r, ctx, his, close && !kept, kept);
+    if (Object.hasOwn(live.m ?? {}, r.id) && isNum(plan.min[r.id])) (plan.pinnedMin ??= {})[r.id] = true; // a number he typed goes out: the model's figure of now is kept beside it (overrides.js min_ref)
   }
   return { moves: plan.changes.length - before, min_moves: minMoves, totals: res.totals };
 }
@@ -505,7 +506,7 @@ export function applyRecord(plan, overrides, applied, atIso) {
   }
   const flagOnly = Boolean(applied) && plan.flag_moves > 0 && !plan.changes.length && !plan.min_moves && !plan.holds; // only marks changed: the record keeps the time and pull of the send that wrote its numbers
   const out = Object.keys(set).length || minLeft || Object.keys(keys).length ? { at: flagOnly ? applied.at : atIso, set, keys, base, pull: (flagOnly ? applied.pull : plan.pull) ?? null } : null;
-  return { changes: { proj, min: plan.min, auto: plan.auto ?? { proj: {}, min: {} } }, applied: out };
+  return { changes: { proj, min: plan.min, auto: plan.auto ?? { proj: {}, min: {} }, ...(plan.pinnedMin ? { typedMin: plan.pinnedMin } : {}) }, applied: out };
 }
 
 /** The overrides change a reverse makes: only men whose typed number is still what Apply set; anyone he has typed over since is left and named. Every applied minutes figure comes off, since only an Apply sets them. */

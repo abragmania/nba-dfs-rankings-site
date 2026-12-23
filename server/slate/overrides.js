@@ -35,6 +35,19 @@ const SECTIONS = ["proj", "own", "bump", "stars"];
 /** A man's applied minutes are 0 to a team's whole 240; his own ceiling is the console's to hold. */
 const MINUTES_MAX = 240;
 
+// `min_ref` (Adam 5:19 PM 12-23, the Update chip): beside a minutes number he typed, what the model said when he typed it: { typed, model, at, outs: his teammates Out then }. Additive: a number saved
+// before this has none, so what the model said is not known and he is never listed. Only a send of a number he typed writes it (console-apply.js pinnedMin).
+const teamOuts = (players, team) => (players ?? []).filter((q) => q.team === team && outFor(q, { engine: true })).map((q) => q.name);
+const goodRef = (r) => isPlain(r) && isNum(r.typed) && isNum(r.model) && typeof r.at === "string" && Array.isArray(r.outs) && r.outs.every((n) => typeof n === "string");
+const refPart = (ref) => (ref && Object.keys(ref).length ? { min_ref: { ...ref } } : {});
+
+/** What changed on his team since he typed, in words for the chip's hover. Pure. */
+function newsSince(ref, players, team) {
+  const now = teamOuts(players, team);
+  const ruled = now.filter((n) => !ref.outs.includes(n)), back = ref.outs.filter((n) => !now.includes(n));
+  return [...(ruled.length ? [`${ruled.join(", ")} ruled out`] : []), ...(back.length ? [`${back.join(", ")} back in`] : [])].join(" and ");
+}
+
 /** An overrides error: code OVERRIDES_UNREADABLE (the file), OVERRIDES_INVALID (a value) or BUMP_NO_PROJECTION (a bump with nothing to scale). */
 export class OverridesError extends BadInputError { // a bad-input error (lib/bad-input.js): a read's catch takes it, a code fault passes through
   constructor(code, message) {
@@ -82,6 +95,7 @@ export function validateOverrides(obj) {
       if (why) invalid(`The ${section} value for ${id.slice(0, 40)} ${why}.`);
     }
   }
+  if (!isPlain(obj.min_ref ?? {}) || !Object.values(obj.min_ref ?? {}).every(goodRef)) invalid('"min_ref" must hold the typed and model minutes, the time and the Outs of each man.');
   if (!isPlain(obj.notes ?? {})) invalid('"notes" must be an object.');
   if (!isPlain(obj.auto ?? {})) invalid('"auto" must be an object.');
   const extra = Object.keys(obj.auto ?? {}).filter((k) => !AUTO_LISTS.includes(k));
@@ -127,7 +141,7 @@ export function readOverrides(slate) {
     throw new OverridesError("OVERRIDES_UNREADABLE", `This slate's overrides file is not well formed: ${e.message}`);
   }
   return {
-    proj: { ...(parsed.proj ?? {}) }, own: { ...(parsed.own ?? {}) }, bump: { ...(parsed.bump ?? {}) }, min: { ...(parsed.min ?? {}) }, ...autoPart(parsed.auto, parsed),
+    proj: { ...(parsed.proj ?? {}) }, own: { ...(parsed.own ?? {}) }, bump: { ...(parsed.bump ?? {}) }, min: { ...(parsed.min ?? {}) }, ...autoPart(parsed.auto, parsed), ...refPart(parsed.min_ref),
     stars: [...(parsed.stars ?? [])], ...(parsed.modes !== undefined ? { modes: readModes(parsed.modes) } : {}), notes: { ...(parsed.notes ?? {}) }, updated_at: parsed.updated_at ?? null,
   };
 }
@@ -143,7 +157,7 @@ export function writeOverrides(slate, obj, { his = null } = {}) {
   const hisAt = his ?? obj.his_at ?? onDisk;
   const modes = modesFile(obj.modes); // a readable mode checked again, an unreadable one written back exactly as it was stored (mode-marks.js)
   const record = {
-    slate, proj: { ...(obj.proj ?? {}) }, own: { ...(obj.own ?? {}) }, bump: { ...(obj.bump ?? {}) }, min: { ...(obj.min ?? {}) }, ...autoPart(obj.auto, obj),
+    slate, proj: { ...(obj.proj ?? {}) }, own: { ...(obj.own ?? {}) }, bump: { ...(obj.bump ?? {}) }, min: { ...(obj.min ?? {}) }, ...autoPart(obj.auto, obj), ...refPart(obj.min_ref),
     stars: [...(obj.stars ?? [])], ...(Object.keys(modes).length ? { modes } : {}), notes: { ...(obj.notes ?? {}) }, ...(hisAt ? { his_at: hisAt } : {}), updated_at: new Date().toISOString(),
   };
   keepSlatePrelock(slate, "overrides.json"); // the overrides as they stood at lock, for the back-tests (R5, Adam 11-18)
@@ -270,6 +284,18 @@ export function applyChanges(current, changes, players = [], mode = null) {
     }
   }
   Object.assign(next, autoPart({ proj: [...auto.proj], min: [...auto.min], pin: [...auto.pin] }, next, current.auto !== undefined || changes.auto !== undefined));
+  // A new number of his (changes.typedMin) takes the model's figure of this moment as its reference; any other new number, and one that is gone or news's, drops the old one.
+  const ref = { ...(current.min_ref ?? {}) };
+  for (const [id, v] of Object.entries(changes.min ?? {})) {
+    if (v === current.min?.[id]) continue;
+    delete ref[id];
+    if (v === null || !changes.typedMin?.[id]) continue;
+    const man = (players ?? []).find((p) => String(p.dk_id) === id);
+    const model = man && "base_minutes" in man ? man.base_minutes : man?.minutes;
+    if (isNum(model)) ref[id] = { typed: v, model, at: new Date().toISOString(), outs: teamOuts(players, man.team) };
+  }
+  for (const id of Object.keys(ref)) if (!has(next.min, id) || auto.min.has(id)) delete ref[id];
+  Object.assign(next, refPart(ref));
   return next;
 }
 
@@ -393,6 +419,8 @@ export function mergeOverrides(players, overrides, { held = null, mode = "GPP" }
       if (storedMin && o.min[id] !== 0) note(`Your console minutes (${o.min[id]}) are ignored: he is Out tonight on the Minutes page`);
     } else if (storedMin) {
       out.minutes = o.min[id]; out.base_minutes = p.minutes ?? null;
+      const ref = !autoMin && o.min_ref?.[id];
+      if (ref && Math.abs(ref.typed - o.min[id]) < MIN_TOL) out.min_ref = { typed: ref.typed, model: ref.model, news: newsSince(ref, players, p.team) };
       // Under our minutes engine the projection is minutes x DK/min (Adam 11-10), so applied minutes carry it: the shown minutes times our rate, never the engine's minutes' projection.
       if (p.proj_source === "ours" && isNum(p.ours?.rate)) {
         const pr = round2(o.min[id] * p.ours.rate);

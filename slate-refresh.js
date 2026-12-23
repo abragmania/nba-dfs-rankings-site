@@ -168,6 +168,7 @@ export const OV_KEYS = [
   "starred",
   "minutes",
   "base_minutes",
+  "min_ref",
   "his",
   "modes",
 ]; // his: his own In or Out call (out-pool.js); stale_auto / proj_note: a send's number the board did not use, and why; modes: each mode's thumbs and stars (mode-rows.js), shown by board-saves.js overlay
