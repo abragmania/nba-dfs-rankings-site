@@ -310,7 +310,7 @@ const INJ = {
  *  plain "Q" when his odds are not known. The title says who has him Questionable, then why the odds are what they are. */
 export function oddsBadge(odds, source) {
   const { text, lean } = oddsLabel(odds);
-  return `<span class="st${text.length > 1 ? " w odds" : ""}" style="background:${INJ[lean][1]}" title="${esc(`Questionable (${source})\n${oddsHover(odds)}`.trim())}">${esc(text)}</span>`;
+  return `<span class="st${text.length > 1 ? " w odds" : ""}" style="background:${INJ[lean][1]}" title="${esc(odds?.state === "ok" ? oddsHover(odds) : `Questionable (${source})\n${oddsHover(odds)}`.trim())}">${esc(text)}</span>`;
 }
 
 /** Injury-status letter badge in Basketball Monster's colours (P green, Q blue, D orange, O red); other statuses show

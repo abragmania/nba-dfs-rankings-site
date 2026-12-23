@@ -16,6 +16,8 @@ export const pillWords = (e) => (e.status === "q" ? (e.odds?.text ?? "Q") : PILL
 const tagWords = (e) => (e.status === "q" ? "Q" : SHORT[e.status]);
 /** The pill's colour class: Questionable leans as his odds do (q-odds.js oddsLabel), so a Q/D man is orange as in the rest of the app. */
 const pillCls = (e) => (e.status === "q" ? `q lean-${esc(e.odds?.lean ?? "questionable")}` : e.status);
+/** The hover on a Questionable man's pill or tag: why his odds are what they are (q-odds.js oddsHover); "" for any other man. */
+const whyHover = (e) => (e.status === "q" && e.odds?.hover ? ` title="${esc(e.odds.hover)}"` : "");
 const TIER = { star: "Star", starter: "Starter", role: "Role" };
 
 /**
@@ -46,7 +48,7 @@ const face = (e, x) => {
   const src = x.head(e);
   return `<span class="ij-face"><span class="ij-lg">${logo(e.team)}</span>${src ? `<img class="cc-hs" src="${esc(src)}" alt="" decoding="async">` : ""}</span>`;
 };
-const pill = (e) => `<span class="ij-pill ${pillCls(e)}">${esc(pillWords(e))}</span>`;
+const pill = (e) => `<span class="ij-pill ${pillCls(e)}"${whyHover(e)}>${esc(pillWords(e))}</span>`;
 const whyHtml = (e) => (whyWords(e) ? `<span class="ij-why">${esc(whyWords(e))}</span>` : "");
 
 // Kept basic (Adam 2:57 PM 12-23): who he is, his status with the odds, his tier, his injury and how long; no salary, projection or who-gains line. What his sitting moves is only the order.
@@ -59,11 +61,11 @@ const midHtml = (e) =>
   `<div class="ij-man ij-mid st-${esc(e.status)}" ${open(e)}><b class="ij-nm">${esc(e.name)}</b>${pill(e)}${tierHtml(e)}${whyHtml(e)}</div>`;
 /** A man out a while, one step below his tier: a Star's a quiet line, a Starter's fainter still; his status a short muted tag. */
 const faintHtml = (e) =>
-  `<div class="ij-man ij-faint ij-w-${esc(e.weight)} st-${esc(e.status)}" ${open(e)}><b class="ij-nm">${esc(e.name)}</b><small class="ij-tag ${pillCls(e)}">${esc(tagWords(e))}</small>${tierHtml(e)}${whyHtml(e)}</div>`;
+  `<div class="ij-man ij-faint ij-w-${esc(e.weight)} st-${esc(e.status)}" ${open(e)}><b class="ij-nm">${esc(e.name)}</b><small class="ij-tag ${pillCls(e)}"${whyHover(e)}>${esc(tagWords(e))}</small>${tierHtml(e)}${whyHtml(e)}</div>`;
 /** Role players and Probables: small plain names several to a line, each with a short muted tag. */
 const smallLine = (list) =>
   list.length
-    ? `<div class="ij-small">${list.map((e) => `<span class="ij-sm" ${open(e)}>${esc(e.name)} <small class="ij-tag ${pillCls(e)}">${esc(tagWords(e))}</small></span>`).join("")}</div>`
+    ? `<div class="ij-small">${list.map((e) => `<span class="ij-sm" ${open(e)}>${esc(e.name)} <small class="ij-tag ${pillCls(e)}"${whyHover(e)}>${esc(tagWords(e))}</small></span>`).join("")}</div>`
     : "";
 
 /** One team's men under its name, heaviest first; "" for a team with nobody to show, whose code the game's head already carries. */

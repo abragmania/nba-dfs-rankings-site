@@ -6,7 +6,7 @@
 // uses (whatif-model.js runWhatIf), once for each man and each situation of his team: the answers are kept by the slate, the pull and the team's minutes, so a new pull or a changed five works them again and
 // a change of view works nothing. Nothing is worked while the screen is closed.
 import { questionNow } from "./cash-rank.js";
-import { oddsLabel } from "./q-odds.js";
+import { oddsLabel, oddsHover } from "./q-odds.js";
 import { createHeads } from "./head-src.js";
 import { teamModel, whyOut } from "./gm-model.js";
 import { runWhatIf, emptyEdits } from "./whatif-model.js";
@@ -96,7 +96,7 @@ export function createInjView({ S, api, colourOf, when, inj, settled, work, news
   const isQ = (p) => {
     const ruling = inj(p.dk_id);
     const q = questionNow(p, ruling?.word ?? null, { settled: settled(String(p.dk_id)), nowMs: Date.now() }).question;
-    return q === null ? false : oddsLabel(q.odds);
+    return q === null ? false : { ...oddsLabel(q.odds), hover: oddsHover(q.odds) };
   };
 
   /**

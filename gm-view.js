@@ -5,7 +5,7 @@
 // nothing. Who gains if a Questionable man sits is worked for the team on show by the what-if engine the Scenario tab and the cash ranks use, and so is the screen's own what-if (Adam 11:00 AM 12-22):
 // any man flipped to sit or, when out, to play, the team redrawn from the engine's answer. That is held on this page alone, is never saved, and ends with the team, the pull or the tab.
 import { questionNow } from "./cash-rank.js";
-import { oddsLabel } from "./q-odds.js";
+import { oddsLabel, oddsHover } from "./q-odds.js";
 import { createHeads } from "./head-src.js";
 import { teamModel, gainsIf, seatsIf, whatIfRows, newsScore, newsMark, onStage } from "./gm-model.js";
 import { gainWords, whatIfWords } from "./gm-words.js";
@@ -218,7 +218,7 @@ export function createGmView({ S, api, colourOf, when, inj, settled, work, reche
   const isQ = (p) => {
     const ruling = inj(p.dk_id);
     const q = questionNow(p, ruling?.word ?? null, { settled: settled(String(p.dk_id)), nowMs: Date.now() }).question;
-    return q === null ? false : oddsLabel(q.odds);
+    return q === null ? false : { ...oddsLabel(q.odds), hover: oddsHover(q.odds) };
   };
   function wait(words) {
     if (el.querySelector(".gm-wait")?.textContent === words) return;

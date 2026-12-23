@@ -41,8 +41,10 @@ const priceOf = (m) => (m.salary === null || m.salary === undefined ? "" : `$${(
 const wide = (m) => `style="--e:${emOf(m.last).toFixed(2)};--k:${chipOf(m).length + priceOf(m).length}"`;
 const chip = (m) =>
   `<span class="gm-dk" title="DraftKings position">${esc(chipOf(m))}</span>${priceOf(m) ? `<span class="gm-sal" title="DraftKings salary">${esc(priceOf(m))}</span>` : ""}`;
+/** The hover on a Questionable man's label: why his odds are what they are (q-odds.js oddsHover); "" on any other label. */
+const hoverOf = (label) => (label.hover ? ` title="${esc(label.hover)}"` : "");
 const name = (m, label = null) =>
-  `<span class="gm-nn" ${wide(m)}><u>${esc(m.first)}${label ? ` <small class="${label.cls}">${esc(label.words)}</small>` : ""}</u><span><b>${esc(m.last)}</b>${chip(m)}</span></span>`;
+  `<span class="gm-nn" ${wide(m)}><u>${esc(m.first)}${label ? ` <small class="${label.cls}"${hoverOf(label)}>${esc(label.words)}</small>` : ""}</u><span><b>${esc(m.last)}</b>${chip(m)}</span></span>`;
 /** What a what-if's flips do to his minutes, "+6" or "−4" in a filled mark; nothing for a man they do not move. */
 const deltaHtml = (m) =>
   m.delta
@@ -58,7 +60,7 @@ function labelOf(m) {
   if (m.state === "q") {
     // just the Q tag ("Q/P 80%", or "Q" with no odds), always amber so it never reads like a green Fill-in starter (Adam 6:08-6:09 PM 12-22)
     const tag = m.q?.text ?? "Q";
-    return { cls: "am", words: `${tag}${m.missed >= BACK_FAR ? ` · missed ${m.missed}` : ""}` };
+    return { cls: "am", words: `${tag}${m.missed >= BACK_FAR ? ` · missed ${m.missed}` : ""}`, hover: m.q?.hover };
   }
   if (m.state === "back") return { cls: "bk", words: backWords(m) };
   if (m.state === "plays") return { cls: "bk", words: "Plays" };
@@ -107,7 +109,7 @@ function stageHtml({ man: m, seat }, out, x) {
   return (
     `<div class="gm-stage${out ? ` has-out size${Math.min(out.size, 3)} age${ageOf(gameOut(out))}` : ""}"><span class="gm-seat">${seat}</span>${out ? outFigure(out, x) : ""}` +
     (m ? `<span class="gm-fg">${cut(m, x, "", true)}</span>` : `<span class="gm-none">No starter named</span>`) +
-    `${out ? outCaption(out) : ""}${label ? `<span class="gm-bd ${label.cls}">${esc(label.words)}</span>` : ""}` +
+    `${out ? outCaption(out) : ""}${label ? `<span class="gm-bd ${label.cls}"${hoverOf(label)}>${esc(label.words)}</span>` : ""}` +
     `${m ? flipBtn(m, x, " gm-on-five") : ""}${out ? flipBtn(out, x, " gm-on-out") : ""}</div>`
   );
 }

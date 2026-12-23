@@ -199,15 +199,21 @@ export const sitWords = (o) =>
 /** Those words' opening, by which a reader tells a man his odds sit from one a source has Out. */
 export const SAT_BY_ODDS = /^Questionable, plays (?:about|just under) \d+%/;
 
-/** The line's hover, one short line each (Adam 10:43 AM 12-22: the old paragraph was unreadable): his odds and why, the count behind them, when he was tagged, what it does. Pure. */
+/** The hover on every Q label, to the point (Adam 3:21 PM 12-23): his odds, why (with when he was tagged, unless the tag is from an earlier game), the count behind them; one line when there is no number. Pure. */
 export function oddsHover(o) {
   if (!o) return "";
-  const md = String(o.since ?? "").slice(5);
-  const lines = [oddsLine(o)];
-  if (o.group) lines.push(`Tagged like him: ${o.n} of ${o.of} played (since ${md})`);
-  lines.push(!isNum(o.tag_ms) ? "Tag time not known" : `${o.listed ? "On Monster's list by" : "Tagged"} ${etStamp(o.tag_ms)}`);
-  lines.push("Counted as playing whatever the odds. Your In or Out wins.");
-  return lines.join("\n");
+  if (o.state !== "ok") return oddsLine(o);
+  const stamp =
+    isNum(o.tag_ms) && !o.group.startsWith("leftover")
+      ? `, ${o.listed ? "on Monster's list by" : "tagged"} ${etStamp(o.tag_ms)}`
+      : "";
+  // the exact time takes the place of "tagged today" and its like
+  const why = stamp ? o.why.replace(/, (?:tagged|listed Questionable) (?:today|yesterday|[A-Z][a-z]{2})$/, "") : o.why;
+  return [
+    `${oddsPct(o)} to play`,
+    `Why: ${why}${stamp}${o.reason ? ` (${o.reason})` : ""}`,
+    `Men tagged like him: ${o.n} of ${o.of} played`,
+  ].join("\n");
 }
 
 /** The most time that passes between two looks at the clock: "tagged today" turns at midnight, and nothing else would redraw an idle page. */
