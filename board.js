@@ -48,6 +48,7 @@ import { onSite } from "./site-ro.js";
 import { createWaitParts, sendHold, waitToBuild } from "./build-progress.js";
 import { createPhone } from "./phone.js";
 import { createGmView } from "./gm-view.js"; // GM Mode, the third tab beside Player list and Cash ranks (Adam 3:17 PM 12-16)
+import { createInjView } from "./inj-view.js"; // Injuries, the fourth, beside GM Mode (Adam 2:16 PM 12-23)
 import { createConstellation } from "./constellation.js"; // the Constellation tab (Adam 2:50 PM 12-11)
 import { createCashView } from "./cash-view.js"; // the Cash ranks screen: what Adam tries there stays there, so nothing below reads it
 import { createWhatifLayer } from "./whatif-page.js";
@@ -511,6 +512,18 @@ export const gm = createGmView({
   tryStore,
   onClose: () => fixTableWidth(), // the table was laid out with the optimizer's column gone
 });
+export const injv = createInjView({
+  S,
+  api,
+  colourOf: teamColors, // each team's own colours, as GM Mode's
+  when,
+  inj: (id) => boardMarks.of(id)?.inj ?? null,
+  settled: (id) => boardMarks.settled(id),
+  work: () => scenarioConsole.teamsNow(),
+  newsRead: () => boardMarks.newsState() !== null,
+  tryStore,
+  onClose: () => fixTableWidth(),
+});
 
 // ---------- theme ----------
 export let theme = loadTheme(tryStore);
@@ -602,7 +615,7 @@ export const rowPatch = createRowPatch($("tbody"));
 // The table is only as wide as its content, so its width would follow the visible rows and the optimizer beside it would
 // slide on every filter. After the unfiltered render, measure the table and hold that width for the slate.
 export function fixTableWidth() {
-  if (!S.slate || gm.on()) return; // GM Mode hides the table and has it measured on the way back
+  if (!S.slate || gm.on() || injv.on()) return; // GM Mode and Injuries hide the table and have it measured on the way back
   const keep = Object.fromEntries(Object.keys(noFilters()).map((k) => [k, S[k]]));
   const table = $("tbody").closest("table");
   table.style.width = "";
@@ -704,6 +717,8 @@ document.addEventListener("click", (e) => {
   // GM Mode leaves as any other tab, the Console, the Scenario, the Log or the Constellation opens: its body class would otherwise hide the Player list it gives way to
   if (gm.on() && (d.view || d.cardConsole || ["csBtn", "snBtn", "lgBtn", "cvBtn"].includes(t.id)))
     gm.close(Boolean(d.view));
+  if (injv.on() && (d.view || d.cardConsole || ["csBtn", "snBtn", "lgBtn", "cvBtn"].includes(t.id)))
+    injv.close(Boolean(d.view)); // the same for Injuries
   if (d.view) {
     card.close();
     logTab.close();
@@ -714,6 +729,7 @@ document.addEventListener("click", (e) => {
   } // a tab leaves the console, so the bar shows where you are
   else if (t.id === "lsBtn") {
     gm.close(); // Late Optimize lives in the optimizer panel, which that tab has no room for
+    injv.close();
     logTab.close();
     cv.close();
     if (scenarioTab.isOn()) setScenario(false);
@@ -909,6 +925,7 @@ loadWithRetry(
     // one automatic second try, then a Retry button (load-retry.js, walk-through 12-04 item 8)
     const asked = new URLSearchParams(location.search); // read before the slate load rewrites the address, which drops ?view=
     if (asked.get("view") === "gm") gm.open(asked.get("team")); // before the slate, so the Player list is never laid out under it
+    else if (asked.get("view") === "injuries") injv.open();
     try {
       S.slates = (await api("/api/slates", { wait: { current: () => !S.slate, say: sayRestarting } })).slates;
       if (!S.slates.length) throw new Error("No slates in the archive yet.");

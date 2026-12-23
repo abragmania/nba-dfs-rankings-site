@@ -27,6 +27,7 @@ import {
   logTab,
   cv,
   gm,
+  injv,
   theme,
   rememberView,
   pullNow,
@@ -111,6 +112,7 @@ export function renderRows() {
   renderFilterMarks();
   rememberView();
   gm.draw(); // GM Mode follows the rows as they do the board: news, lineups, pulls and his own marks
+  injv.draw(); // and so does Injuries
   stickyHeights();
   $("cnt").textContent = `${rows.length} player${rows.length === 1 ? "" : "s"}${sortNote(keys, S.sort)}`;
   // A keyboard user keeps his place, and an open box what he typed: the rows redraw on every pick, save and answer from the server, only the rows whose markup changed (row-patch.js).

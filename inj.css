@@ -1,0 +1,113 @@
+/* Injuries (inj-view.js, inj-cards.js; Adam 2:16-2:17 PM 12-23): the slate's few cruxes, one card per game in tip order, each team's men under its logo as large tiles; Show all injuries adds the rest as
+   compact rows. Every size in rem off the viewport root (board.css), so 2560 shows the 1920 page scaled. Status colours are the app's own (board-util.js injBadge): Out red, Doubtful orange, Questionable by
+   its lean (Q/P green, Q/Q blue, Q/D orange), Probable muted. */
+
+/* The screen's own layout: nothing of the list. The table is not laid out at all; board.js measures it again on the way back. */
+body.inj-on #games,body.inj-on .fbar>*,body.inj-on #optstrip,body.inj-on #outs,body.inj-on aside.opt,body.inj-on #cashlive,body.inj-on #cashv,body.inj-on #gmv{display:none}
+body.inj-on .tbl{display:none}
+body.inj-on .work{display:block}
+body.inj-on .pool{position:relative;min-width:0}
+body.inj-on .fbar{display:none}
+
+.injv{--soft:color-mix(in srgb,var(--tx) 72%,var(--bg));--gain:color-mix(in srgb,var(--am) 55%,var(--tx));display:block;padding:0.9rem 0 0;font-family:"Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.injv[hidden]{display:none}
+.ij-wait{padding:2rem 0;font-size:1.125rem;color:var(--mu)}
+.injv button{font:inherit;color:inherit;cursor:pointer}
+.injv :is(button,[data-dk-id]):focus-visible{outline:0.14rem solid var(--tx);outline-offset:0.15rem;border-radius:0.4rem}
+.injv [data-dk-id]{cursor:pointer}
+body:not(.light) .injv .logo{filter:drop-shadow(0 0 0.05rem #fff) drop-shadow(0 0 0.06rem #fff)} /* a dark crest still reads, as in GM Mode */
+
+/* ---------- the line at the top: how many men could change the slate, and the switch ---------- */
+.ij-head{display:flex;align-items:center;justify-content:space-between;gap:1.5rem;margin-bottom:1rem}
+.ij-say{display:flex;align-items:baseline;flex-wrap:wrap;gap:0.2rem 1rem;min-width:0}
+.ij-say b{font-size:1.9rem;font-weight:700;letter-spacing:-0.02em;line-height:1.15}
+.ij-say span{font-size:1.1rem;color:var(--soft)}
+/* the three views, left to right: a segmented switch, the one on show filled */
+.ij-views{flex:none;display:flex;padding:0.2rem;border:0.08rem solid var(--ln);border-radius:2rem;background:var(--p2)}
+.injv .ij-views button{padding:0.4rem 1.05rem;border:0;border-radius:2rem;background:none;font-size:1rem;font-weight:700;white-space:nowrap;color:var(--soft)}
+.injv .ij-views button:hover{color:var(--tx)}
+.injv .ij-views button.on{background:var(--tx);color:var(--bg)}
+
+/* ---------- the games: three columns on a computer's screen, filled down then across in tip order, so a short card leaves no hole ---------- */
+.ij-grid{columns:3 34rem;column-gap:1.1rem}
+.ij-game{break-inside:avoid;margin-bottom:1.1rem;overflow:hidden;border:0.06rem solid var(--ln);border-radius:0.9rem;background:var(--p)}
+.ij-game>header{display:flex;align-items:center;gap:1.1rem;padding:0.4rem 1rem;background:var(--p2);border-bottom:0.06rem solid var(--ln)}
+.ij-tip{font:700 1rem/1 "JetBrains Mono",monospace;color:var(--soft);white-space:nowrap}
+.ij-mu{display:inline-flex;align-items:center;gap:0.45rem;white-space:nowrap}
+.ij-mu .logo{width:1.9rem;height:1.9rem}
+.ij-mu b{font-size:1.2rem;font-weight:700}
+.ij-mu i{margin:0 0.3rem;font-style:normal;color:var(--mu)}
+.ij-line{margin-left:auto;font:600 1rem/1 "JetBrains Mono",monospace;color:var(--soft);white-space:nowrap}
+.ij-team{min-width:0;padding:0.45rem 0.9rem 0.65rem;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 16%,transparent),transparent 60%)}
+.ij-team+.ij-team{border-top:0.06rem solid var(--ln)}
+.ij-tm{display:inline-flex;align-items:center;gap:0.5rem;padding:0;border:0;background:none}
+.ij-tm .logo{width:1.5rem;height:1.5rem}
+.ij-tm span{font-size:1rem;font-weight:600;color:color-mix(in srgb,var(--c) 40%,var(--tx))}
+.ij-tm:hover span{text-decoration:underline;text-underline-offset:0.2rem}
+.ij-men{display:flex;flex-direction:column;gap:0.4rem;margin-top:0.35rem}
+
+/* ---------- a Star new or uncertain: his picture | his name and pill over his tier and injury ---------- */
+.ij-man{--sc:var(--dim)}
+.ij-man.st-out{--sc:var(--rd)}.ij-man.st-doubtful{--sc:var(--or)}.ij-man.st-q{--sc:var(--bl)}
+.ij-big{display:grid;grid-template-columns:5.8rem minmax(0,1fr);align-items:center;gap:0.9rem;padding:0.4rem 0.9rem 0.4rem 0.55rem;border-radius:0.7rem;background:color-mix(in srgb,var(--tx) 5%,transparent);box-shadow:inset 0.28rem 0 0 var(--sc)}
+.ij-big:hover{background:color-mix(in srgb,var(--tx) 9%,transparent)}
+.ij-face{position:relative;display:grid;place-items:center;width:5.8rem;height:4.25rem;margin-left:0.25rem;overflow:hidden;border-radius:0.5rem;background:linear-gradient(color-mix(in srgb,var(--c) 34%,transparent),color-mix(in srgb,var(--tx) 6%,transparent))}
+.ij-face .cc-hs{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0}
+.ij-face .cc-hs.gone{display:none}
+.ij-face:has(.cc-hs:not(.gone)) .ij-lg{visibility:hidden}
+.ij-lg{width:55%;height:70%}
+.ij-lg :is(.logo,.chipx){width:100%;height:100%}
+.st-out .ij-face .cc-hs,.st-doubtful .ij-face .cc-hs{filter:grayscale(0.85) brightness(0.8)}
+.ij-body{min-width:0}
+.ij-l1{display:flex;align-items:center;gap:0.6rem;min-width:0}
+.ij-big .ij-nm{min-width:0;overflow:hidden;font-size:1.55rem;font-weight:700;letter-spacing:-0.02em;line-height:1.2;white-space:nowrap;text-overflow:ellipsis}
+.ij-pill{flex:none;padding:0.12rem 0.55rem;border-radius:0.35rem;font:800 0.95rem/1.25 "Space Grotesk",sans-serif;letter-spacing:0.03em;white-space:nowrap;color:#000;background:var(--dim)}
+.ij-pill.out{background:var(--rd)}.ij-pill.doubtful{background:var(--or)}
+.ij-pill.q,.ij-pill.lean-questionable{background:var(--bl)}.ij-pill.lean-probable{background:var(--gr)}.ij-pill.lean-doubtful{background:var(--or)}
+.ij-pill.probable{background:color-mix(in srgb,var(--gr) 45%,var(--dim))}
+.ij-why{overflow:hidden;font-size:1.05rem;color:var(--soft);white-space:nowrap;text-overflow:ellipsis}
+.ij-l2{display:flex;align-items:baseline;gap:0.6rem;min-width:0;margin-top:0.2rem}
+/* his tier, a small label: a Star's in the house amber, a Starter's plain, a Role player's dim */
+.ij-tier{flex:none;padding:0 0.35rem;border-radius:0.25rem;font:700 0.75rem/1.45 "Space Grotesk",sans-serif;letter-spacing:0.04em;text-transform:uppercase;white-space:nowrap;color:var(--soft);box-shadow:inset 0 0 0 0.06rem color-mix(in srgb,var(--tx) 30%,transparent)}
+.ij-tier.t-star{color:#000;background:var(--am);box-shadow:none}
+.ij-tier.t-role{color:var(--mu)}
+
+/* ---------- a Starter new or uncertain: one medium line, no picture ---------- */
+.ij-mid{display:flex;align-items:center;gap:0.6rem;min-width:0;padding:0.3rem 0.9rem 0.3rem 0.8rem;border-radius:0.55rem;background:color-mix(in srgb,var(--tx) 3%,transparent);box-shadow:inset 0.2rem 0 0 var(--sc)}
+.ij-mid:hover{background:color-mix(in srgb,var(--tx) 7%,transparent)}
+.ij-mid .ij-nm{flex:none;font-size:1.15rem;font-weight:600;white-space:nowrap}
+.ij-mid .ij-pill{font-size:0.8rem;padding:0.05rem 0.4rem}
+.ij-mid .ij-why{font-size:0.95rem}
+/* ---------- a man out a while: one quiet line, no picture; a Star's a step above a Starter's ---------- */
+.ij-faint{display:flex;align-items:baseline;gap:0.6rem;min-width:0;padding:0.1rem 0.9rem 0.1rem 0.8rem;font-size:0.95rem;color:var(--mu)}
+.ij-faint .ij-nm{font-weight:600;color:var(--soft);white-space:nowrap}
+.ij-faint .ij-why{font-size:0.9rem;color:var(--mu)}
+.ij-faint:hover .ij-nm{color:var(--tx)}
+.ij-faint .ij-tier.t-star{background:none;color:color-mix(in srgb,var(--am) 80%,var(--mu));box-shadow:inset 0 0 0 0.06rem color-mix(in srgb,var(--am) 60%,transparent)} /* outlined, not filled: the filled tag is for the Stars that matter tonight */
+.ij-faint.ij-w-long{font-size:1.05rem}
+.ij-faint.ij-w-long .ij-nm{font-size:1.1rem}
+
+/* ---------- Role players and Probables: background, small plain names several to a line ---------- */
+.ij-small{display:flex;flex-wrap:wrap;align-items:baseline;gap:0.1rem 1rem;padding:0.15rem 0.9rem 0 4.45rem;font-size:0.85rem;color:var(--mu)}
+.ij-sm{white-space:nowrap}
+.ij-sm:hover{color:var(--tx)}
+/* the short status tag: plain on a Starter's faint line, muted further on a role player's */
+.ij-tag{font-size:0.72rem;font-weight:800;letter-spacing:0.03em;color:var(--mu)}
+.ij-faint .ij-tag.out{color:color-mix(in srgb,var(--rd) 75%,var(--mu))}.ij-faint .ij-tag.doubtful{color:color-mix(in srgb,var(--or) 75%,var(--mu))}.ij-faint .ij-tag.q{color:color-mix(in srgb,var(--bl) 75%,var(--mu))}
+.ij-sm .ij-tag.out{color:color-mix(in srgb,var(--rd) 45%,var(--mu))}.ij-sm .ij-tag.doubtful{color:color-mix(in srgb,var(--or) 45%,var(--mu))}.ij-sm .ij-tag.q{color:color-mix(in srgb,var(--bl) 45%,var(--mu))}
+
+/* ---------- the Stars out a while, when the Stars view has too many for the cards: one line ---------- */
+.ij-strip{display:flex;flex-wrap:wrap;align-items:baseline;gap:0.2rem 1.2rem;margin:0.2rem 0 0;font-size:1rem;color:var(--soft)}
+.ij-strip b{color:var(--tx)}
+.ij-strip small{color:var(--mu)}
+
+/* ---------- under the cards: the quiet games, then the foot (the rule, what could not be read) ---------- */
+.ij-quiet{margin:1rem 0 0;font-size:1rem;color:var(--mu)}
+.ij-quiet b{margin-right:0.6rem;color:var(--soft)}
+.ij-foot{margin-top:1.4rem;padding-top:0.6rem;border-top:0.06rem solid var(--ln);font-size:0.9rem;line-height:1.4;color:var(--mu)}
+.ij-foot p{margin:0 0 0.3rem}
+
+/* ---------- light ---------- */
+body.light .ij-tier.t-star{background:#e0a100}
+body.light .ij-faint .ij-tier.t-star{background:none;color:#8a5a00;box-shadow:inset 0 0 0 0.06rem #c98a00} /* outlined on the quiet lines here too, never amber on amber */
+/* the phone's layout is its own follow-up job (Adam 2:38 PM 12-23: the desktop first) */

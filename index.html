@@ -25,6 +25,7 @@
 <link rel="stylesheet" href="cash.css">
 <link rel="stylesheet" href="constellation.css">
 <link rel="stylesheet" href="gm.css">
+<link rel="stylesheet" href="inj.css">
 <link rel="stylesheet" href="site/site.css">
 <link rel="modulepreload" href="site/site.js">
 <link rel="modulepreload" href="board.js">
@@ -79,6 +80,7 @@
 <link rel="modulepreload" href="build-progress.js">
 <link rel="modulepreload" href="phone.js">
 <link rel="modulepreload" href="gm-view.js">
+<link rel="modulepreload" href="inj-view.js">
 <link rel="modulepreload" href="constellation.js">
 <link rel="modulepreload" href="cash-view.js">
 <link rel="modulepreload" href="whatif-page.js">
@@ -191,6 +193,8 @@
 <link rel="modulepreload" href="gm-words.js">
 <link rel="modulepreload" href="gm-cards.js">
 <link rel="modulepreload" href="console-tipped.js">
+<link rel="modulepreload" href="inj-model.js">
+<link rel="modulepreload" href="inj-cards.js">
 <link rel="modulepreload" href="cash-share.js">
 <link rel="modulepreload" href="whatif-layer.js">
 <link rel="modulepreload" href="constellation-rows.js">
@@ -386,7 +390,7 @@
       <div class="colsw"><button class="chip" id="colsBtn" aria-expanded="false" title="Choose and order the table's columns">Columns</button><div class="colpop" id="colPop" hidden></div></div>
     </div>
     <div class="fil">
-      <div class="pvsw" id="pvsw" role="group" aria-label="Player list, Cash ranks or GM Mode" hidden><button data-pv="list" class="on" aria-pressed="true">Player list</button><button data-pv="cash" aria-pressed="false">Cash ranks</button><button data-gm aria-pressed="false">GM Mode</button></div>
+      <div class="pvsw" id="pvsw" role="group" aria-label="Player list, Cash ranks, GM Mode or Injuries" hidden><button data-pv="list" class="on" aria-pressed="true">Player list</button><button data-pv="cash" aria-pressed="false">Cash ranks</button><button data-gm aria-pressed="false">GM Mode</button><button data-inj aria-pressed="false">Injuries</button></div>
       <label>Min salary<input class="search salb" id="minSal" inputmode="numeric" autocomplete="off"></label>
       <label>Max salary<input class="search salb" id="maxSal" inputmode="numeric" autocomplete="off"></label>
       <button class="chip" id="clearF" disabled>Clear filters</button>
@@ -400,6 +404,7 @@
     <div class="tbl"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
     <div class="cashv" id="cashv" hidden></div>
     <div class="gmv" id="gmv" hidden></div>
+    <div class="injv" id="injv" hidden></div>
     <div class="outs" id="outs"></div>
   </section>
   <aside class="opt" id="opt"></aside>
