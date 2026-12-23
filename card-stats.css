@@ -101,7 +101,7 @@ body:not(.phone) #card .ch .acts button:active,#card .ch .a-cn:active{transform:
 .card .cvs .tg th,.card .cvs .tg td{color:var(--bl)}.card .cvs .tg td{font-size:1.0625rem;font-weight:600}
 .card .cvs .df th{color:var(--dim)}.card .cvs .df td{font-size:0.8125rem;font-weight:700;border-top:1px solid var(--ln)}.card .cvs .df th{border-top:1px solid var(--ln)}
 .card .cvs .up{color:var(--gr)}.card .cvs .dn{color:var(--rd)}.card .cvs .dim{color:var(--mu)}.card .cvs .gapw{color:var(--am);font-style:normal}
-.card .cexp{display:flex;flex-wrap:wrap;align-items:center;gap:0.25rem 1.5rem;font-size:0.75rem;color:var(--mu)}
+.card .cexp{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:0.25rem 1.5rem;font-size:0.75rem;color:var(--mu)}
 .card .cexp>span{display:inline-flex;align-items:center;gap:0.5rem}
 .card .cexp b{color:var(--tx);font-weight:800}
 /* the DK per minute section */

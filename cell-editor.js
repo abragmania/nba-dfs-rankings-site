@@ -60,13 +60,20 @@ export function createEditors({ root, rowOf, save, toast, limits = null, onClose
   // A press that closes a limit's box must still click what is under it: a redraw before the click ends would remove its target.
   const settle = pressSettle(document);
 
-  const anchor = (e) => root.querySelector(`[data-edit="${e.kind}"][data-id="${CSS.escape(e.id)}"]`);
+  // A box opened on the player card stays on the card (Adam 5:41 PM 12-23: the card's exposure boxes took no typing).
+  const anchor = (e) => {
+    const sel = `[data-edit="${e.kind}"][data-id="${CSS.escape(e.id)}"]`;
+    return (e.inCard ? document.getElementById("card")?.querySelector(sel) : null) ?? root.querySelector(sel);
+  };
+  /** The box's frame: its table cell, or the card's exposure line. */
+  const frameOf = (at) => at.closest("td") ?? at.closest(".cexp");
 
   /** Puts the box and its hint at the anchor of a fresh draw; false when the row is gone. */
   function mount(e) {
     const at = anchor(e);
     if (!at) return false;
-    const td = at.closest("td");
+    const td = frameOf(at);
+    if (!td) return false;
     // The wide-screen body zoom scales the rectangles but not these style lengths, so they are divided back by it.
     const sr = at.getBoundingClientRect(),
       tr = td.getBoundingClientRect(),
@@ -129,12 +136,12 @@ export function createEditors({ root, rowOf, save, toast, limits = null, onClose
     close(e);
   }
 
-  function open(kind, id, input) {
+  function open(kind, id, input, inCard = false) {
     if (ed) leave(ed);
     const hint = document.createElement("span");
     hint.className = "ed-hint";
     hint.textContent = HINT;
-    const e = { kind, id, input, hint, start: input.value, done: false, moving: false };
+    const e = { kind, id, input, hint, start: input.value, done: false, moving: false, inCard };
     input.autocomplete = "off";
     input.addEventListener("input", () => {
       input.classList.remove("bad");
@@ -171,7 +178,7 @@ export function createEditors({ root, rowOf, save, toast, limits = null, onClose
       const id = span.dataset.id,
         kind = span.dataset.edit,
         p = rowOf(id);
-      if (!p || !span.closest("td") || justClosed(kind, id)) return;
+      if (!p || !frameOf(span) || justClosed(kind, id)) return;
       const cur = isLimit(kind) ? limits.current(kind, id) : typedBase(p, kind);
       const input = document.createElement("input");
       input.className = isLimit(kind) ? "ov-in lim" : "ov-in";
@@ -179,7 +186,7 @@ export function createEditors({ root, rowOf, save, toast, limits = null, onClose
       input.value = typeof cur === "number" ? String(hundredths(cur)) : "";
       const steps = kind === "proj" ? (p.ovr?.steps ?? 0) : 0;
       input.title = `${HINT}${steps ? `. The ${steps > 0 ? "+" : "−"}${Math.abs(steps) * BUMP_STEP_PCT}% bump stays on top of the number you type` : ""}`;
-      open(kind, id, input);
+      open(kind, id, input, Boolean(span.closest("#card")));
     },
     /** Runs a redraw of the rows with the open box, if any, lifted out and put back as it was. */
     around(draw) {
