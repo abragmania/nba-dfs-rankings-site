@@ -31,6 +31,7 @@ body.light #console .ca-k-P,body.light #console .ca-k-IN,body.light #console .ca
 #console .ca-none{color:var(--dim)}
 #console .ca-who{min-width:0;overflow-wrap:anywhere}
 #console .ca-who b{font-weight:700}
+#console .ca-who.ca-wide{grid-column:span 4}
 #console .ca-d{color:var(--mu)}
 #console .ca-sides{display:flex;flex-direction:column;margin-top:0.125rem;color:var(--mu);font-size:0.8125rem}
 #console .ca-m{white-space:nowrap;text-align:right;color:var(--mu);font-size:0.8125rem}#console .ca-m b{color:var(--tx);font-size:0.9375rem}

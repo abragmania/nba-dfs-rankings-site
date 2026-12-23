@@ -101,6 +101,19 @@ const FOUND = /^(Monster news|Monster|RotoWire|RotoGrinders): (.*)$/; // a find 
 const ROLLED = /^(.+) (\S+) to (\S.*)$/; // one man of Monster's roll-up: "Branden Carlson new to Available"
 const SCRATCHED = /^(.+) scratched at \d{1,2}:\d{2} [AP]M\b/; // a man scratched after his team's start (slate/late-scratch.js): one line, whatever commas its reason holds
 
+// A find whose commas list men, not changes (an official five, a page's new five, "lists 4 men for DAL, not five"), is one row: split, it left bare names
+const WHOLE = /^NBA official: |five now listed: |, not five$/;
+/** A find's parts, one change each; "A newly listed, Out" (report-sync.js) is one change. */
+const partsOf = (body) => (WHOLE.test(body) ? [body] : body.split(/(?<! newly listed), /));
+/** A part with no subject of its own says whose it is. */
+function withSubject(part, team) {
+  if (!team) return part;
+  if (/^(now|no longer) confirmed$/.test(part)) return `${team} starting five ${part}`;
+  const m = /^(?:NBA injury report: )?(submitted|not submitted yet|(\d+) (rows?) not read as a player)$/.exec(part);
+  if (!m) return part;
+  return m[2] ? `${m[2]} ${team} injury report ${m[3]} not read as a player` : `${team} injury report ${m[1]}`;
+}
+
 /** The men a find's words name, as written: the server puts each one's id beside the find (slate/news-lineups.js withPoolIds), so the list below never has to match a spelling. Pure. */
 export function foundNames(raw) {
   const m = FOUND.exec(String(raw ?? "")),
@@ -260,7 +273,7 @@ export function newsFacts({ log = [], players = [], conflicts = [], latest = nul
     }
     const plus = [],
       minus = [];
-    for (const part of body.split(", ")) {
+    for (const part of partsOf(body)) {
       if (/^[+-]\S/.test(part)) {
         const mv = moves(part);
         plus.push(...mv.plus);
@@ -281,7 +294,7 @@ export function newsFacts({ log = [], players = [], conflicts = [], latest = nul
           team: e.team || null,
           kind: "NOTE",
           name: null,
-          plain: part,
+          plain: withSubject(part, e.team),
           detail: null,
           mins: null,
           react: null,

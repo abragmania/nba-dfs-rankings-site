@@ -48,9 +48,11 @@ export function factRow(f, { team = true, compact = false } = {}) {
     : f.react && REACT[f.react]
       ? `<span class="${REACT[f.react][0]}" title="${esc(REACT[f.react][2])}">${REACT[f.react][1]}</span>`
       : "";
+  // a note with nothing to its right (no minutes, reaction or source chip) takes those empty columns too, so a whole confirmed five stays on one line
+  const wide = !compact && f.plain != null && !f.conflict && !f.react && !f.mins && !f.srcs.length;
   const who =
     f.plain != null
-      ? `<span class="ca-who" title="${esc(f.title ?? f.plain)}"><span class="ca-d">${esc(f.plain)}</span>${f.sides?.length ? `<span class="ca-sides">${f.sides.map((s) => `<span>${esc(s)}</span>`).join("")}</span>` : ""}</span>`
+      ? `<span class="ca-who${wide ? " ca-wide" : ""}" title="${esc(f.title ?? f.plain)}"><span class="ca-d">${esc(f.plain)}</span>${f.sides?.length ? `<span class="ca-sides">${f.sides.map((s) => `<span>${esc(s)}</span>`).join("")}</span>` : ""}</span>`
       : `<span class="ca-who" title="${esc(f.title ?? "")}"><b>${esc(f.name ?? (f.team ? `${f.team} lineup` : ""))}</b>${f.detail ? ` <span class="ca-d">${esc(f.detail)}</span>` : ""}</span>`;
   const tm = f.team
     ? `<button type="button" class="ca-tm" data-team-go="${esc(f.team)}" title="Open ${esc(f.team)}'s console page"><b>${esc(f.team)}</b></button>`
@@ -58,7 +60,7 @@ export function factRow(f, { team = true, compact = false } = {}) {
   const time = `<time>${esc(f.time ?? "—")}</time>`;
   if (compact)
     return `<div class="ca-row ca-c${f.conflict ? " ca-conf" : ""}" data-team="${esc(f.team ?? "")}">${time}${chip}${who}${f.conflict ? "" : minsHtml(f.mins)}<span class="ca-sub">${react}${chipsHtml(f.srcs)}</span></div>`;
-  return `<div class="ca-row${f.conflict ? " ca-conf" : ""}" data-team="${esc(f.team ?? "")}">${time}${chip}${team ? tm : ""}${who}${f.conflict ? "<span></span>" : minsHtml(f.mins)}<span class="ca-re">${react}</span><span class="ca-srcs">${chipsHtml(f.srcs)}</span></div>`;
+  return `<div class="ca-row${f.conflict ? " ca-conf" : ""}" data-team="${esc(f.team ?? "")}">${time}${chip}${team ? tm : ""}${who}${wide ? "" : `${f.conflict ? "<span></span>" : minsHtml(f.mins)}<span class="ca-re">${react}</span><span class="ca-srcs">${chipsHtml(f.srcs)}</span>`}</div>`;
 }
 
 /** The team bar's first chip, inserted into the console's own bar (console-depth.js switcherHtml, which this module does not edit): "All teams", lit while that page is on show. */
