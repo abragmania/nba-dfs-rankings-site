@@ -7,6 +7,7 @@
 import { prepareNight, predictDetail, TOTAL, CAP } from "./model-core.js";
 import { absentOf, lineOf, spreadUnknown } from "./features.js";
 import { pastRow } from "./past.js";
+import { PAST_OWN_FEATURES, SAID_MIN_NIGHTS, pastOwnInputs, manKey } from "./past-own.js";
 import { shareKey } from "./opt-share.js";
 import { constrainOwnership, SOLO_TILT } from "./constrain.js";
 import { outFor } from "../../figures.js";
@@ -60,11 +61,11 @@ export function espnLineOf(game, backfill) {
 }
 
 /**
- * AB% for every board man. solo: the fit's solo part ({ features, w, mu, sd, fallback }), or null; share: pickShare's on soloPool; past: the past table; spend:
- * the field's average lineup spend. Returns { state: "ok" | "no_fit" | "refused", byId: Map dk_id -> { own, note }, counts, why }. A man with no projection of ours, or another figure,
+ * AB% for every board man. solo: the fit's solo part ({ features, w, mu, sd, fallback, past_own }), or null; share: pickShare's on soloPool; past: the past table; spend:
+ * the field's average lineup spend; slate: the board's slate name, whose day picks each man's last earlier slate in past_own (question O-17). Returns { state: "ok" | "no_fit" | "refused", byId: Map dk_id -> { own, note }, counts, why }. A man with no projection of ours, or another figure,
  * gets none, named (no_proj). Refused when more than half the men playing lack a figure, too few men hold 800%, or the night has no games.
  */
-export function applySolo(players, games, solo, { share = null, past = null, spend = null } = {}) {
+export function applySolo(players, games, solo, { share = null, past = null, spend = null, slate = null } = {}) {
   const byId = new Map(), list = players ?? [];
   if (!solo) return { state: "no_fit", byId };
   const rows = list.map((p) => { const out = soloOut(p); return { p, out, miss: out ? [] : soloMissing(p) }; });
@@ -81,14 +82,19 @@ export function applySolo(players, games, solo, { share = null, past = null, spe
   if (!model) return { state: "refused", byId, ...counts, share_state: share?.state ?? "none", why: "the optimal-lineup share on our projection is not worked out for this board and the fit has no model without it" };
   const pastTable = past && !past.problem ? past : null;
   const absent = pastTable ? absentOf(rows.map((r) => ({ team: r.p.team, out: r.out, box_key: pastRow(pastTable, r.p.dk_id).box_key })), pastTable.team_last) : null;
+  // question O-17: his last slate's ownership against what AB% said then, and his boom there as chalk, from the fit's table (past-own.js), keyed as the fit keys him (his box man by
+  // the identity resolver: Basketball-Reference id, else his name on his team)
+  const ownIn = model.features.some((f) => PAST_OWN_FEATURES.includes(f)), keyed = (r) => ({ key: manKey({ box_id: pastRow(pastTable, r.p.dk_id).box_id, name: r.p.name, team: r.p.team }), out: false });
+  const ownGot = ownIn ? pastOwnInputs(solo.past_own ?? null, modelled.map(keyed), slate ?? "") : null;
+  if (ownGot) counts.past_own = { ...ownGot.counts, men: modelled.length };
   // the Out men ride in the night as Out (0%, never read but for the slate's mean implied points), as the fit's nights hold them (tools/ownership_backtest.mjs modelInput)
-  const row = (p, out) => {
-    const l = lines.get(p.team) ?? {}, h = pastRow(pastTable, p.dk_id);
+  const row = (p, out, k) => {
+    const l = lines.get(p.team) ?? {}, h = pastRow(pastTable, p.dk_id), po = !out && ownGot ? ownGot.rows[k] : null;
     return { name: p.name, team: p.team, salary: p.salary, proj: out ? 0 : ourProjOf(p), implied: l.implied ?? null, game_total: l.total ?? null, team_spread: l.spread ?? null,
       avg_dk: h.avg_dk, last_dk: h.last_dk, last3_dk: h.last3_dk, last5_dk: h.last5_dk, positions: p.positions ?? null, roster_positions: p.roster_positions,
-      opt_share: !out && useShare ? share.byId.get(String(p.dk_id)) ?? 0 : null, out };
+      opt_share: !out && useShare ? share.byId.get(String(p.dk_id)) ?? 0 : null, out, ...(po ? { sticky_chalk: po[0], chalky_boom: po[1] } : {}) };
   };
-  const nightMen = [...modelled.map((r) => row(r.p, false)), ...rows.filter((r) => r.out).map((r) => row(r.p, true))];
+  const nightMen = [...modelled.map((r, k) => row(r.p, false, k)), ...rows.filter((r) => r.out).map((r) => row(r.p, true, -1))];
   const night = prepareNight({ night: "live", games: games.length, actual: [], absent, men: nightMen }, { features: model.features });
   counts.no_spread = model.features.includes("game_spread") ? spreadUnknown(nightMen) : []; // code review 12-08 (G20): read at the slate's average spread, named at the foot
   // question O-7: the input clamp and the slate-size ceiling act only when the fit carries them (guards.js GUARD_DEFAULT: the ceiling on, the clamp off), counted for the foot
@@ -108,7 +114,7 @@ export function applySolo(players, games, solo, { share = null, past = null, spe
 }
 
 /** The foot's words for AB% (the Player list's notes; G62, G64): its fit and grade, and what it could not use. result: applySolo's; solo: the fit's solo part; problem: why the fit's part could not be used. Pure. */
-export function soloFoot(result, solo, problem = null, settingProblems = []) {
+export function soloFoot(result, solo, problem = null, settingProblems = [], staleNote = null) {
   if (!solo) return { line: `AB%: blank: ${problem ?? "no fit of it on this machine yet (it is fitted when contest results land)"}`, warn: true };
   if (result.state === "refused") return { line: `AB%: blank tonight: ${result.why}`, warn: true };
   if (result.state === "error") return { line: `AB%: blank: it could not be worked out (${result.why})`, warn: true };
@@ -121,8 +127,19 @@ export function soloFoot(result, solo, problem = null, settingProblems = []) {
   if (result.share_needed && !result.share_used) parts.push("the optimal-lineup share on our projection is not worked out for this board yet, so this read uses our model without it");
   if (result.constraint && !result.constraint.settled) parts.push(`the lineup-math step could not settle (${result.constraint.why ?? "its bounds could not all be met"})`);
   if (result.past_problem) parts.push(`${result.past_problem}: every man's last games read as no change`);
+  const po = pastOwnWords(result.past_own); // question O-17 (G62): who read 0 tonight for sticky chalk or the chalky boom, and why
+  if (po) parts.push(po);
   for (const p of settingProblems ?? []) parts.push(`ownership setting not used: ${p}`); // question O-7 (G62): a guard setting that is neither on nor off
+  if (staleNote) parts.push(staleNote); // a fit on the earlier inputs, read while the refit runs (board-own.js)
   return { line: `AB%: our model alone on our own figures (nothing of TwoGun's); ${soloGradeWords(solo)}${guardWords(result.guards)}${parts.map((t) => `; ${t}`).join("")}`, warn: parts.length > 0 };
+}
+
+/** Tonight's men who read 0 for sticky chalk or the chalky boom (question O-17), in words, or "" with none. c: pastOwnInputs's counts. Pure. */
+function pastOwnWords(c) {
+  if (!c) return "";
+  const parts = [c.no_slate > 0 && `${men(c.no_slate)} with no earlier slate in the fit`, c.said_unknown > 0 && `${men(c.said_unknown)} with no AB% known for their last slate`].filter(Boolean);
+  const boom = c.boom_unknown > 0 ? `${men(c.boom_unknown)} chalky on their last slate with no box points then read as no boom` : "";
+  return [parts.length ? `${parts.join(" and ")} read 0 for last slate's ownership against AB%` : "", boom].filter(Boolean).join("; ");
 }
 
 /** What the guards did tonight, in words (question O-7; only those the fit carries): "" with neither. g: applySolo's guards. Pure. */
@@ -165,5 +182,14 @@ function soloLeftWords(solo) {
   if (Number.isInteger(su?.men) && su.men > 0) parts.push(`${men(su.men)} in the fit with no game spread on ${su.nights.length} night${s(su.nights.length)}, read at the slate's average spread`);
   const nu = solo?.usage_unknown; // Adam 12-05, item 7: an Out teammate with no usage in the boxes frees none in the fit (G62)
   if (Number.isInteger(nu) && nu > 0) parts.push(`${nu} Out teammate${s(nu)} in the fit with no usage in the box scores, read as freeing none`);
+  const pc = solo?.past_own_counts; // question O-17 (G62): where "what AB% said then" came from, and what read 0 in the fit
+  if (pc && typeof pc === "object") {
+    const n = (v) => (Number.isInteger(v) ? v : 0), none = Array.isArray(pc.said_none_nights) ? pc.said_none_nights : [];
+    const from = `last slate's ownership against AB% then: AB% saved at lock on ${n(pc.said_saved_nights)} night${s(n(pc.said_saved_nights))}, from a fit on earlier nights on ${n(pc.said_fit_nights)}${n(pc.said_mixed_nights) ? `, both on ${n(pc.said_mixed_nights)}` : ""}${none.length ? `, none on ${none.length} (under ${SAID_MIN_NIGHTS} nights before them: ${list(none)})` : ""}`;
+    const zero = [n(pc.no_slate) && `${n(pc.no_slate)} man-night${s(n(pc.no_slate))} with no earlier slate`, n(pc.said_unknown) && `${n(pc.said_unknown)} with no AB% then`].filter(Boolean);
+    const extra = [zero.length ? `${zero.join(" and ")} read 0` : "", n(pc.boom_unknown) ? `${n(pc.boom_unknown)} chalky with no box points then read as no boom` : "", n(pc.shared_box_names) ? `${n(pc.shared_box_names)} box m${n(pc.shared_box_names) === 1 ? "an" : "en"} met twice on one day left out of the box points` : "",
+      ...(Array.isArray(pc.said_unread) ? pc.said_unread : []), ...(Array.isArray(pc.box_unread) ? pc.box_unread : [])].filter(Boolean);
+    parts.push([from, ...extra].join("; "));
+  }
   return parts.map((t) => `; ${t}`).join("");
 }

@@ -22,6 +22,8 @@ export const PAST_FORMAT = 4;
 const FT_WEIGHT = 0.44; // a usage play: a shot, 0.44 of a free throw, a turnover (the usual usage-rate weights)
 const SLATE_RE = /^(\d{4}-\d{2}-\d{2})-([a-z0-9]+)$/;
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
+/** The box man of a box row: his Basketball-Reference id, else his name on his team. Pure. */
+export const boxManKey = (r) => r.bbr_id ?? `name:${r.team ?? ""}:${nameKey(r.name)}`;
 
 /**
  * Each man's past from the games and slates before his slate's day. men: [{ dk_id, name, team }]; games: [{ date, teams: [code], rows: [{ name, bbr_id, dk, started, team, min, use (usage plays; null unknown) }] }]
@@ -34,7 +36,7 @@ const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 export function pastFigures(men, games, earlier, { moved = null } = {}) {
   const lines = new Map(), boxMen = new Map(), teamLast = new Map(); // teamLast: team -> its newest game's rows (the lead 12-03: the minutes a man Out tonight played in it are the minutes he frees)
   const usage = new Map(); // his id -> { use, min }: his usage plays and minutes over the games with all three counts (item 7)
-  const idOf = (r) => r.bbr_id ?? `name:${r.team ?? ""}:${nameKey(r.name)}`; // the box man: his Basketball-Reference id, else his name on his team
+  const idOf = boxManKey;
   for (const g of [...games].sort((a, b) => a.date.localeCompare(b.date))) {
     for (const t of new Set([...(g.teams ?? []), ...g.rows.map((r) => r.team)].filter(Boolean))) teamLast.set(t, g.rows.filter((r) => r.team === t));
     for (const r of g.rows) {
@@ -65,6 +67,8 @@ export function pastFigures(men, games, earlier, { moved = null } = {}) {
       avg_dk: g.length ? g.reduce((a, r) => a + r.dk, 0) / g.length : null, last_dk: g.length ? g.at(-1).dk : null, last3_dk: last3.length ? last3.reduce((a, r) => a + r.dk, 0) / last3.length : null,
       started_last: g.length && typeof g.at(-1).started === "boolean" ? g.at(-1).started : null, usual_proj: projs.length ? projs[Math.floor(projs.length / 2)] : null,
       last5_dk: last5.length ? last5.reduce((a, r) => a + r.dk, 0) / last5.length : null, box_key: isShared ? null : bk,
+      // his box man as the identity resolver found him: his Basketball-Reference id, else his name on his team (AB%'s last-slate inputs key him by it: past-own.js manKey)
+      box_id: isShared ? null : hit.key ?? null,
     };
   }
   // each team's newest game before the day: who played it and for how long (by the boxes' name key), so the men of it not playing tonight are the minutes freed (AB-Own-Solo%)
@@ -130,6 +134,23 @@ function boxGame(file) {
   } catch { return { bad: true }; }
 }
 
+/**
+ * The DraftKings points each man scored on one day, from the season's stored boxes (AB%'s chalky boom, past-own.js; the fit reads it, never the site): { byKey: Map box man key (his
+ * Basketball-Reference id, else "name:<team>:<name key>", as pastFigures keys him: box_id) -> points (null when the box has none), shared: count of keys met twice (left out), unread:
+ * [why] }. A man with no box minutes that day is not in it.
+ */
+export function dayPoints(day, root = dataDir()) {
+  const boxes = seasonBoxes(root, seasonOf(day)), byKey = new Map(), twice = new Set(), unread = [];
+  if (boxes.problem) unread.push(boxes.problem);
+  if (boxes.unread) unread.push(`${boxes.unread} box score file${boxes.unread === 1 ? "" : "s"} could not be read`);
+  for (const g of boxes.games.filter((x) => x.date === day)) for (const r of g.rows) {
+    const k = boxManKey(r);
+    if (byKey.has(k)) twice.add(k); else byKey.set(k, isNum(r.dk) ? r.dk : null);
+  }
+  for (const k of twice) byKey.delete(k);
+  return { byKey, shared: twice.size, unread };
+}
+
 const MEMO_MS = 60_000;
 const memo = new Map(); // `${root}|${slate}` -> { at, table }: a board build reads the files at most once a minute
 /**
@@ -165,7 +186,7 @@ function pastTable(slate, root) {
   return { format: PAST_FORMAT, slate, ...pastFigures(men, games, earlier, { moved: readMoves({ root, listings }) }), unread };
 }
 
-const NONE = Object.freeze({ avg_dk: null, last_dk: null, last3_dk: null, started_last: null, usual_proj: null, last5_dk: null, box_key: null });
+const NONE = Object.freeze({ avg_dk: null, last_dk: null, last3_dk: null, started_last: null, usual_proj: null, last5_dk: null, box_key: null, box_id: null });
 /** His past figures from a table (none known: every figure null, which the model reads as no change). Pure. */
 export const pastRow = (table, id) => table?.byId?.[String(id)] ?? NONE;
 

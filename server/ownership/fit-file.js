@@ -6,9 +6,10 @@
 import fs from "../../site/shim/fs.js";
 import path from "../../site/shim/path.js";
 import { dataDir } from "../../site/shim/log.js";
-import { SOLO_MODELS, soloModelOf } from "./model-core.js";
+import { SOLO_MODELS, SOLO_OLD, soloModelOf } from "./model-core.js";
 import { readPast } from "./past.js";
 import { ceilingUsable } from "./guards.js";
+import { PAST_OWN_FEATURES, checkPastOwn, pastOwnFor } from "./past-own.js";
 
 // 2: the model reads the optimal-lineup share and carries a fallback without it (the lead 12-02); 3: the field's average lineup spend (Adam 3:37 PM 12-02); 4: AB%'s part alone, Comb%
 // being the average of AB% and TG% with no model of its own (Adam 3:11 PM 12-05)
@@ -59,13 +60,17 @@ export function checkSolo(s) {
   if (s === undefined || s === null) return { solo: null };
   if (typeof s?.problem === "string") return { solo: null, problem: s.problem }; // the fit could not make it (tools/ownership_fit.mjs), said as the fit said it
   // either model is read as the fit carries it (model-core.js SOLO_MODELS); one that is not the setting's is fitted again by the app (board-own.js)
-  const model = SOLO_MODELS[soloModelOf(s?.features)];
+  // a fit on an input list of before the newest change (model-core.js SOLO_OLD) is read as it is and marked stale, so the app fits again while AB% still shows (code review 12-23)
+  const old = soloModelOf(s?.features) ? null : Object.values(SOLO_OLD).find((m) => Array.isArray(s?.features) && m.features.join(",") === s.features.join(",")) ?? null;
+  const model = SOLO_MODELS[soloModelOf(s?.features)] ?? old;
   if (!model) return { solo: null, problem: `AB%'s ${STALE_WORDS.replace(/^the /, "")}`, stale: true };
   if (!usableModel(s, model.features.length)) return { solo: null, problem: "AB%'s fit has no usable weights" };
   // question O-7: an input range or ceiling that cannot be used is never read as none: AB% is blank, said, and the app fits again
   if (!guardPartsOk(s, model.features.length)) return { solo: null, problem: "AB%'s fit has an input range or slate-size ceiling that is not usable", stale: true };
+  // question O-17: a model reading each man's last slate needs the fit's table of them; one missing or unreadable is never read as every man new: AB% is blank, said, and the app fits again
+  if (model.features.some((f) => PAST_OWN_FEATURES.includes(f))) { const t = checkPastOwn(s.past_own); if (t.problem) return { solo: null, problem: t.problem, stale: true }; }
   const fb = s.fallback, nf = model.fallback.length, fbOk = fb && Array.isArray(fb.features) && fb.features.join(",") === model.fallback.join(",") && usableModel(fb, nf) && guardPartsOk(fb, nf);
-  return { solo: { ...s, fallback: fbOk ? fb : null } }; // no spend range: AB%'s spend step runs every night (Adam 12-05, item 6)
+  return { solo: { ...s, fallback: fbOk ? fb : null }, ...(old ? { stale: true } : {}) }; // no spend range: AB%'s spend step runs every night (Adam 12-05, item 6)
 }
 
 /** Why a fit's spend part cannot be used, or null (null itself is fine: no export was read). AB%'s spend step has no range guard (Adam 12-05, item 6). Pure. */
@@ -154,7 +159,9 @@ export function bakedFit(slate, root = dataDir()) {
     if (s.problem) return { [at]: { problem: s.problem } };
     return { ...(s.share ? { [at]: s.share } : {}), ...(s.failed ? { [`${at}_failed`]: { format: SHARE_FORMAT, slate, key: s.failed.key, why: s.failed.why, retry: s.failed.retry, ...(s.failed.at ? { at: s.failed.at } : {}) } } : {}) };
   };
-  return { ...fit0, past: readPast(slate, root), ...shareOf("solo", "solo_share") }; // AB%'s share alone: the old Comb% model's share on TwoGun's projection is gone (Adam 3:11 PM 12-05)
+  // each man's last slate (question O-17) cut to the one entry this slate reads, so the site's copy stays small and reads what the app's board reads
+  const solo = fit0.solo?.past_own ? { solo: { ...fit0.solo, past_own: pastOwnFor(fit0.solo.past_own, slate) } } : {};
+  return { ...fit0, ...solo, past: readPast(slate, root), ...shareOf("solo", "solo_share") }; // AB%'s share alone: the old Comb% model's share on TwoGun's projection is gone (Adam 3:11 PM 12-05)
 }
 
 /** The contest-results files the fit has not seen as they are now (new, or changed since), sorted; sigs and seen as refit.js standingsSigs gives them. A file gone since the fit is no reason to refit. Pure. */

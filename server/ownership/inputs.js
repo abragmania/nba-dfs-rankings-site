@@ -2,7 +2,8 @@
 //   "today": the inputs in use 12-08 to 12-18, salary among them.
 //   "rising" (the default since Adam's go, 3:51 PM 12-18, question O-11): no salary input (value, points per $1K, already holds it), his recent games read against his own average
 //     in place of tonight's projection, and the fit held to one condition: raising a man's projection with everything
-//     else equal never lowers his AB% (rises.js).
+//     else equal never lowers his AB% (rises.js). Since Adam's 10:49 AM 12-23 (question O-17) it also reads his last slate's real ownership against what AB% said then, and
+//     whether he boomed there as chalk (past-own.js).
 // The setting is read where the fit is made (tools/ownership_fit.mjs) and the fit names its own inputs, so the board and
 // the public site read whichever model the fit carries; the app fits again when the setting and the saved fit differ
 // (board-own.js). Pure.

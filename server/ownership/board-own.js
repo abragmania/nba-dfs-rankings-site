@@ -57,13 +57,15 @@ function ownershipOf(players, games, slate, refit) {
     try { state = refit(fit, { share: want, stale: Boolean(read.stale || fit?.solo_stale || guardStale || inputsStale || linesStale(fit?.solo)) }); } catch (e) { state = { failed: `it could not be started (${e.message.slice(0, 120)})` }; error("the ownership refit could not be started", { message: e.message }); }
   }
   let solo;
-  try { solo = applySolo(players, games, fit?.solo ?? null, { share: soloShare, past, spend: fit?.spend?.mean ?? null }); } catch (e) {
+  try { solo = applySolo(players, games, fit?.solo ?? null, { share: soloShare, past, spend: fit?.spend?.mean ?? null, slate }); } catch (e) {
     error("AB% could not be worked out", { slate, message: e.message });
     solo = { state: "error", byId: new Map(), why: e.message.slice(0, 160) };
   }
   // AB%'s blank reason: its own part's problem, or the whole fit's, with the refit for new inputs said after it (G62, the lead 3:08 PM 12-05)
   const soloWhy = fit?.solo_problem ?? read.problem ?? null, stale = Boolean(read.stale || fit?.solo_stale);
-  const sf = soloFoot(solo, fit?.solo ?? null, soloWhy ? `${soloWhy}${stale ? refitWords(state) : ""}` : null, [...guards.problems, ...set.problems]);
+  // a fit on the inputs before the newest change (fit-file.js checkSolo, model-core.js SOLO_OLD) is read as it is, said, while the refit runs: AB% is never blank for a change of inputs
+  const oldNote = fit?.solo && fit.solo_stale ? `read from the saved fit made on the earlier inputs until the refit lands${refitWords(state)}` : null;
+  const sf = soloFoot(solo, fit?.solo ?? null, soloWhy ? `${soloWhy}${stale ? refitWords(state) : ""}` : null, [...guards.problems, ...set.problems], oldNote);
   const abWhy = solo.state === "ok" ? null : sf.line.replace(/^AB%: (blank(?: tonight)?: )?/, "");
   return { read, fit, state, solo, sf, comb: combOwn(players, solo, abWhy) };
 }

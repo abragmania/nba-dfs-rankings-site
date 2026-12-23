@@ -9,6 +9,7 @@ import { nameKey } from "../lib/names.js";
 import { manOnTeam } from "../lib/on-team.js";
 import { EXTRA_FEATURES, extraFeatures, SOLO_EXTRA, soloFeatures, TEAM_FEATURES, teamFeatures, FORM_FEATURES, formFeatures } from "./features.js";
 import { LEFT_OUT } from "./inputs.js";
+import { PAST_OWN_FEATURES, pastOwnFeatures } from "./past-own.js"; // sticky chalk and the chalky boom (Adam 10:49 AM 12-23, question O-17)
 import { riseRows, riseRule, riseLoss, addRise } from "./rises.js";
 import { zRange, clampRow, ceilingOf, ceilingFor, easeTop, easeEvenly } from "./guards.js"; // question O-7: the input clamp and the slate-size ceiling, each off unless the fit asks
 
@@ -20,8 +21,8 @@ export const CAP = 100;
 /** The inputs featureRow gives, in its order. */
 export const ROW_FEATURES = Object.freeze(["value", "proj", "salary", "implied", "value_x_games", "proj_x_games", "opt_share", "opt_log", "value_rank", "proj_rank",
   "pos_band_value_rank", "pos_band_value_gap", "pos_proj_rank", "pos_proj_gap", "pos_band_proj_rank", "pos_band_proj_gap"]);
-/** Every input a feature set may name: featureRow's, then the slot-scarcity and other inputs of features.js (Adam 9:30-9:31 AM 12-03), then AB-Own-Solo%'s (Adam 1:10 PM 12-03), then AB%'s team inputs (issue O-2, Adam 2:17 PM 12-08), then the rising model's recent games (inputs.js). */
-export const ALL_FEATURES = Object.freeze([...ROW_FEATURES, ...EXTRA_FEATURES, ...SOLO_EXTRA, ...TEAM_FEATURES, ...FORM_FEATURES]);
+/** Every input a feature set may name: featureRow's, then the slot-scarcity and other inputs of features.js (Adam 9:30-9:31 AM 12-03), then AB-Own-Solo%'s (Adam 1:10 PM 12-03), then AB%'s team inputs (issue O-2, Adam 2:17 PM 12-08), then the rising model's recent games (inputs.js), then his last slate's ownership against ours and his boom there (past-own.js). */
+export const ALL_FEATURES = Object.freeze([...ROW_FEATURES, ...EXTRA_FEATURES, ...SOLO_EXTRA, ...TEAM_FEATURES, ...FORM_FEATURES, ...PAST_OWN_FEATURES]);
 /**
  * The graded feature sets: base, the slate's own figures with no minutes input; field, base plus the optimal-lineup share and the ranks and gaps; scarcity, field plus the slot-scarcity
  * inputs by DraftKings slot, the value and salary bends, the punts and his past (features.js; Adam 9:30-9:31 AM 12-03, the lead 12-03).
@@ -64,7 +65,8 @@ export const SOLO_SHIPPED = Object.freeze(["raw", "value", "scarcity", "game", "
 export const SOLO_FEATURES = soloSet(SOLO_SHIPPED);
 /** AB-Own-Solo%'s model while the board's share on our projection is not worked out: the same groups without the share. */
 export const SOLO_FALLBACK = soloSet(SOLO_SHIPPED.filter((g) => g !== "share"));
-const risingOf = (features) => Object.freeze([...features.filter((f) => !Object.hasOwn(LEFT_OUT, f)), ...FORM_FEATURES]);
+// Adam 10:49 AM 12-23 (question O-17, "both"): the rising model also reads his last slate's real ownership against what AB% said then, and whether he boomed there as chalk (past-own.js)
+const risingOf = (features) => Object.freeze([...features.filter((f) => !Object.hasOwn(LEFT_OUT, f)), ...FORM_FEATURES, ...PAST_OWN_FEATURES]);
 /**
  * AB%'s models by the NBADFS_OWN_INPUTS setting (inputs.js): "today", the inputs in use to 12-18; "rising", the live one, no salary input and the fit held to the condition that more projection never lowers a
  * man's AB% (rises, fitModel's). Each with its fallback while the optimal-lineup share is not worked out.
@@ -73,6 +75,12 @@ export const SOLO_MODELS = Object.freeze({
   today: Object.freeze({ features: SOLO_FEATURES, fallback: SOLO_FALLBACK, rises: false }),
   rising: Object.freeze({ features: risingOf(SOLO_FEATURES), fallback: risingOf(SOLO_FALLBACK), rises: true }),
 });
+/**
+ * Input lists of fits made before the newest change of inputs, still read as they are (fit-file.js checkSolo marks them stale) while the app fits again, so a change of inputs never
+ * blanks AB% (code review 12-23): the rising model as it stood 12-18 to 12-23, before its last-slate inputs. Never fitted: inputsSetting names only SOLO_MODELS.
+ */
+const risingBefore = (features) => Object.freeze([...features.filter((f) => !Object.hasOwn(LEFT_OUT, f)), ...FORM_FEATURES]);
+export const SOLO_OLD = Object.freeze({ rising_12_18: Object.freeze({ features: risingBefore(SOLO_FEATURES), fallback: risingBefore(SOLO_FALLBACK), rises: true }) });
 /** Which of SOLO_MODELS a fit's input list is, or null. Pure. */
 export const soloModelOf = (features) => Object.keys(SOLO_MODELS).find((k) => Array.isArray(features) && SOLO_MODELS[k].features.join(",") === features.join(",")) ?? null;
 /**
@@ -209,12 +217,13 @@ export function prepareNight(input, { features = FEATURES, rises = false } = {})
   const at = features.map((f) => ALL_FEATURES.indexOf(f));
   if (at.some((j) => j < 0)) throw new Error(`unknown ownership feature: ${features.filter((f, k) => at[k] < 0).join(", ")}`);
   const imp = input.men.map((m) => m.implied).filter(Number.isFinite), ctx = { games: input.games, impliedMean: imp.length ? mean(imp) : null }, rk = slateRanks(input.men);
-  const exAt = ROW_FEATURES.length, soloAt = exAt + EXTRA_FEATURES.length, teamAt = soloAt + SOLO_EXTRA.length, formAt = teamAt + TEAM_FEATURES.length; // features.js blocks, each worked out only when the set names one of its inputs
+  const exAt = ROW_FEATURES.length, soloAt = exAt + EXTRA_FEATURES.length, teamAt = soloAt + SOLO_EXTRA.length, formAt = teamAt + TEAM_FEATURES.length, ownAt = formAt + FORM_FEATURES.length; // features.js blocks, each worked out only when the set names one of its inputs
   const named = (a, b) => at.some((j) => j >= a && j < b), zeros = (n) => new Array(n).fill(0);
-  const ex = named(exAt, soloAt) ? extraFeatures(input.men) : null, so = named(soloAt, teamAt) ? soloFeatures(input.men, input.absent ?? null) : null, tm = named(teamAt, formAt) ? teamFeatures(input.men) : null, fm = named(formAt, Infinity) ? formFeatures(input.men) : null;
+  const ex = named(exAt, soloAt) ? extraFeatures(input.men) : null, so = named(soloAt, teamAt) ? soloFeatures(input.men, input.absent ?? null) : null, tm = named(teamAt, formAt) ? teamFeatures(input.men) : null, fm = named(formAt, ownAt) ? formFeatures(input.men) : null;
+  const po = named(ownAt, Infinity) ? pastOwnFeatures(input.men) : null; // laid on each man by the caller (past-own.js pastOwnInputs), never worked out from tonight's figures
   const night = { ...input, men: input.men.map((m, i) => {
     const x = rk[i] ? featureRow(m, rk[i], ctx) : null;
-    const full = x ? [...x, ...(ex ? ex[i] : zeros(EXTRA_FEATURES.length)), ...(so ? so[i] : zeros(SOLO_EXTRA.length)), ...(tm ? tm[i] : zeros(TEAM_FEATURES.length)), ...(fm ? fm[i] : zeros(FORM_FEATURES.length))] : null;
+    const full = x ? [...x, ...(ex ? ex[i] : zeros(EXTRA_FEATURES.length)), ...(so ? so[i] : zeros(SOLO_EXTRA.length)), ...(tm ? tm[i] : zeros(TEAM_FEATURES.length)), ...(fm ? fm[i] : zeros(FORM_FEATURES.length)), ...(po ? po[i] : zeros(PAST_OWN_FEATURES.length))] : null;
     return { ...m, x: at.map((j) => (full ? full[j] : 0)), lt: Math.log(m.tg_own + TG_OFFSET) };
   }) };
   if (!rises) return night;
