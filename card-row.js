@@ -226,10 +226,11 @@ export function cardRowHtml({
     );
   }
   const matchup = p.oppText ? esc(p.oppText) : dash("no opponent in this slate file");
+  // A row that carries the OUT tag skips his status badge: a man Out on the board would otherwise read "OUT OUT" (saved cards, 12-23).
   return row(
     colourOf ? " tm" : "",
     teamAttr(p.team, colourOf),
-    `${logo(p.team, "sm")}<div class="sn"><div class="sn1">${logoLead ? nameLink(p, longName(cardName(p.name)), shortName(p.name), cardName(p.name)) : nameLink(p, "", shortName(p.name))}${out ? OUT_TAG : ""}${dot}${restDot(p)}${p.positions?.length ? `<span class="pos">${esc(p.positions.join("/"))}</span>` : ""}${statusBadge(p)}${chip}${stamp}</div><small>${noteOnly ? esc(note) : `${esc(p.team)} ${matchup}${note ? ` · ${esc(note)}` : ""}`}</small></div>${ctlCell}` +
+    `${logo(p.team, "sm")}<div class="sn"><div class="sn1">${logoLead ? nameLink(p, longName(cardName(p.name)), shortName(p.name), cardName(p.name)) : nameLink(p, "", shortName(p.name))}${out ? OUT_TAG : ""}${dot}${restDot(p)}${p.positions?.length ? `<span class="pos">${esc(p.positions.join("/"))}</span>` : ""}${out ? "" : statusBadge(p)}${chip}${stamp}</div><small>${noteOnly ? esc(note) : `${esc(p.team)} ${matchup}${note ? ` · ${esc(note)}` : ""}`}</small></div>${ctlCell}` +
       fig("ss", "Sal", p.salary == null ? dash("no salary in this slate file") : money(p.salary)) +
       fig("sp", "Proj", p.projection == null ? dash("no projection in this pull") : p.projection.toFixed(1)) +
       (logoLead ? fig("sv", "Val", valueOf(p) == null ? dash("no value in this pull") : valueOf(p).toFixed(2)) : "") + // the Lineups card's Value (Adam 2:13 PM 12-04): shown on the phone and iPad only (phone.css), same figure and form as the Player list's Val

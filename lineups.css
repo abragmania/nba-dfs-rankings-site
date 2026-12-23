@@ -143,7 +143,7 @@ body.light .top .lswnav button.on{color:#fff}
 #lineups .lt-oldtag{color:var(--rd);border:1px solid var(--rd);padding:0 0.25rem}
 #lineups .lc.oldc{border-color:var(--rd)}
 #lineups .lc.oldc .lch button:disabled,#lineups .lt-bh button:disabled{opacity:.4;cursor:not-allowed}
-#lineups .lt-before{font-style:normal;font-weight:600;color:var(--tx);margin-left:0.5rem;white-space:nowrap}
+#lineups .lt-before{display:block;font-style:normal;font-weight:600;color:var(--tx);white-space:nowrap} /* its own line: beside the name it broke "is / Out" across two lines on a card (12-23) */
 #lineups .lch button.sm.hot{border-color:var(--rd);color:var(--rd);font-weight:800}
 #lineups .spwarn{margin:0.125rem 0.125rem 0.375rem;padding:0.375rem 0.5rem;background:#ff4d5e22;border:1px solid var(--rd);color:var(--rd);font-size:0.7188rem;font-weight:700}
 #lineups .spwarn b{color:var(--tx)}
@@ -273,6 +273,27 @@ body.light .top .lswnav button.on{color:#fff}
   #lineups .lt-acts{flex-direction:column;align-items:stretch}
   #lineups .lt-dl{width:100%;min-height:2.25rem}
 }
+/* Working on many lineups at once (Adam 12-23): the bar over the cards, the tick on each card, a picked card's outline and the label chip. */
+#lineups .lt-selbar{display:flex;flex-wrap:wrap;align-items:center;gap:0.375rem 0.5rem;margin:0 0 0.5rem;padding:0.3125rem 0.5rem;border:1px solid var(--ln);background:var(--p);font-size:0.7188rem}
+#lineups .lt-selbar button.sm{background:none;border:1px solid var(--ln);color:var(--tx);font-weight:700;font-size:0.6875rem;padding:0.1875rem 0.5625rem;white-space:nowrap;width:auto}
+#lineups .lt-selbar button.sm:hover:not(:disabled){border-color:var(--am);color:var(--am)}
+#lineups .lt-selbar button.sm.x{border-color:#ff4d5e66;color:var(--rd)}
+#lineups .lt-selbar button.sm.x:hover:not(:disabled){border-color:var(--rd);color:var(--rd);background:#ff4d5e18}
+#lineups .lt-selbar button:disabled{opacity:.4;cursor:not-allowed}
+#lineups .lt-pickall{display:inline-flex;align-items:center;gap:0.3125rem;font-weight:700;color:var(--tx);white-space:nowrap;cursor:pointer}
+#lineups .lt-seln{color:var(--mu);font-weight:700;white-space:nowrap;min-width:4.5rem}
+#lineups .lt-seln.on{color:var(--am)}
+#lineups .lt-selacts{display:flex;flex-wrap:wrap;align-items:center;gap:0.375rem}
+#lineups .lt-selsep{width:1px;align-self:stretch;background:var(--ln);margin:0 0.25rem}
+#lineups .lt-tagbox{display:inline-flex;align-items:center;gap:0.25rem}
+#lineups .lt-tagin{width:8.5rem;height:1.5rem;background:var(--p2);border:1px solid var(--ln);color:var(--tx);padding:0 0.375rem;font-size:0.7188rem}
+#lineups .lt-tagin:focus{border-color:var(--am);outline:none}
+#lineups .lt-tagf{margin-left:auto}
+#lineups .lt-tick{width:0.875rem;height:0.875rem;margin:0;flex:none;accent-color:var(--am);cursor:pointer}
+#lineups .lt-pickall input{width:0.875rem;height:0.875rem;margin:0;accent-color:var(--am);cursor:pointer}
+#lineups .lc.picked{border-color:var(--am);box-shadow:inset 0 0 0 1px var(--am)}
+#lineups .lt-tag{flex-shrink:0;background:color-mix(in srgb,var(--bl) 16%,transparent);border:1px solid var(--bl);color:var(--bl);font-size:0.625rem;font-weight:800;line-height:1.5;padding:0 0.375rem;max-width:8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+#lineups .lt-tag:hover{background:color-mix(in srgb,var(--bl) 28%,transparent)}
 /* Compare (gray out held men): a held man's row recedes, still readable; works in both themes through the tokens. */
 #lineups .lt-gray{background:none;border:1px solid var(--am);color:var(--am);font-weight:800;font-size:0.7188rem;padding:0.25rem 0.75rem;width:auto}
 #lineups .lt-gray.on{background:var(--am);border-color:var(--am);color:#000}

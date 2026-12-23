@@ -1,6 +1,6 @@
 // The Lineups tab's click and input handlers: tabClick and tabInput, moved out of lineups-panel.js.
-import { viewModel, SORTS, KINDS, nextLtSort, nextManFilter } from "./lineups-tab.js";
-import { asked, saveBatch, savedClick, savedNameInput } from "./saved-panel.js";
+import { viewModel, SORTS, KINDS, nextLtSort, nextManFilter, pickedOf, nextPick } from "./lineups-tab.js";
+import { asked, saveBatch, savedCall, savedClick, savedNameInput, TAG_MAX } from "./saved-panel.js";
 import { cleanSpotName } from "./spot-name.js";
 import { compareClick, freshCompare } from "./lineups-compare.js";
 import { builtOnOf, withoutLineup, effMode, heldOf, latePinsOf, savedMen } from "./recent-builds.js";
@@ -45,7 +45,91 @@ function saveCard(X, d, own) {
 
 /** Save all: every built lineup shown but the old ones, which are counted in the message (landmine 1, 12-15). */
 function saveAll(X, own) {
-  const built = viewModel(X.P, X.ctx(), seatWith(own)).shown.filter((e) => e.kind === "build"),
+  saveBuilt(X, viewModel(X.P, X.ctx(), seatWith(own)).shown, own);
+}
+
+/** The lineups on show and the ones picked among them (Adam 12-23), worked out now, so an action never reaches a card no longer drawn. */
+function pickedNow(X, own) {
+  const m = viewModel(X.P, X.ctx(), seatWith(own));
+  return { m, picked: pickedOf(m.shown, X.P.lt.sel) };
+}
+
+const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const few = (list, n = 4) => `${list.slice(0, n).join(", ")}${list.length > n ? ` and ${list.length - n} more` : ""}`;
+
+/** Takes built lineups off Recently generated, many at once, after one confirm naming how many; a build left with none goes. Saved lineups stay. */
+async function discardMany(X, entries, own) {
+  const { P } = X;
+  const built = entries.filter((e) => e.kind === "build");
+  if (!built.length) return;
+  if (!(await X.confirm(`Discard ${plural(built.length, "lineup")} from Recently generated? Saved lineups stay.`, { ok: `Discard ${built.length}` })))
+    return;
+  const byBuild = new Map();
+  for (const e of built) {
+    if (!byBuild.has(e.bid)) byBuild.set(e.bid, new Set());
+    byBuild.get(e.bid).add(e.i);
+  }
+  P.swap = null;
+  P.cmp = noPicks(P.cmp);
+  for (const [bid, gone] of byBuild) {
+    const b = buildOf(P, bid);
+    if (!b) continue;
+    const lineups = b.lineups.filter((_, k) => !gone.has(k));
+    if (lineups.length) updateBuild(X, { ...b, lineups }, own);
+    else dropBuild(X, b.id, own);
+  }
+  P.lt = { ...P.lt, sel: [], anchor: null }; // the lineups after a discarded one shift, so the ticks (by place) go
+  own.render(X);
+  X.onWork();
+}
+
+/** Deletes saved lineups, many at once, after one confirm naming how many and the spots they hold (those are left empty, as for one). */
+async function deleteMany(X, entries, own) {
+  const { P } = X;
+  const ids = entries.filter((e) => e.kind === "saved").map((e) => String(e.id));
+  if (!ids.length) return;
+  const held = Object.entries(P.spots ?? {})
+    .filter(([, s]) => ids.includes(String(s?.lineup_id)))
+    .map(([n]) => n);
+  const text =
+    `Delete ${plural(ids.length, "saved lineup")}? This cannot be undone.` +
+    (held.length ? ` They hold ${few(held)}; ${held.length === 1 ? "that spot" : "those spots"} will be left empty.` : "");
+  if (!(await X.confirm(text, { ok: `Delete ${ids.length}` }))) return;
+  await savedCall(X, { removeMany: ids }, "delete the lineups", own, (out) => {
+    if (ids.includes(String(P.loaded?.id))) P.loaded = null;
+    for (const id of ids) P.savedPick?.delete(id);
+    P.lt = { ...P.lt, sel: (P.lt.sel ?? []).filter((k) => !ids.includes(k.slice(2))) };
+    X.toast(`${out.removed ?? ids.length} deleted${out.missing?.length ? `; ${out.missing.length} had already gone` : ""}`);
+    return true;
+  });
+  await own.readSpots?.(X);
+}
+
+/** Puts one label on the picked saved lineups, or takes it off ("" text). */
+function tagMany(X, entries, text, own) {
+  const ids = entries.filter((e) => e.kind === "saved").map((e) => String(e.id));
+  if (!ids.length) return;
+  savedCall(X, { tag: { ids, text } }, text ? "label the lineups" : "take the labels off", own, (out) => {
+    const gone = out.missing?.length ? `; ${out.missing.length} had already gone` : "";
+    X.toast(text ? `${plural(ids.length - (out.missing?.length ?? 0), "lineup")} labelled ${text}${gone}` : `Label taken off ${plural(out.tagged ?? 0, "lineup")}${gone}`);
+    return true;
+  });
+}
+
+/** Moves the picked saved lineups to the top of the list and shows the list in its own order, so the move is seen. */
+function topMany(X, entries, own) {
+  const ids = entries.filter((e) => e.kind === "saved").map((e) => String(e.id));
+  if (!ids.length) return;
+  savedCall(X, { top: ids }, "move the lineups", own, (out) => {
+    X.P.lt = { ...X.P.lt, sort: "new", rev: false };
+    X.toast(`${plural(out.moved ?? ids.length, "lineup")} moved to the top${out.missing?.length ? `; ${out.missing.length} had already gone` : ""}`);
+    return true;
+  });
+}
+
+/** Saves the built lineups among `entries` but the old ones, which are counted in the message (landmine 1, 12-15). */
+function saveBuilt(X, entries, own) {
+  const built = entries.filter((e) => e.kind === "build"),
     old = built.filter((e) => e.b?.failed);
   const items = built
     .filter((e) => !e.b?.failed)
@@ -70,6 +154,67 @@ export function tabClick(X, d, own) {
   const { P } = X;
   const redraw = () => own.render(X);
   switch (d.op) {
+    // Working on many lineups at once (Adam 12-23): the ticks, Select all and None, and the bar's actions on the picked ones.
+    case "ltsel": {
+      const keys = viewModel(P, X.ctx(), seatWith(own)).shown.map((e) => e.key);
+      Object.assign(P.lt, nextPick(P.lt.sel, d.k, keys, { shift: X.shiftClick === true, anchor: P.lt.anchor ?? null }));
+      redraw();
+      return true;
+    }
+    case "ltselall":
+      P.lt = { ...P.lt, sel: viewModel(P, X.ctx(), seatWith(own)).shown.map((e) => e.key), anchor: null };
+      redraw();
+      return true;
+    case "ltselnone":
+      P.lt = { ...P.lt, sel: [], anchor: null };
+      redraw();
+      return true;
+    case "lttag":
+      P.lt = { ...P.lt, tag: P.lt.tag === d.t && d.t !== "All" ? "All" : d.t }; // the card's chip again, or its button again, shows them all
+      redraw();
+      return true;
+    case "selsave":
+      asked(X, own, () => saveBuilt(X, pickedNow(X, own).picked, own));
+      return true;
+    case "seldl": {
+      const { m, picked } = pickedNow(X, own);
+      if (!picked.length) return true;
+      if (m.view === "build") asked(X, own, () => download(X, pickedNow(X, own).picked, own));
+      else download(X, picked, own);
+      return true;
+    }
+    case "seldiscard":
+      discardMany(X, pickedNow(X, own).picked, own).catch((e) => X.toast(`Could not discard: ${e.message}`, "err"));
+      return true;
+    case "seldel":
+      deleteMany(X, pickedNow(X, own).picked, own).catch((e) => X.toast(`Could not delete: ${e.message}`, "err"));
+      return true;
+    case "delall": {
+      // the whole section on show (its kind and filters), one confirm with the count
+      const { m } = pickedNow(X, own);
+      const run = m.view === "build" ? discardMany(X, m.shown, own) : deleteMany(X, m.shown, own);
+      run.catch((e) => X.toast(`That did not work: ${e.message}`, "err"));
+      return true;
+    }
+    case "seltag": {
+      const text = String(P.lt.tagText ?? "").trim();
+      if (!text) {
+        X.toast("Type a label first.");
+        return true;
+      }
+      if (text.length > TAG_MAX) {
+        X.toast(`A label is at most ${TAG_MAX} characters.`);
+        return true;
+      }
+      tagMany(X, pickedNow(X, own).picked, text, own);
+      return true;
+    }
+    case "seluntag":
+      tagMany(X, pickedNow(X, own).picked, "", own);
+      return true;
+    case "seltop":
+      topMany(X, pickedNow(X, own).picked, own);
+      return true;
     case "assignorder":
       runOrder(X, own);
       return true;
@@ -164,14 +309,14 @@ export function tabClick(X, d, own) {
       redraw();
       return true; // the lineups holding a man who is now Out, alone, and back (out-flags.js)
     case "ltview":
-      P.lt = { ...P.lt, view: d.v, men: [], without: [], all: false };
+      P.lt = { ...P.lt, view: d.v, men: [], without: [], all: false, sel: [], anchor: null };
       P.swap = null;
       redraw();
       return true;
     case "ltkind":
       if (!KINDS.includes(d.k)) return true;
       // The men filters belong to the lineups of one kind, as to one tab, and an open swap to a card that may no longer be drawn.
-      P.lt = { ...P.lt, kind: d.k, men: [], without: [], all: false };
+      P.lt = { ...P.lt, kind: d.k, men: [], without: [], all: false, sel: [], anchor: null };
       P.swap = null;
       redraw();
       return true;
@@ -204,6 +349,7 @@ export function tabClick(X, d, own) {
       if (!b) return true;
       P.swap = null;
       P.cmp = noPicks(P.cmp);
+      P.lt = { ...P.lt, sel: (P.lt.sel ?? []).filter((k) => !k.startsWith(`b:${b.id}:`)), anchor: null }; // that build's ticks are by place, and its places shift
       if (nb) updateBuild(X, nb, own);
       else dropBuild(X, b.id, own);
       redraw();
@@ -322,6 +468,10 @@ export function tabInput(X, el, own) {
     X.P.spotText = { id: String(el.dataset.spotname), text: el.value };
     return true;
   } // a typed spot name survives a redraw (a refresh, a message)
+  if (el.dataset?.lt === "tagtext") {
+    X.P.lt.tagText = el.value; // kept through a redraw; nothing is drawn while he types
+    return true;
+  }
   if (el.dataset?.lt !== "q") return false;
   X.P.lt.q = el.value;
   own.render(X);

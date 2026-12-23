@@ -18,7 +18,7 @@ import {
 import { swapButtonHtml, swapPanelHtml, swapOptions, lineupStarted } from "./swap-list.js";
 import { buildMessage } from "./build-progress.js";
 import { compareHtml, freshCompare } from "./lineups-compare.js";
-import { NAME_MAX, savedLetterOf } from "./saved-panel.js";
+import { NAME_MAX, savedLetterOf, TAG_MAX } from "./saved-panel.js";
 import { HINT } from "./cell-editor.js";
 import { byIdInMode } from "./mode-rows.js";
 import { builtOnOf, cardSeat, heldOf, lateSavedKeys, isSavedLate } from "./recent-builds.js";
@@ -49,6 +49,10 @@ import {
   KINDS,
   resolveKind,
   emptyKindLine,
+  tagOf as labelTagOf, // a saved lineup's label; `tagOf` in this file is a card's status tag function
+  tagsOf,
+  byTag,
+  pickedOf,
 } from "./lineups-tab.js";
 
 /** The word a lineup carries for its mode: Cash, GPP, or Late for a Late Optimize lineup (a built one from a Late run, a saved one saved from one). */
@@ -199,8 +203,13 @@ function cardHtml(
     marks = null,
     held = null,
     outAt = null,
+    sel = null,
   },
 ) {
+  // The tick that picks this card for the bar's actions (Adam 12-23); a picked card is outlined.
+  const picked = sel?.has(e.key) === true,
+    tick = `<input type="checkbox" class="lt-tick" data-op="ltsel" data-k="${esc(e.key)}"${picked ? " checked" : ""} aria-label="Pick this lineup" title="Pick this lineup (Shift-click picks every card between)">`,
+    pickCls = picked ? " picked" : "";
   const spotCtx = { spots, spotMenu, saved, names, warn: spotWarn, ready: spotsReady, text: spotText };
   // The red banner reads the board now: a built card holds its men as built, so a man who went Out since is found by his live row.
   const bannerMen = liveMenOf(e, live),
@@ -251,7 +260,7 @@ function cardHtml(
       (old ? ` <em class="lt-oldtag" title="${esc(oldLine(e.b))}">old</em>` : "") +
       (made ? ` <em class="lt-made" title="Its salary, projection and ownership are as built">${esc(made)}</em>` : "") +
       (liveMen ? ` <em class="lt-now" title="The build kept no figures for them">${liveMen} ${liveMen === 1 ? "man" : "men"} at the board's figures</em>` : "");
-    return `<div class="lc${isSaved ? " savedc" : ""}${old ? " oldc" : ""}"><div class="lch"><span>Lineup ${e.n}${sameTag(e)}${tags}</span><span class="lcb">${btns}</span></div>${noLineHtml(e.b?.no)}${badTag(bannerMen, before)}${rows}${foot}</div>`;
+    return `<div class="lc${isSaved ? " savedc" : ""}${old ? " oldc" : ""}${pickCls}"><div class="lch"><span class="lt-title">${tick}<span>Lineup ${e.n}${sameTag(e)}${tags}</span></span><span class="lcb">${btns}</span></div>${noLineHtml(e.b?.no)}${badTag(bannerMen, before)}${rows}${foot}</div>`;
   }
   const at = stampET(e.savedAt);
   const name = names?.[e.id],
@@ -278,7 +287,11 @@ function cardHtml(
   const noHeld = e.l.late_dropped
     ? `<div class="lt-sw ill" title="${esc(e.l.late_dropped)}">Its Started and Lock men could not be read</div>`
     : "";
-  return `<div class="lc svc${e.swapped ? " swapped" : ""}"><div class="lch"><span class="lt-title">${title}</span><span class="lcb">${btns}</span></div>${edit?.id === e.id ? `<div class="lt-sw ed-hint">${HINT}</div>` : ""}${noLineHtml(e.l?.no)}<div class="lt-at"><span class="md${e.mode === "Cash" ? " cash" : ""}">${esc(modeLabel(e))}</span>${sameTag(e)} <span class="lt-time">${at ? `Saved ${esc(at)}` : dash("no time on this saved lineup")}</span>${spotChipHtml(e, spotCtx)}</div>${heldHtml(e)}${badTag(bannerMen, before)}${note}${ill}${noHeld}${rows}${foot}</div>`;
+  const tag = labelTagOf(e),
+    tagChip = tag
+      ? `<button class="lt-tag" data-op="lttag" data-t="${esc(tag)}" title="Show only the lineups labelled ${esc(tag)}">${esc(tag)}</button>`
+      : "";
+  return `<div class="lc svc${e.swapped ? " swapped" : ""}${pickCls}"><div class="lch"><span class="lt-title">${tick}${title}</span><span class="lcb">${btns}</span></div>${edit?.id === e.id ? `<div class="lt-sw ed-hint">${HINT}</div>` : ""}${noLineHtml(e.l?.no)}<div class="lt-at"><span class="md${e.mode === "Cash" ? " cash" : ""}">${esc(modeLabel(e))}</span>${tagChip}${sameTag(e)} <span class="lt-time">${at ? `Saved ${esc(at)}` : dash("no time on this saved lineup")}</span>${spotChipHtml(e, spotCtx)}</div>${heldHtml(e)}${badTag(bannerMen, before)}${note}${ill}${noHeld}${rows}${foot}</div>`;
 }
 
 /** The muted line under a lineup's heading naming the men its build left out by NO (Adam 4:50 PM 11-19): "NO: Boozer, Coward",
@@ -400,9 +413,12 @@ export function viewModel(P, c, seat) {
         knownName: c.knownName,
       }),
     );
-  const inMode = bySpot(all, P.spots, spotOf(P, view));
+  // Saved lineups also go through the label filter (Adam 12-23); its buttons list the labels the kind holds, whatever spot is picked.
+  const tags = view === "saved" ? tagsOf(all) : [];
+  const inSpot = bySpot(all, P.spots, spotOf(P, view)),
+    inMode = view === "saved" ? byTag(inSpot, P.lt.tag) : inSpot;
   const outIn = outKeys(inMode, c.byId); // the lineups holding a man who is now Out (out-flags.js), counted at the top; outOnly shows only them (Adam 8:01 PM 12-02)
-  const by = sortInForce(P.lt, kind, P.builds);
+  const by = sortInForce(P.lt, kind, P.builds, view);
   const sorted = sortEntries(
     filterEntries(
       P.lt.outOnly ? inMode.filter((e) => outIn.has(e.key)) : inMode,
@@ -415,7 +431,47 @@ export function viewModel(P, c, seat) {
   // Builds stay newest first whatever the sort: the sort orders the lineups inside each build.
   const at = new Map((P.builds ?? []).map((b, i) => [b.id, i]));
   const shown = view === "build" ? [...sorted].sort((a, b) => at.get(a.bid) - at.get(b.bid)) : sorted;
-  return { lists, view, kind, kinds, every: every.length, all, inMode, shown, outN: outIn.size, by };
+  return { lists, view, kind, kinds, every: every.length, all, inMode, shown, outN: outIn.size, by, tags };
+}
+
+/**
+ * The bar over the cards for working on many lineups at once (Adam 12-23): Select all (the lineups on show), None and the count picked, then what can be
+ * done to the picked ones: on Recently generated Save, Download and Discard; on Saved a label typed once and put on them all, Remove label, Move to top,
+ * Download and Delete; and at the end the section's Discard all or Delete all. On Saved the label filter sits at its right end when any lineup has a label.
+ * isSaved: savedTest's answer. Pure.
+ */
+export function selBarHtml({ view, shown, P, tags, isSaved }) {
+  const picked = pickedOf(shown, P.lt.sel),
+    n = picked.length,
+    total = shown.length;
+  const allOn = total > 0 && n === total,
+    off = n ? "" : " disabled",
+    cnt = (w) => (n ? `${w} (${n})` : w);
+  const pick =
+    `<label class="lt-pickall" title="Pick every lineup on show (${total})"><input type="checkbox" data-op="${allOn ? "ltselnone" : "ltselall"}"${allOn ? " checked" : ""}${total ? "" : " disabled"}> Select all ${total}</label>` +
+    `<button class="sm" data-op="ltselnone"${off}>None</button><span class="lt-seln${n ? " on" : ""}">${n} picked</span>`;
+  let acts;
+  if (view === "build") {
+    const { n: nNew } = saveAllCount(picked, isSaved, P);
+    acts =
+      `<button class="sm" data-op="selsave"${nNew ? "" : " disabled"} title="${n && !nNew ? "Every picked lineup is already saved" : "Save the picked lineups (the ones already saved are skipped)"}">Save${nNew ? ` (${nNew})` : ""}</button>` +
+      `<button class="sm" data-op="seldl"${off} title="Download the picked lineups for DraftKings">${cnt("Download")}</button>` +
+      `<button class="sm x" data-op="seldiscard"${off} title="Take the picked lineups off Recently generated (saved lineups stay)">${cnt("Discard")}</button>` +
+      `<span class="lt-selsep"></span><button class="sm x" data-op="delall"${total ? "" : " disabled"} title="Take every lineup on show off Recently generated (saved lineups stay)">Discard all (${total})</button>`;
+  } else {
+    acts =
+      `<span class="lt-tagbox"><input class="lt-tagin" data-lt="tagtext" maxlength="${TAG_MAX}" placeholder="Label" value="${esc(P.lt.tagText ?? "")}" autocomplete="off" aria-label="A label for the picked lineups"><button class="sm" data-op="seltag"${off} title="Put this label on every picked lineup (Enter does the same)">${cnt("Label")}</button></span>` +
+      `<button class="sm" data-op="seluntag"${n && picked.some((e) => labelTagOf(e)) ? "" : " disabled"} title="Take the label off the picked lineups">Remove label</button>` +
+      `<button class="sm" data-op="seltop"${off} title="Move the picked lineups to the top of the saved list (sorts by Order)">Move to top</button>` +
+      `<button class="sm" data-op="seldl"${off} title="Download the picked lineups for DraftKings">${cnt("Download")}</button>` +
+      `<button class="sm x" data-op="seldel"${off} title="Delete the picked saved lineups">${cnt("Delete")}</button>` +
+      `<span class="lt-selsep"></span><button class="sm x" data-op="delall"${total ? "" : " disabled"} title="Delete every saved lineup on show">Delete all (${total})</button>`;
+  }
+  const on = tags.includes(P.lt.tag) || P.lt.tag === "None" ? P.lt.tag : "All";
+  const filt = tags.length
+    ? `<span class="lt-sort lt-tagf"><em>Label</em>${[["All", "All"], ...tags.map((t) => [t, t]), ["None", "No label"]].map(([k, l]) => `<button class="${on === k ? "on" : ""}" data-op="lttag" data-t="${esc(k)}">${esc(l)}</button>`).join("")}</span>`
+    : "";
+  return `<div class="lt-selbar">${pick}<span class="lt-selacts">${acts}</span>${filt}</div>`;
 }
 
 /** Compare mode (Adam, 11-11): a held man's row is dimmed so only the men who differ stand out. `held` is the dimmed set, or null when off. */
@@ -477,7 +533,7 @@ function modeCtxs(ctx, { c, P, swapCtx, swapCtxOf }) {
  * c: { byId, picks, picksOf?, colourOf, name }; env: { dash, seat, swapCtx (the mode on show), swapCtxOf? (mode -> that mode's, swap-list.js swapContextFor) }.
  */
 export function lineupsTabHtml(P, c, { dash, seat, swapCtx, swapCtxOf = null, notes = "" }) {
-  const { view, kind, kinds, every, all, inMode, shown, outN, by } = viewModel(P, c, seat);
+  const { view, kind, kinds, every, all, inMode, shown, outN, by, tags } = viewModel(P, c, seat);
   const chipRef = slateRefMs(c.name) ?? Date.now(); // a card's tip is Eastern, read against the slate's own date
   const chipWhen = (s) => (shortTime(s, chipRef) ?? "").replace(/ ([AP]M) ET$/, (_, ap) => ap.toLowerCase()); // "7:00 PM ET" -> "7:00pm"
   const run = P.running
@@ -508,7 +564,7 @@ export function lineupsTabHtml(P, c, { dash, seat, swapCtx, swapCtxOf = null, no
     // Compare has its own sort (every heading); the cards' sort buttons are not drawn there, so there is one set of sort controls.
     ((P.lt.show ?? "cards") === "compare"
       ? ""
-      : `<span class="lt-sort"><em>Sort</em>${sortsFor(kind).map(([k, l, t]) => `<button class="${by.sort === k ? "on" : ""}" data-op="ltsort" data-s="${k}" title="${esc(t)}${by.sort === k ? "; click again to reverse" : ""}">${l}${by.sort === k ? ` <i class="arr">${sortArrow(k, by.rev)}</i>` : ""}</button>`).join("")}</span>`) +
+      : `<span class="lt-sort"><em>Sort</em>${sortsFor(kind, view).map(([k, l, t]) => `<button class="${by.sort === k ? "on" : ""}" data-op="ltsort" data-s="${k}" title="${esc(t)}${by.sort === k ? "; click again to reverse" : ""}">${l}${by.sort === k ? ` <i class="arr">${sortArrow(k, by.rev)}</i>` : ""}</button>`).join("")}</span>`) +
     (view === "saved"
       ? P.spotsReady
         ? `<span class="lt-sort lt-spotf"><em>Spot</em><span class="lt-spotbtns">${[["All", "All"], ["None", "Unassigned"], ...spotNames(P.spots).map((n) => [n, n])].map(([k, l]) => `<button class="${P.lt.spot === k ? "on" : ""}" data-op="ltspot" data-s="${esc(k)}">${esc(l)}</button>`).join("")}</span><span class="lt-spotn" aria-hidden="true"></span></span>` +
@@ -578,6 +634,7 @@ export function lineupsTabHtml(P, c, { dash, seat, swapCtx, swapCtxOf = null, no
       spotsReady: P.spotsReady === true,
       held: grayOn ? new Set(men) : null,
       outAt: P.outAt ?? null,
+      sel: new Set(P.lt.sel ?? []),
     };
     const counted = countedText(shown.length, inMode.length, men, without);
     const nameList = (ids) => ids.map((id) => esc(figures.get(id)?.name ?? id)).join(", ");
@@ -642,7 +699,7 @@ export function lineupsTabHtml(P, c, { dash, seat, swapCtx, swapCtxOf = null, no
           : `<div class="lt-body"><div class="lt-cards">${none}</div></div>`);
     } else {
       body =
-        `${chips}<div class="lt-body"><div class="lt-ex"><div class="lt-exh" title="Exposure · ${view === "build" ? "recently generated" : "saved"} · ${counted}">Exposure · ${view === "build" ? "recently generated" : "saved"} · ${counted}</div>${ex}</div>` +
+        `${chips}${selBarHtml({ view, shown, P, tags, isSaved: savedSet })}<div class="lt-body"><div class="lt-ex"><div class="lt-exh" title="Exposure · ${view === "build" ? "recently generated" : "saved"} · ${counted}">Exposure · ${view === "build" ? "recently generated" : "saved"} · ${counted}</div>${ex}</div>` +
         `<div class="lt-cards">${shown.length ? cards : none}</div></div>`;
     }
   }

@@ -59,21 +59,26 @@ export const SORTS = [
   ["sal", "Salary", "Most salary used first"],
   ["own", "Ownership", "Lowest total ownership first"],
   ["new", "Newest", "Newest first (a build's own order)"],
+  ["label", "Label", "By label (no label last), then most projected points first"], // Saved only (sortsFor)
 ];
-/** The sorts a kind has: the floor is a Cash number, so the other kinds have no button for it. Pure. */
-export const sortsFor = (kind) => SORTS.filter(([k]) => k !== "floor" || kind === "Cash");
+/** The sorts a kind has: the floor is a Cash number, so the other kinds have no button for it; the label is a saved lineup's, so only Saved has it,
+ *  and there Newest reads Order, as lineups moved to the top come first (Adam 12-23). Pure. */
+export const sortsFor = (kind, view = "build") =>
+  SORTS.filter(([k]) => (k !== "floor" || kind === "Cash") && (k !== "label" || view === "saved")).map((s) =>
+    s[0] === "new" && view === "saved" ? ["new", "Order", "Newest saved first, with lineups you moved to the top first"] : s,
+  );
 /**
  * The sort in force: { sort, rev }. The one he pressed stands; before he presses any, Cash goes by floor when its newest build was built on floors, and everything else by projection. A floor sort he
- * pressed in Cash reads as projection on a kind that has none. Pure.
+ * pressed in Cash reads as projection on a kind that has none, and a label sort reads so off the Saved view. Pure.
  */
-export function sortInForce(lt, kind, builds) {
+export function sortInForce(lt, kind, builds, view = "build") {
   const cash = kind === "Cash";
-  if (lt.sort && (cash || lt.sort !== "floor")) return { sort: lt.sort, rev: !!lt.rev };
+  if (lt.sort && (cash || lt.sort !== "floor") && (view === "saved" || lt.sort !== "label")) return { sort: lt.sort, rev: !!lt.rev };
   const onFloors = builtOnOf((builds ?? []).find((b) => b.mode === "Cash")) === "floor";
   return { sort: cash && onFloors ? "floor" : "proj", rev: false };
 }
 /** The arrow on the sort in force: up is low to high, down is high to low (Projection, Floor and Salary start down, Ownership starts up). */
-export const sortArrow = (key, rev) => ((key === "own") !== !!rev ? "▲" : "▼");
+export const sortArrow = (key, rev) => ((key === "own" || key === "label") !== !!rev ? "▲" : "▼");
 
 /** The tab's own state: view null means "this build when there is one, else saved". */
 export const freshLt = () => ({
@@ -90,6 +95,10 @@ export const freshLt = () => ({
   openOther: [],
   outOnly: false,
   all: false, // "Show all N": the cards drawn past the first CARD_CAP (Adam, walk-through 12-14)
+  sel: [], // the ticked cards' keys (Adam 12-23); cleared when the view or kind changes
+  anchor: null, // the last tick clicked, where a Shift-click range starts
+  tag: "All", // the label filter on Saved: "All", "None" or a label
+  tagText: "", // what is typed in the bar's label box
 });
 
 /** How many lineup cards the tab draws before "Show all N" (150 cards of eight rows made the tab slow and long). */
@@ -208,6 +217,38 @@ export const spotChipHtml = (e, ctx) => {
   return `<span class="spw"><button class="spchip${ctx.spotMenu === e.id ? " on" : ""}" data-op="spotmenu" data-id="${esc(e.id)}" title="Spots (your contest entries) this lineup holds; click to change">${tags}<i>▾</i></button>${ctx.spotMenu === e.id ? spotMenuHtml(e, ctx) : ""}</span>`;
 };
 
+// ---- labels (Adam 12-23): a short label put on many saved lineups at once, a chip on each card and a filter; kept with the lineup on the server (store.js tagLineups) ----
+/** An entry's label, "" for none (a built lineup has none). */
+export const tagOf = (e) => (e?.kind === "saved" && typeof e.l?.tag === "string" ? e.l.tag : "");
+/** The labels a list holds, each once, in name order. Pure. */
+export const tagsOf = (list) => [...new Set(list.map(tagOf).filter(Boolean))].sort(byName);
+/** A list after the label filter: "All" (or a label no lineup holds now), "None" (no label) or a label. Pure. */
+export function byTag(list, filter) {
+  if (filter == null || filter === "All") return list;
+  if (filter === "None") return list.filter((e) => !tagOf(e));
+  return tagsOf(list).includes(filter) ? list.filter((e) => tagOf(e) === filter) : list;
+}
+
+// ---- picking many lineups at once (Adam 12-23): a tick on each card; the bar's actions work on the ticked lineups that are on show ----
+/** The ticked entries among those shown, in the order shown. sel: the ticked keys. Pure. */
+export const pickedOf = (shown, sel) => {
+  const s = new Set(sel ?? []);
+  return shown.filter((e) => s.has(e.key));
+};
+/**
+ * The ticks after a click on one card's tick: it turns that card on or off; with Shift held and an earlier click on show, every card between the two
+ * takes the clicked card's new state. Returns { sel, anchor }. Pure.
+ */
+export function nextPick(sel, key, shownKeys, { shift = false, anchor = null } = {}) {
+  const s = new Set(sel ?? []);
+  const on = !s.has(key);
+  const a = shift && anchor != null ? shownKeys.indexOf(anchor) : -1,
+    b = shownKeys.indexOf(key);
+  const range = a >= 0 && b >= 0 ? shownKeys.slice(Math.min(a, b), Math.max(a, b) + 1) : [key];
+  for (const k of range) on ? s.add(k) : s.delete(k);
+  return { sel: [...s], anchor: key };
+}
+
 /** Saved lineups after the spot filter: "All", "None" (holds no spot) or a spot's name. */
 export const bySpot = (list, spots, filter) =>
   filter === "All" || filter == null
@@ -296,6 +337,18 @@ export const nextLtSort = (lt, key) => (lt.sort === key ? { sort: key, rev: !lt.
 /** Sorts by a total, a missing one last either way. Every key sorts both ways: `rev` turns the key's natural direction round
  *  (natural: Projection, Floor and Salary high to low, Ownership low to high, Newest the order given). Anything unknown keeps the order given. A new array. */
 export function sortEntries(list, key, rev = false) {
+  if (key === "label") {
+    // A to Z by label (rev: Z to A), a lineup with no label last either way, then the most projected first inside each label.
+    const proj = sortEntries(list, "proj");
+    return proj
+      .map((e, i) => [e, i])
+      .sort(([a, i], [b, j]) => {
+        const x = tagOf(a),
+          y = tagOf(b);
+        return (!x) - (!y) || (x && y ? (rev ? -1 : 1) * byName(x, y) : 0) || i - j;
+      })
+      .map(([e]) => e);
+  }
   const f = { proj: (x) => x.t.projection, floor: (x) => x.t.floor, sal: (x) => x.t.salary, own: (x) => x.t.own }[key];
   if (!f) return rev && key === "new" ? [...list].reverse() : [...list];
   const dir = (key === "own" ? 1 : -1) * (rev ? -1 : 1);

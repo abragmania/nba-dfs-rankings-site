@@ -152,6 +152,7 @@ export function createPanel({
         el.querySelector(`.oh [data-op="mode"][data-m="${CSS.escape(g.dataset.ltGomode)}"]`)?.click();
         return;
       }
+      X.shiftClick = e.shiftKey === true; // a Shift-click on a card's tick picks every card between it and the last one clicked (lineups-click.js ltsel)
       onClick(X, e);
     }); // finding 7: the top line's switch to the other mode
     lineupsEl.addEventListener("input", (e) => tabInput(X, e.target, own));
@@ -159,6 +160,7 @@ export function createPanel({
       savedNameKey(X, e, own);
       if (e.key === "Enter" && e.target.dataset?.spotname)
         tabClick(X, { op: "spotadd", id: e.target.dataset.spotname }, own);
+      if (e.key === "Enter" && e.target.dataset?.lt === "tagtext") tabClick(X, { op: "seltag" }, own); // the label box's Enter puts the label on the picked lineups
     });
     lineupsEl.addEventListener("focusout", (e) => savedNameBlur(X, e, own));
   }

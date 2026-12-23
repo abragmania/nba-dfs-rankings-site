@@ -9,6 +9,7 @@ import { SLOTS, checkLineup, setKey, arrangeForLateSwap } from "../../slots.js";
 import { BUILD_ON } from "../../floor.js";
 import { slateRefMs } from "../../board-util.js";
 import { noNamesOk, noOf, NO_NAMES_RULE } from "../../recent-builds.js";
+import { TAG_MAX } from "../../saved-panel.js";
 import { applyHis, joinRowMen, statusFree, outNames } from "./out-pool.js";
 import { MODES as SPLIT_MODES, readModeFile, saveModeFile, modeTrouble, badBase } from "./mode-file.js";
 
@@ -287,7 +288,8 @@ export function saveWorking(slate, mode, slots, base = undefined) { // base: the
   return { replaced: saveModeFile({ file: workingFile(slate), rel: workingRel(slate), slate, mode, fields: { slots }, parse: parseWorkingMode, empty: () => ({ slots: openSlots() }), base }) };
 }
 
-// ---------- saved lineups: cache/lineups/<slate>.json, { slate, next_id, lineups: [{ id, mode, slots, names, saved_at, late, no?, built_on?, label?, label_at? }] } ----------
+// ---------- saved lineups: cache/lineups/<slate>.json, { slate, next_id, lineups: [{ id, mode, slots, names, saved_at, late, no?, built_on?, label?, label_at?, tag?, tag_at? }] } ----------
+// `tag` is the short label put on many lineups at once (a chip on the card and a filter, Adam 12-23), "" when taken off; apart from `label`, the card's own name.
 // `built_on` is the number the Cash build it came from was worked on ("projection" or "floor"); a lineup made by hand, a GPP one and one saved before 12-18 have none.
 // `label` is the name he typed on its card ("" when he took it off again, absent when he never named it) and `label_at` when; kept with the lineup so it
 // follows him to his other computer, whatever number the lineup has there (a merge may give it a new one, saved-merge.js).
@@ -296,6 +298,7 @@ export function saveWorking(slate, mode, slots, base = undefined) { // base: the
 // before 12-15 has no `late` at all: whether it came from a Late run is then unknown, never guessed here.
 export const MAX_SAVED = 1000; // per slate (shown lineups, copies in an older file not counted); room for two full builds of 500 (slots.js MAX_COUNT)
 const LABEL_MAX = 40; // the name box's own limit (board/saved-panel.js NAME_MAX; a test holds the two to each other)
+export { TAG_MAX }; // a label put on many lineups at once is a short chip on each card (Adam 12-23); its one copy is the page's label box limit
 const MODES = ["Cash", "GPP"];
 const lineupsFile = (slate) => path.join(dataRoot(), "cache", "lineups", `${slate}.json`);
 
@@ -409,6 +412,31 @@ export function checkLineupBody(body, slateData) {
   if ("remove" in body) {
     if (typeof body.remove !== "string" || !body.remove || body.remove.length > 40) return bad('"remove" must be a saved lineup id.');
     return { ok: true, remove: body.remove };
+  }
+  // Many at once (Adam 12-23): { removeMany: [ids] } deletes, { top: [ids] } moves to the top of the list, { tag: { ids, text } } labels ("" takes the label off).
+  const idList = (v, what) => {
+    if (!Array.isArray(v) || !v.length || v.length > MAX_SAVED) return { problem: `"${what}" must be a list of 1 to ${MAX_SAVED} saved lineup ids.` };
+    if (v.some((id) => typeof id !== "string" || !id || id.length > 40)) return { problem: `"${what}" must hold saved lineup ids only.` };
+    return { ids: [...new Set(v)] };
+  };
+  if ("removeMany" in body) {
+    const r = idList(body.removeMany, "removeMany");
+    return r.problem ? bad(r.problem) : { ok: true, removeMany: r.ids };
+  }
+  if ("top" in body) {
+    const r = idList(body.top, "top");
+    return r.problem ? bad(r.problem) : { ok: true, top: r.ids };
+  }
+  if ("tag" in body) {
+    const t = body.tag;
+    if (!t || typeof t !== "object" || Array.isArray(t)) return bad('"tag" must be { ids, text }.');
+    const r = idList(t.ids, "tag.ids");
+    if (r.problem) return bad(r.problem);
+    if (typeof t.text !== "string") return bad("The label must be text.");
+    const text = t.text.trim();
+    if (text.length > TAG_MAX) return bad(`A label is at most ${TAG_MAX} characters.`);
+    if (/[\u0000-\u001f\u007f]/.test(text)) return bad("A label cannot hold control characters.");
+    return { ok: true, tag: { ids: r.ids, text } };
   }
   if ("names" in body) {
     const { names } = body;
@@ -569,10 +597,74 @@ export function nameLineups(slate, names, slateData, { first = false } = {}) {
 
 /** Removes one saved lineup by id, with its hidden copies (idsRemovedWith), so a copy never surfaces in its place; null when no lineup has that id. */
 export function removeLineup(slate, id, slateData) {
+  const out = removeLineups(slate, [id], slateData);
+  if (!out) return null;
+  const { removed: _n, missing: _m, ...list } = out;
+  return list;
+}
+
+/** The ids a delete of every lineup in `ids` takes: each one and its hidden copies (idsRemovedWith), each once. */
+export function idsRemovedWithAll(slate, ids) {
+  return [...new Set(ids.flatMap((id) => idsRemovedWith(slate, String(id))))];
+}
+
+/**
+ * Removes many saved lineups by id in one read and one atomic write, each with its hidden copies. Answers the list as readLineups gives it plus
+ * { removed: how many shown lineups went, missing: [the ids no saved lineup has] }, so the page can say what was already gone (G62); null when
+ * none of the ids is saved (nothing is written).
+ */
+export function removeLineups(slate, ids, slateData) {
   const file = readLineupsFile(slate);
-  const gone = new Set(idsRemovedWith(slate, id));
-  if (!gone.size) return null;
+  const known = new Set(file.lineups.map((l) => String(l.id)));
+  const want = [...new Set(ids.map(String))];
+  const missing = want.filter((id) => !known.has(id)),
+    found = want.filter((id) => known.has(id));
+  if (!found.length) return null;
+  const gone = new Set(idsRemovedWithAll(slate, found));
   const lineups = file.lineups.filter((l) => !gone.has(String(l.id)));
   writeFileAtomic(lineupsFile(slate), JSON.stringify({ slate, next_id: file.next_id, lineups }, null, 1) + "\n");
-  return readLineups(slate, slateData);
+  return { ...readLineups(slate, slateData), removed: found.length, missing };
+}
+
+/**
+ * Gives every lineup in `ids` the short label `text` (Adam 12-23: labels put on many lineups at once; "" takes it off, kept as "" with its time so a
+ * merge with his other computer knows it was taken off, as a name is). The label is kept with the lineup (`tag`, `tag_at`). Answers the list as
+ * readLineups gives it plus { tagged: how many changed, missing: [ids no saved lineup has] }; null when none of the ids is saved. Nothing is
+ * written when nothing changes.
+ */
+export function tagLineups(slate, ids, text, slateData) {
+  const file = readLineupsFile(slate),
+    at = new Date().toISOString(),
+    want = new Set(ids.map(String)),
+    seen = new Set();
+  let tagged = 0;
+  const lineups = file.lineups.map((l) => {
+    const id = String(l.id);
+    if (!want.has(id)) return l;
+    seen.add(id);
+    if ((l.tag ?? "") === text) return l;
+    tagged += 1;
+    return { ...l, tag: text, tag_at: at };
+  });
+  if (!seen.size) return null;
+  if (tagged) writeFileAtomic(lineupsFile(slate), JSON.stringify({ slate, next_id: file.next_id, lineups }, null, 1) + "\n");
+  return { ...readLineups(slate, slateData), tagged, missing: [...want].filter((id) => !seen.has(id)) };
+}
+
+/**
+ * Moves the lineups in `ids` to the top of the Saved list (Adam 12-23), in the order they are listed now. The Saved list shows the file newest last
+ * first, so they go to the end of the file, keeping their order among themselves; each one's hidden copies go with it, so the copy the list shows
+ * stays the same one (dedupeSaved keeps the first in the file). Answers the list plus { moved, missing }; null when none of the ids is saved.
+ */
+export function moveToTop(slate, ids, slateData) {
+  const file = readLineupsFile(slate);
+  const known = new Set(file.lineups.map((l) => String(l.id)));
+  const want = [...new Set(ids.map(String))];
+  const found = want.filter((id) => known.has(id));
+  if (!found.length) return null;
+  const going = new Set(idsRemovedWithAll(slate, found));
+  const lineups = [...file.lineups.filter((l) => !going.has(String(l.id))), ...file.lineups.filter((l) => going.has(String(l.id)))];
+  const same = lineups.every((l, i) => l === file.lineups[i]);
+  if (!same) writeFileAtomic(lineupsFile(slate), JSON.stringify({ slate, next_id: file.next_id, lineups }, null, 1) + "\n");
+  return { ...readLineups(slate, slateData), moved: found.length, missing: want.filter((id) => !known.has(id)) };
 }

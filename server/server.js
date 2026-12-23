@@ -33,6 +33,7 @@ export { LATE_ONE_GAME_NOTE } from "./lineup/build-route.js";
 export { mergedFor } from "./slate/effective-players.js";
 import {
   SLATE_NAME, MAX_SAVED, listSlates, readSlate, readPicks, PICK_MODES, checkPicks, savePicks, readLineups, checkLineupBody, addLineups, nameLineups, removeLineup, idsRemovedWith,
+  removeLineups, idsRemovedWithAll, tagLineups, moveToTop,
   checkWorking, readWorking, saveWorking, leavingBody, leavingPicks,
 } from "./slate/store.js";
 import { replacedWords } from "./slate/mode-file.js";
@@ -242,7 +243,8 @@ async function leavingOverrides(res, slate, slateData, bodies, opts) {
 }
 
 /** GET the slate's saved lineups; POST { slots, mode } saves one, POST { batch: [{ slots, mode }] } saves many (Save all), each checked
- *  by the one validator and skipped when already saved; POST { remove: id } drops one; POST { names: { id: text } } gives cards his names. */
+ *  by the one validator and skipped when already saved; POST { remove: id } drops one; POST { names: { id: text } } gives cards his names;
+ *  POST { removeMany: [ids] }, { tag: { ids, text } } and { top: [ids] } delete, label and move many at once (Adam 12-23). */
 async function handleLineups(req, res, slate) {
   const slateData = openSlate(req, res, slate, "Lineups");
   if (!slateData) return;
@@ -271,6 +273,31 @@ async function handleLineups(req, res, slate) {
       return fail(res, 500, "DELETE_FAILED", "the lineup could not be removed, so nothing was deleted.");
     }
     return out ? send(res, 200, out) : fail(res, 404, "NO_LINEUP", "No saved lineup with that id.");
+  }
+  if (checked.removeMany) {
+    // Many at once, as one delete is done: the spots they hold are emptied first in one write, and put back if the lineups' write then fails.
+    let before;
+    try {
+      const have = new Set(readLineups(slate, slateData).lineups.map((l) => String(l.id)));
+      if (!checked.removeMany.some((id) => have.has(id))) return fail(res, 404, "NO_LINEUP", "None of those lineups is saved.");
+      before = readSpots(slate).spots;
+      vacateSpots(slate, idsRemovedWithAll(slate, checked.removeMany.filter((id) => have.has(id))));
+    } catch (e) { error("spots could not be updated before a delete of many", { slate, message: e.message }); return fail(res, 500, "SPOTS_FAILED", "their spots could not be updated, so nothing was deleted."); }
+    let out;
+    try { out = removeLineups(slate, checked.removeMany, slateData); } catch (e) {
+      error("saved lineups could not be removed; their spots are put back", { slate, message: e.message });
+      try { writeSpots(slate, before); } catch (e2) { error("spots could not be put back after a failed delete of many", { slate, message: e2.message }); }
+      return fail(res, 500, "DELETE_FAILED", "the lineups could not be removed, so nothing was deleted.");
+    }
+    return out ? send(res, 200, out) : fail(res, 404, "NO_LINEUP", "None of those lineups is saved.");
+  }
+  if (checked.tag) {
+    const out = tagLineups(slate, checked.tag.ids, checked.tag.text, slateData);
+    return out ? send(res, 200, out) : fail(res, 404, "NO_LINEUP", "None of those lineups is saved.");
+  }
+  if (checked.top) {
+    const out = moveToTop(slate, checked.top, slateData);
+    return out ? send(res, 200, out) : fail(res, 404, "NO_LINEUP", "None of those lineups is saved.");
   }
   // The file is read and written in one step with nothing awaited (store.js addLineups), so overlapping saves cannot both land.
   // The answer is the shown list plus { saved, already, updated, recorded, kept }: a lineup with the same mode and men as a saved one is never saved

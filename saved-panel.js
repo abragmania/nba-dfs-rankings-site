@@ -16,6 +16,8 @@ export const pickedSaved = (P) => [...P.saved].reverse().filter((l) => P.savedPi
 // nameLineups), so it follows him to his other computer; this browser's storage keeps a copy, and a name it held from before the server kept
 // them goes up once. The letter follows the order saved. An unnamed card reads Lineup and its letter.
 export const NAME_MAX = 40;
+/** The longest label put on many lineups at once (Adam 12-23): a short chip on each card. The server checks it with this same number (slate/store.js). */
+export const TAG_MAX = 20;
 const namesKey = (slate) => `nbaboard.saved.names.${slate}`;
 /** The stored names made safe: only short text under an id. */
 export function cleanSavedNames(saved) {
