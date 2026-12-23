@@ -354,9 +354,9 @@ async function handleWorking(req, res, slate) {
   send(res, 200, { ...readWorking(slate, slateData), mode: read.body.mode, ...(replaced ? { replaced_unreadable: replacedWords(replaced, "working lineup") } : {}) });
 }
 
-/** GET /api/player-log?name=&team= : all the player's regular-season games this season, newest first, from ESPN (Basketball-Reference as the
- *  fallback). It makes the server fetch from outside sites, so another site's page is refused (403). When the browser
- *  drops the request (the card was closed or swapped), the lookup is told and its queued fetches are skipped. */
+/** GET /api/player-log?name=&team= : all the player's regular-season games this season, newest first, from the saved box scores (boxes/box-log.js);
+ *  ESPN (Basketball-Reference as the fallback) only for a man they cannot answer for. That fetches from outside sites, so another site's page is
+ *  refused (403). When the browser drops the request (the card was closed or swapped), the lookup is told and its queued fetches are skipped. */
 async function handlePlayerLog(req, res, url) {
   if (req.method !== "GET") return fail(res, 405, "METHOD", "GET only.");
   const refused = refuseCrossSiteRead(req.headers);
@@ -369,9 +369,12 @@ async function handlePlayerLog(req, res, url) {
     // taken: his DK teammates on the newest slate, so a near-name match never lands on a teammate's row (none readable: no near match).
     const { cardTeammates } = await routeModule("usage");
     const taken = cardTeammates(q.name, q.team);
+    const note = (m) => { if (!warnedStarts.has(m)) { if (warnedStarts.size > 50) warnedStarts.clear(); warnedStarts.add(m); warn(`player log: ${m}`); } };
+    const saved = (await routeModule("boxLog")).boxLog(q.name, q.team, { taken, note }); // loaded lazily: the box reader needs node:zlib, which the site build cannot carry
+    if (saved) return send(res, 200, saved);
     const log = await getPlayerLog(q.name, q.team, { signal: gone.signal, taken });
     // Each game gets started (true, false, or null: no box score on file for it) from the saved box scores; the log's cache file is not changed.
-    return send(res, 200, logWithStarts(log, q.name, q.team, { taken, note: (m) => { if (!warnedStarts.has(m)) { if (warnedStarts.size > 50) warnedStarts.clear(); warnedStarts.add(m); warn(`player log: ${m}`); } } }));
+    return send(res, 200, logWithStarts(log, q.name, q.team, { taken, note }));
   } catch (e) {
     if (!(e instanceof PlayerLogError)) throw e;
     if (e.cancelled) return res.destroy(); // nobody is waiting for this answer
