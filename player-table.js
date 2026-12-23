@@ -294,12 +294,9 @@ export function rateGapOf(p) {
  */
 export function checkOf(p) {
   // his own typed minutes are what is compared (Adam 5:17 PM 12-23): a man drops off once his number closes the gap and comes back if TwoGun moves away again
-  const g = checkGapOf(p),
-    r = rateGapOf(p);
-  return [
-    ...(g ? [`${g.word ?? "Ours"} ${wholeText(g.ours)} vs TwoGun ${wholeText(g.tg)} minutes, a ${wholeText(g.gap)}-minute gap`] : []),
-    ...(r ? [`DK per minute ${r.ours.toFixed(2)} vs TwoGun ${r.tg.toFixed(2)}, ours ${Math.round(r.share * 100)}% higher`] : []),
-  ];
+  // minutes only (Adam 5:22 PM 12-23): no DK per minute gap lists a man
+  const g = checkGapOf(p);
+  return g ? [`${g.word ?? "Ours"} ${wholeText(g.ours)} vs TwoGun ${wholeText(g.tg)} minutes, a ${wholeText(g.gap)}-minute gap`] : [];
 }
 /**
  * The Check chip beside the pull chips: every man worth a look with his reason on his hover line, a click filters to them (filters.js "gap").
@@ -307,7 +304,7 @@ export function checkOf(p) {
  */
 export function gapChipHtml(players, on) {
   const men = players.map((p) => ({ p, w: checkOf(p) })).filter((x) => x.w.length);
-  const rule = `ours ${GAP_WARN}+ minutes under TwoGun's, or ${GAP_WARN}+ over at a Value of ${CHECK_VALUE} or more; our DK per minute ${Math.round(RATE_GAP_SHARE * 100)}%+ over TwoGun's at a Value of ${CHECK_VALUE} or more`;
+  const rule = `ours ${GAP_WARN}+ minutes under TwoGun's, or ${GAP_WARN}+ over at a Value of ${CHECK_VALUE} or more; minutes only, your typed number where you set one`;
   if (!men.length) {
     const compared = players.filter((p) => {
       const f = gapFigures(p);
@@ -373,10 +370,7 @@ function tonightCell(p, col, dash, withWhy, mark) {
     d !== null && Math.abs(d) > TON_ARROW_BAND
       ? `<i class="ton-arr ${d > 0 ? "up" : "dn"}">${d > 0 ? "▲" : "▼"}</i>`
       : `<i class="ton-arr"></i>`;
-  // every man on the Check list shows its mark on the figure that put him there (Adam 5:15 PM 12-23: Holiday was listed with no mark)
-  const rg = rateGapOf(p),
-    rwarn = rg ? `<i class="gapw" title="${esc(`DK per minute ${rg.ours.toFixed(2)} vs TwoGun ${rg.tg.toFixed(2)}, ours ${Math.round(rg.share * 100)}% higher. Check his role before using him.`)}">⚠</i>` : "";
-  return `<td class="${col.cls}" title="${esc(withWhy(title))}"><span class="cu">${undoChipHtml(p.dk_id, "d", mark)}</span>${rwarn}<span class="cedit${mark ? " ctyped" : ""}" data-edit="crate" data-id="${esc(p.dk_id)}">${v.toFixed(2)}</span>${arrow}</td>`;
+  return `<td class="${col.cls}" title="${esc(withWhy(title))}"><span class="cu">${undoChipHtml(p.dk_id, "d", mark)}</span><span class="cedit${mark ? " ctyped" : ""}" data-edit="crate" data-id="${esc(p.dk_id)}">${v.toFixed(2)}</span>${arrow}</td>`;
 }
 /** The table's row order for sort { key, dir }: a blank figure goes last either way, ties by name. */
 export function comparePlayers(a, b, { key, dir }, source = "twogun") {
