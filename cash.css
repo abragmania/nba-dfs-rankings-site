@@ -258,14 +258,17 @@ body.light .ck-wm{opacity:.22}
 
 .cashv :is(button):focus-visible,.live :is(button):focus-visible{outline:0.125rem solid var(--am);outline-offset:0.0625rem}
 
-/* A window too narrow for the cards and the lineup side by side: the lineup goes under the filters, the cards under it. */
+/* A narrower window keeps the lineup beside the cards in a slimmer column, one man under another (Adam 6:18 and 6:23 PM 12-22: never a grid, never the whole page);
+   only a window too narrow for both stacks it above the cards. */
 @media (max-width:1280px){
+body.cash-on .work{grid-template-columns:minmax(0,1fr) 22rem}
+.ck-row .ck-b{padding:0 0.3125rem}
+.lv-foot{white-space:normal}
+}
+@media (max-width:900px){
 body.cash-on .work{grid-template-columns:minmax(0,1fr)}
 body.cash-on .pool{grid-row:2}
 .live{grid-column:1;grid-row:1;position:static;max-height:none}
-.lv-men{max-width:40rem} /* a lineup is always one man under another, never a grid (Adam 6:18 PM 12-22) */
-.ck-row .ck-b{padding:0 0.3125rem}
-.lv-foot{white-space:normal}
 }
 
 body.light .ck-lock{box-shadow:0 0 1.25rem color-mix(in srgb,var(--am) 35%,transparent)}
