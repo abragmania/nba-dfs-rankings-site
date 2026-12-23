@@ -8,7 +8,7 @@
 // The state (which player, which log) lives in createCardState and the markup in cardHtml, both DOM-free so the swap
 // rule is tested: opening a player shows Loading at once, and a log that arrives for a panel since closed or swapped is
 // dropped (its request is also aborted).
-import { esc, logo, ICON, statusBadge, focusSelector, restDot, wholeText } from "./board-util.js";
+import { esc, logo, ICON, statusBadge, focusSelector, restDot, wholeText, shortTime } from "./board-util.js";
 import { gamesProblem, usgCell, usgNote, fetchedAt, logThrough } from "./gamerow.js";
 import { shortDay, absenceSpan } from "./absence-view.js";
 import { createUsageState, usageHtml, chartModel, fetchUsageHttp, closeUsageHttp } from "./card-usage.js";
@@ -42,6 +42,14 @@ export function startsNoteText(games) {
   return `Started not shown for ${none + bad} game${none + bad === 1 ? "" : "s"}: ${parts.join(", ")}.`;
 }
 /** The date of the log on show beside its heading, "· through Dec 15" (logThrough), its read time in the hover; "" for a log with no read time. */
+/** The header's second line (Adam 12:55 PM 12-23): his salary, then his team against the opponent (its logo between) and the tip in Eastern; a part the slate lacks is left out. */
+function matchupHtml(p) {
+  const sal = Number.isFinite(p.salary) ? `<span class="csal">$${p.salary.toLocaleString("en-US")}</span>` : "";
+  const opp = p.opponent ? `<i class="cvs">${p.oppText?.startsWith("vs") ? "vs" : "@"}</i>${logo(p.opponent, "cml")}<b>${esc(p.opponent)}</b>` : "";
+  const tip = p.tip ? shortTime(p.tip) : null;
+  return `${sal}<span class="ptm cmatch"><b>${esc(p.team)}</b>${opp}</span>${tip ? `<span class="ctip">${esc(tip)}</span>` : ""}`;
+}
+
 function throughHtml(data) {
   const day = logThrough(data);
   if (!day) return "";
@@ -214,7 +222,7 @@ export function cardHtml(
         : `<div class="acts"><button class="a-lk${lk ? " on" : ""}" data-lock="${esc(p.dk_id)}">${ICON.lock}${lk ? "Locked" : "Lock"}</button><button class="a-ex${ex ? " on" : ""}" data-excl="${esc(p.dk_id)}">${ICON.x}${ex ? "Excluded" : "Exclude"}</button></div>`;
     return (
       `<div class="ch" style="--t1:${c.t1};--t2:${c.t2}">${logo(p.team, "xl")}<div class="id"><div class="l1"><span class="nm2" title="${esc(p.name)}">${esc(p.name)}</span>${p.positions?.length ? `<span class="pos">${esc(p.positions.join("/"))}</span>` : ""}${restDot(p)}</div>` + // the START / BENCH pill left the header; his role is written beside the role buttons (Adam 5:34 PM 12-22) // direction A (Adam 3:20 PM 12-10): name, position tag, the list's START / BENCH pill
-      `<div class="l2"><span class="ptm">${esc(p.team)}${p.oppText ? ` ${esc(p.oppText)}` : ""}</span>${absenceSpan(p.absence)}</div></div>` + // his salary and value are in the figures beside Min and DK/min (card-role.js), the double-double chances in the figures table
+      `<div class="l2">${matchupHtml(p)}${absenceSpan(p.absence)}</div></div>` + // price and matchup under his name, larger than his vitals (Adam 12:55 PM 12-23)
       bioHtml(bio) + // on the lines under his name (Adam 12-22); "" when nothing is known
       `<div class="chb">` + // one toolbar row under all of that: Lock, Exclude, Console, GM Mode, and ESC at the far right (Adam 12-22)
       acts +
