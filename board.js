@@ -378,6 +378,11 @@ const columns = columnsControl({
 });
 export const shownCols = () => columns.keys({ lateSwap: Boolean(panel.lateSwap()) });
 // The scenario console (console.js), the page's other view; each change there hands back the players' effective figures, as an override save does.
+let workSoon = false;
+/** The longest the board's read of the console's work waits for a send to end (onWork below). */
+const WORK_WAIT_MS = 5000;
+/** The pause after a send ends before that read, long enough for the page to paint a frame. */
+const WORK_PAINT_MS = 50;
 export const scenarioConsole = createConsole({
   el: $("console"),
   api,
@@ -392,9 +397,31 @@ export const scenarioConsole = createConsole({
     },
   }, // the lineup news strip and Status column (same inputs as the News tab)
   onWork: () => {
-    boardMarks.refresh({ news: false });
-    lineupBar.newsOnly();
+    // One read of the console's work for a burst of changes, made once the send they started has ended (or WORK_WAIT_MS at most): that read takes about a second of the page's time, and made
+    // at once it held up the save's and the send's answers behind it (Adam 12-23: saves took seconds). His number shows on his row meanwhile (instant-pins.js).
+    if (workSoon) return;
+    workSoon = true;
+    setTimeout(async () => {
+      let timer = null;
+      try {
+        await Promise.race([
+          scenarioConsole.idle(),
+          new Promise((done) => {
+            timer = setTimeout(done, WORK_WAIT_MS);
+          }),
+        ]);
+      } catch (e) {
+        console.warn("the console's send line, before the board read its work:", e.message); // the send's own trouble is said by the send; the read goes ahead
+      } finally {
+        clearTimeout(timer);
+      }
+      await new Promise((next) => setTimeout(next, WORK_PAINT_MS)); // the page paints his settled row first: the read below holds the page while it runs
+      workSoon = false;
+      boardMarks.refresh({ news: false });
+      lineupBar.newsOnly();
+    }, 0);
   },
+  onSync: () => boardMarks.synced(),
 });
 // The console's word on each row (board-marks.js): the S chip, and his typed Min and DK/m TON with their undo chips; those cells write through the console.
 export const boardMarks = createBoardMarks({

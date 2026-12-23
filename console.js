@@ -128,6 +128,13 @@ export function noteSaves(c, api) {
 export const saveNotesFootHtml = (lines) =>
   lines?.length ? `<div class="cfoot">${lines.map((l) => `<div>${esc(l)}</div>`).join("")}</div>` : "";
 
+/** The team on show's save and replay notes: warnings stay at the foot, the rest is the dropdown's Notes (Adam 12-01), set under "Console saves". Returns { rest, warn }. */
+function saveFootNotes(c) {
+  const sn = splitLines([...(c.saveNotes?.[c.G.cur] ?? []), ...(c.replayNotes?.[c.G.cur] ?? [])]);
+  footNotes.set("Console saves", sn.rest, sn.warn);
+  return sn;
+}
+
 /** The page on show: one team's, or the All teams news list (the team bar is the console's own, with "All teams" first). */
 function pageHtml(c, news) {
   const G = c.G;
@@ -150,8 +157,7 @@ function pageHtml(c, news) {
   }); // a started team's controls stay live (Adam 7:08 PM 12-17): he may work its figures after the tip
   const held = sendFootText(c.sync),
     foot = `${held ? `<p class="cfoot">${esc(held)}</p>` : ""}${readFootHtml(c.readFail, c.inputsAt)}`; // a send the moving numbers held back, and a failed refresh: at the page's foot, under either view (G64)
-  const sn = splitLines([...(c.saveNotes[G.cur] ?? []), ...(c.replayNotes?.[G.cur] ?? [])]); // the save and replay notes: warnings stay at the foot, the rest is the dropdown's Notes (Adam 12-01)
-  footNotes.set("Console saves", sn.rest, sn.warn);
+  const sn = saveFootNotes(c);
   const edited = c.inputs.teams?.[G.cur]?.edited_note, editedFoot = edited ? `<p class="cfoot">${esc(`${G.cur}: ${edited}`)}</p>` : ""; // a started team he changed: its figures were made again at his edit (minutes/snapshot.js)
   if (G.view !== "all")
     return `${withAllChip(team, false)}${roleMarksFootHtml(c.model.TEAMS[G.cur], c.model.ST[G.cur], G.cur)}${saveNotesFootHtml(sn.warn)}${editedFoot}${foot}`; // his standing role marks, at the foot (G64)
@@ -175,6 +181,16 @@ function pageHtml(c, news) {
 export function render(c) {
   const G = c.G;
   if (c.loadError || !c.model || !G.cur) return;
+  if (!c.on) {
+    // The Console is not on show: its page is drawn once per load and once when the load's news lands (its "Console" and "News" notes for the pull dropdown come from drawing it) and again when it is opened (show), never
+    // on each change, so a typed number on the board never waits on drawing a page nobody sees (Adam 12-23: saves took seconds). Its save notes are set on every change all the same.
+    if (c.drawnFor !== c.model) {
+      c.drawnFor = c.model;
+      c.E("app").innerHTML = pageHtml(c, newsOpt(c));
+    } else saveFootNotes(c);
+    c.onWork?.();
+    return;
+  }
   const typing = document.activeElement;
   if (typing && c.el.contains(typing) && typing.matches?.("input.fin") && typedText(typing) !== null) {
     c.redrawLater = true;
@@ -283,7 +299,9 @@ async function load(c, name) {
     pushHist(c, "Start");
     render(c);
     readNews(c).then(() => {
-      if (c.on && name === c.slate) render(c);
+      if (name !== c.slate) return;
+      if (!c.on) c.drawnFor = null; // off show the page is drawn once more, now the news is in, so the dropdown's "News" notes are there (render)
+      render(c);
     }); // the strip says "reading..." until the read lands; readNews never rejects
     readWhatifs(c).then(() => {
       if (c.on && name === c.slate) render(c);
@@ -457,10 +475,11 @@ function watchUsage(c) {
 
 const SHELL = `<div id="app"></div>`;
 
-/** deps: { el, api, toast, colourOf(team) -> css colour, onPlayers(players), onWork() (his work moved: the board reads his marks again), news: { slateData() -> the slate with the board's rows, tips() -> { tip, tipAt } }
+/** deps: { el, api, toast, colourOf(team) -> css colour, onPlayers(players), onWork() (his work moved: the board reads his marks again), onSync() (a send's state moved while the Console is not on show;
+ *  without it onWork is called), news: { slateData() -> the slate with the board's rows, tips() -> { tip, tipAt } }
  *  (the lineup news strip, the Status column and the All teams page; without it none reads the news), retryMs (after a failed read of the inputs, the wait before the next; tests shorten it) }.
  *  show() never rejects: its trouble goes to showError. */
-export function createConsole({ el, api, toast, colourOf, onPlayers, onWork, news, retryMs = READ_RETRY_MS }) {
+export function createConsole({ el, api, toast, colourOf, onPlayers, onWork, onSync = null, news, retryMs = READ_RETRY_MS }) {
   el.innerHTML = SHELL;
   const c = {
     el,
@@ -469,6 +488,7 @@ export function createConsole({ el, api, toast, colourOf, onPlayers, onWork, new
     colourOf,
     onPlayers,
     onWork,
+    onSync,
     news,
     retryMs,
     readFail: null,
@@ -511,8 +531,9 @@ export function createConsole({ el, api, toast, colourOf, onPlayers, onWork, new
     refreshInputs: (o) => refresh(c, o),
     onState: () => {
       if (c.on) render(c);
+      else if (c.onSync) c.onSync();
       else c.onWork?.();
-    },
+    }, // a send's state moving is not his work moving: off the Console the board is told the state alone (onSync), with no read of the console's work (Adam 12-23)
   }); // the board shows the send's state too
   c.restoreRow = (team, id) => restoreRow(c, team, id); // the player card's restore of a Minutes-page number (console-card.js restoreCard)
   // A save the server refused as CHANGED_ELSEWHERE (console-moves.js saveDirty): read the disk's work now, which this page takes for that team, and save what is still its own.

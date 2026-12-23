@@ -245,7 +245,7 @@ export function saveDirty(c, auto = c.autoMove === true) {
 }
 
 export function mutate(c, text, fn) {
-  const before = vals(c),
+  const before = c.on === false ? null : vals(c), // the figures before, for the Console's ripple; not read while the Console is not on show (nothing there to ripple)
     was = states(c);
   c.G.roleMoves = null; // the five-starter note names only the move that made it
   c.stepAt = stepStamp(c); // one time for every stamp this step writes (typed-aside.js)
@@ -259,7 +259,7 @@ export function mutate(c, text, fn) {
   pushHist(c, text);
   c.G.editing = false;
   c.render();
-  ripple(c, before);
+  if (before) ripple(c, before);
   saveDirty(c);
   saveDepth(c); // queued with the saves, so the send below reads the saved chart
   saveRoles(c); // and his role marks, the same way

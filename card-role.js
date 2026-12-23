@@ -62,7 +62,7 @@ export function landedNow(landed, boardMin) {
   return isNum(boardMin) && isNum(landed.n) && Math.round(boardMin) === Math.round(landed.n) ? { ...landed, word: "saved" } : null;
 }
 
-/** How long the card waits for his minutes to land before it draws what the board has (the board's own layer gives up at STUCK_MS and says so). */
+/** How long the card waits for his minutes to land before it draws what the board has (the board's own layer gives up at STUCK_MS and says so, unless a send is still under way or waiting). */
 const WATCH_MS = STUCK_MS + 2000;
 
 /** The card writes his number straight to the console: the board's own number for him of that kind not yet sent is older and is dropped first,

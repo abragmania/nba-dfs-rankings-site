@@ -263,6 +263,7 @@ export function createBoardMarks({
   now = Date.now,
 }) {
   let view = null,
+    viewOn = null, // the slate `view` was read for
     latest = null,
     newsState = null,
     noteShown = "",
@@ -341,9 +342,11 @@ export function createBoardMarks({
       const v = await cons.boardView(name);
       if (g !== gen || name !== slate()) return np;
       view = v;
+      viewOn = name;
     } catch (e) {
       if (g !== gen) return np;
       view = null;
+      viewOn = null;
       toast(`The board could not read the console (starters and your typed numbers): ${e.message}`, "err");
     }
     note();
@@ -387,9 +390,15 @@ export function createBoardMarks({
   async function handPin(id, kind, value, onSlate = slate()) {
     if (onSlate !== slate()) return "skipped";
     try {
-      const v = await cons.boardView(onSlate); // the console's work for this slate, read fresh
-      if (onSlate !== slate()) return "skipped"; // the slate changed while it was read: never written to the new one
-      view = v;
+      // His team is all the write needs (an Out man is refused by the write itself): when the console's work for this slate is loaded and the board's last read of it
+      // has him, that read is used, so his number goes out at once; else the console's work is read first (Adam 12-23: the full read took about half a second a number).
+      const known = viewOn === onSlate && teamOf(id) && cons.loaded?.(onSlate) === true;
+      if (!known) {
+        const v = await cons.boardView(onSlate); // the console's work for this slate, read fresh
+        if (onSlate !== slate()) return "skipped"; // the slate changed while it was read: never written to the new one
+        view = v;
+        viewOn = onSlate;
+      }
       const team = teamOf(id);
       if (!team) {
         toast("He is not on the console for this slate, so his number cannot be kept.", "err");
@@ -406,14 +415,15 @@ export function createBoardMarks({
       return false;
     }
   }
-  function dropNow(id, kind) {
+  /** quiet: his undo already stopped a number of his still queued or being written (Adam 12-23: no note for that), so finding nothing more to drop is not said. */
+  function dropNow(id, kind, quiet = false) {
     const team = teamOf(id);
     if (!team) {
-      toast("He is not on the console for this slate.", "err");
+      if (!quiet) toast("He is not on the console for this slate.", "err");
       return;
     }
     try {
-      if (cons.dropMark(team, String(id), kind) === false)
+      if (cons.dropMark(team, String(id), kind) === false && !quiet)
         toast("Nothing to drop: that number is no longer his on the console.", "err");
     } catch (e) {
       toast(`Your number was not dropped: ${e.message}`, "err");
@@ -436,6 +446,12 @@ export function createBoardMarks({
     newsState: toldState,
     /** The line above the list judged against the clock again (board-sync.js, at each check). */
     note,
+    /** The console's send state moved (a send began or settled; his work did not): the line above the list is drawn again and a typed number whose send has settled shows the server's figures,
+     *  at once, with no read of the console's work (Adam 12-23: that read held his number pending for a second after its send had landed). */
+    synced() {
+      note();
+      instant.check();
+    },
     /** Whether a confirmed start has settled his Questionable tag, for the cash ranks (startSettles). */
     settled(id) {
       const p = manOf(id);
@@ -482,10 +498,10 @@ export function createBoardMarks({
     },
     /** His undo chip. A number of his not yet sent goes with it; one being written now lands first, so the undo is the last word (a promise then). */
     drop(id, kind) {
-      instant.cancel(id, kind);
+      const queued = instant.cancel(id, kind) === true;
       const going = instant.inFlight(id, kind);
-      if (going) return going.then(() => dropNow(id, kind));
-      dropNow(id, kind);
+      if (going) return going.then(() => dropNow(id, kind, true));
+      dropNow(id, kind, queued);
     },
     /** A new slate on show (board.js loadSlate, only when the slate's name changes): his numbers still on their way belong to the slate he left (instant-pins.js reset). */
     reset: () => instant.reset(),

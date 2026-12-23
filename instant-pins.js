@@ -8,10 +8,12 @@
 // The pure parts (guessFigures, settleOf, createPinLine) are tested in node; createInstantPins wires them to the board's rows (board-marks.js).
 import { isNum, tonightRate, valuePer1k } from "./figures.js";
 
-/** How long the line waits after the last press before the change goes to the console: five quick presses are one save and one send. */
-export const QUIET_MS = 350;
-/** How long a number may stay pending after his last press before the row gives up on it, shows the board's figures and says so. */
+/** How long the line waits after the last press before the change goes to the console: quick presses are one save and one send. Short, so a typed number goes at once (Adam 12-23). */
+export const QUIET_MS = 150;
+/** How long a number may stay pending after his last press, with no send under way or waiting, before the row gives up on it, shows the board's figures and says so. */
 export const STUCK_MS = 30_000;
+/** How long after his last press a send still under way or waiting is said once to be still going (his number stays shown and kept). */
+export const HUNG_MS = 120_000;
 
 /** The men with a number shown before the server's answer; min-step.js reads it to mark their step buttons pending. One board per page. */
 export const PENDING = new Set();
@@ -183,6 +185,7 @@ export function createInstantPins({
   now = () => Date.now(),
   quietMs = QUIET_MS,
   stuckMs = STUCK_MS,
+  hungMs = HUNG_MS,
 }) {
   // id -> { name, team, m, d (his numbers on their way), n (his numbers waiting in the line, one per kind), kept (a hand-off of his was kept),
   //         mark (the console's send count when his newest kept number was written), since (his last press) }
@@ -254,20 +257,29 @@ export function createInstantPins({
     const ended = [],
       failed = [];
     for (const [id, e] of men) {
-      if (now() - e.since >= stuckMs) {
-        const st = syncState()?.state ?? "unknown";
-        toast(
-          `Your ${whatOf(e)} for ${e.name ?? "him"} has not reached the board after ${Math.round(stuckMs / 1000)} seconds (the send is ${st === "sending" ? "still under way" : st === "waiting" ? "waiting" : `"${st}"`}). His row shows the figures the board has; the Console shows whether your number is kept.`,
-          "err",
-        );
+      // a send that settled is taken first, however long it took: it landed (no word) or a real refusal is said below
+      const s = e.kept && !e.n ? settleOf(syncState(), e.team, e.mark) : { state: "busy" };
+      if (s.state !== "busy") {
+        if (s.state === "failed") failed.push([id, e, s.why]);
         ended.push(id);
         continue;
       }
-      if (!e.kept || e.n) continue;
-      const s = settleOf(syncState(), e.team, e.mark);
-      if (s.state === "busy") continue;
-      if (s.state === "failed") failed.push([id, e, s.why]);
-      ended.push(id);
+      const st = syncState()?.state ?? "unknown";
+      // a send still under way or waiting to go again is not stuck: his number stays shown until that send settles (Adam 12-23: no note for a slow save); only past hungMs is it said, once
+      if (now() - e.since >= stuckMs && st !== "sending" && st !== "waiting") {
+        toast(
+          `Your ${whatOf(e)} for ${e.name ?? "him"} has not reached the board after ${Math.round(stuckMs / 1000)} seconds (the send is "${st}"). His row shows the figures the board has; the Console shows whether your number is kept.`,
+          "err",
+        );
+        ended.push(id);
+      } else if (now() - e.since >= hungMs && !e.toldHung) {
+        // a send under way or waiting this long has likely hung: said once, his number left shown and kept (code review 12-23)
+        e.toldHung = true;
+        toast(
+          `Your ${whatOf(e)} for ${e.name ?? "him"} is still being sent, not on the board yet, ${Math.round(hungMs / 60_000)} minutes after you entered it. It stays shown here and kept in the Console.`,
+          "err",
+        );
+      }
     }
     for (const id of ended) end(id);
     if (ended.length) {
@@ -358,6 +370,7 @@ export function createInstantPins({
       if (!line.has(key, kind)) e.n += 1;
       e[kind] = v;
       e.since = now();
+      e.toldHung = false;
       redraw();
       later();
       return line.press(key, kind, v, { slate: name, gen: e.gen });
@@ -365,17 +378,18 @@ export function createInstantPins({
     over,
     check,
     /** His undo chip, or the card's own write: a number not yet handed is dropped; one already handed but not yet on the board stops showing too (review 11-21 F9).
-     *  His row shows the server's figures unless another of his is on its way. */
+     *  His row shows the server's figures unless another of his is on its way. True when a number not yet handed was dropped (his undo then has nothing more to say). */
     cancel(id, kind) {
       const key = String(id),
         was = line.cancel(key, kind),
         e = men.get(key);
-      if (!e) return;
+      if (!e) return was;
       if (was) e.n = Math.max(0, e.n - 1);
-      if (e[kind] === undefined && !was) return;
+      if (e[kind] === undefined && !was) return was;
       e[kind] = undefined;
       if (!shows(e)) end(key);
       redraw();
+      return was;
     },
     inFlight: (id, kind) => line.inFlight(String(id), kind),
     reset,

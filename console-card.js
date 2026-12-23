@@ -253,6 +253,8 @@ export function cardApi(c, ensure) {
       inputs: c.inputs,
       failed: c.model ? null : (c.loadError ?? null),
     }),
+    /** Whether the console's work for `slate` is loaded now (nothing to read before a write to it). */
+    loaded: (slate) => Boolean(c.model) && c.slate === slate && !c.loading,
     /** The pull dropdown's Problems lines on the starters the app is unsure where to put (Adam 1:45 PM 12-15; five-fit.js), as boardView last found them: one a team, none for a team whose game has started (its
      *  chart can no longer be changed). [] before the console's first read of this slate. */
     positionLines: (slate, nowMs = Date.now()) =>
