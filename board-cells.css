@@ -343,3 +343,5 @@ body.light #thead th.floor:not(.s),body.light #thead th.fval:not(.s){color:#1d6f
 /* Min's warning mark sits in the cell's top right corner, out of the line, so the stepper stays centred with or without it and the mark never crosses into the next column */
 #tbody td.num:has(>.gapw){position:relative}
 #tbody td.num:has(>.mstep) .gapw{position:absolute;right:0.0625rem;top:0.0625rem;margin:0;font-size:0.6875rem;line-height:1}
+/* the amber "Changed since this build" line is shown nowhere (Adam 6:36 PM 12-23); the red too-old line (.err) stays */
+:is(.bstate,.lt-state,div.lost[role=status]):not(.err){display:none}
