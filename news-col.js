@@ -1,6 +1,6 @@
 // The News column right of the Player list's filter rows (Adam picked mock-up A, 12-24): the slate's change log as short lines, newest first (news-lines.js),
 // read with the Log tab's GET at a slate load and after each new pull. It also moves Full screen and Columns to the second row, which the column's layout
-// needs. The public site keeps its own layout for now, so there nothing here runs. Read only.
+// needs. The phone view has its own strip of the same lines, made here and placed by phone.js. The app and the public site alike. Read only.
 import { esc } from "./board-util.js";
 import { newsLines, shortName } from "./news-lines.js";
 
@@ -36,21 +36,35 @@ function lineHtml(l) {
   return `<div class="nw-row"><span class="nw-t">${TIME.format(new Date(l.at))}</span><div class="nw-b" title="${esc(plain)}">${body}</div></div>`;
 }
 
+/** The phone's strip: the latest lines under one heading, a tap opens the whole list and the next closes it (phone.css). */
+function phoneStrip() {
+  const strip = document.createElement("div");
+  strip.id = "phNews";
+  strip.innerHTML = `<button type="button" class="nw-h" aria-expanded="false">News</button><div class="nw-list" aria-label="News"></div>`;
+  strip.addEventListener("click", () => {
+    const open = strip.classList.toggle("open");
+    strip.firstElementChild.setAttribute("aria-expanded", String(open));
+    if (!open) strip.lastElementChild.scrollTop = 0;
+  });
+  document.body.append(strip); // out of sight until phone.js puts it on its Players screen
+  return strip;
+}
+
 /** deps: { api (the board's fetch helper), colourOf }. Returns { setSlate(slate), refresh() }. */
 export function createNewsCol({ api, colourOf }) {
-  if (document.documentElement.classList.contains("is-site")) return { setSlate() {}, refresh: async () => {} };
   const $ = (id) => document.getElementById(id);
   $("fbar").querySelector(".fil").append($("fsBtn"), $("colsBtn").closest(".colsw"));
   const col = document.createElement("div");
   col.id = "newsCol";
   col.innerHTML = `<div class="nw-h">News</div><div class="nw-list" tabindex="0" aria-label="News"></div>`;
   $("fbar").append(col);
-  const list = col.querySelector(".nw-list");
+  const lists = [col, phoneStrip()].map((el) => el.querySelector(".nw-list"));
+  const show = (html) => {
+    for (const list of lists) list.innerHTML = html;
+  };
   let slate = null,
     gen = 0;
-  const say = (words) => {
-    list.innerHTML = `<div class="nw-mu">${esc(words)}</div>`;
-  };
+  const say = (words) => show(`<div class="nw-mu">${esc(words)}</div>`);
   async function load() {
     const name = slate,
       mine = ++gen;
@@ -61,7 +75,7 @@ export function createNewsCol({ api, colourOf }) {
       const lines = newsLines(d.rows, colourOf);
       if (!lines.length) return say("No news yet");
       const older = d.older ? `<div class="nw-mu">Older changes are on the Log tab</div>` : "";
-      list.innerHTML = lines.map(lineHtml).join("") + older;
+      show(lines.map(lineHtml).join("") + older);
     } catch (e) {
       if (mine === gen) say(`News could not load: ${e.message}`);
     }
@@ -71,7 +85,7 @@ export function createNewsCol({ api, colourOf }) {
       if (name === slate) return;
       slate = name;
       say("Loading...");
-      list.scrollTop = 0;
+      for (const list of lists) list.scrollTop = 0;
       load();
     },
     refresh: load,

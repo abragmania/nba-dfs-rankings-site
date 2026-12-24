@@ -157,6 +157,8 @@ export function createPhone(ctx) {
     root.id = "phone";
     root.innerHTML = `<div id="phBuild" class="ph-screen"></div><div id="phPlayers" class="ph-screen"><input id="phSearch" class="ph-search" type="search" placeholder="Search players" autocomplete="off" enterkeyhint="search" aria-label="Search players"><div id="phChips" class="ph-chips"></div><div id="phCount" class="ph-count"></div><div id="phList" class="ph-list"></div></div>`;
     $("lineups").before(root);
+    const news = $("phNews"); // the News strip, filled by news-col.js
+    if (news) $("phPlayers").prepend(news);
     const sheet = document.createElement("div");
     sheet.id = "phMore";
     sheet.hidden = true;

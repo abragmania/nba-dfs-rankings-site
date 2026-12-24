@@ -177,6 +177,14 @@ body.phone #opt .actnote.bstate{display:none} /* the Built lineups list on the s
 .ph-slot .ph-tm{min-width:5.25rem}
 
 /* ---------- the Players screen ---------- */
+/* The News strip (news-col.js): the latest three lines over the list, the whole list on a tap */
+#phone #phNews{display:block;margin-top:0.5rem;padding:0 0.5rem 0.25rem;background:var(--p);border:1px solid var(--ln);font-size:0.75rem;cursor:pointer}
+#phNews .nw-h{display:block;width:100%;margin:0;padding:0.25rem 0 0.125rem;background:none;border:0;text-align:left;cursor:pointer}
+#phNews .nw-h::after{content:"▾";float:right}
+#phNews.open .nw-h::after{content:"▴"}
+#phNews .nw-list{max-height:none;overflow:hidden}
+#phNews:not(.open) .nw-list>:nth-child(n+4){display:none}
+#phNews.open .nw-list{max-height:50dvh;overflow-y:auto;overscroll-behavior:contain}
 .ph-search{display:block;width:100%;min-height:2.75rem;margin:0.5rem 0;padding:0 0.75rem;background:var(--p);border:1px solid var(--ln);font-size:1rem}
 .ph-search:focus{outline:none;border-color:var(--am)}
 /* the chips wrap in their groups (sort; positions; In / Out / All), never off the screen's edge (walk-through 12-01, item 1) */
