@@ -16,6 +16,7 @@
 //   all:      and everyone else, Role players and Probables as small plain text.
 // The more important the man, the more visual weight (weightOf): big, mid, long, faint, small.
 import { isNum } from "./figures.js";
+import { splitName, whyOut } from "./gm-model.js";
 
 /** An Out man with at most this many games missed in a row before tonight is new: tonight is his 1st to 4th game out, and he keeps the large look until his 5th (Adam 3:03 PM 12-23). */
 export const NEW_OUT_GAMES = 3;
@@ -99,6 +100,55 @@ export function injEntry(m, p, { word = null, shift = null, league = null } = {}
     tierFrom: known ? "league" : "board",
     league: known ? league : null,
   };
+}
+
+/** The words his line carries when he is not on the slate's salary file at all (no board row): read from our box scores alone. */
+export const OFF_SLATE = "not on the slate";
+
+/**
+ * The men out a long while that the screen lists whatever the board holds of them (Adam 2:35 PM 12-24: a star out for weeks, Edwards or Leonard, stays in our injury reporting even when he falls off the NBA
+ * report): entries with each man of longOut (the /gm answer's long_out, gm-route.js: LONG_OUT or more games missed in a row, still with the team, never one the report for the slate's date lists as
+ * anything but Out) who is not already among them added as Out. A board man takes his board row's salary and DraftKings points a minute; a man not on the salary file is marked OFF_SLATE beside his injury,
+ * his id "box:<his box id>". A man already listed keeps his entry: whatever the board or Monster says of him tonight stands. tiers: the /gm answer's by DraftKings id; a long_out man's own tier rides on
+ * him. playersById: Map dk_id -> board row. Pure.
+ */
+export function withLongOut(entries, longOut, { tiers = {}, playersById = new Map() } = {}) {
+  const have = new Set(entries.map((e) => String(e.id))),
+    out = [...entries];
+  for (const lo of Array.isArray(longOut) ? longOut : []) {
+    const id = lo.dk_id ? String(lo.dk_id) : `box:${lo.box_id}`;
+    if (have.has(id) || typeof lo.name !== "string") continue;
+    have.add(id);
+    const p = lo.dk_id ? (playersById.get(String(lo.dk_id)) ?? null) : null;
+    // a board man the board plays (our feeds, or Adam's own In) is the board's: the screen never says Out while the board plays him
+    if (p && (p.ours?.playing === true || p.his === "in")) continue;
+    const reason = typeof lo.reason === "string" ? lo.reason.replace(/^[^:]*:\s*/, "") : "",
+      why = whyOut(reason ? `on the NBA injury report (${reason})` : ""),
+      word = p ? why.word : [why.word, OFF_SLATE].filter(Boolean).join(" · ");
+    const league = tiers[id] ?? lo.tier ?? null,
+      e = injEntry(
+        {
+          id,
+          team: lo.team,
+          name: lo.name,
+          ...splitName(lo.name),
+          out: true,
+          doubtful: false,
+          sat: false,
+          q: false,
+          missed: isNum(lo.missed) ? lo.missed : null,
+          playedYet: typeof lo.played === "boolean" ? lo.played : null,
+          why: { word, kind: why.kind === "none" ? "hurt" : why.kind, rest: why.rest },
+          salary: Number.isInteger(p?.salary) ? p.salary : null,
+          usual: isNum(p?.min_usual) ? p.min_usual : null,
+          usualRole: p?.role_usual ?? null,
+        },
+        p,
+        { league },
+      );
+    if (e) out.push({ ...e, longOut: true, onSlate: Boolean(p) });
+  }
+  return out;
 }
 
 /** His absence is new or uncertain: Questionable, Doubtful or Probable today, or Out with at most NEW_OUT_GAMES games missed in a row before tonight, or with his games missed not known (unknown is never old). Pure. */

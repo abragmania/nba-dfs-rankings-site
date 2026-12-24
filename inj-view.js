@@ -12,7 +12,7 @@ import { teamModel, whyOut } from "./gm-model.js";
 import { runWhatIf, emptyEdits } from "./whatif-model.js";
 import { teamStarted } from "./console-tipped.js";
 import { tipMs, slateRefMs } from "./board-util.js";
-import { injEntry, shiftOf, slateView, statusOf, weightOf, VIEWS } from "./inj-model.js";
+import { injEntry, shiftOf, slateView, statusOf, weightOf, withLongOut, VIEWS } from "./inj-model.js";
 import { screenHtml, footHtml, ruleWords } from "./inj-cards.js";
 
 const VIEW_KEY = "nbaboard.inj.view";
@@ -120,7 +120,7 @@ export function createInjView({
    * Every man out, in doubt or Probable on the slate, as inj-model.js reads him. What his sitting moves is worked only where it decides an order: two or more men of one team at the same weight, a Star or
    * a Starter new or uncertain (each what-if is about 40 ms, and a team has one such man most nights).
    */
-  function entriesNow(order, w, facts, tiers) {
+  function entriesNow(order, w, facts, tiers, longOut = []) {
     const out = [];
     failed = [];
     const now = Date.now();
@@ -154,7 +154,13 @@ export function createInjView({
         out.push(shift ? injEntry(x.man, x.p, { word: x.word, shift, league: x.league }) : x.e);
       }
     }
-    return out;
+    // the men out a long while the board does not play stay listed, and those not on the salary file from our box scores (inj-model.js withLongOut)
+    const teams = new Set(order);
+    return withLongOut(
+      out,
+      longOut.filter((m) => teams.has(m.team)),
+      { tiers, playersById: new Map(S.players.map((p) => [String(p.dk_id), p])) },
+    );
   }
 
   // ---------- drawing ----------
@@ -189,7 +195,13 @@ export function createInjView({
         (a, b) => (tipMs(a.tip, ref) ?? Infinity) - (tipMs(b.tip, ref) ?? Infinity) || a.game.localeCompare(b.game),
       ),
       order = games.flatMap((g) => [g.away, g.home]);
-    const entries = entriesNow(order, w, facts, out?.tiers ?? {});
+    const entries = entriesNow(
+      order,
+      w,
+      facts,
+      out?.tiers ?? {},
+      out?.state === "ok" && Array.isArray(out.long_out) ? out.long_out : [],
+    );
     const sv = slateView(entries, { view }),
       src = headOf(out),
       x = {
