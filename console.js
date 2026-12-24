@@ -2,7 +2,7 @@
 // inputs route; his work saves to the slate's scenarios.json as he goes, and each change goes to the board and the optimizer by itself
 // (console-auto.js), so there is no Apply step. This file holds the shared state, drawing, loading and the screen's clicks and keys;
 // console-moves.js acts on the state.
-import { esc, isoToEastern, tipWhen } from "./board-util.js";
+import { esc, isoToEastern, tipWhen, byTip } from "./board-util.js";
 import {
   buildModel,
   buildTeam,
@@ -147,8 +147,9 @@ function saveFootNotes(c) {
 /** The page on show: one team's, or the All teams news list (the team bar is the console's own, with "All teams" first). */
 function pageHtml(c, news) {
   const G = c.G;
+  const games = byTip(c.inputs.games); // the team row and the news chips, in the order the games tip
   const team = depthHtml(c.model, G.cur, {
-    games: c.inputs.games,
+    games,
     colourOf: (t) => teamColour(c, t),
     when: tipWhen(c.slate),
     slate: c.slate,
@@ -183,7 +184,7 @@ function pageHtml(c, news) {
     : landingHtml(
         news.V,
         G.newsTeam ?? "",
-        c.inputs.games.flatMap((g) => [g.away, g.home]),
+        games.flatMap((g) => [g.away, g.home]),
       );
   return `${withAllChip(teamBarOf(team), true)}${body}${foot}`;
 }

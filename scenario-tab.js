@@ -108,7 +108,6 @@ function footLines(c, bt, res, w) {
   if (res.already.length)
     lines.push(`Already Out on the board, so nothing changes for: ${res.already.map(nm).join(", ")}.`);
   if (res.gone.length) lines.push(`No longer on the team: ${res.gone.length} of its men.`);
-  if (res.r1.roles_note) lines.push(`Engine, index 1: ${res.r1.roles_note.replace(/\s*\n+\s*/g, "; ")}`);
   if (w.saved?.base?.pull && w.saved.base.pull !== c.inputs.basis?.pull)
     lines.push(
       `Saved on the ${w.saved.base.pull} pull; the numbers above are this pull's (${c.inputs.basis?.pull ?? "unknown"}).`,
@@ -172,10 +171,12 @@ function render(c) {
     w.saved?.id ?? null,
   );
   const [what, ...notes] = G.outs.length ? footLines(c, bt, res, w) : [],
-    { warn, rest } = splitLines(notes); // the index 0 and 1 explanation is an "i" at the summary; warnings stay under the table; the rest is the dropdown's Notes (Adam 12-01)
-  footNotes.set("Scenario", rest, warn);
+    { warn, rest } = splitLines(notes), // the index 0 and 1 explanation is an "i" at the summary; warnings stay under the table; the rest is the dropdown's Notes (Adam 12-01)
+    said = G.outs.length ? String(res.r1.roles_note ?? "").replace(/\s*\n+\s*/g, "; ") : "",
+    engine = splitLines([said && `Engine, index 1: ${said}`]); // the engine's long note never stands on the page: the same "i", and the dropdown (counted there when it names something not read)
+  footNotes.set("Scenario", [...rest, ...engine.rest], [...warn, ...engine.warn]);
   const body = G.outs.length
-    ? `${summaryHtml(G.team, res.summary).replace(/<\/div>$/, `${whyHtml(what)}</div>`)}${G.view === "ripple" ? rippleHtml(res.rows) : fullHtml(res.rows)}`
+    ? `${summaryHtml(G.team, res.summary).replace(/<\/div>$/, `${whyHtml([what, ...engine.warn, ...engine.rest].join(" "))}</div>`)}${G.view === "ripple" ? rippleHtml(res.rows) : fullHtml(res.rows)}`
     : `<div class="sn-empty">Pick a man who sits, under WHAT IF, to see where his minutes and usage go.</div>`;
   const focus = document.activeElement?.closest?.("#scenario [data-sn]")
     ? {

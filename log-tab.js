@@ -11,10 +11,11 @@ function drawBody(c) {
   const all = c.data?.rows ?? [],
     rows = oneLineEach(filterRows(all, { q: c.q, teams: c.on, by: c.by })),
     d = c.data ?? {};
-  c.el.querySelector(".lg-body").innerHTML = tableHtml(rows, rows[0]?.at ?? null, c.q.trim() ? null : c.open); // a search shows every match, small ones too
+  const total = oneLineEach(filterRows(all)).length + (d.older ?? 0); // with no filter on: 0 means nothing has happened yet, which is not a filter hiding every row
+  c.el.querySelector(".lg-body").innerHTML = tableHtml(rows, rows[0]?.at ?? null, c.q.trim() ? null : c.open, !total); // a search shows every match, small ones too
   const [shown, ...more] = footLines({
     shown: rows.length,
-    total: oneLineEach(filterRows(all)).length + (d.older ?? 0),
+    total,
     bad: d.bad ?? 0,
     repeats: d.repeats ?? 0,
     older: d.older ?? 0,

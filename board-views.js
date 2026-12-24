@@ -1,7 +1,7 @@
 // The board page's markup builders: each takes what it draws and returns html; board.js puts it on the page. Moved out of board.js
 // unchanged (file split, 11-17). Every figure is read as given; a missing one is shown as an em dash with a title, never zero.
 import { tiers, notes } from "./highlight.js";
-import { esc, logo, isoToEastern, ICON, topStamps } from "./board-util.js";
+import { esc, logo, isoToEastern, ICON, topStamps, byTip } from "./board-util.js";
 import { badgeHtml, noMinutesTeams } from "./sources-panel.js";
 import { hasResettable } from "./player-table.js";
 import { borderStyle } from "./game-borders.js";
@@ -66,9 +66,7 @@ ${themeHtml(theme)}`; // the Dark / Light and Black / Navy switch is back on the
 
 /** The games strip (numbers light up by tier, see highlight.js: game totals in house amber, team totals in the team's own colour). */
 export function gamesHtml({ slateGames, players, game, fives, colourOf, when, dash }) {
-  const games = [...slateGames].sort(
-    (a, b) => String(a.tip).localeCompare(String(b.tip)) || a.game.localeCompare(b.game),
-  );
+  const games = byTip(slateGames);
   const gameTotals = games.map((g) => (typeof g.total === "number" ? g.total : null));
   const gt = tiers(gameTotals),
     gn = notes(gameTotals, "game total");

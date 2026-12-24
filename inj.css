@@ -15,13 +15,13 @@ body.inj-on .fbar{display:none}
 .injv button{font:inherit;color:inherit;cursor:pointer}
 .injv :is(button,[data-dk-id]):focus-visible{outline:0.14rem solid var(--tx);outline-offset:0.15rem;border-radius:0.4rem}
 .injv [data-dk-id]{cursor:pointer}
-body:not(.light) .injv .logo{filter:drop-shadow(0 0 0.05rem #fff) drop-shadow(0 0 0.06rem #fff)} /* a dark crest still reads, as in GM Mode */
 
 /* ---------- the line at the top: how many men could change the slate, and the switch ---------- */
 .ij-head{display:flex;align-items:center;justify-content:space-between;gap:1.5rem;margin-bottom:1rem}
 .ij-say{display:flex;align-items:baseline;flex-wrap:wrap;gap:0.2rem 1rem;min-width:0}
 .ij-say b{font-size:1.9rem;font-weight:700;letter-spacing:-0.02em;line-height:1.15}
 .ij-say span{font-size:1.1rem;color:var(--soft)}
+.ij-say .whyline{flex:0 0 auto;width:34rem;max-width:100%;font-size:0.8125rem;color:var(--tx)}
 /* the three views, left to right: a segmented switch, the one on show filled */
 .ij-views{flex:none;display:flex;padding:0.2rem;border:0.08rem solid var(--ln);border-radius:2rem;background:var(--p2)}
 .injv .ij-views button{padding:0.4rem 1.05rem;border:0;border-radius:2rem;background:none;font-size:1rem;font-weight:700;white-space:nowrap;color:var(--soft)}
@@ -106,6 +106,7 @@ body:not(.light) .injv .logo{filter:drop-shadow(0 0 0.05rem #fff) drop-shadow(0 
 .ij-quiet b{margin-right:0.6rem;color:var(--soft)}
 .ij-foot{margin-top:1.4rem;padding-top:0.6rem;border-top:0.06rem solid var(--ln);font-size:0.9rem;line-height:1.4;color:var(--mu)}
 .ij-foot p{margin:0 0 0.3rem}
+.ij-foot:empty{display:none}
 
 /* ---------- light ---------- */
 body.light .ij-tier.t-star{background:#e0a100}

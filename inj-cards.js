@@ -7,6 +7,7 @@ import { esc, logo } from "./board-util.js";
 import { nickname } from "./gm-cards.js";
 import { ordinal } from "./gm-model.js";
 import { NEW_OUT_GAMES } from "./inj-model.js";
+import { whyHtml as tapHtml } from "./foot-notes.js";
 
 const PILL = { out: "OUT", doubtful: "DOUBTFUL", probable: "PROBABLE" };
 const SHORT = { out: "OUT", doubtful: "D", probable: "P" };
@@ -147,7 +148,7 @@ export function screenHtml(sv, games, view, x) {
       )
       .join("")}</div>`;
   return (
-    `<div class="ij-head"><div class="ij-say"><b>${esc(head)}</b><span>${esc(sub)}</span></div>${views}</div>` +
+    `<div class="ij-head"><div class="ij-say"><b>${esc(head)}</b><span>${esc(sub)}</span>${tapHtml(x.rule ?? "")}</div>${views}</div>` +
     `<div class="ij-grid">${shown.join("")}</div>` +
     (sv.strip.length
       ? `<p class="ij-strip"><b>Stars out a while</b>${sv.strip.map((e) => `<span ${open(e)}>${esc(e.name)} <small>${esc(e.team)}, ${esc(outAge(e))}</small></span>`).join("")}</p>`
@@ -158,13 +159,17 @@ export function screenHtml(sv, games, view, x) {
   );
 }
 
-/** The foot: the rule in one line, and what could not be read. lines: the view's own problems; cut: the /gm answer's tiers_rule ({ star_rank, min_games }), or null. Pure. */
-export function footHtml(sv, lines, cut = null) {
+/** How the men are tiered and ordered, for the "i" beside the head line (never standing text on the page). cut: the /gm answer's tiers_rule ({ star_rank, min_games }), or null. Pure. */
+export function ruleWords(cut = null) {
   const weights = cut?.weights?.length === 3 ? cut.weights.join(":") : null,
     star = cut
       ? `the league's top ${cut.star_rank} by DraftKings points a game over this season and the two before${weights ? `, each season weighted ${weights} (this season first) times its games` : ""}`
       : "the league's top men by DraftKings points a game";
-  const rule = `Star: ${star}; Starter: started most of his games; Role: the rest. New or uncertain, shown large: Questionable, Doubtful, or tonight his 1st to ${ordinal(NEW_OUT_GAMES + 1)} game out; from his ${ordinal(NEW_OUT_GAMES + 2)} straight game out he is shown smaller, his absence by then in his teammates' minutes. Within a tier, the man whose sitting moves the most minutes and points to his teammates comes first (the Console's what-if, as GM Mode's Sit).`;
+  return `Star: ${star}; Starter: started most of his games; Role: the rest. New or uncertain, shown large: Questionable, Doubtful, or tonight his 1st to ${ordinal(NEW_OUT_GAMES + 1)} game out; from his ${ordinal(NEW_OUT_GAMES + 2)} straight game out he is shown smaller, his absence by then in his teammates' minutes. Within a tier, the man whose sitting moves the most minutes and points to his teammates comes first (the Console's what-if, as GM Mode's Sit).`;
+}
+
+/** The foot: what could not be read or listed. lines: the view's own problems. Pure. */
+export function footHtml(sv, lines) {
   const more = [...lines];
   if (sv.counts.board.length)
     more.push(`Not in the league's season totals, so tiered by his role on the board: ${sv.counts.board.join(", ")}.`);
@@ -172,5 +177,5 @@ export function footHtml(sv, lines, cut = null) {
     more.push(
       `Not listed: ${sv.counts.unlisted} on G League assignment, sat by the coach, or not yet played this season and not hurt.`,
     );
-  return `<p class="ij-rule">${esc(rule)}</p>${more.length ? `<p class="ij-note">${esc(more.join(" "))}</p>` : ""}`;
+  return more.length ? `<p class="ij-note">${esc(more.join(" "))}</p>` : "";
 }

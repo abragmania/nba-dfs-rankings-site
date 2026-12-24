@@ -13,7 +13,7 @@ import { runWhatIf, emptyEdits } from "./whatif-model.js";
 import { teamStarted } from "./console-tipped.js";
 import { tipMs, slateRefMs } from "./board-util.js";
 import { injEntry, shiftOf, slateView, statusOf, weightOf, VIEWS } from "./inj-model.js";
-import { screenHtml, footHtml } from "./inj-cards.js";
+import { screenHtml, footHtml, ruleWords } from "./inj-cards.js";
 
 const VIEW_KEY = "nbaboard.inj.view";
 const CACHE_MAX = 600;
@@ -193,6 +193,7 @@ export function createInjView({
     const sv = slateView(entries, { view }),
       src = headOf(out),
       x = {
+        rule: ruleWords(out?.tiers_rule ?? null),
         colourOf,
         head: (e) => {
           const s = src({ dk_id: e.id }, false);
@@ -222,7 +223,7 @@ export function createInjView({
         view,
         x,
       ),
-      ft = footHtml(sv, lines, out?.tiers_rule ?? null);
+      ft = footHtml(sv, lines);
     if (held.html !== html) {
       const a = stage.contains(document.activeElement) ? document.activeElement.dataset : null;
       stage.innerHTML = held.html = html;

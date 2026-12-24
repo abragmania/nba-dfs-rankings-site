@@ -236,6 +236,12 @@ export function tipMs(s, refMs = Date.now()) {
   return wallStampToMs(s, refMs, "CE") ?? isoMs(s);
 }
 
+/** Games in the order they tip, by the real time (as text "12:00" falls after "2:30"); a game with no readable tip goes last, and a tie goes by the game's name. Pure. */
+export function byTip(games, refMs = Date.now()) {
+  const at = (g) => tipMs(g.tip, refMs) ?? Number.MAX_SAFE_INTEGER;
+  return [...games].sort((a, b) => at(a) - at(b) || String(a.game).localeCompare(String(b.game)));
+}
+
 /** The slate's own date (from its name, "2026-10-29-main") at noon UTC: the reference that settles the year of a year-less
  *  stamp, the same one the board page uses. Null when the name carries no date. */
 export function slateRefMs(slateName) {

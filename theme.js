@@ -30,5 +30,5 @@ export function themeHtml(t) {
   const btn = (attr, value, label, on) =>
     `<button ${attr}="${esc(value)}" class="${on ? "on" : ""}">${esc(label)}</button>`;
   const seg = `<div class="themes">${btn("data-shade", "dark", "Dark", !t.light)}${btn("data-shade", "light", "Light", t.light)}</div>`;
-  return `${seg}<div class="themes">${DARKS.map((d) => btn("data-theme", d, d[0].toUpperCase() + d.slice(1), !t.light && t.dark === d)).join("")}</div>`; // finding 13 (Adam 2:08 PM 12-05): Black and Navy stay on screen in Light; pressing one goes to that dark
+  return `<div class="thstack">${seg}<div class="themes">${DARKS.map((d) => btn("data-theme", d, d[0].toUpperCase() + d.slice(1), !t.light && t.dark === d)).join("")}</div></div>`; // finding 13 (Adam 2:08 PM 12-05): Black and Navy stay on screen in Light; pressing one goes to that dark
 }

@@ -40,7 +40,7 @@ body.cash-on:not(.lineups-on,.console-on,.cv-on,.gm-on,.inj-on,.log-on,.lsw-on,.
 /* his DraftKings positions beside his name (Adam 2:53 PM 12-23) */
 .ck-pos{flex:0 0 auto;align-self:center;margin:0 0.5rem 0 0.375rem;padding:0.0625rem 0.375rem;border:1px solid color-mix(in srgb,var(--am) 55%,transparent);border-radius:0.25rem;font:700 0.75rem "JetBrains Mono",monospace;color:var(--am);white-space:nowrap}
 .ck-wm{position:absolute;pointer-events:none;opacity:.15}
-.ck-wm .logo{width:100%;height:100%;object-fit:contain}
+.ck-wm .logo{width:100%;height:100%;object-fit:contain;filter:none}
 .ck-wm .chipx{display:none}
 body.light .ck-wm{opacity:.22}
 
@@ -73,7 +73,7 @@ body.light .ck-wm{opacity:.22}
 .ck-lock h2{grid-column:1!important;grid-row:3;margin:0;min-width:0;font-size:1.875rem;line-height:1.1;font-weight:700;letter-spacing:-0.035em}
 .ck-sh{font-size:0.75rem;line-height:1.2;color:var(--tx);opacity:.95}
 .ck-sh b{display:block;font-size:1.5rem;line-height:1.05;font-weight:700}
-.ck-sh b small{font-size:0.8125rem;font-weight:600;letter-spacing:0}
+.ck-sh .ck-of{display:block;white-space:nowrap}
 .ck-lock .ck-sh{margin-top:0.25rem;font-size:0.8125rem}
 .ck-lock .ck-sh b{font-size:2.375rem;line-height:1;color:var(--am);letter-spacing:-0.03em}
 .ck-why{grid-row:4;margin-top:0.25rem;max-width:34rem;font-size:0.9375rem;line-height:1.35}
@@ -163,9 +163,10 @@ body.light .ck-wm{opacity:.22}
 .ck-row .ck-tags{display:flex;gap:0.1875rem;font-style:normal}
 .ck-row .ck-tags:empty{display:none}
 .ck-row strong{font-size:1.125rem;font-weight:700}
-.ck-ln{display:flex;justify-content:space-between;gap:0.125rem;font-size:0.625rem;color:var(--mu);white-space:nowrap}
-.ck-ln b{font-size:0.8125rem;font-weight:700;color:var(--tx)}
-.ck-ln .ck-own b{color:var(--bl)}
+.ck-ln{display:flex;justify-content:space-between;align-items:center;gap:0.375rem;font-size:0.625rem;color:var(--mu);white-space:nowrap}
+.ck-ln b{margin-right:0.125rem;font-size:0.8125rem;font-weight:700;color:var(--tx)}
+.ck-side .ck-own{font-size:0.625rem;white-space:nowrap}
+.ck-side .ck-own b{font-size:0.75rem;font-weight:700}
 .ck-bar{height:0.1875rem;margin:0.1875rem 0 0.25rem;background:color-mix(in srgb,var(--tx) 10%,var(--p))}
 .ck-bar i{display:block;height:100%;background:var(--am)}
 .ck-row :is(.ck-note,.ck-odds){margin-bottom:0.25rem;font-size:0.75rem}

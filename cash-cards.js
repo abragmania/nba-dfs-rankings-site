@@ -94,7 +94,7 @@ export const shareTitle = (r, n) =>
     .filter(Boolean)
     .join(". ");
 const shareHtml = (r, x) =>
-  `<div class="ck-sh" title="${esc(shareTitle(r, x.n ?? null))}"><b>${r.score === null ? "…" : sharePct(r.score)}${x.n > 0 ? ` <small>of ${x.n.toLocaleString("en-US")}</small>` : ""}</b>${x.n > 0 ? "" : "of "}best lineups</div>`;
+  `<div class="ck-sh" title="${esc(shareTitle(r, x.n ?? null))}"><b>${r.score === null ? "…" : sharePct(r.score)}</b><span class="ck-of">of ${x.n > 0 ? `${x.n.toLocaleString("en-US")} ` : ""}best lineups</span></div>`;
 
 /** The quiet Bench chip (Adam 10:45 AM 12-08: small, not a warning): a man whose role tonight is set and is not starter. Pure. */
 export const benchChip = (p) =>
@@ -181,8 +181,8 @@ export function rowHtml(e, notes, x) {
   const { r } = e,
     p = r.p;
   return (
-    `<article class="ck-row${marks(p, x)}" data-ckman="${esc(p.dk_id)}"${tint(p, x)}><div class="ck-side">${cutHtml(p, x.head(p))}<span>${sal(p)}</span>${roleChip(p, x)}</div><div class="ck-mid"><div class="ck-nm">${nameHtml(p)}${posHtml(p)}<i class="ck-tags">${badges(r, x)}</i><strong title="${esc(shareTitle(r, x.n ?? null))}">${r.score === null ? "…" : sharePct(r.score)}</strong></div>` +
-    `<div class="ck-ln"><span><b>${f1(p.projection)}</b> proj</span><span title="${esc(p.floor_why ?? "")}"><b>${f1(p.floor)}</b> floor</span><span class="ck-mn">${minStepHtml(p)}</span><span class="ck-own" title="${esc(ownTitle(p))}"><b>${pct0(p.proj_own)}</b></span></div><div class="ck-bar"><i style="width:${r.score === null ? 0 : Math.round(r.score * 1000) / 10}%"></i></div>` +
+    `<article class="ck-row${marks(p, x)}" data-ckman="${esc(p.dk_id)}"${tint(p, x)}><div class="ck-side">${cutHtml(p, x.head(p))}<span>${sal(p)}</span><span class="ck-own" title="${esc(ownTitle(p))}"><b>${pct0(p.proj_own)}</b> own</span>${roleChip(p, x)}</div><div class="ck-mid"><div class="ck-nm">${nameHtml(p)}${posHtml(p)}<i class="ck-tags">${badges(r, x)}</i><strong title="${esc(shareTitle(r, x.n ?? null))}">${r.score === null ? "…" : sharePct(r.score)}</strong></div>` +
+    `<div class="ck-ln"><span><b>${f1(p.projection)}</b> proj</span><span title="${esc(p.floor_why ?? "")}"><b>${f1(p.floor)}</b> floor</span><span class="ck-mn">${minStepHtml(p)}</span></div><div class="ck-bar"><i style="width:${r.score === null ? 0 : Math.round(r.score * 1000) / 10}%"></i></div>` +
     `${oddsHtml(r.question?.odds)}${notes.length ? `<div class="ck-note" title="${esc(noteText(notes))}">${noteHtml(notes[0])}</div>` : ""}${buttonsHtml(r, x)}</div></article>`
   );
 }
