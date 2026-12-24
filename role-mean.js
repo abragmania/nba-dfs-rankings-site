@@ -106,7 +106,7 @@ export function recentFigure(games, before = null) {
   return { ...base, v: r3(v), up: r3(above.length ? meanOf(above) : v) };
 }
 /** A bench man's usual from his last games dressed for the team (the lead's measure of 11:13 AM 12-22 over 2,908 bench games this season, a sit scored 0: his long figure missed by 6.41 minutes,
- *  his last 5 dressed by 5.82). Not live: on a branch, for Adam's word. */
+ *  his last 5 dressed by 5.82). Live since 12-22 with the team-need flow (Adam's go 2:24 PM 12-22, M-92). */
 export const DRESSED_SHORT = 5;
 export const DRESSED_LONG = 10;
 /** When his last DRESSED_SHORT run this far or more over his long figure, a short spike that partly fades: the mean of his last DRESSED_SHORT and last DRESSED_LONG is used instead. */
