@@ -3,12 +3,11 @@
 // CSV writer, the seat, late swap, the build notes) come in as `own`, so this file never imports panel.js back.
 import { keepFocus, remScale } from "./board-util.js";
 import { PHONE_QUERY } from "./phone-model.js";
-import { lineupRefusals, isOutNow } from "./card-row.js";
+import { lineupRefusals } from "./card-row.js";
 import { lineupsTabHtml, builtAtText, savedLabel } from "./lineups-tab.js";
-import { swapContext, swapContextFor, swapOptions, swapIds, startedByTip, useWait } from "./swap-list.js";
+import { swapContext, swapContextFor, swapOptions, swapIds, useWait } from "./swap-list.js";
 import { cardSeat, compactRow, fromRecord, mergeBuilds, latePinsOf, pinAll } from "./recent-builds.js";
 import { byIdInMode } from "./mode-rows.js";
-import { outTimesOf } from "./out-flags.js";
 import { oldCount, oldRefusal } from "./build-stamps.js";
 import { updateBuild } from "./lineups-send.js";
 import { sendKeptBuilds } from "./leave-saves.js";
@@ -31,7 +30,6 @@ export { tabClick, tabInput } from "./lineups-click.js";
 export function renderTab(X, c, own) {
   const el = X.lel;
   if (!el) return;
-  readOutTimes(X, c, own);
   const seat = (men, pins) => own.lateSwapSeat(men, pins); // pins: a Late run's Started and Lock men (lineups-tab-view.js viewModel)
   const key = `${X.P.lt?.view ?? ""}|${X.P.lt?.kind ?? ""}|${X.P.lt?.show ?? "cards"}`; // the same list as last time: its boxes keep their place
   // The boxes are sized before their scroll is put back: a box with no height limit yet has nothing to scroll.
@@ -89,31 +87,6 @@ export function renderTab(X, c, own) {
       { passive: true },
     );
   }
-}
-/**
- * When each man went Out (out-flags.js outTimesOf, from the change log), for the cards' "built before the 7:00 PM news" (Adam 8:02 PM 12-02): read while the tab is on show, once per
- * board refresh (refreshGen moves with every new slate read) and slate; the tab is drawn again when it lands. A failed read leaves no mark (the OUT flags stand on their own), says so in
- * one line at the tab's foot (P.outAtWhy, G62) and is tried again only on the next refresh (review 12-02).
- */
-function readOutTimes(X, c, own) {
-  const P = X.P,
-    key = `${c.name}|${c.refreshGen}`;
-  if (!c.name || P.outAtKey === key || !X.isLineupsView?.()) return;
-  P.outAtKey = key;
-  X.api(`/api/slate/${encodeURIComponent(c.name)}/change-log`)
-    .then((r) => {
-      if (X.ctx().name !== c.name) return;
-      P.outAt = outTimesOf(r?.rows);
-      P.outAtWhy = null;
-      own.render(X);
-    })
-    .catch((e) => {
-      if (X.ctx().name !== c.name) return;
-      console.warn(`When each man went Out could not be read (${e.message})`);
-      P.outAt = null;
-      P.outAtWhy = String(e.message ?? e).slice(0, 160);
-      own.render(X);
-    });
 }
 const sized = new Set(); // the tab elements drawn, sized again when the window changes size
 let resizeHooked = false;
@@ -308,30 +281,21 @@ export function download(X, given, own) {
       ),
       "err",
     );
-  // A man a new pull took off the slate, or newly Out, or already Out when the lineup was built, is named before anything else is
-  // checked: a built lineup by its frozen men against the board now (lineupRefusals) and the board's own Out status, a saved one by
-  // the board now (savedRefusal). The file is named from what it holds, never from the panel's mode.
+  // A man a new pull took off the slate is named before anything else is checked: a built lineup by its frozen men against the board now
+  // (lineupRefusals), a saved one by the board now (savedRefusal). A man who is Out goes in the file like any other (Adam 2:59 PM 12-24). The
+  // file is named from what it holds, never from the panel's mode.
   const part = entries.every((e) => e.kind === "saved")
     ? "saved"
     : [...new Set(entries.map((e) => (e.kind === "saved" ? "saved" : e.mode)))].join("-");
   for (const e of entries) {
     const l = e.kind === "build" ? buildOf(X.P, e.bid)?.lineups[e.i] : null;
-    const started = startedByTip(c); // an Out man whose game has started is the card's note only; any other Out man refuses the file
-    const named = e.kind === "build" ? lineupRefusals(l?.men ?? l?.slots ?? [], c.byId, c.outNames, started) : [];
-    const out =
-      e.kind === "build"
-        ? e.ids
-            .map((id) => c.byId.get(id))
-            .filter((p) => isOutNow(p) && !started.has(p.dk_id) && !named.some((w) => w.startsWith(p.name)))
-            .map((p) => `${p.name} is Out`)
-        : [];
-    const words = [...named, ...out];
+    const words = e.kind === "build" ? lineupRefusals(l?.men ?? l?.slots ?? [], c.byId) : [];
     const refused =
       e.kind === "build"
         ? words.length
           ? `${labelOf(X, e)}: ${words.join(", ")}.`
           : null
-        : own.savedRefusal(e.l, c.byId, c.knownName, started);
+        : own.savedRefusal(e.l, c.byId, c.knownName);
     if (refused) return X.toast(`DK file not written. ${refused}`, "err");
   }
   // A Late run's card keeps its Started and Lock men in their slots in the file too (walkthrough 12-15, fault 1), and a saved lineup is

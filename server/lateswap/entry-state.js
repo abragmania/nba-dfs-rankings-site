@@ -12,7 +12,6 @@ import { firstKey, lastKey } from "../lib/names.js";
  * The slate read at nowMs; { ctx } or { error }. slate = { name: "2026-11-04-main", players, departed? }. players is the newest
  * pull. departed lists men who have left the board, each with dk_id, name, tip, salary, game and roster_positions: a man ruled out
  * leaves the slate's players, and without his record his tip cannot be read. contextFor fills it from the state's salary table men.
- * out (optional) is the slate file's report list, [{ name, status }]: only status OUT says "Out" rather than "gone" for a man off the board.
  */
 export function slateContext(slate, nowMs) {
   if (!Number.isFinite(nowMs)) return { error: "The time now must be a number of milliseconds." };
@@ -30,7 +29,6 @@ export function slateContext(slate, nowMs) {
   const split = startedSplit([...players, ...departed], { nowMs, refMs });
   const untimedIds = new Set(split.untimed.map((p) => p.dk_id));
   const started = new Set([...split.started].filter((id) => !untimedIds.has(id))); // startedSplit counts an untimed man as started; here he stays apart so the words say "tip unreadable"
-  const outNames = new Set(); // TwoGun's Out list is never read (Adam 11-19): a man off the board is "gone from the board"
   return {
     ctx: {
       name: slate.name,
@@ -39,7 +37,6 @@ export function slateContext(slate, nowMs) {
       departedById,
       started,
       untimed: untimedIds,
-      outNames,
       nowMs,
       refMs,
       man: (id) => byId.get(id) ?? departedById.get(id) ?? null,
@@ -51,23 +48,16 @@ export function slateContext(slate, nowMs) {
 export const isBoardOut = (p) => outFor(p, { engine: true });
 
 /**
- * The alert for a lineup holding men who are Out or gone from the board and have not started, as plain data, or null: { kind: "out", men:
- * [{ dk_id, name, why: "Out" | "gone from the board", text }], text }. A started or untimed man is not in it: he is frozen, not a choice.
+ * The alert for a lineup holding men who are gone from the board and have not started, as plain data, or null: { kind: "out", men:
+ * [{ dk_id, name, why: "gone from the board", text }], text }. A started or untimed man is not in it: he is frozen, not a choice. A man who is
+ * Out but on the board is never in it (Adam 2:59 PM 12-24: "mark the guy out, it's my issue"): his mark is on his own row.
  */
 export function outAlert(lineup, ctx) {
   const men = lineup
-    .filter((id) => id != null && (ctx.departedById.has(id) || isBoardOut(ctx.byId.get(id))) && !frozenWhy(id, ctx))
+    .filter((id) => id != null && ctx.departedById.has(id) && !frozenWhy(id, ctx))
     .map((id) => {
-      const name = nameOf(id, ctx),
-        isOut = ctx.byId.has(id) || ctx.outNames.has(name);
-      return {
-        dk_id: id,
-        name,
-        why: isOut ? "Out" : "gone from the board",
-        text: isOut
-          ? `${name} is Out; the upload file will hold any row that writes him.`
-          : `${name} is no longer on the newest pull.`,
-      };
+      const name = nameOf(id, ctx);
+      return { dk_id: id, name, why: "gone from the board", text: `${name} is no longer on the newest pull.` };
     });
   return men.length ? { kind: "out", men, text: men.map((m) => m.text).join(" ") } : null;
 }
@@ -144,7 +134,7 @@ export function frozenWhy(id, ctx, entry = null) {
 /** An entry that holds nobody (a reservation) has no started man to keep: spot-level checks skip it, and entryStatus holds its row. */
 export const holdsMen = (entry) => entry.uploaded.some((id) => id != null);
 
-/** Why a man can never be added to a lineup (a sentence), or null. A man Out or gone who has not started is not refused here: he is
+/** Why a man can never be added to a lineup (a sentence), or null. A man Out is added like any other; a man gone who has not started is
  *  asked about first (outAlert), and goes in on Adam's go-ahead. */
 export function notAddableWhy(id, ctx) {
   const name = nameOf(id, ctx);
@@ -215,40 +205,24 @@ export function frozenProblems(entry, lineup, ctx, confirmed = []) {
 
 /** Everything that keeps this entry's row out of the upload file now, as sentences; none when it may go. A full row nobody changed is
  *  already on DraftKings exactly as it is, so the board's own legality and table checks cannot hold it (a man off tonight's board, a
- *  postponed game); a hard block on the entry, or an unstarted man now Out, still does (the X-15 audit). */
+ *  postponed game); a hard block on the entry still does (the X-15 audit). A man who is Out never holds a row (Adam 2:59 PM 12-24). */
 export function exportProblems(entry, lineup, ctx, confirmed = []) {
   const blocks = entryBlocks(entry, ctx);
   if (blocks.length) return blocks;
   const asUploaded = lineup.every((id) => id != null) && !slotsDiffering(entry.uploaded, lineup).length;
-  if (asUploaded) return outProblems(entry, lineup, ctx);
+  if (asUploaded) return [];
   return [
     ...frozenProblems(entry, lineup, ctx, confirmed),
     ...lineupProblems(lineup, ctx),
     ...tableProblems(entry, lineup, ctx),
-    ...outProblems(entry, lineup, ctx),
   ];
-}
-
-/** A man Out on the board whose game has not started keeps the row out of the file, as the DK file refuses him (Adam, 11-13). A frozen man
- *  (started, untimed, or marked LOCKED in this entry's file) stays where he is and only gets the screen's note. */
-function outProblems(entry, lineup, ctx) {
-  // Out on the board, or left the players for TwoGun's out list (departed, and his name on it): the same man outAlert calls Out.
-  const isOutMan = (id) =>
-    isBoardOut(ctx.byId.get(id)) || (ctx.departedById.has(id) && ctx.outNames.has(nameOf(id, ctx, [entry])));
-  return [...new Set(lineup)]
-    .filter((id) => id != null && isOutMan(id) && !frozenWhy(id, ctx, entry))
-    .map(
-      (id) =>
-        `${nameOf(id, ctx, [entry])} is Out and his game has not started, so entry ${entry.entryId} is not written.`,
-    );
 }
 
 /**
  * The one decision on an entry's row, which the export writes and the screen draws: { status: "unchanged" | "changed" | "held",
  * changedSlots: [slot name], reasons }, measured against that entry's row in the file. held means it stays out of the file, for the
  * reasons given; a lineup with an empty slot is always held, because a row with no lineup makes the DraftKings upload fail. A full row
- * nobody changed is still checked for an entry block and an unstarted Out man (Adam 3:49 PM 12-21): held with no changedSlots when it
- * fails, so an Out man never goes out in it; the board-only checks skip it (exportProblems).
+ * nobody changed is still checked for an entry block: held with no changedSlots when it fails; the board-only checks skip it (exportProblems).
  */
 export function entryStatus(entry, lineup, ctx, confirmed = []) {
   const changedSlots = slotsDiffering(entry.uploaded, lineup).map((i) => SLOTS[i]);

@@ -1,5 +1,5 @@
 // The Lineups tab's sending and ordering of builds and spots: the build send and keep, the spot send, the order plan and assignment, the spot set, the swap save and run, moved out of lineups-panel.js.
-import { viewModel, unavailableMen, unavailableLabel, savedLabel, heldSpots, outNamesOfCtx } from "./lineups-tab.js";
+import { viewModel, offBoardMen, offBoardLabel, savedLabel, heldSpots, outNamesOfCtx } from "./lineups-tab.js";
 import { savedCall } from "./saved-panel.js";
 import { planInOrder, orderSummary } from "./assign-order.js";
 import { effMode, heldOf, keepRecent, pinAll, toRecord } from "./recent-builds.js";
@@ -246,7 +246,7 @@ function orderPlan(X, own, skip = new Set()) {
 }
 
 /** Assign in order (Adam, 2026-11-04): the saved lineups shown take the GPP spots in turn, in one all-or-nothing call, with Undo.
- *  A lineup holding a man who is Out or off the board stops it before anything is sent: the alert lists them, and Adam assigns
+ *  A lineup holding a man who is off the board stops it before anything is sent: the alert lists them, and Adam assigns
  *  anyway or skips those. `confirmedAll`: he said assign anyway. */
 async function assignInOrder(X, own, { skip = new Set(), confirmedAll = false } = {}) {
   const { P } = X,
@@ -287,10 +287,10 @@ async function assignInOrder(X, own, { skip = new Set(), confirmedAll = false } 
   }
   const bad = plan.assignments
     .map((a) => ({ id: a.lineupId, e: byId.get(a.lineupId) }))
-    .map(({ id, e }) => ({ id, label: labelOf(X, e), men: unavailableMen(e.men) }))
+    .map(({ id, e }) => ({ id, label: labelOf(X, e), men: offBoardMen(e.men) }))
     .filter((b) => b.men.length);
   if (bad.length && !confirmedAll) {
-    P.orderWarn = { bad: bad.map((b) => ({ id: b.id, label: b.label, names: b.men.map(unavailableLabel) })) };
+    P.orderWarn = { bad: bad.map((b) => ({ id: b.id, label: b.label, names: b.men.map(offBoardLabel) })) };
     return own.render(X);
   }
   const before = P.spots;
@@ -301,7 +301,7 @@ async function assignInOrder(X, own, { skip = new Set(), confirmedAll = false } 
     bulk: {
       assignments: plan.assignments.map((a) => ({ spot: a.spot, lineup_id: a.lineupId })),
       expect: Object.fromEntries(plan.assignments.map((a) => [a.spot, before[a.spot]?.lineup_id ?? null])),
-      confirmed: bad.map((b) => b.id),
+      confirmed: plan.assignments.filter((a) => byId.get(a.lineupId).men.some((m) => m?.stale)).map((a) => a.lineupId),
     },
   };
   // The banner (with Undo) says what was done, so no message repeats it.
@@ -322,7 +322,7 @@ async function assignInOrder(X, own, { skip = new Set(), confirmedAll = false } 
 }
 
 /** One click, no question (Adam, 2026-11-04): the spot goes to this lineup at once (from whichever lineup held it), or comes off it
- *  when it already holds it. The one exception is a lineup holding a man who is Out or off the board: an alert names him and one
+ *  when it already holds it. The one exception is a lineup holding a man who is off the board: an alert names him and one
  *  more click (spotforce) assigns. A swapped lineup that is not saved cannot take a spot. The saved lineup itself is never changed. */
 export function spotSet(X, id, spot, own, { force = false, confirmed = false } = {}) {
   const { P } = X,
@@ -347,16 +347,14 @@ export function spotSet(X, id, spot, own, { force = false, confirmed = false } =
     men.forEach((m) => {
       if (m.stale && m.name) m.out = out.has(String(m.name).trim().toLowerCase());
     });
-    const bad = unavailableMen(men);
-    if (bad.length) {
-      if (!confirmed) {
-        P.spotWarn = { id: String(id), spot, names: bad.map(unavailableLabel) };
-        P.spotMenu = String(id);
-        own.render(X);
-        return;
-      }
-      warned = true;
+    const bad = offBoardMen(men);
+    if (bad.length && !confirmed) {
+      P.spotWarn = { id: String(id), spot, names: bad.map(offBoardLabel) };
+      P.spotMenu = String(id);
+      own.render(X);
+      return;
     }
+    warned = men.some((m) => m.stale); // the server wants the yes for any man not on the board; an Out one is sent with it, unasked (Adam 12-24)
   }
   P.spotWarn = null;
   P.spotMenu = null;

@@ -11,7 +11,7 @@ export const gppNumber = (name) => {
 
 /**
  * lineups: the saved lineups in screen order, { id, swapped, mode }; spots: the spots as the page read them; replace: Adam ticked "Replace
- * current"; skip: lineup ids left out (the ones with a man who cannot play, when he said "Skip those"); uploaded: names of spots that still hold
+ * current"; skip: lineup ids left out (the ones with a man off the board, when he said "Skip those"); uploaded: names of spots that still hold
  * a lineup from the DraftKings file he uploaded in late swap (they hold a lineup the spots file does not know).
  *
  * When every GPP spot holds only the uploaded lineup, they are filled as with replace and none is made. Otherwise, by default only free GPP spots are filled and only lineups holding no spot (Cash counts as a spot) are placed; a spot still holding the

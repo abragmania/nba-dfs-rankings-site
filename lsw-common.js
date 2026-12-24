@@ -72,7 +72,7 @@ export const corrChip = (st) =>
     ? `<span class="corr" style="background:${st.colour}" title="Game stack: this lineup holds men from both teams of this game (same dot colour = same game)" aria-label="game stack"></span>`
     : "";
 
-/** A man who is Out or gone from the board and has not started (the engine's own test, outAlert): his own row wears a red OUT chip. */
+/** A man who is Out or gone from the board and has not started: his own row wears a red OUT chip, the only mark a man Out gets (Adam 2:59 PM 12-24). */
 export const isOutMan = (m) => Boolean(m && !m.started && !m.untimed && (m.out || m.gone));
 export const outChip = (m) =>
   isOutMan(m) ? `<i class="outchip" title="${m.gone ? "Gone from the board" : "Ruled Out"}">OUT</i>` : "";
@@ -136,11 +136,11 @@ export function tidyReasons(text) {
   return [...seen].map(([k, n]) => (n > 1 ? `${k.replace(/\.$/, "")} (${n} entries).` : k)).join(" ");
 }
 
-/** The red flag for a spot that holds a man who is Out or off the board: his name and why. Empty when it holds none. */
+/** The red flag for a spot that holds a man off the board (outAlert): his name, and the go-ahead. Empty when it holds none. */
 export function outFlag(spot) {
   const men = spot.alert?.men ?? [];
   const gone = new Set(spot.confirmedOut ?? []);
   return men.length
-    ? `<div class="redflag">${men.map((m) => `${nameOpen(m.name, m.dk_id, "b")} ${m.why === "Out" ? "is Out" : "is gone from the board"}${gone.has(m.dk_id) ? " (you went ahead with him)" : ` <button class="lnk" data-lsw="confirmMan" data-spot="${esc(spot.name)}" data-man="${esc(m.dk_id)}" title="Let his entries be written with him in them">Go ahead with him</button>`}`).join("; ")}: this spot holds ${men.length === 1 ? "him" : "them"}.</div>`
+    ? `<div class="redflag">${men.map((m) => `${nameOpen(m.name, m.dk_id, "b")} is gone from the board${gone.has(m.dk_id) ? " (you went ahead with him)" : ` <button class="lnk" data-lsw="confirmMan" data-spot="${esc(spot.name)}" data-man="${esc(m.dk_id)}" title="Let his entries be written with him in them">Go ahead with him</button>`}`).join("; ")}: this spot holds ${men.length === 1 ? "him" : "them"}.</div>`
     : "";
 }

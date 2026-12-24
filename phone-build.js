@@ -3,7 +3,7 @@
 import { esc, ICON } from "./board-util.js";
 import { SLOTS } from "./slots.js";
 import { isOutNow } from "./card-row.js";
-import { unavailableMen, unavailableLabel } from "./lineups-tab.js";
+import { offBoardMen, offBoardLabel } from "./lineups-tab.js";
 import { madeText } from "./out-flags.js";
 import { pickChips, lineupFigures, slotView, CHIP_MAX } from "./phone-model.js";
 
@@ -52,18 +52,18 @@ function slotHtml(slot, p0, colourOf, locked, when, from, live = null) {
 }
 
 /** One built lineup: { n, mode, men, notKept, locked? } (men seated, SLOTS order, each with his figures as built; notKept: how many show the board's current figures instead;
- *  locked: the board locks that mark its men, when its own differ from the screen's; cash: a Cash lineup, its floor beside its projection, lit when builtOn is "floor"). live: the board's rows now, for the Out banner and tags (as the Lineups tab's card reads them), or null. */
+ *  locked: the board locks that mark its men, when its own differ from the screen's; cash: a Cash lineup, its floor beside its projection, lit when builtOn is "floor"). live: the board's rows now, for the off-the-board line and the OUT tags (as the Lineups tab's card reads them), or null. */
 export function lineupHtml(l, { colourOf, locked: shared = new Set(), when = () => null, live = null }) {
   const locked = l.locked ?? shared;
   const now = live
     ? l.men.map((p) => (p && !p.stale ? (live.get(p.dk_id) ?? { dk_id: p.dk_id, stale: true, name: p.name }) : p))
     : l.men;
   const f = lineupFigures(l.men),
-    bad = unavailableMen(now),
+    bad = offBoardMen(now),
     made = madeText({ kind: "build", builtAt: l.builtAt });
   return (
     `<div class="ph-lu"><div class="ph-luh${l.cash ? " wfl" : ""}"><b class="ph-lun">#${esc(l.n)} ${esc(l.mode)}</b>${made ? `<span class="ph-made">${l.old ? `<b class="ph-oldtag">old</b> ` : ""}${esc(made)}${l.now ? ` · now ${esc(l.now)}` : ""}</span>` : ""}<span>${f.salary}</span><span>${f.projection}</span>${l.cash ? `<span class="fl${l.builtOn === "floor" ? " on" : ""}">Floor <b>${f.floor}</b></span>` : ""}<span class="ph-luo">${f.own}</span></div>` +
-    (bad.length ? `<div class="ph-bad">${bad.map((b) => esc(unavailableLabel(b))).join(" · ")}</div>` : "") +
+    (bad.length ? `<div class="ph-bad">${bad.map((b) => esc(offBoardLabel(b))).join(" · ")}</div>` : "") +
     (l.notKept
       ? `<div class="ph-cur">${l.notKept >= l.men.length ? "Figures are the board's current ones (built figures not kept)" : `${l.notKept} ${l.notKept === 1 ? "man shows" : "men show"} the board's current figures (built figures not kept)`}</div>`
       : "") + // G62: never a silent mix (phone-draw.js notKeptOf)

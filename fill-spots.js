@@ -13,15 +13,15 @@ const keyOf = (ids) => (ids.every((id) => id == null) ? "" : [...ids].sort().joi
  * as that mode shows him.
  * Free GPP #n spots, in number order, take the GPP lineups no left spot holds, highest projection first (the Lineups tab's own default
  * order), a lineup holding a man with no projection after them all (noTotal counts them). The free Cash spot takes the Cash lineup only when exactly one is saved: between several the choice is Adam's. A lineup holding a
- * man who is Out or off the slate takes no spot.
+ * man who is off the slate takes no spot; one holding an Out man is his choice and takes its spot like any other (Adam 2:59 PM 12-24).
  * Returns { assignments: [{ spot, lineup_id }], asSet (left as he set them), out, spare (GPP lineups past the last free spot), empty (free
- * spots left as they were), twice (unfilled spots whose lineup is also on another spot), holdsOut (unfilled spots holding an Out man),
+ * spots left as they were), twice (unfilled spots whose lineup is also on another spot), holdsOut (unfilled spots holding a man off the slate),
  * cashChoice (how many Cash lineups, when there is more than one for the Cash spot) }.
  */
 export function planFill({ spots, saved, pool }) {
   const playing = (mode, id) => {
     const p = pool(mode).get(id);
-    return Boolean(p && !p.out && !p.missing);
+    return Boolean(p && !p.missing);
   };
   // a lineup's total, or null when any man's projection is unknown (R1: unknown is never 0); such a lineup is ranked after every lineup with a total, and counted (noTotal)
   const proj = (l) => {
@@ -73,10 +73,10 @@ export function fillWords(plan) {
   if (plan.asSet.length) parts.push(`left as you set: ${plan.asSet.join(", ")}`);
   if (plan.empty.length) parts.push(`not filled: ${plan.empty.join(", ")}`);
   if (plan.twice.length) parts.push(`holding the same lineup as another spot: ${plan.twice.join(", ")}`);
-  if (plan.holdsOut.length) parts.push(`holding a man who is Out: ${plan.holdsOut.join(", ")}`);
+  if (plan.holdsOut.length) parts.push(`holding a man off the slate: ${plan.holdsOut.join(", ")}`);
   if (plan.cashChoice) parts.push(`${plan.cashChoice} Cash lineups are saved, so pick the Cash one in its list`);
   if (plan.spare) parts.push(`${plan.spare} saved GPP ${plan.spare === 1 ? "lineup" : "lineups"} had no spot left`);
-  if (plan.out) parts.push(`${plan.out} skipped for holding a man who is Out or off the slate`);
+  if (plan.out) parts.push(`${plan.out} skipped for holding a man off the slate`);
   if (plan.noTotal)
     parts.push(
       `${plan.noTotal} saved GPP ${plan.noTotal === 1 ? "lineup was" : "lineups were"} ranked last for holding a man with no projection`,

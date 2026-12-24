@@ -46,21 +46,15 @@ export function lineupTag(p, live, outNames) {
   if (!p) return null;
   if (p.stale && !p.name) return null;
   const row = live.get(p.dk_id);
-  if (!row) return outNames?.has(p.name) ? "now Out" : "off the slate";
-  if (!outFor(row, { engine: true })) return null;
-  return outFor(p, { engine: true }) ? "Out" : "now Out"; // any Out man is flagged; "now Out" is one who was not Out when the card was built
+  if (!row) return p.out === true || outNames?.has(p.name) ? "Out" : "off the slate"; // p.out: a stub the slate's out list names (lineups-tab.js prep)
+  return outFor(row, { engine: true }) ? "Out" : null;
 }
 
-/** The frozen men of one lineup a DK file must not hold, as a sentence's words ("Jalen Smith is now Out"); [] with none. Pure. */
-export function lineupRefusals(men, live, outNames, started = null) {
-  // Any Out man whose game has not started refuses the file; one whose game has started (`started`, a Set of dk_ids) cannot be swapped, so
-  // he gets the card's tag only. A man off the slate always refuses.
-  return men.flatMap((p) => {
-    const tag = lineupTag(p, live, outNames);
-    if (!tag) return [];
-    if (tag !== "off the slate") return started?.has(p.dk_id) ? [] : [`${p.name} is ${tag}`];
-    return [`${p.name} is no longer on this slate`];
-  });
+/** The frozen men of one lineup a DK file cannot write, having no row on the slate, as a sentence's words; [] with none. A man who is Out is written like any other (Adam 2:59 PM 12-24). Pure. */
+export function lineupRefusals(men, live) {
+  return men
+    .filter((p) => p && !(p.stale && !p.name) && !live.has(p.dk_id))
+    .map((p) => `${p.name} is no longer on this slate`);
 }
 
 /** A player's name as the button that opens his card (board.js reads data-dk-id from any click). `cls` adds a class. */

@@ -88,7 +88,7 @@ function buildFile(state, args, includeUnchanged) {
  *  spots, so ["Cash"] is just Cash; hold names spots whose entries are held back whatever they hold (a lineup the Lineups tab took back). { ok, error, text, written, changed, unchanged: [], heldBack: [{ entryId, contestName, spot, amber,
  *  reasons }], leftOut: [{ entryId, contestName, contestId, entryFee, reservation }], alerts: [{ spot, alert }] }. text is null when no row
  *  can go. leftOut is every entry with no spot, in any export; written never counts it. alerts names the spots in this export holding a
- *  man who is Out or gone from the board and has not started (outAlert); they do not stop a row. */
+ *  man who is gone from the board and has not started (outAlert); they do not stop a row. */
 export function exportChanged(state, args) {
   return buildFile(state, args, false);
 }

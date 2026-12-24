@@ -317,11 +317,6 @@ export function tabClick(X, d, own) {
       P.lt.spot = d.s;
       redraw();
       return true;
-    case "ltout":
-      P.lt = { ...P.lt, outOnly: P.lt.outOnly !== true };
-      P.swap = null;
-      redraw();
-      return true; // the lineups holding a man who is now Out, alone, and back (out-flags.js)
     case "ltview":
       P.lt = { ...P.lt, view: d.v, men: [], without: [], all: false, sel: [], anchor: null };
       P.swap = null;

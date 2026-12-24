@@ -199,7 +199,6 @@ function tableHtml(lineups, state, dash, gpp, out = null) {
             v == null ? dash(`no ${c.label.toLowerCase()}: a figure is missing for this lineup`) : c.fmt(v, r.s);
           if (c.k === "name" && r.l.same)
             cell += ` <span class="same" title="This ${esc(r.l.mode)} lineup holds exactly the men of ${esc(r.l.same)}">same as ${esc(r.l.same)}</span>`;
-          if (c.k === "name" && out && (r.l.men ?? []).some((p) => p && out.has(p.dk_id))) cell += OUT_TAG; // the lineup holds a man who is now Out
           return `<td class="${c.text ? "tx" : "n"}${best.get(c.k) === v && v != null ? " best" : ""}${zero.has(c.k) ? " zero" : ""}">${cell}</td>`;
         })
         .join("");

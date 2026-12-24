@@ -73,13 +73,6 @@ export function swapContextFor(c, seat, mode, nowMs = Date.now()) {
   );
 }
 
-/** The men whose game has started by the tip times (a man with an unreadable tip is not in it: for a DK file he is treated as not started). */
-export function startedByTip(c, nowMs = Date.now()) {
-  const { started, untimed } = startedSplit(c.players, { nowMs, refMs: slateRefMs(c.name) });
-  const none = new Set(untimed.map((p) => p.dk_id));
-  return new Set([...started].filter((id) => !none.has(id)));
-}
-
 const FROZEN = "A man in this lineup has started or has no readable tip time; use Late swap.";
 /** True when any man of the lineup (men: slate players or stale stubs) has started: a swap would re-seat him. */
 export const lineupStarted = (men, ctx) => men.some((p) => p && ctx.started.has(p.dk_id));

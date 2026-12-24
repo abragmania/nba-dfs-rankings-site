@@ -249,7 +249,7 @@ td.gp.val{font-weight:500;color:color-mix(in srgb,var(--tx) 88%,var(--p))}
   .top .pnwd{display:none}
   .top .themes{order:2}
 }
-/* A man on a frozen lineup card, or in a late swap slot, whom a new pull took off the slate or marked Out. */
+/* A man on a frozen lineup card, or in a late swap slot, whom a new pull took off the slate. */
 .crow.gonetag small{color:var(--rd)}
 .lu .crow.gonetag .sn small{display:block}
 /* A man who is Out now on any lineup row, Compare included (Adam 8:01 PM 12-02): his name in red and the OUT tag (card-row.js OUT_TAG). */

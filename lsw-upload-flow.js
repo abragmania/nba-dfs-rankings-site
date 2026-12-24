@@ -29,7 +29,7 @@ export async function doExport(kind, spots = null, { confirmed = false } = {}) {
     L.exportAsk = { kind, spots, armedAt: Date.now() };
     setTimeout(render, 520);
     return render();
-  } // a spot holds an Out man: said first, on every path
+  } // a spot holds a man off the board: said first, on every path
   L.exportAsk = null;
   const mine = epoch;
   L.busy = true;

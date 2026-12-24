@@ -4,12 +4,12 @@
 // field, Filter, sort, swap buttons and download, plus the mode filter. Everything here is pure (markup strings and lists);
 // panel.js draws it and handles its clicks. A card row is the shared one (card-row.js) with the team logo leading, the team's
 // tint, the slot as small muted text and a CORR chip on a game stack (corr.js).
-import { esc, nameOpen, outNameOpen } from "./board-util.js";
+import { esc } from "./board-util.js";
 import { totals } from "./card-row.js";
 import { builtOnOf, effMode } from "./recent-builds.js";
 import { savedLetterOf } from "./saved-panel.js";
 import { MAX_SPOTS } from "./spot-name.js";
-import { unavailableMen, unavailableLabel } from "./out-flags.js";
+import { offBoardMen, offBoardLabel } from "./out-flags.js";
 export {
   summaryCells,
   noLineHtml,
@@ -96,7 +96,6 @@ export const freshLt = () => ({
   spot: "All",
   replace: false,
   openOther: [],
-  outOnly: false,
   all: false, // "Show all N": the cards drawn past the first CARD_CAP (Adam, walk-through 12-14)
   sel: [], // the ticked cards' keys (Adam 12-23); cleared when the view or kind changes
   anchor: null, // the last tick clicked, where a Shift-click range starts
@@ -166,12 +165,11 @@ export const outNameSet = (outList) => new Set((outList ?? []).map((o) => normNa
 /** The same from the page's context: the slate's out list, and the Set of Out names the board keeps (slate-refresh.js outNamesOf). */
 export const outNamesOfCtx = (c) => new Set([...outNameSet(c.outList), ...[...(c.outNames ?? [])].map(normName)]);
 
-export { unavailableMen, unavailableLabel }; // their one copy is out-flags.js (no import cycle, review 12-02); kept here for the files that read them from this one
-// before: "built before the 7:00 PM news" (out-flags.js beforeNewsText), beside the names, when the man went Out after the card was made (Adam 8:02 PM 12-02).
-export const badTag = (men, before = "") => {
-  const bad = unavailableMen(men);
+export { offBoardMen, offBoardLabel }; // their one copy is out-flags.js (no import cycle, review 12-02); kept here for the files that read them from this one
+export const badTag = (men) => {
+  const bad = offBoardMen(men);
   return bad.length
-    ? `<div class="lt-bad" title="This lineup holds a man who cannot play">${bad.map((b) => (b.unnamed ? esc(unavailableLabel(b)) : `${b.stale ? (b.why === "Out" && b.team ? outNameOpen(b.name, b.team) : esc(b.name)) : nameOpen(b.name, b.id)} is ${b.why === "Out" ? "Out" : "off the board"}`)).join(" · ")}${before ? `<em class="lt-before">${esc(before)}</em>` : ""}</div>`
+    ? `<div class="lt-bad" title="This lineup holds a man who is off the board">${bad.map((b) => esc(offBoardLabel(b))).join(" · ")}</div>`
     : "";
 };
 

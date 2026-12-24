@@ -6,7 +6,7 @@
 // lateswap-panel.js, the working lineup (row and slot clicks, Build keeping the hand-picked men) in work-panel.js.
 import { esc, ICON, keepFocus } from "./board-util.js";
 import { SLOTS, arrangeForLateSwap, checkLineup, setKey } from "./slots.js";
-import { totals, capLine, cardRowHtml, skippedList, skippedWords, lineupRefusals, isOutNow } from "./card-row.js";
+import { totals, capLine, cardRowHtml, skippedList, skippedWords, lineupRefusals } from "./card-row.js";
 import { lsView, startSlots } from "./lateswap-panel.js";
 import { lsLineupHtml, lsNotesHtml } from "./lateswap-notes.js";
 import { oldRefusal, stateHtml } from "./build-stamps.js";
@@ -29,7 +29,6 @@ import {
 } from "./settings-panel.js";
 import { pickedSaved, savedName } from "./saved-panel.js";
 import { workView, loadSaved, saveIds, workLineupHtml } from "./work-panel.js";
-import { startedByTip } from "./swap-list.js";
 import { sentLimits, limitCountHtml } from "./row-limits.js";
 import { renderTab, readMarks, readSpotsFor, refit } from "./lineups-panel.js";
 import { optChanged } from "./opt-store.js";
@@ -353,7 +352,7 @@ export const own = {
   readSpots: (X) => readSpotsFor(X, X.ctx().name, own),
   readMarks: (X) => readMarks(X, own), // asked at a file's or a save's click: builds another window marked old (lineups-send.js)
   notesHtml,
-  savedRefusal: (l, byId, nameOf, started) => savedRefusal(l, byId, nameOf, started),
+  savedRefusal: (l, byId, nameOf) => savedRefusal(l, byId, nameOf),
   lateSwapSeat,
   dkCsv,
   saveFile,
@@ -414,10 +413,10 @@ export async function download(X, which = "sel") {
     old = ls ? null : (X.P.builds ?? []).find((b) => b.mode === X.P.mode && b.failed); // Late's own is refused above (lsDownloadProblem)
   if (old) return X.toast(oldRefusal(old, "DK file not written."), "err");
   const pick = ls ? csvPick(res, which) : { lineups: res.lineups, nums: res.lineups.map((_, i) => i + 1) };
-  // A man a new pull took off the slate, or newly Out, is named before anything else is checked.
+  // A man a new pull took off the slate is named before anything else is checked.
   const refused = pick.lineups
     .map((l, i) => {
-      const words = lineupRefusals(l.men ?? l.slots ?? [], c.byId, c.outNames, startedByTip(c));
+      const words = lineupRefusals(l.men ?? l.slots ?? [], c.byId);
       return words.length ? `Lineup ${pick.nums[i]}: ${words.join(", ")}.` : null;
     })
     .find(Boolean);
@@ -449,13 +448,10 @@ function saveFile(text, name) {
 }
 
 /** Why a saved lineup cannot go in the DK file, naming its card and any man off the slate (a saved lineup keeps only his id); null when it can. */
-export function savedRefusal(l, byId, nameOf = null, started = null) {
+export function savedRefusal(l, byId, nameOf = null) {
   const gone = l.slots.filter((id) => !byId.has(id));
   if (gone.length)
     return `${savedName(l)}: ${gone.map((id) => nameOf?.(id) ?? `DraftKings id ${id}`).join(", ")} ${gone.length === 1 ? "is" : "are"} no longer on this slate.`;
-  const outNow = l.slots.map((id) => byId.get(id)).filter((p) => isOutNow(p) && !started?.has(p.dk_id)); // an Out man whose game has started is the card's note only
-  if (outNow.length)
-    return `${savedName(l)}: ${outNow.map((p) => p.name).join(", ")} ${outNow.length === 1 ? "is" : "are"} Out now.`;
   const out = dkCsv([l.slots.map((id) => byId.get(id))]);
   return out.ok ? null : `${savedName(l)}: ${out.problems[0].replace(/^Lineup 1: /, "")}`;
 }
@@ -464,7 +460,7 @@ export function savedRefusal(l, byId, nameOf = null, started = null) {
 function downloadSaved(X) {
   const c = X.ctx(),
     picked = pickedSaved(X.P);
-  const refused = picked.map((l) => savedRefusal(l, c.byId, c.knownName, startedByTip(c))).find(Boolean);
+  const refused = picked.map((l) => savedRefusal(l, c.byId, c.knownName)).find(Boolean);
   if (refused) return X.toast(`DK file not written. ${refused}`, "err");
   const out = dkCsv(
     picked.map((l) => l.slots.map((id) => c.byId.get(id))),

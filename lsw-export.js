@@ -1,19 +1,7 @@
 // Screen 4, Export (entries late swap): Export changed, Export all (only the changed ones edited), Export this spot, and several spots at
 // once. An entry that differs from its spot is simply corrected and shown as changed. A row that fails a real check (a started man, legality,
 // an unknown man) stays out of the file with its reason shown. Entries with no lineup are named: they are in no file.
-import {
-  esc,
-  money,
-  f1,
-  signed,
-  spotColour,
-  feeText,
-  outFlag,
-  isOutMan,
-  outChip,
-  livePicks,
-  nameOpen,
-} from "./lsw-common.js";
+import { esc, money, f1, signed, spotColour, feeText, outFlag, outChip, livePicks, nameOpen } from "./lsw-common.js";
 import { logo } from "./board-util.js";
 
 const delta = (moves) =>
@@ -21,11 +9,11 @@ const delta = (moves) =>
     ? moves.reduce((t, m) => t + m.in.proj - m.out.proj, 0)
     : null;
 
-/** Repeats, before any download, every spot that holds a man who is Out or off the board. */
+/** Repeats, before any download, every spot that holds a man off the board. */
 const outBanner = (M) => {
   const bad = M.spots.filter((s) => s.alert);
   return bad.length
-    ? `<div class="outban"><b>Before you download:</b> ${bad.length === 1 ? "this spot holds" : "these spots hold"} a man who is Out or off the board.${bad.map((s) => `<div><span class="sc plain" style="--sc:${spotColour(s.name, M.spots)}">${esc(s.name)}</span> ${s.alert.men.map((m) => `${nameOpen(m.name, m.dk_id, "b")} (${esc(m.why)})`).join(", ")}, ${s.nEntries} ${s.nEntries === 1 ? "entry" : "entries"}</div>`).join("")}</div>`
+    ? `<div class="outban"><b>Before you download:</b> ${bad.length === 1 ? "this spot holds" : "these spots hold"} a man off the board.${bad.map((s) => `<div><span class="sc plain" style="--sc:${spotColour(s.name, M.spots)}">${esc(s.name)}</span> ${s.alert.men.map((m) => `${nameOpen(m.name, m.dk_id, "b")} (${esc(m.why)})`).join(", ")}, ${s.nEntries} ${s.nEntries === 1 ? "entry" : "entries"}</div>`).join("")}</div>`
     : "";
 };
 
@@ -41,9 +29,7 @@ export function exportHtml(M, L) {
   const rows = M.entries
     .filter((e) => e.changed || e.held)
     .sort((a, b) => (order.get(a.spot) ?? 99) - (order.get(b.spot) ?? 99));
-  const putsOut = (e) => e.moves.some((m) => isOutMan(m.in)); // a changed row that writes a man who is Out: never "passed", always flagged
-  const passes = rows.filter((e) => !e.held && !putsOut(e)).length;
-  const outRows = rows.filter((e) => !e.held && putsOut(e));
+  const passes = rows.filter((e) => !e.held).length;
   const spotChanged = (n) => M.entries.filter((e) => e.spot === n && e.changed && !e.held).length;
   const one = picked.length === 1 ? picked[0] : null;
   const nPicked = picked.reduce((t, n) => t + spotChanged(n), 0);
@@ -54,7 +40,6 @@ export function exportHtml(M, L) {
 <button class="go" data-lsw="exportSpots"${nPicked ? "" : " disabled"}>${picked.length ? `Export ${picked.join(" + ")}${nPicked ? ` (${nPicked})` : ""}` : "Pick one or more spots"}</button><small class="muted">${picked.length > 1 ? "Several spots in one file." : "Changed entries of just that spot."}</small></div>
 <div class="checks"><div class="ck ${held.length ? "" : "ok"}">${held.length ? "✗" : "✓"} ${passes} changed ${passes === 1 ? "entry passes" : "entries pass"} every check (legal, under the $50,000 cap, no started man moved${E.tableChecked ? ", DraftKings' own ids, salaries and positions" : ""})</div>
 ${E.tableChecked === false ? `<div class="ck amb">⚠ Not checked against DraftKings' own salaries and positions: this file has no player table. Upload it again from DraftKings.</div>` : ""}
-${outRows.length ? `<div class="ck amb">⚠ ${outRows.length} changed ${outRows.length === 1 ? "entry writes" : "entries write"} a man who is Out: ${[...new Set(outRows.flatMap((e) => e.moves.filter((m) => isOutMan(m.in)).map((m) => m.in.name)))].map(esc).join(", ")}</div>` : ""}
 ${heldAll.length ? `<div class="ck bad">✗ ${heldAll.length} ${heldAll.length === 1 ? "entry" : "entries"} left out of the file for failing a check; reasons below</div>` : ""}
 <div class="ck ${left.length ? "bad" : "ok"}">${left.length ? "✗" : "✓"} ${left.length} ${left.length === 1 ? "entry" : "entries"} left out for having no lineup assigned</div></div></div>
 ${outBanner(M)}${M.exports.changed.error ? `<div class="msg err">${esc(M.exports.changed.error)}</div>` : ""}
@@ -72,7 +57,7 @@ ${
                 m,
                 k,
               ) => `<div class="et${e.held ? " held" : ""}" style="--sc:${c}"><span>${k === 0 && first ? `<i class="sc plain" style="--sc:${c}">${esc(e.spot)}</i>` : ""}</span><span class="cn">${k === 0 ? esc(e.contestName) : ""}</span><span class="id">${k === 0 ? esc(e.entryId) : ""}</span><span class="slt">${esc(m.slot)}</span>
-<span class="out">${m.out ? logo(m.out.team ?? "", "xs") : ""}<s>${esc(m.out?.name ?? "—")}</s></span><span>→</span><span class="in">${m.in?.team ? `<i class="lgc">${logo(m.in.team, "xs")}</i>` : ""}${esc(m.in?.name ?? "—")}${outChip(m.in)}</span><span class="r ${d != null && d < 0 ? "dn" : "up"}">${k === 0 ? signed(d, f1) : ""}</span><span class="r ${e.held ? "bad" : putsOut(e) ? "amb" : "ok"}">${k === 0 ? (e.held ? "✗ left out" : putsOut(e) ? "⚠ Out man" : "✓ passed") : ""}</span></div>${k === 0 && e.held ? `<div class="rs et-r">${e.held.map(esc).join(" ")}</div>` : ""}`,
+<span class="out">${m.out ? logo(m.out.team ?? "", "xs") : ""}<s>${esc(m.out?.name ?? "—")}</s></span><span>→</span><span class="in">${m.in?.team ? `<i class="lgc">${logo(m.in.team, "xs")}</i>` : ""}${esc(m.in?.name ?? "—")}${outChip(m.in)}</span><span class="r ${d != null && d < 0 ? "dn" : "up"}">${k === 0 ? signed(d, f1) : ""}</span><span class="r ${e.held ? "bad" : "ok"}">${k === 0 ? (e.held ? "✗ left out" : "✓ passed") : ""}</span></div>${k === 0 && e.held ? `<div class="rs et-r">${e.held.map(esc).join(" ")}</div>` : ""}`,
             )
             .join("");
         })
