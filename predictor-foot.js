@@ -39,6 +39,12 @@ export function gapNotes(gaps) {
     out.push(
       `the men off TwoGun's board could not be read (${g.off_list_problem}), so the predictor counts none of them`,
     );
+  // the comeback bar's last season (return-ramp.js comebackBar; Adam 8:50 AM 12-24, question M-109): a file that could not be read, and the men held to the bar only for want of data
+  if (g.past_problem) out.push(`for the comeback ramp, ${g.past_problem}`);
+  if (g.ramp_no_data?.length)
+    out.push(
+      `${listWords(g.ramp_no_data)} ${g.ramp_no_data.length === 1 ? "is" : "are"} back from injury with under 3 games of ${g.ramp_no_data.length === 1 ? "his" : "their"} own this season and no last season to judge by, so ${g.ramp_no_data.length === 1 ? "he gets" : "they get"} no comeback ramp or shield (only a man who plays 15+ minutes does)`,
+    );
   // what the predictor reads of the slate's depth file (Adam 10:06 AM 11-25): the men Adam himself put out of the rotation, and each starter's backup
   if (g.chart_problem)
     out.push(`the predictor has no depth chart for this team (${g.chart_problem}), so a man you put out of the rotation there may be in it here`);
@@ -71,6 +77,8 @@ export function blendSummary(teamBlends) {
     pos_missing: g("pos_missing").reduce((s, [, v]) => s + (v ?? 0), 0),
     off_healthy: g("off_healthy").reduce((s, [, v]) => s + (v?.length ?? 0), 0),
     off_list_problem: g("off_list_problem").find(([, v]) => v)?.[1] ?? null,
+    past_problem: g("past_problem").find(([, v]) => v)?.[1] ?? null, // last season's minutes file, for the comeback bar (M-109)
+    ramp_no_data: g("ramp_no_data").reduce((s, [, v]) => s + (v?.length ?? 0), 0),
     off_sitting: g("off_sitting").reduce((s, [, v]) => s + (v?.length ?? 0), 0), // the rule from our box scores (off-board.js)
     // the lock five and the depth-chart prior (11-25): how many teams ran on a confirmed five (of those whose input says), and the teams with no chart
     five_said: g("five").filter(([, v]) => v).length,
@@ -117,6 +125,12 @@ export function blendFootText(s) {
         ]
       : []),
     ...(pg.off_list_problem ? [`the men off TwoGun's board could not be read for the predictor`] : []),
+    ...(pg.past_problem ? [`for the comeback ramp, ${pg.past_problem}`] : []),
+    ...(pg.ramp_no_data > 0
+      ? [
+          `${menWord(pg.ramp_no_data)} back from injury ${has(pg.ramp_no_data)} under 3 games of their own this season and no last season, so no comeback ramp or shield (each team's notes name them)`,
+        ]
+      : []),
     ...(pg.off_sitting > 0
       ? [
           `${menWord(pg.off_sitting)} off TwoGun's board ${pg.off_sitting === 1 ? "is" : "are"} counted as not playing by the predictor: too few recent games in our box scores (each team's notes name them)`,

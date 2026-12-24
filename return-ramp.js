@@ -5,9 +5,10 @@
 //  since, tonight the next. The run before his first game here counts only when he was on the team's box (inactive or did-not-play) for most of it (a man who joined later is no return), or when
 //  his absence began on another team (tradeAbsences). A did-not-play the day's injury report had as hurt counts as an injury's miss, not the coach's sit (teamSchedule).
 //  His games back, to the K_MAX-th, are left out of his normal (easedGames), so a slow return never lowers it. The ramp never raises a man.
+//  Only a man who normally plays COMEBACK_MIN or more is eased or shielded (rampReal; Adam 8:50 AM 12-24, question M-109).
 //  His why line says it (rampWords) and the team's notes name him (G62).
 // Pure, no file or environment reads (the page loads predictor-core.js, which imports this file); the server's reads are server/minutes/ramp-inputs.js. Tests: tests/return_ramp.test.mjs.
-import { BLOWOUT_MIN } from "./role-mean.js";
+import { BLOWOUT_MIN, CUT_OTHERS } from "./role-mean.js";
 import { TEAM_MINUTES } from "./team-minutes.js";
 
 export const MIN_GAP = 3; // games missed in a row that make a return: 1 or 2 missed, game 1 back is 97% of his usual (832 returns, 2025-26 and this season), no ramp
@@ -211,8 +212,8 @@ export function rampInput({ boxes, team, ids }) {
 }
 
 /**
- * The input read back for projectTeam: Map id -> { missed, k, share, last }, every man in his comeback (returnOf: his first K_MAX games back), or null with none given. A man here is never held at 0 by the
- * idle or rotation hold (rotation-tonight.js; Adam 8:33 AM 12-24, question M-107), so a man whose table share is already 1 and who has no game back to go by is kept too; his figure is not eased (holdOf). Pure.
+ * The input read back for projectTeam: Map id -> { missed, k, share, last }, every man in his comeback (returnOf: his first K_MAX games back), or null with none given. A man here who passes rampReal is never held at 0 by the
+ * idle or rotation hold (rotation-tonight.js; Adam 8:33 AM 12-24, question M-107; under COMEBACK_MIN he is held as anyone is, M-109), so a man whose table share is already 1 and who has no game back to go by is kept too; his figure is not eased (holdOf). Pure.
  */
 export function rampOf(input) {
   if (!Array.isArray(input?.men)) return null;
@@ -227,13 +228,43 @@ export function rampOf(input) {
 }
 
 /**
- * Whether a man back from the inactive list had a real role, the one test for the ramp's ease (holdOf's `real`) and for sparing him the idle and sit holds (rotation-tonight.js): in tonight's five, or not failing
- * the rotation test. The inactive list also holds two-way and G League assignments, so a man outside the rotation coming off it is no injury return to shield. man: the profile's entry. Pure.
+ * The comeback rules (the ramp's ease, the shield from the idle and sit holds, and so the pause that keeps a comeback going) are for a man who normally plays this many minutes or more (Adam 8:50 AM 12-24,
+ * question M-109: "for guys who play this little don't worry about coming back from injury ramp ups. Those only apply to guys who play 15+ minutes consistently"). Under it he is any other bench man.
  */
-export const rampReal = (man, starter = false) => Boolean(starter) || man?.gate?.rotation !== false;
+export const COMEBACK_MIN = 15;
 
 /**
- * How one man on the ramp (m: rampOf's) is eased in, his normal without it being `min`: { missed, k, share, from (min), to, last }, or null for one who has played his normal in a game back, and for a man with no real role (real false: men back from the inactive list who were never in the rotation are mostly two-way men, who play more than projected on their return). A bench man of the
+ * Whether a man's normal before his absence reaches COMEBACK_MIN: `normal` is what he plays in the role he usually has (predictor-core.js usualMinutes, Adam's own usual for him first), which leaves out his games
+ * back from injury (easedGames) and so stands for what he played before; for a bench man it is his last games dressed, the recent ones. With fewer than CUT_OTHERS games of his own this season outside his
+ * games back (his figures' `all`: none, too few kept, or most of them games back), this season cannot say it, so his minutes a game last season (man.past, predictor-inputs.js pastSeason: the
+ * season's boxes at 240 a team, CUT_OTHERS games or more) do: a regular hurt early is still a regular (Tobias Harris, 12-23). With neither he is under it. man: the profile's entry. Pure.
+ */
+export function comebackBar(man, normal) {
+  if (!fewOwnGames(man)) return isNum(normal) && normal >= COMEBACK_MIN;
+  return pastUsable(man) && man.past.mean >= COMEBACK_MIN;
+}
+
+/** Whether this season has too few games of his own outside his games back to judge him on (comebackBar). Pure. */
+export function fewOwnGames(man) {
+  const all = man?.figs?.all;
+  return !(all && all.n >= CUT_OTHERS && all.stay !== "all");
+}
+
+/** Whether his last season (man.past) has enough games to judge him on (comebackBar). Pure. */
+const pastUsable = (man) => isNum(man?.past?.mean) && isNum(man?.past?.games) && man.past.games >= CUT_OTHERS;
+
+/** Whether a man is under the bar only for lack of data: too few games of his own this season and no usable last season, with no rotation test against him either; named in the team's notes (G62). Pure. */
+export const noBarData = (man) => fewOwnGames(man) && !pastUsable(man) && man?.gate?.rotation !== false;
+
+/**
+ * Whether a man back from the inactive list is due the comeback rules, the one test for the ramp's ease (holdOf's `real`) and for sparing him the idle and sit holds (rotation-tonight.js): his normal before the
+ * absence reaches the bar (comebackBar), and he had a real role, in tonight's five or not failing the rotation test. The inactive list also holds two-way and G League assignments, so a man outside the rotation
+ * coming off it is no injury return to shield. man: the profile's entry; normal: comebackBar's. Pure.
+ */
+export const rampReal = (man, starter = false, normal = null) => comebackBar(man, normal) && (Boolean(starter) || man?.gate?.rotation !== false);
+
+/**
+ * How one man on the ramp (m: rampOf's) is eased in, his normal without it being `min`: { missed, k, share, from (min), to, last }, or null for one who has played his normal in a game back, and for a man rampReal does not pass (real false: a man who normally plays under COMEBACK_MIN; men back from the inactive list who were never in the rotation are mostly two-way men, who play more than projected on their return). A bench man of the
  * rotation is eased in like a starter (Adam 1:18 PM 12-21: Luke Kennard at 30 a game after 5 missed). The share takes the same part off his normal and off how far he goes (predictor-core.js). Pure.
  */
 export function holdOf(m, min, real = true) {

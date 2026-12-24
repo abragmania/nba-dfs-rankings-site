@@ -7,14 +7,19 @@ import { gateWords } from "./rotation-gate.js";
 import { ROTATION_MIN } from "./gm-model.js";
 import { IDLE_GAMES, IDLE_MOST, IDLE_OUTS, backIn, idleWords } from "./idle-bench.js";
 import { DRESSED_SHORT } from "./role-mean.js";
-import { rampReal } from "./return-ramp.js";
+import { comebackBar, rampReal } from "./return-ramp.js";
 
 /**
- * A man the idle and sit holds pass by as coming back from injury: one the ramp table still cuts (as before), or one in his comeback (n.ramp, return-ramp.js rampOf: his ten games back) with a real role by the
- * ramp's own test (rampReal; Adam 8:33 AM 12-24, question M-107), so a two-way or G League man off the inactive list is held as anyone is once the table is done with him. Pure.
+ * A man the idle and sit holds pass by as coming back from injury, only when he normally plays COMEBACK_MIN or more before it (return-ramp.js comebackBar; Adam 8:50 AM 12-24, question M-109): one the ramp table
+ * still cuts (as before), or one in his comeback (n.ramp, return-ramp.js rampOf: his ten games back) with a real role by the ramp's own test (rampReal; Adam 8:33 AM 12-24, question M-107), so a two-way or G
+ * League man off the inactive list is held as anyone is once the table is done with him, and a man under the bar is held as any bench man is. Pure.
  */
-const inComeback = (profile, n, id) =>
-  (n.ramp?.get(id)?.share ?? 1) < 1 || (Boolean(n.ramp?.has(id)) && rampReal(profile.byId.get(id), n.five.has(id)));
+const inComeback = (profile, n, id) => {
+  if (!n.ramp?.has(id)) return false;
+  const man = profile.byId.get(id),
+    normal = n.usual(id);
+  return ((n.ramp.get(id)?.share ?? 1) < 1 && comebackBar(man, normal)) || rampReal(man, n.five.has(id), normal);
+};
 
 /** A regular: a usual starter, or this many minutes a game here. */
 export const REGULAR_MIN = 20;

@@ -232,7 +232,8 @@ function manOf(profile, id, { seat, spot, plays, set, ramp, mates, kept, top, id
     // one who has played his normal again since this return is through it. A normal made of games back from injury is already what he plays while he works his way back: the table would cut him twice, so only a game back
     // of his own to go by eases him
     through = ramp?.get(id)?.k > 1 && (f.stay === "through" || (f.stay === "all" && !isNum(ramp.get(id).last))),
-    hold = fixed || through ? null : holdOf(ramp?.get(id), f.v, rampReal(man, starter)),
+    // the comeback rules are only for a man who normally plays COMEBACK_MIN or more, judged by the same normal the idle and sit holds read (rotation-tonight.js n.usual; Adam 8:50 AM 12-24, question M-109)
+    hold = fixed || through ? null : holdOf(ramp?.get(id), f.v, rampReal(man, starter, set.get(id)?.usual ?? usualMinutes(profile, id))),
     share = hold?.share ?? 1,
     limits = [["restriction", his.restriction], ["limit", his.cap]].filter(([, v]) => isNum(v)).sort((a, b) => a[1] - b[1]);
   const limit = limits.length ? { kind: limits[0][0], v: limits[0][1] } : null,
