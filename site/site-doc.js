@@ -32,6 +32,8 @@ export const OURS_KEYS = Object.freeze([
   "min_failed",
   // every man's status word with its source and time (server/minutes/inj-status.js), the status tag's hover
   "inj_status",
+  // his games on record (server/minutes/board.js), what the Check chip reads of a thin record
+  "games_seen",
 ]); // min_failed: his team's minutes failed, the red flag's words (landmine 12, 12-15) // nba_status: the NBA report's Questionable as the bake read it (the cash ranks mark him Q; code review 12-07, R1; ranked since 12-16) // play_unknown: whether he plays is not known, so no build takes him (review 11-19)
 /** The saved-work files the site starts from, by kind: where the app keeps each, under data/cache. no and no-late are the NO lists (server/lineup/no-list.js), late-marks the Late Optimize marks (server/slate/late-marks.js). */
 const SAVED_FILES = Object.freeze({

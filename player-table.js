@@ -22,6 +22,7 @@ import { listRoleHtml, undoChipHtml, adjTagHtml } from "./board-marks.js";
 import { adjText } from "./console-engine.js";
 import { stepHtml, wholeText } from "./min-step.js";
 import { tgMin } from "./lineup-proposals.js";
+import { BACK_MISSED, BACK_PLAYED, FEW_GAMES, FEW_ROLE_GAMES, smallSampleOf } from "./small-sample.js";
 import { noCellHtml, noTagHtml } from "./no-picks.js";
 
 /**
@@ -296,18 +297,26 @@ export function rateGapOf(p) {
 }
 /**
  * Why a man is worth a look (the Check chip; an alert only, nothing changed or blanked): [reason], [] with none. A minutes gap with TwoGun that matters, as checkGapOf reads it
- * (Adam 3:37 PM 12-20), and our DK per minute far over TwoGun's (rateGapOf, 3:44 PM). The small-sample and no-DK/min reasons left the chip (a man with no DK/min of ours still
- * shows in the pull dropdown's Problems, noRateLine). Pure.
+ * (Adam 3:37 PM 12-20), and a record too thin to rest a figure on (small-sample.js, Adam 3:02 PM 12-24). No DK per minute gap lists a man, and a man with no DK/min of ours still
+ * shows in the pull dropdown's Problems (noRateLine). Pure.
  */
 export function checkOf(p) {
   // his own typed minutes are what is compared (Adam 5:17 PM 12-23): a man drops off once his number closes the gap and comes back if TwoGun moves away again
   // minutes only (Adam 5:22 PM 12-23): no DK per minute gap lists a man
   const g = checkGapOf(p);
-  return g
+  const gap = g
     ? [
         `${g.word ?? "Ours"} ${wholeText(g.ours)} vs TwoGun ${wholeText(g.tg)} minutes, a ${wholeText(g.gap)}-minute gap`,
       ]
     : [];
+  return [...gap, ...smallSampleOf(p)];
+}
+/** The small tag under a thin-record man's name: the first reason, every one on its hover; "" with none. */
+function sampleTag(p) {
+  const why = smallSampleOf(p);
+  return why.length
+    ? ` · <span class="smp" title="${esc(`A thin record: ${why.join("; ")}. His figures are as the model makes them.`)}">${esc(why[0])}</span>`
+    : "";
 }
 /**
  * The Check chip beside the pull chips: every man worth a look with his reason on his hover line, a click filters to them (filters.js "gap").
@@ -326,8 +335,10 @@ export function gapChipHtml(players, on) {
       ? `<button data-chip="gap" class="chip gapchip on zero" title="${esc(`${why} Click to show everyone again`)}">⚠ Check <b>0</b></button>`
       : `<button class="chip gapchip zero" disabled title="${esc(why)}">⚠ Check <b>0</b></button>`;
   }
-  const names = men.map(({ p, w }) => `${p.name}: ${w.join("; ")}`).join("\n");
-  return `<button data-chip="gap" class="chip gapchip${on ? " on" : ""}" title="${esc(`${men.length} player${men.length === 1 ? "" : "s"} worth a look (${rule}; nothing is changed). ${on ? "Click to show everyone again" : "Click to show only these men"}\n${names}`)}">⚠ Check <b>${men.length}</b></button>`;
+  const names = men.map(({ p, w }) => `${p.name}: ${w.join("; ")}`).join("\n"),
+    uncounted = players.filter((p) => !p.games_seen).length,
+    thin = `Also listed, a thin record: under ${FEW_GAMES} games this season or with his team, tonight's role from ${FEW_ROLE_GAMES} games or fewer, or under ${BACK_PLAYED} games since missing ${BACK_MISSED} or more${uncounted ? ` (${uncounted} men have no game count)` : ""}.`;
+  return `<button data-chip="gap" class="chip gapchip${on ? " on" : ""}" title="${esc(`${men.length} player${men.length === 1 ? "" : "s"} worth a look (${rule}; nothing is changed). ${thin} ${on ? "Click to show everyone again" : "Click to show only these men"}\n${names}`)}">⚠ Check <b>${men.length}</b></button>`;
 }
 /** Min minus Usual, to the tenth as Min shows; null when either figure is missing (never a stand-in): the player card's Usual minutes row. */
 export const minChg = (p) =>
@@ -567,7 +578,7 @@ export function rowHtml(p, keys, x) {
       case "star":
         return `<td class="ctl"><button class="fav${p.starred ? " on" : ""}" data-star="${id}" title="${p.starred ? "Unstar" : "Star"}">${p.starred ? "★" : "☆"}</button></td>`;
       case "name":
-        return `<td class="pl"><div class="who">${logo(p.team)}<div class="nm"><div class="l1"><button class="name" data-dk-id="${id}">${esc(p.name)}</button>${noTagHtml(no, Boolean(L))}${listRoleHtml(x.mark?.chip)}${restDot(p)}${statusBadge(p, x.mark?.inj, x.mark?.settled)}</div><div class="l2">${esc(p.team)} ${p.oppText ? esc(p.oppText) : dash("no opponent in this slate file")} · ${p.tip ? esc(x.when(p.tip)) : dash("no tip time in this slate file")}</div></div>${tools}</div></td>`;
+        return `<td class="pl"><div class="who">${logo(p.team)}<div class="nm"><div class="l1"><button class="name" data-dk-id="${id}">${esc(p.name)}</button>${noTagHtml(no, Boolean(L))}${listRoleHtml(x.mark?.chip)}${restDot(p)}${statusBadge(p, x.mark?.inj, x.mark?.settled)}</div><div class="l2">${esc(p.team)} ${p.oppText ? esc(p.oppText) : dash("no opponent in this slate file")} · ${p.tip ? esc(x.when(p.tip)) : dash("no tip time in this slate file")}${sampleTag(p)}</div></div>${tools}</div></td>`;
       case "thumbs":
         return `<td class="bmp">${bumpControlHtml(p)}</td>`;
       // Late Optimize: the lock is the mode's own (rowPin: any spot, or a Started man's at the position tab's slot); a Build lock is still set from the player card.
