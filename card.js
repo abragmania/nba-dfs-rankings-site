@@ -41,7 +41,6 @@ export function startsNoteText(games) {
   ].filter(Boolean);
   return `Started not shown for ${none + bad} game${none + bad === 1 ? "" : "s"}: ${parts.join(", ")}.`;
 }
-/** The date of the log on show beside its heading, "· through Dec 15" (logThrough), its read time in the hover; "" for a log with no read time. */
 /** The header's second line (Adam 12:55 PM 12-23): his salary, then his team against the opponent (its logo between) and the tip in Eastern; a part the slate lacks is left out. */
 function matchupHtml(p) {
   const sal = Number.isFinite(p.salary) ? `<span class="csal">$${p.salary.toLocaleString("en-US")}</span>` : "";
@@ -52,10 +51,11 @@ function matchupHtml(p) {
   return `${sal}<span class="ptm cmatch"><b>${esc(p.team)}</b>${opp}</span>${tip ? `<span class="ctip">${esc(tip)}</span>` : ""}`;
 }
 
+/** The date of the log on show beside its heading, "· through Dec 15" (logThrough), its read time in the hover, with why when it is an older saved copy; "" for a log with no read time. */
 function throughHtml(data) {
   const day = logThrough(data);
   if (!day) return "";
-  const read = `Read ${fetchedAt(data.fetched_at, null)}${data.games.length ? `; his newest game in it is ${shortDay(data.games[0].date)}` : ""}`;
+  const read = `Read ${fetchedAt(data.fetched_at, null)}${data.games.length ? `; his newest game in it is ${shortDay(data.games[0].date)}` : ""}${typeof data.older_copy === "string" ? `. ${data.older_copy}` : ""}`;
   return ` <span class="thru" title="${esc(read)}">· through ${esc(shortDay(day))}</span>`;
 }
 const mins = (v) => wholeText(v) ?? "—"; // nearest whole minute (Adam 5:49 PM 12-14)

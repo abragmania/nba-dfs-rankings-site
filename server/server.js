@@ -579,7 +579,7 @@ async function handlePlayerLog(req, res, url) {
     };
     const saved = (await routeModule("boxLog")).boxLog(q.name, q.team, { taken, note }); // loaded lazily: the box reader needs node:zlib, which the site build cannot carry
     if (saved) return send(res, 200, saved);
-    const log = await getPlayerLog(q.name, q.team, { signal: gone.signal, taken });
+    const log = await getPlayerLog(q.name, q.team, { signal: gone.signal, taken, older: true }); // older: with ESPN down, his saved log with its date, never an error while one is saved
     // Each game gets started (true, false, or null: no box score on file for it) from the saved box scores; the log's cache file is not changed.
     return send(res, 200, logWithStarts(log, q.name, q.team, { taken, note }));
   } catch (e) {
@@ -602,6 +602,9 @@ function handlePlayerBio(req, res, url) {
     damaged ? { bio: null, as_of: null, problem: "the bio file cannot be read" } : bioFor(doc, q.name, q.team),
   );
 }
+
+/** The Console's inputs for the self-check's team totals: the server's one keeper where the engine's figures are kept (the app), the same one the Console and the Cash ranks' Out read; else none (read every time). */
+const checkInputs = (opts) => (opts.ourProjection?.stats ? (opts.keptInputs ??= keptInputs()) : undefined);
 
 /** The slate as the board shows it (before the season figures): our projections or TwoGun's, Adam's overrides on top, usual minutes, pull moves, rest, status and box freshness. Returns null after sending a 404 or 500. */
 function builtSlate(res, slate, opts) {
@@ -845,7 +848,16 @@ async function route(req, res, opts) {
     if (!SLATE_NAME.test(slate)) return fail(res, 400, "BAD_SLATE", "Slate names look like 2026-10-29-main.");
     const refused = refuseCrossSiteRead(req.headers);
     if (refused) return fail(res, refused.status, refused.code, refused.message);
-    return handleBoardCheck(req, res, slate, { send, fail, build: (r, s) => builtSlate(r, s, opts), now: opts.now });
+    // as /api/slate: each file looked at once, beforehand and off this thread, and the Console's totals from the one keeper (the page asks this after every save of his)
+    const held = await openLook();
+    return handleBoardCheck(req, res, slate, {
+      send,
+      fail,
+      build: (r, s) => builtSlate(r, s, opts),
+      now: opts.now,
+      look: (fn) => withLook(held, fn),
+      inputsOf: checkInputs(opts),
+    });
   }
   m = p.match(/^\/api\/slate\/([^/]+)$/);
   if (m) {
@@ -857,7 +869,7 @@ async function route(req, res, opts) {
     // every file the answer is checked against is looked at once, beforehand and off this thread (lib/file-looks.js; 12-15)
     const { merged, check } = withLook(await openLook(), () => {
       const built = builtSlate(res, slate, opts);
-      const check = built && runAndLogOnChange(slate, built, opts.now()); // the board checks itself before Adam sees it (G65); its foot shows the answer (none on the public site)
+      const check = built && runAndLogOnChange(slate, built, opts.now(), { inputsOf: checkInputs(opts) }); // the board checks itself before Adam sees it (G65); its foot shows the answer (none on the public site)
       const swung = built && opts.minutesSwing ? opts.minutesSwing(slate, built) : built; // the Cons column: a reference put on the answer last, so nothing above reads it
       return { merged: swung && opts.newMinutes ? opts.newMinutes(slate, swung) : swung, check }; // the New min column (question M-100), view only, put on last for the same reason
     });

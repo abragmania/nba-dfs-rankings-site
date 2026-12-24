@@ -21,14 +21,20 @@ const INPUTS_MAX_AGE_MS = 5 * 60_000;
 const INPUTS_KEPT = 2;
 
 /**
+ * The usage stand-in of a reader that takes only minutes from the inputs (the board self-check's Console totals, board-check-marks.js): the inputs are built as with a table still loading, and that
+ * never turns into a ready table under them, so they may be kept like any other. This one object, never a copy: keptInputs knows it by identity.
+ */
+export const USAGE_MINUTES_ONLY = Object.freeze({ state: "loading", message: "not needed for minutes" });
+
+/**
  * buildInputs with its answers kept while everything they were read from stands, by the minutes engine's own keeper (minutes/engine-cache.js): the slate data, every file the read touched (the pull,
  * his calls, the depth charts, the lineup and injury reads, the box scores), the engine's clock, and the usage table by the table itself, so a table read again starts over. Called as buildInputs is;
  * keep.inp is the engine read only when one was made for this answer (an answer served from the kept ones made none, and the board's figures then come from their own keeper). Not kept, only built:
- * with a usage table that is not ready, and when the engine's read fails (buildInputs then reads for itself and says why). build: given by the tests. The app's server only (server.js); the public
- * site's inputs are baked.
+ * with a usage table that is not ready (USAGE_MINUTES_ONLY excepted: it is kept under its own keeper), and when the engine's read fails (buildInputs then reads for itself and says why). build:
+ * given by the tests. The app's server only (server.js); the public site's inputs are baked.
  */
 export function keptInputs({ build = buildInputs, maxAgeMs = INPUTS_MAX_AGE_MS } = {}) {
-  const byTable = new WeakMap(); // the usage table's index -> its keeper, so a table replaced takes its kept inputs with it
+  const byTable = new WeakMap(); // the usage table's index (or USAGE_MINUTES_ONLY itself) -> its keeper, so a table replaced takes its kept inputs with it
   let last = "nothing asked",
     handOn = null; // the keep of the call under way
   const answer = (slate, slateData, { usage, nowMs, keep = null }) => {
@@ -36,12 +42,14 @@ export function keptInputs({ build = buildInputs, maxAgeMs = INPUTS_MAX_AGE_MS }
       last = `not kept (${why})`;
       return build(slate, slateData, { usage, nowMs, keep });
     };
-    if (usage?.state !== "ready") return plain("the usage table is not ready");
-    if (!byTable.has(usage.index)) {
+    const minutesOnly = usage === USAGE_MINUTES_ONLY;
+    if (!minutesOnly && usage?.state !== "ready") return plain("the usage table is not ready");
+    const tableKey = minutesOnly ? USAGE_MINUTES_ONLY : usage.index;
+    if (!byTable.has(tableKey)) {
       const run = (s, data, { nowMs: at, inp }) => build(s, data, { usage, nowMs: at, inp, keep: handOn });
-      byTable.set(usage.index, makeEngineCache(run, { maxAgeMs, maxEntries: INPUTS_KEPT }));
+      byTable.set(tableKey, makeEngineCache(run, { maxAgeMs, maxEntries: INPUTS_KEPT }));
     }
-    const keeper = byTable.get(usage.index);
+    const keeper = byTable.get(tableKey);
     handOn = keep;
     try {
       const inputs = keeper(slate, slateData, { nowMs, ages: false });
