@@ -102,14 +102,12 @@ export function boardChecksSection(bc, hisPool, { site = false, outPool = null, 
 /** Box scores: the stale or unknown line and the games-missed line. has: whether the page was given a box freshness at all (the public site is not). Null without. */
 export function boxSection(box, missed, has) {
   if (!has) return null;
-  const rows = [box?.text, missed?.text]
-    .filter(Boolean)
-    .map((v, i) => ({
-      v,
-      bad: i === 0 && Boolean(box?.counted),
-      kind: i === 0 && box?.missing ? "problem" : "info",
-      short: i === 0 ? box?.missing : undefined,
-    })); // only a finished game with no box score on file is a problem (boxNote's `missing`); a missed nightly run or the left-out Cup Final is info (Adam 12-14)
+  const rows = [box?.text, missed?.text].filter(Boolean).map((v, i) => ({
+    v,
+    bad: i === 0 && Boolean(box?.counted),
+    kind: i === 0 && box?.missing ? "problem" : "info",
+    short: i === 0 ? box?.missing : undefined,
+  })); // only a finished game with no box score on file is a problem (boxNote's `missing`); a missed nightly run or the left-out Cup Final is info (Adam 12-14)
   const amber = rows.some((r) => r.bad);
   return section(
     "box",

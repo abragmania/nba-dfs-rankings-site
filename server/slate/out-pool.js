@@ -285,12 +285,10 @@ export function joinRowMen(data, { offList = [] } = {}) {
 export const joinOutList = joinRowMen;
 /** Who the slate's out list names, as name and team only (never TwoGun's status, reason or minutes: the identity boundary above), read before statusFree empties the list. Pure. */
 export const outNames = (data) =>
-  (Array.isArray(data?.out) ? data.out : [])
-    .filter(isPlain)
-    .map((m) => ({
-      name: typeof m.name === "string" ? m.name : null,
-      team: typeof m.team === "string" ? m.team : null,
-    }));
+  (Array.isArray(data?.out) ? data.out : []).filter(isPlain).map((m) => ({
+    name: typeof m.name === "string" ? m.name : null,
+    team: typeof m.team === "string" ? m.team : null,
+  }));
 
 /**
  * The slate data with his marks on it: p.his on each man he called, p.news_role on each man the lineup news's role flip still holds on an applied team (hisCalls newsRoles), and the Out-list men he put In (or typed a number on) added to players as Out men. Adds slate.his_in_pool
