@@ -220,8 +220,11 @@ function cardHtml(
   const open = swap.open?.key === e.key ? swap.open.id : null;
   const stacks = e.mode === "GPP" ? chipStacks(e.men, gameCountOf(live ?? byId)) : new Map(); // game stacks are a GPP idea: a Cash lineup shows no CORR chip (Adam); none on a slate under CORR_MIN_GAMES games (Adam 1:52 PM 12-04)
   const rows = SLOTS.map((s, k) => {
+    // Locked and started as the Player list marks them (tracker TO DO 6): a man locked on the board for the card's mode has a green slot and name, on a saved card too;
+    // a man whose game has started is dimmed, so the men still to play stand out
     const p = e.men[k],
-      lk = e.kind === "build" && locked.has(p?.dk_id),
+      lk = locked.has(p?.dk_id),
+      st = p?.dk_id != null && !p.stale && swap.ctx?.started?.has(p.dk_id) === true,
       tag = tagOf(e.kind, p);
     const onBoard = (live ?? byId)?.get(p?.dk_id);
     const star = p?.dk_id != null && live?.get(p.dk_id)?.starred === true; // the star on the board now, not the one a frozen build row carried
@@ -236,8 +239,9 @@ function cardHtml(
         out: isOut,
         dot: isOut || !p || p.stale ? "" : roleDotHtml(marks?.(p.dk_id)?.chip),
         stamp: p && !p.stale ? gameStampHtml(p, { when: chipWhen, started: swap.ctx?.started ?? null, dash }) : "",
-        cls: `lr${lk ? " locked" : ""}${tag ? " gonetag" : ""}${heldRow(p, held) ? " held" : ""}${star ? " starred" : ""}`,
-        note: [lk ? "locked" : "", tag ?? ""].filter(Boolean).join(" · "),
+        cls: `lr${lk ? " locked" : ""}${st ? " started" : ""}${tag ? " gonetag" : ""}${heldRow(p, held) ? " held" : ""}${star ? " starred" : ""}`,
+        attrs: lk || st ? ` title="${[lk ? "Locked on the board" : "", st ? "His game has started" : ""].filter(Boolean).join("; ")}"` : "",
+        note: [lk ? "locked" : "", st ? "started" : "", tag ?? ""].filter(Boolean).join(" · "),
         corr: isOut ? null : (stacks.get(p?.dk_id) ?? null),
         ctl: swapButtonHtml(p, e.key, swap.ctx, open, lineupStarted(e.men, swap.ctx)),
       }) + (open && p?.dk_id === open ? swapPanelHtml(swapOptions(e.ids, open, { ...swap.ctx, seat: cardSeat(swap.ctx.seat, e.b, e.ids) }), e.key, dash) : "")

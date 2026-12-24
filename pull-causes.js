@@ -45,7 +45,12 @@ function twogunText(st) {
     light = st?.light ?? null;
   const board = (st?.sources ?? []).find((r) => r?.label === "TwoGun board")?.text ?? null,
     kept = board ? ` Its numbers here are from ${board.replace(/ ET$/, "")}.` : "";
-  const { failed, signIn } = twogunMiss(st);
+  const { failed, signIn, refused } = twogunMiss(st);
+  // a board TwoGun has up that the last pull did not take is said as that, with the pull's own reason, never as no board (tools/twogun_pull.mjs RefusedBoardError)
+  if (refused) {
+    const why = String(last.why ?? "").trim().replace(/\.+$/, "") || "the pull gave no reason";
+    return `TwoGun has a board up that the app did not take: ${why}.${st?.slateFromSalary ? " Running on your salary file." : kept}`;
+  }
   if (st?.slateFromSalary) {
     if ((light?.changes ?? []).some((c) => c?.source === "twogun")) return "TwoGun has posted its board. Press Pull now to use it.";
     return failed || signIn

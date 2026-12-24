@@ -92,14 +92,18 @@ export const feedRows = (feeds) =>
     return { label: FEEDS[f.id].name, text: note ? null : ok, note };
   });
 
-/** What the last pull could not do with TwoGun: { failed, signIn } (signIn: only a new sign-in helps, never a pull). A look after that pull that read TwoGun ends it. Pure. */
+/**
+ * What the last pull could not do with TwoGun: { failed, signIn, refused } (signIn: only a new sign-in helps, never a pull; refused: TwoGun has a board up that the pull did not take, last.why saying why,
+ * whatever else that pull missed). A look after that pull that read TwoGun ends it. Pure.
+ */
 export function twogunMiss(st) {
   const last = st?.last ?? null,
     light = st?.light ?? null,
     looks = (light?.unknown ?? []).filter((u) => u?.source === "TwoGun board"),
     readSince = light?.atMs > last?.atMs && !light.site && !looks.length,
-    failed = last?.only === "twogun" && !readSince;
-  return { failed, signIn: looks.some((u) => SIGN_IN.test(u.why ?? "")) || (failed && SIGN_IN.test(last.why ?? "")) };
+    failed = last?.only === "twogun" && !readSince,
+    refused = last?.refused === true && last?.result === "failed" && !readSince;
+  return { failed, signIn: looks.some((u) => SIGN_IN.test(u.why ?? "")) || (failed && SIGN_IN.test(last.why ?? "")), refused };
 }
 
 /**
@@ -111,7 +115,7 @@ export function unreadFeeds(st) {
     miss = twogunMiss(st),
     tg = feeds.find((f) => f.id === "twogun");
   const out = feeds.filter((f) => f.id !== "twogun" && f.fails === 1);
-  if (miss.failed && !miss.signIn && !st.slateFromSalary && (tg?.fails ?? 1) <= 1) out.push({ id: "twogun", okMs: tg?.okMs ?? null, failMs: st.last.atMs });
+  if (miss.failed && !miss.signIn && !miss.refused && !st.slateFromSalary && (tg?.fails ?? 1) <= 1) out.push({ id: "twogun", okMs: tg?.okMs ?? null, failMs: st.last.atMs });
   return out.map((f) => ({ ...f, ...FEEDS[f.id] }));
 }
 

@@ -319,7 +319,8 @@ export function scenario(team0, outs = [], pins = emptyPins()) {
       r: own(flips, p.id),
     };
     const held = rateIn(p, { team, B, u, min: m[p.id], pinned, wasOut: tonightSet.has(p.id), typedRate: pins.d?.[p.id] });
-    const formula = isNum(m[p.id]) && isNum(held.rate) ? m[p.id] * held.rate : null;
+    // 0 minutes is 0 points whatever his rate, as the board has it (minutes/figures.js): a known 0 shows 0, and only missing minutes or a missing rate on real minutes leave it blank
+    const formula = m[p.id] === 0 ? 0 : isNum(m[p.id]) && isNum(held.rate) ? m[p.id] * held.rate : null;
     const proj = pinned.p ? pins.p[p.id] : formula;
     const backOnZero = tonightSet.has(p.id) && !pinned.m && !pinned.a && !pinned.r && !(m[p.id] > 0);
     const missing = [];
@@ -365,6 +366,7 @@ export function scenario(team0, outs = [], pins = emptyPins()) {
       usg_off: usg === null ? null : usg - TEAM_USAGE,
       usg_why: usageMiss(usg),
       proj_missing: rows.filter((r) => r.proj === null).length,
+      usage_factor: B && !B.missing && isNum(B.factor) ? B.factor : null, // the board's team usage factor in this scenario (usage-rate.js usageFactor), the one its DK/min follow; null where the rates follow the Console's own shares
     },
     roles_note:
       [

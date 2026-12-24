@@ -27,11 +27,15 @@ export function askKey(slate, players, leave, changes, picks = null) {
   return JSON.stringify([slate, men, leave, changes ?? [], picks?.locks ?? [], picks?.excludes ?? []]);
 }
 
+/** This page view's own id, sent with each ask: the server stops a search only for a newer ask from the same page, so a second Cash ranks page never stops the first's (tracker TO DO 6). */
+const newAsker = () =>
+  globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+
 /**
- * deps: { api, slate(), onAnswer() (redraw) }. Returns { near(players, leave, changes, { locks, excludes, soon }) -> { near (the last answer or null), error (null or why), current (the answer is for
+ * deps: { api, slate(), onAnswer() (redraw), asker (this page's id; a new one unless a test names it) }. Returns { near(players, leave, changes, { locks, excludes, soon }) -> { near (the last answer or null), error (null or why), current (the answer is for
  * this board) }, last() (the same with nothing asked; current false), renew() (the next near asks afresh), reset() }. soon: his own press, asked at once instead of after ASK_DELAY_MS.
  */
-export function createShareAsk({ api, slate, onAnswer, setTimer = setTimeout, clearTimer = clearTimeout }) {
+export function createShareAsk({ api, slate, onAnswer, setTimer = setTimeout, clearTimer = clearTimeout, asker = newAsker() }) {
   let asked = null,
     answered = null,
     answer = null,
@@ -47,7 +51,7 @@ export function createShareAsk({ api, slate, onAnswer, setTimer = setTimeout, cl
         api(`/api/slate/${encodeURIComponent(name)}/cash-share`, {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify(body),
+          body: JSON.stringify({ ...body, asker }),
         })
           .then((a) => {
             if (slate() !== name || asked !== key) return; // a newer ask has replaced this one

@@ -297,6 +297,10 @@ body.light .top .lswnav button.on{color:#fff}
 /* Compare (gray out held men): a held man's row recedes, still readable; works in both themes through the tokens. */
 #lineups .lt-gray{background:none;border:1px solid var(--am);color:var(--am);font-weight:800;font-size:0.7188rem;padding:0.25rem 0.75rem;width:auto}
 #lineups .lt-gray.on{background:var(--am);border-color:var(--am);color:#000}
+/* Locked and started as the Player list draws them (board.css tr.locked, optimizer-panel.css tr.started; tracker TO DO 6): a man locked on the board has his slot (optimizer-panel.css .crow.locked .sl)
+   and name in green; a man whose game has started recedes, slot aside, so the men still to play stand out. */
+#lineups .crow.locked .sn b,#lineups .crow.locked .sn a{color:var(--gr)}
+#lineups .crow.started>*:not(.sl){opacity:.55}
 #lineups .crow.held>*{opacity:.4}
 #lineups .crow.held .sn b,#lineups .crow.held .sn a{color:var(--mu)}
 #lineups .ext tr.held>td{opacity:.4}

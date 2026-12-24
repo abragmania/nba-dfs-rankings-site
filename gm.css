@@ -281,8 +281,8 @@ body:not(.phone) .gm-bt .gm-nn u{display:flex;flex-wrap:wrap;align-items:baselin
 body:not(.phone) .gm-bn .gm-bt u>*{margin:0}
 body:not(.phone) .gm-bn .gm-bt u>*::before{content:none}
 body:not(.phone) .gm-bt .gm-nn>span{flex-wrap:wrap;gap:0.15rem 0.5rem}
-body:not(.phone) .gm-bt .gm-nn b{flex:0 0 100%;font-size:min(2rem,calc((100cqw - var(--f)*1.05 - 5.4rem)/var(--e)));line-height:2.05rem}
-body:not(.phone) .gm-ol .gm-nn b{font-size:min(2rem,calc((100cqw - var(--f)*1.05 - 0.8rem)/var(--e)))}
+body:not(.phone) .gm-bt .gm-nn b{flex:0 0 100%;min-width:0;font-size:clamp(1.4rem,calc((100cqw - var(--f)*1.05 - 5.4rem)/var(--e)),2rem);line-height:2.05rem;overflow:hidden;text-overflow:ellipsis} /* never shrunk to fine print (Corey Kispert at 1920, tracker TO DO 6): past the floor a long name is cut with an ellipsis, as the nameplate's is */
+body:not(.phone) .gm-ol .gm-nn b{font-size:clamp(1.4rem,calc((100cqw - var(--f)*1.05 - 0.8rem)/var(--e)),2rem)}
 body:not(.phone) .gm-bt .gm-dk{font-size:0.85rem}
 body:not(.phone) .gm-bt .gm-sal{margin-left:0;font-size:1.05rem}
 body:not(.phone) .gm-bn strong{font-size:2.4rem;line-height:2.1rem}

@@ -236,6 +236,20 @@ export function runWhatIf(bt, wantOut, w = { edits: emptyEdits() }) {
   };
 }
 
+/**
+ * The team's usage before and after: { usage0, usage1 }. The board's own team usage factor on both sides when the scenario carries it (console-scenario.js totals.usage_factor: the figure the board's and
+ * the Console's DK/min follow since 12-16), else the team's usage per minute against Tonight from the Console's shares, as before (a started team, a file made before 12-16). Pure.
+ */
+export function usagePair(r0, r1) {
+  const f0 = r0.totals?.usage_factor,
+    f1 = r1.totals?.usage_factor;
+  if (isNum(f0) && isNum(f1)) return { usage0: f0, usage1: f1 };
+  return {
+    usage0: teamUsageX(r0.rows.filter((r) => !r.out)).x,
+    usage1: teamUsageX(r1.rows.filter((r) => !r.out)).x,
+  };
+}
+
 /** The one-line summary's figures: minutes moved and to how many men, the team's usage per minute before and after, the team's points, the winner and the loser among the men playing. Pure. */
 export function summaryOf(T, r0, r1, rows, picked, starts = []) {
   // picked: every man he picked to sit, for the name
@@ -251,8 +265,7 @@ export function summaryOf(T, r0, r1, rows, picked, starts = []) {
     name: whatIfName(T, picked, starts),
     min_moved: gains.reduce((s, r) => s + r.dmin, 0),
     to_men: gains.length,
-    usage0: teamUsageX(r0.rows.filter((r) => !r.out)).x,
-    usage1: teamUsageX(r1.rows.filter((r) => !r.out)).x,
+    ...usagePair(r0, r1),
     team_delta: projKnown(r1.rows) - projKnown(r0.rows),
     proj_missing: missing,
     winner:

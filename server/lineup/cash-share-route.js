@@ -1,4 +1,4 @@
-// POST /api/slate/<slate>/cash-share { leave: [dk_id], whatif?: [the men sitting in the page's what-if], locks?: [dk_id], excludes?: [dk_id], again?: true (his Re-run: past a kept answer) }: the cash ranks' near-optimal lineups (Adam's question Q90,
+// POST /api/slate/<slate>/cash-share { leave: [dk_id], whatif?: [the men sitting in the page's what-if], locks?: [dk_id], excludes?: [dk_id], again?: true (his Re-run: past a kept answer), asker?: the page's own id (shareRun) }: the cash ranks' near-optimal lineups (Adam's question Q90,
 // 10:45 AM 12-08; board/cash-rank.js) and, from the same run, the best lineup (Adam 1:47 PM 12-16, the live lineup beside the ranks): `locks` are the men that one lineup must hold and move no share,
 // `excludes` are in no lineup at all. The answer carries the near-best lineups too (near_sets), and the page takes the one the ranks like most (board/cash-rank.js rankedLineup). Both are the screen's temporary changes: read from this ask, never from his saved picks, and never kept. The
 // board's Cash players exactly as a Cash build scores them (slate/effective-players.js, mode Cash: his typed numbers and marks; the page's temporary what-if layer laid on as a build lays it,
@@ -28,6 +28,13 @@ export function readIds(list, name = "leave") {
   if (list == null) return { ids: [] };
   if (!Array.isArray(list) || list.length > MAX_LEAVE || !list.every((id) => typeof id === "string" && id.length > 0 && id.length < 40)) return { error: `"${name}" must be a list of at most ${MAX_LEAVE} DraftKings ids.` };
   return { ids: [...new Set(list)].sort() };
+}
+
+const MAX_ASKER = 40;
+/** The page's own id (body.asker): "" when the ask names none (the lock-time read, an older page), the id when it is a short plain one, null when it is anything else. Pure. */
+export function readAsker(v) {
+  if (v == null) return "";
+  return typeof v === "string" && v.length > 0 && v.length <= MAX_ASKER && /^[A-Za-z0-9-]+$/.test(v) ? v : null;
 }
 
 const sha256 = (v) => crypto.createHash("sha256").update(JSON.stringify(v)).digest("hex");
@@ -78,6 +85,8 @@ export async function handleCashShare(req, res, slate, opts) {
   if (badList) return fail(res, 400, "BAD_SHARE", badList);
   const both = lock.ids.find((id) => leave.ids.includes(id) || excl.ids.includes(id));
   if (both) return fail(res, 400, "BAD_SHARE", `DraftKings id ${both} is both locked and left out.`);
+  const asker = readAsker(body.asker);
+  if (asker == null) return fail(res, 400, "BAD_SHARE", `"asker" must be a short page id (letters, digits and dashes, at most ${MAX_ASKER} characters).`);
   if (res.destroyed || res.closed || !res.socket || res.socket.destroyed) return;
   const usage = Array.isArray(body.whatif) && body.whatif.length && opts.usageTable ? await opts.usageTable() : null;
   const unknownMarks = hisProblem(slateData); // his In and Out calls unreadable: who is Out is unknown, so no lineup is made (fail closed, as a build)
@@ -101,7 +110,7 @@ export async function handleCashShare(req, res, slate, opts) {
   const kept = body.again === true ? null : keptAnswer(slot, key); // again: his Re-run, searched for afresh
   if (kept) return send(res, 200, { ...kept, ...extra, cached: true });
   const known = locks.length ? keptAnswer(slot, keyOf([])) : null; // the same board with nobody locked, when just answered: only the lineup is left to find
-  const out = await shareRun(slot, key, { players, ids, locks, known, prio: body.at_lock === true, slate, extra, pool: app.pool }, opts);
+  const out = await shareRun(slot, key, { players, ids, locks, known, prio: body.at_lock === true, slate, extra, pool: app.pool, asker }, opts);
   if (out.cancelled) return res.writableFinished || res.destroyed ? undefined : fail(res, 409, "SUPERSEDED", "A newer board's near-optimal lineups are being worked out.");
   if (out.error) return fail(res, 500, "SHARE_FAILED", `The near-optimal lineups could not be worked out: ${out.error}.`);
   send(res, 200, { ...out.answer, ...extra });
@@ -123,17 +132,27 @@ async function readAhead(inputsOf, slate, slateData, opts) {
 /** How many answers the slot keeps, by key (the page's board and the lock-time read never push each other out, and taking back the last few changes on the Cash ranks answers without a search). */
 const CACHE_KEEP = 12;
 /**
- * One share run per key (code review of 4bc4d075, item 1): an ask for a key already running waits for that run; an ask for another key stops the page's older runs, never the lock-time read's
+ * One share run per key (code review of 4bc4d075, item 1): an ask for a key already running waits for that run; an ask for another key stops the same page's older runs, never the lock-time read's
  * (prio: cash-prelock.js readOwnBoard sends at_lock), and a prio ask stops nothing, so neither can starve the other. No run is stopped because one asker left: others may be waiting on it.
+ * asker: the page's own id (cash-share.js; "" for an ask that names none). A run stops only once every page that asked for it has moved on, so two pages open on different boards no longer
+ * stop each other's search over and over (tracker TO DO 6).
  * Resolves { answer } | { cancelled: true } | { error }.
  */
-export function shareRun(slot, key, { players, ids, locks = [], known = null, prio, slate, extra, pool = null }, opts) {
+export function shareRun(slot, key, { players, ids, locks = [], known = null, prio, slate, extra, pool = null, asker = "" }, opts) {
   const have = slot.runs.get(key);
   if (have) {
     if (prio) have.prio = true; // the record at lock waits on this search now, so no later page ask may stop it
+    else have.askers.add(asker);
     return have.done;
   }
-  if (!prio) for (const [k, r] of slot.runs) if (!r.prio) { r.stop(); slot.runs.delete(k); } // an older board's run: its askers answer 409 SUPERSEDED and the page asks again
+  if (!prio) {
+    for (const [k, r] of slot.runs) {
+      if (r.prio || !r.askers.delete(asker)) continue; // another page's run, or the record at lock's, goes on
+      if (r.askers.size) continue; // another page still waits on it
+      r.stop(); // this page's older board: its askers answer 409 SUPERSEDED and the page asks again
+      slot.runs.delete(k);
+    }
+  }
   const started = Date.now();
   const run = runInWorker({ url: opts.shareUrl ?? NEAR_URL, fn: "nearOptimal", args: { players, on: "floor", excluded: ids, locks, known }, timeoutMs: opts.shareTimeoutMs ?? SHARE_CEILING_MS, setTimer: opts.setTimer, pool });
   const done = run.done.then((out) => {
@@ -146,6 +165,6 @@ export function shareRun(slot, key, { players, ids, locks = [], known = null, pr
     return { answer };
   }, (e) => { error("cash share failed", { slate, message: e.message }); return { error: e.message }; })
     .finally(() => { if (slot.runs.get(key)?.done === done) slot.runs.delete(key); });
-  slot.runs.set(key, { done, stop: run.stop, prio });
+  slot.runs.set(key, { done, stop: run.stop, prio, askers: new Set(prio ? [] : [asker]) });
   return done;
 }
