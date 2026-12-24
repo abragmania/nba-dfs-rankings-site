@@ -104,6 +104,7 @@ export function drawBuild({ S, panel, livePicks, colourOf, when }, drawn, open) 
       builtOn: builtOnOf(e.b),
       notKept: notKeptOf(e),
       builtAt: e.builtAt, // the card's "built 6:52 PM" (Adam 8:02 PM 12-02)
+      boost: e.b?.lineups?.[e.i]?.boost, // his raises and cuts, as the Lineups tab's card says them
       locked: e.b?.mode !== "Late" && e.mode === panel.mode?.() ? locked : noLocks,
       ...(panel.stateOf?.(e, totals(seated.map((p) => (p?.stale ? null : p))).projection) ?? {}), // old, changed, now (build-stamps.js)
     };

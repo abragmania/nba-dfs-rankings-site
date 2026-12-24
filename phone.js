@@ -233,13 +233,17 @@ export function createPhone(ctx) {
     document.addEventListener("click", (e) => {
       if (!mq.matches) return;
       const t = e.target.closest?.(
-        "[data-ph-tab],[data-ph-act],[data-ph-step],[data-ph-more],[data-ph-clearwork],[data-ph-clearf],#phList [data-lslock]",
+        "[data-ph-tab],[data-ph-act],[data-ph-step],[data-ph-more],[data-ph-clearwork],[data-ph-clearf],[data-card-rule],#phList [data-lslock]",
       );
       if (!t || t.disabled) return;
       const d = t.dataset;
       if (d.lslock)
         ctx.panel.rowClick(d.lslock, S.tab); // Late Optimize's lock on a Players row: a Lock at any spot, or a Started man at the position chip's slot, as the desktop's row lock
-      else if (d.phTab) go(d.phTab);
+      else if (d.cardRule) {
+        // the card's "+ Rule": the rule editor it opens is on the Build screen, whichever screen the card was opened from
+        go("build");
+        setTimeout(() => $("opt")?.querySelector(".lge")?.scrollIntoView({ block: "nearest" }), 100);
+      } else if (d.phTab) go(d.phTab);
       else if (d.phAct) act(d.phAct);
       else if (d.phStep) stepCount(Number(d.phStep));
       else if (d.phMore) {

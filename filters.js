@@ -17,8 +17,8 @@ export function clearSearch(state, input, redraw) {
   return true;
 }
 
-/** Where a click keeps the search: the list's rows (his Min box, its - / +, a lock, NO or pick: Adam 6:29 PM 12-01) and the player panel a name opens, so the man he searched stays on show while he works on him (Adam 7:04 PM 12-17). */
-export const KEEPS_SEARCH = "#tbody, #card";
+/** Where a click keeps the search: the list's rows (his Min box, its - / +, a lock, NO or pick: Adam 6:29 PM 12-01), the player panel a name opens, so the man he searched stays on show while he works on him (Adam 7:04 PM 12-17), and the phone's News strip, which only opens and closes. */
+export const KEEPS_SEARCH = "#tbody, #card, #phNews";
 
 /** After he has typed in the search box, his next click outside it and outside the man he is working on (KEEPS_SEARCH) empties the box and shows the full list; the click still does its own work (the clearing runs after the click's own handlers). Typing alone never clears.
  *  Where the click landed is read in the capture phase, before any handler runs: a handler that redraws the card or the rows detaches the clicked element, and a detached element no longer reports that it sat inside the card or the list. */

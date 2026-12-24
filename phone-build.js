@@ -2,7 +2,8 @@
 // Pure strings, tested in node. Every click is the desktop's own: a chip's x is data-unpick (board.js, picks.unpick), a slot opens the card with data-dk-id.
 import { esc, ICON } from "./board-util.js";
 import { SLOTS } from "./slots.js";
-import { isOutNow } from "./card-row.js";
+import { isOutNow, totals } from "./card-row.js";
+import { boostLineHtml } from "./logic-screen.js";
 import { offBoardMen, offBoardLabel } from "./lineups-tab.js";
 import { madeText } from "./out-flags.js";
 import { pickChips, lineupFigures, slotView, CHIP_MAX } from "./phone-model.js";
@@ -63,6 +64,7 @@ export function lineupHtml(l, { colourOf, locked: shared = new Set(), when = () 
     made = madeText({ kind: "build", builtAt: l.builtAt });
   return (
     `<div class="ph-lu"><div class="ph-luh${l.cash ? " wfl" : ""}"><b class="ph-lun">#${esc(l.n)} ${esc(l.mode)}</b>${made ? `<span class="ph-made">${l.old ? `<b class="ph-oldtag">old</b> ` : ""}${esc(made)}${l.now ? ` · now ${esc(l.now)}` : ""}</span>` : ""}<span>${f.salary}</span><span>${f.projection}</span>${l.cash ? `<span class="fl${l.builtOn === "floor" ? " on" : ""}">Floor <b>${f.floor}</b></span>` : ""}<span class="ph-luo">${f.own}</span></div>` +
+    boostLineHtml(l.boost, totals(l.men.map((p) => (p?.stale ? null : p))).projection) +
     (bad.length ? `<div class="ph-bad">${bad.map((b) => esc(offBoardLabel(b))).join(" · ")}</div>` : "") +
     (l.notKept
       ? `<div class="ph-cur">${l.notKept >= l.men.length ? "Figures are the board's current ones (built figures not kept)" : `${l.notKept} ${l.notKept === 1 ? "man shows" : "men show"} the board's current figures (built figures not kept)`}</div>`
