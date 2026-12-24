@@ -753,7 +753,7 @@ $("tbody").addEventListener("click", (e) => {
 // ---------- events ----------
 document.addEventListener("click", (e) => {
   const t = e.target.closest(
-    "[data-oppx],[data-sort],[data-tab],[data-game],[data-card-console],[data-card-gm],[data-dk-id],[data-out-i],[data-out-name],[data-lock],[data-excl],[data-unpick],[data-chip],[data-view],[data-theme],[data-star],[data-reset],[data-edit],[data-unmark],[data-mstep],[data-fteam],[data-shade],[data-no],[data-nox],[data-noclear],[data-noretry],[data-pview],#ovReset,#clearF,#lsBtn,#csBtn,#snBtn,#lgBtn,#cvBtn,#outTog",
+    "[data-oppx],[data-sort],[data-tab],[data-game],[data-card-console],[data-card-gm],[data-card-rule],[data-dk-id],[data-out-i],[data-out-name],[data-lock],[data-excl],[data-unpick],[data-chip],[data-view],[data-theme],[data-star],[data-reset],[data-edit],[data-unmark],[data-mstep],[data-fteam],[data-shade],[data-no],[data-nox],[data-noclear],[data-noretry],[data-pview],#ovReset,#clearF,#lsBtn,#csBtn,#snBtn,#lgBtn,#cvBtn,#outTog",
   );
   if (!t) return;
   const d = t.dataset;
@@ -825,6 +825,18 @@ document.addEventListener("click", (e) => {
     if (scenarioTab.isOn()) setScenario(false);
     setView("list");
     gm.open(d.cardGm);
+  } else if (d.cardRule) {
+    // the card's "+ Rule" (Adam's if-then order, 12-24): the card closes and the optimizer's Build settings open on a rule with him in it (panel-clicks.js ruleFor)
+    card.close();
+    gm.close();
+    injv.close();
+    logTab.close();
+    cv.close();
+    if (scenarioConsole.isOn()) setConsole(false);
+    if (scenarioTab.isOn()) setScenario(false);
+    cash.close(); // the live Cash lineup takes the optimizer panel's place
+    setView("list");
+    panel.ruleFor(d.cardRule);
   } else if (d.cardConsole) {
     const manId = $("card")?.querySelector(".acts [data-lock],.acts [data-excl]")?.dataset.lock ?? null;
     card.close();

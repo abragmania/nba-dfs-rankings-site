@@ -122,7 +122,7 @@ export function spotOptions(state, args) {
   const blocks = spotBlocks(state, spot, ctx);
   if (blocks.length) return fail(blocks.join(" "));
   const sm = spotModeOf(state, spot, mode),
-    gap = marksGap(ctx, sm);
+    gap = marksGap(ctx, sm) ?? settingsByMode?.[sm]?.refuse ?? null; // or that mode's saved logic rules unreadable on the screen (screen-ops.js boardState)
   if (gap) return fail(gap);
   const kept = readKeep(keep == null ? null : { [spot]: keep }, [spot], remove, ctx);
   if (kept.error) return fail(kept.error);
@@ -585,7 +585,7 @@ function planFor(state, ctx, { names, wants, kept, gm, fillOpts, exOf, noIds = [
     return seen.get(key);
   };
   const whyNot = (id, spot) => {
-    const gap = marksGap(ctx, modeOf(spot)); // the spot's mode's thumbs and stars unreadable: the plan places nobody there
+    const gap = marksGap(ctx, modeOf(spot)) ?? fillOpts(spot).settingsByMode?.[modeOf(spot)]?.refuse ?? null; // the spot's mode's thumbs and stars (or saved logic rules) unreadable: the plan places nobody there
     if (gap) return gap.replace(/\.$/, "");
     const cannot = notAddableWhy(id, ctx);
     if (cannot) return cannot.replace(/^.*?cannot be added: /, "").replace(/\.$/, "");

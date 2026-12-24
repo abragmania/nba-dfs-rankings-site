@@ -2,12 +2,35 @@
 import { enterLateSwap, lsInput, refresh, runClock, lsClick, lsReplace } from "./lateswap-panel.js";
 import { loadLate, keepNote, fetchLate, holdLate, waitLate, markSeated } from "./late-keep.js";
 import { clearLoad, readLoad } from "./late-load.js";
-import { readRaw, pinRaw, saveRaw, addLowRule, readOverridesByMode } from "./settings-panel.js";
+import {
+  readRaw,
+  pinRaw,
+  saveRaw,
+  addLowRule,
+  readOverridesByMode,
+  readLogicByMode,
+  saveLogicStore,
+} from "./settings-panel.js";
+import { readLogic } from "./logic-rules.js";
+import {
+  blankDraft,
+  ruleToDraft,
+  draftToRule,
+  putRule,
+  editDraft,
+  draftAt,
+  addCond,
+  addEffect,
+  dropAt,
+  addMan,
+  dropMan,
+  ruleSentence,
+} from "./logic-screen.js";
 import { savedClick, readSaved, retrySaved, loadSavedNames, savedNameInput } from "./saved-panel.js";
 import { slotClick, readWork, retryWork, freshWork, clearLineup } from "./work-panel.js";
 import { readLimitsByMode, perModeLimits } from "./row-limits.js";
 import { freshOpt, optChanged, retireShared } from "./opt-store.js";
-import { ruleKey } from "./opt-change.js";
+import { ruleKey, textOf } from "./opt-change.js";
 import { nextExposureSort } from "./lineups-list.js";
 import { tabClick, readSpotsFor, retrySpots, readBuildsFor, retryBuilds } from "./lineups-panel.js";
 import { freshLt } from "./lineups-tab.js";
@@ -108,6 +131,46 @@ export function onClick(X, e) {
         { [ruleKey(gone)]: null },
       );
     }
+    // The Rules section (logic-screen.js): his rules per mode, the editor as a sentence of choices.
+    case "lgnew":
+      return openRule(X, blankDraft(d.k === "if" ? "if" : "group", logicList(P)), null);
+    case "lgedit": {
+      const rule = logicList(P).find((r) => r.id === d.id);
+      return rule ? openRule(X, ruleToDraft(rule), rule.id) : undefined;
+    }
+    case "lgcancel":
+      P.lgEd = null;
+      return render(X);
+    case "lgsave":
+      return saveRule(X);
+    case "lgon": {
+      const list = logicList(P);
+      if (!list.some((r) => r.id === d.id)) return;
+      return setLogic(
+        X,
+        list.map((r) => (r.id === d.id ? { ...r, on: !r.on } : r)),
+      );
+    }
+    case "lgdel":
+      return deleteRule(X, d.id);
+    case "lgreset":
+      return setLogic(X, []);
+    case "lgnot":
+      return editRule(X, (dr) => editDraft(dr, `${d.p}.not`, !draftAt(dr, d.p).not));
+    case "lgaddc":
+      return editRule(X, (dr) => addCond(dr, d.p, "has"));
+    case "lgaddg":
+      return editRule(X, (dr) => addCond(dr, d.p, "group"));
+    case "lgadde":
+      return editRule(X, addEffect);
+    case "lgdrop":
+      return editRule(X, (dr) => dropAt(dr, d.p));
+    case "lgmanadd":
+      if (!P.lgEd) return; // a stale pick list with no editor open
+      P.lgEd.q = null;
+      return editRule(X, (dr) => addMan(dr, d.p, d.id));
+    case "lgmanx":
+      return editRule(X, (dr) => dropMan(dr, d.p, d.id));
     case "varsw":
       P.raw.GPP.varOn = d.v;
       saveRaw(X.tryStore, "GPP", P.raw.GPP, X.ctx().name);
@@ -153,9 +216,146 @@ function addLowRuleFromForm(X) {
   setLowRules(X, out.rules, { [ruleKey(added)]: added });
 }
 
+/** The mode's logic rules as the panel holds them. */
+const logicList = (P) => P.logicByMode?.[P.mode] ?? [];
+
+/**
+ * The mode's rules replaced by `list`: checked whole by the engine's own check first (a list it refuses is not kept, the sentence said under Rules), then
+ * written to this browser (settings-panel.js saveLogicStore, beside the team limits) and sent to the app whole (opt-store.js optChanged { logic }), so
+ * every computer builds with them. redraw false: a name box being typed in keeps its caret, only the bad marks follow. True when kept.
+ */
+export function setLogic(X, list, { redraw = true } = {}) {
+  const { P } = X,
+    mode = P.mode,
+    chk = readLogic(list);
+  if (chk.error) {
+    P.lgMsg = { mode, text: `Not saved: ${chk.error}` };
+    render(X);
+    return false;
+  }
+  // The list this edit started from goes with it (logicBase): the app refuses the change when its kept list is no longer that one, so an older list
+  // never lays itself over a newer one saved on another screen (opt-change.js clashesOf; review 12-24).
+  const base = textOf(logicList(P));
+  P.logicByMode = { ...P.logicByMode, [mode]: list };
+  if (P.logicBad?.[mode]) P.logicBad = Object.fromEntries(Object.entries(P.logicBad).filter(([m]) => m !== mode)); // a list saved whole replaces one that could not be read
+  P.lgMsg = null;
+  saveLogicStore(X.tryStore, X.ctx().name, mode, list);
+  optChanged(X, mode, { logic: list, logicBase: base });
+  if (redraw) render(X);
+  else markBad(X);
+  return true;
+}
+
+/** The editor opened on a draft: editId, the id of the rule it edits (null: a new rule). */
+function openRule(X, draft, editId) {
+  X.P.setOpen = true;
+  X.P.lgEd = { mode: X.P.mode, editId, draft, msg: null, q: null };
+  render(X);
+  X.el.querySelector?.(".lge")?.scrollIntoView?.({ block: "nearest" });
+}
+
+/** One change to the open draft (logic-screen.js), drawn at once; a draft of the other mode is left alone. */
+function editRule(X, fn) {
+  const ed = X.P.lgEd;
+  if (!ed || ed.mode !== X.P.mode) return;
+  ed.draft = fn(ed.draft);
+  ed.msg = null;
+  render(X);
+}
+
+/** Save rule: the draft as a rule (refused with a plain sentence when a part is missing or the engine's check says no), put in the list, kept. */
+function saveRule(X) {
+  const { P } = X,
+    ed = P.lgEd;
+  if (!ed || ed.mode !== P.mode) return;
+  const out = draftToRule(ed.draft);
+  const put = out.msg ? out : putRule(logicList(P), ed.editId, out.rule);
+  if (put.msg) {
+    ed.msg = put.msg;
+    return render(X);
+  }
+  P.lgEd = null;
+  setLogic(X, put.list);
+}
+
+async function deleteRule(X, id) {
+  const rule = logicList(X.P).find((r) => r.id === id);
+  if (!rule) return;
+  const yes = await X.confirm(
+    `Delete the rule "${rule.name || rule.id}"? ${ruleSentence(rule, (id) => X.ctx().byId.get(id)?.name ?? `player ${id}`)}.`,
+    {
+      ok: "Delete",
+    },
+  );
+  if (yes !== true) return;
+  const list = logicList(X.P);
+  if (!list.some((r) => r.id === id)) return; // gone meanwhile (another screen)
+  if (X.P.lgEd?.mode === X.P.mode && X.P.lgEd.editId === id) X.P.lgEd = null; // the rule being edited is the one deleted
+  setLogic(
+    X,
+    list.filter((r) => r.id !== id),
+  );
+}
+
+/** "+ Rule" on a player's card: the Build settings open on a new group limit with him in its set, or, with a rule open in this mode, he joins its first
+ *  set of players (a has condition still empty takes him first). */
+export function ruleFor(X, id) {
+  const { P } = X;
+  if (P.lgEd?.mode === P.mode) {
+    const path = firstManSpot(P.lgEd.draft);
+    if (path == null) {
+      X.toast("The open rule has no set of players to add him to: save or cancel it first.");
+      return openRule(X, P.lgEd.draft, P.lgEd.editId);
+    }
+    P.lgEd.draft = addMan(P.lgEd.draft, path, id);
+    return openRule(X, P.lgEd.draft, P.lgEd.editId);
+  }
+  openRule(X, blankDraft("group", logicList(P), id), null);
+}
+
+/** The path of the open draft's first place a man can go: an empty "is in" condition, else the first set of players. Null when it has none. */
+function firstManSpot(d) {
+  const spots = [];
+  const walk = (c, path) => {
+    if (c.t === "has" && !c.man) spots.push([0, path]);
+    else if (c.t === "count" && c.set.by === "men") spots.push([1, `${path}.set`]);
+    else if (c.of) c.of.forEach((x, i) => walk(x, `${path}.of.${i}`));
+  };
+  if (d.kind === "group") return d.set.by === "men" ? "set" : null;
+  walk(d.when, "when");
+  d.then.forEach((e, i) => {
+    if (e.set.by === "men") spots.push([1, `then.${i}.set`]);
+  });
+  spots.sort((a, b) => a[0] - b[0]);
+  return spots[0]?.[1] ?? null;
+}
+
 export function onInput(X, e) {
   if (savedNameInput(X, e.target) || lsInput(X, e.target)) return; // lsInput: Late Optimize's own Lineups box
-  const { tl, b, lr } = e.target.dataset ?? {};
+  const { tl, b, lr, lge, lgq, lgname } = e.target.dataset ?? {};
+  if (lge != null) {
+    const ed = X.P.lgEd;
+    if (!ed || ed.mode !== X.P.mode) return;
+    ed.draft = editDraft(ed.draft, lge, e.target.value);
+    ed.msg = null;
+    if (e.target.tagName === "SELECT") render(X); // a choice can change what the line asks for next; a typed number keeps its caret
+    return;
+  }
+  if (lgq != null) {
+    if (!X.P.lgEd) return;
+    X.P.lgEd.q = { path: lgq, text: e.target.value };
+    return render(X); // the men matching what is typed, under the box
+  }
+  if (lgname != null) {
+    const list = logicList(X.P);
+    if (!list.some((r) => r.id === lgname)) return;
+    setLogic(
+      X,
+      list.map((r) => (r.id === lgname ? { ...r, name: e.target.value.slice(0, 80) } : r)),
+      { redraw: false },
+    );
+    return;
+  }
   if (tl && (b === "min" || b === "max")) return typeLimit(X, tl, b, e.target.value, e.target);
   if (lr) {
     X.P.lrForm = { ...X.P.lrForm, [lr]: e.target.value };
@@ -184,6 +384,7 @@ export function setSlate(X, name, view = null) {
   retireShared(X.tryStore, name); // the old team limits kept for both modes at once (opt-store.js; landmine 5, 12-15)
   const ovRead = readOverridesByMode(X.tryStore, name),
     limRead = readLimitsByMode(X.tryStore, name),
+    logicRead = readLogicByMode(X.tryStore, name), // his logic rules per mode, kept beside the team limits; the app's copy follows (freshOpt)
     rawBad = MODES.filter((m) => readRaw(X.tryStore, m, name).unreadable);
   perModeLimits(X.P, limRead.byMode, limRead.bad, limRead.damaged); // P.limits: the Min % and Max % of the mode in force; Cash and GPP each keep their own (Adam 1:22 PM 11-20)
   X.P.rulesDropped = readRaw(X.tryStore, "GPP", name).rulesDropped; // saved ownership rules that could not be used: said under the Ownership line
@@ -193,6 +394,10 @@ export function setSlate(X, name, view = null) {
     svEdit: null,
     ovByMode: ovRead.byMode,
     ovBad: ovRead.bad,
+    logicByMode: logicRead.byMode,
+    logicBad: logicRead.bad,
+    lgEd: null,
+    lgMsg: null,
     rawBad,
     optBad: [],
     results: {},

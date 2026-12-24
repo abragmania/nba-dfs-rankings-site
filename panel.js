@@ -38,6 +38,7 @@ import { heldOf, latePinsOf, pinAll, savedMen } from "./recent-builds.js";
 import { excludedLine, noteLoad, stillLoaded } from "./late-load.js";
 import { buildButtonsHtml } from "./build-progress.js";
 import { toggleLateSwap } from "./panel-clicks.js";
+import { rulesHtml } from "./logic-screen.js";
 export { build } from "./panel-build.js";
 export { onClick, onInput, setSlate, toggleLateSwap } from "./panel-clicks.js";
 export { createPanel } from "./panel-create.js";
@@ -234,6 +235,26 @@ function troubleHtml(P) {
   return `${res.error ? line(res.error) : ""}${res.note && (res.partial || res.kept || !res.lineups.length) ? line(res.note) : ""}`;
 }
 
+/** What the Rules section draws (logic-screen.js rulesHtml): the mode's rules, the open editor, and what the last build of the mode on show did with each
+ *  (Late Optimize's own run while it is on, else the mode's Build). lsRes: Late Optimize's run in this mode, or null. */
+function rulesView(P, c, lsRes, teams, games) {
+  const res = P.ls ? lsRes : P.results[P.mode];
+  return {
+    list: P.logicByMode?.[P.mode] ?? [],
+    bad: P.logicBad?.[P.mode]
+      ? `Your saved ${P.mode} rules could not be read (${P.logicBad[P.mode]}); none are applied and ${P.mode} builds refuse until you start a new list or add a rule.`
+      : null,
+    ed: P.lgEd?.mode === P.mode ? P.lgEd : null,
+    msg: P.lgMsg?.mode === P.mode ? P.lgMsg.text : null,
+    rows: res?.logic ?? null,
+    built: res?.logicBuilt ?? res?.lineups.length ?? 0,
+    nameOf: (id) => c.byId.get(id)?.name ?? c.knownName?.(id) ?? `player ${id}`,
+    players: c.players,
+    teams,
+    games,
+  };
+}
+
 // ---------- controller: module-level steps on X = { P (panel state), el, api, toast, tryStore, dash, ctx } ----------
 const post = (X, what, body, signal) =>
   X.api(`/api/slate/${encodeURIComponent(X.ctx().name)}/${what}`, {
@@ -276,7 +297,8 @@ export function render(X) {
   const done = (P.builds ?? []).find((b) => b.mode === P.mode),
     built = done?.lineups.length ?? 0; // the last build of this mode, for the button that opens the tab
   // Late Optimize's own count rides the phone's top row too (topCountHtml, fault 8 12-15; hidden on the desktop, which keeps the section's)
-  const settings = `${v ? topCountHtml(P.lsCount ?? 5, P.lsCountBad ?? null) : countHtml(P, games, teams)}<button class="setop" data-op="setopen" aria-expanded="${P.setOpen === true}">Build settings ${P.setOpen ? "▾" : "▸"}</button>${P.setOpen ? settingsHtml(P, teams, games, { count: false, order: gameOrder(c.players, c.name) }) : ""}`;
+  const rules = P.setOpen ? rulesHtml(rulesView(P, c, lsRes, teams, games)) : "";
+  const settings = `${v ? topCountHtml(P.lsCount ?? 5, P.lsCountBad ?? null) : countHtml(P, games, teams)}<button class="setop" data-op="setopen" aria-expanded="${P.setOpen === true}">Build settings ${P.setOpen ? "▾" : "▸"}</button>${P.setOpen ? settingsHtml(P, teams, games, { count: false, order: gameOrder(c.players, c.name), rules }) : ""}`;
   // The panel redraws on many events: a keyboard user keeps his place (a text box its caret) through every one.
   // The markup is built first and put on the page only when it differs from what is there (walkthrough 12-14, fix 4): a redraw every second
   // replaced the buttons under the pointer, so a click landed on a node that was gone and a Select took the lineup the page had before.
@@ -350,13 +372,16 @@ function showSlots(X) {
 /** The overrides a build reads: what is stored, without a game no longer on this slate. */
 export const liveOf = (X) => liveOverrides(X.P.overrides, slateGames(X.ctx().players));
 
+/** A mode's logic rules as a build sends them (settings-panel.js readSettings), or null with none kept. */
+export const logicOf = (P, mode) => P.logicByMode?.[mode] ?? null;
+
 /** What readSettings judges the limits against (settings-panel.js limitsOf): the slate's games and teams and the limit boxes holding unsaved text. */
 export const limOf = (X) => limitsOf(X.P, slateGames(X.ctx().players), slateTeams(X.ctx().players));
 
 export function markBad(X) {
   const { P, el } = X;
   const raw = P.raw[P.mode];
-  const { bad } = readSettings(raw, P.mode, liveOf(X), limOf(X));
+  const { bad } = readSettings(raw, P.mode, liveOf(X), limOf(X), logicOf(P, P.mode));
   el.querySelectorAll("[data-f]").forEach((i) => {
     i.classList.toggle("bad", Boolean(bad[i.dataset.f]));
     i.title = bad[i.dataset.f] ?? "";

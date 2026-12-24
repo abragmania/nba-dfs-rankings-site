@@ -6,7 +6,15 @@
 // stay in their own browsers.
 import { inTime } from "./late-keep.js";
 import { keepFocus } from "./board-util.js";
-import { RAW_FIELDS, readRaw, saveRaw, readOverrides, overridesKey } from "./settings-panel.js";
+import {
+  RAW_FIELDS,
+  readRaw,
+  saveRaw,
+  readOverrides,
+  overridesKey,
+  readLogicStore,
+  saveLogicStore,
+} from "./settings-panel.js";
 import { LIMIT_MODES as MODES, readLimits, saveLimits, probeJson, ABSENT } from "./row-limits.js";
 import {
   anyIn,
@@ -17,6 +25,7 @@ import {
   textOf,
   withoutClashes,
   withoutSent,
+  LOGIC_CLASH_WORDS,
 } from "./opt-change.js";
 import { createUnsaved } from "./leave-saves.js";
 
@@ -124,13 +133,22 @@ function inBrowser(S, slate, mode) {
   const typed = Object.fromEntries(RAW_FIELDS.filter((f) => raw[f] !== plainRaw[f]).map((f) => [f, raw[f]]));
   if (raw.lowRules?.length) typed.lowRules = raw.lowRules;
   const clean = Object.fromEntries(Object.entries(teams).filter(([, o]) => o.min != null || o.max != null));
-  return { parts: { raw: typed, teams: clean, limits: lim.limits }, broken: lim.damaged === true };
+  const logic = readLogicStore(S.tryStore, slate, mode); // his logic rules: a list that cannot be read is never sent up over the app's (broken)
+  return {
+    parts: { raw: typed, teams: clean, limits: lim.limits, ...(logic.logic.length ? { logic: logic.logic } : {}) },
+    broken: lim.damaged === true || Boolean(logic.unreadable),
+  };
 }
 
-/** A set as the page holds it: every field, the unset ones at their defaults. */
+/** A set as the page holds it: every field, the unset ones at their defaults; logic, his rules, an empty list when he has none. */
 const asPage = (mode, parts) => {
   const base = readRaw(() => ABSENT, mode).raw;
-  return { raw: { ...base, ...parts.raw, d9: true }, teams: parts.teams, limits: parts.limits };
+  return {
+    raw: { ...base, ...parts.raw, d9: true },
+    teams: parts.teams,
+    limits: parts.limits,
+    logic: parts.logic ?? [],
+  };
 };
 
 function putAside(S, slate, mode, parts) {
@@ -237,6 +255,7 @@ function takeMode(S, slate, mode, got) {
   const clashes = clashesOf(got, k.change);
   for (const c of clashes) S.toast?.(clashWords(c, mode, S.nameOf), "err");
   if (clashes.length) k.change = withoutClashes(k.change, clashes);
+  if (clashes.some((c) => c.part === "logic")) S.logicClash = { ...S.logicClash, [`${slate}|${mode}`]: true }; // said in the Rules section too (freshOpt)
   const set = layChange(got, k.change);
   if (!k.at) {
     const own = inBrowser(S, slate, mode).parts;
@@ -248,6 +267,7 @@ function takeMode(S, slate, mode, got) {
   saveRaw(S.tryStore, mode, page.raw, slate);
   S.tryStore(() => localStorage.setItem(overridesKey(slate, mode), JSON.stringify(page.teams)));
   saveLimits(S.tryStore, slate, page.limits, mode);
+  saveLogicStore(S.tryStore, slate, mode, page.logic);
   return page;
 }
 
@@ -312,18 +332,31 @@ export async function freshOpt(X) {
   if (slate !== X.ctx().name) return { here: false, moved: [], unchecked: null };
   const moved = [],
     was = JSON.stringify(P.optBad ?? []);
+  let told = false; // a refused rule change said under Rules needs a redraw even when the lists on show did not move
   P.optBad = MODES.filter((m) => X.opt.bad[`${slate}|${m}`]);
   for (const [m, set] of Object.entries(got.sets ?? {})) {
-    const now = { raw: P.raw[m], teams: P.ovByMode[m] ?? {}, limits: P.limByMode[m] ?? {} };
+    const now = {
+      raw: P.raw[m],
+      teams: P.ovByMode[m] ?? {},
+      limits: P.limByMode[m] ?? {},
+      logic: P.logicByMode?.[m] ?? [],
+    };
     for (const list of ["ovBad", "rawBad", "limBad", "limDamaged"]) P[list] = (P[list] ?? []).filter((x) => x !== m); // the app's copy stands in for one this browser could not read
+    if (P.logicBad?.[m]) P.logicBad = Object.fromEntries(Object.entries(P.logicBad).filter(([k]) => k !== m));
+    if (X.opt.logicClash?.[`${slate}|${m}`]) {
+      delete X.opt.logicClash[`${slate}|${m}`];
+      P.lgMsg = { mode: m, text: LOGIC_CLASH_WORDS }; // his rule change did not stand: the saved rules are shown and he is told why, under Rules
+      told = true;
+    }
     if (m === "GPP") P.rulesDropped = 0;
     if (textOf(now) === textOf(set)) continue;
     P.raw[m] = set.raw;
     P.ovByMode[m] = set.teams;
     P.limByMode[m] = set.limits;
+    P.logicByMode = { ...P.logicByMode, [m]: set.logic };
     moved.push(m);
   }
-  if (moved.length || was !== JSON.stringify(P.optBad)) {
+  if (moved.length || told || was !== JSON.stringify(P.optBad)) {
     keepFocus(X.el, () => X.redraw());
     X.onWork();
   }

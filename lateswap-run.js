@@ -72,7 +72,15 @@ export async function lsBuild(X, settings, post, current = () => true, mode = X.
   }
   const prev = X.P.ls.res;
   if (!out.lineups.length && prev?.lineups.length) {
-    X.P.ls.res = { ...prev, note: out.note ?? null, partial: out.partial ?? null, error: null, kept: true };
+    X.P.ls.res = {
+      ...prev,
+      note: out.note ?? null,
+      partial: out.partial ?? null,
+      error: null,
+      kept: true,
+      logic: out.logic ?? null,
+      logicBuilt: 0,
+    }; // the Rules section says what this run did with each rule, colliding ones named
     X.P.ls.msg = null;
     refresh(X);
     return;
@@ -94,6 +102,8 @@ export async function lsBuild(X, settings, post, current = () => true, mode = X.
     limitsDropped: out.late_swap?.limits_dropped ?? [],
     noLate: out.late_swap?.no ?? null, // the late swap NO list as applied (lineup/no-list.js noForBuild, Adam 5:28 PM 11-19)
     rerun: out.rerun ?? null,
+    logic: out.logic ?? null, // per rule: its state and the lineups it touched, drawn beside each rule (logic-screen.js)
+    logicBuilt: out.lineups.length,
     late: lateRecord(X.P.ls.slots, v, { mode, plain }), // what the run is kept with as a "Late" build (Adam 7:17 PM 12-14)
   };
   X.P.ls.saveNote = null; // the lines about the last lineups' save and file belong to those lineups

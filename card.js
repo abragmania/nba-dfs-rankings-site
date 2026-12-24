@@ -221,7 +221,7 @@ export function cardHtml(
     const acts =
       p.dk_id == null
         ? ""
-        : `<div class="acts"><button class="a-lk${lk ? " on" : ""}" data-lock="${esc(p.dk_id)}">${ICON.lock}${lk ? "Locked" : "Lock"}</button><button class="a-ex${ex ? " on" : ""}" data-excl="${esc(p.dk_id)}">${ICON.x}${ex ? "Excluded" : "Exclude"}</button></div>`;
+        : `<div class="acts"><button class="a-lk${lk ? " on" : ""}" data-lock="${esc(p.dk_id)}">${ICON.lock}${lk ? "Locked" : "Lock"}</button><button class="a-ex${ex ? " on" : ""}" data-excl="${esc(p.dk_id)}">${ICON.x}${ex ? "Excluded" : "Exclude"}</button><button class="a-cn" type="button" data-card-rule="${esc(p.dk_id)}" title="Close this card and start an optimizer rule with ${esc(p.name)} in it">+ Rule</button></div>`;
     return (
       `<div class="ch" style="--t1:${c.t1};--t2:${c.t2}">${logo(p.team, "xl")}<div class="id"><div class="l1"><span class="nm2" title="${esc(p.name)}">${esc(p.name)}</span>${p.positions?.length ? `<span class="pos">${esc(p.positions.join("/"))}</span>` : ""}${restDot(p)}</div>` + // the START / BENCH pill left the header; his role is written beside the role buttons (Adam 5:34 PM 12-22) // direction A (Adam 3:20 PM 12-10): name, position tag, the list's START / BENCH pill
       `<div class="l2">${matchupHtml(p)}${absenceSpan(p.absence)}</div></div>` + // price and matchup under his name, larger than his vitals (Adam 12:55 PM 12-23)

@@ -23,6 +23,7 @@ import { freshOpt, optChanged, optSync } from "./opt-store.js";
 import { askConfirm } from "./confirm.js";
 import { pressSettle } from "./press-settle.js";
 import { MODES, render, own, LX_KEY, onClick, onInput, setSlate, toggleLateSwap } from "./panel.js";
+import { ruleFor } from "./panel-clicks.js";
 
 /**
  * The panel's wiring. deps: el, api, toast, tryStore, dash, ctx() → { name, byId, players, picks, settled() }, and
@@ -95,6 +96,10 @@ export function createPanel({
     tlMsg: null,
     lrOpen: false,
     lrMsg: null,
+    logicByMode: { Cash: [], GPP: [] }, // his logic rules per mode (logic-screen.js), read with the slate (setSlate)
+    logicBad: {},
+    lgEd: null,
+    lgMsg: null,
     ls: null,
     expSort: { ...DEFAULT_EXPOSURE_SORT },
     expPos: "All",
@@ -212,6 +217,7 @@ export function createPanel({
       readSaved(X, ctx().name, own);
     },
     limits: () => P.limits,
+    ruleFor: (id) => ruleFor(X, id), // "+ Rule" on a player's card (panel-clicks.js)
     /** The app's settings taken in (opt-store.js), for a screen that reads this browser's copy next. Resolves to { stop: why they cannot be used, or
      *  null, unchecked: the line to say when the app could not be asked and this screen's are used, or null }. */
     freshSettings: async () => {

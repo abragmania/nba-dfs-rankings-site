@@ -357,7 +357,9 @@ export function fillArgs(
  * keptNotes naming a kept man who could not be held because his game started or his tip is unreadable and no entry holds him.
  */
 export function keptFill(state, spot, ctx, opts, run) {
-  const gap = marksGap(ctx, spotModeOf(state, spot, opts.mode ?? null)); // that mode's thumbs and stars unreadable: no search at all (fails closed); callers say so in words first
+  const runMode = spotModeOf(state, spot, opts.mode ?? null),
+    refuse = opts.settingsByMode?.[runMode]?.refuse; // that mode's saved logic rules unreadable on the screen (screen-ops.js boardState): no search, in the board's words
+  const gap = marksGap(ctx, runMode) ?? (typeof refuse === "string" ? refuse : null); // that mode's thumbs and stars unreadable: no search at all (fails closed); callers say so in words first
   if (gap) return { ...fillArgs(state, spot, ctx, opts), fill: { why: gap, proven: null }, keptNotes: [] };
   const f = fillArgs(state, spot, ctx, opts),
     fill = run(f.args),
@@ -401,7 +403,8 @@ export function refill(
 ) {
   const before = lineupOf(state, spot),
     entries = spotEntries(state, spot);
-  const gap = marksGap(ctx, spotModeOf(state, spot, mode ?? null));
+  const sm = spotModeOf(state, spot, mode ?? null),
+    gap = marksGap(ctx, sm) ?? settingsByMode?.[sm]?.refuse ?? null; // or that mode's saved logic rules unreadable on the screen (screen-ops.js boardState)
   if (gap) return { outcome: flagged(state, spot, gap, { amber: true, notes: extra }) };
   const { fill, scoreless, stays, notAddable, keptNotes } = keptFill(
     state,

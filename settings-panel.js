@@ -6,6 +6,7 @@ import { SLOTS, DEFAULT_COUNT, MAX_COUNT } from "./slots.js";
 import { BUILD_ON } from "./floor.js";
 import { readLimits, sentLimits, probeJson, ABSENT } from "./row-limits.js";
 import { toRule, ruleWords, ruleChip, ownConflict, sameRule } from "./own-rules.js";
+import { readLogic } from "./logic-rules.js";
 
 const N = SLOTS.length;
 // No min salary setting (Adam's ruling, 2026-10-29): an older stored minSalary is ignored because FIELDS leaves it out.
@@ -179,8 +180,10 @@ export function liveOverrides(overrides, games) {
  * the ownership rules come as raw.lowRules, a list of own-rules.js rules already checked when added or loaded, sent as lowOwned.
  * lim (limitsOf: the slate's games and teams, the limit boxes holding unsaved text): given, a box holding unsaved text, or limits that cannot
  * make a lineup (limitProblem), is bad.teams, so nothing is built until it is fixed; the settings sent are the same either way.
+ * logic: the mode's logic rules (logic-screen.js), sent whole as settings.logic, the off ones too (the engine reads `on` and reports every rule); a list the
+ * engine's own check (logic-rules.js readLogic) refuses is bad.logic, so nothing is sent until it is fixed.
  */
-export function readSettings(raw, mode, overrides = {}, lim = null) {
+export function readSettings(raw, mode, overrides = {}, lim = null, logic = null) {
   const bad = {};
   const take = (f, label, lo, hi, { optional = false, decimal = false } = {}) => {
     const t = String(raw?.[f] ?? "")
@@ -241,6 +244,11 @@ export function readSettings(raw, mode, overrides = {}, lim = null) {
       const pct = take("varPct", "Variance", 0, 100, { decimal: true });
       if (pct) settings.variancePct = pct;
     }
+  }
+  if (logic != null) {
+    const got = readLogic(logic);
+    if (got.error) bad.logic = got.error;
+    else if (got.rules.length) settings.logic = got.rules;
   }
   for (const k of Object.keys(settings)) if (settings[k] == null) delete settings[k];
   return { settings, bad };
@@ -445,6 +453,49 @@ export function readOverridesByMode(tryStore, slate) {
 /** Both modes' limits for a slate: { Cash, GPP }. */
 export const loadOverridesByMode = (tryStore, slate) => readOverridesByMode(tryStore, slate).byMode;
 
+/** Storage key of a mode's logic rules for a slate, beside its team and game limits (Cash and GPP each keep their own list). */
+export const logicKey = (slate, mode) => `nbaboard.opt.logic.${mode}.${slate}`;
+
+/**
+ * A mode's stored logic rules: { logic, unreadable }. Absent is none. An entry that cannot be read, or a list the engine's check refuses, is none with
+ * unreadable set to the reason (never part of it: the list stands or falls whole), warned in the console; the panel says so and refuses a build in
+ * that mode until a rule is saved (logicRefusal), as his rules are unknown.
+ */
+export function readLogicStore(tryStore, slate, mode) {
+  const key = logicKey(slate, mode),
+    got = probeJson(tryStore, key);
+  if (got === ABSENT || got?.value == null) return { logic: [], unreadable: null };
+  const r = got === null ? { error: "this browser's storage could not be read" } : readLogic(got.value);
+  if (!r.error) return { logic: r.rules, unreadable: null };
+  console.warn(`${key} cannot be used (${r.error}); no rule of it is applied`);
+  return { logic: [], unreadable: r.error };
+}
+
+/** Writes a mode's logic rules for a slate to this browser; an empty list is kept as one, so it is never read as missing. */
+export function saveLogicStore(tryStore, slate, mode, list) {
+  if (!slate) return;
+  tryStore(() => localStorage.setItem(logicKey(slate, mode), JSON.stringify(list)));
+}
+
+/** Both modes' stored logic rules: { byMode: { Cash, GPP }, bad: { mode: why } for the modes whose list could not be used }. */
+export function readLogicByMode(tryStore, slate) {
+  const byMode = {},
+    bad = {};
+  for (const m of LEGACY_OV_MODES) {
+    const r = readLogicStore(tryStore, slate, m);
+    byMode[m] = r.logic;
+    if (r.unreadable) bad[m] = r.unreadable;
+  }
+  return { byMode, bad };
+}
+
+/** Why a build in `mode` must not start because its saved logic rules could not be read (P.logicBad), or null. */
+export const logicRefusal = (P, mode) => (P.logicBad?.[mode] ? logicRefusalWords(mode, P.logicBad[mode]) : null);
+
+/** The one sentence for a mode whose saved logic rules could not be read: a build, and the Entries re-fill of that mode's spots, refuse with it. */
+export const logicRefusalWords = (mode, why) =>
+  `Your saved ${mode} rules could not be read (${why}), so nothing was built. Press "Start a new list" under Rules in the Build settings, or add a rule, then build.`;
+
 /** Gives the panel state P its limits per mode: P.ovByMode holds both sets, and P.overrides reads and writes the set of the mode in force (P.mode). */
 export function perModeOverrides(P, byMode = { Cash: {}, GPP: {} }, bad = []) {
   P.ovBad = [...bad]; // the modes whose stored limits could not be read (settingsHtml says so)
@@ -477,7 +528,13 @@ export function buildOnHtml(P) {
 /** The Lineups count box on its own with the Build on switch beside it (they sit over Build on the player list; settingsHtml leaves the box out there). */
 export function countHtml(P, games = [], teams = []) {
   const raw = P.raw[P.mode],
-    { bad } = readSettings(raw, P.mode, liveOverrides(P.overrides, games), limitsOf(P, games, teams));
+    { bad } = readSettings(
+      raw,
+      P.mode,
+      liveOverrides(P.overrides, games),
+      limitsOf(P, games, teams),
+      P.logicByMode?.[P.mode] ?? null,
+    );
   const msg = Object.values(bad)[0] ?? "";
   return (
     `<div class="cntrow"><label>Lineups<input data-f="count" value="${esc(raw.count)}" inputmode="decimal" autocomplete="off"${bad.count ? ` class="bad" title="${esc(bad.count)}"` : ""}></label>${buildOnHtml(P)}` +
@@ -536,12 +593,18 @@ function limitsHtml(P, raw, overrides, teams, order, input, teamMax) {
   );
 }
 
-/** The settings block: the typed fields, the Ownership line in GPP, the Team and game limits section (limitsHtml).
+/** The settings block: the typed fields, the Ownership line in GPP, the Team and game limits section (limitsHtml), then the Rules section as drawn by the caller (`rules`, logic-screen.js rulesHtml).
  *  `count: false` leaves the Lineups box out (countHtml draws it elsewhere); `order`: the games in tip order (gameOrder), else `games` sorted. */
-export function settingsHtml(P, teams, games = [], { count = true, order = null } = {}) {
+export function settingsHtml(P, teams, games = [], { count = true, order = null, rules = "" } = {}) {
   const raw = P.raw[P.mode],
     overrides = liveOverrides(P.overrides, games);
-  const { settings, bad } = readSettings(raw, P.mode, overrides, limitsOf(P, games, teams));
+  const { settings, bad } = readSettings(
+    raw,
+    P.mode,
+    overrides,
+    limitsOf(P, games, teams),
+    P.logicByMode?.[P.mode] ?? null,
+  );
   const input = (f, ph = "") =>
     `<input data-f="${f}" value="${esc(raw[f])}" inputmode="decimal" autocomplete="off"${ph ? ` placeholder="${ph}"` : ""}${bad[f] ? ` class="bad" title="${esc(bad[f])}"` : ""}>`;
   const gpp = P.mode === "GPP";
@@ -599,29 +662,34 @@ export function settingsHtml(P, teams, games = [], { count = true, order = null 
         droppedRulesHtml(P.rulesDropped, line) +
         variance
       : "") +
-    `${limits}${unreadableAll}${gone}` +
+    `${limits}${rules}${unreadableAll}${gone}` +
     `<div class="setmsg"${msg ? "" : " hidden"} title="${esc(msg)}">${esc(msg)}</div>`
   );
 }
 
 /**
  * What a Late swap screen re-optimize sends of the board's own state, read from the same browser storage the optimizer panel uses: each mode's
- * typed settings with its own team and game limits ({ Cash, GPP }), and each mode's own Min % and Max % ({ Cash, GPP }, applied server-side to that mode's spots).
- * A field that cannot be read is left out and named in settingsBad ({ Cash: [names], GPP: [names] }) so the server can say so. { settings, settingsBad, exposure } (exposure null with none).
+ * typed settings with its own team and game limits and logic rules ({ Cash, GPP }), and each mode's own Min % and Max % ({ Cash, GPP }, applied server-side to that mode's spots).
+ * A field that cannot be read is left out and named in settingsBad ({ Cash: [names], GPP: [names] }) so the server can say so. A mode whose saved logic rules cannot be
+ * read is in settingsRefuse ({ mode: sentence }, logicRefusalWords): its spots are not re-filled at all, as its builds refuse, since his rules are unknown.
+ * { settings, settingsBad, settingsRefuse, exposure } (exposure null with none).
  */
 export function refillState(tryStore, slate) {
   const settings = {},
-    settingsBad = {};
+    settingsBad = {},
+    settingsRefuse = {};
   for (const mode of LEGACY_OV_MODES) {
     const ov = readOverrides(tryStore, slate, mode),
-      typed = readRaw(tryStore, mode, slate);
-    const { settings: s, bad } = readSettings(typed.raw, mode, ov.overrides);
+      typed = readRaw(tryStore, mode, slate),
+      logic = readLogicStore(tryStore, slate, mode); // his logic rules bind a re-fill as they bind a build (review 12-24)
+    const { settings: s, bad } = readSettings(typed.raw, mode, ov.overrides, null, logic.logic);
     settingsBad[mode] = [
       ...Object.keys(bad).filter((f) => !["count", "minUnique", "varPct", "buildOn"].includes(f)), // a re-fill builds one lineup, on projections, so these are never used
       ...(typed.unreadable ? ["typed settings"] : []),
       ...(ov.unreadable ? ["team and game limits"] : []),
       ...(typed.rulesDropped > 0 ? ["ownership rules"] : []),
     ];
+    if (logic.unreadable) settingsRefuse[mode] = logicRefusalWords(mode, logic.unreadable);
     delete s.buildOn; // the Entries screen always re-fills on projections
     settings[mode] = s;
   }
@@ -632,5 +700,5 @@ export function refillState(tryStore, slate) {
     if (lim.unreadable) settingsBad[mode].push("Max %");
     exposure[mode] = sentLimits(lim.limits, { has: () => true });
   }
-  return { settings, settingsBad, exposure: exposure.Cash || exposure.GPP ? exposure : null };
+  return { settings, settingsBad, settingsRefuse, exposure: exposure.Cash || exposure.GPP ? exposure : null };
 }

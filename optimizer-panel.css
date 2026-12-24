@@ -212,6 +212,37 @@ body{--fl:#6fd0ff;--flt:var(--fl)}body.light{--flt:#0a6b9c}
 .opt .tlgm{padding:0.1875rem 0;border-top:1px solid var(--ln)}
 .opt .tlmsg{color:var(--rd);white-space:normal;padding:0.125rem 0}
 .opt .tlmsg.nil{color:var(--mu)}
+/* The Rules section under the limits (logic-screen.js): one line per rule (switch, name, the rule as a sentence, Edit, ×), what the last build did under it,
+   and the editor as a sentence of choices that wraps inside the panel's width, never widening it. */
+.opt .lgr{display:grid;grid-template-columns:2.5rem minmax(0,1fr) auto 1.5rem;gap:0.25rem 0.375rem;align-items:center;padding:0.25rem 0;border-top:1px solid var(--ln)}
+.opt .lgr.off .lgtx{color:var(--dim);text-decoration:line-through}
+.opt .lgs input.lgnm{width:100%;max-width:14rem;text-align:left;font-size:0.75rem}
+/* The sentence has the row's whole width on the line under the switch and name, so a long rule reads in two or three lines, not a narrow column. */
+.opt .lgtx{grid-row:2;grid-column:2 / -1;min-width:0;color:var(--tx);font-size:0.75rem;line-height:1.3;white-space:normal;overflow-wrap:anywhere}
+.opt .lgsw,.opt .lged,.opt .lgnot,.opt .lgadd button,.opt .lgeb button{background:none;border:1px solid var(--ln);color:var(--mu);font-size:0.6875rem;font-weight:700;min-height:1.375rem;padding:0 0.5rem;cursor:pointer}
+.opt .lgsw.on{background:var(--gr);border-color:var(--gr);color:#000}
+.opt .lged:hover,.opt .lgnot:hover,.opt .lgadd button:hover,.opt .lgeb button:hover{color:var(--tx);border-color:var(--mu)}
+.opt .lgnot.on{background:var(--rd);border-color:var(--rd);color:#000}
+.opt .lgx{background:none;border:0;color:var(--mu);min-width:1.375rem;min-height:1.375rem;padding:0;font-size:0.8125rem;cursor:pointer}.opt .lgx:hover{color:var(--rd)}
+.opt .lgres{padding:0 0 0.25rem 2.875rem;font-size:0.6875rem;color:var(--mu);white-space:normal}
+.opt .lgres.ok{color:var(--gr)}.opt .lgres.warn{color:var(--am)}.opt .lgres.err{color:var(--rd)}
+.opt .lge{margin-top:0.375rem;padding:0.375rem 0.5rem;border:1px solid var(--am);background:var(--p2);white-space:normal}
+.opt .lgeh{font-weight:700;color:var(--tx);padding-bottom:0.25rem}
+.opt .lgkw{font-weight:800;color:var(--am);letter-spacing:0.05rem;padding:0.25rem 0 0.125rem}
+.opt .lgline{display:flex;flex-wrap:wrap;align-items:center;gap:0.3125rem;padding:0.1875rem 0;color:var(--mu)}
+.opt .lgg.sub{margin-left:1rem;padding-left:0.5rem;border-left:2px solid var(--ln)}
+.opt .lgadd{display:flex;gap:0.375rem;padding:0.1875rem 0}
+.opt .lge select{background:var(--p);border:1px solid var(--ln);padding:0.0625rem 0.25rem;font-size:0.75rem;font-weight:700;max-width:100%}
+.opt .lgs input.lgn{width:2.25rem}
+.opt .lgq{position:relative;display:inline-block}
+.opt .lgs .lgq input{width:8.5rem;text-align:left;font-size:0.75rem}
+.opt .lgpick{position:absolute;left:0;top:100%;z-index:3;min-width:14rem;display:flex;flex-direction:column;background:var(--p);border:1px solid var(--am)}
+.opt .lgpick button{background:none;border:0;border-bottom:1px solid var(--ln);color:var(--tx);text-align:left;font-size:0.75rem;padding:0.25rem 0.5rem;cursor:pointer;white-space:nowrap}
+.opt .lgpick button:hover{background:var(--p2)}.opt .lgpick i{font-style:normal;color:var(--mu);margin-left:0.375rem}
+.opt .lgpick span{padding:0.25rem 0.5rem;color:var(--mu)}
+.opt .lgeb{display:flex;flex-wrap:wrap;align-items:center;gap:0.5rem;padding-top:0.375rem}
+.opt .lgeb .lgsave{border-color:var(--am);color:var(--am)}
+.opt .lgmsg{color:var(--rd);flex-basis:100%}
 .opt .setmsg{padding:0.3125rem 1rem;border-bottom:1px solid var(--ln);color:var(--rd);font-size:0.7188rem;white-space:normal}
 .opt .luh{align-items:center;padding-top:0.375rem}.opt .luh>span:first-child{color:var(--tx);font-weight:700}
 .opt .unp{font-style:normal;font-size:0.5938rem;font-weight:800;color:var(--am);border:1px solid #ffb00066;padding:0 0.3125rem;margin-left:0.5rem;letter-spacing:0.0375rem}

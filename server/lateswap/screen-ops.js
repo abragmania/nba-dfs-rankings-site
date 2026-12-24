@@ -437,7 +437,7 @@ const NOT_FOR_REFILL = ["count", "minUnique", "pinned", "exposure", "variancePct
 
 /**
  * What the board holds that a re-optimize must honour (RULES R4): the excluded men per mode (the saved picks, args.picks), the settings of each mode
- * (body.settings = { Cash: {...}, GPP: {...} }, the optimizer panel's team and game limits, ownership rules, max total ownership) and the
+ * (body.settings = { Cash: {...}, GPP: {...} }, the optimizer panel's team and game limits, logic rules, ownership rules, max total ownership) and the
  * Max % across the set, each mode's own (body.exposure = { Cash, GPP }; one flat set is GPP's). Returns the engine's { excluded: { Cash, GPP } (each spot reads its mode's), settingsByMode, exposure, notes }; whatever it cannot apply or was not
  * given is named in notes, which the engine puts on every spot it re-fills. A Min % does not apply across a set of entries (actions.js refuses it), so it is dropped and named.
  */
@@ -471,7 +471,7 @@ function boardState(body, picks, state, slate, nowMs, gamesOff = [], lateNo = nu
   let settingsByMode = null;
   if (given == null)
     notes.push(
-      "The board's saved optimizer settings (team and game limits, ownership rules, max total ownership) and Max % were not sent with this request, so this re-fill used none of them.",
+      "The board's saved optimizer settings (team and game limits, logic rules, ownership rules, max total ownership) and Max % were not sent with this request, so this re-fill used none of them.",
     );
   else if (typeof given !== "object" || Array.isArray(given))
     notes.push(
@@ -510,6 +510,15 @@ function boardState(body, picks, state, slate, nowMs, gamesOff = [], lateNo = nu
       settingsByMode[m] = kept;
     }
   }
+  // A mode whose saved logic rules the screen could not read (settings-panel.js refillState settingsRefuse): its spots are not re-filled, with
+  // the board's own sentence (actions.js keptFill), as its builds refuse; never re-filled as if he had no rules.
+  if (body.settingsRefuse != null && typeof body.settingsRefuse === "object" && !Array.isArray(body.settingsRefuse))
+    for (const m of MODES) {
+      const why = body.settingsRefuse[m];
+      if (typeof why !== "string" || !why) continue;
+      settingsByMode ??= {};
+      settingsByMode[m] = { refuse: why.slice(0, 400) };
+    }
   // Each mode's own Max % binds its own spots (Cash obeys its own, question Q9; landmine 8, 12-15).
   const sent = exposureByMode(body.exposure),
     exposure = {};

@@ -42,9 +42,17 @@ function pairProblem(v, ok, words, off, ordered) {
 function partsProblem(parts, mode, off = false) {
   if (!plain(parts)) return "must be an object of raw, teams and limits";
   const extra = Object.keys(parts).find(
-    (k) => !["raw", "teams", "limits", "logic", ...(off ? ["rules"] : [])].includes(k),
+    (k) => !["raw", "teams", "limits", "logic", ...(off ? ["rules", "logicBase"] : [])].includes(k),
   );
   if (extra) return `has a part the settings do not keep: ${short(extra)}`;
+  // A change's logic list names the list it replaces (logicBase, the text of it: board/opt-change.js textOf); saveOptSettings refuses it when the kept list is another.
+  if (
+    parts.logicBase !== undefined &&
+    (typeof parts.logicBase !== "string" || parts.logicBase.length > LOGIC_BYTES * 2)
+  )
+    return "names the rules it replaces in a form that cannot be used";
+  if (off && parts.logic !== undefined && parts.logicBase === undefined)
+    return "changes the logic rules without naming the list it replaces";
   // His logic rules (optimize.js readLogic, the same check a build makes): kept and sent whole, so a change carries the full list.
   if (parts.logic !== undefined) {
     if (JSON.stringify(parts.logic).length > LOGIC_BYTES)
@@ -52,7 +60,7 @@ function partsProblem(parts, mode, off = false) {
     const logic = readLogic(parts.logic);
     if (logic.error) return `has logic rules that cannot be used: ${logic.error}`;
   }
-  const { raw = {}, teams = {}, limits = {}, rules = {} } = parts;
+  const { raw = {}, teams = {}, limits = {}, rules = {} } = parts; // logicBase is read by saveOptSettings (clashesOf) only, never kept
   if (!plain(raw) || !plain(teams) || !plain(limits) || !plain(rules))
     return "must hold raw, teams and limits as objects";
   for (const [k, r] of Object.entries(rules)) {

@@ -1,6 +1,6 @@
 // The optimizer panel's Build: the ready check, the build, the end notice and the late-swap build, moved out of panel.js.
 import { lsBuild } from "./lateswap-run.js";
-import { readSettings } from "./settings-panel.js";
+import { readSettings, logicRefusal } from "./settings-panel.js";
 import { retryWork, buildHand, workUnreadableWhy, NOT_LOADED } from "./work-panel.js";
 import { limitsRefusal, sentLimits } from "./row-limits.js";
 import { freshOpt, optRefusal } from "./opt-store.js";
@@ -9,7 +9,7 @@ import { keepBuild, markOld } from "./lineups-panel.js";
 import { newBuild } from "./recent-builds.js";
 import { keysOf, figuresDiffer, rowsIn } from "./build-stamps.js";
 import { watchBuild, endWatch, showWait, waitToBuild } from "./build-progress.js";
-import { postBuild, render, own, liveOf, limOf, markBad } from "./panel.js";
+import { postBuild, render, own, liveOf, limOf, markBad, logicOf } from "./panel.js";
 
 const NOT_REACHED = "your change has not reached the board yet.";
 
@@ -87,7 +87,8 @@ async function catchUpTo(X, mode, used) {
 async function buildNow(X, unchecked = null) {
   const { P } = X;
   // limOf: a limit box holding unsaved text, or limits that cannot make a lineup, refuse the build here with a sentence naming the team or game.
-  const { settings, bad } = readSettings(P.raw[P.mode], P.mode, liveOf(X), limOf(X));
+  // His logic rules go with every build (and Late Optimize with Settings on): a list the engine's check refuses stops it here, said (bad.logic).
+  const { settings, bad } = readSettings(P.raw[P.mode], P.mode, liveOf(X), limOf(X), logicOf(P, P.mode));
   const name = X.ctx().name,
     mode = P.mode;
   const wrong = Object.keys(bad).find((k) => !P.ls || k === "buildOn" || (!P.ls.plain && k !== "count")); // Build on is read with Settings off too
@@ -113,7 +114,7 @@ async function buildNow(X, unchecked = null) {
     return pageRefused(X, mode, why);
   }
   // This mode's stored Min % and Max % are there but cannot be read: who is held to what is unknown, so nothing is built in it until a box saves a new set (fails closed). Late Optimize sends them with settings on, so it refuses too; Settings off sends none.
-  const limNo = P.ls?.plain ? null : (optRefusal(P, mode) ?? limitsRefusal(P, mode)); // the app's copy of the settings the same way (opt-store.js)
+  const limNo = P.ls?.plain ? null : (optRefusal(P, mode) ?? limitsRefusal(P, mode) ?? logicRefusal(P, mode)); // the app's copy of the settings the same way (opt-store.js), and his saved logic rules
   if (limNo) {
     X.toast(limNo, "err");
     return pageRefused(X, mode, limNo);
@@ -158,7 +159,15 @@ async function buildNow(X, unchecked = null) {
     const prev = P.results[mode];
     if (!out.lineups.length) markOld(X, mode, out.note, own); // the lineups still on show are from before his last change: no file and no save of them until a build works (Adam 12-15, landmine 1)
     if (!out.lineups.length && prev?.lineups.length)
-      P.results[mode] = { ...prev, note: out.note ?? null, partial: out.partial ?? null, error: null, kept: true }; // nothing built (a stop, or a note saying why): the lineups on show stay to read
+      P.results[mode] = {
+        ...prev,
+        note: out.note ?? null,
+        partial: out.partial ?? null,
+        error: null,
+        kept: true,
+        logic: out.logic ?? null,
+        logicBuilt: 0,
+      }; // nothing built (a stop, or a note saying why): the lineups on show stay to read; the Rules section says what this build did with each rule (colliding ones named)
     else
       P.results[mode] = {
         idx: 0,
@@ -176,6 +185,8 @@ async function buildNow(X, unchecked = null) {
         builtAt: Date.now(),
         no: out.no?.names ?? null,
         rerun: out.rerun ?? null,
+        logic: out.logic ?? null, // per rule: its state and the lineups it touched (optimize.js logicReport), drawn beside each rule
+        logicBuilt: out.lineups.length,
       }; // no: the NO men this build left out (lineup/no-list.js), each lineup's heading line; rerun: what remakes it (build-route.js)
     // The lineups are kept as this mode's build on the Lineups tab, replacing only the last build of this mode (Adam 11-07, 11-12, 11-14,
     // 11-20); the other mode's result, notes and build stay. The panel says "N lineups built: open Lineups" and Build never moves Adam
