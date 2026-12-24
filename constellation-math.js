@@ -5,6 +5,10 @@
 // they may fill, the way DraftKings' own flex assignment does) AND what is left of the cap after him still pays the cheapest possible fill of the other open slots from the real pool
 // (cheapestFill: a real assignment of distinct men, never a flat figure). A man who does not fit says why: "no spot left for a C" (slots), "over by $X" (cap), or both (G62: never silent).
 import { SLOTS, SALARY_CAP, slotMask, assign } from "./slots.js";
+import { isNum } from "./figures.js";
+
+/** A lineup's total projection: the sum of its men's, or null when any man's projection is unknown (R1: unknown is never 0, so a total missing a man is not a total). Pure. */
+export const lineupTotal = (men) => (men.every((p) => isNum(p?.projection)) ? men.reduce((t, p) => t + p.projection, 0) : null);
 
 const N = SLOTS.length;
 export const EMPTY = () => new Array(N).fill(null);
@@ -190,7 +194,7 @@ export function pickFinishes(lineups, { slots, byId }) {
           kind,
           for: key,
           seat: s.seat,
-          total: l.projection ?? s.men.reduce((t, p) => t + (p.projection ?? 0), 0),
+          total: isNum(l.projection) ? l.projection : lineupTotal(s.men), // null (shown as a dash) when a man's projection is unknown, never counted as 0
           left: SALARY_CAP - s.salary,
           men: s.men,
           shape: shapeOf(s.men),

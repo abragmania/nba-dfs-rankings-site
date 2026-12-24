@@ -96,10 +96,12 @@ const appliedView = (applied, overrides) => (applied ? { at: applied.at, count: 
 /**
  * The slate's turn of his typed minutes into adjustments (min-adjust.js), before the page reads his work: the line naming any still typed, or null. Only in the app (server.js adjustTyped): the public
  * site never converts, it takes the app's converted file from the next publish (the review of 12-23, finding 3). Its failure is logged and the read goes on: his typed numbers are still read as typed,
- * so nothing on screen is wrong meanwhile.
+ * so nothing on screen is wrong meanwhile. Only on the newest slate (inputs.newest, the same test the resend uses): opening an old slate's Console is a read and never rewrites his saved work there, where
+ * his typed numbers simply stay typed and are read as typed.
  */
 export function adjustOnce(ctx, slate, inputs, nowMs) {
   if (ctx?.adjustTyped !== true) return null;
+  if (inputs?.newest !== true) return null;
   try {
     const r = migrateTypedMinutes(slate, inputs, nowMs);
     return typedKeptLine(r?.kept, (id) => Object.values(inputs?.teams ?? {}).flatMap((t) => t.men ?? []).find((p) => p.id === id)?.name ?? id);

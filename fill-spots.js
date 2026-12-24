@@ -2,6 +2,7 @@
 // place of one menu per spot. Pure: the plan and its words; the page sends each spot as its own menu would (lsw-upload-flow.js fillSpots).
 import { gppNumber } from "./assign-order.js";
 import { isCashSpot } from "./spot-name.js";
+import { isNum } from "./figures.js";
 
 /** The same eight men are one lineup, whatever their slots. "" for a spot with none. */
 const keyOf = (ids) => (ids.every((id) => id == null) ? "" : [...ids].sort().join("|"));
@@ -11,7 +12,7 @@ const keyOf = (ids) => (ids.every((id) => id == null) ? "" : [...ids].sort().joi
  * that is not free holds a lineup he set or swapped, and is never written. saved: the slate's saved lineups; pool(mode): Map dk_id -> the man
  * as that mode shows him.
  * Free GPP #n spots, in number order, take the GPP lineups no left spot holds, highest projection first (the Lineups tab's own default
- * order). The free Cash spot takes the Cash lineup only when exactly one is saved: between several the choice is Adam's. A lineup holding a
+ * order), a lineup holding a man with no projection after them all (noTotal counts them). The free Cash spot takes the Cash lineup only when exactly one is saved: between several the choice is Adam's. A lineup holding a
  * man who is Out or off the slate takes no spot.
  * Returns { assignments: [{ spot, lineup_id }], asSet (left as he set them), out, spare (GPP lineups past the last free spot), empty (free
  * spots left as they were), twice (unfilled spots whose lineup is also on another spot), holdsOut (unfilled spots holding an Out man),
@@ -22,12 +23,24 @@ export function planFill({ spots, saved, pool }) {
     const p = pool(mode).get(id);
     return Boolean(p && !p.out && !p.missing);
   };
-  const proj = (l) => l.slots.reduce((t, id) => t + (pool(l.mode).get(id)?.proj ?? 0), 0);
+  // a lineup's total, or null when any man's projection is unknown (R1: unknown is never 0); such a lineup is ranked after every lineup with a total, and counted (noTotal)
+  const proj = (l) => {
+    const ps = l.slots.map((id) => pool(l.mode).get(id)?.proj);
+    return ps.every(isNum) ? ps.reduce((t, v) => t + v, 0) : null;
+  };
   const ok = saved.filter((l) => l.legal !== false && l.slots.every((id) => playing(l.mode, id)));
   const free = spots.filter((s) => s.free);
   const kept = new Set(spots.filter((s) => !s.free).map((s) => keyOf(s.lineup)));
   const gppSpots = free.filter((s) => gppNumber(s.name) !== null).sort((a, b) => gppNumber(a.name) - gppNumber(b.name));
-  const gpp = ok.filter((l) => l.mode !== "Cash" && !kept.has(keyOf(l.slots))).sort((a, b) => proj(b) - proj(a));
+  const totals = new Map(ok.map((l) => [l, proj(l)]));
+  const gpp = ok
+    .filter((l) => l.mode !== "Cash" && !kept.has(keyOf(l.slots)))
+    .sort((a, b) => {
+      const x = totals.get(a),
+        y = totals.get(b);
+      if (x === null || y === null) return (x === null) - (y === null);
+      return y - x;
+    });
   const assignments = gppSpots.slice(0, gpp.length).map((s, i) => ({ spot: s.name, lineup_id: String(gpp[i].id) }));
   const cashSpot = free.find((s) => isCashSpot(s.name));
   const cash = ok.filter((l) => l.mode === "Cash");
@@ -44,6 +57,7 @@ export function planFill({ spots, saved, pool }) {
     twice: unfilled.filter((s) => after.some((o) => o.name !== s.name && o.key === s.key)).map((s) => s.name),
     holdsOut: unfilled.filter((s) => !s.lineup.every((id) => playing(s.mode, id))).map((s) => s.name),
     cashChoice: cashSpot && cash.length > 1 ? cash.length : 0,
+    noTotal: gpp.filter((l) => totals.get(l) === null).length,
   };
 }
 
@@ -58,5 +72,6 @@ export function fillWords(plan) {
   if (plan.cashChoice) parts.push(`${plan.cashChoice} Cash lineups are saved, so pick the Cash one in its list`);
   if (plan.spare) parts.push(`${plan.spare} saved GPP ${plan.spare === 1 ? "lineup" : "lineups"} had no spot left`);
   if (plan.out) parts.push(`${plan.out} skipped for holding a man who is Out or off the slate`);
+  if (plan.noTotal) parts.push(`${plan.noTotal} saved GPP ${plan.noTotal === 1 ? "lineup was" : "lineups were"} ranked last for holding a man with no projection`);
   return `${parts.join("; ")}.`;
 }

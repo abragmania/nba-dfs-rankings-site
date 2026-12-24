@@ -135,7 +135,7 @@ body:not(.phone) .gm-view{margin:0 calc(1.2vw - var(--gut));border-radius:0.9rem
 .gm-bn .gm-flip{left:0.2rem;top:0.2rem}
 .gm-rm .gm-flip{right:4.6rem;top:0}
 .gm-gone{display:flex;flex-wrap:wrap;align-items:baseline;gap:0.1rem 0.8rem;margin-top:0.2rem}
-.gm-gm b{font-weight:500;text-decoration:line-through;text-decoration-thickness:0.08rem}
+.gm-gm b{font-weight:500;color:var(--mu)} /* an Out man is dimmed, never struck through (R54: a struck name is hard to read) */
 .gm-gm .gm-flip{left:0;top:0}
 /* the mark outranks the minutes' own small arrows and words: filled, the same on every card */
 .gmv i.gm-d.gm-d{display:inline-block;margin:0 0 0 0.35rem;padding:0 0.35rem;border-radius:0.35rem;font-size:1.25rem;font-weight:800;line-height:1.4;letter-spacing:0;white-space:nowrap;vertical-align:middle;color:#06120a;background:#39e58c}
