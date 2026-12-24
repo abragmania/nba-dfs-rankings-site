@@ -23,7 +23,7 @@
     "final_pre_lock": "pull.json final_pre_lock",
     "game": "dk_salaries.csv Game Info",
     "tip": "dk_salaries.csv Game Info (Eastern)",
-    "line": "ESPN scoreboard odds (raw/2026-12-24T132039-0500/public/2026-12-24T134014-0500): overUnder and pointSpread.home.close.line",
+    "line": "ESPN scoreboard odds (raw/2026-12-24T132039-0500/public/2026-12-24T171538-0500): overUnder and pointSpread.home.close.line",
     "favourite": "worked out from ESPN's home spread",
     "spread": "worked out from ESPN's home spread",
     "total": "ESPN scoreboard odds overUnder",
@@ -51,16 +51,16 @@
     "on_report_but_playing": "none: dk_salaries.csv carries no such figure",
     "slate_list": "Adam's DraftKings salary file (dk_salaries.csv), the fallback for a night TwoGun's board is not up",
     "game_lines": "ESPN for 5 of 5 games",
-    "public_read": "raw/2026-12-24T132039-0500/public/2026-12-24T134014-0500",
+    "public_read": "raw/2026-12-24T132039-0500/public/2026-12-24T171538-0500",
     "fallback": "This slate is built from your DraftKings salary file because TwoGun's board was not up: 174 men, 5 games; TwoGun's minutes, projections and ownership are empty. Game lines: ESPN for 5 of 5 games.",
     "public_note": null
   },
   "games": [
-    {"game":"SAS@NYK","away":"SAS","home":"NYK","tip":"Fri, Dec 25, 11:00 AM CT","line":"SAS −4.5, total 214.5","favourite":"SAS","spread":-4.5,"total":214.5,"implied":{"SAS":109.5,"NYK":105},"line_source":"espn"},
-    {"game":"PHI@LAL","away":"PHI","home":"LAL","tip":"Fri, Dec 25, 4:00 PM CT","line":"LAL −3.5, total 222.5","favourite":"LAL","spread":-3.5,"total":222.5,"implied":{"PHI":109.5,"LAL":113},"line_source":"espn"},
+    {"game":"SAS@NYK","away":"SAS","home":"NYK","tip":"Fri, Dec 25, 11:00 AM CT","line":"SAS −5.5, total 213.5","favourite":"SAS","spread":-5.5,"total":213.5,"implied":{"SAS":109.5,"NYK":104},"line_source":"espn"},
+    {"game":"PHI@LAL","away":"PHI","home":"LAL","tip":"Fri, Dec 25, 4:00 PM CT","line":"LAL −3.5, total 223.5","favourite":"LAL","spread":-3.5,"total":223.5,"implied":{"PHI":110,"LAL":113.5},"line_source":"espn"},
     {"game":"MIA@BOS","away":"MIA","home":"BOS","tip":"Fri, Dec 25, 1:30 PM CT","line":"BOS −6.5, total 226.5","favourite":"BOS","spread":-6.5,"total":226.5,"implied":{"MIA":110,"BOS":116.5},"line_source":"espn"},
     {"game":"DEN@GSW","away":"DEN","home":"GSW","tip":"Fri, Dec 25, 9:30 PM CT","line":"DEN −2.5, total 235.5","favourite":"DEN","spread":-2.5,"total":235.5,"implied":{"DEN":119,"GSW":116.5},"line_source":"espn"},
-    {"game":"OKC@MIN","away":"OKC","home":"MIN","tip":"Fri, Dec 25, 7:00 PM CT","line":"MIN −5.5, total 225.5","favourite":"MIN","spread":-5.5,"total":225.5,"implied":{"OKC":110,"MIN":115.5},"line_source":"espn"}
+    {"game":"OKC@MIN","away":"OKC","home":"MIN","tip":"Fri, Dec 25, 7:00 PM CT","line":"MIN −5.5, total 224.5","favourite":"MIN","spread":-5.5,"total":224.5,"implied":{"OKC":109.5,"MIN":115},"line_source":"espn"}
   ],
   "players": [
     {"dk_id":"45482502","name":"Victor Wembanyama","team":"SAS","opponent":"NYK","game":"SAS@NYK","positions":["C"],"roster_positions":["C","UTIL"],"tip":"Fri, Dec 25, 11:00 AM CT","salary":12000,"minutes":null,"projection":null,"ceiling":null,"value":null,"proj_own":null,"injury_status":null,"starter":null,"dd_pct":null,"td_pct":null,"no_history":null},
