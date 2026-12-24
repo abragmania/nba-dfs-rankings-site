@@ -1,5 +1,5 @@
 // The optimizer's exact search (server/lineup/optimize.js calls it): the run's search context, the start state, the rules a full lineup must meet and the
-// branch and bound itself. Split from optimize.js (global rule: a file over 600 lines is split); the bodies are optimize.js's, unchanged.
+// branch and bound itself, and the logic rules' tests (12-24). Split from optimize.js.
 // Pure (no file or network access) and browser-safe: the public site runs it (site-src/opt-worker.js). Cash and GPP both maximize total projection; the
 // feed's ceiling is never read (optimizer standard A21); a man missing a figure never reaches the pool, so none is scored as zero (RULES R1).
 import { SLOTS, slotMask, pinnedMask } from "../../slots.js";
@@ -40,6 +40,101 @@ function sumFirst(arr, i, k) {
   let t = 0;
   for (let r = 0; r < k; r++) t += arr[i * N + r];
   return t;
+}
+
+/*
+ * The logic rules (Adam's if-then order, 2:13 PM 12-24): optimize.js readLogic checks them and logicPlan compiles the ones in force into s.lx =
+ * { atoms: [{ key, test(man) }], rules: [{ x, cond, eff }] }. An atom is one set of men; cond is null for a group limit (it binds every lineup) or a
+ * test tree of { op: "cnt", a, min, max } (at least min and at most max men of atom a), { op: "and" | "or", of: [tree] } and { op: "not", of: tree };
+ * eff is a list of { a, min, max }. A lineup is legal only when, for every rule, its cond is false or every eff holds. Each test reads only how many
+ * men of each atom the lineup holds, so the searches keep those counts as they go. With no rule in force s.lx is null and no search reads any of this.
+ */
+
+/** The per-run tables of the rules in force: which atoms each pool man is in, how many of each atom remain from each pool index on, and the held men's counts. */
+function logicTables(lx, sorted, lockedMen) {
+  const A = lx.atoms.length,
+    n = sorted.length;
+  const atomsOf = sorted.map((p) => lx.atoms.flatMap((atom, a) => (atom.test(p) ? [a] : [])));
+  const suf = lx.atoms.map((_, a) => {
+    const c = new Int32Array(n + 1);
+    for (let i = n - 1; i >= 0; i--) c[i] = c[i + 1] + (atomsOf[i].includes(a) ? 1 : 0);
+    return c;
+  });
+  const lockA = new Int32Array(A);
+  for (const p of lockedMen) for (let a = 0; a < A; a++) if (lx.atoms[a].test(p)) lockA[a]++;
+  return { rules: lx.rules, atoms: lx.atoms, atomsOf, suf, lockA };
+}
+
+/** True when the test tree c holds for a lineup with cnt[a] men of each atom. */
+function condNow(c, cnt) {
+  if (c.op === "cnt") return cnt[c.a] >= c.min && cnt[c.a] <= c.max;
+  if (c.op === "and") return c.of.every((x) => condNow(x, cnt));
+  if (c.op === "or") return c.of.some((x) => condNow(x, cnt));
+  return !condNow(c.of, cnt);
+}
+
+/** True when the rule's test tree holds (always, for a group limit): the rule then bound this lineup. */
+export const ruleFires = (rule, cnt) => !rule.cond || condNow(rule.cond, cnt);
+
+/** True when one compiled rule holds for a full lineup with cnt[a] men of each atom. */
+export function ruleHolds(rule, cnt) {
+  if (rule.cond && !condNow(rule.cond, cnt)) return true;
+  for (const e of rule.eff) if (cnt[e.a] < e.min || cnt[e.a] > e.max) return false;
+  return true;
+}
+
+/** True when every compiled rule holds for a full lineup. */
+export function logicHolds(rules, cnt) {
+  for (let r = 0; r < rules.length; r++) if (!ruleHolds(rules[r], cnt)) return false;
+  return true;
+}
+
+/** How far a full lineup is from meeting the rules, for the fast search's repair: 0 when it meets them all, else one per broken rule plus the men its effects are off by. */
+export function logicGap(rules, cnt) {
+  let v = 0;
+  for (let r = 0; r < rules.length; r++) {
+    const rule = rules[r];
+    if (ruleHolds(rule, cnt)) continue;
+    v += 1;
+    for (const e of rule.eff) v += Math.max(0, e.min - cnt[e.a]) + Math.max(0, cnt[e.a] - e.max);
+  }
+  return v;
+}
+
+// A node's three-valued test: 1 when the tree holds for every way of finishing the lineup, 0 when it holds for none, 2 when that is still open.
+// Each atom's final count lies between its count now and that plus the most the k men left (all from pool index i on) can add.
+export function condRange(c, cnt, suf, i, k) {
+  if (c.op === "cnt") {
+    const lo = cnt[c.a],
+      hi = lo + Math.min(k, suf[c.a][i]);
+    if (lo >= c.min && hi <= c.max) return 1;
+    return hi < c.min || lo > c.max ? 0 : 2;
+  }
+  if (c.op === "not") {
+    const v = condRange(c.of, cnt, suf, i, k);
+    return v === 2 ? 2 : 1 - v;
+  }
+  const and = c.op === "and";
+  let open = false;
+  for (const x of c.of) {
+    const v = condRange(x, cnt, suf, i, k);
+    if (v === 2) open = true;
+    else if (and ? v === 0 : v === 1) return v;
+  }
+  return open ? 2 : and ? 1 : 0;
+}
+
+/** False when some rule is sure to fire and one of its effects can no longer hold, whatever the k men left from pool index i on are: a valid cut, so the search stays exact. */
+export function logicReachable(lx, cnt, i, k) {
+  for (let r = 0; r < lx.rules.length; r++) {
+    const rule = lx.rules[r];
+    if (rule.cond && condRange(rule.cond, cnt, lx.suf, i, k) !== 1) continue;
+    for (const e of rule.eff) {
+      const lo = cnt[e.a];
+      if (lo > e.max || lo + Math.min(k, lx.suf[e.a][i]) < e.min) return false;
+    }
+  }
+  return true;
 }
 
 /**
@@ -84,6 +179,7 @@ export function buildContext(pool, lockedMen, mode, s) {
     tIdx,
     gIdx,
   };
+  ctx.lx = s.lx ? logicTables(s.lx, sorted, lockedMen) : null;
   ctx.minTeams = teams.map((_, t) => t).filter((t) => ctx.hardMin[t] > 0 || ctx.softMin[t] > 0);
   ctx.gamesWithMin = games.map((_, g) => g).filter((g) => ctx.gameMin[g] > 0);
   // Suffix tables: cheapest and dearest salaries, smallest ownerships, per-team counts.
@@ -114,6 +210,7 @@ export function baseState(ctx) {
     baseSal: 0,
     baseOwn: 0,
     hitCount: ruleCounts(ctx.rules, ctx.lockedMen),
+    atomCount: ctx.lx ? Int32Array.from(ctx.lx.lockA) : null,
   };
   ctx.lockedMen.forEach((p, k) => {
     const next = new Set();
@@ -136,7 +233,7 @@ function leafOk(ctx, s, st, salary) {
   for (const t of ctx.minTeams)
     if (st.teamCount[t] < ctx.hardMin[t] || (st.teamCount[t] > 0 && st.teamCount[t] < ctx.softMin[t])) return false;
   for (const g of ctx.gamesWithMin) if (st.gameCount[g] < ctx.gameMin[g]) return false;
-  return true;
+  return !ctx.lx || logicHolds(ctx.lx.rules, st.atomCount);
 }
 
 /** False when the k men still to pick from i on cannot meet some rule, whatever they score. */
@@ -151,6 +248,7 @@ export function canFinish(ctx, s, st, i, k, salary, ow) {
     if (!ruleReachable(ctx.rules[r], st.hitCount[r], k, hit, ctx.n - i - hit)) return false;
   }
   if (st.distinctGames + k < s.minGames) return false;
+  if (ctx.lx && !logicReachable(ctx.lx, st.atomCount, i, k)) return false;
   let deficit = 0;
   for (let m = 0; m < ctx.minTeams.length; m++) {
     const t = ctx.minTeams[m];
@@ -190,8 +288,9 @@ export function solve(ctx, s, cuts, maxShared, firstFit = false, seed = null, ma
   const { n, val, sal, own, mask, team, game, hit } = ctx;
   const L = ctx.lockedMen.length;
   const st = baseState(ctx);
-  const { teamCount, gameCount, hitCount } = st;
+  const { teamCount, gameCount, hitCount, atomCount } = st;
   const R = ctx.rules.length;
+  const atomsOf = ctx.lx ? ctx.lx.atomsOf : null; // the logic rules' sets each man is in; null with no rule on, so that search runs as before
   const cutOf = Array.from({ length: n }, () => []);
   cuts.forEach((c, ci) => c.forEach((i) => cutOf[i].push(ci)));
   const shared = new Int32Array(cuts.length);
@@ -273,9 +372,11 @@ export function solve(ctx, s, cuts, maxShared, firstFit = false, seed = null, ma
       if (gameCount[game[i]]++ === 0) st.distinctGames++;
       for (const ci of cutOf[i]) shared[ci]++;
       for (let r = 0; r < R; r++) if (hit[r][i]) hitCount[r]++;
+      if (atomsOf) for (const a of atomsOf[i]) atomCount[a]++;
       chosen.push(i);
       dfs(i + 1, k - 1, v + val[i], salary + sal[i], ow + own[i]);
       chosen.pop();
+      if (atomsOf) for (const a of atomsOf[i]) atomCount[a]--;
       for (let r = 0; r < R; r++) if (hit[r][i]) hitCount[r]--;
       for (const ci of cutOf[i]) shared[ci]--;
       if (--gameCount[game[i]] === 0) st.distinctGames--;

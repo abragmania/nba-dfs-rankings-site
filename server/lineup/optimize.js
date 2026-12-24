@@ -18,7 +18,17 @@ import {
 import { EPS, buildBound } from "./bound.js";
 import { readExposure, countLimits, limitStart, buildLimited } from "./exposure.js";
 import { fastLineup, checkFastLineup, jitter, seededRandom } from "./fast-search.js";
-import { isNum, byIdOrder, buildContext, baseState, canFinish, solve } from "./exact-search.js"; // the exact search, split out (global rule: files over 600 lines)
+import {
+  isNum,
+  byIdOrder,
+  buildContext,
+  baseState,
+  canFinish,
+  solve,
+  ruleHolds,
+  ruleFires,
+  condRange,
+} from "./exact-search.js"; // the exact search, split out
 import { outFor, OUT_WHY, UNKNOWN_WHY } from "../../figures.js";
 import { BUILD_ON } from "../../floor.js";
 import { readOwnRules, ruleCounts, ruleMet, ruleWords, noFigureNote, liftForHeld } from "../../own-rules.js";
@@ -61,6 +71,7 @@ const SETTING_KEYS = [
   "exposure",
   "variancePct",
   "buildOn",
+  "logic",
 ];
 const isInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
 const isPlain = (v) => v != null && typeof v === "object" && !Array.isArray(v);
@@ -154,7 +165,364 @@ export function readSettings(mode, settings, slateTeams, slateGames) {
   const limits = readExposure(st.exposure);
   if (limits.error) return { error: limits.error };
   s.exposure = limits.exposure; // Cash obeys its own Min % and Max % as GPP does (question Q9, yes; Adam 1:22 PM 11-20: kept per mode, the page sends the build's mode's)
+  // His logic rules bind in Cash and GPP alike; logicPlan (runSearch) decides which are in force once the pool is known.
+  const logic = readLogic(st.logic);
+  if (logic.error) return { error: logic.error };
+  s.logic = logic.rules;
   return { s };
+}
+
+/*
+ * settings.logic: Adam's optimizer rules, stage 1 of the shared design (claude-rules handoff/optimizer-rules-spec-2026-12-24.md; his order of 2:13 PM 12-24).
+ * A list, in his order, of at most LOGIC_MAX_RULES rules:
+ *   { id, name, on, kind: "group", set: SET, min?, max? }
+ *       at least min and at most max men of SET in every lineup; min equal to max is "exactly".
+ *   { id, name, on, kind: "if", when: COND, then: [EFFECT, ...] }
+ *       in every lineup where COND holds, every EFFECT holds.
+ * id: text of 1 to 40 characters, unique in the list. name: text of at most 80 characters. on: true or false; an off rule is kept and never read by a search.
+ * SET: { men: [dk_id, ...] } (1 to 30 named men), or one or more of { team: "BOS", game: "BOS@NYK", position: "PG" }, the men matching every one given.
+ *   A man is at a position when it is among his DraftKings roster positions (PG, SG, SF, PF, C, G, F, UTIL), so { team, position } is a position on a team.
+ * COND: { type: "has", man: dk_id }                    he is in the lineup;
+ *     | { type: "count", set: SET, min?, max? }        at least min and at most max men of SET are in it (a team's or a game's set: that team or game has so many men in it);
+ *     | { type: "and", of: [COND, ...] } | { type: "or", of: [COND, ...] }   1 to 10 parts;
+ *     | { type: "not", of: COND }.
+ *   A rule's condition is at most LOGIC_MAX_DEPTH levels deep and has at most LOGIC_MAX_TESTS parts in all.
+ * EFFECT (1 to 10 a rule): { type: "atLeast", set: SET, n: 1-8 } | { type: "atMost", set: SET, n: 0-8 } | { type: "forbid", set: SET }.
+ * Every count is a whole number from 0 to 8, a min and a max at least one of them given, never a min above its max. A field not named here is refused, and every
+ * refusal is one plain sentence naming the rule. No projection is raised or cut by a rule in this stage.
+ * In a build (logicPlan): a rule naming a man who is Out, excluded, cannot be scored or is not on the slate, or a team or game not on it, is switched off by itself
+ * with a note; a rule his locked, hand-picked or pinned men already break is set aside, since they win, with a note; when no lineup can meet the rules in force,
+ * the note names the rules that collide. result.logic then says, per rule, its state and how many lineups it touched (logicReport).
+ */
+export const LOGIC_MAX_RULES = 40;
+export const LOGIC_MAX_DEPTH = 6;
+export const LOGIC_MAX_TESTS = 60;
+const LOGIC_MAX_EFFECTS = 10,
+  LOGIC_MAX_PARTS = 10,
+  LOGIC_MAX_MEN = 30;
+const LOGIC_RULE_KEYS = {
+  group: ["id", "name", "on", "kind", "set", "min", "max"],
+  if: ["id", "name", "on", "kind", "when", "then"],
+};
+const LOGIC_COND_KEYS = {
+  has: ["type", "man"],
+  count: ["type", "set", "min", "max"],
+  and: ["type", "of"],
+  or: ["type", "of"],
+  not: ["type", "of"],
+};
+const LOGIC_EFFECT_KEYS = { atLeast: ["type", "set", "n"], atMost: ["type", "set", "n"], forbid: ["type", "set"] };
+const isDkId = (v) => typeof v === "string" && /^\d{1,12}$/.test(v);
+const shortText = (v) => JSON.stringify(String(v).slice(0, 40));
+const extraKey = (o, allowed) => Object.keys(o).find((k) => !allowed.includes(k));
+
+/** Why a set cannot be used, or null. */
+function logicSetProblem(set) {
+  if (!isPlain(set)) return "a set must be an object of named men, or of a team, a game or a position.";
+  if (Object.hasOwn(set, "men")) {
+    if (Object.keys(set).length !== 1) return "a set of named men takes no team, game or position as well.";
+    const men = set.men;
+    if (!Array.isArray(men) || !men.length || men.length > LOGIC_MAX_MEN || !men.every(isDkId))
+      return `a set of named men must list 1 to ${LOGIC_MAX_MEN} DraftKings ids.`;
+    return new Set(men).size === men.length ? null : "a set names the same man twice.";
+  }
+  const extra = extraKey(set, ["team", "game", "position"]);
+  if (extra) return `a set has a field it does not take: ${shortText(extra)}.`;
+  if (!Object.keys(set).length) return "a set needs named men, or a team, a game or a position.";
+  if (set.team != null && !(typeof set.team === "string" && /^[A-Z]{2,4}$/.test(set.team)))
+    return `a set's team ${shortText(set.team)} is not a team code.`;
+  if (set.game != null && !(typeof set.game === "string" && /^[A-Z]{2,4}@[A-Z]{2,4}$/.test(set.game)))
+    return `a set's game ${shortText(set.game)} is not a game such as BOS@NYK.`;
+  if (set.position != null && !SLOTS.includes(set.position))
+    return `a set's position ${shortText(set.position)} is not one of ${SLOTS.join(", ")}.`;
+  return null;
+}
+
+/** Why a { min?, max? } count cannot be used, or null. */
+function logicRangeProblem(o) {
+  if (o.min == null && o.max == null) return "a count needs a min, a max or both.";
+  if ((o.min != null && !isInt(o.min, 0, N)) || (o.max != null && !isInt(o.max, 0, N)))
+    return `a count's min and max must be whole numbers from 0 to ${N}.`;
+  return o.min != null && o.max != null && o.min > o.max
+    ? `a count's min (${o.min}) is above its max (${o.max}).`
+    : null;
+}
+
+/** Why a condition cannot be used, or null; tests counts its parts across the whole rule. */
+function logicCondProblem(c, depth, tests) {
+  if (depth > LOGIC_MAX_DEPTH) return `its condition is nested more than ${LOGIC_MAX_DEPTH} levels deep.`;
+  if (++tests.n > LOGIC_MAX_TESTS) return `its condition has more than ${LOGIC_MAX_TESTS} parts.`;
+  if (!isPlain(c)) return "a condition must be an object.";
+  if (!Object.hasOwn(LOGIC_COND_KEYS, c.type))
+    return 'a condition\'s type must be "has", "count", "and", "or" or "not".';
+  const extra = extraKey(c, LOGIC_COND_KEYS[c.type]);
+  if (extra) return `a "${c.type}" condition has a field it does not take: ${shortText(extra)}.`;
+  if (c.type === "has") return isDkId(c.man) ? null : 'a "has" condition needs a DraftKings id as its man.';
+  if (c.type === "count") return logicSetProblem(c.set) ?? logicRangeProblem(c);
+  if (c.type === "not") return logicCondProblem(c.of, depth + 1, tests);
+  if (!Array.isArray(c.of) || !c.of.length || c.of.length > LOGIC_MAX_PARTS)
+    return `an "${c.type}" condition needs a list of 1 to ${LOGIC_MAX_PARTS} conditions.`;
+  for (const x of c.of) {
+    const why = logicCondProblem(x, depth + 1, tests);
+    if (why) return why;
+  }
+  return null;
+}
+
+/** Why an effect cannot be used, or null. */
+function logicEffectProblem(e) {
+  if (!isPlain(e) || !Object.hasOwn(LOGIC_EFFECT_KEYS, e.type))
+    return 'an effect must be an object of type "atLeast", "atMost" or "forbid".';
+  const extra = extraKey(e, LOGIC_EFFECT_KEYS[e.type]);
+  if (extra) return `an "${e.type}" effect has a field it does not take: ${shortText(extra)}.`;
+  if (e.type === "atLeast" && !isInt(e.n, 1, N)) return `an "atLeast" effect needs n, a whole number from 1 to ${N}.`;
+  if (e.type === "atMost" && !isInt(e.n, 0, N)) return `an "atMost" effect needs n, a whole number from 0 to ${N}.`;
+  return logicSetProblem(e.set);
+}
+
+/** Why one rule cannot be used, or null; ids collects the ids seen so far. */
+function logicRuleProblem(rule, x, ids) {
+  const at = `Logic rule ${x + 1}`;
+  if (!isPlain(rule)) return `${at} must be an object.`;
+  if (typeof rule.id !== "string" || !rule.id.length || rule.id.length > 40)
+    return `${at} needs an id of 1 to 40 characters.`;
+  if (ids.has(rule.id)) return `${at} has the id ${shortText(rule.id)}, which another rule has too.`;
+  ids.add(rule.id);
+  if (typeof rule.name !== "string" || rule.name.length > 80) return `${at} needs a name of at most 80 characters.`;
+  const label = `Logic rule ${x + 1} (${shortText(rule.name || rule.id)})`;
+  if (typeof rule.on !== "boolean") return `${label} needs "on" set to true or false.`;
+  if (!Object.hasOwn(LOGIC_RULE_KEYS, rule.kind)) return `${label} must be of kind "group" or "if".`;
+  const extra = extraKey(rule, LOGIC_RULE_KEYS[rule.kind]);
+  if (extra) return `${label} has a field a ${rule.kind} rule does not take: ${shortText(extra)}.`;
+  const why =
+    rule.kind === "group"
+      ? (logicSetProblem(rule.set) ?? logicRangeProblem(rule))
+      : (logicCondProblem(rule.when, 1, { n: 0 }) ??
+        (!Array.isArray(rule.then) || !rule.then.length || rule.then.length > LOGIC_MAX_EFFECTS
+          ? `it needs a list of 1 to ${LOGIC_MAX_EFFECTS} effects under "then".`
+          : rule.then.map(logicEffectProblem).find(Boolean)));
+  return why ? `${label}: ${why}` : null;
+}
+
+/** Checks settings.logic's shape, needing no slate (opt-settings.js keeps the list under the same check): { rules } (the list as given) or { error }. Pure. */
+export function readLogic(list) {
+  if (list == null) return { rules: [] };
+  if (!Array.isArray(list)) return { error: "Logic rules must be a list." };
+  if (list.length > LOGIC_MAX_RULES)
+    return { error: `At most ${LOGIC_MAX_RULES} logic rules can be kept; this list has ${list.length}.` };
+  const ids = new Set();
+  for (let x = 0; x < list.length; x++) {
+    const why = logicRuleProblem(list[x], x, ids);
+    if (why) return { error: why };
+  }
+  return { rules: list };
+}
+
+/** The key that makes two equal sets one atom, and the test of a man against a set. */
+const setKey = (set) =>
+  set.men ? "m:" + [...set.men].sort().join(",") : `f:${set.team ?? ""}|${set.game ?? ""}|${set.position ?? ""}`;
+function setTest(set) {
+  if (set.men) {
+    const men = new Set(set.men);
+    return (p) => men.has(p.dk_id);
+  }
+  const { team, game, position } = set;
+  return (p) =>
+    (team == null || p.team === team) &&
+    (game == null || p.game === game) &&
+    (position == null || (Array.isArray(p.roster_positions) && p.roster_positions.includes(position)));
+}
+
+/** An atom list and the function that finds or adds a set's atom. */
+function atomBook() {
+  const atoms = [],
+    at = new Map();
+  const atomOf = (set) => {
+    const key = setKey(set);
+    if (!at.has(key)) {
+      at.set(key, atoms.length);
+      atoms.push({ key, test: setTest(set) });
+    }
+    return at.get(key);
+  };
+  return { atoms, atomOf };
+}
+
+function compileCond(c, atomOf) {
+  if (c.type === "has") return { op: "cnt", a: atomOf({ men: [c.man] }), min: 1, max: N };
+  if (c.type === "count") return { op: "cnt", a: atomOf(c.set), min: c.min ?? 0, max: c.max ?? N };
+  if (c.type === "not") return { op: "not", of: compileCond(c.of, atomOf) };
+  return { op: c.type, of: c.of.map((x) => compileCond(x, atomOf)) };
+}
+
+/** One checked rule as exact-search.js reads it: { x (its place in his list), cond, eff }. */
+function compileRule(rule, atomOf, x) {
+  if (rule.kind === "group")
+    return { x, cond: null, eff: [{ a: atomOf(rule.set), min: rule.min ?? 0, max: rule.max ?? N }] };
+  return {
+    x,
+    cond: compileCond(rule.when, atomOf),
+    eff: rule.then.map((e) => ({
+      a: atomOf(e.set),
+      min: e.type === "atLeast" ? e.n : 0,
+      max: e.type === "atLeast" ? N : e.type === "atMost" ? e.n : 0,
+    })),
+  };
+}
+
+/** The men, teams and games a rule names, each once. */
+function logicNamed(rule) {
+  const men = new Set(),
+    teams = new Set(),
+    games = new Set();
+  const addSet = (set) => {
+    for (const id of set.men ?? []) men.add(id);
+    if (set.team != null) teams.add(set.team);
+    if (set.game != null) games.add(set.game);
+  };
+  const walk = (c) => {
+    if (c.type === "has") men.add(c.man);
+    else if (c.type === "count") addSet(c.set);
+    else if (c.type === "not") walk(c.of);
+    else c.of.forEach(walk);
+  };
+  if (rule.kind === "group") addSet(rule.set);
+  else {
+    walk(rule.when);
+    rule.then.forEach((e) => addSet(e.set));
+  }
+  return { men: [...men], teams: [...teams], games: [...games] };
+}
+
+const ruleLabel = (rule) => `"${rule.name || rule.id}"`;
+const listWords = (names) =>
+  names.length < 3 ? names.join(" and ") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+
+/**
+ * The logic rules for this run, once the pool is known: { lx (the compiled rules in force for the searches, or null with none), state ({ rows, rules }, what
+ * logicReport reads after the build), notes (sentences for the result's note) }, or null when he has no rules. A rule naming a man not usable in this run (not on the
+ * slate, excluded, Out or missing a figure) or a team or game not on the slate is switched off by itself; a rule his held men already break is set aside, since his
+ * locks win. Pure.
+ */
+export function logicPlan(rules, { players, lockedMen, pool, skipped, exSet, held }) {
+  if (!rules?.length) return null;
+  const byId = new Map(players.map((p) => [p.dk_id, p]));
+  const usable = new Set([...lockedMen, ...pool].map((p) => p.dk_id));
+  const teams = new Set(players.map((p) => p.team)),
+    games = new Set(players.map((p) => p.game));
+  const nameOf = (id) => byId.get(id)?.name ?? id;
+  const unusable = (id) => {
+    if (usable.has(id)) return null;
+    if (!byId.has(id)) return `player ${id} is not on this slate`;
+    if (exSet.has(id)) return `${nameOf(id)} is excluded`;
+    const why = skipped.find((x) => x.dk_id === id)?.why;
+    return why === OUT_WHY
+      ? `${nameOf(id)} is Out`
+      : `${nameOf(id)} cannot be used in this build (${why ?? "left out"})`;
+  };
+  const { atoms, atomOf } = atomBook();
+  const lockCount = (a) => lockedMen.filter(atoms[a].test).length;
+  const rows = [],
+    active = [],
+    notes = [];
+  rules.forEach((rule, x) => {
+    const row = { id: rule.id, name: rule.name, on: rule.on, state: rule.on ? "on" : "off", why: null, touched: null };
+    rows.push(row);
+    if (!rule.on) return;
+    const named = logicNamed(rule);
+    const off =
+      named.men.map(unusable).find(Boolean) ??
+      named.teams.filter((t) => !teams.has(t)).map((t) => `${t} is not a team on this slate`)[0] ??
+      named.games.filter((g) => !games.has(g)).map((g) => `${g} is not a game on this slate`)[0];
+    if (off) {
+      row.state = "switched_off";
+      row.why = off.charAt(0).toUpperCase() + off.slice(1) + ".";
+      notes.push(`Rule ${ruleLabel(rule)} is off for this build: ${off}.`);
+      return;
+    }
+    const compiled = compileRule(rule, atomOf, x);
+    // An if-then rule his held men break is set aside only when its condition is sure to hold around them (held men the low end, the open slots capped by
+    // each set's pool the high end); otherwise it stays in force and the search keeps the condition false.
+    const lockCnt = atoms.map((_, a) => lockCount(a));
+    const poolCnt = atoms.map((atom) => [pool.filter(atom.test).length]);
+    const sure = !compiled.cond || condRange(compiled.cond, lockCnt, poolCnt, 0, N - lockedMen.length) === 1;
+    const over = sure ? compiled.eff.find((e) => lockCount(e.a) > e.max) : undefined;
+    const full =
+      lockedMen.length === N &&
+      !ruleHolds(
+        compiled,
+        atoms.map((_, a) => lockCount(a)),
+      );
+    if (over || full) {
+      const men = over ? lockedMen.filter(atoms[over.a].test).map((p) => p.name ?? p.dk_id) : [];
+      const why = over
+        ? `${listWords(men)} ${men.length === 1 ? "is" : "are"} ${held} and the rule ${over.max === 0 ? "forbids" : `allows at most ${over.max} of`} ${men.length === 1 ? "him" : "them"}`
+        : `the ${N} ${held} men break it`;
+      row.state = "held_won";
+      row.why = why.charAt(0).toUpperCase() + why.slice(1) + ".";
+      notes.push(`Rule ${ruleLabel(rule)} is set aside for this build, since your held men win over it: ${why}.`);
+      return;
+    }
+    active.push(compiled);
+  });
+  return { lx: active.length ? { atoms, rules: active } : null, state: { rows, rules }, notes };
+}
+
+/**
+ * Per rule after a build (or the lineups a stopped build finished: build-run.js partialResult): its row from logicPlan with touched, how many of these lineups it
+ * touched, for a rule in force. An if-then rule touches a lineup its condition holds for; a group limit one whose count sits at its min or its max. A rule in
+ * force that touched none says so in `words`. Null with no rules. Pure.
+ */
+export function logicReport(state, lineups) {
+  if (!state) return null;
+  const { atoms, atomOf } = atomBook();
+  const compiled = state.rows.map((row, x) => (row.state === "on" ? compileRule(state.rules[x], atomOf, x) : null));
+  const counts = lineups.map((l) => atoms.map((atom) => (l.slots ?? []).filter((p) => p && atom.test(p)).length));
+  return state.rows.map((row, x) => {
+    const rule = compiled[x];
+    if (!rule) return { ...row };
+    const touched = counts.filter((cnt) => {
+      if (rule.cond) return ruleFires(rule, cnt);
+      const e = rule.eff[0],
+        c = cnt[e.a];
+      return (e.min > 0 && c === e.min) || (e.max < N && c === e.max);
+    }).length;
+    return { ...row, touched, ...(touched ? {} : { words: "It touched no lineup in this build." }) };
+  });
+}
+
+/** The search steps each feasibility look gets when the rules in force leave no lineup; a look that runs out keeps its rule among those named. */
+const COLLIDE_STEPS = 1_000_000;
+
+/**
+ * When the rules in force leave no lineup: the places (x) in his list of a smallest set of them that still leaves none (each rule dropped in turn while none stays
+ * none), or null when the rules are not the cause (no lineup even without them) or a lineup exists after all.
+ */
+function logicCollisions(pool, lockedMen, mode, s) {
+  if (!s.lx) return null;
+  const ctx = buildContext(pool, lockedMen, mode, s);
+  ctx.bound = buildBound(ctx, s, baseState(ctx));
+  const found = (rules) =>
+    solve({ ...ctx, lx: rules.length ? { ...ctx.lx, rules } : null }, s, [], [], true, null, COLLIDE_STEPS);
+  const all = ctx.lx.rules;
+  if (!found([]).set || found(all).set) return null;
+  let keep = all;
+  for (const rule of all) {
+    const trial = keep.filter((r) => r !== rule);
+    const r = found(trial);
+    if (!r.set && r.proven) keep = trial;
+  }
+  return keep.map((r) => r.x);
+}
+
+/** The note naming colliding rules, and the rows marked, or null. */
+function collideNote(xs, s) {
+  if (!xs?.length) return null;
+  s.logicCollide = xs;
+  const names = xs.map((x) => ruleLabel(s.logic[x]));
+  return xs.length === 1
+    ? `No lineup can meet the rule ${names[0]} with these settings; turn it off or loosen it.`
+    : `No lineup can meet these rules together: ${listWords(names)}; turn one off or loosen it.`;
 }
 
 /** A man our minutes engine has not playing (our own injury feeds: figures.js outFor; TwoGun's status is never read, Adam 11-19), unless he put him In himself; his own Out always holds. Whatever his projection, the
@@ -535,7 +903,10 @@ export function preparePool(players, mode, s, lockSet, exSet) {
  * 2:58 PM ET 2026-10-29: "that doesn't mean he HAS to be locked in at SG ... He can play either position").
  * late (build-route.js, a Late Optimize run): `locked` are his Lock men of that run, at any slot around the pins, so a refusal names the men held
  * and an at-most ownership rule they already break is held to what they hold, as for pinned men.
- * onProgress (the server's worker, lineup/build-run.js): called with { done: 0, of, skipped } once the search starts, then with
+ * settings.logic (Adam's logic rules, the shape in the comment above readLogic): every lineup meets every rule in force, in Cash and GPP, every search path
+ * (exposure limits and late swap's fills included). With rules the result carries `logic`, one row per rule (logicReport), and its note names each rule
+ * switched off or set aside and, when no lineup can meet them, the rules that collide.
+ * onProgress (the server's worker, lineup/build-run.js): called with { done: 0, of, skipped, logic? } once the search starts, then with
  * { done, of, lineup } as each lineup finishes. It changes nothing about the search or its result.
  */
 export function optimize({
@@ -610,6 +981,13 @@ export function optimize({
     ]
       .filter(Boolean)
       .join(" ");
+  // His logic rules: each switched off or set aside is named in the note, never dropped silently; result.logic holds each rule's state and the lineups it touched.
+  if (s.logicState && !result.error) {
+    const rows = logicReport(s.logicState, result.lineups);
+    for (const x of s.logicCollide ?? []) rows[x].collides = true;
+    result.logic = rows;
+    if (s.logicNotes.length) result.note = [result.note, ...s.logicNotes].filter(Boolean).join(" ");
+  }
   if (s.usable && !result.error)
     result.note = [result.note, s.liftNote, noFigureNote(s.usable, s.ownRules)].filter(Boolean).join(" ") || null; // last: the foot of the result
   return result;
@@ -682,7 +1060,7 @@ function runLimited(limits, players, { lockedMen, pool, skipped }, mode, s, exSe
   if (refused) return { lineups: [], skipped, note: refused, error: null };
   for (const id of held) limits.delete(id); // he is in every lineup: his Min is met, and any Max left allows all of them
   const lineups = [];
-  onProgress?.({ done: 0, of: s.count, skipped });
+  onProgress?.(startProgress(s, skipped));
   const addLineup = (ids, proven) => {
     lineups.push(
       lineupOf(
@@ -704,8 +1082,17 @@ function runLimited(limits, players, { lockedMen, pool, skipped }, mode, s, exSe
     stepsNote: (r, found) => (s.fast ? fastStopNote(r) : stepsNote(s, r, found)),
     carryOn: s.fast,
   });
-  return { lineups, skipped, note: s.fast ? finishFast(lineups, s, note) : note, error: null };
+  const collide = lineups.length ? null : collideNote(logicCollisions(pool, lockedMen, mode, s), s);
+  return { lineups, skipped, note: collide ?? (s.fast ? finishFast(lineups, s, note) : note), error: null };
 }
+
+/** The progress message as the search starts; it carries the logic rules' state when he has rules, so a stopped build can still report them (build-run.js). */
+const startProgress = (s, skipped) => ({
+  done: 0,
+  of: s.count,
+  skipped,
+  ...(s.logicState ? { logic: s.logicState } : {}),
+});
 
 /** The search from the pool on: locked (and hand-picked and pinned) men, the start checks, then each lineup in turn. */
 function runSearch(players, mode, s, lockIds, exSet, refMs, onProgress) {
@@ -714,6 +1101,10 @@ function runSearch(players, mode, s, lockIds, exSet, refMs, onProgress) {
   const { lockedMen, pool, skipped, lockSet } = prep; // lockSet holds the locked and the pinned men
   s.usable = [...lockedMen, ...pool]; // the men an ownership rule could count, for the no-figure note
   if (latePinned(s) || s.late) ({ rules: s.ownRules, note: s.liftNote } = liftForHeld(s.ownRules, lockedMen)); // late swap: a broken at most is held, not refused
+  const plan = logicPlan(s.logic, { players, lockedMen, pool, skipped, exSet, held: heldWord(s) });
+  s.lx = plan?.lx ?? null; // exact-search.js buildContext reads it; null leaves every search as it was
+  s.logicState = plan?.state ?? null;
+  s.logicNotes = plan?.notes ?? [];
   const done = (lineups, note) => ({ lineups, skipped, note, error: null });
   const allPicked = players.length > 0 && players.every((p) => exSet.has(p.dk_id) || lockSet.has(p.dk_id));
   if (!pool.length && lockedMen.length < N && allPicked) return done([], "Every player is excluded.");
@@ -743,7 +1134,7 @@ function runSearch(players, mode, s, lockIds, exSet, refMs, onProgress) {
   const lineups = [],
     cuts = [];
   let note = null;
-  onProgress?.({ done: 0, of: s.count, skipped });
+  onProgress?.(startProgress(s, skipped));
   for (let r = 0; r < s.count; r++) {
     if (r > 0 && maxShared < 0) {
       note = `With ${lockedMen.length} players ${heldWord(s)}, no lineup can differ by ${s.minUnique} players from lineup 1.`;
@@ -757,7 +1148,7 @@ function runSearch(players, mode, s, lockIds, exSet, refMs, onProgress) {
       onProgress?.({ done: lineups.length, of: s.count, lineup: lineups.at(-1) });
     }
     if (s.fast && !proven && !set) {
-      note = fastStopNote(r);
+      note = (r === 0 ? collideNote(logicCollisions(pool, lockedMen, mode, s), s) : null) ?? fastStopNote(r);
       break;
     }
     if (!proven && !s.fast) {
@@ -766,12 +1157,14 @@ function runSearch(players, mode, s, lockIds, exSet, refMs, onProgress) {
     }
     if (!set) {
       const words = gameLimitWords(s);
+      const collide = r === 0 ? collideNote(logicCollisions(pool, lockedMen, mode, s), s) : null;
       note =
-        r === 0
+        collide ??
+        (r === 0
           ? words
             ? `No lineup meets these settings with these game limits: ${words}.`
             : `No lineup meets these settings${s.late && lockedMen.length ? ` around the men you hold${heldNames(s, lockedMen)}` : ""}.`
-          : `No other lineup differs by at least ${s.minUnique} player${s.minUnique === 1 ? "" : "s"} from ${r === 1 ? "lineup 1" : `each of lineups 1–${r}`} under these settings.`;
+          : `No other lineup differs by at least ${s.minUnique} player${s.minUnique === 1 ? "" : "s"} from ${r === 1 ? "lineup 1" : `each of lineups 1–${r}`} under these settings.`);
       break;
     }
   }

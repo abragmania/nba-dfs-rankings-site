@@ -6,6 +6,7 @@
 import { SLOTS } from "../../slots.js";
 import { EPS } from "./bound.js";
 import { ruleMet, ruleShort } from "../../own-rules.js";
+import { logicHolds, logicGap } from "./exact-search.js";
 
 const N = SLOTS.length;
 const FULL = (1 << N) - 1;
@@ -36,8 +37,11 @@ export function jitter(vals, pct, random) {
 function coreOf(ctx, s, vals, keep) {
   const { n, sal, own, mask, team, game, hit, rules } = ctx;
   // As useful to a rule: counted where i is, for an at least; not counted where i is not, for an at most.
+  // A logic rule can want a set's men or want them out, so only a man in exactly the same sets can stand in for another.
+  const atomsOf = ctx.lx ? ctx.lx.atomsOf : null;
   const worseFor = (i, j) =>
-    rules.some((rule, r) => (rule.dir === "min" ? hit[r][i] && !hit[r][j] : hit[r][j] && !hit[r][i]));
+    rules.some((rule, r) => (rule.dir === "min" ? hit[r][i] && !hit[r][j] : hit[r][j] && !hit[r][i])) ||
+    (atomsOf != null && atomsOf[i].join() !== atomsOf[j].join());
   const out = [];
   for (let i = 0; i < n; i++) {
     const sameTeam = ctx.hardMin[team[i]] > 0 || ctx.softMin[team[i]] > 1;
@@ -74,6 +78,9 @@ export function fastLineup({ ctx, s, start, cuts, maxShared, vals, rng, firstFit
     G = Int32Array.from(start.gameCount),
     L = Int32Array.from(start.hitCount),
     shared = new Int32Array(cuts.length);
+  const lx = ctx.lx,
+    atomsOf = lx ? lx.atomsOf : null,
+    A = lx ? Int32Array.from(start.atomCount) : null; // men of each logic-rule set on hand
   const inCur = new Uint8Array(n),
     cur = [],
     seen = new Uint8Array(FULL + 1);
@@ -95,6 +102,7 @@ export function fastLineup({ ctx, s, start, cuts, maxShared, vals, rng, firstFit
     T[team[i]]++;
     if (G[game[i]]++ === 0) D++;
     for (let r = 0; r < R; r++) if (hit[r][i]) L[r]++;
+    if (atomsOf) for (const a of atomsOf[i]) A[a]++;
     S += sal[i];
     O += own[i];
     V += vals[i];
@@ -107,6 +115,7 @@ export function fastLineup({ ctx, s, start, cuts, maxShared, vals, rng, firstFit
     T[team[i]]--;
     if (--G[game[i]] === 0) D--;
     for (let r = 0; r < R; r++) if (hit[r][i]) L[r]--;
+    if (atomsOf) for (const a of atomsOf[i]) A[a]--;
     S -= sal[i];
     O -= own[i];
     V -= vals[i];
@@ -134,7 +143,17 @@ export function fastLineup({ ctx, s, start, cuts, maxShared, vals, rng, firstFit
     }
     if (D < s.minGames) v += s.minGames - D;
     for (let r = 0; r < R; r++) v += ruleShort(ctx.rules[r], L[r]);
+    if (lx) v += logicGap(lx.rules, A);
     return v;
+  };
+  /** True when the logic rules hold with men a (and b, unless -1) added to the lineup on hand. */
+  const logicFits = (a, b) => {
+    for (const x of atomsOf[a]) A[x]++;
+    if (b >= 0) for (const x of atomsOf[b]) A[x]++;
+    const ok = logicHolds(lx.rules, A);
+    for (const x of atomsOf[a]) A[x]--;
+    if (b >= 0) for (const x of atomsOf[b]) A[x]--;
+    return ok;
   };
   /** The filled-slot sets the men on hand can take. */
   const reachNow = () => {
@@ -198,7 +217,7 @@ export function fastLineup({ ctx, s, start, cuts, maxShared, vals, rng, firstFit
       for (let x = 0; x < lb.length; x++)
         if (shared[lb[x]] + 1 + (cuts[lb[x]].has(a) ? 1 : 0) > maxShared[lb[x]]) return false;
     }
-    return true;
+    return !lx || logicFits(a, b);
   };
   /** Fills the open places with men taken at random, the better men more often; false at a dead end. */
   const fill = () => {
@@ -404,5 +423,11 @@ export function checkFastLineup(ctx, s, start, set, cuts, maxShared) {
   }
   for (let c = 0; c < cuts.length; c++)
     if (men.filter((i) => cuts[c].has(i)).length > maxShared[c]) return "min unique";
+  if (ctx.lx) {
+    const cnt = Int32Array.from(start.atomCount);
+    for (const i of men) for (const a of ctx.lx.atomsOf[i]) cnt[a]++;
+    const r = ctx.lx.rules.findIndex((rule) => !logicHolds([rule], cnt));
+    if (r >= 0) return `logic rule ${ctx.lx.rules[r].x + 1}`;
+  }
   return null;
 }

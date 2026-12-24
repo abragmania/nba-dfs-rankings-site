@@ -6,7 +6,7 @@ import { Worker } from "../../site/shim/worker-threads.js";
 import { warn } from "../../site/shim/log.js";
 import { readExposure, limitMisses } from "./exposure.js";
 import { DEFAULT_COUNT } from "../../slots.js";
-import { NO_STEP_LIMIT } from "./optimize.js";
+import { NO_STEP_LIMIT, logicReport } from "./optimize.js";
 
 /** The one hard limit on a build: a safety net for a search that would never end, not a limit a real build should meet. */
 export const OPTIMIZE_CEILING_MS = 10 * 60 * 1000;
@@ -139,7 +139,13 @@ export function partialResult(reason, job, asked, ceilingMs, args = {}) {
   const lineups = gpp ? [...job.lineups].sort((a, b) => b.projection - a.projection) : job.lineups;
   const open = gpp && !(args.settings?.variancePct > 0) ? job.lineups.filter((l) => !l.proven).length : 0;
   const openNote = open ? `${open} of ${done} lineups are the best found, not proven best.` : "";
-  const base = { lineups, skipped: job.skipped, note: openNote || null, error: null };
+  const base = {
+    lineups,
+    skipped: job.skipped,
+    note: openNote || null,
+    error: null,
+    ...(job.logic ? { logic: logicReport(job.logic, lineups) } : {}), // his logic rules on the lineups that finished
+  };
   if (done >= of) return base; // the last lineup had just come in: the batch is whole
   const exposure = readExposure(args.settings?.exposure).exposure ?? {};
   const name = (id) => (args.players ?? []).find((p) => p.dk_id === id)?.name ?? id;
@@ -225,6 +231,7 @@ export function runOptimize({ url, args, job, timeoutMs, gone, onEnd, setTimer =
       job.of = p.of;
       job.done = p.done;
       if (p.skipped) job.skipped = p.skipped;
+      if (p.logic) job.logic = p.logic;
       if (p.lineup) job.lineups.push(p.lineup);
     };
     handlers.push(

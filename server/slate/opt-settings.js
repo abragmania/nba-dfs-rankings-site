@@ -1,7 +1,8 @@
 // The optimizer's settings kept by the app, per slate and per mode (landmine 5, Adam 12-15), so every computer and the phone build the same:
 //   data/cache/opt-settings/<slate>.json  { slate, Cash: { raw, teams, limits, seed?, saved_at }, GPP: { ... } }   (read and written by mode-file.js)
 // raw: the typed fields as typed (settings-panel.js FIELDS, the ownership rules in GPP), only those he has set; teams: { team or game: { min?, max? } };
-// limits: { dk_id: { min?, max? } }, his Min % and Max %. The page (board/opt-store.js) sends what changed, never the whole set, and the change is laid
+// limits: { dk_id: { min?, max? } }, his Min % and Max %; logic (absent with none): his logic rules, the list the optimizer's settings.logic takes (lineup/optimize.js
+// readLogic checks it here too), laid whole by a change that names it. The page (board/opt-store.js) sends what changed, never the whole set, and the change is laid
 // on the file as it is then, so two windows never undo each other. It travels with his other saved work (shared-inputs.js). The public site does
 // not use it: a visitor's settings stay in his browser. A body that cannot be used is refused whole with its reason (G62).
 import path from "../../site/shim/path.js";
@@ -13,10 +14,12 @@ import { BUILD_ON } from "../../floor.js";
 import { RAW_FIELDS, MAX_LOW_RULES, panelRule } from "../../settings-panel.js";
 import { clashesOf, clashWords, isRuleKey, layChange, ruleKey } from "../../opt-change.js";
 import { send, fail, readJson, openSlate } from "./http-helpers.js";
+import { readLogic } from "../lineup/optimize.js";
 
 const MAX_LIMITS = 600,
   MAX_TEAMS = 80,
-  TEXT_MAX = 40;
+  TEXT_MAX = 40,
+  LOGIC_BYTES = 64_000; // his logic rules as JSON: readLogic caps their number and size, this the whole list's text
 const optFile = (slate) => path.join(dataRoot(), "cache", "opt-settings", `${slate}.json`);
 const rel = (slate) => `cache/opt-settings/${slate}.json`;
 const plain = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -38,8 +41,17 @@ function pairProblem(v, ok, words, off, ordered) {
  *  and the ownership rules come one by one in `rules`, never as the list. */
 function partsProblem(parts, mode, off = false) {
   if (!plain(parts)) return "must be an object of raw, teams and limits";
-  const extra = Object.keys(parts).find((k) => !["raw", "teams", "limits", ...(off ? ["rules"] : [])].includes(k));
+  const extra = Object.keys(parts).find(
+    (k) => !["raw", "teams", "limits", "logic", ...(off ? ["rules"] : [])].includes(k),
+  );
   if (extra) return `has a part the settings do not keep: ${short(extra)}`;
+  // His logic rules (optimize.js readLogic, the same check a build makes): kept and sent whole, so a change carries the full list.
+  if (parts.logic !== undefined) {
+    if (JSON.stringify(parts.logic).length > LOGIC_BYTES)
+      return `holds logic rules longer than ${LOGIC_BYTES.toLocaleString("en-US")} characters`;
+    const logic = readLogic(parts.logic);
+    if (logic.error) return `has logic rules that cannot be used: ${logic.error}`;
+  }
   const { raw = {}, teams = {}, limits = {}, rules = {} } = parts;
   if (!plain(raw) || !plain(teams) || !plain(limits) || !plain(rules))
     return "must hold raw, teams and limits as objects";
@@ -80,7 +92,12 @@ const EMPTY = () => ({ raw: {}, teams: {}, limits: {} });
 function parseMode(mode) {
   return (one) => {
     if (one == null) return EMPTY();
-    const parts = { raw: one.raw ?? {}, teams: one.teams ?? {}, limits: one.limits ?? {} },
+    const parts = {
+        raw: one.raw ?? {},
+        teams: one.teams ?? {},
+        limits: one.limits ?? {},
+        ...(one.logic != null ? { logic: one.logic } : {}),
+      },
       why = partsProblem(parts, mode);
     if (why) throw new Error(why);
     return { ...parts, ...(one.seed === true ? { seed: true } : {}) };
@@ -135,7 +152,13 @@ export function saveOptSettings(slate, { mode, kind, parts }) {
   const clashes = kind === "change" ? clashesOf(now, parts) : [];
   if (clashes.length)
     throw Object.assign(new Error(clashes.map((c) => clashWords(c, mode)).join(" ")), { code: "OPT_SETTINGS_CLASH" });
-  const fields = { ...layChange(kind === "change" ? now : EMPTY(), parts), ...(kind === "seed" ? { seed: true } : {}) };
+  // The logic list is laid whole: a change that names it replaces the kept list (an empty list clears it), one that does not keeps it.
+  const logic = parts.logic !== undefined ? parts.logic : kind === "change" ? now.logic : undefined;
+  const fields = {
+    ...layChange(kind === "change" ? now : EMPTY(), parts),
+    ...(logic?.length ? { logic } : {}),
+    ...(kind === "seed" ? { seed: true } : {}),
+  };
   return {
     taken: true,
     replaced: saveModeFile({
