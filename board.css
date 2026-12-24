@@ -333,3 +333,5 @@ button.why{display:inline-block;width:1rem;height:1rem;padding:0;margin-left:0.3
 button.why:hover{color:var(--am);border-color:var(--am)}
 .whyline{display:block;max-width:34rem;margin:0.25rem 0;padding:0.25rem 0.5rem;border:1px solid var(--am);background:var(--p2);color:var(--tx);font-size:0.6875rem;font-weight:400;text-transform:none;letter-spacing:0;white-space:normal;text-align:left;line-height:1.4}
 .whyline[hidden]{display:none}
+/* the lead-only Details block is shown on no screen (Adam 7:19 PM 12-23); the lead reads the same lines from /api/status and the logs */
+.pnpanel .pndet,.pnpanel .pndetb{display:none}
