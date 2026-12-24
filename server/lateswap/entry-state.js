@@ -165,10 +165,15 @@ export function frozenProblems(entry, lineup, ctx, confirmed = []) {
   return out;
 }
 
-/** Everything that keeps this entry's changed row out of the upload file now, as sentences; none when it may go. */
+/** Everything that keeps this entry's row out of the upload file now, as sentences; none when it may go. A full row nobody changed is
+ *  already on DraftKings exactly as it is, so the board's own legality and table checks cannot hold it (a man off tonight's board, a
+ *  postponed game); a hard block on the entry, or an unstarted man now Out, still does (the X-15 audit). */
 export function exportProblems(entry, lineup, ctx, confirmed = []) {
   const blocks = entryBlocks(entry, ctx);
-  return blocks.length ? blocks : [...frozenProblems(entry, lineup, ctx, confirmed), ...lineupProblems(lineup, ctx), ...tableProblems(entry, lineup, ctx), ...outProblems(entry, lineup, ctx)];
+  if (blocks.length) return blocks;
+  const asUploaded = lineup.every((id) => id != null) && !slotsDiffering(entry.uploaded, lineup).length;
+  if (asUploaded) return outProblems(entry, lineup, ctx);
+  return [...frozenProblems(entry, lineup, ctx, confirmed), ...lineupProblems(lineup, ctx), ...tableProblems(entry, lineup, ctx), ...outProblems(entry, lineup, ctx)];
 }
 
 /** A man Out on the board whose game has not started keeps the row out of the file, as the DK file refuses him (Adam, 11-13). A frozen man
@@ -183,13 +188,14 @@ function outProblems(entry, lineup, ctx) {
 /**
  * The one decision on an entry's row, which the export writes and the screen draws: { status: "unchanged" | "changed" | "held",
  * changedSlots: [slot name], reasons }, measured against that entry's row in the file. held means it stays out of the file, for the
- * reasons given; a lineup with an empty slot is always held, because a row with no lineup makes the DraftKings upload fail.
+ * reasons given; a lineup with an empty slot is always held, because a row with no lineup makes the DraftKings upload fail. A full row
+ * nobody changed is still checked for an entry block and an unstarted Out man (Adam 3:49 PM 12-21): held with no changedSlots when it
+ * fails, so an Out man never goes out in it; the board-only checks skip it (exportProblems).
  */
 export function entryStatus(entry, lineup, ctx, confirmed = []) {
   const changedSlots = slotsDiffering(entry.uploaded, lineup).map((i) => SLOTS[i]);
-  if (!changedSlots.length && lineup.every((id) => id != null)) return { status: "unchanged", changedSlots, reasons: [] };
   const reasons = exportProblems(entry, lineup, ctx, confirmed);
-  return { status: reasons.length ? "held" : "changed", changedSlots, reasons };
+  return { status: reasons.length ? "held" : changedSlots.length ? "changed" : "unchanged", changedSlots, reasons };
 }
 
 /** The spot's entries that disagree on a frozen man: [{ slot, dk_id, name, why, holding: [entryId], missing: [entryId], text }]. The

@@ -68,7 +68,8 @@ export function tabStatus(M) {
   const nEnt = M.entries.filter((e) => !e.noSpot).length,
     nSpot = M.spots.filter((s) => !s.blank).length,
     nUp = M.spots.filter((s) => !s.blank && s.source?.kind === "upload").length;
-  const chg = M.exports.changed;
+  const chg = M.exports.changed,
+    nHeld = M.exports.all.heldBack.length;
   return {
     entries: { text: `${nEnt} of ${M.entries.length} entries have a spot`, bad: nEnt < M.entries.length },
     lineups: {
@@ -79,10 +80,10 @@ export function tabStatus(M) {
     },
     swap: {
       text:
-        chg.changed.length || chg.heldBack.length
-          ? `${chg.changed.length} changed${chg.heldBack.length ? `, ${chg.heldBack.length} left out` : ""}`
+        chg.changed.length || nHeld
+          ? `${chg.changed.length} changed${nHeld ? `, ${nHeld} left out` : ""}`
           : "nothing changed yet",
-      bad: chg.heldBack.length > 0,
+      bad: nHeld > 0,
     },
   };
 }

@@ -1,5 +1,6 @@
 // Comb% on tonight's board (Adam 3:11 PM 12-05): exactly the plain average of AB% (our model alone, solo-live.js) and TG% (TwoGun's projected ownership as pulled) per man,
-// (AB% + TG%) / 2, nothing else: no model on TwoGun's projection, no learned blend weight, no scaling beyond what the average gives (both hold 800%). When either side is missing for a
+// (AB% + TG%) / 2, nothing else: no model on TwoGun's projection, no learned blend weight, no scaling beyond what the average gives (both hold 800%) but one: what TwoGun still has on a man Out
+// on our reads goes to the men playing, so Comb% holds 800% too (Adam 3:49 PM 12-21; shareOut). When either side is missing for a
 // man his Comb% is blank with the reason on his hover and counted at the foot (G62), never one side alone. A man not playing on our engine or his own mark is 0 (the lead 12-05). Since Adam 2:23 PM 12-02 Comb% is the ownership every reader uses, the
 // optimizer's rules and totals included (asMainOwn below); TG% stays beside it. The older Comb% (a model on TwoGun's projection blended with TwoGun's by a graded weight, its own
 // optimal-lineup share, spend step and range guard, 12-02 to 12-05) is gone. Pure.
@@ -57,7 +58,8 @@ export function pickShare(read, pool) {
 /**
  * Comb% for every board man (Adam 3:11 PM 12-05): (AB% + TG%) / 2, to hundredths. solo: applySolo's ({ byId: Map dk_id -> { own, note } }); TG% his tgOwnOf. A man with either side
  * missing is blank, the side named in his note. Returns { state: "ok", byId: Map dk_id -> { own, note }, men, comb, no_ab: [names], no_tg: [names], ab_why } (ab_why: AB%'s blank
- * reason for the whole night, when AB% is blank for every man). Pure.
+ * reason for the whole night, when AB% is blank for every man). The half TwoGun still gives men Out on our reads goes to the men playing (shareOut; Adam 3:49 PM 12-21), so the figures hold
+ * 800%: given: { pct, names } or null. A number he typed is laid over these later (asMainOwn) and moves nobody else's. Pure.
  */
 export function combOwn(players, solo, abWhy = null) {
   const byId = new Map(), noAb = [], noTg = [];
@@ -81,10 +83,35 @@ export function combOwn(players, solo, abWhy = null) {
     const miss = [abMiss, isNum(tg) ? null : "no TG% for him (TwoGun gave no ownership)"].filter(Boolean);
     if (!isNum(tg)) noTg.push(p.name);
     if (miss.length) { byId.set(id, { own: null, note: `Comb% is blank: ${miss.join(" and ")}` }); continue; }
-    byId.set(id, { own: r2((ab + tg) / 2), note: `the average of AB% ${f1(ab)} and TG% ${f1(tg)}` });
+    byId.set(id, { own: (ab + tg) / 2, note: `the average of AB% ${f1(ab)} and TG% ${f1(tg)}` });
     comb++;
   }
-  return { state: "ok", basis, byId, men: (players ?? []).length, comb, no_ab: noAb, no_tg: noTg, ab_why: abWhy };
+  const given = basis === "avg" ? shareOut(byId, (players ?? []).filter((p) => soloOut(p) && tgOwnOf(p) > 0)) : null;
+  for (const o of byId.values()) if (isNum(o.own)) o.own = r2(o.own);
+  return { state: "ok", basis, byId, men: (players ?? []).length, comb, no_ab: noAb, no_tg: noTg, ab_why: abWhy, given };
+}
+
+/**
+ * The half of TwoGun's ownership on the men Out on our reads, handed to the men with a Comb% in proportion to it, nobody past 100% (what he cannot take goes to the rest). byId: combOwn's figures, changed
+ * in place with a word on each hover. Returns { pct, names } (what was handed over, from whom), or null with nothing to hand or nobody to take it. Pure but for byId.
+ */
+function shareOut(byId, outs) {
+  const pct = outs.reduce((s, p) => s + tgOwnOf(p) / 2, 0),
+    takers = [...byId.values()].filter((o) => o.own > 0).map((o) => ({ o, was: o.own }));
+  let left = pct;
+  for (let open = takers.filter((t) => t.was < 100); left > 1e-9 && open.length; ) {
+    const by = 1 + left / open.reduce((s, t) => s + t.o.own, 0);
+    left = 0;
+    for (const t of open) {
+      const to = t.o.own * by;
+      t.o.own = Math.min(100, to);
+      left += to - t.o.own;
+    }
+    open = open.filter((t) => t.o.own < 100);
+  }
+  if (!(pct - left > 0)) return null;
+  for (const { o, was } of takers) if (o.own - was >= 0.005) o.note += `, plus ${(o.own - was).toFixed(2)}% of what TwoGun has on men who are Out`;
+  return { pct: pct - left, names: outs.map((p) => p.name) };
 }
 
 /** The words that say Comb% is our AB% alone tonight: the column head's hover and the foot line carry them. */
@@ -113,7 +140,8 @@ export function combFoot(result, refit = null) {
     if (result.no_tg.length) parts.push(`${men(result.no_tg.length)} with no TG%, so no Comb% (${listed(result.no_tg)})`);
   }
   const after = refitWords(refit), said = after && parts.some((t) => t.includes(after.slice(2))); // AB%'s reason may already carry the refit's words
-  const what = result.basis === "ab" ? AB_ALONE_WORDS : "the plain average of AB% and TG% per man";
+  const given = result.given ? `, with the ${f1(result.given.pct)} TwoGun's half still has on ${men(result.given.names.length)} Out on our reads (${listed(result.given.names)}) handed to the men playing` : "";
+  const what = result.basis === "ab" ? AB_ALONE_WORDS : `the plain average of AB% and TG% per man${given}`;
   return { line: `Comb%: ${what}${parts.map((t) => `; ${t}`).join("")}${said ? "" : after}`, warn: parts.length > 0 || Boolean(refit?.failed) };
 }
 

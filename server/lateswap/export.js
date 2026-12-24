@@ -27,7 +27,8 @@ function buildFile(state, args, includeUnchanged) {
     if (spots && !spots.includes(spot)) continue;
     inScope.add(spot);
     if (hold.includes(spot)) { heldBack.push({ entryId: entry.entryId, contestName: entry.contestName, spot, amber: true, reasons: ["The Lineups tab took this spot's lineup back; answer that on the Entries screen before this entry goes in a file."] }); continue; }
-    const { status, reasons } = entryStatus(entry, lineup, ctx, Object.hasOwn(state.spots, spot) ? state.spots[spot].confirmedOut : []);
+    const { status, changedSlots, reasons } = entryStatus(entry, lineup, ctx, Object.hasOwn(state.spots, spot) ? state.spots[spot].confirmedOut : []);
+    if (!includeUnchanged && !changedSlots.length && lineup.every((id) => id != null)) continue; // nobody changed it, so it is no part of a changed-only file, passing or not
     if (status === "held") heldBack.push({ entryId: entry.entryId, contestName: entry.contestName, spot, amber: true, reasons });
     else if (status === "changed") { rows.push(entryRow(entry, lineup, cellOf)); changed.push(entry.entryId); } else if (includeUnchanged) { rows.push(entry.rowText); unchanged.push(entry.entryId); }
   }
@@ -45,8 +46,8 @@ export function exportChanged(state, args) {
   return buildFile(state, args, false);
 }
 
-/** Every assigned entry, with only the changed ones edited; same args and result, unchanged naming the rows written as uploaded. A
- *  changed entry that fails its check is left out of the file and listed in heldBack, not written as uploaded. */
+/** Every assigned entry, with only the changed ones edited; same args and result, unchanged naming the rows written as uploaded. An
+ *  entry that fails its check, changed or not, is left out of the file and listed in heldBack, not written as uploaded. */
 export function exportAll(state, args) {
   return buildFile(state, args, true);
 }

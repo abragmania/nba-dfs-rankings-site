@@ -33,6 +33,7 @@ export function exportHtml(M, L) {
   const E = M.exports,
     chg = E.changed.written,
     held = E.changed.heldBack,
+    heldAll = E.all.heldBack, // the changed ones and the rows nobody changed: both get the same checks
     left = E.changed.leftOut;
   const allN = E.all.written;
   const picked = livePicks(L.exportPick, M.spots);
@@ -54,7 +55,7 @@ export function exportHtml(M, L) {
 <div class="checks"><div class="ck ${held.length ? "" : "ok"}">${held.length ? "✗" : "✓"} ${passes} changed ${passes === 1 ? "entry passes" : "entries pass"} every check (legal, under the $50,000 cap, no started man moved${E.tableChecked ? ", DraftKings' own ids, salaries and positions" : ""})</div>
 ${E.tableChecked === false ? `<div class="ck amb">⚠ Not checked against DraftKings' own salaries and positions: this file has no player table. Upload it again from DraftKings.</div>` : ""}
 ${outRows.length ? `<div class="ck amb">⚠ ${outRows.length} changed ${outRows.length === 1 ? "entry writes" : "entries write"} a man who is Out: ${[...new Set(outRows.flatMap((e) => e.moves.filter((m) => isOutMan(m.in)).map((m) => m.in.name)))].map(esc).join(", ")}</div>` : ""}
-${held.length ? `<div class="ck bad">✗ ${held.length} ${held.length === 1 ? "entry" : "entries"} left out of the file for failing a check; reasons below</div>` : ""}
+${heldAll.length ? `<div class="ck bad">✗ ${heldAll.length} ${heldAll.length === 1 ? "entry" : "entries"} left out of the file for failing a check; reasons below</div>` : ""}
 <div class="ck ${left.length ? "bad" : "ok"}">${left.length ? "✗" : "✓"} ${left.length} ${left.length === 1 ? "entry" : "entries"} left out for having no lineup assigned</div></div></div>
 ${outBanner(M)}${M.exports.changed.error ? `<div class="msg err">${esc(M.exports.changed.error)}</div>` : ""}
 <div class="mapcol xt"><div class="et hd"><span>Spot</span><span>Entry</span><span>Entry ID</span><span>Slot</span><span>Out</span><span></span><span>In</span><span class="r">Proj</span><span class="r">Check</span></div>

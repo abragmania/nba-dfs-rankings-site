@@ -76,6 +76,18 @@ export function statusEntries(news) {
   ];
 }
 
+/** Monster's words on a square that only carries an earlier game's tag over: nobody has said a thing about tonight yet. */
+export const CARRIED_OVER = /status for next game not specified/i;
+/**
+ * The Questionable card or square that can end an Out, by dk_id (Adam 3:49 PM 12-21: a card newer than the Out puts him back at once): his newest one, unless a later card or square says otherwise. A
+ * Questionable that only carries an earlier game's tag over never does, nor a square already on the day's first saved page, whose start nobody knows. entries: statusEntries'. Pure.
+ */
+export function questionLifts(entries) {
+  const words = (e) => `${e.body ?? ""} ${e.detail ?? ""}`,
+    counts = (e) => cardWord(e) !== "Questionable" || (!CARRIED_OVER.test(words(e)) && (!e.list || e.start_seen === true));
+  return new Map([...newestStatusCards((entries ?? []).filter(counts))].filter(([, e]) => cardWord(e) === "Questionable"));
+}
+
 /**
  * The newest status-giving card or square of each man, by dk_id: one with no time never wins. A newer Out card is kept too (it gives no word, so it blocks an older IN). A square newer than a card that
  * says the same keeps the card's fuller words, at the square's time.

@@ -246,7 +246,7 @@ function barHtml() {
   const nAssigned = M.entries.filter((e) => !e.noSpot).length;
   const chg = M.exports.changed;
   const nSpotsChanged = M.spots.filter((s) => s.changed).length;
-  const nHeld = chg.heldBack.length;
+  const nHeld = M.exports.all.heldBack.length; // changed or not: every row the full export leaves out
   const board = shortTime(M.boardStamp, M.refMs);
   const st = tabStatus(M),
     cur = L.screen === "entries" ? "entries" : L.screen === "lineups" ? "lineups" : L.screen === "upload" ? "" : "swap";

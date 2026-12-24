@@ -53,7 +53,7 @@ export async function doExport(kind, spots = null, { confirmed = false } = {}) {
     if (!x.text)
       L.msg = {
         kind: "warn",
-        text: `Nothing to export: ${x.heldBack.length ? `${x.heldBack.length} changed ${x.heldBack.length === 1 ? "entry" : "entries"} failed a check. ${x.heldBack[0].reasons?.[0] ?? ""}`.trim() : "no entry differs from the upload."}`,
+        text: `Nothing to export: ${x.heldBack.length ? `${x.heldBack.length} ${kind === "all" ? "" : "changed "}${x.heldBack.length === 1 ? "entry" : "entries"} failed a check. ${x.heldBack[0].reasons?.[0] ?? ""}`.trim() : "no entry differs from the upload."}`,
       };
     else {
       L.lastFile = x.fileName;
