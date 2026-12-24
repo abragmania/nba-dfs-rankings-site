@@ -81,6 +81,15 @@ export function statusEntries(news) {
 /** Monster's words on a square that only carries an earlier game's tag over: nobody has said a thing about tonight yet. */
 export const CARRIED_OVER = /status for next game not specified/i;
 /**
+ * A Monster card or square that names no status for the next game: its "Questionable (undetermined)" label. That is Monster's default after an injury, not an announcement, so it never ends a carried
+ * Out or brings an Out man back (Adam 3:08 and 3:14 PM 12-24: out until announced back, never guess a return); it may still be shown as news. The label alone decides: Monster writes "status for next
+ * game not specified yet" on nearly every square, so a Probable, Playing, plain Questionable or Doubtful label still counts whatever its words (the lead, 12-24). Pure.
+ */
+export const unspecified = (e) => /\(undetermined\)/i.test(String(e?.label ?? ""));
+/** The words a man held Out over such a square shows after his Out's reason. Pure. */
+export const unspecifiedWords = (e) =>
+  `Monster: ${String(e?.label ?? "").trim() || "a status"}, next game not specified`;
+/**
  * The Questionable card or square that can end an Out, by dk_id (Adam 3:49 PM 12-21: a card newer than the Out puts him back at once): his newest one, unless a later card or square says otherwise. A
  * Questionable that only carries an earlier game's tag over never does, nor a square already on the day's first saved page, whose start nobody knows. entries: statusEntries'. Pure.
  */
