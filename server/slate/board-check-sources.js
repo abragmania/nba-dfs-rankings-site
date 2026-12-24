@@ -2,13 +2,13 @@
 // A man the board shows Out whose reason is lower-ranked than a source that has him in its five is a failure; a reason naming no known source while any page's five has him is a failure too; an equal-rank
 // clash (TwoGun's board Out against a confirmed five) is a named conflict, neither pass nor failure: which source wins is Adam's call, not decided here.
 // The ranking is the code's own (server/board/lineup-proposals.js), written once here:
-//   Monster news Out (an injury card) 4 > TwoGun's board Out and a CONFIRMED Monster or RotoWire five 3 > a projected page, and RotoGrinders however confirmed (BACKS_ONLY: it never settles alone) 2;
+//   Monster news Out (an injury card) 4 > TwoGun's board Out and any CONFIRMED page's five 3 (RotoGrinders' like any other, Adam 7:11 PM 12-23: lineup-proposals.js confirmedVote) > a projected page 2;
 //   his odds of playing (a Questionable man projected to sit, minutes/odds-sits.js) 2.5: over a projected five, which keeps a Questionable man by habit, and under a confirmed one, which ends it;
 //   within a rank the page order Monster, RotoWire, RotoGrinders breaks the tie (lineup-proposals.js: Monster wins a tie), by 0.1 a place.
 // A man Adam marked Out himself passes. A page's five is compared only while that page is fresh, as the engine does (its kept Outs stand in the engine); with no fresh page each Out man is named as not compared.
 import { nameKey } from "../lib/names.js";
 import { SAT_BY_ODDS } from "../../q-odds.js";
-import { LINEUP_KEYS, LINEUP_LABEL, BACKS_ONLY, OFFICIAL_KEY, officialConfirmed, staleOf, withFreshness, blockFresh } from "../../lineup-proposals.js";
+import { LINEUP_KEYS, LINEUP_LABEL, OFFICIAL_KEY, officialConfirmed, staleOf, withFreshness, blockFresh } from "../../lineup-proposals.js";
 
 export const CHECK = "hidden_by_lower_source";
 const RANK_OFFICIAL = 5, RANK_NEWS = 4, RANK_BOARD = 3, RANK_PAGE_CONFIRMED = 3, RANK_ODDS = 2.5, RANK_PAGE = 2;
@@ -22,7 +22,7 @@ export function rankOf(key, confirmed = false) {
   if (key === "board") return RANK_BOARD;
   if (key === ODDS_KEY) return RANK_ODDS;
   const place = LINEUP_KEYS.indexOf(key);
-  return (confirmed && !BACKS_ONLY.includes(key) ? RANK_PAGE_CONFIRMED : RANK_PAGE) - 0.1 * Math.max(0, place);
+  return (confirmed ? RANK_PAGE_CONFIRMED : RANK_PAGE) - 0.1 * Math.max(0, place);
 }
 const labelOf = (c) => (c.key === REPORT_KEY ? "the NBA injury report" : c.key === ODDS_KEY ? "his odds of playing" : c.key === "board" ? "TwoGun's board" : c.key === "monster_news" ? "Monster news" : `${LINEUP_LABEL[c.key] ?? c.key}${c.confirmed ? " (confirmed)" : " (projected)"}`);
 const ok = (b) => b?.state === "ok" && Array.isArray(b.men);

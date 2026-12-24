@@ -99,6 +99,18 @@ export function siteVerdict({ before, after, runStartedAt }) {
   return "not_seen";
 }
 
+/** A TwoGun read the cloud job records as good (tools/cloud_cycle.mjs PULL_OK, less "skipped", which read nothing). */
+const READ_OK = new Set(["pulled", "unchanged", "older"]);
+
+/**
+ * Whether the site already shows a still-running run's publish, so the press need not wait for the run to end (its parity check follows the push; Adam 7:21 PM 12-23). Only when the meta
+ * is a new publish (siteVerdict) that also carries a good TwoGun read made since the run began: only the cloud job records those, so another computer's publish never passes. Pure.
+ */
+export function publishedEarly({ before, after, runStartedAt }) {
+  const read = after?.pull_facts?.last_read;
+  return siteVerdict({ before, after, runStartedAt }) === "published" && READ_OK.has(read?.status) && Date.parse(read?.read_at ?? "") >= Date.parse(runStartedAt ?? "");
+}
+
 /**
  * Whether the status must read the site repo's own baked/meta.json (GitHub's contents API, current the moment the cloud job pushed) because the copy Pages serves may lag: the newest
  * finished run succeeded and Pages' copy shows no publish since that run began. Pages takes a minute or more to serve a push, and in that minute its older copy made a run that
@@ -336,7 +348,7 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
       if (runId === null) return done(unknown(`the cloud job may have started (${e.message}); ${CHECK_ACTIONS}`));
     }
     progress?.(sent ? "Cloud job asked for your salary file; waiting for GitHub to start it…" : "Cloud pull asked for; waiting for GitHub to start it…", "Starting…");
-    const f = await followRun(key, { runId, known, started, progress });
+    const f = await followRun(key, { runId, known, started, progress, before: sent ? null : before }); // an upload's answer is read from the run's steps once it has ended
     if (f.result) return done(f.result);
     const ran = { runId: f.runId, theRun: f.theRun };
     if (!f.verdict.ok && onlyPullFailed(f.jobs)) { // TwoGun alone was not read: the run went on to the news, the save and the publish, so its numbers are taken as any run's
@@ -347,10 +359,14 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
     return done(await afterSuccess(key, before, f.theRun, f.runId), { ran });
   }
 
-  /** Follows the started run every POLL_MS for up to MAX_MS: { verdict, theRun, runId } once it ended, or { result } (unknown, said) when it cannot be followed to its end. */
-  async function followRun(key, { runId: id, known, started, progress }) {
+  /**
+   * Follows the started run every POLL_MS for up to MAX_MS: { verdict, theRun, runId } once it ended, or once the site shows its publish (publishedEarly; `before` the site's meta before the
+   * press, null: wait for the end), or { result } (unknown, said) when it cannot be followed to its end.
+   */
+  async function followRun(key, { runId: id, known, started, progress, before = null }) {
     // ---- a few GitHub errors in a row are tolerated, then the answer is "unknown" ----
     let runId = id, theRun = null, errors = 0;
+    let waitedBehind = false; // held behind another cloud run, whose publish and read could pass for this one's: then only the run's end counts
     while (now() - started < MAX_MS) {
       await sleep(POLL_MS);
       const secs = Math.round((now() - started) / 1000);
@@ -361,6 +377,11 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
         }
         theRun = await (await gh(key, `${API}/repos/${DATA_REPO}/actions/runs/${runId}`)).json();
         errors = 0;
+        waitedBehind ||= theRun.status === "pending" || theRun.status === "waiting";
+        if (theRun.status === "in_progress" && before && !waitedBehind) {
+          const after = await siteMeta(key).catch((e) => { console.warn(`The site repo's meta could not be read while the run is followed (${e.message}); the run is followed on.`); return null; });
+          if (publishedEarly({ before, after, runStartedAt: theRun.run_started_at ?? theRun.created_at })) return { verdict: { ok: true }, jobs: [], theRun, runId };
+        }
         if (theRun.status !== "completed") { progress?.(`Cloud pull ${["queued", "waiting", "pending", "requested"].includes(theRun.status) ? "waiting in GitHub's queue" : "running"}… ${secs} s`, "Cloud pull…"); continue; }
         const jobs = theRun.conclusion === "success" ? [] : (await (await gh(key, `${API}/repos/${DATA_REPO}/actions/runs/${runId}/jobs`)).json().catch(() => null))?.jobs ?? [];
         return { verdict: runVerdict(theRun, jobs), jobs, theRun, runId };

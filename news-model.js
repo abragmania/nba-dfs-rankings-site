@@ -15,7 +15,7 @@ import {
   OFFICIAL_KEY,
   LINEUP_LABEL,
   NO_FLAG_WORDS,
-  BACKS_ONLY,
+  confirmedVote,
   NO_STATUS,
   statusWords,
 } from "./lineup-proposals.js";
@@ -344,9 +344,7 @@ export function teamModel({ code, players, latest, stale, cards, statuses = [], 
   const block = latest?.teams?.[code] ?? {}; // with every source stale the fives are still not used (usable), but the kept Outs are (claims)
   const ok = (b) => b?.state === "ok" && Array.isArray(b.men);
   const usable = SOURCE.filter(([k]) => ok(block[k]) && blockFresh(latest, k, block[k])); // a source no longer fresh gives no five, only its kept Outs (claimsFor)
-  const confirmed = usable.filter(
-    ([k]) => block[k].confirmed && (!BACKS_ONLY.includes(k) || usable.some(([j]) => j !== k && block[j].confirmed)),
-  ); // a back-only page's confirmed mark never stands alone
+  const confirmed = usable.filter(([k]) => block[k].confirmed); // RotoGrinders' confirmed five counts like any other (Adam 7:11 PM 12-23)
   const use = confirmed.length ? confirmed : usable;
   const idsOf = (k) => new Set(block[k].men.filter((m) => m.id != null && m.status !== "Out").map((m) => String(m.id)));
   const same = (a, b) => a.size === b.size && [...a].every((x) => b.has(x));
@@ -379,15 +377,30 @@ export function teamModel({ code, players, latest, stale, cards, statuses = [], 
   if (use.length) {
     // A name-match miss (a man with no id on the slate) in any source means fives cannot be compared by their ids: that is not a disagreement.
     uncompared = use.length > 1 && use.some(([k]) => block[k].men.some((m) => m.id == null));
-    // The five shown is the one most of the pages agree on (Monster's, then the page order, on a tie), so with three pages two that agree outvote one.
-    const agree = (a) => use.filter(([k]) => !uncompared && same(idsOf(k), idsOf(a[0]))).length;
-    const [k0, n0] = uncompared ? use[0] : use.reduce((best, u) => (agree(u) > agree(best) ? u : best), use[0]);
-    five = idsOf(k0);
-    by = [n0];
-    if (uncompared) by = use.map(([, n]) => n);
-    else for (const [k, n] of use) if (k !== k0) (same(idsOf(k), five) ? by : differs).push(n);
+    if (confirmed.length && !uncompared) {
+      // Confirmed pages: the five is their man-by-man vote, the five's own rule (lineup-proposals.js confirmedVote, Adam 7:11 PM 12-23), less any man a page marks Out (as each page's five here).
+      // It is said by the pages whose five is that five, else by the one nearest it; the others are named as differing.
+      const keys = confirmed.map(([k]) => k),
+        outOnPage = new Set(keys.flatMap((k) => block[k].men.filter((m) => m.id != null && m.status === "Out").map((m) => String(m.id))));
+      five = new Set([...confirmedVote(block, keys, usable.map(([k]) => k)).q].map(String).filter((id) => !outOnPage.has(id)));
+      const near = (k) => [...idsOf(k)].filter((id) => five.has(id)).length,
+        top = Math.max(...keys.map(near)),
+        exact = confirmed.filter(([k]) => same(idsOf(k), five)),
+        sayers = exact.length ? exact : confirmed.filter(([k]) => near(k) === top).slice(0, 1);
+      by = sayers.map(([, n]) => n);
+      differs = confirmed.filter((u) => !sayers.includes(u)).map(([, n]) => n);
+      unmatched = keys.flatMap((k) => block[k].men.filter((m) => m.id == null).map((m) => m.name));
+    } else {
+      // The five shown is the one most of the pages agree on (Monster's, then the page order, on a tie), so with three pages two that agree outvote one.
+      const agree = (a) => use.filter(([k]) => !uncompared && same(idsOf(k), idsOf(a[0]))).length;
+      const [k0, n0] = uncompared ? use[0] : use.reduce((best, u) => (agree(u) > agree(best) ? u : best), use[0]);
+      five = idsOf(k0);
+      by = [n0];
+      if (uncompared) by = use.map(([, n]) => n);
+      else for (const [k, n] of use) if (k !== k0) (same(idsOf(k), five) ? by : differs).push(n);
+      unmatched = block[k0].men.filter((m) => m.id == null).map((m) => m.name);
+    }
     for (const id of five) for (const n of unsettledFeeds(id)) if (!differs.includes(n)) differs.push(n);
-    unmatched = block[k0].men.filter((m) => m.id == null).map((m) => m.name);
   }
   // The NBA's Confirmed five is the team's five, whatever the pages say or however old their reads are (Adam 9:05 AM 12-07; lineup-proposals.js OFFICIAL_KEY): the pages whose five differs are named
   const off = officialConfirmed(block),
@@ -476,7 +489,7 @@ export function teamModel({ code, players, latest, stale, cards, statuses = [], 
     inPage = (p) => five.has(String(p.dk_id)) && !claimedOut(p.dk_id) && !contested.has(String(p.dk_id)); // a disputed man is neither Out nor in the five
   const roles = view?.[code]?.roles,
     inList = (p) => roles[String(p.dk_id)] === "starter",
-    inFive = roles ? inList : paged ? inPage : (p) => p.starter === true; // no view: the console has not loaded, nothing of its list is known
+    inFive = roles ? inList : paged ? inPage : (p) => p.role_tonight === "starter"; // no view and no page: the minutes engine's role on the board row, never TwoGun's starter flag (Adam 7:11 PM 12-23, one five everywhere)
   const asPage =
     paged && (!roles || (mine.every((p) => !inPage(p) || inList(p)) && mine.filter(inList).length <= mine.filter(inPage).length + unmatched.length)); // the list is the pages' five (a man of theirs with no id leaves a place he cannot be checked in)
   const byMin = (a, b) => (tgMin(b) ?? -1) - (tgMin(a) ?? -1) || a.name.localeCompare(b.name);

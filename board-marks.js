@@ -14,7 +14,8 @@ import {
   OFFICIAL_KEY,
   LINEUP_KEYS,
   LINEUP_LABEL,
-  BACKS_ONLY,
+  confirmedVote,
+  pagesInPlay,
 } from "./lineup-proposals.js";
 import { newsRuling, newestStatusCards, statusEntries } from "./news-status.js";
 import { createInstantPins } from "./instant-pins.js";
@@ -47,45 +48,58 @@ export function lineupClaims(latest, team, id) {
     : pages;
 }
 
-/** Whether the lineup sources confirm he starts: { claims (lineupClaims), conf (the confirmed ones), solid, solidWith(some of conf) }. One rule for the START chip and for what a confirmed start settles (startSettles). */
+/**
+ * Whether the lineup sources confirm he starts: { claims (lineupClaims), conf (the confirmed ones), solid, confs (the confirmed pages in play), inVote(keys) }. One rule for the START chip and for
+ * what a confirmed start settles (startSettles), and it is the five's own (lineup-proposals.js confirmedVote, Adam 7:11 PM 12-23): the NBA's confirmed five, else he is in the confirmed pages'
+ * man-by-man vote. inVote(keys): whether he is in the vote of those confirmed pages alone.
+ */
 function fiveRead(latest, team, id) {
   const claims = lineupClaims(latest, team, id),
-    conf = claims.filter((c) => c.confirmed);
-  const mon = latest?.teams?.[team]?.monster,
-    monAgainst =
-      okBlock(mon) &&
-      blockFresh(latest, "monster", mon) &&
-      mon.confirmed === true &&
-      !claims.some((c) => c.key === "monster"); // a confirmed Monster five that leaves him out
-  const solidWith = (some) =>
-    some.some((c) => c.key === OFFICIAL_KEY) || // the league's own Confirmed five: confirmed whatever a page says
-    (monAgainst
-      ? some.filter((c) => !BACKS_ONLY.includes(c.key)).length >= 2
-      : some.some((c) => !BACKS_ONLY.includes(c.key)) || some.length >= 2); // a back-only page's confirmed mark never stands alone
-  return { claims, conf, solid: solidWith(conf), solidWith };
+    conf = claims.filter((c) => c.confirmed),
+    block = latest?.teams?.[team] ?? {},
+    inPlay = latest ? pagesInPlay(latest, team) : [],
+    confs = inPlay.filter((k) => block[k].confirmed === true);
+  const inVote = (keys) => keys.length > 0 && [...confirmedVote(block, keys, inPlay).q].some((x) => String(x) === String(id));
+  // a man any page in play marks Out is never confirmed, however the vote counts him: the five leaves him out (fiveFor: Out, or disputed), so neither the chip nor his Questionable may stand on it
+  const outOnPage = inPlay.some((k) => block[k].men.some((m) => m.id != null && String(m.id) === String(id) && m.status === "Out"));
+  // the league's own Confirmed five decides alone, whatever a page says, as it does the five (lineup-proposals.js qualifying)
+  const solid = officialConfirmed(block) ? conf.some((c) => c.key === OFFICIAL_KEY) : !outOnPage && conf.length > 0 && inVote(confs);
+  return { claims, conf, solid, confs, inVote };
 }
 
 /**
  * When the lineup sources first confirmed him as they do now, in ms; null when they do not, or when that time is not known. The NBA's own five by the time it was first seen confirmed; with none, the
- * pages: the oldest moment at which the confirmations standing by then were enough (solidWith). A page is dated by when it first showed this team's five as it reads now (five_since, stamped by
+ * pages: the moment from which the confirmed pages standing by then kept him in their vote (confirmedVote) up to now. A page is dated by when it first showed this team's five as it reads now (five_since, stamped by
  * tools/lineups_read.mjs; a read saved before that stamp gives the page's last change), never by its latest fetch, which moves every few minutes on an unchanged five. A page that still marks him
  * Questionable or Doubtful in the five itself confirms nothing about the tag. Pure.
  */
 function startSureMs(latest, team, id) {
-  const { conf, solidWith } = fiveRead(latest, team, id),
+  const { conf, solid, confs, inVote } = fiveRead(latest, team, id),
     time = (iso) => (Number.isFinite(Date.parse(iso ?? "")) ? Date.parse(iso) : null),
     official = conf.find((c) => c.key === OFFICIAL_KEY);
   if (official) return time(official.at);
+  if (!solid) return null;
+  // Every confirmed page in play is dated, the ones that leave him out too, and the vote is replayed as the pages came in: he is sure from the moment he entered the vote and stayed in it.
+  // A page naming him with a doubt tag confirms nothing about the tag, so it has no vote here; one naming him with no time known gives no support; one leaving him out with no time known
+  // counts against him from the start (an unknown time never settles a tag).
   const dated = [];
-  for (const c of conf) {
-    const block = latest.teams[team][c.key],
-      src = latest.sources?.[c.key],
-      man = block.men.find((m) => String(m.id) === String(id)),
+  for (const k of confs) {
+    const block = latest.teams[team][k],
+      src = latest.sources?.[k],
+      man = block.men.find((m) => m.id != null && String(m.id) === String(id)),
       since = block.five_since !== undefined ? block.five_since : (src?.unchanged_since ?? src?.saved_at ?? src?.fetched_at);
-    if (!IN_DOUBT.test(man.status ?? "") && time(since) !== null) dated.push({ ...c, ms: time(since) });
+    if (man && IN_DOUBT.test(man.status ?? "")) continue;
+    if (time(since) !== null) dated.push({ k, ms: time(since) });
+    else if (!man) dated.push({ k, ms: -Infinity });
   }
   dated.sort((a, b) => a.ms - b.ms);
-  return dated.find((c, i) => solidWith(dated.slice(0, i + 1)))?.ms ?? null;
+  let sure = null;
+  for (let i = 0; i < dated.length; i++) {
+    if (i + 1 < dated.length && dated[i + 1].ms === dated[i].ms) continue; // pages dated alike come in together
+    const now = inVote(dated.slice(0, i + 1).map((d) => d.k));
+    sure = now ? (sure ?? dated[i].ms) : null;
+  }
+  return Number.isFinite(sure) ? sure : null;
 }
 /** A lineup page's own flag on a man of its five: he may not play ("Questionable", "Questionable (undetermined)", "Doubtful", a square the reader could not map). */
 const IN_DOUBT = /question|doubt|gtd|game[- ]time|^\s*[qd]\b|unknown/i;
