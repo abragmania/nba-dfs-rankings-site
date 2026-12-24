@@ -32,6 +32,7 @@ import { loadTheme, saveTheme, themeClasses } from "./theme.js";
 import { createConsole } from "./console.js";
 import { createScenarioTab } from "./scenario-tab.js";
 import { createLogTab } from "./log-tab.js";
+import { createNewsCol } from "./news-col.js";
 import { fetchWhenUp, WAIT_LINE } from "./wait-fetch.js";
 import { noteActs, withAct } from "./act-stamp.js";
 import { createLineupBar } from "./lineup-bar.js";
@@ -487,6 +488,7 @@ const applyFullScreen = createFullScreen({
   fixTableWidth: () => fixTableWidth(),
 }); // Full screen button (board-fullscreen.js)
 export const scenarioTab = createScenarioTab({ el: $("scenario"), api, toast });
+export const newsCol = createNewsCol({ api, colourOf }); // the News column beside the filter rows (news-col.js)
 export const logTab = createLogTab({
   el: $("log"),
   api,
@@ -613,6 +615,7 @@ export const refresher = createRefresher({
       scenarioConsole.onPull(slate); // the console, the Scenario tab and the Log hold their own reads of the slate: they follow as after a new pull
       scenarioTab.refresh();
       logTab.refresh();
+      newsCol.refresh();
     }),
   marksHeld: () => scenarioConsole.isOn() || Boolean(editors.openId()), // the console covers the table the load measures, and an open box is never closed under him. Late Optimize does not hold them: a mark made on its old slots would be saved over the ones that came
   status: ({ failed, waiting = false }) => {

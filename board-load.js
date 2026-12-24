@@ -47,6 +47,7 @@ import {
   lineupBar,
   scenarioTab,
   logTab,
+  newsCol,
   cv,
   boardRows,
   refresher,
@@ -145,6 +146,7 @@ async function loadSlateNow(name, slates, gen) {
   scenarioConsole.setSlate(name);
   scenarioTab.setSlate(name);
   logTab.setSlate(name);
+  newsCol.setSlate(name);
   cv.setSlate(name);
   renderAll();
   renderUpdLine();
@@ -301,6 +303,7 @@ export function applyFresh(slate) {
     .then(() => lineupBar.refresh()); // the console has the new pull, so its line stops asking to reopen it; his marks are sent over the new pull with no click (console.js onPull)
   scenarioTab.refresh();
   logTab.refresh();
+  newsCol.refresh();
   cv.refresh();
 }
 /** He has left the box: the row that waited takes its new figures, and whatever named a man it dropped follows. */
