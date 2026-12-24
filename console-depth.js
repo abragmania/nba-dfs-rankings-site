@@ -6,7 +6,7 @@ import { oursUse } from "./console-ours.js";
 import { footNotes, isWarning } from "./foot-notes.js";
 import { valuePer1k } from "./figures.js";
 import { recentOf, RECENT_GAMES } from "./minutes-plan.js";
-import { esc, logo, nameOpen, consoleNameOpen, minutesFailedHtml, mrChip } from "./board-util.js";
+import { esc, logo, nameOpen, consoleNameOpen, minutesFailedHtml, depthFaultHtml, mrChip } from "./board-util.js";
 import { oursMissingNote } from "./console-scenario.js";
 import { calc, outPinsNote } from "./console-model.js";
 import { stepHtml } from "./min-step.js";
@@ -553,5 +553,5 @@ export function depthHtml(model, code, opts) {
   const head = `<header class="thead" style="--tc:${opts.colourOf(code)}">${logo(code, "xl")}<div class="tn"><h1>${esc(TEAM_NAMES[code] ?? code)}</h1><div class="vs">${T.home ? "vs" : "@"} ${logo(opp, "xs")}<b>${esc(TEAM_NAMES[opp] ?? opp)}</b>${g?.tip ? ` &middot; ${esc(opts.when(g.tip) ?? g.tip)}` : ""}</div></div>
 <div class="grow"></div><div class="acts">${whatifLoadHtml(code, opts.whatifs ?? [], opts.whatifsErr ?? null)}${syncText}<button class="ub" type="button" data-hist="-1"${opts.canUndo ? "" : " disabled"} title="Undo (Ctrl+Z)">&#8630; Undo</button><button class="ub" type="button" data-hist="1"${opts.canRedo ? "" : " disabled"} title="Redo (Ctrl+Y)">Redo &#8631;</button><button class="help${opts.help ? " on" : ""}" type="button" data-help="1" aria-expanded="${opts.help ? "true" : "false"}" title="${esc(HELP)}">?</button></div></header>`;
   const err = opts.saveErr ? `<div class="errline">${esc(opts.saveErr)}</div>` : "";
-  return `${switcherHtml(model, code, opts.games, opts.colourOf)}${head}${minutesFailedHtml(T, code)}${held}${err}${opts.help ? `<p class="note">${esc(HELP)}</p>` : ""}${stripHtml(opts.news, starterIds, placedAt)}<div class="wrap${chipCols}"><div class="mainc">${main}</div><aside>${side}</aside></div>`;
+  return `${switcherHtml(model, code, opts.games, opts.colourOf)}${head}${minutesFailedHtml(T, code)}${depthFaultHtml(T)}${held}${err}${opts.help ? `<p class="note">${esc(HELP)}</p>` : ""}${stripHtml(opts.news, starterIds, placedAt)}<div class="wrap${chipCols}"><div class="mainc">${main}</div><aside>${side}</aside></div>`;
 }

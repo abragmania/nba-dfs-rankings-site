@@ -57,6 +57,10 @@ export function timeLabel(ms, { day = null, precision = "minute", compact = fals
 const dayOf = (slate) => /^(\d{4}-\d{2}-\d{2})/.exec(String(slate?.slate ?? ""))?.[1] ?? null;
 
 /** A status word as the chip says it and its class: Active, Probable, Questionable, Doubtful, Out, GTD, Has returned; any other word is kept as written (never a colour code). */
+/** The board's own word on a man no page or card gives one (server/minutes/inj-status.js): Out, Doubtful, Questionable or Probable, so a man held Out from his last listing reads Out here as on
+ *  his row; null for In, which the row shows as Active. Pure. */
+export const sitsWord = (p) => (p?.inj_status?.word && p.inj_status.word !== "In" ? p.inj_status.word : null);
+
 export function statusChip(word) {
   const w = String(word ?? "")
     .replace(/\s*\(undetermined\)/i, "")
@@ -504,7 +508,7 @@ export function teamModel({
         : "Out"
       : useRuling
         ? ruled.word
-        : (fromSource ?? null); // TwoGun's status is never shown (Adam 11-19)
+        : (fromSource ?? sitsWord(p)); // TwoGun's status is never shown (Adam 11-19)
     const mv = p.pull_move ?? null,
       card = cardById.get(String(p.dk_id));
     return {
@@ -518,14 +522,16 @@ export function teamModel({
       noteAt: atOf(card),
       notePrecision: card?.precision ?? "minute", // the newest report on him: his note and any change of status carry its time
       tg: isNum(tgMin(p)) ? tgMin(p) : null,
-      ours: isNum(p.min_ours) ? p.min_ours : null,
+      // under our engine the board's own minutes, an Out man's 0 with them; the pull's record (min_ours) only in TwoGun mode and where no engine ran, as the Player list's gap reads it (player-table.js)
+      ours: p.proj_source === "ours" ? (isNum(p.minutes) ? p.minutes : null) : isNum(p.min_ours) ? p.min_ours : null,
       mark: markOf(view, code, p.dk_id),
       delta: mv && (mv.min || mv.proj) ? { min: mv.min ?? null, proj: mv.proj ?? null } : null,
       out: false,
     };
   };
   const paged = Boolean(off || use.length),
-    inPage = (p) => five.has(String(p.dk_id)) && !claimedOut(p.dk_id) && !contested.has(String(p.dk_id)); // a disputed man is neither Out nor in the five
+    inPage = (p) =>
+      five.has(String(p.dk_id)) && !claimedOut(p.dk_id) && !contested.has(String(p.dk_id)) && p.ours?.playing !== false; // a disputed man is neither Out nor in the five; nor is a man the board has Out (the NBA report, a carried Out), whatever a page's five says
   const roles = view?.[code]?.roles,
     inList = (p) => roles[String(p.dk_id)] === "starter",
     inFive = roles ? inList : paged ? inPage : (p) => p.role_tonight === "starter"; // no view and no page: the minutes engine's role on the board row, never TwoGun's starter flag (Adam 7:11 PM 12-23, one five everywhere)

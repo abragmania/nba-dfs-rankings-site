@@ -358,9 +358,26 @@ const statusBadgeBase = (p, inj) =>
         : p?.ours?.playing === false
           ? injBadge(
               doubtfulNow(p) ? "Doubtful" : "Out",
-              p.ours.marks?.status?.text ?? "not playing tonight on our own injury feeds",
+              withWhen(p.ours.marks?.status?.text ?? "not playing tonight on our own injury feeds", p.inj_status?.at),
             )
-          : injBadge(null)) + minutesChips(p);
+          : statusWordBadge(p.inj_status)) + minutesChips(p);
+/** "12/24, 3:15 PM ET" for an ISO time; null without one. */
+const whenWords = (iso) => {
+  const t = Date.parse(iso ?? "");
+  return Number.isFinite(t)
+    ? `${new Date(t).toLocaleString("en-US", { timeZone: "America/New_York", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })} ET`
+    : null;
+};
+const withWhen = (text, iso) => (whenWords(iso) ? `${text}, ${whenWords(iso)}` : text);
+/** The tag for every man the badges above leave without one (server/minutes/inj-status.js: each man always has a status, with its source and time): Probable, a Questionable no Q chip took, or
+ *  In, which is a small dim tag, since most men are In (R38: minor items small and dim). Nothing for a row made before the status was carried. */
+export const statusWordBadge = (s) => {
+  if (!s?.word) return "";
+  const hover = `${s.word}: ${withWhen(s.src ?? "source not recorded", s.at)}`;
+  if (s.word === "In") return `<span class="st in0" title="${esc(hover)}">In</span>`;
+  const [text, bg] = INJ[s.word.toLowerCase()] ?? [s.word[0], "var(--dim)"];
+  return `<span class="st${text.length > 1 ? " w" : ""}" style="background:${bg}" title="${esc(hover)}">${esc(text)}</span>`;
+};
 /** The chips after his status letter: his minutes limit, and his team's minutes failed (minutes/board.js applyOurs; landmine 12, Adam 12-15). */
 const minutesChips = (p) =>
   mrChip(p?.ours?.mr) + (p?.min_failed ? `<span class="st w mnf" title="${esc(p.min_failed)}">No min</span>` : "");
@@ -379,6 +396,13 @@ export const questionBadge = (p, inj, { question = null, settled = null } = {}) 
       ) +
       minutesChips(p)
     : statusBadgeBase(p, settled === "news" ? null : inj);
+
+/** The line on a team whose depth chart is behind its games or lists an Out man as a starter (server/slate/depth-refresh.js chartFaults): "" with none. T: the Console's team. Drawn where
+ *  minutesFailedHtml is, so it sits on the team beside its five. */
+export const depthFaultHtml = (T) =>
+  Array.isArray(T?.depth_faults) && T.depth_faults.length
+    ? `<div class="rnote cfail">${esc(T.depth_faults.join(". "))}</div>`
+    : "";
 
 /** The red line on a team whose minutes failed, the engine's own error in its hover; "" for any other team. T: the Console's team. The Scenario view and the
  *  Console's team page both draw it (landmine 12, Adam 12-15). */

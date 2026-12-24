@@ -1,6 +1,6 @@
 // The console's HTML: the team table with its compare block, slate sweep and side readout. There is no picker bar or Apply box: each change sends itself (console-auto.js).
 // Strings only; console.js puts them on the page. A missing figure is the one mark saying why, never zero.
-import { esc, isoToEastern, consoleNameOpen, minutesFailedHtml, wholeText } from "./board-util.js";
+import { esc, isoToEastern, consoleNameOpen, minutesFailedHtml, depthFaultHtml, wholeText } from "./board-util.js";
 import { keyOf, outsOf, handoutShares, teamFor, TEAM_USAGE, adjText } from "./console-engine.js";
 import {
   calc,
@@ -233,7 +233,7 @@ export function teamHtml(model, G, code, colour) {
     })
     .join("");
   const list = `<div class="tlx"><table class="tl">${COLGROUP}<thead>${GROUP_ROW}${HEAD_ROW}</thead><tbody>${rows}</tbody><tfoot><tr><td class="x-fteam">Team</td><td></td><td></td>${minTotalCell(R.totals.min)}<td></td><td></td><td></td><td class="gs"></td>${totalCell(R.totals.usg, TEAM_USAGE, R.totals.usg_why)}<td></td><td class="gs"></td>${projTotal(R, tonightTotal(T))}</tr></tfoot></table></div>`;
-  return `<div class="cwork"><div class="panel main" style="--t1:${colour}">${teamHead(T, S, code, key)}${minutesFailedHtml(T, code)}${roleLines(G, code, R)}${list}${missLines(R.totals)}${notesLine([R.handout_note, outPinsNote(T, S)])}</div>${compareHtml(T, S, key, colour)}</div>`;
+  return `<div class="cwork"><div class="panel main" style="--t1:${colour}">${teamHead(T, S, code, key)}${minutesFailedHtml(T, code)}${depthFaultHtml(T)}${roleLines(G, code, R)}${list}${missLines(R.totals)}${notesLine([R.handout_note, outPinsNote(T, S)])}</div>${compareHtml(T, S, key, colour)}</div>`;
 }
 
 /** The team panel's heading: its code, its scenario and who is out. Shared by both layouts. */
