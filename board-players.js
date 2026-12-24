@@ -46,7 +46,7 @@ export function applyPlayers(players) {
   refreshCheck();
 }
 let checkTimer = null;
-/** The foot's self-check follows a save or a console apply (G65): asked again a moment after the last one; nothing on the site, whose slate carries no check. */
+/** The foot's self-check follows a save or a console apply (G65): asked again a moment after the last one, on the site too, whose slate carries the check run in the browser (site-src/shim/site-data.js). */
 function refreshCheck() {
   clearTimeout(checkTimer);
   if (!S.slate?.board_check) return;

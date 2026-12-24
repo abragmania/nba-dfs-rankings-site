@@ -4,9 +4,9 @@
 // this page's life and the page is told once (onKeepFailure). A kept file that is not JSON counts as no file, and is removed.
 const PREFIX = "nbadfs.site:";
 const KEPT =
-  /^\/data\/(cache\/(picks|working|lineups|spots|builds|lateswap|late-marks)\/[^/]+\.json|cache\/lateswap\/[^/]+\.uploads\/[^/]+|slates\/[^/]+\/(overrides|scenarios|whatifs|my-minutes)\.json)$/; // whatifs: a visitor's own saved what-ifs (the Scenario tab) stay in his browser; my-minutes: his own role marks, In and typed minutes (../my-minutes.js)
-// A late swap upload is DraftKings' entries CSV, kept byte for byte: the one kept file that is not JSON.
-const NOT_JSON = /\.uploads\/[^/]+$/;
+  /^\/data\/(cache\/(picks|working|lineups|spots|builds|lateswap|late-marks)\/[^/]+\.json|cache\/lateswap\/[^/]+\.uploads\/[^/]+|slates\/[^/]+\/(overrides|scenarios|whatifs|my-minutes)\.json|mine\/slates\/[^/]+\/change-log(\.jsonl|-state\.json|-publish\.json))$/; // whatifs: a visitor's own saved what-ifs (the Scenario tab) stay in his browser; my-minutes: his own role marks, In and typed minutes (../my-minutes.js); mine/: the Log tab's lines of his own changes, the app's change log under its own root (../static-api.js)
+// A late swap upload is DraftKings' entries CSV, kept byte for byte, and the change log is one JSON text per line: the kept files that are not one JSON text.
+const NOT_JSON = /(\.uploads\/[^/]+|\.jsonl)$/;
 const memory = new Map();
 let keepFailed = () => {};
 
@@ -100,6 +100,23 @@ function statSync(p) {
   if (readdirSync(p).length > 0) return { mtimeMs: 0, size: 0, isFile: () => false, isDirectory: () => true };
   throw noFile(p);
 }
+// The change log's starting points (about 86 KB a slate) can always be made again from the board, so they are what gives way when storage is full, never his saved work.
+const GIVES_WAY = /^\/data\/mine\/slates\/[^/]+\/change-log-(state|publish)\.json$/;
+/** Removes every kept file whose path passes `test`, from memory and storage; returns how many. */
+export function dropKeptWhere(test) {
+  const paths = new Set([...memory.keys()].filter(test));
+  try {
+    const s = storage();
+    for (let i = 0; s && i < s.length; i++) {
+      const k = s.key(i);
+      if (k?.startsWith(PREFIX) && test(k.slice(PREFIX.length))) paths.add(k.slice(PREFIX.length));
+    }
+  } catch (e) {
+    console.warn("Browser storage could not be listed:", e.message);
+  }
+  for (const p of paths) dropKept(p);
+  return paths.size;
+}
 function writeFileSync(p, text) {
   bump(p, String(text));
   memory.set(p, String(text));
@@ -107,12 +124,29 @@ function writeFileSync(p, text) {
   try {
     const s = storage();
     if (!s) throw new Error("no storage");
-    s.setItem(PREFIX + p, layer ? layer.encode(String(text), p) : String(text));
+    const stored = layer ? layer.encode(String(text), p) : String(text);
+    try {
+      s.setItem(PREFIX + p, stored);
+    } catch (full) {
+      // storage full: the change log's starting points give way and the write is tried once more, before the older kept copy of this file is let go below
+      if (dropKeptWhere((q) => q !== p && GIVES_WAY.test(q)) === 0) throw full;
+      s.setItem(PREFIX + p, stored);
+    }
   } catch (e) {
     console.warn("Browser storage would not keep a change:", e.message);
     removeKept(p); // memory now holds the newest; an older copy must not win the next read
     keepFailed();
   }
+}
+/** Adds text to the end of a file, as Node's: a missing file is begun. The change log is only ever appended to (server/slate/change-log.js appendLines). */
+function appendFileSync(p, text) {
+  let held = "";
+  try {
+    held = readFileSync(p);
+  } catch (e) {
+    if (e?.code !== "ENOENT") throw e;
+  }
+  writeFileSync(p, held + String(text));
 }
 function mkdirSync() {}
 function rmSync(p) {
@@ -149,6 +183,7 @@ export default {
   existsSync,
   readFileSync,
   writeFileSync,
+  appendFileSync,
   mkdirSync,
   rmSync,
   readdirSync,

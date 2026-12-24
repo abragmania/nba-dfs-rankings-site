@@ -1,7 +1,7 @@
 // The change log's door on the app's own writes (server/slate/change-log.js): which POST moves a man's projection inputs, who made it and in what words. server.js wraps each answer's end:
 // a POST that answered 200 on one of these routes is logged on the turn after its answer is written, from the body readJson kept (http-helpers.js); on a slate with no state yet the board is read
-// just before the handler runs, so his first change is logged too. Only the app wires it (makeServer's changeLog);
-// the public site and the tests that do not ask for it log nothing.
+// just before the handler runs, so his first change is logged too. The app wires it through makeServer's changeLog; the public site puts the same door on its own answers with
+// its own door, logging into the visitor's browser (site-src/static-api.js siteDoor); the tests that do not ask for it log nothing.
 import { listSlates, SLATE_NAME } from "./store.js";
 import { recordBoard, snapshotIfNew } from "./change-log.js";
 import { warn } from "../../site/shim/log.js";

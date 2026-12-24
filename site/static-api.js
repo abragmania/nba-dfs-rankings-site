@@ -3,17 +3,20 @@
 // lineups, the working lineup, the console, the optimizer's progress and Stop are therefore the app's own code; only its files differ
 // (shim/fs.js: published files from baked/, a visitor's own in this browser). The two card routes read outside sites in the app, so
 // here they answer from the card files baked at publish. A role mark, an In and typed minutes, which the app sends to its minutes engine, are
-// answered and kept here too (my-minutes.js). Nothing leaves the browser except the reads of baked/.
+// answered and kept here too (my-minutes.js). Each change of the visitor's is logged for the Log tab by the app's own change log, in this browser (siteDoor).
+// Nothing leaves the browser except the reads of baked/.
 import "./shim/globals.js";
 import { makeServer } from "../server/server.js";
 import { nameKey } from "../server/lib/names.js";
-import fs, { seed, dropKept, peek, setLayer } from "./shim/fs.js";
+import fs, { seed, dropKept, dropKeptWhere, peek, setLayer } from "./shim/fs.js";
 import { setBaseline, setRoster, layeredPath, encode, decode, migrate } from "./layers.js";
 import { applyOursDoc, baselineFiles } from "./site-doc.js";
 import { siteDoc } from "./shim/site-data.js";
 import { answerMinutes, layEdits, workedAgain, worksAgain } from "./my-minutes.js";
 import { armAndSend } from "../server/slate/whatif-arm.js";
 import { readWhatifs } from "../server/slate/whatifs.js";
+import { watchWrite } from "../server/slate/change-log-hook.js";
+import { LOG_FILE, STATE_FILE, recordBoard, snapshotIfNew } from "../server/slate/change-log.js";
 
 const DATA = "/data/slates";
 const JSON_TYPE = { "content-type": "application/json; charset=utf-8" };
@@ -203,6 +206,9 @@ export function adoptFresh(files) {
     seed(fileOf(rel), text);
   }
   for (const [slate, site] of sites) seedBaseline(slate, site);
+  // the board now holds the pull, whose moves are Adam's own lines once published: the Log's record of this visitor's changes begins again from it, so his next change logs only itself
+  for (const slate of new Set(entries.map(([rel]) => /^slates\/([^/]+)\//.exec(rel)?.[1]).filter(Boolean)))
+    dropKept(`${MINE}/slates/${slate}/${STATE_FILE}`);
 }
 const stampOfMoves = (text) => {
   try {
@@ -360,14 +366,66 @@ async function freshLineups(slate) {
   return text;
 }
 
-/** The Log tab's lines (baked change-log.jsonl), read again on every ask so the tab sees a newer publish; none baked: none here either. */
+/**
+ * The Log tab's lines: Adam's (baked change-log.jsonl), read again on every ask so the tab sees a newer publish, and this visitor's own changes after them (siteDoor's log, kept in this browser); the
+ * app's GET route sorts them newest first. Neither: none here either.
+ */
 async function freshChangeLog(slate) {
   const text = await readBaked(`slates/${slate}/change-log.jsonl`);
   const file = `${DATA}/${slate}/change-log.jsonl`;
-  if (text !== null) seed(file, text);
+  let mine = null;
+  try {
+    mine = fs.readFileSync(`${MINE}/slates/${slate}/${LOG_FILE}`);
+  } catch (e) {
+    if (e?.code !== "ENOENT") throw e;
+  }
+  const both =
+    text === null && mine === null
+      ? null
+      : `${text ?? ""}${text && !text.endsWith("\n") && mine ? "\n" : ""}${mine ?? ""}`;
+  if (both !== null) seed(file, both);
   else dropKept(file);
-  return text;
+  return both;
 }
+
+// ---------- the change log of this visitor's own changes (the app's own, server/slate/change-log.js, under its own root in this browser's storage) ----------
+// The app logs each change of his after its answer (change-log-hook.js watchWrite, makeServer's changeLog); here the same door is put on the site's answers, reading the board as this visitor sees it.
+// Its logged state is begun again on a newer publish, so Adam's pulls and news, already in his own lines, are not logged a second time as moves between steps of this visitor's.
+const MINE = "/data/mine";
+const minePublishFile = (slate) => `${MINE}/slates/${slate}/change-log-publish.json`;
+function rebaseOnPublish(slate) {
+  const key = pubHeld?.key ?? null;
+  if (key === null) return;
+  try {
+    let held = null;
+    try {
+      held = JSON.parse(fs.readFileSync(minePublishFile(slate)))?.publish ?? null;
+    } catch (e) {
+      if (e?.code !== "ENOENT") throw e;
+    }
+    if (held === key) return;
+    if (held !== null) dropKept(`${MINE}/slates/${slate}/${STATE_FILE}`);
+    fs.writeFileSync(minePublishFile(slate), JSON.stringify({ publish: key }));
+  } catch (e) {
+    console.warn(
+      `The Log tab's record of this browser's changes could not be begun again on the new publish (${e.message}).`,
+    );
+  }
+}
+const ourRead = (s, d) => bakedOurs(s, d);
+const siteDoor = {
+  snapshot: (slate) => {
+    // only the slate in hand keeps a starting point in this browser: another slate's would sit in storage for good (its log lines stay)
+    dropKeptWhere((q) => {
+      const m = /^\/data\/mine\/slates\/([^/]+)\/change-log-(state|publish)\.json$/.exec(q);
+      return m !== null && m[1] !== slate;
+    });
+    rebaseOnPublish(slate);
+    return snapshotIfNew(slate, ourRead, MINE);
+  },
+  record: (slate, w, before) =>
+    recordBoard(slate, w, { ourPlayers: ourRead, nowMs: PARITY_NOW ?? Date.now(), root: MINE, before }),
+};
 
 /** A request that carries men sitting (the Cash ranks' Out, the Constellation tab's If he sits): their teams are worked again from the console's inputs (server/slate/whatif-temp.js). */
 const sitsMen = (body) => typeof body === "string" && body.includes('"whatif"');
@@ -448,11 +506,18 @@ const bakedOurs = (slate, slateData) => workedAgain(slate, applyOursDoc(slateDat
 
 // The parity check (tools/site_parity.mjs loadSite) sets this before loading, so the site and the app copy answer at one shared reference time and an age in minutes cannot tick between them; a visitor never sets it, so the site reads the real clock.
 const PARITY_NOW = Number.isFinite(globalThis.NBADFS_PARITY_NOW_MS) ? globalThis.NBADFS_PARITY_NOW_MS : null;
-/** The page's send of a role mark, an In or a typed number (the app's minutes route), answered in this browser (my-minutes.js). */
+/** The page's send of a role mark, an In or a typed number (the app's minutes route), answered in this browser (my-minutes.js) behind the change log's door, as the app's route is. */
 async function minutesAnswer(slate, team, body) {
   await loadFor(`/api/slate/${slate}/console`);
+  const pathname = `/api/minutes/${slate}/team/${team}`,
+    req = makeRequest("POST", pathname, {}, null),
+    { res, done } = makeAnswer();
+  watchWrite(req, res, pathname, siteDoor, queueMicrotask); // the board before the change, read now, for the first change on the slate
   const r = answerMinutes(slate, team, body, PARITY_NOW ?? Date.now());
-  return answer(r.status, r.body);
+  if (r.status === 200) req.jsonBody = JSON.parse(body); // read whole by answerMinutes already: the words of his change
+  res.writeHead(r.status);
+  res.end(JSON.stringify(r.body));
+  return done;
 }
 const lowsRead = { text: null, of: new Map() }; // the last figures.json read for its low_min, so a press does not parse it again
 /** The app's minutesLows hook: each man's own worst nights in minutes as baked with the season figures (figures.json), so a floor here is the app's; with none baked, every floor rests on men like him. */
@@ -532,6 +597,7 @@ function makeAnswer() {
     reject = rej;
   });
   const res = {
+    statusCode: 200,
     headersSent: false,
     destroyed: false,
     closed: false,
@@ -544,6 +610,7 @@ function makeAnswer() {
     },
     writeHead(code) {
       status = code;
+      res.statusCode = code; // the change log's door logs only a 200 (change-log-hook.js watchWrite)
       res.headersSent = true;
       return this;
     },
@@ -578,7 +645,9 @@ function runHandler(method, url, headers, body, signal) {
   const { res, done, drop } = makeAnswer();
   if (signal?.aborted) return Promise.reject(aborted());
   signal?.addEventListener("abort", drop, { once: true });
-  server.handler(makeRequest(method, url, headers, body), res);
+  const req = makeRequest(method, url, headers, body);
+  watchWrite(req, res, new URL(url, "http://127.0.0.1").pathname, siteDoor, queueMicrotask); // his change logged after its answer, as the app's server does
+  server.handler(req, res);
   return done.finally(() => signal?.removeEventListener("abort", drop));
 }
 
