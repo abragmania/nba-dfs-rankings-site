@@ -236,12 +236,19 @@ export function figuresOf(slateText, movesText, rowMenText = null) {
 /**
  * The baked files of a slate the board reads, by their site path. All of one publish, taken together (G62): row-men.json is the pool join's board row and counts only when it is
  * the adopted slate's own pull (static-api.js rowMenOf), so leaving it to Pages dropped the men TwoGun's board does not show (12-01 12:49 PM press: 209 men became 173); site.json
- * carries our figures and Adam's baseline for that pull. Pure.
+ * carries our figures and Adam's baseline for that pull; new-min-pack.json is the New min column's model and games for that publish (static-api.js siteNewMinutes), so the column is never worked
+ * from an earlier publish's pack beside the new board. Pure.
  */
 export const slateFiles = (slate) =>
-  ["slate.json", "figures.json", "console-inputs.json", "pull-moves.json", "site.json", "row-men.json"].map(
-    (f) => `slates/${slate}/${f}`,
-  );
+  [
+    "slate.json",
+    "figures.json",
+    "console-inputs.json",
+    "pull-moves.json",
+    "site.json",
+    "row-men.json",
+    "new-min-pack.json",
+  ].map((f) => `slates/${slate}/${f}`);
 
 const PULL_OF = /(\d{4}-\d{2}-\d{2}T\d{6}[+-]\d{4})/;
 const pullIn = (s) => PULL_OF.exec(String(s ?? ""))?.[1] ?? null;

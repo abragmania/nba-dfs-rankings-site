@@ -17,6 +17,7 @@ import { armAndSend } from "../server/slate/whatif-arm.js";
 import { readWhatifs } from "../server/slate/whatifs.js";
 import { watchWrite } from "../server/slate/change-log-hook.js";
 import { LOG_FILE, STATE_FILE, recordBoard, snapshotIfNew } from "../server/slate/change-log.js";
+import { newMinutesOf, layNewMinutes, menSignature, stateOfPack } from "../server/minutes2/new-min-of.js";
 
 const DATA = "/data/slates";
 const JSON_TYPE = { "content-type": "application/json; charset=utf-8" };
@@ -87,6 +88,7 @@ const SLATE_FILES = [
   "row-men.json",
   "minutes-edits.json",
   "ownership-fit.json",
+  "new-min-pack.json",
 ];
 /**
  * Our ownership model's fit as baked with the slate (site-src/bake.mjs), put where the app's read of it looks (server/ownership/fit-file.js fitPath): the AB-Own% column is the app's own step on it. None baked: none here either, as on a machine with no fit.
@@ -456,6 +458,7 @@ async function loadFor(pathname, requestBody = null) {
     siteOf(slate),
     editsOf(slate),
     ownFitOf(slate),
+    newMinPackOf(slate),
     seedBaked("league/aliases.json", "/data/players/aliases.json"),
   ]; // the player alias book (server/lib/aliases.js), so the joins here match as the app's do
   if (m[2] === undefined || m[0].startsWith("/api/board-check/")) jobs.push(freshLineups(slate)); // the board and its self-check read the lineup read (board-check.js), so it is in memory before the first board read, not only after the bar's own ask
@@ -532,16 +535,68 @@ function bakedLows(slate, slateData) {
     players: slateData.players.map((p) => ({ ...p, low_min: lowsRead.of.get(String(p.dk_id)) ?? null })),
   };
 }
-/** The app's newMinutes hook: the New min column's figures as baked with the slate (site.json new_minutes); a visitor's own changes do not work them again. */
-function bakedNewMinutes(slate, slateData) {
+// ---------- the New min column: worked here with the app's own code (server/minutes2/new-min-of.js) on the board as this visitor has changed it ----------
+const packs = new Map(); // slate -> { text, read: null | { night, st } | { night, why }, men, of }
+/** The night's fit pack as baked with the slate (site-src/bake.mjs new-min-pack.json); read once per publish like the slate's other files. */
+const newMinPackOf = (slate) =>
+  loadOnce(`slates/${slate}/new-min-pack.json`, () => readBaked(`slates/${slate}/new-min-pack.json`)).then((text) => {
+    if (!packs.has(slate) || packs.get(slate).text !== text)
+      packs.set(slate, { text, read: null, men: null, of: null });
+    return text;
+  });
+/** A pack's text as the state the figures read: { st } or { why }. Pure. */
+function readPack(text, night) {
+  let pack;
+  try {
+    pack = JSON.parse(text);
+  } catch {
+    return { why: "the New min fit pack published with this slate could not be read" };
+  }
+  return stateOfPack(pack, night);
+}
+/**
+ * The app's newMinutes hook: each man's New min worked again here, as the app works it (board-figure.js withNewMinutes), on the board as it stands in this browser (his In, Out, role marks and
+ * depth moves are on p.ours through bakedOurs). Without a usable fit pack, the figures baked at publish, each man's hover saying they do not follow his changes and why.
+ */
+function siteNewMinutes(slate, slateData) {
+  const night = slateData?.date ?? /^\d{4}-\d{2}-\d{2}/.exec(String(slate))?.[0] ?? null;
+  if (!night) return layNewMinutes(slateData, new Map(), "the slate has no date");
+  const held = packs.get(slate);
+  if (!held || held.text === null)
+    return bakedNewMinutes(slate, slateData, "no New min fit pack was published with this slate");
+  if (held.read?.night !== night)
+    Object.assign(held, { read: { night, ...readPack(held.text, night) }, men: null, of: null });
+  if (!held.read.st) return bakedNewMinutes(slate, slateData, held.read.why);
+  const men = menSignature(slateData.players);
+  if (held.men !== men) {
+    try {
+      Object.assign(held, { men, of: newMinutesOf(slateData.players ?? [], night, held.read.st) });
+    } catch (e) {
+      console.warn(`New min could not be worked on this board (${e.message}); the figures baked at publish are shown.`);
+      return bakedNewMinutes(slate, slateData, "the New min figures could not be worked on this board here");
+    }
+  }
+  return layNewMinutes(slateData, held.of);
+}
+/**
+ * The New min column's figures as baked with the slate (site.json new_minutes), for when they cannot be worked here (why). A man the visitor has Out takes 0 and a man he has playing whose baked
+ * figure is 0 is blank, as the app never gives a playing man 0 from an Out and never a figure to an Out man; every hover says the figure does not follow his changes and why.
+ */
+function bakedNewMinutes(slate, slateData, why) {
   const of = siteDoc(slate)?.new_minutes;
-  if (!of) return slateData; // none baked: the column's own dash says no figure
+  if (!of) return layNewMinutes(slateData, new Map(), why); // none baked either: every man blank, with the reason
+  const tail = `worked when the site was published, so it does not follow changes made here (${why})`;
   return {
     ...slateData,
-    players: slateData.players.map((p) => ({
-      ...p,
-      ...(of[String(p.dk_id)] ?? { new_min: null, new_min_note: "No figure: it was not published with this slate" }),
-    })),
+    players: slateData.players.map((p) => {
+      const b = of[String(p.dk_id)];
+      if (!b) return { ...p, new_min: null, new_min_note: `No figure: it was not published with this slate (${why})` };
+      if (p.ours?.playing === false && typeof b.new_min === "number")
+        return { ...p, new_min: 0, new_min_note: `${b.new_min_note}; out on this board; ${tail}` };
+      if (p.ours?.playing === true && b.new_min === 0)
+        return { ...p, new_min: null, new_min_note: `No figure: he was out when the site was published (${why})` };
+      return { ...p, new_min: b.new_min, new_min_note: `${b.new_min_note}; ${tail}` };
+    }),
   };
 }
 let usageSlate = null; // the slate whose Console inputs the request in hand loaded
@@ -557,7 +612,7 @@ const server = makeServer({
   seasonFigures: bakedFigures,
   ourProjection: bakedOurs,
   minutesLows: bakedLows,
-  newMinutes: bakedNewMinutes,
+  newMinutes: siteNewMinutes,
   nowMs: PARITY_NOW,
 });
 

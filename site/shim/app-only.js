@@ -46,7 +46,7 @@ export const handlePullNow = never(
 export const refitOwnership = never("Our ownership model's refit");
 /** The Cons column reads two seasons of stored boxes: here each man's figure comes with the season figures baked at publish (static-api.js), and makeServer is given no reader. */
 export const withMinutesSwing = never("The minutes consistency reader");
-/** The New min column's model is fitted on the stored boxes: here its figures are the ones baked in site.json (static-api.js bakedNewMinutes). */
+/** The New min column's model is fitted on the stored boxes: here its figures are worked from the fit pack baked with the slate by the app's own code (static-api.js siteNewMinutes, server/minutes2/new-min-of.js). */
 export const withNewMinutes = never("The New min column's model");
 /** What the floors are made from, read from the same boxes: baked beside it (static-api.js bakedLows). */
 export const withMinutesLows = never("The floors' box score reader");
