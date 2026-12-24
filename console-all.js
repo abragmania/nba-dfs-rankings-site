@@ -50,17 +50,19 @@ export function factRow(f, { team = true, compact = false } = {}) {
       : "";
   // a note with nothing to its right (no minutes, reaction or source chip) takes those empty columns too, so a whole confirmed five stays on one line
   const wide = !compact && f.plain != null && !f.conflict && !f.react && !f.mins && !f.srcs.length;
+  // a row with no minutes or reaction gives their room to its words (a whole five on one line) and keeps its source tags
+  const span = !compact && !wide && !f.conflict && !f.react && !f.mins;
   const who =
     f.plain != null
-      ? `<span class="ca-who${wide ? " ca-wide" : ""}" title="${esc(f.title ?? f.plain)}"><span class="ca-d">${esc(f.plain)}</span>${f.sides?.length ? `<span class="ca-sides">${f.sides.map((s) => `<span>${esc(s)}</span>`).join("")}</span>` : ""}</span>`
-      : `<span class="ca-who" title="${esc(f.title ?? "")}"><b>${esc(f.name ?? (f.team ? `${f.team} lineup` : ""))}</b>${f.detail ? ` <span class="ca-d">${esc(f.detail)}</span>` : ""}</span>`;
+      ? `<span class="ca-who${wide ? " ca-wide" : span ? " ca-span" : ""}"title="${esc(f.title ?? f.plain)}"><span class="ca-d">${esc(f.plain)}</span>${f.sides?.length ? `<span class="ca-sides">${f.sides.map((s) => `<span>${esc(s)}</span>`).join("")}</span>` : ""}</span>`
+      : `<span class="ca-who${span ? " ca-span" : ""}" title="${esc(f.title ?? "")}"><b>${esc(f.name ?? (f.team ? `${f.team} lineup` : ""))}</b>${f.detail ? ` <span class="ca-d">${esc(f.detail)}</span>` : ""}</span>`;
   const tm = f.team
     ? `<button type="button" class="ca-tm" data-team-go="${esc(f.team)}" title="Open ${esc(f.team)}'s console page"><b>${esc(f.team)}</b></button>`
     : '<span class="ca-tm ca-none">—</span>';
   const time = `<time>${esc(f.time ?? "—")}</time>`;
   if (compact)
     return `<div class="ca-row ca-c${f.conflict ? " ca-conf" : ""}" data-team="${esc(f.team ?? "")}">${time}${chip}${who}${f.conflict ? "" : minsHtml(f.mins)}<span class="ca-sub">${react}${chipsHtml(f.srcs)}</span></div>`;
-  return `<div class="ca-row${f.conflict ? " ca-conf" : ""}" data-team="${esc(f.team ?? "")}">${time}${chip}${team ? tm : ""}${who}${wide ? "" : `${f.conflict ? "<span></span>" : minsHtml(f.mins)}<span class="ca-re">${react}</span><span class="ca-srcs">${chipsHtml(f.srcs)}</span>`}</div>`;
+  return `<div class="ca-row${f.conflict ? " ca-conf" : ""}" data-team="${esc(f.team ?? "")}">${time}${chip}${team ? tm : ""}${who}${wide ? "" : `${span ? "" : `${f.conflict ? "<span></span>" : minsHtml(f.mins)}<span class="ca-re">${react}</span>`}<span class="ca-srcs">${chipsHtml(f.srcs)}</span>`}</div>`;
 }
 
 /** The team bar's first chip, inserted into the console's own bar (console-depth.js switcherHtml, which this module does not edit): "All teams", lit while that page is on show. */
@@ -68,7 +70,7 @@ export function withAllChip(html, on) {
   const nav = '<nav class="teams" aria-label="Teams">';
   return html.replace(
     nav,
-    `${nav}<button class="tm ca-all${on ? " on" : ""}" type="button" data-go-all="1" style="--tc:var(--bl)" title="Tonight's lineup news, all teams">All teams</button>`,
+    `${nav}<button class="tm ca-all${on ? " on" : ""}" type="button" data-go-all="1" style="--tc:var(--am)" title="Tonight's lineup news, all teams">All teams</button>`,
   );
 }
 /** The console's team bar taken from a page already drawn for one team, with no team lit (the All teams page has its own header and no team on show). "" if the bar is not there. */

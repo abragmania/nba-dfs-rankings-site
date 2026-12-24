@@ -363,5 +363,53 @@ export function newsFacts({ log = [], players = [], conflicts = [], latest = nul
       conflict: { id: r.id, signature: r.signature },
     });
   facts.sort((a, b) => (b.at ?? -Infinity) - (a.at ?? -Infinity));
-  return { facts, folded, held: shownRows.length, watching: hold.held ? 0 : conflicts.length, since: hold.since, hold };
+  return {
+    facts: oneEach(facts, folded),
+    folded,
+    held: shownRows.length,
+    watching: hold.held ? 0 : conflicts.length,
+    since: hold.since,
+    hold,
+  };
+}
+
+const PAGE_FIVE = /^(\S+) starting five now confirmed$/;
+const NBA_FIVE = /^NBA official: (\S+) confirmed: (.+)$/;
+
+/**
+ * One row an event (Adam's consultant item, 2:48 PM 12-24: the same five confirmed by each page and the NBA's list was a row each). Every confirmation of a team's five is one row, naming the five when
+ * the NBA's list gave them, each source a tag; a man said to start, or to leave the five, more than once is one row likewise. `facts`: newest first, so the newest stands and the older ones give it
+ * their source and are counted (G62). A five no longer confirmed is another event and stays its own row.
+ */
+function oneEach(facts, folded) {
+  const seen = new Map(),
+    out = [];
+  for (const f of facts) {
+    const nba = f.plain != null ? NBA_FIVE.exec(f.plain) : null,
+      page = f.plain != null ? PAGE_FIVE.exec(f.plain) : null,
+      team = nba?.[1] ?? page?.[1],
+      man = f.man != null ? `#${f.man}` : lower(f.name);
+    const key = team ? `five:${team}` : f.kind === "START" || f.kind === "BENCH" ? `${f.kind}:${f.team}|${man}` : null;
+    const row = team
+      ? {
+          ...f,
+          team,
+          kind: "START",
+          name: "Five confirmed",
+          detail: nba?.[2] ?? null,
+          plain: null,
+          srcs: nba ? ["NBA"] : [...f.srcs],
+        }
+      : f;
+    const was = key ? seen.get(key) : null;
+    if (!was) {
+      if (key) seen.set(key, row);
+      out.push(row);
+      continue;
+    }
+    folded.repeats++;
+    for (const s of row.srcs) addSrc(was, s);
+    was.detail ??= row.detail;
+  }
+  return out;
 }

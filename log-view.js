@@ -137,21 +137,86 @@ export function oneLineEach(rows) {
   return rows.filter((r) => r.kind !== "minutes" || !shown.has(key(r)));
 }
 
-/** The small moves of one update, folded: each item a row, or { fold (its key), rows } standing where the first of them stood. His own changes and a lone small move stay rows. Pure. */
-export function foldSmall(rows) {
-  const groups = new Map(),
-    key = (r) => (r.by !== "you" && changeSize(r) === "small" ? `${r.at}|${r.by}` : null);
+const isRole = (r) => r.kind === "out_in" || r.kind === "role";
+const SIZE_RANK = { small: 0, normal: 1, big: 2 };
+
+/**
+ * One man's lines of one event as one row: { name, dk_id, lines, roles (In/Out and role lines), figs (the lines whose figures the row shows: projection or thumb, else minutes), size (the biggest of his lines),
+ * proj and min (how far his projection and minutes moved, absolute; 0 with none) }. Pure.
+ */
+function manOf(lines) {
+  const roles = lines.filter(isRole),
+    others = lines.filter((r) => !isRole(r)),
+    points = others.filter((r) => r.kind !== "minutes"),
+    figs = points.length ? points : others;
+  const far = (from, to) => Math.abs(diff(from, to) ?? 0);
+  return {
+    name: lines[0].name,
+    dk_id: lines[0].dk_id,
+    lines,
+    roles,
+    figs,
+    size: lines.map(changeSize).reduce((a, b) => (SIZE_RANK[b] > SIZE_RANK[a] ? b : a)),
+    proj: Math.max(0, ...points.map((r) => far(r.from, r.to))),
+    min: Math.max(0, ...lines.map((r) => (r.kind === "minutes" ? far(r.from, r.to) : far(r.min_from, r.min_to)))),
+  };
+}
+
+/**
+ * The change lines as events, one for each moment and team, order kept (newest first): { key, at, team, lines, men (one row a man, the largest projection move first, then the largest minutes move),
+ * top (the man who moved most), size (the biggest of its men), small (the men folded into one line: two or more whose every move is small; his own changes never fold) }. Pure.
+ */
+export function groupEvents(rows) {
+  const events = new Map();
   for (const r of rows) {
-    const k = key(r);
-    if (k) groups.set(k, [...(groups.get(k) ?? []), r]);
+    const key = `${r.at}|${r.team ?? ""}`;
+    if (!events.has(key)) events.set(key, { key, at: r.at, team: r.team, lines: [] });
+    events.get(key).lines.push(r);
   }
-  return rows.flatMap((r) => {
-    const k = key(r),
-      g = groups.get(k);
-    if (!g || g.length < 2) return [r];
-    return g[0] === r ? [{ fold: k, rows: g }] : [];
+  return [...events.values()].map((e) => {
+    const byMan = new Map();
+    for (const r of e.lines) {
+      const k = r.dk_id ?? r.name;
+      byMan.set(k, [...(byMan.get(k) ?? []), r]);
+    }
+    // by the projection's move; a man with no projection line (an In/Out on its own) by his minutes'
+    const far = (m) => m.proj || m.min;
+    const men = [...byMan.values()].map(manOf).sort((a, b) => far(b) - far(a) || b.min - a.min);
+    const little = men.filter((m) => m.size === "small" && m.lines.every((r) => r.by !== "you"));
+    return {
+      ...e,
+      men,
+      top: men[0],
+      size: men.map((m) => m.size).reduce((a, b) => (SIZE_RANK[b] > SIZE_RANK[a] ? b : a)),
+      small: little.length < 2 ? [] : little,
+    };
   });
 }
+
+/** What happened to whom, for an event's heading: "Saddiq Bey to B+" style, one item a man whose In/Out or role changed (In/Out says it when both did). Pure. */
+export function headlineItems(e) {
+  return e.men.flatMap((m) => {
+    const r = m.roles.find((x) => x.kind === "out_in") ?? m.roles[0];
+    if (!r) return [];
+    const word =
+      r.kind === "out_in"
+        ? r.to === "Out"
+          ? "out"
+          : r.to === "In"
+            ? "in"
+            : String(r.to)
+        : r.to === "starter"
+          ? "starts"
+          : r.to === "bench"
+            ? "to the bench"
+            : `to ${valueText(r.to)}`;
+    return [`${m.name} ${word}`];
+  });
+}
+/** The most names a heading spells out; the rest are counted on it and listed in its hover (their rows are under it). */
+export const HEADLINE_MEN = 3;
+/** The same for the men named on a shared line of small moves. */
+export const SMALL_NAMED = 4;
 
 /** The teams the chips offer: the slate's (its board), then any a line names that the board does not, sorted. Pure. */
 export function chipTeams(slateTeams, rows) {
@@ -188,43 +253,92 @@ export function barHtml({ q = "", teams = [], on = new Set(), by = "all" }) {
   );
 }
 
-/** A fold's line: when, which teams, how many men moved a little, and who with how much; a click opens it. Pure. */
-function foldHtml(f, ref, open) {
-  const r = f.rows[0],
-    by = String(r.by ?? "").replace(/\s+/g, "-"),
-    teams = [...new Set(f.rows.map((x) => x.team).filter(Boolean))],
-    who = f.rows.map((x) => `${x.name} ${moveText(x)}`).join(", ");
+const uniq = (list) => [...new Set(list)];
+const tagHtml = (by) =>
+  `<span class="lg-tag b-${esc(String(by ?? "").replace(/\s+/g, "-"))}">${esc(byWord(by))}</span>`;
+/** The first clause of a why, for an event with no In/Out or role change to name. */
+const causeOf = (why) => String(why ?? "").split(/ \(|: /)[0];
+
+/** An event's heading: when, whose team, what happened (or the cause), and who wrote it as small tags; every why is in its hover. Pure. */
+function headHtml(e, ref) {
+  const items = headlineItems(e),
+    more = items.length - HEADLINE_MEN,
+    said = items.length
+      ? `${items.slice(0, HEADLINE_MEN).join(", ")}${more > 0 ? ` and ${more} more` : ""}`
+      : causeOf(e.lines[0].why),
+    why = uniq([items.join(", "), ...e.lines.map((r) => `${byWord(r.by)}: ${r.why}`)].filter(Boolean)).join("\n");
   return (
-    `<tr class="lg-fold${open ? " open" : ""}" data-lgfold="${esc(f.fold)}" title="${open ? "Hide" : "Show"} the small moves"><td class="lg-at">${esc(timeText(r.at, ref))}</td>` +
-    `<td class="lg-sm" colspan="7"><span class="lg-car">${open ? "▾" : "▸"}</span>${f.rows.length} small moves ${teams.map((t) => `<span class="lg-st">${logo(t, "xs")}<b>${esc(t)}</b></span>`).join(" ")}</td>` +
-    `<td class="lg-bw"><span class="lg-tag b-${esc(by)}">${esc(byWord(r.by))}</span></td><td class="lg-why" title="${esc(who)}">${esc(who)}</td></tr>`
+    `<tr class="lg-eh lg-${e.size}" title="${esc(why)}"><td class="lg-at">${esc(timeText(e.at, ref))}</td><td class="lg-tm">${e.team ? `${logo(e.team, "xs")}<b>${esc(e.team)}</b>` : "—"}</td>` +
+    `<td class="lg-hl" colspan="6"><span class="lg-said">${esc(said)}</span>${uniq(e.lines.map((r) => r.by))
+      .map(tagHtml)
+      .join("")}</td></tr>`
   );
 }
 
-/** The table of change lines (at most ROW_CAP), the small moves of each update folded to one line unless its key is in `open`. ref: the newest line's time, so an older day's line carries its weekday. Pure. */
+const arrowHtml = (from, to, d) =>
+  `<span class="lg-f">${esc(valueText(from))}</span><span class="lg-ar ${d}">→</span><span class="lg-to ${d}">${esc(valueText(to))}</span>`;
+
+/** One man's row under his event's heading; top: he moved most and his change is big. Pure. */
+function manHtml(m, top) {
+  const lead = m.figs[0],
+    role = m.roles.find((r) => r.kind === "out_in") ?? m.roles[0],
+    minLine = m.lines.find((r) => r.kind === "minutes"),
+    shown = m.lines.find((r) => r.kind !== "minutes" && isNum(r.min_to)),
+    before = shown ? shown.min_from : minLine?.from,
+    after = shown ? shown.min_to : minLine?.to,
+    mv = lead ? moveText(lead) : "—";
+  const what = m.roles.length ? m.roles.map((r) => arrowHtml(r.from, r.to, dirOf(r))).join(" ") : esc(whatWord(lead));
+  const figs = m.figs
+    .map((r) => `${r.mode ? `<i>${esc(r.mode)}</i> ` : ""}${arrowHtml(r.from, r.to, dirOf(r))}`)
+    .join(" ");
+  const name = m.dk_id
+    ? `<span class="nm" role="button" tabindex="0" data-dk-id="${esc(m.dk_id)}">${esc(m.name ?? m.dk_id)}</span>`
+    : esc(m.name ?? "—");
+  const why = uniq(m.lines.map((r) => `${whatWord(r)}, ${byWord(r.by)}: ${r.why}`)).join("\n");
+  return (
+    `<tr class="lg-man lg-${m.size}${top ? " lg-top" : ""}" title="${esc(why)}"><td></td><td></td><td class="lg-nm">${name}</td>` +
+    `<td class="lg-wh${role ? " lg-role" : ""}">${what}</td><td class="lg-ft">${figs || "—"}</td>` +
+    `<td class="lg-n">${esc(valueText(before))}</td><td class="lg-n">${esc(valueText(after))}</td><td class="lg-n lg-mv ${mv === "—" ? "" : dirOf(lead)}">${esc(mv)}</td></tr>`
+  );
+}
+
+/** The line an event's small movers share: how many, and who with how much; a click opens it. Pure. */
+function foldHtml(e, open) {
+  const each = e.small.map((m) => `${m.name} ${m.figs[0] ? moveText(m.figs[0]) : "—"}`),
+    who = each.join(", "),
+    more = each.length - SMALL_NAMED,
+    named = `${each.slice(0, SMALL_NAMED).join(", ")}${more > 0 ? ` and ${more} more` : ""}`; // counted, never cut off; the hover names all
+  return (
+    `<tr class="lg-fold${open ? " open" : ""}" data-lgfold="${esc(e.key)}" title="${open ? "Hide" : "Show"} the small moves: ${esc(who)}"><td></td><td></td>` +
+    `<td class="lg-sm" colspan="6"><span class="lg-car">${open ? "▾" : "▸"}</span>${e.small.length} small moves<span class="lg-who">${esc(named)}</span></td></tr>`
+  );
+}
+
+/**
+ * The table of changes (at most ROW_CAP lines): one heading an event (groupEvents) with one row a man under it. Its small movers share one line unless the event's key is in `open`; with `open` null
+ * (a search) every man has his row. ref: the newest line's time, so an older day's event carries its weekday. Pure.
+ */
 export function tableHtml(rows, ref = null, open = null, none = false) {
   if (!rows.length) return `<div class="lg-empty">${none ? "No changes yet." : "No change matches."}</div>`;
-  const lines = open
-    ? foldSmall(rows.slice(0, ROW_CAP)).flatMap((x) => (x.fold && open.has(x.fold) ? [x, ...x.rows] : [x]))
-    : rows.slice(0, ROW_CAP);
-  const body = lines
-    .map((r) => {
-      if (r.fold) return foldHtml(r, ref, open.has(r.fold));
-      const d = dirOf(r),
-        by = String(r.by ?? "").replace(/\s+/g, "-"),
-        mv = moveText(r);
+  const body = groupEvents(rows.slice(0, ROW_CAP))
+    .map((e) => {
+      const folded = open ? e.small : [],
+        row = (m) => manHtml(m, m === e.top && m.size === "big"),
+        opened = folded.length > 0 && open.has(e.key);
       return (
-        `<tr class="lg-${changeSize(r)}"><td class="lg-at">${esc(timeText(r.at, ref))}</td><td class="lg-tm">${r.team ? `${logo(r.team, "xs")}<b>${esc(r.team)}</b>` : "—"}</td>` +
-        `<td class="lg-nm">${r.dk_id ? `<span class="nm" role="button" tabindex="0" data-dk-id="${esc(r.dk_id)}">${esc(r.name ?? r.dk_id)}</span>` : esc(r.name ?? "—")}</td>` +
-        `<td class="lg-wh">${esc(whatWord(r))}</td><td class="lg-ft"><span class="lg-f">${esc(valueText(r.from))}</span><span class="lg-ar ${d}">→</span><span class="lg-to ${d}">${esc(valueText(r.to))}</span></td>` +
-        `<td class="lg-n">${esc(valueText(r.min_from))}</td><td class="lg-n">${esc(valueText(r.min_to))}</td><td class="lg-n lg-mv ${mv === "—" ? "" : d}">${esc(mv)}</td>` +
-        `<td class="lg-bw"><span class="lg-tag b-${esc(by)}">${esc(byWord(r.by))}</span></td><td class="lg-why" title="${esc(r.why)}">${esc(r.why)}</td></tr>`
+        headHtml(e, ref) +
+        e.men
+          .filter((m) => !folded.includes(m))
+          .map(row)
+          .join("") +
+        (folded.length ? foldHtml(e, opened) : "") +
+        (opened ? folded.map(row).join("") : "")
       );
     })
     .join("");
   return (
-    `<table class="lg-t"><colgroup><col class="c-at"><col class="c-tm"><col class="c-nm"><col class="c-wh"><col class="c-ft"><col class="c-mb"><col class="c-ma"><col class="c-mv"><col class="c-bw"><col class="c-why"></colgroup>` +
-    `<thead><tr><th>Time (ET)</th><th>Team</th><th>Player</th><th>What changed</th><th>From → To</th><th class="lg-n">Min before</th><th class="lg-n">Min after</th><th class="lg-n">Move</th><th>By</th><th>Why</th></tr></thead><tbody>${body}</tbody></table>`
+    `<table class="lg-t"><colgroup><col class="c-at"><col class="c-tm"><col class="c-nm"><col class="c-wh"><col class="c-ft"><col class="c-mb"><col class="c-ma"><col class="c-mv"></colgroup>` +
+    `<thead><tr><th>Time (ET)</th><th>Team</th><th>Player</th><th>What changed</th><th>From → To</th><th class="lg-n">Min before</th><th class="lg-n">Min after</th><th class="lg-n">Move</th></tr></thead><tbody>${body}</tbody></table>`
   );
 }
 
@@ -270,7 +384,7 @@ export function footLines({
   const n = (v) => v.toFixed(1);
   const pct = (v) => `${Math.round(v * 100)}%`;
   lines.push(
-    `Highlighted: a big change (In or Out, a role change, minutes moved ${n(BIG_MINUTES)} or more, or ${n(BIG_MINUTES_FLOOR)} or more and ${pct(BIG_MINUTES_SHARE)} or more; the projection moved ${n(BIG_POINTS)} DK points or more, or ${n(BIG_POINTS_FLOOR)} or more and ${pct(BIG_POINTS_SHARE)} or more). Small moves (the projection moved under ${n(SMALL_MOVE)} point and the minutes under ${n(SMALL_MOVE)}) are muted, and those of one update share one line: click it to see each. Min before and Min after are his minutes logged before the change and on the board after it; a line logged before those columns existed shows — in both.`,
+    `Highlighted: the heading of an update that holds a big change, and under it the man who moved most if his change is big. A big change is In or Out, a role change, minutes moved ${n(BIG_MINUTES)} or more, or ${n(BIG_MINUTES_FLOOR)} or more and ${pct(BIG_MINUTES_SHARE)} or more; or the projection moved ${n(BIG_POINTS)} DK points or more, or ${n(BIG_POINTS_FLOOR)} or more and ${pct(BIG_POINTS_SHARE)} or more. Small moves (the projection moved under ${n(SMALL_MOVE)} point and the minutes under ${n(SMALL_MOVE)}) are muted, and those of one update share one line: click it to see each. Point at a heading or a row to read why. Min before and Min after are his minutes logged before the change and on the board after it; a line logged before those columns existed shows — in both.`,
   );
   return lines;
 }

@@ -1,11 +1,11 @@
-/* The console (console-depth.js): a plain page in a system font (Adam, 11-07: functional over futuristic) in the board's chosen theme (R9: Dark with Black and Navy, or Light; every colour
+/* The console (console-depth.js): a plain page (Adam, 11-07: functional over futuristic) in the app's font, amber for what is selected (12-24), in the board's chosen theme (R9: Dark with Black and Navy, or Light; every colour
    below is a theme variable or mixed from one, so each chip reads on all three). Everything sits under #console so the board's rules stay as they are. */
 /* G71: every size here is in rem; the root font-size is set once for the whole app in board.css (16px at 1920 wide, scaling with the width). */
 body.console-on .games,body.console-on main.work,body.console-on #dropnote{display:none}
 .csw.on{background:var(--gr);border-color:var(--gr);color:var(--p)}
 #console{
   --ln2:color-mix(in srgb,var(--ln) 60%,transparent);--pin:var(--am);--bd:color-mix(in srgb,var(--mu) 45%,var(--p));--cg:0.25rem;--tgt:color-mix(in srgb,var(--bl) 7%,var(--p));
-  margin-top:0.625rem;font:0.875rem/1.4 "Segoe UI",system-ui,-apple-system,Arial,sans-serif;font-variant-numeric:tabular-nums;color:var(--tx);
+  margin-top:0.625rem;font:0.875rem/1.4 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums;color:var(--tx);
   button{font:inherit;cursor:pointer}
   .grow{flex:1}
   .cmiss{color:var(--rd);font-weight:700}
@@ -18,6 +18,8 @@ body.console-on .games,body.console-on main.work,body.console-on #dropnote{displ
   .tm{position:relative;display:inline-flex;align-items:center;gap:0.375rem;height:2.125rem;padding:0 0.625rem 0 0.375rem;background:var(--p);border:1px solid var(--ln);border-radius:0.25rem;color:var(--tx);font-weight:600}
   .tm:hover{border-color:var(--tc)}
   .tm.on{background:var(--tc);border-color:var(--tc);color:#fff;box-shadow:0 0.0625rem 0.1875rem #0003}
+  .tm.ca-all.on{color:#000} /* "All teams" is filled amber, the app's selected colour: dark text reads on it */
+  body.light & .tm.ca-all.on{color:#fff}
   .tm.on .logo{background:#fff;border-radius:50%;padding:0.0625rem} /* a logo's own white backing on the team's colour, the same on every theme (R9: every logo visible), not a page colour */
   .tm .dot{position:absolute;top:-0.1875rem;right:-0.1875rem;width:0.5rem;height:0.5rem;border-radius:50%;background:var(--pin);border:1px solid var(--p)}
   .logo.sw{width:1.5rem;height:1.5rem}
@@ -58,7 +60,7 @@ body.console-on .games,body.console-on main.work,body.console-on #dropnote{displ
   .row.tot{font-weight:700;background:var(--p2);border-bottom:0}.row.tot .mt{width:4rem;padding-right:0.5rem;text-align:right;font-size:0.9375rem;font-variant-numeric:tabular-nums}
   .row:last-child{border-bottom:0}
   .bps{padding:0.375rem 0.75rem 0.5rem;border-top:1px solid var(--ln2)}.bpl{font-size:0.7813rem;color:var(--mu);line-height:1.6}
-  .row:hover{background:color-mix(in srgb,var(--bl) 5%,transparent)}
+  .row:hover{background:color-mix(in srgb,var(--tx) 4%,transparent)}
   .ps{font-weight:700;font-size:0.875rem;color:var(--tx)}
   .who{display:flex;align-items:baseline;gap:0.4375rem;min-width:0}
   .nm{font-weight:600;font-size:0.9063rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row .nm{font-size:0.8125rem} /* the slate's longest name, position and badge fit one line (Alexander-Walker, 12-01) */
@@ -67,11 +69,11 @@ body.console-on .games,body.console-on main.work,body.console-on #dropnote{displ
   .cs{display:inline-flex;min-width:0}
   input.fin{width:4rem;height:1.875rem;padding:0 0.4375rem;text-align:right;font-family:inherit;font-size:0.9375rem;font-weight:600;font-variant-numeric:tabular-nums;color:var(--tx);background:var(--p2);border:1px solid var(--bd);border-radius:0.1875rem}
   input.fin:hover{border-color:var(--mu)}
-  input.fin:focus{outline:2px solid var(--bl);outline-offset:-0.0625rem;border-color:var(--bl)}
+  input.fin:focus{outline:2px solid var(--am);outline-offset:-0.0625rem;border-color:var(--am)}
   input.fin.pin{border:0.0938rem solid var(--pin);background:color-mix(in srgb,var(--pin) 9%,var(--p));color:var(--pin);font-weight:700}
   .row .ro{font-size:0.875rem;font-weight:400;color:var(--mu);font-variant-numeric:tabular-nums;white-space:nowrap} /* Salary and Value: plain read-only text, no box, no hover, no cursor (Adam 10:17 AM 11-18) */
   .row .ro.val{font-size:0.9375rem;font-weight:700;color:var(--gr)} /* the inline colour scales it: muted for the team's lowest value to bright green for its highest */ /* orange is the cell he typed into and its undo chip only (Adam 11:38 AM 11-18): Proj, Value and Basis stay plain after his edit */
-  .pj{font-size:0.9375rem;font-weight:700;color:var(--bl)} /* ours: Proj in the theme's blue, never the amber that marks his own typing */
+  .pj{font-size:0.9375rem;font-weight:700;color:var(--tx)} /* ours: Proj bold and plain; never the amber that marks his own typing, never the blue that means ownership elsewhere */
   .rv{display:inline-flex;align-items:center;gap:0.1875rem;height:1.5rem;padding:0 0.4375rem;border:1px solid color-mix(in srgb,var(--pin) 55%,transparent);border-radius:0.1875rem;background:color-mix(in srgb,var(--pin) 10%,var(--p));color:var(--pin);font-size:0.75rem;font-weight:700;white-space:nowrap}
   .rv:hover{background:var(--pin);color:var(--p);border-color:var(--pin)}
   /* TwoGun's own figures (Adam 2:04 PM 11-17): plain read-only text in a faint shared band, never a box; the band's shadow covers the gap between the two columns */
@@ -128,10 +130,10 @@ body.console-on .games,body.console-on main.work,body.console-on #dropnote{displ
   .dc{display:grid;grid-template-columns:0.875rem minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:0.25rem;align-items:center;padding:0.1875rem 0.25rem 0.1875rem 0.125rem;margin-bottom:0.3125rem;border:1px solid var(--ln);border-radius:0.25rem;background:var(--p2);cursor:pointer;user-select:none}
   .dc[draggable=true]{cursor:grab}
   .dc.dc-st{border-color:color-mix(in srgb,var(--gr) 45%,transparent);background:color-mix(in srgb,var(--gr) 7%,var(--p2))}
-  .dc.dc-sel{outline:0.125rem solid var(--bl);outline-offset:1px}
+  .dc.dc-sel{outline:0.125rem solid var(--am);outline-offset:1px}
   .dc.dragging{opacity:0.45}
-  .dc.dropb{box-shadow:0 -0.1875rem 0 var(--bl)}
-  .dcol.drope{box-shadow:inset 0 -0.1875rem 0 var(--bl)}
+  .dc.dropb{box-shadow:0 -0.1875rem 0 var(--am)}
+  .dcol.drope{box-shadow:inset 0 -0.1875rem 0 var(--am)}
   .dc-hr{display:flex;align-items:baseline;gap:0.625rem;min-width:0}.dc-hr small{white-space:nowrap}
   .dc-si{height:1.5rem;padding:0 0.5rem;border:1px solid var(--bd);border-radius:0.25rem;background:var(--p);color:var(--mu);font-weight:700;font-size:0.75rem;white-space:nowrap}.dc-si i{font-style:normal;color:var(--rd)}
   .dc-si.dc-on{border-color:var(--rd);color:var(--tx)}
@@ -179,7 +181,7 @@ body.light #console .nwc.pr{color:#2f9b66} /* Probable: darkened from the News t
 #console .cn h3 em.confirmed{color:var(--gr)}#console .cn h3 em.expected,#console .cn h3 em.disagree{color:var(--am)}
 #console .cn h3 em.twogun,#console .cn h3 em.usual,#console .cn h3 em.read,#console .cn h3 em.none,#console .cn h3 em.uncompared{color:var(--mu)}
 #console .cn h3 em.n{border:0;color:var(--mu);font-weight:500;padding:0}
-#console .lnk{margin-left:auto;padding:0;border:0;background:none;color:var(--bl);text-transform:none;letter-spacing:0;font-weight:600;font-size:0.75rem}
+#console .lnk{margin-left:auto;padding:0;border:0;background:none;color:var(--am);text-transform:none;letter-spacing:0;font-weight:600;font-size:0.75rem}
 #console .lnk:hover{text-decoration:underline}
 #console .five{display:flex;flex-wrap:wrap;gap:0.375rem 0.875rem;white-space:nowrap}
 #console .five span{display:inline-flex;align-items:baseline;gap:0.3125rem;font-size:0.9063rem;font-weight:600}#console .five span b{font-size:0.7188rem;color:var(--mu);font-weight:700}
@@ -196,7 +198,7 @@ body.light #console .nwc.pr{color:#2f9b66} /* Probable: darkened from the News t
 #console .cn .lprow.le .ltx{font-weight:600;color:var(--tx);overflow-wrap:anywhere}
 #console .cn .lprow.le .lef{font-size:0.75rem;color:var(--mu);overflow-wrap:anywhere}#console .cn .lprow.le .lef.fl{color:var(--am)}
 #console .cn .ann.none{height:1.4375rem;font-size:0.8125rem;color:var(--mu)}
-#console .cn .gt{color:var(--mu);font-size:0.7813rem}#console .cn .gt .nwc{display:inline-block;margin:0 0.1875rem 0 0.25rem;padding:0 0.25rem;vertical-align:baseline}
+#console .cn .gt{color:var(--mu);font-size:0.7813rem}#console .cn .gt .nwc{display:inline-block;min-width:0;margin:0 0.1875rem 0 0.25rem;padding:0 0.25rem;vertical-align:baseline}
 #console .cn .kv{display:grid;grid-template-columns:7rem minmax(0,1fr);gap:0.25rem 0.75rem;margin:0;font-size:0.8125rem;align-items:baseline}#console .cn .kv dt{color:var(--mu)}#console .cn .kv dd{margin:0;color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#console .cn .kv b{font-weight:700}#console .cn .kv .mu{color:var(--mu)}#console .cn .kv .ell{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #console .inj{display:grid;grid-template-columns:5.5rem 11.5rem minmax(0,1fr) 3.125rem;gap:0.5rem;align-items:center;height:1.4375rem;border-bottom:1px dashed var(--ln);white-space:nowrap;font-size:0.8125rem}
 #console .inj:last-child{border-bottom:0}
@@ -272,7 +274,7 @@ body.light #console .nwc.pr{color:#2f9b66} /* Probable: darkened from the News t
 #console .rpk-l,#card .crole .rpk-l{margin-right:0.25rem;font-weight:600}
 #console .rpk-b,#card .crole .rpk-b{height:1.375rem;padding:0 0.4375rem;border:1px solid var(--ln,#333);border-radius:0.1875rem;background:transparent;color:var(--tx);font-size:0.75rem;font-weight:600;line-height:1;cursor:pointer}
 #console .rpk-b:hover,#card .crole .rpk-b:hover{border-color:var(--mu,#999)}
-#console .rpk-b.on,#card .crole .rpk-b.on{background:color-mix(in srgb,var(--bl) 18%,var(--p));border-color:var(--bl);cursor:default}
+#console .rpk-b.on,#card .crole .rpk-b.on{background:color-mix(in srgb,var(--am) 18%,var(--p));border-color:var(--am);cursor:default}
 #console .rpk-b.rpk-mine,#card .crole .rpk-b.rpk-mine{border-color:var(--am,#ffb000);box-shadow:inset 0 -0.1875rem 0 var(--am,#ffb000);cursor:pointer}
 #console .rpk-b:disabled,#card .crole .rpk-b:disabled{opacity:1}
 /* A button that cannot be pressed now (B+ on a starter): its hover says why. */
