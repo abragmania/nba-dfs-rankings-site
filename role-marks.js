@@ -156,12 +156,33 @@ export function marksAtById(marks, board) {
 
 /** Null when the body is { action: "role", marks: [{ key, role, replaces? }], base }, else the reason (the console's role send; replaces: the chart key of the man a Starter mark was picked to replace). */
 export function roleBodyProblem(b) {
-  if (!b || typeof b !== "object" || Object.keys(b).some((k) => !["action", "marks", "base"].includes(k)))
+  if (!b || typeof b !== "object" || Object.keys(b).some((k) => !["action", "marks", "base", "leaving"].includes(k)))
     return 'Send { "action": "role", "marks": [...], "base": "..." }.';
   if (typeof b.base !== "string" || b.base.length > 20000)
     return 'Send "base": the role marks as this page read them (role_marks_stamp).';
+  if (b.leaving !== undefined && (!Array.isArray(b.leaving) || !b.leaving.length || b.leaving.length > 50 || b.leaving.some((list) => badRoleMarks(list, { stamped: false }))))
+    return 'Send "leaving" (a closing page) as the list of 1 to 50 role mark lists it saved without an answer.';
   const why = badRoleMarks(b.marks, { stamped: false });
   return why ? `The role marks are not well formed: ${why}.` : null;
+}
+
+/** Tonight's marks by what they say, times aside: the same text for the same calls. Pure. */
+const callsText = (marks, tonight) =>
+  JSON.stringify(
+    (marks ?? [])
+      .filter((m) => tonight.has(m.key))
+      .map((m) => [m.key, m.role, m.replaces ?? null])
+      .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)),
+  );
+
+/**
+ * The base a role send is judged on (rolesToSave). A closing page's send (`leaving`: each list it sent with no answer, board/console-moves.js leavingConsole) may name a base its own earlier send has
+ * since moved on: when tonight's marks now say what one of those lists says, they are its own and the base is taken as the marks now; any other page's marks keep its base, so it is refused. Pure.
+ */
+export function leavingRoleBase(b, live, tonight) {
+  if (!Array.isArray(b.leaving) || b.base === marksStamp(live)) return b.base;
+  const now = callsText(live, tonight);
+  return b.leaving.some((list) => callsText(list, tonight) === now) ? marksStamp(live) : b.base;
 }
 
 /**

@@ -17,6 +17,18 @@ export function send(res, status, body, headers = {}) {
 }
 export const fail = (res, status, code, message) => send(res, status, { error: { code, message } });
 
+/** A bring-down of GitHub's data takes seconds; the page that would have sent its change again is gone (board/leave-saves.js), so a closing page's change is waited out here. */
+export const LEAVING_WAIT = { tries: 15, stepMs: 2000 };
+/** Asks busyNow() until it answers null, at most LEAVING_WAIT.tries times more: the busy words still standing after that, else null. setTimer: the server's timer (a test's runs at once). */
+export async function waitOutSync(busyNow, setTimer = setTimeout) {
+  let busy = await busyNow();
+  for (let n = 0; busy && n < LEAVING_WAIT.tries; n++) {
+    await new Promise((r) => (setTimer ?? setTimeout)(r, LEAVING_WAIT.stepMs));
+    busy = await busyNow();
+  }
+  return busy;
+}
+
 /** Reads the request body up to MAX_BODY bytes as text; resolves null when it is larger or the client closed before sending it all. */
 export async function readBody(req, max = MAX_BODY) {
   const bytes = await readBytes(req, max);

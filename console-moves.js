@@ -9,10 +9,12 @@ import {
   noteOuts,
   pinsOf,
   recordOf,
+  recordSig,
   rolesText,
   sgn,
   textSig,
 } from "./console-model.js";
+import { createUnsaved, inGroups } from "./leave-saves.js";
 import { REPLAY_ROUNDS } from "./console-replay.js";
 import { FN, fmtv } from "./console-cmd.js";
 import { COLS } from "./console-render.js";
@@ -146,6 +148,61 @@ export function seenOf(c, teams, one = false) {
   return Object.keys(sigs).length ? { seen: sigs } : {};
 }
 
+// ---------- what goes when the page is closed or reloaded with Console saves not yet answered (leave-saves.js, as the board's own lines) ----------
+const leaveKey = (x) => `${x.kind}|${x.slate}|${x.team}`;
+const minutesUrl = (slate, team) => `/api/minutes/${encodeURIComponent(slate)}/team/${encodeURIComponent(team)}`;
+
+/**
+ * The requests a closing page sends for its Console saves not yet answered: per slate and team, the last depth-chart list, the last role marks and the last record, once each. ok: { key: the sig of
+ * the team's record, or the stamp of its role marks, as this page's last answered save of it left them }. A record names in `leaving.seen` every record the server may hold if nothing but this
+ * page wrote since (the one it last saw, and each of these saves, as any of them may have landed), so the server writes it over those and never over another page's (console-route.js handleSave).
+ * Role marks name each of these lists in `leaving` the same way (minutes/route.js). The chart and the marks go first: the server's send after a team's save reads them. Pure.
+ */
+export function leavingConsole(changes, ok = {}) {
+  const first = [],
+    then = [];
+  for (const group of inGroups(changes, leaveKey)) {
+    const last = group.at(-1),
+      { kind, slate, team } = last,
+      had = ok[leaveKey(last)];
+    if (kind === "depth") first.push({ url: minutesUrl(slate, team), body: { action: "depth", moves: last.moves, leaving: true } });
+    else if (kind === "role")
+      first.push({ url: minutesUrl(slate, team), body: { action: "role", marks: last.marks, base: had ?? group[0].base, leaving: group.map((x) => x.marks) } });
+    else {
+      const seen = [...new Set([had, ...group.map((x) => x.seen), ...group.map((x) => recordSig(JSON.parse(x.text)))].filter((s) => typeof s === "string"))],
+        known = had !== undefined || group.some((x) => typeof x.seen === "string"); // a team this page never read is told by its his_at, as its ordinary save is
+      then.push({
+        url: `/api/slate/${encodeURIComponent(slate)}/scenarios`,
+        body: { team, record: JSON.parse(last.text), leaving: { seen, ...(known ? {} : { base: group[0].base }) }, ...(group.every((x) => x.auto) ? { auto: true } : {}) },
+      });
+    }
+  }
+  return [...first, ...then];
+}
+
+/**
+ * One Console save put on the page's leave line. Returns answered(ok): the save and every earlier one of its kind, team and slate leave the line (a later save of the same whole list or record
+ * carries all of them); `ok` (the sig or stamp the server now holds from it) is kept for the requests. A save that failed is not answered: it is his work still unsaved, and goes as the page closes.
+ */
+function onLeaveLine(c, change) {
+  c.leaveOk ??= {};
+  const line = (c.leaveLine ??= createUnsaved({
+      api: (url, opts) => c.api(url, opts),
+      what: "the Console's work",
+      order: 4.5, // after the working lineup, before the spots and builds: a team's record is a few KB
+      requests: (changes) => leavingConsole(changes, c.leaveOk),
+    })),
+    held = ((c.leaveHeld ??= {})[leaveKey(change)] ??= []),
+    entry = line.add(change);
+  held.push(entry);
+  return (ok) => {
+    const at = held.indexOf(entry);
+    if (at < 0) return;
+    if (ok !== undefined) c.leaveOk[leaveKey(change)] = ok;
+    for (const done of held.splice(0, at + 1)) done();
+  };
+}
+
 /**
  * Saves every team whose work changed, one write at a time and in order. A failed save stays on show until a later one works, and refuses Apply's preview.
  * `auto`: no click of his started this save (a load, a pull, the lineup bar's news; c.autoMove marks those), so the server carries his_at and only a click moves it.
@@ -169,6 +226,15 @@ export function saveDirty(c, auto = c.autoMove === true) {
     if (text === (c.lastSaved[code] ?? EMPTY_RECORD_TEXT)) continue;
     c.lastSaved[code] = text;
     c.saveGen = (c.saveGen ?? 0) + 1; // a save of his own is under way: a read of the server's records during it is not comparable (console.js refresh)
+    const answered = onLeaveLine(c, {
+      kind: "team",
+      slate: name,
+      team: code,
+      text,
+      auto,
+      seen: typeof c.serverSeen?.[code] === "string" ? textSig(c.serverSeen[code]) : null,
+      base: c.serverHisAt?.[code] ?? null,
+    });
     c.saveQueue = c.saveQueue.then(async () => {
       try {
         const out = await c.api(`/api/slate/${encodeURIComponent(name)}/scenarios`, {
@@ -184,6 +250,7 @@ export function saveDirty(c, auto = c.autoMove === true) {
           }),
         }); // more: a newer save of the team is queued behind this one, so the server sends that one, not this (console-route.js handleSave)
         (c.serverSeen ??= {})[code] = canonRecord(JSON.parse(text)); // what the server holds for the team is now what this page wrote
+        answered(recordSig(JSON.parse(text)));
         if (out && name === c.slate) {
           (c.serverHisAt ??= {})[code] = out.his_at ?? null;
           if (out.file_his_at !== undefined) c.serverFileHisAt = out.file_his_at;
@@ -198,6 +265,7 @@ export function saveDirty(c, auto = c.autoMove === true) {
         }
         if (name === c.slate) savedAfterReplay(c, code);
       } catch (e) {
+        if (e.code === "CHANGED_ELSEWHERE") answered(); // another page's newer work stands: a closing page would be refused the same; a replay that lays his moves on it is a save of its own
         if (name !== c.slate) return;
         if (e.code === "CHANGED_ELSEWHERE") {
           // the disk holds work this page has not seen: the next read lays his moves on it and saves again (console.js replayOnto), never a box or a toast
@@ -277,13 +345,15 @@ export function saveDepth(c) {
     const text = JSON.stringify(S.depth_moves);
     if (text === c.depthSaved[code]) continue;
     c.depthSaved[code] = text;
+    const answered = onLeaveLine(c, { kind: "depth", slate: name, team: code, moves: JSON.parse(text) });
     c.saveQueue = c.saveQueue.then(async () => {
       try {
-        await c.api(`/api/minutes/${encodeURIComponent(name)}/team/${encodeURIComponent(code)}`, {
+        await c.api(minutesUrl(name, code), {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ action: "depth", moves: JSON.parse(text) }),
         });
+        answered();
         if (name === c.slate) c.chartSaved = (c.chartSaved ?? 0) + 1; // the engine's figures moved: the send reads the inputs again before its preview (console-auto.js chartAhead)
         if (c.saveErrs[`chart ${code}`] && name === c.slate) {
           delete c.saveErrs[`chart ${code}`];
@@ -330,22 +400,25 @@ export function saveRoles(c) {
         return { key, role, ...(role === "starter" && key ? pick(id, key) : {}) };
       })
       .filter((m) => m.key);
+    const answered = onLeaveLine(c, { kind: "role", slate: name, team: code, marks, base: c.rolesBase?.[code] ?? T?.tier?.role_marks_stamp ?? "[]" });
     c.saveQueue = c.saveQueue.then(async () => {
       c.rolesBase ??= {};
       const base = c.rolesBase[code] ?? T?.tier?.role_marks_stamp ?? "[]"; // the marks as this page last read or saved them, read at send time (a quick second click follows the first save)
       try {
-        const r = await c.api(`/api/minutes/${encodeURIComponent(name)}/team/${encodeURIComponent(code)}`, {
+        const r = await c.api(minutesUrl(name, code), {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ action: "role", marks, base }),
         });
         if (typeof r?.stamp === "string") c.rolesBase[code] = r.stamp;
+        answered(typeof r?.stamp === "string" ? r.stamp : undefined);
         if (name === c.slate) c.chartSaved = (c.chartSaved ?? 0) + 1; // the engine's figures moved: the send reads the inputs again before its preview (console-auto.js chartAhead)
         if (c.saveErrs[`roles ${code}`] && name === c.slate) {
           delete c.saveErrs[`roles ${code}`];
           c.drawBar();
         }
       } catch (e) {
+        if (e.code === "MINUTES_ROLES_MOVED") answered(); // another page's marks stand: a closing page would be refused the same
         if (name !== c.slate) return;
         if (e.code === "MINUTES_ROLES_MOVED") {
           // another page or the other computer saved this team's marks since this page read them: the next refresh takes theirs, said

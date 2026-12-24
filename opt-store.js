@@ -9,6 +9,7 @@ import { keepFocus } from "./board-util.js";
 import { RAW_FIELDS, readRaw, saveRaw, readOverrides, overridesKey } from "./settings-panel.js";
 import { LIMIT_MODES as MODES, readLimits, saveLimits, probeJson, ABSENT } from "./row-limits.js";
 import { anyIn, clashesOf, clashWords, joinChange, layChange, textOf, withoutClashes, withoutSent } from "./opt-change.js";
+import { createUnsaved } from "./leave-saves.js";
 
 const WAIT_MS = 10000; // the server can be busy with the engine: longer than the Late marks' wait (money review 12-15, fault 1)
 const url = (slate) => `/api/slate/${encodeURIComponent(slate)}/opt-settings`;
@@ -23,16 +24,62 @@ export const optSync = ({ api, tryStore, toast, nameOf }) => ({ api, tryStore, t
 /** What a build or a re-optimize says when the app's copy could not be asked for (money review 12-15, fault 1). */
 const uncheckedLine = (why) => `The app's saved settings could not be checked (${why}); this used the ones on this screen.`;
 
-/** What this browser knows of the app's copy: { mode: { at (the saved time it last saw, null: never), change (not saved yet) } }. */
+/** What this browser knows of the app's copy: { mode: { at (the saved time it last saw, null: never), change (not saved yet), left (what a closing page sent of it: { at, change }, or null) } }. */
 function kept(S, slate) {
   if (!S.mem[slate]) {
     const got = probeJson(S.tryStore, keptKey(slate)),
-      was = got && got !== ABSENT && plain(got.value) ? got.value : {};
-    S.mem[slate] = Object.fromEntries(MODES.map((m) => [m, { at: typeof was[m]?.at === "string" ? was[m].at : null, change: plain(was[m]?.change) ? was[m].change : {} }]));
+      was = got && got !== ABSENT && plain(got.value) ? got.value : {},
+      leftOf = (l) => (plain(l) && typeof l.at === "string" && plain(l.change) ? l : null);
+    S.mem[slate] = Object.fromEntries(
+      MODES.map((m) => [m, { at: typeof was[m]?.at === "string" ? was[m].at : null, change: plain(was[m]?.change) ? was[m].change : {}, left: leftOf(was[m]?.left) }]),
+    );
   }
   return S.mem[slate];
 }
 const keep = (S, slate) => S.tryStore(() => localStorage.setItem(keptKey(slate), JSON.stringify(S.mem[slate])));
+
+/**
+ * What goes when the page is closed or reloaded with changes the app has not saved (leave-saves.js, as the board's own lines): each mode's unsaved change, laid by the app on its set as it is then
+ * (slate/opt-settings.js), for a mode whose copy this page has read and can be read. The change also stays in this browser, as before, and is marked `left` with the saved time it was sent on, so the
+ * next read here tells whether the app has saved since (takeMode): it is then never sent again over what may be newer. A mode not read yet, or not readable, keeps its change for the next read only.
+ */
+function leavingOpt(S) {
+  const out = [];
+  for (const slate of Object.keys(S.mem)) {
+    let marked = false;
+    for (const mode of MODES) {
+      const k = S.mem[slate][mode];
+      if (!k.at || S.bad[`${slate}|${mode}`] || !anyIn(k.change)) continue;
+      k.left = { at: k.at, change: structuredClone(k.change) };
+      marked = true;
+      out.push({ url: url(slate), body: { mode, change: k.change } });
+    }
+    if (marked) keep(S, slate);
+  }
+  return out;
+}
+
+/** The page's leave line, made at his first change; its one entry stands for every change in S.mem, which leavingOpt reads as the page goes. */
+function onLeaveLine(S) {
+  if (S.leaving) return;
+  S.leaving = createUnsaved({ api: (u, o) => S.api(u, o), what: "the optimizer settings", order: 3.5, requests: () => leavingOpt(S) }); // small: after the typed numbers, before the working lineup
+  S.leaving.add({});
+}
+
+/** A change a closing page sent (k.left), judged at the next read here: when the app has saved since, it is not sent again (it landed, or a newer save of another window stands, which is said);
+ *  when it has not, the change goes as any unsaved one. */
+function judgeLeft(S, mode, k, got) {
+  const { at, change } = k.left;
+  k.left = null;
+  if ((got?.saved_at ?? null) === at) return;
+  const missing = textOf(layChange(got, change)) !== textOf(layChange(got, {}));
+  k.change = withoutSent(k.change, change);
+  if (missing)
+    S.toast?.(
+      `Your last ${mode} settings change, made as the page closed, is not in the app's saved settings, which have been saved since; the app's are used. Make it again if you still want it.`,
+      "err",
+    );
+}
 
 /** This browser's set for a mode, only what differs from a slate nobody has touched: { parts, broken (a stored Min % / Max % set that cannot be
  *  read: nothing is sent up over it, its builds already refuse) }. */
@@ -106,7 +153,7 @@ function flush(S, slate) {
       for (const mode of MODES) {
         const k = kept(S, slate)[mode];
         if (S.bad[`${slate}|${mode}`] && anyIn(k.change)) await sendOne(S, slate, mode, "whole");
-        else if (k.at && anyIn(k.change)) await sendOne(S, slate, mode, "change");
+        else if (k.at && !k.left && anyIn(k.change)) await sendOne(S, slate, mode, "change"); // a change a closing page sent waits for the read that judges it (judgeLeft)
       }
     }
   })().finally(() => {
@@ -130,7 +177,8 @@ export function optChanged(X, mode, change) {
   S.reread = () => freshOpt(X);
   S.rev++;
   keep(S, slate);
-  if (k.at || S.bad[`${slate}|${mode}`]) flush(S, slate);
+  onLeaveLine(S);
+  if ((k.at && !k.left) || S.bad[`${slate}|${mode}`]) flush(S, slate);
   else freshOpt(X);
 }
 
@@ -146,6 +194,7 @@ function takeMode(S, slate, mode, got) {
     return null;
   }
   delete S.bad[id];
+  if (k.left) judgeLeft(S, mode, k, got);
   if (!got?.saved_at) return null;
   const clashes = clashesOf(got, k.change);
   for (const c of clashes) S.toast?.(clashWords(c, mode, S.nameOf), "err");

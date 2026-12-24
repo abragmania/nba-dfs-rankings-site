@@ -26,7 +26,7 @@ import { handleOptimize, handleBuildProgress, handleBuildStop } from "./lineup/b
 import { handleCashShare } from "./lineup/cash-share-route.js"; // the cash ranks' near-optimal lineups (Adam's question Q90, 12-08)
 import { handleGm } from "../site/shim/app-only.js"; // GM Mode's missed games, comebacks and headshot ids
 import { handleNo } from "./lineup/no-list.js";
-import { send, fail, readJson, openSlate } from "./slate/http-helpers.js";
+import { send, fail, readJson, openSlate, waitOutSync } from "./slate/http-helpers.js";
 import { mergedFor, effectivePlayers, effectiveRows, withOurs, marksFoot } from "./slate/effective-players.js";
 
 export { LATE_ONE_GAME_NOTE } from "./lineup/build-route.js";
@@ -216,7 +216,6 @@ function changeOverrides(slate, checked, baseOf) {
   return { written: writeOverrides(slate, next, { his: new Date().toISOString() }), base, replaced }; // his click: sets his_at
 }
 
-const LEAVING_WAIT = { tries: 15, stepMs: 2000 }; // a bring-down of GitHub's data takes seconds; the page that would have sent the change again is gone, so it is waited out here
 const MAX_LEAVING = 500;
 /**
  * The changes a page being closed had not had answered (board/board-saves.js), in click order, each as the body it would have been on its own: each is laid on the file as the one before left it, so one
@@ -224,11 +223,7 @@ const MAX_LEAVING = 500;
  */
 async function leavingOverrides(res, slate, slateData, bodies, opts) {
   if (!Array.isArray(bodies) || !bodies.length || bodies.length > MAX_LEAVING) return fail(res, 400, "BAD_OVERRIDE", `"leaving" must be a list of 1 to ${MAX_LEAVING} changes.`);
-  let busy = await syncBusyNow(opts);
-  for (let n = 0; busy && n < LEAVING_WAIT.tries; n++) {
-    await new Promise((r) => opts.setTimer(r, LEAVING_WAIT.stepMs));
-    busy = await syncBusyNow(opts);
-  }
+  const busy = await waitOutSync(() => syncBusyNow(opts), opts.setTimer);
   const refused = [];
   let base = null;
   const baseOf = () => (base ??= withOurs(slate, slateData, opts));
@@ -483,11 +478,11 @@ async function route(req, res, opts) {
   const primeFor = req.method === "GET" ? /^\/api\/(?:slate|minutes|board-check)\/([^/]+)(?:\/team\/[A-Z]{2,4})?$/.exec(p) : null;
   if (opts.primeTotals && primeFor && SLATE_NAME.test(safeDecode(primeFor[1]))) await opts.primeTotals(safeDecode(primeFor[1]), { nowMs: opts.now() });
   const mins = minutesHandler(p); // our minutes engine (minutes/route.js)
-  if (mins) return mins.handler(req, res, mins, { send, fail, readJson, now: opts.now, decode: safeDecode });
+  if (mins) return mins.handler(req, res, mins, { send, fail, readJson, now: opts.now, decode: safeDecode, setTimer: opts.setTimer });
   const depth = depthHandler(p); // the saved depth charts (slate/depth-store.js)
   if (depth) return depth.handler(req, res, depth.team, { send, fail, readJson, now: opts.now, syncBusy: () => syncBusyNow(opts) });
   const cons = consoleHandler(p); // the scenario console (slate/console-route.js)
-  if (cons) return cons.handler(req, res, safeDecode(cons.encodedSlate), { send, fail, readJson, openSlate, syncBusy: () => syncBusyNow(opts), usageTable: opts.usageTable, benchPlus: consoleBenchPlus, now: opts.now,
+  if (cons) return cons.handler(req, res, safeDecode(cons.encodedSlate), { send, fail, readJson, openSlate, syncBusy: () => syncBusyNow(opts), setTimer: opts.setTimer, usageTable: opts.usageTable, benchPlus: consoleBenchPlus, now: opts.now,
     hisEdited: opts.ourProjection ? (slate, teams) => markHisEdits(slate, teams, { nowMs: opts.now() }) : null, // his own Console work on a started team makes its figures again (minutes/snapshot.js); only where the engine's figures are served
     keepTips: opts.ourProjection ? (slate, teams) => keepTipRecords(slate, teams, { nowMs: opts.now() }) : null, // before that write: a started team with no tip record gets it from the inputs as they were
     effectivePlayers: (res, slate, slateData) => effectivePlayers(res, slate, slateData, opts), ourPlayers: (slate, slateData, read) => withOurs(slate, slateData, opts, read), sendAfterSave: opts.sendAfterSave === true,

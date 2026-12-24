@@ -8,7 +8,9 @@
 // so overlapping POSTs each apply onto the other's saved result. Like the overrides route they carry no lock check: late swap builds
 // read the overrides after the main lock.
 import { refuseCrossSiteRead } from "../lib/origin.js";
-import { error, info } from "../../site/shim/log.js";
+import { error, info, warn } from "../../site/shim/log.js";
+import { waitOutSync } from "./http-helpers.js";
+import { badBase } from "./mode-file.js";
 import { throwIfCodeFault } from "../lib/bad-input.js";
 import { resendHeld } from "./resend.js";
 import { SLATE_NAME, readSlate } from "./store.js";
@@ -63,6 +65,22 @@ export function badSeen(seen, one) {
 }
 /** The teams whose record on disk is not the one the page last saw (11-13 audit, state 1): any write since its read, the server's own (news, what-if, resend) included. */
 const movedTeams = (seen, file) => Object.entries(seen ?? {}).filter(([t, s]) => s !== recordSig(file.teams[t])).map(([t]) => t).sort();
+/** A closing page's `leaving` ({ seen: [sigs], base? }, console-moves.js leavingConsole): null when absent or well formed, else why; it comes alone, with no `base`, `seen` or `more` of its own. Outside input. */
+export function badLeaving(body) {
+  if (body.leaving === undefined) return null;
+  const l = body.leaving,
+    words = '"leaving" must be { seen: [the records\' sigs the page may have left], base? } and come without "base", "seen" or "more".';
+  if (!l || typeof l !== "object" || Array.isArray(l) || ["base", "seen", "more"].some((k) => Object.hasOwn(body, k))) return words;
+  if (Object.keys(l).some((k) => k !== "seen" && k !== "base")) return words;
+  if (!Array.isArray(l.seen) || l.seen.length > 200 || !l.seen.every((s) => typeof s === "string" && SIG.test(s))) return words;
+  return badBase(l) ? words : null;
+}
+
+/** Whether a closing page's save may go over the team's record now: it is one the page named (the one it last saw, or one of its own saves that may have landed), or, for a team the page never
+ *  read, its his_at is the one the page knew. Pure. */
+export const leavingTakes = (leaving, now) =>
+  leaving.seen.includes(recordSig(now)) || (Object.hasOwn(leaving, "base") && (leaving.base ?? null) === (now?.his_at ?? null));
+
 const movedWords = (teams, did) => `${teams.join(", ")}'s saved work changed since this page read it (the lineup news, a pull or another page wrote it), so nothing was ${did} over it.`;
 
 /** The inputs as this server reads them: the app's kept ones (whatif-temp.js keptInputs, wired by server.js), read again only when something they were made from has moved; else read every time. */
@@ -143,11 +161,23 @@ async function handleSave(req, res, slate, ctx) {
   if (!read) return;
   const checked = checkTeamBody(read.body, slateData);
   if (!checked.ok) return ctx.fail(res, 400, "BAD_SCENARIOS", checked.message);
-  const seenWhy = badSeen(read.body.seen, true);
+  const seenWhy = badSeen(read.body.seen, true) ?? badLeaving(read.body);
   if (seenWhy) return ctx.fail(res, 400, "BAD_SCENARIOS", seenWhy);
-  if (await syncRefusal(res, ctx)) return;
+  const leaving = read.body.leaving;
+  if (leaving) {
+    const busy = await waitOutSync(async () => (await ctx.syncBusy?.()) ?? null, ctx.setTimer); // the page that would have saved it again is gone
+    if (busy) {
+      warn("a Console save sent as a page closed was not saved", { slate, team: checked.team, why: busy });
+      return ctx.fail(res, 409, "SYNC_RUNNING", busy);
+    }
+  } else if (await syncRefusal(res, ctx)) return;
   try {
     const file = readScenarios(slate); // only after the body has arrived: nothing awaits from here to the write
+    // A closing page's save (console-moves.js leavingConsole) goes over the record it last saw or any it wrote since, never over another page's; refused, it is logged, as nobody is left to tell.
+    if (leaving && !leavingTakes(leaving, file.teams[checked.team])) {
+      warn("a Console save sent as a page closed was not saved: another page or the other computer wrote the team since", { slate, team: checked.team });
+      return ctx.fail(res, 409, "CHANGED_ELSEWHERE", movedWords([checked.team], "written"));
+    }
     // A page that saw an older record than the disk holds (GitHub's data came down since, or another page wrote) must not write over it: it is told, takes the disk's work and says so.
     if (Object.hasOwn(read.body, "base") && (read.body.base ?? null) !== (file.teams[checked.team]?.his_at ?? null)) return ctx.fail(res, 409, "CHANGED_ELSEWHERE", `${checked.team}'s saved work changed since this page read it (another page, or the other computer's work came down), so nothing was written over it.`);
     // `seen`: the record as the page last read or wrote it, so a write that carried his_at (the news pass, a what-if, a resend) is seen too (11-13 audit, state 1).
