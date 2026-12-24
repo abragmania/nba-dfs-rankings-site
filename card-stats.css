@@ -106,7 +106,7 @@ body:not(.phone) #card .ch .acts button:active,#card .ch .a-cn:active{transform:
 .card .cexp b{color:var(--tx);font-weight:800}
 /* the DK per minute section */
 .card .cfig{display:flex;flex-direction:column;align-items:flex-start;gap:0.375rem}
-.card .cfd{width:100%;max-width:var(--cardcol)} /* the same width as the table above it */
+.card .cfd{width:100%;max-width:26rem} /* narrower than the table above it: each label sits close to its figure on a wide screen (Adam 11:50 AM 12-24) */
 .card .cfd{border-bottom:1px solid var(--ln)}
 .card .cfd>summary{display:flex;align-items:center;gap:0.625rem;cursor:pointer;list-style:none;padding:0.1875rem 0;user-select:none}
 .card .cfd>summary::-webkit-details-marker{display:none}
@@ -126,13 +126,10 @@ body:not(.phone) #card .ch .acts button:active,#card .ch .a-cn:active{transform:
 .card .cf-tbl th,.card .cf-tbl td{height:auto;text-align:right;white-space:nowrap}
 .card .cf-tbl td{position:relative;padding:0.125rem 0.5rem;color:var(--tx);font-weight:700;vertical-align:middle}
 .card .cf-tbl td:first-child{text-align:left;color:var(--mu);font-weight:400;padding-left:1.25rem;white-space:normal}
-.card .cf-tbl td.tgc{color:var(--bl);width:1%}.card .cf-tbl td.tgc small{font-size:0.625rem;font-weight:400}
 .card .cf-tbl .cfug{color:var(--tx);font-weight:800;font-size:0.8125rem;margin-left:0.125rem}
 .card .cf-tbl .cfout{display:block;font-size:0.625rem;color:var(--dim);font-weight:400}
 .card .cf-tbl td i.cfdd{color:var(--dim);font-size:0.5625rem;font-weight:400}
 .card .cf-tbl small.cfk{color:var(--dim);font-size:0.625rem;font-weight:400;margin-right:0.25rem}
-.card .cf-tbl tr.csum td{border-top:1px solid var(--ln);font-weight:800;padding-top:0.1875rem}
-.card .cf-tbl tr.csum td:first-child{color:var(--tx);font-weight:800}
 .card .cf-tbl sup{font-size:0.5625rem;color:var(--dim);margin-left:0.1875rem;font-weight:500;vertical-align:baseline}
 .card .cf-tbl td i{font-style:normal;font-size:0.625rem;margin-left:0.25rem;font-weight:700}
 .card .cf-tbl i.up{color:color-mix(in srgb,var(--gr) 55%,var(--mu))}
@@ -140,12 +137,22 @@ body:not(.phone) #card .ch .acts button:active,#card .ch .a-cn:active{transform:
 .card .cf-tbl i.dim{color:var(--mu)}
 .card .cf-tbl i.gapw{color:var(--am)}
 .card .cf-tbl tr.cfx td{padding:0 0.5rem 0.25rem 1.25rem;white-space:normal;background:none}
-/* the three figures the section is read for (Adam 12-22): the season's, the past seasons' and tonight's, larger than the steps between them */
-.card .cf-tbl tr.ckey td,.card .cf-tbl tr.csum td{font-size:1.1875rem;font-weight:800}
-.card .cf-tbl tr.ckey td:first-child,.card .cf-tbl tr.csum td:first-child{font-size:0.8125rem;font-weight:800;color:var(--tx)}
-.card .cf-tbl tr.ckey td i,.card .cf-tbl tr.csum td i{font-size:0.75rem}
-.card .cf-tbl tr.csum td:nth-child(2){font-size:1.5rem;color:var(--am)}
-.card .cf-tbl tr.csum td.tgc{font-size:1.0625rem}
+/* the figures the section is read for (Adam 12-22): the season's and the past seasons', larger than the steps between them */
+.card .cf-tbl tr.ckey td{font-size:1.1875rem;font-weight:800}
+.card .cf-tbl tr.ckey td:first-child{font-size:0.8125rem;font-weight:800;color:var(--tx);white-space:nowrap}
+.card .cf-tbl tr.ckey td i{font-size:0.75rem}
+/* tonight (Adam 11:50 AM 12-24): ours over TwoGun's, the gap beside them; columns only as wide as their figures, packed left */
+.card .cf-tbl tr.tn td{padding:0.25rem 0.5rem 0.25rem 1.25rem;border-top:1px solid var(--ln);text-align:left;color:var(--tx)}
+.card .tn-grid{display:grid;grid-template-columns:repeat(4,max-content);justify-content:start;align-items:baseline;gap:0.125rem 0.875rem}
+.card .tn-h{font-size:0.625rem;font-weight:700;color:var(--dim);text-align:right;text-transform:uppercase}
+.card .tn-n{font-size:0.8125rem;font-weight:800;text-align:left}
+.card .tn-v{font-size:1.5rem;font-weight:800;text-align:right}
+.card .tn-s{font-size:0.875rem;font-weight:700;text-align:right}
+.card .tn-n.us,.card .tn-v.us{color:var(--am)}.card .tn-n.tg,.card .tn-v.tg{color:var(--bl)}
+.card .tn-s .up{color:var(--gr)}.card .tn-s .dn{color:var(--rd)}.card .tn-s .dim{color:var(--mu)}
+.card .tn-gap{grid-column:4;grid-row:2 / 4;align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 0.625rem;border:1px solid color-mix(in srgb,currentColor 55%,transparent);background:color-mix(in srgb,currentColor 12%,transparent);border-radius:0.375rem;font-size:0.6875rem;font-weight:700}
+.card .tn-gap b{font-size:1.25rem;font-weight:800}
+.card .tn-gap.us{color:var(--am)}.card .tn-gap.tg{color:var(--bl)}.card .tn-gap.even{color:var(--mu)}
 /* what he can type is a filled, outlined field; what the app works out (projection, value, salary) stays bare figures past a rule (Adam 12-22) */
 .card .cexp .limb{background:color-mix(in srgb,var(--tx) 11%,var(--p));border:1px solid color-mix(in srgb,var(--tx) 48%,var(--p));border-radius:0.25rem;cursor:text}
 .card .cexp .limb:hover:not(:disabled),.card .cexp .limb:focus-visible{border-color:var(--am)}

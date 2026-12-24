@@ -1,12 +1,11 @@
 // The player card's figures (Adam 1:11 PM 12-20: "look up and see my vs twoguns mins and other stuff"): one small table, his row over TwoGun's over the difference, for minutes, DK per minute, projection,
 // value and ownership, which stays in sight while the card scrolls; then the exposure line (Comb%, the Min % and Max % boxes of row-limits.js, opened by cell-editor.js); then DK per minute, the one collapsible
-// section, ours, with TwoGun's one DK/min at the right of Tonight's (Adam 12-20). The long explanations are hover titles. The Opponent row is followed by one cell per stat (opp-view.js oppChipsHtml), green when the defense is weak on it and
+// section, ours, ending in Tonight's two rows, ours over TwoGun's, each against his season in percent, with the gap beside them (Adam 11:50 AM 12-24). The long explanations are hover titles. The Opponent row is followed by one cell per stat (opp-view.js oppChipsHtml), green when the defense is weak on it and
 // red when strong. DOM-free strings, tested in node; a missing figure is the board's dash with its reason, never zero and never another man's (RULES R1, G62).
 import { esc, wholeText, figSourceWord } from "./board-util.js";
 import { minGapOf, gapTitle, dkTonight, noTonight } from "./player-table.js";
 import { tgMin } from "./lineup-proposals.js";
 import { isNum, valuePer1k } from "./figures.js";
-import { dcls } from "./console-model.js";
 import { buildRows, bigOutOf, effectsOf, oppChipsHtml, dkText, stepPcts, shade, pctText } from "./opp-view.js";
 import { limitBoxHtml } from "./row-limits.js";
 
@@ -52,9 +51,33 @@ const section = (key, name, figs, rows, open) =>
 /** A summary figure: label and bold value (value is html). */
 const fg = (label, v, cls = "") =>
   `<span class="cff${cls ? ` ${cls}` : ""}">${label ? `<i>${label}</i> ` : ""}<b>${v}</b></span>`;
-/** One figure row: label (its explanation is the hover title, never a line under it) and our figure (html, already escaped or the dash), then TwoGun's where the row has one (tg, html). mark: html after the label (tonight's move). */
-const row = ({ label, labelHtml = "", note = "", mark = "", ours, tg = "", cls = "" }) =>
-  `<tr${cls ? ` class="${cls}"` : ""}><td${note ? ` title="${esc(note)}"` : ""}>${labelHtml || esc(label)}${mark}</td><td>${ours}</td><td class="tgc">${tg}</td></tr>`;
+/** One figure row: label (its explanation is the hover title, never a line under it) and our figure (html, already escaped or the dash). mark: html after the label (the season figure's sample tag). */
+const row = ({ label, labelHtml = "", note = "", mark = "", ours, cls = "" }) =>
+  `<tr${cls ? ` class="${cls}"` : ""}><td${note ? ` title="${esc(note)}"` : ""}>${labelHtml || esc(label)}${mark}</td><td>${ours}</td></tr>`;
+
+/** Tonight (Adam 11:50 AM 12-24): ours over TwoGun's, each against his season DK/min in percent, and the gap between the two beside them. The gap is ours minus TwoGun's, as the Diff row of the table above, taken from the figures as shown. ours and tg: { value, why }. */
+function tonightHtml({ name, note, ours, tg, season, seasonWhy, dash }) {
+  const sign = (n) => (n > 0 ? "up" : n < 0 ? "dn" : "dim");
+  const vs = (f) => {
+    if (f.value === null) return dash(f.why);
+    if (!(season > 0)) return dash(seasonWhy);
+    const t = Math.round(((f.value - season) / season) * 1000);
+    return `<span class="${sign(t)}">${pctText(t)}</span>`;
+  };
+  const line = (cls, label, f) =>
+    `<span class="tn-n ${cls}">${label}</span><b class="tn-v ${cls}">${f.value === null ? dash(f.why) : f.value.toFixed(3)}</b><span class="tn-s">${vs(f)}</span>`;
+  let gap = `<div class="tn-gap even">${dash(ours.value === null ? ours.why : tg.why)}</div>`;
+  if (ours.value !== null && tg.value !== null) {
+    const k = Math.round(Number(ours.value.toFixed(3)) * 1000) - Math.round(Number(tg.value.toFixed(3)) * 1000);
+    const [cls, said] = k > 0 ? ["us", `${name} higher`] : k < 0 ? ["tg", "TwoGun higher"] : ["even", "Even"];
+    const share = ours.value > 0 ? `<span>${pctText(Math.round(k / ours.value))}</span>` : "";
+    gap = `<div class="tn-gap ${cls}" title="${name} minus TwoGun"><span>${said}</span><b>${dkText(k)}</b>${share}</div>`;
+  }
+  return (
+    `<tr class="tn"><td colspan="2"><div class="tn-grid"><span class="tn-h tn-n"${note ? ` title="${esc(note)}"` : ""}>Tonight</span><span class="tn-h">DK/min</span><span class="tn-h" title="against his season DK/min">vs season</span><span></span>` +
+    `${line("us", name, ours)}${line("tg", "TwoGun", tg)}${gap}</div></td></tr>`
+  );
+}
 
 /** The table at the top: the board's row (Yours, Ours or TwoGun, whose figure it is) over TwoGun's over the difference, five figures wide. */
 function versusHtml(p, num, whose, rate) {
@@ -136,7 +159,7 @@ function versusHtml(p, num, whose, rate) {
 }
 
 /** The DK per minute section: the season's, the build (base rate, opponent net with its stat chips, pace, usage with who is out, ...) and tonight's total (ours: the board's projection over its minutes, or the build's sum; TwoGun's: his projection over his minutes). */
-function rateRows(p, num, off, dash, big) {
+function rateRows(p, num, off, dash, big, whose) {
   const e = effectsOf(p),
     ton = dkTonight(p),
     tg = tgRate(p),
@@ -160,31 +183,23 @@ function rateRows(p, num, off, dash, big) {
   ];
   for (const r of steps) {
     rows.push(row({ ...r, cls: /^Past seasons/.test(r.label) ? "ckey" : (r.cls ?? "") }));
-    if (/^Opponent/.test(r.label)) rows.push(`<tr class="cfx"><td colspan="3">${oppChipsHtml(p)}</td></tr>`);
+    if (/^Opponent/.test(r.label)) rows.push(`<tr class="cfx"><td colspan="2">${oppChipsHtml(p)}</td></tr>`);
   }
   const note = `Tonight's DK/min: his projection ÷ his minutes${dd === null ? "" : `; the rows above add up to it (the double-double bonus ${dd} is inside Past seasons + DD bonus)`}; TwoGun's is his projection ÷ his minutes`;
-  const ours = typed && Number.isFinite(sumNum) ? sumNum : (ton ?? (Number.isFinite(sumNum) ? sumNum : null)),
-    total = ours,
-    d = total !== null && isNum(p.dk_per_min) ? total - p.dk_per_min : null;
-  const vs =
-    (d === null
-      ? ""
-      : ` <i class="${dcls(d)}" title="Tonight's DK/min minus his season DK/min">${dkText(Math.round(d * 1000))}</i>`) +
-    // Tonight's move from his season rate as a percent beside the bump (Adam 3:30 PM 12-14); the double-double bonus stays in the hover only.
-    (d === null || !(p.dk_per_min > 0)
-      ? ""
-      : ` <i class="${dcls(d)}" title="Tonight's DK/min against his season DK/min">${pctText(Math.round((d / p.dk_per_min) * 1000))}</i>`);
+  const ours = typed && Number.isFinite(sumNum) ? sumNum : (ton ?? (Number.isFinite(sumNum) ? sumNum : null));
   rows.push(
-    row({
-      label: "Tonight",
+    tonightHtml({
+      // the first row is our own build's figure when he typed one; otherwise whose figure the board shows
+      name: typed && Number.isFinite(sumNum) ? "Ours" : whose || "Ours",
       note,
-      mark: vs,
-      ours: ours === null ? num(null, String, off ?? noTonight(p)) : `<b>${ours.toFixed(3)}</b>`,
-      tg: `<small>TwoGun</small> ${tg.value === null ? dash(tg.why) : tg.value.toFixed(3)}`,
-      cls: "csum",
+      ours: { value: ours, why: off ?? noTonight(p) },
+      tg,
+      season: p.dk_per_min,
+      seasonWhy: p.dk_per_min_note ?? "no season DK/min to set it against",
+      dash,
     }),
   );
-  return { rows, total, tgv: tg.value };
+  return { rows, total: ours, tgv: tg.value };
 }
 
 /** The shut section's line (Adam 4:02 PM 12-10): its key figures, a missing one the board's dash with its reason, the step effects shaded like the stat cells. */
@@ -216,7 +231,7 @@ export function cardFiguresHtml(p, { dash, limits = {}, open = SEC_DEFAULT, mate
   const num = (v, f, why) => (isNum(v) ? f(v) : dash(off ?? why));
   const whose =
     (isNum(p.projection) && figSourceWord(p, "proj")) || (isNum(p.minutes) && figSourceWord(p, "min")) || "";
-  const rate = rateRows(p, num, off, dash, bigOutOf(mates)),
+  const rate = rateRows(p, num, off, dash, bigOutOf(mates), whose),
     o = { ...SEC_DEFAULT, ...open };
   return (
     `<div class="cvsb">${versusHtml(p, num, whose, rate)}</div>${exposureHtml(p, num, limits)}` +

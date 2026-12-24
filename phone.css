@@ -388,9 +388,11 @@ body.phone #card .crole .rs.on.starter,body.phone #card .crole .rs.on.bench_plus
 body.phone .card .news>.miss{display:none} /* the dash before the news sentence is the board's missing-figure mark: the sentence says it */
 /* the game log: Date, Opp, S (started), Min, Pts and DK (S kept: Adam 6:47 PM 12-23); the seasons table is also a .log and keeps all six of its columns */
 body.phone .card table.log:not(.sst) :is(th,td):is(:nth-child(3),:nth-child(n+7):nth-child(-n+13)){display:none}
-/* the DK per minute section's three large figures, a size down so their rows stay short */
+/* the DK per minute section's large figures, a size down so their rows stay short */
 body.phone .card .cf-tbl tr.ckey td{font-size:1rem}
-body.phone .card .cf-tbl tr.csum td:nth-child(2){font-size:1.25rem}
+body.phone .card .cf-tbl tr.ckey td:first-child{white-space:normal}
+body.phone .card .tn-v{font-size:1.25rem}
+body.phone .card .tn-gap b{font-size:1.0625rem}
 body.phone .card .cf-tbl tr.ckey td:first-child{font-size:0.8125rem}
 body.phone .card table.log{width:100%}
 /* controls: thumb size, unselected ones legible */
