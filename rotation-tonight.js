@@ -7,6 +7,14 @@ import { gateWords } from "./rotation-gate.js";
 import { ROTATION_MIN } from "./gm-model.js";
 import { IDLE_GAMES, IDLE_MOST, IDLE_OUTS, backIn, idleWords } from "./idle-bench.js";
 import { DRESSED_SHORT } from "./role-mean.js";
+import { rampReal } from "./return-ramp.js";
+
+/**
+ * A man the idle and sit holds pass by as coming back from injury: one the ramp table still cuts (as before), or one in his comeback (n.ramp, return-ramp.js rampOf: his ten games back) with a real role by the
+ * ramp's own test (rampReal; Adam 8:33 AM 12-24, question M-107), so a two-way or G League man off the inactive list is held as anyone is once the table is done with him. Pure.
+ */
+const inComeback = (profile, n, id) =>
+  (n.ramp?.get(id)?.share ?? 1) < 1 || (Boolean(n.ramp?.has(id)) && rampReal(profile.byId.get(id), n.five.has(id)));
 
 /** A regular: a usual starter, or this many minutes a game here. */
 export const REGULAR_MIN = 20;
@@ -124,7 +132,8 @@ function judged(profile, n) {
 function idleNow(profile, n, j) {
   const none = { held: new Set(), words: new Map() };
   if (!n.idle?.size || regularsOut(profile, n.outs) > IDLE_OUTS) return none;
-  const leave = (id) => n.five.has(id) || (n.ramp?.get(id)?.share ?? 1) < 1 || j.sitsNothing(id) || j.kept(id),
+  // a man in his comeback (return-ramp.js rampOf: his ten games back, a pause inside one included) is coming back to play, so he is never held at 0, however his own last game eased him (Adam 8:33 AM 12-24, question M-107)
+  const leave = (id) => n.five.has(id) || inComeback(profile, n, id) || j.sitsNothing(id) || j.kept(id),
     // a man with fewer games here is new: a few short ones say nothing of whether the coach has stopped playing him, so his spot and his role decide (Adam 3:49 PM 12-21)
     idle = n.healthy.filter((id) => n.idle.get(id)?.n >= IDLE_GAMES && n.idle.get(id).idle >= IDLE_MOST && !leave(id)),
     held = new Set(idle.filter((id) => !backIn(n.idle.get(id)))),
@@ -275,7 +284,8 @@ export const REAL_MIN = 12;
  */
 export function sitOut(profile, seats, n) {
   const last = new Set(profile.last?.played ?? []),
-    sat = new Set((profile.last?.sat ?? []).filter((id) => !sitsSayNothing(profile, n)(id))),
+    // a man in his comeback is never sent to 0 here either (Adam 8:33 AM 12-24, question M-107): he gets his ramp minutes
+    sat = new Set((profile.last?.sat ?? []).filter((id) => !sitsSayNothing(profile, n)(id) && !inComeback(profile, n, id))),
     real = (id) => profile.byId.has(id) && n.usual(id) >= REAL_MIN,
     gone = [...n.out].filter((id) => last.has(id) && real(id)).length,
     back = n.healthy.filter((id) => last.size && !last.has(id) && !sat.has(id) && real(id)).length,

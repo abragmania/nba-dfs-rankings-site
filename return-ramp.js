@@ -210,7 +210,10 @@ export function rampInput({ boxes, team, ids }) {
   };
 }
 
-/** The input read back for projectTeam: Map id -> { missed, k, share, last } (only men with a share under 1 or a game back to go by), or null with none given. Pure. */
+/**
+ * The input read back for projectTeam: Map id -> { missed, k, share, last }, every man in his comeback (returnOf: his first K_MAX games back), or null with none given. A man here is never held at 0 by the
+ * idle or rotation hold (rotation-tonight.js; Adam 8:33 AM 12-24, question M-107), so a man whose table share is already 1 and who has no game back to go by is kept too; his figure is not eased (holdOf). Pure.
+ */
 export function rampOf(input) {
   if (!Array.isArray(input?.men)) return null;
   const men = new Map();
@@ -218,10 +221,16 @@ export function rampOf(input) {
     if (!id || !r || !isNum(r.missed) || !isNum(r.k)) continue;
     const share = rampShare(r.missed, r.k);
     if (isNum(r.last)) men.set(id, { missed: r.missed, k: r.k, share, last: r.last, ...(isNum(r.best) ? { best: r.best } : {}) });
-    else if (share < 1 - 1e-9) men.set(id, { missed: r.missed, k: r.k, share });
+    else men.set(id, { missed: r.missed, k: r.k, share });
   }
   return men;
 }
+
+/**
+ * Whether a man back from the inactive list had a real role, the one test for the ramp's ease (holdOf's `real`) and for sparing him the idle and sit holds (rotation-tonight.js): in tonight's five, or not failing
+ * the rotation test. The inactive list also holds two-way and G League assignments, so a man outside the rotation coming off it is no injury return to shield. man: the profile's entry. Pure.
+ */
+export const rampReal = (man, starter = false) => Boolean(starter) || man?.gate?.rotation !== false;
 
 /**
  * How one man on the ramp (m: rampOf's) is eased in, his normal without it being `min`: { missed, k, share, from (min), to, last }, or null for one who has played his normal in a game back, and for a man with no real role (real false: men back from the inactive list who were never in the rotation are mostly two-way men, who play more than projected on their return). A bench man of the

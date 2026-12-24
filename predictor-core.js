@@ -10,7 +10,7 @@ import { TEAM_MINUTES, GAME_MAX, mostOf, ownFigures, settleTogether, starterMean
 import { PLAYS_SPOT, SPOTS, SPOT_MIN, bigAndSmall, mainSpot, playsOf, posOverlap, spotsTonight } from "./team-spots.js";
 import { FORCED_FLOOR, coverOf, freshShare, teamNeed, tierAt } from "./team-need.js";
 import { movesOf, whyLine } from "./minutes-moves.js";
-import { holdOf } from "./return-ramp.js";
+import { holdOf, rampReal } from "./return-ramp.js";
 import { dressedFigure } from "./role-mean.js";
 export { posOverlap } from "./team-spots.js";
 export { profileToJson, profileFromJson, chartToJson, chartFromJson } from "./predictor-json.js";
@@ -232,7 +232,7 @@ function manOf(profile, id, { seat, spot, plays, set, ramp, mates, kept, top, id
     // one who has played his normal again since this return is through it. A normal made of games back from injury is already what he plays while he works his way back: the table would cut him twice, so only a game back
     // of his own to go by eases him
     through = ramp?.get(id)?.k > 1 && (f.stay === "through" || (f.stay === "all" && !isNum(ramp.get(id).last))),
-    hold = fixed || through ? null : holdOf(ramp?.get(id), f.v, starter || man?.gate?.rotation !== false),
+    hold = fixed || through ? null : holdOf(ramp?.get(id), f.v, rampReal(man, starter)),
     share = hold?.share ?? 1,
     limits = [["restriction", his.restriction], ["limit", his.cap]].filter(([, v]) => isNum(v)).sort((a, b) => a[1] - b[1]);
   const limit = limits.length ? { kind: limits[0][0], v: limits[0][1] } : null,

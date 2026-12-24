@@ -259,16 +259,20 @@ export function claimsFor(latestIn, team, skip = new Set()) {
 }
 
 /**
- * Whether a page's five claim (f) contradicts the Out claims on the same man (outs): another feed's, on a page that carries statuses. Nothing on a page contradicts a fresh Out on Monster's news, matched
- * by his exact name (Adam 11:41 AM 12-21, trust Monster): over 33 nights none of the 87 men a projected five still listed played, nor the 2 a confirmed one did. Its Doubtful is weaker: a confirmed five
- * contradicts that. The league's own confirmed five has already removed the claim (claimsFor). Pure.
+ * Whether a page's five claim (f) contradicts the Out claims on the same man (outs): another feed's, on a page that carries statuses. Nothing on a page contradicts a fresh Out from Basketball Monster,
+ * on its news or on its lineup page, matched by his exact name (Adam 11:41 AM 12-21, trust Monster; the lineup page counted the same 8:33 AM 12-24, question M-106): over 33 nights none of the 87 men a
+ * projected five still listed played, nor the 2 a confirmed one did. Its Doubtful is weaker: a confirmed five contradicts that. The league's own confirmed five has already removed the claim (claimsFor). Pure.
  */
+const MONSTER_KEYS = ["monster_news", "monster"];
 export const contradictsOut = (f, outs) =>
   !NO_STATUS.includes(f.key) &&
   outs.some((o) => o.key !== f.key) &&
   !outs.some(
     (o) =>
-      o.key === "monster_news" && !o.held && !o.near && !(f.lineup === "confirmed" && /^Doubtful\b/.test(o.detail ?? "")),
+      MONSTER_KEYS.includes(o.key) &&
+      !o.held &&
+      !o.near &&
+      !(f.lineup === "confirmed" && /^Doubtful\b/.test(o.detail ?? "")),
   );
 
 /** Two feeds disagree about a man when one has him Out and a different feed lists him in its five (contradictsOut). */
