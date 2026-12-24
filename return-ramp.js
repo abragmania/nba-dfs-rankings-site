@@ -1,6 +1,8 @@
-// The return ramp (Adam 10:00-10:02 PM 12-10; quicker, and by his own games once he has one, Adam 3:22 to 3:36 PM 12-21): a man back from an injury absence plays below his usual for a few games while he works his
-// minutes back up. His first game back nothing is known of him yet, so his figure is his usual (the predictor's figure for him without the ramp) times a share by how many games he missed (RAMP_TABLE). From his second game
-// on it is halfway (OWN_SAY) between what he played in his latest game back and his usual, blowouts and games he left hurt passed over; with no such game yet, the table's share for that game.
+// The return ramp (Adam 10:00-10:02 PM 12-10; by his own games once he has one, Adam 3:22 to 3:36 PM 12-21; the table set to what real returns show, Adam 10:29 AM 12-24): a man back from an injury absence plays
+// below his usual for a few games while he works his minutes back up. His first game back nothing is known of him yet, so his figure is his usual (the predictor's figure for him without the ramp) times a share by
+// how many games he missed (RAMP_TABLE). From his second game back to his tenth it is halfway (OWN_SAY) between what he played in his latest game back and his usual, blowouts and games he left hurt passed over,
+// past the games his row lists too (Adam 11:00 AM 12-24, question M-112): on 791 past returns this missed less than the table's share alone (4.6 against 5.2 minutes a game) and less than his usual past the
+// listed games (4.5 to 4.8 against 4.9 to 5.1). With no such game yet, the table's share for that game, and his usual past the games his row lists.
 //  A return: he missed MIN_GAP or more of his team's games in a row (his latest such run) and most of them he was inactive (or off the box), never a coach's did-not-play run; k counts his games
 //  since, tonight the next. The run before his first game here counts only when he was on the team's box (inactive or did-not-play) for most of it (a man who joined later is no return), or when
 //  his absence began on another team (tradeAbsences). A did-not-play the day's injury report had as hurt counts as an injury's miss, not the coach's sit (teamSchedule).
@@ -19,13 +21,17 @@ export const OWN_SAY = 0.5;
 export const MOST = 0.5;
 /** A run of missed games inside a comeback is a pause in it, not a new return, when it is no more than this share of the absence he is coming back from (comebacks): 3 out after 12 is a pause, 3 after 4 a new hurt. */
 export const PAUSE_SHARE = 0.5;
-// By games missed (the first row whose `from` he reaches, highest first): his share of his usual in each game back, full after the last one listed. Adam's judgment of 3:34 PM 12-21, quicker than what was measured
-// 12-10 on 1,216 injury returns of 2025-26 and this season (game 1 / 2 / 3: 3-5 missed 86 / 96 / 98, 6-10 82 / 88 / 93, 11-20 77 / 87 / 89, 21+ 69 / 76 / 86).
+// By games missed (the first row whose `from` he reaches, highest first): his share of his usual in each game back, full after the last one listed. Set to what real returns show (Adam's yes, 10:29 AM 12-24,
+// question M-111), the real minutes of men who normally play 15 or more as a share of their normal before the absence, in two measures: 12-10, 1,216 injury returns of 2025-26 and this season (game 1 / 2 / 3:
+// 3-5 missed 86 / 96 / 98, 6-10 82 / 88 / 93, 11-20 77 / 87 / 89, 21+ 69 / 76 / 86), and 12-24, 791 returns of 2022-23 to 2024-25 (tools/minutes2_seasons.mjs --study ramp; 3-5 91 / 98 / 96, game 4 97;
+// 6-10 84 / 89 / 99, 98; 11-20 80 / 87 / 91, 95, 97; 21+ 69 / 74 / 76, then 86 to 100 by game, 92 over games 4 to 10). Games 1 to 3 pool the two weighted by their returns (1,216 to 791); past game 3 only
+// the 12-24 measure has games. A row lists its games while the real share is under about 97%, so after 21+ missed it runs to game 10 at the 92% of games 4 to 10 together (by game 86 to 100 on about 30
+// returns each, no climb in them). No row falls from one game to the next.
 export const RAMP_TABLE = Object.freeze([
-  Object.freeze({ from: 21, back: Object.freeze([0.86, 0.91, 0.96]) }),
-  Object.freeze({ from: 11, back: Object.freeze([0.9, 0.95]) }),
-  Object.freeze({ from: 6, back: Object.freeze([0.92, 0.97]) }),
-  Object.freeze({ from: 3, back: Object.freeze([0.95]) }),
+  Object.freeze({ from: 21, back: Object.freeze([0.69, 0.75, 0.82, 0.92, 0.92, 0.92, 0.92, 0.92, 0.92, 0.92]) }),
+  Object.freeze({ from: 11, back: Object.freeze([0.78, 0.87, 0.9, 0.95]) }),
+  Object.freeze({ from: 6, back: Object.freeze([0.83, 0.88, 0.95]) }),
+  Object.freeze({ from: 3, back: Object.freeze([0.88, 0.97]) }),
 ]);
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 
@@ -46,7 +52,14 @@ export function teamSchedule(boxes, team) {
       const players = t.players ?? [],
         on = players.filter((p) => p?.bbr_id && !p.did_not_play && p.seconds > 0),
         all = on.reduce((s, p) => s + p.seconds / 60, 0),
-        real = new Map(Math.abs((b.score?.home ?? 0) - (b.score?.away ?? 0)) >= BLOWOUT_MIN ? [] : on.map((p) => [p.bbr_id, { min: Math.round((p.seconds / 60) * (TEAM_MINUTES / all) * 10) / 10, hurt: Boolean(p.hurt) }])),
+        real = new Map(
+          Math.abs((b.score?.home ?? 0) - (b.score?.away ?? 0)) >= BLOWOUT_MIN
+            ? []
+            : on.map((p) => [
+                p.bbr_id,
+                { min: Math.round((p.seconds / 60) * (TEAM_MINUTES / all) * 10) / 10, hurt: Boolean(p.hurt) },
+              ]),
+        ),
         played = new Set(on.map((p) => p.bbr_id));
       if (!played.size) continue;
       const sat = players.filter((p) => p?.bbr_id && !played.has(p.bbr_id)),
@@ -72,7 +85,9 @@ export function returnOf(games, id, trade = null) {
     own = mins.at(-1),
     best = Math.max(...mins),
     k = back.length + 1;
-  return k <= K_MAX ? { missed: last.missed, k, at: last.at, ...(isNum(own) ? { last: own } : {}), ...(best > own ? { best } : {}) } : null;
+  return k <= K_MAX
+    ? { missed: last.missed, k, at: last.at, ...(isNum(own) ? { last: own } : {}), ...(best > own ? { best } : {}) }
+    : null;
 }
 
 /** His minutes in the games back that say what he plays now. The left-hurt mark is also on a full game before a night off, so a marked game is passed over only when he played less in it than in the one before, or it is his first. Pure. */
@@ -97,7 +112,13 @@ function absencesOf(games, id, trade = null) {
       dnp = gap.filter((g) => g.listed.get(id) === "dnp").length;
     return { missed, at: b, hurt: moved || !(dnp > missed * MOST || (lead && listed < missed * MOST)) };
   });
-  return { runs: comebacks(runs.filter((r) => r.missed >= MIN_GAP), idx), idx };
+  return {
+    runs: comebacks(
+      runs.filter((r) => r.missed >= MIN_GAP),
+      idx,
+    ),
+    idx,
+  };
 }
 
 /**
@@ -123,9 +144,11 @@ export function easedDates(games, id, trade = null) {
   const { runs, idx } = absencesOf(games, id, trade),
     out = new Map();
   for (const r of runs.filter((x) => x.hurt))
-    idx.filter((i) => i >= r.at).forEach((i, n) => {
-      if (n < K_MAX) out.set(games[i].date, games[r.at].date);
-    });
+    idx
+      .filter((i) => i >= r.at)
+      .forEach((i, n) => {
+        if (n < K_MAX) out.set(games[i].date, games[r.at].date);
+      });
   return out;
 }
 
@@ -143,8 +166,13 @@ export function easedGames(boxes) {
   for (const team of new Set([...teamsOf.values()].flatMap((s) => [...s]))) {
     const games = teamSchedule(boxes, team),
       ids = [...teamsOf].filter(([, s]) => s.has(team)).map(([id]) => id),
-      traded = tradeAbsences(boxes, team, ids.filter((id) => teamsOf.get(id).size > 1));
-    for (const id of ids) for (const [date, from] of easedDates(games, id, traded.get(id) ?? null)) out.set(`${team}|${id}|${date}`, from);
+      traded = tradeAbsences(
+        boxes,
+        team,
+        ids.filter((id) => teamsOf.get(id).size > 1),
+      );
+    for (const id of ids)
+      for (const [date, from] of easedDates(games, id, traded.get(id) ?? null)) out.set(`${team}|${id}|${date}`, from);
   }
   return out;
 }
@@ -201,7 +229,14 @@ export function rampInput({ boxes, team, ids }) {
     traded = tradeAbsences(boxes, team, ids);
   const entry = (id) => {
     const r = returnOf(games, id, traded.get(id) ?? null);
-    return r ? { missed: r.missed, k: r.k, ...(isNum(r.last) ? { last: r.last } : {}), ...(isNum(r.best) ? { best: r.best } : {}) } : null;
+    return r
+      ? {
+          missed: r.missed,
+          k: r.k,
+          ...(isNum(r.last) ? { last: r.last } : {}),
+          ...(isNum(r.best) ? { best: r.best } : {}),
+        }
+      : null;
   };
   return {
     men: (ids ?? [])
@@ -221,7 +256,8 @@ export function rampOf(input) {
   for (const [id, r] of input.men) {
     if (!id || !r || !isNum(r.missed) || !isNum(r.k)) continue;
     const share = rampShare(r.missed, r.k);
-    if (isNum(r.last)) men.set(id, { missed: r.missed, k: r.k, share, last: r.last, ...(isNum(r.best) ? { best: r.best } : {}) });
+    if (isNum(r.last))
+      men.set(id, { missed: r.missed, k: r.k, share, last: r.last, ...(isNum(r.best) ? { best: r.best } : {}) });
     else men.set(id, { missed: r.missed, k: r.k, share });
   }
   return men;
@@ -261,7 +297,8 @@ export const noBarData = (man) => fewOwnGames(man) && !pastUsable(man) && man?.g
  * absence reaches the bar (comebackBar), and he had a real role, in tonight's five or not failing the rotation test. The inactive list also holds two-way and G League assignments, so a man outside the rotation
  * coming off it is no injury return to shield. man: the profile's entry; normal: comebackBar's. Pure.
  */
-export const rampReal = (man, starter = false, normal = null) => comebackBar(man, normal) && (Boolean(starter) || man?.gate?.rotation !== false);
+export const rampReal = (man, starter = false, normal = null) =>
+  comebackBar(man, normal) && (Boolean(starter) || man?.gate?.rotation !== false);
 
 /**
  * How one man on the ramp (m: rampOf's) is eased in, his normal without it being `min`: { missed, k, share, from (min), to, last }, or null for one who has played his normal in a game back, and for a man rampReal does not pass (real false: a man who normally plays under COMEBACK_MIN; men back from the inactive list who were never in the rotation are mostly two-way men, who play more than projected on their return). A bench man of the
@@ -272,8 +309,11 @@ export function holdOf(m, min, real = true) {
   if (m.best >= min) return null;
   const own = isNum(m.last),
     to = own ? OWN_SAY * min + (1 - OWN_SAY) * m.last : min * m.share;
-  return to < min - 1e-9 ? { missed: m.missed, k: m.k, share: to / min, from: min, to, ...(own ? { last: m.last } : {}) } : null;
+  return to < min - 1e-9
+    ? { missed: m.missed, k: m.k, share: to / min, from: min, to, ...(own ? { last: m.last } : {}) }
+    : null;
 }
 
 /** His why-line words (G62), after the change itself: how many he missed, which game back it is, and what his figure comes from. Pure. */
-export const rampWords = (r) => `on his return ramp (back from ${r.missed} games out, game ${r.k}: ${isNum(r.last) ? `halfway between the ${r.last.toFixed(1)} he last played and his usual` : `${Math.round(r.share * 100)}% of his usual`})`;
+export const rampWords = (r) =>
+  `on his return ramp (back from ${r.missed} games out, game ${r.k}: ${isNum(r.last) ? `halfway between the ${r.last.toFixed(1)} he last played and his usual` : `${Math.round(r.share * 100)}% of his usual`})`;
