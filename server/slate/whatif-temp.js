@@ -12,7 +12,8 @@ import { throwIfCodeFault } from "../lib/bad-input.js";
 import { checkLayer, layerOverlay, applyOverlay, changeWords } from "../../whatif-layer.js";
 
 /** The one line a build made under a what-if carries in its note: "Built on a what-if, not the real board: Maxey out; George out." Pure. */
-export const whatifBuildLine = (words, problems = []) => `Built on a what-if, not the real board: ${words.join("; ")}.${problems.length ? ` Not worked: ${problems.join("; ")}.` : ""}`;
+export const whatifBuildLine = (words, problems = []) =>
+  `Built on a what-if, not the real board: ${words.join("; ")}.${problems.length ? ` Not worked: ${problems.join("; ")}.` : ""}`;
 
 /** Kept inputs are read again past this age whatever they were read from; every clock step the engine is known to take is part of their key already (minutes/engine-cache.js clockState). */
 const INPUTS_MAX_AGE_MS = 5 * 60_000;
@@ -62,14 +63,19 @@ export function keptInputs({ build = buildInputs, maxAgeMs = INPUTS_MAX_AGE_MS }
  * slateData: the slate file (the boundary check's men); players: effectivePlayers' rows for the build; usage: the usage table's state, awaited by the route before its one-build check (null: off);
  * nowMs: the build's clock. Synchronous, so nothing awaits between the route's busy check and its build. Throws only on a fault in our code or an unreadable file, which the route answers.
  */
-export function layeredForBuild({ slate, slateData, players, list, usage, nowMs, inputsOf = buildInputs }) { // inputsOf: the Console's inputs read (the Cash ranks' kept one; a test gives frozen ones)
+export function layeredForBuild({ slate, slateData, players, list, usage, nowMs, inputsOf = buildInputs }) {
+  // inputsOf: the Console's inputs read (the Cash ranks' kept one; a test gives frozen ones)
   if (list == null || (Array.isArray(list) && !list.length)) return { players, line: null };
   const checked = checkLayer(list, slateData.players);
   if (!checked.ok) return { error: checked.why };
-  const inputs = inputsOf(slate, slateData, { usage: usage ?? USAGE_OFF, nowMs }), file = readScenarios(slate);
+  const inputs = inputsOf(slate, slateData, { usage: usage ?? USAGE_OFF, nowMs }),
+    file = readScenarios(slate);
   const scen = { teams: file.teams, applied: { keys: file.applied?.keys ?? {} } };
   const byId = new Map(players.map((p) => [String(p.dk_id), p]));
   const overlay = layerOverlay(inputs, scen, checked.changes, { teamOf: (id) => byId.get(id)?.team ?? null, nowMs });
   const words = changeWords(checked.changes, (id) => byId.get(id)?.name ?? id);
-  return { players: Object.assign(applyOverlay(players, overlay), { ownModel: players.ownModel }), line: whatifBuildLine(words, overlay.problems) };
+  return {
+    players: Object.assign(applyOverlay(players, overlay), { ownModel: players.ownModel }),
+    line: whatifBuildLine(words, overlay.problems),
+  };
 }

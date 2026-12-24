@@ -14,7 +14,9 @@ import { RAW_FIELDS, MAX_LOW_RULES, panelRule } from "../../settings-panel.js";
 import { clashesOf, clashWords, isRuleKey, layChange, ruleKey } from "../../opt-change.js";
 import { send, fail, readJson, openSlate } from "./http-helpers.js";
 
-const MAX_LIMITS = 600, MAX_TEAMS = 80, TEXT_MAX = 40;
+const MAX_LIMITS = 600,
+  MAX_TEAMS = 80,
+  TEXT_MAX = 40;
 const optFile = (slate) => path.join(dataRoot(), "cache", "opt-settings", `${slate}.json`);
 const rel = (slate) => `cache/opt-settings/${slate}.json`;
 const plain = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -39,26 +41,35 @@ function partsProblem(parts, mode, off = false) {
   const extra = Object.keys(parts).find((k) => !["raw", "teams", "limits", ...(off ? ["rules"] : [])].includes(k));
   if (extra) return `has a part the settings do not keep: ${short(extra)}`;
   const { raw = {}, teams = {}, limits = {}, rules = {} } = parts;
-  if (!plain(raw) || !plain(teams) || !plain(limits) || !plain(rules)) return "must hold raw, teams and limits as objects";
+  if (!plain(raw) || !plain(teams) || !plain(limits) || !plain(rules))
+    return "must hold raw, teams and limits as objects";
   for (const [k, r] of Object.entries(rules)) {
     if (mode !== "GPP") return "has an ownership rule, which only GPP keeps";
     const rule = r === null ? null : panelRule(r);
-    if (r === null ? !isRuleKey(k) : !rule || ruleKey(rule) !== k) return `has an ownership rule that cannot be used: ${short(k)}`;
+    if (r === null ? !isRuleKey(k) : !rule || ruleKey(rule) !== k)
+      return `has an ownership rule that cannot be used: ${short(k)}`;
   }
   for (const [k, v] of Object.entries(raw)) {
     if (k === "lowRules" && mode === "GPP" && !off) {
-      if (!Array.isArray(v) || v.length > MAX_LOW_RULES || v.some((r) => !panelRule(r))) return `holds ownership rules that are not a list of at most ${MAX_LOW_RULES} rules`;
+      if (!Array.isArray(v) || v.length > MAX_LOW_RULES || v.some((r) => !panelRule(r)))
+        return `holds ownership rules that are not a list of at most ${MAX_LOW_RULES} rules`;
     } else if (!RAW_FIELDS.includes(k)) return `has a setting the page does not know: ${short(k)}`;
-    else if (typeof v !== "string" || v.length > TEXT_MAX) return `${short(k)} must be the text as typed, at most ${TEXT_MAX} characters`;
+    else if (typeof v !== "string" || v.length > TEXT_MAX)
+      return `${short(k)} must be the text as typed, at most ${TEXT_MAX} characters`;
     else if (k === "buildOn" && !BUILD_ON.includes(v)) return `must build on one of: ${BUILD_ON.join(", ")}`;
   }
-  if (Object.keys(teams).length > MAX_TEAMS || Object.keys(limits).length > MAX_LIMITS) return "holds more team or player limits than a slate has";
+  if (Object.keys(teams).length > MAX_TEAMS || Object.keys(limits).length > MAX_LIMITS)
+    return "holds more team or player limits than a slate has";
   for (const [k, v] of Object.entries(teams)) {
-    const why = /^[A-Z]{2,4}(@[A-Z]{2,4})?$/.test(k) ? pairProblem(v, isMen, `must be whole numbers from 0 to ${SLOTS.length}`, off, false) : "is not a team or a game";
+    const why = /^[A-Z]{2,4}(@[A-Z]{2,4})?$/.test(k)
+      ? pairProblem(v, isMen, `must be whole numbers from 0 to ${SLOTS.length}`, off, false)
+      : "is not a team or a game";
     if (why) return `the limit on ${short(k)} ${why}`;
   }
   for (const [k, v] of Object.entries(limits)) {
-    const why = /^\d{1,12}$/.test(k) ? pairProblem(v, isPct, "must be numbers from 0 to 100", off, true) : "is not a player id";
+    const why = /^\d{1,12}$/.test(k)
+      ? pairProblem(v, isPct, "must be numbers from 0 to 100", off, true)
+      : "is not a player id";
     if (why) return `the Min % or Max % on ${short(k)} ${why}`;
   }
   return null;
@@ -69,7 +80,8 @@ const EMPTY = () => ({ raw: {}, teams: {}, limits: {} });
 function parseMode(mode) {
   return (one) => {
     if (one == null) return EMPTY();
-    const parts = { raw: one.raw ?? {}, teams: one.teams ?? {}, limits: one.limits ?? {} }, why = partsProblem(parts, mode);
+    const parts = { raw: one.raw ?? {}, teams: one.teams ?? {}, limits: one.limits ?? {} },
+      why = partsProblem(parts, mode);
     if (why) throw new Error(why);
     return { ...parts, ...(one.seed === true ? { seed: true } : {}) };
   };
@@ -85,7 +97,12 @@ export function readOptSettings(slate) {
   const of = (e) =>
     e?.unreadable
       ? { ...EMPTY(), saved_at: null, unreadable: e.unreadable, replaced: null }
-      : { ...(e?.fields ?? EMPTY()), saved_at: e?.saved_at ?? null, unreadable: null, replaced: e?.saved_at ? null : (e?.replaced ?? null) };
+      : {
+          ...(e?.fields ?? EMPTY()),
+          saved_at: e?.saved_at ?? null,
+          unreadable: null,
+          replaced: e?.saved_at ? null : (e?.replaced ?? null),
+        };
   return { slate, ...Object.fromEntries(MODES.map((m) => [m, of(stored?.[m])])) };
 }
 
@@ -98,9 +115,12 @@ export function checkOptBody(body) {
   if (!plain(body)) return bad("Body must be a JSON object.");
   if (!MODES.includes(body.mode)) return bad('"mode" must be "Cash" or "GPP": the settings are kept per mode.');
   const kinds = ["change", "seed", "first", "whole"].filter((k) => k in body);
-  if (kinds.length !== 1 || Object.keys(body).length !== 2) return bad('Send "mode" and one of "change", "seed", "first" or "whole".');
+  if (kinds.length !== 1 || Object.keys(body).length !== 2)
+    return bad('Send "mode" and one of "change", "seed", "first" or "whole".');
   const why = partsProblem(body[kinds[0]], body.mode, kinds[0] === "change");
-  return why ? bad(`The ${body.mode} settings ${why}.`) : { ok: true, mode: body.mode, kind: kinds[0], parts: body[kinds[0]] };
+  return why
+    ? bad(`The ${body.mode} settings ${why}.`)
+    : { ok: true, mode: body.mode, kind: kinds[0], parts: body[kinds[0]] };
 }
 
 /** Saves a checked body in one read and one atomic write. Returns { taken (false: a seed or a first on a mode that has settings already), replaced }, or throws
@@ -113,9 +133,21 @@ export function saveOptSettings(slate, { mode, kind, parts }) {
   const lost = now.unreadable ?? (kind === "change" ? now.replaced?.why : null);
   if (lost && kind !== "whole") throw Object.assign(new Error(lost), { code: "SETTINGS_UNREADABLE" });
   const clashes = kind === "change" ? clashesOf(now, parts) : [];
-  if (clashes.length) throw Object.assign(new Error(clashes.map((c) => clashWords(c, mode)).join(" ")), { code: "OPT_SETTINGS_CLASH" });
+  if (clashes.length)
+    throw Object.assign(new Error(clashes.map((c) => clashWords(c, mode)).join(" ")), { code: "OPT_SETTINGS_CLASH" });
   const fields = { ...layChange(kind === "change" ? now : EMPTY(), parts), ...(kind === "seed" ? { seed: true } : {}) };
-  return { taken: true, replaced: saveModeFile({ file: optFile(slate), rel: rel(slate), slate, mode, fields, parse: parseAny, empty: EMPTY }) };
+  return {
+    taken: true,
+    replaced: saveModeFile({
+      file: optFile(slate),
+      rel: rel(slate),
+      slate,
+      mode,
+      fields,
+      parse: parseAny,
+      empty: EMPTY,
+    }),
+  };
 }
 
 /** GET both modes' settings; POST as checkOptBody. Both answer readOptSettings' shape; a POST adds `taken`, and `replaced_unreadable` when it replaced a damaged copy. */
@@ -130,11 +162,21 @@ export async function handleOptSettings(req, res, slate) {
   try {
     out = saveOptSettings(slate, checked);
   } catch (e) {
-    if (e?.code === "SETTINGS_UNREADABLE") return fail(res, 409, e.code, `The saved ${checked.mode} settings could not be read: ${e.message}`);
+    if (e?.code === "SETTINGS_UNREADABLE")
+      return fail(res, 409, e.code, `The saved ${checked.mode} settings could not be read: ${e.message}`);
     if (e?.code === "OPT_SETTINGS_CLASH") return fail(res, 409, e.code, e.message);
     error("optimizer settings could not be saved", { slate, mode: checked.mode, message: e.message });
     return fail(res, 500, "OPT_SETTINGS_SAVE_FAILED", e.message);
   }
-  if (out.replaced) error("optimizer settings were unreadable; copied aside and replaced by a save", { slate, mode: checked.mode, ...out.replaced });
-  send(res, 200, { ...readOptSettings(slate), taken: out.taken, ...(out.replaced ? { replaced_unreadable: replacedWords(out.replaced, "optimizer settings") } : {}) });
+  if (out.replaced)
+    error("optimizer settings were unreadable; copied aside and replaced by a save", {
+      slate,
+      mode: checked.mode,
+      ...out.replaced,
+    });
+  send(res, 200, {
+    ...readOptSettings(slate),
+    taken: out.taken,
+    ...(out.replaced ? { replaced_unreadable: replacedWords(out.replaced, "optimizer settings") } : {}),
+  });
 }

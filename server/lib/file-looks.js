@@ -28,7 +28,10 @@ export function setLookWatcher(next) {
  * text of all that was taken. stands(value, sig): whether a later reading still says what sig says (by default: the same text). late: sign only when the run has ended, for a value that notes what it
  * is asked. Returns the reader.
  */
-export function takenPart(read, { sign = JSON.stringify, stands = (value, sig) => sign(value) === sig, late = false } = {}) {
+export function takenPart(
+  read,
+  { sign = JSON.stringify, stands = (value, sig) => sign(value) === sig, late = false } = {},
+) {
   const reader = { read, sign, stands, late };
   return (arg) => (watcher?.part ? watcher.part(reader, arg) : read(arg));
 }

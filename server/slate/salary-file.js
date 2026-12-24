@@ -15,37 +15,90 @@ import { SLATE_KEY } from "./slate-times.js";
 export const SALARY_FILE = "dk_salaries.csv";
 /** Whether a built slate came from Adam's salary file (tools/salary_slate.mjs names the file as its salaries' source), so it has no TwoGun board row and no TwoGun figures. Pure. */
 export const fromSalaryFile = (slateData) => String(slateData?.sources?.salary ?? "").startsWith(`${SALARY_FILE} `);
-export const SALARY_COLUMNS =["Position", "Name + ID", "Name", "ID", "Roster Position", "Salary", "Game Info", "TeamAbbrev"];
+export const SALARY_COLUMNS = [
+  "Position",
+  "Name + ID",
+  "Name",
+  "ID",
+  "Roster Position",
+  "Salary",
+  "Game Info",
+  "TeamAbbrev",
+];
 /** The largest file taken, in the app and on the site alike: a real DraftKings salary file is about 10 KB. */
 export const MAX_UPLOAD = 1024 * 1024;
 const POSITIONS = ["PG", "SG", "SF", "PF", "C"];
 const SALARY_MAX = 50_000;
-const EMPTY = { minutes: null, projection: null, ceiling: null, value: null, proj_own: null, injury_status: null, starter: null, dd_pct: null, td_pct: null, no_history: null };
+const EMPTY = {
+  minutes: null,
+  projection: null,
+  ceiling: null,
+  value: null,
+  proj_own: null,
+  injury_status: null,
+  starter: null,
+  dd_pct: null,
+  td_pct: null,
+  no_history: null,
+};
 
 /** A file this reader refuses, its message naming the file and what is wrong. tools/salary_slate.mjs turns it into the build's BuildError; the upload into its refusal. */
 export class SalaryFileError extends Error {}
-const refuse = (msg) => { throw new SalaryFileError(msg); };
+const refuse = (msg) => {
+  throw new SalaryFileError(msg);
+};
 
 /** One file row as a man, or { why } naming what is wrong. date: the slate's date ("YYYY-MM-DD"); ref: its year reference for the tip. */
 function manOf(r, date, ref) {
-  const id = r.ID.trim(), name = r.Name.trim(), team = r.TeamAbbrev.trim(), who = name || id || "a row";
+  const id = r.ID.trim(),
+    name = r.Name.trim(),
+    team = r.TeamAbbrev.trim(),
+    who = name || id || "a row";
   if (!/^\d+$/.test(id)) return { why: `${who}: the ID ${JSON.stringify(r.ID)} is not a DraftKings id` };
   if (!name) return { why: `${id}: the Name is empty` };
-  if (!r["Name + ID"].replace(/ \(LOCKED\)$/, "").trim().endsWith(`(${id})`)) return { why: `${name}: the Name + ID ${JSON.stringify(r["Name + ID"])} does not end with his ID` };
-  const positions = r.Position.trim().split("/"), slots = r["Roster Position"].trim().split("/");
-  if (!positions.every((p) => POSITIONS.includes(p))) return { why: `${name}: the Position ${JSON.stringify(r.Position)} is not DraftKings' PG, SG, SF, PF or C` };
-  if (!slots.every((s) => SLOTS.includes(s))) return { why: `${name}: the Roster Position ${JSON.stringify(r["Roster Position"])} is not DraftKings' slots` };
+  if (
+    !r["Name + ID"]
+      .replace(/ \(LOCKED\)$/, "")
+      .trim()
+      .endsWith(`(${id})`)
+  )
+    return { why: `${name}: the Name + ID ${JSON.stringify(r["Name + ID"])} does not end with his ID` };
+  const positions = r.Position.trim().split("/"),
+    slots = r["Roster Position"].trim().split("/");
+  if (!positions.every((p) => POSITIONS.includes(p)))
+    return { why: `${name}: the Position ${JSON.stringify(r.Position)} is not DraftKings' PG, SG, SF, PF or C` };
+  if (!slots.every((s) => SLOTS.includes(s)))
+    return { why: `${name}: the Roster Position ${JSON.stringify(r["Roster Position"])} is not DraftKings' slots` };
   const salary = Number(r.Salary.trim());
-  if (!/^\d+$/.test(r.Salary.trim()) || salary < 1 || salary > SALARY_MAX) return { why: `${name}: the Salary ${JSON.stringify(r.Salary)} is not a whole dollar amount from 1 to ${SALARY_MAX}` };
-  if (!isKnownTeam(team)) return { why: `${name}: the TeamAbbrev ${JSON.stringify(r.TeamAbbrev)} is not one of the 30 codes` };
-  const info = readGameInfo(r["Game Info"]), game = info.game && /^[A-Z]{2,4}@[A-Z]{2,4}$/.test(info.game) ? info.game : null;
+  if (!/^\d+$/.test(r.Salary.trim()) || salary < 1 || salary > SALARY_MAX)
+    return {
+      why: `${name}: the Salary ${JSON.stringify(r.Salary)} is not a whole dollar amount from 1 to ${SALARY_MAX}`,
+    };
+  if (!isKnownTeam(team))
+    return { why: `${name}: the TeamAbbrev ${JSON.stringify(r.TeamAbbrev)} is not one of the 30 codes` };
+  const info = readGameInfo(r["Game Info"]),
+    game = info.game && /^[A-Z]{2,4}@[A-Z]{2,4}$/.test(info.game) ? info.game : null;
   if (!game) return { why: `${name}: the Game Info ${JSON.stringify(r["Game Info"])} names no game` };
   const [away, home] = game.split("@");
   if (team !== away && team !== home) return { why: `${name}: his team ${team} is not in his game ${game}` };
-  if (info.date && info.date !== date) return { why: `${name}: his game is dated ${info.date}, not the slate's ${date}` };
+  if (info.date && info.date !== date)
+    return { why: `${name}: his game is dated ${info.date}, not the slate's ${date}` };
   const ms = info.tip ? tipMs(info.tip, ref) : null;
   const tip = Number.isFinite(ms) ? centralText(ms) : null;
-  return { man: { dk_id: id, name, team, opponent: team === away ? home : away, game, positions, roster_positions: slots, tip, salary, ...EMPTY } };
+  return {
+    man: {
+      dk_id: id,
+      name,
+      team,
+      opponent: team === away ? home : away,
+      game,
+      positions,
+      roster_positions: slots,
+      tip,
+      salary,
+      ...EMPTY,
+    },
+  };
 }
 
 /** The parsed file with every column checked: { headers, rows }. Throws SalaryFileError on a damaged file or a missing column, naming it. */
@@ -63,31 +116,55 @@ function parsed(text) {
 export function salaryFileDate(text) {
   const { rows } = parsed(text);
   const count = new Map();
-  for (const r of rows) { const d = readGameInfo(r["Game Info"]).date; if (d) count.set(d, (count.get(d) ?? 0) + 1); }
-  if (!count.size) refuse(`${SALARY_FILE}: none of its ${rows.length} rows has a Game Info date (DraftKings writes "SAS@DAL 12/04/2026 09:30PM ET")`);
-  if (count.size > 1) refuse(`${SALARY_FILE}: its games are on ${count.size} dates (${[...count].sort().map(([d, n]) => `${d}: ${n} rows`).join(", ")}); a salary file is one night's main slate`);
+  for (const r of rows) {
+    const d = readGameInfo(r["Game Info"]).date;
+    if (d) count.set(d, (count.get(d) ?? 0) + 1);
+  }
+  if (!count.size)
+    refuse(
+      `${SALARY_FILE}: none of its ${rows.length} rows has a Game Info date (DraftKings writes "SAS@DAL 12/04/2026 09:30PM ET")`,
+    );
+  if (count.size > 1)
+    refuse(
+      `${SALARY_FILE}: its games are on ${count.size} dates (${[...count]
+        .sort()
+        .map(([d, n]) => `${d}: ${n} rows`)
+        .join(", ")}); a salary file is one night's main slate`,
+    );
   return [...count.keys()][0];
 }
 
 /** The file's men for the slate `slate` ("<date>-main"): { players, skipped: [why] }. Throws SalaryFileError on a missing column, a file with no men, or more than half its rows unusable. */
 export function readSalaryFile(text, slate) {
   const { rows } = parsed(text);
-  const date = slate.slice(0, 10), ref = slateRefMs(slate), players = [], skipped = [], seen = new Set();
+  const date = slate.slice(0, 10),
+    ref = slateRefMs(slate),
+    players = [],
+    skipped = [],
+    seen = new Set();
   for (const r of rows) {
     const m = manOf(r, date, ref);
-    if (m.why) { skipped.push(m.why); continue; }
-    if (seen.has(m.man.dk_id)) { skipped.push(`${m.man.name}: ID ${m.man.dk_id} is listed twice (the first row is used)`); continue; }
+    if (m.why) {
+      skipped.push(m.why);
+      continue;
+    }
+    if (seen.has(m.man.dk_id)) {
+      skipped.push(`${m.man.name}: ID ${m.man.dk_id} is listed twice (the first row is used)`);
+      continue;
+    }
     seen.add(m.man.dk_id);
     players.push(m.man);
   }
   if (!players.length) refuse(`${SALARY_FILE}: none of its ${rows.length} rows is a usable man`);
-  if (skipped.length * 2 > rows.length) refuse(`${SALARY_FILE}: ${skipped.length} of its ${rows.length} rows cannot be used (first: ${skipped[0]})`);
+  if (skipped.length * 2 > rows.length)
+    refuse(`${SALARY_FILE}: ${skipped.length} of its ${rows.length} rows cannot be used (first: ${skipped[0]})`);
   return { players, skipped };
 }
 
 /** The whole check of the file's text, as the app's upload and the site make it: { date, slate, men, games, skipped: [why] }. Throws SalaryFileError when it cannot be used. */
 export function checkSalaryFile(text) {
-  const date = salaryFileDate(text), slate = `${date}-${SLATE_KEY}`;
+  const date = salaryFileDate(text),
+    slate = `${date}-${SLATE_KEY}`;
   const { players, skipped } = readSalaryFile(text, slate);
   return { date, slate, men: players.length, games: new Set(players.map((p) => p.game)).size, skipped };
 }
@@ -97,8 +174,10 @@ export function checkSalaryFile(text) {
  * file: { name, size, type }. A sentence naming what is wrong, or null. A .csv name or the text/csv type is a CSV (Windows browsers call a .csv application/vnd.ms-excel). Pure.
  */
 export function fileProblem(file) {
-  const name = String(file?.name ?? ""), size = Number(file?.size);
-  if (!/\.csv$/i.test(name) && String(file?.type ?? "").toLowerCase() !== "text/csv") return `Not saved: ${name ? `"${name}"` : "the file"} is not a .csv file; the salary file DraftKings gives is DKSalaries.csv.`;
+  const name = String(file?.name ?? ""),
+    size = Number(file?.size);
+  if (!/\.csv$/i.test(name) && String(file?.type ?? "").toLowerCase() !== "text/csv")
+    return `Not saved: ${name ? `"${name}"` : "the file"} is not a .csv file; the salary file DraftKings gives is DKSalaries.csv.`;
   if (!Number.isFinite(size)) return "Not saved: the browser gave no size for the file.";
   if (size === 0) return "Not saved: the file is empty.";
   if (size > MAX_UPLOAD) return "Not saved: the file is over 1 MB; a DraftKings salary file is about 10 KB.";
@@ -113,19 +192,30 @@ const UPLOAD_PATH = /^data\/cloud\/uploads\/salary\/(\d{8}T\d{6}Z-[0-9a-f]{8})\/
 
 /** The file's name as it may stand in the upload's path: characters outside A-Z, a-z, 0-9, . _ ( ) - become "_", at most 80, ending .csv. Pure. */
 export function uploadName(name) {
-  const base = String(name ?? "").replace(/^.*[\\/]/, "").replace(/\.csv$/i, "").replace(/[^A-Za-z0-9._()-]/g, "_").replace(/^[.]+/, "_").slice(0, 76);
+  const base = String(name ?? "")
+    .replace(/^.*[\\/]/, "")
+    .replace(/\.csv$/i, "")
+    .replace(/[^A-Za-z0-9._()-]/g, "_")
+    .replace(/^[.]+/, "_")
+    .slice(0, 76);
   return `${base || "DKSalaries"}.csv`;
 }
 
 /** The upload's path in the data repo: nowMs (the browser's clock, only a label), tag (8 hex characters, so two uploads in one second never meet), name (the file's own). Pure. */
 export function uploadPath({ nowMs, tag, name }) {
-  const stamp = new Date(nowMs).toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
+  const stamp = new Date(nowMs)
+    .toISOString()
+    .replace(/[-:]/g, "")
+    .replace(/\.\d+Z$/, "Z");
   return `${UPLOAD_PREFIX}${stamp}-${tag}/${uploadName(name)}`;
 }
 
 /** The workflow input checked at the boundary (tools/cloud_upload.mjs): { folder, name } (folder relative to the data folder) or { why }. No other path is ever read. Pure. */
 export function readUploadPath(p) {
   const m = typeof p === "string" ? UPLOAD_PATH.exec(p) : null;
-  if (!m) return { why: `the salary_upload input ${JSON.stringify(String(p ?? "").slice(0, 160))} is not a path the site's upload writes (${UPLOAD_PREFIX}<stamp>-<tag>/<name>.csv)` };
+  if (!m)
+    return {
+      why: `the salary_upload input ${JSON.stringify(String(p ?? "").slice(0, 160))} is not a path the site's upload writes (${UPLOAD_PREFIX}<stamp>-<tag>/<name>.csv)`,
+    };
   return { folder: `cloud/uploads/salary/${m[1]}`, name: m[2] };
 }

@@ -9,7 +9,8 @@
 // by its key ("2026-12-01-late" before "2026-12-01-main"), not by its lock: revisit this rule if a second slate is ever built.
 
 const SLATE = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+$/;
-const named = (lines) => (Array.isArray(lines) ? lines.filter((l) => typeof l?.slate === "string" && SLATE.test(l.slate)) : []);
+const named = (lines) =>
+  Array.isArray(lines) ? lines.filter((l) => typeof l?.slate === "string" && SLATE.test(l.slate)) : [];
 
 /**
  * { current, entry, names, at }: names, newest first, from the lines and the folders (a folder whose manifest line has not landed yet: a cloud save can
@@ -17,10 +18,22 @@ const named = (lines) => (Array.isArray(lines) ? lines.filter((l) => typeof l?.s
  */
 export function pickCurrent(lines, folders = [], hasFile = null) {
   const listed = named(lines);
-  const names = [...new Set([...listed.map((l) => l.slate), ...(Array.isArray(folders) ? folders : []).filter((s) => typeof s === "string" && SLATE.test(s))])].sort().reverse();
+  const names = [
+    ...new Set([
+      ...listed.map((l) => l.slate),
+      ...(Array.isArray(folders) ? folders : []).filter((s) => typeof s === "string" && SLATE.test(s)),
+    ]),
+  ]
+    .sort()
+    .reverse();
   const at = typeof hasFile === "function" ? names.findIndex((s) => hasFile(s)) : -1;
   const current = at >= 0 ? names[at] : null;
-  return { current, entry: current ? (listed.find((l) => l.slate === current) ?? { slate: current }) : null, names, at };
+  return {
+    current,
+    entry: current ? (listed.find((l) => l.slate === current) ?? { slate: current }) : null,
+    names,
+    at,
+  };
 }
 
 /**
@@ -41,5 +54,10 @@ export function currentSlates(lines, { folders = [], hasFile = null } = {}) {
 export function siteScope(lines, folders, hasFile) {
   const { current, entry, names, at } = pickCurrent(lines, folders, hasFile);
   const newer = at < 0 ? names : names.slice(0, at);
-  return { current, entry, skipped: newer.map((slate) => ({ slate, why: "no slate.json" })), past: at < 0 ? 0 : names.length - at - 1 };
+  return {
+    current,
+    entry,
+    skipped: newer.map((slate) => ({ slate, why: "no slate.json" })),
+    past: at < 0 ? 0 : names.length - at - 1,
+  };
 }

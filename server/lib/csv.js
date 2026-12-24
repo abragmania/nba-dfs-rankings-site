@@ -50,7 +50,11 @@ export function parseCsv(text, { columns } = {}) {
     const ch = text[i];
     if (inQuotes) {
       if (ch === '"') {
-        if (text[i + 1] === '"') { field += '"'; i += 2; continue; }
+        if (text[i + 1] === '"') {
+          field += '"';
+          i += 2;
+          continue;
+        }
         inQuotes = false;
         i++;
         continue;
@@ -59,17 +63,35 @@ export function parseCsv(text, { columns } = {}) {
       i++;
       continue;
     }
-    if (ch === '"') { inQuotes = true; i++; continue; }
-    if (ch === ",") { endField(); i++; continue; }
-    if (ch === "\r") { i++; continue; } // bare CR: swallowed, \n (if any) ends the row
-    if (ch === "\n") { endRow(); i++; continue; }
+    if (ch === '"') {
+      inQuotes = true;
+      i++;
+      continue;
+    }
+    if (ch === ",") {
+      endField();
+      i++;
+      continue;
+    }
+    if (ch === "\r") {
+      i++;
+      continue;
+    } // bare CR: swallowed, \n (if any) ends the row
+    if (ch === "\n") {
+      endRow();
+      i++;
+      continue;
+    }
     field += ch;
     i++;
   }
   if (field !== "" || row.length > 0) endRow();
 
   if (inQuotes) {
-    warnings.push({ code: "UNTERMINATED_QUOTE", message: "The CSV had an unterminated quoted field; the file may be truncated or corrupt." });
+    warnings.push({
+      code: "UNTERMINATED_QUOTE",
+      message: "The CSV had an unterminated quoted field; the file may be truncated or corrupt.",
+    });
   }
 
   return { headers, rows, warnings };

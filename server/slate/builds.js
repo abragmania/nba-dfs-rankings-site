@@ -41,7 +41,12 @@ function cleanRow(id, r) {
   for (const k of ROW_KEYS) {
     if (!(k in r) || r[k] === undefined) continue;
     const v = r[k];
-    if (Array.isArray(v) ? v.length > 12 || !v.every((x) => typeof x === "string" && x.length <= 20) : !scalar(v) || (typeof v === "string" && v.length > 200)) return { problem: `the row for ${id.slice(0, 40)} has a wrong ${k}` };
+    if (
+      Array.isArray(v)
+        ? v.length > 12 || !v.every((x) => typeof x === "string" && x.length <= 20)
+        : !scalar(v) || (typeof v === "string" && v.length > 200)
+    )
+      return { problem: `the row for ${id.slice(0, 40)} has a wrong ${k}` };
     out[k] = v;
   }
   return { row: out };
@@ -54,9 +59,25 @@ export function checkLate(l) {
   if (!plain(l)) return no("must be an object");
   if (l.mode !== "Cash" && l.mode !== "GPP") return no('mode must be "Cash" or "GPP"');
   if (!Number.isFinite(l.at)) return no("at must be a time in milliseconds");
-  for (const k of ["started", "lock"]) if (!isIdList(l[k]) || l[k].length > SLOTS.length) return no(`${k} must be a list of at most ${SLOTS.length} player ids`);
-  if (!Array.isArray(l.started_games) || l.started_games.length > 40 || !l.started_games.every((g) => typeof g === "string" && g.length <= 40)) return no("started_games must be a list of game names");
-  return { value: { mode: l.mode, at: l.at, plain: l.plain === true, started: [...l.started], lock: [...l.lock], started_games: [...l.started_games] } };
+  for (const k of ["started", "lock"])
+    if (!isIdList(l[k]) || l[k].length > SLOTS.length)
+      return no(`${k} must be a list of at most ${SLOTS.length} player ids`);
+  if (
+    !Array.isArray(l.started_games) ||
+    l.started_games.length > 40 ||
+    !l.started_games.every((g) => typeof g === "string" && g.length <= 40)
+  )
+    return no("started_games must be a list of game names");
+  return {
+    value: {
+      mode: l.mode,
+      at: l.at,
+      plain: l.plain === true,
+      started: [...l.started],
+      lock: [...l.lock],
+      started_games: [...l.started_games],
+    },
+  };
 }
 
 /** A build checked and cleaned: { ok: true, build } or { ok: false, message }. The server never keeps more than the shape below. */
@@ -67,9 +88,11 @@ export function checkBuild(b, fromDisk = false) {
   if (!MODES.includes(b.mode)) return bad('"mode" must be "Cash", "GPP" or "Late".');
   const late = checkLate(b.late);
   if (late.problem) return bad(late.problem);
-  if ((b.mode === "Late") !== (late.value != null)) return bad('Only a "Late" build carries "late", and every "Late" build must.');
+  if ((b.mode === "Late") !== (late.value != null))
+    return bad('Only a "Late" build carries "late", and every "Late" build must.');
   if (!Number.isFinite(b.built_at)) return bad('"built_at" must be a time in milliseconds.');
-  if (!Array.isArray(b.lineups) || b.lineups.length < 1 || b.lineups.length > MAX_LINEUPS_PER_BUILD) return bad(`A build holds 1 to ${MAX_LINEUPS_PER_BUILD} lineups.`);
+  if (!Array.isArray(b.lineups) || b.lineups.length < 1 || b.lineups.length > MAX_LINEUPS_PER_BUILD)
+    return bad(`A build holds 1 to ${MAX_LINEUPS_PER_BUILD} lineups.`);
   const lineups = [];
   for (const l of b.lineups) {
     if (!plain(l) || !isIds(l.ids)) return bad(`Each lineup is { "ids": ${SLOTS.length} player ids in slot order }.`);
@@ -86,9 +109,18 @@ export function checkBuild(b, fromDisk = false) {
   const note = b.note == null ? null : typeof b.note === "string" && b.note.length <= 600 ? b.note : undefined;
   if (note === undefined) return bad('"note" must be text of at most 600 characters.');
   const skipped = b.skipped ?? [];
-  if (!Array.isArray(skipped) || skipped.length > 300 || skipped.some((s) => !plain(s) || Object.values(s).some((v) => !scalar(v) || (typeof v === "string" && v.length > 300)))) return bad('"skipped" must be a list of short records.');
-  if (b.partial != null && (!plain(b.partial) || Object.values(b.partial).some((v) => !scalar(v)))) return bad('"partial" must be a short record.');
-  if (b.stamps != null && (!plain(b.stamps) || JSON.stringify(b.stamps).length > 8000)) return bad('"stamps" must be a short record.');
+  if (
+    !Array.isArray(skipped) ||
+    skipped.length > 300 ||
+    skipped.some(
+      (s) => !plain(s) || Object.values(s).some((v) => !scalar(v) || (typeof v === "string" && v.length > 300)),
+    )
+  )
+    return bad('"skipped" must be a list of short records.');
+  if (b.partial != null && (!plain(b.partial) || Object.values(b.partial).some((v) => !scalar(v))))
+    return bad('"partial" must be a short record.');
+  if (b.stamps != null && (!plain(b.stamps) || JSON.stringify(b.stamps).length > 8000))
+    return bad('"stamps" must be a short record.');
   if (!noNamesOk(b.no)) return bad(NO_NAMES_RULE); // the NO line of each lineup's heading (lineup/no-list.js, Adam 11-19)
   // G62, a mismatch degrades before refusing: a rerun record that fails its check never costs him the build; it is dropped (null) and the build says why in
   // rerun_dropped, which writeBuilds logs. A note from our own file on disk is kept as it was; a request body's is never read.
@@ -98,10 +130,30 @@ export function checkBuild(b, fromDisk = false) {
     usedNote = used.message ?? (fromDisk && typeof b.used_dropped === "string" ? b.used_dropped.slice(0, 300) : null),
     failed = cleanFailed(b.failed, b.built_at);
   // minutes_file is the server's own stamp: only our file on disk carries it (fromDisk); a request body's is dropped, never read.
-  if (fromDisk && b.minutes_file != null && (typeof b.minutes_file !== "string" || b.minutes_file.length > 200)) return bad('"minutes_file" must be a file name.');
-  return { ok: true, build: { id: b.id, mode: b.mode, built_at: b.built_at, lineups, rows, skipped, note, partial: b.partial ?? null, stamps: b.stamps ?? null, no: noOf(b.no), ...(late.value ? { late: late.value } : {}), minutes_file: fromDisk ? b.minutes_file ?? null : null,
-    rerun: rerun.message ? null : rerun.value, ...(rerun.message || keptNote ? { rerun_dropped: rerun.message ?? keptNote } : {}),
-    ...(used.value ? { used: used.value } : {}), ...(usedNote ? { used_dropped: usedNote } : {}), ...(failed ? { failed } : {}) } };
+  if (fromDisk && b.minutes_file != null && (typeof b.minutes_file !== "string" || b.minutes_file.length > 200))
+    return bad('"minutes_file" must be a file name.');
+  return {
+    ok: true,
+    build: {
+      id: b.id,
+      mode: b.mode,
+      built_at: b.built_at,
+      lineups,
+      rows,
+      skipped,
+      note,
+      partial: b.partial ?? null,
+      stamps: b.stamps ?? null,
+      no: noOf(b.no),
+      ...(late.value ? { late: late.value } : {}),
+      minutes_file: fromDisk ? (b.minutes_file ?? null) : null,
+      rerun: rerun.message ? null : rerun.value,
+      ...(rerun.message || keptNote ? { rerun_dropped: rerun.message ?? keptNote } : {}),
+      ...(used.value ? { used: used.value } : {}),
+      ...(usedNote ? { used_dropped: usedNote } : {}),
+      ...(failed ? { failed } : {}),
+    },
+  };
 }
 
 /** The most of a build's `used` record the server keeps, as JSON characters (about 25 a man, and his lists). */
@@ -113,17 +165,36 @@ export function checkUsed(u) {
   if (!plain(u)) return no("must be an object");
   if (JSON.stringify(u).length > USED_MAX) return no(`must be at most ${USED_MAX} characters`);
   const { times = null, keys = null, figures = null } = u;
-  if (times !== null && (!plain(times) || !Object.values(times).every(scalar))) return no("times must be a short record");
-  if (keys !== null && (!plain(keys) || !Object.values(keys).every((k) => k === null || typeof k === "string"))) return no("keys must be texts");
+  if (times !== null && (!plain(times) || !Object.values(times).every(scalar)))
+    return no("times must be a short record");
+  if (keys !== null && (!plain(keys) || !Object.values(keys).every((k) => k === null || typeof k === "string")))
+    return no("keys must be texts");
   const figure = (v) => v === null || Number.isFinite(v);
-  if (figures !== null && (!plain(figures) || !Object.values(figures).every((f) => Array.isArray(f) && f.length === 2 && f.every(figure)))) return no("figures must be a projection and a salary for each man");
-  if (u.build_on != null && !BUILD_ON.includes(u.build_on)) return no(`build_on must be one of: ${BUILD_ON.join(", ")}`); // none on a GPP build, or a Cash one from before 12-18
-  return { value: { ...(u.build_on != null ? { build_on: u.build_on } : {}), times: times && { ...times }, keys: keys && { ...keys }, figures } };
+  if (
+    figures !== null &&
+    (!plain(figures) || !Object.values(figures).every((f) => Array.isArray(f) && f.length === 2 && f.every(figure)))
+  )
+    return no("figures must be a projection and a salary for each man");
+  if (u.build_on != null && !BUILD_ON.includes(u.build_on))
+    return no(`build_on must be one of: ${BUILD_ON.join(", ")}`); // none on a GPP build, or a Cash one from before 12-18
+  return {
+    value: {
+      ...(u.build_on != null ? { build_on: u.build_on } : {}),
+      times: times && { ...times },
+      keys: keys && { ...keys },
+      figures,
+    },
+  };
 }
 
 /** The mark of a build whose mode was built again with no lineups, made whole: { at, why } or null. A mark that is there but damaged still counts (fails closed). Pure. */
 export const cleanFailed = (f, builtAt) =>
-  f == null || f === false ? null : { at: Number.isFinite(f.at) ? f.at : builtAt, why: typeof f.why === "string" && f.why ? f.why.slice(0, 300) : null };
+  f == null || f === false
+    ? null
+    : {
+        at: Number.isFinite(f.at) ? f.at : builtAt,
+        why: typeof f.why === "string" && f.why ? f.why.slice(0, 300) : null,
+      };
 
 /** The most of a build's rerun record the server keeps, as JSON characters (its settings hold the Min % and Max % map, so it is not in the 8000-character stamps). */
 export const RERUN_MAX = 60_000;
@@ -135,15 +206,19 @@ export function checkRerun(r, mode) {
   const no = (why) => ({ message: `"rerun" ${why}.` });
   if (!plain(r)) return no("must be an object");
   if (JSON.stringify(r).length > RERUN_MAX) return no(`must be at most ${RERUN_MAX} characters`);
-  if (r.seed !== null && !(Number.isInteger(r.seed) && r.seed >= 0 && r.seed <= 2 ** 32 - 1)) return no("seed must be null or a whole number from 0 to 4294967295");
+  if (r.seed !== null && !(Number.isInteger(r.seed) && r.seed >= 0 && r.seed <= 2 ** 32 - 1))
+    return no("seed must be null or a whole number from 0 to 4294967295");
   if (r.mode !== mode) return no("mode must be the build's mode");
   if (!plain(r.settings)) return no("settings must be an object");
-  if (typeof r.players_sha256 !== "string" || !/^[0-9a-f]{64}$/.test(r.players_sha256)) return no("players_sha256 must be a sha256 in hex");
-  for (const k of ["locked", "excluded", "hand_picked"]) if (r[k] !== undefined && !isIdList(r[k])) return no(`${k} must be a list of player ids`);
+  if (typeof r.players_sha256 !== "string" || !/^[0-9a-f]{64}$/.test(r.players_sha256))
+    return no("players_sha256 must be a sha256 in hex");
+  for (const k of ["locked", "excluded", "hand_picked"])
+    if (r[k] !== undefined && !isIdList(r[k])) return no(`${k} must be a list of player ids`);
   if (r.late_swap !== undefined && typeof r.late_swap !== "boolean") return no("late_swap must be true or false");
   if (r.players !== undefined && !(Number.isInteger(r.players) && r.players >= 0)) return no("players must be a count");
   const value = { seed: r.seed, mode: r.mode, settings: r.settings, players_sha256: r.players_sha256 };
-  for (const k of ["locked", "excluded", "hand_picked", "late_swap", "players"]) if (r[k] !== undefined) value[k] = Array.isArray(r[k]) ? [...r[k]] : r[k];
+  for (const k of ["locked", "excluded", "hand_picked", "late_swap", "players"])
+    if (r[k] !== undefined) value[k] = Array.isArray(r[k]) ? [...r[k]] : r[k];
   return { value };
 }
 
@@ -155,7 +230,13 @@ export function readBuilds(slate) {
   if (!fs.existsSync(file)) return { slate, builds: [] };
   const saved = JSON.parse(fs.readFileSync(file, "utf8"));
   if (!plain(saved) || !Array.isArray(saved.builds)) throw new Error(`cache/builds/${slate}.json has no builds list`);
-  const builds = keepRecent(saved.builds.map((b) => { const c = checkBuild(b, true); if (!c.ok) throw new Error(`cache/builds/${slate}.json: ${c.message}`); return c.build; })); // every build checked before the newest of each mode is kept (a build of no known mode throws, never vanishes), so an old build answers minutes_file: null
+  const builds = keepRecent(
+    saved.builds.map((b) => {
+      const c = checkBuild(b, true);
+      if (!c.ok) throw new Error(`cache/builds/${slate}.json: ${c.message}`);
+      return c.build;
+    }),
+  ); // every build checked before the newest of each mode is kept (a build of no known mode throws, never vanishes), so an old build answers minutes_file: null
   return { slate, builds };
 }
 
@@ -163,7 +244,10 @@ export function readBuilds(slate) {
  *  or { remove: id }. */
 export function checkBuildsBody(body) {
   if (!plain(body)) return { ok: false, message: "Body must be a JSON object." };
-  if ("remove" in body) return idOk(body.remove) ? { ok: true, kind: "remove", id: body.remove } : { ok: false, message: '"remove" must be a build id.' };
+  if ("remove" in body)
+    return idOk(body.remove)
+      ? { ok: true, kind: "remove", id: body.remove }
+      : { ok: false, message: '"remove" must be a build id.' };
   if (!("put" in body)) return { ok: false, message: 'Send { "put": build } or { "remove": id }.' };
   const c = checkBuild(body.put);
   return c.ok ? { ok: true, kind: "put", build: c.build } : c;
@@ -175,11 +259,13 @@ export function checkBuildsBody(body) {
  *  newer one; a build of the other mode never blocks it. Returns { ok, builds } or { ok: false, status, code, message }. */
 export function applyBuilds(current, checked) {
   if (checked.kind === "remove") {
-    if (!current.some((b) => b.id === checked.id)) return { ok: false, status: 404, code: "NO_BUILD", message: "No such build." };
+    if (!current.some((b) => b.id === checked.id))
+      return { ok: false, status: 404, code: "NO_BUILD", message: "No such build." };
     return { ok: true, builds: current.filter((b) => b.id !== checked.id) };
   }
   const held = current.find((b) => b.id === checked.build.id);
-  if (!held && current.some((b) => b.mode === checked.build.mode && b.built_at > checked.build.built_at)) return { ok: false, status: 409, code: "NEWER_BUILD", message: "A newer build has replaced this one." };
+  if (!held && current.some((b) => b.mode === checked.build.mode && b.built_at > checked.build.built_at))
+    return { ok: false, status: 409, code: "NEWER_BUILD", message: "A newer build has replaced this one." };
   // A swap or a discard sent by a page that has not heard of the failed build never takes its mark off (landmine 1, 12-15): only a new build does.
   const put = held?.failed && !checked.build.failed ? { ...checked.build, failed: held.failed } : checked.build;
   const next = held ? current.map((b) => (b.id === put.id ? put : b)) : [put, ...current];
@@ -208,12 +294,18 @@ export function minutesFileFor(slate, atMs) {
   for (const f of fs.readdirSync(dir)) {
     const t = f.endsWith(".json") ? stampMs(/^(\d{4}-\d{2}-\d{2}T\d{6}(?:[+-]\d{4}|Z))/.exec(f)?.[1]) : null;
     if (t == null || t > atMs) continue;
-    const n = Number(/-(\d+)\.json$/.exec(f)?.[1] ?? 0), mtime = fs.statSync(path.join(dir, f)).mtimeMs;
-    if (!best || t > best.t || (t === best.t && (n > best.n || (n === best.n && mtime > best.mtime)))) best = { t, n, mtime, f };
+    const n = Number(/-(\d+)\.json$/.exec(f)?.[1] ?? 0),
+      mtime = fs.statSync(path.join(dir, f)).mtimeMs;
+    if (!best || t > best.t || (t === best.t && (n > best.n || (n === best.n && mtime > best.mtime))))
+      best = { t, n, mtime, f };
   }
   if (!best) return { file: null, why: "no minutes snapshot is at or before the build" };
   let pull = null;
-  try { pull = JSON.parse(fs.readFileSync(path.join(dir, best.f), "utf8"))?.pull ?? null; } catch (e) { return { file: best.f, pull: null, why: `the file could not be read: ${e.message}` }; }
+  try {
+    pull = JSON.parse(fs.readFileSync(path.join(dir, best.f), "utf8"))?.pull ?? null;
+  } catch (e) {
+    return { file: best.f, pull: null, why: `the file could not be read: ${e.message}` };
+  }
   return { file: best.f, pull };
 }
 
@@ -231,10 +323,15 @@ export function writeBuilds(slate, builds, nowMs = Date.now()) {
   });
   writeFileAtomic(buildsFile(slate), JSON.stringify({ slate, builds: out }) + "\n");
   for (const { b, m } of notes) {
-    const key = b.stamps?.pullAt?.key ?? null, extra = { id: b.id, pull: b.stamps?.pullAt?.label ?? null, key };
+    const key = b.stamps?.pullAt?.key ?? null,
+      extra = { id: b.id, pull: b.stamps?.pullAt?.label ?? null, key };
     if (m.file == null) log.warn(`build ${slate} no minutes file stamped: ${m.why}`, extra);
     else if (m.why) log.warn(`build ${slate} minutes file ${m.file}: ${m.why}`, extra);
-    else if (m.pull != null && key != null && m.pull !== key) log.warn(`build ${slate} minutes file ${m.file} is from pull ${JSON.stringify(m.pull).slice(0, 60)}, the build used another`, extra);
+    else if (m.pull != null && key != null && m.pull !== key)
+      log.warn(
+        `build ${slate} minutes file ${m.file} is from pull ${JSON.stringify(m.pull).slice(0, 60)}, the build used another`,
+        extra,
+      );
     if (b.rerun_dropped) log.warn(`build ${slate} kept without its rerun record: ${b.rerun_dropped}`, extra);
     if (b.used_dropped) log.warn(`build ${slate} kept without what it was made with: ${b.used_dropped}`, extra);
     log.info(`build ${slate} mode=${b.mode} lineups=${b.lineups.length} minutes=${m.file ?? "none"}`, extra);

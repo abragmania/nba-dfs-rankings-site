@@ -11,6 +11,10 @@ export function basePlayers(slate, slateData, nowMs, ourPlayers) {
   const ours = ourPlayers(slate, slateData, { nowMs });
   if (!ours) return { players: raw, note: "the slate's own figures (the engine gave none)" };
   // Exactly the players effectivePlayers merges the overrides onto, so a send compares with and restores to what the board shows; a problem is a note, never a switch to other players.
-  const note = ours.proj_problem ? `the engine reported: ${ours.proj_problem}` : ours.proj_source !== "ours" ? `the projection source is ${ours.proj_source ?? "unknown"}` : null;
+  const note = ours.proj_problem
+    ? `the engine reported: ${ours.proj_problem}`
+    : ours.proj_source !== "ours"
+      ? `the projection source is ${ours.proj_source ?? "unknown"}`
+      : null;
   return { players: ours.players ?? raw, note };
 }

@@ -15,7 +15,9 @@ import { BadInputError, badInputOnly, outsideOnly } from "../lib/bad-input.js";
 const TEAM = /^[A-Z]{2,4}$/;
 /** A named refusal of the depth store; a bad-input error (lib/bad-input.js), so a read's catch takes it and a code fault passes through. */
 export class DepthError extends BadInputError {
-  constructor(code, message) { super(message, { code }); }
+  constructor(code, message) {
+    super(message, { code });
+  }
 }
 
 export const depthDir = (root = dataDir()) => path.join(root, "depth");
@@ -46,7 +48,8 @@ function readChartFile(team, file) {
   return chart;
 }
 
-export const slateChartFile = (slate, team, root = dataDir()) => path.join(root, "slates", slate, "depth", `${team}.json`);
+export const slateChartFile = (slate, team, root = dataDir()) =>
+  path.join(root, "slates", slate, "depth", `${team}.json`);
 export const NO_COPY = "no chart was saved for this slate";
 const SLATE_DIR = /^\d{4}-\d{2}-\d{2}-/;
 
@@ -58,7 +61,11 @@ const SLATE_DIR = /^\d{4}-\d{2}-\d{2}-/;
 export function lockState(lock, slate, nowMs) {
   const ref = slateRefMs(slate);
   const at = ref === null || typeof lock !== "string" ? null : tipMs(lock, ref + 6 * 3600e3);
-  if (!Number.isFinite(at) || !Number.isFinite(nowMs)) return { locked: true, problem: `the lock time of ${slate} is missing or unreadable, so it counts as locked and only a saved chart copy is used` };
+  if (!Number.isFinite(at) || !Number.isFinite(nowMs))
+    return {
+      locked: true,
+      problem: `the lock time of ${slate} is missing or unreadable, so it counts as locked and only a saved chart copy is used`,
+    };
   return { locked: nowMs >= at, problem: null };
 }
 
@@ -70,7 +77,9 @@ export function lockState(lock, slate, nowMs) {
  * slate is simply absent (the console shows its Ours column as missing).
  */
 export function readSlateCharts(slate, teams, { lock = null, nowMs = Date.now(), root = dataDir() } = {}) {
-  const charts = {}, problems = {}, state = lockState(lock, slate, nowMs);
+  const charts = {},
+    problems = {},
+    state = lockState(lock, slate, nowMs);
   for (const t of teams) {
     try {
       if (!state.locked) {
@@ -79,7 +88,8 @@ export function readSlateCharts(slate, teams, { lock = null, nowMs = Date.now(),
         continue;
       }
       const own = readChartFile(t, slateChartFile(slate, t, root));
-      if (own) charts[t] = own; else problems[t] = NO_COPY;
+      if (own) charts[t] = own;
+      else problems[t] = NO_COPY;
     } catch (e) {
       problems[t] = badInputOnly(e).message; // a bad chart file is named for its team; a fault in our code is thrown (lib/bad-input.js)
     }
@@ -95,7 +105,10 @@ export function readSlateCharts(slate, teams, { lock = null, nowMs = Date.now(),
  * Returns { written: [TEAM], removed: [TEAM], problems: { TEAM: text }, locked, lock_problem }.
  */
 export function freezeSlateCharts(slate, teams, { lock, nowMs = Date.now(), root = dataDir(), mode = "refresh" } = {}) {
-  const written = [], removed = [], problems = {}, state = lockState(lock, slate, nowMs);
+  const written = [],
+    removed = [],
+    problems = {},
+    state = lockState(lock, slate, nowMs);
   if (state.locked) return { written, removed, problems, locked: true, lock_problem: state.problem };
   for (const t of teams) {
     try {
@@ -117,14 +130,22 @@ export function freezeSlateCharts(slate, teams, { lock, nowMs = Date.now(), root
 }
 
 /** A slate's own frozen copy of `team`'s chart, read-only: the chart, or null when the slate has no copy. A bad file throws DEPTH_UNREADABLE. */
-export const readSlateChartCopy = (slate, team, root = dataDir()) => readChartFile(team, slateChartFile(slate, team, root));
+export const readSlateChartCopy = (slate, team, root = dataDir()) =>
+  readChartFile(team, slateChartFile(slate, team, root));
 
 /** The teams a built slate.json carries. */
-export const teamsOfSlate = (slateJson) => [...new Set((Array.isArray(slateJson?.games) ? slateJson.games : []).flatMap((g) => [g?.away, g?.home]).filter((t) => typeof t === "string"))];
+export const teamsOfSlate = (slateJson) => [
+  ...new Set(
+    (Array.isArray(slateJson?.games) ? slateJson.games : [])
+      .flatMap((g) => [g?.away, g?.home])
+      .filter((t) => typeof t === "string"),
+  ),
+];
 
 /** Refreshes `team`'s copy in every unlocked slate that carries the team (a chart saved before the lock reaches the slate it will be played on). Never throws: { refreshed: [slate], problems: [text] }. */
 function refreshOpenSlates(team, chart, nowMs, root) {
-  const refreshed = [], problems = [];
+  const refreshed = [],
+    problems = [];
   let names = [];
   try {
     names = fs.readdirSync(path.join(root, "slates")).filter((n) => SLATE_DIR.test(n));
@@ -154,14 +175,16 @@ function refreshOpenSlates(team, chart, nowMs, root) {
 /** Saves an edited chart for `team`, the old version going to history/, and refreshes its copy in every unlocked slate that carries the team. `at`: the save's ISO time. Returns { saved, kept, copies, copy_problems } (kept: the history file, or null for a first save). */
 export function saveChart(team, chartIn, at, root = dataDir(), { his = null } = {}) {
   if (!TEAM.test(team)) throw new DepthError("DEPTH_BAD_TEAM", "A team code looks like ATL.");
-  const chart = rosterOf(chartIn), why = badChart(chart) ?? (chart.team === team ? null : `the chart is for ${chart.team}, not ${team}`);
+  const chart = rosterOf(chartIn),
+    why = badChart(chart) ?? (chart.team === team ? null : `the chart is for ${chart.team}, not ${team}`);
   if (why) throw new DepthError("DEPTH_INVALID", why);
   const out = { ...chart, updated_at: at, ...(his ? { his_at: his } : {}) }; // his: the time of his own save (the POST route); the depth refresh passes none, so a chart's his_at is carried unchanged and only his clicks move it
   const file = chartFile(team, root);
   let kept = null;
   if (fs.existsSync(file)) {
     kept = path.join(depthDir(root), "history", `${team}-${at.replace(/[:.]/g, "-")}.json`);
-    if (fs.existsSync(kept)) throw new DepthError("DEPTH_HISTORY_EXISTS", `A version of ${team} was already kept at ${at}; try again.`);
+    if (fs.existsSync(kept))
+      throw new DepthError("DEPTH_HISTORY_EXISTS", `A version of ${team} was already kept at ${at}; try again.`);
     writeFileAtomic(kept, fs.readFileSync(file, "utf8"));
   }
   writeFileAtomic(file, JSON.stringify(out, null, 1) + "\n");
@@ -198,7 +221,8 @@ async function handle(req, res, team, ctx) {
     const at = new Date(ctx.now()).toISOString();
     ctx.send(res, 200, saveChart(team, read.body?.chart, at, undefined, { his: at }));
   } catch (e) {
-    if (e instanceof DepthError) return ctx.fail(res, e.code === "DEPTH_INVALID" || e.code === "DEPTH_BAD_TEAM" ? 400 : 500, e.code, e.message);
+    if (e instanceof DepthError)
+      return ctx.fail(res, e.code === "DEPTH_INVALID" || e.code === "DEPTH_BAD_TEAM" ? 400 : 500, e.code, e.message);
     throw e;
   }
 }

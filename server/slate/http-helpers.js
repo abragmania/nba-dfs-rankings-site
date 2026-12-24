@@ -52,7 +52,9 @@ export function readBytes(req, max = MAX_BODY) {
       chunks.push(c);
     });
     req.on("end", () => resolve(size > max ? null : Buffer.concat(chunks)));
-    req.on("close", () => { if (!req.complete) resolve(null); }); // a dropped upload never leaves the handler waiting
+    req.on("close", () => {
+      if (!req.complete) resolve(null);
+    }); // a dropped upload never leaves the handler waiting
     req.on("error", reject);
   });
 }
@@ -62,16 +64,25 @@ export function readBytes(req, max = MAX_BODY) {
  * (403/415), and the slate read (404). Returns the slate data, or null when an answer has already been sent.
  */
 export function openSlate(req, res, slate, what, { getOk = true } = {}) {
-  if (!SLATE_NAME.test(slate)) { fail(res, 400, "BAD_SLATE", "Slate names look like 2026-10-29-main."); return null; }
+  if (!SLATE_NAME.test(slate)) {
+    fail(res, 400, "BAD_SLATE", "Slate names look like 2026-10-29-main.");
+    return null;
+  }
   if (req.method === "POST") {
     const refused = refuseNonJsonPost(req.headers, `${what} must be sent as application/json.`);
-    if (refused) { fail(res, refused.status, refused.code, refused.message); return null; }
+    if (refused) {
+      fail(res, refused.status, refused.code, refused.message);
+      return null;
+    }
   } else if (!(getOk && req.method === "GET")) {
     fail(res, 405, "METHOD", getOk ? "GET or POST only." : "POST only.");
     return null;
   }
   const slateData = readSlate(slate);
-  if (!slateData) { fail(res, 404, "NO_SLATE", "No such slate."); return null; }
+  if (!slateData) {
+    fail(res, 404, "NO_SLATE", "No such slate.");
+    return null;
+  }
   return slateData;
 }
 

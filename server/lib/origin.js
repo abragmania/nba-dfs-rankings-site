@@ -23,7 +23,8 @@ export function isLocalHost(hostHeader) {
  *  malformed or non-local Host, is refused (fails closed). */
 export function sameOrigin(originHeader, hostHeader) {
   if (originHeader === undefined || originHeader === null) return true;
-  if (typeof originHeader !== "string" || originHeader.trim() === "" || originHeader.trim().toLowerCase() === "null") return false;
+  if (typeof originHeader !== "string" || originHeader.trim() === "" || originHeader.trim().toLowerCase() === "null")
+    return false;
   if (!isLocalHost(hostHeader)) return false;
   let origin;
   let host;
@@ -52,9 +53,11 @@ export function refuseForeignOrigin(headers) {
 export function refuseCrossSiteRead(headers) {
   const foreign = refuseForeignOrigin(headers);
   if (foreign) return foreign;
-  if (!isLocalHost(headers?.host)) return { status: 403, code: "FORBIDDEN_ORIGIN", message: "This request came from another site." };
+  if (!isLocalHost(headers?.host))
+    return { status: 403, code: "FORBIDDEN_ORIGIN", message: "This request came from another site." };
   const site = headers?.["sec-fetch-site"];
-  if (site !== undefined && site !== "same-origin" && site !== "none") return { status: 403, code: "FORBIDDEN_ORIGIN", message: "This request came from another site." };
+  if (site !== undefined && site !== "same-origin" && site !== "none")
+    return { status: 403, code: "FORBIDDEN_ORIGIN", message: "This request came from another site." };
   return null;
 }
 

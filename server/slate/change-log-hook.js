@@ -7,19 +7,47 @@ import { recordBoard, snapshotIfNew } from "./change-log.js";
 import { warn } from "../../site/shim/log.js";
 
 const MODE = (b) => (b?.mode === "Cash" || b?.mode === "GPP" ? ` (${b.mode})` : "");
-const val = (v) => (v === null || v === undefined ? null : typeof v === "number" ? String(Math.round(v * 100) / 100) : String(v).slice(0, 40));
+const val = (v) =>
+  v === null || v === undefined
+    ? null
+    : typeof v === "number"
+      ? String(Math.round(v * 100) / 100)
+      : String(v).slice(0, 40);
 const ids = (sec) => (sec && typeof sec === "object" && !Array.isArray(sec) ? Object.entries(sec) : []);
 
 /** The board overrides route's words per man: a typed projection, a thumb per mode, ownership, a reset. Pure. */
 function overridesWriter(b) {
   if (Array.isArray(b?.leaving)) return leavingWriter(b.leaving);
-  if (b?.resetAll === true) return { by: "you", why: `you reset every board override${MODE(b)}`, allBy: true, teams: null };
-  if (typeof b?.reset === "string") return { by: "you", why: `you reset his board overrides${MODE(b)}`, subjects: new Map([[b.reset, { kinds: ["projection"] }]]) };
+  if (b?.resetAll === true)
+    return { by: "you", why: `you reset every board override${MODE(b)}`, allBy: true, teams: null };
+  if (typeof b?.reset === "string")
+    return {
+      by: "you",
+      why: `you reset his board overrides${MODE(b)}`,
+      subjects: new Map([[b.reset, { kinds: ["projection"] }]]),
+    };
   const subjects = new Map();
   // kinds: the logged moves his words can explain; a typed ownership moves no logged figure, so a minutes or projection move on him is another cause's (change-log.js diffFigures)
-  for (const [id, v] of ids(b?.proj)) subjects.set(id, { kinds: ["projection"], why: v === null ? "you cleared his typed projection" : `you typed his projection ${val(v)}` });
-  for (const [id, v] of ids(b?.bump)) subjects.set(id, { kinds: ["projection"], kind: "thumb", why: v === null || v === 0 ? `you took his thumb off${MODE(b)}` : `you set his thumb to ${v > 0 ? "+" : ""}${val(v)}${MODE(b)}` });
-  for (const [id, v] of ids(b?.own)) if (!subjects.has(id)) subjects.set(id, { kinds: [], why: v === null ? "you cleared his typed ownership" : `you typed his ownership ${val(v)}` });
+  for (const [id, v] of ids(b?.proj))
+    subjects.set(id, {
+      kinds: ["projection"],
+      why: v === null ? "you cleared his typed projection" : `you typed his projection ${val(v)}`,
+    });
+  for (const [id, v] of ids(b?.bump))
+    subjects.set(id, {
+      kinds: ["projection"],
+      kind: "thumb",
+      why:
+        v === null || v === 0
+          ? `you took his thumb off${MODE(b)}`
+          : `you set his thumb to ${v > 0 ? "+" : ""}${val(v)}${MODE(b)}`,
+    });
+  for (const [id, v] of ids(b?.own))
+    if (!subjects.has(id))
+      subjects.set(id, {
+        kinds: [],
+        why: v === null ? "you cleared his typed ownership" : `you typed his ownership ${val(v)}`,
+      });
   return subjects.size ? { by: "you", why: "your board override", subjects } : null;
 }
 
@@ -34,38 +62,112 @@ function leavingWriter(bodies) {
 }
 
 const MINUTES_ACTION = {
-  out: () => "you marked him Out on the Minutes page", in: () => "you put him back In on the Minutes page",
-  minutes: (b) => (b.value === null ? "you cleared his typed minutes" : `you typed his minutes ${val(b.value)}`), rate: (b) => (b.value === null ? "you cleared his typed DK/min" : `you typed his DK/min ${val(b.value)}`),
-  undo: () => "you undid a Minutes-page mark", undo_last: () => "you undid your last Minutes-page change", reset: (b, t) => `you reset ${t}'s chart`, depth: (b, t) => `your depth-chart move on ${t}`, role: (b, t) => `your role marks on ${t}`,
+  out: () => "you marked him Out on the Minutes page",
+  in: () => "you put him back In on the Minutes page",
+  minutes: (b) => (b.value === null ? "you cleared his typed minutes" : `you typed his minutes ${val(b.value)}`),
+  rate: (b) => (b.value === null ? "you cleared his typed DK/min" : `you typed his DK/min ${val(b.value)}`),
+  undo: () => "you undid a Minutes-page mark",
+  undo_last: () => "you undid your last Minutes-page change",
+  reset: (b, t) => `you reset ${t}'s chart`,
+  depth: (b, t) => `your depth-chart move on ${t}`,
+  role: (b, t) => `your role marks on ${t}`,
 };
 /** The Minutes page's edits (minutes/route.js): who he named and what he did. Pure. */
 function minutesWriter(b, team) {
   const words = MINUTES_ACTION[b?.action];
   if (!words) return null;
-  const keys = b.action === "role" && Array.isArray(b.marks) ? new Map(b.marks.filter((m) => typeof m?.key === "string").map((m) => [m.key, {}])) : new Map(); // his marked men, by chart key; the page sends his whole list, and a mark that did not move logs nothing
-  return { by: "you", why: words(b, team), teams: [team], subjects: typeof b.id === "string" ? new Map([[b.id, {}]]) : new Map(), keys };
+  const keys =
+    b.action === "role" && Array.isArray(b.marks)
+      ? new Map(b.marks.filter((m) => typeof m?.key === "string").map((m) => [m.key, {}]))
+      : new Map(); // his marked men, by chart key; the page sends his whole list, and a mark that did not move logs nothing
+  return {
+    by: "you",
+    why: words(b, team),
+    teams: [team],
+    subjects: typeof b.id === "string" ? new Map([[b.id, {}]]) : new Map(),
+    keys,
+  };
 }
 /** His standing overrides on the Minutes page (overrides/route.js): a man named by his chart key. Pure. */
 function standingWriter(b, team) {
   const f = typeof b?.field === "string" ? b.field.replace("_", " ") : "override";
-  const why = b?.action === "set" ? `you set his standing ${f} to ${val(b.value)}` : b?.action === "clear" ? `you cleared his standing ${f}` : b?.action === "clear_all" ? `you cleared ${team}'s standing overrides` : b?.action === "set_aside" ? `you set aside ${team}'s damaged standing overrides file` : null;
+  const why =
+    b?.action === "set"
+      ? `you set his standing ${f} to ${val(b.value)}`
+      : b?.action === "clear"
+        ? `you cleared his standing ${f}`
+        : b?.action === "clear_all"
+          ? `you cleared ${team}'s standing overrides`
+          : b?.action === "set_aside"
+            ? `you set aside ${team}'s damaged standing overrides file`
+            : null;
   if (!why) return null;
   return { by: "you", why, teams: [team], keys: typeof b.id === "string" ? new Map([[b.id, {}]]) : new Map() };
 }
 
 const ROUTES = [
   [/^\/api\/slate\/([^/]+)\/overrides$/, (b) => overridesWriter(b)],
-  [/^\/api\/slate\/([^/]+)\/console\/apply$/, (b) => (b?.preview === true ? null : { by: "console", why: b?.auto === true ? "Console send (automatic: a load, a pull or the lineup bar's news)" : "your Console send", allBy: true, teams: Array.isArray(b?.teams) ? b.teams : null })], // a send with no "teams" plans every team (console-apply.js checkTeams)
-  [/^\/api\/slate\/([^/]+)\/console\/reverse$/, (b) => (b?.preview === true ? null : { by: "console", why: "your Console reverse (what the last send set is put back)", allBy: true, teams: null })],
-  [/^\/api\/slate\/([^/]+)\/resend$/, () => ({ by: "console", why: "held Console numbers re-sent on the new pull", allBy: true, teams: null })],
-  [/^\/api\/slate\/([^/]+)\/whatifs(\/arm|\/delete)?$/, (b, m) => ({ by: "you", why: m[2] === "/delete" ? "Scenario tab: you deleted a what-if" : m[2] === "/arm" ? `Scenario tab: you ${b?.armed === false ? "disarmed" : "armed"} a what-if` : "Scenario tab: you saved a what-if", teams: typeof b?.team === "string" ? [b.team] : null })],
+  [
+    /^\/api\/slate\/([^/]+)\/console\/apply$/,
+    (b) =>
+      b?.preview === true
+        ? null
+        : {
+            by: "console",
+            why:
+              b?.auto === true
+                ? "Console send (automatic: a load, a pull or the lineup bar's news)"
+                : "your Console send",
+            allBy: true,
+            teams: Array.isArray(b?.teams) ? b.teams : null,
+          },
+  ], // a send with no "teams" plans every team (console-apply.js checkTeams)
+  [
+    /^\/api\/slate\/([^/]+)\/console\/reverse$/,
+    (b) =>
+      b?.preview === true
+        ? null
+        : { by: "console", why: "your Console reverse (what the last send set is put back)", allBy: true, teams: null },
+  ],
+  [
+    /^\/api\/slate\/([^/]+)\/resend$/,
+    () => ({ by: "console", why: "held Console numbers re-sent on the new pull", allBy: true, teams: null }),
+  ],
+  [
+    /^\/api\/slate\/([^/]+)\/whatifs(\/arm|\/delete)?$/,
+    (b, m) => ({
+      by: "you",
+      why:
+        m[2] === "/delete"
+          ? "Scenario tab: you deleted a what-if"
+          : m[2] === "/arm"
+            ? `Scenario tab: you ${b?.armed === false ? "disarmed" : "armed"} a what-if`
+            : "Scenario tab: you saved a what-if",
+      teams: typeof b?.team === "string" ? [b.team] : null,
+    }),
+  ],
   [/^\/api\/minutes\/([^/]+)\/team\/([A-Z]{2,4})$/, (b, m) => minutesWriter(b, m[2])],
   [/^\/api\/minutes-overrides\/([^/]+)\/team\/([A-Z]{2,4})$/, (b, m) => standingWriter(b, m[2])],
-  [/^\/api\/minutes\/([^/]+)\/snapshot$/, (b) => (b?.action === "set_aside" ? { by: "you", why: "you set aside the damaged minutes snapshot", teams: null } : null)],
+  [
+    /^\/api\/minutes\/([^/]+)\/snapshot$/,
+    (b) =>
+      b?.action === "set_aside" ? { by: "you", why: "you set aside the damaged minutes snapshot", teams: null } : null,
+  ],
 ];
 /** Routes with no slate in the path: they move the newest slate's board (the one on show tonight), as the source setting does. [pattern, (body, match) -> writer]. */
 const NEWEST = [
-  [/^\/api\/minutes\/settings$/, (b) => (typeof b?.projection === "string" ? { by: "you", why: `you set the projection source to ${b.projection === "ours" ? "ours" : "TwoGun's"}`, allBy: true, teams: null } : null)],
+  [
+    /^\/api\/minutes\/settings$/,
+    (b) =>
+      typeof b?.projection === "string"
+        ? {
+            by: "you",
+            why: `you set the projection source to ${b.projection === "ours" ? "ours" : "TwoGun's"}`,
+            allBy: true,
+            teams: null,
+          }
+        : null,
+  ],
   [/^\/api\/depth\/([A-Z]{2,4})$/, (b, m) => ({ by: "you", why: `you saved ${m[1]}'s depth chart`, teams: [m[1]] })],
 ];
 const newestSlate = () => listSlates()[0]?.slate ?? null;
@@ -74,8 +176,16 @@ const newestSlate = () => listSlates()[0]?.slate ?? null;
 export function slateOfPath(pathname, decode = decodeURIComponent) {
   try {
     if (NEWEST.some(([re]) => re.test(pathname))) return newestSlate();
-    for (const [re] of ROUTES) { const m = re.exec(pathname); if (m) { const s = decode(m[1]); return SLATE_NAME.test(s) ? s : null; } } // before the handler's own name check: an odd name reads nothing
-  } catch (e) { warn("change log: the slate of a write could not be told", { path: pathname, error: e.message }); }
+    for (const [re] of ROUTES) {
+      const m = re.exec(pathname);
+      if (m) {
+        const s = decode(m[1]);
+        return SLATE_NAME.test(s) ? s : null;
+      }
+    } // before the handler's own name check: an odd name reads nothing
+  } catch (e) {
+    warn("change log: the slate of a write could not be told", { path: pathname, error: e.message });
+  }
   return null;
 }
 
@@ -84,7 +194,8 @@ export function writerOf(pathname, body, decode = decodeURIComponent) {
   for (const [re, make] of NEWEST) {
     const m = re.exec(pathname);
     if (!m) continue;
-    const w = make(body ?? {}, m), slate = w ? newestSlate() : null;
+    const w = make(body ?? {}, m),
+      slate = w ? newestSlate() : null;
     return w && slate ? { slate, ...w } : null;
   }
   for (const [re, make] of ROUTES) {
@@ -104,7 +215,8 @@ const answered = new Set(); // writers answered 200 and not yet logged
  */
 export function watchWrite(req, res, pathname, rec, defer = setImmediate) {
   if (req.method !== "POST" || ![...ROUTES, ...NEWEST].some(([re]) => re.test(pathname))) return;
-  const slate = slateOfPath(pathname), before = slate ? rec.snapshot?.(slate) ?? null : null;
+  const slate = slateOfPath(pathname),
+    before = slate ? (rec.snapshot?.(slate) ?? null) : null;
   const end = res.end.bind(res);
   let done = false;
   res.end = (...args) => {
@@ -114,10 +226,25 @@ export function watchWrite(req, res, pathname, rec, defer = setImmediate) {
     if (res.statusCode !== 200) return out;
     // answered at once, logged a turn later: a write answered meanwhile is in the board this record reads, so it is named to this record as pending, to be given its own cause, not this one's
     let w = null;
-    try { w = writerOf(pathname, req.jsonBody ?? null); } catch (e) { warn("change log: a write's words could not be made", { path: pathname, error: e.message }); }
+    try {
+      w = writerOf(pathname, req.jsonBody ?? null);
+    } catch (e) {
+      warn("change log: a write's words could not be made", { path: pathname, error: e.message });
+    }
     if (w) answered.add(w);
     defer(() => {
-      try { if (w) rec.record(w.slate, { ...w, pending: [...answered].filter((o) => o !== w && o.slate === w.slate) }, w.slate === slate ? before : null); } catch (e) { warn("change log: a write could not be logged (the save itself stands)", { path: pathname, error: e.message }); } finally { answered.delete(w); }
+      try {
+        if (w)
+          rec.record(
+            w.slate,
+            { ...w, pending: [...answered].filter((o) => o !== w && o.slate === w.slate) },
+            w.slate === slate ? before : null,
+          );
+      } catch (e) {
+        warn("change log: a write could not be logged (the save itself stands)", { path: pathname, error: e.message });
+      } finally {
+        answered.delete(w);
+      }
     });
     return out;
   };

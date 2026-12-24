@@ -12,7 +12,8 @@ const WRITES = new Set(["POST", "PUT", "DELETE"]);
 const NOT_SAVES = [/^\/api\/slate\/[^/]+\/(optimize(\/stop)?|cash-share)$/, /^\/api\/(pull-now|player-usage|ending)$/];
 
 /** Whether a request is a save of his that a restart waits for. Pure. */
-export const isSave = (method, pathname) => WRITES.has(method) && pathname.startsWith("/api/") && !NOT_SAVES.some((re) => re.test(pathname));
+export const isSave = (method, pathname) =>
+  WRITES.has(method) && pathname.startsWith("/api/") && !NOT_SAVES.some((re) => re.test(pathname));
 
 /** How long the answer waits for the last save to end: while he clicks on, each save starts as the one before it ends, and a count read now and then never meets the moment between two. */
 export const ZERO_WAIT_MS = 2000;

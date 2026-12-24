@@ -51,7 +51,8 @@ export function convertTypedPins(file, inputs, { engineOnly = true } = {}) {
         ? "the minutes engine has no figures for his team on this read, so the model's figure is not known; it is turned on a later read"
         : null; // a figure made on TwoGun's fallback would make his minutes jump once the engine is back
     if (why) {
-      for (const [key, p] of keys) for (const [id, v] of Object.entries(p.m)) kept.push({ team: code, key, id, typed: v, why });
+      for (const [key, p] of keys)
+        for (const [id, v] of Object.entries(p.m)) kept.push({ team: code, key, id, typed: v, why });
       continue;
     }
     const team = teamFor(t, rec),
@@ -89,12 +90,24 @@ export function convertTypedPins(file, inputs, { engineOnly = true } = {}) {
         if (without.a) delete without.a[id];
         const model = minutesOn(team, outs, without).get(id);
         if (!isNum(model)) {
-          held.push({ team: code, key, id, typed, why: "the model has no figure for him, so an adjustment would have nothing to ride on" });
+          held.push({
+            team: code,
+            key,
+            id,
+            typed,
+            why: "the model has no figure for him, so an adjustment would have nothing to ride on",
+          });
           continue;
         }
         const adj = Math.round((typed - model) * 1000) / 1000;
         if (Math.abs(adj) > adjustCap) {
-          held.push({ team: code, key, id, typed, why: `his number is more than ${adjustCap} minutes from the model's` });
+          held.push({
+            team: code,
+            key,
+            id,
+            typed,
+            why: `his number is more than ${adjustCap} minutes from the model's`,
+          });
           continue;
         }
         const np = next.pins[key];
@@ -111,7 +124,15 @@ export function convertTypedPins(file, inputs, { engineOnly = true } = {}) {
       return !sameMinutes(minutesOn(team, outs, shown[key]), minutesOn(teamFor(t, next), outs, next.pins[key] ?? {}));
     });
     if (moved) {
-      for (const [key, p] of keys) for (const [id, v] of Object.entries(p.m)) kept.push({ team: code, key, id, typed: v, why: "converting would have moved a figure on his team, so the team was left as it was" });
+      for (const [key, p] of keys)
+        for (const [id, v] of Object.entries(p.m))
+          kept.push({
+            team: code,
+            key,
+            id,
+            typed: v,
+            why: "converting would have moved a figure on his team, so the team was left as it was",
+          });
       continue;
     }
     teams[code] = next;
@@ -158,7 +179,10 @@ export function setAsideNow(team, outs, p, known) {
       chMs = Date.parse(change?.at ?? "");
     if (Number.isFinite(chMs) && chMs <= Date.parse(stamp.at)) continue;
     if (!isNum(row.min)) continue; // no figure in his new role: his number stood (the money review of 11-20, finding 2)
-    out.set(id, `the 11-20 rule had set it aside (he moved to ${WORD[now]}${change?.by ? ` by ${change.by === "you" ? "your call" : "the news"}` : ""}), so the board showed the model's figure; he follows the model with no adjustment`);
+    out.set(
+      id,
+      `the 11-20 rule had set it aside (he moved to ${WORD[now]}${change?.by ? ` by ${change.by === "you" ? "your call" : "the news"}` : ""}), so the board showed the model's figure; he follows the model with no adjustment`,
+    );
   }
   return out;
 }
@@ -187,7 +211,9 @@ export function migrateTypedMinutes(slate, inputs, nowMs = Date.now(), opts = {}
     throw e;
   }
   const file = readScenarios(slate);
-  const typedLeft = Object.values(file.teams ?? {}).some((rec) => Object.values(rec?.pins ?? {}).some((p) => Object.keys(p?.m ?? {}).length));
+  const typedLeft = Object.values(file.teams ?? {}).some((rec) =>
+    Object.values(rec?.pins ?? {}).some((p) => Object.keys(p?.m ?? {}).length),
+  );
   if (!typedLeft) return null;
   const at = new Date(nowMs).toISOString(),
     res = convertTypedPins(file, inputs, opts),
@@ -201,9 +227,18 @@ export function migrateTypedMinutes(slate, inputs, nowMs = Date.now(), opts = {}
     };
     writeFileAtomic(backupPath(slate, at), raw); // the file as it stood, whole, before the write
     writeScenarios(slate, { ...file, teams: res.teams, adjust: record });
-    info("typed minutes turned into adjustments on the model", { slate, converted: res.converted.length, set_aside: res.setAside.length, kept: res.kept.length });
+    info("typed minutes turned into adjustments on the model", {
+      slate,
+      converted: res.converted.length,
+      set_aside: res.setAside.length,
+      kept: res.kept.length,
+    });
   }
-  if (res.kept.length) warn("typed minutes kept as typed numbers", { slate, kept: res.kept.map((k) => `${k.team} ${k.id}: ${k.why}`).join("; ") });
+  if (res.kept.length)
+    warn("typed minutes kept as typed numbers", {
+      slate,
+      kept: res.kept.map((k) => `${k.team} ${k.id}: ${k.why}`).join("; "),
+    });
   return { wrote, kept: res.kept };
 }
 

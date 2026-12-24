@@ -9,7 +9,8 @@ import { readMoves } from "./moves.js";
  * A team's man by name among its men: { hit, how } | { refused: { ambiguous, rivals? } } | null (identity.js resolveOne). men: the team's men in one source (anything; nameOf and idOf read a man's name
  * and key); team: the DraftKings code; opts: taken (name keys of his teammates on his own side) and rivals (their names), which keep a near name from a man who is theirs.
  */
-export const manOnTeam = (men, name, team, opts = {}) => resolveOne(men, name, { alias: readAliasBook().lookup.alias, ...opts, team });
+export const manOnTeam = (men, name, team, opts = {}) =>
+  resolveOne(men, name, { alias: readAliasBook().lookup.alias, ...opts, team });
 
 /**
  * A source's man among the men of every team (a season's box men, the league's table): (man { name, team, pos?, ids? }, opts) -> resolveIn's answer, his own team's men always before the one man of his

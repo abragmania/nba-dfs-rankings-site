@@ -32,8 +32,10 @@ export function outsideOnly(e) {
 
 // The other catches around outside input (the lead's ruling of 12-03 on the rest of the order): where the readers below still refuse with a plain Error, the catch throws again only a
 // code fault by its class, so a named refusal keeps working and a bug never reads as missing data.
-const PARSE_WORDS = /JSON|Unexpected (token|end|non-whitespace|number|string)|Expected|Bad (control|escaped)|Unterminated|Invalid regular expression|in JSON at position/i;
-const CALL_CODES = /^ERR_(INVALID_ARG_|MISSING_ARGS|OUT_OF_RANGE|INVALID_RETURN|INVALID_THIS|MODULE_NOT_FOUND|UNSUPPORTED_DIR_IMPORT|IMPORT_|REQUIRE_)/;
+const PARSE_WORDS =
+  /JSON|Unexpected (token|end|non-whitespace|number|string)|Expected|Bad (control|escaped)|Unterminated|Invalid regular expression|in JSON at position/i;
+const CALL_CODES =
+  /^ERR_(INVALID_ARG_|MISSING_ARGS|OUT_OF_RANGE|INVALID_RETURN|INVALID_THIS|MODULE_NOT_FOUND|UNSUPPORTED_DIR_IMPORT|IMPORT_|REQUIRE_)/;
 
 /**
  * A fault in our own code by its class: a TypeError, ReferenceError, RangeError or EvalError, a SyntaxError that is not a parse of input (JSON, a pattern), or Node's code for a bad call
@@ -72,9 +74,12 @@ export const logToConsole = (message, extra) => console.error(`${message}: ${ext
  * as it is; anything else (TypeError, ReferenceError, RangeError, a plain Error) is ours and is thrown as it is.
  */
 export function asBadInput(source, fn) {
-  try { return fn(); } catch (e) {
+  try {
+    return fn();
+  } catch (e) {
     if (e instanceof BadInputError) throw e;
-    if (isSystemError(e) || e instanceof SyntaxError) throw new BadInputError(e.message, { source, code: e.code, cause: e });
+    if (isSystemError(e) || e instanceof SyntaxError)
+      throw new BadInputError(e.message, { source, code: e.code, cause: e });
     throw e;
   }
 }

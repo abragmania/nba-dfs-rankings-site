@@ -14,9 +14,14 @@ import { withMainOwnership } from "../ownership/board-own.js";
 
 /** The teams the board is held for, for mergeOverrides' guard on the teams it is not (R4); null when the scenarios file cannot be read, so no comparison is made (the board foot names held numbers a resend did not refresh). */
 function heldFor(slate) {
-  try { return heldTeams(readScenarios(slate)); } catch (e) {
+  try {
+    return heldTeams(readScenarios(slate));
+  } catch (e) {
     throwIfCodeFault(e); // a scenarios file that cannot be read is warned; a fault in our code is thrown (lib/bad-input.js)
-    warn("the scenarios file could not be read, so no stored send number is compared with the engine", { slate, message: e.message });
+    warn("the scenarios file could not be read, so no stored send number is compared with the engine", {
+      slate,
+      message: e.message,
+    });
     return null;
   }
 }
@@ -32,16 +37,25 @@ export function mergedFor(slate, players, overrides, { mode = null } = {}) {
   const merge = (o, m) => withInFigures(mergeOverrides(players, o, { held, mode: m })).map(withFloor); // the floor last, from the figures his numbers left (board/floor.js)
   if (mode) return merge(overrides, mode);
   const shared = () => merge({ ...(overrides ?? {}), modes: undefined, bump: {}, stars: [] }, "GPP"); // no thumbs and no stars: the shared figures
-  const byMode = {}, unknown = {};
+  const byMode = {},
+    unknown = {};
   for (const m of MARK_MODES) {
-    if (marksOrNone(overrides, m).unreadable) { byMode[m] = shared(); unknown[m] = true; } else byMode[m] = merge(overrides, m);
+    if (marksOrNone(overrides, m).unreadable) {
+      byMode[m] = shared();
+      unknown[m] = true;
+    } else byMode[m] = merge(overrides, m);
   }
   return withModes(byMode.GPP, byMode, unknown);
 }
 
 /** What the page foot says about each mode's thumbs and stars (mode-marks.js marksTrouble), or null when the overrides cannot be read at all (the board then answers 500). */
 export function marksFoot(slate) {
-  try { return marksTrouble(readOverrides(slate)); } catch (e) { if (!e?.code?.startsWith?.("OVERRIDES_")) throw e; return null; }
+  try {
+    return marksTrouble(readOverrides(slate));
+  } catch (e) {
+    if (!e?.code?.startsWith?.("OVERRIDES_")) throw e;
+    return null;
+  }
 }
 
 /**
@@ -66,12 +80,18 @@ export function effectivePlayers(res, slate, slateData, opts = null, mode = null
 export function effectiveRows(slate, slateData, opts = null, mode = null) {
   // Adam 2:23 PM 12-02: AB-Own% is the ownership every reader uses (his typed Own % first, TwoGun's when ours is blank), TwoGun's kept as tg_own (server/ownership/board-own.js)
   const ours = withLook(null, () => withOurs(slate, slateData, opts)); // the engine and the floors' own nights look at the same box scores: one look for both
-  return withMainOwnership(mergedFor(slate, ours.players ?? [], readOverrides(slate), { mode }), slateData?.games, slate);
+  return withMainOwnership(
+    mergedFor(slate, ours.players ?? [], readOverrides(slate), { mode }),
+    slateData?.games,
+    slate,
+  );
 }
 
 /** The slate with our minutes engine's figures (server/minutes/board.js) when the server has it wired (opts.ourProjection; the app does, the tests and the site do not); otherwise as built.
  *  read: { nowMs, inp } of a request that read the engine already (console-route.js: one engine read per Console request, Adam 12-02); without it the engine reads at opts.now(). */
 export function withOurs(slate, slateData, opts, read = null) {
-  const ours = opts?.ourProjection ? opts.ourProjection(slate, slateData, read?.inp ? { nowMs: read.nowMs, inp: read.inp } : { nowMs: opts.now() }) : slateData;
+  const ours = opts?.ourProjection
+    ? opts.ourProjection(slate, slateData, read?.inp ? { nowMs: read.nowMs, inp: read.inp } : { nowMs: opts.now() })
+    : slateData;
   return opts?.minutesLows ? opts.minutesLows(slate, ours) : ours; // each man's own worst nights in minutes, what his floor is made from (board/floor.js), from here so every reader's rows carry the same
 }

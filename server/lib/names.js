@@ -8,11 +8,24 @@ const KEYS_KEPT = 20_000;
 function keysOf(name) {
   let k = KEYS.get(name);
   if (k) return k;
-  const toks = name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 ]+/g, "").split(/\s+/).filter(Boolean);
+  const toks = name
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]+/g, "")
+    .split(/\s+/)
+    .filter(Boolean);
   let suffix = null;
   while (toks.length > 1 && SUFFIX.has(toks[toks.length - 1])) suffix = toks.pop();
-  const first = toks[0] ?? "", canon = toks.length > 1 ? CANON_FIRST.get(first) ?? first : first;
-  k = { name: toks.join(""), first, last: toks[toks.length - 1] ?? "", identity: [canon, ...toks.slice(1)].join(""), suffix };
+  const first = toks[0] ?? "",
+    canon = toks.length > 1 ? (CANON_FIRST.get(first) ?? first) : first;
+  k = {
+    name: toks.join(""),
+    first,
+    last: toks[toks.length - 1] ?? "",
+    identity: [canon, ...toks.slice(1)].join(""),
+    suffix,
+  };
   if (KEYS.size >= KEYS_KEPT) KEYS.clear();
   KEYS.set(name, k);
   return k;
@@ -32,9 +45,13 @@ export const suffixesDiffer = (a, b) => Boolean(suffixOf(a) && suffixOf(b) && !s
  * "Udeh, Jr., Ernest" -> "Ernest Udeh Jr." (the second was read as "Jr. Udeh" before 12-08, so the man matched nobody). The one copy: every reader of the report uses it.
  */
 export function reportName(s) {
-  const parts = String(s ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+  const parts = String(s ?? "")
+    .split(",")
+    .map((x) => x.trim())
+    .filter(Boolean);
   if (parts.length < 2) return parts[0] ?? "";
-  const first = parts[parts.length - 1], last = parts.slice(0, -1).join(" ");
+  const first = parts[parts.length - 1],
+    last = parts.slice(0, -1).join(" ");
   return `${first} ${last}`;
 }
 
@@ -46,10 +63,17 @@ export function reportName(s) {
  * First names that are one man's under two spellings (Adam 10:10 AM 12-08: Herb / Herbert Jones, Nick / Nic): each group's first entry is the form identityKey writes, so "Herb Jones" and
  * "Herbert Jones" share one identity key. A small explicit table, never a fuzzy rule; a pair is added only when a source is seen spelling a real man both ways (tools/identity_audit.mjs).
  */
-export const NICKNAME_GROUPS = Object.freeze([
-  ["herbert", "herb"], ["nicolas", "nic", "nick", "nicholas"], ["mohamed", "mo", "mouhamed", "mohammed"], ["gregory", "greg"], ["ronald", "ron"],
-  ["alexandre", "alex"], ["cameron", "cam"], // initials (EJ, GG) are never here: two letters may be another man's, so they stay the near rule's, guarded (firstNear)
-].map((g) => Object.freeze(g)));
+export const NICKNAME_GROUPS = Object.freeze(
+  [
+    ["herbert", "herb"],
+    ["nicolas", "nic", "nick", "nicholas"],
+    ["mohamed", "mo", "mouhamed", "mohammed"],
+    ["gregory", "greg"],
+    ["ronald", "ron"],
+    ["alexandre", "alex"],
+    ["cameron", "cam"], // initials (EJ, GG) are never here: two letters may be another man's, so they stay the near rule's, guarded (firstNear)
+  ].map((g) => Object.freeze(g)),
+);
 const CANON_FIRST = new Map(NICKNAME_GROUPS.flatMap((g) => g.map((n) => [n, g[0]])));
 /** First names that are the same man's but not a prefix of one another and not initials (every pair inside a NICKNAME_GROUPS group; a prefix of 3+ letters and initials need no entry). */
 export const NICKNAMES = Object.freeze(NICKNAME_GROUPS.flatMap((g) => g.slice(1).map((n) => [n, g[0]])));
@@ -85,9 +109,15 @@ export const nearName = (a, b) => lastKey(a) === lastKey(b) && firstNear(firstKe
  * source man is never joined by two board men: { ambiguous: [the hit's key], rivals: [those teammates] }.
  * nameOf reads a candidate's name; idOf tells two candidates apart (default: the name key, so two rows of one man count once).
  */
-export function soleNear(cands, name, { nameOf = (c) => c?.name, idOf = (c) => nameKey(nameOf(c)), taken = null, teammates = null } = {}) {
+export function soleNear(
+  cands,
+  name,
+  { nameOf = (c) => c?.name, idOf = (c) => nameKey(nameOf(c)), taken = null, teammates = null } = {},
+) {
   if (typeof name !== "string" || !name) return null;
-  const own = nameKey(name), near = [], mates = (teammates ?? []).filter((t) => typeof t === "string" && t && nameKey(t) !== own);
+  const own = nameKey(name),
+    near = [],
+    mates = (teammates ?? []).filter((t) => typeof t === "string" && t && nameKey(t) !== own);
   const blocked = new Set([...(taken ?? []), ...mates.map(nameKey)]);
   for (const c of cands ?? []) {
     const n = nameOf(c);
@@ -96,10 +126,19 @@ export function soleNear(cands, name, { nameOf = (c) => c?.name, idOf = (c) => n
   const ids = new Set(near.map(idOf));
   if (ids.size > 1) return { ambiguous: [...new Set(near.map(nameOf))] };
   if (!near.length) return null;
-  const candKeys = new Set((cands ?? []).map((c) => nameOf(c)).filter((n) => typeof n === "string").map(nameKey)), hitName = nameOf(near[0]);
+  const candKeys = new Set(
+      (cands ?? [])
+        .map((c) => nameOf(c))
+        .filter((n) => typeof n === "string")
+        .map(nameKey),
+    ),
+    hitName = nameOf(near[0]);
   const rivals = mates.filter((t) => !candKeys.has(nameKey(t)) && nearName(t, hitName));
   return rivals.length ? { ambiguous: [hitName], rivals } : { hit: near[0] };
 }
 
 /** Words for a refused near join (soleNear's ambiguous answer); what: "box-score", "chart". */
-export const nearRefusedWords = (r, what) => (r?.rivals ? `his teammate ${r.rivals.join(" and ")} also has a name near ${what} man ${r.ambiguous[0]}, so neither joins` : `two ${what} men on his team have a name near his (${(r?.ambiguous ?? []).join(", ")}), so he joins neither`);
+export const nearRefusedWords = (r, what) =>
+  r?.rivals
+    ? `his teammate ${r.rivals.join(" and ")} also has a name near ${what} man ${r.ambiguous[0]}, so neither joins`
+    : `two ${what} men on his team have a name near his (${(r?.ambiguous ?? []).join(", ")}), so he joins neither`;

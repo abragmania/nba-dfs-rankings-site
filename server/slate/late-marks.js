@@ -27,9 +27,15 @@ export function parseLateMarks(saved) {
   if (!plain(saved)) return { unreadable: "it is not a JSON object" };
   const { slots, games } = saved;
   if (!Array.isArray(slots) || slots.length !== SLOTS.length) return { unreadable: "it has no 8-slot list" };
-  if (slots.some((s) => s !== null && !(plain(s) && idOk(s.id) && LATE_MARKS.includes(s.mark)))) return { unreadable: "a slot is not a player id with a Started, Lock or Open mark" };
-  if (!plain(games ?? {}) || Object.values(games ?? {}).some((v) => typeof v !== "boolean")) return { unreadable: "its game marks are not true or false" };
-  return { slots: slots.map((s) => (s ? { id: s.id, mark: s.mark } : null)), games: { ...(games ?? {}) }, saved_at: typeof saved.saved_at === "string" ? saved.saved_at : null };
+  if (slots.some((s) => s !== null && !(plain(s) && idOk(s.id) && LATE_MARKS.includes(s.mark))))
+    return { unreadable: "a slot is not a player id with a Started, Lock or Open mark" };
+  if (!plain(games ?? {}) || Object.values(games ?? {}).some((v) => typeof v !== "boolean"))
+    return { unreadable: "its game marks are not true or false" };
+  return {
+    slots: slots.map((s) => (s ? { id: s.id, mark: s.mark } : null)),
+    games: { ...(games ?? {}) },
+    saved_at: typeof saved.saved_at === "string" ? saved.saved_at : null,
+  };
 }
 
 /** The file as stored: null with no file, the parts, or { unreadable }. A file that cannot be read at all (a lock) throws: unknown, never empty. */
@@ -54,7 +60,15 @@ function readFile(slate) {
  */
 export function readLateMarks(slate, slateData) {
   const stored = readFile(slate);
-  if (stored?.unreadable) return { slate, slots: null, games: {}, saved_at: null, gone: [], unreadable: `The saved Late Optimize marks (${rel(slate)}) could not be read: ${stored.unreadable}.` };
+  if (stored?.unreadable)
+    return {
+      slate,
+      slots: null,
+      games: {},
+      saved_at: null,
+      gone: [],
+      unreadable: `The saved Late Optimize marks (${rel(slate)}) could not be read: ${stored.unreadable}.`,
+    };
   if (!stored) return { slate, slots: null, games: {}, saved_at: null, gone: [], unreadable: null };
   const known = new Set((slateData?.players ?? []).map((p) => String(p.dk_id)));
   const gone = stored.slots.filter((s) => s && !known.has(s.id)).map((s) => s.id);
@@ -69,10 +83,14 @@ function checkSlot(s, i, byId, kept) {
   const extra = Object.keys(s).filter((k) => k !== "id" && k !== "mark");
   if (extra.length) return { problem: `${at} has a field the marks do not keep: ${short(extra[0])}.` };
   if (!idOk(s.id)) return { problem: `${at} must hold a player id.` };
-  if (!LATE_MARKS.includes(s.mark)) return { problem: `${at}: the mark must be "started", "lock" or "open", not ${short(JSON.stringify(s.mark ?? null))}.` };
+  if (!LATE_MARKS.includes(s.mark))
+    return {
+      problem: `${at}: the mark must be "started", "lock" or "open", not ${short(JSON.stringify(s.mark ?? null))}.`,
+    };
   const p = byId.get(s.id);
   if (!p && !kept.has(s.id)) return { problem: `${at}: player ${short(s.id)} is not on this slate.` };
-  if (p && !(p.roster_positions ?? []).includes(SLOTS[i])) return { problem: `${at}: ${p.name} cannot play ${SLOTS[i]}.` };
+  if (p && !(p.roster_positions ?? []).includes(SLOTS[i]))
+    return { problem: `${at}: ${p.name} cannot play ${SLOTS[i]}.` };
   return { value: { id: s.id, mark: s.mark } };
 }
 
@@ -100,7 +118,8 @@ export function checkLateMarksBody(body, slateData, stored = null) {
   if (!plain(body)) return bad("Body must be a JSON object.");
   const extra = Object.keys(body).filter((k) => k !== "slots" && k !== "games");
   if (extra.length) return bad(`The marks keep only "slots" and "games", not ${short(extra[0])}.`);
-  if (!Array.isArray(body.slots) || body.slots.length !== SLOTS.length) return bad(`"slots" must be ${SLOTS.length} entries in the order ${SLOTS.join(", ")}.`);
+  if (!Array.isArray(body.slots) || body.slots.length !== SLOTS.length)
+    return bad(`"slots" must be ${SLOTS.length} entries in the order ${SLOTS.join(", ")}.`);
   const byId = new Map((slateData?.players ?? []).map((p) => [String(p.dk_id), p]));
   const keptIds = new Set((stored?.slots ?? []).filter(Boolean).map((s) => s.id));
   const slots = [];
@@ -122,9 +141,16 @@ export function checkLateMarksBody(body, slateData, stored = null) {
 function copyAside(slate, at) {
   const name = `${slate}.unreadable-${at.replace(/[:.]/g, "-")}.json`;
   try {
-    fs.copyFileSync(lateMarksFile(slate), path.join(path.dirname(lateMarksFile(slate)), name), fs.constants.COPYFILE_EXCL);
+    fs.copyFileSync(
+      lateMarksFile(slate),
+      path.join(path.dirname(lateMarksFile(slate)), name),
+      fs.constants.COPYFILE_EXCL,
+    );
   } catch (e) {
-    throw Object.assign(new Error(`Nothing was written: the old file ${rel(slate)} could not be copied aside (${e.message}).`), { code: "COPY_ASIDE_FAILED" });
+    throw Object.assign(
+      new Error(`Nothing was written: the old file ${rel(slate)} could not be copied aside (${e.message}).`),
+      { code: "COPY_ASIDE_FAILED" },
+    );
   }
   return `cache/late-marks/${name}`;
 }
@@ -153,8 +179,22 @@ export async function handleLateMarks(req, res, slate) {
     out = writeLateMarks(slate, checked);
   } catch (e) {
     error("Late Optimize marks could not be saved", { slate, message: e.message });
-    return fail(res, 500, "LATE_MARKS_SAVE_FAILED", `Your Late Optimize marks could not be saved on the server: ${e.message}`);
+    return fail(
+      res,
+      500,
+      "LATE_MARKS_SAVE_FAILED",
+      `Your Late Optimize marks could not be saved on the server: ${e.message}`,
+    );
   }
-  if (out.replaced) error("Late Optimize marks file was unreadable; copied aside and replaced by a save", { slate, copy: out.replaced });
-  send(res, 200, { ...readLateMarks(slate, slateData), ...(out.replaced ? { replaced_unreadable: `The saved marks could not be read; the old file is kept at ${out.replaced}.` } : {}) });
+  if (out.replaced)
+    error("Late Optimize marks file was unreadable; copied aside and replaced by a save", {
+      slate,
+      copy: out.replaced,
+    });
+  send(res, 200, {
+    ...readLateMarks(slate, slateData),
+    ...(out.replaced
+      ? { replaced_unreadable: `The saved marks could not be read; the old file is kept at ${out.replaced}.` }
+      : {}),
+  });
 }

@@ -22,7 +22,16 @@ import { BadInputError } from "../lib/bad-input.js";
 import { keepSlatePrelock } from "./prelock-copy.js";
 import { BUMP_STEP_PCT, BUMP_MAX_STEPS, PROJ_MAX, OWN_MAX } from "../../override-limits.js";
 import { isNum, isPlain, round2, projAside, outFor } from "../../figures.js";
-import { MARK_MODES, badModes, readModes, modesFile, copyModes, marksOf, marksOrNone, marksHolder } from "./mode-marks.js";
+import {
+  MARK_MODES,
+  badModes,
+  readModes,
+  modesFile,
+  copyModes,
+  marksOf,
+  marksOrNone,
+  marksHolder,
+} from "./mode-marks.js";
 
 // Thumbs (bump) and stars are kept per mode, the rest shared (Adam 1:24 PM 11-20; mode-marks.js holds the shape, the carry-over and the
 // unreadable-mode rule): the top-level bump and stars are GPP's, `modes.Cash` Cash's own. Every reader of a bump or a star names its mode:
@@ -39,7 +48,8 @@ const MINUTES_MAX = 240;
 // adjustment on the model (Adam 6:23 PM 12-23) and nothing compares them with what the model said when he typed.
 
 /** An overrides error: code OVERRIDES_UNREADABLE (the file), OVERRIDES_INVALID (a value) or BUMP_NO_PROJECTION (a bump with nothing to scale). */
-export class OverridesError extends BadInputError { // a bad-input error (lib/bad-input.js): a read's catch takes it, a code fault passes through
+export class OverridesError extends BadInputError {
+  // a bad-input error (lib/bad-input.js): a read's catch takes it, a code fault passes through
   constructor(code, message) {
     super(message, { code });
   }
@@ -50,15 +60,28 @@ const AUTO_SECTIONS = ["proj", "min"]; // proj, min: figures a send wrote from n
 const AUTO_LISTS = [...AUTO_SECTIONS, "pin"];
 const EMPTY_AUTO = () => ({ proj: [], min: [], pin: [] });
 // A slate with no file yet is flag-aware from its first write (auto present, empty), so every number a send writes is told from a typed one; only a file already on disk without the key stays a pre-flag file.
-const EMPTY = () => ({ proj: {}, own: {}, bump: {}, min: {}, auto: EMPTY_AUTO(), stars: [], notes: {}, updated_at: null });
+const EMPTY = () => ({
+  proj: {},
+  own: {},
+  bump: {},
+  min: {},
+  auto: EMPTY_AUTO(),
+  stars: [],
+  notes: {},
+  updated_at: null,
+});
 export const PROJ_TOL = 0.05; // DK points: the engine rounds minutes x rate to hundredths and the rate to four places
 export const MIN_TOL = 0.05; // minutes: stored minutes are kept to thousandths, shown ones to hundredths
 /** `{ auto }` for a record that has any flag or is flag-aware (`aware`: its source already had the key), else `{}`. A file with no `auto` key is a pre-flag file, which a send may re-mark freely; once the key is written, even empty, it stays. */
-const autoPart = (auto, rec, aware = auto !== undefined) => { const a = cleanAuto(auto, rec); return aware || a.proj.length || a.min.length || a.pin.length ? { auto: a } : {}; };
+const autoPart = (auto, rec, aware = auto !== undefined) => {
+  const a = cleanAuto(auto, rec);
+  return aware || a.proj.length || a.min.length || a.pin.length ? { auto: a } : {};
+};
 /** The auto lists of a record: both sections always, ids only for a number the record holds (a flag never outlives its number). */
 function cleanAuto(auto, rec) {
   const out = EMPTY_AUTO();
-  for (const list of AUTO_LISTS) out[list] = [...new Set((auto?.[list] ?? []).filter((id) => has(rec[list === "pin" ? "proj" : list] ?? {}, id)))];
+  for (const list of AUTO_LISTS)
+    out[list] = [...new Set((auto?.[list] ?? []).filter((id) => has(rec[list === "pin" ? "proj" : list] ?? {}, id)))];
   return out;
 }
 
@@ -68,14 +91,20 @@ export const overridesFile = (slate) => path.join(dataDir(), "slates", slate, "o
 function badValue(section, v) {
   if (section === "proj") return isNum(v) && v >= 0 && v <= PROJ_MAX ? null : `must be a number from 0 to ${PROJ_MAX}`;
   if (section === "own") return isNum(v) && v >= 0 && v <= OWN_MAX ? null : `must be a percentage from 0 to ${OWN_MAX}`;
-  if (section === "bump") return Number.isInteger(v) && v !== 0 && Math.abs(v) <= BUMP_MAX_STEPS ? null : `must be a whole number of steps from -${BUMP_MAX_STEPS} to ${BUMP_MAX_STEPS}, never 0`;
-  if (section === "min") return isNum(v) && v >= 0 && v <= MINUTES_MAX ? null : `must be a number from 0 to ${MINUTES_MAX}`;
+  if (section === "bump")
+    return Number.isInteger(v) && v !== 0 && Math.abs(v) <= BUMP_MAX_STEPS
+      ? null
+      : `must be a whole number of steps from -${BUMP_MAX_STEPS} to ${BUMP_MAX_STEPS}, never 0`;
+  if (section === "min")
+    return isNum(v) && v >= 0 && v <= MINUTES_MAX ? null : `must be a number from 0 to ${MINUTES_MAX}`;
   return null;
 }
 
 /** Throws OVERRIDES_INVALID (naming the field) unless `obj` is a well-formed overrides record. */
 export function validateOverrides(obj) {
-  const invalid = (msg) => { throw new OverridesError("OVERRIDES_INVALID", msg); };
+  const invalid = (msg) => {
+    throw new OverridesError("OVERRIDES_INVALID", msg);
+  };
   if (!isPlain(obj)) invalid("The overrides must be an object.");
   for (const section of ["proj", "own", "bump", "min"]) {
     const sec = obj[section] ?? {};
@@ -91,10 +120,12 @@ export function validateOverrides(obj) {
   if (extra.length) invalid(`"auto" has an unknown section: ${extra[0].slice(0, 20)}.`);
   for (const sec of AUTO_LISTS) {
     const list = obj.auto?.[sec] ?? [];
-    if (!Array.isArray(list) || list.some((id) => typeof id !== "string" || id === "")) invalid(`"auto.${sec}" must be a list of DraftKings ids.`);
+    if (!Array.isArray(list) || list.some((id) => typeof id !== "string" || id === ""))
+      invalid(`"auto.${sec}" must be a list of DraftKings ids.`);
   }
   const stars = obj.stars ?? [];
-  if (!Array.isArray(stars) || stars.some((id) => typeof id !== "string" || id === "")) invalid('"stars" must be a list of DraftKings ids.');
+  if (!Array.isArray(stars) || stars.some((id) => typeof id !== "string" || id === ""))
+    invalid('"stars" must be a list of DraftKings ids.');
   if (new Set(stars).size !== stars.length) invalid('"stars" repeats an id.');
   const modesWhy = badModes(obj.modes); // each mode's own entry is judged apart (mode-marks.js readModes / modesFile): only a `modes` that is not a Cash and GPP map fails the whole record
   if (modesWhy) invalid(`${modesWhy}.`);
@@ -115,7 +146,10 @@ export function readOverrides(slate) {
     raw = fs.readFileSync(file, "utf8");
   } catch (e) {
     if (e?.code === "ENOENT") return EMPTY();
-    throw new OverridesError("OVERRIDES_UNREADABLE", `This slate's overrides file could not be read (${e?.message ?? e}).`);
+    throw new OverridesError(
+      "OVERRIDES_UNREADABLE",
+      `This slate's overrides file could not be read (${e?.message ?? e}).`,
+    );
   }
   if (raw.trim() === "") return EMPTY();
   let parsed;
@@ -130,8 +164,15 @@ export function readOverrides(slate) {
     throw new OverridesError("OVERRIDES_UNREADABLE", `This slate's overrides file is not well formed: ${e.message}`);
   }
   return {
-    proj: { ...(parsed.proj ?? {}) }, own: { ...(parsed.own ?? {}) }, bump: { ...(parsed.bump ?? {}) }, min: { ...(parsed.min ?? {}) }, ...autoPart(parsed.auto, parsed),
-    stars: [...(parsed.stars ?? [])], ...(parsed.modes !== undefined ? { modes: readModes(parsed.modes) } : {}), notes: { ...(parsed.notes ?? {}) }, updated_at: parsed.updated_at ?? null,
+    proj: { ...(parsed.proj ?? {}) },
+    own: { ...(parsed.own ?? {}) },
+    bump: { ...(parsed.bump ?? {}) },
+    min: { ...(parsed.min ?? {}) },
+    ...autoPart(parsed.auto, parsed),
+    stars: [...(parsed.stars ?? [])],
+    ...(parsed.modes !== undefined ? { modes: readModes(parsed.modes) } : {}),
+    notes: { ...(parsed.notes ?? {}) },
+    updated_at: parsed.updated_at ?? null,
   };
 }
 
@@ -142,12 +183,25 @@ export function readOverrides(slate) {
 export function writeOverrides(slate, obj, { his = null } = {}) {
   validateOverrides(obj);
   let onDisk;
-  try { onDisk = JSON.parse(fs.readFileSync(overridesFile(slate), "utf8"))?.his_at; } catch { onDisk = undefined; }
+  try {
+    onDisk = JSON.parse(fs.readFileSync(overridesFile(slate), "utf8"))?.his_at;
+  } catch {
+    onDisk = undefined;
+  }
   const hisAt = his ?? obj.his_at ?? onDisk;
   const modes = modesFile(obj.modes); // a readable mode checked again, an unreadable one written back exactly as it was stored (mode-marks.js)
   const record = {
-    slate, proj: { ...(obj.proj ?? {}) }, own: { ...(obj.own ?? {}) }, bump: { ...(obj.bump ?? {}) }, min: { ...(obj.min ?? {}) }, ...autoPart(obj.auto, obj),
-    stars: [...(obj.stars ?? [])], ...(Object.keys(modes).length ? { modes } : {}), notes: { ...(obj.notes ?? {}) }, ...(hisAt ? { his_at: hisAt } : {}), updated_at: new Date().toISOString(),
+    slate,
+    proj: { ...(obj.proj ?? {}) },
+    own: { ...(obj.own ?? {}) },
+    bump: { ...(obj.bump ?? {}) },
+    min: { ...(obj.min ?? {}) },
+    ...autoPart(obj.auto, obj),
+    stars: [...(obj.stars ?? [])],
+    ...(Object.keys(modes).length ? { modes } : {}),
+    notes: { ...(obj.notes ?? {}) },
+    ...(hisAt ? { his_at: hisAt } : {}),
+    updated_at: new Date().toISOString(),
   };
   keepSlatePrelock(slate, "overrides.json"); // the overrides as they stood at lock, for the back-tests (R5, Adam 11-18)
   writeFileAtomic(overridesFile(slate), JSON.stringify(record, null, 1) + "\n");
@@ -169,11 +223,14 @@ export function checkChanges(body, slateData) {
   if (!isPlain(body)) return bad("Body must be a JSON object.");
   const known = new Set((slateData?.players ?? []).map((p) => String(p.dk_id)));
   if ("mode" in body && !MARK_MODES.includes(body.mode)) return bad('"mode" must be "Cash" or "GPP".');
-  const mode = body.mode ? { mode: body.mode } : {}, keys = Object.keys(body).filter((k) => k !== "mode");
+  const mode = body.mode ? { mode: body.mode } : {},
+    keys = Object.keys(body).filter((k) => k !== "mode");
   if ("resetAll" in body || "reset" in body) {
     if (keys.length !== 1) return bad("A reset is sent on its own.");
-    if ("resetAll" in body) return body.resetAll === true ? { ok: true, kind: "resetAll", ...mode } : bad('"resetAll" must be true.');
-    if (typeof body.reset !== "string" || !known.has(body.reset)) return bad(`"reset" must be a DraftKings id on this slate.`);
+    if ("resetAll" in body)
+      return body.resetAll === true ? { ok: true, kind: "resetAll", ...mode } : bad('"resetAll" must be true.');
+    if (typeof body.reset !== "string" || !known.has(body.reset))
+      return bad(`"reset" must be a DraftKings id on this slate.`);
     return { ok: true, kind: "reset", id: body.reset, ...mode };
   }
   const unknown = keys.filter((k) => !SECTIONS.includes(k));
@@ -193,7 +250,10 @@ export function checkChanges(body, slateData) {
       } else if (section === "bump" && v === 0) v = null;
       if (section !== "stars" && v !== null) {
         const why = badValue(section, v);
-        if (why) return bad(`The ${section === "proj" ? "projection" : section === "own" ? "ownership" : "bump"} for ${id.slice(0, 40)} ${why}.`);
+        if (why)
+          return bad(
+            `The ${section === "proj" ? "projection" : section === "own" ? "ownership" : "bump"} for ${id.slice(0, 40)} ${why}.`,
+          );
         // Typed numbers are kept to hundredths, the slate's own precision (review round 2).
         if (section === "proj" || section === "own") v = round2(v);
       }
@@ -206,22 +266,33 @@ export function checkChanges(body, slateData) {
 }
 
 /** Whether a checked change touches a mode's thumbs or stars (a bump, a star, a reset): the route then needs its mode, and replaces an unreadable one first. */
-export const touchesMarks = (checked) => checked.kind !== "changes" || "bump" in checked.changes || "stars" in checked.changes;
+export const touchesMarks = (checked) =>
+  checked.kind !== "changes" || "bump" in checked.changes || "stars" in checked.changes;
 /** The route's refusal for such a change without a mode (a page from before the split). */
-export const NEEDS_MODE = 'Thumbs, stars and resets are kept per mode, so the change must say "mode" ("Cash" or "GPP"). Reload the page if it is older than that.';
+export const NEEDS_MODE =
+  'Thumbs, stars and resets are kept per mode, so the change must say "mode" ("Cash" or "GPP"). Reload the page if it is older than that.';
 
 /** Where a thumb or star change of `mode` is made in the fresh record `next` (mode-marks.js marksHolder: the record for GPP, Cash's own entry for Cash;
  *  throws OVERRIDES_UNREADABLE while Cash's cannot be read), or, with no mode, the top level of a record from before the split (the tests' and tools' records). */
 function marksTarget(next, mode) {
   if (mode != null) return marksHolder(next, mode);
-  if (Object.keys(next.modes ?? {}).length) throw new OverridesError("OVERRIDES_INVALID", "A thumb or star change must name its mode (Cash or GPP): they are kept per mode.");
+  if (Object.keys(next.modes ?? {}).length)
+    throw new OverridesError(
+      "OVERRIDES_INVALID",
+      "A thumb or star change must name its mode (Cash or GPP): they are kept per mode.",
+    );
   return next;
 }
 
 /** A man's bump taken off in every mode (GPP's top-level set and a readable Cash entry): with no number left to scale he has nothing in any mode. In place on a fresh record. */
 function dropBumpEverywhere(next, id) {
   delete next.bump[id];
-  for (const [m, e] of Object.entries(next.modes ?? {})) if (!e?.unreadable && has(e.bump ?? {}, id)) { const bump = { ...e.bump }; delete bump[id]; next.modes[m] = { ...e, bump }; }
+  for (const [m, e] of Object.entries(next.modes ?? {}))
+    if (!e?.unreadable && has(e.bump ?? {}, id)) {
+      const bump = { ...e.bump };
+      delete bump[id];
+      next.modes[m] = { ...e, bump };
+    }
 }
 
 /**
@@ -232,12 +303,26 @@ function dropBumpEverywhere(next, id) {
  * star changes (marksTarget; the other mode's stay as they are); typed numbers, ownership and minutes are shared and need none.
  */
 export function applyChanges(current, changes, players = [], mode = null) {
-  const next = { proj: { ...current.proj }, own: { ...current.own }, bump: { ...current.bump }, min: { ...current.min }, stars: [...current.stars], ...(current.modes ? { modes: copyModes(current.modes) } : {}), notes: { ...current.notes }, updated_at: current.updated_at };
-  const held = cleanAuto(current.auto, current), auto = { proj: new Set(held.proj), min: new Set(held.min), pin: new Set(held.pin) };
+  const next = {
+    proj: { ...current.proj },
+    own: { ...current.own },
+    bump: { ...current.bump },
+    min: { ...current.min },
+    stars: [...current.stars],
+    ...(current.modes ? { modes: copyModes(current.modes) } : {}),
+    notes: { ...current.notes },
+    updated_at: current.updated_at,
+  };
+  const held = cleanAuto(current.auto, current),
+    auto = { proj: new Set(held.proj), min: new Set(held.min), pin: new Set(held.pin) };
   const baseOf = new Map((players ?? []).map((p) => [String(p.dk_id), p.projection]));
   for (const [id, v] of Object.entries(changes.proj ?? {})) {
-    auto.proj.delete(id); auto.pin.delete(id); // a number set here is typed on the board, his, unless changes.auto says a send wrote it
-    if (v !== null) { next.proj[id] = v; continue; }
+    auto.proj.delete(id);
+    auto.pin.delete(id); // a number set here is typed on the board, his, unless changes.auto says a send wrote it
+    if (v !== null) {
+      next.proj[id] = v;
+      continue;
+    }
     delete next.proj[id];
     // With the typed number gone, a man whose base is not a number has nothing left for his steps to scale: they go too
     // (review round 2), so no bump is ever stored on nothing.
@@ -254,8 +339,15 @@ export function applyChanges(current, changes, players = [], mode = null) {
   }
   const marks = changes.bump || changes.stars ? marksTarget(next, mode) : null; // the mode's own thumbs and stars (or a pre-split record's top level)
   for (const [id, v] of Object.entries(changes.bump ?? {})) {
-    if (v === null) { delete marks.bump[id]; continue; }
-    if (!has(next.proj, id) && !isNum(baseOf.get(id))) throw new OverridesError("BUMP_NO_PROJECTION", `Player ${id.slice(0, 40)} has no projection to raise or lower; type one first.`);
+    if (v === null) {
+      delete marks.bump[id];
+      continue;
+    }
+    if (!has(next.proj, id) && !isNum(baseOf.get(id)))
+      throw new OverridesError(
+        "BUMP_NO_PROJECTION",
+        `Player ${id.slice(0, 40)} has no projection to raise or lower; type one first.`,
+      );
     marks.bump[id] = v;
   }
   for (const [id, v] of Object.entries(changes.stars ?? {})) {
@@ -268,11 +360,22 @@ export function applyChanges(current, changes, players = [], mode = null) {
   for (const sec of AUTO_SECTIONS) {
     for (const [id, on] of Object.entries(changes.auto?.[sec] ?? {})) {
       if (!has(next[sec], id)) continue;
-      if (on) auto[sec].add(id); else auto[sec].delete(id);
-      if (sec === "proj") { if (on) auto.pin.delete(id); else auto.pin.add(id); }
+      if (on) auto[sec].add(id);
+      else auto[sec].delete(id);
+      if (sec === "proj") {
+        if (on) auto.pin.delete(id);
+        else auto.pin.add(id);
+      }
     }
   }
-  Object.assign(next, autoPart({ proj: [...auto.proj], min: [...auto.min], pin: [...auto.pin] }, next, current.auto !== undefined || changes.auto !== undefined));
+  Object.assign(
+    next,
+    autoPart(
+      { proj: [...auto.proj], min: [...auto.min], pin: [...auto.pin] },
+      next,
+      current.auto !== undefined || changes.auto !== undefined,
+    ),
+  );
   return next;
 }
 
@@ -282,15 +385,29 @@ export function applyChanges(current, changes, players = [], mode = null) {
  * those are changed in the console. The one definition Reset all, the row reset and the count use.
  */
 export function hisNumbers(o, mode = "GPP") {
-  const auto = cleanAuto(o.auto, o), sent = new Set([...auto.proj, ...auto.pin]);
-  return { proj: Object.keys(o.proj).filter((id) => !sent.has(id)), own: Object.keys(o.own), bump: Object.keys(marksOrNone(o, mode).bump) };
+  const auto = cleanAuto(o.auto, o),
+    sent = new Set([...auto.proj, ...auto.pin]);
+  return {
+    proj: Object.keys(o.proj).filter((id) => !sent.has(id)),
+    own: Object.keys(o.own),
+    bump: Object.keys(marksOrNone(o, mode).bump),
+  };
 }
 
 /** True when the record holds a number a board reset in `mode` would clear. */
 export const hasNumbers = (o, mode = "GPP") => Object.values(hisNumbers(o, mode)).some((ids) => ids.length > 0);
 
 /** A fresh copy of the record for a reset, with each mode's entry copied too. */
-const resetCopy = (current) => ({ ...current, proj: { ...current.proj }, own: { ...current.own }, bump: { ...current.bump }, min: { ...current.min }, stars: [...current.stars], ...(current.modes ? { modes: copyModes(current.modes) } : {}), notes: { ...current.notes } });
+const resetCopy = (current) => ({
+  ...current,
+  proj: { ...current.proj },
+  own: { ...current.own },
+  bump: { ...current.bump },
+  min: { ...current.min },
+  stars: [...current.stars],
+  ...(current.modes ? { modes: copyModes(current.modes) } : {}),
+  notes: { ...current.notes },
+});
 
 /** Pure: one man's projection and ownership typed on the board removed, and his bump in `mode` (the mode on show; the other mode's stays, as does a mode
  *  that cannot be read). No mode: a record from before the split, its one bump. His star and every number the console or news wrote stay (NFL D72). */
@@ -331,7 +448,8 @@ export function valueFrom(projection, salary) {
 }
 
 /** The players with only the applied minutes merged: the figures a typed number or a bump works on (under our engine, the projection after applied minutes). For applyChanges' base. */
-export const minutesBase = (players, overrides) => mergeOverrides(players, { ...EMPTY(), min: { ...(overrides?.min ?? {}) }, auto: overrides?.auto ?? EMPTY_AUTO() });
+export const minutesBase = (players, overrides) =>
+  mergeOverrides(players, { ...EMPTY(), min: { ...(overrides?.min ?? {}) }, auto: overrides?.auto ?? EMPTY_AUTO() });
 
 /**
  * Which of one man's stored send numbers does not stand (R4, Adam 11-13): { proj, min, no_figure }. Only a number listed in auto.proj / auto.min is ever set aside; Adam's own numbers and his
@@ -345,12 +463,14 @@ export const minutesBase = (players, overrides) => mergeOverrides(players, { ...
 export function staleSendOf(p, o, held = null) {
   const none = { proj: false, min: false, no_figure: false };
   if (p.proj_source !== "ours" && p.ours_changed !== true) return none;
-  const id = String(p.dk_id), auto = cleanAuto(o.auto, { proj: o.proj ?? {}, min: o.min ?? {} });
+  const id = String(p.dk_id),
+    auto = cleanAuto(o.auto, { proj: o.proj ?? {}, min: o.min ?? {} });
   const sp = has(o.proj ?? {}, id) && auto.proj.includes(id) && !auto.pin.includes(id) ? o.proj[id] : null;
   const sm = has(o.min ?? {}, id) && auto.min.includes(id) ? o.min[id] : null;
   if (sp == null && sm == null) return none;
   if (p.ours_changed === true) return { proj: sp != null, min: sm != null, no_figure: true }; // the public site shows him with TwoGun's numbers (a carried read: his status or TwoGun minutes changed since): a send's numbers were made on figures that no longer stand for him
-  const ours = p.ours, outTonight = ours?.playing === false;
+  const ours = p.ours,
+    outTonight = ours?.playing === false;
   if (!outTonight && !isNum(ours?.projection)) return { proj: sp != null, min: sm != null, no_figure: true }; // stored minutes x the rate would stand in for the figure the engine lacks, so they go with the projection
   if (!(held instanceof Set) || held.has(p.team) || !ours) return none;
   const projOff = sp != null && Math.abs(sp - (outTonight ? 0 : ours.projection)) > PROJ_TOL;
@@ -380,22 +500,31 @@ export function mergeOverrides(players, overrides, { held = null, mode = "GPP" }
     const typedOwn = has(o.own ?? {}, id) ? o.own[id] : null;
     const steps = has(marks.bump, id) ? marks.bump[id] : 0; // the real steps, on a typed row too
     const out = { ...p, starred: stars.has(id), ...(stale.proj || stale.min ? { stale_auto: stale } : {}) };
-    const note = (text) => { out.proj_note = [out.proj_note, text].filter(Boolean).join("; "); }; // round 2 item 5: each note joins the ones already on him (applyOurs' "excluded at 0" included), none is lost
-    if (stale.no_figure) note(`A ${stale.proj ? `projection (${o.proj[id]})` : "minutes number"} a send wrote is not used: ${p.ours_changed === true ? (p.ours?.missing ?? "our figure for him is carried from an earlier pull and no longer stands") : "the engine has no figure for him"}`);
+    const note = (text) => {
+      out.proj_note = [out.proj_note, text].filter(Boolean).join("; ");
+    }; // round 2 item 5: each note joins the ones already on him (applyOurs' "excluded at 0" included), none is lost
+    if (stale.no_figure)
+      note(
+        `A ${stale.proj ? `projection (${o.proj[id]})` : "minutes number"} a send wrote is not used: ${p.ours_changed === true ? (p.ours?.missing ?? "our figure for him is carried from an earlier pull and no longer stands") : "the engine has no figure for him"}`,
+      );
     // auto: this figure came from a send's news or engine numbers, not his hand; the board marks and resets only his (the figure itself is the same).
     // Minutes count only when they are applied: under our engine a man it has Out ignores them (the proj_note below), so they carry no mark. pin: the projection is the console's, from his marks.
     const outNow = outFor(p, { engine: true }); // round 3, item 6: Out on either projection source (his In first, then his Out, then our engine's), as projAside judges it
     const minApplied = storedMin && !outNow;
-    const autoProj = typedProj != null && (o.auto?.proj ?? []).includes(id), autoMin = minApplied && (o.auto?.min ?? []).includes(id), pin = typedProj != null && (o.auto?.pin ?? []).includes(id);
+    const autoProj = typedProj != null && (o.auto?.proj ?? []).includes(id),
+      autoMin = minApplied && (o.auto?.min ?? []).includes(id),
+      pin = typedProj != null && (o.auto?.pin ?? []).includes(id);
     if (autoProj || autoMin || pin) out.auto = { proj: autoProj, min: autoMin, pin };
     let q = p; // the figures the typed number and bump work on
     if (outNow) {
       // The Minutes page decides who plays: console minutes on a man Out are ignored, and said (the console is being retired). He shows 0 minutes (Adam 5:33 PM: Out is 0 minutes and no projection):
       // on TwoGun's projection source the row still carries TwoGun's own minutes for a man our feeds have Out, which a send's stored 0 used to cover (round 3, item 6).
       if (isNum(p.minutes) && p.minutes !== 0) out.minutes = 0;
-      if (storedMin && o.min[id] !== 0) note(`Your console minutes (${o.min[id]}) are ignored: he is Out tonight on the Minutes page`);
+      if (storedMin && o.min[id] !== 0)
+        note(`Your console minutes (${o.min[id]}) are ignored: he is Out tonight on the Minutes page`);
     } else if (storedMin) {
-      out.minutes = o.min[id]; out.base_minutes = p.minutes ?? null;
+      out.minutes = o.min[id];
+      out.base_minutes = p.minutes ?? null;
       // Under our minutes engine the projection is minutes x DK/min (Adam 11-10), so applied minutes carry it: the shown minutes times our rate, never the engine's minutes' projection.
       if (p.proj_source === "ours" && isNum(p.ours?.rate)) {
         const pr = round2(o.min[id] * p.ours.rate);

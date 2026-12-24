@@ -21,13 +21,20 @@ export function appliedMinuteMisses(players, rowMen, applied) {
   for (const [id, b] of Object.entries(applied.base)) {
     const p = board.get(id);
     if (!p || !("base_minutes" in p || p.ovr?.projection != null)) continue; // his applied number is no longer on the board
-    const m = byId.get(id), name = p.name ?? id;
+    const m = byId.get(id),
+      name = p.name ?? id;
     let what = null;
     if (!m) what = `${name} (not in the newest pull)`;
     else if (m.out && !b.out) what = `${name} (now out)`;
     else if (!m.out && b.out) what = `${name} (now playing)`;
-    else if (!m.out && isNum(m.min) && (!isNum(b.min) || Math.abs(m.min - b.min) > BASE_MOVE)) what = `${name} (TwoGun ${isNum(b.min) ? b.min.toFixed(1) : "none"} to ${m.min.toFixed(1)})`;
+    else if (!m.out && isNum(m.min) && (!isNum(b.min) || Math.abs(m.min - b.min) > BASE_MOVE))
+      what = `${name} (TwoGun ${isNum(b.min) ? b.min.toFixed(1) : "none"} to ${m.min.toFixed(1)})`;
     if (what) moved.set(p.team, [...(moved.get(p.team) ?? []), what]);
   }
-  return [...moved.keys()].sort().map((team) => `The numbers sent for ${team} sit on figures the newest pull moved: ${moved.get(team).join(", ")}. Open the console and they are sent again.`);
+  return [...moved.keys()]
+    .sort()
+    .map(
+      (team) =>
+        `The numbers sent for ${team} sit on figures the newest pull moved: ${moved.get(team).join(", ")}. Open the console and they are sent again.`,
+    );
 }

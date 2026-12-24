@@ -25,9 +25,18 @@ export function readModeFile(file, rel, parse) {
   let text;
   // Only what the file SAYS can make a mode unreadable; failing to read it at all (a lock, a permission) throws, so the caller answers 500
   // and nothing is written over a file that may be whole (review 11-20). Gone since existsSync: no file.
-  try { text = fs.readFileSync(file, "utf8"); } catch (e) { if (e?.code === "ENOENT") return null; throw e; }
+  try {
+    text = fs.readFileSync(file, "utf8");
+  } catch (e) {
+    if (e?.code === "ENOENT") return null;
+    throw e;
+  }
   let saved;
-  try { saved = JSON.parse(text); } catch (e) { return both({ unreadable: `${rel} is not valid JSON (${e.message})` }); }
+  try {
+    saved = JSON.parse(text);
+  } catch (e) {
+    return both({ unreadable: `${rel} is not valid JSON (${e.message})` });
+  }
   if (!plain(saved)) return both({ unreadable: `${rel} is not an object` });
   const split = MODES.some((m) => Object.hasOwn(saved, m));
   const out = {};
@@ -35,16 +44,29 @@ export function readModeFile(file, rel, parse) {
     const one = split ? saved[m] : saved;
     try {
       // A missing key is nothing saved for that mode; an explicit null is a damaged entry, unreadable (review 11-20).
-      if (split && one === undefined) { out[m] = { fields: parse(null), saved_at: null, carried: false, replaced: null }; continue; }
+      if (split && one === undefined) {
+        out[m] = { fields: parse(null), saved_at: null, carried: false, replaced: null };
+        continue;
+      }
       if (!plain(one)) throw new Error(`"${m}" is not an object`);
-      out[m] = { fields: parse(one), saved_at: typeof one.saved_at === "string" ? one.saved_at : null, carried: split ? one.carried === true : true, replaced: split && plain(one.replaced) ? one.replaced : null };
-    } catch (e) { out[m] = { unreadable: `${rel}${split ? ` (${m})` : ""}: ${throwIfCodeFault(e).message}` }; } // a mode's part that fails its check is named; a fault in our code is thrown (lib/bad-input.js)
+      out[m] = {
+        fields: parse(one),
+        saved_at: typeof one.saved_at === "string" ? one.saved_at : null,
+        carried: split ? one.carried === true : true,
+        replaced: split && plain(one.replaced) ? one.replaced : null,
+      };
+    } catch (e) {
+      out[m] = { unreadable: `${rel}${split ? ` (${m})` : ""}: ${throwIfCodeFault(e).message}` };
+    } // a mode's part that fails its check is named; a fault in our code is thrown (lib/bad-input.js)
   }
   return out;
 }
 
 /** Whether a save body's `base` is malformed: present, not null and not a time (outside input, checked before any file is read). Pure. */
-export const badBase = (body) => Object.hasOwn(body ?? {}, "base") && body.base !== null && !(typeof body.base === "string" && body.base.length <= 40 && Number.isFinite(Date.parse(body.base)));
+export const badBase = (body) =>
+  Object.hasOwn(body ?? {}, "base") &&
+  body.base !== null &&
+  !(typeof body.base === "string" && body.base.length <= 40 && Number.isFinite(Date.parse(body.base)));
 
 /** `now` (ISO), or 1 ms past `prev` when the clock has not moved past it (saveModeFile's base). Pure. */
 export function laterThan(now, prev) {
@@ -54,8 +76,14 @@ export function laterThan(now, prev) {
 
 /** What the read says beyond the fields: { unreadable: { mode: why } | null, replaced: { mode: { at, copy, why } } | null }. */
 export function modeTrouble(stored) {
-  const pick = (f) => { const o = Object.fromEntries(MODES.filter((m) => f(stored?.[m])).map((m) => [m, f(stored[m])])); return Object.keys(o).length ? o : null; };
-  return { unreadable: pick((e) => e?.unreadable ?? null), replaced: pick((e) => (e && !e.unreadable ? e.replaced : null)) };
+  const pick = (f) => {
+    const o = Object.fromEntries(MODES.filter((m) => f(stored?.[m])).map((m) => [m, f(stored[m])]));
+    return Object.keys(o).length ? o : null;
+  };
+  return {
+    unreadable: pick((e) => e?.unreadable ?? null),
+    replaced: pick((e) => (e && !e.unreadable ? e.replaced : null)),
+  };
 }
 
 /**
@@ -70,15 +98,23 @@ export function modeTrouble(stored) {
  */
 export function saveModeFile({ file, rel, slate, mode, fields, parse, empty, base }) {
   const cur = readModeFile(file, rel, parse);
-  const was = cur?.[mode] && !cur[mode].unreadable ? cur[mode].saved_at ?? null : null;
-  if (base !== undefined && base !== was) throw Object.assign(new Error(`The ${mode} ${rel} changed since this page read it.`), { code: "CHANGED_ELSEWHERE" });
+  const was = cur?.[mode] && !cur[mode].unreadable ? (cur[mode].saved_at ?? null) : null;
+  if (base !== undefined && base !== was)
+    throw Object.assign(new Error(`The ${mode} ${rel} changed since this page read it.`), {
+      code: "CHANGED_ELSEWHERE",
+    });
   const bad = MODES.filter((m) => cur?.[m]?.unreadable);
   const now = laterThan(new Date().toISOString(), was);
   let copy = null;
   if (bad.length) {
     const name = `${slate}.unreadable-${now.replace(/[:.]/g, "-")}.json`;
-    try { fs.copyFileSync(file, path.join(path.dirname(file), name), fs.constants.COPYFILE_EXCL); } catch (e) {
-      throw Object.assign(new Error(`Nothing was written: the old file ${rel} could not be copied aside (${e.message}).`), { code: "COPY_ASIDE_FAILED" });
+    try {
+      fs.copyFileSync(file, path.join(path.dirname(file), name), fs.constants.COPYFILE_EXCL);
+    } catch (e) {
+      throw Object.assign(
+        new Error(`Nothing was written: the old file ${rel} could not be copied aside (${e.message}).`),
+        { code: "COPY_ASIDE_FAILED" },
+      );
     }
     copy = `${rel.slice(0, rel.lastIndexOf("/") + 1)}${name}`; // plain strings: the public site's path stand-in has no posix
   }
@@ -87,7 +123,13 @@ export function saveModeFile({ file, rel, slate, mode, fields, parse, empty, bas
     const e = cur?.[m];
     if (m === mode) next[m] = { ...fields, saved_at: now };
     else if (e?.unreadable) next[m] = { ...empty(), saved_at: null, replaced: { at: now, copy, why: e.unreadable } };
-    else if (e) next[m] = { ...e.fields, saved_at: e.saved_at, ...(e.carried ? { carried: true } : {}), ...(e.replaced ? { replaced: e.replaced } : {}) };
+    else if (e)
+      next[m] = {
+        ...e.fields,
+        saved_at: e.saved_at,
+        ...(e.carried ? { carried: true } : {}),
+        ...(e.replaced ? { replaced: e.replaced } : {}),
+      };
     else next[m] = { ...empty(), saved_at: null };
   }
   writeFileAtomic(file, JSON.stringify(next, null, 1) + "\n");
@@ -95,4 +137,7 @@ export function saveModeFile({ file, rel, slate, mode, fields, parse, empty, bas
 }
 
 /** The answer's words for a save that met an unreadable file (route side): where the old file is, and which mode was emptied. */
-export const replacedWords = (r, noun) => (r ? `The saved ${noun} could not be read (${r.why}); the old file is kept at ${r.copy}${r.emptied.length ? `, and the ${r.emptied.join(" and ")} ${noun} ${r.emptied.length > 1 || noun.endsWith("s") ? "are" : "is"} now empty` : ""}.` : null);
+export const replacedWords = (r, noun) =>
+  r
+    ? `The saved ${noun} could not be read (${r.why}); the old file is kept at ${r.copy}${r.emptied.length ? `, and the ${r.emptied.join(" and ")} ${noun} ${r.emptied.length > 1 || noun.endsWith("s") ? "are" : "is"} now empty` : ""}.`
+    : null;

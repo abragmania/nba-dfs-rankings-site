@@ -32,7 +32,8 @@ export function listSlates() {
   const file = path.join(dataRoot(), "slates", "manifest.json");
   if (!fs.existsSync(file)) return [];
   const manifest = readJson(file);
-  if (!manifest || !Array.isArray(manifest.slates)) throw new BadInputError("manifest.json has no slates list", { source: "manifest.json" });
+  if (!manifest || !Array.isArray(manifest.slates))
+    throw new BadInputError("manifest.json has no slates list", { source: "manifest.json" });
   return [...manifest.slates].sort((a, b) => String(b.slate).localeCompare(String(a.slate)));
 }
 
@@ -68,7 +69,8 @@ function parsePicksMode(one) {
   const list = (k) => {
     const v = one?.[k];
     if (v == null) return [];
-    if (!Array.isArray(v) || v.some((id) => typeof id !== "string")) throw new Error(`"${k}" is not a list of player ids`);
+    if (!Array.isArray(v) || v.some((id) => typeof id !== "string"))
+      throw new Error(`"${k}" is not a list of player ids`);
     return v;
   };
   const names = one?.names && typeof one.names === "object" && !Array.isArray(one.names) ? one.names : null; // { dk_id: name }, kept since 12-15 so a man who leaves the slate can still be named
@@ -98,10 +100,29 @@ export function readPicks(slate, slateData) {
   const out = { slate, dropped: [], saved_at: null, carried: null, ...modeTrouble(stored) };
   for (const m of PICK_MODES) {
     const e = stored?.[m];
-    if (e?.unreadable) { out[m] = { locked: [], excluded: [], dropped: [], saved_at: null, carried: false, replaced: null, unreadable: e.unreadable }; continue; }
+    if (e?.unreadable) {
+      out[m] = {
+        locked: [],
+        excluded: [],
+        dropped: [],
+        saved_at: null,
+        carried: false,
+        replaced: null,
+        unreadable: e.unreadable,
+      };
+      continue;
+    }
     const f = e?.fields ?? { locked: [], excluded: [] };
     const dropped = [...f.locked, ...f.excluded].filter((id) => !known.has(id));
-    out[m] = { locked: on(f.locked), excluded: on(f.excluded), dropped, saved_at: e?.saved_at ?? null, carried: e?.carried ?? false, replaced: e?.replaced ?? null, unreadable: null };
+    out[m] = {
+      locked: on(f.locked),
+      excluded: on(f.excluded),
+      dropped,
+      saved_at: e?.saved_at ?? null,
+      carried: e?.carried ?? false,
+      replaced: e?.replaced ?? null,
+      unreadable: null,
+    };
     for (const id of dropped) if (!out.dropped.includes(id)) out.dropped.push(id);
     if (out[m].saved_at && (!out.saved_at || out[m].saved_at > out.saved_at)) out.saved_at = out[m].saved_at;
   }
@@ -113,12 +134,20 @@ export function readPicks(slate, slateData) {
  *  A mode other than Cash or GPP, or one that cannot be read, throws: who is locked or excluded is then unknown (a build refuses).
  *  dropped_locked and dropped_excluded tell `dropped` apart and names gives the saved names, so a build can say which it left out (12-15). */
 export function modePicks(slate, slateData, mode) {
-  if (!PICK_MODES.includes(mode)) throw new Error(`Picks are kept for Cash and GPP only, not ${String(mode).slice(0, 20)}.`);
+  if (!PICK_MODES.includes(mode))
+    throw new Error(`Picks are kept for Cash and GPP only, not ${String(mode).slice(0, 20)}.`);
   const one = readPicks(slate, slateData)[mode];
   if (one.unreadable) throw new Error(one.unreadable);
   const stored = readPicksFile(slate)?.[mode]?.fields;
   const gone = (list) => (list ?? []).filter((id) => one.dropped.includes(id));
-  return { slate, mode, ...one, dropped_locked: gone(stored?.locked), dropped_excluded: gone(stored?.excluded), names: stored?.names ?? {} };
+  return {
+    slate,
+    mode,
+    ...one,
+    dropped_locked: gone(stored?.locked),
+    dropped_excluded: gone(stored?.excluded),
+    names: stored?.names ?? {},
+  };
 }
 
 /**
@@ -127,8 +156,14 @@ export function modePicks(slate, slateData, mode) {
  * no repeats; nobody both locked and excluded.
  */
 export function checkPicks(body, slateData) {
-  if (!body || typeof body !== "object" || Array.isArray(body)) return { ok: false, message: "Body must be a JSON object." };
-  if (!PICK_MODES.includes(body.mode)) return { ok: false, message: '"mode" must be "Cash" or "GPP": locks and excludes are kept per mode. Reload the page if it is older than that.' };
+  if (!body || typeof body !== "object" || Array.isArray(body))
+    return { ok: false, message: "Body must be a JSON object." };
+  if (!PICK_MODES.includes(body.mode))
+    return {
+      ok: false,
+      message:
+        '"mode" must be "Cash" or "GPP": locks and excludes are kept per mode. Reload the page if it is older than that.',
+    };
   const known = new Set((slateData.players ?? []).map((p) => String(p.dk_id)));
   const lists = {};
   for (const key of ["locked", "excluded"]) {
@@ -146,7 +181,13 @@ export function checkPicks(body, slateData) {
   if (both.length) return { ok: false, message: `A player cannot be both locked and excluded: ${both[0]}` };
   // base: the mode's saved_at as the page last read or saved it (null: none saved), so a page with an older copy cannot save over newer picks (11-13 audit, state 3); absent: no check
   if (badBase(body)) return { ok: false, message: '"base" must be the time the picks were last saved, or null.' };
-  return { ok: true, mode: body.mode, locked: lists.locked, excluded: lists.excluded, ...(Object.hasOwn(body, "base") ? { base: body.base } : {}) };
+  return {
+    ok: true,
+    mode: body.mode,
+    locked: lists.locked,
+    excluded: lists.excluded,
+    ...(Object.hasOwn(body, "base") ? { base: body.base } : {}),
+  };
 }
 
 /**
@@ -155,12 +196,27 @@ export function checkPicks(body, slateData) {
  * wins"). A file in the old shared shape is split here: the other mode keeps the carried copy. A file holding an unreadable mode is copied
  * aside first and only that mode is emptied, marked replaced (mode-file.js saveModeFile). Returns { replaced: null | { copy, emptied, why } }.
  */
-export function savePicks(slate, mode, locked, excluded, base = undefined, slateData = null) { // base: the mode's saved_at as the page last saw it (mode-file.js saveModeFile; 11-13 audit, state 3); slateData: the men's names are kept with the lists
-  if (!PICK_MODES.includes(mode)) throw new Error(`Picks are kept for Cash and GPP only, not ${String(mode).slice(0, 20)}.`);
+export function savePicks(slate, mode, locked, excluded, base = undefined, slateData = null) {
+  // base: the mode's saved_at as the page last saw it (mode-file.js saveModeFile; 11-13 audit, state 3); slateData: the men's names are kept with the lists
+  if (!PICK_MODES.includes(mode))
+    throw new Error(`Picks are kept for Cash and GPP only, not ${String(mode).slice(0, 20)}.`);
   const ids = new Set([...locked, ...excluded]);
-  const names = Object.fromEntries((slateData?.players ?? []).filter((p) => ids.has(String(p.dk_id)) && p.name).map((p) => [String(p.dk_id), p.name]));
+  const names = Object.fromEntries(
+    (slateData?.players ?? []).filter((p) => ids.has(String(p.dk_id)) && p.name).map((p) => [String(p.dk_id), p.name]),
+  );
   const fields = { locked, excluded, ...(Object.keys(names).length ? { names } : {}) };
-  return { replaced: saveModeFile({ file: picksFile(slate), rel: picksRel(slate), slate, mode, fields, parse: parsePicksMode, empty: () => ({ locked: [], excluded: [] }), base }) };
+  return {
+    replaced: saveModeFile({
+      file: picksFile(slate),
+      rel: picksRel(slate),
+      slate,
+      mode,
+      fields,
+      parse: parsePicksMode,
+      empty: () => ({ locked: [], excluded: [] }),
+      base,
+    }),
+  };
 }
 
 // ---------- the working lineup: cache/working/<slate>.json, per mode, each { slots: [8 dk_ids or null in SLOTS order], saved_at } ----------
@@ -169,7 +225,8 @@ const workingFile = (slate) => path.join(dataRoot(), "cache", "working", `${slat
 
 /** Checks a list of hand-picked men against the slate: up to 8 distinct ids found in its players. { ok, ids } or { ok: false, message }. */
 function checkHandIds(list, slateData, what = "Hand-picked") {
-  if (!Array.isArray(list) || list.some((id) => typeof id !== "string")) return { ok: false, message: `${what} men must be a list of player ids.` };
+  if (!Array.isArray(list) || list.some((id) => typeof id !== "string"))
+    return { ok: false, message: `${what} men must be a list of player ids.` };
   if (list.length > SLOTS.length) return { ok: false, message: `At most ${SLOTS.length} men can be hand-picked.` };
   if (new Set(list).size !== list.length) return { ok: false, message: `${what} men repeat an id.` };
   const known = new Set((slateData.players ?? []).map((p) => String(p.dk_id)));
@@ -184,10 +241,18 @@ function checkHandIds(list, slateData, what = "Hand-picked") {
  * handPicks (the same 8 entries) here too, with `what` "Hand-picked".
  */
 export function checkWorking(body, slateData, what = "Working-lineup") {
-  if (!body || typeof body !== "object" || Array.isArray(body)) return { ok: false, message: "Body must be a JSON object." };
+  if (!body || typeof body !== "object" || Array.isArray(body))
+    return { ok: false, message: "Body must be a JSON object." };
   const { slots } = body;
-  if (!Array.isArray(slots) || slots.length !== SLOTS.length || slots.some((id) => id !== null && typeof id !== "string")) {
-    return { ok: false, message: `${what} men must be ${SLOTS.length} entries, each a player id or null, in the order ${SLOTS.join(", ")}.` };
+  if (
+    !Array.isArray(slots) ||
+    slots.length !== SLOTS.length ||
+    slots.some((id) => id !== null && typeof id !== "string")
+  ) {
+    return {
+      ok: false,
+      message: `${what} men must be ${SLOTS.length} entries, each a player id or null, in the order ${SLOTS.join(", ")}.`,
+    };
   }
   const ids = slots.filter((id) => id !== null);
   const checked = checkHandIds(ids, slateData, what);
@@ -195,7 +260,8 @@ export function checkWorking(body, slateData, what = "Working-lineup") {
   const byId = new Map((slateData.players ?? []).map((p) => [String(p.dk_id), p]));
   const off = slots.findIndex((id, i) => id !== null && !(byId.get(id).roster_positions ?? []).includes(SLOTS[i]));
   if (off >= 0) return { ok: false, message: `${byId.get(slots[off]).name} cannot play ${SLOTS[off]}.` };
-  if (badBase(body)) return { ok: false, message: '"base" must be the time the working lineup was last saved, or null.' };
+  if (badBase(body))
+    return { ok: false, message: '"base" must be the time the working lineup was last saved, or null.' };
   return { ok: true, slots, ...(Object.hasOwn(body, "base") ? { base: body.base } : {}) };
 }
 
@@ -208,7 +274,12 @@ const workingRel = (slate) => `cache/working/${slate}.json`;
 /** One mode's stored lineup: 8 entries (an id or null); anything else makes the mode unreadable (mode-file.js). */
 function parseWorkingMode(one) {
   if (one == null) return { slots: openSlots() };
-  if (!Array.isArray(one.slots) || one.slots.length !== SLOTS.length || one.slots.some((id) => id != null && typeof id !== "string" && typeof id !== "number")) throw new Error("has no 8-slot list");
+  if (
+    !Array.isArray(one.slots) ||
+    one.slots.length !== SLOTS.length ||
+    one.slots.some((id) => id != null && typeof id !== "string" && typeof id !== "number")
+  )
+    throw new Error("has no 8-slot list");
   return { slots: one.slots };
 }
 const readWorkingFile = (slate) => readModeFile(workingFile(slate), workingRel(slate), parseWorkingMode);
@@ -225,7 +296,17 @@ export function readWorking(slate, slateData) {
   const out = { slate, dropped: [], saved_at: null, carried: null, ...modeTrouble(stored) };
   for (const m of PICK_MODES) {
     const e = stored?.[m];
-    if (e?.unreadable) { out[m] = { slots: openSlots(), dropped: [], saved_at: null, carried: false, replaced: null, unreadable: e.unreadable }; continue; }
+    if (e?.unreadable) {
+      out[m] = {
+        slots: openSlots(),
+        dropped: [],
+        saved_at: null,
+        carried: false,
+        replaced: null,
+        unreadable: e.unreadable,
+      };
+      continue;
+    }
     const dropped = [];
     const slots = (e?.fields.slots ?? openSlots()).map((id, i) => {
       if (id == null) return null;
@@ -234,7 +315,14 @@ export function readWorking(slate, slateData) {
       dropped.push(String(id));
       return null;
     });
-    out[m] = { slots, dropped, saved_at: e?.saved_at ?? null, carried: e?.carried ?? false, replaced: e?.replaced ?? null, unreadable: null };
+    out[m] = {
+      slots,
+      dropped,
+      saved_at: e?.saved_at ?? null,
+      carried: e?.carried ?? false,
+      replaced: e?.replaced ?? null,
+      unreadable: null,
+    };
     for (const id of dropped) if (!out.dropped.includes(id)) out.dropped.push(id);
     if (out[m].saved_at && (!out.saved_at || out[m].saved_at > out.saved_at)) out.saved_at = out[m].saved_at;
   }
@@ -250,7 +338,11 @@ export function readWorking(slate, slateData) {
  */
 export function leavingBody(body, read) {
   if (body?.diff === undefined) return body;
-  const isSlot = (d) => Number.isInteger(d?.i) && d.i >= 0 && d.i < SLOTS.length && [d.from, d.to].every((id) => id === null || typeof id === "string");
+  const isSlot = (d) =>
+    Number.isInteger(d?.i) &&
+    d.i >= 0 &&
+    d.i < SLOTS.length &&
+    [d.from, d.to].every((id) => id === null || typeof id === "string");
   if (!Array.isArray(body.diff) || body.diff.length > SLOTS.length || !body.diff.every(isSlot)) return { slots: null };
   const saved = read()[body.mode];
   return { slots: saved.unreadable ? body.slots : applySlotDiff(saved.slots, body.diff).slots };
@@ -265,7 +357,13 @@ export function leavingPicks(body, slateData, read) {
   if (body?.diff === undefined || !PICK_MODES.includes(body.mode)) return body;
   const { mode, locked, excluded, diff } = body,
     state = (s) => s === null || s === "locked" || s === "excluded";
-  if (!diff || typeof diff !== "object" || Object.keys(diff).length > 2000 || !Object.values(diff).every((d) => d && state(d.from) && state(d.to))) return { mode, locked: null };
+  if (
+    !diff ||
+    typeof diff !== "object" ||
+    Object.keys(diff).length > 2000 ||
+    !Object.values(diff).every((d) => d && state(d.from) && state(d.to))
+  )
+    return { mode, locked: null };
   const saved = read()[mode];
   if (saved.unreadable) return { mode, locked, excluded };
   const known = new Set((slateData.players ?? []).map((p) => String(p.dk_id))),
@@ -277,15 +375,29 @@ export function leavingPicks(body, slateData, read) {
 
 /** One mode's working lineup, as readWorking gives it: { slate, mode, slots, dropped, saved_at, carried, replaced, unreadable }. */
 export function modeWorking(slate, slateData, mode) {
-  if (!PICK_MODES.includes(mode)) throw new Error(`Working lineups are kept for Cash and GPP only, not ${String(mode).slice(0, 20)}.`);
+  if (!PICK_MODES.includes(mode))
+    throw new Error(`Working lineups are kept for Cash and GPP only, not ${String(mode).slice(0, 20)}.`);
   return { slate, mode, ...readWorking(slate, slateData)[mode] };
 }
 
 /** Sets one mode's working lineup and keeps the other mode's exactly as stored, in one read and one atomic write; a file holding an
  *  unreadable mode is copied aside and only that mode emptied, marked (mode-file.js, as savePicks). Returns { replaced: null | { copy, emptied, why } }. */
-export function saveWorking(slate, mode, slots, base = undefined) { // base: the mode's saved_at as the page last saw it (mode-file.js saveModeFile; 11-13 audit, state 3)
-  if (!PICK_MODES.includes(mode)) throw new Error(`Working lineups are kept for Cash and GPP only, not ${String(mode).slice(0, 20)}.`);
-  return { replaced: saveModeFile({ file: workingFile(slate), rel: workingRel(slate), slate, mode, fields: { slots }, parse: parseWorkingMode, empty: () => ({ slots: openSlots() }), base }) };
+export function saveWorking(slate, mode, slots, base = undefined) {
+  // base: the mode's saved_at as the page last saw it (mode-file.js saveModeFile; 11-13 audit, state 3)
+  if (!PICK_MODES.includes(mode))
+    throw new Error(`Working lineups are kept for Cash and GPP only, not ${String(mode).slice(0, 20)}.`);
+  return {
+    replaced: saveModeFile({
+      file: workingFile(slate),
+      rel: workingRel(slate),
+      slate,
+      mode,
+      fields: { slots },
+      parse: parseWorkingMode,
+      empty: () => ({ slots: openSlots() }),
+      base,
+    }),
+  };
 }
 
 // ---------- saved lineups: cache/lineups/<slate>.json, { slate, next_id, lineups: [{ id, mode, slots, names, saved_at, late, no?, built_on?, label?, label_at?, tag?, tag_at? }] } ----------
@@ -351,7 +463,9 @@ export function readLineups(slate, slateData) {
       const ids = Array.isArray(l.slots) ? l.slots.map(String) : [];
       const gone = ids.filter((id) => !byId.has(id));
       const check = checkLineup(ids.map((id) => byId.get(id) ?? null));
-      const reasons = gone.length ? [`No longer on this slate: ${gone.join(", ")}.`, ...check.reasons.filter((r) => !/empty slot/.test(r))] : check.reasons;
+      const reasons = gone.length
+        ? [`No longer on this slate: ${gone.join(", ")}.`, ...check.reasons.filter((r) => !/empty slot/.test(r))]
+        : check.reasons;
       const stale = gone.length > 0 || !Array.isArray(l.slots);
       return { ...withHeld(l), stale, legal: check.ok && !stale, reasons };
     }),
@@ -369,7 +483,10 @@ function checkOne(body, slateData) {
   }
   const byId = new Map((slateData.players ?? []).map((p) => [String(p.dk_id), p]));
   const unknown = slots.filter((id) => !byId.has(id));
-  if (unknown.length) return bad(`Unknown player id: ${unknown.map((id) => id.slice(0, 40)).join(", ")}`, [`Not in this slate: ${unknown.map((id) => id.slice(0, 40)).join(", ")}.`]);
+  if (unknown.length)
+    return bad(`Unknown player id: ${unknown.map((id) => id.slice(0, 40)).join(", ")}`, [
+      `Not in this slate: ${unknown.map((id) => id.slice(0, 40)).join(", ")}.`,
+    ]);
   const check = checkLineup(slots.map((id) => byId.get(id)));
   if (!check.ok) return bad(`This lineup is not legal: ${check.reasons.join(" ")}`, check.reasons);
   // Late swap's pins (a started man keeps his slot): each must be a man of this lineup, at the slot the lineup gives him.
@@ -378,7 +495,8 @@ function checkOne(body, slateData) {
     const pins = body.pinned;
     if (typeof pins !== "object" || Array.isArray(pins)) return bad('"pinned" must be an object of player id to slot.');
     for (const [id, slot] of Object.entries(pins)) {
-      if (slots.indexOf(id) < 0 || SLOTS[slots.indexOf(id)] !== slot) return bad(`"pinned" must match the lineup: ${id.slice(0, 40)} is not at ${String(slot).slice(0, 10)}.`);
+      if (slots.indexOf(id) < 0 || SLOTS[slots.indexOf(id)] !== slot)
+        return bad(`"pinned" must match the lineup: ${id.slice(0, 40)} is not at ${String(slot).slice(0, 10)}.`);
     }
     pinned = Object.keys(pins).length ? pins : null;
   }
@@ -386,13 +504,23 @@ function checkOne(body, slateData) {
   const held = checkHeld(body.late ?? null, slots);
   if (held.problem) return bad(held.problem);
   const heldIds = held.value ? [...held.value.started, ...held.value.lock] : [];
-  if (heldIds.length) pinned = { ...pinned, ...Object.fromEntries(heldIds.map((id) => [id, SLOTS[slots.indexOf(id)]])) };
+  if (heldIds.length)
+    pinned = { ...pinned, ...Object.fromEntries(heldIds.map((id) => [id, SLOTS[slots.indexOf(id)]])) };
   // The NO line of the build it came from (lineup/no-list.js, Adam 11-19): kept with the saved lineup, so it stays after the NO is cleared.
   if (!noNamesOk(body.no)) return bad(NO_NAMES_RULE);
   const no = noOf(body.no); // each name cut to 60 characters, so a long name never refuses the save
   const on = body.built_on ?? null;
-  if (on !== null && !(body.mode === "Cash" && BUILD_ON.includes(on))) return bad(`"built_on" must be one of ${BUILD_ON.join(", ")}, on a Cash lineup.`);
-  return { ok: true, slots, mode: body.mode, pinned, late: held.value, ...(no ? { no } : {}), ...(on ? { built_on: on } : {}) };
+  if (on !== null && !(body.mode === "Cash" && BUILD_ON.includes(on)))
+    return bad(`"built_on" must be one of ${BUILD_ON.join(", ")}, on a Cash lineup.`);
+  return {
+    ok: true,
+    slots,
+    mode: body.mode,
+    pinned,
+    late: held.value,
+    ...(no ? { no } : {}),
+    ...(on ? { built_on: on } : {}),
+  };
 }
 /** What a lineup keeps of the build it came from, when it came from one: its NO line, and the number a Cash build was worked on. */
 const fromBuild = (it) => ({ ...(it.no ? { no: it.no } : {}), ...(it.built_on ? { built_on: it.built_on } : {}) });
@@ -410,13 +538,16 @@ export function checkLineupBody(body, slateData) {
   const bad = (message, reasons = []) => ({ ok: false, message, reasons });
   if (!body || typeof body !== "object" || Array.isArray(body)) return bad("Body must be a JSON object.");
   if ("remove" in body) {
-    if (typeof body.remove !== "string" || !body.remove || body.remove.length > 40) return bad('"remove" must be a saved lineup id.');
+    if (typeof body.remove !== "string" || !body.remove || body.remove.length > 40)
+      return bad('"remove" must be a saved lineup id.');
     return { ok: true, remove: body.remove };
   }
   // Many at once (Adam 12-23): { removeMany: [ids] } deletes, { top: [ids] } moves to the top of the list, { tag: { ids, text } } labels ("" takes the label off).
   const idList = (v, what) => {
-    if (!Array.isArray(v) || !v.length || v.length > MAX_SAVED) return { problem: `"${what}" must be a list of 1 to ${MAX_SAVED} saved lineup ids.` };
-    if (v.some((id) => typeof id !== "string" || !id || id.length > 40)) return { problem: `"${what}" must hold saved lineup ids only.` };
+    if (!Array.isArray(v) || !v.length || v.length > MAX_SAVED)
+      return { problem: `"${what}" must be a list of 1 to ${MAX_SAVED} saved lineup ids.` };
+    if (v.some((id) => typeof id !== "string" || !id || id.length > 40))
+      return { problem: `"${what}" must hold saved lineup ids only.` };
     return { ids: [...new Set(v)] };
   };
   if ("removeMany" in body) {
@@ -440,13 +571,27 @@ export function checkLineupBody(body, slateData) {
   }
   if ("names" in body) {
     const { names } = body;
-    if (!names || typeof names !== "object" || Array.isArray(names) || !Object.keys(names).length || Object.keys(names).length > MAX_SAVED) return bad('"names" must give at least one saved lineup id its name.');
-    const off = Object.entries(names).find(([id, n]) => id.length > 40 || typeof n !== "string" || n.trim().length > LABEL_MAX);
+    if (
+      !names ||
+      typeof names !== "object" ||
+      Array.isArray(names) ||
+      !Object.keys(names).length ||
+      Object.keys(names).length > MAX_SAVED
+    )
+      return bad('"names" must give at least one saved lineup id its name.');
+    const off = Object.entries(names).find(
+      ([id, n]) => id.length > 40 || typeof n !== "string" || n.trim().length > LABEL_MAX,
+    );
     if (off) return bad(`The name of lineup ${off[0].slice(0, 40)} must be text of at most ${LABEL_MAX} characters.`);
-    return { ok: true, names: Object.fromEntries(Object.entries(names).map(([id, n]) => [id, n.trim()])), first: body.first === true };
+    return {
+      ok: true,
+      names: Object.fromEntries(Object.entries(names).map(([id, n]) => [id, n.trim()])),
+      first: body.first === true,
+    };
   }
   if ("batch" in body) {
-    if (!Array.isArray(body.batch) || !body.batch.length || body.batch.length > MAX_BATCH) return bad(`"batch" must be a list of 1 to ${MAX_BATCH} lineups.`);
+    if (!Array.isArray(body.batch) || !body.batch.length || body.batch.length > MAX_BATCH)
+      return bad(`"batch" must be a list of 1 to ${MAX_BATCH} lineups.`);
     const items = [];
     for (const [i, one] of body.batch.entries()) {
       const c = checkOne(one, slateData);
@@ -477,7 +622,10 @@ export function dedupeSaved(lineups) {
 /** The 8 men in late-swap order (later tips in the more flexible slots), the order every built lineup is made in; as given when a tip is unreadable.
  *  `pinned` (dk_id -> slot) keeps a started man in the slot he holds; only the others are re-seated around him. */
 function seated(slate, slots, byPlayer, pinned = null) {
-  const a = arrangeForLateSwap(slots.map((id) => byPlayer.get(id)), { refMs: slateRefMs(slate) ?? Date.now(), pinned });
+  const a = arrangeForLateSwap(
+    slots.map((id) => byPlayer.get(id)),
+    { refMs: slateRefMs(slate) ?? Date.now(), pinned },
+  );
   return a.arranged ? a.slots.map((p) => String(p.dk_id)) : slots;
 }
 
@@ -520,7 +668,11 @@ export function addLineups(slate, items, slateData, { spots = null } = {}) {
     }
     const copy = lineups[i],
       holders = fresh.has(String(copy.id)) ? [] : spots && (spots.get(String(copy.id)) ?? []);
-    const { what, lineup } = lateOnCopy(copy, { slots, names, saved_at: now, late: it.late, ...fromBuild(it) }, holders);
+    const { what, lineup } = lateOnCopy(
+      copy,
+      { slots, names, saved_at: now, late: it.late, ...fromBuild(it) },
+      holders,
+    );
     lineups[i] = lineup;
     if (what === "already") done.already += 1;
     else if (what === "kept") done.kept.push({ id: String(copy.id), spots: holders });
@@ -530,7 +682,10 @@ export function addLineups(slate, items, slateData, { spots = null } = {}) {
   const room = Math.max(0, MAX_SAVED - dedupeSaved(file.lineups).length);
   if (done.saved > room) return { over: true, room };
   if (done.saved || done.updated.length || done.recorded.length)
-    writeFileAtomic(lineupsFile(slate), JSON.stringify({ slate, next_id: file.next_id + done.saved, lineups }, null, 1) + "\n");
+    writeFileAtomic(
+      lineupsFile(slate),
+      JSON.stringify({ slate, next_id: file.next_id + done.saved, lineups }, null, 1) + "\n",
+    );
   return { ...readLineups(slate, slateData), ...done };
 }
 
@@ -546,7 +701,9 @@ function lateOnCopy(copy, next, holders) {
   if (sameList(copy.slots, slots)) {
     const men = (r) => r && [[...r.started].sort(), [...r.lock].sort()];
     const had = copy.late === undefined || checkHeld(copy.late, slots).problem ? null : copy.late;
-    return sameList(men(had), men(late)) ? { what: "already", lineup: copy } : { what: "recorded", lineup: { ...copy, late } };
+    return sameList(men(had), men(late))
+      ? { what: "already", lineup: copy }
+      : { what: "recorded", lineup: { ...copy, late } };
   }
   if (!holders || holders.length) return { what: "kept", lineup: copy };
   const { no: _was, built_on: _on, ...rest } = copy; // the NO line and the number it was built on are the run's own, as for a new save
@@ -555,7 +712,8 @@ function lateOnCopy(copy, next, holders) {
 
 /** Hidden id -> shown id for each older-file copy the Saved list hides (same mode, same men as the first saved). Read only; the file is not touched. */
 export function hiddenIdAliases(slate) {
-  const first = new Map(), out = new Map();
+  const first = new Map(),
+    out = new Map();
   for (const l of readLineupsFile(slate).lineups) {
     if (!Array.isArray(l.slots)) continue;
     const k = identity(l);
@@ -570,7 +728,13 @@ export function idsRemovedWith(slate, id) {
   const { lineups } = readLineupsFile(slate);
   const target = lineups.find((l) => String(l.id) === id);
   if (!target) return [];
-  return lineups.filter((l) => String(l.id) === id || (Array.isArray(target.slots) && Array.isArray(l.slots) && identity(l) === identity(target))).map((l) => String(l.id));
+  return lineups
+    .filter(
+      (l) =>
+        String(l.id) === id ||
+        (Array.isArray(target.slots) && Array.isArray(l.slots) && identity(l) === identity(target)),
+    )
+    .map((l) => String(l.id));
 }
 
 /**
@@ -591,7 +755,8 @@ export function nameLineups(slate, names, slateData, { first = false } = {}) {
     return { ...l, label: names[id], label_at: at };
   });
   if (!known) return null;
-  if (moved) writeFileAtomic(lineupsFile(slate), JSON.stringify({ slate, next_id: file.next_id, lineups }, null, 1) + "\n");
+  if (moved)
+    writeFileAtomic(lineupsFile(slate), JSON.stringify({ slate, next_id: file.next_id, lineups }, null, 1) + "\n");
   return readLineups(slate, slateData);
 }
 
@@ -647,7 +812,8 @@ export function tagLineups(slate, ids, text, slateData) {
     return { ...l, tag: text, tag_at: at };
   });
   if (!seen.size) return null;
-  if (tagged) writeFileAtomic(lineupsFile(slate), JSON.stringify({ slate, next_id: file.next_id, lineups }, null, 1) + "\n");
+  if (tagged)
+    writeFileAtomic(lineupsFile(slate), JSON.stringify({ slate, next_id: file.next_id, lineups }, null, 1) + "\n");
   return { ...readLineups(slate, slateData), tagged, missing: [...want].filter((id) => !seen.has(id)) };
 }
 
@@ -663,8 +829,12 @@ export function moveToTop(slate, ids, slateData) {
   const found = want.filter((id) => known.has(id));
   if (!found.length) return null;
   const going = new Set(idsRemovedWithAll(slate, found));
-  const lineups = [...file.lineups.filter((l) => !going.has(String(l.id))), ...file.lineups.filter((l) => going.has(String(l.id)))];
+  const lineups = [
+    ...file.lineups.filter((l) => !going.has(String(l.id))),
+    ...file.lineups.filter((l) => going.has(String(l.id))),
+  ];
   const same = lineups.every((l, i) => l === file.lineups[i]);
-  if (!same) writeFileAtomic(lineupsFile(slate), JSON.stringify({ slate, next_id: file.next_id, lineups }, null, 1) + "\n");
+  if (!same)
+    writeFileAtomic(lineupsFile(slate), JSON.stringify({ slate, next_id: file.next_id, lineups }, null, 1) + "\n");
   return { ...readLineups(slate, slateData), moved: found.length, missing: want.filter((id) => !known.has(id)) };
 }

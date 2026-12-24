@@ -57,13 +57,18 @@ export function movedBy({ listings = null, rosters = null }) {
       box = id ? (listings?.men.get(id) ?? null) : null,
       listed = (team) => Boolean(box?.teams.has(team)),
       theirs = c.ids?.bbr && box && !listed(c.team) ? box.team : c.team; // a combined row ("TOT") names no team: the box man's newest
-    if (listed(man.team) && (c.ids?.bbr || listed(theirs))) return { ok: true, why: `the box scores list him for ${[...box.teams].join(" and ")}` };
+    if (listed(man.team) && (c.ids?.bbr || listed(theirs)))
+      return { ok: true, why: `the box scores list him for ${[...box.teams].join(" and ")}` };
     // the side the boxes do not list him for is the one in question: ESPN must have him there, as a man missing from a roster read before he signed is no proof that he is the other team's man
     const [asked, from] = listed(man.team) ? [theirs, man.team] : [man.team, theirs],
       here = asked === man.team && man.ids?.espn ? { id: String(man.ids.espn) } : onRoster(asked, man.name),
       there = onRoster(from, man.name);
-    if (here && there) return here.id === there.id ? { ok: true, why: `ESPN's rosters have the same man on ${from} and on ${asked}` } : { ok: false, why: `ESPN has two men of this name, on ${from} and on ${asked}` };
-    if (here && there === false) return { ok: true, why: `ESPN's rosters have him on ${asked} and no longer on ${from}` };
+    if (here && there)
+      return here.id === there.id
+        ? { ok: true, why: `ESPN's rosters have the same man on ${from} and on ${asked}` }
+        : { ok: false, why: `ESPN has two men of this name, on ${from} and on ${asked}` };
+    if (here && there === false)
+      return { ok: true, why: `ESPN's rosters have him on ${asked} and no longer on ${from}` };
     return { ok: false, why: `nothing shows he moved between ${theirs} and ${man.team}` };
   };
 }
@@ -91,7 +96,11 @@ export function sharedRosters(root = dataDir()) {
       continue; // the look-back's own read of these files names a damaged one
     }
     const men = (Array.isArray(d?.athletes) ? d.athletes : []).filter((a) => typeof a?.name === "string" && a.id);
-    if (men.length) rosters.set(espnToDk(f.slice(7, -5).toUpperCase()), men.map((a) => ({ id: String(a.id), name: a.name })));
+    if (men.length)
+      rosters.set(
+        espnToDk(f.slice(7, -5).toUpperCase()),
+        men.map((a) => ({ id: String(a.id), name: a.name })),
+      );
   }
   kept.set(root, { sig, rosters });
   return rosters;

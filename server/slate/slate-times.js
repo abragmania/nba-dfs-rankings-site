@@ -9,7 +9,9 @@ export const SLATE_KEY = "main";
 /** A parsed slate.json's lock and latest game tip in milliseconds, each null on its own when unreadable (a lock with no tips keeps the lock). Pure. */
 export function slateTimes(slate, refMs) {
   const lockMs = tipMs(typeof slate?.lock === "string" ? slate.lock : "", refMs);
-  const tips = (Array.isArray(slate?.games) ? slate.games : []).map((g) => tipMs(typeof g?.tip === "string" ? g.tip : "", refMs)).filter((x) => Number.isFinite(x));
+  const tips = (Array.isArray(slate?.games) ? slate.games : [])
+    .map((g) => tipMs(typeof g?.tip === "string" ? g.tip : "", refMs))
+    .filter((x) => Number.isFinite(x));
   return { lockMs: Number.isFinite(lockMs) ? lockMs : null, lastTipMs: tips.length ? Math.max(...tips) : null };
 }
 
@@ -20,21 +22,30 @@ function ownTips(slate, refMs) {
     const tip = tipMs(typeof g?.tip === "string" ? g.tip : "", refMs);
     for (const t of [g?.away, g?.home]) if (typeof t === "string") out.set(t, tip);
   }
-  for (const p of Array.isArray(slate?.players) ? slate.players : []) if (typeof p?.team === "string" && !out.has(p.team) && typeof p.tip === "string") out.set(p.team, tipMs(p.tip, refMs));
+  for (const p of Array.isArray(slate?.players) ? slate.players : [])
+    if (typeof p?.team === "string" && !out.has(p.team) && typeof p.tip === "string")
+      out.set(p.team, tipMs(p.tip, refMs));
   return out;
 }
 
 /** Each team's own cut from a parsed slate.json: Map team -> its game's tip in ms (ownTips), the slate's lock when that tip does not read, null with neither. Pure. */
 export function teamTips(slate, refMs) {
-  const { lockMs } = slateTimes(slate, refMs), out = new Map();
+  const { lockMs } = slateTimes(slate, refMs),
+    out = new Map();
   for (const [t, tip] of ownTips(slate, refMs)) out.set(t, Number.isFinite(tip) ? tip : lockMs);
   return out;
 }
 
 /** The slate's cuts for tippedAt: { tips (teamTips), lockMs (null when it does not read), unread (teams whose own tip does not read), firstTipMs (the earliest readable tip, null with none) }. Pure. */
 export function teamCuts(slate, refMs) {
-  const own = ownTips(slate, refMs), read = [...own.values()].filter((x) => Number.isFinite(x));
-  return { tips: teamTips(slate, refMs), lockMs: slateTimes(slate, refMs).lockMs, unread: new Set([...own].filter(([, x]) => !Number.isFinite(x)).map(([t]) => t)), firstTipMs: read.length ? Math.min(...read) : null };
+  const own = ownTips(slate, refMs),
+    read = [...own.values()].filter((x) => Number.isFinite(x));
+  return {
+    tips: teamTips(slate, refMs),
+    lockMs: slateTimes(slate, refMs).lockMs,
+    unread: new Set([...own].filter(([, x]) => !Number.isFinite(x)).map(([t]) => t)),
+    firstTipMs: read.length ? Math.min(...read) : null,
+  };
 }
 
 /**
@@ -50,7 +61,10 @@ export function teamCut(cuts, team) {
 }
 
 /** The one rule: a team counts as tipped at atMs when atMs is at or after its cut (teamCut: its tip, else the lock, else the earliest tip); with no readable cut at all it counts as tipped (fails closed). Pure. */
-export const tippedAt = (cuts, team, atMs) => { const { ms } = teamCut(cuts, team); return !Number.isFinite(ms) || atMs >= ms; };
+export const tippedAt = (cuts, team, atMs) => {
+  const { ms } = teamCut(cuts, team);
+  return !Number.isFinite(ms) || atMs >= ms;
+};
 
 /**
  * A named slate's teams whose game has not tipped at nowMs, sorted (news, resend and reversal go on for them after lock; a game whose tip does not read is cut at the lock). None when the slate's
