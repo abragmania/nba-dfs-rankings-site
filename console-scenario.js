@@ -2,7 +2,6 @@
 import { isNum } from "./figures.js";
 import { FLIP_ROLES, liveFlips, resolveRoles } from "./console-roles.js";
 import { oursUse, rolesFromEngine, oursFor, chartUsualNote } from "./console-ours.js";
-import { unstampedNote, heldNote } from "./typed-aside.js";
 import { withStanding } from "./console-tier.js";
 import { scenarioRates } from "./usage-rate.js";
 import {
@@ -19,7 +18,6 @@ import {
   pinsOnPlaying,
   tgTonightOf,
   minutesFor,
-  typedVerdicts,
   handoutNote,
 } from "./console-engine.js";
 
@@ -89,7 +87,7 @@ function usageFor(team, outSet, tonightSet0, m, pins, flips) {
   const start = {};
   for (const p of team.men) start[p.id] = outSet.has(p.id) ? 0 : usageStart(asTg(p), m[p.id], tonightSet.has(p.id));
   const gaveUp = team.men.filter(
-    (p) => !outSet.has(p.id) && (own(pins.m, p.id) || own(flips, p.id)) && m[p.id] === 0 && !own(uPins, p.id),
+    (p) => !outSet.has(p.id) && (own(pins.m, p.id) || own(pins.a, p.id) || own(flips, p.id)) && m[p.id] === 0 && !own(uPins, p.id),
   );
   const added = team.men.filter((p) => outSet.has(p.id) && !tonightSet.has(p.id));
   const back = team.men.filter((p) => tonightSet.has(p.id) && !outSet.has(p.id));
@@ -205,7 +203,7 @@ export const sum = (rows, k) => {
   return known.length ? known.reduce((a, b) => a + b, 0) : null;
 };
 
-const OFF_SCENARIO = { m: false, u: false, d: false, p: false, r: false };
+const OFF_SCENARIO = { m: false, a: false, u: false, d: false, p: false, r: false };
 
 /**
  * Men a flip or a mark moved without his touching them (a starter pushed out of the five, a backup pulled in): where the chart names the five, whoever's resolved role differs from the same outs with no flips
@@ -272,18 +270,11 @@ export function scenario(team0, outs = [], pins = emptyPins()) {
   const benched = callsOf(team, flips, roles),
     implicit = implicitFlips(team, outSet, flips, roles, benched);
   const moved = movedOf(implicit, flips, benched),
-    typedIds = Object.keys(pins.m ?? {}),
+    typedIds = [...new Set([...Object.keys(pins.m ?? {}), ...Object.keys(pins.a ?? {})])], // a man with a Console number of his: no Minutes-page number of his is read (console-tier.js)
     flipMoved = implicitFlips(team, outSet, flips, roles); // flipMoved: the men his own flips moved, marks aside (round 2, item 4)
-  let tv = typedVerdicts(team, outSet, pins.m ?? {}, roles, flips),
-    mp = { ...pins, m: tv.kept }; // his typed numbers a later role change set aside (Adam 9:46 AM 11-20)
-  let mf = minutesFor(team, outSet, tonightSet, mp.m, flips, implicit, typedIds, benched, flipMoved);
-  const noFig = new Set(Object.keys(tv.aside).filter((id) => !isNum(mf.minutes[id]))); // the money review of 11-20, finding 2: no figure in the new role, so his number stands, named
-  if (noFig.size) {
-    tv = typedVerdicts(team, outSet, pins.m ?? {}, roles, flips, (id) => !noFig.has(id));
-    mp = { ...pins, m: tv.kept };
-    mf = minutesFor(team, outSet, tonightSet, mp.m, flips, implicit, typedIds, benched, flipMoved);
-  }
-  const { minutes: m, basis, flag, label, median, fromOurs, pageAside, totalNote, lostNote } = mf;
+  const mp = pins;
+  const mf = minutesFor(team, outSet, tonightSet, mp.m, flips, implicit, typedIds, benched, flipMoved, pins.a ?? {});
+  const { minutes: m, basis, model: adjModel, flag, label, median, fromOurs, totalNote, lostNote } = mf;
   const use = oursUse(team),
     clean = oursFor(team, outSet, flips, {}, false, typedIds); // his flips are not read here (no edits), the lineup news's own are (console-tier.js), as on the board
   const oursNote = !use.ok ? oursMissingNote(use.why) : null; // G62: the one place TwoGun's minutes still feed the optimizer, said on the team
@@ -321,6 +312,7 @@ export function scenario(team0, outs = [], pins = emptyPins()) {
       };
     const pinned = {
       m: own(mp.m, p.id),
+      a: own(pins.a, p.id),
       u: own(pins.u, p.id),
       d: own(pins.d, p.id),
       p: own(pins.p, p.id),
@@ -329,7 +321,7 @@ export function scenario(team0, outs = [], pins = emptyPins()) {
     const held = rateIn(p, { team, B, u, min: m[p.id], pinned, wasOut: tonightSet.has(p.id), typedRate: pins.d?.[p.id] });
     const formula = isNum(m[p.id]) && isNum(held.rate) ? m[p.id] * held.rate : null;
     const proj = pinned.p ? pins.p[p.id] : formula;
-    const backOnZero = tonightSet.has(p.id) && !pinned.m && !pinned.r && !(m[p.id] > 0);
+    const backOnZero = tonightSet.has(p.id) && !pinned.m && !pinned.a && !pinned.r && !(m[p.id] > 0);
     const missing = [];
     if (m[p.id] === null) missing.push(basis[p.id] ? `min: ${basis[p.id]}` : "min");
     if (u.shown[p.id] === null) missing.push("usg");
@@ -341,7 +333,7 @@ export function scenario(team0, outs = [], pins = emptyPins()) {
       id: p.id,
       out: false,
       role: roles[p.id],
-      min_aside: tv.aside[p.id] ?? pageAside[p.id] ?? null,
+      ...(pinned.a ? { adj: pins.a[p.id], min_model: adjModel[p.id] ?? null } : {}), // his adjustment and the model's figure under it (Adam 6:23 PM 12-23)
       ...oursFields,
       min_from_ours: fromOurs.has(p.id),
       min_flag: flag[p.id] ?? null,
@@ -379,8 +371,6 @@ export function scenario(team0, outs = [], pins = emptyPins()) {
         rolesNote,
         oursNote,
         totalNote ?? clean?.totalNote,
-        unstampedNote(tv.unstamped),
-        heldNote(tv.held),
         lostNote,
         u.note,
         team.rate_usage?.missing

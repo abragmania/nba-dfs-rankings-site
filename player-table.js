@@ -18,14 +18,11 @@ import { bumpControlHtml, bumpFigureHtml } from "./bump-control.js";
 import { rowPin } from "./lateswap-panel.js";
 import { oppCellInner, paceCellInner, oppStripHtml, oppSort, paceSort } from "./opp-view.js";
 import { tonightRate, isNum, projAside, doubtfulNow, outFor, valuePer1k } from "./figures.js";
-import { listRoleHtml, undoChipHtml, asideChipHtml } from "./board-marks.js";
+import { listRoleHtml, undoChipHtml, adjTagHtml } from "./board-marks.js";
+import { adjText } from "./console-engine.js";
 import { stepHtml, wholeText } from "./min-step.js";
 import { tgMin } from "./lineup-proposals.js";
 import { noCellHtml, noTagHtml } from "./no-picks.js";
-
-/** Whether the board's minutes `v` are the figure a set-aside gives (aside.fig: the Console's, or the engine's for a Minutes-page number), within a hundredth: only then is the number shown as set aside. */
-export const asideOnBoard = (aside, v) =>
-  Boolean(aside) && isNum(v) && isNum(aside.fig) && Math.abs(v - aside.fig) < 0.01;
 
 /**
  * The Value column's scale for tonight (Adam 5:27 PM 12-10: a smooth scale relative to the night, no top-N buckets). Pure; computed once per render over the whole slate.
@@ -328,31 +325,6 @@ export function gapChipHtml(players, on) {
   const names = men.map(({ p, w }) => `${p.name}: ${w.join("; ")}`).join("\n");
   return `<button data-chip="gap" class="chip gapchip${on ? " on" : ""}" title="${esc(`${men.length} player${men.length === 1 ? "" : "s"} worth a look (${rule}; nothing is changed). ${on ? "Click to show everyone again" : "Click to show only these men"}\n${names}`)}">⚠ Check <b>${men.length}</b></button>`;
 }
-export const UPDATE_SHARE = 0.25; // Adam 5:19 PM 12-23
-/**
- * Why a man is on the Update chip, or null: minutes of his are on the row and the model's figure has moved UPDATE_SHARE or more from what it said when he typed them (overrides.js min_ref). A number
- * saved with no reference is not known and not listed; one he has just retyped (not yet answered) no longer matches its reference. Pure.
- */
-export function updateOf(p) {
-  const ref = p?.min_ref;
-  if (!ref || !hisMin(p) || !isNum(p.base_minutes) || !isNum(p.minutes) || Math.abs(p.minutes - ref.typed) >= 0.05) return null;
-  const moved = Math.abs(p.base_minutes - ref.model);
-  if (moved === 0 || moved < UPDATE_SHARE * ref.model) return null;
-  return `model ${wholeText(ref.model)} when you set ${wholeText(ref.typed)}; now ${wholeText(p.base_minutes)}${ref.news ? ` after ${ref.news}` : ", with no teammate ruled out or back since"}`;
-}
-/** The Update chip beside the Check chip, on the Player list only: the men updateOf names, a click filters to them (filters.js "update"). At zero it is dim; with the filter on it stays live. */
-export function updateChipHtml(players, on) {
-  const men = players.map((p) => ({ p, w: updateOf(p) })).filter((x) => x.w);
-  const rule = `your typed minutes, and the model's have moved ${Math.round(UPDATE_SHARE * 100)}% or more since`;
-  if (!men.length) {
-    const why = `No man to update (${rule}).`;
-    return on
-      ? `<button data-chip="update" class="chip gapchip updchip on zero" title="${esc(`${why} Click to show everyone again`)}">⚠ Update <b>0</b></button>`
-      : `<button class="chip gapchip updchip zero" disabled title="${esc(why)}">⚠ Update <b>0</b></button>`;
-  }
-  const names = men.map(({ p, w }) => `${p.name}: ${w}`).join("\n");
-  return `<button data-chip="update" class="chip gapchip updchip${on ? " on" : ""}" title="${esc(`${men.length} player${men.length === 1 ? "" : "s"} to update (${rule}). ${on ? "Click to show everyone again" : "Click to show only these men"}\n${names}`)}">⚠ Update <b>${men.length}</b></button>`;
-}
 /** Min minus Usual, to the tenth as Min shows; null when either figure is missing (never a stand-in): the player card's Usual minutes row. */
 export const minChg = (p) =>
   typeof p.minutes === "number" && typeof p.min_usual === "number"
@@ -534,28 +506,23 @@ function figCell(k, p, x) {
   const shown = v == null ? dash(col.title) : k === "salary" ? money(v) : v.toFixed(1);
   // Minutes set in the console stay across pulls, as a typed projection does, so they wear its marker and name TwoGun's figure.
   if (k === "minutes") {
-    // Min is typeable (Adam, 11-07): the number goes to the console as his typed minutes, and the console sends the board his projection.
-    const mk = x.mark?.m,
+    // Min is typeable (Adam, 11-07): what he types or steps goes to the console as his adjustment on the model's figure (Adam 6:23 PM 12-23), and the console sends the board his minutes and projection.
+    const adj = x.mark?.a ?? null,
+      mk = adj ?? x.mark?.m,
       applied = v != null && hisMin(p),
       tg = tgMin(p);
     const tgText = `TwoGun's ${typeof tg === "number" ? wholeText(tg) : "none"}`;
-    // a typed number a later role change set aside (typed-aside.js) shows as set aside only once the board holds the figure that replaces it (the Console's send, by itself on a live slate):
-    // until then his number is still what the board and the optimizer use, and the cell says so (the lead's render check of 11-20)
-    const aside = asideOnBoard(mk?.aside, v)
-        ? mk.aside
-        : !mk && asideOnBoard(p.ours?.min_aside && { ...p.ours.min_aside, fig: p.ours.minutes }, v)
-          ? p.ours.min_aside
-          : null,
-      used = mk && !aside;
-    const hover = used
-      ? `Your typed minutes; ${tgText}. Click to change them`
-      : applied && !aside
-        ? `From the console; ${tgText}. Click to type his minutes`
-        : "Click to type his minutes; Proj = Min × DK/min";
+    const used = Boolean(mk);
+    const hover = adj
+      ? `The model's ${typeof adj.live === "number" ? wholeText(adj.live) : "figure (none)"} with your ${adjText(adj.v)} adjustment, which moves with the model; ${tgText}. Click to type his minutes`
+      : mk
+        ? `Your typed minutes; ${tgText}. Click to change them`
+        : applied
+          ? `From the console; ${tgText}. Click to type his minutes`
+          : "Click to type his minutes; Proj = Min × DK/min";
     const gap = checkGapOf(p),
-      why = [gap ? gapTitle(gap) : null, updateOf(p)].filter(Boolean), // one mark, both reasons on its hover
-      warn = why.length ? `<i class="gapw" title="${esc(why.join("\n"))}">⚠</i>` : "";
-    return `<td class="${col.cls}"><span class="cu">${aside ? asideChipHtml(p.dk_id, { aside }) : mk ? undoChipHtml(p.dk_id, "m", mk) : ""}</span>${stepHtml(`<span class="cedit${used ? " ctyped" : applied ? " min-typed" : ""}" data-edit="cmin" data-id="${esc(p.dk_id)}" title="${esc(withWhy(hover))}">${v == null ? shown : wholeText(v)}</span>`, p.dk_id, p.team, v == null)}${warn}</td>`; // the gap mark sits right of the stepper and the undo chip left of it, each hung out of the flow (board-cells.css), so the stepper stays centred with or without them
+      warn = gap ? `<i class="gapw" title="${esc(gapTitle(gap))}">⚠</i>` : "";
+    return `<td class="${col.cls}"><span class="cu">${mk ? undoChipHtml(p.dk_id, adj ? "a" : "m", mk) : ""}</span>${stepHtml(`<span class="cedit${used ? " ctyped" : applied ? " min-typed" : ""}" data-edit="cmin" data-id="${esc(p.dk_id)}" title="${esc(withWhy(hover))}">${v == null ? shown : wholeText(v)}</span>`, p.dk_id, p.team, v == null)}${warn}${adjTagHtml(adj)}</td>`; // the gap mark sits right of the stepper, his adjustment under it and the undo chip left of it, each hung out of the flow (board-cells.css), so the stepper stays centred with or without them
   }
   return `<td class="${col.cls}">${shown}</td>`;
 }

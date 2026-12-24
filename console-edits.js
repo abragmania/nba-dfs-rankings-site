@@ -5,7 +5,7 @@ import { FN } from "./console-cmd.js";
 import { roleMove, ROLE_LABEL, swapStarterMove } from "./console-roles.js";
 import { manAsLeft, stillAsLeft } from "./console-marks.js";
 import { MARK_ROLES } from "./role-marks.js";
-import { STEP, saveDirty, mutate, nameOf, setPin, clearFlip } from "./console-moves.js";
+import { saveDirty, mutate, nameOf, clearFlip } from "./console-moves.js";
 
 /** One lineup-news entry saved on its team (lineup-bar.js). Not a history step: undo and redo never touch the news record. */
 export function setNews(c, t, key, entry) {
@@ -96,7 +96,7 @@ function carryPins(S, T, from, to, changes) {
   if (!hasPins(S.pins[to])) {
     S.pins[to] = structuredClone(pinsOf(S, from));
     moveStamps(S, from, to);
-  } // the copied pins keep their stamps (typed-aside.js)
+  } // the copied pins keep their stamps (typed-stamp.js)
   else {
     const r = pinsOf(S, to).r;
     for (const [id, role] of Object.entries(changes))
@@ -105,7 +105,7 @@ function carryPins(S, T, from, to, changes) {
   }
   // Typed numbers are never lost: a scenario left holding typed pins (minutes, usage, DK/min, projection) is kept, and shows only as a
   // "pins not on show" note. An unsaved scenario left with role flips alone, or nothing, is dropped.
-  const typed = ["m", "u", "d", "p"].some((k) => Object.keys(S.pins[from]?.[k] ?? {}).length);
+  const typed = ["m", "a", "u", "d", "p"].some((k) => Object.keys(S.pins[from]?.[k] ?? {}).length);
   if (!typed && from !== "" && from !== T.tonightKey && !S.saved.includes(from) && !(S.shown ?? []).includes(from))
     delete S.pins[from];
   if (S.pins[from] && !(S.left ??= []).includes(from)) S.left.push(from); // a copy he left by moving: dropCopies may drop it once it holds nothing different
@@ -278,12 +278,6 @@ export function stepTeam(c, dir) {
     i = codes.indexOf(c.G.cur),
     n = codes.length;
   jumpTeam(c, codes[(i + dir + n) % n]);
-}
-export function adjust(c, inp, dir, big) {
-  const k = inp.dataset.k,
-    v = parseFloat(inp.dataset.v);
-  if (Number.isNaN(v) || inp.readOnly) return;
-  setPin(c, inp.dataset.team, inp.dataset.i, k, v + dir * STEP[k][big ? 1 : 0]);
 }
 export function resetScenario(c) {
   const code = c.G.cur;

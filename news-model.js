@@ -22,6 +22,7 @@ import {
 import { newsRuling, newestStatusCards, statusEntries, statusNote, cleanBody } from "./news-status.js";
 import { isOut } from "./figures.js";
 import { wholeText, slateRefMs } from "./board-util.js";
+import { adjText } from "./console-engine.js";
 import { allStarted } from "./pull-now-fresh.js";
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
@@ -288,9 +289,10 @@ export function markOf(view, team, id) {
   if (has("benched")) return "Bench";
   if (has("s")) return "S";
   if (has("typed")) {
-    const tm = m.typedMin?.[String(id)],
+    const am = m.adjMin?.[String(id)],
+      tm = m.typedMin?.[String(id)],
       tr = m.typedRate?.[String(id)];
-    return isNum(tm) ? `m ${wholeText(tm)}` : isNum(tr) ? `d ${tr.toFixed(2)}` : "typed";
+    return isNum(am) ? `m ${adjText(am)}` : isNum(tm) ? `m ${wholeText(tm)}` : isNum(tr) ? `d ${tr.toFixed(2)}` : "typed";
   }
   return null;
 }

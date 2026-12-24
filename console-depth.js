@@ -12,7 +12,8 @@ import { calc, outPinsNote } from "./console-model.js";
 import { stepHtml } from "./min-step.js";
 import { wholeMin, wholeText } from "./board-util.js";
 import { whatifLoadHtml } from "./console-whatif.js";
-import { keyOf, outsOf, RATE_USAGE_SHARE } from "./console-engine.js";
+import { keyOf, outsOf, RATE_USAGE_SHARE, adjText } from "./console-engine.js";
+import { basisText } from "./console-render.js";
 import { marksOf, liveText } from "./console-marks.js";
 import { syncWords } from "./console-auto.js";
 import { nameChip, outNote, stripHtml } from "./console-news.js";
@@ -175,6 +176,7 @@ function basisChips(b) {
 function basisOf(r, T, S) {
   const p = r.p;
   if (r.pinned.m) return { tag: "you", text: "Yours", delta: "", title: "minutes typed by you", chips: [] };
+  if (r.pinned.a) return { tag: "you", text: "Yours", delta: adjText(r.adj), title: basisText(r), chips: [] }; // his adjustment on the model (Adam 6:23 PM 12-23)
   if (r.min_from_ours || (oursUse(T).ok && r.min_basis)) {
     // the engine's minutes, always on a team with its inputs (Adam 10:36 AM 12-08)
     const s = shortBasis(r.min_label) ?? { text: "Minutes engine", delta: "" };
@@ -232,12 +234,9 @@ function numBox(team, r, k, mark) {
     shown = k === "m" ? wholeText(v) : f2(v); // minutes show as the nearest whole minute, with the - and + buttons (min-step.js)
   const label = k === "m" ? "minutes" : "DK points per minute",
     usage = k === "d" ? `\n${usageText(r)}` : "";
-  const box = `<input class="fin${k === "m" ? " mfin" : ""}${mark && !(k === "m" && r.min_aside) ? " pin" : ""}" data-k="${k}" data-id="${esc(r.id)}" data-team="${esc(team)}" value="${shown ?? ""}"${k === "m" && isNum(v) ? ` data-exact="${Math.round(v * 1000) / 1000}"` : ""} inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="${esc(r.p.name)} ${label}" title="${esc(`${mark ? "Your number. " : ""}Type his ${label}; Enter keeps it. Projection = minutes x DK/min${usage}`)}"${shown === null ? ` placeholder="—"` : ""}>`;
-  const aside =
-    k === "m" && r.min_aside
-      ? `<button class="rv" type="button" data-restore="${esc(r.id)}" data-team="${esc(team)}"${hover(`${r.min_aside.words.charAt(0).toUpperCase()}${r.min_aside.words.slice(1)}. Click to use it again`)}>&#8617; ${esc(wholeText(r.min_aside.value) ?? "")}</button>`
-      : ""; // Adam 9:46 AM 11-20 (typed-aside.js)
-  return `<span class="nb nb-${k}">${k === "m" ? stepHtml(box, r.id, team, r.out || shown === null) : box}<span class="cs">${aside || (mark ? chip(team, r.id, k, mark, k === "m" ? (wholeText(mark.live) ?? "—") : (f2(mark.live) ?? "—")) : "")}</span></span>`;
+  const box = `<input class="fin${k === "m" ? " mfin" : ""}${mark ? " pin" : ""}" data-k="${k}" data-id="${esc(r.id)}" data-team="${esc(team)}" value="${shown ?? ""}"${k === "m" && isNum(v) ? ` data-exact="${Math.round(v * 1000) / 1000}"` : ""} inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="${esc(r.p.name)} ${label}" title="${esc(`${mark ? "Your number. " : ""}Type his ${label}; Enter keeps it. Projection = minutes x DK/min${usage}`)}"${shown === null ? ` placeholder="—"` : ""}>`;
+  const adj = k === "m" && mark?.kind === "a" ? `<i class="madj" title="${esc(`Your adjustment on the model's ${wholeText(mark.live) ?? "—"}`)}">${esc(adjText(mark.v))}</i>` : ""; // his adjustment beside his minutes (Adam 6:23 PM 12-23)
+  return `<span class="nb nb-${k}">${k === "m" ? stepHtml(box, r.id, team, r.out || shown === null) : box}<span class="cs">${mark ? chip(team, r.id, k, mark, k === "m" ? (wholeText(mark.live) ?? "—") : (f2(mark.live) ?? "—")) : ""}${adj}</span></span>`;
 }
 
 /** Salary and Value: read-only plain text (Adam 10:17 AM 11-18, never a box). A missing salary or projection is a dash with the reason, never 0. */
@@ -310,12 +309,12 @@ function manRow(team, r, T, S, mk, rank, N, vr) {
     : "";
   const omark = mk?.out ? chip(team, r.id, "out", mk.out, "out") : "";
   const proj = isNum(r.proj)
-    ? `<b class="pj${r.pinned.m || r.pinned.d ? " pin" : ""}">${f1(r.proj)}</b>`
+    ? `<b class="pj${r.pinned.m || r.pinned.a || r.pinned.d ? " pin" : ""}">${f1(r.proj)}</b>`
     : miss(r.missing.join(", ") || "no projection");
   return `<div class="row${mk ? " marked" : ""}" data-row="${esc(r.id)}">
 <span class="ps"${posHover(T, r.id)}>${esc(starter ? rank || pos0(p) || "—" : rank)}</span>
 <span class="who">${consoleNameOpen(p, p.name, "span", "nm")}<span class="pp">${esc(p.pos ?? "")}</span>${nameChip(N, p)}${mrChip(T.tier?.men?.[r.id]?.mr, "nwc nchip mrc")}${basisChips(b)}</span>
-${salCell(p)}${numBox(team, r, "m", mk?.m)}${tgCell(p.tg_min, "minutes", "tgm")}${numBox(team, r, "d", mk?.d)}
+${salCell(p)}${numBox(team, r, "m", mk?.a ? { ...mk.a, kind: "a" } : mk?.m)}${tgCell(p.tg_min, "minutes", "tgm")}${numBox(team, r, "d", mk?.d)}
 <span class="r">${proj}</span>${tgCell(p.tg_proj, "projection", "tgp")}${valCell(r, vr)}${avgCell(av.season, av.whySeason, av.nSeason, "avs")}${avgCell(av.last10, av.whyLast, av.nLast, "avl")}
 <span class="tgl"><button class="tg s${starter ? " on" : ""}" type="button" data-s="${esc(r.id)}" data-team="${esc(team)}"${hover(starter ? "Starting. Click to send him to the bench" : "Click to mark him a starter (S)")}>S</button><span class="cs">${rmark}</span></span>
 <span class="tgl"><button class="tg bp${r.role === "bench_plus" ? " on" : ""}" type="button" data-dbp="1" data-id="${esc(r.id)}" data-team="${esc(team)}"${starter ? ' disabled title="A starter is not Bench+"' : ` title="${r.role === "bench_plus" ? "Bench+ tonight. Click to make him plain Bench" : "Click to make him Bench+ tonight: he goes to the head of the bench order"}"`}>B+</button></span>

@@ -14,6 +14,7 @@ import { resendHeld } from "./resend.js";
 import { SLATE_NAME, readSlate } from "./store.js";
 import { buildInputs } from "../../site/shim/app-only.js";
 import { readScenarios, writeScenarios, checkTeamBody } from "./scenarios.js";
+import { migrateTypedMinutes, typedKeptLine } from "./min-adjust.js";
 import { planApply, applyRecord, reverseChanges, checkKeys, checkTeams, sourceRefusal } from "./console-apply.js";
 import { readOverrides, writeOverrides, applyChanges, mergeOverrides } from "./overrides.js";
 import { basePlayers } from "./base-players.js";
@@ -92,6 +93,23 @@ const publicPlan = ({ changes, rows, min_moves, flag_moves, holds, teams, refuse
 /** count: men whose projection an Apply set. min_count: men holding applied minutes, read from the overrides, the only place they are kept. */
 const appliedView = (applied, overrides) => (applied ? { at: applied.at, count: Object.keys(applied.set).length, min_count: Object.keys(overrides.min ?? {}).length, keys: applied.keys ?? {}, set: Object.fromEntries(Object.entries(applied.set).map(([id, e]) => [id, e.to])) } : null); // set: { id: the number the Apply wrote }, so the page does not call it his
 
+/**
+ * The slate's turn of his typed minutes into adjustments (min-adjust.js), before the page reads his work: the line naming any still typed, or null. Only in the app (server.js adjustTyped): the public
+ * site never converts, it takes the app's converted file from the next publish (the review of 12-23, finding 3). Its failure is logged and the read goes on: his typed numbers are still read as typed,
+ * so nothing on screen is wrong meanwhile.
+ */
+export function adjustOnce(ctx, slate, inputs, nowMs) {
+  if (ctx?.adjustTyped !== true) return null;
+  try {
+    const r = migrateTypedMinutes(slate, inputs, nowMs);
+    return typedKeptLine(r?.kept, (id) => Object.values(inputs?.teams ?? {}).flatMap((t) => t.men ?? []).find((p) => p.id === id)?.name ?? id);
+  } catch (e) {
+    throwIfCodeFault(e);
+    error("the typed minutes could not be turned into adjustments; they are still read as typed", { slate, error: e.message });
+    return `Your typed minutes could not be turned into adjustments (${e.message}); they are still read as typed`;
+  }
+}
+
 async function handleRead(req, res, slate, ctx) {
   if (req.method !== "GET") return ctx.fail(res, 405, "METHOD", "GET only.");
   if (!SLATE_NAME.test(slate)) return ctx.fail(res, 400, "BAD_SLATE", "Slate names look like 2026-10-29-main.");
@@ -107,8 +125,9 @@ async function handleRead(req, res, slate, ctx) {
   // without waiting for a send (a chart move changes the engine's figures, which no send carries)
   const players = new URL(req.url ?? "/", "http://console").searchParams.get("players") === "1" ? rowsOn(ctx, slate, oursOn(ctx, slate, slateData, keep, nowMs), "the console read") : null;
   try {
+    const typedKept = adjustOnce(ctx, slate, inputs, nowMs);
     const file = readScenarios(slate);
-    ctx.send(res, 200, { inputs, scenarios: { teams: file.teams, applied: appliedView(file.applied, readOverrides(slate)), his_at: file.his_at ?? null }, ...(players ? { players } : {}) }); // his_at: the stamp the page sends back as `base`, so a stale page cannot write over a brought-down record
+    ctx.send(res, 200, { inputs, scenarios: { teams: file.teams, applied: appliedView(file.applied, readOverrides(slate)), his_at: file.his_at ?? null }, ...(players ? { players } : {}), ...(typedKept ? { typed_kept: typedKept } : {}) }); // his_at: the stamp the page sends back as `base`, so a stale page cannot write over a brought-down record
   } catch (e) {
     if (!answerFileError(res, ctx, slate, e)) throw e;
   }

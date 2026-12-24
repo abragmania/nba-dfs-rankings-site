@@ -1,6 +1,6 @@
 // The board page's filter, team chip, position tab and Out chip drawing and the full redraw, moved out of board.js.
 import { esc, logo, keepFocus, remScale } from "./board-util.js";
-import { gapChipHtml, updateChipHtml } from "./player-table.js";
+import { gapChipHtml } from "./player-table.js";
 import { filtersOn, salaryRange, teamsOf } from "./filters.js";
 import { chipsHtml } from "./board-views.js";
 import { noChipHtml, LATE } from "./no-picks.js";
@@ -77,7 +77,7 @@ export function renderChips() {
     });
   // The gap chip rides the team-chip row: the toolbar's first row has no room for it at 1920 (renderTeamChips rebuilds that row, and renderRows follows it).
   // The NO chip sits beside the Min gap alert (Adam 11-19), loud and red, naming the open mode's NO men.
-  const gap = gapChipHtml(S.players, S.pickFilter === "gap") + updateChipHtml(S.players, S.pickFilter === "update"),
+  const gap = gapChipHtml(S.players, S.pickFilter === "gap"),
     noc = noChipHtml({
       mode: panel.lateSwap() ? LATE : panel.mode(),
       ids: noPicks.ids(),

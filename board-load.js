@@ -192,7 +192,8 @@ export function renderSources() {
     bc = $("bcheck"),
     carried = s ? carriedRows() : []; // his locks, excludes and working lineup from before Cash and GPP were kept apart, counted (G62)
   S.carriedShown = JSON.stringify(carried);
-  const warn = s ? warnFootHtml(s.board_check, s.his_in_pool, carried) : "";
+  const kept = s ? scenarioConsole.typedKept?.(S.name) : null; // his typed minutes the app could not turn into adjustments (the review of 12-23, finding 4)
+  const warn = (s ? warnFootHtml(s.board_check, s.his_in_pool, carried) : "") + (kept ? `<div class="bwarn">${String(kept).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch])}</div>` : "");
   bc.innerHTML = warn;
   bc.hidden = !warn; // the explaining note lines are never on the page (Adam 11-19); they are in the dropdown's Board checks and Notes
   if (!s) {

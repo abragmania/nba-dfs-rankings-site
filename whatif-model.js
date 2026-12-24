@@ -3,7 +3,7 @@
 // console-model.js calc on the team as the board holds it (buildTeam on his saved work and Apply keys, as the server's resend builds it), index 1 is the same calc with the
 // what-if men added to the Outs and his typed edits as Console pins (m minutes, u usage, d DK/min), so a usage edit moves DK/min by the Console's usage scaling (console-engine.js rateAt).
 // Never TwoGun's figures or Out list (Adam 11-19). A missing figure stays null and is counted, never stood in for (R1, G62).
-import { keyOf, emptyPins, LOW_MINUTES } from "./console-engine.js";
+import { keyOf, emptyPins, LOW_MINUTES, ADJUST_CAP } from "./console-engine.js";
 import { buildTeam, calc, chipName, hasPins } from "./console-model.js";
 import { isNum, valuePer1k } from "./figures.js";
 import { PIN_MAX } from "./override-limits.js";
@@ -47,20 +47,71 @@ export function withEdits(pins, edits) {
 export const whatifId = (outs, starts = []) => (starts.length ? `${keyOf(outs)}^${keyOf(starts)}` : keyOf(outs));
 
 /**
- * The state index 1 is worked on: the board's pins carried to the what-if scenario (a scenario of his own there wins, as the Console's carry does), his edits on top, his minutes stamps with them.
- * The men it has starting (w.starts, Adam 1:37 PM 11-20) are marked Starter as standing marks for this sum only, so the engine builds the five the board's way (role-marks.js fiveWithMarks, the rule
- * the board's markedFive runs): the arm rule uses a what-if only when the confirmed five already has them starting, so this is the board it lands on. Nothing is saved from here. Pure.
+ * A what-if's minutes totals as Console pins on one scenario (Adam 6:23 PM 12-23: his one minutes control is an adjustment on the model's figure, pins.a): each total less the model's figure for him
+ * there. The figure is worked with each of these men on an adjustment of nothing, so it is the very figure the adjustment rides on (console-engine.js minutesFor). A man the model has no figure for
+ * keeps his total typed (pins.m), as the Console's setMinutes does, since an adjustment would have nothing to ride on. st: the state with the scenario's other pins in place; outs: the scenario's
+ * Outs; totals: { id: minutes }. Returns { a: { id: adjustment }, m: { id: total } }. Pure.
  */
-export function whatIfState(S, key0, key1, w) {
+export function minutesAsAdjust(T, st, outs, totals) {
+  const key = keyOf(outs),
+    scratch = { ...emptyPins(), ...structuredClone(st.pins?.[key] ?? {}) };
+  scratch.a = { ...(scratch.a ?? {}) };
+  scratch.m = { ...(scratch.m ?? {}) };
+  for (const id of Object.keys(totals ?? {})) {
+    delete scratch.m[id];
+    scratch.a[id] = 0;
+  }
+  const mins = new Map(calc(T, { ...st, pins: { ...st.pins, [key]: scratch } }, outs).rows.map((r) => [r.id, r.min]));
+  const a = {},
+    m = {};
+  for (const [id, total] of Object.entries(totals ?? {})) {
+    const model = mins.get(id);
+    if (!isNum(model)) m[id] = total;
+    else a[id] = Math.max(-ADJUST_CAP, Math.min(ADJUST_CAP, Math.round((total - model) * 1000) / 1000));
+  }
+  return { a, m };
+}
+
+/**
+ * minutesAsAdjust's answer laid on a scenario's pins: each man's older minutes pin of either kind goes, then his adjustment (none when it is nothing) or his typed total. Mutates pins (which holds
+ * a and m sections). Returns the pins written { a, m }, the record a what-if in use keeps (whatif-rule.js putOnPins).
+ */
+export function layMinutes(pins, lay) {
+  const wrote = { a: {}, m: {} };
+  for (const id of [...Object.keys(lay.a), ...Object.keys(lay.m)]) {
+    delete pins.a[id];
+    delete pins.m[id];
+    if (Object.hasOwn(lay.m, id)) pins.m[id] = wrote.m[id] = lay.m[id];
+    else if (lay.a[id] !== 0) pins.a[id] = wrote.a[id] = lay.a[id];
+  }
+  return wrote;
+}
+
+/**
+ * The state index 1 is worked on: the board's pins carried to the what-if scenario (a scenario of his own there wins, as the Console's carry does), his edits on top, his minutes stamps with them.
+ * With the team (T) his minutes totals are laid as adjustments on the model's figure there, the way the arm step puts them on (whatif-rule.js putOnPins), so the tab shows what the board would;
+ * with none they stay typed totals. The men it has starting (w.starts, Adam 1:37 PM 11-20) are marked Starter as standing marks for this sum only, so the engine builds the five the board's way
+ * (role-marks.js fiveWithMarks, the rule the board's markedFive runs): the arm rule uses a what-if only when the confirmed five already has them starting, so this is the board it lands on. Nothing
+ * is saved from here. Pure.
+ */
+export function whatIfState(S, key0, key1, w, T = null) {
   const base = key1 !== key0 && hasPins(S.pins?.[key1]) ? S.pins[key1] : S.pins?.[key0];
   const stamps = structuredClone(S.stamps ?? {});
   const typed = w?.stamps?.m ?? {};
-  for (const id of Object.keys(w?.edits?.m ?? {})) if (typed[id]) ((stamps.m ??= {})[key1] ??= {})[id] = typed[id]; // typed-aside.js: his number carries when and on what role he typed it
-  const starts = (w?.starts ?? []).filter((id) => !key1.split("+").includes(id));
+  for (const id of Object.keys(w?.edits?.m ?? {})) if (typed[id]) ((stamps.m ??= {})[key1] ??= {})[id] = typed[id]; // typed-stamp.js: his number carries when and on what role he typed it
+  const outs1 = key1.split("+").filter(Boolean);
+  const starts = (w?.starts ?? []).filter((id) => !outs1.includes(id));
   const marks = starts.length
     ? { role_marks: { ...(S.role_marks ?? {}), ...Object.fromEntries(starts.map((id) => [id, "starter"])) } }
     : {};
-  return { ...S, pins: { ...S.pins, [key1]: withEdits(base, w?.edits) }, stamps, ...marks };
+  if (!T) return { ...S, pins: { ...S.pins, [key1]: withEdits(base, w?.edits) }, stamps, ...marks };
+  // the arm step lays only the minutes of men on the team and playing there (whatif-rule.js effectiveEdits); the same here, so preview and board match
+  const totals = Object.fromEntries(
+    Object.entries(w?.edits?.m ?? {}).filter(([id]) => T.byId[id] && !outs1.includes(id)),
+  );
+  const st = { ...S, pins: { ...S.pins, [key1]: withEdits(base, { ...w?.edits, m: {} }) }, stamps, ...marks };
+  layMinutes(st.pins[key1], minutesAsAdjust(T, st, outs1, totals));
+  return st;
 }
 
 /** A man's usage per minute against Tonight's (console-engine.js rateAt's usage_x, the same sum), or null when a figure is missing or his minutes are too few to read. Pure. */
@@ -145,7 +196,7 @@ export function runWhatIf(bt, wantOut, w = { edits: emptyEdits() }) {
   const outs1 = [...outs0.filter((id) => !back.includes(id)), ...sitters],
     key1 = keyOf(outs1);
   const r0 = calc(T, S, outs0),
-    r1 = calc(T, whatIfState(S, key0, key1, w), outs1);
+    r1 = calc(T, whatIfState(S, key0, key1, w, T), outs1);
   const by1 = new Map(r1.rows.map((r) => [r.id, r]));
   const rows = [];
   let hidden = 0;
@@ -253,7 +304,7 @@ export function rippleRows(rows) {
 
 /**
  * One typed edit into a what-if's edits: { ok, edits, stamps } or { ok: false, why }. Blank text takes the edit off. A number is checked against the Console's pin limits (override-limits.js PIN_MAX).
- * A minutes edit carries its stamp { at: nowIso, role } (typed-aside.js: his number is set aside if the man later crosses the starter line). w: { edits, stamps }. Pure.
+ * A minutes edit carries its stamp { at: nowIso, role } (typed-stamp.js: it marks the pin the what-if puts on as the what-if's own). w: { edits, stamps }. Pure.
  */
 export function setEdit(w, kind, id, text, { nowIso, role } = {}) {
   if (!EDIT_KINDS.includes(kind)) return { ok: false, why: `${kind} is not an editable figure` };

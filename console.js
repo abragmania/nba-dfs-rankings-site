@@ -36,7 +36,7 @@ import { clearQueued } from "./instant-pins.js";
 import { replayTeam, rebaseHistory, replayHistory, BESIDE } from "./console-replay.js";
 import { footNotes, splitLines } from "./foot-notes.js";
 import { keepInput, readNews, FILTER_KEY, readStore, newsOpt } from "./console-store.js";
-import { commitBox, restoreRow, onClick, onKey } from "./console-input.js";
+import { commitBox, onClick, onKey } from "./console-input.js";
 import { WAIT_LINE } from "./wait-fetch.js";
 import { onSite } from "./site-ro.js";
 export { stepPin, undoKeyApplies } from "./console-input.js";
@@ -124,6 +124,15 @@ export function noteSaves(c, api) {
   };
 }
 
+/** His typed minutes the app could not turn into adjustments (the console read's typed_kept line, the review of 12-23 finding 4): kept for the Player list's foot (typedKept), the Console's foot (typedKeptFootHtml) and set as a warning in the pull dropdown. */
+export function keepTypedKept(c, slate, line) {
+  c.typedKept = { slate, line: typeof line === "string" && line ? line : null };
+  footNotes.set("Typed minutes", [], c.typedKept.line ? [c.typedKept.line] : []);
+}
+
+/** The Console's foot line naming his typed minutes still typed on the slate on show (keepTypedKept's record); "" with none or for another slate. Pure. */
+export const typedKeptFootHtml = (kept, slate) => (kept?.line && kept.slate === slate ? `<p class="cfoot">${esc(kept.line)}</p>` : "");
+
 /** The team's save notes at its foot (noteSaves). "" when none. Pure. */
 export const saveNotesFootHtml = (lines) =>
   lines?.length ? `<div class="cfoot">${lines.map((l) => `<div>${esc(l)}</div>`).join("")}</div>` : "";
@@ -156,7 +165,8 @@ function pageHtml(c, news) {
     whatifsErr: c.whatifsErr ?? null,
   }); // a started team's controls stay live (Adam 7:08 PM 12-17): he may work its figures after the tip
   const held = sendFootText(c.sync),
-    foot = `${held ? `<p class="cfoot">${esc(held)}</p>` : ""}${readFootHtml(c.readFail, c.inputsAt)}`; // a send the moving numbers held back, and a failed refresh: at the page's foot, under either view (G64)
+    kept = typedKeptFootHtml(c.typedKept, c.slate),
+    foot = `${held ? `<p class="cfoot">${esc(held)}</p>` : ""}${kept}${readFootHtml(c.readFail, c.inputsAt)}`; // a send the moving numbers held back, his typed minutes still typed, and a failed refresh: at the page's foot, under either view (G64)
   const sn = saveFootNotes(c);
   const edited = c.inputs.teams?.[G.cur]?.edited_note, editedFoot = edited ? `<p class="cfoot">${esc(`${G.cur}: ${edited}`)}</p>` : ""; // a started team he changed: its figures were made again at his edit (minutes/snapshot.js)
   if (G.view !== "all")
@@ -264,6 +274,7 @@ async function load(c, name) {
     if (name !== c.slate) return;
     takeInputs(c, out);
     c.inputsAt = Date.now();
+    keepTypedKept(c, name, out.typed_kept);
     c.model = buildModel(c.inputs, out.scenarios.teams, out.scenarios.applied?.keys);
     c.depthSaved = depthTexts(c.model); // his depth-chart moves as the standing chart holds them
     c.rolesSaved = roleTexts(c.model); // and his role marks
@@ -535,7 +546,6 @@ export function createConsole({ el, api, toast, colourOf, onPlayers, onWork, onS
       else c.onWork?.();
     }, // a send's state moving is not his work moving: off the Console the board is told the state alone (onSync), with no read of the console's work (Adam 12-23)
   }); // the board shows the send's state too
-  c.restoreRow = (team, id) => restoreRow(c, team, id); // the player card's restore of a Minutes-page number (console-card.js restoreCard)
   // A save the server refused as CHANGED_ELSEWHERE (console-moves.js saveDirty): read the disk's work now, which this page takes for that team, and save what is still its own.
   c.onConflict = () => {
     clearTimeout(c.conflictTimer);

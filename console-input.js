@@ -5,7 +5,7 @@ import {
   dropMark,
   jumpTeam,
   redo,
-  restoreTyped,
+  setMinutes,
   setPin,
   toggleOut,
   toggleStarter,
@@ -17,7 +17,7 @@ import { keyOf } from "./console-engine.js";
 import { chartClick } from "./console-chart-ui.js";
 import { setPick } from "./console-picks.js";
 import { FILTER_KEY, dismissKey, writeStore, readDismissed } from "./console-store.js";
-import { afterBoard, render, refresh } from "./console.js";
+import { afterBoard, render } from "./console.js";
 
 /** A typed minutes or DK/min box closed with a new number: it becomes his mark; an empty box drops the mark. A bad number is refused, said, and put back. */
 export function commitBox(c, inp) {
@@ -30,7 +30,8 @@ export function commitBox(c, inp) {
   const T = c.model.TEAMS[team];
   if (!T) return;
   const S = c.model.ST[team],
-    had = S.pins[keyOf(S.outs)]?.[k]?.[id];
+    pn = S.pins[keyOf(S.outs)],
+    had = k === "m" ? (pn?.a?.[id] ?? pn?.m?.[id]) : pn?.[k]?.[id]; // his minutes are his adjustment, or an older file's typed number
   if (text === "") {
     if (had !== undefined) afterBoard(c, id, k, () => dropMark(c, team, id, k));
     else render(c);
@@ -47,31 +48,7 @@ export function commitBox(c, inp) {
     delete inp.dataset.done;
     return;
   } // unchanged as shown
-  afterBoard(c, id, k, () => setPin(c, team, id, k, v));
-}
-
-/** His set-aside typed minutes back in use (Adam 9:46 AM 11-20, typed-aside.js): a Console number is stamped again (restoreTyped); a Minutes-page number is typed again as it was on the Minutes route, then the inputs are read again. */
-export async function restoreRow(c, team, id) {
-  if (restoreTyped(c, team, id)) return true;
-  const T = c.model?.TEAMS?.[team],
-    S = c.model?.ST?.[team],
-    a = T && S ? calc(T, S, S.outs).rows.find((r) => r.id === id)?.min_aside : null;
-  if (a?.src !== "page") {
-    c.toast("Nothing to bring back: he has no typed minutes set aside here.", "err");
-    return false;
-  }
-  try {
-    await c.api(`/api/minutes/${encodeURIComponent(c.slate)}/team/${encodeURIComponent(team)}`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ action: "minutes", id, value: a.value }),
-    });
-    await refresh(c);
-    return true;
-  } catch (e) {
-    c.toast(`Your number was not brought back: ${e.message}`, "err");
-    return false;
-  }
+  afterBoard(c, id, k, () => (k === "m" ? setMinutes(c, team, id, v) : setPin(c, team, id, k, v))); // minutes are kept as his adjustment on the model (console-moves.js setMinutes)
 }
 /** A - or + press beside a Min box: the shown whole minute moved by one, kept as his typed minutes exactly as a typed number is. */
 function stepBox(c, btn) {
@@ -86,7 +63,7 @@ const minNow = (c, team, id) => {
 };
 /** One step, worked out when it is written, from the console's figure then (review 11-21 round 2, item 6): two presses while a board number lands are two
  *  minutes, never one from a stale box. minOf and set stand in for the model's figure and setPin in tests. */
-export function stepPin(c, team, id, dir, { minOf = minNow, set = (v) => setPin(c, team, id, "m", v) } = {}) {
+export function stepPin(c, team, id, dir, { minOf = minNow, set = (v) => setMinutes(c, team, id, v) } = {}) {
   return afterBoard(c, id, "m", () => {
     const v = stepMinutes(minOf(c, team, id), dir);
     if (v === null) {
@@ -123,8 +100,6 @@ export function onClick(c, e) {
     if (d.undo === "m" || d.undo === "d") afterBoard(c, d.id, d.undo, () => dropMark(c, d.team, d.id, d.undo));
     else dropMark(c, d.team, d.id, d.undo);
   } // a typed number's undo: after a board number of the same kind (F10)
-  else if (d.restore)
-    restoreRow(c, d.team, d.restore); // his typed minutes a role change set aside, back in use (Adam 9:46 AM 11-20)
   else if (d.clearMark)
     clearStanding(c, d.team, d.clearMark); // a standing role mark off, back to the rule (Undo brings it back)
   else if (d.rpick !== undefined)

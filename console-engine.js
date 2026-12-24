@@ -21,11 +21,11 @@
 //   tonight: [ids out], healthy_exact, tables: { sitter: { id: weight } } (TwoGun's if_he_sits),
 //   handouts: { sitter: { m: { id: percent }, u: { id: percent } } } (his edits), combos: { "a+b": { m: { id: gain }, u: { id: gain } } } }.
 // Pins: { m: minutes, u: usage, d: rate, p: projection }, each { id: value }, and r: { id: role } (his role flips). A pin always wins, the ceiling included.
+// a: { id: minutes } his minutes adjustment (Adam 6:23 PM 12-23), the one minutes control he has: signed, on top of the man's own figure, read by nothing that works a teammate (minutesFor).
+// m is an older file's typed minutes, still read as typed until the slate's one conversion (server/slate/min-adjust.js) turns each into an adjustment; the board's minutes controls write none (a what-if's minutes edit still lays one).
 import { isNum } from "./figures.js";
 import { oursUse, oursFor } from "./console-ours.js";
 import { settleTyped } from "./depth-chart.js";
-import { typedVerdicts as judgeTyped } from "./typed-aside.js";
-import { changeOn } from "./console-tier.js";
 import { sum, movedOf } from "./console-scenario.js";
 export { usageStart, rateAt, scenario } from "./console-scenario.js";
 
@@ -53,7 +53,7 @@ export const own = (o, k) => o != null && Object.hasOwn(o, k);
 
 export const keyOf = (ids) => [...ids].sort().join("+");
 export const outsOf = (key) => (key ? key.split("+") : []);
-export const emptyPins = () => ({ m: {}, u: {}, d: {}, p: {}, r: {} });
+export const emptyPins = () => ({ m: {}, a: {}, u: {}, d: {}, p: {}, r: {} });
 
 /** The engine's team from the inputs route's team and his saved record for it (its lineup news entries ride along: role-marks.js newsFlips reads them, Adam 9:30 AM 11-20). */
 export const teamFor = (input, record) => ({
@@ -302,9 +302,27 @@ export function roleMinutes(p, role) {
     : { min: null, basis: "no role figure for him in the inputs", median: false };
 }
 
+const wholeOf = (v) => String(Math.round(v));
+/** The most minutes his adjustment can carry a man to: one game. */
+export const ADJUST_CAP = 48;
+/** His adjustment's sign and size as shown beside his minutes: "+3", "−2", to the half minute ("+0.2" style under a half, so a small one never reads as none). Pure. */
+export function adjText(a) {
+  if (!isNum(a) || a === 0) return "";
+  const half = Math.round(Math.abs(a) * 2) / 2,
+    size = half >= 0.5 ? String(half) : (Math.round(Math.abs(a) * 10) / 10).toFixed(1);
+  return `${a > 0 ? "+" : "\u2212"}${size}`;
+}
 /**
- * The scenario's minutes: { minutes, basis: { id: why, for a typed or flipped man } }. Typed minutes as typed; a flipped man on his role's
- * figure; everyone else the modelled figure with typed and flipped men taking no hand-out. Nothing is rescaled to any total.
+ * His minutes with his adjustment on the model's figure (Adam 6:23 PM 12-23, his one control): the model's figure plus the adjustment, never below 0 nor past ADJUST_CAP; a model with no figure
+ * stays without one (R1: nothing stands in for it). Pure.
+ */
+export const withAdjust = (model, a) =>
+  !isNum(model) ? null : !isNum(a) ? model : Math.min(ADJUST_CAP, Math.max(0, Math.round((model + a) * 1000) / 1000));
+
+/**
+ * The scenario's minutes: { minutes, basis: { id: why, for a typed or flipped man }, model: { id: the figure before his adjustment } }. Typed minutes as typed (an older file's typed numbers); a flipped man
+ * on his role's figure; everyone else the modelled figure with typed and flipped men taking no hand-out. Then each man's adjustment (adj: { id: minutes }, pins.a) rides on top of his own figure:
+ * it is read by nothing else, so it moves no teammate (Adam 6:23 PM 12-23). A man Out is 0 whatever it says. Nothing is rescaled to any total.
  */
 export function minutesFor(
   team,
@@ -316,6 +334,7 @@ export function minutesFor(
   consoleIds = null,
   calls = {},
   flipMoved = implicit,
+  adj = {},
 ) {
   // consoleIds: every Console-typed man, kept or set aside: no Minutes-page number of his is read (console-tier.js pageVerdicts); calls: callsOf's; flipMoved: the men his own flips moved
   const typed = pinsOnPlaying(team, outSet, pins),
@@ -337,7 +356,6 @@ export function minutesFor(
   // Adam 10:36 AM 12-08: always our minutes with his marks and typed minutes on top (the engine knows his flips and the settled edits: a man typed at his own figure is no edit and moves nobody); null with no engine inputs
   const ours = oursFor(team, outSet, flips, edits, true, consoleIds),
     flipFig = ours; // a flipped man's chart figure is the rule's figure for him in his new role
-  const pageAside = {}; // his Minutes-page numbers the plan set aside (console-tier.js), shown on the man with their restore
   for (const p of team.men) {
     if (outSet.has(p.id)) {
       minutes[p.id] = 0;
@@ -377,7 +395,6 @@ export function minutesFor(
       continue;
     }
     const o = ours?.[p.id];
-    if (o?.aside) pageAside[p.id] = o.aside;
     if (o) {
       minutes[p.id] = o.min;
       basis[p.id] = o.basis;
@@ -395,14 +412,23 @@ export function minutesFor(
     } // TwoGun's number never stands in for the engine's (R1); the team note counts him
     minutes[p.id] = modelled[p.id];
   }
+  // his adjustment last, on each man's own figure: nothing above read it, so no teammate's figure moved for it
+  const model = {};
+  for (const [id, a] of Object.entries(pinsOnPlaying(team, outSet, adj))) {
+    model[id] = minutes[id] ?? null;
+    minutes[id] = withAdjust(minutes[id], a);
+    basis[id] = isNum(model[id])
+      ? `${basis[id] ?? "the model's figure"}; ${wholeOf(model[id])} with your ${adjText(a)} adjustment`
+      : `${basis[id] ?? "the model has no figure for him"}; your ${adjText(a)} adjustment has no model figure to ride on`;
+  }
   return {
     minutes,
     basis,
+    model,
     flag,
     label,
     median,
     fromOurs,
-    pageAside,
     totalNote: ours?.totalNote ?? null,
     lostNote: ours ? null : lostNoteOf(team, work.lost),
   };
@@ -417,21 +443,6 @@ function lostNoteOf(team, lost) {
   return parts.length
     ? `${parts.join(" and ")} went to nobody: every teammate who could take them is typed, flipped or at his ceiling.`
     : null;
-}
-
-/**
- * Adam 9:46-9:47 AM 11-20 (typed-aside.js): each typed number on a man playing, kept or set aside by a later role change across the starter line: { kept: { id: v }, aside: { id: { value, was, now, at, by, words } },
- * unstamped: [names] (no stamp on record: kept, counted). roles: the scenario's (worked as if nothing were typed); the newest call on him is his flip's (the news's time for a news flip) or his standing mark's.
- */
-export function typedVerdicts(team, outSet, typed, roles, flips, planHas = () => true) {
-  return judgeTyped(typed, {
-    skip: (id) => outSet.has(id),
-    stampOf: (id) => team.stamps?.m?.[team.scenario_key]?.[id],
-    roleOf: (id) => roles[id],
-    nameOf: (id) => team.men.find((p) => p.id === id)?.name ?? id,
-    changeOf: (id) => changeOn(team, flips, id),
-    planHas,
-  }); // stamps kept per scenario, as the pins (the money review of 11-20, finding 1)
 }
 
 /**

@@ -33,7 +33,7 @@ export function checkBody(body, ids) {
 
 /**
  * One edit. state: { chart (the team's chart, for his name), rec (tonight's record for the team), keyOf: Map id -> chart key, newsOut: Set of ids the news has Out,
- * outIds: Set of ids not playing tonight (typed minutes or DK/min on one is refused), roleOf(id) (optional: his role in the plan now, logged with typed minutes), aside (optional Set: men whose typed number a role change set aside; typing it again as it was re-stamps it) }.
+ * outIds: Set of ids not playing tonight (typed minutes or DK/min on one is refused), roleOf(id) (optional: his role in the plan now, logged with typed minutes) }.
  * Returns { rec } (the new record).
  */
 export function applyEdit(state, edit, at) {
@@ -59,9 +59,9 @@ export function applyEdit(state, edit, at) {
     case "minutes": case "rate": {
       const k = edit.action === "minutes" ? "min" : "rate", prev = rec[k][edit.id] ?? null;
       if (edit.value !== null && state.outIds?.has(edit.id)) refuse(`${name(edit.id)} is Out tonight, so a typed ${edit.action === "minutes" ? "minutes" : "DK/min"} figure would not count; put him back in first.`);
-      if (prev === edit.value && !(k === "min" && state.aside?.has(edit.id))) refuse(`That is already his ${edit.action === "minutes" ? "minutes" : "DK/min"}.`);
+      if (prev === edit.value) refuse(`That is already his ${edit.action === "minutes" ? "minutes" : "DK/min"}.`);
       if (edit.value === null) delete rec[k][edit.id]; else rec[k][edit.id] = edit.value;
-      const role = k === "min" ? state.roleOf?.(edit.id) ?? null : null; // the role he held as he typed (typed-aside.js; Adam 9:46 AM 11-20); none known: unstamped, his number stands
+      const role = k === "min" ? state.roleOf?.(edit.id) ?? null : null; // the role he held as he typed, kept in the log for the record
       rec.log.push({ at, n, kind: k, id: edit.id, prev, ...(role ? { role } : {}) });
       return { rec };
     }

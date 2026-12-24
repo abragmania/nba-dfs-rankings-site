@@ -1,7 +1,6 @@
 // The one check of a slate's minutes-edits file (data/slates/<slate>/minutes-edits.json), shared by the Minutes page's store (minutes/store.js) and the reader of his In and Out calls
 // (slate/out-pool.js, which is on the public site where the minutes engine is not), and what the calculation reads of it (minutesPage, withMinutesPage), one copy for the app and the site. Pure.
 import { isNum, isPlain } from "../../figures.js";
-import { logStamp } from "../../typed-aside.js";
 
 export const MIN_MAX = 48;
 export const RATE_MAX = 3;
@@ -31,11 +30,10 @@ export function badEditsFile(d) {
   return null;
 }
 
-/** The team's Minutes-page record as the engine reads it (minutes-edits.json, engine.js whoIsGone): { out: [ids], in: [ids], typed: { id: minutes }, stamps } (DraftKings ids, as the Console's). */
+/** The team's Minutes-page record as the engine reads it (minutes-edits.json, engine.js whoIsGone): { out: [ids], in: [ids], typed: { id: minutes } } (DraftKings ids, as the Console's). */
 export function minutesPage(rec) {
   const ids = (l) => (Array.isArray(l) ? l.map(String) : []), typed = Object.entries(rec?.min ?? {}).filter(([, v]) => typeof v === "number" && Number.isFinite(v));
-  const stamps = Object.fromEntries(typed.map(([id]) => [String(id), logStamp(rec?.log, id)]).filter(([, st]) => st)); // each typed number's { at, role } (typed-aside.js), so the calculation judges it on either caller
-  return { out: ids(rec?.out), in: ids(rec?.in), typed: Object.fromEntries(typed.map(([id, v]) => [String(id), v])), ...(Object.keys(stamps).length ? { stamps } : {}) };
+  return { out: ids(rec?.out), in: ids(rec?.in), typed: Object.fromEntries(typed.map(([id, v]) => [String(id), v])) };
 }
 
 /**

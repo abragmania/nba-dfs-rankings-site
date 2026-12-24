@@ -1,7 +1,7 @@
 // The console's HTML: the team table with its compare block, slate sweep and side readout. There is no picker bar or Apply box: each change sends itself (console-auto.js).
 // Strings only; console.js puts them on the page. A missing figure is the one mark saying why, never zero.
 import { esc, isoToEastern, consoleNameOpen, minutesFailedHtml, wholeText } from "./board-util.js";
-import { keyOf, outsOf, handoutShares, teamFor, TEAM_USAGE } from "./console-engine.js";
+import { keyOf, outsOf, handoutShares, teamFor, TEAM_USAGE, adjText } from "./console-engine.js";
 import {
   calc,
   chipName,
@@ -96,6 +96,8 @@ const nameCell = (T, p) =>
 export function basisText(r) {
   if (r.out) return "out";
   if (r.pinned.m) return "typed by you";
+  if (r.pinned.a)
+    return num(r.min_model) ? `the model's ${wholeText(r.min_model)}, your ${adjText(r.adj)}` : `your ${adjText(r.adj)}, no model figure`; // his adjustment on the model (Adam 6:23 PM 12-23)
   if (r.pinned.r) return "role figure"; // never the engine's why sentence on a page (Adam 1:38 PM 12-01; it stays in the API answer)
   if (r.min_from_ours) return "ours"; // the chart's basis is in the Ours column's tooltip and this cell's
   const tg = r.p ? (r.p.out ? 0 : r.p.min) : null; // an untouched man the hand-outs moved off TwoGun's figure is the model's

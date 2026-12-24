@@ -1,5 +1,5 @@
 // The console's moves on his work: history and ripple, saving, pins, roles, who is out, hand-outs. Each takes the console's shared state `c`.
-import { keyOf } from "./console-engine.js";
+import { keyOf, adjText } from "./console-engine.js";
 import {
   calc,
   canonRecord,
@@ -20,7 +20,6 @@ import { PIN_MAX } from "./override-limits.js";
 import { EMPTY_RECORD } from "./figures.js";
 import { alignNews, endNewsOuts, marksOf } from "./console-marks.js";
 import { addMove } from "./depth-cols.js";
-import { STAMP_ROLES } from "./typed-aside.js";
 import { toggleOut, setRole, clearStanding } from "./console-edits.js";
 export {
   setNews,
@@ -36,7 +35,6 @@ export {
   firstPlaying,
   jumpTeam,
   stepTeam,
-  adjust,
   resetScenario,
   setView,
   saveScenario,
@@ -248,7 +246,7 @@ export function mutate(c, text, fn) {
   const before = c.on === false ? null : vals(c), // the figures before, for the Console's ripple; not read while the Console is not on show (nothing there to ripple)
     was = states(c);
   c.G.roleMoves = null; // the five-starter note names only the move that made it
-  c.stepAt = stepStamp(c); // one time for every stamp this step writes (typed-aside.js)
+  c.stepAt = stepStamp(c); // one time for every stamp this step writes
   try {
     fn();
     for (const [code, S] of Object.entries(c.model.ST)) if (was[code] !== undefined) stampFlips(c, S, was[code]);
@@ -426,21 +424,52 @@ export const nameOf = (c, t, id) => chipName(c.model.TEAMS[t], c.model.TEAMS[t].
 export function setPin(c, t, id, k, raw) {
   const S = c.model.ST[t];
   if (S.outs.includes(id)) return false;
-  const v = Math.max(0, Math.min(PIN_MAX[k], Math.round(raw * 1000) / 1000)),
-    role = k === "m" ? roleNow(c, t, id) : null; // the role he holds as his minutes are typed (typed-aside.js)
+  const v = Math.max(0, Math.min(PIN_MAX[k], Math.round(raw * 1000) / 1000));
   mutate(c, `${t} ${nameOf(c, t, id)} ${FN[k]} = ${fmtv(k, v)}`, () => {
     pinsOf(S, keyOf(S.outs))[k][id] = v;
-    if (k === "m") stampTyped(c, S, id, role);
   });
   return true;
 }
-/** Adam 9:46 AM 11-20: his typed number a role change set aside comes back: it is stamped again now, in the role he holds now, so it wins until his role crosses the starter line again. One Undo step. False with none. */
-export function restoreTyped(c, t, id) {
-  const S = c.model.ST[t],
-    v = S.pins[keyOf(S.outs)]?.m?.[id];
-  if (v === undefined) return false;
-  const role = roleNow(c, t, id);
-  mutate(c, `${t} ${nameOf(c, t, id)} typed ${fmtv("m", v)} back`, () => stampTyped(c, S, id, role));
+
+/** The model's own minutes for a man on the scenario on show: his figure with neither his adjustment nor an older typed number on him; null when the model has none. */
+export function modelMinutes(c, t, id) {
+  const T = c.model.TEAMS[t],
+    S = c.model.ST[t],
+    key = keyOf(S.outs),
+    pins = structuredClone(S.pins[key] ?? {});
+  for (const k of ["a", "m"]) if (pins[k]) delete pins[k][id];
+  return calc(T, { ...S, pins: { ...S.pins, [key]: pins } }, S.outs).rows.find((r) => r.id === id)?.min ?? null;
+}
+
+/** The adjustment a total of minutes makes on the model's figure now, to the thousandth (Adam 6:23 PM 12-23: typing N keeps N − the model, so the screen shows N and then follows the model). Pure. */
+export const adjustFor = (total, model) => Math.round((total - model) * 1000) / 1000;
+
+/**
+ * His minutes for a man, from any of his minutes controls (the Min cell's - and + and its box, the card's Min box, the Cash ranks stepper; Adam 6:23 PM 12-23): kept as his adjustment, the total less
+ * the model's figure now (pins.a), so his minutes move with the model from then on and no teammate's do. A total on the model's figure takes the adjustment off. An older typed number on him goes in
+ * the same step: one control. A man the model has no figure for keeps the total as a typed number (pins.m), since an adjustment would have nothing to ride on, and the step says so. False, with
+ * nothing changed, when the man is Out in the scenario on show.
+ */
+export function setMinutes(c, t, id, raw) {
+  const S = c.model.ST[t];
+  if (S.outs.includes(id)) return false;
+  const total = Math.max(0, Math.min(PIN_MAX.m, Math.round(raw * 1000) / 1000)),
+    model = modelMinutes(c, t, id);
+  if (typeof model !== "number" || !Number.isFinite(model)) {
+    mutate(c, `${t} ${nameOf(c, t, id)} minutes = ${fmtv("m", total)} (typed: the model has no figure for him)`, () => {
+      const pn = pinsOf(S, keyOf(S.outs));
+      delete pn.a[id];
+      pn.m[id] = total;
+    });
+    return true;
+  }
+  const a = Math.max(-PIN_MAX.m, Math.min(PIN_MAX.m, adjustFor(total, model)));
+  mutate(c, `${t} ${nameOf(c, t, id)} minutes ${adjText(a) || "on the model"}`, () => {
+    const pn = pinsOf(S, keyOf(S.outs));
+    delete pn.m[id];
+    if (a === 0) delete pn.a[id];
+    else pn.a[id] = a;
+  });
   return true;
 }
 /** A step's stamp time: the page's clock, or a headless caller's c.clock() (ms), and always later than the page's last step, so two steps never share a time and the strictly newer call wins (console-tier.js flipWins). */
@@ -457,16 +486,8 @@ const stampsAt = (S, k, key) => {
   S.stamps[k] ??= {};
   return (S.stamps[k][key] ??= {});
 };
-const roleNow = (c, t, id) =>
-  calc(c.model.TEAMS[t], c.model.ST[t], c.model.ST[t].outs).rows.find((r) => r.id === id)?.role ?? null;
-/** His typed minutes' stamp (scenarios.js badStamps): the time and the role he held; a role with no figure (Out) leaves it unstamped, so his number stands, counted. */
-function stampTyped(c, S, id, role) {
-  const at = stampsAt(S, "m", keyOf(S.outs));
-  if (STAMP_ROLES.includes(role)) at[id] = { at: stampNow(c), role };
-  else delete at[id];
-}
 /**
- * Every role flip on the scenario on show that a step made or changed carries the step's time (typed-aside.js: a flip after his typed number sets the number aside). On a move to another scenario a flip that
+ * Every role flip on the scenario on show that a step made or changed carries the step's time (console-tier.js callTimes: the newer of a flip and his standing mark wins). On a move to another scenario a flip that
  * came with its pins keeps the stamp it carried (carryPins, moveStamps); only one with no stamp there takes the step's. wasText: the team's teamState before the step.
  */
 function stampFlips(c, S, wasText) {
@@ -491,7 +512,7 @@ function stampFlips(c, S, wasText) {
 export function clearPin(c, t, id, k) {
   const S = c.model.ST[t],
     pn = pinsOf(S, keyOf(S.outs));
-  const ks = k ? [k] : COLS.filter((x) => pn[x][id] !== undefined);
+  const ks = k ? [k] : [...COLS, "a"].filter((x) => pn[x][id] !== undefined);
   if (!ks.some((x) => pn[x][id] !== undefined)) return false;
   mutate(c, `${t} ${nameOf(c, t, id)} pin cleared ${k ? FN[k] : "(all)"}`, () => {
     for (const x of ks) delete pn[x][id];
@@ -534,7 +555,18 @@ export function toggleStarter(c, t, id) {
 }
 /** An undo chip: drops one of his marks on a man (marksOf's kinds m, d, r, out), and the man goes back to what the app has live. */
 export function dropMark(c, t, id, kind) {
-  if (kind === "m" || kind === "d") return clearPin(c, t, id, kind);
+  if (kind === "m" || kind === "a") {
+    // his minutes, whichever form they are in: the adjustment, or an older file's typed number; the man goes back on the model's figure
+    const S = c.model.ST[t],
+      pn = pinsOf(S, keyOf(S.outs)),
+      ks = ["a", "m"].filter((x) => pn[x][id] !== undefined);
+    if (!ks.length) return false;
+    mutate(c, `${t} ${nameOf(c, t, id)} minutes back on the model`, () => {
+      for (const x of ks) delete pn[x][id];
+    });
+    return true;
+  }
+  if (kind === "d") return clearPin(c, t, id, kind);
   if (kind === "r") return clearFlip(c, t, id);
   if (kind === "out") return toggleOut(c, t, id);
   return false;

@@ -9,6 +9,7 @@ import { PIN_MAX } from "./override-limits.js";
 import { isNum, valuePer1k } from "./figures.js";
 import { basisText, medianFlag } from "./console-render.js";
 import { typedText } from "./console-model.js";
+import { adjText } from "./console-engine.js";
 import { clearQueued, isPending, STUCK_MS } from "./instant-pins.js";
 import { pickLineHtml } from "./console-picks.js";
 
@@ -36,7 +37,7 @@ export function boardMinutes(marks, rows) {
 export function cardMinutes(minutes, view, act, last = null) {
   const shown = minutes.of(view.id) ?? view.row.min;
   if (act.clear || (act.typed !== undefined && String(act.typed).trim() === "")) {
-    if (!view.row.pinned.m && !isPending(view.id)) return { same: true }; // a number still on its way is cleared too (boardMarks.drop cancels it)
+    if (!view.row.pinned.m && !view.row.pinned.a && !isPending(view.id)) return { same: true }; // a number still on its way is cleared too (boardMarks.drop cancels it)
     return { cleared: true, done: Promise.resolve(minutes.drop(view.id)) };
   }
   let n;
@@ -46,7 +47,7 @@ export function cardMinutes(minutes, view, act, last = null) {
   } else {
     n = Number(String(act.typed).trim());
     if (!Number.isFinite(n) || n < 0) return { err: "Minutes must be a number from 0 up." };
-    if ((view.row.pinned.m && isNum(shown) && Math.abs(shown - n) < 1e-9) || (last && last.id === view.id && last.n === n))
+    if (((view.row.pinned.m || view.row.pinned.a) && isNum(shown) && Math.abs(shown - n) < 1e-9) || (last && last.id === view.id && last.n === n))
       return { same: true };
   }
   return { n, done: minutes.set(view.id, n) };
@@ -83,7 +84,7 @@ export function figGroup(r, proj, man) {
   const sal = Number.isInteger(man?.salary) && man.salary > 0 ? man.salary : null;
   const salText = sal !== null ? money(sal) : (man?.salary_text ?? null);
   const val = r.out ? null : valuePer1k(isNum(r.proj) ? r.proj : null, sal);
-  const pin = r.pinned.m || r.pinned.d || r.pinned.r ? " pin" : "";
+  const pin = r.pinned.m || r.pinned.a || r.pinned.d || r.pinned.r ? " pin" : "";
   const fig = (cls, label, text, title) =>
     `<span class="cfg ${cls}${pin && cls === "cfg-p" ? pin : ""}"${title ? ` title="${esc(title)}"` : ""}><i>${label}</i><b>${esc(text)}</b></span>`;
   return (
@@ -114,13 +115,11 @@ export function roleBoxHtml(v, state = {}) {
   const tip = (title) => ` title="${esc(title)}"`; // every control stays live, on a started team (Adam 7:08 PM 12-17) and on the public site too
   const seg = `<span class="seg">${ROLES.map((k) => `<button type="button" class="rs${r.role === k ? ` on ${k}${r.pinned.r || (k === "out" && r.out) ? " set" : ""}` : ""}" data-crole-set="${k}"${tip(ROLE_LABEL[k])}>${ROLE_SHORT[k]}</button>`).join("")}</span>`;
   const boxOf = (k, val, text) => {
-    const pinned = !r.out && r.pinned[k];
-    const input = `<input data-crk="${k}" inputmode="decimal" autocomplete="off" value="${r.out ? (k === "m" ? "OUT" : "") : isNum(val) ? text(val) : ""}" placeholder="${MISS}"${r.out ? " readonly" : ""} title="${esc(`${k === "m" ? `Minutes, 0 to ${PIN_MAX.m}` : `DK points per minute, 0 to ${PIN_MAX.d}`}: typed numbers are kept as typed. Empty clears it.`)}">`;
-    const aside =
-      k === "m" && !r.out && r.min_aside
-        ? `<button type="button" class="x" data-crrestore="1"${tip(`${r.min_aside.words.charAt(0).toUpperCase()}${r.min_aside.words.slice(1)}. Click to use it again`)}>&#8617; ${esc(wholeText(r.min_aside.value) ?? "")}</button>`
-        : ""; // Adam 9:46 AM 11-20 (typed-aside.js)
-    return `<span class="crb${pinned ? " pin" : ""}"><span class="crl">${k === "m" ? "Min" : "DK/min"}</span>${k === "m" ? stepHtml(input, v.id, v.team, r.out || !isNum(val)) : rateStepHtml(input, r.out || !isNum(val))}${pinned ? `<button type="button" class="x" data-crx="${k}"${tip("Clear what you typed")}>clear</button>` : ""}${aside}</span>`;
+    const pinned = !r.out && (r.pinned[k] || (k === "m" && r.pinned.a));
+    const minTitle = `Minutes, 0 to ${PIN_MAX.m}: what you type is kept as your adjustment on the model's figure, which then moves with the model. Empty clears it.`;
+    const input = `<input data-crk="${k}" inputmode="decimal" autocomplete="off" value="${r.out ? (k === "m" ? "OUT" : "") : isNum(val) ? text(val) : ""}" placeholder="${MISS}"${r.out ? " readonly" : ""} title="${esc(k === "m" ? minTitle : `DK points per minute, 0 to ${PIN_MAX.d}: typed numbers are kept as typed. Empty clears it.`)}">`;
+    const adj = k === "m" && !r.out && r.pinned.a ? `<i class="madj" title="${esc(`Your adjustment on the model's ${isNum(r.min_model) ? wholeText(r.min_model) : "figure"}`)}">${esc(adjText(r.adj))}</i>` : ""; // Adam 6:23 PM 12-23
+    return `<span class="crb${pinned ? " pin" : ""}"><span class="crl">${k === "m" ? "Min" : "DK/min"}</span>${k === "m" ? stepHtml(input, v.id, v.team, r.out || !isNum(val)) : rateStepHtml(input, r.out || !isNum(val))}${adj}${pinned ? `<button type="button" class="x" data-crx="${k}"${tip(k === "m" ? "Clear your adjustment: back on the model's minutes" : "Clear what you typed")}>clear</button>` : ""}</span>`;
   };
   const minShown = isNum(state.boardMin) ? state.boardMin : r.min; // the board's minutes, the figure his Min box writes (boardMinutes)
   const proj = r.out ? "0.0" : isNum(r.proj) ? f1(r.proj) : MISS;
@@ -279,7 +278,6 @@ export function cardRoles({ api, slate, toast, minutes }) {
         clear = e.target.closest("[data-crx]"),
         step = e.target.closest("[data-mstep]"),
         dstep = e.target.closest("[data-dstep]"),
-        back = e.target.closest("[data-crrestore]"),
         pick = e.target.closest("[data-crpick]");
       if (pick && !pick.disabled) {
         fresh();
@@ -287,12 +285,6 @@ export function cardRoles({ api, slate, toast, minutes }) {
         api().setPick(view.team, view.id, pick.dataset.crpick || null);
         return send();
       } // whom his Starter mark replaces (console-picks.js)
-      if (back) {
-        fresh();
-        last = null;
-        api().restoreCard(view.team, view.id);
-        return send();
-      } // his set-aside typed minutes back in use (Adam 9:46 AM 11-20)
       if (step && !step.disabled) return writeMinutes({ step: Number(step.dataset.mstep) });
       if (dstep && !dstep.disabled) {
         const n = stepRate(view.row.rate, Number(dstep.dataset.dstep));

@@ -10,14 +10,14 @@ import { keepSlatePrelock } from "./prelock-copy.js";
 import { PIN_MAX, SHARE_MAX, COMBO_MAX } from "../../override-limits.js";
 import { EMPTY_RECORD, isNum, isPlain } from "../../figures.js";
 import { FLIP_ROLES, STARTERS } from "../../console-roles.js";
-import { badTypedStamp } from "../../typed-aside.js";
+import { badTypedStamp } from "../../typed-stamp.js";
 
 export const SCENARIOS_SCHEMA = 1;
 const MAX_SAVED_SCENARIOS = 40;
 const MAX_KEYS = 200;
 const ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,80}$/;
 const TEAM = /^[A-Z]{2,4}$/;
-const PIN_KINDS = ["m", "u", "d", "p", "r"]; // r: his role flips (console-roles.js), the others numbers
+const PIN_KINDS = ["m", "a", "u", "d", "p", "r"]; // r: his role flips (console-roles.js), the others numbers; a: his minutes adjustment, signed (Adam 6:23 PM 12-23); m: an older file's typed minutes
 const SHARE_KINDS = ["m", "u"];
 const RECORD_KEYS = ["saved", "pins", "handouts", "combos", "source", "news", "tonight", "on", "mine", "his_at", "stamps", "whatif_used"]; // whatif_used: the saved what-if whose numbers the news pass put on this team (badWhatifUsed), kept with the pins it wrote so the two are written, put back and merged together (the money review of the Scenario tab, 11-20, finding 2) // his_at: when he last saved this team's work; only his clicks move it (writeScenarios), so a machine rewrite never makes a stale copy look newer // on: the scenario on show when last saved; mine: the men he or the news put Out and the men he put back in // tonight: the Tonight key his work was made on (console-model.js rebases on a newer one) // source: the retired TwoGun / Ours / Ours + my edits switch (Adam 10:36 AM 12-08): an older file's value still reads, is never acted on, and the page's next save of the team leaves it out (console-model.js recordOf). news: below
 const LEGACY_SOURCES = ["twogun", "ours", "ours_edits"]; // the values the retired switch wrote, so an older file still passes its check
@@ -26,7 +26,7 @@ const NEWS_KINDS = ["out", "r"];
 const NEWS_FIELDS = ["sig", "state", "at", "text", "men", "why"];
 
 /**
- * His stamps on a team (Adam 9:46 AM 11-20, typed-aside.js), kept per scenario as his pins are: { m: { scenario key: { id: { at, role } } } (when he typed a man's minutes there, and the man's role then),
+ * His stamps on a team (Adam 9:46 AM 11-20; typed-stamp.js: no rule reads them since 12-23, a what-if's own still mark its pins), kept per scenario as his pins are: { m: { scenario key: { id: { at, role } } } (when he typed a man's minutes there, and the man's role then),
  * r: { scenario key: { id: at } } (when a role flip there was made) }. A record carries them as `stamps`; on disk they sit in the file's top-level `stamps` block by team (writeScenarios), which a copy of
  * the app from before them passes over, so a newer file never fails an older reader; an older file has none and every typed number in it stands (counted). Null when good, else the reason.
  */
@@ -108,16 +108,21 @@ function badNews(news, team) {
 }
 
 /**
- * The what-if in use on a team (server/board/whatif-rule.js putOnPins): { id (the what-if's id), name, at (when it went on, ISO), key (the scenario its pins were last seen on), pins: { m, u, d } (each as
- * written) }, or null. Null when good, else the reason.
+ * The what-if in use on a team (server/board/whatif-rule.js putOnPins): { id (the what-if's id), name, at (when it went on, ISO), key (the scenario its pins were last seen on), pins: { a, m, u, d } (each as
+ * written: a its minutes as an adjustment on the model's figure, signed; m a typed total, an older record's or one the model had no figure for), src: { m, u, d } (the what-if's own figures; an older
+ * record has none) }, or null. Null when good, else the reason.
  */
 function badWhatifUsed(u) {
   if (u === null) return null;
-  if (!isPlain(u) || Object.keys(u).some((k) => !["id", "name", "at", "key", "pins"].includes(k))) return '"whatif_used" holds only id, name, at, key and pins';
+  if (!isPlain(u) || Object.keys(u).some((k) => !["id", "name", "at", "key", "pins", "src"].includes(k))) return '"whatif_used" holds only id, name, at, key, pins and src';
   if (typeof u.id !== "string" || !u.id.length || u.id.length > 820 || typeof u.name !== "string" || u.name.length > 160) return '"whatif_used" needs its id and name';
   if (typeof u.at !== "string" || !ISO.test(u.at) || !validKey(u.key ?? null)) return '"whatif_used" needs a time and a scenario key';
-  if (!isPlain(u.pins) || Object.keys(u.pins).some((k) => !["m", "u", "d"].includes(k))) return '"whatif_used" pins hold only m, u and d';
-  for (const [k, sec] of Object.entries(u.pins)) { const why = badMap(sec, PIN_MAX[k], `The what-if's ${k} pin`); if (why) return why; }
+  if (!isPlain(u.pins) || Object.keys(u.pins).some((k) => !["a", "m", "u", "d"].includes(k))) return '"whatif_used" pins hold only a, m, u and d';
+  for (const [k, sec] of Object.entries(u.pins)) { const why = k === "a" ? badMap(sec, PIN_MAX.m, "The what-if's minutes adjustment", -PIN_MAX.m) : badMap(sec, PIN_MAX[k], `The what-if's ${k} pin`); if (why) return why; }
+  if (u.src !== undefined) {
+    if (!isPlain(u.src) || Object.keys(u.src).some((k) => !["m", "u", "d"].includes(k))) return '"whatif_used" src holds only m, u and d';
+    for (const [k, sec] of Object.entries(u.src)) { const why = badMap(sec, PIN_MAX[k], `The what-if's own ${k} figure`); if (why) return why; }
+  }
   return null;
 }
 
@@ -143,7 +148,7 @@ export function badRecord(rec, team = null) {
     if (!isPlain(p)) return "A scenario's pins must be an object.";
     for (const k of Object.keys(p)) {
       if (!PIN_KINDS.includes(k)) return `Unknown pin kind: ${k.slice(0, 20)}.`;
-      const why = k === "r" ? badRoles(p.r) : badMap(p[k], PIN_MAX[k], `The ${k} pin`);
+      const why = k === "r" ? badRoles(p.r) : k === "a" ? badMap(p.a, PIN_MAX.m, "The minutes adjustment", -PIN_MAX.m) : badMap(p[k], PIN_MAX[k], `The ${k} pin`);
       if (why) return `${why}.`;
     }
     const out = new Set(key ? key.split("+") : []);
@@ -196,6 +201,7 @@ function badFile(obj) {
     if (!isPlain(obj.stamps)) return "its stamps block is not an object";
     for (const [t, st] of Object.entries(obj.stamps)) { const why = TEAM.test(t) ? badStamps(st) : "a bad team code"; if (why) return `team ${t}'s stamps: ${why}`; }
   }
+  if (obj.adjust !== undefined) { const why = badAdjustMark(obj.adjust); if (why) return why; }
   return badApplied(obj.applied);
 }
 
@@ -229,7 +235,13 @@ export const heldTeams = (file) => new Set([
 
 /** The his_at stamps on disk now (the file's and each team's), tolerant of a missing or damaged file: a write that is not his carries them unchanged. */
 function hisStampsOnDisk(slate) {
-  try { const j = JSON.parse(fs.readFileSync(scenariosFile(slate), "utf8")); return { file: j?.his_at, teams: Object.fromEntries(Object.entries(j?.teams ?? {}).map(([t, r]) => [t, r?.his_at])) }; } catch { return { file: undefined, teams: {} }; }
+  try { const j = JSON.parse(fs.readFileSync(scenariosFile(slate), "utf8")); return { file: j?.his_at, adjust: isPlain(j?.adjust) ? j.adjust : undefined, teams: Object.fromEntries(Object.entries(j?.teams ?? {}).map(([t, r]) => [t, r?.his_at])) }; } catch { return { file: undefined, adjust: undefined, teams: {} }; }
+}
+
+/** The record of the slate's one conversion of typed minutes into adjustments (min-adjust.js): { at, converted, kept }. Null when good, else the reason. */
+export function badAdjustMark(a) {
+  if (!isPlain(a) || typeof a.at !== "string" || !Number.isFinite(Date.parse(a.at)) || !Number.isInteger(a.converted) || a.converted < 0 || !Array.isArray(a.kept)) return "its adjustment record is not well formed";
+  return null;
 }
 
 /**
@@ -245,7 +257,8 @@ export function writeScenarios(slate, doc, { his = null, team = null } = {}) {
     teams[t] = at && base && typeof base === "object" ? { ...base, his_at: at } : base;
   }
   const hisAt = his ?? doc.his_at ?? was.file;
-  const out = { schema: SCENARIOS_SCHEMA, slate, teams, applied: doc.applied ?? null, ...(hisAt ? { his_at: hisAt } : {}), ...(Object.keys(stamps).length ? { stamps } : {}), updated_at: new Date().toISOString() };
+  const adjust = doc.adjust ?? was.adjust; // the one conversion's record stays with the file whoever writes it next, so the conversion never runs again
+  const out = { schema: SCENARIOS_SCHEMA, slate, teams, applied: doc.applied ?? null, ...(hisAt ? { his_at: hisAt } : {}), ...(Object.keys(stamps).length ? { stamps } : {}), ...(adjust ? { adjust } : {}), updated_at: new Date().toISOString() };
   const why = badFile(out);
   if (why) throw new ScenariosError("SCENARIOS_INVALID", `The scenarios could not be saved: ${why}.`);
   keepSlatePrelock(slate, "scenarios.json"); // the Apply record as it stood at lock, for the back-tests (R5, Adam 11-18)

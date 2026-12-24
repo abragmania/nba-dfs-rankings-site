@@ -4,7 +4,7 @@ import { esc } from "./board-util.js";
 import { filterWords, notKeptOf, SORT_CHIPS, gameLine } from "./phone-model.js";
 import { pickRowsHtml, handNoteHtml, builtHtml } from "./phone-build.js";
 import { chipsRowHtml, filterLineHtml, listHtml, countLine } from "./phone-players.js";
-import { valueScale, gapChipHtml, updateChipHtml } from "./player-table.js";
+import { valueScale, gapChipHtml } from "./player-table.js";
 import { poolCounts } from "./pool-view.js";
 import { lateSwapOrder } from "./panel.js";
 import { builtFigures } from "./lineups-list.js";
@@ -138,8 +138,8 @@ export function drawPlayers({ S, panel, visible, shown, colourOf, when, marks, n
   const counts = poolCounts(S.players, sp),
     chips =
       chipsRowHtml({ sort: S.sort, tab: S.tab, view: S.poolView, counts, late: Boolean(L) }) +
-      // the list's Check and Update chips (Adam 5:36 PM 12-23), the desktop's own: a tap is board.js's data-chip
-      `<div class="ph-crow ph-flags">${gapChipHtml(S.players, S.pickFilter === "gap")}${updateChipHtml(S.players, S.pickFilter === "update")}</div>`;
+      // the list's Check chip (Adam 5:36 PM 12-23), the desktop's own: a tap is board.js's data-chip
+      `<div class="ph-crow ph-flags">${gapChipHtml(S.players, S.pickFilter === "gap")}</div>`;
   if (chips !== drawn.chips) {
     $("phChips").innerHTML = chips;
     drawn.chips = chips;

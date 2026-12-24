@@ -14,7 +14,7 @@
 import { keyOf } from "./console-engine.js";
 import { pinsOf } from "./console-model.js";
 import { newsOwned } from "./console-marks.js";
-import { EDIT_KINDS } from "./whatif-model.js";
+import { EDIT_KINDS, minutesAsAdjust, layMinutes } from "./whatif-model.js";
 
 /**
  * The lineup reads' fives a starting condition is judged on: the one the board uses (personal-view.js confirmedFive), a confirmed one when posted, else the pages agreeing (Adam 2:27 PM 11-20:
@@ -41,7 +41,9 @@ export const ARM_STATES = [
   "used",
   "take_off",
 ];
-const PIN_WORD = { m: "minutes", u: "usage", d: "DK/min", p: "projection" };
+const PIN_WORD = { a: "minutes adjustment", m: "minutes", u: "usage", d: "DK/min", p: "projection" };
+/** The pin kinds a what-if in use writes and records: its minutes as an adjustment on the model's figure (a; Adam 6:23 PM 12-23), a typed total only where the model has no figure (m), usage and DK/min. */
+const USED_KINDS = ["a", ...EDIT_KINDS];
 const list = (names) => (names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
 const ET = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
 const etTime = (iso) => {
@@ -114,10 +116,10 @@ export function hisWork(T, S, w, used = null, released = false) {
   const name = (id) => T.byId[id]?.name ?? id,
     playing = (id) => Boolean(T.byId[id]) && !outs.has(id),
     out = [];
-  for (const k of ["m", "u", "d", "p"])
+  for (const k of ["a", "m", "u", "d", "p"])
     for (const [id, v] of Object.entries(pins[k] ?? {}))
-      if (playing(id) && up[k]?.[id] !== v) out.push(`your typed ${PIN_WORD[k]} on ${name(id)}`);
-  for (const k of EDIT_KINDS)
+      if (playing(id) && up[k]?.[id] !== v) out.push(`your ${k === "a" ? "" : "typed "}${PIN_WORD[k]} on ${name(id)}`);
+  for (const k of USED_KINDS)
     for (const id of Object.keys(up[k] ?? {}))
       if (playing(id) && !Object.hasOwn(pins[k] ?? {}, id)) out.push(`you cleared its ${PIN_WORD[k]} on ${name(id)}`); // his clearing is his work: never put back
   for (const id of Object.keys(pins.r ?? {}))
@@ -133,7 +135,7 @@ export function hisWork(T, S, w, used = null, released = false) {
 }
 
 const usedEntries = (used) =>
-  EDIT_KINDS.flatMap((k) => Object.entries(used?.pins?.[k] ?? {}).map(([id, v]) => [k, id, v]));
+  USED_KINDS.flatMap((k) => Object.entries(used?.pins?.[k] ?? {}).map(([id, v]) => [k, id, v]));
 /** Whether a scenario holds every pin the what-if in use wrote, as written; one that wrote none is held wherever it stands (round 2, finding 4: never put on again every pass). Pure. */
 export const holdsAll = (S, key, used) => usedEntries(used).every(([k, id, v]) => S.pins?.[key]?.[k]?.[id] === v);
 /** Whether the scenario on show holds every pin the what-if in use wrote, as written. Pure. */
@@ -263,7 +265,7 @@ export function teamVerdicts({ list: saved, T, S, feeds, five, tipped, hisAt = n
           `${w.name}: skipped, because your own Console work holds the team (${his.join("; ")}); your work wins${usedOf(w) ? ", and its numbers you did not change stay" : ""}`,
           his,
         );
-      if (usedOf(w) && usedStillOn(S, used) && sameEdits(used.pins, effectiveEdits(T, S, w)))
+      if (usedOf(w) && usedStillOn(S, used) && sameEdits(used.src ?? used.pins, effectiveEdits(T, S, w)))
         return say("used", `${w.name}: in use`);
       return say("apply", applyWords(w, T, used, five));
     }
@@ -297,7 +299,7 @@ export function takeOffPins(S, w = null) {
   let n = 0;
   const drop = (key, k, id) => {
     delete S.pins[key][k][id];
-    if (k === "m" && S.stamps?.m?.[key]) delete S.stamps.m[key][id];
+    if ((k === "m" || k === "a") && S.stamps?.m?.[key]) delete S.stamps.m[key][id];
     n++;
   };
   const here = keyOf(S.outs),
@@ -306,31 +308,38 @@ export function takeOffPins(S, w = null) {
     for (const [k, id, v] of usedEntries(used)) if (S.pins?.[key]?.[k]?.[id] === v) drop(key, k, id);
   for (const key of Object.keys(S.pins ?? {})) {
     if (main.has(key)) continue;
-    for (const [id, v] of Object.entries(used.pins?.m ?? {})) {
-      const own = w?.stamps?.m?.[id]?.at;
-      if (own && S.pins[key]?.m?.[id] === v && S.stamps?.m?.[key]?.[id]?.at === own) drop(key, "m", id);
-    }
+    for (const k of ["a", "m"])
+      for (const [id, v] of Object.entries(used.pins?.[k] ?? {})) {
+        const own = w?.stamps?.m?.[id]?.at;
+        if (own && S.pins[key]?.[k]?.[id] === v && S.stamps?.m?.[key]?.[id]?.at === own) drop(key, k, id);
+      }
   }
   S.whatif_used = null;
   return n;
 }
 
 /**
- * The what-if's edits onto the scenario on show as Console pins, with his minutes stamps (typed-aside.js), as if he had typed them in the Console: the one in use before comes off first. Its starters are
- * not written: it is used only when the confirmed five already has them. Mutates S and records S.whatif_used { id, name, at, key, pins }. Returns the pins written.
+ * The what-if's edits onto the scenario on show as Console pins, with its minutes stamps (typed-stamp.js), as if he had made them in the Console: the one in use before comes off first. Its usage and
+ * DK/min go on as typed; its minutes totals go on as his one minutes control does (Adam 6:23 PM 12-23), an adjustment on the model's figure at this moment (pins.a; whatif-model.js minutesAsAdjust,
+ * the same sum the Scenario tab's preview runs), a typed total only for a man the model has no figure for. Its starters are not written: it is used only when the confirmed five already has them.
+ * Mutates S and records S.whatif_used { id, name, at, key, pins: { a, m, u, d } as written (what takeOffPins looks for), src: { m, u, d } the what-if's own figures (what tells a changed what-if
+ * from the same one once the model moves) }. Returns the pins written.
  */
 export function putOnPins(S, T, w, atIso) {
   takeOffPins(S);
   const key = keyOf(S.outs),
     pins = pinsOf(S, key),
-    wrote = effectiveEdits(T, S, w);
-  for (const k of EDIT_KINDS)
-    for (const [id, v] of Object.entries(wrote[k])) {
-      pins[k][id] = v;
-      const st = w.stamps?.m?.[id];
-      if (k === "m" && st) ((S.stamps ??= {}).m ??= {})[key] = { ...(S.stamps.m[key] ?? {}), [id]: st };
-    }
-  S.whatif_used = { id: w.id, name: w.name, at: atIso, key, pins: wrote };
+    src = effectiveEdits(T, S, w),
+    wrote = { a: {}, m: {}, u: {}, d: {} };
+  for (const k of ["u", "d"])
+    for (const [id, v] of Object.entries(src[k])) pins[k][id] = wrote[k][id] = v;
+  Object.assign(wrote, layMinutes(pins, minutesAsAdjust(T, S, S.outs, src.m)));
+  for (const id of Object.keys(src.m)) {
+    const st = w.stamps?.m?.[id];
+    if (st && (Object.hasOwn(wrote.a, id) || Object.hasOwn(wrote.m, id)))
+      ((S.stamps ??= {}).m ??= {})[key] = { ...(S.stamps.m[key] ?? {}), [id]: st };
+  }
+  S.whatif_used = { id: w.id, name: w.name, at: atIso, key, pins: wrote, src };
   return wrote;
 }
 

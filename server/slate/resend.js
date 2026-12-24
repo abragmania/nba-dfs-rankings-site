@@ -13,6 +13,7 @@ import { buildInputs } from "../../site/shim/app-only.js";
 import { openTeams } from "./slate-times.js";
 import { readSlate } from "./store.js";
 import { readScenarios, writeScenarios, heldTeams } from "./scenarios.js";
+import { migrateTypedMinutes } from "./min-adjust.js";
 import { readOverrides } from "./overrides.js";
 import { planApply, applyRecord, checkKeys, sourceRefusal } from "./console-apply.js";
 import { writeApply } from "./console-route.js";
@@ -142,7 +143,7 @@ export function resendHeld(slate, { usage, nowMs = Date.now(), ourPlayers = with
   // only (R19, 12-02: his typed minutes always win): the team he just saved, sent at once by the server so a reload never outruns the page's own send; it writes no pass record (resend.json is the pull's)
   const slateData = readSlate(slate);
   if (!slateData) return { status: "skipped", note: `${slate} has no slate file`, sent: 0, teams: [] };
-  const file = readScenarios(slate);
+  let file = readScenarios(slate);
   if (!only && !heldTeams(file).size) return { status: "skipped", note: "no team is held, so nothing is stored to refresh", sent: 0, teams: [] };
   if (usage?.state !== "ready") {
     const why = usageWhy(usage);
@@ -155,6 +156,7 @@ export function resendHeld(slate, { usage, nowMs = Date.now(), ourPlayers = with
     if (!only) recordBlocked(slate, why, { nowMs, usage, pull: inputs.basis?.pull ?? null });
     return { status: "blocked", note: `${why}, so nothing is re-sent by itself`, sent: 0, teams: only ?? [...heldTeams(file)].sort() };
   }
+  if (migrateTypedMinutes(slate, inputs, nowMs)?.wrote) file = readScenarios(slate); // the slate's one turn of his typed minutes into adjustments, when no page has read it first (min-adjust.js)
   const overrides = readOverrides(slate);
   const { players, note } = prepared?.base ?? basePlayers(slate, slateData, nowMs, ourPlayers);
   const model = buildModel(inputs, file.teams, file.applied?.keys);

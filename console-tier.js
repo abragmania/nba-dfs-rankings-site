@@ -9,7 +9,6 @@
 import { pickFive, hisNumber, chartOrder } from "./minutes-rules.js";
 import { minutesPlan, ovMinutesIn, ROLE_OF_TIER } from "./minutes-plan.js";
 import { marksNote, newsFlips, newsFlipTimes, newerThanFive, newsHeldNote, newsOverNote } from "./role-marks.js";
-import { typedVerdicts, unstampedNote, heldNote } from "./typed-aside.js";
 import {
   chartCols,
   tonightCols,
@@ -163,21 +162,14 @@ export function tierFive(team, outSet, markIn = {}) {
   }; // claims in the pick line's shape (console-picks.js pickChoices reads gone, dflt, picked, from)
 }
 
-/** His Minutes-page typed numbers judged against tonight's roles (typed-aside.js), the men with a Console number left out (the money review of 11-20, finding 7): { kept, aside, unstamped, held }. */
-function pageVerdicts(team, plan, consoleIds, flips, order) {
-  const T = team.tier,
-    mp = T.minutes_page ?? {},
+/** His Minutes-page typed numbers on tonight's men, the men with a Console number left out (the money review of 11-20, finding 7): { kept }. Every one stands: the 11-20 rule that set a number aside on a
+ *  role change is gone (Adam 6:23 PM 12-23). */
+function pageVerdicts(team, consoleIds, order) {
+  const mp = team.tier.minutes_page ?? {},
     block = new Set(consoleIds);
-  const typed = Object.fromEntries(
-    Object.entries(mp.typed ?? {}).filter(([id, v]) => isNum(v) && order.includes(id) && !block.has(id)),
-  );
-  return typedVerdicts(typed, {
-    stampOf: (id) => mp.stamps?.[id],
-    roleOf: (id) => plan.byId.get(id)?.tier ?? null,
-    nameOf: (id) => T.men[id]?.name ?? id,
-    changeOf: (id) => changeOn(team, flips, id),
-    planHas: (id) => isNum(plan.byId.get(id)?.auto),
-  });
+  return {
+    kept: Object.fromEntries(Object.entries(mp.typed ?? {}).filter(([id, v]) => isNum(v) && order.includes(id) && !block.has(id))),
+  };
 }
 
 /** Adam's q12: the flips that are the lineup news's call only, older than the applied confirmed five and against it, set aside: { dropped: [ids], roles }. His own flips stay. Pure. */
@@ -226,17 +218,6 @@ export const flipWins = (t, id, role) =>
 /** Whether a news flip meets his standing mark with either time unreadable: his mark stands. */
 export const timeHeld = (t, id) =>
   t.byNews?.(id) === true && !(Number.isFinite(t.markAt(id)) && Number.isFinite(t.flipAt(id)));
-/** The newest call in force on a man, for typed-aside.js: { at, by } or null. */
-export function changeOn(team, flips, id) {
-  const t = callTimes(team, flips),
-    standing = team.role_marks ?? team.tier?.role_marks ?? {};
-  if (Object.hasOwn(flips, id) && (!Object.hasOwn(standing, id) || flipWins(t, id, flips[id]))) {
-    const f = t.flipAt(id);
-    return Number.isFinite(f) ? { at: new Date(f).toISOString(), by: t.byNews(id) ? "news" : "you" } : null;
-  }
-  const m = t.markAt(id);
-  return Object.hasOwn(standing, id) && Number.isFinite(m) ? { at: new Date(m).toISOString(), by: "you" } : null;
-}
 function timeHeldNote(team, src) {
   const standing = team.role_marks ?? team.tier?.role_marks ?? {},
     t = callTimes(team, src);
@@ -338,13 +319,9 @@ export function tierScenario(team, outSet, flips = {}, typed = {}, edits = false
   });
   const cv = ch ? chartView(team, pageChart(team, order), order) : null;
   plan.order = chartOrder({ five: [...five], view: cv?.view ?? null, idOf: cv?.idOf ?? new Map(), rest: order }); // rule 5: the chart sets the order
-  const pv = pageVerdicts(team, plan, [...block], flips, order),
-    unst = unstampedNote(pv.unstamped),
-    held = heldNote(pv.held);
-  const typedIn = new Map(
-    Object.entries(typedNow).filter(([id, v]) => playing.includes(id) && isNum(v) && !pv.aside[id]),
-  );
-  for (const n of [unst, held, heldNote0, overNote]) if (n) notes.push(n);
+  const pv = pageVerdicts(team, [...block], order);
+  const typedIn = new Map(Object.entries(typedNow).filter(([id, v]) => playing.includes(id) && isNum(v)));
+  for (const n of [heldNote0, overNote]) if (n) notes.push(n);
   const ovIn = new Map(
     order.map((id) => [id, ovMinutesIn(T.men[id].ov?.minutes, plan.byId.get(id))]).filter(([, v]) => v !== null),
   );
@@ -405,13 +382,6 @@ export function tierScenario(team, outSet, flips = {}, typed = {}, edits = false
         `${team.men.find((p) => p.id === id)?.name ?? id} typed, but has no minutes inputs: his typed minutes stand and nobody else's minutes move for them`,
       );
     }
-  for (const [id, a] of Object.entries(pv.aside))
-    if (minutes[id])
-      minutes[id] = {
-        ...minutes[id],
-        aside: { ...a, src: "page" },
-        basis: `${minutes[id].basis}; your Minutes-page ${a.words.slice(5)}`,
-      };
   if (his.note) notes.push(his.note);
   for (const id of gone) if (!known(id) || !order.includes(id)) roles[id] = outSet.has(id) ? "out" : "oor";
   if (q12.dropped.length)

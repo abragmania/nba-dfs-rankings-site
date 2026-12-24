@@ -11,7 +11,7 @@ import { writeFileAtomic } from "../../site/shim/atomic.js";
 import { BadInputError } from "../lib/bad-input.js";
 import { isNum, isPlain } from "../../figures.js";
 import { PIN_MAX } from "../../override-limits.js";
-import { badTypedStamp } from "../../typed-aside.js";
+import { badTypedStamp } from "../../typed-stamp.js";
 import { EDIT_KINDS, MAX_SITTERS, whatifId } from "../../whatif-model.js";
 import { ARM_STATES } from "../../whatif-rule.js";
 

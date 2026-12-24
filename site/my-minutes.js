@@ -9,7 +9,7 @@ import fs, { seed, peek, dropKept, readRaw } from "./shim/fs.js";
 import { baselines } from "./layers.js";
 import { isNum, isPlain, round2 } from "../figures.js";
 import { badRoleMarks, boardNews, marksAtById, marksById, marksStamp, picksById, roleBodyProblem, rolesToSave } from "../role-marks.js";
-import { STAMP_ROLES } from "../typed-aside.js";
+import { STAMP_ROLES } from "../typed-stamp.js";
 import { tierScenario } from "../console-tier.js";
 import { scenario, teamFor, emptyPins } from "../console-engine.js";
 import { ROLE_OF_TIER } from "../minutes-plan.js";
@@ -321,7 +321,7 @@ function playRow(p, t, w, slot) {
   const why = [...keep("Depth chart:"), ...(marks.order ? [marks.order.text] : []), minWhy, ...(e?.flag ? [e.flag.text] : []), ...(marks.minutes ? [marks.minutes.text] : []), ...keep("TwoGun:"),
     projection === null ? `No projection: ${missing}` : `DK/min ${rate} x ${minutes} minutes = ${projection} DK points (worked again in this browser from your own change)`];
   const ours = { playing: true, minutes, rate, projection, value: valueFrom(projection, p.salary), slot, tier: e?.tier ?? null, ceiling: isNum(e?.ceiling) ? e.ceiling : null, raised_ceiling: isNum(e?.raised_ceiling) ? e.raised_ceiling : null, standing_min: standing,
-    basis: e?.basis ?? null, flag: e?.flag ?? null, mr: mr ? { ...mr, typed } : null, min_aside: w.plan.typed.aside[id] ?? null, marks, why, missing };
+    basis: e?.basis ?? null, flag: e?.flag ?? null, mr: mr ? { ...mr, typed } : null, min_aside: null, marks, why, missing };
   const { play_unknown: _was, ...row } = p;
   return { ...row, ours, our_rate: rateFacts(p, t, w, minutes), ...roleFields(p, ROLE_OF_TIER[e?.tier] ?? "bench"), projection, minutes, value: ours.value, ...(e ? {} : { play_unknown: true }), proj_note: projection === null ? `Our projection is missing: ${missing}` : null };
 }
@@ -394,7 +394,7 @@ function saveRole({ slate, team, when, mine, t, published }, b) {
 function saveEdit({ slate, team, when, mine, t, published }, b) {
   const edit = checkBody(b, new Set(t.men.filter((p) => p.board).map((p) => p.id))), pub = editsOf(slate)[team] ?? emptyTeamEdits(), w = workTeam(t, touchedTeams(slate).get(team)?.calls ?? NO_CALLS);
   const men = Object.fromEntries(Object.values(t.tier.men).map((m) => [m.key, { name: m.name }])), keyOf = new Map(Object.entries(t.tier.men).map(([id, m]) => [id, m.key]));
-  const { rec } = applyEdit({ chart: { men }, rec: mergeEdits(pub, mine), keyOf, newsOut: new Set(published.feed_outs ?? published.tonight), outIds: w.outs, roleOf: (id) => w.plan.plan.byId.get(id)?.tier ?? null, aside: new Set(Object.keys(w.plan.typed.aside)) }, edit, when);
+  const { rec } = applyEdit({ chart: { men }, rec: mergeEdits(pub, mine), keyOf, newsOut: new Set(published.feed_outs ?? published.tonight), outIds: w.outs, roleOf: (id) => w.plan.plan.byId.get(id)?.tier ?? null }, edit, when);
   const id = edit.id, next = { ...mine, status: { ...mine.status }, min: { ...mine.min } };
   if (edit.action === "in") {
     const state = (r) => (r.in.includes(id) ? "in" : r.out.includes(id) ? "out" : null);

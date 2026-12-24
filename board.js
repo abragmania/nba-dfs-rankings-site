@@ -750,7 +750,7 @@ $("tbody").addEventListener("click", (e) => {
 // ---------- events ----------
 document.addEventListener("click", (e) => {
   const t = e.target.closest(
-    "[data-oppx],[data-sort],[data-tab],[data-game],[data-card-console],[data-card-gm],[data-dk-id],[data-out-i],[data-out-name],[data-lock],[data-excl],[data-unpick],[data-chip],[data-view],[data-theme],[data-star],[data-reset],[data-edit],[data-unmark],[data-mrestore],[data-mstep],[data-fteam],[data-shade],[data-no],[data-nox],[data-noclear],[data-noretry],[data-pview],#ovReset,#clearF,#lsBtn,#csBtn,#snBtn,#lgBtn,#cvBtn,#outTog",
+    "[data-oppx],[data-sort],[data-tab],[data-game],[data-card-console],[data-card-gm],[data-dk-id],[data-out-i],[data-out-name],[data-lock],[data-excl],[data-unpick],[data-chip],[data-view],[data-theme],[data-star],[data-reset],[data-edit],[data-unmark],[data-mstep],[data-fteam],[data-shade],[data-no],[data-nox],[data-noclear],[data-noretry],[data-pview],#ovReset,#clearF,#lsBtn,#csBtn,#snBtn,#lgBtn,#cvBtn,#outTog",
   );
   if (!t) return;
   const d = t.dataset;
@@ -865,8 +865,6 @@ document.addEventListener("click", (e) => {
     toggleOpp(d.oppx);
     renderRows();
   } // Opp's toggle: the breakdown under his row, opened or shut (the phone's list follows the redraw)
-  else if (d.mrestore)
-    boardMarks.restore(d.mrestore); // his typed minutes a role change set aside, back in use (Adam 9:46 AM 11-20)
   else if (d.edit) editors.openNumber(t);
   else if (t.id === "ovReset") {
     const mode = panel.mode();

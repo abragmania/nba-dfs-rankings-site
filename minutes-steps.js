@@ -4,7 +4,7 @@
 import { SPOT_MIN, OVERLAP, PLAYS_SPOT, STAND_FAR } from "./team-spots.js";
 import { TEAM_MINUTES, GAME_MAX, BENCH_MAX, TOGETHER_MIN, TOGETHER_SAY, SHARE_STEP } from "./team-minutes.js";
 import { BLOWOUT_MIN, ROLE_DECAY, CUT_USUAL, CUT_UNDER, CUT_OTHERS, FOULS, FOUL_UNDER, SHORT_START_SHARE, DRESSED_SHORT, DRESSED_LONG, DRESSED_SPIKE } from "./role-mean.js";
-import { MIN_GAP, K_MAX, MOST, OWN_SAY, RAMP_TABLE } from "./return-ramp.js";
+import { MIN_GAP, K_MAX, MOST, OWN_SAY, PAUSE_SHARE, RAMP_TABLE } from "./return-ramp.js";
 import { REGULAR_MIN as REGULAR_BY_MINUTES, STEADY_GAMES, NEAR_SPOT, STARTER_SHARE, ROTATION_EXTRA, REAL_MIN, REGULAR_OUT as REGULAR_OUT_SIT } from "./rotation-tonight.js";
 import { REGULAR_MIN as REGULAR_OUT, FEW_STARTS } from "./predictor-core.js";
 import { FLOW_BENCH, FLOW_FIVE, FLOW_BESIDE, BENCH_LINE, RISE_MOST, RISE_FULL, BLOCKED, FORCED_FLOOR, NEED_MIN, TOSS_UP } from "./team-need.js";
@@ -187,6 +187,7 @@ export const NUMBERS = Object.freeze([
   num("hold", board("return-ramp.js:MIN_GAP"), MIN_GAP, "flat", "minutes", `A player is eased back only after missing ${MIN_GAP} games or more in a row. After ${MIN_GAP - 1} missed they get their normal at once. The same count says which past games were played on the way back.`),
   num("hold", board("return-ramp.js:MOST"), MOST, "flat", "minutes", `Those missed games must be an injury's. If the coach simply sat the player for more than ${pct(MOST)} of them, there is no easing back.`),
   num("hold", board("return-ramp.js:K_MAX"), K_MAX, "flat", "minutes", `After ${K_MAX} games back the easing stops, whatever is left of it.`),
+  num("hold", board("return-ramp.js:PAUSE_SHARE"), PAUSE_SHARE, "flat", "minutes", `A player still being eased back who misses games again, no more than ${pct(PAUSE_SHARE)} as many as the absence he is coming back from, is on a pause: he keeps climbing from what he last played. A longer absence starts a new return.`),
   num("hold", board("return-ramp.js:OWN_SAY"), OWN_SAY, "flat", "minutes", `From the second game back, normal counts ${pct(OWN_SAY)} and what they played in their latest game back the rest.`),
   ...RAMP_TABLE.flatMap(rampRow),
 

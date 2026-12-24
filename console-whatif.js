@@ -5,7 +5,7 @@
 // numbers it repeats, is told apart by the team record's his_at moving past the time it went on (whatif-rule.js hisSince: its numbers are then his and nothing of it is taken off).
 import { esc } from "./board-util.js";
 import { calc } from "./console-model.js";
-import { histMark, foldHistory, setRole, setPin, clearPin } from "./console-moves.js";
+import { histMark, foldHistory, setRole, setPin, setMinutes, clearPin, modelMinutes } from "./console-moves.js";
 import { keyOf } from "./console-engine.js";
 
 /** Reads the slate's what-ifs onto the console (c.whatifs); a failed read is kept as c.whatifsErr and shown on the picker, never as an empty list. Never rejects. */
@@ -49,24 +49,31 @@ export function loadWhatif(c, t, w) {
   const cleared = clearInUse(c, t, w);
   let typed = 0;
   for (const k of ["m", "u", "d"])
-    for (const [id, v] of Object.entries(w.edits?.[k] ?? {})) if (setPin(c, t, id, k, v)) typed++;
+    for (const [id, v] of Object.entries(w.edits?.[k] ?? {})) {
+      const kept = k === "m" ? setMinutes(c, t, id, v) : setPin(c, t, id, k, v); // a minutes edit is kept as his adjustment, as every minutes control's is (console-moves.js setMinutes)
+      if (kept) typed++;
+    }
   foldHistory(c, base);
   return { ok: true, typed, cleared };
 }
 
 /**
  * Round 2, finding 2: loading another what-if than the one in use, the in-use one's numbers still standing as it wrote them on the scenario on show come off first (in the same Undo step), so the
- * two are never mixed. Nothing when the one loaded is the one in use or none is in use. Returns { name, count } or null.
+ * two are never mixed. Its minutes went on as an adjustment on the model's figure (whatif-rule.js putOnPins, pins.a): one still as written comes off by setting him back on the model's figure,
+ * the Console's own way of taking an adjustment off (console-moves.js setMinutes). Nothing when the one loaded is the one in use or none is in use. Returns { name, count } or null.
  */
 function clearInUse(c, t, w) {
   const used = c.model.ST[t].whatif_used;
   if (!used || used.id === w.id) return null;
   let count = 0;
-  for (const k of ["m", "u", "d"])
+  for (const k of ["a", "m", "u", "d"])
     for (const [id, v] of Object.entries(used.pins?.[k] ?? {})) {
       const S = c.model.ST[t],
         here = S.pins?.[keyOf(S.outs)]?.[k] ?? {};
-      if (here[id] === v && clearPin(c, t, id, k)) count++;
+      if (here[id] !== v) continue;
+      const model = k === "a" ? modelMinutes(c, t, id) : null,
+        off = typeof model === "number" && Number.isFinite(model) ? setMinutes(c, t, id, model) : clearPin(c, t, id, k);
+      if (off) count++;
     }
   return { name: used.name, count };
 }

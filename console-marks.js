@@ -1,4 +1,4 @@
-// His own marks on a team (Adam, 11-07) and what each man would be without one: typed minutes (m), typed DK/min (d), a role he set (r: S, or
+// His own marks on a team (Adam, 11-07) and what each man would be without one: his minutes adjustment (a; an older file's typed minutes, m), typed DK/min (d), a role he set (r: S, or
 // a starter sent to the bench) and an Out or back-in he set against TwoGun's list (out). Each mark's undo chip drops it and the man goes back
 // to what the app has live; `live` is that figure, for the chip's hover. Pure, no page: the console and the board both read it.
 import { keyOf, outsOf } from "./console-engine.js";
@@ -15,8 +15,8 @@ function without(S, k, id) {
 const rowOf = (T, S, id) => calc(T, S, S.outs).rows.find((r) => r.id === id) ?? null;
 
 /**
- * { id: { m?: { v, live }, d?: { v, live }, r?: { v: role, live: role }, out?: { v: "out" | "in", live: "playing" | "out" } } } for every man
- * with a mark on the scenario on show (m.aside: his typed number set aside by a later role change, typed-aside.js). live is null when the app has no figure for him without the mark; news is the lineup news's words when the news made it; by is "news" then, else "you".
+ * { id: { m?: { v, live }, a?: { v, live }, d?: { v, live }, r?: { v: role, live: role }, out?: { v: "out" | "in", live: "playing" | "out" } } } for every man
+ * with a mark on the scenario on show (a: his minutes adjustment, live the model's figure under it). live is null when the app has no figure for him without the mark; news is the lineup news's words when the news made it; by is "news" then, else "you".
  */
 export function marksOf(T, S) {
   const key = keyOf(S.outs),
@@ -25,20 +25,11 @@ export function marksOf(T, S) {
     outs = new Set(S.outs),
     tonight = new Set(T.tonight ?? []);
   const at = (id) => (out[id] ??= {});
-  const asideOf = Object.keys(pins.m ?? {}).length
-    ? new Map(
-        calc(T, S, S.outs)
-          .rows.filter((r) => r.min_aside)
-          .map((r) => [r.id, { ...r.min_aside, fig: r.min }]),
-      )
-    : new Map(); // typed numbers a later role change set aside (typed-aside.js), with the figure that replaces each (the board shows him set aside only once it holds it)
   for (const id of Object.keys(pins.m ?? {}))
-    if (T.byId[id] && !outs.has(id))
-      at(id).m = {
-        v: pins.m[id],
-        live: rowOf(T, without(S, "m", id), id)?.min ?? null,
-        ...(asideOf.has(id) ? { aside: asideOf.get(id) } : {}),
-      };
+    if (T.byId[id] && !outs.has(id)) at(id).m = { v: pins.m[id], live: rowOf(T, without(S, "m", id), id)?.min ?? null };
+  // his adjustment (Adam 6:23 PM 12-23): v is the adjustment, live the model's own figure under it
+  for (const id of Object.keys(pins.a ?? {}))
+    if (T.byId[id] && !outs.has(id)) at(id).a = { v: pins.a[id], live: rowOf(T, without(S, "a", id), id)?.min ?? null };
   for (const id of Object.keys(pins.d ?? {}))
     if (T.byId[id] && !outs.has(id))
       at(id).d = { v: pins.d[id], live: rowOf(T, without(S, "d", id), id)?.rate ?? null };
@@ -66,7 +57,7 @@ const ROLE_WORD = { starter: "starter", bench_plus: "bench", bench: "bench", oor
 /** The undo chip's hover for one mark: "live: 31.5", "live: bench". */
 export function liveText(kind, mark) {
   if (mark.live === null || mark.live === undefined) return "live: no figure";
-  if (kind === "m") return `live: ${f1(mark.live)}`;
+  if (kind === "m" || kind === "a") return `live: ${f1(mark.live)}`;
   if (kind === "d") return `live: ${mark.live.toFixed(2)}`;
   if (kind === "r") return `live: ${ROLE_WORD[mark.live] ?? mark.live}`;
   return `live: ${mark.live}`;

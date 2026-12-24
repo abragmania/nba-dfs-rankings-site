@@ -108,7 +108,7 @@ export function hiddenFilters(f) {
   const w = [];
   if (f?.pickFilter)
     w.push(
-      { locked: "Locked only", starred: "Starred only", gap: "Check only", update: "Update only",excluded: "Excluded only" }[f.pickFilter] ??
+      { locked: "Locked only", starred: "Starred only", gap: "Check only", excluded: "Excluded only" }[f.pickFilter] ??
         String(f.pickFilter),
     );
   if (f?.teams?.length) w.push(`team ${f.teams.join(", ")}`);

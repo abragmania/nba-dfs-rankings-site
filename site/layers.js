@@ -3,7 +3,7 @@
 // Adam's later numbers, a man he did touch keeps his, and the board foot says when the baseline moved after his last save. No imports, so the fs shim and the tests load it. Pure but for `baselines`.
 
 const MARK = 1;
-const SECTIONS = ["proj", "own", "bump", "min", "min_ref"]; // min_ref: what the model said beside a typed minutes number (the Update chip), carried per man like the number it sits beside
+const SECTIONS = ["proj", "own", "bump", "min"];
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
@@ -73,7 +73,6 @@ export function mergeOverrides(B, layer) {
   for (const sec of SECTIONS) out[sec] = { ...(B?.[sec] ?? {}) };
   const edited = {};
   for (const sec of SECTIONS) for (const [id, v] of Object.entries(layer.edits?.[sec] ?? {})) { (edited[sec] ??= new Set()).add(id); if (v === null) delete out[sec][id]; else out[sec][id] = v; }
-  if (!Object.keys(out.min_ref).length) delete out.min_ref; // a file with no reference keeps the app's shape
   const stars = new Set(B?.stars ?? []);
   for (const [id, on] of Object.entries(layer.edits?.stars ?? {})) { if (on) stars.add(id); else stars.delete(id); }
   out.stars = [...stars];

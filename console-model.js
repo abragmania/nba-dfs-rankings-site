@@ -143,7 +143,7 @@ export function moveTo(T, S, outs, old) {
   S.pins[to] = Object.fromEntries(
     [...new Set([...Object.keys(there), ...Object.keys(moved)])].map((k) => [k, { ...there[k], ...moved[k] }]),
   );
-  moveStamps(S, from, to); // each moved pin keeps its own stamp (typed-aside.js)
+  moveStamps(S, from, to); // each moved pin keeps its own stamp (typed-stamp.js)
   if (!S.saved.includes(from)) delete S.pins[from];
   S.shown = (S.shown ?? []).filter((k) => k !== from && k !== to);
 }
@@ -233,7 +233,7 @@ export const savedBehind = (rec, S) => typeof rec?.tonight === "string" && rec.t
 /** A scenario's pins as one text, empty sections left out: two scenarios with the same text hold the same marks. */
 const pinsText = (p) =>
   JSON.stringify(
-    ["m", "u", "d", "p", "r"].map((k) => Object.entries(p?.[k] ?? {}).sort(([a], [b]) => (a < b ? -1 : 1))),
+    ["m", "u", "d", "p", "r", "a"].map((k) => Object.entries(p?.[k] ?? {}).sort(([a], [b]) => (a < b ? -1 : 1))),
   );
 /** Whether two scenarios' pins hold the same marks (empty sections ignored). The one compare, here and on the server (console-apply.js). */
 export const pinsSame = (a, b) => pinsText(a) === pinsText(b);
@@ -305,7 +305,7 @@ export function label(T, key) {
 /** The pins of a scenario (made when he first pins there). */
 export function pinsOf(S, key) {
   if (!S.pins[key]) S.pins[key] = emptyPins();
-  for (const k of ["m", "u", "d", "p", "r"]) S.pins[key][k] ??= {};
+  for (const k of ["m", "a", "u", "d", "p", "r"]) S.pins[key][k] ??= {};
   return S.pins[key];
 }
 
@@ -379,7 +379,7 @@ export function moveStamps(S, from, to) {
   }
 }
 
-const PIN_KIND_WORD = { m: "minutes", d: "DK/min", u: "usage", p: "projection" };
+const PIN_KIND_WORD = { m: "minutes", a: "minutes adjustment", d: "DK/min", u: "usage", p: "projection" };
 /**
  * G62 (the money review of 11-20, round 2, item 3): the numbers and role flips he typed on a man the Console's Tonight has Out (our feeds, or his Minutes page) in the scenario on show are kept (moveTo
  * carried them; they come back when he plays) but not used (console-engine.js pinsOnPlaying): one team-foot sentence per man naming what and why, joined, or null. His own Outs beyond Tonight are not named. Pure.

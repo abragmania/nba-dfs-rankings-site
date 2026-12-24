@@ -72,7 +72,8 @@ export function lineupViewOf(c) {
     const marks = {
       out: S.outs.filter((id) => !tonight.has(id) && !byNews.out.has(id)),
       s: flips(["starter"]),
-      typed: [...new Set([...Object.keys(mine.m ?? {}), ...Object.keys(mine.d ?? {})])],
+      typed: [...new Set([...Object.keys(mine.m ?? {}), ...Object.keys(mine.a ?? {}), ...Object.keys(mine.d ?? {})])],
+      adjMin: { ...(mine.a ?? {}) }, // his minutes adjustments (Adam 6:23 PM 12-23)
       in: [...tonight].filter((id) => !S.outs.includes(id)),
       benched: flips(["bench_plus", "bench", "oor"]), // a man he put back in; a man he sent to the bench or out of the rotation
       typedMin: { ...(mine.m ?? {}) },
@@ -257,6 +258,8 @@ export function cardApi(c, ensure) {
     loaded: (slate) => Boolean(c.model) && c.slate === slate && !c.loading,
     /** The pull dropdown's Problems lines on the starters the app is unsure where to put (Adam 1:45 PM 12-15; five-fit.js), as boardView last found them: one a team, none for a team whose game has started (its
      *  chart can no longer be changed). [] before the console's first read of this slate. */
+    /** The line naming his typed minutes still typed (console.js keepTypedKept), for the Player list's foot; null with none or before the console's read of this slate. */
+    typedKept: (slate) => (c.typedKept?.slate === slate ? c.typedKept.line : null),
     positionLines: (slate, nowMs = Date.now()) =>
       c.unsure?.slate === slate
         ? c.unsure.lines.filter((u) => !teamStarted(c.inputs, u.code, nowMs)).map((u) => u.line)
@@ -280,14 +283,11 @@ export function cardApi(c, ensure) {
     undoNews: (team, key) => M.undoNews(c, team, key),
     /** The player card's moves: held for its Apply (applyNow), never sent by themselves. */
     setRole: (team, id, role) => cardMove(() => M.setRole(c, team, id, role)),
-    setPin: (team, id, k, v) => cardMove(() => M.setPin(c, team, id, k, v)),
+    setPin: (team, id, k, v) => cardMove(() => (k === "m" ? M.setMinutes(c, team, id, v) : M.setPin(c, team, id, k, v))), // minutes are kept as his adjustment (console-moves.js setMinutes)
     setPick: (team, id, pickId) => cardMove(() => setPick(c, team, id, pickId)), // whom his Starter mark replaces; null: the rule's choice
-    clearPin: (team, id, k) => cardMove(() => M.clearPin(c, team, id, k)),
-    /** The board's Min and DK/m TON cells (board-marks.js): his typed number, sent at once. False when the man is Out in the console. */
-    setMark: (team, id, k, v) => M.setPin(c, team, id, k, v),
-    /** His typed minutes a later role change set aside, back in use (console-moves.js restoreTyped; Adam 9:46 AM 11-20). False when he has none there. */
-    restoreTyped: (team, id) => M.restoreTyped(c, team, id),
-    restoreCard: (team, id) => cardMove(() => M.restoreTyped(c, team, id)) || c.restoreRow?.(team, id), // a Minutes-page number: console.js restoreRow
+    clearPin: (team, id, k) => cardMove(() => (k === "m" ? M.dropMark(c, team, id, "m") : M.clearPin(c, team, id, k))),
+    /** The board's Min and DK/m TON cells (board-marks.js): his number, sent at once; minutes are a total kept as his adjustment on the model (console-moves.js setMinutes). False when the man is Out in the console. */
+    setMark: (team, id, k, v) => (k === "m" ? M.setMinutes(c, team, id, v) : M.setPin(c, team, id, k, v)),
     /** The card's Apply: checks and sends in one step. When the check refuses (err.notes), the card's held moves are taken back, so "nothing sent" stays true; a failure of any other kind leaves them on show and waiting. */
     async applyNow(team) {
       // One send owns the moves made since the last send (its start); a move made after this point opens a new start of its own. A refusal takes back only this send's moves,

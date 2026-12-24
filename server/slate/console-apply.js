@@ -76,7 +76,7 @@ const newsView = (rec, key) => ({ news: rec?.news ?? {}, pins: rec?.pins ?? {}, 
  */
 function isHis(rec, key, pins, r, t) {
   const owned = newsOwned(newsView(rec, key));
-  if (["m", "u", "d", "p"].some((k) => Object.hasOwn(pins[k] ?? {}, r.id))) return true;
+  if (["m", "a", "u", "d", "p"].some((k) => Object.hasOwn(pins[k] ?? {}, r.id))) return true;
   if (Object.hasOwn(pins.r ?? {}, r.id) && !owned.r.has(r.id)) return true;
   const outs = outsOf(key), edited = (h) => ["m", "u"].some((k) => Object.hasOwn(h?.[k] ?? {}, r.id));
   if (outs.some((sitter) => edited(rec?.handouts?.[sitter])) || (outs.length >= 2 && edited(rec?.combos?.[keyOf(outs)]))) return true;
@@ -123,7 +123,7 @@ function planMinutes(plan, r, ctx, his, close = false, keep = false) {
     setAuto(plan, ctx, "min", r.id, his);
     return 1;
   }
-  if (close && !r.pinned?.m) {
+  if (close && !r.pinned?.m && !r.pinned?.a) {
     if (typed === undefined) return 0;
     plan.min[r.id] = null;
     return 1;
@@ -172,20 +172,18 @@ function planProj(plan, ctx, t, man, r, his, hasPin) {
 /** Whether a projection stands stored on him once this plan is written (a send's number or his own): then his minutes are stored with it, never left to the engine alone (R4, review round 2). */
 const projStored = (plan, ctx, id) => { const v = Object.hasOwn(plan.typed, id) ? plan.typed[id] : ctx.overrides.proj?.[id]; return v !== undefined && v !== null; };
 
-/** His pins on a scenario with the typed minutes a role change set aside taken out (typed-aside.js; the money review of 11-20, finding 3): Apply treats only numbers in use as his. rows: the scenario's (min_aside). Pure. */
-export function livePins(pins, rows) {
-  const aside = new Set((rows ?? []).filter((r) => r.min_aside).map((r) => r.id));
-  return aside.size ? { ...pins, m: Object.fromEntries(Object.entries(pins?.m ?? {}).filter(([id]) => !aside.has(id))) } : pins;
-}
-
-/** One team's moves into the plan. A hand-typed board number with no pin in this scenario, not one an Apply set, stays and is listed as kept. On our engine a man on his own call or the engine's Out follows the engine (followEngine). */
+/**
+ * One team's moves into the plan. A hand-typed board number with no pin in this scenario, not one an Apply set, stays and is listed as kept. On our engine a man on his own call or the engine's Out follows the engine (followEngine).
+ * A man with his minutes adjustment (pins.a, Adam 6:23 PM 12-23) is sent at the model's figure plus it and stored as his; it never keeps the team off `close`, so every teammate still follows the
+ * engine by himself (R4), and each resend works his figure again on the model of that moment.
+ */
 function planTeam(plan, t, rec, key, ctx) {
   const pins = rec?.pins?.[key] ?? emptyPins();
   const res = scenario(teamFor(t, rec), outsOf(key), pins);
-  const live = livePins(pins, res.rows); // the money review of 11-20, finding 3: a typed number a role change set aside is not his on the board (typed-aside.js)
+  const live = pins;
   const before = plan.changes.length;
   const onBoard = (r) => ctx.board.has(r.id) && t.men.find((p) => p.id === r.id)?.board;
-  const close = res.rows.filter(onBoard).every((r) => r.pinned?.m || pageTyped(ctx.base.get(r.id)) !== null || (isNum(r.min) && isNum(ctx.base.get(r.id).minutes) && Math.abs(r.min - ctx.base.get(r.id).minutes) <= MIN_TOL));
+  const close = res.rows.filter(onBoard).every((r) => r.pinned?.m || r.pinned?.a || pageTyped(ctx.base.get(r.id)) !== null || (isNum(r.min) && isNum(ctx.base.get(r.id).minutes) && Math.abs(r.min - ctx.base.get(r.id).minutes) <= MIN_TOL));
   let minMoves = 0;
   for (const r of res.rows) {
     const man = t.men.find((p) => p.id === r.id);
@@ -200,10 +198,9 @@ function planTeam(plan, t, rec, key, ctx) {
     const his = isHis(rec, key, live, r, t);
     const followed = followEngine(plan, ctx, t, man, r, live, his);
     if (followed !== null) { minMoves += followed; continue; }
-    planProj(plan, ctx, t, man, r, his, ["m", "u", "d", "p", "r"].some((k) => Object.hasOwn(live[k] ?? {}, r.id)));
+    planProj(plan, ctx, t, man, r, his, ["m", "a", "u", "d", "p", "r"].some((k) => Object.hasOwn(live[k] ?? {}, r.id)));
     const kept = projStored(plan, ctx, r.id);
     minMoves += planMinutes(plan, r, ctx, his, close && !kept, kept);
-    if (Object.hasOwn(live.m ?? {}, r.id) && isNum(plan.min[r.id])) (plan.pinnedMin ??= {})[r.id] = true; // a number he typed goes out: the model's figure of now is kept beside it (overrides.js min_ref)
   }
   return { moves: plan.changes.length - before, min_moves: minMoves, totals: res.totals };
 }
@@ -220,7 +217,7 @@ function zeroOut(plan, ctx, t, man, his) {
   return 1;
 }
 
-const PIN_UNSENT = { m: "minutes", u: "usage", d: "DK/min" };
+const PIN_UNSENT = { m: "minutes", a: "minutes adjustment", u: "usage", d: "DK/min" };
 /**
  * R4 (Adam 11-17; review round 2): on the scenario's send, a man whose board figure is the engine's on his own call or the engine's Out follows the engine, never the Console. Null for a man
  * the Console's numbers still decide; else the minutes moves. Engine Out: his stored minutes come off and his projection is 0 (zeroOut). His Minutes-page minutes, or his In against the
@@ -245,7 +242,7 @@ function followEngine(plan, ctx, t, man, r, pins, his) {
   else { const set = ctx.applied?.set?.[r.id]; if (set && ctx.overrides.proj?.[r.id] === set.to) restoreProj(plan, man, t, set, ctx); }
   const typedTonight = p.ours.marks?.minutes?.undo === true; // typed on the Minutes page tonight; a standing or look-back override of his has no undo there
   const hisIn = p.his === "in", whose = page !== null ? `his ${typedTonight ? "Minutes-page" : "typed"} ${page} minutes on ${man.name}` : `${man.name} playing ${hisIn ? "on his own call" : "in the engine"}`;
-  for (const k of ["m", "u", "d"]) if (Object.hasOwn(pins[k] ?? {}, r.id) && !(k === "d" && to !== undefined && !Object.hasOwn(pins.p ?? {}, r.id))) plan.his_notes.push({ name: man.name, team: t.code, why: `${whose} stand${page !== null ? "" : "s"} over his Console ${PIN_UNSENT[k]} pin of ${pins[k][r.id]}${k === "u" ? "; the engine's DK/min stands" : ""}` });
+  for (const k of ["m", "a", "u", "d"]) if (Object.hasOwn(pins[k] ?? {}, r.id) && !(k === "d" && to !== undefined && !Object.hasOwn(pins.p ?? {}, r.id))) plan.his_notes.push({ name: man.name, team: t.code, why: `${whose} stand${page !== null ? "" : "s"} over his Console ${PIN_UNSENT[k]} pin of ${pins[k][r.id]}${k === "u" ? "; the engine's DK/min stands" : ""}` });
   if (r.out) note(page === null && !hisIn ? `the Console has ${man.name} Out and the engine has him playing; the board shows the engine's figures` : `the Console has ${man.name} Out, but ${whose} stand${page !== null ? "" : "s"}`);
   return moves;
 }
@@ -255,7 +252,7 @@ export function pageTyped(p) {
   return p?.proj_source === "ours" && p.ours?.playing !== false && p.ours?.marks?.minutes?.by === "you" && isNum(p.ours.minutes) ? p.ours.minutes : null;
 }
 
-const PIN_WORDS = { m: "minutes", u: "a usage", d: "a DK/min", p: "a projection" };
+const PIN_WORDS = { m: "minutes", a: "a minutes adjustment", u: "a usage", d: "a DK/min", p: "a projection" };
 /** Whether a role the news flipped a man to is the role the engine gives him: Starter for Starter, any bench tier for a bench flip, not playing (or 0 minutes) for out of rotation.
  *  The news writes no "out" flip (console-card.js: an Out is a scenario Out, kind "out"); one read here is taken as out of rotation. */
 const sameRole = (role, p) => (role === "starter" ? p?.ours?.tier === "starter" : role === "oor" || role === "out" ? p?.ours?.playing === false || p?.ours?.minutes === 0 : p?.ours?.playing === true && p.ours.tier !== "starter");
@@ -281,7 +278,7 @@ export function engineOwns(t, rec, key, ctx) {
   if (blank) return { ok: false, blank: true, kind: "conflict", why: blank, notes: [] };
   const live = (sec) => Object.entries(sec ?? {}).filter(([id]) => t.men.some((m) => m.id === id) && !outs.has(id));
   const pins = rec?.pins?.[key] ?? {};
-  for (const k of ["m", "u", "d", "p"]) { const [hit] = live(pins[k]); if (hit) return choice(`he pinned ${PIN_WORDS[k]} on ${name(hit[0])} in the Console`); }
+  for (const k of ["m", "a", "u", "d", "p"]) { const [hit] = live(pins[k]); if (hit) return choice(`he pinned ${PIN_WORDS[k]} on ${name(hit[0])} in the Console`); }
   // his usage hand-outs for a sitter of his (not on Tonight) and his combined ones: the scenario's usage reads them, the engine does not (console-engine.js usageFor)
   const sitter = [...outs].find((id) => !t.tonight.includes(id) && Object.keys(rec?.handouts?.[id]?.u ?? {}).length);
   if (sitter) return choice(`he set usage hand-outs for ${name(sitter)} in the Console`);
@@ -506,7 +503,7 @@ export function applyRecord(plan, overrides, applied, atIso) {
   }
   const flagOnly = Boolean(applied) && plan.flag_moves > 0 && !plan.changes.length && !plan.min_moves && !plan.holds; // only marks changed: the record keeps the time and pull of the send that wrote its numbers
   const out = Object.keys(set).length || minLeft || Object.keys(keys).length ? { at: flagOnly ? applied.at : atIso, set, keys, base, pull: (flagOnly ? applied.pull : plan.pull) ?? null } : null;
-  return { changes: { proj, min: plan.min, auto: plan.auto ?? { proj: {}, min: {} }, ...(plan.pinnedMin ? { typedMin: plan.pinnedMin } : {}) }, applied: out };
+  return { changes: { proj, min: plan.min, auto: plan.auto ?? { proj: {}, min: {} } }, applied: out };
 }
 
 /** The overrides change a reverse makes: only men whose typed number is still what Apply set; anyone he has typed over since is left and named. Every applied minutes figure comes off, since only an Apply sets them. */

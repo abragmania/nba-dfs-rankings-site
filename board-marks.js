@@ -5,6 +5,7 @@
 import { esc, isoToEastern, slateRefMs } from "./board-util.js";
 import { allStarted } from "./pull-now-fresh.js";
 import { liveText } from "./console-marks.js";
+import { adjText } from "./console-engine.js";
 import { syncWords } from "./console-auto.js";
 import {
   staleOf,
@@ -238,24 +239,24 @@ export const listRoleHtml = (chip) =>
     : roleDotHtml({ ...chip, role: "start" }) +
       (chip.role === "bench" || chip.unusual ? starterChipHtml({ ...chip, state: "plain" }) : "");
 
-/** His typed minutes a later role change set aside (typed-aside.js): a small restore button in the undo chip's place; its hover says what happened. Nothing when none is set aside. */
-export const asideChipHtml = (id, mark) =>
-  mark?.aside
-    ? `<button class="cundo" type="button" data-mrestore="${esc(id)}" title="${esc(`${mark.aside.words.charAt(0).toUpperCase()}${mark.aside.words.slice(1)}. Click to use it again`)}">&#8617;</button>`
-    : "";
 /** The figure the chip goes back to (the engine's: mark.live), as the cell shows it: whole minutes, DK/min to two places; "" when there is none (Adam 5:25 PM 12-03: the chip says what it reverts to). */
 const revertFig = (kind, mark) =>
-  typeof mark.live !== "number" ? "" : kind === "m" ? String(Math.round(mark.live)) : mark.live.toFixed(2);
-/** An undo chip on a Min (m) or DK/m TON (d) cell: one click drops his typed number, on a started team too (Adam 7:08 PM 12-17). */
+  typeof mark.live !== "number" ? "" : kind === "m" || kind === "a" ? String(Math.round(mark.live)) : mark.live.toFixed(2);
+/** An undo chip on a Min (a: his adjustment; m: an older file's typed minutes) or DK/m TON (d) cell: one click drops his number, on a started team too (Adam 7:08 PM 12-17). */
 export const undoChipHtml = (id, kind, mark) => {
   if (!mark) return "";
   const fig = revertFig(kind, mark),
-    what = kind === "m" ? "minutes" : "DK/min";
+    what = kind === "a" ? `${adjText(mark.v)} minutes adjustment` : kind === "m" ? "typed minutes" : "typed DK/min";
   const hover = fig
-    ? `Your typed ${what}; the engine has ${fig}. Click to go back`
-    : `Your typed ${what}; the engine has no figure. Click to drop it`;
-  return `<button class="cundo" type="button" data-unmark="${kind}" data-id="${esc(id)}" title="${esc(hover)}">&#8634;</button>`; // arrow only (Adam 10:39 AM 12-04: no old figure on the cell); the figure is in the hover
+    ? `Your ${what}; the model has ${fig}. Click to go back`
+    : `Your ${what}; the model has no figure. Click to drop it`;
+  return `<button class="cundo" type="button" data-unmark="${kind === "a" ? "m" : kind}" data-id="${esc(id)}" title="${esc(hover)}">&#8634;</button>`; // arrow only (Adam 10:39 AM 12-04: no old figure on the cell); the figure is in the hover. An adjustment's undo goes through the minutes drop, which takes either form off
 };
+/** His adjustment beside his minutes (Adam 6:23 PM 12-23: "+3" or "−2", so he can see it is on); "" with none. */
+export const adjTagHtml = (mark) =>
+  mark && typeof mark.v === "number" && mark.v !== 0
+    ? `<i class="madj" title="${esc(`Your adjustment on the model's ${typeof mark.live === "number" ? Math.round(mark.live) : "figure (none)"}`)}">${esc(adjText(mark.v))}</i>`
+    : "";
 
 /**
  * deps: { api, slate() -> the slate on show, console (boardView, setMark, dropMark, syncState), toast, pullAt() -> the pull's time text, onChange() (redraw rows),
@@ -481,6 +482,7 @@ export function createBoardMarks({
       return {
         chip: v ? roleChip(v, latest, id, pullAt(), matesOf(v.team)) : null,
         m: v?.marks?.m ?? null,
+        a: v?.marks?.a ?? null, // his minutes adjustment (Adam 6:23 PM 12-23)
         d: v?.marks?.d ?? null,
         inj,
         settled,
@@ -489,27 +491,6 @@ export function createBoardMarks({
     },
     /** His typed minutes (m) or DK/min (d), from the Min cell's - and +, its box or the DK/m TON box: on his row at once, to the console after the quiet time (instant-pins.js). Resolves true when kept; never rejects. */
     setPin: (id, kind, value) => instant.press(id, kind, value),
-    /** His set-aside typed minutes back in use: a Console number re-stamped (console restoreTyped, sent at once); a Minutes-page number typed again as it was on the Minutes route, then the slate read again. Never rejects. */
-    async restore(id) {
-      const p = players().find((x) => String(x.dk_id) === String(id)),
-        team = teamOf(id) ?? p?.team ?? null;
-      try {
-        if (teamOf(id) && cons.restoreTyped(team, String(id)) !== false) return;
-        const a = p?.ours?.min_aside;
-        if (!a || !team) {
-          toast("Nothing to bring back: he has no typed minutes set aside now.", "err");
-          return;
-        }
-        await api(`/api/minutes/${encodeURIComponent(slate())}/team/${encodeURIComponent(team)}`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ action: "minutes", id: String(id), value: a.value }),
-        });
-        await reload();
-      } catch (e) {
-        toast(`Your number was not brought back: ${e.message}`, "err");
-      }
-    },
     /** His undo chip. A number of his not yet sent goes with it; one being written now lands first, so the undo is the last word (a promise then). */
     drop(id, kind) {
       const queued = instant.cancel(id, kind) === true;
