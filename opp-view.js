@@ -121,10 +121,10 @@ export function oppStripHtml(p, cols, dash) {
   return `<tr class="oppx" data-oppx-of="${esc(p.dk_id)}"><td class="det" colspan="${cols}"><div class="ox" style="--on:${other.length}">${headOf(p, e, s)}${s.parts.map((x) => cellOf(x, dash)).join("")}<div class="osep"></div>${other.map((x) => cellOf(x, dash)).join("")}</div></td></tr>`;
 }
 
-/** The phone and iPad row's Opp and Pace line, with the same breakdown under it when open (a compact two-column grid). */
-export function phoneOppHtml(p, open, dash) {
+/** The phone and iPad row's Opp and Pace line, with the same breakdown under it when open (a compact two-column grid). tail: markup at the line's right end (the row's minutes stepper). */
+export function phoneOppHtml(p, open, dash, tail = "") {
   const e = effectsOf(p);
-  const line = `<div class="ph-ox"><span>Opp ${oppCellInner(p, open, dash)}</span><span>Pace <b>${paceCellInner(p, dash)}</b></span></div>`;
+  const line = `<div class="ph-ox"><span>Opp ${oppCellInner(p, open, dash)}</span><span>Pace <b>${paceCellInner(p, dash)}</b></span>${tail}</div>`;
   if (!open || !e) return line;
   const s = oppShown(e);
   return `${line}<div class="ph-oxg">${headOf(p, e, s)}${s.parts.map((x) => cellOf(x, dash)).join("")}<div class="osep"></div>${otherShown(

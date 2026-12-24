@@ -858,8 +858,8 @@ document.addEventListener("click", (e) => {
     saveOverride({ stars: { [d.star]: !S.byId.get(d.star)?.starred } }, "the star"); // from the star as shown (instant-overrides.js): a second click turns it back
   else if (d.reset) saveOverride({ reset: d.reset }, "the reset");
   else if (d.mstep) {
-    if (t.closest("#tbody, #cashv")) stepRowMinutes(d.id, Number(d.mstep));
-  } // the - and + in a player list Min cell and on a Cash ranks card (min-step.js; Adam 3:01 PM 12-23): one write; the console's and the card's own handlers take theirs
+    if (t.closest("#tbody, #cashv, #phList")) stepRowMinutes(d.id, Number(d.mstep));
+  } // the - and + in a player list Min cell (the phone list's row too) and on a Cash ranks card(min-step.js; Adam 3:01 PM 12-23): one write; the console's and the card's own handlers take theirs
   else if (d.unmark) boardMarks.drop(d.id, d.unmark);
   else if (d.oppx) {
     toggleOpp(d.oppx);

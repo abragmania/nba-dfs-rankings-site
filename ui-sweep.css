@@ -74,9 +74,7 @@
 .top .pnpanel>.pnrow>span{max-width:none} /* the next automatic pull: a short time beside it, so its label never wraps */
 .top .pnsecb .pnrow.pnnote>b{overflow-wrap:anywhere}
 
-/* finding 3: the phone row's revert chip (its typed minutes) sits inside the row beside the Min figure, the desktop chip at the same size */
 body.phone .ph-pr{position:relative}
-body.phone .ph-pr .ph-un{position:absolute;right:3.5rem;top:0.375rem;z-index:2}
 body.phone .ph-l3 b.ph-ed,.ph-l3 b.ph-ed{color:var(--am)}
 
 /* finding 4: the phone Console starter card: S, B+ and Out in one row; the two TwoGun figures under Min and DK/min say what they are */
