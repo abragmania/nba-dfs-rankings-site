@@ -14,7 +14,6 @@ import {
   SHORT_START_SHARE,
   DRESSED_SHORT,
   DRESSED_LONG,
-  DRESSED_SPIKE,
 } from "./role-mean.js";
 import { MIN_GAP, K_MAX, MOST, OWN_SAY, PAUSE_SHARE, RAMP_TABLE, COMEBACK_MIN } from "./return-ramp.js";
 import {
@@ -676,15 +675,7 @@ export const NUMBERS = Object.freeze([
     DRESSED_SHORT,
     "fit",
     "minutes",
-    `A bench player's usual is the average of their last ${DRESSED_SHORT} games dressed for the team. A game the coach sat them counts 0 while no game they played has come since; once they play again, those sits are not counted. A game they were inactive or out, a night they left hurt, and the games they were eased back after an injury are not counted; a blowout counts.`,
-  ),
-  num(
-    "normal_games",
-    board("role-mean.js:DRESSED_SPIKE"),
-    DRESSED_SPIKE,
-    "flat",
-    "minutes",
-    `When a bench player's last ${DRESSED_SHORT} games dressed run ${DRESSED_SPIKE} minutes or more over their season figure, a short spike that partly fades, their usual is the average of that and their last ${DRESSED_LONG} games dressed.`,
+    `A bench player's usual is the average of their last ${DRESSED_SHORT} games dressed for the team. A game the coach sat them counts 0, wherever it falls among those games. A game they were inactive or out, a night they left hurt, and the games they were eased back after an injury are not counted; a blowout counts.`,
   ),
   num(
     "normal_games",
@@ -692,7 +683,7 @@ export const NUMBERS = Object.freeze([
     DRESSED_LONG,
     "flat",
     "minutes",
-    `The longer run a bench player's spike is averaged with: their last ${DRESSED_LONG} games dressed for the team.`,
+    `A bench player's rise is read slower than a fall: when their last ${DRESSED_SHORT} games dressed run over their season figure, their usual is the average of their last ${DRESSED_LONG} games dressed instead, never under their season figure nor over their last ${DRESSED_SHORT}.`,
   ),
   num(
     "normal_games",

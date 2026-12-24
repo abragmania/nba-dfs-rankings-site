@@ -147,9 +147,9 @@ export function recentFigure(games, before = null) {
 /** A bench man's usual from his last games dressed for the team (the lead's measure of 11:13 AM 12-22 over 2,908 bench games this season, a sit scored 0: his long figure missed by 6.41 minutes,
  *  his last 5 dressed by 5.82). Live since 12-22 with the team-need flow (Adam's go 2:24 PM 12-22, M-92). */
 export const DRESSED_SHORT = 5;
+/** A rise is read from this many games dressed: a fall shows fast in his last DRESSED_SHORT, a rise only as fast as his last DRESSED_LONG carry it (Adam's yes 2:57 PM 12-24, M-88 (b): the replay of
+ *  12-22 had bench men the last 5 raised miss more, 5.33 to 5.64, while the ones it lowered missed less). */
 export const DRESSED_LONG = 10;
-/** When his last DRESSED_SHORT run this far or more over his long figure, a short spike that partly fades: the mean of his last DRESSED_SHORT and last DRESSED_LONG is used instead. */
-export const DRESSED_SPIKE = 4;
 /**
  * An injury exit, for his dressed games (Adam 11:21 AM 12-22, M-86; code review 12-22, finding 2): he left hurt (the day's report, on or before `before`) or missed his team's next game (dated before `before`), and
  * played CUT_UNDER or more under the median of his other games, or under SHORT_START_SHARE of it. Read before any blowout, with no minimum usual: a 15-minute bench man who leaves after 3 is one. Needs CUT_OTHERS
@@ -200,20 +200,27 @@ export function dressedMinutes(entries, played, before = null) {
 }
 /**
  * A bench man's own figure from his games dressed for the team (in the box's player list: a game the coach sat him counts 0; a game he was inactive or away is no game of this list): { v, up, n, left, of:
- * "dressed" }, or null with fewer than DRESSED_SHORT such games or no long figure. v: the mean of his last DRESSED_SHORT; when that is DRESSED_SPIKE or more over long.v, the mean of it and the mean of
- * his last DRESSED_LONG. up: the mean of his last DRESSED_LONG games above v, else v. dressed: dressedMinutes' { mins, eased, hurt }; long: the figure it replaces ({ v, ... }). Pure.
+ * "dressed" }, or null with fewer than DRESSED_SHORT such games or no long figure. v: the mean of his last DRESSED_SHORT when that is at or under long.v (a fall shows at once); over it, a rise, the mean of
+ * his last DRESSED_LONG instead, held between long.v and the last-DRESSED_SHORT mean: a slower rise is never a fall below his season figure nor more than his recent run (M-88 (b)). up: the mean of his last
+ * DRESSED_LONG games above v, else v. dressed: dressedMinutes' { mins, eased, hurt }; long: the figure it replaces ({ v, ... }). Pure.
  */
 export function dressedFigure(dressed, long) {
   const xs = (dressed?.mins ?? []).filter((v) => Number.isFinite(v));
   if (xs.length < DRESSED_SHORT || !Number.isFinite(long?.v)) return null;
   const short = meanOf(xs.slice(-DRESSED_SHORT)),
     ten = xs.slice(-DRESSED_LONG),
-    spike = short >= long.v + DRESSED_SPIKE,
-    v = spike ? meanOf([short, meanOf(ten)]) : short,
+    tenMean = meanOf(ten),
+    rise = short > long.v + 1e-9,
+    v = rise ? Math.min(short, Math.max(long.v, tenMean)) : short,
     above = ten.filter((m) => m > v + 1e-9);
-  const words = spike
-    ? `his last ${DRESSED_SHORT} games dressed (${r3(short)}) run ${DRESSED_SPIKE}+ over his season's ${r3(long.v)}, so the mean of them and his last ${ten.length} (${r3(meanOf(ten))})`
-    : `his last ${DRESSED_SHORT} games dressed, a coach's sit counting 0`;
+  const why = `his last ${DRESSED_SHORT} games dressed (${r3(short)}) run over his season's ${r3(long.v)}, a rise read from his last ${ten.length} (${r3(tenMean)})`;
+  const words = !rise
+    ? `his last ${DRESSED_SHORT} games dressed, a coach's sit counting 0`
+    : tenMean < long.v
+      ? `${why}, kept at his season's`
+      : tenMean > short
+        ? `${why}, kept at his last ${DRESSED_SHORT}`
+        : why;
   const out = [
     dressed.hurt && `${dressed.hurt} left hurt`,
     dressed.eased && `${dressed.eased} just back from injury`,
