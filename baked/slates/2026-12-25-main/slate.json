@@ -23,7 +23,7 @@
     "final_pre_lock": "pull.json final_pre_lock",
     "game": "dk_salaries.csv Game Info",
     "tip": "dk_salaries.csv Game Info (Eastern)",
-    "line": "ESPN scoreboard odds (raw/2026-12-24T132039-0500/public/2026-12-24T171538-0500): overUnder and pointSpread.home.close.line",
+    "line": "ESPN scoreboard odds (raw/2026-12-24T132039-0500/public/2026-12-24T171937-0500): overUnder and pointSpread.home.close.line",
     "favourite": "worked out from ESPN's home spread",
     "spread": "worked out from ESPN's home spread",
     "total": "ESPN scoreboard odds overUnder",
@@ -51,7 +51,7 @@
     "on_report_but_playing": "none: dk_salaries.csv carries no such figure",
     "slate_list": "Adam's DraftKings salary file (dk_salaries.csv), the fallback for a night TwoGun's board is not up",
     "game_lines": "ESPN for 5 of 5 games",
-    "public_read": "raw/2026-12-24T132039-0500/public/2026-12-24T171538-0500",
+    "public_read": "raw/2026-12-24T132039-0500/public/2026-12-24T171937-0500",
     "fallback": "This slate is built from your DraftKings salary file because TwoGun's board was not up: 174 men, 5 games; TwoGun's minutes, projections and ownership are empty. Game lines: ESPN for 5 of 5 games.",
     "public_note": null
   },
