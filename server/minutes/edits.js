@@ -6,22 +6,32 @@ import { MinutesError, MIN_MAX, RATE_MAX, emptyTeamEdits } from "./store.js";
 export const RETIRED_MOVES = ["promote", "demote"];
 export const ACTIONS = ["out", "in", "minutes", "rate", "undo", "undo_last", "reset"];
 export const UNDO_KINDS = ["minutes", "rate", "status"];
-const refuse = (msg) => { throw new MinutesError("MINUTES_REFUSED", msg); };
+const refuse = (msg) => {
+  throw new MinutesError("MINUTES_REFUSED", msg);
+};
 const clone = (x) => structuredClone(x);
 
 /** Checks a POST body at the boundary: { action, id?, value?, kind? }. Returns the checked body or throws MINUTES_BAD_BODY, or MINUTES_MOVE_RETIRED for an up or down move. ids: the team's board ids. */
 export function checkBody(body, ids) {
-  const bad = (msg) => { throw new MinutesError("MINUTES_BAD_BODY", msg); };
+  const bad = (msg) => {
+    throw new MinutesError("MINUTES_BAD_BODY", msg);
+  };
   if (!body || typeof body !== "object" || Array.isArray(body)) bad("Body must be a JSON object.");
   const extra = Object.keys(body).filter((k) => !["action", "id", "value", "kind"].includes(k));
   if (extra.length) bad(`Unknown field: ${extra[0].slice(0, 20)}.`);
-  if (RETIRED_MOVES.includes(body.action)) throw new MinutesError("MINUTES_MOVE_RETIRED", "Moving a man up or down this list is retired, and nothing was saved: drag him on the Console's depth chart, or mark him Starter, Bench+ or Bench.");
+  if (RETIRED_MOVES.includes(body.action))
+    throw new MinutesError(
+      "MINUTES_MOVE_RETIRED",
+      "Moving a man up or down this list is retired, and nothing was saved: drag him on the Console's depth chart, or mark him Starter, Bench+ or Bench.",
+    );
   if (!ACTIONS.includes(body.action)) bad(`"action" must be one of ${ACTIONS.join(", ")}.`);
   if (["undo_last", "reset"].includes(body.action)) return { action: body.action };
-  if (typeof body.id !== "string" || !ids.has(body.id)) bad('"id" must be the DraftKings id of a man on this team tonight.');
+  if (typeof body.id !== "string" || !ids.has(body.id))
+    bad('"id" must be the DraftKings id of a man on this team tonight.');
   if (body.action === "minutes" || body.action === "rate") {
     const max = body.action === "minutes" ? MIN_MAX : RATE_MAX;
-    if (body.value !== null && !(isNum(body.value) && body.value >= 0 && body.value <= max)) bad(`"value" must be a number from 0 to ${max}, or null to clear it.`);
+    if (body.value !== null && !(isNum(body.value) && body.value >= 0 && body.value <= max))
+      bad(`"value" must be a number from 0 to ${max}, or null to clear it.`);
     return { action: body.action, id: body.id, value: body.value === null ? null : round2(body.value) };
   }
   if (body.action === "undo") {
@@ -37,12 +47,14 @@ export function checkBody(body, ids) {
  * Returns { rec } (the new record).
  */
 export function applyEdit(state, edit, at) {
-  const rec = clone(state.rec ?? emptyTeamEdits()), name = (id) => state.chart.men[state.keyOf.get(id)]?.name ?? id;
+  const rec = clone(state.rec ?? emptyTeamEdits()),
+    name = (id) => state.chart.men[state.keyOf.get(id)]?.name ?? id;
   const n = 1 + Math.max(0, ...rec.log.map((e) => e.n ?? 0)); // order of his edits when two share a time
   switch (edit.action) {
     case "out": {
       const wasIn = rec.in.includes(edit.id);
-      if (!wasIn && (rec.out.includes(edit.id) || state.newsOut.has(edit.id))) refuse(`${name(edit.id)} is already Out tonight.`);
+      if (!wasIn && (rec.out.includes(edit.id) || state.newsOut.has(edit.id)))
+        refuse(`${name(edit.id)} is already Out tonight.`);
       rec.in = rec.in.filter((x) => x !== edit.id);
       if (!state.newsOut.has(edit.id)) rec.out.push(edit.id);
       rec.log.push({ at, n, kind: "out", id: edit.id, prev: wasIn });
@@ -50,25 +62,36 @@ export function applyEdit(state, edit, at) {
     }
     case "in": {
       const wasOut = rec.out.includes(edit.id);
-      if (!wasOut && (rec.in.includes(edit.id) || !state.newsOut.has(edit.id))) refuse(`${name(edit.id)} is already playing tonight.`);
+      if (!wasOut && (rec.in.includes(edit.id) || !state.newsOut.has(edit.id)))
+        refuse(`${name(edit.id)} is already playing tonight.`);
       rec.out = rec.out.filter((x) => x !== edit.id);
       if (state.newsOut.has(edit.id)) rec.in.push(edit.id);
       rec.log.push({ at, n, kind: "in", id: edit.id, prev: wasOut });
       return { rec };
     }
-    case "minutes": case "rate": {
-      const k = edit.action === "minutes" ? "min" : "rate", prev = rec[k][edit.id] ?? null;
-      if (edit.value !== null && state.outIds?.has(edit.id)) refuse(`${name(edit.id)} is Out tonight, so a typed ${edit.action === "minutes" ? "minutes" : "DK/min"} figure would not count; put him back in first.`);
+    case "minutes":
+    case "rate": {
+      const k = edit.action === "minutes" ? "min" : "rate",
+        prev = rec[k][edit.id] ?? null;
+      if (edit.value !== null && state.outIds?.has(edit.id))
+        refuse(
+          `${name(edit.id)} is Out tonight, so a typed ${edit.action === "minutes" ? "minutes" : "DK/min"} figure would not count; put him back in first.`,
+        );
       if (prev === edit.value) refuse(`That is already his ${edit.action === "minutes" ? "minutes" : "DK/min"}.`);
-      if (edit.value === null) delete rec[k][edit.id]; else rec[k][edit.id] = edit.value;
-      const role = k === "min" ? state.roleOf?.(edit.id) ?? null : null; // the role he held as he typed, kept in the log for the record
+      if (edit.value === null) delete rec[k][edit.id];
+      else rec[k][edit.id] = edit.value;
+      const role = k === "min" ? (state.roleOf?.(edit.id) ?? null) : null; // the role he held as he typed, kept in the log for the record
       rec.log.push({ at, n, kind: k, id: edit.id, prev, ...(role ? { role } : {}) });
       return { rec };
     }
-    case "undo": return undoMark(rec, edit);
-    case "undo_last": return undoLast(rec);
-    case "reset": return { rec: emptyTeamEdits() };
-    default: return refuse(`Unknown action ${edit.action}.`);
+    case "undo":
+      return undoMark(rec, edit);
+    case "undo_last":
+      return undoLast(rec);
+    case "reset":
+      return { rec: emptyTeamEdits() };
+    default:
+      return refuse(`Unknown action ${edit.action}.`);
   }
 }
 
@@ -77,13 +100,16 @@ function undoMark(rec, edit) {
   const id = edit.id;
   const k = edit.kind === "minutes" ? "min" : edit.kind === "rate" ? "rate" : null;
   if (k) {
-    if (!(id in rec[k])) refuse(`You have not typed his ${edit.kind === "minutes" ? "minutes" : "DK/min"}, so there is nothing to undo.`);
+    if (!(id in rec[k]))
+      refuse(`You have not typed his ${edit.kind === "minutes" ? "minutes" : "DK/min"}, so there is nothing to undo.`);
     delete rec[k][id];
     rec.log = rec.log.filter((e) => !(e.kind === k && e.id === id));
     return { rec };
   }
-  if (!rec.out.includes(id) && !rec.in.includes(id)) refuse("You have not marked him Out or back in, so there is nothing to undo.");
-  rec.out = rec.out.filter((x) => x !== id); rec.in = rec.in.filter((x) => x !== id);
+  if (!rec.out.includes(id) && !rec.in.includes(id))
+    refuse("You have not marked him Out or back in, so there is nothing to undo.");
+  rec.out = rec.out.filter((x) => x !== id);
+  rec.in = rec.in.filter((x) => x !== id);
   rec.log = rec.log.filter((e) => !((e.kind === "out" || e.kind === "in") && e.id === id));
   return { rec };
 }
@@ -92,8 +118,15 @@ function undoMark(rec, edit) {
 function undoLast(rec) {
   const entry = rec.log.pop() ?? null;
   if (!entry) refuse("There is no edit of yours on this team to undo.");
-  if (entry.kind === "min" || entry.kind === "rate") { if (entry.prev === null) delete rec[entry.kind][entry.id]; else rec[entry.kind][entry.id] = entry.prev; }
-  else if (entry.kind === "out") { rec.out = rec.out.filter((x) => x !== entry.id); if (entry.prev) rec.in.push(entry.id); }
-  else { rec.in = rec.in.filter((x) => x !== entry.id); if (entry.prev) rec.out.push(entry.id); }
+  if (entry.kind === "min" || entry.kind === "rate") {
+    if (entry.prev === null) delete rec[entry.kind][entry.id];
+    else rec[entry.kind][entry.id] = entry.prev;
+  } else if (entry.kind === "out") {
+    rec.out = rec.out.filter((x) => x !== entry.id);
+    if (entry.prev) rec.in.push(entry.id);
+  } else {
+    rec.in = rec.in.filter((x) => x !== entry.id);
+    if (entry.prev) rec.out.push(entry.id);
+  }
   return { rec };
 }

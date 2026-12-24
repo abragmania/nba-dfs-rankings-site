@@ -27,15 +27,22 @@ const clip = (x) => Math.max(-PAST_CLIP, Math.min(PAST_CLIP, x));
  * name on his team), else his name on his team, as past.js boxManKey writes it; never his name alone, so two men of one name on different teams keep their own rows (code review
  * 12-23; Adam 11:17 AM 12-23). m: { box_id, name, team }. Pure.
  */
-export const manKey = (m) => (typeof m?.box_id === "string" && m.box_id ? m.box_id : `name:${m?.team ?? ""}:${nameKey(String(m?.name ?? ""))}`);
+export const manKey = (m) =>
+  typeof m?.box_id === "string" && m.box_id ? m.box_id : `name:${m?.team ?? ""}:${nameKey(String(m?.name ?? ""))}`;
 
 /** The indexes of a slate's chalk: high to low by real ownership, the men until their sum reaches share of the total (the man who crosses it is in). actual: [pct]. Pure. */
 export function chalkSet(actual, share = CHALK_SHARE) {
-  const a = actual.map((v) => (isNum(v) && v > 0 ? v : 0)), tot = a.reduce((s, v) => s + v, 0), out = new Set();
+  const a = actual.map((v) => (isNum(v) && v > 0 ? v : 0)),
+    tot = a.reduce((s, v) => s + v, 0),
+    out = new Set();
   if (!(tot > 0)) return out;
   const order = a.map((_, i) => i).sort((p, q) => a[q] - a[p] || p - q);
   let c = 0;
-  for (const i of order) { out.add(i); c += a[i]; if (c >= share * tot) break; }
+  for (const i of order) {
+    out.add(i);
+    c += a[i];
+    if (c >= share * tot) break;
+  }
   return out;
 }
 
@@ -45,12 +52,23 @@ export function chalkSet(actual, share = CHALK_SHARE) {
  * actual: [real pct per man] (the night's graded contest). A key two men of the night share is left out (neither can be told apart later). Pure.
  */
 export function nightRecord(slate, men, actual) {
-  const chalk = chalkSet(actual), rows = {}, twice = new Set();
+  const chalk = chalkSet(actual),
+    rows = {},
+    twice = new Set();
   men.forEach((m, i) => {
     if (m.out || typeof m.key !== "string" || !m.key) return;
-    if (Object.hasOwn(rows, m.key)) { twice.add(m.key); return; }
+    if (Object.hasOwn(rows, m.key)) {
+      twice.add(m.key);
+      return;
+    }
     const sticky = isNum(m.said) && isNum(actual[i]) ? clip((actual[i] - m.said) / 10) : null;
-    const boom = !chalk.has(i) ? 0 : isNum(m.dk) && isNum(m.proj) && m.proj > 0 ? (m.dk - m.proj >= BOOM_SHARE * m.proj ? 1 : 0) : null;
+    const boom = !chalk.has(i)
+      ? 0
+      : isNum(m.dk) && isNum(m.proj) && m.proj > 0
+        ? m.dk - m.proj >= BOOM_SHARE * m.proj
+          ? 1
+          : 0
+        : null;
     rows[m.key] = [sticky === null ? null : Math.round(sticky * 10000) / 10000, boom];
   });
   for (const k of twice) delete rows[k];
@@ -60,13 +78,15 @@ export function nightRecord(slate, men, actual) {
 /** The table the fit carries (solo.past_own): { format, by_key: { key: [[slate, sticky, boom]] oldest first } } from nightRecord's records. Pure. */
 export function pastOwnTable(records) {
   const by = {};
-  for (const r of [...records].sort((a, b) => a.slate.localeCompare(b.slate))) for (const [k, v] of Object.entries(r.rows)) (by[k] ??= []).push([r.slate, v[0], v[1]]);
+  for (const r of [...records].sort((a, b) => a.slate.localeCompare(b.slate)))
+    for (const [k, v] of Object.entries(r.rows)) (by[k] ??= []).push([r.slate, v[0], v[1]]);
   return { format: PAST_OWN_FORMAT, by_key: by };
 }
 
 /** The table cut to what one slate reads: each man's newest entry dated before the slate's day (the public site's bake). Pure. */
 export function pastOwnFor(table, slate) {
-  const day = String(slate).slice(0, 10), by = {};
+  const day = String(slate).slice(0, 10),
+    by = {};
   for (const [k, list] of Object.entries(table?.by_key ?? {})) {
     const e = list.filter((x) => x[0].slice(0, 10) < day).at(-1);
     if (e) by[k] = [e];
@@ -76,8 +96,22 @@ export function pastOwnFor(table, slate) {
 
 /** Whether a fit's table can be read: { table } or { problem }. Pure. */
 export function checkPastOwn(t) {
-  const entryOk = (e) => Array.isArray(e) && e.length === 3 && typeof e[0] === "string" && /^\d{4}-\d{2}-\d{2}-/.test(e[0]) && (e[1] === null || isNum(e[1])) && (e[2] === null || e[2] === 0 || e[2] === 1);
-  if (!t || typeof t !== "object" || t.format !== PAST_OWN_FORMAT || !t.by_key || typeof t.by_key !== "object" || !Object.values(t.by_key).every((l) => Array.isArray(l) && l.every(entryOk))) return { problem: "AB%'s table of each man's last slate is not in the format this app reads" };
+  const entryOk = (e) =>
+    Array.isArray(e) &&
+    e.length === 3 &&
+    typeof e[0] === "string" &&
+    /^\d{4}-\d{2}-\d{2}-/.test(e[0]) &&
+    (e[1] === null || isNum(e[1])) &&
+    (e[2] === null || e[2] === 0 || e[2] === 1);
+  if (
+    !t ||
+    typeof t !== "object" ||
+    t.format !== PAST_OWN_FORMAT ||
+    !t.by_key ||
+    typeof t.by_key !== "object" ||
+    !Object.values(t.by_key).every((l) => Array.isArray(l) && l.every(entryOk))
+  )
+    return { problem: "AB%'s table of each man's last slate is not in the format this app reads" };
   return { table: t };
 }
 
@@ -86,11 +120,16 @@ export function checkPastOwn(t) {
  * { no_slate (men playing with no earlier slate), said_unknown (an earlier slate, no AB% then), boom_unknown (chalky then, no box points) } }; each unknown reads 0. Pure.
  */
 export function pastOwnInputs(table, men, slate) {
-  const day = String(slate).slice(0, 10), counts = { no_slate: 0, said_unknown: 0, boom_unknown: 0 };
+  const day = String(slate).slice(0, 10),
+    counts = { no_slate: 0, said_unknown: 0, boom_unknown: 0 };
   const rows = men.map((m) => {
     if (m.out) return null;
-    const list = typeof m.key === "string" ? table?.by_key?.[m.key] : null, e = Array.isArray(list) ? list.filter((x) => x[0].slice(0, 10) < day).at(-1) : null;
-    if (!e) { counts.no_slate++; return [0, 0]; }
+    const list = typeof m.key === "string" ? table?.by_key?.[m.key] : null,
+      e = Array.isArray(list) ? list.filter((x) => x[0].slice(0, 10) < day).at(-1) : null;
+    if (!e) {
+      counts.no_slate++;
+      return [0, 0];
+    }
     if (e[1] === null) counts.said_unknown++;
     if (e[2] === null) counts.boom_unknown++;
     return [e[1] ?? 0, e[2] ?? 0];
@@ -99,4 +138,7 @@ export function pastOwnInputs(table, men, slate) {
 }
 
 /** The PAST_OWN_FEATURES rows prepareNight reads (Out men: null): each man's sticky_chalk and chalky_boom as laid on him (none laid: 0, as unknown). Pure. */
-export const pastOwnFeatures = (men) => men.map((m) => (m.out ? null : [isNum(m.sticky_chalk) ? m.sticky_chalk : 0, isNum(m.chalky_boom) ? m.chalky_boom : 0]));
+export const pastOwnFeatures = (men) =>
+  men.map((m) =>
+    m.out ? null : [isNum(m.sticky_chalk) ? m.sticky_chalk : 0, isNum(m.chalky_boom) ? m.chalky_boom : 0],
+  );

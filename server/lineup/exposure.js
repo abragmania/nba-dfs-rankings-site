@@ -15,9 +15,12 @@ export function readExposure(raw) {
   if (raw == null) return { exposure: {} };
   if (!isPlain(raw)) return { error: "Min % and Max % must map DraftKings ids to {min, max}." };
   for (const [id, l] of Object.entries(raw)) {
-    if (!isPlain(l) || Object.keys(l).some((k) => k !== "min" && k !== "max")) return { error: `The Min % and Max % of player ${id} must be {min, max}.` };
-    if ((l.min != null && !isPct(l.min)) || (l.max != null && !isPct(l.max))) return { error: `The Min % and Max % of player ${id} must be numbers from 0 to 100.` };
-    if (l.min != null && l.max != null && l.min > l.max) return { error: `The Min % of player ${id} (${l.min}) is above his Max % (${l.max}).` };
+    if (!isPlain(l) || Object.keys(l).some((k) => k !== "min" && k !== "max"))
+      return { error: `The Min % and Max % of player ${id} must be {min, max}.` };
+    if ((l.min != null && !isPct(l.min)) || (l.max != null && !isPct(l.max)))
+      return { error: `The Min % and Max % of player ${id} must be numbers from 0 to 100.` };
+    if (l.min != null && l.max != null && l.min > l.max)
+      return { error: `The Min % of player ${id} (${l.min}) is above his Max % (${l.max}).` };
   }
   return { exposure: raw };
 }
@@ -37,9 +40,12 @@ export function countLimits(exposure, count) {
  *  what stops a man being used (excluded, a missing figure), or null. */
 export function limitStart(limits, count, { nameOf, held, why }) {
   for (const [id, l] of limits) {
-    if (l.minC > l.maxC) return `With ${count} lineups, ${nameOf(id)}'s Min % of ${l.min} and Max % of ${l.max} leave no whole number of lineups.`;
-    if (held.has(id) && l.maxC < count) return `${nameOf(id)} is locked or hand-picked, so he is in all ${count} lineups; his Max % of ${l.max} allows ${l.maxC}.`;
-    if (!held.has(id) && l.minC > 0 && why(id)) return `${nameOf(id)} ${why(id)}, so his Min % of ${l.min} cannot be met.`;
+    if (l.minC > l.maxC)
+      return `With ${count} lineups, ${nameOf(id)}'s Min % of ${l.min} and Max % of ${l.max} leave no whole number of lineups.`;
+    if (held.has(id) && l.maxC < count)
+      return `${nameOf(id)} is locked or hand-picked, so he is in all ${count} lineups; his Max % of ${l.max} allows ${l.maxC}.`;
+    if (!held.has(id) && l.minC > 0 && why(id))
+      return `${nameOf(id)} ${why(id)}, so his Min % of ${l.min} cannot be met.`;
   }
   return null;
 }
@@ -53,7 +59,9 @@ export function planHolds(needs, left, fits) {
   const men = [...needs].sort((a, b) => b.need - a.need || (a.id < b.id ? -1 : 1));
   const bins = Array.from({ length: left }, () => []);
   const known = new Map();
-  let steps = 0, deepest = 0, unknown = false;
+  let steps = 0,
+    deepest = 0,
+    unknown = false;
   const fit = (ids) => {
     const key = [...ids].sort().join();
     if (!known.has(key)) known.set(key, fits(ids));
@@ -71,7 +79,10 @@ export function planHolds(needs, left, fits) {
         tried.add(key);
         if (++steps > PLAN_BUDGET) return false;
         const ok = fit([...bins[b], men[m].id]);
-        if (ok === null) { unknown = true; return false; }
+        if (ok === null) {
+          unknown = true;
+          return false;
+        }
         if (!ok) continue;
         bins[b].push(men[m].id);
         if (pick(need - 1, b - 1)) return true;
@@ -99,28 +110,38 @@ export function limitMisses(exposure, count, lineups, nameOf = (id) => id) {
   const n = lineups.length;
   if (!n) return "";
   const have = new Map();
-  for (const l of lineups) for (const id of Array.isArray(l) ? l : l.slots.map((p) => p.dk_id)) have.set(id, (have.get(id) ?? 0) + 1);
+  for (const l of lineups)
+    for (const id of Array.isArray(l) ? l : l.slots.map((p) => p.dk_id)) have.set(id, (have.get(id) ?? 0) + 1);
   const parts = [];
   for (const [id, l] of countLimits(exposure, count)) {
     const c = have.get(id) ?? 0;
     if (c < l.minC) parts.push(`${nameOf(id)} is in ${c} of the ${l.minC} lineups his Min % needs`);
-    if (l.max != null && (c / n) * 100 > l.max + ROUND) parts.push(`${nameOf(id)} is in ${c} of these ${n}, over his Max % of ${l.max}`);
+    if (l.max != null && (c / n) * 100 > l.max + ROUND)
+      parts.push(`${nameOf(id)} is in ${c} of these ${n}, over his Max % of ${l.max}`);
   }
-  return [zeroMaxNote(exposure, count, nameOf), parts.length ? `${countedOn(count)}: ${parts.join("; ")}.` : ""].filter(Boolean).join(" ");
+  return [zeroMaxNote(exposure, count, nameOf), parts.length ? `${countedOn(count)}: ${parts.join("; ")}.` : ""]
+    .filter(Boolean)
+    .join(" ");
 }
 
 /** A Max % that rounds down to no lineup at all names the man it leaves out ("Max 30% of 3 lineups allows 0; he is left out."); "" with none. A typed Max of 0 is meant, so it is not named. */
 export function zeroMaxNote(exposure, count, nameOf = (id) => id) {
   const parts = [];
-  for (const [id, l] of countLimits(exposure, count)) if (l.max != null && l.max > 0 && l.maxC === 0) parts.push(`${nameOf(id)}: Max ${l.max}% of ${count} lineups allows 0; he is left out.`);
+  for (const [id, l] of countLimits(exposure, count))
+    if (l.max != null && l.max > 0 && l.maxC === 0)
+      parts.push(`${nameOf(id)}: Max ${l.max}% of ${count} lineups allows 0; he is left out.`);
   return parts.join(" ");
 }
 
 /** The sentence when the plan cannot place the men owed lineups (every man still short is named); `done` lineups are already built. */
 function stuckNote(short, done, count, nameOf, misses) {
-  const left = count - done, names = short.map(nameOf).join(", ");
+  const left = count - done,
+    names = short.map(nameOf).join(", ");
   const first = done ? `Only ${done} of ${count} lineups could be built. ` : "";
-  const why = short.length === 1 ? `no lineup left can hold him often enough in the ${left} left to build` : `they cannot all be in enough of the ${left} lineups left to build`;
+  const why =
+    short.length === 1
+      ? `no lineup left can hold him often enough in the ${left} left to build`
+      : `they cannot all be in enough of the ${left} lineups left to build`;
   return `${first}Min % cannot be met for ${names}: under these settings ${why}. ${misses || `${countedOn(count)}.`}`;
 }
 
@@ -138,7 +159,8 @@ function shortNote(done, count, misses) {
  * lineup itself failing ends the batch; the exact search stops at the plan.
  */
 export function buildLimited({ exposure, count, limits, search, addLineup, nameOf, stepsNote, carryOn = false }) {
-  const have = new Map(), built = [];
+  const have = new Map(),
+    built = [];
   let carried = false;
   const misses = () => limitMisses(exposure, count, built, nameOf);
   const stepped = (r, found) => [stepsNote(r, found), misses()].filter(Boolean).join(" ");
@@ -152,9 +174,17 @@ export function buildLimited({ exposure, count, limits, search, addLineup, nameO
     if (plan.unknown && !carryOn) return stepped(r, false);
     carried ||= Boolean(plan.unknown);
     // Once a lineup has gone by unplanned, a plan that no longer fits says nothing about the settings, so it does not end the batch.
-    if (plan.stuck && !plan.gaveUp && !carried) return stuckNote(needs.map((x) => x.id), r, count, nameOf, misses());
+    if (plan.stuck && !plan.gaveUp && !carried)
+      return stuckNote(
+        needs.map((x) => x.id),
+        r,
+        count,
+        nameOf,
+        misses(),
+      );
     // Too many men to pack in the steps allowed: go on holding only those who can wait no longer; a miss still comes back as a sentence.
-    const held = plan.gaveUp || plan.unknown || plan.stuck ? needs.filter((x) => x.need === count - r).map((x) => x.id) : plan.now;
+    const held =
+      plan.gaveUp || plan.unknown || plan.stuck ? needs.filter((x) => x.need === count - r).map((x) => x.id) : plan.now;
     const { ids, proven } = search(held, out, built, false);
     if (ids) {
       built.push(ids);

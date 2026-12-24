@@ -18,9 +18,14 @@ export function suggestShell(entries, entrySpots, knownSpots = []) {
   const used = new Map(); // contest -> Set of GPP numbers already taken there
   for (const e of entries) {
     const m = GPP.exec(entrySpots[e.entryId] ?? "");
-    if (m) { const k = contestKey(e); if (!used.has(k)) used.set(k, new Set()); used.get(k).add(Number(m[1])); }
+    if (m) {
+      const k = contestKey(e);
+      if (!used.has(k)) used.set(k, new Set());
+      used.get(k).add(Number(m[1]));
+    }
   }
-  const pairs = [], counts = new Map();
+  const pairs = [],
+    counts = new Map();
   // A spot that has entries, or a row of its own (a lineup given with no entries yet), is not new.
   const existing = new Set([...Object.values(entrySpots).filter((s) => s != null), ...knownSpots]);
   for (const e of entries) {
@@ -44,12 +49,19 @@ export function suggestShell(entries, entrySpots, knownSpots = []) {
 
 /** The words for what a shell did: "Cash 1, GPP #1 8, GPP #2 to #20 19". The spots above GPP #1 are one range when there are several. */
 export function shellSummary(counts) {
-  const parts = [], gpp = [];
-  for (const [spot, n] of counts) { const m = GPP.exec(spot); if (m) gpp.push([Number(m[1]), n]); else parts.push(`${spot} ${n}`); }
+  const parts = [],
+    gpp = [];
+  for (const [spot, n] of counts) {
+    const m = GPP.exec(spot);
+    if (m) gpp.push([Number(m[1]), n]);
+    else parts.push(`${spot} ${n}`);
+  }
   gpp.sort((a, b) => a[0] - b[0]);
-  const first = gpp.filter(([k]) => k === 1), rest = gpp.filter(([k]) => k !== 1);
+  const first = gpp.filter(([k]) => k === 1),
+    rest = gpp.filter(([k]) => k !== 1);
   for (const [k, n] of first) parts.push(`GPP #${k} ${n}`);
   if (rest.length === 1) parts.push(`GPP #${rest[0][0]} ${rest[0][1]}`);
-  else if (rest.length) parts.push(`GPP #${rest[0][0]} to #${rest[rest.length - 1][0]} ${rest.reduce((t, [, n]) => t + n, 0)}`);
+  else if (rest.length)
+    parts.push(`GPP #${rest[0][0]} to #${rest[rest.length - 1][0]} ${rest.reduce((t, [, n]) => t + n, 0)}`);
   return parts.join(", ");
 }

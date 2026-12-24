@@ -19,9 +19,15 @@ function suffixBest(keys, better) {
     const prev = out.subarray((i + 1) * N, (i + 2) * N);
     const row = out.subarray(i * N, (i + 1) * N);
     const k = keys[i];
-    let w = 0, placed = false;
+    let w = 0,
+      placed = false;
     for (let r = 0; r < N && w < N; r++) {
-      if (!placed && (Number.isNaN(prev[r]) || better(k, prev[r]))) { row[w++] = k; placed = true; r--; continue; }
+      if (!placed && (Number.isNaN(prev[r]) || better(k, prev[r]))) {
+        row[w++] = k;
+        placed = true;
+        r--;
+        continue;
+      }
       if (Number.isNaN(prev[r])) break;
       row[w++] = prev[r];
     }
@@ -49,18 +55,34 @@ export function buildContext(pool, lockedMen, mode, s) {
   const games = [...new Set(all.map((p) => p.game))].sort();
   const tIdx = new Map(teams.map((t, i) => [t, i]));
   const gIdx = new Map(games.map((g, i) => [g, i]));
-  const rules = s.ownRules, { hit, suffix } = ruleTables(rules, sorted); // own-rules.js: the men each ownership rule counts
+  const rules = s.ownRules,
+    { hit, suffix } = ruleTables(rules, sorted); // own-rules.js: the men each ownership rule counts
   const ctx = {
-    n, sorted, lockedMen, obj, rules, hit, hitSuffix: suffix, lockMask: lockedMen.map((p) => pinnedMask(p, s.pinned)),
-    val: sorted.map(obj), sal: sorted.map((p) => p.salary), own: sorted.map((p) => (isNum(p.proj_own) ? p.proj_own : 0)),
-    mask: sorted.map(slotMask), team: sorted.map((p) => tIdx.get(p.team)), game: sorted.map((p) => gIdx.get(p.game)),
+    n,
+    sorted,
+    lockedMen,
+    obj,
+    rules,
+    hit,
+    hitSuffix: suffix,
+    lockMask: lockedMen.map((p) => pinnedMask(p, s.pinned)),
+    val: sorted.map(obj),
+    sal: sorted.map((p) => p.salary),
+    own: sorted.map((p) => (isNum(p.proj_own) ? p.proj_own : 0)),
+    mask: sorted.map(slotMask),
+    team: sorted.map((p) => tIdx.get(p.team)),
+    game: sorted.map((p) => gIdx.get(p.game)),
     teamMax: teams.map((t) => s.teamOverrides[t]?.max ?? s.teamMax),
     // A team override min is a hard requirement; the overall teamMin binds only teams the lineup uses (absent, or at least teamMin men).
     hardMin: teams.map((t) => s.teamOverrides[t]?.min ?? 0),
     softMin: teams.map((t) => (s.teamOverrides[t]?.min != null ? 0 : s.teamMin)),
     gameMax: games.map((g) => s.gameOverrides[g]?.max ?? N),
     gameMin: games.map((g) => s.gameOverrides[g]?.min ?? 0),
-    nTeams: teams.length, nGames: games.length, teams, tIdx, gIdx,
+    nTeams: teams.length,
+    nGames: games.length,
+    teams,
+    tIdx,
+    gIdx,
   };
   ctx.minTeams = teams.map((_, t) => t).filter((t) => ctx.hardMin[t] > 0 || ctx.softMin[t] > 0);
   ctx.gamesWithMin = games.map((_, g) => g).filter((g) => ctx.gameMin[g] > 0);
@@ -85,8 +107,13 @@ export function buildContext(pool, lockedMen, mode, s) {
 export function baseState(ctx) {
   const st = {
     reach: [0],
-    teamCount: new Int32Array(ctx.nTeams), gameCount: new Int32Array(ctx.nGames),
-    distinctGames: 0, base: 0, baseSal: 0, baseOwn: 0, hitCount: ruleCounts(ctx.rules, ctx.lockedMen),
+    teamCount: new Int32Array(ctx.nTeams),
+    gameCount: new Int32Array(ctx.nGames),
+    distinctGames: 0,
+    base: 0,
+    baseSal: 0,
+    baseOwn: 0,
+    hitCount: ruleCounts(ctx.rules, ctx.lockedMen),
   };
   ctx.lockedMen.forEach((p, k) => {
     const next = new Set();
@@ -106,7 +133,8 @@ function leafOk(ctx, s, st, salary) {
   if (st.distinctGames < s.minGames) return false;
   if (s.minSalary != null && salary < s.minSalary) return false;
   for (let r = 0; r < ctx.rules.length; r++) if (!ruleMet(ctx.rules[r], st.hitCount[r])) return false;
-  for (const t of ctx.minTeams) if (st.teamCount[t] < ctx.hardMin[t] || (st.teamCount[t] > 0 && st.teamCount[t] < ctx.softMin[t])) return false;
+  for (const t of ctx.minTeams)
+    if (st.teamCount[t] < ctx.hardMin[t] || (st.teamCount[t] > 0 && st.teamCount[t] < ctx.softMin[t])) return false;
   for (const g of ctx.gamesWithMin) if (st.gameCount[g] < ctx.gameMin[g]) return false;
   return true;
 }
@@ -168,42 +196,77 @@ export function solve(ctx, s, cuts, maxShared, firstFit = false, seed = null, ma
   cuts.forEach((c, ci) => c.forEach((i) => cutOf[i].push(ci)));
   const shared = new Int32Array(cuts.length);
   const chosen = [];
-  let best = -Infinity, bestSet = null, steps = 0, stopped = false;
-  if (seed) { best = seed.reduce((t, i) => t + val[i], st.base); bestSet = [...seed]; }
+  let best = -Infinity,
+    bestSet = null,
+    steps = 0,
+    stopped = false;
+  if (seed) {
+    best = seed.reduce((t, i) => t + val[i], st.base);
+    bestSet = [...seed];
+  }
   // Per depth: the slot sets the men so far can fill (none left means they cannot all be seated), and each table's constant plus their weights.
   const { tables, weights, constants } = ctx.bound;
   const P = tables.length;
-  const reach = new Uint8Array((N + 1) * REACH_MAX), reachN = new Int32Array(N + 1), seen = new Uint8Array(WIDTH);
+  const reach = new Uint8Array((N + 1) * REACH_MAX),
+    reachN = new Int32Array(N + 1),
+    seen = new Uint8Array(WIDTH);
   const acc = new Float64Array((N + 1) * P);
-  st.reach.forEach((m, x) => { reach[L * REACH_MAX + x] = m; });
+  st.reach.forEach((m, x) => {
+    reach[L * REACH_MAX + x] = m;
+  });
   reachN[L] = st.reach.length;
   acc.set(constants, L * P);
   let lastTable = 0;
 
   /** True when table p shows no completion of this node beats `limit`. Written so that a NaN never closes a node. */
   function closedBy(p, i, d, limit) {
-    const T = tables[p], row = i * WIDTH, a = acc[d * P + p], off = d * REACH_MAX, count = reachN[d];
+    const T = tables[p],
+      row = i * WIDTH,
+      a = acc[d * P + p],
+      off = d * REACH_MAX,
+      count = reachN[d];
     for (let x = 0; x < count; x++) if (!(a + T[row + reach[off + x]] <= limit)) return false;
     return true;
   }
 
   function dfs(i, k, v, salary, ow) {
     if (stopped || (firstFit && bestSet)) return;
-    if (++steps > maxSteps) { stopped = true; return; }
+    if (++steps > maxSteps) {
+      stopped = true;
+      return;
+    }
     if (k === 0) {
-      if (near) { if (v >= near.floor - EPS && leafOk(ctx, s, st, salary)) near.add(v, chosen); }
-      else if (v > best + EPS && leafOk(ctx, s, st, salary)) { best = v; bestSet = [...chosen]; }
+      if (near) {
+        if (v >= near.floor - EPS && leafOk(ctx, s, st, salary)) near.add(v, chosen);
+      } else if (v > best + EPS && leafOk(ctx, s, st, salary)) {
+        best = v;
+        bestSet = [...chosen];
+      }
       return;
     }
     if (!canFinish(ctx, s, st, i, k, salary, ow)) return;
-    const d = N - k, limit = near ? near.floor - EPS - BOUND_SLACK : best + EPS - BOUND_SLACK;
+    const d = N - k,
+      limit = near ? near.floor - EPS - BOUND_SLACK : best + EPS - BOUND_SLACK;
     if (closedBy(lastTable, i, d, limit)) return;
-    for (let p = 0; p < P; p++) if (p !== lastTable && closedBy(p, i, d, limit)) { lastTable = p; return; }
+    for (let p = 0; p < P; p++)
+      if (p !== lastTable && closedBy(p, i, d, limit)) {
+        lastTable = p;
+        return;
+      }
 
     // Include man i.
     const t = team[i];
-    let fits = teamCount[t] < ctx.teamMax[t] && gameCount[game[i]] < ctx.gameMax[game[i]] && salary + sal[i] <= s.cap && (s.maxTotalOwn == null || ow + own[i] <= s.maxTotalOwn + EPS);
-    if (fits) for (const ci of cutOf[i]) if (shared[ci] >= maxShared[ci]) { fits = false; break; }
+    let fits =
+      teamCount[t] < ctx.teamMax[t] &&
+      gameCount[game[i]] < ctx.gameMax[game[i]] &&
+      salary + sal[i] <= s.cap &&
+      (s.maxTotalOwn == null || ow + own[i] <= s.maxTotalOwn + EPS);
+    if (fits)
+      for (const ci of cutOf[i])
+        if (shared[ci] >= maxShared[ci]) {
+          fits = false;
+          break;
+        }
     if (fits && (reachN[d + 1] = extendReach(reach, reachN[d], d, SLOT_BITS[mask[i]], seen)) > 0) {
       for (let p = 0; p < P; p++) acc[(d + 1) * P + p] = acc[d * P + p] + weights[p][i];
       teamCount[t]++;
@@ -233,19 +296,32 @@ export function solve(ctx, s, cuts, maxShared, firstFit = false, seed = null, ma
  * the first floor was dropped for the cap. Pure.
  */
 export function nearCollector(floor, cap) {
-  let held = [], found = 0, capped = false;
+  let held = [],
+    found = 0,
+    capped = false;
   const trim = () => {
     held.sort((a, b) => b.v - a.v || a.at - b.at);
-    if (held.length > cap) { held = held.slice(0, cap); capped = true; }
+    if (held.length > cap) {
+      held = held.slice(0, cap);
+      capped = true;
+    }
   };
   const c = {
     floor,
     add(v, chosen) {
       held.push({ set: [...chosen], v, at: found++ });
-      if (held.length >= 2 * cap) { trim(); c.floor = Math.max(c.floor, held[held.length - 1].v); }
+      if (held.length >= 2 * cap) {
+        trim();
+        c.floor = Math.max(c.floor, held[held.length - 1].v);
+      }
     },
-    list() { trim(); return held.map(({ set, v }) => ({ set, v })); },
-    get capped() { return capped; },
+    list() {
+      trim();
+      return held.map(({ set, v }) => ({ set, v }));
+    },
+    get capped() {
+      return capped;
+    },
   };
   return c;
 }

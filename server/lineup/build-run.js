@@ -42,28 +42,70 @@ parentPort.on("message", ({ url, fn, args }) => {
  * one. A failed build is never retried here: it fails with its reason, as before. make: the thread's constructor (tests). The app's server makes one (server.js); the tests and the site run without.
  */
 export function createWarmWorker({ make = () => new Worker(WARM_SRC, { eval: true }) } = {}) {
-  let idle = null, busy = null, closed = false;
+  let idle = null,
+    busy = null,
+    closed = false;
   const counts = { started: 0, reused: 0 };
   const spawn = () => {
     if (closed) return null;
     const w = make();
     counts.started++;
-    w.on("error", () => { if (idle === w) idle = null; }); // an idle worker's fault: forgotten (a build's own handlers say a running one's)
-    w.on("exit", () => { if (idle === w) idle = null; if (busy === w) busy = null; });
+    w.on("error", () => {
+      if (idle === w) idle = null;
+    }); // an idle worker's fault: forgotten (a build's own handlers say a running one's)
+    w.on("exit", () => {
+      if (idle === w) idle = null;
+      if (busy === w) busy = null;
+    });
     return w;
   };
   return {
-    warm() { if (!idle && !busy) { idle = spawn(); idle?.unref?.(); } },
+    warm() {
+      if (!idle && !busy) {
+        idle = spawn();
+        idle?.unref?.();
+      }
+    },
     take() {
       if (busy || closed) return null;
       const w = idle ?? spawn();
       if (idle) counts.reused++;
-      idle = null; busy = w; w?.ref?.();
+      idle = null;
+      busy = w;
+      w?.ref?.();
       return w;
     },
-    give(w) { if (busy !== w) return; busy = null; if (closed) { w.terminate(); return; } idle = w; w.unref?.(); },
-    drop(w) { if (busy === w) busy = null; if (idle === w) idle = null; if (!closed && !idle && !busy) { try { idle = spawn(); idle?.unref?.(); } catch (e) { idle = null; warn("the warm optimizer worker could not be replaced; the next build starts its own", { message: e?.message }); } } },
-    close() { closed = true; const w = idle; idle = null; return w ? w.terminate() : Promise.resolve(); },
+    give(w) {
+      if (busy !== w) return;
+      busy = null;
+      if (closed) {
+        w.terminate();
+        return;
+      }
+      idle = w;
+      w.unref?.();
+    },
+    drop(w) {
+      if (busy === w) busy = null;
+      if (idle === w) idle = null;
+      if (!closed && !idle && !busy) {
+        try {
+          idle = spawn();
+          idle?.unref?.();
+        } catch (e) {
+          idle = null;
+          warn("the warm optimizer worker could not be replaced; the next build starts its own", {
+            message: e?.message,
+          });
+        }
+      }
+    },
+    close() {
+      closed = true;
+      const w = idle;
+      idle = null;
+      return w ? w.terminate() : Promise.resolve();
+    },
     counts: () => ({ ...counts }),
   };
 }
@@ -73,9 +115,15 @@ export const newJob = (slate) => ({ slate, done: 0, of: null, skipped: [], lineu
 
 /** The sentence for a build that ended early; `reason` is "stopped", "failed" or "ceiling" (Standard D16: an amber notice, never red). */
 export function partialNote(reason, done, of, ceilingMs = OPTIMIZE_CEILING_MS) {
-  const finished = done === 0 ? `0 of ${of} lineups were finished.` : done === 1 ? `1 of ${of} lineups was finished and is here.` : `${done} of ${of} lineups were finished and are here.`;
+  const finished =
+    done === 0
+      ? `0 of ${of} lineups were finished.`
+      : done === 1
+        ? `1 of ${of} lineups was finished and is here.`
+        : `${done} of ${of} lineups were finished and are here.`;
   if (reason === "stopped") return `Stopped: ${finished}`;
-  if (reason === "failed") return `Failed: ${done} of ${of} lineups built; ${of - done} missing because the optimizer failed.`;
+  if (reason === "failed")
+    return `Failed: ${done} of ${of} lineups built; ${of - done} missing because the optimizer failed.`;
   const minutes = Math.round(ceilingMs / 60000);
   const limit = minutes >= 1 ? `${minutes} minute` : `${Math.round(ceilingMs / 1000)} second`;
   return `This build reached its ${limit} limit. ${finished} Fewer lineups or looser settings take less time.`;
@@ -85,7 +133,9 @@ export function partialNote(reason, done, of, ceilingMs = OPTIMIZE_CEILING_MS) {
  *  lineups do to any Min % and Max % (B10). args: the build's { mode, settings, players }. A GPP build finishes its lineups in no
  *  order, so they come back best real projection first, with how many are not proven; under variance none is, by design. */
 export function partialResult(reason, job, asked, ceilingMs, args = {}) {
-  const of = job.of ?? asked, done = job.lineups.length, gpp = args.mode === "GPP";
+  const of = job.of ?? asked,
+    done = job.lineups.length,
+    gpp = args.mode === "GPP";
   const lineups = gpp ? [...job.lineups].sort((a, b) => b.projection - a.projection) : job.lineups;
   const open = gpp && !(args.settings?.variancePct > 0) ? job.lineups.filter((l) => !l.proven).length : 0;
   const openNote = open ? `${open} of ${done} lineups are the best found, not proven best.` : "";
@@ -93,7 +143,9 @@ export function partialResult(reason, job, asked, ceilingMs, args = {}) {
   if (done >= of) return base; // the last lineup had just come in: the batch is whole
   const exposure = readExposure(args.settings?.exposure).exposure ?? {};
   const name = (id) => (args.players ?? []).find((p) => p.dk_id === id)?.name ?? id;
-  const note = [partialNote(reason, done, of, ceilingMs), openNote, limitMisses(exposure, of, job.lineups, name)].filter(Boolean).join(" ");
+  const note = [partialNote(reason, done, of, ceilingMs), openNote, limitMisses(exposure, of, job.lineups, name)]
+    .filter(Boolean)
+    .join(" ");
   return { ...base, note, partial: { reason, done, of, missing: of - done } };
 }
 
@@ -106,15 +158,22 @@ export function partialResult(reason, job, asked, ceilingMs, args = {}) {
  */
 export function runOptimize({ url, args, job, timeoutMs, gone, onEnd, setTimer = setTimeout, pool = null }) {
   return new Promise((resolve, reject) => {
-    if (gone.aborted) { onEnd(); return resolve({ cancelled: true }); }
-    let worker, warm = false;
+    if (gone.aborted) {
+      onEnd();
+      return resolve({ cancelled: true });
+    }
+    let worker,
+      warm = false;
     try {
       worker = pool?.take() ?? null;
       warm = worker !== null;
       if (warm) worker.postMessage({ url, args });
       else worker = new Worker(WORKER_SRC, { eval: true, workerData: { url, args } });
     } catch (e) {
-      if (warm) { worker.terminate(); pool.drop(worker); }
+      if (warm) {
+        worker.terminate();
+        pool.drop(worker);
+      }
       onEnd(); // no thread ever ran, so the slot frees now
       return reject(e);
     }
@@ -124,7 +183,10 @@ export function runOptimize({ url, args, job, timeoutMs, gone, onEnd, setTimer =
     // Ends this build's hold on the thread: a warm worker that answered its search goes back to the pool; any other thread is ended (and a warm one replaced).
     const release = (keep) => {
       for (const [ev, fn] of handlers) worker.off?.(ev, fn); // the site's stand-in Worker has no off(); its thread is ended below
-      if (warm && keep) { pool.give(worker); return Promise.resolve(); }
+      if (warm && keep) {
+        pool.give(worker);
+        return Promise.resolve();
+      }
       const ended = worker.terminate();
       if (warm) pool.drop(worker);
       return ended;
@@ -133,16 +195,24 @@ export function runOptimize({ url, args, job, timeoutMs, gone, onEnd, setTimer =
     // crash) frees it only once the thread has actually ended.
     const finish = (fn, v, answered = false, ok = false) => {
       if (settled) return;
-      settled = true; clearTimeout(timer); gone.removeEventListener("abort", onGone);
+      settled = true;
+      clearTimeout(timer);
+      gone.removeEventListener("abort", onGone);
       const ended = release(answered && ok);
-      if (answered) onEnd(); else ended.then(onEnd, onEnd);
+      if (answered) onEnd();
+      else ended.then(onEnd, onEnd);
       fn(v);
     };
     // Stop and the ceiling answer only after the thread has ended, so the next Build finds the slot free, never a 409.
     const endEarly = (reason) => {
       if (settled) return;
-      settled = true; clearTimeout(timer); gone.removeEventListener("abort", onGone);
-      const answer = () => { onEnd(); resolve({ result: partialResult(reason, job, args.settings?.count ?? DEFAULT_COUNT, timeoutMs, args) }); };
+      settled = true;
+      clearTimeout(timer);
+      gone.removeEventListener("abort", onGone);
+      const answer = () => {
+        onEnd();
+        resolve({ result: partialResult(reason, job, args.settings?.count ?? DEFAULT_COUNT, timeoutMs, args) });
+      };
       release(false).then(answer, answer);
     };
     job.stop = () => endEarly("stopped");
@@ -151,17 +221,30 @@ export function runOptimize({ url, args, job, timeoutMs, gone, onEnd, setTimer =
     gone.addEventListener("abort", onGone);
     const onProgress = (p) => {
       if (settled) return; // arrived after the end: the answer is already fixed
-      job.started = true; job.of = p.of; job.done = p.done;
+      job.started = true;
+      job.of = p.of;
+      job.done = p.done;
       if (p.skipped) job.skipped = p.skipped;
       if (p.lineup) job.lineups.push(p.lineup);
     };
-    handlers.push(["message", (m) => {
-      if (m.progress) return onProgress(m.progress);
-      const took = performance.now(), atWorker = Number.isFinite(m.at) ? m.at - performance.timeOrigin : took; // the worker's moment on this thread's clock; the moment taken when it sent none
-      if (m.ready) { job.timing.ready_ms = atWorker; return undefined; }
-      Object.assign(job.timing, { answered_ms: atWorker, received_ms: took });
-      return m.ok ? finish(resolve, { result: m.result }, true, true) : finish(reject, new Error(m.message), true);
-    }], ["error", (e) => finish(reject, e)], ["exit", (code) => finish(reject, new Error(`The optimizer stopped without an answer (exit ${code}).`))]);
+    handlers.push(
+      [
+        "message",
+        (m) => {
+          if (m.progress) return onProgress(m.progress);
+          const took = performance.now(),
+            atWorker = Number.isFinite(m.at) ? m.at - performance.timeOrigin : took; // the worker's moment on this thread's clock; the moment taken when it sent none
+          if (m.ready) {
+            job.timing.ready_ms = atWorker;
+            return undefined;
+          }
+          Object.assign(job.timing, { answered_ms: atWorker, received_ms: took });
+          return m.ok ? finish(resolve, { result: m.result }, true, true) : finish(reject, new Error(m.message), true);
+        },
+      ],
+      ["error", (e) => finish(reject, e)],
+      ["exit", (code) => finish(reject, new Error(`The optimizer stopped without an answer (exit ${code}).`))],
+    );
     for (const [ev, fn] of handlers) worker.on(ev, fn);
   });
 }
@@ -176,7 +259,8 @@ export function runInWorker({ url, fn, args, timeoutMs, gone = null, setTimer = 
   let stop = () => {};
   const done = new Promise((resolve, reject) => {
     if (gone?.aborted) return resolve({ cancelled: true });
-    let worker = null, warm = false;
+    let worker = null,
+      warm = false;
     const endThread = () => {
       worker.terminate();
       if (warm) pool.drop(worker);
@@ -193,22 +277,30 @@ export function runInWorker({ url, fn, args, timeoutMs, gone = null, setTimer = 
     let settled = false;
     const finish = (settle, v, answered = false) => {
       if (settled) return;
-      settled = true; clearTimeout(timer); gone?.removeEventListener("abort", onGone);
+      settled = true;
+      clearTimeout(timer);
+      gone?.removeEventListener("abort", onGone);
       if (warm) for (const [event, listener] of listeners) worker.off(event, listener);
       if (warm && answered) pool.give(worker);
       else endThread();
       settle(v);
     };
-    const timer = setTimer(() => finish(reject, new Error(`it ran past its ${Math.round(timeoutMs / 1000)} second limit`)), timeoutMs);
+    const timer = setTimer(
+      () => finish(reject, new Error(`it ran past its ${Math.round(timeoutMs / 1000)} second limit`)),
+      timeoutMs,
+    );
     const onGone = () => finish(resolve, { cancelled: true });
     stop = onGone;
     gone?.addEventListener("abort", onGone);
     const listeners = [
-      ["message", (m) => {
-        if (m.progress || m.ready) return;
-        if (m.ok) finish(resolve, { result: m.result }, true);
-        else finish(reject, new Error(m.message));
-      }],
+      [
+        "message",
+        (m) => {
+          if (m.progress || m.ready) return;
+          if (m.ok) finish(resolve, { result: m.result }, true);
+          else finish(reject, new Error(m.message));
+        },
+      ],
       ["error", (e) => finish(reject, e)],
       ["exit", (code) => finish(reject, new Error(`the worker stopped without an answer (exit ${code})`))],
     ];
@@ -219,15 +311,24 @@ export function runInWorker({ url, fn, args, timeoutMs, gone = null, setTimer = 
 
 /** Starts a long build's 200 and keeps it alive (see ANSWER_START_MS); returns the function that ends the keepalive. */
 export function keepAnswerOpen({ res, job, afterMs, everyMs, setTimer = setTimeout }) {
-  let timer = null, ended = false;
+  let timer = null,
+    ended = false;
   const tick = () => {
     if (ended) return;
     if (job.started) {
-      if (!res.headersSent) res.writeHead(200, { "content-type": "application/json; charset=utf-8", "x-content-type-options": "nosniff", "cache-control": "no-store" });
+      if (!res.headersSent)
+        res.writeHead(200, {
+          "content-type": "application/json; charset=utf-8",
+          "x-content-type-options": "nosniff",
+          "cache-control": "no-store",
+        });
       res.write(" ");
     }
     timer = setTimer(tick, everyMs);
   };
   timer = setTimer(tick, afterMs);
-  return () => { ended = true; clearTimeout(timer); };
+  return () => {
+    ended = true;
+    clearTimeout(timer);
+  };
 }

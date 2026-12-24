@@ -11,30 +11,77 @@ function buildFile(state, args, includeUnchanged) {
   const empty = { text: null, written: 0, changed: [], unchanged: [], heldBack: [], leftOut: [], alerts: [] };
   const { ctx, error } = contextFor(state, slate, nowMs);
   if (error) return { ok: false, error, ...empty };
-  if (spots !== null && !Array.isArray(spots)) return { ok: false, error: "Chosen spots must be a list of spot names.", ...empty };
+  if (spots !== null && !Array.isArray(spots))
+    return { ok: false, error: "Chosen spots must be a list of spot names.", ...empty };
   const unknown = (spots ?? []).filter((s) => !spotNames(state).includes(s));
   if (unknown.length) return { ok: false, error: `No such spot: ${unknown.join(", ")}.`, ...empty };
-  const rows = [], changed = [], unchanged = [], heldBack = [], leftOut = [];
-  const holdings = entryHoldings(state.entrySpots, state.spots), inScope = new Set();
+  const rows = [],
+    changed = [],
+    unchanged = [],
+    heldBack = [],
+    leftOut = [];
+  const holdings = entryHoldings(state.entrySpots, state.spots),
+    inScope = new Set();
   const issued = new Map(state.fileMen.map((p) => [p.dk_id, p.name_id]));
-  const cellOf = (id) => (state.file.namedCells ? issued.get(id) ?? id : id); // as DraftKings issued it, or the bare id, never the board's spelling
+  const cellOf = (id) => (state.file.namedCells ? (issued.get(id) ?? id) : id); // as DraftKings issued it, or the bare id, never the board's spelling
   for (const entry of state.entries) {
     const { spot, lineup } = holdings[entry.entryId];
     if (spot == null) {
-      leftOut.push({ entryId: entry.entryId, contestName: entry.contestName, contestId: entry.contestId, entryFee: entry.entryFee, reservation: entry.uploaded.every((id) => id == null) });
+      leftOut.push({
+        entryId: entry.entryId,
+        contestName: entry.contestName,
+        contestId: entry.contestId,
+        entryFee: entry.entryFee,
+        reservation: entry.uploaded.every((id) => id == null),
+      });
       continue;
     }
     if (spots && !spots.includes(spot)) continue;
     inScope.add(spot);
-    if (hold.includes(spot)) { heldBack.push({ entryId: entry.entryId, contestName: entry.contestName, spot, amber: true, reasons: ["The Lineups tab took this spot's lineup back; answer that on the Entries screen before this entry goes in a file."] }); continue; }
-    const { status, changedSlots, reasons } = entryStatus(entry, lineup, ctx, Object.hasOwn(state.spots, spot) ? state.spots[spot].confirmedOut : []);
+    if (hold.includes(spot)) {
+      heldBack.push({
+        entryId: entry.entryId,
+        contestName: entry.contestName,
+        spot,
+        amber: true,
+        reasons: [
+          "The Lineups tab took this spot's lineup back; answer that on the Entries screen before this entry goes in a file.",
+        ],
+      });
+      continue;
+    }
+    const { status, changedSlots, reasons } = entryStatus(
+      entry,
+      lineup,
+      ctx,
+      Object.hasOwn(state.spots, spot) ? state.spots[spot].confirmedOut : [],
+    );
     if (!includeUnchanged && !changedSlots.length && lineup.every((id) => id != null)) continue; // nobody changed it, so it is no part of a changed-only file, passing or not
-    if (status === "held") heldBack.push({ entryId: entry.entryId, contestName: entry.contestName, spot, amber: true, reasons });
-    else if (status === "changed") { rows.push(entryRow(entry, lineup, cellOf)); changed.push(entry.entryId); } else if (includeUnchanged) { rows.push(entry.rowText); unchanged.push(entry.entryId); }
+    if (status === "held")
+      heldBack.push({ entryId: entry.entryId, contestName: entry.contestName, spot, amber: true, reasons });
+    else if (status === "changed") {
+      rows.push(entryRow(entry, lineup, cellOf));
+      changed.push(entry.entryId);
+    } else if (includeUnchanged) {
+      rows.push(entry.rowText);
+      unchanged.push(entry.entryId);
+    }
   }
-  const alerts = [...inScope].map((spot) => ({ spot, alert: outAlert(lineupOf(state, spot), ctx) })).filter((a) => a.alert);
+  const alerts = [...inScope]
+    .map((spot) => ({ spot, alert: outAlert(lineupOf(state, spot), ctx) }))
+    .filter((a) => a.alert);
   const { headerText, eol } = state.file;
-  return { ok: true, error: null, text: rows.length ? [headerText, ...rows].join(eol) + eol : null, written: rows.length, changed, unchanged, heldBack, leftOut, alerts };
+  return {
+    ok: true,
+    error: null,
+    text: rows.length ? [headerText, ...rows].join(eol) + eol : null,
+    written: rows.length,
+    changed,
+    unchanged,
+    heldBack,
+    leftOut,
+    alerts,
+  };
 }
 
 /** Entries whose spot's lineup differs from that entry's row in the file. args { slate, nowMs, spots?, hold? }: spots narrows it to those

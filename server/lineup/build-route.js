@@ -21,9 +21,13 @@ import { noOwnershipKnown } from "../ownership/live.js";
 import { layeredForBuild } from "../slate/whatif-temp.js";
 
 /** Whether a build's search reads ownership: GPP with a total-ownership cap or ownership rules (optimize.js reads them in GPP only). Pure. */
-export const readsOwnership = (mode, settings) => { const lo = settings?.lowOwned; return mode === "GPP" && (settings?.maxTotalOwn != null || (Array.isArray(lo) ? lo.length > 0 : lo != null)); };
+export const readsOwnership = (mode, settings) => {
+  const lo = settings?.lowOwned;
+  return mode === "GPP" && (settings?.maxTotalOwn != null || (Array.isArray(lo) ? lo.length > 0 : lo != null));
+};
 
-export const LATE_ONE_GAME_NOTE = "Only one game left unstarted; DraftKings needs players from at least two games, so pin or keep a started man.";
+export const LATE_ONE_GAME_NOTE =
+  "Only one game left unstarted; DraftKings needs players from at least two games, so pin or keep a started man.";
 
 /** POST { mode, settings, handPicks?, seed? }: lineups for the slate's players; locked and excluded come from the mode's saved picks, never the body.
  *  One search at a time per server (409 while one runs), so builds cannot pile up workers. A Stop or the ceiling answers 200
@@ -35,18 +39,23 @@ export async function handleOptimize(req, res, slate, opts) {
   const read = await readJson(req, res);
   if (!read) return;
   const { body } = read;
-  if (!body || typeof body !== "object" || Array.isArray(body)) return fail(res, 400, "BAD_SETTINGS", "Body must be a JSON object.");
-  if (body.settings != null && (typeof body.settings !== "object" || Array.isArray(body.settings))) return fail(res, 400, "BAD_SETTINGS", '"settings" must be an object.');
+  if (!body || typeof body !== "object" || Array.isArray(body))
+    return fail(res, 400, "BAD_SETTINGS", "Body must be a JSON object.");
+  if (body.settings != null && (typeof body.settings !== "object" || Array.isArray(body.settings)))
+    return fail(res, 400, "BAD_SETTINGS", '"settings" must be an object.');
   // The client left while the body was read. (req.destroyed is no sign: a fully read request is destroyed on its own.)
   if (res.destroyed || res.closed || !res.socket || res.socket.destroyed) return;
   // The app has no min salary setting (Adam's ruling, 2026-10-29), though the core still reads one: refused here.
-  if (body.settings && "minSalary" in body.settings) return fail(res, 400, "BAD_SETTINGS", "There is no min salary setting.");
+  if (body.settings && "minSalary" in body.settings)
+    return fail(res, 400, "BAD_SETTINGS", "There is no min salary setting.");
   // Late swap (Adam, 2026-10-29): pins are sent only in late swap mode; outside it the build is exactly as before.
-  if (body.lateSwap != null && typeof body.lateSwap !== "boolean") return fail(res, 400, "BAD_SETTINGS", '"lateSwap" must be true or false.');
+  if (body.lateSwap != null && typeof body.lateSwap !== "boolean")
+    return fail(res, 400, "BAD_SETTINGS", '"lateSwap" must be true or false.');
   const lateSwap = body.lateSwap === true;
   const pinned = body.settings?.pinned;
   if (!lateSwap && pinned !== undefined) return fail(res, 400, "BAD_SETTINGS", "Pins are used only in late swap mode.");
-  if (lateSwap && pinned != null && (typeof pinned !== "object" || Array.isArray(pinned))) return fail(res, 400, "BAD_SETTINGS", "Pinned must map DraftKings ids to roster slots.");
+  if (lateSwap && pinned != null && (typeof pinned !== "object" || Array.isArray(pinned)))
+    return fail(res, 400, "BAD_SETTINGS", "Pinned must map DraftKings ids to roster slots.");
   // Late Optimize (Adam 9:25-9:26 PM 12-08): the games he marked started and Settings off; Min % and Max % apply in late swap too (late-fill.js).
   const late = readLateBody(body, slateData.players, lateSwap);
   if (late.error) return fail(res, 400, "BAD_SETTINGS", late.error);
@@ -57,15 +66,24 @@ export async function handleOptimize(req, res, slate, opts) {
   // late swap (which has its own pins). They come from the body as the working lineup's 8 slots (each a player id or null),
   // checked here against the slate; each man is in the lineup and may take any slot his positions allow (Adam, 2:58 PM ET
   // 2026-10-29), so only the ids go to optimize. A saved exclude on a hand-picked man is refused by optimize itself (a 400 below).
-  const hand = body.handPicks == null ? { ok: true, slots: [] } : checkWorking({ slots: body.handPicks }, slateData, "Hand-picked");
+  const hand =
+    body.handPicks == null
+      ? { ok: true, slots: [] }
+      : checkWorking({ slots: body.handPicks }, slateData, "Hand-picked");
   if (!hand.ok) return fail(res, 400, "BAD_SETTINGS", hand.message);
   const handIdList = hand.slots.filter((id) => id != null);
   // holdSlots (the Constellation tab, Adam 12-11): the hand-picked men are HELD in the slots they were picked in, as the optimizer's own pins (settings.pinned: every lineup seats each exactly there), instead of
   // seated wherever their positions allow, so every lineup the build returns can be applied to the lineup he is building.
-  if (body.holdSlots != null && typeof body.holdSlots !== "boolean") return fail(res, 400, "BAD_SETTINGS", '"holdSlots" must be true or false.');
-  const holdPins = body.holdSlots === true && !lateSwap && handIdList.length ? Object.fromEntries(hand.slots.map((id, i) => (id == null ? null : [id, SLOTS[i]])).filter(Boolean)) : null;
-  if (lateSwap && handIdList.length) return fail(res, 400, "BAD_SETTINGS", "Hand-picked men are not used in late swap mode; pin them instead.");
-  if (body.seed != null && !isSeed(body.seed)) return fail(res, 400, "BAD_SETTINGS", `"seed" must be a whole number from 0 to ${MAX_SEED}.`);
+  if (body.holdSlots != null && typeof body.holdSlots !== "boolean")
+    return fail(res, 400, "BAD_SETTINGS", '"holdSlots" must be true or false.');
+  const holdPins =
+    body.holdSlots === true && !lateSwap && handIdList.length
+      ? Object.fromEntries(hand.slots.map((id, i) => (id == null ? null : [id, SLOTS[i]])).filter(Boolean))
+      : null;
+  if (lateSwap && handIdList.length)
+    return fail(res, 400, "BAD_SETTINGS", "Hand-picked men are not used in late swap mode; pin them instead.");
+  if (body.seed != null && !isSeed(body.seed))
+    return fail(res, 400, "BAD_SETTINGS", `"seed" must be a whole number from 0 to ${MAX_SEED}.`);
   // A build reads its own mode's locks and excludes only (Adam 11-14, 11-19, 11-20): a GPP lock never reaches a Cash build, nor the reverse.
   // Late swap in the optimizer panel is a build of one mode too, so it reads that mode's.
   if (!PICK_MODES.includes(body.mode)) return fail(res, 400, "BAD_SETTINGS", 'Mode must be "Cash" or "GPP".');
@@ -83,53 +101,179 @@ export async function handleOptimize(req, res, slate, opts) {
   if (!real) return;
   // Adam 2:10 PM 12-07: a build under the page's temporary what-if layer scores the layered board and says so in one line; nothing of the layer is written or kept here
   const wi = layeredForBuild({ slate, slateData, players: real, list: body.whatif, usage, nowMs: opts.now() });
-  if (wi.error) return fail(res, 400, "BAD_WHATIF", `The what-if layer could not be used: ${wi.error}. Nothing was built.`);
+  if (wi.error)
+    return fail(res, 400, "BAD_WHATIF", `The what-if layer could not be used: ${wi.error}. Nothing was built.`);
   const players = wi.players;
-  let { locked, excluded } = picks, lateOut = null, exposure = body.settings?.exposure ?? null;
+  let { locked, excluded } = picks,
+    lateOut = null,
+    exposure = body.settings?.exposure ?? null;
   if (lateSwap) {
     // Every man of a started game who is not pinned (so not in the working lineup) is left out, a saved lock among them too; Settings off reads none of his picks (late-fill.js).
     // Adam 12-14 (walkthrough fix 1): the mode's saved build locks never reach a Late Optimize run; only the men in its own slots (the pins and lateLocks) are held.
-    const lf = lateFill({ players, pinned: pinned ?? {}, lateLocks, startedGames: late.startedGames, nowMs: opts.now(), refMs: slateRefMs(slate), locked: [], excluded, exposure, plain: late.plain });
+    const lf = lateFill({
+      players,
+      pinned: pinned ?? {},
+      lateLocks,
+      startedGames: late.startedGames,
+      nowMs: opts.now(),
+      refMs: slateRefMs(slate),
+      locked: [],
+      excluded,
+      exposure,
+      plain: late.plain,
+    });
     if (lf.error) return fail(res, 400, "BAD_SETTINGS", lf.error);
     ({ locked, excluded, exposure, lateOut } = lf);
   }
   // His NO list (lineup/no-list.js noForBuild, Adam 11-19): a build reads its mode's list, late swap its own late swap list (never the
   // build's); out of every lineup of this run only. An unreadable list builds nothing (fail closed). Late swap names what it did in late_swap.no. Settings off reads no list.
-  const nb = late.plain ? { excluded, exposure, noOut: null, late: null } : noForBuild({ slate, slateData, players, mode: body.mode, lateSwap, locked, excluded, handPicked: handIdList, exposure, pinned: { ...pinned, ...Object.fromEntries(lateLocks.map((id) => [id, null])) }, count: Number.isInteger(body.settings?.count) ? body.settings.count : DEFAULT_COUNT });
-  if (nb.error) { if (nb.error.status === 500) error("NO list unreadable", { slate, message: nb.error.message }); return fail(res, nb.error.status, nb.error.code, nb.error.message); }
+  const nb = late.plain
+    ? { excluded, exposure, noOut: null, late: null }
+    : noForBuild({
+        slate,
+        slateData,
+        players,
+        mode: body.mode,
+        lateSwap,
+        locked,
+        excluded,
+        handPicked: handIdList,
+        exposure,
+        pinned: { ...pinned, ...Object.fromEntries(lateLocks.map((id) => [id, null])) },
+        count: Number.isInteger(body.settings?.count) ? body.settings.count : DEFAULT_COUNT,
+      });
+  if (nb.error) {
+    if (nb.error.status === 500) error("NO list unreadable", { slate, message: nb.error.message });
+    return fail(res, nb.error.status, nb.error.code, nb.error.message);
+  }
   // Late swap: a Min % or Max % on a man the NO list left out is set aside and named, never a refusal of the run (late-fill.js afterNoList, code review 12-08).
-  const an = lateOut ? afterNoList({ players, exposure: nb.exposure, before: excluded, after: nb.excluded }) : { exposure: nb.exposure, dropped: [] };
+  const an = lateOut
+    ? afterNoList({ players, exposure: nb.exposure, before: excluded, after: nb.excluded })
+    : { exposure: nb.exposure, dropped: [] };
   excluded = nb.excluded;
-  if (lateOut) { lateOut.no = nb.late; lateOut.limits_dropped = [...lateOut.limits_dropped, ...an.dropped]; }
-  const settings = { ...(late.plain ? plainSettings(body.settings, pinned) : body.settings), maxSteps: body.settings?.maxSteps ?? APP_MAX_STEPS };
+  if (lateOut) {
+    lateOut.no = nb.late;
+    lateOut.limits_dropped = [...lateOut.limits_dropped, ...an.dropped];
+  }
+  const settings = {
+    ...(late.plain ? plainSettings(body.settings, pinned) : body.settings),
+    maxSteps: body.settings?.maxSteps ?? APP_MAX_STEPS,
+  };
   if (holdPins) settings.pinned = holdPins;
-  if (an.exposure != null) settings.exposure = an.exposure; else delete settings.exposure; // as the NO list and the late fill left them
+  if (an.exposure != null) settings.exposure = an.exposure;
+  else delete settings.exposure; // as the NO list and the late fill left them
   // Global rule (an empty or cold authoritative read is unknown, never zero; the lead 12-02): a GPP build whose cap or ownership rules read ownership, on a night where no man
   // playing has one above 0, refuses rather than count every man as 0%. Cash and GPP builds without them are unaffected.
-  if (readsOwnership(body.mode, settings) && noOwnershipKnown(players)) return fail(res, 409, "NO_OWNERSHIP", "No ownership is known for tonight yet, so ownership rules cannot be applied. Build without the ownership cap and rules, or type a Comb% for the men you want counted.");
+  if (readsOwnership(body.mode, settings) && noOwnershipKnown(players))
+    return fail(
+      res,
+      409,
+      "NO_OWNERSHIP",
+      "No ownership is known for tonight yet, so ownership rules cannot be applied. Build without the ownership cap and rules, or type a Comb% for the men you want counted.",
+    );
   // A rerun names the seed it was given back; a new variance build (GPP, variancePct above 0: the only draw optimize makes) draws one, any other build needs none (null),
   // so a build without variance answers the same record every time (the site's build matches the app's digit for digit). No secret: Math.random, which the site has too.
   const varied = body.mode === "GPP" && typeof settings.variancePct === "number" && settings.variancePct > 0;
   const seed = body.seed ?? (varied ? Math.floor(Math.random() * (MAX_SEED + 1)) : null);
-  const args = { players, mode: body.mode, settings, locked, excluded, handPicked: holdPins ? [] : handIdList, seed, ...(lateSwap ? { late: true } : {}) }, rerun = rerunOf(args, lateSwap);
+  const args = {
+      players,
+      mode: body.mode,
+      settings,
+      locked,
+      excluded,
+      handPicked: holdPins ? [] : handIdList,
+      seed,
+      ...(lateSwap ? { late: true } : {}),
+    },
+    rerun = rerunOf(args, lateSwap);
   info("build rerun record", { slate, ...rerun }); // once per build, so a build is reproducible from the server log until the saved build carries it
   const lost = late.plain ? null : droppedPicksNote(picks, { late: lateSwap }); // a saved lock or exclude on a man who has left the slate is named first in the note (landmine 6, 12-15)
-  const noOut = wi.line || lost ? { ...(nb.noOut ?? {}), applied: nb.noOut?.applied ?? null, first: lost, note: [wi.line, nb.noOut?.note].filter(Boolean).join(" ") || null } : nb.noOut; // the what-if line rides the build's note, so the build and its saved copy say it
-  const used = usedBy({ slate, slateData, mode: body.mode, players, picks, lateSwap, plain: late.plain, hand: handIdList.length > 0 && !holdPins, limits: settings.exposure != null, buildOn: settings.buildOn, nowMs: opts.now() }); // the times and figures this build read, kept with it (landmines 3 and 4, 12-15)
+  const noOut =
+    wi.line || lost
+      ? {
+          ...(nb.noOut ?? {}),
+          applied: nb.noOut?.applied ?? null,
+          first: lost,
+          note: [wi.line, nb.noOut?.note].filter(Boolean).join(" ") || null,
+        }
+      : nb.noOut; // the what-if line rides the build's note, so the build and its saved copy say it
+  const used = usedBy({
+    slate,
+    slateData,
+    mode: body.mode,
+    players,
+    picks,
+    lateSwap,
+    plain: late.plain,
+    hand: handIdList.length > 0 && !holdPins,
+    limits: settings.exposure != null,
+    buildOn: settings.buildOn,
+    nowMs: opts.now(),
+  }); // the times and figures this build read, kept with it (landmines 3 and 4, 12-15)
   const gone = new AbortController();
-  res.on("close", () => { if (!res.writableFinished) gone.abort(); });
+  res.on("close", () => {
+    if (!res.writableFinished) gone.abort();
+  });
   const job = newJob(slate);
   opts.build = job;
-  const endKeepalive = keepAnswerOpen({ res, job, afterMs: opts.answerStartMs, everyMs: opts.answerKeepaliveMs, setTimer: opts.setTimer });
+  const endKeepalive = keepAnswerOpen({
+    res,
+    job,
+    afterMs: opts.answerStartMs,
+    everyMs: opts.answerKeepaliveMs,
+    setTimer: opts.setTimer,
+  });
   let out;
-  const timed = (answered) => { info("build timing", buildTiming({ marks, job, body, engine: opts.ourProjection?.stats?.().last ?? "not wired", end: performance.now() })); return answered; }; // one line per build in the server log, on none of Adam's pages
+  const timed = (answered) => {
+    info(
+      "build timing",
+      buildTiming({
+        marks,
+        job,
+        body,
+        engine: opts.ourProjection?.stats?.().last ?? "not wired",
+        end: performance.now(),
+      }),
+    );
+    return answered;
+  }; // one line per build in the server log, on none of Adam's pages
   try {
-    out = await runOptimize({ url: opts.optimizeUrl, args, job, timeoutMs: opts.optimizeTimeoutMs, gone: gone.signal, setTimer: opts.setTimer, onEnd: () => { opts.build = null; }, pool: opts.optimizer ?? null });
+    out = await runOptimize({
+      url: opts.optimizeUrl,
+      args,
+      job,
+      timeoutMs: opts.optimizeTimeoutMs,
+      gone: gone.signal,
+      setTimer: opts.setTimer,
+      onEnd: () => {
+        opts.build = null;
+      },
+      pool: opts.optimizer ?? null,
+    });
   } catch (e) {
     error("optimizer failed", { slate, message: e.message, finished_lineups: job.lineups.length });
     // Lineups finished before the failure are whole and stay; only when there are none is the build a failure.
-    if (job.lineups.length) return timed(answerBuild(res, slate, { result: partialResult("failed", job, settings.count ?? DEFAULT_COUNT, undefined, args) }, lateOut, noOut, rerun, players.ownModel, used));
-    return timed(answerBuildFail(res, 500, "OPTIMIZER_FAILED", "The optimizer failed on this slate and built nothing. The server log has the details."));
+    if (job.lineups.length)
+      return timed(
+        answerBuild(
+          res,
+          slate,
+          { result: partialResult("failed", job, settings.count ?? DEFAULT_COUNT, undefined, args) },
+          lateOut,
+          noOut,
+          rerun,
+          players.ownModel,
+          used,
+        ),
+      );
+    return timed(
+      answerBuildFail(
+        res,
+        500,
+        "OPTIMIZER_FAILED",
+        "The optimizer failed on this slate and built nothing. The server log has the details.",
+      ),
+    );
   } finally {
     endKeepalive();
   }
@@ -137,7 +281,8 @@ export async function handleOptimize(req, res, slate, opts) {
 }
 
 /** The page's wait before it sent the build (panel.js: its saves and the console's send landing first), in ms as the page measured it, or null when it sent none or not a whole number of ms from 0 to an hour. Pure. */
-export const pageWaitOf = (body) => (Number.isInteger(body?.waitMs) && body.waitMs >= 0 && body.waitMs <= 3_600_000 ? body.waitMs : null);
+export const pageWaitOf = (body) =>
+  Number.isInteger(body?.waitMs) && body.waitMs >= 0 && body.waitMs <= 3_600_000 ? body.waitMs : null;
 
 /**
  * The build's timing line (the lead's optimizer speed job, 12-14), each phase in ms: wait (the page's, as it sent it; null when not sent), read (the request read up to the engine), engine (the
@@ -146,11 +291,28 @@ export const pageWaitOf = (body) => (Number.isInteger(body?.waitMs) && body.wait
  * server's part), and warm (the build ran on the kept worker). marks: performance.now() moments; job: its timing from runOptimize. Pure.
  */
 export function buildTiming({ marks, job, body, engine, end }) {
-  const ms = (a, b) => (Number.isFinite(a) && Number.isFinite(b) ? Math.round(b - a) : null), t = job?.timing ?? {};
-  const searchFrom = t.ready_ms ?? t.posted_ms, across = (a, b) => { const v = ms(a, b); return v === null ? null : Math.max(0, v); }; // across: a span between two threads' clocks, never read below 0
-  return { mode: body?.mode ?? null, count: body?.settings?.count ?? null, wait_ms: pageWaitOf(body), read_ms: ms(marks.start, marks.engine), engine_ms: ms(marks.engine, marks.engineDone), engine_cache: engine,
-    prep_ms: ms(marks.engineDone, t.posted_ms), worker_start_ms: across(t.posted_ms, t.ready_ms), search_ms: ms(searchFrom, t.answered_ms), server_wait_ms: across(t.answered_ms, t.received_ms), answer_ms: ms(t.received_ms ?? t.answered_ms, end),
-    total_ms: ms(marks.start, end), warm: t.warm ?? null };
+  const ms = (a, b) => (Number.isFinite(a) && Number.isFinite(b) ? Math.round(b - a) : null),
+    t = job?.timing ?? {};
+  const searchFrom = t.ready_ms ?? t.posted_ms,
+    across = (a, b) => {
+      const v = ms(a, b);
+      return v === null ? null : Math.max(0, v);
+    }; // across: a span between two threads' clocks, never read below 0
+  return {
+    mode: body?.mode ?? null,
+    count: body?.settings?.count ?? null,
+    wait_ms: pageWaitOf(body),
+    read_ms: ms(marks.start, marks.engine),
+    engine_ms: ms(marks.engine, marks.engineDone),
+    engine_cache: engine,
+    prep_ms: ms(marks.engineDone, t.posted_ms),
+    worker_start_ms: across(t.posted_ms, t.ready_ms),
+    search_ms: ms(searchFrom, t.answered_ms),
+    server_wait_ms: across(t.answered_ms, t.received_ms),
+    answer_ms: ms(t.received_ms ?? t.answered_ms, end),
+    total_ms: ms(marks.start, end),
+    warm: t.warm ?? null,
+  };
 }
 
 /** What a build needs to be made again (the 11-13 audit: a variance build could not be reproduced): its seed (null for a build with no variance, which draws
@@ -160,17 +322,31 @@ export function buildTiming({ marks, job, body, engine, end }) {
  *  run's lateLocks and nothing else (no saved lock reaches one), so they go back as body.lateLocks, the pins with the settings. */
 export function rerunOf(args, lateSwap) {
   return {
-    seed: args.seed, mode: args.mode, settings: args.settings, locked: args.locked, excluded: args.excluded, hand_picked: args.handPicked, late_swap: lateSwap,
-    players: args.players.length, players_sha256: crypto.createHash("sha256").update(JSON.stringify(args.players)).digest("hex"),
+    seed: args.seed,
+    mode: args.mode,
+    settings: args.settings,
+    locked: args.locked,
+    excluded: args.excluded,
+    hand_picked: args.handPicked,
+    late_swap: lateSwap,
+    players: args.players.length,
+    players_sha256: crypto.createHash("sha256").update(JSON.stringify(args.players)).digest("hex"),
   };
 }
 
 /** The mode's saved picks, or null after a named 500: an unreadable file means who is locked or excluded is unknown, so nothing is built
  *  (review 11-20, money: fail closed, never "nobody"). */
 function picksForBuild(res, slate, slateData, mode) {
-  try { return modePicks(slate, slateData, mode); } catch (e) {
+  try {
+    return modePicks(slate, slateData, mode);
+  } catch (e) {
     error("picks unreadable; nothing built", { slate, mode, message: e.message });
-    fail(res, 500, "PICKS_UNREADABLE", `The saved locks and excludes (cache/picks/${slate}.json) could not be read, so nothing was built: ${e.message}. A lock or exclude change on the Player list replaces the file.`);
+    fail(
+      res,
+      500,
+      "PICKS_UNREADABLE",
+      `The saved locks and excludes (cache/picks/${slate}.json) could not be read, so nothing was built: ${e.message}. A lock or exclude change on the Player list replaces the file.`,
+    );
     return null;
   }
 }
@@ -191,17 +367,36 @@ export function answerBuild(res, slate, out, lateOut, noOut = null, rerun = null
   const err = out.result.error;
   if (err && optimizeErrorKind(err) === "slate") {
     error("optimizer refused the slate file", { slate, message: err });
-    return answerBuildFail(res, 500, "BAD_SLATE_FILE", `This slate's file or saved picks cannot be used for a build: ${err}`);
+    return answerBuildFail(
+      res,
+      500,
+      "BAD_SLATE_FILE",
+      `This slate's file or saved picks cannot be used for a build: ${err}`,
+    );
   }
   if (err) return answerBuildFail(res, 400, "BAD_SETTINGS", err);
   if (out.result.partial) info("build ended early", { slate, ...out.result.partial });
   // In late swap the one-game case means the started games took the rest out: say so in those words.
-  const searched = lateOut && out.result.note === ONE_GAME_NOTE ? { ...out.result, note: LATE_ONE_GAME_NOTE } : out.result;
-  const result = !noOut?.applied && !noOut?.note && !noOut?.first ? searched : { ...searched, ...(noOut.applied ? { no: noOut.applied } : {}), note: [noOut.first, searched.note, noOut.note].filter(Boolean).join(" ") || null };
+  const searched =
+    lateOut && out.result.note === ONE_GAME_NOTE ? { ...out.result, note: LATE_ONE_GAME_NOTE } : out.result;
+  const result =
+    !noOut?.applied && !noOut?.note && !noOut?.first
+      ? searched
+      : {
+          ...searched,
+          ...(noOut.applied ? { no: noOut.applied } : {}),
+          note: [noOut.first, searched.note, noOut.note].filter(Boolean).join(" ") || null,
+        };
   const answered = !lateOut ? result : { ...result, late_swap: lateOut };
   // the note only when the search read ownership (a GPP build with a total-ownership cap or ownership rules); a build that never read it is not changed by which ownership it was
   const ownNote = answered.lineups?.length && readsOwnership(rerun?.mode, rerun?.settings) ? ownBuildNote(own) : null;
-  const owned = own ? { ...answered, own_model: { state: own.state, comb_basis: own.comb_basis, share_state: own.share_state }, ...(ownNote ? { note: [answered.note, ownNote].filter(Boolean).join(" ") } : {}) } : answered;
+  const owned = own
+    ? {
+        ...answered,
+        own_model: { state: own.state, comb_basis: own.comb_basis, share_state: own.share_state },
+        ...(ownNote ? { note: [answered.note, ownNote].filter(Boolean).join(" ") } : {}),
+      }
+    : answered;
   const body = { ...owned, ...(rerun ? { rerun } : {}), ...(used ? { used } : {}) };
   if (res.headersSent) return res.end(JSON.stringify(body)); // a long build's 200 has started (build-run.js)
   return send(res, 200, body);

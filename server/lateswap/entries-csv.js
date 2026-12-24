@@ -14,8 +14,13 @@ const N_COLS = ENTRY_COLUMNS.length;
  *  a blank line is none, and a newline inside quotes does not end one. */
 function rawColumns(text) {
   const records = [];
-  let eol = null, raws = [], fieldStart = 0, inQuotes = false;
-  const endField = (end) => { if (raws.length < N_COLS) raws.push(text.slice(fieldStart, end)); };
+  let eol = null,
+    raws = [],
+    fieldStart = 0,
+    inQuotes = false;
+  const endField = (end) => {
+    if (raws.length < N_COLS) raws.push(text.slice(fieldStart, end));
+  };
   const endRecord = (end) => {
     endField(end);
     if (raws.length > 1 || raws[0].trim() !== "") records.push(raws);
@@ -23,9 +28,13 @@ function rawColumns(text) {
   };
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
-    if (ch === '"') inQuotes = !inQuotes; // a doubled "" inside quotes toggles twice
+    if (ch === '"')
+      inQuotes = !inQuotes; // a doubled "" inside quotes toggles twice
     else if (inQuotes) continue;
-    else if (ch === ",") { endField(i); fieldStart = i + 1; } else if (ch === "\n") {
+    else if (ch === ",") {
+      endField(i);
+      fieldStart = i + 1;
+    } else if (ch === "\n") {
       const end = text[i - 1] === "\r" ? i - 1 : i;
       eol ??= text.slice(end, i + 1);
       endRecord(end);
@@ -50,9 +59,12 @@ function readCell(value) {
 /** What stops the header being read as the entries format, as a sentence; null when it is. */
 function headerProblem(names) {
   const missing = ENTRY_COLUMNS.filter((c) => !names.includes(c));
-  if (missing.length) return `This is not a DraftKings entries file: missing column${missing.length === 1 ? "" : "s"} ${missing.join(", ")}.`;
+  if (missing.length)
+    return `This is not a DraftKings entries file: missing column${missing.length === 1 ? "" : "s"} ${missing.join(", ")}.`;
   const off = ENTRY_COLUMNS.find((c, i) => names[i] !== c);
-  return off ? `This is not a DraftKings entries file: the columns must start ${ENTRY_COLUMNS.join(", ")}; ${off} is out of place.` : null;
+  return off
+    ? `This is not a DraftKings entries file: the columns must start ${ENTRY_COLUMNS.join(", ")}; ${off} is out of place.`
+    : null;
 }
 
 function entryFromRow(row, raws) {
@@ -62,7 +74,10 @@ function entryFromRow(row, raws) {
   const twice = [...new Set(uploaded.filter((id, i) => id != null && uploaded.indexOf(id) !== i))];
   for (const id of twice) readFlags.push(`${cells.find((c) => c.dk_id === id).name ?? id} is in this entry twice.`);
   return {
-    entryId: row["Entry ID"].trim(), contestName: row["Contest Name"].trim(), contestId: row["Contest ID"].trim(), entryFee: row["Entry Fee"].trim(),
+    entryId: row["Entry ID"].trim(),
+    contestName: row["Contest Name"].trim(),
+    contestId: row["Contest ID"].trim(),
+    entryFee: row["Entry Fee"].trim(),
     rowText: raws.join(","),
     metaRaw: raws.slice(0, META.length),
     cells,
@@ -86,17 +101,26 @@ export function readEntries(text) {
   const problem = headerProblem(headers);
   if (problem) return { ok: false, error: problem };
   const { records, eol } = rawColumns(body);
-  if (records.length !== rows.length + 1) return { ok: false, error: "The entries file's rows could not be read consistently." };
-  const entries = [], oddIds = [], seen = new Set();
+  if (records.length !== rows.length + 1)
+    return { ok: false, error: "The entries file's rows could not be read consistently." };
+  const entries = [],
+    oddIds = [],
+    seen = new Set();
   let skipped = 0;
   for (const [k, row] of rows.entries()) {
     const id = row["Entry ID"].trim();
-    if (!/^\d+$/.test(id)) { skipped++; if (id) oddIds.push(id); continue; }
+    if (!/^\d+$/.test(id)) {
+      skipped++;
+      if (id) oddIds.push(id);
+      continue;
+    }
     if (seen.has(id)) return { ok: false, error: `Entry ID ${id} appears twice in the entries file.` };
     seen.add(id);
     entries.push(entryFromRow(row, records[k + 1]));
   }
-  const namedCells = entries.some((e) => e.cells.some((c) => c.name != null)) || !entries.some((e) => e.cells.some((c) => c.dk_id != null));
+  const namedCells =
+    entries.some((e) => e.cells.some((c) => c.name != null)) ||
+    !entries.some((e) => e.cells.some((c) => c.dk_id != null));
   return { ok: true, file: { headerText: records[0].join(","), eol, namedCells, skipped, oddIds }, entries };
 }
 
@@ -106,7 +130,8 @@ const csvCell = (v) => (/[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
  *  changed slot is cellOf(dk_id). The uploaded lineup gives the uploaded text. An empty slot throws: a row with no lineup makes the
  *  DraftKings upload fail, so no path may write one. */
 export function entryRow(entry, lineup, cellOf) {
-  if (lineup.some((id) => id == null)) throw new Error(`Entry ${entry.entryId} has an empty slot, so no row can be written for it.`);
+  if (lineup.some((id) => id == null))
+    throw new Error(`Entry ${entry.entryId} has an empty slot, so no row can be written for it.`);
   if (lineup.every((id, i) => id === entry.uploaded[i])) return entry.rowText;
   const slots = lineup.map((id, i) => (id === entry.uploaded[i] ? entry.cells[i].raw : csvCell(cellOf(id))));
   return [...entry.metaRaw, ...slots].join(",");

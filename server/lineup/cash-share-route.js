@@ -26,7 +26,12 @@ const MAX_LEAVE = 400;
 /** One of the body's id lists ("leave", "locks" or "excludes", named in the refusal): { ids } (strings, deduplicated) or { error }. Pure. */
 export function readIds(list, name = "leave") {
   if (list == null) return { ids: [] };
-  if (!Array.isArray(list) || list.length > MAX_LEAVE || !list.every((id) => typeof id === "string" && id.length > 0 && id.length < 40)) return { error: `"${name}" must be a list of at most ${MAX_LEAVE} DraftKings ids.` };
+  if (
+    !Array.isArray(list) ||
+    list.length > MAX_LEAVE ||
+    !list.every((id) => typeof id === "string" && id.length > 0 && id.length < 40)
+  )
+    return { error: `"${name}" must be a list of at most ${MAX_LEAVE} DraftKings ids.` };
   return { ids: [...new Set(list)].sort() };
 }
 
@@ -63,12 +68,17 @@ function pageSpeed(opts, atLock) {
   if (atLock || !opts.ourProjection?.stats) return { opts, inputsOf: null, pool: null };
   opts.keptInputs ??= keptInputs(); // one keeper with the Console's own routes (server.js)
   if (opts.optimizer) opts.cashWorker ??= createWarmWorker();
-  return { opts: { ...opts, ourProjection: (s, data, read) => opts.ourProjection(s, data, { ...read, ages: false }) }, inputsOf: opts.keptInputs, pool: opts.cashWorker ?? null };
+  return {
+    opts: { ...opts, ourProjection: (s, data, read) => opts.ourProjection(s, data, { ...read, ages: false }) },
+    inputsOf: opts.keptInputs,
+    pool: opts.cashWorker ?? null,
+  };
 }
 
 /** The route. opts: the server's (shareUrl: the module the worker loads, default near-optimal.js, a test names another; shareRun: the slot's state, made on first use; usageTable; now). */
 export async function handleCashShare(req, res, slate, opts) {
-  if (req.method === "GET") { // GET ?head=<NBA person id>: a cash card's headshot (cash-heads.js; Adam 11:25 AM 12-08), from this route so the server's route list grows by one line only
+  if (req.method === "GET") {
+    // GET ?head=<NBA person id>: a cash card's headshot (cash-heads.js; Adam 11:25 AM 12-08), from this route so the server's route list grows by one line only
     const refused = refuseCrossSiteRead(req.headers);
     if (refused) return fail(res, refused.status, refused.code, refused.message);
     const asked = new URL(req.url, "http://127.0.0.1").searchParams; // &big=1: the large picture GM Mode draws
@@ -79,14 +89,23 @@ export async function handleCashShare(req, res, slate, opts) {
   const read = await readJson(req, res);
   if (!read) return;
   const body = read.body;
-  if (!body || typeof body !== "object" || Array.isArray(body)) return fail(res, 400, "BAD_SHARE", "Body must be a JSON object.");
-  const leave = readIds(body.leave), lock = readIds(body.locks, "locks"), excl = readIds(body.excludes, "excludes");
+  if (!body || typeof body !== "object" || Array.isArray(body))
+    return fail(res, 400, "BAD_SHARE", "Body must be a JSON object.");
+  const leave = readIds(body.leave),
+    lock = readIds(body.locks, "locks"),
+    excl = readIds(body.excludes, "excludes");
   const badList = leave.error ?? lock.error ?? excl.error;
   if (badList) return fail(res, 400, "BAD_SHARE", badList);
   const both = lock.ids.find((id) => leave.ids.includes(id) || excl.ids.includes(id));
   if (both) return fail(res, 400, "BAD_SHARE", `DraftKings id ${both} is both locked and left out.`);
   const asker = readAsker(body.asker);
-  if (asker == null) return fail(res, 400, "BAD_SHARE", `"asker" must be a short page id (letters, digits and dashes, at most ${MAX_ASKER} characters).`);
+  if (asker == null)
+    return fail(
+      res,
+      400,
+      "BAD_SHARE",
+      `"asker" must be a short page id (letters, digits and dashes, at most ${MAX_ASKER} characters).`,
+    );
   if (res.destroyed || res.closed || !res.socket || res.socket.destroyed) return;
   const usage = Array.isArray(body.whatif) && body.whatif.length && opts.usageTable ? await opts.usageTable() : null;
   const unknownMarks = hisProblem(slateData); // his In and Out calls unreadable: who is Out is unknown, so no lineup is made (fail closed, as a build)
@@ -94,28 +113,59 @@ export async function handleCashShare(req, res, slate, opts) {
   const app = pageSpeed(opts, body.at_lock === true);
   const work = () => {
     const real = effectivePlayers(res, slate, slateData, app.opts, "Cash");
-    return real && layeredForBuild({ slate, slateData, players: real, list: body.whatif, usage, nowMs: opts.now(), ...(app.inputsOf ? { inputsOf: app.inputsOf } : {}) });
+    return (
+      real &&
+      layeredForBuild({
+        slate,
+        slateData,
+        players: real,
+        list: body.whatif,
+        usage,
+        nowMs: opts.now(),
+        ...(app.inputsOf ? { inputsOf: app.inputsOf } : {}),
+      })
+    );
   };
   const wi = withLook(null, work); // each file looked at once for both reads (lib/file-looks.js)
   if (!wi) return;
   if (wi.error) return fail(res, 400, "BAD_WHATIF", `The what-if layer could not be used: ${wi.error}.`);
-  const players = wi.players, onBoard = new Set(players.map((p) => String(p.dk_id)));
+  const players = wi.players,
+    onBoard = new Set(players.map((p) => String(p.dk_id)));
   // a man the page names who is no longer on the board: counted, never an error (the page drops him, with a word, when its own board moves)
-  const left = leave.ids.filter((id) => onBoard.has(id)), ids = [...new Set([...left, ...excl.ids.filter((id) => onBoard.has(id))])].sort(), locks = lock.ids.filter((id) => onBoard.has(id));
+  const left = leave.ids.filter((id) => onBoard.has(id)),
+    ids = [...new Set([...left, ...excl.ids.filter((id) => onBoard.has(id))])].sort(),
+    locks = lock.ids.filter((id) => onBoard.has(id));
   const changesGone = lock.ids.length - locks.length + excl.ids.filter((id) => !onBoard.has(id)).length;
   refreshPlayerList(); // the NBA's player list for the headshot ids, read again at most once a day, never waited on (cash-heads.js)
-  const sig = sha256(players), keyOf = (held) => `${slate}|${shareKey(players, ids, held, sig)}`, key = keyOf(locks), slot = (opts.shareRun ??= { cache: new Map(), runs: new Map() });
+  const sig = sha256(players),
+    keyOf = (held) => `${slate}|${shareKey(players, ids, held, sig)}`,
+    key = keyOf(locks),
+    slot = (opts.shareRun ??= { cache: new Map(), runs: new Map() });
   // this ask's own counts: a man gone from the board changes no key, so a kept answer may have been made for an ask that named nobody missing
-  const extra = { left_out: left.length, left_not_on_board: leave.ids.length - left.length, changes_not_on_board: changesGone };
+  const extra = {
+    left_out: left.length,
+    left_not_on_board: leave.ids.length - left.length,
+    changes_not_on_board: changesGone,
+  };
   const kept = body.again === true ? null : keptAnswer(slot, key); // again: his Re-run, searched for afresh
   if (kept) return send(res, 200, { ...kept, ...extra, cached: true });
   const known = locks.length ? keptAnswer(slot, keyOf([])) : null; // the same board with nobody locked, when just answered: only the lineup is left to find
-  const out = await shareRun(slot, key, { players, ids, locks, known, prio: body.at_lock === true, slate, extra, pool: app.pool, asker }, opts);
-  if (out.cancelled) return res.writableFinished || res.destroyed ? undefined : fail(res, 409, "SUPERSEDED", "A newer board's near-optimal lineups are being worked out.");
-  if (out.error) return fail(res, 500, "SHARE_FAILED", `The near-optimal lineups could not be worked out: ${out.error}.`);
+  const out = await shareRun(
+    slot,
+    key,
+    { players, ids, locks, known, prio: body.at_lock === true, slate, extra, pool: app.pool, asker },
+    opts,
+  );
+  if (out.cancelled)
+    return res.writableFinished || res.destroyed
+      ? undefined
+      : fail(res, 409, "SUPERSEDED", "A newer board's near-optimal lineups are being worked out.");
+  if (out.error)
+    return fail(res, 500, "SHARE_FAILED", `The near-optimal lineups could not be worked out: ${out.error}.`);
   send(res, 200, { ...out.answer, ...extra });
   // the untouched board has been asked for, so the screen is open on it: the Console's inputs are read now, after the answer, and his first Out on this board waits on no read
-  if (app.inputsOf && !body.whatif?.length && !lock.ids.length && !excl.ids.length) setImmediate(() => readAhead(app.inputsOf, slate, slateData, opts));
+  if (app.inputsOf && !body.whatif?.length && !lock.ids.length && !excl.ids.length)
+    setImmediate(() => readAhead(app.inputsOf, slate, slateData, opts));
   return undefined;
 }
 
@@ -138,10 +188,16 @@ const CACHE_KEEP = 12;
  * stop each other's search over and over (tracker TO DO 6).
  * Resolves { answer } | { cancelled: true } | { error }.
  */
-export function shareRun(slot, key, { players, ids, locks = [], known = null, prio, slate, extra, pool = null, asker = "" }, opts) {
+export function shareRun(
+  slot,
+  key,
+  { players, ids, locks = [], known = null, prio, slate, extra, pool = null, asker = "" },
+  opts,
+) {
   const have = slot.runs.get(key);
   if (have) {
-    if (prio) have.prio = true; // the record at lock waits on this search now, so no later page ask may stop it
+    if (prio)
+      have.prio = true; // the record at lock waits on this search now, so no later page ask may stop it
     else have.askers.add(asker);
     return have.done;
   }
@@ -154,17 +210,48 @@ export function shareRun(slot, key, { players, ids, locks = [], known = null, pr
     }
   }
   const started = Date.now();
-  const run = runInWorker({ url: opts.shareUrl ?? NEAR_URL, fn: "nearOptimal", args: { players, on: "floor", excluded: ids, locks, known }, timeoutMs: opts.shareTimeoutMs ?? SHARE_CEILING_MS, setTimer: opts.setTimer, pool });
-  const done = run.done.then((out) => {
-    if (out.cancelled) return { cancelled: true };
-    const heads = personIds(players, personIndex(), { alias: readAliasBook().lookup.alias }); // each man's NBA person id for his card's headshot; a man with none shows his team logo (counted)
-    const answer = { ...out.result, key, ms: Date.now() - started, ...extra, heads: heads.ids, heads_missing: heads.missing.length, heads_cdn: HEAD_URL("{id}") }; // heads_cdn: the public site loads the CDN itself
-    slot.cache.set(key, answer);
-    while (slot.cache.size > CACHE_KEEP) slot.cache.delete(slot.cache.keys().next().value);
-    info("cash share", { slate, lineups: answer.lineups, ms: answer.ms, capped: answer.capped, proven: answer.proven, at_lock: prio });
-    return { answer };
-  }, (e) => { error("cash share failed", { slate, message: e.message }); return { error: e.message }; })
-    .finally(() => { if (slot.runs.get(key)?.done === done) slot.runs.delete(key); });
+  const run = runInWorker({
+    url: opts.shareUrl ?? NEAR_URL,
+    fn: "nearOptimal",
+    args: { players, on: "floor", excluded: ids, locks, known },
+    timeoutMs: opts.shareTimeoutMs ?? SHARE_CEILING_MS,
+    setTimer: opts.setTimer,
+    pool,
+  });
+  const done = run.done
+    .then(
+      (out) => {
+        if (out.cancelled) return { cancelled: true };
+        const heads = personIds(players, personIndex(), { alias: readAliasBook().lookup.alias }); // each man's NBA person id for his card's headshot; a man with none shows his team logo (counted)
+        const answer = {
+          ...out.result,
+          key,
+          ms: Date.now() - started,
+          ...extra,
+          heads: heads.ids,
+          heads_missing: heads.missing.length,
+          heads_cdn: HEAD_URL("{id}"),
+        }; // heads_cdn: the public site loads the CDN itself
+        slot.cache.set(key, answer);
+        while (slot.cache.size > CACHE_KEEP) slot.cache.delete(slot.cache.keys().next().value);
+        info("cash share", {
+          slate,
+          lineups: answer.lineups,
+          ms: answer.ms,
+          capped: answer.capped,
+          proven: answer.proven,
+          at_lock: prio,
+        });
+        return { answer };
+      },
+      (e) => {
+        error("cash share failed", { slate, message: e.message });
+        return { error: e.message };
+      },
+    )
+    .finally(() => {
+      if (slot.runs.get(key)?.done === done) slot.runs.delete(key);
+    });
   slot.runs.set(key, { done, stop: run.stop, prio, askers: new Set(prio ? [] : [asker]) });
   return done;
 }

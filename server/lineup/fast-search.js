@@ -36,7 +36,8 @@ export function jitter(vals, pct, random) {
 function coreOf(ctx, s, vals, keep) {
   const { n, sal, own, mask, team, game, hit, rules } = ctx;
   // As useful to a rule: counted where i is, for an at least; not counted where i is not, for an at most.
-  const worseFor = (i, j) => rules.some((rule, r) => (rule.dir === "min" ? hit[r][i] && !hit[r][j] : hit[r][j] && !hit[r][i]));
+  const worseFor = (i, j) =>
+    rules.some((rule, r) => (rule.dir === "min" ? hit[r][i] && !hit[r][j] : hit[r][j] && !hit[r][i]));
   const out = [];
   for (let i = 0; i < n; i++) {
     const sameTeam = ctx.hardMin[team[i]] > 0 || ctx.softMin[team[i]] > 1;
@@ -62,32 +63,53 @@ function coreOf(ctx, s, vals, keep) {
  */
 export function fastLineup({ ctx, s, start, cuts, maxShared, vals, rng, firstFit = false, budget = WORK_PER_LINEUP }) {
   const { n, sal, own, mask, team, game, hit } = ctx;
-  const k = N - ctx.lockedMen.length, R = ctx.rules.length;
+  const k = N - ctx.lockedMen.length,
+    R = ctx.rules.length;
   if (k <= 0) return null;
   const C = coreOf(ctx, s, vals, CORE_BETTER + Math.floor(cuts.length / 4));
   const m = C.length;
   const cutOf = Array.from({ length: n }, () => []);
   cuts.forEach((c, ci) => c.forEach((i) => cutOf[i].push(ci)));
-  const T = Int32Array.from(start.teamCount), G = Int32Array.from(start.gameCount), L = Int32Array.from(start.hitCount), shared = new Int32Array(cuts.length);
-  const inCur = new Uint8Array(n), cur = [], seen = new Uint8Array(FULL + 1);
-  let S = start.baseSal, O = start.baseOwn, V = 0, D = start.distinctGames, excess = 0, work = 0;
-  const teamLimits = ctx.teams.map((_, t) => t).filter((t) => ctx.teamMax[t] < N || ctx.hardMin[t] > 0 || ctx.softMin[t] > 1);
+  const T = Int32Array.from(start.teamCount),
+    G = Int32Array.from(start.gameCount),
+    L = Int32Array.from(start.hitCount),
+    shared = new Int32Array(cuts.length);
+  const inCur = new Uint8Array(n),
+    cur = [],
+    seen = new Uint8Array(FULL + 1);
+  let S = start.baseSal,
+    O = start.baseOwn,
+    V = 0,
+    D = start.distinctGames,
+    excess = 0,
+    work = 0;
+  const teamLimits = ctx.teams
+    .map((_, t) => t)
+    .filter((t) => ctx.teamMax[t] < N || ctx.hardMin[t] > 0 || ctx.softMin[t] > 1);
   const teamNeeds = teamLimits.filter((t) => ctx.hardMin[t] > 0 || ctx.softMin[t] > 1);
   const gameLimits = ctx.gameMax.map((_, g) => g).filter((g) => ctx.gameMax[g] < N || ctx.gameMin[g] > 0);
 
   const add = (i) => {
-    cur.push(i); inCur[i] = 1; T[team[i]]++;
+    cur.push(i);
+    inCur[i] = 1;
+    T[team[i]]++;
     if (G[game[i]]++ === 0) D++;
     for (let r = 0; r < R; r++) if (hit[r][i]) L[r]++;
-    S += sal[i]; O += own[i]; V += vals[i];
+    S += sal[i];
+    O += own[i];
+    V += vals[i];
     const list = cutOf[i];
     for (let x = 0; x < list.length; x++) if (++shared[list[x]] > maxShared[list[x]]) excess++;
   };
   const del = (i) => {
-    cur.splice(cur.indexOf(i), 1); inCur[i] = 0; T[team[i]]--;
+    cur.splice(cur.indexOf(i), 1);
+    inCur[i] = 0;
+    T[team[i]]--;
     if (--G[game[i]] === 0) D--;
     for (let r = 0; r < R; r++) if (hit[r][i]) L[r]--;
-    S -= sal[i]; O -= own[i]; V -= vals[i];
+    S -= sal[i];
+    O -= own[i];
+    V -= vals[i];
     const list = cutOf[i];
     for (let x = 0; x < list.length; x++) if (shared[list[x]]-- > maxShared[list[x]]) excess--;
   };
@@ -98,12 +120,15 @@ export function fastLineup({ ctx, s, start, cuts, maxShared, vals, rng, firstFit
     if (s.minSalary != null && S < s.minSalary) v += 1 + (s.minSalary - S) / 1000;
     if (s.maxTotalOwn != null && O > s.maxTotalOwn + EPS) v += 1 + (O - s.maxTotalOwn) / 10;
     for (let x = 0; x < teamLimits.length; x++) {
-      const t = teamLimits[x], c = T[t], need = Math.max(ctx.hardMin[t], c > 0 ? ctx.softMin[t] : 0);
+      const t = teamLimits[x],
+        c = T[t],
+        need = Math.max(ctx.hardMin[t], c > 0 ? ctx.softMin[t] : 0);
       if (c > ctx.teamMax[t]) v += c - ctx.teamMax[t];
       if (c < need) v += need - c;
     }
     for (let x = 0; x < gameLimits.length; x++) {
-      const g = gameLimits[x], c = G[g];
+      const g = gameLimits[x],
+        c = G[g];
       if (c > ctx.gameMax[g]) v += c - ctx.gameMax[g];
       if (c < ctx.gameMin[g]) v += ctx.gameMin[g] - c;
     }
@@ -115,14 +140,18 @@ export function fastLineup({ ctx, s, start, cuts, maxShared, vals, rng, firstFit
   const reachNow = () => {
     let from = start.reach;
     for (let x = 0; x < cur.length; x++) {
-      const bits = mask[cur[x]], next = [];
+      const bits = mask[cur[x]],
+        next = [];
       for (let y = 0; y < from.length; y++) {
         let open = bits & ~from[y];
         while (open) {
           const bit = open & -open;
           open ^= bit;
           const to = from[y] | bit;
-          if (!seen[to]) { seen[to] = 1; next.push(to); }
+          if (!seen[to]) {
+            seen[to] = 1;
+            next.push(to);
+          }
         }
       }
       for (let y = 0; y < next.length; y++) seen[next[y]] = 0;
@@ -141,13 +170,20 @@ export function fastLineup({ ctx, s, start, cuts, maxShared, vals, rng, firstFit
     const money = S + sal[a] + (two ? sal[b] : 0);
     if (money > s.cap || (s.minSalary != null && money < s.minSalary)) return false;
     if (s.maxTotalOwn != null && O + own[a] + (two ? own[b] : 0) > s.maxTotalOwn + EPS) return false;
-    const ta = team[a], ga = game[a], tb = two ? team[b] : -1, gb = two ? game[b] : -1;
-    if (T[ta] + 1 + (tb === ta ? 1 : 0) > ctx.teamMax[ta] || (two && T[tb] + 1 + (tb === ta ? 1 : 0) > ctx.teamMax[tb])) return false;
-    if (G[ga] + 1 + (gb === ga ? 1 : 0) > ctx.gameMax[ga] || (two && G[gb] + 1 + (gb === ga ? 1 : 0) > ctx.gameMax[gb])) return false;
+    const ta = team[a],
+      ga = game[a],
+      tb = two ? team[b] : -1,
+      gb = two ? game[b] : -1;
+    if (T[ta] + 1 + (tb === ta ? 1 : 0) > ctx.teamMax[ta] || (two && T[tb] + 1 + (tb === ta ? 1 : 0) > ctx.teamMax[tb]))
+      return false;
+    if (G[ga] + 1 + (gb === ga ? 1 : 0) > ctx.gameMax[ga] || (two && G[gb] + 1 + (gb === ga ? 1 : 0) > ctx.gameMax[gb]))
+      return false;
     if (D + (G[ga] === 0 ? 1 : 0) + (two && gb !== ga && G[gb] === 0 ? 1 : 0) < s.minGames) return false;
-    for (let r = 0; r < R; r++) if (!ruleMet(ctx.rules[r], L[r] + (hit[r][a] ? 1 : 0) + (two && hit[r][b] ? 1 : 0))) return false;
+    for (let r = 0; r < R; r++)
+      if (!ruleMet(ctx.rules[r], L[r] + (hit[r][a] ? 1 : 0) + (two && hit[r][b] ? 1 : 0))) return false;
     for (let x = 0; x < teamNeeds.length; x++) {
-      const t = teamNeeds[x], c = T[t] + (ta === t ? 1 : 0) + (tb === t ? 1 : 0);
+      const t = teamNeeds[x],
+        c = T[t] + (ta === t ? 1 : 0) + (tb === t ? 1 : 0);
       if (c < ctx.hardMin[t] || (c > 0 && c < ctx.softMin[t])) return false;
     }
     for (let x = 0; x < gameLimits.length; x++) {
@@ -155,10 +191,12 @@ export function fastLineup({ ctx, s, start, cuts, maxShared, vals, rng, firstFit
       if (G[g] + (ga === g ? 1 : 0) + (gb === g ? 1 : 0) < ctx.gameMin[g]) return false;
     }
     const la = cutOf[a];
-    for (let x = 0; x < la.length; x++) if (shared[la[x]] + 1 + (two && cuts[la[x]].has(b) ? 1 : 0) > maxShared[la[x]]) return false;
+    for (let x = 0; x < la.length; x++)
+      if (shared[la[x]] + 1 + (two && cuts[la[x]].has(b) ? 1 : 0) > maxShared[la[x]]) return false;
     if (two) {
       const lb = cutOf[b];
-      for (let x = 0; x < lb.length; x++) if (shared[lb[x]] + 1 + (cuts[lb[x]].has(a) ? 1 : 0) > maxShared[lb[x]]) return false;
+      for (let x = 0; x < lb.length; x++)
+        if (shared[lb[x]] + 1 + (cuts[lb[x]].has(a) ? 1 : 0) > maxShared[lb[x]]) return false;
     }
     return true;
   };
@@ -170,7 +208,10 @@ export function fastLineup({ ctx, s, start, cuts, maxShared, vals, rng, firstFit
       for (let tries = 0; tries < 40 && !placed; tries++) {
         const r = rng();
         const a = C[Math.floor(r * r * m)];
-        if (!inCur[a] && mask[a] & open) { add(a); placed = true; }
+        if (!inCur[a] && mask[a] & open) {
+          add(a);
+          placed = true;
+        }
       }
       if (!placed) {
         const a = C.find((i) => !inCur[i] && mask[i] & open);
@@ -184,7 +225,10 @@ export function fastLineup({ ctx, s, start, cuts, maxShared, vals, rng, firstFit
   const repair = () => {
     let v = broken();
     for (let round = 0; v > 0 && round < k * 4; round++) {
-      let bestV = v, bestScore = -Infinity, outMan = -1, inMan = -1;
+      let bestV = v,
+        bestScore = -Infinity,
+        outMan = -1,
+        inMan = -1;
       for (const x of [...cur]) {
         del(x);
         const open = openSlots(reachNow());
@@ -194,13 +238,19 @@ export function fastLineup({ ctx, s, start, cuts, maxShared, vals, rng, firstFit
           work++;
           add(a);
           const b = broken();
-          if (b < bestV - SAME || (b <= bestV + SAME && b < v && V > bestScore)) { bestV = b; bestScore = V; outMan = x; inMan = a; }
+          if (b < bestV - SAME || (b <= bestV + SAME && b < v && V > bestScore)) {
+            bestV = b;
+            bestScore = V;
+            outMan = x;
+            inMan = a;
+          }
           del(a);
         }
         add(x);
       }
       if (inMan < 0) return false;
-      del(outMan); add(inMan);
+      del(outMan);
+      add(inMan);
       v = broken();
     }
     return v === 0;
@@ -216,7 +266,10 @@ export function fastLineup({ ctx, s, start, cuts, maxShared, vals, rng, firstFit
         for (let y = 0; y < m && vals[C[y]] > vals[x] + SAME; y++) {
           const a = C[y];
           work++;
-          if (!inCur[a] && mask[a] & open && fits(a, -1)) { got = a; break; }
+          if (!inCur[a] && mask[a] & open && fits(a, -1)) {
+            got = a;
+            break;
+          }
         }
         add(got >= 0 ? got : x);
         if (got >= 0) moved = true;
@@ -225,10 +278,15 @@ export function fastLineup({ ctx, s, start, cuts, maxShared, vals, rng, firstFit
       const men = [...cur]; // taking a pair out and back moves them in cur, so the pass walks this list
       for (let p = 0; p < k && !moved && work < budget; p++) {
         for (let q = p + 1; q < k && !moved; q++) {
-          const x = men[p], y = men[q], target = vals[x] + vals[y];
-          del(y); del(x);
+          const x = men[p],
+            y = men[q],
+            target = vals[x] + vals[y];
+          del(y);
+          del(x);
           const free = reachNow().map((r) => FULL & ~r);
-          let best = target + SAME, pa = -1, pb = -1;
+          let best = target + SAME,
+            pa = -1,
+            pb = -1;
           for (let i = 0; i + 1 < m; i++) {
             const a = C[i];
             if (vals[a] + vals[C[i + 1]] <= best) break;
@@ -240,11 +298,24 @@ export function fastLineup({ ctx, s, start, cuts, maxShared, vals, rng, firstFit
               if (S + sal[a] + sal[b] > s.cap || inCur[b]) continue;
               const both = mask[a] | mask[b];
               let seats = false;
-              for (let f = 0; f < free.length && !seats; f++) seats = (both & free[f]) === free[f] && (mask[a] & free[f]) !== 0 && (mask[b] & free[f]) !== 0;
-              if (seats && fits(a, b)) { best = vals[a] + vals[b]; pa = a; pb = b; break; }
+              for (let f = 0; f < free.length && !seats; f++)
+                seats = (both & free[f]) === free[f] && (mask[a] & free[f]) !== 0 && (mask[b] & free[f]) !== 0;
+              if (seats && fits(a, b)) {
+                best = vals[a] + vals[b];
+                pa = a;
+                pb = b;
+                break;
+              }
             }
           }
-          if (pa >= 0) { add(pa); add(pb); moved = true; } else { add(x); add(y); }
+          if (pa >= 0) {
+            add(pa);
+            add(pb);
+            moved = true;
+          } else {
+            add(x);
+            add(y);
+          }
         }
       }
     }
@@ -259,8 +330,14 @@ export function fastLineup({ ctx, s, start, cuts, maxShared, vals, rng, firstFit
     return fill();
   };
 
-  let best = null, bestV = -Infinity;
-  const keep = () => { if (V > bestV + SAME) { bestV = V; best = [...cur]; } };
+  let best = null,
+    bestV = -Infinity;
+  const keep = () => {
+    if (V > bestV + SAME) {
+      bestV = V;
+      best = [...cur];
+    }
+  };
   // Later lineups start from the latest and the first lineups, which sit near the best left; then from random lineups.
   const hints = [cuts.at(-1), cuts[0]].filter(Boolean).map((c) => [...c]);
   for (let st = 0; st < MAX_STARTS && work < budget; st++) {
@@ -279,7 +356,8 @@ export function fastLineup({ ctx, s, start, cuts, maxShared, vals, rng, firstFit
     descend();
     keep();
     for (let kicks = 0; kicks < KICKS_PER_START && work < budget; kicks++) {
-      const was = [...cur], before = V;
+      const was = [...cur],
+        before = V;
       if (kick(2 + Math.floor(rng() * 3)) && repair()) {
         descend();
         keep();
@@ -305,17 +383,26 @@ export function checkFastLineup(ctx, s, start, set, cuts, maxShared) {
   const salary = men.reduce((t, i) => t + ctx.sal[i], start.baseSal);
   if (salary > s.cap) return "over the cap";
   if (s.minSalary != null && salary < s.minSalary) return "under the min salary";
-  if (s.maxTotalOwn != null && men.reduce((t, i) => t + ctx.own[i], start.baseOwn) > s.maxTotalOwn + EPS) return "over the ownership limit";
-  const teams = Int32Array.from(start.teamCount), games = Int32Array.from(start.gameCount);
-  for (const i of men) { teams[ctx.team[i]]++; games[ctx.game[i]]++; }
-  for (let t = 0; t < teams.length; t++) {
-    if (teams[t] > ctx.teamMax[t] || teams[t] < ctx.hardMin[t] || (teams[t] > 0 && teams[t] < ctx.softMin[t])) return `team ${ctx.teams[t]}`;
+  if (s.maxTotalOwn != null && men.reduce((t, i) => t + ctx.own[i], start.baseOwn) > s.maxTotalOwn + EPS)
+    return "over the ownership limit";
+  const teams = Int32Array.from(start.teamCount),
+    games = Int32Array.from(start.gameCount);
+  for (const i of men) {
+    teams[ctx.team[i]]++;
+    games[ctx.game[i]]++;
   }
-  for (let g = 0; g < games.length; g++) if (games[g] > ctx.gameMax[g] || games[g] < ctx.gameMin[g]) return "a game limit";
+  for (let t = 0; t < teams.length; t++) {
+    if (teams[t] > ctx.teamMax[t] || teams[t] < ctx.hardMin[t] || (teams[t] > 0 && teams[t] < ctx.softMin[t]))
+      return `team ${ctx.teams[t]}`;
+  }
+  for (let g = 0; g < games.length; g++)
+    if (games[g] > ctx.gameMax[g] || games[g] < ctx.gameMin[g]) return "a game limit";
   if (games.filter((c) => c > 0).length < s.minGames) return "too few games";
   for (let r = 0; r < ctx.rules.length; r++) {
-    if (!ruleMet(ctx.rules[r], men.filter((i) => ctx.hit[r][i]).length + start.hitCount[r])) return `ownership rule ${r + 1}`;
+    if (!ruleMet(ctx.rules[r], men.filter((i) => ctx.hit[r][i]).length + start.hitCount[r]))
+      return `ownership rule ${r + 1}`;
   }
-  for (let c = 0; c < cuts.length; c++) if (men.filter((i) => cuts[c].has(i)).length > maxShared[c]) return "min unique";
+  for (let c = 0; c < cuts.length; c++)
+    if (men.filter((i) => cuts[c].has(i)).length > maxShared[c]) return "min unique";
   return null;
 }

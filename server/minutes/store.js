@@ -15,11 +15,15 @@ import { badRoleMarks, pickWhy, withoutPick } from "../../role-marks.js";
 import { BadInputError } from "../lib/bad-input.js";
 
 export { MIN_MAX, RATE_MAX, badTeamEdits }; // the one check of the edits file lives in slate/edits-shape.js (the public site reads it too)
-const TEAM = /^[A-Z]{2,4}$/, KEY = /^[a-z0-9-]{1,80}$/, ISO = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/;
+const TEAM = /^[A-Z]{2,4}$/,
+  KEY = /^[a-z0-9-]{1,80}$/,
+  ISO = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/;
 
 /** A named refusal of the minutes store; a bad-input error (lib/bad-input.js), so a read's catch takes it and a code fault passes through. */
 export class MinutesError extends BadInputError {
-  constructor(code, message) { super(message, { code }); }
+  constructor(code, message) {
+    super(message, { code });
+  }
 }
 
 export const chartsDir = (root = dataDir()) => path.join(root, "minutes", "charts");
@@ -30,15 +34,18 @@ export const settingsFile = (root = dataDir()) => path.join(root, "minutes", "se
 export const CALLS_SCHEMA = 2;
 /** Null when `c` is a well-formed file of his calls on `team`'s depth chart (schema 1, which also held a base order, up and down moves and its seed, is read for its calls alone), else the reason. */
 export function badChart(c, team) {
-  if (!isPlain(c) || ![1, CALLS_SCHEMA].includes(c.schema) || c.team !== team) return `it is not a schema ${CALLS_SCHEMA} (or 1) file for ${team}`;
+  if (!isPlain(c) || ![1, CALLS_SCHEMA].includes(c.schema) || c.team !== team)
+    return `it is not a schema ${CALLS_SCHEMA} (or 1) file for ${team}`;
   if (!isPlain(c.men)) return "it needs men";
   for (const [k, m] of Object.entries(c.men)) if (!goodMan(k, m)) return `man ${k.slice(0, 30)} is not well formed`;
-  if (c.depth_moves !== undefined) { // Adam 11-17: his depth-chart moves by position (server/board/depth-cols.js), standing; each names a man of this chart
+  if (c.depth_moves !== undefined) {
+    // Adam 11-17: his depth-chart moves by position (server/board/depth-cols.js), standing; each names a man of this chart
     const why = badMoves(c.depth_moves);
     if (why) return `its depth-chart moves are not well formed: ${why}`;
     if (c.depth_moves.some((m) => !c.men[m.key])) return "a depth-chart move names a man not in men";
   }
-  if (c.role_marks !== undefined) { // Adam 10:25 AM 11-18: his standing role marks (server/board/role-marks.js), each naming a man of this chart
+  if (c.role_marks !== undefined) {
+    // Adam 10:25 AM 11-18: his standing role marks (server/board/role-marks.js), each naming a man of this chart
     const why = badRoleMarks(c.role_marks);
     if (why) return `its role marks are not well formed: ${why}`;
     if (c.role_marks.some((m) => !c.men[m.key])) return "a role mark names a man not in men";
@@ -51,10 +58,27 @@ export function badChart(c, team) {
  * (engine.js chartFor's). An old file's base order is dropped (the one chart is worked out on every read); its up and down moves held for one night each and are retired, so they are dropped too. Pure.
  */
 export function callsOf(c) {
-  const depth_moves = c.depth_moves ?? [], role_marks = c.role_marks ?? [];
-  const named = new Set([...depth_moves.flatMap((m) => [m.key, m.after, m.before]), ...role_marks.flatMap((m) => [m.key, m.replaces])].filter(Boolean)); // the man a Starter mark was picked to replace included (the review of 11-21, money)
-  return { schema: CALLS_SCHEMA, team: c.team, men: Object.fromEntries(Object.entries(c.men ?? {}).filter(([k]) => named.has(k)).map(([k, m]) => [k, { name: m.name, bbr_id: m.bbr_id ?? null }])), depth_moves, role_marks,
-    ...(c.updated_at ? { updated_at: c.updated_at } : {}), ...(c.his_at ? { his_at: c.his_at } : {}) };
+  const depth_moves = c.depth_moves ?? [],
+    role_marks = c.role_marks ?? [];
+  const named = new Set(
+    [
+      ...depth_moves.flatMap((m) => [m.key, m.after, m.before]),
+      ...role_marks.flatMap((m) => [m.key, m.replaces]),
+    ].filter(Boolean),
+  ); // the man a Starter mark was picked to replace included (the review of 11-21, money)
+  return {
+    schema: CALLS_SCHEMA,
+    team: c.team,
+    men: Object.fromEntries(
+      Object.entries(c.men ?? {})
+        .filter(([k]) => named.has(k))
+        .map(([k, m]) => [k, { name: m.name, bbr_id: m.bbr_id ?? null }]),
+    ),
+    depth_moves,
+    role_marks,
+    ...(c.updated_at ? { updated_at: c.updated_at } : {}),
+    ...(c.his_at ? { his_at: c.his_at } : {}),
+  };
 }
 
 /**
@@ -62,33 +86,62 @@ export function callsOf(c) {
  * the file's key in key, after, before and replaces. keysOn(callMen, fileMen): the key to use for a key; onKeys(call, to): one drag or mark so named. Two calls that become one man's: his newest stands. Pure.
  */
 export function keysOn(callMen, fileMen) {
-  const byId = new Map(Object.entries(fileMen ?? {}).filter(([, m]) => m?.bbr_id).map(([k, m]) => [m.bbr_id, k]));
-  return (k) => (typeof k !== "string" || Object.hasOwn(fileMen ?? {}, k) || !Object.hasOwn(callMen ?? {}, k) ? k : byId.get(callMen[k]?.bbr_id) ?? k);
+  const byId = new Map(
+    Object.entries(fileMen ?? {})
+      .filter(([, m]) => m?.bbr_id)
+      .map(([k, m]) => [m.bbr_id, k]),
+  );
+  return (k) =>
+    typeof k !== "string" || Object.hasOwn(fileMen ?? {}, k) || !Object.hasOwn(callMen ?? {}, k)
+      ? k
+      : (byId.get(callMen[k]?.bbr_id) ?? k);
 }
 export function onKeys(call, to) {
   if (!isPlain(call)) return call;
   const out = { ...call, key: to(call.key) };
-  for (const f of ["after", "before"]) if (typeof call[f] === "string") out[f] = to(call[f]) === out.key && call[f] !== call.key ? null : to(call[f]); // beside his own other spelling: beside nobody
+  for (const f of ["after", "before"])
+    if (typeof call[f] === "string") out[f] = to(call[f]) === out.key && call[f] !== call.key ? null : to(call[f]); // beside his own other spelling: beside nobody
   if (call.replaces === undefined) return out;
-  return to(call.replaces) === out.key && call.replaces !== call.key ? withoutPick(out) : { ...out, replaces: to(call.replaces) };
+  return to(call.replaces) === out.key && call.replaces !== call.key
+    ? withoutPick(out)
+    : { ...out, replaces: to(call.replaces) };
 }
 export function callsOnFile(calls, fileMen) {
   const to = keysOn(calls.men, fileMen);
   if (Object.keys(calls.men).every((k) => to(k) === k)) return calls;
-  const newest = (list, who) => list.filter((m, i) => !list.some((x, j) => j !== i && who(x) === who(m) && (x.at > m.at || (x.at === m.at && j > i))));
-  return { ...calls, men: Object.fromEntries(Object.entries(calls.men).map(([k, m]) => [to(k), m])),
-    depth_moves: newest(calls.depth_moves.map((m) => onKeys(m, to)), (m) => m.key), role_marks: newest(calls.role_marks.map((m) => onKeys(m, to)), (m) => `${m.slate ?? ""}|${m.key}`) };
+  const newest = (list, who) =>
+    list.filter(
+      (m, i) => !list.some((x, j) => j !== i && who(x) === who(m) && (x.at > m.at || (x.at === m.at && j > i))),
+    );
+  return {
+    ...calls,
+    men: Object.fromEntries(Object.entries(calls.men).map(([k, m]) => [to(k), m])),
+    depth_moves: newest(
+      calls.depth_moves.map((m) => onKeys(m, to)),
+      (m) => m.key,
+    ),
+    role_marks: newest(
+      calls.role_marks.map((m) => onKeys(m, to)),
+      (m) => `${m.slate ?? ""}|${m.key}`,
+    ),
+  };
 }
 
 export const emptyTeamEdits = () => ({ min: {}, rate: {}, out: [], in: [], log: [] });
 
 function readJsonFile(file, what) {
   let text;
-  try { text = fs.readFileSync(file, "utf8"); } catch (e) {
+  try {
+    text = fs.readFileSync(file, "utf8");
+  } catch (e) {
     if (e?.code === "ENOENT") return null;
     throw new MinutesError("MINUTES_UNREADABLE", `${what} could not be read (${e.message}).`);
   }
-  try { return JSON.parse(text); } catch (e) { throw new MinutesError("MINUTES_UNREADABLE", `${what} is not valid JSON (${e.message}).`); }
+  try {
+    return JSON.parse(text);
+  } catch (e) {
+    throw new MinutesError("MINUTES_UNREADABLE", `${what} is not valid JSON (${e.message}).`);
+  }
 }
 
 /** His calls on the team's depth chart (callsOf), or null when none were ever saved. */
@@ -98,18 +151,30 @@ export function readStandingChart(team, root = dataDir()) {
   if (c === null) return null;
   // the review of 11-18: a role mark naming a man no longer in the chart's men is dropped on read, never failing the team; the dropped keys ride on the chart (not enumerable, so never saved back) for the team's note
   let dropped = [];
-  if (Array.isArray(c.role_marks) && isPlain(c.men)) { dropped = c.role_marks.filter((m) => !(m && typeof m.key === "string" && Object.hasOwn(c.men, m.key))).map((m) => String(m?.key ?? "?").slice(0, 40)); c.role_marks = c.role_marks.filter((m) => m && typeof m.key === "string" && Object.hasOwn(c.men, m.key)); }
+  if (Array.isArray(c.role_marks) && isPlain(c.men)) {
+    dropped = c.role_marks
+      .filter((m) => !(m && typeof m.key === "string" && Object.hasOwn(c.men, m.key)))
+      .map((m) => String(m?.key ?? "?").slice(0, 40));
+    c.role_marks = c.role_marks.filter((m) => m && typeof m.key === "string" && Object.hasOwn(c.men, m.key));
+  }
   // the review of 11-21: a pick of whom a Starter mark replaces that is not well formed, or names no man of the chart, is left off that mark alone on read (the mark kept), named in the team's note
   const badPicks = [];
-  if (Array.isArray(c.role_marks) && isPlain(c.men)) c.role_marks = c.role_marks.map((m) => {
-    if (!m || typeof m !== "object" || (m.replaces === undefined && m.picked_at === undefined)) return m;
-    const why = pickWhy(m) ?? (Object.hasOwn(c.men, m.replaces) ? null : "pick of whom he replaces names a man no longer on the chart"); // said with his name (personal-view.js pickDropNote), never a key
-    if (!why) return m;
-    badPicks.push({ key: m.key, why });
-    return withoutPick(m);
-  });
+  if (Array.isArray(c.role_marks) && isPlain(c.men))
+    c.role_marks = c.role_marks.map((m) => {
+      if (!m || typeof m !== "object" || (m.replaces === undefined && m.picked_at === undefined)) return m;
+      const why =
+        pickWhy(m) ??
+        (Object.hasOwn(c.men, m.replaces) ? null : "pick of whom he replaces names a man no longer on the chart"); // said with his name (personal-view.js pickDropNote), never a key
+      if (!why) return m;
+      badPicks.push({ key: m.key, why });
+      return withoutPick(m);
+    });
   const why = badChart(c, team);
-  if (why) throw new MinutesError("MINUTES_UNREADABLE", `The file of your depth-chart moves and marks for ${team} is not well formed: ${why}.`);
+  if (why)
+    throw new MinutesError(
+      "MINUTES_UNREADABLE",
+      `The file of your depth-chart moves and marks for ${team} is not well formed: ${why}.`,
+    );
   const calls = callsOf(c);
   if (dropped.length) Object.defineProperty(calls, "dropped_marks", { value: dropped, enumerable: false });
   if (badPicks.length) Object.defineProperty(calls, "dropped_picks", { value: badPicks, enumerable: false });
@@ -123,21 +188,46 @@ export function readStandingChart(team, root = dataDir()) {
 export function rawCalls(team, root = dataDir()) {
   if (!TEAM.test(team)) return { problem: "a team code looks like ATL" };
   let c;
-  try { c = JSON.parse(fs.readFileSync(chartFile(team, root), "utf8")); } catch (e) { return { problem: e?.code === "ENOENT" ? "the chart file is gone" : `the chart file could not be read (${e.message})` }; }
+  try {
+    c = JSON.parse(fs.readFileSync(chartFile(team, root), "utf8"));
+  } catch (e) {
+    return {
+      problem: e?.code === "ENOENT" ? "the chart file is gone" : `the chart file could not be read (${e.message})`,
+    };
+  }
   if (!isPlain(c)) return { problem: "the chart file is not a JSON object" };
-  const part = (v, what) => (v === undefined ? { list: null } : Array.isArray(v) ? { list: v } : { problem: `its ${what} are not a list` });
-  return { men: isPlain(c.men) ? c.men : {}, role_marks: part(c.role_marks, "role marks"), depth_moves: part(c.depth_moves, "drags") };
+  const part = (v, what) =>
+    v === undefined ? { list: null } : Array.isArray(v) ? { list: v } : { problem: `its ${what} are not a list` };
+  return {
+    men: isPlain(c.men) ? c.men : {},
+    role_marks: part(c.role_marks, "role marks"),
+    depth_moves: part(c.depth_moves, "drags"),
+  };
 }
 
 /** Whether `m` is a well-formed man of his calls file. */
-export const goodMan = (k, m) => KEY.test(k) && isPlain(m) && typeof m.name === "string" && Boolean(m.name) && (m.bbr_id === null || typeof m.bbr_id === "string");
+export const goodMan = (k, m) =>
+  KEY.test(k) &&
+  isPlain(m) &&
+  typeof m.name === "string" &&
+  Boolean(m.name) &&
+  (m.bbr_id === null || typeof m.bbr_id === "string");
 
 /** Saves his calls (callsOf: nothing else of the chart given), the replaced version kept under history/. `at`: ISO time. */
 export function writeStandingChart(team, chart, at, root = dataDir()) {
-  const out = { ...callsOf(chart), updated_at: at, his_at: at }, why = badChart(out, team); // his_at: only his clicks reach this (minutes/route.js), and the sync judges two computers' charts by it
-  if (why) throw new MinutesError("MINUTES_INVALID", `Your depth-chart moves and marks for ${team} could not be saved: ${why}.`);
+  const out = { ...callsOf(chart), updated_at: at, his_at: at },
+    why = badChart(out, team); // his_at: only his clicks reach this (minutes/route.js), and the sync judges two computers' charts by it
+  if (why)
+    throw new MinutesError(
+      "MINUTES_INVALID",
+      `Your depth-chart moves and marks for ${team} could not be saved: ${why}.`,
+    );
   const file = chartFile(team, root);
-  if (fs.existsSync(file)) writeFileAtomic(path.join(chartsDir(root), "history", `${team}-${at.replace(/[:.]/g, "-")}.json`), fs.readFileSync(file, "utf8"));
+  if (fs.existsSync(file))
+    writeFileAtomic(
+      path.join(chartsDir(root), "history", `${team}-${at.replace(/[:.]/g, "-")}.json`),
+      fs.readFileSync(file, "utf8"),
+    );
   writeFileAtomic(file, JSON.stringify(out, null, 1) + "\n");
   return out;
 }
@@ -157,22 +247,33 @@ export function writeTeamEdits(slate, team, rec, at, root = dataDir()) {
   if (why) throw new MinutesError("MINUTES_INVALID", `The edits could not be saved: ${why}.`);
   const doc = readEdits(slate, root);
   const teams = { ...doc.teams, [team]: { ...rec, his_at: at } };
-  writeFileAtomic(editsFile(slate, root), JSON.stringify({ schema: 1, slate, teams, his_at: at, updated_at: at }, null, 1) + "\n"); // his_at: his edit's time (only his clicks write this file)
+  writeFileAtomic(
+    editsFile(slate, root),
+    JSON.stringify({ schema: 1, slate, teams, his_at: at, updated_at: at }, null, 1) + "\n",
+  ); // his_at: his edit's time (only his clicks write this file)
 }
 
 /** What an old settings file says when it is not plain "ours" (or no file): null, or the words for the one log line. Never acted on. Pure on the file it reads. */
 export function retiredSettingWhy(root = dataDir()) {
   let d;
-  try { d = readJsonFile(settingsFile(root), "The minutes settings file"); } catch (e) { return `${e.message} It is ignored: the projection setting is retired.`; }
+  try {
+    d = readJsonFile(settingsFile(root), "The minutes settings file");
+  } catch (e) {
+    return `${e.message} It is ignored: the projection setting is retired.`;
+  }
   if (d === null || (isPlain(d) && d.projection === "ours")) return null;
-  return `The minutes settings file says projection ${JSON.stringify(isPlain(d) ? d.projection ?? null : d).slice(0, 40)}; it is ignored: the projection setting is retired and the board always uses our minutes.`;
+  return `The minutes settings file says projection ${JSON.stringify(isPlain(d) ? (d.projection ?? null) : d).slice(0, 40)}; it is ignored: the projection setting is retired and the board always uses our minutes.`;
 }
 const retiredSaid = new Set(); // one log line per settings file per run (G62: said, never acted on)
 
 /** The board's projection: always "ours" (Adam 10:36 AM 12-08: he will never want all the numbers TwoGun's; the TwoGun choice of data/minutes/settings.json is retired). An old file holding
  *  "twogun", or one that cannot be read, is ignored and said once in the log. Never throws. */
 export function readProjectionSource(root = dataDir()) {
-  const why = retiredSettingWhy(root), file = settingsFile(root);
-  if (why && !retiredSaid.has(file)) { retiredSaid.add(file); warn(why, { file }); }
+  const why = retiredSettingWhy(root),
+    file = settingsFile(root);
+  if (why && !retiredSaid.has(file)) {
+    retiredSaid.add(file);
+    warn(why, { file });
+  }
   return "ours";
 }

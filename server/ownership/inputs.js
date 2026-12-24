@@ -17,7 +17,8 @@ export const LEFT_OUT = Object.freeze({
   sal_h10: "a bend in salary",
   punt_value: "value counted again only under $4.5K: salary picks whom it is for",
   star_x_punt: "salary above $8K times the night's punts",
-  avg_vs_proj: "his average less tonight's projection: more projection lowers it, and star_avg with proj already say it",
+  avg_vs_proj:
+    "his average less tonight's projection: more projection lowers it, and star_avg with proj already say it",
   recent_last: "measured against tonight's projection; last_vs_avg reads the same game against his own average",
   recent_3: "measured against tonight's projection; last3_vs_avg reads the same games against his own average",
   inj_gain: "tonight's projection less his last five games; last5_vs_avg reads those games against his own average",

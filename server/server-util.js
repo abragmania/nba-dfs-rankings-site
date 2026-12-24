@@ -15,6 +15,9 @@ export function optimizeErrorKind(message) {
 export function readNowSetting(v) {
   if (v == null || v === "") return { ms: null };
   if (/^\d+$/.test(v)) return { ms: Number(v) };
-  if (/T\d{2}:\d{2}(:\d{2})?(\.\d+)?(Z|[+-]\d{2}:?\d{2})$/.test(v) && !Number.isNaN(Date.parse(v))) return { ms: Date.parse(v) };
-  return { error: `NBADFS_NOW is "${v}"; it must be milliseconds or an ISO time with an offset, like 2026-10-29T21:00:00-04:00.` };
+  if (/T\d{2}:\d{2}(:\d{2})?(\.\d+)?(Z|[+-]\d{2}:?\d{2})$/.test(v) && !Number.isNaN(Date.parse(v)))
+    return { ms: Date.parse(v) };
+  return {
+    error: `NBADFS_NOW is "${v}"; it must be milliseconds or an ISO time with an offset, like 2026-10-29T21:00:00-04:00.`,
+  };
 }

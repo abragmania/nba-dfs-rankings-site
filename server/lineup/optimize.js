@@ -5,7 +5,16 @@
 // The projection is the effective one the server passes in (Adam's typed number or bump, server/slate/overrides.js). The
 // feed's ceiling is never read: a lineup carries no ceiling total and a man with none is never skipped for it (optimizer
 // standard A21). A man missing a figure the run needs is skipped and never scored as zero (RULES R1).
-import { SLOTS, SALARY_CAP, DEFAULT_COUNT, MAX_COUNT, assign, arrangeForLateSwap, checkLineup, isSalary } from "../../slots.js";
+import {
+  SLOTS,
+  SALARY_CAP,
+  DEFAULT_COUNT,
+  MAX_COUNT,
+  assign,
+  arrangeForLateSwap,
+  checkLineup,
+  isSalary,
+} from "../../slots.js";
 import { EPS, buildBound } from "./bound.js";
 import { readExposure, countLimits, limitStart, buildLimited } from "./exposure.js";
 import { fastLineup, checkFastLineup, jitter, seededRandom } from "./fast-search.js";
@@ -18,7 +27,8 @@ const N = SLOTS.length;
 /** The reasons a man not playing, or whose playing is not known, is in the skipped list: one copy in board/figures.js, which the page's skipped words read too (card-row.js skippedWords). */
 export { OUT_WHY, UNKNOWN_WHY };
 /** The note when every man this run may use (pool and locked or pinned men) is from one game. */
-export const ONE_GAME_NOTE = "Every player this run can use is from one game; DraftKings needs players from at least two games.";
+export const ONE_GAME_NOTE =
+  "Every player this run can use is from one game; DraftKings needs players from at least two games.";
 /** Search steps allowed per lineup before the run stops and says the lineup is not proven best; settings.maxSteps overrides. */
 export const DEFAULT_MAX_STEPS = 10_000_000;
 /** The step limit that means none: what the app's server names (build-run.js re-exports it as APP_MAX_STEPS). */
@@ -36,7 +46,22 @@ const FAST_SEED = 20261104;
 export const MAX_SEED = 2 ** 32 - 1;
 export const isSeed = (v) => Number.isInteger(v) && v >= 0 && v <= MAX_SEED;
 
-const SETTING_KEYS = ["count", "minUnique", "minSalary", "teamMax", "teamMin", "teamOverrides", "gameOverrides", "maxTotalOwn", "lowOwned", "maxSteps", "pinned", "exposure", "variancePct", "buildOn"];
+const SETTING_KEYS = [
+  "count",
+  "minUnique",
+  "minSalary",
+  "teamMax",
+  "teamMin",
+  "teamOverrides",
+  "gameOverrides",
+  "maxTotalOwn",
+  "lowOwned",
+  "maxSteps",
+  "pinned",
+  "exposure",
+  "variancePct",
+  "buildOn",
+];
 const isInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
 const isPlain = (v) => v != null && typeof v === "object" && !Array.isArray(v);
 const round2 = (v) => Math.round(v * 100) / 100;
@@ -61,38 +86,50 @@ export function readSettings(mode, settings, slateTeams, slateGames) {
     gameOverrides: st.gameOverrides ?? {},
     maxSteps: st.maxSteps ?? DEFAULT_MAX_STEPS,
     // maxTotalOwn and the ownership rules (settings.lowOwned) are GPP limits: checked in either mode, ignored in Cash on purpose.
-    maxTotalOwn: mode === "GPP" ? st.maxTotalOwn ?? null : null,
+    maxTotalOwn: mode === "GPP" ? (st.maxTotalOwn ?? null) : null,
     ownRules: [], // filled below from the checked rules, in GPP only
   };
   if (!isInt(s.count, 1, MAX_COUNT)) return { error: `Lineups must be a whole number from 1 to ${MAX_COUNT}.` };
   if (!isInt(s.minUnique, 1, N)) return { error: `Min unique must be a whole number from 1 to ${N}.` };
-  if (s.minSalary != null && !isInt(s.minSalary, 0, SALARY_CAP)) return { error: `Min salary must be a whole number of dollars from 0 to ${SALARY_CAP}.` };
-  if (!isInt(s.teamMax, 0, N) || !isInt(s.teamMin, 0, N)) return { error: `Min and max per team must be whole numbers from 0 to ${N}.` };
+  if (s.minSalary != null && !isInt(s.minSalary, 0, SALARY_CAP))
+    return { error: `Min salary must be a whole number of dollars from 0 to ${SALARY_CAP}.` };
+  if (!isInt(s.teamMax, 0, N) || !isInt(s.teamMin, 0, N))
+    return { error: `Min and max per team must be whole numbers from 0 to ${N}.` };
   if (s.teamMin > s.teamMax) return { error: `Min per team (${s.teamMin}) is more than max per team (${s.teamMax}).` };
-  if (!isInt(s.maxSteps, 1, Number.MAX_SAFE_INTEGER)) return { error: "Max search steps must be a positive whole number." };
+  if (!isInt(s.maxSteps, 1, Number.MAX_SAFE_INTEGER))
+    return { error: "Max search steps must be a positive whole number." };
   // Variance is a GPP setting: checked in either mode, ignored in Cash on purpose, off at 0.
   const vary = st.variancePct;
-  if (vary != null && !(isNum(vary) && vary >= 0 && vary <= 100)) return { error: "Variance must be a percentage from 0 to 100." };
+  if (vary != null && !(isNum(vary) && vary >= 0 && vary <= 100))
+    return { error: "Variance must be a percentage from 0 to 100." };
   s.variancePct = mode === "GPP" && vary > 0 ? vary : null;
   // The number a Cash run maximizes (question C-15, 12-18): the projection unless the caller names the floor. Checked in either mode, read in Cash alone: GPP stays on projections.
-  if (st.buildOn != null && !BUILD_ON.includes(st.buildOn)) return { error: 'Build on must be "projection" or "floor".' };
+  if (st.buildOn != null && !BUILD_ON.includes(st.buildOn))
+    return { error: 'Build on must be "projection" or "floor".' };
   s.buildOn = mode === "Cash" ? (st.buildOn ?? "projection") : "projection";
   // GPP puts speed first (Adam, 11-04). Cash, and a caller naming its own step limit, get the exact search.
   s.fast = s.variancePct != null || (mode === "GPP" && (st.maxSteps == null || st.maxSteps === NO_STEP_LIMIT));
   if (!isPlain(s.teamOverrides)) return { error: "Team overrides must map a team to {min, max}." };
   for (const [t, o] of Object.entries(s.teamOverrides)) {
-    if (!slateTeams.has(t)) return { error: `Team override ${t} is not a team in this slate file (use its capital-letter code).` };
-    if (!isPlain(o) || Object.keys(o).some((k) => k !== "min" && k !== "max")) return { error: `The ${t} override must be {min, max}.` };
-    if ((o.min != null && !isInt(o.min, 0, N)) || (o.max != null && !isInt(o.max, 0, N))) return { error: `The ${t} min and max must be whole numbers from 0 to ${N}.` };
-    if (o.min != null && o.min > (o.max ?? s.teamMax)) return { error: `The ${t} min (${o.min}) is more than its max (${o.max ?? s.teamMax}).` };
+    if (!slateTeams.has(t))
+      return { error: `Team override ${t} is not a team in this slate file (use its capital-letter code).` };
+    if (!isPlain(o) || Object.keys(o).some((k) => k !== "min" && k !== "max"))
+      return { error: `The ${t} override must be {min, max}.` };
+    if ((o.min != null && !isInt(o.min, 0, N)) || (o.max != null && !isInt(o.max, 0, N)))
+      return { error: `The ${t} min and max must be whole numbers from 0 to ${N}.` };
+    if (o.min != null && o.min > (o.max ?? s.teamMax))
+      return { error: `The ${t} min (${o.min}) is more than its max (${o.max ?? s.teamMax}).` };
   }
   // A game override counts men from either team in that game; its min is a hard requirement, like a team override's.
   if (!isPlain(s.gameOverrides)) return { error: "Game overrides must map a game to {min, max}." };
   for (const [g, o] of Object.entries(s.gameOverrides)) {
     if (!slateGames.has(g)) return { error: `Game override ${g} is not a game on this slate.` };
-    if (!isPlain(o) || Object.keys(o).some((k) => k !== "min" && k !== "max")) return { error: `The ${g} override must be {min, max}.` };
-    if ((o.min != null && !isInt(o.min, 0, N)) || (o.max != null && !isInt(o.max, 0, N))) return { error: `The ${g} min and max must be whole numbers from 0 to ${N}.` };
-    if (o.min != null && o.max != null && o.min > o.max) return { error: `The ${g} min (${o.min}) is more than its max (${o.max}).` };
+    if (!isPlain(o) || Object.keys(o).some((k) => k !== "min" && k !== "max"))
+      return { error: `The ${g} override must be {min, max}.` };
+    if ((o.min != null && !isInt(o.min, 0, N)) || (o.max != null && !isInt(o.max, 0, N)))
+      return { error: `The ${g} min and max must be whole numbers from 0 to ${N}.` };
+    if (o.min != null && o.max != null && o.min > o.max)
+      return { error: `The ${g} min (${o.min}) is more than its max (${o.max}).` };
   }
   const own = st.maxTotalOwn;
   if (own != null && !(isNum(own) && own >= 0)) return { error: "Max total ownership must be a percentage." };
@@ -107,7 +144,10 @@ export function readSettings(mode, settings, slateTeams, slateGames) {
   const pinIds = Object.keys(pins);
   if (pinIds.length > N) return { error: `At most ${N} players can be pinned; this run has ${pinIds.length}.` };
   for (const id of pinIds) {
-    if (typeof pins[id] !== "string" || !SLOTS.includes(pins[id])) return { error: `Pinned player ${id} has slot ${JSON.stringify(pins[id])}; a slot is one of ${SLOTS.join(", ")}.` };
+    if (typeof pins[id] !== "string" || !SLOTS.includes(pins[id]))
+      return {
+        error: `Pinned player ${id} has slot ${JSON.stringify(pins[id])}; a slot is one of ${SLOTS.join(", ")}.`,
+      };
   }
   s.pinned = { ...pins };
   // A man's Min % and Max % (exposure.js). Late Optimize reads them too (Adam 9:26 PM 12-08); a pinned man is in every lineup like a locked one, so the server sets his aside first (late-fill.js).
@@ -141,7 +181,8 @@ function gaps(p, mode, s) {
   if (p.game == null) g.push("no game");
   if (s.maxTotalOwn != null) figure(p.proj_own, "projected ownership (the total-ownership cap needs it)");
   // The search's cap check assumes none below zero, and an ownership rule would count him as under any line. The rules alone do not need the figure: a man with none never counts.
-  if ((s.maxTotalOwn != null || s.ownRules.length) && isNum(p.proj_own) && p.proj_own < 0) g.push("a projected ownership below zero");
+  if ((s.maxTotalOwn != null || s.ownRules.length) && isNum(p.proj_own) && p.proj_own < 0)
+    g.push("a projected ownership below zero");
   return g;
 }
 
@@ -151,7 +192,9 @@ function gaps(p, mode, s) {
  * scores its own varied projections; the men's own figures are untouched.
  */
 function fastSearch(ctx, s, cuts, maxShared, firstFit = false) {
-  const run = s.fastRun, start = baseState(ctx), varied = s.variancePct != null;
+  const run = s.fastRun,
+    start = baseState(ctx),
+    varied = s.variancePct != null;
   const vals = varied && !firstFit ? jitter(ctx.val, s.variancePct, run.random) : ctx.val;
   const seed = fastLineup({ ctx, s, start, cuts, maxShared, vals, rng: run.rng, firstFit });
   if (seed) {
@@ -160,13 +203,17 @@ function fastSearch(ctx, s, cuts, maxShared, firstFit = false) {
     if (firstFit) return { set: seed, proven: true };
     if (varied) return { set: seed, proven: false };
     if (run.exactLeft <= 0 || (!ctx.bound && run.bounds >= FAST_BOUNDS)) return { set: seed, proven: false };
-    if (!ctx.bound) { ctx.bound = buildBound(ctx, s, start); run.bounds++; }
+    if (!ctx.bound) {
+      ctx.bound = buildBound(ctx, s, start);
+      run.bounds++;
+    }
     const r = solve(ctx, s, cuts, maxShared, false, seed, Math.min(FAST_EXACT_STEPS, run.exactLeft));
     run.exactLeft -= r.steps;
     return r;
   }
   // The test the exact search runs first: failing it at the root shows there is none, at no cost to the allowance.
-  if (!canFinish(ctx, s, start, 0, N - ctx.lockedMen.length, start.baseSal, start.baseOwn)) return { set: null, proven: true };
+  if (!canFinish(ctx, s, start, 0, N - ctx.lockedMen.length, start.baseSal, start.baseOwn))
+    return { set: null, proven: true };
   // The local search found none: the exact search looks, or shows there is none, within what is left of the build's allowance.
   if (run.finds >= FAST_FINDS || run.findLeft <= 0) return { set: null, proven: false };
   run.finds++;
@@ -177,22 +224,28 @@ function fastSearch(ctx, s, cuts, maxShared, firstFit = false) {
   return varied && !firstFit ? { set: r.set, proven: r.set ? false : r.proven } : r;
 }
 
-const fastStopNote = (r) => `The fast GPP search found no legal lineup ${r + 1} within its budget under these settings; loosen a setting or build fewer.`;
+const fastStopNote = (r) =>
+  `The fast GPP search found no legal lineup ${r + 1} within its budget under these settings; loosen a setting or build fewer.`;
 
 /** A fast build's lineups, best real projection first, and its one line. */
 function finishFast(lineups, s, note) {
   lineups.sort((a, b) => b.projection - a.projection);
   const open = lineups.filter((l) => !l.proven).length;
-  const line = !lineups.length ? null
-    : s.variancePct != null ? `Variance ±${s.variancePct}%: each lineup was searched on varied projections; the numbers shown are the real ones.`
-    : open ? `Fast GPP build: ${open} of ${lineups.length} lineups are the best found, not proven best.` : null;
+  const line = !lineups.length
+    ? null
+    : s.variancePct != null
+      ? `Variance ±${s.variancePct}%: each lineup was searched on varied projections; the numbers shown are the real ones.`
+      : open
+        ? `Fast GPP build: ${open} of ${lineups.length} lineups are the best found, not proven best.`
+        : null;
   return [note, line].filter(Boolean).join(" ") || null;
 }
 
 /** Throws when a pinned man is not in his pinned slot of `slots` (SLOTS order): the last guard before a lineup is returned. */
 export function assertPinned(slots, pinned) {
   const off = Object.entries(pinned ?? {}).filter(([id, slot]) => slots[SLOTS.indexOf(slot)]?.dk_id !== id);
-  if (off.length) throw new Error("Optimizer moved a pinned player: " + off.map(([id, slot]) => `${id} at ${slot}`).join(", "));
+  if (off.length)
+    throw new Error("Optimizer moved a pinned player: " + off.map(([id, slot]) => `${id} at ${slot}`).join(", "));
 }
 
 function lineupOf(men, proven, refMs, pinned) {
@@ -222,26 +275,33 @@ function lineupOf(men, proven, refMs, pinned) {
 /** True when late-swap pins are in the run. */
 const latePinned = (s) => Object.keys(s.pinned).length > 0;
 /** How the men held in every lineup are named: "locked", "locked or pinned" (late swap) or "locked or hand-picked". */
-const heldWord = (s) => (latePinned(s) ? (s.late ? "locked or Started" : "locked or pinned") : s.hand ? "locked or hand-picked" : "locked");
+const heldWord = (s) =>
+  latePinned(s) ? (s.late ? "locked or Started" : "locked or pinned") : s.hand ? "locked or hand-picked" : "locked";
 /** A Late Optimize refusal names the men it holds, since they are all his own marks: " (A, B)"; "" in any other run. */
 const heldNames = (s, men) => (s.late && men.length ? ` (${men.map((p) => p.name).join(", ")})` : "");
 
 /** Checks the locked men and the team minimums against what is available; returns a plain-English reason no lineup can exist, or null. */
 export function startProblem(lockedMen, pool, s) {
-  const pinned = latePinned(s), held = heldWord(s);
+  const pinned = latePinned(s),
+    held = heldWord(s);
   if (lockedMen.length > N) return `${lockedMen.length} players are ${held}; a lineup holds ${N}.`;
   const placed = assign(lockedMen, { pinned: s.pinned });
-  if (!placed.ok) return `No legal roster slot for ${s.hand ? "locked or hand-picked" : "locked"}: ${placed.unplaced.map((p) => p.name).join(", ")}${pinned ? (s.late ? " (around the Started men)" : " (around the pinned players)") : ""}.`;
+  if (!placed.ok)
+    return `No legal roster slot for ${s.hand ? "locked or hand-picked" : "locked"}: ${placed.unplaced.map((p) => p.name).join(", ")}${pinned ? (s.late ? " (around the Started men)" : " (around the pinned players)") : ""}.`;
   const salary = lockedMen.reduce((t, p) => t + p.salary, 0);
-  if (salary > s.cap) return `The ${s.hand ? "locked and hand-picked" : s.late ? held : "locked"} players' salary ${money(salary)}${heldNames(s, lockedMen)} is over the ${money(s.cap)} cap.`;
+  if (salary > s.cap)
+    return `The ${s.hand ? "locked and hand-picked" : s.late ? held : "locked"} players' salary ${money(salary)}${heldNames(s, lockedMen)} is over the ${money(s.cap)} cap.`;
   // With 8 held men no search step runs, so this is the one check of their ownership against the cap.
   const heldOwn = lockedMen.reduce((t, p) => t + p.proj_own, 0);
-  if (s.maxTotalOwn != null && heldOwn > s.maxTotalOwn + EPS) return `The ${held} players' total ownership ${round2(heldOwn)}% is over the ${s.maxTotalOwn}% limit.`;
-  const heldHits = ruleCounts(s.ownRules, lockedMen), past = s.ownRules.find((r, x) => r.dir === "max" && !ruleMet(r, heldHits[x]));
+  if (s.maxTotalOwn != null && heldOwn > s.maxTotalOwn + EPS)
+    return `The ${held} players' total ownership ${round2(heldOwn)}% is over the ${s.maxTotalOwn}% limit.`;
+  const heldHits = ruleCounts(s.ownRules, lockedMen),
+    past = s.ownRules.find((r, x) => r.dir === "max" && !ruleMet(r, heldHits[x]));
   if (past) return `The ${held} players already break the ownership rule ${ruleWords(past)}.`;
   // An at-least rule the open slots cannot reach around the held men (Adam 9:26 PM 12-08: say so plainly, never an empty result).
   const short = s.ownRules.find((r, x) => r.dir === "min" && heldHits[x] + (N - lockedMen.length) < r.count);
-  if (short) return `With ${lockedMen.length} players ${held} (${heldHits[s.ownRules.indexOf(short)]} of them ${short.side} ${short.pct}% owned), the ${N - lockedMen.length} open slot${N - lockedMen.length === 1 ? "" : "s"} cannot reach the ownership rule ${ruleWords(short)}.`;
+  if (short)
+    return `With ${lockedMen.length} players ${held} (${heldHits[s.ownRules.indexOf(short)]} of them ${short.side} ${short.pct}% owned), the ${N - lockedMen.length} open slot${N - lockedMen.length === 1 ? "" : "s"} cannot reach the ownership rule ${ruleWords(short)}.`;
   if (new Set([...lockedMen, ...pool].map((p) => p.game)).size < s.minGames) return ONE_GAME_NOTE;
   const byTeam = {};
   for (const p of lockedMen) byTeam[p.team] = (byTeam[p.team] ?? 0) + 1;
@@ -252,7 +312,8 @@ export function startProblem(lockedMen, pool, s) {
   for (const [t, o] of Object.entries(s.teamOverrides).sort(([a], [b]) => byIdOrder(a, b))) {
     if (o.min == null) continue;
     const have = [...lockedMen, ...pool].filter((p) => p.team === t).length;
-    if (have < o.min) return `${t} has ${have} available player${have === 1 ? "" : "s"} in this run; the ${t} minimum is ${o.min}.`;
+    if (have < o.min)
+      return `${t} has ${have} available player${have === 1 ? "" : "s"} in this run; the ${t} minimum is ${o.min}.`;
   }
   return gameProblem(lockedMen, pool, s);
 }
@@ -261,45 +322,89 @@ export function startProblem(lockedMen, pool, s) {
 function gameProblem(lockedMen, pool, s) {
   const limits = Object.entries(s.gameOverrides).sort(([a], [b]) => byIdOrder(a, b));
   if (!limits.length) return null;
-  const men = [...lockedMen, ...pool], held = heldWord(s);
+  const men = [...lockedMen, ...pool],
+    held = heldWord(s);
   const count = (list, f) => list.filter(f).length;
   const players = (c) => `${c} player${c === 1 ? "" : "s"}`;
   const teamsIn = (g) => [...new Set(men.filter((p) => p.game === g).map((p) => p.team))];
   // A team min counts toward a game only when the team plays no other game: otherwise another game could meet it.
-  const teamMinIn = (t, g) => (men.every((p) => p.team !== t || p.game === g) ? s.teamOverrides[t]?.min ?? 0 : 0);
+  const teamMinIn = (t, g) => (men.every((p) => p.team !== t || p.game === g) ? (s.teamOverrides[t]?.min ?? 0) : 0);
   for (const [g, o] of limits) {
     const heldHere = count(lockedMen, (p) => p.game === g);
-    if (o.max != null && heldHere > o.max) return `${players(heldHere)} ${heldHere === 1 ? "is" : "are"} ${held} from ${g}; the most allowed from that game is ${o.max}.`;
+    if (o.max != null && heldHere > o.max)
+      return `${players(heldHere)} ${heldHere === 1 ? "is" : "are"} ${held} from ${g}; the most allowed from that game is ${o.max}.`;
     const teamNeed = teamsIn(g).reduce((c, t) => c + teamMinIn(t, g), 0);
-    if (o.max != null && teamNeed > o.max) return `The team minimums in ${g} need ${players(teamNeed)}; the most allowed from that game is ${o.max}.`;
+    if (o.max != null && teamNeed > o.max)
+      return `The team minimums in ${g} need ${players(teamNeed)}; the most allowed from that game is ${o.max}.`;
     if (!o.min) continue;
-    if (o.min >= N) return `The ${g} minimum is ${o.min}, but DraftKings needs players from at least two games, so one game can fill at most ${N - 1} slots.`;
+    if (o.min >= N)
+      return `The ${g} minimum is ${o.min}, but DraftKings needs players from at least two games, so one game can fill at most ${N - 1} slots.`;
     const have = count(men, (p) => p.game === g);
     if (have < o.min) return `${g} has ${players(have)} available in this run; the ${g} minimum is ${o.min}.`;
-    const room = teamsIn(g).reduce((c, t) => c + Math.min(count(men, (p) => p.team === t && p.game === g), s.teamOverrides[t]?.max ?? s.teamMax), 0);
+    const room = teamsIn(g).reduce(
+      (c, t) =>
+        c +
+        Math.min(
+          count(men, (p) => p.team === t && p.game === g),
+          s.teamOverrides[t]?.max ?? s.teamMax,
+        ),
+      0,
+    );
     if (room < o.min) return `The team limits allow ${players(room)} from ${g}; the ${g} minimum is ${o.min}.`;
   }
   // What each game can supply at most, under its max and its teams' limits: it must fill the lineup, from at least two games.
-  const maxes = limits.filter(([, o]) => o.max != null).map(([g, o]) => `${g} at most ${o.max}`).join(", ");
-  const capacity = (g) => Math.min(s.gameOverrides[g]?.max ?? N, teamsIn(g).reduce((c, t) => c + Math.min(count(men, (p) => p.team === t && p.game === g), s.teamOverrides[t]?.max ?? s.teamMax), 0));
+  const maxes = limits
+    .filter(([, o]) => o.max != null)
+    .map(([g, o]) => `${g} at most ${o.max}`)
+    .join(", ");
+  const capacity = (g) =>
+    Math.min(
+      s.gameOverrides[g]?.max ?? N,
+      teamsIn(g).reduce(
+        (c, t) =>
+          c +
+          Math.min(
+            count(men, (p) => p.team === t && p.game === g),
+            s.teamOverrides[t]?.max ?? s.teamMax,
+          ),
+        0,
+      ),
+    );
   const roomy = [...new Set(men.map((p) => p.game))].map((g) => [g, capacity(g)]).filter(([, c]) => c > 0);
   const fillable = roomy.reduce((c, [, n]) => c + n, 0);
-  if (roomy.length < s.minGames && maxes) return `The game limits (${maxes}) leave players from ${roomy.length === 1 ? `only ${roomy[0][0]}` : "no game"}; DraftKings needs players from at least two games.`;
-  if (fillable < N && maxes) return `The game limits (${maxes}) with the team limits allow ${players(fillable)}; a lineup holds ${N}.`;
+  if (roomy.length < s.minGames && maxes)
+    return `The game limits (${maxes}) leave players from ${roomy.length === 1 ? `only ${roomy[0][0]}` : "no game"}; DraftKings needs players from at least two games.`;
+  if (fillable < N && maxes)
+    return `The game limits (${maxes}) with the team limits allow ${players(fillable)}; a lineup holds ${N}.`;
   // Games share no men, so what each must supply adds up. Each game supplies the most of its minimum and its teams' (their minimums, or their held men).
-  const needOf = (g) => Math.max(s.gameOverrides[g]?.min ?? 0, teamsIn(g).reduce((c, t) => c + Math.max(teamMinIn(t, g), count(lockedMen, (p) => p.team === t && p.game === g)), 0));
+  const needOf = (g) =>
+    Math.max(
+      s.gameOverrides[g]?.min ?? 0,
+      teamsIn(g).reduce(
+        (c, t) =>
+          c +
+          Math.max(
+            teamMinIn(t, g),
+            count(lockedMen, (p) => p.team === t && p.game === g),
+          ),
+        0,
+      ),
+    );
   const total = [...new Set(men.map((p) => p.game))].reduce((c, g) => c + needOf(g), 0);
   const named = limits.filter(([, o]) => o.min > 0).map(([g, o]) => `${g} at least ${o.min}`);
-  if (total > N && named.length) return `The game minimums (${named.join(", ")}) with the other minimums and ${held} players need ${total} players; a lineup holds ${N}.`;
+  if (total > N && named.length)
+    return `The game minimums (${named.join(", ")}) with the other minimums and ${held} players need ${total} players; a lineup holds ${N}.`;
   return null;
 }
 
 /** The game limits in words, for the note when the search finds no lineup under them; "" with none. */
 function gameLimitWords(s) {
-  const words = Object.entries(s.gameOverrides).sort(([a], [b]) => byIdOrder(a, b)).flatMap(([g, o]) => {
-    if (o.min != null && o.max != null) return [`${g} ${o.min} to ${o.max}`];
-    return o.min != null ? [`${g} at least ${o.min}`] : o.max != null ? [`${g} at most ${o.max}`] : [];
-  });
+  const words = Object.entries(s.gameOverrides)
+    .sort(([a], [b]) => byIdOrder(a, b))
+    .flatMap(([g, o]) => {
+      if (o.min != null && o.max != null) return [`${g} ${o.min} to ${o.max}`];
+      return o.min != null ? [`${g} at least ${o.min}`] : o.max != null ? [`${g} at most ${o.max}`] : [];
+    });
   return words.join(", ");
 }
 
@@ -315,9 +420,11 @@ function checkHandPicked(players, handPicked, exSet, mode, s) {
   for (const id of handPicked) {
     const p = byId.get(id);
     if (!p) return `Hand-picked player ${id} is not on this slate.`;
-    if (exSet.has(id)) return `${p.name} is hand-picked and excluded; remove the exclude or take him out of the lineup.`;
+    if (exSet.has(id))
+      return `${p.name} is hand-picked and excluded; remove the exclude or take him out of the lineup.`;
     const g = gaps(p, mode, s);
-    if (g.length) return `Hand-picked ${p.name} has ${g.join(", ")} in this slate file, so no lineup with him can be scored.`;
+    if (g.length)
+      return `Hand-picked ${p.name} has ${g.join(", ")} in this slate file, so no lineup with him can be scored.`;
   }
   return null;
 }
@@ -335,10 +442,16 @@ export function preparePool(players, mode, s, lockSet, exSet) {
     if (byId.has(p.dk_id)) return { skipped, error: `DraftKings id ${p.dk_id} appears twice in this slate file.` };
     byId.set(p.dk_id, { p, g });
   }
-  for (const id of Object.keys(s.exposure)) if (!byId.has(id)) return { skipped, error: `Player ${id} has a Min % or Max % and is not on this slate.` };
-  for (const id of exSet) if (!byId.has(id)) return { skipped, error: `Excluded player ${id} is not in this slate file.` };
+  for (const id of Object.keys(s.exposure))
+    if (!byId.has(id)) return { skipped, error: `Player ${id} has a Min % or Max % and is not on this slate.` };
+  for (const id of exSet)
+    if (!byId.has(id)) return { skipped, error: `Excluded player ${id} is not in this slate file.` };
   for (const id of lockSet) {
-    if (!byId.has(id)) return { skipped, error: s.late ? `Your Lock ${id} is not on this slate.` : `Locked player ${id} is not in this slate file.` };
+    if (!byId.has(id))
+      return {
+        skipped,
+        error: s.late ? `Your Lock ${id} is not on this slate.` : `Locked player ${id} is not in this slate file.`,
+      };
     if (exSet.has(id)) return { skipped, error: `${byId.get(id).p.name} is both locked and excluded.` };
   }
   // Pins come from the request, so their errors never end "in this slate file" (the server reads that ending as its own data's fault).
@@ -347,9 +460,15 @@ export function preparePool(players, mode, s, lockSet, exSet) {
     if (!byId.has(id)) return { skipped, error: `Pinned player ${id} is not on this slate.` };
     const { p, g } = byId.get(id);
     if (exSet.has(id)) return { skipped, error: `${p.name} is both pinned and excluded.` };
-    if (g.length) return { skipped, error: `Pinned ${p.name} has ${g.join(", ")} in this slate file, so no lineup with him can be scored.` };
-    if (!p.roster_positions.includes(slot)) return { skipped, error: `${p.name} cannot be pinned at ${slot}; he can play ${p.roster_positions.join(", ")}.` };
-    if (slotTaken.has(slot)) return { skipped, error: `${slotTaken.get(slot)} and ${p.name} are both pinned at ${slot}.` };
+    if (g.length)
+      return {
+        skipped,
+        error: `Pinned ${p.name} has ${g.join(", ")} in this slate file, so no lineup with him can be scored.`,
+      };
+    if (!p.roster_positions.includes(slot))
+      return { skipped, error: `${p.name} cannot be pinned at ${slot}; he can play ${p.roster_positions.join(", ")}.` };
+    if (slotTaken.has(slot))
+      return { skipped, error: `${slotTaken.get(slot)} and ${p.name} are both pinned at ${slot}.` };
     slotTaken.set(slot, p.name);
   }
   // A pinned man is in the lineup, like a locked one. Pinned men go first, so a locked man with no slot left around the
@@ -363,12 +482,30 @@ export function preparePool(players, mode, s, lockSet, exSet) {
     else if (g.length) skipped.push({ dk_id: p.dk_id, name: p.name, why: `${g.join(", ")} in this slate file` });
     else pool.push(p);
   }
-  skipped.sort((a, b) => (a.dk_id == null) - (b.dk_id == null) || byIdOrder(a.dk_id ?? "", b.dk_id ?? "") || byIdOrder(a.name ?? "", b.name ?? ""));
+  skipped.sort(
+    (a, b) =>
+      (a.dk_id == null) - (b.dk_id == null) ||
+      byIdOrder(a.dk_id ?? "", b.dk_id ?? "") ||
+      byIdOrder(a.name ?? "", b.name ?? ""),
+  );
   const lockedMen = [...lockSet].map((id) => byId.get(id));
   const lockedGaps = lockedMen.filter(({ g }) => g.length);
   // A late swap Lock comes from the request, as a pin does, so this is worded as the request's fault, never the slate file's.
-  if (s.late && lockedGaps.length) return { skipped, error: lockedGaps.map(({ p, g }) => `Your Lock ${p.name} has ${g.join(", ")} in this slate file, so no lineup with him can be scored.`).join(" ") };
-  if (lockedGaps.length) return { skipped, error: lockedGaps.map(({ p, g }) => `${p.name} has ${g.join(", ")} in this slate file`).join("; ") + "." };
+  if (s.late && lockedGaps.length)
+    return {
+      skipped,
+      error: lockedGaps
+        .map(
+          ({ p, g }) =>
+            `Your Lock ${p.name} has ${g.join(", ")} in this slate file, so no lineup with him can be scored.`,
+        )
+        .join(" "),
+    };
+  if (lockedGaps.length)
+    return {
+      skipped,
+      error: lockedGaps.map(({ p, g }) => `${p.name} has ${g.join(", ")} in this slate file`).join("; ") + ".",
+    };
   return { lockedMen: lockedMen.map(({ p }) => p), pool, skipped, lockSet };
 }
 
@@ -401,7 +538,19 @@ export function preparePool(players, mode, s, lockSet, exSet) {
  * onProgress (the server's worker, lineup/build-run.js): called with { done: 0, of, skipped } once the search starts, then with
  * { done, of, lineup } as each lineup finishes. It changes nothing about the search or its result.
  */
-export function optimize({ players, mode, settings, locked = [], excluded = [], handPicked = [], refMs = Date.now(), onProgress = null, random = Math.random, seed = null, late = false }) {
+export function optimize({
+  players,
+  mode,
+  settings,
+  locked = [],
+  excluded = [],
+  handPicked = [],
+  refMs = Date.now(),
+  onProgress = null,
+  random = Math.random,
+  seed = null,
+  late = false,
+}) {
   if (mode !== "Cash" && mode !== "GPP") return fail([], 'Mode must be "Cash" or "GPP".');
   if (seed !== null && !isSeed(seed)) return fail([], `The seed must be a whole number from 0 to ${MAX_SEED}.`);
   if (seed !== null) random = seededRandom(seed);
@@ -416,7 +565,15 @@ export function optimize({ players, mode, settings, locked = [], excluded = [], 
   const read = readSettings(mode, settings, onSlate("team"), onSlate("game"));
   if (read.error) return fail([], read.error);
   const s = read.s;
-  s.fastRun = { rng: seededRandom(FAST_SEED), random, findLeft: FAST_FIND_TOTAL, finds: 0, exactLeft: FAST_EXACT_TOTAL, bounds: 0, lastProven: false };
+  s.fastRun = {
+    rng: seededRandom(FAST_SEED),
+    random,
+    findLeft: FAST_FIND_TOTAL,
+    finds: 0,
+    exactLeft: FAST_EXACT_TOTAL,
+    bounds: 0,
+    lastProven: false,
+  };
   const exSet = new Set(excluded);
   const handProblem = checkHandPicked(players, handPicked, exSet, mode, s);
   if (handProblem) return fail([], handProblem);
@@ -427,18 +584,42 @@ export function optimize({ players, mode, settings, locked = [], excluded = [], 
   // A man Out who is held anyway (locked, hand-picked or pinned: the caller's own choice) is named, never rostered silently.
   const held = new Set([...lockIds, ...Object.keys(s.pinned)]);
   const heldOut = players.filter((p) => held.has(p.dk_id) && isNotPlaying(p)).map((p) => p.name ?? p.dk_id);
-  if (heldOut.length && result.lineups.length) result.note = [result.note, `${heldOut.join(", ")} ${heldOut.length === 1 ? "is" : "are"} Out but held in every lineup because ${heldOut.length === 1 ? "he was" : "they were"} locked, hand-picked or already in the entry.`].filter(Boolean).join(" ");
+  if (heldOut.length && result.lineups.length)
+    result.note = [
+      result.note,
+      `${heldOut.join(", ")} ${heldOut.length === 1 ? "is" : "are"} Out but held in every lineup because ${heldOut.length === 1 ? "he was" : "they were"} locked, hand-picked or already in the entry.`,
+    ]
+      .filter(Boolean)
+      .join(" ");
   // A man he put In from the Out list has no projected ownership of his own (TwoGun's was made while he was Out and is not used): GPP names him, since its ownership totals count him as 0.
-  const noOwn = mode === "GPP" ? [...new Set(result.lineups.flatMap((l) => l.slots ?? []).filter((p) => p.his === "in" && p.out_pool && !isNum(p.proj_own)).map((p) => p.name ?? p.dk_id))] : [];
-  if (noOwn.length) result.note = [result.note, `${noOwn.join(", ")} ${noOwn.length === 1 ? "has" : "have"} no projected ownership (TwoGun's was made while ${noOwn.length === 1 ? "he was" : "they were"} Out and is not used), so the ownership totals count ${noOwn.length === 1 ? "him" : "them"} as 0%; type one to change that.`].filter(Boolean).join(" ");
-  if (s.usable && !result.error) result.note = [result.note, s.liftNote, noFigureNote(s.usable, s.ownRules)].filter(Boolean).join(" ") || null; // last: the foot of the result
+  const noOwn =
+    mode === "GPP"
+      ? [
+          ...new Set(
+            result.lineups
+              .flatMap((l) => l.slots ?? [])
+              .filter((p) => p.his === "in" && p.out_pool && !isNum(p.proj_own))
+              .map((p) => p.name ?? p.dk_id),
+          ),
+        ]
+      : [];
+  if (noOwn.length)
+    result.note = [
+      result.note,
+      `${noOwn.join(", ")} ${noOwn.length === 1 ? "has" : "have"} no projected ownership (TwoGun's was made while ${noOwn.length === 1 ? "he was" : "they were"} Out and is not used), so the ownership totals count ${noOwn.length === 1 ? "him" : "them"} as 0%; type one to change that.`,
+    ]
+      .filter(Boolean)
+      .join(" ");
+  if (s.usable && !result.error)
+    result.note = [result.note, s.liftNote, noFigureNote(s.usable, s.ownRules)].filter(Boolean).join(" ") || null; // last: the foot of the result
   return result;
 }
 
 /** The sentence when the step limit ended the search on lineup r + 1. */
-const stepsNote = (s, r, found) => (found
-  ? `Search stopped after ${s.maxSteps.toLocaleString("en-US")} steps; lineup ${r + 1} not proven best.`
-  : `Search stopped after ${s.maxSteps.toLocaleString("en-US")} steps before finding lineup ${r + 1}.`);
+const stepsNote = (s, r, found) =>
+  found
+    ? `Search stopped after ${s.maxSteps.toLocaleString("en-US")} steps; lineup ${r + 1} not proven best.`
+    : `Search stopped after ${s.maxSteps.toLocaleString("en-US")} steps before finding lineup ${r + 1}.`;
 
 /**
  * The search a build under Min % and Max % uses (exposure.js): the men `held` count as locked for this one lineup and the men
@@ -488,7 +669,14 @@ function runLimited(limits, players, { lockedMen, pool, skipped }, mode, s, exSe
   const usable = new Set(pool.map((p) => p.dk_id));
   const nameOf = (id) => byId.get(id)?.name ?? id;
   const skipWhy = (id) => skipped.find((x) => x.dk_id === id)?.why;
-  const why = (id) => (usable.has(id) ? null : exSet.has(id) ? "is excluded" : skipWhy(id) === OUT_WHY ? "is Out" : `cannot be scored (${skipWhy(id) ?? "a figure is missing"})`);
+  const why = (id) =>
+    usable.has(id)
+      ? null
+      : exSet.has(id)
+        ? "is excluded"
+        : skipWhy(id) === OUT_WHY
+          ? "is Out"
+          : `cannot be scored (${skipWhy(id) ?? "a figure is missing"})`;
   const held = new Set(lockedMen.map((p) => p.dk_id));
   const refused = limitStart(limits, s.count, { nameOf, held, why });
   if (refused) return { lineups: [], skipped, note: refused, error: null };
@@ -496,10 +684,26 @@ function runLimited(limits, players, { lockedMen, pool, skipped }, mode, s, exSe
   const lineups = [];
   onProgress?.({ done: 0, of: s.count, skipped });
   const addLineup = (ids, proven) => {
-    lineups.push(lineupOf(ids.map((id) => byId.get(id)), s.fast ? s.fastRun.lastProven : proven, refMs, s.pinned));
+    lineups.push(
+      lineupOf(
+        ids.map((id) => byId.get(id)),
+        s.fast ? s.fastRun.lastProven : proven,
+        refMs,
+        s.pinned,
+      ),
+    );
     onProgress?.({ done: lineups.length, of: s.count, lineup: lineups.at(-1) });
   };
-  const note = buildLimited({ exposure: s.exposure, count: s.count, limits, search: limitedSearch(lockedMen, pool, mode, s), addLineup, nameOf, stepsNote: (r, found) => (s.fast ? fastStopNote(r) : stepsNote(s, r, found)), carryOn: s.fast });
+  const note = buildLimited({
+    exposure: s.exposure,
+    count: s.count,
+    limits,
+    search: limitedSearch(lockedMen, pool, mode, s),
+    addLineup,
+    nameOf,
+    stepsNote: (r, found) => (s.fast ? fastStopNote(r) : stepsNote(s, r, found)),
+    carryOn: s.fast,
+  });
   return { lineups, skipped, note: s.fast ? finishFast(lineups, s, note) : note, error: null };
 }
 
@@ -514,9 +718,19 @@ function runSearch(players, mode, s, lockIds, exSet, refMs, onProgress) {
   const allPicked = players.length > 0 && players.every((p) => exSet.has(p.dk_id) || lockSet.has(p.dk_id));
   if (!pool.length && lockedMen.length < N && allPicked) return done([], "Every player is excluded.");
   if (!pool.length && !lockedMen.length) {
-    const unusable = players.every((p) => typeof p.dk_id !== "string" || !p.dk_id || !Array.isArray(p.roster_positions) || !p.roster_positions.length);
+    const unusable = players.every(
+      (p) =>
+        typeof p.dk_id !== "string" || !p.dk_id || !Array.isArray(p.roster_positions) || !p.roster_positions.length,
+    );
     const allOut = skipped.length > 0 && skipped.every((x) => x.why === OUT_WHY);
-    return done([], unusable ? "No player has roster positions or a DraftKings id in this slate file." : allOut ? "Every player left is Out." : "No player has every figure this run needs in this slate file.");
+    return done(
+      [],
+      unusable
+        ? "No player has roster positions or a DraftKings id in this slate file."
+        : allOut
+          ? "Every player left is Out."
+          : "No player has every figure this run needs in this slate file.",
+    );
   }
   const problem = startProblem(lockedMen, pool, s);
   if (problem) return done([], problem);
@@ -526,7 +740,8 @@ function runSearch(players, mode, s, lockIds, exSet, refMs, onProgress) {
   const ctx = buildContext(pool, lockedMen, mode, s);
   if (!s.fast) ctx.bound = buildBound(ctx, s, baseState(ctx));
   const maxShared = N - s.minUnique - lockedMen.length;
-  const lineups = [], cuts = [];
+  const lineups = [],
+    cuts = [];
   let note = null;
   onProgress?.({ done: 0, of: s.count, skipped });
   for (let r = 0; r < s.count; r++) {
@@ -551,9 +766,12 @@ function runSearch(players, mode, s, lockIds, exSet, refMs, onProgress) {
     }
     if (!set) {
       const words = gameLimitWords(s);
-      note = r === 0
-        ? (words ? `No lineup meets these settings with these game limits: ${words}.` : `No lineup meets these settings${s.late && lockedMen.length ? ` around the men you hold${heldNames(s, lockedMen)}` : ""}.`)
-        : `No other lineup differs by at least ${s.minUnique} player${s.minUnique === 1 ? "" : "s"} from ${r === 1 ? "lineup 1" : `each of lineups 1–${r}`} under these settings.`;
+      note =
+        r === 0
+          ? words
+            ? `No lineup meets these settings with these game limits: ${words}.`
+            : `No lineup meets these settings${s.late && lockedMen.length ? ` around the men you hold${heldNames(s, lockedMen)}` : ""}.`
+          : `No other lineup differs by at least ${s.minUnique} player${s.minUnique === 1 ? "" : "s"} from ${r === 1 ? "lineup 1" : `each of lineups 1–${r}`} under these settings.`;
       break;
     }
   }

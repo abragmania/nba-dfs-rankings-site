@@ -13,7 +13,19 @@ const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
  * build's own time when the app keeps none (the public site, whose Min % and Max % live in the browser). figures: { dk_id: [projection, salary] } of every man the search was handed.
  * build_on (Cash only): "projection" or "floor", the number the search was worked on (buildOn: as the settings name it; none is the optimizer's own default, the projection).
  */
-export function usedBy({ slate, slateData, mode, players, picks, lateSwap = false, plain = false, hand = false, limits = false, buildOn = null, nowMs }) {
+export function usedBy({
+  slate,
+  slateData,
+  mode,
+  players,
+  picks,
+  lateSwap = false,
+  plain = false,
+  hand = false,
+  limits = false,
+  buildOn = null,
+  nowMs,
+}) {
   const now = new Date(nowMs).toISOString();
   return {
     ...(mode === "Cash" ? { build_on: buildOn ?? "projection" } : {}),
@@ -22,12 +34,16 @@ export function usedBy({ slate, slateData, mode, players, picks, lateSwap = fals
       pull: slateData.as_of?.pull_started ?? null,
       figures: now,
       overrides: readOverrides(slate).updated_at ?? null,
-      picks: plain ? null : picks.saved_at ?? null,
+      picks: plain ? null : (picks.saved_at ?? null),
       no: plain ? null : readNoKind(slate, slateData, kindOf(lateSwap ? LATE : mode)).saved_at,
       working: hand ? modeWorking(slate, slateData, mode).saved_at : null,
       limits: limits ? (readOptSettings(slate)[mode].saved_at ?? now) : null,
     },
-    figures: Object.fromEntries(players.filter((p) => typeof p.dk_id === "string" && p.dk_id).map((p) => [p.dk_id, [num(p.projection), num(p.salary)]])),
+    figures: Object.fromEntries(
+      players
+        .filter((p) => typeof p.dk_id === "string" && p.dk_id)
+        .map((p) => [p.dk_id, [num(p.projection), num(p.salary)]]),
+    ),
   };
 }
 
@@ -36,7 +52,7 @@ export function usedBy({ slate, slateData, mode, players, picks, lateSwap = fals
 export function droppedPicksNote(picks, { late = false } = {}) {
   const name = (id) => picks.names?.[id] ?? `DraftKings id ${id}`;
   const gone = [
-    ...(late ? [] : picks.dropped_locked ?? []).map((id) => `your lock on ${name(id)}`),
+    ...(late ? [] : (picks.dropped_locked ?? [])).map((id) => `your lock on ${name(id)}`),
     ...(picks.dropped_excluded ?? []).map((id) => `your exclude on ${name(id)}`),
   ];
   return gone.length ? `Not used, no longer on this slate: ${gone.join(", ")}.` : null;

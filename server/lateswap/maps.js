@@ -25,7 +25,10 @@ export function lineupOf(state, spot) {
 export function entryHoldings(entrySpots, spots) {
   const out = {};
   for (const [entryId, spot] of Object.entries(entrySpots)) {
-    out[entryId] = { spot, lineup: spot == null ? null : [...(Object.hasOwn(spots, spot) ? spots[spot].lineup : BLANK)] };
+    out[entryId] = {
+      spot,
+      lineup: spot == null ? null : [...(Object.hasOwn(spots, spot) ? spots[spot].lineup : BLANK)],
+    };
   }
   return out;
 }
@@ -72,12 +75,23 @@ export function lineupGroups(entries) {
 /** Map 1 and map 2 proposed from a first upload: double-ups to Cash (a second double-up lineup to Cash #2), every other group of
  *  identical lineups to the next GPP number, biggest first. A blank double-up goes to Cash; any other reservation stays unassigned. */
 export function proposeSpots(entries) {
-  const entrySpots = {}, spots = {};
-  const place = (groups, nameAt) => groups.forEach((g, k) => {
-    const spot = nameAt(k);
-    spots[spot] = { lineup: [...g.lineup], atUpload: [...g.lineup], atUploadWhy: null, mode: modeFromName(spot), proven: null, notes: [], duplicate: null, confirmedOut: [] };
-    for (const id of g.entryIds) entrySpots[id] = spot;
-  });
+  const entrySpots = {},
+    spots = {};
+  const place = (groups, nameAt) =>
+    groups.forEach((g, k) => {
+      const spot = nameAt(k);
+      spots[spot] = {
+        lineup: [...g.lineup],
+        atUpload: [...g.lineup],
+        atUploadWhy: null,
+        mode: modeFromName(spot),
+        proven: null,
+        notes: [],
+        duplicate: null,
+        confirmedOut: [],
+      };
+      for (const id of g.entryIds) entrySpots[id] = spot;
+    });
   place(lineupGroups(entries.filter(isDoubleUp)), (k) => (k === 0 ? CASH : `${CASH} #${k + 1}`));
   place(lineupGroups(entries.filter((e) => !isDoubleUp(e))), (k) => `GPP #${k + 1}`);
   for (const e of entries) if (isBlank(e.uploaded)) entrySpots[e.entryId] = isDoubleUp(e) ? CASH : null;
@@ -91,18 +105,28 @@ export function proposeSpots(entries) {
  */
 function readForSlate(text, slate) {
   const date = /^(\d{4}-\d{2}-\d{2})-/.exec(slate?.name ?? "")?.[1];
-  if (!date) return { ok: false, error: `The slate name ${JSON.stringify(slate?.name ?? null)} carries no date, so this file cannot be checked against it.` };
-  if (!Array.isArray(slate.players) || !slate.players.length) return { ok: false, error: "The slate has no players; its state is unknown, so this file was not read." };
+  if (!date)
+    return {
+      ok: false,
+      error: `The slate name ${JSON.stringify(slate?.name ?? null)} carries no date, so this file cannot be checked against it.`,
+    };
+  if (!Array.isArray(slate.players) || !slate.players.length)
+    return { ok: false, error: "The slate has no players; its state is unknown, so this file was not read." };
   const read = readEntries(text);
   if (!read.ok) return read;
   if (!read.entries.length) return { ok: false, error: "The entries file holds no entries." };
   const table = readSalaryTable(text);
   if (!table.ok) return table;
   const other = table.men.find((p) => p.date != null && p.date !== date);
-  if (other) return { ok: false, error: `This file is for another night: ${other.name}'s game is on ${other.date}, and the slate ${slate.name} is ${date}.` };
+  if (other)
+    return {
+      ok: false,
+      error: `This file is for another night: ${other.name}'s game is on ${other.date}, and the slate ${slate.name} is ${date}.`,
+    };
   const on = new Set(slate.players.map((p) => p.dk_id));
   const inRows = read.entries.flatMap((e) => e.uploaded.filter((id) => id != null));
-  if (!table.men.some((p) => on.has(p.dk_id)) || (inRows.length && !inRows.some((id) => on.has(id)))) return { ok: false, error: `No man in this file is on the slate ${slate.name}.` };
+  if (!table.men.some((p) => on.has(p.dk_id)) || (inRows.length && !inRows.some((id) => on.has(id))))
+    return { ok: false, error: `No man in this file is on the slate ${slate.name}.` };
   return { ok: true, entries: read.entries, file: read.file, men: table.men };
 }
 
@@ -111,15 +135,35 @@ export function startState(text, slate, { empty = false } = {}) {
   const read = readForSlate(text, slate);
   if (!read.ok) return read;
   // empty: a new slate starts with nothing mapped (Adam, 11-04); the screen asks for this, and a fill makes each spot's row (settleRows).
-  const { entrySpots, spots } = empty ? { entrySpots: Object.fromEntries(read.entries.map((e) => [e.entryId, null])), spots: {} } : proposeSpots(read.entries);
-  return { ok: true, state: { version: VERSION, slate: slate.name, file: read.file, fileMen: read.men, entries: read.entries, entrySpots, spots, proposals: {}, unusable: {}, gone: [] } };
+  const { entrySpots, spots } = empty
+    ? { entrySpots: Object.fromEntries(read.entries.map((e) => [e.entryId, null])), spots: {} }
+    : proposeSpots(read.entries);
+  return {
+    ok: true,
+    state: {
+      version: VERSION,
+      slate: slate.name,
+      file: read.file,
+      fileMen: read.men,
+      entries: read.entries,
+      entrySpots,
+      spots,
+      proposals: {},
+      unusable: {},
+      gone: [],
+    },
+  };
 }
 
 /** The spot a new entry's lineup matches, by a spot's current lineup, then what it held at upload; null when none. */
 function matchSpot(state, lineup) {
   if (isBlank(lineup)) return null;
   const names = Object.keys(state.spots);
-  return names.find((s) => sameLineup(state.spots[s].lineup, lineup)) ?? names.find((s) => state.spots[s].atUpload && sameLineup(state.spots[s].atUpload, lineup)) ?? null;
+  return (
+    names.find((s) => sameLineup(state.spots[s].lineup, lineup)) ??
+    names.find((s) => state.spots[s].atUpload && sameLineup(state.spots[s].atUpload, lineup)) ??
+    null
+  );
 }
 
 /**
@@ -132,32 +176,77 @@ function matchSpot(state, lineup) {
  * report = { kept, added: [{ entryId, contestName, proposedSpot }], gone, skipped, oddIds, atUploadUnknown: [{ spot, reason }] }.
  */
 export function reuploadEntries(state, text, slate) {
-  if (slate?.name !== state.slate) return { ok: false, error: `These entries are for ${state.slate}; the slate given is ${JSON.stringify(slate?.name ?? null)}.` };
+  if (slate?.name !== state.slate)
+    return {
+      ok: false,
+      error: `These entries are for ${state.slate}; the slate given is ${JSON.stringify(slate?.name ?? null)}.`,
+    };
   const read = readForSlate(text, slate);
   if (!read.ok) return read;
-  const known = new Set(state.entries.map((e) => e.entryId)), inFile = new Set(read.entries.map((e) => e.entryId));
-  const entrySpots = {}, proposals = {}, added = [];
+  const known = new Set(state.entries.map((e) => e.entryId)),
+    inFile = new Set(read.entries.map((e) => e.entryId));
+  const entrySpots = {},
+    proposals = {},
+    added = [];
   for (const e of read.entries) {
-    if (known.has(e.entryId)) { entrySpots[e.entryId] = state.entrySpots[e.entryId] ?? null; if (state.proposals[e.entryId] != null) proposals[e.entryId] = state.proposals[e.entryId]; continue; }
+    if (known.has(e.entryId)) {
+      entrySpots[e.entryId] = state.entrySpots[e.entryId] ?? null;
+      if (state.proposals[e.entryId] != null) proposals[e.entryId] = state.proposals[e.entryId];
+      continue;
+    }
     const back = state.gone.find((g) => g.entryId === e.entryId); // missing from one file and back in a later one: it keeps the spot it had
-    if (back) { entrySpots[e.entryId] = back.spot ?? null; added.push({ entryId: e.entryId, contestName: e.contestName, proposedSpot: null, returned: true, returnedTo: back.spot ?? null }); continue; }
+    if (back) {
+      entrySpots[e.entryId] = back.spot ?? null;
+      added.push({
+        entryId: e.entryId,
+        contestName: e.contestName,
+        proposedSpot: null,
+        returned: true,
+        returnedTo: back.spot ?? null,
+      });
+      continue;
+    }
     const proposedSpot = matchSpot(state, e.uploaded);
     entrySpots[e.entryId] = null;
     if (proposedSpot != null) proposals[e.entryId] = proposedSpot;
     added.push({ entryId: e.entryId, contestName: e.contestName, proposedSpot });
   }
-  const left = state.entries.filter((e) => !inFile.has(e.entryId)).map((e) => ({ entryId: e.entryId, contestName: e.contestName, spot: state.entrySpots[e.entryId] ?? null }));
-  const next = { ...state, file: read.file, fileMen: read.men, entries: read.entries, entrySpots, proposals, gone: [...state.gone.filter((g) => !inFile.has(g.entryId)), ...left] };
-  const spots = {}, atUploadUnknown = [];
+  const left = state.entries
+    .filter((e) => !inFile.has(e.entryId))
+    .map((e) => ({ entryId: e.entryId, contestName: e.contestName, spot: state.entrySpots[e.entryId] ?? null }));
+  const next = {
+    ...state,
+    file: read.file,
+    fileMen: read.men,
+    entries: read.entries,
+    entrySpots,
+    proposals,
+    gone: [...state.gone.filter((g) => !inFile.has(g.entryId)), ...left],
+  };
+  const spots = {},
+    atUploadUnknown = [];
   for (const [spot, row] of Object.entries(state.spots)) {
     const members = spotEntries(next, spot).filter((e) => !isBlank(e.uploaded));
-    if (!members.length) { spots[spot] = row; continue; } // nobody in this file says what the spot held
-    if (members.every((e) => sameLineup(e.uploaded, members[0].uploaded))) { spots[spot] = { ...row, atUpload: [...members[0].uploaded], atUploadWhy: null }; continue; }
+    if (!members.length) {
+      spots[spot] = row;
+      continue;
+    } // nobody in this file says what the spot held
+    if (members.every((e) => sameLineup(e.uploaded, members[0].uploaded))) {
+      spots[spot] = { ...row, atUpload: [...members[0].uploaded], atUploadWhy: null };
+      continue;
+    }
     const reason = `${spot}'s entries hold different lineups in this file (${members.map((e) => e.entryId).join(", ")}), so what it held at upload is unknown.`;
     spots[spot] = { ...row, atUpload: null, atUploadWhy: reason };
     atUploadUnknown.push({ spot, reason });
   }
-  const report = { kept: read.entries.filter((e) => known.has(e.entryId)).map((e) => e.entryId), added, gone: left, skipped: read.file.skipped, oddIds: read.file.oddIds, atUploadUnknown };
+  const report = {
+    kept: read.entries.filter((e) => known.has(e.entryId)).map((e) => e.entryId),
+    added,
+    gone: left,
+    skipped: read.file.skipped,
+    oddIds: read.file.oddIds,
+    atUploadUnknown,
+  };
   return { ok: true, state: settleRows({ ...next, spots }), report };
 }
 
@@ -165,7 +254,8 @@ export function reuploadEntries(state, text, slate) {
 export function moveEntries(state, args) {
   const { entryIds, spot } = args ?? {};
   const name = spot === null ? null : cleanName(spot);
-  if (spot !== null && name == null) return { state, error: `${JSON.stringify(spot ?? null)} is not a usable spot name.` };
+  if (spot !== null && name == null)
+    return { state, error: `${JSON.stringify(spot ?? null)} is not a usable spot name.` };
   if (!Array.isArray(entryIds) || !entryIds.length) return { state, error: "Say which entries move." };
   const unknown = entryIds.filter((id) => !state.entries.some((e) => e.entryId === id));
   if (unknown.length) return { state, error: `No such entry: ${unknown.join(", ")}.` };
@@ -182,8 +272,21 @@ export function moveEntries(state, args) {
 function rowFromMembers(state, name) {
   const members = spotEntries(state, name).filter((e) => !isBlank(e.uploaded));
   const same = members.length > 0 && members.every((e) => sameLineup(e.uploaded, members[0].uploaded));
-  const why = members.length && !same ? `${name}'s entries hold different lineups in the file (${members.map((e) => e.entryId).join(", ")}), so what it held at upload is unknown.` : null;
-  return { lineup: same ? [...members[0].uploaded] : [...BLANK], atUpload: same ? [...members[0].uploaded] : null, atUploadWhy: why, mode: modeFromName(name), proven: null, notes: [], duplicate: null, confirmedOut: [], derived: true };
+  const why =
+    members.length && !same
+      ? `${name}'s entries hold different lineups in the file (${members.map((e) => e.entryId).join(", ")}), so what it held at upload is unknown.`
+      : null;
+  return {
+    lineup: same ? [...members[0].uploaded] : [...BLANK],
+    atUpload: same ? [...members[0].uploaded] : null,
+    atUploadWhy: why,
+    mode: modeFromName(name),
+    proven: null,
+    notes: [],
+    duplicate: null,
+    confirmedOut: [],
+    derived: true,
+  };
 }
 
 /**
@@ -193,17 +296,25 @@ function rowFromMembers(state, name) {
  * with the lineup it had, and entries moving in and out never change a spot's lineup.
  */
 export function settleRows(state) {
-  const spots = { ...state.spots }, named = new Set(Object.values(state.entrySpots).filter((s) => s != null));
+  const spots = { ...state.spots },
+    named = new Set(Object.values(state.entrySpots).filter((s) => s != null));
   for (const name of named) {
     if (!Object.hasOwn(spots, name)) spots[name] = rowFromMembers(state, name);
-    else if (spots[name].derived === true && isBlank(spots[name].lineup) && spots[name].atUpload === null) spots[name] = { ...spots[name], ...rowFromMembers(state, name), notes: spots[name].notes, confirmedOut: spots[name].confirmedOut };
+    else if (spots[name].derived === true && isBlank(spots[name].lineup) && spots[name].atUpload === null)
+      spots[name] = {
+        ...spots[name],
+        ...rowFromMembers(state, name),
+        notes: spots[name].notes,
+        confirmedOut: spots[name].confirmedOut,
+      };
   }
   return { ...state, spots };
 }
 
 /** An undo's last step: the rows a fill made (the list comes back in the fill's answer) are dropped, if they are still as made and empty. */
 export function dropRows(state, names) {
-  const spots = { ...state.spots }, named = new Set(Object.values(state.entrySpots).filter((s) => s != null));
+  const spots = { ...state.spots },
+    named = new Set(Object.values(state.entrySpots).filter((s) => s != null));
   for (const name of names) {
     const row = Object.hasOwn(spots, name) ? spots[name] : null;
     if (row?.derived === true && !named.has(name) && sameLineup(row.lineup, row.atUpload ?? BLANK)) delete spots[name];
@@ -219,8 +330,11 @@ export function renameSpot(state, args) {
   if (!spotNames(state).includes(from)) return { state, error: `No spot called ${from}.` };
   if (name === from) return { state, error: null };
   if (spotNames(state).includes(name)) return { state, error: `There is already a spot called ${name}.` };
-  const followName = (row) => (row.duplicate?.matchedSpot === from ? { ...row, duplicate: { ...row.duplicate, matchedSpot: name } } : row);
-  const spots = Object.fromEntries(Object.entries(state.spots).map(([s, row]) => [s === from ? name : s, followName(row)]));
+  const followName = (row) =>
+    row.duplicate?.matchedSpot === from ? { ...row, duplicate: { ...row.duplicate, matchedSpot: name } } : row;
+  const spots = Object.fromEntries(
+    Object.entries(state.spots).map(([s, row]) => [s === from ? name : s, followName(row)]),
+  );
   const entrySpots = Object.fromEntries(Object.entries(state.entrySpots).map(([id, s]) => [id, s === from ? name : s]));
   const proposals = Object.fromEntries(Object.entries(state.proposals).map(([id, s]) => [id, s === from ? name : s]));
   const unusable = Object.fromEntries(Object.entries(state.unusable).map(([s, ids]) => [s === from ? name : s, ids]));
@@ -235,10 +349,14 @@ export function renameSpot(state, args) {
 export function confirmOutMan(state, args) {
   const { spot, man } = args ?? {};
   if (!spotNames(state).includes(spot)) return { state, error: `No such spot: ${JSON.stringify(spot ?? null)}.` };
-  if (typeof man !== "string" || !lineupOf(state, spot).includes(man)) return { state, error: `${JSON.stringify(man ?? null)} is not in ${spot}'s lineup.` };
+  if (typeof man !== "string" || !lineupOf(state, spot).includes(man))
+    return { state, error: `${JSON.stringify(man ?? null)} is not in ${spot}'s lineup.` };
   const row = state.spots[spot];
   if (row.confirmedOut.includes(man)) return { state, error: null };
-  return { state: { ...state, spots: { ...state.spots, [spot]: { ...row, confirmedOut: [...row.confirmedOut, man] } } }, error: null };
+  return {
+    state: { ...state, spots: { ...state.spots, [spot]: { ...row, confirmedOut: [...row.confirmedOut, man] } } },
+    error: null,
+  };
 }
 
 /** The men taken out of this spot: state.unusable is { spot name: [dk_id] }, because a removal never carries to another spot (Adam, 11-04). */
@@ -250,7 +368,11 @@ export function unusableIn(state, spot) {
  *  changes, and no other spot's mark. { state, error }. */
 export function restoreUsable(state, args) {
   const { spot, man } = args ?? {};
-  if (!unusableIn(state, spot).includes(man)) return { state, error: `${JSON.stringify(man ?? null)} is not marked unusable in ${JSON.stringify(spot ?? null)}.` };
+  if (!unusableIn(state, spot).includes(man))
+    return {
+      state,
+      error: `${JSON.stringify(man ?? null)} is not marked unusable in ${JSON.stringify(spot ?? null)}.`,
+    };
   const left = unusableIn(state, spot).filter((id) => id !== man);
   const unusable = { ...state.unusable, [spot]: left };
   if (!left.length) delete unusable[spot];
@@ -262,40 +384,95 @@ export function serializeState(state) {
   return JSON.stringify(state);
 }
 
-const isLineup = (v) => Array.isArray(v) && v.length === SLOTS.length && v.every((id) => id === null || typeof id === "string");
+const isLineup = (v) =>
+  Array.isArray(v) && v.length === SLOTS.length && v.every((id) => id === null || typeof id === "string");
 const isPlain = (v) => v != null && typeof v === "object" && !Array.isArray(v);
 const isText = (v) => typeof v === "string";
 const orNull = (v) => v === null || isText(v);
 const isTexts = (v) => Array.isArray(v) && v.every(isText);
 
-const cellOk = (c, i) => isPlain(c) && c.slot === SLOTS[i] && isText(c.raw) && orNull(c.dk_id) && orNull(c.name) && typeof c.locked === "boolean";
+const cellOk = (c, i) =>
+  isPlain(c) &&
+  c.slot === SLOTS[i] &&
+  isText(c.raw) &&
+  orNull(c.dk_id) &&
+  orNull(c.name) &&
+  typeof c.locked === "boolean";
 /** A stored entry is whole: 4 leading columns, 8 cells in slot order, and an uploaded lineup that is what its cells say. */
-const entryOk = (e) => isPlain(e) && isText(e.entryId) && isLineup(e.uploaded) && Array.isArray(e.cells) && e.cells.length === SLOTS.length && e.cells.every(cellOk)
-  && e.uploaded.every((id, i) => id === e.cells[i].dk_id) && isText(e.rowText) && isTexts(e.metaRaw) && e.metaRaw.length === META_COLUMNS && isTexts(e.lockedInFile) && isTexts(e.readFlags);
-const manOk = (p) => isPlain(p) && isText(p.dk_id) && isText(p.name) && isText(p.name_id) && isText(p.team) && Number.isInteger(p.salary) && isTexts(p.roster_positions) && orNull(p.game) && orNull(p.tip) && orNull(p.date);
-const duplicateOk = (d) => d === null || (isPlain(d) && typeof d.altered === "boolean" && isText(d.text) && isText(d.matchedSpot) && orNull(d.reason));
+const entryOk = (e) =>
+  isPlain(e) &&
+  isText(e.entryId) &&
+  isLineup(e.uploaded) &&
+  Array.isArray(e.cells) &&
+  e.cells.length === SLOTS.length &&
+  e.cells.every(cellOk) &&
+  e.uploaded.every((id, i) => id === e.cells[i].dk_id) &&
+  isText(e.rowText) &&
+  isTexts(e.metaRaw) &&
+  e.metaRaw.length === META_COLUMNS &&
+  isTexts(e.lockedInFile) &&
+  isTexts(e.readFlags);
+const manOk = (p) =>
+  isPlain(p) &&
+  isText(p.dk_id) &&
+  isText(p.name) &&
+  isText(p.name_id) &&
+  isText(p.team) &&
+  Number.isInteger(p.salary) &&
+  isTexts(p.roster_positions) &&
+  orNull(p.game) &&
+  orNull(p.tip) &&
+  orNull(p.date);
+const duplicateOk = (d) =>
+  d === null ||
+  (isPlain(d) && typeof d.altered === "boolean" && isText(d.text) && isText(d.matchedSpot) && orNull(d.reason));
 const goneOk = (g) => isPlain(g) && isText(g.entryId) && isText(g.contestName) && orNull(g.spot);
-const spotOk = (r) => isPlain(r) && isLineup(r.lineup) && (r.atUpload === null || isLineup(r.atUpload)) && orNull(r.atUploadWhy) && (r.mode === "Cash" || r.mode === "GPP") && [true, false, null].includes(r.proven) && isTexts(r.notes) && duplicateOk(r.duplicate) && isTexts(r.confirmedOut);
+const spotOk = (r) =>
+  isPlain(r) &&
+  isLineup(r.lineup) &&
+  (r.atUpload === null || isLineup(r.atUpload)) &&
+  orNull(r.atUploadWhy) &&
+  (r.mode === "Cash" || r.mode === "GPP") &&
+  [true, false, null].includes(r.proven) &&
+  isTexts(r.notes) &&
+  duplicateOk(r.duplicate) &&
+  isTexts(r.confirmedOut);
 
 /** What is wrong with a stored state, as a sentence, or null. */
 function stateProblem(s) {
   if (!isPlain(s)) return "The stored state is not an object.";
-  if (s.version !== VERSION) return `The stored state is version ${JSON.stringify(s.version ?? null)}; this app reads version ${VERSION}.`;
+  if (s.version !== VERSION)
+    return `The stored state is version ${JSON.stringify(s.version ?? null)}; this app reads version ${VERSION}.`;
   if (!isText(s.slate) || !s.slate) return "The stored state names no slate.";
-  if (!isPlain(s.file) || !isText(s.file.headerText) || !isText(s.file.eol) || typeof s.file.namedCells !== "boolean") return "The stored state has no file header.";
-  if (!Array.isArray(s.entries) || !isPlain(s.entrySpots) || !isPlain(s.spots) || !isPlain(s.proposals) || !isPlain(s.unusable) || !Object.values(s.unusable).every(isTexts) || !Array.isArray(s.gone) || !Array.isArray(s.fileMen)) return "The stored state is missing a part.";
-  if (!Object.values(s.entrySpots).every(orNull)) return "The stored entries-to-spots map holds a value that is not a spot name.";
+  if (!isPlain(s.file) || !isText(s.file.headerText) || !isText(s.file.eol) || typeof s.file.namedCells !== "boolean")
+    return "The stored state has no file header.";
+  if (
+    !Array.isArray(s.entries) ||
+    !isPlain(s.entrySpots) ||
+    !isPlain(s.spots) ||
+    !isPlain(s.proposals) ||
+    !isPlain(s.unusable) ||
+    !Object.values(s.unusable).every(isTexts) ||
+    !Array.isArray(s.gone) ||
+    !Array.isArray(s.fileMen)
+  )
+    return "The stored state is missing a part.";
+  if (!Object.values(s.entrySpots).every(orNull))
+    return "The stored entries-to-spots map holds a value that is not a spot name.";
   if (!Object.values(s.proposals).every(isText)) return "The stored proposals hold a value that is not a spot name.";
   if (!s.gone.every(goneOk)) return "The stored list of entries gone from the file is not readable.";
   const badMan = s.fileMen.find((p) => !manOk(p));
-  if (badMan !== undefined) return `The stored salary table man ${JSON.stringify(badMan?.dk_id ?? null)} is not readable.`;
+  if (badMan !== undefined)
+    return `The stored salary table man ${JSON.stringify(badMan?.dk_id ?? null)} is not readable.`;
   for (const e of s.entries) {
     if (!entryOk(e)) return `Stored entry ${JSON.stringify(e?.entryId ?? null)} is not readable.`;
-    if (!Object.hasOwn(s.entrySpots, e.entryId)) return `Stored entry ${e.entryId} has no line in the entries-to-spots map.`;
+    if (!Object.hasOwn(s.entrySpots, e.entryId))
+      return `Stored entry ${e.entryId} has no line in the entries-to-spots map.`;
   }
   const ids = new Set(s.entries.map((e) => e.entryId));
   if (ids.size !== s.entries.length) return "The stored state lists an entry twice.";
-  for (const id of Object.keys(s.entrySpots)) if (!ids.has(id)) return `The entries-to-spots map names entry ${id}, which the stored state does not hold.`;
+  for (const id of Object.keys(s.entrySpots))
+    if (!ids.has(id)) return `The entries-to-spots map names entry ${id}, which the stored state does not hold.`;
   for (const [spot, row] of Object.entries(s.spots)) if (!spotOk(row)) return `Stored spot ${spot} is not readable.`;
   return null;
 }
@@ -303,7 +480,11 @@ function stateProblem(s) {
 /** Restores a stored state: { ok: true, state } or { ok: false, error }, checked at this boundary. */
 export function restoreState(text) {
   let s;
-  try { s = JSON.parse(text); } catch (e) { return { ok: false, error: `The stored state is not JSON: ${e.message}` }; }
+  try {
+    s = JSON.parse(text);
+  } catch (e) {
+    return { ok: false, error: `The stored state is not JSON: ${e.message}` };
+  }
   const problem = stateProblem(s);
   return problem ? { ok: false, error: problem } : { ok: true, state: s };
 }

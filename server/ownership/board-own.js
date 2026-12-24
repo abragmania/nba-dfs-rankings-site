@@ -20,9 +20,23 @@ function shareFor(slate, pool, kind) {
   try {
     const share = pickShare(readShare(slate, undefined, kind), pool);
     // a run that failed for these figures is not run again (its note stands), unless it was a time limit, a stopped thread or a failed save and the note is 10 minutes old (round 2)
-    const want = share.state !== "fresh" && (share.state !== "failed" || shareRetryDue(share.note, Date.now())) && pool.men.length ? { slate, key: pool.key, men: pool.men, kind } : null;
+    const want =
+      share.state !== "fresh" && (share.state !== "failed" || shareRetryDue(share.note, Date.now())) && pool.men.length
+        ? { slate, key: pool.key, men: pool.men, kind }
+        : null;
     return { share, want };
-  } catch (e) { throwIfCodeFault(e); error("the optimal-lineup share could not be read", { slate, kind, message: e.message }); return { share: { state: "problem", byId: null, why: `the optimal-lineup share could not be read (${e.message.slice(0, 120)})` }, want: null }; }
+  } catch (e) {
+    throwIfCodeFault(e);
+    error("the optimal-lineup share could not be read", { slate, kind, message: e.message });
+    return {
+      share: {
+        state: "problem",
+        byId: null,
+        why: `the optimal-lineup share could not be read (${e.message.slice(0, 120)})`,
+      },
+      want: null,
+    };
+  }
 }
 
 /** His past (past.js; the lead 12-03): the public site's baked table rides in its fit (fit-file.js bakedFit), else it is read here from the committed box scores and slates. */
@@ -30,8 +44,11 @@ function pastOf(fit, slate) {
   if (!NEEDS_PAST || !fit) return null;
   try {
     const c = fit.past?.slate === slate ? checkPast(fit.past, slate) : null;
-    return c ? c.past ?? { problem: c.problem } : readPast(slate);
-  } catch (e) { error("the ownership model's past inputs could not be read", { slate, message: e.message }); return { problem: `his past could not be read (${e.message.slice(0, 120)})` }; }
+    return c ? (c.past ?? { problem: c.problem }) : readPast(slate);
+  } catch (e) {
+    error("the ownership model's past inputs could not be read", { slate, message: e.message });
+    return { problem: `his past could not be read (${e.message.slice(0, 120)})` };
+  }
 }
 
 /**
@@ -42,41 +59,83 @@ export const linesStale = (solo) => Boolean(solo) && !Number.isInteger(solo.game
 
 /** Our ownership for these players: { read, fit, state (the refit's), solo (solo-live.js applySolo's), comb (live.js combOwn's), sf (AB%'s foot) }. refit as withOurOwnership takes it. */
 function ownershipOf(players, games, slate, refit) {
-  const read = readFit(), fit = read.fit ?? null;
-  let soloShare = null, want = null;
-  if (fit?.solo?.features.includes("opt_share")) ({ share: soloShare, want } = shareFor(slate, soloPool(players), "solo"));
+  const read = readFit(),
+    fit = read.fit ?? null;
+  let soloShare = null,
+    want = null;
+  if (fit?.solo?.features.includes("opt_share"))
+    ({ share: soloShare, want } = shareFor(slate, soloPool(players), "solo"));
   const past = pastOf(fit, slate);
   let state = null;
-  const guards = guardSettings(), set = inputsSetting();
+  const guards = guardSettings(),
+    set = inputsSetting();
   if (refit) {
     // stale (G62, the lead 3:08 PM 12-05): a saved fit made for other inputs than the code's starts the refit now, never waiting for new contest results; also a fit whose guards
     // (question O-7, guards.js) differ from the settings: the board reads the saved fit as it is until the new one lands
     const guardStale = Boolean(fit?.solo) && guardsDiffer(fit.solo, guards);
     // likewise a fit on the other model's inputs than NBADFS_OWN_INPUTS asks for (inputs.js)
     const inputsStale = Boolean(fit?.solo) && soloModelOf(fit.solo.features) !== set.inputs;
-    try { state = refit(fit, { share: want, stale: Boolean(read.stale || fit?.solo_stale || guardStale || inputsStale || linesStale(fit?.solo)) }); } catch (e) { state = { failed: `it could not be started (${e.message.slice(0, 120)})` }; error("the ownership refit could not be started", { message: e.message }); }
+    try {
+      state = refit(fit, {
+        share: want,
+        stale: Boolean(read.stale || fit?.solo_stale || guardStale || inputsStale || linesStale(fit?.solo)),
+      });
+    } catch (e) {
+      state = { failed: `it could not be started (${e.message.slice(0, 120)})` };
+      error("the ownership refit could not be started", { message: e.message });
+    }
   }
   let solo;
-  try { solo = applySolo(players, games, fit?.solo ?? null, { share: soloShare, past, spend: fit?.spend?.mean ?? null, slate }); } catch (e) {
+  try {
+    solo = applySolo(players, games, fit?.solo ?? null, {
+      share: soloShare,
+      past,
+      spend: fit?.spend?.mean ?? null,
+      slate,
+    });
+  } catch (e) {
     error("AB% could not be worked out", { slate, message: e.message });
     solo = { state: "error", byId: new Map(), why: e.message.slice(0, 160) };
   }
   // AB%'s blank reason: its own part's problem, or the whole fit's, with the refit for new inputs said after it (G62, the lead 3:08 PM 12-05)
-  const soloWhy = fit?.solo_problem ?? read.problem ?? null, stale = Boolean(read.stale || fit?.solo_stale);
+  const soloWhy = fit?.solo_problem ?? read.problem ?? null,
+    stale = Boolean(read.stale || fit?.solo_stale);
   // a fit on the inputs before the newest change (fit-file.js checkSolo, model-core.js SOLO_OLD) is read as it is, said, while the refit runs: AB% is never blank for a change of inputs
-  const oldNote = fit?.solo && fit.solo_stale ? `read from the saved fit made on the earlier inputs until the refit lands${refitWords(state)}` : null;
-  const sf = soloFoot(solo, fit?.solo ?? null, soloWhy ? `${soloWhy}${stale ? refitWords(state) : ""}` : null, [...guards.problems, ...set.problems], oldNote);
+  const oldNote =
+    fit?.solo && fit.solo_stale
+      ? `read from the saved fit made on the earlier inputs until the refit lands${refitWords(state)}`
+      : null;
+  const sf = soloFoot(
+    solo,
+    fit?.solo ?? null,
+    soloWhy ? `${soloWhy}${stale ? refitWords(state) : ""}` : null,
+    [...guards.problems, ...set.problems],
+    oldNote,
+  );
   const abWhy = solo.state === "ok" ? null : sf.line.replace(/^AB%: (blank(?: tonight)?: )?/, "");
   return { read, fit, state, solo, sf, comb: combOwn(players, solo, abWhy) };
 }
 
 /** Each man with our_own and our_own_note (Comb%), solo_own and solo_own_note (AB%), and Comb% as his ownership (live.js asMainOwn). */
-const laidOn = (players, comb, solo, soloBlank) => players.map((p) => {
-  const o = comb.byId.get(String(p.dk_id)), s = solo?.byId?.get(String(p.dk_id));
-  // comb_basis ("ab": our AB% alone because TwoGun's ownership is not in yet; "avg": the plain average) rides on each row so a record made from the rows can tell the nights apart; never drawn per row
-  return asMainOwn({ ...p, comb_basis: comb.basis, our_own: o?.own ?? null, our_own_note: o?.note ?? "no Comb% for him", solo_own: s?.own ?? null, solo_own_note: s?.note ?? soloBlank }, o?.own);
-});
-const soloBlankOf = (solo, sf) => (solo?.state === "ok" ? "no AB% for him" : `AB% is blank: ${sf.line.replace(/^AB%: (blank(?: tonight)?: )?/, "")}`);
+const laidOn = (players, comb, solo, soloBlank) =>
+  players.map((p) => {
+    const o = comb.byId.get(String(p.dk_id)),
+      s = solo?.byId?.get(String(p.dk_id));
+    // comb_basis ("ab": our AB% alone because TwoGun's ownership is not in yet; "avg": the plain average) rides on each row so a record made from the rows can tell the nights apart; never drawn per row
+    return asMainOwn(
+      {
+        ...p,
+        comb_basis: comb.basis,
+        our_own: o?.own ?? null,
+        our_own_note: o?.note ?? "no Comb% for him",
+        solo_own: s?.own ?? null,
+        solo_own_note: s?.note ?? soloBlank,
+      },
+      o?.own,
+    );
+  });
+const soloBlankOf = (solo, sf) =>
+  solo?.state === "ok" ? "no AB% for him" : `AB% is blank: ${sf.line.replace(/^AB%: (blank(?: tonight)?: )?/, "")}`;
 
 /**
  * The players with Comb% as their ownership, for every reader of the slate's players (server/slate/effective-players.js). No refit, no foot: the board's build adds those. The list
@@ -84,9 +143,21 @@ const soloBlankOf = (solo, sf) => (solo?.state === "ok" ? "no AB% for him" : `AB
  */
 export function withMainOwnership(players, games, slate) {
   if (!Array.isArray(players)) return players;
-  const { solo, sf, comb } = ownershipOf(players, games, slate, null), foot = combFoot(comb);
+  const { solo, sf, comb } = ownershipOf(players, games, slate, null),
+    foot = combFoot(comb);
   const out = laidOn(players, comb, solo, soloBlankOf(solo, sf));
-  Object.defineProperty(out, "ownModel", { value: { state: comb.comb ? "ok" : "blank", comb_basis: comb.basis, share_state: solo.share_state ?? null, share_used: solo.share_used ?? null, line: foot.line, comb: comb.comb, men: comb.men }, enumerable: false });
+  Object.defineProperty(out, "ownModel", {
+    value: {
+      state: comb.comb ? "ok" : "blank",
+      comb_basis: comb.basis,
+      share_state: solo.share_state ?? null,
+      share_used: solo.share_used ?? null,
+      line: foot.line,
+      comb: comb.comb,
+      men: comb.men,
+    },
+    enumerable: false,
+  });
   return out;
 }
 
@@ -96,16 +167,35 @@ export function withMainOwnership(players, games, slate) {
  */
 export function ownBuildNote(own) {
   if (!own) return null;
-  if (own.state !== "ok") return `These lineups were built with no Comb% (only your typed numbers count as ownership): ${own.line.replace(/^Comb%: [^;]*;? ?/, "") || "it was blank for this build"}.`;
-  const aloneNote = own.comb_basis === "ab" ? "These lineups were built on our own ownership only: Comb% was our AB% alone, because TwoGun's ownership was not in yet." : null;
-  if (own.share_state && own.share_state !== "fresh") return `${aloneNote ? `${aloneNote} ` : ""}These lineups were built on Comb% with AB% ${own.share_used ? "on the optimal-lineup share from this board's earlier figures" : "without the optimal-lineup share"} (${{ failed: "its run failed for these figures", problem: "its saved file could not be read", stale: "it was not yet worked out for these figures" }[own.share_state] ?? "it was not yet worked out for these figures"}).`;
+  if (own.state !== "ok")
+    return `These lineups were built with no Comb% (only your typed numbers count as ownership): ${own.line.replace(/^Comb%: [^;]*;? ?/, "") || "it was blank for this build"}.`;
+  const aloneNote =
+    own.comb_basis === "ab"
+      ? "These lineups were built on our own ownership only: Comb% was our AB% alone, because TwoGun's ownership was not in yet."
+      : null;
+  if (own.share_state && own.share_state !== "fresh")
+    return `${aloneNote ? `${aloneNote} ` : ""}These lineups were built on Comb% with AB% ${own.share_used ? "on the optimal-lineup share from this board's earlier figures" : "without the optimal-lineup share"} (${{ failed: "its run failed for these figures", problem: "its saved file could not be read", stale: "it was not yet worked out for these figures" }[own.share_state] ?? "it was not yet worked out for these figures"}).`;
   return aloneNote;
 }
 
 /** slateData with Comb% and AB% on each player, Comb% as each one's ownership, and own_model on the slate. refit(fit, { share, stale }) -> { running } | { failed } | null, or null (the tests and the site). */
 export function withOurOwnership(slateData, { refit = null } = {}) {
   if (!Array.isArray(slateData?.players)) return slateData;
-  const { state, solo, sf, comb } = ownershipOf(slateData.players, slateData.games, slateData.slate, refit), foot = combFoot(comb, state);
+  const { state, solo, sf, comb } = ownershipOf(slateData.players, slateData.games, slateData.slate, refit),
+    foot = combFoot(comb, state);
   const players = laidOn(slateData.players, comb, solo, soloBlankOf(solo, sf));
-  return { ...slateData, players, own_model: { line: foot.line, warn: foot.warn, state: comb.comb ? "ok" : "blank", comb_basis: comb.basis, ...(comb.basis === "ab" ? { comb_words: AB_ALONE_WORDS } : {}), solo_line: sf.line, solo_warn: sf.warn, solo_state: solo.state } };
+  return {
+    ...slateData,
+    players,
+    own_model: {
+      line: foot.line,
+      warn: foot.warn,
+      state: comb.comb ? "ok" : "blank",
+      comb_basis: comb.basis,
+      ...(comb.basis === "ab" ? { comb_words: AB_ALONE_WORDS } : {}),
+      solo_line: sf.line,
+      solo_warn: sf.warn,
+      solo_state: solo.state,
+    },
+  };
 }

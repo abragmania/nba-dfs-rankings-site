@@ -17,9 +17,13 @@ import { firstKey, lastKey } from "../lib/names.js";
 export function slateContext(slate, nowMs) {
   if (!Number.isFinite(nowMs)) return { error: "The time now must be a number of milliseconds." };
   const refMs = slateRefMs(slate?.name);
-  if (refMs == null) return { error: `The slate name ${JSON.stringify(slate?.name ?? null)} carries no date, so its tip times cannot be read.` };
+  if (refMs == null)
+    return {
+      error: `The slate name ${JSON.stringify(slate?.name ?? null)} carries no date, so its tip times cannot be read.`,
+    };
   const players = slate.players;
-  if (!Array.isArray(players) || !players.length) return { error: "The slate has no players; its state is unknown, so nothing was changed." };
+  if (!Array.isArray(players) || !players.length)
+    return { error: "The slate has no players; its state is unknown, so nothing was changed." };
   const byId = new Map(players.map((p) => [p.dk_id, p]));
   const departed = (slate.departed ?? []).filter((p) => !byId.has(p.dk_id));
   const departedById = new Map(departed.map((p) => [p.dk_id, p]));
@@ -27,7 +31,20 @@ export function slateContext(slate, nowMs) {
   const untimedIds = new Set(split.untimed.map((p) => p.dk_id));
   const started = new Set([...split.started].filter((id) => !untimedIds.has(id))); // startedSplit counts an untimed man as started; here he stays apart so the words say "tip unreadable"
   const outNames = new Set(); // TwoGun's Out list is never read (Adam 11-19): a man off the board is "gone from the board"
-  return { ctx: { name: slate.name, players, byId, departedById, started, untimed: untimedIds, outNames, nowMs, refMs, man: (id) => byId.get(id) ?? departedById.get(id) ?? null } };
+  return {
+    ctx: {
+      name: slate.name,
+      players,
+      byId,
+      departedById,
+      started,
+      untimed: untimedIds,
+      outNames,
+      nowMs,
+      refMs,
+      man: (id) => byId.get(id) ?? departedById.get(id) ?? null,
+    },
+  };
 }
 
 /** True for a man on the board marked Out (figures.js outFor: his own In beats an outside Out). Questionable and the rest do not count. */
@@ -38,17 +55,30 @@ export const isBoardOut = (p) => outFor(p, { engine: true });
  * [{ dk_id, name, why: "Out" | "gone from the board", text }], text }. A started or untimed man is not in it: he is frozen, not a choice.
  */
 export function outAlert(lineup, ctx) {
-  const men = lineup.filter((id) => id != null && (ctx.departedById.has(id) || isBoardOut(ctx.byId.get(id))) && !frozenWhy(id, ctx)).map((id) => {
-    const name = nameOf(id, ctx), isOut = ctx.byId.has(id) || ctx.outNames.has(name);
-    return { dk_id: id, name, why: isOut ? "Out" : "gone from the board", text: isOut ? `${name} is Out; the upload file will hold any row that writes him.` : `${name} is no longer on the newest pull.` };
-  });
+  const men = lineup
+    .filter((id) => id != null && (ctx.departedById.has(id) || isBoardOut(ctx.byId.get(id))) && !frozenWhy(id, ctx))
+    .map((id) => {
+      const name = nameOf(id, ctx),
+        isOut = ctx.byId.has(id) || ctx.outNames.has(name);
+      return {
+        dk_id: id,
+        name,
+        why: isOut ? "Out" : "gone from the board",
+        text: isOut
+          ? `${name} is Out; the upload file will hold any row that writes him.`
+          : `${name} is no longer on the newest pull.`,
+      };
+    });
   return men.length ? { kind: "out", men, text: men.map((m) => m.text).join(" ") } : null;
 }
 
 /** slateContext for this state: refuses a slate other than the one the state was made for. ctx.fileTable: DraftKings' own men from the
  *  uploaded file by id, which every written row is checked against (tableProblems); null when the stored file has none. */
 export function contextFor(state, slate, nowMs) {
-  if (slate?.name !== state.slate) return { error: `These entries are for ${state.slate}; the slate given is ${JSON.stringify(slate?.name ?? null)}.` };
+  if (slate?.name !== state.slate)
+    return {
+      error: `These entries are for ${state.slate}; the slate given is ${JSON.stringify(slate?.name ?? null)}.`,
+    };
   const departed = slate.departed ?? (Array.isArray(slate.players) ? departedFrom(state.fileMen, slate.players) : []);
   const read = slateContext({ ...slate, departed }, nowMs);
   if (read.ctx) read.ctx.fileTable = state.fileMen?.length ? new Map(state.fileMen.map((p) => [p.dk_id, p])) : null;
@@ -70,15 +100,21 @@ export function tableProblems(entry, lineup, ctx) {
   if (!ctx.fileTable) return [];
   const costs = lineup.map((id) => ctx.fileTable.get(id)?.salary ?? ctx.man(id)?.salary),
     total = costs.every(Number.isFinite) ? costs.reduce((t, c) => t + c, 0) : null;
-  const over = total != null && total > SALARY_CAP ? [`This lineup costs ${dollars(total)} on DraftKings' own salaries, over the ${dollars(SALARY_CAP)} cap.`] : [];
+  const over =
+    total != null && total > SALARY_CAP
+      ? [`This lineup costs ${dollars(total)} on DraftKings' own salaries, over the ${dollars(SALARY_CAP)} cap.`]
+      : [];
   const touched = lineup.filter((id, i) => id !== entry.uploaded[i]);
   const men = [...new Set(touched)].flatMap((id) => {
-    const p = id == null ? null : ctx.byId.get(id), dk = ctx.fileTable.get(id);
+    const p = id == null ? null : ctx.byId.get(id),
+      dk = ctx.fileTable.get(id);
     if (!p) return [];
     if (!dk) return [`${p.name} (${id}) is not in DraftKings' table in this file.`];
-    if (!nameWords(p.name).some((w) => nameWords(dk.name).includes(w))) return [`Id ${id} is ${dk.name} in DraftKings' file, ${p.name} here.`];
+    if (!nameWords(p.name).some((w) => nameWords(dk.name).includes(w)))
+      return [`Id ${id} is ${dk.name} in DraftKings' file, ${p.name} here.`];
     const out = [];
-    if (dk.salary !== p.salary) out.push(`${p.name} costs ${dollars(dk.salary)} in DraftKings' file, ${dollars(p.salary)} here.`);
+    if (dk.salary !== p.salary)
+      out.push(`${p.name} costs ${dollars(dk.salary)} in DraftKings' file, ${dollars(p.salary)} here.`);
     const of = (x) => SLOTS.filter((s) => (x.roster_positions ?? []).includes(s)).join("/");
     if (of(dk) !== of(p)) out.push(`${p.name} plays ${of(dk)} in DraftKings' file, ${of(p) || "nowhere"} here.`);
     return out;
@@ -128,7 +164,10 @@ export function entryBlocks(entry, ctx) {
   const unknown = [...new Set(entry.uploaded.filter((id) => id != null && !ctx.man(id)))];
   return [
     ...entry.readFlags.map((f) => `Entry ${entry.entryId}: ${f}`),
-    ...unknown.map((id) => `Entry ${entry.entryId}: ${nameOf(id, ctx, [entry])} (${id}) is not on the slate, so his tip cannot be read and this entry cannot be changed.`),
+    ...unknown.map(
+      (id) =>
+        `Entry ${entry.entryId}: ${nameOf(id, ctx, [entry])} (${id}) is not on the slate, so his tip cannot be read and this entry cannot be changed.`,
+    ),
   ];
 }
 
@@ -148,7 +187,10 @@ export function partLineupProblems(lineup, ctx) {
   if (lineup.every((id) => id != null)) return lineupProblems(lineup, ctx);
   const unknown = lineup.filter((id) => id != null && !ctx.man(id));
   if (unknown.length) return unknown.map((id) => `${id} is not on the slate.`);
-  return checkLineup(lineup.map((id) => (id == null ? null : ctx.man(id))), { minGames: 0 }).reasons.filter((r) => !/empty slots?\.$/.test(r));
+  return checkLineup(
+    lineup.map((id) => (id == null ? null : ctx.man(id))),
+    { minGames: 0 },
+  ).reasons.filter((r) => !/empty slots?\.$/.test(r));
 }
 
 /** The slots where writing `lineup` to this entry would move, remove or add a man who may no longer be touched, as sentences. A man
@@ -156,11 +198,17 @@ export function partLineupProblems(lineup, ctx) {
 export function frozenProblems(entry, lineup, ctx, confirmed = []) {
   const out = [];
   for (const i of slotsDiffering(entry.uploaded, lineup)) {
-    const was = entry.uploaded[i], now = lineup[i];
+    const was = entry.uploaded[i],
+      now = lineup[i];
     const whyWas = was != null && frozenWhy(was, ctx, entry);
     if (whyWas) out.push(`${nameOf(was, ctx, [entry])} must stay at ${SLOTS[i]} in entry ${entry.entryId}: ${whyWas}.`);
-    const whyNow = now == null ? null : frozenWhy(now, ctx, entry) ?? (ctx.departedById.has(now) && !confirmed.includes(now) ? "he is no longer on the newest pull" : null);
-    if (whyNow) out.push(`${nameOf(now, ctx, [entry])} cannot be written at ${SLOTS[i]} in entry ${entry.entryId}: ${whyNow}.`);
+    const whyNow =
+      now == null
+        ? null
+        : (frozenWhy(now, ctx, entry) ??
+          (ctx.departedById.has(now) && !confirmed.includes(now) ? "he is no longer on the newest pull" : null));
+    if (whyNow)
+      out.push(`${nameOf(now, ctx, [entry])} cannot be written at ${SLOTS[i]} in entry ${entry.entryId}: ${whyNow}.`);
   }
   return out;
 }
@@ -173,16 +221,26 @@ export function exportProblems(entry, lineup, ctx, confirmed = []) {
   if (blocks.length) return blocks;
   const asUploaded = lineup.every((id) => id != null) && !slotsDiffering(entry.uploaded, lineup).length;
   if (asUploaded) return outProblems(entry, lineup, ctx);
-  return [...frozenProblems(entry, lineup, ctx, confirmed), ...lineupProblems(lineup, ctx), ...tableProblems(entry, lineup, ctx), ...outProblems(entry, lineup, ctx)];
+  return [
+    ...frozenProblems(entry, lineup, ctx, confirmed),
+    ...lineupProblems(lineup, ctx),
+    ...tableProblems(entry, lineup, ctx),
+    ...outProblems(entry, lineup, ctx),
+  ];
 }
 
 /** A man Out on the board whose game has not started keeps the row out of the file, as the DK file refuses him (Adam, 11-13). A frozen man
  *  (started, untimed, or marked LOCKED in this entry's file) stays where he is and only gets the screen's note. */
 function outProblems(entry, lineup, ctx) {
   // Out on the board, or left the players for TwoGun's out list (departed, and his name on it): the same man outAlert calls Out.
-  const isOutMan = (id) => isBoardOut(ctx.byId.get(id)) || (ctx.departedById.has(id) && ctx.outNames.has(nameOf(id, ctx, [entry])));
-  return [...new Set(lineup)].filter((id) => id != null && isOutMan(id) && !frozenWhy(id, ctx, entry))
-    .map((id) => `${nameOf(id, ctx, [entry])} is Out and his game has not started, so entry ${entry.entryId} is not written.`);
+  const isOutMan = (id) =>
+    isBoardOut(ctx.byId.get(id)) || (ctx.departedById.has(id) && ctx.outNames.has(nameOf(id, ctx, [entry])));
+  return [...new Set(lineup)]
+    .filter((id) => id != null && isOutMan(id) && !frozenWhy(id, ctx, entry))
+    .map(
+      (id) =>
+        `${nameOf(id, ctx, [entry])} is Out and his game has not started, so entry ${entry.entryId} is not written.`,
+    );
 }
 
 /**
@@ -202,7 +260,8 @@ export function entryStatus(entry, lineup, ctx, confirmed = []) {
  *  spot has one lineup, so one that holds him there is illegal for an entry that does not, and one that does not is illegal for the
  *  others. A blank entry holds nobody, so it does not count: the man simply cannot be written to it, which entryStatus says. */
 export function spotDisagreements(state, spot, ctx) {
-  const entries = spotEntries(state, spot).filter(holdsMen), seen = new Map();
+  const entries = spotEntries(state, spot).filter(holdsMen),
+    seen = new Map();
   for (const e of entries) {
     e.uploaded.forEach((id, i) => {
       const why = id == null ? null : frozenWhy(id, ctx, e);
@@ -211,7 +270,15 @@ export function spotDisagreements(state, spot, ctx) {
       const missing = entries.filter((x) => x.uploaded[i] !== id).map((x) => x.entryId);
       if (!missing.length) return;
       const name = nameOf(id, ctx, entries);
-      seen.set(`${i}|${id}`, { slot: SLOTS[i], dk_id: id, name, why, holding, missing, text: `${spot} entries disagree on ${name} at ${SLOTS[i]} (${why}): ${holding.join(", ")} hold him there, ${missing.join(", ")} do not. Split them into another spot.` });
+      seen.set(`${i}|${id}`, {
+        slot: SLOTS[i],
+        dk_id: id,
+        name,
+        why,
+        holding,
+        missing,
+        text: `${spot} entries disagree on ${name} at ${SLOTS[i]} (${why}): ${holding.join(", ")} hold him there, ${missing.join(", ")} do not. Split them into another spot.`,
+      });
     });
   }
   return [...seen.values()];
@@ -219,24 +286,33 @@ export function spotDisagreements(state, spot, ctx) {
 
 /** Why this spot's lineup cannot be changed, as sentences; none when it can. */
 export function spotBlocks(state, spot, ctx) {
-  return [...spotEntries(state, spot).flatMap((e) => entryBlocks(e, ctx)), ...spotDisagreements(state, spot, ctx).map((d) => d.text)];
+  return [
+    ...spotEntries(state, spot).flatMap((e) => entryBlocks(e, ctx)),
+    ...spotDisagreements(state, spot, ctx).map((d) => d.text),
+  ];
 }
 
 /** The men who must stay in this spot's lineup and where, for optimize(): { dk_id: slot name }. Read only when the spot has no
  *  blocks, so its entries agree. */
 export function spotPins(state, spot, ctx) {
   const pinned = {};
-  for (const e of spotEntries(state, spot)) Object.assign(pinned, pinsOf({ slots: e.uploaded, started: heldIds(e, ctx) }).pinned);
+  for (const e of spotEntries(state, spot))
+    Object.assign(pinned, pinsOf({ slots: e.uploaded, started: heldIds(e, ctx) }).pinned);
   return pinned;
 }
 
 /** What one slot lost and gained between two lineups, for a lineup update: [{ slot, out, in }], each man { dk_id, name } or null. */
 export function movesBetween(before, after, ctx, entries = []) {
   const man = (id) => (id == null ? null : { dk_id: id, name: nameOf(id, ctx, entries) });
-  return SLOTS.map((slot, i) => (before[i] === after[i] ? null : { slot, out: man(before[i]), in: man(after[i]) })).filter(Boolean);
+  return SLOTS.map((slot, i) =>
+    before[i] === after[i] ? null : { slot, out: man(before[i]), in: man(after[i]) },
+  ).filter(Boolean);
 }
 
-const sumOf = (men, key) => (men.length === SLOTS.length && men.every((p) => Number.isFinite(p?.[key])) ? men.reduce((t, p) => t + p[key], 0) : null);
+const sumOf = (men, key) =>
+  men.length === SLOTS.length && men.every((p) => Number.isFinite(p?.[key]))
+    ? men.reduce((t, p) => t + p[key], 0)
+    : null;
 
 /**
  * What the screen draws for one spot at this now. slots: { slot, dk_id, name, at_upload_id, at_upload_name, changed, frozen, frozen_id, why }:
@@ -246,45 +322,96 @@ const sumOf = (men, key) => (men.length === SLOTS.length && men.every((p) => Num
  * last change to the spot left on it. alert is outAlert for its lineup, which also turns the spot amber. unusable is the men out of this spot. salary and projection are null when any man's figure is missing, never a partial total or zero.
  */
 export function spotView(state, spot, ctx) {
-  const entries = spotEntries(state, spot), lineup = lineupOf(state, spot), row = Object.hasOwn(state.spots, spot) ? state.spots[spot] : null;
+  const entries = spotEntries(state, spot),
+    lineup = lineupOf(state, spot),
+    row = Object.hasOwn(state.spots, spot) ? state.spots[spot] : null;
   const blocks = spotBlocks(state, spot, ctx);
   const holderAt = (i) => entries.find((e) => e.uploaded[i] != null && frozenWhy(e.uploaded[i], ctx, e)) ?? null;
   const slots = SLOTS.map((slot, i) => {
-    const id = lineup[i], up = row?.atUpload?.[i] ?? null, holder = holderAt(i);
+    const id = lineup[i],
+      up = row?.atUpload?.[i] ?? null,
+      holder = holderAt(i);
     return {
-      slot, dk_id: id, name: id == null ? null : nameOf(id, ctx, entries),
-      at_upload_id: up, at_upload_name: up == null ? null : nameOf(up, ctx, entries),
+      slot,
+      dk_id: id,
+      name: id == null ? null : nameOf(id, ctx, entries),
+      at_upload_id: up,
+      at_upload_name: up == null ? null : nameOf(up, ctx, entries),
       changed: row?.atUpload ? id !== up : id != null,
-      frozen: holder != null, frozen_id: holder?.uploaded[i] ?? null, why: holder ? frozenWhy(holder.uploaded[i], ctx, holder) : null,
+      frozen: holder != null,
+      frozen_id: holder?.uploaded[i] ?? null,
+      why: holder ? frozenWhy(holder.uploaded[i], ctx, holder) : null,
     };
   });
   const present = [...new Set([...lineup, ...entries.flatMap((e) => e.uploaded)].filter((id) => id != null))];
-  const alert = outAlert(lineup, ctx), confirmed = row?.confirmedOut ?? [];
-  const flags = [...new Set([
-    ...blocks,
-    ...(row?.atUploadWhy ? [row.atUploadWhy] : []),
-    ...(alert ? alert.men.map((m) => m.text) : []),
-    ...present.filter((id) => ctx.departedById.has(id)).map((id) => `${nameOf(id, ctx, entries)} is no longer on the newest pull.`),
-    ...present.filter((id) => ctx.untimed.has(id)).map((id) => `${nameOf(id, ctx, entries)}'s tip time is unreadable: he is held in his slot, and cannot be added elsewhere.`),
-    ...entries.flatMap((e) => frozenProblems(e, lineup, ctx, confirmed)),
-  ])];
+  const alert = outAlert(lineup, ctx),
+    confirmed = row?.confirmedOut ?? [];
+  const flags = [
+    ...new Set([
+      ...blocks,
+      ...(row?.atUploadWhy ? [row.atUploadWhy] : []),
+      ...(alert ? alert.men.map((m) => m.text) : []),
+      ...present
+        .filter((id) => ctx.departedById.has(id))
+        .map((id) => `${nameOf(id, ctx, entries)} is no longer on the newest pull.`),
+      ...present
+        .filter((id) => ctx.untimed.has(id))
+        .map(
+          (id) =>
+            `${nameOf(id, ctx, entries)}'s tip time is unreadable: he is held in his slot, and cannot be added elsewhere.`,
+        ),
+      ...entries.flatMap((e) => frozenProblems(e, lineup, ctx, confirmed)),
+    ]),
+  ];
   const mode = row?.mode ?? modeFromName(spot);
   const men = lineup.map((id) => (id == null ? null : manFor(ctx, id, mode))); // the spot's own mode's thumbs (Adam 1:24 PM 11-20; board-excludes.js)
   const rows = entries.map((e) => {
     const { status, changedSlots, reasons } = entryStatus(e, lineup, ctx, confirmed);
-    return { entryId: e.entryId, contestName: e.contestName, status, changed: changedSlots.length > 0, changedSlots, amber: status === "held", reasons };
+    return {
+      entryId: e.entryId,
+      contestName: e.contestName,
+      status,
+      changed: changedSlots.length > 0,
+      changedSlots,
+      amber: status === "held",
+      reasons,
+    };
   });
-  return { spot, mode, proven: row?.proven ?? null, notes: row?.notes ?? [], duplicate: row?.duplicate ?? null, atUploadWhy: row?.atUploadWhy ?? null, confirmedOut: confirmed, alert, unusable: Object.hasOwn(state.unusable, spot) ? state.unusable[spot] : [], slots, flags, amber: blocks.length > 0 || alert != null || rows.some((r) => r.amber), salary: sumOf(men, "salary"), projection: sumOf(men, "projection"), entries: rows };
+  return {
+    spot,
+    mode,
+    proven: row?.proven ?? null,
+    notes: row?.notes ?? [],
+    duplicate: row?.duplicate ?? null,
+    atUploadWhy: row?.atUploadWhy ?? null,
+    confirmedOut: confirmed,
+    alert,
+    unusable: Object.hasOwn(state.unusable, spot) ? state.unusable[spot] : [],
+    slots,
+    flags,
+    amber: blocks.length > 0 || alert != null || rows.some((r) => r.amber),
+    salary: sumOf(men, "salary"),
+    projection: sumOf(men, "projection"),
+    entries: rows,
+  };
 }
 
 /** The entries-to-spots table for the screen: one row per entry in file order, { entryId, contestName, contestId, entryFee, spot,
  *  proposedSpot, reservation, flags }. flags name men off the slate, unreadable slots and men gone from the newest pull. */
 export function entryRows(state, ctx) {
   return state.entries.map((e) => ({
-    entryId: e.entryId, contestName: e.contestName, contestId: e.contestId, entryFee: e.entryFee,
+    entryId: e.entryId,
+    contestName: e.contestName,
+    contestId: e.contestId,
+    entryFee: e.entryFee,
     spot: state.entrySpots[e.entryId] ?? null,
     proposedSpot: state.proposals[e.entryId] ?? null,
     reservation: e.uploaded.every((id) => id == null),
-    flags: [...entryBlocks(e, ctx), ...[...new Set(e.uploaded)].filter((id) => id != null && ctx.departedById.has(id)).map((id) => `${nameOf(id, ctx, [e])} is no longer on the newest pull.`)],
+    flags: [
+      ...entryBlocks(e, ctx),
+      ...[...new Set(e.uploaded)]
+        .filter((id) => id != null && ctx.departedById.has(id))
+        .map((id) => `${nameOf(id, ctx, [e])} is no longer on the newest pull.`),
+    ],
   }));
 }

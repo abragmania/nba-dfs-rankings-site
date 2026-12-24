@@ -26,14 +26,33 @@ const put = (map, spot, ids) => {
 export function landLateLocks(saved, spot, late, ctx) {
   const brought = saved.lateLocks?.[spot] ?? [],
     his = (saved.keptMen?.[spot] ?? []).filter((id) => !brought.includes(id));
-  if (!late) return { saved: brought.length ? { ...saved, keptMen: put(saved.keptMen, spot, his), lateLocks: put(saved.lateLocks, spot, []) } : saved, notes: [] };
+  if (!late)
+    return {
+      saved: brought.length
+        ? { ...saved, keptMen: put(saved.keptMen, spot, his), lateLocks: put(saved.lateLocks, spot, []) }
+        : saved,
+      notes: [],
+    };
   const lineup = lineupOf(saved.state, spot),
     mine = his.filter((id) => lineup.includes(id)),
-    men = [...late.started, ...late.lock].filter((id) => lineup.includes(id) && !ctx.started.has(id) && !ctx.untimed.has(id)),
+    men = [...late.started, ...late.lock].filter(
+      (id) => lineup.includes(id) && !ctx.started.has(id) && !ctx.untimed.has(id),
+    ),
     cannot = men.filter((id) => !ctx.byId.has(id) || unusableIn(saved.state, spot).includes(id)),
     locks = men.filter((id) => !cannot.includes(id) && !mine.includes(id));
-  const notes = cannot.length ? [`${spot}: ${cannot.map((id) => nameOf(id, ctx, saved.state.entries)).join(", ")} could not be locked from the saved Late lineup (off the slate, or taken out of ${spot} earlier).`] : [];
-  return { saved: { ...saved, keptMen: put(saved.keptMen, spot, [...mine, ...locks]), lateLocks: put(saved.lateLocks, spot, locks) }, notes };
+  const notes = cannot.length
+    ? [
+        `${spot}: ${cannot.map((id) => nameOf(id, ctx, saved.state.entries)).join(", ")} could not be locked from the saved Late lineup (off the slate, or taken out of ${spot} earlier).`,
+      ]
+    : [];
+  return {
+    saved: {
+      ...saved,
+      keptMen: put(saved.keptMen, spot, [...mine, ...locks]),
+      lateLocks: put(saved.lateLocks, spot, locks),
+    },
+    notes,
+  };
 }
 
 /** Spots put back to their upload (Reset, Undo): every lock a Late lineup brought there goes, also on a man the uploaded lineup holds too, for
@@ -51,7 +70,15 @@ export function settleLateLocks(saved) {
       stay = ids.filter((id) => kept.includes(id) && lineup.includes(id));
     if (stay.length === ids.length) continue;
     const gone = ids.filter((id) => !lineup.includes(id));
-    out = { ...out, keptMen: put(out.keptMen, spot, kept.filter((id) => !gone.includes(id))), lateLocks: put(out.lateLocks, spot, stay) };
+    out = {
+      ...out,
+      keptMen: put(
+        out.keptMen,
+        spot,
+        kept.filter((id) => !gone.includes(id)),
+      ),
+      lateLocks: put(out.lateLocks, spot, stay),
+    };
   }
   return out;
 }

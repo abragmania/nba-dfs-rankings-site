@@ -14,9 +14,17 @@
 /** On or off by default (question O-8, Adam's go 2:44 PM 12-09): the ceiling on, the clamp off. */
 export const GUARD_DEFAULT = Object.freeze({ clamp: false, ceiling: true });
 /** Each guard's environment setting and its words. */
-const SETTING = { clamp: ["NBADFS_OWN_CLAMP", "the input clamp"], ceiling: ["NBADFS_OWN_CEILING", "the slate-size ceiling"] };
+const SETTING = {
+  clamp: ["NBADFS_OWN_CLAMP", "the input clamp"],
+  ceiling: ["NBADFS_OWN_CEILING", "the slate-size ceiling"],
+};
 /** The slate-size groups, by games on the slate (the scout's groups of 12-09). */
-export const SIZE_GROUPS = Object.freeze([{ name: "2-3", min: 1, max: 3 }, { name: "4-5", min: 4, max: 5 }, { name: "6-8", min: 6, max: 8 }, { name: "9+", min: 9, max: Infinity }]);
+export const SIZE_GROUPS = Object.freeze([
+  { name: "2-3", min: 1, max: 3 },
+  { name: "4-5", min: 4, max: 5 },
+  { name: "6-8", min: 6, max: 8 },
+  { name: "9+", min: 9, max: Infinity },
+]);
 export const CEIL_MARGIN = 5; // ownership points above the group's highest real top man
 export const CEIL_KNEE = 20; // the knee, this many points under the ceiling
 export const CEIL_MIN_NIGHTS = 2; // a group with fewer training nights reads the ceiling over all of them
@@ -29,28 +37,48 @@ export function guardSettings(env = process.env) {
   for (const [key, [name, words]] of Object.entries(SETTING)) {
     const v = env?.[name];
     if (v === undefined || v === "") continue;
-    if (v === "on" || v === "off") out[key] = v === "on"; else out.problems.push(`${name} is "${String(v).slice(0, 20)}", not on or off, so ${words} stays ${out[key] ? "on" : "off"}`);
+    if (v === "on" || v === "off") out[key] = v === "on";
+    else
+      out.problems.push(
+        `${name} is "${String(v).slice(0, 20)}", not on or off, so ${words} stays ${out[key] ? "on" : "off"}`,
+      );
   }
   return out;
 }
 
 /** Which guards a fitted model carries: { clamp, ceiling }. model: fitModel's, or the fit file's solo part. Pure. */
-export const guardsOf = (model) => ({ clamp: Array.isArray(model?.zlo) && Array.isArray(model?.zhi), ceiling: Boolean(model?.ceiling) });
+export const guardsOf = (model) => ({
+  clamp: Array.isArray(model?.zlo) && Array.isArray(model?.zhi),
+  ceiling: Boolean(model?.ceiling),
+});
 
 /** Whether a saved fit's guards differ from the settings (the app refits then). Pure. */
-export const guardsDiffer = (model, settings) => { const g = guardsOf(model); return g.clamp !== Boolean(settings?.clamp) || g.ceiling !== Boolean(settings?.ceiling); };
+export const guardsDiffer = (model, settings) => {
+  const g = guardsOf(model);
+  return g.clamp !== Boolean(settings?.clamp) || g.ceiling !== Boolean(settings?.ceiling);
+};
 
 /** Each column's lowest and highest value over the rows: { zlo, zhi }. rows: arrays of one length (standardized inputs). Pure. */
 export function zRange(rows) {
-  const d = rows[0]?.length ?? 0, zlo = new Array(d).fill(Infinity), zhi = new Array(d).fill(-Infinity);
-  for (const r of rows) for (let j = 0; j < d; j++) { if (r[j] < zlo[j]) zlo[j] = r[j]; if (r[j] > zhi[j]) zhi[j] = r[j]; }
+  const d = rows[0]?.length ?? 0,
+    zlo = new Array(d).fill(Infinity),
+    zhi = new Array(d).fill(-Infinity);
+  for (const r of rows)
+    for (let j = 0; j < d; j++) {
+      if (r[j] < zlo[j]) zlo[j] = r[j];
+      if (r[j] > zhi[j]) zhi[j] = r[j];
+    }
   return { zlo: zlo.map((v) => (Number.isFinite(v) ? v : 0)), zhi: zhi.map((v) => (Number.isFinite(v) ? v : 0)) };
 }
 
 /** A row held inside the range, and whether any input moved: { z, moved }. Pure. */
 export function clampRow(z, zlo, zhi) {
   let moved = false;
-  const out = z.map((v, j) => { const c = Math.min(zhi[j], Math.max(zlo[j], v)); if (c !== v) moved = true; return c; });
+  const out = z.map((v, j) => {
+    const c = Math.min(zhi[j], Math.max(zlo[j], v));
+    if (c !== v) moved = true;
+    return c;
+  });
   return { z: out, moved };
 }
 
@@ -62,19 +90,32 @@ export const sizeGroupOf = (games) => SIZE_GROUPS.find((g) => games >= g.min && 
  * ownership) over the nights. nights: [{ games, actual: [pct] }]; a night with no ownership above 0 is not read. null when none is read. Pure.
  */
 export function ceilingOf(nights) {
-  const tops = nights.map((n) => ({ games: n.games, top: Math.max(0, ...(n.actual ?? []).filter(isNum)) })).filter((t) => t.top > 0 && isNum(t.games));
+  const tops = nights
+    .map((n) => ({ games: n.games, top: Math.max(0, ...(n.actual ?? []).filter(isNum)) }))
+    .filter((t) => t.top > 0 && isNum(t.games));
   if (!tops.length) return null;
   const sum = (list) => ({ top: Math.round(Math.max(...list.map((t) => t.top)) * 100) / 100, nights: list.length });
   const groups = {};
-  for (const g of SIZE_GROUPS) { const list = tops.filter((t) => sizeGroupOf(t.games) === g.name); if (list.length) groups[g.name] = sum(list); }
+  for (const g of SIZE_GROUPS) {
+    const list = tops.filter((t) => sizeGroupOf(t.games) === g.name);
+    if (list.length) groups[g.name] = sum(list);
+  }
   return { margin: CEIL_MARGIN, knee: CEIL_KNEE, min_nights: CEIL_MIN_NIGHTS, all: sum(tops), groups };
 }
 
 /** The ceiling and knee for a night with this many games: { group, cap, knee, from ("group" or "all") }. ceiling: ceilingOf's. Pure. */
 export function ceilingFor(ceiling, games) {
-  const group = sizeGroupOf(games), own = group ? ceiling.groups?.[group] : null, use = own && own.nights >= ceiling.min_nights ? own : ceiling.all;
+  const group = sizeGroupOf(games),
+    own = group ? ceiling.groups?.[group] : null,
+    use = own && own.nights >= ceiling.min_nights ? own : ceiling.all;
   const cap = Math.min(100, use.top + ceiling.margin);
-  return { group, cap, knee: cap - ceiling.knee, from: use === own ? "group" : "all", ...(ceiling.even === true ? { even: true } : {}) }; // even: the rising model's (easeEvenly)
+  return {
+    group,
+    cap,
+    knee: cap - ceiling.knee,
+    from: use === own ? "group" : "all",
+    ...(ceiling.even === true ? { even: true } : {}),
+  }; // even: the rising model's (easeEvenly)
 }
 
 /** One share eased above the knee toward the cap (never reaching it); at or under the knee, as it was. Pure. */
@@ -90,15 +131,25 @@ export function softTop(x, cap, knee) {
  * left at the cap (the caller keeps its plain water-fill). Pure.
  */
 export function easeTop(raw, { cap, knee }, fill, { total, max }) {
-  const eased = new Set(), out = raw.slice();
+  const eased = new Set(),
+    out = raw.slice();
   for (let turn = 0; turn < raw.length; turn++) {
     const more = raw.map((_, i) => i).filter((i) => !eased.has(i) && out[i] > knee);
     if (!more.length) break;
-    for (const i of more) { eased.add(i); out[i] = softTop(out[i], cap, knee); }
-    const rest = raw.map((_, i) => i).filter((i) => !eased.has(i)), left = total - [...eased].reduce((a, i) => a + out[i], 0);
+    for (const i of more) {
+      eased.add(i);
+      out[i] = softTop(out[i], cap, knee);
+    }
+    const rest = raw.map((_, i) => i).filter((i) => !eased.has(i)),
+      left = total - [...eased].reduce((a, i) => a + out[i], 0);
     if (rest.length * max < left || left <= 0) return null;
-    const filled = fill(rest.map((i) => raw[i]), { total: left, cap: max });
-    rest.forEach((i, k) => { out[i] = filled[k]; });
+    const filled = fill(
+      rest.map((i) => raw[i]),
+      { total: left, cap: max },
+    );
+    rest.forEach((i, k) => {
+      out[i] = filled[k];
+    });
   }
   return eased.size ? { out, eased: [...eased] } : null;
 }
@@ -129,6 +180,16 @@ export function easeEvenly(raw, { cap, knee }, { total }) {
 /** A fit file's ceiling part checked: true when usable. Pure. */
 export function ceilingUsable(c) {
   const part = (p) => p && isNum(p.top) && p.top > 0 && Number.isInteger(p.nights) && p.nights > 0;
-  return Boolean(c && isNum(c.margin) && isNum(c.knee) && c.knee > 0 && Number.isInteger(c.min_nights) && (c.even === undefined || c.even === true) && part(c.all) && c.groups && typeof c.groups === "object"
-    && Object.entries(c.groups).every(([k, p]) => SIZE_GROUPS.some((g) => g.name === k) && part(p)));
+  return Boolean(
+    c &&
+    isNum(c.margin) &&
+    isNum(c.knee) &&
+    c.knee > 0 &&
+    Number.isInteger(c.min_nights) &&
+    (c.even === undefined || c.even === true) &&
+    part(c.all) &&
+    c.groups &&
+    typeof c.groups === "object" &&
+    Object.entries(c.groups).every(([k, p]) => SIZE_GROUPS.some((g) => g.name === k) && part(p)),
+  );
 }

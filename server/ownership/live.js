@@ -18,7 +18,8 @@ const men = (n) => `${n} ${n === 1 ? "man" : "men"}`;
  * Global rule (an empty or cold authoritative read is unknown, never zero; the lead 12-02): true when no man playing has a known ownership above 0 (his typed Own % or Comb%), so a
  * build's ownership cap and rules have nothing to read. players: as effectivePlayers gives them. Pure.
  */
-export const noOwnershipKnown = (players) => !(players ?? []).some((p) => !outTonight(p) && isNum(p?.proj_own) && p.proj_own > 0);
+export const noOwnershipKnown = (players) =>
+  !(players ?? []).some((p) => !outTonight(p) && isNum(p?.proj_own) && p.proj_own > 0);
 
 /** TwoGun's ownership as pulled: tg_own once the row carries Comb% as its ownership (asMainOwn), else the base under a number Adam typed, else the row's own. */
 export const tgOwnOf = (p) => (p && "tg_own" in p ? p.tg_own : p?.base ? p.base.proj_own : p?.proj_own);
@@ -30,14 +31,23 @@ export const tgOwnOf = (p) => (p && "tg_own" in p ? p.tg_own : p?.base ? p.base.
  * Applying it twice gives the same row. Pure.
  */
 export function asMainOwn(p, own) {
-  const tg = tgOwnOf(p), main = isNum(own) ? own : null;
-  const part = (r) => ({ ...r, proj_own: r.ovr?.proj_own ?? main, ...(r.base ? { base: { ...r.base, proj_own: main } } : {}) });
+  const tg = tgOwnOf(p),
+    main = isNum(own) ? own : null;
+  const part = (r) => ({
+    ...r,
+    proj_own: r.ovr?.proj_own ?? main,
+    ...(r.base ? { base: { ...r.base, proj_own: main } } : {}),
+  });
   const out = { ...part(p), tg_own: isNum(tg) ? tg : null };
-  if (p.modes && typeof p.modes === "object") out.modes = Object.fromEntries(Object.entries(p.modes).map(([m, r]) => [m, r && typeof r === "object" ? part(r) : r]));
+  if (p.modes && typeof p.modes === "object")
+    out.modes = Object.fromEntries(
+      Object.entries(p.modes).map(([m, r]) => [m, r && typeof r === "object" ? part(r) : r]),
+    );
   return out;
 }
 /** Out tonight: his own In or Out first, then our engine's not playing or 0 minutes, else 0 minutes on the board. */
-export const outTonight = (p) => (p?.his === "in" ? false : outFor(p, { engine: true }) || (p?.ours ? p.ours.minutes === 0 : p?.minutes === 0));
+export const outTonight = (p) =>
+  p?.his === "in" ? false : outFor(p, { engine: true }) || (p?.ours ? p.ours.minutes === 0 : p?.minutes === 0);
 /** Whether AB% reads his past (past.js): the board reads the past table only then. */
 export const NEEDS_PAST = SOLO_FEATURES.some((f) => PAST_FEATURES.includes(f));
 
@@ -48,7 +58,8 @@ export const NEEDS_PAST = SOLO_FEATURES.some((f) => PAST_FEATURES.includes(f));
  */
 export function pickShare(read, pool) {
   if (read?.problem) return { state: "problem", byId: null, why: read.problem };
-  const s = read?.share, f = read?.failed;
+  const s = read?.share,
+    f = read?.failed;
   if (s && s.key === pool.key) return { state: "fresh", byId: new Map(Object.entries(s.share)) };
   const earlier = s && pool.men.every((m) => m.id in s.share) ? new Map(Object.entries(s.share)) : null;
   if (f && f.key === pool.key) return { state: "failed", byId: earlier, why: f.why, note: f };
@@ -62,33 +73,64 @@ export function pickShare(read, pool) {
  * 800%: given: { pct, names } or null. A number he typed is laid over these later (asMainOwn) and moves nobody else's. Pure.
  */
 export function combOwn(players, solo, abWhy = null) {
-  const byId = new Map(), noAb = [], noTg = [];
+  const byId = new Map(),
+    noAb = [],
+    noTg = [];
   let comb = 0;
   // Adam 1:33 PM 12-16 (question O-8): when TwoGun's board is not up at all (not one man playing has a TwoGun ownership figure) Comb% is our AB% alone, marked as such; with figures for
   // even one man the average rule above stands unchanged. TwoGun's ownership alone is never used.
   const playing = (players ?? []).filter((p) => !soloOut(p));
   const basis = playing.length > 0 && playing.every((p) => !isNum(tgOwnOf(p))) ? "ab" : "avg";
   for (const p of players ?? []) {
-    const id = String(p.dk_id), ab = solo?.byId?.get(id)?.own, tg = tgOwnOf(p);
+    const id = String(p.dk_id),
+      ab = solo?.byId?.get(id)?.own,
+      tg = tgOwnOf(p);
     // the lead 12-05: a man not playing on our engine or his own mark is 0, never TwoGun's half (AB% is 0 for him too: solo-live.js soloOut)
-    if (soloOut(p)) { byId.set(id, { own: 0, note: "Out tonight on our own reads: 0%" }); continue; }
-    const abMiss = isNum(ab) ? null : `no AB% for him (${solo?.byId?.get(id)?.note ?? abWhy ?? "AB% is blank tonight"})`;
+    if (soloOut(p)) {
+      byId.set(id, { own: 0, note: "Out tonight on our own reads: 0%" });
+      continue;
+    }
+    const abMiss = isNum(ab)
+      ? null
+      : `no AB% for him (${solo?.byId?.get(id)?.note ?? abWhy ?? "AB% is blank tonight"})`;
     if (!isNum(ab)) noAb.push(p.name);
     if (basis === "ab") {
-      if (abMiss) { byId.set(id, { own: null, note: `Comb% is blank: ${abMiss}` }); continue; }
+      if (abMiss) {
+        byId.set(id, { own: null, note: `Comb% is blank: ${abMiss}` });
+        continue;
+      }
       byId.set(id, { own: r2(ab), note: `our AB% ${f1(ab)} alone, because TwoGun's ownership is not in yet` });
       comb++;
       continue;
     }
     const miss = [abMiss, isNum(tg) ? null : "no TG% for him (TwoGun gave no ownership)"].filter(Boolean);
     if (!isNum(tg)) noTg.push(p.name);
-    if (miss.length) { byId.set(id, { own: null, note: `Comb% is blank: ${miss.join(" and ")}` }); continue; }
+    if (miss.length) {
+      byId.set(id, { own: null, note: `Comb% is blank: ${miss.join(" and ")}` });
+      continue;
+    }
     byId.set(id, { own: (ab + tg) / 2, note: `the average of AB% ${f1(ab)} and TG% ${f1(tg)}` });
     comb++;
   }
-  const given = basis === "avg" ? shareOut(byId, (players ?? []).filter((p) => soloOut(p) && tgOwnOf(p) > 0)) : null;
+  const given =
+    basis === "avg"
+      ? shareOut(
+          byId,
+          (players ?? []).filter((p) => soloOut(p) && tgOwnOf(p) > 0),
+        )
+      : null;
   for (const o of byId.values()) if (isNum(o.own)) o.own = r2(o.own);
-  return { state: "ok", basis, byId, men: (players ?? []).length, comb, no_ab: noAb, no_tg: noTg, ab_why: abWhy, given };
+  return {
+    state: "ok",
+    basis,
+    byId,
+    men: (players ?? []).length,
+    comb,
+    no_ab: noAb,
+    no_tg: noTg,
+    ab_why: abWhy,
+    given,
+  };
 }
 
 /**
@@ -99,7 +141,7 @@ function shareOut(byId, outs) {
   const pct = outs.reduce((s, p) => s + tgOwnOf(p) / 2, 0),
     takers = [...byId.values()].filter((o) => o.own > 0).map((o) => ({ o, was: o.own }));
   let left = pct;
-  for (let open = takers.filter((t) => t.was < 100); left > 1e-9 && open.length; ) {
+  for (let open = takers.filter((t) => t.was < 100); left > 1e-9 && open.length;) {
     const by = 1 + left / open.reduce((s, t) => s + t.o.own, 0);
     left = 0;
     for (const t of open) {
@@ -110,7 +152,8 @@ function shareOut(byId, outs) {
     open = open.filter((t) => t.o.own < 100);
   }
   if (!(pct - left > 0)) return null;
-  for (const { o, was } of takers) if (o.own - was >= 0.005) o.note += `, plus ${(o.own - was).toFixed(2)}% of what TwoGun has on men who are Out`;
+  for (const { o, was } of takers)
+    if (o.own - was >= 0.005) o.note += `, plus ${(o.own - was).toFixed(2)}% of what TwoGun has on men who are Out`;
   return { pct: pct - left, names: outs.map((p) => p.name) };
 }
 
@@ -123,12 +166,17 @@ export const AB_ALONE_WORDS = "TwoGun's ownership is not in yet, so Comb% is our
  */
 export function refitWords(refit) {
   const inputs = refit?.reason === "inputs";
-  if (refit?.running) return inputs ? "; refitting for new inputs now, shown when that lands" : "; it is being fitted again on new contest results now";
-  if (refit?.failed) return `; ${inputs ? "refitting for new inputs" : "fitting it again on new contest results"} failed (${refit.failed})`;
+  if (refit?.running)
+    return inputs
+      ? "; refitting for new inputs now, shown when that lands"
+      : "; it is being fitted again on new contest results now";
+  if (refit?.failed)
+    return `; ${inputs ? "refitting for new inputs" : "fitting it again on new contest results"} failed (${refit.failed})`;
   return "";
 }
 
-const listed = (names, max = 8) => (names.length <= max ? names.join(", ") : `${names.slice(0, max).join(", ")} and ${names.length - max} more`);
+const listed = (names, max = 8) =>
+  names.length <= max ? names.join(", ") : `${names.slice(0, max).join(", ")} and ${names.length - max} more`;
 /**
  * Comb%'s foot line (G62, G64): what it is and the men it is blank for, by the side missing: { line, warn }. result: combOwn's; refit: the app's refit state (refitWords). Pure.
  */
@@ -136,15 +184,26 @@ export function combFoot(result, refit = null) {
   const parts = [];
   if (result.comb === 0 && result.ab_why) parts.push(`blank tonight: ${result.ab_why}`);
   else {
-    if (result.no_ab.length) parts.push(`${men(result.no_ab.length)} with no AB%, so no Comb% (${listed(result.no_ab)})`);
-    if (result.no_tg.length) parts.push(`${men(result.no_tg.length)} with no TG%, so no Comb% (${listed(result.no_tg)})`);
+    if (result.no_ab.length)
+      parts.push(`${men(result.no_ab.length)} with no AB%, so no Comb% (${listed(result.no_ab)})`);
+    if (result.no_tg.length)
+      parts.push(`${men(result.no_tg.length)} with no TG%, so no Comb% (${listed(result.no_tg)})`);
   }
-  const after = refitWords(refit), said = after && parts.some((t) => t.includes(after.slice(2))); // AB%'s reason may already carry the refit's words
-  const given = result.given ? `, with the ${f1(result.given.pct)} TwoGun's half still has on ${men(result.given.names.length)} Out on our reads (${listed(result.given.names)}) handed to the men playing` : "";
+  const after = refitWords(refit),
+    said = after && parts.some((t) => t.includes(after.slice(2))); // AB%'s reason may already carry the refit's words
+  const given = result.given
+    ? `, with the ${f1(result.given.pct)} TwoGun's half still has on ${men(result.given.names.length)} Out on our reads (${listed(result.given.names)}) handed to the men playing`
+    : "";
   const what = result.basis === "ab" ? AB_ALONE_WORDS : `the plain average of AB% and TG% per man${given}`;
-  return { line: `Comb%: ${what}${parts.map((t) => `; ${t}`).join("")}${said ? "" : after}`, warn: parts.length > 0 || Boolean(refit?.failed) };
+  return {
+    line: `Comb%: ${what}${parts.map((t) => `; ${t}`).join("")}${said ? "" : after}`,
+    warn: parts.length > 0 || Boolean(refit?.failed),
+  };
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 /** "2026-11-23" -> "Nov 23". Pure. */
-export const dayWords = (ymd) => { const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(ymd ?? ""); return m ? `${MONTHS[Number(m[1]) - 1]} ${Number(m[2])}` : String(ymd); };
+export const dayWords = (ymd) => {
+  const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(ymd ?? "");
+  return m ? `${MONTHS[Number(m[1]) - 1]} ${Number(m[2])}` : String(ymd);
+};

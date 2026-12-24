@@ -15,13 +15,16 @@ export const OPT_SEED = 20261202;
  * a changed figure gives a new key; the same board gives the same key in the app and on the public site. men as optimalShare takes them. Pure.
  */
 export function shareKey(men, { runs = OPT_RUNS, sd = OPT_SD, seed = OPT_SEED } = {}) {
-  const rows = [...men].sort((a, b) => String(a.id).localeCompare(String(b.id))).map((m) => [String(m.id), m.proj, m.salary, m.game, (m.roster_positions ?? []).join("/")]);
+  const rows = [...men]
+    .sort((a, b) => String(a.id).localeCompare(String(b.id)))
+    .map((m) => [String(m.id), m.proj, m.salary, m.game, (m.roster_positions ?? []).join("/")]);
   return `${runs}-${sd}-${seed}-${rows.length}-${hashOf(JSON.stringify(rows))}`;
 }
 
 /** A standard normal draw from a uniform source (Box-Muller). Pure. */
 export function normalFrom(random) {
-  const u = Math.max(random(), 1e-12), v = random();
+  const u = Math.max(random(), 1e-12),
+    v = random();
   return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
 }
 
@@ -30,8 +33,19 @@ export function normalFrom(random) {
  * or { problem } in words (the optimizer refused the night, or found no lineup on a run). The men are taken in id order, so the board's row order never changes a share.
  */
 export function optimalShare(men, { runs = OPT_RUNS, sd = OPT_SD, seed = OPT_SEED, now = Date.now } = {}) {
-  const t0 = now(), list = [...men].sort((a, b) => String(a.id).localeCompare(String(b.id))), rng = seededRandom(seed), hits = new Map(list.map((m) => [String(m.id), 0]));
-  const base = list.map((m) => ({ dk_id: String(m.id), name: m.name, team: m.team, game: m.game, salary: m.salary, roster_positions: m.roster_positions, projection: m.proj }));
+  const t0 = now(),
+    list = [...men].sort((a, b) => String(a.id).localeCompare(String(b.id))),
+    rng = seededRandom(seed),
+    hits = new Map(list.map((m) => [String(m.id), 0]));
+  const base = list.map((m) => ({
+    dk_id: String(m.id),
+    name: m.name,
+    team: m.team,
+    game: m.game,
+    salary: m.salary,
+    roster_positions: m.roster_positions,
+    projection: m.proj,
+  }));
   let lineups = 0;
   for (let k = 0; k < runs; k++) {
     const players = base.map((p) => ({ ...p, projection: Math.max(0, p.projection * (1 + sd * normalFrom(rng))) }));

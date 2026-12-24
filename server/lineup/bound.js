@@ -11,7 +11,9 @@ export const BOUND_SLACK = 1e-8;
 export const WIDTH = 1 << N;
 const FULL = WIDTH - 1;
 /** The single-slot bits of each slot set. */
-export const SLOT_BITS = Array.from({ length: WIDTH }, (_, m) => Array.from({ length: N }, (_, i) => 1 << i).filter((bit) => m & bit));
+export const SLOT_BITS = Array.from({ length: WIDTH }, (_, m) =>
+  Array.from({ length: N }, (_, i) => 1 << i).filter((bit) => m & bit),
+);
 /** C(8,4), the most slot sets the men at one depth can fill. */
 export const REACH_MAX = 70;
 const MULT_ROUNDS = 500; // the multiplier search normally ends on MULT_MIN_THETA first
@@ -28,7 +30,10 @@ function fillTable(F, n, mask, weight) {
   F.fill(-Infinity, n * WIDTH, (n + 1) * WIDTH);
   F[n * WIDTH + FULL] = 0;
   for (let i = n - 1; i >= 0; i--) {
-    const row = i * WIDTH, next = row + WIDTH, bits = SLOT_BITS[mask[i]], w = weight[i];
+    const row = i * WIDTH,
+      next = row + WIDTH,
+      bits = SLOT_BITS[mask[i]],
+      w = weight[i];
     for (let M = 0; M < FULL; M++) {
       let top = F[next + M];
       for (let x = 0; x < bits.length; x++) {
@@ -46,13 +51,16 @@ function fillTable(F, n, mask, weight) {
 function limitRows(ctx, s, start) {
   const { n, sal, own, team, game, hit } = ctx;
   const rows = [];
-  const add = (coef, rhs, size = 0) => rows.push({ coef: Float64Array.from({ length: n }, (_, i) => coef(i)), rhs, size });
+  const add = (coef, rhs, size = 0) =>
+    rows.push({ coef: Float64Array.from({ length: n }, (_, i) => coef(i)), rhs, size });
   add((i) => sal[i] / 1000, (s.cap - start.baseSal) / 1000);
   if (s.maxTotalOwn != null) add((i) => own[i] / 10, (s.maxTotalOwn + EPS - start.baseOwn) / 10, s.maxTotalOwn / 10);
   // An ownership rule's counted men: at least count, -x <= have - count; at most count, x <= count - have.
-  ctx.rules.forEach((rule, r) => (rule.dir === "min"
-    ? add((i) => (hit[r][i] ? -1 : 0), start.hitCount[r] - rule.count)
-    : add((i) => (hit[r][i] ? 1 : 0), rule.count - start.hitCount[r])));
+  ctx.rules.forEach((rule, r) =>
+    rule.dir === "min"
+      ? add((i) => (hit[r][i] ? -1 : 0), start.hitCount[r] - rule.count)
+      : add((i) => (hit[r][i] ? 1 : 0), rule.count - start.hitCount[r]),
+  );
   for (let t = 0; t < ctx.nTeams; t++) {
     if (ctx.teamMax[t] < N) add((i) => (team[i] === t ? 1 : 0), ctx.teamMax[t] - start.teamCount[t]);
     if (ctx.hardMin[t] > 0) add((i) => (team[i] === t ? -1 : 0), start.teamCount[t] - ctx.hardMin[t]);
@@ -89,26 +97,46 @@ function tracePicks(F, ctx, weight, M) {
 
 /** Subgradient search for the multipliers giving the lowest bound at the root. Only the bound's strength rests on it: any y >= 0 gives a valid bound. */
 function bestMultipliers(ctx, rows, start, F) {
-  const y = new Float64Array(rows.length), g = new Float64Array(rows.length);
-  const largest = rows.map((row) => row.coef.reduce((top, c) => Math.max(top, Math.abs(c)), Math.max(Math.abs(row.rhs), row.size)));
-  let bestY = Float64Array.from(y), bestUb = Infinity, theta = 1, stale = 0;
+  const y = new Float64Array(rows.length),
+    g = new Float64Array(rows.length);
+  const largest = rows.map((row) =>
+    row.coef.reduce((top, c) => Math.max(top, Math.abs(c)), Math.max(Math.abs(row.rhs), row.size)),
+  );
+  let bestY = Float64Array.from(y),
+    bestUb = Infinity,
+    theta = 1,
+    stale = 0;
   for (let round = 0; round < MULT_ROUNDS && theta >= MULT_MIN_THETA; round++) {
-    if (!largest.every((top, r) => y[r] * top <= MULT_MAX_TERM)) { // too large to use: back to the best, with a shorter step
+    if (!largest.every((top, r) => y[r] * top <= MULT_MAX_TERM)) {
+      // too large to use: back to the best, with a shorter step
       y.set(bestY);
       theta /= 2;
       continue;
     }
     const w = weightsFor(ctx, rows, y);
     fillTable(F, ctx.n, ctx.mask, w);
-    let M = -1, top = -Infinity;
-    for (const m of start.reach) if (F[m] > top) { top = F[m]; M = m; }
+    let M = -1,
+      top = -Infinity;
+    for (const m of start.reach)
+      if (F[m] > top) {
+        top = F[m];
+        M = m;
+      }
     if (M < 0) break; // no seating fills the lineup: every table will say so
     let ub = start.base + top;
-    rows.forEach((row, r) => { ub += y[r] * row.rhs; });
+    rows.forEach((row, r) => {
+      ub += y[r] * row.rhs;
+    });
     const gain = bestUb - ub;
-    if (gain > 0) { bestUb = ub; bestY = Float64Array.from(y); }
+    if (gain > 0) {
+      bestUb = ub;
+      bestY = Float64Array.from(y);
+    }
     if (gain > MULT_MIN_GAIN) stale = 0;
-    else if (++stale >= MULT_PATIENCE) { theta /= 2; stale = 0; }
+    else if (++stale >= MULT_PATIENCE) {
+      theta /= 2;
+      stale = 0;
+    }
     const picks = tracePicks(F, ctx, w, M);
     let norm = 0;
     rows.forEach((row, r) => {
@@ -136,7 +164,9 @@ export function buildBound(ctx, s, start) {
   const rows = limitRows(ctx, s, start);
   const work = new Float64Array((ctx.n + 1) * WIDTH);
   const best = bestMultipliers(ctx, rows, start, work);
-  const tables = [], weights = [], constants = [];
+  const tables = [],
+    weights = [],
+    constants = [];
   for (const a of SAL_SCALES) {
     for (const b of s.maxTotalOwn != null ? OWN_SCALES : [1]) {
       const y = Float64Array.from(best);
@@ -155,14 +185,18 @@ export function buildBound(ctx, s, start) {
 
 /** Writes to row d + 1 every slot set reachable from row d by seating a man with these slot bits; returns how many. */
 export function extendReach(reach, count, d, bits, seen) {
-  const from = d * REACH_MAX, to = from + REACH_MAX;
+  const from = d * REACH_MAX,
+    to = from + REACH_MAX;
   let w = 0;
   for (let x = 0; x < count; x++) {
     const m = reach[from + x];
     for (let b = 0; b < bits.length; b++) {
       if (m & bits[b]) continue;
       const next = m | bits[b];
-      if (!seen[next]) { seen[next] = 1; reach[to + w++] = next; }
+      if (!seen[next]) {
+        seen[next] = 1;
+        reach[to + w++] = next;
+      }
     }
   }
   for (let x = 0; x < w; x++) seen[reach[to + x]] = 0;

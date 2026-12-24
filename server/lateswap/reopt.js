@@ -3,8 +3,41 @@
 // men who must now be in many entries. Pure: no DOM, no fs; the only clock is the Min % planning's time guard, passed in (clock).
 import { SLOTS } from "../../slots.js";
 import { lineupOf, spotEntries, spotNames, sameLineup, unusableIn } from "./maps.js";
-import { contextFor, nameOf, spotBlocks, movesBetween, frozenWhy, frozenProblems, lineupProblems, holdsMen, notAddableWhy, outAlert, spotPins, isBoardOut } from "./entry-state.js";
-import { refused, keptFill, runFill, menKey, readGames, readKeep, assignLineup, readScope, readLimits, atLimit, overMax, noteOverMax, maxNotes, refill, flagged, moved, confirmFirst, holds, fillScore } from "./actions.js";
+import {
+  contextFor,
+  nameOf,
+  spotBlocks,
+  movesBetween,
+  frozenWhy,
+  frozenProblems,
+  lineupProblems,
+  holdsMen,
+  notAddableWhy,
+  outAlert,
+  spotPins,
+  isBoardOut,
+} from "./entry-state.js";
+import {
+  refused,
+  keptFill,
+  runFill,
+  menKey,
+  readGames,
+  readKeep,
+  assignLineup,
+  readScope,
+  readLimits,
+  atLimit,
+  overMax,
+  noteOverMax,
+  maxNotes,
+  refill,
+  flagged,
+  moved,
+  confirmFirst,
+  holds,
+  fillScore,
+} from "./actions.js";
 import { planMinimum, PLAN_MAX_MS, minEntries } from "./min-pct.js";
 import { excludedOk, excludedFor, spotModeOf, manFor, marksGap } from "./board-excludes.js";
 
@@ -15,16 +48,22 @@ const isIds = (a) => Array.isArray(a) && a.every((id) => typeof id === "string")
  *  mode: the spot's, whose thumbs the projection carries (board-excludes.js manFor); none reads the shared rows (GPP's thumbs). */
 export function totalsOf(lineup, ctx, mode = null) {
   const men = lineup.map((id) => (id == null ? null : mode ? manFor(ctx, id, mode) : ctx.man(id)));
-  const sum = (k) => (men.length === SLOTS.length && men.every((p) => Number.isFinite(p?.[k])) ? Math.round(men.reduce((t, p) => t + p[k], 0) * 100) / 100 : null);
+  const sum = (k) =>
+    men.length === SLOTS.length && men.every((p) => Number.isFinite(p?.[k]))
+      ? Math.round(men.reduce((t, p) => t + p[k], 0) * 100) / 100
+      : null;
   return { proj: sum("projection"), salary: sum("salary"), own: sum("proj_own") };
 }
 
 /** The other spots of the same mode holding exactly this spot's lineup (same 8 men, same slots): Adam thinks of it as one lineup. A blank
  *  lineup is shared by none; a spot of the other mode never is (its thumbs, stars, excludes and limits are its own, Adam 11-20). */
 export function sharingSpots(state, spot) {
-  const mine = lineupOf(state, spot), mode = spotModeOf(state, spot);
+  const mine = lineupOf(state, spot),
+    mode = spotModeOf(state, spot);
   if (mine.some((id) => id == null)) return [];
-  return spotNames(state).filter((s) => s !== spot && spotModeOf(state, s) === mode && sameLineup(lineupOf(state, s), mine));
+  return spotNames(state).filter(
+    (s) => s !== spot && spotModeOf(state, s) === mode && sameLineup(lineupOf(state, s), mine),
+  );
 }
 
 /** A spot's mode for the Max % (each mode obeys its own): the run's mode, else the spot row's, else its name's. */
@@ -35,7 +74,18 @@ const modeTest = (state, mode) => (spot) => spotModeOf(state, spot, mode);
 function pickLimits(state, spot, targets, ctx, exposure, modeOf) {
   const limits = readLimits(state, exposure, ctx, modeOf);
   if (limits.error) return { error: limits.error };
-  return { limits, overLimit: atLimit(limits, state, spot, [], ctx, null, targets.filter((t) => t !== spot)) };
+  return {
+    limits,
+    overLimit: atLimit(
+      limits,
+      state,
+      spot,
+      [],
+      ctx,
+      null,
+      targets.filter((t) => t !== spot),
+    ),
+  };
 }
 
 /**
@@ -47,7 +97,20 @@ function pickLimits(state, spot, targets, ctx, exposure, modeOf) {
  * sharedWith, notes, error }; current is true when an option holds the same men as the lineup now.
  */
 export function spotOptions(state, args) {
-  const { spot, count = 5, remove = [], keep = null, excluded = [], excludedGames = null, mode = null, settings = null, settingsByMode = null, exposure = null, slate, nowMs } = args ?? {};
+  const {
+    spot,
+    count = 5,
+    remove = [],
+    keep = null,
+    excluded = [],
+    excludedGames = null,
+    mode = null,
+    settings = null,
+    settingsByMode = null,
+    exposure = null,
+    slate,
+    nowMs,
+  } = args ?? {};
   const fail = (error) => ({ spot: spot ?? null, current: null, options: [], sharedWith: [], notes: [], error });
   const { ctx, error } = contextFor(state, slate, nowMs);
   if (error) return fail(error);
@@ -58,32 +121,87 @@ export function spotOptions(state, args) {
   if (gm.error) return fail(gm.error);
   const blocks = spotBlocks(state, spot, ctx);
   if (blocks.length) return fail(blocks.join(" "));
-  const sm = spotModeOf(state, spot, mode), gap = marksGap(ctx, sm);
+  const sm = spotModeOf(state, spot, mode),
+    gap = marksGap(ctx, sm);
   if (gap) return fail(gap);
   const kept = readKeep(keep == null ? null : { [spot]: keep }, [spot], remove, ctx);
   if (kept.error) return fail(kept.error);
   const lim = pickLimits(state, spot, [spot, ...sharingSpots(state, spot)], ctx, exposure, modeTest(state, mode));
   if (lim.error) return fail(lim.error);
-  const before = lineupOf(state, spot), entries = spotEntries(state, spot);
+  const before = lineupOf(state, spot),
+    entries = spotEntries(state, spot);
   const run = (a) => runFill({ ...a, settings: { ...a.settings, count } });
-  const f = keptFill(state, spot, ctx, { out: new Set([...unusableIn(state, spot), ...excludedFor(excluded, spotModeOf(state, spot, mode)), ...remove]), keep: kept.of(spot), mode, settings, settingsByMode, games: gm.games, overLimit: lim.overLimit }, run);
-  const r = f.fill, notes = [...gm.notes, ...kept.notes, ...f.keptNotes];
-  notes.push(...maxNotes([...lim.overLimit].filter((id) => !f.stays.has(id) && !f.notAddable.has(id) && ctx.byId.has(id) && !isBoardOut(ctx.byId.get(id))), lim.limits.of(spot), ctx));
+  const f = keptFill(
+    state,
+    spot,
+    ctx,
+    {
+      out: new Set([...unusableIn(state, spot), ...excludedFor(excluded, spotModeOf(state, spot, mode)), ...remove]),
+      keep: kept.of(spot),
+      mode,
+      settings,
+      settingsByMode,
+      games: gm.games,
+      overLimit: lim.overLimit,
+    },
+    run,
+  );
+  const r = f.fill,
+    notes = [...gm.notes, ...kept.notes, ...f.keptNotes];
+  notes.push(
+    ...maxNotes(
+      [...lim.overLimit].filter(
+        (id) => !f.stays.has(id) && !f.notAddable.has(id) && ctx.byId.has(id) && !isBoardOut(ctx.byId.get(id)),
+      ),
+      lim.limits.of(spot),
+      ctx,
+    ),
+  );
   const stuck = remove.filter((id) => frozenWhy(id, ctx) && before.includes(id));
-  if (stuck.length) notes.push(`${stuck.map((id) => `${nameOf(id, ctx, entries)} stays in ${spot}: ${frozenWhy(id, ctx)}.`).join(" ")}`);
+  if (stuck.length)
+    notes.push(
+      `${stuck.map((id) => `${nameOf(id, ctx, entries)} stays in ${spot}: ${frozenWhy(id, ctx)}.`).join(" ")}`,
+    );
   if (!r.lineups) return { ...fail(`No legal lineup for ${spot}: ${r.why}`), notes };
   if (r.note) notes.push(r.note);
   const leftUntimed = [...ctx.untimed].filter((id) => !f.stays.has(id));
-  if (leftUntimed.length) notes.push(`Left out, tip time unreadable: ${leftUntimed.map((id) => nameOf(id, ctx)).join(", ")}.`);
-  if (f.scoreless.length) notes.push(`No projection for ${f.scoreless.map((id) => nameOf(id, ctx, entries)).join(", ")}: he counts for salary, team and game, and the totals are missing.`);
+  if (leftUntimed.length)
+    notes.push(`Left out, tip time unreadable: ${leftUntimed.map((id) => nameOf(id, ctx)).join(", ")}.`);
+  if (f.scoreless.length)
+    notes.push(
+      `No projection for ${f.scoreless.map((id) => nameOf(id, ctx, entries)).join(", ")}: he counts for salary, team and game, and the totals are missing.`,
+    );
   // The engine's last guard, as every re-fill has it: a fill that would move a started man or is illegal is never offered, and is counted.
-  const good = r.lineups.filter((l) => !entries.filter(holdsMen).some((e) => frozenProblems(e, l.ids, ctx).length) && !lineupProblems(l.ids, ctx).length);
-  if (good.length < r.lineups.length) notes.push(`${r.lineups.length - good.length} of the ${r.lineups.length} fills found would move a started man or break a rule, so they are not offered.`);
-  if (good.length < count) notes.push(`Only ${good.length} different legal ${good.length === 1 ? "lineup" : "lineups"} came back of the ${count} asked for.`);
+  const good = r.lineups.filter(
+    (l) =>
+      !entries.filter(holdsMen).some((e) => frozenProblems(e, l.ids, ctx).length) && !lineupProblems(l.ids, ctx).length,
+  );
+  if (good.length < r.lineups.length)
+    notes.push(
+      `${r.lineups.length - good.length} of the ${r.lineups.length} fills found would move a started man or break a rule, so they are not offered.`,
+    );
+  if (good.length < count)
+    notes.push(
+      `Only ${good.length} different legal ${good.length === 1 ? "lineup" : "lineups"} came back of the ${count} asked for.`,
+    );
   const nowKey = menKey(before.filter((id) => id != null));
-  const options = good.map((l) => ({ lineup: l.ids, ...totalsOf(l.ids, ctx, sm), proven: l.proven, moves: movesBetween(before, l.ids, ctx, entries), current: menKey(l.ids) === nowKey, sameSlots: sameLineup(before, l.ids) }));
+  const options = good.map((l) => ({
+    lineup: l.ids,
+    ...totalsOf(l.ids, ctx, sm),
+    proven: l.proven,
+    moves: movesBetween(before, l.ids, ctx, entries),
+    current: menKey(l.ids) === nowKey,
+    sameSlots: sameLineup(before, l.ids),
+  }));
   if (options[0]?.current) notes.push("The best fill holds the men this lineup already has.");
-  return { spot, current: { lineup: before, ...totalsOf(before, ctx, sm) }, options, sharedWith: sharingSpots(state, spot), notes, error: null };
+  return {
+    spot,
+    current: { lineup: before, ...totalsOf(before, ctx, sm) },
+    options,
+    sharedWith: sharingSpots(state, spot),
+    notes,
+    error: null,
+  };
 }
 
 /**
@@ -98,12 +216,30 @@ export function spotOptions(state, args) {
  * spots' notes. notes: the board's notes (what it could not apply), put on every outcome. { state, outcomes, overMax, error }.
  */
 export function pickOption(state, args) {
-  const { spot, lineup, proven = null, remove = [], excluded = [], noIds = [], excludedGames = null, keep = null, takeOut = [], exposure = null, mode = null, notes: boardNotes = [], confirmOut = false, slate, nowMs } = args ?? {};
+  const {
+    spot,
+    lineup,
+    proven = null,
+    remove = [],
+    excluded = [],
+    noIds = [],
+    excludedGames = null,
+    keep = null,
+    takeOut = [],
+    exposure = null,
+    mode = null,
+    notes: boardNotes = [],
+    confirmOut = false,
+    slate,
+    nowMs,
+  } = args ?? {};
   const { ctx, error } = contextFor(state, slate, nowMs);
   if (error) return refused(state, error);
   if (!spotNames(state).includes(spot)) return refused(state, `No such spot: ${JSON.stringify(spot ?? null)}.`);
-  if (!isIds(lineup) || lineup.length !== SLOTS.length || lineup.some((id) => !id)) return refused(state, `A lineup is ${SLOTS.length} DraftKings ids in slot order.`);
-  if (!isIds(remove) || !excludedOk(excluded) || !isIds(noIds) || !isIds(takeOut)) return refused(state, "Men to remove or exclude must be lists of DraftKings ids.");
+  if (!isIds(lineup) || lineup.length !== SLOTS.length || lineup.some((id) => !id))
+    return refused(state, `A lineup is ${SLOTS.length} DraftKings ids in slot order.`);
+  if (!isIds(remove) || !excludedOk(excluded) || !isIds(noIds) || !isIds(takeOut))
+    return refused(state, "Men to remove or exclude must be lists of DraftKings ids.");
   const gm = readGames(excludedGames, ctx);
   if (gm.error) return refused(state, gm.error);
   const targets = [spot, ...sharingSpots(state, spot)];
@@ -111,21 +247,39 @@ export function pickOption(state, args) {
   if (limits.error) return refused(state, limits.error);
   const kept = readKeep(keep, targets, [], ctx);
   if (kept.error) return refused(state, kept.error);
-  const problem = (t) => pickProblem(state, t, lineup, ctx, { excluded: excludedFor(excluded, spotModeOf(state, t, mode)), noIds, games: gm.games, keep: kept.of(t), takeOut });
+  const problem = (t) =>
+    pickProblem(state, t, lineup, ctx, {
+      excluded: excludedFor(excluded, spotModeOf(state, t, mode)),
+      noIds,
+      games: gm.games,
+      keep: kept.of(t),
+      takeOut,
+    });
   const one = (st, t, ok) => assignLineup(st, { spot: t, lineup, proven, confirmOut: ok, slate, nowMs });
   if (!confirmOut) {
-    const asks = targets.filter((t) => !problem(t)).map((t) => one(state, t, false).outcomes[0]).filter((o) => o?.status === "confirm");
+    const asks = targets
+      .filter((t) => !problem(t))
+      .map((t) => one(state, t, false).outcomes[0])
+      .filter((o) => o?.status === "confirm");
     if (asks.length) return { state, outcomes: asks, overMax: [], error: null };
   }
   let s = state;
   const outcomes = [];
   for (const t of targets) {
-    const before = lineupOf(s, t), why = problem(t);
-    if (why) { outcomes.push(flagged(s, t, why, { amber: true, notes: [...boardNotes] })); continue; }
+    const before = lineupOf(s, t),
+      why = problem(t);
+    if (why) {
+      outcomes.push(flagged(s, t, why, { amber: true, notes: [...boardNotes] }));
+      continue;
+    }
     const r = one(s, t, confirmOut);
     if (r.error) return refused(state, r.error);
     const o = r.outcomes[0];
-    o.notes = [...boardNotes, ...o.notes, ...(t !== spot ? [`It held the same lineup as ${spot}, so it took the same pick.`] : [])];
+    o.notes = [
+      ...boardNotes,
+      ...o.notes,
+      ...(t !== spot ? [`It held the same lineup as ${spot}, so it took the same pick.`] : []),
+    ];
     s = r.state;
     const gone = o.status === "changed" ? remove.filter((id) => before.includes(id) && !lineup.includes(id)) : [];
     if (gone.length) s = { ...s, unusable: { ...s.unusable, [t]: [...new Set([...unusableIn(s, t), ...gone])] } };
@@ -137,7 +291,8 @@ export function pickOption(state, args) {
 
 /** Why a picked lineup cannot go on spot t as Adam has set things, as a sentence, or null. A man frozen in t, or kept there, may stay. */
 function pickProblem(state, t, lineup, ctx, { excluded, noIds = [], games, keep, takeOut = [] }) {
-  const pins = spotPins(state, t, ctx), live = keep.filter((id) => !ctx.started.has(id) && !ctx.untimed.has(id));
+  const pins = spotPins(state, t, ctx),
+    live = keep.filter((id) => !ctx.started.has(id) && !ctx.untimed.has(id));
   const free = lineup.filter((id) => !(id in pins) && !live.includes(id));
   const names = (ids) => ids.map((id) => nameOf(id, ctx)).join(", ");
   const why = [];
@@ -150,7 +305,8 @@ function pickProblem(state, t, lineup, ctx, { excluded, noIds = [], games, keep,
   const outHere = free.filter((id) => !takeOut.includes(id) && unusableIn(state, t).includes(id));
   if (outHere.length) why.push(`${names(outHere)}: taken out of ${t} earlier.`);
   const missing = live.filter((id) => !lineup.includes(id));
-  if (missing.length) why.push(`${names(missing)} ${missing.length === 1 ? "is" : "are"} locked in ${t} but not in this lineup.`);
+  if (missing.length)
+    why.push(`${names(missing)} ${missing.length === 1 ? "is" : "are"} locked in ${t} but not in this lineup.`);
   return why.length ? why.join(" ") : null;
 }
 
@@ -158,12 +314,15 @@ function pickProblem(state, t, lineup, ctx, { excluded, noIds = [], games, keep,
  *  one also being taken out. A Min above his Max % is not refused: the plan is held to his Max, and the shortfall says so. */
 function readAtLeast(atLeast, ctx, remove) {
   if (atLeast == null) return { wants: [] };
-  if (typeof atLeast !== "object" || Array.isArray(atLeast)) return { error: "A Min % maps DraftKings ids to a percent, like { \"1234\": 40 }." };
+  if (typeof atLeast !== "object" || Array.isArray(atLeast))
+    return { error: 'A Min % maps DraftKings ids to a percent, like { "1234": 40 }.' };
   const wants = [];
   for (const [id, pct] of Object.entries(atLeast)) {
-    if (typeof pct !== "number" || !Number.isFinite(pct) || pct < 0 || pct > 100) return { error: `The Min % for ${id} must be a number from 0 to 100.` };
+    if (typeof pct !== "number" || !Number.isFinite(pct) || pct < 0 || pct > 100)
+      return { error: `The Min % for ${id} must be a number from 0 to 100.` };
     if (!ctx.man(id)) return { error: `A Min % is set on ${id}, not on this slate.` };
-    if (remove.includes(id)) return { error: `${nameOf(id, ctx)} is being taken out and given a Min % at once; pick one.` };
+    if (remove.includes(id))
+      return { error: `${nameOf(id, ctx)} is being taken out and given a Min % at once; pick one.` };
     if (pct > 0) wants.push({ id, pct });
   }
   return { wants };
@@ -171,7 +330,8 @@ function readAtLeast(atLeast, ctx, remove) {
 
 /** Each Min % man's line once the run is done: { dk_id, name, entries, target, total, short, why }. why says, in words, what kept him short. */
 function minLines(state, plan, names, ctx, outcomes) {
-  const weight = (s) => spotEntries(state, s).length, total = names.reduce((t, s) => t + weight(s), 0);
+  const weight = (s) => spotEntries(state, s).length,
+    total = names.reduce((t, s) => t + weight(s), 0);
   return plan.plans.map((p) => {
     const entries = names.filter((s) => lineupOf(state, s).includes(p.id)).reduce((t, s) => t + weight(s), 0);
     const short = Math.max(0, p.target - entries);
@@ -179,11 +339,32 @@ function minLines(state, plan, names, ctx, outcomes) {
     const whys = [
       ...(p.heldToMax != null ? [`held to his Max of ${p.heldToMax} entries`] : []),
       ...[...p.skipped].map(([why, spots]) => `${spots.join(", ")}: ${why}`),
-      ...(failed.length ? [`${failed.join(", ")}: chosen for him, but ${outcomes.filter((o) => failed.includes(o.spot)).map((o) => o.reason).filter(Boolean)[0] ?? "the re-fill did not hold him"}`] : []),
+      ...(failed.length
+        ? [
+            `${failed.join(", ")}: chosen for him, but ${
+              outcomes
+                .filter((o) => failed.includes(o.spot))
+                .map((o) => o.reason)
+                .filter(Boolean)[0] ?? "the re-fill did not hold him"
+            }`,
+          ]
+        : []),
     ];
-    const late = p.unplanned.length ? `Min % not planned for ${p.unplanned.length} ${p.unplanned.length === 1 ? "spot" : "spots"}: too many to weigh in time (${p.unplanned.join(", ")}).` : null;
-    const said = short ? `${nameOf(p.id, ctx)} is in ${entries} of the ${p.target} entries asked for (${total} in scope), ${short} short. ${whys.join("; ")}.` : null;
-    return { dk_id: p.id, name: nameOf(p.id, ctx), entries, target: p.target, total, short, why: [said, late].filter(Boolean).join(" ") || null };
+    const late = p.unplanned.length
+      ? `Min % not planned for ${p.unplanned.length} ${p.unplanned.length === 1 ? "spot" : "spots"}: too many to weigh in time (${p.unplanned.join(", ")}).`
+      : null;
+    const said = short
+      ? `${nameOf(p.id, ctx)} is in ${entries} of the ${p.target} entries asked for (${total} in scope), ${short} short. ${whys.join("; ")}.`
+      : null;
+    return {
+      dk_id: p.id,
+      name: nameOf(p.id, ctx),
+      entries,
+      target: p.target,
+      total,
+      short,
+      why: [said, late].filter(Boolean).join(" ") || null,
+    };
   });
 }
 
@@ -200,17 +381,44 @@ function minLines(state, plan, names, ctx, outcomes) {
  * overMax, minResults, error }, outcomes shaped as the remove action's.
  */
 export function reoptimizeSpots(state, args) {
-  const { scope, remove = [], atLeast = null, keep = null, onlyHolding = false, slate, nowMs, mode = null, settings = null, settingsByMode = null, exposure = null, excluded = [], noIds = [], noHeld = [], excludedGames = null, confirmOut = false, notes: boardNotes = [], clock = () => performance.now(), planMs = PLAN_MAX_MS } = args ?? {};
+  const {
+    scope,
+    remove = [],
+    atLeast = null,
+    keep = null,
+    onlyHolding = false,
+    slate,
+    nowMs,
+    mode = null,
+    settings = null,
+    settingsByMode = null,
+    exposure = null,
+    excluded = [],
+    noIds = [],
+    noHeld = [],
+    excludedGames = null,
+    confirmOut = false,
+    notes: boardNotes = [],
+    clock = () => performance.now(),
+    planMs = PLAN_MAX_MS,
+  } = args ?? {};
   const no = (error) => ({ ...refused(state, error), overMax: [], minResults: [] });
-  if (settings != null && (typeof settings !== "object" || Array.isArray(settings))) return no("Settings must be an object.");
-  if (settings && "exposure" in settings) return no("A Max % across the set goes in exposure, not in the optimizer settings.");
+  if (settings != null && (typeof settings !== "object" || Array.isArray(settings)))
+    return no("Settings must be an object.");
+  if (settings && "exposure" in settings)
+    return no("A Max % across the set goes in exposure, not in the optimizer settings.");
   if (!isIds(remove) || !excludedOk(excluded)) return no("Men to remove or exclude must be lists of DraftKings ids.");
   const { ctx, error } = contextFor(state, slate, nowMs);
   if (error) return no(error);
   let names;
   if (scope?.type === "holding") {
     names = spotNames(state).filter((s) => remove.some((id) => holds(state, s, id)));
-    if (!names.length) return no(remove.length ? `No spot holds ${remove.map((id) => nameOf(id, ctx)).join(" or ")}, so nothing was done.` : "Choosing every spot holding a man needs the man.");
+    if (!names.length)
+      return no(
+        remove.length
+          ? `No spot holds ${remove.map((id) => nameOf(id, ctx)).join(" or ")}, so nothing was done.`
+          : "Choosing every spot holding a man needs the man.",
+      );
   } else {
     const sc = readScope(state, scope);
     if (sc.error) return no(sc.error);
@@ -231,39 +439,128 @@ export function reoptimizeSpots(state, args) {
   // it that hold him), so neither the plan nor a re-fill puts him in more on its own (review F1 11-19).
   const inScope = names.reduce((t, s) => t + spotEntries(state, s).length, 0);
   for (const w of min.wants.filter((x) => noHeld.includes(x.id))) {
-    const outside = spotNames(state).filter((s) => !names.includes(s) && isGpp(s) && lineupOf(state, s).includes(w.id)).reduce((t, s) => t + spotEntries(state, s).length, 0);
+    const outside = spotNames(state)
+      .filter((s) => !names.includes(s) && isGpp(s) && lineupOf(state, s).includes(w.id))
+      .reduce((t, s) => t + spotEntries(state, s).length, 0);
     const cap = minEntries(w.pct, inScope) + outside;
     const gpp = limits.byMode.GPP;
-    if (!gpp.maxOf.has(w.id) || gpp.maxOf.get(w.id) > cap) { gpp.maxOf.set(w.id, cap); gpp.pct.set(w.id, w.pct); }
+    if (!gpp.maxOf.has(w.id) || gpp.maxOf.get(w.id) > cap) {
+      gpp.maxOf.set(w.id, cap);
+      gpp.pct.set(w.id, w.pct);
+    }
   }
-  const ask = confirmOut ? null : outAlert(min.wants.map((w) => w.id), ctx);
-  if (ask) return { state, outcomes: names.map((spot) => confirmFirst(state, spot, ask)), overMax: [], minResults: [], error: null };
+  const ask = confirmOut
+    ? null
+    : outAlert(
+        min.wants.map((w) => w.id),
+        ctx,
+      );
+  if (ask)
+    return {
+      state,
+      outcomes: names.map((spot) => confirmFirst(state, spot, ask)),
+      overMax: [],
+      minResults: [],
+      error: null,
+    };
   // noHeld: late swap NO men Adam put in at least N% himself (screen-ops.js board): the plan may force them where his Min % needs them (a
   // forced man is locked, which wins over this set, actions.js fillArgs), but no re-fill adds them on its own (review F1 11-19).
   const outOf = (spot) => new Set([...unusableIn(state, spot), ...exOf(spot), ...remove, ...noHeld]);
-  const fillOpts = (spot) => ({ out: outOf(spot), keep: kept.of(spot), mode, settings, settingsByMode, games: gm.games });
+  const fillOpts = (spot) => ({
+    out: outOf(spot),
+    keep: kept.of(spot),
+    mode,
+    settings,
+    settingsByMode,
+    games: gm.games,
+  });
   const t0 = clock();
-  const plan = planFor(state, ctx, { names, wants: min.wants, kept, gm, fillOpts, exOf, noIds, limits, outOfTime: () => clock() - t0 > planMs });
+  const plan = planFor(state, ctx, {
+    names,
+    wants: min.wants,
+    kept,
+    gm,
+    fillOpts,
+    exOf,
+    noIds,
+    limits,
+    outOfTime: () => clock() - t0 > planMs,
+  });
   let s = state;
-  const outcomes = [], taken = new Map();
+  const outcomes = [],
+    taken = new Map();
   for (const [k, spot] of names.entries()) {
     const blocks = spotBlocks(s, spot, ctx);
-    if (blocks.length) { outcomes.push(flagged(s, spot, blocks.join(" "), { amber: true })); continue; }
-    const before = lineupOf(s, spot), entries = spotEntries(s, spot), forcedHere = plan.forced.get(spot) ?? [];
+    if (blocks.length) {
+      outcomes.push(flagged(s, spot, blocks.join(" "), { amber: true }));
+      continue;
+    }
+    const before = lineupOf(s, spot),
+      entries = spotEntries(s, spot),
+      forcedHere = plan.forced.get(spot) ?? [];
     const holdsOne = remove.some((id) => holds(s, spot, id));
-    if (onlyHolding && !holdsOne && !forcedHere.length) { outcomes.push(moved(s, spot, before, before, ctx, { reason: `${spot} does not hold ${remove.map((id) => nameOf(id, ctx)).join(" or ")}.` })); continue; }
-    const stuck = remove.filter((id) => before.includes(id) && frozenWhy(id, ctx, entries.find((e) => e.uploaded.includes(id))));
-    const extra = [...boardNotes, ...gm.notes, ...kept.notes, ...stuck.map((id) => `${nameOf(id, ctx, entries)} stays in ${spot}: ${frozenWhy(id, ctx, entries.find((e) => e.uploaded.includes(id)))}.`)];
-    if (onlyHolding && !holdsOne) extra.push(...forcedHere.map((id) => `Changed to reach ${nameOf(id, ctx)}'s at-least ${min.wants.find((w) => w.id === id).pct}%.`));
+    if (onlyHolding && !holdsOne && !forcedHere.length) {
+      outcomes.push(
+        moved(s, spot, before, before, ctx, {
+          reason: `${spot} does not hold ${remove.map((id) => nameOf(id, ctx)).join(" or ")}.`,
+        }),
+      );
+      continue;
+    }
+    const stuck = remove.filter(
+      (id) =>
+        before.includes(id) &&
+        frozenWhy(
+          id,
+          ctx,
+          entries.find((e) => e.uploaded.includes(id)),
+        ),
+    );
+    const extra = [
+      ...boardNotes,
+      ...gm.notes,
+      ...kept.notes,
+      ...stuck.map(
+        (id) =>
+          `${nameOf(id, ctx, entries)} stays in ${spot}: ${frozenWhy(
+            id,
+            ctx,
+            entries.find((e) => e.uploaded.includes(id)),
+          )}.`,
+      ),
+    ];
+    if (onlyHolding && !holdsOne)
+      extra.push(
+        ...forcedHere.map(
+          (id) => `Changed to reach ${nameOf(id, ctx)}'s at-least ${min.wants.find((w) => w.id === id).pct}%.`,
+        ),
+      );
     const pending = names.slice(k + 1).filter((later) => !spotBlocks(s, later, ctx).length);
-    const r = refill(s, spot, ctx, { ...fillOpts(spot), out: new Set([...unusableIn(s, spot), ...exOf(spot), ...remove, ...noHeld]), lock: plan.forced.get(spot) ?? [], limit: limits, overLimit: atLimit(limits, s, spot, pending, ctx, plan.forced), taken, extra });
+    const r = refill(s, spot, ctx, {
+      ...fillOpts(spot),
+      out: new Set([...unusableIn(s, spot), ...exOf(spot), ...remove, ...noHeld]),
+      lock: plan.forced.get(spot) ?? [],
+      limit: limits,
+      overLimit: atLimit(limits, s, spot, pending, ctx, plan.forced),
+      taken,
+      extra,
+    });
     outcomes.push(r.outcome);
     if (r.state) s = r.state;
-    const gone = r.outcome.status === "changed" ? remove.filter((id) => before.includes(id) && !lineupOf(s, spot).includes(id)) : [];
+    const gone =
+      r.outcome.status === "changed"
+        ? remove.filter((id) => before.includes(id) && !lineupOf(s, spot).includes(id))
+        : [];
     if (gone.length) s = { ...s, unusable: { ...s.unusable, [spot]: [...new Set([...unusableIn(s, spot), ...gone])] } }; // only the spots this run changed
   }
   const over = overMax(limits, s, ctx);
-  return { state: noteOverMax(s, outcomes, over), outcomes, overMax: over, minResults: minLines(s, plan, names, ctx, outcomes), error: null };
+  return {
+    state: noteOverMax(s, outcomes, over),
+    outcomes,
+    overMax: over,
+    minResults: minLines(s, plan, names, ctx, outcomes),
+    error: null,
+  };
 }
 
 /** The Min % plan for a run (min-pct.js), with this engine's searches and reasons. A spot's best fill is searched once per set of men held.
@@ -275,8 +572,15 @@ function planFor(state, ctx, { names, wants, kept, gm, fillOpts, exOf, noIds = [
   const best = (spot, lock) => {
     const key = `${spot}|${[...lock].sort().join(",")}`;
     if (!seen.has(key)) {
-      const f = keptFill(state, spot, ctx, { ...fillOpts(spot), lock }, (a) => runFill({ ...a, settings: { ...a.settings, count: 1 } }));
-      seen.set(key, f.fill.lineups ? { ids: f.fill.lineups[0].ids, score: fillScore(f.fill.lineups[0].ids, ctx, modeOf(spot)) } : { why: f.fill.why }); // costed on the spot's own mode's figures
+      const f = keptFill(state, spot, ctx, { ...fillOpts(spot), lock }, (a) =>
+        runFill({ ...a, settings: { ...a.settings, count: 1 } }),
+      );
+      seen.set(
+        key,
+        f.fill.lineups
+          ? { ids: f.fill.lineups[0].ids, score: fillScore(f.fill.lineups[0].ids, ctx, modeOf(spot)) }
+          : { why: f.fill.why },
+      ); // costed on the spot's own mode's figures
     }
     return seen.get(key);
   };
@@ -289,18 +593,35 @@ function planFor(state, ctx, { names, wants, kept, gm, fillOpts, exOf, noIds = [
     if (noIds.includes(id)) return "on the late swap NO list"; // named as NO before the board's excludes it is merged into (screen-ops.js lateNoState)
     if (exOf(spot).includes(id)) return "excluded on the board"; // in this spot's mode
     if (unusableIn(state, spot).includes(id)) return "he was taken out of that spot earlier";
-    if (!Number.isFinite(manFor(ctx, id, modeOf(spot))?.projection)) return "he has no projection, so what holding him costs cannot be weighed";
+    if (!Number.isFinite(manFor(ctx, id, modeOf(spot))?.projection))
+      return "he has no projection, so what holding him costs cannot be weighed";
     const blocks = spotBlocks(state, spot, ctx);
     return blocks.length ? `the spot cannot be changed: ${blocks.join(" ")}` : null;
   };
   // A kept man counts where he will surely stay: frozen there by an entry, or kept with his game not started (a started one is not held, keptFill).
-  const sure = (id, spot) => id in spotPins(state, spot, ctx) || (kept.of(spot).includes(id) && !ctx.started.has(id) && !ctx.untimed.has(id));
+  const sure = (id, spot) =>
+    id in spotPins(state, spot, ctx) || (kept.of(spot).includes(id) && !ctx.started.has(id) && !ctx.untimed.has(id));
   const weight = (s) => spotEntries(state, s).length;
   const maxFor = (id) =>
-    Object.values(limits.byMode).filter((own) => own.maxOf.has(id)).map((own) => {
-      const counts = (s) => limits.of(s) === own, most = own.maxOf.get(id);
-      const outside = spotNames(state).filter((s) => !names.includes(s) && counts(s) && lineupOf(state, s).includes(id)).reduce((t, s) => t + weight(s), 0);
-      return { most: most - outside, allowed: own.mode === "Cash" ? `${most} Cash` : most, counts };
-    });
-  return planMinimum({ names, weight, wants, total: names.reduce((t, s) => t + weight(s), 0), sure, whyNot, best, maxFor, outOfTime });
+    Object.values(limits.byMode)
+      .filter((own) => own.maxOf.has(id))
+      .map((own) => {
+        const counts = (s) => limits.of(s) === own,
+          most = own.maxOf.get(id);
+        const outside = spotNames(state)
+          .filter((s) => !names.includes(s) && counts(s) && lineupOf(state, s).includes(id))
+          .reduce((t, s) => t + weight(s), 0);
+        return { most: most - outside, allowed: own.mode === "Cash" ? `${most} Cash` : most, counts };
+      });
+  return planMinimum({
+    names,
+    weight,
+    wants,
+    total: names.reduce((t, s) => t + weight(s), 0),
+    sure,
+    whyNot,
+    best,
+    maxFor,
+    outOfTime,
+  });
 }

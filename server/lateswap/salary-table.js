@@ -20,12 +20,17 @@ export function readGameInfo(text) {
   const date = new Date(Date.UTC(year, mon - 1, day));
   const real = date.getUTCMonth() === mon - 1 && date.getUTCDate() === day && hour >= 1 && hour <= 12 && minute <= 59;
   if (!real) return { game: m[1], tip: null, date: null };
-  return { game: m[1], tip: `${DAYS[date.getUTCDay()]}, ${MONTHS[mon - 1]} ${day}, ${hour}:${m[6]} ${m[7].toUpperCase()}M ET`, date: `${m[4]}-${m[2]}-${m[3]}` };
+  return {
+    game: m[1],
+    tip: `${DAYS[date.getUTCDay()]}, ${MONTHS[mon - 1]} ${day}, ${hour}:${m[6]} ${m[7].toUpperCase()}M ET`,
+    date: `${m[4]}-${m[2]}-${m[3]}`,
+  };
 }
 
 /** One table row as a man; { man } or { error } naming the row's man and the column at fault. */
 function manFromCells(get) {
-  const id = get("ID"), name = get("Name");
+  const id = get("ID"),
+    name = get("Name");
   const who = name || id || "A row";
   if (!/^\d+$/.test(id)) return { error: `the ID column for ${who} is ${JSON.stringify(id)}` };
   if (!name) return { error: `the Name column for ${id} is empty` };
@@ -33,12 +38,26 @@ function manFromCells(get) {
   const nameId = raw.replace(/ \(LOCKED\)$/, ""); // a file downloaded after first tip marks the locked men: "Jayson Tatum (44818429) (LOCKED)"
   if (!nameId.endsWith(`(${id})`)) return { error: `the Name + ID column for ${name} is ${JSON.stringify(nameId)}` };
   const salary = Number(get("Salary"));
-  if (!/^\d+$/.test(get("Salary")) || !isSalary(salary)) return { error: `the Salary column for ${name} is ${JSON.stringify(get("Salary"))}` };
-  const roster = get("Roster Position").split("/").map((s) => s.trim());
-  if (!roster.every((s) => SLOTS.includes(s))) return { error: `the Roster Position column for ${name} is ${JSON.stringify(get("Roster Position"))}` };
+  if (!/^\d+$/.test(get("Salary")) || !isSalary(salary))
+    return { error: `the Salary column for ${name} is ${JSON.stringify(get("Salary"))}` };
+  const roster = get("Roster Position")
+    .split("/")
+    .map((s) => s.trim());
+  if (!roster.every((s) => SLOTS.includes(s)))
+    return { error: `the Roster Position column for ${name} is ${JSON.stringify(get("Roster Position"))}` };
   const team = get("TeamAbbrev");
   if (!team) return { error: `the TeamAbbrev column for ${name} is empty` };
-  return { man: { dk_id: id, name, name_id: nameId, team, salary, roster_positions: roster, ...readGameInfo(get("Game Info")) } };
+  return {
+    man: {
+      dk_id: id,
+      name,
+      name_id: nameId,
+      team,
+      salary,
+      roster_positions: roster,
+      ...readGameInfo(get("Game Info")),
+    },
+  };
 }
 
 /**
@@ -58,11 +77,18 @@ export function readSalaryTable(text) {
   const cellsOf = (row) => columns.slice(ENTRY_COLUMNS.length).map((c) => (row[c] ?? "").trim());
   const matched = (row) => REQUIRED.filter((c) => cellsOf(row).includes(c));
   const at = rows.findIndex((row) => matched(row).length >= 3);
-  if (at < 0) return fail(`The entries file has no player list from DraftKings: no row names its columns (${REQUIRED.join(", ")}).`);
+  if (at < 0)
+    return fail(
+      `The entries file has no player list from DraftKings: no row names its columns (${REQUIRED.join(", ")}).`,
+    );
   const missing = REQUIRED.filter((c) => !matched(rows[at]).includes(c));
-  if (missing.length) return fail(`The player list in the entries file is missing column${missing.length === 1 ? "" : "s"} ${missing.join(", ")}.`);
+  if (missing.length)
+    return fail(
+      `The player list in the entries file is missing column${missing.length === 1 ? "" : "s"} ${missing.join(", ")}.`,
+    );
   const head = cellsOf(rows[at]);
-  const men = [], seen = new Set();
+  const men = [],
+    seen = new Set();
   for (const row of rows.slice(at + 1)) {
     const cells = cellsOf(row);
     if (!REQUIRED.some((c) => cells[head.indexOf(c)])) continue; // an entry row below the table's end, or a blank one
@@ -73,7 +99,8 @@ export function readSalaryTable(text) {
     men.push(read.man);
   }
   if (!men.length) return fail("The player list lists no men.");
-  if (!men.some((p) => p.tip != null)) return fail("The player list's Game Info column is malformed: no man has a readable tip.");
+  if (!men.some((p) => p.tip != null))
+    return fail("The player list's Game Info column is malformed: no man has a readable tip.");
   return { ok: true, men };
 }
 
