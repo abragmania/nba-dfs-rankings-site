@@ -9,7 +9,7 @@ import { keepBuild, markOld } from "./lineups-panel.js";
 import { newBuild } from "./recent-builds.js";
 import { keysOf, figuresDiffer, rowsIn } from "./build-stamps.js";
 import { watchBuild, endWatch, showWait, waitToBuild } from "./build-progress.js";
-import { postBuild, render, own, liveOf, markBad } from "./panel.js";
+import { postBuild, render, own, liveOf, limOf, markBad } from "./panel.js";
 
 const NOT_REACHED = "your change has not reached the board yet.";
 
@@ -86,7 +86,8 @@ async function catchUpTo(X, mode, used) {
 
 async function buildNow(X, unchecked = null) {
   const { P } = X;
-  const { settings, bad } = readSettings(P.raw[P.mode], P.mode, liveOf(X));
+  // limOf: a limit box holding unsaved text, or limits that cannot make a lineup, refuse the build here with a sentence naming the team or game.
+  const { settings, bad } = readSettings(P.raw[P.mode], P.mode, liveOf(X), limOf(X));
   const name = X.ctx().name,
     mode = P.mode;
   const wrong = Object.keys(bad).find((k) => !P.ls || k === "buildOn" || (!P.ls.plain && k !== "count")); // Build on is read with Settings off too

@@ -14,7 +14,19 @@ import { lsDownloadRefusal } from "./lateswap-run.js";
 import { storeLate } from "./late-keep.js";
 import { csvPick, menNames, csvLine } from "./late-optimize.js";
 import { topCountHtml } from "./late-optimize-view.js";
-import { readSettings, overridesKey, settingsHtml, countHtml, slateGames, liveOverrides } from "./settings-panel.js";
+import {
+  readSettings,
+  overridesKey,
+  settingsHtml,
+  countHtml,
+  slateGames,
+  slateTeams,
+  gameOrder,
+  liveOverrides,
+  limitsOf,
+  limitEdit,
+  applyAllMax,
+} from "./settings-panel.js";
 import { pickedSaved, savedName } from "./saved-panel.js";
 import { workView, loadSaved, saveIds, workLineupHtml } from "./work-panel.js";
 import { startedByTip } from "./swap-list.js";
@@ -251,7 +263,8 @@ export function render(X) {
   const { P, el, dash } = X,
     c = X.ctx();
   if (!c.name) return;
-  const teams = [...new Set(c.players.map((p) => p.team).filter(Boolean))].sort();
+  const teams = slateTeams(c.players),
+    games = slateGames(c.players);
   // Late swap mode (lateswap-panel.js) draws its own lineup block and notes; everything else is shared.
   const v = P.ls ? lsView(P, c) : null;
   const lsRes = P.ls?.res && P.ls.res.mode === P.mode ? P.ls.res : null;
@@ -263,7 +276,7 @@ export function render(X) {
   const done = (P.builds ?? []).find((b) => b.mode === P.mode),
     built = done?.lineups.length ?? 0; // the last build of this mode, for the button that opens the tab
   // Late Optimize's own count rides the phone's top row too (topCountHtml, fault 8 12-15; hidden on the desktop, which keeps the section's)
-  const settings = `${v ? topCountHtml(P.lsCount ?? 5, P.lsCountBad ?? null) : countHtml(P, slateGames(c.players))}<button class="setop" data-op="setopen" aria-expanded="${P.setOpen === true}">Build settings ${P.setOpen ? "▾" : "▸"}</button>${P.setOpen ? settingsHtml(P, teams, slateGames(c.players), { count: false }) : ""}`;
+  const settings = `${v ? topCountHtml(P.lsCount ?? 5, P.lsCountBad ?? null) : countHtml(P, games, teams)}<button class="setop" data-op="setopen" aria-expanded="${P.setOpen === true}">Build settings ${P.setOpen ? "▾" : "▸"}</button>${P.setOpen ? settingsHtml(P, teams, games, { count: false, order: gameOrder(c.players, c.name) }) : ""}`;
   // The panel redraws on many events: a keyboard user keeps his place (a text box its caret) through every one.
   // The markup is built first and put on the page only when it differs from what is there (walkthrough 12-14, fix 4): a redraw every second
   // replaced the buttons under the pointer, so a click landed on a node that was gone and a Select took the lineup the page had before.
@@ -337,12 +350,22 @@ function showSlots(X) {
 /** The overrides a build reads: what is stored, without a game no longer on this slate. */
 export const liveOf = (X) => liveOverrides(X.P.overrides, slateGames(X.ctx().players));
 
+/** What readSettings judges the limits against (settings-panel.js limitsOf): the slate's games and teams and the limit boxes holding unsaved text. */
+export const limOf = (X) => limitsOf(X.P, slateGames(X.ctx().players), slateTeams(X.ctx().players));
+
 export function markBad(X) {
   const { P, el } = X;
-  const { bad } = readSettings(P.raw[P.mode], P.mode, liveOf(X));
+  const raw = P.raw[P.mode];
+  const { bad } = readSettings(raw, P.mode, liveOf(X), limOf(X));
   el.querySelectorAll("[data-f]").forEach((i) => {
     i.classList.toggle("bad", Boolean(bad[i.dataset.f]));
     i.title = bad[i.dataset.f] ?? "";
+  });
+  // A blank team box shows the default it falls back to, which the Min per team and Max per team boxes have just changed.
+  el.querySelectorAll('[data-tl][data-b="min"], [data-tl][data-b="max"]').forEach((i) => {
+    if (i.dataset.tl.includes("@")) return;
+    const t = String(raw?.[i.dataset.b === "min" ? "teamMin" : "teamMax"] ?? "").trim();
+    i.placeholder = t === "" ? (i.dataset.b === "min" ? "0" : String(N)) : t;
   });
   // The message sits under the settings when they are open, and under the count box when they are closed (never a missing element).
   const msg = Object.values(bad)[0] ?? "";
@@ -429,42 +452,70 @@ function downloadSaved(X) {
 // Browser storage holds this browser's own copy of the viewer's typed settings and team limits, never a figure; the app keeps them for every
 // computer (opt-store.js; landmine 5, 12-15), and the public site, which has no app behind it, keeps them here only.
 export const LX_KEY = "nbaboard.phone.lx";
-/** sides: the side or sides he just set ({ max: 2 }) or took off ({ min: null }), all the app is sent (opt-change.js). */
-function saveOverrides(X, team, sides) {
+/** change: { team or game: the side or sides he just set ({ max: 2 }) or took off ({ min: null }) }, all the app is sent (opt-change.js). */
+function saveOverrides(X, change) {
   const { mode, overrides } = X.P;
   X.tryStore(() => localStorage.setItem(overridesKey(X.ctx().name, mode), JSON.stringify(overrides))); // the mode in force keeps its own set
-  optChanged(X, mode, { teams: { [team]: sides } });
+  optChanged(X, mode, { teams: change });
 }
 
-export function addOverride(X) {
-  const { P, el } = X;
-  const team = el.querySelector('[data-ov="team"]').value;
-  const read = (k) => {
-    const t = el.querySelector(`[data-ov="${k}"]`).value.trim();
-    return t === "" ? null : /^\d+$/.test(t) && +t <= N ? +t : NaN;
-  };
-  const min = read("min"),
-    max = read("max"),
-    sides = { ...(min == null ? {} : { min }), ...(max == null ? {} : { max }) },
-    o = { ...(P.overrides[team] ?? {}), ...sides };
-  let msg = null;
-  if (Number.isNaN(min) || Number.isNaN(max)) msg = `Min and max are whole numbers from 0 to ${N}.`;
-  else if (min == null && max == null) msg = "Give a min, a max or both.";
-  else if (o.min != null && o.max != null && o.min > o.max) msg = "The min is more than the max."; // the side already on counts too: the app refuses the pair (opt-settings.js)
-  if (msg) {
-    P.ovMsg = msg;
-    const m = el.querySelector(".ovmsg");
-    if (m) m.textContent = msg;
-    return;
+/**
+ * One limit box typed (settings-panel.js limitEdit): a good value is saved at once; text that cannot be saved stays in the box, marked, and is held
+ * in P.tlHeld (per mode) with its reason, which stops a build until it is fixed or cleared (never dropped silently). The other side of the same
+ * team or game, held only because the pair did not stand, is tried again. box: the input, marked without a redraw so the caret stays.
+ */
+export function typeLimit(X, key, side, text, box = null) {
+  const { P } = X,
+    id = `${key}|${side}`,
+    otherSide = side === "min" ? "max" : "min";
+  const held = { ...(P.tlHeld?.[P.mode] ?? {}) };
+  delete held[id];
+  const out = limitEdit(P.overrides, key, side, text);
+  if (out.msg) held[id] = { text, msg: out.msg };
+  else {
+    let next = out.overrides,
+      change = out.change;
+    const other = held[`${key}|${otherSide}`],
+      again = other ? limitEdit(next, key, otherSide, other.text) : null;
+    if (again && !again.msg) {
+      delete held[`${key}|${otherSide}`];
+      next = again.overrides;
+      if (again.change) change = { [key]: { ...change?.[key], ...again.change[key] } };
+    }
+    if (change) {
+      P.overrides = next;
+      saveOverrides(X, change);
+    }
   }
-  P.overrides = { ...P.overrides, [team]: o };
-  P.ovOpen = false;
-  P.ovMsg = null;
-  P.ovForm = {};
-  saveOverrides(X, team, sides);
+  P.tlHeld = { ...P.tlHeld, [P.mode]: held };
+  if (P.tlMsg?.mode === P.mode) P.tlMsg = null;
+  if (box) {
+    box.classList?.toggle("bad", Boolean(out.msg));
+    box.title = out.msg ?? "";
+  }
+  markBad(X);
+}
+
+/** Apply all (settings-panel.js applyAllMax): every team's own max becomes the Max per team as typed; refused whole, said in the section, when it cannot. */
+export function applyAll(X) {
+  const { P } = X,
+    out = applyAllMax(P.overrides, slateTeams(X.ctx().players), P.raw[P.mode].teamMax);
+  if (out.msg) {
+    P.tlMsg = { mode: P.mode, text: out.msg };
+    return render(X);
+  }
+  const held = { ...(P.tlHeld?.[P.mode] ?? {}) };
+  for (const t of Object.keys(out.change)) delete held[`${t}|max`]; // a max box he was mid-way through is replaced too
+  P.tlHeld = { ...P.tlHeld, [P.mode]: held };
+  P.tlMsg = null;
+  P.overrides = out.overrides;
+  saveOverrides(X, out.change);
+  // The boxes he typed in changed on the page without a redraw, so the markup can equal what was last drawn while the boxes show other numbers: drawn anew.
+  X.shown = null;
   render(X);
 }
 
+/** The × on a stored game limit the slate has lost (settingsHtml's "ignored" line). */
 export function removeOverride(X, team, bound) {
   const o = { ...X.P.overrides[team] };
   delete o[bound];
@@ -472,6 +523,6 @@ export function removeOverride(X, team, bound) {
   if (o.min == null && o.max == null) delete next[team];
   else next[team] = o;
   X.P.overrides = next;
-  saveOverrides(X, team, { [bound]: null });
+  saveOverrides(X, { [team]: { [bound]: null } });
   render(X);
 }

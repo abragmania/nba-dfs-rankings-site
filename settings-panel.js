@@ -1,7 +1,7 @@
 // The optimizer panel's settings (panel.js draws them in its settings block): reading the typed settings into the
 // optimizer's settings, the per-viewer storage of what was typed, the team overrides read from storage, and the
 // ownership rules (GPP only; own-rules.js). Everything here is pure or touches browser storage only; the clicks live in panel.js.
-import { esc } from "./board-util.js";
+import { esc, tipMs, slateRefMs } from "./board-util.js";
 import { SLOTS, DEFAULT_COUNT, MAX_COUNT } from "./slots.js";
 import { BUILD_ON } from "./floor.js";
 import { readLimits, sentLimits, probeJson, ABSENT } from "./row-limits.js";
@@ -34,6 +34,130 @@ export function slateGames(players) {
   return [...new Set((players ?? []).map((p) => p.game).filter(Boolean))].sort();
 }
 
+/** The slate's teams, sorted, from its players. */
+export function slateTeams(players) {
+  return [...new Set((players ?? []).map((p) => p.team).filter(Boolean))].sort();
+}
+
+/** The slate's games in tip order (each game's earliest tip read against the slate's date); sorted by name when any game has no readable tip. */
+export function gameOrder(players, slateName = null) {
+  const ref = slateRefMs(slateName) ?? Date.now(),
+    first = new Map();
+  for (const p of players ?? []) {
+    if (!p.game) continue;
+    const ms = p.tip ? tipMs(p.tip, ref) : null,
+      had = first.get(p.game);
+    if (!first.has(p.game) || (ms != null && (had == null || ms < had))) first.set(p.game, ms);
+  }
+  const games = [...first.keys()],
+    timed = games.every((g) => first.get(g) != null);
+  return games.sort((a, b) => (timed ? first.get(a) - first.get(b) : 0) || a.localeCompare(b));
+}
+
+/** The two teams of a game key ("SAS@NYK"): [away, home]. */
+const gameTeams = (g) => g.split("@");
+
+/** What readSettings needs to judge the team and game limits against the slate: its games, its teams, and the messages of the limit boxes
+ *  holding text that was not saved (P.tlHeld, per mode), each of which stops a build until it is fixed or cleared. */
+export function limitsOf(P, games = [], teams = []) {
+  return { games, teams, held: Object.values(P.tlHeld?.[P.mode] ?? {}).map((h) => h.msg) };
+}
+
+/**
+ * Why the team and game limits cannot make an 8-man lineup, in a plain sentence naming the team or game, or null. Read from the settings
+ * readSettings makes (teamMax, teamOverrides, gameOverrides); a team's own min is a hard requirement and the Min per team binds only teams a
+ * lineup uses (exact-search.js), so only a team's own min counts toward what must be filled. Pure.
+ */
+export function limitProblem(s, games = [], teams = []) {
+  if (!teams.length || s.teamMax == null) return null;
+  const ov = s.teamOverrides ?? {},
+    gov = s.gameOverrides ?? {};
+  const minOf = (t) => ov[t]?.min ?? 0,
+    maxOf = (t) => ov[t]?.max ?? s.teamMax;
+  const inGame = new Set(games.flatMap(gameTeams)),
+    solo = teams.filter((t) => !inGame.has(t));
+  const players = (c) => `${c} player${c === 1 ? "" : "s"}`;
+  let need = 0,
+    room = 0;
+  for (const g of games) {
+    const [a, h] = gameTeams(g),
+      o = gov[g] ?? {};
+    const teamRoom = maxOf(a) + maxOf(h),
+      teamNeed = minOf(a) + minOf(h);
+    if (o.min != null && o.min > teamRoom)
+      return `The ${g} minimum of ${o.min} is more than ${a} and ${h} may hold together (${maxOf(a)} + ${maxOf(h)}).`;
+    if (o.max != null && teamNeed > o.max)
+      return `The ${a} and ${h} minimums need ${players(teamNeed)} from ${g}; its maximum is ${o.max}.`;
+    need += Math.max(o.min ?? 0, teamNeed);
+    room += Math.min(o.max ?? N, teamRoom);
+  }
+  for (const t of solo) {
+    need += minOf(t);
+    room += maxOf(t);
+  }
+  if (need > N) {
+    const named = [
+      ...games.filter((g) => gov[g]?.min > 0).map((g) => `${g} at least ${gov[g].min}`),
+      ...teams.filter((t) => minOf(t) > 0).map((t) => `${t} at least ${minOf(t)}`),
+    ];
+    return `The minimums (${named.join(", ")}) need ${players(need)}; a lineup holds ${N}.`;
+  }
+  if (room < N) return `The maximums allow only ${players(room)} across the slate; a lineup holds ${N}.`;
+  return null;
+}
+
+/**
+ * One limit box typed: key a team or a game, side "min" or "max", text as typed (blank takes the side off). { overrides, change } with the
+ * change to send ({ [key]: { [side]: value or null } }, null when nothing changed), or { msg } saying why it cannot be saved: not a whole number
+ * from 0 to 8, or a min above the max beside it (the app refuses that pair, opt-change.js clashesOf). Pure.
+ */
+export function limitEdit(overrides, key, side, text) {
+  const t = String(text ?? "").trim(),
+    had = overrides?.[key] ?? {};
+  if (t === "") {
+    if (had[side] == null) return { overrides, change: null };
+    const o = { ...had };
+    delete o[side];
+    const next = { ...overrides };
+    if (o.min == null && o.max == null) delete next[key];
+    else next[key] = o;
+    return { overrides: next, change: { [key]: { [side]: null } } };
+  }
+  if (!/^\d+$/.test(t) || +t > N)
+    return { msg: `The ${key} ${side} must be a whole number from 0 to ${N}, or blank for none.` };
+  const v = +t;
+  if (had[side] === v) return { overrides, change: null };
+  const o = { ...had, [side]: v };
+  if (o.min != null && o.max != null && o.min > o.max)
+    return { msg: `The ${key} minimum of ${o.min} is more than its maximum of ${o.max}; not saved.` };
+  return { overrides: { ...overrides, [key]: o }, change: { [key]: { [side]: v } } };
+}
+
+/**
+ * Apply all: the Max per team as typed written into every team's own max, replacing what was there (Adam 2:07 PM 12-24); he then edits any
+ * team by hand. { overrides, change } or { msg }: refused whole, naming the teams, when a team's own min is above the number. Pure.
+ */
+export function applyAllMax(overrides, teams, text) {
+  const t = String(text ?? "")
+    .replace(/,/g, "")
+    .trim();
+  const n = /^\d+$/.test(t) ? +t : NaN;
+  if (!(n >= 0 && n <= N)) return { msg: `Type a Max per team from 0 to ${N} to apply it to every team.` };
+  if (!teams.length) return { msg: "This slate has no teams to apply it to." };
+  const over = teams.filter((tm) => overrides?.[tm]?.min != null && overrides[tm].min > n);
+  if (over.length)
+    return {
+      msg: `Not applied: ${over.map((tm) => `the ${tm} minimum of ${overrides[tm].min}`).join(", ")} ${over.length === 1 ? "is" : "are"} above ${n}. Lower ${over.length === 1 ? "it" : "them"} first.`,
+    };
+  const next = { ...overrides },
+    change = {};
+  for (const tm of teams) {
+    next[tm] = { ...overrides?.[tm], max: n };
+    change[tm] = { max: n };
+  }
+  return { overrides: next, change };
+}
+
 /** The stored games not on this slate; with no games known yet, none. */
 const staleGames = (overrides, games) =>
   games?.length ? Object.keys(overrides).filter((k) => isGameKey(k) && !games.includes(k)) : [];
@@ -53,8 +177,10 @@ export function liveOverrides(overrides, games) {
  * Reads the settings as typed (strings) into the optimizer's settings. Returns { settings, bad } where bad maps a field to
  * its message; a bad field is never sent. Commas are allowed in numbers ("48,000"). Build on is Cash only; Max total own and Ownership are GPP only;
  * the ownership rules come as raw.lowRules, a list of own-rules.js rules already checked when added or loaded, sent as lowOwned.
+ * lim (limitsOf: the slate's games and teams, the limit boxes holding unsaved text): given, a box holding unsaved text, or limits that cannot
+ * make a lineup (limitProblem), is bad.teams, so nothing is built until it is fixed; the settings sent are the same either way.
  */
-export function readSettings(raw, mode, overrides = {}) {
+export function readSettings(raw, mode, overrides = {}, lim = null) {
   const bad = {};
   const take = (f, label, lo, hi, { optional = false, decimal = false } = {}) => {
     const t = String(raw?.[f] ?? "")
@@ -94,6 +220,11 @@ export function readSettings(raw, mode, overrides = {}) {
   }
   if (Object.keys(ov).length) settings.teamOverrides = ov;
   if (Object.keys(gameOv).length) settings.gameOverrides = gameOv;
+  if (lim && !bad.teams && lim.held?.length) bad.teams = lim.held[0];
+  if (lim && !bad.teams && !bad.teamMin && !bad.teamMax) {
+    const why = limitProblem(settings, lim.games ?? [], lim.teams ?? []);
+    if (why) bad.teams = why;
+  }
   if (mode === "Cash") {
     const on = raw?.buildOn ?? DEFAULTS.buildOn;
     if (BUILD_ON.includes(on)) settings.buildOn = on;
@@ -344,9 +475,9 @@ export function buildOnHtml(P) {
 }
 
 /** The Lineups count box on its own with the Build on switch beside it (they sit over Build on the player list; settingsHtml leaves the box out there). */
-export function countHtml(P, games = []) {
+export function countHtml(P, games = [], teams = []) {
   const raw = P.raw[P.mode],
-    { bad } = readSettings(raw, P.mode, liveOverrides(P.overrides, games));
+    { bad } = readSettings(raw, P.mode, liveOverrides(P.overrides, games), limitsOf(P, games, teams));
   const msg = Object.values(bad)[0] ?? "";
   return (
     `<div class="cntrow"><label>Lineups<input data-f="count" value="${esc(raw.count)}" inputmode="decimal" autocomplete="off"${bad.count ? ` class="bad" title="${esc(bad.count)}"` : ""}></label>${buildOnHtml(P)}` +
@@ -362,31 +493,59 @@ const droppedRulesHtml = (n, line) =>
       )
     : "";
 
-/** The settings block: the typed fields, the Ownership line in GPP, the team limits with their override chips and form (each game an option beside the teams).
- *  `count: false` leaves the Lineups box out (countHtml draws it elsewhere). */
-export function settingsHtml(P, teams, games = [], { count = true } = {}) {
+/** A team's placeholder in a blank box: the default it falls back to (the Min per team, the Max per team), as typed. */
+const fallbackText = (raw, side) => {
+  const t = String(raw?.[side === "min" ? "teamMin" : "teamMax"] ?? "").trim();
+  return t === "" ? (side === "min" ? "0" : String(N)) : t;
+};
+
+/**
+ * The Team and game limits section (Adam 2:07 PM 12-24): the defaults line (Min per team, Max per team and Apply all, which writes the max into
+ * every team's own box), then every game in tip order with its two teams under it, each with a min and a max box. A blank box has no limit of
+ * its own: a team falls back to the defaults (its placeholder), a game has none. A box holding text that could not be saved shows that text, marked.
+ */
+function limitsHtml(P, raw, overrides, teams, order, input, teamMax) {
+  const held = P.tlHeld?.[P.mode] ?? {};
+  const box = (key, side, game) => {
+    const h = held[`${key}|${side}`],
+      v = h ? h.text : (overrides[key]?.[side] ?? "");
+    const o = overrides[key] ?? {},
+      over = side === "min" && o.min != null && o.min > (o.max ?? (game ? N : teamMax));
+    const ph = game ? "—" : fallbackText(raw, side);
+    const why = h?.msg ?? (over ? `The ${key} minimum is more than its maximum.` : "");
+    return `<input data-tl="${esc(key)}" data-b="${side}" value="${esc(String(v))}" placeholder="${esc(ph)}" inputmode="numeric" autocomplete="off" aria-label="${esc(key)} ${side}"${why ? ` class="bad" title="${esc(why)}"` : ` title="${game ? `${esc(key)} ${side}: blank for no limit` : `${esc(key)} ${side}: blank uses the ${side === "min" ? "Min" : "Max"} per team`}"`}>`;
+  };
+  const row = (key, label, cls) =>
+    `<div class="tlr ${cls}"><span>${label}</span>${box(key, "min", cls === "g")}${box(key, "max", cls === "g")}</div>`;
+  const inGame = new Set(order.flatMap(gameTeams));
+  const blocks = [
+    ...order.map((g) => {
+      const [a, h] = gameTeams(g);
+      return `<div class="tlgm">${row(g, `${esc(a)} @ ${esc(h)}`, "g")}${row(a, esc(a), "t")}${row(h, esc(h), "t")}</div>`;
+    }),
+    ...teams.filter((t) => !inGame.has(t)).map((t) => `<div class="tlgm">${row(t, esc(t), "t")}</div>`),
+  ];
+  const head = `<div class="tlr tlh"><span></span><span>min</span><span>max</span></div>`;
+  const note = P.tlMsg?.mode === P.mode ? `<div class="tlmsg">${esc(P.tlMsg.text)}</div>` : "";
+  return (
+    `<div class="tlim"><div class="tltop"><span class="tlt">Team and game limits</span><label>Min per team${input("teamMin")}</label><label>Max per team${input("teamMax")}</label><button class="ol sm" data-op="tlall" title="Write the Max per team into every team's max box, replacing what is there">Apply all</button></div>${note}` +
+    (blocks.length
+      ? `<div class="tlist">${head}${blocks.length > 1 ? head : ""}${blocks.join("")}</div>`
+      : `<div class="tlmsg nil">No games on this slate yet.</div>`) +
+    `</div>`
+  );
+}
+
+/** The settings block: the typed fields, the Ownership line in GPP, the Team and game limits section (limitsHtml).
+ *  `count: false` leaves the Lineups box out (countHtml draws it elsewhere); `order`: the games in tip order (gameOrder), else `games` sorted. */
+export function settingsHtml(P, teams, games = [], { count = true, order = null } = {}) {
   const raw = P.raw[P.mode],
     overrides = liveOverrides(P.overrides, games);
-  const { bad } = readSettings(raw, P.mode, overrides);
+  const { settings, bad } = readSettings(raw, P.mode, overrides, limitsOf(P, games, teams));
   const input = (f, ph = "") =>
     `<input data-f="${f}" value="${esc(raw[f])}" inputmode="decimal" autocomplete="off"${ph ? ` placeholder="${ph}"` : ""}${bad[f] ? ` class="bad" title="${esc(bad[f])}"` : ""}>`;
   const gpp = P.mode === "GPP";
-  const chips = Object.entries(overrides)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .flatMap(([t, o]) => [
-      o.max != null
-        ? `<span class="ovc">${esc(t)} ≤ ${o.max}<button data-op="ovdel" data-team="${esc(t)}" data-b="max" title="Remove ${esc(t)} at most ${o.max}">×</button></span>`
-        : "",
-      o.min != null
-        ? `<span class="ovc">${esc(t)} ≥ ${o.min}<button data-op="ovdel" data-team="${esc(t)}" data-b="min" title="Remove ${esc(t)} at least ${o.min}">×</button></span>`
-        : "",
-    ])
-    .join("");
-  const ov = P.ovForm ?? {},
-    ovBox = (k) => (ov[k] ? ` value="${esc(ov[k])}"` : ""); // the open form's choices survive a redraw, so Add never lands on another team
-  const form = P.ovOpen
-    ? `<div class="ovf"><select data-ov="team">${teams.map((t) => `<option${t === ov.team ? " selected" : ""}>${esc(t)}</option>`).join("")}${games.map((g) => `<option value="${esc(g)}"${g === ov.team ? " selected" : ""}>${esc(g)} (either team)</option>`).join("")}</select><span>min</span><input data-ov="min" inputmode="numeric" placeholder="—"${ovBox("min")}><span>max</span><input data-ov="max" inputmode="numeric" placeholder="—"${ovBox("max")}><button class="ol sm" data-op="ovadd">Add</button><button class="ol sm" data-op="ovcancel">Cancel</button><span class="ovmsg">${esc(P.ovMsg ?? "")}</span></div>`
-    : "";
+  const limits = limitsHtml(P, raw, overrides, teams, order ?? [...games].sort(), input, settings.teamMax ?? N);
   const msg = Object.values(bad)[0] ?? "";
   // A stored game limit the slate has lost: said in the block, one line per bound, each with × to remove it.
   const gone = staleGames(P.overrides, games)
@@ -440,7 +599,7 @@ export function settingsHtml(P, teams, games = [], { count = true } = {}) {
         droppedRulesHtml(P.rulesDropped, line) +
         variance
       : "") +
-    `<div class="teams"><span class="tl">Teams: min ${input("teamMin")} · max ${input("teamMax")} per team</span><span class="ovs">${chips}</span><button class="ov" data-op="ovopen">+ override</button></div>${unreadableAll}${gone}${form}` +
+    `${limits}${unreadableAll}${gone}` +
     `<div class="setmsg"${msg ? "" : " hidden"} title="${esc(msg)}">${esc(msg)}</div>`
   );
 }

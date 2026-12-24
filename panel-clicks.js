@@ -23,7 +23,8 @@ import {
   build,
   download,
   LX_KEY,
-  addOverride,
+  typeLimit,
+  applyAll,
   removeOverride,
 } from "./panel.js";
 
@@ -81,17 +82,15 @@ export function onClick(X, e) {
       return set({ showSkipped: !P.showSkipped });
     case "csv":
       return download(X, d.which === "all" ? "all" : "sel");
-    // One small form open at a time (team override or ownership rule), so each form's message has one place to go.
-    case "ovopen":
-      return set({ ovOpen: true, ovMsg: null, ovForm: {}, lrOpen: false, lrMsg: null, lrForm: {} });
+    // The ownership rule's small form (its Cancel keeps the older name); the team and game limits are boxes of their own (typeLimit, Apply all).
     case "ovcancel":
-      return set({ ovOpen: false, ovMsg: null, ovForm: {}, lrOpen: false, lrMsg: null, lrForm: {} });
-    case "ovadd":
-      return addOverride(X);
+      return set({ lrOpen: false, lrMsg: null, lrForm: {} });
+    case "tlall":
+      return applyAll(X);
     case "ovdel":
       return removeOverride(X, d.team, d.b);
     case "lropen":
-      return set({ lrOpen: true, lrMsg: null, lrForm: {}, ovOpen: false, ovMsg: null, ovForm: {} });
+      return set({ lrOpen: true, lrMsg: null, lrForm: {} });
     case "lradd":
       return addLowRuleFromForm(X);
     case "lrdir":
@@ -156,11 +155,8 @@ function addLowRuleFromForm(X) {
 
 export function onInput(X, e) {
   if (savedNameInput(X, e.target) || lsInput(X, e.target)) return; // lsInput: Late Optimize's own Lineups box
-  const { ov, lr } = e.target.dataset ?? {};
-  if (ov) {
-    X.P.ovForm = { ...X.P.ovForm, [ov]: e.target.value };
-    return;
-  }
+  const { tl, b, lr } = e.target.dataset ?? {};
+  if (tl && (b === "min" || b === "max")) return typeLimit(X, tl, b, e.target.value, e.target);
   if (lr) {
     X.P.lrForm = { ...X.P.lrForm, [lr]: e.target.value };
     return;
@@ -229,8 +225,8 @@ export function setSlate(X, name, view = null) {
     savedReading: null,
     running: false,
     showSkipped: false,
-    ovOpen: false,
-    ovMsg: null,
+    tlHeld: {},
+    tlMsg: null,
     lrOpen: false,
     lrMsg: null,
     ...freshWork(),

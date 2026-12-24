@@ -327,6 +327,6 @@ export const press = pressSettle();
 export const formHasFocus = () =>
   Boolean(
     document.activeElement?.matches?.(
-      "#opt [data-ov], #opt [data-lr], select[data-lspin], .psel, .rpin, #console input.fin",
+      "#opt [data-tl], #opt [data-lr], select[data-lspin], .psel, .rpin, #console input.fin",
     ),
   );
