@@ -24,7 +24,7 @@
     "final_pre_lock": "pull.json final_pre_lock",
     "game": "board_row.json games[].game",
     "tip": "board_row.json games[].tip",
-    "line": "ESPN scoreboard odds (raw/2026-12-23T185011-0500/public/2026-12-23T191949-0500/espn_scoreboard.json; tipped games from the newest read before their tip: CHA@ORL raw/2026-12-23T185011-0500/public/2026-12-23T185011-0500, CLE@WAS raw/2026-12-23T185011-0500/public/2026-12-23T185011-0500, DET@ATL raw/2026-12-23T185011-0500/public/2026-12-23T185011-0500): overUnder and pointSpread.home.close.line",
+    "line": "ESPN scoreboard odds (raw/2026-12-23T185011-0500/public/2026-12-23T195018-0500/espn_scoreboard.json; tipped games from the newest read before their tip: CHA@ORL raw/2026-12-23T185011-0500/public/2026-12-23T185011-0500, CLE@WAS raw/2026-12-23T185011-0500/public/2026-12-23T185011-0500, DET@ATL raw/2026-12-23T185011-0500/public/2026-12-23T185011-0500, CHI@MIA raw/2026-12-23T185011-0500/public/2026-12-23T192020-0500, HOU@PHI raw/2026-12-23T185011-0500/public/2026-12-23T192020-0500, POR@BOS raw/2026-12-23T185011-0500/public/2026-12-23T192020-0500, SAS@BKN raw/2026-12-23T185011-0500/public/2026-12-23T192020-0500, UTA@NYK raw/2026-12-23T185011-0500/public/2026-12-23T192020-0500): overUnder and pointSpread.home.close.line",
     "favourite": "worked out from ESPN's home spread",
     "spread": "worked out from ESPN's home spread",
     "total": "ESPN scoreboard odds overUnder",
@@ -52,9 +52,9 @@
     "on_report_but_playing": "board_row.json players[].status of the men on the board",
     "slate_list": "TwoGun's board (board_row.json): 298 men in the pool, 88 on the out list",
     "game_lines": "ESPN for 11 of 11 games",
-    "public_read": "raw/2026-12-23T185011-0500/public/2026-12-23T191949-0500",
+    "public_read": "raw/2026-12-23T185011-0500/public/2026-12-23T195018-0500",
     "fallback": null,
-    "public_note": "Men, ids, salaries, positions, games and tips: TwoGun's board (298 men, 11 games). Game lines: ESPN for 11 of 11 games. Games at or past their tip keep ESPN's pre-game line from the newest read before their tip: CHA@ORL, CLE@WAS, DET@ATL from raw/2026-12-23T185011-0500/public/2026-12-23T185011-0500. DraftKings is not read (Adam's order of 12-03)."
+    "public_note": "Men, ids, salaries, positions, games and tips: TwoGun's board (298 men, 11 games). Game lines: ESPN for 11 of 11 games. Games at or past their tip keep ESPN's pre-game line from the newest read before their tip: CHA@ORL, CLE@WAS, DET@ATL from raw/2026-12-23T185011-0500/public/2026-12-23T185011-0500; CHI@MIA, HOU@PHI, POR@BOS, SAS@BKN, UTA@NYK from raw/2026-12-23T185011-0500/public/2026-12-23T192020-0500. DraftKings is not read (Adam's order of 12-03)."
   },
   "games": [
     {"game":"CHA@ORL","away":"CHA","home":"ORL","tip":"Wed, Dec 23, 6:00 PM CT","line":"ORL −3.5, total 208.5","favourite":"ORL","spread":-3.5,"total":208.5,"implied":{"CHA":102.5,"ORL":106},"line_source":"espn","twogun":{"line":"ORL −3.5, total 208.5","favourite":"ORL","spread":-3.5,"total":208.5,"implied":{"CHA":102.5,"ORL":106}}},
@@ -65,7 +65,7 @@
     {"game":"POR@BOS","away":"POR","home":"BOS","tip":"Wed, Dec 23, 6:30 PM CT","line":"BOS −10.5, total 216.5","favourite":"BOS","spread":-10.5,"total":216.5,"implied":{"POR":103,"BOS":113.5},"line_source":"espn","twogun":{"line":"BOS −10.5, total 215.5","favourite":"BOS","spread":-10.5,"total":215.5,"implied":{"POR":102.5,"BOS":113}}},
     {"game":"SAS@BKN","away":"SAS","home":"BKN","tip":"Wed, Dec 23, 6:30 PM CT","line":"SAS −11.5, total 216.5","favourite":"SAS","spread":-11.5,"total":216.5,"implied":{"SAS":114,"BKN":102.5},"line_source":"espn","twogun":{"line":"SAS −11.5, total 216.5","favourite":"SAS","spread":-11.5,"total":216.5,"implied":{"SAS":114,"BKN":102.5}}},
     {"game":"UTA@NYK","away":"UTA","home":"NYK","tip":"Wed, Dec 23, 6:30 PM CT","line":"NYK −8.5, total 226.5","favourite":"NYK","spread":-8.5,"total":226.5,"implied":{"UTA":109,"NYK":117.5},"line_source":"espn","twogun":{"line":"NYK −8.5, total 226.5","favourite":"NYK","spread":-8.5,"total":226.5,"implied":{"UTA":109,"NYK":117.5}}},
-    {"game":"MIN@MIL","away":"MIN","home":"MIL","tip":"Wed, Dec 23, 7:00 PM CT","line":"MIN −11.5, total 226.5","favourite":"MIN","spread":-11.5,"total":226.5,"implied":{"MIN":119,"MIL":107.5},"line_source":"espn","twogun":{"line":"MIN −11.5, total 226.5","favourite":"MIN","spread":-11.5,"total":226.5,"implied":{"MIN":119,"MIL":107.5}}},
+    {"game":"MIN@MIL","away":"MIN","home":"MIL","tip":"Wed, Dec 23, 7:00 PM CT","line":"MIN −11.5, total 227.5","favourite":"MIN","spread":-11.5,"total":227.5,"implied":{"MIN":119.5,"MIL":108},"line_source":"espn","twogun":{"line":"MIN −11.5, total 226.5","favourite":"MIN","spread":-11.5,"total":226.5,"implied":{"MIN":119,"MIL":107.5}}},
     {"game":"OKC@NOP","away":"OKC","home":"NOP","tip":"Wed, Dec 23, 7:00 PM CT","line":"OKC −2.5, total 226.5","favourite":"OKC","spread":-2.5,"total":226.5,"implied":{"OKC":114.5,"NOP":112},"line_source":"espn","twogun":{"line":"OKC −2.5, total 226.5","favourite":"OKC","spread":-2.5,"total":226.5,"implied":{"OKC":114.5,"NOP":112}}},
     {"game":"TOR@MEM","away":"TOR","home":"MEM","tip":"Wed, Dec 23, 7:00 PM CT","line":"MEM −6.5, total 218.5","favourite":"MEM","spread":-6.5,"total":218.5,"implied":{"TOR":106,"MEM":112.5},"line_source":"espn","twogun":{"line":"MEM −6.5, total 218.5","favourite":"MEM","spread":-6.5,"total":218.5,"implied":{"TOR":106,"MEM":112.5}}}
   ],
@@ -484,7 +484,8 @@
     {"player":null,"field":"TwoGun differs: CHI@MIA total","values":{"ESPN":235.5,"board_row.json":236.5}},
     {"player":null,"field":"TwoGun differs: HOU@PHI total","values":{"ESPN":224.5,"board_row.json":223.5}},
     {"player":null,"field":"TwoGun differs: HOU@PHI PHI spread","values":{"ESPN":6.5,"board_row.json":5.5}},
-    {"player":null,"field":"TwoGun differs: POR@BOS total","values":{"ESPN":216.5,"board_row.json":215.5}}
+    {"player":null,"field":"TwoGun differs: POR@BOS total","values":{"ESPN":216.5,"board_row.json":215.5}},
+    {"player":null,"field":"TwoGun differs: MIN@MIL total","values":{"ESPN":227.5,"board_row.json":226.5}}
   ],
   "missing": []
 }
