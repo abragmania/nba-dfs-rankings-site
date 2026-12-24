@@ -46,6 +46,10 @@ body.phone #phTabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));po
 #phTabs button{min-height:3.5rem;border:0;background:none;color:var(--mu);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.0625rem;font:600 0.75rem "JetBrains Mono",monospace;padding:0.25rem 0}
 #phTabs button span{max-width:100%;overflow:hidden;text-overflow:clip}
 /* the More sheet: Scenario and Entries, over the bar's right end */
+/* a tap passes through a greyed button to what holds it, where phone.js finds it and shows its reason (a disabled button gives no click of its own) */
+body.phone button:disabled{pointer-events:none}
+#phWhy{display:none}
+body.phone #phWhy:not([hidden]){display:block;position:fixed;left:0.5rem;right:0.5rem;bottom:calc(4.25rem + env(safe-area-inset-bottom));z-index:16;padding:0.625rem 0.75rem;background:var(--p);color:var(--tx);border:0.125rem solid var(--am);font:600 0.875rem "JetBrains Mono",monospace}
 #phMore{display:none}
 body.phone #phMore:not([hidden]){display:grid;gap:0.5rem;position:fixed;right:0.5rem;bottom:calc(4rem + env(safe-area-inset-bottom));z-index:15;width:min(20rem,calc(100% - 1rem));max-height:60dvh;overflow-y:auto;padding:0.5rem;background:var(--p);border:0.125rem solid var(--am)}
 #phMore button{min-height:2.75rem;border:1px solid var(--ln);background:var(--p2,var(--p));color:var(--tx);font:700 0.9375rem "JetBrains Mono",monospace;text-align:left;padding:0 0.75rem}

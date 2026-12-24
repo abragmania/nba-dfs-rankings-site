@@ -62,7 +62,7 @@ export function createPhone(ctx) {
     const lo = $("lsBtn"),
       loOn = lo?.classList.contains("on"); // Late Optimize: the header's own switch (Adam 9:39 PM 12-08), hidden on a touch screen
     const looks = `<button type="button" data-ph-act="cash">Cash ranks</button><button type="button" data-ph-act="inj">Injuries</button>`; // the header's BOARD group, hidden on a touch screen (Adam 5:36 PM 12-23)
-    sheet.innerHTML = `${themes}${looks}${lo ?`<button type="button" data-ph-act="late" aria-pressed="${loOn}"${lo.disabled ? " disabled" : ""}>${loOn ? "Leave Late Optimize" : "Late Optimize"}</button>` : ""}${sn ? `<button type="button" data-ph-act="scenario">Scenario</button>` : ""}${$("cvBtn") ? `<button type="button" data-ph-act="constellation">Constellation</button>` : ""}<button type="button" data-ph-act="gm">GM Mode</button>${en ? `<button type="button" data-ph-act="entries">Entries</button>` : ""}`;
+    sheet.innerHTML = `${themes}${looks}${lo ?`<button type="button" data-ph-act="late" aria-pressed="${loOn}"${lo.disabled ? ` disabled title="${esc(lo.title ?? "")}"` : ""}>${loOn ? "Leave Late Optimize" : "Late Optimize"}</button>` : ""}${sn ? `<button type="button" data-ph-act="scenario">Scenario</button>` : ""}${$("cvBtn") ? `<button type="button" data-ph-act="constellation">Constellation</button>` : ""}<button type="button" data-ph-act="gm">GM Mode</button>${en ? `<button type="button" data-ph-act="entries">Entries</button>` : ""}`;
   }
   // The pull status is the desktop's own header status (one source), shown by phone.css as one line under the slate picker on every tab (Adam 5:53 PM 12-05); tapping it opens its own panel.
   function act(a) {
@@ -183,7 +183,32 @@ export function createPhone(ctx) {
     }).observe(body, { attributes: true, attributeFilter: ["class"] });
     wire();
   }
+  /** A greyed button's reason is its title, which needs a hover: a tap on it shows the title as a note over the tab bar. phone.css lets the tap pass through a disabled button to what holds
+   *  it, so the button is found under the finger, and the press goes no further (it would open the row the button sits in). */
+  let whyTimer = 0;
+  function sayWhy(e) {
+    const note = $("phWhy");
+    if (note) note.hidden = true;
+    if (!mq.matches) return;
+    const b = [...(e.target.querySelectorAll?.("button:disabled[title]") ?? [])].find((el) => {
+      const r = el.getBoundingClientRect();
+      return r.width && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    });
+    if (!b?.title) return;
+    e.stopPropagation();
+    e.preventDefault();
+    note.textContent = b.title;
+    note.hidden = false;
+    clearTimeout(whyTimer);
+    whyTimer = setTimeout(() => (note.hidden = true), 5000);
+  }
   function wire() {
+    const why = document.createElement("div");
+    why.id = "phWhy";
+    why.hidden = true;
+    why.setAttribute("role", "status");
+    body.append(why);
+    document.addEventListener("click", sayWhy, true);
     $("phSearch").addEventListener("click", (e) => e.stopPropagation()); // a tap into the box is not the "next click outside it" that empties it (filters.js clearSearchOnClick)
     $("phSearch").addEventListener("input", (e) => {
       const s = $("search");

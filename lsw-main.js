@@ -450,25 +450,14 @@ function decorate() {
     L = { ...fresh(), slate: name, screen: "upload" };
     if (open) {
       render();
-      load();
-      boardAge();
+      readSlate();
     }
   }
 }
 
-function setOpen(on) {
-  if (on === open) return;
-  if (on && document.body.classList.contains("console-on")) $("csBtn")?.click(); // the console is another view of the page: close it first
-  open = on;
-  document.body.classList.toggle("lsw-on", on);
-  root.hidden = !on;
-  decorate();
-  clearInterval(poll);
-  clearInterval(tick);
-  if (!on) return;
-  L.slate = slateName();
-  L.loaded = false;
-  render();
+/** The open screen's reads for L.slate. With no slate known yet (?view=lateswap opened directly: the slate list is still on its way) nothing is asked; decorate calls again when the board names it. */
+function readSlate() {
+  if (!L.slate) return;
   load().then(() => {
     if (L.has && L.screen === "upload" && L.firstOpen !== true) {
       L.firstOpen = true;
@@ -478,6 +467,26 @@ function setOpen(on) {
   });
   loadSaved().then(render); // the saved lineups are there when the Lineups tab is opened
   boardAge();
+}
+
+function setOpen(on) {
+  if (on === open) return;
+  if (on && document.body.classList.contains("console-on")) $("csBtn")?.click(); // the console is another view of the page: close it first
+  open = on;
+  document.body.classList.toggle("lsw-on", on);
+  root.hidden = !on;
+  const before = L;
+  decorate();
+  clearInterval(poll);
+  clearInterval(tick);
+  if (!on) return;
+  if (L === before) {
+    // decorate found no new slate; where it did, it has already drawn and read it
+    L.slate = slateName();
+    L.loaded = false;
+    render();
+    readSlate();
+  }
   poll = setInterval(() => {
     if (!L.busy && L.has) {
       load(true);
