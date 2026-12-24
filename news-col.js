@@ -2,31 +2,35 @@
 // read with the Log tab's GET at a slate load and after each new pull. It also moves Full screen and Columns to the second row, which the column's layout
 // needs. The public site keeps its own layout for now, so there nothing here runs. Read only.
 import { esc } from "./board-util.js";
-import { newsLines } from "./news-lines.js";
+import { newsLines, shortName } from "./news-lines.js";
 
 const TIME = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
 const tone = (to) => (to === "Out" ? "nw-out" : to === "In" ? "nw-in" : "nw-oth");
 
-function manHtml(m, confirmed) {
-  const status = m.to ? ` <span class="nw-mu">${esc(m.from)} →</span> <b class="${tone(m.to)}">${esc(m.to)}</b>` : "";
-  const role = m.role ? ` <b class="nw-oth">${esc(m.role)}</b>` : "";
-  return confirmed && !m.to
-    ? esc(m.name)
-    : `<span class="nw-man"><span class="nw-who">${esc(m.name)}</span>${status}${role}</span>`;
+// One line per item, bare: last names, status before→after, "starts" / "bench", then the minutes moves with their unit (Adam 1:12 PM 12-24: one line, quick, with units)
+const ROLE_SHORT = { "to bench": "bench" };
+function manHtml(m) {
+  const status = m.to
+    ? ` <span class="nw-mu">${esc(m.from)}→</span><b class="${tone(m.to)}">${esc(String(m.to).toUpperCase())}</b>`
+    : "";
+  const role = m.role ? ` <b class="nw-oth">${esc(ROLE_SHORT[m.role] ?? m.role)}</b>` : "";
+  return `<span class="nw-who">${esc(shortName(m.name))}</span>${status}${role}`;
 }
 
 function lineHtml(l) {
   const ins = l.men.filter((m) => l.confirmed && !m.to),
-    rest = l.men.filter((m) => !ins.includes(m)).map((m) => manHtml(m, l.confirmed));
+    rest = l.men.filter((m) => !ins.includes(m)).map(manHtml);
   const five = l.confirmed
     ? [
-        `<span class="nw-who">five confirmed</span>${ins.length ? ` starts ${ins.map((m) => manHtml(m, true)).join(", ")}` : ""}`,
+        `<span class="nw-who">five set</span>${ins.length ? `: ${ins.map((m) => esc(shortName(m.name))).join(", ")} start` : ""}`,
       ]
     : [];
   const fx = l.fallout.length
-    ? ` <span class="nw-fx">${l.fallout.map((f) => `${esc(f.name)} ${f.min > 0 ? "+" : "−"}${Math.abs(f.min)}`).join(" · ")}</span>`
+    ? ` <span class="nw-mu">→</span> <span class="nw-fx">${l.fallout.map((f) => `${esc(f.name)} ${f.min > 0 ? "+" : "−"}${Math.abs(f.min)} min`).join(", ")}</span>`
     : "";
-  return `<div class="nw-row"><span class="nw-t">${TIME.format(new Date(l.at))}</span><div><b style="color:${esc(l.colour)}">(${esc(l.team)})</b> ${[...five, ...rest].join(" · ")}${fx}</div></div>`;
+  const body = `<b style="color:${esc(l.colour)}">(${esc(l.team)})</b> ${[...five, ...rest].join(", ")}${fx}`;
+  const plain = body.replace(/<[^>]+>/g, "");
+  return `<div class="nw-row"><span class="nw-t">${TIME.format(new Date(l.at))}</span><div class="nw-b" title="${esc(plain)}">${body}</div></div>`;
 }
 
 /** deps: { api (the board's fetch helper), colourOf }. Returns { setSlate(slate), refresh() }. */
