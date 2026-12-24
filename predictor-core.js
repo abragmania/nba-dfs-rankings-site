@@ -5,7 +5,7 @@
 //     rise takes from a bench man is shared as the two have shared their minutes when both played (settleTogether).     6. minutes-moves.js: what moved him, in words.
 // Nothing reads who was out in a man's past games: every night is its own set of absences (Adam 5:27 PM 12-17). The five is always given. No salary enters it. Pure, no file or environment reads (the page loads
 // this file): the learner and the box reads are in server/minutes/minutes-predictor.js.
-import { NEAR_SPOT, byHisHand, rotationTonight, sitOut } from "./rotation-tonight.js";
+import { NEAR_SPOT, STARTER_SHARE, byHisHand, rotationTonight, sitOut } from "./rotation-tonight.js";
 import { TEAM_MINUTES, GAME_MAX, mostOf, ownFigures, settleTogether, starterMean } from "./team-minutes.js";
 import { PLAYS_SPOT, SPOTS, SPOT_MIN, bigAndSmall, mainSpot, playsOf, posOverlap, spotsTonight } from "./team-spots.js";
 import { FORCED_FLOOR, coverOf, freshShare, teamNeed, tierAt } from "./team-need.js";
@@ -129,6 +129,7 @@ export function projectTeam(
         kept: tonight.his?.has(id) === true,
         top: seats.top?.has(id) === true,
         idle: seats.idle?.has(id) === true,
+        marked: forceRole?.get(id) ?? null,
       });
   const men = new Map(healthy.map((id) => [id, manFor(id)]));
   flowOuts(men, seats, { profile, tonight, usual, coverBy, manFor });
@@ -162,26 +163,77 @@ export const startsAsStarter = (profile, id, starter) =>
  */
 export const starterFigs = (figs) => (figs?.sRecent ? { ...figs, s: { ...figs.sRecent, lead: true } } : figs);
 
+/** A lesser player's starts stand whole from this many (blowouts and cut-short nights left out); fewer may run high by chance, so they are docked as the spot figure is. A regular's starts stand at any count. */
+export const ENOUGH_STARTS = 5;
+/** A man whose normal over all his games this season is under this is a lesser player: a bench man most nights, whom a coach may not give a starter's full minutes (a regular starter plays 28 to 36). */
+export const LESSER_LINE = 24;
+/** What a lesser player keeps of the team's starter figure at his spot (Adam 11:11 AM 12-24: "like a 10% dock roughly"). */
+export const LESSER_DOCK = 0.9;
+
 /**
- * The figures of a man in the five with starts of his own who is no usual starter (code review 12-23): his starts' figure (starterFigs) blended with what a fill-in would have (his bench games going up toward a
- * starter's minutes at his spot: ownFigures with asStarter) by how fresh his latest start is (sRecent.latest: 1 when it was his last game, ROLE_DECAY less for every game he has played since), so starts a month
- * of bench games old fade (Saddiq Bey's mid-November starts), never switch off at a count. A man back from an injury is then eased toward this figure by the return ramp as anyone is (manOf's holdOf: the next
- * step from what he played last, never straight back to his old starts). { ...ownFigures', blend: { w, s, b } when w < 1 }. Pure.
+ * The figures of a man in the five with starts of his own who is no usual starter: a starter's minutes, never a blend toward his bench games (Adam 11:11 AM 12-24, "when someone is a STARTER, he should get
+ * STARTER minutes"; Brice Sensabaugh's 2 starts at 31.4 had been blended down to 24.2 by his 19.8 off the bench). The larger of his own starts' figure (starterFigs, the recent ones leading) and what this
+ * team's starters at his spot play (asStarter). A lesser player (LESSER_LINE) gets LESSER_DOCK of the spot figure, and of his own starts too while they are fewer than ENOUGH_STARTS; a regular is never
+ * docked, so a star with a few starts keeps them (Jaren Jackson Jr. on 12-23 would have fallen from 31.8 to his low-minute team's 24 at his spot). On this season's replay (box fives, 11-01 to 12-23),
+ * against the blend: starters with 1 to 4 starts 5.13 minutes missed a man against 4.94, all men 4.88 against 4.85. A man back from an injury is then eased toward this figure by the return ramp as anyone
+ * is (manOf's holdOf). { ...ownFigures', few: { dock, own } when his docked few starts decide, spot: { v, dock (1 or LESSER_DOCK), own (his starts' figure), enough } when the spot figure does }. Pure.
  */
 export function startedFigure(figs, asStarter = null) {
   const lead = starterFigs(figs),
     fs = ownFigures(lead, { starter: true, usual: true }),
-    fb = ownFigures(figs, { starter: true, usual: false, spotMean: asStarter }),
-    latest = lead?.s?.latest,
-    w = isNum(latest) ? latest : 1,
-    mix = (a, b) => w * a + (1 - w) * b;
+    docked = isNum(figs?.all?.v) && figs.all.v < LESSER_LINE,
+    few = docked && (lead?.s?.n ?? 0) < ENOUGH_STARTS,
+    ownDock = few ? LESSER_DOCK : 1,
+    own = lead?.s ? fs.v * ownDock : null,
+    spot = isNum(asStarter) ? asStarter * (docked ? LESSER_DOCK : 1) : null;
+  if (!isNum(spot) || (isNum(own) && own >= spot))
+    return few && isNum(own)
+      ? { ...fs, v: own, up: Math.max(own, fs.up * ownDock), fillIn: false, few: { dock: ownDock, own: fs.v } }
+      : { ...fs, fillIn: false };
   return {
     ...fs,
-    v: mix(fs.v, fb.v),
-    up: mix(fs.up, fb.up),
+    v: spot,
+    up: Math.max(spot, asStarter, fs.up ?? 0),
     fillIn: false,
-    ...(w < 1 ? { blend: { w, s: fs.v, b: fb.v, bOf: fb.of } } : {}),
+    spot: { v: spot, dock: docked ? LESSER_DOCK : 1, own: fs.v, enough: !few },
   };
+}
+
+/** A starter sent to the bench is figured as a bench man until he has this many bench games of his own here; from then his bench games decide. */
+export const DEMOTED_GAMES = 3;
+/**
+ * What a starter sent to the bench plays in his first bench games, as a share of his starter minutes: 0.732, the mean over 707 bench games (the first three after each of 341 demotions: a man who had started 8
+ * of his last 10 games played at 20+ minutes, then came off the bench or was sat by his coach with no injury between) in the three NBA.com seasons of data/boxes-history (2022-23 to 2024-25).
+ */
+export const DEMOTED_SHARE = 0.73;
+/** What a Bench+ man plays off the bench: 23.6, the mean of the 268 men with 10+ bench games for a team at 20+ a game in those three seasons. A starter Adam marks Bench+ gets at least this. */
+export const BENCH_PLUS_PLAYS = 23.6;
+
+/**
+ * Whether a man off tonight's five is a starter just sent to the bench with too few bench games here to go by (Adam 11:21 AM 12-24: "he's a fucking bench guy ... he should be getting BENCH minutes"):
+ * a usual starter, or one who started most of his games here, with fewer than DEMOTED_GAMES bench games for this team. Pure.
+ */
+const demoted = (profile, id) => {
+  const man = profile.byId.get(id),
+    figs = man?.figs;
+  return (
+    Boolean(figs?.s) &&
+    (profile.usual?.has(id) === true || (man.startShare ?? 0) > STARTER_SHARE) &&
+    (figs.b?.n ?? 0) < DEMOTED_GAMES
+  );
+};
+
+/**
+ * A demoted starter's figures: DEMOTED_SHARE of his starts' figure, as starters who lose their place have played; marked Bench+ by Adam (a sixth man, not a demotion), the larger of that and BENCH_PLUS_PLAYS.
+ * A usual starter's starts figure is their plain mean, as it is when he starts (no short window of recent starts for him); a man who only started most of his games here reads his starts with the recent
+ * ones leading (starterFigs). How far he goes stays his starts' high, so open minutes can still reach him. { ...ownFigures', demoted: { share, starts, plus } }. Pure.
+ */
+export function demotedFigure(figs, plus = false, usual = false) {
+  const fs = ownFigures(usual ? figs : starterFigs(figs), { starter: true, usual: true }),
+    base = fs.v * DEMOTED_SHARE,
+    // never past his own starts: a bench role is no promotion
+    v = plus ? Math.min(fs.v, Math.max(base, BENCH_PLUS_PLAYS)) : base;
+  return { ...fs, v, up: Math.max(v, fs.up), fillIn: false, demoted: { share: DEMOTED_SHARE, starts: fs.v, plus } };
 }
 
 /**
@@ -303,10 +355,10 @@ function matesMean(profile, id) {
 const noMoreThan = (v, top) => (isNum(v) && isNum(top) ? Math.min(v, top) : v);
 
 /** One healthy man as settle reads him, with what his row says of him: f (ownFigures'), hold (holdOf's), own (Adam's usual for him, or null). Pure. */
-function manOf(profile, id, { seat, spot, plays, set, ramp, mates, kept, top, idle = false }) {
+function manOf(profile, id, { seat, spot, plays, set, ramp, mates, kept, top, idle = false, marked = null }) {
   const man = profile.byId.get(id) ?? null,
     starter = seat === "five",
-    // a man in tonight's five with starts of his own is a starter, as a usual starter is: his own starts, nobody else's starts cap him (startsAsStarter, starterFigs); a man with no start yet is
+    // a man in tonight's five with starts of his own is a starter, as a usual starter is: a starter's minutes, his own starts or this team's starters at his spot (startsAsStarter, startedFigure); a man with no start yet is
     // still a fill-in, his bench games going up toward a starter's minutes at his spot (on this season's games basing him on that spot figure missed real minutes by more: 6.60 a man, against 6.05)
     usual = startsAsStarter(profile, id, starter) || usualStarter(profile, id),
     his = set.get(id) ?? {},
@@ -322,11 +374,16 @@ function manOf(profile, id, { seat, spot, plays, set, ramp, mates, kept, top, id
     // a man come from another team has his bench games there set aside (predictor-carry.js), so their recent run is not his bench figure here either
     started = starter && usual && !usualStarter(profile, id),
     figs = plainMan && !man?.carried && man?.figs?.recent ? { ...man.figs, b: man.figs.recent } : man?.figs,
+    // a starter sent to the bench with too few bench games here is a bench man, never figured on his starts; his own last games dressed are starts too, so they do not set him either. A man in his comeback
+    // off the bench is no demotion (the share was measured with no injury between): the return ramp alone eases him toward his starts, never a second cut on top of it
+    benched = !starter && !ramp?.has(id) && demoted(profile, id),
     long = started
       ? startedFigure(figs, asStarter)
-      : ownFigures(figs, { starter, usual, spotMean: starter ? asStarter : null }),
+      : benched
+        ? demotedFigure(man.figs, marked === "bp", usualStarter(profile, id))
+        : ownFigures(figs, { starter, usual, spotMean: starter ? asStarter : null }),
     // a bench man's usual follows his last games dressed here, a coach's sit counting 0 (the lead's measure of 11:13 AM 12-22; Adam M-85, M-86); a usual starter's and a man in tonight's five keep the figure above
-    f = !usual && !starter ? benchFigure(man, long) : long,
+    f = !usual && !starter && !benched ? benchFigure(man, long) : long,
     // one who has played his normal again since this return is through it. A normal made of games back from injury is already what he plays while he works his way back: the table would cut him twice, so only a game back
     // of his own to go by eases him
     through = ramp?.get(id)?.k > 1 && (f.stay === "through" || (f.stay === "all" && !isNum(ramp.get(id).last))),

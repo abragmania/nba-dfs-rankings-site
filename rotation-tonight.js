@@ -69,6 +69,23 @@ export function recentRole(man) {
   return played.length > xs.length - played.length && played.reduce((s, v) => s + v, 0) / played.length >= ROTATION_MIN;
 }
 
+/** A starter who has just lost his place stays a bench man, never a deep reserve, for this many games off the bench (Adam 11:21 AM 12-24: "if he got benched just treat him like a bench guy, not a deep bench guy"). */
+export const JUST_BENCHED_GAMES = 5;
+/**
+ * Whether a man is a starter just sent to the bench: a usual starter, or one who started most of his games here, with fewer than JUST_BENCHED_GAMES games played since his latest start (minutes-predictor.js
+ * startsLately since). A coach's sit or a short game in his first bench games says nothing yet of whether he has fallen out of the rotation. man: the profile's entry. Pure.
+ */
+export const justBenched = (profile, id) => {
+  const man = profile?.byId?.get(id),
+    since = man?.figs?.sRecent?.since;
+  return (
+    Boolean(man) &&
+    (Boolean(profile.usual?.has(id)) || (man.startShare ?? 0) > STARTER_SHARE) &&
+    Number.isFinite(since) &&
+    since < JUST_BENCHED_GAMES
+  );
+};
+
 /** The men Adam has put in himself: marked Bench or Bench+, or dragged up the chart. Pure. */
 export function byHisHand({ marked = null, order = null } = {}) {
   const lowered = new Set(order?.lowered ?? []);
@@ -80,7 +97,7 @@ export function byHisHand({ marked = null, order = null } = {}) {
 
 /**
  * Whether a healthy sit says nothing of a man's place, for R42 and R46 alike: he is on tonight's injury report (listed), Adam marked him Bench or Bench+ (marked) or dragged him up the chart (order), or he is a
- * Bench+ man, a usual starter, or a man the coach has been playing (recentRole; Adam 1:50 PM 12-22, M-91: a sit or two after a real run lower his figure, never his place). A man dragged down his own column
+ * Bench+ man, a usual starter, a starter just sent to the bench (justBenched), or a man the coach has been playing (recentRole; Adam 1:50 PM 12-22, M-91: a sit or two after a real run lower his figure, never his place). A man dragged down his own column
  * still stands over the men below him, so the chart names him in order.lowered and he is not taken for one dragged up. Pure.
  */
 export function sitsSayNothing(profile, { listed = null, marked = null, order = null } = {}) {
@@ -91,6 +108,7 @@ export function sitsSayNothing(profile, { listed = null, marked = null, order = 
       his.has(id) ||
       profile.byId.get(id)?.bench_plus === true ||
       profile.usual?.has(id) ||
+      justBenched(profile, id) ||
       recentRole(profile.byId.get(id)),
     );
 }

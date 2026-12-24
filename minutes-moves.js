@@ -24,16 +24,21 @@ function normalWords(f, man, starter) {
   ]
     .filter(Boolean)
     .join(", ");
-  // blend: his starts are some games old, so they count only in part beside what a fill-in has (predictor-core.js startedFigure)
-  if (!f.blend) return own;
-  const pct = Math.round(f.blend.w * 100),
-    rest =
-      f.blend.bOf === "b"
-        ? `the ${f.blend.b.toFixed(1)} of his games off the bench`
-        : f.blend.bOf === "team"
-          ? `the ${f.blend.b.toFixed(1)} this team's starters at his spot play`
-          : `the ${f.blend.b.toFixed(1)} of all his games`;
-  return `${pct}% his starts' ${f.blend.s.toFixed(1)} (${own}; his latest start some games back) and ${100 - pct}% ${rest}`;
+  // demoted: a starter sent to the bench with too few bench games here plays a share of his starts, as such starters have (predictor-core.js demotedFigure)
+  if (f.demoted) {
+    const share = `what starters sent to the bench play at first, cut from his starts' ${f.demoted.starts.toFixed(1)} (${own})`;
+    return f.demoted.plus && f.v > f.demoted.share * f.demoted.starts + 1e-9
+      ? `what a Bench+ man plays off the bench, over ${share}`
+      : share;
+  }
+  // few: a lesser player's few starts, docked as the spot figure is (predictor-core.js startedFigure)
+  if (f.few)
+    return `his starts' ${f.few.own.toFixed(1)} cut a little, as he mostly plays under a starter's minutes and they are few (${own})`;
+  // spot: a starter whose own starts are too few, or under what this team's starters at his spot play, gets that spot figure (predictor-core.js startedFigure)
+  if (!f.spot) return own;
+  const cut = f.spot.dock < 1,
+    mine = `his starts' ${f.spot.own.toFixed(1)}${f.spot.enough ? "" : ", cut a little as they are few"}`;
+  return `what this team's starters at his spot play${cut ? `, cut a little as he mostly plays under a starter's minutes` : ""}, over ${mine} (${own})`;
 }
 
 const spotWords = (spot, plays) =>
