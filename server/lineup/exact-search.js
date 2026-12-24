@@ -83,6 +83,90 @@ export function ruleHolds(rule, cnt) {
   return true;
 }
 
+/*
+ * Raises and cuts (stage 2 of the logic rules, Adam's order of 2:13 PM 12-24): lx.boosts, in his list's order, is [{ x, id, cond, sets: [{ a, f }] }], f the factor
+ * (1 + pct / 100) for the men of atom a. A lineup whose cond holds scores each such man of it at his figure times f; one man under several factors gets their
+ * product, never below 0. Every search scores a lineup this way and nothing else: the men's own figures, the board and the ranks are never touched.
+ */
+
+/** A man's figure under the factors in the flat [rule, factor, ...] list `list` of the rules switched on in `on`. */
+function boostedValue(on, list, v) {
+  let f = 1,
+    hit = false;
+  for (let x = 0; x < list.length; x += 2)
+    if (on[list[x]]) {
+      f *= list[x + 1];
+      hit = true;
+    }
+  return hit ? Math.max(0, v * f) : v;
+}
+
+/** The most a man's figure v can become under the raises that can reach him (list as in boostedValue): each rule's factors on him at most once, a cut never counted. */
+export function boostCeiling(list, v) {
+  if (!list.length) return v;
+  if (v < 0) return 0;
+  const per = new Map();
+  for (let x = 0; x < list.length; x += 2) per.set(list[x], (per.get(list[x]) ?? 1) * list[x + 1]);
+  let f = 1;
+  for (const g of per.values()) if (g > 1) f *= g;
+  return v * f;
+}
+
+/** The per-run tables of the raises and cuts in force, or null with none: for each pool man and held man the flat [rule, factor, ...] list of the sets he is in. */
+function boostTables(lx, sorted, lockedMen, obj) {
+  if (!lx.boosts?.length) return null;
+  const listOf = (p) => {
+    const out = [];
+    lx.boosts.forEach((b, r) => {
+      for (const e of b.sets) if (lx.atoms[e.a].test(p)) out.push(r, e.f);
+    });
+    return out;
+  };
+  const manOf = sorted.map(listOf),
+    lockOf = lockedMen.map(listOf),
+    lockVal = lockedMen.map(obj);
+  return { rules: lx.boosts, on: new Uint8Array(lx.boosts.length), manOf, lockOf, lockVal };
+}
+
+/** How much the raises and cuts in force move a full lineup's score: chosen are its pool indexes scored at vals, cnt its men of each atom (held men in). */
+export function boostDelta(bt, cnt, chosen, vals) {
+  const { rules, on } = bt;
+  let any = false;
+  for (let r = 0; r < rules.length; r++) {
+    on[r] = condNow(rules[r].cond, cnt) ? 1 : 0;
+    if (on[r]) any = true;
+  }
+  if (!any) return 0;
+  let d = 0;
+  for (let k = 0; k < chosen.length; k++) {
+    const i = chosen[k];
+    if (bt.manOf[i].length) d += boostedValue(on, bt.manOf[i], vals[i]) - vals[i];
+  }
+  for (let k = 0; k < bt.lockOf.length; k++)
+    if (bt.lockOf[k].length) d += boostedValue(on, bt.lockOf[k], bt.lockVal[k]) - bt.lockVal[k];
+  return d;
+}
+
+/**
+ * A lineup's scores from its men alone, recounted from scratch (the result's lineups and the tests read it): { plain, adjusted, fired } where plain is the sum of
+ * valOf(man), adjusted the same under the raises and cuts whose condition holds, fired the places (x) in his list of those rules. lx as logicPlan makes it.
+ */
+export function boostedTotal(lx, men, valOf) {
+  const plain = men.reduce((t, p) => t + valOf(p), 0);
+  if (!lx?.boosts?.length) return { plain, adjusted: plain, fired: [] };
+  const cnt = lx.atoms.map((atom) => men.filter((p) => atom.test(p)).length);
+  const on = lx.boosts.map((b) => (condNow(b.cond, cnt) ? 1 : 0));
+  let adjusted = 0;
+  for (const p of men) {
+    const list = [];
+    lx.boosts.forEach((b, r) => {
+      for (const e of b.sets) if (lx.atoms[e.a].test(p)) list.push(r, e.f);
+    });
+    adjusted += boostedValue(on, list, valOf(p));
+  }
+  return { plain, adjusted, fired: lx.boosts.filter((_, r) => on[r]).map((b) => b.x) };
+}
+
 /** True when every compiled rule holds for a full lineup. */
 export function logicHolds(rules, cnt) {
   for (let r = 0; r < rules.length; r++) if (!ruleHolds(rules[r], cnt)) return false;
@@ -180,6 +264,10 @@ export function buildContext(pool, lockedMen, mode, s) {
     gIdx,
   };
   ctx.lx = s.lx ? logicTables(s.lx, sorted, lockedMen) : null;
+  // With raises or cuts in force the bound reads each man at the most a raise can make him (bound.js), so it never closes a node a raise could win: still exact.
+  ctx.bx = s.lx ? boostTables(s.lx, sorted, lockedMen, obj) : null;
+  ctx.boundVal = ctx.bx ? Float64Array.from(ctx.val, (v, i) => boostCeiling(ctx.bx.manOf[i], v)) : ctx.val;
+  ctx.lockCeiling = ctx.bx ? ctx.bx.lockVal.reduce((t, v, k) => t + boostCeiling(ctx.bx.lockOf[k], v) - v, 0) : 0;
   ctx.minTeams = teams.map((_, t) => t).filter((t) => ctx.hardMin[t] > 0 || ctx.softMin[t] > 0);
   ctx.gamesWithMin = games.map((_, g) => g).filter((g) => ctx.gameMin[g] > 0);
   // Suffix tables: cheapest and dearest salaries, smallest ownerships, per-team counts.
@@ -222,6 +310,7 @@ export function baseState(ctx) {
     st.baseSal += p.salary;
     st.baseOwn += isNum(p.proj_own) ? p.proj_own : 0;
   });
+  st.boundBase = st.base + (ctx.lockCeiling ?? 0); // the held men at the most a raise can make them, for the bound alone
   return st;
 }
 
@@ -299,8 +388,14 @@ export function solve(ctx, s, cuts, maxShared, firstFit = false, seed = null, ma
     bestSet = null,
     steps = 0,
     stopped = false;
+  const bt = ctx.bx; // the raises and cuts in force; null leaves a lineup's score its plain sum
   if (seed) {
     best = seed.reduce((t, i) => t + val[i], st.base);
+    if (bt) {
+      const cnt = Int32Array.from(atomCount);
+      for (const i of seed) for (const a of atomsOf[i]) cnt[a]++;
+      best += boostDelta(bt, cnt, seed, val);
+    }
     bestSet = [...seed];
   }
   // Per depth: the slot sets the men so far can fill (none left means they cannot all be seated), and each table's constant plus their weights.
@@ -335,10 +430,12 @@ export function solve(ctx, s, cuts, maxShared, firstFit = false, seed = null, ma
       return;
     }
     if (k === 0) {
+      // The lineup's true score: its plain sum, moved by the raises and cuts whose condition it meets.
+      const score = bt ? v + boostDelta(bt, atomCount, chosen, val) : v;
       if (near) {
-        if (v >= near.floor - EPS && leafOk(ctx, s, st, salary)) near.add(v, chosen);
-      } else if (v > best + EPS && leafOk(ctx, s, st, salary)) {
-        best = v;
+        if (score >= near.floor - EPS && leafOk(ctx, s, st, salary)) near.add(score, chosen);
+      } else if (score > best + EPS && leafOk(ctx, s, st, salary)) {
+        best = score;
         bestSet = [...chosen];
       }
       return;

@@ -136,7 +136,10 @@ export function partialResult(reason, job, asked, ceilingMs, args = {}) {
   const of = job.of ?? asked,
     done = job.lineups.length,
     gpp = args.mode === "GPP";
-  const lineups = gpp ? [...job.lineups].sort((a, b) => b.projection - a.projection) : job.lineups;
+  // Under his raises and cuts a lineup's adjusted total is what the build chose it on (optimize.js finishFast sorts the same way).
+  const lineups = gpp
+    ? [...job.lineups].sort((a, b) => (b.adjusted ?? b.projection) - (a.adjusted ?? a.projection))
+    : job.lineups;
   const open = gpp && !(args.settings?.variancePct > 0) ? job.lineups.filter((l) => !l.proven).length : 0;
   const openNote = open ? `${open} of ${done} lineups are the best found, not proven best.` : "";
   const base = {

@@ -72,9 +72,9 @@ function limitRows(ctx, s, start) {
   return rows;
 }
 
-/** Each man's value less y times his share of every limit. */
+/** Each man's value less y times his share of every limit. The value is the most he can score: with raises in force (exact-search.js boostCeiling) above his own figure. */
 function weightsFor(ctx, rows, y) {
-  const w = Float64Array.from(ctx.val);
+  const w = Float64Array.from(ctx.boundVal ?? ctx.val);
   rows.forEach((row, r) => {
     if (y[r] !== 0) for (let i = 0; i < w.length; i++) w[i] -= y[r] * row.coef[i];
   });
@@ -123,7 +123,7 @@ function bestMultipliers(ctx, rows, start, F) {
         M = m;
       }
     if (M < 0) break; // no seating fills the lineup: every table will say so
-    let ub = start.base + top;
+    let ub = (start.boundBase ?? start.base) + top;
     rows.forEach((row, r) => {
       ub += y[r] * row.rhs;
     });
@@ -177,7 +177,7 @@ export function buildBound(ctx, s, start) {
       fillTable(F, ctx.n, ctx.mask, w);
       tables.push(F);
       weights.push(w);
-      constants.push(rows.reduce((c, row, r) => c + y[r] * row.rhs, start.base));
+      constants.push(rows.reduce((c, row, r) => c + y[r] * row.rhs, start.boundBase ?? start.base));
     }
   }
   return { tables, weights, constants };

@@ -22,9 +22,14 @@ const isPlain = (v) => v != null && typeof v === "object" && !Array.isArray(v);
  *     | { type: "and", of: [COND, ...] } | { type: "or", of: [COND, ...] }   1 to 10 parts;
  *     | { type: "not", of: COND }.
  *   A rule's condition is at most LOGIC_MAX_DEPTH levels deep and has at most LOGIC_MAX_TESTS parts in all.
- * EFFECT (1 to 10 a rule): { type: "atLeast", set: SET, n: 1-8 } | { type: "atMost", set: SET, n: 0-8 } | { type: "forbid", set: SET }.
+ * EFFECT (1 to 10 a rule): { type: "atLeast", set: SET, n: 1-8 } | { type: "atMost", set: SET, n: 0-8 } | { type: "forbid", set: SET }
+ *     | { type: "boost", set: SET | REL, pct }   stage 2: in a lineup where the condition holds, the men of the set who are in it score their projection
+ *       raised (pct above 0) or cut (below 0) by pct percent, pct a number from BOOST_MIN_PCT to BOOST_MAX_PCT and not 0. Only the optimizer's scoring of that
+ *       lineup changes: published projections, ranks and the player list never do. Raises and cuts on one man multiply; his adjusted projection is never below 0.
+ * REL (boost effects only): { rel: "teammates" | "opponents", of: dk_id, position? }, the named man's teammates (never himself) or the men of the other team in his
+ *   game, at that position when one is given.
  * Every count is a whole number from 0 to 8, a min and a max at least one of them given, never a min above its max. A field not named here is refused, and every
- * refusal is one plain sentence naming the rule. No projection is raised or cut by a rule in this stage.
+ * refusal is one plain sentence naming the rule.
  * In a build (optimize.js logicPlan): a rule naming a man who is Out, excluded, cannot be scored or is not on the slate, or a team or game not on it, is switched off by itself
  * with a note; a rule his locked, hand-picked or pinned men already break is set aside, since they win, with a note; when no lineup can meet the rules in force,
  * the note names the rules that collide. result.logic then says, per rule, its state and how many lineups it touched (logicReport).
@@ -46,7 +51,17 @@ const LOGIC_COND_KEYS = {
   or: ["type", "of"],
   not: ["type", "of"],
 };
-const LOGIC_EFFECT_KEYS = { atLeast: ["type", "set", "n"], atMost: ["type", "set", "n"], forbid: ["type", "set"] };
+const LOGIC_EFFECT_KEYS = {
+  atLeast: ["type", "set", "n"],
+  atMost: ["type", "set", "n"],
+  forbid: ["type", "set"],
+  boost: ["type", "set", "pct"],
+};
+/** The range of a raise or cut, in percent: a cut can take a man to 0, a raise can treble him. */
+export const BOOST_MIN_PCT = -100;
+export const BOOST_MAX_PCT = 200;
+/** The relative sets a raise or cut can name, read from the man it names. */
+export const BOOST_REL = ["teammates", "opponents"];
 const isDkId = (v) => typeof v === "string" && /^\d{1,12}$/.test(v);
 const shortText = (v) => JSON.stringify(String(v).slice(0, 40));
 const extraKey = (o, allowed) => Object.keys(o).find((k) => !allowed.includes(k));
@@ -104,14 +119,32 @@ function logicCondProblem(c, depth, tests) {
   return null;
 }
 
+/** Why a relative set (a raise or cut's "his teammates" or "his opponents") cannot be used, or null. */
+function logicRelProblem(set) {
+  const extra = extraKey(set, ["rel", "of", "position"]);
+  if (extra) return `a set of his teammates or opponents has a field it does not take: ${shortText(extra)}.`;
+  if (!BOOST_REL.includes(set.rel)) return 'a relative set\'s rel must be "teammates" or "opponents".';
+  if (!isDkId(set.of))
+    return "a set of his teammates or opponents needs the DraftKings id of the man they are read from.";
+  if (set.position != null && !SLOTS.includes(set.position))
+    return `a set's position ${shortText(set.position)} is not one of ${SLOTS.join(", ")}.`;
+  return null;
+}
+
 /** Why an effect cannot be used, or null. */
 function logicEffectProblem(e) {
   if (!isPlain(e) || !Object.hasOwn(LOGIC_EFFECT_KEYS, e.type))
-    return 'an effect must be an object of type "atLeast", "atMost" or "forbid".';
+    return 'an effect must be an object of type "atLeast", "atMost", "forbid" or "boost".';
   const extra = extraKey(e, LOGIC_EFFECT_KEYS[e.type]);
   if (extra) return `an "${e.type}" effect has a field it does not take: ${shortText(extra)}.`;
   if (e.type === "atLeast" && !isInt(e.n, 1, N)) return `an "atLeast" effect needs n, a whole number from 1 to ${N}.`;
   if (e.type === "atMost" && !isInt(e.n, 0, N)) return `an "atMost" effect needs n, a whole number from 0 to ${N}.`;
+  if (e.type === "boost") {
+    if (typeof e.pct !== "number" || !Number.isFinite(e.pct) || e.pct < BOOST_MIN_PCT || e.pct > BOOST_MAX_PCT)
+      return `a raise or cut needs a percent from ${BOOST_MIN_PCT} to ${BOOST_MAX_PCT}.`;
+    if (e.pct === 0) return "a raise or cut of 0% changes nothing; give it a percent.";
+    if (isPlain(e.set) && Object.hasOwn(e.set, "rel")) return logicRelProblem(e.set);
+  }
   return logicSetProblem(e.set);
 }
 

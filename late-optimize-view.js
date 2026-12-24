@@ -7,7 +7,8 @@ import { SLOTS } from "./slots.js";
 import { cardRowHtml, floorHtml, shortName, totals } from "./card-row.js";
 import { slotState, tabSlot, slotWords, resultWord, markOverLine } from "./late-optimize.js";
 import { nowTotal, withBuiltFigures } from "./build-stamps.js";
-import { builtOnOf } from "./recent-builds.js";
+import { builtOnOf, boostOf } from "./recent-builds.js";
+import { boostLineHtml } from "./logic-screen.js";
 import { buildOnHtml } from "./settings-panel.js";
 import { whyHtml } from "./foot-notes.js";
 
@@ -225,7 +226,7 @@ export function resultsHtml(
       });
     }).join("");
     const on = i === res.idx;
-    return `<div class="lolu${on ? " on" : ""}"><div class="lorow${on ? " on" : ""}"><button class="lopick${cash ? " wfl" : ""}" data-op="lspage" data-i="${i}" title="Select lineup ${i + 1}: Save working lineup saves the selected one"><b>${i + 1}</b><span class="lop">${proj}</span>${floor}<span class="los">${sal}</span><span class="lon">${now ? `<em class="lonow" title="These men on the board now">now ${now}</em>` : ""}${esc(added.join(", ") || "no change")}</span></button><button class="losel${on ? " on" : ""}" data-op="lspage" data-i="${i}" aria-pressed="${on}" title="${on ? `Lineup ${i + 1} is selected: Save working lineup and Download DK CSV use it` : `Select lineup ${i + 1}: Save working lineup and Download DK CSV use it`}">${on ? "✓ Selected" : "Select"}</button><button class="locp" data-op="lscopy" data-i="${i}"${res.failed ? " disabled" : ""} title="Copy lineup ${i + 1} for DraftKings: one line per slot, name and id">Copy</button></div>${men}</div>`;
+    return `<div class="lolu${on ? " on" : ""}"><div class="lorow${on ? " on" : ""}"><button class="lopick${cash ? " wfl" : ""}" data-op="lspage" data-i="${i}" title="Select lineup ${i + 1}: Save working lineup saves the selected one"><b>${i + 1}</b><span class="lop">${proj}</span>${floor}<span class="los">${sal}</span><span class="lon">${now ? `<em class="lonow" title="These men on the board now">now ${now}</em>` : ""}${esc(added.join(", ") || "no change")}</span></button><button class="losel${on ? " on" : ""}" data-op="lspage" data-i="${i}" aria-pressed="${on}" title="${on ? `Lineup ${i + 1} is selected: Save working lineup and Download DK CSV use it` : `Select lineup ${i + 1}: Save working lineup and Download DK CSV use it`}">${on ? "✓ Selected" : "Select"}</button><button class="locp" data-op="lscopy" data-i="${i}"${res.failed ? " disabled" : ""} title="Copy lineup ${i + 1} for DraftKings: one line per slot, name and id">Copy</button></div>${boostLineHtml(boostOf(l, res.logic), l.projection)}${men}</div>`;
   };
   const few = showAll ? res.lineups : res.lineups.slice(0, FEW);
   const more =

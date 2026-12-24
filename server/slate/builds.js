@@ -2,7 +2,7 @@
 // except the ones I saved"; 11-14, his yes 11-19 and 11-20: Cash and GPP keep separate lineups): a slate keeps only the last Cash build and
 // the last GPP build, a new build replacing only its own mode's, so a reload or a restart still shows them. Per slate, in
 // data/cache/builds/<slate>.json (beside the saved lineups and the spots; it stays on this machine, never on GitHub):
-//   { slate, builds: [ { id, mode, built_at, lineups: [{ ids: [8 dk ids in slot order] }], rows: { dk_id: row }, skipped, note,
+//   { slate, builds: [ { id, mode, built_at, lineups: [{ ids: [8 dk ids in slot order], boost? }], rows: { dk_id: row }, skipped, note,
 //                        partial, stamps, minutes_file, rerun } ] }   (one build per mode at most; an older file may hold more, and only the newest of each mode is read)
 // `rerun` (null on a build made before 11-21) is the build answer's seed, mode, full settings, picks and players' hash (checkRerun), so the build can be made again;
 // a record that fails its check is dropped and the build keeps `rerun_dropped` with why (logged), never refused over it.
@@ -96,7 +96,34 @@ export function checkBuild(b, fromDisk = false) {
   const lineups = [];
   for (const l of b.lineups) {
     if (!plain(l) || !isIds(l.ids)) return bad(`Each lineup is { "ids": ${SLOTS.length} player ids in slot order }.`);
-    lineups.push({ ids: [...l.ids] });
+    // His raises and cuts (logic rules, stage 2): the total the build chose the lineup on and the names of the rules that fired, kept so its card can say so.
+    const boost = l.boost;
+    if (
+      boost != null &&
+      !(
+        plain(boost) &&
+        Number.isFinite(boost.adjusted) &&
+        Array.isArray(boost.rules) &&
+        boost.rules.length <= 40 &&
+        boost.rules.every((n) => typeof n === "string" && n.length <= 80) &&
+        (boost.on == null || boost.on === "floor")
+      )
+    )
+      return bad(
+        'A lineup\'s "boost" is { "adjusted": a number, "rules": up to 40 rule names, "on": "floor" when it is a floor total }.',
+      );
+    lineups.push(
+      boost != null
+        ? {
+            ids: [...l.ids],
+            boost: {
+              adjusted: boost.adjusted,
+              rules: [...boost.rules],
+              ...(boost.on === "floor" ? { on: "floor" } : {}),
+            },
+          }
+        : { ids: [...l.ids] },
+    );
   }
   if (!plain(b.rows)) return bad('"rows" must be the men the build answered with.');
   const rows = {};

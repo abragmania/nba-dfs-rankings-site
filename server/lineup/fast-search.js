@@ -6,7 +6,7 @@
 import { SLOTS } from "../../slots.js";
 import { EPS } from "./bound.js";
 import { ruleMet, ruleShort } from "../../own-rules.js";
-import { logicHolds, logicGap } from "./exact-search.js";
+import { logicHolds, logicGap, boostDelta, boostCeiling } from "./exact-search.js";
 
 const N = SLOTS.length;
 const FULL = (1 << N) - 1;
@@ -84,6 +84,12 @@ export function fastLineup({ ctx, s, start, cuts, maxShared, vals, rng, firstFit
   const inCur = new Uint8Array(n),
     cur = [],
     seen = new Uint8Array(FULL + 1);
+  // The raises and cuts in force (exact-search.js boostDelta): a lineup scores its plain sum V moved by them. ceil is the most each man can score under them, which
+  // bounds the swaps worth a look; C by ceil is the order those looks take.
+  const bt = ctx.bx ?? null;
+  const ceil = bt ? Float64Array.from(vals, (v, i) => boostCeiling(bt.manOf[i], v)) : null;
+  const lockCeil = bt ? bt.lockVal.reduce((t, v, x) => t + boostCeiling(bt.lockOf[x], v), 0) : 0;
+  const Cu = bt ? [...C].sort((a, b) => ceil[b] - ceil[a] || a - b) : null;
   let S = start.baseSal,
     O = start.baseOwn,
     V = 0,
@@ -146,6 +152,8 @@ export function fastLineup({ ctx, s, start, cuts, maxShared, vals, rng, firstFit
     if (lx) v += logicGap(lx.rules, A);
     return v;
   };
+  /** The lineup on hand's score: V, moved by the raises and cuts whose condition it meets. */
+  const score = bt ? () => V + boostDelta(bt, A, cur, vals) : () => V;
   /** True when the logic rules hold with men a (and b, unless -1) added to the lineup on hand. */
   const logicFits = (a, b) => {
     for (const x of atomsOf[a]) A[x]++;
@@ -256,10 +264,11 @@ export function fastLineup({ ctx, s, start, cuts, maxShared, vals, rng, firstFit
           if (inCur[a] || a === x || !(mask[a] & open)) continue;
           work++;
           add(a);
-          const b = broken();
-          if (b < bestV - SAME || (b <= bestV + SAME && b < v && V > bestScore)) {
+          const b = broken(),
+            sc = score();
+          if (b < bestV - SAME || (b <= bestV + SAME && b < v && sc > bestScore)) {
             bestV = b;
-            bestScore = V;
+            bestScore = sc;
             outMan = x;
             inMan = a;
           }
@@ -339,6 +348,93 @@ export function fastLineup({ ctx, s, start, cuts, maxShared, vals, rng, firstFit
       }
     }
   };
+  /**
+   * descend under raises and cuts: a swap can lift the men who stay (it may meet a rule's condition), so each move takes the swap scoring most by score(),
+   * looking at men by their ceiling and stopping where even the ceilings cannot beat the lineup on hand.
+   */
+  const descendBoosted = () => {
+    let now = score();
+    for (let moved = true; moved && work < budget;) {
+      moved = false;
+      for (const x of [...cur]) {
+        del(x);
+        const open = openSlots(reachNow());
+        let rest = lockCeil;
+        for (const i of cur) rest += ceil[i];
+        let got = -1,
+          top = now + SAME;
+        for (let y = 0; y < m && rest + ceil[Cu[y]] > top; y++) {
+          const a = Cu[y];
+          if (inCur[a] || a === x || !(mask[a] & open)) continue;
+          work++;
+          if (!fits(a, -1)) continue;
+          add(a);
+          const sc = score();
+          del(a);
+          if (sc > top) {
+            top = sc;
+            got = a;
+          }
+        }
+        add(got >= 0 ? got : x);
+        if (got >= 0) {
+          moved = true;
+          now = top;
+        }
+      }
+      if (moved || k < 2) continue;
+      const men = [...cur]; // taking a pair out and back moves them in cur, so the pass walks this list
+      for (let p = 0; p < k && !moved && work < budget; p++) {
+        for (let q = p + 1; q < k && !moved; q++) {
+          const x = men[p],
+            y = men[q];
+          del(y);
+          del(x);
+          const free = reachNow().map((r) => FULL & ~r);
+          let rest = lockCeil;
+          for (const i of cur) rest += ceil[i];
+          let best = now + SAME,
+            pa = -1,
+            pb = -1;
+          for (let i = 0; i + 1 < m; i++) {
+            const a = Cu[i];
+            if (rest + ceil[a] + ceil[Cu[i + 1]] <= best) break;
+            if (inCur[a]) continue;
+            for (let j = i + 1; j < m; j++) {
+              const b = Cu[j];
+              if (rest + ceil[a] + ceil[b] <= best) break;
+              work++;
+              if (S + sal[a] + sal[b] > s.cap || inCur[b]) continue;
+              const both = mask[a] | mask[b];
+              let seats = false;
+              for (let f = 0; f < free.length && !seats; f++)
+                seats = (both & free[f]) === free[f] && (mask[a] & free[f]) !== 0 && (mask[b] & free[f]) !== 0;
+              if (!seats || !fits(a, b)) continue;
+              add(a);
+              add(b);
+              const sc = score();
+              del(b);
+              del(a);
+              if (sc > best) {
+                best = sc;
+                pa = a;
+                pb = b;
+              }
+            }
+          }
+          if (pa >= 0) {
+            add(pa);
+            add(pb);
+            moved = true;
+            now = best;
+          } else {
+            add(x);
+            add(y);
+          }
+        }
+      }
+    }
+  };
   const load = (men) => {
     for (const i of [...cur]) del(i);
     for (const i of men) add(i);
@@ -352,11 +448,13 @@ export function fastLineup({ ctx, s, start, cuts, maxShared, vals, rng, firstFit
   let best = null,
     bestV = -Infinity;
   const keep = () => {
-    if (V > bestV + SAME) {
-      bestV = V;
+    const sc = score();
+    if (sc > bestV + SAME) {
+      bestV = sc;
       best = [...cur];
     }
   };
+  const climb = bt ? descendBoosted : descend;
   // Later lineups start from the latest and the first lineups, which sit near the best left; then from random lineups.
   const hints = [cuts.at(-1), cuts[0]].filter(Boolean).map((c) => [...c]);
   for (let st = 0; st < MAX_STARTS && work < budget; st++) {
@@ -372,15 +470,15 @@ export function fastLineup({ ctx, s, start, cuts, maxShared, vals, rng, firstFit
     if (!repair()) continue;
     keep();
     if (firstFit) return [...cur].sort((a, b) => a - b);
-    descend();
+    climb();
     keep();
     for (let kicks = 0; kicks < KICKS_PER_START && work < budget; kicks++) {
       const was = [...cur],
-        before = V;
+        before = score();
       if (kick(2 + Math.floor(rng() * 3)) && repair()) {
-        descend();
+        climb();
         keep();
-        if (V > before + SAME) continue;
+        if (score() > before + SAME) continue;
       }
       load(was);
     }

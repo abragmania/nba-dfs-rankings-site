@@ -234,6 +234,10 @@ body{--fl:#6fd0ff;--flt:var(--fl)}body.light{--flt:#0a6b9c}
 .opt .lgadd{display:flex;gap:0.375rem;padding:0.1875rem 0}
 .opt .lge select{background:var(--p);border:1px solid var(--ln);padding:0.0625rem 0.25rem;font-size:0.75rem;font-weight:700;max-width:100%}
 .opt .lgs input.lgn{width:2.25rem}
+.opt .lgof{color:var(--tx);font-size:0.75rem}
+.lgadj{display:flex;gap:0.375rem;align-items:baseline;padding:0.125rem 0 0;font-size:0.6875rem;color:var(--cy,var(--am));white-space:nowrap;overflow:hidden}
+.lgadj b{color:var(--tx)}.lgadj span{color:var(--mu);overflow:hidden;text-overflow:ellipsis}
+.opt .lolu .lgadj{padding:0.125rem 0.5rem 0}
 .opt .lgq{position:relative;display:inline-block}
 .opt .lgs .lgq input{width:8.5rem;text-align:left;font-size:0.75rem}
 .opt .lgpick{position:absolute;left:0;top:100%;z-index:3;min-width:14rem;display:flex;flex-direction:column;background:var(--p);border:1px solid var(--am)}

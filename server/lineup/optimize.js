@@ -28,6 +28,7 @@ import {
   ruleHolds,
   ruleFires,
   condRange,
+  boostedTotal,
 } from "./exact-search.js"; // the exact search, split out
 import { outFor, OUT_WHY, UNKNOWN_WHY } from "../../figures.js";
 import { BUILD_ON } from "../../floor.js";
@@ -177,19 +178,36 @@ export function readSettings(mode, settings, slateTeams, slateGames) {
 // refuses a rule with the same sentence before anything is sent. The comment above readLogic there gives the shape.
 export { readLogic, LOGIC_MAX_RULES, LOGIC_MAX_DEPTH, LOGIC_MAX_TESTS };
 
-/** The key that makes two equal sets one atom, and the test of a man against a set. */
+/**
+ * The key that makes two equal sets one atom, and the test of a man against a set. Besides his sets, a set here may carry notTeam and notMan: a raise's "his
+ * teammates" or "his opponents" read from the named man (relSet below).
+ */
 const setKey = (set) =>
-  set.men ? "m:" + [...set.men].sort().join(",") : `f:${set.team ?? ""}|${set.game ?? ""}|${set.position ?? ""}`;
+  set.men
+    ? "m:" + [...set.men].sort().join(",")
+    : `f:${set.team ?? ""}|${set.game ?? ""}|${set.position ?? ""}|${set.notTeam ?? ""}|${set.notMan ?? ""}`;
 function setTest(set) {
   if (set.men) {
     const men = new Set(set.men);
     return (p) => men.has(p.dk_id);
   }
-  const { team, game, position } = set;
+  const { team, game, position, notTeam, notMan } = set;
   return (p) =>
     (team == null || p.team === team) &&
     (game == null || p.game === game) &&
+    (notTeam == null || p.team !== notTeam) &&
+    (notMan == null || p.dk_id !== notMan) &&
     (position == null || (Array.isArray(p.roster_positions) && p.roster_positions.includes(position)));
+}
+
+/** A raise's set as a plain set: "his teammates" are his team less himself, "his opponents" the other team in his game; who is the named man on the slate. */
+function relSet(set, who) {
+  if (!set.rel) return set;
+  const p = who.get(set.of);
+  const pos = set.position != null ? { position: set.position } : {};
+  return set.rel === "teammates"
+    ? { team: p.team, notMan: p.dk_id, ...pos }
+    : { game: p.game, notTeam: p.team, ...pos };
 }
 
 /** An atom list and the function that finds or adds a set's atom. */
@@ -214,18 +232,31 @@ function compileCond(c, atomOf) {
   return { op: c.type, of: c.of.map((x) => compileCond(x, atomOf)) };
 }
 
-/** One checked rule as exact-search.js reads it: { x (its place in his list), cond, eff }. */
-function compileRule(rule, atomOf, x) {
+/**
+ * One checked rule as exact-search.js reads it: { x (its place in his list), id, cond, eff, sets }. eff are its limits; sets its raises and cuts, [{ a, f }] with f
+ * the factor, compiled only when who (the slate's men by id, to read "his teammates" from) is given: logicReport reads only whether the condition held.
+ */
+function compileRule(rule, atomOf, x, who = null) {
   if (rule.kind === "group")
-    return { x, cond: null, eff: [{ a: atomOf(rule.set), min: rule.min ?? 0, max: rule.max ?? N }] };
+    return {
+      x,
+      id: rule.id,
+      cond: null,
+      eff: [{ a: atomOf(rule.set), min: rule.min ?? 0, max: rule.max ?? N }],
+      sets: [],
+    };
+  const limits = rule.then.filter((e) => e.type !== "boost"),
+    boosts = who ? rule.then.filter((e) => e.type === "boost") : [];
   return {
     x,
+    id: rule.id,
     cond: compileCond(rule.when, atomOf),
-    eff: rule.then.map((e) => ({
+    eff: limits.map((e) => ({
       a: atomOf(e.set),
       min: e.type === "atLeast" ? e.n : 0,
       max: e.type === "atLeast" ? N : e.type === "atMost" ? e.n : 0,
     })),
+    sets: boosts.map((e) => ({ a: atomOf(relSet(e.set, who)), f: 1 + e.pct / 100 })),
   };
 }
 
@@ -236,6 +267,7 @@ function logicNamed(rule) {
     games = new Set();
   const addSet = (set) => {
     for (const id of set.men ?? []) men.add(id);
+    if (set.of != null) men.add(set.of); // "his teammates" are read from him, so he must be on the slate and usable
     if (set.team != null) teams.add(set.team);
     if (set.game != null) games.add(set.game);
   };
@@ -299,7 +331,7 @@ export function logicPlan(rules, { players, lockedMen, pool, skipped, exSet, hel
       notes.push(`Rule ${ruleLabel(rule)} is off for this build: ${off}.`);
       return;
     }
-    const compiled = compileRule(rule, atomOf, x);
+    const compiled = compileRule(rule, atomOf, x, byId);
     // An if-then rule his held men break is set aside only when its condition is sure to hold around them (held men the low end, the open slots capped by
     // each set's pool the high end); otherwise it stays in force and the search keeps the condition false.
     const lockCnt = atoms.map((_, a) => lockCount(a));
@@ -324,7 +356,11 @@ export function logicPlan(rules, { players, lockedMen, pool, skipped, exSet, hel
     }
     active.push(compiled);
   });
-  return { lx: active.length ? { atoms, rules: active } : null, state: { rows, rules }, notes };
+  // A rule's limits bind as in stage 1 (rules); its raises and cuts score the lineups it holds for (boosts, exact-search.js boostDelta). A rule may have both.
+  const lx = active.length
+    ? { atoms, rules: active.filter((r) => r.eff.length), boosts: active.filter((r) => r.sets.length) }
+    : null;
+  return { lx, state: { rows, rules }, notes };
 }
 
 /**
@@ -454,9 +490,9 @@ function fastSearch(ctx, s, cuts, maxShared, firstFit = false) {
 const fastStopNote = (r) =>
   `The fast GPP search found no legal lineup ${r + 1} within its budget under these settings; loosen a setting or build fewer.`;
 
-/** A fast build's lineups, best real projection first, and its one line. */
+/** A fast build's lineups, best real projection first (under raises and cuts, best adjusted total first: what the build chose them on), and its one line. */
 function finishFast(lineups, s, note) {
-  lineups.sort((a, b) => b.projection - a.projection);
+  lineups.sort((a, b) => (b.adjusted ?? b.projection) - (a.adjusted ?? a.projection));
   const open = lineups.filter((l) => !l.proven).length;
   const line = !lineups.length
     ? null
@@ -475,7 +511,12 @@ export function assertPinned(slots, pinned) {
     throw new Error("Optimizer moved a pinned player: " + off.map(([id, slot]) => `${id} at ${slot}`).join(", "));
 }
 
-function lineupOf(men, proven, refMs, pinned) {
+/**
+ * A lineup as the result holds it. With raises or cuts in force (lx.boosts) it also carries adjusted, its total under the rules whose condition it meets on the
+ * figure the search maximized (recounted from its men: exact-search.js boostedTotal), adjusted_on ("projection", or "floor" in a Cash run built on floors), and
+ * fired, the ids of those rules; projection stays the plain total of the men's own figures.
+ */
+function lineupOf(men, proven, refMs, pinned, lx = null, buildOn = "projection") {
   // Who is in the lineup is settled; only the seating is chosen here, for late swap (plain order when a tip is unreadable).
   // A pinned man is never re-seated; a hand-picked man is just a man in the lineup and may take any slot his positions allow
   // (Adam, 2:58 PM ET 2026-10-29).
@@ -487,7 +528,7 @@ function lineupOf(men, proven, refMs, pinned) {
   const sum = (f) => (men.some((p) => !isNum(p[f])) ? null : round2(men.reduce((t, p) => t + p[f], 0)));
   const teams = {};
   for (const p of [...men].sort((a, b) => byIdOrder(a.team, b.team))) teams[p.team] = (teams[p.team] ?? 0) + 1;
-  return {
+  const lineup = {
     slots,
     salary: men.reduce((t, p) => t + p.salary, 0),
     projection: sum("projection"),
@@ -497,6 +538,14 @@ function lineupOf(men, proven, refMs, pinned) {
     proven,
     late_swap: placed.arranged,
   };
+  const on = buildOn === "floor" ? "floor" : "projection";
+  if (lx?.boosts?.length && men.every((p) => isNum(p[on]))) {
+    const b = boostedTotal(lx, men, (p) => p[on]);
+    lineup.adjusted = round2(b.adjusted);
+    lineup.adjusted_on = on;
+    lineup.fired = lx.boosts.filter((r) => b.fired.includes(r.x)).map((r) => r.id);
+  }
+  return lineup;
 }
 
 /** True when late-swap pins are in the run. */
@@ -811,16 +860,7 @@ export function optimize({
   s.late = late === true;
   const lockIds = new Set([...locked, ...handPicked]);
   const result = runSearch(players, mode, s, lockIds, exSet, refMs, onProgress);
-  // A man Out who is held anyway (locked, hand-picked or pinned: the caller's own choice) is named, never rostered silently.
-  const held = new Set([...lockIds, ...Object.keys(s.pinned)]);
-  const heldOut = players.filter((p) => held.has(p.dk_id) && isNotPlaying(p)).map((p) => p.name ?? p.dk_id);
-  if (heldOut.length && result.lineups.length)
-    result.note = [
-      result.note,
-      `${heldOut.join(", ")} ${heldOut.length === 1 ? "is" : "are"} Out but held in every lineup because ${heldOut.length === 1 ? "he was" : "they were"} locked, hand-picked or already in the entry.`,
-    ]
-      .filter(Boolean)
-      .join(" ");
+  // A man Out who is held anyway (locked, hand-picked or pinned) is his own choice and is honoured with no note (Adam 2:59 PM 12-24: no warnings about Out men in lineups).
   // A man he put In from the Out list has no projected ownership of his own (TwoGun's was made while he was Out and is not used): GPP names him, since its ownership totals count him as 0.
   const noOwn =
     mode === "GPP"
@@ -927,6 +967,8 @@ function runLimited(limits, players, { lockedMen, pool, skipped }, mode, s, exSe
         s.fast ? s.fastRun.lastProven : proven,
         refMs,
         s.pinned,
+        s.lx,
+        s.buildOn,
       ),
     );
     onProgress?.({ done: lineups.length, of: s.count, lineup: lineups.at(-1) });
@@ -1003,7 +1045,9 @@ function runSearch(players, mode, s, lockIds, exSet, refMs, onProgress) {
     const { set, proven } = s.fast ? fastSearch(ctx, s, cuts, shares) : solve(ctx, s, cuts, shares);
     if (set) {
       cuts.push(new Set(set));
-      lineups.push(lineupOf([...lockedMen, ...set.map((i) => ctx.sorted[i])], proven, refMs, s.pinned));
+      lineups.push(
+        lineupOf([...lockedMen, ...set.map((i) => ctx.sorted[i])], proven, refMs, s.pinned, s.lx, s.buildOn),
+      );
       onProgress?.({ done: lineups.length, of: s.count, lineup: lineups.at(-1) });
     }
     if (s.fast && !proven && !set) {

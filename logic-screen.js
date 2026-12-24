@@ -2,13 +2,23 @@
 // as plain sentences, the editor that builds one as a sentence of choices, and what the last build did with each. The rule shape and its check are
 // logic-rules.js (the engine's own copy). An editor draft holds what he has picked so far, incomplete parts included:
 //   rule:  { id, name, on, kind: "group" | "if", dir, n, n2, set (group), when (if), then (if) }
-//   set:   { by: "men" | "team" | "game" | "position" | "teampos" | "gamepos" | "saved", men: [dk_id], team, game, position, saved (a kept set no picker makes) }
+//   set:   { by: "men" | "team" | "game" | "position" | "teampos" | "gamepos" | "saved" | "mates" | "opps" | "matespos" | "oppspos", men: [dk_id], team, game,
+//            position, of (the man "his teammates" are read from), saved (a kept set no picker makes) }
 //   cond:  { t: "has", not, man } | { t: "count", not, dir, n, n2, set } | { t: "all" | "any", not, of: [cond] }
-//   effect:{ t: "atLeast" | "atMost" | "forbid", n, set }
-// dir is "atLeast", "atMost", "exactly" or "between" (n to n2); counts are kept as typed text until the rule is saved. Pure but for the HTML strings.
+//   effect:{ t: "atLeast" | "atMost" | "forbid" | "raise" | "cut", n, set }   (a raise or cut's n is its percent; stage 2, Adam 2:13 PM 12-24)
+// dir is "atLeast", "atMost", "exactly" or "between" (n to n2); counts are kept as typed text until the rule is saved. The relative sets (his teammates, his
+// opponents, a position on his team or the other team) are offered only to a raise or cut, and only once the IF part names a man. Pure but for the HTML strings.
 import { esc } from "./board-util.js";
 import { SLOTS } from "./slots.js";
-import { readLogic, LOGIC_MAX_RULES, LOGIC_MAX_EFFECTS, LOGIC_MAX_PARTS, LOGIC_MAX_MEN } from "./logic-rules.js";
+import {
+  readLogic,
+  LOGIC_MAX_RULES,
+  LOGIC_MAX_EFFECTS,
+  LOGIC_MAX_PARTS,
+  LOGIC_MAX_MEN,
+  BOOST_MIN_PCT,
+  BOOST_MAX_PCT,
+} from "./logic-rules.js";
 
 const N = SLOTS.length;
 /** How deep the editor lets groups of conditions nest (the root group is level 1); the engine's own cap (LOGIC_MAX_DEPTH) is checked at Save. */
@@ -27,11 +37,22 @@ const BYS = [
   ["teampos", "a position on a team"],
   ["gamepos", "a position in a game"],
 ];
+/** The sets read from a man named in the IF part: [by, words in the picker, rel, with a position]. */
+const REL_BYS = [
+  ["mates", "his teammates", "teammates", false],
+  ["opps", "his opponents", "opponents", false],
+  ["matespos", "a position on his team", "teammates", true],
+  ["oppspos", "a position on the other team", "opponents", true],
+];
+const relBy = (by) => REL_BYS.find((r) => r[0] === by) ?? null;
 const EFFECTS = [
   ["atLeast", "require at least"],
   ["atMost", "allow at most"],
   ["forbid", "leave out"],
+  ["raise", "raise"],
+  ["cut", "cut"],
 ];
+const isBoost = (t) => t === "raise" || t === "cut";
 
 const listWords = (names, last = "and") =>
   names.length < 3 ? names.join(` ${last} `) : `${names.slice(0, -1).join(", ")} ${last} ${names.at(-1)}`;
@@ -40,11 +61,21 @@ const plainName = (nameOf) => (id) => nameOf?.(id) ?? `player ${id}`;
 
 // ---------- sentences (from the saved rule) ----------
 
-/** A set in words: named men, or "DEN PG players", "BOS@NYK players". */
-export function setWords(set, nameOf, one = false) {
+/**
+ * A set in words: named men, or "DEN PG players", "BOS@NYK players"; a raise's relative set as "his teammates", "Jaylen Brown's C opponents" (him: the one man the
+ * IF part names, who is "his").
+ */
+export function setWords(set, nameOf, one = false, him = null) {
   if (set.men) return listWords(set.men.map(plainName(nameOf)));
+  if (set.rel) {
+    const whose = set.of === him ? "his" : `${plainName(nameOf)(set.of)}'s`;
+    return `${whose} ${set.position ? `${set.position} ` : ""}${set.rel}`;
+  }
   return `${[set.game, set.team, set.position].filter(Boolean).join(" ")} player${one ? "" : "s"}`;
 }
+
+/** A percent as typed: whole numbers bare, others to at most two places ("12.5"). */
+const pctWords = (v) => String(Math.round(Math.abs(v) * 100) / 100);
 
 /** A { min, max } count in words: "at least 2", "exactly 1", "between 1 and 3". */
 export function rangeWords({ min = null, max = null }) {
@@ -69,16 +100,19 @@ export function condWords(c, nameOf, inner = false) {
   return inner && c.of.length > 1 ? `(${text})` : text;
 }
 
-/** An effect in words: "leave out Murray", "at least 2 DEN players". */
-export function effectWords(e, nameOf) {
+/** An effect in words: "leave out Murray", "at least 2 DEN players", "cut LeBron James and Tyrese Maxey by 10%". him: as in setWords. */
+export function effectWords(e, nameOf, him = null) {
   if (e.type === "forbid") return `leave out ${setWords(e.set, nameOf)}`;
+  if (e.type === "boost")
+    return `${e.pct > 0 ? "raise" : "cut"} ${setWords(e.set, nameOf, false, him)} by ${pctWords(e.pct)}%`;
   return countPhrase(e.type === "atLeast" ? `at least ${e.n}` : `at most ${e.n}`, e.set, nameOf, e.n === 1);
 }
 
 /** A saved rule as one plain sentence. nameOf: a man's name from his dk_id. */
 export function ruleSentence(rule, nameOf) {
   if (rule.kind === "group") return cap(countPhrase(rangeWords(rule), rule.set, nameOf, oneMan(rule)));
-  return `If ${condWords(rule.when, nameOf)}, then ${listWords(rule.then.map((e) => effectWords(e, nameOf)))}`;
+  const him = rule.when.type === "has" ? rule.when.man : null;
+  return `If ${condWords(rule.when, nameOf)}, then ${listWords(rule.then.map((e) => effectWords(e, nameOf, him)))}`;
 }
 
 // ---------- drafts: the editor's state, to the rule and back ----------
@@ -88,7 +122,19 @@ const refuse = (msg) => {
   throw Object.assign(new Error(msg), { draft: true });
 };
 
-export const blankSet = (by = "men", men = []) => ({ by, men: [...men], team: "", game: "", position: "" });
+export const blankSet = (by = "men", men = []) => ({ by, men: [...men], team: "", game: "", position: "", of: "" });
+
+/** The men the draft's IF part names ("is in" or "is not in"), each once in the order they appear: whom a raise's "his teammates" can be read from. */
+export function draftMen(c) {
+  const out = [];
+  const walk = (x) => {
+    if (x.t === "has") {
+      if (x.man && !out.includes(x.man)) out.push(x.man);
+    } else if (x.of) x.of.forEach(walk);
+  };
+  if (c) walk(c);
+  return out;
+}
 export const blankCond = (t, not = false) =>
   t === "count"
     ? { t, not, dir: "atLeast", n: "", n2: "", set: blankSet() }
@@ -147,10 +193,15 @@ function rangeDraft({ min = null, max = null }) {
   return min === max ? { dir: "exactly", n: String(min), n2: "" } : { dir: "between", n: String(min), n2: String(max) };
 }
 
-/** A draft set as the rule's set. */
-export function setOf(s) {
+/** A draft set as the rule's set. named: the men the IF part names; a relative set with no man picked reads from the first of them. */
+export function setOf(s, named = []) {
   const need = (v, word) => v || refuse(`Pick ${word} for each set.`);
   if (s.by === "saved") return s.saved;
+  const rel = relBy(s.by);
+  if (rel) {
+    const of = s.of || named[0] || refuse("Name a player in the IF part to read his teammates or opponents from.");
+    return rel[3] ? { rel: rel[2], of, position: need(s.position, "a position") } : { rel: rel[2], of };
+  }
   if (s.by === "men") {
     if (!s.men.length) refuse("Pick at least one player for each set of players.");
     if (s.men.length > LOGIC_MAX_MEN) refuse(`A set holds at most ${LOGIC_MAX_MEN} players.`);
@@ -167,6 +218,10 @@ export function setOf(s) {
 /** A rule's set as a draft; a set no picker makes (a team and a game together) is kept as it is, shown in words. */
 export function setDraft(set) {
   if (set.men) return blankSet("men", set.men);
+  if (set.rel) {
+    const by = REL_BYS.find((r) => r[2] === set.rel && r[3] === (set.position != null))[0];
+    return { ...blankSet(by), of: set.of, position: set.position ?? "" };
+  }
   const has = (k) => set[k] != null;
   const by =
     has("team") && has("position") && !has("game")
@@ -209,7 +264,16 @@ const whenDraft = (c) => {
   return d.t === "all" || d.t === "any" ? d : { t: "all", not: false, of: [d] };
 };
 
-export function effectOf(e) {
+/** A draft effect as the rule's effect. named: as in setOf. */
+export function effectOf(e, named = []) {
+  if (isBoost(e.t)) {
+    const t = String(e.n ?? "").trim(),
+      most = e.t === "raise" ? BOOST_MAX_PCT : -BOOST_MIN_PCT;
+    if (!/^\d+(\.\d+)?$/.test(t) || +t <= 0 || +t > most)
+      refuse(`Type each ${e.t} as a percent above 0 and at most ${most}.`);
+    return { type: "boost", set: setOf(e.set, named), pct: e.t === "raise" ? +t : -t };
+  }
+  if (relBy(e.set.by)) refuse("His teammates or opponents can only be raised or cut; pick another set for this part.");
   if (e.t === "forbid") return { type: "forbid", set: setOf(e.set) };
   return {
     type: e.t,
@@ -218,7 +282,10 @@ export function effectOf(e) {
   };
 }
 
-const effectDraft = (e) => ({ t: e.type, n: e.n != null ? String(e.n) : "", set: setDraft(e.set) });
+const effectDraft = (e) =>
+  e.type === "boost"
+    ? { t: e.pct > 0 ? "raise" : "cut", n: pctWords(e.pct), set: setDraft(e.set) }
+    : { t: e.type, n: e.n != null ? String(e.n) : "", set: setDraft(e.set) };
 
 /** A draft as the rule it saves: { rule } or { msg }, a plain sentence. The rule passes the engine's own check (readLogic) before it is offered. */
 export function draftToRule(d) {
@@ -231,7 +298,8 @@ export function draftToRule(d) {
     else {
       if (!d.then.length) refuse("An if-then rule needs at least one THEN part.");
       if (d.then.length > LOGIC_MAX_EFFECTS) refuse(`An if-then rule holds at most ${LOGIC_MAX_EFFECTS} THEN parts.`);
-      rule = { ...base, when: condOf(d.when), then: d.then.map(effectOf) };
+      const named = draftMen(d.when);
+      rule = { ...base, when: condOf(d.when), then: d.then.map((e) => effectOf(e, named)) };
     }
     const chk = readLogic([rule]);
     return chk.error ? { msg: chk.error } : { rule };
@@ -366,6 +434,26 @@ export function resultWords(row, rows, built) {
   return { cls: "ok", text: `Touched ${row.touched} of ${built} lineup${built === 1 ? "" : "s"} in the last build.` };
 }
 
+/**
+ * A built lineup's line under its totals when his raises and cuts were in force (b: recent-builds.js boostOf, { adjusted, rules: [names] }): the total the build
+ * chose it on beside the plain one on the card, and the rules that fired, two named and the rest counted; the hover says it all. "" when none fired in this
+ * lineup: its total is then the plain one already on the card. A Cash build on floors chose on the raised floor total (b.on "floor"): the line names it as a floor,
+ * and plain (a projection total) is not set beside it.
+ */
+export function boostLineHtml(b, plain = null) {
+  if (!b || typeof b.adjusted !== "number" || !b.rules?.length) return "";
+  const floor = b.on === "floor",
+    names = b.rules,
+    quoted = names.map((n) => `"${n}"`);
+  const shown = quoted.slice(0, 2).join(", ") + (names.length > 2 ? ` +${names.length - 2}` : "");
+  const title =
+    `${floor ? "Floor" : "Projected"} ${b.adjusted.toFixed(2)} with your rules' raises and cuts` +
+    (typeof plain === "number" && !floor ? `, ${plain.toFixed(2)} without them` : "") +
+    `; fired here: ${listWords(quoted)}.` +
+    ` The build chose its lineups on this ${floor ? "floor " : ""}total; the players' own figures are unchanged.`;
+  return `<div class="lgadj" title="${esc(title)}">With rules${floor ? ", floor" : ""} <b>${b.adjusted.toFixed(1)}</b><span>${esc(shown)}</span></div>`;
+}
+
 // ---------- HTML ----------
 
 const opt = (pairs, now) =>
@@ -395,12 +483,29 @@ function searchHtml(path, ed, V, picked) {
 const chip = (path, id, V) =>
   `<span class="ovc">${esc(V.nameOf(id))}${xBtn("lgmanx", `data-p="${path}" data-id="${esc(id)}"`, `Take ${V.nameOf(id)} out`)}</span>`;
 
-/** A set's picker at path. */
-function setHtml(path, s, ed, V) {
+/** A set's picker at path. named (a raise or cut's set only): the men the IF part names, whose teammates and opponents it may offer. */
+function setHtml(path, s, ed, V, named = null) {
+  const bys = named?.length || relBy(s.by) ? [...BYS, ...REL_BYS.map((r) => [r[0], r[1]])] : BYS;
   const by =
     s.by === "saved"
-      ? `<select data-lge="${path}.by" aria-label="Set made of"><option value="saved" selected>as saved</option>${opt(BYS, null)}</select>`
-      : `<select data-lge="${path}.by" aria-label="Set made of">${opt(BYS, s.by)}</select>`;
+      ? `<select data-lge="${path}.by" aria-label="Set made of"><option value="saved" selected>as saved</option>${opt(bys, null)}</select>`
+      : `<select data-lge="${path}.by" aria-label="Set made of">${opt(bys, s.by)}</select>`;
+  const rel = relBy(s.by);
+  if (rel) {
+    // Whose teammates: picked among the men the IF part names when it names more than one; else the one it names, said beside the set.
+    const men = named ?? [],
+      of = s.of || men[0] || "";
+    const whose =
+      men.length > 1 || (of && !men.includes(of))
+        ? `<span>his:</span><select data-lge="${path}.of" aria-label="Whose">${opt(
+            [...new Set([...men, ...(of ? [of] : [])])].map((id) => [id, V.nameOf(id)]),
+            of,
+          )}</select>`
+        : of
+          ? `<span class="lgof">(${esc(V.nameOf(of))})</span>`
+          : `<span class="lgof">name a player in the IF part</span>`;
+    return `${by}${rel[3] ? pickOne(`${path}.position`, SLOTS, s.position, "position") : ""}${whose}`;
+  }
   const team = () => pickOne(`${path}.team`, V.teams, s.team, "team");
   const game = () => pickOne(`${path}.game`, V.games, s.game, "game");
   const pos = () => pickOne(`${path}.position`, SLOTS, s.position, "position");
@@ -470,11 +575,16 @@ export function editorHtml(ed, V) {
   if (d.kind === "group")
     body = `<div class="lgline">${countHtml("", d, "count")}<span>of</span>${setHtml("set", d.set, ed, V)}<span>in every lineup</span></div>`;
   else {
+    const named = draftMen(d.when);
     const effects = d.then
-      .map(
-        (e, i) =>
-          `<div class="lgline"><select data-lge="then.${i}.t" aria-label="Effect">${opt(EFFECTS, e.t)}</select>${e.t === "forbid" ? "" : numBox(`then.${i}.n`, e.n, "count")}${e.t === "forbid" ? "" : "<span>of</span>"}${setHtml(`then.${i}.set`, e.set, ed, V)}${d.then.length > 1 ? xBtn("lgdrop", `data-p="then.${i}"`, "Remove this part") : ""}</div>`,
-      )
+      .map((e, i) => {
+        const kind = `<select data-lge="then.${i}.t" aria-label="Effect">${opt(EFFECTS, e.t)}</select>`,
+          drop = d.then.length > 1 ? xBtn("lgdrop", `data-p="then.${i}"`, "Remove this part") : "";
+        // A raise or cut: "raise [set] by [N] %", scoring only the lineups the IF part holds for.
+        if (isBoost(e.t))
+          return `<div class="lgline">${kind}${setHtml(`then.${i}.set`, e.set, ed, V, named)}<span>by</span>${numBox(`then.${i}.n`, e.n, "percent")}<span>%</span>${drop}</div>`;
+        return `<div class="lgline">${kind}${e.t === "forbid" ? "" : numBox(`then.${i}.n`, e.n, "count")}${e.t === "forbid" ? "" : "<span>of</span>"}${setHtml(`then.${i}.set`, e.set, ed, V)}${drop}</div>`;
+      })
       .join("");
     const moreEff =
       d.then.length < LOGIC_MAX_EFFECTS ? `<div class="lgadd"><button data-op="lgadde">+ effect</button></div>` : "";

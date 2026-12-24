@@ -6,6 +6,7 @@ import { esc, money, f1, signed, outChip, ICON_LOCK, nameOpen, poolFor } from ".
 import { logo } from "./board-util.js";
 import { SLOTS } from "./slots.js";
 import { noChipHtml, noTagHtml, LATE } from "./no-picks.js";
+import { boostLineHtml } from "./logic-screen.js";
 
 const sameIds = (a, b) => a.length === b.length && a.every((id, i) => id === b[i]);
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -158,7 +159,7 @@ function openHtml(g, M, L) {
     : o.options
         .map((x, n) => {
           const k = SLOTS.filter((_, i) => x.lineup[i] !== now[i]).length;
-          return `<div class="lbopt"><div class="loh"><b>OPTION ${n + 1}</b><span class="muted">${k ? plural(k, "change", "changes") : "same as now"}</span><span class="grow"></span><button class="go sm" data-lsw="lbUse" data-n="${n}"${L.busy || !k ? " disabled" : ""}>Use this</button></div>${SLOTS.map((slot, i) => rowHtml(M, slot, x.lineup[i], { fresh: x.lineup[i] !== now[i], mode: g.mode })).join("")}<div class="lbf"><span class="lp">${f1(x.proj)}</span><span class="${(x.proj ?? 0) >= (nowProj ?? 0) ? "gr" : "red"}">${Number.isFinite(x.proj) && Number.isFinite(nowProj) ? signed(x.proj - nowProj, f1) : "—"}</span><span>${money(x.salary)}</span></div></div>`;
+          return `<div class="lbopt"><div class="loh"><b>OPTION ${n + 1}</b><span class="muted">${k ? plural(k, "change", "changes") : "same as now"}</span><span class="grow"></span><button class="go sm" data-lsw="lbUse" data-n="${n}"${L.busy || !k ? " disabled" : ""}>Use this</button></div>${SLOTS.map((slot, i) => rowHtml(M, slot, x.lineup[i], { fresh: x.lineup[i] !== now[i], mode: g.mode })).join("")}<div class="lbf"><span class="lp">${f1(x.proj)}</span><span class="${(x.proj ?? 0) >= (nowProj ?? 0) ? "gr" : "red"}">${Number.isFinite(x.proj) && Number.isFinite(nowProj) ? signed(x.proj - nowProj, f1) : "—"}</span><span>${money(x.salary)}</span></div>${boostLineHtml(x.boost, x.proj)}</div>`; // his raises and cuts: what this option was chosen on
         })
         .join("");
   const notes = o?.notes?.length

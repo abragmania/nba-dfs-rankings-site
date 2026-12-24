@@ -26,6 +26,7 @@ import {
 } from "./entry-state.js";
 import { LS_MODES, excludedOk, excludedFor, spotModeOf, manFor, marksGap } from "./board-excludes.js";
 import { inMode } from "../../mode-rows.js";
+import { boostOf } from "../../recent-builds.js";
 
 export const refused = (state, error) => ({ state, outcomes: [], error });
 const idsOf = (state, spot) => spotEntries(state, spot).map((e) => e.entryId);
@@ -228,7 +229,11 @@ export function overMax(limits, state, ctx) {
   return out;
 }
 
-/** Calls optimize() for this spot, best first; { lineups: [{ ids, proven, arranged }], note } or { why, proven }. A throw from its last guards is a flag. */
+/**
+ * Calls optimize() for this spot, best first; { lineups: [{ ids, proven, arranged, adjusted?, boost? }], note } or { why, proven }. A throw from its last guards
+ * is a flag. Under his raises and cuts (logic rules) a lineup also carries adjusted, the total the search chose it on, and boost ({ adjusted, rules: names },
+ * recent-builds.js boostOf), which the re-fill's outcome and options rows show.
+ */
 export function runFill(args) {
   let r;
   try {
@@ -240,7 +245,15 @@ export function runFill(args) {
   if (!r.lineups.length)
     return { why: r.note ?? "No legal lineup came back.", proven: r.note?.startsWith("Search stopped") ? false : null };
   return {
-    lineups: r.lineups.map((l) => ({ ids: l.slots.map((p) => p.dk_id), proven: l.proven, arranged: l.late_swap })),
+    lineups: r.lineups.map((l) => {
+      const boost = boostOf(l, r.logic);
+      return {
+        ids: l.slots.map((p) => p.dk_id),
+        proven: l.proven,
+        arranged: l.late_swap,
+        ...(boost ? { adjusted: boost.adjusted, boost } : {}),
+      };
+    }),
     note: r.note,
   };
 }
@@ -262,7 +275,14 @@ function fillAvoiding(args, taken) {
   const best = first.lineups[0],
     matchedSpot = taken.get(menKey(best.ids));
   if (matchedSpot == null)
-    return { lineup: best.ids, proven: best.proven, arranged: best.arranged, duplicate: null, note: first.note };
+    return {
+      lineup: best.ids,
+      proven: best.proven,
+      arranged: best.arranged,
+      boost: best.boost ?? null,
+      duplicate: null,
+      note: first.note,
+    };
   const more = runFill({ ...args, settings: { ...args.settings, count: Math.min(MAX_LOOK, taken.size + 1) } });
   const other = more.lineups?.find((l) => !taken.has(menKey(l.ids)));
   if (other)
@@ -270,6 +290,7 @@ function fillAvoiding(args, taken) {
       lineup: other.ids,
       proven: other.proven,
       arranged: other.arranged,
+      boost: other.boost ?? null,
       note: first.note,
       duplicate: { altered: true, text: "Duplicate; altered", matchedSpot, reason: null },
     };
@@ -283,6 +304,7 @@ function fillAvoiding(args, taken) {
     lineup: best.ids,
     proven: best.proven,
     arranged: best.arranged,
+    boost: best.boost ?? null,
     note: first.note,
     duplicate: { altered: false, text: "Duplicate; no different legal lineup", matchedSpot, reason },
   };
@@ -465,13 +487,15 @@ export function refill(
       ]
     : [];
   if (!taken.has(menKey(fill.lineup))) taken.set(menKey(fill.lineup), spot);
+  const outcome = moved(state, spot, before, fill.lineup, ctx, {
+    reason: "The best fill is the lineup it already had.",
+    proven: fill.proven,
+    notes: [...notes, ...said],
+    duplicate: fill.duplicate,
+  });
+  if (fill.boost) outcome.boost = fill.boost; // his raises and cuts: the total the fill was chosen on and the rules that fired (the outcome row's With rules line)
   return {
-    outcome: moved(state, spot, before, fill.lineup, ctx, {
-      reason: "The best fill is the lineup it already had.",
-      proven: fill.proven,
-      notes: [...notes, ...said],
-      duplicate: fill.duplicate,
-    }),
+    outcome,
     state: withLineup(state, spot, fill.lineup, fill.proven, {
       notes,
       duplicate: fill.duplicate,

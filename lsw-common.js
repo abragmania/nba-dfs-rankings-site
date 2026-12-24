@@ -3,6 +3,7 @@
 import { esc, logo, shortTime, nameOpen, restDot } from "./board-util.js";
 import { teamColors } from "./teams.js";
 import { chipStacks } from "./corr.js";
+import { boostLineHtml } from "./logic-screen.js";
 
 export { esc, nameOpen };
 export const money = (n) => (Number.isFinite(n) ? `${n < 0 ? "-" : ""}$${Math.abs(n).toLocaleString("en-US")}` : "—");
@@ -101,7 +102,8 @@ export function outcomeLine(o) {
           ? "left as it was"
           : "no change";
   const why = o.reason ? ` — ${esc(tidyReasons(o.reason))}` : "";
-  return `<li class="o-${o.amber ? "amber" : o.status}"><b>${esc(o.spot)}</b>: ${tag}${why}${dup}${out}${o.notes.map((n) => `<em>${esc(n)}</em>`).join("")}</li>`;
+  // His raises and cuts: the total the fill was chosen on and the rules that fired (logic-screen.js boostLineHtml), when any fired.
+  return `<li class="o-${o.amber ? "amber" : o.status}"><b>${esc(o.spot)}</b>: ${tag}${why}${dup}${out}${o.notes.map((n) => `<em>${esc(n)}</em>`).join("")}${boostLineHtml(o.boost)}</li>`;
 }
 
 /** The spots picked for "Export this spot" that are still on the screen, in the order picked: a spot removed since it was picked is never sent. */

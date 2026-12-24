@@ -25,6 +25,7 @@ import { builtOnOf, cardSeat, heldOf, lateSavedKeys, isSavedLate } from "./recen
 import { nowTotal, oldLine, stateHtml, timesText } from "./build-stamps.js";
 import { lateHeldText } from "./late-optimize.js";
 import { liveMenOf, madeText } from "./out-flags.js";
+import { boostLineHtml } from "./logic-screen.js";
 import {
   sortsFor,
   sortInForce,
@@ -277,7 +278,10 @@ function cardHtml(
         cash: e.mode === "Cash",
         builtOn: e.kind === "build" ? builtOnOf(e.b) : (e.l?.built_on ?? null),
       },
-    ) + (now ? `<div class="lt-nowl">On the board now: <b>${now}</b></div>` : "");
+    ) +
+    // His raises and cuts: the total the build chose this lineup on, beside the plain one above, and the rules that fired (logic-screen.js boostLineHtml).
+    (e.kind === "build" ? boostLineHtml(e.b?.lineups?.[e.i]?.boost, e.t?.projection) : "") +
+    (now ? `<div class="lt-nowl">On the board now: <b>${now}</b></div>` : "");
   if (e.kind === "build") {
     const isSaved = savedSet(e),
       old = Boolean(e.b?.failed), // a later build of its mode made none: readable, marked, not saved and in no file (landmine 1, 12-15)

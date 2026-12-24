@@ -136,12 +136,30 @@ export const noNamesOk = (v) =>
  * A finished build as the page keeps it, from the result the panel has just made (`res.lineups`: { ids, men }) and the mode it was
  * built for. Lineups hold their ids and their frozen men; nothing else of the result is needed to draw its cards.
  */
+/**
+ * A built lineup's raises and cuts as kept with it: { adjusted (the total the build chose it on), rules (the names of the rules that fired, as named at the build),
+ * on: "floor" when that total is of floors (a Cash run built on floors) },
+ * or null when none were in force. l: an optimizer lineup (adjusted, fired ids; rows the build's result.logic, for the names) or a kept one (boost).
+ */
+export function boostOf(l, rows = null) {
+  if (l?.boost) return l.boost;
+  if (typeof l?.adjusted !== "number" || !Number.isFinite(l.adjusted)) return null;
+  const names = new Map((rows ?? []).map((r) => [r.id, r.name || r.id]));
+  return {
+    adjusted: l.adjusted,
+    rules: (l.fired ?? []).map((id) => names.get(id) ?? id),
+    ...(l.adjusted_on === "floor" ? { on: "floor" } : {}), // a Cash run built on floors chose on the raised floor total
+  };
+}
+const withBoost = (b) =>
+  b ? { boost: { adjusted: b.adjusted, rules: [...b.rules], ...(b.on === "floor" ? { on: "floor" } : {}) } } : {};
+
 export function newBuild(res, mode, now = Date.now(), id = newBuildId(now)) {
   return {
     id,
     mode,
     built_at: now,
-    lineups: res.lineups.map((l) => ({ ids: [...l.ids], men: l.men ?? [] })),
+    lineups: res.lineups.map((l) => ({ ids: [...l.ids], men: l.men ?? [], ...withBoost(boostOf(l, res.logic)) })),
     skipped: res.skipped ?? [],
     note: res.note ?? null,
     partial: res.partial ?? null,
@@ -177,7 +195,7 @@ export function toRecord(b) {
     id: b.id,
     mode: b.mode,
     built_at: b.built_at,
-    lineups: b.lineups.map((l) => ({ ids: [...l.ids] })),
+    lineups: b.lineups.map((l) => ({ ids: [...l.ids], ...withBoost(l.boost) })),
     rows,
     skipped: (b.skipped ?? []).slice(0, 300).map((x) => (typeof x === "string" ? x.slice(0, 80) : x)),
     note: b.note == null ? null : cutNote(b.note),
@@ -200,7 +218,11 @@ export function fromRecord(r) {
     id: r.id,
     mode: r.mode,
     built_at: r.built_at,
-    lineups: r.lineups.map((l) => ({ ids: [...l.ids], men: l.ids.map((id) => r.rows?.[id]).filter(Boolean) })),
+    lineups: r.lineups.map((l) => ({
+      ids: [...l.ids],
+      men: l.ids.map((id) => r.rows?.[id]).filter(Boolean),
+      ...withBoost(l.boost),
+    })),
     skipped: r.skipped ?? [],
     note: r.note ?? null,
     partial: r.partial ?? null,

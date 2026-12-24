@@ -189,6 +189,7 @@ export function spotOptions(state, args) {
     lineup: l.ids,
     ...totalsOf(l.ids, ctx, sm),
     proven: l.proven,
+    ...(l.boost ? { boost: l.boost } : {}), // his raises and cuts: the total this fill was chosen on and the rules that fired (the row's With rules line)
     moves: movesBetween(before, l.ids, ctx, entries),
     current: menKey(l.ids) === nowKey,
     sameSlots: sameLineup(before, l.ids),
@@ -578,9 +579,12 @@ function planFor(state, ctx, { names, wants, kept, gm, fillOpts, exOf, noIds = [
       seen.set(
         key,
         f.fill.lineups
-          ? { ids: f.fill.lineups[0].ids, score: fillScore(f.fill.lineups[0].ids, ctx, modeOf(spot)) }
+          ? {
+              ids: f.fill.lineups[0].ids,
+              score: f.fill.lineups[0].adjusted ?? fillScore(f.fill.lineups[0].ids, ctx, modeOf(spot)),
+            }
           : { why: f.fill.why },
-      ); // costed on the spot's own mode's figures
+      ); // costed on the spot's own mode's figures; under his raises and cuts on the total the search chose the fill on, so a cut makes holding a man there dearer
     }
     return seen.get(key);
   };
