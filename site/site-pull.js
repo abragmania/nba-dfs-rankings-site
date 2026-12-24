@@ -17,15 +17,24 @@ import { isSalarySlate } from "../pull-causes.js";
 import { feedsOf, feedRows } from "../pull-now-fresh.js";
 import { officialLine } from "../official-line.js";
 import { deployOutcome, deployRunsUrl } from "../deploy-outcome.js";
-import { readChosen, sendChosen, uploadOutcome, uploadResult, sentFirst, randomTag, UPLOAD_ASK } from "./site-upload.js"; // the site's Upload salary file rides this runner (Adam 10:21 AM 12-09)
+import {
+  readChosen,
+  sendChosen,
+  uploadOutcome,
+  uploadResult,
+  sentFirst,
+  randomTag,
+  UPLOAD_ASK,
+} from "./site-upload.js"; // the site's Upload salary file rides this runner (Adam 10:21 AM 12-09)
 
 export const DATA_REPO = "abragmania/NBADFSRankings";
 export const SITE_REPO = "abragmania/nba-dfs-rankings-site";
 export const WORKFLOW = "cloud-pull.yml";
-export const POLL_MS = 5_000, MAX_MS = 15 * 60_000;
+export const POLL_MS = 5_000,
+  MAX_MS = 15 * 60_000;
 export const FIND_AFTER_ERROR_MS = 60_000; // after a dispatch error that may still have started a run, how long the runs list is watched for it
-export const POLL_ERRORS = 3;              // GitHub errors in a row while following a run before the answer is "unknown"
-export const JOBS_RETRY_MS = 2 * 60_000;   // a run's steps that could not be read are not asked for again by the status sooner than this
+export const POLL_ERRORS = 3; // GitHub errors in a row while following a run before the answer is "unknown"
+export const JOBS_RETRY_MS = 2 * 60_000; // a run's steps that could not be read are not asked for again by the status sooner than this
 export const STORE_KEY = "nbadfs.githubKey";
 const API = "https://api.github.com";
 const CHECK_ACTIONS = "check Actions on GitHub before pressing again";
@@ -33,37 +42,83 @@ const CHECK_ACTIONS = "check Actions on GitHub before pressing again";
 // ---------- the key, in this browser only ----------
 export function keyStore(storage = globalThis.localStorage) {
   return {
-    get() { try { return storage?.getItem(STORE_KEY) || null; } catch { return null; } },
-    set(v) { try { storage?.setItem(STORE_KEY, v); return true; } catch { return false; } },
-    forget() { try { storage?.removeItem(STORE_KEY); } catch { /* nothing kept to remove: this browser keeps nothing */ } },
+    get() {
+      try {
+        return storage?.getItem(STORE_KEY) || null;
+      } catch {
+        return null;
+      }
+    },
+    set(v) {
+      try {
+        storage?.setItem(STORE_KEY, v);
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    forget() {
+      try {
+        storage?.removeItem(STORE_KEY);
+      } catch {
+        /* nothing kept to remove: this browser keeps nothing */
+      }
+    },
   };
 }
 
 /** The headers every GitHub call carries; the key goes only here. Pure. */
-export const ghHeaders = (key, accept = "application/vnd.github+json") => ({ Accept: accept, Authorization: `Bearer ${key}`, "X-GitHub-Api-Version": "2022-11-28" });
+export const ghHeaders = (key, accept = "application/vnd.github+json") => ({
+  Accept: accept,
+  Authorization: `Bearer ${key}`,
+  "X-GitHub-Api-Version": "2022-11-28",
+});
 
 /** The dispatch call: quick run on main. inputs: more workflow inputs (salary_upload, the site's upload: site-upload.js). Pure. */
 export const dispatchRequest = (key, inputs = {}) => ({
   url: `${API}/repos/${DATA_REPO}/actions/workflows/${WORKFLOW}/dispatches`,
-  init: { method: "POST", headers: { ...ghHeaders(key), "Content-Type": "application/json" }, body: JSON.stringify({ ref: "main", inputs: { quick: "true", ...inputs } }) },
+  init: {
+    method: "POST",
+    headers: { ...ghHeaders(key), "Content-Type": "application/json" },
+    body: JSON.stringify({ ref: "main", inputs: { quick: "true", ...inputs } }),
+  },
 });
 
 /** What a refused GitHub answer means, as a sentence; `key` true when the key itself is the problem. Pure. */
 export function refusal(status, message = "") {
   if (status === 401) return { key: true, why: "GitHub refused the key (401): it is wrong or expired" };
-  if (status === 403) return { key: true, why: `GitHub refused the key (403${message ? `: ${message}` : ""}): it needs Actions read and write on ${DATA_REPO}, or it has expired` };
-  if (status === 404) return { key: true, why: `GitHub could not find the cloud job with this key (404): it needs Actions read and write on ${DATA_REPO}` };
+  if (status === 403)
+    return {
+      key: true,
+      why: `GitHub refused the key (403${message ? `: ${message}` : ""}): it needs Actions read and write on ${DATA_REPO}, or it has expired`,
+    };
+  if (status === 404)
+    return {
+      key: true,
+      why: `GitHub could not find the cloud job with this key (404): it needs Actions read and write on ${DATA_REPO}`,
+    };
   return { key: false, why: `GitHub answered ${status}${message ? ` (${message})` : ""}` };
 }
 
 /** The run this press started: the newest workflow_dispatch run that was not there before the press. Null until it shows. Pure. */
 export function pickRun(runs, knownIds) {
   const known = new Set(knownIds);
-  return (runs ?? []).filter((r) => r?.event === "workflow_dispatch" && !known.has(r.id)).sort((a, b) => b.id - a.id)[0] ?? null;
+  return (
+    (runs ?? []).filter((r) => r?.event === "workflow_dispatch" && !known.has(r.id)).sort((a, b) => b.id - a.id)[0] ??
+    null
+  );
 }
 
 // A finished run's result (runVerdict, notPublishedWhy, siteCaughtUp, runJobsNeeded, siteCloudEntries) is one copy with the app's status: server/board/cloud-run.js.
-import { runVerdict, onlyPullFailed, NOT_PUBLISHED, notPublishedWhy, siteCaughtUp, runJobsNeeded, cloudEntries as siteCloudEntries } from "../cloud-run.js";
+import {
+  runVerdict,
+  onlyPullFailed,
+  NOT_PUBLISHED,
+  notPublishedWhy,
+  siteCaughtUp,
+  runJobsNeeded,
+  cloudEntries as siteCloudEntries,
+} from "../cloud-run.js";
 export { runVerdict, NOT_PUBLISHED, notPublishedWhy, siteCaughtUp, runJobsNeeded, siteCloudEntries };
 
 /**
@@ -72,7 +127,8 @@ export { runVerdict, NOT_PUBLISHED, notPublishedWhy, siteCaughtUp, runJobsNeeded
  */
 export function savedLine(at, why, readWhy = null) {
   if (why) return `Cloud pull done at ${at}: the new pull is saved, but the site was not updated: ${why}.`;
-  if (readWhy) return `Cloud pull done at ${at}: saved, but could not read the run's result: ${String(readWhy).replace(/\.+$/, "")}.`;
+  if (readWhy)
+    return `Cloud pull done at ${at}: saved, but could not read the run's result: ${String(readWhy).replace(/\.+$/, "")}.`;
   return `Cloud pull done at ${at}: saved, but the site shows no publish from this run and the run named no reason.`;
 }
 
@@ -93,9 +149,11 @@ export function pressSiteWhy({ jobs = null, jobsWhy = null, site = "not_seen", m
  * meta was published after the run started and from another commit. "unknown" when the meta could not be read. Pure.
  */
 export function siteVerdict({ before, after, runStartedAt }) {
-  const t = Date.parse(after?.publishedAt ?? ""), start = Date.parse(runStartedAt ?? "");
+  const t = Date.parse(after?.publishedAt ?? ""),
+    start = Date.parse(runStartedAt ?? "");
   if (!after || Number.isNaN(t)) return "unknown";
-  if (!Number.isNaN(start) && t > start && after.sourceCommit && after.sourceCommit !== before?.sourceCommit) return "published";
+  if (!Number.isNaN(start) && t > start && after.sourceCommit && after.sourceCommit !== before?.sourceCommit)
+    return "published";
   return "not_seen";
 }
 
@@ -108,7 +166,11 @@ const READ_OK = new Set(["pulled", "unchanged", "older"]);
  */
 export function publishedEarly({ before, after, runStartedAt }) {
   const read = after?.pull_facts?.last_read;
-  return siteVerdict({ before, after, runStartedAt }) === "published" && READ_OK.has(read?.status) && Date.parse(read?.read_at ?? "") >= Date.parse(runStartedAt ?? "");
+  return (
+    siteVerdict({ before, after, runStartedAt }) === "published" &&
+    READ_OK.has(read?.status) &&
+    Date.parse(read?.read_at ?? "") >= Date.parse(runStartedAt ?? "")
+  );
 }
 
 /**
@@ -117,13 +179,17 @@ export function publishedEarly({ before, after, runStartedAt }) {
  * published read "the site shows no publish since the run started", red (Adam's 12:47 PM press, run 46707159987, 12-01). Pure.
  */
 export function freshMetaNeeded({ run = null, publishedMs = NaN } = {}) {
-  if (!run || run.conclusion !== "success" || !Number.isFinite(run.doneMs) || !Number.isFinite(run.createdMs)) return false;
+  if (!run || run.conclusion !== "success" || !Number.isFinite(run.doneMs) || !Number.isFinite(run.createdMs))
+    return false;
   return !(Number.isFinite(publishedMs) && publishedMs >= run.createdMs);
 }
 
 /** Of Pages' copy of baked/meta.json and the site repo's own, the one published later (a missing or unreadable time counts as never); Pages' when neither is newer. Pure. */
 export function newerMeta(pages, fresh) {
-  const t = (m) => { const v = Date.parse(m?.publishedAt ?? ""); return Number.isNaN(v) ? -Infinity : v; };
+  const t = (m) => {
+    const v = Date.parse(m?.publishedAt ?? "");
+    return Number.isNaN(v) ? -Infinity : v;
+  };
   return fresh && typeof fresh === "object" && t(fresh) > t(pages) ? fresh : pages;
 }
 
@@ -132,14 +198,34 @@ export function newerMeta(pages, fresh) {
  * its out men (out_pool_men, else the board row's men when row-men.json is for the slate's own pull), each once; the 12:47 PM 12-01 press said 173 where the pool held 209. Pure.
  */
 export function figuresOf(slateText, movesText, rowMenText = null) {
-  let slate = null, moves = null, rowMen = null;
-  try { slate = JSON.parse(slateText); } catch { slate = null; }
-  try { moves = JSON.parse(movesText); } catch { moves = null; }
-  try { rowMen = rowMenText ? JSON.parse(rowMenText) : null; } catch { rowMen = null; }
+  let slate = null,
+    moves = null,
+    rowMen = null;
+  try {
+    slate = JSON.parse(slateText);
+  } catch {
+    slate = null;
+  }
+  try {
+    moves = JSON.parse(movesText);
+  } catch {
+    moves = null;
+  }
+  try {
+    rowMen = rowMenText ? JSON.parse(rowMenText) : null;
+  } catch {
+    rowMen = null;
+  }
   const ready = moves?.pull_changes?.state === "ready";
-  const extra = Array.isArray(slate?.out_pool_men) ? slate.out_pool_men : rowMen?.from === slate?.built_from && Array.isArray(rowMen?.players) ? rowMen.players : [];
+  const extra = Array.isArray(slate?.out_pool_men)
+    ? slate.out_pool_men
+    : rowMen?.from === slate?.built_from && Array.isArray(rowMen?.players)
+      ? rowMen.players
+      : [];
   const on = new Set((Array.isArray(slate?.players) ? slate.players : []).map((p) => String(p?.dk_id)));
-  const added = new Set(extra.filter((p) => hasDkId(p) && !on.has(String(p.id).trim()) && !poolRowWhy(p)).map((p) => String(p.id).trim())); // a man the join refuses (no salary, or no DraftKings id: out-pool.js hasDkId) is not in the app's count either
+  const added = new Set(
+    extra.filter((p) => hasDkId(p) && !on.has(String(p.id).trim()) && !poolRowWhy(p)).map((p) => String(p.id).trim()),
+  ); // a man the join refuses (no salary, or no DraftKings id: out-pool.js hasDkId) is not in the app's count either
   return {
     board: slate?.as_of?.board_updated ?? null,
     players: Array.isArray(slate?.players) ? slate.players.length + added.size : null,
@@ -152,14 +238,21 @@ export function figuresOf(slateText, movesText, rowMenText = null) {
  * the adopted slate's own pull (static-api.js rowMenOf), so leaving it to Pages dropped the men TwoGun's board does not show (12-01 12:49 PM press: 209 men became 173); site.json
  * carries our figures and Adam's baseline for that pull. Pure.
  */
-export const slateFiles = (slate) => ["slate.json", "figures.json", "console-inputs.json", "pull-moves.json", "site.json", "row-men.json"].map((f) => `slates/${slate}/${f}`);
+export const slateFiles = (slate) =>
+  ["slate.json", "figures.json", "console-inputs.json", "pull-moves.json", "site.json", "row-men.json"].map(
+    (f) => `slates/${slate}/${f}`,
+  );
 
 const PULL_OF = /(\d{4}-\d{2}-\d{2}T\d{6}[+-]\d{4})/;
 const pullIn = (s) => PULL_OF.exec(String(s ?? ""))?.[1] ?? null;
 /** The pull a baked file says it is of, or null when it names none (figures, console inputs, site.json carry none: the commit they were read at vouches for them). Pure. */
 function pullOfFile(rel, text) {
   let d;
-  try { d = JSON.parse(text); } catch { return null; }
+  try {
+    d = JSON.parse(text);
+  } catch {
+    return null;
+  }
   if (rel.endsWith("/slate.json")) return pullIn(d?.built_from);
   if (rel.endsWith("/pull-moves.json")) return pullIn(String(d?.stamp ?? "").split("|")[0]);
   if (rel.endsWith("/row-men.json")) return pullIn(d?.from);
@@ -173,22 +266,41 @@ function pullOfFile(rel, text) {
  */
 export function pressTake(slate, texts, { pinned = true, pinWhy = null } = {}) {
   const want = pullOfFile(`slates/${slate}/slate.json`, texts[`slates/${slate}/slate.json`]);
-  const take = {}, missing = [], other = [];
+  const take = {},
+    missing = [],
+    other = [];
   for (const [rel, text] of Object.entries(texts)) {
     const name = rel.replace(`slates/${slate}/`, "");
-    if (text === null || text === undefined) { missing.push(name); continue; }
+    if (text === null || text === undefined) {
+      missing.push(name);
+      continue;
+    }
     const pull = pullOfFile(rel, text);
-    if (want && pull && pull !== want) { other.push(name); continue; }
+    if (want && pull && pull !== want) {
+      other.push(name);
+      continue;
+    }
     take[rel] = text;
   }
-  const parts = [missing.length ? `${missing.join(", ")} (not in the publish)` : null, other.length ? `${other.join(", ")} (of another pull)` : null].filter(Boolean);
-  const said = [parts.length ? `Not taken: ${parts.join("; ")}; the board keeps the site's earlier copy of each until Pages catches up.` : null, pinned ? null : `The files were read one by one, not from one commit (${pinWhy ?? "the site's newest commit could not be read"}).`].filter(Boolean);
+  const parts = [
+    missing.length ? `${missing.join(", ")} (not in the publish)` : null,
+    other.length ? `${other.join(", ")} (of another pull)` : null,
+  ].filter(Boolean);
+  const said = [
+    parts.length
+      ? `Not taken: ${parts.join("; ")}; the board keeps the site's earlier copy of each until Pages catches up.`
+      : null,
+    pinned
+      ? null
+      : `The files were read one by one, not from one commit (${pinWhy ?? "the site's newest commit could not be read"}).`,
+  ].filter(Boolean);
   return { take, note: said.length ? said.join(" ") : null };
 }
 
 // ---------- after a press that published: the chip at once, and the page once Pages serves the publish (Adam 3:56 PM 12-07: both stayed on the earlier publish until a reload) ----------
-export const LAND_POLL_MS = 15_000, LAND_TRIES = 16; // Pages' baked/meta.json is read this often, at most this many times (4 minutes), then the line says the deploy has not landed
-export const DEPLOY_READ_EVERY = 4;                  // every 4th check also reads the site commit's Deploy site run (GitHub's API, no key: the site repo is public)
+export const LAND_POLL_MS = 15_000,
+  LAND_TRIES = 16; // Pages' baked/meta.json is read this often, at most this many times (4 minutes), then the line says the deploy has not landed
+export const DEPLOY_READ_EVERY = 4; // every 4th check also reads the site commit's Deploy site run (GitHub's API, no key: the site repo is public)
 
 /**
  * The status entry a press that published stands for, so the chip shows the new pull at once: the newest of the new slate's pull time and the run's own entry (cloud-run.js
@@ -196,7 +308,11 @@ export const DEPLOY_READ_EVERY = 4;                  // every 4th check also rea
  */
 export function pressLast({ slatePulledMs = NaN, run = null, read = null, jobs = null } = {}) {
   const found = Number.isFinite(slatePulledMs) ? [{ atMs: slatePulledMs, where: null, result: "pulled" }] : [];
-  found.push(...siteCloudEntries({ run, read, publishedMs: NaN, jobs }).filter((e) => e.result !== "unknown" && (e.result !== "failed" || e.only)));
+  found.push(
+    ...siteCloudEntries({ run, read, publishedMs: NaN, jobs }).filter(
+      (e) => e.result !== "unknown" && (e.result !== "failed" || e.only),
+    ),
+  );
   return found.sort((a, b) => b.atMs - a.atMs)[0] ?? null;
 }
 
@@ -206,25 +322,56 @@ export function pressLast({ slatePulledMs = NaN, run = null, read = null, jobs =
  * Pages serves that publish or a later one; failed when the run ended other than success; not_landed at the last try; else waiting. Pure.
  */
 export function landStep({ wantMs, metaMs = NaN, deploy = null, tries, maxTries = LAND_TRIES }) {
-  if (Number.isFinite(wantMs) && Number.isFinite(metaMs) && metaMs >= wantMs) return { done: true, state: "live", words: "New numbers live." };
-  if (deploy?.done && deploy.state !== "success") return { done: true, state: "failed", words: `The site's deploy has not landed: ${deploy.sentence}; the numbers here were read straight from the site repo.` };
-  if (!(tries < maxTries)) return { done: true, state: "not_landed", words: `The site's deploy has not landed yet (checked for ${Math.round((maxTries * LAND_POLL_MS) / 60_000)} min); the numbers here were read straight from the site repo, and the page takes the deployed copy by itself once it lands.` };
+  if (Number.isFinite(wantMs) && Number.isFinite(metaMs) && metaMs >= wantMs)
+    return { done: true, state: "live", words: "New numbers live." };
+  if (deploy?.done && deploy.state !== "success")
+    return {
+      done: true,
+      state: "failed",
+      words: `The site's deploy has not landed: ${deploy.sentence}; the numbers here were read straight from the site repo.`,
+    };
+  if (!(tries < maxTries))
+    return {
+      done: true,
+      state: "not_landed",
+      words: `The site's deploy has not landed yet (checked for ${Math.round((maxTries * LAND_POLL_MS) / 60_000)} min); the numbers here were read straight from the site repo, and the page takes the deployed copy by itself once it lands.`,
+    };
   return { done: false, state: "waiting", words: "" };
 }
 
 const metaUrl = new URL("../baked/meta.json", import.meta.url).href;
-const etNow = (ms) => new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }).format(ms).replace(/[  ]/g, " ") + " ET";
+const etNow = (ms) =>
+  new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" })
+    .format(ms)
+    .replace(/[  ]/g, " ") + " ET";
 
 /**
  * The site's runner for createPullNow. deps: { fetchImpl, store, now, sleep, slateOnShow() (the ?slate= the board is showing), ask(promptText)
  * (resolves the pasted key or null), adopt(files) (static-api.js adoptFresh), tag() (an upload's 8 hex characters; tests) }.
  */
-export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyStore(), now = Date.now, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), slateOnShow, ask, adopt = adoptFresh, tag = randomTag } = {}) {
+export function createSitePull({
+  fetchImpl = (...a) => fetch(...a),
+  store = keyStore(),
+  now = Date.now,
+  sleep = (ms) => new Promise((r) => setTimeout(r, ms)),
+  slateOnShow,
+  ask,
+  adopt = adoptFresh,
+  tag = randomTag,
+} = {}) {
   const gh = async (key, url, init = {}) => {
-    const r = await fetchImpl(url, { cache: "no-store", ...init, headers: { ...ghHeaders(key), ...(init.headers ?? {}) } });
+    const r = await fetchImpl(url, {
+      cache: "no-store",
+      ...init,
+      headers: { ...ghHeaders(key), ...(init.headers ?? {}) },
+    });
     if (!r.ok && r.status !== 204) {
       let message = "";
-      try { message = (await r.json())?.message ?? ""; } catch { message = ""; }
+      try {
+        message = (await r.json())?.message ?? "";
+      } catch {
+        message = "";
+      }
       const said = refusal(r.status, message);
       const e = new Error(said.why);
       e.keyProblem = said.key;
@@ -234,14 +381,31 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
     return r;
   };
   const siteFile = async (key, rel, ref = "main") => {
-    const r = await gh(key, `${API}/repos/${SITE_REPO}/contents/baked/${rel}?ref=${encodeURIComponent(ref)}`, { headers: { Accept: "application/vnd.github.raw+json" } }).catch((e) => { if (e.status === 404) return null; throw e; });
+    const r = await gh(key, `${API}/repos/${SITE_REPO}/contents/baked/${rel}?ref=${encodeURIComponent(ref)}`, {
+      headers: { Accept: "application/vnd.github.raw+json" },
+    }).catch((e) => {
+      if (e.status === 404) return null;
+      throw e;
+    });
     return r ? r.text() : null;
   };
-  const siteMeta = async (key, ref = "main") => { const t = await siteFile(key, "meta.json", ref); try { return t ? JSON.parse(t) : null; } catch { return null; } };
+  const siteMeta = async (key, ref = "main") => {
+    const t = await siteFile(key, "meta.json", ref);
+    try {
+      return t ? JSON.parse(t) : null;
+    } catch {
+      return null;
+    }
+  };
   /** The site repo's newest commit, so a press reads its meta and every file at that one commit (a cloud push between two reads cannot mix pulls). Throws when it cannot be read. */
   const siteHead = async (key) => {
-    const sha = (await (await gh(key, `${API}/repos/${SITE_REPO}/commits/main`, { headers: { Accept: "application/vnd.github.sha" } })).text()).trim();
-    if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error("GitHub's answer for the site's newest commit was not a commit id");
+    const sha = (
+      await (
+        await gh(key, `${API}/repos/${SITE_REPO}/commits/main`, { headers: { Accept: "application/vnd.github.sha" } })
+      ).text()
+    ).trim();
+    if (!/^[0-9a-f]{40}$/.test(sha))
+      throw new Error("GitHub's answer for the site's newest commit was not a commit id");
     return sha;
   };
   const runsUrl = `${API}/repos/${DATA_REPO}/actions/workflows/${WORKFLOW}/runs?event=workflow_dispatch&per_page=10`;
@@ -250,7 +414,8 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
   const unknown = (why) => ({ state: "unknown", line: pullLine({ state: "unknown", why }) });
   // A finished run's steps never change: read once per run and finish time (a re-run finishes again), so the 15-second status reads ask GitHub again only
   // for a new run; a failed read is remembered for JOBS_RETRY_MS and said meanwhile, never asked on every status read.
-  const jobsKept = new Map(), jobsFailed = new Map();
+  const jobsKept = new Map(),
+    jobsFailed = new Map();
   /** A finished run's jobs: { jobs } or { jobs: null, jobsWhy } with why they could not be read. fresh: a press's own read, past the failure memory. Never throws. */
   const runJobs = async (key, id, doneStamp, { fresh = false } = {}) => {
     if (id === null || id === undefined) return { jobs: null, jobsWhy: "GitHub's run list gave the run no id" };
@@ -258,7 +423,10 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
     if (jobsKept.has(k)) return { jobs: jobsKept.get(k), jobsWhy: null };
     const failed = jobsFailed.get(k);
     if (!fresh && failed && now() - failed.atMs < JOBS_RETRY_MS) return { jobs: null, jobsWhy: failed.why };
-    const fail = (why) => { jobsFailed.set(k, { atMs: now(), why }); return { jobs: null, jobsWhy: why }; };
+    const fail = (why) => {
+      jobsFailed.set(k, { atMs: now(), why });
+      return { jobs: null, jobsWhy: why };
+    };
     try {
       const jobs = (await (await gh(key, `${API}/repos/${DATA_REPO}/actions/runs/${id}/jobs`)).json())?.jobs;
       if (!Array.isArray(jobs)) return fail("GitHub's answer for the run's steps had no job list");
@@ -276,10 +444,15 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
   const metaKey = (id, doneMs) => `${id ?? ""}@${doneMs ?? ""}`;
   /** The site repo's meta for the run, or null when it could not be read (the status then goes by Pages' copy and says what it can). Never throws. */
   const runMeta = async (key, run) => {
-    const k = metaKey(run.id, run.doneMs), held = metaKept.get(k);
+    const k = metaKey(run.id, run.doneMs),
+      held = metaKept.get(k);
     if (held && (held.done || now() - held.atMs < JOBS_RETRY_MS)) return held.meta;
     let meta = held?.meta ?? null;
-    try { meta = (await siteMeta(key)) ?? meta; } catch (e) { console.warn(`The site repo's meta could not be read for the pull status (${e.message}); Pages' copy is used.`); }
+    try {
+      meta = (await siteMeta(key)) ?? meta;
+    } catch (e) {
+      console.warn(`The site repo's meta could not be read for the pull status (${e.message}); Pages' copy is used.`);
+    }
     metaKept.set(k, { meta, atMs: now(), done: Date.parse(meta?.publishedAt ?? "") >= run.createdMs });
     return meta;
   };
@@ -297,8 +470,16 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
     }
     let key = store.get();
     if (!key) {
-      key = await ask?.(chosen ? UPLOAD_ASK : "Paste a GitHub key with Actions read and write on abragmania/NBADFSRankings; it stays in this browser only.");
-      if (!key) return { state: "failed", line: chosen ? "Not saved: no GitHub key was given." : "Not pulled: no GitHub key was given." };
+      key = await ask?.(
+        chosen
+          ? UPLOAD_ASK
+          : "Paste a GitHub key with Actions read and write on abragmania/NBADFSRankings; it stays in this browser only.",
+      );
+      if (!key)
+        return {
+          state: "failed",
+          line: chosen ? "Not saved: no GitHub key was given." : "Not pulled: no GitHub key was given.",
+        };
       key = key.trim();
       if (!store.set(key)) progress?.("This browser will not keep the key; it is used for this press only.");
     }
@@ -306,7 +487,9 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
     const out = await pressRun(key, { progress, chosen });
     if (!out.sent) return out.result;
     if (!out.ran) return sentFirst(out.result, out.sent, !out.notStarted);
-    const { jobs, jobsWhy } = await runJobs(key, out.ran.runId, Date.parse(out.ran.theRun?.updated_at), { fresh: true }); // read once per run (runJobs keeps it)
+    const { jobs, jobsWhy } = await runJobs(key, out.ran.runId, Date.parse(out.ran.theRun?.updated_at), {
+      fresh: true,
+    }); // read once per run (runJobs keeps it)
     return uploadResult(out.result, uploadOutcome(jobs), { readWhy: jobsWhy, at: etNow(now()) });
   }
 
@@ -324,11 +507,16 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
       lastKeyProblem = Boolean(e.keyProblem);
       return done({ state: "failed", line: pullLine({ state: "failed", why: e.message }) });
     }
-    if (chosen) { // the checked file into the data repo, where the cloud job takes it (site-upload.js sendChosen)
+    if (chosen) {
+      // the checked file into the data repo, where the cloud job takes it (site-upload.js sendChosen)
       progress?.("Sending your salary file to GitHub…", "Uploading…");
-      const put = (url, init) => fetchImpl(url, { cache: "no-store", ...init, headers: { ...ghHeaders(key), ...(init.headers ?? {}) } });
+      const put = (url, init) =>
+        fetchImpl(url, { cache: "no-store", ...init, headers: { ...ghHeaders(key), ...(init.headers ?? {}) } });
       const s = await sendChosen(chosen, { put, repo: DATA_REPO, tag: tag(), nowMs: now() });
-      if (!s.ok) { lastKeyProblem = Boolean(s.keyProblem); return done({ state: "failed", line: s.line }); }
+      if (!s.ok) {
+        lastKeyProblem = Boolean(s.keyProblem);
+        return done({ state: "failed", line: s.line });
+      }
       sent = s.path;
       progress?.(s.line, "Starting…");
     }
@@ -337,25 +525,42 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
     try {
       await gh(key, d.url, d.init);
     } catch (e) {
-      if (e.keyProblem) { lastKeyProblem = true; return done({ state: "failed", line: pullLine({ state: "failed", why: e.message }) }, { notStarted: true }); } // refused: nothing started
+      if (e.keyProblem) {
+        lastKeyProblem = true;
+        return done({ state: "failed", line: pullLine({ state: "failed", why: e.message }) }, { notStarted: true });
+      } // refused: nothing started
       // Any other error: the run may have started all the same, so the runs list is watched for it before anything is said.
       const until = now() + FIND_AFTER_ERROR_MS;
       while (now() < until && runId === null) {
         await sleep(POLL_MS);
         progress?.(`GitHub's answer to the start was unclear (${e.message}); looking for the run…`, "Starting…");
-        try { runId = pickRun(await listRuns(key), known)?.id ?? null; } catch { runId = null; }
+        try {
+          runId = pickRun(await listRuns(key), known)?.id ?? null;
+        } catch {
+          runId = null;
+        }
       }
       if (runId === null) return done(unknown(`the cloud job may have started (${e.message}); ${CHECK_ACTIONS}`));
     }
-    progress?.(sent ? "Cloud job asked for your salary file; waiting for GitHub to start it…" : "Cloud pull asked for; waiting for GitHub to start it…", "Starting…");
+    progress?.(
+      sent
+        ? "Cloud job asked for your salary file; waiting for GitHub to start it…"
+        : "Cloud pull asked for; waiting for GitHub to start it…",
+      "Starting…",
+    );
     const f = await followRun(key, { runId, known, started, progress, before: sent ? null : before }); // an upload's answer is read from the run's steps once it has ended
     if (f.result) return done(f.result);
     const ran = { runId: f.runId, theRun: f.theRun };
-    if (!f.verdict.ok && onlyPullFailed(f.jobs)) { // TwoGun alone was not read: the run went on to the news, the save and the publish, so its numbers are taken as any run's
+    if (!f.verdict.ok && onlyPullFailed(f.jobs)) {
+      // TwoGun alone was not read: the run went on to the news, the save and the publish, so its numbers are taken as any run's
       const out = await afterSuccess(key, before, f.theRun, f.runId, f.jobs);
       return done({ ...out, only: "twogun", line: `${out.line} TwoGun's board was not read.` }, { ran });
     }
-    if (!f.verdict.ok) return done({ state: "failed", line: pullLine({ state: "failed", at: etNow(now()), why: `cloud pull: ${f.verdict.why}` }) }, { ran });
+    if (!f.verdict.ok)
+      return done(
+        { state: "failed", line: pullLine({ state: "failed", at: etNow(now()), why: `cloud pull: ${f.verdict.why}` }) },
+        { ran },
+      );
     return done(await afterSuccess(key, before, f.theRun, f.runId), { ran });
   }
 
@@ -365,7 +570,9 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
    */
   async function followRun(key, { runId: id, known, started, progress, before = null }) {
     // ---- a few GitHub errors in a row are tolerated, then the answer is "unknown" ----
-    let runId = id, theRun = null, errors = 0;
+    let runId = id,
+      theRun = null,
+      errors = 0;
     let waitedBehind = false; // held behind another cloud run, whose publish and read could pass for this one's: then only the run's end counts
     while (now() - started < MAX_MS) {
       await sleep(POLL_MS);
@@ -373,36 +580,77 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
       try {
         if (runId === null) {
           runId = pickRun(await listRuns(key), known)?.id ?? null;
-          if (runId === null) { progress?.(`Cloud pull asked for ${secs} s ago; GitHub has not started it yet…`, "Starting…"); errors = 0; continue; }
+          if (runId === null) {
+            progress?.(`Cloud pull asked for ${secs} s ago; GitHub has not started it yet…`, "Starting…");
+            errors = 0;
+            continue;
+          }
         }
         theRun = await (await gh(key, `${API}/repos/${DATA_REPO}/actions/runs/${runId}`)).json();
         errors = 0;
         waitedBehind ||= theRun.status === "pending" || theRun.status === "waiting";
         if (theRun.status === "in_progress" && before && !waitedBehind) {
-          const after = await siteMeta(key).catch((e) => { console.warn(`The site repo's meta could not be read while the run is followed (${e.message}); the run is followed on.`); return null; });
-          if (publishedEarly({ before, after, runStartedAt: theRun.run_started_at ?? theRun.created_at })) return { verdict: { ok: true }, jobs: [], theRun, runId };
+          const after = await siteMeta(key).catch((e) => {
+            console.warn(
+              `The site repo's meta could not be read while the run is followed (${e.message}); the run is followed on.`,
+            );
+            return null;
+          });
+          if (publishedEarly({ before, after, runStartedAt: theRun.run_started_at ?? theRun.created_at }))
+            return { verdict: { ok: true }, jobs: [], theRun, runId };
         }
-        if (theRun.status !== "completed") { progress?.(`Cloud pull ${["queued", "waiting", "pending", "requested"].includes(theRun.status) ? "waiting in GitHub's queue" : "running"}… ${secs} s`, "Cloud pull…"); continue; }
-        const jobs = theRun.conclusion === "success" ? [] : (await (await gh(key, `${API}/repos/${DATA_REPO}/actions/runs/${runId}/jobs`)).json().catch(() => null))?.jobs ?? [];
+        if (theRun.status !== "completed") {
+          progress?.(
+            `Cloud pull ${["queued", "waiting", "pending", "requested"].includes(theRun.status) ? "waiting in GitHub's queue" : "running"}… ${secs} s`,
+            "Cloud pull…",
+          );
+          continue;
+        }
+        const jobs =
+          theRun.conclusion === "success"
+            ? []
+            : ((await (await gh(key, `${API}/repos/${DATA_REPO}/actions/runs/${runId}/jobs`)).json().catch(() => null))
+                ?.jobs ?? []);
         return { verdict: runVerdict(theRun, jobs), jobs, theRun, runId };
       } catch (e) {
         errors += 1;
-        if (errors >= POLL_ERRORS) return { result: unknown(`GitHub stopped answering while the cloud pull was followed (${e.message}); it may still finish, and the site then updates by itself; ${CHECK_ACTIONS}`) };
+        if (errors >= POLL_ERRORS)
+          return {
+            result: unknown(
+              `GitHub stopped answering while the cloud pull was followed (${e.message}); it may still finish, and the site then updates by itself; ${CHECK_ACTIONS}`,
+            ),
+          };
       }
     }
-    return { result: unknown(`the cloud pull had not finished after ${MAX_MS / 60_000} minutes; it may still finish, and the site then updates by itself`) };
+    return {
+      result: unknown(
+        `the cloud pull had not finished after ${MAX_MS / 60_000} minutes; it may still finish, and the site then updates by itself`,
+      ),
+    };
   }
 
   /** The run succeeded: did it publish? Judged by the site repo's meta, never a step's conclusion; then the published slate is taken in place, or the run's step names say why the site was not updated. */
-  async function afterSuccess(key, before, theRun, runId, badJobs = null) { // badJobs: the steps of a run whose TwoGun step alone failed
-    let after = null, metaWhy = null, sha = null, pinWhy = null;
-    try { sha = await siteHead(key); } catch (e) { pinWhy = `the site's newest commit could not be read: ${e.message}`; }
+  async function afterSuccess(key, before, theRun, runId, badJobs = null) {
+    // badJobs: the steps of a run whose TwoGun step alone failed
+    let after = null,
+      metaWhy = null,
+      sha = null,
+      pinWhy = null;
+    try {
+      sha = await siteHead(key);
+    } catch (e) {
+      pinWhy = `the site's newest commit could not be read: ${e.message}`;
+    }
     try {
       after = await siteMeta(key, sha ?? "main");
       if (!after) metaWhy = "the site's baked/meta.json is missing or not readable JSON";
-    } catch (e) { after = null; metaWhy = `the site's baked/meta.json could not be read (${e.message})`; }
+    } catch (e) {
+      after = null;
+      metaWhy = `the site's baked/meta.json could not be read (${e.message})`;
+    }
     const site = siteVerdict({ before, after, runStartedAt: theRun?.run_started_at ?? theRun?.created_at });
-    if (site !== "published") { // the run's own step names say why the site was not updated (notPublishedWhy); what could not be read is said (pressSiteWhy)
+    if (site !== "published") {
+      // the run's own step names say why the site was not updated (notPublishedWhy); what could not be read is said (pressSiteWhy)
       const { jobs, jobsWhy } = await runJobs(key, runId, Date.parse(theRun?.updated_at), { fresh: true });
       const w = pressSiteWhy({ jobs, jobsWhy, site, metaWhy });
       return { state: "saved", line: savedLine(etNow(now()), w.why, w.readWhy) };
@@ -416,32 +664,71 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
    * A taken publish also answers `last` (pressLast: the chip's new pull at once) and `follow` (its publish time and site commit, for follow below).
    */
   async function takePublished(key, after, sha = null, pinWhy = null, theRun = null, badJobs = null) {
-    const shown = slateOnShow?.() || null, latest = typeof after?.latest?.slate === "string" ? after.latest.slate : null;
+    const shown = slateOnShow?.() || null,
+      latest = typeof after?.latest?.slate === "string" ? after.latest.slate : null;
     const slate = latest && (!shown || latest > shown) ? latest : shown;
     const rels = slate ? [...slateFiles(slate), "slates.json"] : [];
     try {
       if (!slate) throw new Error("no slate is on show");
       const texts = await Promise.all(rels.map((rel) => siteFile(key, rel, sha ?? "main")));
       if (!texts[0]) throw new Error(`the site has no slate.json for ${slate}`);
-      const { take: files, note } = pressTake(slate, Object.fromEntries(rels.map((rel, i) => [rel, texts[i]])), { pinned: Boolean(sha), pinWhy });
+      const { take: files, note } = pressTake(slate, Object.fromEntries(rels.map((rel, i) => [rel, texts[i]])), {
+        pinned: Boolean(sha),
+        pinWhy,
+      });
       adopt(files);
-      const f = figuresOf(files[`slates/${slate}/slate.json`], files[`slates/${slate}/pull-moves.json`], files[`slates/${slate}/row-men.json`]);
+      const f = figuresOf(
+        files[`slates/${slate}/slate.json`],
+        files[`slates/${slate}/pull-moves.json`],
+        files[`slates/${slate}/row-men.json`],
+      );
       let pulledMs = NaN;
-      try { pulledMs = Date.parse(JSON.parse(files[`slates/${slate}/slate.json`])?.as_of?.pull_started ?? ""); } catch { pulledMs = NaN; } // read above already (figuresOf); unreadable: the run's own entry stands alone
-      const lr = after?.pull_facts?.last_read, last = pressLast({ slatePulledMs: pulledMs, run: theRun ? runShape(theRun) : null, read: { readMs: Date.parse(lr?.read_at ?? ""), status: lr?.status ?? null }, jobs: badJobs });
-      return { state: "pulled", line: `${pullLine({ state: "pulled", at: etNow(now()), ...f, saved: { state: "pushed" } })}${note ? ` ${note}` : ""}`, ...(note ? { note } : {}), ...(last ? { last } : {}), follow: { publishedAt: after?.publishedAt ?? null, sha } }; // note alone too: an upload's line leads with its own words (site-upload.js uploadResult)
+      try {
+        pulledMs = Date.parse(JSON.parse(files[`slates/${slate}/slate.json`])?.as_of?.pull_started ?? "");
+      } catch {
+        pulledMs = NaN;
+      } // read above already (figuresOf); unreadable: the run's own entry stands alone
+      const lr = after?.pull_facts?.last_read,
+        last = pressLast({
+          slatePulledMs: pulledMs,
+          run: theRun ? runShape(theRun) : null,
+          read: { readMs: Date.parse(lr?.read_at ?? ""), status: lr?.status ?? null },
+          jobs: badJobs,
+        });
+      return {
+        state: "pulled",
+        line: `${pullLine({ state: "pulled", at: etNow(now()), ...f, saved: { state: "pushed" } })}${note ? ` ${note}` : ""}`,
+        ...(note ? { note } : {}),
+        ...(last ? { last } : {}),
+        follow: { publishedAt: after?.publishedAt ?? null, sha },
+      }; // note alone too: an upload's line leads with its own words (site-upload.js uploadResult)
     } catch (e) {
-      return { state: "saved", line: `Pulled and published at ${etNow(now())}; the new numbers could not be read here (${e.message}); they arrive within minutes.` };
+      return {
+        state: "saved",
+        line: `Pulled and published at ${etNow(now())}; the new numbers could not be read here (${e.message}); they arrive within minutes.`,
+      };
     }
   }
 
   /** The site commit's Deploy site run as deployOutcome judges it with no cap (the checks' count is the cap here), or null when GitHub's list could not be read (said in the console). */
   const readDeploy = async (sha) => {
     try {
-      const r = await fetchImpl(deployRunsUrl(SITE_REPO, sha), { cache: "no-store", headers: { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" } }); // no key: the site repo's runs are public, and the key here is for the data repo only
+      const r = await fetchImpl(deployRunsUrl(SITE_REPO, sha), {
+        cache: "no-store",
+        headers: { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" },
+      }); // no key: the site repo's runs are public, and the key here is for the data repo only
       if (!r.ok) throw new Error(`GitHub answered ${r.status}`);
-      return deployOutcome({ runs: (await r.json())?.workflow_runs ?? null, readWhy: "GitHub's answer held no run list", elapsedMs: 0, capMs: Infinity, commit: sha.slice(0, 7) });
-    } catch (e) { console.warn(`The site's deploy run could not be read (${e.message}); Pages' meta still decides.`); return null; }
+      return deployOutcome({
+        runs: (await r.json())?.workflow_runs ?? null,
+        readWhy: "GitHub's answer held no run list",
+        elapsedMs: 0,
+        capMs: Infinity,
+        commit: sha.slice(0, 7),
+      });
+    } catch (e) {
+      console.warn(`The site's deploy run could not be read (${e.message}); Pages' meta still decides.`);
+      return null;
+    }
   };
   let landed = null; // the last follow's answer, as a Sources row of the status (deploy-outcome.js deployRow's shape)
   /**
@@ -450,17 +737,25 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
    * read), say(words) (added to the press's line) }. Never loops past LAND_TRIES; returns landStep's answer, or null with nothing to follow.
    */
   async function follow(result, hooks = {}) {
-    const f = result?.follow, wantMs = Date.parse(f?.publishedAt ?? "");
+    const f = result?.follow,
+      wantMs = Date.parse(f?.publishedAt ?? "");
     if (!f) return null;
     for (let tries = 1; ; tries++) {
       await sleep(LAND_POLL_MS);
       if (hooks.mine && !hooks.mine()) return null;
       let metaMs = NaN;
-      try { metaMs = Date.parse((await jsonOf(metaUrl, { cache: "no-cache" }))?.publishedAt ?? ""); } catch (e) { console.warn(`Pages' baked/meta.json could not be read (${e.message}); checked again.`); }
+      try {
+        metaMs = Date.parse((await jsonOf(metaUrl, { cache: "no-cache" }))?.publishedAt ?? "");
+      } catch (e) {
+        console.warn(`Pages' baked/meta.json could not be read (${e.message}); checked again.`);
+      }
       const deploy = f.sha && tries % DEPLOY_READ_EVERY === 0 ? await readDeploy(f.sha) : null;
       const step = landStep({ wantMs, metaMs, deploy, tries });
       if (!step.done) continue;
-      landed = step.state === "live" ? { label: "Site deploy", text: `live ${etNow(now())}`, note: null } : { label: "Site deploy", text: null, note: step.words };
+      landed =
+        step.state === "live"
+          ? { label: "Site deploy", text: `live ${etNow(now())}`, note: null }
+          : { label: "Site deploy", text: null, note: step.words };
       if (hooks.mine && !hooks.mine()) return step;
       if (step.state === "live") await hooks.live?.();
       hooks.say?.(step.words);
@@ -471,23 +766,62 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
   /** The line's controls after a run: replace the key after a refusal, and forget it. Each returns the line's new words. */
   function actions() {
     if (!store.get()) return [];
-    const forget = { label: "Forget key", run: () => { store.forget(); return "The GitHub key was removed from this browser."; } };
-    return lastKeyProblem ? [{ label: "Replace key", run: () => { store.forget(); return "Key removed; press Pull now to paste a new one."; } }, forget] : [forget];
+    const forget = {
+      label: "Forget key",
+      run: () => {
+        store.forget();
+        return "The GitHub key was removed from this browser.";
+      },
+    };
+    return lastKeyProblem
+      ? [
+          {
+            label: "Replace key",
+            run: () => {
+              store.forget();
+              return "Key removed; press Pull now to paste a new one.";
+            },
+          },
+          forget,
+        ]
+      : [forget];
   }
 
   // ---------- the status block (pull-now.js statHtml): read-only, polled by the board at most every 15 s while the page is visible ----------
-  const jsonOf = async (url, init) => { const r = await fetchImpl(url, init); if (!r.ok) throw new Error(`answered ${r.status}`); return r.json(); };
+  const jsonOf = async (url, init) => {
+    const r = await fetchImpl(url, init);
+    if (!r.ok) throw new Error(`answered ${r.status}`);
+    return r.json();
+  };
   /** A REST run as cloudState's shape. */
-  const runShape = (r) => ({ id: r?.id ?? null, status: r?.status, conclusion: r?.conclusion ?? null, createdMs: Date.parse(r?.created_at), startedMs: Date.parse(r?.run_started_at), doneMs: Date.parse(r?.updated_at) });
+  const runShape = (r) => ({
+    id: r?.id ?? null,
+    status: r?.status,
+    conclusion: r?.conclusion ?? null,
+    createdMs: Date.parse(r?.created_at),
+    startedMs: Date.parse(r?.run_started_at),
+    doneMs: Date.parse(r?.updated_at),
+  });
   /**
    * The status block's raw answer (see pull-now.js): the baked slate on show and the published time, the per-source times baked into baked/meta.json
    * (pull_facts, written at publish: no read of the data repo, which the key cannot do), and with a key the cloud job's runs. Never throws.
    */
   async function status() {
-    const key = store.get(), nowMs = now();
-    let meta = null, metaWhy = null;
-    try { meta = await jsonOf(metaUrl, { cache: "no-cache" }); } catch (e) { metaWhy = `the site's baked/meta.json could not be read (${e.message})`; }
-    let running = { local: null, cloud: "unknown", cloudWhy: "no GitHub key is kept in this browser, so the cloud job cannot be seen" }, cloudRun = null;
+    const key = store.get(),
+      nowMs = now();
+    let meta = null,
+      metaWhy = null;
+    try {
+      meta = await jsonOf(metaUrl, { cache: "no-cache" });
+    } catch (e) {
+      metaWhy = `the site's baked/meta.json could not be read (${e.message})`;
+    }
+    let running = {
+        local: null,
+        cloud: "unknown",
+        cloudWhy: "no GitHub key is kept in this browser, so the cloud job cannot be seen",
+      },
+      cloudRun = null;
     if (key) {
       try {
         const runs = (await listRuns(key)).map(runShape);
@@ -497,42 +831,116 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
         running = { local: null, cloud: "unknown", cloudWhy: e.message };
       }
     }
-    if (freshMetaNeeded({ run: cloudRun, publishedMs: Date.parse(meta?.publishedAt) })) { // Pages may still serve the publish before this run's: the site repo's own copy says (12-01)
+    if (freshMetaNeeded({ run: cloudRun, publishedMs: Date.parse(meta?.publishedAt) })) {
+      // Pages may still serve the publish before this run's: the site repo's own copy says (12-01)
       const fresh = await runMeta(key, cloudRun);
-      if (newerMeta(meta, fresh) === fresh) { meta = fresh; metaWhy = null; }
+      if (newerMeta(meta, fresh) === fresh) {
+        meta = fresh;
+        metaWhy = null;
+      }
     }
     const name = slateOnShow?.() || meta?.latest?.slate || null;
-    const [slate, list] = await Promise.all([name ? jsonOf(`/api/slate/${encodeURIComponent(name)}`).catch(() => null) : null, jsonOf("/api/slates").catch(() => null)]);
+    const [slate, list] = await Promise.all([
+      name ? jsonOf(`/api/slate/${encodeURIComponent(name)}`).catch(() => null) : null,
+      jsonOf("/api/slates").catch(() => null),
+    ]);
     const entry = list?.slates?.find((e) => e?.slate === name) ?? null;
     const facts = meta?.pull_facts && typeof meta.pull_facts === "object" ? meta.pull_facts : null;
     const ed = facts?.nba_edition ?? null;
     const factsFit = facts && (!name || facts.slate === name);
-    const noNews = factsFit ? null : facts ? `unknown (the site's news times are for ${facts.slate ?? "another slate"})` : `unknown (${metaWhy ?? "the last publish carries no per-source times; the next publish adds them"})`;
-    const news = factsFit ? { bbm: { checkedMs: Date.parse(facts.bbm_checked_at) || null, changedMs: null, changedWhy: "unknown (the change log stays on the computer)" }, nba: { edition: ed ? { label: ed.label ?? null, publishedMs: Date.parse(ed.published_at) } : null, checkedMs: Date.parse(ed?.seen_at) || null } } : null;
+    const noNews = factsFit
+      ? null
+      : facts
+        ? `unknown (the site's news times are for ${facts.slate ?? "another slate"})`
+        : `unknown (${metaWhy ?? "the last publish carries no per-source times; the next publish adds them"})`;
+    const news = factsFit
+      ? {
+          bbm: {
+            checkedMs: Date.parse(facts.bbm_checked_at) || null,
+            changedMs: null,
+            changedWhy: "unknown (the change log stays on the computer)",
+          },
+          nba: {
+            edition: ed ? { label: ed.label ?? null, publishedMs: Date.parse(ed.published_at) } : null,
+            checkedMs: Date.parse(ed?.seen_at) || null,
+          },
+        }
+      : null;
     const found = [];
     const savedMs = Date.parse(slate?.as_of?.pull_started ?? meta?.latest?.pulled_at ?? "");
     if (!Number.isNaN(savedMs)) found.push({ atMs: savedMs, where: null, result: "pulled" }); // a saved pull is a new board; this site cannot tell where it ran
     const pub = Date.parse(meta?.publishedAt);
     const lastRead = { readMs: Date.parse(facts?.last_read?.read_at), status: facts?.last_read?.status ?? null };
-    const steps = cloudRun && runJobsNeeded({ run: cloudRun, read: lastRead, publishedMs: pub }) ? await runJobs(key, cloudRun.id ?? null, cloudRun.doneMs) : { jobs: null, jobsWhy: null }; // the run's own reason, never "unknown" for a run that named one
-    found.push(...siteCloudEntries({ run: cloudRun, read: lastRead, publishedMs: pub, publishedWhy: metaWhy, ...steps }));
-    const sources = buildSources({ slateName: name, slate, entry, bbm: news?.bbm ?? null, nba: news?.nba ?? null, noNews, refMs: nowMs });
+    const steps =
+      cloudRun && runJobsNeeded({ run: cloudRun, read: lastRead, publishedMs: pub })
+        ? await runJobs(key, cloudRun.id ?? null, cloudRun.doneMs)
+        : { jobs: null, jobsWhy: null }; // the run's own reason, never "unknown" for a run that named one
+    found.push(
+      ...siteCloudEntries({ run: cloudRun, read: lastRead, publishedMs: pub, publishedWhy: metaWhy, ...steps }),
+    );
+    const sources = buildSources({
+      slateName: name,
+      slate,
+      entry,
+      bbm: news?.bbm ?? null,
+      nba: news?.nba ?? null,
+      noNews,
+      refMs: nowMs,
+    });
     const feeds = feedsOf(factsFit ? facts.public_reads : null); // ESPN's reads as published; the NBA report's and Monster's failures stay on the computer that pulled
     sources.push(...feedRows(feeds));
     if (!Number.isNaN(pub)) sources.push({ label: "Site published", text: etStamp(pub), note: null });
     if (landed) sources.push(landed); // this page's last press: whether Pages served its publish (follow)
     const left = Array.isArray(meta?.skipped) ? meta.skipped.filter((s) => typeof s?.slate === "string") : [];
-    if (left.length) sources.push({ label: "Slates left off the site", text: `${left.length}: ${left.map((s) => `${s.slate} (${typeof s.why === "string" ? s.why : "no reason given"})`).join("; ")}`, note: null }); // G62: the bake's skipped slates, with why
+    if (left.length)
+      sources.push({
+        label: "Slates left off the site",
+        text: `${left.length}: ${left.map((s) => `${s.slate} (${typeof s.why === "string" ? s.why : "no reason given"})`).join("; ")}`,
+        note: null,
+      }); // G62: the bake's skipped slates, with why
     // The badge beside Pull now, from the published lineup read alone: the one signal a browser can read here (pull-now.js publishedChanges).
     let readWhy = null;
-    const read = name && slate ? await jsonOf(`/api/slate/${encodeURIComponent(name)}/news-lineups`).catch((e) => { readWhy = `the published read could not be fetched (${e.message})`; return null; }) : null;
+    const read =
+      name && slate
+        ? await jsonOf(`/api/slate/${encodeURIComponent(name)}/news-lineups`).catch((e) => {
+            readWhy = `the published read could not be fetched (${e.message})`;
+            return null;
+          })
+        : null;
     if (read?.state === "unreadable") readWhy = `the published read could not be used (${read.why})`;
-    const light = name && slate ? publishedChanges({ latest: read?.state === "ok" ? read.latest : null, readWhy, players: slate.players, nowMs }) : null;
+    const light =
+      name && slate
+        ? publishedChanges({
+            latest: read?.state === "ok" ? read.latest : null,
+            readWhy,
+            players: slate.players,
+            nowMs,
+          })
+        : null;
     const official = read?.state === "ok" ? officialLine(read.latest, { nowMs }) : null; // the NBA's official fives from the published read, as the app's status says them (Adam 9:05 AM 12-07)
-    return { ...(official?.line ? { official } : {}), ...(feeds.length ? { feeds } : {}), readAtMs: nowMs, slate: name, ...(isSalarySlate(slate) ? { slateFromSalary: true } : {}), last: found.sort((a, b) => b.atMs - a.atMs)[0] ?? null, running, sources, publishedMs: Number.isNaN(pub) ? null : pub, ...(light ? { light } : {}) }; // publishedMs: a press's red ends once the site publishes after it (pull-now.js freshnessOf)
+    return {
+      ...(official?.line ? { official } : {}),
+      ...(feeds.length ? { feeds } : {}),
+      readAtMs: nowMs,
+      slate: name,
+      ...(isSalarySlate(slate) ? { slateFromSalary: true } : {}),
+      last: found.sort((a, b) => b.atMs - a.atMs)[0] ?? null,
+      running,
+      sources,
+      publishedMs: Number.isNaN(pub) ? null : pub,
+      ...(light ? { light } : {}),
+    }; // publishedMs: a press's red ends once the site publishes after it (pull-now.js freshnessOf)
   }
 
-  return { run, actions, status, follow, upload: true, label: "Cloud pull…", title: "Start the cloud pull on GitHub (quick run), then show the new numbers here" }; // upload: run({ upload }) takes his salary file, so the dropdown draws its button here too
+  return {
+    run,
+    actions,
+    status,
+    follow,
+    upload: true,
+    label: "Cloud pull…",
+    title: "Start the cloud pull on GitHub (quick run), then show the new numbers here",
+  }; // upload: run({ upload }) takes his salary file, so the dropdown draws its button here too
 }
 
 /**
@@ -540,23 +948,36 @@ export function createSitePull({ fetchImpl = (...a) => fetch(...a), store = keyS
  * Cancel. Resolves the key, or null.
  */
 export function askPanel(doc = globalThis.document) {
-  return (text) => new Promise((resolve) => {
-    doc.getElementById("pnAsk")?.remove();
-    const box = doc.createElement("div");
-    box.id = "pnAsk";
-    box.className = "pnask";
-    const p = doc.createElement("div");
-    p.textContent = text;
-    const input = doc.createElement("input");
-    input.type = "password"; input.autocomplete = "off"; input.placeholder = "github_pat_…"; input.setAttribute("aria-label", "GitHub key");
-    const save = doc.createElement("button"), cancel = doc.createElement("button");
-    save.type = cancel.type = "button"; save.textContent = "Save"; cancel.textContent = "Cancel";
-    const end = (v) => { box.remove(); resolve(v); };
-    save.addEventListener("click", () => end(input.value.trim() || null));
-    cancel.addEventListener("click", () => end(null));
-    input.addEventListener("keydown", (e) => { if (e.key === "Enter") end(input.value.trim() || null); if (e.key === "Escape") end(null); });
-    box.append(p, input, save, cancel);
-    doc.body.append(box);
-    input.focus();
-  });
+  return (text) =>
+    new Promise((resolve) => {
+      doc.getElementById("pnAsk")?.remove();
+      const box = doc.createElement("div");
+      box.id = "pnAsk";
+      box.className = "pnask";
+      const p = doc.createElement("div");
+      p.textContent = text;
+      const input = doc.createElement("input");
+      input.type = "password";
+      input.autocomplete = "off";
+      input.placeholder = "github_pat_…";
+      input.setAttribute("aria-label", "GitHub key");
+      const save = doc.createElement("button"),
+        cancel = doc.createElement("button");
+      save.type = cancel.type = "button";
+      save.textContent = "Save";
+      cancel.textContent = "Cancel";
+      const end = (v) => {
+        box.remove();
+        resolve(v);
+      };
+      save.addEventListener("click", () => end(input.value.trim() || null));
+      cancel.addEventListener("click", () => end(null));
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") end(input.value.trim() || null);
+        if (e.key === "Escape") end(null);
+      });
+      box.append(p, input, save, cancel);
+      doc.body.append(box);
+      input.focus();
+    });
 }

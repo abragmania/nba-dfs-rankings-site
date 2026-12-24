@@ -62,7 +62,11 @@ async function discardMany(X, entries, own) {
   const { P } = X;
   const built = entries.filter((e) => e.kind === "build");
   if (!built.length) return;
-  if (!(await X.confirm(`Discard ${plural(built.length, "lineup")} from Recently generated? Saved lineups stay.`, { ok: `Discard ${built.length}` })))
+  if (
+    !(await X.confirm(`Discard ${plural(built.length, "lineup")} from Recently generated? Saved lineups stay.`, {
+      ok: `Discard ${built.length}`,
+    }))
+  )
     return;
   const byBuild = new Map();
   for (const e of built) {
@@ -93,13 +97,17 @@ async function deleteMany(X, entries, own) {
     .map(([n]) => n);
   const text =
     `Delete ${plural(ids.length, "saved lineup")}? This cannot be undone.` +
-    (held.length ? ` They hold ${few(held)}; ${held.length === 1 ? "that spot" : "those spots"} will be left empty.` : "");
+    (held.length
+      ? ` They hold ${few(held)}; ${held.length === 1 ? "that spot" : "those spots"} will be left empty.`
+      : "");
   if (!(await X.confirm(text, { ok: `Delete ${ids.length}` }))) return;
   await savedCall(X, { removeMany: ids }, "delete the lineups", own, (out) => {
     if (ids.includes(String(P.loaded?.id))) P.loaded = null;
     for (const id of ids) P.savedPick?.delete(id);
     P.lt = { ...P.lt, sel: (P.lt.sel ?? []).filter((k) => !ids.includes(k.slice(2))) };
-    X.toast(`${out.removed ?? ids.length} deleted${out.missing?.length ? `; ${out.missing.length} had already gone` : ""}`);
+    X.toast(
+      `${out.removed ?? ids.length} deleted${out.missing?.length ? `; ${out.missing.length} had already gone` : ""}`,
+    );
     return true;
   });
   await own.readSpots?.(X);
@@ -111,7 +119,11 @@ function tagMany(X, entries, text, own) {
   if (!ids.length) return;
   savedCall(X, { tag: { ids, text } }, text ? "label the lineups" : "take the labels off", own, (out) => {
     const gone = out.missing?.length ? `; ${out.missing.length} had already gone` : "";
-    X.toast(text ? `${plural(ids.length - (out.missing?.length ?? 0), "lineup")} labelled ${text}${gone}` : `Label taken off ${plural(out.tagged ?? 0, "lineup")}${gone}`);
+    X.toast(
+      text
+        ? `${plural(ids.length - (out.missing?.length ?? 0), "lineup")} labelled ${text}${gone}`
+        : `Label taken off ${plural(out.tagged ?? 0, "lineup")}${gone}`,
+    );
     return true;
   });
 }
@@ -122,7 +134,9 @@ function topMany(X, entries, own) {
   if (!ids.length) return;
   savedCall(X, { top: ids }, "move the lineups", own, (out) => {
     X.P.lt = { ...X.P.lt, sort: "new", rev: false };
-    X.toast(`${plural(out.moved ?? ids.length, "lineup")} moved to the top${out.missing?.length ? `; ${out.missing.length} had already gone` : ""}`);
+    X.toast(
+      `${plural(out.moved ?? ids.length, "lineup")} moved to the top${out.missing?.length ? `; ${out.missing.length} had already gone` : ""}`,
+    );
     return true;
   });
 }
@@ -370,7 +384,11 @@ export function tabClick(X, d, own) {
         const men = ids.map((id) => c.byId.get(id) ?? { dk_id: id, stale: true }),
           pins = latePinsOf(b, ids);
         // a Late run's pins keep their slots (fault 1, 12-15), and its Started and Lock men come back as his marks (money review 12-15, item 1)
-        own.lateSwapFrom(X, own.lateSwapSeat(men, pins).men, pins ? { started: b.late.started ?? [], lock: b.late.lock ?? [] } : null);
+        own.lateSwapFrom(
+          X,
+          own.lateSwapSeat(men, pins).men,
+          pins ? { started: b.late.started ?? [], lock: b.late.lock ?? [] } : null,
+        );
       }
       return true;
     }
@@ -450,11 +468,7 @@ export function tabClick(X, d, own) {
       if (!l) return true;
       inModeOf(X, l.mode);
       // The men in the slots they were saved in, with the Started and Lock men saved with a Late lineup, as from its built card (second walkthrough 12-15).
-      own.lateSwapFrom(
-        X,
-        savedMen(l, c.byId),
-        heldOf(l.late, l.slots),
-      );
+      own.lateSwapFrom(X, savedMen(l, c.byId), heldOf(l.late, l.slots));
       return true;
     }
   }

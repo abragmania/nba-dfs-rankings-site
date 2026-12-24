@@ -60,8 +60,7 @@ export function chartClick(c, e) {
       row = c.model?.TEAMS[team]
         ? calc(c.model.TEAMS[team], c.model.ST[team], c.model.ST[team].outs).rows.find((r) => r.id === id)
         : null;
-    if (row && row.role !== "starter")
-      setRole(c, team, id, row.role === "bench_plus" ? "bench" : "bench_plus");
+    if (row && row.role !== "starter") setRole(c, team, id, row.role === "bench_plus" ? "bench" : "bench_plus");
     return true;
   }
   if (btn?.dataset.dstep) {
@@ -70,7 +69,13 @@ export function chartClick(c, e) {
     if (!ch || c.readOnly) return true;
     const key = ch.keyOf(id),
       mv = stepMove(ch.cm.view, key, Number(btn.dataset.dstep), at());
-    if (mv) depthMove(c, team, ch.standing(mv), `${ch.nameOf(id)} ${btn.dataset.dstep === "-1" ? "up" : "down"} at ${mv.pos}`);
+    if (mv)
+      depthMove(
+        c,
+        team,
+        ch.standing(mv),
+        `${ch.nameOf(id)} ${btn.dataset.dstep === "-1" ? "up" : "down"} at ${mv.pos}`,
+      );
     return true;
   }
   if (chip && !btn) {

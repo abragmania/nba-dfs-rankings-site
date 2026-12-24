@@ -84,7 +84,11 @@ export function onlyPullFailed(jobs) {
 
 /** The last-read record's status (tools/cloud_cycle.mjs recordRead: TwoGun's read alone) as the status block's result. A failed one missed TwoGun only. Pure. */
 const readResult = (status) =>
-  status === "no_board_today" ? { result: "no_board" } : status === "failed" ? { result: "failed", only: "twogun" } : { result: status };
+  status === "no_board_today"
+    ? { result: "no_board" }
+    : status === "failed"
+      ? { result: "failed", only: "twogun" }
+      : { result: status };
 
 /**
  * The status's cloud entries (12-01: a finished run that did not publish read "The outcome is unknown" until another run published). run: newestDone's
@@ -113,7 +117,9 @@ export function cloudEntries({
     const named = jobs ? notPublishedWhy(jobs) : null;
     const why = `cloud pull: ${runVerdict({ status: "completed", conclusion: run.conclusion }, jobs ?? []).why}`;
     if (run.conclusion !== "success" && onlyPullFailed(jobs)) {
-      const said = named ? { result: "not_published", why: `site not updated: ${named}` } : { result: "failed", only: "twogun", why, ...(within ? readResult(read.status) : {}) };
+      const said = named
+        ? { result: "not_published", why: `site not updated: ${named}` }
+        : { result: "failed", only: "twogun", why, ...(within ? readResult(read.status) : {}) };
       out.push({ ...at, ...said });
       carried = within;
     } else if (run.conclusion !== "success") out.push({ ...at, result: "failed", why });

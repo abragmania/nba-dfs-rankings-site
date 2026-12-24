@@ -47,7 +47,10 @@ export function cardMinutes(minutes, view, act, last = null) {
   } else {
     n = Number(String(act.typed).trim());
     if (!Number.isFinite(n) || n < 0) return { err: "Minutes must be a number from 0 up." };
-    if (((view.row.pinned.m || view.row.pinned.a) && isNum(shown) && Math.abs(shown - n) < 1e-9) || (last && last.id === view.id && last.n === n))
+    if (
+      ((view.row.pinned.m || view.row.pinned.a) && isNum(shown) && Math.abs(shown - n) < 1e-9) ||
+      (last && last.id === view.id && last.n === n)
+    )
       return { same: true };
   }
   return { n, done: minutes.set(view.id, n) };
@@ -60,7 +63,9 @@ export function cardMinutes(minutes, view, act, last = null) {
 export function landedNow(landed, boardMin) {
   if (landed?.word !== "going") return landed;
   if (landed.then !== "saved") return { ...landed, word: landed.then };
-  return isNum(boardMin) && isNum(landed.n) && Math.round(boardMin) === Math.round(landed.n) ? { ...landed, word: "saved" } : null;
+  return isNum(boardMin) && isNum(landed.n) && Math.round(boardMin) === Math.round(landed.n)
+    ? { ...landed, word: "saved" }
+    : null;
 }
 
 /** How long the card waits for his minutes to land before it draws what the board has (the board's own layer gives up at STUCK_MS and says so, unless a send is still under way or waiting). */
@@ -99,7 +104,9 @@ export function figGroup(r, proj, man) {
 export function landedText(v, landed) {
   if (!landed || !v || landed.id !== String(v.id)) return null;
   if (landed.word === "going" || isPending(v.id)) return "Your minutes are on their way to the board…";
-  return landed.word === "cleared" ? "Cleared: the board is back on its own minutes." : "Saved: the board has your minutes.";
+  return landed.word === "cleared"
+    ? "Cleared: the board is back on its own minutes."
+    : "Saved: the board has your minutes.";
 }
 
 /** The block for one man. v: manView's answer, or null when he is on no team of the console; state: { loading, error, said, notes, refusal, busy, boardMin (the minutes the board shows him at,
@@ -118,7 +125,10 @@ export function roleBoxHtml(v, state = {}) {
     const pinned = !r.out && (r.pinned[k] || (k === "m" && r.pinned.a));
     const minTitle = `Minutes, 0 to ${PIN_MAX.m}: what you type is kept as your adjustment on the model's figure, which then moves with the model. Empty clears it.`;
     const input = `<input data-crk="${k}" inputmode="decimal" autocomplete="off" value="${r.out ? (k === "m" ? "OUT" : "") : isNum(val) ? text(val) : ""}" placeholder="${MISS}"${r.out ? " readonly" : ""} title="${esc(k === "m" ? minTitle : `DK points per minute, 0 to ${PIN_MAX.d}: typed numbers are kept as typed. Empty clears it.`)}">`;
-    const adj = k === "m" && !r.out && r.pinned.a ? `<i class="madj" title="${esc(`Your adjustment on the model's ${isNum(r.min_model) ? wholeText(r.min_model) : "figure"}`)}">${esc(adjText(r.adj))}</i>` : ""; // Adam 6:23 PM 12-23
+    const adj =
+      k === "m" && !r.out && r.pinned.a
+        ? `<i class="madj" title="${esc(`Your adjustment on the model's ${isNum(r.min_model) ? wholeText(r.min_model) : "figure"}`)}">${esc(adjText(r.adj))}</i>`
+        : ""; // Adam 6:23 PM 12-23
     return `<span class="crb${pinned ? " pin" : ""}"><span class="crl">${k === "m" ? "Min" : "DK/min"}</span>${k === "m" ? stepHtml(input, v.id, v.team, r.out || !isNum(val)) : rateStepHtml(input, r.out || !isNum(val))}${adj}${pinned ? `<button type="button" class="x" data-crx="${k}"${tip(k === "m" ? "Clear your adjustment: back on the model's minutes" : "Clear what you typed")}>clear</button>` : ""}</span>`;
   };
   const minShown = isNum(state.boardMin) ? state.boardMin : r.min; // the board's minutes, the figure his Min box writes (boardMinutes)
@@ -140,7 +150,7 @@ export function roleBoxHtml(v, state = {}) {
     : "";
   return (
     // Two panels (Adam 12-22): what he sets, and what he gets for it; the card's information line joins the second (card-stats.css)
-    `${head}<div class="cset"><span class="chd">You set</span><div class="csegr">${seg}<span class="crname ${r.out ? "out" : esc(r.role ?? "")}">${esc(r.out ? ROLE_LABEL.out : ROLE_LABEL[r.role] ?? "")}</span></div><div class="cbx">${boxOf("m", minShown, wholeText)}${boxOf("d", r.rate, (x) => x.toFixed(2))}</div></div>` +
+    `${head}<div class="cset"><span class="chd">You set</span><div class="csegr">${seg}<span class="crname ${r.out ? "out" : esc(r.role ?? "")}">${esc(r.out ? ROLE_LABEL.out : (ROLE_LABEL[r.role] ?? ""))}</span></div><div class="cbx">${boxOf("m", minShown, wholeText)}${boxOf("d", r.rate, (x) => x.toFixed(2))}</div></div>` +
     `<div class="cget"><span class="chd">You get</span>${figGroup(r, proj, b ?? p)}${medianFlag(r)}</div>${pickLineHtml(v.team, v.id, v.pick, { attr: "data-crpick", label: "His Starter mark replaces" })}` +
     `${differ}${moves}${err}` +
     `<div class="crr"><span class="crsaid">${state.busy ? "Sending to the board…" : esc(landedText(v, state.landed) ?? state.said ?? "")}</span></div>${refusal}${notes}`

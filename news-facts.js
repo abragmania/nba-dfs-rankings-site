@@ -245,9 +245,7 @@ export function newsFacts({ log = [], players = [], conflicts = [], latest = nul
         const kind = kindOfWord(r[3]),
           man = idIn(e, r[1]),
           isHis = (f) => (man != null && f.man != null ? f.man === man : lower(f.name) === lower(r[1])),
-          hit = facts.find(
-            (f) => isHis(f) && f.kind === kind && f.at != null && Math.abs(f.at - e.at) <= 90 * 60_000,
-          );
+          hit = facts.find((f) => isHis(f) && f.kind === kind && f.at != null && Math.abs(f.at - e.at) <= 90 * 60_000);
         if (hit) {
           addSrc(hit, label);
           folded.rollup++;

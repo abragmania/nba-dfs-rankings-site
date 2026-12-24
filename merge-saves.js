@@ -38,7 +38,8 @@ export function applyPickDiff(lists, diff) {
 /** Picks changes made one after another as one: each man any of them moved, from his first state to his last. A man who ends as he began stays in, since an earlier change may already be saved. Pure. */
 export function joinPickDiffs(diffs) {
   const out = {};
-  for (const d of diffs) for (const [id, { from, to }] of Object.entries(d)) out[id] = { from: out[id] ? out[id].from : from, to };
+  for (const d of diffs)
+    for (const [id, { from, to }] of Object.entries(d)) out[id] = { from: out[id] ? out[id].from : from, to };
   return out;
 }
 

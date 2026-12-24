@@ -8,7 +8,12 @@ export const idsOf = (list, kind) => list.filter((c) => c.kind === kind).map((c)
 const without = (list, id, kinds) => list.filter((c) => c.id !== id || !kinds.includes(c.kind));
 
 /** What each kind cannot stand beside: turning it on takes these off him. */
-const CLEARS = { lock: ["lock", "excl"], excl: ["excl", "lock"], in: ["in", "out"], out: ["lock", "excl", "in", "out"] };
+const CLEARS = {
+  lock: ["lock", "excl"],
+  excl: ["excl", "lock"],
+  in: ["in", "out"],
+  out: ["lock", "excl", "in", "out"],
+};
 
 /**
  * The list after a press of one of his four buttons: a second press takes a change off. In on a man sitting here brings him back; on a Questionable man (questionable) it also says he is playing; on a

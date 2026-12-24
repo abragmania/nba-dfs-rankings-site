@@ -134,10 +134,7 @@ export function setRole(c, t, id, role, { perNight = false } = {}) {
   if (!mine) return null;
   // Adam 10:25 AM 11-18: Starter, Bench+ or Bench on a man the engine knows is his standing mark (the chart file, saveRoles), which stands on later nights; Out and out of rotation stay tonight's
   const standing =
-    !perNight &&
-    S.role_marks !== undefined &&
-    MARK_ROLES.includes(role) &&
-    Boolean(T.tier?.men?.[id]?.key);
+    !perNight && S.role_marks !== undefined && MARK_ROLES.includes(role) && Boolean(T.tier?.men?.[id]?.key);
   if (mine.role === role) {
     // the review of 11-18: a click on the role he already has writes the mark, so he can freeze it (Bench on a man who may cross 20)
     if (!standing || S.role_marks[id] === role) return null;

@@ -34,7 +34,11 @@ export function createPhone(ctx) {
     const c = body.classList;
     return c.contains("log-on")
       ? "log"
-      : c.contains("gm-on") || c.contains("inj-on") || c.contains("cv-on") || c.contains("lsw-on") || c.contains("scenario-on")
+      : c.contains("gm-on") ||
+          c.contains("inj-on") ||
+          c.contains("cv-on") ||
+          c.contains("lsw-on") ||
+          c.contains("scenario-on")
         ? "more"
         : c.contains("console-on")
           ? "console"
@@ -62,7 +66,7 @@ export function createPhone(ctx) {
     const lo = $("lsBtn"),
       loOn = lo?.classList.contains("on"); // Late Optimize: the header's own switch (Adam 9:39 PM 12-08), hidden on a touch screen
     const looks = `<button type="button" data-ph-act="cash">Cash ranks</button><button type="button" data-ph-act="inj">Injuries</button>`; // the header's BOARD group, hidden on a touch screen (Adam 5:36 PM 12-23)
-    sheet.innerHTML = `${themes}${looks}${lo ?`<button type="button" data-ph-act="late" aria-pressed="${loOn}"${lo.disabled ? ` disabled title="${esc(lo.title ?? "")}"` : ""}>${loOn ? "Leave Late Optimize" : "Late Optimize"}</button>` : ""}${sn ? `<button type="button" data-ph-act="scenario">Scenario</button>` : ""}${$("cvBtn") ? `<button type="button" data-ph-act="constellation">Constellation</button>` : ""}<button type="button" data-ph-act="gm">GM Mode</button>${en ? `<button type="button" data-ph-act="entries">Entries</button>` : ""}`;
+    sheet.innerHTML = `${themes}${looks}${lo ? `<button type="button" data-ph-act="late" aria-pressed="${loOn}"${lo.disabled ? ` disabled title="${esc(lo.title ?? "")}"` : ""}>${loOn ? "Leave Late Optimize" : "Late Optimize"}</button>` : ""}${sn ? `<button type="button" data-ph-act="scenario">Scenario</button>` : ""}${$("cvBtn") ? `<button type="button" data-ph-act="constellation">Constellation</button>` : ""}<button type="button" data-ph-act="gm">GM Mode</button>${en ? `<button type="button" data-ph-act="entries">Entries</button>` : ""}`;
   }
   // The pull status is the desktop's own header status (one source), shown by phone.css as one line under the slate picker on every tab (Adam 5:53 PM 12-05); tapping it opens its own panel.
   function act(a) {
@@ -74,7 +78,8 @@ export function createPhone(ctx) {
     } // its section is on the Build screen
     else if (a === "scenario" && !body.classList.contains("scenario-on")) click("#snBtn");
     else if (a === "constellation" && !body.classList.contains("cv-on")) click("#cvBtn");
-    else if (a === "cash" || a === "inj") click(`#top [data-bv="${a}"]`); // the header's own switch closes whatever covers the board first (board-switch.js)
+    else if (a === "cash" || a === "inj")
+      click(`#top [data-bv="${a}"]`); // the header's own switch closes whatever covers the board first (board-switch.js)
     else if (a === "gm" && (!body.classList.contains("gm-on") || body.classList.contains("lsw-on"))) {
       if (tabNow() !== "build" && tabNow() !== "players") click('#top [data-view="list"]'); // GM Mode is a view of the list's own screen, so whatever covers it closes first
       click("[data-gm]");

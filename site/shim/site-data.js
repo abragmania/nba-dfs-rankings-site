@@ -20,7 +20,14 @@ export function siteDoc(slate) {
 }
 
 let latestBox = null; // the freshness answer of the slate read last: it is the store's, not a slate's
-const unknown = (nowMs, why) => ({ checked_at: new Date(nowMs).toISOString(), state: "unknown", ok: false, stale: [], why, season: null });
+const unknown = (nowMs, why) => ({
+  checked_at: new Date(nowMs).toISOString(),
+  state: "unknown",
+  ok: false,
+  stale: [],
+  why,
+  season: null,
+});
 
 export const withBoxFreshness = (data, { nowMs = Date.now() } = {}) => {
   const site = data?.slate ? siteDoc(data.slate) : null;
@@ -28,26 +35,71 @@ export const withBoxFreshness = (data, { nowMs = Date.now() } = {}) => {
   latestBox = box;
   return { ...data, box_freshness: box };
 };
-export const readBoxFreshness = ({ nowMs = Date.now() } = {}) => latestBox ?? unknown(nowMs, "the box scores were not checked when this site was published");
+export const readBoxFreshness = ({ nowMs = Date.now() } = {}) =>
+  latestBox ?? unknown(nowMs, "the box scores were not checked when this site was published");
 
 /** The self-check of a built slate, as server/slate/board-check-route.js runBoardCheck: never throws, a failure to run is itself an answer. */
 export function runBoardCheck(slate, built, nowMs) {
-  let overrides = null, overridesProblem = null;
-  try { overrides = readOverrides(slate); } catch (e) {
+  let overrides = null,
+    overridesProblem = null;
+  try {
+    overrides = readOverrides(slate);
+  } catch (e) {
     if (!e?.code?.startsWith?.("OVERRIDES_")) throw e;
     overridesProblem = e.message;
   }
   // The baked notes, then a line for each of his files that moved after this visitor's last change (layers.js).
   const doc = siteDoc(slate);
-  const lines = [...footLines(doc), ...["overrides", "scenarios"].flatMap((k) => layerLines(slate, k, readRaw(`${dataDir()}/slates/${slate}/${k}.json`))), ...ownLines(slate)];
+  const lines = [
+    ...footLines(doc),
+    ...["overrides", "scenarios"].flatMap((k) =>
+      layerLines(slate, k, readRaw(`${dataDir()}/slates/${slate}/${k}.json`)),
+    ),
+    ...ownLines(slate),
+  ];
   // What the app's check reads from the computer, baked at publish (site-src/bake-site.mjs checkPart): the depth charts' ages and refresh lines, and the minutes scoreboard line.
-  const minutes = doc?.check ? { minutes_line: doc.check.minutes_line, ...(typeof doc.check.rate_line === "string" ? { rate_line: doc.check.rate_line, rate_flag: Boolean(doc.check.rate_flag) } : {}) } : {}; // rate: the DK/min watch as baked (question M-10)
+  const minutes = doc?.check
+    ? {
+        minutes_line: doc.check.minutes_line,
+        ...(typeof doc.check.rate_line === "string"
+          ? { rate_line: doc.check.rate_line, rate_flag: Boolean(doc.check.rate_flag) }
+          : {}),
+      }
+    : {}; // rate: the DK/min watch as baked (question M-10)
   try {
-    const r = checkBoard({ slate: built, overrides, overridesProblem, lineups: readNewsLineups(slate), ...(doc?.check?.depth ? { depth: doc.check.depth } : {}), ...(doc?.check?.resend ? { resend: doc.check.resend } : {}), ...(doc?.check?.marks ? { marksOf: (t) => doc.check.marks[t] ?? { problem: "the publish carries no Console figure for the team" } } : {}), aliases: aliasCheck(), ...(doc?.check?.names ? { names: doc.check.names } : {}), nowMs }); // names: the names check as baked; the player alias book as baked (static-api.js seeds it), as the app's check reads it
+    const r = checkBoard({
+      slate: built,
+      overrides,
+      overridesProblem,
+      lineups: readNewsLineups(slate),
+      ...(doc?.check?.depth ? { depth: doc.check.depth } : {}),
+      ...(doc?.check?.resend ? { resend: doc.check.resend } : {}),
+      ...(doc?.check?.marks
+        ? { marksOf: (t) => doc.check.marks[t] ?? { problem: "the publish carries no Console figure for the team" } }
+        : {}),
+      aliases: aliasCheck(),
+      ...(doc?.check?.names ? { names: doc.check.names } : {}),
+      nowMs,
+    }); // names: the names check as baked; the player alias book as baked (static-api.js seeds it), as the app's check reads it
     return { ...r, exempt_lines: [...(r.exempt_lines ?? []), ...lines], ...minutes };
   } catch (e) {
     console.error("board self-check could not run", e);
-    return { slate, checked_at: new Date(nowMs).toISOString(), problem: `the board self-check could not run (${e.message})${lines.length ? `. ${lines.join(" ")}` : ""}`, failures: [], conflicts: [], unchecked: [], exempt: [], failure_lines: [], conflict_lines: [], unchecked_lines: [], exempt_lines: [], men: null, ok: false, ...minutes };
+    return {
+      slate,
+      checked_at: new Date(nowMs).toISOString(),
+      problem: `the board self-check could not run (${e.message})${lines.length ? `. ${lines.join(" ")}` : ""}`,
+      failures: [],
+      conflicts: [],
+      unchecked: [],
+      exempt: [],
+      failure_lines: [],
+      conflict_lines: [],
+      unchecked_lines: [],
+      exempt_lines: [],
+      men: null,
+      ok: false,
+      ...minutes,
+    };
   }
 }
 export const runAndLogOnChange = (slate, built, nowMs) => runBoardCheck(slate, built, nowMs);

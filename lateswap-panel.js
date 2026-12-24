@@ -228,7 +228,9 @@ export async function enterLateSwap(X, men, { chosen = false, loadedAt = null, l
     // a card chosen while the server could not be read says so too (money review 12-15, item 4)
     msg: brought
       ? [kept.note, swapNote, say, seat.msg].filter(Boolean).join(" ") || null
-      : (keepNote(kept.bad, kept.gone) ?? kept.note ?? (own ? null : [say, seat.msg].filter(Boolean).join(" ") || null)),
+      : (keepNote(kept.bad, kept.gone) ??
+        kept.note ??
+        (own ? null : [say, seat.msg].filter(Boolean).join(" ") || null)),
     snap: null,
     rev: 0,
   };
@@ -402,7 +404,13 @@ function lsSave(X, res, at, own) {
   // One confirmation, in the panel (fault 5, 12-15); a lineup the server already holds is named, never relabelled (fault 6).
   const late = heldOf(res.late, l.ids), // its Started and Lock men are kept with it (second walkthrough 12-15)
     on = builtOnOf(res),
-    body = { slots: l.ids, mode: res.mode, pinned: latePinsOf(res, l.ids) ?? res.pinned ?? {}, ...(late ? { late } : {}), ...(on ? { built_on: on } : {}) };
+    body = {
+      slots: l.ids,
+      mode: res.mode,
+      pinned: latePinsOf(res, l.ids) ?? res.pinned ?? {},
+      ...(late ? { late } : {}),
+      ...(on ? { built_on: on } : {}),
+    };
   savedCall(X, body, "save the lineup", own, (out) => {
     if (X.P.ls) X.P.ls.saveNote = lateCopyLine(out, X.P)?.text ?? twinLine(out, l.ids, res.mode, at + 1, X.P) ?? line;
     return true;
@@ -538,7 +546,10 @@ export function lsClick(X, d, own) {
       redraw();
       return true;
     case "lsopen":
-      lsOpenRun(X, (P.builds ?? []).find((b) => b.id === d.b));
+      lsOpenRun(
+        X,
+        (P.builds ?? []).find((b) => b.id === d.b),
+      );
       redraw();
       return true;
     case "lsall":

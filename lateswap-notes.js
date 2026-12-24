@@ -33,14 +33,21 @@ export function lsNotesHtml(P, c, v, dash) {
   const out = [];
   const res = P.ls.res?.mode === P.mode ? P.ls.res : null; // a build's notes show under the mode it built
   // Save and the DK file say on the page what they did (walkthrough 12-14, fixes 4 and 5): amber lines, kept until the next change.
-  for (const line of [P.ls.saveNote, P.ls.csvNote]) if (line) out.push(`<div class="actnote lodone" role="status">${esc(line)}</div>`);
+  for (const line of [P.ls.saveNote, P.ls.csvNote])
+    if (line) out.push(`<div class="actnote lodone" role="status">${esc(line)}</div>`);
   const run = (P.builds ?? []).find((b) => b.mode === "Late"),
     own = run && P.ls.res?.runId === run.id ? run : null,
     below = [P.ls.msg, ...(res?.failed ? [] : [res?.error, res?.note])].filter(Boolean).join(" "), // the lines drawn under the list
     said = { why: run?.failed?.why == null || !below.includes(run.failed.why) }; // a reason is never said twice
   const state = own ? stateHtml(own, P, c, "lost", said) : "";
   out.push(
-    resultsHtml(res, c.byId, { dash, colourOf: c.colourOf, showAll: P.lsShowAll === true, rows: res ? rowsIn(c, res.mode) : c.byId, state }),
+    resultsHtml(res, c.byId, {
+      dash,
+      colourOf: c.colourOf,
+      showAll: P.lsShowAll === true,
+      rows: res ? rowsIn(c, res.mode) : c.byId,
+      state,
+    }),
   );
   if (run && !own) out.push(runHtml(run, c.byId, etOf(run.late?.at), v.busy, stateHtml(run, P, c, "lost", said)));
   if (P.ls.msg) out.push(`<div class="actnote">${lsMsgHtml(P.ls, c.byId)}</div>`);

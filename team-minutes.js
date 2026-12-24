@@ -4,7 +4,20 @@
 // A big's minutes never pay for a guard's, nor a guard's for a big's (team-spots.js bigAndSmall); wings and forwards trade freely.
 // A man's normal and how far he goes are means of his own games; a fill-in starter goes as far as this team's own starters at his spot have played. No number here says what anyone should play.
 // Pure, no file or environment reads (the page loads this file); tests/team_minutes.test.mjs.
-import { SPOTS, SPOT_MIN, EPS, PLAYS_SPOT, bigAndSmall, loadsOf, mainSpot, moveAlong, nextTo, slide, wayTo, wrongSize } from "./team-spots.js";
+import {
+  SPOTS,
+  SPOT_MIN,
+  EPS,
+  PLAYS_SPOT,
+  bigAndSmall,
+  loadsOf,
+  mainSpot,
+  moveAlong,
+  nextTo,
+  slide,
+  wayTo,
+  wrongSize,
+} from "./team-spots.js";
 
 import { CUT_OTHERS } from "./role-mean.js";
 
@@ -44,7 +57,15 @@ export function ownFigures(figs, { starter, usual, spotMean = null }) {
   const pick = (...keys) => keys.map((k) => (figs?.[k] ? { ...figs[k], of: k } : null)).find(Boolean) ?? null,
     fillIn = starter && !(usual && figs?.s),
     own = starter && usual ? pick("s", "all") : usual ? pick("b", "s") : pick("b", "all");
-  if (!own) return { v: starter ? (spotMean ?? 0) : 0, up: starter ? (spotMean ?? 0) : 0, of: starter && isNum(spotMean) ? "team" : null, n: 0, left: "", fillIn };
+  if (!own)
+    return {
+      v: starter ? (spotMean ?? 0) : 0,
+      up: starter ? (spotMean ?? 0) : 0,
+      of: starter && isNum(spotMean) ? "team" : null,
+      n: 0,
+      left: "",
+      fillIn,
+    };
   return { ...own, up: fillIn ? Math.max(own.up, spotMean ?? 0) : own.up, fillIn };
 }
 
@@ -106,7 +127,9 @@ function tooMany(men, x) {
       }
     };
     for (const m of bench) if (!wrongSize(m, s)) passTo(m);
-    for (const m of five) if (!m.usual && over(s) > EPS) takeOff(x.get(m.id), s, Math.min(over(s), Math.max(0, sumOf(Object.values(x.get(m.id))) - m.normal)));
+    for (const m of five)
+      if (!m.usual && over(s) > EPS)
+        takeOff(x.get(m.id), s, Math.min(over(s), Math.max(0, sumOf(Object.values(x.get(m.id))) - m.normal)));
     for (const m of bench) if (wrongSize(m, s)) passTo(m);
     for (const m of five) if (over(s) > EPS) takeOff(x.get(m.id), s, over(s));
   }
@@ -137,7 +160,11 @@ function makeRoom(m, men, x, top = m.upper, small = false) {
       room = top - sumOf(Object.values(x.get(m.id))),
       his = SPOTS.filter((s) => (m.at[s] ?? 0) > 0),
       own = small ? his.find((s) => load[s] < SPOT_MIN - EPS) : null,
-      way = own ? [own] : his.map((s) => wayTo(men, x, s, (t) => load[t] < SPOT_MIN - EPS && (small || !wrongSize(m, t)), small)).find(Boolean);
+      way = own
+        ? [own]
+        : his
+            .map((s) => wayTo(men, x, s, (t) => load[t] < SPOT_MIN - EPS && (small || !wrongSize(m, t)), small))
+            .find(Boolean);
     if (!(room > EPS) || !way) return;
     const most = Math.min(room, SPOT_MIN - load[way.at(-1)]),
       moved = own ? most : moveAlong(men, x, way, most, small);
@@ -153,7 +180,7 @@ function makeRoom(m, men, x, top = m.upper, small = false) {
 function share(group, men, x, top, only = null) {
   const has = (m) => sumOf(Object.values(x.get(m.id)));
   for (const near of only ? [false] : [false, true])
-    for (let more = true; more; ) {
+    for (let more = true; more;) {
       more = false;
       for (const m of group) {
         const load = loadsOf(x),
@@ -192,14 +219,25 @@ function fillAll(men, x, places) {
     // leftover men's own figures (ownFirst) included, which are for a man who really plays (Adam 8:46 PM 12-21)
     none = free.filter((m) => m.seat === "none" && !m.kept && !m.idle);
   const his = (m, s) => m.at[s] ?? 0,
-    near = (m, s) => wrongSize(m, s) ? 0 : (his(m, s) || (nextTo(mainSpot(m.at), s) ? his(m, mainSpot(m.at)) : 0)),
+    near = (m, s) => (wrongSize(m, s) ? 0 : his(m, s) || (nextTo(mainSpot(m.at), s) ? his(m, mainSpot(m.at)) : 0)),
     sized = (m, s) => (wrongSize(m, s) ? 0 : 1);
   const one = bench.filter((m) => !m.next).map((m) => [m]),
     next = bench.filter((m) => m.next).map((m) => [m]),
     standIns = five.filter((m) => !m.usual),
     reach = (m) => (m.held ? m.upper : Math.min(m.most, Math.max(m.upper, m.reach ?? 0))),
     has = (m) => sumOf(Object.values(x.get(m.id))),
-    under = (m) => Math.max(m.upper, Math.min(reach(m), ...men.filter((o) => o.seat === "five" && !o.held && !o.fixed && (o.limit ?? null) === null && shareSpot(o, m)).map(has).sort((a, b) => b - a).slice(0, 1)));
+    under = (m) =>
+      Math.max(
+        m.upper,
+        Math.min(
+          reach(m),
+          ...men
+            .filter((o) => o.seat === "five" && !o.held && !o.fixed && (o.limit ?? null) === null && shareSpot(o, m))
+            .map(has)
+            .sort((a, b) => b - a)
+            .slice(0, 1),
+        ),
+      );
   for (const g of [standIns, ...one]) fill(g, x, (m) => m.upper, his);
   for (const [m] of one) makeRoom(m, men, x);
   // the men the coach has not been using (next) wait for the rotation: they come in only on the short night's share below, after every rotation man has had his chance to go past his high
@@ -210,7 +248,12 @@ function fillAll(men, x, places) {
   // the stand-ins and the bench first there too, the usual starters last (Adam's order: open minutes go to the stand-ins and the bench before the usual starters)
   fill(standIns, x, (m) => m.upper, near);
   for (const g of one) fill(g, x, (m) => m.upper, near);
-  fill(five.filter((m) => m.usual), x, (m) => m.upper, near);
+  fill(
+    five.filter((m) => m.usual),
+    x,
+    (m) => m.upper,
+    near,
+  );
   // everybody is at his usual high and minutes are still open: the team is short-handed. The bench takes them, the men who do not normally play too, so that no starter and no man at the top of the bench goes past what he
   // plays (Adam 4:19 and 4:22 PM 12-21)
   const least = Math.min(BENCH_MAX, ...five.filter((m) => !m.held && (m.limit ?? null) === null).map(has)),
@@ -220,7 +263,10 @@ function fillAll(men, x, places) {
     load = loadsOf(x),
     rest = [...deep, ...none].filter((m) => !m.held),
     there = (m) => SPOTS.some((s) => load[s] < SPOT_MIN - EPS && his(m, s) > 0),
-    extra = [...rest.filter(there), ...rest.filter((m) => !there(m))].slice(0, Math.max(0, places - five.length - bench.length));
+    extra = [...rest.filter(there), ...rest.filter((m) => !there(m))].slice(
+      0,
+      Math.max(0, places - five.length - bench.length),
+    );
   // short of men at one end of the floor the team plays small, or big, before anybody goes past his usual high and before a man the coach has not been using gets real minutes: going small or big is the
   // coach's normal choice, made first (Adam 8:36 PM 12-21). Everybody of the rotation to his normal, then to his high; nobody moves more than one spot from his own, so no guard reaches a big's spot
   for (const top of ["normal", "upper"]) for (const m of one.flat()) if (!m.held) makeRoom(m, men, x, m[top], true);
@@ -230,13 +276,30 @@ function fillAll(men, x, places) {
     below = (m) => (measure.includes(m) || !measure.length ? far(m) : Math.min(far(m), ...measure.map(has)));
   // the rotation as far as it goes and minutes still open: the leftover man who really plays comes first, up to his own figure, whatever his spot, the team sliding over; the man who plays the open spot but whom the
   // coach does not use only after him (Adam 8:46 PM 12-21)
-  ownFirst([...next.flat(), ...rest].filter((m) => !m.held), men, x, below);
+  ownFirst(
+    [...next.flat(), ...rest].filter((m) => !m.held),
+    men,
+    x,
+    below,
+  );
   // an open spot whose own men (the five and the rotation) can go no further there, even with the team playing small, goes to the men the coach has not been using who play it (a backup big for a centre's
   // minutes), before anybody stands at a spot he does not play: only what the rotation could not take, and never past a rotation man
   const after = loadsOf(x),
     further = (m) => (m.seat === "five" ? (m.usual ? m.upper : reach(m)) : under(m)),
-    stuck = new Set(SPOTS.filter((s) => after[s] < SPOT_MIN - EPS && ![...five, ...one.flat()].some((m) => !m.held && his(m, s) > 0 && has(m) < further(m) - EPS)));
-  share(next.flat().filter((m) => !m.held), men, x, below, (s) => stuck.has(s));
+    stuck = new Set(
+      SPOTS.filter(
+        (s) =>
+          after[s] < SPOT_MIN - EPS &&
+          ![...five, ...one.flat()].some((m) => !m.held && his(m, s) > 0 && has(m) < further(m) - EPS),
+      ),
+    );
+  share(
+    next.flat().filter((m) => !m.held),
+    men,
+    x,
+    below,
+    (s) => stuck.has(s),
+  );
   share([...low, ...extra], men, x, below);
   share([...low, ...next.flat(), ...rest], men, x, below);
   for (const g of [five, ...one]) fill(g, x, (m) => m.upper, sized);
@@ -254,7 +317,7 @@ function fitTeam(men, x, rises) {
     standIn = (m) => m.seat === "five" && !m.usual,
     give = (group, floor, fits = TEAM_MINUTES) => {
       const over = () => total() - fits;
-      for (let more = true; more; ) {
+      for (let more = true; more;) {
         const can = group.filter((m) => has(m) > floor(m) + EPS),
           all = sumOf(can.map(has)),
           off = Math.min(over(), all);
@@ -278,9 +341,16 @@ function fitTeam(men, x, rises) {
     for (const u of men.filter((m) => standIn(m) && rises.get(m.id) > EPS)) {
       // his own normal is the floor, never what is left after the first give has already scaled him down
       const floor = new Map([[u.id, Math.min(has(u), u.normal)]]);
-      give([u, ...plain.filter((m) => !bigAndSmall(m, u))], (m) => floor.get(m.id) ?? m.floor ?? 0, total() - (over * rises.get(u.id)) / wentUp);
+      give(
+        [u, ...plain.filter((m) => !bigAndSmall(m, u))],
+        (m) => floor.get(m.id) ?? m.floor ?? 0,
+        total() - (over * rises.get(u.id)) / wentUp,
+      );
     }
-  give(men.filter((m) => !m.fixed && m.seat === "rotation" && m.top), () => 0);
+  give(
+    men.filter((m) => !m.fixed && m.seat === "rotation" && m.top),
+    () => 0,
+  );
 }
 
 /**
@@ -290,7 +360,9 @@ function fitTeam(men, x, rises) {
 function rounded(men, has, total, claim = null) {
   const min = new Map([...has].map(([id, v]) => [id, r3(v)])),
     diff = r3(total - sumOf(min.values())),
-    room = men.filter((m) => !m.fixed && min.get(m.id) > 0 && min.get(m.id) + diff <= m.most).sort((a, b) => min.get(b.id) - min.get(a.id)),
+    room = men
+      .filter((m) => !m.fixed && min.get(m.id) > 0 && min.get(m.id) + diff <= m.most)
+      .sort((a, b) => min.get(b.id) - min.get(a.id)),
     to = room.find((m) => claim && Math.abs(has.get(m.id) - (claim.get(m.id) ?? 0)) > EPS) ?? room[0];
   if (to && diff) min.set(to.id, r3(min.get(to.id) + diff));
   return min;
@@ -303,10 +375,14 @@ function rounded(men, has, total, claim = null) {
  * could take }. The minutes add to 240 less short. Pure.
  */
 export function settle(men, places = 0) {
-  const all = men.map((m) => ({ ...m, most: mostOf(m) })).map((m) => ({ ...m, normal: Math.min(m.normal, m.most), upper: Math.min(Math.max(m.upper, m.normal), m.most) })),
+  const all = men
+      .map((m) => ({ ...m, most: mostOf(m) }))
+      .map((m) => ({ ...m, normal: Math.min(m.normal, m.most), upper: Math.min(Math.max(m.upper, m.normal), m.most) })),
     claims = (m) => m.fixed || m.seat === "five" || m.seat === "rotation",
     claim = new Map(all.map((m) => [m.id, claims(m) ? m.normal : 0])),
-    x = new Map(all.map((m) => [m.id, Object.fromEntries(Object.entries(m.at).map(([s, v]) => [s, claim.get(m.id) * v]))]));
+    x = new Map(
+      all.map((m) => [m.id, Object.fromEntries(Object.entries(m.at).map(([s, v]) => [s, claim.get(m.id) * v]))]),
+    );
   if (!all.length) return { min: new Map(), x, claim, open: {}, short: TEAM_MINUTES };
   const load = loadsOf(x),
     open = Object.fromEntries(SPOTS.map((s) => [s, Math.max(0, SPOT_MIN - load[s])]));
@@ -316,7 +392,12 @@ export function settle(men, places = 0) {
     had = (m) => sumOf(Object.values(x.get(m.id)));
   // at his own spots, then at the one he fills tonight, then beside his own: with his own spot full of starters he still plays a starter's minutes, the others moving over
   const byFive = new Map(starting.map((m) => [m.id, x.get(m.id)]));
-  for (const part of [(m, s) => m.at[s] ?? 0, (m, s) => (s === m.spot && !wrongSize(m, s) ? 1 : 0), (m, s) => (nextTo(mainSpot(m.at), s) && !wrongSize(m, s) ? 1 : 0)]) fill(standIns, byFive, (m) => m.upper, part);
+  for (const part of [
+    (m, s) => m.at[s] ?? 0,
+    (m, s) => (s === m.spot && !wrongSize(m, s) ? 1 : 0),
+    (m, s) => (nextTo(mainSpot(m.at), s) && !wrongSize(m, s) ? 1 : 0),
+  ])
+    fill(standIns, byFive, (m) => m.upper, part);
   const asked = r3(sumOf([...x.values()].map((at) => sumOf(Object.values(at))))); // what the team's men come to before anything is fitted
   fitTeam(all, x, new Map(standIns.map((m) => [m.id, had(m) - claim.get(m.id)])));
   slide(all, x);
@@ -332,23 +413,64 @@ export function settle(men, places = 0) {
   // first the men who could stand at the open spot, a starter as far as this team's five go and a bench man no further than the starter with the fewest; anybody only when they cannot take it all
   const five = all.filter((m) => m.seat === "five"),
     far = Math.max(0, ...five.map((m) => m.upper)),
-    least = Math.min(far, ...five.filter((m) => !m.held && !m.fixed && (m.limit ?? null) === null).map((m) => has.get(m.id))),
+    least = Math.min(
+      far,
+      ...five.filter((m) => !m.held && !m.fixed && (m.limit ?? null) === null).map((m) => has.get(m.id)),
+    ),
     still = loadsOf(x);
   // a man from outside the rotation never passes a rotation man here either, while one can still take the minutes (Adam 12-21, through the rules repo)
   const rot = free.filter((m) => m.seat === "rotation" && !m.held && !m.next),
-    capped = (to) => (m) => ((m.seat === "deep" || m.seat === "none") && rot.length ? Math.min(to(m), ...rot.map((r) => has.get(r.id))) : to(m));
+    capped = (to) => (m) =>
+      (m.seat === "deep" || m.seat === "none") && rot.length
+        ? Math.min(to(m), ...rot.map((r) => has.get(r.id)))
+        : to(m);
   for (const s of SPOTS) {
     const here = Math.min(left, SPOT_MIN - still[s]);
-    if (here > EPS) left -= here - shareRest(free.filter((m) => !m.held && !wrongSize(m, s)), has, here, capped((m) => Math.min(m.most, m.seat === "five" ? far : least)));
+    if (here > EPS)
+      left -=
+        here -
+        shareRest(
+          free.filter((m) => !m.held && !wrongSize(m, s)),
+          has,
+          here,
+          capped((m) => Math.min(m.most, m.seat === "five" ? far : least)),
+        );
   }
-  left = shareRest(free.filter((m) => !m.held), has, left, capped((m) => m.most));
+  left = shareRest(
+    free.filter((m) => !m.held),
+    has,
+    left,
+    capped((m) => m.most),
+  );
   // before the bench goes past BENCH_MAX, a man on the way back takes some too, but never more than a bench man would
-  left = shareRest(free.filter((m) => m.held), has, left, (m) => Math.min(m.most, BENCH_MAX));
+  left = shareRest(
+    free.filter((m) => m.held),
+    has,
+    left,
+    (m) => Math.min(m.most, BENCH_MAX),
+  );
   // too few men for the game with the bench at BENCH_MAX: the minutes still have to be played, so the bench goes on
-  left = shareRest(free.filter((m) => !m.held), has, left, ceiling);
-  left = shareRest(free.filter((m) => m.held), has, left, ceiling);
+  left = shareRest(
+    free.filter((m) => !m.held),
+    has,
+    left,
+    ceiling,
+  );
+  left = shareRest(
+    free.filter((m) => m.held),
+    has,
+    left,
+    ceiling,
+  );
   const short = left > EPS ? r3(left) : 0;
-  return { x, asked, min: rounded(all, has, TEAM_MINUTES - short, claim), claim: new Map([...claim].map(([id, v]) => [id, r3(v)])), open, short };
+  return {
+    x,
+    asked,
+    min: rounded(all, has, TEAM_MINUTES - short, claim),
+    claim: new Map([...claim].map(([id, v]) => [id, r3(v)])),
+    open,
+    short,
+  };
 }
 
 /** Whether two men can fill one position: a spot each plays for a real part of his time (PLAYS_SPOT), or stands at tonight. A wing who had a few minutes at the four is no rival of a centre's. Pure. */
@@ -364,7 +486,9 @@ export function pairShare(together, id, other) {
   if (!his || !theirs) return null;
   const both = his.map((v, i) => [v, theirs[i]]).filter(([a, b]) => a > 0 && b > 0),
     mine = sumOf(both.map(([a]) => a));
-  return both.length < TOGETHER_MIN ? null : { games: both.length, share: mine / (mine + sumOf(both.map(([, b]) => b))) };
+  return both.length < TOGETHER_MIN
+    ? null
+    : { games: both.length, share: mine / (mine + sumOf(both.map(([, b]) => b))) };
 }
 
 /**
@@ -376,23 +500,37 @@ export function settleTogether(men, together, places = 0) {
   const S = settle(men, places),
     normalOf = (m) => Math.min(m.normal, mostOf(m)),
     standIn = (m) => m.seat === "five" && !m.usual && !m.fixed,
-    ups = men.filter(standIn).map((m) => ({ id: m.id, m, rise: S.min.get(m.id) - normalOf(m) })).filter((u) => u.rise > EPS),
+    ups = men
+      .filter(standIn)
+      .map((m) => ({ id: m.id, m, rise: S.min.get(m.id) - normalOf(m) }))
+      .filter((u) => u.rise > EPS),
     min = new Map(S.min),
     shared = new Map();
   if (!ups.length || !together) return { ...S, first: S.min, shared };
-  const left = settle(men.map((m) => (standIn(m) ? { ...m, upper: m.normal } : m)), places).min,
+  const left = settle(
+      men.map((m) => (standIn(m) ? { ...m, upper: m.normal } : m)),
+      places,
+    ).min,
     // the fit takes a man's minutes for every stand-in's going up but one of the other size (bigAndSmall), so each answers for his own part of it alone
     wentUp = (m) => Math.max(0, S.min.get(m.id) - left.get(m.id)),
     allUp = (b) => sumOf(men.filter((m) => standIn(m) && !bigAndSmall(m, b)).map(wentUp)),
     // only what he is short of his own normal: open minutes past it were never his
     lostBy = (m) => Math.min(left.get(m.id), normalOf(m)) - S.min.get(m.id),
-    losers = men.filter((m) => m.seat === "rotation" && !m.fixed && !m.kept).map((m) => ({ id: m.id, m, lost: lostBy(m) })).filter((b) => b.lost > EPS);
+    losers = men
+      .filter((m) => m.seat === "rotation" && !m.fixed && !m.kept)
+      .map((m) => ({ id: m.id, m, lost: lostBy(m) }))
+      .filter((b) => b.lost > EPS);
   const put = (id, other, delta, pair) => {
     min.set(id, r3(min.get(id) + delta));
     shared.set(id, [...(shared.get(id) ?? []), { other, delta, ...pair }]);
   };
   for (const u of ups) {
-    const asks = losers.filter((b) => shareSpot(b.m, u.m)).map((b) => ({ ...b, pair: pairShare(together, b.id, u.id) })).filter((b) => b.pair).map((b) => ({ ...b, lost: allUp(b.m) > EPS ? (b.lost * wentUp(u.m)) / allUp(b.m) : 0 })).map((b) => ({ ...b, back: b.lost * b.pair.share * TOGETHER_SAY })),
+    const asks = losers
+        .filter((b) => shareSpot(b.m, u.m))
+        .map((b) => ({ ...b, pair: pairShare(together, b.id, u.id) }))
+        .filter((b) => b.pair)
+        .map((b) => ({ ...b, lost: allUp(b.m) > EPS ? (b.lost * wentUp(u.m)) / allUp(b.m) : 0 }))
+        .map((b) => ({ ...b, back: b.lost * b.pair.share * TOGETHER_SAY })),
       scale = Math.min(1, u.rise / sumOf(asks.map((b) => b.back)));
     for (const b of asks) {
       // rounded down, so what he gives never passes what he went up

@@ -132,7 +132,9 @@ function headHtml(g, M, extra = "") {
  *  file, or started and no longer on the newest pull) and the padlocked men (a Late lineup's Started and Lock men start out so, 12-15).
  *  spot: one of the card's, as the model gives it (every spot on a card is locked alike, lineupGroups). Pure. */
 export const lockedCount = (spot, kept) =>
-  spot.slots.filter((s) => s.dk_id != null && (s.frozen === true || s.man?.started || s.man?.untimed || kept.includes(s.dk_id))).length;
+  spot.slots.filter(
+    (s) => s.dk_id != null && (s.frozen === true || s.man?.started || s.man?.untimed || kept.includes(s.dk_id)),
+  ).length;
 
 function cardHtml(g, M, L) {
   const kept = M.keptMen?.[g.spots[0].name] ?? [],

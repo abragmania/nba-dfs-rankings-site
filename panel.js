@@ -162,11 +162,20 @@ export function builtMen(res, byId, i) {
 export function loadedStart(P, c, load = null) {
   const from = load && load.mode === P.mode ? load : P.loaded;
   if (!from) return null;
-  const now = from.swapped ? null : (P.saved ?? []).find((x) => String(x.id) === String(from.id) && !x.swapped && setKey(x.slots) === setKey(from.slots)),
+  const now = from.swapped
+      ? null
+      : (P.saved ?? []).find(
+          (x) => String(x.id) === String(from.id) && !x.swapped && setKey(x.slots) === setKey(from.slots),
+        ),
     l = now ?? from;
   if (!l.slots.some((id) => c.byId.has(id))) return null;
   if (P.workReady !== false && !stillLoaded(l.slots, P.work, c)) return null; // not read yet (just after a reload): the Load is the last thing known
-  return { men: savedMen(l, c.byId), late: heldOf(l.late, l.slots), at: from === load ? load.at : null, say: excludedLine(l.slots, c) };
+  return {
+    men: savedMen(l, c.byId),
+    late: heldOf(l.late, l.slots),
+    at: from === load ? load.at : null,
+    say: excludedLine(l.slots, c),
+  };
 }
 
 /** The men late swap starts from: the working lineup when any man is in it, else built lineup `idx` (default the one at
@@ -233,7 +242,8 @@ export async function postBuild(X, body, watch) {
 function csvButtonsHtml(res) {
   const n = res?.lineups.length ?? 0,
     off = !n || res.failed ? " disabled" : ""; // lineups a later run failed to replace are in no file (landmine 1, 12-15); their line says why
-  const all = n > 1 ? `<button class="ol csvall" data-op="csv" data-which="all"${off}>Download all ${n} lineups</button>` : "";
+  const all =
+    n > 1 ? `<button class="ol csvall" data-op="csv" data-which="all"${off}>Download all ${n} lineups</button>` : "";
   return `<button class="ol" data-op="csv" data-which="sel"${off}>Download DK CSV${n ? ` (lineup ${(res.idx ?? 0) + 1})` : ""}</button>${all}`;
 }
 
@@ -257,7 +267,9 @@ export function render(X) {
   // The panel redraws on many events: a keyboard user keeps his place (a text box its caret) through every one.
   // The markup is built first and put on the page only when it differs from what is there (walkthrough 12-14, fix 4): a redraw every second
   // replaced the buttons under the pointer, so a click landed on a node that was gone and a Select took the lineup the page had before.
-  const hide = v ? "" : `<button type="button" class="ohide" title="Hide the optimizer" aria-label="Hide the optimizer">▶</button>`; // runs the toolbar's Full screen toggle (board-fullscreen.js); Late Optimize cannot hide the panel
+  const hide = v
+    ? ""
+    : `<button type="button" class="ohide" title="Hide the optimizer" aria-label="Hide the optimizer">▶</button>`; // runs the toolbar's Full screen toggle (board-fullscreen.js); Late Optimize cannot hide the panel
   const buildLine = v || !done ? "" : stateHtml(done, P, c, "actnote bstate"); // inside the sticky .act, so it never slides behind the Build block
   const html = `<div class="oh"><h3>${hide}Optimizer</h3><div class="seg">${MODES.map((m) => `<button data-op="mode" data-m="${m}" class="${m === P.mode ? "on" : ""}"${P.running ? ' disabled title="A build is running; switch after it finishes."' : ""}>${m}</button>`).join("")}</div></div>
 ${settings}<div class="lu${v ? "" : " wk"}">${lineup}</div>

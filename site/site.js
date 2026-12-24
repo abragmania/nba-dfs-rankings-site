@@ -7,12 +7,20 @@ import { createSitePull, askPanel } from "./site-pull.js";
 installApi();
 document.documentElement.classList.add("is-site");
 // The header's Pull now runs the cloud job through GitHub here (site-pull.js); board.js reads this before it draws the header.
-globalThis.nbadfsSitePull = createSitePull({ ask: askPanel(document), slateOnShow: () => document.getElementById("slateSel")?.value || new URLSearchParams(location.search).get("slate") });
+globalThis.nbadfsSitePull = createSitePull({
+  ask: askPanel(document),
+  slateOnShow: () => document.getElementById("slateSel")?.value || new URLSearchParams(location.search).get("slate"),
+});
 
 const eastern = (iso) => {
   const d = new Date(iso);
   if (!iso || Number.isNaN(d.getTime())) return null;
-  return new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" }).format(d);
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
+    weekday: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(d);
 };
 
 // The header is redrawn whole on many events, so the stamp is put back whenever it has gone.

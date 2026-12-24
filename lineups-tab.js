@@ -65,7 +65,9 @@ export const SORTS = [
  *  and there Newest reads Order, as lineups moved to the top come first (Adam 12-23). Pure. */
 export const sortsFor = (kind, view = "build") =>
   SORTS.filter(([k]) => (k !== "floor" || kind === "Cash") && (k !== "label" || view === "saved")).map((s) =>
-    s[0] === "new" && view === "saved" ? ["new", "Order", "Newest saved first, with lineups you moved to the top first"] : s,
+    s[0] === "new" && view === "saved"
+      ? ["new", "Order", "Newest saved first, with lineups you moved to the top first"]
+      : s,
   );
 /**
  * The sort in force: { sort, rev }. The one he pressed stands; before he presses any, Cash goes by floor when its newest build was built on floors, and everything else by projection. A floor sort he
@@ -73,7 +75,8 @@ export const sortsFor = (kind, view = "build") =>
  */
 export function sortInForce(lt, kind, builds, view = "build") {
   const cash = kind === "Cash";
-  if (lt.sort && (cash || lt.sort !== "floor") && (view === "saved" || lt.sort !== "label")) return { sort: lt.sort, rev: !!lt.rev };
+  if (lt.sort && (cash || lt.sort !== "floor") && (view === "saved" || lt.sort !== "label"))
+    return { sort: lt.sort, rev: !!lt.rev };
   const onFloors = builtOnOf((builds ?? []).find((b) => b.mode === "Cash")) === "floor";
   return { sort: cash && onFloors ? "floor" : "proj", rev: false };
 }
@@ -345,7 +348,7 @@ export function sortEntries(list, key, rev = false) {
       .sort(([a, i], [b, j]) => {
         const x = tagOf(a),
           y = tagOf(b);
-        return (!x) - (!y) || (x && y ? (rev ? -1 : 1) * byName(x, y) : 0) || i - j;
+        return !x - !y || (x && y ? (rev ? -1 : 1) * byName(x, y) : 0) || i - j;
       })
       .map(([e]) => e);
   }

@@ -49,7 +49,8 @@ export function resolveRoles(team, outSet, flips) {
   const use = oursUse(team);
   if (rolesFromEngine(team)) return resolveFromTier(team, outSet, flips); // a team with the engine's inputs always (Adam 10:36 AM 12-08: no TwoGun switch)
   const res = resolveByRule(team, outSet, flips);
-  if (use.why) res.note = `Starters by TwoGun's flag and Tonight's minutes: ${use.why}.${res.note ? ` ${res.note}` : ""}`;
+  if (use.why)
+    res.note = `Starters by TwoGun's flag and Tonight's minutes: ${use.why}.${res.note ? ` ${res.note}` : ""}`;
   return res;
 }
 
@@ -134,7 +135,9 @@ function resolveFromTier(team, outSet, flips) {
   }
   const said = cut.length ? `${cut.join(", ")} not used as a starter: the minutes engine's five is full` : null; // G62
   const lacking = [...new Set(noOurs)],
-    none = lacking.length ? `${lacking.join(", ")} ${lacking.length === 1 ? "has" : "have"} no minutes of ours, so Out of rotation (TwoGun's minutes are for comparison only)` : null;
+    none = lacking.length
+      ? `${lacking.join(", ")} ${lacking.length === 1 ? "has" : "have"} no minutes of ours, so Out of rotation (TwoGun's minutes are for comparison only)`
+      : null;
   return { roles, flipped, note: [...notes, u.note, said, none].filter(Boolean).join(" ") || null };
 }
 

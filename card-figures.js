@@ -59,18 +59,64 @@ const row = ({ label, labelHtml = "", note = "", mark = "", ours, tg = "", cls =
 /** The table at the top: the board's row (Yours, Ours or TwoGun, whose figure it is) over TwoGun's over the difference, five figures wide. */
 function versusHtml(p, num, whose, rate) {
   const b = p.ours ?? {},
-    how = [b.basis ? `basis: ${b.basis}` : "", b.tier ? `tier ${b.tier}` : "", isNum(b.ceiling) ? `cap ${wholeText(b.ceiling)}` : ""].filter(Boolean).join(", ");
+    how = [
+      b.basis ? `basis: ${b.basis}` : "",
+      b.tier ? `tier ${b.tier}` : "",
+      isNum(b.ceiling) ? `cap ${wholeText(b.ceiling)}` : "",
+    ]
+      .filter(Boolean)
+      .join(", ");
   const gap = minGapOf(p),
     f1 = (v) => v.toFixed(1),
     f2 = (v) => v.toFixed(2),
     fx = (v) => `${v.toFixed(2)}x`,
     pc = (v) => `${v.toFixed(1)}%`;
   const cols = [
-    { h: "Min", tip: how ? `Minutes tonight (${how})` : "Minutes tonight", a: p.minutes, b: tgMin(p), f: wholeText, no: "no projected minutes in this pull", noTg: "no TwoGun minutes in this pull" },
-    { h: "DK/min", tip: "Projection ÷ minutes", a: dkTonight(p) ?? rate.total, b: rate.tgv, f: f2, no: noTonight(p), noTg: tgRate(p).why },
-    { h: "Proj", tip: "Projection", a: p.projection, b: tgProj(p), f: f1, no: p.proj_note ?? "no projection in this pull", noTg: "no TwoGun projection in this pull" },
-    { h: "Value", tip: "Projection per $1,000 of salary", a: isNum(p.value) ? p.value : valuePer1k(p.projection, p.salary), b: valuePer1k(tgProj(p), p.salary), f: fx, no: "no projection or salary, so no value", noTg: "no TwoGun projection or no salary, so no TwoGun value" },
-    { h: "AB%", tip: "Ownership: our AB% against TwoGun's one figure (TG%)", a: p.solo_own, b: p.tg_own, f: pc, no: p.solo_own_note ?? "no AB% for him", noTg: "no TwoGun ownership for him" },
+    {
+      h: "Min",
+      tip: how ? `Minutes tonight (${how})` : "Minutes tonight",
+      a: p.minutes,
+      b: tgMin(p),
+      f: wholeText,
+      no: "no projected minutes in this pull",
+      noTg: "no TwoGun minutes in this pull",
+    },
+    {
+      h: "DK/min",
+      tip: "Projection ÷ minutes",
+      a: dkTonight(p) ?? rate.total,
+      b: rate.tgv,
+      f: f2,
+      no: noTonight(p),
+      noTg: tgRate(p).why,
+    },
+    {
+      h: "Proj",
+      tip: "Projection",
+      a: p.projection,
+      b: tgProj(p),
+      f: f1,
+      no: p.proj_note ?? "no projection in this pull",
+      noTg: "no TwoGun projection in this pull",
+    },
+    {
+      h: "Value",
+      tip: "Projection per $1,000 of salary",
+      a: isNum(p.value) ? p.value : valuePer1k(p.projection, p.salary),
+      b: valuePer1k(tgProj(p), p.salary),
+      f: fx,
+      no: "no projection or salary, so no value",
+      noTg: "no TwoGun projection or no salary, so no TwoGun value",
+    },
+    {
+      h: "AB%",
+      tip: "Ownership: our AB% against TwoGun's one figure (TG%)",
+      a: p.solo_own,
+      b: p.tg_own,
+      f: pc,
+      no: p.solo_own_note ?? "no AB% for him",
+      noTg: "no TwoGun ownership for him",
+    },
   ];
   // The difference is of the figures as shown, so the three rows always add up to the eye.
   const diff = (c) => {
@@ -80,7 +126,8 @@ function versusHtml(p, num, whose, rate) {
       zero = !(parseFloat(t) > 0);
     return `<span class="${zero ? "dim" : d > 0 ? "up" : "dn"}">${zero ? "0" : `${d > 0 ? "+" : "−"}${t}`}</span>`;
   };
-  const line = (cls, name, cell) => `<tr class="${cls}"><th>${esc(name)}</th>${cols.map((c) => `<td>${cell(c)}</td>`).join("")}</tr>`;
+  const line = (cls, name, cell) =>
+    `<tr class="${cls}"><th>${esc(name)}</th>${cols.map((c) => `<td>${cell(c)}</td>`).join("")}</tr>`;
   const warn = gap ? ` <i class="gapw" title="${esc(gapTitle(gap))}">⚠</i>` : "";
   return (
     `<table class="cvs"><thead><tr><th></th>${cols.map((c) => `<th title="${esc(c.tip)}">${c.h}</th>`).join("")}</tr></thead><tbody>` +
@@ -113,8 +160,7 @@ function rateRows(p, num, off, dash, big) {
   ];
   for (const r of steps) {
     rows.push(row({ ...r, cls: /^Past seasons/.test(r.label) ? "ckey" : (r.cls ?? "") }));
-    if (/^Opponent/.test(r.label))
-      rows.push(`<tr class="cfx"><td colspan="3">${oppChipsHtml(p)}</td></tr>`);
+    if (/^Opponent/.test(r.label)) rows.push(`<tr class="cfx"><td colspan="3">${oppChipsHtml(p)}</td></tr>`);
   }
   const note = `Tonight's DK/min: his projection ÷ his minutes${dd === null ? "" : `; the rows above add up to it (the double-double bonus ${dd} is inside Past seasons + DD bonus)`}; TwoGun's is his projection ÷ his minutes`;
   const ours = typed && Number.isFinite(sumNum) ? sumNum : (ton ?? (Number.isFinite(sumNum) ? sumNum : null)),
@@ -133,8 +179,7 @@ function rateRows(p, num, off, dash, big) {
       label: "Tonight",
       note,
       mark: vs,
-      ours:
-        ours === null ? num(null, String, off ?? noTonight(p)) : `<b>${ours.toFixed(3)}</b>`,
+      ours: ours === null ? num(null, String, off ?? noTonight(p)) : `<b>${ours.toFixed(3)}</b>`,
       tg: `<small>TwoGun</small> ${tg.value === null ? dash(tg.why) : tg.value.toFixed(3)}`,
       cls: "csum",
     }),
@@ -169,7 +214,8 @@ function exposureHtml(p, num, limits) {
 export function cardFiguresHtml(p, { dash, limits = {}, open = SEC_DEFAULT, mates = null }) {
   const off = p.dk_id == null ? "he is on the Out list, not in this slate's player pool" : null;
   const num = (v, f, why) => (isNum(v) ? f(v) : dash(off ?? why));
-  const whose = (isNum(p.projection) && figSourceWord(p, "proj")) || (isNum(p.minutes) && figSourceWord(p, "min")) || "";
+  const whose =
+    (isNum(p.projection) && figSourceWord(p, "proj")) || (isNum(p.minutes) && figSourceWord(p, "min")) || "";
   const rate = rateRows(p, num, off, dash, bigOutOf(mates)),
     o = { ...SEC_DEFAULT, ...open };
   return (

@@ -52,9 +52,7 @@ export const savedLetterOf = (l, saved) =>
 export function keepSwaps(prev, next) {
   const swapped = new Map((prev ?? []).filter((l) => l.swapped).map((l) => [String(l.id), l]));
   return next.map((l) =>
-    swapped.has(String(l.id))
-      ? { ...l, slots: swapped.get(String(l.id)).slots, orig: l.slots, swapped: true }
-      : l,
+    swapped.has(String(l.id)) ? { ...l, slots: swapped.get(String(l.id)).slots, orig: l.slots, swapped: true } : l,
   );
 }
 
@@ -151,9 +149,16 @@ export function lateCopyLine(out, P) {
         : `${held}, and the spots could not be read, so it was left as it is. Save again once they can be.`,
     };
   }
-  if (out.updated?.length) return { bad: false, text: `${name(out.updated[0])} had the same men in other slots; it was updated to these slots.` };
+  if (out.updated?.length)
+    return {
+      bad: false,
+      text: `${name(out.updated[0])} had the same men in other slots; it was updated to these slots.`,
+    };
   if (out.recorded?.length)
-    return { bad: false, text: `${name(out.recorded[0])} already had these slots; its Started and Lock men were added to it.` };
+    return {
+      bad: false,
+      text: `${name(out.recorded[0])} already had these slots; its Started and Lock men were added to it.`,
+    };
   return null;
 }
 
@@ -166,13 +171,23 @@ export function saveAllText(out, P) {
     unread = kept.filter((k) => !k.spots);
   const did = [
     updated.length ? `${updated.length} updated to the new slots (${few(updated.map(name))})` : "",
-    recorded.length ? `${recorded.length} given ${recorded.length === 1 ? "its" : "their"} Started and Lock men (${few(recorded.map(name))})` : "",
+    recorded.length
+      ? `${recorded.length} given ${recorded.length === 1 ? "its" : "their"} Started and Lock men (${few(recorded.map(name))})`
+      : "",
   ].filter(Boolean);
-  const head = [saved > 0 || !did.length ? `${saved} saved` : "", ...did, already > 0 ? `${already} already saved` : ""];
+  const head = [
+    saved > 0 || !did.length ? `${saved} saved` : "",
+    ...did,
+    already > 0 ? `${already} already saved` : "",
+  ];
   return (
     head.filter(Boolean).join(", ") +
-    (onSpot.length ? `; ${onSpot.length} NOT saved, on a spot with other slots: ${few(onSpot.map((k) => `${name(k.id)} (${few(k.spots, 3)})`))}` : "") +
-    (unread.length ? `; ${unread.length} NOT saved, saved before in other slots and the spots could not be read: ${few(unread.map((k) => name(k.id)))}` : "")
+    (onSpot.length
+      ? `; ${onSpot.length} NOT saved, on a spot with other slots: ${few(onSpot.map((k) => `${name(k.id)} (${few(k.spots, 3)})`))}`
+      : "") +
+    (unread.length
+      ? `; ${unread.length} NOT saved, saved before in other slots and the spots could not be read: ${few(unread.map((k) => name(k.id)))}`
+      : "")
   );
 }
 
@@ -236,10 +251,7 @@ export async function saveBatch(X, items, { render, post }, left = "") {
       takeNames(X, out.lineups);
     }
     render(X);
-    X.toast(
-      saveAllText({ ...copies, saved, already }, X.P) + left,
-      ...(copies.kept.length || left ? ["err"] : []),
-    );
+    X.toast(saveAllText({ ...copies, saved, already }, X.P) + left, ...(copies.kept.length || left ? ["err"] : []));
     return true;
   } catch (e) {
     render(X);
@@ -334,7 +346,8 @@ export function readSaved(X, name, { render }) {
         takeNames(X, out.lineups);
         render(X);
         const held = out.lineups.filter((l) => l.label === undefined && X.P.svNames?.[l.id]);
-        if (held.length) sendNames(X, { names: Object.fromEntries(held.map((l) => [l.id, X.P.svNames[l.id]])), first: true });
+        if (held.length)
+          sendNames(X, { names: Object.fromEntries(held.map((l) => [l.id, X.P.svNames[l.id]])), first: true });
       }
     })
     .catch((e) => {

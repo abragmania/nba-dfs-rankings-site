@@ -216,7 +216,8 @@ async function actOnce(body, { label = null } = {}) {
     if (L.ask) setTimeout(render, 520); // the go-ahead button wakes up half a second later, so a double click cannot reach it
     L.msg = j.refused ? { kind: "err", text: tidyReasons(j.refused) } : null;
     const lines = (j.overMax ?? []).map(
-      (m) => `${m.name} is in ${m.entries} ${m.mode === "Cash" ? "Cash " : ""}entries, past his Max of ${m.most}: ${m.spots.join(", ")}.`,
+      (m) =>
+        `${m.name} is in ${m.entries} ${m.mode === "Cash" ? "Cash " : ""}entries, past his Max of ${m.most}: ${m.spots.join(", ")}.`,
     );
     if (unchecked && !j.refused) {
       // the app's settings could not be checked (money review 12-15, fault 1): said over what the action did, and with the options it found
@@ -330,7 +331,9 @@ function bannerHtml() {
   // Reset all's questions, one for each spot, for as long as the spot still asks.
   for (const q of L.askMany ?? []) {
     if (!taken.some((p) => p.spot === q.body.spot)) continue;
-    parts.push(`<div class="alert"><b>${esc(q.body.spot)}:</b> ${esc(q.confirm.alert?.text ?? "")} <button class="go red2" data-lsw="askOne" data-spot="${esc(q.body.spot)}">Use anyway</button></div>`);
+    parts.push(
+      `<div class="alert"><b>${esc(q.body.spot)}:</b> ${esc(q.confirm.alert?.text ?? "")} <button class="go red2" data-lsw="askOne" data-spot="${esc(q.body.spot)}">Use anyway</button></div>`,
+    );
   }
   if (L.ask && L.ask.body.op !== "setLineup") {
     const armed = Date.now() - L.ask.armedAt >= 500;

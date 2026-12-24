@@ -48,8 +48,7 @@ const pill = (r) =>
     ? `<span class="schip ${r.p.role_tonight === "starter" ? "expected" : "bench"}" title="Role tonight: ${esc(r.p.role_tonight)}">${r.p.role_tonight === "starter" ? "START" : "BENCH"}</span>`
     : "");
 /** The chips a cash lineup is judged on, prominent: START/BENCH (confirmed green, expected orange), a minutes limit (MR), the injury badge (Questionable). */
-export const certainHtml = (r) =>
-  `${pill(r)}${r.q || r.inj ? questionBadge(r.p, r.inj, r) : mrChip(r.mr)}`; // the badge carries the minutes-limit chip itself
+export const certainHtml = (r) => `${pill(r)}${r.q || r.inj ? questionBadge(r.p, r.inj, r) : mrChip(r.mr)}`; // the badge carries the minutes-limit chip itself
 const scoreText = (r) => (r.v.cash === null ? "—" : `${Math.round(r.v.cash)}%`);
 const lockMark = (r) => (r.lock ? `<span class="cv-lk" title="${esc(LOCK_WORDS)}">LOCK</span>` : "");
 const faceOpen = (r, src) =>

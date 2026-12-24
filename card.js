@@ -45,7 +45,9 @@ export function startsNoteText(games) {
 /** The header's second line (Adam 12:55 PM 12-23): his salary, then his team against the opponent (its logo between) and the tip in Eastern; a part the slate lacks is left out. */
 function matchupHtml(p) {
   const sal = Number.isFinite(p.salary) ? `<span class="csal">$${p.salary.toLocaleString("en-US")}</span>` : "";
-  const opp = p.opponent ? `<i class="cvs">${p.oppText?.startsWith("vs") ? "vs" : "@"}</i>${logo(p.opponent, "cml")}<b>${esc(p.opponent)}</b>` : "";
+  const opp = p.opponent
+    ? `<i class="cvs">${p.oppText?.startsWith("vs") ? "vs" : "@"}</i>${logo(p.opponent, "cml")}<b>${esc(p.opponent)}</b>`
+    : "";
   const tip = p.tip ? shortTime(p.tip) : null;
   return `${sal}<span class="ptm cmatch"><b>${esc(p.team)}</b>${opp}</span>${tip ? `<span class="ctip">${esc(tip)}</span>` : ""}`;
 }
@@ -259,9 +261,7 @@ export function cardHtml(
     const games = log.data.games; // the whole season, newest first
     if (!games.length)
       return `<div class="sec">This season's games</div><div class="cardmsg">${esc(p.name)} has no regular-season games this season yet (${esc(log.data.source)} lists none).${throughHtml(log.data)}</div>`;
-    return (
-      `<div class="sec">This season's games${throughHtml(log.data)}</div><div class="logscroll">${logTable(games)}</div>${usgNoteHtml(games)}${startsNoteHtml(games)}`
-    );
+    return `<div class="sec">This season's games${throughHtml(log.data)}</div><div class="logscroll">${logTable(games)}</div>${usgNoteHtml(games)}${startsNoteHtml(games)}`;
   };
   const startsNoteHtml = (games) => {
     const n = startsNoteText(games),

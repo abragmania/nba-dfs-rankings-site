@@ -56,13 +56,22 @@ export function usageFactor(men, outs = []) {
       ? `no season minutes for the team, so counted in its normal at his minutes tonight (neutral to the factor): ${names(fresh)}`
       : null,
   ].filter(Boolean);
-  const base = { factor: 1, team_normal: null, team_tonight: null, outs: outs.map((o) => o.name), note: notes.join("; ") || null };
+  const base = {
+    factor: 1,
+    team_normal: null,
+    team_tonight: null,
+    outs: outs.map((o) => o.name),
+    note: notes.join("; ") || null,
+  };
   // a man new to the team weighs in the normal at his minutes tonight, so a new trade at any usage moves nobody's factor by himself (the review of 11-19)
   const normal = per240([...[...men, ...outs].filter((m) => rated(m) && w(m) > 0), ...fresh], (m) =>
     fresh.includes(m) ? m.minutes : w(m),
   );
   if (normal === null)
-    return { ...base, missing: "no man on the team has both a usage rate and season minutes, so its normal usage cannot be read" };
+    return {
+      ...base,
+      missing: "no man on the team has both a usage rate and season minutes, so its normal usage cannot be read",
+    };
   const tonight = per240(on.filter(rated), (m) => m.minutes);
   if (!(tonight > 0))
     return { ...base, team_normal: normal, missing: "no man playing tonight has a usage rate and minutes" };
@@ -138,7 +147,8 @@ export const r4 = (v) => Math.round(v * 10000) / 10000;
  * as on the board, board-rate.js boardRateOf). man: { parts, adjust (or null), bonus (or null) }; U: { weights, factors }. minutes: his own tonight: with none there is no bonus to spread. Pure.
  */
 export function rateAtFactor(man, factor, U, minutes) {
-  const linear = linearRate(assemble(boostParts(man.parts, factor)), U.factors, U.weights) * (isNum(man.adjust) ? man.adjust : 1);
+  const linear =
+    linearRate(assemble(boostParts(man.parts, factor)), U.factors, U.weights) * (isNum(man.adjust) ? man.adjust : 1);
   return r4(isNum(man.bonus) && minutes > 0 ? linear + man.bonus : linear);
 }
 

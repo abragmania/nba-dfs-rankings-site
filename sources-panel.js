@@ -29,7 +29,10 @@ export function sourceRows({ board, injuries, pulled, lock, slate, numbers }) {
 }
 
 /** The teams none of whose men has minutes of ours tonight: their engine failed (min_failed on their rows) or no injury feed can judge them. */
-export const noMinutesTeams = (s) => [...new Set([...(s?.players ?? []).filter((p) => p?.min_failed).map((p) => p.team), ...(s?.blind_teams ?? [])])].sort();
+export const noMinutesTeams = (s) =>
+  [
+    ...new Set([...(s?.players ?? []).filter((p) => p?.min_failed).map((p) => p.team), ...(s?.blind_teams ?? [])]),
+  ].sort();
 
 /** The short problem badges that stay in the main view, in the top bar, so a few words each: the detail is the hover text. teams: noMinutesTeams; none
  *  named means the whole engine is out. */

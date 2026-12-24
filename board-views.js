@@ -17,14 +17,17 @@ export function slateLabel(name) {
 }
 
 /** One header group: a small caption over a segmented control, so the header reads as three short groups instead of one long string of buttons. */
-const group = (caption, buttons) => `<div class="tgrp"><span class="tcap">${caption}</span><span class="vtabs">${buttons}</span></div>`;
+const group = (caption, buttons) =>
+  `<div class="tgrp"><span class="tcap">${caption}</span><span class="vtabs">${buttons}</span></div>`;
 
 /** The time now in Eastern, to the second, for the header's clock (Adam 12:51 PM 12-21). ms: an instant, now when not given. */
-export const clockNow = (ms = Date.now()) => `${new Date(ms).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit", timeZone: "America/New_York" })} ET`;
+export const clockNow = (ms = Date.now()) =>
+  `${new Date(ms).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit", timeZone: "America/New_York" })} ET`;
 
 /** The slate on show: its date as plain words when it is the only one there is (Adam 12:51 PM 12-21), else the menu. The hidden box keeps its name where the page reads it (#slateSel). */
 function slateHtml(slates, name, s) {
-  if (slates.length === 1 && slates[0].slate === name) return `<span class="slate one">${esc(slateLabel(name).replace(/ · Main$/, ""))}</span><input type="hidden" id="slateSel" value="${esc(name)}">`;
+  if (slates.length === 1 && slates[0].slate === name)
+    return `<span class="slate one">${esc(slateLabel(name).replace(/ · Main$/, ""))}</span><input type="hidden" id="slateSel" value="${esc(name)}">`;
   return `<select class="slate" id="slateSel">${slates.some((x) => x.slate === name) ? "" : `<option value="${esc(name)}" selected>${esc(slateLabel(name))} · ${s.games.length} game${s.games.length === 1 ? "" : "s"} · ${PAST_SLATE_WORDS}</option>`}${slates.map((x) => `<option value="${esc(x.slate)}"${x.slate === name ? " selected" : ""}>${esc(slateLabel(x.slate))}${x.slate === name ? ` · ${s.games.length} game${s.games.length === 1 ? "" : "s"}` : ""}</option>`).join("")}</select>`;
 }
 
@@ -46,7 +49,11 @@ export function topHtml({
 }) {
   // scenarioOn, logOn: the Scenario and Log tabs' states; undefined (a page that has not wired the tab) shows no button for it
   const { injuries, injuriesAbsent } = topStamps(s);
-  const badges = badgeHtml({ injuriesMissing: injuriesAbsent && !when(injuries), projProblem: s.proj_problem ?? "", teams: noMinutesTeams(s) });
+  const badges = badgeHtml({
+    injuriesMissing: injuriesAbsent && !when(injuries),
+    projProblem: s.proj_problem ?? "",
+    teams: noMinutesTeams(s),
+  });
   return `<div class="brand"><span class="mk"></span>NBA_BOARD<small>dk classic</small></div>
 ${slateHtml(slates, name, s)}<span class="tclock" id="topClock" title="Eastern time now">${clockNow()}</span>
 ${group("Board", `<button data-view="list" class="${view === "lineups" || consoleOn || scenarioOn || logOn || cvOn ? "" : "on"}">Player list</button><button data-bv="cash" aria-pressed="false">Cash ranks</button><button data-bv="gm" aria-pressed="false">GM Mode</button><button data-bv="inj" aria-pressed="false">Injuries</button>`)}
@@ -108,7 +115,8 @@ export function headTitle(slate, players, c) {
       : `not loaded${m?.error ? ` (${m.error})` : ""}`;
   // Comb% is our AB% alone while TwoGun's ownership is not in (server/ownership/live.js): the head's hover says so first
   // (the words come with the slate's own_model, so this browser file imports nothing from the server's ownership code)
-  if (c.key === "proj_own" && slate?.own_model?.comb_basis === "ab") return `${slate.own_model.comb_words ?? "Comb% is our AB% alone"}. ${c.head}`;
+  if (c.key === "proj_own" && slate?.own_model?.comb_basis === "ab")
+    return `${slate.own_model.comb_words ?? "Comb% is our AB% alone"}. ${c.head}`;
   if (c.key === "min_usual")
     return slate?.min_usual_pull
       ? `${c.head}, from the board row of the ${slate.min_usual_pull} pull (TwoGun NBA board)`
@@ -128,7 +136,16 @@ export const pillLocked = (boardLocked, late) => (late ? (late.held ?? Object.ke
 /** Locked and Starred filter chips with their counts (only men still on the slate are counted); 0 is dim but clickable. Between
  *  them, where the Excluded chip sat, the In / Out / All switch (pool-view.js, Adam 11-20). Then "Reset all overrides" (A6): it clears
  *  typed numbers, bumps and console minutes, never stars (NFL D72), so it is disabled while no row has any, and it asks first (the click in board.js). */
-export function chipsHtml({ players, picks, byId, pickFilter, slate, view = DEFAULT_POOL_VIEW, mode = "", late = null }) {
+export function chipsHtml({
+  players,
+  picks,
+  byId,
+  pickFilter,
+  slate,
+  view = DEFAULT_POOL_VIEW,
+  mode = "",
+  late = null,
+}) {
   const n = (k) => {
     if (k === "starred") return players.filter((p) => p.starred).length;
     if (k === "locked" && late) return pillLocked(picks.locked, late).length; // every man the Late run holds, one a new pull dropped too

@@ -66,7 +66,9 @@ function inProblems(T, ins, res, after) {
     if (!T.byId[id]) said.push(`${name} has no row on the Console, so his what-if is not worked`);
     else if (!res.back.includes(id)) said.push(`${name} is not Out on the Console, so his what-if changes nothing`);
     else if (!isNum(r.proj))
-      said.push(`${name} has no ${isNum(r.rate) ? "minutes" : "DK/min"} from our engine, so he has no projection and is not listed`);
+      said.push(
+        `${name} has no ${isNum(r.rate) ? "minutes" : "DK/min"} from our engine, so he has no projection and is not listed`,
+      );
   }
   return said;
 }

@@ -28,7 +28,8 @@ export function firstTeam(order, scoreOf) {
   return best;
 }
 /** The team a left (-1) or right (+1) arrow moves to, round the ends of the row; the first when none is on. Pure. */
-export const stepTeam = (order, on, by) => (order.length ? order[(Math.max(order.indexOf(on), 0) + by + order.length) % order.length] : null);
+export const stepTeam = (order, on, by) =>
+  order.length ? order[(Math.max(order.indexOf(on), 0) + by + order.length) % order.length] : null;
 /** The address of the picture a man is shown with: the large one where he stands large, the small one when that did not load, and null, his team's logo, when neither did or he has none. src(big) -> his address or null; failed: the addresses that did not load. Pure. */
 export const pictureOf = (src, failed, big = false) =>
   (big ? [true, false] : [false]).map(src).find((s) => s && !failed.has(s)) ?? null;
@@ -40,9 +41,15 @@ export const pictureOf = (src, failed, big = false) =>
 export function footLines(t, { why, chartFailed, faceless }) {
   const lines = [],
     noCount = t.men.filter((m) => m.out && m.flip !== "sits" && m.missed === null).map((m) => m.name);
-  if (why) lines.push(`Games missed and comebacks could not be counted (${why}), so only what the board itself holds is shown.`);
+  if (why)
+    lines.push(
+      `Games missed and comebacks could not be counted (${why}), so only what the board itself holds is shown.`,
+    );
   if (noCount.length) lines.push(`Games missed not known, so no count is shown: ${named(noCount)}.`);
-  if (chartFailed) lines.push(`The Console's depth charts could not be read (${chartFailed}), so men stand at their DraftKings positions.`);
+  if (chartFailed)
+    lines.push(
+      `The Console's depth charts could not be read (${chartFailed}), so men stand at their DraftKings positions.`,
+    );
   else if (!t.chart) lines.push("No depth chart for this team, so the men stand at their DraftKings positions.");
   if (t.five.some((s) => !s.man)) lines.push("Fewer than five starters are named.");
   if (faceless.length) lines.push(`No headshot, so the team's logo is shown: ${named(faceless)}.`);
@@ -54,7 +61,19 @@ export function footLines(t, { why, chartFailed, faceless }) {
  * his Questionable tag), work() (the Console's work: console-card.js teamsNow), newsRead() (the first read of the injury news is in, or failed), onClose() (the Player list is back), tryStore(fn) }.
  * recheck() (the board's look for new numbers now, board-sync.js checkAll). Returns { draw(), on(), open(team?), close(toList?) }.
  */
-export function createGmView({ S, api, colourOf, when, inj, settled, work, recheck = () => {}, newsRead = () => true, onClose = () => {}, tryStore = (f) => f() }) {
+export function createGmView({
+  S,
+  api,
+  colourOf,
+  when,
+  inj,
+  settled,
+  work,
+  recheck = () => {},
+  newsRead = () => true,
+  onClose = () => {},
+  tryStore = (f) => f(),
+}) {
   const el = document.getElementById("gmv"),
     sw = document.getElementById("pvsw"),
     btn = sw.querySelector("[data-gm]");
@@ -172,7 +191,10 @@ export function createGmView({ S, api, colourOf, when, inj, settled, work, reche
     const b = bar.querySelector(".on");
     if (b && bar.scrollWidth > bar.clientWidth) {
       const left = b.getBoundingClientRect().left - bar.getBoundingClientRect().left + bar.scrollLeft;
-      bar.scrollTo({ left: left - (bar.clientWidth - b.offsetWidth) / 2, behavior: held.pick === null ? "instant" : "smooth" });
+      bar.scrollTo({
+        left: left - (bar.clientWidth - b.offsetWidth) / 2,
+        behavior: held.pick === null ? "instant" : "smooth",
+      });
     }
   }
   function paint(html, team) {
@@ -260,7 +282,8 @@ export function createGmView({ S, api, colourOf, when, inj, settled, work, reche
     const w = work();
     if (S.slate) ask();
     // nothing is drawn until the rows, the seats, the news and the games missed are all in, so no face changes place and no word or figure is taken back
-    if (!S.slate || (!w.teams && !w.failed) || !newsRead() || (ans.slate !== S.name && asking)) return wait("Reading the teams...");
+    if (!S.slate || (!w.teams && !w.failed) || !newsRead() || (ans.slate !== S.name && asking))
+      return wait("Reading the teams...");
     const out = ans.slate === S.name ? ans.out : null,
       facts = out?.state === "ok" ? out.men : {},
       ref = slateRefMs(S.name) ?? Date.now(),
@@ -295,12 +318,21 @@ export function createGmView({ S, api, colourOf, when, inj, settled, work, reche
     const marks = Object.fromEntries([...teams].map(([c, m]) => [c, newsMark(m)]));
     paint(
       {
-        bar: pickerHtml(games.map((q) => ({ teams: [q.away, q.home], tip: q.tip ? String(when(q.tip) ?? "").replace(/\s*(PM|AM)?\s*ET$/i, "") : "" })), marks, x),
+        bar: pickerHtml(
+          games.map((q) => ({
+            teams: [q.away, q.home],
+            tip: q.tip ? String(when(q.tip) ?? "").replace(/\s*(PM|AM)?\s*ET$/i, "") : "",
+          })),
+          marks,
+          x,
+        ),
         scene: sceneHtml(t, g ? { code: home ? g.away : g.home, home, tip: when(g.tip) } : null, x),
         notes: footHtml(
           [
             ...(wi?.lines ?? []),
-            ...(can || w.failed ? [] : ["The Console has no minutes inputs for this team, so no what-if can be worked."]),
+            ...(can || w.failed
+              ? []
+              : ["The Console has no minutes inputs for this team, so no what-if can be worked."]),
             ...footLines(t, {
               why: ans.err ?? (out?.state === "unknown" ? out.why : null),
               chartFailed: w.failed,
@@ -368,7 +400,11 @@ export function createGmView({ S, api, colourOf, when, inj, settled, work, reche
   });
   document.addEventListener("keydown", (e) => {
     if (!on || e.altKey || e.ctrlKey || e.metaKey || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
-    if (e.target.closest?.("input,textarea,select,[contenteditable]") || document.getElementById("card")?.contains(e.target)) return;
+    if (
+      e.target.closest?.("input,textarea,select,[contenteditable]") ||
+      document.getElementById("card")?.contains(e.target)
+    )
+      return;
     const order = (el.dataset.order ?? "").split(",").filter(Boolean);
     if (!order.length) return;
     e.preventDefault();

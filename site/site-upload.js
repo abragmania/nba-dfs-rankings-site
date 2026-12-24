@@ -34,14 +34,23 @@ export const textOf = (bytes) => new TextDecoder("utf-8", { ignoreBOM: true }).d
 export function putRequest(repo, repoPath, bytes, checked) {
   const url = `https://api.github.com/repos/${repo}/contents/${repoPath.split("/").map(encodeURIComponent).join("/")}`;
   const message = `site upload: DraftKings salary file for ${checked.slate} (${checked.men} men, ${checked.games} games), for the cloud job to save and build`;
-  return { url, init: { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message, content: toBase64(bytes), branch: "main" }) } };
+  return {
+    url,
+    init: {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message, content: toBase64(bytes), branch: "main" }),
+    },
+  };
 }
 
 /** What a refused contents call means, as the line's sentence: the key's permission named for 403 and 404 (fine-grained keys answer 404 for a repo they cannot write). Pure. */
 export function putRefusal(status, message = "") {
   const said = message ? `: ${bare(message)}` : "";
-  if (status === 401) return "Not saved: GitHub refused the key (401): it is wrong or expired; press Replace key and paste a new one.";
-  if (status === 403 || status === 404) return `Not saved: the GitHub key cannot write the file (${status}${said}). Add the permission ${CONTENTS_PERMISSION} on abragmania/NBADFSRankings to the key (github.com, Settings, Developer settings, Fine-grained tokens, this key, Repository permissions), then upload again.`;
+  if (status === 401)
+    return "Not saved: GitHub refused the key (401): it is wrong or expired; press Replace key and paste a new one.";
+  if (status === 403 || status === 404)
+    return `Not saved: the GitHub key cannot write the file (${status}${said}). Add the permission ${CONTENTS_PERMISSION} on abragmania/NBADFSRankings to the key (github.com, Settings, Developer settings, Fine-grained tokens, this key, Repository permissions), then upload again.`;
   return `Not saved: GitHub answered ${status}${said} when the file was sent; upload again.`;
 }
 
@@ -54,7 +63,8 @@ export async function readChosen(file) {
   if (problem) return { ok: false, line: problem };
   try {
     const bytes = new Uint8Array(await file.arrayBuffer());
-    if (bytes.length > MAX_UPLOAD) return { ok: false, line: "Not saved: the file is over 1 MB; a DraftKings salary file is about 10 KB." };
+    if (bytes.length > MAX_UPLOAD)
+      return { ok: false, line: "Not saved: the file is over 1 MB; a DraftKings salary file is about 10 KB." };
     return { ok: true, bytes, checked: checkSalaryFile(textOf(bytes)), name: file.name };
   } catch (e) {
     if (e instanceof SalaryFileError) return { ok: false, line: `Not saved: ${bare(e.message)}.` };
@@ -70,25 +80,43 @@ export async function sendChosen({ bytes, checked, name }, { put, repo, tag, now
   const repoPath = uploadPath({ nowMs, tag, name });
   const req = putRequest(repo, repoPath, bytes, checked);
   let r;
-  try { r = await put(req.url, req.init); } catch (e) {
-    return { ok: false, line: `Unknown whether the file reached GitHub: it did not answer (${bare(e?.message ?? e)}); nothing was started; upload again.` };
+  try {
+    r = await put(req.url, req.init);
+  } catch (e) {
+    return {
+      ok: false,
+      line: `Unknown whether the file reached GitHub: it did not answer (${bare(e?.message ?? e)}); nothing was started; upload again.`,
+    };
   }
   if (r.status !== 201 && r.status !== 200) {
     let message = "";
-    try { message = (await r.json())?.message ?? ""; } catch { message = ""; } // no readable body: the status alone is said
+    try {
+      message = (await r.json())?.message ?? "";
+    } catch {
+      message = "";
+    } // no readable body: the status alone is said
     return { ok: false, line: putRefusal(r.status, message), keyProblem: [401, 403, 404].includes(r.status) };
   }
-  const left = checked.skipped.length ? `, ${checked.skipped.length} ${checked.skipped.length === 1 ? "row" : "rows"} it cannot use` : "";
-  return { ok: true, path: repoPath, line: `Your salary file is checked (${checked.slate}: ${checked.men} men, ${checked.games} games${left}) and in the data repo; starting the cloud job…` };
+  const left = checked.skipped.length
+    ? `, ${checked.skipped.length} ${checked.skipped.length === 1 ? "row" : "rows"} it cannot use`
+    : "";
+  return {
+    ok: true,
+    path: repoPath,
+    line: `Your salary file is checked (${checked.slate}: ${checked.men} men, ${checked.games} games${left}) and in the data repo; starting the cloud job…`,
+  };
 }
 
 /** 8 hex characters from the browser's random source, so two uploads in one second get two folders. */
-export const randomTag = () => [...globalThis.crypto.getRandomValues(new Uint8Array(4))].map((b) => b.toString(16).padStart(2, "0")).join("");
+export const randomTag = () =>
+  [...globalThis.crypto.getRandomValues(new Uint8Array(4))].map((b) => b.toString(16).padStart(2, "0")).join("");
 
 /** The line's words when the file reached the data repo but its run's answer is not known: the run's own line after what is known of the file (G62: never silent about it). Pure. */
 export const sentFirst = (result, repoPath, started = true) => ({
   ...result,
-  line: started ? `Your salary file is in the data repo; ${result.line.charAt(0).toLowerCase()}${result.line.slice(1)}` : `${result.line} Your salary file is in the data repo (${repoPath}), but no cloud job was started for it, so it was not built; upload it again once the key works.`,
+  line: started
+    ? `Your salary file is in the data repo; ${result.line.charAt(0).toLowerCase()}${result.line.slice(1)}`
+    : `${result.line} Your salary file is in the data repo (${repoPath}), but no cloud job was started for it, so it was not built; upload it again once the key works.`,
 });
 
 /** The upload's answer from the run's steps: { state, line } from the step that carries it, or null when none ran or GitHub left its name unexpanded. Pure. */
@@ -106,8 +134,16 @@ export function uploadOutcome(jobs) {
  * outcome: uploadOutcome's; readWhy: why the run's steps could not be read; at: the time words. The file's own answer leads; a file saved but not built, or refused, is red. Pure.
  */
 export function uploadResult(result, outcome, { readWhy = null, at = "" } = {}) {
-  if (!outcome) return { ...result, line: `Your salary file was sent, but the cloud job's answer about it could not be read (${bare(readWhy ?? "its run names none")}). ${result.line}` };
-  if (outcome.state === "saved" || outcome.state === "refused") return { ...result, state: "failed", line: `${outcome.line}${/[.!?]$/.test(outcome.line) ? "" : "."}` };
-  const tail = result.state === "pulled" ? `The site shows it (updated ${at}).${result.note ? ` ${result.note}` : ""}` : result.line;
+  if (!outcome)
+    return {
+      ...result,
+      line: `Your salary file was sent, but the cloud job's answer about it could not be read (${bare(readWhy ?? "its run names none")}). ${result.line}`,
+    };
+  if (outcome.state === "saved" || outcome.state === "refused")
+    return { ...result, state: "failed", line: `${outcome.line}${/[.!?]$/.test(outcome.line) ? "" : "."}` };
+  const tail =
+    result.state === "pulled"
+      ? `The site shows it (updated ${at}).${result.note ? ` ${result.note}` : ""}`
+      : result.line;
   return { ...result, line: `${outcome.line}${/[.!?]$/.test(outcome.line) ? "" : "."} ${tail}` };
 }

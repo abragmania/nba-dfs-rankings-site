@@ -49,11 +49,15 @@ function backOf(mins) {
 }
 
 /** The words for a man his last two games bring back in, or null when he has no such games or the input was saved before they were carried. Pure. */
-export const backIn = (m) => (Array.isArray(m?.back?.mins) ? `back in: ${m.back.mins.join(" and ")} minutes in his last two games` : null);
+export const backIn = (m) =>
+  Array.isArray(m?.back?.mins) ? `back in: ${m.back.mins.join(" and ")} minutes in his last two games` : null;
 
 /** The input read back for projectTeam: Map id -> { n, idle }, or null with it off. his: Set of the ids with a usual or cap override of Adam's in force, whom the rule leaves alone (minutes-plan.js hisFigures). Pure. */
 export const idleOf = (input, his = new Set()) =>
-  Array.isArray(input?.men) ? new Map(input.men.filter(([id, m]) => id && !his.has(id) && isCount(m?.n) && isCount(m?.idle))) : null;
+  Array.isArray(input?.men)
+    ? new Map(input.men.filter(([id, m]) => id && !his.has(id) && isCount(m?.n) && isCount(m?.idle)))
+    : null;
 
 /** His why-line words. Pure. */
-export const idleWords = (m) => `sat healthy or played under ${TOKEN_MIN} minutes in ${m.idle} of his last ${m.n} games here: no minutes while the rotation is filled without him`;
+export const idleWords = (m) =>
+  `sat healthy or played under ${TOKEN_MIN} minutes in ${m.idle} of his last ${m.n} games here: no minutes while the rotation is filled without him`;

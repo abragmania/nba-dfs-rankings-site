@@ -123,7 +123,10 @@ function keyNote(p, keys, forMan, injOf, nameOf = (q) => q.name) {
   const same = keys.every((q) => word(q) === word(keys[0])); // "Powell and Wilson OUT", or "Powell OUT and Wilson DOUBTFUL"
   const parts = same
     ? [{ t: `${keys.map(nameOf).join(" and ")} ${word(keys[0])}`, tone: "out" }]
-    : keys.flatMap((q, i) => [...(i ? [{ t: " and ", tone: null }] : []), { t: `${nameOf(q)} ${word(q)}`, tone: "out" }]);
+    : keys.flatMap((q, i) => [
+        ...(i ? [{ t: " and ", tone: null }] : []),
+        { t: `${nameOf(q)} ${word(q)}`, tone: "out" },
+      ]);
   const why =
     forMan && keys.includes(forMan)
       ? keys.length > 1
@@ -306,7 +309,10 @@ function satNote(p, sat) {
  */
 export function screenNotes(p, ctx, injOf = () => null) {
   const mates = (ctx.byTeam.get(p.team) ?? []).filter((q) => q.dk_id !== p.dk_id),
-    moved = satNote(p, mates.filter((q) => q.whatif?.out));
+    moved = satNote(
+      p,
+      mates.filter((q) => q.whatif?.out),
+    );
   // a man whose minutes the sitters moved is said to have moved by them once, so they are not named again as teammates out
   const rest = moved ? mates.filter((q) => !q.whatif?.out) : mates;
   return [moved, ...roleNotes(p, rest, injOf, last), ownNote(p)].filter(Boolean);

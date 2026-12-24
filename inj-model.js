@@ -102,7 +102,8 @@ export function injEntry(m, p, { word = null, shift = null, league = null } = {}
 }
 
 /** His absence is new or uncertain: Questionable, Doubtful or Probable today, or Out with at most NEW_OUT_GAMES games missed in a row before tonight, or with his games missed not known (unknown is never old). Pure. */
-export const isNew = (e) => e.status !== "out" || e.missed === null || e.missed === undefined || e.missed <= NEW_OUT_GAMES;
+export const isNew = (e) =>
+  e.status !== "out" || e.missed === null || e.missed === undefined || e.missed <= NEW_OUT_GAMES;
 
 /** Whether he is listed at all: not a man sent to the G League or sat by his coach (no injury), nor one who has not played this season and is not hurt. Pure. */
 export const listable = (e) => e.why.kind !== "sent" && !(e.playedYet === false && e.why.kind !== "hurt");
@@ -120,7 +121,12 @@ const SHOWN = { stars: ["big", "long"], starters: ["big", "mid", "long", "faint"
 export function byLeverage(a, b) {
   const gain = (e) => (isNum(e.shift?.pts) ? e.shift.pts : -Infinity),
     own = (e) => (isNum(e.own) ? e.own : -1);
-  return WEIGHTS.indexOf(weightOf(a)) - WEIGHTS.indexOf(weightOf(b)) || gain(b) - gain(a) || own(b) - own(a) || String(a.name).localeCompare(String(b.name));
+  return (
+    WEIGHTS.indexOf(weightOf(a)) - WEIGHTS.indexOf(weightOf(b)) ||
+    gain(b) - gain(a) ||
+    own(b) - own(a) ||
+    String(a.name).localeCompare(String(b.name))
+  );
 }
 
 /**
@@ -130,7 +136,10 @@ export function byLeverage(a, b) {
  */
 export function slateView(entries, { view = "stars" } = {}) {
   const want = SHOWN[view] ?? SHOWN.stars,
-    listed = entries.filter(listable).map((e) => ({ ...e, weight: weightOf(e) })).sort(byLeverage),
+    listed = entries
+      .filter(listable)
+      .map((e) => ({ ...e, weight: weightOf(e) }))
+      .sort(byLeverage),
     picked = listed.filter((e) => want.includes(e.weight)),
     strip = view === "stars" && picked.length > LONG_STRIP_OVER ? picked.filter((e) => e.weight === "long") : [];
   return {

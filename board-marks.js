@@ -60,11 +60,16 @@ function fiveRead(latest, team, id) {
     block = latest?.teams?.[team] ?? {},
     inPlay = latest ? pagesInPlay(latest, team) : [],
     confs = inPlay.filter((k) => block[k].confirmed === true);
-  const inVote = (keys) => keys.length > 0 && [...confirmedVote(block, keys, inPlay).q].some((x) => String(x) === String(id));
+  const inVote = (keys) =>
+    keys.length > 0 && [...confirmedVote(block, keys, inPlay).q].some((x) => String(x) === String(id));
   // a man any page in play marks Out is never confirmed, however the vote counts him: the five leaves him out (fiveFor: Out, or disputed), so neither the chip nor his Questionable may stand on it
-  const outOnPage = inPlay.some((k) => block[k].men.some((m) => m.id != null && String(m.id) === String(id) && m.status === "Out"));
+  const outOnPage = inPlay.some((k) =>
+    block[k].men.some((m) => m.id != null && String(m.id) === String(id) && m.status === "Out"),
+  );
   // the league's own Confirmed five decides alone, whatever a page says, as it does the five (lineup-proposals.js qualifying)
-  const solid = officialConfirmed(block) ? conf.some((c) => c.key === OFFICIAL_KEY) : !outOnPage && conf.length > 0 && inVote(confs);
+  const solid = officialConfirmed(block)
+    ? conf.some((c) => c.key === OFFICIAL_KEY)
+    : !outOnPage && conf.length > 0 && inVote(confs);
   return { claims, conf, solid, confs, inVote };
 }
 
@@ -88,7 +93,8 @@ function startSureMs(latest, team, id) {
     const block = latest.teams[team][k],
       src = latest.sources?.[k],
       man = block.men.find((m) => m.id != null && String(m.id) === String(id)),
-      since = block.five_since !== undefined ? block.five_since : (src?.unchanged_since ?? src?.saved_at ?? src?.fetched_at);
+      since =
+        block.five_since !== undefined ? block.five_since : (src?.unchanged_since ?? src?.saved_at ?? src?.fetched_at);
     if (man && IN_DOUBT.test(man.status ?? "")) continue;
     if (time(since) !== null) dated.push({ k, ms: time(since) });
     else if (!man) dated.push({ k, ms: -Infinity });
@@ -241,7 +247,11 @@ export const listRoleHtml = (chip) =>
 
 /** The figure the chip goes back to (the engine's: mark.live), as the cell shows it: whole minutes, DK/min to two places; "" when there is none (Adam 5:25 PM 12-03: the chip says what it reverts to). */
 const revertFig = (kind, mark) =>
-  typeof mark.live !== "number" ? "" : kind === "m" || kind === "a" ? String(Math.round(mark.live)) : mark.live.toFixed(2);
+  typeof mark.live !== "number"
+    ? ""
+    : kind === "m" || kind === "a"
+      ? String(Math.round(mark.live))
+      : mark.live.toFixed(2);
 /** An undo chip on a Min (a: his adjustment; m: an older file's typed minutes) or DK/m TON (d) cell: one click drops his number, on a started team too (Adam 7:08 PM 12-17). */
 export const undoChipHtml = (id, kind, mark) => {
   if (!mark) return "";

@@ -64,7 +64,10 @@ const standInTop = (m) => Math.max(m.upper, isNum(m.reach) ? m.reach : m.upper);
  */
 function roomOf(men) {
   const on = [...men.values()].filter((m) => inRotation(m) && !m.kept);
-  return Math.max(0, SPOTS.length * SPOT_MIN - sumOf(on.map(claimOf)) - sumOf(on.filter(standIn).map((m) => standInTop(m) - m.upper)));
+  return Math.max(
+    0,
+    SPOTS.length * SPOT_MIN - sumOf(on.map(claimOf)) - sumOf(on.filter(standIn).map((m) => standInTop(m) - m.upper)),
+  );
 }
 
 /** His part of a spot tonight: a man of the five where he stands, anyone else by his shares. */
@@ -82,7 +85,14 @@ function lineAt(s, men, coverBy, place, skip) {
       .map((m) => ({ m, tier: tierAt(coverBy(m.id), s), share: coverBy(m.id)?.[s] ?? 0 }))
       .filter((r) => r.tier !== null);
   const chart = (a, b) => (isNum(at(a.m.id)) && isNum(at(b.m.id)) ? at(a.m.id) - at(b.m.id) : 0);
-  return rows.sort((a, b) => a.tier - b.tier || Math.floor(b.share / TOSS_UP) - Math.floor(a.share / TOSS_UP) || chart(a, b) || (b.m.f?.v ?? 0) - (a.m.f?.v ?? 0) || (a.m.id < b.m.id ? -1 : 1));
+  return rows.sort(
+    (a, b) =>
+      a.tier - b.tier ||
+      Math.floor(b.share / TOSS_UP) - Math.floor(a.share / TOSS_UP) ||
+      chart(a, b) ||
+      (b.m.f?.v ?? 0) - (a.m.f?.v ?? 0) ||
+      (a.m.id < b.m.id ? -1 : 1),
+  );
 }
 
 /** The minutes standing at each spot from the five and the rotation, scaled to the team's 240 when their claims are over it. Pure. */
@@ -90,7 +100,9 @@ function covered(men, coverBy) {
   const on = [...men.values()].filter((m) => inRotation(m) && !m.kept),
     all = sumOf(on.map(claimOf)),
     k = all > SPOTS.length * SPOT_MIN ? (SPOTS.length * SPOT_MIN) / all : 1;
-  return Object.fromEntries(SPOTS.map((s) => [s, sumOf(on.map((m) => claimOf(m) * k * partAt(m, coverBy(m.id) ?? {}, s)))]));
+  return Object.fromEntries(
+    SPOTS.map((s) => [s, sumOf(on.map((m) => claimOf(m) * k * partAt(m, coverBy(m.id) ?? {}, s)))]),
+  );
 }
 
 /**
@@ -108,8 +120,11 @@ export function riseOf(minutes, blocked) {
  * (roomOf) when it is more. outs: [{ minutes, hole, cover }]; of: "minutes" (what is still to flow) or "hole" (what he plays, however long he has been away). Pure.
  */
 function freedBySpot(outs, men, room, of = "minutes") {
-  const freed = Object.fromEntries(SPOTS.map((s) => [s, sumOf(outs.map((o) => (o[of] ?? o.minutes) * (o.cover?.[s] ?? 0)))]));
-  for (const m of men.values()) if (standIn(m) && m.spot) freed[m.spot] = Math.max(0, freed[m.spot] - Math.max(0, standInTop(m) - m.normal));
+  const freed = Object.fromEntries(
+    SPOTS.map((s) => [s, sumOf(outs.map((o) => (o[of] ?? o.minutes) * (o.cover?.[s] ?? 0)))]),
+  );
+  for (const m of men.values())
+    if (standIn(m) && m.spot) freed[m.spot] = Math.max(0, freed[m.spot] - Math.max(0, standInTop(m) - m.normal));
   const all = sumOf(SPOTS.map((s) => freed[s])),
     k = all > room ? room / all : 1;
   return Object.fromEntries(SPOTS.map((s) => [s, freed[s] * k]));
@@ -125,7 +140,11 @@ function groupsAt(s, { men, coverBy, line, have, blocked }) {
     // only the man directly below the Out man at his own spot was held down by him (code review 12-22): the first of the line whose main spot it is
     below = line.find((r) => r.tier === 0)?.m.id,
     rise = (r, minutes) => riseOf(minutes, blocked && r.m.id === below),
-    rot = line.map((r, i) => ({ ...r, i })).filter(real).slice(0, BENCH_LINE).map((r) => ({ ...r, forced: false, ...rise(r, r.m.normal) }));
+    rot = line
+      .map((r, i) => ({ ...r, i }))
+      .filter(real)
+      .slice(0, BENCH_LINE)
+      .map((r) => ({ ...r, forced: false, ...rise(r, r.m.normal) }));
   let need = SPOT_MIN - have - sumOf(rot.map((r) => r.cap));
   const forced = [];
   for (const [i, r] of line.entries()) {
@@ -138,7 +157,10 @@ function groupsAt(s, { men, coverBy, line, have, blocked }) {
   }
   const inLine = new Set([...rot, ...forced].map((r) => r.m.id));
   const five = men.five.filter((m) => m.usual && (coverBy(m.id)?.[s] ?? 0) >= PLAYS_SPOT),
-    beside = [...men.five.filter((m) => m.usual), ...men.rotation].filter((m) => !inLine.has(m.id) && !five.includes(m) && !wrongSize(m, s) && nextTo(mainSpot(coverBy(m.id) ?? m.plays), s));
+    beside = [...men.five.filter((m) => m.usual), ...men.rotation].filter(
+      (m) =>
+        !inLine.has(m.id) && !five.includes(m) && !wrongSize(m, s) && nextTo(mainSpot(coverBy(m.id) ?? m.plays), s),
+    );
   return { bench: [...rot, ...forced].sort((a, b) => a.i - b.i), five, beside };
 }
 
@@ -146,7 +168,11 @@ function groupsAt(s, { men, coverBy, line, have, blocked }) {
 function splitBy(rows, amount) {
   const got = new Map(rows.map((r) => [r.id, 0]));
   let left = amount;
-  for (let open = rows.filter((r) => r.w > EPS && r.cap > EPS); left > EPS && open.length; open = open.filter((r) => got.get(r.id) < r.cap - EPS)) {
+  for (
+    let open = rows.filter((r) => r.w > EPS && r.cap > EPS);
+    left > EPS && open.length;
+    open = open.filter((r) => got.get(r.id) < r.cap - EPS)
+  ) {
     const all = sumOf(open.map((r) => r.w)),
       start = left;
     for (const r of open) {
@@ -191,14 +217,20 @@ export function teamNeed(men, { outs = [], coverBy = () => null, order = null, s
   const lift = new Map();
   for (const [s, g] of at)
     for (const r of g.bench.filter((x) => x.forced))
-      if (!lift.has(r.m.id)) lift.set(r.m.id, { s, v: Math.max(0, FORCED_FLOOR - r.m.normal), takes: inRotation(r.m) ? Math.max(0, FORCED_FLOOR - r.m.normal) : Math.max(r.m.normal, FORCED_FLOOR) });
+      if (!lift.has(r.m.id))
+        lift.set(r.m.id, {
+          s,
+          v: Math.max(0, FORCED_FLOOR - r.m.normal),
+          takes: inRotation(r.m) ? Math.max(0, FORCED_FLOOR - r.m.normal) : Math.max(r.m.normal, FORCED_FLOOR),
+        });
   const freed = freedBySpot(outs, men, Math.max(0, roomOf(men) - sumOf([...lift.values()].map((l) => l.takes))));
   for (const [id, { s, v }] of lift) put(id, v, s, true);
   // one running total per man over every spot, each man to the most he rises from any of them: a man in line at two spots never rises twice (code review 12-22)
   const rows = at.map(([s, g]) => [s, g, rowsAt(s, g, coverBy)]),
     capOf = new Map(),
     got = new Map();
-  for (const [, , r] of rows) for (const x of [...r.line.flat(), ...r.five, ...r.beside]) capOf.set(x.id, Math.max(capOf.get(x.id) ?? 0, x.cap));
+  for (const [, , r] of rows)
+    for (const x of [...r.line.flat(), ...r.five, ...r.beside]) capOf.set(x.id, Math.max(capOf.get(x.id) ?? 0, x.cap));
   for (const [s, g, r] of rows) splitAt(s, g, r, freed[s], { put, got, capOf });
   return out;
 }
@@ -225,7 +257,10 @@ function splitAt(s, g, { line, five, beside }, amount, { put, got, capOf }) {
   const inTurn = (groups, part) => {
     let left = part;
     for (const rows of groups)
-      for (const [id, v] of splitBy(rows.map((r) => ({ ...r, cap: capOf.get(r.id) - (got.get(r.id) ?? 0) })), left))
+      for (const [id, v] of splitBy(
+        rows.map((r) => ({ ...r, cap: capOf.get(r.id) - (got.get(r.id) ?? 0) })),
+        left,
+      ))
         if (v > EPS) {
           got.set(id, (got.get(id) ?? 0) + v);
           put(id, v, s);

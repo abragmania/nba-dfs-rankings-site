@@ -46,7 +46,8 @@ export const ovMinutesIn = (ov, e) => (isNum(ov) && e && e.minutes_gate?.ok !== 
 /** The men whose standing usual or cap override goes into the plan tonight: the idle-bench rule leaves them alone. Typed minutes and a standing minutes override replace a man's figure after the plan and change
  *  nothing in it, so nobody else moves for them. A Set of ids. Pure. */
 export function hisFigures(men, five) {
-  const inForce = (m, f) => isNum(m.ov?.[f]) && ovGate(m.ov[f], m.ov.meta?.[f], five.has(m.id) ? "starter" : "bench").ok;
+  const inForce = (m, f) =>
+    isNum(m.ov?.[f]) && ovGate(m.ov[f], m.ov.meta?.[f], five.has(m.id) ? "starter" : "bench").ok;
   return new Set(men.filter((m) => inForce(m, "usual") || inForce(m, "cap")).map((m) => m.id));
 }
 
@@ -73,7 +74,14 @@ function setOn(m, tier) {
   };
   const usual = inForce("usual"),
     limit = inForce("cap");
-  return { usual, limit, mr: isNum(m.mr?.cap) ? m.mr : null, gate: isNum(m.ov?.minutes) ? ovGate(m.ov.minutes, m.ov.meta?.minutes, role) : null, used, skipped };
+  return {
+    usual,
+    limit,
+    mr: isNum(m.mr?.cap) ? m.mr : null,
+    gate: isNum(m.ov?.minutes) ? ovGate(m.ov.minutes, m.ov.meta?.minutes, role) : null,
+    used,
+    skipped,
+  };
 }
 
 /**
@@ -87,8 +95,12 @@ export function runPredictor(pred, { playing, five, set = new Map(), marks = {},
     on = new Set(playing),
     idOf = new Map(pred.men.map((m) => [m.key, m.id]));
   // without each man's own figures everybody would come out at 0
-  if (men.length && !men.some((m) => m.figs)) return { missing: "these inputs were saved before the minutes were rebuilt; the next pull makes new ones" };
-  const out = new Set([...pred.men.filter((m) => !String(m.key).startsWith("out:") && !on.has(m.key)).map((m) => m.key), ...(pred.off_out ?? [])]);
+  if (men.length && !men.some((m) => m.figs))
+    return { missing: "these inputs were saved before the minutes were rebuilt; the next pull makes new ones" };
+  const out = new Set([
+    ...pred.men.filter((m) => !String(m.key).startsWith("out:") && !on.has(m.key)).map((m) => m.key),
+    ...(pred.off_out ?? []),
+  ]);
   const force = new Map(
     Object.entries(marks)
       .filter(([, r]) => r === "bench_plus" || r === "bench")
@@ -115,7 +127,9 @@ export function runPredictor(pred, { playing, five, set = new Map(), marks = {},
   return {
     byId: new Map(here.map((id) => [id, res.byKey.get(id)])),
     known: new Set(here.filter(man)),
-    carried: new Map(here.filter((id) => man(id)?.carried).map((id) => [id, { team: man(id).carried, games: man(id).games ?? null }])),
+    carried: new Map(
+      here.filter((id) => man(id)?.carried).map((id) => [id, { team: man(id).carried, games: man(id).games ?? null }]),
+    ),
     split: res.notes.outs.map((o) => ({ ...o, out: nameOf(o.u) })),
     notes: { ...res.notes, no_report: pred.idle?.no_report === true },
     gaps: runGaps(pred, res.notes, on, five, nameOf),
@@ -129,14 +143,23 @@ function runGaps(pred, notes, on, five, nameOf) {
   return {
     ...(pred.gaps ?? {}),
     pos_missing: notes.posMissing,
-    five: !conf ? "guess" : conf.length === five.size && conf.every((id) => five.has(id)) ? "confirmed" : "not the confirmed five",
+    five: !conf
+      ? "guess"
+      : conf.length === five.size && conf.every((id) => five.has(id))
+        ? "confirmed"
+        : "not the confirmed five",
   };
 }
 
 /** The TwoGun-far-lower flag (Adam 2:00 PM 11-17): a warning on his row, both figures shown, ours stands. */
 const flagOf = (m, v) =>
   isNum(m.tg) && isNum(v) && m.tg < v * (1 - FAR_BELOW) && v - m.tg >= FAR_BELOW_MIN
-    ? { kind: "twogun_far_below", twogun: m.tg, own: r1(v), text: `TwoGun far lower: TwoGun has ${m.tg}, ours ${r1(v)}` }
+    ? {
+        kind: "twogun_far_below",
+        twogun: m.tg,
+        own: r1(v),
+        text: `TwoGun far lower: TwoGun has ${m.tg}, ours ${r1(v)}`,
+      }
     : null;
 
 /** A man the predictor has no game of for this team: the flag on his row, or null. */
@@ -149,7 +172,9 @@ function gamesFlag(m, v, P) {
       other_team: away.team,
       text: `No games for this team this season: the predictor's ${r1(v)} is from his ${away.games ?? ""}${away.games ? " " : ""}games for ${away.team}; check him`,
     };
-  return P.known.has(m.id) ? null : { ...flag, text: `No games for this team this season: the predictor's ${r1(v)} stands; check him` };
+  return P.known.has(m.id)
+    ? null
+    : { ...flag, text: `No games for this team this season: the predictor's ${r1(v)} stands; check him` };
 }
 
 /**
@@ -163,12 +188,37 @@ function chartPlan(men, tiers, sets) {
       starter = tiers.get(m.id) === "starter",
       fixed = s.usual !== null,
       own = s.usual ?? (isNum(m.chart_usual) && m.chart_usual > 0 ? m.chart_usual : null),
-      limits = [["restriction", s.mr?.cap], ["limit", s.limit]].filter(([, v]) => isNum(v)).sort((a, b) => a[1] - b[1]);
-    return { id: m.id, seat: starter ? "five" : "rotation", usual: starter, plays: shares, at: claimsAt(shares), normal: own, upper: own, limit: limits[0]?.[1] ?? null, by: limits[0]?.[0] ?? null, held: false, fixed, top: tiers.get(m.id) === "bench_plus" };
+      limits = [
+        ["restriction", s.mr?.cap],
+        ["limit", s.limit],
+      ]
+        .filter(([, v]) => isNum(v))
+        .sort((a, b) => a[1] - b[1]);
+    return {
+      id: m.id,
+      seat: starter ? "five" : "rotation",
+      usual: starter,
+      plays: shares,
+      at: claimsAt(shares),
+      normal: own,
+      upper: own,
+      limit: limits[0]?.[1] ?? null,
+      by: limits[0]?.[0] ?? null,
+      held: false,
+      fixed,
+      top: tiers.get(m.id) === "bench_plus",
+    };
   };
   const items = new Map(men.map((m) => [m.id, itemOf(m)])),
     known = [...items.values()].filter((x) => x.normal !== null),
-    order = byImportance(known.map((x) => x.id), { seatOf: (id) => items.get(id).seat, plus: (id) => tiers.get(id) === "bench_plus", worth: (id) => items.get(id).normal }),
+    order = byImportance(
+      known.map((x) => x.id),
+      {
+        seatOf: (id) => items.get(id).seat,
+        plus: (id) => tiers.get(id) === "bench_plus",
+        worth: (id) => items.get(id).normal,
+      },
+    ),
     S = settle(order.map((id) => items.get(id)));
   const rowFor = (x) => {
     const cap = Math.min(GAME_MAX, x.limit ?? GAME_MAX);
@@ -176,9 +226,36 @@ function chartPlan(men, tiers, sets) {
     const min = S.min.get(x.id),
       claim = S.claim.get(x.id),
       f = { v: x.normal, of: "all", n: 0, left: "" },
-      moves = movesOf({ min, f, man: null, seat: x.seat, spot: null, plays: { shares, from: "none" }, at: x.at, hold: null, limit: x.limit === null ? null : { kind: x.by, v: x.limit }, fixed: x.fixed ? x.normal : null, claim, open: S.open, upper: x.normal, asked: S.asked });
-    moves[0].words = x.fixed ? `your standing usual override, ${r1(x.normal)}` : `no box-score games for the predictor: his depth chart's usual ${r1(x.normal)}`;
-    return { cap, part: 0, own: x.normal, min, computed: claim, normal: x.normal, upper: x.normal, moves, why: movesLine(moves, min) };
+      moves = movesOf({
+        min,
+        f,
+        man: null,
+        seat: x.seat,
+        spot: null,
+        plays: { shares, from: "none" },
+        at: x.at,
+        hold: null,
+        limit: x.limit === null ? null : { kind: x.by, v: x.limit },
+        fixed: x.fixed ? x.normal : null,
+        claim,
+        open: S.open,
+        upper: x.normal,
+        asked: S.asked,
+      });
+    moves[0].words = x.fixed
+      ? `your standing usual override, ${r1(x.normal)}`
+      : `no box-score games for the predictor: his depth chart's usual ${r1(x.normal)}`;
+    return {
+      cap,
+      part: 0,
+      own: x.normal,
+      min,
+      computed: claim,
+      normal: x.normal,
+      upper: x.normal,
+      moves,
+      why: movesLine(moves, min),
+    };
   };
   return { byId: new Map([...items].map(([id, x]) => [id, rowFor(x)])), short: S.short };
 }
@@ -186,9 +263,14 @@ function chartPlan(men, tiers, sets) {
 /** His why line: where his figure comes from, its sum, and the minutes it comes to. */
 function whyLine(m, r, source, P) {
   const away = P.carried?.get(m.id);
-  if (source === "none") return `${P.missing ? `The predictor could not run (${P.missing})` : "No box-score games for the predictor"}: his minutes are missing`;
+  if (source === "none")
+    return `${P.missing ? `The predictor could not run (${P.missing})` : "No box-score games for the predictor"}: his minutes are missing`;
   if (source === "chart") return `${r.why[0].toUpperCase()}${r.why.slice(1)}; = ${r1(r.min)}`;
-  const games = away ? ` from his games for ${away.team} this season, none here yet` : P.known?.has(m.id) || !P.known ? "" : " with no box-score games of his for this team";
+  const games = away
+    ? ` from his games for ${away.team} this season, none here yet`
+    : P.known?.has(m.id) || !P.known
+      ? ""
+      : " with no box-score games of his for this team";
   return [
     source === "override" ? `${r.why[0].toUpperCase()}${r.why.slice(1)}` : `Predicted ${r1(r.min)}${games} (${r.why})`, // his own figure is never called a prediction
     `= ${r1(r.min)}`,
@@ -200,8 +282,18 @@ function entryOf(m, tier, s, r, P) {
   const ran = !P.missing && !P.empty,
     source = !isNum(r?.min) ? "none" : s.usual !== null ? "override" : ran ? "predictor" : "chart",
     auto = source === "none" ? null : r.min,
-    none = { kind: m.lid ? "no_figure" : "not_matched", twogun: m.tg ?? null, own: null, text: `No figure of ours: ${P.missing ? `the predictor could not run (${P.missing})` : "no box-score games for the predictor"}` },
-    chart = { kind: "no_games_chart", twogun: m.tg ?? null, own: auto === null ? null : r1(r.own), text: `No games for the predictor: his depth chart's usual ${r1(r?.own ?? 0)} is used` },
+    none = {
+      kind: m.lid ? "no_figure" : "not_matched",
+      twogun: m.tg ?? null,
+      own: null,
+      text: `No figure of ours: ${P.missing ? `the predictor could not run (${P.missing})` : "no box-score games for the predictor"}`,
+    },
+    chart = {
+      kind: "no_games_chart",
+      twogun: m.tg ?? null,
+      own: auto === null ? null : r1(r.own),
+      text: `No games for the predictor: his depth chart's usual ${r1(r?.own ?? 0)} is used`,
+    },
     cut = s.mr && isNum(r?.own) && r.own > s.mr.cap ? r1(r.own - s.mr.cap) : 0;
   return {
     tier,
@@ -219,7 +311,9 @@ function entryOf(m, tier, s, r, P) {
     why: whyLine(m, r, source, P),
     source,
     basis: source,
-    flag: (source === "none" ? none : source === "chart" ? chart : source === "predictor" ? gamesFlag(m, auto, P) : null) ?? flagOf(m, auto),
+    flag:
+      (source === "none" ? none : source === "chart" ? chart : source === "predictor" ? gamesFlag(m, auto, P) : null) ??
+      flagOf(m, auto),
     restriction: s.mr ? { ...s.mr, cut, words: s.mr.words ?? `Minutes restriction (${s.mr.cap})` } : null,
     used: s.used,
     skipped: s.skipped,

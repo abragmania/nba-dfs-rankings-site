@@ -34,7 +34,9 @@ export function toServerMarks(ls) {
   const hand = new Set(ls.handStarted ?? []),
     pins = new Set(ls.userPins ?? []);
   return {
-    slots: ls.slots.map((id, i) => (id == null ? null : { id, mark: hand.has(id) ? "started" : pins.has(i) ? "lock" : "open" })),
+    slots: ls.slots.map((id, i) =>
+      id == null ? null : { id, mark: hand.has(id) ? "started" : pins.has(i) ? "lock" : "open" },
+    ),
     games: { ...(ls.marks ?? {}) },
   };
 }
@@ -75,7 +77,11 @@ export function readLate(text, byId) {
  *  slot never opens for a Late build by itself. Pure. */
 export function readLateRecord(raw, byId) {
   const slots = raw?.slots;
-  if (!Array.isArray(slots) || slots.length !== SLOTS.length || slots.some((id) => id != null && typeof id !== "string"))
+  if (
+    !Array.isArray(slots) ||
+    slots.length !== SLOTS.length ||
+    slots.some((id) => id != null && typeof id !== "string")
+  )
     return { keep: null, gone: 0, bad: "is not a lineup of 8 slots" };
   const seat = slots.map((id) => id ?? null);
   const gone = seat.filter((id) => id != null && !byId.has(id)).length;
@@ -84,7 +90,9 @@ export function readLateRecord(raw, byId) {
   );
   const handStarted = (Array.isArray(raw.handStarted) ? raw.handStarted : []).filter((id) => seat.includes(id));
   const marks = Object.fromEntries(
-    Object.entries(raw.marks && typeof raw.marks === "object" ? raw.marks : {}).filter(([, v]) => typeof v === "boolean"),
+    Object.entries(raw.marks && typeof raw.marks === "object" ? raw.marks : {}).filter(
+      ([, v]) => typeof v === "boolean",
+    ),
   );
   const any = seat.some((id) => id != null) || Object.keys(marks).length > 0;
   return { keep: any ? { slots: seat, userPins, handStarted, marks } : null, gone, bad: null };
@@ -160,7 +168,9 @@ function sendLate(X) {
     return;
   }
   X.lateSending = true;
-  X.lateFlight = inTime(X.marksApi(marksUrl(slate), { method: "POST", headers: { "content-type": "application/json" }, body: rec }))
+  X.lateFlight = inTime(
+    X.marksApi(marksUrl(slate), { method: "POST", headers: { "content-type": "application/json" }, body: rec }),
+  )
     .then(
       () => {
         X.lateSent = key;
@@ -169,7 +179,10 @@ function sendLate(X) {
       },
       (e) => {
         X.lateTried = key; // not sent again by itself (no auto-retry)
-        X.toast?.(`Your Late Optimize marks are kept in this browser only: the server did not save them (${e.message}).`, "err");
+        X.toast?.(
+          `Your Late Optimize marks are kept in this browser only: the server did not save them (${e.message}).`,
+          "err",
+        );
       },
     )
     .finally(() => {

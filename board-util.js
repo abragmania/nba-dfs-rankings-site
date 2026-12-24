@@ -336,7 +336,9 @@ export const restDot = (p) =>
 export const statusBadge = (p, inj = null, settled = false) => {
   // One Q for a Questionable from either source (cash-rank.js questionNow), unless his news word is another status (Out, Doubtful win) or a confirmed start settled the tag.
   const other = Boolean(p?.his) || Boolean(inj?.word && !isQD(inj.word)),
-    q = other ? { question: null, settled: null } : questionNow(p, inj?.word, { settled, note: inj?.note ?? null, nowMs: Date.now() });
+    q = other
+      ? { question: null, settled: null }
+      : questionNow(p, inj?.word, { settled, note: inj?.note ?? null, nowMs: Date.now() });
   if (q.question) return questionBadge(p, inj, q);
   return statusBadgeBase(p, q.settled ? null : inj);
 };
@@ -348,7 +350,10 @@ const statusBadgeBase = (p, inj) =>
       : inj
         ? injBadge(inj.word, `Monster news${inj.note ? `: ${inj.note}` : ""}`)
         : p?.ours?.playing === false
-          ? injBadge(doubtfulNow(p) ? "Doubtful" : "Out", p.ours.marks?.status?.text ?? "not playing tonight on our own injury feeds")
+          ? injBadge(
+              doubtfulNow(p) ? "Doubtful" : "Out",
+              p.ours.marks?.status?.text ?? "not playing tonight on our own injury feeds",
+            )
           : injBadge(null)) + minutesChips(p);
 /** The chips after his status letter: his minutes limit, and his team's minutes failed (minutes/board.js applyOurs; landmine 12, Adam 12-15). */
 const minutesChips = (p) =>

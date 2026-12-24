@@ -16,13 +16,16 @@ export function checkFootLines(bc) {
   // the DK/min watch under it (Adam 2:59 PM 12-09: the league factors and the trailing bias, so a drift never goes unseen), a bad line when it is flagged
   // kind (Adam 12-14, the Problems block): "problem" or "info", set here at the source of each line, never read back from its words; a line with no kind counts as info and is counted as untagged
   const minutes = [
-    ...(typeof bc.minutes_line === "string" && bc.minutes_line ? [{ cls: "info", kind: "info", text: bc.minutes_line }] : []),
+    ...(typeof bc.minutes_line === "string" && bc.minutes_line
+      ? [{ cls: "info", kind: "info", text: bc.minutes_line }]
+      : []),
     ...(typeof bc.rate_line === "string" && bc.rate_line
       ? [{ cls: bc.rate_flag ? "bad" : "info", kind: "info", text: bc.rate_line }] // the DK/min watch is info, never in the Problems block (Adam 12-14: no standing alert he cannot clear)
       : []),
   ];
   const depthProblems = (bc.depth_problem_lines ?? []).map((text) => ({ cls: "bad", kind: "problem", text }));
-  if (bc.problem) return [{ cls: "bad", kind: "problem", text: `Board self-check: ${bc.problem}` }, ...minutes, ...depthProblems];
+  if (bc.problem)
+    return [{ cls: "bad", kind: "problem", text: `Board self-check: ${bc.problem}` }, ...minutes, ...depthProblems];
   const time = isoToEastern(bc.checked_at ?? "") ?? "time unknown";
   const fails = bc.failure_lines ?? [],
     conflicts = bc.conflict_lines ?? [],
@@ -38,7 +41,11 @@ export function checkFootLines(bc) {
     ...depth.map((text) => ({ cls: "note", kind: "info", text })),
   ]; // depth: the one summary line of the day's depth-chart changes and notes (server/slate/depth-refresh.js boardCheckLinesFor); its problems are the problem lines above
   if (!fails.length && !conflicts.length && !notes.length)
-    return [{ cls: "ok", kind: "info", text: `Board self-check: all ${bc.men} men pass (${time})` }, ...minutes, ...tail];
+    return [
+      { cls: "ok", kind: "info", text: `Board self-check: all ${bc.men} men pass (${time})` },
+      ...minutes,
+      ...tail,
+    ];
   const { figures, names } = failCounts(bc);
   const failed = [
     figures ? `${figures} ${figures === 1 ? "figure does" : "figures do"} not follow from its inputs` : "",
@@ -46,9 +53,13 @@ export function checkFootLines(bc) {
   ].filter(Boolean);
   const head = fails.length
     ? `Board self-check: ${failed.join("; ")}`
-    :`Board self-check: no failures in ${bc.men} men`;
+    : `Board self-check: no failures in ${bc.men} men`;
   return [
-    { cls: "head", kind: "info", text: `${head}${conflicts.length ? `; ${conflicts.length} for you to settle` : ""} (${time})` },
+    {
+      cls: "head",
+      kind: "info",
+      text: `${head}${conflicts.length ? `; ${conflicts.length} for you to settle` : ""} (${time})`,
+    },
     ...minutes,
     ...tail,
   ];

@@ -28,7 +28,8 @@ export function outAge(e) {
   if (e.status === "probable") return "";
   if (e.missed === null || e.missed === undefined) return "games out not known";
   if (e.playedYet === false) return "out all season";
-  if (e.status !== "out") return e.missed === 0 ? "played last game" : e.missed === 1 ? "missed last game" : `out ${e.missed} games`;
+  if (e.status !== "out")
+    return e.missed === 0 ? "played last game" : e.missed === 1 ? "missed last game" : `out ${e.missed} games`;
   return e.missed <= NEW_OUT_GAMES ? `${ordinal(e.missed + 1)} game out` : `out ${e.missed} games`;
 }
 /** His line under the name: why and how long ("Knee · new tonight", "Ankle · out 12 games"). Pure. */
@@ -73,7 +74,9 @@ function teamHtml(code, men, x) {
   if (!men.length) return "";
   const of = (w) => men.filter((e) => e.weight === w),
     body =
-      of("big").map((e) => bigHtml(e, x)).join("") +
+      of("big")
+        .map((e) => bigHtml(e, x))
+        .join("") +
       of("mid").map(midHtml).join("") +
       of("long").map(faintHtml).join("") +
       of("faint").map(faintHtml).join("") +
@@ -107,10 +110,19 @@ const QUIET_WORDS = { stars: "star injuries", starters: "star or starter injurie
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 /** The words at the top: what tonight holds in the view on show. Pure. */
 export function headWords(counts, view) {
-  if (view === "all") return { head: "Every man out or in doubt tonight", sub: "stars large, starters medium, role players small" };
-  const stars = counts.stars ? `${plural(counts.stars, "star injury", "star injuries")} tonight` : "No star injuries tonight";
-  if (view === "stars") return { head: stars, sub: `new or uncertain: Questionable, Doubtful, or out ${NEW_OUT_GAMES + 1} games or fewer` };
-  return { head: stars, sub: counts.starters ? `and ${plural(counts.starters, "starter", "starters")} new or uncertain` : "and no starter new or uncertain" };
+  if (view === "all")
+    return { head: "Every man out or in doubt tonight", sub: "stars large, starters medium, role players small" };
+  const stars = counts.stars
+    ? `${plural(counts.stars, "star injury", "star injuries")} tonight`
+    : "No star injuries tonight";
+  if (view === "stars")
+    return { head: stars, sub: `new or uncertain: Questionable, Doubtful, or out ${NEW_OUT_GAMES + 1} games or fewer` };
+  return {
+    head: stars,
+    sub: counts.starters
+      ? `and ${plural(counts.starters, "starter", "starters")} new or uncertain`
+      : "and no starter new or uncertain",
+  };
 }
 
 /**
@@ -129,7 +141,10 @@ export function screenHtml(sv, games, view, x) {
   }
   const { head, sub } = headWords(sv.counts, view),
     views = `<div class="ij-views" role="group" aria-label="Which injuries">${Object.entries(VIEW_WORDS)
-      .map(([v, words]) => `<button type="button" data-inj-view="${v}" class="${v === view ? "on" : ""}" aria-pressed="${v === view}">${words}</button>`)
+      .map(
+        ([v, words]) =>
+          `<button type="button" data-inj-view="${v}" class="${v === view ? "on" : ""}" aria-pressed="${v === view}">${words}</button>`,
+      )
       .join("")}</div>`;
   return (
     `<div class="ij-head"><div class="ij-say"><b>${esc(head)}</b><span>${esc(sub)}</span></div>${views}</div>` +
@@ -137,7 +152,9 @@ export function screenHtml(sv, games, view, x) {
     (sv.strip.length
       ? `<p class="ij-strip"><b>Stars out a while</b>${sv.strip.map((e) => `<span ${open(e)}>${esc(e.name)} <small>${esc(e.team)}, ${esc(outAge(e))}</small></span>`).join("")}</p>`
       : "") +
-    (quiet.length ? `<p class="ij-quiet"><b>${plural(quiet.length, "game", "games")} with no ${QUIET_WORDS[view] ?? "injuries"}</b> ${esc(quiet.join(" · "))}</p>` : "")
+    (quiet.length
+      ? `<p class="ij-quiet"><b>${plural(quiet.length, "game", "games")} with no ${QUIET_WORDS[view] ?? "injuries"}</b> ${esc(quiet.join(" · "))}</p>`
+      : "")
   );
 }
 
@@ -149,7 +166,11 @@ export function footHtml(sv, lines, cut = null) {
       : "the league's top men by DraftKings points a game";
   const rule = `Star: ${star}; Starter: started most of his games; Role: the rest. New or uncertain, shown large: Questionable, Doubtful, or tonight his 1st to ${ordinal(NEW_OUT_GAMES + 1)} game out; from his ${ordinal(NEW_OUT_GAMES + 2)} straight game out he is shown smaller, his absence by then in his teammates' minutes. Within a tier, the man whose sitting moves the most minutes and points to his teammates comes first (the Console's what-if, as GM Mode's Sit).`;
   const more = [...lines];
-  if (sv.counts.board.length) more.push(`Not in the league's season totals, so tiered by his role on the board: ${sv.counts.board.join(", ")}.`);
-  if (sv.counts.unlisted) more.push(`Not listed: ${sv.counts.unlisted} on G League assignment, sat by the coach, or not yet played this season and not hurt.`);
+  if (sv.counts.board.length)
+    more.push(`Not in the league's season totals, so tiered by his role on the board: ${sv.counts.board.join(", ")}.`);
+  if (sv.counts.unlisted)
+    more.push(
+      `Not listed: ${sv.counts.unlisted} on G League assignment, sat by the coach, or not yet played this season and not hurt.`,
+    );
   return `<p class="ij-rule">${esc(rule)}</p>${more.length ? `<p class="ij-note">${esc(more.join(" "))}</p>` : ""}`;
 }

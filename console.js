@@ -131,7 +131,8 @@ export function keepTypedKept(c, slate, line) {
 }
 
 /** The Console's foot line naming his typed minutes still typed on the slate on show (keepTypedKept's record); "" with none or for another slate. Pure. */
-export const typedKeptFootHtml = (kept, slate) => (kept?.line && kept.slate === slate ? `<p class="cfoot">${esc(kept.line)}</p>` : "");
+export const typedKeptFootHtml = (kept, slate) =>
+  kept?.line && kept.slate === slate ? `<p class="cfoot">${esc(kept.line)}</p>` : "";
 
 /** The team's save notes at its foot (noteSaves). "" when none. Pure. */
 export const saveNotesFootHtml = (lines) =>
@@ -168,7 +169,8 @@ function pageHtml(c, news) {
     kept = typedKeptFootHtml(c.typedKept, c.slate),
     foot = `${held ? `<p class="cfoot">${esc(held)}</p>` : ""}${kept}${readFootHtml(c.readFail, c.inputsAt)}`; // a send the moving numbers held back, his typed minutes still typed, and a failed refresh: at the page's foot, under either view (G64)
   const sn = saveFootNotes(c);
-  const edited = c.inputs.teams?.[G.cur]?.edited_note, editedFoot = edited ? `<p class="cfoot">${esc(`${G.cur}: ${edited}`)}</p>` : ""; // a started team he changed: its figures were made again at his edit (minutes/snapshot.js)
+  const edited = c.inputs.teams?.[G.cur]?.edited_note,
+    editedFoot = edited ? `<p class="cfoot">${esc(`${G.cur}: ${edited}`)}</p>` : ""; // a started team he changed: its figures were made again at his edit (minutes/snapshot.js)
   if (G.view !== "all")
     return `${withAllChip(team, false)}${roleMarksFootHtml(c.model.TEAMS[G.cur], c.model.ST[G.cur], G.cur)}${saveNotesFootHtml(sn.warn)}${editedFoot}${foot}`; // his standing role marks, at the foot (G64)
   const words = !news
@@ -490,7 +492,17 @@ const SHELL = `<div id="app"></div>`;
  *  without it onWork is called), news: { slateData() -> the slate with the board's rows, tips() -> { tip, tipAt } }
  *  (the lineup news strip, the Status column and the All teams page; without it none reads the news), retryMs (after a failed read of the inputs, the wait before the next; tests shorten it) }.
  *  show() never rejects: its trouble goes to showError. */
-export function createConsole({ el, api, toast, colourOf, onPlayers, onWork, onSync = null, news, retryMs = READ_RETRY_MS }) {
+export function createConsole({
+  el,
+  api,
+  toast,
+  colourOf,
+  onPlayers,
+  onWork,
+  onSync = null,
+  news,
+  retryMs = READ_RETRY_MS,
+}) {
   el.innerHTML = SHELL;
   const c = {
     el,

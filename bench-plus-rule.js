@@ -25,7 +25,10 @@ function recentMean(mins) {
  */
 export function benchPlusBy(rows, { read = true } = {}) {
   if (!read) return { ok: false, mean: null, n: 0, unknown: 0, words: "no box-score games read" };
-  const off = rows.filter((r) => r.started === false).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).map((r) => r.min),
+  const off = rows
+      .filter((r) => r.started === false)
+      .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
+      .map((r) => r.min),
     unknown = rows.filter((r) => r.started !== true && r.started !== false).length;
   const n = off.length,
     mean = recentMean(off),

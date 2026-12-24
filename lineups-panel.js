@@ -244,7 +244,8 @@ export function fitNames(el) {
   const cut = names.filter((b) => isCut(b));
   for (const b of cut) b.textContent = b.dataset.short;
   // An initial and last name still too wide wraps at its space instead (optimizer-panel.css .nwrap): a name is never cut (walkthrough 12-14, item 3).
-  for (const b of all) if (b.textContent === b.dataset.short && !b.classList?.contains("nwrap") && isCut(b)) b.classList?.add("nwrap");
+  for (const b of all)
+    if (b.textContent === b.dataset.short && !b.classList?.contains("nwrap") && isCut(b)) b.classList?.add("nwrap");
   return cut.length;
 }
 
@@ -300,7 +301,13 @@ export function download(X, given, own) {
     old = given.filter(isOld),
     entries = given.filter((e) => !isOld(e));
   if (old.length && !entries.length)
-    return X.toast(oldRefusal(buildOf(X.P, old[0].bid), `DK file not written. ${old[0].mode} build of ${builtAtText(old[0].builtAt)}:`), "err");
+    return X.toast(
+      oldRefusal(
+        buildOf(X.P, old[0].bid),
+        `DK file not written. ${old[0].mode} build of ${builtAtText(old[0].builtAt)}:`,
+      ),
+      "err",
+    );
   // A man a new pull took off the slate, or newly Out, or already Out when the lineup was built, is named before anything else is
   // checked: a built lineup by its frozen men against the board now (lineupRefusals) and the board's own Out status, a saved one by
   // the board now (savedRefusal). The file is named from what it holds, never from the panel's mode.
@@ -333,9 +340,7 @@ export function download(X, given, own) {
     entries.map((e) => e.ids.map((id) => c.byId.get(id) ?? null)),
     {
       pinsOf: (i) =>
-        entries[i].kind === "build"
-          ? latePinsOf(buildOf(X.P, entries[i].bid), entries[i].ids)
-          : pinAll(entries[i].ids),
+        entries[i].kind === "build" ? latePinsOf(buildOf(X.P, entries[i].bid), entries[i].ids) : pinAll(entries[i].ids),
     },
   );
   // The file's problems count the lineups in the file; the message names the card Adam sees.
@@ -346,7 +351,10 @@ export function download(X, given, own) {
     );
   own.saveFile(out.text, `${c.name}-${part}-${entries.length}lineups.csv`);
   if (old.length)
-    X.toast(`${entries.length} ${entries.length === 1 ? "lineup" : "lineups"} written; ${oldCount(old)} left out, from before your last change.`, "err");
+    X.toast(
+      `${entries.length} ${entries.length === 1 ? "lineup" : "lineups"} written; ${oldCount(old)} left out, from before your last change.`,
+      "err",
+    );
 }
 
 /** A swap's Use: the options are worked out again now (a game may have tipped since the tab drew), then the man goes in. A
@@ -358,9 +366,7 @@ export function swapUse(X, key, inId, own) {
   // The men sit as the card draws them (cardSeat), so a swap replaces one man and moves nobody else.
   const seat = ids ? cardSeat(own.lateSwapSeat, key[0] === "b" ? buildOf(P, key.split(":")[1]) : null, ids) : null;
   const o =
-    ids && open?.key === key
-      ? swapOptions(ids, open.id, swapContextFor(X.ctx(), seat, modeOfKey(P, key)))
-      : null; // the card's own mode's excludes, locks and NO (review 11-20)
+    ids && open?.key === key ? swapOptions(ids, open.id, swapContextFor(X.ctx(), seat, modeOfKey(P, key))) : null; // the card's own mode's excludes, locks and NO (review 11-20)
   const wait = o ? useWait(o.out, X.ctx().byId.get(inId)) : null; // checked again at the click: a guess may have started since the panel drew (review 11-21 round 2, item 3)
   if (wait) {
     X.toast(wait, "err");

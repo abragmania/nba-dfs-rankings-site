@@ -14,26 +14,48 @@ function normalWords(f, man, starter) {
   if (!f.of) return `no games for this team`;
   if (f.of === "team") return `no games this season: what this team's starters at his spot play`;
   if (f.of === "dressed") return `the average of ${f.left}`; // a bench man's usual from his games dressed (role-mean.js dressedFigure)
-  const games = f.of === "s" ? plural(f.n, "start") : f.of === "b" ? plural(f.n, "game") + " off the bench" : plural(f.n, "game");
+  const games =
+    f.of === "s" ? plural(f.n, "start") : f.of === "b" ? plural(f.n, "game") + " off the bench" : plural(f.n, "game");
   // lead: his starts with the latest weighing most (predictor-core.js starterFigs), no plain average
-  const own = [f.lead ? `the average of ${games}${from}, the latest weighing most` : `the plain average of ${games}${from}`, starter && f.fillIn ? "not a usual starter" : "", f.left].filter(Boolean).join(", ");
+  const own = [
+    f.lead ? `the average of ${games}${from}, the latest weighing most` : `the plain average of ${games}${from}`,
+    starter && f.fillIn ? "not a usual starter" : "",
+    f.left,
+  ]
+    .filter(Boolean)
+    .join(", ");
   // blend: his starts are some games old, so they count only in part beside what a fill-in has (predictor-core.js startedFigure)
   if (!f.blend) return own;
   const pct = Math.round(f.blend.w * 100),
-    rest = f.blend.bOf === "b" ? `the ${f.blend.b.toFixed(1)} of his games off the bench` : f.blend.bOf === "team" ? `the ${f.blend.b.toFixed(1)} this team's starters at his spot play` : `the ${f.blend.b.toFixed(1)} of all his games`;
+    rest =
+      f.blend.bOf === "b"
+        ? `the ${f.blend.b.toFixed(1)} of his games off the bench`
+        : f.blend.bOf === "team"
+          ? `the ${f.blend.b.toFixed(1)} this team's starters at his spot play`
+          : `the ${f.blend.b.toFixed(1)} of all his games`;
   return `${pct}% his starts' ${f.blend.s.toFixed(1)} (${own}; his latest start some games back) and ${100 - pct}% ${rest}`;
 }
 
-const spotWords = (spot, plays) => (plays.from === "none" ? "no position known" : `${spot ? `starts at ${spot}` : `plays mostly ${mainSpot(plays.shares)}`}${plays.from === "chart" ? ", his position from the depth chart alone" : ""}`);
+const spotWords = (spot, plays) =>
+  plays.from === "none"
+    ? "no position known"
+    : `${spot ? `starts at ${spot}` : `plays mostly ${mainSpot(plays.shares)}`}${plays.from === "chart" ? ", his position from the depth chart alone" : ""}`;
 
 /** The spots a man of these shares can take open minutes at, and what was open there. */
 function openWords(at, open, up, min, standIn, took) {
   const short = SPOTS.filter((s) => (at[s] ?? 0) > 0 && open[s] >= 0.05);
   // the men beside him may have moved over to the open spot and left him theirs
-  const his = !took.length || took.some((s) => (open[s] ?? 0) >= 0.05) ? "" : `, his at ${listWords(took)} as others move over`;
-  const where = (short.length ? `${listWords(short.map((s) => `${open[s].toFixed(1)} open at ${s}`))} tonight` : "minutes open at other spots tonight") + his;
-  if (min > up + 0.05 && standIn) return `${where}: past ${up.toFixed(1)}, on to what the regular starters beside him play`;
-  return min > up + 0.05 ? `${where}, past his usual high of ${up.toFixed(1)}: his spot was still open with the men who play it at theirs` : `${where}, with room up to ${up.toFixed(1)}`;
+  const his =
+    !took.length || took.some((s) => (open[s] ?? 0) >= 0.05) ? "" : `, his at ${listWords(took)} as others move over`;
+  const where =
+    (short.length
+      ? `${listWords(short.map((s) => `${open[s].toFixed(1)} open at ${s}`))} tonight`
+      : "minutes open at other spots tonight") + his;
+  if (min > up + 0.05 && standIn)
+    return `${where}: past ${up.toFixed(1)}, on to what the regular starters beside him play`;
+  return min > up + 0.05
+    ? `${where}, past his usual high of ${up.toFixed(1)}: his spot was still open with the men who play it at theirs`
+    : `${where}, with room up to ${up.toFixed(1)}`;
 }
 
 /**
@@ -41,8 +63,35 @@ function openWords(at, open, up, min, standIn, took) {
  * playsOf's; at: where he claims; hold: return-ramp.js holdOf's, or null; limit: { v, kind ("restriction" | "limit") } or null; fixed: Adam's own usual for him, or null; claim: what he claimed; open: the minutes open at
  * each spot; upper: how far he goes tonight; asked: what the team's men came to before the fit; usual: the same before anyone starting in went up; now: his minutes at each spot in the end; shared: what he then took back or gave back (team-minutes.js settleTogether's, each with the other man's name), on top of min. Pure.
  */
-export function movesOf({ min, f, man, seat, seatWhy = "", spot, plays, at, hold, limit, fixed, claim, open, upper, asked = 0, usual = 0, now = {}, shared = [], flow = 0, flowWords = "" }) {
-  const moves = [{ step: "normal", delta: f.v, words: `base ${f.v.toFixed(1)} min (${[normalWords(f, man, seat === "five"), spotWords(spot, plays), seat === "none" ? "" : seatWhy].filter(Boolean).join("; ")})` }];
+export function movesOf({
+  min,
+  f,
+  man,
+  seat,
+  seatWhy = "",
+  spot,
+  plays,
+  at,
+  hold,
+  limit,
+  fixed,
+  claim,
+  open,
+  upper,
+  asked = 0,
+  usual = 0,
+  now = {},
+  shared = [],
+  flow = 0,
+  flowWords = "",
+}) {
+  const moves = [
+    {
+      step: "normal",
+      delta: f.v,
+      words: `base ${f.v.toFixed(1)} min (${[normalWords(f, man, seat === "five"), spotWords(spot, plays), seat === "none" ? "" : seatWhy].filter(Boolean).join("; ")})`,
+    },
+  ];
   // under two thousandths is the rounding of the sums, no move of his
   const add = (step, delta, words) => (Math.abs(delta) > 0.002 ? moves.push({ step, delta, words }) : 0);
   if (fixed !== null) {
@@ -53,10 +102,30 @@ export function movesOf({ min, f, man, seat, seatWhy = "", spot, plays, at, hold
   const plan = seat === "five" || seat === "rotation";
   const got = min - (plan ? claim : 0);
   if (!plan) add("seat", -f.v, seat === "none" ? seatWhy || "no minutes tonight" : "outside tonight's rotation");
-  if (got > 0) add("open", got, seat === "five" && f.fillIn && min <= upper + 0.05 ? `a starter's minutes at ${spot} come before the bench's, up to ${upper.toFixed(1)}, what the regular starters beside him play or the starters at his spot do, whichever is less${asked - TEAM_MINUTES > 0.05 ? "; then he gives the same part as the bench to fit 240" : ""}` : openWords(at, open, upper, min, seat === "five" && f.fillIn, SPOTS.filter((s) => (now[s] ?? 0) - (plan ? claim * (at[s] ?? 0) : 0) > 0.05)));
+  if (got > 0)
+    add(
+      "open",
+      got,
+      seat === "five" && f.fillIn && min <= upper + 0.05
+        ? `a starter's minutes at ${spot} come before the bench's, up to ${upper.toFixed(1)}, what the regular starters beside him play or the starters at his spot do, whichever is less${asked - TEAM_MINUTES > 0.05 ? "; then he gives the same part as the bench to fit 240" : ""}`
+        : openWords(
+            at,
+            open,
+            upper,
+            min,
+            seat === "five" && f.fillIn,
+            SPOTS.filter((s) => (now[s] ?? 0) - (plan ? claim * (at[s] ?? 0) : 0) > 0.05),
+          ),
+    );
   if (got < 0) {
     const over = asked - TEAM_MINUTES;
-    add("too_many", got, over > 0.05 ? `the team's usual minutes add to ${usual.toFixed(0)}${asked.toFixed(0) !== usual.toFixed(0) ? `, and to ${asked.toFixed(0)} once anyone starting in for another goes up` : ""}: the usual starters and Bench+ men keep theirs, a stand-in starter and the other bench men give to fit 240, never a big for a guard or a guard for a big` : "more men at his spot than minutes there: the bench men at it give together");
+    add(
+      "too_many",
+      got,
+      over > 0.05
+        ? `the team's usual minutes add to ${usual.toFixed(0)}${asked.toFixed(0) !== usual.toFixed(0) ? `, and to ${asked.toFixed(0)} once anyone starting in for another goes up` : ""}: the usual starters and Bench+ men keep theirs, a stand-in starter and the other bench men give to fit 240, never a big for a guard or a guard for a big`
+        : "more men at his spot than minutes there: the bench men at it give together",
+    );
   }
   if (!plan) return moves;
   for (const s of shared) add("together", s.delta, sharedWords(s));
@@ -65,7 +134,8 @@ export function movesOf({ min, f, man, seat, seatWhy = "", spot, plays, at, hold
   const eased = hold ? hold.to : f.v,
     own = claim - flow;
   if (hold) add("hold", eased - f.v, rampWords(hold));
-  if (own < eased - 1e-9 && limit && (seat === "five" || limit.v <= BENCH_MAX)) add("limit", own - eased, limitWords(limit));
+  if (own < eased - 1e-9 && limit && (seat === "five" || limit.v <= BENCH_MAX))
+    add("limit", own - eased, limitWords(limit));
   else if (own < eased - 1e-9 && seat !== "five") add("past_high", own - eased, `a bench player stops at ${BENCH_MAX}`);
   return moves;
 }
@@ -73,11 +143,13 @@ export function movesOf({ min, f, man, seat, seatWhy = "", spot, plays, at, hold
 /** What two men share, from their games together. The amount is the move's own, so it is not said twice. */
 function sharedWords({ delta, name, share, games, lost }) {
   const part = `${Math.round(share * 100)}% of the minutes`;
-  if (delta < 0) return `given back to ${name}, who takes ${part} when both play, counted half beside who starts tonight (${plural(games, "game")})`;
+  if (delta < 0)
+    return `given back to ${name}, who takes ${part} when both play, counted half beside who starts tonight (${plural(games, "game")})`;
   return `back of the ${lost.toFixed(1)} he loses to ${name} starting: he takes ${part} when both play, counted half beside who starts tonight (${plural(games, "game")})`;
 }
 
-const limitWords = (l) => `to ${l.kind === "limit" ? "your cap override" : "his minutes restriction"} of ${l.v.toFixed(1)}`;
+const limitWords = (l) =>
+  `to ${l.kind === "limit" ? "your cap override" : "his minutes restriction"} of ${l.v.toFixed(1)}`;
 
 /** His why line from his moves, each to a tenth; the tenths lost in rounding go to the largest move after the first, so the line adds up to the minutes printed. Pure. */
 export function whyLine(moves, min) {
@@ -91,7 +163,13 @@ export function whyLine(moves, min) {
     d[to] = tenth(d[to] + off);
   }
   return shown
-    .map((m, i) => (i === 0 ? m.words.replace(/^base -?[\d.]+/, `base ${d[0].toFixed(1)}`) : d[i] ? `${d[i] > 0 ? "+" : ""}${d[i].toFixed(1)}${m.words.startsWith("to ") || m.words.startsWith("on ") ? " " : ": "}${m.words}` : ""))
+    .map((m, i) =>
+      i === 0
+        ? m.words.replace(/^base -?[\d.]+/, `base ${d[0].toFixed(1)}`)
+        : d[i]
+          ? `${d[i] > 0 ? "+" : ""}${d[i].toFixed(1)}${m.words.startsWith("to ") || m.words.startsWith("on ") ? " " : ": "}${m.words}`
+          : "",
+    )
     .filter(Boolean)
     .join(", ");
 }

@@ -19,7 +19,8 @@ export const UNKNOWN_WHY = "whether he plays is not known";
 export const outFor = (p, { engine = false } = {}) =>
   p?.his === "in" ? false : p?.his === "out" ? true : engine && p?.ours?.playing === false;
 /** Whether a man sits at 0 minutes only because he is Doubtful (server/minutes/inputs.js newsOuts words it so): the Player list keeps him in its In view with a D until he is Out (Adam 12:42 PM 12-21). His own call wins. Pure. */
-export const doubtfulNow = (p) => !p?.his && p?.ours?.playing === false && /^Doubtful\b/i.test(p.ours.marks?.status?.text ?? "");
+export const doubtfulNow = (p) =>
+  !p?.his && p?.ours?.playing === false && /^Doubtful\b/i.test(p.ours.marks?.status?.text ?? "");
 /**
  * Whether his typed projection `typed` on man `p` is set aside (Adam 5:33 PM: a man the board shows Out has no projection): a number other than 0 on a man not playing tonight, outFor with the engine
  * (his In first, then his Out, then our engine's Out). Kept as he typed it and counted again once he plays. Pure. One copy: the merge (server/slate/overrides.js), the instant guess

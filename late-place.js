@@ -86,7 +86,10 @@ function startedAt(ls, player, idx, was, x) {
   const targets =
     idx != null
       ? [idx]
-      : [...mine.filter((i) => ls.slots[i] == null), ...mine.filter((i) => ls.slots[i] != null && !x.started.has(ls.slots[i]))];
+      : [
+          ...mine.filter((i) => ls.slots[i] == null),
+          ...mine.filter((i) => ls.slots[i] != null && !x.started.has(ls.slots[i])),
+        ];
   let stuck = null;
   for (const to of targets) {
     const slots = ls.slots.map((man, i) => (i === was ? null : man)),
@@ -110,7 +113,8 @@ function startedAt(ls, player, idx, was, x) {
 export function seatLike(ls, ids, started) {
   const held = new Set(ls.slots.filter((id) => id != null));
   const same =
-    [...held].every((id) => ids.includes(id)) && ls.slots.every((id, i) => id == null || !started.has(id) || ids[i] === id);
+    [...held].every((id) => ids.includes(id)) &&
+    ls.slots.every((id, i) => id == null || !started.has(id) || ids[i] === id);
   if (!same) return { slots: ls.slots, userPins: ls.userPins };
   const slots = ids.map((id) => (held.has(id) ? id : null));
   return { slots, userPins: marksFor(ls, slots, started) };

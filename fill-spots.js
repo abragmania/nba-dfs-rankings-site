@@ -44,7 +44,8 @@ export function planFill({ spots, saved, pool }) {
   const assignments = gppSpots.slice(0, gpp.length).map((s, i) => ({ spot: s.name, lineup_id: String(gpp[i].id) }));
   const cashSpot = free.find((s) => isCashSpot(s.name));
   const cash = ok.filter((l) => l.mode === "Cash");
-  if (cashSpot && cash.length === 1 && !kept.has(keyOf(cash[0].slots))) assignments.unshift({ spot: cashSpot.name, lineup_id: String(cash[0].id) });
+  if (cashSpot && cash.length === 1 && !kept.has(keyOf(cash[0].slots)))
+    assignments.unshift({ spot: cashSpot.name, lineup_id: String(cash[0].id) });
   const given = new Map(assignments.map((a) => [a.spot, keyOf(ok.find((l) => String(l.id) === a.lineup_id).slots)]));
   const after = spots.map((s) => ({ ...s, key: given.get(s.name) ?? keyOf(s.lineup) }));
   const unfilled = after.filter((s) => !given.has(s.name) && s.key !== "");
@@ -64,7 +65,11 @@ export function planFill({ spots, saved, pool }) {
 /** What was done and what was not, in one message. */
 export function fillWords(plan) {
   const n = plan.assignments.length;
-  const parts = [n ? `${n} ${n === 1 ? "spot" : "spots"} filled from your saved lineups, highest projection first` : "No spot was filled"];
+  const parts = [
+    n
+      ? `${n} ${n === 1 ? "spot" : "spots"} filled from your saved lineups, highest projection first`
+      : "No spot was filled",
+  ];
   if (plan.asSet.length) parts.push(`left as you set: ${plan.asSet.join(", ")}`);
   if (plan.empty.length) parts.push(`not filled: ${plan.empty.join(", ")}`);
   if (plan.twice.length) parts.push(`holding the same lineup as another spot: ${plan.twice.join(", ")}`);
@@ -72,6 +77,9 @@ export function fillWords(plan) {
   if (plan.cashChoice) parts.push(`${plan.cashChoice} Cash lineups are saved, so pick the Cash one in its list`);
   if (plan.spare) parts.push(`${plan.spare} saved GPP ${plan.spare === 1 ? "lineup" : "lineups"} had no spot left`);
   if (plan.out) parts.push(`${plan.out} skipped for holding a man who is Out or off the slate`);
-  if (plan.noTotal) parts.push(`${plan.noTotal} saved GPP ${plan.noTotal === 1 ? "lineup was" : "lineups were"} ranked last for holding a man with no projection`);
+  if (plan.noTotal)
+    parts.push(
+      `${plan.noTotal} saved GPP ${plan.noTotal === 1 ? "lineup was" : "lineups were"} ranked last for holding a man with no projection`,
+    );
   return `${parts.join("; ")}.`;
 }

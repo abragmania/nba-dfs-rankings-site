@@ -69,7 +69,12 @@ function rowCells(T, t, r) {
     tMin = tonightMin(T, p),
     tUsg = tonightUsg(T, p); // "moved" is against Tonight
   return {
-    m: cell("m", r.min, num(r.min) ? wholeText(r.min) : "", stc(r.pinned.m, num(tMin) && Math.abs(r.min - tMin) > 0.05)),
+    m: cell(
+      "m",
+      r.min,
+      num(r.min) ? wholeText(r.min) : "",
+      stc(r.pinned.m, num(tMin) && Math.abs(r.min - tMin) > 0.05),
+    ),
     u: cell("u", r.usg, num(r.usg) ? f1(r.usg) : "", stc(r.pinned.u, num(tUsg) && Math.abs(r.usg - tUsg) > 0.05)),
     d: cell(
       "d",
@@ -97,7 +102,9 @@ export function basisText(r) {
   if (r.out) return "out";
   if (r.pinned.m) return "typed by you";
   if (r.pinned.a)
-    return num(r.min_model) ? `the model's ${wholeText(r.min_model)}, your ${adjText(r.adj)}` : `your ${adjText(r.adj)}, no model figure`; // his adjustment on the model (Adam 6:23 PM 12-23)
+    return num(r.min_model)
+      ? `the model's ${wholeText(r.min_model)}, your ${adjText(r.adj)}`
+      : `your ${adjText(r.adj)}, no model figure`; // his adjustment on the model (Adam 6:23 PM 12-23)
   if (r.pinned.r) return "role figure"; // never the engine's why sentence on a page (Adam 1:38 PM 12-01; it stays in the API answer)
   if (r.min_from_ours) return "ours"; // the chart's basis is in the Ours column's tooltip and this cell's
   const tg = r.p ? (r.p.out ? 0 : r.p.min) : null; // an untouched man the hand-outs moved off TwoGun's figure is the model's

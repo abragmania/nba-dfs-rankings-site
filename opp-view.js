@@ -236,7 +236,13 @@ export function buildRows(p, dash, big = null) {
     s.t === null
       ? dash("no DK/min before tonight's game to size it")
       : `<small class="cfk">${dkText(s.k)}</small> <span class="oxn ${shade(s.t)}">${pctText(s.t)}</span>`;
-  const sum = thou(e.season) + (by.usage?.k ?? 0) + s.k + (by.pace?.k ?? 0) + (by.adjust?.k ?? 0) + (by.bonus?.state === "on" ? by.bonus.k : 0);
+  const sum =
+    thou(e.season) +
+    (by.usage?.k ?? 0) +
+    s.k +
+    (by.pace?.k ?? 0) +
+    (by.adjust?.k ?? 0) +
+    (by.bonus?.state === "on" ? by.bonus.k : 0);
   // No Base rate row; the build starts from the card's Season row and its first step is Past seasons + DD bonus (named for what it is, question M-40, Adam 12-19; it was Recent form): his model base with the double-double bonus minus Season, the bonus in no row
   // of its own (Adam 5:20 PM 12-14). Season missing: that row's base figure itself is the starting line, with a dash note.
   const base = thou(e.season) + (by.bonus?.state === "on" ? by.bonus.k : 0),
@@ -260,10 +266,7 @@ export function buildRows(p, dash, big = null) {
       .filter((k) => by[k])
       .map((k) => ({
         key: k,
-        label:
-          k === "usage"
-            ? usageLabel(by[k], p.usage, big)
-            : { pace: "Pace", adjust: "Third-year step" }[k],
+        label: k === "usage" ? usageLabel(by[k], p.usage, big) : { pace: "Pace", adjust: "Third-year step" }[k],
         labelHtml: k === "usage" ? usageLabelHtml(by[k], p.usage, big) : "",
         note:
           k === "usage"

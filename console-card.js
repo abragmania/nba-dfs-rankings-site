@@ -283,7 +283,8 @@ export function cardApi(c, ensure) {
     undoNews: (team, key) => M.undoNews(c, team, key),
     /** The player card's moves: held for its Apply (applyNow), never sent by themselves. */
     setRole: (team, id, role) => cardMove(() => M.setRole(c, team, id, role)),
-    setPin: (team, id, k, v) => cardMove(() => (k === "m" ? M.setMinutes(c, team, id, v) : M.setPin(c, team, id, k, v))), // minutes are kept as his adjustment (console-moves.js setMinutes)
+    setPin: (team, id, k, v) =>
+      cardMove(() => (k === "m" ? M.setMinutes(c, team, id, v) : M.setPin(c, team, id, k, v))), // minutes are kept as his adjustment (console-moves.js setMinutes)
     setPick: (team, id, pickId) => cardMove(() => setPick(c, team, id, pickId)), // whom his Starter mark replaces; null: the rule's choice
     clearPin: (team, id, k) => cardMove(() => (k === "m" ? M.dropMark(c, team, id, "m") : M.clearPin(c, team, id, k))),
     /** The board's Min and DK/m TON cells (board-marks.js): his number, sent at once; minutes are a total kept as his adjustment on the model (console-moves.js setMinutes). False when the man is Out in the console. */

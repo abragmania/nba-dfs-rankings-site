@@ -55,7 +55,8 @@ export async function build(X) {
     P.optAsking = false;
   }
   if (!got.here || P.running) return;
-  if (P.mode !== mode || Boolean(P.ls) !== late) return X.toast("Nothing was built: the mode changed as you pressed Build. Press it again.", "err");
+  if (P.mode !== mode || Boolean(P.ls) !== late)
+    return X.toast("Nothing was built: the mode changed as you pressed Build. Press it again.", "err");
   if (got.moved.includes(mode)) X.toast(`Your ${mode} settings were changed on another screen; this build uses them.`);
   return buildNow(X, P.ls?.plain ? null : got.unchecked); // Late Optimize with Settings off reads none of them
 }
@@ -140,7 +141,12 @@ async function buildNow(X, unchecked = null) {
     const out = withUnchecked(
       await postBuild(
         X,
-        { mode, settings: exposure ? { ...settings, exposure } : settings, ...(hand ? { handPicks: hand } : {}), waitMs },
+        {
+          mode,
+          settings: exposure ? { ...settings, exposure } : settings,
+          ...(hand ? { handPicks: hand } : {}),
+          waitMs,
+        },
         watch,
       ),
       unchecked,
@@ -208,7 +214,8 @@ async function buildNow(X, unchecked = null) {
 /** A build that ends with its button off screen says so: nothing else near the man clicking down the table would show it. old: it made no lineups. */
 function endNotice(X, old = false) {
   const r = X.el.querySelector('[data-op="build"]')?.getBoundingClientRect?.();
-  if (r && (r.bottom < 0 || r.top > window.innerHeight)) X.toast(old ? "Build finished with no lineups." : "Build finished.");
+  if (r && (r.bottom < 0 || r.top > window.innerHeight))
+    X.toast(old ? "Build finished with no lineups." : "Build finished.");
 }
 
 /** A Late run in board mode `mode` that made no lineups: that mode's still on show, and its kept run, are marked old (Adam 12-15, landmine 1);

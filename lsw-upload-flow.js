@@ -167,7 +167,10 @@ export async function loadSaved() {
   L.saved = saved;
   L.savedErr = err;
   try {
-    L.svNames = cardNames(saved,loadSavedNames((fn) => fn(), slate));
+    L.svNames = cardNames(
+      saved,
+      loadSavedNames((fn) => fn(), slate),
+    );
   } catch (e) {
     console.warn("Saved lineup names unreadable here:", e.message);
     L.svNames = null;
@@ -183,7 +186,10 @@ export function manName(id) {
 const spotsUrl = () => `/api/slate/${encodeURIComponent(L.slate)}/spots`;
 /** The Lineups tab's spots file as the server holds it now, or one change sent to it. */
 async function spotsFile(body) {
-  const r = await fetch(spotsUrl(), body ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : undefined);
+  const r = await fetch(
+    spotsUrl(),
+    body ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : undefined,
+  );
   const j = await r.json();
   if (!r.ok) throw new Error(j.error?.message ?? `HTTP ${r.status}`);
   return j.spots ?? {};
@@ -206,11 +212,16 @@ export async function undoFillSpots() {
     L.busy = false;
     await load(true);
     const stuck = (j.outcomes ?? []).filter((o) => o.status === "flagged").map((o) => `${o.spot} (${o.reason})`);
-    L.msg = stuck.length ? { kind: "warn", text: `Undone, except ${stuck.join(", ")}.` } : { kind: "ok", text: "Undone: every spot holds what it held before the fill." };
+    L.msg = stuck.length
+      ? { kind: "warn", text: `Undone, except ${stuck.join(", ")}.` }
+      : { kind: "ok", text: "Undone: every spot holds what it held before the fill." };
   } catch (e) {
     if (mine !== epoch) return;
     L.busy = false;
-    L.msg = { kind: "err", text: `The spots here are back, but the Lineups tab's spots could not be put back: ${e.message}` };
+    L.msg = {
+      kind: "err",
+      text: `The spots here are back, but the Lineups tab's spots could not be put back: ${e.message}`,
+    };
   }
   render();
 }
@@ -234,7 +245,12 @@ export async function fillSpots() {
   };
   // A spot waiting on a lineup from the Lineups tab is one he set, though it still reads as uploaded here.
   const waiting = new Set((L.M.pendingSpots ?? []).map((p) => p.spot));
-  const spots = L.M.spots.map((s) => ({ name: s.name, mode: s.mode, lineup: s.slots.map((x) => x.dk_id), free: (s.blank || s.source?.kind === "upload") && !waiting.has(s.name) }));
+  const spots = L.M.spots.map((s) => ({
+    name: s.name,
+    mode: s.mode,
+    lineup: s.slots.map((x) => x.dk_id),
+    free: (s.blank || s.source?.kind === "upload") && !waiting.has(s.name),
+  }));
   const plan = planFill({ spots, saved: L.saved, pool });
   let before;
   try {
@@ -250,7 +266,13 @@ export async function fillSpots() {
     const j = await act({ op: "setLineup", spot: a.spot, lineupId: a.lineup_id });
     if (mine !== epoch) return;
     if (!j || j.refused || j.confirms?.length) {
-      const why = j?.refused ?? (j ? `${a.spot} asks for your go-ahead` : busy ? "another action was still running" : (L.msg?.text ?? "it got no answer"));
+      const why =
+        j?.refused ??
+        (j
+          ? `${a.spot} asks for your go-ahead`
+          : busy
+            ? "another action was still running"
+            : (L.msg?.text ?? "it got no answer"));
       stopped = `${done.length} of ${plan.assignments.length} spots were filled, then it stopped at ${a.spot}: ${why}`;
       break;
     }
@@ -265,7 +287,15 @@ export async function fillSpots() {
     }
     if (mine !== epoch) return;
   }
-  L.msg = stopped ? { kind: "err", text: stopped } : { kind: plan.empty.length || plan.out || plan.asSet.length || plan.twice.length || plan.holdsOut.length ? "warn" : "ok", text: fillWords(plan) };
+  L.msg = stopped
+    ? { kind: "err", text: stopped }
+    : {
+        kind:
+          plan.empty.length || plan.out || plan.asSet.length || plan.twice.length || plan.holdsOut.length
+            ? "warn"
+            : "ok",
+        text: fillWords(plan),
+      };
   render();
 }
 
@@ -274,9 +304,10 @@ export async function mapAction(body, label) {
   const j = await act({ ...body, mapFp: L.M.mapFp });
   if (!j || j.refused || !j.mapResult) return j;
   const r = j.mapResult,
-    over = r.overwritten && !body.pairs?.every((p) => p[1] === null)
-      ?`; ${r.overwritten} ${r.overwritten === 1 ? "row" : "rows"} already had a spot and got the new one`
-      : "";
+    over =
+      r.overwritten && !body.pairs?.every((p) => p[1] === null)
+        ? `; ${r.overwritten} ${r.overwritten === 1 ? "row" : "rows"} already had a spot and got the new one`
+        : "";
   const made = r.created?.length ? `. New spots: ${r.created.join(", ")}` : "";
   const what = body.op === "autoFill" ? `${label} ${r.count} empty rows: ${r.summary}${made}` : `${label}${over}`;
   L.fillUndo = { prior: r.prior, priorProposals: r.priorProposals ?? {}, madeRows: r.madeRows ?? [], text: what };

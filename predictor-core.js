@@ -43,7 +43,8 @@ function longFigure(profile, id) {
  * Whether a man may be in tonight's rotation at all (rotation-tonight.js): Adam's usual for him over 0, else his usual or his long figure over 0. Five straight coach's sits put his dressed figure at 0, and that ranks
  * him last among the men competing for the same minutes, never shuts him out of a place his position needs (Adam 11:28 AM 12-22, team need first; code review 12-22, finding 1). Pure.
  */
-const ableOf = (profile, set, usual) => (id) => (isNum(set.get(id)?.usual) ? set.get(id).usual > 0 : usual(id) > 0 || longFigure(profile, id).v > 0);
+const ableOf = (profile, set, usual) => (id) =>
+  isNum(set.get(id)?.usual) ? set.get(id).usual > 0 : usual(id) > 0 || longFigure(profile, id).v > 0;
 
 /** A bench man's figure: his last games dressed here (role-mean.js dressedFigure) in place of `long`, his figure from his bench games; a man come from another team (no games dressed here) keeps `long`. Pure. */
 function benchFigure(man, long) {
@@ -60,7 +61,25 @@ function benchFigure(man, long) {
  * { usual, cap, restriction }: Adam's overrides in force and a news restriction), board (Set of the ids the 240 is shown over; none: everyone playing), nameOf (id -> his name, for the words). Each null where the caller has
  * none. Pure.
  */
-export function projectTeam(profile, { starters = [], out = new Set(), roster = [], pos = new Map(), spots = null, chart = null, forceRole = null, order = null, listed = null, idle = null, ramp = null, set = new Map(), board = null, nameOf = String } = {}) {
+export function projectTeam(
+  profile,
+  {
+    starters = [],
+    out = new Set(),
+    roster = [],
+    pos = new Map(),
+    spots = null,
+    chart = null,
+    forceRole = null,
+    order = null,
+    listed = null,
+    idle = null,
+    ramp = null,
+    set = new Map(),
+    board = null,
+    nameOf = String,
+  } = {},
+) {
   const five = new Set(starters.filter((id) => !out.has(id))),
     healthy = roster.filter((id) => !out.has(id)),
     overlap = (a, b) => posOverlap(pos.get(a), pos.get(b)),
@@ -74,18 +93,52 @@ export function projectTeam(profile, { starters = [], out = new Set(), roster = 
     playsHis = (a, b) => (plays(b).shares[mainSpot(plays(a).shares)] ?? 0) >= PLAYS_SPOT,
     // where a man covers, every spot he has played a few real minutes at (the depth chart's line at a spot); his listed position alone when the play-by-play has nothing of him
     coverBy = (id) => coverOf(spots?.get(id)) ?? (plays(id).from === "none" ? null : plays(id).shares),
-    lineTier = (u, id) => (coverBy(u) && coverBy(id) ? tierAt(coverBy(id), mainSpot(coverBy(u))) : overlap(u, id) >= NEAR_SPOT ? 1 : null);
-  const tonight = { five, healthy, usual, able: ableOf(profile, set, usual), overlap, otherSize, playsHis, lineTier, ramp, listed, order, idle, marked: forceRole, his: chart?.his ?? null, out, outs: roster.filter((id) => out.has(id)) },
+    lineTier = (u, id) =>
+      coverBy(u) && coverBy(id) ? tierAt(coverBy(id), mainSpot(coverBy(u))) : overlap(u, id) >= NEAR_SPOT ? 1 : null;
+  const tonight = {
+      five,
+      healthy,
+      usual,
+      able: ableOf(profile, set, usual),
+      overlap,
+      otherSize,
+      playsHis,
+      lineTier,
+      ramp,
+      listed,
+      order,
+      idle,
+      marked: forceRole,
+      his: chart?.his ?? null,
+      out,
+      outs: roster.filter((id) => out.has(id)),
+    },
     seats = rotationTonight(profile, tonight);
   // a man long gone who would not be in the rotation if in changes nobody's place tonight
-  if (seats.freed.some((id) => profile.byId.has(id) && usualMinutes(profile, id) >= REGULAR_MIN)) sitOut(profile, seats, tonight);
+  if (seats.freed.some((id) => profile.byId.has(id) && usualMinutes(profile, id) >= REGULAR_MIN))
+    sitOut(profile, seats, tonight);
   const stands = spotsTonight(five, new Map([...five].map((id) => [id, plays(id).shares]))),
-    manFor = (id) => manOf(profile, id, { seat: seats.seat.get(id), spot: stands.get(id) ?? null, plays, set, ramp, mates: matesMean(profile, id), kept: tonight.his?.has(id) === true, top: seats.top?.has(id) === true, idle: seats.idle?.has(id) === true });
+    manFor = (id) =>
+      manOf(profile, id, {
+        seat: seats.seat.get(id),
+        spot: stands.get(id) ?? null,
+        plays,
+        set,
+        ramp,
+        mates: matesMean(profile, id),
+        kept: tonight.his?.has(id) === true,
+        top: seats.top?.has(id) === true,
+        idle: seats.idle?.has(id) === true,
+      });
   const men = new Map(healthy.map((id) => [id, manFor(id)]));
   flowOuts(men, seats, { profile, tonight, usual, coverBy, manFor });
   const on = new Map([...men].filter(([id]) => !board || board.has(id))),
     unneeded = notNeeded(on, seats, { set, his: byHisHand(tonight), nameOf }),
-    S = settleTogether(seats.order.filter((id) => !board || board.has(id)).map((id) => men.get(id)), profile.together, Math.round(profile.depth));
+    S = settleTogether(
+      seats.order.filter((id) => !board || board.has(id)).map((id) => men.get(id)),
+      profile.together,
+      Math.round(profile.depth),
+    );
   const rows = roster.map((id) => rowOf(id, men.get(id), { profile, seats, S, nameOf }));
   rows.notes = notesOf({ profile, seats, S, men, pos, healthy, usual, unneeded });
   return rows;
@@ -101,7 +154,8 @@ const usualStarter = (profile, id) => {
  * A man in tonight's five with a start of his own this season is a starter, whatever the usual five says (Adam 12-23: "a starter is a starter"; Daniss Jenkins had started 20 straight at 28-42 and was given
  * his 7 old bench games, capped at 28.5). Pure.
  */
-export const startsAsStarter = (profile, id, starter) => starter && (usualStarter(profile, id) || Boolean(profile.byId.get(id)?.figs?.s));
+export const startsAsStarter = (profile, id, starter) =>
+  starter && (usualStarter(profile, id) || Boolean(profile.byId.get(id)?.figs?.s));
 /**
  * The figures of a starter outside the usual five: his own starts with the recent ones leading (minutes-predictor.js figuresOf sRecent), even from a few (Jayson Kent's 18-34 say 25, not the 31 a starter
  * at his spot plays). A usual starter keeps his season's starts: on this season's games the recent lead did no better for him. Pure.
@@ -121,7 +175,13 @@ export function startedFigure(figs, asStarter = null) {
     latest = lead?.s?.latest,
     w = isNum(latest) ? latest : 1,
     mix = (a, b) => w * a + (1 - w) * b;
-  return { ...fs, v: mix(fs.v, fb.v), up: mix(fs.up, fb.up), fillIn: false, ...(w < 1 ? { blend: { w, s: fs.v, b: fb.v, bOf: fb.of } } : {}) };
+  return {
+    ...fs,
+    v: mix(fs.v, fb.v),
+    up: mix(fs.up, fb.up),
+    fillIn: false,
+    ...(w < 1 ? { blend: { w, s: fs.v, b: fb.v, bOf: fb.of } } : {}),
+  };
 }
 
 /**
@@ -137,7 +197,16 @@ export function notNeeded(men, seats, { set = new Map(), his = new Set(), nameOf
   let sum = inIt.reduce((s, m) => s + claims(m), 0);
   for (const id of [...seats.order].reverse()) {
     const m = men.get(id);
-    if (m?.seat !== "rotation" || !seats.came?.has(id) || seats.top?.has(id) || his.has(id) || m.fixed || m.need || isNum(set.get(id)?.cap)) continue;
+    if (
+      m?.seat !== "rotation" ||
+      !seats.came?.has(id) ||
+      seats.top?.has(id) ||
+      his.has(id) ||
+      m.fixed ||
+      m.need ||
+      isNum(set.get(id)?.cap)
+    )
+      continue;
     const spot = mainSpot(m.plays),
       there = inIt.filter((o) => o !== m && !gone.includes(o.id) && (o.plays[spot] ?? 0) >= PLAYS_SPOT);
     if (sum - claims(m) < TEAM_MINUTES || there.reduce((s, o) => s + claims(o), 0) < SPOT_MIN) break;
@@ -145,7 +214,10 @@ export function notNeeded(men, seats, { set = new Map(), his = new Set(), nameOf
     const ahead = there.map((o) => nameOf(o.id));
     m.seat = "none";
     seats.seat.set(id, "none");
-    seats.words.set(id, `out of tonight's rotation: the men ahead of him already fill the game${ahead.length ? ` (at ${spot}: ${ahead.join(", ")})` : ""}`);
+    seats.words.set(
+      id,
+      `out of tonight's rotation: the men ahead of him already fill the game${ahead.length ? ` (at ${spot}: ${ahead.join(", ")})` : ""}`,
+    );
     gone.push(id);
   }
   return gone;
@@ -159,7 +231,12 @@ export function notNeeded(men, seats, { set = new Map(), his = new Set(), nameOf
 function flowOuts(men, seats, { profile, tonight, usual, coverBy, manFor }) {
   const outs = tonight.outs
     .filter((u) => profile.byId.has(u) && !profile.byId.get(u).carried)
-    .map((u) => ({ id: u, minutes: Math.max(0, usual(u)) * freshShare(profile.byId.get(u).away), hole: Math.max(0, usual(u)), cover: coverBy(u) }))
+    .map((u) => ({
+      id: u,
+      minutes: Math.max(0, usual(u)) * freshShare(profile.byId.get(u).away),
+      hole: Math.max(0, usual(u)),
+      cover: coverBy(u),
+    }))
     .filter((o) => o.hole > 0 && o.cover);
   const flow = teamNeed(men, { outs, coverBy, order: tonight.order, skip: (id) => tonight.his?.has(id) === true });
   // the words name the spot and never the Out man: his minutes are open minutes, handed to nobody by name (rule 3)
@@ -167,12 +244,15 @@ function flowOuts(men, seats, { profile, tonight, usual, coverBy, manFor }) {
     const withOut = " with the men out there";
     if (e.forced) {
       const words = `in tonight's rotation: the team needs him at ${e.at.join("/")}${withOut}`;
-      if (seats.seat.get(id) === "rotation") seats.words.set(id, [seats.words.get(id), words].filter(Boolean).join(", "));
+      if (seats.seat.get(id) === "rotation")
+        seats.words.set(id, [seats.words.get(id), words].filter(Boolean).join(", "));
       else seatInRotation(seats, id, words);
       seats.idle?.delete(id);
       men.set(id, { ...manFor(id), idle: false });
     }
-    const needWords = e.forced ? `a backup's role at ${e.at.join("/")}${withOut}, whatever his recent games` : `his part of the minutes open at ${e.at.join("/")}${withOut}, in line there`;
+    const needWords = e.forced
+      ? `a backup's role at ${e.at.join("/")}${withOut}, whatever his recent games`
+      : `his part of the minutes open at ${e.at.join("/")}${withOut}, in line there`;
     men.set(id, { ...withFlow(men.get(id), e), needWords });
   }
 }
@@ -184,9 +264,22 @@ function withFlow(m, e) {
     add = e.add,
     given = Object.values(e.spots).reduce((s, v) => s + v, 0),
     addAt = (s) => (given > 0 ? ((e.spots[s] ?? 0) * add) / given : e.at.includes(s) ? add / e.at.length : 0),
-    at = Object.fromEntries(SPOTS.map((s) => [s, normal > 0 ? ((m.at[s] ?? 0) * base + addAt(s)) / normal : (m.at[s] ?? 0)]).filter(([, v]) => v > 0));
+    at = Object.fromEntries(
+      SPOTS.map((s) => [s, normal > 0 ? ((m.at[s] ?? 0) * base + addAt(s)) / normal : (m.at[s] ?? 0)]).filter(
+        ([, v]) => v > 0,
+      ),
+    );
   // his high stays his own: the flow already is his rise, and open minutes the team fills later take him no further than he goes on other nights
-  return { ...m, normal, upper: Math.max(m.upper, normal), at, base, need: e, next: false, floor: e.forced ? FORCED_FLOOR : 0 };
+  return {
+    ...m,
+    normal,
+    upper: Math.max(m.upper, normal),
+    at,
+    base,
+    need: e,
+    next: false,
+    floor: e.forced ? FORCED_FLOOR : 0,
+  };
 }
 
 /** Puts a man in tonight's rotation, last of it in the order, with the words that say why. Changes seats. */
@@ -201,7 +294,10 @@ function seatInRotation(seats, id, words) {
 
 /** What this team's other usual starters normally play, on average, playing tonight or not (so no stand-in's share falls because one more star sits); null with none. A stand-in for a star gets a starter's minutes, not the star's (Adam 12-21). Pure. */
 function matesMean(profile, id) {
-  const vs = [...(profile.usual ?? [])].filter((x) => x !== id && usualStarter(profile, x)).map((x) => profile.byId.get(x)?.figs?.s?.v).filter(isNum);
+  const vs = [...(profile.usual ?? [])]
+    .filter((x) => x !== id && usualStarter(profile, x))
+    .map((x) => profile.byId.get(x)?.figs?.s?.v)
+    .filter(isNum);
   return vs.length ? vs.reduce((s, v) => s + v, 0) / vs.length : null;
 }
 const noMoreThan = (v, top) => (isNum(v) && isNum(top) ? Math.min(v, top) : v);
@@ -226,22 +322,56 @@ function manOf(profile, id, { seat, spot, plays, set, ramp, mates, kept, top, id
     // a man come from another team has his bench games there set aside (predictor-carry.js), so their recent run is not his bench figure here either
     started = starter && usual && !usualStarter(profile, id),
     figs = plainMan && !man?.carried && man?.figs?.recent ? { ...man.figs, b: man.figs.recent } : man?.figs,
-    long = started ? startedFigure(figs, asStarter) : ownFigures(figs, { starter, usual, spotMean: starter ? asStarter : null }),
+    long = started
+      ? startedFigure(figs, asStarter)
+      : ownFigures(figs, { starter, usual, spotMean: starter ? asStarter : null }),
     // a bench man's usual follows his last games dressed here, a coach's sit counting 0 (the lead's measure of 11:13 AM 12-22; Adam M-85, M-86); a usual starter's and a man in tonight's five keep the figure above
     f = !usual && !starter ? benchFigure(man, long) : long,
     // one who has played his normal again since this return is through it. A normal made of games back from injury is already what he plays while he works his way back: the table would cut him twice, so only a game back
     // of his own to go by eases him
     through = ramp?.get(id)?.k > 1 && (f.stay === "through" || (f.stay === "all" && !isNum(ramp.get(id).last))),
     // the comeback rules are only for a man who normally plays COMEBACK_MIN or more, judged by the same normal the idle and sit holds read (rotation-tonight.js n.usual; Adam 8:50 AM 12-24, question M-109)
-    hold = fixed || through ? null : holdOf(ramp?.get(id), f.v, rampReal(man, starter, set.get(id)?.usual ?? usualMinutes(profile, id))),
+    hold =
+      fixed || through
+        ? null
+        : holdOf(ramp?.get(id), f.v, rampReal(man, starter, set.get(id)?.usual ?? usualMinutes(profile, id))),
     share = hold?.share ?? 1,
-    limits = [["restriction", his.restriction], ["limit", his.cap]].filter(([, v]) => isNum(v)).sort((a, b) => a[1] - b[1]);
+    limits = [
+      ["restriction", his.restriction],
+      ["limit", his.cap],
+    ]
+      .filter(([, v]) => isNum(v))
+      .sort((a, b) => a[1] - b[1]);
   const limit = limits.length ? { kind: limits[0][0], v: limits[0][1] } : null,
     // a starter nobody has a position for stands at the one spot the others leave him, and fills it
     at = spot && where.from === "none" ? { [spot]: 1 } : where.shares;
   return {
-    ...{ id, seat, usual, kept: kept && !starter, top, idle, plays: where.shares, at, where, spot, f, hold, own: fixed ? his.usual : null, limitBy: limit },
-    ...{ next: seat === "rotation" && man?.gate?.rotation === false, reach: fixed ? null : seat === "rotation" ? asStarter : starter && !usual && isNum(mates) ? mates * share : null, normal: fixed ? his.usual : f.v * share, upper: fixed ? his.usual : f.up * share, teamAvg: man?.carried ? null : (man?.figs?.teamAvg ?? null), limit: limit?.v ?? null, held: hold !== null, fixed },
+    ...{
+      id,
+      seat,
+      usual,
+      kept: kept && !starter,
+      top,
+      idle,
+      plays: where.shares,
+      at,
+      where,
+      spot,
+      f,
+      hold,
+      own: fixed ? his.usual : null,
+      limitBy: limit,
+    },
+    ...{
+      next: seat === "rotation" && man?.gate?.rotation === false,
+      reach: fixed ? null : seat === "rotation" ? asStarter : starter && !usual && isNum(mates) ? mates * share : null,
+      normal: fixed ? his.usual : f.v * share,
+      upper: fixed ? his.usual : f.up * share,
+      teamAvg: man?.carried ? null : (man?.figs?.teamAvg ?? null),
+      limit: limit?.v ?? null,
+      held: hold !== null,
+      fixed,
+    },
   };
 }
 
@@ -254,9 +384,41 @@ function rowOf(id, m, { profile, seats, S, nameOf }) {
     min = S.min.get(id) ?? claim,
     upper = Math.max(claim, Math.min(m.upper, mostOf(m))),
     shared = (S.shared.get(id) ?? []).map((s) => ({ ...s, name: nameOf(s.other) })),
-    moves = movesOf({ min: S.first.get(id) ?? claim, shared, f: m.f, man: profile.byId.get(id), seat: m.seat, seatWhy: seats.words.get(id) ?? "", spot: m.spot, plays: m.where, at: m.at, hold: m.hold, limit: m.limitBy, fixed: m.own, claim, open: S.open, upper, asked: S.asked, flow: m.need && plan ? Math.max(0, claim - Math.min(m.base, most)) : 0, flowWords: m.needWords ?? "", usual: [...S.claim.values()].reduce((a, v) => a + v, 0), now: S.x?.get(id) });
+    moves = movesOf({
+      min: S.first.get(id) ?? claim,
+      shared,
+      f: m.f,
+      man: profile.byId.get(id),
+      seat: m.seat,
+      seatWhy: seats.words.get(id) ?? "",
+      spot: m.spot,
+      plays: m.where,
+      at: m.at,
+      hold: m.hold,
+      limit: m.limitBy,
+      fixed: m.own,
+      claim,
+      open: S.open,
+      upper,
+      asked: S.asked,
+      flow: m.need && plan ? Math.max(0, claim - Math.min(m.base, most)) : 0,
+      flowWords: m.needWords ?? "",
+      usual: [...S.claim.values()].reduce((a, v) => a + v, 0),
+      now: S.x?.get(id),
+    });
   return {
-    ...{ bbr_id: id, min, slot: m.seat === "five" ? "starter" : "bench", seat: m.seat, spot: m.spot ?? mainSpot(m.plays), own: m.own ?? m.f.v, plain: m.f.v, part: 0, computed: claim, cap: most },
+    ...{
+      bbr_id: id,
+      min,
+      slot: m.seat === "five" ? "starter" : "bench",
+      seat: m.seat,
+      spot: m.spot ?? mainSpot(m.plays),
+      own: m.own ?? m.f.v,
+      plain: m.f.v,
+      part: 0,
+      computed: claim,
+      cap: most,
+    },
     ...{ minutes_at: atSpots(S.x?.get(id), min) }, // his minutes by position tonight
     ...{ normal: Math.min(m.normal, most), upper, fill_in: m.seat === "five" && m.f.fillIn, held: heldBy(m) },
     ...{ number: Math.max(claim, min), moves, why: S.min.has(id) ? whyLine(moves, min) : "" },
@@ -266,7 +428,13 @@ function rowOf(id, m, { profile, seats, S, nameOf }) {
 /** Where a man's minutes stand, by position, adding to them. Pure. */
 function atSpots(at, min) {
   const all = Object.values(at ?? {}).reduce((s, v) => s + v, 0);
-  return all > 0 ? Object.fromEntries(Object.entries(at).filter(([, v]) => v > 0.05).map(([s, v]) => [s, Math.round((v / all) * min * 10) / 10])) : {};
+  return all > 0
+    ? Object.fromEntries(
+        Object.entries(at)
+          .filter(([, v]) => v > 0.05)
+          .map(([s, v]) => [s, Math.round((v / all) * min * 10) / 10]),
+      )
+    : {};
 }
 const heldBy = (m) => (m.fixed ? "own" : m.limitBy ? m.limitBy.kind : m.hold ? "ramp" : null);
 
@@ -278,13 +446,17 @@ function notesOf({ profile, seats, S, men, pos, healthy, usual, unneeded }) {
   return {
     posMissing: pos.size ? placed.filter((id) => !pos.has(id)) : [],
     short: S.short,
-    fresh: on.filter(([, m]) => m.seat === "five" && m.f.fillIn).map(([id, m]) => [id, { spot: m.spot, upper: m.upper }]),
+    fresh: on
+      .filter(([, m]) => m.seat === "five" && m.f.fillIn)
+      .map(([id, m]) => [id, { spot: m.spot, upper: m.upper }]),
     ramp: [...men].filter(([, m]) => m.hold).map(([id, m]) => [id, m.hold]),
     restedIds: healthy.filter((id) => seats.seat.get(id) === "none" && !unneeded.includes(id)),
     unneededIds: unneeded,
     unmovedIds: seats.unmoved.filter((id) => profile.byId.has(id)),
     // the men of the rotation the claims over 240 leave with nothing
-    zeroIds: on.filter(([id, m]) => m.seat === "rotation" && S.claim.get(id) >= 0.05 && S.min.get(id) < 0.05).map(([id]) => id),
+    zeroIds: on
+      .filter(([id, m]) => m.seat === "rotation" && S.claim.get(id) >= 0.05 && S.min.get(id) < 0.05)
+      .map(([id]) => id),
     // each Out man whose place opens tonight and the minutes he plays in his usual role: open minutes, handed to nobody by name
     outs: outs.map((u) => ({ u, total: Math.max(0, usual(u)) })),
     open: S.open,
@@ -297,7 +469,10 @@ function notesOf({ profile, seats, S, men, pos, healthy, usual, unneeded }) {
  * One team's minutes with the men by key. men: [{ key, id }]; five: keys of the five; out: Set of keys not playing; forceRole, set: Maps by key; board: Set of keys; the rest: projectTeam's, by box-score id. Returns
  * { byKey: Map key -> projectTeam's row with `minutes`, notes: projectTeam's with each id as its key }. nameOf: a key's name. Pure.
  */
-export function predictTeamMinutes(profile, { men, five, out, forceRole = null, set = null, board = null, nameOf = String, ...rest }) {
+export function predictTeamMinutes(
+  profile,
+  { men, five, out, forceRole = null, set = null, board = null, nameOf = String, ...rest },
+) {
   const idOf = new Map(men.map((m) => [m.key, m.id])),
     keyOf = new Map(men.map((m) => [m.id, m.key])),
     idsOf = (keys) => [...keys].map((k) => idOf.get(k)).filter(Boolean),

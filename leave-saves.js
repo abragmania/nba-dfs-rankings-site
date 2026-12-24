@@ -43,8 +43,8 @@ function sendLeaving(given) {
         continue;
       }
       left -= bytes;
-      api(url, { method: "POST", keepalive: true, headers: { "content-type": "application/json" }, body: text }).catch((e) =>
-        console.warn(`The last save of ${what} was not answered before the page closed:`, e.message),
+      api(url, { method: "POST", keepalive: true, headers: { "content-type": "application/json" }, body: text }).catch(
+        (e) => console.warn(`The last save of ${what} was not answered before the page closed:`, e.message),
       );
     }
   }
@@ -90,9 +90,13 @@ export function sendKeptBuilds({ api, toast }, slate) {
   const url = `/api/slate/${encodeURIComponent(slate)}/builds`;
   const one = async (body) => {
     const has = (await api(url)).builds.find((b) => b.id === body.put.id);
-    if (!has) await api(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    if (!has)
+      await api(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     else if (JSON.stringify(has.lineups) !== JSON.stringify(body.put.lineups))
-      toast(`Your last change to the ${body.put.mode} build was too large to save as the page closed; make it again.`, "err");
+      toast(
+        `Your last change to the ${body.put.mode} build was too large to save as the page closed; make it again.`,
+        "err",
+      );
   };
   const all = async () => {
     for (const body of kept)
@@ -102,7 +106,10 @@ export function sendKeptBuilds({ api, toast }, slate) {
         if (e.code === "NEWER_BUILD") continue; // a later build has taken its place, as it would have on the page
         const refused = e.status >= 400 && e.status < 500;
         if (!refused) keepForNextOpen(slate, body); // the server did not answer: tried again at the next open
-        toast(`The ${body.put?.mode} build made as the page closed ${refused ? "could not be saved" : "is not saved yet"}: ${e.message}`, "err");
+        toast(
+          `The ${body.put?.mode} build made as the page closed ${refused ? "could not be saved" : "is not saved yet"}: ${e.message}`,
+          "err",
+        );
       }
   };
   return all();

@@ -64,9 +64,7 @@ export function planInOrder({ lineups, spots, replace = false, skip = new Set(),
     assignments.push({ spot, lineupId: String(l.id) });
   }
   const took = assignments.filter((a) => isHeld(a.spot));
-  const keptUploaded = over
-    ? []
-    : existing.map(([, n]) => n).filter((n) => up.has(n) && spots[n]?.lineup_id == null);
+  const keptUploaded = over ? [] : existing.map(([, n]) => n).filter((n) => up.has(n) && spots[n]?.lineup_id == null);
   return {
     assignments,
     created,

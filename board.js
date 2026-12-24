@@ -962,7 +962,8 @@ loadWithRetry(
   async () => {
     // one automatic second try, then a Retry button (load-retry.js, walk-through 12-04 item 8)
     const asked = new URLSearchParams(location.search); // read before the slate load rewrites the address, which drops ?view=
-    if (asked.get("view") === "gm") gm.open(asked.get("team")); // before the slate, so the Player list is never laid out under it
+    if (asked.get("view") === "gm")
+      gm.open(asked.get("team")); // before the slate, so the Player list is never laid out under it
     else if (asked.get("view") === "injuries") injv.open();
     try {
       S.slates = (await api("/api/slates", { wait: { current: () => !S.slate, say: sayRestarting } })).slates;

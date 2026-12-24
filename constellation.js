@@ -586,7 +586,8 @@ export function createConstellation(deps) {
     const lit = new Set(st.slots.filter(Boolean)),
       n = x.rows.filter((r) => !lit.has(r.id) && fitsSlot(r.p, s)).length;
     bar.querySelector(".big").textContent = s;
-    bar.querySelector(".fsub").textContent = `${n} men by ${lastSlot() ? "projection" : "cash score"} · greyed men no longer fit the cap or a slot`;
+    bar.querySelector(".fsub").textContent =
+      `${n} men by ${lastSlot() ? "projection" : "cash score"} · greyed men no longer fit the cap or a slot`;
     for (const b of $$("[data-cvview]")) b.classList.toggle("on", b.dataset.cvview === st.view);
     const mb = $("[data-cvmore]");
     mb.hidden = !(st.view === "planets" && st.moreN > 0 && !narrow());
@@ -607,9 +608,7 @@ export function createConstellation(deps) {
       const ranked = lastRanked(x, eligibleRows, slot),
         out = eligibleRows.filter((r) => !ranked.includes(r));
       // his own pick wins; by default projection with the men who do not fit after all who do
-      pool = st.pickedLast
-        ? sortRows(eligibleRows, sort.key, sort.dir)
-        : [...ranked, ...sortRows(out, "proj", "desc")];
+      pool = st.pickedLast ? sortRows(eligibleRows, sort.key, sort.dir) : [...ranked, ...sortRows(out, "proj", "desc")];
     } else {
       pool = sortRows(eligibleRows, sort.key, sort.dir);
     }

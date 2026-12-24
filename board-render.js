@@ -118,7 +118,10 @@ export function renderRows() {
   // A keyboard user keeps his place, and an open box what he typed: the rows redraw on every pick, save and answer from the server, only the rows whose markup changed (row-patch.js).
   const x = {
     vscale: valueScale(S.players) /* once per render, the whole slate, not the filter */,
-    fscale: valueScale(S.players, floorValue) /* Floor val on its own scale, so it keeps moving with every change of numbers */,
+    fscale: valueScale(
+      S.players,
+      floorValue,
+    ) /* Floor val on its own scale, so it keeps moving with every change of numbers */,
     dash,
     when,
     colourOf,

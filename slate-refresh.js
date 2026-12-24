@@ -366,7 +366,12 @@ export function createRefresher({
         const at = saves(),
           asked = now();
         // the stamp first, then the slate, as tick does: a pull landing between is fetched by the next check
-        const { stamp, news = null, news_read_ms: newsReadMs = null, fresh } = await within(
+        const {
+          stamp,
+          news = null,
+          news_read_ms: newsReadMs = null,
+          fresh,
+        } = await within(
           (async () => ({
             ...(await api(stampUrl(slate))),
             fresh: await api(`/api/slate/${encodeURIComponent(slate)}`),

@@ -235,7 +235,10 @@ function numBox(team, r, k, mark) {
   const label = k === "m" ? "minutes" : "DK points per minute",
     usage = k === "d" ? `\n${usageText(r)}` : "";
   const box = `<input class="fin${k === "m" ? " mfin" : ""}${mark ? " pin" : ""}" data-k="${k}" data-id="${esc(r.id)}" data-team="${esc(team)}" value="${shown ?? ""}"${k === "m" && isNum(v) ? ` data-exact="${Math.round(v * 1000) / 1000}"` : ""} inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="${esc(r.p.name)} ${label}" title="${esc(`${mark ? "Your number. " : ""}Type his ${label}; Enter keeps it. Projection = minutes x DK/min${usage}`)}"${shown === null ? ` placeholder="—"` : ""}>`;
-  const adj = k === "m" && mark?.kind === "a" ? `<i class="madj" title="${esc(`Your adjustment on the model's ${wholeText(mark.live) ?? "—"}`)}">${esc(adjText(mark.v))}</i>` : ""; // his adjustment beside his minutes (Adam 6:23 PM 12-23)
+  const adj =
+    k === "m" && mark?.kind === "a"
+      ? `<i class="madj" title="${esc(`Your adjustment on the model's ${wholeText(mark.live) ?? "—"}`)}">${esc(adjText(mark.v))}</i>`
+      : ""; // his adjustment beside his minutes (Adam 6:23 PM 12-23)
   return `<span class="nb nb-${k}">${k === "m" ? stepHtml(box, r.id, team, r.out || shown === null) : box}<span class="cs">${mark ? chip(team, r.id, k, mark, k === "m" ? (wholeText(mark.live) ?? "—") : (f2(mark.live) ?? "—")) : ""}${adj}</span></span>`;
 }
 
@@ -299,13 +302,7 @@ function manRow(team, r, T, S, mk, rank, N, vr) {
     starter = r.role === "starter",
     av = avgFigures(T, p);
   const rmark = mk?.r
-    ? chip(
-        team,
-        r.id,
-        "r",
-        mk.r,
-        flipText(mk.r, mk.r.live === "starter" ? "S" : mk.r.live === "oor" ? "DNP" : "bench"),
-      )
+    ? chip(team, r.id, "r", mk.r, flipText(mk.r, mk.r.live === "starter" ? "S" : mk.r.live === "oor" ? "DNP" : "bench"))
     : "";
   const omark = mk?.out ? chip(team, r.id, "out", mk.out, "out") : "";
   const proj = isNum(r.proj)

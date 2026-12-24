@@ -21,7 +21,13 @@ const CACHE_MAX = 600;
 /** Every man of a team as gm-model.js teamModel holds him, once each: the five, the men out, the bench and the quiet lines. Pure. */
 export function everyMan(t) {
   const seen = new Map();
-  for (const m of [...t.men, ...Object.values(t.rest).flat(), ...Object.values(t.gone).flat(), ...Object.values(t.outs).flat()]) if (!seen.has(m.id)) seen.set(m.id, m);
+  for (const m of [
+    ...t.men,
+    ...Object.values(t.rest).flat(),
+    ...Object.values(t.gone).flat(),
+    ...Object.values(t.outs).flat(),
+  ])
+    if (!seen.has(m.id)) seen.set(m.id, m);
   return [...seen.values()];
 }
 
@@ -29,7 +35,18 @@ export function everyMan(t) {
  * deps: { S (board.js state), api, colourOf(team) -> { t1 }, when(tip) -> "7:00 PM ET", inj(id) (his injury ruling as the Player list shows it), settled(id), work() (the Console's work: console-card.js teamsNow),
  * newsRead(), onClose(), tryStore(fn) }. Returns { draw(), on(), open(), close(toList?) }.
  */
-export function createInjView({ S, api, colourOf, when, inj, settled, work, newsRead = () => true, onClose = () => {}, tryStore = (f) => f() }) {
+export function createInjView({
+  S,
+  api,
+  colourOf,
+  when,
+  inj,
+  settled,
+  work,
+  newsRead = () => true,
+  onClose = () => {},
+  tryStore = (f) => f(),
+}) {
   const el = document.getElementById("injv"),
     sw = document.getElementById("pvsw"),
     btn = sw.querySelector("[data-inj]");
@@ -120,12 +137,18 @@ export function createInjView({ S, api, colourOf, when, inj, settled, work, news
           word = inj(m.id)?.word ?? null;
         if (!statusOf(m, word)) continue;
         // a man not out has no reason on gm-model's man: the report's, as GM Mode words an Out man's
-        const man = m.why ? m : { ...m, why: { ...whyOut(p?.nba_reason ? `on the NBA injury report (${p.nba_reason})` : ""), kind: "hurt" } };
+        const man = m.why
+          ? m
+          : {
+              ...m,
+              why: { ...whyOut(p?.nba_reason ? `on the NBA injury report (${p.nba_reason})` : ""), kind: "hurt" },
+            };
         const e = injEntry(man, p, { word, league: tiers[m.id] ?? null });
         if (e) mine.push({ e, man, p, word, league: tiers[m.id] ?? null });
       }
       const weighs = (x) => weightOf(x.e),
-        tied = (x) => (weighs(x) === "big" || weighs(x) === "mid") && mine.filter((y) => weighs(y) === weighs(x)).length > 1;
+        tied = (x) =>
+          (weighs(x) === "big" || weighs(x) === "mid") && mine.filter((y) => weighs(y) === weighs(x)).length > 1;
       for (const x of mine) {
         const shift = can && tied(x) ? shiftNow(x.man, x.man.out, bt, sig) : null;
         out.push(shift ? injEntry(x.man, x.p, { word: x.word, shift, league: x.league }) : x.e);
@@ -157,7 +180,8 @@ export function createInjView({ S, api, colourOf, when, inj, settled, work, news
     if (!on) return;
     const w = work();
     if (S.slate) ask();
-    if (!S.slate || (!w.teams && !w.failed) || !newsRead() || (ans.slate !== S.name && asking)) return wait("Reading the injuries...");
+    if (!S.slate || (!w.teams && !w.failed) || !newsRead() || (ans.slate !== S.name && asking))
+      return wait("Reading the injuries...");
     const out = ans.slate === S.name ? ans.out : null,
       facts = out?.state === "ok" ? out.men : {},
       ref = slateRefMs(S.name) ?? Date.now(),
@@ -176,11 +200,20 @@ export function createInjView({ S, api, colourOf, when, inj, settled, work, news
         },
       };
     const lines = [];
-    if (ans.err) lines.push(`Games missed could not be counted (${ans.err}), so only what the board itself holds is shown.`);
-    else if (out?.state === "unknown") lines.push(`Games missed could not be counted (${out.why}), so only what the board itself holds is shown.`);
-    if (w.failed) lines.push(`The Console could not load (${w.failed}), so men are ordered by their own projection, not by what their sitting moves.`);
-    if (failed.length) lines.push(`What sitting moves could not be worked for ${failed.join(", ")}, so they are ordered by their own projection.`);
-    if (out && out.tiers_why) lines.push(`Player tiers could not be read (${out.tiers_why}), so each man is tiered by his role on the board.`);
+    if (ans.err)
+      lines.push(`Games missed could not be counted (${ans.err}), so only what the board itself holds is shown.`);
+    else if (out?.state === "unknown")
+      lines.push(`Games missed could not be counted (${out.why}), so only what the board itself holds is shown.`);
+    if (w.failed)
+      lines.push(
+        `The Console could not load (${w.failed}), so men are ordered by their own projection, not by what their sitting moves.`,
+      );
+    if (failed.length)
+      lines.push(
+        `What sitting moves could not be worked for ${failed.join(", ")}, so they are ordered by their own projection.`,
+      );
+    if (out && out.tiers_why)
+      lines.push(`Player tiers could not be read (${out.tiers_why}), so each man is tiered by his role on the board.`);
     if (new URLSearchParams(location.search).get("view") !== "injuries") addressOf(true); // the slate's load rewrites the address
     frameUp();
     const html = screenHtml(
@@ -194,7 +227,8 @@ export function createInjView({ S, api, colourOf, when, inj, settled, work, news
       const a = stage.contains(document.activeElement) ? document.activeElement.dataset : null;
       stage.innerHTML = held.html = html;
       if (a?.dkId) stage.querySelector(`[data-dk-id="${CSS.escape(a.dkId)}"]`)?.focus({ preventScroll: true });
-      else if (a?.injView) stage.querySelector(`[data-inj-view="${CSS.escape(a.injView)}"]`)?.focus({ preventScroll: true });
+      else if (a?.injView)
+        stage.querySelector(`[data-inj-view="${CSS.escape(a.injView)}"]`)?.focus({ preventScroll: true });
     }
     if (held.foot !== ft) foot.innerHTML = held.foot = ft;
   }

@@ -6,7 +6,11 @@ export function nameForms(name, { lastOnly = false } = {}) {
   const s = String(name ?? "").trim(),
     words = s.split(/\s+/),
     last = words.slice(1).join(" ") || s;
-  const forms = [...(lastOnly || words.length < 2 ? [] : [s, `${words[0][0]}. ${last}`]), last, last.replace(/-(\S)\S*$/, "-$1.")];
+  const forms = [
+    ...(lastOnly || words.length < 2 ? [] : [s, `${words[0][0]}. ${last}`]),
+    last,
+    last.replace(/-(\S)\S*$/, "-$1."),
+  ];
   return [...new Set(forms)];
 }
 

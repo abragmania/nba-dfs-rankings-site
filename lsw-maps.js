@@ -134,9 +134,10 @@ export function entriesHtml(M, L) {
   const allSel = M.entries.length > 0 && nSel === M.entries.length;
   const fresh = [...(L.newIds ?? [])].filter((id) => M.entries.some((e) => e.entryId === id));
   const none = nSel ? "" : " disabled";
-  const undo = L.fillUndo && !L.fillUndo.lineups
-    ?`<div class="fillnote"><span>${esc(L.fillUndo.text)}</span><button class="ol" data-lsw="undoFill">Undo</button></div>`
-    : "";
+  const undo =
+    L.fillUndo && !L.fillUndo.lineups
+      ? `<div class="fillnote"><span>${esc(L.fillUndo.text)}</span><button class="ol" data-lsw="undoFill">Undo</button></div>`
+      : "";
   return `<section class="mapcol tabq"><div class="mh"><span class="t">Step 1 · Give each DraftKings entry a spot</span><span class="muted">A spot (Cash, GPP #1, GPP #2…) is one lineup; every entry in it plays that lineup.</span><span class="grow"></span><span class="muted">${M.entries.length} entries in ${groups.length} contests</span></div>
 <div class="bulk"><button class="${un.length ? "go" : "ol"}" data-lsw="autoFill" title="Fills every empty row: Cash for the Double Ups, GPP #1 for the first entry of each other contest, GPP #2 for the second, and so on. Rows that already have a spot are not touched."${un.length ? "" : " disabled"}>Auto-fill empty rows${un.length ? ` (${un.length})` : ""}</button>
 <button class="ol" data-lsw="reassignAll" title="Reset entries, then Auto-fill, as on a first upload: every spot row is rebuilt from the uploaded file's lineups, Cash goes to the Double Ups, GPP #1 to the first entry of each other contest, GPP #2 to the second, and so on. No Undo; it asks first."${M.entries.length ? "" : " disabled"}>Re-assign all (auto)</button>

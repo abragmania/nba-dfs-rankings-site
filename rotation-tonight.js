@@ -72,7 +72,10 @@ export function recentRole(man) {
 /** The men Adam has put in himself: marked Bench or Bench+, or dragged up the chart. Pure. */
 export function byHisHand({ marked = null, order = null } = {}) {
   const lowered = new Set(order?.lowered ?? []);
-  return new Set([...(marked?.keys() ?? []), ...(order?.up ?? []).map(([over]) => over).filter((id) => !lowered.has(id))]);
+  return new Set([
+    ...(marked?.keys() ?? []),
+    ...(order?.up ?? []).map(([over]) => over).filter((id) => !lowered.has(id)),
+  ]);
 }
 
 /**
@@ -83,7 +86,13 @@ export function byHisHand({ marked = null, order = null } = {}) {
 export function sitsSayNothing(profile, { listed = null, marked = null, order = null } = {}) {
   const his = byHisHand({ marked, order });
   return (id) =>
-    Boolean(listed?.has(id) || his.has(id) || profile.byId.get(id)?.bench_plus === true || profile.usual?.has(id) || recentRole(profile.byId.get(id)));
+    Boolean(
+      listed?.has(id) ||
+      his.has(id) ||
+      profile.byId.get(id)?.bench_plus === true ||
+      profile.usual?.has(id) ||
+      recentRole(profile.byId.get(id)),
+    );
 }
 
 /** The order with Adam's drags on the chart kept (R24): a man he dragged goes in right before the first man he put him over, and waits for the men he put him under. ids: the order; up, down:
@@ -119,7 +128,8 @@ function judged(profile, n) {
   return {
     // a man in the five, one carried from another team and one with too few games to judge all pass; so does one the coach has been playing, whatever older games the test's ten still read (Alijah Martin,
     // Toronto 11-11: 16.7 a game over his last games dressed, 3 of his last 10 at 10+, put behind a 7-minute man at the Out man's spot)
-    passes: (id) => n.five.has(id) || !m(id) || Boolean(m(id).carried) || m(id).gate?.rotation !== false || recentRole(m(id)),
+    passes: (id) =>
+      n.five.has(id) || !m(id) || Boolean(m(id).carried) || m(id).gate?.rotation !== false || recentRole(m(id)),
     sat: (id) => satLast.has(id),
     kept: (id) => Boolean(n.his?.has(id)) && !n.five.has(id),
     // may be in the rotation at all: n.able (predictor-core.js ableOf: his long figure too, so five straight sits rank him last but never shut a needed man out), else what he usually plays over 0
@@ -154,7 +164,13 @@ function nextIn(open, n, j, sat = () => false) {
     at = (id) => place.get(id) ?? place.size,
     worse = (f) => (a, b) => Number(f(a)) - Number(f(b));
   const ranked = [...open].sort(
-    (a, b) => worse(sat)(a, b) || worse((id) => !j.passes(id))(a, b) || j.mean(b) - j.mean(a) || at(a) - at(b) || j.rank(b) - j.rank(a) || (a < b ? -1 : 1),
+    (a, b) =>
+      worse(sat)(a, b) ||
+      worse((id) => !j.passes(id))(a, b) ||
+      j.mean(b) - j.mean(a) ||
+      at(a) - at(b) ||
+      j.rank(b) - j.rank(a) ||
+      (a < b ? -1 : 1),
   );
   return byDrags(ranked, n.order);
 }
@@ -172,7 +188,9 @@ function inFor(u, { open }, profile, n, j) {
     tier = (id) => n.lineTier?.(u, id) ?? (n.overlap(u, id) >= NEAR_SPOT ? Infinity : null),
     atPos = (id) => tier(id) !== null && !(sits && j.sat(id)),
     before = (a, b) => Number(tier(a) > tier(b)) - Number(tier(a) < tier(b));
-  return nextIn(open.filter(atPos), n, j).sort((a, b) => Number(!j.passes(a)) - Number(!j.passes(b)) || before(a, b))[0];
+  return nextIn(open.filter(atPos), n, j).sort(
+    (a, b) => Number(!j.passes(a)) - Number(!j.passes(b)) || before(a, b),
+  )[0];
 }
 
 /** The order of importance, whose last man gives first when more is claimed than the game has (team-minutes.js): the five, the Bench+ men, the rest of the rotation, the deep bench, each group by worth(id), the most first. seatOf(id): his seat; plus(id): he is Bench+. Pure. */
@@ -187,14 +205,23 @@ export function byImportance(ids, { seatOf, plus, worth }) {
  */
 function orderTonight(profile, seat, n, j) {
   const starts = (id) => profile.usual?.has(id) || profile.byId.get(id)?.startShare > STARTER_SHARE,
-    plus = (id) => n.marked?.get(id) === "bp" || (n.marked?.get(id) !== "b" && (profile.byId.get(id)?.bench_plus === true || starts(id) || everyNight(profile.byId.get(id)))),
+    plus = (id) =>
+      n.marked?.get(id) === "bp" ||
+      (n.marked?.get(id) !== "b" &&
+        (profile.byId.get(id)?.bench_plus === true || starts(id) || everyNight(profile.byId.get(id)))),
     ids = byImportance(n.healthy, { seatOf: (id) => seat.get(id), plus, worth: j.rank }),
     of = (s) => ids.filter((id) => seat.get(id) === s);
   return {
     order: [...of("five"), ...byDrags(of("rotation"), n.order), ...byDrags(of("deep"), n.order), ...of("none")],
     plus: new Set(of("rotation").filter(plus)),
     // the top of the bench by role, not by the week: Bench+ by his mark or the rule, or a man who has started most of his games. They keep their usual minutes whoever starts ahead of them (Adam 3:03 PM 12-21, Scoot Henderson)
-    top: new Set(of("rotation").filter((id) => n.marked?.get(id) === "bp" || (n.marked?.get(id) !== "b" && (profile.byId.get(id)?.bench_plus === true || starts(id))))),
+    top: new Set(
+      of("rotation").filter(
+        (id) =>
+          n.marked?.get(id) === "bp" ||
+          (n.marked?.get(id) !== "b" && (profile.byId.get(id)?.bench_plus === true || starts(id))),
+      ),
+    ),
   };
 }
 
@@ -208,7 +235,12 @@ export function rotationTonight(profile, n) {
     newly = n.outs.filter((id) => playedLast.has(id) && profile.byId.has(id) && !profile.byId.get(id).carried);
   if (!newly.length) return seatsFor(profile, n);
   const starts = (id) => Boolean(profile.usual?.has(id)),
-    before = { ...n, healthy: [...n.healthy, ...newly], outs: n.outs.filter((id) => !newly.includes(id)), five: new Set([...n.five, ...newly].filter(starts)) },
+    before = {
+      ...n,
+      healthy: [...n.healthy, ...newly],
+      outs: n.outs.filter((id) => !newly.includes(id)),
+      five: new Set([...n.five, ...newly].filter(starts)),
+    },
     was = seatsFor(profile, before);
   before.out = new Set(before.outs);
   if (regularOut(profile, was, before)) sitOut(profile, was, before);
@@ -220,7 +252,8 @@ export function rotationTonight(profile, n) {
 
 /** Whether a man who usually plays this much is out of tonight's rotation: with one out, a man the coach sat healthy in the last game stays out (sitOut). Pure. */
 export const REGULAR_OUT = 25;
-export const regularOut = (profile, seats, n) => seats.freed.some((id) => profile.byId.has(id) && n.usual(id) >= REGULAR_OUT);
+export const regularOut = (profile, seats, n) =>
+  seats.freed.some((id) => profile.byId.has(id) && n.usual(id) >= REGULAR_OUT);
 
 /** rotationTonight's answer, from the usual rotation alone or, with `stay` (the men in the rotation before tonight's news) and `newly` (the men of it the news took out), from theirs. Pure. */
 function seatsFor(profile, n, { stay = null, newly = [], before = new Map() } = {}) {
@@ -230,15 +263,22 @@ function seatsFor(profile, n, { stay = null, newly = [], before = new Map() } = 
     { held: none, words: idleWhy } = idleNow(profile, n, j);
   const here = (id) => Boolean(profile.byId.get(id)) && !profile.byId.get(id).carried, // a man carried from another team was never in this one's rotation, so his absence opens no place
     plays = (id) => j.able(id) && j.passes(id) && !j.kept(id) && !none.has(id);
-  const usual = [...n.healthy.filter((id) => plays(id) && !j.sat(id)), ...n.outs.filter((id) => here(id) && plays(id))]
-      .sort((a, b) => j.rank(b) - j.rank(a) || n.usual(b) - n.usual(a) || (a < b ? -1 : 1)),
+  const usual = [
+      ...n.healthy.filter((id) => plays(id) && !j.sat(id)),
+      ...n.outs.filter((id) => here(id) && plays(id)),
+    ].sort((a, b) => j.rank(b) - j.rank(a) || n.usual(b) - n.usual(a) || (a < b ? -1 : 1)),
     top = usual.slice(0, Math.max(size, team)),
     freed = top.filter((id) => n.outs.includes(id)),
     // the coach's count only says how many men come in from outside: a healthy man who passes the rotation test with a rotation man's minutes is playing, and the count never cuts him (Wolf, Stirtz). A man who sat
     // the last game healthy is the exception (R42, Adam): `usual` already leaves him out, and he goes behind the men who played it. A man the coach has been playing (recentRole) is playing however low
     // older sits put his figure: he holds his own place, never one an Out man opened that the men ahead of him could fill (notNeeded)
-    playing = usual.filter((id) => n.healthy.includes(id) && (j.rank(id) >= ROTATION_MIN || recentRole(profile.byId.get(id)))); // his minutes with the games his coach sat him counted in
-  const inIt = new Set([...n.five, ...(stay ?? [...top.filter((id) => n.healthy.includes(id)), ...playing]).filter((id) => !j.kept(id))]),
+    playing = usual.filter(
+      (id) => n.healthy.includes(id) && (j.rank(id) >= ROTATION_MIN || recentRole(profile.byId.get(id))),
+    ); // his minutes with the games his coach sat him counted in
+  const inIt = new Set([
+      ...n.five,
+      ...(stay ?? [...top.filter((id) => n.healthy.includes(id)), ...playing]).filter((id) => !j.kept(id)),
+    ]),
     came = new Map(),
     bench = n.healthy.filter((id) => !n.five.has(id) && !none.has(id) && !j.kept(id)),
     openNow = () => bench.filter((id) => !inIt.has(id) && j.able(id));
@@ -275,7 +315,12 @@ function seatsFor(profile, n, { stay = null, newly = [], before = new Map() } = 
     came: new Set(came.keys()), // every man brought in from outside the usual rotation
     filled: new Set([...came].filter(([, u]) => u === null).map(([id]) => id)),
     idle: none, // the men held at no minutes while the rotation is filled without them (R46)
-    words: new Map(n.healthy.map((id) => [id, seatWords(id, { seat, came: new Map([...before, ...came]), size: inIt.size, idleWhy }, profile, n, j)])),
+    words: new Map(
+      n.healthy.map((id) => [
+        id,
+        seatWords(id, { seat, came: new Map([...before, ...came]), size: inIt.size, idleWhy }, profile, n, j),
+      ]),
+    ),
   };
 }
 
@@ -290,7 +335,9 @@ export const REAL_MIN = 12;
 export function sitOut(profile, seats, n) {
   const last = new Set(profile.last?.played ?? []),
     // a man in his comeback is never sent to 0 here either (Adam 8:33 AM 12-24, question M-107): he gets his ramp minutes
-    sat = new Set((profile.last?.sat ?? []).filter((id) => !sitsSayNothing(profile, n)(id) && !inComeback(profile, n, id))),
+    sat = new Set(
+      (profile.last?.sat ?? []).filter((id) => !sitsSayNothing(profile, n)(id) && !inComeback(profile, n, id)),
+    ),
     real = (id) => profile.byId.has(id) && n.usual(id) >= REAL_MIN,
     gone = [...n.out].filter((id) => last.has(id) && real(id)).length,
     back = n.healthy.filter((id) => last.size && !last.has(id) && !sat.has(id) && real(id)).length,
@@ -321,5 +368,10 @@ function seatWords(id, { seat, came, size, idleWhy }, profile, n, j) {
   ].filter(Boolean);
   if (s === "deep") return why.join(", ");
   const u = came.get(id);
-  return [...why, u ? `takes the place of a man out in tonight's ${size}-man rotation` : `next man into tonight's ${size}-man rotation`].join(", ");
+  return [
+    ...why,
+    u
+      ? `takes the place of a man out in tonight's ${size}-man rotation`
+      : `next man into tonight's ${size}-man rotation`,
+  ].join(", ");
 }

@@ -50,7 +50,8 @@ export function oddsGroup(f) {
   const no = (why) => ({ group: null, why });
   if (f.played === false) return no("he has not played this season");
   const away = isNum(f.missed) && f.missed >= AWAY_GAMES;
-  if (!away && (!isNum(f.missed) || f.missed + (f.gap ?? 0) >= AWAY_GAMES)) return no("how many games he has missed is not known");
+  if (!away && (!isNum(f.missed) || f.missed + (f.gap ?? 0) >= AWAY_GAMES))
+    return no("how many games he has missed is not known");
   if (f.leftover) return { group: away ? "leftover_back" : "leftover" };
   if (away) return { group: f.missed >= LONG_GAMES ? "long" : "back" };
   if (f.b2b !== true && f.b2b !== false) return no("whether his team played yesterday is not known");
@@ -132,7 +133,16 @@ export function qOdds({ facts = null, b2b = null, reason = null }, nowMs, counts
   const { tag_ms, listed } = firstTag(facts),
     f = { ...facts, tag_ms, listed, b2b },
     base = { reason: reasonWords(reason), tag_ms, since: counts.since, ...(listed ? { listed } : {}) };
-  const unknown = (why) => ({ state: "unknown", share: null, n: null, of: null, group: null, hours: null, why, ...base });
+  const unknown = (why) => ({
+    state: "unknown",
+    share: null,
+    n: null,
+    of: null,
+    group: null,
+    hours: null,
+    why,
+    ...base,
+  });
   if (unmeasured(reason)) return unknown("a roster move, not measured");
   if (!facts) return unknown("the facts behind it are not here");
   if (/^(Available|Probable)$/.test(facts.report ?? "")) return unknown(`the NBA report has him ${facts.report}`);
@@ -181,7 +191,11 @@ const LEAN = { playing: 70, unsure: 40 };
 export function oddsLabel(o) {
   if (o?.state !== "ok") return { text: "Q", lean: "questionable" };
   const [letters, lean] =
-    near5(o.share) >= LEAN.playing ? ["Q/P", "probable"] : near5(o.share) >= LEAN.unsure ? ["Q/Q", "questionable"] : ["Q/D", "doubtful"];
+    near5(o.share) >= LEAN.playing
+      ? ["Q/P", "probable"]
+      : near5(o.share) >= LEAN.unsure
+        ? ["Q/Q", "questionable"]
+        : ["Q/D", "doubtful"];
   return { text: `${letters} ${oddsPct(o)}`, lean };
 }
 

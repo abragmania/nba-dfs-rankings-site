@@ -19,15 +19,17 @@ export function createHeads({ slate, redraw }) {
     return null;
   }
   // big: the large picture, for a man drawn across a fifth of the screen (GM Mode)
-  const headOf = (near) => (p, big = false) => {
-    if (!near) return null; // before the first answer: the logo (the CDN's address comes with the answer, cash-heads.js HEAD_URL: one copy)
-    const baked = site() ? bakedHeads(slate()) : null,
-      id = near.heads?.[String(p.dk_id)] ?? (baked && baked !== "loading" ? baked[String(p.dk_id)]?.[0] : undefined);
-    return id == null
-      ? null
-      : site()
-        ? String((big ? near.heads_big_cdn : near.heads_cdn) ?? "").replace("{id}", id) || null
-        : `/api/slate/${encodeURIComponent(slate())}/cash-share?head=${id}${big ? "&big=1" : ""}`;
-  };
+  const headOf =
+    (near) =>
+    (p, big = false) => {
+      if (!near) return null; // before the first answer: the logo (the CDN's address comes with the answer, cash-heads.js HEAD_URL: one copy)
+      const baked = site() ? bakedHeads(slate()) : null,
+        id = near.heads?.[String(p.dk_id)] ?? (baked && baked !== "loading" ? baked[String(p.dk_id)]?.[0] : undefined);
+      return id == null
+        ? null
+        : site()
+          ? String((big ? near.heads_big_cdn : near.heads_cdn) ?? "").replace("{id}", id) || null
+          : `/api/slate/${encodeURIComponent(slate())}/cash-share?head=${id}${big ? "&big=1" : ""}`;
+    };
   return { headOf };
 }

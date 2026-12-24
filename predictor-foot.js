@@ -23,9 +23,7 @@ export function gapNotes(gaps) {
       `the predictor has no position for ${listWords(g.pos_none)} (no position source or depth chart places ${g.pos_none.length === 1 ? "him" : "them"}; never taken from DraftKings), so every spot is alike to ${g.pos_none.length === 1 ? "him" : "them"}`,
     );
   else if (g.pos_missing > 0)
-    out.push(
-      `the predictor has no listed position for ${menWord(g.pos_missing)}, so every spot is alike to them`,
-    );
+    out.push(`the predictor has no listed position for ${menWord(g.pos_missing)}, so every spot is alike to them`);
   if (g.off_healthy?.length)
     out.push(
       `${menWord(g.off_healthy.length)} off TwoGun's board whom no feed of ours has Out ${g.off_healthy.length === 1 ? "is" : "are"} counted as playing by the predictor${g.off_rule ? " (a lineup page of ours has him in its five, or he played lately in our box scores)" : ""}: ${g.off_healthy.join(", ")}`,
@@ -47,7 +45,9 @@ export function gapNotes(gaps) {
     );
   // what the predictor reads of the slate's depth file (Adam 10:06 AM 11-25): the men Adam himself put out of the rotation, and each starter's backup
   if (g.chart_problem)
-    out.push(`the predictor has no depth chart for this team (${g.chart_problem}), so a man you put out of the rotation there may be in it here`);
+    out.push(
+      `the predictor has no depth chart for this team (${g.chart_problem}), so a man you put out of the rotation there may be in it here`,
+    );
   if (g.chart_no_id?.length)
     out.push(
       `${menWord(g.chart_no_id.length)} you put out of the rotation ${has(g.chart_no_id.length)} no box-score id, so the predictor cannot keep ${g.chart_no_id.length === 1 ? "him" : "them"} out: ${g.chart_no_id.join(", ")}`,

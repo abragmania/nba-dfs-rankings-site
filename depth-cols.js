@@ -64,7 +64,9 @@ export function splitAtTip(moves, beforeMs) {
 }
 /** The team note on the moves left out (splitAtTip's late), or null with none. */
 export const lateNote = (n) =>
-  n > 0 ? `${n} depth-chart move${n === 1 ? "" : "s"} after the tip ${n === 1 ? "was" : "were"} not used tonight` : null;
+  n > 0
+    ? `${n} depth-chart move${n === 1 ? "" : "s"} after the tip ${n === 1 ? "was" : "were"} not used tonight`
+    : null;
 
 /** An empty seed: every column empty. */
 export const emptySeed = () => ({ ...Object.fromEntries(POSITIONS.map((p) => [p, []])), none: [] });
@@ -224,7 +226,9 @@ export function shiftNote(shifts, nameOf) {
     (s) =>
       `${nameOf(s.key)} moved to ${s.to} from ${s.from ?? "no position"}${s.over ? `, and starts there above your move of ${nameOf(s.over)}` : ""}`,
   );
-  return said.length ? `Starters seated as a five: ${said.join("; ")} (the best fit of the five by where each man plays)` : null;
+  return said.length
+    ? `Starters seated as a five: ${said.join("; ")} (the best fit of the five by where each man plays)`
+    : null;
 }
 
 /** The team note on each fill (fillEmpty):"Our chart had no healthy SF tonight: Kevin Huerter moved there from SG (his next-best vote); move him back on the chart to undo it". */
@@ -258,7 +262,11 @@ const isCenter = (at) => at !== null && at[4] > 0 && at[4] === Math.max(...at);
  * Wembanyama Out, had Harper charted at SG, so PG read as empty and a third guard started with a center on the bench. In a column of his moves only the next man can start, unless a page names another. five: Set of
  * keys; moved: the men his moves placed, who keep their columns; facts: key -> five-fit.js factsOf's. Pure.
  */
-export function shortFiveFill(view, five, { moved = new Set(), facts = {}, nameOf = (k) => k, starts = [], named = [], idle = [] } = {}) {
+export function shortFiveFill(
+  view,
+  five,
+  { moved = new Set(), facts = {}, nameOf = (k) => k, starts = [], named = [], idle = [] } = {},
+) {
   if (five.size >= POSITIONS.length) return [];
   const posOf = new Map(POSITIONS.flatMap((p) => view[p].map((k) => [k, p]))),
     { movers, held, best } = seatMen([...five], posOf, moved, facts, nameOf),
@@ -275,7 +283,9 @@ export function shortFiveFill(view, five, { moved = new Set(), facts = {}, nameO
     const i = POSITIONS.indexOf(p),
       own = posOf.get(k),
       at = moved.has(k) ? factsFromList([own]).at : factsAt(facts, k, own).at,
-      away = at ? Math.min(...at.map((x, j) => (x >= PLAYS_THERE ? Math.abs(j - i) : POSITIONS.length))) : POSITIONS.length;
+      away = at
+        ? Math.min(...at.map((x, j) => (x >= PLAYS_THERE ? Math.abs(j - i) : POSITIONS.length)))
+        : POSITIONS.length;
     return [
       // a lineup page's word on who starts is news, not a guess, and takes the open place before any fit; San Antonio 12-16 really started a third guard for its center
       named.includes(k) ? 0 : 1,

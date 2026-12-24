@@ -36,8 +36,12 @@ export const UNREAD_MS = 30 * 60_000; // a working value: the lineup pages unrea
 /** Whether a built slate stands on his DraftKings salary file (tools/salary_slate.mjs writes the label). One copy for the app's status and the site's. Pure. */
 export const isSalarySlate = (slate) => /salary file/i.test(String(slate?.label ?? ""));
 
-const clock = (ms) => etStamp(ms)?.replace(/^[^,]+, [^,]+, /, "").replace(/ ET$/, "") ?? null;
-const named = (names, n = 3) => `${names.slice(0, n).join(", ")}${names.length > n ? ` and ${names.length - n} more` : ""}`;
+const clock = (ms) =>
+  etStamp(ms)
+    ?.replace(/^[^,]+, [^,]+, /, "")
+    .replace(/ ET$/, "") ?? null;
+const named = (names, n = 3) =>
+  `${names.slice(0, n).join(", ")}${names.length > n ? ` and ${names.length - n} more` : ""}`;
 
 /** The one line on TwoGun, or null when its board was read. A look after the last pull that read TwoGun again ends what that pull said of it (twogunMiss). Pure. */
 function twogunText(st) {
@@ -48,11 +52,15 @@ function twogunText(st) {
   const { failed, signIn, refused } = twogunMiss(st);
   // a board TwoGun has up that the last pull did not take is said as that, with the pull's own reason, never as no board (tools/twogun_pull.mjs RefusedBoardError)
   if (refused) {
-    const why = String(last.why ?? "").trim().replace(/\.+$/, "") || "the pull gave no reason";
+    const why =
+      String(last.why ?? "")
+        .trim()
+        .replace(/\.+$/, "") || "the pull gave no reason";
     return `TwoGun has a board up that the app did not take: ${why}.${st?.slateFromSalary ? " Running on your salary file." : kept}`;
   }
   if (st?.slateFromSalary) {
-    if ((light?.changes ?? []).some((c) => c?.source === "twogun")) return "TwoGun has posted its board. Press Pull now to use it.";
+    if ((light?.changes ?? []).some((c) => c?.source === "twogun"))
+      return "TwoGun has posted its board. Press Pull now to use it.";
     return failed || signIn
       ? "TwoGun could not be read. Running on your salary file."
       : "TwoGun has no board tonight. Running on your salary file.";
@@ -78,7 +86,8 @@ function freshText(id, s, nowMs) {
     changes = st?.light?.changes ?? [];
   if (id === "source-unread") return unreadText(unreadFeeds(st));
   if (id === "source-old") return oldText(oldFeeds(s, nowMs));
-  if (id === "board-old") return `The game lines${st.slateFromSalary ? " and injuries" : ", injuries and TwoGun's board"} were last pulled at ${clock(st.last.atMs)}. Press Pull now.`;
+  if (id === "board-old")
+    return `The game lines${st.slateFromSalary ? " and injuries" : ", injuries and TwoGun's board"} were last pulled at ${clock(st.last.atMs)}. Press Pull now.`;
   return {
     "page-lost": "This page has lost the app, so nothing here is updating. Reload the page.",
     "pull-failed": "The last pull failed, so the board may be old. Press Pull now.",
@@ -104,20 +113,30 @@ export function causesOf(s) {
   const fresh = freshnessOf(s).cause;
   if (fresh) add(fresh, freshText(fresh, s, nowMs));
   if (fresh !== "source-unread" || !unreadFeeds(st).some((f) => f.id === "twogun")) add("twogun", twogunText(st)); // said once: the source's own line names TwoGun already
-  if (st?.reportOld) add("report-old", "The NBA injury report here is old or missing, so a late Out may not show. Press Pull now.");
+  if (st?.reportOld)
+    add("report-old", "The NBA injury report here is old or missing, so a late Out may not show. Press Pull now.");
   const down = (st?.light?.down ?? []).find((d) => d?.source === "lineups" && nowMs - d.sinceMs >= UNREAD_MS);
-  if (down) add("lineups-unread", `No lineup page could be read since ${clock(down.sinceMs)}, so starting fives may be old.`);
+  if (down)
+    add("lineups-unread", `No lineup page could be read since ${clock(down.sinceMs)}, so starting fives may be old.`);
   const unsaved = st?.autosave?.unsavedMs;
-  if (Number.isFinite(unsaved)) add("marks-unsaved", `Your marks and minutes from ${clock(unsaved)} are not saved to GitHub. Press Pull now.`);
+  if (Number.isFinite(unsaved))
+    add("marks-unsaved", `Your marks and minutes from ${clock(unsaved)} are not saved to GitHub. Press Pull now.`);
   const flags = flagsOf(footSectionsOf(s)),
     who = (cause) => flags.filter((f) => f.cause === cause).flatMap((f) => f.who ?? []);
-  if (flags.some((f) => f.cause === "our-minutes")) add("our-minutes", "Our minutes did not load for some men. Press Pull now.");
+  if (flags.some((f) => f.cause === "our-minutes"))
+    add("our-minutes", "Our minutes did not load for some men. Press Pull now.");
   const bare = who("no-projection"),
     unsure = who("starters");
-  if (bare.length) add("no-projection", `No projection for ${named(bare)}. Type one to use ${bare.length === 1 ? "him" : "them"}.`);
+  if (bare.length)
+    add("no-projection", `No projection for ${named(bare)}. Type one to use ${bare.length === 1 ? "him" : "them"}.`);
   if (unsure.length) add("starters", `Starters to place: ${named(unsure, 4)}. Drag them on the Console's depth chart.`);
   const top = (id) => Boolean(SHOWN[id]) && (!s.allStarted || SHOWN[id].night === true);
-  const placed = [...found].map(([id, text]) => ({ id, place: top(id) ? "top" : "details", tone: SHOWN[id]?.tone ?? null, text }));
+  const placed = [...found].map(([id, text]) => ({
+    id,
+    place: top(id) ? "top" : "details",
+    tone: SHOWN[id]?.tone ?? null,
+    text,
+  }));
   const order = Object.keys(SHOWN);
   return [
     ...placed.filter((c) => c.place === "top").sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)),

@@ -303,7 +303,11 @@ export function checkOf(p) {
   // his own typed minutes are what is compared (Adam 5:17 PM 12-23): a man drops off once his number closes the gap and comes back if TwoGun moves away again
   // minutes only (Adam 5:22 PM 12-23): no DK per minute gap lists a man
   const g = checkGapOf(p);
-  return g ? [`${g.word ?? "Ours"} ${wholeText(g.ours)} vs TwoGun ${wholeText(g.tg)} minutes, a ${wholeText(g.gap)}-minute gap`] : [];
+  return g
+    ? [
+        `${g.word ?? "Ours"} ${wholeText(g.ours)} vs TwoGun ${wholeText(g.tg)} minutes, a ${wholeText(g.gap)}-minute gap`,
+      ]
+    : [];
 }
 /**
  * The Check chip beside the pull chips: every man worth a look with his reason on his hover line, a click filters to them (filters.js "gap").
@@ -367,7 +371,8 @@ export const noTonight = (p) =>
 /** The Tonight cell: the figure, its arrow against the season's and both numbers on hover. */
 function tonightCell(p, col, dash, withWhy, mark) {
   const v = dkTonight(p);
-  if (v === null) return `<td class="${col.cls}"><span class="cu"></span>${dash(noTonight(p))}<i class="ton-arr"></i></td>`;
+  if (v === null)
+    return `<td class="${col.cls}"><span class="cu"></span>${dash(noTonight(p))}<i class="ton-arr"></i></td>`;
   const season = p.dk_per_min,
     d = typeof season === "number" ? Math.round((v - season) * 100) / 100 : null;
   const yours = hisProj(p) || p.ovr?.steps || hisMin(p) ? " · from your projection or minutes set in the console" : "";
@@ -471,7 +476,8 @@ function figCell(k, p, x) {
         ? `From the ${p.ovr?.projection != null ? (p.auto?.proj && !p.ovr?.steps ? "console" : "typed") : "bumped"} projection; base ${p.base.value == null ? "none" : p.base.value.toFixed(2)}`
         : "";
     if (v == null) return `<td class="${col.cls}"><span class="${vcls}"${edit}>${dash(col.title)}</span></td>`;
-    const vl = own ? { cls: "", style: "", tip: "" } : valueLook(x.vscale, p);    const tdTitleText = [vl.tip, movedNote].filter(Boolean).join(" · "); // the scale's hover, then the bump's note when there is one
+    const vl = own ? { cls: "", style: "", tip: "" } : valueLook(x.vscale, p);
+    const tdTitleText = [vl.tip, movedNote].filter(Boolean).join(" · "); // the scale's hover, then the bump's note when there is one
     const tdTitle = tdTitleText ? ` title="${esc(withWhy(tdTitleText))}"` : "";
     return `<td class="${col.cls}${vl.cls}"${vl.style}${tdTitle}><span class="${vcls}"${edit}>${k === "value" ? v.toFixed(2) : v.toFixed(1) + "%"}</span></td>`;
   }

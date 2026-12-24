@@ -175,7 +175,11 @@ export function createNoPicks({ api, toast, slate, mode, onChange, nameOf = (id)
         const { name, md, ids } = group.at(-1);
         return {
           url: url(name),
-          body: { mode: md, ids, ...(group.some((c) => c.reset) ? {} : { diff: joinListDiffs(group.map((c) => c.diff)) }) },
+          body: {
+            mode: md,
+            ids,
+            ...(group.some((c) => c.reset) ? {} : { diff: joinListDiffs(group.map((c) => c.diff)) }),
+          },
         };
       }),
   });

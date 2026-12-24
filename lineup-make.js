@@ -198,7 +198,9 @@ export function makeProposals({ latest: latestIn, players, view = null, nowMs = 
     const cannot = (id) => hardOut(id) && !(putBack(id) && !consoleOut.has(id) && !markedOut.has(id));
     const fill =
       short && fillsOk && !engineNo
-        ? v.fills.map(String).filter((id) => roles[id] !== undefined && !contested.has(id) && !cannot(id) && !benched.has(id))
+        ? v.fills
+            .map(String)
+            .filter((id) => roles[id] !== undefined && !contested.has(id) && !cannot(id) && !benched.has(id))
         : [];
     const s = {
       team,
@@ -286,7 +288,8 @@ export function makeProposals({ latest: latestIn, players, view = null, nowMs = 
     const tg = incoming.map((id) => mins(tgMin(byId.get(id)))).join(", ");
     const benchWords = outs.length ? ` · Bench: ${outs.map((m) => m.name).join(", ")}` : "",
       disputedWords = `${[...contested].map((id) => nameOf(id)).join(", ")} disputed`,
-      fillName = (id) => (pagesOf(id).length && !allNamed ? `${nameOf(id)}, named by ${labelsOf(pagesOf(id))}` : nameOf(id));
+      fillName = (id) =>
+        pagesOf(id).length && !allNamed ? `${nameOf(id)}, named by ${labelsOf(pagesOf(id))}` : nameOf(id);
     proposals.push({
       id: `${slate}|${team}|starter|${hashOf(JSON.stringify(idFive.sort()))}`,
       kind: "starter",

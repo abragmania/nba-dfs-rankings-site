@@ -11,6 +11,11 @@ export function readStatusSinceChecked(slate) {
   try {
     if (!fs.existsSync(file)) return { since: {}, problem: null };
     return { since: JSON.parse(fs.readFileSync(file)).status_since ?? {}, problem: null };
-  } catch (e) { return { since: {}, problem: `the baked status times could not be read (${String(e?.message ?? e).slice(0, 100)})` }; }
+  } catch (e) {
+    return {
+      since: {},
+      problem: `the baked status times could not be read (${String(e?.message ?? e).slice(0, 100)})`,
+    };
+  }
 }
 export const readStatusSince = (slate) => readStatusSinceChecked(slate).since;

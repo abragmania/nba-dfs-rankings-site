@@ -99,7 +99,10 @@ function arrangements(n, free, again = n > free.length) {
  * within CLOSE of the cheapest ESPN's places decide when they are ESPN_APART or more better than the cheapest's; when they do not, the clearly better passer runs the point (PASSER). Pure.
  */
 export function bestFive(men, free) {
-  const tried = arrangements(men.length, free.map((p) => POSITIONS.indexOf(p))).map((pick) => ({
+  const tried = arrangements(
+    men.length,
+    free.map((p) => POSITIONS.indexOf(p)),
+  ).map((pick) => ({
     pick,
     wrong: (upsideDown(men, pick) ? 1 : 0) + pick.filter((p, i) => isFar(men[i], p)).length,
     cost: Math.round(pick.reduce((s, p, i) => s + fitCost(men[i], p), 0) * 1e6) / 1e6,
@@ -123,7 +126,9 @@ export function bestFive(men, free) {
  * has not placed himself; `pick` and `other` from bestFive. A team with a "none" man names him alone. Pure.
  */
 export function unsureOf(men, { pick, other }) {
-  const none = men.map(({ key, facts }, i) => ({ key, to: pick[i], why: "none", at: facts.at })).filter((u) => u.at === null);
+  const none = men
+    .map(({ key, facts }, i) => ({ key, to: pick[i], why: "none", at: facts.at }))
+    .filter((u) => u.at === null);
   if (none.length) return none.map(({ key, to, why }) => ({ key, to, why }));
   if (!other) return [];
   return men.map(({ key }, i) => ({ key, to: pick[i], why: "tie", or: other[i] })).filter((u) => u.to !== u.or);

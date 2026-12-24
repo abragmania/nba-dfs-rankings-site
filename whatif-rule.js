@@ -331,8 +331,7 @@ export function putOnPins(S, T, w, atIso) {
     pins = pinsOf(S, key),
     src = effectiveEdits(T, S, w),
     wrote = { a: {}, m: {}, u: {}, d: {} };
-  for (const k of ["u", "d"])
-    for (const [id, v] of Object.entries(src[k])) pins[k][id] = wrote[k][id] = v;
+  for (const k of ["u", "d"]) for (const [id, v] of Object.entries(src[k])) pins[k][id] = wrote[k][id] = v;
   Object.assign(wrote, layMinutes(pins, minutesAsAdjust(T, S, S.outs, src.m)));
   for (const id of Object.keys(src.m)) {
     const st = w.stamps?.m?.[id];

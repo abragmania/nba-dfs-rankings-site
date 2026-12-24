@@ -14,10 +14,15 @@ const isList = (v, ok) => Array.isArray(v) && v.length === SLOTS.length && v.eve
 export function cleanLoad(r) {
   if (!r || typeof r !== "object") return null;
   if (r.mode !== "Cash" && r.mode !== "GPP") return null;
-  if (!isList(r.slots, (id) => typeof id === "string" && id) || !isList(r.names, (n) => n === null || typeof n === "string")) return null;
+  if (
+    !isList(r.slots, (id) => typeof id === "string" && id) ||
+    !isList(r.names, (n) => n === null || typeof n === "string")
+  )
+    return null;
   if (typeof r.id !== "string" || !Number.isFinite(r.at)) return null;
   const late = r.late ?? null;
-  if (late && ![late.started, late.lock].every((l) => Array.isArray(l) && l.every((id) => r.slots.includes(id)))) return null;
+  if (late && ![late.started, late.lock].every((l) => Array.isArray(l) && l.every((id) => r.slots.includes(id))))
+    return null;
   return { mode: r.mode, id: r.id, slots: r.slots, names: r.names, late, swapped: r.swapped === true, at: r.at };
 }
 

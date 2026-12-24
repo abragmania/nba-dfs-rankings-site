@@ -21,7 +21,9 @@ function flipBtn(m, x, cls = "") {
   if (m.out && !x.flips.has(m.id)) return ""; // no Play button on any man out (Adam 6:08 and 6:13 PM 12-22)
   const set = x.flips.has(m.id),
     words = set ? "Undo" : "Sit", // the same word for a Questionable man (Adam 6:11 PM 12-22)
-    title = set ? `Put ${m.name} back as he is tonight` : `See the minutes with ${m.name} ${m.out ? "playing" : "sitting"}`;
+    title = set
+      ? `Put ${m.name} back as he is tonight`
+      : `See the minutes with ${m.name} ${m.out ? "playing" : "sitting"}`;
   return `<button type="button" class="gm-flip${cls}${set ? " gm-shown" : ""}" data-gm-flip="${esc(m.id)}" title="${esc(title)}">${words}</button>`;
 }
 // his picture with his team's logo behind it: a man with no picture, or one that does not load (gm-view.js marks it gone), shows the logo. big: the large picture, for the men on the stage
@@ -32,7 +34,17 @@ const cut = (m, x, cls = "", big = false) => {
 /** How wide a word stands in the page's bold face, in ems (Space Grotesk 700, measured; its letter-spacing taken off). Pure. */
 export const emOf = (text) =>
   [...text].reduce(
-    (n, ch) => n + (/[ijlI' .]/.test(ch) ? 0.27 : /[frt-]/.test(ch) ? 0.43 : /[mwMW]/.test(ch) ? 0.84 : /[szEFLTZJ]/.test(ch) ? 0.56 : 0.61),
+    (n, ch) =>
+      n +
+      (/[ijlI' .]/.test(ch)
+        ? 0.27
+        : /[frt-]/.test(ch)
+          ? 0.43
+          : /[mwMW]/.test(ch)
+            ? 0.84
+            : /[szEFLTZJ]/.test(ch)
+              ? 0.56
+              : 0.61),
     0,
   );
 const chipOf = (m) => m.dk.join("/");
@@ -75,7 +87,12 @@ export function pickerHtml(games, marks, x) {
     `<button type="button" class="gm-pk${marks[code] ? ` mk-${marks[code]}` : ""}" data-gm-team="${esc(code)}" style="--c:${esc(x.colourOf(code).t1)}" aria-pressed="false" ` +
     `title="${esc(TEAM_NAMES[code] ?? code)}${marks[code] === "out" ? ": a man is out new tonight" : marks[code] === "back" ? ": a man is back tonight" : ""}">${logo(code)}<b>${esc(code)}</b>${marks[code] ? `<i class="mk"></i>` : ""}</button>`;
   // the start time sits small between the two teams (Adam 5:27 PM 12-23)
-  return games.map((g) => `<div class="gm-pg">${btn(g.teams[0])}${g.tip ? `<small class="gm-pt">${esc(g.tip)}</small>` : ""}${btn(g.teams[1])}</div>`).join("");
+  return games
+    .map(
+      (g) =>
+        `<div class="gm-pg">${btn(g.teams[0])}${g.tip ? `<small class="gm-pt">${esc(g.tip)}</small>` : ""}${btn(g.teams[1])}</div>`,
+    )
+    .join("");
 }
 
 // ---------- the scene ----------
@@ -84,7 +101,8 @@ const standsOut = (outs) => outs.find((o) => o.missing) ?? outs.find(onStage) ??
 
 /** How big a man out is, over his name, for the two biggest sizes (gm-model.js sizeOf; Adam 5:24 PM 12-17: a key man crossed out must read as one). */
 // Sits just above his own name, so it reads as his (Adam 5:59 PM 12-22: alone in the card's corner it looked like the starter's).
-const bigTag = (o) => (o.size === 1 ? `<i class="gm-big">STAR OUT</i>` : o.size === 2 ? `<i class="gm-big key">KEY PLAYER OUT</i>` : "");
+const bigTag = (o) =>
+  o.size === 1 ? `<i class="gm-big">STAR OUT</i>` : o.size === 2 ? `<i class="gm-big key">KEY PLAYER OUT</i>` : "";
 const newTag = (o) => (gameOut(o) === 1 ? `<i class="gm-new">NEW</i> ` : "");
 /** The most letters of his reason that fit on one line over his chest or beside his replacement's head. */
 const WHY_MAX = 17;
@@ -140,9 +158,13 @@ const outLine = (m, x, row) => {
 };
 
 /** The mark on the man who gains when a Questionable man sits (Adam 5:28 PM 12-18: on the gainer's own card, never on the sitter's): "Starts if Brown sits", "Starts at PG if Brown sits", "+7 if Kennard sits". mark: { sitter (his name as said), at } or { sitter, more }. */
-const markWords = (k) => (k.more === undefined ? `Starts${k.at ? ` at ${k.at}` : ""} if ${k.sitter} sits${k.min ? ` (${k.min} min)` : ""}` : `+${k.more} if ${k.sitter} sits`);
+const markWords = (k) =>
+  k.more === undefined
+    ? `Starts${k.at ? ` at ${k.at}` : ""} if ${k.sitter} sits${k.min ? ` (${k.min} min)` : ""}`
+    : `+${k.more} if ${k.sitter} sits`;
 // one span a mark, so a line breaks between two marks and never inside one that has room
-const markLine = (list) => (list ? `<small class="gm-gain">${list.map((k) => `<span>${esc(markWords(k))}</span>`).join(" ")}</small>` : "");
+const markLine = (list) =>
+  list ? `<small class="gm-gain">${list.map((k) => `<span>${esc(markWords(k))}</span>`).join(" ")}</small>` : "";
 
 const benchMan = (m, x, row, marks) =>
   `<div class="gm-bn ${stateCls(m)} ${row}" ${open(m)}><span class="gm-th">${cut(m, x)}</span><div class="gm-bt">${name(m, labelOf(m))}</div>${minutes(m)}${markLine(marks.get(m.id))}${flipBtn(m, x)}</div>`;
@@ -153,7 +175,10 @@ const benchMan = (m, x, row, marks) =>
 function marksOf(t, x) {
   const marks = new Map(),
     shown = new Map(
-      [...t.five.map((s) => s.man).filter(Boolean), ...SEATS.flatMap((seat) => [...t.bench[seat], ...t.rest[seat]])].map((m) => [m.say, m]),
+      [
+        ...t.five.map((s) => s.man).filter(Boolean),
+        ...SEATS.flatMap((seat) => [...t.bench[seat], ...t.rest[seat]]),
+      ].map((m) => [m.say, m]),
     );
   for (const sitter of t.men.filter((m) => m.q)) {
     const words = x.gains(sitter);
@@ -163,7 +188,8 @@ function marksOf(t, x) {
         const m = shown.get(who);
         if (m) marks.set(m.id, [...(marks.get(m.id) ?? []), { sitter: sitter.say, ...mark }]);
       };
-    for (const f of fills) add(f.name, { at: f.at, ...(f.more ? { min: (shown.get(f.name)?.min ?? 0) + f.more } : {}) }); // the minutes he would get then (Adam 5:39 PM 12-18)
+    for (const f of fills)
+      add(f.name, { at: f.at, ...(f.more ? { min: (shown.get(f.name)?.min ?? 0) + f.more } : {}) }); // the minutes he would get then (Adam 5:39 PM 12-18)
     for (const piece of rest ? rest.split(", ") : []) {
       const hit = /^(.+) \+(\d+)$/.exec(piece);
       if (hit) add(hit[1], { more: Number(hit[2]) });
@@ -175,7 +201,13 @@ function marksOf(t, x) {
 function oneEach(list) {
   const by = new Map();
   for (const k of list) by.set(k.more ?? k, [...(by.get(k.more ?? k) ?? []), k]);
-  return [...by.values()].map((l) => ({ ...l[0], sitter: l.map((k) => k.sitter).join(", ").replace(/, ([^,]+)$/, " or $1") }));
+  return [...by.values()].map((l) => ({
+    ...l[0],
+    sitter: l
+      .map((k) => k.sitter)
+      .join(", ")
+      .replace(/, ([^,]+)$/, " or $1"),
+  }));
 }
 
 /** The men with no card at one position (Adam 5:28 and 5:33 PM 12-18): quiet lines under its last card, a man with a mark first, then the most minutes; no picture, his name opens his card. gone: the men out who are not named, their names run on under them, so that every man can be flipped. */
@@ -196,7 +228,9 @@ const widthsOf = (t, marks) =>
       needs = [
         up ? 24 : 18.5,
         five ? emOf(five.last) * 3.05 + chipOf(five).length * 0.69 + 1.2 : 0,
-        ...t.outs[seat].filter((m) => m !== up).map((m) => emOf(m.first) * 1.1 + outWords(m).length * 0.56 + (gameOut(m) === 1 ? 10 : 7)),
+        ...t.outs[seat]
+          .filter((m) => m !== up)
+          .map((m) => emOf(m.first) * 1.1 + outWords(m).length * 0.56 + (gameOut(m) === 1 ? 10 : 7)),
         ...t.bench[seat].map((m) =>
           Math.max(
             emOf(m.last) * 1.75 + chipOf(m).length * 0.6 + 9.5,
@@ -231,7 +265,10 @@ export function sceneHtml(t, opp, x) {
     lines = under.map((l) => l.map((m, k) => (m.out ? outLine(m, x, top(k)) : benchMan(m, x, top(k), marks)))),
     // the quiet lines of a position start in the row under its last card (straight under the starter with no card) and run down through the rows it has spare
     below = lines
-      .map((l, i) => `<div class="gm-bc" style="--i:${i}">${l.join("")}${restOf[i] ? restOf[i].replace("<span ", `<span style="grid-row:${l.length + 1}/-1" `) : ""}</div>`)
+      .map(
+        (l, i) =>
+          `<div class="gm-bc" style="--i:${i}">${l.join("")}${restOf[i] ? restOf[i].replace("<span ", `<span style="grid-row:${l.length + 1}/-1" `) : ""}</div>`,
+      )
       .join("");
   // --rows: the tallest column of the bench, so a short bench is drawn larger and a long one leaves the five their room; --rr: the rows the columns share, one more where the tallest column has quiet lines under it;
   // --sl: the most quiet lines under one position, which the bench cards give up

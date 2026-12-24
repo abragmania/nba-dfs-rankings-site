@@ -67,7 +67,9 @@ export function statusNote(card) {
  * the cards only. Pure.
  */
 export function statusEntries(news) {
-  const gone = new Map((Array.isArray(news?.ended) ? news.ended : []).map((e) => [String(e.dk_id), Date.parse(e.at ?? "")])); // the list dropped his Doubtful square: a Doubtful card from before then is over too
+  const gone = new Map(
+    (Array.isArray(news?.ended) ? news.ended : []).map((e) => [String(e.dk_id), Date.parse(e.at ?? "")]),
+  ); // the list dropped his Doubtful square: a Doubtful card from before then is over too
   return [
     ...(Array.isArray(news?.cards) ? news.cards : []).filter(
       (c) => !(cardWord(c) === "Doubtful" && c.dk_id != null && Date.parse(c.at ?? "") < gone.get(String(c.dk_id))),
@@ -84,8 +86,11 @@ export const CARRIED_OVER = /status for next game not specified/i;
  */
 export function questionLifts(entries) {
   const words = (e) => `${e.body ?? ""} ${e.detail ?? ""}`,
-    counts = (e) => cardWord(e) !== "Questionable" || (!CARRIED_OVER.test(words(e)) && (!e.list || e.start_seen === true));
-  return new Map([...newestStatusCards((entries ?? []).filter(counts))].filter(([, e]) => cardWord(e) === "Questionable"));
+    counts = (e) =>
+      cardWord(e) !== "Questionable" || (!CARRIED_OVER.test(words(e)) && (!e.list || e.start_seen === true));
+  return new Map(
+    [...newestStatusCards((entries ?? []).filter(counts))].filter(([, e]) => cardWord(e) === "Questionable"),
+  );
 }
 
 /**

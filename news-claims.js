@@ -123,14 +123,14 @@ export function withCardStatus(latest, { players = [], typed = new Set() } = {})
         .filter((c) => String(c.dk_id) === id && cardWord(c) && atOf(c) < at)
         .sort((x, y) => atOf(y) - atOf(x))[0];
       const wasDoubtful = squareWas(id, word, (c) => cardWord(c) === "Doubtful");
-      if (wasDoubtful || (before && cardWord(before) === "Doubtful")) upgrades[id] = { word, at, from: ["monster_news_card"] };
+      if (wasDoubtful || (before && cardWord(before) === "Doubtful"))
+        upgrades[id] = { word, at, from: ["monster_news_card"] };
       const lift = lifts.get(id),
         from = lift ? endOuts(id, lift, word) : null;
       if (from?.length) upgrades[id] = { word, at: atOf(lift), from };
     } else if (IN_WORDS.has(word)) {
       const bad = (c) => isOut(c.label) || cardWord(c) === "Doubtful";
-      const olderBad =
-        cards.some((c) => String(c.dk_id) === id && bad(c) && atOf(c) < at) || squareWas(id, word, bad);
+      const olderBad = cards.some((c) => String(c.dk_id) === id && bad(c) && atOf(c) < at) || squareWas(id, word, bad);
       const from = endOuts(id, card, word);
       if (!from) continue;
       if (olderBad && !from.length) from.push("monster_news_card"); // nothing to remove (a Doubtful card made no claim in the read), but he was Doubtful or Out and is not now

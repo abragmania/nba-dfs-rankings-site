@@ -394,7 +394,8 @@ export const footSectionsOf = (s) =>
  * The tag is asked as if games were still to start: the Details keep the raw line of a failed or old pull all night, for the lead.
  */
 export function problemListOf(s) {
-  const out = problemsOf(footSectionsOf(s)), f = freshnessOf({ ...s, allStarted: false });
+  const out = problemsOf(footSectionsOf(s)),
+    f = freshnessOf({ ...s, allStarted: false });
   if (f.level === "red" || f.level === "amber") out.push(f.text);
   out.push(...(s.status?.staleInputs ?? []).filter((t) => typeof t === "string" && t)); // inputs past their refresh window (slate/input-ages.js; Adam 8:12 PM 12-14)
   return out;
@@ -419,7 +420,9 @@ function panelHtml(s) {
     f = freshnessOf(s);
   const out = [
     `<div class="pnnow ${f.cls}"><i class="pndot"></i><span>${dayHtml(f.text)}</span></div>`,
-    ...shownOf(s).map((c) => `<div class="pnsay ${c.tone}"${c.tone === "bad" ? ' role="alert"' : ""}>${esc(c.text)}</div>`),
+    ...shownOf(s).map(
+      (c) => `<div class="pnsay ${c.tone}"${c.tone === "bad" ? ' role="alert"' : ""}>${esc(c.text)}</div>`,
+    ),
     s.status?.autoPull ? kv("Next automatic pull", esc(nextPullWords(s.status.autoPull))) : "", // the site has none: its pulls are the desktop app's
     s.actions?.length
       ? `<div class="pnacts">${s.actions.map((a, i) => `<button type="button" class="pnact" data-pn-action="${i}">${esc(a.label)}</button>`).join("")}</div>`
@@ -435,10 +438,15 @@ function panelHtml(s) {
 function detailsHtml(s) {
   const st = s.status,
     out = [];
-  if (!st) return kv("Status", esc(s.statusErr ? `not read (${s.statusErr})` : "checking…"), s.statusErr ? "pnmiss" : "");
+  if (!st)
+    return kv("Status", esc(s.statusErr ? `not read (${s.statusErr})` : "checking…"), s.statusErr ? "pnmiss" : "");
   const run = st.running ?? {};
   const more = [];
-  out.push(problemsHtml(problemListOf(s), st.inputsPending === true), `<div class="pnread">${dayHtml(statusView(s).summary)}</div>`, "<h5>Most recent pull</h5>");
+  out.push(
+    problemsHtml(problemListOf(s), st.inputsPending === true),
+    `<div class="pnread">${dayHtml(statusView(s).summary)}</div>`,
+    "<h5>Most recent pull</h5>",
+  );
   out.push(
     st.last
       ? kv("When", dayHtml(etStamp(st.last.atMs) ?? "unknown")) +
@@ -447,11 +455,34 @@ function detailsHtml(s) {
           (st.last.hook?.length ? kv("Publish hook", esc(st.last.hook.join("; "))) : "")
       : kv("When", "unknown", "pnmiss"),
   );
-  if (st.last) more.push(htmlSection("pull", "Last pull details", [kv("Where", esc(whereWords(st.last.where))), ...(st.last.auto ? [kv("Started by", esc(`the app itself: ${st.last.auto.label ?? "automatic pull"}`))] : [])], false, whereWords(st.last.where)));
+  if (st.last)
+    more.push(
+      htmlSection(
+        "pull",
+        "Last pull details",
+        [
+          kv("Where", esc(whereWords(st.last.where))),
+          ...(st.last.auto ? [kv("Started by", esc(`the app itself: ${st.last.auto.label ?? "automatic pull"}`))] : []),
+        ],
+        false,
+        whereWords(st.last.where),
+      ),
+    );
   if (st.official) {
     // the NBA's official fives, confirmed or changed, and the one-minute read's own trouble (official-line.js; Adam 9:05 AM 12-07); the read's notes stay in the hover (G64)
     const o = st.official;
-    more.push(htmlSection("official", "NBA official lineups", [o.line ? `<div class="pnread"${o.note ? ` title="${esc(o.note)}"` : ""}>${esc(o.line)}</div>` : "", o.problem ? `<div class="pnread pnmiss">${esc(o.problem)}</div>` : "", !o.line && !o.problem && o.note ? `<div class="pnread">${esc(o.note)}</div>` : ""].filter(Boolean), Boolean(o.problem)));
+    more.push(
+      htmlSection(
+        "official",
+        "NBA official lineups",
+        [
+          o.line ? `<div class="pnread"${o.note ? ` title="${esc(o.note)}"` : ""}>${esc(o.line)}</div>` : "",
+          o.problem ? `<div class="pnread pnmiss">${esc(o.problem)}</div>` : "",
+          !o.line && !o.problem && o.note ? `<div class="pnread">${esc(o.note)}</div>` : "",
+        ].filter(Boolean),
+        Boolean(o.problem),
+      ),
+    );
   }
   if (st.syncNotes?.length) {
     // files both computers changed, resolved when GitHub's data came down (Pull now's, the lineup check's and sync_down's): whose copy stayed and where the other is kept; newest first
@@ -459,7 +490,22 @@ function detailsHtml(s) {
     const e = st.syncNotes[0],
       miss = e.lines.filter((l) => /not brought down|refus/i.test(l)),
       files = e.lines.length - miss.length;
-    more.push(htmlSection("sync", "Last sync details", [`<div class="pnrow" title="${esc(e.lines.join("\n"))}"><span>${dayHtml(etStamp(e.atMs) ?? "unknown")}</span><b>${esc(files ? `${files} file${files === 1 ? "" : "s"} matched with the cloud` : "nothing to match")}</b></div>`, ...miss.map((l) => `<div class="pnread pnmiss">${esc(l)}</div>`)], miss.length > 0, miss.length ? `${miss.length} not brought down` : files ? `${files} file${files === 1 ? "" : "s"} matched with the cloud` : "nothing to match"));
+    more.push(
+      htmlSection(
+        "sync",
+        "Last sync details",
+        [
+          `<div class="pnrow" title="${esc(e.lines.join("\n"))}"><span>${dayHtml(etStamp(e.atMs) ?? "unknown")}</span><b>${esc(files ? `${files} file${files === 1 ? "" : "s"} matched with the cloud` : "nothing to match")}</b></div>`,
+          ...miss.map((l) => `<div class="pnread pnmiss">${esc(l)}</div>`),
+        ],
+        miss.length > 0,
+        miss.length
+          ? `${miss.length} not brought down`
+          : files
+            ? `${files} file${files === 1 ? "" : "s"} matched with the cloud`
+            : "nothing to match",
+      ),
+    );
   }
   out.push("<h5>Running now</h5>");
   out.push(
@@ -487,14 +533,24 @@ function detailsHtml(s) {
   );
   if (st.light) {
     const lrows = [kv("Checked", dayHtml(etStamp(st.light.atMs) ?? "unknown"))];
-    if (st.light.changes?.length) lrows.push(kv("Changed since the pull", esc(st.light.changes.map((c) => c.text).join(", "))));
+    if (st.light.changes?.length)
+      lrows.push(kv("Changed since the pull", esc(st.light.changes.map((c) => c.text).join(", "))));
     for (const u of st.light.unknown ?? []) lrows.push(kv(u.source, esc(`not read (${u.why})`), "pnmiss"));
     for (const n of st.light.notes ?? []) lrows.push(kv(n.source, esc(n.text))); // read but left off the badge, counted with why (G62)
     if (st.light.note) lrows.push(`<div class="pnread">${esc(st.light.note)}</div>`);
-    more.push(htmlSection("light", "Light check", lrows, (st.light.unknown ?? []).length > 0, `checked ${etClock(st.light.atMs) ?? "at an unknown time"}${(st.light.unknown ?? []).length ? ` · ${(st.light.unknown ?? []).length} not read` : ""}`));
+    more.push(
+      htmlSection(
+        "light",
+        "Light check",
+        lrows,
+        (st.light.unknown ?? []).length > 0,
+        `checked ${etClock(st.light.atMs) ?? "at an unknown time"}${(st.light.unknown ?? []).length ? ` · ${(st.light.unknown ?? []).length} not read` : ""}`,
+      ),
+    );
   }
   if (st.autoPull) {
-    const ap = autoPullRows(st.autoPull, kv), shown = st.autoPull.next && st.autoPull.problem && st.autoPull.why ? 3 : 2; // heading, Next, and its Note when the next one has a problem
+    const ap = autoPullRows(st.autoPull, kv),
+      shown = st.autoPull.next && st.autoPull.problem && st.autoPull.why ? 3 : 2; // heading, Next, and its Note when the next one has a problem
     out.push(...ap.slice(0, shown));
     more.push(htmlSection("autopull", "Automatic pulls, the rest", ap.slice(shown)));
   }
@@ -502,11 +558,43 @@ function detailsHtml(s) {
     out.push(
       `<div class="pnread pnmiss">${esc(`Automatic pulls, the light check and the lineup check are off: ${st.activeRefusal}`)}</div>`,
     ); // this computer is not the active machine (data/config/active-machine.json; server/pullnow/route.js activeGate); the site has no such block: it runs no checks of its own
-  more.push(htmlSection("autosave", "Board inputs save", st.autosave?.line ? [`<div class="pnread">${esc(st.autosave.line)}</div>`] : [])); // the auto-save of his board inputs: the last save or why it is off (server/pullnow/autosave-core.js autosaveLine; Adam 5:36 PM 12-03, G62)
-  more.push(htmlSection("takeover", "Active machine", st.takeover?.line ? [`<div class="pnread">${esc(st.takeover.line)}</div>`] : [])); // this app's takeover as the active machine, or why it could not take over (server/pullnow/route.js takeOverAtStart; Adam 12-03); plain, never red
-  more.push(htmlSection("press", "This page's last press", s.line ? [`<div class="pnlast">${esc(s.line)}</div>`] : [], s.lineCls === "bad", s.lineCls === "bad" ? "failed" : "1 line"));
+  more.push(
+    htmlSection(
+      "autosave",
+      "Board inputs save",
+      st.autosave?.line ? [`<div class="pnread">${esc(st.autosave.line)}</div>`] : [],
+    ),
+  ); // the auto-save of his board inputs: the last save or why it is off (server/pullnow/autosave-core.js autosaveLine; Adam 5:36 PM 12-03, G62)
+  more.push(
+    htmlSection(
+      "takeover",
+      "Active machine",
+      st.takeover?.line ? [`<div class="pnread">${esc(st.takeover.line)}</div>`] : [],
+    ),
+  ); // this app's takeover as the active machine, or why it could not take over (server/pullnow/route.js takeOverAtStart; Adam 12-03); plain, never red
+  more.push(
+    htmlSection(
+      "press",
+      "This page's last press",
+      s.line ? [`<div class="pnlast">${esc(s.line)}</div>`] : [],
+      s.lineCls === "bad",
+      s.lineCls === "bad" ? "failed" : "1 line",
+    ),
+  );
   // the "Status read <time>" line is gone (Adam 12-14): the pull's When and the pill already say how old the status is; only a failed read is kept, folded (G62)
-  more.push(htmlSection("read", "Status read", s.statusErr ? [`<div class="pnread pnmiss">${esc(`The latest status read failed (${s.statusErr}), so this is the earlier one, read ${etClock(st.readAtMs) ?? "at an unknown time"}`)}</div>`] : [], true, "the latest read failed"));
+  more.push(
+    htmlSection(
+      "read",
+      "Status read",
+      s.statusErr
+        ? [
+            `<div class="pnread pnmiss">${esc(`The latest status read failed (${s.statusErr}), so this is the earlier one, read ${etClock(st.readAtMs) ?? "at an unknown time"}`)}</div>`,
+          ]
+        : [],
+      true,
+      "the latest read failed",
+    ),
+  );
   out.push(sectionsHtml([...footSectionsOf(s), ...more.filter(Boolean)], s.secOpen, dayHtml)); // Sources, Board checks, Box scores, Site build, Notes and the blocks folded above: one line each until tapped (Adam 12-01, 12-14)
   return out.join("");
 }
@@ -514,7 +602,11 @@ function detailsHtml(s) {
 /** The header's dot: red only for a red line on the short list (pull-causes.js), green otherwise. Pure. */
 function dotHtml(s) {
   const n = shownOf(s).filter((c) => c.tone === "bad").length;
-  const title = n ? `${n} problem${n === 1 ? "" : "s"}: open to read` : s.status?.inputsPending ? "Still checking how old the inputs are" : "No problems";
+  const title = n
+    ? `${n} problem${n === 1 ? "" : "s"}: open to read`
+    : s.status?.inputsPending
+      ? "Still checking how old the inputs are"
+      : "No problems";
   return `<i class="pnwarn ${n ? "bad" : "ok"}" title="${title}"></i>`;
 }
 

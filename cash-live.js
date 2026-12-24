@@ -24,12 +24,20 @@ export function seatedLineup(ids, rowOf, refMs, seatsOf = null) {
  * position in its own spot; the lineup itself never changes). The legal arrangement with the most seats at the five positions; null when no seats are known. Pure.
  */
 export function bestSeats(men, seatsOf) {
-  const masks = men.map(slotMask), seats = men.map((p) => seatsOf(p) ?? null);
+  const masks = men.map(slotMask),
+    seats = men.map((p) => seatsOf(p) ?? null);
   if (!seats.some((s) => Array.isArray(s))) return null;
   const at = (k, i) => (Array.isArray(seats[k]) && Number.isFinite(seats[k][i]) ? seats[k][i] : 0);
-  let bestScore = -1, best = null;
+  let bestScore = -1,
+    best = null;
   const pick = (slot, used, order, score) => {
-    if (slot === SLOTS.length) { if (score > bestScore) { bestScore = score; best = order.slice(); } return; }
+    if (slot === SLOTS.length) {
+      if (score > bestScore) {
+        bestScore = score;
+        best = order.slice();
+      }
+      return;
+    }
     for (let k = 0; k < men.length; k++) {
       if (used & (1 << k) || !(masks[k] & (1 << slot))) continue;
       order.push(k);
@@ -47,7 +55,8 @@ export function breaksList(ids, list) {
   return list.some((c) => (c.kind === "lock" ? !inIt.has(c.id) : c.kind !== "in" && inIt.has(c.id)));
 }
 
-const listed = (words, last) => (words.length < 2 ? (words[0] ?? "") : `${words.slice(0, -1).join(", ")} ${last} ${words.at(-1)}`);
+const listed = (words, last) =>
+  words.length < 2 ? (words[0] ?? "") : `${words.slice(0, -1).join(", ")} ${last} ${words.at(-1)}`;
 /** The kinds of man a set of spots takes, in words: "center", "guard", "power forward or center". */
 function kindOf(slots) {
   const has = (k) => slots.includes(k),
@@ -65,14 +74,16 @@ function kindOf(slots) {
  */
 export function spotProblem(men) {
   const off = (n) => `Take ${n} off.`;
-  if (men.length > SLOTS.length) return `A lineup holds ${SLOTS.length} men and you locked ${men.length}. ${off(men.length - SLOTS.length)}`;
+  if (men.length > SLOTS.length)
+    return `A lineup holds ${SLOTS.length} men and you locked ${men.length}. ${off(men.length - SLOTS.length)}`;
   const masks = men.map(slotMask);
   let worst = null;
   for (let set = 1; set < 1 << SLOTS.length; set++) {
     const slots = SLOTS.filter((_, i) => set & (1 << i)),
       n = masks.filter((m) => m && (m & set) === m).length,
       over = n - slots.length;
-    if (over > 0 && (!worst || over > worst.over || (over === worst.over && slots.length < worst.slots.length))) worst = { slots, n, over };
+    if (over > 0 && (!worst || over > worst.over || (over === worst.over && slots.length < worst.slots.length)))
+      worst = { slots, n, over };
   }
   if (!worst) return null;
   const { slots, n, over } = worst;
@@ -142,7 +153,9 @@ export function liveHtml(s) {
       `<div class="lv-tot"><div><b>${f1(s.total)}</b>projected${d ? `<i class="${d > 0 ? "up" : "down"}" title="Against the lineup with nothing changed">${d > 0 ? "+" : "−"}${Math.abs(d).toFixed(1)}</i>` : ""}</div><div><b>${money(left)}</b>left</div></div>` +
       floorLine(s.floor, s.top) +
       nearLine(s.near) +
-      (s.change.gone.length ? `<div class="lv-gone"><span>Dropped:</span> ${s.change.gone.map((id) => esc(s.nameOf(id))).join(", ")}</div>` : "")
+      (s.change.gone.length
+        ? `<div class="lv-gone"><span>Dropped:</span> ${s.change.gone.map((id) => esc(s.nameOf(id))).join(", ")}</div>`
+        : "")
     : `<div class="lv-none">${s.why ? "" : "Working out the best lineup…"}</div>`;
   return (
     `<div class="lv-h"><h2>Best lineup right now</h2>${tags.length ? `<button class="lv-over" data-ckover>Start over</button>` : ""}</div>` +

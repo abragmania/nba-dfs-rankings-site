@@ -31,7 +31,8 @@ const stillOut = (men, shown) => `${counted(men, shown)} ${areIs(men)} still out
 
 /** The men new out tonight, `shown` of them by name: "Gillespie is out, new tonight", "Wing and Forward are out, both new tonight". */
 function freshClause(men, shown) {
-  if (men.length === 1) return men[0].why.word === "Rest" ? `${men[0].say} is resting tonight` : `${men[0].say} is out, new tonight`;
+  if (men.length === 1)
+    return men[0].why.word === "Rest" ? `${men[0].say} is resting tonight` : `${men[0].say} is out, new tonight`;
   return `${counted(men, shown)} are out, ${men.length === 2 ? "both" : "all"} new tonight`;
 }
 /** The men out for longer, with nobody new: "No Banchero, no Wagner" (joined to another clause, "No Banchero or Wagner"), past `shown` names "No Banchero, Wagner or Suggs, and 1 more out". */
@@ -66,7 +67,8 @@ const doubtfulClause = (men) => (men.length ? `${counted(men)} ${areIs(men)} Dou
 function questionClause(men, joined = false) {
   if (!men.length) return null;
   const [m] = men;
-  if (men.length === 1 && m.back?.game === 1 && !joined) return `${m.say} is Questionable after ${m.back.missed} games out`;
+  if (men.length === 1 && m.back?.game === 1 && !joined)
+    return `${m.say} is Questionable after ${m.back.missed} games out`;
   return `${counted(men)} ${areIs(men)} Questionable`;
 }
 /** The big men just back: "LaVine is back after 6 games out", "Mobley is in his 4th game back". A rookie with no game before it is back from nothing, so nothing is said. */
@@ -122,7 +124,10 @@ function follows(t, outs, single) {
     if (big) bits.push(`${big.say} plays starter minutes`);
   }
   if (!bits.length) {
-    const up = bench.filter((m) => m.move >= RISE_MIN).sort((a, b) => b.move - a.move).slice(0, 2);
+    const up = bench
+      .filter((m) => m.move >= RISE_MIN)
+      .sort((a, b) => b.move - a.move)
+      .slice(0, 2);
     if (up.length) bits.push(`${list(names(up))} get${up.length > 1 ? "" : "s"} more minutes`);
   }
   return bits.length ? list(bits) : null;
@@ -137,7 +142,13 @@ const GAIN_NAMES = 3;
 export function gainWords(gains, say) {
   const named = gains.map((g) => ({ ...g, name: say(g.id) })).filter((g) => g.name);
   if (!named.length) return null;
-  return named.slice(0, GAIN_NAMES).map((g) => `${g.name}${g.starts ? ` starts${g.at ? ` at ${g.at}` : ""}` : ""}${g.starts && !(g.more > 0) ? "" : ` +${g.more}`}`).join(", ");
+  return named
+    .slice(0, GAIN_NAMES)
+    .map(
+      (g) =>
+        `${g.name}${g.starts ? ` starts${g.at ? ` at ${g.at}` : ""}` : ""}${g.starts && !(g.more > 0) ? "" : ` +${g.more}`}`,
+    )
+    .join(", ");
 }
 
 /**
@@ -179,7 +190,10 @@ export function teamSentences(t) {
 
   // the usual starters with only long-settled, lesser absences: nothing has changed
   const unchanged =
-      t.usualFive === true && big.length > 0 && big.length < NAMES_MAX && big.every((m) => m.size === BIG && isSettled(m)),
+      t.usualFive === true &&
+      big.length > 0 &&
+      big.length < NAMES_MAX &&
+      big.every((m) => m.size === BIG && isSettled(m)),
     { words, later } = outClause(big),
     lead = unchanged ? `The usual five, still without ${list(names(big))}` : words;
   const facts = [

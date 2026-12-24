@@ -87,7 +87,11 @@ function usageFor(team, outSet, tonightSet0, m, pins, flips) {
   const start = {};
   for (const p of team.men) start[p.id] = outSet.has(p.id) ? 0 : usageStart(asTg(p), m[p.id], tonightSet.has(p.id));
   const gaveUp = team.men.filter(
-    (p) => !outSet.has(p.id) && (own(pins.m, p.id) || own(pins.a, p.id) || own(flips, p.id)) && m[p.id] === 0 && !own(uPins, p.id),
+    (p) =>
+      !outSet.has(p.id) &&
+      (own(pins.m, p.id) || own(pins.a, p.id) || own(flips, p.id)) &&
+      m[p.id] === 0 &&
+      !own(uPins, p.id),
   );
   const added = team.men.filter((p) => outSet.has(p.id) && !tonightSet.has(p.id));
   const back = team.men.filter((p) => tonightSet.has(p.id) && !outSet.has(p.id));
@@ -164,7 +168,9 @@ function boardRates(team, outSet, tonightSet, m, mp, moved) {
     if (!on.has(id)) return id.startsWith("out:") ? { out: true } : null; // an Out man the Console has no row for counts in the team's normal, as on the board
     return outSet.has(id) ? { out: true } : { min: m[id], typed: own(mp.m, id) };
   };
-  const edits = some(pinsOnPlaying(team, outSet, mp.u)) || [team.handouts, team.combos].some((list) => Object.values(list ?? {}).some((e) => some(e?.u)));
+  const edits =
+    some(pinsOnPlaying(team, outSet, mp.u)) ||
+    [team.handouts, team.combos].some((list) => Object.values(list ?? {}).some((e) => some(e?.u)));
   const bare = (list) => Object.fromEntries(Object.entries(list ?? {}).map(([k, e]) => [k, { ...e, u: undefined }]));
   const without = { ...team, handouts: bare(team.handouts), combos: bare(team.combos) };
   return {
@@ -252,7 +258,8 @@ export const movedOf = (implicit, flips, calls) => ({
 });
 
 /** The roles_note sentence of a team our engine has no minutes for; why: the engine's reason. */
-export const oursMissingNote = (why) => `Our minutes cannot be worked here: ${why ?? "this team has no minutes engine inputs"}, so TwoGun's minutes are in use.`;
+export const oursMissingNote = (why) =>
+  `Our minutes cannot be worked here: ${why ?? "this team has no minutes engine inputs"}, so TwoGun's minutes are in use.`;
 
 /**
  * The scenario: { rows: [{ id, out, role, min, min_basis, min_label (the engine's short basis, tiers.js label; null off the engine), min_median (his flipped minutes hold none of his own games in that role: his team's role average at his position or his all-games average, role-figures.js), usg, rate, formula, proj, pinned: { m, u, d, p, r }, clamped, back_on_zero, missing: [...] }],
@@ -318,7 +325,15 @@ export function scenario(team0, outs = [], pins = emptyPins()) {
       p: own(pins.p, p.id),
       r: own(flips, p.id),
     };
-    const held = rateIn(p, { team, B, u, min: m[p.id], pinned, wasOut: tonightSet.has(p.id), typedRate: pins.d?.[p.id] });
+    const held = rateIn(p, {
+      team,
+      B,
+      u,
+      min: m[p.id],
+      pinned,
+      wasOut: tonightSet.has(p.id),
+      typedRate: pins.d?.[p.id],
+    });
     // 0 minutes is 0 points whatever his rate, as the board has it (minutes/figures.js): a known 0 shows 0, and only missing minutes or a missing rate on real minutes leave it blank
     const formula = m[p.id] === 0 ? 0 : isNum(m[p.id]) && isNum(held.rate) ? m[p.id] * held.rate : null;
     const proj = pinned.p ? pins.p[p.id] : formula;

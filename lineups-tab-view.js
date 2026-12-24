@@ -56,12 +56,14 @@ import {
 } from "./lineups-tab.js";
 
 /** The word a lineup carries for its mode: Cash, GPP, or Late for a Late Optimize lineup (a built one from a Late run, a saved one saved from one). */
-export const modeLabel = (e) => (e.kind === "build" ? (e.b?.mode === "Late" ? "Late" : e.mode) : e.late ? "Late" : e.mode);
+export const modeLabel = (e) =>
+  e.kind === "build" ? (e.b?.mode === "Late" ? "Late" : e.mode) : e.late ? "Late" : e.mode;
 
 /** The kind a lineup is listed under (the switch on the tab): Cash, GPP or Late; a saved lineup of no known mode is "Other", never dropped. */
 export const kindOf = (e) => (KINDS.includes(modeLabel(e)) ? modeLabel(e) : "Other");
 /** How many of a list each kind holds: { Cash, GPP, Late, Other }. */
-export const kindCounts = (list) => Object.fromEntries(KINDS.map((k) => [k, list.filter((e) => kindOf(e) === k).length]));
+export const kindCounts = (list) =>
+  Object.fromEntries(KINDS.map((k) => [k, list.filter((e) => kindOf(e) === k).length]));
 
 export { lateSavedKeys } from "./recent-builds.js"; // moved there with isSavedLate (file split at a seam, 12-15)
 
@@ -77,7 +79,13 @@ export function savedTest(saved) {
     late = new Set(saved.filter((l) => l.late).map((l) => lateKey(l.mode, l.slots, l.late)));
   return (e) =>
     e.b?.late
-      ? late.has(lateKey(e.mode, e.men.map((p) => p?.dk_id), heldOf(e.b.late, e.ids)))
+      ? late.has(
+          lateKey(
+            e.mode,
+            e.men.map((p) => p?.dk_id),
+            heldOf(e.b.late, e.ids),
+          ),
+        )
       : any.has(savedKey(e.mode, e.ids));
 }
 
@@ -232,7 +240,10 @@ function cardHtml(
     return (
       cardRowHtml({
         slot: s,
-        p: p && !p.stale ? { ...p, rest_b2b2nd: onBoard?.rest_b2b2nd, rest_plays_tomorrow: onBoard?.rest_plays_tomorrow } : p, // a build read back after a reload keeps no back-to-back flags: the board's
+        p:
+          p && !p.stale
+            ? { ...p, rest_b2b2nd: onBoard?.rest_b2b2nd, rest_plays_tomorrow: onBoard?.rest_plays_tomorrow }
+            : p, // a build read back after a reload keeps no back-to-back flags: the board's
         dash,
         colourOf,
         lead: "logo",
@@ -240,11 +251,21 @@ function cardHtml(
         dot: isOut || !p || p.stale ? "" : roleDotHtml(marks?.(p.dk_id)?.chip),
         stamp: p && !p.stale ? gameStampHtml(p, { when: chipWhen, started: swap.ctx?.started ?? null, dash }) : "",
         cls: `lr${lk ? " locked" : ""}${st ? " started" : ""}${tag ? " gonetag" : ""}${heldRow(p, held) ? " held" : ""}${star ? " starred" : ""}`,
-        attrs: lk || st ? ` title="${[lk ? "Locked on the board" : "", st ? "His game has started" : ""].filter(Boolean).join("; ")}"` : "",
+        attrs:
+          lk || st
+            ? ` title="${[lk ? "Locked on the board" : "", st ? "His game has started" : ""].filter(Boolean).join("; ")}"`
+            : "",
         note: [lk ? "locked" : "", st ? "started" : "", tag ?? ""].filter(Boolean).join(" · "),
         corr: isOut ? null : (stacks.get(p?.dk_id) ?? null),
         ctl: swapButtonHtml(p, e.key, swap.ctx, open, lineupStarted(e.men, swap.ctx)),
-      }) + (open && p?.dk_id === open ? swapPanelHtml(swapOptions(e.ids, open, { ...swap.ctx, seat: cardSeat(swap.ctx.seat, e.b, e.ids) }), e.key, dash) : "")
+      }) +
+      (open && p?.dk_id === open
+        ? swapPanelHtml(
+            swapOptions(e.ids, open, { ...swap.ctx, seat: cardSeat(swap.ctx.seat, e.b, e.ids) }),
+            e.key,
+            dash,
+          )
+        : "")
     );
   }).join("");
   // A built card is as built, its total and its men; under them, what the same men add up to on the board now when it is not that (landmine 3, 12-15).
@@ -252,18 +273,27 @@ function cardHtml(
   const foot =
     capLine(
       e.men.map((p) => (p?.stale ? null : p)),
-      { dash, short: true, cash: e.mode === "Cash", builtOn: e.kind === "build" ? builtOnOf(e.b) : (e.l?.built_on ?? null) },
+      {
+        dash,
+        short: true,
+        cash: e.mode === "Cash",
+        builtOn: e.kind === "build" ? builtOnOf(e.b) : (e.l?.built_on ?? null),
+      },
     ) + (now ? `<div class="lt-nowl">On the board now: <b>${now}</b></div>` : "");
   if (e.kind === "build") {
     const isSaved = savedSet(e),
       old = Boolean(e.b?.failed), // a later build of its mode made none: readable, marked, not saved and in no file (landmine 1, 12-15)
-      liveMen = e.b?.lineups?.[e.i]?.men ? e.ids.filter((id) => byId.has(id) && !e.b.lineups[e.i].men.some((m) => m?.dk_id === id)).length : 0;
+      liveMen = e.b?.lineups?.[e.i]?.men
+        ? e.ids.filter((id) => byId.has(id) && !e.b.lineups[e.i].men.some((m) => m?.dk_id === id)).length
+        : 0;
     const at = `data-b="${esc(e.bid)}" data-i="${e.i}"`;
     const btns = `<button class="sm${hot}" data-op="lscard" ${at} title="Start late swap from this lineup">Late swap</button>${isSaved ? `<button class="sm on" disabled>Saved ✓</button>` : `<button class="sm" data-op="savecard" ${at}${old ? " disabled" : ""}>Save</button>`}${isSaved ? "" : `<button class="sm x" data-op="discard" ${at} title="Take this lineup off the list">Discard</button>`}`; // finding 8: a saved card has no red Discard, which read as deleting the saved lineup
     const tags =
       (old ? ` <em class="lt-oldtag" title="${esc(oldLine(e.b))}">old</em>` : "") +
       (made ? ` <em class="lt-made" title="Its salary, projection and ownership are as built">${esc(made)}</em>` : "") +
-      (liveMen ? ` <em class="lt-now" title="The build kept no figures for them">${liveMen} ${liveMen === 1 ? "man" : "men"} at the board's figures</em>` : "");
+      (liveMen
+        ? ` <em class="lt-now" title="The build kept no figures for them">${liveMen} ${liveMen === 1 ? "man" : "men"} at the board's figures</em>`
+        : "");
     return `<div class="lc${isSaved ? " savedc" : ""}${old ? " oldc" : ""}${pickCls}"><div class="lch"><span class="lt-title">${tick}<span>Lineup ${e.n}${sameTag(e)}${tags}</span></span><span class="lcb">${btns}</span></div>${noLineHtml(e.b?.no)}${badTag(bannerMen, before)}${rows}${foot}</div>`;
   }
   const at = stampET(e.savedAt);
@@ -354,7 +384,9 @@ function buildHeadHtml(e, { shownN, locks = "", state = "" }) {
     at = builtAtText(e.builtAt);
   const odd = (b.skipped ?? []).filter((s) => s?.why !== OUT_WHY);
   const bits = [
-    locks ? `<span class="lt-bl" title="${b.late ? "The men in every lineup of this Late run: Started men in their spots, Lock men at any spot" : "Men you had locked who are in every lineup of this build"}">${esc(locks)}</span>` : "",
+    locks
+      ? `<span class="lt-bl" title="${b.late ? "The men in every lineup of this Late run: Started men in their spots, Lock men at any spot" : "Men you had locked who are in every lineup of this build"}">${esc(locks)}</span>`
+      : "",
     b.note
       ? `<span class="lt-bn" title="${esc(b.note)}">${esc(b.note.length > 90 ? b.note.slice(0, 89) + "…" : b.note)}</span>`
       : "",
@@ -568,7 +600,12 @@ export function lineupsTabHtml(P, c, { dash, seat, swapCtx, swapCtxOf = null, no
     // Compare has its own sort (every heading); the cards' sort buttons are not drawn there, so there is one set of sort controls.
     ((P.lt.show ?? "cards") === "compare"
       ? ""
-      : `<span class="lt-sort"><em>Sort</em>${sortsFor(kind, view).map(([k, l, t]) => `<button class="${by.sort === k ? "on" : ""}" data-op="ltsort" data-s="${k}" title="${esc(t)}${by.sort === k ? "; click again to reverse" : ""}">${l}${by.sort === k ? ` <i class="arr">${sortArrow(k, by.rev)}</i>` : ""}</button>`).join("")}</span>`) +
+      : `<span class="lt-sort"><em>Sort</em>${sortsFor(kind, view)
+          .map(
+            ([k, l, t]) =>
+              `<button class="${by.sort === k ? "on" : ""}" data-op="ltsort" data-s="${k}" title="${esc(t)}${by.sort === k ? "; click again to reverse" : ""}">${l}${by.sort === k ? ` <i class="arr">${sortArrow(k, by.rev)}</i>` : ""}</button>`,
+          )
+          .join("")}</span>`) +
     (view === "saved"
       ? P.spotsReady
         ? `<span class="lt-sort lt-spotf"><em>Spot</em><span class="lt-spotbtns">${[["All", "All"], ["None", "Unassigned"], ...spotNames(P.spots).map((n) => [n, n])].map(([k, l]) => `<button class="${P.lt.spot === k ? "on" : ""}" data-op="ltspot" data-s="${esc(k)}">${esc(l)}</button>`).join("")}</span><span class="lt-spotn" aria-hidden="true"></span></span>` +
@@ -665,7 +702,11 @@ export function lineupsTabHtml(P, c, { dash, seat, swapCtx, swapCtxOf = null, no
                   // a Late run names every man it kept, Started and Lock apart, from its own record, never the board's locks (fault 3, 12-15)
                   locks: e.b?.late
                     ? lateHeldText(e.b.late, (id) => lastName(nameOf(id)) || id)
-                    : lockedInEveryText(e.b, e.b?.rerun?.locked ?? (c.picksOf ? c.picksOf(e.mode).locked : c.picks.locked), nameOf), // the locks it was built with (its rerun record); the board's now only for a build that kept none
+                    : lockedInEveryText(
+                        e.b,
+                        e.b?.rerun?.locked ?? (c.picksOf ? c.picksOf(e.mode).locked : c.picks.locked),
+                        nameOf,
+                      ), // the locks it was built with (its rerun record); the board's now only for a build that kept none
                 })
               : "";
           lastBuild = e.bid;
@@ -693,7 +734,12 @@ export function lineupsTabHtml(P, c, { dash, seat, swapCtx, swapCtxOf = null, no
         of
           .map((e) => [e, stateHtml(e.b, P, c, "lt-state")])
           .filter(([, line]) => line)
-          .map(([e, line]) => line.replace('role="status">', `role="status"><b>${esc(modeLabel(e))}, ${esc(builtAtText(e.builtAt))}:</b> `))
+          .map(([e, line]) =>
+            line.replace(
+              'role="status">',
+              `role="status"><b>${esc(modeLabel(e))}, ${esc(builtAtText(e.builtAt))}:</b> `,
+            ),
+          )
           .join("") +
         (shown.length
           ? compareHtml(cmp, P.cmp ?? freshCompare(), {

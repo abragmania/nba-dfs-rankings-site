@@ -88,7 +88,13 @@ export function builtHtml(lineups, ctx) {
         const top = i === 0 || lineups[i - 1].bid !== l.bid,
           first = builds > 1 && top;
         const n = l.total ?? lineups.filter((x) => x.bid === l.bid).length;
-        const line = !top ? "" : l.old ? `<div class="ph-bstate err" role="status">${esc(l.old)}</div>` : l.changed ? `<div class="ph-bstate" role="status">${esc(l.changed)}</div>` : ""; // the build's one line (build-stamps.js)
+        const line = !top
+          ? ""
+          : l.old
+            ? `<div class="ph-bstate err" role="status">${esc(l.old)}</div>`
+            : l.changed
+              ? `<div class="ph-bstate" role="status">${esc(l.changed)}</div>`
+              : ""; // the build's one line (build-stamps.js)
         return `${first ? `<div class="ph-bsub"><b>${esc(l.mode)}</b><span>${n} lineup${n === 1 ? "" : "s"}</span></div>` : ""}${line}${lineupHtml(l, ctx)}`;
       })
       .join("")

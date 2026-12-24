@@ -58,7 +58,10 @@ function busyText(s, nowMs) {
 function pressFailed(s, last) {
   if (s.lineCls !== "bad" || !s.line || s.lineOnly === "twogun" || s.lineKind === "busy" || s.lineFile) return false;
   const later = (ms) => Number.isFinite(s.lineAtMs) && Number.isFinite(ms) && ms > s.lineAtMs + PRESS_SKEW_MS;
-  return !((GOOD_RESULT.has(last.result) && later(last.atMs)) || (s.lineKind === "saved" && later(s.status?.publishedMs)));
+  return !(
+    (GOOD_RESULT.has(last.result) && later(last.atMs)) ||
+    (s.lineKind === "saved" && later(s.status?.publishedMs))
+  );
 }
 
 // ---------- each source on its own: which one is old, or failed at the last pull (Adam 12-21: just show that he needs to pull) ----------
@@ -76,21 +79,36 @@ const SIGN_IN = /refused the saved sign-in|no TwoGun sign-in is saved|sign-in is
  * from the slate's saved files, so the app and the site say the same); cycle: this computer's cycle record (cache/cycle/state.json), given only when that cycle is the newest pull. Pure.
  */
 export function feedsOf(reads, cycle = null) {
-  const out = Object.entries(reads ?? {}).map(([id, r]) => ({ id, okMs: r?.ok_ms ?? null, failMs: r?.failed_ms ?? null, fails: r?.fails ?? 0 }));
+  const out = Object.entries(reads ?? {}).map(([id, r]) => ({
+    id,
+    okMs: r?.ok_ms ?? null,
+    failMs: r?.failed_ms ?? null,
+    fails: r?.fails ?? 0,
+  }));
   for (const id of ["nba_report", "bbm", "twogun"]) {
     const s = cycle?.sources?.[id];
-    if (s) out.push({ id, okMs: Date.parse(s.last_good_at) || null, failMs: s.stale ? Date.parse(cycle.last_cycle_at) || null : null, fails: s.stale ? (s.fails ?? 0) : 0 });
+    if (s)
+      out.push({
+        id,
+        okMs: Date.parse(s.last_good_at) || null,
+        failMs: s.stale ? Date.parse(cycle.last_cycle_at) || null : null,
+        fails: s.stale ? (s.fails ?? 0) : 0,
+      });
   }
   return out.filter((f) => FEEDS[f.id]);
 }
 
 /** The Sources rows for ESPN's two reads: when each was last read, or that it has failed since, however often (the tag asks once only). Pure. */
 export const feedRows = (feeds) =>
-  feeds.filter((f) => f.id.startsWith("espn_")).map((f) => {
-    const ok = Number.isFinite(f.okMs) ? etStamp(f.okMs) : null,
-      note = f.fails ? `could not be read at ${etStamp(f.failMs)}${f.fails > 1 ? `, ${f.fails} pulls in a row` : ""}; ${ok ? `last read ${ok}` : "never read for this slate"}` : null;
-    return { label: FEEDS[f.id].name, text: note ? null : ok, note };
-  });
+  feeds
+    .filter((f) => f.id.startsWith("espn_"))
+    .map((f) => {
+      const ok = Number.isFinite(f.okMs) ? etStamp(f.okMs) : null,
+        note = f.fails
+          ? `could not be read at ${etStamp(f.failMs)}${f.fails > 1 ? `, ${f.fails} pulls in a row` : ""}; ${ok ? `last read ${ok}` : "never read for this slate"}`
+          : null;
+      return { label: FEEDS[f.id].name, text: note ? null : ok, note };
+    });
 
 /**
  * What the last pull could not do with TwoGun: { failed, signIn, refused } (signIn: only a new sign-in helps, never a pull; refused: TwoGun has a board up that the pull did not take, last.why saying why,
@@ -103,7 +121,11 @@ export function twogunMiss(st) {
     readSince = light?.atMs > last?.atMs && !light.site && !looks.length,
     failed = last?.only === "twogun" && !readSince,
     refused = last?.refused === true && last?.result === "failed" && !readSince;
-  return { failed, signIn: looks.some((u) => SIGN_IN.test(u.why ?? "")) || (failed && SIGN_IN.test(last.why ?? "")), refused };
+  return {
+    failed,
+    signIn: looks.some((u) => SIGN_IN.test(u.why ?? "")) || (failed && SIGN_IN.test(last.why ?? "")),
+    refused,
+  };
 }
 
 /**
@@ -115,19 +137,23 @@ export function unreadFeeds(st) {
     miss = twogunMiss(st),
     tg = feeds.find((f) => f.id === "twogun");
   const out = feeds.filter((f) => f.id !== "twogun" && f.fails === 1);
-  if (miss.failed && !miss.signIn && !miss.refused && !st.slateFromSalary && (tg?.fails ?? 1) <= 1) out.push({ id: "twogun", okMs: tg?.okMs ?? null, failMs: st.last.atMs });
+  if (miss.failed && !miss.signIn && !miss.refused && !st.slateFromSalary && (tg?.fails ?? 1) <= 1)
+    out.push({ id: "twogun", okMs: tg?.okMs ?? null, failMs: st.last.atMs });
   return out.map((f) => ({ ...f, ...FEEDS[f.id] }));
 }
 
 /** The sources last read `ms` or longer ago, inside the 2 hours before the first tip, though a later pull ran; one never read has no age. Pure. */
 export function oldFeeds(s, nowMs, ms = FRESH_AMBER_MS) {
   if (!Number.isFinite(s.firstTipMs) || nowMs < s.firstTipMs - FRESH_WINDOW_MS) return [];
-  return (s.status?.feeds ?? []).filter((f) => f.id !== "twogun" && Number.isFinite(f.okMs) && nowMs - f.okMs >= ms).map((f) => ({ ...f, ...FEEDS[f.id] }));
+  return (s.status?.feeds ?? [])
+    .filter((f) => f.id !== "twogun" && Number.isFinite(f.okMs) && nowMs - f.okMs >= ms)
+    .map((f) => ({ ...f, ...FEEDS[f.id] }));
 }
 
 const groupsOf = (feeds) => [...new Set(feeds.map((f) => f.group))];
 /** "Game lines not read, pull again", "2 sources not read, pull again". Pure. */
-const unreadTag = (feeds) => `${groupsOf(feeds).length === 1 ? feeds[0].group : `${groupsOf(feeds).length} sources`} not read, pull again`;
+const unreadTag = (feeds) =>
+  `${groupsOf(feeds).length === 1 ? feeds[0].group : `${groupsOf(feeds).length} sources`} not read, pull again`;
 /** "Injuries old, pull now", "Game lines, injuries old, pull now". Pure. */
 const oldTag = (feeds) => `${groupsOf(feeds).join(", ").replace(", I", ", i")} old, pull now`;
 
@@ -162,19 +188,27 @@ export function freshnessOf(s) {
     cls: level === "busy" || level === "unk" ? level : level ? `f${level}` : "",
     ...(cause ? { cause } : {}),
   });
-  if (!s.running && s.statusErr && (!st || nowMs - st.readAtMs > LOST_MS)) return mk("red", "Not connected", "page-lost");
+  if (!s.running && s.statusErr && (!st || nowMs - st.readAtMs > LOST_MS))
+    return mk("red", "Not connected", "page-lost");
   if (busyOf(s).busy) return mk("busy", busyText(s, nowMs));
   if (!st) return { ...mk("unk", "Checking…"), cls: "" };
   if (s.allStarted) return mk(...startedTag(s, last));
   if (!last) return pressFailed(s, {}) ? mk("red", "Last pull failed", "pull-failed") : mk("unk", "No pull yet");
   const age = Math.max(0, nowMs - last.atMs),
-    when = (age >= 24 * 3_600_000 ? etStamp(last.atMs) : etClock(last.atMs))?.replace(/ ET$/, "") ?? "at a time not saved",
+    when =
+      (age >= 24 * 3_600_000 ? etStamp(last.atMs) : etClock(last.atMs))?.replace(/ ET$/, "") ?? "at a time not saved",
     ageTitle = `Last pull ${ageWords(age)}`;
   const tip = Number.isFinite(s.firstTipMs) ? s.firstTipMs : null,
     inWindow = tip !== null && nowMs >= tip - FRESH_WINDOW_MS;
   const good = goodPull(last),
     unreadRun = last.result === "unknown" && last.where === "cloud"; // a cloud run whose answer is not read yet is neither a failure nor a good pull
-  if (pressFailed(s, last)) return mk("red", "Last pull failed", (s.actions ?? []).some((a) => a?.label === "Replace key") ? "site-key" : "pull-failed", ageTitle);
+  if (pressFailed(s, last))
+    return mk(
+      "red",
+      "Last pull failed",
+      (s.actions ?? []).some((a) => a?.label === "Replace key") ? "site-key" : "pull-failed",
+      ageTitle,
+    );
   if (last.result === "not_published") return mk("red", "Site not updated", "site-behind", ageTitle);
   if (!good && !unreadRun) return mk("red", "Last pull failed", "pull-failed", ageTitle);
   if (last.trouble?.includes("news")) return mk("red", "Lineup news not on the board", "news-failed", ageTitle);
@@ -182,7 +216,8 @@ export function freshnessOf(s) {
   const veryOld = oldFeeds(s, nowMs, FRESH_RED_MS + 1);
   if (veryOld.length) return mk("red", oldTag(veryOld), "source-old", ageTitle);
   const changes = st.light?.changes ?? [];
-  if (st.light?.site && changes.length) return mk("amber", "The board plays a man who is Out", "site-lineups", changes.map((c) => c.text).join(", "));
+  if (st.light?.site && changes.length)
+    return mk("amber", "The board plays a man who is Out", "site-lineups", changes.map((c) => c.text).join(", "));
   // The other sources' news reaches the board by the lineup check, with no pull; only a moved TwoGun board waits for a press. On a night from his salary file that is the quiet TwoGun line, never a colour.
   if (!st.slateFromSalary && changes.some((c) => c?.source === "twogun"))
     return mk("amber", "TwoGun changed since your pull", "twogun-moved", changes.map((c) => c.text).join(", "));
@@ -191,7 +226,9 @@ export function freshnessOf(s) {
     old = oldFeeds(s, nowMs);
   if (unread.length) return mk("amber", unreadTag(unread), "source-unread", ageTitle);
   if (old.length) return mk("amber", oldTag(old), "source-old", ageTitle);
-  return unreadRun ? mk("unk", `Last pull ${when}`, null, ageTitle) : mk("green", `Up to date, pulled ${when}`, null, ageTitle);
+  return unreadRun
+    ? mk("unk", `Last pull ${when}`, null, ageTitle)
+    : mk("green", `Up to date, pulled ${when}`, null, ageTitle);
 }
 
 /** Escaped text with a leading weekday ("Fri, Nov 6, ...") wrapped so a phone can hide it. Pure. */

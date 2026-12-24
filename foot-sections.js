@@ -17,7 +17,12 @@ export function sourcesSection(sources, extra = []) {
   const row = (r) =>
     r.text
       ? { k: r.label, v: r.text, small: r.note ?? "" }
-      : { k: r.label, v: r.note ?? "unknown", bad: r.group !== "later", kind: r.group !== "later" ? "problem" : "info" };
+      : {
+          k: r.label,
+          v: r.note ?? "unknown",
+          bad: r.group !== "later",
+          kind: r.group !== "later" ? "problem" : "info",
+        };
   const rows = [...real.map(row), ...later.map(row), ...extra.map(([k, v, bad]) => ({ k, v, bad: Boolean(bad) }))];
   const bad = rows.filter((r) => r.bad),
     missing = bad.length,
@@ -43,7 +48,8 @@ export function boardChecksSection(bc, hisPool, { site = false, outPool = null, 
     hasBc = Boolean(bc) && typeof bc === "object";
   if (!hasBc && !slateLines.length) return null;
   const check = hasBc ? bc : {};
-  const left = outPoolCountLine(outPool), noRate = noRateLine(players);
+  const left = outPoolCountLine(outPool),
+    noRate = noRateLine(players);
   const lines = [
     ...(hasBc ? checkFootLines(site ? { ...bc, exempt_lines: [] } : bc) : []),
     ...hisPoolLines(hisPool),
@@ -55,7 +61,8 @@ export function boardChecksSection(bc, hisPool, { site = false, outPool = null, 
     { figures, names } = failCounts(check),
     conflicts = check.conflict_lines?.length ?? 0,
     pool = hisPoolLines(hisPool).filter((l) => l.cls === "bad").length + (left?.n ?? 0);
-  const looks = lines.filter((l) => l.cls === "note").length, rate = Boolean(check.rate_flag),
+  const looks = lines.filter((l) => l.cls === "note").length,
+    rate = Boolean(check.rate_flag),
     amber = Boolean(check.problem) || fails > 0 || conflicts > 0 || pool > 0 || rate || slateLines.length > 0; // rate: the DK/min watch flagged (Adam 2:59 PM 12-09)
   const summary = check.problem
     ? "the self-check could not run"
@@ -80,7 +87,14 @@ export function boardChecksSection(bc, hisPool, { site = false, outPool = null, 
       amber,
       said,
       // the all-clear and head lines repeat the section's summary, so they are not rows (Adam 12-14)
-      lines.filter((l) => l.cls !== "ok" && l.cls !== "head").map((l) => ({ v: l.text, bad: l.cls === "bad" || l.cls === "conflict", kind: l.kind, ...(l.cause ? { cause: l.cause, who: l.who } : {}) })),
+      lines
+        .filter((l) => l.cls !== "ok" && l.cls !== "head")
+        .map((l) => ({
+          v: l.text,
+          bad: l.cls === "bad" || l.cls === "conflict",
+          kind: l.kind,
+          ...(l.cause ? { cause: l.cause, who: l.who } : {}),
+        })),
     ),
   }; // the lines live only here: no dot on the Player list, the Console or the pull chip (Adam 11:06 AM 12-02)
 }
@@ -88,7 +102,14 @@ export function boardChecksSection(bc, hisPool, { site = false, outPool = null, 
 /** Box scores: the stale or unknown line and the games-missed line. has: whether the page was given a box freshness at all (the public site is not). Null without. */
 export function boxSection(box, missed, has) {
   if (!has) return null;
-  const rows = [box?.text, missed?.text].filter(Boolean).map((v, i) => ({ v, bad: i === 0 && Boolean(box?.counted), kind: i === 0 && box?.missing ? "problem" : "info", short: i === 0 ? box?.missing : undefined })); // only a finished game with no box score on file is a problem (boxNote's `missing`); a missed nightly run or the left-out Cup Final is info (Adam 12-14)
+  const rows = [box?.text, missed?.text]
+    .filter(Boolean)
+    .map((v, i) => ({
+      v,
+      bad: i === 0 && Boolean(box?.counted),
+      kind: i === 0 && box?.missing ? "problem" : "info",
+      short: i === 0 ? box?.missing : undefined,
+    })); // only a finished game with no box score on file is a problem (boxNote's `missing`); a missed nightly run or the left-out Cup Final is info (Adam 12-14)
   const amber = rows.some((r) => r.bad);
   return section(
     "box",
@@ -161,7 +182,21 @@ export const positionsSection = (lines) =>
     : null;
 
 /** All the sections the page owns, in order, the nulls dropped (Sources is added by pull-now.js from the status it holds). own: the slate's own_model; positions: console-card.js positionLines. */
-export function footSections({ bc, hisPool, outPool = null, box, missed, hasBox, carried, tabs, site, own = null, players = null, slate = null, positions = [] }) {
+export function footSections({
+  bc,
+  hisPool,
+  outPool = null,
+  box,
+  missed,
+  hasBox,
+  carried,
+  tabs,
+  site,
+  own = null,
+  players = null,
+  slate = null,
+  positions = [],
+}) {
   return [
     positionsSection(positions),
     boardChecksSection(bc, hisPool, { site, outPool, players, slate }),
@@ -186,7 +221,11 @@ export function flagsOf(sections) {
   for (const s of sections ?? [])
     for (const r of s?.rows ?? [])
       if (r?.kind === "problem")
-        out.push({ text: s.key === "sources" ? `${r.k} not read: ${r.v}` : String(r.short ?? r.v), cause: r.cause ?? null, who: r.who ?? [] });
+        out.push({
+          text: s.key === "sources" ? `${r.k} not read: ${r.v}` : String(r.short ?? r.v),
+          cause: r.cause ?? null,
+          who: r.who ?? [],
+        });
   return out;
 }
 
@@ -195,28 +234,51 @@ const IDENTITY_NOTE = "TwoGun's identity note"; // tools/twogun_row.mjs: TwoGun'
 /** The slate's own problems as Problems lines, { cls: "bad", kind: "problem", text } each (the lines the header's Data warnings button held, Adam 12-15): our minutes problem, the missing notes and any conflict that is not a TwoGun-differs reference. [] with none. Pure. */
 export function slateProblemLines(slate) {
   if (!slate || typeof slate !== "object") return [];
-  const real = (slate.conflicts ?? []).filter((c) => !(typeof c?.field === "string" && c.field.startsWith(TWOGUN_DIFFERS)));
+  const real = (slate.conflicts ?? []).filter(
+    (c) => !(typeof c?.field === "string" && c.field.startsWith(TWOGUN_DIFFERS)),
+  );
   const line = (text) => ({ cls: "bad", kind: "problem", text });
   const ours = slate.min_ours_problem,
     lost = /engine failed for|could not be read/.test(ours ?? ""); // a whole team without our minutes; an old slate's retired record or a man or two with none is Details only
   return [
     ...(ours ? [{ ...line(ours), ...(lost ? { cause: "our-minutes" } : {}) }] : []),
-    ...(slate.missing ?? []).filter((m) => !(typeof m === "string" && m.startsWith(IDENTITY_NOTE))).map((m) => line(warningText(m))),
+    ...(slate.missing ?? [])
+      .filter((m) => !(typeof m === "string" && m.startsWith(IDENTITY_NOTE)))
+      .map((m) => line(warningText(m))),
     ...real.map((c) => line(warningText(c))),
   ];
 }
 
 /** The men In tonight with minutes on our side and no DK/min of ours (the Check chip's (c), player-table.js checkOf), as one Problems line with { cls: "bad", kind: "problem" }, or null with none. Pure. */
 export function noRateLine(players) {
-  const men = (players ?? []).filter((p) => p?.ours && !outFor(p, { engine: true }) && !isNum(p.ours.rate) && isNum(p.minutes) && p.minutes > 0);
+  const men = (players ?? []).filter(
+    (p) => p?.ours && !outFor(p, { engine: true }) && !isNum(p.ours.rate) && isNum(p.minutes) && p.minutes > 0,
+  );
   if (!men.length) return null;
-  const names = men.slice(0, 4).map((p) => p.name).join(", ");
-  return { cls: "bad", kind: "problem", cause: "no-projection", who: men.map((p) => p.name), text: `${plural(men.length, "man", "men")} projected to play ha${men.length === 1 ? "s" : "ve"} no DK/min of ours, so no projection: ${names}${men.length > 4 ? `, +${men.length - 4} more` : ""}.` };
+  const names = men
+    .slice(0, 4)
+    .map((p) => p.name)
+    .join(", ");
+  return {
+    cls: "bad",
+    kind: "problem",
+    cause: "no-projection",
+    who: men.map((p) => p.name),
+    text: `${plural(men.length, "man", "men")} projected to play ha${men.length === 1 ? "s" : "ve"} no DK/min of ours, so no projection: ${names}${men.length > 4 ? `, +${men.length - 4} more` : ""}.`,
+  };
 }
 
 /** A section of ready-made html rows (pull-now.js folds its status blocks this way, Adam 12-14); its summary is its count of lines. rows: html strings; amber: needs a look. */
 export const htmlSection = (key, name, rows, amber = false, summary = plural(rows.length, "line")) =>
-  rows.length ? section(key, name, amber, summary, rows.map((html) => ({ html }))) : null;
+  rows.length
+    ? section(
+        key,
+        name,
+        amber,
+        summary,
+        rows.map((html) => ({ html })),
+      )
+    : null;
 
 /** A row in a folded section is red only when it is a problem: an info line (kind "info", set at its source) is never red, whatever its `bad` (Adam, walk-through 12-14, item 6). */
 export const redRow = (r) => Boolean(r?.bad) && r.kind !== "info";
@@ -224,7 +286,9 @@ export const redRow = (r) => Boolean(r?.bad) && r.kind !== "info";
 /** The sections as html: a button line (dot, name, one-line summary) per section, its rows only while its key is in `open`. fmt escapes a value (pull-now.js hides the weekday on a phone). Pure. */
 export function sectionsHtml(sections, open = [], fmt = esc) {
   const row = (r, note) =>
-    r.html ? r.html : `<div class="pnrow${note ? " pnnote" : ""}"><span>${r.k ? esc(r.k) : ""}</span><b${redRow(r) ? ' class="pnmiss"' : ""}>${fmt(r.v)}${r.small ? ` <small>${esc(r.small)}</small>` : ""}</b></div>`;
+    r.html
+      ? r.html
+      : `<div class="pnrow${note ? " pnnote" : ""}"><span>${r.k ? esc(r.k) : ""}</span><b${redRow(r) ? ' class="pnmiss"' : ""}>${fmt(r.v)}${r.small ? ` <small>${esc(r.small)}</small>` : ""}</b></div>`;
   return (sections ?? [])
     .map((s) => {
       const on = open.includes(s.key);

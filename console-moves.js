@@ -165,15 +165,30 @@ export function leavingConsole(changes, ok = {}) {
     const last = group.at(-1),
       { kind, slate, team } = last,
       had = ok[leaveKey(last)];
-    if (kind === "depth") first.push({ url: minutesUrl(slate, team), body: { action: "depth", moves: last.moves, leaving: true } });
+    if (kind === "depth")
+      first.push({ url: minutesUrl(slate, team), body: { action: "depth", moves: last.moves, leaving: true } });
     else if (kind === "role")
-      first.push({ url: minutesUrl(slate, team), body: { action: "role", marks: last.marks, base: had ?? group[0].base, leaving: group.map((x) => x.marks) } });
+      first.push({
+        url: minutesUrl(slate, team),
+        body: { action: "role", marks: last.marks, base: had ?? group[0].base, leaving: group.map((x) => x.marks) },
+      });
     else {
-      const seen = [...new Set([had, ...group.map((x) => x.seen), ...group.map((x) => recordSig(JSON.parse(x.text)))].filter((s) => typeof s === "string"))],
+      const seen = [
+          ...new Set(
+            [had, ...group.map((x) => x.seen), ...group.map((x) => recordSig(JSON.parse(x.text)))].filter(
+              (s) => typeof s === "string",
+            ),
+          ),
+        ],
         known = had !== undefined || group.some((x) => typeof x.seen === "string"); // a team this page never read is told by its his_at, as its ordinary save is
       then.push({
         url: `/api/slate/${encodeURIComponent(slate)}/scenarios`,
-        body: { team, record: JSON.parse(last.text), leaving: { seen, ...(known ? {} : { base: group[0].base }) }, ...(group.every((x) => x.auto) ? { auto: true } : {}) },
+        body: {
+          team,
+          record: JSON.parse(last.text),
+          leaving: { seen, ...(known ? {} : { base: group[0].base }) },
+          ...(group.every((x) => x.auto) ? { auto: true } : {}),
+        },
       });
     }
   }
@@ -400,7 +415,13 @@ export function saveRoles(c) {
         return { key, role, ...(role === "starter" && key ? pick(id, key) : {}) };
       })
       .filter((m) => m.key);
-    const answered = onLeaveLine(c, { kind: "role", slate: name, team: code, marks, base: c.rolesBase?.[code] ?? T?.tier?.role_marks_stamp ?? "[]" });
+    const answered = onLeaveLine(c, {
+      kind: "role",
+      slate: name,
+      team: code,
+      marks,
+      base: c.rolesBase?.[code] ?? T?.tier?.role_marks_stamp ?? "[]",
+    });
     c.saveQueue = c.saveQueue.then(async () => {
       c.rolesBase ??= {};
       const base = c.rolesBase[code] ?? T?.tier?.role_marks_stamp ?? "[]"; // the marks as this page last read or saved them, read at send time (a quick second click follows the first save)

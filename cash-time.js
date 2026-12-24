@@ -14,7 +14,11 @@ const DAY_FROM_H = 10,
   DAY_UNTIL_H = 23;
 
 const etHour = (ms) =>
-  Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", hourCycle: "h23" }).format(new Date(ms)));
+  Number(
+    new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", hourCycle: "h23" }).format(
+      new Date(ms),
+    ),
+  );
 /** How old the news may be at nowMs before it is late; Infinity when no read is due (the night's games have all started, or it is the middle of the night). span: the slate's tips. Pure. */
 export function newsLimit(nowMs, { first, last }, site = false) {
   if (last !== null && nowMs > last) return Infinity;
@@ -25,13 +29,16 @@ export function newsLimit(nowMs, { first, last }, site = false) {
 }
 
 /** "just now", "40 sec ago", then minutes and hours. Pure. */
-export const agoWords = (ms) => (ms < 3_000 ? "just now" : ms < 60_000 ? `${Math.floor(ms / 1000)} sec ago` : ageWords(ms));
+export const agoWords = (ms) =>
+  ms < 3_000 ? "just now" : ms < 60_000 ? `${Math.floor(ms / 1000)} sec ago` : ageWords(ms);
 const clock = (ms) => etClock(ms).replace(/ ET$/, "");
 
 /** The panel's sentence when a check, a Re-run or a press got no answer, so the lineup on show is an older one: "Could not reach the app. This is the 4:18 PM lineup." why: the failure's own words, never
  *  shown for an app out of reach; asOfMs: that lineup's moment, null with none on show. Pure. */
 export function keptWords(why, asOfMs) {
-  const said = OUT_OF_REACH.test(why ?? "") ? "Could not reach the app." : `The lineup could not be checked: ${String(why ?? "no reason given").replace(/\.$/, "")}.`;
+  const said = OUT_OF_REACH.test(why ?? "")
+    ? "Could not reach the app."
+    : `The lineup could not be checked: ${String(why ?? "no reason given").replace(/\.$/, "")}.`;
   return asOfMs === null ? said : `${said} This is the ${clock(asOfMs)} lineup.`;
 }
 /** What each browser says when nothing answered. */
@@ -42,14 +49,33 @@ export const OUT_OF_REACH = /failed to fetch|networkerror|load failed|fetch fail
  * failed: the panel's sentence says so, keptWords), waiting (new numbers are held back while he builds or types), nothingNew (a Re-run has just found the same), newsMs (null when not known), site }.
  * Returns { now: { text, late }, news: { text, late } }. Pure.
  */
-export function timeWords({ nowMs, span, asOfMs = null, working = false, failed = false, waiting = false, nothingNew = false, newsMs = null, site = false }) {
+export function timeWords({
+  nowMs,
+  span,
+  asOfMs = null,
+  working = false,
+  failed = false,
+  waiting = false,
+  nothingNew = false,
+  newsMs = null,
+  site = false,
+}) {
   const age = asOfMs === null ? null : Math.max(0, nowMs - asOfMs),
     late = failed || waiting || (age !== null && age > CHECKS_MISSED * checkEvery()),
     tail = waiting ? "new numbers waiting" : nothingNew ? "nothing changed" : null;
-  const now = [age === null ? "Not worked out yet" : `${late || working ? "As of" : "Current as of"} ${clock(asOfMs)}`, age === null ? null : agoWords(age), tail].filter(Boolean).join(" · ");
+  const now = [
+    age === null ? "Not worked out yet" : `${late || working ? "As of" : "Current as of"} ${clock(asOfMs)}`,
+    age === null ? null : agoWords(age),
+    tail,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const old = newsMs === null ? null : Math.max(0, nowMs - newsMs);
   return {
     now: { text: now, late },
-    news: old === null ? { text: "When the news was read is not known", late: true } : { text: `News read ${clock(newsMs)} · ${agoWords(old)}`, late: old > newsLimit(nowMs, span, site) },
+    news:
+      old === null
+        ? { text: "When the news was read is not known", late: true }
+        : { text: `News read ${clock(newsMs)} · ${agoWords(old)}`, late: old > newsLimit(nowMs, span, site) },
   };
 }

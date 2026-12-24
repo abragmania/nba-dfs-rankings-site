@@ -8,7 +8,16 @@ import { inTime } from "./late-keep.js";
 import { keepFocus } from "./board-util.js";
 import { RAW_FIELDS, readRaw, saveRaw, readOverrides, overridesKey } from "./settings-panel.js";
 import { LIMIT_MODES as MODES, readLimits, saveLimits, probeJson, ABSENT } from "./row-limits.js";
-import { anyIn, clashesOf, clashWords, joinChange, layChange, textOf, withoutClashes, withoutSent } from "./opt-change.js";
+import {
+  anyIn,
+  clashesOf,
+  clashWords,
+  joinChange,
+  layChange,
+  textOf,
+  withoutClashes,
+  withoutSent,
+} from "./opt-change.js";
 import { createUnsaved } from "./leave-saves.js";
 
 const WAIT_MS = 10000; // the server can be busy with the engine: longer than the Late marks' wait (money review 12-15, fault 1)
@@ -19,10 +28,22 @@ const plain = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 
 /** One page's side of it. api: the page's api (null on the public site); tryStore: the page's storage guard; toast: where a failed save is said;
  *  nameOf: a man's name from his dk_id. reread(): asks the app again (set by optChanged and freshOpt). */
-export const optSync = ({ api, tryStore, toast, nameOf }) => ({ api, tryStore, toast, nameOf, mem: {}, bad: {}, said: {}, rev: 0, flight: null, reread: null });
+export const optSync = ({ api, tryStore, toast, nameOf }) => ({
+  api,
+  tryStore,
+  toast,
+  nameOf,
+  mem: {},
+  bad: {},
+  said: {},
+  rev: 0,
+  flight: null,
+  reread: null,
+});
 
 /** What a build or a re-optimize says when the app's copy could not be asked for (money review 12-15, fault 1). */
-const uncheckedLine = (why) => `The app's saved settings could not be checked (${why}); this used the ones on this screen.`;
+const uncheckedLine = (why) =>
+  `The app's saved settings could not be checked (${why}); this used the ones on this screen.`;
 
 /** What this browser knows of the app's copy: { mode: { at (the saved time it last saw, null: never), change (not saved yet), left (what a closing page sent of it: { at, change }, or null) } }. */
 function kept(S, slate) {
@@ -31,7 +52,14 @@ function kept(S, slate) {
       was = got && got !== ABSENT && plain(got.value) ? got.value : {},
       leftOf = (l) => (plain(l) && typeof l.at === "string" && plain(l.change) ? l : null);
     S.mem[slate] = Object.fromEntries(
-      MODES.map((m) => [m, { at: typeof was[m]?.at === "string" ? was[m].at : null, change: plain(was[m]?.change) ? was[m].change : {}, left: leftOf(was[m]?.left) }]),
+      MODES.map((m) => [
+        m,
+        {
+          at: typeof was[m]?.at === "string" ? was[m].at : null,
+          change: plain(was[m]?.change) ? was[m].change : {},
+          left: leftOf(was[m]?.left),
+        },
+      ]),
     );
   }
   return S.mem[slate];
@@ -62,7 +90,12 @@ function leavingOpt(S) {
 /** The page's leave line, made at his first change; its one entry stands for every change in S.mem, which leavingOpt reads as the page goes. */
 function onLeaveLine(S) {
   if (S.leaving) return;
-  S.leaving = createUnsaved({ api: (u, o) => S.api(u, o), what: "the optimizer settings", order: 3.5, requests: () => leavingOpt(S) }); // small: after the typed numbers, before the working lineup
+  S.leaving = createUnsaved({
+    api: (u, o) => S.api(u, o),
+    what: "the optimizer settings",
+    order: 3.5,
+    requests: () => leavingOpt(S),
+  }); // small: after the typed numbers, before the working lineup
   S.leaving.add({});
 }
 
@@ -108,7 +141,11 @@ function putAside(S, slate, mode, parts) {
   });
 }
 
-const post = (S, slate, body) => inTime(S.api(url(slate), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }), WAIT_MS);
+const post = (S, slate, body) =>
+  inTime(
+    S.api(url(slate), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
+    WAIT_MS,
+  );
 /** A save that failed is said once per reason, until one works. */
 function failed(S, slate, mode, e) {
   const msg = `Your ${mode} settings are kept in this browser only: the app did not save them (${e.message}).`;
@@ -137,7 +174,8 @@ async function sendOne(S, slate, mode, kind) {
     if (kind === "whole") S.reread?.(); // the block's line goes, and the other mode of the damaged file is judged again
     return true;
   } catch (e) {
-    if (e.code === "OPT_SETTINGS_CLASH") S.reread?.(); // another window set the other side since: the read takes this one back and says why (takeMode)
+    if (e.code === "OPT_SETTINGS_CLASH")
+      S.reread?.(); // another window set the other side since: the read takes this one back and says why (takeMode)
     else failed(S, slate, mode, e);
     return false;
   }
@@ -226,9 +264,17 @@ async function ask(S, slate, wait) {
     for (const mode of MODES)
       if (doc?.[mode] && !doc[mode].unreadable && !doc[mode].saved_at) {
         const own = inBrowser(S, slate, mode);
-        if (!anyIn(own.parts) || own.broken || !(await sendOne(S, slate, mode, anyIn(kept(S, slate)[mode].change) ? "first" : "seed"))) continue;
+        if (
+          !anyIn(own.parts) ||
+          own.broken ||
+          !(await sendOne(S, slate, mode, anyIn(kept(S, slate)[mode].change) ? "first" : "seed"))
+        )
+          continue;
         up = true;
-        if (doc[mode].replaced) S.toast?.(`The app's ${mode} settings were lost with that file; the ones in this browser were saved in their place.`);
+        if (doc[mode].replaced)
+          S.toast?.(
+            `The app's ${mode} settings were lost with that file; the ones in this browser were saved in their place.`,
+          );
       }
     if (wait.over) return {};
     if (up) continue; // what went up is read back with the rest
@@ -287,14 +333,18 @@ export async function freshOpt(X) {
 /** Why a build in `mode` must not start, or null: the app's copy of its settings is there but cannot be read, so what he set is unknown (fails
  *  closed, as a working lineup or a Min % that cannot be read). His next change of a setting saves this page's whole set over it. */
 export const optRefusal = (P, mode) =>
-  (P.optBad ?? []).includes(mode) ? `Your saved ${mode} settings could not be read, so nothing was built. Change any ${mode} setting to save the ones shown here, then build.` : null;
+  (P.optBad ?? []).includes(mode)
+    ? `Your saved ${mode} settings could not be read, so nothing was built. Change any ${mode} setting to save the ones shown here, then build.`
+    : null;
 
 /** The one set of team limits older versions saved for both modes is retired: each mode with none of its own takes its value over, then it goes. */
 export function retireShared(tryStore, slate) {
   const got = probeJson(tryStore, sharedKey(slate));
   if (!got || got === ABSENT || !plain(got.value)) return; // none, or one that cannot be read: left as it is, and said by the settings block
   tryStore(() => {
-    for (const m of MODES) if (localStorage.getItem(overridesKey(slate, m)) == null) localStorage.setItem(overridesKey(slate, m), JSON.stringify(got.value));
+    for (const m of MODES)
+      if (localStorage.getItem(overridesKey(slate, m)) == null)
+        localStorage.setItem(overridesKey(slate, m), JSON.stringify(got.value));
     localStorage.removeItem(sharedKey(slate));
   });
 }

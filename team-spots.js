@@ -24,7 +24,11 @@ const isAt = (m, s) => (m.plays?.[s] ?? 0) >= PLAYS_SPOT - EPS || (m.at?.[s] ?? 
  */
 export function bigAndSmall(a, b) {
   const [his, theirs] = [a, b].map((m) => mainSpot(m.at ?? m.plays));
-  return BIG_SPOTS.includes(his) !== BIG_SPOTS.includes(theirs) && !nextTo(his, theirs) && !SPOTS.some((s) => isAt(a, s) && isAt(b, s));
+  return (
+    BIG_SPOTS.includes(his) !== BIG_SPOTS.includes(theirs) &&
+    !nextTo(his, theirs) &&
+    !SPOTS.some((s) => isAt(a, s) && isAt(b, s))
+  );
 }
 /** The same, of a man and a spot. Pure. */
 export const wrongSize = (m, spot) => bigAndSmall(m, { plays: { [spot]: 1 } });
@@ -51,7 +55,8 @@ export function playsOf(shares, pos = null) {
 }
 
 /** The spot he plays most. Pure. */
-export const mainSpot = (shares) => SPOTS.reduce((best, s) => ((shares[s] ?? 0) > (shares[best] ?? 0) ? s : best), SPOTS[0]);
+export const mainSpot = (shares) =>
+  SPOTS.reduce((best, s) => ((shares[s] ?? 0) > (shares[best] ?? 0) ? s : best), SPOTS[0]);
 
 /** Which spot each of tonight's five stands at: the arrangement that keeps them closest to where they have played, no two at one spot. plays: Map id -> shares. Map id -> spot. Pure. */
 export function spotsTonight(five, plays) {
@@ -71,7 +76,8 @@ export function spotsTonight(five, plays) {
 }
 
 /** Where a man claims his minutes: a starter whose spot tonight is not the one he plays most claims all of them there and leaves the old one open; anyone else claims them where he has played. Pure. */
-export const claimsAt = (shares, tonight = null) => (tonight && tonight !== mainSpot(shares) ? { [tonight]: 1 } : shares);
+export const claimsAt = (shares, tonight = null) =>
+  tonight && tonight !== mainSpot(shares) ? { [tonight]: 1 } : shares;
 
 /** The minutes standing at each spot. x: Map id -> { spot: minutes }. Pure. */
 export const loadsOf = (x) => Object.fromEntries(SPOTS.map((s) => [s, sumOf([...x.values()].map((at) => at[s] ?? 0))]));
@@ -106,7 +112,8 @@ export function wayTo(men, x, from, isEnd, near) {
 }
 
 /** The minutes at one spot whose men could play them at the other. */
-const movable = (men, x, s, t, near) => sumOf(men.filter((m) => mayStand(m, t, near)).map((m) => x.get(m.id)?.[s] ?? 0));
+const movable = (men, x, s, t, near) =>
+  sumOf(men.filter((m) => mayStand(m, t, near)).map((m) => x.get(m.id)?.[s] ?? 0));
 
 /** Moves up to `minutes` along a way (wayTo's), the men who play the next spot most going first. x is changed in place; returns what moved. */
 export function moveAlong(men, x, way, minutes, near) {

@@ -81,7 +81,12 @@ export function teamSituation(team, { inputs, rows, sits = new Set(), ins = new 
   const outNow = new Set(
     players
       .filter(
-        (p) => p.team === team && p.salary > 0 && p.roster_positions?.length && outFor(p, { engine: true }) && !p.whatif?.out,
+        (p) =>
+          p.team === team &&
+          p.salary > 0 &&
+          p.roster_positions?.length &&
+          outFor(p, { engine: true }) &&
+          !p.whatif?.out,
       )
       .map((p) => String(p.dk_id)),
   );

@@ -8,7 +8,8 @@ const RUNS = { optimize, nearOptimal };
 
 self.onmessage = (event) => {
   try {
-    const { fn, args } = event.data, run = RUNS[fn || "optimize"];
+    const { fn, args } = event.data,
+      run = RUNS[fn || "optimize"];
     if (!run) throw new Error(`The browser's optimizer worker has no "${fn}".`);
     self.postMessage({ ok: true, result: run({ ...args, onProgress: (progress) => self.postMessage({ progress }) }) });
   } catch (e) {

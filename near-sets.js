@@ -22,6 +22,7 @@ export function packSets(list, men, obj) {
 export function unpackSets(packed) {
   const text = packed?.sets ?? "",
     out = [];
-  for (let i = 0; i + SIZE <= text.length; i += SIZE) out.push(Array.from({ length: SIZE }, (_, k) => text.charCodeAt(i + k) - BASE));
+  for (let i = 0; i + SIZE <= text.length; i += SIZE)
+    out.push(Array.from({ length: SIZE }, (_, k) => text.charCodeAt(i + k) - BASE));
   return out;
 }

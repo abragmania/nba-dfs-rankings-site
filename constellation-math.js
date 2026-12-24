@@ -8,7 +8,8 @@ import { SLOTS, SALARY_CAP, slotMask, assign } from "./slots.js";
 import { isNum } from "./figures.js";
 
 /** A lineup's total projection: the sum of its men's, or null when any man's projection is unknown (R1: unknown is never 0, so a total missing a man is not a total). Pure. */
-export const lineupTotal = (men) => (men.every((p) => isNum(p?.projection)) ? men.reduce((t, p) => t + p.projection, 0) : null);
+export const lineupTotal = (men) =>
+  men.every((p) => isNum(p?.projection)) ? men.reduce((t, p) => t + p.projection, 0) : null;
 
 const N = SLOTS.length;
 export const EMPTY = () => new Array(N).fill(null);

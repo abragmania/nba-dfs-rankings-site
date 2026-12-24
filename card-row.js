@@ -21,7 +21,9 @@ export function floorHtml(floor, { on = null, why = "", dash, quiet = false }) {
   const text = floor == null ? dash(why) : dec1(floor),
     title = `What these men give at the minutes each falls to on his worst 1 night in 4${on ? `. Built on ${on}s` : ""}`,
     cls = `fl${on === "floor" ? " on" : ""}`;
-  return quiet ? `<em class="of ${cls}" title="${title}">Floor ${text}</em>` : `<span class="${cls}" title="${title}">Floor <b>${text}</b></span>`;
+  return quiet
+    ? `<em class="of ${cls}" title="${title}">Floor ${text}</em>`
+    : `<span class="${cls}" title="${title}">Floor <b>${text}</b></span>`;
 }
 
 /** A lineup's value: its projection per $1,000 of its salary (the table's Val form); null with no men, a man's figure missing, or no salary. Pure. */
@@ -71,7 +73,8 @@ export const CARD_NAME_MAX = 17; // whole names up to Victor Wembanyama's fit be
 export const cardName = (name) => (String(name ?? "").length > CARD_NAME_MAX ? shortName(name) : String(name ?? ""));
 
 /** The class of a card name too long for its row at the full size ("V. Wembanyama", "G. Antetokounmpo", "S. Gilgeous-Alexander"): drawn smaller, never cut or wrapped. Pure. */
-export const longName = (shown) => (shown.length > 20 ? "ln xl" : shown.length > 17 ? "ln mid" : shown.length > 16 ? "ln" : "");
+export const longName = (shown) =>
+  shown.length > 20 ? "ln xl" : shown.length > 17 ? "ln mid" : shown.length > 16 ? "ln" : "";
 
 /** The name with the first name cut to an initial ("Onyeka Okongwu" -> "O. Okongwu"); a one-word name stays. A lineup card shows it
  *  only on a row where the whole name does not fit, so the last name and the chips always show. */
@@ -249,7 +252,10 @@ export function cardRowHtml({
  * `perOpen` and `valueTot` (a number or null) are the working lineup's extra figures: Per open slot and Value; absent for the cards.
  * `cash`: a Cash lineup, whose floor stands beside its projection (floorHtml); a GPP one says nothing of floors. `builtOn`: the number it was built on, or null.
  */
-export function capLine(men, { dash, unknown = false, short = false, perOpen = null, valueTot, cash = false, builtOn = null }) {
+export function capLine(
+  men,
+  { dash, unknown = false, short = false, perOpen = null, valueTot, cash = false, builtOn = null },
+) {
   if (unknown) {
     const d = dash("the working lineup has not loaded");
     return `<div class="cap"><div class="capbar"><i style="width:0%"></i></div><div class="capt">${["Salary used", "Salary left", "Proj", "Comb%"].map((l) => `<span>${l} <b>${d}</b></span>`).join("")}${valueTot === undefined ? "" : `<span class="tval">Value <b>${d}</b></span>`}</div></div>`;

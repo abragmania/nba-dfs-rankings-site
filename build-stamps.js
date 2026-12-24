@@ -57,7 +57,8 @@ const dollars = (v) => (typeof v === "number" ? `$${v.toLocaleString("en-US")}` 
 function figuresOf(b) {
   if (b.used?.figures) return { was: b.used.figures, whole: true };
   const was = {};
-  for (const l of b.lineups) for (const m of l.men ?? []) if (m?.dk_id != null) was[m.dk_id] = [m.projection ?? null, m.salary ?? null];
+  for (const l of b.lineups)
+    for (const m of l.men ?? []) if (m?.dk_id != null) was[m.dk_id] = [m.projection ?? null, m.salary ?? null];
   return { was, whole: false };
 }
 
@@ -74,7 +75,8 @@ export function movedFigures(b, rows) {
     if (!now) {
       if (mine.has(id) || proj > 0) out.push({ mine: mine.has(id), size: Infinity, text: `${name} off the slate` });
     } else if (dec(proj) !== dec(now.projection)) {
-      const size = typeof proj === "number" && typeof now.projection === "number" ? Math.abs(now.projection - proj) : Infinity;
+      const size =
+        typeof proj === "number" && typeof now.projection === "number" ? Math.abs(now.projection - proj) : Infinity;
       out.push({
         mine: mine.has(id),
         size,
@@ -168,7 +170,8 @@ export function stateHtml(b, P, c, cls, { why = true } = {}) {
 export function timesText(b) {
   const t = b?.used?.times,
     at = (v) => clockText(typeof v === "number" ? v : Date.parse(v ?? ""));
-  if (!t) return `Built ${clockText(b?.built_at) ?? "at an unknown time"}${b?.used_dropped ? "; what it was built with could not be kept" : ""}`;
+  if (!t)
+    return `Built ${clockText(b?.built_at) ?? "at an unknown time"}${b?.used_dropped ? "; what it was built with could not be kept" : ""}`;
   const part = (word, v) => (at(v) ? `${word} ${at(v)}` : null);
   return [
     `Built ${clockText(b.built_at)}${builtOnOf(b) ? ` on ${builtOnOf(b)}s` : ""}`,

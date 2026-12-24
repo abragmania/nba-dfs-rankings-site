@@ -217,7 +217,10 @@ export function createPanel({
     freshSettings: async () => {
       const { unchecked } = await freshOpt(X);
       const m = (P.optBad ?? [])[0];
-      return { stop: m ? `your saved ${m} settings could not be read. Change any ${m} setting to save the ones shown` : null, unchecked };
+      return {
+        stop: m ? `your saved ${m} settings could not be read. Change any ${m} setting to save the ones shown` : null,
+        unchecked,
+      };
     },
     reloadSaved: () => readSaved(X, ctx().name, own), // the Constellation tab saved a lineup: the Lineups tab reads the saved list again
     limitOutcome: (kind, id, text) => {

@@ -38,50 +38,101 @@ function loadOnce(key, load) {
   }
   return once.get(key);
 }
-const seedBaked = (rel, file) => loadOnce(rel, async () => {
-  const text = await readBaked(rel);
-  if (text !== null) seed(file, text);
-  return text;
-});
-const figuresOf = (slate) => seedBaked(`slates/${slate}/figures.json`, `${DATA}/${slate}/figures.json`).then((text) => (text === null ? null : JSON.parse(text)));
+const seedBaked = (rel, file) =>
+  loadOnce(rel, async () => {
+    const text = await readBaked(rel);
+    if (text !== null) seed(file, text);
+    return text;
+  });
+const figuresOf = (slate) =>
+  seedBaked(`slates/${slate}/figures.json`, `${DATA}/${slate}/figures.json`).then((text) =>
+    text === null ? null : JSON.parse(text),
+  );
 
 /** The board's season figures from the baked file: the app's seasonFigures hook, on the same player fields. */
 async function bakedFigures(slate) {
   const f = await figuresOf(slate.slate);
   const missing = "Basketball-Reference season figures were not published with this slate";
-  const blank = { dk_per_min: null, dk_per_min_note: missing, dk_per_min_tag: null, usage: null, usage_note: missing, usage_tag: null, min_usual_note: "usual minutes were not published with this slate", min_ours_note: "our own minutes were not published with this slate", min_swing: null, min_swing_note: "the consistency of his minutes was not published with this slate" };
+  const blank = {
+    dk_per_min: null,
+    dk_per_min_note: missing,
+    dk_per_min_tag: null,
+    usage: null,
+    usage_note: missing,
+    usage_tag: null,
+    min_usual_note: "usual minutes were not published with this slate",
+    min_ours_note: "our own minutes were not published with this slate",
+    min_swing: null,
+    min_swing_note: "the consistency of his minutes was not published with this slate",
+  };
   // The slate-level half of the usual minutes (figures.json's `usual`) was applied by the shim's withUsualMinutes, at the app's step.
-  return { ...slate, players: slate.players.map((p) => ({ ...p, ...(f?.players?.[p.dk_id] ?? blank) })), ...(f?.season_figures ? { season_figures: f.season_figures } : {}) };
+  return {
+    ...slate,
+    players: slate.players.map((p) => ({ ...p, ...(f?.players?.[p.dk_id] ?? blank) })),
+    ...(f?.season_figures ? { season_figures: f.season_figures } : {}),
+  };
 }
 
-const SLATE_FILES = ["slate.json", "figures.json", "console-inputs.json", "pull-moves.json", "site.json", "row-men.json", "minutes-edits.json", "ownership-fit.json"];
+const SLATE_FILES = [
+  "slate.json",
+  "figures.json",
+  "console-inputs.json",
+  "pull-moves.json",
+  "site.json",
+  "row-men.json",
+  "minutes-edits.json",
+  "ownership-fit.json",
+];
 /**
  * Our ownership model's fit as baked with the slate (site-src/bake.mjs), put where the app's read of it looks (server/ownership/fit-file.js fitPath): the AB-Own% column is the app's own step on it. None baked: none here either, as on a machine with no fit.
  * The board's optimal-lineup share rides inside it (fit-file.js bakedFit) and goes where the app's read of it looks (fit-file.js sharePath), so the site's board reads the share the app's read.
  */
-const ownFitOf = (slate) => loadOnce(`slates/${slate}/ownership-fit.json`, () => readBaked(`slates/${slate}/ownership-fit.json`)).then((text) => {
-  const file = "/data/cache/ownership/fit.json", shareFile = `/data/cache/ownership/shares/${slate}.json`, failedFile = `/data/cache/ownership/shares/${slate}.failed.json`;
-  if (text !== null) seed(file, text);
-  else dropKept(file);
-  let baked = null;
-  try { baked = text === null ? null : JSON.parse(text); } catch { baked = null; } // an unreadable fit text is the fit read's to name (fit-file.js readFit)
-  const soloFile = `/data/cache/ownership/shares/${slate}.solo.json`, soloFailed = `/data/cache/ownership/shares/${slate}.solo.failed.json`; // AB-Own-Solo%'s share (Adam 1:10 PM 12-03)
-  for (const [f, v] of [[shareFile, baked?.share], [failedFile, baked?.share_failed], [soloFile, baked?.solo_share], [soloFailed, baked?.solo_share_failed]]) { if (v) seed(f, JSON.stringify(v)); else dropKept(f); } // the shares and a failed run's note, as the app's board reads them
-  return text;
-});
+const ownFitOf = (slate) =>
+  loadOnce(`slates/${slate}/ownership-fit.json`, () => readBaked(`slates/${slate}/ownership-fit.json`)).then((text) => {
+    const file = "/data/cache/ownership/fit.json",
+      shareFile = `/data/cache/ownership/shares/${slate}.json`,
+      failedFile = `/data/cache/ownership/shares/${slate}.failed.json`;
+    if (text !== null) seed(file, text);
+    else dropKept(file);
+    let baked = null;
+    try {
+      baked = text === null ? null : JSON.parse(text);
+    } catch {
+      baked = null;
+    } // an unreadable fit text is the fit read's to name (fit-file.js readFit)
+    const soloFile = `/data/cache/ownership/shares/${slate}.solo.json`,
+      soloFailed = `/data/cache/ownership/shares/${slate}.solo.failed.json`; // AB-Own-Solo%'s share (Adam 1:10 PM 12-03)
+    for (const [f, v] of [
+      [shareFile, baked?.share],
+      [failedFile, baked?.share_failed],
+      [soloFile, baked?.solo_share],
+      [soloFailed, baked?.solo_share_failed],
+    ]) {
+      if (v) seed(f, JSON.stringify(v));
+      else dropKept(f);
+    } // the shares and a failed run's note, as the app's board reads them
+    return text;
+  });
 
 /**
  * The board row's men as baked (row-men.json, site-src/bake.mjs rowMenFile), put where the app's pool join reads its raw pull (out-pool.js), so every row man is in the
  * pool here as in the app. Only when the baked row is the one the slate in hand was built from; otherwise the join says the row could not be read, as the app would.
  */
-const rowMenOf = (slate, slateText) => loadOnce(`slates/${slate}/row-men.json`, () => readBaked(`slates/${slate}/row-men.json`)).then((text) => {
-  if (text === null || slateText === null) return text;
-  const { from, players } = JSON.parse(text), builtFrom = JSON.parse(slateText)?.built_from;
-  if (typeof from === "string" && from === builtFrom) seed(`/data/${from}/board_row.json`, JSON.stringify({ players }));
-  return text;
-});
+const rowMenOf = (slate, slateText) =>
+  loadOnce(`slates/${slate}/row-men.json`, () => readBaked(`slates/${slate}/row-men.json`)).then((text) => {
+    if (text === null || slateText === null) return text;
+    const { from, players } = JSON.parse(text),
+      builtFrom = JSON.parse(slateText)?.built_from;
+    if (typeof from === "string" && from === builtFrom)
+      seed(`/data/${from}/board_row.json`, JSON.stringify({ players }));
+    return text;
+  });
 /** His Minutes-page calls (minutes-edits.json), which the app's read of the slate applies (out-pool.js applyHis), this visitor's own In and typed minutes on them (my-minutes.js); none baked and none of his own: none here either. */
-const editsOf = (slate) => loadOnce(`slates/${slate}/minutes-edits.json`, () => readBaked(`slates/${slate}/minutes-edits.json`)).then((text) => { layEdits(slate, text); return text; });
+const editsOf = (slate) =>
+  loadOnce(`slates/${slate}/minutes-edits.json`, () => readBaked(`slates/${slate}/minutes-edits.json`)).then((text) => {
+    layEdits(slate, text);
+    return text;
+  });
 
 // ---------- the slate's site.json: our figures, and his overrides, scenarios and saved work as the starting point (site-src/site-doc.js) ----------
 setLayer({ encode, decode, migrate });
@@ -93,12 +144,25 @@ const baselineSeeded = new Map(); // file -> the text last put in memory from th
 function seedBaseline(slate, site) {
   const b = site?.baseline;
   // Overrides and scenarios are layered per man and per team (layers.js): the newest baseline is always the base and this browser keeps only its own differences from it.
-  setBaseline(slate, b ? { overrides: b.overrides ?? null, scenarios: b.scenarios ?? null, version: b.version ?? null } : null);
+  setBaseline(
+    slate,
+    b ? { overrides: b.overrides ?? null, scenarios: b.scenarios ?? null, version: b.version ?? null } : null,
+  );
   for (const { file, text } of baselineFiles(site, slate)) {
     let held = null;
-    if (layeredPath(file) !== null) held = peek(file); // memory holds the baseline itself (storage is read through the layer)
-    else { try { held = fs.readFileSync(file); } catch (e) { if (e?.code !== "ENOENT") throw e; } }
-    if (held === null || held === baselineSeeded.get(file)) { seed(file, text); baselineSeeded.set(file, text); }
+    if (layeredPath(file) !== null)
+      held = peek(file); // memory holds the baseline itself (storage is read through the layer)
+    else {
+      try {
+        held = fs.readFileSync(file);
+      } catch (e) {
+        if (e?.code !== "ENOENT") throw e;
+      }
+    }
+    if (held === null || held === baselineSeeded.get(file)) {
+      seed(file, text);
+      baselineSeeded.set(file, text);
+    }
   }
 }
 const rosterText = new Map();
@@ -108,11 +172,15 @@ function rosterOf(slate, text) {
   rosterText.set(slate, text);
   setRoster(slate, JSON.parse(text).players);
 }
-const siteOf = (slate) => loadOnce(`slates/${slate}/site.json`, async () => {
-  const text = await readBaked(`slates/${slate}/site.json`);
-  if (text !== null) { seed(`${DATA}/${slate}/site.json`, text); seedBaseline(slate, JSON.parse(text)); }
-  return text;
-});
+const siteOf = (slate) =>
+  loadOnce(`slates/${slate}/site.json`, async () => {
+    const text = await readBaked(`slates/${slate}/site.json`);
+    if (text !== null) {
+      seed(`${DATA}/${slate}/site.json`, text);
+      seedBaseline(slate, JSON.parse(text));
+    }
+    return text;
+  });
 
 // ---------- files newer than Pages serves: the site's Pull now (site-pull.js) read them from the site repo the moment the cloud job pushed ----------
 const adopted = new Map(); // site path -> text
@@ -123,7 +191,10 @@ const fileOf = (rel) => (rel === "slates.json" ? `${DATA}/manifest.json` : `${DA
  */
 export function adoptFresh(files) {
   const entries = Object.entries(files ?? {}).filter(([, text]) => typeof text === "string");
-  const sites = entries.flatMap(([rel, text]) => { const m = /^slates\/([^/]+)\/site\.json$/.exec(rel); return m ? [[m[1], JSON.parse(text)]] : []; });
+  const sites = entries.flatMap(([rel, text]) => {
+    const m = /^slates\/([^/]+)\/site\.json$/.exec(rel);
+    return m ? [[m[1], JSON.parse(text)]] : [];
+  });
   for (const [rel, text] of entries) {
     adopted.set(rel, text);
     once.set(rel, Promise.resolve(text));
@@ -131,11 +202,18 @@ export function adoptFresh(files) {
   }
   for (const [slate, site] of sites) seedBaseline(slate, site);
 }
-const stampOfMoves = (text) => { try { return String(JSON.parse(text)?.stamp ?? "").split("|")[0]; } catch { return ""; } };
+const stampOfMoves = (text) => {
+  try {
+    return String(JSON.parse(text)?.stamp ?? "").split("|")[0];
+  } catch {
+    return "";
+  }
+};
 const PULL_STAMP = /^\d{4}-\d{2}-\d{2}T\d{6}[+-]\d{4}$/;
 /** May the pull-moves text `next` replace `held`: its pull at least as new. Only two pull stamps are compared; a held text with none (no readable pull) always gives way, and a next text with none never replaces a held pull. Pure. */
 const atLeastAsNew = (next, held) => {
-  const a = stampOfMoves(next), b = stampOfMoves(held);
+  const a = stampOfMoves(next),
+    b = stampOfMoves(held);
   if (!PULL_STAMP.test(b)) return true;
   return PULL_STAMP.test(a) && a >= b;
 };
@@ -164,9 +242,15 @@ let pubWarned = null; // the last reason meta.json could not be used, said once 
 /** { key: "<commit, 12 characters>@<publishedAt>", ms } from meta.json's text, or null when it does not say both or its time does not read. Pure. */
 export function publishOf(text) {
   let m;
-  try { m = JSON.parse(text); } catch { return null; }
+  try {
+    m = JSON.parse(text);
+  } catch {
+    return null;
+  }
   const ms = Date.parse(m?.publishedAt ?? "");
-  return typeof m?.sourceCommit === "string" && typeof m?.publishedAt === "string" && Number.isFinite(ms) ? { key: `${m.sourceCommit.slice(0, 12)}@${m.publishedAt}`, ms } : null;
+  return typeof m?.sourceCommit === "string" && typeof m?.publishedAt === "string" && Number.isFinite(ms)
+    ? { key: `${m.sourceCommit.slice(0, 12)}@${m.publishedAt}`, ms }
+    : null;
 }
 /**
  * What a new read of the publish does: { held, letGo }. A read that says nothing keeps what is held; the first read is taken as the files' own; a read published earlier than the one held
@@ -174,15 +258,28 @@ export function publishOf(text) {
  * again (review 12-02). Pure.
  */
 export function nextPublish(held, read, stampOk = true) {
-  if (read == null || (held != null && (read.key === held.key || read.ms < held.ms || !stampOk))) return { held, letGo: false };
+  if (read == null || (held != null && (read.key === held.key || read.ms < held.ms || !stampOk)))
+    return { held, letGo: false };
   return { held: read, letGo: held != null };
 }
-const warnPublish = (why) => { if (pubWarned === why) return; pubWarned = why; console.warn(`The site's publish stamp ${why}; new numbers are found by the pull stamp alone until it reads.`); };
+const warnPublish = (why) => {
+  if (pubWarned === why) return;
+  pubWarned = why;
+  console.warn(`The site's publish stamp ${why}; new numbers are found by the pull stamp alone until it reads.`);
+};
 /** baked/meta.json's publish, or null (missing, unreadable or not well formed: warned once per reason). */
 async function readPublish() {
   let text;
-  try { text = await readBaked("meta.json"); } catch (e) { warnPublish(`could not be read (${e.message})`); return null; }
-  if (text === null) { warnPublish("is not on the site (baked/meta.json answered 404)"); return null; }
+  try {
+    text = await readBaked("meta.json");
+  } catch (e) {
+    warnPublish(`could not be read (${e.message})`);
+    return null;
+  }
+  if (text === null) {
+    warnPublish("is not on the site (baked/meta.json answered 404)");
+    return null;
+  }
   const read = publishOf(text);
   if (!read) warnPublish("does not read (baked/meta.json has no commit or publish time)");
   return read;
@@ -190,12 +287,19 @@ async function readPublish() {
 /** Takes a publish read (nextPublish) and lets the slate's files go when it is new; an adopted file (site Pull now) is newer than Pages and stands. */
 function takePublish(slate, read, stampOk) {
   const n = nextPublish(pubHeld, read, stampOk);
-  if (n.letGo && slate && !adopted.has(`slates/${slate}/pull-moves.json`)) for (const f of SLATE_FILES) if (f !== "pull-moves.json") once.delete(`slates/${slate}/${f}`);
+  if (n.letGo && slate && !adopted.has(`slates/${slate}/pull-moves.json`))
+    for (const f of SLATE_FILES) if (f !== "pull-moves.json") once.delete(`slates/${slate}/${f}`);
   pubHeld = n.held;
   if (pubHeld) seed(PUBLISH_FILE, JSON.stringify({ publish: pubHeld.key }));
 }
 /** The publish of the files about to be read, taken once before the slate's first files (never later than them, so a publish landing in between is found by the next check). */
-const firstPublish = (slate) => (pubHeld == null ? loadOnce("meta.json", async () => { takePublish(slate, await readPublish(), true); return pubHeld?.key ?? null; }) : null);
+const firstPublish = (slate) =>
+  pubHeld == null
+    ? loadOnce("meta.json", async () => {
+        takePublish(slate, await readPublish(), true);
+        return pubHeld?.key ?? null;
+      })
+    : null;
 
 /**
  * The board's once-a-minute check reads the baked pull stamp afresh, so a publish made while the page is open reaches it: when the stamp has
@@ -218,13 +322,21 @@ async function freshStamp(slate) {
   return text;
 }
 
-const newestIn = (text) => { try { const l = JSON.parse(text)?.slates; return Array.isArray(l) && l.length ? l.map((x) => String(x.slate)).reduce((a, b) => (b > a ? b : a)) : ""; } catch { return ""; } };
+const newestIn = (text) => {
+  try {
+    const l = JSON.parse(text)?.slates;
+    return Array.isArray(l) && l.length ? l.map((x) => String(x.slate)).reduce((a, b) => (b > a ? b : a)) : "";
+  } catch {
+    return "";
+  }
+};
 /**
  * The slate list, read afresh on every ask so the board's once-a-minute check sees a slate published after the page opened (the new day's). A list adopted
  * by Pull now stands until Pages' list reaches the same newest slate or a later one; a Pages list that is missing or unreadable keeps what is held.
  */
 async function freshSlates() {
-  const rel = "slates.json", file = `${DATA}/manifest.json`;
+  const rel = "slates.json",
+    file = `${DATA}/manifest.json`;
   const pages = await readBaked(rel);
   if (adopted.has(rel)) {
     const mine = adopted.get(rel);
@@ -272,9 +384,20 @@ async function loadFor(pathname, requestBody = null) {
   if (m[2] === "/pull-stamp") return freshStamp(slate);
   if (m[2] === "/news-lineups") return freshLineups(slate);
   await firstPublish(slate); // the publish these files come from, read before them
-  if (m[2] === "/change-log") return Promise.all([seedBaked(`slates/${slate}/slate.json`, `${DATA}/${slate}/slate.json`), freshChangeLog(slate)]); // the route answers only for a slate on the site
-  const jobs = [seedBaked(`slates/${slate}/slate.json`, `${DATA}/${slate}/slate.json`).then((t) => { rosterOf(slate, t); return rowMenOf(slate, t).then(() => t); }), seedBaked(`slates/${slate}/pull-moves.json`, `${DATA}/${slate}/pull-moves.json`), figuresOf(slate), siteOf(slate), editsOf(slate), ownFitOf(slate),
-    seedBaked("league/aliases.json", "/data/players/aliases.json")]; // the player alias book (server/lib/aliases.js), so the joins here match as the app's do
+  if (m[2] === "/change-log")
+    return Promise.all([seedBaked(`slates/${slate}/slate.json`, `${DATA}/${slate}/slate.json`), freshChangeLog(slate)]); // the route answers only for a slate on the site
+  const jobs = [
+    seedBaked(`slates/${slate}/slate.json`, `${DATA}/${slate}/slate.json`).then((t) => {
+      rosterOf(slate, t);
+      return rowMenOf(slate, t).then(() => t);
+    }),
+    seedBaked(`slates/${slate}/pull-moves.json`, `${DATA}/${slate}/pull-moves.json`),
+    figuresOf(slate),
+    siteOf(slate),
+    editsOf(slate),
+    ownFitOf(slate),
+    seedBaked("league/aliases.json", "/data/players/aliases.json"),
+  ]; // the player alias book (server/lib/aliases.js), so the joins here match as the app's do
   if (m[2] === undefined || m[0].startsWith("/api/board-check/")) jobs.push(freshLineups(slate)); // the board and its self-check read the lineup read (board-check.js), so it is in memory before the first board read, not only after the bar's own ask
   const inputs = () => seedBaked(`slates/${slate}/console-inputs.json`, `${DATA}/${slate}/console-inputs.json`);
   if (/^\/console/.test(m[2] ?? "") || sitsMen(requestBody)) jobs.push(inputs());
@@ -302,22 +425,41 @@ function bakedLows(slate, slateData) {
     const men = text === null ? {} : (JSON.parse(text).players ?? {});
     Object.assign(lowsRead, { text, of: new Map(Object.entries(men).map(([id, f]) => [id, f.low_min ?? null])) });
   }
-  return { ...slateData, players: slateData.players.map((p) => ({ ...p, low_min: lowsRead.of.get(String(p.dk_id)) ?? null })) };
+  return {
+    ...slateData,
+    players: slateData.players.map((p) => ({ ...p, low_min: lowsRead.of.get(String(p.dk_id)) ?? null })),
+  };
 }
 /** The app's newMinutes hook: the New min column's figures as baked with the slate (site.json new_minutes); a visitor's own changes do not work them again. */
 function bakedNewMinutes(slate, slateData) {
   const of = siteDoc(slate)?.new_minutes;
   if (!of) return slateData; // none baked: the column's own dash says no figure
-  return { ...slateData, players: slateData.players.map((p) => ({ ...p, ...(of[String(p.dk_id)] ?? { new_min: null, new_min_note: "No figure: it was not published with this slate" }) })) };
+  return {
+    ...slateData,
+    players: slateData.players.map((p) => ({
+      ...p,
+      ...(of[String(p.dk_id)] ?? { new_min: null, new_min_note: "No figure: it was not published with this slate" }),
+    })),
+  };
 }
-const server = makeServer({ seasonFigures: bakedFigures, ourProjection: bakedOurs, minutesLows: bakedLows, newMinutes: bakedNewMinutes, nowMs: PARITY_NOW });
+const server = makeServer({
+  seasonFigures: bakedFigures,
+  ourProjection: bakedOurs,
+  minutesLows: bakedLows,
+  newMinutes: bakedNewMinutes,
+  nowMs: PARITY_NOW,
+});
 
 /** A request as the app's handler reads one. The body arrives once its reader is listening. */
 function makeRequest(method, url, headers, body) {
   const on = {};
   let sent = false;
   return {
-    method, url, headers, complete: true, destroyed: false,
+    method,
+    url,
+    headers,
+    complete: true,
+    destroyed: false,
     on(event, fn) {
       on[event] = fn;
       if (event === "end" && !sent) {
@@ -336,27 +478,53 @@ function makeRequest(method, url, headers, body) {
 function makeAnswer() {
   const on = {};
   const chunks = [];
-  let status = 200, resolve, reject;
-  const done = new Promise((res, rej) => { resolve = res; reject = rej; });
+  let status = 200,
+    resolve,
+    reject;
+  const done = new Promise((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
   const res = {
-    headersSent: false, destroyed: false, closed: false, writableFinished: false, shouldKeepAlive: true, socket: { destroyed: false },
-    on(event, fn) { on[event] = fn; return this; },
-    writeHead(code) { status = code; res.headersSent = true; return this; },
-    write(text) { res.headersSent = true; chunks.push(text); return true; },
+    headersSent: false,
+    destroyed: false,
+    closed: false,
+    writableFinished: false,
+    shouldKeepAlive: true,
+    socket: { destroyed: false },
+    on(event, fn) {
+      on[event] = fn;
+      return this;
+    },
+    writeHead(code) {
+      status = code;
+      res.headersSent = true;
+      return this;
+    },
+    write(text) {
+      res.headersSent = true;
+      chunks.push(text);
+      return true;
+    },
     end(text) {
       if (text != null) chunks.push(text);
-      res.headersSent = true; res.writableFinished = true; res.closed = true;
+      res.headersSent = true;
+      res.writableFinished = true;
+      res.closed = true;
       resolve(new Response(chunks.join(""), { status, headers: JSON_TYPE }));
       on.close?.();
     },
     destroy() {
-      res.destroyed = true; res.closed = true;
+      res.destroyed = true;
+      res.closed = true;
       reject(aborted());
       on.close?.();
     },
   };
   /** The caller went away: the handler hears what a dropped connection tells it. */
-  const drop = () => { if (!res.writableFinished && !res.destroyed) res.destroy(); };
+  const drop = () => {
+    if (!res.writableFinished && !res.destroyed) res.destroy();
+  };
   return { res, done, drop };
 }
 
@@ -392,7 +560,8 @@ async function appAnswer(method, pathname, url, headers, body, signal) {
 
 // ---------- the player card's two routes, from baked files ----------
 const CARD_FILE = (params, kind) => {
-  const name = params.get("name"), team = params.get("team");
+  const name = params.get("name"),
+    team = params.get("team");
   if (typeof name !== "string" || !/^[A-Z]{2,4}$/.test(team ?? "")) return null;
   const key = nameKey(name);
   return key ? `cards/${team}/${key}.${kind}.json` : null;
@@ -408,7 +577,9 @@ async function cardAnswer(method, params, kind, code, status, message) {
 /** GM Mode's answer as baked with the slate (site-src/bake.mjs gm.json), read on every ask so an open page takes a newer publish. */
 async function gmAnswer(slate) {
   const text = await readBaked(`slates/${slate}/gm.json`);
-  return text === null ? refusal(404, "NO_GM", "GM Mode's count of missed games is not on the public site for this slate yet.") : new Response(text, { status: 200, headers: JSON_TYPE });
+  return text === null
+    ? refusal(404, "NO_GM", "GM Mode's count of missed games is not on the public site for this slate yet.")
+    : new Response(text, { status: 200, headers: JSON_TYPE });
 }
 
 /** Answers one /api request as the app would, as a Response; throws AbortError when the signal fires, as fetch does. */
@@ -416,19 +587,50 @@ export async function apiFetch(path, init = {}) {
   const url = new URL(path, "http://127.0.0.1");
   const method = (init.method ?? "GET").toUpperCase();
   try {
-    if (url.pathname === "/api/player-log") return await cardAnswer(method, url.searchParams, "log", "NO_LOG", 404, "His game log is not on the public site yet.");
-    if (url.pathname === "/api/player-usage") return await cardAnswer(method, url.searchParams, "usage", "NO_USAGE", 502, "His usage figures are not on the public site yet.");
+    if (url.pathname === "/api/player-log")
+      return await cardAnswer(
+        method,
+        url.searchParams,
+        "log",
+        "NO_LOG",
+        404,
+        "His game log is not on the public site yet.",
+      );
+    if (url.pathname === "/api/player-usage")
+      return await cardAnswer(
+        method,
+        url.searchParams,
+        "usage",
+        "NO_USAGE",
+        502,
+        "His usage figures are not on the public site yet.",
+      );
     const gm = method === "GET" ? /^\/api\/slate\/([a-z0-9-]+)\/gm$/.exec(url.pathname) : null;
     if (gm) return await gmAnswer(gm[1]);
     const mins = method === "POST" ? /^\/api\/minutes\/([a-z0-9-]+)\/team\/([A-Z]{2,4})$/.exec(url.pathname) : null;
     if (mins) return await minutesAnswer(mins[1], mins[2], init.body);
-    if (url.pathname === "/api/player-bio") await Promise.all([seedBaked("league/bio.json", "/data/players/bio.json"), seedBaked("league/aliases.json", "/data/players/aliases.json")]); // the card's bio line: the bio file and the alias book its man is found through
+    if (url.pathname === "/api/player-bio")
+      await Promise.all([
+        seedBaked("league/bio.json", "/data/players/bio.json"),
+        seedBaked("league/aliases.json", "/data/players/aliases.json"),
+      ]); // the card's bio line: the bio file and the alias book its man is found through
     await loadFor(url.pathname, init.body);
   } catch (e) {
-    return refusal(503, "SITE_READ", `The site's files could not be read (${e.message}). Check the connection and reload.`);
+    return refusal(
+      503,
+      "SITE_READ",
+      `The site's files could not be read (${e.message}). Check the connection and reload.`,
+    );
   }
   const headers = { host: "127.0.0.1", ...Object.fromEntries(new Headers(init.headers ?? {}).entries()) };
-  return appAnswer(method, url.pathname, `${url.pathname}${url.search}`, headers, typeof init.body === "string" ? init.body : null, init.signal);
+  return appAnswer(
+    method,
+    url.pathname,
+    `${url.pathname}${url.search}`,
+    headers,
+    typeof init.body === "string" ? init.body : null,
+    init.signal,
+  );
 }
 
 /** Sends the page's /api calls here; every other fetch goes out as usual. */

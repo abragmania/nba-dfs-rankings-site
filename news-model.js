@@ -123,7 +123,8 @@ export function tidyInjury(body) {
   return s || null;
 }
 /** A move of a figure for a row: "30.9 → 30.8 ▼" (no arrow when it did not change). */
-const moveText = (x, f = (v) => v.toFixed(1)) => `${f(x.from)} → ${f(x.to)}${x.to > x.from ? " ▲" : x.to < x.from ? " ▼" : ""}`;
+const moveText = (x, f = (v) => v.toFixed(1)) =>
+  `${f(x.from)} → ${f(x.to)}${x.to > x.from ? " ▲" : x.to < x.from ? " ▼" : ""}`;
 
 /**
  * The log's entries from the lineup read's Monster cards: [{ at (ms or null), time (its label), kind, team, text, effect, flag, src, id }], newest first, a card with no time last.
@@ -292,7 +293,13 @@ export function markOf(view, team, id) {
     const am = m.adjMin?.[String(id)],
       tm = m.typedMin?.[String(id)],
       tr = m.typedRate?.[String(id)];
-    return isNum(am) ? `m ${adjText(am)}` : isNum(tm) ? `m ${wholeText(tm)}` : isNum(tr) ? `d ${tr.toFixed(2)}` : "typed";
+    return isNum(am)
+      ? `m ${adjText(am)}`
+      : isNum(tm)
+        ? `m ${wholeText(tm)}`
+        : isNum(tr)
+          ? `d ${tr.toFixed(2)}`
+          : "typed";
   }
   return null;
 }
@@ -331,7 +338,14 @@ const SOURCE = [
 ];
 
 /** The Console's one starters list as a five's words (start: console-ours.js fiveFrom; none given: the console has not loaded, so TwoGun's flags are all there is). */
-const listFive = (start) => ({ kind: start?.from ?? "twogun", mine: start?.mine === true, by: [], differs: [], at: {}, unmatched: [] });
+const listFive = (start) => ({
+  kind: start?.from ?? "twogun",
+  mine: start?.mine === true,
+  by: [],
+  differs: [],
+  at: {},
+  unmatched: [],
+});
 
 /**
  * One team: { code, five: { kind: "confirmed" | "expected" | "disagree" | "uncompared" (a man with no id on the slate, so the fives cannot be compared) | with no page's five, where the one starters list comes from: "usual" | "read" | "twogun" | "none" (console-ours.js fiveFrom), by: [the sources whose five is the one shown], differs: [sources whose five is not], at: { source: read ms },
@@ -341,7 +355,18 @@ const listFive = (start) => ({ kind: start?.from ?? "twogun", mine: start?.mine 
  * the list is that five, else where the list comes from. pageFive: the men of the pages' five, for the line that says who differs (null with no page's five).
  * cards: Monster's news cards; statuses: the squares of its status list, read for a man's status word alone (news-status.js statusEntries).
  */
-export function teamModel({ code, players, latest, stale, cards, statuses = [], ended = [], view, asOf = {}, day = null }) {
+export function teamModel({
+  code,
+  players,
+  latest,
+  stale,
+  cards,
+  statuses = [],
+  ended = [],
+  view,
+  asOf = {},
+  day = null,
+}) {
   const mine = (players ?? []).filter((p) => p.team === code);
   const block = latest?.teams?.[code] ?? {}; // with every source stale the fives are still not used (usable), but the kept Outs are (claims)
   const ok = (b) => b?.state === "ok" && Array.isArray(b.men);
@@ -383,8 +408,20 @@ export function teamModel({ code, players, latest, stale, cards, statuses = [], 
       // Confirmed pages: the five is their man-by-man vote, the five's own rule (lineup-proposals.js confirmedVote, Adam 7:11 PM 12-23), less any man a page marks Out (as each page's five here).
       // It is said by the pages whose five is that five, else by the one nearest it; the others are named as differing.
       const keys = confirmed.map(([k]) => k),
-        outOnPage = new Set(keys.flatMap((k) => block[k].men.filter((m) => m.id != null && m.status === "Out").map((m) => String(m.id))));
-      five = new Set([...confirmedVote(block, keys, usable.map(([k]) => k)).q].map(String).filter((id) => !outOnPage.has(id)));
+        outOnPage = new Set(
+          keys.flatMap((k) => block[k].men.filter((m) => m.id != null && m.status === "Out").map((m) => String(m.id))),
+        );
+      five = new Set(
+        [
+          ...confirmedVote(
+            block,
+            keys,
+            usable.map(([k]) => k),
+          ).q,
+        ]
+          .map(String)
+          .filter((id) => !outOnPage.has(id)),
+      );
       const near = (k) => [...idsOf(k)].filter((id) => five.has(id)).length,
         top = Math.max(...keys.map(near)),
         exact = confirmed.filter(([k]) => same(idsOf(k), five)),
@@ -493,7 +530,10 @@ export function teamModel({ code, players, latest, stale, cards, statuses = [], 
     inList = (p) => roles[String(p.dk_id)] === "starter",
     inFive = roles ? inList : paged ? inPage : (p) => p.role_tonight === "starter"; // no view and no page: the minutes engine's role on the board row, never TwoGun's starter flag (Adam 7:11 PM 12-23, one five everywhere)
   const asPage =
-    paged && (!roles || (mine.every((p) => !inPage(p) || inList(p)) && mine.filter(inList).length <= mine.filter(inPage).length + unmatched.length)); // the list is the pages' five (a man of theirs with no id leaves a place he cannot be checked in)
+    paged &&
+    (!roles ||
+      (mine.every((p) => !inPage(p) || inList(p)) &&
+        mine.filter(inList).length <= mine.filter(inPage).length + unmatched.length)); // the list is the pages' five (a man of theirs with no id leaves a place he cannot be checked in)
   const byMin = (a, b) => (tgMin(b) ?? -1) - (tgMin(a) ?? -1) || a.name.localeCompare(b.name);
   const starters = mine.filter(inFive).sort(byMin).map(row),
     bench = mine
@@ -506,7 +546,12 @@ export function teamModel({ code, players, latest, stale, cards, statuses = [], 
     code,
     five: source,
     drawn: !paged || asPage ? source : listFive(view[code].start),
-    pageFive: paged ? mine.filter(inPage).sort(byMin).map((p) => ({ id: String(p.dk_id), name: p.name })) : null,
+    pageFive: paged
+      ? mine
+          .filter(inPage)
+          .sort(byMin)
+          .map((p) => ({ id: String(p.dk_id), name: p.name }))
+      : null,
     asOf,
     day,
     starters,
@@ -531,7 +576,19 @@ export function newsModel({ slate, latest: latestIn, nowMs, view, tip = (t) => t
   const games = (slate?.games ?? []).map((g) => {
     const t0 = tipAt(g.tip),
       status = !isNum(t0) ? null : nowMs < t0 ? "Pregame" : "Started";
-    const make = (code) => teamModel({ code, players: slate.players, latest, stale, cards, statuses, ended: latest?.monster_news?.ended, view, asOf, day });
+    const make = (code) =>
+      teamModel({
+        code,
+        players: slate.players,
+        latest,
+        stale,
+        cards,
+        statuses,
+        ended: latest?.monster_news?.ended,
+        view,
+        asOf,
+        day,
+      });
     return { game: g.game, away: make(g.away), home: make(g.home), tip: tip(g.tip), status, line: g.line ?? null };
   });
   const inGames = new Set((slate?.games ?? []).flatMap((g) => [g.home, g.away]));

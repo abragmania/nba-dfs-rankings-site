@@ -98,7 +98,9 @@ const NO_INJURY = /g league|two-? ?way|on assignment|coach's decision/i;
 export function reasonsOf(text) {
   const t = String(text ?? ""),
     report = /on the NBA injury report \((.*)\)\s*$/.exec(t)?.[1] ?? null,
-    news = (/Monster news \((.*?)\)(?=;|$|\s—)/.exec(t) ?? (SAT_BY_ODDS.test(t) ? /\(([^()]*)\)$/.exec(t) : null))?.[1]?.replace(/\s*-\s*Est\. Return.*$/i, "") ?? null; // a man his odds sit carries his injury at the end
+    news =
+      (/Monster news \((.*?)\)(?=;|$|\s—)/.exec(t) ??
+        (SAT_BY_ODDS.test(t) ? /\(([^()]*)\)$/.exec(t) : null))?.[1]?.replace(/\s*-\s*Est\. Return.*$/i, "") ?? null; // a man his odds sit carries his injury at the end
   return [report?.replace(/^Injury\/Illness\s*-\s*/i, "") ?? null, news];
 }
 const partOf = (reason) => {
@@ -260,7 +262,8 @@ function seatFive(five, seats) {
 }
 
 /** What a starter's or bench man's card says of him, the strongest first: "q", "back", "fill" (a starter who does not usually start) or null. */
-const stateOf = (m) => (m.flip === "plays" ? "plays" : m.q ? "q" : m.back ? "back" : m.starter && m.regular === false ? "fill" : null);
+const stateOf = (m) =>
+  m.flip === "plays" ? "plays" : m.q ? "q" : m.back ? "back" : m.starter && m.regular === false ? "fill" : null;
 
 /**
  * Two bench men change places when that puts both at positions DraftKings lists them at and one was not (display only): Johnson (PG/SG) under the point guard and Carrington (PG) at shooting guard were the wrong way
@@ -280,7 +283,11 @@ function tradeSeats(list) {
  * benched (usual starters who come off the bench tonight), names (every man of the team by his id, as a sentence says him), chart (whether the Console's chart seated them), changing (a man ruled out still has a starter's role: his Out is in and the new five is not yet) }. players: the team's board rows; work: the Console's { T, S } for the team, or null;
  * facts: the /gm answer's men; questionOf(p) -> true while he is Questionable now; flips (id -> "sits" or "plays") and tonight (id -> { min, starter }) in a what-if, players then whatIfRows'. Pure.
  */
-export function teamModel(code, players, { work = null, facts = {}, questionOf = () => false, flips = null, tonight = null } = {}) {
+export function teamModel(
+  code,
+  players,
+  { work = null, facts = {}, questionOf = () => false, flips = null, tonight = null } = {},
+) {
   const tier = work?.T?.tier?.missing ? null : (work?.T?.tier ?? null),
     men = players.map((p) =>
       manOf(p, {
@@ -312,8 +319,7 @@ export function teamModel(code, players, { work = null, facts = {}, questionOf =
   const keyOf = (m) => tier?.men?.[m.id]?.key ?? work?.T?.byId?.[m.id]?.depth_key ?? null,
     seatOf = (m) => chart?.posOf.get(keyOf(m)) ?? SEATS.find((s) => m.dk.includes(s)) ?? SEATS[2];
   const bench = [...men.filter((m) => !m.out && !m.starter && m.min >= BENCH_MIN), ...over],
-    bySeat = (list, sort) =>
-      Object.fromEntries(SEATS.map((s) => [s, list.filter((m) => m.seat === s).sort(sort)]));
+    bySeat = (list, sort) => Object.fromEntries(SEATS.map((s) => [s, list.filter((m) => m.seat === s).sort(sort)]));
   for (const [seat, m] of at) m.seat = seat;
   for (const m of bench) m.seat = seatOf(m);
   // a column with nobody under its starter takes one bench man who also plays that position, from a column that keeps another (display only)
@@ -340,11 +346,16 @@ export function teamModel(code, players, { work = null, facts = {}, questionOf =
   const point = (m) => runsPoint(m) && tier?.depth?.votes?.[keyOf(m)]?.pos === SEATS[0];
   for (const m of outs) m.seat = point(m) ? SEATS[0] : seatOf(m);
   // only one man stands up top at a position: a second there (Leonard beside Barnes at SF, Adam 10:57 AM 12-22) moves over the starter at another position he plays where nobody stands, else to a neighbouring one
-  const stands = (s) => outs.filter((o) => o.seat === s && onStage(o)).sort((a, b) => Number(b.missing) - Number(a.missing) || a.size - b.size || b.weight - a.weight);
+  const stands = (s) =>
+    outs
+      .filter((o) => o.seat === s && onStage(o))
+      .sort((a, b) => Number(b.missing) - Number(a.missing) || a.size - b.size || b.weight - a.weight);
   for (const seat of SEATS)
     for (const m of stands(seat).slice(1)) {
-      const at = SEATS.indexOf(seat), free = (s) => s !== seat && stands(s).length === 0;
-      const to = SEATS.find((s) => m.dk.includes(s) && free(s)) ?? [SEATS[at + 1], SEATS[at - 1]].find((s) => s && free(s));
+      const at = SEATS.indexOf(seat),
+        free = (s) => s !== seat && stands(s).length === 0;
+      const to =
+        SEATS.find((s) => m.dk.includes(s) && free(s)) ?? [SEATS[at + 1], SEATS[at - 1]].find((s) => s && free(s));
       if (to) m.seat = to;
     }
   // every other healthy man stands as a quiet line under the position he plays or would fit at (Adam 5:33 PM 12-18); seated after the move above, so he changes no bench card's place
@@ -388,7 +399,9 @@ export function outWords(m) {
     word = m.why.word ?? "Out",
     rest = m.why.rest && n === 1 && word !== "Rest" ? ", rest" : "",
     count = n === Infinity ? "season" : n > 1 ? `${ordinal(n)} game` : "";
-  return [`${word}${rest}${m.doubtful ? ", Doubtful" : m.sat ? ", Questionable" : ""}`, count].filter(Boolean).join(" · ");
+  return [`${word}${rest}${m.doubtful ? ", Doubtful" : m.sat ? ", Questionable" : ""}`, count]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 // ---------- a what-if: men he has flipped to sit or to play ----------
@@ -408,7 +421,8 @@ export function whatIfRows(players, result, flips) {
       flip = flips.get(id) ?? null,
       out = outFor(p, { engine: true });
     tonight.set(id, { min: Math.round(p.minutes ?? 0), starter: !out && p.role_tonight === "starter" });
-    if (flip === "sits" && result.sitters.map(String).includes(id)) return { ...p, his: "out", minutes: 0, role_tonight: null };
+    if (flip === "sits" && result.sitters.map(String).includes(id))
+      return { ...p, his: "out", minutes: 0, role_tonight: null };
     if (flip === "plays" && result.back.map(String).includes(id) && isNum(r?.min))
       return { ...p, his: "in", ours: { ...p.ours, playing: true }, minutes: r.min, role_tonight: role(r) };
     if (flip) unworked.push(p.name);
@@ -437,7 +451,8 @@ export function gainsIf(result, sitter, seats = null) {
     const more = isNum(r.min) && isNum(a.min) ? Math.round(r.min) - Math.round(a.min) : 0;
     const starts = r.role === "starter" && a.role !== "starter";
     const seat = starts ? (seats?.get(r.id) ?? null) : null;
-    if (starts || more >= GAIN_MIN) out.push({ id: r.id, starts, more, ...(seat && seat !== sitter.seat ? { at: seat } : {}) });
+    if (starts || more >= GAIN_MIN)
+      out.push({ id: r.id, starts, more, ...(seat && seat !== sitter.seat ? { at: seat } : {}) });
   }
   return out.sort((a, b) => Number(b.starts) - Number(a.starts) || b.more - a.more);
 }
@@ -466,6 +481,11 @@ export function newsScore(t) {
 
 /** What the picker marks on a team: "out" (a man new out tonight), "back" (a man back from a long absence tonight), or null. Pure. */
 export function newsMark(t) {
-  if (Object.values(t.outs).flat().some((m) => gameOut(m) === 1)) return "out";
+  if (
+    Object.values(t.outs)
+      .flat()
+      .some((m) => gameOut(m) === 1)
+  )
+    return "out";
   return t.men.some((m) => m.state === "back" && m.back.game === 1) ? "back" : null;
 }

@@ -288,7 +288,8 @@ export async function readLateFromServer(X, name, ls0) {
 function bringLoad(X, name, ls, rev, server) {
   const load = readLoad(X, name);
   if (!load || load.mode !== X.P.mode) return;
-  const loaded = (ls.rev ?? 0) === rev && !ls.res && !X.P.running && !(server.at > load.at) ? loadedStart(X.P, X.ctx(), load) : null;
+  const loaded =
+    (ls.rev ?? 0) === rev && !ls.res && !X.P.running && !(server.at > load.at) ? loadedStart(X.P, X.ctx(), load) : null;
   clearLoad(X, name);
   if (!loaded) return;
   lsReplace(X, loaded.men, loaded.late);
@@ -306,7 +307,8 @@ export async function toggleLateSwap(X, idx = null, from = null, late = null) {
   }
   X.P.swap = null; // Late swap has its own lineup block; an open swap would come back stale
   const chosen = idx != null || from != null; // Late swap on a lineup: that lineup, never a switch off (walkthrough 12-15, fault 4)
-  if (X.P.ls && chosen && X.P.ls.slate === X.ctx().name) lsReplace(X, from ?? lateSwapStartMen(X.P, X.ctx(), idx) ?? [], late);
+  if (X.P.ls && chosen && X.P.ls.slate === X.ctx().name)
+    lsReplace(X, from ?? lateSwapStartMen(X.P, X.ctx(), idx) ?? [], late);
   else if (X.P.ls) X.P.ls = null;
   else {
     // The switch on a loaded saved lineup brings its Started and Lock men too (second money review 12-15, item 1), over the kept marks when the
@@ -314,7 +316,12 @@ export async function toggleLateSwap(X, idx = null, from = null, late = null) {
     const loaded = chosen ? null : loadedStart(X.P, X.ctx(), readLoad(X, X.ctx().name));
     const men = from ?? loaded?.men ?? lateSwapStartMen(X.P, X.ctx(), idx);
     try {
-      await enterLateSwap(X, men ?? null, { chosen, loadedAt: loaded?.at ?? null, late: late ?? loaded?.late ?? null, say: loaded?.say ?? null });
+      await enterLateSwap(X, men ?? null, {
+        chosen,
+        loadedAt: loaded?.at ?? null,
+        late: late ?? loaded?.late ?? null,
+        say: loaded?.say ?? null,
+      });
     } catch (e) {
       X.toast(`Late swap needs the server's time and could not read it: ${e.message}`, "err");
     }

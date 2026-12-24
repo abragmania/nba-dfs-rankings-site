@@ -55,7 +55,11 @@ export function questionNow(p, injWord, { settled = false, note = null, nowMs = 
   if (!tag || settled) return { question: null, settled: tag?.src ?? null };
   if (!isNum(nowMs)) return { question: tag, settled: null };
   const odds = qOdds(
-    { facts: p.q_facts ?? null, b2b: p.rest_b2b2nd ?? null, reason: p.nba_reason ?? (tag.src === "news" ? note : null) },
+    {
+      facts: p.q_facts ?? null,
+      b2b: p.rest_b2b2nd ?? null,
+      reason: p.nba_reason ?? (tag.src === "news" ? note : null),
+    },
     nowMs,
   );
   return { question: { ...tag, odds }, settled: null };
@@ -241,14 +245,27 @@ export function rankedLineup(near, res, locks = []) {
     if (!held.every((at) => set.includes(at)) || set.some((at) => counts[at] === undefined)) continue;
     const line = { set, score: sumOf(set.map((at) => counts[at])), floor: sumOf(set.map((at) => floors[at])) },
       ahead = best === null ? 1 : line.score - best.score || line.floor - best.floor;
-    if (ahead > 0 || (ahead === 0 && idLine(set.map((at) => ids[at])) < idLine(best.set.map((at) => ids[at])))) best = line;
+    if (ahead > 0 || (ahead === 0 && idLine(set.map((at) => ids[at])) < idLine(best.set.map((at) => ids[at]))))
+      best = line;
   }
   if (best) {
     const men = best.set.map((at) => rowBy.get(ids[at]));
-    return { ids: men.map((r) => r.p.dk_id), total: sumOf(men.map((r) => cents(r.p.projection))) / 100, floor: best.floor / 100, top_floor: top.total, rank_score: shareOf(men.map((r) => r.k)) };
+    return {
+      ids: men.map((r) => r.p.dk_id),
+      total: sumOf(men.map((r) => cents(r.p.projection))) / 100,
+      floor: best.floor / 100,
+      top_floor: top.total,
+      rank_score: shareOf(men.map((r) => r.k)),
+    };
   }
   const own = top.ids.map((id) => rowBy.get(String(id))?.k);
-  return { ids: top.ids, total: top.projection ?? null, floor: top.total, top_floor: top.total, rank_score: own.includes(undefined) ? null : shareOf(own) };
+  return {
+    ids: top.ids,
+    total: top.projection ?? null,
+    floor: top.total,
+    top_floor: top.total,
+    rank_score: own.includes(undefined) ? null : shareOf(own),
+  };
 }
 
 /** The DraftKings positions a chip takes (G: PG or SG, F: SF or PF, UTIL or ALL: everyone), by his own eligibility. Pure. */

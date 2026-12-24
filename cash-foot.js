@@ -51,8 +51,14 @@ export function lockTonight(res) {
     locks = res.rows.filter((r) => r.lock).length;
   if (!nr || nr.error) return "";
   const why = (r) =>
-    r.question ? "Questionable" : r.excluded ? "you excluded him here" : `past the ${res.locks?.all?.ids?.length ?? 0} with higher shares`;
-  const not = res.rows.filter((r) => !r.lock && nr.n > 0 && r.k >= lockNeed(nr.n)).map((r) => `${r.p.name} (${why(r)})`);
+    r.question
+      ? "Questionable"
+      : r.excluded
+        ? "you excluded him here"
+        : `past the ${res.locks?.all?.ids?.length ?? 0} with higher shares`;
+  const not = res.rows
+    .filter((r) => !r.lock && nr.n > 0 && r.k >= lockNeed(nr.n))
+    .map((r) => `${r.p.name} (${why(r)})`);
   return ` Tonight: ${nr.n.toLocaleString("en-US")} near-optimal lineup${nr.n === 1 ? "" : "s"}, ${locks ? `${locks} lock${locks === 1 ? "" : "s"}` : "no locks"}.${not.length ? ` In 90% or more but not a lock: ${not.join(", ")}.` : ""}`;
 }
 
@@ -84,14 +90,25 @@ export function scoreWords(res, { shareError = null } = {}) {
 /** The ranked men whose floor rests on men of their role and minutes alone, their own nights in the role too few or not found (G62). "" with none. Pure. */
 export function floorFoot(res) {
   const by = res.rows.filter((r) => floorByGroup(r.p)).map((r) => r.p.name);
-  return by.length ? `${men(by.length)} with too few nights of ${by.length === 1 ? "his" : "their"} own in tonight's role, floor from men like ${by.length === 1 ? "him" : "them"}: ${by.join(", ")}.` : "";
+  return by.length
+    ? `${men(by.length)} with too few nights of ${by.length === 1 ? "his" : "their"} own in tonight's role, floor from men like ${by.length === 1 ? "him" : "them"}: ${by.join(", ")}.`
+    : "";
 }
 
 /** The foot's lines (G64), closed behind one "Notes" line that counts what went wrong: the lock's definition with tonight's count, the score in one line, the placing, who is left out and why, every man not
  *  ranked, and each read that failed. open: he has it open. Pure. */
 export function footHtml(
   res,
-  { report = null, news = null, site = false, tagLog = null, unplaced = 0, shareError = null, noHead = 0, open = false } = {},
+  {
+    report = null,
+    news = null,
+    site = false,
+    tagLog = null,
+    unplaced = 0,
+    shareError = null,
+    noHead = 0,
+    open = false,
+  } = {},
 ) {
   // noHead: ranked men with no NBA id for a headshot (G62)
   const by = (why) => res.left.filter((l) => l.why === why);

@@ -81,7 +81,19 @@ async function load(c) {
 
 /** deps: { el, api (the board's fetch helper), teams () -> the slate's team codes, onToggle(open) (the board's tab bar and the others' state) }. Returns { toggle(open?), close(), isOn(), setSlate(slate), refresh() }. */
 export function createLogTab({ el, api, teams = () => [], onToggle = () => {} }) {
-  const c = { el, api, teams, shown: false, slate: null, data: null, err: null, q: "", on: new Set(), by: "all", open: new Set() };
+  const c = {
+    el,
+    api,
+    teams,
+    shown: false,
+    slate: null,
+    data: null,
+    err: null,
+    q: "",
+    on: new Set(),
+    by: "all",
+    open: new Set(),
+  };
   el.addEventListener("input", (e) => {
     if (e.target.id === "lgSearch") {
       c.q = e.target.value;

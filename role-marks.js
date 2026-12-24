@@ -149,9 +149,7 @@ export function marksById(marks, men) {
 /** Each standing mark's time by tonight's man id: { id: at }. board: [{ id, key }]. Pure. */
 export function marksAtById(marks, board) {
   const at = new Map((marks ?? []).map((m) => [m.key, m.at]));
-  return Object.fromEntries(
-    board.filter((b) => b.key && at.has(b.key)).map((b) => [String(b.id), at.get(b.key)]),
-  );
+  return Object.fromEntries(board.filter((b) => b.key && at.has(b.key)).map((b) => [String(b.id), at.get(b.key)]));
 }
 
 /** Null when the body is { action: "role", marks: [{ key, role, replaces? }], base }, else the reason (the console's role send; replaces: the chart key of the man a Starter mark was picked to replace). */
@@ -160,7 +158,13 @@ export function roleBodyProblem(b) {
     return 'Send { "action": "role", "marks": [...], "base": "..." }.';
   if (typeof b.base !== "string" || b.base.length > 20000)
     return 'Send "base": the role marks as this page read them (role_marks_stamp).';
-  if (b.leaving !== undefined && (!Array.isArray(b.leaving) || !b.leaving.length || b.leaving.length > 50 || b.leaving.some((list) => badRoleMarks(list, { stamped: false }))))
+  if (
+    b.leaving !== undefined &&
+    (!Array.isArray(b.leaving) ||
+      !b.leaving.length ||
+      b.leaving.length > 50 ||
+      b.leaving.some((list) => badRoleMarks(list, { stamped: false })))
+  )
     return 'Send "leaving" (a closing page) as the list of 1 to 50 role mark lists it saved without an answer.';
   const why = badRoleMarks(b.marks, { stamped: false });
   return why ? `The role marks are not well formed: ${why}.` : null;
@@ -194,7 +198,11 @@ export function rolesToSave(b, { team, slate, at, live, tonight, knows }) {
   const bad = (status, code, why) => ({ status, code, why }),
     stranger = b.marks.find((m) => !tonight.has(m.key) || !knows(m.key));
   if (stranger)
-    return bad(400, "MINUTES_BAD_BODY", `${String(stranger.key).slice(0, 40)} is not a man on ${team}'s board tonight.`);
+    return bad(
+      400,
+      "MINUTES_BAD_BODY",
+      `${String(stranger.key).slice(0, 40)} is not a man on ${team}'s board tonight.`,
+    );
   const noMan = b.marks.find((m) => m.replaces !== undefined && !knows(m.replaces)); // a pick names a man of the team's chart (the review of 11-21)
   if (noMan)
     return bad(

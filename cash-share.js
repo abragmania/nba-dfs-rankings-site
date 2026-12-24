@@ -35,7 +35,14 @@ const newAsker = () =>
  * deps: { api, slate(), onAnswer() (redraw), asker (this page's id; a new one unless a test names it) }. Returns { near(players, leave, changes, { locks, excludes, soon }) -> { near (the last answer or null), error (null or why), current (the answer is for
  * this board) }, last() (the same with nothing asked; current false), renew() (the next near asks afresh), reset() }. soon: his own press, asked at once instead of after ASK_DELAY_MS.
  */
-export function createShareAsk({ api, slate, onAnswer, setTimer = setTimeout, clearTimer = clearTimeout, asker = newAsker() }) {
+export function createShareAsk({
+  api,
+  slate,
+  onAnswer,
+  setTimer = setTimeout,
+  clearTimer = clearTimeout,
+  asker = newAsker(),
+}) {
   let asked = null,
     answered = null,
     answer = null,
@@ -45,35 +52,32 @@ export function createShareAsk({ api, slate, onAnswer, setTimer = setTimeout, cl
   function ask(key, body, wait, tries = 0) {
     asked = key;
     clearTimer(timer);
-    timer = setTimer(
-      () => {
-        const name = slate();
-        api(`/api/slate/${encodeURIComponent(name)}/cash-share`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ ...body, asker }),
+    timer = setTimer(() => {
+      const name = slate();
+      api(`/api/slate/${encodeURIComponent(name)}/cash-share`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ...body, asker }),
+      })
+        .then((a) => {
+          if (slate() !== name || asked !== key) return; // a newer ask has replaced this one
+          answer = { slate: name, a };
+          answered = key;
+          error = null;
+          onAnswer();
         })
-          .then((a) => {
-            if (slate() !== name || asked !== key) return; // a newer ask has replaced this one
-            answer = { slate: name, a };
-            answered = key;
-            error = null;
-            onAnswer();
-          })
-          .catch((e) => {
-            if (slate() !== name || asked !== key) return; // another board is asked for now
-            if (e?.code === "SUPERSEDED" && tries + 1 < SUPERSEDED_TRIES)
-              return ask(key, body, SUPERSEDED_DELAY_MS, tries + 1); // stopped for another board's ask: this board is still shown, so ask again
-            error =
-              e?.code === "SUPERSEDED"
-                ? `stopped ${SUPERSEDED_TRIES} times for other boards' asks`
-                : (e?.message ?? String(e));
-            answered = key;
-            onAnswer();
-          });
-      },
-      wait,
-    );
+        .catch((e) => {
+          if (slate() !== name || asked !== key) return; // another board is asked for now
+          if (e?.code === "SUPERSEDED" && tries + 1 < SUPERSEDED_TRIES)
+            return ask(key, body, SUPERSEDED_DELAY_MS, tries + 1); // stopped for another board's ask: this board is still shown, so ask again
+          error =
+            e?.code === "SUPERSEDED"
+              ? `stopped ${SUPERSEDED_TRIES} times for other boards' asks`
+              : (e?.message ?? String(e));
+          answered = key;
+          onAnswer();
+        });
+    }, wait);
   }
   const held = () => (answer?.slate === slate() ? answer.a : null); // another slate's answer is never shown
   return {

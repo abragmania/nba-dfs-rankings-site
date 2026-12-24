@@ -108,20 +108,31 @@ export async function onClick(e) {
       }
       L.askMany = asks;
       const names = asks.map((q) => q.body.spot);
-      const need = names.length ? `; ${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)} need` : `${names[0]} needs`} your answer` : "";
-      L.msg = { kind: names.length || stuck.length ? "warn" : "ok", text: `Reset ${done} of ${all.length}${need}${stuck.length ? `; not reset: ${stuck.join("; ")}` : ""}.` };
+      const need = names.length
+        ? `; ${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)} need` : `${names[0]} needs`} your answer`
+        : "";
+      L.msg = {
+        kind: names.length || stuck.length ? "warn" : "ok",
+        text: `Reset ${done} of ${all.length}${need}${stuck.length ? `; not reset: ${stuck.join("; ")}` : ""}.`,
+      };
       return render();
     }
     case "askOne": {
       const q = (L.askMany ?? []).find((x) => x.body.spot === d.spot);
       if (!q) return;
       L.askMany = L.askMany.filter((x) => x !== q);
-      return void (await act({ ...q.body, confirmOut: true, confirmMen: idsOfAlert(q.confirm) }, { label: `Reset ${d.spot} to its upload` }));
+      return void (await act(
+        { ...q.body, confirmOut: true, confirmMen: idsOfAlert(q.confirm) },
+        { label: `Reset ${d.spot} to its upload` },
+      ));
     }
     case "unassignAll": {
       const held = M.entries.filter((x) => !x.noSpot);
       if (!held.length) return;
-      return void (await mapAction({ op: "mapSet", pairs: held.map((x) => [x.entryId, null]), newSpots: [] }, `Unassigned all ${held.length} ${held.length === 1 ? "row" : "rows"}`));
+      return void (await mapAction(
+        { op: "mapSet", pairs: held.map((x) => [x.entryId, null]), newSpots: [] },
+        `Unassigned all ${held.length} ${held.length === 1 ? "row" : "rows"}`,
+      ));
     }
     case "confirmMan":
       return void (await act({ op: "confirmMan", spot: d.spot, man: d.man }));
@@ -194,7 +205,11 @@ export async function onClick(e) {
       }
       return void (await mapAction(
         { op: "mapSet", pairs, newSpots },
-        a !== "fill" ? `Numbered ${rows.length} rows from ${spot}${newSpots.length ? `; new spots: ${newSpots.join(", ")}` : ""}` : none ? `Unassigned ${rows.length} ${rows.length === 1 ? "row" : "rows"}` : `Filled ${rows.length} into ${spot}`,
+        a !== "fill"
+          ? `Numbered ${rows.length} rows from ${spot}${newSpots.length ? `; new spots: ${newSpots.join(", ")}` : ""}`
+          : none
+            ? `Unassigned ${rows.length} ${rows.length === 1 ? "row" : "rows"}`
+            : `Filled ${rows.length} into ${spot}`,
       ));
     }
     case "fillSpots":

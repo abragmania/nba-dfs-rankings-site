@@ -62,8 +62,7 @@ function slotRow(i, p, v, dash, colourOf) {
   const slot = SLOTS[i];
   const out = (title) =>
     `<button class="unpin" data-op="lsout" data-i="${i}"${v.busy ? ` disabled title="A build is running"` : ` title="${esc(title)}"`}>${ICON.lock}<i>×</i></button>`;
-  if (p === undefined)
-    return cardRowHtml({ slot, p, dash, cls: "lslot open", ctl: "", emptyLabel: "Open" });
+  if (p === undefined) return cardRowHtml({ slot, p, dash, cls: "lslot open", ctl: "", emptyLabel: "Open" });
   if (p.gone)
     return cardRowHtml({
       slot,
@@ -87,7 +86,12 @@ function slotRow(i, p, v, dash, colourOf) {
     `<button class="lsm${on ? " on" : ""}" data-op="lsmark" data-i="${i}" data-m="${m}" aria-pressed="${on}"${v.busy ? ` disabled title="A build is running"` : ` title="${esc(title)}"`}>${label}</button>`;
   const marks = byGame
     ? check
-      ? mk("started", "S", false, `Press when ${slot} is ${p.name}'s DraftKings spot. ${move || `${slot} is the only spot he can play`}`)
+      ? mk(
+          "started",
+          "S",
+          false,
+          `Press when ${slot} is ${p.name}'s DraftKings spot. ${move || `${slot} is the only spot he can play`}`,
+        )
       : ""
     : // each title says his mark now (walkthrough 12-15, fault 7); S pressed on his own Started mark takes it off, back to Lock
       mk(
@@ -122,7 +126,9 @@ function slotRow(i, p, v, dash, colourOf) {
 
 /** The line naming the men whose game started while they were Locks, so their spot was never Adam's choice; "" with none. */
 export function checkHtml(v) {
-  const men = SLOTS.flatMap((slot, i) => (v.check?.has(i) && v.men[i] && !v.men[i].gone ? [[shortName(v.men[i].name), slot]] : []));
+  const men = SLOTS.flatMap((slot, i) =>
+    v.check?.has(i) && v.men[i] && !v.men[i].gone ? [[shortName(v.men[i].name), slot]] : [],
+  );
   if (!men.length) return "";
   const text =
     men.length === 1
@@ -176,7 +182,11 @@ export function sectionHtml(P, c, v, { dash, capLine, asOf, phone = false }) {
  *  DraftKings' edit screen). Its heading says the mode and whether settings were on. byId: the board's rows now; rows: the same in the run's
  *  mode. The total and the men under it are both as built (landmine 3, 12-15); "now 315.1" is said when the board adds up to something else.
  *  state: the run's line (build-stamps.js stateHtml); a run marked old (res.failed) has its Copy off. */
-export function resultsHtml(res, byId, { dash = () => "—", colourOf = null, showAll = false, rows = byId, state = "" } = {}) {
+export function resultsHtml(
+  res,
+  byId,
+  { dash = () => "—", colourOf = null, showAll = false, rows = byId, state = "" } = {},
+) {
   if (!res?.lineups.length) return "";
   const n = res.lineups.length,
     pins = new Set([...Object.keys(res.pinned ?? {}), ...(res.late?.started ?? []), ...(res.late?.lock ?? [])]), // his own men: the rest are the ones added
@@ -192,8 +202,14 @@ export function resultsHtml(res, byId, { dash = () => "—", colourOf = null, sh
     const proj = typeof l.projection === "number" ? l.projection.toFixed(1) : "—",
       sal = typeof l.salary === "number" ? money(l.salary) : "—",
       now = frozen ? nowTotal(l.ids, l.projection, rows) : null;
-    const menOf = l.ids.map((id) => withBuiltFigures(byId.get(id), l.men?.find((m) => m.dk_id === id) ?? null) ?? l.slots.find((m) => m.dk_id === id)),
-      floor = cash ? floorHtml(totals(menOf).floor, { on: builtOn, why: "a man in this lineup has no floor kept with it", dash }) : "";
+    const menOf = l.ids.map(
+        (id) =>
+          withBuiltFigures(byId.get(id), l.men?.find((m) => m.dk_id === id) ?? null) ??
+          l.slots.find((m) => m.dk_id === id),
+      ),
+      floor = cash
+        ? floorHtml(totals(menOf).floor, { on: builtOn, why: "a man in this lineup has no floor kept with it", dash })
+        : "";
     const men = SLOTS.map((slot, k) => {
       const id = l.ids[k],
         p = menOf[k];
@@ -222,7 +238,8 @@ export function resultsHtml(res, byId, { dash = () => "—", colourOf = null, sh
 export function runHtml(b, byId, when, busy = false, state = "") {
   const late = b?.late;
   if (!late) return "";
-  const nm = (ids) => ids.map((id) => esc(shortName(byId.get(id)?.name ?? b.lineups[0]?.men?.find((m) => m.dk_id === id)?.name ?? id)));
+  const nm = (ids) =>
+    ids.map((id) => esc(shortName(byId.get(id)?.name ?? b.lineups[0]?.men?.find((m) => m.dk_id === id)?.name ?? id)));
   const n = b.lineups.length;
   return `<div class="lorun"><span>Last Late run, ${esc(when)}</span><span>Started: ${nm(late.started).join(", ") || "none"}</span><span>Lock: ${nm(late.lock).join(", ") || "none"}</span><span>${n} lineup${n === 1 ? "" : "s"}</span><button class="locp" data-op="lsopen" data-b="${esc(b.id)}"${busy ? " disabled" : ""} title="Draw this run's lineups in full, with Download DK CSV">Open</button>${state}</div>`;
 }

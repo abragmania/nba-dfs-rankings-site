@@ -74,7 +74,8 @@ export function createPullNow({
         ? `Don't press: ${b.why}`
         : (s.siteTitle ?? "Pull TwoGun's board now, rebuild the slate and save it");
     if (s.running)
-      for (const el of doc.querySelectorAll?.("#pullNowStat .pnsumtext, #pullNowStat .pnnow span") ?? []) el.textContent = freshnessOf(s).text; // the seconds of "Pulling, 7 s" move with the button's
+      for (const el of doc.querySelectorAll?.("#pullNowStat .pnsumtext, #pullNowStat .pnnow span") ?? [])
+        el.textContent = freshnessOf(s).text; // the seconds of "Pulling, 7 s" move with the button's
   };
   const drawStat = () => {
     tick();

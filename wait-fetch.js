@@ -61,7 +61,8 @@ export async function fetchWhenUp(fetchFn, url, opts, deps = {}) {
     off = false,
   } = deps;
   const again = off ? 0 : resendLimit(url, opts);
-  if (!opts?.wait && !opts?.resend) return again ? fetchAgain(fetchFn, url, opts, again, { now, sleep }) : fetchFn(url, opts);
+  if (!opts?.wait && !opts?.resend)
+    return again ? fetchAgain(fetchFn, url, opts, again, { now, sleep }) : fetchFn(url, opts);
   const { wait, resend: _, ...init } = opts;
   if (again) return fetchAgain(fetchFn, url, init, again, { now, sleep });
   if (off || !wait || !isRead(init)) return fetchFn(url, init);

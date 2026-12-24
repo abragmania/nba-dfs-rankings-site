@@ -62,7 +62,8 @@ export function usgCell(date, usage, dash) {
   if (left) return `<td class="u">${dash(left.why)}</td>`;
   const g = v.games.find((x) => x.date === date);
   const why = gameFault(g);
-  if (why) return `<td class="u">${dash(why === "blank" && g.why ? `no USG% for this game: ${g.why}` : gameWhy(v)[why])}</td>`;
+  if (why)
+    return `<td class="u">${dash(why === "blank" && g.why ? `no USG% for this game: ${g.why}` : gameWhy(v)[why])}</td>`;
   return `<td class="u">${g.usg.toFixed(1)}</td>`;
 }
 
@@ -75,7 +76,10 @@ const leftOut = (v, date) => (Array.isArray(v?.left_out) ? v.left_out.find((x) =
 const gameWhy = (v) =>
   fromBoxes(v)
     ? { noRow: "no box score of this game is saved yet", blank: "this game's box score lacks what USG% needs" }
-    : { noRow: "Basketball-Reference's game log has no row for this game yet", blank: "Basketball-Reference left this game's USG% blank" };
+    : {
+        noRow: "Basketball-Reference's game log has no row for this game yet",
+        blank: "Basketball-Reference left this game's USG% blank",
+      };
 /** Why one game has no figure ("noRow" | "blank"), or null when it has one. g is its row in the usage answer, if any. */
 const gameFault = (g) => (!g ? "noRow" : Number.isFinite(g.usg) ? null : "blank");
 /** Why the whole log has no figures: { wait: true } while loading or polling, { cell, note, paused? } when it is missing
@@ -136,7 +140,10 @@ export function usgNote(games, usage) {
   const gu = usage.data.game_usage;
   const v = gu.value;
   // Box files the server could not read are said here, counted, even when every game shown has its figure (G62).
-  const unread = Array.isArray(v.unread) && v.unread.length ? ` ${v.unread.length} saved box score file${v.unread.length === 1 ? "" : "s"} could not be read (${v.unread[0]}${v.unread.length > 1 ? "; …" : ""}).` : "";
+  const unread =
+    Array.isArray(v.unread) && v.unread.length
+      ? ` ${v.unread.length} saved box score file${v.unread.length === 1 ? "" : "s"} could not be read (${v.unread[0]}${v.unread.length > 1 ? "; …" : ""}).`
+      : "";
   const byDate = new Map(v.games.map((x) => [x.date, x]));
   // A game left out of season figures (the NBA Cup Final) is no missing figure: its cell says why.
   const counted = games.filter((g) => !leftOut(v, g.date));
@@ -147,7 +154,8 @@ export function usgNote(games, usage) {
   const one = faults.length === 1;
   let why;
   if (fromBoxes(v)) {
-    const through = noRow && v.through ? ` (box scores saved through ${ET_DATE.format(Date.parse(`${v.through}T12:00:00Z`))})` : "";
+    const through =
+      noRow && v.through ? ` (box scores saved through ${ET_DATE.format(Date.parse(`${v.through}T12:00:00Z`))})` : "";
     why =
       noRow && blank
         ? `no box score is saved yet for ${noRow} and ${blank} lack${blank === 1 ? "s" : ""} what USG% needs${through}`

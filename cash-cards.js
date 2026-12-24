@@ -13,11 +13,24 @@ import { stepHtml } from "./min-step.js";
 /** How many men a column shows under its locks before "N more": the big card and these many rows. With a stage above, one row fewer. */
 export const SHOWN = Object.freeze({ plain: 5, stage: 4 });
 
-const POS_WORDS = { PG: "Point guards", SG: "Shooting guards", SF: "Small forwards", PF: "Power forwards", C: "Centers" };
-export const ONE_OF ={ PG: "point guard", SG: "shooting guard", SF: "small forward", PF: "power forward", C: "center" };
+const POS_WORDS = {
+  PG: "Point guards",
+  SG: "Shooting guards",
+  SF: "Small forwards",
+  PF: "Power forwards",
+  C: "Centers",
+};
+export const ONE_OF = {
+  PG: "point guard",
+  SG: "shooting guard",
+  SF: "small forward",
+  PF: "power forward",
+  C: "center",
+};
 
 /** A note as html: an injured teammate's name in the injury colour, the rest plain. Pure. */
-const noteHtml = (n) => n.parts.map((x) => (x.tone ? `<b class="t-${esc(x.tone)}">${esc(x.t)}</b>` : esc(x.t))).join("");
+const noteHtml = (n) =>
+  n.parts.map((x) => (x.tone ? `<b class="t-${esc(x.tone)}">${esc(x.t)}</b>` : esc(x.t))).join("");
 export const noteText = (notes) => notes.map((n) => n.parts.map((x) => x.t).join("")).join("; ");
 
 /** His face (Adam 11:25 AM 12-08): the headshot over his team's logo, so a man with no headshot, or one that does not load (the page hides it), shows the logo, never a broken image. src: the image's
@@ -72,7 +85,9 @@ const figsHtml = (p) =>
 /** The hover behind a man's share: his count of tonight's best lineups, his rank, and the floor for his salary that parts him from a man of the same share. n: tonight's count, null before the first answer. Pure. */
 export const shareTitle = (r, n) =>
   [
-    r.score === null || n === null ? "Tonight's near-optimal lineups are being worked out" : `He is ${shareWords(r.k, n)}, built on floors`,
+    r.score === null || n === null
+      ? "Tonight's near-optimal lineups are being worked out"
+      : `He is ${shareWords(r.k, n)}, built on floors`,
     `#${r.rank} overall`,
     isNum(floorPer1k(r.p)) ? `${floorPer1k(r.p).toFixed(2)} floor points per $1K, which breaks a tie` : null,
   ]
@@ -118,13 +133,21 @@ export function buttonsHtml(r, x) {
 export function lockWhy(r, notes, n) {
   const role = notes.find((x) => x.kind === "key_out" || x.kind === "outs" || x.kind === "sat"),
     [lead, after] = role ? noteText([role]).split(/:\s*/) : [],
-    head = lead ? lead.replace(/ OUT$/, " out") : r.rank === 1 ? "Best play on the board" : "In nearly every best lineup";
+    head = lead
+      ? lead.replace(/ OUT$/, " out")
+      : r.rank === 1
+        ? "Best play on the board"
+        : "In nearly every best lineup";
   const more = after ? `${after[0].toUpperCase()}${after.slice(1)}. ` : "";
-  return { head, text: `${more}In ${r.k.toLocaleString("en-US")} of ${(n ?? r.k).toLocaleString("en-US")} of tonight's best lineups.` };
+  return {
+    head,
+    text: `${more}In ${r.k.toLocaleString("en-US")} of ${(n ?? r.k).toLocaleString("en-US")} of tonight's best lineups.`,
+  };
 }
 
 const tint = (p, x) => ` style="--c:${x.colourOf(p.team).t1}"`;
-const marks = (p, x) => `${x.has("lock", String(p.dk_id)) ? " held" : ""}${x.has("excl", String(p.dk_id)) ? " shut" : ""}`;
+const marks = (p, x) =>
+  `${x.has("lock", String(p.dk_id)) ? " held" : ""}${x.has("excl", String(p.dk_id)) ? " shut" : ""}`;
 
 /** One lock on the stage. e: his placement entry; x: the draw's shared facts (cash-view.js). Pure. */
 export function stageCardHtml(e, notes, x) {
@@ -179,7 +202,11 @@ export const quietColumnHtml = (pos) =>
  * One position column: its heading, its locks, its best other play, the rest, the men Adam excluded here, the men he sat, then "N more". entries: the column's placement entries, locks first; keep(e):
  * whether the view's filters keep him; top: how many plays show while it is shut; open: all of them; html: { slim, hero, row, sat } each a man's markup; sat: the board rows sitting. Pure.
  */
-export function columnHtml(pos, entries, { keep = () => true, open = false, top = SHOWN.plain, html, shut = () => false, sat = [] }) {
+export function columnHtml(
+  pos,
+  entries,
+  { keep = () => true, open = false, top = SHOWN.plain, html, shut = () => false, sat = [] },
+) {
   const kept = entries.filter(keep),
     plays = kept.filter((e) => !e.lockNo && !shut(e)),
     off = kept.filter((e) => !e.lockNo && shut(e)),
@@ -190,7 +217,10 @@ export function columnHtml(pos, entries, { keep = () => true, open = false, top 
       ? `<button class="ck-more" data-ckall="${esc(pos)}" aria-expanded="${open}">${open ? "Show fewer" : `${rest} more`}</button>`
       : "";
   const body =
-    kept.filter((e) => e.lockNo).map(html.slim).join("") +
+    kept
+      .filter((e) => e.lockNo)
+      .map(html.slim)
+      .join("") +
     shown.map((e, i) => (i ? html.row(e) : html.hero(e))).join("") +
     off.map(html.row).join("") +
     sat.map(html.sat).join("");

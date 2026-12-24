@@ -10,7 +10,27 @@
 
 export const SITE_FORMAT = "nba-site-bake/2";
 /** The fields our engine puts on a man (server/minutes/board.js applyOurs): what is baked, and what the browser lays back on the slate's own row. */
-export const OURS_KEYS = Object.freeze(["ours", "our_rate", "role_tonight", "role_usual", "role_change", "role_reason", "proj_source", "projection", "minutes", "value", "tg_projection", "tg_minutes", "tg_value", "proj_note", "play_unknown", "nba_status", "nba_reason", "q_sat", "min_failed"]); // min_failed: his team's minutes failed, the red flag's words (landmine 12, 12-15) // nba_status: the NBA report's Questionable as the bake read it (the cash ranks mark him Q; code review 12-07, R1; ranked since 12-16) // play_unknown: whether he plays is not known, so no build takes him (review 11-19)
+export const OURS_KEYS = Object.freeze([
+  "ours",
+  "our_rate",
+  "role_tonight",
+  "role_usual",
+  "role_change",
+  "role_reason",
+  "proj_source",
+  "projection",
+  "minutes",
+  "value",
+  "tg_projection",
+  "tg_minutes",
+  "tg_value",
+  "proj_note",
+  "play_unknown",
+  "nba_status",
+  "nba_reason",
+  "q_sat",
+  "min_failed",
+]); // min_failed: his team's minutes failed, the red flag's words (landmine 12, 12-15) // nba_status: the NBA report's Questionable as the bake read it (the cash ranks mark him Q; code review 12-07, R1; ranked since 12-16) // play_unknown: whether he plays is not known, so no build takes him (review 11-19)
 /** The saved-work files the site starts from, by kind: where the app keeps each, under data/cache. no and no-late are the NO lists (server/lineup/no-list.js), late-marks the Late Optimize marks (server/slate/late-marks.js). */
 const SAVED_FILES = Object.freeze({
   picks: (slate) => `picks/${slate}.json`,
@@ -34,9 +54,13 @@ const savedText = (v) => JSON.stringify(typeof v.unreadable === "string" ? [v.un
 export const pickOurs = (p) => Object.fromEntries(OURS_KEYS.filter((k) => k in p).map((k) => [k, p[k]]));
 
 /** The pull a slate row was built from (the last part of its built_from), or null. */
-export const pullOf = (data) => String(data?.built_from ?? "").split(/[\\/]/).at(-1) || null;
+export const pullOf = (data) =>
+  String(data?.built_from ?? "")
+    .split(/[\\/]/)
+    .at(-1) || null;
 /** What decides whether a carried figure still stands for a man: his status and TwoGun's minutes on the board row. */
-export const baseOf = (players) => Object.fromEntries((players ?? []).map((p) => [String(p.dk_id), [p.injury_status ?? null, p.minutes ?? null]]));
+export const baseOf = (players) =>
+  Object.fromEntries((players ?? []).map((p) => [String(p.dk_id), [p.injury_status ?? null, p.minutes ?? null]]));
 
 const ROLE_BLANK = { role_tonight: null, role_usual: null, role_change: null, role_reason: null };
 
@@ -45,9 +69,30 @@ const ROLE_BLANK = { role_tonight: null, role_usual: null, role_change: null, ro
  * build takes him. The one place this file restates applyOurs; it applies only when the browser's pool holds a man the bake's did not.
  */
 export function missingMan(p, source, why) {
-  const out = { ...p, ours: { minutes: null, rate: null, projection: null, value: null, missing: why }, our_rate: { prior_seasons: [], season_minutes: null, why }, ...ROLE_BLANK, projection: null, value: null, tg_projection: p.projection ?? null, play_unknown: true };
-  if (source !== "ours") return { ...out, proj_source: "twogun", proj_note: `Whether he plays is not known: ${why}; no projection until our engine has him` };
-  return { ...out, proj_source: "ours", minutes: null, tg_minutes: p.minutes ?? null, tg_value: p.value ?? null, proj_note: `Our projection is missing: ${why}` };
+  const out = {
+    ...p,
+    ours: { minutes: null, rate: null, projection: null, value: null, missing: why },
+    our_rate: { prior_seasons: [], season_minutes: null, why },
+    ...ROLE_BLANK,
+    projection: null,
+    value: null,
+    tg_projection: p.projection ?? null,
+    play_unknown: true,
+  };
+  if (source !== "ours")
+    return {
+      ...out,
+      proj_source: "twogun",
+      proj_note: `Whether he plays is not known: ${why}; no projection until our engine has him`,
+    };
+  return {
+    ...out,
+    proj_source: "ours",
+    minutes: null,
+    tg_minutes: p.minutes ?? null,
+    tg_value: p.value ?? null,
+    proj_note: `Our projection is missing: ${why}`,
+  };
 }
 
 /**
@@ -55,21 +100,38 @@ export function missingMan(p, source, why) {
  * replaced (its tg_ twin is present; value goes with projection) comes from the read, and a figure it left as TwoGun's comes from the row in hand, as do the tg_ twins. Pure.
  */
 function layMan(p, m) {
-  const out = { ...p, ...m }, proj = "tg_projection" in m, mins = "tg_minutes" in m;
-  if (!proj) { out.projection = p.projection ?? null; out.value = p.value ?? null; }
+  const out = { ...p, ...m },
+    proj = "tg_projection" in m,
+    mins = "tg_minutes" in m;
+  if (!proj) {
+    out.projection = p.projection ?? null;
+    out.value = p.value ?? null;
+  }
   if (!mins) out.minutes = p.minutes ?? null;
   for (const k of ["projection", "minutes", "value"]) if (`tg_${k}` in m) out[`tg_${k}`] = p[k] ?? null;
   return out;
 }
 
 /** A man shown with TwoGun's current numbers, said on his row (his `ours` block carries the reason, his source is TwoGun). */
-export const twogunMan = (p, why) => ({ ...p, ours: { minutes: null, rate: null, projection: null, value: null, missing: why }, our_rate: { prior_seasons: [], season_minutes: null, why }, ...ROLE_BLANK, proj_source: "twogun", ours_changed: true }); // ours_changed: overrides.js staleSendOf sets a send's numbers for him aside
+export const twogunMan = (p, why) => ({
+  ...p,
+  ours: { minutes: null, rate: null, projection: null, value: null, missing: why },
+  our_rate: { prior_seasons: [], season_minutes: null, why },
+  ...ROLE_BLANK,
+  proj_source: "twogun",
+  ours_changed: true,
+}); // ours_changed: overrides.js staleSendOf sets a send's numbers for him aside
 
 /**
  * A man added to the slate after our figures were made (issue S-1, Adam's yes 12:11 PM 12-08): blank (no projection, no minutes, no value, whether he plays not known, so no build takes him)
  * with the short reason on his row, until our own figures for him arrive; TwoGun's numbers stay only in their own tg_ fields, never in place of ours. Pure.
  */
-export const addedMan = (p, source, why) => ({ ...missingMan(p, source, why), minutes: null, tg_minutes: p.minutes ?? null, tg_value: p.value ?? null });
+export const addedMan = (p, source, why) => ({
+  ...missingMan(p, source, why),
+  minutes: null,
+  tg_minutes: p.minutes ?? null,
+  tg_value: p.value ?? null,
+});
 
 /**
  * The slate's players with our figures laid on, and the men shown otherwise. Every TwoGun field comes from the slate row in hand. When the slate is not the pull the read was made on, a man's
@@ -77,10 +139,14 @@ export const addedMan = (p, source, why) => ({ ...missingMan(p, source, why), mi
  * our figures for him arrive (addedMan, S-1). The pull counts as the same only when both sides name one. Returns { players, twogun: [{ id, why, kind: "changed" }], added: [{ id, why }] }. Pure.
  */
 export function layOurs(slateData, ours) {
-  const pull = pullOf(slateData), samePull = pull !== null && (ours.pull ?? null) === pull, twogun = [], added = [];
+  const pull = pullOf(slateData),
+    samePull = pull !== null && (ours.pull ?? null) === pull,
+    twogun = [],
+    added = [];
   const gone = `he is not in the desktop read of our figures${ours.as_of ? ` made ${ours.as_of}` : ""}`;
   const players = (slateData.players ?? []).map((p) => {
-    const id = String(p.dk_id), m = ours.men?.[id];
+    const id = String(p.dk_id),
+      m = ours.men?.[id];
     if (!m) {
       if (samePull) return missingMan(p, ours.proj_source, gone);
       const why = `added to the slate after our figures (the ${ours.pull ?? "unnamed"} pull); blank until ours arrive`;
@@ -107,12 +173,28 @@ export function layOurs(slateData, ours) {
 export function applyOursDoc(slateData, site) {
   const ours = site?.ours ?? null;
   if (!ours) {
-    const why = site ? (site.ours_gap ?? "our figures were not published with this slate") : "this slate was published without the site's data file";
+    const why = site
+      ? (site.ours_gap ?? "our figures were not published with this slate")
+      : "this slate was published without the site's data file";
     const problem = `Our projections are not on the public site for this slate (${why}), so whether any man plays is not known: every projection is blank and nobody is built with, as in the app when our engine cannot run.`;
-    return { ...slateData, proj_source: "twogun", proj_problem: problem, players: (slateData.players ?? []).map((p) => missingMan(p, "twogun", why)) };
+    return {
+      ...slateData,
+      proj_source: "twogun",
+      proj_problem: problem,
+      players: (slateData.players ?? []).map((p) => missingMan(p, "twogun", why)),
+    };
   }
   // G74: the site's slate answer matches the app's, so the baked minutes blend rides along when present (Adam 9:49 AM 11-25 minutes blend).
-  return { ...slateData, proj_source: ours.proj_source, ...(ours.minutes_blend ? { minutes_blend: ours.minutes_blend } : {}), ...(ours.proj_problem ? { proj_problem: ours.proj_problem } : {}), ...(ours.tables_problem ? { tables_problem: ours.tables_problem } : {}), ...(Array.isArray(ours.blind_teams) ? { blind_teams: ours.blind_teams } : {}), ...(ours.nba_report ? { nba_report: ours.nba_report } : {}), players: layOurs(slateData, ours).players };
+  return {
+    ...slateData,
+    proj_source: ours.proj_source,
+    ...(ours.minutes_blend ? { minutes_blend: ours.minutes_blend } : {}),
+    ...(ours.proj_problem ? { proj_problem: ours.proj_problem } : {}),
+    ...(ours.tables_problem ? { tables_problem: ours.tables_problem } : {}),
+    ...(Array.isArray(ours.blind_teams) ? { blind_teams: ours.blind_teams } : {}),
+    ...(ours.nba_report ? { nba_report: ours.nba_report } : {}),
+    players: layOurs(slateData, ours).players,
+  };
 }
 
 /** The files a visitor's browser starts from, as [{ file, text }] under the app's data folder (dataDir "/data"): Adam's overrides and scenarios, then his saved work. */
@@ -123,10 +205,17 @@ export function baselineFiles(site, slate) {
   if (b.overrides) out.push({ file: `/data/slates/${slate}/overrides.json`, text: JSON.stringify(b.overrides) });
   if (b.scenarios) out.push({ file: `/data/slates/${slate}/scenarios.json`, text: JSON.stringify(b.scenarios) });
   if (b.whatifs) out.push({ file: `/data/slates/${slate}/whatifs.json`, text: JSON.stringify(b.whatifs) }); // his saved what-ifs (the Scenario tab), whole: a visitor's own saves replace the file in his browser only
-  if (b.whatif_status) out.push({ file: `/data/slates/${slate}/whatif-status.json`, text: JSON.stringify(b.whatif_status) }); // the app's last words on them, read-only
-  for (const kind of SAVED_KINDS) if (b.saved?.[kind]) out.push({ file: `/data/cache/${savedFile(kind, slate)}`, text: savedText(b.saved[kind]) });
+  if (b.whatif_status)
+    out.push({ file: `/data/slates/${slate}/whatif-status.json`, text: JSON.stringify(b.whatif_status) }); // the app's last words on them, read-only
+  for (const kind of SAVED_KINDS)
+    if (b.saved?.[kind]) out.push({ file: `/data/cache/${savedFile(kind, slate)}`, text: savedText(b.saved[kind]) });
   return out;
 }
 
 /** The board foot lines for a slate: the baked notes, or the one line saying there is no data file. */
-export const footLines = (site) => (site ? (site.notes ?? []) : ["Public site: this slate was published without its data file, so our figures, Adam's overrides and the box score line are not shown."]);
+export const footLines = (site) =>
+  site
+    ? (site.notes ?? [])
+    : [
+        "Public site: this slate was published without its data file, so our figures, Adam's overrides and the box score line are not shown.",
+      ];

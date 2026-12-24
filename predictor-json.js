@@ -18,7 +18,9 @@ export function profileToJson(p, ids = null) {
     adjust: p.adjust ? [...p.adjust] : null,
     ...(p.starts ? { starts: p.starts } : {}), // this team's starts by man, for how far a fill-in starter goes
     ...(p.last ? { last: p.last } : {}), // the team's last game: who played and whom the coach sat healthy (R42)
-    ...(p.together ? { together: Object.fromEntries(Object.entries(p.together).filter(([id]) => !on || on.has(id))) } : {}), // what each man played in the team's close games, for how two of them share minutes
+    ...(p.together
+      ? { together: Object.fromEntries(Object.entries(p.together).filter(([id]) => !on || on.has(id))) }
+      : {}), // what each man played in the team's close games, for how two of them share minutes
   };
 }
 

@@ -55,7 +55,8 @@ export function joinChange(a, b) {
   const out = { raw: { ...a?.raw, ...b?.raw }, rules: { ...a?.rules, ...b?.rules } };
   for (const part of PAIRS) {
     out[part] = { ...a?.[part] };
-    for (const [k, v] of Object.entries(b?.[part] ?? {})) out[part][k] = { ...(k in out[part] ? (out[part][k] ?? OFF) : {}), ...(v ?? OFF) };
+    for (const [k, v] of Object.entries(b?.[part] ?? {}))
+      out[part][k] = { ...(k in out[part] ? (out[part][k] ?? OFF) : {}), ...(v ?? OFF) };
   }
   return out;
 }
@@ -66,7 +67,12 @@ export function withoutSent(change, sent) {
   const out = { raw: left(change?.raw, sent?.raw), rules: left(change?.rules, sent?.rules) };
   for (const part of PAIRS)
     out[part] = keep(
-      Object.fromEntries(Object.entries(change?.[part] ?? {}).map(([k, v]) => [k, left(v ?? OFF, k in (sent?.[part] ?? {}) ? (sent[part][k] ?? OFF) : {})])),
+      Object.fromEntries(
+        Object.entries(change?.[part] ?? {}).map(([k, v]) => [
+          k,
+          left(v ?? OFF, k in (sent?.[part] ?? {}) ? (sent[part][k] ?? OFF) : {}),
+        ]),
+      ),
       (_, v) => Object.keys(v).length > 0,
     );
   return out;
@@ -83,7 +89,8 @@ export function clashesOf(parts, change) {
   for (const part of PAIRS)
     for (const key of Object.keys(change?.[part] ?? {})) {
       const pair = laid[part][key];
-      if (pair?.min != null && pair.max != null && pair.min > pair.max) out.push({ part, key, kind: change[part][key]?.min != null ? "min" : "max", pair });
+      if (pair?.min != null && pair.max != null && pair.min > pair.max)
+        out.push({ part, key, kind: change[part][key]?.min != null ? "min" : "max", pair });
     }
   const over = (laid.raw.lowRules?.length ?? 0) - MAX_LOW_RULES,
     had = new Set((parts?.raw?.lowRules ?? []).map(ruleKey)),
@@ -94,11 +101,17 @@ export function clashesOf(parts, change) {
 
 /** `change` without what clashesOf found. */
 export const withoutClashes = (change, clashes) =>
-  Object.fromEntries(Object.entries(change).map(([part, of]) => [part, keep(of, (k) => !clashes.some((c) => c.part === part && c.key === k))]));
+  Object.fromEntries(
+    Object.entries(change).map(([part, of]) => [
+      part,
+      keep(of, (k) => !clashes.some((c) => c.part === part && c.key === k)),
+    ]),
+  );
 
 /** One clash as a sentence; nameOf gives a man's name from his dk_id. */
 export function clashWords(c, mode, nameOf = (id) => `player ${id}`) {
-  if (c.part === "rules") return `Not saved in ${mode}: the ownership rule "${ruleWords(c.rule)}" would be past the ${MAX_LOW_RULES} a build may have.`;
+  if (c.part === "rules")
+    return `Not saved in ${mode}: the ownership rule "${ruleWords(c.rule)}" would be past the ${MAX_LOW_RULES} a build may have.`;
   const man = c.part === "limits",
     [min, max] = man ? ["Min %", "Max %"] : ["min", "max"],
     who = man ? nameOf(c.key) : c.key;

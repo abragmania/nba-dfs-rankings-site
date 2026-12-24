@@ -49,7 +49,9 @@ const keyOfId = (T, id) => T.men[id]?.key ?? null;
  *  chart (an input read without positions). order: tonight's men; five: Set of ids. */
 export function seatsOf(team, order, five) {
   const ch = pageChart(team, order, [...five]);
-  return ch ? new Map([...five].map((id) => [id, ch.posOf.get(keyOfId(team.tier, id)) ?? null]).filter(([, p]) => p)) : null;
+  return ch
+    ? new Map([...five].map((id) => [id, ch.posOf.get(keyOfId(team.tier, id)) ?? null]).filter(([, p]) => p))
+    : null;
 }
 /** Tonight's view of the chart over the men `ids` (console ids): { view, idOf: key -> id }. */
 export function chartView(team, ch, ids) {
@@ -112,7 +114,9 @@ export function tierFive(team, outSet, markIn = {}) {
   const nextFor = (ids, off = () => false) => {
     if (!cv) return [];
     const free = (id) => !off(id) && !disputed(id),
-      view = Object.fromEntries(Object.entries(cv.view).map(([p, col]) => [p, col.filter((k) => free(cv.idOf.get(k)))]));
+      view = Object.fromEntries(
+        Object.entries(cv.view).map(([p, col]) => [p, col.filter((k) => free(cv.idOf.get(k)))]),
+      );
     return shortFiveFill(view, keysOf(ids), seating).map((k) => cv.idOf.get(k));
   };
   const standing = team.role_marks ?? T.role_marks ?? {},
@@ -142,7 +146,8 @@ export function tierFive(team, outSet, markIn = {}) {
       : {
           confirmed: "the lineup pages' confirmed five",
           agreed: "the lineup pages' agreed five",
-          chart: "no five is named yet, so the usual starters by the box scores of the men playing, your depth-chart moves on top",
+          chart:
+            "no five is named yet, so the usual starters by the box scores of the men playing, your depth-chart moves on top",
           expected: "TwoGun's starter flags (no chart was read)",
           none: "no five could be named",
         }[f.kind];
@@ -168,7 +173,9 @@ function pageVerdicts(team, consoleIds, order) {
   const mp = team.tier.minutes_page ?? {},
     block = new Set(consoleIds);
   return {
-    kept: Object.fromEntries(Object.entries(mp.typed ?? {}).filter(([id, v]) => isNum(v) && order.includes(id) && !block.has(id))),
+    kept: Object.fromEntries(
+      Object.entries(mp.typed ?? {}).filter(([id, v]) => isNum(v) && order.includes(id) && !block.has(id)),
+    ),
   };
 }
 
@@ -301,7 +308,10 @@ export function tierScenario(team, outSet, flips = {}, typed = {}, edits = false
   notes.push(...fiveNotes);
   // name_key: the server's names.js key on each Out man (tier-core.js), never worked here: this module runs in the browser, which is served server/board/ only (code review of 12-04)
   const ch = pageChart(team),
-    outs = [...[...gone].filter(known).map((id) => T.men[id]), ...fixed].map((o) => ({ name: o.name, name_key: o.name_key ?? null }));
+    outs = [...[...gone].filter(known).map((id) => T.men[id]), ...fixed].map((o) => ({
+      name: o.name,
+      name_key: o.name_key ?? null,
+    }));
   const playing = team.men.filter((p) => !gone.has(p.id)).map((p) => p.id),
     noInputs = playing.filter((id) => !known(id));
   if (noInputs.length)

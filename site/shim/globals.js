@@ -5,7 +5,10 @@ globalThis.Buffer ??= {
   concat(chunks) {
     const all = new Uint8Array(chunks.reduce((n, c) => n + c.length, 0));
     let at = 0;
-    for (const c of chunks) { all.set(c, at); at += c.length; }
+    for (const c of chunks) {
+      all.set(c, at);
+      at += c.length;
+    }
     return { toString: () => new TextDecoder().decode(all) };
   },
 };

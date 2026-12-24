@@ -204,7 +204,9 @@ function foldHtml(f, ref, open) {
 /** The table of change lines (at most ROW_CAP), the small moves of each update folded to one line unless its key is in `open`. ref: the newest line's time, so an older day's line carries its weekday. Pure. */
 export function tableHtml(rows, ref = null, open = null) {
   if (!rows.length) return `<div class="lg-empty">No change matches.</div>`;
-  const lines = open ? foldSmall(rows.slice(0, ROW_CAP)).flatMap((x) => (x.fold && open.has(x.fold) ? [x, ...x.rows] : [x])) : rows.slice(0, ROW_CAP);
+  const lines = open
+    ? foldSmall(rows.slice(0, ROW_CAP)).flatMap((x) => (x.fold && open.has(x.fold) ? [x, ...x.rows] : [x]))
+    : rows.slice(0, ROW_CAP);
   const body = lines
     .map((r) => {
       if (r.fold) return foldHtml(r, ref, open.has(r.fold));

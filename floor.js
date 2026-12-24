@@ -44,13 +44,16 @@ export function dropOf(role, minutes, low = null) {
   return { drop: (n * drop + GROUP_NIGHTS * group) / (n + GROUP_NIGHTS), n, own: true };
 }
 
-const nightsWord = (n, role) => `${n} night${n === 1 ? "" : "s"} ${role === "starter" ? "as a starter" : "off the bench"}`;
+const nightsWord = (n, role) =>
+  `${n} night${n === 1 ? "" : "s"} ${role === "starter" ? "as a starter" : "off the bench"}`;
 /** Why the floor is what it is, in one plain sentence. */
 function whyOf({ drop, n, own }, role, low) {
   const worst = `His worst 1 night in 4: ${Math.round(drop * 100)}% fewer minutes than his average`;
   if (own) return `${worst} (${nightsWord(n, role)})`;
   const men = `${worst}, from men of his role and minutes`;
-  return low ? `${men} (he has ${n ? "only " : ""}${nightsWord(n || "no", role)})` : `${men} (his own past nights were not found)`;
+  return low
+    ? `${men} (he has ${n ? "only " : ""}${nightsWord(n || "no", role)})`
+    : `${men} (his own past nights were not found)`;
 }
 
 /** A board row's floor and its reason: { floor, why }, both null with no projection, 0 on no minutes. Pure. */

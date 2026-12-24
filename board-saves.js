@@ -7,7 +7,16 @@
 import { overlayRows, mergeBodies, isChanges } from "./instant-overrides.js";
 import { withFloor } from "./floor.js";
 import { inMode } from "./mode-rows.js";
-import { pickDiff, applyPickDiff, joinPickDiffs, pickClashes, pickClashLine, capLocks, capLine, SAVE_ROUNDS } from "./merge-saves.js";
+import {
+  pickDiff,
+  applyPickDiff,
+  joinPickDiffs,
+  pickClashes,
+  pickClashLine,
+  capLocks,
+  capLine,
+  SAVE_ROUNDS,
+} from "./merge-saves.js";
 import { createUnsaved, inGroups } from "./leave-saves.js";
 
 /** A pending change's body as the mode on show takes it (thumbs and stars per mode, Adam 1:24 PM 11-20): whole in its own mode; from the other mode only its

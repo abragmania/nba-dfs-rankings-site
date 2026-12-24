@@ -9,7 +9,17 @@ import { cashRanks, rankedLineup, leaveOut, questionOf, questionNow } from "./ca
 import { createShareAsk } from "./cash-share.js";
 import { cashContext, screenNotes } from "./cash-notes.js";
 import { placeByPosition, COLUMNS } from "./cash-place.js";
-import { stageHtml, stageCardHtml, heroHtml, rowHtml, slimHtml, satHtml, columnHtml, quietColumnHtml, SHOWN } from "./cash-cards.js";
+import {
+  stageHtml,
+  stageCardHtml,
+  heroHtml,
+  rowHtml,
+  slimHtml,
+  satHtml,
+  columnHtml,
+  quietColumnHtml,
+  SHOWN,
+} from "./cash-cards.js";
 import { footHtml } from "./cash-foot.js";
 import { liveHtml, seatedLineup, breaksList, spotProblem } from "./cash-live.js";
 import { press, has, idsOf, changesSearch, settle, savedNotHere, bringSaved, lineupChange } from "./cash-temp.js";
@@ -40,12 +50,17 @@ const LAST = /^\S+ (?:.*? )??((?:(?:da|de|di|del|la|van|von|st\.) )*\S+)$/i; // 
 /** How the screen says a man's name in a few words: "Camara", or "C. Johnson" when another man of the slate has that last name. Returns (id) -> words. Pure. */
 export function shortNames(players) {
   const last = (p) => {
-      const name = p.name.split(" ").filter((w) => !SUFFIX.test(w)).join(" ");
+      const name = p.name
+        .split(" ")
+        .filter((w) => !SUFFIX.test(w))
+        .join(" ");
       return LAST.exec(name)?.[1] ?? name;
     },
     seen = new Map();
   for (const p of players) seen.set(last(p), (seen.get(last(p)) ?? 0) + 1);
-  const by = new Map(players.map((p) => [String(p.dk_id), seen.get(last(p)) > 1 ? `${p.name[0]}. ${last(p)}` : last(p)]));
+  const by = new Map(
+    players.map((p) => [String(p.dk_id), seen.get(last(p)) > 1 ? `${p.name[0]}. ${last(p)}` : last(p)]),
+  );
   return (id) => by.get(String(id)) ?? `DraftKings id ${id}`;
 }
 
@@ -111,7 +126,13 @@ export function createCashView({
   }
   const times = new WeakMap(); // an answer -> when it was last worked out or confirmed
   /** The part of his changes a lineup answers, whatever order he pressed them in. */
-  const setOf = (list) => JSON.stringify(list.filter((c) => c.kind !== "in").map((c) => `${c.kind} ${c.id}`).sort());
+  const setOf = (list) =>
+    JSON.stringify(
+      list
+        .filter((c) => c.kind !== "in")
+        .map((c) => `${c.kind} ${c.id}`)
+        .sort(),
+    );
   const injWord = (id) => inj(id)?.word ?? null;
   const base = createShareAsk({ api, slate, onAnswer: () => draw() }), // the untouched board
     tried = createShareAsk({ api, slate, onAnswer: () => draw() }); // the board with his changes
@@ -197,21 +218,36 @@ export function createCashView({
       tooMany = spotProblem(locked.map((id) => byId.get(id)).filter(Boolean)), // told at the press: no search can change it
       lineup = rankedLineup(a, res, locked),
       seatsById = new Map((res?.rows ?? []).map((r) => [String(r.p?.dk_id), r.seats])), // each man in the spot the near-best lineups seat him most (Adam 2:55 PM 12-23)
-      seat = (ids) => (breaksList(ids, st.list) ? null : seatedLineup(ids, (id) => byId.get(String(id)) ?? null, slateRefMs(slate()) ?? Date.now(), (p) => seatsById.get(String(p.dk_id)) ?? null));
+      seat = (ids) =>
+        breaksList(ids, st.list)
+          ? null
+          : seatedLineup(
+              ids,
+              (id) => byId.get(String(id)) ?? null,
+              slateRefMs(slate()) ?? Date.now(),
+              (p) => seatsById.get(String(p.dk_id)) ?? null,
+            );
     let why = tooMany;
     if (why === null && lineup) {
       // a top lineup this page cannot seat means the app's board is another one, so no choice made on this page's ranks is the answer either
       const men = seat(a.lineup.ids) && seat(lineup.ids);
       if (men) st.good = { near: a, lineup, men, set: setOf(st.list), rows: S.players };
       // the app's board is not this page's: a man of the lineup, or one he locked, is on one of them only
-      else why = "The newest lineup does not fit the board on this page yet. It follows with the next check for new numbers.";
+      else
+        why =
+          "The newest lineup does not fit the board on this page yet. It follows with the next check for new numbers.";
     } else if (why === null && a) why = a.lineup?.error ?? a.error ?? "No lineup could be made.";
     else if (why === null && now.error && !st.good)
-      why = OUT_OF_REACH.test(now.error) ? "Could not reach the app. It is asked again at the next check." : `The best lineup could not be worked out: ${now.error}.`;
+      why = OUT_OF_REACH.test(now.error)
+        ? "Could not reach the app. It is asked again at the next check."
+        : `The best lineup could not be worked out: ${now.error}.`;
     return {
       near: st.near,
       // the untouched lineup is chosen the same way, by its own board's ranks, so only his presses show as changes
-      change: touched && b.current && b.near ? lineupChange(st.good?.lineup, rankedLineup(b.near, ranksOf(own, b.near))) : lineupChange(null, null),
+      change:
+        touched && b.current && b.near
+          ? lineupChange(st.good?.lineup, rankedLineup(b.near, ranksOf(own, b.near)))
+          : lineupChange(null, null),
       busy: !now.current && !tooMany,
       waiting: !now.current,
       old: st.good !== null && (st.good.set !== setOf(st.list) || st.good.rows !== S.players),
@@ -246,7 +282,9 @@ export function createCashView({
         r.lock = false; // no lineup here can use him, so he is no lock to show
       }
     const quiet = got.waiting && got.near === null,
-      place = placeByPosition(res.rows, { stay: (r) => (r.excluded ? (st.column.get(String(r.p.dk_id)) ?? null) : null) }),
+      place = placeByPosition(res.rows, {
+        stay: (r) => (r.excluded ? (st.column.get(String(r.p.dk_id)) ?? null) : null),
+      }),
       ctx = cashContext(players, S.slate.games),
       head = headOf(got.near);
     if (!quiet) for (const [id, e] of place.placeOf) st.column.set(String(id), e.pos);
@@ -392,12 +430,18 @@ export function createCashView({
   function minutesWords(why) {
     const team = /^(\w+)'s game has started/.exec(why)?.[1];
     if (team) return `${team} has started, so its minutes stay as they are.`;
-    return OUT_OF_REACH.test(why) ? "Could not reach the app, so no minutes were worked again." : `Minutes not worked again: ${why}.`;
+    return OUT_OF_REACH.test(why)
+      ? "Could not reach the app, so no minutes were worked again."
+      : `Minutes not worked again: ${why}.`;
   }
   /** His Questionable tag in the lineup, or null: the cards' own rule, his In and a confirmed start ending it. */
   const tagOf = (p) => {
     const id = String(p.dk_id);
-    return questionNow(p, injWord(id), { settled: has(st.list, "in", id) || settled(id), note: inj(id)?.note ?? null, nowMs: Date.now() }).question;
+    return questionNow(p, injWord(id), {
+      settled: has(st.list, "in", id) || settled(id),
+      note: inj(id)?.note ?? null,
+      nowMs: Date.now(),
+    }).question;
   };
 
   /** The live lineup. */
@@ -408,7 +452,9 @@ export function createCashView({
     if (failed && st.good) words.push(keptWords(failed, st.asOf));
     for (const why of layer.problems()) words.push(minutesWords(why));
     if (lost.length && !layer.problems().length)
-      words.push(`${lost.map(nameOf).join(" and ")} could not be sat by the engine, so he is only left out of the lineups.`);
+      words.push(
+        `${lost.map(nameOf).join(" and ")} could not be sat by the engine, so he is only left out of the lineups.`,
+      );
     paint(
       side,
       liveHtml({
@@ -427,7 +473,9 @@ export function createCashView({
         said: st.good && st.said?.of === st.good.lineup.ids.join() ? st.said.text : null,
         questionOf: tagOf,
         saved: savedNotHere(st.list, picks),
-        savedWhy: picks.unreadable ? "Your saved Cash locks and excludes could not be read, so none can be brought in." : null,
+        savedWhy: picks.unreadable
+          ? "Your saved Cash locks and excludes could not be read, so none can be brought in."
+          : null,
         head: x.head,
         colourOf,
       }),
