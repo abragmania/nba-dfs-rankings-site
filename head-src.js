@@ -33,3 +33,27 @@ export function createHeads({ slate, redraw }) {
     };
   return { headOf };
 }
+
+/** The player card's photo: (p) => address | null. The ids come with the same answer GM Mode asks for (GET .../gm), asked once a slate when a card first opens; a read that fails leaves the logo and is asked again at the next card. */
+export function createCardHeads({ slate, api, redraw }) {
+  const { headOf } = createHeads({ slate, redraw }),
+    answers = new Map(); // slate -> the answer | null while asked
+  return (p) => {
+    const name = slate();
+    if (!name || p.dk_id == null) return null;
+    if (!answers.has(name)) {
+      answers.set(name, null);
+      api(`/api/slate/${encodeURIComponent(name)}/gm`).then(
+        (out) => {
+          answers.set(name, out);
+          redraw();
+        },
+        (e) => {
+          answers.delete(name);
+          console.warn("The player photos could not be read; the team logo is shown:", e.message);
+        },
+      );
+    }
+    return headOf(answers.get(name) ?? null)(p, true);
+  };
+}

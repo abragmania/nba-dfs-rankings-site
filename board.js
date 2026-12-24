@@ -7,6 +7,8 @@ import { esc, tipWhen, tipMs, slateRefMs, shortTime, topStamps, keepFocus } from
 import { createPanel } from "./panel.js";
 import { initCard, figureSource } from "./card.js";
 import { cardRoles, boardMinutes } from "./card-role.js";
+import { createCardHeads } from "./head-src.js";
+import { doubtMen } from "./scenario-view.js";
 import { bumpPatch } from "./bump-control.js";
 import { bumpOf } from "./instant-overrides.js";
 import { createRowPatch } from "./row-patch.js";
@@ -288,6 +290,7 @@ export const card = initCard({
   limits: () => panel.limits(),
   rows: () => S.players,
   around: (draw) => editors.around(draw),
+  head: createCardHeads({ slate: () => S.name, api, redraw: () => card.refresh() }),
 });
 new MutationObserver(() => {
   if (document.body.classList.contains("lsw-on")) card.close();
@@ -487,7 +490,17 @@ const applyFullScreen = createFullScreen({
   stickyHeights: () => stickyHeights(),
   fixTableWidth: () => fixTableWidth(),
 }); // Full screen button (board-fullscreen.js)
-export const scenarioTab = createScenarioTab({ el: $("scenario"), api, toast });
+export const scenarioTab = createScenarioTab({
+  el: $("scenario"),
+  api,
+  toast,
+  doubts: () =>
+    doubtMen(S.players, {
+      injOf: (id) => boardMarks.of(id)?.inj ?? null,
+      settled: (id) => boardMarks.settled(id),
+      nowMs: Date.now(),
+    }),
+});
 export const newsCol = createNewsCol({ api, colourOf }); // the News column beside the filter rows (news-col.js)
 export const logTab = createLogTab({
   el: $("log"),

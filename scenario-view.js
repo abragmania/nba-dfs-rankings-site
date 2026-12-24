@@ -4,6 +4,9 @@
 import { esc } from "./board-util.js";
 import { isNum } from "./figures.js";
 import { summaryText, rippleRows } from "./whatif-model.js";
+import { questionNow, isQD } from "./cash-rank.js";
+import { oddsLabel } from "./q-odds.js";
+import { doubtfulNow } from "./figures.js";
 
 const DASH = (why) => `<span class="sn-miss" title="${esc(why)}">—</span>`;
 const fx = (v, dp, why = "no figure") => (isNum(v) ? v.toFixed(dp) : DASH(why));
@@ -109,9 +112,53 @@ function box(r, k, v, dp) {
   return `<td class="sn-e${r.edited[k] ? " ed" : ""}"><input class="sn-in" data-sn="edit" data-k="${k}" data-id="${esc(r.id)}" value="${isNum(v) ? v.toFixed(dp) : ""}" placeholder="—" inputmode="decimal" autocomplete="off" title="${r.edited[k] ? "Your number; clear the box to take it off" : isNum(v) ? "Type to set it" : esc(why)}"></td>`;
 }
 
+/**
+ * Tonight's Questionable and Doubtful men, as the board's badge words them, for the one-click buttons. A man Adam has marked In or Out is his call, not in doubt; a news word that is neither (Out, Probable)
+ * ends the tag. sit: the engine can sit him, which needs him playing on the board. players: the board's rows; injOf(id): his news ruling; settled(id): a confirmed start ended his tag. Pure.
+ */
+export function doubtMen(players, { injOf = () => null, settled = () => false, nowMs = null } = {}) {
+  const out = [];
+  for (const p of players) {
+    if (p.his) continue;
+    const id = String(p.dk_id),
+      ruling = injOf(p.dk_id),
+      word = ruling?.word ?? null;
+    if (word && !isQD(word)) continue;
+    const q = questionNow(p, word, { settled: settled(id), note: ruling?.note ?? null, nowMs }).question;
+    const doubtful = word ? /^d/i.test(word.trim()) : doubtfulNow(p);
+    if (!q && !doubtful) continue;
+    out.push({
+      id,
+      team: p.team,
+      name: p.name,
+      tag: q ? oddsLabel(q.odds).text : "Doubtful",
+      sit: p.ours?.playing !== false && p.minutes > 0,
+    });
+  }
+  return out.sort((a, b) => Number(b.sit) - Number(a.sit) || a.team.localeCompare(b.team));
+}
+
+/** The buttons under the empty state, one a man: a click opens the what-if with him sitting. teams: the codes this tab reads. "" with nobody in doubt. */
+export function doubtsHtml(men, teams) {
+  if (!men.length) return "";
+  const one = (m) => {
+    const why = !teams.includes(m.team)
+      ? "His team is not on this slate's Console"
+      : m.sit
+        ? ""
+        : "Already at 0 minutes on the board, so there is nothing to sit";
+    return `<button class="sn-chip" data-sn="sit" data-team="${esc(m.team)}" data-id="${esc(m.id)}" title="${esc(why || `What if ${m.name} sits`)}"${why ? " disabled" : ""}>${esc(m.name)} <b>${esc(m.tag)}</b>${why && !m.sit ? '<span class="sn-none">at 0 min</span>' : ""}</button>`;
+  };
+  return `<div class="sn-doubt"><span class="sn-k">QUESTIONABLE OR DOUBTFUL TONIGHT</span>${men.map(one).join("")}</div>`;
+}
+
+/** The figure columns under one group name each: now, with him out, and the change. */
+const groupHead = (name, groups, tail = "") =>
+  `<tr><th class="sn-nm" rowspan="2">${name}</th>${tail ? "" : '<th rowspan="2">SAL</th>'}${groups.map((g) => `<th class="sep sn-grp" colspan="3">${g}</th>`).join("")}${tail}</tr><tr>${groups.map(() => `<th class="sep">Now</th><th>If out</th><th>Change</th>`).join("")}</tr>`;
+
 /** The full table: every man playing on either side. */
 export function fullHtml(rows) {
-  const head = `<tr><th>PLAYER</th><th>SAL</th><th class="sep">Min₀</th><th>Min₁</th><th>Δ</th><th class="sep">Usg₀</th><th>Usg₁</th><th>Δ</th><th class="sep">DK/min₀</th><th>DK/min₁</th><th>Δ</th><th class="sep">Proj₀</th><th>Proj₁</th><th>Δ</th><th class="sep">Value₀</th><th>Value₁</th><th>Δ</th></tr>`;
+  const head = groupHead("PLAYER", ["Minutes", "Usage", "DK/min", "Projection", "Value"]);
   const body = rows
     .map((r) => {
       if (r.sitting)
@@ -133,7 +180,11 @@ export function fullHtml(rows) {
 export function rippleHtml(rows) {
   const list = rippleRows(rows),
     top = Math.max(0.1, ...list.map((r) => Math.abs(r.dproj ?? 0)));
-  const head = `<tr><th>PLAYER (ONLY MEN WHO CHANGE, BY PROJ Δ)</th><th class="sep">Min₀</th><th>Min₁</th><th>Δ</th><th class="sep">Usg₀</th><th>Usg₁</th><th>Δ</th><th class="sep">Proj₀</th><th>Proj₁</th><th>Δ</th><th class="sn-rl">RIPPLE</th></tr>`;
+  const head = groupHead(
+    "PLAYER (ONLY MEN WHO CHANGE, BY PROJECTION CHANGE)",
+    ["Minutes", "Usage", "Projection"],
+    '<th class="sep sn-rl" rowspan="2">RIPPLE</th>',
+  );
   const body = list
     .map((r) => {
       const w = isNum(r.dproj) ? (Math.abs(r.dproj) / top) * 100 : 0,

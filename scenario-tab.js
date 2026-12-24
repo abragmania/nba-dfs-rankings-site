@@ -18,7 +18,7 @@ import {
 import { teamVerdicts, feedOutsFor, fiveFor, teamTipped } from "./whatif-rule.js";
 import { chipName } from "./console-model.js";
 import { footNotes, splitLines, whyHtml } from "./foot-notes.js";
-import { barHtml, savedHtml, summaryHtml, fullHtml, rippleHtml, footHtml } from "./scenario-view.js";
+import { barHtml, savedHtml, summaryHtml, fullHtml, rippleHtml, footHtml, doubtsHtml } from "./scenario-view.js";
 
 const ET = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
 const etTime = (iso) => {
@@ -177,7 +177,10 @@ function render(c) {
   footNotes.set("Scenario", [...rest, ...engine.rest], [...warn, ...engine.warn]);
   const body = G.outs.length
     ? `${summaryHtml(G.team, res.summary).replace(/<\/div>$/, `${whyHtml([what, ...engine.warn, ...engine.rest].join(" "))}</div>`)}${G.view === "ripple" ? rippleHtml(res.rows) : fullHtml(res.rows)}`
-    : `<div class="sn-empty">Pick a man who sits, under WHAT IF, to see where his minutes and usage go.</div>`;
+    : `<div class="sn-empty">Pick a man who sits, under WHAT IF, to see where his minutes and usage go.</div>${doubtsHtml(
+        c.doubts(),
+        teams.map((t) => t.code),
+      )}`;
   const focus = document.activeElement?.closest?.("#scenario [data-sn]")
     ? {
         sn: document.activeElement.dataset.sn,
@@ -318,7 +321,9 @@ async function onClick(c, e) {
     else if (d.sn === "load") {
       const w = savedList(c, G.team).find((x) => x.id === d.id);
       if (w) Object.assign(G, { outs: [...w.outs], starts: [...(w.starts ?? [])], adding: false, confirmDrop: null });
-    } else if (d.sn === "drop") await drop(c, d.id);
+    } else if (d.sn === "sit")
+      Object.assign(G, { team: d.team, outs: [d.id], starts: [], adding: false, carry: null, confirmDrop: null });
+    else if (d.sn === "drop") await drop(c, d.id);
     else if (d.sn === "arm") await arm(c);
     else if (d.sn === "save") await save(c);
   } catch (err) {
@@ -380,12 +385,13 @@ async function load(c) {
   render(c);
 }
 
-/** deps: { el, api (the board's fetch helper), toast (message, kind) }. Returns { show(slate), hide(), isOn(), setSlate(slate), refresh() }. */
-export function createScenarioTab({ el, api, toast }) {
+/** deps: { el, api (the board's fetch helper), toast (message, kind), doubts() (tonight's Questionable and Doubtful men, scenario-view.js doubtMen) }. Returns { show(slate), hide(), isOn(), setSlate(slate), refresh() }. */
+export function createScenarioTab({ el, api, toast, doubts = () => [] }) {
   const c = {
     el,
     api,
     toast,
+    doubts,
     on: false,
     slate: null,
     inputs: null,

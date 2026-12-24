@@ -88,6 +88,18 @@ body.lsw-on .vtabs button.on:not([data-lswtab]){background:none;color:var(--mu)}
 #lsw .er.sel{background:#ffb00018}
 #lsw .er .fe{text-align:right;color:var(--mu)}#lsw .er .id{font:500 0.75rem "JetBrains Mono";color:var(--mu)}
 #lsw .er .cn{white-space:normal;overflow-wrap:anywhere}
+/* tab 1 on a desktop: fee, id, spot and note right after the entry's name, rows a third shorter, the contests in two columns */
+#lsw .erheads>.er.hd+.er.hd{display:none}
+@media (min-width:1500px){
+body:not(.phone) #lsw .erheads{display:grid;grid-template-columns:1fr 1fr;column-gap:1.5rem}
+body:not(.phone) #lsw .erheads>.er.hd+.er.hd{display:grid}
+body:not(.phone) #lsw .ercols{columns:2;column-gap:1.5rem;column-rule:1px solid var(--ln)}
+body:not(.phone) #lsw .ergrp.whole{break-inside:avoid}
+body:not(.phone) #lsw .er{grid-template-columns:1.5rem 12rem 3.125rem 6rem 10.75rem 8.125rem;min-height:1.875rem;justify-content:start}
+body:not(.phone) #lsw .er .spsel{padding-top:0.0625rem;padding-bottom:0.0625rem}
+body:not(.phone) #lsw .er.hd{min-height:1.5rem}
+body:not(.phone) #lsw .er.gh{grid-template-columns:1.5rem minmax(0,1fr) auto;min-height:1.75rem;break-after:avoid}
+}
 #lsw .newb,#lsw .flb{font:800 0.5625rem "JetBrains Mono";font-style:normal;padding:0.125rem 0.3125rem;background:var(--bl);color:#111;margin-left:0.375rem}#lsw .flb{background:var(--am)}
 #lsw .spsel{border:0.0938rem solid var(--sc,var(--ln));color:var(--sc,var(--tx));font-weight:700;width:100%;font-size:0.75rem}
 #lsw .spsel.un{border:0.0938rem solid var(--rd2);color:#ff9aa4;background:#ff4d5e18}
@@ -231,7 +243,7 @@ body.light #lsw .go{color:#fff}
 #lsw .lbtitle{display:flex;align-items:center;gap:0.75rem;margin:0.75rem 0 0.5rem}#lsw .lbtitle b{font:700 1.125rem "Space Grotesk"}
 #lsw .lbgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0.75rem}
 #lsw .lbcard{border:1px solid var(--ln);display:flex;flex-direction:column}#lsw .lbcard.hasout{border-color:#ff4d5e88}#lsw .lbcard.open{border-color:var(--am);margin-bottom:0.75rem}
-#lsw .lbh{display:flex;align-items:center;gap:0.625rem;padding:0.4375rem 0.75rem;border-bottom:1px solid var(--ln);font:500 0.75rem "JetBrains Mono"}#lsw .lbh b{font:700 0.9375rem "Space Grotesk"}
+#lsw .lbh{display:flex;align-items:center;gap:0.625rem;min-height:2.75rem;padding:0.4375rem 0.75rem;border-bottom:1px solid var(--ln);font:500 0.75rem "JetBrains Mono"}#lsw .lbh b{font:700 0.9375rem "Space Grotesk"}
 #lsw .lbout{font:800 0.625rem "JetBrains Mono";font-style:normal;background:var(--rd2);color:#fff;padding:0.125rem 0.375rem}
 #lsw .lbr{display:grid;grid-template-columns:2.5rem minmax(0,1fr) 4.5rem 3rem;align-items:center;gap:0.375rem;padding:0.25rem 0.75rem;border-bottom:1px solid #ffffff0d;font:500 0.8125rem "Space Grotesk"}
 #lsw .lbr .ls{font:500 0.6875rem "JetBrains Mono";color:var(--mu)}#lsw .lbr .ln{display:flex;align-items:center;gap:0.375rem;min-width:0;white-space:nowrap;overflow:hidden}

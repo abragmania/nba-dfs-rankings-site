@@ -125,6 +125,12 @@ function entryRow(e, k, n, M, L) {
 ${note}</div>`;
 }
 
+/** The column heads, drawn once over each of the two columns of contests. */
+const HEAD_ROW =
+  '<div class="er hd"><span></span><span>Entry</span><span class="fe">Fee</span><span>Entry ID</span><span>Spot</span><span>Note</span></div>';
+/** The most entries a contest may have and still be kept in one column. */
+const WHOLE_MAX = 20;
+
 /** Tab 1. */
 export function entriesHtml(M, L) {
   const un = M.entries.filter((e) => e.noSpot);
@@ -148,14 +154,15 @@ export function entriesHtml(M, L) {
 <select class="spsel" id="lswFill" title="The spot Fill puts the selected rows in, and where Number in order starts">${spotOptions(M, L.fillSpot ?? M.spots[0]?.name)}</select>
 <button class="go" data-lsw="fill"${none}>Fill</button><button class="ol" data-lsw="numberInOrder" title="Gives the selected rows consecutive spots in row order, from the spot picked"${none}>Number in order</button></div>
 ${undo}${props.length ? `<div class="bulk"><button class="ol" data-lsw="acceptProposals">Use suggested spots (${props.length})</button><span class="muted">entries whose lineup matches a spot you already have</span></div>` : ""}
-<div class="er hd"><span></span><span>Entry</span><span class="fe">Fee</span><span>Entry ID</span><span>Spot</span><span>Note</span></div>
-${groups
-  .map((g) => {
-    const k = g.entries.filter((e) => L.sel.has(e.entryId)).length,
-      nu = g.entries.filter((e) => e.noSpot).length;
-    return `<div class="er gh${nu ? "" : " done"}"><span class="cb${k === g.entries.length ? " on" : k ? " part" : ""}" data-lsw="pickGroup" data-key="${esc(g.key)}" role="checkbox" aria-checked="${k === g.entries.length}" tabindex="0" title="Select this whole contest"></span><span class="gn">${esc(g.name)}</span><span class="muted gc2">${g.entries.length} ${g.entries.length === 1 ? "entry" : "entries"}${nu ? `, <b class="red">${nu} empty</b>` : ""}</span></div>${g.entries.map((e, i) => entryRow(e, i + 1, g.entries.length, M, L)).join("")}`;
-  })
-  .join("")}
+<div class="erheads">${HEAD_ROW}${HEAD_ROW}</div>
+<div class="ercols">${groups
+    .map((g) => {
+      const k = g.entries.filter((e) => L.sel.has(e.entryId)).length,
+        nu = g.entries.filter((e) => e.noSpot).length,
+        whole = groups.length > 1 && g.entries.length <= WHOLE_MAX; // a short contest stays in one column; a long one (or the only one) runs on into the next
+      return `<div class="ergrp${whole ? " whole" : ""}"><div class="er gh${nu ? "" : " done"}"><span class="cb${k === g.entries.length ? " on" : k ? " part" : ""}" data-lsw="pickGroup" data-key="${esc(g.key)}" role="checkbox" aria-checked="${k === g.entries.length}" tabindex="0" title="Select this whole contest"></span><span class="gn">${esc(g.name)}</span><span class="muted gc2">${g.entries.length} ${g.entries.length === 1 ? "entry" : "entries"}${nu ? `, <b class="red">${nu} empty</b>` : ""}</span></div>${g.entries.map((e, i) => entryRow(e, i + 1, g.entries.length, M, L)).join("")}</div>`;
+    })
+    .join("")}</div>
 ${un.length ? `<div class="newbar red"><b>${un.length}</b> ${un.length === 1 ? "entry has" : "entries have"} no lineup assigned${fresh.length ? ` (${fresh.length} came in with this upload)` : ""}. Give ${un.length === 1 ? "it" : "them"} a spot or leave ${un.length === 1 ? "it" : "them"} out: an entry with no spot is never edited or exported.</div>` : ""}
 </section>`;
 }

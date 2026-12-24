@@ -17,6 +17,7 @@ import { cardSourceHtml, newsHtml } from "./card-tiles.js";
 import { cardFiguresHtml, SEC_DEFAULT, readSecOpen, writeSecOpen } from "./card-figures.js";
 import { stripInfoHtml } from "./card-strip.js";
 import { bioHtml } from "./card-bio.js";
+import { cutHtml } from "./cash-cards.js";
 
 // Why a game's Started cell is a dash (starts.js started_why); a dash is never blank, so a missing box never looks like a bench game. A log with no started field at all (an older baked file) is "unworked".
 const START_WHY = {
@@ -212,6 +213,7 @@ export function cardHtml(
     open = SEC_DEFAULT,
     mates = null,
     bio = null,
+    face = null,
   },
 ) {
   const header = () => {
@@ -226,6 +228,7 @@ export function cardHtml(
       `<div class="ch" style="--t1:${c.t1};--t2:${c.t2}">${logo(p.team, "xl")}<div class="id"><div class="l1"><span class="nm2" title="${esc(p.name)}">${esc(p.name)}</span>${p.positions?.length ? `<span class="pos">${esc(p.positions.join("/"))}</span>` : ""}${restDot(p)}</div>` + // the START / BENCH pill left the header; his role is written beside the role buttons (Adam 5:34 PM 12-22) // direction A (Adam 3:20 PM 12-10): name, position tag, the list's START / BENCH pill
       `<div class="l2">${matchupHtml(p)}${absenceSpan(p.absence)}</div></div>` + // price and matchup under his name, larger than his vitals (Adam 12:55 PM 12-23)
       bioHtml(bio) + // on the lines under his name (Adam 12-22); "" when nothing is known
+      (p.team ? cutHtml(p, face) : "") + // his cut-out photo at the header's right; the team logo when there is none
       `<div class="chb">` + // one toolbar row under all of that: Lock, Exclude, Console, GM Mode, and ESC at the far right (Adam 12-22)
       acts +
       (p.team
@@ -324,8 +327,11 @@ export function initCard({
   limits = () => ({}),
   rows = () => null,
   around = (draw) => draw(),
+  head = () => null,
 }) {
   const el = document.createElement("aside");
+  // A photo that does not load is hidden, so his logo shows under it (cash-view.js's rule)
+  const noImage = new Set();
   el.className = "card";
   el.id = "card";
   el.hidden = true;
@@ -394,7 +400,8 @@ export function initCard({
     if (p && opening) placeTop();
     shown = who;
     mark(p);
-    const m = p ? marks(p.dk_id) : null;
+    const m = p ? marks(p.dk_id) : null,
+      src = p ? head(p) : null;
     around(() => {
       el.innerHTML = p
         ? cardHtml(p, state.log, {
@@ -414,6 +421,7 @@ export function initCard({
             limits: limits(),
             mates: rows(),
             bio: bios.get(bioKey(p)) ?? null,
+            face: src && !noImage.has(src) ? src : null,
           })
         : "";
     }); // a Min % or Max % box open in the card stays open across the redraw
@@ -445,6 +453,15 @@ export function initCard({
     usage.close();
     state.close();
   };
+  el.addEventListener(
+    "error",
+    (e) => {
+      if (!e.target?.classList?.contains("cc-hs")) return;
+      noImage.add(e.target.getAttribute("src"));
+      e.target.classList.add("gone");
+    },
+    true,
+  );
   // A section opened or shut is kept for every card and reload (card-figures.js SEC_KEY); the toggle event does not bubble, so it is caught on the way down.
   el.addEventListener(
     "toggle",

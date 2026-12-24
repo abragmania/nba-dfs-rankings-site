@@ -35,10 +35,14 @@ body.scenario-on .games,body.scenario-on main.work,body.scenario-on #dropnote,bo
 #scenario .up{color:var(--gr)}
 #scenario .dn{color:var(--rd)}
 #scenario .sn-tw{overflow-x:auto}
-#scenario .sn-t{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+/* the table is as wide as what is in it, so a figure and its change stand side by side */
+#scenario .sn-t{border-collapse:collapse;width:auto;font-variant-numeric:tabular-nums}
+#scenario .sn-t th.sn-grp{text-align:center;color:var(--tx)}
 #scenario .sn-t th{color:var(--mu);font-weight:400;text-align:right;padding:0.4rem 0.45rem;border-bottom:1px solid var(--ln);font-size:0.6875rem;letter-spacing:0.03em;white-space:nowrap}
 #scenario .sn-t td{padding:0.32rem 0.45rem;text-align:right;border-bottom:1px solid color-mix(in srgb,var(--ln) 60%,transparent);white-space:nowrap;font-size:0.8125rem}
-#scenario .sn-t th:first-child,#scenario .sn-t td:first-child{text-align:left}
+#scenario .sn-t th.sn-nm,#scenario .sn-t td:first-child{text-align:left}
+#scenario .sn-t td:first-child{padding-right:1.25rem;padding-left:0.9rem}
+#scenario .sn-t th.sn-nm{padding-left:0.9rem}
 #scenario .sn-t .sep{border-left:1px solid var(--ln)}
 #scenario .sn-t tr.out td{color:var(--mu);background:color-mix(in srgb,var(--rd) 7%,transparent)}
 #scenario .sn-t tr.out td:first-child{color:var(--rd)}
@@ -47,11 +51,16 @@ body.scenario-on .games,body.scenario-on main.work,body.scenario-on #dropnote,bo
 #scenario .sn-pos{color:var(--mu);font-size:0.6875rem;margin-left:0.4rem}
 #scenario .sn-miss{color:var(--dim);cursor:help}
 #scenario td.sn-e{padding:0.15rem 0.3rem}
-#scenario .sn-in{width:4.25rem;text-align:right;background:transparent;border:1px solid transparent;color:var(--tx);padding:0.15rem 0.3rem;font-size:0.8125rem;font-variant-numeric:tabular-nums}
+#scenario .sn-in{width:3.25rem;text-align:right;background:transparent;border:1px solid transparent;color:var(--tx);padding:0.15rem 0.3rem;font-size:0.8125rem;font-variant-numeric:tabular-nums}
 #scenario .sn-in:hover{border-color:var(--ln)}
 #scenario .sn-in:focus{outline:0;border-color:var(--am);background:var(--p2)}
 #scenario td.ed .sn-in{color:var(--am);border-color:color-mix(in srgb,var(--am) 55%,transparent);background:color-mix(in srgb,var(--am) 8%,transparent)}
-#scenario .sn-rip td.sn-rb{width:22%;padding-right:0.9rem}
+#scenario .sn-rip td.sn-rb{min-width:14rem;padding-right:0.9rem}
+#scenario .sn-doubt{display:flex;flex-wrap:wrap;align-items:center;gap:0.5rem;padding:0 0.9rem 1.25rem}
+#scenario .sn-doubt .sn-k{flex:0 0 100%}
+#scenario .sn-doubt .sn-chip b{color:var(--am);margin-left:0.25rem}
+#scenario .sn-doubt .sn-chip[disabled]{opacity:0.5;cursor:default}
+#scenario .sn-doubt .sn-none{margin-left:0.5rem}
 #scenario .sn-rb i{display:block;height:0.6rem;min-width:0.0625rem}
 #scenario .sn-rb i.up{background:var(--gr);opacity:0.8}
 #scenario .sn-rb i.dn{background:var(--rd);opacity:0.8}

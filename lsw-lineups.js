@@ -5,6 +5,7 @@
 import { esc, money, f1, signed, outChip, ICON_LOCK, nameOpen, poolFor } from "./lsw-common.js";
 import { logo } from "./board-util.js";
 import { SLOTS } from "./slots.js";
+import { gppNumber } from "./assign-order.js";
 import { noChipHtml, noTagHtml, LATE } from "./no-picks.js";
 import { boostLineHtml } from "./logic-screen.js";
 
@@ -122,11 +123,33 @@ const sumOf = (M, ids, k, mode = null) => {
   return v.every(Number.isFinite) ? v.reduce((a, b) => a + b, 0) : null;
 };
 
+/** A card's spots in a few words: three or more GPP spots in a row read "GPP #2 to #10"; the rest are listed, a following GPP spot as its number alone. Pure. */
+export function spotsLabel(names) {
+  const runs = [];
+  for (const name of names) {
+    const n = gppNumber(name),
+      last = runs.at(-1);
+    if (n !== null && last?.to === n - 1) Object.assign(last, { to: n, names: [...last.names, name] });
+    else runs.push({ from: n, to: n, names: [name] });
+  }
+  let gpp = false;
+  const word = (name) => {
+    const n = gppNumber(name);
+    const short = n !== null && gpp ? `#${n}` : name;
+    gpp ||= n !== null;
+    return short;
+  };
+  return runs
+    .map((r) => (r.names.length > 2 ? `${word(r.names[0])} to #${r.to}` : r.names.map(word).join(", ")))
+    .join(", ");
+}
+
 function headHtml(g, M, extra = "") {
   const n = g.spots.reduce((t, s) => t + s.nEntries, 0),
-    contests = [...new Set(g.spots.flatMap((s) => s.contests))];
+    contests = [...new Set(g.spots.flatMap((s) => s.contests))],
+    names = g.spots.map((s) => s.name);
   const outMen = (M.takeOut ?? []).filter((id) => g.lineup.includes(id));
-  return `<header class="lbh"><b>Lineup ${esc(g.spots.map((s) => s.name).join(", "))}</b><span class="muted">in ${plural(n, "entry", "entries")}${contests.length ? ` · ${esc(contests.slice(0, 2).join(", "))}${contests.length > 2 ? ` +${contests.length - 2}` : ""}` : ""}</span>${outMen.map((id) => `<i class="lbout">${esc(nameIn(M, id).toUpperCase())} OUT</i>`).join("")}<span class="grow"></span>${extra}</header>`;
+  return `<header class="lbh"><b>Lineup ${esc(spotsLabel(names))}</b><span class="muted" title="${esc(contests.join("\n"))}">in ${plural(n, "entry", "entries")}</span>${outMen.map((id) => `<i class="lbout">${esc(nameIn(M, id).toUpperCase())} OUT</i>`).join("")}<span class="grow"></span>${extra}</header>`;
 }
 
 /** A card's "N locked": the slots a re-optimize will not change, the engine's own frozen ones (started, no readable tip, marked LOCKED in DraftKings'
