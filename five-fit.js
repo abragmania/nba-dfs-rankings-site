@@ -146,8 +146,8 @@ export function anchorTop(move, standing) {
 
 const and = (l) => (l.length < 2 ? l.join("") : `${l.slice(0, -1).join(", ")} and ${l.at(-1)}`);
 
-/** The Problems block's one line for a team, or null with nobody unsure: what the app did and how he settles it. team: its name; unsure: unsureOf's; nameOf(key); readOnly: the public site. Pure. */
-export function unsureLine(team, unsure, nameOf, { readOnly = false } = {}) {
+/** The Problems block's one line for a team, or null with nobody unsure: what the app did and how he settles it. team: its name; unsure: unsureOf's; nameOf(key). Pure. */
+export function unsureLine(team, unsure, nameOf) {
   if (!unsure?.length) return null;
   const ties = unsure.filter((u) => u.why === "tie"),
     said = unsure
@@ -157,5 +157,5 @@ export function unsureLine(team, unsure, nameOf, { readOnly = false } = {}) {
     said.push(
       `${and(ties.map((u) => `${nameOf(u.key)} at ${u.to}`))} could be ${ties.length === 2 ? "swapped" : "rearranged"}, both ways fit about equally well`,
     );
-  return `${team}: ${said.join("; ")}. Drag ${unsure.length === 1 ? "him" : "one of them"} on the Console's depth chart${readOnly ? " in the app" : ""} to settle it; dropping him in place confirms it.`;
+  return `${team}: ${said.join("; ")}. Drag ${unsure.length === 1 ? "him" : "one of them"} on the Console's depth chart to settle it; dropping him in place confirms it.`;
 }

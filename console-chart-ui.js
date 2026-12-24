@@ -66,7 +66,7 @@ export function chartClick(c, e) {
   if (btn?.dataset.dstep) {
     const { team, id } = btn.dataset,
       ch = chartNow(c, team);
-    if (!ch || c.readOnly) return true;
+    if (!ch) return true;
     const key = ch.keyOf(id),
       mv = stepMove(ch.cm.view, key, Number(btn.dataset.dstep), at());
     if (mv)
@@ -92,7 +92,7 @@ export function chartChange(c, e) {
   if (!sel?.matches?.("select[data-dpos]")) return false;
   const { team, id } = sel.dataset,
     ch = chartNow(c, team);
-  if (!ch || c.readOnly || !POSITIONS.includes(sel.value)) return true;
+  if (!ch || !POSITIONS.includes(sel.value)) return true;
   const key = ch.keyOf(id),
     mv =
       posMove(ch.cm.view, key, sel.value, at()) ??
@@ -118,7 +118,7 @@ const clearMarks = (el) => {
 export function wireChartDrag(c, el) {
   el.addEventListener("dragstart", (e) => {
     const chip = e.target.closest?.("[data-dchip]");
-    if (!chip || c.readOnly) return;
+    if (!chip) return;
     c.drag = { team: chip.dataset.team, id: chip.dataset.dchip };
     e.dataTransfer.effectAllowed = "move";
     e.dataTransfer.setData("text/plain", chip.dataset.dchip);

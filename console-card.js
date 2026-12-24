@@ -227,7 +227,6 @@ export function cardApi(c, ensure) {
           TEAM_NAMES[code] ?? code,
           chartModel(T, S, rows)?.unsure,
           (k) => T.tier.depth.names?.[k] ?? k,
-          { readOnly: c.readOnly === true },
         );
         if (line) unsure.push({ code, line });
         for (const r of rows) {

@@ -40,10 +40,6 @@ const teamsOf = (inputs) =>
       { code: g.home, opp: g.away },
     ])
     .filter((t) => inputs.teams?.[t.code]);
-/** Whether this page is the public site (its root carries is-site, as the Console reads it), or a server that has no word of its own and no usage table (round 2, finding 7). */
-const onSite = (c) =>
-  (typeof document !== "undefined" && document.documentElement?.classList?.contains("is-site") === true) ||
-  (!c.status?.updated_at && c.inputs?.usage?.state === "off");
 const savedList = (c, team) => c.whatifs?.teams?.[team]?.whatifs ?? [];
 const curId = (G) => whatifId(G.outs, G.starts);
 const draftKey = (G) => `${G.team}|${curId(G)}`;
@@ -86,12 +82,7 @@ function footLines(c, bt, res, w) {
   const list = savedList(c, G.team);
   if (list.length) {
     // finding 11: the app's own word (its news pass and the send after each save) is the authority; this page's reading of the same rule is an estimate
-    const said = c.status?.teams?.[G.team] ?? {},
-      site = onSite(c);
-    if (site)
-      lines.push(
-        "The public site never sends what-ifs to the board: what you save here stays in this browser, and the app's words below are as Adam's app last said them.",
-      );
+    const said = c.status?.teams?.[G.team] ?? {};
     if (c.status?.problem) lines.push(`The app's words could not be read: ${c.status.problem}.`);
     for (const x of list) if (said[x.id]) lines.push(`The app, ${etTime(said[x.id].at)}: ${said[x.id].text}.`);
     for (const v of teamVerdicts({
@@ -102,7 +93,7 @@ function footLines(c, bt, res, w) {
       five: fiveFor(input),
       tipped: teamTipped(c.inputs, G.team),
       hisAt: c.scen?.teams?.[G.team]?.his_at ?? null,
-      usageReady: site || c.inputs.usage?.state === "ready",
+      usageReady: c.inputs.usage?.state === "ready",
     }))
       lines.push(`This page's estimate: ${v.text}.`);
   }

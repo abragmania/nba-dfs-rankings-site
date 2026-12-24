@@ -5,8 +5,8 @@
 //   POST /api/slate/<slate>/whatifs/delete   { team, id } drops one
 // Each write goes through openSlate (origin and JSON content type, as the console's routes), refuses while GitHub's data comes down or when that cannot be asked (fails closed), stamps the team's and
 // the file's his_at with his click, and then at once runs the what-if step and the held teams' send on the newest slate (whatif-arm.js armAndSend; the money review's finding 3), answering with
-// what happened on the board. The usage table is awaited before the files are read, so nothing awaits between the read and the write. The public site's server has no usage table: there the
-// write stays in the visitor's browser and nothing is sent, said (site-src/static-api.js).
+// what happened on the board. The usage table is awaited before the files are read, so nothing awaits between the read and the write. On the public site the same routes run in the visitor's browser,
+// the usage table's state being the one baked with the slate (site-src/static-api.js); a server with no usage table sends nothing, said.
 import { refuseCrossSiteRead } from "../lib/origin.js";
 import { error } from "../../site/shim/log.js";
 import { SLATE_NAME } from "./store.js";
@@ -74,7 +74,7 @@ function sendNow(slate, ctx, usage) {
   if (!ctx.usageTable)
     return {
       status: "skipped",
-      note: "this copy of the app never sends what-ifs to the board (the public site)",
+      note: "this copy of the app never sends what-ifs to the board (it has no usage table)",
       notes: [],
       sent: 0,
     };

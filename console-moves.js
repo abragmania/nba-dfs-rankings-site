@@ -349,10 +349,10 @@ export function mutate(c, text, fn) {
 
 /**
  * His depth-chart moves (Adam 11-17) for every team whose list changed since this page last saved or read it go to the standing chart (POST /api/minutes/<slate>/team/<TEAM>, action depth), in the save line:
- * a send waits for it (previewAndSend awaits c.saveQueue), and the send's own refresh then reads the engine on the saved chart. A refusal stays on show like a failed save. The public site saves none (read-only).
+ * a send waits for it (previewAndSend awaits c.saveQueue), and the send's own refresh then reads the engine on the saved chart. A refusal stays on show like a failed save. On the public site the same send is
+ * answered in the visitor's own browser and kept there (site-src/my-minutes.js).
  */
 export function saveDepth(c) {
-  if (c.readOnly) return;
   const name = c.slate;
   c.depthSaved ??= {};
   for (const [code, S] of Object.entries(c.model.ST)) {
@@ -463,7 +463,7 @@ export function saveRoles(c) {
 /** One move on our depth chart (Adam 11-17; depth-cols.js moveAt, stepMove or posMove): his newest move for that man; the minutes run again on the page at once and the list is saved before the send. False when there is no move. */
 export function depthMove(c, t, move, text) {
   const S = c.model.ST[t];
-  if (!move || !S || c.readOnly) return false;
+  if (!move || !S) return false;
   mutate(c, `${t} ${text}`, () => {
     S.depth_moves = addMove(S.depth_moves ?? c.model.TEAMS[t].tier?.depth?.moves ?? [], move);
   });

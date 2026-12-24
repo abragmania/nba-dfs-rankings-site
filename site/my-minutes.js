@@ -1,8 +1,8 @@
-// A visitor's own role marks, his In on a man the news has Out and his typed minutes brought back, on the public site (Adam's yes 12-18: the site does everything the app does). In the app these three are
-// sent to the minutes engine (server/minutes/route.js), which works the team again. Here the same send is answered in the browser: what is kept is only his differences from Adam's published marks, per man,
+// A visitor's own role marks, his In on a man the news has Out, his typed minutes brought back and his drags on the depth chart, on the public site (Adam's yes 12-18: the site does everything the app does).
+// In the app these are sent to the minutes engine (server/minutes/route.js), which works the team again. Here the same send is answered in the browser: what is kept is only his differences from Adam's published ones, per man,
 // in this browser's storage (data/slates/<slate>/my-minutes.json), and the team is worked again from the Console inputs baked with the slate by the page's own pure core (server/board/console-tier.js,
 // usage-rate.js: the functions the app's engine runs). Nothing is sent anywhere and no file of Adam's is touched.
-//   kept     { schema, slate, teams: { TEAM: { marks: { chart key: mark | null }, status: { id: "in" | null }, min: { id: { value, at, role } } } } }; null: the published one is taken off.
+//   kept     { schema, slate, teams: { TEAM: { marks: { chart key: mark | null }, status: { id: "in" | null }, min: { id: { value, at, role } }, depth: [his moves not as published] } } }; a null: the published one is taken off.
 // A man he never touched follows the newest publish, a man he did touch keeps his (the rule of layers.js); a mark put back as published, or his own mark cleared, leaves no difference, so the man is on the
 // published figure again. A team is worked again when it has a kept difference, or when his Console calls on it (who is In or Out, scenarios.json) are not the published ones.
 import fs, { seed, peek, dropKept, readRaw } from "./shim/fs.js";
@@ -38,6 +38,8 @@ import { heldTeams, readScenarios } from "../server/slate/scenarios.js";
 import { valueFrom } from "../server/slate/overrides.js";
 import { checkBody, applyEdit } from "../server/minutes/edits.js";
 import { MinutesError, emptyTeamEdits } from "../server/minutes/store.js";
+import { badMoves } from "../depth-cols.js";
+import { diffMoves, layDepth, mergeMoves } from "./my-depth.js";
 
 const SCHEMA = 1;
 const at = (slate, name) => `/data/slates/${slate}/${name}`;
@@ -45,8 +47,8 @@ const mineFile = (slate) => at(slate, "my-minutes.json");
 const has = (o, k) => Object.hasOwn(o ?? {}, k);
 const ID = /^\d{1,12}$/,
   TEAM = /^[A-Z]{2,4}$/;
-const noTeam = () => ({ marks: {}, status: {}, min: {} });
-const emptyTeam = (m) => !["marks", "status", "min"].some((k) => Object.keys(m[k]).length);
+const noTeam = () => ({ marks: {}, status: {}, min: {}, depth: [] });
+const emptyTeam = (m) => !["marks", "status", "min", "depth"].some((k) => Object.keys(m[k] ?? {}).length); // a file kept before the drags has no depth
 
 // ---------- what this browser keeps ----------
 /** Null when a kept file is well formed, else why not. Outside input: a browser's storage can hold anything. Pure. */
@@ -56,6 +58,7 @@ export function badMine(d, slate) {
   for (const [t, m] of Object.entries(d.teams)) {
     if (!TEAM.test(t) || !isPlain(m) || !["marks", "status", "min"].every((k) => isPlain(m[k])))
       return `${t.slice(0, 8)} is not well formed`;
+    if (m.depth !== undefined && badMoves(m.depth)) return `${t}: depth-chart moves are not well formed`;
     const marks = Object.entries(m.marks).filter(([, v]) => v !== null);
     const why = badRoleMarks(marks.map(([, v]) => v));
     if (why || marks.some(([k, v]) => v.key !== k)) return `${t}: ${why ?? "a mark is under another man's key"}`;
@@ -380,6 +383,10 @@ function laid(slate) {
       continue;
     }
     const t = copyTeam(base);
+    if (mine.depth?.length) {
+      if (base.tier.depth) layDepth(t, mergeMoves(base.tier.depth.moves, mine.depth));
+      else problems.push(`${code}: its depth chart was not published, so your moves on it are not in the figures`);
+    }
     layMarks(t, mergeMarks(publishedMarks(base.tier, slate), mine.marks));
     if (Object.keys(mine.status).length || Object.keys(mine.min).length)
       layTonight(t, mergeEdits(editsOf(slate)[code], mine));
@@ -518,6 +525,12 @@ function playRow(p, t, w, slot) {
     ),
     old = was.why ?? [],
     keep = (head) => old.filter((x) => x.startsWith(head));
+  const mv = (t.tier.depth?.moves ?? []).find((m) => m.key === t.tier.men[id]?.key); // his drag, in the app's own words (server/minutes/figures.js)
+  if (mv)
+    marks.order = you(
+      `You placed him on the depth chart at ${mv.pos}${mv.at ? ` (${mv.at.slice(0, 10)})` : ""}`,
+      false,
+    );
   if (typed) marks.minutes = you(`You typed ${minutes} minutes`);
   else if (standing)
     marks.minutes =
@@ -605,7 +618,7 @@ export function ownLines(slate) {
   const l = laid(slate);
   if (own.length)
     out.push(
-      `Public site: your own role marks, In calls and minutes on ${own.join(", ")} are kept in this browser only, on top of Adam's published ones; every man you did not change follows his.`,
+      `Public site: your own role marks, In calls, minutes and depth-chart moves on ${own.join(", ")} are kept in this browser only, on top of Adam's published ones; every man you did not change follows his.`,
     );
   const bad = l ? l.problems : ["the Console's inputs were not published with this slate"];
   if (bad.length)
@@ -617,7 +630,7 @@ export function ownLines(slate) {
 
 // ---------- the page's send, answered here ----------
 const refuse = (status, code, message) => ({ status, body: { error: { code, message } } });
-/** POST /api/minutes/<slate>/team/<TEAM> as the page sends it: { action: "role", marks, base }, { action: "in", id } or { action: "minutes", id, value }, judged by the app's own checks: { status, body }. Kept in this browser only. */
+/** POST /api/minutes/<slate>/team/<TEAM> as the page sends it: { action: "depth", moves }, { action: "role", marks, base }, { action: "in", id } or { action: "minutes", id, value }, judged by the app's own checks: { status, body }. Kept in this browser only. */
 export function answerMinutes(slate, team, text, nowMs) {
   let b;
   try {
@@ -643,12 +656,13 @@ export function answerMinutes(slate, team, text, nowMs) {
   const when = new Date(nowMs).toISOString(),
     mine = readMine(slate).teams[team] ?? noTeam(),
     t = l.work.get(team)?.t ?? published;
+  if (b?.action === "depth") return saveDrags({ slate, team, when, mine, t, published }, b);
   if (b?.action === "role") return saveRole({ slate, team, when, mine, t, published }, b);
   if (!["in", "minutes"].includes(b?.action))
     return refuse(
       400,
       "SITE_APP_ONLY",
-      "That change is made in the app; the public site keeps your role marks, your In and your typed minutes.",
+      "That change is made in the app; the public site keeps your depth chart, role marks, your In and your typed minutes.",
     );
   try {
     return saveEdit({ slate, team, when, mine, t, published }, b);
@@ -656,6 +670,20 @@ export function answerMinutes(slate, team, text, nowMs) {
     if (!(e instanceof MinutesError)) throw e;
     return refuse(e.code === "MINUTES_REFUSED" ? 409 : 400, e.code, e.message);
   }
+}
+
+/** His whole list of depth-chart moves, checked as the app's route checks it (server/minutes/route.js). */
+function saveDrags({ slate, team, when, mine, t, published }, b) {
+  const D = published.tier.depth;
+  if (!D) return refuse(409, "SITE_NO_INPUTS", `${team}'s depth chart was not published, so it cannot be moved here.`);
+  const why = badMoves(b.moves);
+  if (why) return refuse(400, "MINUTES_BAD_BODY", `The depth-chart moves are not well formed: ${why}.`);
+  const known = new Set([...Object.keys(D.names ?? {}), ...Object.values(t.tier.men).map((m) => m.key)]),
+    stranger = b.moves.find((m) => !known.has(m.key));
+  if (stranger) return refuse(400, "MINUTES_BAD_BODY", `${stranger.key.slice(0, 40)} is not a man of ${team}'s chart.`);
+  const moves = b.moves.map((m) => (m.at ? m : { ...m, at: when }));
+  writeMine(slate, team, { ...mine, depth: diffMoves(moves, D.moves) });
+  return { status: 200, body: { team, depth_moves: moves, saved_at: when } };
 }
 
 function saveRole({ slate, team, when, mine, t, published }, b) {

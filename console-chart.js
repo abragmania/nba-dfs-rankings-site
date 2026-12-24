@@ -206,7 +206,7 @@ export const cardAttrs = (code, m) =>
     ? ` data-dk-id="${esc(m.id)}"`
     : ` data-out-name="${esc(m.full)}" data-out-team="${esc(code)}"`;
 
-/** One chip. sel: the selected man's id; ro: read-only. */
+/** One chip. sel: the selected man's id; ro: not to be dragged (the healthy chart). */
 function chip(code, m, sel, ro) {
   if (m.absent)
     return `<div class="dc dc-out dc-ro dc-i${m.impact.tier}"${cardAttrs(code, m)} data-dout="${esc(m.key)}" data-team="${esc(code)}" title="${esc(`${m.full}: ${m.words}. ${m.impact.why}. Shown on the healthy chart only; he is not in tonight's minutes`)}"><span class="dc-nn">${esc(m.name)}</span><span class="dc-tag">${TIER_WORD[m.impact.tier] || "OUT"}</span><span class="dc-mm">out${m.normal ? ` <i class="dc-ns">starter</i>` : ""}</span></div>`;
@@ -215,7 +215,7 @@ function chip(code, m, sel, ro) {
   return `<div class="${cls}"${ro ? "" : ` draggable="true" tabindex="0"`} ${cardAttrs(code, m)} data-dchip="${esc(m.id)}" data-team="${esc(code)}" title="${esc(`${m.full}: ${m.words}${ro ? ". Click for his card" : ". Click for his card, or drag him to move him"}`)}">${handle}<span class="dc-nn">${esc(m.name)}</span><span class="dc-tag">${esc(m.tag)}</span><span class="dc-mm">${wholeText(m.min) ?? "—"} min${m.bplus ? ` <i class="dc-bp dc-on">B+</i>` : ""}</span>${m.forName ? `<span class="dc-for">for ${esc(lastName(m.forName))}</span>` : ""}</div>`;
 }
 
-/** The selected man's bar: his name, up and down, his position and the Bench+ toggle (read-only: none). */
+/** The selected man's bar: his name, up and down, his position and the Bench+ toggle. */
 function selBar(code, cm, sel) {
   const all = [...cm.cols.flatMap((c) => c.men), ...cm.none],
     m = all.find((x) => x.id === sel);
@@ -232,8 +232,8 @@ function selBar(code, cm, sel) {
 ${m.starter ? "" : `<button class="dc-bp${m.bplus ? " dc-on" : ""}" type="button" data-dbp="1" data-team="${esc(code)}" data-id="${esc(m.id)}" title="${esc(m.bplus ? "Bench+ tonight. Click to make him plain Bench" : "Click to make him Bench+ tonight: he goes to the head of the bench order")}">B+</button>`}</div>`;
 }
 
-/** The whole box. sel: the selected man's id (or null); ro: read-only (the public site). */
-export function chartHtml(code, cm, { sel = null, ro = false, showInj = false } = {}) {
+/** The whole box. sel: the selected man's id (or null). */
+export function chartHtml(code, cm, { sel = null, showInj = false } = {}) {
   if (!cm) return "";
   const inj = showInj && cm.healthy ? cm.healthy : null,
     shown = inj ?? cm; // display only: the healthy view adds the absent men; every present man is as in tonight's view
@@ -244,16 +244,16 @@ export function chartHtml(code, cm, { sel = null, ro = false, showInj = false } 
   const cols = shown.cols
     .map(
       (c) =>
-        `<div class="dcol" data-dcol="${c.pos}" data-team="${esc(code)}">${head(c)}${c.men.map((m) => chip(code, m, sel, ro || inj !== null)).join("")}</div>`,
+        `<div class="dcol" data-dcol="${c.pos}" data-team="${esc(code)}">${head(c)}${c.men.map((m) => chip(code, m, sel, inj !== null)).join("")}</div>`,
     )
     .join("");
   const none = shown.none.length
-    ? `<div class="dc-none" data-dcol="none"><span class="dc-nl">No position</span>${shown.none.map((m) => chip(code, m, sel, ro || inj !== null)).join("")}</div>`
+    ? `<div class="dc-none" data-dcol="none"><span class="dc-nl">No position</span>${shown.none.map((m) => chip(code, m, sel, inj !== null)).join("")}</div>`
     : "";
   const order = cm.bench.length
     ? `<div class="dc-ord"><b>Bench order from this chart:</b> ${cm.bench.map((m, i) => `${i + 1} ${esc(m.name)}`).join(", ")}<span>Bench+ first, then every 2nd, then every 3rd, ties by a blend of last 10 and season minutes a game</span></div>`
     : "";
-  return `<section class="box dchart"><h2>Depth chart <span class="dc-hr"><small>${ro ? "our chart, as Adam set it" : inj ? "healthy chart: absent men greyed; switch off to drag" : "drag a man within or between columns; starter on top"}</small>${toggle}</span></h2><div class="dcols">${cols}</div>${none}${ro ? "" : selBar(code, cm, sel)}${order}</section>`;
+  return `<section class="box dchart"><h2>Depth chart <span class="dc-hr"><small>${inj ? "healthy chart: absent men greyed; switch off to drag" : "drag a man within or between columns; starter on top"}</small>${toggle}</span></h2><div class="dcols">${cols}</div>${none}${selBar(code, cm, sel)}${order}</section>`;
 }
 
 /** The sources' line for the page's foot (G64: stamps at the foot), in plain words (Adam 5:17 PM 12-03): "Positions: ESPN not read (refused, 403); Basketball-Reference read 3:41 PM". when: ISO -> short time. */

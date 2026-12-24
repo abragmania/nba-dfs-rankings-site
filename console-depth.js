@@ -499,7 +499,7 @@ function teamBody(model, code, news, view = {}) {
   const main = `<section class="box"><h2>Starters <small>${starters.length} &middot; ${wholeText(sumMin(starters))} min</small></h2>${HEAD("Pos")}${starters.map((r) => manRow(code, r, T, S, marks[r.id], cpos(r), N, vr) + pickLineHtml(code, r.id, picks[r.id])).join("") || `<div class="none">Nobody is starting. Mark five men S.</div>`}</section>
 <section class="box"><h2>Bench <small>bench order &middot; ${wholeText(sumMin(bench))} min</small></h2>${HEAD("#")}${bench.map((r, i) => manRow(code, r, T, S, marks[r.id], String(6 + i), N, vr)).join("") || `<div class="none">Nobody is on the bench.</div>`}<div class="row tot"><span></span><span class="who">Team total</span><span></span><span class="mt">${wholeText(res.totals.min) ?? "—"}</span></div>${benchPlusHtml(T.bench_plus)}</section>`;
   const outBox = `<section class="box"><h2>Out / injured <small>${outs.length} ${outs.length === 1 ? "man" : "men"}</small></h2>${outs.map((r) => outRow(code, r, T, marks[r.id], N, cm ? (cm.posOf(r.id) ?? "—") : null)).join("") || `<div class="none">Nobody is out.</div>`}</section>`;
-  const side = `${chartHtml(code, cm, { sel: view.sel ?? null, ro: view.ro === true, showInj: view.showInj === true })}${cm ? outBox : ""}<section class="box"><h2>Team total</h2><div class="tot">
+  const side = `${chartHtml(code, cm, { sel: view.sel ?? null, showInj: view.showInj === true })}${cm ? outBox : ""}<section class="box"><h2>Team total</h2><div class="tot">
 <div class="big"><span>Minutes tonight</span><b class="${Math.abs(typedAdd) >= 0.05 ? "warn" : ""}">${wholeText(res.totals.min) ?? "—"} min</b></div>
 <div><span>Without your marks</span><b>${wholeText(auto.min) ?? "—"} min</b></div>
 ${Math.abs(typedAdd) >= 0.05 ? `<div class="warn"><span>Your marks add</span><b>${typedAdd > 0 ? "+" : ""}${wholeText(typedAdd)}</b></div>` : ""}
@@ -543,7 +543,6 @@ export function depthHtml(model, code, opts) {
   const { main, side, starterIds, chipCols, placedAt } = teamBody(model, code, opts.news, {
     sel: opts.chartSel ?? null,
     showInj: opts.showInj === true,
-    ro: opts.readOnly === true,
     when: opts.when,
   });
   const words = syncWords(opts.sync),

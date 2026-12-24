@@ -12,6 +12,8 @@ import { setBaseline, setRoster, layeredPath, encode, decode, migrate } from "./
 import { applyOursDoc, baselineFiles } from "./site-doc.js";
 import { siteDoc } from "./shim/site-data.js";
 import { answerMinutes, layEdits, workedAgain, worksAgain } from "./my-minutes.js";
+import { armAndSend } from "../server/slate/whatif-arm.js";
+import { readWhatifs } from "../server/slate/whatifs.js";
 
 const DATA = "/data/slates";
 const JSON_TYPE = { "content-type": "application/json; charset=utf-8" };
@@ -400,10 +402,45 @@ async function loadFor(pathname, requestBody = null) {
   ]; // the player alias book (server/lib/aliases.js), so the joins here match as the app's do
   if (m[2] === undefined || m[0].startsWith("/api/board-check/")) jobs.push(freshLineups(slate)); // the board and its self-check read the lineup read (board-check.js), so it is in memory before the first board read, not only after the bar's own ask
   const inputs = () => seedBaked(`slates/${slate}/console-inputs.json`, `${DATA}/${slate}/console-inputs.json`);
-  if (/^\/console/.test(m[2] ?? "") || sitsMen(requestBody)) jobs.push(inputs());
+  // a saved what-if and a resend are judged on them too (server/slate/whatif-arm.js, resend.js)
+  if (/^\/(console|whatifs|resend)/.test(m[2] ?? "") || sitsMen(requestBody)) {
+    usageSlate = slate;
+    jobs.push(inputs());
+  }
   await Promise.all(jobs);
   if (worksAgain(slate)) await inputs(); // a team of this visitor's own making is worked again from them (my-minutes.js), judged once his saved work and the published one are both in hand
+  if (m[2] === undefined && armedOn(slate)) {
+    usageSlate = slate;
+    await inputs();
+    await judgeWhatifs(slate);
+  }
   return null;
+}
+
+/** Whether this browser holds a what-if on the slate. A file that cannot be read says yes: the step itself names it. */
+function armedOn(slate) {
+  try {
+    return Object.keys(readWhatifs(slate).teams).length > 0;
+  } catch (e) {
+    if (e?.code !== "WHATIFS_UNREADABLE") throw e;
+    return true;
+  }
+}
+const judged = new Map(); // slate -> the inputs text its what-ifs were last judged on
+/**
+ * The app judges his armed what-ifs inside every news pass (server/slate/news-apply.js); the site's news arrives with a publish, so they are judged here on the first board read of newly published inputs:
+ * the app's own step, which puts a fitting one's numbers on the board and takes off one that no longer fits (server/slate/whatif-arm.js).
+ */
+async function judgeWhatifs(slate) {
+  const text = peek(`${DATA}/${slate}/console-inputs.json`);
+  if (text === null || judged.get(slate) === text) return;
+  judged.set(slate, text);
+  try {
+    const r = armAndSend(slate, { usage: await bakedUsage(), nowMs: PARITY_NOW ?? Date.now(), ourPlayers: bakedOurs });
+    if (r.status === "failed") console.warn(`What-ifs: ${r.note}`);
+  } catch (e) {
+    console.warn(`What-ifs could not be judged on the newly published figures (${e.message}); the board is unchanged.`);
+  }
 }
 
 /** The app's ourProjection hook (server/server.js withOurs): our engine's figures as baked at publish, the teams this visitor changed worked again on top (my-minutes.js); with none baked, TwoGun's numbers, marked on every man and in the slate's proj_problem. */
@@ -442,7 +479,16 @@ function bakedNewMinutes(slate, slateData) {
     })),
   };
 }
+let usageSlate = null; // the slate whose Console inputs the request in hand loaded
+const usageRead = { text: null, state: null }; // parsed once per file: the inputs are large
+/** The app's usageTable hook: the usage table's state as the slate's inputs were published with it. Their figures are worked already, so the state is all a what-if's send asks of it (slate/whatif-arm.js). */
+async function bakedUsage() {
+  const text = usageSlate ? peek(`${DATA}/${usageSlate}/console-inputs.json`) : null;
+  if (text !== usageRead.text) Object.assign(usageRead, { text, state: text === null ? null : JSON.parse(text).usage });
+  return usageRead.state ?? { state: "off", message: "The usage table was not published with this slate." };
+}
 const server = makeServer({
+  usageTable: bakedUsage,
   seasonFigures: bakedFigures,
   ourProjection: bakedOurs,
   minutesLows: bakedLows,

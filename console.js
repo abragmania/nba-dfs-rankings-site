@@ -38,7 +38,6 @@ import { footNotes, splitLines } from "./foot-notes.js";
 import { keepInput, readNews, FILTER_KEY, readStore, newsOpt } from "./console-store.js";
 import { commitBox, onClick, onKey } from "./console-input.js";
 import { WAIT_LINE } from "./wait-fetch.js";
-import { onSite } from "./site-ro.js";
 export { stepPin, undoKeyApplies } from "./console-input.js";
 
 /** A console write of his minutes or DK/min on a man: a board number for the same man and kind not yet sent is older and dropped first, and one being
@@ -161,7 +160,6 @@ function pageHtml(c, news) {
     help: G.help,
     chartSel: G.chartSel ?? null,
     showInj: showInjured(c),
-    readOnly: c.readOnly,
     whatifs: c.whatifs?.teams?.[G.cur]?.whatifs ?? [],
     whatifsErr: c.whatifsErr ?? null,
   }); // a started team's controls stay live (Adam 7:08 PM 12-17): he may work its figures after the tip
@@ -547,7 +545,6 @@ export function createConsole({
     render: () => render(c),
     drawBar: () => render(c),
     focusCell: () => {},
-    readOnly: onSite(), // the public site: the depth chart's drags are read-only; his role marks, his In and his typed minutes are kept in the visitor's own browser (site-src/my-minutes.js)
   };
   c.api = noteSaves(c, api); // a chart save's notes go to the team's foot
   c.auto = createAutoApply(c, {
