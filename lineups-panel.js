@@ -4,6 +4,7 @@
 import { keepFocus, remScale } from "./board-util.js";
 import { PHONE_QUERY } from "./phone-model.js";
 import { lineupRefusals } from "./card-row.js";
+import { nameForms } from "./fit-names.js";
 import { lineupsTabHtml, builtAtText, savedLabel } from "./lineups-tab.js";
 import { swapContext, swapContextFor, swapOptions, swapIds, useWait } from "./swap-list.js";
 import { cardSeat, compactRow, fromRecord, mergeBuilds, latePinsOf, pinAll } from "./recent-builds.js";
@@ -204,21 +205,30 @@ export function keepScroll(el, same, draw) {
 /** A row whose whole name does not fit shows the first name as an initial ("O. Okongwu"), so the last name and the chips always
  *  show; a row that fits keeps the whole name. Measured after the draw, in the browser only. Returns how many it shortened. Every
  *  name is measured before any is changed: a change between two measures makes the browser lay the page out again, which at 150
- *  cards (1,200 names) took about 200 ms a draw. Each name's box is its own grid cell, so shortening one never moves another. */
+ *  cards (1,200 names) took about 200 ms a draw. Each name's box is its own grid cell, so shortening one never moves another.
+ *  An initial and last name still too wide goes to the last name, then "Gilgeous-A.", at full size (fit-names.js nameForms). */
 export function fitNames(el) {
   if (globalThis.matchMedia?.(PHONE_QUERY).matches) {
     // the phone view wraps a whole name inside the row (phone.css, walk-through 12-04 item 4): never an initial there
     for (const b of el.querySelectorAll?.(".crow .pn[data-short]") ?? [])
-      if (b.textContent === b.dataset.short && b.title) b.textContent = b.title.replace(/^Open (.*)'s card$/, "$1");
+      if (b.title && nameForms(b.dataset.short).includes(b.textContent))
+        b.textContent = b.title.replace(/^Open (.*)'s card$/, "$1");
     return 0;
   }
   const all = [...(el.querySelectorAll?.(".crow .pn[data-short]") ?? [])];
-  const names = all.filter((b) => b.textContent !== b.dataset.short);
+  const names = all.filter((b) => !nameForms(b.dataset.short).includes(b.textContent)); // already shortened: left alone
   const cut = names.filter((b) => isCut(b));
   for (const b of cut) b.textContent = b.dataset.short;
   // An initial and last name still too wide wraps at its space instead (optimizer-panel.css .nwrap): a name is never cut (walkthrough 12-14, item 3).
-  for (const b of all)
-    if (b.textContent === b.dataset.short && !b.classList?.contains("nwrap") && isCut(b)) b.classList?.add("nwrap");
+  for (const b of all) {
+    if (b.textContent !== b.dataset.short || b.classList?.contains("nwrap") || !isCut(b)) continue;
+    const shorter = nameForms(b.dataset.short).slice(1);
+    const fits = shorter.some((form) => {
+      b.textContent = form;
+      return !isCut(b);
+    });
+    if (!fits) b.classList?.add("nwrap");
+  }
   return cut.length;
 }
 

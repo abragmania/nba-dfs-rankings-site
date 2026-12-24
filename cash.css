@@ -14,6 +14,8 @@ body.cash-on .fbar{display:flex;flex-wrap:wrap;align-items:center;gap:0.3125rem 
 body.cash-on .fbar .tools{margin:0}
 body.cash-on .fbar .fil{display:contents}
 body.cash-on .fbar .posrow{flex-basis:100%;margin:0}
+/* On the desktop Search, the salary boxes and the position tabs share one line, so the cards start higher (Adam 2:48 PM 12-24, idea 11). */
+body.cash-on:not(.phone) .fbar .posrow{flex:0 1 auto;width:auto;min-width:0}
 /* The player card opened from this screen is for reading: its own locks, excludes, typed boxes and role marks save, and nothing on this screen but the green button does. */
 /* Only while Cash ranks is the page on show: its class stays on the body under another page (Lineups, Console, GM Mode...), and a card opened there lost its role buttons and minutes boxes (Adam 6:35 PM 12-22). */
 body.cash-on:not(.lineups-on,.console-on,.cv-on,.gm-on,.inj-on,.log-on,.lsw-on,.scenario-on) #card :is(.acts,[data-crole],[data-star]){display:none}

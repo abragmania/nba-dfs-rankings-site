@@ -48,7 +48,7 @@ body.light .tabs button.on,body.light .themes .on,body.light .seg .on,body.light
 body.light .chip.locked.on,body.light .pview .pv.on,body.light .pview .pv.on b,body.light .chip.on b,body.light .toast.err{color:#fff}
 body.light .st,body.light .crow.locked .sl,body.light .lsw.on,body.light .lslot.frz .sl,body.light .lslot.pnd .sl,body.light .opt .logames .lg.on,body.light .ctl .lslk.on{color:#fff}
 body.light .go:disabled{background:#00000014;color:var(--dim)}
-body.light .opt .act .gorun .go:disabled{color:var(--tx)}
+body.light .opt .gorun .go:disabled{color:var(--tx)}
 /* Over-page shadows and the player card. */
 body.light .colpop,body.light .cfm-box{box-shadow:0 0.75rem 2.5rem #00000033}
 body.light .cfm{background:#00000059}

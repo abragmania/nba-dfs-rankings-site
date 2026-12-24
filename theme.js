@@ -25,10 +25,12 @@ export function saveTheme(tryStore, t) {
 /** The body's classes for a theme. */
 export const themeClasses = (t) => ({ light: t.light, navy: !t.light && t.dark === "navy" });
 
-/** The switch in the header; Black and Navy show in Light too, and pressing one switches to Dark with that shade. */
+/** The switch in the header: one of Black, Navy or Light (Adam 2:48 PM 12-24, idea 3). Black or Navy pressed in Light goes to that dark. */
 export function themeHtml(t) {
   const btn = (attr, value, label, on) =>
     `<button ${attr}="${esc(value)}" class="${on ? "on" : ""}">${esc(label)}</button>`;
-  const seg = `<div class="themes">${btn("data-shade", "dark", "Dark", !t.light)}${btn("data-shade", "light", "Light", t.light)}</div>`;
-  return `<div class="thstack">${seg}<div class="themes">${DARKS.map((d) => btn("data-theme", d, d[0].toUpperCase() + d.slice(1), !t.light && t.dark === d)).join("")}</div></div>`; // finding 13 (Adam 2:08 PM 12-05): Black and Navy stay on screen in Light; pressing one goes to that dark
+  const darks = DARKS.map((d) => btn("data-theme", d, d[0].toUpperCase() + d.slice(1), !t.light && t.dark === d)).join(
+    "",
+  );
+  return `<div class="themes">${darks}${btn("data-shade", "light", "Light", t.light)}</div>`;
 }

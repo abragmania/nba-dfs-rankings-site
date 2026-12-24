@@ -66,10 +66,6 @@ export const nameLink = (p, cls = "", short = "", text = null) =>
 export const CARD_NAME_MAX = 17; // whole names up to Victor Wembanyama's fit beside the dots and the game at every width (measured 12-16); it was 9
 export const cardName = (name) => (String(name ?? "").length > CARD_NAME_MAX ? shortName(name) : String(name ?? ""));
 
-/** The class of a card name too long for its row at the full size ("V. Wembanyama", "G. Antetokounmpo", "S. Gilgeous-Alexander"): drawn smaller, never cut or wrapped. Pure. */
-export const longName = (shown) =>
-  shown.length > 20 ? "ln xl" : shown.length > 17 ? "ln mid" : shown.length > 16 ? "ln" : "";
-
 /** The name with the first name cut to an initial ("Onyeka Okongwu" -> "O. Okongwu"); a one-word name stays. A lineup card shows it
  *  only on a row where the whole name does not fit, so the last name and the chips always show. */
 export const shortName = (name) => {
@@ -227,7 +223,7 @@ export function cardRowHtml({
   return row(
     colourOf ? " tm" : "",
     teamAttr(p.team, colourOf),
-    `${logo(p.team, "sm")}<div class="sn"><div class="sn1">${logoLead ? nameLink(p, longName(cardName(p.name)), shortName(p.name), cardName(p.name)) : nameLink(p, "", shortName(p.name))}${out ? OUT_TAG : ""}${dot}${restDot(p)}${p.positions?.length ? `<span class="pos">${esc(p.positions.join("/"))}</span>` : ""}${out ? "" : statusBadge(p)}${chip}${stamp}</div><small>${noteOnly ? esc(note) : `${esc(p.team)} ${matchup}${note ? ` · ${esc(note)}` : ""}`}</small></div>${ctlCell}` +
+    `${logo(p.team, "sm")}<div class="sn"><div class="sn1">${logoLead ? nameLink(p, "", shortName(p.name), cardName(p.name)) : nameLink(p, "", shortName(p.name))}${out ? OUT_TAG : ""}${dot}${restDot(p)}${p.positions?.length ? `<span class="pos">${esc(p.positions.join("/"))}</span>` : ""}${out ? "" : statusBadge(p)}${chip}${stamp}</div><small>${noteOnly ? esc(note) : `${esc(p.team)} ${matchup}${note ? ` · ${esc(note)}` : ""}`}</small></div>${ctlCell}` +
       fig("ss", "Sal", p.salary == null ? dash("no salary in this slate file") : money(p.salary)) +
       fig("sp", "Proj", p.projection == null ? dash("no projection in this pull") : p.projection.toFixed(1)) +
       (logoLead ? fig("sv", "Val", valueOf(p) == null ? dash("no value in this pull") : valueOf(p).toFixed(2)) : "") + // the Lineups card's Value (Adam 2:13 PM 12-04): shown on the phone and iPad only (phone.css), same figure and form as the Player list's Val

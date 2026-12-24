@@ -100,6 +100,7 @@ body:not(.phone):not(.cash-on):not(.gm-on):not(.inj-on) #fbar{
 .nw-out{color:var(--rd)}.nw-in{color:var(--gr)}.nw-oth{color:var(--or)}
 .nw-b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis} /* one line each; the whole line is in its hover */
 .nw-fx{opacity:0.85}
+#newsCol .nw-list,#phNews .nw-list{font-family:"Space Grotesk",sans-serif} /* the table's font, narrower than the page's, so more of a line fits (Adam 2:48 PM 12-24, idea 6) */
 /* A window too narrow for the column beside the filter rows: it goes under them at full width, as tall as beside them. */
 @media (max-width:1300px){
   body:not(.phone):not(.cash-on):not(.gm-on):not(.inj-on) #fbar{

@@ -526,7 +526,7 @@ export function buildOnHtml(P) {
 }
 
 /** The Lineups count box on its own with the Build on switch beside it (they sit over Build on the player list; settingsHtml leaves the box out there). */
-export function countHtml(P, games = [], teams = []) {
+export function countHtml(P, games = [], teams = [], build = "") {
   const raw = P.raw[P.mode],
     { bad } = readSettings(
       raw,
@@ -537,7 +537,7 @@ export function countHtml(P, games = [], teams = []) {
     );
   const msg = Object.values(bad)[0] ?? "";
   return (
-    `<div class="cntrow"><label>Lineups<input data-f="count" value="${esc(raw.count)}" inputmode="decimal" autocomplete="off"${bad.count ? ` class="bad" title="${esc(bad.count)}"` : ""}></label>${buildOnHtml(P)}` +
+    `<div class="cntrow${build ? " bld" : ""}"><label>Lineups<input data-f="count" value="${esc(raw.count)}" inputmode="decimal" autocomplete="off"${bad.count ? ` class="bad" title="${esc(bad.count)}"` : ""}></label>${buildOnHtml(P)}${build}` +
     `<div class="cntmsg"${msg && !P.setOpen ? "" : " hidden"} title="${esc(msg)}">${esc(msg)}</div></div>`
   );
 }

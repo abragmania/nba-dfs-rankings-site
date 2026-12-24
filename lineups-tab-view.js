@@ -296,7 +296,7 @@ function cardHtml(
       (liveMen
         ? ` <em class="lt-now" title="The build kept no figures for them">${liveMen} ${liveMen === 1 ? "man" : "men"} at the board's figures</em>`
         : "");
-    return `<div class="lc${isSaved ? " savedc" : ""}${old ? " oldc" : ""}${pickCls}"><div class="lch"><span class="lt-title">${tick}<span>Lineup ${e.n}${sameTag(e)}${tags}</span></span><span class="lcb">${btns}</span></div>${noLineHtml(e.b?.no)}${badTag(bannerMen)}${rows}${foot}</div>`;
+    return `<div class="lc${isSaved ? " savedc" : ""}${old ? " oldc" : ""}${pickCls}"><div class="lch"><span class="lt-title">${tick}<span>Lineup ${e.n}${sameTag(e)}${tags}</span></span><span class="lcb">${btns}</span></div>${badTag(bannerMen)}${rows}${foot}</div>`;
   }
   const at = stampET(e.savedAt);
   const name = names?.[e.id],
@@ -330,8 +330,9 @@ function cardHtml(
   return `<div class="lc svc${e.swapped ? " swapped" : ""}${pickCls}"><div class="lch"><span class="lt-title">${tick}${title}</span><span class="lcb">${btns}</span></div>${edit?.id === e.id ? `<div class="lt-sw ed-hint">${HINT}</div>` : ""}${noLineHtml(e.l?.no)}<div class="lt-at"><span class="md${e.mode === "Cash" ? " cash" : ""}">${esc(modeLabel(e))}</span>${tagChip}${sameTag(e)} <span class="lt-time">${at ? `Saved ${esc(at)}` : dash("no time on this saved lineup")}</span>${spotChipHtml(e, spotCtx)}</div>${heldHtml(e)}${badTag(bannerMen)}${note}${ill}${noHeld}${rows}${foot}</div>`;
 }
 
-/** The muted line under a lineup's heading naming the men its build left out by NO (Adam 4:50 PM 11-19): "NO: Boozer, Coward",
- *  stored with the build and the saved lineup, so it stays after the NO is cleared. "" when the build had none. */
+/** The muted line under a saved lineup's heading naming the men its build left out by NO (Adam 4:50 PM 11-19): "NO: Boozer, Coward",
+ *  stored with the saved lineup, so it stays after the NO is cleared. "" when the build had none. A built card has none: its build's line
+ *  says it once (Adam 2:48 PM 12-24, idea 13). */
 export const noLineHtml = (names) =>
   Array.isArray(names) && names.length
     ? `<div class="lt-no" title="Built while these men were on the NO list">NO: ${names.map(esc).join(", ")}</div>`
@@ -379,18 +380,32 @@ export function compareLineups(shown, P) {
 }
 
 /** A build's header over its cards: "Cash, 10 lineups, 5:43 PM ET" (its hover gives the time of everything it read), then what only that build
- *  knows: its note, how many men it skipped, and a mark when the server does not hold it; with the buttons that download it alone (the
- *  lineups shown, with their count) and remove it. Under it, state: the one line saying it is old, or what has changed since (build-stamps.js). */
+ *  knows, said once and short: "Queen locked · NO Jackson · Variance ±10%", its hover holding the whole sentences and the build's note
+ *  (a build that came up short says its note whole, on its own line); how many men it skipped, and a mark when the server does not hold it;
+ *  with the buttons that download it alone (the lineups shown, with their count) and remove it. Under it, state: the one line saying it is
+ *  old, or what has changed since (build-stamps.js). */
 function buildHeadHtml(e, { shownN, locks = "", state = "" }) {
   const b = e.b,
     at = builtAtText(e.builtAt);
   const odd = (b.skipped ?? []).filter((s) => s?.why !== OUT_WHY);
+  const no = b.no?.length ? `NO ${b.no.join(", ")}` : "",
+    pct = b.rerun?.settings?.variancePct;
+  const facts = [locks.replace(/ locked in every lineup$/, " locked"), no, pct ? `Variance ±${pct}%` : ""]
+    .filter(Boolean)
+    .join(" · ");
+  const hover = [
+    locks &&
+      (b.late
+        ? `${locks}. The men in every lineup of this Late run: Started men in their spots, Lock men at any spot.`
+        : `${locks}: men you had locked who are in every lineup of this build.`),
+    no && `${no}: built while these men were on the NO list.`,
+    b.partial ? "" : b.note,
+  ]
+    .filter(Boolean)
+    .join(" ");
   const bits = [
-    locks
-      ? `<span class="lt-bl" title="${b.late ? "The men in every lineup of this Late run: Started men in their spots, Lock men at any spot" : "Men you had locked who are in every lineup of this build"}">${esc(locks)}</span>`
-      : "",
-    b.note
-      ? `<span class="lt-bn" title="${esc(b.note)}">${esc(b.note.length > 90 ? b.note.slice(0, 89) + "…" : b.note)}</span>`
+    facts || hover
+      ? `<span class="lt-bl" title="${esc(hover)}">${esc(facts)}${b.note && !b.partial ? ' <i class="lt-i">ⓘ</i>' : ""}</span>`
       : "",
     odd.length // men who are simply Out are no news (Adam 4:23 PM 12-17)
       ? `<span class="lt-bs" title="${esc(odd.map((s) => `${s.name ?? s.dk_id ?? "?"}${s.why ? ` (${s.why})` : ""}`).join(", "))}">${odd.length} ${odd.length === 1 ? "man" : "men"} skipped</span>`
@@ -401,7 +416,7 @@ function buildHeadHtml(e, { shownN, locks = "", state = "" }) {
   ]
     .filter(Boolean)
     .join("");
-  return `<div class="lt-bh"><b title="${esc(timesText(b))}">${esc(modeLabel(e))}${e.b?.mode === "Late" ? ` (${esc(e.mode)})` : ""}, ${e.total} lineup${e.total === 1 ? "" : "s"}, ${esc(at)}</b>${bits}<button class="sm lt-bdl" data-op="bdl" data-b="${esc(e.bid)}"${shownN && !b.failed ? "" : " disabled"} title="Download only this build's lineups for DraftKings">Download (${shownN})</button><button class="sm x" data-op="bremove" data-b="${esc(e.bid)}" title="Remove this build and its ${e.total} lineups from Recently generated (saved lineups stay)">Remove build</button></div>${state}`;
+  return `<div class="lt-bh"><b title="${esc(timesText(b))}">${esc(modeLabel(e))}${e.b?.mode === "Late" ? ` (${esc(e.mode)})` : ""}, ${e.total} lineup${e.total === 1 ? "" : "s"}, ${esc(at)}</b>${bits}<button class="sm lt-bdl" data-op="bdl" data-b="${esc(e.bid)}"${shownN && !b.failed ? "" : " disabled"} title="Download only this build's lineups for DraftKings">Download (${shownN})</button><button class="sm x" data-op="bremove" data-b="${esc(e.bid)}" title="Remove this build and its ${e.total} lineups from Recently generated (saved lineups stay)">Remove build</button></div>${b.note && b.partial ? `<div class="lt-state">${esc(b.note)}</div>` : ""}${state}`;
 }
 
 /** The rows a view draws from: a build's own men over the board (builtFigures), or the board itself for the saved lineups. */

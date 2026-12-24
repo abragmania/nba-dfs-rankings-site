@@ -428,7 +428,7 @@ export function headHtml(keys, sort, headTitle, combAbAlone = false) {
   return `${bandRowHtml(keys)}<tr>${keys.map((k, i) => addClass(cell(k), famClass(keys, i))).join("")}</tr>`;
 }
 
-/** The band row over the column headers: one title spanning each run of shown columns in the projection family ("Projections / Tonight") and the stats family ("Season"); every other run is an empty spacer. Empty when no banded column is shown. */
+/** The band row over the column headers: one title spanning each run of shown columns in the projection family ("Projections / Tonight") and the stats family ("Season"); every other run is an empty spacer. Drawn only while a Season column is shown: a lone Projections band labels the only group there is (Adam 2:48 PM 12-24, idea 7). */
 export function bandRowHtml(keys) {
   const runs = [];
   keys.forEach((k, i) => {
@@ -437,7 +437,7 @@ export function bandRowHtml(keys) {
     if (last && last.b === b && (b === "" || famOf(keys[i - 1]) === famOf(k))) last.n++;
     else runs.push({ b, f: famOf(k), n: 1, gd: famClass(keys, i).includes(" gd") });
   });
-  if (!runs.some((r) => r.b)) return "";
+  if (!runs.some((r) => r.f === "s" && r.b)) return "";
   return `<tr class="bandrow">${runs.map((r) => (r.b ? `<th class="band g${r.f}${r.gd ? " gd" : ""}" colspan="${r.n}">${esc(r.b)}</th>` : `<th class="bandgap" colspan="${r.n}"></th>`)).join("")}</tr>`;
 }
 

@@ -20,6 +20,7 @@ export function stickyHeights() {
     "--plleft",
     `${first?.classList.contains("ctl") ? Math.ceil(first.getBoundingClientRect().width) : 0}px`,
   );
+  root.setProperty("--cnth", `${Math.floor(h(document.querySelector("#opt .cntrow.bld")))}px`); // the Lineups and Build line, stuck at the top: the band sticks under it
   root.setProperty("--luh", `${Math.ceil(h(document.querySelector("#opt .lu"))) + 4 * s}px`);
   root.scrollPaddingTop = `${Math.ceil(h($("fbar")) + h($("thead"))) + 4 * s}px`;
 }

@@ -25,15 +25,35 @@ function lineHtml(l) {
         `<span class="nw-who">five set</span>${ins.length ? `: ${ins.map((m) => esc(shortName(m.name))).join(", ")} start` : ""}`,
       ]
     : [];
-  const fx = l.fallout.length
-    ? ` <span class="nw-mu">→</span> <span class="nw-fx">${l.fallout
-        .slice(0, 2)
-        .map((f) => `${esc(f.name)} ${f.min > 0 ? "+" : "−"}${Math.abs(f.min)} min`)
-        .join(", ")}</span>`
-    : "";
-  const body = `<b style="color:${esc(l.colour)}">(${esc(l.team)})</b> ${[...five, ...rest].join(", ")}${fx}`;
+  // each minutes move is its own span, so a line too wide for the column loses a whole move, never part of a name (trimLines)
+  const moves = l.fallout
+    .slice(0, 2)
+    .map(
+      (f, i) =>
+        `<span class="nw-m">${i ? ", " : ""}${esc(f.name)} ${f.min > 0 ? "+" : "−"}${Math.abs(f.min)} min</span>`,
+    )
+    .join("");
+  const fx = moves ? `<span class="nw-fx"> <span class="nw-mu">→</span> ${moves}</span>` : "";
+  const body = `<b style="color:${esc(l.colour)}">${esc(l.team)}</b> ${[...five, ...rest].join(", ")}${fx}`;
   const plain = body.replace(/<[^>]+>/g, "");
-  return `<div class="nw-row"><span class="nw-t">${TIME.format(new Date(l.at))}</span><div class="nw-b" title="${esc(plain)}">${body}</div></div>`;
+  return `<div class="nw-row"><span class="nw-t">${TIME.format(new Date(l.at)).replace(/\s?[AP]M$/, "")}</span><div class="nw-b" title="${esc(plain)}">${body}</div></div>`;
+}
+
+/** A line wider than its column drops its second minutes move, then its first (the hover keeps both); still too wide, it ends in an ellipsis, never a second line (Adam 1:12 PM 12-24). A move is never cut mid-name (Adam 2:48 PM 12-24, idea 6). */
+function trimLines(list) {
+  if (!list.clientWidth) return; // not on screen: measured when it is (the size observer)
+  for (const b of list.querySelectorAll(".nw-b")) {
+    const moves = [...b.querySelectorAll(".nw-m")],
+      fx = b.querySelector(".nw-fx"),
+      over = () => b.scrollWidth > b.clientWidth;
+    for (const el of [...moves, ...(fx ? [fx] : [])]) el.hidden = false;
+    b.classList.remove("nw-wrap");
+    for (let i = moves.length - 1; i >= 0 && over(); i--) {
+      moves[i].hidden = true;
+      if (!i) fx.hidden = true;
+    }
+    if (over()) b.classList.add("nw-wrap");
+  }
 }
 
 /** The phone's strip: the latest lines under one heading, a tap opens the whole list and the next closes it (phone.css). */
@@ -60,8 +80,17 @@ export function createNewsCol({ api, colourOf }) {
   $("fbar").append(col);
   const lists = [col, phoneStrip()].map((el) => el.querySelector(".nw-list"));
   const show = (html) => {
-    for (const list of lists) list.innerHTML = html;
+    for (const list of lists) {
+      list.innerHTML = html;
+      trimLines(list);
+    }
   };
+  // the column's width follows the window, the tab on show and the fonts: each change measures the lines again
+  if (typeof ResizeObserver === "function") {
+    const sized = new ResizeObserver((entries) => entries.forEach((e) => trimLines(e.target)));
+    for (const list of lists) sized.observe(list);
+  }
+  document.fonts?.addEventListener?.("loadingdone", () => lists.forEach(trimLines));
   let slate = null,
     gen = 0;
   const say = (words) => show(`<div class="nw-mu">${esc(words)}</div>`);
