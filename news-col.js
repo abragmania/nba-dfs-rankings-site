@@ -26,7 +26,10 @@ function lineHtml(l) {
       ]
     : [];
   const fx = l.fallout.length
-    ? ` <span class="nw-mu">→</span> <span class="nw-fx">${l.fallout.map((f) => `${esc(f.name)} ${f.min > 0 ? "+" : "−"}${Math.abs(f.min)} min`).join(", ")}</span>`
+    ? ` <span class="nw-mu">→</span> <span class="nw-fx">${l.fallout
+        .slice(0, 2)
+        .map((f) => `${esc(f.name)} ${f.min > 0 ? "+" : "−"}${Math.abs(f.min)} min`)
+        .join(", ")}</span>`
     : "";
   const body = `<b style="color:${esc(l.colour)}">(${esc(l.team)})</b> ${[...five, ...rest].join(", ")}${fx}`;
   const plain = body.replace(/<[^>]+>/g, "");
