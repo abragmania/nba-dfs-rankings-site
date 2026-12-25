@@ -1,8 +1,8 @@
 // What moved each man's minutes, in order, and his why line: first his spot and who is available (what he claims, what was open or too many), then what moved him as a man (his return, a limit, Adam's own number).
 // The moves add up to his minutes, and the figures printed on the line add up to the minutes printed. Pure, no file or environment reads (the page loads this file); tests/team_minutes.test.mjs.
-import { SPOTS, mainSpot } from "./team-spots.js?v=31456b886883";
-import { TEAM_MINUTES, BENCH_MAX } from "./team-minutes.js?v=31456b886883";
-import { rampWords } from "./return-ramp.js?v=31456b886883";
+import { SPOTS, mainSpot } from "./team-spots.js?v=9d2ac6c4e823";
+import { TEAM_MINUTES, BENCH_MAX } from "./team-minutes.js?v=9d2ac6c4e823";
+import { rampWords } from "./return-ramp.js?v=9d2ac6c4e823";
 
 const plural = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
 const listWords = (a) => (a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a.at(-1)}`);
