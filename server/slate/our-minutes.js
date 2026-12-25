@@ -5,11 +5,11 @@
 // missing with its reason, never zero or TwoGun's number). The slate gets min_source, the source in force for the Min column ("twogun": nothing switches it yet), and min_ours_problem when the record exists but cannot be read.
 // A record made by the retired slot/ladder model (format 1 or 2) is not read: every figure is off and the note says why (G62).
 // Never throws: an unreadable record leaves every figure off and says why, logs a warning and leaves the board alone.
-import fs from "../../site/shim/fs.js?v=8618211682f4";
-import path from "../../site/shim/path.js?v=8618211682f4";
-import { dataDir, warn } from "../../site/shim/log.js?v=8618211682f4";
-import { throwIfCodeFault } from "../lib/bad-input.js?v=8618211682f4";
-import { isNum } from "../../figures.js?v=8618211682f4";
+import fs from "../../site/shim/fs.js?v=8ec93d6e29cf";
+import path from "../../site/shim/path.js?v=8ec93d6e29cf";
+import { dataDir, warn } from "../../site/shim/log.js?v=8ec93d6e29cf";
+import { throwIfCodeFault } from "../lib/bad-input.js?v=8ec93d6e29cf";
+import { isNum } from "../../figures.js?v=8ec93d6e29cf";
 
 export const OWN_MINUTES_FORMAT = "nba-own-minutes/4"; // 4 (11-25): each man's figure is the minutes blend, with each model's figure (models, blend_used); a format-3 record (the engine alone) still reads
 export const READ_FORMATS = ["nba-own-minutes/3", OWN_MINUTES_FORMAT]; // the one list of formats read (tools/own_minutes.mjs, tools/scorecard_expected.mjs)

@@ -5,10 +5,10 @@
 // What he presses on a man, Lock, Exclude, In or Out, is a list in this page's memory and nothing else (cash-temp.js): no other tab reads it, no press saves anything, and leaving the screen and
 // coming back keeps it until Start over, another slate or a reload. The one thing that saves is Use as my working lineup, through the panel's own path.
 // The search is asked of the server only when what it reads changes (cash-share.js), in two steps: the untouched board, which the changes are compared with, then the same board with his changes.
-import { cashRanks, rankedLineup, leaveOut, questionOf, questionNow } from "./cash-rank.js?v=8618211682f4";
-import { createShareAsk } from "./cash-share.js?v=8618211682f4";
-import { cashContext, screenNotes } from "./cash-notes.js?v=8618211682f4";
-import { placeByPosition, COLUMNS } from "./cash-place.js?v=8618211682f4";
+import { cashRanks, rankedLineup, leaveOut, questionOf, questionNow } from "./cash-rank.js?v=8ec93d6e29cf";
+import { createShareAsk } from "./cash-share.js?v=8ec93d6e29cf";
+import { cashContext, screenNotes } from "./cash-notes.js?v=8ec93d6e29cf";
+import { placeByPosition, COLUMNS } from "./cash-place.js?v=8ec93d6e29cf";
 import {
   stageHtml,
   stageCardHtml,
@@ -20,21 +20,21 @@ import {
   quietColumnHtml,
   SHOWN,
   noteText,
-} from "./cash-cards.js?v=8618211682f4";
-import { IPAD_QUERY } from "./columns.js?v=8618211682f4";
-import { footHtml } from "./cash-foot.js?v=8618211682f4";
-import { liveHtml, seatedLineup, breaksList, spotProblem } from "./cash-live.js?v=8618211682f4";
-import { press, has, idsOf, changesSearch, settle, savedNotHere, bringSaved, lineupChange } from "./cash-temp.js?v=8618211682f4";
-import { createWhatifLayer } from "./whatif-page.js?v=8618211682f4";
-import { MAX_LAYER } from "./whatif-layer.js?v=8618211682f4";
-import { timeWords, keptWords, OUT_OF_REACH } from "./cash-time.js?v=8618211682f4";
-import { tipSpan } from "./check-clock.js?v=8618211682f4";
-import { inMode } from "./mode-rows.js?v=8618211682f4";
-import { filterPlayers } from "./filters.js?v=8618211682f4";
-import { fitNames, fitList } from "./fit-names.js?v=8618211682f4";
-import { keepFocus, slateRefMs, remScale } from "./board-util.js?v=8618211682f4";
-import { createHeads } from "./head-src.js?v=8618211682f4";
-import { createOddsClock } from "./q-odds.js?v=8618211682f4";
+} from "./cash-cards.js?v=8ec93d6e29cf";
+import { IPAD_QUERY } from "./columns.js?v=8ec93d6e29cf";
+import { footHtml } from "./cash-foot.js?v=8ec93d6e29cf";
+import { liveHtml, seatedLineup, breaksList, spotProblem } from "./cash-live.js?v=8ec93d6e29cf";
+import { press, has, idsOf, changesSearch, settle, savedNotHere, bringSaved, lineupChange } from "./cash-temp.js?v=8ec93d6e29cf";
+import { createWhatifLayer } from "./whatif-page.js?v=8ec93d6e29cf";
+import { MAX_LAYER } from "./whatif-layer.js?v=8ec93d6e29cf";
+import { timeWords, keptWords, OUT_OF_REACH } from "./cash-time.js?v=8ec93d6e29cf";
+import { tipSpan } from "./check-clock.js?v=8ec93d6e29cf";
+import { inMode } from "./mode-rows.js?v=8ec93d6e29cf";
+import { filterPlayers } from "./filters.js?v=8ec93d6e29cf";
+import { fitNames, nameForms } from "./fit-names.js?v=8ec93d6e29cf";
+import { keepFocus, slateRefMs, remScale } from "./board-util.js?v=8ec93d6e29cf";
+import { createHeads } from "./head-src.js?v=8ec93d6e29cf";
+import { createOddsClock } from "./q-odds.js?v=8ec93d6e29cf";
 
 const TAB_COLUMNS = { ALL: COLUMNS, UTIL: COLUMNS, G: ["PG", "SG"], F: ["SF", "PF"] };
 /** The columns a position chip shows, and whether each is shown whole. Pure. */
@@ -501,13 +501,17 @@ export function createCashView({
     keepFocus(root, () => {
       root.innerHTML = html;
     });
-    fit(root);
+    fit();
   }
-  /** Fits the names. Each list (a position column, the best lineup) takes one form, every name whole or every one "N. Last". */
-  function fit(root) {
-    fitNames(root);
-    // every size, the desktop too: a bare surname ("Hachimura") beside full names read as a cut name (the rules repo's look, 12-25)
-    for (const list of root === side ? [side] : root.querySelectorAll(".ck-col")) fitList(list);
+  /** Fits the names. The screen (cards and best lineup) takes one form: every name whole, or every one "N. Last" where any one does not fit at its full size. */
+  function fit() {
+    // the stage's large card reads as the whole name already: his first name on its own line, the surname under it
+    for (const stage of el.querySelectorAll(".ck-stage")) fitNames(stage);
+    const names = [el, side].flatMap((root) => [...root.querySelectorAll("[data-fit]:not([data-fit-last])")]);
+    for (const b of names) b.textContent = b.dataset.fit;
+    if (!names.some((b) => b.scrollWidth > b.clientWidth)) return;
+    for (const b of names)
+      b.textContent = /\s/.test(b.dataset.fit.trim()) ? nameForms(b.dataset.fit)[1] : b.dataset.fit;
   }
 
   const rems = (px) => (px > 0 ? `${px / (16 * remScale())}rem` : "");
@@ -619,7 +623,7 @@ export function createCashView({
     true,
   );
   const refit = () => {
-    if (on) for (const root of [el, side]) fit(root);
+    if (on) fit();
   };
   window.addEventListener("resize", refit);
   document.fonts?.ready.then(refit); // the names were measured before the page's fonts arrived
