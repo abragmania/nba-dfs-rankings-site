@@ -5,7 +5,7 @@
 // fewer than SMALL games is a hollow dot. One crosshair and one tooltip cover both panels: it snaps to the nearest
 // period and follows the pointer (arrow keys move it when the chart has focus). Team changes are dotted verticals
 // labelled "to ATL". The model comes from card-usage.js; everything here but wireChart is pure and DOM-free.
-import { esc, remScale } from "./board-util.js?v=1eb5455001cf";
+import { esc, remScale } from "./board-util.js?v=fc6f98847f8b";
 
 export const DIMS = { W: 606, L: 42, R: 106, top: 27, ph: 150, gap: 58 };
 // Fewer games than this is a small sample. A copy of board_figures.js SMALL_SAMPLE_GAMES (the server's one copy): the

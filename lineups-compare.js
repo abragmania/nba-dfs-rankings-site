@@ -3,10 +3,10 @@
 // Pure: markup strings and a small state reducer; the panel draws it and routes clicks whose data-op is "cmp" into compareClick.
 // A lineup here is { key, name, mode, men } (men in slot order; a null or stale man makes every total that needs him a dash, RULES R1).
 // A figure the lineups do not carry shows a dash, never a stand-in. Cash only: the GPP items (stack, men under 5% / 10% own) are hidden.
-import { esc, money, nameOpen } from "./board-util.js?v=1eb5455001cf";
-import { totals, OUT_TAG } from "./card-row.js?v=1eb5455001cf";
-import { gameStacks } from "./corr.js?v=1eb5455001cf";
-import { SLOTS, SALARY_CAP } from "./slots.js?v=1eb5455001cf";
+import { esc, money, nameOpen } from "./board-util.js?v=fc6f98847f8b";
+import { totals, OUT_TAG } from "./card-row.js?v=fc6f98847f8b";
+import { gameStacks } from "./corr.js?v=fc6f98847f8b";
+import { SLOTS, SALARY_CAP } from "./slots.js?v=fc6f98847f8b";
 
 /** The view's state: sort column and direction, the lineups picked for head to head (keys), the highlighted lineup column (key). */
 export const freshCompare = () => ({ sort: "proj", dir: -1, picks: [], col: null });
@@ -298,16 +298,29 @@ function h2hHtml(lineups, state, dash, out = null) {
         `<tr class="${r.shared ? "shared" : "diff"}">${manCells(r.p, dash, out)}${sel.map((l, i) => `<td class="n${r.in[i] ? " in" : ""}">${r.in[i] ? esc(slotOf(l, r.id)) : ""}</td>`).join("")}</tr>`,
     )
     .join("");
-  const foot = (label, key, fmt, dflt) =>
-    `<tr class="tot"><td class="tx" colspan="5">${label}</td>${sel
-      .map((l, i) => {
-        const v = tots[i][key],
-          d = diffs[i][dflt];
-        if (v == null) return `<td class="n">${dash(`a figure is missing in ${nameOf(l)}`)}</td>`;
-        return `<td class="n">${fmt(v)}${i > 0 && d != null ? ` <em class="${d > 0 ? "up" : d < 0 ? "dn" : ""}">${d === 0 ? "same" : dflt === "sal" ? (d > 0 ? "+" : "−") + money(Math.abs(d)) : sgn(d) + (dflt === "own" ? "%" : "")}</em>` : ""}</td>`;
-      })
-      .join("")}</tr>`;
-  return `<div class="cp-scroll"><table class="cp-t cp-h"><thead><tr class="cp-cap"><th class="tx" colspan="${5 + sel.length}">${rows.filter((r) => r.shared).length} men in all, ${rows.filter((r) => !r.shared).length} that differ</th></tr><tr><th class="tx">Man</th><th class="tx">Team</th><th class="n">Salary</th><th class="n">Proj</th><th class="n">Comb%</th>${head}</tr></thead><tbody>${body}${foot("Projection (difference from the first)", "projection", f1, "proj")}${foot("Salary", "salary", money, "sal")}${foot("Total Comb%", "own", (v) => v.toFixed(1) + "%", "own")}</tbody></table></div>`;
+  const total = (l, i, key, fmt, dflt) => {
+    const v = tots[i][key],
+      d = diffs[i][dflt];
+    if (v == null) return dash(`a figure is missing in ${nameOf(l)}`);
+    return `${fmt(v)}${i > 0 && d != null ? ` <em class="${d > 0 ? "up" : d < 0 ? "dn" : ""}">${d === 0 ? "same" : dflt === "sal" ? (d > 0 ? "+" : "−") + money(Math.abs(d)) : sgn(d) + (dflt === "own" ? "%" : "")}</em>` : ""}`;
+  };
+  const TOTALS = [
+    ["Projection", " (difference from the first)", "projection", f1, "proj"],
+    ["Salary", "", "salary", money, "sal"],
+    ["Total Comb%", "", "own", (v) => v.toFixed(1) + "%", "own"],
+  ];
+  const foot = TOTALS.map(
+    ([label, more, ...of]) =>
+      `<tr class="tot"><td class="tx" colspan="5">${label}${more}</td>${sel.map((l, i) => `<td class="n">${total(l, i, ...of)}</td>`).join("")}</tr>`,
+  ).join("");
+  // The same totals as a block per lineup above the men, for a screen too narrow for the foot rows (lineups-compare.css shows one or the other).
+  const blocks = sel
+    .map(
+      (l, i) =>
+        `<div class="cp-tot"><div class="cp-tn">${tag.get(l.key)} <small>${esc(nameOf(l))}</small></div>${TOTALS.map(([label, , ...of]) => `<div><span>${label}</span><b>${total(l, i, ...of)}</b></div>`).join("")}</div>`,
+    )
+    .join("");
+  return `<div class="cp-tots">${blocks}</div><div class="cp-scroll"><table class="cp-t cp-h"><thead><tr class="cp-cap"><th class="tx" colspan="${5 + sel.length}">${rows.filter((r) => r.shared).length} men in all, ${rows.filter((r) => !r.shared).length} that differ</th></tr><tr><th class="tx">Man</th><th class="tx">Team</th><th class="n">Salary</th><th class="n">Proj</th><th class="n">Comb%</th>${head}</tr></thead><tbody>${body}${foot}</tbody></table></div>`;
 }
 
 /**

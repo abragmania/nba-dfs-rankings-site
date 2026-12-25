@@ -1,8 +1,8 @@
 // The News column right of the Player list's filter rows (Adam picked mock-up A, 12-24): the slate's change log as short lines, newest first (news-lines.js),
 // read with the Log tab's GET at a slate load and after each new pull. It also moves Full screen and Columns to the second row, which the column's layout
 // needs. The phone view has its own strip of the same lines, made here and placed by phone.js. The app and the public site alike. Read only.
-import { esc, logo } from "./board-util.js?v=1eb5455001cf";
-import { newsLines, shortName } from "./news-lines.js?v=1eb5455001cf";
+import { esc, logo } from "./board-util.js?v=fc6f98847f8b";
+import { newsLines, shortName } from "./news-lines.js?v=fc6f98847f8b";
 
 const TIME = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
 const tone = (to) => (to === "Out" ? "nw-out" : to === "In" ? "nw-in" : "nw-oth");
@@ -19,13 +19,14 @@ function manHtml(m) {
 
 function lineHtml(l) {
   const ins = l.men.filter((m) => l.confirmed && !m.to),
-    rest = l.men.filter((m) => !ins.includes(m)).map(manHtml);
-  const five = l.confirmed
-    ? [
-        `<span class="nw-who">five set</span>${ins.length ? `: ${ins.map((m) => esc(shortName(m.name))).join(", ")} start` : ""}`,
-      ]
-    : [];
-  // each minutes move is its own span, so a line too wide for the column loses a whole move, never part of a name (trimLines)
+    rest = l.men.filter((m) => !ins.includes(m));
+  // each man and each minutes move is its own span, so a line too wide for the column loses whole ones, never part of a name (trimLines)
+  const item = (html, sep, cls = "") => `<span class="nw-i${cls}">${sep}${html}</span>`;
+  const starters = ins.length
+    ? `${ins.map((m, i) => item(esc(shortName(m.name)), i ? ", " : ": ", " nw-s")).join("")}<span class="nw-st"> start</span>`
+    : "";
+  const five = l.confirmed ? `<span class="nw-who">five set</span>${starters}` : "";
+  const men = five + rest.map((m, i) => item(manHtml(m), five || i ? ", " : "")).join("");
   const moves = l.fallout
     .slice(0, 2)
     .map(
@@ -35,26 +36,57 @@ function lineHtml(l) {
     .join("");
   const fx = moves ? `<span class="nw-fx"> <span class="nw-mu">→</span> ${moves}</span>` : "";
   // the team's logo leads the line, as it does every man's row on this page (Adam 11:57 PM 12-24, "I see very few logos"); the phone's strip hides it (phone view unchanged)
-  const body = `${logo(l.team, "xs nw-lg")}<b style="color:${esc(l.colour)}">${esc(l.team)}</b> ${[...five, ...rest].join(", ")}${fx}`;
-  const plain = body.replace(/<[^>]+>/g, "");
-  return `<div class="nw-row"><span class="nw-t">${TIME.format(new Date(l.at)).replace(/\s?[AP]M$/, "")}</span><div class="nw-b" title="${esc(plain)}">${body}</div></div>`;
+  const body = `${logo(l.team, "xs nw-lg")}<b style="color:${esc(l.colour)}">${esc(l.team)}</b> ${men}${fx}`;
+  return `<div class="nw-row"><span class="nw-t">${TIME.format(new Date(l.at)).replace(/\s?[AP]M$/, "")}</span><div class="nw-b"><span class="nw-line">${body}<span class="nw-more" hidden></span></span></div></div>`;
 }
 
-/** A line wider than its column drops its second minutes move, then its first (the hover keeps both); still too wide, it ends in an ellipsis, never a second line (Adam 1:12 PM 12-24). A move is never cut mid-name (Adam 2:48 PM 12-24, idea 6). */
+/** A line wider than its column hides whole minutes moves (last first), then whole men, and ends "+N more" with N the number hidden; never a second line
+ *  (Adam 1:12 PM 12-24) and never a name cut short (Adam 2:48 PM 12-24, idea 6). The hover carries the whole line, and a tap opens it (nw-full). */
 function trimLines(list) {
-  if (!list.clientWidth) return; // not on screen: measured when it is (the size observer)
   for (const b of list.querySelectorAll(".nw-b")) {
-    const moves = [...b.querySelectorAll(".nw-m")],
-      fx = b.querySelector(".nw-fx"),
-      over = () => b.scrollWidth > b.clientWidth;
-    for (const el of [...moves, ...(fx ? [fx] : [])]) el.hidden = false;
-    b.classList.remove("nw-wrap");
-    for (let i = moves.length - 1; i >= 0 && over(); i--) {
-      moves[i].hidden = true;
-      if (!i) fx.hidden = true;
+    const line = b.querySelector(".nw-line"),
+      more = line.querySelector(".nw-more"),
+      fx = line.querySelector(".nw-fx"),
+      start = line.querySelector(".nw-st"),
+      items = [...line.querySelectorAll(".nw-i, .nw-m")];
+    for (const el of [...items, fx, start]) if (el) el.hidden = false;
+    more.hidden = true;
+    more.textContent = "";
+    b.title = line.textContent;
+    b.classList.remove("nw-cut");
+    if (!list.clientWidth || b.classList.contains("nw-full")) continue; // not on screen: measured when it is (the size observer)
+    const over = () => line.getBoundingClientRect().width > b.getBoundingClientRect().width + 0.5,
+      shown = (sel) => [...line.querySelectorAll(sel)].some((el) => !el.hidden);
+    let hidden = 0;
+    // moves come after the men in the line, so from the end back is the order they go
+    for (let i = items.length - 1; i >= 0 && over(); i--) {
+      items[i].hidden = true;
+      if (fx) fx.hidden = !shown(".nw-m");
+      if (start) start.hidden = !shown(".nw-s"); // "start" goes with the last starter's name
+      more.textContent = ` +${++hidden} more`;
+      more.hidden = false;
+      b.classList.add("nw-cut");
     }
-    if (over()) b.classList.add("nw-wrap");
   }
+}
+
+/** A tap on a cut line opens it whole, the next closes it; false for a tap anywhere else, which opens or closes the column. */
+function tapLine(e, box) {
+  const b = e.target.closest?.(".nw-b.nw-cut, .nw-b.nw-full");
+  if (!b) return false;
+  if (b.classList.toggle("nw-full")) {
+    box.classList.add("open");
+    box.firstElementChild.setAttribute("aria-expanded", "true");
+  }
+  trimLines(box.lastElementChild);
+  return true;
+}
+
+/** Closing the column (or the strip) puts its opened lines back to one line. */
+function closed(box) {
+  for (const b of box.querySelectorAll(".nw-full")) b.classList.remove("nw-full");
+  box.lastElementChild.scrollTop = 0;
+  trimLines(box.lastElementChild);
 }
 
 /** The phone's strip: the latest lines under one heading, a tap opens the whole list and the next closes it (phone.css). */
@@ -62,10 +94,11 @@ function phoneStrip() {
   const strip = document.createElement("div");
   strip.id = "phNews";
   strip.innerHTML = `<button type="button" class="nw-h" aria-expanded="false">News</button><div class="nw-list" aria-label="News"></div>`;
-  strip.addEventListener("click", () => {
+  strip.addEventListener("click", (e) => {
+    if (tapLine(e, strip)) return;
     const open = strip.classList.toggle("open");
     strip.firstElementChild.setAttribute("aria-expanded", String(open));
-    if (!open) strip.lastElementChild.scrollTop = 0;
+    if (!open) closed(strip);
   });
   document.body.append(strip); // out of sight until phone.js puts it on its Players screen
   return strip;
@@ -81,10 +114,10 @@ export function createNewsCol({ api, colourOf }) {
   $("fbar").append(col);
   // where the column has no room beside the filters (an iPad upright), it is one line that a tap opens and the next closes (ui-sweep.css); on a desktop the class changes nothing
   col.addEventListener("click", (e) => {
-    if (e.target.closest?.("a,[data-dk-id]")) return;
+    if (e.target.closest?.("a,[data-dk-id]") || tapLine(e, col)) return;
     const open = col.classList.toggle("open");
     col.firstElementChild.setAttribute("aria-expanded", String(open));
-    if (!open) col.lastElementChild.scrollTop = 0;
+    if (!open) closed(col);
   });
   const lists = [col, phoneStrip()].map((el) => el.querySelector(".nw-list"));
   const show = (html) => {

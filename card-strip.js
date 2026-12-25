@@ -2,10 +2,10 @@
 // them, what else is known about his minutes and status (ours against TwoGun's is the table under it, card-figures.js): where our minutes come from, his usual minutes and tonight's change, his last game's minutes and role
 // and his last 3 games' minutes average, his status tag, and whether his lineup spot is confirmed or expected. Small labels, bold values, explanations in hovers; DOM-free strings, tested in node.
 // A missing figure is the board's dash with its reason, never zero (RULES R1, G62).
-import { esc, wholeText, sgnMin, figSourceWord, statusBadge } from "./board-util.js?v=1eb5455001cf";
-import { minChg } from "./player-table.js?v=1eb5455001cf";
-import { isNum } from "./figures.js?v=1eb5455001cf";
-import { dcls } from "./console-model.js?v=1eb5455001cf";
+import { esc, wholeText, sgnMin, figSourceWord, statusBadge } from "./board-util.js?v=fc6f98847f8b";
+import { minChg } from "./player-table.js?v=fc6f98847f8b";
+import { isNum } from "./figures.js?v=fc6f98847f8b";
+import { dcls } from "./console-model.js?v=fc6f98847f8b";
 
 /** His recent minutes from the season's log (newest first): { last: { min, started }, avg3, n } or { why } when the log is not usable. Pure. */
 export function recentMinutes(log) {

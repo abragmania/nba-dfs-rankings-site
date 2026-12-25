@@ -1,8 +1,8 @@
 // The Entries screen's TIPS strip (entries late swap, Adam 11-18): one chip per game. A game that has not started is a button that excludes
 // it from every re-optimize (its men are never added) or lets it back in; a started game's chip is not clickable. The excluded games are
 // kept on the server with the screen's state (op "excludeGames"), so this file only draws them and builds the request.
-import { esc, chipTime } from "./lsw-common.js?v=1eb5455001cf";
-import { logo, shortTime } from "./board-util.js?v=1eb5455001cf";
+import { esc, chipTime } from "./lsw-common.js?v=fc6f98847f8b";
+import { logo, shortTime } from "./board-util.js?v=fc6f98847f8b";
 
 /** The strip's chips for model M. */
 export function gamesHtml(M) {

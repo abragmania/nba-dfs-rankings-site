@@ -8,16 +8,16 @@
 // The state (which player, which log) lives in createCardState and the markup in cardHtml, both DOM-free so the swap
 // rule is tested: opening a player shows Loading at once, and a log that arrives for a panel since closed or swapped is
 // dropped (its request is also aborted).
-import { esc, logo, ICON, statusBadge, focusSelector, restDot, wholeText, shortTime } from "./board-util.js?v=1eb5455001cf";
-import { gamesProblem, usgCell, usgNote, fetchedAt, logThrough } from "./gamerow.js?v=1eb5455001cf";
-import { shortDay, absenceSpan } from "./absence-view.js?v=1eb5455001cf";
-import { createUsageState, usageHtml, chartModel, fetchUsageHttp, closeUsageHttp } from "./card-usage.js?v=1eb5455001cf";
-import { wireChart } from "./card-chart.js?v=1eb5455001cf";
-import { cardSourceHtml, newsHtml } from "./card-tiles.js?v=1eb5455001cf";
-import { cardFiguresHtml, SEC_DEFAULT, readSecOpen, writeSecOpen } from "./card-figures.js?v=1eb5455001cf";
-import { stripInfoHtml } from "./card-strip.js?v=1eb5455001cf";
-import { bioHtml } from "./card-bio.js?v=1eb5455001cf";
-import { cutHtml } from "./cash-cards.js?v=1eb5455001cf";
+import { esc, logo, ICON, statusBadge, focusSelector, restDot, wholeText, shortTime, topStamps } from "./board-util.js?v=fc6f98847f8b";
+import { gamesProblem, usgCell, usgNote, fetchedAt, logThrough } from "./gamerow.js?v=fc6f98847f8b";
+import { shortDay, absenceSpan } from "./absence-view.js?v=fc6f98847f8b";
+import { createUsageState, usageHtml, chartModel, fetchUsageHttp, closeUsageHttp } from "./card-usage.js?v=fc6f98847f8b";
+import { wireChart } from "./card-chart.js?v=fc6f98847f8b";
+import { cardSourceHtml, newsHtml } from "./card-tiles.js?v=fc6f98847f8b";
+import { cardFiguresHtml, SEC_DEFAULT, readSecOpen, writeSecOpen } from "./card-figures.js?v=fc6f98847f8b";
+import { stripInfoHtml } from "./card-strip.js?v=fc6f98847f8b";
+import { bioHtml } from "./card-bio.js?v=fc6f98847f8b";
+import { cutHtml } from "./cash-cards.js?v=fc6f98847f8b";
 
 // Why a game's Started cell is a dash (starts.js started_why); a dash is never blank, so a missing box never looks like a bench game. A log with no started field at all (an older baked file) is "unworked".
 const START_WHY = {
@@ -179,6 +179,15 @@ export function figureSource(slate) {
   const said = [s.salary, s.projection, s.proj_own].filter((t) => typeof t === "string" && !t.startsWith("none"));
   if (!said.length) return null;
   return said.some((t) => /board\.csv|board_row|get_nba|twogun/i.test(t)) ? "TwoGun NBA board" : said[0];
+}
+
+/** When the source figureSource names was current, as the slate file stamps it: TwoGun's board time for its board, else the named file's own saved time; null when it carries none. */
+export function figureAsOf(slate) {
+  const source = figureSource(slate);
+  if (!source) return null;
+  if (source === "TwoGun NBA board") return topStamps(slate).board;
+  const own = Object.entries(slate.as_of_by_source ?? {}).find(([file]) => source.startsWith(file));
+  return own?.[1]?.saved ?? null;
 }
 
 /** Swaps only the header's status badge inside its stable wrapper (a mark moved while the card is open); nothing else in the card is redrawn, so a role box being typed in stays. Returns whether a wrapper was found. */

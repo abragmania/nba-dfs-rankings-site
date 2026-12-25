@@ -223,7 +223,7 @@ body.phone #opt .actnote.bstate{display:none} /* the Built lineups list on the s
 /* a phone has no hover to read a cut line by: its lines wrap, and the time column is only as wide as a time (the desktop keeps one line, board-cells.css) */
 @media (max-width:599px){
   #phNews .nw-row{grid-template-columns:2.25rem minmax(0,1fr)}
-  #phNews .nw-b{white-space:normal;overflow:visible;text-overflow:clip;padding-bottom:0.125rem}
+  #phNews .nw-b{white-space:normal;overflow:visible;padding-bottom:0.125rem}
 }
 .ph-search{display:block;width:100%;min-height:2.75rem;margin:0.5rem 0;padding:0 0.75rem;background:var(--p);border:1px solid var(--ln);font-size:1rem}
 .ph-search:focus{outline:none;border-color:var(--am)}

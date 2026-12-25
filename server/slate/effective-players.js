@@ -1,16 +1,16 @@
 // The slate's players as the board, the optimizer and the console build them: our projections or TwoGun's, Adam's overrides on top.
 // Moved out of server/server.js unchanged (file split, 11-17); one copy.
-import { error, warn } from "../../site/shim/log.js?v=1eb5455001cf";
-import { throwIfCodeFault } from "../lib/bad-input.js?v=1eb5455001cf";
-import { readScenarios, heldTeams } from "./scenarios.js?v=1eb5455001cf";
-import { withInFigures } from "./out-pool.js?v=1eb5455001cf";
-import { readOverrides, mergeOverrides } from "./overrides.js?v=1eb5455001cf";
-import { MARK_MODES, marksOrNone, marksTrouble } from "./mode-marks.js?v=1eb5455001cf";
-import { withModes } from "../../mode-rows.js?v=1eb5455001cf";
-import { withFloor } from "../../floor.js?v=1eb5455001cf";
-import { withLook } from "../lib/file-looks.js?v=1eb5455001cf";
-import { fail } from "./http-helpers.js?v=1eb5455001cf";
-import { withMainOwnership } from "../ownership/board-own.js?v=1eb5455001cf";
+import { error, warn } from "../../site/shim/log.js?v=fc6f98847f8b";
+import { throwIfCodeFault } from "../lib/bad-input.js?v=fc6f98847f8b";
+import { readScenarios, heldTeams } from "./scenarios.js?v=fc6f98847f8b";
+import { withInFigures } from "./out-pool.js?v=fc6f98847f8b";
+import { readOverrides, mergeOverrides } from "./overrides.js?v=fc6f98847f8b";
+import { MARK_MODES, marksOrNone, marksTrouble } from "./mode-marks.js?v=fc6f98847f8b";
+import { withModes } from "../../mode-rows.js?v=fc6f98847f8b";
+import { withFloor } from "../../floor.js?v=fc6f98847f8b";
+import { withLook } from "../lib/file-looks.js?v=fc6f98847f8b";
+import { fail } from "./http-helpers.js?v=fc6f98847f8b";
+import { withMainOwnership } from "../ownership/board-own.js?v=fc6f98847f8b";
 
 /** The teams the board is held for, for mergeOverrides' guard on the teams it is not (R4); null when the scenarios file cannot be read, so no comparison is made (the board foot names held numbers a resend did not refresh). */
 function heldFor(slate) {

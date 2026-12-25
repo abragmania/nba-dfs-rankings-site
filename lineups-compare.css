@@ -49,3 +49,21 @@
 .cp-h tr.tot em.up{color:var(--gr)}.cp-h tr.tot em.dn{color:var(--rd)}
 .cp-clear{background:none;border:1px solid var(--ln);color:var(--mu);font-size:0.6875rem;padding:0.125rem 0.5rem;margin-left:0.5rem}
 .cp-clear:hover{color:var(--tx)}
+.cp-tots{display:none}
+/* A phone and an upright iPad: head to head's totals are a block per lineup above the men, so none of them is off the side of the screen. */
+@media (max-width:599px), (pointer:coarse) and (max-height:500px), (pointer:coarse) and (max-width:1023px){
+  .cp-tots{display:grid;grid-template-columns:repeat(auto-fill,minmax(13rem,1fr));gap:0.375rem;margin-bottom:0.375rem}
+  .cp-tot{border:1px solid var(--ln);background:var(--p2);padding:0.3125rem 0.5rem;font-size:0.75rem;font-variant-numeric:tabular-nums}
+  .cp-tot div{display:flex;justify-content:space-between;align-items:baseline;gap:0.375rem}
+  .cp-tot span{color:var(--mu)}
+  .cp-tot .cp-tn{display:block;font-weight:700}
+  .cp-tot small{font-size:0.625rem;font-weight:600;color:var(--dim)}
+  .cp-tot em{font-style:normal;font-weight:600;font-size:0.6875rem;color:var(--mu);margin-left:0.25rem}
+  .cp-tot em.up{color:var(--gr)}.cp-tot em.dn{color:var(--rd)}
+  .cp-h tr.tot,.cp-h th small{display:none}
+}
+/* a phone's men: tighter cells, so the lineup columns are on the screen too */
+@media (max-width:599px){
+  .cp-h{font-size:0.6875rem}
+  .cp-h th,.cp-h td,.cp-h td.mn{padding-left:0.25rem;padding-right:0.25rem}
+}

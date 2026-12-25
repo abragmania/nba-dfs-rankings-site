@@ -1,5 +1,5 @@
 // The console's moves on his work: history and ripple, saving, pins, roles, who is out, hand-outs. Each takes the console's shared state `c`.
-import { keyOf, adjText } from "./console-engine.js?v=1eb5455001cf";
+import { keyOf, adjText } from "./console-engine.js?v=fc6f98847f8b";
 import {
   calc,
   canonRecord,
@@ -13,16 +13,16 @@ import {
   rolesText,
   sgn,
   textSig,
-} from "./console-model.js?v=1eb5455001cf";
-import { createUnsaved, inGroups } from "./leave-saves.js?v=1eb5455001cf";
-import { REPLAY_ROUNDS } from "./console-replay.js?v=1eb5455001cf";
-import { FN, fmtv } from "./console-cmd.js?v=1eb5455001cf";
-import { COLS } from "./console-render.js?v=1eb5455001cf";
-import { PIN_MAX } from "./override-limits.js?v=1eb5455001cf";
-import { EMPTY_RECORD } from "./figures.js?v=1eb5455001cf";
-import { alignNews, endNewsOuts, marksOf } from "./console-marks.js?v=1eb5455001cf";
-import { addMove } from "./depth-cols.js?v=1eb5455001cf";
-import { toggleOut, setRole, clearStanding } from "./console-edits.js?v=1eb5455001cf";
+} from "./console-model.js?v=fc6f98847f8b";
+import { createUnsaved, inGroups } from "./leave-saves.js?v=fc6f98847f8b";
+import { REPLAY_ROUNDS } from "./console-replay.js?v=fc6f98847f8b";
+import { FN, fmtv } from "./console-cmd.js?v=fc6f98847f8b";
+import { COLS } from "./console-render.js?v=fc6f98847f8b";
+import { PIN_MAX } from "./override-limits.js?v=fc6f98847f8b";
+import { EMPTY_RECORD } from "./figures.js?v=fc6f98847f8b";
+import { alignNews, endNewsOuts, marksOf } from "./console-marks.js?v=fc6f98847f8b";
+import { addMove } from "./depth-cols.js?v=fc6f98847f8b";
+import { toggleOut, setRole, clearStanding } from "./console-edits.js?v=fc6f98847f8b";
 export {
   setNews,
   undoNews,
@@ -46,7 +46,7 @@ export {
   saveCombo,
   clearCombo,
   comboUsageGains,
-} from "./console-edits.js?v=1eb5455001cf";
+} from "./console-edits.js?v=fc6f98847f8b";
 
 const THR = { m: 0.05, u: 0.05, d: 0.004, p: 0.05 };
 const EMPTY_RECORD_TEXT = JSON.stringify(EMPTY_RECORD());

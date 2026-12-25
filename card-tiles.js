@@ -1,13 +1,14 @@
 // The player panel's source line and News box (Adam's Layout A+C, 11-13); its figures table is card-figures.js (Adam 3:21 PM 12-09, direction A). DOM-free strings, tested in node.
 // Every figure is the board's own for him; a missing one is the board's dash with its reason, never zero and never another man's (RULES R1, G62).
-import { esc, hasHis, isoToEastern } from "./board-util.js?v=1eb5455001cf";
-import { cardWord } from "./news-status.js?v=1eb5455001cf";
+import { esc, hasHis, isoToEastern } from "./board-util.js?v=fc6f98847f8b";
+import { cardWord } from "./news-status.js?v=fc6f98847f8b";
 
 /** The source line at the foot of the panel: whose figures the Tonight tiles are, as of when, and whether his own changes are in them. */
 export function cardSourceHtml(p, figs, dash) {
   const yours =
     (hasHis(p) ? " Proj and Comb% include your changes." : "") + (p.his_in_note ? ` ${esc(p.his_in_note)}` : "");
-  return `<div class="psrc">Source: ${figs?.source ? esc(figs.source) : dash("no source in this slate file")}, as of ${figs?.asOf ? esc(figs.asOf) : dash("no board time in this slate file")}.${yours}</div>`;
+  const asOf = figs?.asOf ? `, as of ${esc(figs.asOf)}` : ""; // a source with no time of its own says none
+  return `<div class="psrc">Source: ${figs?.source ? esc(figs.source) : dash("no source in this slate file")}${asOf}.${yours}</div>`;
 }
 
 /** The News box: his newest status card in full (never cut short), with its word and time, under "Basketball Monster news". With no card: the reason when the lineup/news read
