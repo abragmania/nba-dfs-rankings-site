@@ -1,7 +1,7 @@
 // Screen 1, Upload (entries late swap): drop or choose the DraftKings entries file, use the last upload, recent uploads. The file is kept on
 // disk by the server, so the screen says so and does not claim it stays in the tab. The board-age warning stays.
-import { esc } from "./lsw-common.js?v=41021545e644";
-import { shortTime } from "./board-util.js?v=41021545e644";
+import { esc } from "./lsw-common.js?v=05ee5b6cc8c2";
+import { shortTime } from "./board-util.js?v=05ee5b6cc8c2";
 
 const COLS = ["Entry ID", "Contest Name", "Contest ID", "Entry Fee", "PG", "SG", "SF", "PF", "C", "G", "F", "UTIL"];
 const STEPS = [
@@ -43,7 +43,18 @@ export function uploadHtml(L) {
   const ups = L.uploads ?? [];
   const last = ups[0];
   const age = L.boardAge;
-  const old = age && age.minutes > 30;
+  // Judged as the header judges it (pull-now-fresh.js): the last check decides red or amber, the board's own time is only shown.
+  // A board hours old is fine when a recent check found nothing newer; the header's words say which.
+  const head = globalThis.document?.getElementById?.("pullNowStat"),
+    level = head?.classList.contains("fred") ? "red" : head?.classList.contains("famber") ? "amber" : "ok",
+    sumEl = head?.querySelector(".pnsumtext"),
+    said = // its own words only, not the phone's "pulled" time the header hides inside it
+      [...(sumEl?.childNodes ?? [])]
+        .filter((n) => n.nodeType === 3)
+        .map((n) => n.textContent)
+        .join("")
+        .trim() || null;
+  const old = level === "red";
   const touch = globalThis.matchMedia?.("(pointer:coarse)").matches; // there is nothing to drag a file with on a touch screen, so the words say to choose one
   return `<div class="up-grid">
 <section class="drop" id="lswDrop" tabindex="0">
@@ -57,8 +68,8 @@ ${L.upMsg ? `<div class="msg err">${esc(L.upMsg)}</div>` : ""}
 <aside class="how">
 <h4>How entries work</h4>
 ${STEPS.map((s, i) => `<div class="step"><b>${i + 1}</b><div><h3>${s[0]}</h3><p>${esc(touch ? SHORT_STEPS[i] : s[1])}</p></div></div>`).join("")}
-${touch && !age ? "" : `<div class="agebox ${old ? "old" : ""}"><span>Board</span><b>${age ? esc(age.label) : L.boardMissing ? "no saved time" : "—"}</b><span>${age ? `${age.minutes} min old` : L.boardMissing ? "no board or salary time" : "age unknown"}</span></div>`}
-<div class="warn">If your board is more than 30 minutes old, pull it before you fill or swap: late news will not be in these numbers.</div>
+${touch && !age ? "" : `<div class="agebox ${old ? "old" : ""}"><span>Board</span><b>${age ? esc(age.label) : L.boardMissing ? "no saved time" : "—"}</b><span>${age ? esc(said ?? `${age.minutes} min old`) : L.boardMissing ? "no board or salary time" : "age unknown"}</span></div>`}
+${level === "ok" ? "" : `<div class="warn">Pull now before you fill or swap, or late news will not be in these numbers.</div>`}
 </aside>
 <section class="cols"><h4>What the app looks for in the file</h4><div class="colgrid">${COLS.map((c) => `<span>${esc(c)}</span>`).join("")}</div></section>
 <section class="recent"><h4>Recent uploads</h4>

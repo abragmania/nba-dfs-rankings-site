@@ -1,8 +1,8 @@
 // The board page's scenario, Console and view switches: the scenario toggle, the Console open and close and the view set, moved out of board.js.
-import { pullOf } from "./slate-refresh.js?v=41021545e644";
-import { renderUpdLine } from "./board-load.js?v=41021545e644";
-import { renderTop } from "./board-render.js?v=41021545e644";
-import { $, S, scenarioConsole, scenarioTab, logTab, cv, panel, fixTableWidth } from "./board.js?v=41021545e644";
+import { pullOf } from "./slate-refresh.js?v=05ee5b6cc8c2";
+import { renderUpdLine } from "./board-load.js?v=05ee5b6cc8c2";
+import { renderTop } from "./board-render.js?v=05ee5b6cc8c2";
+import { $, S, scenarioConsole, scenarioTab, logTab, cv, panel, fixTableWidth } from "./board.js?v=05ee5b6cc8c2";
 
 export function setScenario(open) {
   if (open) {

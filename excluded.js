@@ -2,7 +2,7 @@
 // in easily". A man our minutes engine has not playing (our own injury feeds, or his own Out: figures.js outFor) is EXCLUDED as a derived state: shown in the Player list's Excluded section in Cash and
 // GPP alike, never written into his saved exclusions (cache/picks), so when a feed drops the Out he comes back by himself. His un-exclude of such a man is his In on the Minutes page (POST action "in"),
 // which the engine and outFor already honour, so it sticks and wins until he undoes it. His own excludes are untouched. Pure; one copy for the board and the public site.
-import { doubtfulNow, outFor } from "./figures.js?v=41021545e644";
+import { doubtfulNow, outFor } from "./figures.js?v=05ee5b6cc8c2";
 
 /** The men excluded because they are not playing tonight (outFor with the engine; his In beats a feed's Out): their dk_ids. */
 export const autoExcluded = (players) =>
