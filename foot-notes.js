@@ -1,7 +1,7 @@
 // The tabs' explaining text (Adam 10:00 AM 12-01: "all the footer text and explanatory stuff is not going to be read, ever"): a tab draws only what he must act on (a warning,
 // kept short in the tab) and hands every other line here; the pull dropdown's Notes section (foot-sections.js, pull-now.js) shows them, counted by tab, so nothing is dropped (G62, G64).
 // An explanation tied to one figure is a tap-to-reveal "i" beside it (whyHtml), never a standing block. Pure strings plus one small registry (no browser needed to test it).
-import { esc } from "./board-util.js?v=6c310d7a5ef3";
+import { esc } from "./board-util.js?v=80bf9a4d9138";
 
 /** Whether a line says something went wrong or was left out (G62): it stays visible in its tab. Everything else is background. Pure. */
 export const WARNING_RE =
