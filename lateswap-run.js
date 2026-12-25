@@ -1,12 +1,12 @@
 // The optimizer panel's Late optimize run, moved out of lateswap-panel.js (a file over 600 lines is split at a seam): what a run sends, the
 // build itself, the record a run is kept with and the checks before the DK file. The working lineup's own steps stay in lateswap-panel.js.
-import { SLOTS } from "./slots.js?v=9d2ac6c4e823";
-import { goneRefusal, lateEntries, startedSince } from "./lateswap.js?v=9d2ac6c4e823";
-import { sentLimits } from "./row-limits.js?v=9d2ac6c4e823";
-import { lsView, refresh, readNow, countOf, seatSelected } from "./lateswap-panel.js?v=9d2ac6c4e823";
-import { names } from "./lateswap-notes.js?v=9d2ac6c4e823";
-import { frozenMen } from "./lineups-list.js?v=9d2ac6c4e823";
-import { oldLine } from "./build-stamps.js?v=9d2ac6c4e823";
+import { SLOTS } from "./slots.js?v=1f5e423dc47b";
+import { goneRefusal, lateEntries, startedSince } from "./lateswap.js?v=1f5e423dc47b";
+import { sentLimits } from "./row-limits.js?v=1f5e423dc47b";
+import { lsView, refresh, readNow, countOf, seatSelected } from "./lateswap-panel.js?v=1f5e423dc47b";
+import { names } from "./lateswap-notes.js?v=1f5e423dc47b";
+import { frozenMen } from "./lineups-list.js?v=1f5e423dc47b";
+import { oldLine } from "./build-stamps.js?v=1f5e423dc47b";
 
 /** What a Late optimize run sends: with Settings on, every Build setting of the clicked mode plus its Min % and Max % (Adam 9:26 PM
  *  12-08); with Settings off only the count and, in Cash, the number it builds on (the server reads no other setting and no pick of his then). Pure. */

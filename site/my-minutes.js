@@ -5,9 +5,9 @@
 //   kept     { schema, slate, teams: { TEAM: { marks: { chart key: mark | null }, status: { id: "in" | null }, min: { id: { value, at, role } }, depth: [his moves not as published] } } }; a null: the published one is taken off.
 // A man he never touched follows the newest publish, a man he did touch keeps his (the rule of layers.js); a mark put back as published, or his own mark cleared, leaves no difference, so the man is on the
 // published figure again. A team is worked again when it has a kept difference, or when his Console calls on it (who is In or Out, scenarios.json) are not the published ones.
-import fs, { seed, peek, dropKept, readRaw } from "./shim/fs.js?v=9d2ac6c4e823";
-import { baselines } from "./layers.js?v=9d2ac6c4e823";
-import { isNum, isPlain, round2 } from "../figures.js?v=9d2ac6c4e823";
+import fs, { seed, peek, dropKept, readRaw } from "./shim/fs.js?v=1f5e423dc47b";
+import { baselines } from "./layers.js?v=1f5e423dc47b";
+import { isNum, isPlain, round2 } from "../figures.js?v=1f5e423dc47b";
 import {
   badRoleMarks,
   boardNews,
@@ -17,11 +17,11 @@ import {
   picksById,
   roleBodyProblem,
   rolesToSave,
-} from "../role-marks.js?v=9d2ac6c4e823";
-import { STAMP_ROLES } from "../typed-stamp.js?v=9d2ac6c4e823";
-import { tierScenario } from "../console-tier.js?v=9d2ac6c4e823";
-import { scenario, teamFor, emptyPins } from "../console-engine.js?v=9d2ac6c4e823";
-import { ROLE_OF_TIER } from "../minutes-plan.js?v=9d2ac6c4e823";
+} from "../role-marks.js?v=1f5e423dc47b";
+import { STAMP_ROLES } from "../typed-stamp.js?v=1f5e423dc47b";
+import { tierScenario } from "../console-tier.js?v=1f5e423dc47b";
+import { scenario, teamFor, emptyPins } from "../console-engine.js?v=1f5e423dc47b";
+import { ROLE_OF_TIER } from "../minutes-plan.js?v=1f5e423dc47b";
 import {
   assemble,
   boostParts,
@@ -30,16 +30,16 @@ import {
   rateAtFactor,
   scenarioRates,
   usageShares,
-} from "../usage-rate.js?v=9d2ac6c4e823";
-import { rateEffects, OPP_PARTS } from "../rate-effects.js?v=9d2ac6c4e823";
-import { MIN_MAX, minutesPage, withMinutesPage } from "../server/slate/edits-shape.js?v=9d2ac6c4e823";
-import { teamCalls } from "../server/slate/out-pool.js?v=9d2ac6c4e823";
-import { heldTeams, readScenarios } from "../server/slate/scenarios.js?v=9d2ac6c4e823";
-import { valueFrom } from "../server/slate/overrides.js?v=9d2ac6c4e823";
-import { checkBody, applyEdit } from "../server/minutes/edits.js?v=9d2ac6c4e823";
-import { MinutesError, emptyTeamEdits } from "../server/minutes/store.js?v=9d2ac6c4e823";
-import { badMoves } from "../depth-cols.js?v=9d2ac6c4e823";
-import { diffMoves, layDepth, mergeMoves } from "./my-depth.js?v=9d2ac6c4e823";
+} from "../usage-rate.js?v=1f5e423dc47b";
+import { rateEffects, OPP_PARTS } from "../rate-effects.js?v=1f5e423dc47b";
+import { MIN_MAX, minutesPage, withMinutesPage } from "../server/slate/edits-shape.js?v=1f5e423dc47b";
+import { teamCalls } from "../server/slate/out-pool.js?v=1f5e423dc47b";
+import { heldTeams, readScenarios } from "../server/slate/scenarios.js?v=1f5e423dc47b";
+import { valueFrom } from "../server/slate/overrides.js?v=1f5e423dc47b";
+import { checkBody, applyEdit } from "../server/minutes/edits.js?v=1f5e423dc47b";
+import { MinutesError, emptyTeamEdits } from "../server/minutes/store.js?v=1f5e423dc47b";
+import { badMoves } from "../depth-cols.js?v=1f5e423dc47b";
+import { diffMoves, layDepth, mergeMoves } from "./my-depth.js?v=1f5e423dc47b";
 
 const SCHEMA = 1;
 const at = (slate, name) => `/data/slates/${slate}/${name}`;
@@ -558,6 +558,15 @@ function playRow(p, t, w, slot) {
     tier: e?.tier ?? null,
     ceiling: isNum(e?.ceiling) ? e.ceiling : null,
     raised_ceiling: isNum(e?.raised_ceiling) ? e.raised_ceiling : null,
+    // the steps of his minutes, as server/minutes/board.js puts them on a man: the board's self-check judges a starter by his spot, fill-in and room
+    // (board-check.js checkStarters), so a team worked again here without them would drop out of that check while the app still judges it
+    normal: e?.normal ?? null,
+    upper: e?.upper ?? null,
+    moves: e?.moves ?? [],
+    spot: e?.spot ?? null,
+    minutes_at: e?.minutes_at ?? null,
+    fill_in: e?.fill_in === true,
+    held: e?.held ?? null,
     standing_min: standing,
     basis: e?.basis ?? null,
     flag: e?.flag ?? null,
