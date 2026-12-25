@@ -375,7 +375,7 @@ export function teamModel(
     bench: bySeat(bench, (a, b) => b.min - a.min || b.weight - a.weight),
     rest: bySeat(rest, (a, b) => b.min - a.min || b.weight - a.weight),
     gone: bySeat(gone, (a, b) => b.weight - a.weight),
-    rotation: men.filter((m) => !m.out && m.min >= ROTATION_MIN).length, // "10-man rotation" beside the team's name (Adam 5:42 PM 12-18)
+    rotation: men.filter((m) => !m.out && Math.round(m.min) >= 1).length, // "10-man rotation" beside the team's name (Adam 5:42 PM 12-18): every man we have playing (Adam 9:30 PM 12-24: no team runs 7 men; the 10-minute bar left the 6 to 9 minute men out)
     men: [...five, ...outs, ...bench.filter((m) => !m.starter)],
     usualFive: known.every((r) => r === true) ? true : known.some((r) => r === false) ? false : null,
     benched,
