@@ -1,6 +1,6 @@
 {
-  "publishedAt": "2026-12-25T19:42:40.324Z",
-  "sourceCommit": "04f0feb114b4f44f51f2c9cefb7e73f3115a5838",
+  "publishedAt": "2026-12-25T19:45:22.800Z",
+  "sourceCommit": "ee70e5ef996e753bf42bd032f15065f922983e73",
   "latest": {
     "slate": "2026-12-25-main",
     "players": 174,
@@ -21,13 +21,13 @@
   "pull_facts": {
     "public_reads": {
       "espn_lines": {
-        "ok_ms": 1798226418000,
+        "ok_ms": 1798227883000,
         "failed_ms": null,
         "fails": 0,
         "why": null
       },
       "espn_injuries": {
-        "ok_ms": 1798226418000,
+        "ok_ms": 1798227883000,
         "failed_ms": null,
         "fails": 0,
         "why": null
