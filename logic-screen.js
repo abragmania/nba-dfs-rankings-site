@@ -8,7 +8,7 @@
 //   effect:{ t: "atLeast" | "atMost" | "forbid" | "raise" | "cut", n, set }   (a raise or cut's n is its percent; stage 2, Adam 2:13 PM 12-24)
 // dir is "atLeast", "atMost", "exactly" or "between" (n to n2); counts are kept as typed text until the rule is saved. The relative sets (his teammates, his
 // opponents, a position on his team or the other team) are offered only to a raise or cut, and only once the IF part names a man. Pure but for the HTML strings.
-import { esc } from "./board-util.js";
+import { esc, logo } from "./board-util.js";
 import { SLOTS } from "./slots.js";
 import { blockHead } from "./settings-panel.js";
 import {
@@ -464,6 +464,14 @@ const pickOne = (path, list, now, word) =>
     list.map((x) => [x, x]),
     now,
   )}</select>`;
+/** A team picked by its logo: one button per team, the picked one lit with its code beside it; one tap sets it (data-op lgset). */
+const teamPick = (path, teams, now) =>
+  `<span class="lgtm" role="group" aria-label="team">${teams
+    .map(
+      (t) =>
+        `<button class="lgt${t === now ? " on" : ""}" data-op="lgset" data-p="${path}" data-v="${esc(t)}" aria-pressed="${t === now}" title="${esc(t)}">${logo(t, "xs")}${t === now ? `<b>${esc(t)}</b>` : ""}</button>`,
+    )
+    .join("")}</span>`;
 const numBox = (path, v, word) =>
   `<input class="lgn" data-lge="${path}" value="${esc(v ?? "")}" inputmode="numeric" autocomplete="off" placeholder="#" aria-label="${esc(word)}">`;
 const xBtn = (op, attrs, title) =>
@@ -474,7 +482,7 @@ function searchHtml(path, ed, V, picked) {
   const q = ed.q?.path === path ? ed.q.text : "";
   const hits = q ? manMatches(V.players, q, picked) : [];
   const list = hits.length
-    ? `<div class="lgpick">${hits.map((p) => `<button data-op="lgmanadd" data-p="${path}" data-id="${esc(p.dk_id)}">${esc(p.name)} <i>${esc(p.team ?? "")} ${esc((p.positions ?? []).join("/"))}</i></button>`).join("")}</div>`
+    ? `<div class="lgpick">${hits.map((p) => `<button data-op="lgmanadd" data-p="${path}" data-id="${esc(p.dk_id)}">${p.team ? logo(p.team, "xs") : ""}${esc(p.name)} <i>${esc(p.team ?? "")} ${esc((p.positions ?? []).join("/"))}</i></button>`).join("")}</div>`
     : q
       ? `<div class="lgpick"><span>No player on this slate by that name.</span></div>`
       : "";
@@ -482,7 +490,7 @@ function searchHtml(path, ed, V, picked) {
 }
 
 const chip = (path, id, V) =>
-  `<span class="ovc">${esc(V.nameOf(id))}${xBtn("lgmanx", `data-p="${path}" data-id="${esc(id)}"`, `Take ${V.nameOf(id)} out`)}</span>`;
+  `<span class="ovc">${V.teamOf?.(id) ? logo(V.teamOf(id), "xs") : ""}${esc(V.nameOf(id))}${xBtn("lgmanx", `data-p="${path}" data-id="${esc(id)}"`, `Take ${V.nameOf(id)} out`)}</span>`;
 
 /** A set's picker at path. named (a raise or cut's set only): the men the IF part names, whose teammates and opponents it may offer. */
 function setHtml(path, s, ed, V, named = null) {
@@ -507,7 +515,7 @@ function setHtml(path, s, ed, V, named = null) {
           : `<span class="lgof">name a player in the IF part</span>`;
     return `${by}${rel[3] ? pickOne(`${path}.position`, SLOTS, s.position, "position") : ""}${whose}`;
   }
-  const team = () => pickOne(`${path}.team`, V.teams, s.team, "team");
+  const team = () => teamPick(`${path}.team`, V.teams, s.team);
   const game = () => pickOne(`${path}.game`, V.games, s.game, "game");
   const pos = () => pickOne(`${path}.position`, SLOTS, s.position, "position");
   const parts = {

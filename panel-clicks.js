@@ -174,6 +174,8 @@ export function onClick(X, e) {
       if (!P.lgEd) return; // a stale pick list with no editor open
       P.lgEd.q = null;
       return editRule(X, (dr) => addMan(dr, d.p, d.id));
+    case "lgset": // a team picked by its logo (logic-screen.js teamPick)
+      return editRule(X, (dr) => editDraft(dr, d.p, d.v));
     case "lgmanx":
       return editRule(X, (dr) => dropMan(dr, d.p, d.id));
     case "varsw":

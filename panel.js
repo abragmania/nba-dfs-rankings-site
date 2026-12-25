@@ -252,6 +252,7 @@ function rulesView(P, c, lsRes, teams, games) {
     rows: res?.logic ?? null,
     built: res?.logicBuilt ?? res?.lineups.length ?? 0,
     nameOf: (id) => c.byId.get(id)?.name ?? c.knownName?.(id) ?? `player ${id}`,
+    teamOf: (id) => c.byId.get(id)?.team ?? null,
     players: c.players,
     teams,
     games,

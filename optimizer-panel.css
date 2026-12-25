@@ -131,6 +131,15 @@ body{--fl:#6fd0ff;--flt:var(--fl)}body.light{--flt:#0a6b9c}
   .lu.wk .cap .capt .of{font-size:0.625rem}
   .lu.wk .cap .capt .perop{margin-left:1.625rem}
 }
+/* A narrow panel (the 23rem iPad card, ui-sweep.css; the 1920 panel too): beside the four figures the matchup had about 4rem and read "In MIN…". It takes a line of its own under the name, the whole
+   row's width, and the figures go under it; the row keeps its height (three short lines, no gap). */
+@container (max-width:28rem){
+  .lu.wk .wkr:has(.sn1){grid-template-rows:auto auto auto;row-gap:0}
+  .lu.wk .wkr:has(.sn1) .sl{grid-row:1 / span 3}
+  .lu.wk .wkr:has(.sn1) .sn small{grid-row:2;grid-column:2 / -1;line-height:1.2}
+  .lu.wk .wkr:has(.sn1) .ss,.lu.wk .wkr:has(.sn1) .sp,.lu.wk .wkr:has(.sn1) .sv,.lu.wk .wkr:has(.sn1) .so{grid-row:3;line-height:1.2}
+  .lu.wk .wkr:has(.sn1) .ss{grid-column:4}.lu.wk .wkr:has(.sn1) .sp{grid-column:5}.lu.wk .wkr:has(.sn1) .sv{grid-column:6}.lu.wk .wkr:has(.sn1) .so{grid-column:7}
+}
 /* The optimizer's controls below the sticky band stop under it, not under the table's bar (the page's scroll padding is the bar and header only). */
 .opt .act,.opt .act :is(button,input,select),.opt .act~* :is(button,input,select,a){scroll-margin-top:var(--luh,0rem)}
 .chips{display:flex;gap:0.375rem;margin-left:0.375rem;padding-left:0.75rem;border-left:1px solid var(--ln)}
@@ -199,21 +208,24 @@ body{--fl:#6fd0ff;--flt:var(--fl)}body.light{--flt:#0a6b9c}
 .opt .ovf .seg button{padding:0.1875rem 0.625rem;font-size:0.6875rem}
 .opt .ovmsg{color:var(--rd);white-space:normal}
 .opt .tlim{border-bottom:1px solid var(--ln);padding:0.25rem 1rem 0.375rem;font-size:0.6875rem;color:var(--mu)}
-.opt .tltop{display:flex;flex-wrap:wrap;align-items:center;gap:0.25rem 0.75rem;white-space:nowrap;padding:0.125rem 0}
-.opt .tlt{flex-basis:100%;font-weight:700;color:var(--tx)}
-.opt .tltop label{display:flex;align-items:center;gap:0.375rem}
+.opt .tltop{display:flex;flex-wrap:wrap;align-items:center;gap:0.25rem 0.5rem;white-space:nowrap;padding:0.25rem 0 0.125rem}
 .opt .tlim input{width:2.5rem;height:1.375rem;background:var(--p2);border:1px solid var(--ln);padding:0 0.375rem;font-size:0.8125rem;text-align:right}
 .opt .tlim input::placeholder{color:var(--dim);opacity:.8}
-.opt .tltop button{background:none;border:1px solid var(--am);color:var(--am);padding:0.125rem 0.625rem;font-weight:700;font-size:0.6875rem}
+.opt .tltop button{background:none;border:1px solid var(--am);color:var(--am);padding:0.125rem 0.625rem;font-weight:700;font-size:0.6875rem;min-height:1.375rem}
 .opt .tltop button:hover{background:#ffb00014}
-.opt .tlist{display:grid;grid-template-columns:1fr 1fr;column-gap:1.5rem;max-height:17rem;overflow-y:auto;margin-top:0.25rem}
-.opt .tlr{display:grid;grid-template-columns:minmax(0,1fr) 2.5rem 2.5rem;gap:0.375rem;align-items:center;padding:0.0625rem 0}
-.opt .tlr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.opt .tlr.g span{font-weight:700;color:var(--tx)}
-.opt .tlr.t span{padding-left:1rem}
-.opt .tlh{position:sticky;top:0;z-index:1;background:var(--p);color:var(--dim)}
-.opt .tlh span{text-align:center}
-.opt .tlgm{padding:0.1875rem 0;border-top:1px solid var(--ln)}
+.opt .tltop button:disabled{border-color:var(--ln);color:var(--dim);cursor:not-allowed}
+/* Team limits as a tight grid (settings-panel.js limitsHtml): one row per game, each team's logo, code, min and max, then the game's own pair after "@". A row too wide
+   for the panel puts the game's pair on its own line rather than squeezing the boxes. The header row has the same cells, so "min" and "max" sit over their boxes. */
+.opt .tlist{display:flex;flex-direction:column;gap:0.125rem;margin-top:0.125rem}
+.opt .tlr{--tlb:1.75rem;--tll:1rem;--tlk:1.875rem;display:flex;flex-wrap:wrap;align-items:center;column-gap:0.875rem;row-gap:0.125rem}
+.opt .tlc{display:inline-flex;align-items:center;gap:0.25rem}
+.opt .tlc .logo,.opt .tlc .chipx{width:var(--tll);height:var(--tll);flex:none}
+.opt .tlc b{width:var(--tlk);font-weight:700;color:var(--tx)}
+.opt .tlc u{width:0.75rem;text-decoration:none;text-align:center;color:var(--dim)}
+.opt .tlc s{width:calc(var(--tll) + var(--tlk) + 0.25rem)}
+.opt .tlim .tlc input{width:var(--tlb);padding:0;text-align:center;font-size:0.75rem}
+.opt .tlh{color:var(--dim);font-size:0.5625rem;letter-spacing:0.03rem}
+.opt .tlh i{width:var(--tlb);font-style:normal;text-align:center}
 .opt .tlmsg{color:var(--rd);white-space:normal;padding:0.125rem 0}
 /* Team limits and Rules close to one line saying what is set (settings-panel.js blockHead, Adam 12:04 AM 12-25); the line opens the block in place. */
 .opt .tlim.blk{padding-top:0;padding-bottom:0}
@@ -228,6 +240,63 @@ body{--fl:#6fd0ff;--flt:var(--fl)}body.light{--flt:#0a6b9c}
 body.phone #opt .tlim.blk{padding-top:0;padding-bottom:0}
 body.phone #opt .tlim.blk.open{padding-bottom:0.5rem}
 body.phone #opt .blkh{min-height:2.75rem;font-size:0.875rem}
+/* The settings row (settingsHtml): Unique, Max own (GPP), Team min and Team max as small boxes sized to their numbers, the short label over each. */
+.opt .set.row{display:flex;flex-wrap:wrap;gap:0.375rem 1rem;padding:0.3125rem 1rem 0.4375rem}
+.opt .set.row label{display:flex;flex-direction:column;gap:0.125rem;padding:0;border:0;white-space:nowrap}
+.opt .set.row input{width:2.75rem;margin:0;padding:0 0.375rem}
+.opt .set.row .f-maxTotalOwn input{width:3.5rem}
+.opt .set.row .tlall{align-self:flex-end;height:1.5rem;padding:0 0.625rem;background:none;border:1px solid var(--am);color:var(--am);font-weight:700;font-size:0.6875rem;white-space:nowrap;cursor:pointer}
+.opt .set.row .tlall:hover{background:#ffb00014}
+.opt .set.row+.tlmsg{padding:0 1rem 0.3125rem;border-bottom:1px solid var(--ln)}
+body.phone #opt .set.row .tlall{height:2.5rem;padding:0 0.875rem;font-size:0.8125rem}
+body.phone #opt .set.row+.tlmsg{padding:0 0 0.5rem}
+/* The same at touch size; phone.css's own rules for these boxes (full-width, two to a row) are outranked here, so the settings stay one compact row. */
+body.phone #opt .set.row{display:flex;gap:0.5rem 1rem;padding:0.5rem 0}
+body.phone #opt .set.row label{font-size:0.8125rem}
+body.phone #opt .set.row input{width:3.5rem;height:2.5rem;margin:0}
+body.phone #opt .set.row .f-maxTotalOwn input{width:4.5rem}
+body.phone #opt .tlim .tltop{display:flex;flex-wrap:wrap;gap:0.5rem;padding:0.375rem 0 0}
+body.phone #opt .tlim .tltop button{min-height:2.5rem;padding:0 0.875rem;font-size:0.8125rem}
+body.phone #opt .tlim .tlist{margin-top:0.25rem;gap:0.25rem}
+body.phone #opt .tlim .tlr{--tlb:2.5rem;--tll:1.375rem;--tlk:2.25rem;column-gap:1rem;padding:0;font-size:0.8125rem}
+body.phone #opt .tlim .tlc input{width:var(--tlb);height:2.5rem;font-size:0.9375rem;padding:0}
+body.phone #opt .tlim .tlh{font-size:0.6875rem}
+/* A narrow panel (the iPad's right-hand panel, about 300px): smaller touch boxes so both teams of a game keep one line; the game's pair goes under them. */
+.opt .tlist{container-type:inline-size}
+@container (max-width:21rem){
+  body.phone #opt .tlim .tlr{--tlb:2.125rem;--tll:1.125rem;--tlk:1.875rem;column-gap:0.625rem}
+  body.phone #opt .tlim .tlc input{height:2.25rem}
+}
+/* The Rules section kept compact: the rule's name reads as text until touched, the team pickers are logo buttons, and every man listed carries his team's logo. */
+.opt .lgs input.lgnm{border-color:transparent;background:none;padding-left:0.125rem;font-weight:700}
+.opt .lgs input.lgnm:hover,.opt .lgs input.lgnm:focus{border-color:var(--ln);background:var(--p2)}
+.opt .lgtm{display:inline-flex;flex-wrap:wrap;gap:0.125rem}
+.opt .lgt{display:inline-flex;align-items:center;justify-content:center;gap:0.25rem;min-width:1.5rem;height:1.5rem;padding:0 0.1875rem;background:none;border:1px solid var(--ln);cursor:pointer}
+.opt .lgt .logo,.opt .lgt .chipx{width:1.125rem;height:1.125rem}
+.opt .lgt:hover{border-color:var(--mu)}
+.opt .lgt.on{border-color:var(--am);background:#ffb00014}
+.opt .lgt b{font-size:0.6875rem;color:var(--am)}
+.opt .lgpick button{display:flex;align-items:center;gap:0.375rem}
+.opt .lgpick .logo,.opt .lgpick .chipx,.opt .lgs .ovc .logo,.opt .lgs .ovc .chipx{width:1rem;height:1rem;flex:none}
+.opt .lgs .ovc .logo,.opt .lgs .ovc .chipx{margin-right:0.25rem}
+body.phone #opt .tlim .tltop button{flex:none}
+/* An iPad either way up gets the desktop panel as a 23rem card (ui-sweep.css, the same query): the settings, Team limits and Rules at tap size, the grid's boxes kept small
+   enough that both teams and the game's pair stay on one line in the card. */
+@media (pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1399px){
+  body:not(.phone) .opt .blkh{min-height:2.75rem;font-size:0.8125rem}
+  body:not(.phone) .opt .set.row{gap:0.375rem 0.5rem;padding-left:0.75rem;padding-right:0.75rem}
+  body:not(.phone) .opt .set.row input{height:2.25rem;font-size:0.9375rem}
+  body:not(.phone) .opt .set.row .tlall{height:2.25rem}
+  body:not(.phone) .opt .tlr{--tlb:1.875rem;--tlk:1.625rem;column-gap:0.5rem}
+  body:not(.phone) .opt .tlim .tlc input{height:2.25rem;font-size:0.875rem}
+  body:not(.phone) .opt .tltop button{min-height:2.5rem}
+  body:not(.phone) .opt :is(.lgsw,.lged,.lgnot,.lgadd button,.lgeb button,.lgx){min-height:2.5rem;min-width:2.5rem}
+  body:not(.phone) .opt :is(.lge select,.lgs input){min-height:2.25rem}
+  body:not(.phone) .opt .lgt{min-width:2.25rem;height:2.25rem}
+  body:not(.phone) .opt .lgpick button{min-height:2.5rem}
+}
+body.phone #opt .lgt{min-width:2.5rem;height:2.5rem}
+body.phone #opt .lgt .logo,body.phone #opt .lgt .chipx{width:1.5rem;height:1.5rem}
 .opt .tlmsg.nil{color:var(--mu)}
 /* The Rules section under the limits (logic-screen.js): one line per rule (switch, name, the rule as a sentence, Edit, ×), what the last build did under it,
    and the editor as a sentence of choices that wraps inside the panel's width, never widening it. */

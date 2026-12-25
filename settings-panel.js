@@ -1,7 +1,7 @@
 // The optimizer panel's settings (panel.js draws them in its settings block): reading the typed settings into the
 // optimizer's settings, the per-viewer storage of what was typed, the team overrides read from storage, and the
 // ownership rules (GPP only; own-rules.js). Everything here is pure or touches browser storage only; the clicks live in panel.js.
-import { esc, tipMs, slateRefMs } from "./board-util.js";
+import { esc, tipMs, slateRefMs, logo } from "./board-util.js";
 import { SLOTS, DEFAULT_COUNT, MAX_COUNT } from "./slots.js";
 import { BUILD_ON } from "./floor.js";
 import { readLimits, sentLimits, probeJson, ABSENT } from "./row-limits.js";
@@ -610,11 +610,11 @@ export function blockHead(k, title, sum, open, bad = false) {
 }
 
 /**
- * The Team and game limits section (Adam 2:07 PM 12-24): the defaults line (Min per team, Max per team and Apply all, which writes the max into
- * every team's own box), then every game in tip order with its two teams under it, each with a min and a max box. A blank box has no limit of
+ * The Team and game limits section (Adam 2:07 PM 12-24; a tight grid since 12-25): Apply all, which writes the Max per team (on the settings row) into every
+ * team's own box, then one row per game in tip order: each team's logo, code, min and max, then the game's own min and max. A blank box has no limit of
  * its own: a team falls back to the defaults (its placeholder), a game has none. A box holding text that could not be saved shows that text, marked.
  */
-function limitsHtml(P, raw, overrides, teams, order, input, teamMax) {
+function limitsHtml(P, raw, overrides, teams, order, teamMax) {
   const held = P.tlHeld?.[P.mode] ?? {};
   const box = (key, side, game) => {
     const h = held[`${key}|${side}`],
@@ -625,28 +625,39 @@ function limitsHtml(P, raw, overrides, teams, order, input, teamMax) {
     const why = h?.msg ?? (over ? `The ${key} minimum is more than its maximum.` : "");
     return `<input data-tl="${esc(key)}" data-b="${side}" value="${esc(String(v))}" placeholder="${esc(ph)}" inputmode="numeric" autocomplete="off" aria-label="${esc(key)} ${side}"${why ? ` class="bad" title="${esc(why)}"` : ` title="${game ? `${esc(key)} ${side}: blank for no limit` : `${esc(key)} ${side}: blank uses the ${side === "min" ? "Min" : "Max"} per team`}"`}>`;
   };
-  const row = (key, label, cls) =>
-    `<div class="tlr ${cls}"><span>${label}</span>${box(key, "min", cls === "g")}${box(key, "max", cls === "g")}</div>`;
+  const team = (t) =>
+    `<span class="tlc" title="${esc(t)}: min and max players">${logo(t, "xs")}<b>${esc(t)}</b>${box(t, "min", false)}${box(t, "max", false)}</span>`;
+  const game = (g) =>
+    `<span class="tlc g" title="${esc(gameTeams(g).join(" @ "))}: min and max from the game, both teams together"><u>@</u>${box(g, "min", true)}${box(g, "max", true)}</span>`;
   const inGame = new Set(order.flatMap(gameTeams));
-  const blocks = [
+  const rows = [
     ...order.map((g) => {
       const [a, h] = gameTeams(g);
-      return `<div class="tlgm">${row(g, `${esc(a)} @ ${esc(h)}`, "g")}${row(a, esc(a), "t")}${row(h, esc(h), "t")}</div>`;
+      return `<div class="tlr">${team(a)}${team(h)}${game(g)}</div>`;
     }),
-    ...teams.filter((t) => !inGame.has(t)).map((t) => `<div class="tlgm">${row(t, esc(t), "t")}</div>`),
+    ...teams.filter((t) => !inGame.has(t)).map((t) => `<div class="tlr">${team(t)}</div>`),
   ];
-  const head = `<div class="tlr tlh"><span></span><span>min</span><span>max</span></div>`;
-  const note = P.tlMsg?.mode === P.mode ? `<div class="tlmsg">${esc(P.tlMsg.text)}</div>` : "";
+  const hcell = (g) => `<span class="tlc${g ? " g" : ""}">${g ? "<u></u>" : "<s></s>"}<i>min</i><i>max</i></span>`;
+  const head = `<div class="tlr tlh">${hcell(false)}${hcell(false)}${hcell(true)}</div>`;
   // Closed to one line until he opens it (blockHead); the boxes stay in the markup, hidden, so a held box keeps its text and its mark.
   const open = P.blkOpen?.tl === true,
     sum = limitsSummary(raw, overrides, held);
   return (
-    `<div class="tlim blk${open ? " open" : ""}">${blockHead("tl", "Team limits", sum.text, open, sum.bad)}<div class="blkb"${open ? "" : " hidden"}><div class="tltop"><label title="The least players a lineup takes from any team it uses">Min per team${input("teamMin")}</label><label title="The most players a lineup takes from one team">Max per team${input("teamMax")}</label><button class="ol sm" data-op="tlall" title="Write the Max per team into every team's max box, replacing what is there">Apply all</button></div>${note}` +
-    (blocks.length
-      ? `<div class="tlist">${head}${blocks.length > 1 ? head : ""}${blocks.join("")}</div>`
+    `<div class="tlim blk${open ? " open" : ""}">${blockHead("tl", "Team limits", sum.text, open, sum.bad)}<div class="blkb"${open ? "" : " hidden"}>` +
+    (rows.length
+      ? `<div class="tlist">${head}${rows.join("")}</div>`
       : `<div class="tlmsg nil">No games on this slate yet.</div>`) +
     `</div></div>`
   );
+}
+
+/** Apply all beside the Team max box it copies (applyAllMax), with why it last refused, if it did: on the settings row, so it works with Team limits closed. */
+function applyAllHtml(P, raw) {
+  const note = P.tlMsg?.mode === P.mode ? `<div class="tlmsg">${esc(P.tlMsg.text)}</div>` : "";
+  return {
+    btn: `<button class="ol sm tlall" data-op="tlall" title="Write the Team max (${esc(fallbackText(raw, "max"))}) into every team's own max box, replacing what is there">Apply all</button>`,
+    note,
+  };
 }
 
 /** The settings block: the typed fields, the Ownership line in GPP, the Team and game limits section (limitsHtml), then the Rules section as drawn by the caller (`rules`, logic-screen.js rulesHtml).
@@ -664,7 +675,7 @@ export function settingsHtml(P, teams, games = [], { count = true, order = null,
   const input = (f, ph = "") =>
     `<input data-f="${f}" value="${esc(raw[f])}" inputmode="decimal" autocomplete="off"${ph ? ` placeholder="${ph}"` : ""}${bad[f] ? ` class="bad" title="${esc(bad[f])}"` : ""}>`;
   const gpp = P.mode === "GPP";
-  const limits = limitsHtml(P, raw, overrides, teams, order ?? [...games].sort(), input, settings.teamMax ?? N);
+  const limits = limitsHtml(P, raw, overrides, teams, order ?? [...games].sort(), settings.teamMax ?? N);
   const msg = Object.values(bad)[0] ?? "";
   // A stored game limit the slate has lost: said in the block, one line per bound, each with × to remove it.
   const gone = staleGames(P.overrides, games)
@@ -707,12 +718,24 @@ export function settingsHtml(P, teams, games = [], { count = true, order = null,
     .join(
       "",
     )}</div><span class="tl">± <input data-f="varPct" value="${esc(raw.varPct ?? "")}" inputmode="decimal" autocomplete="off"${varOn ? "" : " disabled"}${varOn && bad.varPct ? ` class="bad" title="${esc(bad.varPct)}"` : ""}> % on all players</span></div>`;
+  // One row of small boxes sized to their numbers: the short label over each, its full meaning in the title. Max total own is GPP's only, so Cash has three.
+  const field = (f, word, title, ph = "") =>
+    `<label class="f-${f}" title="${esc(title)}">${word}${input(f, ph)}</label>`;
+  const all = applyAllHtml(P, raw);
   return (
-    `<div class="sec sethd">Settings</div><div class="set${count ? "" : " two"}">${count ? `<label>Lineups${input("count")}</label>` : ""}<label>Min unique${input("minUnique")}</label>` +
+    `<div class="set row">${count ? field("count", "Lineups", "How many lineups to build") : ""}` +
+    field("minUnique", "Unique", "Min unique: how many players each lineup must differ by from every other") +
     (gpp
-      ? `<label>Max total own${input("maxTotalOwn", "none")}</label>`
-      : `<label title="Ownership limits are GPP settings">Max total own<input disabled placeholder="GPP only"></label>`) +
-    `</div>` +
+      ? field(
+          "maxTotalOwn",
+          "Max own",
+          "Max total own: the most projected ownership a lineup may add up to, in percent; blank for none",
+          "none",
+        )
+      : "") +
+    field("teamMin", "Team min", "Min per team: the fewest players a lineup takes from any team it uses") +
+    field("teamMax", "Team max", "Max per team: the most players a lineup takes from one team") +
+    `${all.btn}</div>${all.note}` +
     (gpp
       ? lowOwnedHtml(raw.lowRules ?? [], { open: P.lrOpen, msg: P.lrMsg, typed: P.lrForm ?? {} }) +
         droppedRulesHtml(P.rulesDropped, line) +
