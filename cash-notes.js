@@ -6,7 +6,7 @@
 // plus (that figure, forced_tov, is not on the board yet: no such note is made until it is). Pure: the page draws the parts, each { t (text), tone: null | "out" | "q" | "caution" }.
 // Adam 11:35 AM 12-08: the order is by significance. A key teammate Out or Doubtful (high-usage and/or at his position) leads, in the injury colour ("Jaylen Brown OUT: more usage for him"); a
 // Questionable teammate stays but quiet (plain muted text, no colour) and comes last, because many Questionable men play.
-import { isNum, outFor } from "./figures.js?v=05ee5b6cc8c2";
+import { isNum, outFor } from "./figures.js?v=dfda510c47f6";
 
 /** A teammate who matters: a usual starter or 25+ minutes a game (Adam 1:25-1:30 PM 12-07). */
 export const MATTERS_MIN = 25;

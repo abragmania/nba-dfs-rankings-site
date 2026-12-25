@@ -1,6 +1,6 @@
 // The Pull now freshness tag and its words: the age limits, the first tip, the age and pulled words and the freshness verdict, moved out of pull-now.js.
-import { esc, tipMs, etStamp } from "./board-util.js?v=05ee5b6cc8c2";
-import { etClock, GOOD_RESULT, busyOf } from "./pull-now.js?v=05ee5b6cc8c2";
+import { esc, tipMs, etStamp } from "./board-util.js?v=dfda510c47f6";
+import { etClock, GOOD_RESULT, busyOf } from "./pull-now.js?v=dfda510c47f6";
 
 // ---------- the freshness tag: one coloured word for "am I current?" (green / amber / red), beside the Pull now button ----------
 export const FRESH_WINDOW_MS = 2 * 3_600_000; // the age limits bite only in the 2 hours before the first tip (and after it)
@@ -222,7 +222,7 @@ export function freshnessOf(s) {
   // The other sources' news reaches the board by the lineup check, with no pull; only a moved TwoGun board waits for a press. On a night from his salary file that is the quiet TwoGun line, never a colour.
   if (!st.slateFromSalary && changes.some((c) => c?.source === "twogun"))
     return mk("amber", "TwoGun changed since your pull", "twogun-moved", changes.map((c) => c.text).join(", "));
-  if (inWindow && age >= FRESH_AMBER_MS) return mk("amber", `Checked ${ageWords(age)}`, "board-old");
+  // A check 30 to 60 minutes old is not a fault: the amber pill is drawn red (12-14), and red is only a failed check or none for over an hour near tip (rules repo 4:14 PM 12-25).
   const unread = unreadFeeds(st),
     old = oldFeeds(s, nowMs);
   if (unread.length) return mk("amber", unreadTag(unread), "source-unread", ageTitle);
