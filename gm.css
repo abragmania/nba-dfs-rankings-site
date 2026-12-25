@@ -143,10 +143,9 @@ body:not(.phone) .gm-view{margin:0 calc(1.2vw - var(--gut));border-radius:0.9rem
 .gmv .gm-back{margin-top:0.3rem;padding:0.2rem 0.8rem;border-radius:2rem;font-size:1rem;font-weight:700;cursor:pointer;background:color-mix(in srgb,var(--tx) 14%,transparent);box-shadow:inset 0 0 0 0.08rem color-mix(in srgb,var(--tx) 45%,transparent)}
 .gmv .gm-back:hover{background:color-mix(in srgb,var(--tx) 26%,transparent)}
 body.phone .gmv .gm-flip{opacity:1;padding:0.25rem 0.5rem;font-size:0.8125rem}
-body.phone .gm-flip.gm-on-five{left:0;top:0}
-body.phone .gm-flip.gm-on-out{right:0;top:auto;bottom:0} /* up top it lay across the out man's name */
-body.phone .gm-rm{grid-template-columns:minmax(0,auto) auto auto minmax(2.6rem,1fr) auto}
-body.phone .gmv .gm-rm .gm-flip{position:static}
+body.phone .gm-rm{display:flex;flex-wrap:wrap}
+body.phone .gm-rm em{flex:0 0 100%}
+body.phone .gmv :is(.gm-col,.gm-bn,.gm-rm) .gm-flip{position:static;transform:none} /* in the line beside the man it acts on, never over a corner */
 body.phone .gmv .gm-gm .gm-flip{position:static;display:inline-block;margin-left:0.3rem}
 
 /* ---------- out: as big as he is (size1 to size3 on the stage), as hot as the news is new (age1 to age4) ---------- */
@@ -337,25 +336,55 @@ body.phone .gm-vs{grid-column:1/-1;flex-direction:row-reverse;justify-content:fl
 body.phone .gm-vs span{display:flex;align-items:baseline;gap:0.375rem}
 body.phone .gm-vs .logo{width:2.25rem;height:2.25rem}
 body.phone :is(.gm-five,.gm-below){display:contents}
-body.phone .gm-below{--f:3.5rem}
+body.phone .gm-below{--f:3rem}
 body.phone :is(.gm-col,.gm-bc){order:var(--i)}
 body.phone .gm-rest{font-size:0.875rem}
 /* a man with nobody out behind him: his picture beside his name; with one, the two pictures across the screen and the name under them */
-body.phone .gm-col{grid-template:auto/8.25rem minmax(0,1fr);align-items:end;column-gap:0.75rem;margin-top:0.875rem;padding-top:0.625rem;border-top:0.14rem solid color-mix(in srgb,var(--c) 70%,var(--tx))}
-body.phone .gm-col:has(.has-out){grid-template:auto auto/minmax(0,1fr)}
-body.phone .gm-stage{--air:0rem;height:7rem}
-body.phone .gm-stage.has-out{--air:2.25rem;height:12.25rem}
-body.phone .gm-stage.has-out+.gm-nb{padding-top:0.5rem}
-body.phone .gm-stage .gm-x path{stroke-width:0.45rem}
-body.phone .gm-nb{padding-top:0;border-top:0}
-body.phone .gm-nb .gm-nn u{font-size:1.25rem}
-body.phone .gm-nb .gm-nn b{font-size:min(2.5rem,calc((100cqw - var(--k)*0.62rem - 2.6rem)/var(--e)));line-height:2.5rem} /* the room left covers his salary beside the chip too, which ran past the right edge */
+/* a starter: his face, and tight beside it his name with his minutes and the Sit button straight under it; a man out behind him is a smaller row below. The stage and the nameplate give their parts to the one grid */
+body.phone .gm-col{container-type:inline-size;grid-template:1fr auto auto auto auto 1fr/6.5rem auto minmax(0,1fr);align-items:center;column-gap:0.6rem;margin-top:0.875rem;padding-top:0.625rem;border-top:0.14rem solid color-mix(in srgb,var(--c) 70%,var(--tx))}
+body.phone :is(.gm-stage,.gm-nb){display:contents}
+body.phone .gm-stage :is(.gm-fg,.gm-of){position:relative;left:auto;bottom:auto;transform:none;aspect-ratio:auto;justify-self:center}
+body.phone .gm-stage .gm-fg{grid-area:1/1/-1/2;align-self:end;width:100%;height:6rem}
+body.phone .gm-stage .gm-none{position:static;grid-area:1/1/-1/2}
+body.phone .gm-bd{position:static;grid-area:1/1/-1/2;z-index:2;align-self:end;justify-self:center;transform:none;width:max-content;max-width:100%;padding:0.1rem 0.5rem;border-radius:0.9rem;font-size:0.875rem;line-height:1.25;text-align:center;white-space:normal}
+body.phone .gm-nb .gm-nn{grid-area:2/2/3/-1}
+body.phone .gm-nb .gm-nn u{font-size:1.125rem}
+body.phone .gm-nb .gm-nn>span{gap:0.35rem}
+body.phone .gm-nb .gm-nn b{font-size:min(2.25rem,calc((100cqw - 9.3rem - var(--k)*0.62rem)/var(--e)));line-height:2.25rem} /* the room left covers his salary beside the chip too */
+body.phone .gm-nb .gm-sal{margin-left:0}
 body.phone .gm-nb .gm-dk{font-size:1rem;padding:0 0.3rem}
-body.phone .gm-nb strong{font-size:2.25rem}
-body.phone .gm-bd{bottom:-0.25rem;width:max-content;max-width:100%;padding:0.1rem 0.6rem;border-radius:0.9rem;font-size:0.9375rem;line-height:1.25;text-align:center;white-space:normal}
-body.phone .has-out .gm-bd{max-width:none}
+body.phone .gm-nb strong{grid-area:3/2;justify-self:start;font-size:2.25rem}
+body.phone .gm-col .gm-flip.gm-on-five{grid-area:3/3;justify-self:start}
+body.phone .gm-ps{grid-area:4/2/5/-1;font-size:1rem}
+body.phone .gm-ps::before{content:"at "}
+body.phone .gm-nb .gm-gain{grid-area:5/2/6/-1}
+body.phone .gm-stage .gm-of{grid-area:7/1;width:4.5rem;height:3.5rem;margin-top:0.5rem}
+body.phone .gm-stage .gm-x path{stroke-width:0.25rem}
+body.phone .gm-oc{position:static;grid-area:7/2/8/-1;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:0.35rem;margin-top:0.5rem;text-align:left;white-space:normal}
+body.phone .gm-oc u{font-size:1rem}
+body.phone .gm-oc b{font-size:1.25rem}
+body.phone .gm-oc em{flex:0 0 100%;font-size:0.9375rem}
+body.phone .gm-oc em.two span{display:inline;margin-right:0.35rem}
+body.phone .gm-oc .gm-big{order:1;margin:0;font-size:0.75rem}
+body.phone .gmv .gm-oc i.gm-d.gm-d{order:2;align-self:center;margin:0}
+body.phone .gm-col .gm-flip.gm-on-out{grid-area:8/2;justify-self:start}
 body.phone .gm-bc{display:flex;flex-direction:column;gap:0.55rem;margin:0.625rem 0 0}
-body.phone .gm-bn{align-self:stretch}
+/* a bench man: photo, name, position, salary, minutes and Sit, left to right in one line */
+body.phone .gm-bn{align-self:stretch;grid-template-columns:auto auto auto minmax(0,1fr);column-gap:0.4rem}
+body.phone .gm-bn .gm-th{grid-area:1/1}
+body.phone .gm-bn .gm-bt{grid-area:1/2;font-size:1rem}
+body.phone .gm-bn:not(.gm-ol) .gm-nn u{contain:inline-size;font-size:0.9375rem;white-space:normal} /* his first name and label never push his minutes away from his salary */
+body.phone .gm-bn .gm-nn>span{gap:0.3rem}
+body.phone .gm-bn:not(.gm-ol) .gm-nn b{font-size:min(1.375rem,calc((100cqw - var(--f)*1.05 - 7.1rem - var(--mv,0rem) - var(--k)*0.52rem)/var(--e)));line-height:1.6rem}
+body.phone .gm-bn:has(strong i){--mv:1.7rem}
+body.phone .gm-bn .gm-sal{margin-left:0;font-size:0.8125rem}
+body.phone .gm-bn strong{grid-area:1/3;align-self:end;min-width:0;text-align:left;font-size:1.5rem;line-height:1.6rem}
+body.phone .gm-bn strong :is(s,i){display:inline;margin-left:0.15rem;font-size:0.9375rem}
+body.phone .gm-bn strong:has(i) s{display:inline}
+body.phone .gmv .gm-bn strong i.gm-d.gm-d{display:inline-block;margin:0 0 0 0.2rem;font-size:0.9375rem}
+body.phone .gmv .gm-ol>i.gm-d{grid-area:1/3;justify-self:start}
+body.phone .gm-bn .gm-flip{grid-area:1/4;justify-self:start;align-self:end}
+body.phone .gm-bn .gm-gain{grid-area:2/2/3/-1}
 body.phone .gm-bc:empty{display:none}
 body.phone .gm-foot{flex-direction:column;padding:0.5rem 0;font-size:0.875rem}
 body.phone .gm-note{text-align:left}

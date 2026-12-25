@@ -137,7 +137,7 @@ function starterColumn(s, outs, x, i, marks) {
   const m = s.man;
   return (
     `<div class="gm-col ${m ? stateCls(m) : "none"}" style="--i:${i}" ${m ? open(m) : ""}>${stageHtml(s, standsOut(outs), x)}` +
-    `<div class="gm-nb">${m ? name(m) : ""}<span class="gm-ps">${s.seat}</span>${m ? minutes(m) : ""}${m ? markLine(marks.get(m.id)) : ""}</div></div>`
+    `<div class="gm-nb">${m ? name(m) : ""}${m?.dk.includes(s.seat) ? "" : `<span class="gm-ps">${s.seat}</span>`}${m ? minutes(m) : ""}${m ? markLine(marks.get(m.id)) : ""}</div></div>`
   );
 }
 
