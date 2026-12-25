@@ -162,6 +162,7 @@ body.light .ck-wm{opacity:.22}
 .ck-mid{min-width:0}
 .ck-row .ck-nm{gap:0.3125rem;align-items:center;font-size:0.9375rem;font-weight:700}
 .ck-row .ck-nm .ck-name{flex:1;width:auto}
+.ck-row .ck-nm.ck-wrap{flex-wrap:wrap;row-gap:0}.ck-row .ck-nm.ck-wrap .ck-name{flex:0 0 100%}
 .ck-row .ck-tags{display:flex;gap:0.1875rem;font-style:normal}
 .ck-row .ck-tags:empty{display:none}
 .ck-row strong{font-size:1.125rem;font-weight:700}
@@ -325,7 +326,9 @@ body.phone #cashv .mstep .msb{width:2.75rem}
   body:not(.phone) .cashv .ck-side .ck-cut{width:3.75rem;height:3.25rem}
   body:not(.phone) .cashv .ck-mid{display:flex;flex-direction:column;min-height:0}
   body:not(.phone) .cashv .ck-mid>.ck-bs{margin-top:auto}
-  body:not(.phone) .cashv :is(.ck-row,.ck-hero) :is(.ck-note,.ck-odds){flex:none;margin-bottom:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-wrap:nowrap}
+  body:not(.phone) .cashv :is(.ck-row,.ck-hero) :is(.ck-note,.ck-odds){flex:none;margin-bottom:0}
+  body:not(.phone) .cashv :is(.ck-row,.ck-hero) .ck-note{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-wrap:nowrap}
+  body:not(.phone) .cashv .ck-row:has(.ck-odds){height:auto;min-height:9.25rem} /* his Questionable reason wraps as on the desktop, the card growing */
   /* tap-sized buttons */
   body:not(.phone) .cashv :is(.ck-row,.ck-lock,.ck-sat) .ck-b{height:2.75rem}
   body:not(.phone) .cashv .ck-row .ck-b{flex:1 1 auto;padding:0 0.375rem}

@@ -318,6 +318,16 @@ body.light .top .lswnav button.on{color:#fff}
 :is(#lineups,.obuilt) .crow.lead .gmx{margin-left:auto}
 :is(#lineups,.obuilt) .noown .crow.lead>.so,:is(#lineups,.obuilt) .noown .capt .cown{display:none}
 :is(#lineups,.obuilt) .noown .crow.lead{grid-template-columns:1.5rem 1.0625rem minmax(0,1fr) 1rem 3.25rem 2.5rem;column-gap:0.375rem} /* the room Comb% leaves goes to even gaps: the game and the swap mark touched */
+#lineups .crow.lead .gmx{width:3.4rem} /* "GSW 10:30" whole, clear of the swap mark */
+/* A desktop card's row is one line with the whole name: the dots, the game, the swap mark and the figures stand close so a tagged man's name has the room */
+@media (pointer:fine){
+  #lineups .crow.lead{grid-template-columns:1.375rem 1.0625rem minmax(0,1fr) 0.875rem 2.875rem 2rem 2.25rem;gap:0.0625rem}
+  #lineups .noown .crow.lead{grid-template-columns:1.375rem 1.0625rem minmax(0,1fr) 0.875rem 3.25rem 2.5rem}
+  #lineups .crow.lead .sn1{gap:0.0625rem}
+  #lineups .crow.lead .sn1 .rdot{margin-left:0.125rem}
+  #lineups .crow.lead .swb{width:0.875rem}
+  #lineups .crow.lead .sn{padding-right:0.1875rem} /* "GSW 10:30" clear of the swap mark's box */
+}
 #lineups .lt-ex.noown .ex-own{display:none}
 #lineups .lt-ex .ext th.ex-fig,#lineups .lt-ex .ext td.ex-fig{padding-left:0.75rem} /* "Salary Points Value" ran together */
 #lineups .lt-ex .ext td.ex-f{padding-left:0.5rem}
@@ -352,11 +362,6 @@ body.light .top .lswnav button.on{color:#fff}
   #lineups .crow.lead .pn,#lineups .crow.lead .gmx{font-size:0.8125rem}
   #lineups .crow.lead>span{font-size:0.8125rem}
   #lineups .crow.lead .logo.sm,#lineups .crow.lead .chipx.sm{width:1.25rem;height:1.25rem}
-}
-/* An iPad either way up: a row whose name his tags and dots would squeeze lets them take a second line (lineups-panel.js fitNames), the name whole */
-@media (pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1399px){
-  :is(#lineups,.obuilt) .crow.lead .sn1.wrapn{flex-wrap:wrap;row-gap:0}
-  :is(#lineups,#opt .obuilt) .crow.lead .sn1.wrapn .pn{flex:0 0 auto}
 }
 /* A sideways iPad keeps the 1920 arrangement (.lt-body above: the exposure table at its own width, the cards beside it), two cards across at the 1920 card's width: at the iPad's 13 px root both fit in 1180 */
 @media (pointer:coarse) and (min-width:1024px) and (min-height:501px) and (max-width:1399px){

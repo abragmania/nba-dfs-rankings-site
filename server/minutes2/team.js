@@ -1,10 +1,10 @@
 // One team's figures from the separate minutes model (Adam's yes to question M-98, 4:36 PM 12-23), shared by the backtest (tools/minutes2_backtest.mjs) and the Player list's view-only
 // New min column (board-figure.js, Adam 4:48 PM 12-23, question M-100): starters by the rule, the bench by the learned model, the position layer when asked, then the fit to 240.
-import fs from "../../site/shim/fs.js?v=d59afa7ef586";
-import path from "../../site/shim/path.js?v=d59afa7ef586";
-import { manForm, starterMinutes, spotMinutes, teamContext, benchRow, spotsOf } from "./features.js?v=d59afa7ef586";
-import { fitGbm, predictGbm } from "./gbm.js?v=d59afa7ef586";
-import { needTilt, fitTeam } from "./predict.js?v=d59afa7ef586";
+import fs from "../../site/shim/fs.js?v=7fbb8030f584";
+import path from "../../site/shim/path.js?v=7fbb8030f584";
+import { manForm, starterMinutes, spotMinutes, teamContext, benchRow, spotsOf } from "./features.js?v=7fbb8030f584";
+import { fitGbm, predictGbm } from "./gbm.js?v=7fbb8030f584";
+import { needTilt, fitTeam } from "./predict.js?v=7fbb8030f584";
 
 export const MIN_TRAIN_ROWS = 200; // fewer bench rows than this before a night and no model is fitted for it
 

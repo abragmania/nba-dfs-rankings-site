@@ -155,9 +155,14 @@ body.light .optstrip .osseg button.on{color:#fff}
   body:not(.phone) #card .ch .chb .acts{flex:none;width:auto}
   body:not(.phone) #card .ch .chb .close{order:9;margin-left:auto}
   body:not(.phone) #card :is(.ue-pt,.ue-tk,.ue-xl,.ue-rl,.ue-now,.ue-mvt){font-size:15px} /* the chart's own units (G71 exception above): half a card wide, its labels would be fine print */
-  body:not(.phone) #card .pbody{display:block;overflow:visible;columns:2;column-gap:0;column-rule:1px solid var(--ln);padding:0.5rem 0}
-  body:not(.phone) #card .pbody>*{margin-bottom:0.5rem}
-  body:not(.phone) #card .pbot{break-before:column;margin-bottom:0}
+  /* his figures, DK per minute and news at the left, the seasons table and the charts at the right, then this season's games across the whole card: in two columns the long log left the lower right empty (Adam 12-25) */
+  body:not(.phone) #card .pbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:repeat(3,auto) 1fr;align-content:start;overflow:visible;padding:0.5rem 0}
+  body:not(.phone) #card .pbody>*{grid-column:1 / -1;margin-bottom:0.5rem;min-width:0}
+  body:not(.phone) #card .pbody>:is(.cvsb,.cexp,.psec,[data-cnews]){grid-column:1}
+  body:not(.phone) #card .pbody>.pbot{grid-column:2;grid-row:1 / span 4;border-left:1px solid var(--ln)}
+  body:not(.phone) #card .sstscroll{width:auto}
+  body:not(.phone) #card .pbot table.sst{width:100%}
+  body:not(.phone) #card :is(.logscroll,.gsnote,.logwarn){max-width:none}
   body:not(.phone) #card :is(.psec,.two,.psrc){margin-left:0.5rem;margin-right:0.5rem}
   body:not(.phone) #card :is(.sec,.ue,.ue-tsrc){margin-left:0.5rem;margin-right:0.5rem;padding-left:0;padding-right:0}
   body:not(.phone) #card .logscroll{margin-left:0.5rem;margin-right:0.5rem;max-height:none}

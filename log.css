@@ -18,6 +18,12 @@ body.log-on .games,body.log-on main.work,body.log-on #dropnote,body.log-on #line
 /* The table is as wide as its columns (R38), never stretched across the panel. */
 #log .lg-t{border-collapse:collapse;width:74rem;table-layout:fixed;font-variant-numeric:tabular-nums}
 #log .lg-t .c-at{width:7.5rem}#log .lg-t .c-tm{width:6rem}#log .lg-t .c-nm{width:14rem}#log .lg-t .c-wh{width:14rem}#log .lg-t .c-ft{width:14rem}#log .lg-t .c-mb{width:6.5rem}#log .lg-t .c-ma{width:6.5rem}#log .lg-t .c-mv{width:5.5rem}
+/* An upright iPad: the 74rem table ran past the screen and hid Min after and Move, so its columns close up to the width */
+@media (pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1023px){
+  body:not(.phone) #log .lg-t{width:100%}
+  body:not(.phone) #log .lg-t :is(th,td){padding-left:0.3rem;padding-right:0.3rem}
+  body:not(.phone) #log .lg-t .c-at{width:5.5rem}body:not(.phone) #log .lg-t .c-tm{width:4.5rem}body:not(.phone) #log .lg-t .c-nm{width:13rem}body:not(.phone) #log .lg-t .c-wh{width:6.5rem}body:not(.phone) #log .lg-t .c-ft{width:9.5rem}body:not(.phone) #log .lg-t .c-mb{width:5.5rem}body:not(.phone) #log .lg-t .c-ma{width:5rem}body:not(.phone) #log .lg-t .c-mv{width:4rem}
+}
 #log .lg-t th{color:var(--mu);font-weight:400;text-align:left;padding:0.4rem 0.6rem;border-bottom:1px solid var(--ln);font-size:0.6875rem;letter-spacing:0.03em;white-space:nowrap;position:sticky;top:0;background:var(--p)}
 #log .lg-t td{text-align:left;padding:0.3rem 0.6rem;border-bottom:1px solid color-mix(in srgb,var(--ln) 60%,transparent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:0.8125rem}
 #log .lg-t .lg-n{text-align:right}

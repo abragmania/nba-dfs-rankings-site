@@ -1,18 +1,18 @@
 // The Lineups tab's controller (the markup is lineups-tab.js): draws the tab into the panel's second element, and handles its
 // clicks, its filter box, the swap on a built or a saved lineup, the spots and the downloads. The panel's own steps (render, the
 // CSV writer, the seat, late swap, the build notes) come in as `own`, so this file never imports panel.js back.
-import { keepFocus, remScale } from "./board-util.js?v=d59afa7ef586";
-import { PHONE_QUERY } from "./phone-model.js?v=d59afa7ef586";
-import { lineupRefusals } from "./card-row.js?v=d59afa7ef586";
-import { nameForms } from "./fit-names.js?v=d59afa7ef586";
-import { IPAD_QUERY } from "./columns.js?v=d59afa7ef586";
-import { lineupsTabHtml, builtAtText, savedLabel } from "./lineups-tab.js?v=d59afa7ef586";
-import { swapContext, swapContextFor, swapOptions, swapIds, useWait } from "./swap-list.js?v=d59afa7ef586";
-import { cardSeat, compactRow, fromRecord, mergeBuilds, latePinsOf, pinAll } from "./recent-builds.js?v=d59afa7ef586";
-import { byIdInMode } from "./mode-rows.js?v=d59afa7ef586";
-import { oldCount, oldRefusal } from "./build-stamps.js?v=d59afa7ef586";
-import { updateBuild } from "./lineups-send.js?v=d59afa7ef586";
-import { sendKeptBuilds } from "./leave-saves.js?v=d59afa7ef586";
+import { keepFocus, remScale } from "./board-util.js?v=7fbb8030f584";
+import { PHONE_QUERY } from "./phone-model.js?v=7fbb8030f584";
+import { lineupRefusals } from "./card-row.js?v=7fbb8030f584";
+import { nameForms } from "./fit-names.js?v=7fbb8030f584";
+import { IPAD_QUERY } from "./columns.js?v=7fbb8030f584";
+import { lineupsTabHtml, builtAtText, savedLabel } from "./lineups-tab.js?v=7fbb8030f584";
+import { swapContext, swapContextFor, swapOptions, swapIds, useWait } from "./swap-list.js?v=7fbb8030f584";
+import { cardSeat, compactRow, fromRecord, mergeBuilds, latePinsOf, pinAll } from "./recent-builds.js?v=7fbb8030f584";
+import { byIdInMode } from "./mode-rows.js?v=7fbb8030f584";
+import { oldCount, oldRefusal } from "./build-stamps.js?v=7fbb8030f584";
+import { updateBuild } from "./lineups-send.js?v=7fbb8030f584";
+import { sendKeptBuilds } from "./leave-saves.js?v=7fbb8030f584";
 export {
   keepBuild,
   updateBuild,
@@ -25,8 +25,8 @@ export {
   spotSet,
   saveSwapped,
   runOrder,
-} from "./lineups-send.js?v=d59afa7ef586";
-export { tabClick, tabInput } from "./lineups-click.js?v=d59afa7ef586";
+} from "./lineups-send.js?v=7fbb8030f584";
+export { tabClick, tabInput } from "./lineups-click.js?v=7fbb8030f584";
 
 /** An upright iPad (columns.js IPAD_QUERY, under 1024 wide). */
 const UPRIGHT_QUERY = "(pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1023px)";
@@ -266,19 +266,21 @@ export function fitNames(el) {
   if (globalThis.matchMedia?.(IPAD_QUERY).matches) {
     for (const b of all) {
       b.style.fontSize = "";
-      b.parentElement?.classList.remove("wrapn");
       b.textContent = whole(b);
     }
     if (!all.some((b) => isCut(b))) return 0;
     for (const b of all) b.textContent = b.dataset.short;
-    // still squeezed by his tags: they take a second line (lineups.css .wrapn) before the name is drawn smaller
-    for (const b of all.filter((x) => isCut(x))) b.parentElement?.classList.add("wrapn");
-    for (const b of all.filter((x) => isCut(x)))
-      for (const size of NAME_REM) {
-        b.style.fontSize = size;
-        if (!isCut(b)) break;
-      }
+    shrinkNames(all); // the row stays one line: one still squeezed by his tags is drawn smaller
     return all.length;
+  }
+  // The desktop's Lineups tab: the whole name and one line on every row; only a row his tags would squeeze has its name drawn smaller
+  if (all[0]?.closest?.("#lineups")) {
+    for (const b of all) {
+      b.style.fontSize = "";
+      if (b.textContent !== whole(b)) b.textContent = whole(b);
+    }
+    shrinkNames(all);
+    return 0;
   }
   const names = all.filter((b) => !nameForms(b.dataset.short).includes(b.textContent)); // already shortened: left alone
   const cut = names.filter((b) => isCut(b));
@@ -294,6 +296,15 @@ export function fitNames(el) {
     if (!fits) b.classList?.add("nwrap");
   }
   return cut.length;
+}
+
+/** Each name wider than its box is drawn smaller, half a pixel at a time, just until it fits (never under half the root size). */
+function shrinkNames(names) {
+  for (const b of names.filter((x) => isCut(x))) {
+    const root = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    for (let px = parseFloat(getComputedStyle(b).fontSize) - 0.5; px >= root / 2 && isCut(b); px -= 0.5)
+      b.style.fontSize = `${(px / root).toFixed(4)}rem`;
+  }
 }
 
 /** True when the text of a name is wider than its box (the ellipsis is showing). scrollWidth is a whole number, so a name 0.4px too
