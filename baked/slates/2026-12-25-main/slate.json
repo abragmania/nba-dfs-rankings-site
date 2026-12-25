@@ -24,7 +24,7 @@
     "final_pre_lock": "pull.json final_pre_lock",
     "game": "board_row.json games[].game",
     "tip": "board_row.json games[].tip",
-    "line": "ESPN scoreboard odds (raw/2026-12-25T115038-0500/public/2026-12-25T115038-0500/espn_scoreboard.json): overUnder and pointSpread.home.close.line",
+    "line": "ESPN scoreboard odds (raw/2026-12-25T115038-0500/public/2026-12-25T140915-0500/espn_scoreboard.json; tipped games from the newest read before their tip: SAS@NYK raw/2026-12-25T115038-0500/public/2026-12-25T115038-0500): overUnder and pointSpread.home.close.line",
     "favourite": "worked out from ESPN's home spread",
     "spread": "worked out from ESPN's home spread",
     "total": "ESPN scoreboard odds overUnder",
@@ -52,13 +52,13 @@
     "on_report_but_playing": "board_row.json players[].status of the men on the board",
     "slate_list": "TwoGun's board (board_row.json): 147 men in the pool, 27 on the out list",
     "game_lines": "ESPN for 5 of 5 games",
-    "public_read": "raw/2026-12-25T115038-0500/public/2026-12-25T115038-0500",
+    "public_read": "raw/2026-12-25T115038-0500/public/2026-12-25T140915-0500",
     "fallback": null,
-    "public_note": "Men, ids, salaries, positions, games and tips: TwoGun's board (147 men, 5 games). Game lines: ESPN for 5 of 5 games. DraftKings is not read (Adam's order of 12-03)."
+    "public_note": "Men, ids, salaries, positions, games and tips: TwoGun's board (147 men, 5 games). Game lines: ESPN for 5 of 5 games. A game at or past its tip keeps ESPN's pre-game line from the newest read before its tip: SAS@NYK from raw/2026-12-25T115038-0500/public/2026-12-25T115038-0500. DraftKings is not read (Adam's order of 12-03)."
   },
   "games": [
     {"game":"SAS@NYK","away":"SAS","home":"NYK","tip":"Fri, Dec 25, 11:00 AM CT","line":"SAS −4.5, total 211.5","favourite":"SAS","spread":-4.5,"total":211.5,"implied":{"SAS":108,"NYK":103.5},"line_source":"espn","twogun":{"line":"SAS −4.5, total 211.5","favourite":"SAS","spread":-4.5,"total":211.5,"implied":{"SAS":108,"NYK":103.5}}},
-    {"game":"MIA@BOS","away":"MIA","home":"BOS","tip":"Fri, Dec 25, 1:30 PM CT","line":"BOS −6.5, total 226.5","favourite":"BOS","spread":-6.5,"total":226.5,"implied":{"MIA":110,"BOS":116.5},"line_source":"espn","twogun":{"line":"BOS −6.5, total 226.5","favourite":"BOS","spread":-6.5,"total":226.5,"implied":{"MIA":110,"BOS":116.5}}},
+    {"game":"MIA@BOS","away":"MIA","home":"BOS","tip":"Fri, Dec 25, 1:30 PM CT","line":"BOS −6.5, total 225.5","favourite":"BOS","spread":-6.5,"total":225.5,"implied":{"MIA":109.5,"BOS":116},"line_source":"espn","twogun":{"line":"BOS −6.5, total 226.5","favourite":"BOS","spread":-6.5,"total":226.5,"implied":{"MIA":110,"BOS":116.5}}},
     {"game":"PHI@LAL","away":"PHI","home":"LAL","tip":"Fri, Dec 25, 4:00 PM CT","line":"LAL −1.5, total 219.5","favourite":"LAL","spread":-1.5,"total":219.5,"implied":{"PHI":109,"LAL":110.5},"line_source":"espn","twogun":{"line":"LAL −1.5, total 219.5","favourite":"LAL","spread":-1.5,"total":219.5,"implied":{"PHI":109,"LAL":110.5}}},
     {"game":"OKC@MIN","away":"OKC","home":"MIN","tip":"Fri, Dec 25, 7:00 PM CT","line":"MIN −4.5, total 223.5","favourite":"MIN","spread":-4.5,"total":223.5,"implied":{"OKC":109.5,"MIN":114},"line_source":"espn","twogun":{"line":"MIN −4.5, total 223.5","favourite":"MIN","spread":-4.5,"total":223.5,"implied":{"OKC":109.5,"MIN":114}}},
     {"game":"DEN@GSW","away":"DEN","home":"GSW","tip":"Fri, Dec 25, 9:30 PM CT","line":"DEN −4.5, total 235.5","favourite":"DEN","spread":-4.5,"total":235.5,"implied":{"DEN":120,"GSW":115.5},"line_source":"espn","twogun":{"line":"DEN −4.5, total 235.5","favourite":"DEN","spread":-4.5,"total":235.5,"implied":{"DEN":120,"GSW":115.5}}}
@@ -253,6 +253,8 @@
     "Donte DiVincenzo (MIN $3K): Questionable, but likely playing — projected as playing",
     "Jordan Clarkson (NYK $3K): Available — projected as playing"
   ],
-  "conflicts": [],
+  "conflicts": [
+    {"player":null,"field":"TwoGun differs: MIA@BOS total","values":{"ESPN":225.5,"board_row.json":226.5}}
+  ],
   "missing": []
 }
