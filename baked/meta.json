@@ -1,6 +1,6 @@
 {
-  "publishedAt": "2026-12-25T19:19:11.784Z",
-  "sourceCommit": "3ab2ed5238f7282f372f4e41773ce98352561ebf",
+  "publishedAt": "2026-12-25T19:22:29.848Z",
+  "sourceCommit": "c754b78a442eb5de38240a4032249f18b6ba76a4",
   "latest": {
     "slate": "2026-12-25-main",
     "players": 174,
@@ -21,20 +21,20 @@
   "pull_facts": {
     "public_reads": {
       "espn_lines": {
-        "ok_ms": 1798225755000,
+        "ok_ms": 1798226418000,
         "failed_ms": null,
         "fails": 0,
         "why": null
       },
       "espn_injuries": {
-        "ok_ms": 1798225755000,
+        "ok_ms": 1798226418000,
         "failed_ms": null,
         "fails": 0,
         "why": null
       }
     },
     "slate": "2026-12-25-main",
-    "bbm_checked_at": "2026-12-25T19:18:07.000Z",
+    "bbm_checked_at": "2026-12-25T19:20:18.000Z",
     "nba_edition": null,
     "last_read": {
       "read_at": "2026-12-25T04:43:13.200Z",
