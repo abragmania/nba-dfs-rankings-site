@@ -252,10 +252,16 @@ body:not(.phone) .top .themes[popover]{display:flex}
   body:not(.phone) #log .lg-t{width:100%}
   /* with the Optimizer shown, Floor and Floor val give up their room so Minutes fits; they stay on the Columns list and come back when it is hidden. The band row goes too: its spans count them */
   body:not(.phone):not(.fs-list) .tbl :is(th,td):is(.floor,.fval),body:not(.phone):not(.fs-list) .tbl tr.bandrow{display:none}
-  body:not(.phone):not(.fs-list) #tbody td.pl,body:not(.phone):not(.fs-list) #thead th.pl{width:10.25rem;max-width:10.25rem}
-  body:not(.phone):not(.fs-list) .tbl :is(th,td).ctl:first-child{padding-left:0;width:1.875rem}
-  body:not(.phone):not(.fs-list) .tbl :is(#thead th,#tbody td):not(.ctl):not(.bmp){padding-left:0.2rem;padding-right:0.2rem}
-  body:not(.phone):not(.fs-list) #tbody .mstep .msb{width:1.1rem}
+  /* the Player column wide enough for every "N. Surname" whole (fit-names.js fitList), its room taken from the buttons' and figures' spacing */
+  body:not(.phone):not(.fs-list) .work{column-gap:0.25rem}
+  body:not(.phone):not(.fs-list) #tbody td.pl,body:not(.phone):not(.fs-list) #thead th.pl{width:12.25rem;max-width:12.25rem}
+  body:not(.phone):not(.fs-list) .tbl :is(th,td).ctl,body:not(.phone):not(.fs-list) .tbl :is(th,td).ctl:first-child{padding-left:0;width:1.625rem}
+  body:not(.phone):not(.fs-list) #tbody .ctl button{width:1.5625rem}
+  body:not(.phone):not(.fs-list) #tbody .bump-btn{min-width:1.5625rem}
+  body:not(.phone):not(.fs-list) .tbl :is(#thead th,#tbody td):not(.ctl):not(.bmp){padding-left:0.125rem;padding-right:0.125rem}
+  body:not(.phone):not(.fs-list) #tbody .mstep .msb{width:1rem}
+  body:not(.phone):not(.fs-list) #tbody .who .l1{column-gap:0.125rem}
+  body:not(.phone):not(.fs-list) #tbody .who .l1>:not(.name){font-size:0.5625rem;padding-left:0.125rem;padding-right:0.125rem;margin-left:0}
   body:not(.phone):not(.fs-list) #tbody .l2{font-size:0.65rem;letter-spacing:-0.02em} /* his game and tip whole in the narrower column */
 }
 /* A sideways iPad (1024 to 1399 wide) */

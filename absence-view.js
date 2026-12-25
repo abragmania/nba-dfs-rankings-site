@@ -1,7 +1,7 @@
 // How the page words an injured man's missed games (server/boxes/absence.js): the one date formatter and the two short forms, pure strings, tested in node. The words of the count
 // itself ride in the hover title (absence.line); the main view carries only the short form. An unknown count shows nothing. The player panel header and the console's Out row use these.
-import { MONTHS } from "./gamerow.js?v=61835d2062a0";
-import { esc } from "./board-util.js?v=61835d2062a0";
+import { MONTHS } from "./gamerow.js?v=d59afa7ef586";
+import { esc } from "./board-util.js?v=d59afa7ef586";
 
 /** "2026-11-08" -> "Nov 8"; anything else as it came. */
 export function shortDay(day) {

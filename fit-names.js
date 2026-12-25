@@ -17,10 +17,33 @@ export function nameForms(name, { lastOnly = false } = {}) {
 /** How small a name may go, against its own size, once its shortest form is still too wide. */
 const SHRINK = [0.86, 0.74, 0.64];
 
+const over = (el) => el.scrollWidth > el.clientWidth;
+const shrink = (el) => {
+  const size = parseFloat(getComputedStyle(el).fontSize);
+  for (const k of SHRINK) {
+    el.style.fontSize = `${((size * k) / parseFloat(getComputedStyle(document.documentElement).fontSize)).toFixed(3)}rem`;
+    if (!over(el)) break;
+  }
+};
+
+/** One list, one form (the iPad and phone lists): every data-fit name under root whole where all of them fit, else every one as "N. Last". A surname is never cut or dotted: one still too wide is drawn smaller. */
+export function fitList(root) {
+  const all = [...root.querySelectorAll("[data-fit]")];
+  for (const el of all) {
+    el.style.fontSize = "";
+    if (el.textContent !== el.dataset.fit) el.textContent = el.dataset.fit;
+  }
+  if (!all.some(over)) return;
+  for (const el of all) {
+    const forms = nameForms(el.dataset.fit);
+    el.textContent = /\s/.test(el.dataset.fit.trim()) ? forms[1] : forms[0];
+  }
+  for (const el of all.filter(over)) shrink(el);
+}
+
 /** Fits every data-fit name under root. Reads first and writes only the ones too wide, so a screen of names that fit costs one layout. */
 export function fitNames(root) {
   const all = [...root.querySelectorAll("[data-fit]")];
-  const over = (el) => el.scrollWidth > el.clientWidth;
   for (const el of all) {
     el.style.fontSize = "";
     const whole = nameForms(el.dataset.fit, { lastOnly: "fitLast" in el.dataset })[0];

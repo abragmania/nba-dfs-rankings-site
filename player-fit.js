@@ -5,8 +5,8 @@
 // list's (holdToShown), so a long Out man's name no longer widens the table; the Out and All views widen the Player column and the table by what their names
 // need (playerColPlan), so no name is ever clipped, and the In view goes back to the held widths.
 
-import { IPAD_QUERY } from "./columns.js?v=61835d2062a0";
-import { fitNames } from "./fit-names.js?v=61835d2062a0";
+import { IPAD_QUERY } from "./columns.js?v=d59afa7ef586";
+import { fitList } from "./fit-names.js?v=d59afa7ef586";
 
 let held = null; // { table, i: Player column, last: last column, player: its held width (px), end: the last column's held width (px), width: the table's held width (px) }
 
@@ -93,7 +93,8 @@ function neededWidth(table, i) {
 
 /** The least the Optimizer keeps beside the list on an iPad when the list's box is cut to a column edge (snapListBox), in rem: its working lineup and built cards still read. */
 const PANEL_MIN_REM = 21;
-let snapHooked = false;
+let snapHooked = false,
+  fontHooked = false;
 
 /**
  * On an iPad (columns.js IPAD_QUERY) with the Optimizer beside the list, the list's box ends on a column's edge, never through a figure (the iPad review of 12-25: it ended
@@ -132,13 +133,17 @@ export function snapListBox() {
   fitRowNames();
 }
 
-/** On an iPad the Player column is held narrow, so a long name beside its tags is drawn in its next shorter form that fits ("K. Caldwell-Pope"), never cut (fit-names.js). Each name button
- *  keeps his whole name in data-fit, read from the button the first time it is seen. */
+/** On an iPad the Player column is held narrow: where any name on show does not fit, every one is drawn as "K. Caldwell-Pope", one form down the list, never cut (fit-names.js fitList). Each
+ *  name button keeps his whole name in data-fit, read from the button the first time it is seen. */
 function fitRowNames() {
   const body = document.getElementById("tbody");
   if (!body) return;
   for (const b of body.querySelectorAll(".who .name:not([data-fit])")) b.dataset.fit = b.textContent;
-  fitNames(body);
+  fitList(body);
+  if (!fontHooked && document.fonts && document.fonts.status !== "loaded") {
+    fontHooked = true;
+    document.fonts.ready.then(() => fitList(body)); // measured before the page's fonts arrived
+  }
 }
 
 /** Call after every rows render: fits the Player column to the rows on show, or puts the held widths back when the full list is on show (or when nothing can be measured). */

@@ -1,17 +1,17 @@
 // The phone view's DOM steps, apart from its controller (phone.js): the optimizer panel's own controls made thumb size, the Build and Players screens drawn from the
 // board's own state, and the card's tiles. Each takes the board's handles (ctx) and draws only when its markup changed. No second copy of any action (phone.js header).
-import { esc } from "./board-util.js?v=61835d2062a0";
-import { filterWords, notKeptOf, SORT_CHIPS, gameLine } from "./phone-model.js?v=61835d2062a0";
-import { pickRowsHtml, handNoteHtml, builtHtml } from "./phone-build.js?v=61835d2062a0";
-import { fitNames } from "./fit-names.js?v=61835d2062a0";
-import { chipsRowHtml, filterLineHtml, listHtml, countLine } from "./phone-players.js?v=61835d2062a0";
-import { valueScale, gapChipHtml } from "./player-table.js?v=61835d2062a0";
-import { poolCounts } from "./pool-view.js?v=61835d2062a0";
-import { lateSwapOrder } from "./panel.js?v=61835d2062a0";
-import { builtFigures } from "./lineups-list.js?v=61835d2062a0";
-import { modeLabel } from "./lineups-tab-view.js?v=61835d2062a0";
-import { builtOnOf, latePinsOf } from "./recent-builds.js?v=61835d2062a0";
-import { totals } from "./card-row.js?v=61835d2062a0";
+import { esc } from "./board-util.js?v=d59afa7ef586";
+import { filterWords, notKeptOf, SORT_CHIPS, gameLine } from "./phone-model.js?v=d59afa7ef586";
+import { pickRowsHtml, handNoteHtml, builtHtml } from "./phone-build.js?v=d59afa7ef586";
+import { fitList } from "./fit-names.js?v=d59afa7ef586";
+import { chipsRowHtml, filterLineHtml, listHtml, countLine } from "./phone-players.js?v=d59afa7ef586";
+import { valueScale, gapChipHtml } from "./player-table.js?v=d59afa7ef586";
+import { poolCounts } from "./pool-view.js?v=d59afa7ef586";
+import { lateSwapOrder } from "./panel.js?v=d59afa7ef586";
+import { builtFigures } from "./lineups-list.js?v=d59afa7ef586";
+import { modeLabel } from "./lineups-tab-view.js?v=d59afa7ef586";
+import { builtOnOf, latePinsOf } from "./recent-builds.js?v=d59afa7ef586";
+import { totals } from "./card-row.js?v=d59afa7ef586";
 
 const $ = (id) => document.getElementById(id);
 
@@ -76,6 +76,22 @@ export function tuneCard(S, when, from) {
   // The card's own sections and control strip carry every figure now (Adam 4:02 PM 12-10): the phone's separate tile grid repeated them and is gone.
 }
 
+const watched = new WeakSet();
+/** A screen's names, one form for every row, never cut (fit-names.js). A screen drawn while hidden measures nothing, so it is fitted again when its box takes a width. */
+function fitScreen(list) {
+  for (const b of list.querySelectorAll(".ph-main .ph-nm:not([data-fit])")) b.dataset.fit = b.textContent;
+  fitList(list);
+  if (watched.has(list) || typeof ResizeObserver === "undefined") return;
+  watched.add(list);
+  let width = list.clientWidth;
+  new ResizeObserver(() => {
+    if (list.clientWidth !== width) {
+      width = list.clientWidth;
+      fitList(list);
+    }
+  }).observe(list);
+}
+
 /** The Build screen: his Locked and Excl. chips, a note for hand-picked men Build keeps, and the open mode's built lineups. drawn: what is on the page now; open: which chip lists are expanded. */
 export function drawBuild({ S, panel, livePicks, colourOf, when }, drawn, open) {
   const picks = livePicks(),
@@ -126,7 +142,7 @@ export function drawBuild({ S, panel, livePicks, colourOf, when }, drawn, open) 
   if (html !== drawn.build) {
     $("phBuild").innerHTML = html;
     drawn.build = html;
-    fitNames($("phBuild")); // a slot's name on one line, shortened only where it would not fit
+    fitScreen($("phBuild")); // a slot's name on one line, one form for every slot: whole, or "N. Last" where any would not fit
   }
 }
 
@@ -178,6 +194,7 @@ export function drawPlayers({ S, panel, visible, shown, colourOf, when, marks, n
   if (list !== drawn.list) {
     $("phList").innerHTML = list;
     drawn.list = list;
+    fitScreen($("phList"));
   }
   const box = $("phSearch");
   if (document.activeElement !== box && box.value !== S.q) box.value = S.q; // an act on a man empties the desktop's box (filters.js): this one follows

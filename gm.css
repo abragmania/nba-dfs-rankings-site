@@ -306,7 +306,9 @@ body:not(.phone) .gm-rest{font-size:1.1rem}
   body:not(.phone) .gm-oc em.two span+span::before{content:" · "}
   body:not(.phone) .gm-oc .gm-big{order:2;margin:0.1rem 0 0;font-size:0.75rem}
 
-  body:not(.phone) .gm-below{grid-template-columns:repeat(5,minmax(0,1fr));gap:0.6rem;margin-bottom:0;--f:4.4rem}
+  body:not(.phone) .gm-below{grid-template-columns:repeat(10,minmax(0,1fr));gap:0.6rem;margin-bottom:0;--f:4.4rem}
+  body:not(.phone) .gm-bn{grid-column:span 2}
+  body:not(.phone) .gm-below::before{content:"";order:299;grid-column:1/-1;margin-top:-0.6rem} /* the lines start under the last card, never beside it */
   body:not(.phone) .gm-bc,body:not(.phone) .gm-rest{display:contents}
   body:not(.phone) :is(.gm-bn,.gm-rm){order:var(--o,300);align-self:stretch;align-content:center;padding:0.5rem 0.6rem;border-radius:0.7rem;background:linear-gradient(#0000004d,#00000026)}
   body.light:not(.phone) :is(.gm-bn,.gm-rm){background:linear-gradient(#0000001a,#0000000d)}
@@ -315,21 +317,23 @@ body:not(.phone) .gm-rest{font-size:1.1rem}
   body:not(.phone) .gm-ol .gm-nn b{font-size:min(1.6rem,calc((100cqw - var(--f)*1.05 - 2rem)/var(--e)))}
   body:not(.phone) .gm-bt .gm-nn u{font-size:1.05rem}
   body:not(.phone) .gm-ol em{white-space:nowrap}
-  /* a man with little or no time: his name on its own line, his position, price and minutes under it */
-  body:not(.phone) .gm-rm{grid-template-columns:auto auto minmax(0,1fr);margin:0}
-  body:not(.phone) .gm-rm b{grid-column:1/-1}
-  body:not(.phone) .gm-rm strong{justify-self:end}
-  body:not(.phone) .gm-rm em{margin:0;font-size:0.95rem;white-space:nowrap}
+  /* a man with little or no time: one short line under the cards, as at 2560 (Adam 12-25: their cards stood large and empty); two to a row, a man with a note on a row of his own, first */
+  body:not(.phone) .gm-rm{display:flex;align-items:baseline;gap:0.5rem;grid-column:span 5;margin:0;padding:0.3rem 0.7rem}
+  body:not(.phone) .gm-rm:has(em){grid-column:1/-1;order:300}
+  body:not(.phone) .gm-rm:not(:has(em)){order:301}
+  body:not(.phone) .gm-rm strong{order:2;margin-left:auto}
+  body:not(.phone) .gm-rm em{order:1;margin:0 0 0 0.5rem;font-size:0.95rem;white-space:nowrap}
   body:not(.phone) .gm-gone{order:400;grid-column:1/-1;margin:0}
 }
 /* sideways the bench cells are narrower: a gain's line stays one line */
 @media (pointer:coarse) and (min-width:1024px) and (min-height:501px) and (max-width:1399px){
   body:not(.phone) .gm-rm em{font-size:0.9rem;letter-spacing:-0.01em}
 }
-/* upright: the five at a fixed height and the bench three across in even rows that take the rest; a starter's last name takes his card's whole width, his minutes beside his first name */
+/* upright: the bench three across at its own height and the five taking all the rest; a starter's last name takes his card's whole width, his minutes beside his first name */
 @media (pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1023px){
-  body:not(.phone) .gm-five{flex:0 0 auto;height:40rem}
-  body:not(.phone) .gm-below{flex:1 1 0;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);--f:6rem}
+  body:not(.phone) .gm-five{flex:1 1 0;max-height:none}
+  body:not(.phone) .gm-below{grid-template-columns:repeat(6,minmax(0,1fr));--f:6rem}
+  body:not(.phone) .gm-rm{grid-column:span 3}
   body:not(.phone) .gm-nb{position:relative}
   body:not(.phone) .gm-nb .gm-nn{grid-area:1/1/2/-1}
   body:not(.phone) .gm-nb .gm-nn b{font-size:min(2.4rem,calc((100cqw - 0.6rem)/var(--e)));line-height:2.6rem;overflow:visible;text-overflow:clip}
