@@ -652,7 +652,8 @@ export function lineupsTabHtml(P, c, { dash, seat, swapCtx, swapCtxOf = null, no
     view === "build"
       ? `<button class="ol lt-dl lt-saveall" data-op="saveall"${nNew || nHeld ? "" : " disabled"} title="${nNew || nHeld ? `Save every lineup shown (the ones already saved are skipped)${nHeld ? `; ${nHeld} on a spot with other slots will be left as ${nHeld === 1 ? "it is" : "they are"}` : ""}` : allOld ? "These lineups are old: nothing is saved until a build works" : "Every lineup shown is already saved"}">Save all${nNew ? ` (${nNew})` : ""}</button>`
       : "";
-  const strip = summaryHtml(summaryCells(inMode, { view }), dash);
+  // No lineups: no summary box, rather than a row of empty cells.
+  const strip = inMode.length ? summaryHtml(summaryCells(inMode, { view }), dash) : "";
   let body;
   // A failed read beside builds made on this page says so: the list may be missing builds the server holds.
   const readNote =
