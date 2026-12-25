@@ -6,7 +6,7 @@
 // plus (that figure, forced_tov, is not on the board yet: no such note is made until it is). Pure: the page draws the parts, each { t (text), tone: null | "out" | "q" | "caution" }.
 // Adam 11:35 AM 12-08: the order is by significance. A key teammate Out or Doubtful (high-usage and/or at his position) leads, in the injury colour ("Jaylen Brown OUT: more usage for him"); a
 // Questionable teammate stays but quiet (plain muted text, no colour) and comes last, because many Questionable men play.
-import { isNum, outFor } from "./figures.js?v=930c0bd3f73c";
+import { isNum, outFor } from "./figures.js?v=f5ff2374622e";
 
 /** A teammate who matters: a usual starter or 25+ minutes a game (Adam 1:25-1:30 PM 12-07). */
 export const MATTERS_MIN = 25;
@@ -114,6 +114,20 @@ export function keyMates(p, mates, injOf = () => null) {
 }
 
 /**
+ * How much more usage, from the board's own usage lift on his DK/min (our_rate.effects.usage: the team factor, and the DK/min it adds times his minutes),
+ * e.g. "usage up 5%, +0.9 DK points"; a bare "more usage for him" told him nothing he did not know (Adam 5:33 PM 12-25). With no lift on file, the plain words.
+ */
+function usageWords(p) {
+  const u = p?.our_rate?.effects?.usage,
+    min = p?.ours?.minutes;
+  if (u?.state !== "on" || !isNum(u.factor) || !isNum(u.dk) || !isNum(min) || u.factor <= 1)
+    return "more usage for him";
+  const pct = Math.round((u.factor - 1) * 100),
+    pts = Math.round(u.dk * min * 10) / 10;
+  return `usage up ${pct < 1 ? "under 1" : pct}%, ${pts >= 0 ? "+" : ""}${pts.toFixed(1)} DK points`;
+}
+
+/**
  * The lead note (Adam 11:35 AM 12-08): a key teammate Out or Doubtful, his name and word in the injury colour, then what it means for him: he starts in his place, else more usage for him (a
  * high-usage man), else more minutes at his spot. e.g. "Jaylen Brown OUT: more usage for him". null with none. forMan: the man he starts for (outsNote's pick), so that fact is said here once.
  */
@@ -133,7 +147,7 @@ function keyNote(p, keys, forMan, injOf, nameOf = (q) => q.name) {
         ? `starts for ${last(forMan)}`
         : "starts in his place"
       : keys.some((q) => isNum(q.usage) && q.usage >= HIGH_USAGE)
-        ? "more usage for him"
+        ? usageWords(p)
         : minutesUp(p)
           ? "more minutes at his spot"
           : null; // a position mate out who has not raised his minutes changes nothing that matters (Adam 5:49 PM 12-14)

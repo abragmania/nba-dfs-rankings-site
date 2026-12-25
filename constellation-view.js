@@ -1,16 +1,16 @@
 // The Constellation tab's markup (Adam 2:50 PM 12-11, direction D; reworked 3:15 PM: the constellation is always the screen, a star's options fan out around it as planets): pure strings, drawn by constellation.js
 // into nodes it keeps (so a planet that stops fitting fades to grey instead of being replaced). Each builder gives a node's STATIC inner html; `.rs` holds the reasons a man does not fit ("over by $X", "no spot
-// left for a C": constellation-math.js fitFor), the node's state classes the rest. Figures come from constellation-rows.js; the face is cash-cards.js's own; the START/BENCH pill is board-marks.js's; the minutes-limit
+// left for a C": constellation-math.js fitFor), the node's state classes the rest. Figures come from constellation-rows.js; the face is cash-cards.js's own; the S / B mark is board-marks.js's; the minutes-limit
 // chip and injury badge are board-util.js's; the per-stat opponent chips are opp-view.js's, shaded as on the player card (green a defense to target, red a tough one). A name or a face opens the player card
 // (data-dk-id: board.js's one handler); the + button locks him (data-cvlock).
-import { esc, money, questionBadge, mrChip, logo, nameOpen, wholeText } from "./board-util.js?v=930c0bd3f73c";
-import { oddsLabel, oddsLine, oddsHover } from "./q-odds.js?v=930c0bd3f73c";
-import { faceHtml } from "./cash-cards.js?v=930c0bd3f73c";
-import { LOCK_WORDS } from "./cash-rank.js?v=930c0bd3f73c";
-import { starterChipHtml } from "./board-marks.js?v=930c0bd3f73c";
-import { oppChipsHtml } from "./opp-view.js?v=930c0bd3f73c";
-import { SLOTS } from "./slots.js?v=930c0bd3f73c";
-import { colOf, TIER_NAMES } from "./constellation-math.js?v=930c0bd3f73c";
+import { esc, money, questionBadge, mrChip, logo, nameOpen, wholeText } from "./board-util.js?v=f5ff2374622e";
+import { oddsLabel, oddsLine, oddsHover } from "./q-odds.js?v=f5ff2374622e";
+import { faceHtml } from "./cash-cards.js?v=f5ff2374622e";
+import { LOCK_WORDS } from "./cash-rank.js?v=f5ff2374622e";
+import { starterChipHtml, tonightChip } from "./board-marks.js?v=f5ff2374622e";
+import { oppChipsHtml } from "./opp-view.js?v=f5ff2374622e";
+import { SLOTS } from "./slots.js?v=f5ff2374622e";
+import { colOf, TIER_NAMES } from "./constellation-math.js?v=f5ff2374622e";
 
 export const K = (n) => `$${(n / 1000).toFixed(1)}K`;
 const f1 = (v) => (Number.isFinite(v) ? v.toFixed(1) : "—");
@@ -42,12 +42,8 @@ export const reasonsHtml = (fit) =>
     ? ""
     : `${fit.noSpot ? `<span class="cv-why ns">${esc(fit.noSpot)}</span>` : ""}${fit.over > 0 ? `<span class="cv-why ov">over by ${money(Math.round(fit.over))}</span>` : ""}`;
 
-const pill = (r) =>
-  starterChipHtml(r.chip) ||
-  (r.p.role_tonight
-    ? `<span class="schip ${r.p.role_tonight === "starter" ? "expected" : "bench"}" title="Role tonight: ${esc(r.p.role_tonight)}">${r.p.role_tonight === "starter" ? "START" : "BENCH"}</span>`
-    : "");
-/** The chips a cash lineup is judged on, prominent: START/BENCH (confirmed green, expected orange), a minutes limit (MR), the injury badge (Questionable). */
+const pill = (r) => starterChipHtml(r.chip ?? tonightChip(r.p));
+/** The chips a cash lineup is judged on, prominent: S / B (confirmed green, expected orange), a minutes limit (MR), the injury badge (Questionable). */
 export const certainHtml = (r) => `${pill(r)}${r.q || r.inj ? questionBadge(r.p, r.inj, r) : mrChip(r.mr)}`; // the badge carries the minutes-limit chip itself
 const scoreText = (r) => (r.v.cash === null ? "—" : `${Math.round(r.v.cash)}%`);
 const lockMark = (r) => (r.lock ? `<span class="cv-lk" title="${esc(LOCK_WORDS)}">LOCK</span>` : "");

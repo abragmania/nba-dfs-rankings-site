@@ -1,14 +1,14 @@
 // The phone view's Players screen and card tiles markup (phone design C): a search box, wrapping groups of sort, position and In / Out chips, and rows of three
 // lines (name, position and salary; team bar, matchup and tip; Proj, Min, Own, Val) with the star and the lock at the right, and Opp and Pace under them. Pure strings, tested in node.
 // Every control is the desktop's own data attribute: data-sort, data-tab, data-pview, data-star, data-lock, data-dk-id (board.js click handler).
-import { esc, ICON, hisMin, restDot, statusBadge } from "./board-util.js?v=930c0bd3f73c";
-import { undoChipHtml, listRoleHtml, adjTagHtml } from "./board-marks.js?v=930c0bd3f73c";
-import { noTagHtml } from "./no-picks.js?v=930c0bd3f73c";
-import { valueLook } from "./player-table.js?v=930c0bd3f73c";
-import { POOL_VIEWS } from "./pool-view.js?v=930c0bd3f73c";
-import { doubtfulNow } from "./figures.js?v=930c0bd3f73c";
-import { lockButton } from "./late-optimize-view.js?v=930c0bd3f73c";
-import { stepHtml, wholeText } from "./min-step.js?v=930c0bd3f73c";
+import { esc, ICON, hisMin, restDot, statusBadge } from "./board-util.js?v=f5ff2374622e";
+import { undoChipHtml, starterChipHtml, adjTagHtml } from "./board-marks.js?v=f5ff2374622e";
+import { noTagHtml } from "./no-picks.js?v=f5ff2374622e";
+import { valueLook } from "./player-table.js?v=f5ff2374622e";
+import { POOL_VIEWS } from "./pool-view.js?v=f5ff2374622e";
+import { doubtfulNow } from "./figures.js?v=f5ff2374622e";
+import { lockButton } from "./late-optimize-view.js?v=f5ff2374622e";
+import { stepHtml, wholeText } from "./min-step.js?v=f5ff2374622e";
 import {
   SORT_CHIPS,
   POS_CHIPS,
@@ -24,8 +24,8 @@ import {
   valText,
   cardTiles,
   dashOf,
-} from "./phone-model.js?v=930c0bd3f73c";
-import { phoneOppHtml, oppOpen } from "./opp-view.js?v=930c0bd3f73c";
+} from "./phone-model.js?v=f5ff2374622e";
+import { phoneOppHtml, oppOpen } from "./opp-view.js?v=f5ff2374622e";
 
 const WORD = { in: "In", out: "Out", all: "All" };
 
@@ -55,8 +55,8 @@ export const filterLineHtml = (words) =>
     ? `<span class="ph-fl">Filters: ${esc(words.join(", "))}</span> <button type="button" data-ph-clearf>Clear</button>`
     : "";
 
-/** The marks the desktop row has beside his name, at the end of the phone row's second line: his dot, BENCH or arrow chip, back-to-back moon and status label. mark: board-marks.js of(id), or nothing. */
-const marksHtml = (p, mark) => `${listRoleHtml(mark?.chip)}${restDot(p)}${statusBadge(p, mark?.inj, mark?.settled)}`;
+/** The marks the desktop row has beside his name, at the end of the phone row's second line: his S / B mark, back-to-back moon and status label. mark: board-marks.js of(id), or nothing. */
+const marksHtml = (p, mark) => `${starterChipHtml(mark?.chip)}${restDot(p)}${statusBadge(p, mark?.inj, mark?.settled)}`;
 
 /** The end of the Opp line: the desktop's own minutes minus and plus (a button cannot sit inside the row's own button, so they are not beside the figure), and before them, when his minutes
  *  are his (his adjustment, or an older typed number), the desktop's revert chip. mark: board-marks.js of(id), or nothing. */

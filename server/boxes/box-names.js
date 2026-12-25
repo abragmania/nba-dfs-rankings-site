@@ -1,7 +1,7 @@
 // A board man's row in a box score (the missed-games count, absence.js; the started column, starts.js; an ESPN box's ids, espn_box.js): the one identity resolver (server/lib/on-team.js) over the rows of
 // his own team's side of the box. The confirmed spellings are the one player alias book (data/players/aliases.json, server/lib/aliases.js).
-import { identityKey, nameKey } from "../lib/names.js?v=930c0bd3f73c";
-import { manOnTeam } from "../lib/on-team.js?v=930c0bd3f73c";
+import { identityKey, nameKey } from "../lib/names.js?v=f5ff2374622e";
+import { manOnTeam } from "../lib/on-team.js?v=f5ff2374622e";
 
 /** "gregoryjackson|MEM": a man as the board names him, on his DraftKings team. */
 export const manKey = (name, team) => `${nameKey(name)}|${team}`;

@@ -213,7 +213,7 @@ body.light .top .lswnav button.on{color:#fff}
 :is(#lineups,.obuilt) .crow.lead .gmx{order:9;margin-left:0;width:3.25rem;text-align:right;flex-shrink:0;font-family:"Space Grotesk",sans-serif;font-size:0.6875rem;font-weight:600;color:var(--mu);white-space:nowrap}
 :is(#lineups,.obuilt) .crow.lead .gmx .gst{opacity:.6}
 :is(#lineups,.obuilt) .crow .corr{order:7;margin-left:0}
-:is(#lineups,.obuilt) .crow.lead .rdot{order:8;margin-left:auto} /* one aligned dot column: the name cell flexes, the dot sits at a fixed spot before the game stamp (Adam 6:38 PM 12-10) */
+:is(#lineups,.obuilt) .crow.lead .schip{order:8;margin-left:auto} /* one aligned S / B column: the name cell flexes, the mark sits at a fixed spot before the game stamp (Adam 6:38 PM 12-10) */
 :is(#lineups,.obuilt) .crow .corr{flex-shrink:0;width:0.5rem;height:0.5rem;border-radius:50%;padding:0;background:var(--cc)} /* the game-stack dot (Adam 10:34 AM 12-14) */
 :is(#lineups,.obuilt) .crow .sv{display:none} /* the card row's Value is for the phone and iPad (phone.css); the desktop card keeps its seven columns (Adam 2:13 PM 12-04) */
 :is(#lineups,.obuilt) .crow .so{font-size:0.7188rem}
@@ -312,9 +312,9 @@ body.light .top .lswnav button.on{color:#fff}
 #lineups .stc.zero{border-color:var(--rd);background:color-mix(in srgb,var(--rd) 12%,transparent)}
 #lineups .stc.zero em{color:var(--rd)}
 :is(#lineups,.obuilt) .crow.starred{background-color:color-mix(in srgb,var(--am) 20%,transparent);box-shadow:inset 0.1875rem 0 var(--am)}
-/* A card row reads as a table (Adam 2:06 to 2:10 AM 12-25: crammed at the right, spread in the middle): the role dot right after the name, the game set at the right of the name cell, and each
+/* A card row reads as a table (Adam 2:06 to 2:10 AM 12-25: crammed at the right, spread in the middle): the S / B mark right after the name, the game set at the right of the name cell, and each
    figure in its own column with the same gap. A card where no man has an ownership figure leaves Comb% off, row and foot (an empty dash column is not a figure; the tab's foot says why). */
-:is(#lineups,.obuilt) .crow.lead .sn1 .rdot{margin-left:0.25rem}
+:is(#lineups,.obuilt) .crow.lead .sn1 .schip{margin-left:0.25rem}
 :is(#lineups,.obuilt) .crow.lead .gmx{margin-left:auto}
 :is(#lineups,.obuilt) .noown .crow.lead>.so,:is(#lineups,.obuilt) .noown .capt .cown{display:none}
 :is(#lineups,.obuilt) .noown .crow.lead{grid-template-columns:1.5rem 1.0625rem minmax(0,1fr) 1rem 3.25rem 2.5rem;column-gap:0.375rem} /* the room Comb% leaves goes to even gaps: the game and the swap mark touched */
@@ -324,7 +324,7 @@ body.light .top .lswnav button.on{color:#fff}
   #lineups .crow.lead{grid-template-columns:1.375rem 1.0625rem minmax(0,1fr) 0.875rem 3.1875rem 2rem 2.25rem;gap:0.0625rem} /* the salary column holds "$12,000" whole and clear of the swap mark */
   #lineups .noown .crow.lead{grid-template-columns:1.375rem 1.0625rem minmax(0,1fr) 0.875rem 3.25rem 2.5rem}
   #lineups .crow.lead .sn1{gap:0.0625rem}
-  #lineups .crow.lead .sn1 .rdot{margin-left:0.125rem}
+  #lineups .crow.lead .sn1 .schip{margin-left:0.125rem}
   #lineups .crow.lead .swb{width:0.875rem}
   #lineups .crow.lead .sn{padding-right:0.1875rem} /* "GSW 10:30" clear of the swap mark's box */
 }

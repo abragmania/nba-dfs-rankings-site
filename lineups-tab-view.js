@@ -1,10 +1,10 @@
 // The Lineups tab's drawing: the summary cells, the lineup cards, the compare, the build head, the view model and the whole tab html, moved out of lineups-tab.js.
-import { esc, money, isoToEastern, nameOpen, slateRefMs, shortTime } from "./board-util.js?v=930c0bd3f73c";
-import { SLOTS } from "./slots.js?v=930c0bd3f73c";
-import { OUT_WHY } from "./figures.js?v=930c0bd3f73c";
-import { roleDotHtml } from "./board-marks.js?v=930c0bd3f73c";
-import { cardRowHtml, capLine, lineupTag, isOutNow, gameStampHtml } from "./card-row.js?v=930c0bd3f73c";
-import { chipStacks, gameCountOf } from "./corr.js?v=930c0bd3f73c";
+import { esc, money, isoToEastern, nameOpen, slateRefMs, shortTime } from "./board-util.js?v=f5ff2374622e";
+import { SLOTS } from "./slots.js?v=f5ff2374622e";
+import { OUT_WHY } from "./figures.js?v=f5ff2374622e";
+import { starterChipHtml } from "./board-marks.js?v=f5ff2374622e";
+import { cardRowHtml, capLine, lineupTag, isOutNow, gameStampHtml } from "./card-row.js?v=f5ff2374622e";
+import { chipStacks, gameCountOf } from "./corr.js?v=f5ff2374622e";
 import {
   exposureRows,
   exposureHtml,
@@ -14,18 +14,18 @@ import {
   savedKey,
   savedKeys,
   builtFigures,
-} from "./lineups-list.js?v=930c0bd3f73c";
-import { swapButtonHtml, swapPanelHtml, swapOptions, lineupStarted, swapContext } from "./swap-list.js?v=930c0bd3f73c";
-import { buildMessage } from "./build-progress.js?v=930c0bd3f73c";
-import { compareHtml, freshCompare } from "./lineups-compare.js?v=930c0bd3f73c";
-import { NAME_MAX, savedLetterOf, TAG_MAX } from "./saved-panel.js?v=930c0bd3f73c";
-import { HINT } from "./cell-editor.js?v=930c0bd3f73c";
-import { byIdInMode } from "./mode-rows.js?v=930c0bd3f73c";
-import { builtOnOf, cardSeat, heldOf, lateSavedKeys, isSavedLate } from "./recent-builds.js?v=930c0bd3f73c";
-import { nowTotal, oldLine, stateHtml, timesText } from "./build-stamps.js?v=930c0bd3f73c";
-import { lateHeldText } from "./late-optimize.js?v=930c0bd3f73c";
-import { liveMenOf, madeText } from "./out-flags.js?v=930c0bd3f73c";
-import { boostLineHtml } from "./logic-screen.js?v=930c0bd3f73c";
+} from "./lineups-list.js?v=f5ff2374622e";
+import { swapButtonHtml, swapPanelHtml, swapOptions, lineupStarted, swapContext } from "./swap-list.js?v=f5ff2374622e";
+import { buildMessage } from "./build-progress.js?v=f5ff2374622e";
+import { compareHtml, freshCompare } from "./lineups-compare.js?v=f5ff2374622e";
+import { NAME_MAX, savedLetterOf, TAG_MAX } from "./saved-panel.js?v=f5ff2374622e";
+import { HINT } from "./cell-editor.js?v=f5ff2374622e";
+import { byIdInMode } from "./mode-rows.js?v=f5ff2374622e";
+import { builtOnOf, cardSeat, heldOf, lateSavedKeys, isSavedLate } from "./recent-builds.js?v=f5ff2374622e";
+import { nowTotal, oldLine, stateHtml, timesText } from "./build-stamps.js?v=f5ff2374622e";
+import { lateHeldText } from "./late-optimize.js?v=f5ff2374622e";
+import { liveMenOf, madeText } from "./out-flags.js?v=f5ff2374622e";
+import { boostLineHtml } from "./logic-screen.js?v=f5ff2374622e";
 import {
   sortsFor,
   sortInForce,
@@ -54,7 +54,7 @@ import {
   tagsOf,
   byTag,
   pickedOf,
-} from "./lineups-tab.js?v=930c0bd3f73c";
+} from "./lineups-tab.js?v=f5ff2374622e";
 
 /** The word a lineup carries for its mode: Cash, GPP, or Late for a Late Optimize lineup (a built one from a Late run, a saved one saved from one). */
 export const modeLabel = (e) =>
@@ -66,7 +66,7 @@ export const kindOf = (e) => (KINDS.includes(modeLabel(e)) ? modeLabel(e) : "Oth
 export const kindCounts = (list) =>
   Object.fromEntries(KINDS.map((k) => [k, list.filter((e) => kindOf(e) === k).length]));
 
-export { lateSavedKeys } from "./recent-builds.js?v=930c0bd3f73c"; // moved there with isSavedLate (file split at a seam, 12-15)
+export { lateSavedKeys } from "./recent-builds.js?v=f5ff2374622e"; // moved there with isSavedLate (file split at a seam, 12-15)
 
 /**
  * Whether a built card reads "Saved ✓": its mode and men are saved. A Late run's card asks more (12-15, money): the saved copy must also have its
@@ -193,7 +193,7 @@ const summaryHtml = (cells, dash) =>
 /** Whether no man of a lineup has a projected ownership figure (a slate pulled before ownership is filed). Pure. */
 export const noOwnership = (men) => men.every((p) => !p || p.stale || typeof p.proj_own !== "number");
 
-const COL_HEAD = `<div class="lt-colh" aria-hidden="true"><span class="lt-dots"><b class="rdot start confirmed"></b>starter <b class="rdot bench confirmed"></b>bench · green confirmed, orange expected</span><span>Sal</span><span>Proj</span><span>Val</span><span>Comb%</span></div>`;
+const COL_HEAD = `<div class="lt-colh" aria-hidden="true"><span class="lt-dots"><span class="schip start confirmed"><span class="rl">S</span></span>starter <span class="schip bench confirmed"><span class="rl">B</span></span>bench · green confirmed, orange expected</span><span>Sal</span><span>Proj</span><span>Val</span><span>Comb%</span></div>`;
 
 function cardHtml(
   e,
@@ -251,7 +251,7 @@ function cardHtml(
         colourOf,
         lead: "logo",
         out: isOut,
-        dot: isOut || !p || p.stale ? "" : roleDotHtml(marks?.(p.dk_id)?.chip),
+        dot: isOut || !p || p.stale ? "" : starterChipHtml(marks?.(p.dk_id)?.chip),
         stamp: p && !p.stale ? gameStampHtml(p, { when: chipWhen, started: swap.ctx?.started ?? null, dash }) : "",
         cls: `lr${lk ? " locked" : ""}${st ? " started" : ""}${tag && !isOut ? " gonetag" : ""}${heldRow(p, held) ? " held" : ""}${star ? " starred" : ""}`,
         attrs:

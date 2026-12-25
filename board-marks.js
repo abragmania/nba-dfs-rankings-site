@@ -2,11 +2,11 @@
 // confirmed him or he is Adam's own pick, orange when only expected), and Adam's typed minutes and DK/min, which the board's Min and DK/m TON
 // cells show with an undo chip. Every write goes through the console (console-card.js), so the console stays the one place they are kept.
 // The pure parts are tested in node; createBoardMarks wires them to the page.
-import { esc, isoToEastern, slateRefMs } from "./board-util.js?v=930c0bd3f73c";
-import { allStarted } from "./pull-now-fresh.js?v=930c0bd3f73c";
-import { liveText } from "./console-marks.js?v=930c0bd3f73c";
-import { adjText, adjShown } from "./console-engine.js?v=930c0bd3f73c";
-import { syncWords } from "./console-auto.js?v=930c0bd3f73c";
+import { esc, isoToEastern, slateRefMs } from "./board-util.js?v=f5ff2374622e";
+import { allStarted } from "./pull-now-fresh.js?v=f5ff2374622e";
+import { liveText } from "./console-marks.js?v=f5ff2374622e";
+import { adjText, adjShown } from "./console-engine.js?v=f5ff2374622e";
+import { syncWords } from "./console-auto.js?v=f5ff2374622e";
 import {
   staleOf,
   withFreshness,
@@ -17,10 +17,10 @@ import {
   LINEUP_LABEL,
   confirmedVote,
   pagesInPlay,
-} from "./lineup-proposals.js?v=930c0bd3f73c";
-import { newsRuling, newestStatusCards, statusEntries } from "./news-status.js?v=930c0bd3f73c";
-import { createInstantPins } from "./instant-pins.js?v=930c0bd3f73c";
-import { questionOf } from "./cash-rank.js?v=930c0bd3f73c";
+} from "./lineup-proposals.js?v=f5ff2374622e";
+import { newsRuling, newestStatusCards, statusEntries } from "./news-status.js?v=f5ff2374622e";
+import { createInstantPins } from "./instant-pins.js?v=f5ff2374622e";
+import { questionOf } from "./cash-rank.js?v=f5ff2374622e";
 
 const okBlock = (b) => b?.state === "ok" && Array.isArray(b.men);
 const at = (iso) => (iso ? (isoToEastern(iso) ?? iso) : "time unknown");
@@ -227,23 +227,20 @@ export function roleChip(v, latest, id, pullAt, mates = []) {
   return chip.unusual ? { ...chip, title: `${chip.title}${rec}${flip}${why}` } : chip;
 }
 
-/** The pill's markup: START or BENCH, green when confirmed, orange when expected; an arrow inside for an unusual one (up for a start, down for a bench). */
-/** The Lineups tab's small dot for the same chip (Adam 3:24 PM 12-10): filled = starter, ring = bench; green confirmed, orange expected; the Player list pill's own title. */
-export const roleDotHtml = (chip) =>
-  chip
-    ? `<span class="rdot ${chip.role === "bench" ? "bench" : "start"} ${chip.state}" title="${esc(chip.title)}"></span>`
-    : "";
+/** The one start / bench mark on every screen (Adam 5:34 PM 12-25): S a solid badge, B a hollow one, so they are told apart without reading the letter; green when confirmed, orange when not; an arrow beside an unusual one (up for a start, down for a bench). */
 export const starterChipHtml = (chip) =>
   chip
-    ? `<span class="schip ${chip.role ?? "start"} ${chip.state}" title="${esc(chip.title)}">${chip.unusual ? (chip.role === "bench" ? "\u25BC " : "\u25B2 ") : ""}${chip.role === "bench" ? "BENCH" : "START"}</span>`
+    ? `<span class="schip ${chip.role ?? "start"} ${chip.state}" title="${esc(chip.title)}">${chip.unusual ? `<span class="ra">${chip.role === "bench" ? "\u25BC" : "\u25B2"}</span>` : ""}<span class="rl">${chip.role === "bench" ? "B" : "S"}</span></span>`
     : "";
-
-/** The Player list's mark (Adam 11:21 AM 12-21): every man has a filled dot, orange until his team's five is confirmed and green once it is; BENCH, and START or BENCH with the arrow for an unusual one, stand beside it in one colour. */
-export const listRoleHtml = (chip) =>
-  !chip
-    ? ""
-    : roleDotHtml({ ...chip, role: "start" }) +
-      (chip.role === "bench" || chip.unusual ? starterChipHtml({ ...chip, state: "plain" }) : "");
+/** The mark for a man the lineup read has no call on: his role tonight, never confirmed; null when that is not known. Pure. */
+export const tonightChip = (p) =>
+  p.role_tonight
+    ? {
+        role: p.role_tonight === "starter" ? "start" : "bench",
+        state: "expected",
+        title: `Role tonight: ${p.role_tonight}`,
+      }
+    : null;
 
 /** The figure the chip goes back to (the engine's: mark.live), as the cell shows it: whole minutes, DK/min to two places; "" when there is none (Adam 5:25 PM 12-03: the chip says what it reverts to). */
 const revertFig = (kind, mark) =>

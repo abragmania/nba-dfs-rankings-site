@@ -1,17 +1,17 @@
 // The phone view's DOM steps, apart from its controller (phone.js): the optimizer panel's own controls made thumb size, the Build and Players screens drawn from the
 // board's own state, and the card's tiles. Each takes the board's handles (ctx) and draws only when its markup changed. No second copy of any action (phone.js header).
-import { esc } from "./board-util.js?v=930c0bd3f73c";
-import { filterWords, notKeptOf, SORT_CHIPS, gameLine } from "./phone-model.js?v=930c0bd3f73c";
-import { pickRowsHtml, handNoteHtml, builtHtml } from "./phone-build.js?v=930c0bd3f73c";
-import { fitList } from "./fit-names.js?v=930c0bd3f73c";
-import { chipsRowHtml, filterLineHtml, listHtml, countLine } from "./phone-players.js?v=930c0bd3f73c";
-import { valueScale, gapChipHtml } from "./player-table.js?v=930c0bd3f73c";
-import { poolCounts } from "./pool-view.js?v=930c0bd3f73c";
-import { lateSwapOrder } from "./panel.js?v=930c0bd3f73c";
-import { builtFigures } from "./lineups-list.js?v=930c0bd3f73c";
-import { modeLabel } from "./lineups-tab-view.js?v=930c0bd3f73c";
-import { builtOnOf, latePinsOf } from "./recent-builds.js?v=930c0bd3f73c";
-import { totals } from "./card-row.js?v=930c0bd3f73c";
+import { esc } from "./board-util.js?v=f5ff2374622e";
+import { filterWords, notKeptOf, SORT_CHIPS, gameLine } from "./phone-model.js?v=f5ff2374622e";
+import { pickRowsHtml, handNoteHtml, builtHtml } from "./phone-build.js?v=f5ff2374622e";
+import { fitList } from "./fit-names.js?v=f5ff2374622e";
+import { chipsRowHtml, filterLineHtml, listHtml, countLine } from "./phone-players.js?v=f5ff2374622e";
+import { valueScale, gapChipHtml } from "./player-table.js?v=f5ff2374622e";
+import { poolCounts } from "./pool-view.js?v=f5ff2374622e";
+import { lateSwapOrder } from "./panel.js?v=f5ff2374622e";
+import { builtFigures } from "./lineups-list.js?v=f5ff2374622e";
+import { modeLabel } from "./lineups-tab-view.js?v=f5ff2374622e";
+import { builtOnOf, latePinsOf } from "./recent-builds.js?v=f5ff2374622e";
+import { totals } from "./card-row.js?v=f5ff2374622e";
 
 const $ = (id) => document.getElementById(id);
 

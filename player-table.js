@@ -13,17 +13,17 @@ import {
   hisProj,
   hisMin,
   boardTyped,
-} from "./board-util.js?v=930c0bd3f73c";
-import { bumpControlHtml, bumpFigureHtml } from "./bump-control.js?v=930c0bd3f73c";
-import { rowPin } from "./lateswap-panel.js?v=930c0bd3f73c";
-import { oppCellInner, paceCellInner, oppStripHtml, oppSort, paceSort } from "./opp-view.js?v=930c0bd3f73c";
-import { tonightRate, isNum, projAside, doubtfulNow, outFor, valuePer1k } from "./figures.js?v=930c0bd3f73c";
-import { listRoleHtml, undoChipHtml, adjTagHtml } from "./board-marks.js?v=930c0bd3f73c";
-import { adjText } from "./console-engine.js?v=930c0bd3f73c";
-import { stepHtml, wholeText } from "./min-step.js?v=930c0bd3f73c";
-import { tgMin } from "./lineup-proposals.js?v=930c0bd3f73c";
-import { BACK_MISSED, BACK_PLAYED, FEW_GAMES, FEW_ROLE_GAMES, smallSampleOf } from "./small-sample.js?v=930c0bd3f73c";
-import { noCellHtml, noTagHtml } from "./no-picks.js?v=930c0bd3f73c";
+} from "./board-util.js?v=f5ff2374622e";
+import { bumpControlHtml, bumpFigureHtml } from "./bump-control.js?v=f5ff2374622e";
+import { rowPin } from "./lateswap-panel.js?v=f5ff2374622e";
+import { oppCellInner, paceCellInner, oppStripHtml, oppSort, paceSort } from "./opp-view.js?v=f5ff2374622e";
+import { tonightRate, isNum, projAside, doubtfulNow, outFor, valuePer1k } from "./figures.js?v=f5ff2374622e";
+import { starterChipHtml, undoChipHtml, adjTagHtml } from "./board-marks.js?v=f5ff2374622e";
+import { adjText } from "./console-engine.js?v=f5ff2374622e";
+import { stepHtml, wholeText } from "./min-step.js?v=f5ff2374622e";
+import { tgMin } from "./lineup-proposals.js?v=f5ff2374622e";
+import { BACK_MISSED, BACK_PLAYED, FEW_GAMES, FEW_ROLE_GAMES, smallSampleOf } from "./small-sample.js?v=f5ff2374622e";
+import { noCellHtml, noTagHtml } from "./no-picks.js?v=f5ff2374622e";
 
 /**
  * The Value column's scale for tonight (Adam 5:27 PM 12-10: a smooth scale relative to the night, no top-N buckets). Pure; computed once per render over the whole slate.
@@ -581,7 +581,7 @@ export function rowHtml(p, keys, x) {
       case "star":
         return `<td class="ctl"><button class="fav${p.starred ? " on" : ""}" data-star="${id}" title="${p.starred ? "Unstar" : "Star"}">${p.starred ? "★" : "☆"}</button></td>`;
       case "name":
-        return `<td class="pl"><div class="who">${logo(p.team)}<div class="nm"><div class="l1"><button class="name" data-dk-id="${id}">${esc(p.name)}</button>${noTagHtml(no, Boolean(L))}${listRoleHtml(x.mark?.chip)}${restDot(p)}${statusBadge(p, x.mark?.inj, x.mark?.settled)}</div><div class="l2">${underName(p, `${esc(p.team)} ${p.oppText ? esc(p.oppText) : dash("no opponent in this slate file")} · ${p.tip ? esc(x.when(p.tip)) : dash("no tip time in this slate file")}`)}</div></div>${tools}</div></td>`;
+        return `<td class="pl"><div class="who">${logo(p.team)}<div class="nm"><div class="l1"><button class="name" data-dk-id="${id}">${esc(p.name)}</button>${noTagHtml(no, Boolean(L))}${starterChipHtml(x.mark?.chip)}${restDot(p)}${statusBadge(p, x.mark?.inj, x.mark?.settled)}</div><div class="l2">${underName(p, `${esc(p.team)} ${p.oppText ? esc(p.oppText) : dash("no opponent in this slate file")} · ${p.tip ? esc(x.when(p.tip)) : dash("no tip time in this slate file")}`)}</div></div>${tools}</div></td>`;
       case "thumbs":
         return `<td class="bmp">${bumpControlHtml(p)}</td>`;
       // Late Optimize: the lock is the mode's own (rowPin: any spot, or a Started man's at the position tab's slot); a Build lock is still set from the player card.

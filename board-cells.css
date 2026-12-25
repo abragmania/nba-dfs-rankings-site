@@ -275,19 +275,15 @@ td:has(> .cedit){position:relative}
 .cu>.cundo{position:static}
 .cundo{width:1rem;height:1rem;padding:0;border:1px solid color-mix(in srgb,var(--am) 70%,transparent);background:color-mix(in srgb,var(--am) 12%,transparent);color:var(--am);font:700 0.75rem/1 "Segoe UI",system-ui,sans-serif;display:inline-grid;place-items:center;border-radius:0.1875rem;vertical-align:middle}
 .cundo:hover{background:var(--am);color:#000}
-/* The S chip: green when a lineup source confirmed him or he is Adam's own pick, orange when only expected. */
-.schip{display:inline-flex;align-items:center;padding:0 0.3rem;height:0.8rem;font-size:0.5rem;font-weight:800;letter-spacing:0.04em;border-radius:0.4rem;margin-left:0.3rem;vertical-align:middle;flex-shrink:0;cursor:default;white-space:pre}
-.schip.confirmed{color:#3ccf7a;box-shadow:inset 0 0 0 0.0625rem #3ccf7a}
-.schip.expected{color:#f08a24;box-shadow:inset 0 0 0 0.0625rem #f08a24}
-body.light .schip.confirmed{color:#1a9e50;box-shadow:inset 0 0 0 0.0625rem #1a9e50}
-body.light .schip.expected{color:#c25e00;box-shadow:inset 0 0 0 0.0625rem #c25e00}
-/* BENCH reads apart from START at a glance (Adam 7:14 PM 12-17): a filled pill, now dark navy with bright blue letters and a little larger than START (Adam 12:27 to 12:44 PM 12-18); its ring still says confirmed (green) or only expected (orange), as START's does. The same pill on every theme. */
-.schip.bench{color:#9fd0ff;background:#0c2140;height:0.9rem;font-size:0.5625rem;letter-spacing:0.05em}
-.schip.bench.confirmed{box-shadow:inset 0 0 0 0.09rem #3ccf7a}
-.schip.bench.expected{box-shadow:inset 0 0 0 0.09rem #f08a24}
-body.light .schip.bench{color:#9fd0ff;background:#0c2140}
-body.light .schip.bench.confirmed{box-shadow:inset 0 0 0 0.09rem #1a9e50}
-body.light .schip.bench.expected{box-shadow:inset 0 0 0 0.09rem #c25e00}
+/* The S / B mark (board-marks.js starterChipHtml), told apart by shape, not by reading it (Adam 5:34 PM 12-25): S a solid badge, B a hollow one, one size; green confirmed, orange not. An unusual one's arrow stands beside the badge. */
+.schip{--rc:#f08a24;display:inline-flex;align-items:center;gap:0.125rem;margin-left:0.3rem;vertical-align:middle;flex-shrink:0;cursor:default;white-space:nowrap}
+.schip.confirmed{--rc:#3ccf7a}
+body.light .schip{--rc:#c25e00}
+body.light .schip.confirmed{--rc:#1a9e50}
+.schip>.rl{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:1.0625rem;height:1.0625rem;border:0.125rem solid var(--rc);border-radius:0.25rem;font:900 0.75rem/1 "JetBrains Mono",monospace;letter-spacing:0}
+.schip.start>.rl{background:var(--rc);color:var(--bg)}
+.schip.bench>.rl{background:transparent;color:var(--rc)}
+.schip>.ra{font-size:0.5625rem;line-height:1;color:var(--rc)}
 body.light .cedit.ctyped{background:#9a5b0018}
 /* The console's send, when anything is held back, waiting or unsent (board-marks.js syncHtml): one line above the list. */
 .syncnote{margin:0 0 0.625rem;padding:0.375rem 0.625rem;border:1px solid color-mix(in srgb,var(--am) 45%,transparent);color:var(--am);font-size:0.75rem;display:flex;flex-wrap:wrap;gap:0.25rem 0.875rem}
@@ -355,14 +351,6 @@ body:not(.phone) #tbody td.pl{padding-right:0.375rem}
 .of{display:flex;flex-direction:column;line-height:1.25;min-width:0;font-size:0.75rem}
 .of small{color:var(--mu);font-size:0.6563rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.of span{font-weight:600}.of em{font-style:normal;color:var(--mu);font-size:0.6875rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .osep{background:var(--ln)}
-.rdot{display:inline-block;width:0.5rem;height:0.5rem;border-radius:50%;margin-left:0.3rem;vertical-align:middle;flex-shrink:0;cursor:default;box-sizing:border-box} /* Lineups start/bench dot (Adam 3:24 PM 12-10): filled start, ring bench */
-.rdot.confirmed{background:#3ccf7a;border:0.1rem solid #3ccf7a}
-.rdot.expected{background:#f08a24;border:0.1rem solid #f08a24}
-.rdot.bench{background:transparent}
-body.light .rdot.confirmed{background:#1a9e50;border-color:#1a9e50}
-body.light .rdot.expected{background:#c25e00;border-color:#c25e00}
-body.light .rdot.bench{background:transparent}
-.schip.plain{color:#9fd0ff;background:#0c2140;height:0.9rem;font-size:0.5625rem;letter-spacing:0.05em} /* the Player list's BENCH and arrow chips: the dot beside them says confirmed or not */
 /* Value scale (Adam 5:27 PM 12-10): --vt (0..1, player-table.js valueScale) blends the figure from its normal colour to green and tints its background; bold from half way up (.vhi). Desktop cell, phone and iPad row. */
 td.val[style*="--vt"],td.fval[style*="--vt"],body .ph-l3 b.val[style*="--vt"]{--vg:#3ccf7a}
 body.light td.val[style*="--vt"],body.light td.fval[style*="--vt"],body.light .ph-l3 b.val[style*="--vt"]{--vg:#1a9e50}

@@ -30,9 +30,9 @@ body.phone .top .pnbox{display:contents}
 body.phone .top .pnstat{grid-column:1 / -1;grid-row:3;position:static;justify-self:start;min-width:0;max-width:100%}
 body.phone .top:has(.pnstat.fred) .pnstat{justify-self:stretch} /* a failed pull's long sentence gets the full width */
 body.phone .top:has(.pnstat.fred) .pnsum{width:100%;justify-content:space-between;text-align:left}
-body.phone .top .pnsum{min-height:2rem;font-size:0.75rem;white-space:nowrap;text-align:left;max-width:100%}
+body.phone .top .pnsum{min-height:2rem;font-size:0.75rem;white-space:normal;text-align:left;max-width:100%}
 body.phone .top .pnat{display:inline;font-weight:500;white-space:nowrap}
-body.phone .top .pnsumtext{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} /* the words start at the dot, one line at any width */
+body.phone .top .pnsumtext{flex:1 1 auto;min-width:0;white-space:normal;text-wrap:balance;line-height:1.3} /* the words start at the dot; a long state takes a second line, never an ellipsis */
 body.phone .top .pnsecs{white-space:normal} /* a section's summary (the source not read, named) wraps rather than cut */
 body.phone .top .pnpanel{font-size:0.8125rem}
 body.phone .top .pnpanel :is(.pnup,.pndet,.pnact){min-height:2.75rem;font-size:0.75rem}
@@ -262,7 +262,7 @@ body.phone #opt .actnote.bstate{display:none} /* the Built lineups list on the s
 .ph-main .ph-sal{min-width:0}
 .ph-main .ph-l2{display:flex;align-items:center;gap:0.5rem}
 .ph-main .ph-tm{margin-left:0;min-width:0;padding-left:0.4375rem}
-.ph-mk{display:inline-flex;align-items:center;gap:0.25rem;flex:none;color:var(--tx)}.ph-mk>*{margin-left:0}.ph-mk .schip{height:1.05rem;font-size:0.6875rem}
+.ph-mk{display:inline-flex;align-items:center;gap:0.25rem;flex:none;color:var(--tx)}.ph-mk>*{margin-left:0}
 .ph-tip{color:var(--mu);font-size:0.75rem}
 .ph-l3{display:flex;gap:0.75rem;color:var(--mu);font-size:0.8125rem;white-space:nowrap}
 .ph-star,.ph-lock{display:grid;place-items:center;width:2.75rem;height:2.75rem;border:0;background:none;color:var(--mu);font-size:1.375rem;padding:0}
@@ -342,13 +342,13 @@ body.phone #lineups .crow.lead .pn[data-short]{font-size:0}body.phone #lineups .
 body.phone #lineups .crow.lead .pn[data-ph]::before{content:attr(data-ph);font-size:var(--phfs,0.8125rem)}
 body.phone #lineups .crow.lead .sn1{flex-wrap:wrap;row-gap:0;column-gap:0.25rem;align-items:center}
 body.phone #lineups .crow.lead .sn1>.pos{display:none}
-body.phone #lineups .crow.lead .rdot{margin-left:0}
+body.phone #lineups .crow.lead .schip{margin-left:0}
 body.phone #lineups .crow.lead .gmx .gat{display:inline;font-style:normal}
 /* one row of column heads a card, with what the dots mean, in place of a label on every man */
 body.phone #lineups .lt-colh{display:grid;grid-template-columns:1.375rem 1.0625rem minmax(0,1fr) 1.375rem 2.875rem 2.25rem 2.25rem 2.625rem;column-gap:0.1875rem;padding:0.25rem 0.125rem 0.125rem 0.25rem;color:var(--mu);font-size:0.625rem;font-weight:700;text-transform:uppercase;text-align:right;border-bottom:1px solid var(--ln)}
 body.phone #lineups .lt-colh>span:nth-child(2){grid-column:5}
 body.phone #lineups .lt-dots{grid-column:1 / 5;grid-row:1;text-align:left;font-weight:500;text-transform:none}
-body.phone #lineups .lt-dots .rdot{margin:0 0.1875rem 0 0}
+body.phone #lineups .lt-dots .schip{margin:0 0.1875rem 0 0}
 /* a saved card's labels, time and spot wrap onto lines of their own; nothing lies over the buttons or the first man */
 body.phone #lineups .lt-at{height:auto;flex-wrap:wrap;white-space:normal;row-gap:0.375rem}
 body.phone #lineups .lt-time{flex:0 0 auto;overflow:visible;white-space:nowrap}

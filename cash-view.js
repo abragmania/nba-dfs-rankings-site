@@ -5,10 +5,10 @@
 // What he presses on a man, Lock, Exclude, In or Out, is a list in this page's memory and nothing else (cash-temp.js): no other tab reads it, no press saves anything, and leaving the screen and
 // coming back keeps it until Start over, another slate or a reload. The one thing that saves is Use as my working lineup, through the panel's own path.
 // The search is asked of the server only when what it reads changes (cash-share.js), in two steps: the untouched board, which the changes are compared with, then the same board with his changes.
-import { cashRanks, rankedLineup, leaveOut, questionOf, questionNow } from "./cash-rank.js?v=930c0bd3f73c";
-import { createShareAsk } from "./cash-share.js?v=930c0bd3f73c";
-import { cashContext, screenNotes } from "./cash-notes.js?v=930c0bd3f73c";
-import { placeByPosition, COLUMNS } from "./cash-place.js?v=930c0bd3f73c";
+import { cashRanks, rankedLineup, leaveOut, questionOf, questionNow } from "./cash-rank.js?v=f5ff2374622e";
+import { createShareAsk } from "./cash-share.js?v=f5ff2374622e";
+import { cashContext, screenNotes } from "./cash-notes.js?v=f5ff2374622e";
+import { placeByPosition, COLUMNS } from "./cash-place.js?v=f5ff2374622e";
 import {
   stageHtml,
   stageCardHtml,
@@ -20,21 +20,21 @@ import {
   quietColumnHtml,
   SHOWN,
   noteText,
-} from "./cash-cards.js?v=930c0bd3f73c";
-import { IPAD_QUERY } from "./columns.js?v=930c0bd3f73c";
-import { footHtml } from "./cash-foot.js?v=930c0bd3f73c";
-import { liveHtml, seatedLineup, breaksList, spotProblem } from "./cash-live.js?v=930c0bd3f73c";
-import { press, has, idsOf, changesSearch, settle, savedNotHere, bringSaved, lineupChange } from "./cash-temp.js?v=930c0bd3f73c";
-import { createWhatifLayer } from "./whatif-page.js?v=930c0bd3f73c";
-import { MAX_LAYER } from "./whatif-layer.js?v=930c0bd3f73c";
-import { timeWords, keptWords, OUT_OF_REACH } from "./cash-time.js?v=930c0bd3f73c";
-import { tipSpan } from "./check-clock.js?v=930c0bd3f73c";
-import { inMode } from "./mode-rows.js?v=930c0bd3f73c";
-import { filterPlayers } from "./filters.js?v=930c0bd3f73c";
-import { fitNames, fitList } from "./fit-names.js?v=930c0bd3f73c";
-import { keepFocus, slateRefMs, remScale } from "./board-util.js?v=930c0bd3f73c";
-import { createHeads } from "./head-src.js?v=930c0bd3f73c";
-import { createOddsClock } from "./q-odds.js?v=930c0bd3f73c";
+} from "./cash-cards.js?v=f5ff2374622e";
+import { IPAD_QUERY } from "./columns.js?v=f5ff2374622e";
+import { footHtml } from "./cash-foot.js?v=f5ff2374622e";
+import { liveHtml, seatedLineup, breaksList, spotProblem } from "./cash-live.js?v=f5ff2374622e";
+import { press, has, idsOf, changesSearch, settle, savedNotHere, bringSaved, lineupChange } from "./cash-temp.js?v=f5ff2374622e";
+import { createWhatifLayer } from "./whatif-page.js?v=f5ff2374622e";
+import { MAX_LAYER } from "./whatif-layer.js?v=f5ff2374622e";
+import { timeWords, keptWords, OUT_OF_REACH } from "./cash-time.js?v=f5ff2374622e";
+import { tipSpan } from "./check-clock.js?v=f5ff2374622e";
+import { inMode } from "./mode-rows.js?v=f5ff2374622e";
+import { filterPlayers } from "./filters.js?v=f5ff2374622e";
+import { fitNames, fitList } from "./fit-names.js?v=f5ff2374622e";
+import { keepFocus, slateRefMs, remScale } from "./board-util.js?v=f5ff2374622e";
+import { createHeads } from "./head-src.js?v=f5ff2374622e";
+import { createOddsClock } from "./q-odds.js?v=f5ff2374622e";
 
 const TAB_COLUMNS = { ALL: COLUMNS, UTIL: COLUMNS, G: ["PG", "SG"], F: ["SF", "PF"] };
 /** The columns a position chip shows, and whether each is shown whole. Pure. */
@@ -503,19 +503,19 @@ export function createCashView({
     });
     fit(root);
   }
-  /** Fits the names. A row whose tags would leave the name drawn small gives it the line to itself (cash.css .ck-wrap); on a phone and an iPad each list (a position column, the best
-   *  lineup) then takes one form, every name whole or every one "N. Last". */
+  /** Fits the names. Each list (a position column, the best lineup) takes one form, every name whole or every one "N. Last"; a card whose position, mark and badges would still leave the name drawn
+   *  small gives it the line to itself (cash.css .ck-wrap). */
   function fit(root) {
-    for (const nm of root.querySelectorAll(".ck-row .ck-nm")) nm.classList.remove("ck-wrap");
+    for (const nm of root.querySelectorAll(".ck-nm")) nm.classList.remove("ck-wrap");
     fitNames(root);
-    for (const nm of root.querySelectorAll(".ck-row .ck-nm")) {
-      const b = nm.querySelector(".ck-name");
-      if (!b?.style.fontSize && !(b?.scrollWidth > b?.clientWidth)) continue;
-      nm.classList.add("ck-wrap");
-      fitNames(nm);
-    }
     // every size, the desktop too: a bare surname ("Hachimura") beside full names read as a cut name (the rules repo's look, 12-25)
-    for (const list of root === side ? [side] : root.querySelectorAll(".ck-col")) fitList(list);
+    for (const list of root === side ? [side] : root.querySelectorAll(".ck-col")) {
+      fitList(list);
+      const small = [...list.querySelectorAll(".ck-nm")].filter((nm) => nm.querySelector(".ck-name")?.style.fontSize);
+      if (!small.length) continue;
+      for (const nm of small) nm.classList.add("ck-wrap");
+      fitList(list);
+    }
   }
 
   const rems = (px) => (px > 0 ? `${px / (16 * remScale())}rem` : "");

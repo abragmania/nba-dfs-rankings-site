@@ -2,13 +2,13 @@
 // slim gold lines, the best other play as a big card and the rest as compact rows, then "N more"; a man Adam sits here is struck out at the column's foot. Pure strings, drawn by cash-view.js and
 // tested in node. Every man carries the same four buttons, Lock, Exclude, In and Out (cash-temp.js): they change this screen alone, so they never use the Player list's data-lock and data-excl,
 // which save. A name is fitted to its place on the page, never cut (fit-names.js reads data-fit).
-import { esc, money, logo, ICON, questionBadge, wholeText } from "./board-util.js?v=930c0bd3f73c";
-import { isNum, valuePer1k } from "./figures.js?v=930c0bd3f73c";
-import { LOCK_WORDS, sharePct, shareWords } from "./cash-rank.js?v=930c0bd3f73c";
-import { floorPer1k } from "./floor.js?v=930c0bd3f73c";
-import { oddsLine, oddsHover } from "./q-odds.js?v=930c0bd3f73c";
-import { starterChipHtml } from "./board-marks.js?v=930c0bd3f73c";
-import { stepHtml } from "./min-step.js?v=930c0bd3f73c";
+import { esc, money, logo, ICON, questionBadge, wholeText } from "./board-util.js?v=f5ff2374622e";
+import { isNum, valuePer1k } from "./figures.js?v=f5ff2374622e";
+import { LOCK_WORDS, sharePct, shareWords } from "./cash-rank.js?v=f5ff2374622e";
+import { floorPer1k } from "./floor.js?v=f5ff2374622e";
+import { oddsLine, oddsHover } from "./q-odds.js?v=f5ff2374622e";
+import { starterChipHtml, tonightChip } from "./board-marks.js?v=f5ff2374622e";
+import { stepHtml } from "./min-step.js?v=f5ff2374622e";
 
 /** How many men a column shows under its locks before "N more": the big card and these many rows. With a stage above, one row fewer. */
 export const SHOWN = Object.freeze({ plain: 5, stage: 4 });
@@ -96,13 +96,8 @@ export const shareTitle = (r, n) =>
 const shareHtml = (r, x) =>
   `<div class="ck-sh" title="${esc(shareTitle(r, x.n ?? null))}"><b>${r.score === null ? "…" : sharePct(r.score)}</b><span class="ck-of">of ${x.n > 0 ? `${x.n.toLocaleString("en-US")} ` : ""}best lineups</span></div>`;
 
-/** The quiet Bench chip (Adam 10:45 AM 12-08: small, not a warning): a man whose role tonight is set and is not starter. Pure. */
-export const benchChip = (p) =>
-  p.role_tonight != null && p.role_tonight !== "starter"
-    ? `<span class="ck-bench" title="Not in his team's five tonight">Bench</span>`
-    : "";
-/** The Player list's own START / BENCH pill (Adam 3:45 PM 12-17), x.chip(id) its answer for him; with none, the quiet Bench chip. Pure. */
-const roleChip = (p, x) => starterChipHtml(x.chip?.(p.dk_id)) || benchChip(p);
+/** The Player list's own S / B mark (Adam 3:45 PM 12-17), x.chip(id) its answer for him; with none, his role tonight, so every card has one (Adam 5:34 PM 12-25). Pure. */
+const roleChip = (p, x) => starterChipHtml(x.chip?.(p.dk_id) ?? tonightChip(p));
 /** A Questionable man's odds of playing and why (q-odds.js), the count behind it on hover; "" for any other man. Pure. */
 export const oddsHtml = (odds) =>
   odds
@@ -159,7 +154,7 @@ export function stageCardHtml(e, notes, x) {
     words = String(p.name).split(" ");
   return (
     `<article class="ck-lock${marks(p, x)}" data-ckman="${esc(p.dk_id)}"${tint(p, x)}><div class="ck-in"><span class="ck-wm">${logo(p.team)}</span>${cutHtml(p, x.head(p))}<b class="ck-tag" title="${esc(LOCK_WORDS)}">${ICON.lock}LOCK ${e.lockNo}</b><span class="ck-must">Must play</span>` +
-    `<div class="ck-lb"><div class="ck-lr"><b>${sal(p)}</b>${shareHtml(r, x)}</div><div class="ck-ps">${esc((p.positions ?? []).join("/"))} <span>${esc(p.team)}</span>${roleChip(p, x)}${badges(r, x)}</div><div class="ck-first">${words.length > 1 ? esc(words[0]) : ""}</div><h2>${nameHtml(p, { last: true })}</h2>` +
+    `<div class="ck-lb"><div class="ck-lr"><b>${sal(p)}</b>${shareHtml(r, x)}</div><div class="ck-ps">${esc((p.positions ?? []).join("/"))}${roleChip(p, x)} <span>${esc(p.team)}</span>${badges(r, x)}</div><div class="ck-first">${words.length > 1 ? esc(words[0]) : ""}</div><h2>${nameHtml(p, { last: true })}</h2>` +
     `<div class="ck-why"><b>${esc(why.head)}</b>${esc(why.text)}</div>${buttonsHtml(r, x)}<div class="ck-big">${figsHtml(p)}</div></div></div></article>`
   );
 }
@@ -174,8 +169,8 @@ export function heroHtml(e, notes, x) {
   const { r } = e,
     p = r.p;
   return (
-    `<article class="ck-hero${marks(p, x)}" data-ckman="${esc(p.dk_id)}"${tint(p, x)}><div class="ck-pic"><span class="ck-wm">${logo(p.team)}</span>${cutHtml(p, x.head(p))}<div class="ck-tags">${roleChip(p, x)}${badges(r, x)}</div>${shareHtml(r, x)}</div>` +
-    `<div class="ck-nm">${nameHtml(p)}${posHtml(p)}<span>${sal(p)}</span></div><div class="ck-fg">${figsHtml(p)}</div>${oddsHtml(r.question?.odds)}${notes.length ? `<div class="ck-note" title="${esc(noteText(notes))}">${noteHtml(notes[0])}</div>` : ""}${buttonsHtml(r, x)}</article>`
+    `<article class="ck-hero${marks(p, x)}" data-ckman="${esc(p.dk_id)}"${tint(p, x)}><div class="ck-pic"><span class="ck-wm">${logo(p.team)}</span>${cutHtml(p, x.head(p))}<div class="ck-tags">${badges(r, x)}</div>${shareHtml(r, x)}</div>` +
+    `<div class="ck-nm">${nameHtml(p)}${posHtml(p)}${roleChip(p, x)}<span>${sal(p)}</span></div><div class="ck-fg">${figsHtml(p)}</div>${oddsHtml(r.question?.odds)}${notes.length ? `<div class="ck-note" title="${esc(noteText(notes))}">${noteHtml(notes[0])}</div>` : ""}${buttonsHtml(r, x)}</article>`
   );
 }
 /** A compact row. Pure. */
@@ -183,7 +178,7 @@ export function rowHtml(e, notes, x) {
   const { r } = e,
     p = r.p;
   return (
-    `<article class="ck-row${marks(p, x)}" data-ckman="${esc(p.dk_id)}"${tint(p, x)}><div class="ck-side">${cutHtml(p, x.head(p))}<span>${sal(p)}</span><span class="ck-own" title="${esc(ownTitle(p))}"><b>${pct0(p.proj_own)}</b> own</span>${roleChip(p, x)}</div><div class="ck-mid"><div class="ck-nm">${nameHtml(p)}${posHtml(p)}<i class="ck-tags">${badges(r, x)}</i><strong title="${esc(shareTitle(r, x.n ?? null))}">${r.score === null ? "…" : sharePct(r.score)}</strong></div>` +
+    `<article class="ck-row${marks(p, x)}" data-ckman="${esc(p.dk_id)}"${tint(p, x)}><div class="ck-side">${cutHtml(p, x.head(p))}<span>${sal(p)}</span><span class="ck-own" title="${esc(ownTitle(p))}"><b>${pct0(p.proj_own)}</b> own</span></div><div class="ck-mid"><div class="ck-nm">${nameHtml(p)}${posHtml(p)}${roleChip(p, x)}<i class="ck-tags">${badges(r, x)}</i><strong title="${esc(shareTitle(r, x.n ?? null))}">${r.score === null ? "…" : sharePct(r.score)}</strong></div>` +
     `<div class="ck-ln"><span><b>${f1(p.projection)}</b> proj</span><span title="${esc(p.floor_why ?? "")}"><b>${f1(p.floor)}</b> floor</span><span class="ck-mn">${minStepHtml(p)}</span></div><div class="ck-bar"><i style="width:${r.score === null ? 0 : Math.round(r.score * 1000) / 10}%"></i></div>` +
     `${oddsHtml(r.question?.odds)}${notes.length ? `<div class="ck-note" title="${esc(noteText(notes))}">${noteHtml(notes[0])}</div>` : ""}${buttonsHtml(r, x)}</div></article>`
   );

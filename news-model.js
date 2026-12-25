@@ -18,12 +18,12 @@ import {
   confirmedVote,
   NO_STATUS,
   statusWords,
-} from "./lineup-proposals.js?v=930c0bd3f73c";
-import { newsRuling, newestStatusCards, statusEntries, statusNote, cleanBody } from "./news-status.js?v=930c0bd3f73c";
-import { isOut } from "./figures.js?v=930c0bd3f73c";
-import { wholeText, slateRefMs } from "./board-util.js?v=930c0bd3f73c";
-import { adjText } from "./console-engine.js?v=930c0bd3f73c";
-import { allStarted } from "./pull-now-fresh.js?v=930c0bd3f73c";
+} from "./lineup-proposals.js?v=f5ff2374622e";
+import { newsRuling, newestStatusCards, statusEntries, statusNote, cleanBody } from "./news-status.js?v=f5ff2374622e";
+import { isOut } from "./figures.js?v=f5ff2374622e";
+import { wholeText, slateRefMs } from "./board-util.js?v=f5ff2374622e";
+import { adjText } from "./console-engine.js?v=f5ff2374622e";
+import { allStarted } from "./pull-now-fresh.js?v=f5ff2374622e";
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const stampMs = (s) => {

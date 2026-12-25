@@ -1,24 +1,24 @@
 // The optimizer's routes: a build, its progress and its stop. Moved out of server/server.js unchanged (file split, 11-17); the route
 // order stays in server.js route(); handleOptimize's origin and JSON guards come from openSlate and readJson in slate/http-helpers.js,
 // while handleBuildStop and handleBuildProgress check origin themselves.
-import crypto from "../../site/shim/crypto.js?v=930c0bd3f73c"; // default only: the public site's shim (site-src/shim/crypto.js) gives createHash (sha256, hex) alone
-import { info, error } from "../../site/shim/log.js?v=930c0bd3f73c";
-import { refuseNonJsonPost, refuseCrossSiteRead } from "../lib/origin.js?v=930c0bd3f73c";
-import { optimizeErrorKind } from "../server-util.js?v=930c0bd3f73c";
-import { SLATE_NAME, modePicks, PICK_MODES, checkWorking } from "../slate/store.js?v=930c0bd3f73c";
-import { hisProblem } from "../slate/out-pool.js?v=930c0bd3f73c";
-import { send, fail, readJson, openSlate } from "../slate/http-helpers.js?v=930c0bd3f73c";
-import { effectivePlayers } from "../slate/effective-players.js?v=930c0bd3f73c";
-import { slateRefMs } from "../../lateswap.js?v=930c0bd3f73c";
-import { readLateBody, readLateLocks, lateFill, plainSettings, afterNoList } from "./late-fill.js?v=930c0bd3f73c";
-import { DEFAULT_COUNT, SLOTS } from "../../slots.js?v=930c0bd3f73c";
-import { ONE_GAME_NOTE, MAX_SEED, isSeed } from "./optimize.js?v=930c0bd3f73c";
-import { APP_MAX_STEPS, newJob, runOptimize, keepAnswerOpen, partialResult } from "./build-run.js?v=930c0bd3f73c";
-import { noForBuild } from "./no-list.js?v=930c0bd3f73c";
-import { usedBy, droppedPicksNote } from "./build-used.js?v=930c0bd3f73c";
-import { ownBuildNote } from "../ownership/board-own.js?v=930c0bd3f73c";
-import { noOwnershipKnown } from "../ownership/live.js?v=930c0bd3f73c";
-import { layeredForBuild } from "../slate/whatif-temp.js?v=930c0bd3f73c";
+import crypto from "../../site/shim/crypto.js?v=f5ff2374622e"; // default only: the public site's shim (site-src/shim/crypto.js) gives createHash (sha256, hex) alone
+import { info, error } from "../../site/shim/log.js?v=f5ff2374622e";
+import { refuseNonJsonPost, refuseCrossSiteRead } from "../lib/origin.js?v=f5ff2374622e";
+import { optimizeErrorKind } from "../server-util.js?v=f5ff2374622e";
+import { SLATE_NAME, modePicks, PICK_MODES, checkWorking } from "../slate/store.js?v=f5ff2374622e";
+import { hisProblem } from "../slate/out-pool.js?v=f5ff2374622e";
+import { send, fail, readJson, openSlate } from "../slate/http-helpers.js?v=f5ff2374622e";
+import { effectivePlayers } from "../slate/effective-players.js?v=f5ff2374622e";
+import { slateRefMs } from "../../lateswap.js?v=f5ff2374622e";
+import { readLateBody, readLateLocks, lateFill, plainSettings, afterNoList } from "./late-fill.js?v=f5ff2374622e";
+import { DEFAULT_COUNT, SLOTS } from "../../slots.js?v=f5ff2374622e";
+import { ONE_GAME_NOTE, MAX_SEED, isSeed } from "./optimize.js?v=f5ff2374622e";
+import { APP_MAX_STEPS, newJob, runOptimize, keepAnswerOpen, partialResult } from "./build-run.js?v=f5ff2374622e";
+import { noForBuild } from "./no-list.js?v=f5ff2374622e";
+import { usedBy, droppedPicksNote } from "./build-used.js?v=f5ff2374622e";
+import { ownBuildNote } from "../ownership/board-own.js?v=f5ff2374622e";
+import { noOwnershipKnown } from "../ownership/live.js?v=f5ff2374622e";
+import { layeredForBuild } from "../slate/whatif-temp.js?v=f5ff2374622e";
 
 /** Whether a build's search reads ownership: GPP with a total-ownership cap or ownership rules (optimize.js reads them in GPP only). Pure. */
 export const readsOwnership = (mode, settings) => {

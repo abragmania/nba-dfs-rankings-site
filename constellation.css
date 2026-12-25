@@ -83,7 +83,7 @@ body.cv-on #card[hidden]{display:none} /* on a phone the closed player card was 
 /* Top plays tonight: planets in the open middle */
 #constellation .cv-top{position:absolute;left:6%;right:6%;top:30%;bottom:30%;z-index:2;transition:opacity 0.35s,transform 0.35s}
 #constellation .cv-top.gone{opacity:0;transform:scale(0.96);pointer-events:none}
-#constellation .cv-toph{position:absolute;left:50%;top:0;transform:translateX(-50%);white-space:nowrap;display:flex;align-items:center;gap:0.8rem}#constellation .cv-topn{color:var(--dim);font-size:0.62rem}
+#constellation .cv-toph{position:absolute;left:50%;top:0.875rem;transform:translateX(-50%);white-space:nowrap;display:flex;align-items:center;gap:0.8rem}#constellation .cv-topn{color:var(--dim);font-size:0.62rem}
 #constellation .cv-topg{position:absolute;left:50%;top:50%;width:0;height:0}
 #constellation .cv-pl.lock .cv-pc{border-color:var(--gr)}
 /* tiers (Adam 3:37 PM 12-11): Core large with gold rings and a CORE label, Strong medium, Fallback small and dim in the outer ring (collapsed until asked for) */
@@ -122,7 +122,7 @@ body.cv-on #card[hidden]{display:none} /* on a phone the closed player card was 
 #constellation .cv-pace{font-size:0.7rem;font-weight:800;color:var(--mu)}#constellation .cv-pace.up{color:var(--gr)}#constellation .cv-pace.dn{color:var(--rd)}
 #constellation .cv-detail .oxc{gap:0.2rem}#constellation .cv-detail .oxk{font-size:0.66rem;padding:0.1rem 0.35rem}
 #constellation .cv-detail .dr{display:flex;gap:0.9rem;align-items:baseline;flex-wrap:wrap;font-size:0.7rem;color:var(--mu)}#constellation .cv-detail .dr b{color:var(--tx);font-size:0.95rem}#constellation .cv-detail .dr .dim{color:var(--dim);font-size:0.62rem}
-#constellation .cv-detail .dc{display:flex;align-items:center;gap:0.3rem;flex-wrap:wrap}#constellation .cv-detail .schip{margin-left:0;height:1rem;font-size:0.62rem;padding:0 0.45rem}
+#constellation .cv-detail .dc{display:flex;align-items:center;gap:0.3rem;flex-wrap:wrap}#constellation .cv-detail .schip{margin-left:0}
 #constellation .cv-odds{font-size:0.7rem;color:color-mix(in srgb,var(--bl) 55%,var(--tx))} /* a Questionable man's odds of playing, as on his Cash ranks card (cash.css .cc-q) */
 #constellation .cv-tg{font-size:0.7rem;color:var(--am);background:color-mix(in srgb,var(--am) 9%,transparent);border-radius:0.25rem;padding:0.1rem 0.4rem;align-self:flex-start;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* the team strip: circles in tier colours */
