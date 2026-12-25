@@ -28,6 +28,11 @@ export function tuneOpt() {
     );
   }
   const g = $("opt")?.querySelector(".golabel");
+  // a build under way says so at once (walkthrough 12-24: nothing visible happened for the second before the panel's first progress read)
+  if (g && g.closest("button")?.disabled && /^Build( lineups)?$/.test(g.textContent.trim())) {
+    g.textContent = "Building...";
+    return;
+  }
   // "Build lineups", or "Build" under 420 px where the row (with its 44 px targets) has no room for more; while a build runs the panel's own count text is there, untouched
   if (g && /^Build( lineups)?$/.test(g.textContent.trim()))
     g.textContent = window.matchMedia("(max-width:419px)").matches ? "Build" : "Build lineups";

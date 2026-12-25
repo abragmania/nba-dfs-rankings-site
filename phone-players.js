@@ -81,7 +81,7 @@ export function playerRowHtml(p, x) {
   const lockCell = x.L
     ? lockButton(p, x.L, x.tab ?? "ALL")
     : ex
-      ? `<span class="ph-lock" aria-hidden="true"></span>` // an excluded or Out man has no lock: he is put back In from his card
+      ? `<button type="button" class="ph-lock ph-unex on" data-excl="${id}" aria-label="Un-exclude ${esc(p.name)}" title="Excluded: tap to put him back In">${ICON.x}</button>` // the desktop row's own lit Exclude (player-table.js): a tap puts him back In, an Out man through his In (excluded.js excludeClick)
       : `<button type="button" class="ph-lock${lk ? " on" : ""}" data-lock="${id}" aria-label="${lk ? "Unlock" : "Lock"} ${esc(p.name)}">${ICON.lock}</button>`;
   const tip = p.tip
     ? esc(x.when(p.tip) ?? p.tip)

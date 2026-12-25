@@ -475,6 +475,9 @@ function readSlate() {
 function setOpen(on) {
   if (on === open) return;
   if (on && document.body.classList.contains("console-on")) $("csBtn")?.click(); // the console is another view of the page: close it first
+  if (on && document.body.classList.contains("log-on")) $("lgBtn")?.click(); // and the Log, Scenario and Constellation tabs, which this screen does not hide
+  if (on && document.body.classList.contains("scenario-on")) $("snBtn")?.click();
+  if (on && document.body.classList.contains("cv-on")) $("cvBtn")?.click();
   open = on;
   document.body.classList.toggle("lsw-on", on);
   root.hidden = !on;
@@ -624,7 +627,7 @@ export function mountLateSwap(opts = {}) {
   // The tab lives in the page's header, which the board redraws; it is put back each time, and any other view's own buttons close this one.
   document.addEventListener("click", (e) => {
     if (e.target.closest("[data-lswtab]")) return setOpen(true); // the tab already on show stays on show (the other tabs are the way out)
-    if (open && e.target.closest("[data-view],[data-lsw-list],#csBtn,#lsBtn")) setOpen(false);
+    if (open && e.target.closest("[data-view],[data-lsw-list],#csBtn,#lsBtn,#lgBtn,#snBtn,#cvBtn")) setOpen(false); // the Log, Scenario and Constellation too: their screens are not hidden by this one's, so both showed (walkthrough 12-24)
   });
   const top = $("top");
   if (top) new MutationObserver(decorate).observe(top, { childList: true, subtree: true }); // decorate changes nothing when the tab is already there, so it cannot loop

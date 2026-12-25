@@ -105,6 +105,32 @@ function standingWriter(b, team) {
   return { by: "you", why, teams: [team], keys: typeof b.id === "string" ? new Map([[b.id, {}]]) : new Map() };
 }
 
+const FROM_WORDS = {
+  board: "the Player list or a player card's Min box",
+  card: "a player card",
+  console: "the Console",
+  auto: null, // said alone as the automatic send; beside a change of his, his change names the send
+};
+/**
+ * The words for a Console send by where its changes were made (the page's `from`, console-auto.js; walkthrough 12-24: a card's minutes press read "your Console send"): "your change on a player card",
+ * "your changes on the Console and a player card". A body with no readable `from` (an older page) keeps the old words. Pure.
+ */
+export function sendWords(b) {
+  const from = Array.isArray(b?.from) ? [...new Set(b.from.filter((f) => Object.hasOwn(FROM_WORDS, f)))] : [];
+  if (!from.length)
+    return b?.auto === true ? "Console send (automatic: a load, a pull or the lineup bar's news)" : "your Console send";
+  if (from.length === 1 && from[0] === "auto")
+    return "Console send (automatic: a load, a pull or the lineup bar's news)";
+  const order = ["console", "card", "board"].filter((f) => from.includes(f)).map((f) => FROM_WORDS[f]);
+  const list = order.length > 1 ? `${order.slice(0, -1).join(", ")} and ${order.at(-1)}` : order[0];
+  return `your ${order.length > 1 ? "changes" : "change"} on ${list}`;
+}
+/** The Log's By for a Console send: "you" when every change it carries was made on the Player list or a player card, "console" otherwise (the Console's own, an automatic one, or an older page). Pure. */
+export function sendBy(b) {
+  const from = Array.isArray(b?.from) ? b.from : [];
+  return from.length && from.every((f) => f === "board" || f === "card") ? "you" : "console";
+}
+
 const ROUTES = [
   [/^\/api\/slate\/([^/]+)\/overrides$/, (b) => overridesWriter(b)],
   [
@@ -113,15 +139,21 @@ const ROUTES = [
       b?.preview === true
         ? null
         : {
-            by: "console",
-            why:
-              b?.auto === true
-                ? "Console send (automatic: a load, a pull or the lineup bar's news)"
-                : "your Console send",
+            by: sendBy(b),
+            why: sendWords(b),
             allBy: true,
             teams: Array.isArray(b?.teams) ? b.teams : null,
           },
   ], // a send with no "teams" plans every team (console-apply.js checkTeams)
+  [
+    // his saved Console work: in the app the server sends the team to the board before this answer (console-route.js sendSaved), so the move is his save's, logged here by where he made it
+    // (walkthrough 12-24); on the public site the save moves nothing and the send that follows is logged above. A save no click of his made is the send's to name.
+    /^\/api\/slate\/([^/]+)\/scenarios$/,
+    (b) =>
+      b?.auto === true
+        ? null
+        : { by: sendBy(b), why: sendWords(b), allBy: true, teams: typeof b?.team === "string" ? [b.team] : null },
+  ],
   [
     /^\/api\/slate\/([^/]+)\/console\/reverse$/,
     (b) =>

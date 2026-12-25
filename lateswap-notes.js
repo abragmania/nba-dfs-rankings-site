@@ -24,9 +24,11 @@ export function lsMsgHtml(ls, byId) {
 /** The mode's lineup block: the Late Optimize section (late-optimize-view.js sectionHtml). The saved build locks are not shown or applied (fix 1). */
 export function lsLineupHtml(P, c, v, { dash, capLine }) {
   const asOf = `<span title="The time Late Optimize reads as now${P.ls.injected ? " (a test clock set on the server)" : ""}">as of ${esc(etOf(v.nowMs))}${P.ls.injected ? " (test clock)" : ""}</span>`;
-  const phone = typeof document !== "undefined" && document.body?.classList?.contains("phone") === true;
-  return sectionHtml(P, c, v, { dash, capLine, asOf, phone });
+  const phone = onPhone();
+  const lead = phone && P.ls.msg ? `<div class="actnote">${lsMsgHtml(P.ls, c.byId)}</div>` : ""; // on the phone the message is over the slots, not a screen under them
+  return sectionHtml(P, c, v, { dash, capLine, asOf, phone, lead });
 }
+const onPhone = () => typeof document !== "undefined" && document.body?.classList?.contains("phone") === true;
 
 /** Under Late optimize: the lineups it made (resultsHtml), then the message, the last run's notes and what it set aside. */
 export function lsNotesHtml(P, c, v, dash) {
@@ -50,7 +52,7 @@ export function lsNotesHtml(P, c, v, dash) {
     }),
   );
   if (run && !own) out.push(runHtml(run, c.byId, etOf(run.late?.at), v.busy, stateHtml(run, P, c, "lost", said)));
-  if (P.ls.msg) out.push(`<div class="actnote">${lsMsgHtml(P.ls, c.byId)}</div>`);
+  if (P.ls.msg && !onPhone()) out.push(`<div class="actnote">${lsMsgHtml(P.ls, c.byId)}</div>`); // the phone draws it over the slots (lsLineupHtml)
   // the Started men with their spots and the Lock men without: a Lock drawn in another slot is the same run
   const marks = (pinned, locks) => JSON.stringify([Object.entries(pinned ?? {}).sort(), [...(locks ?? [])].sort()]);
   if (res?.lineups.length && marks(res.pinned, res.late?.lock) !== marks(v.pinned, v.lateLocks))

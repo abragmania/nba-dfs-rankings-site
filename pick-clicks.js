@@ -8,9 +8,14 @@ import { movedWord } from "./pool-view.js";
 export function createPickClicks({ S, api, toast, livePicks, shown, savePicks, panel, loadSlate }) {
   const isOut = (id) => shown().excluded.includes(id);
   /** After a click on him: the toast when he left the view on show. */
-  function noteMove(id, wasOut) {
-    const word = movedWord(S.poolView, wasOut, isOut(id));
-    if (word) toast(`${word}: ${S.byId.get(id)?.name ?? "he"}`);
+  function noteMove(id, wasOut, excluded = false) {
+    const word = movedWord(S.poolView, wasOut, isOut(id)),
+      name = S.byId.get(id)?.name ?? "he";
+    if (!word) return;
+    // an Exclude says it is one, and where to undo it (walkthrough 12-24: "Moved to Out" alone did not say he was excluded)
+    if (excluded && isOut(id)) toast(`Excluded: ${name}. He is in the Out list; press his ✕ there to put him back In.`);
+    else if (excluded) toast(`Back In: ${name}`);
+    else toast(`${word}: ${name}`);
   }
   /** His un-exclude of a man excluded because he is not playing: his In on the Minutes page (the engine and outFor honour it, and it stays until he undoes it there), then the slate is read again. */
   async function putIn(id) {
@@ -56,7 +61,7 @@ export function createPickClicks({ S, api, toast, livePicks, shown, savePicks, p
         return;
       }
       if (plan.save.excluded.includes(id)) panel.dropMan(id); // an excluded man leaves the working lineup (a build would refuse him)
-      noteMove(id, wasOut);
+      noteMove(id, wasOut, true);
       return;
     }
     const other = kind === "locked" ? "excluded" : "locked";

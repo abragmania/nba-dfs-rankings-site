@@ -318,14 +318,14 @@ export function tabClick(X, d, own) {
       redraw();
       return true;
     case "ltview":
-      P.lt = { ...P.lt, view: d.v, men: [], without: [], all: false, sel: [], anchor: null };
+      P.lt = { ...P.lt, view: d.v, men: [], without: [], all: false, sel: [], anchor: null, hold: null };
       P.swap = null;
       redraw();
       return true;
     case "ltkind":
       if (!KINDS.includes(d.k)) return true;
       // The men filters belong to the lineups of one kind, as to one tab, and an open swap to a card that may no longer be drawn.
-      P.lt = { ...P.lt, kind: d.k, men: [], without: [], all: false, sel: [], anchor: null };
+      P.lt = { ...P.lt, kind: d.k, men: [], without: [], all: false, sel: [], anchor: null, hold: null };
       P.swap = null;
       redraw();
       return true;
@@ -419,7 +419,8 @@ export function tabClick(X, d, own) {
       redraw();
       return true;
     case "ltsort":
-      if (SORTS.some(([k]) => k === d.s)) Object.assign(P.lt, nextLtSort(viewModel(P, X.ctx(), seatWith(own)).by, d.s)); // from the sort on show, his or the default, so a press on it reverses it
+      if (SORTS.some(([k]) => k === d.s))
+        Object.assign(P.lt, nextLtSort(viewModel(P, X.ctx(), seatWith(own)).by, d.s), { hold: null }); // from the sort on show, his or the default, so a press on it reverses it; a sort press lets go of a swap's held order
       redraw();
       return true;
     // Each Filter click adds a man (only lineups holding all of them show); clicking a filtered man again takes him out.
@@ -434,6 +435,8 @@ export function tabClick(X, d, own) {
       return true;
     case "swap":
       P.swap = P.swap?.key === d.k && P.swap.id === d.id ? null : { key: d.k, id: d.id };
+      // the list holds the order on show while he swaps (walkthrough 12-24: after Use the lineup jumped below another), until a sort, view or kind press
+      if (P.swap && !P.lt.hold) P.lt.hold = viewModel(P, X.ctx(), seatWith(own)).shown.map((e) => e.key);
       redraw();
       return true;
     case "swapuse":

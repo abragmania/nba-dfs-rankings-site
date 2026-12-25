@@ -318,6 +318,17 @@ export function adjText(a) {
  */
 export const withAdjust = (model, a) =>
   !isNum(model) ? null : !isNum(a) ? model : Math.min(ADJUST_CAP, Math.max(0, Math.round((model + a) * 1000) / 1000));
+/**
+ * His adjustment as the change he sees (walkthrough 12-24: a press that took the shown 31 to 32 was tagged "+0.5"): the shown whole minutes with it less the shown
+ * whole minutes of the model, "+1" there. Where the two round to the same whole number, or the model has no figure, the adjustment itself (adjText), so one is never
+ * tagged as none. Pure.
+ */
+export function adjShown(model, a) {
+  if (!isNum(a) || a === 0) return "";
+  if (!isNum(model)) return adjText(a);
+  const d = Math.round(withAdjust(model, a)) - Math.round(model);
+  return d === 0 ? adjText(a) : `${d > 0 ? "+" : "\u2212"}${Math.abs(d)}`;
+}
 
 /**
  * The scenario's minutes: { minutes, basis: { id: why, for a typed or flipped man }, model: { id: the figure before his adjustment } }. Typed minutes as typed (an older file's typed numbers); a flipped man

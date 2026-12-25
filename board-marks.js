@@ -5,7 +5,7 @@
 import { esc, isoToEastern, slateRefMs } from "./board-util.js";
 import { allStarted } from "./pull-now-fresh.js";
 import { liveText } from "./console-marks.js";
-import { adjText } from "./console-engine.js";
+import { adjText, adjShown } from "./console-engine.js";
 import { syncWords } from "./console-auto.js";
 import {
   staleOf,
@@ -265,7 +265,7 @@ export const undoChipHtml = (id, kind, mark) => {
 /** His adjustment beside his minutes (Adam 6:23 PM 12-23: "+3" or "−2", so he can see it is on); "" with none. */
 export const adjTagHtml = (mark) =>
   mark && typeof mark.v === "number" && mark.v !== 0
-    ? `<i class="madj" title="${esc(`Your adjustment on the model's ${typeof mark.live === "number" ? Math.round(mark.live) : "figure (none)"}`)}">${esc(adjText(mark.v))}</i>`
+    ? `<i class="madj" title="${esc(`Your adjustment on the model's ${typeof mark.live === "number" ? Math.round(mark.live) : "figure (none)"}`)}">${esc(adjShown(mark.live, mark.v))}</i>`
     : "";
 
 /**

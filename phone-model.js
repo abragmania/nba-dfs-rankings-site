@@ -11,6 +11,20 @@ import { oppSort, paceCellInner, effectsOf, noEffects, pctText } from "./opp-vie
  *  view and its bottom tabs (walk-through 12-01, item 3), and a touch tablet (an iPad, either way up) under 1400 px wide (Adam 7:00 PM 12-02); a mouse at any width keeps the desktop. */
 export const PHONE_QUERY =
   "(max-width:599px), (pointer:coarse) and (max-height:500px), (pointer:coarse) and (max-width:1399px)";
+/** The header controls a tab bar press clicks, in order, to move from the screen on show (cur: build, players, lineups, console, log or more) to tab.
+ *  The desktop lets the Console and the Log lie over the Lineups tab, so on the phone a move between two covering screens first presses the Player list's
+ *  own button, which closes every one of them (Lineups, Console, Log, Scenario, Constellation, Entries, GM Mode, Injuries, Cash ranks), and then opens the
+ *  new one: any tab to any tab shows only the new screen (walkthrough 12-24). "list", "lineups", "console" and "log" name the header's buttons. Pure. */
+export function tabPresses(cur, tab) {
+  const onList = cur === "build" || cur === "players";
+  if (tab === "build" || tab === "players") return onList ? [] : ["list"];
+  if (tab === cur) return [];
+  if (tab === "lineups") return ["lineups"]; // the Lineups button is a view change: it closes every cover itself
+  if (tab === "console" || tab === "log") return onList ? [tab] : ["list", tab];
+  return [];
+}
+/** The same for a More sheet screen opened by a header button (scenario, constellation, entries): from a covering screen, back to the list first. Pure. */
+export const morePresses = (cur) => (cur === "build" || cur === "players" ? [] : ["list"]);
 /** The sort chips: the table column key each one sorts on (the desktop's own data-sort) and its label. */
 export const SORT_CHIPS = Object.freeze([
   ["projection", "Proj"],

@@ -216,6 +216,7 @@ export async function previewAndSend(c, teams, check = null, auto = false, clock
     if (slate !== c.slate) return null;
     const keys = Object.fromEntries(teams.map((t) => [t, keyOf(c.model.ST[t].outs)])); // taken each round, after his saves: a round's preview and send carry the same keys
     // auto: no click of his started this send (a load, a pull, the lineup bar's news), so the server carries his_at; file_base: the scenarios file's his_at as this page last saw it.
+    const from = [...(c.sendFrom ?? [])].sort(); // where the changes it carries were made (console-moves.js mutate), for the Log's words (change-log-hook.js)
     const body = {
       scenarios: keys,
       teams,
@@ -223,6 +224,7 @@ export async function previewAndSend(c, teams, check = null, auto = false, clock
       tier: c.inputs.basis.tier ?? null,
       source_default: c.inputs.source_default ?? null,
       ...(auto ? { auto: true } : {}),
+      ...(from.length ? { from } : {}),
     };
     const plan = await post(c, { ...body, preview: true });
     if (slate !== c.slate) return null;
@@ -230,6 +232,7 @@ export async function previewAndSend(c, teams, check = null, auto = false, clock
     if (!plan.changes.length && !plan.min_moves && !plan.flag_moves && !plan.holds) {
       // nothing to send: the board takes the rows the preview carries (the server's send after his save, or a chart move, already moved them; Adam 12-02)
       if (Array.isArray(plan.players)) c.onPlayers(plan.players);
+      for (const f of from) c.sendFrom?.delete(f); // nothing went, so nothing is left to name
       return { plan, out: null };
     }
     try {
@@ -241,6 +244,7 @@ export async function previewAndSend(c, teams, check = null, auto = false, clock
       }); // seen: each team's record as this page last saw it, so a server write since (news, what-if, resend) refuses this send
       if (slate !== c.slate) return null;
       if (out.his_at !== undefined) c.serverFileHisAt = out.his_at;
+      for (const f of from) c.sendFrom?.delete(f); // said by this send
       c.applied = out.applied;
       c.onPlayers(out.players);
       return { plan, out };

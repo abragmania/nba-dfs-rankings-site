@@ -177,7 +177,17 @@ export function cardApi(c, ensure) {
   /** A move from the player card: held for its Apply, with where it started kept from the first one, so a refused Apply can take them all back. */
   const cardMove = (fn) => {
     c.cardStart ??= { base: M.histMark(c), sets: keepSets(c), carried: false };
-    return held(fn);
+    return from("card", () => held(fn));
+  };
+  /** A move made from `where` (the Log names it, console-moves.js mutate): "card" for the card's role and pins, "board" for the numbers the Player list and the card's Min box write. */
+  const from = (where, fn) => {
+    const was = c.moveFrom;
+    c.moveFrom = where;
+    try {
+      return fn();
+    } finally {
+      c.moveFrom = was;
+    }
   };
   return {
     /** { team, id, man, row (the scenario's row for him), moves (the five-starter rule's last moves on his team), saveErr, applied, pick (console-picks.js pickChoices's for him, or null) }, or null when he is not on any team of the slate. Throws when the console cannot load. */
@@ -264,7 +274,7 @@ export function cardApi(c, ensure) {
         ? c.unsure.lines.filter((u) => !teamStarted(c.inputs, u.code, nowMs)).map((u) => u.line)
         : [],
     /** One undo chip (console-marks.js): his mark of `kind` on the man comes off. */
-    dropMark: (team, id, kind) => M.dropMark(c, team, id, kind),
+    dropMark: (team, id, kind) => from("board", () => M.dropMark(c, team, id, kind)),
     /** The public site's page applies a proposal to the visitor's own copy (applyProposal; on the app the server applies, server/slate/news-apply.js). Throws when the console cannot load. */
     async autoApplyProposal(slate, proposal) {
       await ensure(slate);
@@ -287,7 +297,8 @@ export function cardApi(c, ensure) {
     setPick: (team, id, pickId) => cardMove(() => setPick(c, team, id, pickId)), // whom his Starter mark replaces; null: the rule's choice
     clearPin: (team, id, k) => cardMove(() => (k === "m" ? M.dropMark(c, team, id, "m") : M.clearPin(c, team, id, k))),
     /** The board's Min and DK/m TON cells (board-marks.js): his number, sent at once; minutes are a total kept as his adjustment on the model (console-moves.js setMinutes). False when the man is Out in the console. */
-    setMark: (team, id, k, v) => (k === "m" ? M.setMinutes(c, team, id, v) : M.setPin(c, team, id, k, v)),
+    setMark: (team, id, k, v) =>
+      from("board", () => (k === "m" ? M.setMinutes(c, team, id, v) : M.setPin(c, team, id, k, v))),
     /** The card's Apply: checks and sends in one step. When the check refuses (err.notes), the card's held moves are taken back, so "nothing sent" stays true; a failure of any other kind leaves them on show and waiting. */
     async applyNow(team) {
       // One send owns the moves made since the last send (its start); a move made after this point opens a new start of its own. A refusal takes back only this send's moves,

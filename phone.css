@@ -267,6 +267,7 @@ body.phone #opt .actnote.bstate{display:none} /* the Built lineups list on the s
 .ph-star,.ph-lock{display:grid;place-items:center;width:2.75rem;height:2.75rem;border:0;background:none;color:var(--mu);font-size:1.375rem;padding:0}
 .ph-star.on{color:var(--am)}
 .ph-lock{color:var(--mu)}.ph-lock.on{color:var(--gr)}
+.ph-lock.ph-unex.on{color:var(--rd)} /* an excluded man's lit Exclude, red as the desktop row's */
 .ph-lock svg{width:1.125rem;height:1.125rem}
 
 /* ---------- Lineups, Console and Log: the existing views, fitted to the width ---------- */

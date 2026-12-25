@@ -169,12 +169,13 @@ export function topCountHtml(count, bad = null) {
 }
 
 /** The section's heading, how-to line, games, slots and totals; v from lsView, `asOf` the time it reads as now. */
-export function sectionHtml(P, c, v, { dash, capLine, asOf, phone = false }) {
+export function sectionHtml(P, c, v, { dash, capLine, asOf, phone = false, lead = "" }) {
   const filled = v.men.filter((p) => p !== undefined);
-  const head = `<div class="luh lohd"><span>Late Optimize${whyHtml(phone ? HOW_PHONE : HOW)}</span><span class="lor">${asOf}<button class="loclr" data-op="lsclear"${v.busy || !filled.length ? " disabled" : ""} title="Empty every slot, Started men and Locks too">Clear</button></span></div>`;
+  const head = `<div class="luh lohd"><span>Late Optimize${whyHtml(phone ? HOW_PHONE : HOW)}</span><span class="lor">${asOf}<button class="loclr" data-op="lsclear"${v.busy || (!filled.length && !P.ls?.waiting) ? " disabled" : ""} title="Empty every slot, Started men and Locks too, and forget the men of a lineup brought in who wait for their game">Clear</button></span></div>`;
   const key = `<div class="lokey"><span class="k frz" title="His game has started, or you pressed S: he stays in this spot in every lineup">Started, this spot</span><span class="k pnd" title="He is in every lineup, wherever he fits best; the slot is only where he is drawn">Lock, any spot</span><span class="k" title="Late optimize fills it">Open</span></div>`;
+  // lead: the mode's message, drawn over the slots on the phone, where under the panel it was a screen below them (walkthrough 12-24)
   return (
-    `${head}${key}${gamesHtml(v)}${checkHtml(v)}${SLOTS.map((_, i) => slotRow(i, v.men[i], v, dash, c.colourOf)).join("")}` +
+    `${head}${key}${gamesHtml(v)}${lead}${checkHtml(v)}${SLOTS.map((_, i) => slotRow(i, v.men[i], v, dash, c.colourOf)).join("")}` +
     capLine(filled, { dash, cash: P.mode === "Cash" }) +
     controlsHtml(P.lsCount ?? 5, P.ls.plain === true, P.lsCountBad ?? null, buildOnHtml(P))
   );

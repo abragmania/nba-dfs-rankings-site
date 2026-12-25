@@ -456,8 +456,9 @@ function seatLate(X, name, kept) {
     userPins: own?.userPins ?? [],
     handStarted: own?.handStarted ?? [],
     marks: own?.marks ?? {},
+    waiting: own?.waiting ?? null, // the slate's own waiting men, never the slate left behind's (late-keep.js)
     res: null,
-    msg: keepNote(kept.bad, kept.gone) ?? kept.note ?? null,
+    msg: [keepNote(kept.bad, kept.gone) ?? kept.note, kept.waitNote].filter(Boolean).join(" ") || null,
     snap: null,
   };
   markSeated(X, name, kept.unsent); // restored marks keep their own unsent mark; nothing else makes them unsent (money review 12-15)

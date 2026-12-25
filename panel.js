@@ -7,7 +7,7 @@
 import { esc, ICON, keepFocus } from "./board-util.js";
 import { SLOTS, arrangeForLateSwap, checkLineup, setKey } from "./slots.js";
 import { totals, capLine, cardRowHtml, skippedList, skippedWords, lineupRefusals } from "./card-row.js";
-import { lsView, startSlots } from "./lateswap-panel.js";
+import { lsView, startSlots, forgetUnheld } from "./lateswap-panel.js";
 import { lsLineupHtml, lsNotesHtml } from "./lateswap-notes.js";
 import { oldRefusal, stateHtml } from "./build-stamps.js";
 import { lsDownloadRefusal } from "./lateswap-run.js";
@@ -82,6 +82,7 @@ export function dkCsv(lineups, { pinned: all = null, pinsOf = null } = {}) {
     ok: true,
     text:
       [SLOTS.join(","), ...rows.map((row) => row.map((p) => cell(String(p.dk_id))).join(","))].join("\r\n") + "\r\n",
+    rows: rows.map((row) => row.map((p) => p.dk_id)), // each lineup's dk_ids in the slots written, for Late Optimize's waiting men (forgetUnheld)
   };
 }
 
@@ -338,6 +339,11 @@ export const own = {
   render,
   post,
   loadSlots,
+  // a lineup's dk_ids in the slots the late-swap rule seats them, as the DK file writes them (lateswap-panel.js lsSave); a man off the slate keeps his place
+  seatedIds: (ids, pinned, byId) => {
+    const men = ids.map((id) => byId.get(id) ?? null);
+    return men.some((p) => !p) ? ids : lateSwapOrder(men, pinned).map((p) => p.dk_id);
+  },
   showSlots,
   downloadSaved,
   loadSaved: (X, l) => {
@@ -435,6 +441,7 @@ export async function download(X, which = "sel") {
   saveFile(out.text, file);
   if (ls) {
     ls.csvNote = csvLine(pick, (l) => menNames(l, c.byId), file);
+    forgetUnheld(X, out.rows, "the DK file"); // the file is his entry now: a waiting man it does not hold in his slot no longer comes in at his tip (money review 12-24, item 1)
     render(X);
   }
 }

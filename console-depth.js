@@ -12,7 +12,7 @@ import { calc, outPinsNote } from "./console-model.js";
 import { stepHtml } from "./min-step.js";
 import { wholeMin, wholeText } from "./board-util.js";
 import { whatifLoadHtml } from "./console-whatif.js";
-import { keyOf, outsOf, RATE_USAGE_SHARE, adjText } from "./console-engine.js";
+import { keyOf, outsOf, RATE_USAGE_SHARE, adjShown } from "./console-engine.js";
 import { basisText } from "./console-render.js";
 import { marksOf, liveText } from "./console-marks.js";
 import { syncWords } from "./console-auto.js";
@@ -176,7 +176,8 @@ function basisChips(b) {
 function basisOf(r, T, S) {
   const p = r.p;
   if (r.pinned.m) return { tag: "you", text: "Yours", delta: "", title: "minutes typed by you", chips: [] };
-  if (r.pinned.a) return { tag: "you", text: "Yours", delta: adjText(r.adj), title: basisText(r), chips: [] }; // his adjustment on the model (Adam 6:23 PM 12-23)
+  if (r.pinned.a)
+    return { tag: "you", text: "Yours", delta: adjShown(r.min_model, r.adj), title: basisText(r), chips: [] }; // his adjustment on the model (Adam 6:23 PM 12-23)
   if (r.min_from_ours || (oursUse(T).ok && r.min_basis)) {
     // the engine's minutes, always on a team with its inputs (Adam 10:36 AM 12-08)
     const s = shortBasis(r.min_label) ?? { text: "Minutes engine", delta: "" };
@@ -237,7 +238,7 @@ function numBox(team, r, k, mark) {
   const box = `<input class="fin${k === "m" ? " mfin" : ""}${mark ? " pin" : ""}" data-k="${k}" data-id="${esc(r.id)}" data-team="${esc(team)}" value="${shown ?? ""}"${k === "m" && isNum(v) ? ` data-exact="${Math.round(v * 1000) / 1000}"` : ""} inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="${esc(r.p.name)} ${label}" title="${esc(`${mark ? "Your number. " : ""}Type his ${label}; Enter keeps it. Projection = minutes x DK/min${usage}`)}"${shown === null ? ` placeholder="—"` : ""}>`;
   const adj =
     k === "m" && mark?.kind === "a"
-      ? `<i class="madj" title="${esc(`Your adjustment on the model's ${wholeText(mark.live) ?? "—"}`)}">${esc(adjText(mark.v))}</i>`
+      ? `<i class="madj" title="${esc(`Your adjustment on the model's ${wholeText(mark.live) ?? "—"}`)}">${esc(adjShown(mark.live, mark.v))}</i>`
       : ""; // his adjustment beside his minutes (Adam 6:23 PM 12-23)
   return `<span class="nb nb-${k}">${k === "m" ? stepHtml(box, r.id, team, r.out || shown === null) : box}<span class="cs">${mark ? chip(team, r.id, k, mark, k === "m" ? (wholeText(mark.live) ?? "—") : (f2(mark.live) ?? "—")) : ""}${adj}</span></span>`;
 }

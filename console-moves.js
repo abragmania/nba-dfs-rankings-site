@@ -249,6 +249,7 @@ export function saveDirty(c, auto = c.autoMove === true) {
       seen: typeof c.serverSeen?.[code] === "string" ? textSig(c.serverSeen[code]) : null,
       base: c.serverHisAt?.[code] ?? null,
     });
+    const from = [...(c.sendFrom ?? [])].sort(); // where his changes in it were made, for the Log (the app's server sends the save to the board itself: change-log-hook.js)
     c.saveQueue = c.saveQueue.then(async () => {
       try {
         const out = await c.api(`/api/slate/${encodeURIComponent(name)}/scenarios`, {
@@ -260,6 +261,7 @@ export function saveDirty(c, auto = c.autoMove === true) {
             base: c.serverHisAt?.[code] ?? null,
             ...seenOf(c, [code], true),
             ...(auto ? { auto: true } : {}),
+            ...(from.length ? { from } : {}),
             ...(c.lastSaved[code] !== text ? { more: true } : {}),
           }),
         }); // more: a newer save of the team is queued behind this one, so the server sends that one, not this (console-route.js handleSave)
@@ -336,6 +338,8 @@ export function mutate(c, text, fn) {
     c.stepAt = null;
   }
   touch(c, was, { track: true });
+  // where the change was made, for the Log's words on the send that carries it (walkthrough 12-24: a card's minutes press was logged as "your Console send"); console-auto.js sendFrom
+  (c.sendFrom ??= new Set()).add(c.autoMove === true ? "auto" : (c.moveFrom ?? "console"));
   pushHist(c, text);
   c.G.editing = false;
   c.render();

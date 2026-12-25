@@ -2,7 +2,7 @@
 // Build screen and the Players screen. At 600 px and up this file does nothing and builds nothing. It draws no second copy of any action: every tap is the desktop's own
 // control (board.js's click handler by data attribute, the panel's own Cash / GPP, count and Build buttons restyled by phone.css, the header's own tabs clicked for the
 // Lineups, Console and Log screens). The screens redraw from the board's own state when the optimizer panel or the player rows redraw (observers), never from a copy.
-import { PHONE_QUERY } from "./phone-model.js";
+import { PHONE_QUERY, tabPresses, morePresses } from "./phone-model.js";
 import { tuneOpt, stepCount, tuneCard, drawBuild, drawPlayers } from "./phone-draw.js";
 
 // More (walk-through 12-04, item 1): Scenario and Entries had no button on a touch screen (the header's are hidden); More opens a small sheet over the bar whose buttons press those header controls.
@@ -14,6 +14,14 @@ const TABS = [
   ["log", "Log", "▥"],
   ["more", "More", "⋯"],
 ];
+
+/** The header's own buttons a tab press clicks (phone-model.js tabPresses names them). */
+const HEADER = {
+  list: '#top [data-view="list"]',
+  lineups: '#top [data-view="lineups"]',
+  console: "#csBtn",
+  log: "#lgBtn",
+};
 
 /** ctx: { S (the board's state), panel, visible() (the rows the table shows), shown() (his picks as the list shows them), livePicks(), colourOf(team), when(tip) }. */
 export function createPhone(ctx) {
@@ -76,15 +84,22 @@ export function createPhone(ctx) {
       sub = "build";
       click("#lsBtn");
     } // its section is on the Build screen
-    else if (a === "scenario" && !body.classList.contains("scenario-on")) click("#snBtn");
-    else if (a === "constellation" && !body.classList.contains("cv-on")) click("#cvBtn");
-    else if (a === "cash" || a === "inj")
+    else if (a === "scenario" && !body.classList.contains("scenario-on")) {
+      for (const b of morePresses(tabNow())) click(HEADER[b]); // the Lineups or the Console under it closes first
+      click("#snBtn");
+    } else if (a === "constellation" && !body.classList.contains("cv-on")) {
+      for (const b of morePresses(tabNow())) click(HEADER[b]);
+      click("#cvBtn");
+    } else if (a === "cash" || a === "inj")
       click(`#top [data-bv="${a}"]`); // the header's own switch closes whatever covers the board first (board-switch.js)
     else if (a === "gm" && (!body.classList.contains("gm-on") || body.classList.contains("lsw-on"))) {
       if (tabNow() !== "build" && tabNow() !== "players") click('#top [data-view="list"]'); // GM Mode is a view of the list's own screen, so whatever covers it closes first
       click("[data-gm]");
     } // Build or Players in the bar goes back to the list
-    else if (a === "entries" && !body.classList.contains("lsw-on")) click("[data-lswtab]");
+    else if (a === "entries" && !body.classList.contains("lsw-on")) {
+      for (const b of morePresses(tabNow())) click(HEADER[b]);
+      click("[data-lswtab]");
+    }
     drawMore();
     sync();
     schedule();
@@ -123,15 +138,9 @@ export function createPhone(ctx) {
     }
     if (tab === "build" || tab === "players") {
       sub = tab;
-      if (cur !== "build" && cur !== "players") click('#top [data-view="list"]');
-      else window.scrollTo(0, 0);
-    } else if (tab === "lineups") {
-      if (cur !== "lineups") click('#top [data-view="lineups"]');
-    } else if (tab === "console") {
-      if (cur !== "console") click("#csBtn");
-    } else if (tab === "log") {
-      if (cur !== "log") click("#lgBtn");
+      if (cur === "build" || cur === "players") window.scrollTo(0, 0);
     }
+    for (const b of tabPresses(cur, tab)) click(HEADER[b]); // every move shows only the new screen (phone-model.js tabPresses)
     sync();
     schedule();
   }
@@ -142,8 +151,23 @@ export function createPhone(ctx) {
     sync();
     tuneOpt();
     tuneCard(S, ctx.when, from);
-    if (body.classList.contains("ph-build")) drawBuild(ctx, drawn, open);
-    else if (body.classList.contains("ph-players")) drawPlayers(ctx, drawn);
+    if (body.classList.contains("ph-build")) {
+      drawBuild(ctx, drawn, open);
+      showBuilt();
+    } else if (body.classList.contains("ph-players")) drawPlayers(ctx, drawn);
+  }
+  /** After Build on the Build screen (walkthrough 12-24: with Build settings open the new lineups were screens below): once the build has answered, its first
+   *  lineup is brought into view. A build that made nothing new (refused, stopped with none) leaves the page where it is, by its own message. */
+  let buildWas = null;
+  function showBuilt() {
+    if (!buildWas || $("opt")?.querySelector('[data-op="build"]')?.disabled) return;
+    const was = buildWas;
+    buildWas = null;
+    const lineups = ctx.panel.built?.() ?? [],
+      at = lineups.findIndex((e) => !was.has(e.bid));
+    if (at < 0) return;
+    const el = at === 0 ? $("phBuild")?.querySelector(".ph-bh") : $("phBuild")?.querySelectorAll(".ph-lu")[at]; // the first lineup listed comes with the list's heading and count
+    el?.scrollIntoView({ block: "start", behavior: "smooth" });
   }
   const schedule = () => {
     if (!frame && mq.matches) frame = requestAnimationFrame(draw);
@@ -227,6 +251,10 @@ export function createPhone(ctx) {
       (e) => {
         const m = e.target.closest?.("[data-dk-id]");
         if (m) from = m.dataset.phFrom ?? null;
+        // the builds on hand when Build is pressed on the Build screen, so the new one is found and shown when it answers (showBuilt)
+        const go = e.target.closest?.('#opt [data-op="build"]');
+        if (go && !go.disabled && mq.matches && tabNow() === "build")
+          buildWas = new Set((ctx.panel.built?.() ?? []).map((x) => x.bid));
       },
       true,
     );

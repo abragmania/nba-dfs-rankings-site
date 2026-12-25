@@ -471,15 +471,26 @@ export function viewModel(P, c, seat) {
   const inSpot = bySpot(all, P.spots, spotOf(P, view)),
     inMode = view === "saved" ? byTag(inSpot, P.lt.tag) : inSpot;
   const by = sortInForce(P.lt, kind, P.builds, view);
-  const sorted = sortEntries(
-    filterEntries(inMode, { q: P.lt.q, men: P.lt.men ?? [], without: P.lt.without ?? [] }, false),
-    by.sort,
-    by.rev,
+  const sorted = holdOrder(
+    sortEntries(
+      filterEntries(inMode, { q: P.lt.q, men: P.lt.men ?? [], without: P.lt.without ?? [] }, false),
+      by.sort,
+      by.rev,
+    ),
+    P.lt.hold,
   );
   // Builds stay newest first whatever the sort: the sort orders the lineups inside each build.
   const at = new Map((P.builds ?? []).map((b, i) => [b.id, i]));
   const shown = view === "build" ? [...sorted].sort((a, b) => at.get(a.bid) - at.get(b.bid)) : sorted;
   return { lists, view, kind, kinds, every: every.length, all, inMode, shown, by, tags };
+}
+
+/** The list in the order it had when a swap was opened on one of its lineups (hold: those keys in order), so the lineup being edited does not jump
+ *  when a swap moves its totals (walkthrough 12-24); a lineup not in it keeps the sort, after the held ones. No hold: the list as sorted. Pure. */
+export function holdOrder(list, hold) {
+  if (!hold?.length) return list;
+  const at = new Map(hold.map((k, i) => [k, i]));
+  return [...list].sort((a, b) => (at.get(a.key) ?? Infinity) - (at.get(b.key) ?? Infinity));
 }
 
 /**
@@ -591,6 +602,7 @@ export function lineupsTabHtml(P, c, { dash, seat, swapCtx, swapCtxOf = null, no
       })()
     : "";
   const savedSet = savedTest((P.saved ?? []).filter((l) => !l.swapped));
+  const allKinds = (counts) => KINDS.reduce((n, k) => n + (counts?.[k] ?? 0), 0);
   const tab = (v, label, n) =>
     `<button class="${v === view ? "on" : ""}" data-op="ltview" data-v="${v}">${label} <b>${n}</b></button>`;
   // The kind switch: Cash and GPP always, Late when a Late build or saved Late lineup is there (or is on show), Other only when it holds some. Each button
@@ -606,7 +618,8 @@ export function lineupsTabHtml(P, c, { dash, seat, swapCtx, swapCtxOf = null, no
   const showBtn = (v, label) =>
     `<button class="${(P.lt.show ?? "cards") === v ? "on" : ""}" data-op="ltshow" data-v="${v}">${label}</button>`;
   const top =
-    `<div class="lt-bar"><span class="lt-tabs">${tab("build", "Recently generated", kinds.build[kind])}${tab("saved", "Saved", kinds.saved[kind])}</span>${kindSwitch}` +
+    // each list's count is every kind it holds (walkthrough 12-24: 3 saved GPP lineups read "Saved 0" while Cash was lit); the kind buttons beside say how they split
+    `<div class="lt-bar"><span class="lt-tabs">${tab("build", "Recently generated", allKinds(kinds.build))}${tab("saved", "Saved", allKinds(kinds.saved))}</span>${kindSwitch}` +
     `<span class="lt-tabs lt-show" title="Cards, or every lineup side by side">${showBtn("cards", "Cards")}${showBtn("compare", "Compare")}</span>` +
     `<input class="search lt-q" data-lt="q" placeholder="Filter by player..." value="${esc(P.lt.q)}" autocomplete="off" aria-label="Filter lineups by player">` +
     // Compare has its own sort (every heading); the cards' sort buttons are not drawn there, so there is one set of sort controls.

@@ -26,6 +26,7 @@ export const packLate = (ls) => ({
   userPins: ls.userPins,
   handStarted: ls.handStarted ?? [],
   marks: ls.marks ?? {},
+  waiting: ls.waiting ?? null, // the men of a lineup brought in who wait for their game (lateswap-panel.js seatWaiting): this browser's copy only, the server keeps none
 });
 
 /** The marks as the server keeps them: each slot null or { id, mark } with mark "started" (his hand mark), "lock" (his Lock) or "open"
@@ -94,8 +95,31 @@ export function readLateRecord(raw, byId) {
       ([, v]) => typeof v === "boolean",
     ),
   );
-  const any = seat.some((id) => id != null) || Object.keys(marks).length > 0;
-  return { keep: any ? { slots: seat, userPins, handStarted, marks } : null, gone, bad: null };
+  const w = waitingIn(raw.waiting, seat);
+  const any = seat.some((id) => id != null) || Object.keys(marks).length > 0 || w.waiting != null;
+  return {
+    keep: any ? { slots: seat, userPins, handStarted, marks, ...(w.waiting ? { waiting: w.waiting } : {}) } : null, // waiting only when there is one
+    gone,
+    bad: null,
+    ...(w.bad ? { waitBad: w.bad } : {}),
+  };
+}
+
+/** A kept waiting list read back: 8 slots of a dk_id or null, none already seated (he is in the slots by then). { waiting (or null), bad (why a
+ *  list there could not be used, or null) }. Pure. */
+function waitingIn(raw, seat) {
+  if (raw == null) return { waiting: null, bad: null };
+  if (!Array.isArray(raw) || raw.length !== SLOTS.length || raw.some((id) => id != null && typeof id !== "string"))
+    return { waiting: null, bad: "the men waiting for their game could not be read" };
+  const left = raw.map((id) => (id != null && !seat.includes(id) ? id : null));
+  return { waiting: left.some((id) => id != null) ? left : null, bad: null };
+}
+
+/** The words for waiting men a restore could not keep, or null (G62). ids: the men; why: the reason. Pure. */
+export function waitLostLine(ids, byId, why) {
+  if (!ids.length) return null;
+  const one = ids.length === 1;
+  return `${ids.map((id) => byId.get(id)?.name ?? id).join(", ")} ${one ? "was" : "were"} waiting for ${one ? "his" : "their"} game and will no longer come into the slots by ${one ? "himself" : "themselves"}: ${why}. Lock ${one ? "him" : "them"} if you want ${one ? "him" : "them"}.`;
 }
 
 /**
@@ -144,7 +168,24 @@ export function loadLate(X, name, server = null) {
     server?.rec && !own
       ? { ...readLateRecord(fromServerMarks(server.rec), byId), unsent: false, note: null }
       : { ...local, note: server?.err ? `${server.err}; this browser's copy is used.` : null };
-  return out;
+  // The waiting men are kept in this browser's copy only (the server keeps none): they ride on the server's marks only when those seat the same slots
+  // this copy was kept with; otherwise they are named, never dropped silently (money review 12-24, item 3).
+  const mine = local.keep?.waiting ?? null;
+  let waitNote = local.waitBad
+    ? `Your saved Late Optimize marks: ${local.waitBad}, so none of them comes into the slots by himself.`
+    : null;
+  let keep = out.keep;
+  if (server?.rec && !own && mine) {
+    const base = keep ?? { slots: new Array(SLOTS.length).fill(null), userPins: [], handStarted: [], marks: {} };
+    if (JSON.stringify(base.slots) === JSON.stringify(local.keep.slots)) keep = { ...base, waiting: mine };
+    else
+      waitNote = waitLostLine(
+        mine.filter((id) => id != null),
+        byId,
+        "the marks saved on the server differ from the ones this browser kept them with",
+      );
+  }
+  return { ...out, keep, waitNote };
 }
 
 /** What was just seated in the mode (X.P.ls) is unsent only as far as `unsent` says: a copy restored with its own unsent mark keeps it; a

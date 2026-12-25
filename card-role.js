@@ -9,7 +9,7 @@ import { PIN_MAX } from "./override-limits.js";
 import { isNum, valuePer1k } from "./figures.js";
 import { basisText, medianFlag } from "./console-render.js";
 import { typedText } from "./console-model.js";
-import { adjText } from "./console-engine.js";
+import { adjShown } from "./console-engine.js";
 import { clearQueued, isPending, STUCK_MS } from "./instant-pins.js";
 import { pickLineHtml } from "./console-picks.js";
 
@@ -127,7 +127,7 @@ export function roleBoxHtml(v, state = {}) {
     const input = `<input data-crk="${k}" inputmode="decimal" autocomplete="off" value="${r.out ? (k === "m" ? "OUT" : "") : isNum(val) ? text(val) : ""}" placeholder="${MISS}"${r.out ? " readonly" : ""} title="${esc(k === "m" ? minTitle : `DK points per minute, 0 to ${PIN_MAX.d}: typed numbers are kept as typed. Empty clears it.`)}">`;
     const adj =
       k === "m" && !r.out && r.pinned.a
-        ? `<i class="madj" title="${esc(`Your adjustment on the model's ${isNum(r.min_model) ? wholeText(r.min_model) : "figure"}`)}">${esc(adjText(r.adj))}</i>`
+        ? `<i class="madj" title="${esc(`Your adjustment on the model's ${isNum(r.min_model) ? wholeText(r.min_model) : "figure"}`)}">${esc(adjShown(r.min_model, r.adj))}</i>`
         : ""; // Adam 6:23 PM 12-23
     return `<span class="crb${pinned ? " pin" : ""}"><span class="crl">${k === "m" ? "Min" : "DK/min"}</span>${k === "m" ? stepHtml(input, v.id, v.team, r.out || !isNum(val)) : rateStepHtml(input, r.out || !isNum(val))}${adj}${pinned ? `<button type="button" class="x" data-crx="${k}"${tip(k === "m" ? "Clear your adjustment: back on the model's minutes" : "Clear what you typed")}>clear</button>` : ""}</span>`;
   };

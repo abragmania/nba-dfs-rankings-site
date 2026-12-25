@@ -35,7 +35,16 @@ import { lockButton } from "./late-optimize-view.js";
 import { names } from "./lateswap-notes.js";
 import { loadLate, keepNote, fetchLate, holdLate, waitLate, markSeated } from "./late-keep.js";
 import { asked, lateCopyLine, savedCall, savedLetterOf } from "./saved-panel.js";
-import { replacingLine, seatStarted, seatChosen } from "./late-seat.js";
+import {
+  replacingLine,
+  seatStarted,
+  seatChosen,
+  waitingOf,
+  seatBrought,
+  broughtLine,
+  keepHeld,
+  letGoLine,
+} from "./late-seat.js";
 import { builtOnOf, heldOf, latePinsOf, savedMen } from "./recent-builds.js";
 import { clearLoad } from "./late-load.js";
 import { oldRefusal } from "./build-stamps.js";
@@ -170,6 +179,7 @@ export function runClock(X, redraw) {
   const wait = tip == null ? REDRAW_MS : Math.min(REDRAW_MS, tip + 100);
   const tick = () => {
     if (!X.P.ls) return;
+    if (!X.P.running) seatWaiting(X); // a game of the lineup brought in tipped: its men are in his entry now (a build running waits for the next tick)
     refresh(X);
     if (pickerOpen()) {
       X.lsTimer = setTimeout(tick, 2000);
@@ -211,7 +221,7 @@ export async function enterLateSwap(X, men, { chosen = false, loadedAt = null, l
     seat = seatChosen(startSlots(men), c, now.now_ms, games, late);
   // Late swap on a lineup card (chosen, walkthrough 12-15 fault 4) is his choice of entry: that lineup replaces the kept marks, said in the message.
   const brought = chosen || (loadedAt != null && !(server.at > loadedAt)),
-    own = brought || !kept.keep?.slots.some((id) => id != null) ? null : kept.keep,
+    own = brought || !(kept.keep?.slots.some((id) => id != null) || kept.keep?.waiting) ? null : kept.keep, // men still waiting for their game are his marks too
     slots = own ? own.slots : seat.slots;
   const swapNote = brought ? replacingLine(kept.keep?.slots ?? [], seat.slots, c.byId) : null;
   X.P.ls = {
@@ -223,14 +233,21 @@ export async function enterLateSwap(X, men, { chosen = false, loadedAt = null, l
     userPins: own ? own.userPins : seat.userPins,
     handStarted: own ? own.handStarted : seat.handStarted,
     marks: own ? own.marks : games,
+    // the lineup's men left out until their game starts (seatWaiting); restored with his kept marks (late-keep.js), a fresh lineup's own otherwise
+    waiting: own ? (own.waiting ?? null) : waitingOf(startSlots(men), seat.slots),
     plain: false,
     res: null,
-    // a card chosen while the server could not be read says so too (money review 12-15, item 4)
+    // a card chosen while the server could not be read says so too (money review 12-15, item 4); waiting men a restore could not keep are named (kept.waitNote)
     msg: brought
       ? [kept.note, swapNote, say, seat.msg].filter(Boolean).join(" ") || null
-      : (keepNote(kept.bad, kept.gone) ??
-        kept.note ??
-        (own ? null : [say, seat.msg].filter(Boolean).join(" ") || null)),
+      : [
+          keepNote(kept.bad, kept.gone) ??
+            kept.note ??
+            (own ? null : [say, seat.msg].filter(Boolean).join(" ") || null),
+          own ? kept.waitNote : null,
+        ]
+          .filter(Boolean)
+          .join(" ") || null,
     snap: null,
     rev: 0,
   };
@@ -260,6 +277,7 @@ export function lsReplace(X, men, late = null) {
     last: rememberSlots(seat.slots, c.byId, new Set(), ls.last, rowFrom(men, c)),
     userPins: seat.userPins,
     handStarted: seat.handStarted,
+    waiting: waitingOf(startSlots(men), seat.slots),
     res: null,
     msg: [note, seat.msg].filter(Boolean).join(" ") || null,
     msgMen: null,
@@ -413,12 +431,26 @@ function lsSave(X, res, at, own) {
     };
   savedCall(X, body, "save the lineup", own, (out) => {
     if (X.P.ls) X.P.ls.saveNote = lateCopyLine(out, X.P)?.text ?? twinLine(out, l.ids, res.mode, at + 1, X.P) ?? line;
+    // the saved lineup is his entry now: a waiting man it does not hold in his slot no longer comes in at his tip (money review 12-24, item 1)
+    forgetUnheld(X, [own.seatedIds ? own.seatedIds(l.ids, body.pinned, X.ctx().byId) : l.ids], "the lineup you saved");
     return true;
   });
 }
 
+/** Lets go of the waiting men the lineups he has taken out (the DK file, a saved Late lineup; each 8 dk_ids in the slots written) do not hold in
+ *  their slot (late-seat.js keepHeld), naming them in the panel's message. True when any was let go. */
+export function forgetUnheld(X, lineups, where) {
+  const ls = X.P.ls;
+  if (!ls?.waiting) return false;
+  const out = keepHeld(ls.waiting, lineups);
+  if (!out.dropped.length) return false;
+  const line = letGoLine(out.dropped, X.ctx().byId, where);
+  X.P.ls = { ...ls, waiting: out.waiting, msg: [ls.msg, line].filter(Boolean).join(" "), msgMen: null };
+  return true;
+}
+
 /** Copies lineup i for DraftKings (one line per slot: slot, name, id), saying whether it worked. */
-async function lsCopy(X, i) {
+async function lsCopy(X, i, own = null) {
   const l = X.P.ls?.res?.lineups[i];
   if (!l) return;
   if (X.P.ls.res.failed) return X.toast?.(oldRefusal(X.P.ls.res, "Not copied."), "err");
@@ -428,6 +460,7 @@ async function lsCopy(X, i) {
   try {
     await navigator.clipboard.writeText(text);
     X.toast?.(`Lineup ${i + 1} copied for DraftKings.`);
+    if (forgetUnheld(X, [l.ids], "the lineup you copied")) own?.render(X); // copied for his entry, as the DK file
   } catch (e) {
     X.toast?.(`Lineup ${i + 1} could not be copied (${e.message}).`, "err");
   }
@@ -486,8 +519,31 @@ function lsMark(X, game) {
   }
   X.P.ls = { ...X.P.ls, marks: { ...(X.P.ls.marks ?? {}), [game]: !g.started }, msg: null };
   touched(X.P.ls);
+  seatWaiting(X); // the lineup's men of a game just marked Started come into their slots, as when the mark came first
   refresh(X);
 }
+
+/** The men of the lineup he brought in who were left out because their game had not started, seated now it has (late-seat.js seatBrought), each admitted
+ *  to his entry (he was in the lineup he declared); what is seated, or could not be, is the panel's message. True when anything changed. */
+export function seatWaiting(X) {
+  const ls = X.P.ls;
+  if (!ls?.waiting) return false;
+  const c = X.ctx(),
+    v = lsView(X.P, c);
+  const out = seatBrought(ls.slots, ls.waiting, v.started);
+  if (!out.seated.length && !out.blocked.length && sameIds(out.waiting, ls.waiting)) return false;
+  const line = broughtLine(out, c.byId, (i) => SLOTS[i]);
+  X.P.ls = {
+    ...ls,
+    slots: out.slots,
+    waiting: out.waiting,
+    ...(line ? { msg: line, msgMen: null } : {}),
+  };
+  for (const id of out.seated) admit(X.P.ls, id);
+  if (out.seated.length) touched(X.P.ls);
+  return true;
+}
+const sameIds = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 /**
  * The panel's clicks in the mode: its own locks, take-outs, started marks, count, Settings switch, list, copy, save and load. True
@@ -535,7 +591,7 @@ export function lsClick(X, d, own) {
       return true;
     case "lsclear":
       if (idle) {
-        P.ls = { ...ls, slots: new Array(N).fill(null), userPins: [], handStarted: [], msg: null };
+        P.ls = { ...ls, slots: new Array(N).fill(null), userPins: [], handStarted: [], waiting: null, msg: null }; // Clear lets go of the lineup brought in too
         touched(P.ls);
         refresh(X);
       }
@@ -570,7 +626,7 @@ export function lsClick(X, d, own) {
       own.render(X);
       return true;
     case "lscopy":
-      asked(X, own, () => lsCopy(X, +d.i));
+      asked(X, own, () => lsCopy(X, +d.i, own));
       return true;
     case "lspage":
       if (idle) lsPage(X, +d.i);
@@ -600,13 +656,15 @@ export function lsClick(X, d, own) {
       // Loading is Adam declaring his entry, so every slot is taken as it is (declare); a build in flight is discarded.
       if (l) {
         const c = X.ctx(),
-          seat = seatChosen(own.loadSlots(l, c.byId), c, lsView(P, c).nowMs, ls.marks, heldOf(l.late, l.slots));
+          slots = own.loadSlots(l, c.byId),
+          seat = seatChosen(slots, c, lsView(P, c).nowMs, ls.marks, heldOf(l.late, l.slots));
         P.ls = {
           ...ls,
           slots: seat.slots,
           last: rememberSlots(seat.slots, c.byId, new Set(), ls.last, rowFrom(savedMen(l, c.byId), c)),
           userPins: seat.userPins,
           handStarted: seat.handStarted,
+          waiting: waitingOf(slots, seat.slots),
           res: null,
           msg: seat.msg,
         };

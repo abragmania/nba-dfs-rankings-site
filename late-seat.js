@@ -30,11 +30,83 @@ export function seatStarted(slots, c, nowMs, marks = {}) {
   return { slots: out.slots, msg: notSeatedLine(out.dropped, c.byId) };
 }
 
+/** The men of a lineup brought in that its seating left out (their game had not started), each at the slot the lineup gives him; null elsewhere and
+ *  for a lineup with none left out. `brought`: the lineup's slots as brought in; `seated`: the slots the seating gave. Pure. */
+export function waitingOf(brought, seated) {
+  const out = brought.map((id) => (id != null && !seated.includes(id) ? id : null));
+  return out.some((id) => id != null) ? out : null;
+}
+
+/**
+ * The men of a lineup brought in who were left out because their game had not started, seated once it has (his Started mark on the game, or its tip;
+ * walkthrough 12-24: marking a game Started after Late swap on a lineup left that game's men out, while marking it first seated them). Each goes to the slot the
+ * lineup gave him, only while that slot is empty and he is not in the slots already; one whose slot another man holds is not seated and is named (G62).
+ * waiting: waitingOf's slots, or null; started: the started set (lsView's). Returns { slots, waiting (the men still waiting, or null), seated, blocked: [{ id, i, by }] }. Pure.
+ */
+export function seatBrought(slots, waiting, started) {
+  const out = [...slots],
+    left = waiting ? [...waiting] : [],
+    seated = [],
+    blocked = [];
+  left.forEach((id, i) => {
+    if (id == null) return;
+    if (out.includes(id)) {
+      left[i] = null; // he is in the slots by his own hand: his place is his
+      return;
+    }
+    if (!started.has(id)) return;
+    left[i] = null;
+    if (out[i] == null) {
+      out[i] = id;
+      seated.push(id);
+    } else blocked.push({ id, i, by: out[i] });
+  });
+  return { slots: out, waiting: left.some((id) => id != null) ? left : null, seated, blocked };
+}
+
+/**
+ * The waiting men a lineup he has taken out of the page (the DK file, a saved Late lineup) still holds: each stays only while every lineup taken holds him in the
+ * slot he waits for. Late Optimize may have put another man there, and DraftKings then holds that man, so seating the waiting one at his tip would build around a
+ * man the entry no longer has (money review 12-24, item 1). lineups: each an array of 8 dk_ids in slot order, as written. Returns { waiting (or null), dropped }. Pure.
+ */
+export function keepHeld(waiting, lineups) {
+  if (!waiting || !lineups.length) return { waiting: waiting ?? null, dropped: [] };
+  const dropped = [];
+  const left = waiting.map((id, i) => {
+    if (id == null) return null;
+    if (lineups.every((l) => l[i] === id)) return id;
+    dropped.push(id);
+    return null;
+  });
+  return { waiting: left.some((id) => id != null) ? left : null, dropped };
+}
+
+/** The words for the waiting men keepHeld let go, or null with none (G62). where: "the DK file" or "the lineup you saved". Pure. */
+export function letGoLine(dropped, byId, where) {
+  if (!dropped.length) return null;
+  const one = dropped.length === 1;
+  return `${names(dropped, byId)} ${one ? "is" : "are"} no longer waiting for ${one ? "his" : "their"} game: ${where} does not hold ${one ? "him" : "them"} in ${one ? "his" : "their"} slot, so ${one ? "he does" : "they do"} not come into the slots when the game starts.`;
+}
+
+/** The words for the men seatBrought seated and the ones it could not, or null with neither (G62). slotName(i): the slot's DraftKings name. Pure. */
+export function broughtLine(res, byId, slotName) {
+  const parts = [];
+  if (res.seated.length)
+    parts.push(
+      `${names(res.seated, byId)} ${res.seated.length === 1 ? "is" : "are"} in ${res.seated.length === 1 ? "his slot" : "their slots"} from the lineup you brought in: the game has started.`,
+    );
+  for (const b of res.blocked)
+    parts.push(
+      `${names([b.id], byId)}'s game has started, but his ${slotName(b.i)} slot holds ${names([b.by], byId)}, so he is not in the slots.`,
+    );
+  return parts.length ? parts.join(" ") : null;
+}
+
 /** The words for the men of a lineup brought in who are not seated, or null with none (G62). Pure. */
 function notSeatedLine(dropped, byId) {
   if (!dropped.length) return null;
   const one = dropped.length === 1;
-  return `${dropped.length} ${one ? "man" : "men"} of the lineup you brought in ${one ? "is" : "are"} not in the slots (${names(dropped, byId)}): the game has not started. Lock the ones you want to keep.`;
+  return `${dropped.length} ${one ? "man" : "men"} of the lineup you brought in ${one ? "is" : "are"} not in the slots (${names(dropped, byId)}): the game has not started. Lock the ones you want to keep; the rest come into their slots when their game is marked Started or tips.`;
 }
 
 /**
