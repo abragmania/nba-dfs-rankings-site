@@ -3,15 +3,16 @@
 // as of the publish); the self-check is the app's own checkBoard, run here on the board as this visitor sees it (his overrides and the baked lineup read included).
 // The foot also carries the lines the bake wrote about what it carried or could not make (site-src/site-doc.js footLines): they ride on the check's `exempt_lines`
 // (the foot shows them in the note style, and no head line changes), or on its problem sentence when the check could not run.
-import fs, { readRaw } from "./fs.js?v=1020fa0b5ad9";
-import { dataDir } from "./log.js?v=1020fa0b5ad9";
-import { footLines } from "../site-doc.js?v=1020fa0b5ad9";
-import { layerLines } from "../layers.js?v=1020fa0b5ad9";
-import { ownLines } from "../my-minutes.js?v=1020fa0b5ad9";
-import { checkBoard } from "../../server/slate/board-check.js?v=1020fa0b5ad9";
-import { aliasCheck } from "../../server/lib/aliases.js?v=1020fa0b5ad9";
-import { readOverrides } from "../../server/slate/overrides.js?v=1020fa0b5ad9";
-import { readNewsLineups } from "../../server/slate/news-lineups.js?v=1020fa0b5ad9";
+import fs, { readRaw } from "./fs.js?v=930c0bd3f73c";
+import { dataDir } from "./log.js?v=930c0bd3f73c";
+import { footLines } from "../site-doc.js?v=930c0bd3f73c";
+import { layerLines } from "../layers.js?v=930c0bd3f73c";
+import { ownLines } from "../my-minutes.js?v=930c0bd3f73c";
+import { checkBoard } from "../../server/slate/board-check.js?v=930c0bd3f73c";
+import { aliasCheck } from "../../server/lib/aliases.js?v=930c0bd3f73c";
+import { readOverrides } from "../../server/slate/overrides.js?v=930c0bd3f73c";
+import { readNewsLineups } from "../../server/slate/news-lineups.js?v=930c0bd3f73c";
+import { consoleMarksOf } from "../../server/slate/board-check-marks.js?v=930c0bd3f73c";
 
 /** The slate's baked site.json, or null when this page holds none. */
 export function siteDoc(slate) {
@@ -74,9 +75,9 @@ export function runBoardCheck(slate, built, nowMs) {
       lineups: readNewsLineups(slate),
       ...(doc?.check?.depth ? { depth: doc.check.depth } : {}),
       ...(doc?.check?.resend ? { resend: doc.check.resend } : {}),
-      ...(doc?.check?.marks
-        ? { marksOf: (t) => doc.check.marks[t] ?? { problem: "the publish carries no Console figure for the team" } }
-        : {}),
+      // team_240's Console total without his marks, worked here as the app works it: on the site buildInputs is the baked inputs with this visitor's typed minutes, In and role
+      // marks laid on (shim/app-only.js), and the scenarios are his own, so a team he changed is judged on his changes, not on the publish's
+      marksOf: consoleMarksOf(slate, nowMs),
       aliases: aliasCheck(),
       ...(doc?.check?.names ? { names: doc.check.names } : {}),
       nowMs,
