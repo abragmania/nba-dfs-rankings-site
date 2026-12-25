@@ -1,10 +1,10 @@
 // The pull dropdown's background sections (Adam 10:00 AM 12-01, his yes to the draft): Sources, Board checks, Box scores, Site build, Notes. Each is one line with a green or amber
 // dot until tapped (G64: explanations and counts leave the main view; G62: every count and every reason is still here, none dropped). Pure (tested in node, tests/foot_dropdown.test.mjs);
 // pull-now.js draws them and board.js hands in the facts. A section: { key, name, amber, summary, rows: [{ k, v, bad, small }] }.
-import { checkFootLines, failCounts, hisPoolLines, outPoolCountLine } from "./board-check-foot.js?v=c7b8009a90b2";
-import { isWarning } from "./foot-notes.js?v=c7b8009a90b2";
-import { esc, warningText } from "./board-util.js?v=c7b8009a90b2";
-import { isNum, outFor } from "./figures.js?v=c7b8009a90b2";
+import { checkFootLines, failCounts, hisPoolLines, outPoolCountLine } from "./board-check-foot.js?v=f312f1483069";
+import { isWarning } from "./foot-notes.js?v=f312f1483069";
+import { esc, warningText } from "./board-util.js?v=f312f1483069";
+import { isNum, outFor } from "./figures.js?v=f312f1483069";
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const section = (key, name, amber, summary, rows) => ({ key, name, amber: Boolean(amber), summary, rows });

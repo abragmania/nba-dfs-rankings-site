@@ -5,9 +5,9 @@
 //   kept     { schema, slate, teams: { TEAM: { marks: { chart key: mark | null }, status: { id: "in" | null }, min: { id: { value, at, role } }, depth: [his moves not as published] } } }; a null: the published one is taken off.
 // A man he never touched follows the newest publish, a man he did touch keeps his (the rule of layers.js); a mark put back as published, or his own mark cleared, leaves no difference, so the man is on the
 // published figure again. A team is worked again when it has a kept difference, or when his Console calls on it (who is In or Out, scenarios.json) are not the published ones.
-import fs, { seed, peek, dropKept, readRaw } from "./shim/fs.js?v=c7b8009a90b2";
-import { baselines } from "./layers.js?v=c7b8009a90b2";
-import { isNum, isPlain, round2 } from "../figures.js?v=c7b8009a90b2";
+import fs, { seed, peek, dropKept, readRaw } from "./shim/fs.js?v=f312f1483069";
+import { baselines } from "./layers.js?v=f312f1483069";
+import { isNum, isPlain, round2 } from "../figures.js?v=f312f1483069";
 import {
   badRoleMarks,
   boardNews,
@@ -17,11 +17,11 @@ import {
   picksById,
   roleBodyProblem,
   rolesToSave,
-} from "../role-marks.js?v=c7b8009a90b2";
-import { STAMP_ROLES } from "../typed-stamp.js?v=c7b8009a90b2";
-import { tierScenario } from "../console-tier.js?v=c7b8009a90b2";
-import { scenario, teamFor, emptyPins } from "../console-engine.js?v=c7b8009a90b2";
-import { ROLE_OF_TIER } from "../minutes-plan.js?v=c7b8009a90b2";
+} from "../role-marks.js?v=f312f1483069";
+import { STAMP_ROLES } from "../typed-stamp.js?v=f312f1483069";
+import { tierScenario } from "../console-tier.js?v=f312f1483069";
+import { scenario, teamFor, emptyPins } from "../console-engine.js?v=f312f1483069";
+import { ROLE_OF_TIER } from "../minutes-plan.js?v=f312f1483069";
 import {
   assemble,
   boostParts,
@@ -30,16 +30,16 @@ import {
   rateAtFactor,
   scenarioRates,
   usageShares,
-} from "../usage-rate.js?v=c7b8009a90b2";
-import { rateEffects, OPP_PARTS } from "../rate-effects.js?v=c7b8009a90b2";
-import { MIN_MAX, minutesPage, withMinutesPage } from "../server/slate/edits-shape.js?v=c7b8009a90b2";
-import { teamCalls } from "../server/slate/out-pool.js?v=c7b8009a90b2";
-import { heldTeams, readScenarios } from "../server/slate/scenarios.js?v=c7b8009a90b2";
-import { valueFrom } from "../server/slate/overrides.js?v=c7b8009a90b2";
-import { checkBody, applyEdit } from "../server/minutes/edits.js?v=c7b8009a90b2";
-import { MinutesError, emptyTeamEdits } from "../server/minutes/store.js?v=c7b8009a90b2";
-import { badMoves } from "../depth-cols.js?v=c7b8009a90b2";
-import { diffMoves, layDepth, mergeMoves } from "./my-depth.js?v=c7b8009a90b2";
+} from "../usage-rate.js?v=f312f1483069";
+import { rateEffects, OPP_PARTS } from "../rate-effects.js?v=f312f1483069";
+import { MIN_MAX, minutesPage, withMinutesPage } from "../server/slate/edits-shape.js?v=f312f1483069";
+import { teamCalls } from "../server/slate/out-pool.js?v=f312f1483069";
+import { heldTeams, readScenarios } from "../server/slate/scenarios.js?v=f312f1483069";
+import { valueFrom } from "../server/slate/overrides.js?v=f312f1483069";
+import { checkBody, applyEdit } from "../server/minutes/edits.js?v=f312f1483069";
+import { MinutesError, emptyTeamEdits } from "../server/minutes/store.js?v=f312f1483069";
+import { badMoves } from "../depth-cols.js?v=f312f1483069";
+import { diffMoves, layDepth, mergeMoves } from "./my-depth.js?v=f312f1483069";
 
 const SCHEMA = 1;
 const at = (slate, name) => `/data/slates/${slate}/${name}`;

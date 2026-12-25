@@ -1,7 +1,7 @@
 // Assign in order (Adam, 2026-11-04): one button puts the saved lineups, in the order shown on screen, on the GPP spots in turn
 // (GPP #1, GPP #2 ...), so twenty lineups do not take twenty clicks. Pure: the plan only; the page asks the server to apply it in one
 // call (slate/spots.js, bulk) and keeps the earlier spots for Undo.
-import { MAX_SPOTS, MAX_TOTAL_SPOTS, isCashSpot } from "./spot-name.js?v=c7b8009a90b2";
+import { MAX_SPOTS, MAX_TOTAL_SPOTS, isCashSpot } from "./spot-name.js?v=f312f1483069";
 
 /** The number in "GPP #3", or null for any other name (Cash and typed names are never touched). */
 export const gppNumber = (name) => {
