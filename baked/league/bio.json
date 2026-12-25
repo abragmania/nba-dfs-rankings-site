@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "source": "ESPN team rosters and athlete pages",
- "as_of": "2026-12-21T19:42:53.423Z",
+ "as_of": "2026-12-25T12:35:40.892Z",
  "men": {
   "1966": {
    "name": "LeBron James",
@@ -3948,7 +3948,8 @@
     "year": 2025,
     "round": 2,
     "pick": 35
-   }
+   },
+   "seasons": 2
   },
   "4433599": {
    "name": "Arthur Kaluma",
