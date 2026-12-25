@@ -288,13 +288,14 @@ body:not(.phone) .top .themes[popover]{display:flex}
   body:not(.phone):not(.fs-list) .tbl :is(th,td):is(.floor,.fval),body:not(.phone):not(.fs-list) .tbl tr.bandrow{display:none}
   /* the Player column wide enough for every "N. Surname" whole (fit-names.js fitList), its room taken from the buttons' and figures' spacing */
   body:not(.phone):not(.fs-list) .work{column-gap:0.25rem}
-  body:not(.phone):not(.fs-list) #tbody td.pl,body:not(.phone):not(.fs-list) #thead th.pl{width:12.25rem;max-width:12.25rem}
+  body:not(.phone):not(.fs-list) #tbody td.pl,body:not(.phone):not(.fs-list) #thead th.pl{width:11.875rem;max-width:11.875rem}
   body:not(.phone):not(.fs-list) .tbl :is(th,td).ctl,body:not(.phone):not(.fs-list) .tbl :is(th,td).ctl:first-child{padding-left:0;width:1.5rem}
   body:not(.phone):not(.fs-list) #tbody .ctl button{width:1.4375rem}
   body:not(.phone):not(.fs-list) #tbody .bump-btn{min-width:1.4375rem}
   body:not(.phone):not(.fs-list) .tbl :is(#thead th,#tbody td):not(.ctl):not(.bmp){padding-left:0.125rem;padding-right:0.125rem}
   /* Min keeps its own two rooms here: his revert left of the stepper, his change right of it (board-cells.css) */
-  body:not(.phone):not(.fs-list) #tbody td.num.gp:has(>.mstep),body:not(.phone):not(.fs-list) #thead th.num.gp[data-sort="minutes"]{padding-left:0.9375rem;padding-right:1.625rem}
+  body:not(.phone):not(.fs-list) #tbody td.num.gp:has(>.mstep),body:not(.phone):not(.fs-list) #thead th.num.gp[data-sort="minutes"]{padding-left:0.9375rem;padding-right:2rem}
+  body:not(.phone):not(.fs-list) #tbody td.num:has(>.mstep) .madj{right:0.25rem} /* clear of the column's border, where "-0.5" sat on it */
   body:not(.phone):not(.fs-list) #tbody .mstep .msb{width:1rem}
   body:not(.phone):not(.fs-list) #tbody .who .l1{column-gap:0.125rem}
   body:not(.phone):not(.fs-list) #tbody .who .l1>:not(.name){font-size:0.5625rem;padding-left:0.125rem;padding-right:0.125rem;margin-left:0}

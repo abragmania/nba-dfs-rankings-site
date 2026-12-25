@@ -1,13 +1,13 @@
 // The board page's markup builders: each takes what it draws and returns html; board.js puts it on the page. Moved out of board.js
 // unchanged (file split, 11-17). Every figure is read as given; a missing one is shown as an em dash with a title, never zero.
-import { tiers, notes } from "./highlight.js?v=17beba72ef44";
-import { esc, logo, isoToEastern, ICON, topStamps, byTip } from "./board-util.js?v=17beba72ef44";
-import { badgeHtml, noMinutesTeams } from "./sources-panel.js?v=17beba72ef44";
-import { hasResettable } from "./player-table.js?v=17beba72ef44";
-import { borderStyle } from "./game-borders.js?v=17beba72ef44";
-import { themeHtml } from "./theme.js?v=17beba72ef44";
-import { poolSwitchHtml, poolCounts, DEFAULT_POOL_VIEW } from "./pool-view.js?v=17beba72ef44";
-import { PAST_SLATE_WORDS } from "./slate-refresh.js?v=17beba72ef44"; // a past slate opened by its address: named in the menu, never shown as another night (Adam 1:20 PM 12-01)
+import { tiers, notes } from "./highlight.js?v=3d7fb91ae3d8";
+import { esc, logo, isoToEastern, ICON, topStamps, byTip } from "./board-util.js?v=3d7fb91ae3d8";
+import { badgeHtml, noMinutesTeams } from "./sources-panel.js?v=3d7fb91ae3d8";
+import { hasResettable } from "./player-table.js?v=3d7fb91ae3d8";
+import { borderStyle } from "./game-borders.js?v=3d7fb91ae3d8";
+import { themeHtml } from "./theme.js?v=3d7fb91ae3d8";
+import { poolSwitchHtml, poolCounts, DEFAULT_POOL_VIEW } from "./pool-view.js?v=3d7fb91ae3d8";
+import { PAST_SLATE_WORDS } from "./slate-refresh.js?v=3d7fb91ae3d8"; // a past slate opened by its address: named in the menu, never shown as another night (Adam 1:20 PM 12-01)
 
 export function slateLabel(name) {
   const m = name.match(/^(\d{4})-(\d{2})-(\d{2})-(.+)$/);

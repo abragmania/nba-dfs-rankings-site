@@ -3,21 +3,22 @@
 // here: every action is a request to the engine through the route, and the screen draws what comes back. The server reads the slate fresh on
 // every request, so a refreshed board shows here on the next one (the screen asks again every 20 seconds while it is open). A reply that
 // belongs to another slate, or is older than one already drawn, is thrown away.
-import { esc, money, outcomeLine, replyVerdict, tidyReasons, nameOpen, marksFootHtml } from "./lsw-common.js?v=17beba72ef44";
-import { uploadHtml } from "./lsw-upload.js?v=17beba72ef44";
-import { allHtml } from "./lsw-all.js?v=17beba72ef44";
-import { spotHtml } from "./lsw-spot.js?v=17beba72ef44";
-import { lineupName, entrySpotOptions, lineupOptions, entriesHtml, lineupsHtml, tabStatus } from "./lsw-maps.js?v=17beba72ef44";
-import { exportHtml } from "./lsw-export.js?v=17beba72ef44";
-import { gamesHtml } from "./lsw-games.js?v=17beba72ef44";
-import { byLineupHtml, lateNoLine } from "./lsw-lineups.js?v=17beba72ef44";
-import { shortTime, slateRefMs, topStamps, centralToMs, keepFocus } from "./board-util.js?v=17beba72ef44";
-import { showActive } from "./lineups-panel.js?v=17beba72ef44";
-import { refillState } from "./settings-panel.js?v=17beba72ef44";
-import { LATE } from "./no-picks.js?v=17beba72ef44";
-import { guardedAct } from "./lsw-export-guard.js?v=17beba72ef44";
-import { onClick, onChange, onInput } from "./lsw-events.js?v=17beba72ef44";
-import { readFile, loadSaved } from "./lsw-upload-flow.js?v=17beba72ef44";
+import { esc, money, outcomeLine, replyVerdict, tidyReasons, nameOpen, marksFootHtml } from "./lsw-common.js?v=3d7fb91ae3d8";
+import { uploadHtml } from "./lsw-upload.js?v=3d7fb91ae3d8";
+import { allHtml } from "./lsw-all.js?v=3d7fb91ae3d8";
+import { spotHtml } from "./lsw-spot.js?v=3d7fb91ae3d8";
+import { lineupName, entrySpotOptions, lineupOptions, entriesHtml, lineupsHtml, tabStatus } from "./lsw-maps.js?v=3d7fb91ae3d8";
+import { exportHtml } from "./lsw-export.js?v=3d7fb91ae3d8";
+import { gamesHtml } from "./lsw-games.js?v=3d7fb91ae3d8";
+import { byLineupHtml, lateNoLine } from "./lsw-lineups.js?v=3d7fb91ae3d8";
+import { datedStamp, slateRefMs, topStamps, tipMs, keepFocus } from "./board-util.js?v=3d7fb91ae3d8";
+import { figureAsOf } from "./card.js?v=3d7fb91ae3d8";
+import { showActive } from "./lineups-panel.js?v=3d7fb91ae3d8";
+import { refillState } from "./settings-panel.js?v=3d7fb91ae3d8";
+import { LATE } from "./no-picks.js?v=3d7fb91ae3d8";
+import { guardedAct } from "./lsw-export-guard.js?v=3d7fb91ae3d8";
+import { onClick, onChange, onInput } from "./lsw-events.js?v=3d7fb91ae3d8";
+import { readFile, loadSaved } from "./lsw-upload-flow.js?v=3d7fb91ae3d8";
 export {
   askSpot,
   doExport,
@@ -30,7 +31,7 @@ export {
   fillSpots,
   undoFillSpots,
   askGo,
-} from "./lsw-upload-flow.js?v=17beba72ef44";
+} from "./lsw-upload-flow.js?v=3d7fb91ae3d8";
 
 const POLL_MS = 20000;
 export const $ = (id) => document.getElementById(id);
@@ -248,7 +249,7 @@ function barHtml() {
   const chg = M.exports.changed;
   const nSpotsChanged = M.spots.filter((s) => s.changed).length;
   const nHeld = M.exports.all.heldBack.length; // changed or not: every row the full export leaves out
-  const board = shortTime(M.boardStamp, M.refMs);
+  const board = datedStamp(M.boardStamp, L.slate);
   const st = tabStatus(M),
     cur = L.screen === "entries" ? "entries" : L.screen === "lineups" ? "lineups" : L.screen === "upload" ? "" : "swap";
   const tab = (k, n, title, to) =>
@@ -256,7 +257,7 @@ function barHtml() {
   return `<nav class="tabs3">${tab("entries", 1, "Entries → Spots", "entries")}${tab("lineups", 2, "Spots → Lineups", "lineups")}${tab("swap", 3, "Swap &amp; export", "all")}</nav>
 <div class="bar" id="lswBar"><div class="barl"><div class="barr">
 <div class="bst"><small>CLOCK</small><b id="lswClock" class="am">${fmtClock(Date.now() + L.clockOffset)}</b>${L.injected ? '<i class="tc" title="This copy runs on a fixed test clock">TEST CLOCK</i>' : ""}</div>
-<div class="bst"><small>BOARD AS OF</small><b>${esc(board ?? "—")}</b></div>
+<div class="bst"><small>BOARD AS OF</small><b>${esc(board ?? "no board or salary time")}</b></div>
 <div class="bst"><small>TIPPED</small><b>${M.clock.tipped}</b> <span>games</span></div><div class="bst"><small>LEFT</small><b class="gr">${M.clock.left}</b> <span>games</span></div>
 <div class="bst"><small>ENTRIES</small><b>${M.entries.length}</b> <span>${nAssigned} in ${M.spots.length} spots</span></div>
 <div class="bst"><small>CHANGED</small><b class="${chg.changed.length ? "pk" : ""}">${nSpotsChanged ? `${nSpotsChanged} spot${nSpotsChanged === 1 ? "" : "s"}` : "0"}</b> <span>${chg.changed.length} ${chg.changed.length === 1 ? "entry" : "entries"}${nHeld ? `, ${nHeld} left out` : ""}</span></div></div>
@@ -511,14 +512,12 @@ async function boardAge() {
   try {
     const s = await (await fetch(`/api/slate/${encodeURIComponent(L.slate)}`)).json();
     if (mine !== epoch) return;
-    const ref = slateRefMs(L.slate) ?? Date.now();
-    const stamp = topStamps(s).board,
-      ms = centralToMs(stamp, ref);
-    if (ms != null) {
-      L.boardMs = ms;
-      L.boardLabel = shortTime(stamp, ref);
-      if (!focusedInput()) render();
-    }
+    const stamp = figureAsOf(s) ?? topStamps(s).board,
+      ms = tipMs(stamp, slateRefMs(L.slate) ?? Date.now());
+    L.boardMissing = ms == null;
+    L.boardMs = ms;
+    L.boardLabel = datedStamp(stamp, L.slate);
+    if (!focusedInput()) render();
   } catch (e) {
     console.warn("Board age unavailable:", e.message);
   }
@@ -547,7 +546,7 @@ export function mountLateSwap(opts = {}) {
   if (root) return;
   const css = document.createElement("link");
   css.rel = "stylesheet";
-  css.href = "lsw.css?v=17beba72ef44";
+  css.href = "lsw.css?v=3d7fb91ae3d8";
   document.head.append(css);
   root = document.createElement("section");
   root.id = "lsw";

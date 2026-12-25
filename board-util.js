@@ -1,8 +1,8 @@
 // Small helpers shared by the board page and the optimizer panel.
-import { isKnownTeam } from "./teams.js?v=17beba72ef44";
-import { isQD, questionNow } from "./cash-rank.js?v=17beba72ef44";
-import { oddsLabel, oddsHover } from "./q-odds.js?v=17beba72ef44";
-import { doubtfulNow } from "./figures.js?v=17beba72ef44";
+import { isKnownTeam } from "./teams.js?v=3d7fb91ae3d8";
+import { isQD, questionNow } from "./cash-rank.js?v=3d7fb91ae3d8";
+import { oddsLabel, oddsHover } from "./q-odds.js?v=3d7fb91ae3d8";
+import { doubtfulNow } from "./figures.js?v=3d7fb91ae3d8";
 
 /** G71: real pixels in one design pixel (1/16 rem): 1 at a 16px root (1920 wide), 1.333 at 2560. For the few JS offsets and limits written in design pixels; 1 outside a browser. */
 export const remScale = () =>
@@ -254,6 +254,16 @@ export const tipWhen = (slateName) => {
   const ref = slateRefMs(slateName) ?? Date.now();
   return (s) => shortTime(s, ref);
 };
+
+/** tipWhen, with the day in front when the stamp is from another Eastern day than the slate's ("Dec 24, 1:20 PM ET"): a bare time reads as today's. Null in, null out. */
+export function datedStamp(stamp, slateName) {
+  const t = tipWhen(slateName)(stamp),
+    ms = tipMs(stamp, slateRefMs(slateName) ?? Date.now());
+  if (!t || ms == null) return t;
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date(ms));
+  if (day === String(slateName ?? "").slice(0, 10)) return t;
+  return `${new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", month: "short", day: "numeric" }).format(new Date(ms))}, ${t}`;
+}
 
 /** Any stamp the slate file carries -> its time in Eastern: "Thu, Oct 29, 7:00 PM CT" -> "8:00 PM ET", an ISO stamp with
  *  an offset -> "11:38 AM ET", an Eastern wall time ("... 8:00 PM ET") keeps its time. Anything else is returned as the

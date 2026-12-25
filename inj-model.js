@@ -15,8 +15,8 @@
 //   starters: and Starters, the new or uncertain ones as medium rows, the ones out a while fainter;
 //   all:      and everyone else, Role players and Probables as small plain text.
 // The more important the man, the more visual weight (weightOf): big, mid, long, faint, small.
-import { isNum } from "./figures.js?v=17beba72ef44";
-import { splitName, whyOut } from "./gm-model.js?v=17beba72ef44";
+import { isNum } from "./figures.js?v=3d7fb91ae3d8";
+import { splitName, whyOut } from "./gm-model.js?v=3d7fb91ae3d8";
 
 /** An Out man with at most this many games missed in a row before tonight is new: tonight is his 1st to 4th game out, and he keeps the large look until his 5th (Adam 3:03 PM 12-23). */
 export const NEW_OUT_GAMES = 3;

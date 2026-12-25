@@ -3,10 +3,10 @@
 // A look counts only when the page was read, its fives were usable for the slate's teams, and the 5-minute check did not carry the source back (server/pullnow/lineup-sync.js); a failed look never refreshes a source.
 // Written only by server/pullnow/lineup-sync.js (the 5-minute check and the light check's hand-over); a pull's own lineup step does not write it, its read time in latest.json counts. Read by readNewsLineups (latest.look) and judged by lineup-proposals.js freshnessOf.
 // A damaged file reads as no looks (never as fresh): the sources' own read times then stand, and the file is named once in the log.
-import fs from "../../site/shim/fs.js?v=17beba72ef44";
-import path from "../../site/shim/path.js?v=17beba72ef44";
-import { dataDir } from "../../site/shim/log.js?v=17beba72ef44";
-import { writeFileAtomic } from "../../site/shim/atomic.js?v=17beba72ef44";
+import fs from "../../site/shim/fs.js?v=3d7fb91ae3d8";
+import path from "../../site/shim/path.js?v=3d7fb91ae3d8";
+import { dataDir } from "../../site/shim/log.js?v=3d7fb91ae3d8";
+import { writeFileAtomic } from "../../site/shim/atomic.js?v=3d7fb91ae3d8";
 
 export const LOOK_KEYS = ["monster", "rotowire", "rotogrinders"];
 export const HISTORY_KEEP = 200;

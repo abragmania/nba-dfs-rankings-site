@@ -1,7 +1,7 @@
 // Screen 1, Upload (entries late swap): drop or choose the DraftKings entries file, use the last upload, recent uploads. The file is kept on
 // disk by the server, so the screen says so and does not claim it stays in the tab. The board-age warning stays.
-import { esc } from "./lsw-common.js?v=17beba72ef44";
-import { shortTime } from "./board-util.js?v=17beba72ef44";
+import { esc } from "./lsw-common.js?v=3d7fb91ae3d8";
+import { shortTime } from "./board-util.js?v=3d7fb91ae3d8";
 
 const COLS = ["Entry ID", "Contest Name", "Contest ID", "Entry Fee", "PG", "SG", "SF", "PF", "C", "G", "F", "UTIL"];
 const STEPS = [
@@ -57,7 +57,7 @@ ${L.upMsg ? `<div class="msg err">${esc(L.upMsg)}</div>` : ""}
 <aside class="how">
 <h4>How entries work</h4>
 ${STEPS.map((s, i) => `<div class="step"><b>${i + 1}</b><div><h3>${s[0]}</h3><p>${esc(touch ? SHORT_STEPS[i] : s[1])}</p></div></div>`).join("")}
-${touch && !age ? "" : `<div class="agebox ${old ? "old" : ""}"><span>Board</span><b>${age ? esc(age.label) : "—"}</b><span>${age ? `${age.minutes} min old` : "age unknown"}</span></div>`}
+${touch && !age ? "" : `<div class="agebox ${old ? "old" : ""}"><span>Board</span><b>${age ? esc(age.label) : L.boardMissing ? "no saved time" : "—"}</b><span>${age ? `${age.minutes} min old` : L.boardMissing ? "no board or salary time" : "age unknown"}</span></div>`}
 <div class="warn">If your board is more than 30 minutes old, pull it before you fill or swap: late news will not be in these numbers.</div>
 </aside>
 <section class="cols"><h4>What the app looks for in the file</h4><div class="colgrid">${COLS.map((c) => `<span>${esc(c)}</span>`).join("")}</div></section>
