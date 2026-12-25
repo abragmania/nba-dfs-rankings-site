@@ -1,7 +1,7 @@
 // The News column right of the Player list's filter rows (Adam picked mock-up A, 12-24): the slate's change log as short lines, newest first (news-lines.js),
 // read with the Log tab's GET at a slate load and after each new pull. It also moves Full screen and Columns to the second row, which the column's layout
 // needs. The phone view has its own strip of the same lines, made here and placed by phone.js. The app and the public site alike. Read only.
-import { esc } from "./board-util.js";
+import { esc, logo } from "./board-util.js";
 import { newsLines, shortName } from "./news-lines.js";
 
 const TIME = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
@@ -34,7 +34,8 @@ function lineHtml(l) {
     )
     .join("");
   const fx = moves ? `<span class="nw-fx"> <span class="nw-mu">→</span> ${moves}</span>` : "";
-  const body = `<b style="color:${esc(l.colour)}">${esc(l.team)}</b> ${[...five, ...rest].join(", ")}${fx}`;
+  // the team's logo leads the line, as it does every man's row on this page (Adam 11:57 PM 12-24, "I see very few logos"); the phone's strip hides it (phone view unchanged)
+  const body = `${logo(l.team, "xs nw-lg")}<b style="color:${esc(l.colour)}">${esc(l.team)}</b> ${[...five, ...rest].join(", ")}${fx}`;
   const plain = body.replace(/<[^>]+>/g, "");
   return `<div class="nw-row"><span class="nw-t">${TIME.format(new Date(l.at)).replace(/\s?[AP]M$/, "")}</span><div class="nw-b" title="${esc(plain)}">${body}</div></div>`;
 }
@@ -76,8 +77,15 @@ export function createNewsCol({ api, colourOf }) {
   $("fbar").querySelector(".fil").append($("fsBtn"), $("colsBtn").closest(".colsw"));
   const col = document.createElement("div");
   col.id = "newsCol";
-  col.innerHTML = `<div class="nw-h">News</div><div class="nw-list" tabindex="0" aria-label="News"></div>`;
+  col.innerHTML = `<button type="button" class="nw-h" aria-expanded="false">News</button><div class="nw-list" tabindex="0" aria-label="News"></div>`;
   $("fbar").append(col);
+  // where the column has no room beside the filters (an iPad upright), it is one line that a tap opens and the next closes (ui-sweep.css); on a desktop the class changes nothing
+  col.addEventListener("click", (e) => {
+    if (e.target.closest?.("a,[data-dk-id]")) return;
+    const open = col.classList.toggle("open");
+    col.firstElementChild.setAttribute("aria-expanded", String(open));
+    if (!open) col.lastElementChild.scrollTop = 0;
+  });
   const lists = [col, phoneStrip()].map((el) => el.querySelector(".nw-list"));
   const show = (html) => {
     for (const list of lists) {

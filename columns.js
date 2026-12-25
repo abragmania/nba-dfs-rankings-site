@@ -83,13 +83,19 @@ export function cleanColumns(saved) {
   return { v: COLUMNS_VERSION, order, hidden };
 }
 
-/** The stored text to a state; missing or unreadable text gives the standard's. */
-export function parseColumns(text) {
-  if (typeof text !== "string") return defaultColumns();
+/** The columns an iPad's list starts without (Adam 11:57 PM 12-24): the ones between Val and Comb%, so Player, Pos, Salary, Proj, Val, Min and Comb% fit an upright iPad
+ *  with no sideways scroll; each stays on the Columns list to tick back, and the iPad remembers its own choice apart from the desktop's. */
+export const IPAD_OFF = Object.freeze(["floor", "floor_value", "new_min", "dk_tonight", "min_swing", "opp", "pace"]);
+/** The standard's order with an iPad's columns ticked: IPAD_OFF and the standard's own off ones unticked. */
+export const ipadColumns = () => ({ ...defaultColumns(), hidden: [...OFF_BY_DEFAULT, ...IPAD_OFF] });
+
+/** The stored text to a state; missing or unreadable text gives the standard's (an iPad's: `fallback` ipadColumns). */
+export function parseColumns(text, fallback = defaultColumns) {
+  if (typeof text !== "string") return fallback();
   try {
     return cleanColumns(JSON.parse(text));
   } catch {
-    return defaultColumns(); // a damaged remembered choice is only a lost convenience: the standard's order stands
+    return fallback(); // a damaged remembered choice is only a lost convenience: the standard's order stands
   }
 }
 
@@ -148,11 +154,19 @@ export function columnsListHtml(st) {
   return `<ul class="collist">${rows}</ul><button class="colreset" data-col-reset>Reset columns</button>`;
 }
 
-const storeKey = (mode) => `nbaboard.columns.${mode}`;
+/** An iPad either way up: a touch screen 600 to 1399 px wide and over 500 px tall (narrower or shorter is the phone view, phone-model.js PHONE_QUERY). ui-sweep.css's iPad block uses the same query. */
+export const IPAD_QUERY = "(pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1399px)";
+const onIpad = () => Boolean(globalThis.matchMedia?.(IPAD_QUERY).matches);
+const storeKey = (mode) => `nbaboard.columns.${mode}${onIpad() ? ".ipad" : ""}`;
 
 /** Wires the Columns button and its list. mode() is the optimizer's mode now; onChange() redraws the table. */
 export function columnsControl({ btn, pop, mode, tryStore, onChange }) {
-  const load = (m) => parseColumns(tryStore(() => localStorage.getItem(storeKey(m))));
+  const fallback = () => (onIpad() ? ipadColumns() : defaultColumns());
+  const load = (m) =>
+    parseColumns(
+      tryStore(() => localStorage.getItem(storeKey(m))),
+      fallback,
+    );
   let forMode = mode(),
     st = load(forMode),
     dragging = null;
@@ -188,7 +202,7 @@ export function columnsControl({ btn, pop, mode, tryStore, onChange }) {
   });
   pop.addEventListener("click", (e) => {
     if (!e.target.closest?.("[data-col-reset]")) return;
-    st = defaultColumns();
+    st = fallback();
     tryStore(() => localStorage.removeItem(storeKey(forMode)));
     draw();
     pop.querySelector("[data-col-reset]").focus({ preventScroll: true });

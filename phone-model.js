@@ -8,9 +8,8 @@ import { dkTonight, noTonight, famOf } from "./player-table.js";
 import { oppSort, paceCellInner, effectsOf, noEffects, pctText } from "./opp-view.js";
 
 /** Under this width the board is the phone view (phone.js); at 600 and up nothing changes, except a touch screen under 500 px tall (a phone turned on its side, 844 x 390), which keeps the phone
- *  view and its bottom tabs (walk-through 12-01, item 3), and a touch tablet (an iPad, either way up) under 1400 px wide (Adam 7:00 PM 12-02); a mouse at any width keeps the desktop. */
-export const PHONE_QUERY =
-  "(max-width:599px), (pointer:coarse) and (max-height:500px), (pointer:coarse) and (max-width:1399px)";
+ *  view and its bottom tabs (walk-through 12-01, item 3). An iPad either way up (820 x 1180, 1180 x 820) gets the desktop layout made to fit, not the phone view stretched (Adam 11:57 PM 12-24). */
+export const PHONE_QUERY = "(max-width:599px), (pointer:coarse) and (max-height:500px)";
 /** The header controls a tab bar press clicks, in order, to move from the screen on show (cur: build, players, lineups, console, log or more) to tab.
  *  The desktop lets the Console and the Log lie over the Lineups tab, so on the phone a move between two covering screens first presses the Player list's
  *  own button, which closes every one of them (Lineups, Console, Log, Scenario, Constellation, Entries, GM Mode, Injuries, Cash ranks), and then opens the

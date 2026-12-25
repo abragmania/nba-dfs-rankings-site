@@ -4,7 +4,7 @@
    While it is open the working lineup's column gives way (as Full screen does) and the table's cells close up a little, so the table keeps the room beside the panel. */
 :root{--cardw:clamp(37.5rem,30vw,48.75rem)}
 /* G96: on a desktop the panel floats over the right side of the list (the page, header, table and Optimizer do not move; it opens below the header, card.js sets --cardtop). The docked squeeze below stays only where the panel covers the page: phone and tablet. */
-@media (max-width:899px), (pointer:coarse) and (max-width:1399px){
+@media (max-width:899px), (pointer:coarse) and (max-height:500px){
 body.card-docked{padding-left:clamp(0.875rem,1.2vw,2.5rem);padding-right:calc(var(--cardw) + clamp(0.875rem,1.2vw,2.5rem))}
 body.card-docked .work{grid-template-columns:minmax(0,1fr)}
 body.card-docked aside.opt{display:none}
@@ -14,7 +14,7 @@ body.card-docked #thead th.num,body.card-docked #tbody td.num,body.card-docked #
 body.card-docked #thead th:last-child,body.card-docked #tbody td:last-child{width:auto}
 }
 .optstrip{display:none}
-@media (max-width:899px), (pointer:coarse) and (max-width:1399px){body.card-docked .optstrip{display:flex;align-items:center;gap:1.125rem;border:1px solid var(--ln);background:var(--p);padding:0.375rem 0.75rem;margin-bottom:0.5rem;font-size:0.75rem;color:var(--mu);white-space:nowrap}}
+@media (max-width:899px), (pointer:coarse) and (max-height:500px){body.card-docked .optstrip{display:flex;align-items:center;gap:1.125rem;border:1px solid var(--ln);background:var(--p);padding:0.375rem 0.75rem;margin-bottom:0.5rem;font-size:0.75rem;color:var(--mu);white-space:nowrap}}
 .optstrip b{color:var(--tx)}.optstrip .osh{color:var(--am);letter-spacing:0.0625rem}
 .optstrip .osgrow{flex:1}
 .optstrip .osseg{display:inline-flex;border:1px solid var(--ln)}

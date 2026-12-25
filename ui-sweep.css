@@ -2,7 +2,7 @@
    Each block names its finding number. Phone rules use the phone view's own query (phone-model.js PHONE_QUERY) plus any narrow desktop window. */
 
 /* finding 1: the Entries tab as a phone layout (no sideways scroll; the bottom bar stays) */
-@media (max-width:899px), (pointer:coarse) and (max-width:1399px){
+@media (max-width:899px), (pointer:coarse) and (max-height:500px){
   body.lsw-on{overflow-x:hidden}
   body #lsw{max-width:100vw;overflow-x:hidden;padding-bottom:5rem}
   body #lsw *{min-width:0}
@@ -46,7 +46,7 @@
   body #lsw .subtabs button{padding:0.5rem 0.75rem}
   body #lsw .drop h2{font-size:1.25rem}
 }
-@media (max-width:899px), (pointer:coarse) and (max-width:1399px){
+@media (max-width:899px), (pointer:coarse) and (max-height:500px){
   body #lsw .er.gh{display:grid;grid-template-columns:1.5rem minmax(0,1fr);grid-template-areas:none;row-gap:0.125rem}
   body #lsw .er.gh>:nth-child(n){grid-area:auto}
   body #lsw .er.gh .gn{white-space:normal;overflow-wrap:anywhere}
@@ -56,7 +56,7 @@
   body #lsw .result .rh{flex-wrap:wrap}
   body #lsw .agebox{flex-wrap:wrap}
 }
-@media (max-width:899px), (pointer:coarse) and (max-width:1399px){
+@media (max-width:899px), (pointer:coarse) and (max-height:500px){
   body #lsw .lbtitle,body #lsw .lbfoot,body #lsw .lbh,body #lsw .lbf,body #lsw .loh{flex-wrap:wrap;gap:0.375rem 0.625rem}
   body #lsw .lbtitle b{font-size:1rem}
   body #lsw .lbr .logo{display:none}
@@ -115,6 +115,103 @@ body.navy{--bg:#0a1330;--p:#101b3d;--p2:#16254f;--ln:#2a3b6e;--dim:#7886b3;--mu:
 body.phone #lineups>.lt-away{order:-1}
 #lineups .ext td.ex-own,#lineups .ext th.ex-own{padding-left:1.25rem;border-left:1px solid var(--ln)}
 #lineups .ext td:nth-child(3){padding-right:1rem}
+
+/* The theme switch (theme.js): on a desktop its three buttons stand on the header and the ◐ menu button is hidden; the popover's own placement is undone so it sits in line. */
+.top .thbtn{display:none}
+.top .themes[popover]{position:static;inset:auto;margin:0;padding:0;width:auto;height:auto;overflow:visible;background:none;color:inherit}
+body:not(.phone) .top .themes[popover]{display:flex}
+/* The News column's heading is a button (a tap opens the one-line strip on an upright iPad): on a desktop it reads as the plain heading it was. */
+#newsCol .nw-h{background:none;border:0;padding:0;text-align:left;cursor:default}
+/* the team's logo before each news line (news-col.js); the phone's strip keeps its lines as they were */
+.nw-b .nw-lg{display:inline-block;width:1.15em;height:1.15em;margin-right:0.3em;vertical-align:-0.22em}
+.nw-b .chipx.nw-lg{display:inline-grid;font-size:0.5em}
+#phNews .nw-lg{display:none}
+
+/* An iPad either way up (820 x 1180, 1180 x 820, touch; columns.js IPAD_QUERY): the desktop page made to fit, not the phone view (Adam 11:57 PM 12-24, "Compare it to the desktop site").
+   The same arrangement as 1920: a header of two rows at most, the games strip, the filters with the News beside them, the Player list with the Optimizer as a narrow card at its right.
+   The root is 13px, so the 1920 page in rem fits the narrower screen; anything he taps is at least 2.75rem (about 36 px) tall. */
+@media (pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1399px){
+  html{font-size:13px}
+  body:not(.phone){padding:0 0.75rem 2rem}
+  /* the header: no group captions, the theme switch in its ◐ menu, buttons tall enough to tap */
+  body:not(.phone) .top{flex-wrap:wrap;gap:0.375rem 0.5rem;padding:0.375rem 0}
+  body:not(.phone) .top .tcap,body:not(.phone) .top .brand small{display:none}
+  body:not(.phone) .top .brand{font-size:1.0625rem}
+  body:not(.phone) .top .tgrp .vtabs button,body:not(.phone) .top .lsw{min-height:2.75rem;padding:0 0.625rem}
+  body:not(.phone) .top .thbtn{display:inline-grid;place-items:center;width:2.75rem;height:2.75rem;padding:0;background:none;border:1px solid var(--ln);color:var(--mu);font-size:1.125rem}
+  body:not(.phone) .top .themes[popover]{display:none}
+  body:not(.phone) .top .themes[popover]:popover-open{display:flex;position:fixed;inset:auto 0.75rem auto auto;top:3.5rem;border:1px solid var(--am);background:var(--p2);box-shadow:0 0.75rem 2.5rem #000c}
+  body:not(.phone) .top .themes button{min-height:2.75rem;padding:0 1rem;font-size:0.875rem}
+  body:not(.phone) .top .pngroup{display:flex;flex:0 1 17rem;min-width:9rem;flex-direction:column;align-items:flex-start;gap:0.125rem}
+  body:not(.phone) .top .pullnow{order:0;min-height:2rem;padding:0 0.75rem;font-size:0.75rem}
+  body:not(.phone) .top .pnbox{order:1;flex:none;width:100%}
+  body:not(.phone) .top .pnsum{min-height:0;white-space:nowrap}
+  body:not(.phone) .top .pnsumtext{overflow:hidden;text-overflow:ellipsis}
+  body:not(.phone) .top .pnpanel{left:auto;right:0;width:max-content;max-width:min(35rem,calc(100vw - 1.5rem))}
+  /* the games strip: one row, as on the desktop */
+  body:not(.phone) .games{margin:0.375rem 0}
+  /* the filters: tap-sized, the News beside them where there is room, the team chips one row that scrolls sideways */
+  body:not(.phone):not(.cash-on):not(.gm-on):not(.inj-on) #fbar{padding-inline:0;column-gap:1rem}
+  body:not(.phone) #fbar :is(#chips .chip,#search,.salb,#clearF,#fsBtn,#colsBtn,.pview .pv,.tabs button,.tchip){min-height:2.75rem}
+  body:not(.phone) #fbar .tools,body:not(.phone) #fbar .fil{margin-bottom:0.3125rem}
+  body:not(.phone) .posrow{align-items:center}
+  body:not(.phone) .posrow .tabs button{padding:0 0.75rem}
+  body:not(.phone) .tchips{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+  body:not(.phone) .tchip{flex:none}
+  /* the list and the Optimizer side by side, the Optimizer a narrow card about 300 px wide (its insides are the panel's own) */
+  body:not(.phone) .work{grid-template-columns:minmax(0,1fr) 23rem;gap:0.75rem}
+  body:not(.phone) .pool{grid-column:1;grid-row:1;min-width:0}
+  body:not(.phone) aside.opt{grid-column:2;grid-row:1;align-self:start;min-width:0}
+  body.fs-list:not(.phone) .work{grid-template-columns:minmax(0,1fr)}
+  body:not(.phone) aside.opt .lu.wk .luh{flex-wrap:wrap;row-gap:0.25rem}
+  /* the Working lineup's totals in two rows of three, money above and scores below, as the desktop's narrow panel lays them (optimizer-panel.css stops that layout at 901 px; an upright iPad is 820) */
+  body:not(.phone) .opt .lu.wk .cap .capt{align-items:start;font-size:0.625rem;letter-spacing:0.0188rem;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:0.75rem;column-gap:0.625rem}
+  body:not(.phone) .opt .lu.wk .cap .capt b{font-size:1.25rem}
+  body:not(.phone) .opt .lu.wk .cap .capt span{grid-row:auto;justify-self:start;align-items:flex-start}
+  body:not(.phone) .opt .lu.wk .cap .capt span:nth-child(2){grid-column:1;grid-row:1}
+  body:not(.phone) .opt .lu.wk .cap .capt .perop{grid-column:2;grid-row:1;white-space:nowrap;max-width:none;line-height:1.15}
+  body:not(.phone) .opt .lu.wk .cap .capt span:nth-child(1){grid-column:3;grid-row:1;justify-self:end;align-items:flex-end}
+  body:not(.phone) .opt .lu.wk .cap .capt span:nth-child(3){grid-column:1;grid-row:2}
+  body:not(.phone) .opt .lu.wk .cap .capt .tval{grid-column:2;grid-row:2}
+  body:not(.phone) .opt .lu.wk .cap .capt span:nth-child(4){grid-column:3;grid-row:2;justify-self:end;align-items:flex-end}
+  body:not(.phone) .opt .lu.wk .cap .capt .of{position:static;margin-top:0}
+  body:not(.phone) #fbar .chip.gapchip{white-space:nowrap}
+  /* the list: its own box scrolls sideways under sticky titles; one row height, so rows never shift; the row buttons closer together, each a full row tall to tap */
+  body:not(.phone) .tbl{max-height:calc(100dvh - var(--fbarh,0rem) - 0.5rem)}
+  body:not(.phone) #tbody tr.team>td{height:2.875rem;padding-top:0;padding-bottom:0}
+  body:not(.phone) #tbody .who{flex-wrap:nowrap;overflow:hidden}
+  body:not(.phone) #tbody .l1,body:not(.phone) #tbody .l2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body:not(.phone) td.ctl,body:not(.phone) th.ctl{padding:0;width:1.875rem}
+  body:not(.phone) td.ctl:first-child,body:not(.phone) th.ctl:first-child{padding-left:0.25rem;width:2.25rem}
+  body:not(.phone) #tbody .ctl button{width:1.75rem;height:2.25rem}
+  body:not(.phone) #tbody td.bmp{padding:0}
+  body:not(.phone) #tbody .bump-ctl{width:auto}
+  body:not(.phone) #tbody .bump-btn{height:2.25rem;min-width:1.75rem}
+  body:not(.phone) #tbody :is(.ctl button,.bump-btn){position:relative}
+  body:not(.phone) #tbody :is(.ctl button,.bump-btn)::after{content:"";position:absolute;inset:-0.3125rem 0} /* the tap area runs the row's height (about 37 px) though the button is drawn shorter */
+  body:not(.phone) #tbody .mstep{height:2.25rem}
+  body:not(.phone) #tbody .mstep .msb{width:1.75rem}
+  /* the News beside the filter rows, as at 1920 (a narrow desktop window puts it under them) */
+  body:not(.phone):not(.cash-on):not(.gm-on):not(.inj-on) #fbar{
+    grid-template-columns:max-content minmax(0,1fr);
+    #newsCol{grid-column:2;grid-row:1/4;border-left:1px solid var(--ln);padding-left:0.875rem;border-top:0;padding-top:0}
+    .nw-list{flex:1 1 0}
+  }
+}
+/* An upright iPad (820 wide): no room for the News beside the filters, so it is one line under them that a tap opens; the Optimizer opens from Show optimizer as the same narrow card, over the list's right side. */
+@media (pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1023px){
+  body:not(.phone):not(.cash-on):not(.gm-on):not(.inj-on) #fbar{grid-template-columns:minmax(0,1fr)}
+  body:not(.phone):not(.cash-on):not(.gm-on):not(.inj-on) #fbar #newsCol{grid-column:1;grid-row:auto;flex-direction:row;align-items:baseline;gap:0.75rem;border-left:0;padding-left:0;border-top:1px solid var(--ln);padding-top:0.25rem;margin-top:0.25rem;cursor:pointer}
+  body:not(.phone) #newsCol .nw-h{flex:none;min-height:2rem;cursor:pointer}
+  body:not(.phone) #newsCol .nw-h::after{content:" ▸"}
+  body:not(.phone) #newsCol.open{flex-direction:column}
+  body:not(.phone) #newsCol.open .nw-h::after{content:" ▾"}
+  body:not(.phone) #newsCol:not(.open) .nw-list{flex:1 1 0;max-height:1.55em;overflow:hidden}
+  body:not(.phone) #newsCol:not(.open) .nw-row:not(:first-child){display:none}
+  body:not(.phone) #newsCol.open .nw-list{max-height:14em}
+  body:not(.phone) .work{grid-template-columns:minmax(0,1fr)}
+  body:not(.phone):not(.fs-list) aside.opt{position:fixed;z-index:11;top:0.75rem;right:0.75rem;width:23rem;max-height:calc(100dvh - 1.5rem);overflow-y:auto;box-shadow:0 0.75rem 2.5rem #000c,inset 0 0.125rem 0 var(--am)}
+}
 
 /* finding 5: the late swap panel says it is the late swap mode; its footer figures are apart */
 .opt .lsmode{margin:0.375rem 0 0.125rem;padding:0.25rem 0.5rem;border:1px solid var(--am);color:var(--am);font-size:0.75rem;font-weight:700}

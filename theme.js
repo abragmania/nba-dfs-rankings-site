@@ -25,12 +25,14 @@ export function saveTheme(tryStore, t) {
 /** The body's classes for a theme. */
 export const themeClasses = (t) => ({ light: t.light, navy: !t.light && t.dark === "navy" });
 
-/** The switch in the header: one of Black, Navy or Light (Adam 2:48 PM 12-24, idea 3). Black or Navy pressed in Light goes to that dark. */
+/** The switch in the header: one of Black, Navy or Light (Adam 2:48 PM 12-24, idea 3). Black or Navy pressed in Light goes to that dark.
+ *  On an iPad the three sit in a small menu behind the ◐ button, so the header keeps to two rows (Adam 11:57 PM 12-24, "Too spread out"); on a
+ *  desktop the button is hidden and the three stand on the header as before (ui-sweep.css). */
 export function themeHtml(t) {
   const btn = (attr, value, label, on) =>
     `<button ${attr}="${esc(value)}" class="${on ? "on" : ""}">${esc(label)}</button>`;
   const darks = DARKS.map((d) => btn("data-theme", d, d[0].toUpperCase() + d.slice(1), !t.light && t.dark === d)).join(
     "",
   );
-  return `<div class="themes">${darks}${btn("data-shade", "light", "Light", t.light)}</div>`;
+  return `<button type="button" class="thbtn" popovertarget="thPop" title="Theme: Black, Navy or Light" aria-label="Theme">◐</button><div class="themes" id="thPop" popover>${darks}${btn("data-shade", "light", "Light", t.light)}</div>`;
 }
