@@ -200,10 +200,3 @@ export function combFoot(result, refit = null) {
     warn: parts.length > 0 || Boolean(refit?.failed),
   };
 }
-
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-/** "2026-11-23" -> "Nov 23". Pure. */
-export const dayWords = (ymd) => {
-  const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(ymd ?? "");
-  return m ? `${MONTHS[Number(m[1]) - 1]} ${Number(m[2])}` : String(ymd);
-};

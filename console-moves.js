@@ -49,7 +49,6 @@ export {
 } from "./console-edits.js";
 
 const THR = { m: 0.05, u: 0.05, d: 0.004, p: 0.05 };
-export const STEP = { m: [0.5, 2], u: [0.5, 2], d: [0.01, 0.05], p: [0.1, 1] };
 const EMPTY_RECORD_TEXT = JSON.stringify(EMPTY_RECORD());
 
 /** A history snapshot: his work without the lineup-news record, which no undo or redo ever changes (it would let news apply twice). */
@@ -612,11 +611,6 @@ export function clearPin(c, t, id, k) {
     for (const x of ks) delete pn[x][id];
   });
   return true;
-}
-export function clearPinAt(c, tm, sk, k, id) {
-  mutate(c, `${tm} ${nameOf(c, tm, id)} pin cleared ${FN[k]}`, () => {
-    delete c.model.ST[tm].pins[sk][k][id];
-  });
 }
 /** A role he set on a man comes off: the man goes back to the role the app gives him. False when he had none. */
 export function clearFlip(c, t, id) {

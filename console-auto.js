@@ -14,9 +14,6 @@ const post = (c, body) =>
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
   });
-/** Each team's scenario on show: { team: key }. */
-export const onScreenKeys = (c) =>
-  Object.fromEntries(Object.entries(c.model.ST).map(([code, S]) => [code, keyOf(S.outs)]));
 /** How long a send waits while the usage table loads before it goes again; the server refuses a send until it has loaded. */
 const USAGE_WAIT_MS = 20_000;
 

@@ -148,11 +148,3 @@ export async function bumpPress(btn, { rowOf, onBump }) {
         b.disabled = b.dataset.action === "bump-up" ? current >= BUMP_MAX_STEPS : current <= -BUMP_MAX_STEPS;
   }
 }
-
-/** One click listener on a mount whose inside is redrawn by innerHTML: set once, it serves every redraw. */
-export function delegateBumpClicks(root, opts) {
-  root?.addEventListener?.("click", (e) => {
-    const btn = e.target?.closest?.(".bump-ctl .bump-btn");
-    if (btn && !btn.disabled) bumpPress(btn, opts);
-  });
-}

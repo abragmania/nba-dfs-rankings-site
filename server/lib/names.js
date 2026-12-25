@@ -75,8 +75,6 @@ export const NICKNAME_GROUPS = Object.freeze(
   ].map((g) => Object.freeze(g)),
 );
 const CANON_FIRST = new Map(NICKNAME_GROUPS.flatMap((g) => g.map((n) => [n, g[0]])));
-/** First names that are the same man's but not a prefix of one another and not initials (every pair inside a NICKNAME_GROUPS group; a prefix of 3+ letters and initials need no entry). */
-export const NICKNAMES = Object.freeze(NICKNAME_GROUPS.flatMap((g) => g.slice(1).map((n) => [n, g[0]])));
 /**
  * The identity key (server/players/identity.js): nameKey with the first name written in its NICKNAME_GROUPS form, so a nickname spelling joins exactly ("Herb Jones" and "Herbert Jones" ->
  * "herbertjones"). Accents, punctuation, apostrophes, case and generational suffixes are dropped as nameKey drops them. Used only to join men across sources, never as a stored key.
