@@ -66,7 +66,9 @@ body.phone #phMore:not([hidden]){display:grid;gap:0.5rem;position:fixed;right:0.
 body.phone.ph-build #opt{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:0.5rem;align-items:stretch;padding:0.5rem;margin:0.5rem 0;border:1px solid var(--ln);box-shadow:none;background:var(--p)}
 body.phone.card-docked.ph-build aside.opt{display:grid}
 body.phone #opt .oh,body.phone #opt .cntrow,body.phone #opt .act,body.phone #opt .gorun{display:contents}
-body.phone #opt .oh h3,body.phone #opt .lu,body.phone #opt .opentab,body.phone #opt .act .two{display:none}
+body.phone #opt .oh h3,body.phone #opt .lu,body.phone #opt .act .two{display:none}
+/* the built lineups are on the Lineups tab only: the panel's own "open Lineups" button stands under Build, at thumb size */
+body.phone #opt .opentab{grid-column:1 / -1;min-height:2.75rem}
 /* Late Optimize on the phone (Adam 9:39 PM 12-08; More opens it): its section (.lu without .wk), its DK file and save, at touch size. */
 body.phone #opt .lu:not(.wk){display:block;grid-column:1 / -1;min-width:0}
 body.phone #opt .lu:not(.wk)~.act .two{display:flex;flex-wrap:wrap;gap:0.5rem;grid-column:1 / -1}
@@ -143,7 +145,6 @@ body.phone #opt .lgpick{right:0;min-width:0}
 body.phone #opt .lgpick button{min-height:2.75rem;font-size:0.875rem;white-space:normal}
 body.phone #opt :is(.lgres,.lgtx){font-size:0.8125rem}
 body.phone #opt .lgres{padding-left:0}
-.ph-lu .lgadj{flex-wrap:wrap;padding:0.375rem 0.625rem;border-bottom:1px solid var(--ln);font-size:0.8125rem;white-space:normal} /* a built lineup's total with his raises and cuts, under its header */
 /* The settings' refusal sentence rides over the tab bar: the list is taller than the screen, so under it the sentence would be out of sight of the box being typed in. */
 body.phone #opt .setmsg:not([hidden]){position:fixed;left:0.5rem;right:0.5rem;bottom:calc(4.25rem + env(safe-area-inset-bottom));z-index:13;padding:0.625rem 0.75rem;background:var(--p);border:0.125rem solid var(--rd)}
 body.phone #opt .seg{grid-row:1;grid-column:1;border:1px solid var(--ln)}
@@ -159,7 +160,7 @@ body.phone #opt .cntmsg,body.phone #opt .gomsg,body.phone #opt .actnote,body.pho
 body.phone #opt .gorun button.stop{width:100%;min-height:2.75rem}
 body.phone #opt .actnote .sk{min-height:2.75rem}
 
-/* the Locked and Excl. chips and the built lineups */
+/* the Locked and Excl. chips */
 .ph-picks{display:grid;gap:0.5rem;margin:0.5rem 0 0.75rem;padding:0.5rem;border:1px solid var(--ln);background:var(--p)}
 .ph-prow{display:flex;align-items:center;gap:0.625rem}
 .ph-plab{flex:none;width:3.25rem;color:var(--mu);font-size:0.8125rem}
@@ -173,43 +174,14 @@ body.phone #opt .actnote .sk{min-height:2.75rem}
 .ph-warn{color:var(--rd);font-size:0.8125rem;white-space:normal}
 .ph-hand{margin:0 0 0.75rem;padding:0.5rem 0.625rem;border:1px solid var(--am);color:var(--am);font-size:0.75rem;white-space:normal;display:flex;align-items:center;gap:0.5rem;justify-content:space-between}
 .ph-hand button{flex:none;min-height:2.75rem;padding:0 0.875rem;background:none;border:1px solid var(--am);color:var(--am);font-weight:700}
-.ph-bh{display:flex;justify-content:space-between;align-items:baseline;margin:0.5rem 0 0.375rem}
-.ph-bh b{font:700 1.0625rem "Space Grotesk",sans-serif}.ph-bh span{color:var(--mu);font-size:0.8125rem}
-.ph-bsub{display:flex;align-items:baseline;gap:0.5rem;margin:0.75rem 0 0.375rem;padding-bottom:0.25rem;border-bottom:1px solid var(--ln)} /* each build's own line when the screen lists more than one (walkthrough 12-14, item 4) */
-.ph-bsub b{font:700 0.9375rem "Space Grotesk",sans-serif;color:var(--am)}.ph-bsub span{color:var(--mu);font-size:0.8125rem}
 .ph-empty{padding:1.25rem 0.5rem;color:var(--dim);text-align:center;font-size:0.8125rem}
-.ph-lu{margin:0 0 0.875rem;border:1px solid var(--ln);background:var(--p)}
-.ph-luh{display:flex;justify-content:space-between;align-items:baseline;gap:0.5rem;padding:0.625rem 0.625rem;border-bottom:1px solid var(--ln);font-size:0.8125rem;font-weight:700;white-space:nowrap}
-.ph-luh .ph-lun{color:var(--am)}.ph-luh .ph-luo{color:var(--mu);font-weight:500}
-.ph-luh:has(.ph-made){flex-wrap:wrap;row-gap:0.125rem}
-.ph-luh .ph-made{order:9;flex-basis:100%;color:var(--mu);font-weight:500;font-size:0.6875rem} /* "built 6:52 PM" on its own line under the figures (Adam 8:02 PM 12-02) */
-.ph-luh.wfl .ph-made{flex-basis:auto} /* a Cash header holds its floor too, so its Comb% is on a phone's second line and the time sits beside it */
-.ph-bad{padding:0.375rem 0.625rem;color:var(--rd);font-size:0.75rem;border-bottom:1px solid var(--ln);white-space:normal}
-body.phone #opt .actnote.bstate{display:none} /* the Built lineups list on the same screen says it over the build itself */
-.ph-bstate{margin:0.25rem 0 0.375rem;color:var(--am);font-size:0.75rem;white-space:normal}.ph-bstate.err,.ph-made .ph-oldtag{color:var(--rd)} /* a build's one line: old, or what changed since (build-stamps.js) */
-.ph-cur{padding:0.375rem 0.625rem;color:var(--am);font-size:0.75rem;border-bottom:1px solid var(--ln);white-space:normal}
-.ph-slot{display:flex;align-items:flex-start;gap:0.625rem;width:100%;min-height:3.5rem;padding:0.5rem 0.625rem;border:0;border-bottom:1px solid #18181c;background:none;color:var(--tx);text-align:left;font:inherit}
-.ph-slot:last-child{border-bottom:0}
-.ph-slot.lk{background:color-mix(in srgb,var(--gr) 8%,transparent)}
-.ph-slot.out{background:color-mix(in srgb,var(--rd) 10%,transparent)}
-.ph-slot.stale{color:var(--mu)}
-.ph-sp{flex:none;width:2.25rem;padding-top:0.125rem;color:var(--am);font-weight:800;font-size:0.8125rem}
-.ph-slot.lk .ph-sp{color:var(--gr)}
-.ph-sn{flex:1;min-width:0;display:grid;gap:0.1875rem}
 .ph-l1{display:flex;align-items:baseline;gap:0.5rem;min-width:0}
 .ph-nm{font:700 1rem "Space Grotesk",sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:0 1 auto}
 .ph-tm{margin-left:auto;min-width:6.25rem;padding-left:0.4375rem;border-left:0.1875rem solid var(--t1,var(--ln));font-weight:700;font-size:0.8125rem;white-space:nowrap;flex:none}
 .ph-sal{flex:none;min-width:4.25rem;text-align:right;font-weight:700;font-size:0.875rem}
-.ph-out{font-style:normal;font-size:0.625rem;font-weight:800;color:#000;background:var(--rd);padding:0 0.25rem}
 .ph-l2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 0.5rem;color:var(--mu);font-size:0.8125rem;white-space:nowrap}
 .ph-l2 b,.ph-l3 b{color:var(--tx);font-weight:700}
 .ph-l2 b.val,.ph-l3 b.val{color:var(--gr)}
-
-/* a Build slot shows the whole name, wrapped to a second line rather than cut (walk-through 12-04, item 4) */
-.ph-slot .ph-nm{font-size:0.875rem;white-space:nowrap;overflow:hidden;text-overflow:clip;line-height:1.15;flex:1 1 auto} /* one line: phone-draw.js fits a name too wide for it (fit-names.js) */
-.ph-slot .ph-l1{align-items:center;gap:0.375rem}
-.ph-slot .ph-tm{min-width:5.25rem}
-.ph-slot .ph-sal{min-width:3.75rem} /* its spare room goes to the name, so more slates keep every name whole */
 
 /* ---------- the Players screen ---------- */
 /* The News strip (news-col.js): the latest three lines over the list, the whole list on a tap */
@@ -617,9 +589,7 @@ body.phone .toast{bottom:calc(4.75rem + env(safe-area-inset-bottom));z-index:40}
   .ph-ox .ph-mlab:not(:has(b))::after{content:"—";font-size:1rem}
   .ph-chips{max-width:none;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:1rem}
   .ph-chips .ph-crow.ph-pos{grid-template-columns:repeat(8,minmax(0,6rem))}.ph-chips .ph-views{grid-template-columns:repeat(3,minmax(0,8rem))}
-  /* Build and Lineups: the built lineups two to a row */
-  #phBuild{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:0.75rem;align-items:start}
-  #phBuild>:not(.ph-lu){grid-column:1 / -1}
+  /* Lineups: the built lineups two to a row */
   body.phone #lineups .lt-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
   body.phone #lineups .lt-ex .ext td.ex-name .exn>.pn.pn{max-width:none} /* an iPad's exposure table has room for every name whole */
   /* Console: the team card in two columns */

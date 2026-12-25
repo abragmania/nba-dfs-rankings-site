@@ -1,17 +1,12 @@
 // The phone view's DOM steps, apart from its controller (phone.js): the optimizer panel's own controls made thumb size, the Build and Players screens drawn from the
 // board's own state, and the card's tiles. Each takes the board's handles (ctx) and draws only when its markup changed. No second copy of any action (phone.js header).
-import { esc } from "./board-util.js?v=f5ff2374622e";
-import { filterWords, notKeptOf, SORT_CHIPS, gameLine } from "./phone-model.js?v=f5ff2374622e";
-import { pickRowsHtml, handNoteHtml, builtHtml } from "./phone-build.js?v=f5ff2374622e";
-import { fitList } from "./fit-names.js?v=f5ff2374622e";
-import { chipsRowHtml, filterLineHtml, listHtml, countLine } from "./phone-players.js?v=f5ff2374622e";
-import { valueScale, gapChipHtml } from "./player-table.js?v=f5ff2374622e";
-import { poolCounts } from "./pool-view.js?v=f5ff2374622e";
-import { lateSwapOrder } from "./panel.js?v=f5ff2374622e";
-import { builtFigures } from "./lineups-list.js?v=f5ff2374622e";
-import { modeLabel } from "./lineups-tab-view.js?v=f5ff2374622e";
-import { builtOnOf, latePinsOf } from "./recent-builds.js?v=f5ff2374622e";
-import { totals } from "./card-row.js?v=f5ff2374622e";
+import { esc } from "./board-util.js?v=b206037f2f42";
+import { filterWords, SORT_CHIPS, gameLine } from "./phone-model.js?v=b206037f2f42";
+import { pickRowsHtml, handNoteHtml } from "./phone-build.js?v=b206037f2f42";
+import { fitList } from "./fit-names.js?v=b206037f2f42";
+import { chipsRowHtml, filterLineHtml, listHtml, countLine } from "./phone-players.js?v=b206037f2f42";
+import { valueScale, gapChipHtml } from "./player-table.js?v=b206037f2f42";
+import { poolCounts } from "./pool-view.js?v=b206037f2f42";
 
 const $ = (id) => document.getElementById(id);
 
@@ -92,57 +87,21 @@ function fitScreen(list) {
   }).observe(list);
 }
 
-/** The Build screen: his Locked and Excl. chips, a note for hand-picked men Build keeps, and the open mode's built lineups. drawn: what is on the page now; open: which chip lists are expanded. */
-export function drawBuild({ S, panel, livePicks, colourOf, when }, drawn, open) {
+/** The Build screen under the panel: his Locked and Excl. chips and a note for hand-picked men Build keeps. drawn: what is on the page now; open: which chip lists are expanded. */
+export function drawBuild({ S, panel, livePicks }, drawn, open) {
   const picks = livePicks(),
     locked = new Set(picks.locked),
-    byId = S.byId,
-    frozen = new Map();
-  // A built lineup keeps the figures it was built with, as the Lineups tab's cards do (lineups-tab.js viewModel, builtFigures): a later pull or news read moves the board, not a built
-  // lineup's numbers (walk-through 12-01, item C). Only whether a man is Out now is read from the board (lineupHtml's live).
-  const asBuilt = (e) => {
-    if (!frozen.has(e.bid)) frozen.set(e.bid, e.b?.lineups ? builtFigures(e.b.lineups, byId) : byId);
-    return frozen.get(e.bid);
-  };
-  const men = (e) => {
-    const f = asBuilt(e);
-    return lateSwapOrder(
-      e.ids.map((id) => f.get(id) ?? { dk_id: id, stale: true, name: S.known.get(id)?.name ?? null }),
-      latePinsOf(e.b, e.ids), // a Late run's Started and Lock men keep their slots here too, as on the Lineups tab
-    );
-  };
-  // Every mode's build, Cash, GPP and Late, as the Lineups tab lists them (walkthrough 12-14, item 4); a Late run is named Late with the board mode it ran in.
-  // The open mode's board locks mark only that mode's own builds: another mode's picks are its own, and a Late run is sent none (build-route.js).
-  const noLocks = new Set();
-  const lineups = panel.built().map((e) => {
-    const seated = men(e);
-    return {
-      n: e.n,
-      bid: e.bid,
-      total: e.total,
-      mode: e.b?.mode === "Late" ? `Late (${e.mode})` : modeLabel(e),
-      men: seated,
-      cash: e.mode === "Cash",
-      builtOn: builtOnOf(e.b),
-      notKept: notKeptOf(e),
-      builtAt: e.builtAt, // the card's "built 6:52 PM" (Adam 8:02 PM 12-02)
-      boost: e.b?.lineups?.[e.i]?.boost, // his raises and cuts, as the Lineups tab's card says them
-      locked: e.b?.mode !== "Late" && e.mode === panel.mode?.() ? locked : noLocks,
-      ...(panel.stateOf?.(e, totals(seated.map((p) => (p?.stale ? null : p))).projection) ?? {}), // old, changed, now (build-stamps.js)
-    };
-  });
+    byId = S.byId;
   const hand = [...(panel.inLineup() ?? [])].filter((id) => !locked.has(id));
   const html =
     pickRowsHtml(picks, byId, open) +
     handNoteHtml(
       hand.length,
       hand.map((id) => byId.get(id)?.name),
-    ) +
-    builtHtml(lineups, { colourOf, locked, when, live: byId });
+    );
   if (html !== drawn.build) {
     $("phBuild").innerHTML = html;
     drawn.build = html;
-    fitScreen($("phBuild")); // a slot's name on one line, one form for every slot: whole, or "N. Last" where any would not fit
   }
 }
 

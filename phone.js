@@ -2,8 +2,8 @@
 // Build screen and the Players screen. At 600 px and up this file does nothing and builds nothing. It draws no second copy of any action: every tap is the desktop's own
 // control (board.js's click handler by data attribute, the panel's own Cash / GPP, count and Build buttons restyled by phone.css, the header's own tabs clicked for the
 // Lineups, Console and Log screens). The screens redraw from the board's own state when the optimizer panel or the player rows redraw (observers), never from a copy.
-import { PHONE_QUERY, tabPresses, morePresses } from "./phone-model.js?v=f5ff2374622e";
-import { tuneOpt, stepCount, tuneCard, drawBuild, drawPlayers } from "./phone-draw.js?v=f5ff2374622e";
+import { PHONE_QUERY, tabPresses, morePresses } from "./phone-model.js?v=b206037f2f42";
+import { tuneOpt, stepCount, tuneCard, drawBuild, drawPlayers } from "./phone-draw.js?v=b206037f2f42";
 
 // More (walk-through 12-04, item 1): Scenario and Entries had no button on a touch screen (the header's are hidden); More opens a small sheet over the bar whose buttons press those header controls.
 const TABS = [
@@ -156,18 +156,15 @@ export function createPhone(ctx) {
       showBuilt();
     } else if (body.classList.contains("ph-players")) drawPlayers(ctx, drawn);
   }
-  /** After Build on the Build screen (walkthrough 12-24: with Build settings open the new lineups were screens below): once the build has answered, its first
-   *  lineup is brought into view. A build that made nothing new (refused, stopped with none) leaves the page where it is, by its own message. */
+  /** After Build on the Build screen (walkthrough 12-24: with Build settings open the result was screens below): once the build has answered, the button that opens
+   *  its lineups is brought into view. A build that made nothing new (refused, stopped with none) leaves the page where it is, by its own message. */
   let buildWas = null;
   function showBuilt() {
     if (!buildWas || $("opt")?.querySelector('[data-op="build"]')?.disabled) return;
     const was = buildWas;
     buildWas = null;
-    const lineups = ctx.panel.built?.() ?? [],
-      at = lineups.findIndex((e) => !was.has(e.bid));
-    if (at < 0) return;
-    const el = at === 0 ? $("phBuild")?.querySelector(".ph-bh") : $("phBuild")?.querySelectorAll(".ph-lu")[at]; // the first lineup listed comes with the list's heading and count
-    el?.scrollIntoView({ block: "start", behavior: "smooth" });
+    if (!(ctx.panel.built?.() ?? []).some((e) => !was.has(e.bid))) return;
+    $("opt")?.querySelector(".opentab")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
   const schedule = () => {
     if (!frame && mq.matches) frame = requestAnimationFrame(draw);

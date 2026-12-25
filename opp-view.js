@@ -2,8 +2,8 @@
 // rows and the player card. Every figure is read from his rate's step effects (rate-effects.js, on the board row as our_rate.effects); a percent is a step's DK/min over his DK/min before
 // tonight's game (effects.before), so the parts and their net share one base. The net shown is the sum of the parts as shown (each rounded first), so the parts on screen add up to it.
 // A step his rate was made without says "not in build" ("n/a" in the narrow Pace cell), a factor with no figure is the dash with its reason, never a 0 (G62). Pure strings and one open-row set; tests/rate_effects.test.mjs.
-import { esc } from "./board-util.js?v=f5ff2374622e";
-import { OPP_PARTS } from "./rate-effects.js?v=f5ff2374622e";
+import { esc } from "./board-util.js?v=b206037f2f42";
+import { OPP_PARTS } from "./rate-effects.js?v=b206037f2f42";
 
 const LABEL = Object.fromEntries(OPP_PARTS);
 /** His step effects from the board row, or null. */

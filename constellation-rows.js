@@ -1,10 +1,10 @@
 // The Constellation tab's men (Adam 2:50 PM 12-11): every man who can be played tonight as one row with the figures a cash lineup is judged on, worked out from what the board already holds and
 // nothing new: the cash ranks (cash-rank.js, its order and its locks), the games' ESPN lines, the opponent shade (opp-view.js), the START/BENCH chip and injury word (board-marks.js),
 // and the teammates Out as the Console's impact tiers read them (console-impact.js: only a MAJOR or KEY man is named, never the bench). Pure: no DOM, no network.
-import { outFor, isNum } from "./figures.js?v=f5ff2374622e";
-import { effectsOf, oppShown, shade, pctText, stepPcts } from "./opp-view.js?v=f5ff2374622e";
-import { outImpact, TIER_WORD } from "./console-impact.js?v=f5ff2374622e";
-import { isQD, questionOf, questionNow } from "./cash-rank.js?v=f5ff2374622e";
+import { outFor, isNum } from "./figures.js?v=b206037f2f42";
+import { effectsOf, oppShown, shade, pctText, stepPcts } from "./opp-view.js?v=b206037f2f42";
+import { outImpact, TIER_WORD } from "./console-impact.js?v=b206037f2f42";
+import { isQD, questionOf, questionNow } from "./cash-rank.js?v=b206037f2f42";
 
 /** The Out teammates who matter, from the Console's inputs ({ teams: { TEAM: { men: [{ name, out, impact_in }] } } }): { TEAM: [{ name, first, tier, word }] } best first, MAJOR and KEY only. ins: ids playing in the tab's what-if, so not Out on it. Pure. */
 export function bigOuts(inputs, ins = new Set()) {

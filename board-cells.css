@@ -390,7 +390,7 @@ body.light #thead th.floor:not(.s),body.light #thead th.fval:not(.s){color:#1d6f
 #tbody td.num:has(>.gapw){position:relative}
 #tbody td.num:has(>.mstep) .gapw{position:absolute;right:0.0625rem;top:0.0625rem;margin:0;font-size:0.6875rem;line-height:1}
 /* the amber "Changed since this build" line is shown nowhere (Adam 6:36 PM 12-23); the red too-old line (.err) stays */
-:is(.bstate,.lt-state,.ph-bstate,div.lost[role=status]):not(.err){display:none}
+:is(.bstate,.lt-state,div.lost[role=status]):not(.err){display:none}
 /* his minutes adjustment ("+3", Adam 6:23 PM 12-23): small, amber, in a line of its own under his minutes, inside the row: that row's stepper and revert rise to make it, so no column widens and no row
    grows (the table ends where its box does). An iPad's taller stepper leaves no such line, and its list scrolls sideways anyway: there it stands beside the plus (ui-sweep.css) */
 .madj{font-style:normal;font-weight:700;font-size:0.625rem;line-height:1;color:var(--am);white-space:nowrap;cursor:help}

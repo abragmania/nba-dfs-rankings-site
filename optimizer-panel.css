@@ -506,19 +506,3 @@ tr.started td.ctl.ls{opacity:1}tr.started td.ctl.ls button{visibility:visible}
 /* No page zoom: the type is set in real pixels so a very large monitor shows a dense page (the board's JS reads body zoom as 1). */
 /* The page fits a laptop width (standard A15): the panel's column gives way first (.work), then it goes over the table, where its band has no table beside it to stay with. */
 @media (max-width:1830px){.work{grid-template-columns:minmax(0,1fr)}.pool{grid-column:1;grid-row:2}.opt{grid-column:1;grid-row:1;align-self:start}.lu{position:static}}
-/* The last build's lineups under Build (panel.js builtCards, the Lineups tab's own cards and look, lineups.css): drawn on an iPad only (Adam 1:08 AM 12-25: after Build the lineups stay in view, upright too).
-   One card under another in the narrow panel; each card's own buttons, its tick and the swap icons are left to the Lineups tab, and the game stamp gives the name its room. */
-.opt .obuilt{display:none}
-/* #opt: the card rules shared with the tab are written :is(#lineups,.obuilt), an id's weight, so the panel's own changes carry the panel's id */
-@media (pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1399px){
-  body:not(.phone) #opt .obuilt{display:grid;grid-template-columns:minmax(0,1fr);gap:0.375rem;padding:0.5rem 0.5rem 0.75rem;border-top:1px solid var(--ln)}
-  body:not(.phone) #opt .obuilt :is(.lcb,.lt-tick),body:not(.phone) #opt .obuilt .crow.lead .gmx{display:none}
-  body:not(.phone) #opt .obuilt .crow.lead>.sn+:not(.ss){display:none}
-  body:not(.phone) #opt .obuilt .crow.lead{grid-template-columns:1.5rem 1.0625rem minmax(0,1fr) 3.25rem 2.25rem 2.75rem}
-  body:not(.phone) #opt .obuilt .lch{padding-bottom:0.125rem}
-  /* with the cards under it, the build's line and Save scroll with the panel: pinned, they lay over the cards (the iPad review of 12-25); Build itself stays pinned */
-  body:not(.phone) #opt:has(.obuilt)>.act{position:static}
-  body:not(.phone) #opt:has(.obuilt) .lu{position:static}
-  body:not(.phone) #opt .obuilt .capt{flex-wrap:wrap;row-gap:0.125rem} /* the foot's figures take a second line in the narrow panel, never cut */
-  body:not(.phone) #opt .obuilt .obmore{width:100%;min-height:2.75rem}
-}

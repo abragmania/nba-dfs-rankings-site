@@ -4,16 +4,16 @@
 // dash with a title, never zero (RULES R1). The pure helpers (totals, dkCsv, lateSwapOrder, pageWindow) are tested in node.
 // The settings and ownership rules are in settings-panel.js, the saved lineups in saved-panel.js, late swap mode in
 // lateswap-panel.js, the working lineup (row and slot clicks, Build keeping the hand-picked men) in work-panel.js.
-import { esc, ICON, keepFocus } from "./board-util.js?v=f5ff2374622e";
-import { SLOTS, arrangeForLateSwap, checkLineup, setKey } from "./slots.js?v=f5ff2374622e";
-import { totals, capLine, cardRowHtml, skippedList, skippedWords, lineupRefusals } from "./card-row.js?v=f5ff2374622e";
-import { lsView, startSlots, forgetUnheld } from "./lateswap-panel.js?v=f5ff2374622e";
-import { lsLineupHtml, lsNotesHtml } from "./lateswap-notes.js?v=f5ff2374622e";
-import { oldRefusal, stateHtml } from "./build-stamps.js?v=f5ff2374622e";
-import { lsDownloadRefusal } from "./lateswap-run.js?v=f5ff2374622e";
-import { storeLate } from "./late-keep.js?v=f5ff2374622e";
-import { csvPick, menNames, csvLine } from "./late-optimize.js?v=f5ff2374622e";
-import { topCountHtml } from "./late-optimize-view.js?v=f5ff2374622e";
+import { esc, ICON, keepFocus } from "./board-util.js?v=b206037f2f42";
+import { SLOTS, arrangeForLateSwap, checkLineup, setKey } from "./slots.js?v=b206037f2f42";
+import { totals, capLine, cardRowHtml, skippedList, skippedWords, lineupRefusals } from "./card-row.js?v=b206037f2f42";
+import { lsView, startSlots, forgetUnheld } from "./lateswap-panel.js?v=b206037f2f42";
+import { lsLineupHtml, lsNotesHtml } from "./lateswap-notes.js?v=b206037f2f42";
+import { oldRefusal, stateHtml } from "./build-stamps.js?v=b206037f2f42";
+import { lsDownloadRefusal } from "./lateswap-run.js?v=b206037f2f42";
+import { storeLate } from "./late-keep.js?v=b206037f2f42";
+import { csvPick, menNames, csvLine } from "./late-optimize.js?v=b206037f2f42";
+import { topCountHtml } from "./late-optimize-view.js?v=b206037f2f42";
 import {
   readSettings,
   overridesKey,
@@ -28,23 +28,21 @@ import {
   applyAllMax,
   readOpenBlocks,
   limitsSummary,
-} from "./settings-panel.js?v=f5ff2374622e";
-import { pickedSaved, savedName } from "./saved-panel.js?v=f5ff2374622e";
-import { workView, loadSaved, saveIds, workLineupHtml } from "./work-panel.js?v=f5ff2374622e";
-import { sentLimits, limitCountHtml } from "./row-limits.js?v=f5ff2374622e";
-import { renderTab, readMarks, readSpotsFor, refit } from "./lineups-panel.js?v=f5ff2374622e";
-import { builtCardsHtml } from "./lineups-tab-view.js?v=f5ff2374622e";
-import { IPAD_QUERY } from "./columns.js?v=f5ff2374622e";
-import { optChanged } from "./opt-store.js?v=f5ff2374622e";
-import { entriesOf } from "./lineups-tab.js?v=f5ff2374622e";
-import { heldOf, latePinsOf, pinAll, savedMen } from "./recent-builds.js?v=f5ff2374622e";
-import { excludedLine, noteLoad, stillLoaded } from "./late-load.js?v=f5ff2374622e";
-import { buildButtonsHtml } from "./build-progress.js?v=f5ff2374622e";
-import { toggleLateSwap } from "./panel-clicks.js?v=f5ff2374622e";
-import { rulesHtml } from "./logic-screen.js?v=f5ff2374622e";
-export { build } from "./panel-build.js?v=f5ff2374622e";
-export { onClick, onInput, setSlate, toggleLateSwap } from "./panel-clicks.js?v=f5ff2374622e";
-export { createPanel } from "./panel-create.js?v=f5ff2374622e";
+} from "./settings-panel.js?v=b206037f2f42";
+import { pickedSaved, savedName } from "./saved-panel.js?v=b206037f2f42";
+import { workView, loadSaved, saveIds, workLineupHtml } from "./work-panel.js?v=b206037f2f42";
+import { sentLimits, limitCountHtml } from "./row-limits.js?v=b206037f2f42";
+import { renderTab, readMarks, readSpotsFor, refit } from "./lineups-panel.js?v=b206037f2f42";
+import { optChanged } from "./opt-store.js?v=b206037f2f42";
+import { entriesOf } from "./lineups-tab.js?v=b206037f2f42";
+import { heldOf, latePinsOf, pinAll, savedMen } from "./recent-builds.js?v=b206037f2f42";
+import { excludedLine, noteLoad, stillLoaded } from "./late-load.js?v=b206037f2f42";
+import { buildButtonsHtml } from "./build-progress.js?v=b206037f2f42";
+import { toggleLateSwap } from "./panel-clicks.js?v=b206037f2f42";
+import { rulesHtml } from "./logic-screen.js?v=b206037f2f42";
+export { build } from "./panel-build.js?v=b206037f2f42";
+export { onClick, onInput, setSlate, toggleLateSwap } from "./panel-clicks.js?v=b206037f2f42";
+export { createPanel } from "./panel-create.js?v=b206037f2f42";
 
 export const N = SLOTS.length;
 export const MODES = ["Cash", "GPP"];
@@ -315,16 +313,11 @@ export function render(X) {
     ? ""
     : `<button type="button" class="ohide" title="Hide the optimizer" aria-label="Hide the optimizer">▶</button>`; // runs the toolbar's Full screen toggle (board-fullscreen.js); Late Optimize cannot hide the panel
   const buildLine = v || !done ? "" : stateHtml(done, P, c, "actnote bstate"); // inside the sticky .act, so it never slides behind the Build block
-  // The last build's lineups as the Lineups tab's cards, under Build: shown on an iPad only (optimizer-panel.css), so they stay in view after Build (Adam 1:08 AM 12-25)
-  const builtCards =
-    v || !built || !globalThis.matchMedia?.(IPAD_QUERY).matches
-      ? ""
-      : builtCardsHtml(P, c, done, { dash, seat: lateSwapSeat });
   const html = `<div class="oh"><h3>${hide}Optimizer</h3><div class="seg">${MODES.map((m) => `<button data-op="mode" data-m="${m}" class="${m === P.mode ? "on" : ""}"${P.running ? ' disabled title="A build is running; switch after it finishes."' : ""}>${m}</button>`).join("")}</div></div>
 ${settings}<div class="lu${v ? "" : " wk"}">${lineup}</div>
 <div class="act">${v ? buildBtn : ""}${v || !built ? "" : `<button class="ol opentab" data-op="opentab">${built} lineup${built === 1 ? "" : "s"} built: open Lineups</button>`}${buildLine}${v ? "" : troubleHtml(P)}${v && P.ls.plain ? "" : limitCountHtml(sentLimits(P.limits, c.byId))}
 <div class="two"><button class="ol" data-op="save"${canSave ? "" : " disabled"}>Save working lineup</button>${v ? csvButtonsHtml(lsRes) : ""}</div></div>
-${builtCards}${v ? lsNotesHtml(P, c, v, dash) : ""}`;
+${v ? lsNotesHtml(P, c, v, dash) : ""}`;
   if (X.shown !== html || el.innerHTML === "") {
     X.shown = html;
     P.drawing = true; // a box the redraw lifts away is not being left (savedNameBlur)

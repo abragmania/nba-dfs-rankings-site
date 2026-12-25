@@ -3,11 +3,11 @@
 // table's men are in the state) and lateswap/<slate>.uploads/ (every uploaded entries file byte for byte, never overwritten). Which lineup a
 // spot holds is the Lineups tab's own file and code (spots.js): this file does not read or write it. Pure file access; the route is
 // lateswap-route.js.
-import fs from "../../site/shim/fs.js?v=f5ff2374622e";
-import path from "../../site/shim/path.js?v=f5ff2374622e";
-import { dataRoot } from "./store.js?v=f5ff2374622e";
-import { writeFileAtomic } from "../../site/shim/atomic.js?v=f5ff2374622e";
-import { serializeState, restoreState } from "../lateswap/maps.js?v=f5ff2374622e";
+import fs from "../../site/shim/fs.js?v=b206037f2f42";
+import path from "../../site/shim/path.js?v=b206037f2f42";
+import { dataRoot } from "./store.js?v=b206037f2f42";
+import { writeFileAtomic } from "../../site/shim/atomic.js?v=b206037f2f42";
+import { serializeState, restoreState } from "../lateswap/maps.js?v=b206037f2f42";
 
 const dir = () => path.join(dataRoot(), "cache", "lateswap");
 const stateFile = (slate) => path.join(dir(), `${slate}.json`);

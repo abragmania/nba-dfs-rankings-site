@@ -1,7 +1,7 @@
 // The optimizer panel's factory: createPanel, which holds the panel's state and returns its api, moved out of panel.js.
-import { lsView, lsPin, lsOut, lsLock } from "./lateswap-panel.js?v=f5ff2374622e";
-import { buildOnNow, loadRaw, perModeOverrides } from "./settings-panel.js?v=f5ff2374622e";
-import { readSaved, savedNameKey, savedNameBlur } from "./saved-panel.js?v=f5ff2374622e";
+import { lsView, lsPin, lsOut, lsLock } from "./lateswap-panel.js?v=b206037f2f42";
+import { buildOnNow, loadRaw, perModeOverrides } from "./settings-panel.js?v=b206037f2f42";
+import { readSaved, savedNameKey, savedNameBlur } from "./saved-panel.js?v=b206037f2f42";
 import {
   shownIds,
   rowClick,
@@ -12,18 +12,17 @@ import {
   otherModeAfterRoster,
   perModeWork,
   useCash,
-} from "./work-panel.js?v=f5ff2374622e";
-import { rememberSlots } from "./lateswap.js?v=f5ff2374622e";
-import { limitOutcome, withLimit, perModeLimits, limitsSaved, saveLimits } from "./row-limits.js?v=f5ff2374622e";
-import { tabClick, tabInput } from "./lineups-panel.js?v=f5ff2374622e";
-import { freshLt, entriesOf, tabBadgeText } from "./lineups-tab.js?v=f5ff2374622e";
-import { DEFAULT_EXPOSURE_SORT } from "./view-memory.js?v=f5ff2374622e";
-import { changedLine, nowTotal, oldLine, rowsIn } from "./build-stamps.js?v=f5ff2374622e";
-import { freshOpt, optChanged, optSync } from "./opt-store.js?v=f5ff2374622e";
-import { askConfirm } from "./confirm.js?v=f5ff2374622e";
-import { pressSettle } from "./press-settle.js?v=f5ff2374622e";
-import { MODES, render, own, LX_KEY, onClick, onInput, setSlate, toggleLateSwap } from "./panel.js?v=f5ff2374622e";
-import { ruleFor } from "./panel-clicks.js?v=f5ff2374622e";
+} from "./work-panel.js?v=b206037f2f42";
+import { rememberSlots } from "./lateswap.js?v=b206037f2f42";
+import { limitOutcome, withLimit, perModeLimits, limitsSaved, saveLimits } from "./row-limits.js?v=b206037f2f42";
+import { tabClick, tabInput } from "./lineups-panel.js?v=b206037f2f42";
+import { freshLt, entriesOf, tabBadgeText } from "./lineups-tab.js?v=b206037f2f42";
+import { DEFAULT_EXPOSURE_SORT } from "./view-memory.js?v=b206037f2f42";
+import { freshOpt, optChanged, optSync } from "./opt-store.js?v=b206037f2f42";
+import { askConfirm } from "./confirm.js?v=b206037f2f42";
+import { pressSettle } from "./press-settle.js?v=b206037f2f42";
+import { MODES, render, own, LX_KEY, onClick, onInput, setSlate, toggleLateSwap } from "./panel.js?v=b206037f2f42";
+import { ruleFor } from "./panel-clicks.js?v=b206037f2f42";
 
 /**
  * The panel's wiring. deps: el, api, toast, tryStore, dash, ctx() → { name, byId, players, picks, settled() }, and
@@ -183,13 +182,7 @@ export function createPanel({
     cashBuildOn: () => buildOnNow({ mode: "Cash", raw: P.raw }), // the Cash optimizer's Build on, whatever mode is on show: the Constellation tab's finishes work on it too
     builtCount: () => entriesOf(P, true).build.length,
     tabBadge: () => tabBadgeText(entriesOf(P, true).build.length, P.savedReady ? (P.saved ?? []).length : 0), // "155 · 3 saved" on the Lineups tab, every mode counted (walk-through 12-14, item 1)
-    built: () => entriesOf(P, true).build, // built: every mode's latest build (Cash, GPP, Late), one entry per lineup ({ n, mode, ids, b }); the phone Build screen lists them as the Lineups tab does (walkthrough 12-14, item 4)
-    /** A built lineup's words for the phone Build screen (build-stamps.js): old (a later build made none) or changed (what moved since), and what its men add up to now when it is not the total it was built at. e: one of built(). */
-    stateOf: (e, builtTotal) => ({
-      old: oldLine(e.b),
-      changed: e.b?.failed ? "" : changedLine(e.b, P, ctx()),
-      now: nowTotal(e.ids, builtTotal, rowsIn(ctx(), e.mode)),
-    }),
+    built: () => entriesOf(P, true).build, // every mode's latest build (Cash, GPP, Late), one entry per lineup ({ n, mode, ids, b }); the phone view tells a new build from it (phone.js showBuilt)
     inLineup: () => (ctx().name ? shownIds(P, ctx()) : null),
     blocked: () => blockedRows(X),
     rowClick: (id, tab = "ALL") => {

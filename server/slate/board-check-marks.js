@@ -4,12 +4,12 @@
 // The usage table is not needed for minutes, so it is passed as not loaded (the table is async; the check is not).
 // In the app the inputs come from the server's one keeper (whatif-temp.js keptInputs, under USAGE_MINUTES_ONLY): reading them was about 1 s of every board load with a team off 240, and they are
 // read again as soon as any file they were made from changes; the scenarios file is read here on every check, so his latest marks always count.
-import { throwIfCodeFault } from "../lib/bad-input.js?v=f5ff2374622e";
-import { readScenarios } from "./scenarios.js?v=f5ff2374622e";
-import { readSlate } from "./store.js?v=f5ff2374622e";
-import { buildInputs } from "../../site/shim/app-only.js?v=f5ff2374622e";
-import { USAGE_MINUTES_ONLY } from "./whatif-temp.js?v=f5ff2374622e";
-import { buildModel, calc } from "../../console-model.js?v=f5ff2374622e";
+import { throwIfCodeFault } from "../lib/bad-input.js?v=b206037f2f42";
+import { readScenarios } from "./scenarios.js?v=b206037f2f42";
+import { readSlate } from "./store.js?v=b206037f2f42";
+import { buildInputs } from "../../site/shim/app-only.js?v=b206037f2f42";
+import { USAGE_MINUTES_ONLY } from "./whatif-temp.js?v=b206037f2f42";
+import { buildModel, calc } from "../../console-model.js?v=b206037f2f42";
 
 /** Returns marksOf(team) for checkBoard: { without } (the Console's total without his marks), or { problem } saying why it could not be worked out (G62). Reads once, on the first team asked.
  *  inp: the minutes engine's full read of this slate at nowMs a caller already made, used in place of a second one; null reads here. inputsOf: buildInputs, or the app's kept

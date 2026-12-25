@@ -278,13 +278,6 @@ body:not(.phone) .top .themes[popover]{display:flex}
   /* the totals in that narrower column: "Per open slot" ran into "Salary used" */
   body:not(.phone) .opt .lu.wk .cap .capt{column-gap:0.25rem;font-size:0.5625rem;letter-spacing:0}
   body:not(.phone) .opt .lu.wk .cap .capt b{font-size:1.125rem}
-  /* the built cards in the narrow panel: their empty last column goes to the name ("Curry" was cut to "Curr" beside his tag) */
-  /* with ownership, Comb% keeps its own last column on the row's line (it dropped under the slot when the column was gone); the name shrinks, never wraps */
-  body:not(.phone) #opt .obuilt .crow.lead{grid-template-columns:1.5rem 1.0625rem minmax(0,1fr) 3.25rem 2.25rem 2.75rem}
-  body:not(.phone) #opt .obuilt .noown .crow.lead{grid-template-columns:1.5rem 1.0625rem minmax(0,1fr) 3.25rem 2.25rem}
-  body:not(.phone) #opt .obuilt .crow.lead .so{text-align:right;white-space:nowrap}
-  body:not(.phone) #opt .obuilt .crow.lead .sn1{flex-wrap:nowrap;min-width:0}
-  body:not(.phone) #opt .obuilt .crow.lead .pn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
   /* the Log: every team chip in view, and its table as wide as the screen */
   body:not(.phone) #log .lg-bar{flex-wrap:wrap}
   body:not(.phone) #log .lg-teams{flex-wrap:wrap;overflow-x:visible;flex-basis:100%;order:1}

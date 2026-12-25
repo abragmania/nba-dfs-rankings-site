@@ -1,11 +1,10 @@
-// The phone view's pure helpers (Adam picked phone design C, 3:01 PM 11-30): text and figures for a lineup header, a slot, a player row and the card's tiles,
+// The phone view's pure helpers (Adam picked phone design C, 3:01 PM 11-30): text and figures for a player row and the card's tiles,
 // the sort and position chips, and the Locked / Excluded chip lists. No DOM: tested in node (tests/phone_view.test.mjs). A missing figure is the board's
 // dash with its reason, never zero (RULES R1, G62); every action the phone's markup carries is the desktop's own data attribute (board.js click handler).
-import { esc, money, wholeText } from "./board-util.js?v=f5ff2374622e";
-import { totals } from "./card-row.js?v=f5ff2374622e";
-import { COLUMNS } from "./columns.js?v=f5ff2374622e";
-import { dkTonight, noTonight, famOf } from "./player-table.js?v=f5ff2374622e";
-import { oppSort, paceCellInner, effectsOf, noEffects, pctText } from "./opp-view.js?v=f5ff2374622e";
+import { esc, money, wholeText } from "./board-util.js?v=b206037f2f42";
+import { COLUMNS } from "./columns.js?v=b206037f2f42";
+import { dkTonight, noTonight, famOf } from "./player-table.js?v=b206037f2f42";
+import { oppSort, paceCellInner, effectsOf, noEffects, pctText } from "./opp-view.js?v=b206037f2f42";
 
 /** Under this width the board is the phone view (phone.js); at 600 and up nothing changes, except a touch screen under 500 px tall (a phone turned on its side, 844 x 390), which keeps the phone
  *  view and its bottom tabs (walk-through 12-01, item 3). An iPad either way up (820 x 1180, 1180 x 820) gets the desktop layout made to fit, not the phone view stretched (Adam 11:57 PM 12-24). */
@@ -51,14 +50,6 @@ export const posOf = (p) => (Array.isArray(p?.positions) ? p.positions.join("/")
 
 /** "DET vs DEN" / "DET @ DEN": his team and the board's opponent words; "DET —" when the file has no opponent (never blank, G62). */
 export const matchupText = (p) => (p?.team ? `${p.team} ${p.oppText || "—"}` : "");
-/** His name for a narrow row: first initial and the rest ("Cade Cunningham" -> "C. Cunningham"); one word as it is. */
-export function shortName(name) {
-  const w = String(name ?? "")
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
-  return w.length < 2 ? (w[0] ?? "") : `${w[0][0]}. ${w.slice(1).join(" ")}`;
-}
 /** The last-name form for a chip ("Cade Cunningham" -> "Cunningham", "Michael Porter Jr." -> "Porter Jr."). */
 export function chipName(name) {
   const w = String(name ?? "")
@@ -66,37 +57,6 @@ export function chipName(name) {
     .split(/\s+/)
     .filter(Boolean);
   return w.length < 2 ? (w[0] ?? "") : w.slice(1).join(" ");
-}
-
-/** A lineup's header figures from its seated men (a stale stub or a missing man makes a total null, card-row.js totals): salary, projection, floor (a Cash lineup's alone is drawn), own = sum of proj_own. */
-export function lineupFigures(men) {
-  const t = totals(men.map((p) => (p?.stale ? null : p)));
-  return {
-    salary: t.salary == null ? dashOf("a man's salary is missing") : esc(money(t.salary)),
-    projection: t.projection == null ? dashOf("a man's projection is missing") : `${esc(t.projection.toFixed(1))} pts`,
-    floor: t.floor == null ? dashOf("a man's floor was not kept with this lineup") : esc(t.floor.toFixed(1)),
-    own: t.own == null ? dashOf("a man's ownership is missing") : `Comb% ${esc(Math.round(t.own))}% total`, // the three ownership columns' names (Adam 12-05, item 1)
-  };
-}
-
-/** One slot's words, from the man in it (a stub with stale: true is off the board). slot: PG..UTIL. */
-export function slotView(slot, p, when = () => null) {
-  if (!p || p.stale)
-    return { slot, stale: true, name: p?.name ? shortName(p.name) : `id ${p?.dk_id ?? "?"}`, matchup: "off the board" };
-  return {
-    slot,
-    stale: false,
-    id: p.dk_id,
-    name: shortName(p.name),
-    full: String(p.name ?? ""),
-    /* full: the Build slot shows the whole name (walk-through 12-04 item 4: "D. Mitchell" was Davion or Donovan) */ matchup:
-      matchupText(p),
-    tip: p.tip ? when(p.tip) : null,
-    sal: salText(p),
-    proj: projText(p),
-    own: ownText(p),
-    val: valText(p),
-  };
 }
 
 /** The sort chip's state against the page's sort { key, dir }: lit, with an arrow (▼ = high to low, ▲ = low to high). */
@@ -137,13 +97,6 @@ export function filterWords(f) {
     ...(f?.poolView === "out" ? ["Out"] : f?.poolView === "all" ? ["In and Out"] : []),
     ...hiddenFilters(f),
   ];
-}
-
-/** How many of a built lineup's men have no row the build answered with (an entry with no build at all, or a man missing from its rows), so the Build screen shows them with the
- *  board's current figures and says so on the lineup, never silently (G62). e: a lineups-tab.js entriesOf build entry { ids, b }. Pure. */
-export function notKeptOf(e) {
-  const kept = new Set((e?.b?.lineups ?? []).flatMap((l) => (l.men ?? []).map((m) => String(m?.dk_id))));
-  return (e?.ids ?? []).filter((id) => !kept.has(String(id))).length;
 }
 
 /** The card header's game line from the slate's game for his team: "7:00 PM ET · O/U 218.5 · DET -2.5". A missing figure is a dash, never blank (G62); null with no game. */
