@@ -1,5 +1,5 @@
 // The games strip's columns, moved out of board.js unchanged (file split, 11-20); one row always since Adam 10:34 AM 12-02.
-import { remScale } from "./board-util.js?v=fb2d0c339fe3";
+import { remScale } from "./board-util.js?v=61835d2062a0";
 
 /** The game boxes are always one row (Adam 10:34 AM 12-02: "i never want the list of games to go onto a second row; they should always fit; but when there's only a few games, I don't want the boxes to spread out really wide again").
  *  A box is at most GAME_MAX_REM wide, left-aligned, so 2 to 5 games sit at their natural width and are never stretched. With more games than fit at the full width, every box takes an equal share of the strip and its

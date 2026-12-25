@@ -4,20 +4,20 @@
 // through identityOf: his name, team, DraftKings id, salary, positions and roster slots only, never TwoGun's Out word or status. A number he typed on a man the row does not hold is named in
 // slate.his_in_pool.unbuildable with the reason (G62: said, never dropped).
 // A file of his that exists but cannot be read is "unknown", never "no calls": slate.his_in_pool.problems names it and the optimize and late-swap routes refuse (hisProblem).
-import fs from "../../site/shim/fs.js?v=fb2d0c339fe3";
-import path from "../../site/shim/path.js?v=fb2d0c339fe3";
-import { dataDir, warn } from "../../site/shim/log.js?v=fb2d0c339fe3";
-import { throwIfCodeFault } from "../lib/bad-input.js?v=fb2d0c339fe3";
-import { takenPart } from "../lib/file-looks.js?v=fb2d0c339fe3";
-import { nameKey } from "../lib/names.js?v=fb2d0c339fe3";
-import { isNum, isPlain } from "../../figures.js?v=fb2d0c339fe3";
-import { outsOf, keyOf } from "../../console-engine.js?v=fb2d0c339fe3";
-import { manAsLeft } from "../../console-marks.js?v=fb2d0c339fe3";
-import { newsFlips, newsFlipTimes } from "../../role-marks.js?v=fb2d0c339fe3";
-import { readScenarios, heldTeams } from "./scenarios.js?v=fb2d0c339fe3";
-import { badEditsFile } from "./edits-shape.js?v=fb2d0c339fe3";
-import { fromSalaryFile } from "./salary-file.js?v=fb2d0c339fe3";
-import { readOverrides, hisNumbers, valueFrom } from "./overrides.js?v=fb2d0c339fe3";
+import fs from "../../site/shim/fs.js?v=61835d2062a0";
+import path from "../../site/shim/path.js?v=61835d2062a0";
+import { dataDir, warn } from "../../site/shim/log.js?v=61835d2062a0";
+import { throwIfCodeFault } from "../lib/bad-input.js?v=61835d2062a0";
+import { takenPart } from "../lib/file-looks.js?v=61835d2062a0";
+import { nameKey } from "../lib/names.js?v=61835d2062a0";
+import { isNum, isPlain } from "../../figures.js?v=61835d2062a0";
+import { outsOf, keyOf } from "../../console-engine.js?v=61835d2062a0";
+import { manAsLeft } from "../../console-marks.js?v=61835d2062a0";
+import { newsFlips, newsFlipTimes } from "../../role-marks.js?v=61835d2062a0";
+import { readScenarios, heldTeams } from "./scenarios.js?v=61835d2062a0";
+import { badEditsFile } from "./edits-shape.js?v=61835d2062a0";
+import { fromSalaryFile } from "./salary-file.js?v=61835d2062a0";
+import { readOverrides, hisNumbers, valueFrom } from "./overrides.js?v=61835d2062a0";
 
 const rowCache = new Map(); // file -> { mtime, men } (the board row is large; a slate read repeats)
 const xId = (name) => `x-${nameKey(name).replace(/[^a-z0-9]+/g, "-")}`; // the console's id for an Out-list man with no DraftKings id (console-inputs.js slateMen)

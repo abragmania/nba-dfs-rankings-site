@@ -1,10 +1,10 @@
 // The live lineup beside the Cash ranks (Adam 1:47 PM 12-16), in the optimizer's place on that screen alone: the near-best Cash lineup the ranks like most with what he has pressed (cash-rank.js
 // rankedLineup), what changed against the untouched one, and the one button that keeps it. Pure strings, drawn by cash-view.js; the seating is the app's own (slots.js arrangeForLateSwap, the order a Build's lineups take).
-import { esc, money, ICON, oddsBadge, logo } from "./board-util.js?v=fb2d0c339fe3";
-import { isNum } from "./figures.js?v=fb2d0c339fe3";
-import { SLOTS, SALARY_CAP, arrangeForLateSwap, checkLineup, slotMask } from "./slots.js?v=fb2d0c339fe3";
-import { cutHtml, ONE_OF } from "./cash-cards.js?v=fb2d0c339fe3";
-import { tagsOf } from "./cash-temp.js?v=fb2d0c339fe3";
+import { esc, money, ICON, oddsBadge, logo } from "./board-util.js?v=61835d2062a0";
+import { isNum } from "./figures.js?v=61835d2062a0";
+import { SLOTS, SALARY_CAP, arrangeForLateSwap, checkLineup, slotMask } from "./slots.js?v=61835d2062a0";
+import { cutHtml, ONE_OF } from "./cash-cards.js?v=61835d2062a0";
+import { tagsOf } from "./cash-temp.js?v=61835d2062a0";
 
 const f1 = (v) => (isNum(v) ? v.toFixed(1) : "—");
 

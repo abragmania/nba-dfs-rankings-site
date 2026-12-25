@@ -2,8 +2,8 @@
 // answered with, so its cards keep drawing the figures it was built with; the server keeps only the newest per slate (slate/builds.js),
 // so a new build replaces the last on the page and on disk, and only Save puts a lineup in the saved list. This file turns a finished
 // build into the record it stores, and a stored record back into a build the tab draws. Browser and node both load it.
-import { SLOTS } from "./slots.js?v=fb2d0c339fe3";
-import { savedKey } from "./lineups-list.js?v=fb2d0c339fe3";
+import { SLOTS } from "./slots.js?v=61835d2062a0";
+import { savedKey } from "./lineups-list.js?v=61835d2062a0";
 
 /** The figures of a man a card draws, as stored: scalars and short lists only (the server keeps nothing else, builds.js). */
 export const ROW_KEYS = [
