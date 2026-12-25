@@ -1,9 +1,10 @@
 // The Late Swap panel's export, file read, upload and name-mapping flow, moved out of lsw-main.js.
-import { scopeFor } from "./lsw-all.js?v=ddf849cd8311";
-import { poolFor } from "./lsw-common.js?v=ddf849cd8311";
-import { planFill, fillWords } from "./fill-spots.js?v=ddf849cd8311";
-import { loadSavedNames, namesOf as cardNames } from "./saved-panel.js?v=ddf849cd8311";
-import { fresh, L, epoch, request, take, load, act, idsOfAlert, render, landing } from "./lsw-main.js?v=ddf849cd8311";
+import { scopeFor } from "./lsw-all.js?v=fb72ed2ac42a";
+import { onSite } from "./site-ro.js?v=fb72ed2ac42a";
+import { poolFor } from "./lsw-common.js?v=fb72ed2ac42a";
+import { planFill, fillWords } from "./fill-spots.js?v=fb72ed2ac42a";
+import { loadSavedNames, namesOf as cardNames } from "./saved-panel.js?v=fb72ed2ac42a";
+import { fresh, L, epoch, request, take, load, act, idsOfAlert, render, landing } from "./lsw-main.js?v=fb72ed2ac42a";
 
 // ---------- actions ----------
 const nameOk = (n) => typeof n === "string" && n.trim().length > 0 && n.trim().length <= 40;
@@ -58,9 +59,11 @@ export async function doExport(kind, spots = null, { confirmed = false } = {}) {
     else {
       L.lastFile = x.fileName;
       download(x.text, x.fileName);
-      const where = x.savedPath
-        ? `saved on this machine at ${x.savedPath}; your browser also downloaded it to its own downloads folder`
-        : `your browser downloaded it to its own downloads folder${x.saveError ? ` (a copy could not be kept on this machine: ${x.saveError})` : ""}`;
+      // on the public site the route runs in the browser over a stand-in disk, so a kept copy "on this machine" would be untrue: only the download is said there
+      const where =
+        x.savedPath && !onSite()
+          ? `saved on this machine at ${x.savedPath}; your browser also downloaded it to its own downloads folder`
+          : `your browser downloaded it to its own downloads folder${x.saveError ? ` (a copy could not be kept on this machine: ${x.saveError})` : ""}`;
       const parts = [`${x.written} ${x.written === 1 ? "entry" : "entries"} written to ${x.fileName}, ${where}`];
       if (x.heldBack.length)
         parts.push(

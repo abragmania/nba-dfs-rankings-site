@@ -2,15 +2,15 @@
 // player list's rows): the heading with Clear, one line saying how it works, a started switch per game, the 8 slots (a Started man in his
 // spot, a Lock drawn where he fits, or open), the lineup count and Settings on/off, and the list of the lineups
 // Late optimize made. Pure strings, tested in node (tests/late_optimize.test.mjs).
-import { esc, ICON, money } from "./board-util.js?v=ddf849cd8311";
-import { SLOTS } from "./slots.js?v=ddf849cd8311";
-import { cardRowHtml, floorHtml, shortName, totals } from "./card-row.js?v=ddf849cd8311";
-import { slotState, tabSlot, slotWords, resultWord, markOverLine } from "./late-optimize.js?v=ddf849cd8311";
-import { nowTotal, withBuiltFigures } from "./build-stamps.js?v=ddf849cd8311";
-import { builtOnOf, boostOf } from "./recent-builds.js?v=ddf849cd8311";
-import { boostLineHtml } from "./logic-screen.js?v=ddf849cd8311";
-import { buildOnHtml } from "./settings-panel.js?v=ddf849cd8311";
-import { whyHtml } from "./foot-notes.js?v=ddf849cd8311";
+import { esc, ICON, money } from "./board-util.js?v=fb72ed2ac42a";
+import { SLOTS } from "./slots.js?v=fb72ed2ac42a";
+import { cardRowHtml, floorHtml, shortName, totals } from "./card-row.js?v=fb72ed2ac42a";
+import { slotState, tabSlot, slotWords, resultWord, markOverLine } from "./late-optimize.js?v=fb72ed2ac42a";
+import { nowTotal, withBuiltFigures } from "./build-stamps.js?v=fb72ed2ac42a";
+import { builtOnOf, boostOf } from "./recent-builds.js?v=fb72ed2ac42a";
+import { boostLineHtml } from "./logic-screen.js?v=fb72ed2ac42a";
+import { buildOnHtml } from "./settings-panel.js?v=fb72ed2ac42a";
+import { whyHtml } from "./foot-notes.js?v=fb72ed2ac42a";
 
 /** The one line under the heading: how the section works, in plain words. */
 export const HOW =
@@ -227,7 +227,7 @@ export function resultsHtml(
       });
     }).join("");
     const on = i === res.idx;
-    return `<div class="lolu${on ? " on" : ""}"><div class="lorow${on ? " on" : ""}"><button class="lopick${cash ? " wfl" : ""}" data-op="lspage" data-i="${i}" title="Select lineup ${i + 1}: Save working lineup saves the selected one"><b>${i + 1}</b><span class="lop">${proj}</span>${floor}<span class="los">${sal}</span><span class="lon">${now ? `<em class="lonow" title="These men on the board now">now ${now}</em>` : ""}${esc(added.join(", ") || "no change")}</span></button><button class="losel${on ? " on" : ""}" data-op="lspage" data-i="${i}" aria-pressed="${on}" title="${on ? `Lineup ${i + 1} is selected: Save working lineup and Download DK CSV use it` : `Select lineup ${i + 1}: Save working lineup and Download DK CSV use it`}">${on ? "✓ Selected" : "Select"}</button><button class="locp" data-op="lscopy" data-i="${i}"${res.failed ? " disabled" : ""} title="Copy lineup ${i + 1} for DraftKings: one line per slot, name and id">Copy</button></div>${boostLineHtml(boostOf(l, res.logic), l.projection)}${men}</div>`;
+    return `<div class="lolu${on ? " on" : ""}"><div class="lorow${on ? " on" : ""}"><button class="lopick${cash ? " wfl" : ""}" data-op="lspage" data-i="${i}" title="Select lineup ${i + 1}: Save working lineup saves the selected one"><b>${i + 1}</b><span class="lop">${proj}</span>${floor}<span class="los">${sal}</span><span class="lon">${now ? `<em class="lonow" title="These men on the board now">now ${now}</em>` : ""}${added.map((x) => esc(x).replace(/ /g, "&nbsp;")).join(", ") || "no change"}</span></button><button class="losel${on ? " on" : ""}" data-op="lspage" data-i="${i}" aria-pressed="${on}" title="${on ? `Lineup ${i + 1} is selected: Save working lineup and Download DK CSV use it` : `Select lineup ${i + 1}: Save working lineup and Download DK CSV use it`}">${on ? "✓ Selected" : "Select"}</button><button class="locp" data-op="lscopy" data-i="${i}"${res.failed ? " disabled" : ""} title="Copy lineup ${i + 1} for DraftKings: one line per slot, name and id">Copy</button></div>${boostLineHtml(boostOf(l, res.logic), l.projection)}${men}</div>`;
   };
   const few = showAll ? res.lineups : res.lineups.slice(0, FEW);
   const more =

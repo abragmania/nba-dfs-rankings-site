@@ -9,7 +9,7 @@
 //      app's upload does (the board still wins), reads ESPN and the NBA report, commits and publishes; the run is followed as Pull now follows one;
 //   4. the answer is the app's own sentence, read from the name of the workflow step that carries it (uploadOutcome), then whether the site shows it.
 // Pure parts tested in node (tests/site_upload.test.mjs); every GitHub answer there is a fake.
-import { checkSalaryFile, fileProblem, uploadPath, SalaryFileError, MAX_UPLOAD } from "../server/slate/salary-file.js?v=ddf849cd8311";
+import { checkSalaryFile, fileProblem, uploadPath, SalaryFileError, MAX_UPLOAD } from "../server/slate/salary-file.js?v=fb72ed2ac42a";
 
 /** The permission a key needs for the upload, as GitHub's fine-grained key page names it. */
 export const CONTENTS_PERMISSION = "Contents: Read and write";

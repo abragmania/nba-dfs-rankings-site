@@ -1,10 +1,10 @@
 // The Log tab (Adam 6:05 PM 11-21): every projection-related change on the slate, newest first, with a search, team chips and a By filter. Its own tab right after Scenario (board.js wires the
 // button and ?view=log). It reads GET /api/slate/<slate>/change-log (server/slate/change-log.js) on show, on a slate change and after each new pull; the markup and filters are log-view.js.
 // Nothing here writes. On the public site the same route answers from the baked log (site-src/static-api.js).
-import { esc } from "./board-util.js?v=ddf849cd8311";
-import { WAIT_LINE } from "./wait-fetch.js?v=ddf849cd8311";
-import { barHtml, tableHtml, footHtml, footLines, filterRows, oneLineEach, chipTeams } from "./log-view.js?v=ddf849cd8311";
-import { footNotes, splitLines, whyHtml } from "./foot-notes.js?v=ddf849cd8311";
+import { esc } from "./board-util.js?v=fb72ed2ac42a";
+import { WAIT_LINE } from "./wait-fetch.js?v=fb72ed2ac42a";
+import { barHtml, tableHtml, footHtml, footLines, filterRows, oneLineEach, chipTeams } from "./log-view.js?v=fb72ed2ac42a";
+import { footNotes, splitLines, whyHtml } from "./foot-notes.js?v=fb72ed2ac42a";
 
 /** Draws the table and foot for the filters on show; the bar is drawn once per load, so the search box keeps its focus. */
 function drawBody(c) {

@@ -4,10 +4,10 @@
 // man his Comb% is blank with the reason on his hover and counted at the foot (G62), never one side alone. A man not playing on our engine or his own mark is 0 (the lead 12-05). Since Adam 2:23 PM 12-02 Comb% is the ownership every reader uses, the
 // optimizer's rules and totals included (asMainOwn below); TG% stays beside it. The older Comb% (a model on TwoGun's projection blended with TwoGun's by a graded weight, its own
 // optimal-lineup share, spend step and range guard, 12-02 to 12-05) is gone. Pure.
-import { SOLO_FEATURES } from "./model-core.js?v=ddf849cd8311";
-import { PAST_FEATURES } from "./features.js?v=ddf849cd8311";
-import { outFor } from "../../figures.js?v=ddf849cd8311";
-import { soloOut } from "./solo-live.js?v=ddf849cd8311";
+import { SOLO_FEATURES } from "./model-core.js?v=fb72ed2ac42a";
+import { PAST_FEATURES } from "./features.js?v=fb72ed2ac42a";
+import { outFor } from "../../figures.js?v=fb72ed2ac42a";
+import { soloOut } from "./solo-live.js?v=fb72ed2ac42a";
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const r2 = (v) => Math.round(v * 100) / 100;

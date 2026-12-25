@@ -209,6 +209,7 @@ body.cv-on #card[hidden]{display:none} /* on a phone the closed player card was 
 #constellation .cv-lr .who .logo{width:0.95rem;height:0.95rem;vertical-align:-0.15rem;margin-right:0.3rem}#constellation .cv-lr .who small,#constellation .cv-sg .pk small{color:var(--mu);font-size:0.62rem}
 #constellation .cv-sg .pk .logo{width:0.85rem;height:0.85rem;vertical-align:-0.12rem;margin:0 0.15rem 0 0.1rem}
 #constellation .cv-sg .t{flex-wrap:nowrap;white-space:nowrap;min-width:0}#constellation .cv-sg .t small{overflow:hidden;text-overflow:ellipsis;min-width:0}
+#constellation .cv-sg .pk>span,#constellation .cv-hov .pk>span{display:inline-block;white-space:nowrap} /* a line breaks between men, never between a man and his name or opponent */
 #constellation .lv td.c-name .logo{width:1.1rem;height:1.1rem;flex:none}
 @media (max-width:1100px){
   #constellation .lv thead{display:none}

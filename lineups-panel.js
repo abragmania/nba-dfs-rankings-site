@@ -1,18 +1,18 @@
 // The Lineups tab's controller (the markup is lineups-tab.js): draws the tab into the panel's second element, and handles its
 // clicks, its filter box, the swap on a built or a saved lineup, the spots and the downloads. The panel's own steps (render, the
 // CSV writer, the seat, late swap, the build notes) come in as `own`, so this file never imports panel.js back.
-import { keepFocus, remScale } from "./board-util.js?v=ddf849cd8311";
-import { PHONE_QUERY } from "./phone-model.js?v=ddf849cd8311";
-import { lineupRefusals } from "./card-row.js?v=ddf849cd8311";
-import { nameForms } from "./fit-names.js?v=ddf849cd8311";
-import { IPAD_QUERY } from "./columns.js?v=ddf849cd8311";
-import { lineupsTabHtml, builtAtText, savedLabel } from "./lineups-tab.js?v=ddf849cd8311";
-import { swapContext, swapContextFor, swapOptions, swapIds, useWait } from "./swap-list.js?v=ddf849cd8311";
-import { cardSeat, compactRow, fromRecord, mergeBuilds, latePinsOf, pinAll } from "./recent-builds.js?v=ddf849cd8311";
-import { byIdInMode } from "./mode-rows.js?v=ddf849cd8311";
-import { oldCount, oldRefusal } from "./build-stamps.js?v=ddf849cd8311";
-import { updateBuild } from "./lineups-send.js?v=ddf849cd8311";
-import { sendKeptBuilds } from "./leave-saves.js?v=ddf849cd8311";
+import { keepFocus, remScale } from "./board-util.js?v=fb72ed2ac42a";
+import { PHONE_QUERY } from "./phone-model.js?v=fb72ed2ac42a";
+import { lineupRefusals } from "./card-row.js?v=fb72ed2ac42a";
+import { nameForms } from "./fit-names.js?v=fb72ed2ac42a";
+import { IPAD_QUERY } from "./columns.js?v=fb72ed2ac42a";
+import { lineupsTabHtml, builtAtText, savedLabel } from "./lineups-tab.js?v=fb72ed2ac42a";
+import { swapContext, swapContextFor, swapOptions, swapIds, useWait } from "./swap-list.js?v=fb72ed2ac42a";
+import { cardSeat, compactRow, fromRecord, mergeBuilds, latePinsOf, pinAll } from "./recent-builds.js?v=fb72ed2ac42a";
+import { byIdInMode } from "./mode-rows.js?v=fb72ed2ac42a";
+import { oldCount, oldRefusal } from "./build-stamps.js?v=fb72ed2ac42a";
+import { updateBuild } from "./lineups-send.js?v=fb72ed2ac42a";
+import { sendKeptBuilds } from "./leave-saves.js?v=fb72ed2ac42a";
 export {
   keepBuild,
   updateBuild,
@@ -25,8 +25,8 @@ export {
   spotSet,
   saveSwapped,
   runOrder,
-} from "./lineups-send.js?v=ddf849cd8311";
-export { tabClick, tabInput } from "./lineups-click.js?v=ddf849cd8311";
+} from "./lineups-send.js?v=fb72ed2ac42a";
+export { tabClick, tabInput } from "./lineups-click.js?v=fb72ed2ac42a";
 
 /** An upright iPad (columns.js IPAD_QUERY, under 1024 wide). */
 const UPRIGHT_QUERY = "(pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1023px)";
@@ -282,12 +282,22 @@ export function fitNames(el) {
     shrinkNames(all);
     return 0;
   }
-  const names = all.filter((b) => !nameForms(b.dataset.short).includes(b.textContent)); // already shortened: left alone
+  // Late Optimize's result rows are one list with one name form: whole where every one fits, else "N. Last" on every row
+  const late = all.filter((b) => b.closest?.(".lres"));
+  for (const b of late) {
+    b.style.fontSize = "";
+    b.textContent = whole(b);
+  }
+  if (late.some((b) => isCut(b))) {
+    for (const b of late) b.textContent = b.dataset.short;
+    shrinkNames(late);
+  }
+  const names = all.filter((b) => !late.includes(b) && !nameForms(b.dataset.short).includes(b.textContent)); // already shortened: left alone
   const cut = names.filter((b) => isCut(b));
   for (const b of cut) b.textContent = b.dataset.short;
   // An initial and last name still too wide wraps at its space instead (optimizer-panel.css .nwrap): a name is never cut (walkthrough 12-14, item 3).
   for (const b of all) {
-    if (b.textContent !== b.dataset.short || b.classList?.contains("nwrap") || !isCut(b)) continue;
+    if (late.includes(b) || b.textContent !== b.dataset.short || b.classList?.contains("nwrap") || !isCut(b)) continue;
     const shorter = nameForms(b.dataset.short).slice(1);
     const fits = shorter.some((form) => {
       b.textContent = form;

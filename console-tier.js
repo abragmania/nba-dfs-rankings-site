@@ -6,9 +6,9 @@
 // Roles: Starter (the five), Bench+ (his mark, else Adam's 20-over-5 rule), Bench; Out of rotation is his mark (0 minutes, like Out).
 // Typed minutes (Adam 1:33 PM 11-17): the plan is worked as if nothing were typed, then a typed man's figure, or a standing minutes override in force, is replaced by his number; nobody else moves for
 // it, so the team may come to more or less than 240, said plainly (minutes-rules.js hisNumber).
-import { pickFive, hisNumber, chartOrder } from "./minutes-rules.js?v=ddf849cd8311";
-import { minutesPlan, ovMinutesIn, ROLE_OF_TIER } from "./minutes-plan.js?v=ddf849cd8311";
-import { marksNote, newsFlips, newsFlipTimes, newerThanFive, newsHeldNote, newsOverNote } from "./role-marks.js?v=ddf849cd8311";
+import { pickFive, hisNumber, chartOrder } from "./minutes-rules.js?v=fb72ed2ac42a";
+import { minutesPlan, ovMinutesIn, ROLE_OF_TIER } from "./minutes-plan.js?v=fb72ed2ac42a";
+import { marksNote, newsFlips, newsFlipTimes, newerThanFive, newsHeldNote, newsOverNote } from "./role-marks.js?v=fb72ed2ac42a";
 import {
   chartCols,
   tonightCols,
@@ -18,8 +18,8 @@ import {
   balanceFive,
   shortFiveFill,
   splitAtTip,
-} from "./depth-cols.js?v=ddf849cd8311";
-import { factsOf } from "./five-fit.js?v=ddf849cd8311";
+} from "./depth-cols.js?v=fb72ed2ac42a";
+import { factsOf } from "./five-fit.js?v=fb72ed2ac42a";
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 

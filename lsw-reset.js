@@ -1,8 +1,8 @@
 // The Entries tab's Reset entries and Re-assign all buttons (Adam 6:30 PM 11-19), kept out of lsw-main.js for room. Each asks first, with the
 // counts of what goes; after an export that came later than the entries file, a second ask names both times, and only its OK sends
 // afterExport (the server refuses without it, screen-ops.js resetRefusal). The answer line gives the counts the server sends back.
-import { askConfirm } from "./confirm.js?v=ddf849cd8311";
-import { etTime, exportedLate } from "./lsw-export-guard.js?v=ddf849cd8311";
+import { askConfirm } from "./confirm.js?v=fb72ed2ac42a";
+import { etTime, exportedLate } from "./lsw-export-guard.js?v=fb72ed2ac42a";
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const total = (o) => Object.values(o ?? {}).reduce((t, ids) => t + (Array.isArray(ids) ? ids.length : 0), 0);

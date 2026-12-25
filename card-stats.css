@@ -173,7 +173,7 @@ body:not(.phone) #card .ch .acts button:active,#card .ch .a-cn:active{transform:
 #card .cset .seg .rs.on.oor{background:color-mix(in srgb,var(--mu) 30%,var(--p));color:var(--tx)}
 #card .cset .seg .rs.on.out{background:var(--rd);color:var(--p)}
 #card .cset .crname{min-width:6rem;font-size:1rem;font-weight:800;color:var(--tx);white-space:nowrap}
-#card .cset .crname.starter{color:#3ddc84}
+#card .cset .crname.starter{color:var(--gr)} /* the theme's green: a fixed light green was faint on Light */
 #card .cset .crname.out{color:var(--rd,#ff5c5c)}
 /* Min and DK/min: the name centred over one field holding minus, the number and plus; the two draw the eye first (Adam 4:41 PM 12-22) */
 #card .cset .crb{flex-direction:column;align-items:center;row-gap:0.375rem;flex-wrap:nowrap}
