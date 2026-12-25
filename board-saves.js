@@ -4,9 +4,9 @@
 // save of a mode is answered, that mode's lists are the server's answer (review 11-21 F2).
 // The picks are kept per mode (Adam 11-14; his yes 5:14 PM ET 11-19 and "yes go" 12:42 PM ET 11-20): S.picks is { Cash: { locked, excluded },
 // GPP: { ... } }, a save sends the open mode's lists with its mode, and the server replaces only that mode's (store.js savePicks).
-import { overlayRows, mergeBodies, isChanges } from "./instant-overrides.js";
-import { withFloor } from "./floor.js";
-import { inMode } from "./mode-rows.js";
+import { overlayRows, mergeBodies, isChanges } from "./instant-overrides.js?v=cfa9f2fc1dde";
+import { withFloor } from "./floor.js?v=cfa9f2fc1dde";
+import { inMode } from "./mode-rows.js?v=cfa9f2fc1dde";
 import {
   pickDiff,
   applyPickDiff,
@@ -16,8 +16,8 @@ import {
   capLocks,
   capLine,
   SAVE_ROUNDS,
-} from "./merge-saves.js";
-import { createUnsaved, inGroups } from "./leave-saves.js";
+} from "./merge-saves.js?v=cfa9f2fc1dde";
+import { createUnsaved, inGroups } from "./leave-saves.js?v=cfa9f2fc1dde";
 
 /** A pending change's body as the mode on show takes it (thumbs and stars per mode, Adam 1:24 PM 11-20): whole in its own mode; from the other mode only its
  *  shared typed numbers (proj, own), and a reset of the other mode not at all (its answer brings the shared part). null when nothing is left to show. Pure. */

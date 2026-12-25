@@ -4,8 +4,8 @@
 // A lineup is 8 entries in SLOTS order, each a dk_id or null (as worklineup.js keeps the working lineup). A man FITS when some open slot can take him (moving the locked men between the slots
 // they may fill, the way DraftKings' own flex assignment does) AND what is left of the cap after him still pays the cheapest possible fill of the other open slots from the real pool
 // (cheapestFill: a real assignment of distinct men, never a flat figure). A man who does not fit says why: "no spot left for a C" (slots), "over by $X" (cap), or both (G62: never silent).
-import { SLOTS, SALARY_CAP, slotMask, assign } from "./slots.js";
-import { isNum } from "./figures.js";
+import { SLOTS, SALARY_CAP, slotMask, assign } from "./slots.js?v=cfa9f2fc1dde";
+import { isNum } from "./figures.js?v=cfa9f2fc1dde";
 
 /** A lineup's total projection: the sum of its men's, or null when any man's projection is unknown (R1: unknown is never 0, so a total missing a man is not a total). Pure. */
 export const lineupTotal = (men) =>

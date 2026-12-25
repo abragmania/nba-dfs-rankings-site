@@ -1,5 +1,5 @@
 // The console's moves on his work: history and ripple, saving, pins, roles, who is out, hand-outs. Each takes the console's shared state `c`.
-import { keyOf, adjText } from "./console-engine.js";
+import { keyOf, adjText } from "./console-engine.js?v=cfa9f2fc1dde";
 import {
   calc,
   canonRecord,
@@ -13,16 +13,16 @@ import {
   rolesText,
   sgn,
   textSig,
-} from "./console-model.js";
-import { createUnsaved, inGroups } from "./leave-saves.js";
-import { REPLAY_ROUNDS } from "./console-replay.js";
-import { FN, fmtv } from "./console-cmd.js";
-import { COLS } from "./console-render.js";
-import { PIN_MAX } from "./override-limits.js";
-import { EMPTY_RECORD } from "./figures.js";
-import { alignNews, endNewsOuts, marksOf } from "./console-marks.js";
-import { addMove } from "./depth-cols.js";
-import { toggleOut, setRole, clearStanding } from "./console-edits.js";
+} from "./console-model.js?v=cfa9f2fc1dde";
+import { createUnsaved, inGroups } from "./leave-saves.js?v=cfa9f2fc1dde";
+import { REPLAY_ROUNDS } from "./console-replay.js?v=cfa9f2fc1dde";
+import { FN, fmtv } from "./console-cmd.js?v=cfa9f2fc1dde";
+import { COLS } from "./console-render.js?v=cfa9f2fc1dde";
+import { PIN_MAX } from "./override-limits.js?v=cfa9f2fc1dde";
+import { EMPTY_RECORD } from "./figures.js?v=cfa9f2fc1dde";
+import { alignNews, endNewsOuts, marksOf } from "./console-marks.js?v=cfa9f2fc1dde";
+import { addMove } from "./depth-cols.js?v=cfa9f2fc1dde";
+import { toggleOut, setRole, clearStanding } from "./console-edits.js?v=cfa9f2fc1dde";
 export {
   setNews,
   undoNews,
@@ -46,7 +46,7 @@ export {
   saveCombo,
   clearCombo,
   comboUsageGains,
-} from "./console-edits.js";
+} from "./console-edits.js?v=cfa9f2fc1dde";
 
 const THR = { m: 0.05, u: 0.05, d: 0.004, p: 0.05 };
 const EMPTY_RECORD_TEXT = JSON.stringify(EMPTY_RECORD());

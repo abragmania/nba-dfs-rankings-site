@@ -3,14 +3,14 @@
 //   GET  /api/depth/<TEAM>   the chart (404 when the team has none)
 //   POST /api/depth/<TEAM>   { chart } saves an edited chart: origin and JSON content type checked, the chart checked by badChart
 // There is no screen yet; edits come through the POST route and saveChart. On the published site the charts are read-only data.
-import fs from "../../site/shim/fs.js";
-import path from "../../site/shim/path.js";
-import { dataDir } from "../../site/shim/log.js";
-import { writeFileAtomic } from "../../site/shim/atomic.js";
-import { refuseCrossSiteRead, refuseNonJsonPost } from "../lib/origin.js";
-import { badChart, rosterOf } from "../../depth-chart.js";
-import { slateRefMs, tipMs } from "../../board-util.js";
-import { BadInputError, badInputOnly, outsideOnly } from "../lib/bad-input.js";
+import fs from "../../site/shim/fs.js?v=cfa9f2fc1dde";
+import path from "../../site/shim/path.js?v=cfa9f2fc1dde";
+import { dataDir } from "../../site/shim/log.js?v=cfa9f2fc1dde";
+import { writeFileAtomic } from "../../site/shim/atomic.js?v=cfa9f2fc1dde";
+import { refuseCrossSiteRead, refuseNonJsonPost } from "../lib/origin.js?v=cfa9f2fc1dde";
+import { badChart, rosterOf } from "../../depth-chart.js?v=cfa9f2fc1dde";
+import { slateRefMs, tipMs } from "../../board-util.js?v=cfa9f2fc1dde";
+import { BadInputError, badInputOnly, outsideOnly } from "../lib/bad-input.js?v=cfa9f2fc1dde";
 
 const TEAM = /^[A-Z]{2,4}$/;
 /** A named refusal of the depth store; a bad-input error (lib/bad-input.js), so a read's catch takes it and a code fault passes through. */

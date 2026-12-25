@@ -4,16 +4,16 @@
 // pull } }] }. Any number may be armed; a team keeps its record (empty list, stamp) when its last what-if goes, so the per-team merge of two computers' copies (pullnow/resolve.js mergeEdits) never
 // brings a dropped one back. What the server did with them is not here: the one in use rides on the team's scenarios.json record beside its pins (scenarios.js whatif_used), and the server's last
 // words per what-if are the derived whatif-status.json. A file that cannot be read, is not JSON or fails its check throws WHATIFS_UNREADABLE and is never treated as empty; only no file is empty.
-import fs from "../../site/shim/fs.js";
-import path from "../../site/shim/path.js";
-import { dataDir, warn } from "../../site/shim/log.js";
-import { writeFileAtomic } from "../../site/shim/atomic.js";
-import { BadInputError } from "../lib/bad-input.js";
-import { isNum, isPlain } from "../../figures.js";
-import { PIN_MAX } from "../../override-limits.js";
-import { badTypedStamp } from "../../typed-stamp.js";
-import { EDIT_KINDS, MAX_SITTERS, whatifId } from "../../whatif-model.js";
-import { ARM_STATES } from "../../whatif-rule.js";
+import fs from "../../site/shim/fs.js?v=cfa9f2fc1dde";
+import path from "../../site/shim/path.js?v=cfa9f2fc1dde";
+import { dataDir, warn } from "../../site/shim/log.js?v=cfa9f2fc1dde";
+import { writeFileAtomic } from "../../site/shim/atomic.js?v=cfa9f2fc1dde";
+import { BadInputError } from "../lib/bad-input.js?v=cfa9f2fc1dde";
+import { isNum, isPlain } from "../../figures.js?v=cfa9f2fc1dde";
+import { PIN_MAX } from "../../override-limits.js?v=cfa9f2fc1dde";
+import { badTypedStamp } from "../../typed-stamp.js?v=cfa9f2fc1dde";
+import { EDIT_KINDS, MAX_SITTERS, whatifId } from "../../whatif-model.js?v=cfa9f2fc1dde";
+import { ARM_STATES } from "../../whatif-rule.js?v=cfa9f2fc1dde";
 
 export const WHATIFS_SCHEMA = 1;
 const MAX_PER_TEAM = 20;

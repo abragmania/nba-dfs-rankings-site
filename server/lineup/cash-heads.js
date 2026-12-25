@@ -4,13 +4,13 @@
 // traded; a near name counts only on his own team; two possible men, or two of one board with one face, leave him out (G62: counted, the card shows his team logo instead). The app keeps the images under
 // data/cache/headshots/ with a ceiling its filler prunes, oldest first (G93); a failed or missing image is remembered for an hour, so the CDN is asked at most once an hour per man.
 // The page's card shows his team logo under the image, so a man with no id, or an image that does not load, shows the logo, never a broken image.
-import fs from "../../site/shim/fs.js";
-import path from "../../site/shim/path.js";
-import { identityKey, nameKey } from "../lib/names.js"; // the identity resolver's own keys (identity.js matches on them)
-import { resolveIn, claimedOf } from "../lib/identity.js";
-import { movesNow } from "../../site/shim/app-only.js";
-import { dataDir, warn } from "../../site/shim/log.js";
-import { writeFileAtomic } from "../../site/shim/atomic.js";
+import fs from "../../site/shim/fs.js?v=cfa9f2fc1dde";
+import path from "../../site/shim/path.js?v=cfa9f2fc1dde";
+import { identityKey, nameKey } from "../lib/names.js?v=cfa9f2fc1dde"; // the identity resolver's own keys (identity.js matches on them)
+import { resolveIn, claimedOf } from "../lib/identity.js?v=cfa9f2fc1dde";
+import { movesNow } from "../../site/shim/app-only.js?v=cfa9f2fc1dde";
+import { dataDir, warn } from "../../site/shim/log.js?v=cfa9f2fc1dde";
+import { writeFileAtomic } from "../../site/shim/atomic.js?v=cfa9f2fc1dde";
 
 export const HEAD_URL = (id) => `https://cdn.nba.com/headshots/nba/latest/260x190/${id}.png`;
 /** The same picture at four times the width, for GM Mode, which draws a man 700 pixels wide: the small one is a blur there. */

@@ -5,12 +5,12 @@
 // line of information can be hidden (remembered in this browser until its sources change). Says nothing when there is nothing to say, or when the read is too old to act on.
 // The tab's label is "News" with the count, amber while anything needs Adam (newsLabel); nothing opens over the page. The same code runs
 // on the public site, from the published lineups-latest.json. barHtml, statusLine, newsRows and refusalText are DOM-free (tested in node). Look: lineup-bar.css.
-import { esc } from "./board-util.js";
-import { lastName } from "./console-model.js";
-import { autoPlan, makeProposals, staleOf, LINEUP_KEYS } from "./lineup-proposals.js";
-import { newsModel, timeLabel } from "./news-model.js";
-import { announceHtml, effectHtml } from "./news-page.js";
-import { newsFacts } from "./news-facts.js";
+import { esc } from "./board-util.js?v=cfa9f2fc1dde";
+import { lastName } from "./console-model.js?v=cfa9f2fc1dde";
+import { autoPlan, makeProposals, staleOf, LINEUP_KEYS } from "./lineup-proposals.js?v=cfa9f2fc1dde";
+import { newsModel, timeLabel } from "./news-model.js?v=cfa9f2fc1dde";
+import { announceHtml, effectHtml } from "./news-page.js?v=cfa9f2fc1dde";
+import { newsFacts } from "./news-facts.js?v=cfa9f2fc1dde";
 
 const TIME_FMT = { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" };
 const timeText = (iso) => {

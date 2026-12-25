@@ -1,10 +1,10 @@
 // server/slate/pull-moves.js for the public site. The app compares the two newest raw pulls, which are never published; site-src/bake.mjs runs
 // that comparison at publish and bakes its answer as slates/<slate>/pull-moves.json, which the stand-in (static-api.js) puts in memory before
 // the app's handler runs. Only the applied-minutes check is worked here, with the app's own helper, on this visitor's own effective players.
-import fs from "./fs.js";
-import { dataDir } from "./log.js";
-import { appliedMinuteMisses } from "../../server/slate/minute-misses.js";
-import { newsReadMs } from "../../news-read.js";
+import fs from "./fs.js?v=cfa9f2fc1dde";
+import { dataDir } from "./log.js?v=cfa9f2fc1dde";
+import { appliedMinuteMisses } from "../../server/slate/minute-misses.js?v=cfa9f2fc1dde";
+import { newsReadMs } from "../../news-read.js?v=cfa9f2fc1dde";
 
 const bakedFile = (slate) => `${dataDir()}/slates/${slate}/pull-moves.json`;
 const baked = (slate) => (fs.existsSync(bakedFile(slate)) ? JSON.parse(fs.readFileSync(bakedFile(slate))) : null);

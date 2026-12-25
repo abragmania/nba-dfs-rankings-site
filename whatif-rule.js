@@ -11,10 +11,10 @@
 // pins are taken off wherever they still stand exactly as written (its recorded scenario, and any scenario holding all of them). Once he has saved work on the team after it went on (the
 // record's his_at later than its time), its numbers are his: nothing of it is taken off and it is released. Our feeds' Outs: the console inputs' feed_outs (console-inputs.js feedOutsOf) plus
 // a man a news entry put Out who is still Out (newsOwned). TwoGun's Out list is never read (Adam 11-19).
-import { keyOf } from "./console-engine.js";
-import { pinsOf } from "./console-model.js";
-import { newsOwned } from "./console-marks.js";
-import { EDIT_KINDS, minutesAsAdjust, layMinutes } from "./whatif-model.js";
+import { keyOf } from "./console-engine.js?v=cfa9f2fc1dde";
+import { pinsOf } from "./console-model.js?v=cfa9f2fc1dde";
+import { newsOwned } from "./console-marks.js?v=cfa9f2fc1dde";
+import { EDIT_KINDS, minutesAsAdjust, layMinutes } from "./whatif-model.js?v=cfa9f2fc1dde";
 
 /**
  * The lineup reads' fives a starting condition is judged on: the one the board uses (personal-view.js confirmedFive), a confirmed one when posted, else the pages agreeing (Adam 2:27 PM 11-20:

@@ -1,9 +1,9 @@
 // The Late swap screen's shared drawing helpers (entries late swap). Pure strings; every figure comes from the server's model, a missing one
 // is an em dash with a title, never zero. Times show in Eastern.
-import { esc, logo, shortTime, nameOpen, restDot } from "./board-util.js";
-import { teamColors } from "./teams.js";
-import { chipStacks } from "./corr.js";
-import { boostLineHtml } from "./logic-screen.js";
+import { esc, logo, shortTime, nameOpen, restDot } from "./board-util.js?v=cfa9f2fc1dde";
+import { teamColors } from "./teams.js?v=cfa9f2fc1dde";
+import { chipStacks } from "./corr.js?v=cfa9f2fc1dde";
+import { boostLineHtml } from "./logic-screen.js?v=cfa9f2fc1dde";
 
 export { esc, nameOpen };
 export const money = (n) => (Number.isFinite(n) ? `${n < 0 ? "-" : ""}$${Math.abs(n).toLocaleString("en-US")}` : "—");

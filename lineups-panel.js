@@ -1,17 +1,17 @@
 // The Lineups tab's controller (the markup is lineups-tab.js): draws the tab into the panel's second element, and handles its
 // clicks, its filter box, the swap on a built or a saved lineup, the spots and the downloads. The panel's own steps (render, the
 // CSV writer, the seat, late swap, the build notes) come in as `own`, so this file never imports panel.js back.
-import { keepFocus, remScale } from "./board-util.js";
-import { PHONE_QUERY } from "./phone-model.js";
-import { lineupRefusals } from "./card-row.js";
-import { nameForms } from "./fit-names.js";
-import { lineupsTabHtml, builtAtText, savedLabel } from "./lineups-tab.js";
-import { swapContext, swapContextFor, swapOptions, swapIds, useWait } from "./swap-list.js";
-import { cardSeat, compactRow, fromRecord, mergeBuilds, latePinsOf, pinAll } from "./recent-builds.js";
-import { byIdInMode } from "./mode-rows.js";
-import { oldCount, oldRefusal } from "./build-stamps.js";
-import { updateBuild } from "./lineups-send.js";
-import { sendKeptBuilds } from "./leave-saves.js";
+import { keepFocus, remScale } from "./board-util.js?v=cfa9f2fc1dde";
+import { PHONE_QUERY } from "./phone-model.js?v=cfa9f2fc1dde";
+import { lineupRefusals } from "./card-row.js?v=cfa9f2fc1dde";
+import { nameForms } from "./fit-names.js?v=cfa9f2fc1dde";
+import { lineupsTabHtml, builtAtText, savedLabel } from "./lineups-tab.js?v=cfa9f2fc1dde";
+import { swapContext, swapContextFor, swapOptions, swapIds, useWait } from "./swap-list.js?v=cfa9f2fc1dde";
+import { cardSeat, compactRow, fromRecord, mergeBuilds, latePinsOf, pinAll } from "./recent-builds.js?v=cfa9f2fc1dde";
+import { byIdInMode } from "./mode-rows.js?v=cfa9f2fc1dde";
+import { oldCount, oldRefusal } from "./build-stamps.js?v=cfa9f2fc1dde";
+import { updateBuild } from "./lineups-send.js?v=cfa9f2fc1dde";
+import { sendKeptBuilds } from "./leave-saves.js?v=cfa9f2fc1dde";
 export {
   keepBuild,
   updateBuild,
@@ -24,8 +24,8 @@ export {
   spotSet,
   saveSwapped,
   runOrder,
-} from "./lineups-send.js";
-export { tabClick, tabInput } from "./lineups-click.js";
+} from "./lineups-send.js?v=cfa9f2fc1dde";
+export { tabClick, tabInput } from "./lineups-click.js?v=cfa9f2fc1dde";
 
 /** Draws the tab (nothing when the page has no tab element, as in the panel's own tests). */
 export function renderTab(X, c, own) {

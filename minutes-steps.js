@@ -1,8 +1,8 @@
 // Every step and every set number that can move a player's projected minutes, in the order the code runs, in words anyone can read. Each value is the constant the code itself uses, imported and never typed again, and
 // tests/minutes_steps.test.mjs fails when the code on the path holds a number this list lacks.
 // It reads nothing when run, but it imports constants from server/minutes, server/slate and server/overrides, which the browser is not served: a page shows it through a server answer, never by loading this file.
-import { SPOT_MIN, OVERLAP, PLAYS_SPOT, STAND_FAR } from "./team-spots.js";
-import { TEAM_MINUTES, GAME_MAX, BENCH_MAX, TOGETHER_MIN, TOGETHER_SAY, SHARE_STEP } from "./team-minutes.js";
+import { SPOT_MIN, OVERLAP, PLAYS_SPOT, STAND_FAR } from "./team-spots.js?v=cfa9f2fc1dde";
+import { TEAM_MINUTES, GAME_MAX, BENCH_MAX, TOGETHER_MIN, TOGETHER_SAY, SHARE_STEP } from "./team-minutes.js?v=cfa9f2fc1dde";
 import {
   BLOWOUT_MIN,
   ROLE_DECAY,
@@ -14,8 +14,8 @@ import {
   SHORT_START_SHARE,
   DRESSED_SHORT,
   DRESSED_LONG,
-} from "./role-mean.js";
-import { MIN_GAP, K_MAX, MOST, OWN_SAY, PAUSE_SHARE, RAMP_TABLE, COMEBACK_MIN } from "./return-ramp.js";
+} from "./role-mean.js?v=cfa9f2fc1dde";
+import { MIN_GAP, K_MAX, MOST, OWN_SAY, PAUSE_SHARE, RAMP_TABLE, COMEBACK_MIN } from "./return-ramp.js?v=cfa9f2fc1dde";
 import {
   REGULAR_MIN as REGULAR_BY_MINUTES,
   STEADY_GAMES,
@@ -25,7 +25,7 @@ import {
   REAL_MIN,
   REGULAR_OUT as REGULAR_OUT_SIT,
   JUST_BENCHED_GAMES,
-} from "./rotation-tonight.js";
+} from "./rotation-tonight.js?v=cfa9f2fc1dde";
 import {
   REGULAR_MIN as REGULAR_OUT,
   FEW_STARTS,
@@ -35,7 +35,7 @@ import {
   DEMOTED_GAMES,
   DEMOTED_SHARE,
   BENCH_PLUS_PLAYS,
-} from "./predictor-core.js";
+} from "./predictor-core.js?v=cfa9f2fc1dde";
 import {
   FLOW_BENCH,
   FLOW_FIVE,
@@ -47,10 +47,10 @@ import {
   FORCED_FLOOR,
   NEED_MIN,
   TOSS_UP,
-} from "./team-need.js";
-import { GATE } from "./rotation-gate.js";
-import { IDLE_GAMES, IDLE_MOST, TOKEN_MIN, IDLE_OUTS, BACK_MIN, BACK_GAMES } from "./idle-bench.js";
-import { BENCH_PLUS_MEAN, BENCH_PLUS_MIN_GAMES, BENCH_PLUS_LAST, BENCH_PLUS_FADE } from "./bench-plus-rule.js";
+} from "./team-need.js?v=cfa9f2fc1dde";
+import { GATE } from "./rotation-gate.js?v=cfa9f2fc1dde";
+import { IDLE_GAMES, IDLE_MOST, TOKEN_MIN, IDLE_OUTS, BACK_MIN, BACK_GAMES } from "./idle-bench.js?v=cfa9f2fc1dde";
+import { BENCH_PLUS_MEAN, BENCH_PLUS_MIN_GAMES, BENCH_PLUS_LAST, BENCH_PLUS_FADE } from "./bench-plus-rule.js?v=cfa9f2fc1dde";
 import {
   LATE_TAG_MS,
   FAR_MS,
@@ -61,11 +61,11 @@ import {
   LONG_GAMES,
   NO_COUNTS,
   PULL,
-} from "./q-odds.js";
-import { FIVE } from "./minutes-rules.js";
-import { TRIM_GAMES, TRIM_EXCESS } from "./team-trim.js";
-import { STALE_MIN, PAGES_AGREE } from "./lineup-proposals.js";
-import { PLAYS_THERE, SHARED_COLUMN } from "./depth-cols.js";
+} from "./q-odds.js?v=cfa9f2fc1dde";
+import { FIVE } from "./minutes-rules.js?v=cfa9f2fc1dde";
+import { TRIM_GAMES, TRIM_EXCESS } from "./team-trim.js?v=cfa9f2fc1dde";
+import { STALE_MIN, PAGES_AGREE } from "./lineup-proposals.js?v=cfa9f2fc1dde";
+import { PLAYS_THERE, SHARED_COLUMN } from "./depth-cols.js?v=cfa9f2fc1dde";
 import {
   SIZE,
   CLOSE,
@@ -77,22 +77,22 @@ import {
   BIG_GUARD,
   PLAYS,
   FAR_SPOTS,
-} from "./five-fit.js";
-import { MR_DEFAULT_CAP, MIN_CAP, MAX_CAP } from "./minutes-restriction.js";
-import { PIN_MAX } from "./override-limits.js";
-import { RECENCY_PRIOR, COACH_USED_MIN } from "../minutes/minutes-predictor.js";
-import { GONE, LAST_START, MIN_GAMES } from "../minutes/usual-role.js";
-import { STARTERS } from "../minutes/rotation-util.js";
-import { OFF_BOARD_RULE } from "../minutes/off-board.js";
-import { PASS_MIN } from "../minutes/depth-view.js";
-import { LISTED_FIRST, SHARE_POINTS, SHARE_SEEN, SOURCE_VOTE, SOURCE_LISTING } from "../minutes/pos-consensus.js";
-import { AFTER_TIP_GRACE_MS } from "../minutes/snapshot.js";
-import { SHARE_MIN } from "../slate/pbp-positions.js";
-import { TAG_LIFE_MS } from "../slate/q-facts.js";
-import { BUILD } from "../slate/depth-build.js";
-import { MIN_MAX } from "../slate/edits-shape.js";
-import { RANGES } from "../overrides/store.js";
-import { REGULATION_MINUTES, OT_PERIOD_MINUTES } from "../../tools/minutes_lookback_core.mjs";
+} from "./five-fit.js?v=cfa9f2fc1dde";
+import { MR_DEFAULT_CAP, MIN_CAP, MAX_CAP } from "./minutes-restriction.js?v=cfa9f2fc1dde";
+import { PIN_MAX } from "./override-limits.js?v=cfa9f2fc1dde";
+import { RECENCY_PRIOR, COACH_USED_MIN } from "../minutes/minutes-predictor.js?v=cfa9f2fc1dde";
+import { GONE, LAST_START, MIN_GAMES } from "../minutes/usual-role.js?v=cfa9f2fc1dde";
+import { STARTERS } from "../minutes/rotation-util.js?v=cfa9f2fc1dde";
+import { OFF_BOARD_RULE } from "../minutes/off-board.js?v=cfa9f2fc1dde";
+import { PASS_MIN } from "../minutes/depth-view.js?v=cfa9f2fc1dde";
+import { LISTED_FIRST, SHARE_POINTS, SHARE_SEEN, SOURCE_VOTE, SOURCE_LISTING } from "../minutes/pos-consensus.js?v=cfa9f2fc1dde";
+import { AFTER_TIP_GRACE_MS } from "../minutes/snapshot.js?v=cfa9f2fc1dde";
+import { SHARE_MIN } from "../slate/pbp-positions.js?v=cfa9f2fc1dde";
+import { TAG_LIFE_MS } from "../slate/q-facts.js?v=cfa9f2fc1dde";
+import { BUILD } from "../slate/depth-build.js?v=cfa9f2fc1dde";
+import { MIN_MAX } from "../slate/edits-shape.js?v=cfa9f2fc1dde";
+import { RANGES } from "../overrides/store.js?v=cfa9f2fc1dde";
+import { REGULATION_MINUTES, OT_PERIOD_MINUTES } from "../../tools/minutes_lookback_core.mjs?v=cfa9f2fc1dde";
 
 const HOUR_MS = 3600e3;
 const hours = (ms) => `${ms / HOUR_MS} hours`;

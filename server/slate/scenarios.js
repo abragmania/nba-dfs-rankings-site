@@ -1,16 +1,16 @@
 // Adam's saved console work for one slate: data/slates/<slate>/scenarios.json, written atomically, holding per team the saved
 // scenarios, pins (role flips among them), hand-out edits and combination tables, and the record of what the last Apply set. A file that cannot be read,
 // is not JSON or fails its check throws SCENARIOS_UNREADABLE and is never treated as empty; only no file at all is empty.
-import fs from "../../site/shim/fs.js";
-import path from "../../site/shim/path.js";
-import { dataDir } from "../../site/shim/log.js";
-import { writeFileAtomic } from "../../site/shim/atomic.js";
-import { BadInputError } from "../lib/bad-input.js";
-import { keepSlatePrelock } from "./prelock-copy.js";
-import { PIN_MAX, SHARE_MAX, COMBO_MAX } from "../../override-limits.js";
-import { EMPTY_RECORD, isNum, isPlain } from "../../figures.js";
-import { FLIP_ROLES, STARTERS } from "../../console-roles.js";
-import { badTypedStamp } from "../../typed-stamp.js";
+import fs from "../../site/shim/fs.js?v=cfa9f2fc1dde";
+import path from "../../site/shim/path.js?v=cfa9f2fc1dde";
+import { dataDir } from "../../site/shim/log.js?v=cfa9f2fc1dde";
+import { writeFileAtomic } from "../../site/shim/atomic.js?v=cfa9f2fc1dde";
+import { BadInputError } from "../lib/bad-input.js?v=cfa9f2fc1dde";
+import { keepSlatePrelock } from "./prelock-copy.js?v=cfa9f2fc1dde";
+import { PIN_MAX, SHARE_MAX, COMBO_MAX } from "../../override-limits.js?v=cfa9f2fc1dde";
+import { EMPTY_RECORD, isNum, isPlain } from "../../figures.js?v=cfa9f2fc1dde";
+import { FLIP_ROLES, STARTERS } from "../../console-roles.js?v=cfa9f2fc1dde";
+import { badTypedStamp } from "../../typed-stamp.js?v=cfa9f2fc1dde";
 
 export const SCENARIOS_SCHEMA = 1;
 const MAX_SAVED_SCENARIOS = 40;
