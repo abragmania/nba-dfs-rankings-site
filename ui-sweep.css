@@ -178,8 +178,12 @@ body:not(.phone) .top .themes[popover]{display:flex}
   body:not(.phone) #fbar .chip.gapchip{white-space:nowrap}
   /* the list: its own box scrolls sideways under sticky titles; one row height, so rows never shift; the row buttons closer together, each a full row tall to tap */
   body:not(.phone) .tbl{max-height:calc(100dvh - var(--fbarh,0rem) - 0.5rem)}
-  body:not(.phone) #tbody tr.team>td{height:2.875rem;padding-top:0;padding-bottom:0}
+  body:not(.phone) #tbody tr.team>td{height:2.625rem;padding-top:0;padding-bottom:0} /* 34 px, the desktop's row */
   body:not(.phone) #tbody .who{flex-wrap:nowrap;overflow:hidden}
+  body:not(.phone) #tbody .who .st{width:auto;min-width:1rem;padding:0 0.1875rem;white-space:nowrap} /* "Q/Q 60%" was cut to "Q/" by its line's edge */
+  body:not(.phone) #tbody .who .nm{flex:none;min-width:10.5rem} /* his name line whole, and room for "DEN @ GSW · 10:30 PM ET" under a short name */
+  body:not(.phone) #tbody .l2{contain:inline-size} /* the column is sized by the names; a long note under one ends in an ellipsis instead of widening every row */
+  body:not(.phone) #tbody .who .name::after{content:"";position:absolute;inset:0} /* a tap anywhere in his cell, either line, opens his card (the cell is .who, board-cells.css position:relative) */
   body:not(.phone) #tbody .l1,body:not(.phone) #tbody .l2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   body:not(.phone) td.ctl,body:not(.phone) th.ctl{padding:0;width:1.875rem}
   body:not(.phone) td.ctl:first-child,body:not(.phone) th.ctl:first-child{padding-left:0.25rem;width:2.25rem}
@@ -191,15 +195,9 @@ body:not(.phone) .top .themes[popover]{display:flex}
   body:not(.phone) #tbody :is(.ctl button,.bump-btn)::after{content:"";position:absolute;inset:-0.3125rem 0} /* the tap area runs the row's height (about 37 px) though the button is drawn shorter */
   body:not(.phone) #tbody .mstep{height:2.25rem}
   body:not(.phone) #tbody .mstep .msb{width:1.75rem}
-  /* the News beside the filter rows, as at 1920 (a narrow desktop window puts it under them) */
-  body:not(.phone):not(.cash-on):not(.gm-on):not(.inj-on) #fbar{
-    grid-template-columns:max-content minmax(0,1fr);
-    #newsCol{grid-column:2;grid-row:1/4;border-left:1px solid var(--ln);padding-left:0.875rem;border-top:0;padding-top:0}
-    .nw-list{flex:1 1 0}
-  }
 }
-/* An upright iPad (820 wide): no room for the News beside the filters, so it is one line under them that a tap opens; the Optimizer opens from Show optimizer as the same narrow card, over the list's right side. */
-@media (pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1023px){
+/* An iPad either way up: no room for whole news lines beside the filters (they never wrap: Adam 1:12 PM 12-24), so the News is one line under them that a tap opens. */
+@media (pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1399px){
   body:not(.phone):not(.cash-on):not(.gm-on):not(.inj-on) #fbar{grid-template-columns:minmax(0,1fr)}
   body:not(.phone):not(.cash-on):not(.gm-on):not(.inj-on) #fbar #newsCol{grid-column:1;grid-row:auto;flex-direction:row;align-items:baseline;gap:0.75rem;border-left:0;padding-left:0;border-top:1px solid var(--ln);padding-top:0.25rem;margin-top:0.25rem;cursor:pointer}
   body:not(.phone) #newsCol .nw-h{flex:none;min-height:2rem;cursor:pointer}
@@ -209,8 +207,24 @@ body:not(.phone) .top .themes[popover]{display:flex}
   body:not(.phone) #newsCol:not(.open) .nw-list{flex:1 1 0;max-height:1.55em;overflow:hidden}
   body:not(.phone) #newsCol:not(.open) .nw-row:not(:first-child){display:none}
   body:not(.phone) #newsCol.open .nw-list{max-height:14em}
-  body:not(.phone) .work{grid-template-columns:minmax(0,1fr)}
-  body:not(.phone):not(.fs-list) aside.opt{position:fixed;z-index:11;top:0.75rem;right:0.75rem;width:23rem;max-height:calc(100dvh - 1.5rem);overflow-y:auto;box-shadow:0 0.75rem 2.5rem #000c,inset 0 0.125rem 0 var(--am)}
+}
+/* An upright iPad (820 wide): the Optimizer, when shown, takes its own right column and the list narrows beside it (it never lies over the tabs or the list's figures); Hide optimizer gives the list the width back */
+@media (pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1023px){
+  body:not(.phone):not(.fs-list) .work{grid-template-columns:minmax(0,1fr) 21rem}
+  /* the totals in that narrower column: "Per open slot" ran into "Salary used" */
+  body:not(.phone) .opt .lu.wk .cap .capt{column-gap:0.25rem;font-size:0.5625rem;letter-spacing:0}
+  body:not(.phone) .opt .lu.wk .cap .capt b{font-size:1.125rem}
+}
+/* A sideways iPad (1024 to 1399 wide) */
+@media (pointer:coarse) and (min-width:1024px) and (min-height:501px) and (max-width:1399px){
+  /* Pull now and its status on the header's first row, beside the tabs */
+  body:not(.phone) .top{flex-wrap:nowrap;column-gap:0.25rem}
+  body:not(.phone) .top .brand{font-size:0.875rem}
+  body:not(.phone) .top .clock,body:not(.phone) .top .date{font-size:0.75rem}
+  body:not(.phone) .top .tgrp .vtabs button,body:not(.phone) .top .lsw{padding:0 0.3rem;font-size:0.6875rem}
+  body:not(.phone) .top .thbtn{width:2.25rem}
+  body:not(.phone) .top .pngroup{flex:0 1 10rem;min-width:7rem}
+  body:not(.phone) .top .pnsum{font-size:0.625rem}
 }
 
 /* finding 5: the late swap panel says it is the late swap mode; its footer figures are apart */

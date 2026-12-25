@@ -146,3 +146,23 @@ body.light .optstrip .osseg button.on{color:#fff}
 .sst th.tm,.sst td.tm{padding-left:0.875rem}
 .sst tr.now td{background:#ffb0000d!important}
 .sofar{font-style:normal;font-size:0.5938rem;color:var(--am);margin-left:0.4375rem;letter-spacing:0.025rem;text-transform:uppercase}
+/* An iPad either way up (columns.js IPAD_QUERY; Adam 12:32 AM 12-25, "NO INFO", "far spaced apart"): the desktop's card stood in one column mostly below the screen with its right half empty. Here it is two
+   columns: his figures, DK per minute, news and this season's games at the left, the seasons table and the charts at the right. The card scrolls as one, so the columns share its height. */
+@media (pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1399px){
+  body:not(.phone) #card:not([hidden]){display:block;overflow-y:auto;overscroll-behavior:contain;top:0;width:min(100%,66rem);box-shadow:0 0 2.5rem #000c}
+  body:not(.phone) #card .ch{gap:0.375rem 0.625rem;padding:0.375rem 0.75rem}
+  body:not(.phone) #card .ch .chb{flex:0 0 100%;margin:0;flex-wrap:nowrap}
+  body:not(.phone) #card .ch .chb .acts{flex:none;width:auto}
+  body:not(.phone) #card .ch .chb .close{order:9;margin-left:auto}
+  body:not(.phone) #card :is(.ue-pt,.ue-tk,.ue-xl,.ue-rl,.ue-now,.ue-mvt){font-size:15px} /* the chart's own units (G71 exception above): half a card wide, its labels would be fine print */
+  body:not(.phone) #card .pbody{display:block;overflow:visible;columns:2;column-gap:0;column-rule:1px solid var(--ln);padding:0.5rem 0}
+  body:not(.phone) #card .pbody>*{margin-bottom:0.5rem}
+  body:not(.phone) #card .pbot{break-before:column;margin-bottom:0}
+  body:not(.phone) #card :is(.psec,.two,.psrc){margin-left:0.5rem;margin-right:0.5rem}
+  body:not(.phone) #card :is(.sec,.ue,.ue-tsrc){margin-left:0.5rem;margin-right:0.5rem;padding-left:0;padding-right:0}
+  body:not(.phone) #card .logscroll{margin-left:0.5rem;margin-right:0.5rem;max-height:none}
+  body:not(.phone) #card .log{margin-left:0;margin-right:0;width:100%}
+  body:not(.phone) #card .log :is(th,td){padding-left:0.1875rem;padding-right:0.1875rem}
+  body:not(.phone) #card .ue{padding-top:0.375rem;margin-top:0;margin-right:1.5rem} /* the chart's end labels stand past its box */
+  body:not(.phone) #card .pbot>:first-child,body:not(.phone) #card .ue-seasons{padding-top:0;border-top:0}
+}
