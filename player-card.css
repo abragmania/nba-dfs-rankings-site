@@ -152,7 +152,7 @@ body.light .optstrip .osseg button.on{color:#fff}
   body:not(.phone) #card:not([hidden]){display:block;overflow-y:auto;overscroll-behavior:contain;top:0;width:min(100%,66rem);box-shadow:0 0 2.5rem #000c}
   body:not(.phone) #card .ch{gap:0.375rem 0.625rem;padding:0.375rem 0.75rem}
   body:not(.phone) #card .ch .chb{flex:0 0 100%;margin:0;flex-wrap:nowrap}
-  body:not(.phone) #card .ch .chb .acts{flex:none;width:auto}
+  body:not(.phone) #card .ch .chb .acts{flex:none;width:auto;order:0} /* upright, Lock and Exclude first as at 1920 and sideways */
   body:not(.phone) #card .ch .chb .close{order:9;margin-left:auto}
   body:not(.phone) #card :is(.ue-pt,.ue-tk,.ue-xl,.ue-rl,.ue-now,.ue-mvt){font-size:15px} /* the chart's own units (G71 exception above): half a card wide, its labels would be fine print */
   /* his figures, DK per minute and news at the left, the seasons table and the charts at the right, then this season's games across the whole card: in two columns the long log left the lower right empty (Adam 12-25) */

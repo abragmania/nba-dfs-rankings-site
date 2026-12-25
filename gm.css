@@ -323,18 +323,20 @@ body:not(.phone) .gm-rest{font-size:1.1rem}
   body:not(.phone) .gm-rm:not(:has(em)){order:301}
   body:not(.phone) .gm-rm strong{order:2;margin-left:auto}
   body:not(.phone) .gm-rm em{order:1;margin:0 0 0 0.5rem;font-size:0.95rem;white-space:nowrap}
-  body:not(.phone) .gm-gone{order:400;grid-column:1/-1;margin:0}
+  body:not(.phone) .gm-gone{order:400;grid-column:span 5;margin:0} /* two to a row, as the lines above them: one under another, the last ran off a sideways screen */
 }
-/* sideways the bench cells are narrower: a gain's line stays one line */
+/* sideways the bench cells are narrower: a gain's line stays one line, and so do a card's position and salary */
 @media (pointer:coarse) and (min-width:1024px) and (min-height:501px) and (max-width:1399px){
   body:not(.phone) .gm-rm em{font-size:0.9rem;letter-spacing:-0.01em}
+  body:not(.phone) .gm-bt .gm-nn>span{column-gap:0.25rem}
 }
 /* upright: the bench three across at its own height and the five taking all the rest; a starter's last name takes his card's whole width, his minutes beside his first name */
 @media (pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1023px){
   body:not(.phone) .gm-five{flex:1 1 0;max-height:none}
   body:not(.phone) .gm-below{grid-template-columns:repeat(6,minmax(0,1fr));--f:6rem}
-  body:not(.phone) .gm-rm{grid-column:span 3}
+  body:not(.phone) .gm-rm,body:not(.phone) .gm-gone{grid-column:span 3}
   body:not(.phone) .gm-nb{position:relative}
+  body:not(.phone) .gm-nb .gm-nn u{font-size:min(1.45rem,calc((100cqw - 4.4rem)/var(--fe)));line-height:1.6rem} /* a long first name stops short of his minutes ("Draymond" ran under them); the line keeps its height, so the last name never rises into them */
   body:not(.phone) .gm-nb .gm-nn{grid-area:1/1/2/-1}
   body:not(.phone) .gm-nb .gm-nn b{font-size:min(2.4rem,calc((100cqw - 0.6rem)/var(--e)));line-height:2.6rem;overflow:visible;text-overflow:clip}
   body:not(.phone) .gm-nb strong{position:absolute;right:0.65rem;top:0.55rem;display:flex;align-items:baseline;gap:0.2rem;font-size:1.9rem;line-height:1.6rem}

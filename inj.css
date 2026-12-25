@@ -123,6 +123,14 @@ body.inj-on .fbar{display:none}
   body:not(.phone) .ij-l2{gap:0.4rem}
   body:not(.phone) .ij-why{font-size:0.95rem}
 }
+/* upright the two columns are narrow: a starter's one line is set a step smaller, so his injury and how long are whole */
+@media (pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1023px){
+  body:not(.phone) .ij-mid{gap:0.3rem;padding-left:0.6rem;padding-right:0.4rem}
+  body:not(.phone) .ij-mid .ij-nm{font-size:1rem}
+  body:not(.phone) .ij-mid .ij-pill{font-size:0.7rem;padding:0.05rem 0.3rem}
+  body:not(.phone) .ij-mid .ij-tier{font-size:0.65rem;padding:0 0.2rem}
+  body:not(.phone) .ij-mid .ij-why{font-size:0.8rem;letter-spacing:-0.01em}
+}
 
 /* ---------- light ---------- */
 body.light .ij-tier.t-star{background:#e0a100}

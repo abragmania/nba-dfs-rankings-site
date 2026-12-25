@@ -321,7 +321,7 @@ body.light .top .lswnav button.on{color:#fff}
 #lineups .crow.lead .gmx{width:3.4rem} /* "GSW 10:30" whole, clear of the swap mark */
 /* A desktop card's row is one line with the whole name: the dots, the game, the swap mark and the figures stand close so a tagged man's name has the room */
 @media (pointer:fine){
-  #lineups .crow.lead{grid-template-columns:1.375rem 1.0625rem minmax(0,1fr) 0.875rem 2.875rem 2rem 2.25rem;gap:0.0625rem}
+  #lineups .crow.lead{grid-template-columns:1.375rem 1.0625rem minmax(0,1fr) 0.875rem 3.1875rem 2rem 2.25rem;gap:0.0625rem} /* the salary column holds "$12,000" whole and clear of the swap mark */
   #lineups .noown .crow.lead{grid-template-columns:1.375rem 1.0625rem minmax(0,1fr) 0.875rem 3.25rem 2.5rem}
   #lineups .crow.lead .sn1{gap:0.0625rem}
   #lineups .crow.lead .sn1 .rdot{margin-left:0.125rem}

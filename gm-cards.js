@@ -2,10 +2,10 @@
 // as pairs of team logos, and under it one team as a scene: its sentence beside its logo, the five at their positions as the largest thing on the page, a man out standing crossed out behind his
 // replacement with his name over him, the Questionable marked with who gains, the bench under the position it plays. Every man opens his player card (data-dk-id) and the team's logo and name its Console
 // page (data-card-console), both by board.js's one click handler; a team in the picker or the opponent in the head is data-gm-team, taken by gm-view.js.
-import { esc, logo, restDot } from "./board-util.js?v=7fbb8030f584";
-import { TEAM_NAMES } from "./console-depth.js?v=7fbb8030f584";
-import { SEATS, ageOf, backWords, gameOut, onStage, outWords, BACK_FAR } from "./gm-model.js?v=7fbb8030f584";
-import { teamSentences, splitGains } from "./gm-words.js?v=7fbb8030f584";
+import { esc, logo, restDot } from "./board-util.js?v=41b61d2b30c6";
+import { TEAM_NAMES } from "./console-depth.js?v=41b61d2b30c6";
+import { SEATS, ageOf, backWords, gameOut, onStage, outWords, BACK_FAR } from "./gm-model.js?v=41b61d2b30c6";
+import { teamSentences, splitGains } from "./gm-words.js?v=41b61d2b30c6";
 
 /** "Suns", "Trail Blazers": the team's name as it is said. Pure. */
 export const nickname = (code) => {
@@ -48,9 +48,11 @@ export const emOf = (text) =>
     0,
   );
 const chipOf = (m) => m.dk.join("/");
-// --e the width of the last name in ems, --k the letters of the chip beside it, so gm.css keeps the two on one line by sizing the name alone
+// --e the width of the last name in ems, --k the letters of the chip beside it, so gm.css keeps the two on one line by sizing the name alone;
+// --fe the first name's width, for the narrow card where his minutes stand beside it
 const priceOf = (m) => (m.salary === null || m.salary === undefined ? "" : `$${(m.salary / 1000).toFixed(1)}K`);
-const wide = (m) => `style="--e:${emOf(m.last).toFixed(2)};--k:${chipOf(m).length + priceOf(m).length}"`;
+const wide = (m) =>
+  `style="--e:${emOf(m.last).toFixed(2)};--fe:${emOf(m.first).toFixed(2)};--k:${chipOf(m).length + priceOf(m).length}"`;
 const chip = (m) =>
   `<span class="gm-dk" title="DraftKings position">${esc(chipOf(m))}</span>${priceOf(m) ? `<span class="gm-sal" title="DraftKings salary">${esc(priceOf(m))}</span>` : ""}`;
 /** The hover on a Questionable man's label: why his odds are what they are (q-odds.js oddsHover); "" on any other label. */

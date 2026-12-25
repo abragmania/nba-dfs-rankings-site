@@ -7,11 +7,11 @@
 // (a team not on the Console, a game started) is named, never dropped (G62).
 // The mirror, the Constellation tab's If he plays (Adam 2:55 PM 12-17): { kind: "in", id } takes a man Out on the board off the Outs in the same run. The board has him at 0, so he takes the engine's
 // own figures whole; a figure the engine does not have stays missing and is said.
-import { boardTeam, runWhatIf, emptyEdits } from "./whatif-model.js?v=7fbb8030f584";
-import { teamStarted } from "./console-tipped.js?v=7fbb8030f584";
-import { guessProjection } from "./instant-overrides.js?v=7fbb8030f584";
-import { withFloor } from "./floor.js?v=7fbb8030f584";
-import { isNum, isPlain, valuePer1k, round2 } from "./figures.js?v=7fbb8030f584";
+import { boardTeam, runWhatIf, emptyEdits } from "./whatif-model.js?v=41b61d2b30c6";
+import { teamStarted } from "./console-tipped.js?v=41b61d2b30c6";
+import { guessProjection } from "./instant-overrides.js?v=41b61d2b30c6";
+import { withFloor } from "./floor.js?v=41b61d2b30c6";
+import { isNum, isPlain, valuePer1k, round2 } from "./figures.js?v=41b61d2b30c6";
 
 /** How many changes one layer may hold. A working limit, not ruled on by Adam. */
 export const MAX_LAYER = 12;
