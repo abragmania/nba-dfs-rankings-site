@@ -2,16 +2,16 @@
 // is worked here but a team the predictor cannot run for, whose men take their depth chart's usual through the same step (team-minutes.js settle). The board's engine (server/minutes/one-plan.js) and the Console
 // (console-tier.js tierScenario, in the browser) both run this one function, so a man's minutes are the same on both. A man with no figure at all is missing, named; never a stand-in (R1).
 // Pure; tests/minutes_rules.test.mjs.
-import { predictTeamMinutes, profileFromJson, chartFromJson } from "./predictor-core.js?v=80bf9a4d9138";
-import { settle, GAME_MAX } from "./team-minutes.js?v=80bf9a4d9138";
-import { claimsAt, playsOf } from "./team-spots.js?v=80bf9a4d9138";
-import { movesOf, whyLine as movesLine } from "./minutes-moves.js?v=80bf9a4d9138";
-import { byImportance } from "./rotation-tonight.js?v=80bf9a4d9138";
-import { benchPlusBy } from "./bench-plus-rule.js?v=80bf9a4d9138";
-import { gapNotes, BOARD_MEMBERS } from "./predictor-foot.js?v=80bf9a4d9138";
-import { rampOf } from "./return-ramp.js?v=80bf9a4d9138";
-import { idleOf } from "./idle-bench.js?v=80bf9a4d9138";
-import { planNotes } from "./minutes-plan-notes.js?v=80bf9a4d9138";
+import { predictTeamMinutes, profileFromJson, chartFromJson } from "./predictor-core.js?v=31456b886883";
+import { settle, GAME_MAX } from "./team-minutes.js?v=31456b886883";
+import { claimsAt, playsOf } from "./team-spots.js?v=31456b886883";
+import { movesOf, whyLine as movesLine } from "./minutes-moves.js?v=31456b886883";
+import { byImportance } from "./rotation-tonight.js?v=31456b886883";
+import { benchPlusBy } from "./bench-plus-rule.js?v=31456b886883";
+import { gapNotes, BOARD_MEMBERS } from "./predictor-foot.js?v=31456b886883";
+import { rampOf } from "./return-ramp.js?v=31456b886883";
+import { idleOf } from "./idle-bench.js?v=31456b886883";
+import { planNotes } from "./minutes-plan-notes.js?v=31456b886883";
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 export const r1 = (v) => Math.round(v * 10) / 10;

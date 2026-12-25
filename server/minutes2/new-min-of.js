@@ -1,10 +1,10 @@
 // The New min column's figures from a fitted model and the board as it stands (board-figure.js has the header: what the column is and what it reads), split from board-figure.js so the public
 // site's browser runs the very same code on the board as a visitor has changed it (site-src/static-api.js; the site must do everything the app does, Adam's yes 5:21 PM 12-24). Nothing here reads
 // a file: board-figure.js fits the model from the stored boxes, and the site gets the night's fit pack (packOf) baked with the slate and turned back into the same state here (stateOfPack).
-import { nameKey } from "../lib/names.js?v=80bf9a4d9138";
-import { rosterOf, joinMan } from "../boxes/box-names.js?v=80bf9a4d9138";
-import { spotsOf } from "./features.js?v=80bf9a4d9138";
-import { teamFigures } from "./team.js?v=80bf9a4d9138";
+import { nameKey } from "../lib/names.js?v=31456b886883";
+import { rosterOf, joinMan } from "../boxes/box-names.js?v=31456b886883";
+import { spotsOf } from "./features.js?v=31456b886883";
+import { teamFigures } from "./team.js?v=31456b886883";
 
 export const NEW_MIN_WORDS = "the separate learned minutes model, view only; nothing uses it";
 

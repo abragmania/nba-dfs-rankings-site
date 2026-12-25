@@ -157,6 +157,8 @@ body:not(.phone) .top .themes[popover]{display:flex}
    The root is 13px, so the 1920 page in rem fits the narrower screen; anything he taps is at least 2.75rem (about 36 px) tall. */
 @media (pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1399px){
   html{font-size:13px}
+  /* the team, position, Full screen and Columns buttons on one row: at 1180 wide the 8 px gaps left Columns 6 px short, alone on a row of its own */
+  body:not(.phone) .posrow{column-gap:0.25rem}
   /* a tab's count ("500 · 1 saved") sits on a small line under its name, inside the tab, so no count ever widens the bar onto a second row */
   body:not(.phone) .top .vtabs button:has(>b){display:inline-flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
   body:not(.phone) .top .vtabs button>b{font-size:0.625rem;line-height:1.1;white-space:nowrap}

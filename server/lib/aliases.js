@@ -5,13 +5,13 @@
 // problem said; it never stops a read.
 // The pull's learn step marks what it writes `learned`: it only ever adds to its own entries, never to one a person made. A person takes a wrong entry out by writing "off": true in it: it then joins
 // nobody, and the learn step never stores that spelling for that man again (deleting it would let the next pull learn it back).
-import fs from "../../site/shim/fs.js?v=80bf9a4d9138";
-import path from "../../site/shim/path.js?v=80bf9a4d9138";
-import { fileURLToPath } from "../../site/shim/url.js?v=80bf9a4d9138";
-import { dataDir } from "../../site/shim/log.js?v=80bf9a4d9138";
-import { identityKey, sameSuffix, suffixOf } from "./names.js?v=80bf9a4d9138";
-import { writeFileAtomic } from "../../site/shim/atomic.js?v=80bf9a4d9138";
-import { statOnce } from "./file-looks.js?v=80bf9a4d9138";
+import fs from "../../site/shim/fs.js?v=31456b886883";
+import path from "../../site/shim/path.js?v=31456b886883";
+import { fileURLToPath } from "../../site/shim/url.js?v=31456b886883";
+import { dataDir } from "../../site/shim/log.js?v=31456b886883";
+import { identityKey, sameSuffix, suffixOf } from "./names.js?v=31456b886883";
+import { writeFileAtomic } from "../../site/shim/atomic.js?v=31456b886883";
+import { statOnce } from "./file-looks.js?v=31456b886883";
 
 export const ALIAS_FILE = path.join("players", "aliases.json");
 const ID = /^[a-z][a-z0-9.'-]{2,15}$/;
