@@ -8,7 +8,7 @@ import { valueLook } from "./player-table.js";
 import { POOL_VIEWS } from "./pool-view.js";
 import { doubtfulNow } from "./figures.js";
 import { lockButton } from "./late-optimize-view.js";
-import { stepHtml } from "./min-step.js";
+import { stepHtml, wholeText } from "./min-step.js";
 import {
   SORT_CHIPS,
   POS_CHIPS,
@@ -63,7 +63,13 @@ const marksHtml = (p, mark) => `${listRoleHtml(mark?.chip)}${restDot(p)}${status
 const minutesEndHtml = (p, mark) =>
   (mark?.a || mark?.m
     ? undoChipHtml(p.dk_id, mark.a ? "a" : "m", mark.a ?? mark.m).replace('class="cundo"', 'class="cundo ph-un"')
-    : "") + stepHtml(`<span class="ph-mlab">min</span>`, p.dk_id, p.team, p.minutes == null);
+    : "") +
+  stepHtml(
+    `<span class="ph-mlab">${p.minutes == null ? "" : `<b>${esc(wholeText(p.minutes))}</b> `}min</span>`, // his minutes between the minus and plus that move them (Adam 9:14 PM 12-24: no minutes where they should be)
+    p.dk_id,
+    p.team,
+    p.minutes == null,
+  );
 
 /** One player row. x: { lock, ex, no (Sets of dk_ids; no: the open NO list's men, tagged as in the desktop's row), colourOf(team), when(tip), L (Late Optimize's view, or null), tab }. In Late Optimize the lock is its own (late-optimize-view.js
  *  lockButton): a Lock at any spot, or a Started man at the position chip's slot, as on the desktop. */
