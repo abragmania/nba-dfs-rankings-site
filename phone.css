@@ -206,7 +206,7 @@ body.phone #opt .actnote.bstate{display:none} /* the Built lineups list on the s
 .ph-l2 b.val,.ph-l3 b.val{color:var(--gr)}
 
 /* a Build slot shows the whole name, wrapped to a second line rather than cut (walk-through 12-04, item 4) */
-.ph-slot .ph-nm{font-size:0.875rem;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.15;overflow-wrap:anywhere;flex:1 1 auto}
+.ph-slot .ph-nm{font-size:0.875rem;white-space:nowrap;overflow:hidden;text-overflow:clip;line-height:1.15;flex:1 1 auto} /* one line: phone-draw.js fits a name too wide for it (fit-names.js) */
 .ph-slot .ph-l1{align-items:center}
 .ph-slot .ph-tm{min-width:5.25rem}
 

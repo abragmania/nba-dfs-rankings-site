@@ -108,6 +108,22 @@ body.inj-on .fbar{display:none}
 .ij-foot p{margin:0 0 0.3rem}
 .ij-foot:empty{display:none}
 
+/* An iPad either way up (columns.js IPAD_QUERY): the games two across, every tile's words on one line */
+@media (pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1399px){
+  body:not(.phone) .ij-grid{columns:2;column-gap:0.75rem}
+  body:not(.phone) .ij-game{margin-bottom:0.75rem}
+  body:not(.phone) .ij-game>header{gap:0.5rem;padding:0.4rem 0.6rem;justify-content:space-between}
+  body:not(.phone) .ij-tip{font-size:0.8125rem}
+  body:not(.phone) .ij-mu{gap:0.25rem}body:not(.phone) .ij-mu .logo{width:1.4rem;height:1.4rem}body:not(.phone) .ij-mu b{font-size:0.95rem}body:not(.phone) .ij-mu i{margin:0}
+  body:not(.phone) .ij-line{margin-left:0;font-size:0.75rem}
+  body:not(.phone) .ij-team{padding:0.45rem 0.6rem 0.65rem}
+  body:not(.phone) .ij-big{grid-template-columns:4.8rem minmax(0,1fr);gap:0.6rem;padding:0.4rem 0.5rem 0.4rem 0.45rem}
+  body:not(.phone) .ij-face{width:4.8rem;height:3.8rem;margin-left:0.15rem}
+  body:not(.phone) .ij-big .ij-nm{font-size:1.3rem}
+  body:not(.phone) .ij-l2{gap:0.4rem}
+  body:not(.phone) .ij-why{font-size:0.95rem}
+}
+
 /* ---------- light ---------- */
 body.light .ij-tier.t-star{background:#e0a100}
 body.light .ij-faint .ij-tier.t-star{background:none;color:#8a5a00;box-shadow:inset 0 0 0 0.06rem #c98a00} /* outlined on the quiet lines here too, never amber on amber */

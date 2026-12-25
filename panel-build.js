@@ -1,15 +1,15 @@
 // The optimizer panel's Build: the ready check, the build, the end notice and the late-swap build, moved out of panel.js.
-import { lsBuild } from "./lateswap-run.js?v=1db40e754f13";
-import { readSettings, logicRefusal } from "./settings-panel.js?v=1db40e754f13";
-import { retryWork, buildHand, workUnreadableWhy, NOT_LOADED } from "./work-panel.js?v=1db40e754f13";
-import { limitsRefusal, sentLimits } from "./row-limits.js?v=1db40e754f13";
-import { freshOpt, optRefusal } from "./opt-store.js?v=1db40e754f13";
-import { frozenMen } from "./lineups-list.js?v=1db40e754f13";
-import { keepBuild, markOld } from "./lineups-panel.js?v=1db40e754f13";
-import { newBuild } from "./recent-builds.js?v=1db40e754f13";
-import { keysOf, figuresDiffer, rowsIn } from "./build-stamps.js?v=1db40e754f13";
-import { watchBuild, endWatch, showWait, waitToBuild } from "./build-progress.js?v=1db40e754f13";
-import { postBuild, render, own, liveOf, limOf, markBad, logicOf } from "./panel.js?v=1db40e754f13";
+import { lsBuild } from "./lateswap-run.js?v=fb2d0c339fe3";
+import { readSettings, logicRefusal } from "./settings-panel.js?v=fb2d0c339fe3";
+import { retryWork, buildHand, workUnreadableWhy, NOT_LOADED } from "./work-panel.js?v=fb2d0c339fe3";
+import { limitsRefusal, sentLimits } from "./row-limits.js?v=fb2d0c339fe3";
+import { freshOpt, optRefusal } from "./opt-store.js?v=fb2d0c339fe3";
+import { frozenMen } from "./lineups-list.js?v=fb2d0c339fe3";
+import { keepBuild, markOld } from "./lineups-panel.js?v=fb2d0c339fe3";
+import { newBuild } from "./recent-builds.js?v=fb2d0c339fe3";
+import { keysOf, figuresDiffer, rowsIn } from "./build-stamps.js?v=fb2d0c339fe3";
+import { watchBuild, endWatch, showWait, waitToBuild } from "./build-progress.js?v=fb2d0c339fe3";
+import { postBuild, render, own, liveOf, limOf, markBad, logicOf } from "./panel.js?v=fb2d0c339fe3";
 
 const NOT_REACHED = "your change has not reached the board yet.";
 

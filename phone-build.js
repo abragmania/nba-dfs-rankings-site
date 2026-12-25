@@ -1,12 +1,12 @@
 // The phone view's Build screen markup (phone design C): the Locked and Excl. chips with an x, then the built lineups, each a header and eight two-line slots.
 // Pure strings, tested in node. Every click is the desktop's own: a chip's x is data-unpick (board.js, picks.unpick), a slot opens the card with data-dk-id.
-import { esc, ICON } from "./board-util.js?v=1db40e754f13";
-import { SLOTS } from "./slots.js?v=1db40e754f13";
-import { isOutNow, totals } from "./card-row.js?v=1db40e754f13";
-import { boostLineHtml } from "./logic-screen.js?v=1db40e754f13";
-import { offBoardMen, offBoardLabel } from "./lineups-tab.js?v=1db40e754f13";
-import { madeText } from "./out-flags.js?v=1db40e754f13";
-import { pickChips, lineupFigures, slotView, CHIP_MAX } from "./phone-model.js?v=1db40e754f13";
+import { esc, ICON } from "./board-util.js?v=fb2d0c339fe3";
+import { SLOTS } from "./slots.js?v=fb2d0c339fe3";
+import { isOutNow, totals } from "./card-row.js?v=fb2d0c339fe3";
+import { boostLineHtml } from "./logic-screen.js?v=fb2d0c339fe3";
+import { offBoardMen, offBoardLabel } from "./lineups-tab.js?v=fb2d0c339fe3";
+import { madeText } from "./out-flags.js?v=fb2d0c339fe3";
+import { pickChips, lineupFigures, slotView, CHIP_MAX } from "./phone-model.js?v=fb2d0c339fe3";
 
 const chipHtml = (c, kind) =>
   `<span class="ph-chip ${kind}"><b>${esc(c.name)}</b><button type="button" data-unpick="${esc(c.id)}" aria-label="Remove ${esc(c.name)} from ${kind === "lk" ? "Locked" : "Excluded"}" title="${kind === "lk" ? "Unlock" : "Un-exclude"} ${esc(c.name)}">${ICON.x}</button></span>`;
@@ -32,10 +32,15 @@ export function pickRowsHtml(picks, byId, open = {}) {
 }
 
 /** The note when hand-picked men sit in the working lineup: Build keeps them in every lineup though this screen does not list them (G62). A Clear button is the panel's own (phone.js clicks it). */
-export const handNoteHtml = (n) =>
-  n > 0
-    ? `<div class="ph-hand">${n} hand-picked ${n === 1 ? "man is" : "men are"} kept in every lineup (from the Player list on a wider screen). <button type="button" data-ph-clearwork>Clear</button></div>`
-    : "";
+export const handNoteHtml = (n, names = []) => {
+  if (!(n > 0)) return "";
+  // the men by name; the count only where a name cannot be read
+  const who =
+    names.length === n && names.every(Boolean)
+      ? `${names.map(esc).join(", ")} ${n === 1 ? "is" : "are"}`
+      : `${n} hand-picked ${n === 1 ? "man is" : "men are"}`;
+  return `<div class="ph-hand">${who} kept in every lineup. <button type="button" data-ph-clearwork>Clear</button></div>`;
+};
 
 /** live: the board's rows now (a Map by dk_id) when the men carry their figures as built: whether a man is Out, or off the board, is read there; null reads the man himself. */
 function slotHtml(slot, p0, colourOf, locked, when, from, live = null) {
@@ -47,8 +52,9 @@ function slotHtml(slot, p0, colourOf, locked, when, from, live = null) {
     out = isOutNow(live?.get(p.dk_id) ?? p);
   return (
     `<button type="button" class="ph-slot${locked.has(p.dk_id) ? " lk" : ""}${out ? " out" : ""}" data-dk-id="${esc(p.dk_id)}" data-ph-from="${esc(from)}" style="--t1:${c.t1}"><span class="ph-sp">${esc(slot)}</span><span class="ph-sn">` +
-    `<span class="ph-l1"><b class="ph-nm">${esc(v.full || v.name)}</b>${out ? `<i class="ph-out">OUT</i>` : ""}<span class="ph-tm">${esc(v.matchup)}</span><span class="ph-sal">${v.sal}</span></span>` +
-    `<span class="ph-l2"><span>Proj <b>${v.proj}</b></span><span>Comb% <b>${v.own}</b></span><span>Val <b class="val">${v.val}</b></span></span></span></button>`
+    `<span class="ph-l1"><b class="ph-nm" data-fit="${esc(v.full || v.name)}">${esc(v.full || v.name)}</b>${out ? `<i class="ph-out">OUT</i>` : ""}<span class="ph-tm">${esc(v.matchup)}</span><span class="ph-sal">${v.sal}</span></span>` +
+    // no ownership for him: no Comb% and no dash, its place kept so Val stays in its column
+    `<span class="ph-l2"><span>Proj <b>${v.proj}</b></span>${typeof p.proj_own === "number" ? `<span>Comb% <b>${v.own}</b></span>` : "<span></span>"}<span>Val <b class="val">${v.val}</b></span></span></span></button>`
   );
 }
 

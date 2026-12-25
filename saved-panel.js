@@ -1,7 +1,7 @@
 // The saved lineups' page side (the cards are drawn by lineups-tab.js): the not-legal tag, Load, Delete and the tick for Download DK
 // CSV, a card's name and letter, and the read of a slate's saved list from the server. The panel's own render, POST helper and CSV step come in as `own`, so this file never imports panel.js back.
-import { esc, isoToEastern } from "./board-util.js?v=1db40e754f13";
-import { CONFIRM } from "./confirm.js?v=1db40e754f13";
+import { esc, isoToEastern } from "./board-util.js?v=fb2d0c339fe3";
+import { CONFIRM } from "./confirm.js?v=fb2d0c339fe3";
 
 /** A saved lineup the server judged not legal against tonight's slate file (its `legal` and `reasons`); "" when legal. */
 export function illegalTag(l) {

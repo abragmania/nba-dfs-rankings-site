@@ -1,10 +1,10 @@
 // The Lineups tab's drawing: the summary cells, the lineup cards, the compare, the build head, the view model and the whole tab html, moved out of lineups-tab.js.
-import { esc, money, isoToEastern, nameOpen, slateRefMs, shortTime } from "./board-util.js?v=1db40e754f13";
-import { SLOTS } from "./slots.js?v=1db40e754f13";
-import { OUT_WHY } from "./figures.js?v=1db40e754f13";
-import { roleDotHtml } from "./board-marks.js?v=1db40e754f13";
-import { cardRowHtml, capLine, lineupTag, isOutNow, gameStampHtml } from "./card-row.js?v=1db40e754f13";
-import { chipStacks, gameCountOf } from "./corr.js?v=1db40e754f13";
+import { esc, money, isoToEastern, nameOpen, slateRefMs, shortTime } from "./board-util.js?v=fb2d0c339fe3";
+import { SLOTS } from "./slots.js?v=fb2d0c339fe3";
+import { OUT_WHY } from "./figures.js?v=fb2d0c339fe3";
+import { roleDotHtml } from "./board-marks.js?v=fb2d0c339fe3";
+import { cardRowHtml, capLine, lineupTag, isOutNow, gameStampHtml } from "./card-row.js?v=fb2d0c339fe3";
+import { chipStacks, gameCountOf } from "./corr.js?v=fb2d0c339fe3";
 import {
   exposureRows,
   exposureHtml,
@@ -14,18 +14,18 @@ import {
   savedKey,
   savedKeys,
   builtFigures,
-} from "./lineups-list.js?v=1db40e754f13";
-import { swapButtonHtml, swapPanelHtml, swapOptions, lineupStarted } from "./swap-list.js?v=1db40e754f13";
-import { buildMessage } from "./build-progress.js?v=1db40e754f13";
-import { compareHtml, freshCompare } from "./lineups-compare.js?v=1db40e754f13";
-import { NAME_MAX, savedLetterOf, TAG_MAX } from "./saved-panel.js?v=1db40e754f13";
-import { HINT } from "./cell-editor.js?v=1db40e754f13";
-import { byIdInMode } from "./mode-rows.js?v=1db40e754f13";
-import { builtOnOf, cardSeat, heldOf, lateSavedKeys, isSavedLate } from "./recent-builds.js?v=1db40e754f13";
-import { nowTotal, oldLine, stateHtml, timesText } from "./build-stamps.js?v=1db40e754f13";
-import { lateHeldText } from "./late-optimize.js?v=1db40e754f13";
-import { liveMenOf, madeText } from "./out-flags.js?v=1db40e754f13";
-import { boostLineHtml } from "./logic-screen.js?v=1db40e754f13";
+} from "./lineups-list.js?v=fb2d0c339fe3";
+import { swapButtonHtml, swapPanelHtml, swapOptions, lineupStarted, swapContext } from "./swap-list.js?v=fb2d0c339fe3";
+import { buildMessage } from "./build-progress.js?v=fb2d0c339fe3";
+import { compareHtml, freshCompare } from "./lineups-compare.js?v=fb2d0c339fe3";
+import { NAME_MAX, savedLetterOf, TAG_MAX } from "./saved-panel.js?v=fb2d0c339fe3";
+import { HINT } from "./cell-editor.js?v=fb2d0c339fe3";
+import { byIdInMode } from "./mode-rows.js?v=fb2d0c339fe3";
+import { builtOnOf, cardSeat, heldOf, lateSavedKeys, isSavedLate } from "./recent-builds.js?v=fb2d0c339fe3";
+import { nowTotal, oldLine, stateHtml, timesText } from "./build-stamps.js?v=fb2d0c339fe3";
+import { lateHeldText } from "./late-optimize.js?v=fb2d0c339fe3";
+import { liveMenOf, madeText } from "./out-flags.js?v=fb2d0c339fe3";
+import { boostLineHtml } from "./logic-screen.js?v=fb2d0c339fe3";
 import {
   sortsFor,
   sortInForce,
@@ -54,7 +54,7 @@ import {
   tagsOf,
   byTag,
   pickedOf,
-} from "./lineups-tab.js?v=1db40e754f13";
+} from "./lineups-tab.js?v=fb2d0c339fe3";
 
 /** The word a lineup carries for its mode: Cash, GPP, or Late for a Late Optimize lineup (a built one from a Late run, a saved one saved from one). */
 export const modeLabel = (e) =>
@@ -66,7 +66,7 @@ export const kindOf = (e) => (KINDS.includes(modeLabel(e)) ? modeLabel(e) : "Oth
 export const kindCounts = (list) =>
   Object.fromEntries(KINDS.map((k) => [k, list.filter((e) => kindOf(e) === k).length]));
 
-export { lateSavedKeys } from "./recent-builds.js?v=1db40e754f13"; // moved there with isSavedLate (file split at a seam, 12-15)
+export { lateSavedKeys } from "./recent-builds.js?v=fb2d0c339fe3"; // moved there with isSavedLate (file split at a seam, 12-15)
 
 /**
  * Whether a built card reads "Saved ✓": its mode and men are saved. A Late run's card asks more (12-15, money): the saved copy must also have its
@@ -190,6 +190,9 @@ const summaryHtml = (cells, dash) =>
   `<div class="lt-sum">${cells.map(([l, v]) => `<div><small>${esc(l)}</small><b>${v == null ? dash(`no ${l.toLowerCase()} to show`) : esc(v)}</b></div>`).join("")}</div>`;
 
 /** A card's column heads and what a row's dot means, on the phone and iPad only (phone.css): one a card, not a label on every man. */
+/** Whether no man of a lineup has a projected ownership figure (a slate pulled before ownership is filed). Pure. */
+export const noOwnership = (men) => men.every((p) => !p || p.stale || typeof p.proj_own !== "number");
+
 const COL_HEAD = `<div class="lt-colh" aria-hidden="true"><span class="lt-dots"><b class="rdot start confirmed"></b>starter <b class="rdot bench confirmed"></b>bench · green confirmed, orange expected</span><span>Sal</span><span>Proj</span><span>Val</span><span>Comb%</span></div>`;
 
 function cardHtml(
@@ -220,7 +223,7 @@ function cardHtml(
   // The tick that picks this card for the bar's actions (Adam 12-23); a picked card is outlined.
   const picked = sel?.has(e.key) === true,
     tick = `<input type="checkbox" class="lt-tick" data-op="ltsel" data-k="${esc(e.key)}"${picked ? " checked" : ""} aria-label="Pick this lineup" title="Pick this lineup (Shift-click picks every card between)">`,
-    pickCls = picked ? " picked" : "";
+    pickCls = `${picked ? " picked" : ""}${noOwnership(e.men) ? " noown" : ""}`; // noown: no man has an ownership figure, so the card leaves its Comb% column off (lineups.css); the tab's foot says why
   const spotCtx = { spots, spotMenu, saved, names, warn: spotWarn, ready: spotsReady, text: spotText };
   // The off-the-board line reads the board now: a built card holds its men as built, so a man who left since is found by his live row.
   const bannerMen = liveMenOf(e, live).filter((p) => !(p?.stale && tagOf(e.kind, p) === "Out")), // a man gone from the rows who is Out gets his row's mark and no line
@@ -592,6 +595,51 @@ function modeCtxs(ctx, { c, P, swapCtx, swapCtxOf }) {
 }
 
 /**
+ * One build's lineups as the Lineups tab draws them (cardHtml, the same markup and figures), for the Optimizer panel under Build on an iPad, where they stay in view after
+ * Build without leaving the page (Adam 1:08 AM 12-25). b: the build; c and seat as lineupsTabHtml's. The panel's CSS shows them on an iPad only, without each card's own
+ * buttons: saving, swapping and discarding stay on the Lineups tab. At most CARD_CAP cards; the rest are counted on a line that opens the tab (G62).
+ */
+export function builtCardsHtml(P, c, b, { dash, seat }) {
+  if (!b?.lineups?.length) return "";
+  const chipRef = slateRefMs(c.name) ?? Date.now();
+  const chipWhen = (s) => (shortTime(s, chipRef) ?? "").replace(/ ([AP]M) ET$/, (_, ap) => ap.toLowerCase());
+  const own = builtFigures(b.lineups, c.byId),
+    outNames = outNamesOfCtx(c);
+  const list = entriesOf(P, true)
+    .build.filter((e) => e.bid === b.id)
+    .map((e) => prep(e, { byId: own, seat: cardSeat(seat, e.b, e.ids), outNames, knownName: c.knownName }));
+  const ctx = {
+    marks: c.marks ?? null,
+    byId: own,
+    live: c.byId,
+    tagOf: (kind, p) => lineupTag(p, c.byId, c.outNames),
+    spotText: null,
+    dash,
+    colourOf: c.colourOf,
+    chipWhen,
+    swap: { ctx: swapContext(c, seat), open: null },
+    locked: new Set(c.picks.locked),
+    savedSet: savedTest((P.saved ?? []).filter((l) => !l.swapped)),
+    names: P.svNames,
+    edit: null,
+    spots: P.spots ?? {},
+    spotMenu: null,
+    saved: P.saved ?? [],
+    spotWarn: null,
+    spotsReady: P.spotsReady === true,
+    held: null,
+    sel: null,
+  };
+  const more = list.length - CARD_CAP;
+  return `<div class="obuilt">${list
+    .slice(0, CARD_CAP)
+    .map((e) => cardHtml(e, ctx))
+    .join(
+      "",
+    )}${more > 0 ? `<button class="ol obmore" data-op="opentab">${more} more on the Lineups tab</button>` : ""}</div>`;
+}
+
+/**
  * The whole tab. P: the panel state (results, saved, lt, mode, expSort, expPos, swap, running, build, ls, svNames).
  * c: { byId, picks, picksOf?, colourOf, name }; env: { dash, seat, swapCtx (the mode on show), swapCtxOf? (mode -> that mode's, swap-list.js swapContextFor) }.
  */
@@ -775,7 +823,7 @@ export function lineupsTabHtml(P, c, { dash, seat, swapCtx, swapCtxOf = null, no
           : `<div class="lt-body"><div class="lt-cards">${none}</div></div>`);
     } else {
       body =
-        `${chips}${selBarHtml({ view, shown, P, tags, isSaved: savedSet })}<div class="lt-body"><div class="lt-ex"><div class="lt-exh" title="Exposure · ${view === "build" ? "recently generated" : "saved"} · ${counted}">Exposure · ${view === "build" ? "recently generated" : "saved"} · ${counted}</div>${ex}</div>` +
+        `${chips}${selBarHtml({ view, shown, P, tags, isSaved: savedSet })}<div class="lt-body"><div class="lt-ex${shown.length && shown.every((e) => noOwnership(e.men)) ? " noown" : ""}"><div class="lt-exh" title="Exposure · ${view === "build" ? "recently generated" : "saved"} · ${counted}">Exposure · ${view === "build" ? "recently generated" : "saved"} · ${counted}</div>${ex}</div>` +
         `<div class="lt-cards">${shown.length ? cards : none}</div></div>`;
     }
   }
@@ -797,9 +845,14 @@ export function lineupsTabHtml(P, c, { dash, seat, swapCtx, swapCtxOf = null, no
       ? `<div class="lt-run"><span>${esc(P.spotUndo.text)}</span><button class="ol sm" data-op="orderundo">Undo</button><button class="ol sm" data-op="orderokay">Keep</button></div>`
       : "";
   // The panel's notes and stale warnings sit at the foot of the tab; they belong to the last build made on this page in the panel's mode, not to every build below.
-  const noted = notes
-    ? `<div class="lt-notes"><em>The last ${esc(P.mode)} build made on this page:</em>${notes}</div>`
+  // G62: a Comb% column left off the cards and the exposure table is said here, at the foot, with why
+  const ownGone = shown.filter((e) => noOwnership(e.men)).length;
+  const ownLine = ownGone
+    ? `<div class="lt-ownnote">Comb% is left off ${ownGone} of ${shown.length} lineup${shown.length === 1 ? "" : "s"}: no projected ownership for any of their men in this pull.</div>`
     : "";
+  const noted = notes
+    ? `<div class="lt-notes"><em>The last ${esc(P.mode)} build made on this page:</em>${notes}</div>${ownLine}`
+    : ownLine;
   const stars = starStripHtml(
     starredCounts(
       inMode.map((e) => e.ids),

@@ -3,11 +3,11 @@
 // he is important (inj-model.js weightOf): a Star new or uncertain as a large tile (his picture, his name, a bold status pill with his odds, his tier and injury), a Starter as a medium line, a Star out a
 // while as a quieter line, a Starter out a while fainter still, and Role players and Probables as small plain names several to a line. Every man opens his player card (data-dk-id) by
 // board.js's one click handler; the team's name opens GM Mode on it (data-card-gm).
-import { esc, logo } from "./board-util.js?v=1db40e754f13";
-import { nickname } from "./gm-cards.js?v=1db40e754f13";
-import { ordinal } from "./gm-model.js?v=1db40e754f13";
-import { NEW_OUT_GAMES } from "./inj-model.js?v=1db40e754f13";
-import { whyHtml as tapHtml } from "./foot-notes.js?v=1db40e754f13";
+import { esc, logo } from "./board-util.js?v=fb2d0c339fe3";
+import { nickname } from "./gm-cards.js?v=fb2d0c339fe3";
+import { ordinal } from "./gm-model.js?v=fb2d0c339fe3";
+import { NEW_OUT_GAMES } from "./inj-model.js?v=fb2d0c339fe3";
+import { whyHtml as tapHtml } from "./foot-notes.js?v=fb2d0c339fe3";
 
 const PILL = { out: "OUT", doubtful: "DOUBTFUL", probable: "PROBABLE" };
 const SHORT = { out: "OUT", doubtful: "D", probable: "P" };
@@ -79,7 +79,9 @@ function teamHtml(code, men, x) {
         .map((e) => bigHtml(e, x))
         .join("") +
       of("mid").map(midHtml).join("") +
-      of("long").map(faintHtml).join("") +
+      of("long")
+        .map((e) => (x.flat ? bigHtml(e, x) : faintHtml(e))) // an iPad draws a Star out a while as a full tile too: no card is a stub there
+        .join("") +
       of("faint").map(faintHtml).join("") +
       smallLine(of("small"));
   return (

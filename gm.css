@@ -284,6 +284,60 @@ body:not(.phone) .gm-bt .gm-sal{margin-left:0;font-size:1.05rem}
 body:not(.phone) .gm-bn strong{font-size:2.4rem;line-height:2.1rem}
 body:not(.phone) .gm-rest{font-size:1.1rem}
 
+/* An iPad either way up (columns.js IPAD_QUERY; the iPad reviews of 12-25). The five stand right under the headline and take the screen's spare height. A man out behind a starter has a line of his own under the
+   starter's picture, never on it. The bench is one even grid in rotation order (--o, gm-cards.js), the men with no card even cells after it, and no red cross lies over a face */
+@media (pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1399px){
+  body:not(.phone) .gm-view{margin:0 -0.75rem} /* out to the screen's edges, the body's padding and no further */
+  body:not(.phone) .gm-five{flex:1 1 auto;height:auto;min-height:22rem;max-height:40rem;margin-top:0}
+  body:not(.phone) .gm-sc:has(.gm-of){--band:4.4rem}
+  body:not(.phone) .gm-stage>*{--H:calc(100cqh - var(--band,0rem) - 0.5rem)}
+  body:not(.phone) .gm-stage .gm-fg{left:50%;bottom:var(--band,0rem)}
+  body:not(.phone) .gm-stage .gm-bd{left:50%;bottom:calc(var(--band,0rem) + 0.4rem)}
+  body:not(.phone) .gm-stage .gm-of{left:0.35rem;bottom:0.65rem;width:2.4rem;height:3rem;aspect-ratio:auto;transform:none}
+  body:not(.phone) .gm-of .cc-hs{object-fit:cover}
+  body:not(.phone) :is(.gm-of,.gm-ol) .gm-x{left:auto;right:-0.15rem;top:-0.15rem;width:0.9rem;height:0.9rem} /* a small mark on the picture's corner, off his face */
+  body:not(.phone) .gm-stage .gm-of .gm-x path,body:not(.phone) .gm-ol .gm-x path{stroke-width:0.2rem}
+  body:not(.phone) .gm-oc{left:3.05rem;right:0.2rem;top:auto;bottom:0;height:var(--band);display:flex;flex-flow:row wrap;justify-content:flex-start;align-content:center;align-items:baseline;gap:0 0.25rem;padding:0;background:none;-webkit-mask:none;mask:none;text-align:left}
+  body:not(.phone) .gm-oc>*{display:block}
+  body:not(.phone) .gm-oc u{margin:0;font-size:1rem}
+  body:not(.phone) .gm-oc b{font-size:min(1.15rem,calc(48cqw/var(--e)))}
+  body:not(.phone) .gm-oc em{order:1;flex:0 0 100%;font-size:1rem;white-space:nowrap}
+  body:not(.phone) .gm-oc em.two span{display:inline}
+  body:not(.phone) .gm-oc em.two span+span::before{content:" · "}
+  body:not(.phone) .gm-oc .gm-big{order:2;margin:0.1rem 0 0;font-size:0.75rem}
+
+  body:not(.phone) .gm-below{grid-template-columns:repeat(5,minmax(0,1fr));gap:0.6rem;margin-bottom:0;--f:4.4rem}
+  body:not(.phone) .gm-bc,body:not(.phone) .gm-rest{display:contents}
+  body:not(.phone) :is(.gm-bn,.gm-rm){order:var(--o,300);align-self:stretch;align-content:center;padding:0.5rem 0.6rem;border-radius:0.7rem;background:linear-gradient(#0000004d,#00000026)}
+  body.light:not(.phone) :is(.gm-bn,.gm-rm){background:linear-gradient(#0000001a,#0000000d)}
+  body:not(.phone) .gm-bn.top{align-self:stretch}
+  body:not(.phone) .gm-bt .gm-nn b{font-size:min(1.6rem,calc((100cqw - var(--f)*1.05 - 4.6rem)/var(--e)));line-height:1.8rem;overflow:visible;text-overflow:clip}
+  body:not(.phone) .gm-ol .gm-nn b{font-size:min(1.6rem,calc((100cqw - var(--f)*1.05 - 2rem)/var(--e)))}
+  body:not(.phone) .gm-bt .gm-nn u{font-size:1.05rem}
+  body:not(.phone) .gm-ol em{white-space:nowrap}
+  /* a man with little or no time: his name on its own line, his position, price and minutes under it */
+  body:not(.phone) .gm-rm{grid-template-columns:auto auto minmax(0,1fr);margin:0}
+  body:not(.phone) .gm-rm b{grid-column:1/-1}
+  body:not(.phone) .gm-rm strong{justify-self:end}
+  body:not(.phone) .gm-rm em{margin:0;font-size:0.95rem;white-space:nowrap}
+  body:not(.phone) .gm-gone{order:400;grid-column:1/-1;margin:0}
+}
+/* sideways the bench cells are narrower: a gain's line stays one line */
+@media (pointer:coarse) and (min-width:1024px) and (min-height:501px) and (max-width:1399px){
+  body:not(.phone) .gm-rm em{font-size:0.9rem;letter-spacing:-0.01em}
+}
+/* upright: the five at a fixed height and the bench three across in even rows that take the rest; a starter's last name takes his card's whole width, his minutes beside his first name */
+@media (pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1023px){
+  body:not(.phone) .gm-five{flex:0 0 auto;height:40rem}
+  body:not(.phone) .gm-below{flex:1 1 0;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);--f:6rem}
+  body:not(.phone) .gm-nb{position:relative}
+  body:not(.phone) .gm-nb .gm-nn{grid-area:1/1/2/-1}
+  body:not(.phone) .gm-nb .gm-nn b{font-size:min(2.4rem,calc((100cqw - 0.6rem)/var(--e)));line-height:2.6rem;overflow:visible;text-overflow:clip}
+  body:not(.phone) .gm-nb strong{position:absolute;right:0.65rem;top:0.55rem;display:flex;align-items:baseline;gap:0.2rem;font-size:1.9rem;line-height:1.6rem}
+  body:not(.phone) .gm-nb strong s{font-size:0.95rem}
+  body:not(.phone) .gm-nb .gm-gain{margin-top:0.3rem}
+}
+
 /* ---------- the foot of the screen: what the marks mean, and what could not be read of this team; a line of its own, so it covers nobody ---------- */
 .gm-foot{flex:none;display:flex;justify-content:space-between;align-items:baseline;gap:0.3rem 2.5rem;padding:0.3rem 0 0.55rem;font-size:1rem;line-height:1.35;color:var(--soft)}
 .gm-foot p{margin:0}

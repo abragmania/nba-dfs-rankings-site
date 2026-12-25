@@ -1,7 +1,7 @@
 // Screen 1, Upload (entries late swap): drop or choose the DraftKings entries file, use the last upload, recent uploads. The file is kept on
 // disk by the server, so the screen says so and does not claim it stays in the tab. The board-age warning stays.
-import { esc } from "./lsw-common.js?v=1db40e754f13";
-import { shortTime } from "./board-util.js?v=1db40e754f13";
+import { esc } from "./lsw-common.js?v=fb2d0c339fe3";
+import { shortTime } from "./board-util.js?v=fb2d0c339fe3";
 
 const COLS = ["Entry ID", "Contest Name", "Contest ID", "Entry Fee", "PG", "SG", "SF", "PF", "C", "G", "F", "UTIL"];
 const STEPS = [
@@ -18,6 +18,13 @@ const STEPS = [
     "Export",
     "Changed entries only, one spot, or the whole file with just the changed ones edited; upload it on DraftKings' Upload Lineups page.",
   ],
+];
+/** The same four steps on a touch screen, one short line each. */
+const SHORT_STEPS = [
+  "Choose the DraftKings entries file.",
+  "Give each entry a spot, each spot a lineup.",
+  "Take a man out of spots, or edit one slot.",
+  "Download the file, upload it to DraftKings.",
 ];
 
 const when = (iso) => {
@@ -49,8 +56,8 @@ ${L.upMsg ? `<div class="msg err">${esc(L.upMsg)}</div>` : ""}
 </section>
 <aside class="how">
 <h4>How entries work</h4>
-${STEPS.map((s, i) => `<div class="step"><b>${i + 1}</b><div><h3>${s[0]}</h3><p>${esc(touch ? s[1].replace(/^Drop /, "Choose ") : s[1])}</p></div></div>`).join("")}
-<div class="agebox ${old ? "old" : ""}"><span>Board</span><b>${age ? esc(age.label) : "—"}</b><span>${age ? `${age.minutes} min old` : "age unknown"}</span></div>
+${STEPS.map((s, i) => `<div class="step"><b>${i + 1}</b><div><h3>${s[0]}</h3><p>${esc(touch ? SHORT_STEPS[i] : s[1])}</p></div></div>`).join("")}
+${touch && !age ? "" : `<div class="agebox ${old ? "old" : ""}"><span>Board</span><b>${age ? esc(age.label) : "—"}</b><span>${age ? `${age.minutes} min old` : "age unknown"}</span></div>`}
 <div class="warn">If your board is more than 30 minutes old, pull it before you fill or swap: late news will not be in these numbers.</div>
 </aside>
 <section class="cols"><h4>What the app looks for in the file</h4><div class="colgrid">${COLS.map((c) => `<span>${esc(c)}</span>`).join("")}</div></section>

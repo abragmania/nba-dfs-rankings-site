@@ -2,10 +2,10 @@
 // as pairs of team logos, and under it one team as a scene: its sentence beside its logo, the five at their positions as the largest thing on the page, a man out standing crossed out behind his
 // replacement with his name over him, the Questionable marked with who gains, the bench under the position it plays. Every man opens his player card (data-dk-id) and the team's logo and name its Console
 // page (data-card-console), both by board.js's one click handler; a team in the picker or the opponent in the head is data-gm-team, taken by gm-view.js.
-import { esc, logo, restDot } from "./board-util.js?v=1db40e754f13";
-import { TEAM_NAMES } from "./console-depth.js?v=1db40e754f13";
-import { SEATS, ageOf, backWords, gameOut, onStage, outWords, BACK_FAR } from "./gm-model.js?v=1db40e754f13";
-import { teamSentences, splitGains } from "./gm-words.js?v=1db40e754f13";
+import { esc, logo, restDot } from "./board-util.js?v=fb2d0c339fe3";
+import { TEAM_NAMES } from "./console-depth.js?v=fb2d0c339fe3";
+import { SEATS, ageOf, backWords, gameOut, onStage, outWords, BACK_FAR } from "./gm-model.js?v=fb2d0c339fe3";
+import { teamSentences, splitGains } from "./gm-words.js?v=fb2d0c339fe3";
 
 /** "Suns", "Trail Blazers": the team's name as it is said. Pure. */
 export const nickname = (code) => {
@@ -152,7 +152,7 @@ const outLine = (m, x, row) => {
       .join(" · ")}</em>`,
     beside = m.first.length + words.length + (gameOut(m) === 1 ? 5 : 0) <= OUT_LINE_MAX;
   return (
-    `<div class="gm-bn gm-ol age${ageOf(gameOut(m))} ${row}" ${open(m)}><span class="gm-th">${cut(m, x)}${CROSS}</span><div class="gm-bt">` +
+    `<div class="gm-bn gm-ol age${ageOf(gameOut(m))} ${row}" style="--o:200" ${open(m)}><span class="gm-th">${cut(m, x)}${CROSS}</span><div class="gm-bt">` +
     `<span class="gm-nn" ${wide(m)}><u>${esc(m.first)}${beside ? ` ${why}` : ""}</u><span><b>${esc(m.last)}</b></span></span>${beside ? "" : why}</div>${deltaHtml(m)}${flipBtn(m, x)}</div>`
   );
 };
@@ -166,8 +166,9 @@ const markWords = (k) =>
 const markLine = (list) =>
   list ? `<small class="gm-gain">${list.map((k) => `<span>${esc(markWords(k))}</span>`).join(" ")}</small>` : "";
 
+// --o: his place in the rotation, most minutes first, where the bench is one grid (gm.css, an iPad)
 const benchMan = (m, x, row, marks) =>
-  `<div class="gm-bn ${stateCls(m)} ${row}" ${open(m)}><span class="gm-th">${cut(m, x)}</span><div class="gm-bt">${name(m, labelOf(m))}</div>${minutes(m)}${markLine(marks.get(m.id))}${flipBtn(m, x)}</div>`;
+  `<div class="gm-bn ${stateCls(m)} ${row}" style="--o:${100 - (m.min ?? 0)}" ${open(m)}><span class="gm-th">${cut(m, x)}</span><div class="gm-bt">${name(m, labelOf(m))}</div>${minutes(m)}${markLine(marks.get(m.id))}${flipBtn(m, x)}</div>`;
 
 /**
  * The marks of the team: Map man id -> [{ sitter, at } | { sitter, more }], one for each Questionable man whose sitting gains him a start or GAIN_MIN minutes, put on that man wherever he is shown: a starter's nameplate, a bench card or a quiet line.

@@ -5,10 +5,10 @@
 // What he presses on a man, Lock, Exclude, In or Out, is a list in this page's memory and nothing else (cash-temp.js): no other tab reads it, no press saves anything, and leaving the screen and
 // coming back keeps it until Start over, another slate or a reload. The one thing that saves is Use as my working lineup, through the panel's own path.
 // The search is asked of the server only when what it reads changes (cash-share.js), in two steps: the untouched board, which the changes are compared with, then the same board with his changes.
-import { cashRanks, rankedLineup, leaveOut, questionOf, questionNow } from "./cash-rank.js?v=1db40e754f13";
-import { createShareAsk } from "./cash-share.js?v=1db40e754f13";
-import { cashContext, screenNotes } from "./cash-notes.js?v=1db40e754f13";
-import { placeByPosition, COLUMNS } from "./cash-place.js?v=1db40e754f13";
+import { cashRanks, rankedLineup, leaveOut, questionOf, questionNow } from "./cash-rank.js?v=fb2d0c339fe3";
+import { createShareAsk } from "./cash-share.js?v=fb2d0c339fe3";
+import { cashContext, screenNotes } from "./cash-notes.js?v=fb2d0c339fe3";
+import { placeByPosition, COLUMNS } from "./cash-place.js?v=fb2d0c339fe3";
 import {
   stageHtml,
   stageCardHtml,
@@ -19,20 +19,22 @@ import {
   columnHtml,
   quietColumnHtml,
   SHOWN,
-} from "./cash-cards.js?v=1db40e754f13";
-import { footHtml } from "./cash-foot.js?v=1db40e754f13";
-import { liveHtml, seatedLineup, breaksList, spotProblem } from "./cash-live.js?v=1db40e754f13";
-import { press, has, idsOf, changesSearch, settle, savedNotHere, bringSaved, lineupChange } from "./cash-temp.js?v=1db40e754f13";
-import { createWhatifLayer } from "./whatif-page.js?v=1db40e754f13";
-import { MAX_LAYER } from "./whatif-layer.js?v=1db40e754f13";
-import { timeWords, keptWords, OUT_OF_REACH } from "./cash-time.js?v=1db40e754f13";
-import { tipSpan } from "./check-clock.js?v=1db40e754f13";
-import { inMode } from "./mode-rows.js?v=1db40e754f13";
-import { filterPlayers } from "./filters.js?v=1db40e754f13";
-import { fitNames } from "./fit-names.js?v=1db40e754f13";
-import { keepFocus, slateRefMs, remScale } from "./board-util.js?v=1db40e754f13";
-import { createHeads } from "./head-src.js?v=1db40e754f13";
-import { createOddsClock } from "./q-odds.js?v=1db40e754f13";
+  noteText,
+} from "./cash-cards.js?v=fb2d0c339fe3";
+import { IPAD_QUERY } from "./columns.js?v=fb2d0c339fe3";
+import { footHtml } from "./cash-foot.js?v=fb2d0c339fe3";
+import { liveHtml, seatedLineup, breaksList, spotProblem } from "./cash-live.js?v=fb2d0c339fe3";
+import { press, has, idsOf, changesSearch, settle, savedNotHere, bringSaved, lineupChange } from "./cash-temp.js?v=fb2d0c339fe3";
+import { createWhatifLayer } from "./whatif-page.js?v=fb2d0c339fe3";
+import { MAX_LAYER } from "./whatif-layer.js?v=fb2d0c339fe3";
+import { timeWords, keptWords, OUT_OF_REACH } from "./cash-time.js?v=fb2d0c339fe3";
+import { tipSpan } from "./check-clock.js?v=fb2d0c339fe3";
+import { inMode } from "./mode-rows.js?v=fb2d0c339fe3";
+import { filterPlayers } from "./filters.js?v=fb2d0c339fe3";
+import { fitNames } from "./fit-names.js?v=fb2d0c339fe3";
+import { keepFocus, slateRefMs, remScale } from "./board-util.js?v=fb2d0c339fe3";
+import { createHeads } from "./head-src.js?v=fb2d0c339fe3";
+import { createOddsClock } from "./q-odds.js?v=fb2d0c339fe3";
 
 const TAB_COLUMNS = { ALL: COLUMNS, UTIL: COLUMNS, G: ["PG", "SG"], F: ["SF", "PF"] };
 /** The columns a position chip shows, and whether each is shown whole. Pure. */
@@ -391,10 +393,20 @@ export function createCashView({
     const sat = sitting.map((id) => cashRows().byId.get(id)).filter(Boolean),
       columnOf = (p) => st.column.get(String(p.dk_id)) ?? COLUMNS.find((k) => p.positions?.includes(k)),
       shown = columnsFor(S.tab, st.open);
+    // An iPad draws every play as the same compact card (no bigger one heading a column), and says a teammate's "X OUT" line once for a team, on its first card
+    const flat = globalThis.matchMedia?.(IPAD_QUERY).matches === true,
+      said = new Set();
+    const cardNotes = (e) =>
+      notesOf(e).filter((n) => {
+        const text = noteText([n]),
+          key = `${e.r.p.team}|${text}`;
+        if (!flat || !/ OUT\b/.test(text)) return true;
+        return said.has(key) ? false : Boolean(said.add(key));
+      });
     const html = {
       slim: slimHtml,
-      hero: (e) => heroHtml(e, notesOf(e), x),
-      row: (e) => rowHtml(e, notesOf(e), x),
+      hero: (e) => (flat ? rowHtml : heroHtml)(e, cardNotes(e), x),
+      row: (e) => rowHtml(e, cardNotes(e), x),
       sat: (p) => satHtml(p, x),
     };
     const cols = shown.map(({ pos, open }) =>

@@ -2,13 +2,13 @@
 // slim gold lines, the best other play as a big card and the rest as compact rows, then "N more"; a man Adam sits here is struck out at the column's foot. Pure strings, drawn by cash-view.js and
 // tested in node. Every man carries the same four buttons, Lock, Exclude, In and Out (cash-temp.js): they change this screen alone, so they never use the Player list's data-lock and data-excl,
 // which save. A name is fitted to its place on the page, never cut (fit-names.js reads data-fit).
-import { esc, money, logo, ICON, questionBadge, wholeText } from "./board-util.js?v=1db40e754f13";
-import { isNum, valuePer1k } from "./figures.js?v=1db40e754f13";
-import { LOCK_WORDS, sharePct, shareWords } from "./cash-rank.js?v=1db40e754f13";
-import { floorPer1k } from "./floor.js?v=1db40e754f13";
-import { oddsLine, oddsHover } from "./q-odds.js?v=1db40e754f13";
-import { starterChipHtml } from "./board-marks.js?v=1db40e754f13";
-import { stepHtml } from "./min-step.js?v=1db40e754f13";
+import { esc, money, logo, ICON, questionBadge, wholeText } from "./board-util.js?v=fb2d0c339fe3";
+import { isNum, valuePer1k } from "./figures.js?v=fb2d0c339fe3";
+import { LOCK_WORDS, sharePct, shareWords } from "./cash-rank.js?v=fb2d0c339fe3";
+import { floorPer1k } from "./floor.js?v=fb2d0c339fe3";
+import { oddsLine, oddsHover } from "./q-odds.js?v=fb2d0c339fe3";
+import { starterChipHtml } from "./board-marks.js?v=fb2d0c339fe3";
+import { stepHtml } from "./min-step.js?v=fb2d0c339fe3";
 
 /** How many men a column shows under its locks before "N more": the big card and these many rows. With a stage above, one row fewer. */
 export const SHOWN = Object.freeze({ plain: 5, stage: 4 });
@@ -105,7 +105,9 @@ export const benchChip = (p) =>
 const roleChip = (p, x) => starterChipHtml(x.chip?.(p.dk_id)) || benchChip(p);
 /** A Questionable man's odds of playing and why (q-odds.js), the count behind it on hover; "" for any other man. Pure. */
 export const oddsHtml = (odds) =>
-  odds ? `<div class="ck-odds" title="${esc(oddsHover(odds))}">${esc(oddsLine(odds))}</div>` : "";
+  odds
+    ? `<div class="ck-odds" title="${esc([oddsLine(odds), oddsHover(odds)].filter(Boolean).join(" · "))}">${esc(oddsLine(odds))}</div>`
+    : ""; // the hover carries the line whole: where it is drawn on one line (an iPad) it may be cut
 /** The badges at his name: Q with his odds, his minutes limit, his own In. Pure. */
 const badges = (r, x) => questionBadge(r.p, x.inj(r.p.dk_id), r);
 

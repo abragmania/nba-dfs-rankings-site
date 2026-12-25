@@ -5,13 +5,20 @@
 // list's (holdToShown), so a long Out man's name no longer widens the table; the Out and All views widen the Player column and the table by what their names
 // need (playerColPlan), so no name is ever clipped, and the In view goes back to the held widths.
 
+import { IPAD_QUERY } from "./columns.js?v=fb2d0c339fe3";
+import { fitNames } from "./fit-names.js?v=fb2d0c339fe3";
+
 let held = null; // { table, i: Player column, last: last column, player: its held width (px), end: the last column's held width (px), width: the table's held width (px) }
+
+/** The list's column heads on show: one a layout hides (the upright iPad's Floor pair, ui-sweep.css) takes no width, or every column after it takes its neighbour's. */
+export const shownHeads = () =>
+  [...document.querySelectorAll("#thead tr:last-child th")].filter((th) => th.getClientRects?.().length !== 0);
 
 /** Called by fixTableWidth right after it builds the table's colgroup from the full list: remembers the widths it held. */
 export function holdPlayerCol(table) {
   held = null;
   const cols = [...(table.querySelector("colgroup")?.children ?? [])],
-    heads = [...document.querySelectorAll("#thead tr:last-child th")],
+    heads = shownHeads(),
     i = heads.findIndex((th) => th.classList.contains("pl"));
   if (i < 0 || i === cols.length - 1 || cols.length !== heads.length) return;
   held = {
@@ -84,8 +91,59 @@ function neededWidth(table, i) {
   return Math.max(Math.ceil(need + sideSpace(td)), Math.ceil(head));
 }
 
+/** The least the Optimizer keeps beside the list on an iPad when the list's box is cut to a column edge (snapListBox), in rem: its working lineup and built cards still read. */
+const PANEL_MIN_REM = 21;
+let snapHooked = false;
+
+/**
+ * On an iPad (columns.js IPAD_QUERY) with the Optimizer beside the list, the list's box ends on a column's edge, never through a figure (the iPad review of 12-25: it ended
+ * halfway through Val). The column widths are measured in the browser (fixTableWidth), so CSS cannot know where an edge falls: this sets the box's width, --listw on .work,
+ * to the last column edge that leaves the Optimizer PANEL_MIN_REM, and the Optimizer takes the rest (ui-sweep.css). Elsewhere --listw is removed and the CSS grid stands.
+ */
+export function snapListBox() {
+  if (typeof document === "undefined") return;
+  const work = document.querySelector(".work"),
+    box = document.querySelector(".tbl"),
+    table = box?.querySelector("table");
+  if (!work || !table) return;
+  if (!snapHooked && globalThis.matchMedia) {
+    snapHooked = true;
+    globalThis.matchMedia(IPAD_QUERY).addEventListener?.("change", () => requestAnimationFrame(snapListBox)); // turning the iPad: the room beside the list changes
+  }
+  if (!globalThis.matchMedia?.(IPAD_QUERY).matches || !box.offsetParent) {
+    work.style.removeProperty("--listw");
+    return;
+  }
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16,
+    gap = parseFloat(getComputedStyle(work).columnGap) || 0,
+    room = work.clientWidth - gap - PANEL_MIN_REM * rem;
+  const t = table.getBoundingClientRect(),
+    b = box.getBoundingClientRect(),
+    lead = t.left + box.scrollLeft - b.left, // the box's left border and the table's place in it, at no sideways scroll
+    tail = box.offsetWidth - box.clientLeft - box.clientWidth; // the right border (and a scroll bar, if one is drawn)
+  let edge = 0;
+  for (const th of shownHeads()) {
+    const right = lead + th.getBoundingClientRect().right - t.left + tail;
+    if (right > room) break;
+    edge = right;
+  }
+  if (edge > 0) work.style.setProperty("--listw", `${Math.ceil(edge)}px`);
+  else work.style.removeProperty("--listw");
+  fitRowNames();
+}
+
+/** On an iPad the Player column is held narrow, so a long name beside its tags is drawn in its next shorter form that fits ("K. Caldwell-Pope"), never cut (fit-names.js). Each name button
+ *  keeps his whole name in data-fit, read from the button the first time it is seen. */
+function fitRowNames() {
+  const body = document.getElementById("tbody");
+  if (!body) return;
+  for (const b of body.querySelectorAll(".who .name:not([data-fit])")) b.dataset.fit = b.textContent;
+  fitNames(body);
+}
+
 /** Call after every rows render: fits the Player column to the rows on show, or puts the held widths back when the full list is on show (or when nothing can be measured). */
 export function fitPlayerCol() {
+  snapListBox();
   if (!held || !held.table.isConnected) return;
   const cols = held.table.querySelector("colgroup")?.children;
   if (!cols || cols.length !== held.last + 1) return;
