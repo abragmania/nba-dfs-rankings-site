@@ -4,6 +4,7 @@
 // checkLineup (the one validator: positions, no twin, the $50,000 cap, two games). Ranked by projection. Pure: no DOM except
 // the markup strings, tested in node.
 import { esc, money, dec1, nameOpen } from "./board-util.js";
+import { gameStampHtml } from "./card-row.js";
 import { SLOTS, SALARY_CAP, checkLineup } from "./slots.js";
 import { slateRefMs, startedSplit } from "./lateswap.js";
 import { outFor } from "./figures.js";
@@ -165,7 +166,7 @@ const sgn = (v, dash) =>
     : `<b class="${v < 0 ? "neg" : "pos0"}">${v < 0 ? "−" : "+"}${Math.abs(v).toFixed(1)}</b>`;
 
 /** The panel under the slot: the options as rows with a Use button, or the plain "no legal replacement" line. */
-export function swapPanelHtml(o, i, dash) {
+export function swapPanelHtml(o, i, dash, when = null) {
   if (o.why)
     return `<div class="swp"><div class="swn">Cannot swap ${esc(o.out?.name ?? o.out?.dk_id ?? "this man")}: ${esc(o.why)}</div></div>`;
   const head = `<div class="swh">Swap ${nameOpen(o.out.name, o.out.dk_id, "b")} (${esc(o.slot)}): ${o.options.length ? `${o.options.length} best` : "none"} at ${money(o.room)} or less<span>Left = salary left after</span></div>`;
@@ -182,7 +183,7 @@ export function swapPanelHtml(o, i, dash) {
       const mine = guessedNow(p.dk_id),
         wait = useWait(o.out, p);
       return (
-        `<tr><td class="swl">${nameOpen(p.name, p.dk_id)} <span class="pos">${esc((p.positions ?? []).join("/"))}</span> <small>${esc(p.team)}</small></td>` +
+        `<tr><td class="swl">${nameOpen(p.name, p.dk_id)} <span class="pos">${esc((p.positions ?? []).join("/"))}</span> <small>${esc(p.team)} ${gameStampHtml(p, { when, dash })}</small></td>` + // team, opponent and tip: drawn on the phone and iPad only (lineups.css hides it)
         `<td>${money(p.salary)}</td><td${at("swpj", mine)}>${dec1(p.projection)}</td><td${at("", mine || outPend)}>${sgn(diff, dash)}</td>` +
         `<td${at("", mine)}>${typeof p.value === "number" ? p.value.toFixed(2) : dash("no value in this pull")}</td>` +
         `<td${at("swo", mine)}>${typeof p.proj_own === "number" ? p.proj_own.toFixed(1) + "%" : dash("no projected ownership in this pull")}</td>` +

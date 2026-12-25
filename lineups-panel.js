@@ -210,9 +210,18 @@ export function keepScroll(el, same, draw) {
 export function fitNames(el) {
   if (globalThis.matchMedia?.(PHONE_QUERY).matches) {
     // the phone view wraps a whole name inside the row (phone.css, walk-through 12-04 item 4): never an initial there
-    for (const b of el.querySelectorAll?.(".crow .pn[data-short]") ?? [])
+    const rows = [...(el.querySelectorAll?.(".crow .pn[data-short]") ?? [])];
+    for (const b of rows) {
       if (b.title && nameForms(b.dataset.short).includes(b.textContent))
         b.textContent = b.title.replace(/^Open (.*)'s card$/, "$1");
+      b.dataset.ph = b.dataset.short;
+    }
+    // the card draws data-ph on one line (phone.css): one still too wide goes to the last name alone, then "Gilgeous-A."
+    for (const b of rows.filter((x) => isCut(x)))
+      for (const form of nameForms(b.dataset.short).slice(1)) {
+        b.dataset.ph = form;
+        if (!isCut(b)) break;
+      }
     return 0;
   }
   const all = [...(el.querySelectorAll?.(".crow .pn[data-short]") ?? [])];

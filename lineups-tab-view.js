@@ -189,6 +189,9 @@ export function summaryCells(list, { view }) {
 const summaryHtml = (cells, dash) =>
   `<div class="lt-sum">${cells.map(([l, v]) => `<div><small>${esc(l)}</small><b>${v == null ? dash(`no ${l.toLowerCase()} to show`) : esc(v)}</b></div>`).join("")}</div>`;
 
+/** A card's column heads and what a row's dot means, on the phone and iPad only (phone.css): one a card, not a label on every man. */
+const COL_HEAD = `<div class="lt-colh" aria-hidden="true"><span class="lt-dots"><b class="rdot start confirmed"></b>starter <b class="rdot bench confirmed"></b>bench · green confirmed, orange expected</span><span>Sal</span><span>Proj</span><span>Val</span><span>Comb%</span></div>`;
+
 function cardHtml(
   e,
   {
@@ -263,6 +266,7 @@ function cardHtml(
             swapOptions(e.ids, open, { ...swap.ctx, seat: cardSeat(swap.ctx.seat, e.b, e.ids) }),
             e.key,
             dash,
+            chipWhen,
           )
         : "")
     );
@@ -327,7 +331,7 @@ function cardHtml(
     tagChip = tag
       ? `<button class="lt-tag" data-op="lttag" data-t="${esc(tag)}" title="Show only the lineups labelled ${esc(tag)}">${esc(tag)}</button>`
       : "";
-  return `<div class="lc svc${e.swapped ? " swapped" : ""}${pickCls}"><div class="lch"><span class="lt-title">${tick}${title}</span><span class="lcb">${btns}</span></div>${edit?.id === e.id ? `<div class="lt-sw ed-hint">${HINT}</div>` : ""}${noLineHtml(e.l?.no)}<div class="lt-at"><span class="md${e.mode === "Cash" ? " cash" : ""}">${esc(modeLabel(e))}</span>${tagChip}${sameTag(e)} <span class="lt-time">${at ? `Saved ${esc(at)}` : dash("no time on this saved lineup")}</span>${spotChipHtml(e, spotCtx)}</div>${heldHtml(e)}${badTag(bannerMen)}${note}${ill}${noHeld}${rows}${foot}</div>`;
+  return `<div class="lc svc${e.swapped ? " swapped" : ""}${pickCls}"><div class="lch"><span class="lt-title">${tick}${title}</span><span class="lcb">${btns}</span></div>${edit?.id === e.id ? `<div class="lt-sw ed-hint">${HINT}</div>` : ""}${noLineHtml(e.l?.no)}<div class="lt-at"><span class="md${e.mode === "Cash" ? " cash" : ""}">${esc(modeLabel(e))}</span>${tagChip}${sameTag(e)} <span class="lt-time">${at ? `Saved ${esc(at)}` : dash("no time on this saved lineup")}</span>${spotChipHtml(e, spotCtx)}</div>${heldHtml(e)}${badTag(bannerMen)}${note}${ill}${noHeld}${COL_HEAD}${rows}${foot}</div>`;
 }
 
 /** The muted line under a saved lineup's heading naming the men its build left out by NO (Adam 4:50 PM 11-19): "NO: Boozer, Coward",
@@ -621,6 +625,7 @@ export function lineupsTabHtml(P, c, { dash, seat, swapCtx, swapCtxOf = null, no
     // each list's count is every kind it holds (walkthrough 12-24: 3 saved GPP lineups read "Saved 0" while Cash was lit); the kind buttons beside say how they split
     `<div class="lt-bar"><span class="lt-tabs">${tab("build", "Recently generated", allKinds(kinds.build))}${tab("saved", "Saved", allKinds(kinds.saved))}</span>${kindSwitch}` +
     `<span class="lt-tabs lt-show" title="Cards, or every lineup side by side">${showBtn("cards", "Cards")}${showBtn("compare", "Compare")}</span>` +
+    `<button type="button" class="lt-fold" data-ph-fold title="Sort, spots and Select all">More ▾</button>` +
     `<input class="search lt-q" data-lt="q" placeholder="Filter by player..." value="${esc(P.lt.q)}" autocomplete="off" aria-label="Filter lineups by player">` +
     // Compare has its own sort (every heading); the cards' sort buttons are not drawn there, so there is one set of sort controls.
     ((P.lt.show ?? "cards") === "compare"

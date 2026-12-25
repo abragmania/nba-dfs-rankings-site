@@ -169,7 +169,8 @@ export function gameStampHtml(p, { when = null, started = null, dash }) {
   const time = t
     ? `<span class="gtm${started?.has(p.dk_id) ? " gst" : ""}">${esc(String(t).replace(/pm$/, ""))}</span>` // no game tips in the morning, and the "pm" only took the name's room (Adam 7:26 PM 12-15)
     : dash("no tip time in this slate file");
-  return `<span class="gmx" title="${esc(p.game ?? "")}">${matchup} ${time}</span>`;
+  const at = opp ? `<i class="gat">${p.team === away ? "@" : "vs"} </i>` : ""; // shown on the phone and iPad only (lineups.css hides a row's <i>)
+  return `<span class="gmx" title="${esc(p.game ?? "")}">${at}${matchup} ${time}</span>`;
 }
 
 /**

@@ -97,9 +97,14 @@ export function playerRowHtml(p, x) {
   ); // Opp and Pace under him; a tap on Opp opens the breakdown as a two-column grid (opp-view.js)
 }
 
+/** The column heads over an iPad's list (phone.css shows them from 600 px; a phone labels each figure). */
+const LIST_HEAD = `<div class="ph-head" aria-hidden="true">${["Player", "Pos", "Salary", "Proj", "Min", "Comb%", "AB%", "TG%", "Val"].map((h) => `<span>${h}</span>`).join("")}</div>`;
+
 /** The list: every row, or the line saying no player matches (never blank). */
 export function listHtml(rows, x) {
-  return rows.length ? rows.map((p) => playerRowHtml(p, x)).join("") : `<div class="ph-empty">No players match.</div>`;
+  return rows.length
+    ? LIST_HEAD + rows.map((p) => playerRowHtml(p, x)).join("")
+    : `<div class="ph-empty">No players match.</div>`;
 }
 
 /** The count line over the list; while a search is typed (q) it keeps the list's whole count beside the matches (of): "1 of 170 players match "embi"". */

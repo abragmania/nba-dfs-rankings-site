@@ -278,7 +278,7 @@ export function sceneHtml(t, opp, x) {
   return (
     `<section class="gm-sc" style="--c:${esc(x.colourOf(t.code).t1)};--c2:${esc(x.colourOf(t.code).g2 ?? x.colourOf(t.code).t2 ?? x.colourOf(t.code).t1)};--rows:${rows};--rr:${rr};--sl:${sl};--cols:${widthsOf(t, marks)}"><span class="gm-abc" aria-hidden="true">${esc(t.code)}</span><span class="gm-wm" aria-hidden="true">${logo(t.code)}</span><header>` +
     `<button type="button" class="gm-tl" ${toConsole} tabindex="-1" aria-hidden="true">${logo(t.code)}</button>` +
-    `<div class="gm-say"><button type="button" class="gm-tm" ${toConsole}><h2>${esc(nickname(t.code))}</h2>${t.rotation ? `<small class="gm-rot" title="The men we expect to play 10 minutes or more">${t.rotation}-man rotation</small>` : ""}${t.b2b ? restDot({ team: t.code, rest_b2b2nd: true }) : ""}</button>` +
+    `<div class="gm-say"><button type="button" class="gm-tm" ${toConsole}><h2>${esc(nickname(t.code))}</h2>${t.rotation ? `<small class="gm-rot" title="Every man we expect to play tonight">${t.rotation}-man rotation</small>` : ""}${t.b2b ? restDot({ team: t.code, rest_b2b2nd: true }) : ""}</button>` +
     (x.whatif
       ? `<b>${esc(x.whatif)}</b><button type="button" class="gm-back" data-gm-tonight>Back to tonight</button></div>`
       : `${first ? `<b>${esc(first)}</b>` : ""}${second ? `<span>${esc(second)}</span>` : ""}</div>`) +

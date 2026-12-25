@@ -335,21 +335,55 @@ body.phone #lineups{width:100%;box-sizing:border-box} /* the .opt width the desk
 }
 @media (min-width:900px){body.phone #lineups>.lt-lx{display:none}}
 body.phone :is(#lineups,#console,#log) :is(button,input):not(.pn,.nm,.ca-tm){min-height:2.75rem}
-/* A lineup card's names are whole on a touch screen (walk-through 12-04, item 4): 13 px, wrapped inside the row, never cut to an initial ("D. Mitchell" was Davion or Donovan); lineups-panel.js fitNames leaves them be; the game stamp drops under the name when the row is short */
-body.phone #lineups .crow.lead .pn{font-size:0.8125rem;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.15;overflow-wrap:anywhere}
-/* the phone's card has no room for a whole name beside the game: the initial and the last name, on one line */
+/* A lineup card's name on a touch screen: the initial and the last name on a line of its own, the game, the status and the dot on the line under it; one too wide goes shorter (lineups-panel.js fitNames) */
+body.phone #lineups .crow.lead .pn{font-size:0.8125rem;white-space:nowrap;overflow:visible;text-overflow:clip;line-height:1.15;flex:1 1 100%;order:-2;text-align:left}
 body.phone #lineups .crow.lead .pn[data-short]{font-size:0}body.phone #lineups .crow.lead .pn[data-short]::before{content:attr(data-short);font-size:0.8125rem}
-body.phone #lineups .crow.lead .sn1{flex-wrap:wrap;row-gap:0}
+body.phone #lineups .crow.lead .pn[data-ph]::before{content:attr(data-ph)}
+body.phone #lineups .crow.lead .sn1{flex-wrap:wrap;row-gap:0;column-gap:0.25rem;align-items:center}
+body.phone #lineups .crow.lead .sn1>.pos{display:none}
+body.phone #lineups .crow.lead .rdot{margin-left:0}
+body.phone #lineups .crow.lead .gmx .gat{display:inline;font-style:normal}
+/* one row of column heads a card, with what the dots mean, in place of a label on every man */
+body.phone #lineups .lt-colh{display:grid;grid-template-columns:1.375rem 1.0625rem minmax(0,1fr) 1.375rem 2.875rem 2.25rem 2.25rem 2.625rem;column-gap:0.1875rem;padding:0.25rem 0.125rem 0.125rem 0.25rem;color:var(--mu);font-size:0.625rem;font-weight:700;text-transform:uppercase;text-align:right;border-bottom:1px solid var(--ln)}
+body.phone #lineups .lt-colh>span:nth-child(2){grid-column:5}
+body.phone #lineups .lt-dots{grid-column:1 / 5;grid-row:1;text-align:left;font-weight:500;text-transform:none}
+body.phone #lineups .lt-dots .rdot{margin:0 0.1875rem 0 0}
+/* a saved card's labels, time and spot wrap onto lines of their own; nothing lies over the buttons or the first man */
+body.phone #lineups .lt-at{height:auto;flex-wrap:wrap;white-space:normal;row-gap:0.375rem}
+body.phone #lineups .lt-time{flex:0 0 auto;overflow:visible;white-space:nowrap}
+body.phone #lineups .swt small{display:block;color:var(--mu);white-space:normal;font-size:0.625rem}
+body.phone #lineups .swt td.swl{width:auto;max-width:6.5rem}
+body.phone #lineups .swt .gmx .gat{font-style:normal}
+/* the controls, compact: the filter across the width, the sort and spot chips tight, the picked-lineup buttons only once a lineup is picked (Select all and Delete all stay) */
+body.phone #lineups .lt-q{width:100%;flex:1 1 100%}
+body.phone #lineups .lt-bar{gap:0.375rem 0.5rem}
+body.phone #lineups .lt-kinds button{padding:0.375rem 0.75rem;font-size:0.875rem}
+body.phone #lineups .lt-sort{gap:0.1875rem}
+body.phone #lineups .lt-sort button{padding:0.1875rem 0.375rem;font-size:0.6875rem}
+body.phone #lineups .lt-selbar:not(:has(.lt-seln.on)) :is(button[data-op="ltselnone"],.lt-seln,.lt-tagbox,.lt-selsep,[data-op="selsave"],[data-op="seldl"],[data-op="seldiscard"],[data-op="seltop"],[data-op="seluntag"],[data-op="seldel"]){display:none}
+/* a build's head: its title and Remove build on one row, its facts under them; with one build on show its Download is the button at the top over again */
+body.phone #lineups .lt-bh>b{flex:1 1 55%;min-width:0}
+body.phone #lineups .lt-bh>.lt-bl{order:3;flex:1 1 100%}
+body.phone #lineups .lt-bh button{margin-left:auto}
+body.phone #lineups .lt-cards:not(:has(.lt-bh ~ .lt-bh)) .lt-bdl{display:none}
+/* a phone's first lineup near the top: sort, spots and Select all wait behind More; a spot filter that is on, or a picked lineup, keeps its row on show */
+@media (max-width:599px){
+  body.phone #lineups .lt-fold{display:block;padding:0 0.625rem;background:none;border:1px solid var(--ln);color:var(--mu);font-weight:700;font-size:0.75rem}
+  body.phone.ph-lopt #lineups .lt-fold{border-color:var(--am);color:var(--am)}
+  body.phone:not(.ph-lopt) #lineups .lt-bar>.lt-sort:not(:has(button.on[data-op="ltspot"]:not([data-s="All"]))){display:none}
+  body.phone:not(.ph-lopt) #lineups .lt-selbar:not(:has(.lt-seln.on)){display:none}
+}
 body.phone #lineups .crow .corr{display:none} /* the CORR game-stack chip (card-row.js, lineups.css .corr) is dropped on the phone and iPad: it took the name's room (Adam 1:51 PM 12-04, item 11) */
 body.phone #lineups .crow.lead{min-height:2.25rem}
 /* every card row alike (Adam 2:04 PM 12-04): the name on the first line, the game stamp ("@MIA 7:30pm") always on its own line under it, both left-aligned, the whole row centred against the slot, logo and figures */
 body.phone #lineups .crow.lead{align-items:center}
 body.phone #lineups .crow.lead .sn{align-self:center}
-body.phone #lineups .crow.lead .gmx{flex:1 1 100%;order:2;margin-left:0;text-align:left;font-size:0.75rem;line-height:1.15}
-/* the four figures as an aligned group with small labels over them (Adam 2:13 PM 12-04): Sal, Proj, Val, Own in fixed columns after the swap button, so every row lines up down the card */
-body.phone #lineups .crow.lead{grid-template-columns:1.5rem 1.0625rem minmax(0,1fr) 1.5rem 3rem 2.25rem 2.25rem 2.625rem;column-gap:0.1875rem}
+body.phone #lineups .crow.lead .gmx{flex:0 0 auto;order:-1;width:auto;margin-left:0;text-align:left;font-size:0.75rem;line-height:1.15}
+/* the four figures as an aligned group (Adam 2:13 PM 12-04): Sal, Proj, Val, Own in fixed columns after the swap button, under the card's one row of heads */
+body.phone #lineups .crow.lead{grid-template-columns:1.375rem 1.0625rem minmax(0,1fr) 1.375rem 2.875rem 2.25rem 2.25rem 2.625rem;column-gap:0.1875rem}
+body.phone #lineups .crow.lead .st.in0{display:none} /* a plain In is every man's default: the word took the dot onto a third line; Out, Q and P still show */
+body.phone #lineups .crow.lead .sn1>.gmx.gmx{font-size:0.6875rem}
 body.phone #lineups .crow.lead :is(.ss,.sp,.sv,.so){display:flex;flex-direction:column;align-items:flex-end;justify-content:center;line-height:1.15;white-space:nowrap}
-body.phone #lineups .crow.lead :is(.ss,.sp,.sv,.so) i{display:block;font-style:normal;font-size:0.5rem;font-weight:600;letter-spacing:0.03125rem;text-transform:uppercase;color:var(--dim,var(--mu));opacity:.8;line-height:1}
 body.phone #lineups .crow.lead .sv{font-size:0.75rem;color:var(--tx)}
 body.phone #lineups .crow.lead .swb{width:1.5rem;height:1.5rem}
 body.phone .top .pnsum{min-height:2.75rem}
@@ -463,8 +497,8 @@ body.phone .card .ch .l2{flex-wrap:wrap;white-space:normal;gap:0.25rem 0.625rem;
 body.phone .card .ch .l2 .ptm{color:var(--tx);font-weight:700;padding-left:0.4375rem;border-left:0.1875rem solid var(--t1)}
 body.phone .card .ch .acts{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0.5rem;padding:0.75rem 0.75rem calc(0.75rem + env(safe-area-inset-bottom));background:var(--p);border-top:0.125rem solid var(--am)}
 body.phone #card .ch .acts button{justify-content:center;min-height:2.75rem;font-size:1rem;padding:0 0.75rem}
-body.phone .card .ch .acts .a-lk{background:var(--am);color:#000;border-color:var(--am)!important}
-body.phone .card .ch .acts .a-lk.on{background:var(--gr);border-color:var(--gr)!important}
+body.phone .card .ch .acts .a-lk{background:none;color:var(--am);border-color:var(--am)!important} /* filled means locked (12-24) */
+body.phone .card .ch .acts .a-lk.on{background:var(--gr);color:#000;border-color:var(--gr)!important}
 body.phone .card .ch .acts .a-ex.on{background:color-mix(in srgb,var(--rd) 30%,transparent)}
 body.phone .card .pbody{padding-bottom:6rem}
 body.phone .card .psec,body.phone .card .two,body.phone .card .psrc{margin:0 0.75rem}
@@ -480,6 +514,19 @@ body.phone .card .cf-tbl td{padding:0.25rem 0.375rem}
 body.phone .card .cflim{gap:0.125rem}
 body.phone .card .cflim .limb{width:2.5rem;height:2.5rem;font-size:0.875rem}
 @media (min-width:600px){body.phone .card .cf-tbl{max-width:40rem}} /* an iPad: the figures sit near their labels (VQA 12-09) */
+/* an iPad's card is laid out for its width, not a phone's card stretched (12-24): You set beside You get, the figures table across, buttons at a button's size */
+@media (min-width:600px){
+  body.phone #card{--cardcol:100%}
+  body.phone #card .cstrip:has(.cset){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  body.phone #card .cstrip .crole>.cset{grid-column:1;grid-row:1 / 3;margin:0}
+  body.phone #card .cstrip .crole>.cget{grid-column:2;grid-row:1}
+  body.phone #card .cstrip:has(.cset) .cinfo{grid-column:2;grid-row:2}
+  body.phone .card .ch .acts{grid-template-columns:repeat(3,minmax(0,13rem));justify-content:center}
+  body.phone #card .ch .cnbtns{grid-template-columns:repeat(2,minmax(0,13rem))}
+}
+/* the card's status tag under its own word, and no Diff row with nothing to differ */
+body.phone #card .cinfo .ci[data-cbadge]:not(:empty)::before{content:"STATUS";font-size:0.625rem;font-weight:600;letter-spacing:0.0625rem;color:var(--mu)}
+body.phone .card .cvs .df:not(:has(td:not(:empty))){display:none}
 body.phone .card .cf-tbl small.cfk{display:block;margin:0} /* a build step's DK/min over its percent: the narrow column holds both */
 body.phone #card .crole .crb{display:flex;align-items:center;gap:0.5rem}
 body.phone #card .crole .crr{gap:0.5rem 0.75rem}
@@ -500,6 +547,7 @@ body.phone .card .tn-v{font-size:1.25rem}
 body.phone .card .tn-gap b{font-size:1.0625rem}
 body.phone .card .cf-tbl tr.ckey td:first-child{font-size:0.8125rem}
 body.phone .card table.log{width:100%}
+body.phone .card .pbot .sstscroll{width:auto}body.phone .card .pbot table.sst{width:100%} /* the seasons table ends where the games table does */
 /* controls: thumb size, unselected ones legible */
 body.phone #card .crole .seg button.rs{min-height:2.75rem;min-width:2.75rem;color:var(--tx);font-size:0.875rem}
 body.phone #card .crole .seg button.rs:disabled{opacity:0.45} /* as on the desktop: at 0.7 a lit S still looked live */
@@ -520,29 +568,53 @@ body.phone .toast{bottom:calc(4.75rem + env(safe-area-inset-bottom));z-index:40}
 
 /* ---------- Tablet width (Adam 7:30 PM 12-02, iPad 820 and 1180): the phone view uses the room it has; phones under 600 px keep everything above unchanged ---------- */
 /* A phone's player row (Adam 2:07 PM 12-05: all three percentages seen): Proj, Min and Val on the first figure line, Comb%, AB% and TG% under them, one column each */
+/* the column heads over an iPad's list: one row, not a label on every man (12-24) */
+.ph-head{display:none}
 @media (max-width:599px){
-  .ph-l3{display:grid;grid-template-columns:repeat(3,max-content);justify-content:start;column-gap:1rem;row-gap:0.125rem}
+  /* Val, Salary and the other figures stand in the same place on every man: the row's button takes the whole width, the star and the lock one column at its side, one over the other */
+  .ph-pr{grid-template-columns:minmax(0,1fr) 2.75rem}
+  .ph-pr>.ph-main{justify-self:stretch;width:100%;min-height:6rem;align-content:center}
+  .ph-pr>.ph-star{grid-area:1 / 2;align-self:start;margin-top:0.25rem}
+  .ph-pr>:is(.ph-lock,.lslk){grid-area:1 / 2;align-self:end;margin-bottom:0.25rem}
+  .ph-l3{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1.45fr) minmax(0,0.9fr);column-gap:0.5rem;row-gap:0.125rem}
   .ph-l3>span:last-child{order:1}.ph-l3>span:nth-child(3),.ph-l3>.ph-tg{order:2}
+  /* In / Out / All and the Check chip share a row */
+  .ph-chips{grid-template-columns:minmax(0,1fr) auto}
+  .ph-chips>:is(.ph-sorts,.ph-pos){grid-column:1 / -1}
+  .ph-chips>.ph-flags{grid-column:2}
 }
 @media (min-width:600px){
-  /* Players: one row is a table line, name and matchup at the left, then Pos, Salary, Proj, Min, Comb%, AB%, TG% (Adam 2:10 PM 12-10) and Val, each under its label */
-  .ph-main{grid-template-columns:minmax(0,1fr) 3rem 4.75rem repeat(6,4.5rem);grid-template-rows:auto auto;align-items:center;column-gap:0.375rem;row-gap:0.125rem}
+  /* Players: one row is a table line, name and matchup at the left, then Pos, Salary, Proj, Min, Comb%, AB%, TG% (Adam 2:10 PM 12-10) and Val, under the list's one row of heads. His minutes
+     show once, between their minus and plus: the stepper (in the line under the row) is stood over the Min column, the separate model's "new" figure under it */
+  #phList{--w-pos:3rem;--w-sal:4.75rem;--w-n:4.25rem;--w-min:7.5rem;--w-gap:0.375rem;--w-ox:0rem}
+  .ph-pr{position:relative;grid-template-columns:minmax(0,1fr) 2.75rem 2.75rem}
+  .ph-pr>.ph-main{justify-self:stretch;width:100%}
+  .ph-main,.ph-head{grid-template-columns:minmax(0,1fr) var(--w-pos) var(--w-sal) var(--w-n) var(--w-min) repeat(4,var(--w-n));column-gap:var(--w-gap)}
+  .ph-head{display:grid;position:sticky;top:0;z-index:3;padding:0.25rem calc(5.75rem + var(--w-ox)) 0.25rem 0;background:var(--bg);border-bottom:1px solid var(--ln);color:var(--mu);font-size:0.75rem;text-align:right}
+  .ph-head>span:nth-child(-n+2){text-align:left}.ph-head>span:nth-child(5){text-align:center}
+  .ph-main{grid-template-rows:auto auto;align-items:center;row-gap:0.125rem}
   .ph-main .ph-l1,.ph-main .ph-l3{display:contents}
-  .ph-main .ph-nm{grid-column:1;grid-row:1}
-  .ph-main .ph-l2{grid-column:1;grid-row:2;min-width:0;overflow:hidden}
-  .ph-main .ph-pos,.ph-main .ph-sal,.ph-main .ph-l3>span{grid-row:1 / 3;display:flex;flex-direction:column;align-items:flex-end;gap:0.0625rem;text-align:right;font-size:0.6875rem;font-weight:400;color:var(--mu)}
-  .ph-main .ph-pos{grid-column:2;align-items:flex-start;font-weight:700}.ph-main .ph-sal{grid-column:3}
-  .ph-main .ph-pos::before,.ph-main .ph-sal::before{color:var(--mu);font-weight:400;font-size:0.6875rem}
-  .ph-main .ph-pos::before{content:"Pos"}.ph-main .ph-sal::before{content:"Salary"}
-  .ph-main .ph-l3>span:nth-child(1){grid-column:4}.ph-main .ph-l3>span:nth-child(2){grid-column:5}.ph-main .ph-l3>span:nth-child(3){grid-column:6}.ph-main .ph-l3>.ph-so{display:flex;grid-column:7}.ph-main .ph-l3>.ph-tg:not(.ph-so){display:flex;grid-column:8}.ph-main .ph-l3>span:last-child{grid-column:9}
-  .ph-main .ph-l3 b,.ph-main .ph-sal,.ph-main .ph-pos{font-size:0.9375rem}.ph-main .ph-pos{color:var(--am)}
+  .ph-main .ph-nm{grid-column:1;grid-row:1;white-space:normal}
+  .ph-main .ph-l2{grid-column:1;grid-row:2;min-width:0;flex-wrap:wrap;row-gap:0}
+  .ph-main .ph-pos,.ph-main .ph-sal,.ph-main .ph-l3>span{grid-row:1 / 3;display:flex;flex-direction:column;align-items:flex-end;text-align:right;font-size:0}
+  .ph-main .ph-pos{grid-column:2;align-items:flex-start;font-weight:700;color:var(--am)}.ph-main .ph-sal{grid-column:3}
+  .ph-main .ph-l3>span:nth-child(1){grid-column:4}.ph-main .ph-l3>span:nth-child(2){grid-column:5;align-self:stretch;align-items:center;justify-content:flex-end}.ph-main .ph-l3>span:nth-child(3){grid-column:6}.ph-main .ph-l3>.ph-so{display:flex;grid-column:7}.ph-main .ph-l3>.ph-tg:not(.ph-so){display:flex;grid-column:8}.ph-main .ph-l3>span:last-child{grid-column:9}
+  .ph-main .ph-l3>span:nth-child(2)>b{display:none}
+  .ph-main .ph-l3 b,.ph-main .ph-sal,.ph-main .ph-pos{font-size:0.9375rem}
+  .ph-main .ph-l3 .ph-nmin,.ph-main .ph-l3>span>:not(b){font-size:0.75rem}
   .ph-main .ph-sal{color:var(--tx);font-weight:700}
+  .ph-ox .mstep{position:absolute;top:0.375rem;right:calc(5.75rem + var(--w-ox) + 4 * var(--w-n) + 4 * var(--w-gap));width:var(--w-min);justify-content:center;margin:0}
+  .ph-ox .mstep .msb{width:2.5rem;height:2.5rem}
+  .ph-ox .ph-mlab{min-width:1.75rem;text-align:center;font-size:0}
+  .ph-ox .ph-mlab:not(:has(b))::after{content:"—";font-size:1rem}
   .ph-chips{max-width:none;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:1rem}
   .ph-chips .ph-crow.ph-pos{grid-template-columns:repeat(8,minmax(0,6rem))}.ph-chips .ph-views{grid-template-columns:repeat(3,minmax(0,8rem))}
   /* Build and Lineups: the built lineups two to a row */
   #phBuild{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:0.75rem;align-items:start}
   #phBuild>:not(.ph-lu){grid-column:1 / -1}
-  body.phone #lineups .lt-cards{grid-template-columns:repeat(2,minmax(0,1fr))}  /* Console: the team card in two columns */
+  body.phone #lineups .lt-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body.phone #lineups .lt-ex .ext td.ex-name .exn>.pn.pn{max-width:none} /* an iPad's exposure table has room for every name whole */
+  /* Console: the team card in two columns */
   body.phone #console .cn:not(.one){grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"a b" "n n"}
   body.phone #console .cn:not(.one)>section:nth-child(1){grid-area:a;border-right:1px solid var(--ln);border-bottom:0}
   body.phone #console .cn:not(.one)>section:nth-child(3){grid-area:b;border-bottom:0}
@@ -560,7 +632,7 @@ body.phone .toast{bottom:calc(4.75rem + env(safe-area-inset-bottom));z-index:40}
 /* Console, a tablet on its end (600 to 899 px): one line of Pos, Player, Salary, Min, DK/min, Proj, Value and the buttons under their heads; TwoGun's two figures and the two Avg Min on a second line, each labelled there and not in the head */
 @media (min-width:600px) and (max-width:899px){
   /* Players on an iPad upright (walk-through 12-04, item 2): the figure columns are narrower so the name and game column has the room (43 of 78 names were cut at 820) */
-  .ph-main{grid-template-columns:minmax(0,1fr) 2.25rem 3.75rem repeat(6,3.5rem);column-gap:0.25rem}
+  #phList{--w-pos:3rem;--w-sal:4rem;--w-n:3.25rem;--w-min:7.25rem;--w-gap:0.25rem}
   .ph-main .ph-l3>span{white-space:nowrap}
   body.phone #console .hd,body.phone #console .row:has(>.sal){grid-template-columns:2rem minmax(0,1fr) 4rem 8rem 4rem 3.25rem 3.25rem 2.75rem 2.75rem 2.75rem}
   body.phone #console .hd>span:is(:nth-child(5),:nth-child(8),:nth-child(10),:nth-child(11)){display:none}
@@ -576,6 +648,14 @@ body.phone .toast{bottom:calc(4.75rem + env(safe-area-inset-bottom));z-index:40}
   body.phone #console .row.row.row:has(>.sal)>:is(.tgm,.tgp,.avs,.avl){display:flex;align-items:center;gap:0.375rem;justify-content:flex-start;text-align:left;font-size:0.75rem;white-space:nowrap;padding:0;background:none}
   body.phone #console .row:has(>.sal)>.tgm::before{content:"TwoGun min"}body.phone #console .row:has(>.sal)>.tgp::before{content:"TwoGun proj"}body.phone #console .row:has(>.sal)>.avs::before{content:"Avg min"}body.phone #console .row:has(>.sal)>.avl::before{content:"Last 10 min"}
   body.phone #console .row:has(>.sal)>:is(.tgm,.tgp,.avs,.avl)::before{color:var(--mu);font-weight:400;margin:0}
+}
+/* Players on an iPad on its side: Opp and Pace take a column of the man's own line, so twice as many men show; the chips one row */
+@media (min-width:900px){
+  #phList{--w-ox:14rem;--w-n:3.75rem}
+  .ph-pr{grid-template-columns:minmax(0,1fr) var(--w-ox) 2.75rem 2.75rem}
+  .ph-pr>.ph-main{grid-area:1 / 1}.ph-pr>.ph-ox{grid-area:1 / 2;padding:0 0 0 0.75rem}.ph-pr>.ph-star{grid-area:1 / 3}.ph-pr>:is(.ph-lock,.lslk){grid-area:1 / 4}
+  .ph-head{padding-right:calc(5.75rem + var(--w-ox))}
+  .ph-chips{grid-template-columns:auto minmax(21rem,1fr) minmax(0,15rem) auto;column-gap:0.75rem}
 }
 /* Console, a tablet on its side (900 px and up): every desktop column narrower, the whole man on one line under its head */
 @media (min-width:900px){

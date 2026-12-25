@@ -261,7 +261,7 @@ export function createPhone(ctx) {
     document.addEventListener("click", (e) => {
       if (!mq.matches) return;
       const t = e.target.closest?.(
-        "[data-ph-tab],[data-ph-act],[data-ph-step],[data-ph-more],[data-ph-clearwork],[data-ph-clearf],[data-card-rule],#phList [data-lslock]",
+        "[data-ph-tab],[data-ph-act],[data-ph-step],[data-ph-more],[data-ph-clearwork],[data-ph-clearf],[data-ph-fold],[data-card-rule],#phList [data-lslock]",
       );
       if (!t || t.disabled) return;
       const d = t.dataset;
@@ -274,6 +274,8 @@ export function createPhone(ctx) {
       } else if (d.phTab) go(d.phTab);
       else if (d.phAct) act(d.phAct);
       else if (d.phStep) stepCount(Number(d.phStep));
+      else if (t.hasAttribute("data-ph-fold"))
+        document.body.classList.toggle("ph-lopt"); // the Lineups tab's Sort, spot and select-all rows (phone.css)
       else if (d.phMore) {
         open[d.phMore] = !open[d.phMore];
         drawn.build = "";

@@ -151,7 +151,9 @@ const pts = (list) => list.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).jo
 
 /** Geometry and markup for a model: { svg, W, H, X, Ys: [Y for each panel or null] }. */
 export function chartParts(model) {
-  const { W, L, R, top, ph, gap } = DIMS;
+  // a phone draws the chart near its own width, so the axis and end words keep their size instead of shrinking with the drawing (12-24)
+  const narrow = globalThis.matchMedia?.("(max-width:599px)").matches;
+  const { W, L, R, top, ph, gap } = narrow ? { ...DIMS, W: 366, R: 92 } : DIMS;
   const P = model.points,
     n = P.length,
     x0 = L,
