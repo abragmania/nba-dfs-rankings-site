@@ -74,3 +74,9 @@ body.scenario-on .games,body.scenario-on main.work,body.scenario-on #dropnote,bo
 #console .wload{height:2rem;padding:0 0.5rem;background:var(--p);border:1px solid var(--am);border-radius:0.25rem;color:var(--am);font-weight:600;font-size:0.8125rem}
 #console .wl-err{color:var(--dim);font-size:0.75rem;cursor:help}
 @media (max-width:900px){#scenario .sn-sum{white-space:normal}#scenario .sn-gap{display:none}#scenario .sn-bar{gap:0.5rem}}
+/* a phone: each label heads its own line, so none is left at the end of the line above its control */
+@media (max-width:599px){#scenario .sn-bar>.sn-k{flex:0 0 100%}#scenario .sn-bar>.sn-grow{display:none}}
+/* a phone's Ripple view: the long head and the wide bar column pushed every figure off the screen */
+@media (max-width:599px){#scenario .sn-rip th.sn-nm{white-space:normal}#scenario .sn-rip td.sn-rb{min-width:4rem;padding-right:0.3rem}#scenario .sn-rip :is(th,td){padding-left:0.3rem;padding-right:0.3rem}}
+/* an upright iPad: the full table's columns close up so Value's Change is on the screen */
+@media (pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:899px){#scenario .sn-t :is(th,td),#scenario .sn-t td:first-child{padding-left:0.3rem;padding-right:0.3rem}}

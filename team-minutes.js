@@ -17,10 +17,10 @@ import {
   slide,
   wayTo,
   wrongSize,
-} from "./team-spots.js?v=a4effc2c9e01";
+} from "./team-spots.js?v=1eb5455001cf";
 
-import { CUT_OTHERS } from "./role-mean.js?v=a4effc2c9e01";
-import { trimShares } from "./team-trim.js?v=a4effc2c9e01";
+import { CUT_OTHERS } from "./role-mean.js?v=1eb5455001cf";
+import { trimShares } from "./team-trim.js?v=1eb5455001cf";
 
 /** A team's minutes in a regulation game: five spots of a game each. */
 export const TEAM_MINUTES = SPOTS.length * SPOT_MIN;

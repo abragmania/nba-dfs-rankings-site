@@ -209,6 +209,10 @@ body:not(.phone) .top .themes[popover]{display:flex}
   body:not(.phone) #tbody :is(.ctl button,.bump-btn)::after{content:"";position:absolute;inset:-0.3125rem 0} /* the tap area runs the row's height (about 37 px) though the button is drawn shorter */
   body:not(.phone) #tbody .mstep{height:2.25rem}
   body:not(.phone) #tbody .mstep .msb{width:1.75rem}
+  /* his minutes change beside the plus, in room the column and its head hold in every row: the taller stepper leaves no line under it (board-cells.css) */
+  body:not(.phone) #tbody td.num.gp:has(>.mstep),body:not(.phone) #thead th.num.gp[data-sort="minutes"]{padding-right:1.875rem}
+  body:not(.phone) #tbody td.num:has(>.madj)>:is(.mstep,.cu){transform:none}
+  body:not(.phone) #tbody td.num:has(>.mstep) .madj{left:auto;right:0.125rem;top:50%;bottom:auto;transform:translateY(-50%);font-size:0.625rem}
 }
 /* An iPad either way up: no room for whole news lines beside the filters (they never wrap: Adam 1:12 PM 12-24), so the News is one line under them that a tap opens. */
 @media (pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1399px){
@@ -258,10 +262,12 @@ body:not(.phone) .top .themes[popover]{display:flex}
   /* the Player column wide enough for every "N. Surname" whole (fit-names.js fitList), its room taken from the buttons' and figures' spacing */
   body:not(.phone):not(.fs-list) .work{column-gap:0.25rem}
   body:not(.phone):not(.fs-list) #tbody td.pl,body:not(.phone):not(.fs-list) #thead th.pl{width:12.25rem;max-width:12.25rem}
-  body:not(.phone):not(.fs-list) .tbl :is(th,td).ctl,body:not(.phone):not(.fs-list) .tbl :is(th,td).ctl:first-child{padding-left:0;width:1.625rem}
-  body:not(.phone):not(.fs-list) #tbody .ctl button{width:1.5625rem}
-  body:not(.phone):not(.fs-list) #tbody .bump-btn{min-width:1.5625rem}
+  body:not(.phone):not(.fs-list) .tbl :is(th,td).ctl,body:not(.phone):not(.fs-list) .tbl :is(th,td).ctl:first-child{padding-left:0;width:1.5rem}
+  body:not(.phone):not(.fs-list) #tbody .ctl button{width:1.4375rem}
+  body:not(.phone):not(.fs-list) #tbody .bump-btn{min-width:1.4375rem}
   body:not(.phone):not(.fs-list) .tbl :is(#thead th,#tbody td):not(.ctl):not(.bmp){padding-left:0.125rem;padding-right:0.125rem}
+  /* Min keeps its own two rooms here: his revert left of the stepper, his change right of it (board-cells.css) */
+  body:not(.phone):not(.fs-list) #tbody td.num.gp:has(>.mstep),body:not(.phone):not(.fs-list) #thead th.num.gp[data-sort="minutes"]{padding-left:0.9375rem;padding-right:1.625rem}
   body:not(.phone):not(.fs-list) #tbody .mstep .msb{width:1rem}
   body:not(.phone):not(.fs-list) #tbody .who .l1{column-gap:0.125rem}
   body:not(.phone):not(.fs-list) #tbody .who .l1>:not(.name){font-size:0.5625rem;padding-left:0.125rem;padding-right:0.125rem;margin-left:0}
@@ -269,6 +275,9 @@ body:not(.phone) .top .themes[popover]{display:flex}
 }
 /* A sideways iPad (1024 to 1399 wide) */
 @media (pointer:coarse) and (min-width:1024px) and (min-height:501px) and (max-width:1399px){
+  /* the working lineup's totals in the narrow panel: "Per open slot" ran into "Salary used" */
+  body:not(.phone) .opt .lu.wk .cap .capt{column-gap:0.25rem;font-size:0.5625rem;letter-spacing:0}
+  body:not(.phone) .opt .lu.wk .cap .capt b{font-size:1.125rem}
   body:not(.phone):not(.cash-on):not(.gm-on):not(.inj-on) #fbar .posrow{max-width:none} /* the 52rem cap (board-cells.css) is 676 px at 13px and cut two team chips off */
   /* Pull now and its status on the header's first row, beside the tabs */
   body:not(.phone) .top{flex-wrap:nowrap;column-gap:0.25rem}

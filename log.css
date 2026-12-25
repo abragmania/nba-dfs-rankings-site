@@ -41,6 +41,7 @@ body.log-on .games,body.log-on main.work,body.log-on #dropnote,body.log-on #line
 #log .lg-t tbody tr.lg-fold td{color:var(--mu);border-bottom:0}
 #log .lg-fold .lg-car{display:inline-block;width:1.1rem;color:var(--am)}
 #log .lg-who{margin-left:0.75rem}
+#log .lg-t td.lg-sm{white-space:normal} /* every small move named: the line runs on to a second one where the table is narrow, never cut */
 #log .lg-ft i,#log .lg-wh i{font-style:normal;color:var(--mu)}
 #log .lg-role .lg-ar{margin:0 0.25rem}
 #log .lg-t tbody tr.lg-man:hover td,#log .lg-t tbody tr.lg-fold:hover td{background:var(--p2)}

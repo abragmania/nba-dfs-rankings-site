@@ -2,9 +2,9 @@
 // their game; his Lock men (lateLocks) are in every lineup at whatever spot works; every other man of a game Adam marked started leaves the
 // pool; the rest is filled from the men left. With Settings off the build reads none of his settings or selections: only the pins, the Lock
 // men, the started marks and the cap. Pure (no file, network or clock: now is passed in), so the rule is tested directly (tests/late_optimize.test.mjs).
-import { startedSplit, leftOut } from "../../lateswap.js?v=a4effc2c9e01";
-import { startedOfGames } from "../../late-optimize.js?v=a4effc2c9e01";
-import { SLOTS } from "../../slots.js?v=a4effc2c9e01";
+import { startedSplit, leftOut } from "../../lateswap.js?v=1eb5455001cf";
+import { startedOfGames } from "../../late-optimize.js?v=1eb5455001cf";
+import { SLOTS } from "../../slots.js?v=1eb5455001cf";
 
 /**
  * Reads a late swap request's own fields: body.startedGames (the games he marked started: a list of the slate's game names; absent

@@ -58,6 +58,13 @@ body.light #console .ca-k-P,body.light #console .ca-k-IN,body.light #console .ca
 #console .cn .ca-fold{margin-top:0.25rem;padding-top:0.25rem;color:var(--mu);font-size:0.75rem}
 #console .cn .ca-feed h3{white-space:nowrap}
 
+/* An upright iPad: the lineup news keeps its item on one line. The desktop's wide minutes and answer columns narrow, and a row with neither gives their room to the item. */
+@media (pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1023px){
+  body:not(.phone) #console .ca-list .ca-row:not(.ca-c){grid-template-columns:6.25rem 3.75rem 3.25rem minmax(0,1fr) 3.5rem 7rem 7rem;column-gap:0.5rem}
+  body:not(.phone) #console .ca-row:has(>.ca-m.ca-none):has(>.ca-re:empty)>.ca-who:not(.ca-wide){grid-column:span 3}
+  body:not(.phone) #console .ca-row:has(>.ca-m.ca-none):has(>.ca-re:empty)>:is(.ca-m,.ca-re){display:none}
+}
+
 /* Phone (Adam 11-21): the 7-column All-teams row is wider than an iPhone; the list scrolls sideways inside its own box instead of widening the page. */
 @media (max-width:599px), (pointer:coarse) and (max-height:500px){ /* the phone view (phone-model.js PHONE_QUERY): a phone on its side too; an iPad keeps the desktop */
   #console .ca-list{overflow-x:auto}
