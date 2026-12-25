@@ -11,7 +11,7 @@ const TABS = [
   ["players", "Players", "☰"],
   ["lineups", "Lineups", "▤"],
   ["console", "Console", "▣"],
-  ["log", "Log", "≡"],
+  ["log", "Log", "▥"],
   ["more", "More", "⋯"],
 ];
 

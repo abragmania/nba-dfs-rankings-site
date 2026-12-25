@@ -120,6 +120,13 @@ body.phone.inj-on .injv{padding:0.6rem 0.5rem 0}
 body.phone .ij-head{flex-direction:column;align-items:stretch;gap:0.6rem}
 body.phone .ij-say b{font-size:1.4rem}
 body.phone .ij-say span{font-size:0.9rem}
+/* a phone: the "i" sits at the headline's right end, not alone on a line of its own; its tap area is 44 px */
+@media (max-width:599px){
+  body.phone .ij-say{position:relative}
+  body.phone .ij-say>b{padding-right:3rem}
+  body.phone .ij-say button.why{position:absolute;right:0.375rem;top:0.125rem;width:1.75rem;height:1.75rem;margin:0;font-size:0.875rem;line-height:1.625rem}
+  body.phone .ij-say button.why::after{content:"";position:absolute;inset:-0.5rem}
+}
 body.phone .injv .ij-views button{flex:1;min-height:2.75rem;padding:0 0.5rem;font-size:0.9rem}
 body.phone .ij-grid{columns:1}
 body.phone .ij-game>header{flex-wrap:wrap;gap:0.3rem 0.7rem;padding:0.4rem 0.6rem}

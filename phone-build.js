@@ -80,8 +80,7 @@ export function lineupHtml(l, { colourOf, locked: shared = new Set(), when = () 
  *  its count when there is more than one build; a line saying none when there are none. A lineup with no `bid` is one build with the rest. */
 export function builtHtml(lineups, ctx) {
   const head = `<div class="ph-bh"><b>Built lineups</b><span>${lineups.length ? `${lineups.length} · tap a slot` : ""}</span></div>`;
-  if (!lineups.length)
-    return `${head}<div class="ph-empty">No lineups built yet. Set the count and press Build lineups.</div>`;
+  if (!lineups.length) return `${head}<div class="ph-empty">No lineups built yet. Set the count and press Build.</div>`;
   const builds = new Set(lineups.map((l) => l.bid)).size;
   return (
     head +

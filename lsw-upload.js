@@ -37,10 +37,11 @@ export function uploadHtml(L) {
   const last = ups[0];
   const age = L.boardAge;
   const old = age && age.minutes > 30;
+  const touch = globalThis.matchMedia?.("(pointer:coarse)").matches; // there is nothing to drag a file with on a touch screen, so the words say to choose one
   return `<div class="up-grid">
 <section class="drop" id="lswDrop" tabindex="0">
 <svg style="width:3.25rem;height:3.25rem" viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="3"><path d="M26 36V10M14 21l12-12 12 12M8 38v6h36v-6"/></svg>
-<h2>Drop your DraftKings entries file here</h2>
+<h2>${touch ? "Choose your DraftKings entries file" : "Drop your DraftKings entries file here"}</h2>
 <p>The CSV from DraftKings, Upload Lineups page. Every entry row is read, then matched to a spot, then each spot to a lineup.</p>
 <div class="dbtn"><button class="go" data-lsw="chooseFile">Choose file</button>${last ? `<button class="go ol" data-lsw="useUpload" data-file="last">Use last upload: ${esc(stampET(last.at))}${last.entries != null ? `, ${last.entries} entries` : ""}</button>` : ""}</div>
 <small>${esc(L.upName ?? "DKEntries.csv")} · ${L.upMsg ? "this file was refused, so it was not saved" : "the file is saved on this machine, so your spots and edits are still here after a reload"}</small>
@@ -48,7 +49,7 @@ ${L.upMsg ? `<div class="msg err">${esc(L.upMsg)}</div>` : ""}
 </section>
 <aside class="how">
 <h4>How entries work</h4>
-${STEPS.map((s, i) => `<div class="step"><b>${i + 1}</b><div><h3>${s[0]}</h3><p>${esc(s[1])}</p></div></div>`).join("")}
+${STEPS.map((s, i) => `<div class="step"><b>${i + 1}</b><div><h3>${s[0]}</h3><p>${esc(touch ? s[1].replace(/^Drop /, "Choose ") : s[1])}</p></div></div>`).join("")}
 <div class="agebox ${old ? "old" : ""}"><span>Board</span><b>${age ? esc(age.label) : "—"}</b><span>${age ? `${age.minutes} min old` : "age unknown"}</span></div>
 <div class="warn">If your board is more than 30 minutes old, pull it before you fill or swap: late news will not be in these numbers.</div>
 </aside>

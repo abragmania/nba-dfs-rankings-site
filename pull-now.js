@@ -419,6 +419,7 @@ function panelHtml(s) {
   const open = (s.secOpen ?? []).includes("details"),
     f = freshnessOf(s);
   const out = [
+    '<button type="button" class="pnx" data-pn-toggle aria-label="Close"></button>', // shown on the phone only, its words drawn by phone.css, so the panel's own text stays what it says
     `<div class="pnnow ${f.cls}"><i class="pndot"></i><span>${dayHtml(f.text)}</span></div>`,
     ...shownOf(s).map(
       (c) => `<div class="pnsay ${c.tone}"${c.tone === "bad" ? ' role="alert"' : ""}>${esc(c.text)}</div>`,

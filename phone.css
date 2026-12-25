@@ -37,8 +37,14 @@ body.phone .top .pnsecs{white-space:normal} /* a section's summary (the source n
 body.phone .top .pnpanel{font-size:0.8125rem}
 body.phone .top .pnpanel :is(.pnup,.pndet,.pnact){min-height:2.75rem;font-size:0.75rem}
 body.phone .top .pnpanel :is(.pnup,.pnact){padding:0 0.875rem}
-/* Adam 5:53 PM 12-05: the desktop's own pull status (same text, colours, panel) is one compact line under the slate picker on every tab; its panel opens over the screen wherever the page is scrolled */
-body.phone .top .pnpanel{position:fixed;left:0.75rem;right:0.75rem;width:auto;min-width:0;max-width:none;top:0.75rem;max-height:calc(100dvh - 5.5rem);overflow-y:auto;z-index:25}
+/* Adam 5:53 PM 12-05: the desktop's own pull status (same text, colours, panel) is one compact line under the slate picker on every tab. Its panel opens right under that line, so the line that
+   opened it stays in sight, and carries its own Close button (phone only: the desktop closes it by a click outside). */
+.pnx{display:none}
+body.phone .top .pnpanel .pnx::before{content:"Close \2715"}
+body.phone .top .pnstat{position:relative}
+body.phone .top .pnpanel{position:absolute;left:0;right:auto;width:calc(100vw - 1.5rem);min-width:0;max-width:30rem;top:calc(100% + 0.25rem);max-height:calc(100dvh - 17rem);overflow-y:auto;z-index:25}
+body.phone .top .pnpanel .pnnow{min-height:2.75rem;align-items:center;padding-right:6rem}
+body.phone .top .pnpanel .pnx{display:block;position:absolute;top:0.5rem;right:0.5rem;min-width:5.5rem;min-height:2.75rem;padding:0 0.75rem;border:1px solid var(--ln);background:none;color:var(--tx);font:700 0.75rem "JetBrains Mono",monospace}
 body.phone .syncnote.err,body.phone .syncnote.warn{padding:0.25rem 0;border:0;background:none;font-size:0.6875rem} /* the lineup news notice: a small line at the foot too (item 5) */
 
 /* ---------- the bottom tab bar ---------- */
@@ -213,6 +219,11 @@ body.phone #opt .actnote.bstate{display:none} /* the Built lineups list on the s
 #phNews .nw-list{max-height:none;overflow:hidden}
 #phNews:not(.open) .nw-list>:nth-child(n+4){display:none}
 #phNews.open .nw-list{max-height:50dvh;overflow-y:auto;overscroll-behavior:contain}
+/* a phone has no hover to read a cut line by: its lines wrap, and the time column is only as wide as a time (the desktop keeps one line, board-cells.css) */
+@media (max-width:599px){
+  #phNews .nw-row{grid-template-columns:2.25rem minmax(0,1fr)}
+  #phNews .nw-b{white-space:normal;overflow:visible;text-overflow:clip;padding-bottom:0.125rem}
+}
 .ph-search{display:block;width:100%;min-height:2.75rem;margin:0.5rem 0;padding:0 0.75rem;background:var(--p);border:1px solid var(--ln);font-size:1rem}
 .ph-search:focus{outline:none;border-color:var(--am)}
 /* the chips wrap in their groups (sort; positions; In / Out / All), never off the screen's edge (walk-through 12-01, item 1) */
@@ -287,7 +298,16 @@ body.phone #lineups .xf{min-height:2.75rem;min-width:2.75rem}
 body.phone #lineups .lt-ex{max-height:min(22rem,45dvh);overflow-y:auto;overscroll-behavior:contain}
 body.phone #lineups .lt-cards{max-height:none;overflow-y:visible}
 body.phone #lineups{width:100%;box-sizing:border-box} /* the .opt width the desktop gives the tab left a tablet's Lineups 150 px short of the right edge */
-@media (min-width:900px){body.phone .top{grid-template-columns:auto minmax(0,1fr) auto}body.phone .top .brand{grid-column:1;grid-row:1}body.phone .top select.slate{grid-column:2;grid-row:1}body.phone .top .pullnow{grid-column:3;grid-row:1}} /* a tablet on its side: brand, slate and Pull now on one line */
+/* a tablet on its side: brand, slate (the picker or the one date), pull status, clock and Pull now on one line */
+@media (min-width:900px){
+  body.phone .top{grid-template-columns:auto auto minmax(0,1fr) auto auto}
+  body.phone .top .pngroup{display:contents} /* Pull now and its status are the grid's own cells, not one stacked box */
+  body.phone .top .brand{grid-column:1;grid-row:1}
+  body.phone .top select.slate,body.phone .top .slate.one{grid-column:2;grid-row:1;width:auto}
+  body.phone .top .pnstat,body.phone .top:has(.pnstat.fred) .pnstat{grid-column:3;grid-row:1;justify-self:center}
+  body.phone .top .tclock,body.phone .top:has(select.slate) .tclock{grid-column:4;grid-row:1;justify-self:end}
+  body.phone .top .pullnow{grid-column:5;grid-row:1}
+}
 @media (min-width:600px){body.phone #lineups .lt-sum{grid-template-columns:repeat(4,minmax(0,1fr))}body.phone #lineups .lt-acts{flex-direction:row;flex-wrap:wrap}body.phone #lineups .lt-dl{width:auto;flex:1 1 12rem}}
 @media (min-width:900px){body.phone #lineups .lt-body{grid-template-columns:24rem minmax(0,1fr)}} /* beside the lineups the table and the lineups are boxes sized to the screen again (lineups-panel.js sizeBoxes) */
 /* Lineups under 900 px (walk-through 12-04, item 3): the lineup cards come first, Save all and Download right above them, then the figure tiles, then the exposure table
@@ -340,12 +360,54 @@ body.phone #console .thead .acts .sync{flex:1 1 100%;white-space:normal}
 body.phone #console .cn h3{flex-wrap:wrap;white-space:normal;row-gap:0.25rem}
 body.phone #console .cn h3 em{flex:none;overflow:visible}
 body.phone #console .cn h3 em.n{flex:1 1 auto;min-width:0;white-space:normal}
-/* a man's row: Salary, Value and the two Avg Min figures were all placed on the projection's cell and drew over it; each gets its own labelled place (found by the 12-01 walk-through's console screen) */
-body.phone #console .row:has(>.sal){grid-template-areas:"ps who pj" "ps m d" "ps tgm tgp" "ps sal val" "ps avs avl" "ps s o"}
-body.phone #console .row>.sal{grid-area:sal;text-align:left}body.phone #console .row>.val{grid-area:val}
-body.phone #console .row>.avs{grid-area:avs;text-align:left}body.phone #console .row>.avl{grid-area:avl}
-body.phone #console .row>:is(.sal,.val,.avs,.avl)::before{color:var(--mu);font-weight:400;margin-right:0.375rem}
-body.phone #console .row>.sal::before{content:"Salary"}body.phone #console .row>.val::before{content:"Value"}body.phone #console .row>.avs::before{content:"Avg min"}body.phone #console .row>.avl::before{content:"Last 10"}
+/* a man's card on a phone: his name; Min, DK/min and Proj; six small figures, each under its own label; then S, B+ and Out side by side. A starter's slot letter is left off (his position is
+   beside his name); a bench man keeps his bench number there. */
+@media (max-width:599px){
+  body.phone #console .row:has(>.sal){grid-template-columns:repeat(6,minmax(0,1fr));grid-template-areas:"who who who who who who" "m m m d d pj" "sal sal val val tgm tgm" "tgp tgp avs avs avl avl" "s s bp bp o o";column-gap:0.5rem;row-gap:0.5rem;padding:0.625rem}
+  body.phone #console .row:has(>.sal)>.who{grid-area:who}
+  body.phone #console .row:has(>.sal)>.ps{grid-area:who;justify-self:start;align-self:center;padding:0;color:var(--mu)}
+  body.phone #console .row:has(.tg.s.on)>.ps{display:none}
+  body.phone #console .row:has(>.sal):not(:has(.tg.s.on))>.who{padding-left:1.75rem}
+  body.phone #console .row:has(>.sal)>.nb-m{grid-area:m}body.phone #console .row:has(>.sal)>.nb-d{grid-area:d}
+  body.phone #console .row:has(>.sal)>span.r:not(.ro){grid-area:pj;align-items:flex-end}
+  body.phone #console .row:has(>.sal)>.sal{grid-area:sal}body.phone #console .row:has(>.sal)>.val{grid-area:val}
+  body.phone #console .row:has(>.sal)>.tgm{grid-area:tgm}body.phone #console .row:has(>.sal)>.tgp{grid-area:tgp}
+  body.phone #console .row:has(>.sal)>.avs{grid-area:avs}body.phone #console .row:has(>.sal)>.avl{grid-area:avl}
+  body.phone #console .row:has(>.sal)>:is(.nb-m,.nb-d,.sal,.val,.tgm,.tgp,.avs,.avl,span.r:not(.ro)){display:flex;flex-direction:column;justify-content:flex-start;gap:0.125rem;min-width:0;padding:0;background:none;box-shadow:none;align-self:stretch}
+  body.phone #console .row:has(>.sal)>:is(.nb-m,.nb-d,.sal,.val,.tgm,.tgp,.avs,.avl){align-items:flex-start;text-align:left}
+  body.phone #console .row:has(>.sal)>:is(.nb-m,.nb-d,.sal,.val,.tgm,.tgp,.avs,.avl,span.r:not(.ro))::before{color:var(--mu);font-size:0.6875rem;font-weight:400;line-height:1.2;margin:0;white-space:nowrap}
+  body.phone #console .row:has(>.sal)>.nb-m::before{content:"Min"}body.phone #console .row:has(>.sal)>.nb-d::before{content:"DK/min"}body.phone #console .row:has(>.sal)>span.r:not(.ro)::before{content:"Proj"}
+  body.phone #console .row:has(>.sal)>.sal::before{content:"Salary"}body.phone #console .row:has(>.sal)>.val::before{content:"Value"}body.phone #console .row:has(>.sal)>.tgm::before{content:"TwoGun min"}
+  body.phone #console .row:has(>.sal)>.tgp::before{content:"TwoGun proj"}body.phone #console .row:has(>.sal)>.avs::before{content:"Avg min"}body.phone #console .row:has(>.sal)>.avl::before{content:"Last 10 min"}
+  body.phone #console .row:has(>.sal)>span.r:not(.ro) .pj{font-size:1.25rem;line-height:2.75rem}
+  body.phone #console .row:has(>.sal)>.nb-d input.fin{width:100%;max-width:5rem}
+  body.phone #console .row:has(>.sal)>.tgl:nth-last-child(3){grid-area:s}
+  body.phone #console .row:has(>.sal)>.tgl:nth-last-child(2){grid-area:bp}
+  body.phone #console .row:has(>.sal)>.tgl:last-child{grid-area:o}
+  body.phone #console .row:has(>.sal)>.tgl .tg{flex:1 1 0}
+  /* the team page's lineup news: time, tag and minutes on a line, then the news and who said it across the whole width */
+  body.phone #console .cn .ca-row.ca-c{grid-template-columns:auto auto minmax(0,1fr) auto;column-gap:0.5rem}
+  body.phone #console .cn .ca-row.ca-c>.ca-m{grid-column:4;grid-row:1}
+  body.phone #console .cn .ca-row.ca-c>:is(.ca-who,.ca-sub){grid-column:1 / -1}
+  body.phone #console .ca-h{flex-wrap:wrap;row-gap:0.125rem}
+  body.phone #console .ca-h h1{font-size:1.25rem;white-space:nowrap}
+}
+/* the minutes minus and plus at thumb size; the starting five one man to a line under one another; the help button round */
+body.phone #console .mstep{gap:0.125rem}
+body.phone #console .mstep .msb{width:2.75rem;height:2.75rem;font-size:1.25rem;color:var(--tx)}
+body.phone #console .five{flex-direction:column;flex-wrap:nowrap;gap:0.25rem}
+body.phone #console .five>span>b{display:inline-block;width:1.75rem;flex:none}
+body.phone #console .help{width:2.75rem}
+body.phone #console .dc-hr{flex-wrap:wrap}body.phone #console .dc-hr small{white-space:normal} /* the depth chart's head and an Out man's line wrap rather than widen the page */
+/* a phone has no room for five positions across: each position is its own block, its men two to a row with whole names */
+@media (max-width:599px){
+  body.phone #console .dcols{grid-template-columns:minmax(0,1fr)}
+  body.phone #console .dcol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0.3125rem;align-content:start;min-height:0;padding:0 0.375rem 0.375rem;border-right:0;border-bottom:1px solid var(--ln)}
+  body.phone #console .dcol h3{grid-column:1 / -1;margin:0 -0.375rem}
+  body.phone #console .dcol .dc{margin:0}
+  body.phone #console .dchart>h2{flex-direction:column;align-items:flex-start;gap:0.375rem}
+}
+body.phone #console .oline .why,body.phone #console .oline .why .abs{white-space:normal}
 body.phone #console .ca-list .ca-row:not(.ca-c){min-width:0;grid-template-columns:auto auto minmax(0,1fr);gap:0.25rem 0.625rem;padding:0.5rem 0.625rem;align-items:center}
 body.phone #console .ca-row .ca-tm{justify-self:start}
 body.phone #console .ca-list .ca-row:not(.ca-c)>:is(.ca-who,.ca-m,.ca-re,.ca-srcs){grid-column:1 / -1;text-align:left;justify-content:flex-start}
@@ -484,45 +546,44 @@ body.phone .toast{bottom:calc(4.75rem + env(safe-area-inset-bottom));z-index:40}
   body.phone #console .cn:not(.one)>section:nth-child(1){grid-area:a;border-right:1px solid var(--ln);border-bottom:0}
   body.phone #console .cn:not(.one)>section:nth-child(3){grid-area:b;border-bottom:0}
   body.phone #console .cn:not(.one)>section:nth-child(2){grid-area:n;border-top:1px solid var(--ln);border-right:0}
-  /* Console: the column heads show again and a man is one table line (the head's cells and the row's cells are in the same order); a head cell the width has no room for is hidden */
+  /* Console: the column heads show again and each number sits under its own head (the head's cells and the row's cells are in the same order) */
   body.phone #console .hd,body.phone #console .row:has(>.sal){display:grid;column-gap:0.375rem;align-items:center;padding-left:0.75rem;padding-right:0.75rem}
   body.phone #console .hd{min-height:2rem;font-size:0.6875rem}
-  body.phone #console .hd>span:is(:nth-child(5),:nth-child(9),:nth-child(10),:nth-child(11)){display:none}
-  body.phone #console .row:has(>.sal)>:is(.sal,.val,.r:has(>.pj),.tgp){text-align:right;justify-content:flex-end}
-  body.phone #console .row:has(>.sal)>:is(.sal,.val,.nb-m,.tgp,.r:has(>.pj))::before{content:none}
-  body.phone #console .row:has(>.sal)>.tgv{align-self:center;padding:0 0.375rem}
-  body.phone #console .row:has(>.sal)>.tgm,body.phone #console .row:has(>.sal)>.tgp{box-shadow:none}
+  body.phone #console .hd>span.c,body.phone #console .hd>span:is(:nth-child(4),:nth-child(6)){text-align:center}
+  body.phone #console .hd.hd>span:nth-child(4){padding-left:0}
+  body.phone #console .row:has(>.sal)>.ps{align-self:center;padding-top:0}
+  body.phone #console .row:has(>.sal)>:is(.nb-m,.nb-d,.tgl){justify-content:center}
+  body.phone #console .row:has(>.sal)>:is(.sal,.val,.avs,.avl,.tgm,.tgp,span.r:not(.ro)){text-align:right;justify-content:flex-end}
+  body.phone #console .row:has(>.sal)>.tgv{align-self:center;padding:0 0.375rem;box-shadow:none}
 }
-/* Console, a tablet on its end (600 to 899 px): one line of Pos, Player, Salary, Min, Proj, TG Proj, Value and the buttons; DK/min, TG Min and the two Avg Min under it, labelled; DK/min under the name */
+/* Console, a tablet on its end (600 to 899 px): one line of Pos, Player, Salary, Min, DK/min, Proj, Value and the buttons under their heads; TwoGun's two figures and the two Avg Min on a second line, each labelled there and not in the head */
 @media (min-width:600px) and (max-width:899px){
   /* Players on an iPad upright (walk-through 12-04, item 2): the figure columns are narrower so the name and game column has the room (43 of 78 names were cut at 820) */
   .ph-main{grid-template-columns:minmax(0,1fr) 2.25rem 3.75rem repeat(6,3.5rem);column-gap:0.25rem}
   .ph-main .ph-l3>span{white-space:nowrap}
-  body.phone #console .hd,body.phone #console .row:has(>.sal){grid-template-columns:2rem minmax(0,1fr) 4rem 8rem 3.25rem 3.5rem 3.25rem 2.75rem 2.75rem 2.75rem}
+  body.phone #console .hd,body.phone #console .row:has(>.sal){grid-template-columns:2rem minmax(0,1fr) 4rem 8rem 4rem 3.25rem 3.25rem 2.75rem 2.75rem 2.75rem}
+  body.phone #console .hd>span:is(:nth-child(5),:nth-child(8),:nth-child(10),:nth-child(11)){display:none}
   body.phone #console .row.tot{grid-template-columns:2rem minmax(0,1fr) 4rem 8rem;grid-template-areas:none;padding:0.5rem 0.75rem}
   body.phone #console .row.tot>*{grid-area:auto}body.phone #console .row.tot .mt{width:auto;justify-self:start;padding:0}
-  body.phone #console .hd>span:nth-child(n+6):nth-child(-n+8){grid-column:auto}
-  body.phone #console .row:has(>.sal){grid-template-areas:"ps who sal m pj tgp val ts bp o" "ps d d d tgm tgm avs avs avl avl";row-gap:0.125rem;padding-top:0.5rem;padding-bottom:0.5rem}
+  body.phone #console .row:has(>.sal){grid-template-areas:"ps who sal m d pj val ts bp o" ". tgm tgm tgp tgp avs avs avl avl avl";row-gap:0.25rem;padding-top:0.5rem;padding-bottom:0.5rem}
+  body.phone #console .row:has(>.sal)>.sal{grid-area:sal}body.phone #console .row:has(>.sal)>.val{grid-area:val}
+  body.phone #console .row:has(>.sal)>.avs{grid-area:avs}body.phone #console .row:has(>.sal)>.avl{grid-area:avl}
   body.phone #console .row:has(>.sal)>.tgl:nth-last-child(3){grid-area:ts}
   body.phone #console .row:has(>.sal)>.tgl:nth-last-child(2){grid-area:bp}
   body.phone #console .row:has(>.sal)>.tgl:last-child{grid-area:o}
-  body.phone #console .row:has(>.sal)>.r:has(>.pj){grid-area:pj}
-  body.phone #console .row:has(>.sal)>:is(.nb-d,.tgm,.avs,.avl){display:flex;align-items:center;gap:0.375rem;justify-content:flex-start;text-align:left;font-size:0.75rem;white-space:nowrap}
-  body.phone #console .row:has(>.sal)>.nb-d::before{content:"DK/min"}body.phone #console .row:has(>.sal)>.tgm::before{content:"TG min"}body.phone #console .row:has(>.sal)>.avs::before{content:"Avg min"}body.phone #console .row:has(>.sal)>.avl::before{content:"Last 10"}
-  body.phone #console .row:has(>.sal)>:is(.nb-d,.tgm,.avs,.avl)::before{color:var(--mu);font-weight:400;margin:0}
-  body.phone #console .hd>span:nth-child(n){grid-column:auto}
-  body.phone #console .hd>span:nth-child(12){grid-column:8}body.phone #console .hd>span:nth-child(13){grid-column:9}body.phone #console .hd>span:nth-child(14){grid-column:10}
+  body.phone #console .row:has(>.sal)>span.r:not(.ro){grid-area:pj}
+  body.phone #console .row.row.row:has(>.sal)>:is(.tgm,.tgp,.avs,.avl){display:flex;align-items:center;gap:0.375rem;justify-content:flex-start;text-align:left;font-size:0.75rem;white-space:nowrap;padding:0;background:none}
+  body.phone #console .row:has(>.sal)>.tgm::before{content:"TwoGun min"}body.phone #console .row:has(>.sal)>.tgp::before{content:"TwoGun proj"}body.phone #console .row:has(>.sal)>.avs::before{content:"Avg min"}body.phone #console .row:has(>.sal)>.avl::before{content:"Last 10 min"}
+  body.phone #console .row:has(>.sal)>:is(.tgm,.tgp,.avs,.avl)::before{color:var(--mu);font-weight:400;margin:0}
 }
 /* Console, a tablet on its side (900 px and up): every desktop column narrower, the whole man on one line under its head */
 @media (min-width:900px){
-  body.phone #console .hd,body.phone #console .row:has(>.sal){grid-template-columns:2rem minmax(9rem,1.1fr) 4rem 8rem 3.5rem 3.25rem 3.5rem 3.25rem 3.25rem 3.25rem 3.25rem 2.75rem 2.75rem 2.75rem}
-  body.phone #console .hd>span:is(:nth-child(5),:nth-child(9),:nth-child(10),:nth-child(11)){display:block}
+  body.phone #console .hd,body.phone #console .row:has(>.sal){grid-template-columns:2rem minmax(7rem,1.1fr) 4rem 8rem 3.5rem 4.25rem 3.5rem 4rem 3.25rem 4rem 4rem 2.75rem 2.75rem 2.75rem}
   body.phone #console .row.tot{grid-template-columns:2rem minmax(9rem,1.1fr) 4rem 8rem;grid-template-areas:none;padding:0.5rem 0.75rem}
   body.phone #console .row.tot>*{grid-area:auto}body.phone #console .row.tot .mt{width:auto;justify-self:start;padding:0}
   body.phone #console .hd{font-size:0.625rem}
   body.phone #console .row:has(>.sal){grid-template-areas:none;padding-top:0.25rem;padding-bottom:0.25rem}
   body.phone #console .row:has(>.sal)>*{grid-area:auto}
-  body.phone #console .row:has(>.sal)>:is(.nb-d,.tgm,.avs,.avl)::before{content:none}
 }
 /* beside the exposure table the two card columns are about 290 px each: with the four labelled figures a name had 55 px; one column of cards keeps every name whole (Adam 2:13 PM 12-04) */
 @media (min-width:900px) and (max-width:1199px){body.phone #lineups .lt-cards{grid-template-columns:minmax(0,1fr)}}
