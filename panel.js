@@ -26,6 +26,8 @@ import {
   limitsOf,
   limitEdit,
   applyAllMax,
+  readOpenBlocks,
+  limitsSummary,
 } from "./settings-panel.js";
 import { pickedSaved, savedName } from "./saved-panel.js";
 import { workView, loadSaved, saveIds, workLineupHtml } from "./work-panel.js";
@@ -240,6 +242,7 @@ function troubleHtml(P) {
 function rulesView(P, c, lsRes, teams, games) {
   const res = P.ls ? lsRes : P.results[P.mode];
   return {
+    open: P.blkOpen?.lg === true,
     list: P.logicByMode?.[P.mode] ?? [],
     bad: P.logicBad?.[P.mode]
       ? `Your saved ${P.mode} rules could not be read (${P.logicBad[P.mode]}); none are applied and ${P.mode} builds refuse until you start a new list or add a rule.`
@@ -284,6 +287,7 @@ export function render(X) {
   const { P, el, dash } = X,
     c = X.ctx();
   if (!c.name) return;
+  P.blkOpen ??= readOpenBlocks(X.tryStore); // Team limits and Rules: closed unless he left them open in this browser
   const teams = slateTeams(c.players),
     games = slateGames(c.players);
   // Late swap mode (lateswap-panel.js) draws its own lineup block and notes; everything else is shared.
@@ -399,6 +403,13 @@ export function markBad(X) {
     const t = String(raw?.[i.dataset.b === "min" ? "teamMin" : "teamMax"] ?? "").trim();
     i.placeholder = t === "" ? (i.dataset.b === "min" ? "0" : String(N)) : t;
   });
+  // The Team limits line says what is set, which a typed box has just changed (no redraw while he types).
+  const sum = el.querySelector('[data-sum="tl"]');
+  if (sum) {
+    const s = limitsSummary(raw, liveOf(X), P.tlHeld?.[P.mode] ?? {});
+    sum.textContent = s.text;
+    sum.classList.toggle("bad", s.bad);
+  }
   // The message sits under the settings when they are open, and under the count box when they are closed (never a missing element).
   const msg = Object.values(bad)[0] ?? "";
   el.querySelectorAll(".setmsg, .cntmsg").forEach((m) => {

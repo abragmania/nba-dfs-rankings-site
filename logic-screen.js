@@ -10,6 +10,7 @@
 // opponents, a position on his team or the other team) are offered only to a raise or cut, and only once the IF part names a man. Pure but for the HTML strings.
 import { esc } from "./board-util.js";
 import { SLOTS } from "./slots.js";
+import { blockHead } from "./settings-panel.js";
 import {
   readLogic,
   LOGIC_MAX_RULES,
@@ -594,7 +595,7 @@ export function editorHtml(ed, V) {
 }
 
 /**
- * The Rules section, under the Team and game limits. V: { list (the mode's rules), bad (the saved list could not be read: the sentence, or null),
+ * The Rules section, under the Team and game limits. V: { open (the block stands open), list (the mode's rules), bad (the saved list could not be read: the sentence, or null),
  * ed (the open editor, or null), msg (why a change was not saved, or null), rows (the last build's result.logic, or null), built (its lineup count),
  * nameOf, players, teams, games }.
  */
@@ -614,14 +615,25 @@ export function rulesHtml(V) {
     })
     .join("");
   const full = V.list.length >= LOGIC_MAX_RULES ? ` disabled title="At most ${LOGIC_MAX_RULES} rules"` : "";
+  // Closed to one line until he opens it (V.open); the rules stay in the markup, hidden.
+  const sum = rulesSummary(V.list, V.bad);
   return (
-    `<div class="tlim lgs"><div class="tltop"><span class="tlt">Rules</span><button data-op="lgnew" data-k="group"${full}>+ Group limit</button><button data-op="lgnew" data-k="if"${full}>+ If-then rule</button></div>` +
+    `<div class="tlim lgs blk${V.open ? " open" : ""}">${blockHead("lg", "Rules", sum.text, V.open === true, sum.bad)}<div class="blkb"${V.open ? "" : " hidden"}><div class="tltop"><button data-op="lgnew" data-k="group"${full}>+ Group limit</button><button data-op="lgnew" data-k="if"${full}>+ If-then rule</button></div>` +
     (V.bad
       ? `<div class="tlmsg">${esc(V.bad)}</div><div class="lgadd"><button data-op="lgreset" title="Save an empty rule list in place of the one that could not be read">Start a new list</button></div>`
       : "") +
     (rows || (V.ed ? "" : `<div class="tlmsg nil">No rules yet.</div>`)) +
     (V.msg ? `<div class="tlmsg">${esc(V.msg)}</div>` : "") +
     (V.ed ? editorHtml(V.ed, V) : "") +
-    `</div>`
+    `</div></div>`
   );
+}
+
+/** The closed Rules line: "none", "2 on", "2 on, 1 off", or that the saved list could not be read. { text, bad }. Pure. */
+export function rulesSummary(list = [], bad = null) {
+  if (bad) return { text: "could not be read", bad: true };
+  const on = list.filter((r) => r.on).length,
+    off = list.length - on;
+  if (!list.length) return { text: "none", bad: false };
+  return { text: [on ? `${on} on` : "", off ? `${off} off` : ""].filter(Boolean).join(", "), bad: false };
 }

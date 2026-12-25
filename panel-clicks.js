@@ -10,6 +10,8 @@ import {
   readOverridesByMode,
   readLogicByMode,
   saveLogicStore,
+  readOpenBlocks,
+  toggleOpenBlock,
 } from "./settings-panel.js";
 import { readLogic } from "./logic-rules.js";
 import {
@@ -74,6 +76,9 @@ export function onClick(X, e) {
   switch (d.op) {
     case "setopen":
       return set({ setOpen: !P.setOpen });
+    // Team limits or Rules opened or closed in place, kept in this browser (settings-panel.js toggleOpenBlock).
+    case "blk":
+      return set({ blkOpen: toggleOpenBlock(X.tryStore, P.blkOpen ?? readOpenBlocks(X.tryStore), d.k) });
     // The newest build per mode (recent-builds.js); the board's mode picks which build and saved lineups the Lineups tab lists, and which working lineup shows (work-panel.js perModeWork, Adam 11-14/11-20: Cash and GPP keep separate lineups).
     case "mode":
       if (P.running) return X.toast("A build is running; switch Cash or GPP after it finishes.");
@@ -249,6 +254,7 @@ export function setLogic(X, list, { redraw = true } = {}) {
 /** The editor opened on a draft: editId, the id of the rule it edits (null: a new rule). */
 function openRule(X, draft, editId) {
   X.P.setOpen = true;
+  X.P.blkOpen = { ...(X.P.blkOpen ?? readOpenBlocks(X.tryStore)), lg: true }; // the editor shows where he asked for it; kept open only for this visit unless he opens the block himself
   X.P.lgEd = { mode: X.P.mode, editId, draft, msg: null, q: null };
   render(X);
   X.el.querySelector?.(".lge")?.scrollIntoView?.({ block: "nearest" });

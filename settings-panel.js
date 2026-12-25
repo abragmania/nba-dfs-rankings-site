@@ -556,6 +556,59 @@ const fallbackText = (raw, side) => {
   return t === "" ? (side === "min" ? "0" : String(N)) : t;
 };
 
+// Which of the settings' two long blocks (Team limits "tl", Rules "lg") stand open: closed until he opens one (Adam 12:04 AM 12-25: "they should not always be visible"),
+// kept per browser under its own key, never in the saved settings, so his saved settings load unchanged.
+const OPEN_KEY = "nbaboard.opt.open";
+export const BLOCKS = Object.freeze(["tl", "lg"]);
+
+/** { tl, lg }: true for a block he left open in this browser; anything unreadable is closed. */
+export function readOpenBlocks(tryStore) {
+  const got = probeJson(tryStore, OPEN_KEY),
+    v = got && got !== ABSENT ? got.value : null;
+  return Object.fromEntries(BLOCKS.map((k) => [k, v?.[k] === true]));
+}
+
+/** The open blocks with block k turned over; only block k's new state is written to this browser (a block opened for him, by + Rule, is not kept). The new set. */
+export function toggleOpenBlock(tryStore, open, k) {
+  if (!BLOCKS.includes(k)) return open;
+  const next = { ...open, [k]: !open?.[k] },
+    kept = { ...readOpenBlocks(tryStore), [k]: next[k] };
+  tryStore(() => localStorage.setItem(OPEN_KEY, JSON.stringify(kept)));
+  return next;
+}
+
+/**
+ * The closed Team limits line: what is set, short ("max 2, 3 changed", "none"). raw: the mode's typed settings; overrides: the live team and game limits;
+ * held: P.tlHeld of the mode. A team counts as changed when its own min or max differs from the Min and Max per team; a game when it has any. { text, bad }. Pure.
+ */
+export function limitsSummary(raw, overrides = {}, held = {}) {
+  const num = (f, dflt) => {
+    const t = String(raw?.[f] ?? "")
+      .replace(/,/g, "")
+      .trim();
+    return /^\d+$/.test(t) ? +t : dflt;
+  };
+  const lo = num("teamMin", 0),
+    hi = num("teamMax", N);
+  const parts = [];
+  if (lo !== 0) parts.push(`min ${lo}`);
+  if (hi !== N) parts.push(`max ${hi}`);
+  const changed = Object.entries(overrides ?? {}).filter(([k, o]) =>
+    isGameKey(k)
+      ? o?.min != null || o?.max != null
+      : (o?.min != null && o.min !== lo) || (o?.max != null && o.max !== hi),
+  ).length;
+  if (changed) parts.push(`${changed} changed`);
+  const unsaved = Object.keys(held ?? {}).length;
+  if (unsaved) parts.push(`${unsaved} not saved`);
+  return { text: parts.length ? parts.join(", ") : "none", bad: unsaved > 0 };
+}
+
+/** A block's one-line header, a button that opens and closes it in place: the title, what is set, the arrow. */
+export function blockHead(k, title, sum, open, bad = false) {
+  return `<button class="blkh" data-op="blk" data-k="${k}" aria-expanded="${open}" title="${esc(title)}: ${open ? "hide" : "show"}"><span class="blkt">${esc(title)}</span><span class="blks${bad ? " bad" : ""}" data-sum="${k}">${esc(sum)}</span><i>${open ? "▾" : "▸"}</i></button>`;
+}
+
 /**
  * The Team and game limits section (Adam 2:07 PM 12-24): the defaults line (Min per team, Max per team and Apply all, which writes the max into
  * every team's own box), then every game in tip order with its two teams under it, each with a min and a max box. A blank box has no limit of
@@ -584,12 +637,15 @@ function limitsHtml(P, raw, overrides, teams, order, input, teamMax) {
   ];
   const head = `<div class="tlr tlh"><span></span><span>min</span><span>max</span></div>`;
   const note = P.tlMsg?.mode === P.mode ? `<div class="tlmsg">${esc(P.tlMsg.text)}</div>` : "";
+  // Closed to one line until he opens it (blockHead); the boxes stay in the markup, hidden, so a held box keeps its text and its mark.
+  const open = P.blkOpen?.tl === true,
+    sum = limitsSummary(raw, overrides, held);
   return (
-    `<div class="tlim"><div class="tltop"><span class="tlt">Team and game limits</span><label>Min per team${input("teamMin")}</label><label>Max per team${input("teamMax")}</label><button class="ol sm" data-op="tlall" title="Write the Max per team into every team's max box, replacing what is there">Apply all</button></div>${note}` +
+    `<div class="tlim blk${open ? " open" : ""}">${blockHead("tl", "Team limits", sum.text, open, sum.bad)}<div class="blkb"${open ? "" : " hidden"}><div class="tltop"><label title="The least players a lineup takes from any team it uses">Min per team${input("teamMin")}</label><label title="The most players a lineup takes from one team">Max per team${input("teamMax")}</label><button class="ol sm" data-op="tlall" title="Write the Max per team into every team's max box, replacing what is there">Apply all</button></div>${note}` +
     (blocks.length
       ? `<div class="tlist">${head}${blocks.length > 1 ? head : ""}${blocks.join("")}</div>`
       : `<div class="tlmsg nil">No games on this slate yet.</div>`) +
-    `</div>`
+    `</div></div>`
   );
 }
 

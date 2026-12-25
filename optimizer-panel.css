@@ -215,6 +215,19 @@ body{--fl:#6fd0ff;--flt:var(--fl)}body.light{--flt:#0a6b9c}
 .opt .tlh span{text-align:center}
 .opt .tlgm{padding:0.1875rem 0;border-top:1px solid var(--ln)}
 .opt .tlmsg{color:var(--rd);white-space:normal;padding:0.125rem 0}
+/* Team limits and Rules close to one line saying what is set (settings-panel.js blockHead, Adam 12:04 AM 12-25); the line opens the block in place. */
+.opt .tlim.blk{padding-top:0;padding-bottom:0}
+.opt .tlim.blk.open{padding-bottom:0.375rem}
+.opt .blkh{display:flex;align-items:center;gap:0.5rem;width:100%;min-height:1.625rem;padding:0;background:none;border:0;color:var(--mu);font-size:0.6875rem;text-align:left;cursor:pointer}
+.opt .blkh .blkt{font-weight:700;color:var(--tx);white-space:nowrap}
+.opt .blkh .blks{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opt .blkh .blks.bad{color:var(--rd)}
+.opt .blkh i{font-style:normal;color:var(--mu)}
+.opt .blkh:hover .blkt,.opt .blkh:hover i{color:var(--am)}
+.opt .blkb[hidden]{display:none}
+body.phone #opt .tlim.blk{padding-top:0;padding-bottom:0}
+body.phone #opt .tlim.blk.open{padding-bottom:0.5rem}
+body.phone #opt .blkh{min-height:2.75rem;font-size:0.875rem}
 .opt .tlmsg.nil{color:var(--mu)}
 /* The Rules section under the limits (logic-screen.js): one line per rule (switch, name, the rule as a sentence, Edit, ×), what the last build did under it,
    and the editor as a sentence of choices that wraps inside the panel's width, never widening it. */
