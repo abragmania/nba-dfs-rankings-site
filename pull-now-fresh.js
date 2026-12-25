@@ -1,6 +1,6 @@
 // The Pull now freshness tag and its words: the age limits, the first tip, the age and pulled words and the freshness verdict, moved out of pull-now.js.
-import { esc, tipMs, etStamp } from "./board-util.js?v=48efd32412c1";
-import { etClock, GOOD_RESULT, busyOf } from "./pull-now.js?v=48efd32412c1";
+import { esc, tipMs, etStamp } from "./board-util.js?v=17beba72ef44";
+import { etClock, GOOD_RESULT, busyOf } from "./pull-now.js?v=17beba72ef44";
 
 // ---------- the freshness tag: one coloured word for "am I current?" (green / amber / red), beside the Pull now button ----------
 export const FRESH_WINDOW_MS = 2 * 3_600_000; // the age limits bite only in the 2 hours before the first tip (and after it)
@@ -212,7 +212,8 @@ export function freshnessOf(s) {
   if (last.result === "not_published") return mk("red", "Site not updated", "site-behind", ageTitle);
   if (!good && !unreadRun) return mk("red", "Last pull failed", "pull-failed", ageTitle);
   if (last.trouble?.includes("news")) return mk("red", "Lineup news not on the board", "news-failed", ageTitle);
-  if (inWindow && age > FRESH_RED_MS) return mk("red", `Old: pulled ${ageWords(age)}`, "board-old");
+  // The age is the last check's (a press that read every source counts, new board or not: rules repo 3:12 PM 12-25), so the words say checked, not pulled
+  if (inWindow && age > FRESH_RED_MS) return mk("red", `Old: checked ${ageWords(age)}`, "board-old");
   const veryOld = oldFeeds(s, nowMs, FRESH_RED_MS + 1);
   if (veryOld.length) return mk("red", oldTag(veryOld), "source-old", ageTitle);
   const changes = st.light?.changes ?? [];
@@ -221,14 +222,31 @@ export function freshnessOf(s) {
   // The other sources' news reaches the board by the lineup check, with no pull; only a moved TwoGun board waits for a press. On a night from his salary file that is the quiet TwoGun line, never a colour.
   if (!st.slateFromSalary && changes.some((c) => c?.source === "twogun"))
     return mk("amber", "TwoGun changed since your pull", "twogun-moved", changes.map((c) => c.text).join(", "));
-  if (inWindow && age >= FRESH_AMBER_MS) return mk("amber", `Pulled ${ageWords(age)}`, "board-old");
+  if (inWindow && age >= FRESH_AMBER_MS) return mk("amber", `Checked ${ageWords(age)}`, "board-old");
   const unread = unreadFeeds(st),
     old = oldFeeds(s, nowMs);
   if (unread.length) return mk("amber", unreadTag(unread), "source-unread", ageTitle);
   if (old.length) return mk("amber", oldTag(old), "source-old", ageTitle);
+  const board = boardWords(st, nowMs);
   return unreadRun
     ? mk("unk", `Last pull ${when}`, null, ageTitle)
-    : mk("green", `Up to date, pulled ${when}`, null, ageTitle);
+    : mk("green", `Checked ${when}${board ? ` · board ${board}` : ""}`, null, ageTitle); // "Checked 2:44 PM · board 11:48 AM ET": the check, then TwoGun's own board time
+}
+
+/**
+ * TwoGun's own board time as the status's "TwoGun board" row says it, its day left out when it is today's in Eastern time ("11:48 AM ET"; an older board keeps "Thu, Dec 24, ..."),
+ * or null when it is not known. Pure.
+ */
+function boardWords(st, nowMs) {
+  const text = (st?.sources ?? []).find((r) => r?.label === "TwoGun board")?.text ?? null;
+  if (!text) return null;
+  const today = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  }).format(nowMs); // "Fri, Dec 25"
+  return text.startsWith(`${today}, `) ? text.slice(today.length + 2) : text;
 }
 
 /** Escaped text with a leading weekday ("Fri, Nov 6, ...") wrapped so a phone can hide it. Pure. */

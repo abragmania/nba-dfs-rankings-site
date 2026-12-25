@@ -10,13 +10,13 @@
 // place through its own refresh. Once a dispatch is sent, no GitHub error is called a failure: the job may be running. Pure parts tested in node.
 // The dropdown's Upload salary file runs through the same press (run({ upload }), site-src/site-upload.js; Adam 10:21 AM 12-09): the file checked here with the app's reader, put
 // in the data repo (the key then also needs Contents read and write there), the cloud job started with salary_upload=<its path> and followed as above.
-import { adoptFresh } from "./static-api.js?v=48efd32412c1";
-import { poolRowWhy, hasDkId } from "../server/slate/out-pool.js?v=48efd32412c1";
-import { pullLine, buildSources, etStamp, cloudState, newestDone, publishedChanges } from "../pull-now.js?v=48efd32412c1";
-import { isSalarySlate } from "../pull-causes.js?v=48efd32412c1";
-import { feedsOf, feedRows } from "../pull-now-fresh.js?v=48efd32412c1";
-import { officialLine } from "../official-line.js?v=48efd32412c1";
-import { deployOutcome, deployRunsUrl } from "../deploy-outcome.js?v=48efd32412c1";
+import { adoptFresh } from "./static-api.js?v=17beba72ef44";
+import { poolRowWhy, hasDkId } from "../server/slate/out-pool.js?v=17beba72ef44";
+import { pullLine, buildSources, etStamp, cloudState, newestDone, publishedChanges } from "../pull-now.js?v=17beba72ef44";
+import { isSalarySlate } from "../pull-causes.js?v=17beba72ef44";
+import { feedsOf, feedRows } from "../pull-now-fresh.js?v=17beba72ef44";
+import { officialLine } from "../official-line.js?v=17beba72ef44";
+import { deployOutcome, deployRunsUrl } from "../deploy-outcome.js?v=17beba72ef44";
 import {
   readChosen,
   sendChosen,
@@ -25,7 +25,7 @@ import {
   sentFirst,
   randomTag,
   UPLOAD_ASK,
-} from "./site-upload.js?v=48efd32412c1"; // the site's Upload salary file rides this runner (Adam 10:21 AM 12-09)
+} from "./site-upload.js?v=17beba72ef44"; // the site's Upload salary file rides this runner (Adam 10:21 AM 12-09)
 
 export const DATA_REPO = "abragmania/NBADFSRankings";
 export const SITE_REPO = "abragmania/nba-dfs-rankings-site";
@@ -118,7 +118,7 @@ import {
   siteCaughtUp,
   runJobsNeeded,
   cloudEntries as siteCloudEntries,
-} from "../cloud-run.js?v=48efd32412c1";
+} from "../cloud-run.js?v=17beba72ef44";
 export { runVerdict, NOT_PUBLISHED, notPublishedWhy, siteCaughtUp, runJobsNeeded, siteCloudEntries };
 
 /**
@@ -876,6 +876,11 @@ export function createSitePull({
     const found = [];
     const savedMs = Date.parse(slate?.as_of?.pull_started ?? meta?.latest?.pulled_at ?? "");
     if (!Number.isNaN(savedMs)) found.push({ atMs: savedMs, where: null, result: "pulled" }); // a saved pull is a new board; this site cannot tell where it ran
+    // The app's last press, baked at publish (publish_facts.mjs last_check): a press that read every source and found no new board saves no pull folder, yet it is the site's latest check
+    // as it is the app's (rules repo 3:12 PM 12-25), its result as the press had it (a failed check stays red)
+    const checkMs = Date.parse(facts?.last_check?.checked_at ?? "");
+    if (!Number.isNaN(checkMs) && typeof facts.last_check.result === "string")
+      found.push({ atMs: checkMs, where: "app", result: facts.last_check.result });
     const pub = Date.parse(meta?.publishedAt);
     const lastRead = { readMs: Date.parse(facts?.last_read?.read_at), status: facts?.last_read?.status ?? null };
     const steps =
