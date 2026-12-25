@@ -3,13 +3,13 @@
 // brought new numbers, `reload` is the board's own in-page refresh (slate-refresh.js createRefresher().tick): never a page reload, his typed
 // numbers, picks, tab, console work and scroll stay. The header is redrawn whole (board.js renderTop), so the button and the line are drawn from
 // this module's state each time; the line's box is always there, its width fixed, so nothing moves when its words change.
-import { esc, shortTime, twogunStamp, etStamp } from "./board-util.js?v=1f6e7859c46b";
-import { sourcesSection, sectionsHtml, problemsOf, htmlSection } from "./foot-sections.js?v=1f6e7859c46b";
-import { uploadBlockHtml } from "./salary-upload-ui.js?v=1f6e7859c46b"; // the dropdown's Upload salary file (Adam 1:18 PM 12-04), on the site too (Adam 10:21 AM 12-09)
-import { pulledWords, freshnessOf, dayHtml, AUTO_NOT_RUN } from "./pull-now-fresh.js?v=1f6e7859c46b";
-import { badgeView } from "./pull-now-badge.js?v=1f6e7859c46b";
-import { shownOf, nextPullWords } from "./pull-causes.js?v=1f6e7859c46b";
-export { badgeView, publishedChanges } from "./pull-now-badge.js?v=1f6e7859c46b";
+import { esc, shortTime, twogunStamp, etStamp } from "./board-util.js?v=8fec606c0f15";
+import { sourcesSection, sectionsHtml, problemsOf, htmlSection } from "./foot-sections.js?v=8fec606c0f15";
+import { uploadBlockHtml } from "./salary-upload-ui.js?v=8fec606c0f15"; // the dropdown's Upload salary file (Adam 1:18 PM 12-04), on the site too (Adam 10:21 AM 12-09)
+import { pulledWords, freshnessOf, dayHtml, AUTO_NOT_RUN } from "./pull-now-fresh.js?v=8fec606c0f15";
+import { badgeView } from "./pull-now-badge.js?v=8fec606c0f15";
+import { shownOf, nextPullWords } from "./pull-causes.js?v=8fec606c0f15";
+export { badgeView, publishedChanges } from "./pull-now-badge.js?v=8fec606c0f15";
 export {
   FRESH_WINDOW_MS,
   FRESH_AMBER_MS,
@@ -20,8 +20,8 @@ export {
   ageWords,
   pulledWords,
   freshnessOf,
-} from "./pull-now-fresh.js?v=1f6e7859c46b";
-export { createPullNow } from "./pull-now-run.js?v=1f6e7859c46b";
+} from "./pull-now-fresh.js?v=8fec606c0f15";
+export { createPullNow } from "./pull-now-run.js?v=8fec606c0f15";
 
 /** An open pull panel stays inside the window (walk-through 12-04, item 9): the panel opens leftward from the chip's right edge, so when the header wraps and the Pull now group lands at the left it ran off the left edge. Measured after each draw and moved sideways by the shortfall. Only a real browser measures (a stand-in document has no layout). */
 export function keepPanelInWindow(doc, margin = 8) {
@@ -39,6 +39,24 @@ export function keepPanelInWindow(doc, margin = 8) {
 export function boardShort(text, refMs = Date.now()) {
   if (typeof text !== "string" || !text.trim()) return null;
   return shortTime(text.trim(), refMs);
+}
+
+/**
+ * Words that name a computer's role: the desktop, the laptop, the active machine, a takeover or a stand-down. No line of Pull now's carries them (Adam 2:05 PM 12-25: a press pulls on
+ * the computer he is on, and which computer saves to GitHub is the app's own bookkeeping, said in its log). "The other computer" is not among them: a note about his marks and
+ * lineups that could not be put in place stays on show.
+ */
+export const MACHINE_WORDS = /\b(?:desktop|laptop|active[- ]machine|took over|take over|stood down|stand[- ]down)\b/i;
+
+/** What the page says of a job that is off because this computer is not the one that saves to GitHub (the auto-save, the automatic pulls); the reason itself is the log's (Adam 12-25). */
+export const OFF_HERE = "off on this computer";
+
+/** Notes split into those Pull now may show and those the log alone keeps (MACHINE_WORDS), each in its order. Pure. */
+export function splitShown(notes) {
+  const shown = [],
+    logged = [];
+  for (const n of notes ?? []) (MACHINE_WORDS.test(String(n)) ? logged : shown).push(n);
+  return { shown, logged };
 }
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -205,7 +223,9 @@ export const resultWords = (r) =>
   })[r] ?? "unknown";
 /** " · automatic" for a pull the app ran by itself (server/pullnow/auto-pull.js), else "". Pure. */
 export const autoWords = (last) => (last?.auto ? " · automatic" : "");
-export const whereWords = (w) => (["desktop", "laptop", "cloud", "this computer"].includes(w) ? w : "where unknown");
+// a computer's own label is never shown (Adam 2:05 PM 12-25): a pull made on either computer reads "this computer"
+export const whereWords = (w) =>
+  w === "cloud" ? w : ["desktop", "laptop", "this computer"].includes(w) ? "this computer" : "where unknown";
 
 export const STALE_RUN_MS = 60 * 60_000; // a run still open after an hour is not counted: the job's own cap is far shorter
 const OPEN_RUN = new Set(["queued", "in_progress", "waiting", "pending", "requested"]);
@@ -488,7 +508,9 @@ function detailsHtml(s) {
   if (st.syncNotes?.length) {
     // files both computers changed, resolved when GitHub's data came down (Pull now's, the lineup check's and sync_down's): whose copy stayed and where the other is kept; newest first
     // one line, the newest sync only (Adam 4:57 PM 12-01: the file-by-file log was unreadable; rule R17); the files are the row's hover. A bring-down that did not happen stays in the folded section, red (G62).
-    const e = st.syncNotes[0],
+    // a line about which computer is the active one stays in the app's file and log, never on the page (splitShown; Adam 12-25)
+    const lines = splitShown(st.syncNotes[0].lines).shown,
+      e = { ...st.syncNotes[0], lines },
       miss = e.lines.filter((l) => /not brought down|refus/i.test(l)),
       files = e.lines.length - miss.length;
     more.push(
@@ -555,10 +577,7 @@ function detailsHtml(s) {
     out.push(...ap.slice(0, shown));
     more.push(htmlSection("autopull", "Automatic pulls, the rest", ap.slice(shown)));
   }
-  if (st.activeRefusal)
-    out.push(
-      `<div class="pnread pnmiss">${esc(`Automatic pulls, the light check and the lineup check are off: ${st.activeRefusal}`)}</div>`,
-    ); // this computer is not the active machine (data/config/active-machine.json; server/pullnow/route.js activeGate); the site has no such block: it runs no checks of its own
+  // the stand-down of a computer that is not the active one (status activeRefusal) and its takeovers (status takeover) are the log's alone: no line here names a computer (Adam 2:05 PM 12-25)
   more.push(
     htmlSection(
       "autosave",
@@ -566,13 +585,6 @@ function detailsHtml(s) {
       st.autosave?.line ? [`<div class="pnread">${esc(st.autosave.line)}</div>`] : [],
     ),
   ); // the auto-save of his board inputs: the last save or why it is off (server/pullnow/autosave-core.js autosaveLine; Adam 5:36 PM 12-03, G62)
-  more.push(
-    htmlSection(
-      "takeover",
-      "Active machine",
-      st.takeover?.line ? [`<div class="pnread">${esc(st.takeover.line)}</div>`] : [],
-    ),
-  ); // this app's takeover as the active machine, or why it could not take over (server/pullnow/route.js takeOverAtStart; Adam 12-03); plain, never red
   more.push(
     htmlSection(
       "press",
@@ -666,9 +678,8 @@ export const CALM = new Set(["pulled", "unchanged", "older", "no_board", "saved"
 /** The press's first words when the status says no TwoGun sign-in is saved here (status.js signIn): the run still reads the injury report and the lineup pages, which need none. */
 export const NO_SIGN_IN_LINE =
   "Not pulled: no TwoGun sign-in is saved on this machine. Still reading the injury report and lineup news…";
-/** The press's words before its answer: NO_SIGN_IN_LINE only on the app (no runner) when the status says no sign-in is saved and no refusal is due (a refused press runs nothing, so it reads nothing); else null. Pure. */
-export const earlyLine = (status, runner = null) =>
-  !runner && status?.signIn === false && !status?.pressRefusal ? NO_SIGN_IN_LINE : null;
+/** The press's words before its answer: NO_SIGN_IN_LINE only on the app (no runner) when the status says no sign-in is saved (a press always runs, Adam 12-25); else null. Pure. */
+export const earlyLine = (status, runner = null) => (!runner && status?.signIn === false ? NO_SIGN_IN_LINE : null);
 
 /**
  * Wires the button. deps: { doc, now, every, stop, reload() (the board's in-page refresh), runner (the site's, when set: site-src/site-pull.js;

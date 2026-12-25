@@ -147,7 +147,7 @@ export function layOurs(slateData, ours) {
     samePull = pull !== null && (ours.pull ?? null) === pull,
     twogun = [],
     added = [];
-  const gone = `he is not in the desktop read of our figures${ours.as_of ? ` made ${ours.as_of}` : ""}`;
+  const gone = `he is not in the app's read of our figures${ours.as_of ? ` made ${ours.as_of}` : ""}`;
   const players = (slateData.players ?? []).map((p) => {
     const id = String(p.dk_id),
       m = ours.men?.[id];

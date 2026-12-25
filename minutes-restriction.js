@@ -3,8 +3,8 @@
 //  restrictionsFor(cards, team, day): each man's restriction tonight from the Monster news cards (news/lineups/latest.json monster_news.cards); the newest note that reads on or off decides.
 //  restrictionStep: the cap in the minutes plan (tiers.js manFinish). The cap is a ceiling only: his minutes are the lower of what the plan gives him and the cap; nobody is raised to it.
 // Sources: Monster news cards only. TwoGun's board rows carry a status word and no note text, and the NBA injury report gives only a reason, so neither can say "restriction".
-import { isoToEastern } from "./board-util.js?v=1f6e7859c46b";
-import { etDay } from "./news-model.js?v=1f6e7859c46b";
+import { isoToEastern } from "./board-util.js?v=8fec606c0f15";
+import { etDay } from "./news-model.js?v=8fec606c0f15";
 
 /** Adam 1:35 PM 11-19: a restriction with no number caps him at 25 ("25 or less"); a number in the note caps him at that number instead, above 25 or not. */
 export const MR_DEFAULT_CAP = 25;
