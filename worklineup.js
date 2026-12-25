@@ -6,7 +6,7 @@
 // The working lineup is 8 entries in SLOTS order, each a dk_id or null. Saved locks are not stored in it: a locked man who
 // is not hand-picked is seated in an open slot for the view and counts against the slots and the cap, because every build
 // holds him too.
-import { SLOTS, SALARY_CAP, slotMask, augment, assign } from "./slots.js?v=fc6f98847f8b";
+import { SLOTS, SALARY_CAP, slotMask, augment, assign } from "./slots.js?v=cfeaf5e45cf6";
 
 const N = SLOTS.length;
 const money = (n) => "$" + n.toLocaleString("en-US");

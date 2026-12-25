@@ -1,7 +1,7 @@
 // The first load of the board (walk-through 12-04, item 8): the public site answers 503 on a site file now and then, and a first load that hit one showed only
 // "Could not load the board" with nothing to press. It tries once more by itself after RETRY_MS, then shows the reason with a Retry button that runs the load again.
 // `run` is the load (throws on failure); `firstLoad()` is true while no slate is on the page, so a later failure of something else is not retried here.
-import { esc } from "./board-util.js?v=fc6f98847f8b";
+import { esc } from "./board-util.js?v=cfeaf5e45cf6";
 
 export const RETRY_MS = 2500;
 

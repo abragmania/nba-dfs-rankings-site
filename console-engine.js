@@ -23,11 +23,11 @@
 // Pins: { m: minutes, u: usage, d: rate, p: projection }, each { id: value }, and r: { id: role } (his role flips). A pin always wins, the ceiling included.
 // a: { id: minutes } his minutes adjustment (Adam 6:23 PM 12-23), the one minutes control he has: signed, on top of the man's own figure, read by nothing that works a teammate (minutesFor).
 // m is an older file's typed minutes, still read as typed until the slate's one conversion (server/slate/min-adjust.js) turns each into an adjustment; the board's minutes controls write none (a what-if's minutes edit still lays one).
-import { isNum } from "./figures.js?v=fc6f98847f8b";
-import { oursUse, oursFor } from "./console-ours.js?v=fc6f98847f8b";
-import { settleTyped } from "./depth-chart.js?v=fc6f98847f8b";
-import { sum, movedOf } from "./console-scenario.js?v=fc6f98847f8b";
-export { usageStart, rateAt, scenario } from "./console-scenario.js?v=fc6f98847f8b";
+import { isNum } from "./figures.js?v=cfeaf5e45cf6";
+import { oursUse, oursFor } from "./console-ours.js?v=cfeaf5e45cf6";
+import { settleTyped } from "./depth-chart.js?v=cfeaf5e45cf6";
+import { sum, movedOf } from "./console-scenario.js?v=cfeaf5e45cf6";
+export { usageStart, rateAt, scenario } from "./console-scenario.js?v=cfeaf5e45cf6";
 
 export const TEAM_USAGE = 100;
 /** A usage total this close to 100 is on it; further off is named on the page. A working tolerance. */

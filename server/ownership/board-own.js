@@ -5,15 +5,15 @@
 // lines as own_model { line, warn, state, solo_line, solo_warn, solo_state }. The public site runs these same steps on the fit baked with the slate, so both show one number. refit
 // (the app only, server/ownership/refit.js) starts a fit in the background when a contest-results file has landed that the fit has not seen or the saved fit was made for other
 // inputs, and works out AB%'s optimal-lineup share in the background when the saved one is not for this board's figures (the lead 12-02: never block a board build on it).
-import { readFit, readShare, shareRetryDue } from "./fit-file.js?v=fc6f98847f8b";
-import { combOwn, combFoot, refitWords, pickShare, asMainOwn, NEEDS_PAST, AB_ALONE_WORDS } from "./live.js?v=fc6f98847f8b";
-import { readPast, checkPast } from "./past.js?v=fc6f98847f8b";
-import { applySolo, soloFoot, soloPool } from "./solo-live.js?v=fc6f98847f8b";
-import { soloModelOf } from "./model-core.js?v=fc6f98847f8b";
-import { inputsSetting } from "./inputs.js?v=fc6f98847f8b";
-import { guardSettings, guardsDiffer } from "./guards.js?v=fc6f98847f8b";
-import { error } from "../../site/shim/log.js?v=fc6f98847f8b";
-import { throwIfCodeFault } from "../lib/bad-input.js?v=fc6f98847f8b"; // the share read names a file it cannot use; a fault in our code is thrown, never a share not read
+import { readFit, readShare, shareRetryDue } from "./fit-file.js?v=cfeaf5e45cf6";
+import { combOwn, combFoot, refitWords, pickShare, asMainOwn, NEEDS_PAST, AB_ALONE_WORDS } from "./live.js?v=cfeaf5e45cf6";
+import { readPast, checkPast } from "./past.js?v=cfeaf5e45cf6";
+import { applySolo, soloFoot, soloPool } from "./solo-live.js?v=cfeaf5e45cf6";
+import { soloModelOf } from "./model-core.js?v=cfeaf5e45cf6";
+import { inputsSetting } from "./inputs.js?v=cfeaf5e45cf6";
+import { guardSettings, guardsDiffer } from "./guards.js?v=cfeaf5e45cf6";
+import { error } from "../../site/shim/log.js?v=cfeaf5e45cf6";
+import { throwIfCodeFault } from "../lib/bad-input.js?v=cfeaf5e45cf6"; // the share read names a file it cannot use; a fault in our code is thrown, never a share not read
 
 /** A board's saved share for a pool: { share (pickShare's), want (the run to start, or null) }. kind "solo": AB%'s, on our projection. */
 function shareFor(slate, pool, kind) {

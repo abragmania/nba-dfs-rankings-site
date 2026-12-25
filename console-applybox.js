@@ -1,6 +1,6 @@
 // The player card's send (applyDirect), with its refusal rule. The console itself has no Apply step: each change sends itself (console-auto.js).
 // applyDirect runs in that same line, its check and its send as one step, so a refusal means nothing was sent.
-import { movedAgainText, planNotesList, previewAndSend, sendTeams } from "./console-auto.js?v=fc6f98847f8b";
+import { movedAgainText, planNotesList, previewAndSend, sendTeams } from "./console-auto.js?v=cfeaf5e45cf6";
 
 export { planNotesList };
 

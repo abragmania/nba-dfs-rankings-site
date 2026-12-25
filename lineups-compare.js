@@ -3,10 +3,10 @@
 // Pure: markup strings and a small state reducer; the panel draws it and routes clicks whose data-op is "cmp" into compareClick.
 // A lineup here is { key, name, mode, men } (men in slot order; a null or stale man makes every total that needs him a dash, RULES R1).
 // A figure the lineups do not carry shows a dash, never a stand-in. Cash only: the GPP items (stack, men under 5% / 10% own) are hidden.
-import { esc, money, nameOpen } from "./board-util.js?v=fc6f98847f8b";
-import { totals, OUT_TAG } from "./card-row.js?v=fc6f98847f8b";
-import { gameStacks } from "./corr.js?v=fc6f98847f8b";
-import { SLOTS, SALARY_CAP } from "./slots.js?v=fc6f98847f8b";
+import { esc, money, nameOpen } from "./board-util.js?v=cfeaf5e45cf6";
+import { totals, shortName, OUT_TAG } from "./card-row.js?v=cfeaf5e45cf6";
+import { gameStacks } from "./corr.js?v=cfeaf5e45cf6";
+import { SLOTS, SALARY_CAP } from "./slots.js?v=cfeaf5e45cf6";
 
 /** The view's state: sort column and direction, the lineups picked for head to head (keys), the highlighted lineup column (key). */
 export const freshCompare = () => ({ sort: "proj", dir: -1, picks: [], col: null });
@@ -180,32 +180,60 @@ function tableHtml(lineups, state, dash, gpp, out = null) {
     const top = c.best > 0 ? Math.max(...vals) : Math.min(...vals);
     if (vals.filter((v) => v === top).length * 2 < vals.length) best.set(c.k, top);
   }
+  const sortBtn = (c) =>
+    `<button data-op="cmp" data-a="sort" data-k="${c.k}" title="Sort by ${esc(c.label)}; click again to reverse">${esc(c.label)}${state.sort === c.k ? `<i>${state.dir < 0 ? "▼" : "▲"}</i>` : ""}</button>`;
   const head = cols
     .map(
       (c) =>
-        `<th class="${c.text ? "tx" : "n"}${state.sort === c.k ? " on" : ""}${zero.has(c.k) ? " zero" : ""}"><button data-op="cmp" data-a="sort" data-k="${c.k}" title="Sort by ${esc(c.label)}; click again to reverse">${esc(c.label)}${state.sort === c.k ? `<i>${state.dir < 0 ? "▼" : "▲"}</i>` : ""}</button></th>`,
+        `<th class="${c.text ? "tx" : "n"}${state.sort === c.k ? " on" : ""}${zero.has(c.k) ? " zero" : ""}">${sortBtn(c)}</th>`,
     )
     .join("");
+  // One figure of one lineup, the same in the table and in a narrow screen's block: its marks (classes) and what it says.
+  const cellOf = (c, r) => {
+    // In a mixed list a Cash row has no stack, no men under 5% or 10% own: those are GPP ideas, said so instead of a dash that reads as missing data.
+    if (c.gpp && r.l.mode === "Cash")
+      return { mark: " na", html: `<span title="A GPP figure: a Cash lineup has none">GPP only</span>` };
+    const v = c.v(r.s, r.l);
+    let html = v == null ? dash(`no ${c.label.toLowerCase()}: a figure is missing for this lineup`) : c.fmt(v, r.s);
+    if (c.k === "name" && r.l.same)
+      html += ` <span class="same" title="This ${esc(r.l.mode)} lineup holds exactly the men of ${esc(r.l.same)}">same as ${esc(r.l.same)}</span>`;
+    return { mark: `${best.get(c.k) === v && v != null ? " best" : ""}${zero.has(c.k) ? " zero" : ""}`, html };
+  };
+  const pickBox = (l) =>
+    `<input type="checkbox" data-op="cmp" data-a="pick" data-key="${esc(l.key)}"${state.picks.includes(l.key) ? " checked" : ""} aria-label="Pick ${esc(nameOf(l))} for head to head" title="Pick for head to head">`;
+  const rowAttrs = (l) => `data-op="cmp" data-a="col" data-key="${esc(l.key)}"`;
   const body = rows
     .map((r) => {
-      const picked = state.picks.includes(r.l.key);
       const tds = cols
         .map((c) => {
-          const v = c.v(r.s, r.l);
-          // In a mixed list a Cash row has no stack, no men under 5% or 10% own: those are GPP ideas, said so instead of a dash that reads as missing data.
-          if (c.gpp && r.l.mode === "Cash")
-            return `<td class="${c.text ? "tx" : "n"} na"><span title="A GPP figure: a Cash lineup has none">GPP only</span></td>`;
-          let cell =
-            v == null ? dash(`no ${c.label.toLowerCase()}: a figure is missing for this lineup`) : c.fmt(v, r.s);
-          if (c.k === "name" && r.l.same)
-            cell += ` <span class="same" title="This ${esc(r.l.mode)} lineup holds exactly the men of ${esc(r.l.same)}">same as ${esc(r.l.same)}</span>`;
-          return `<td class="${c.text ? "tx" : "n"}${best.get(c.k) === v && v != null ? " best" : ""}${zero.has(c.k) ? " zero" : ""}">${cell}</td>`;
+          const { mark, html } = cellOf(c, r);
+          return `<td class="${c.text ? "tx" : "n"}${mark}">${html}</td>`;
         })
         .join("");
-      return `<tr class="${state.col === r.l.key ? "hl" : ""}" data-op="cmp" data-a="col" data-key="${esc(r.l.key)}"><td class="pk"><input type="checkbox" data-op="cmp" data-a="pick" data-key="${esc(r.l.key)}"${picked ? " checked" : ""} aria-label="Pick ${esc(nameOf(r.l))} for head to head" title="Pick for head to head"></td>${tds}</tr>`;
+      return `<tr class="${state.col === r.l.key ? "hl" : ""}" ${rowAttrs(r.l)}><td class="pk">${pickBox(r.l)}</td>${tds}</tr>`;
     })
     .join("");
-  return `<div class="cp-scroll"><table class="cp-t"><thead><tr><th class="pk"></th>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+  // A screen too narrow for the table takes a block per lineup instead, each figure under its own label, which sorts like the
+  // table's heading (lineups-compare.css shows one or the other). The name and mode head the block, so their sorts sit above.
+  const isHead = (c) => c.k === "name" || c.k === "mode";
+  const cards = rows
+    .map((r) => {
+      const [name, ...rest] = cols.filter(isHead).map((c) => cellOf(c, r).html);
+      const figs = cols
+        .filter((c) => !isHead(c))
+        .map((c) => {
+          const { mark, html } = cellOf(c, r);
+          return `<div class="cp-f${c.wide ? " wide" : ""}${state.sort === c.k ? " on" : ""}${mark}">${sortBtn(c)}<span>${html}</span></div>`;
+        })
+        .join("");
+      return `<div class="cp-lu${state.col === r.l.key ? " hl" : ""}" ${rowAttrs(r.l)}><div class="cp-lh">${pickBox(r.l)}<b>${name}</b>${rest.join("")}</div><div class="cp-figs">${figs}</div></div>`;
+    })
+    .join("");
+  const sorts = cols
+    .filter(isHead)
+    .map((c) => `<span class="${state.sort === c.k ? "on" : ""}">${sortBtn(c)}</span>`)
+    .join("");
+  return `<div class="cp-scroll cp-lus"><table class="cp-t"><thead><tr><th class="pk"></th>${head}</tr></thead><tbody>${body}</tbody></table></div><div class="cp-cards"><div class="cp-csort">Sort by ${sorts}</div>${cards}</div>`;
 }
 
 /** Every man used, most-held first: [{ p, id, count, in: [bool per lineup] }]. */
@@ -231,9 +259,16 @@ export function playerGrid(lineups) {
 }
 
 // out: the dk_ids Out now by the board's own truth (lineups-tab.js passes them; Adam 8:01 PM 12-02): his name red with the OUT tag.
-const manCells = (p, dash, out = null) =>
-  `<td class="tx mn${out?.has(p.dk_id) ? " isout" : ""}">${nameOpen(p.name, p.dk_id)}${out?.has(p.dk_id) ? OUT_TAG : ""}</td><td class="tx">${esc(p.team ?? "")}</td>` +
+const manCells = (p, dash, out = null, short = p.name) =>
+  `<td class="tx mn${out?.has(p.dk_id) ? " isout" : ""}">${nameOpen(p.name, p.dk_id).replace("<span", `<span data-short="${esc(short)}"`)}${out?.has(p.dk_id) ? OUT_TAG : ""}</td><td class="tx">${esc(p.team ?? "")}</td>` +
   `<td class="n">${num(p.salary) ? money(p.salary) : dash("no salary for this man")}</td><td class="n">${num(p.projection) ? f1(p.projection) : dash("no projection for this man")}</td><td class="n">${num(p.proj_own) ? p.proj_own.toFixed(1) + "%" : dash("no projected ownership for this man")}</td>`;
+
+/** A phone's one form of every name in a list: the first name cut to an initial, a man whole only when another in the list would read the same. */
+function phoneNames(rows) {
+  const seen = new Map();
+  for (const r of rows) seen.set(shortName(r.p.name), (seen.get(shortName(r.p.name)) ?? 0) + 1);
+  return (p) => (seen.get(shortName(p.name)) > 1 ? p.name : shortName(p.name));
+}
 
 function gridHtml(lineups, state, dash, out = null) {
   const rows = playerGrid(lineups);
@@ -245,10 +280,11 @@ function gridHtml(lineups, state, dash, out = null) {
         `<th class="g${state.col === l.key ? " hl" : ""}${l.mode === "Cash" ? " gc" : ""}"><button data-op="cmp" data-a="col" data-key="${esc(l.key)}" title="${esc(nameOf(l))}${l.same ? `, same as ${esc(l.same)}` : ""}">${tags[i]}</button></th>`,
     )
     .join("");
+  const short = phoneNames(rows);
   const body = rows
     .map(
       (r) =>
-        `<tr class="${r.count === n && n > 1 ? "all" : ""}">${manCells(r.p, dash, out)}<td class="n ct">${r.count}</td>${lineups.map((l, i) => `<td class="g${r.in[i] ? " in" : ""}${state.col === l.key ? " hl" : ""}"></td>`).join("")}</tr>`,
+        `<tr class="${r.count === n && n > 1 ? "all" : ""}">${manCells(r.p, dash, out, short(r.p))}<td class="n ct">${r.count}</td>${lineups.map((l, i) => `<td class="g${r.in[i] ? " in" : ""}${state.col === l.key ? " hl" : ""}"></td>`).join("")}</tr>`,
     )
     .join("");
   return `<div class="cp-scroll"><table class="cp-t cp-g"><thead><tr><th class="tx">Man</th><th class="tx">Team</th><th class="n">Salary</th><th class="n">Proj</th><th class="n">Comb%</th><th class="n">In</th>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
@@ -292,10 +328,11 @@ function h2hHtml(lineups, state, dash, out = null) {
     const k = (l.men ?? []).findIndex((p) => p && !p.stale && idOf(p) === id);
     return k >= 0 && l.men.length === SLOTS.length ? SLOTS[k] : "●";
   };
+  const short = phoneNames(rows);
   const body = rows
     .map(
       (r) =>
-        `<tr class="${r.shared ? "shared" : "diff"}">${manCells(r.p, dash, out)}${sel.map((l, i) => `<td class="n${r.in[i] ? " in" : ""}">${r.in[i] ? esc(slotOf(l, r.id)) : ""}</td>`).join("")}</tr>`,
+        `<tr class="${r.shared ? "shared" : "diff"}">${manCells(r.p, dash, out, short(r.p))}${sel.map((l, i) => `<td class="n${r.in[i] ? " in" : ""}">${r.in[i] ? esc(slotOf(l, r.id)) : ""}</td>`).join("")}</tr>`,
     )
     .join("");
   const total = (l, i, key, fmt, dflt) => {

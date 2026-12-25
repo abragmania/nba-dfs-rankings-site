@@ -1,7 +1,7 @@
 // The player table's columns (optimizer standard A1, A17): the standard's order, and Adam's own ticks and order, remembered
 // per optimizer mode (Cash, GPP) in browser storage, a per-viewer convenience. The state helpers are pure and tested in node;
 // columnsControl wires the Columns button and its list, whose listeners sit on the list's own element so they survive a redraw.
-import { esc, keepFocus, remScale } from "./board-util.js?v=fc6f98847f8b";
+import { esc, keepFocus, remScale } from "./board-util.js?v=cfeaf5e45cf6";
 
 // The player column is always on: a row with no name cannot be read.
 export const COLUMNS = [

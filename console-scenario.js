@@ -1,9 +1,9 @@
 // The Console engine's usage figures and the what-if scenario run: the usage start and rate, the implicit flips, the calls and the scenario itself, moved out of console-engine.js.
-import { isNum } from "./figures.js?v=fc6f98847f8b";
-import { FLIP_ROLES, liveFlips, resolveRoles } from "./console-roles.js?v=fc6f98847f8b";
-import { oursUse, rolesFromEngine, oursFor, chartUsualNote } from "./console-ours.js?v=fc6f98847f8b";
-import { withStanding } from "./console-tier.js?v=fc6f98847f8b";
-import { scenarioRates } from "./usage-rate.js?v=fc6f98847f8b";
+import { isNum } from "./figures.js?v=cfeaf5e45cf6";
+import { FLIP_ROLES, liveFlips, resolveRoles } from "./console-roles.js?v=cfeaf5e45cf6";
+import { oursUse, rolesFromEngine, oursFor, chartUsualNote } from "./console-ours.js?v=cfeaf5e45cf6";
+import { withStanding } from "./console-tier.js?v=cfeaf5e45cf6";
+import { scenarioRates } from "./usage-rate.js?v=cfeaf5e45cf6";
 import {
   TEAM_USAGE,
   TOTAL_ROUNDING,
@@ -19,7 +19,7 @@ import {
   tgTonightOf,
   minutesFor,
   handoutNote,
-} from "./console-engine.js?v=fc6f98847f8b";
+} from "./console-engine.js?v=cfeaf5e45cf6";
 
 /** Why the usage total misses 100, with the fix; null when it is on it or no man has a figure. Only typed usage can miss: the fit places the rest. */
 function usageMiss(total) {

@@ -1,8 +1,8 @@
 // The board's excludes on the Entries late swap screen, kept per mode (Adam 11-14; his yes 5:14 PM ET 11-19 and "yes go" 12:42 PM ET 11-20:
 // Cash and GPP keep fully separate locks and excludes). One re-fill can cover spots of both modes, so each spot honours only its own
 // mode's excludes: a GPP exclude never keeps a man out of a Cash spot, nor the reverse. Pure; one copy for the screen and the engine.
-import { modeFromName } from "./maps.js?v=fc6f98847f8b";
-import { inMode } from "../../mode-rows.js?v=fc6f98847f8b";
+import { modeFromName } from "./maps.js?v=cfeaf5e45cf6";
+import { inMode } from "../../mode-rows.js?v=cfeaf5e45cf6";
 
 export const LS_MODES = Object.freeze(["Cash", "GPP"]);
 const isIds = (a) => Array.isArray(a) && a.every((id) => typeof id === "string");
