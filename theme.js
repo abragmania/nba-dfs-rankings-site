@@ -1,7 +1,7 @@
 // The page's look (optimizer standard D11): a Dark or Light switch, with Black and Navy as the dark choices. Remembered in the
 // browser, a per-viewer convenience: a remembered Light keeps which dark it goes back to. Unreadable or blocked storage gives
 // Black. Pure apart from the storage call handed in; tested in node.
-import { esc } from "./board-util.js?v=bdf89cf1c0b9";
+import { esc } from "./board-util.js?v=1db40e754f13";
 
 const DARKS = ["black", "navy"];
 

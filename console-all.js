@@ -1,10 +1,10 @@
 // The Console's "All teams" news page and the cleaned fact rows (Adam 2:58-3:25 PM 11-17: "on the all teams page, I just want a list of news -- with the option to filter by team"; the News tab is gone).
 // Pure strings, tested in node; console.js puts them on the page and owns the clicks (data-ca-filter, data-ca-dismiss, data-team-go, data-go-all). The facts are news-facts.js's, the data newsModel's:
 // no second source. Main view: the list and its team filter only; every count of what was folded, unusable or still being watched is one muted line at the foot (G62, G64). Look: console-all.css (ca-).
-import { esc } from "./board-util.js?v=bdf89cf1c0b9"; // no team logos on the news page's rows and filter chips: they were taken for the top-level team switcher (Adam 10:56 AM 12-02)
-import { CONFLICT_HOLD_MIN } from "./news-facts.js?v=bdf89cf1c0b9";
-import { timeLabel, noReadLine } from "./news-model.js?v=bdf89cf1c0b9";
-import { footNotes, splitLines } from "./foot-notes.js?v=bdf89cf1c0b9";
+import { esc } from "./board-util.js?v=1db40e754f13"; // no team logos on the news page's rows and filter chips: they were taken for the top-level team switcher (Adam 10:56 AM 12-02)
+import { CONFLICT_HOLD_MIN } from "./news-facts.js?v=1db40e754f13";
+import { timeLabel, noReadLine } from "./news-model.js?v=1db40e754f13";
+import { footNotes, splitLines } from "./foot-notes.js?v=1db40e754f13";
 
 const KIND_TITLE = {
   OUT: "Out",

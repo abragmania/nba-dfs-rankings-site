@@ -311,3 +311,8 @@ body.light .top .lswnav button.on{color:#fff}
 #lineups .stc.zero{border-color:var(--rd);background:color-mix(in srgb,var(--rd) 12%,transparent)}
 #lineups .stc.zero em{color:var(--rd)}
 #lineups .crow.starred{background-color:color-mix(in srgb,var(--am) 20%,transparent);box-shadow:inset 0.1875rem 0 var(--am)}
+/* An iPad either way up (columns.js IPAD_QUERY): the exposure table above the lineups and the cards across the full width, each wide enough for its rows (they were crushed to about 95 px beside the table; Adam 1:07 AM 12-25: the generated lineups are smushed) */
+@media (pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1399px){
+  #lineups .lt-body{grid-template-columns:minmax(0,1fr)}
+  #lineups .lt-cards,#lineups .lt-ocards{grid-template-columns:repeat(auto-fill,minmax(19rem,1fr))}
+}

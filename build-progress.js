@@ -2,7 +2,7 @@
 // and a Stop button sits beside the button, disabled once clicked. The count comes from polling the server; Stop asks the server to end the build, and the build's own request
 // then answers with the finished lineups. Nothing here redraws the panel: a poll only changes the button's and message's text, so a click or
 // a typed field is never disturbed. A quick build ends before the first poll and shows nothing new.
-import { esc } from "./board-util.js?v=bdf89cf1c0b9";
+import { esc } from "./board-util.js?v=1db40e754f13";
 
 export const FIRST_POLL_MS = 1000;
 export const POLL_MS = 500;

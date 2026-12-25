@@ -5,8 +5,8 @@
 // together, the starters there about 10%, the men at the spots beside it about 25%, the rest of the team about 30%; nobody takes all of them. A recent figure only orders men at a genuine toss-up.
 // All of it comes out of the room the team's own claims leave of 240 (roomOf): the flow says who gets the Out men's minutes, never adds minutes the team's fitting must then take off men it did not touch.
 // Pure, no file or environment reads (the page loads this file); tests/team_need.test.mjs.
-import { SPOTS, SPOT_MIN, EPS, PLAYS_SPOT, mainSpot, nextTo, wrongSize } from "./team-spots.js?v=bdf89cf1c0b9";
-import { DRESSED_SHORT } from "./role-mean.js?v=bdf89cf1c0b9";
+import { SPOTS, SPOT_MIN, EPS, PLAYS_SPOT, mainSpot, nextTo, wrongSize } from "./team-spots.js?v=1db40e754f13";
+import { DRESSED_SHORT } from "./role-mean.js?v=1db40e754f13";
 
 /** A spot under this share of a man's minutes is a few garbage minutes, not one he covers (rounds to 0% in his hover). The one copy: pos-consensus.js reads it. */
 export const SHARE_SEEN = 0.005;
