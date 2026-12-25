@@ -63,6 +63,7 @@ import {
   PULL,
 } from "./q-odds.js";
 import { FIVE } from "./minutes-rules.js";
+import { TRIM_GAMES, TRIM_EXCESS } from "./team-trim.js";
 import { STALE_MIN, PAGES_AGREE } from "./lineup-proposals.js";
 import { PLAYS_THERE, SHARED_COLUMN } from "./depth-cols.js";
 import {
@@ -159,7 +160,7 @@ export const STEPS = Object.freeze([
     "bench_plus",
     "his games",
     "Top bench players",
-    "A bench player who plays a lot is called Bench+. They keep their usual minutes whoever starts ahead of them, and are first in line for open minutes. Your Bench or Bench+ mark decides over it.",
+    "A bench player who plays a lot is called Bench+. They keep their usual minutes whoever starts ahead of them, and are first in line for open minutes, though a team too full for 240 trims them as its own crowded nights show. Your Bench or Bench+ mark decides over it.",
   ),
   step(
     "rotation_size",
@@ -231,7 +232,7 @@ export const STEPS = Object.freeze([
     "too_many",
     "the team",
     "Too many minutes for one game",
-    "Everybody's own average holds nights when a teammate was away, so a team's averages often add to more than 240, and someone starting for a player who is out going up adds more. When it is too much, the usual starters and the Bench+ players keep theirs. What the averages alone are over comes off the other bench players, the same share each. What someone went up by for starting is paid by that player, never under their own usual, and by the other bench players, the same share each, but a big never pays for a guard or a guard for a big. What those players cannot give, the one starting does not get. Bench+ players give only when that is not enough. If one spot is still too full, some first slide to a spot with room, one they play or the one next to it, never two over. What is still too many comes off the bench players there together, each by the minutes they have, so no one player carries it. Starters lose minutes last.",
+    `Everybody's own average holds nights when a teammate was away, so a team's averages often add to more than 240, and someone starting for a player who is out going up adds more. What the averages alone are over is taken the way this team has played its own crowded nights this season: the nights the usual minutes of the players who played added to more than the game had. Each player gives what he gave per minute over on those nights, starters and Bench+ players too, and never more than the whole extra; a night he left hurt is no part of it. A player with fewer than ${TRIM_GAMES} such nights of his own, or whose nights add up to under ${TRIM_EXCESS} minutes over: a starter keeps his usual, anyone else gives at the rate per minute this team's bench players give. A team with fewer than ${TRIM_GAMES} crowded nights, or whose players tonight gave nothing on them, keeps the usual starters and the Bench+ players whole and takes it off the other bench players, the same share each. What someone went up by for starting is paid by that player, never under their own usual, and by the other bench players, the same share each, but a big never pays for a guard or a guard for a big. What those players cannot give, the one starting does not get. Bench+ players give only when that is not enough. If one spot is still too full, some first slide to a spot with room, one they play or the one next to it, never two over. What is still too many comes off the bench players there together, each by the minutes they have, so no one player carries it. Starters lose minutes last.`,
   ),
   step(
     "open",
@@ -724,7 +725,7 @@ export const NUMBERS = Object.freeze([
     BENCH_PLUS_MEAN,
     "flat",
     "minutes",
-    `A bench player who averages ${BENCH_PLUS_MEAN} minutes or more off the bench is Bench+: they keep their usual minutes while the other bench players and a stand-in starter still have some to give.`,
+    `A bench player who averages ${BENCH_PLUS_MEAN} minutes or more off the bench is Bench+: on a team without its own crowded nights to read, they keep their usual minutes while the other bench players and a stand-in starter still have some to give.`,
   ),
   num(
     "bench_plus",
@@ -896,7 +897,7 @@ export const NUMBERS = Object.freeze([
     STARTER_SHARE,
     "flat",
     "minutes",
-    `A player who started more than ${pct(STARTER_SHARE)} of their games but is on the bench tonight keeps their usual minutes like a Bench+ player.`,
+    `A player who started more than ${pct(STARTER_SHARE)} of their games but is on the bench tonight keeps their usual minutes like a Bench+ player, though a team too full for 240 trims them as its own crowded nights show.`,
   ),
   num(
     "seat",
@@ -1263,6 +1264,22 @@ export const NUMBERS = Object.freeze([
     "flat",
     "minutes",
     `Their record together has ${TOGETHER_SAY * 100}% of the say. The other half is who starts tonight.`,
+  ),
+  num(
+    "too_many",
+    board("team-trim.js:TRIM_GAMES"),
+    TRIM_GAMES,
+    "flat",
+    "counts",
+    `A team too full for 240 is trimmed the way it has played its own crowded nights once it has ${TRIM_GAMES} or more of them; a player is trimmed by his own record once he has played ${TRIM_GAMES} or more of them.`,
+  ),
+  num(
+    "too_many",
+    board("team-trim.js:TRIM_EXCESS"),
+    TRIM_EXCESS,
+    "flat",
+    "counts",
+    `A player's own crowded nights decide his trim only when the team was ${TRIM_EXCESS} or more minutes over across them, three nights each a used player's minutes over; below that a night or two barely over would read his ordinary swing as most of the extra, so he gives at the team's bench rate.`,
   ),
 
   num(

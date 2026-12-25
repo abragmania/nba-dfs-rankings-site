@@ -10,6 +10,7 @@ import { TEAM_MINUTES, GAME_MAX, mostOf, ownFigures, settleTogether, starterMean
 import { PLAYS_SPOT, SPOTS, SPOT_MIN, bigAndSmall, mainSpot, playsOf, posOverlap, spotsTonight } from "./team-spots.js";
 import { FORCED_FLOOR, coverOf, freshShare, teamNeed, tierAt } from "./team-need.js";
 import { movesOf, whyLine } from "./minutes-moves.js";
+import { crowdedNights } from "./team-trim.js";
 import { holdOf, rampReal } from "./return-ramp.js";
 import { dressedFigure } from "./role-mean.js";
 export { posOverlap } from "./team-spots.js";
@@ -135,10 +136,12 @@ export function projectTeam(
   flowOuts(men, seats, { profile, tonight, usual, coverBy, manFor });
   const on = new Map([...men].filter(([id]) => !board || board.has(id))),
     unneeded = notNeeded(on, seats, { set, his: byHisHand(tonight), nameOf }),
+    // a team over 240 gives back as its own crowded nights show (team-trim.js; Adam 9:28 to 9:31 PM 12-24, question M-115)
     S = settleTogether(
       seats.order.filter((id) => !board || board.has(id)).map((id) => men.get(id)),
       profile.together,
       Math.round(profile.depth),
+      profile.crowd ?? (profile.together ? crowdedNights(profile.together) : null),
     );
   const rows = roster.map((id) => rowOf(id, men.get(id), { profile, seats, S, nameOf }));
   rows.notes = notesOf({ profile, seats, S, men, pos, healthy, usual, unneeded });
@@ -462,6 +465,9 @@ function rowOf(id, m, { profile, seats, S, nameOf }) {
       flowWords: m.needWords ?? "",
       usual: [...S.claim.values()].reduce((a, v) => a + v, 0),
       now: S.x?.get(id),
+      id,
+      trim: S.trim ?? null,
+      nameOf,
     });
   return {
     ...{

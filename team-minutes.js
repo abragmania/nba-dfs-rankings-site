@@ -20,6 +20,7 @@ import {
 } from "./team-spots.js";
 
 import { CUT_OTHERS } from "./role-mean.js";
+import { trimShares } from "./team-trim.js";
 
 /** A team's minutes in a regulation game: five spots of a game each. */
 export const TEAM_MINUTES = SPOTS.length * SPOT_MIN;
@@ -307,11 +308,14 @@ function fillAll(men, x, places) {
 }
 
 /**
- * The men's own averages often add to more than a game has, as each holds nights when somebody else was away, and a stand-in going up adds more. The usual starters and the top of the bench (top) keep their normals. What the averages
- * alone are over is given by the plain bench men and the stand-ins, each the same part of his. What a stand-in went up by (rises: Map id -> minutes) is given by him, down to his own normal, and the plain bench men, each the same part, but never by a big for a guard or a guard for a big (bigAndSmall):
- * what those cannot give, he does not get. Only when all that is not enough does the top of the bench give, each the same part. x is changed in place.
+ * The men's own averages often add to more than a game has, as each holds nights when somebody else was away, and a stand-in going up adds more. What the averages alone are over is given as this team's own
+ * crowded nights show (crowd: team-trim.js crowdedNights'; Adam 9:28 to 9:31 PM 12-24, question M-115), each man by what he gave on them, a starter without a record of his own keeping his normal. With no
+ * crowd, or a team whose record cannot say, and for what the record could not place: the usual starters and the top of the bench (top) keep their normals, and the plain bench men and the stand-ins give, each
+ * the same part of his. What a stand-in went up by (rises: Map id -> minutes) is given by him, down to his own normal, and the plain bench men, each the same part, but never by a big for a guard or a guard for
+ * a big (bigAndSmall): what those cannot give, he does not get. Only when all that is not enough does the top of the bench give, each the same part. x is changed in place. Returns the trim (team-trim.js
+ * trimShares' with `extra`, what the averages were over), or null when they were not over or no crowd was given.
  */
-function fitTeam(men, x, rises) {
+function fitTeam(men, x, rises, crowd = null) {
   const has = (m) => sumOf(Object.values(x.get(m.id))),
     total = () => sumOf(men.map(has)),
     standIn = (m) => m.seat === "five" && !m.usual,
@@ -332,8 +336,28 @@ function fitTeam(men, x, rises) {
       }
     };
   const plain = men.filter((m) => !m.fixed && m.seat === "rotation" && !m.top),
-    wentUp = sumOf(rises.values());
-  // what the averages alone are over, the plain bench and the stand-ins give in the same proportion; every usual starter keeps his usual (Adam 6:10 PM 12-21, through the rules repo: the starters' minutes are the ones to get right)
+    wentUp = sumOf(rises.values()),
+    extra = total() - (TEAM_MINUTES + wentUp);
+  // what the averages alone are over, first as this team's own crowded nights show who gives it (Adam 9:28 to 9:31 PM 12-24, question M-115: the old rule kept every starter whole and took it all from the bench)
+  let trim = null;
+  if (crowd && extra > EPS) {
+    const free = men.filter((m) => !m.fixed && has(m) > EPS);
+    trim = {
+      extra,
+      ...trimShares(
+        crowd,
+        free.map((m) => ({ id: m.id, has: has(m), floor: m.floor ?? 0, starter: m.seat === "five" && m.usual })),
+        extra,
+      ),
+    };
+    if (trim.team)
+      for (const m of free) {
+        const off = trim.by.get(m.id) ?? 0,
+          v = has(m);
+        if (off > EPS) for (const s of Object.keys(x.get(m.id))) x.get(m.id)[s] *= (v - off) / v;
+      }
+  }
+  // what is still over (all of it with no record to read), the plain bench and the stand-ins give in the same proportion; every usual starter keeps his usual (Adam 6:10 PM 12-21, through the rules repo: the starters' minutes are the ones to get right)
   // a man team need forced in keeps a real backup's floor (predictor-core.js flowOuts): what the spot needs of him is no average to scale down
   give([...plain, ...men.filter((m) => !m.fixed && standIn(m))], (m) => m.floor ?? 0, TEAM_MINUTES + wentUp);
   const over = Math.min(wentUp, total() - TEAM_MINUTES);
@@ -351,6 +375,7 @@ function fitTeam(men, x, rises) {
     men.filter((m) => !m.fixed && m.seat === "rotation" && m.top),
     () => 0,
   );
+  return trim;
 }
 
 /**
@@ -372,9 +397,9 @@ function rounded(men, has, total, claim = null) {
  * One team's minutes. men, in order of importance (rotation-tonight.js): [{ id, seat ("five" | "rotation" | "deep" | "none"), usual (a usual starter of this team), plays ({ spot: share }: where he has played), at
  * (where he claims tonight, team-spots.js claimsAt), normal, upper (both as eased in and limited), teamAvg (his average over his bench games for this team, or null: what a leftover man is ordered and capped by, ownFirst), next (in the rotation only to fill it), reach (how far he goes when his spot is still open with everybody at his usual high, or none), limit (a ceiling, or null), held (he is on the return ramp: beyond his upper he is asked last), kept (Adam put him out of the rotation: no open minutes are his), idle (R46 holds him at no minutes: no open minutes are his either), fixed (normal is
  * Adam's own usual for him: he plays it, whatever the team needs) }]. Returns { min: Map id -> minutes, claim: Map id -> what he claimed, open: { spot: minutes the claims left open }, short: what nobody
- * could take }. The minutes add to 240 less short. Pure.
+ * could take, trim: fitTeam's }. The minutes add to 240 less short. crowd: team-trim.js crowdedNights' for this team, or null (the older fit). Pure.
  */
-export function settle(men, places = 0) {
+export function settle(men, places = 0, crowd = null) {
   const all = men
       .map((m) => ({ ...m, most: mostOf(m) }))
       .map((m) => ({ ...m, normal: Math.min(m.normal, m.most), upper: Math.min(Math.max(m.upper, m.normal), m.most) })),
@@ -383,7 +408,7 @@ export function settle(men, places = 0) {
     x = new Map(
       all.map((m) => [m.id, Object.fromEntries(Object.entries(m.at).map(([s, v]) => [s, claim.get(m.id) * v]))]),
     );
-  if (!all.length) return { min: new Map(), x, claim, open: {}, short: TEAM_MINUTES };
+  if (!all.length) return { min: new Map(), x, claim, open: {}, short: TEAM_MINUTES, trim: null };
   const load = loadsOf(x),
     open = Object.fromEntries(SPOTS.map((s) => [s, Math.max(0, SPOT_MIN - load[s])]));
   // a fill-in starter goes up first, on what the five leave of his spot: he claimed only what he plays off the bench, and starter minutes are not the bench's to take from him
@@ -399,7 +424,7 @@ export function settle(men, places = 0) {
   ])
     fill(standIns, byFive, (m) => m.upper, part);
   const asked = r3(sumOf([...x.values()].map((at) => sumOf(Object.values(at))))); // what the team's men come to before anything is fitted
-  fitTeam(all, x, new Map(standIns.map((m) => [m.id, had(m) - claim.get(m.id)])));
+  const trim = fitTeam(all, x, new Map(standIns.map((m) => [m.id, had(m) - claim.get(m.id)])), crowd);
   slide(all, x);
   // a spot too many one place over from a spot too few is no reason to cut a man: he plays a few minutes there (one spot from those he plays, never two)
   slide(all, x, true);
@@ -470,6 +495,7 @@ export function settle(men, places = 0) {
     claim: new Map([...claim].map(([id, v]) => [id, r3(v)])),
     open,
     short,
+    trim,
   };
 }
 
@@ -494,10 +520,10 @@ export function pairShare(together, id, other) {
 /**
  * settle's answer with the minutes in dispute shared: what a bench man of the rotation loses of his own normal because the stand-in starters went up (what he gets with them left at their own normal, less what he gets now) is
  * split between him and each of them he can really fill a position with (shareSpot), by how much each went up, weighing how the two have split their minutes in the games both played (TOGETHER_SAY) with his starting tonight. A stand-in is never left under his own normal, and nobody else moves. Returns settle's, with `first` (the
- * minutes before this) and `shared` (Map id -> [{ other, delta, share (the bench man's), games, lost (what the bench man had lost to this stand-in) }]). men, together: settle's, pairShare's. Pure.
+ * minutes before this) and `shared` (Map id -> [{ other, delta, share (the bench man's), games, lost (what the bench man had lost to this stand-in) }]). men, together: settle's, pairShare's; crowd: settle's. Pure.
  */
-export function settleTogether(men, together, places = 0) {
-  const S = settle(men, places),
+export function settleTogether(men, together, places = 0, crowd = null) {
+  const S = settle(men, places, crowd),
     normalOf = (m) => Math.min(m.normal, mostOf(m)),
     standIn = (m) => m.seat === "five" && !m.usual && !m.fixed,
     ups = men
@@ -510,6 +536,7 @@ export function settleTogether(men, together, places = 0) {
   const left = settle(
       men.map((m) => (standIn(m) ? { ...m, upper: m.normal } : m)),
       places,
+      crowd,
     ).min,
     // the fit takes a man's minutes for every stand-in's going up but one of the other size (bigAndSmall), so each answers for his own part of it alone
     wentUp = (m) => Math.max(0, S.min.get(m.id) - left.get(m.id)),

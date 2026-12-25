@@ -66,7 +66,8 @@ function openWords(at, open, up, min, standIn, took) {
 /**
  * One man's moves: [{ step, delta, words }], the deltas adding to his minutes. min: his minutes; f: ownFigures'; seat: rotation-tonight.js's; seatWhy: its words; spot: where he starts, or null; plays: team-spots.js
  * playsOf's; at: where he claims; hold: return-ramp.js holdOf's, or null; limit: { v, kind ("restriction" | "limit") } or null; fixed: Adam's own usual for him, or null; claim: what he claimed; open: the minutes open at
- * each spot; upper: how far he goes tonight; asked: what the team's men came to before the fit; usual: the same before anyone starting in went up; now: his minutes at each spot in the end; shared: what he then took back or gave back (team-minutes.js settleTogether's, each with the other man's name), on top of min. Pure.
+ * each spot; upper: how far he goes tonight; asked: what the team's men came to before the fit; usual: the same before anyone starting in went up; now: his minutes at each spot in the end; shared: what he then took back or gave back (team-minutes.js settleTogether's, each with the other man's name), on top of min.
+ * id: his id; trim: settle's (who gave the team's extra by its own crowded nights), or null; nameOf: an id's name. Pure.
  */
 export function movesOf({
   min,
@@ -89,6 +90,9 @@ export function movesOf({
   shared = [],
   flow = 0,
   flowWords = "",
+  id = null,
+  trim = null,
+  nameOf = String,
 }) {
   const moves = [
     {
@@ -105,14 +109,19 @@ export function movesOf({
     return moves;
   }
   const plan = seat === "five" || seat === "rotation";
-  const got = min - (plan ? claim : 0);
+  const got = min - (plan ? claim : 0),
+    over = asked - TEAM_MINUTES,
+    adds = `the team's usual minutes add to ${usual.toFixed(0)}${asked.toFixed(0) !== usual.toFixed(0) ? `, and to ${asked.toFixed(0)} once anyone starting in for another goes up` : ""}`,
+    // what the team's crowded nights took off him (team-trim.js) is said on its own, at its own amount; the rest of what he got or lost has its own words
+    trimmed = trim?.team && over > 0.05 ? Math.max(0, trim.by?.get(id) ?? 0) : 0,
+    rest = got + trimmed;
   if (!plan) add("seat", -f.v, seat === "none" ? seatWhy || "no minutes tonight" : "outside tonight's rotation");
-  if (got > 0)
+  if (rest > 0)
     add(
       "open",
-      got,
+      rest,
       seat === "five" && f.fillIn && min <= upper + 0.05
-        ? `a starter's minutes at ${spot} come before the bench's, up to ${upper.toFixed(1)}, what the regular starters beside him play or the starters at his spot do, whichever is less${asked - TEAM_MINUTES > 0.05 ? "; then he gives the same part as the bench to fit 240" : ""}`
+        ? `a starter's minutes at ${spot} come before the bench's, up to ${upper.toFixed(1)}, what the regular starters beside him play or the starters at his spot do, whichever is less${over > 0.05 ? (trim?.team ? "; then he gives some back with the bench men of his size to fit 240" : "; then he gives the same part as the bench to fit 240") : ""}`
         : openWords(
             at,
             open,
@@ -122,16 +131,24 @@ export function movesOf({
             SPOTS.filter((s) => (now[s] ?? 0) - (plan ? claim * (at[s] ?? 0) : 0) > 0.05),
           ),
     );
-  if (got < 0) {
-    const over = asked - TEAM_MINUTES;
+  if (trimmed > 0)
     add(
       "too_many",
-      got,
-      over > 0.05
-        ? `the team's usual minutes add to ${usual.toFixed(0)}${asked.toFixed(0) !== usual.toFixed(0) ? `, and to ${asked.toFixed(0)} once anyone starting in for another goes up` : ""}: the usual starters and Bench+ men keep theirs, a stand-in starter and the other bench men give to fit 240, never a big for a guard or a guard for a big`
-        : "more men at his spot than minutes there: the bench men at it give together",
+      -trimmed,
+      `${adds}: trimmed the way this team has played its ${plural(trim.games, "crowded night")}: ${trimList(trim, nameOf)}${trim.rate?.has(id) ? "; too few of them his own, so he gives at the rate the team's bench gives" : ""}`,
     );
-  }
+  if (rest < 0)
+    add(
+      "too_many",
+      rest,
+      !(over > 0.05)
+        ? "more men at his spot than minutes there: the bench men at it give together"
+        : trim?.team
+          ? asked - usual > 0.05
+            ? "a man starting in for another went up, paid by him and the bench men of his size, never a big for a guard or a guard for a big"
+            : "more men at his spot than minutes there: the bench men at it give together"
+          : `${adds}: the usual starters and Bench+ men keep theirs, a stand-in starter and the other bench men give to fit 240, never a big for a guard or a guard for a big${trim?.why ? ` (${trim.why}, so not read from its own games)` : ""}`,
+    );
   if (!plan) return moves;
   for (const s of shared) add("together", s.delta, sharedWords(s));
   // the Out men's minutes that flowed to him (predictor-core.js flowOuts) are part of his claim: said on their own, and his own figure is the rest of it
@@ -151,6 +168,15 @@ function sharedWords({ delta, name, share, games, lost }) {
   if (delta < 0)
     return `given back to ${name}, who takes ${part} when both play, counted half beside who starts tonight (${plural(games, "game")})`;
   return `back of the ${lost.toFixed(1)} he loses to ${name} starting: he takes ${part} when both play, counted half beside who starts tonight (${plural(games, "game")})`;
+}
+
+/** Who gave the team's extra and how much, the most first, each to a tenth: "Kornet −2.0, Castle −1.0". Pure. */
+export function trimList(trim, nameOf = String) {
+  return [...(trim?.by ?? [])]
+    .filter(([, v]) => v >= 0.05)
+    .sort((a, b) => b[1] - a[1])
+    .map(([id, v]) => `${nameOf(id)} −${v.toFixed(1)}`)
+    .join(", ");
 }
 
 const limitWords = (l) =>
