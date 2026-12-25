@@ -1,16 +1,16 @@
 // The phone view's DOM steps, apart from its controller (phone.js): the optimizer panel's own controls made thumb size, the Build and Players screens drawn from the
 // board's own state, and the card's tiles. Each takes the board's handles (ctx) and draws only when its markup changed. No second copy of any action (phone.js header).
-import { esc } from "./board-util.js?v=cfa9f2fc1dde";
-import { filterWords, notKeptOf, SORT_CHIPS, gameLine } from "./phone-model.js?v=cfa9f2fc1dde";
-import { pickRowsHtml, handNoteHtml, builtHtml } from "./phone-build.js?v=cfa9f2fc1dde";
-import { chipsRowHtml, filterLineHtml, listHtml, countLine } from "./phone-players.js?v=cfa9f2fc1dde";
-import { valueScale, gapChipHtml } from "./player-table.js?v=cfa9f2fc1dde";
-import { poolCounts } from "./pool-view.js?v=cfa9f2fc1dde";
-import { lateSwapOrder } from "./panel.js?v=cfa9f2fc1dde";
-import { builtFigures } from "./lineups-list.js?v=cfa9f2fc1dde";
-import { modeLabel } from "./lineups-tab-view.js?v=cfa9f2fc1dde";
-import { builtOnOf, latePinsOf } from "./recent-builds.js?v=cfa9f2fc1dde";
-import { totals } from "./card-row.js?v=cfa9f2fc1dde";
+import { esc } from "./board-util.js?v=c7b8009a90b2";
+import { filterWords, notKeptOf, SORT_CHIPS, gameLine } from "./phone-model.js?v=c7b8009a90b2";
+import { pickRowsHtml, handNoteHtml, builtHtml } from "./phone-build.js?v=c7b8009a90b2";
+import { chipsRowHtml, filterLineHtml, listHtml, countLine } from "./phone-players.js?v=c7b8009a90b2";
+import { valueScale, gapChipHtml } from "./player-table.js?v=c7b8009a90b2";
+import { poolCounts } from "./pool-view.js?v=c7b8009a90b2";
+import { lateSwapOrder } from "./panel.js?v=c7b8009a90b2";
+import { builtFigures } from "./lineups-list.js?v=c7b8009a90b2";
+import { modeLabel } from "./lineups-tab-view.js?v=c7b8009a90b2";
+import { builtOnOf, latePinsOf } from "./recent-builds.js?v=c7b8009a90b2";
+import { totals } from "./card-row.js?v=c7b8009a90b2";
 
 const $ = (id) => document.getElementById(id);
 

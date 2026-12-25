@@ -1,8 +1,8 @@
 // Small helpers shared by the board page and the optimizer panel.
-import { isKnownTeam } from "./teams.js?v=cfa9f2fc1dde";
-import { isQD, questionNow } from "./cash-rank.js?v=cfa9f2fc1dde";
-import { oddsLabel, oddsHover } from "./q-odds.js?v=cfa9f2fc1dde";
-import { doubtfulNow } from "./figures.js?v=cfa9f2fc1dde";
+import { isKnownTeam } from "./teams.js?v=c7b8009a90b2";
+import { isQD, questionNow } from "./cash-rank.js?v=c7b8009a90b2";
+import { oddsLabel, oddsHover } from "./q-odds.js?v=c7b8009a90b2";
+import { doubtfulNow } from "./figures.js?v=c7b8009a90b2";
 
 /** G71: real pixels in one design pixel (1/16 rem): 1 at a 16px root (1920 wide), 1.333 at 2560. For the few JS offsets and limits written in design pixels; 1 outside a browser. */
 export const remScale = () =>
@@ -374,7 +374,7 @@ const withWhen = (text, iso) => (whenWords(iso) ? `${text}, ${whenWords(iso)}` :
 export const statusWordBadge = (s) => {
   if (!s?.word) return "";
   const hover = `${s.word}: ${withWhen(s.src ?? "source not recorded", s.at)}`;
-  if (s.word === "In") return `<span class="st in0" title="${esc(hover)}">In</span>`;
+  if (s.word === "In") return ""; // most men are In: no tag on them (Adam 1:02 AM 12-25: "In" beside everyone is not helpful)
   const [text, bg] = INJ[s.word.toLowerCase()] ?? [s.word[0], "var(--dim)"];
   return `<span class="st${text.length > 1 ? " w" : ""}" style="background:${bg}" title="${esc(hover)}">${esc(text)}</span>`;
 };

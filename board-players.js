@@ -1,10 +1,10 @@
 // The board page's player apply and edit helpers: the override key, the apply of players, the self-check refresh and the row minute step, moved out of board.js.
-import { stepMinutes } from "./min-step.js?v=cfa9f2fc1dde";
-import { takeAnswer, overrideKey } from "./slate-refresh.js?v=cfa9f2fc1dde";
-import { loadSlate, renderSources } from "./board-load.js?v=cfa9f2fc1dde";
-import { renderRows } from "./board-render.js?v=cfa9f2fc1dde";
-import { renderPick } from "./board-chips.js?v=cfa9f2fc1dde";
-import { S, toast, api, saves, boardMarks, lineupBar } from "./board.js?v=cfa9f2fc1dde";
+import { stepMinutes } from "./min-step.js?v=c7b8009a90b2";
+import { takeAnswer, overrideKey } from "./slate-refresh.js?v=c7b8009a90b2";
+import { loadSlate, renderSources } from "./board-load.js?v=c7b8009a90b2";
+import { renderRows } from "./board-render.js?v=c7b8009a90b2";
+import { renderPick } from "./board-chips.js?v=c7b8009a90b2";
+import { S, toast, api, saves, boardMarks, lineupBar } from "./board.js?v=c7b8009a90b2";
 
 /** The figures a build scores from Adam's overrides, as one string: the panel compares it before and after a build to say
  *  "built before your last projection or ownership change" (stars leave it unchanged). */

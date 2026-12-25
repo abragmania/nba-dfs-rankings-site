@@ -1,12 +1,12 @@
 // The phone view's Build screen markup (phone design C): the Locked and Excl. chips with an x, then the built lineups, each a header and eight two-line slots.
 // Pure strings, tested in node. Every click is the desktop's own: a chip's x is data-unpick (board.js, picks.unpick), a slot opens the card with data-dk-id.
-import { esc, ICON } from "./board-util.js?v=cfa9f2fc1dde";
-import { SLOTS } from "./slots.js?v=cfa9f2fc1dde";
-import { isOutNow, totals } from "./card-row.js?v=cfa9f2fc1dde";
-import { boostLineHtml } from "./logic-screen.js?v=cfa9f2fc1dde";
-import { offBoardMen, offBoardLabel } from "./lineups-tab.js?v=cfa9f2fc1dde";
-import { madeText } from "./out-flags.js?v=cfa9f2fc1dde";
-import { pickChips, lineupFigures, slotView, CHIP_MAX } from "./phone-model.js?v=cfa9f2fc1dde";
+import { esc, ICON } from "./board-util.js?v=c7b8009a90b2";
+import { SLOTS } from "./slots.js?v=c7b8009a90b2";
+import { isOutNow, totals } from "./card-row.js?v=c7b8009a90b2";
+import { boostLineHtml } from "./logic-screen.js?v=c7b8009a90b2";
+import { offBoardMen, offBoardLabel } from "./lineups-tab.js?v=c7b8009a90b2";
+import { madeText } from "./out-flags.js?v=c7b8009a90b2";
+import { pickChips, lineupFigures, slotView, CHIP_MAX } from "./phone-model.js?v=c7b8009a90b2";
 
 const chipHtml = (c, kind) =>
   `<span class="ph-chip ${kind}"><b>${esc(c.name)}</b><button type="button" data-unpick="${esc(c.id)}" aria-label="Remove ${esc(c.name)} from ${kind === "lk" ? "Locked" : "Excluded"}" title="${kind === "lk" ? "Unlock" : "Un-exclude"} ${esc(c.name)}">${ICON.x}</button></span>`;

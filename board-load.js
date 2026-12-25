@@ -1,15 +1,15 @@
 // The board page's slate loading and redraw after a pull: the load, the roster settle, the fresh-box apply, the held-redraw flush and the update and sources lines, moved out of board.js.
-import { paletteOf } from "./teams.js?v=cfa9f2fc1dde";
-import { assignColours } from "./colours.js?v=cfa9f2fc1dde";
-import { sourceRows } from "./sources-panel.js?v=cfa9f2fc1dde";
-import { warnFootHtml } from "./board-check-foot.js?v=cfa9f2fc1dde";
-import { footSections } from "./foot-sections.js?v=cfa9f2fc1dde";
-import { footNotes } from "./foot-notes.js?v=cfa9f2fc1dde";
-import { keepFocus } from "./board-util.js?v=cfa9f2fc1dde";
-import { useCounts } from "./q-odds.js?v=cfa9f2fc1dde";
-import { withoutOldFilter } from "./pool-view.js?v=cfa9f2fc1dde";
-import { SORT_KEYS } from "./player-table.js?v=cfa9f2fc1dde";
-import { boxNote, absenceNote } from "./box-note.js?v=cfa9f2fc1dde";
+import { paletteOf } from "./teams.js?v=c7b8009a90b2";
+import { assignColours } from "./colours.js?v=c7b8009a90b2";
+import { sourceRows } from "./sources-panel.js?v=c7b8009a90b2";
+import { warnFootHtml } from "./board-check-foot.js?v=c7b8009a90b2";
+import { footSections } from "./foot-sections.js?v=c7b8009a90b2";
+import { footNotes } from "./foot-notes.js?v=c7b8009a90b2";
+import { keepFocus } from "./board-util.js?v=c7b8009a90b2";
+import { useCounts } from "./q-odds.js?v=c7b8009a90b2";
+import { withoutOldFilter } from "./pool-view.js?v=c7b8009a90b2";
+import { SORT_KEYS } from "./player-table.js?v=c7b8009a90b2";
+import { boxNote, absenceNote } from "./box-note.js?v=c7b8009a90b2";
 import {
   applyHeld,
   mergeFresh,
@@ -19,13 +19,13 @@ import {
   rememberRows,
   rosterCleanup,
   statusLine,
-} from "./slate-refresh.js?v=cfa9f2fc1dde";
-import { pressSettle } from "./press-settle.js?v=cfa9f2fc1dde";
-import { teamsOf } from "./filters.js?v=cfa9f2fc1dde";
-import { loadView } from "./view-memory.js?v=cfa9f2fc1dde";
-import { picksByMode, footOf } from "./board-saves.js?v=cfa9f2fc1dde";
-import { combineSettled } from "./no-picks.js?v=cfa9f2fc1dde";
-import { waitToBuild } from "./build-progress.js?v=cfa9f2fc1dde";
+} from "./slate-refresh.js?v=c7b8009a90b2";
+import { pressSettle } from "./press-settle.js?v=c7b8009a90b2";
+import { teamsOf } from "./filters.js?v=c7b8009a90b2";
+import { loadView } from "./view-memory.js?v=c7b8009a90b2";
+import { picksByMode, footOf } from "./board-saves.js?v=c7b8009a90b2";
+import { combineSettled } from "./no-picks.js?v=c7b8009a90b2";
+import { waitToBuild } from "./build-progress.js?v=c7b8009a90b2";
 import {
   $,
   TABS,
@@ -65,7 +65,7 @@ import {
   renderAll,
   picks,
   editors,
-} from "./board.js?v=cfa9f2fc1dde";
+} from "./board.js?v=c7b8009a90b2";
 
 export let loadGen = 0,
   loadsOpen = 0; // the newest load wins: an older one that comes back late is dropped; no refresh check runs while one is in flight
