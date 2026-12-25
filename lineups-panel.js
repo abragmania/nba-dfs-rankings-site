@@ -1,18 +1,18 @@
 // The Lineups tab's controller (the markup is lineups-tab.js): draws the tab into the panel's second element, and handles its
 // clicks, its filter box, the swap on a built or a saved lineup, the spots and the downloads. The panel's own steps (render, the
 // CSV writer, the seat, late swap, the build notes) come in as `own`, so this file never imports panel.js back.
-import { keepFocus, remScale } from "./board-util.js?v=cfeaf5e45cf6";
-import { PHONE_QUERY } from "./phone-model.js?v=cfeaf5e45cf6";
-import { lineupRefusals } from "./card-row.js?v=cfeaf5e45cf6";
-import { nameForms } from "./fit-names.js?v=cfeaf5e45cf6";
-import { IPAD_QUERY } from "./columns.js?v=cfeaf5e45cf6";
-import { lineupsTabHtml, builtAtText, savedLabel } from "./lineups-tab.js?v=cfeaf5e45cf6";
-import { swapContext, swapContextFor, swapOptions, swapIds, useWait } from "./swap-list.js?v=cfeaf5e45cf6";
-import { cardSeat, compactRow, fromRecord, mergeBuilds, latePinsOf, pinAll } from "./recent-builds.js?v=cfeaf5e45cf6";
-import { byIdInMode } from "./mode-rows.js?v=cfeaf5e45cf6";
-import { oldCount, oldRefusal } from "./build-stamps.js?v=cfeaf5e45cf6";
-import { updateBuild } from "./lineups-send.js?v=cfeaf5e45cf6";
-import { sendKeptBuilds } from "./leave-saves.js?v=cfeaf5e45cf6";
+import { keepFocus, remScale } from "./board-util.js?v=ddf849cd8311";
+import { PHONE_QUERY } from "./phone-model.js?v=ddf849cd8311";
+import { lineupRefusals } from "./card-row.js?v=ddf849cd8311";
+import { nameForms } from "./fit-names.js?v=ddf849cd8311";
+import { IPAD_QUERY } from "./columns.js?v=ddf849cd8311";
+import { lineupsTabHtml, builtAtText, savedLabel } from "./lineups-tab.js?v=ddf849cd8311";
+import { swapContext, swapContextFor, swapOptions, swapIds, useWait } from "./swap-list.js?v=ddf849cd8311";
+import { cardSeat, compactRow, fromRecord, mergeBuilds, latePinsOf, pinAll } from "./recent-builds.js?v=ddf849cd8311";
+import { byIdInMode } from "./mode-rows.js?v=ddf849cd8311";
+import { oldCount, oldRefusal } from "./build-stamps.js?v=ddf849cd8311";
+import { updateBuild } from "./lineups-send.js?v=ddf849cd8311";
+import { sendKeptBuilds } from "./leave-saves.js?v=ddf849cd8311";
 export {
   keepBuild,
   updateBuild,
@@ -25,8 +25,8 @@ export {
   spotSet,
   saveSwapped,
   runOrder,
-} from "./lineups-send.js?v=cfeaf5e45cf6";
-export { tabClick, tabInput } from "./lineups-click.js?v=cfeaf5e45cf6";
+} from "./lineups-send.js?v=ddf849cd8311";
+export { tabClick, tabInput } from "./lineups-click.js?v=ddf849cd8311";
 
 /** An upright iPad (columns.js IPAD_QUERY, under 1024 wide). */
 const UPRIGHT_QUERY = "(pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1023px)";

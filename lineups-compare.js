@@ -3,10 +3,10 @@
 // Pure: markup strings and a small state reducer; the panel draws it and routes clicks whose data-op is "cmp" into compareClick.
 // A lineup here is { key, name, mode, men } (men in slot order; a null or stale man makes every total that needs him a dash, RULES R1).
 // A figure the lineups do not carry shows a dash, never a stand-in. Cash only: the GPP items (stack, men under 5% / 10% own) are hidden.
-import { esc, money, nameOpen } from "./board-util.js?v=cfeaf5e45cf6";
-import { totals, shortName, OUT_TAG } from "./card-row.js?v=cfeaf5e45cf6";
-import { gameStacks } from "./corr.js?v=cfeaf5e45cf6";
-import { SLOTS, SALARY_CAP } from "./slots.js?v=cfeaf5e45cf6";
+import { esc, money, nameOpen } from "./board-util.js?v=ddf849cd8311";
+import { totals, shortName, OUT_TAG } from "./card-row.js?v=ddf849cd8311";
+import { gameStacks } from "./corr.js?v=ddf849cd8311";
+import { SLOTS, SALARY_CAP } from "./slots.js?v=ddf849cd8311";
 
 /** The view's state: sort column and direction, the lineups picked for head to head (keys), the highlighted lineup column (key). */
 export const freshCompare = () => ({ sort: "proj", dir: -1, picks: [], col: null });
@@ -69,7 +69,12 @@ export function lineupStats(l, top = null) {
     hi: hi ? { name: hi.name, v: hi.proj_own, id: hi.dk_id } : null,
     u5: own ? own.filter((p) => p.proj_own < 5).length : null,
     u10: own ? own.filter((p) => p.proj_own < 10).length : null,
-    q: null, // the Questionable count was TwoGun's status, never read now (Adam 11-19)
+    // Questionable men by the same status the list's Q tags use (the official report and our feeds, server/minutes/inj-status.js); a man he put In or Out is his call, not counted.
+    // It was null since R26 (Adam 10:36 AM 11-19) stopped reading the DraftKings file's Status column: that ruling retired the source, not the count.
+    q:
+      men.length && men.every((p) => p && !p.stale && p.inj_status?.word)
+        ? men.filter((p) => !p.his && /^Questionable/i.test(p.inj_status.word)).length
+        : null,
     min: sumOf(men, "minutes"),
     value: t.projection != null && t.salary ? (t.projection / t.salary) * 1000 : null,
     stack,

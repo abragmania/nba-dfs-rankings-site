@@ -3,8 +3,8 @@
 // of the box folder from end to end. The looks of the files the last load asked about can be made beforehand, all at once and off the server's one thread (openLook). A look lasts for its one run and
 // is never carried to the next request, so a changed file is seen by the first request after the change.
 // recordReads (server/minutes/engine-cache.js) is told of every look made here, held or not, so an answer it keeps still knows every file it was made from.
-import fs from "../../site/shim/fs.js?v=cfeaf5e45cf6";
-import path from "../../site/shim/path.js?v=cfeaf5e45cf6";
+import fs from "../../site/shim/fs.js?v=ddf849cd8311";
+import path from "../../site/shim/path.js?v=ddf849cd8311";
 
 let look = null; // path -> { stat } or { error }, while a look is open
 let watcher = null; // recordReads' ear: { note(kind, path, answer, re), part(reader, arg), settled(file, save), statSync, readdirSync } (the last two: the unwatched fs calls)
