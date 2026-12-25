@@ -1,11 +1,11 @@
 // The optimizer panel's late swap words and notes, moved out of lateswap-panel.js (a file over 600 lines is split at a seam): the mode's
 // message with its name links, the lineup block's header line and the notes under Late optimize (the lineups it made, what it set aside,
 // the on-screen lines after Save and after the DK file). Pure strings; the panel's state is passed in, nothing is read here.
-import { esc, isoToEastern } from "./board-util.js?v=3d7fb91ae3d8";
-import { nameLinks, skippedList, skippedWords } from "./card-row.js?v=3d7fb91ae3d8";
-import { OUT_WHY } from "./figures.js?v=3d7fb91ae3d8";
-import { sectionHtml, resultsHtml, runHtml } from "./late-optimize-view.js?v=3d7fb91ae3d8";
-import { rowsIn, stateHtml } from "./build-stamps.js?v=3d7fb91ae3d8";
+import { esc, isoToEastern } from "./board-util.js?v=41021545e644";
+import { nameLinks, skippedList, skippedWords } from "./card-row.js?v=41021545e644";
+import { OUT_WHY } from "./figures.js?v=41021545e644";
+import { sectionHtml, runHtml } from "./late-optimize-view.js?v=41021545e644";
+import { stateHtml } from "./build-stamps.js?v=41021545e644";
 
 export const etOf = (ms) => (Number.isFinite(ms) ? isoToEastern(new Date(ms).toISOString()) : null) ?? "time unknown";
 export const names = (ids, byId) => ids.map((id) => byId.get(id)?.name ?? id).join(", ");
@@ -30,7 +30,7 @@ export function lsLineupHtml(P, c, v, { dash, capLine }) {
 }
 const onPhone = () => typeof document !== "undefined" && document.body?.classList?.contains("phone") === true;
 
-/** Under Late optimize: the lineups it made (resultsHtml), then the message, the last run's notes and what it set aside. */
+/** Under Late optimize: how many lineups it made with a button to the Lineups tab, then the message, the last run's notes and what it set aside. */
 export function lsNotesHtml(P, c, v, dash) {
   const out = [];
   const res = P.ls.res?.mode === P.mode ? P.ls.res : null; // a build's notes show under the mode it built
@@ -42,15 +42,12 @@ export function lsNotesHtml(P, c, v, dash) {
     below = [P.ls.msg, ...(res?.failed ? [] : [res?.error, res?.note])].filter(Boolean).join(" "), // the lines drawn under the list
     said = { why: run?.failed?.why == null || !below.includes(run.failed.why) }; // a reason is never said twice
   const state = own ? stateHtml(own, P, c, "lost", said) : "";
-  out.push(
-    resultsHtml(res, c.byId, {
-      dash,
-      colourOf: c.colourOf,
-      showAll: P.lsShowAll === true,
-      rows: res ? rowsIn(c, res.mode) : c.byId,
-      state,
-    }),
-  );
+  // The lineups it made are on the Lineups tab only (Adam 3:55 PM 12-25): here, their count and the button that opens the tab.
+  const made = res?.lineups.length ?? 0;
+  if (made)
+    out.push(
+      `<div class="act lomade"><button class="ol opentab" data-op="opentab">${made} lineup${made === 1 ? "" : "s"} made: open Lineups</button>${state}</div>`,
+    );
   if (run && !own) out.push(runHtml(run, c.byId, etOf(run.late?.at), v.busy, stateHtml(run, P, c, "lost", said)));
   if (P.ls.msg && !onPhone()) out.push(`<div class="actnote">${lsMsgHtml(P.ls, c.byId)}</div>`); // the phone draws it over the slots (lsLineupHtml)
   // the Started men with their spots and the Lock men without: a Lock drawn in another slot is the same run

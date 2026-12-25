@@ -1,8 +1,8 @@
 // When the open page looks for new numbers (Adam 3:27 PM 12-16: what the Cash ranks say goes stale quickly leading up to lock; and what he did on his other computer should show here soon): every 15
 // seconds while the page is in view, all day, as one look is a few small reads; once a minute while it is not. One timer for the whole board. It looks at the clock every few seconds and runs the check when one is due by the time itself, so a computer that slept, or a browser that held a
 // hidden tab's timers back, checks within seconds of waking; a tab he comes back to checks at once. The times are pure and tested in node; createCheckClock takes the page as arguments.
-import { tipMs, slateRefMs } from "./board-util.js?v=3d7fb91ae3d8";
-import { CHECK_MS } from "./slate-refresh.js?v=3d7fb91ae3d8";
+import { tipMs, slateRefMs } from "./board-util.js?v=41021545e644";
+import { CHECK_MS } from "./slate-refresh.js?v=41021545e644";
 
 /** Between checks of a page in view. */
 export const CHECK_SEEN_MS = 15_000;

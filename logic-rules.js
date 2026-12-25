@@ -1,7 +1,7 @@
 // The check of Adam's optimizer logic rules (settings.logic), one copy for the engine (lineup/optimize.js imports and re-exports it), the app's kept
 // settings (slate/opt-settings.js) and the optimizer panel's Rules section (logic-screen.js), which refuses a rule with the same sentence before
 // anything is sent. It lives beside the page's files because the page can load only files from server/board. Pure: no DOM, no storage.
-import { SLOTS } from "./slots.js?v=3d7fb91ae3d8";
+import { SLOTS } from "./slots.js?v=41021545e644";
 
 const N = SLOTS.length;
 const isInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
