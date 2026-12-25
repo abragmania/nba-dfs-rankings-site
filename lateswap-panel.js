@@ -4,7 +4,7 @@
 // the rest from games not marked started. Which games have started is his mark per game, a game whose tip has passed marked
 // by default (late-optimize.js gameMarks). "Now" comes from the server (GET /api/now), so a test clock there reaches the page too.
 // The markup is late-optimize-view.js. Outside the mode none of this runs.
-import { SLOTS, MAX_COUNT, setKey } from "./slots.js?v=b206037f2f42";
+import { SLOTS, MAX_COUNT, setKey } from "./slots.js?v=8618211682f4";
 import {
   slateRefMs,
   startedSplit,
@@ -18,7 +18,7 @@ import {
   startedSince,
   rememberSlots,
   goneSlots,
-} from "./lateswap.js?v=b206037f2f42";
+} from "./lateswap.js?v=8618211682f4";
 import {
   gameMarks,
   startedOfGames,
@@ -29,12 +29,12 @@ import {
   lineupText,
   menNames,
   savedLine,
-} from "./late-optimize.js?v=b206037f2f42";
-import { lockAt, takeOut, seatLike } from "./late-place.js?v=b206037f2f42";
-import { lockButton } from "./late-optimize-view.js?v=b206037f2f42";
-import { names } from "./lateswap-notes.js?v=b206037f2f42";
-import { loadLate, keepNote, fetchLate, holdLate, waitLate, markSeated } from "./late-keep.js?v=b206037f2f42";
-import { asked, lateCopyLine, savedCall, savedLetterOf } from "./saved-panel.js?v=b206037f2f42";
+} from "./late-optimize.js?v=8618211682f4";
+import { lockAt, takeOut, seatLike } from "./late-place.js?v=8618211682f4";
+import { lockButton } from "./late-optimize-view.js?v=8618211682f4";
+import { names } from "./lateswap-notes.js?v=8618211682f4";
+import { loadLate, keepNote, fetchLate, holdLate, waitLate, markSeated } from "./late-keep.js?v=8618211682f4";
+import { asked, lateCopyLine, savedCall, savedLetterOf } from "./saved-panel.js?v=8618211682f4";
 import {
   replacingLine,
   seatStarted,
@@ -44,10 +44,10 @@ import {
   broughtLine,
   keepHeld,
   letGoLine,
-} from "./late-seat.js?v=b206037f2f42";
-import { builtOnOf, heldOf, latePinsOf, savedMen } from "./recent-builds.js?v=b206037f2f42";
-import { clearLoad } from "./late-load.js?v=b206037f2f42";
-import { oldRefusal } from "./build-stamps.js?v=b206037f2f42";
+} from "./late-seat.js?v=8618211682f4";
+import { builtOnOf, heldOf, latePinsOf, savedMen } from "./recent-builds.js?v=8618211682f4";
+import { clearLoad } from "./late-load.js?v=8618211682f4";
+import { oldRefusal } from "./build-stamps.js?v=8618211682f4";
 export { replacingLine, seatStarted, seatChosen }; // moved to late-seat.js (file split at a seam, 12-15); their callers keep this path
 
 const N = SLOTS.length;

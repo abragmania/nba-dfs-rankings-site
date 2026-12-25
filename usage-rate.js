@@ -2,7 +2,7 @@
 // and the Cash ranks' Out button in the browser (console-scenario.js), which is served server/board/ only (Adam 1:29 PM 12-16: a what-if gives the numbers the board would give if that man really
 // were Out or In). The model and its rulings are told at the head of server/minutes/our-rate-usage.js and our-rate.js; here is only its arithmetic. Pure, no file reads, no DraftKings salary or
 // position. Tests: tests/minutes_usage_boost.test.mjs (the factor), tests/minutes_our_rate.test.mjs (the line), tests/whatif_usage.test.mjs (the Console's side against the board's).
-import { isNum, round2 } from "./figures.js?v=b206037f2f42";
+import { isNum, round2 } from "./figures.js?v=8618211682f4";
 
 /**
  * The men's usage shares from each one's league usage percent (usg_pct), his minutes and who is out: usg (his share of the team's Tonight, or what a man out comes back with) and usg_usual, else why not

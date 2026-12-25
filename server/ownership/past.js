@@ -3,15 +3,16 @@
 // started his last game, and his usual TwoGun projection over the earlier slates (data/slates/<slate>/slate.json). Only what is dated before the
 // slate's day is read, so a night's past never holds its own results. Read from the committed files alone, so the app, the fit and the public site's publish see the same figures (the
 // site carries the slate's table baked with its fit: fit-file.js bakedFit, site-src/static-api.js). A man found under a name two players share is left without a past, counted.
-import fs from "../../site/shim/fs.js?v=b206037f2f42";
-import path from "../../site/shim/path.js?v=b206037f2f42";
+import fs from "../../site/shim/fs.js?v=8618211682f4";
+import { isNum } from "../../is-num.js?v=8618211682f4";
+import path from "../../site/shim/path.js?v=8618211682f4";
 // The stored boxes are read here, not through server/boxes/box-index.js: that file's checks import Node modules a browser cannot load, and this file rides in the public site's copy
 // (where it never reads a box: the site's table is baked).
-import { nameKey } from "../lib/names.js?v=b206037f2f42";
-import { indexPool, claimedOf, teamKeys } from "../lib/identity.js?v=b206037f2f42";
-import { readAliasBook } from "../lib/aliases.js?v=b206037f2f42"; // its file reads go through the site's fs shim
-import { readMoves, boxListings } from "../lib/moves.js?v=b206037f2f42";
-import { dataDir } from "../../site/shim/log.js?v=b206037f2f42";
+import { nameKey } from "../lib/names.js?v=8618211682f4";
+import { indexPool, claimedOf, teamKeys } from "../lib/identity.js?v=8618211682f4";
+import { readAliasBook } from "../lib/aliases.js?v=8618211682f4"; // its file reads go through the site's fs shim
+import { readMoves, boxListings } from "../lib/moves.js?v=8618211682f4";
+import { dataDir } from "../../site/shim/log.js?v=8618211682f4";
 
 export const PAST_SLATES = 8; // the earlier slates read for his usual projection
 export const USUAL_OF = 5; // his usual projection: the median of his last this-many earlier slates
@@ -21,7 +22,6 @@ export const USUAL_OF = 5; // his usual projection: the median of his last this-
 export const PAST_FORMAT = 4;
 const FT_WEIGHT = 0.44; // a usage play: a shot, 0.44 of a free throw, a turnover (the usual usage-rate weights)
 const SLATE_RE = /^(\d{4}-\d{2}-\d{2})-([a-z0-9]+)$/;
-const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 /** The box man of a box row: his Basketball-Reference id, else his name on his team. Pure. */
 export const boxManKey = (r) => r.bbr_id ?? `name:${r.team ?? ""}:${nameKey(r.name)}`;
 

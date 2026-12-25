@@ -5,8 +5,9 @@
 // fewer than SMALL games is a hollow dot. One crosshair and one tooltip cover both panels: it snaps to the nearest
 // period and follows the pointer (arrow keys move it when the chart has focus). Team changes are dotted verticals
 // labelled "to ATL". The model comes from card-usage.js; everything here but wireChart is pure and DOM-free.
-import { esc, remScale } from "./board-util.js?v=b206037f2f42";
-import { IPAD_QUERY } from "./columns.js?v=b206037f2f42";
+import { isNum } from "./is-num.js?v=8618211682f4";
+import { esc, remScale } from "./board-util.js?v=8618211682f4";
+import { IPAD_QUERY } from "./columns.js?v=8618211682f4";
 
 // ph: each panel's height. Low on purpose (Adam 12-25: the graphs were far too big): the chart is a modest band of the card.
 export const DIMS = { W: 606, L: 42, R: 106, top: 27, ph: 60, gap: 48 };
@@ -36,8 +37,7 @@ export const METRICS = [
     short: "USG%",
   },
 ];
-/** A finite number (the card files' one copy). */
-export const isNum = (v) => typeof v === "number" && Number.isFinite(v);
+export { isNum };
 export const signed = (v, dp) => (v >= 0 ? "+" : MINUS) + Math.abs(v).toFixed(dp);
 
 /** A clean axis over the given values (nulls skipped): { lo, hi, step, ticks }, about maxTicks steps, never below 0

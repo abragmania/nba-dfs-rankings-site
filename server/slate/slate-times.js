@@ -1,6 +1,6 @@
 // A slate's lock and tips, and the one tip rule (Adam 11-18: each team takes late news until its own game tips). Pure, and under server/ so the site's browser modules (server/slate/resend.js)
 // load it as it is; tools/board_day.mjs re-exports it for the tools.
-import { tipMs, slateRefMs } from "../../board-util.js?v=b206037f2f42";
+import { tipMs, slateRefMs } from "../../board-util.js?v=8618211682f4";
 
 /** The key of the one slate a night this app keeps, DraftKings' main Classic slate (`<date>-main`). Its one copy, here so the site's salary-file check names the slate as
  *  the app does (server/slate/salary-file.js; Adam 10:21 AM 12-09); tools/board_day.mjs re-exports it for the tools. */

@@ -16,8 +16,9 @@
 // His Starter, Bench+ and Bench marks carry their time (view marks.standing), and the newer of the mark and the five wins: one made before the sources' five was read (fiveSinceMs) gives way to it.
 // A proposal built from a name matched only nearly (match "near") on an Out has `nearApply` (no Apply); when the read is over 90 minutes old, or
 // of unknown age, every proposal has `noApply` and `stale` says so.
-import { wholeText } from "./board-util.js?v=b206037f2f42";
-export { makeProposals } from "./lineup-make.js?v=b206037f2f42";
+import { isNum } from "./is-num.js?v=8618211682f4";
+import { wholeText } from "./board-util.js?v=8618211682f4";
+export { makeProposals } from "./lineup-make.js?v=8618211682f4";
 /** A source's words on a man are cut to this many characters, so no proposal grows past what the saved record holds. */
 const DETAIL_MAX = 160;
 /** The lineup pages, in the order they are named and the order that breaks a tie (Monster first). One copy; the other modules import it. */
@@ -149,7 +150,7 @@ export function staleOf(latest, nowMs) {
   const ages = present.map((k) => f[k].ageMin).filter((a) => a !== null);
   return { ageMin: ages.length ? Math.min(...ages) : null };
 }
-export const isNum = (v) => typeof v === "number" && Number.isFinite(v);
+export { isNum };
 export const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 /** A source's block for a team that can be used: it says ok and carries a men list. A block without one counts as missing. */
 const okBlock = (b) => b?.state === "ok" && Array.isArray(b.men);

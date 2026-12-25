@@ -2,13 +2,14 @@
 // branch and bound itself, and the logic rules' tests (12-24). Split from optimize.js.
 // Pure (no file or network access) and browser-safe: the public site runs it (site-src/opt-worker.js). Cash and GPP both maximize total projection; the
 // feed's ceiling is never read (optimizer standard A21); a man missing a figure never reaches the pool, so none is scored as zero (RULES R1).
-import { SLOTS, slotMask, pinnedMask } from "../../slots.js?v=b206037f2f42";
-import { EPS, BOUND_SLACK, WIDTH, SLOT_BITS, REACH_MAX, extendReach } from "./bound.js?v=b206037f2f42";
-import { ruleTables, ruleCounts, ruleMet, ruleReachable } from "../../own-rules.js?v=b206037f2f42";
+import { isNum } from "../../is-num.js?v=8618211682f4";
+import { SLOTS, slotMask, pinnedMask } from "../../slots.js?v=8618211682f4";
+import { EPS, BOUND_SLACK, WIDTH, SLOT_BITS, REACH_MAX, extendReach } from "./bound.js?v=8618211682f4";
+import { ruleTables, ruleCounts, ruleMet, ruleReachable } from "../../own-rules.js?v=8618211682f4";
 
 const N = SLOTS.length;
 /** Shared with optimize.js, which imports them from here (one copy of each helper). */
-export const isNum = (v) => typeof v === "number" && Number.isFinite(v);
+export { isNum };
 export const byIdOrder = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
 /** For each suffix start i (0..n), the up-to-N best keys of men i..n-1 under `better`, as a flat array of n+1 rows of N (NaN pads). */

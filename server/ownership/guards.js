@@ -11,6 +11,8 @@
 // The settings are read where the fit is made (tools/ownership_fit.mjs) and the fit carries what it was fitted with, so the board and the public site read one model; the app's
 // board starts a refit when the settings and the saved fit differ (board-own.js). Both guards draw only on the nights a model is fitted on, so the held-out grade has no leakage. Pure.
 
+import { isNum } from "../../is-num.js?v=8618211682f4";
+
 /** On or off by default (question O-8, Adam's go 2:44 PM 12-09): the ceiling on, the clamp off. */
 export const GUARD_DEFAULT = Object.freeze({ clamp: false, ceiling: true });
 /** Each guard's environment setting and its words. */
@@ -28,8 +30,6 @@ export const SIZE_GROUPS = Object.freeze([
 export const CEIL_MARGIN = 5; // ownership points above the group's highest real top man
 export const CEIL_KNEE = 20; // the knee, this many points under the ceiling
 export const CEIL_MIN_NIGHTS = 2; // a group with fewer training nights reads the ceiling over all of them
-
-const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 
 /** The guards' settings from the environment: { clamp, ceiling, problems } (each "on" or "off"; anything else keeps the default and is named in problems, G62). */
 export function guardSettings(env = process.env) {

@@ -1,6 +1,7 @@
 // The Log tab's pure half (Adam 6:05 PM 11-21: "simply logs every (projection-related) change made ... It's searchable and you can filter by team"): the filters, the search and the markup.
 // The lines come from GET /api/slate/<slate>/change-log (server/slate/change-log.js), newest first. Nothing here reads the page or the network; log-tab.js draws and listens.
-import { esc, logo } from "./board-util.js?v=b206037f2f42";
+import { isNum } from "./is-num.js?v=8618211682f4";
+import { esc, logo } from "./board-util.js?v=8618211682f4";
 
 /** The By filter's choices, in order: key -> label. News holds the lineup check's flips too. */
 export const BY_FILTERS = Object.freeze([
@@ -59,7 +60,6 @@ export function timeText(iso, refIso = null) {
   return Number.isFinite(ref) && ET_DATE.format(ms) !== ET_DATE.format(ref) ? `${ET_DAY.format(ms)} ${t}` : t;
 }
 
-const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const diff = (a, b) => (isNum(a) && isNum(b) ? Math.round((b - a) * 100) / 100 : null); // to the hundredth, so a 3.0 move is 3.0 and not 2.9999
 /** The line's own move, to one decimal with its sign ("+0.4", "−1.8", "0.0"); "—" for In/Out, role or a missing figure. Pure. */
 export function moveText(r) {

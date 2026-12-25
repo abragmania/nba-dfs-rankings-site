@@ -9,7 +9,8 @@
 // Graded 12-23 held out, the live grade path, AB% as shown on men with 10+ minutes: sticky chalk alone -0.027 points a man on 37 nights (22 nights better, 15 worse); the boom
 // at 35% a further -0.008 on 38 nights (23/15); the builder reports of 12-23. Pure.
 
-import { nameKey } from "../lib/names.js?v=b206037f2f42";
+import { isNum } from "../../is-num.js?v=8618211682f4";
+import { nameKey } from "../lib/names.js?v=8618211682f4";
 
 export const PAST_OWN_FEATURES = Object.freeze(["sticky_chalk", "chalky_boom"]);
 export const SAID_MIN_NIGHTS = 5; // a night with no AB% saved at lock gets one from a fit only with at least this many nights before it (tools/ownership_fit.mjs pastOwnFit)
@@ -19,7 +20,6 @@ export const CHALK_SHARE = 0.4; // the men making up the top 40% of the slate's 
 // nothing"): graded 12-23 on 38 nights against 10 points flat, 25% and 50%, and a scaled boom from 25%, 35% held up at every slate size (the builder report of 12-23)
 export const BOOM_SHARE = 0.35;
 const PAST_CLIP = 3; // tens of points, as features.js clips the past inputs
-const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const clip = (x) => Math.max(-PAST_CLIP, Math.min(PAST_CLIP, x));
 
 /**

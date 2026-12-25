@@ -1,7 +1,7 @@
 // The one copy of three small checks shared by the page and the server: overrides, the console's engine, inputs and storing. Pure.
+import { isNum } from "./is-num.js?v=8618211682f4";
 
-/** A finite number. */
-export const isNum = (v) => typeof v === "number" && Number.isFinite(v);
+export { isNum };
 /** A plain object: not null, not a list. */
 export const isPlain = (v) => v != null && typeof v === "object" && !Array.isArray(v);
 /** The one test for a man Out (RULES R4): an injury status of OUT or O, any case, spaces ignored. Takes the status text, not the player. Doubtful is not Out. */

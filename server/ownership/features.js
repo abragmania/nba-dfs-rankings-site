@@ -6,13 +6,14 @@
 // one night out); those graded and not kept (each slot's eligibility and thinness, projection bends, slate size times the share, the game total and spread, bends in the share, the salary
 // change) are named in the 12-03 builder report. Pure functions only; server/ownership/model-core.js prepareNight reads them by name (EXTRA_FEATURES), the board, the site and the fit alike.
 
+import { isNum } from "../../is-num.js?v=8618211682f4";
+
 export const PRIMARY = Object.freeze(["PG", "SG", "SF", "PF", "C"]); // the slots one position fills; G, F and UTIL are their unions
 const GAP_CLIP = 15; // fantasy points: a man with no cheaper option at a slot reads as this far ahead
 const SUB_WITHIN = 3; // fantasy points: a cheaper man at the slot within this of his projection is a near substitute
 const PUNT_SALARY = 4.5; // $K: a punt (the field's salary savers)
 const STAR_SALARY = 8; // $K
 const PAST_CLIP = 3; // tens of points: a past figure further from tonight's projection reads as this far
-const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 
 /**
  * The inputs that read his past (server/ownership/past.js): the board reads the past table only when the live set names one. Newly starting (TwoGun's starter flag against his last

@@ -10,8 +10,9 @@
 //  Only a man who normally plays COMEBACK_MIN or more is eased or shielded (rampReal; Adam 8:50 AM 12-24, question M-109).
 //  His why line says it (rampWords) and the team's notes name him (G62).
 // Pure, no file or environment reads (the page loads predictor-core.js, which imports this file); the server's reads are server/minutes/ramp-inputs.js. Tests: tests/return_ramp.test.mjs.
-import { BLOWOUT_MIN, CUT_OTHERS } from "./role-mean.js?v=b206037f2f42";
-import { TEAM_MINUTES } from "./team-minutes.js?v=b206037f2f42";
+import { isNum } from "./is-num.js?v=8618211682f4";
+import { BLOWOUT_MIN, CUT_OTHERS } from "./role-mean.js?v=8618211682f4";
+import { TEAM_MINUTES } from "./team-minutes.js?v=8618211682f4";
 
 export const MIN_GAP = 3; // games missed in a row that make a return: 1 or 2 missed, game 1 back is 97% of his usual (832 returns, 2025-26 and this season), no ramp
 export const K_MAX = 10; // past his tenth game back the ramp is over, whatever he plays
@@ -33,7 +34,6 @@ export const RAMP_TABLE = Object.freeze([
   Object.freeze({ from: 6, back: Object.freeze([0.83, 0.88, 0.95]) }),
   Object.freeze({ from: 3, back: Object.freeze([0.88, 0.97]) }),
 ]);
-const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 
 /** The table's share of his usual in return game k after `missed` games out, or 1 (under the table's last row, past the games it lists, or bad input). Pure. */
 export function rampShare(missed, k) {
