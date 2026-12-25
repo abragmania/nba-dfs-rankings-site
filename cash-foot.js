@@ -1,9 +1,9 @@
 // The Cash ranks' foot: what a lock and the score are, tonight's counts, and every man not ranked with why. Moved out of cash-cards.js when the cards were rebuilt (12-16). Pure strings, drawn by
 // cash-view.js; the record at lock reads sourceLines (server/slate/cash-prelock.js).
-import { esc, wholeText } from "./board-util.js?v=f312f1483069";
-import { isNum } from "./figures.js?v=f312f1483069";
-import { LOCK_WORDS, MIN_MINUTES, SCORE_WORDS, lockNeed } from "./cash-rank.js?v=f312f1483069";
-import { floorByGroup } from "./floor.js?v=f312f1483069";
+import { esc, wholeText } from "./board-util.js?v=bdf89cf1c0b9";
+import { isNum } from "./figures.js?v=bdf89cf1c0b9";
+import { LOCK_WORDS, MIN_MINUTES, SCORE_WORDS, lockNeed } from "./cash-rank.js?v=bdf89cf1c0b9";
+import { floorByGroup } from "./floor.js?v=bdf89cf1c0b9";
 
 const men = (n) => `${n} m${n === 1 ? "an" : "en"}`;
 /** The men a foot line counts, each named (G62: every board man is ranked or named with why; 12-07's record only counted them): ": A 14.8, B 14.2", "" with none. Pure. */

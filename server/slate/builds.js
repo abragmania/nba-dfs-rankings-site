@@ -14,15 +14,15 @@
 // is answerable, except minutes typed after the last snapshot, which are in no file.
 // `rows` are the men the build answered with (one row per man however many lineups hold him), so a card keeps drawing the figures
 // it was built with. Saved lineups are another file and are never touched here. Pure file access and checks; the route is in server.js.
-import fs from "../../site/shim/fs.js?v=f312f1483069";
-import path from "../../site/shim/path.js?v=f312f1483069";
-import { dataRoot } from "./store.js?v=f312f1483069";
-import { writeFileAtomic } from "../../site/shim/atomic.js?v=f312f1483069";
-import { SLOTS, MAX_COUNT } from "../../slots.js?v=f312f1483069";
-import { BUILD_ON } from "../../floor.js?v=f312f1483069";
-import * as log from "../../site/shim/log.js?v=f312f1483069";
+import fs from "../../site/shim/fs.js?v=bdf89cf1c0b9";
+import path from "../../site/shim/path.js?v=bdf89cf1c0b9";
+import { dataRoot } from "./store.js?v=bdf89cf1c0b9";
+import { writeFileAtomic } from "../../site/shim/atomic.js?v=bdf89cf1c0b9";
+import { SLOTS, MAX_COUNT } from "../../slots.js?v=bdf89cf1c0b9";
+import { BUILD_ON } from "../../floor.js?v=bdf89cf1c0b9";
+import * as log from "../../site/shim/log.js?v=bdf89cf1c0b9";
 
-import { ROW_KEYS, KEEP_BUILDS, keepRecent, noNamesOk, noOf, NO_NAMES_RULE } from "../../recent-builds.js?v=f312f1483069";
+import { ROW_KEYS, KEEP_BUILDS, keepRecent, noNamesOk, noOf, NO_NAMES_RULE } from "../../recent-builds.js?v=bdf89cf1c0b9";
 
 export { KEEP_BUILDS };
 export const MAX_LINEUPS_PER_BUILD = MAX_COUNT;

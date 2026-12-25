@@ -3,15 +3,15 @@
 // as of the publish); the self-check is the app's own checkBoard, run here on the board as this visitor sees it (his overrides and the baked lineup read included).
 // The foot also carries the lines the bake wrote about what it carried or could not make (site-src/site-doc.js footLines): they ride on the check's `exempt_lines`
 // (the foot shows them in the note style, and no head line changes), or on its problem sentence when the check could not run.
-import fs, { readRaw } from "./fs.js?v=f312f1483069";
-import { dataDir } from "./log.js?v=f312f1483069";
-import { footLines } from "../site-doc.js?v=f312f1483069";
-import { layerLines } from "../layers.js?v=f312f1483069";
-import { ownLines } from "../my-minutes.js?v=f312f1483069";
-import { checkBoard } from "../../server/slate/board-check.js?v=f312f1483069";
-import { aliasCheck } from "../../server/lib/aliases.js?v=f312f1483069";
-import { readOverrides } from "../../server/slate/overrides.js?v=f312f1483069";
-import { readNewsLineups } from "../../server/slate/news-lineups.js?v=f312f1483069";
+import fs, { readRaw } from "./fs.js?v=bdf89cf1c0b9";
+import { dataDir } from "./log.js?v=bdf89cf1c0b9";
+import { footLines } from "../site-doc.js?v=bdf89cf1c0b9";
+import { layerLines } from "../layers.js?v=bdf89cf1c0b9";
+import { ownLines } from "../my-minutes.js?v=bdf89cf1c0b9";
+import { checkBoard } from "../../server/slate/board-check.js?v=bdf89cf1c0b9";
+import { aliasCheck } from "../../server/lib/aliases.js?v=bdf89cf1c0b9";
+import { readOverrides } from "../../server/slate/overrides.js?v=bdf89cf1c0b9";
+import { readNewsLineups } from "../../server/slate/news-lineups.js?v=bdf89cf1c0b9";
 
 /** The slate's baked site.json, or null when this page holds none. */
 export function siteDoc(slate) {

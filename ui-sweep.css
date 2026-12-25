@@ -183,7 +183,7 @@ body:not(.phone) .top .themes[popover]{display:flex}
   body:not(.phone) #tbody .who .st{width:auto;min-width:1rem;padding:0 0.1875rem;white-space:nowrap} /* "Q/Q 60%" was cut to "Q/" by its line's edge */
   body:not(.phone) #tbody .who .nm{flex:0 1 auto;min-width:0} /* the name takes its own width; the game line under it may end early */
   /* the Player column no wider than a long name and its tag, so Pos sits right after the names (Adam 1:02 AM 12-25: too much room between Player and Pos) */
-  body:not(.phone) #tbody td.pl,body:not(.phone) #thead th.pl{width:13rem;max-width:13rem}
+  body:not(.phone) #tbody td.pl,body:not(.phone) #thead th.pl{width:16rem;max-width:16rem}
   body:not(.phone) #tbody .l2{contain:inline-size} /* the column is sized by the names; a long note under one ends in an ellipsis instead of widening every row */
   body:not(.phone) #tbody .who .name::after{content:"";position:absolute;inset:0} /* a tap anywhere in his cell, either line, opens his card (the cell is .who, board-cells.css position:relative) */
   body:not(.phone) #tbody .l1,body:not(.phone) #tbody .l2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

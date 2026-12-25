@@ -1,11 +1,11 @@
 // The optimizer panel's late swap words and notes, moved out of lateswap-panel.js (a file over 600 lines is split at a seam): the mode's
 // message with its name links, the lineup block's header line and the notes under Late optimize (the lineups it made, what it set aside,
 // the on-screen lines after Save and after the DK file). Pure strings; the panel's state is passed in, nothing is read here.
-import { esc, isoToEastern } from "./board-util.js?v=f312f1483069";
-import { nameLinks, skippedList, skippedWords } from "./card-row.js?v=f312f1483069";
-import { OUT_WHY } from "./figures.js?v=f312f1483069";
-import { sectionHtml, resultsHtml, runHtml } from "./late-optimize-view.js?v=f312f1483069";
-import { rowsIn, stateHtml } from "./build-stamps.js?v=f312f1483069";
+import { esc, isoToEastern } from "./board-util.js?v=bdf89cf1c0b9";
+import { nameLinks, skippedList, skippedWords } from "./card-row.js?v=bdf89cf1c0b9";
+import { OUT_WHY } from "./figures.js?v=bdf89cf1c0b9";
+import { sectionHtml, resultsHtml, runHtml } from "./late-optimize-view.js?v=bdf89cf1c0b9";
+import { rowsIn, stateHtml } from "./build-stamps.js?v=bdf89cf1c0b9";
 
 export const etOf = (ms) => (Number.isFinite(ms) ? isoToEastern(new Date(ms).toISOString()) : null) ?? "time unknown";
 export const names = (ids, byId) => ids.map((id) => byId.get(id)?.name ?? id).join(", ");

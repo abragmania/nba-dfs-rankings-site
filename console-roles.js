@@ -10,10 +10,10 @@
 // minutes now to Bench; moving a starter to Bench+, Bench or Out of rotation makes the man playing off the bench with the most minutes
 // now a Starter. A starter marked Out flips nobody: the rule fills the five. Each such
 // move is a flip of its own, named so the page can show it and Ctrl+Z takes it back.
-import { isNum } from "./figures.js?v=f312f1483069";
-import { oursUse, rolesFromEngine, tierStarters, callLook } from "./console-ours.js?v=f312f1483069";
-import { tierScenario, withStanding } from "./console-tier.js?v=f312f1483069";
-import { trimToFive } from "./role-marks.js?v=f312f1483069";
+import { isNum } from "./figures.js?v=bdf89cf1c0b9";
+import { oursUse, rolesFromEngine, tierStarters, callLook } from "./console-ours.js?v=bdf89cf1c0b9";
+import { tierScenario, withStanding } from "./console-tier.js?v=bdf89cf1c0b9";
+import { trimToFive } from "./role-marks.js?v=bdf89cf1c0b9";
 
 export const STARTERS = 5;
 export const ROLES = ["starter", "bench_plus", "bench", "oor", "out"];

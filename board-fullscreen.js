@@ -1,15 +1,17 @@
 // Full screen (Player list header): hides the optimizer panel so the table takes the width. Remembered per viewer; under 900 px
 // wide with nothing stored it starts on. Late Optimize (late swap) needs the panel, so the button and the hiding step aside then.
 // Moved out of board.js unchanged (file split, 11-17).
-import { fullScreenPref } from "./panel.js?v=f312f1483069";
+import { fullScreenPref } from "./panel.js?v=bdf89cf1c0b9";
+import { IPAD_QUERY } from "./columns.js?v=bdf89cf1c0b9";
 
 const FS_KEY = "nbaboard.fullscreen";
 /** Makes the button, draws it once, and returns apply(), which draws it again. */
 export function createFullScreen({ panel, tryStore, stickyHeights, fixTableWidth }) {
   const $ = (id) => document.getElementById(id);
+  // An iPad either way up starts with the Optimizer shown, its built lineups in view (Adam 1:09 AM 12-25: make it work upright too, as it was).
   let fullScreen = fullScreenPref(
     tryStore(() => localStorage.getItem(FS_KEY)),
-    window.innerWidth,
+    window.matchMedia?.(IPAD_QUERY).matches ? 1400 : window.innerWidth,
   );
   const fsBtn = document.createElement("button");
   fsBtn.className = "chip";
