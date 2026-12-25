@@ -1,8 +1,8 @@
 // The board's excludes on the Entries late swap screen, kept per mode (Adam 11-14; his yes 5:14 PM ET 11-19 and "yes go" 12:42 PM ET 11-20:
 // Cash and GPP keep fully separate locks and excludes). One re-fill can cover spots of both modes, so each spot honours only its own
 // mode's excludes: a GPP exclude never keeps a man out of a Cash spot, nor the reverse. Pure; one copy for the screen and the engine.
-import { modeFromName } from "./maps.js?v=40cc1932d440";
-import { inMode } from "../../mode-rows.js?v=40cc1932d440";
+import { modeFromName } from "./maps.js?v=1f6e7859c46b";
+import { inMode } from "../../mode-rows.js?v=1f6e7859c46b";
 
 export const LS_MODES = Object.freeze(["Cash", "GPP"]);
 const isIds = (a) => Array.isArray(a) && a.every((id) => typeof id === "string");
@@ -20,7 +20,7 @@ const unknownIn = (ctx, mode) => (ctx.players ?? []).some((p) => p?.modes?.[mode
  *  without them), so every spot total and option of that mode is missing too. */
 export const manFor = (ctx, id, mode) => {
   const p = inMode(ctx.man(id), mode);
-  return p?.marks_unknown ? { ...p, projection: null, value: null, proj_own: null } : p;
+  return p?.marks_unknown ? { ...p, projection: null, floor: null, value: null, proj_own: null } : p;
 };
 /** The refusal words for a spot of `mode` when that mode's thumbs and stars could not be read, else null: the spot is never re-filled on
  *  figures without them (fails closed); the other mode's spots go ahead. */

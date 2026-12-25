@@ -3,7 +3,7 @@
 // salary-weighted sum is 100 x the field's average lineup spend, and the men eligible at each position hold between that position's fewest and most slots, x 100. constrainOwnership
 // rescales a predicted ownership in turns (a salary tilt, a rescale to 800%, a group rescale when its bound is broken, the 100% cap) until it obeys them, nobody over 100%, an Out
 // man (or a man at 0) left at 0; each step multiplies men by a factor, so men no step tells apart keep their ratio. A bound is enforced only when it is broken. Pure.
-import { positionsOf, POSITIONS, TOTAL, CAP } from "./model-core.js?v=40cc1932d440";
+import { positionsOf, POSITIONS, TOTAL, CAP } from "./model-core.js?v=1f6e7859c46b";
 /** DraftKings classic NBA: each slot and the positions that can fill it (UTIL: any). */
 export const SLOT_POSITIONS = Object.freeze({
   PG: ["PG"],

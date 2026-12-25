@@ -5,8 +5,8 @@
 // list's (holdToShown), so a long Out man's name no longer widens the table; the Out and All views widen the Player column and the table by what their names
 // need (playerColPlan), so no name is ever clipped, and the In view goes back to the held widths.
 
-import { IPAD_QUERY } from "./columns.js?v=40cc1932d440";
-import { fitList } from "./fit-names.js?v=40cc1932d440";
+import { IPAD_QUERY } from "./columns.js?v=1f6e7859c46b";
+import { fitList } from "./fit-names.js?v=1f6e7859c46b";
 
 let held = null; // { table, i: Player column, last: last column, player: its held width (px), end: the last column's held width (px), width: the table's held width (px) }
 
@@ -111,10 +111,18 @@ export function snapListBox() {
     snapHooked = true;
     globalThis.matchMedia(IPAD_QUERY).addEventListener?.("change", () => requestAnimationFrame(snapListBox)); // turning the iPad: the room beside the list changes
   }
+  const posrow = document.querySelector(".posrow");
   if (!globalThis.matchMedia?.(IPAD_QUERY).matches || !box.offsetParent) {
     work.style.removeProperty("--listw");
+    // On a wide window the table can run a few pixels past its column (nothing clips it there): the row of teams, positions and the table's buttons ends where the table does.
+    const over =
+      box.offsetParent && globalThis.matchMedia?.("(min-width:1301px)").matches
+        ? Math.max(0, table.getBoundingClientRect().right - box.getBoundingClientRect().right)
+        : 0;
+    if (posrow) posrow.style.marginRight = over ? `${-over}px` : "";
     return;
   }
+  if (posrow) posrow.style.marginRight = "";
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16,
     gap = parseFloat(getComputedStyle(work).columnGap) || 0,
     room = work.clientWidth - gap - PANEL_MIN_REM * rem;

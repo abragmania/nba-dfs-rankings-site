@@ -4,12 +4,12 @@
 // field, Filter, sort, swap buttons and download, plus the mode filter. Everything here is pure (markup strings and lists);
 // panel.js draws it and handles its clicks. A card row is the shared one (card-row.js) with the team logo leading, the team's
 // tint, the slot as small muted text and a CORR chip on a game stack (corr.js).
-import { esc } from "./board-util.js?v=40cc1932d440";
-import { totals } from "./card-row.js?v=40cc1932d440";
-import { builtOnOf, effMode } from "./recent-builds.js?v=40cc1932d440";
-import { savedLetterOf } from "./saved-panel.js?v=40cc1932d440";
-import { MAX_SPOTS } from "./spot-name.js?v=40cc1932d440";
-import { offBoardMen, offBoardLabel } from "./out-flags.js?v=40cc1932d440";
+import { esc } from "./board-util.js?v=1f6e7859c46b";
+import { totals } from "./card-row.js?v=1f6e7859c46b";
+import { builtOnOf, effMode } from "./recent-builds.js?v=1f6e7859c46b";
+import { savedLetterOf } from "./saved-panel.js?v=1f6e7859c46b";
+import { MAX_SPOTS } from "./spot-name.js?v=1f6e7859c46b";
+import { offBoardMen, offBoardLabel } from "./out-flags.js?v=1f6e7859c46b";
 export {
   summaryCells,
   noLineHtml,
@@ -25,7 +25,7 @@ export {
   lockedInEveryText,
   kindOf,
   kindCounts,
-} from "./lineups-tab-view.js?v=40cc1932d440";
+} from "./lineups-tab-view.js?v=1f6e7859c46b";
 
 /** The kinds the Lineups tab switches between; "Other" holds a saved lineup of no known mode so none is ever hidden (it has a button only when it holds some). */
 export const KINDS = ["Cash", "GPP", "Late", "Other"];
@@ -55,27 +55,29 @@ export const tabBadgeText = (built, saved) =>
 
 export const SORTS = [
   ["proj", "Projection", "Most projected points first"],
-  ["floor", "Floor", "Highest floor first"], // Cash only (sortsFor)
+  ["floor", "Floor", "Highest floor first"], // Cash and Late (sortsFor)
   ["sal", "Salary", "Most salary used first"],
   ["own", "Ownership", "Lowest total ownership first"],
   ["new", "Newest", "Newest first (a build's own order)"],
   ["label", "Label", "By label (no label last), then most projected points first"], // Saved only (sortsFor)
 ];
-/** The sorts a kind has: the floor is a Cash number, so the other kinds have no button for it; the label is a saved lineup's, so only Saved has it,
+/** The kinds with a Floor sort: Cash, whose number the floor is, and Late Optimize's own lineups in either mode (Adam 2:28 PM 12-25). */
+const hasFloorSort = (kind) => kind === "Cash" || kind === "Late";
+/** The sorts a kind has: Floor on Cash and Late only; the label is a saved lineup's, so only Saved has it,
  *  and there Newest reads Order, as lineups moved to the top come first (Adam 12-23). Pure. */
 export const sortsFor = (kind, view = "build") =>
-  SORTS.filter(([k]) => (k !== "floor" || kind === "Cash") && (k !== "label" || view === "saved")).map((s) =>
+  SORTS.filter(([k]) => (k !== "floor" || hasFloorSort(kind)) && (k !== "label" || view === "saved")).map((s) =>
     s[0] === "new" && view === "saved"
       ? ["new", "Order", "Newest saved first, with lineups you moved to the top first"]
       : s,
   );
 /**
  * The sort in force: { sort, rev }. The one he pressed stands; before he presses any, Cash goes by floor when its newest build was built on floors, and everything else by projection. A floor sort he
- * pressed in Cash reads as projection on a kind that has none, and a label sort reads so off the Saved view. Pure.
+ * pressed reads as projection on a kind that has none, and a label sort reads so off the Saved view. Pure.
  */
 export function sortInForce(lt, kind, builds, view = "build") {
   const cash = kind === "Cash";
-  if (lt.sort && (cash || lt.sort !== "floor") && (view === "saved" || lt.sort !== "label"))
+  if (lt.sort && (hasFloorSort(kind) || lt.sort !== "floor") && (view === "saved" || lt.sort !== "label"))
     return { sort: lt.sort, rev: !!lt.rev };
   const onFloors = builtOnOf((builds ?? []).find((b) => b.mode === "Cash")) === "floor";
   return { sort: cash && onFloors ? "floor" : "proj", rev: false };

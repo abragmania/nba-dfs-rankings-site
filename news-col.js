@@ -1,8 +1,8 @@
 // The News column right of the Player list's filter rows (Adam picked mock-up A, 12-24): the slate's change log as short lines, newest first (news-lines.js),
 // read with the Log tab's GET at a slate load and after each new pull. It also moves Full screen and Columns to the second row, which the column's layout
 // needs. The phone view has its own strip of the same lines, made here and placed by phone.js. The app and the public site alike. Read only.
-import { esc, logo } from "./board-util.js?v=40cc1932d440";
-import { newsLines, shortName } from "./news-lines.js?v=40cc1932d440";
+import { esc, logo } from "./board-util.js?v=1f6e7859c46b";
+import { newsLines, shortName } from "./news-lines.js?v=1f6e7859c46b";
 
 const TIME = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
 const tone = (to) => (to === "Out" ? "nw-out" : to === "In" ? "nw-in" : "nw-oth");
@@ -107,7 +107,8 @@ function phoneStrip() {
 /** deps: { api (the board's fetch helper), colourOf }. Returns { setSlate(slate), refresh() }. */
 export function createNewsCol({ api, colourOf }) {
   const $ = (id) => document.getElementById(id);
-  $("fbar").querySelector(".fil").append($("fsBtn"), $("colsBtn").closest(".colsw"));
+  // Full screen and Columns are the table's controls: they end the row just above it, at its right edge (Adam 2:30 PM 12-25)
+  $("fbar").querySelector(".posrow").append($("fsBtn"), $("colsBtn").closest(".colsw"));
   const col = document.createElement("div");
   col.id = "newsCol";
   col.innerHTML = `<button type="button" class="nw-h" aria-expanded="false">News</button><div class="nw-list" tabindex="0" aria-label="News"></div>`;

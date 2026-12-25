@@ -13,17 +13,17 @@ import {
   hisProj,
   hisMin,
   boardTyped,
-} from "./board-util.js?v=40cc1932d440";
-import { bumpControlHtml, bumpFigureHtml } from "./bump-control.js?v=40cc1932d440";
-import { rowPin } from "./lateswap-panel.js?v=40cc1932d440";
-import { oppCellInner, paceCellInner, oppStripHtml, oppSort, paceSort } from "./opp-view.js?v=40cc1932d440";
-import { tonightRate, isNum, projAside, doubtfulNow, outFor, valuePer1k } from "./figures.js?v=40cc1932d440";
-import { listRoleHtml, undoChipHtml, adjTagHtml } from "./board-marks.js?v=40cc1932d440";
-import { adjText } from "./console-engine.js?v=40cc1932d440";
-import { stepHtml, wholeText } from "./min-step.js?v=40cc1932d440";
-import { tgMin } from "./lineup-proposals.js?v=40cc1932d440";
-import { BACK_MISSED, BACK_PLAYED, FEW_GAMES, FEW_ROLE_GAMES, smallSampleOf } from "./small-sample.js?v=40cc1932d440";
-import { noCellHtml, noTagHtml } from "./no-picks.js?v=40cc1932d440";
+} from "./board-util.js?v=1f6e7859c46b";
+import { bumpControlHtml, bumpFigureHtml } from "./bump-control.js?v=1f6e7859c46b";
+import { rowPin } from "./lateswap-panel.js?v=1f6e7859c46b";
+import { oppCellInner, paceCellInner, oppStripHtml, oppSort, paceSort } from "./opp-view.js?v=1f6e7859c46b";
+import { tonightRate, isNum, projAside, doubtfulNow, outFor, valuePer1k } from "./figures.js?v=1f6e7859c46b";
+import { listRoleHtml, undoChipHtml, adjTagHtml } from "./board-marks.js?v=1f6e7859c46b";
+import { adjText } from "./console-engine.js?v=1f6e7859c46b";
+import { stepHtml, wholeText } from "./min-step.js?v=1f6e7859c46b";
+import { tgMin } from "./lineup-proposals.js?v=1f6e7859c46b";
+import { BACK_MISSED, BACK_PLAYED, FEW_GAMES, FEW_ROLE_GAMES, smallSampleOf } from "./small-sample.js?v=1f6e7859c46b";
+import { noCellHtml, noTagHtml } from "./no-picks.js?v=1f6e7859c46b";
 
 /**
  * The Value column's scale for tonight (Adam 5:27 PM 12-10: a smooth scale relative to the night, no top-N buckets). Pure; computed once per render over the whole slate.

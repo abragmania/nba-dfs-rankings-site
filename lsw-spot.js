@@ -15,14 +15,15 @@ import {
   outChip,
   nameOpen,
   poolFor,
-} from "./lsw-common.js?v=40cc1932d440";
-import { slotRowHtml, stackChips, delta } from "./lsw-cards.js?v=40cc1932d440";
-import { corrOn } from "./corr.js?v=40cc1932d440";
-import { logo, shortTime } from "./board-util.js?v=40cc1932d440";
-import { SALARY_CAP } from "./slots.js?v=40cc1932d440";
+} from "./lsw-common.js?v=1f6e7859c46b";
+import { slotRowHtml, stackChips, delta } from "./lsw-cards.js?v=1f6e7859c46b";
+import { corrOn } from "./corr.js?v=1f6e7859c46b";
+import { logo, shortTime } from "./board-util.js?v=1f6e7859c46b";
+import { SALARY_CAP } from "./slots.js?v=1f6e7859c46b";
 
 const SORTS = [
   ["proj", "Projection"],
+  ["floor", "Floor"],
   ["salary", "Salary"],
   ["own", "Ownership"],
 ];
