@@ -2,12 +2,12 @@
 // value and ownership, which stays in sight while the card scrolls; then the exposure line (Comb%, the Min % and Max % boxes of row-limits.js, opened by cell-editor.js); then DK per minute, the one collapsible
 // section, ours, ending in Tonight's two rows, ours over TwoGun's, each against his season in percent, with the gap beside them (Adam 11:50 AM 12-24). The long explanations are hover titles. The Opponent row is followed by one cell per stat (opp-view.js oppChipsHtml), green when the defense is weak on it and
 // red when strong. DOM-free strings, tested in node; a missing figure is the board's dash with its reason, never zero and never another man's (RULES R1, G62).
-import { esc, wholeText, figSourceWord } from "./board-util.js?v=fb72ed2ac42a";
-import { minGapOf, gapTitle, dkTonight, noTonight } from "./player-table.js?v=fb72ed2ac42a";
-import { tgMin } from "./lineup-proposals.js?v=fb72ed2ac42a";
-import { isNum, valuePer1k } from "./figures.js?v=fb72ed2ac42a";
-import { buildRows, bigOutOf, effectsOf, oppChipsHtml, dkText, stepPcts, shade, pctText } from "./opp-view.js?v=fb72ed2ac42a";
-import { limitBoxHtml } from "./row-limits.js?v=fb72ed2ac42a";
+import { esc, wholeText, figSourceWord } from "./board-util.js?v=40cc1932d440";
+import { minGapOf, gapTitle, dkTonight, noTonight } from "./player-table.js?v=40cc1932d440";
+import { tgMin } from "./lineup-proposals.js?v=40cc1932d440";
+import { isNum, valuePer1k } from "./figures.js?v=40cc1932d440";
+import { buildRows, bigOutOf, effectsOf, oppChipsHtml, dkText, stepPcts, shade, pctText } from "./opp-view.js?v=40cc1932d440";
+import { limitBoxHtml } from "./row-limits.js?v=40cc1932d440";
 
 /** TwoGun's own projection: its tg_projection, or the board's projection when TwoGun's is the figure on show (never his typed number as TwoGun's). */
 export const tgProj = (p) =>
@@ -65,7 +65,7 @@ function tonightHtml({ name, note, ours, tg, season, seasonWhy, dash }) {
     return `<span class="${sign(t)}">${pctText(t)}</span>`;
   };
   const line = (cls, label, f) =>
-    `<span class="tn-n ${cls}">${label}</span><b class="tn-v ${cls}">${f.value === null ? dash(f.why) : f.value.toFixed(3)}</b><span class="tn-s">${vs(f)}</span>`;
+    `<span class="tn-n ${cls}">${label}</span><span class="tn-s">${vs(f)}</span><b class="tn-v ${cls}">${f.value === null ? dash(f.why) : f.value.toFixed(3)}</b>`;
   let gap = `<div class="tn-gap even">${dash(ours.value === null ? ours.why : tg.why)}</div>`;
   if (ours.value !== null && tg.value !== null) {
     const k = Math.round(Number(ours.value.toFixed(3)) * 1000) - Math.round(Number(tg.value.toFixed(3)) * 1000);
@@ -74,7 +74,7 @@ function tonightHtml({ name, note, ours, tg, season, seasonWhy, dash }) {
     gap = `<div class="tn-gap ${cls}" title="${name} minus TwoGun"><span>${said}</span><b>${dkText(k)}</b>${share}</div>`;
   }
   return (
-    `<tr class="tn"><td colspan="2"><div class="tn-grid"><span class="tn-h tn-n"${note ? ` title="${esc(note)}"` : ""}>Tonight</span><span class="tn-h">DK/min</span><span class="tn-h" title="against his season DK/min">vs season</span><span></span>` +
+    `<tr class="tn"><td colspan="2"><div class="tn-grid"><span class="tn-h tn-n"${note ? ` title="${esc(note)}"` : ""}>Tonight</span><span></span><span class="tn-h" title="against his season DK/min">vs season</span><span class="tn-h">DK/min</span>` +
     `${line("us", name, ours)}${line("tg", "TwoGun", tg)}${gap}</div></td></tr>`
   );
 }
