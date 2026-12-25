@@ -1,12 +1,12 @@
 // The depth chart's clicks and drags on the console page (console-chart.js draws it; Adam 11-17, "i can move guys to any position I want"): click a man to select him; the bar's arrows move him one place
 // in his column, its picker gives him another position at the same depth, its B+ makes him Bench+ tonight (an engine role mark, console-moves.js setRole); drag a man by his handle within a column or into
 // another one. Every move is one history step (Undo and Redo), runs the minutes again at once and is saved to the standing chart (console-moves.js depthMove). The public site's chart is read-only.
-import { calc } from "./console-model.js?v=1f5e423dc47b";
-import { chartModel } from "./console-chart.js?v=1f5e423dc47b";
-import { depthMove, setRole } from "./console-moves.js?v=1f5e423dc47b";
-import { moveAt, stepMove, posMove, POSITIONS } from "./depth-cols.js?v=1f5e423dc47b";
-import { pageChart, chartView } from "./console-tier.js?v=1f5e423dc47b";
-import { anchorTop } from "./five-fit.js?v=1f5e423dc47b";
+import { calc } from "./console-model.js?v=1020fa0b5ad9";
+import { chartModel } from "./console-chart.js?v=1020fa0b5ad9";
+import { depthMove, setRole } from "./console-moves.js?v=1020fa0b5ad9";
+import { moveAt, stepMove, posMove, POSITIONS } from "./depth-cols.js?v=1020fa0b5ad9";
+import { pageChart, chartView } from "./console-tier.js?v=1020fa0b5ad9";
+import { anchorTop } from "./five-fit.js?v=1020fa0b5ad9";
 
 /** The team's chart now, a man's key and name in it, and standing(move), which makes a move to the top of a column stand at the top (five-fit.js anchorTop): { cm, keyOf(id), nameOf(id), standing } or null. */
 export function chartNow(c, team) {

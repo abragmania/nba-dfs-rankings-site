@@ -1,6 +1,6 @@
 // DraftKings NBA classic roster slots and the one lineup validator (pure ES module: the browser loads it too, so no node imports).
 // The optimizer, the page and the upload-file writer all place and check lineups through this file.
-import { tipMs } from "./board-util.js?v=1f5e423dc47b";
+import { tipMs } from "./board-util.js?v=1020fa0b5ad9";
 
 export const SLOTS = ["PG", "SG", "SF", "PF", "C", "G", "F", "UTIL"];
 /** DraftKings NBA classic salary cap: a contest rule, not slate data. */

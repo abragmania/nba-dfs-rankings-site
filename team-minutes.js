@@ -17,20 +17,17 @@ import {
   slide,
   wayTo,
   wrongSize,
-} from "./team-spots.js?v=1f5e423dc47b";
+} from "./team-spots.js?v=1020fa0b5ad9";
 
-import { CUT_OTHERS } from "./role-mean.js?v=1f5e423dc47b";
-import { trimShares } from "./team-trim.js?v=1f5e423dc47b";
+import { CUT_OTHERS } from "./role-mean.js?v=1020fa0b5ad9";
+import { trimShares } from "./team-trim.js?v=1020fa0b5ad9";
 
 /** A team's minutes in a regulation game: five spots of a game each. */
 export const TEAM_MINUTES = SPOTS.length * SPOT_MIN;
 /** Nobody plays more than a game. */
 export const GAME_MAX = SPOT_MIN;
-/** The most a bench man gets while anybody else can still play (Adam 3:52 PM 12-21, Kevin Huerter shown 36 off the bench): what is over goes to the others, and only a team with nobody left to take it sends him past. */
-export const BENCH_MAX = 34;
-const ceiling = (m) => Math.min(GAME_MAX, m.limit ?? GAME_MAX);
-/** The most a man gets while others can still play: a bench man BENCH_MAX, a starter or a man with Adam's own number a game, and never over his limit. Pure. */
-export const mostOf = (m) => (m.seat === "five" || m.fixed ? ceiling(m) : Math.min(BENCH_MAX, ceiling(m)));
+/** The most a man gets: a game, and never over his own limit (a restriction or his cap), on the bench or in the five alike; no flat stop for a bench man (Adam 5:02 PM 12-25). Pure. */
+export const mostOf = (m) => Math.min(GAME_MAX, m.limit ?? GAME_MAX);
 /** Two men's record together counts from this many games both played, the count every other cut keeps. */
 export const TOGETHER_MIN = CUT_OTHERS;
 /** How much their record together counts in splitting minutes both are after (Adam 2:30 PM 12-21: one thing to weigh, never the whole answer). The rest is that the stand-in starts tonight, which gives them to him. */
@@ -257,7 +254,7 @@ function fillAll(men, x, places) {
   );
   // everybody is at his usual high and minutes are still open: the team is short-handed. The bench takes them, the men who do not normally play too, so that no starter and no man at the top of the bench goes past what he
   // plays (Adam 4:19 and 4:22 PM 12-21)
-  const least = Math.min(BENCH_MAX, ...five.filter((m) => !m.held && (m.limit ?? null) === null).map(has)),
+  const least = Math.min(...five.filter((m) => !m.held && (m.limit ?? null) === null).map(has)),
     low = bench.filter((m) => !m.top && !m.held && !m.next),
     far = (m) => Math.min(m.most, Math.max(m.upper, least)),
     // as many of the men who do not normally play as this coach's usual number of men leaves places for, those who play an open spot first; the rest of them only for what these cannot take
@@ -467,25 +464,12 @@ export function settle(men, places = 0, crowd = null) {
     left,
     capped((m) => m.most),
   );
-  // before the bench goes past BENCH_MAX, a man on the way back takes some too, but never more than a bench man would
+  // only what the others cannot take goes to a man on the way back
   left = shareRest(
     free.filter((m) => m.held),
     has,
     left,
-    (m) => Math.min(m.most, BENCH_MAX),
-  );
-  // too few men for the game with the bench at BENCH_MAX: the minutes still have to be played, so the bench goes on
-  left = shareRest(
-    free.filter((m) => !m.held),
-    has,
-    left,
-    ceiling,
-  );
-  left = shareRest(
-    free.filter((m) => m.held),
-    has,
-    left,
-    ceiling,
+    (m) => m.most,
   );
   const short = left > EPS ? r3(left) : 0;
   return {

@@ -1,8 +1,8 @@
 // POST /api/slate/<slate>/resend: the held-team resend (resend.js) run INSIDE the app, for update_cycle.mjs when the app answers on its port (R4, 11-13). The app is the one writer of overrides.json and
 // scenarios.json while it runs; the cycle's own process would race its saves. Origin and content type are checked as every write is (openSlate); the usage table is awaited FIRST, then resendHeld
 // runs from its read to its write with no await, so it cannot interleave with another request's save.
-import { resendHeld } from "./resend.js?v=1f5e423dc47b";
-import { USAGE_OFF } from "./console-route.js?v=1f5e423dc47b";
+import { resendHeld } from "./resend.js?v=1020fa0b5ad9";
+import { USAGE_OFF } from "./console-route.js?v=1020fa0b5ad9";
 
 const FILE_ERROR = /^(SCENARIOS_|OVERRIDES_)/;
 

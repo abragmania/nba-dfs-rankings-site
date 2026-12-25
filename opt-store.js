@@ -4,8 +4,8 @@
 // (nbaboard.opt.kept.<slate>, `change`). What a browser held before the app kept settings goes up once; when the app already has another set, the
 // browser's is put aside under nbaboard.opt.aside.<mode>.<slate>, said once, never deleted. The public site gives no optApi: its visitors' settings
 // stay in their own browsers.
-import { inTime } from "./late-keep.js?v=1f5e423dc47b";
-import { keepFocus } from "./board-util.js?v=1f5e423dc47b";
+import { inTime } from "./late-keep.js?v=1020fa0b5ad9";
+import { keepFocus } from "./board-util.js?v=1020fa0b5ad9";
 import {
   RAW_FIELDS,
   readRaw,
@@ -14,8 +14,8 @@ import {
   overridesKey,
   readLogicStore,
   saveLogicStore,
-} from "./settings-panel.js?v=1f5e423dc47b";
-import { LIMIT_MODES as MODES, readLimits, saveLimits, probeJson, ABSENT } from "./row-limits.js?v=1f5e423dc47b";
+} from "./settings-panel.js?v=1020fa0b5ad9";
+import { LIMIT_MODES as MODES, readLimits, saveLimits, probeJson, ABSENT } from "./row-limits.js?v=1020fa0b5ad9";
 import {
   anyIn,
   clashesOf,
@@ -26,8 +26,8 @@ import {
   withoutClashes,
   withoutSent,
   LOGIC_CLASH_WORDS,
-} from "./opt-change.js?v=1f5e423dc47b";
-import { createUnsaved } from "./leave-saves.js?v=1f5e423dc47b";
+} from "./opt-change.js?v=1020fa0b5ad9";
+import { createUnsaved } from "./leave-saves.js?v=1020fa0b5ad9";
 
 const WAIT_MS = 10000; // the server can be busy with the engine: longer than the Late marks' wait (money review 12-15, fault 1)
 const url = (slate) => `/api/slate/${encodeURIComponent(slate)}/opt-settings`;

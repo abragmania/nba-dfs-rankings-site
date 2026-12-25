@@ -1,8 +1,8 @@
 // One optimizer build in a browser module worker, started by shim/worker-threads.js: the same search as the app's worker thread
 // (server/lineup/build-run.js WORKER_SRC), the same messages back. The message names the export to run as the app's worker does (fn: optimize unless named; the cash ranks' near-optimal
 // lineups run nearOptimal, Adam's question Q90 12-08).
-import { optimize } from "../server/lineup/optimize.js?v=1f5e423dc47b";
-import { nearOptimal } from "../server/lineup/near-optimal.js?v=1f5e423dc47b";
+import { optimize } from "../server/lineup/optimize.js?v=1020fa0b5ad9";
+import { nearOptimal } from "../server/lineup/near-optimal.js?v=1020fa0b5ad9";
 
 const RUNS = { optimize, nearOptimal };
 
