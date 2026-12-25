@@ -236,6 +236,9 @@ body:not(.phone) .top .themes[popover]{display:flex}
   body:not(.phone) .tchips{flex-wrap:wrap;overflow-x:visible;row-gap:0.3125rem}
   /* the Player column a little narrower, so the list's box can end after Val with the Optimizer at its full 21rem beside it (player-fit.js snapListBox) */
   body:not(.phone) #tbody td.pl,body:not(.phone) #thead th.pl{width:14.5rem;max-width:14.5rem}
+  /* Team limits: both teams and the game's own pair on one line in the 21rem card (the pair dropped under the teams, a stray "@" and two boxes) */
+  body:not(.phone) #opt .tlr{--tlb:1.625rem;--tlk:1.5rem;column-gap:0.375rem}
+  body:not(.phone) #opt .tlc u{width:0.5rem}
   /* the totals in that narrower column: "Per open slot" ran into "Salary used" */
   body:not(.phone) .opt .lu.wk .cap .capt{column-gap:0.25rem;font-size:0.5625rem;letter-spacing:0}
   body:not(.phone) .opt .lu.wk .cap .capt b{font-size:1.125rem}

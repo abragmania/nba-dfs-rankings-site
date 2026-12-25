@@ -268,6 +268,15 @@ body.phone #opt .tlim .tlh{font-size:0.6875rem}
   body.phone #opt .tlim .tlr{--tlb:2.125rem;--tll:1.125rem;--tlk:1.875rem;column-gap:0.625rem}
   body.phone #opt .tlim .tlc input{height:2.25rem}
 }
+/* A phone has no room for the game's pair beside its teams: each game is one boxed block, its two teams on one line and its own pair under the first team's boxes, named "Game" (the "@" alone on a line read as a stray) */
+@container (max-width:26rem){
+  body.phone #opt .tlim .tlist{gap:0.375rem}
+  body.phone #opt .tlim .tlr{border:1px solid var(--ln);padding:0.375rem;row-gap:0.375rem}
+  body.phone #opt .tlim .tlh{border-color:transparent;padding-top:0;padding-bottom:0}
+  body.phone #opt .tlim .tlc.g{flex-basis:100%}
+  body.phone #opt .tlim .tlc.g u{width:calc(var(--tll) + var(--tlk) + 0.25rem);text-align:left;font-size:0}
+  body.phone #opt .tlim .tlc.g u::after{content:"Game";font-size:0.75rem;font-weight:700;color:var(--mu)}
+}
 /* The Rules section kept compact: the rule's name reads as text until touched, the team pickers are logo buttons, and every man listed carries his team's logo. */
 .opt .lgs input.lgnm{border-color:transparent;background:none;padding-left:0.125rem;font-weight:700}
 .opt .lgs input.lgnm:hover,.opt .lgs input.lgnm:focus{border-color:var(--ln);background:var(--p2)}

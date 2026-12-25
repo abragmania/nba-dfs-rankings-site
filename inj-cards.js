@@ -3,11 +3,11 @@
 // he is important (inj-model.js weightOf): a Star new or uncertain as a large tile (his picture, his name, a bold status pill with his odds, his tier and injury), a Starter as a medium line, a Star out a
 // while as a quieter line, a Starter out a while fainter still, and Role players and Probables as small plain names several to a line. Every man opens his player card (data-dk-id) by
 // board.js's one click handler; the team's name opens GM Mode on it (data-card-gm).
-import { esc, logo } from "./board-util.js?v=41b61d2b30c6";
-import { nickname } from "./gm-cards.js?v=41b61d2b30c6";
-import { ordinal } from "./gm-model.js?v=41b61d2b30c6";
-import { NEW_OUT_GAMES } from "./inj-model.js?v=41b61d2b30c6";
-import { whyHtml as tapHtml } from "./foot-notes.js?v=41b61d2b30c6";
+import { esc, logo } from "./board-util.js?v=a4effc2c9e01";
+import { nickname } from "./gm-cards.js?v=a4effc2c9e01";
+import { ordinal } from "./gm-model.js?v=a4effc2c9e01";
+import { NEW_OUT_GAMES } from "./inj-model.js?v=a4effc2c9e01";
+import { whyHtml as tapHtml } from "./foot-notes.js?v=a4effc2c9e01";
 
 const PILL = { out: "OUT", doubtful: "DOUBTFUL", probable: "PROBABLE" };
 const SHORT = { out: "OUT", doubtful: "D", probable: "P" };
@@ -115,11 +115,15 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 export function headWords(counts, view) {
   if (view === "all")
     return { head: "Every man out or in doubt tonight", sub: "stars large, starters medium, role players small" };
-  const stars = counts.stars
-    ? `${plural(counts.stars, "star injury", "star injuries")} tonight`
-    : "No star injuries tonight";
+  // the heading counts every Star on screen, the long-out ones too, so the number matches the cards; the line under it splits them
+  const long = counts.longStars ?? 0,
+    all = counts.stars + long;
+  const stars = all ? `${plural(all, "star injury", "star injuries")} tonight` : "No star injuries tonight";
   if (view === "stars")
-    return { head: stars, sub: `new or uncertain: Questionable, Doubtful, or out ${NEW_OUT_GAMES + 1} games or fewer` };
+    return {
+      head: stars,
+      sub: `${counts.stars} new or uncertain (Questionable, Doubtful, or out ${NEW_OUT_GAMES + 1} games or fewer)${long ? ` · ${long} out a while` : ""}`,
+    };
   return {
     head: stars,
     sub: counts.starters

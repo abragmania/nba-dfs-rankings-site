@@ -5,8 +5,8 @@
 // list's (holdToShown), so a long Out man's name no longer widens the table; the Out and All views widen the Player column and the table by what their names
 // need (playerColPlan), so no name is ever clipped, and the In view goes back to the held widths.
 
-import { IPAD_QUERY } from "./columns.js?v=41b61d2b30c6";
-import { fitList } from "./fit-names.js?v=41b61d2b30c6";
+import { IPAD_QUERY } from "./columns.js?v=a4effc2c9e01";
+import { fitList } from "./fit-names.js?v=a4effc2c9e01";
 
 let held = null; // { table, i: Player column, last: last column, player: its held width (px), end: the last column's held width (px), width: the table's held width (px) }
 
@@ -77,7 +77,7 @@ function neededWidth(table, i) {
   let need = 0;
   for (const who of whos) {
     // the children's own widths and the gaps between them: the reset button sits at the cell's right edge by an auto margin, so the last child's edge says nothing about what the block needs
-    const kids = [...who.children];
+    const kids = [...who.children].filter((k) => k.getClientRects?.().length !== 0); // a hidden one (a thin record's idle reset) takes neither width nor a gap
     if (!kids.length) continue;
     const gap = parseFloat(getComputedStyle(who).columnGap) || 0,
       own = kids.reduce((sum, k) => sum + k.getBoundingClientRect().width, 0);

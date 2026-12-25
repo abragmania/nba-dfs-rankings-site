@@ -41,18 +41,25 @@ export function gamesSeen(games, teamDates, team) {
 
 const count = (n, word) => `${n === 0 ? "no" : n} ${word}${n === 1 ? "" : "s"}`;
 
-/** Why his figures rest on too little, in a few words each; [] with none, for a man Out or given no minutes tonight, and for a row with no count. Pure. */
-export function smallSampleOf(p) {
+/**
+ * Why his figures rest on too little, in a few words each; [] with none, for a man Out or given no minutes tonight, and for a row with no count. tag: the same reasons cut to fit the line
+ * under his name on the Player list, which the game and tip already take most of. Pure.
+ */
+export function smallSampleOf(p, tag = false) {
   const s = p?.games_seen;
   if (!s || p.minutes === 0 || p.ours?.playing === false) return [];
-  if (s.unmatched) return ["box scores not matched to him"];
-  if (s.season < FEW_GAMES) return [`${count(s.season, "game")} on record`];
+  if (s.unmatched) return [tag ? "no box scores" : "box scores not matched to him"];
+  if (s.season < FEW_GAMES) return [`${count(s.season, "game")} ${tag ? "played" : "on record"}`];
   const why = [];
-  if (s.here < FEW_GAMES) why.push(`${count(s.here, "game")} with ${p.team}`);
-  if (s.back && s.back.since < BACK_PLAYED) why.push(`${count(s.back.since, "game")} since missing ${s.back.missed}`);
+  if (s.here < FEW_GAMES) why.push(tag ? count(s.here, `${p.team} game`) : `${count(s.here, "game")} with ${p.team}`);
+  if (s.back && s.back.since < BACK_PLAYED) {
+    const { since, missed } = s.back;
+    const short = since ? `missed ${missed} · ${count(since, "game")} back` : `missed last ${missed}`;
+    why.push(tag ? short : `${count(since, "game")} since missing ${missed}`);
+  }
   const starting = p.role_tonight === "starter",
     n = starting ? s.starts : s.season - s.starts;
   if (p.role_tonight && n <= FEW_ROLE_GAMES)
-    why.push(starting ? count(n, "start") : `${count(n, "game")} off the bench`);
+    why.push(starting ? count(n, "start") : count(n, tag ? "bench game" : "game") + (tag ? "" : " off the bench"));
   return why;
 }

@@ -130,6 +130,10 @@ body.inj-on .fbar{display:none}
   body:not(.phone) .ij-mid .ij-pill{font-size:0.7rem;padding:0.05rem 0.3rem}
   body:not(.phone) .ij-mid .ij-tier{font-size:0.65rem;padding:0 0.2rem}
   body:not(.phone) .ij-mid .ij-why{font-size:0.8rem;letter-spacing:-0.01em}
+  /* the three views on their own row, so the line under the heading has the width and stays one line */
+  body:not(.phone) .ij-head{flex-wrap:wrap;gap:0.5rem}
+  body:not(.phone) .ij-say{flex-basis:100%;column-gap:0.5rem}
+  body:not(.phone) .ij-say span{font-size:1rem}
 }
 
 /* ---------- light ---------- */
