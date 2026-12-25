@@ -5,7 +5,7 @@
 // { key, pos, after, before, at } puts the man in column `pos` directly below `after` (null: at the top) or, when `after` is not in that column, directly above `before` (null: at the bottom). His
 // moves are standing (they carry to later nights) and win over every source; only his newest move per man is kept (addMove), so the list never grows past the team's men.
 // The order of the bench on every page is the chart read across (minutes-rules.js chartOrder).
-import { POSITIONS, UNLISTED, bestFive, factsOf, factsFromList, unsureOf } from "./five-fit.js?v=dfda510c47f6";
+import { POSITIONS, UNLISTED, bestFive, factsOf, factsFromList, unsureOf } from "./five-fit.js?v=6c310d7a5ef3";
 export { POSITIONS };
 
 const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;

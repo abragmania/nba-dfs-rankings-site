@@ -170,8 +170,8 @@ body:not(.phone) .top .themes[popover]{display:flex}
   body:not(.phone) .top .pngroup{display:flex;flex:0 1 17rem;min-width:9rem;flex-direction:column;align-items:flex-start;gap:0.125rem}
   body:not(.phone) .top .pullnow{order:0;min-height:2rem;padding:0 0.75rem;font-size:0.75rem}
   body:not(.phone) .top .pnbox{order:1;flex:none;width:100%}
-  body:not(.phone) .top .pnsum{min-height:0;white-space:nowrap}
-  body:not(.phone) .top .pnsumtext{overflow:hidden;text-overflow:ellipsis}
+  body:not(.phone) .top .pnsum{min-height:0;white-space:normal}
+  body:not(.phone) .top .pnsumtext{overflow:visible;text-overflow:clip;white-space:normal;text-wrap:balance;line-height:1.2} /* a long state ("The board plays a man who is Out") takes a second line, never cut with an ellipsis */
   /* Entries' bar: the figures across, its buttons on a row under them; side by side, "8:56 AM ET" and "1 spot" broke in two */
   body:not(.phone) #lsw .bar{position:static;flex-direction:column}
   body:not(.phone) #lsw .barl{flex:none}

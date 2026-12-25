@@ -3,15 +3,15 @@
 // started his last game, and his usual TwoGun projection over the earlier slates (data/slates/<slate>/slate.json). Only what is dated before the
 // slate's day is read, so a night's past never holds its own results. Read from the committed files alone, so the app, the fit and the public site's publish see the same figures (the
 // site carries the slate's table baked with its fit: fit-file.js bakedFit, site-src/static-api.js). A man found under a name two players share is left without a past, counted.
-import fs from "../../site/shim/fs.js?v=dfda510c47f6";
-import path from "../../site/shim/path.js?v=dfda510c47f6";
+import fs from "../../site/shim/fs.js?v=6c310d7a5ef3";
+import path from "../../site/shim/path.js?v=6c310d7a5ef3";
 // The stored boxes are read here, not through server/boxes/box-index.js: that file's checks import Node modules a browser cannot load, and this file rides in the public site's copy
 // (where it never reads a box: the site's table is baked).
-import { nameKey } from "../lib/names.js?v=dfda510c47f6";
-import { indexPool, claimedOf, teamKeys } from "../lib/identity.js?v=dfda510c47f6";
-import { readAliasBook } from "../lib/aliases.js?v=dfda510c47f6"; // its file reads go through the site's fs shim
-import { readMoves, boxListings } from "../lib/moves.js?v=dfda510c47f6";
-import { dataDir } from "../../site/shim/log.js?v=dfda510c47f6";
+import { nameKey } from "../lib/names.js?v=6c310d7a5ef3";
+import { indexPool, claimedOf, teamKeys } from "../lib/identity.js?v=6c310d7a5ef3";
+import { readAliasBook } from "../lib/aliases.js?v=6c310d7a5ef3"; // its file reads go through the site's fs shim
+import { readMoves, boxListings } from "../lib/moves.js?v=6c310d7a5ef3";
+import { dataDir } from "../../site/shim/log.js?v=6c310d7a5ef3";
 
 export const PAST_SLATES = 8; // the earlier slates read for his usual projection
 export const USUAL_OF = 5; // his usual projection: the median of his last this-many earlier slates

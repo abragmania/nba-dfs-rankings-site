@@ -4,7 +4,7 @@
 // remembered in memory for that one export stamp (L.exportOk), so he is asked once per export, not per click; a fresh upload makes the
 // refusal stop. The page's one copy of the ET time and of the later-than test (the server's is screen-ops.js lateExport); lsw-reset.js
 // reads them from here.
-import { askConfirm } from "./confirm.js?v=dfda510c47f6";
+import { askConfirm } from "./confirm.js?v=6c310d7a5ef3";
 
 export const etTime = (iso) =>
   `${new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })} ET`;

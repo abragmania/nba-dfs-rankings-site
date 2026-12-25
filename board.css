@@ -216,17 +216,17 @@ td.gp.val{font-weight:500;color:color-mix(in srgb,var(--tx) 88%,var(--p))}
 /* G96: on a desktop the player panel floats over the list, so the header and table keep their no-panel sizes; only the tablet squeeze above stays. */
 /* A failed or unknown pull line (.pnline.bad) and a red freshness summary (.pnstat.fred) are read whole at every desktop width: they wrap, never ellipsis, in a box that grows into the empty header space (34rem, 44rem on a wide screen). Normal lines keep the compact form. */
 /* Desktop and laptop (900 px and up, Adam 10:14 AM 12-01: "the pull button moves around the screen, it should stay on the top line"): Pull now and its status chip sit in one fixed place on the top line at one
-   fixed width, whatever the pull is doing. The chip's words are cut with an ellipsis (the full text is its hover and the dropdown); the long result line and the badge are not drawn here, they are the dropdown's
+   fixed width, whatever the pull is doing. A long state takes a second line under the button, never an ellipsis (12-24); the long result line and the badge are not drawn here, they are the dropdown's
    "This page's last press" and its chip. A red or amber state changes colour only, never the box. */
-@media (min-width:1600px){.top{flex-wrap:nowrap}.top>*:not(.pngroup){flex-shrink:0}} /* Pull now never drops to a second line on the desktop (2560) or laptop (1920): only its box shrinks, its words cut; the tabs never shrink (Adam 10:30 AM 12-14) */
+@media (min-width:1600px){.top{flex-wrap:nowrap}.top>*:not(.pngroup){flex-shrink:0}} /* Pull now never drops to a second line on the desktop (2560) or laptop (1920): only its box shrinks, its words wrap; the tabs never shrink (Adam 10:30 AM 12-14) */
 /* the problem badges, with the public site's "Published" stamp, stand one over another: side by side they pushed the pull status past a 1920 window */
 @media (min-width:1600px){.top>.stamps{flex-direction:column}.top>.stamps span{padding-top:0;padding-bottom:0;border-right:0;font-size:0.6875rem;line-height:1.25}}
 @media (min-width:901px){
   .top .pngroup{flex:0 1 23rem;min-width:9rem;flex-direction:column;align-items:flex-start;gap:0.0625rem} /* right after the header's last control, not pushed to the right edge (Adam 11:45 AM 12-01) */
   .top .pnbox{width:100%;max-width:none;min-width:0;flex:none}
   .top .pnstat,.top .pnbox:has(.pnstat[class*=" f"]){width:100%;max-width:none}
-  .top .pnsum{max-width:100%;min-width:0}
-  .top .pnsumtext{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .top .pnsum{max-width:100%;min-width:0;white-space:normal}
+  .top .pnsumtext{flex:1 1 auto;min-width:0;overflow:visible;text-overflow:clip;white-space:normal;text-wrap:balance;line-height:1.2} /* a long state takes a second line, never an ellipsis */
   .top .pnline{display:none}
   .top .pnpanel{left:auto;right:0;max-width:min(35rem,calc(100vw - 2rem))} /* opens leftward from the chip's right edge: never past the window's edge */
   .top .pullnow{width:auto;min-width:9.5ch;align-self:flex-start;padding:0.125rem 0.5rem;font-size:0.6875rem;min-height:0}

@@ -1,7 +1,7 @@
 // The optimizer strip over the table while the player panel is docked (Layout A+C): the mode, the lineup count, Build, and a button that brings back the
 // full optimizer column (the working lineup and the build settings). It holds no state of its own: it reads the hidden optimizer column's controls and
 // clicks them, so Build and the mode switch are exactly the panel's own (panel.js), never a second path.
-import { esc } from "./board-util.js?v=dfda510c47f6";
+import { esc } from "./board-util.js?v=6c310d7a5ef3";
 
 /** The strip's markup from what the optimizer column shows now: { modes: [{ m, on }], count, label, busy }. Pure, tested. */
 export function stripHtml({ modes, count, label, busy }) {
