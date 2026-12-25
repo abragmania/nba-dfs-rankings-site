@@ -83,12 +83,6 @@ export function cleanColumns(saved) {
   return { v: COLUMNS_VERSION, order, hidden };
 }
 
-/** The columns an iPad's list starts without (Adam 11:57 PM 12-24): the ones between Val and Comb%, so Player, Pos, Salary, Proj, Val, Min and Comb% fit an upright iPad
- *  with no sideways scroll; each stays on the Columns list to tick back, and the iPad remembers its own choice apart from the desktop's. */
-export const IPAD_OFF = Object.freeze(["floor", "floor_value", "new_min", "dk_tonight", "min_swing", "opp", "pace"]);
-/** The standard's order with an iPad's columns ticked: IPAD_OFF and the standard's own off ones unticked. */
-export const ipadColumns = () => ({ ...defaultColumns(), hidden: [...OFF_BY_DEFAULT, ...IPAD_OFF] });
-
 /** The stored text to a state; missing or unreadable text gives the standard's (an iPad's: `fallback` ipadColumns). */
 export function parseColumns(text, fallback = defaultColumns) {
   if (typeof text !== "string") return fallback();
@@ -156,12 +150,12 @@ export function columnsListHtml(st) {
 
 /** An iPad either way up: a touch screen 600 to 1399 px wide and over 500 px tall (narrower or shorter is the phone view, phone-model.js PHONE_QUERY). ui-sweep.css's iPad block uses the same query. */
 export const IPAD_QUERY = "(pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1399px)";
-const onIpad = () => Boolean(globalThis.matchMedia?.(IPAD_QUERY).matches);
-const storeKey = (mode) => `nbaboard.columns.${mode}${onIpad() ? ".ipad" : ""}`;
+// An iPad shows the desktop's columns, his own choice the same as on the desktop (Adam 12:32 AM 12-25: the iPad was missing the columns he wants); the table scrolls sideways inside itself.
+const storeKey = (mode) => `nbaboard.columns.${mode}`;
 
 /** Wires the Columns button and its list. mode() is the optimizer's mode now; onChange() redraws the table. */
 export function columnsControl({ btn, pop, mode, tryStore, onChange }) {
-  const fallback = () => (onIpad() ? ipadColumns() : defaultColumns());
+  const fallback = () => defaultColumns();
   const load = (m) =>
     parseColumns(
       tryStore(() => localStorage.getItem(storeKey(m))),
