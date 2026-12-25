@@ -81,7 +81,7 @@ body:not(.phone) #card .ch .acts button:active,#card .ch .a-cn:active{transform:
 .card .pbody .psec,.card .pbody .psrc{margin-left:1rem;margin-right:1rem}
 .card .pbody .logscroll,.card .pbody .cardmsg,.card .pbody .gsnote{margin-left:1rem;margin-right:1rem}
 .card .pbot{min-width:0;overflow-x:auto}
-.card .pbot .ue-chart{max-width:100%}
+.card .pbot .ue-chart{max-width:min(100%,var(--cardcol))} /* a modest band, not the card's whole width (Adam 12-25) */
 .card .pbot .ue-lgd{flex-wrap:wrap;gap:0.125rem 0.75rem}
 .card .pbot .ue-hd{flex-wrap:wrap}
 .card .pbot .ue,.card .pbot .cardmsg,.card .pbot .log{margin-left:0;margin-right:0}
@@ -93,9 +93,9 @@ body:not(.phone) #card .ch .acts button:active,#card .ch .a-cn:active{transform:
 .card .pbot .sst th,.card .pbot .sst td{padding-left:0.625rem;padding-right:0.625rem}
 .card .logscroll,.card .pbody .psec,.card .gsnote,.card .logwarn{max-width:var(--cardcol)}
 .card .logscroll .log th,.card .logscroll .log td{padding-left:0.3125rem;padding-right:0.3125rem}
-/* his row over TwoGun's over the difference (Adam 1:11 PM 12-20): stays at the top while the rest of the card scrolls */
+/* his row over TwoGun's over the difference (Adam 1:11 PM 12-20). It scrolls away with the rest (Adam 12-25): only the header and You set / You get stay in view */
 .card .pbody{padding-top:0}
-.card .pbody .cvsb{position:sticky;top:0;z-index:2;margin:0;padding:0.5rem 1rem 0.375rem;background:var(--p);border-bottom:1px solid var(--ln)}
+.card .pbody .cvsb{margin:0;padding:0.5rem 1rem 0.375rem;background:var(--p);border-bottom:1px solid var(--ln)}
 .card .cvs{width:100%;max-width:var(--cardcol);border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}
 .card .cvs th,.card .cvs td{height:auto;padding:0.125rem 0.5rem;text-align:right;white-space:nowrap;border:0;background:none;position:static}
 .card .cvs thead th{font-size:0.625rem;font-weight:700;color:var(--dim);letter-spacing:0.03125rem;text-transform:none}
@@ -160,20 +160,22 @@ body:not(.phone) #card .ch .acts button:active,#card .ch .a-cn:active{transform:
 .card .cexp .limb{background:color-mix(in srgb,var(--tx) 11%,var(--p));border:1px solid color-mix(in srgb,var(--tx) 48%,var(--p));border-radius:0.25rem;cursor:text}
 .card .cexp .limb:hover:not(:disabled),.card .cexp .limb:focus-visible{border-color:var(--am)}
 .card .cexp .limb.on{border-color:var(--am);color:var(--am)}
-/* his role: the five buttons, with his role in words beside them (Adam 5:34 PM 12-22) */
-#card .cset .csegr{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0.5rem 0.75rem}
+/* his role: the five buttons, with his role in words under them, both large, the chosen button filled solid (Adam 5:34 PM 12-22, 12-25 "bigger and more obvious") */
+#card .cset .csegr{display:flex;flex-direction:column;align-items:center;gap:0.5rem}
 #card .cset .seg{border:0;background:none} /* the buttons are the whole control: no second outline round them */
-#card .cset .seg .rs{height:2rem;min-width:2.5rem;font-size:0.8125rem;background:var(--p)}
+#card .cset .seg .rs{height:2.75rem;min-width:3.5rem;font-size:1.125rem;color:var(--tx);border-color:color-mix(in srgb,var(--tx) 35%,var(--p));background:var(--p)}
 #card .cset .seg .rs:first-child{border-radius:0.375rem 0 0 0.375rem}
 #card .cset .seg .rs:last-child{border-radius:0 0.375rem 0.375rem 0}
 #card .cset .seg .rs:hover{color:var(--tx)}
 #card .cset .seg .rs.on.starter{background:var(--gr);color:var(--p)}
 #card .cset .seg .rs.on.bench_plus{background:var(--am);color:var(--p)}
-#card .cset .seg .rs.on.bench{background:color-mix(in srgb,var(--gr) 22%,var(--p));color:var(--tx)}
-#card .cset .seg .rs.on.oor{background:color-mix(in srgb,var(--mu) 30%,var(--p));color:var(--tx)}
+#card .cset .seg .rs.on.bench{background:var(--tx);border-color:var(--tx);color:var(--p)}
+#card .cset .seg .rs.on.oor{background:var(--bl);border-color:var(--bl);color:var(--p)} /* the theme's blue: a grey fill read as switched off */
 #card .cset .seg .rs.on.out{background:var(--rd);color:var(--p)}
-#card .cset .crname{min-width:6rem;font-size:1rem;font-weight:800;color:var(--tx);white-space:nowrap}
+#card .cset .crname{font-size:1.5rem;line-height:1.1;font-weight:800;color:var(--tx);white-space:nowrap}
 #card .cset .crname.starter{color:var(--gr)} /* the theme's green: a fixed light green was faint on Light */
+#card .cset .crname.bench_plus{color:var(--am)}
+#card .cset .crname.oor{color:var(--bl)}
 #card .cset .crname.out{color:var(--rd,#ff5c5c)}
 /* Min and DK/min: the name centred over one field holding minus, the number and plus; the two draw the eye first (Adam 4:41 PM 12-22) */
 #card .cset .crb{flex-direction:column;align-items:center;row-gap:0.375rem;flex-wrap:nowrap}
@@ -192,8 +194,6 @@ body.phone #card .cstrip .cset .crb .mstep .msb{width:2.75rem}
 body.phone #card .cstrip .cset .crb .mstep input{width:3.25rem;font-size:1.25rem}
 body.phone #card .cstrip .crole>.cset{padding-left:0.25rem;padding-right:0.25rem}
 body.phone #card .cset .cbx{column-gap:0.75rem}
-body.phone #card .cset .csegr{column-gap:0.5rem}
-body.phone #card .cset .crname{min-width:0}
 body.phone #card .crole .cget .cfg-p b{font-size:2rem}
 body.phone #card .crole .cget .cfg-v b,body.phone #card .crole .cget .cfg-s b{font-size:1.25rem}
 /* the opponent's seven stats as one even row of cells, the stat's name over its effect */

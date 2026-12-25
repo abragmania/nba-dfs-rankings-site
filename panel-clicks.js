@@ -1,7 +1,7 @@
 // The optimizer panel's click, input, slate-change and late-swap handlers with the low-rule helpers, moved out of panel.js.
-import { enterLateSwap, lsInput, refresh, runClock, lsClick, lsReplace } from "./lateswap-panel.js?v=8fec606c0f15";
-import { loadLate, keepNote, fetchLate, holdLate, waitLate, markSeated } from "./late-keep.js?v=8fec606c0f15";
-import { clearLoad, readLoad } from "./late-load.js?v=8fec606c0f15";
+import { enterLateSwap, lsInput, refresh, runClock, lsClick, lsReplace } from "./lateswap-panel.js?v=48efd32412c1";
+import { loadLate, keepNote, fetchLate, holdLate, waitLate, markSeated } from "./late-keep.js?v=48efd32412c1";
+import { clearLoad, readLoad } from "./late-load.js?v=48efd32412c1";
 import {
   readRaw,
   pinRaw,
@@ -12,8 +12,8 @@ import {
   saveLogicStore,
   readOpenBlocks,
   toggleOpenBlock,
-} from "./settings-panel.js?v=8fec606c0f15";
-import { readLogic } from "./logic-rules.js?v=8fec606c0f15";
+} from "./settings-panel.js?v=48efd32412c1";
+import { readLogic } from "./logic-rules.js?v=48efd32412c1";
 import {
   blankDraft,
   ruleToDraft,
@@ -27,16 +27,16 @@ import {
   addMan,
   dropMan,
   ruleSentence,
-} from "./logic-screen.js?v=8fec606c0f15";
-import { savedClick, readSaved, retrySaved, loadSavedNames, savedNameInput } from "./saved-panel.js?v=8fec606c0f15";
-import { slotClick, readWork, retryWork, freshWork, clearLineup } from "./work-panel.js?v=8fec606c0f15";
-import { readLimitsByMode, perModeLimits } from "./row-limits.js?v=8fec606c0f15";
-import { freshOpt, optChanged, retireShared } from "./opt-store.js?v=8fec606c0f15";
-import { ruleKey, textOf } from "./opt-change.js?v=8fec606c0f15";
-import { nextExposureSort } from "./lineups-list.js?v=8fec606c0f15";
-import { tabClick, readSpotsFor, retrySpots, readBuildsFor, retryBuilds } from "./lineups-panel.js?v=8fec606c0f15";
-import { freshLt } from "./lineups-tab.js?v=8fec606c0f15";
-import { stopBuild, abandonBuild } from "./build-progress.js?v=8fec606c0f15";
+} from "./logic-screen.js?v=48efd32412c1";
+import { savedClick, readSaved, retrySaved, loadSavedNames, savedNameInput } from "./saved-panel.js?v=48efd32412c1";
+import { slotClick, readWork, retryWork, freshWork, clearLineup } from "./work-panel.js?v=48efd32412c1";
+import { readLimitsByMode, perModeLimits } from "./row-limits.js?v=48efd32412c1";
+import { freshOpt, optChanged, retireShared } from "./opt-store.js?v=48efd32412c1";
+import { ruleKey, textOf } from "./opt-change.js?v=48efd32412c1";
+import { nextExposureSort } from "./lineups-list.js?v=48efd32412c1";
+import { tabClick, readSpotsFor, retrySpots, readBuildsFor, retryBuilds } from "./lineups-panel.js?v=48efd32412c1";
+import { freshLt } from "./lineups-tab.js?v=48efd32412c1";
+import { stopBuild, abandonBuild } from "./build-progress.js?v=48efd32412c1";
 import {
   N,
   MODES,
@@ -51,7 +51,7 @@ import {
   typeLimit,
   applyAll,
   removeOverride,
-} from "./panel.js?v=8fec606c0f15";
+} from "./panel.js?v=48efd32412c1";
 
 export function onClick(X, e) {
   if (!X.P.ls) retryWork(X, own); // any panel click retries a working-lineup read that has not succeeded (work-panel.js)

@@ -5,9 +5,11 @@
 // fewer than SMALL games is a hollow dot. One crosshair and one tooltip cover both panels: it snaps to the nearest
 // period and follows the pointer (arrow keys move it when the chart has focus). Team changes are dotted verticals
 // labelled "to ATL". The model comes from card-usage.js; everything here but wireChart is pure and DOM-free.
-import { esc, remScale } from "./board-util.js?v=8fec606c0f15";
+import { esc, remScale } from "./board-util.js?v=48efd32412c1";
+import { IPAD_QUERY } from "./columns.js?v=48efd32412c1";
 
-export const DIMS = { W: 606, L: 42, R: 106, top: 27, ph: 150, gap: 58 };
+// ph: each panel's height. Low on purpose (Adam 12-25: the graphs were far too big): the chart is a modest band of the card.
+export const DIMS = { W: 606, L: 42, R: 106, top: 27, ph: 60, gap: 48 };
 // Fewer games than this is a small sample. A copy of board_figures.js SMALL_SAMPLE_GAMES (the server's one copy): the
 // browser cannot import server/usage, so this is the client's one copy; change both together.
 export const SMALL = 3;
@@ -153,7 +155,9 @@ const pts = (list) => list.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).jo
 export function chartParts(model) {
   // a phone draws the chart near its own width, so the axis and end words keep their size instead of shrinking with the drawing (12-24)
   const narrow = globalThis.matchMedia?.("(max-width:599px)").matches;
-  const { W, L, R, top, ph, gap } = narrow ? { ...DIMS, W: 366, R: 104 } : DIMS; // R holds "his avg 29.9%" whole; at 92 its % was off the drawing
+  // an iPad's chart stands in half the card: drawn narrower too, so its words do not shrink into fine print
+  const ipad = !narrow && globalThis.matchMedia?.(IPAD_QUERY).matches;
+  const { W, L, R, top, ph, gap } = narrow ? { ...DIMS, W: 366, R: 104 } : ipad ? { ...DIMS, W: 480, R: 130 } : DIMS; // R holds "his avg 29.9%" whole; at 92 its % was off the drawing
   const P = model.points,
     n = P.length,
     x0 = L,
@@ -184,7 +188,7 @@ export function chartParts(model) {
       lg = P.map((p) => (isNum(p[m.lg]) ? p[m.lg] : null));
     const avg = isNum(model.avg?.[m.key]) ? model.avg[m.key] : null;
     s += `<text x="0" y="${y0 - 13}" class="ue-pt">${m.title}</text>`;
-    const sc = niceScale([...vals, ...lg, avg], 5, { minSpan: m.minSpan, dp: m.dp });
+    const sc = niceScale([...vals, ...lg, avg], 3, { minSpan: m.minSpan, dp: m.dp }); // about 3 steps: the panel is low
     if (!sc || vals.every((v) => v === null)) {
       s += `<line x1="${x0}" x2="${x1}" y1="${y0 + ph}" y2="${y0 + ph}" class="ue-base"/><text x="${(x0 + x1) / 2}" y="${y0 + ph / 2}" class="ue-none" text-anchor="middle">No ${m.short} figures for this period</text>`;
       return null;
@@ -318,7 +322,7 @@ export function wireChart(box, model) {
     let left = px > box.offsetWidth / 2 ? px - gapX - tw : px + gapX;
     if (left + tw > box.offsetWidth) left = px - gapX - tw;
     tip.style.left = `${Math.max(0, left)}px`;
-    tip.style.top = `${Math.min(Math.max(0, py - th / 2), box.offsetHeight - th)}px`;
+    tip.style.top = `${Math.max(0, Math.min(py - th / 2, box.offsetHeight - th))}px`; // a tooltip taller than the chart starts at its top
   };
   const hide = () => {
     cur = -1;

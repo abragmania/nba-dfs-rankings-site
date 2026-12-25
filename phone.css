@@ -552,7 +552,8 @@ body.phone .card .cf-tbl tr.ckey td:first-child{font-size:0.8125rem}
 body.phone .card table.log{width:100%}
 body.phone .card .pbot .sstscroll{width:auto}body.phone .card .pbot table.sst{width:100%} /* the seasons table ends where the games table does */
 /* controls: thumb size, unselected ones legible */
-body.phone #card .crole .seg button.rs{min-height:2.75rem;min-width:2.75rem;color:var(--tx);font-size:0.875rem}
+body.phone #card .crole .seg button.rs{min-height:3rem;min-width:3.5rem;color:var(--tx);font-size:1.125rem}
+body.phone #card .crole .seg button.rs.on.bench,body.phone #card .crole .seg button.rs.on.oor{color:var(--p)}
 body.phone #card .crole .seg button.rs:disabled{opacity:0.45} /* as on the desktop: at 0.7 a lit S still looked live */
 body.phone #card .crole .crb .mstep .msb{height:2.75rem;min-width:2.75rem;color:var(--tx)}
 body.phone #card .crole .crb input{height:2.75rem;min-width:3.5rem;font-size:1rem;color:var(--tx)}
