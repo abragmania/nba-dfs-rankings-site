@@ -5,19 +5,19 @@
 // here they answer from the card files baked at publish. A role mark, an In and typed minutes, which the app sends to its minutes engine, are
 // answered and kept here too (my-minutes.js). Each change of the visitor's is logged for the Log tab by the app's own change log, in this browser (siteDoor).
 // Nothing leaves the browser except the reads of baked/.
-import "./shim/globals.js?v=4534db941014";
-import { makeServer } from "../server/server.js?v=4534db941014";
-import { nameKey } from "../server/lib/names.js?v=4534db941014";
-import fs, { seed, dropKept, dropKeptWhere, peek, setLayer } from "./shim/fs.js?v=4534db941014";
-import { setBaseline, setRoster, layeredPath, encode, decode, migrate } from "./layers.js?v=4534db941014";
-import { applyOursDoc, baselineFiles } from "./site-doc.js?v=4534db941014";
-import { siteDoc } from "./shim/site-data.js?v=4534db941014";
-import { answerMinutes, layEdits, workedAgain, worksAgain } from "./my-minutes.js?v=4534db941014";
-import { armAndSend } from "../server/slate/whatif-arm.js?v=4534db941014";
-import { readWhatifs } from "../server/slate/whatifs.js?v=4534db941014";
-import { watchWrite } from "../server/slate/change-log-hook.js?v=4534db941014";
-import { LOG_FILE, STATE_FILE, recordBoard, snapshotIfNew } from "../server/slate/change-log.js?v=4534db941014";
-import { newMinutesOf, layNewMinutes, menSignature, stateOfPack } from "../server/minutes2/new-min-of.js?v=4534db941014";
+import "./shim/globals.js?v=0865d7a27969";
+import { makeServer } from "../server/server.js?v=0865d7a27969";
+import { nameKey } from "../server/lib/names.js?v=0865d7a27969";
+import fs, { seed, dropKept, dropKeptWhere, peek, setLayer } from "./shim/fs.js?v=0865d7a27969";
+import { setBaseline, setRoster, layeredPath, encode, decode, migrate } from "./layers.js?v=0865d7a27969";
+import { applyOursDoc, baselineFiles } from "./site-doc.js?v=0865d7a27969";
+import { siteDoc } from "./shim/site-data.js?v=0865d7a27969";
+import { answerMinutes, layEdits, workedAgain, worksAgain } from "./my-minutes.js?v=0865d7a27969";
+import { armAndSend } from "../server/slate/whatif-arm.js?v=0865d7a27969";
+import { readWhatifs } from "../server/slate/whatifs.js?v=0865d7a27969";
+import { watchWrite } from "../server/slate/change-log-hook.js?v=0865d7a27969";
+import { LOG_FILE, STATE_FILE, recordBoard, snapshotIfNew } from "../server/slate/change-log.js?v=0865d7a27969";
+import { newMinutesOf, layNewMinutes, menSignature, stateOfPack } from "../server/minutes2/new-min-of.js?v=0865d7a27969";
 
 const DATA = "/data/slates";
 const JSON_TYPE = { "content-type": "application/json; charset=utf-8" };
@@ -752,6 +752,14 @@ async function gmAnswer(slate) {
     : new Response(text, { status: 200, headers: JSON_TYPE });
 }
 
+/** The minutes page's games as baked with the slate (site-src/bake.mjs why-games.json). */
+async function whyGamesAnswer(slate) {
+  const text = await readBaked(`slates/${slate}/why-games.json`);
+  return text === null
+    ? refusal(404, "NO_WHY", "The games behind the minutes are not on the public site for this slate yet.")
+    : new Response(text, { status: 200, headers: JSON_TYPE });
+}
+
 /** Answers one /api request as the app would, as a Response; throws AbortError when the signal fires, as fetch does. */
 export async function apiFetch(path, init = {}) {
   const url = new URL(path, "http://127.0.0.1");
@@ -777,6 +785,8 @@ export async function apiFetch(path, init = {}) {
       );
     const gm = method === "GET" ? /^\/api\/slate\/([a-z0-9-]+)\/gm$/.exec(url.pathname) : null;
     if (gm) return await gmAnswer(gm[1]);
+    const why = method === "GET" ? /^\/api\/slate\/([a-z0-9-]+)\/why-games$/.exec(url.pathname) : null;
+    if (why) return await whyGamesAnswer(why[1]);
     const mins = method === "POST" ? /^\/api\/minutes\/([a-z0-9-]+)\/team\/([A-Z]{2,4})$/.exec(url.pathname) : null;
     if (mins) return await minutesAnswer(mins[1], mins[2], init.body);
     if (url.pathname === "/api/player-bio")

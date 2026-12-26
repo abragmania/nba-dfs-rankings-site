@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What drives the minutes</title>
+<link rel="icon" href="data:,">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="board.css?v=0865d7a27969">
+<link rel="stylesheet" href="theme-light.css?v=0865d7a27969">
+<link rel="stylesheet" href="minutes.css?v=0865d7a27969">
+<link rel="stylesheet" href="site/site.css?v=0865d7a27969">
+</head>
+<body class="mw">
+<script>try { var t = localStorage.getItem("nbaboard.theme"); if (t === "light" || t === "navy") document.body.classList.add(t); } catch (e) { /* no storage: the default look, as board.js says */ }</script>
+<header class="mw-head">
+  <div class="mw-wrap mw-bar">
+    <div>
+      <h1>What drives the minutes</h1>
+      <p id="mwMade">Reading the slate...</p>
+      <a id="mwBack" class="mw-back" href="./">&lsaquo; Board</a>
+    </div>
+    <div class="mw-clock"><b id="mwClock">--:--</b><span id="mwDay"></span></div>
+  </div>
+  <div class="mw-wrap mw-teams" id="mwTeams"></div>
+</header>
+<section class="mw-band" id="mwBandBox" hidden><div class="mw-wrap" id="mwBand"></div></section>
+<main class="mw-wrap mw-main">
+  <nav class="mw-list"><input id="mwFind" type="search" placeholder="Find any player" aria-label="Find any player" autocomplete="off"><div id="mwMen"></div></nav>
+  <article class="mw-panel" id="mwPanel" hidden></article>
+</main>
+<footer class="mw-wrap mw-foot" id="mwFoot"></footer>
+<script type="module" src="site/site.js?v=0865d7a27969"></script>
+<script type="module" src="minutes-page.js?v=0865d7a27969"></script>
+</body>
+</html>

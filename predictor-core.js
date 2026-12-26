@@ -5,17 +5,17 @@
 //     rise takes from a bench man is shared as the two have shared their minutes when both played (settleTogether).     6. minutes-moves.js: what moved him, in words.
 // Nothing reads who was out in a man's past games: every night is its own set of absences (Adam 5:27 PM 12-17). The five is always given. No salary enters it. Pure, no file or environment reads (the page loads
 // this file): the learner and the box reads are in server/minutes/minutes-predictor.js.
-import { isNum } from "./is-num.js?v=4534db941014";
-import { NEAR_SPOT, STARTER_SHARE, byHisHand, rotationTonight, sitOut } from "./rotation-tonight.js?v=4534db941014";
-import { TEAM_MINUTES, GAME_MAX, mostOf, ownFigures, settleTogether, starterMean } from "./team-minutes.js?v=4534db941014";
-import { PLAYS_SPOT, SPOTS, SPOT_MIN, bigAndSmall, mainSpot, playsOf, posOverlap, spotsTonight } from "./team-spots.js?v=4534db941014";
-import { FORCED_FLOOR, coverOf, freshShare, teamNeed, tierAt } from "./team-need.js?v=4534db941014";
-import { movesOf, whyLine } from "./minutes-moves.js?v=4534db941014";
-import { crowdedNights } from "./team-trim.js?v=4534db941014";
-import { holdOf, rampReal } from "./return-ramp.js?v=4534db941014";
-import { dressedFigure } from "./role-mean.js?v=4534db941014";
-export { posOverlap } from "./team-spots.js?v=4534db941014";
-export { profileToJson, profileFromJson, chartToJson, chartFromJson } from "./predictor-json.js?v=4534db941014";
+import { isNum } from "./is-num.js?v=0865d7a27969";
+import { NEAR_SPOT, STARTER_SHARE, byHisHand, rotationTonight, sitOut } from "./rotation-tonight.js?v=0865d7a27969";
+import { TEAM_MINUTES, GAME_MAX, mostOf, ownFigures, settleTogether, starterMean } from "./team-minutes.js?v=0865d7a27969";
+import { PLAYS_SPOT, SPOTS, SPOT_MIN, bigAndSmall, mainSpot, playsOf, posOverlap, spotsTonight } from "./team-spots.js?v=0865d7a27969";
+import { FORCED_FLOOR, coverOf, freshShare, teamNeed, tierAt } from "./team-need.js?v=0865d7a27969";
+import { movesOf, whyLine } from "./minutes-moves.js?v=0865d7a27969";
+import { crowdedNights } from "./team-trim.js?v=0865d7a27969";
+import { holdOf, rampReal } from "./return-ramp.js?v=0865d7a27969";
+import { dressedFigure } from "./role-mean.js?v=0865d7a27969";
+export { posOverlap } from "./team-spots.js?v=0865d7a27969";
+export { profileToJson, profileFromJson, chartToJson, chartFromJson } from "./predictor-json.js?v=0865d7a27969";
 
 export const TEAM_MIN = TEAM_MINUTES;
 export const BENCH_SLOTS = 8;
@@ -484,6 +484,12 @@ function rowOf(id, m, { profile, seats, S, nameOf }) {
     ...{ minutes_at: atSpots(S.x?.get(id), min) }, // his minutes by position tonight
     ...{ normal: Math.min(m.normal, most), upper, fill_in: m.seat === "five" && m.f.fillIn, held: heldBy(m) },
     ...{ number: Math.max(claim, min), moves, why: S.min.has(id) ? whyLine(moves, min) : "" },
+    figure: {
+      ...m.f,
+      seat: m.seat,
+      words: seats.words.get(id) ?? "",
+      recent: m.f.of === "b" && m.f.v === profile.byId.get(id)?.figs?.recent?.v,
+    }, // where his base comes from, for the minutes page (board/minutes-why.js)
   };
 }
 

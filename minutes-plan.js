@@ -2,17 +2,17 @@
 // is worked here but a team the predictor cannot run for, whose men take their depth chart's usual through the same step (team-minutes.js settle). The board's engine (server/minutes/one-plan.js) and the Console
 // (console-tier.js tierScenario, in the browser) both run this one function, so a man's minutes are the same on both. A man with no figure at all is missing, named; never a stand-in (R1).
 // Pure; tests/minutes_rules.test.mjs.
-import { predictTeamMinutes, profileFromJson, chartFromJson } from "./predictor-core.js?v=4534db941014";
-import { settle, GAME_MAX } from "./team-minutes.js?v=4534db941014";
-import { claimsAt, playsOf } from "./team-spots.js?v=4534db941014";
-import { movesOf, whyLine as movesLine } from "./minutes-moves.js?v=4534db941014";
-import { byImportance } from "./rotation-tonight.js?v=4534db941014";
-import { benchPlusBy } from "./bench-plus-rule.js?v=4534db941014";
-import { gapNotes, BOARD_MEMBERS } from "./predictor-foot.js?v=4534db941014";
-import { rampOf } from "./return-ramp.js?v=4534db941014";
-import { idleOf } from "./idle-bench.js?v=4534db941014";
-import { planNotes } from "./minutes-plan-notes.js?v=4534db941014";
-import { isNum } from "./is-num.js?v=4534db941014";
+import { predictTeamMinutes, profileFromJson, chartFromJson } from "./predictor-core.js?v=0865d7a27969";
+import { settle, GAME_MAX } from "./team-minutes.js?v=0865d7a27969";
+import { claimsAt, playsOf } from "./team-spots.js?v=0865d7a27969";
+import { movesOf, whyLine as movesLine } from "./minutes-moves.js?v=0865d7a27969";
+import { byImportance } from "./rotation-tonight.js?v=0865d7a27969";
+import { benchPlusBy } from "./bench-plus-rule.js?v=0865d7a27969";
+import { gapNotes, BOARD_MEMBERS } from "./predictor-foot.js?v=0865d7a27969";
+import { rampOf } from "./return-ramp.js?v=0865d7a27969";
+import { idleOf } from "./idle-bench.js?v=0865d7a27969";
+import { planNotes } from "./minutes-plan-notes.js?v=0865d7a27969";
+import { isNum } from "./is-num.js?v=0865d7a27969";
 
 export const r1 = (v) => Math.round(v * 10) / 10;
 export const signed = (v) => `${v > 0 ? "+" : "−"}${r1(Math.abs(v))}`;
@@ -308,6 +308,7 @@ function entryOf(m, tier, s, r, P) {
     minutes_at: r?.minutes_at ?? null,
     fill_in: r?.fill_in === true,
     held: r?.held ?? null,
+    figure: r?.figure ?? null,
     why: whyLine(m, r, source, P),
     source,
     basis: source,
@@ -355,6 +356,7 @@ export function minutesPlan({ men, rowsOf, five, pred, marks = {}, nameOf: nameO
     byId,
     notes: [...planNotes({ P, men, byId, short, nameOf }), ...(P.missing ? [] : gapNotes(P.gaps))],
     total: figs.every(isNum) ? figs.reduce((a, b) => a + b, 0) : null,
+    split: P.missing ? [] : P.split, // each Out man's open minutes by name, for the minutes page
     pot: { gap: 0, given: 0 }, // no Out man's minutes are handed to anyone by name: they are open minutes at his spots
     blend: {
       members: [...BOARD_MEMBERS],

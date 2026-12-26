@@ -1,9 +1,9 @@
 // Stands in on the public site for the app modules that read outside sites, raw pulls or standings files (tools/publish.mjs names which).
 // server.js imports them, and never reaches them here: the stand-in answers the card routes from baked files, the app's watchers are
 // never started, and buildInputs reads the console's inputs that were baked at publish.
-import fs from "./fs.js?v=4534db941014";
-import { dataDir } from "./log.js?v=4534db941014";
-import { laidInputs } from "../my-minutes.js?v=4534db941014";
+import fs from "./fs.js?v=0865d7a27969";
+import { dataDir } from "./log.js?v=0865d7a27969";
+import { laidInputs } from "../my-minutes.js?v=0865d7a27969";
 
 const never = (what) => () => {
   throw new Error(`${what} runs only in the app on the computer.`);
@@ -25,6 +25,8 @@ export const handlePullStatus = never(
 );
 /** GM Mode's missed games and comebacks are counted from the stored boxes: here static-api.js answers with the ones baked at publish (gm.json). */
 export const handleGm = never("GM Mode's count from the box scores");
+/** The minutes page's games come from the stored boxes: here static-api.js answers with the ones baked at publish (why-games.json). */
+export const handleWhy = never("The minutes page's read of the box scores");
 /** Our minutes engine's reads run at publish, not in the browser: its routes are unknown paths (404) here, but for the page's role marks, In and typed minutes, which static-api.js answers first (../my-minutes.js);
  *  the board's figures are the ones baked in site.json, a team he changed worked again (static-api.js hands makeServer an ourProjection). */
 export const minutesHandler = () => null;
