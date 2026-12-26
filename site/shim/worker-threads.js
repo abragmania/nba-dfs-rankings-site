@@ -4,7 +4,7 @@
 export class Worker {
   constructor(_source, { workerData }) {
     this.handlers = {};
-    this.worker = new globalThis.Worker(new URL("../opt-worker.js?v=33a186f80080", import.meta.url), { type: "module" });
+    this.worker = new globalThis.Worker(new URL("../opt-worker.js?v=d9ca13bcefab", import.meta.url), { type: "module" });
     this.worker.onmessage = (e) => this.handlers.message?.(e.data);
     this.worker.onerror = (e) => {
       e.preventDefault?.();
