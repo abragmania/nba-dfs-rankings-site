@@ -1,8 +1,8 @@
 // The Console's input keeping, the news and filter reading, and the browser store and dismissed-news readers, moved out of console.js.
-import { typedText } from "./console-model.js?v=d31d0f847650";
-import { lineupViewOf } from "./console-card.js?v=d31d0f847650";
-import { teamNews, newsView } from "./console-news.js?v=d31d0f847650";
-import { statusLine } from "./lineup-bar.js?v=d31d0f847650";
+import { typedText } from "./console-model.js?v=23b115721437";
+import { lineupViewOf } from "./console-card.js?v=23b115721437";
+import { teamNews, newsView } from "./console-news.js?v=23b115721437";
+import { statusLine } from "./lineup-bar.js?v=23b115721437";
 
 /** The input with the keyboard, found again after a redraw by its team, man and kind. */
 export function keepInput(c, draw) {

@@ -1,9 +1,9 @@
 // The one door to the resolver (identity.js) for a man a source names on a team: the team is always passed and the alias book always read, so no join can leave either out (Adam 3:11 PM 12-16: his
 // team first, every source, every night).
-import { resolveOne, resolveIn, indexPool } from "./identity.js?v=d31d0f847650";
-import { readAliasBook } from "./aliases.js?v=d31d0f847650";
-import { nameKey } from "./names.js?v=d31d0f847650";
-import { readMoves } from "./moves.js?v=d31d0f847650";
+import { resolveOne, resolveIn, indexPool } from "./identity.js?v=23b115721437";
+import { readAliasBook } from "./aliases.js?v=23b115721437";
+import { nameKey } from "./names.js?v=23b115721437";
+import { readMoves } from "./moves.js?v=23b115721437";
 
 /**
  * A team's man by name among its men: { hit, how } | { refused: { ambiguous, rivals? } } | null (identity.js resolveOne). men: the team's men in one source (anything; nameOf and idOf read a man's name

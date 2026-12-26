@@ -2,17 +2,17 @@
 // is worked here but a team the predictor cannot run for, whose men take their depth chart's usual through the same step (team-minutes.js settle). The board's engine (server/minutes/one-plan.js) and the Console
 // (console-tier.js tierScenario, in the browser) both run this one function, so a man's minutes are the same on both. A man with no figure at all is missing, named; never a stand-in (R1).
 // Pure; tests/minutes_rules.test.mjs.
-import { predictTeamMinutes, profileFromJson, chartFromJson } from "./predictor-core.js?v=d31d0f847650";
-import { settle, GAME_MAX } from "./team-minutes.js?v=d31d0f847650";
-import { claimsAt, playsOf } from "./team-spots.js?v=d31d0f847650";
-import { movesOf, whyLine as movesLine } from "./minutes-moves.js?v=d31d0f847650";
-import { byImportance } from "./rotation-tonight.js?v=d31d0f847650";
-import { benchPlusBy } from "./bench-plus-rule.js?v=d31d0f847650";
-import { gapNotes, BOARD_MEMBERS } from "./predictor-foot.js?v=d31d0f847650";
-import { rampOf } from "./return-ramp.js?v=d31d0f847650";
-import { idleOf } from "./idle-bench.js?v=d31d0f847650";
-import { planNotes } from "./minutes-plan-notes.js?v=d31d0f847650";
-import { isNum } from "./is-num.js?v=d31d0f847650";
+import { predictTeamMinutes, profileFromJson, chartFromJson } from "./predictor-core.js?v=23b115721437";
+import { settle, GAME_MAX } from "./team-minutes.js?v=23b115721437";
+import { claimsAt, playsOf } from "./team-spots.js?v=23b115721437";
+import { movesOf, whyLine as movesLine } from "./minutes-moves.js?v=23b115721437";
+import { byImportance } from "./rotation-tonight.js?v=23b115721437";
+import { benchPlusBy } from "./bench-plus-rule.js?v=23b115721437";
+import { gapNotes, BOARD_MEMBERS } from "./predictor-foot.js?v=23b115721437";
+import { rampOf } from "./return-ramp.js?v=23b115721437";
+import { idleOf } from "./idle-bench.js?v=23b115721437";
+import { planNotes } from "./minutes-plan-notes.js?v=23b115721437";
+import { isNum } from "./is-num.js?v=23b115721437";
 
 export const r1 = (v) => Math.round(v * 10) / 10;
 export const signed = (v) => `${v > 0 ? "+" : "−"}${r1(Math.abs(v))}`;

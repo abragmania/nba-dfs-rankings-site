@@ -2,8 +2,8 @@
 // Build screen and the Players screen. At 600 px and up this file does nothing and builds nothing. It draws no second copy of any action: every tap is the desktop's own
 // control (board.js's click handler by data attribute, the panel's own Cash / GPP, count and Build buttons restyled by phone.css, the header's own tabs clicked for the
 // Lineups, Console and Log screens). The screens redraw from the board's own state when the optimizer panel or the player rows redraw (observers), never from a copy.
-import { PHONE_QUERY, tabPresses, morePresses } from "./phone-model.js?v=d31d0f847650";
-import { tuneOpt, stepCount, tuneCard, drawBuild, drawPlayers } from "./phone-draw.js?v=d31d0f847650";
+import { PHONE_QUERY, tabPresses, morePresses } from "./phone-model.js?v=23b115721437";
+import { tuneOpt, stepCount, tuneCard, drawBuild, drawPlayers } from "./phone-draw.js?v=23b115721437";
 
 // More (walk-through 12-04, item 1): Scenario and Entries had no button on a touch screen (the header's are hidden); More opens a small sheet over the bar whose buttons press those header controls.
 const TABS = [
@@ -176,7 +176,7 @@ export function createPhone(ctx) {
     made = true;
     const root = document.createElement("section");
     root.id = "phone";
-    root.innerHTML = `<div id="phBuild" class="ph-screen"></div><div id="phPlayers" class="ph-screen"><input id="phSearch" class="ph-search" type="search" placeholder="Search players" autocomplete="off" enterkeyhint="search" aria-label="Search players"><div id="phChips" class="ph-chips"></div><div id="phCount" class="ph-count"></div><div id="phList" class="ph-list"></div></div>`;
+    root.innerHTML = `<div id="phBuild" class="ph-screen"></div><div id="phPlayers" class="ph-screen"><input id="phSearch" class="ph-search" type="search" placeholder="Search" autocomplete="off" enterkeyhint="search" aria-label="Search players"><div id="phChips" class="ph-chips"></div><div id="phCount" class="ph-count"></div><div id="phList" class="ph-list"></div></div>`;
     $("lineups").before(root);
     const news = $("phNews"); // the News strip, filled by news-col.js
     if (news) $("phPlayers").prepend(news);

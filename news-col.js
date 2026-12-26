@@ -1,8 +1,8 @@
 // The News column right of the Player list's filter rows (Adam picked mock-up A, 12-24): the slate's change log as short lines, newest first (news-lines.js),
 // read with the Log tab's GET at a slate load and after each new pull. It also moves Full screen and Columns to the second row, which the column's layout
 // needs. The phone view has its own strip of the same lines, made here and placed by phone.js. The app and the public site alike. Read only.
-import { esc, logo } from "./board-util.js?v=d31d0f847650";
-import { newsLines, shortName } from "./news-lines.js?v=d31d0f847650";
+import { esc, logo } from "./board-util.js?v=23b115721437";
+import { newsLines, shortName } from "./news-lines.js?v=23b115721437";
 
 const TIME = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
 const tone = (to) => (to === "Out" ? "nw-out" : to === "In" ? "nw-in" : "nw-oth");
@@ -94,10 +94,18 @@ function phoneStrip() {
   const strip = document.createElement("div");
   strip.id = "phNews";
   strip.innerHTML = `<button type="button" class="nw-h" aria-expanded="false">News</button><div class="nw-list" aria-label="News"></div>`;
+  // folded to the newest line by default; an open strip stays open at the next visit (rules repo 12-25, the phone's first man higher up)
+  const KEY = "nbaboard.phNewsOpen";
+  const store = globalThis.localStorage;
+  if (store?.getItem(KEY) === "1") {
+    strip.classList.add("open");
+    strip.firstElementChild.setAttribute("aria-expanded", "true");
+  }
   strip.addEventListener("click", (e) => {
     if (tapLine(e, strip)) return;
     const open = strip.classList.toggle("open");
     strip.firstElementChild.setAttribute("aria-expanded", String(open));
+    store?.setItem(KEY, open ? "1" : "0");
     if (!open) closed(strip);
   });
   document.body.append(strip); // out of sight until phone.js puts it on its Players screen
