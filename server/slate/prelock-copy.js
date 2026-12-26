@@ -1,12 +1,12 @@
 // The records as they stood at lock, for the back-tests (R5; Adam 11-18: the lineup check, the news apply and the resend go on after lock for every team whose game has not tipped, so the live files
 // change after lock). Before the first write at or after lock, a file whose own stamp is from before lock is copied byte for byte beside it (news/lineups/prelock.json, a slate's prelock-scenarios.json and
 // prelock-overrides.json), once, never overwritten. The back-tests read the copy when the live file was written at or after lock (readAtLock). One copy of the rule: tools/lineups_read.mjs uses keepPrelockCopy.
-import fs from "../../site/shim/fs.js?v=7ca299d7844d";
-import path from "../../site/shim/path.js?v=7ca299d7844d";
-import { dataDir, warn } from "../../site/shim/log.js?v=7ca299d7844d";
-import { writeFileAtomic } from "../../site/shim/atomic.js?v=7ca299d7844d";
-import { throwIfCodeFault } from "../lib/bad-input.js?v=7ca299d7844d";
-import { slateRefMs, tipMs } from "../../board-util.js?v=7ca299d7844d";
+import fs from "../../site/shim/fs.js?v=673595b2d1a1";
+import path from "../../site/shim/path.js?v=673595b2d1a1";
+import { dataDir, warn } from "../../site/shim/log.js?v=673595b2d1a1";
+import { writeFileAtomic } from "../../site/shim/atomic.js?v=673595b2d1a1";
+import { throwIfCodeFault } from "../lib/bad-input.js?v=673595b2d1a1";
+import { slateRefMs, tipMs } from "../../board-util.js?v=673595b2d1a1";
 
 /** The copy's file name beside a live file: "scenarios.json" -> "prelock-scenarios.json". */
 export const prelockName = (name) => `prelock-${name}`;

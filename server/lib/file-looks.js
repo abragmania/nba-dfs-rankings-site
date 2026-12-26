@@ -3,8 +3,8 @@
 // of the box folder from end to end. The looks of the files the last load asked about can be made beforehand, all at once and off the server's one thread (openLook). A look lasts for its one run and
 // is never carried to the next request, so a changed file is seen by the first request after the change.
 // recordReads (server/minutes/engine-cache.js) is told of every look made here, held or not, so an answer it keeps still knows every file it was made from.
-import fs from "../../site/shim/fs.js?v=7ca299d7844d";
-import path from "../../site/shim/path.js?v=7ca299d7844d";
+import fs from "../../site/shim/fs.js?v=673595b2d1a1";
+import path from "../../site/shim/path.js?v=673595b2d1a1";
 
 let look = null; // path -> { stat } or { error }, while a look is open
 let watcher = null; // recordReads' ear: { note(kind, path, answer, re), part(reader, arg), settled(file, save), statSync, readdirSync } (the last two: the unwatched fs calls)
@@ -59,6 +59,13 @@ export function lookAt(p) {
   return hit;
 }
 
+/** make()'s answer once in the open look under key, so every reader in one request's work gets the one answer (lib/kept-derived.js folder prints); outside a look, make() now. */
+export function lookMemo(key, make) {
+  if (!look) return make();
+  if (!look.memo.has(key)) look.memo.set(key, make());
+  return look.memo.get(key);
+}
+
 /** fs.statSync through the open look. */
 export function statOnce(file) {
   const p = path.resolve(file),
@@ -100,7 +107,7 @@ export async function openLook(files = lastAsked) {
  */
 export function withLook(held, fn) {
   if (look) return fn();
-  look = { held: new Map(held ?? []), asked: new Set() };
+  look = { held: new Map(held ?? []), asked: new Set(), memo: new Map() };
   try {
     return fn();
   } finally {

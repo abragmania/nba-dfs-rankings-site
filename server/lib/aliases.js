@@ -5,13 +5,13 @@
 // problem said; it never stops a read.
 // The pull's learn step marks what it writes `learned`: it only ever adds to its own entries, never to one a person made. A person takes a wrong entry out by writing "off": true in it: it then joins
 // nobody, and the learn step never stores that spelling for that man again (deleting it would let the next pull learn it back).
-import fs from "../../site/shim/fs.js?v=7ca299d7844d";
-import path from "../../site/shim/path.js?v=7ca299d7844d";
-import { fileURLToPath } from "../../site/shim/url.js?v=7ca299d7844d";
-import { dataDir } from "../../site/shim/log.js?v=7ca299d7844d";
-import { identityKey, sameSuffix, suffixOf } from "./names.js?v=7ca299d7844d";
-import { writeFileAtomic } from "../../site/shim/atomic.js?v=7ca299d7844d";
-import { statOnce } from "./file-looks.js?v=7ca299d7844d";
+import fs from "../../site/shim/fs.js?v=673595b2d1a1";
+import path from "../../site/shim/path.js?v=673595b2d1a1";
+import { fileURLToPath } from "../../site/shim/url.js?v=673595b2d1a1";
+import { dataDir } from "../../site/shim/log.js?v=673595b2d1a1";
+import { identityKey, sameSuffix, suffixOf } from "./names.js?v=673595b2d1a1";
+import { writeFileAtomic } from "../../site/shim/atomic.js?v=673595b2d1a1";
+import { statOnce } from "./file-looks.js?v=673595b2d1a1";
 
 export const ALIAS_FILE = path.join("players", "aliases.json");
 const ID = /^[a-z][a-z0-9.'-]{2,15}$/;
@@ -119,7 +119,7 @@ export function aliasBookSig(root = dataDir()) {
   }
 }
 
-const cache = { file: null, mtime: null, book: null };
+const cache = { file: null, mtime: null, book: null, text: null };
 /** The book as stored: { entries, open, lookup (aliasLookup's answer), problem }. Kept by the file's time; a read that fails is an empty book with its problem. */
 export function readAliasBook(root = dataDir()) {
   const file = bookFile(root);
@@ -132,9 +132,10 @@ export function readAliasBook(root = dataDir()) {
     );
   }
   if (cache.file === file && cache.mtime === mtime) return cache.book;
-  let doc;
+  let doc, text;
   try {
-    doc = JSON.parse(fs.readFileSync(file, "utf8"));
+    text = fs.readFileSync(file, "utf8");
+    doc = JSON.parse(text);
   } catch (e) {
     return emptyBook(`the player alias file could not be read (${e.message.slice(0, 80)})`);
   }
@@ -149,8 +150,34 @@ export function readAliasBook(root = dataDir()) {
       ? `${lookup.bad.length} player alias entr${lookup.bad.length === 1 ? "y" : "ies"} could not be read: ${lookup.bad[0]}`
       : null,
   };
-  Object.assign(cache, { file, mtime, book });
+  Object.assign(cache, { file, mtime, book, text });
   return book;
+}
+
+/**
+ * The book's text and which copy it is ("own" or "repo"), for the kept box answers' keys (lib/kept-derived.js): by default the text of the book readAliasBook hands out now (its kept copy, which a
+ * look's earlier stat may leave older than the disk; code review of 12-26, item 2), so a key names what the readers really join through; fresh: the file's text on the disk this moment, past any look
+ * or kept copy (the key worked out again after the answer, which must match). { whose, text } with text null for an empty book.
+ */
+export function aliasBookText(root = dataDir(), { fresh = false } = {}) {
+  if (!fresh) {
+    const book = readAliasBook(root);
+    return {
+      whose: cache.file === path.join(root, ALIAS_FILE) ? "own" : "repo",
+      text: book === cache.book ? cache.text : null,
+    };
+  }
+  const own = path.join(root, ALIAS_FILE),
+    file = fs.existsSync(own) ? own : path.join(REPO_DATA, ALIAS_FILE);
+  let text = null;
+  try {
+    text = fs.readFileSync(file, "utf8");
+    if (!Array.isArray(JSON.parse(text)?.men)) text = null;
+  } catch (e) {
+    if (!(e instanceof SyntaxError) && !e?.code) throw e;
+    text = null; // a book that cannot be read is the empty book readAliasBook hands out for it
+  }
+  return { whose: file === own ? "own" : "repo", text };
 }
 const emptyBook = (problem) => ({ entries: [], open: [], learn: null, lookup: aliasLookup([]), problem });
 
