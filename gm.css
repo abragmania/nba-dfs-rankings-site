@@ -69,7 +69,7 @@ body:not(.phone) .gm-view{margin:0 calc(1.2vw - var(--gut));border-radius:0.9rem
 .gm-vs .logo{width:3.4rem;height:3.4rem}
 
 /* ---------- the five: each stands on his stage, his name and minutes on one line across the team ---------- */
-.gm-five{flex:1 1 0;min-height:0;max-height:27rem;display:grid;grid-template:minmax(0,1fr) auto/var(--cols);column-gap:1.7rem}
+.gm-five{flex:1 1 0;min-height:0;max-height:27rem;display:grid;grid-template:minmax(0,1fr) auto/repeat(5,minmax(0,1fr));column-gap:1.7rem}
 .gm-col{display:grid;grid-row:1/3;grid-template-rows:subgrid;min-width:0}
 .gm-stage{position:relative;container-type:size}
 /* with a man out anywhere, every face leaves his name its room above */
@@ -88,7 +88,7 @@ body:not(.phone) .gm-view{margin:0 calc(1.2vw - var(--gut));border-radius:0.9rem
 .gm-cut{position:relative;display:grid;place-items:center;width:100%;height:100%}
 .gm-cut .cc-hs{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%}
 .gm-cut .cc-hs.gone{display:none}
-.gm-cut:has(.cc-hs:not(.gone)) .gm-lg{visibility:hidden}
+.gm-cut:has(.cc-hs.in:not(.gone)) .gm-lg{visibility:hidden} /* the logo stands until his picture has arrived: a slow one left the card empty (12-25) */
 .gm-lg .logo,.gm-lg .chipx{width:100%;height:100%}
 .gm-lg{width:46%;height:60%}
 .gm-stage .cc-hs{-webkit-mask:linear-gradient(#000 84%,transparent);mask:linear-gradient(#000 84%,transparent)}
@@ -178,7 +178,7 @@ body.phone .gmv .gm-flip::after{content:"";position:absolute;left:50%;top:50%;wi
 .gm-new{display:inline-block;padding:0 0.4rem;border-radius:0.25rem;background:#ff2038;color:#fff;font-size:1rem;font-weight:700;line-height:1.25;letter-spacing:0.05em;vertical-align:0.05em;text-shadow:none}
 
 /* ---------- the bench, under its positions: shorter benches are drawn larger ---------- */
-.gm-below{--f:clamp(2.9rem,calc(6rem - var(--rows)*0.7rem - var(--sl,0)*1.4rem/var(--rows)),5.3rem);flex:none;display:grid;grid-template-columns:var(--cols);gap:0.55rem 1.7rem;margin-top:0.7rem}
+.gm-below{--f:clamp(2.9rem,calc(6rem - var(--rows)*0.7rem - var(--sl,0)*1.4rem/var(--rows)),5.3rem);flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0.55rem 1.7rem;margin-top:0.7rem}
 /* the rows are shared by the five positions, so the bench stands on the same lines across the team whatever a man's card holds */
 .gm-bc{display:grid;grid-row:span var(--rr,var(--rows));grid-template-rows:subgrid;min-width:0}
 /* a soft darker ground under each position's bench, no border, so its names do not float (Adam 5:45 PM 12-18); its sides stand out by its own padding, so faces and minutes keep the starter's lines */
@@ -464,6 +464,15 @@ body.phone .gmv .gm-bn strong i.gm-d.gm-d{display:inline-block;margin:0 0 0 0.2r
 body.phone .gmv .gm-ol>i.gm-d{grid-area:1/3;justify-self:start}
 body.phone .gm-bn .gm-flip{grid-area:1/4;justify-self:start;align-self:end}
 body.phone .gm-bn .gm-gain{grid-area:2/2/3/-1}
+/* a man who plays: Sit stands under his minutes, not beside them, where it ran past the card and "Season debut" broke in two */
+body.phone .gm-bn:not(.gm-ol){grid-template-columns:auto auto minmax(0,1fr);row-gap:0.25rem}
+body.phone .gm-bn:not(.gm-ol) :is(.gm-th,.gm-bt){grid-row:1/3}
+body.phone .gm-bn:not(.gm-ol) strong{align-self:end}
+body.phone .gm-bn:not(.gm-ol) .gm-flip{grid-area:2/3;align-self:start}
+body.phone .gm-bn:not(.gm-ol) .gm-gain{grid-row:3}
+body.phone .gm-bn:not(.gm-ol) .gm-nn b{font-size:min(1.375rem,calc((100cqw - var(--f)*1.05 - 5.6rem - var(--mv,0rem) - var(--k)*0.52rem)/var(--e)))}
+body.phone .gm-bt small{white-space:nowrap}
+body.phone .gm-rm{min-height:2.5rem;align-content:center} /* each quiet line's Sit has its own 40 px */
 body.phone .gm-bc:empty{padding-top:0;padding-bottom:0.25rem} /* no bench: still the card's bottom edge */
 /* an iPad: the position cards side by side across its width, two upright and three on its side; a card's halves sit in one column, one row under the other */
 @media (min-width:600px){

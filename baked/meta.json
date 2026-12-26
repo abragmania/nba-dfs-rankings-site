@@ -1,6 +1,6 @@
 {
-  "publishedAt": "2026-12-26T04:09:08.886Z",
-  "sourceCommit": "ceebc3a353e7c384b8453302c25c22aa763add62",
+  "publishedAt": "2026-12-26T05:43:27.407Z",
+  "sourceCommit": "ab753f1a400bbf003ad2efdd3ea82bf51bcf87e3",
   "latest": {
     "slate": "2026-12-25-main",
     "players": 174,
@@ -13,9 +13,9 @@
   "console_missing": [],
   "files_missing": [],
   "cards": {
-    "log": 0,
-    "usage": 10,
-    "kept": 333,
+    "log": 70,
+    "usage": 41,
+    "kept": 232,
     "none": 5
   },
   "pull_facts": {
@@ -47,5 +47,5 @@
       "status": "no_board_today"
     }
   },
-  "codeVersion": "f5ab7a92f7e1"
+  "codeVersion": "71fdfb0c12c8"
 }

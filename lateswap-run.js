@@ -1,12 +1,12 @@
 // The optimizer panel's Late optimize run, moved out of lateswap-panel.js (a file over 600 lines is split at a seam): what a run sends, the
 // build itself, the record a run is kept with and the checks before the DK file. The working lineup's own steps stay in lateswap-panel.js.
-import { SLOTS } from "./slots.js?v=f5ab7a92f7e1";
-import { goneRefusal, lateEntries, startedSince } from "./lateswap.js?v=f5ab7a92f7e1";
-import { sentLimits } from "./row-limits.js?v=f5ab7a92f7e1";
-import { lsView, refresh, readNow, countOf, seatSelected } from "./lateswap-panel.js?v=f5ab7a92f7e1";
-import { names } from "./lateswap-notes.js?v=f5ab7a92f7e1";
-import { frozenMen } from "./lineups-list.js?v=f5ab7a92f7e1";
-import { oldLine } from "./build-stamps.js?v=f5ab7a92f7e1";
+import { SLOTS } from "./slots.js?v=71fdfb0c12c8";
+import { goneRefusal, lateEntries, startedSince } from "./lateswap.js?v=71fdfb0c12c8";
+import { sentLimits } from "./row-limits.js?v=71fdfb0c12c8";
+import { lsView, refresh, readNow, countOf, seatSelected } from "./lateswap-panel.js?v=71fdfb0c12c8";
+import { names } from "./lateswap-notes.js?v=71fdfb0c12c8";
+import { frozenMen } from "./lineups-list.js?v=71fdfb0c12c8";
+import { oldLine } from "./build-stamps.js?v=71fdfb0c12c8";
 
 /** What a Late optimize run sends: with Settings on, every Build setting of the clicked mode plus its Min % and Max % (Adam 9:26 PM
  *  12-08); with Settings off only the count and, in Cash, the number it builds on (the server reads no other setting and no pick of his then). Pure. */
@@ -35,6 +35,13 @@ export async function lsBuild(X, settings, post, current = () => true, mode = X.
     X.P.ls.msgMen = null;
     return;
   } // fails closed: nothing is sent, and his slot is never filled for him
+  // With every game started no open slot can be filled; the optimizer's own words for that empty pool ("Every player is excluded") name the wrong reason.
+  if (v.games.length && v.games.every((g) => g.started) && X.P.ls.slots.some((id) => id == null)) {
+    X.P.ls.msg = "Every game has started, so no player can be swapped.";
+    X.P.ls.msgMen = null;
+    refresh(X);
+    return;
+  }
   // A man whose game started before the last refresh saw him in the slots came in after his tip: DraftKings would refuse
   // that entry, so he is taken out and named, and nothing is built.
   const late = lateEntries({ slots: X.P.ls.slots, started: v.started, snap: X.P.ls.snap });

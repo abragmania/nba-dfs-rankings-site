@@ -4,16 +4,16 @@
 // What the rows do not carry (games missed, comebacks, headshots) is one small answer for the whole slate asked for when the tab is open (GET .../gm, server/slate/gm-route.js), so switching teams asks
 // nothing. Who gains if a Questionable man sits is worked for the team on show by the what-if engine the Scenario tab and the cash ranks use, and so is the screen's own what-if (Adam 11:00 AM 12-22):
 // any man flipped to sit or, when out, to play, the team redrawn from the engine's answer. That is held on this page alone, is never saved, and ends with the team, the pull or the tab.
-import { questionNow } from "./cash-rank.js?v=f5ab7a92f7e1";
-import { oddsLabel, oddsHover } from "./q-odds.js?v=f5ab7a92f7e1";
-import { createHeads } from "./head-src.js?v=f5ab7a92f7e1";
-import { teamModel, gainsIf, seatsIf, whatIfRows, newsScore, newsMark, onStage } from "./gm-model.js?v=f5ab7a92f7e1";
-import { gainWords, whatIfWords } from "./gm-words.js?v=f5ab7a92f7e1";
-import { pickerHtml, sceneHtml, footHtml } from "./gm-cards.js?v=f5ab7a92f7e1";
-import { runWhatIf, emptyEdits } from "./whatif-model.js?v=f5ab7a92f7e1";
-import { outFor } from "./figures.js?v=f5ab7a92f7e1";
-import { teamStarted } from "./console-tipped.js?v=f5ab7a92f7e1";
-import { tipMs, slateRefMs } from "./board-util.js?v=f5ab7a92f7e1";
+import { questionNow } from "./cash-rank.js?v=71fdfb0c12c8";
+import { oddsLabel, oddsHover } from "./q-odds.js?v=71fdfb0c12c8";
+import { createHeads } from "./head-src.js?v=71fdfb0c12c8";
+import { teamModel, gainsIf, seatsIf, whatIfRows, newsScore, newsMark, onStage } from "./gm-model.js?v=71fdfb0c12c8";
+import { gainWords, whatIfWords } from "./gm-words.js?v=71fdfb0c12c8";
+import { pickerHtml, sceneHtml, footHtml } from "./gm-cards.js?v=71fdfb0c12c8";
+import { runWhatIf, emptyEdits } from "./whatif-model.js?v=71fdfb0c12c8";
+import { outFor } from "./figures.js?v=71fdfb0c12c8";
+import { teamStarted } from "./console-tipped.js?v=71fdfb0c12c8";
+import { tipMs, slateRefMs } from "./board-util.js?v=71fdfb0c12c8";
 
 const named = (men, max = 8) =>
   `${men.slice(0, max).join(", ")}${men.length > max ? ` and ${men.length - max} more` : ""}`;
@@ -85,6 +85,13 @@ export function createGmView({
     asking = null;
   const { headOf } = createHeads({ slate: () => S.name, redraw: () => draw() });
   const noImage = new Set(); // addresses that did not load: the small picture, then his team's logo, on the next draw, with no second ask
+  el.addEventListener(
+    "load",
+    (e) => {
+      if (e.target?.classList?.contains("cc-hs")) e.target.classList.add("in"); // gm.css hides the logo behind it only now
+    },
+    true,
+  );
   el.addEventListener(
     "error",
     (e) => {

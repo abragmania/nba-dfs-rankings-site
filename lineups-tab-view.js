@@ -1,10 +1,10 @@
 // The Lineups tab's drawing: the summary cells, the lineup cards, the compare, the build head, the view model and the whole tab html, moved out of lineups-tab.js.
-import { esc, money, isoToEastern, nameOpen, slateRefMs, shortTime } from "./board-util.js?v=f5ab7a92f7e1";
-import { SLOTS } from "./slots.js?v=f5ab7a92f7e1";
-import { OUT_WHY } from "./figures.js?v=f5ab7a92f7e1";
-import { starterChipHtml } from "./board-marks.js?v=f5ab7a92f7e1";
-import { cardRowHtml, capLine, lineupTag, isOutNow, gameStampHtml } from "./card-row.js?v=f5ab7a92f7e1";
-import { chipStacks, gameCountOf } from "./corr.js?v=f5ab7a92f7e1";
+import { esc, money, isoToEastern, nameOpen, slateRefMs, shortTime } from "./board-util.js?v=71fdfb0c12c8";
+import { SLOTS } from "./slots.js?v=71fdfb0c12c8";
+import { OUT_WHY } from "./figures.js?v=71fdfb0c12c8";
+import { starterChipHtml } from "./board-marks.js?v=71fdfb0c12c8";
+import { cardRowHtml, capLine, lineupTag, isOutNow, gameStampHtml } from "./card-row.js?v=71fdfb0c12c8";
+import { chipStacks, gameCountOf } from "./corr.js?v=71fdfb0c12c8";
 import {
   exposureRows,
   exposureHtml,
@@ -14,18 +14,18 @@ import {
   savedKey,
   savedKeys,
   builtFigures,
-} from "./lineups-list.js?v=f5ab7a92f7e1";
-import { swapButtonHtml, swapPanelHtml, swapOptions, lineupStarted, swapContext } from "./swap-list.js?v=f5ab7a92f7e1";
-import { buildMessage } from "./build-progress.js?v=f5ab7a92f7e1";
-import { compareHtml, freshCompare } from "./lineups-compare.js?v=f5ab7a92f7e1";
-import { NAME_MAX, savedLetterOf, TAG_MAX } from "./saved-panel.js?v=f5ab7a92f7e1";
-import { HINT } from "./cell-editor.js?v=f5ab7a92f7e1";
-import { byIdInMode } from "./mode-rows.js?v=f5ab7a92f7e1";
-import { builtOnOf, cardSeat, heldOf, lateSavedKeys, isSavedLate } from "./recent-builds.js?v=f5ab7a92f7e1";
-import { nowTotal, oldLine, stateHtml, timesText } from "./build-stamps.js?v=f5ab7a92f7e1";
-import { lateHeldText } from "./late-optimize.js?v=f5ab7a92f7e1";
-import { liveMenOf, madeText } from "./out-flags.js?v=f5ab7a92f7e1";
-import { boostLineHtml } from "./logic-screen.js?v=f5ab7a92f7e1";
+} from "./lineups-list.js?v=71fdfb0c12c8";
+import { swapButtonHtml, swapPanelHtml, swapOptions, lineupStarted, swapContext } from "./swap-list.js?v=71fdfb0c12c8";
+import { buildMessage } from "./build-progress.js?v=71fdfb0c12c8";
+import { compareHtml, freshCompare } from "./lineups-compare.js?v=71fdfb0c12c8";
+import { NAME_MAX, savedLetterOf, TAG_MAX } from "./saved-panel.js?v=71fdfb0c12c8";
+import { HINT } from "./cell-editor.js?v=71fdfb0c12c8";
+import { byIdInMode } from "./mode-rows.js?v=71fdfb0c12c8";
+import { builtOnOf, cardSeat, heldOf, lateSavedKeys, isSavedLate } from "./recent-builds.js?v=71fdfb0c12c8";
+import { nowTotal, oldLine, stateHtml, timesText } from "./build-stamps.js?v=71fdfb0c12c8";
+import { lateHeldText } from "./late-optimize.js?v=71fdfb0c12c8";
+import { liveMenOf, madeText } from "./out-flags.js?v=71fdfb0c12c8";
+import { boostLineHtml } from "./logic-screen.js?v=71fdfb0c12c8";
 import {
   sortsFor,
   sortInForce,
@@ -54,7 +54,7 @@ import {
   tagsOf,
   byTag,
   pickedOf,
-} from "./lineups-tab.js?v=f5ab7a92f7e1";
+} from "./lineups-tab.js?v=71fdfb0c12c8";
 
 /** The word a lineup carries for its mode: Cash, GPP, or Late for a Late Optimize lineup (a built one from a Late run, a saved one saved from one). */
 export const modeLabel = (e) =>
@@ -66,7 +66,7 @@ export const kindOf = (e) => (KINDS.includes(modeLabel(e)) ? modeLabel(e) : "Oth
 export const kindCounts = (list) =>
   Object.fromEntries(KINDS.map((k) => [k, list.filter((e) => kindOf(e) === k).length]));
 
-export { lateSavedKeys } from "./recent-builds.js?v=f5ab7a92f7e1"; // moved there with isSavedLate (file split at a seam, 12-15)
+export { lateSavedKeys } from "./recent-builds.js?v=71fdfb0c12c8"; // moved there with isSavedLate (file split at a seam, 12-15)
 
 /**
  * Whether a built card reads "Saved ✓": its mode and men are saved. A Late run's card asks more (12-15, money): the saved copy must also have its
@@ -153,7 +153,7 @@ export function summaryCells(list, { view }) {
         money,
       ),
     ],
-    ["Lineup ownership (sum, average)", avg],
+    ["Average lineup ownership", avg],
   ];
   if (view === "build") {
     const latest = Math.max(...list.map((e) => e.builtAt).filter(Number.isFinite));

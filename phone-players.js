@@ -1,14 +1,14 @@
 // The phone view's Players screen and card tiles markup (phone design C): a search box, wrapping groups of sort, position and In / Out chips, and rows of three
 // lines (name, position and salary; team bar, matchup and tip; Proj, Min, Own, Val) with the star and the lock at the right, and Opp and Pace under them. Pure strings, tested in node.
 // Every control is the desktop's own data attribute: data-sort, data-tab, data-pview, data-star, data-lock, data-dk-id (board.js click handler).
-import { esc, ICON, hisMin, restDot, statusBadge, logo } from "./board-util.js?v=f5ab7a92f7e1";
-import { undoChipHtml, starterChipHtml, adjTagHtml } from "./board-marks.js?v=f5ab7a92f7e1";
-import { noTagHtml } from "./no-picks.js?v=f5ab7a92f7e1";
-import { valueLook } from "./player-table.js?v=f5ab7a92f7e1";
-import { POOL_VIEWS } from "./pool-view.js?v=f5ab7a92f7e1";
-import { doubtfulNow } from "./figures.js?v=f5ab7a92f7e1";
-import { lockButton } from "./late-optimize-view.js?v=f5ab7a92f7e1";
-import { stepHtml, wholeText } from "./min-step.js?v=f5ab7a92f7e1";
+import { esc, ICON, hisMin, restDot, statusBadge, logo } from "./board-util.js?v=71fdfb0c12c8";
+import { undoChipHtml, starterChipHtml, adjTagHtml } from "./board-marks.js?v=71fdfb0c12c8";
+import { noTagHtml } from "./no-picks.js?v=71fdfb0c12c8";
+import { valueLook } from "./player-table.js?v=71fdfb0c12c8";
+import { POOL_VIEWS } from "./pool-view.js?v=71fdfb0c12c8";
+import { doubtfulNow } from "./figures.js?v=71fdfb0c12c8";
+import { lockButton } from "./late-optimize-view.js?v=71fdfb0c12c8";
+import { stepHtml, wholeText } from "./min-step.js?v=71fdfb0c12c8";
 import {
   SORT_CHIPS,
   POS_CHIPS,
@@ -24,8 +24,8 @@ import {
   valText,
   cardTiles,
   dashOf,
-} from "./phone-model.js?v=f5ab7a92f7e1";
-import { phoneOppHtml, oppOpen } from "./opp-view.js?v=f5ab7a92f7e1";
+} from "./phone-model.js?v=71fdfb0c12c8";
+import { phoneOppHtml, oppOpen } from "./opp-view.js?v=71fdfb0c12c8";
 
 const WORD = { in: "In", out: "Out", all: "All" };
 

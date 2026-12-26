@@ -1,6 +1,6 @@
 // The page's own rows for the pull dropdown's Sources section (Lock, Projection, Numbers; the stamps are the status read's rows, foot-sections.js sourcesSection) and the short
 // problem badges that stay in the main view (badgeHtml). The old "Sources and pull times" list at the page foot is gone (Adam 12-01). Pure strings, tested in node.
-import { esc } from "./board-util.js?v=f5ab7a92f7e1";
+import { esc } from "./board-util.js?v=71fdfb0c12c8";
 
 const projWord = (s) =>
   s.proj_source === "ours"

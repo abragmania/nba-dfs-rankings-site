@@ -24,6 +24,9 @@ body.light .capbar{background:#00000012}
 body.light .capbar i{box-shadow:none}
 body.light .logo{filter:drop-shadow(0 0 0.0625rem #00000059)}
 body.light .chipx{background:#0000000f}
+/* On the phone the Lakers' gold washed out on cream, and a started man's figures were too faint to read on a tinted row. */
+body.light.phone .logo[alt="LAL"]{filter:brightness(0.72) saturate(1.6) drop-shadow(0 0 0.0625rem #000000a0)}
+body.light.phone #lineups .crow.started>*:not(.sl){opacity:.85}
 /* Tints written at dark strength. */
 body.light .stamps .lock{background:#9a5b0012}
 body.light .pos{border-color:#9a5b0066}

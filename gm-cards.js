@@ -2,10 +2,10 @@
 // as pairs of team logos, and under it one team as a scene: its sentence beside its logo, the five at their positions as the largest thing on the page, a man out standing crossed out behind his
 // replacement with his name over him, the Questionable marked with who gains, the bench under the position it plays. Every man opens his player card (data-dk-id) and the team's logo and name its Console
 // page (data-card-console), both by board.js's one click handler; a team in the picker or the opponent in the head is data-gm-team, taken by gm-view.js.
-import { esc, logo, restDot } from "./board-util.js?v=f5ab7a92f7e1";
-import { TEAM_NAMES } from "./console-depth.js?v=f5ab7a92f7e1";
-import { SEATS, ageOf, backWords, gameOut, onStage, outWords, BACK_FAR } from "./gm-model.js?v=f5ab7a92f7e1";
-import { teamSentences, splitGains } from "./gm-words.js?v=f5ab7a92f7e1";
+import { esc, logo, restDot } from "./board-util.js?v=71fdfb0c12c8";
+import { TEAM_NAMES } from "./console-depth.js?v=71fdfb0c12c8";
+import { SEATS, ageOf, backWords, gameOut, onStage, outWords, BACK_FAR } from "./gm-model.js?v=71fdfb0c12c8";
+import { teamSentences, splitGains } from "./gm-words.js?v=71fdfb0c12c8";
 
 /** "Suns", "Trail Blazers": the team's name as it is said. Pure. */
 export const nickname = (code) => {
@@ -223,28 +223,6 @@ function restLines(list, gone, marks, x) {
   if (!first.length && !gone.length) return "";
   return `<span class="gm-rest">${first.map(one).join("")}${gone.length ? `<span class="gm-gone"><i>Out</i>${gone.map(off).join("")}</span>` : ""}</span>`;
 }
-/** The widths of the five positions, as the screen's share of each: a man out behind his replacement takes more, so both faces are seen, and so does a long name or mark, so it stays large. In the rem gm.css writes them at. */
-const widthsOf = (t, marks) =>
-  SEATS.map((seat, i) => {
-    const five = t.five[i].man,
-      up = standsOut(t.outs[seat]),
-      needs = [
-        up ? 24 : 18.5,
-        five ? emOf(five.last) * 3.05 + chipOf(five).length * 0.69 + 1.2 : 0,
-        ...t.outs[seat]
-          .filter((m) => m !== up)
-          .map((m) => emOf(m.first) * 1.1 + outWords(m).length * 0.56 + (gameOut(m) === 1 ? 10 : 7)),
-        ...t.bench[seat].map((m) =>
-          Math.max(
-            emOf(m.last) * 1.75 + chipOf(m).length * 0.6 + 9.5,
-            emOf(m.first) * 1.1 + (labelOf(m)?.words.length ?? 0) * 0.55 + 10.5,
-            ...(marks.get(m.id) ?? []).map((k) => markWords(k).length * 0.69 + 0.5),
-          ),
-        ),
-      ];
-    return `minmax(0,${Math.min(Math.max(...needs), 27).toFixed(1)}fr)`;
-  }).join(" ");
-
 /**
  * One team, the whole scene. t: gm-model.js teamModel; opp: { code, home (this team is at home), tip } or null; x: { colourOf(team) -> { t1 }, head(man, big) -> address or null, gains(man) -> the line of who
  * gains if he sits, or null; flips: id -> "sits" | "plays" (flipBtn); whatif: what the flips are called, which then stands where the sentences do with the way back under it }. Pure.
@@ -279,7 +257,7 @@ export function sceneHtml(t, opp, x) {
     rr = rows + (lines.some((l, i) => restOf[i] && l.length === rows) ? 1 : 0),
     sl = Math.max(0, ...SEATS.map((seat) => t.rest[seat].length + Math.ceil(t.gone[seat].length / 2)));
   return (
-    `<section class="gm-sc" style="--c:${esc(x.colourOf(t.code).t1)};--c2:${esc(x.colourOf(t.code).g2 ?? x.colourOf(t.code).t2 ?? x.colourOf(t.code).t1)};--rows:${rows};--rr:${rr};--sl:${sl};--cols:${widthsOf(t, marks)}"><span class="gm-abc" aria-hidden="true">${esc(t.code)}</span><span class="gm-wm" aria-hidden="true">${logo(t.code)}</span><header>` +
+    `<section class="gm-sc" style="--c:${esc(x.colourOf(t.code).t1)};--c2:${esc(x.colourOf(t.code).g2 ?? x.colourOf(t.code).t2 ?? x.colourOf(t.code).t1)};--rows:${rows};--rr:${rr};--sl:${sl}"><span class="gm-abc" aria-hidden="true">${esc(t.code)}</span><span class="gm-wm" aria-hidden="true">${logo(t.code)}</span><header>` +
     `<button type="button" class="gm-tl" ${toConsole} tabindex="-1" aria-hidden="true">${logo(t.code)}</button>` +
     `<div class="gm-say"><button type="button" class="gm-tm" ${toConsole}><h2>${esc(nickname(t.code))}</h2>${t.rotation ? `<small class="gm-rot" title="Every man we expect to play tonight">${t.rotation}-man rotation</small>` : ""}${t.b2b ? restDot({ team: t.code, rest_b2b2nd: true }) : ""}</button>` +
     (x.whatif

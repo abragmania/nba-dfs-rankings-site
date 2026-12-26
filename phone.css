@@ -676,3 +676,12 @@ body.phone .toast{bottom:calc(4.75rem + env(safe-area-inset-bottom));z-index:40}
   #phPlayers>.ph-search{grid-column:1;margin:0;min-width:0;padding:0 0.5rem}
   #phPlayers>.ph-count{margin:0}
 }
+/* Every control a thumb can find (40 px). Where the look would grow with the box, an unseen ::after carries the area instead. */
+body.phone :is(#search,#minSal,#maxSal,#clearF,#cashv .lv-over){min-height:2.5rem}
+body.phone #log button{min-width:2.5rem}
+body.phone #constellation .cv-btn{position:relative}
+body.phone #constellation .cv-btn::after{content:"";position:absolute;left:0;right:0;top:50%;height:2.5rem;transform:translateY(-50%)}
+body.phone #opt button.why{position:relative}
+body.phone #opt button.why::after{content:"";position:absolute;inset:-0.8125rem}
+body.phone #opt .lu .crow.lslot .lsm{position:relative}
+body.phone #opt .lu .crow.lslot .lsm::after{content:"";position:absolute;inset:-0.25rem}
