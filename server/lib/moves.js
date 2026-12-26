@@ -2,12 +2,12 @@
 // so that step asks here. Two things show a move: the box scores list the man of that id for both teams; or ESPN's roster of his new team lists him, and the roster of the team he came from has the same
 // ESPN id (it was read before the trade) or no longer a man of his name. With neither he is not matched, and the reason is said.
 // Pure but for readMoves, which reads the committed ESPN rosters (data/shared/espn); the box scores come from the caller (server/boxes/moves-read.js), as this folder also runs in the browser.
-import fs from "../../site/shim/fs.js?v=9f22e0803a7d";
-import path from "../../site/shim/path.js?v=9f22e0803a7d";
-import { nameKey, identityKey, suffixOf, sameSuffix } from "./names.js?v=9f22e0803a7d";
-import { listNames, statOnce } from "./file-looks.js?v=9f22e0803a7d";
-import { dataDir } from "../../site/shim/log.js?v=9f22e0803a7d";
-import { espnToDk } from "./espn-codes.js?v=9f22e0803a7d";
+import fs from "../../site/shim/fs.js?v=f5ab7a92f7e1";
+import path from "../../site/shim/path.js?v=f5ab7a92f7e1";
+import { nameKey, identityKey, suffixOf, sameSuffix } from "./names.js?v=f5ab7a92f7e1";
+import { listNames, statOnce } from "./file-looks.js?v=f5ab7a92f7e1";
+import { dataDir } from "../../site/shim/log.js?v=f5ab7a92f7e1";
+import { espnToDk } from "./espn-codes.js?v=f5ab7a92f7e1";
 
 const spelt = (name) => `${nameKey(name)}|${suffixOf(name) ?? ""}`;
 

@@ -2,10 +2,10 @@
 // helpers the Lineups tab shares: a man's name opens his player card (board.js reads data-dk-id from any click). Layout ported from the
 // NFL app's exposure table, written in this app's own style. exposureRows, sortExposure and savedKeys are pure and tested in node.
 // The cards themselves are drawn by lineups-tab.js.
-import { esc, logo, money } from "./board-util.js?v=9f22e0803a7d";
-import { setKey } from "./slots.js?v=9f22e0803a7d";
-import { nameLink } from "./card-row.js?v=9f22e0803a7d";
-import { EXPOSURE_POS } from "./view-memory.js?v=9f22e0803a7d";
+import { esc, logo, money } from "./board-util.js?v=f5ab7a92f7e1";
+import { setKey } from "./slots.js?v=f5ab7a92f7e1";
+import { nameLink } from "./card-row.js?v=f5ab7a92f7e1";
+import { EXPOSURE_POS } from "./view-memory.js?v=f5ab7a92f7e1";
 
 /** Per man in the set: how many lineups hold him and what share of the lineups that is. `lineups` = arrays of dk_ids;
  *  `byId` gives the slate player (or undefined). A man no longer on the slate is left out. Order is by sortExposure. */

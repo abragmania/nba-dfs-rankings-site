@@ -9,9 +9,9 @@
 // Doubtful. Adam's own Out mark is not in the read and is never touched. A card with no DraftKings id is not acted on (as for any Out).
 // The page's own status squares (monster_news.statuses) act as the cards do, the later word winning between the two (news-status.js statusEntries). A square says what it was before (`was`), so a man
 // whose square turned from Doubtful is an upgrade though no card ever said Doubtful. The slate teams' squares tied to no man of the board are named in status_unmatched [{ name, team, word }].
-import { cardWord, newestStatusCards, questionLifts, statusEntries, cleanBody } from "./news-status.js?v=9f22e0803a7d";
-import { isOut } from "./figures.js?v=9f22e0803a7d";
-import { LINEUP_KEYS, keptMs, withFreshness } from "./lineup-proposals.js?v=9f22e0803a7d";
+import { cardWord, newestStatusCards, questionLifts, statusEntries, cleanBody } from "./news-status.js?v=f5ab7a92f7e1";
+import { isOut } from "./figures.js?v=f5ab7a92f7e1";
+import { LINEUP_KEYS, keptMs, withFreshness } from "./lineup-proposals.js?v=f5ab7a92f7e1";
 
 /** Whether a source's block was last read well before `at` (unknown: no, the page then stands). */
 const readBefore = (fl) => (key, team, at) => {

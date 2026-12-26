@@ -319,6 +319,11 @@ body:not(.phone) .top .themes[popover]{display:flex}
   body:not(.phone) .opt .lu.wk .cap .capt b{font-size:1.125rem}
   /* Pull now and its status on the header's first row, beside the tabs */
   body:not(.phone) .top{flex-wrap:nowrap;column-gap:0.25rem}
+  /* the row had 3 px to spare: a longer status or a warning badge pushed Pull now off the right edge. The status box gives way instead and its words wrap, Pull now always whole (rules repo 11:03 PM 12-25) */
+  body:not(.phone) .top>.pngroup{flex:0 1 auto;min-width:0}
+  body:not(.phone) .top>.pngroup .pullnow{flex:none}
+  body:not(.phone) .top>.pngroup .pnbox{min-width:0;flex:0 1 auto}
+  body:not(.phone) .top>.pngroup .pnsumtext{white-space:normal;overflow:visible;text-overflow:clip}
   body:not(.phone) .top .brand{font-size:0.875rem}
   body:not(.phone) .top .clock,body:not(.phone) .top .date{font-size:0.75rem}
   body:not(.phone) .top .tgrp .vtabs button,body:not(.phone) .top .lsw{padding:0 0.3rem;font-size:0.6875rem}
