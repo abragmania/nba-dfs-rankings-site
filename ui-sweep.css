@@ -14,7 +14,7 @@
   body #lsw .barl{flex:none}
   body #lsw .barr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
   body #lsw .bst{padding:0.375rem 0.5rem;min-height:0;border-bottom:1px solid var(--ln)}
-  body #lsw .bst b{font-size:1rem;white-space:nowrap}
+  body #lsw .bst b{font-size:1rem;white-space:normal;overflow-wrap:anywhere} /* a board from another day reads "Dec 24, 1:20 PM ET": it wraps in its third of the row, never runs into the next box */
   body #lsw .gms{white-space:normal}
   body #lsw .barx{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-left:0;border-top:1px solid var(--ln);padding:0.5rem}
   body #lsw .barx button{min-height:2.5rem;padding:0 0.5rem;font-size:0.75rem;white-space:normal;line-height:1.2}
@@ -84,7 +84,6 @@
 @media (max-width:899px), (pointer:coarse) and (max-height:500px){
   body #lsw .lbtitle,body #lsw .lbfoot,body #lsw .lbh,body #lsw .lbf,body #lsw .loh{flex-wrap:wrap;gap:0.375rem 0.625rem}
   body #lsw .lbtitle b{font-size:1rem}
-  body #lsw .lbr .logo{display:none}
   body #lsw .lbr{grid-template-columns:1.75rem minmax(0,1fr) 3.75rem 2.25rem;padding:0.25rem 0.5rem}
   body #lsw .lbr .ln{white-space:normal;gap:0.25rem}
   body #lsw .lbfoot .go,body #lsw .lbfoot .ol{flex:1 1 40%;white-space:normal}

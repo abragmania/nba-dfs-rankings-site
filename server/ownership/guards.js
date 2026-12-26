@@ -11,7 +11,7 @@
 // The settings are read where the fit is made (tools/ownership_fit.mjs) and the fit carries what it was fitted with, so the board and the public site read one model; the app's
 // board starts a refit when the settings and the saved fit differ (board-own.js). Both guards draw only on the nights a model is fitted on, so the held-out grade has no leakage. Pure.
 
-import { isNum } from "../../is-num.js?v=b95e9feb8eda";
+import { isNum } from "../../is-num.js?v=9f50b7717578";
 
 /** On or off by default (question O-8, Adam's go 2:44 PM 12-09): the ceiling on, the clamp off. */
 export const GUARD_DEFAULT = Object.freeze({ clamp: false, ceiling: true });
