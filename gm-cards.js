@@ -2,10 +2,10 @@
 // as pairs of team logos, and under it one team as a scene: its sentence beside its logo, the five at their positions as the largest thing on the page, a man out standing crossed out behind his
 // replacement with his name over him, the Questionable marked with who gains, the bench under the position it plays. Every man opens his player card (data-dk-id) and the team's logo and name its Console
 // page (data-card-console), both by board.js's one click handler; a team in the picker or the opponent in the head is data-gm-team, taken by gm-view.js.
-import { esc, logo, restDot } from "./board-util.js?v=9f95b61df855";
-import { TEAM_NAMES } from "./console-depth.js?v=9f95b61df855";
-import { SEATS, ageOf, backWords, gameOut, onStage, outWords, BACK_FAR } from "./gm-model.js?v=9f95b61df855";
-import { teamSentences, splitGains } from "./gm-words.js?v=9f95b61df855";
+import { esc, logo, restDot } from "./board-util.js?v=4534db941014";
+import { TEAM_NAMES } from "./console-depth.js?v=4534db941014";
+import { SEATS, ageOf, backWords, gameOut, onStage, outWords, BACK_FAR } from "./gm-model.js?v=4534db941014";
+import { teamSentences, splitGains } from "./gm-words.js?v=4534db941014";
 
 /** "Suns", "Trail Blazers": the team's name as it is said. Pure. */
 export const nickname = (code) => {

@@ -1,5 +1,5 @@
 // The minutes plan's note words: the plan's notes and the close-game note (minutes-plan.js).
-import { r1 } from "./minutes-plan.js?v=9f95b61df855";
+import { r1 } from "./minutes-plan.js?v=4534db941014";
 
 /** One Out man's note: the minutes he plays in his usual role, open tonight at his spots (rule 3). sp: minutes-plan.js runPredictor's split. */
 const outNote = (sp) =>
