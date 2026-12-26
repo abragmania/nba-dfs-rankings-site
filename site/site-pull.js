@@ -10,13 +10,13 @@
 // place through its own refresh. Once a dispatch is sent, no GitHub error is called a failure: the job may be running. Pure parts tested in node.
 // The dropdown's Upload salary file runs through the same press (run({ upload }), site-src/site-upload.js; Adam 10:21 AM 12-09): the file checked here with the app's reader, put
 // in the data repo (the key then also needs Contents read and write there), the cloud job started with salary_upload=<its path> and followed as above.
-import { adoptFresh } from "./static-api.js?v=a57bb0a09f03";
-import { poolRowWhy, hasDkId } from "../server/slate/out-pool.js?v=a57bb0a09f03";
-import { pullLine, buildSources, etStamp, cloudState, newestDone, publishedChanges } from "../pull-now.js?v=a57bb0a09f03";
-import { isSalarySlate } from "../pull-causes.js?v=a57bb0a09f03";
-import { feedsOf, feedRows } from "../pull-now-fresh.js?v=a57bb0a09f03";
-import { officialLine } from "../official-line.js?v=a57bb0a09f03";
-import { deployOutcome, deployRunsUrl } from "../deploy-outcome.js?v=a57bb0a09f03";
+import { adoptFresh } from "./static-api.js?v=511d13a6e41b";
+import { poolRowWhy, hasDkId } from "../server/slate/out-pool.js?v=511d13a6e41b";
+import { pullLine, buildSources, etStamp, cloudState, newestDone, publishedChanges } from "../pull-now.js?v=511d13a6e41b";
+import { isSalarySlate } from "../pull-causes.js?v=511d13a6e41b";
+import { feedsOf, feedRows } from "../pull-now-fresh.js?v=511d13a6e41b";
+import { officialLine } from "../official-line.js?v=511d13a6e41b";
+import { deployOutcome, deployRunsUrl } from "../deploy-outcome.js?v=511d13a6e41b";
 import {
   readChosen,
   sendChosen,
@@ -25,7 +25,7 @@ import {
   sentFirst,
   randomTag,
   UPLOAD_ASK,
-} from "./site-upload.js?v=a57bb0a09f03"; // the site's Upload salary file rides this runner (Adam 10:21 AM 12-09)
+} from "./site-upload.js?v=511d13a6e41b"; // the site's Upload salary file rides this runner (Adam 10:21 AM 12-09)
 
 export const DATA_REPO = "abragmania/NBADFSRankings";
 export const SITE_REPO = "abragmania/nba-dfs-rankings-site";
@@ -118,7 +118,7 @@ import {
   siteCaughtUp,
   runJobsNeeded,
   cloudEntries as siteCloudEntries,
-} from "../cloud-run.js?v=a57bb0a09f03";
+} from "../cloud-run.js?v=511d13a6e41b";
 export { runVerdict, NOT_PUBLISHED, notPublishedWhy, siteCaughtUp, runJobsNeeded, siteCloudEntries };
 
 /**

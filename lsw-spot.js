@@ -15,11 +15,21 @@ import {
   outChip,
   nameOpen,
   poolFor,
-} from "./lsw-common.js?v=a57bb0a09f03";
-import { slotRowHtml, stackChips, delta } from "./lsw-cards.js?v=a57bb0a09f03";
-import { corrOn } from "./corr.js?v=a57bb0a09f03";
-import { logo, shortTime } from "./board-util.js?v=a57bb0a09f03";
-import { SALARY_CAP } from "./slots.js?v=a57bb0a09f03";
+} from "./lsw-common.js?v=511d13a6e41b";
+import { slotRowHtml, stackChips, delta, flagsHtml } from "./lsw-cards.js?v=511d13a6e41b";
+import { corrOn } from "./corr.js?v=511d13a6e41b";
+import { logo, shortTime } from "./board-util.js?v=511d13a6e41b";
+import { SALARY_CAP } from "./slots.js?v=511d13a6e41b";
+
+/** One held entry's reasons: one or two stay as a line; more (one per man) fold into one line with the reasons on a tap. */
+function heldHtml(reasons) {
+  if (reasons.length <= 2) return `<div class="rs">${esc(reasons.join(" "))}</div>`;
+  const started = reasons.every((r) => /his game has started\.?$/.test(r));
+  const head = started
+    ? `Held back: this lineup would move ${reasons.length} men whose games have started.`
+    : `Held back for ${reasons.length} reasons.`;
+  return `<details class="rs lsnote"><summary>${esc(head)}</summary>${reasons.map((r) => `<div>${esc(r)}</div>`).join("")}</details>`;
+}
 
 const SORTS = [
   ["proj", "Projection"],
@@ -113,16 +123,11 @@ ${stat("Locked / open slots", `<b>${locked}</b> / <b class="am">${spot.slots.len
 <div class="sr hd"><span>Slot</span><span>Player</span><span>Game</span><span>Status</span><span class="sa">Salary</span><span class="pj">Proj</span><span class="ow">Comb%</span><span></span></div>
 ${spot.slots.map((s) => slotRowHtml(spot, s, M, stacks, { swap: true, selected: L.swapSlot })).join("")}
 <div class="sf">${spot.mode === "Cash" || !corrOn(M.games?.length) ? "" : `<b>CORR</b>${stackChips(spot, M) || '<span class="muted">no game stacks</span>'}`}<span class="grow"></span><span class="muted">tinted by team</span></div>
-${outFlag(spot)}${spot.flags
-    .filter((f) => !spot.alert?.men.some((m) => m.text === f))
-    .map((f) => `<div class="rs">${esc(f)}</div>`)
-    .join(
-      "",
-    )}${outBy?.status === "flagged" ? `<div class="rs">${esc(outBy.reason)}</div>` : ""}</section>${swapPanel(spot, M, L)}</div>
+${outFlag(spot)}${flagsHtml([...spot.flags.filter((f) => !spot.alert?.men.some((m) => m.text === f)), ...(outBy?.status === "flagged" ? [outBy.reason] : [])])}</section>${swapPanel(spot, M, L)}</div>
 <div class="spotfoot"><section class="mapcol"><div class="mh"><span class="t">What changed since the upload</span></div>
 ${changes.map((s) => `<div class="chrow"><span class="slt">${esc(s.slot)}</span><span class="out">${logo(s.was?.team ?? "", "sm")}<s>${esc(s.at_upload_name ?? "—")}</s></span><span>→</span><span class="in">${s.man?.team ? logo(s.man.team, "sm") : ""}${esc(s.man?.name ?? "—")}</span></div>`).join("") || '<div class="rs dim">Nothing changed from the upload.</div>'}</section>
 <section class="mapcol"><div class="mh"><span class="t">Applies to ${E.length} ${E.length === 1 ? "entry" : "entries"}</span></div>
-${E.map((e) => `<div class="chrow"><span class="cn">${esc(e.contestName)}</span><span class="id">${esc(e.entryId)}</span><span>${esc(e.entryFee)}</span>${e.held ? `<span class="bad" title="${esc((e.held ?? []).join(" "))}">✗ held back</span>` : e.changed && spot.alert ? '<span class="amb">⚠ holds a man off the board</span>' : e.changed ? '<span class="ok">✓ passes</span>' : '<span class="muted">as uploaded</span>'}</div>${e.held ? `<div class="rs">${esc(e.held.join(" "))}</div>` : ""}`).join("")}
+${E.map((e) => `<div class="chrow"><span class="cn">${esc(e.contestName)}</span><span class="id">${esc(e.entryId)}</span><span>${esc(e.entryFee)}</span>${e.held ? `<span class="bad" title="${esc((e.held ?? []).join(" "))}">✗ held back</span>` : e.changed && spot.alert ? '<span class="amb">⚠ holds a man off the board</span>' : e.changed ? '<span class="ok">✓ passes</span>' : '<span class="muted">as uploaded</span>'}</div>${e.held ? heldHtml(e.held) : ""}`).join("")}
 ${also.map((x) => `<div class="also">Also holding ${esc(x.s.at_upload_name)}: ${x.others.map((o) => `${esc(o.name)} (${o.nEntries} ${o.nEntries === 1 ? "entry" : "entries"}) <button class="lnk" data-lsw="openSpot" data-spot="${esc(o.name)}">Open ${esc(o.name)}</button>`).join(", ")}</div>`).join("")}</section></div>`;
 }
 export { tipHtml, ICON_LOCK };

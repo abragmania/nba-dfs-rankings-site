@@ -12,10 +12,10 @@
 // most floor for his salary, then the higher floor. Salary, the cap, the slots and position scarcity are the optimizer's. The points for value, for starting and against a cheaper man (12-10 to 12-18)
 // are gone, and the ranks use floors whatever the Cash optimizer is set to build on.
 // THE LOCK: a man in 90% or more of those lineups (LOCK_SHARE), at most LOCK_MAX, the highest share first. The record at lock also keeps, for the report only, the men in EVERY one of them (EVERY_SHARE).
-import { isNum, outFor } from "./figures.js?v=a57bb0a09f03";
-import { floorPer1k } from "./floor.js?v=a57bb0a09f03";
-import { unpackSets } from "./near-sets.js?v=a57bb0a09f03";
-import { qOdds } from "./q-odds.js?v=a57bb0a09f03";
+import { isNum, outFor } from "./figures.js?v=511d13a6e41b";
+import { floorPer1k } from "./floor.js?v=511d13a6e41b";
+import { unpackSets } from "./near-sets.js?v=511d13a6e41b";
+import { qOdds } from "./q-odds.js?v=511d13a6e41b";
 
 export const MIN_MINUTES = 15; // a man projected under this is not a cash play unless the near-optimal lineups use him; the rest are named at the foot (G62)
 export const LOCK_MAX = 4; // Adam 10:45 AM 12-08: at most 4 locks

@@ -16,9 +16,42 @@ import {
   manLabel,
   ICON_LOCK,
   outFlag,
-} from "./lsw-common.js?v=a57bb0a09f03";
-import { logo } from "./board-util.js?v=a57bb0a09f03";
-import { SALARY_CAP } from "./slots.js?v=a57bb0a09f03";
+} from "./lsw-common.js?v=511d13a6e41b";
+import { logo } from "./board-util.js?v=511d13a6e41b";
+import { SALARY_CAP } from "./slots.js?v=511d13a6e41b";
+
+/** A spot's flag sentences as HTML. Two or more "entries disagree on <man>" sentences (one per man per slot) fold into one plain line with the
+ *  men listed on a tap, so a spot whose entries hold different started men is never a wall of repeated text; other flags stay one line each. */
+export function flagsHtml(given) {
+  // a refusal reason arrives as the disagreement sentences joined into one string: split it so its sentences fold and repeats drop
+  const flags = [...new Set(given.flatMap((f) => String(f).split(/(?<=Split them into another spot\.)\s+(?=\S)/)))];
+  const isDis = (f) => / entries disagree on /.test(f),
+    isEntry = (f) => / (?:must stay|cannot be written) at \w+ in entry \S+?:/.test(f); // one per man per entry
+  const one = (f) => `<div class="rs">${esc(f)}</div>`;
+  const fold = (summary, lines) =>
+    `<details class="rs lsnote"><summary>${esc(summary)}</summary>${lines.map((l) => `<div>${esc(l)}</div>`).join("")}</details>`;
+  const dis = flags.filter(isDis),
+    ent = flags.filter((f) => !isDis(f) && isEntry(f)),
+    rest = flags.filter((f) => !isDis(f) && !isEntry(f)).map(one);
+  let out = "";
+  if (dis.length >= 2) {
+    const slots = new Set(dis.map((f) => / at (\w+) \(/.exec(f)?.[1] ?? f)).size;
+    out += fold(
+      `Its entries hold different men who cannot be moved (${slots} ${slots === 1 ? "slot" : "slots"}); split them into separate spots.`,
+      dis.map((f) => f.replace(/^.*? entries disagree on /, "").replace(/\s*Split them into another spot\.\s*$/, "")),
+    );
+  } else out += dis.map(one).join("");
+  if (ent.length >= 2) {
+    const entries = new Set(ent.map((f) => / in entry (\S+?):/.exec(f)?.[1] ?? f)).size;
+    out += fold(
+      ent.every((f) => /his game has started\.?$/.test(f))
+        ? `${entries} ${entries === 1 ? "entry" : "entries"} cannot take this lineup: it would move men whose games have started (${ent.length} slots).`
+        : `${entries} ${entries === 1 ? "entry" : "entries"} cannot take this lineup as it stands (${ent.length} slots); the reasons are inside.`,
+      ent,
+    );
+  } else out += ent.map(one).join("");
+  return out + rest.join("");
+}
 
 /** One lineup row. opts: { swap: bool (a Swap button), selected: slot being swapped }. */
 export function slotRowHtml(spot, s, M, stacks, opts = {}) {
@@ -93,10 +126,11 @@ export function spotCardHtml(spot, M, o = null, opts = {}) {
     .filter((n) => !/^Duplicate/.test(n))
     .map((n) => `<div class="rs">${esc(n)}</div>`)
     .join("");
-  const flags = [...new Set([...(spot.flags ?? []), ...(o?.status === "flagged" ? [o.reason] : [])])]
-    .filter((f) => !spot.alert?.men.some((m) => m.text === f))
-    .map((f) => `<div class="rs">${esc(f)}</div>`)
-    .join("");
+  const flags = flagsHtml(
+    [...new Set([...(spot.flags ?? []), ...(o?.status === "flagged" ? [o.reason] : [])])].filter(
+      (f) => !spot.alert?.men.some((m) => m.text === f),
+    ),
+  );
   const was =
     spot.changed && Number.isFinite(spot.uploadProjection)
       ? `<span class="muted">was ${f1(spot.uploadProjection)}</span>`

@@ -3,10 +3,10 @@
 // console-model.js calc on the team as the board holds it (buildTeam on his saved work and Apply keys, as the server's resend builds it), index 1 is the same calc with the
 // what-if men added to the Outs and his typed edits as Console pins (m minutes, u usage, d DK/min), so a usage edit moves DK/min by the Console's usage scaling (console-engine.js rateAt).
 // Never TwoGun's figures or Out list (Adam 11-19). A missing figure stays null and is counted, never stood in for (R1, G62).
-import { keyOf, emptyPins, LOW_MINUTES, ADJUST_CAP } from "./console-engine.js?v=a57bb0a09f03";
-import { buildTeam, calc, chipName, hasPins } from "./console-model.js?v=a57bb0a09f03";
-import { isNum, valuePer1k } from "./figures.js?v=a57bb0a09f03";
-import { PIN_MAX } from "./override-limits.js?v=a57bb0a09f03";
+import { keyOf, emptyPins, LOW_MINUTES, ADJUST_CAP } from "./console-engine.js?v=511d13a6e41b";
+import { buildTeam, calc, chipName, hasPins } from "./console-model.js?v=511d13a6e41b";
+import { isNum, valuePer1k } from "./figures.js?v=511d13a6e41b";
+import { PIN_MAX } from "./override-limits.js?v=511d13a6e41b";
 
 /** The kinds he may type on a what-if: minutes, usage and DK/min (Adam 5:15 PM 11-19). */
 export const EDIT_KINDS = ["m", "u", "d"];

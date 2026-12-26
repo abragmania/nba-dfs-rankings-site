@@ -1,9 +1,9 @@
 // His own marks on a team (Adam, 11-07) and what each man would be without one: his minutes adjustment (a; an older file's typed minutes, m), typed DK/min (d), a role he set (r: S, or
 // a starter sent to the bench) and an Out or back-in he set against TwoGun's list (out). Each mark's undo chip drops it and the man goes back
 // to what the app has live; `live` is that figure, for the chip's hover. Pure, no page: the console and the board both read it.
-import { keyOf, outsOf } from "./console-engine.js?v=a57bb0a09f03";
-import { calc } from "./console-model.js?v=a57bb0a09f03";
-import { newsFlips, newsFlipTimes } from "./role-marks.js?v=a57bb0a09f03";
+import { keyOf, outsOf } from "./console-engine.js?v=511d13a6e41b";
+import { calc } from "./console-model.js?v=511d13a6e41b";
+import { newsFlips, newsFlipTimes } from "./role-marks.js?v=511d13a6e41b";
 
 /** The work with one pin taken off the scenario on show. */
 function without(S, k, id) {

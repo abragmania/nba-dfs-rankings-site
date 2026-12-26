@@ -9,8 +9,8 @@
 // Graded 12-23 held out, the live grade path, AB% as shown on men with 10+ minutes: sticky chalk alone -0.027 points a man on 37 nights (22 nights better, 15 worse); the boom
 // at 35% a further -0.008 on 38 nights (23/15); the builder reports of 12-23. Pure.
 
-import { isNum } from "../../is-num.js?v=a57bb0a09f03";
-import { nameKey } from "../lib/names.js?v=a57bb0a09f03";
+import { isNum } from "../../is-num.js?v=511d13a6e41b";
+import { nameKey } from "../lib/names.js?v=511d13a6e41b";
 
 export const PAST_OWN_FEATURES = Object.freeze(["sticky_chalk", "chalky_boom"]);
 export const SAID_MIN_NIGHTS = 5; // a night with no AB% saved at lock gets one from a fit only with at least this many nights before it (tools/ownership_fit.mjs pastOwnFit)

@@ -2,10 +2,10 @@
 // Map 1, entrySpots: Entry ID -> spot name, or null for unassigned. Map 2, spots: spot name -> { lineup, atUpload, proven }.
 // Changing one never changes the other, and an entry's lineup is always its spot's lineup. entries holds each row as read from
 // the file: its uploaded lineup is what DraftKings holds. A spot named in map 1 with no row in map 2 has an empty lineup.
-import { SLOTS } from "../../slots.js?v=a57bb0a09f03";
-import { readEntries, ENTRY_COLUMNS } from "./entries-csv.js?v=a57bb0a09f03";
-import { readSalaryTable } from "./salary-table.js?v=a57bb0a09f03";
-import { isCashContest } from "./shell.js?v=a57bb0a09f03";
+import { SLOTS } from "../../slots.js?v=511d13a6e41b";
+import { readEntries, ENTRY_COLUMNS } from "./entries-csv.js?v=511d13a6e41b";
+import { readSalaryTable } from "./salary-table.js?v=511d13a6e41b";
+import { isCashContest } from "./shell.js?v=511d13a6e41b";
 
 const VERSION = 1;
 const META_COLUMNS = ENTRY_COLUMNS.length - SLOTS.length;
