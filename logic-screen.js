@@ -8,9 +8,9 @@
 //   effect:{ t: "atLeast" | "atMost" | "forbid" | "raise" | "cut", n, set }   (a raise or cut's n is its percent; stage 2, Adam 2:13 PM 12-24)
 // dir is "atLeast", "atMost", "exactly" or "between" (n to n2); counts are kept as typed text until the rule is saved. The relative sets (his teammates, his
 // opponents, a position on his team or the other team) are offered only to a raise or cut, and only once the IF part names a man. Pure but for the HTML strings.
-import { esc, logo } from "./board-util.js?v=0865d7a27969";
-import { SLOTS } from "./slots.js?v=0865d7a27969";
-import { blockHead } from "./settings-panel.js?v=0865d7a27969";
+import { esc, logo } from "./board-util.js?v=301c884ae2ae";
+import { SLOTS } from "./slots.js?v=301c884ae2ae";
+import { blockHead } from "./settings-panel.js?v=301c884ae2ae";
 import {
   readLogic,
   LOGIC_MAX_RULES,
@@ -19,7 +19,7 @@ import {
   LOGIC_MAX_MEN,
   BOOST_MIN_PCT,
   BOOST_MAX_PCT,
-} from "./logic-rules.js?v=0865d7a27969";
+} from "./logic-rules.js?v=301c884ae2ae";
 
 const N = SLOTS.length;
 /** How deep the editor lets groups of conditions nest (the root group is level 1); the engine's own cap (LOGIC_MAX_DEPTH) is checked at Save. */
@@ -114,6 +114,20 @@ export function ruleSentence(rule, nameOf) {
   if (rule.kind === "group") return cap(countPhrase(rangeWords(rule), rule.set, nameOf, oneMan(rule)));
   const him = rule.when.type === "has" ? rule.when.man : null;
   return `If ${condWords(rule.when, nameOf)}, then ${listWords(rule.then.map((e) => effectWords(e, nameOf, him)))}`;
+}
+
+/** A raise or cut's percent as the quick sentence writes it: "+10%", "−12.5%" (a true minus sign). */
+const signedPct = (pct) => `${pct > 0 ? "+" : "−"}${pctWords(pct)}%`;
+
+/**
+ * A rule of one of the two quick shapes as its short sentence (Adam 2:32 to 2:34 PM 12-26), else null: a group of named men reads as ruleSentence does
+ * ("At most 1 of Devin Booker and Jamal Murray"); "if he is in, raise or cut named men" reads "If Cooper Flagg is in: Devin Booker −10%, Jalen Johnson +10%".
+ */
+export function shortSentence(rule, nameOf) {
+  if (rule.kind === "group") return rule.set?.men ? ruleSentence(rule, nameOf) : null;
+  if (rule.when?.type !== "has" || !rule.then?.every((e) => e.type === "boost" && e.set?.men)) return null;
+  const name = plainName(nameOf);
+  return `If ${name(rule.when.man)} is in: ${rule.then.map((e) => `${listWords(e.set.men.map(name))} ${signedPct(e.pct)}`).join(", ")}`;
 }
 
 // ---------- drafts: the editor's state, to the rule and back ----------
@@ -410,6 +424,207 @@ export function manMatches(players, text, picked = [], max = 8) {
     .map((x) => x.p);
 }
 
+// ---------- the quick forms (Adam 2:32 to 2:34 PM 12-26) ----------
+// Two rules said in three quick steps, each saved as the very rule the long editor would make (through its own draft and draftToRule):
+//   group: "At most / at least / exactly [N] of [these men]", N 1 to start;  if: "If [man] is in: [cut or raise] [man] by [pct]%", one line or more.
+// The state (P.qr, kept for the visit): { last: "group" | "if" (the form a card's + Rule fills), group: { dir, n, men }, iff: { man, fx: [{ t, n, man }] },
+// q: { path, text } (a name being typed), msg and msgKind (why that form's Add was refused), done: { kind, rule } (the rule just added, read back) }. Counts and percents are kept
+// as typed text until Add.
+
+/** How far one press of a percent's − or + moves it. */
+export const QUICK_PCT_STEP = 5;
+const QUICK_DIRS = DIRS.slice(0, 3);
+const blankQuickGroup = () => ({ dir: "atMost", n: "1", men: [] });
+const blankQuickLine = () => ({ t: "cut", n: "", man: "" });
+const blankQuickIf = () => ({ man: "", fx: [blankQuickLine()] });
+export const blankQuick = () => ({
+  last: "group",
+  group: blankQuickGroup(),
+  iff: blankQuickIf(),
+  q: null,
+  msg: null,
+  msgKind: null,
+  done: null,
+});
+const quickKind = (path) => (String(path).startsWith("iff") ? "if" : "group");
+
+/** The quick group form as the long editor's group draft. */
+export function quickGroupDraft(g, list, now = Date.now()) {
+  return { ...blankDraft("group", list, null, now), dir: g.dir, n: g.n, set: blankSet("men", g.men) };
+}
+
+/** The quick IF form as the long editor's if-then draft: "he is in" as its one condition, each line a raise or cut of that one man. */
+export function quickIfDraft(f, list, now = Date.now()) {
+  return {
+    ...blankDraft("if", list, f.man || null, now),
+    then: f.fx.map((x) => ({
+      t: x.t === "raise" ? "raise" : "cut",
+      n: x.n,
+      set: blankSet("men", x.man ? [x.man] : []),
+    })),
+  };
+}
+
+/** A quick form as the rule it adds: { rule } or { msg }, a plain sentence. kind: "group" or "if". */
+export function quickRule(kind, qr, list, now = Date.now()) {
+  if (kind === "group") {
+    if (!qr.group.men.length) return { msg: "Pick the players first: type a name, or + Rule on a player's card." };
+    return draftToRule(quickGroupDraft(qr.group, list, now));
+  }
+  const f = qr.iff;
+  if (!f.man) return { msg: "Pick the player the rule starts from: type his name after IF." };
+  if (!f.fx.length) return { msg: "Add a cut or a raise." };
+  if (f.fx.some((x) => !x.man)) return { msg: "Pick the player on each cut or raise line, or take the line out." };
+  return draftToRule(quickIfDraft(f, list, now));
+}
+
+/** A typed count or percent as the sentence shows it: what Add would save when it reads, else "" (left out). */
+const typedNum = (t, pct) => {
+  const s = String(t ?? "").trim();
+  if (pct) return /^\d+(\.\d+)?$/.test(s) ? pctWords(+s) : "";
+  return /^\d+$/.test(s) ? String(+s) : "";
+};
+
+/**
+ * The form read back as it stands, never with a placeholder: the group form shows nothing until it has a man and a count that reads; the IF form nothing
+ * until it names its IF man, and a cut or raise line with no man or no percent that reads is left out. A form Add would take reads exactly as its saved rule
+ * does (shortSentence).
+ */
+export function quickSay(kind, qr, nameOf) {
+  const name = plainName(nameOf);
+  if (kind === "group") {
+    const g = qr.group;
+    const n = typedNum(g.n, false);
+    if (!g.men.length || !n) return "";
+    const head = (QUICK_DIRS.find((x) => x[0] === g.dir) ?? QUICK_DIRS[1])[1];
+    return `${cap(head)} ${n} of ${listWords(g.men.map(name))}`;
+  }
+  const f = qr.iff;
+  if (!f.man) return "";
+  const lines = f.fx
+    .filter((x) => x.man && typedNum(x.n, true))
+    .map((x) => `${name(x.man)} ${x.t === "raise" ? "+" : "−"}${typedNum(x.n, true)}%`);
+  return `If ${name(f.man)} is in${lines.length ? `: ${lines.join(", ")}` : ""}`;
+}
+
+// The only places the page may write in the quick forms (the path comes from the markup): a field path, and a place a man is picked or taken off.
+const QUICK_FIELD = /^(group\.(dir|n)|iff\.fx\.\d\.(t|n))$/;
+const QUICK_MAN = /^(group|iff|iff\.fx\.\d)$/;
+/** A line path's line, when it is one the form has. */
+const quickLine = (qr, path) => {
+  const m = /^iff\.fx\.(\d)/.exec(path);
+  return m ? (qr.iff.fx[+m[1]] ?? null) : null;
+};
+
+/** The form with one typed or chosen value at path ("group.dir", "group.n", "iff.fx.0.t", "iff.fx.0.n"): any other path, a line it lacks, or a
+ *  direction or kind it does not offer leaves the form as it was. A copy. */
+export function quickSet(qr, path, value) {
+  if (!QUICK_FIELD.test(path)) return qr;
+  if (path.startsWith("iff") && !quickLine(qr, path)) return qr;
+  const v = String(value ?? "");
+  if (path === "group.dir" && !QUICK_DIRS.some((x) => x[0] === v)) return qr;
+  if (path.endsWith(".t") && v !== "cut" && v !== "raise") return qr;
+  const out = structuredClone(qr),
+    ks = steps(path),
+    key = ks.pop();
+  ks.reduce((o, k) => o[k], out)[key] = v;
+  return { ...out, last: quickKind(path), msg: null, done: null };
+}
+
+/**
+ * One press of − (delta -1) or + (delta 1) on the count or percent at path. A count goes 0 to 8 by one, a blank one to 1 or 0. A percent goes by
+ * QUICK_PCT_STEP to the next multiple of it, never under one step and never past what its cut (100) or raise (200) can be; a blank one goes to one step.
+ */
+export function quickStep(qr, path, delta) {
+  if (path !== "group.n" && !/^iff\.fx\.\d\.n$/.test(path)) return qr;
+  const t = String(draftAt(qr, path) ?? "").trim();
+  if (path === "group.n") {
+    const v = /^\d+$/.test(t) ? +t : null;
+    const next = v == null ? (delta > 0 ? 1 : 0) : Math.min(N, Math.max(0, v + delta));
+    return quickSet(qr, path, String(next));
+  }
+  const line = quickLine(qr, path);
+  if (!line) return qr;
+  const most = line.t === "raise" ? BOOST_MAX_PCT : -BOOST_MIN_PCT,
+    s = QUICK_PCT_STEP,
+    v = /^\d+(\.\d+)?$/.test(t) ? +t : null;
+  let next;
+  if (v == null) next = s;
+  else if (delta > 0) next = Math.min(most, Math.floor(v / s) * s + s);
+  else next = v <= s ? v : Math.ceil(v / s) * s - s;
+  return quickSet(qr, path, pctWords(next));
+}
+
+/** The form with a man picked at path: "group" gains him, "iff" or "iff.fx.N" takes him. The typed name is cleared. */
+export function quickPick(qr, path, id) {
+  if (!QUICK_MAN.test(path) || (path !== "group" && path !== "iff" && !quickLine(qr, path))) return qr;
+  const out = structuredClone(qr);
+  if (path === "group") {
+    if (!out.group.men.includes(id) && out.group.men.length < LOGIC_MAX_MEN) out.group.men.push(id);
+  } else (path === "iff" ? out.iff : quickLine(out, path)).man = id;
+  return { ...out, last: quickKind(path), q: null, msg: null, done: null };
+}
+
+/** The form with a picked man taken off at path. */
+export function quickDrop(qr, path, id) {
+  if (!QUICK_MAN.test(path) || (path !== "group" && path !== "iff" && !quickLine(qr, path))) return qr;
+  const out = structuredClone(qr);
+  if (path === "group") out.group.men = out.group.men.filter((x) => x !== id);
+  else (path === "iff" ? out.iff : quickLine(out, path)).man = "";
+  return { ...out, last: quickKind(path), msg: null, done: null };
+}
+
+/** The IF form with one more cut-or-raise line, or with line i taken out (never its last). */
+export function quickAddLine(qr) {
+  if (qr.iff.fx.length >= LOGIC_MAX_EFFECTS) return qr;
+  const out = structuredClone(qr);
+  out.iff.fx.push(blankQuickLine());
+  return { ...out, last: "if", msg: null, done: null };
+}
+export function quickDropLine(qr, i) {
+  if (qr.iff.fx.length < 2 || !qr.iff.fx[i]) return qr;
+  const out = structuredClone(qr);
+  out.iff.fx.splice(i, 1);
+  return { ...out, last: "if", msg: null, done: null };
+}
+
+/**
+ * A man sent from his card's + Rule: into the form last used. The group form gains him; the IF form takes him as its IF man when it has none, else on the
+ * first line still empty, else on a new cut line. A man already in that form is left where he is.
+ */
+export function quickCardMan(qr, id) {
+  const base = qr ?? blankQuick();
+  if (base.last !== "if") {
+    if (base.group.men.length >= LOGIC_MAX_MEN && !base.group.men.includes(id))
+      return { ...base, msg: `A rule holds at most ${LOGIC_MAX_MEN} players.`, msgKind: "group", done: null };
+    return quickPick(base, "group", id);
+  }
+  const f = base.iff;
+  if (f.man === id || f.fx.some((x) => x.man === id)) return { ...base, msg: null, done: null };
+  if (!f.man) return quickPick(base, "iff", id);
+  let at = f.fx.findIndex((x) => !x.man);
+  let next = base;
+  if (at < 0) {
+    if (f.fx.length >= LOGIC_MAX_EFFECTS)
+      return { ...base, msg: `A rule holds at most ${LOGIC_MAX_EFFECTS} cuts and raises.`, msgKind: "if", done: null };
+    next = quickAddLine(base);
+    at = next.iff.fx.length - 1;
+  }
+  return quickPick(next, `iff.fx.${at}`, id);
+}
+
+/** After Add: that form starts afresh (the group at "at most 1" again), the other is kept, and the rule just added is read back. */
+export function quickAdded(qr, kind, rule) {
+  return {
+    ...qr,
+    group: kind === "group" ? blankQuickGroup() : qr.group,
+    iff: kind === "if" ? blankQuickIf() : qr.iff,
+    q: null,
+    msg: null,
+    done: { kind, rule },
+  };
+}
+
 // ---------- what the last build did ----------
 
 /**
@@ -477,20 +692,23 @@ const numBox = (path, v, word) =>
 const xBtn = (op, attrs, title) =>
   `<button class="lgx" data-op="${op}" ${attrs} title="${esc(title)}" aria-label="${esc(title)}">×</button>`;
 
-/** The search box adding men at path, with the men matching what is typed under it. */
-function searchHtml(path, ed, V, picked) {
+/**
+ * The search box adding men at path, with the men matching what is typed under it. ed: what holds the typed text (ed.q = { path, text }); the long editor's
+ * box by default, the quick forms' with their own attribute and click (quickHtml).
+ */
+function searchHtml(path, ed, V, picked, { qAttr = "data-lgq", op = "lgmanadd", ph = "Add a player" } = {}) {
   const q = ed.q?.path === path ? ed.q.text : "";
   const hits = q ? manMatches(V.players, q, picked) : [];
   const list = hits.length
-    ? `<div class="lgpick">${hits.map((p) => `<button data-op="lgmanadd" data-p="${path}" data-id="${esc(p.dk_id)}">${p.team ? logo(p.team, "xs") : ""}${esc(p.name)} <i>${esc(p.team ?? "")} ${esc((p.positions ?? []).join("/"))}</i></button>`).join("")}</div>`
+    ? `<div class="lgpick">${hits.map((p) => `<button data-op="${op}" data-p="${path}" data-id="${esc(p.dk_id)}">${p.team ? logo(p.team, "xs") : ""}${esc(p.name)} <i>${esc(p.team ?? "")} ${esc((p.positions ?? []).join("/"))}</i></button>`).join("")}</div>`
     : q
       ? `<div class="lgpick"><span>No player on this slate by that name.</span></div>`
       : "";
-  return `<span class="lgq"><input data-lgq="${path}" value="${esc(q)}" placeholder="Add a player" autocomplete="off" aria-label="Find a player">${list}</span>`;
+  return `<span class="lgq"><input ${qAttr}="${path}" value="${esc(q)}" placeholder="${esc(ph)}" autocomplete="off" aria-label="Find a player">${list}</span>`;
 }
 
-const chip = (path, id, V) =>
-  `<span class="ovc">${V.teamOf?.(id) ? logo(V.teamOf(id), "xs") : ""}${esc(V.nameOf(id))}${xBtn("lgmanx", `data-p="${path}" data-id="${esc(id)}"`, `Take ${V.nameOf(id)} out`)}</span>`;
+const chip = (path, id, V, op = "lgmanx") =>
+  `<span class="ovc">${V.teamOf?.(id) ? logo(V.teamOf(id), "xs") : ""}${esc(V.nameOf(id))}${xBtn(op, `data-p="${path}" data-id="${esc(id)}"`, `Take ${V.nameOf(id)} out`)}</span>`;
 
 /** A set's picker at path. named (a raise or cut's set only): the men the IF part names, whose teammates and opponents it may offer. */
 function setHtml(path, s, ed, V, named = null) {
@@ -579,7 +797,10 @@ function condHtml(path, c, ed, V, level, removable) {
 /** The open editor: a sentence of choices for the draft, Save and Cancel, and why it could not be saved. */
 export function editorHtml(ed, V) {
   const d = ed.draft;
-  const head = `<div class="lgeh">${ed.editId == null ? (d.kind === "group" ? "New group limit" : "New if-then rule") : `Edit "${esc(d.name || d.id)}"`}</div>`;
+  // A new rule picks its kind in the head (the full editor opens on an if-then rule; a group limit of a team, game or position is one tap away).
+  const kindBtn = (k, word) =>
+    `<button class="lgk${d.kind === k ? " on" : ""}" data-op="lgnew" data-k="${k}" aria-pressed="${d.kind === k}">${word}</button>`;
+  const head = `<div class="lgeh">${ed.editId == null ? `New ${kindBtn("if", "if-then rule")}${kindBtn("group", "group limit")}` : `Edit "${esc(d.name || d.id)}"`}</div>`;
   let body;
   if (d.kind === "group")
     body = `<div class="lgline">${countHtml("", d, "count")}<span>of</span>${setHtml("set", d.set, ed, V)}<span>in every lineup</span></div>`;
@@ -612,7 +833,7 @@ export function rulesHtml(V) {
   const rows = V.list
     .map((r) => {
       const said = resultWords(byId.get(r.id), V.rows ?? [], V.built ?? 0);
-      const text = ruleSentence(r, V.nameOf),
+      const text = shortSentence(r, V.nameOf) ?? ruleSentence(r, V.nameOf),
         id = esc(r.id); // every control names its rule by id, never its place in the list
       return (
         `<div class="lgr${r.on ? "" : " off"}"><button class="lgsw${r.on ? " on" : ""}" data-op="lgon" data-id="${id}" aria-pressed="${r.on}" title="${r.on ? "On: builds obey it. Click to turn it off" : "Off: builds ignore it. Click to turn it on"}">${r.on ? "On" : "Off"}</button>` +
@@ -623,18 +844,77 @@ export function rulesHtml(V) {
     })
     .join("");
   const full = V.list.length >= LOGIC_MAX_RULES ? ` disabled title="At most ${LOGIC_MAX_RULES} rules"` : "";
-  // Closed to one line until he opens it (V.open); the rules stay in the markup, hidden.
+  // One block (the look pass of 12-26): the two quick forms at its top, the saved rules under them, the full editor from a small link and each rule's Edit.
+  // Closed to one line until he opens it (V.open); everything stays in the markup, hidden.
   const sum = rulesSummary(V.list, V.bad);
   return (
-    `<div class="tlim lgs blk${V.open ? " open" : ""}">${blockHead("lg", "Rules", sum.text, V.open === true, sum.bad)}<div class="blkb"${V.open ? "" : " hidden"}><div class="tltop"><button data-op="lgnew" data-k="group"${full}>+ Group limit</button><button data-op="lgnew" data-k="if"${full}>+ If-then rule</button></div>` +
+    `<div class="tlim lgs blk${V.open ? " open" : ""}">${blockHead("lg", "Rules", sum.text, V.open === true, sum.bad)}<div class="blkb"${V.open ? "" : " hidden"}>` +
     (V.bad
       ? `<div class="tlmsg">${esc(V.bad)}</div><div class="lgadd"><button data-op="lgreset" title="Save an empty rule list in place of the one that could not be read">Start a new list</button></div>`
       : "") +
-    (rows || (V.ed ? "" : `<div class="tlmsg nil">No rules yet.</div>`)) +
+    quickHtml(V) +
+    rows +
     (V.msg ? `<div class="tlmsg">${esc(V.msg)}</div>` : "") +
-    (V.ed ? editorHtml(V.ed, V) : "") +
+    (V.ed
+      ? editorHtml(V.ed, V)
+      : `<div class="lgfl"><button class="lgfull" data-op="lgnew" data-k="if"${full}>full editor</button></div>`) +
     `</div></div>`
   );
+}
+
+/** A count or percent box between its − and + (data-op qrstep). */
+const stepHtml = (path, v, word, pct) =>
+  `<span class="qrst"><button class="qrb" data-op="qrstep" data-p="${path}" data-v="-1" aria-label="${esc(word)} down" title="${esc(word)} down">−</button>` +
+  `<input class="lgn" data-qr="${path}" value="${esc(v ?? "")}" inputmode="${pct ? "decimal" : "numeric"}" autocomplete="off" placeholder="#" aria-label="${esc(word)}">` +
+  `<button class="qrb" data-op="qrstep" data-p="${path}" data-v="1" aria-label="${esc(word)} up" title="${esc(word)} up">+</button></span>`;
+
+/**
+ * The quick forms at the top of the Rules block (rulesHtml): the group form and the IF form, each with its sentence read back as it is filled and its Add
+ * rule. V: rulesView's view, with qr (P.qr, or null).
+ */
+export function quickHtml(V) {
+  const qr = V.qr ?? blankQuick(),
+    g = qr.group,
+    f = qr.iff;
+  const full = (V.list?.length ?? 0) >= LOGIC_MAX_RULES ? ` disabled title="At most ${LOGIC_MAX_RULES} rules"` : "";
+  const quick = { qAttr: "data-qrq", op: "qrman" };
+  // Under each form's Add: why it was refused, else the rule it just added, read back as saved.
+  const said = (k) => {
+    if (qr.msg && qr.msgKind === k) return `<span class="lgmsg">${esc(qr.msg)}</span>`;
+    if (qr.done?.kind !== k) return "";
+    const text = shortSentence(qr.done.rule, V.nameOf) ?? ruleSentence(qr.done.rule, V.nameOf);
+    return `<span class="qrdone">Added: ${esc(text)}</span>`;
+  };
+  const end = (k) =>
+    `<div class="lgeb"><span class="qrsay" data-qrsay="${k}">${esc(quickSay(k, qr, V.nameOf))}</span><button class="lgsave" data-op="qradd" data-k="${k}"${full}>Add rule</button>${said(k)}</div>`;
+  const groupForm =
+    `<div class="qrf"><div class="lgline"><select data-qr="group.dir" aria-label="At most, at least or exactly">${opt(QUICK_DIRS, g.dir)}</select>${stepHtml("group.n", g.n, "count", false)}<span>of</span>` +
+    `${g.men.map((id) => chip("group", id, V, "qrmanx")).join("")}${g.men.length < LOGIC_MAX_MEN ? searchHtml("group", qr, V, g.men, { ...quick, ph: "Add a player" }) : ""}</div>${end("group")}</div>`;
+  const taken = [f.man, ...f.fx.map((x) => x.man)].filter(Boolean);
+  const pickMan = (path, man, ph) =>
+    man ? chip(path, man, V, "qrmanx") : searchHtml(path, qr, V, taken, { ...quick, ph });
+  // On a cut or raise line the picked man is one tap target (tap to pick another) and his name is fitted to the room left (panel.js fitList: whole on
+  // every line, else "N. Last" on every line); the line's × shows once its man is taken off, so a filled line keeps to one row on a phone and an iPad.
+  const lineMan = (path, man) =>
+    man
+      ? `<button class="ovc qrpk" data-op="qrmanx" data-p="${path}" data-id="${esc(man)}" title="${esc(`Tap to pick another player in place of ${V.nameOf(man)}, or to take the line out with its ×`)}">${V.teamOf?.(man) ? logo(V.teamOf(man), "xs") : ""}<span class="qrnm" data-fit="${esc(V.nameOf(man))}">${esc(V.nameOf(man))}</span></button>`
+      : searchHtml(path, qr, V, taken, { ...quick, ph: "Player" });
+  const lines = f.fx
+    .map(
+      (x, i) =>
+        `<div class="lgline qrln"><select data-qr="iff.fx.${i}.t" aria-label="Cut or raise">${opt(
+          [
+            ["cut", "cut"],
+            ["raise", "raise"],
+          ],
+          x.t,
+        )}</select>${lineMan(`iff.fx.${i}`, x.man)}<span>by</span>${stepHtml(`iff.fx.${i}.n`, x.n, "percent", true)}<span>%</span>${f.fx.length > 1 && !x.man ? xBtn("qrlinex", `data-p="${i}"`, "Take this line out") : ""}</div>`,
+    )
+    .join("");
+  const more =
+    f.fx.length < LOGIC_MAX_EFFECTS ? `<div class="lgadd"><button data-op="qrline">+ cut or raise</button></div>` : "";
+  const ifForm = `<div class="qrf"><div class="lgline"><span class="lgkw">IF</span>${pickMan("iff", f.man, "Player")}<span>is in:</span></div><div class="qrlns">${lines}</div>${more}${end("if")}</div>`;
+  return `<div class="qrs">${groupForm}${ifForm}</div>`;
 }
 
 /** The closed Rules line: "none", "2 on", "2 on, 1 off", or that the saved list could not be read. { text, bad }. Pure. */

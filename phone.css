@@ -145,6 +145,23 @@ body.phone #opt .lgs .lgq input{width:100%;text-align:left;font-size:1rem}
 body.phone #opt .lgpick{right:0;min-width:0}
 body.phone #opt .lgpick button{min-height:2.75rem;font-size:0.875rem;white-space:normal}
 body.phone #opt :is(.lgres,.lgtx){font-size:0.8125rem}
+/* Quick rules at thumb size: − and + beside a box kept narrow enough that a count or percent line stays on one row. */
+body.phone #opt .qrs select{min-height:2.75rem;font-size:1rem}
+body.phone #opt .qrb{min-width:2.75rem;min-height:2.75rem;font-size:1.125rem}
+body.phone #opt .qrs .qrst input.lgn{width:3.5rem}
+body.phone #opt .qrs .lgq{flex:1 1 8rem;min-width:0} /* "IF [player] is in:" keeps one line, not a stack */
+/* A cut or raise line on one row: the box narrower, − and + a little narrower (full height), the player taking the rest. */
+body.phone #opt .qrln{gap:0.125rem}
+body.phone #opt .qrln>span:not(.lgq){flex:none}
+body.phone #opt .qrln>.lgq{flex:1 1 0}
+body.phone #opt .qrln>select{padding:0;font-size:0.875rem}
+body.phone #opt .qrln .qrst{gap:0.0625rem}
+body.phone #opt .qrln .qrb{min-width:2rem}
+body.phone #opt .qrs .qrln .qrst input.lgn{width:2.75rem;padding:0;text-align:center}
+body.phone #opt .qrln>.qrpk{min-height:2.75rem;font-size:0.8125rem;padding:0 0.25rem;gap:0.1875rem}
+body.phone #opt .qrln>.qrpk :is(.logo,.chipx){margin-right:0}
+body.phone #opt :is(.lgfull,.lgk){min-height:2.75rem;font-size:0.875rem}
+body.phone #opt :is(.qrsay,.qrdone){font-size:0.875rem}
 body.phone #opt .lgres{padding-left:0}
 /* The settings' refusal sentence rides over the tab bar: the list is taller than the screen, so under it the sentence would be out of sight of the box being typed in. */
 body.phone #opt .setmsg:not([hidden]){position:fixed;left:0.5rem;right:0.5rem;bottom:calc(4.25rem + env(safe-area-inset-bottom));z-index:13;padding:0.625rem 0.75rem;background:var(--p);border:0.125rem solid var(--rd)}

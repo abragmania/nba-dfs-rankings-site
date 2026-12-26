@@ -1,7 +1,7 @@
 // The optimizer panel's click, input, slate-change and late-swap handlers with the low-rule helpers, moved out of panel.js.
-import { enterLateSwap, lsInput, refresh, runClock, lsClick, lsReplace } from "./lateswap-panel.js?v=0865d7a27969";
-import { loadLate, keepNote, fetchLate, holdLate, waitLate, markSeated } from "./late-keep.js?v=0865d7a27969";
-import { clearLoad, readLoad } from "./late-load.js?v=0865d7a27969";
+import { enterLateSwap, lsInput, refresh, runClock, lsClick, lsReplace } from "./lateswap-panel.js?v=301c884ae2ae";
+import { loadLate, keepNote, fetchLate, holdLate, waitLate, markSeated } from "./late-keep.js?v=301c884ae2ae";
+import { clearLoad, readLoad } from "./late-load.js?v=301c884ae2ae";
 import {
   readRaw,
   pinRaw,
@@ -12,8 +12,8 @@ import {
   saveLogicStore,
   readOpenBlocks,
   toggleOpenBlock,
-} from "./settings-panel.js?v=0865d7a27969";
-import { readLogic } from "./logic-rules.js?v=0865d7a27969";
+} from "./settings-panel.js?v=301c884ae2ae";
+import { readLogic } from "./logic-rules.js?v=301c884ae2ae";
 import {
   blankDraft,
   ruleToDraft,
@@ -27,16 +27,27 @@ import {
   addMan,
   dropMan,
   ruleSentence,
-} from "./logic-screen.js?v=0865d7a27969";
-import { savedClick, readSaved, retrySaved, loadSavedNames, savedNameInput } from "./saved-panel.js?v=0865d7a27969";
-import { slotClick, readWork, retryWork, freshWork, clearLineup } from "./work-panel.js?v=0865d7a27969";
-import { readLimitsByMode, perModeLimits } from "./row-limits.js?v=0865d7a27969";
-import { freshOpt, optChanged, retireShared } from "./opt-store.js?v=0865d7a27969";
-import { ruleKey, textOf } from "./opt-change.js?v=0865d7a27969";
-import { nextExposureSort } from "./lineups-list.js?v=0865d7a27969";
-import { tabClick, readSpotsFor, retrySpots, readBuildsFor, retryBuilds } from "./lineups-panel.js?v=0865d7a27969";
-import { freshLt } from "./lineups-tab.js?v=0865d7a27969";
-import { stopBuild, abandonBuild } from "./build-progress.js?v=0865d7a27969";
+  blankQuick,
+  quickRule,
+  quickSay,
+  quickSet,
+  quickStep,
+  quickPick,
+  quickDrop,
+  quickAddLine,
+  quickDropLine,
+  quickCardMan,
+  quickAdded,
+} from "./logic-screen.js?v=301c884ae2ae";
+import { savedClick, readSaved, retrySaved, loadSavedNames, savedNameInput } from "./saved-panel.js?v=301c884ae2ae";
+import { slotClick, readWork, retryWork, freshWork, clearLineup } from "./work-panel.js?v=301c884ae2ae";
+import { readLimitsByMode, perModeLimits } from "./row-limits.js?v=301c884ae2ae";
+import { freshOpt, optChanged, retireShared } from "./opt-store.js?v=301c884ae2ae";
+import { ruleKey, textOf } from "./opt-change.js?v=301c884ae2ae";
+import { nextExposureSort } from "./lineups-list.js?v=301c884ae2ae";
+import { tabClick, readSpotsFor, retrySpots, readBuildsFor, retryBuilds } from "./lineups-panel.js?v=301c884ae2ae";
+import { freshLt } from "./lineups-tab.js?v=301c884ae2ae";
+import { stopBuild, abandonBuild } from "./build-progress.js?v=301c884ae2ae";
 import {
   N,
   MODES,
@@ -51,7 +62,7 @@ import {
   typeLimit,
   applyAll,
   removeOverride,
-} from "./panel.js?v=0865d7a27969";
+} from "./panel.js?v=301c884ae2ae";
 
 export function onClick(X, e) {
   if (!X.P.ls) retryWork(X, own); // any panel click retries a working-lineup read that has not succeeded (work-panel.js)
@@ -82,7 +93,8 @@ export function onClick(X, e) {
     // The newest build per mode (recent-builds.js); the board's mode picks which build and saved lineups the Lineups tab lists, and which working lineup shows (work-panel.js perModeWork, Adam 11-14/11-20: Cash and GPP keep separate lineups).
     case "mode":
       if (P.running) return X.toast("A build is running; switch Cash or GPP after it finishes.");
-      set({ mode: d.m, showSkipped: false, swap: null });
+      // The quick forms are one pair for both modes; an "Added" line or a refusal belongs to the mode it was said in, so it goes with the switch.
+      set({ mode: d.m, showSkipped: false, swap: null, qr: P.qr ? { ...P.qr, msg: null, done: null } : null });
       return X.onWork(); // off during a build, as the late swap switch is (review 11-20, money)
     case "build":
       return build(X);
@@ -178,6 +190,19 @@ export function onClick(X, e) {
       return editRule(X, (dr) => editDraft(dr, d.p, d.v));
     case "lgmanx":
       return editRule(X, (dr) => dropMan(dr, d.p, d.id));
+    // Quick rules (logic-screen.js quickHtml): the two short forms, saved through the long editor's own draft.
+    case "qrstep":
+      return quick(X, (q) => quickStep(q, d.p, +d.v));
+    case "qrman":
+      return quick(X, (q) => quickPick(q, d.p, d.id));
+    case "qrmanx":
+      return quick(X, (q) => quickDrop(q, d.p, d.id));
+    case "qrline":
+      return quick(X, quickAddLine);
+    case "qrlinex":
+      return quick(X, (q) => quickDropLine(q, +d.p));
+    case "qradd":
+      return saveQuick(X, d.k === "if" ? "if" : "group");
     case "varsw":
       P.raw.GPP.varOn = d.v;
       saveRaw(X.tryStore, "GPP", P.raw.GPP, X.ctx().name);
@@ -286,6 +311,32 @@ function saveRule(X) {
   setLogic(X, put.list);
 }
 
+/** One change to the quick forms (P.qr, one pair for the visit; Add saves into the mode on show), drawn at once. */
+function quick(X, fn) {
+  X.P.qr = fn(X.P.qr ?? blankQuick());
+  render(X);
+}
+
+/** A man's name for the quick forms' sentences. */
+const quickName = (X) => (id) => X.ctx().byId.get(id)?.name ?? X.ctx().knownName?.(id) ?? `player ${id}`;
+
+/** Add rule on a quick form: the rule the long editor would make from it, put at the end of the mode's list and kept (setLogic), or why not under it. */
+function saveQuick(X, kind) {
+  const { P } = X,
+    qr = P.qr ?? blankQuick(),
+    list = logicList(P);
+  const out = quickRule(kind, qr, list);
+  const put = out.msg ? out : putRule(list, null, out.rule);
+  if (put.msg) {
+    P.qr = { ...qr, msg: put.msg, msgKind: kind, done: null };
+    return render(X);
+  }
+  P.qr = quickAdded(qr, kind, out.rule);
+  if (setLogic(X, put.list)) return;
+  P.qr = { ...qr, msg: "Not saved: see the Rules list below.", msgKind: kind, done: null };
+  render(X);
+}
+
 async function deleteRule(X, id) {
   const rule = logicList(X.P).find((r) => r.id === id);
   if (!rule) return;
@@ -305,8 +356,9 @@ async function deleteRule(X, id) {
   );
 }
 
-/** "+ Rule" on a player's card: the Build settings open on a new group limit with him in its set, or, with a rule open in this mode, he joins its first
- *  set of players (a has condition still empty takes him first). */
+/** "+ Rule" on a player's card: with a rule open in the long editor in this mode, he joins its first set of players (a has condition still empty takes him
+ *  first); else the Build settings open on the Rules block's quick forms with him in the form last used, the group form ("at most 1 of") unless the IF form was (Adam 2:32 to
+ *  2:34 PM 12-26). */
 export function ruleFor(X, id) {
   const { P } = X;
   if (P.lgEd?.mode === P.mode) {
@@ -318,7 +370,11 @@ export function ruleFor(X, id) {
     P.lgEd.draft = addMan(P.lgEd.draft, path, id);
     return openRule(X, P.lgEd.draft, P.lgEd.editId);
   }
-  openRule(X, blankDraft("group", logicList(P), id), null);
+  P.setOpen = true;
+  P.blkOpen = { ...(P.blkOpen ?? readOpenBlocks(X.tryStore)), lg: true }; // shown where he asked for it; kept open only for this visit unless he opens the block himself
+  P.qr = quickCardMan(P.qr, id);
+  render(X);
+  X.el.querySelector?.(".qrs")?.scrollIntoView?.({ block: "nearest" });
 }
 
 /** The path of the open draft's first place a man can go: an empty "is in" condition, else the first set of players. Null when it has none. */
@@ -340,7 +396,20 @@ function firstManSpot(d) {
 
 export function onInput(X, e) {
   if (savedNameInput(X, e.target) || lsInput(X, e.target)) return; // lsInput: Late Optimize's own Lineups box
-  const { tl, b, lr, lge, lgq, lgname } = e.target.dataset ?? {};
+  const { tl, b, lr, lge, lgq, lgname, qr, qrq } = e.target.dataset ?? {};
+  // Quick rules: a choice redraws; a typed count or percent keeps its caret and only its form's sentence follows.
+  if (qr != null) {
+    X.P.qr = quickSet(X.P.qr ?? blankQuick(), qr, e.target.value);
+    if (e.target.tagName === "SELECT") return render(X);
+    const kind = qr.startsWith("iff") ? "if" : "group",
+      say = X.el.querySelector?.(`[data-qrsay="${kind}"]`);
+    if (say) say.textContent = quickSay(kind, X.P.qr, quickName(X));
+    return;
+  }
+  if (qrq != null) {
+    X.P.qr = { ...(X.P.qr ?? blankQuick()), q: { path: qrq, text: e.target.value } };
+    return render(X); // the men matching what is typed, under the box
+  }
   if (lge != null) {
     const ed = X.P.lgEd;
     if (!ed || ed.mode !== X.P.mode) return;
@@ -406,6 +475,7 @@ export function setSlate(X, name, view = null) {
     logicBad: logicRead.bad,
     lgEd: null,
     lgMsg: null,
+    qr: null, // the quick forms name this slate's men; a new slate starts them afresh
     rawBad,
     optBad: [],
     results: {},

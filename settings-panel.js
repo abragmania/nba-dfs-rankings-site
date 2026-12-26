@@ -1,12 +1,12 @@
 // The optimizer panel's settings (panel.js draws them in its settings block): reading the typed settings into the
 // optimizer's settings, the per-viewer storage of what was typed, the team overrides read from storage, and the
 // ownership rules (GPP only; own-rules.js). Everything here is pure or touches browser storage only; the clicks live in panel.js.
-import { esc, tipMs, slateRefMs, logo } from "./board-util.js?v=0865d7a27969";
-import { SLOTS, DEFAULT_COUNT, MAX_COUNT } from "./slots.js?v=0865d7a27969";
-import { BUILD_ON } from "./floor.js?v=0865d7a27969";
-import { readLimits, sentLimits, probeJson, ABSENT } from "./row-limits.js?v=0865d7a27969";
-import { toRule, ruleWords, ruleChip, ownConflict, sameRule } from "./own-rules.js?v=0865d7a27969";
-import { readLogic } from "./logic-rules.js?v=0865d7a27969";
+import { esc, tipMs, slateRefMs, logo } from "./board-util.js?v=301c884ae2ae";
+import { SLOTS, DEFAULT_COUNT, MAX_COUNT } from "./slots.js?v=301c884ae2ae";
+import { BUILD_ON } from "./floor.js?v=301c884ae2ae";
+import { readLimits, sentLimits, probeJson, ABSENT } from "./row-limits.js?v=301c884ae2ae";
+import { toRule, ruleWords, ruleChip, ownConflict, sameRule } from "./own-rules.js?v=301c884ae2ae";
+import { readLogic } from "./logic-rules.js?v=301c884ae2ae";
 
 const N = SLOTS.length;
 // No min salary setting (Adam's ruling, 2026-10-29): an older stored minSalary is ignored because FIELDS leaves it out.
@@ -556,8 +556,9 @@ const fallbackText = (raw, side) => {
   return t === "" ? (side === "min" ? "0" : String(N)) : t;
 };
 
-// Which of the settings' two long blocks (Team limits "tl", Rules "lg") stand open: closed until he opens one (Adam 12:04 AM 12-25: "they should not always be visible"),
-// kept per browser under its own key, never in the saved settings, so his saved settings load unchanged.
+// Which of the settings' two folding blocks (Team limits "tl", Rules "lg", which holds the quick forms too) stand open: closed until he opens one (Adam 12:04 AM
+// 12-25: "they should not always be visible"), kept per browser under its own key, never in the saved settings, so his saved settings load unchanged. Any
+// other key kept there (a "qr" from the short-lived separate Quick rules block) is not read, and the next toggle writes it away.
 const OPEN_KEY = "nbaboard.opt.open";
 export const BLOCKS = Object.freeze(["tl", "lg"]);
 

@@ -329,7 +329,18 @@ body.phone #opt .tlim .tltop button{flex:none}
   body:not(.phone) #opt .tlim .tlist .tlc input{height:3.125rem;font-size:0.9375rem} /* 40 px on the iPad's 13px root */
   body:not(.phone) .opt .tltop button{min-height:2.5rem}
   body:not(.phone) .opt :is(.lgsw,.lged,.lgnot,.lgadd button,.lgeb button,.lgx){min-height:2.5rem;min-width:2.5rem}
-  body:not(.phone) .opt :is(.lge select,.lgs input){min-height:2.25rem}
+  body:not(.phone) .opt :is(.lge select,.qrs select,.lgs input){min-height:2.25rem}
+  body:not(.phone) .opt .qrb{min-width:2.5rem;min-height:2.5rem}
+  /* A cut or raise line in the iPad's 23rem card: tight parts (− and + keep full height), the picked man taking what is left. */
+  body:not(.phone) .opt .qrln{gap:0.125rem}
+  body:not(.phone) .opt .qrln>span:not(.lgq){flex:none}
+  body:not(.phone) .opt .qrln .qrst{gap:0.0625rem}
+  body:not(.phone) .opt .qrln .qrb{min-width:1.875rem}
+  body:not(.phone) .opt .qrln>select{font-size:0.75rem;padding:0}
+  body:not(.phone) .opt .lgs .qrln .qrst input.lgn{width:2.75rem;padding:0;text-align:center}
+  body:not(.phone) .opt .qrln>.qrpk{min-height:2.5rem;padding:0 0.25rem;gap:0.1875rem}
+  body:not(.phone) .opt .qrln>.qrpk :is(.logo,.chipx){margin-right:0}
+  body:not(.phone) .opt :is(.lgfull,.lgk){min-height:2.5rem}
   body:not(.phone) .opt .lgt{min-width:2.25rem;height:2.25rem}
   body:not(.phone) .opt .lgpick button{min-height:2.5rem}
 }
@@ -371,6 +382,34 @@ body.phone #opt .lgt .logo,body.phone #opt .lgt .chipx{width:1.5rem;height:1.5re
 .opt .lgeb{display:flex;flex-wrap:wrap;align-items:center;gap:0.5rem;padding-top:0.375rem}
 .opt .lgeb .lgsave{border-color:var(--am);color:var(--am)}
 .opt .lgmsg{color:var(--rd);flex-basis:100%}
+/* Quick rules (logic-screen.js quickHtml): the group form and the IF form, each a line of choices, its sentence read back beside Add rule. */
+.opt .qrf{padding:0.25rem 0 0.375rem;white-space:normal}
+.opt .qrf+.qrf{border-top:1px solid var(--ln)}
+.opt .qrs+.lgr{border-top-width:2px}
+.opt .qrs select{background:var(--p);border:1px solid var(--ln);padding:0.0625rem 0.25rem;font-size:0.75rem;font-weight:700;max-width:100%}
+.opt .qrs .lgkw{padding:0}
+.opt .qrst{display:inline-flex;align-items:center;gap:0.125rem}
+.opt .qrb{background:none;border:1px solid var(--ln);color:var(--tx);min-width:1.375rem;min-height:1.375rem;padding:0;font-size:0.8125rem;font-weight:700;line-height:1;cursor:pointer}
+.opt .qrb:hover{border-color:var(--mu)}
+.opt .qrs .lgeb{padding-top:0.1875rem}
+.opt .qrsay{flex:1 1 10rem;min-width:0;color:var(--tx);font-size:0.75rem;line-height:1.3}
+.opt .qrdone{flex-basis:100%;color:var(--gr)}
+/* A cut or raise line keeps to one row at every width: the player box or the picked man takes what the rest leave, his name fitted (panel.js fitList). */
+.opt .qrln{flex-wrap:nowrap}
+.opt .qrln>.lgq{flex:1 1 0;min-width:0}
+.opt .lgs .qrln>.lgq input{width:100%;min-width:0}
+.opt .qrln>select{flex:none}
+.opt .lgs .qrln .qrst input.lgn{width:2.75rem;padding:0;text-align:center} /* room for a percent such as 12.5 */
+.opt .qrln>.qrpk{flex:0 1 auto;min-width:0;cursor:pointer;background:none;padding:0.0625rem 0.4375rem;min-height:1.375rem}
+.opt .qrpk .qrnm{min-width:0;overflow:hidden;white-space:nowrap}
+.opt .qrpk:hover{border-color:var(--tx)}
+/* The full editor: a small link under the rules, and the new rule's kind picked in its head. */
+.opt .lgfl{padding:0.25rem 0 0.125rem}
+.opt .lgfull,.opt .lgk{background:none;border:0;padding:0;color:var(--mu);font-size:0.6875rem;text-decoration:underline;cursor:pointer}
+.opt .lgfull:hover,.opt .lgk:hover{color:var(--am)}
+.opt .lgfull:disabled{color:var(--dim);cursor:not-allowed}
+.opt .lgk{margin-left:0.5rem;font-size:0.75rem}
+.opt .lgk.on{color:var(--am);font-weight:700;text-decoration:none}
 .opt .setmsg{padding:0.3125rem 1rem;border-bottom:1px solid var(--ln);color:var(--rd);font-size:0.7188rem;white-space:normal}
 .opt .luh{align-items:center;padding-top:0.375rem}.opt .luh>span:first-child{color:var(--tx);font-weight:700}
 .opt .unp{font-style:normal;font-size:0.5938rem;font-weight:800;color:var(--am);border:1px solid #ffb00066;padding:0 0.3125rem;margin-left:0.5rem;letter-spacing:0.0375rem}
