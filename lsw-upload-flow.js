@@ -1,10 +1,10 @@
 // The Late Swap panel's export, file read, upload and name-mapping flow, moved out of lsw-main.js.
-import { scopeFor } from "./lsw-all.js?v=8ee5c77b97bd";
-import { onSite } from "./site-ro.js?v=8ee5c77b97bd";
-import { poolFor } from "./lsw-common.js?v=8ee5c77b97bd";
-import { planFill, fillWords } from "./fill-spots.js?v=8ee5c77b97bd";
-import { loadSavedNames, namesOf as cardNames } from "./saved-panel.js?v=8ee5c77b97bd";
-import { fresh, L, epoch, request, take, load, act, idsOfAlert, render, landing } from "./lsw-main.js?v=8ee5c77b97bd";
+import { scopeFor } from "./lsw-all.js?v=ca5eaaab3a6a";
+import { onSite } from "./site-ro.js?v=ca5eaaab3a6a";
+import { poolFor } from "./lsw-common.js?v=ca5eaaab3a6a";
+import { planFill, fillWords } from "./fill-spots.js?v=ca5eaaab3a6a";
+import { loadSavedNames, namesOf as cardNames } from "./saved-panel.js?v=ca5eaaab3a6a";
+import { fresh, L, epoch, request, take, load, act, idsOfAlert, render, landing } from "./lsw-main.js?v=ca5eaaab3a6a";
 
 // ---------- actions ----------
 const nameOk = (n) => typeof n === "string" && n.trim().length > 0 && n.trim().length <= 40;
@@ -145,8 +145,7 @@ export function afterUpload(j, before) {
     rep.gone.length &&
       `Gone from the file: ${rep.gone.map((g) => `${g.contestName} ${g.entryId}${g.spot ? ` (was in ${g.spot})` : ""}`).join("; ")}`,
     matching.length && `Now match their spot: ${matching.map((e) => `${e.contestName} ${e.entryId}`).join("; ")}`,
-    (rep.atUploadUnknown ?? []).length &&
-      `What these spots held at upload is not known: ${rep.atUploadUnknown.map((u) => `${u.spot} (${u.reason})`).join("; ")}`,
+    (rep.atUploadUnknown ?? []).length && rep.atUploadUnknown.map((u) => u.reason).join(" "),
     (rep.oddIds ?? []).length && `Rows with an Entry ID that is not a number were skipped: ${rep.oddIds.join(", ")}`,
   ].filter(Boolean);
   L.banner = { title: "Fresh DraftKings file read", summary, lines, outcomes: [] };

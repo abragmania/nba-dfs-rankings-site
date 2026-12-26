@@ -3,11 +3,11 @@
 // with Fill and Number in order, one-step undo, and the single-row picker for single changes. Lineups: one row per spot with its lineup, its
 // eight men on one line, a picker of saved lineups and the Out alert. An entry with no spot is red: "No lineup assigned"; it is never edited
 // or exported.
-import { esc, money, f1, spotColour, outFlag, outChip, nameOpen, poolFor } from "./lsw-common.js?v=8ee5c77b97bd";
-import { logo } from "./board-util.js?v=8ee5c77b97bd";
-import { savedLabel } from "./lineups-tab.js?v=8ee5c77b97bd";
-import { gppNumber } from "./assign-order.js?v=8ee5c77b97bd";
-import { MAX_SPOTS, isCashSpot } from "./spot-name.js?v=8ee5c77b97bd";
+import { esc, money, f1, spotColour, outFlag, outChip, nameOpen, poolFor } from "./lsw-common.js?v=ca5eaaab3a6a";
+import { logo } from "./board-util.js?v=ca5eaaab3a6a";
+import { savedLabel } from "./lineups-tab.js?v=ca5eaaab3a6a";
+import { gppNumber } from "./assign-order.js?v=ca5eaaab3a6a";
+import { MAX_SPOTS, isCashSpot } from "./spot-name.js?v=ca5eaaab3a6a";
 
 /** A saved lineup by the name the Lineups tab gives it (the name Adam typed, else Lineup A, B, C by its place saved); L.svNames are read in lsw-main.js. */
 export const lineupName = (l, L) => savedLabel(l, L.svNames, L.saved);
@@ -220,14 +220,14 @@ function spotRow(s, M, L) {
   return `<div class="lrow${s.alert ? " outc" : ""}${s.blank ? " nolu" : ""}" style="--sc:${c}">
 <span class="sc plain" style="--sc:${c}">${esc(s.name)}</span>
 <div class="lmid"><div class="lname">${esc(s.blank ? "" : sourceLabel(s, L))}</div><div class="lmen">${men}</div></div>
-<span class="pj">${f1(s.projection)}<small>proj</small></span><span class="le"><b>${s.nEntries}</b> ${s.nEntries === 1 ? "entry" : "entries"}</span>
+<span class="pj">${s.projection == null ? "" : `${f1(s.projection)}<small>proj</small>`}</span><span class="le"><b>${s.nEntries}</b> ${s.nEntries === 1 ? "entry" : "entries"}</span>
 <select class="lpick" data-lsw-sel="lineupPick" data-spot="${esc(s.name)}" title="Give ${esc(s.name)} one of your saved lineups">${lineupOptions(s, M, L, true)}</select>
 ${s.alert ? outFlag(s) : ""}${ask ? `<div class="alert"><b>${esc(ask.confirms[0].spot)}:</b> ${esc(ask.confirms[0].alert.text)} <button class="go red2" data-lsw="useLineup" data-id="${esc(ask.body.lineupId)}"${wait ? " disabled" : ""}>Use anyway</button> <button class="ol" data-lsw="askCancel">Cancel</button></div>` : ""}</div>`;
 }
 
 /** Tab 2. */
 export function lineupsHtml(M, L) {
-  return `<section class="mapcol tabq"><div class="mh"><span class="t">Step 2 · Put a lineup in each spot</span><button class="go" data-lsw="fillSpots" title="Every spot still on your uploaded lineup, or on none, takes a saved lineup in one click: the GPP spots the GPP lineups, highest projection first, and Cash the Cash lineup when one is saved. A lineup you set or swapped is left."${(L.saved ?? []).length && M.spots.length && !L.busy ? "" : " disabled"}>Fill spots from saved lineups</button><span class="grow"></span><span class="muted">${M.spots.length} ${M.spots.length === 1 ? "spot" : "spots"}, made in tab 1</span></div>
+  return `<section class="mapcol tabq"><div class="mh"><span class="t">Step 2 · Put a lineup in each spot</span><button class="go" data-lsw="fillSpots" title="Every spot still on your uploaded lineup, or on none, takes a saved lineup in one click: the GPP spots the GPP lineups, highest projection first, and Cash the Cash lineup when one is saved. A lineup you set or swapped is left."${(L.saved ?? []).length && M.spots.length && !L.busy ? "" : " disabled"}>Fill spots from saved lineups</button><span class="grow"></span><span class="muted">${M.spots.length} ${M.spots.length === 1 ? "spot" : "spots"} from step 1</span></div>
 ${L.fillUndo?.lineups ? `<div class="fillnote"><span>${esc(L.fillUndo.text)}</span><button class="ol" data-lsw="undoFill">Undo</button></div>` : ""}${L.savedErr ? `<div class="rs red">${esc(L.savedErr)}</div>` : !(L.saved ?? []).length && L.savedLoaded ? '<div class="rs">No saved lineups for this slate yet. Save one from the Lineups tab of the board, then come back here.</div>' : ""}
 ${M.spots.length ? M.spots.map((s) => spotRow(s, M, L)).join("") : '<div class="rs">No spots yet. Give your entries a spot in tab 1 first.</div>'}
 <div class="hints"><div><b>NEXT UPLOAD</b>Spots you have set stay as they are. Contests you have not seen arrive with <em class="red">No lineup assigned</em>.</div><div><b>TO CHANGE A SPOT'S LINEUP</b>Pick another saved lineup from the list on its row. Entries do not move.</div></div></section>`;

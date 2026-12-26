@@ -2,10 +2,10 @@
 // Map 1, entrySpots: Entry ID -> spot name, or null for unassigned. Map 2, spots: spot name -> { lineup, atUpload, proven }.
 // Changing one never changes the other, and an entry's lineup is always its spot's lineup. entries holds each row as read from
 // the file: its uploaded lineup is what DraftKings holds. A spot named in map 1 with no row in map 2 has an empty lineup.
-import { SLOTS } from "../../slots.js?v=8ee5c77b97bd";
-import { readEntries, ENTRY_COLUMNS } from "./entries-csv.js?v=8ee5c77b97bd";
-import { readSalaryTable } from "./salary-table.js?v=8ee5c77b97bd";
-import { isCashContest } from "./shell.js?v=8ee5c77b97bd";
+import { SLOTS } from "../../slots.js?v=ca5eaaab3a6a";
+import { readEntries, ENTRY_COLUMNS } from "./entries-csv.js?v=ca5eaaab3a6a";
+import { readSalaryTable } from "./salary-table.js?v=ca5eaaab3a6a";
+import { isCashContest } from "./shell.js?v=ca5eaaab3a6a";
 
 const VERSION = 1;
 const META_COLUMNS = ENTRY_COLUMNS.length - SLOTS.length;
@@ -235,7 +235,7 @@ export function reuploadEntries(state, text, slate) {
       spots[spot] = { ...row, atUpload: [...members[0].uploaded], atUploadWhy: null };
       continue;
     }
-    const reason = `${spot}'s entries hold different lineups in this file (${members.map((e) => e.entryId).join(", ")}), so what it held at upload is unknown.`;
+    const reason = `${spot}: its entries in this file hold different lineups, so what each held at upload is not known.`;
     spots[spot] = { ...row, atUpload: null, atUploadWhy: reason };
     atUploadUnknown.push({ spot, reason });
   }
@@ -274,7 +274,7 @@ function rowFromMembers(state, name) {
   const same = members.length > 0 && members.every((e) => sameLineup(e.uploaded, members[0].uploaded));
   const why =
     members.length && !same
-      ? `${name}'s entries hold different lineups in the file (${members.map((e) => e.entryId).join(", ")}), so what it held at upload is unknown.`
+      ? `${name}: its entries in the file hold different lineups, so what each held at upload is not known.`
       : null;
   return {
     lineup: same ? [...members[0].uploaded] : [...BLANK],

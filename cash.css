@@ -10,7 +10,7 @@ body.cash-on .tbl{position:relative;contain:strict;visibility:hidden;height:0;ov
 body.cash-on .work{grid-template-columns:minmax(0,1fr) 30rem}
 body.cash-on aside.opt{display:none}
 body.cash-on .pool{grid-column:1;grid-row:1;min-width:0}
-body.cash-on .fbar{display:flex;flex-wrap:wrap;align-items:center;gap:0.3125rem 0.625rem}
+body.cash-on .fbar{display:flex;flex-wrap:wrap;align-items:center;gap:0.3125rem 0.625rem;z-index:5} /* over the lock cards' tags as the page scrolls */
 body.cash-on .fbar .tools{margin:0}
 body.cash-on .fbar .fil{display:contents}
 body.cash-on .fbar .posrow{flex-basis:100%;margin:0}
@@ -144,7 +144,7 @@ body.light .ck-wm{opacity:.22}
 .ck-hero .ck-nm{padding:0.4375rem 0.6875rem 0;font-size:1.0625rem;font-weight:700}
 .ck-hero .ck-sub{padding:0.125rem 0.6875rem 0;font-weight:700}
 .ck-hero .ck-sal{margin-left:auto;font-size:0.9375rem;font-weight:500;color:var(--mu)}
-.ck-fg{display:flex;justify-content:space-between;padding:0.25rem 0.6875rem 0.375rem}
+.ck-fg{display:flex;justify-content:space-between;column-gap:0.5rem;padding:0.25rem 0.5rem 0.375rem}
 .ck-fg span{font-size:0.6875rem;color:var(--mu)}
 .ck-fg b{display:block;font-size:1.125rem;line-height:1.2;font-weight:700;color:var(--tx)}
 .ck-note,.ck-odds{font-size:0.8125rem;line-height:1.3;color:color-mix(in srgb,var(--tx) 78%,var(--mu))}
@@ -352,3 +352,6 @@ body.light :is(.ck-tag,.ck-slim>b,.ck-b.lock.on,.lv-use,.lv-row em){color:#fff}
 body.light .ck-sat .ck-cut :is(.cc-hs,.logo,.chipx){filter:grayscale(1)}
 body.light .ck-b{background:#ffffffc0}
 body.light .ck-b.lock.on{background:var(--am)}
+/* the big team mark sat under the lock card's figures; "Must play" in the light theme's amber was faint on the cream and the team tints */
+body.light .ck-lock .ck-wm{opacity:.08}
+body.light .ck-must{color:#4d3000;text-shadow:0 0 0.25rem #fff,0 0 0.25rem #fff}

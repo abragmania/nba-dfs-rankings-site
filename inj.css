@@ -90,6 +90,9 @@ body.inj-on .fbar{display:none}
 /* ---------- Role players and Probables: background, small plain names several to a line ---------- */
 .ij-small{display:flex;flex-wrap:wrap;align-items:baseline;gap:0.1rem 1rem;padding:0.15rem 0.9rem 0 4.45rem;font-size:0.85rem;color:var(--mu)}
 .ij-sm{white-space:nowrap}
+/* a logo on every man (R69), on the quiet lines too */
+.ij-man>.logo{flex:none;align-self:center}
+.ij-sm>.logo{display:inline-block;margin-right:0.3rem;vertical-align:middle}
 .ij-sm:hover{color:var(--tx)}
 /* the short status tag: plain on a Starter's faint line, muted further on a role player's */
 .ij-tag{font-size:0.72rem;font-weight:800;letter-spacing:0.03em;color:var(--mu)}

@@ -24,10 +24,10 @@ body.gm-on .fbar{position:static;height:3.5rem;padding:0;background:none} /* the
 /* ---------- the picker: tonight's games in tip order, on the tab switch's own line ---------- */
 .gm-bar{position:absolute;top:0;right:0;left:0;height:3.5rem;display:flex;justify-content:flex-start;gap:0.5rem;align-items:center} /* as the Player list's games: their own size from the left, never spread; more games than fit share the line (Adam 3:43 PM 12-17) */
 .gm-pg{container-type:inline-size;flex:0 1 11rem;min-width:0;display:flex;align-items:center;border-radius:0.6rem;background:color-mix(in srgb,var(--tx) 5%,transparent)}
-.gm-pg{position:relative}
-/* the start time: a small label centred on the pair's top edge, clear of the team names (Adam 6:02 PM 12-23) */
-.gm-pt{position:absolute;top:-0.5rem;left:50%;transform:translateX(-50%);font-size:0.6rem;line-height:1;padding:0.1rem 0.35rem;border-radius:0.3rem;background:var(--bg,#000);color:var(--mu,#999);white-space:nowrap;pointer-events:none}
-.gm-pk{position:relative;display:flex;align-items:center;justify-content:center;gap:0.4rem;flex:1 1 0;min-width:0;height:2.9rem;border-radius:0.6rem;transition:background 0.15s}
+.gm-pg{position:relative;margin-top:0.7rem}
+/* the start time: a small label centred over the pair, in room of its own so it never rides on a pill's edge (Adam 6:02 PM 12-23) */
+.gm-pt{position:absolute;top:-0.8rem;left:50%;transform:translateX(-50%);font-size:0.6rem;line-height:1;padding:0.1rem 0.35rem;border-radius:0.3rem;background:var(--bg,#000);color:var(--mu,#999);white-space:nowrap;pointer-events:none}
+.gm-pk{position:relative;display:flex;align-items:center;justify-content:center;gap:0.4rem;flex:1 1 0;min-width:0;height:2.6rem;border-radius:0.6rem;transition:background 0.15s}
 .gm-pk .logo{width:2.15rem;height:2.15rem;opacity:0.72;transition:opacity 0.15s,transform 0.15s}
 .gmv .gm-pk b{font-size:1rem;font-weight:700;letter-spacing:0.01em;line-height:1;color:var(--soft)}
 .gmv .gm-pk:is(:hover,.on) b{color:var(--tx)}
@@ -147,6 +147,9 @@ body.phone .gm-rm{display:flex;flex-wrap:wrap}
 body.phone .gm-rm em{flex:0 0 100%}
 body.phone .gmv :is(.gm-col,.gm-bn,.gm-rm) .gm-flip{position:static;transform:none} /* in the line beside the man it acts on, never over a corner */
 body.phone .gmv .gm-gm .gm-flip{position:static;display:inline-block;margin-left:0.3rem}
+/* a finger's 40px round the small Sit button, which keeps its look */
+body.phone .gmv :is(.gm-col,.gm-bn,.gm-rm,.gm-gm) .gm-flip.gm-flip{position:relative;left:auto;right:auto;top:auto}
+body.phone .gmv .gm-flip::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,2.5rem);height:2.5rem;transform:translate(-50%,-50%)}
 
 /* ---------- out: as big as he is (size1 to size3 on the stage), as hot as the news is new (age1 to age4) ---------- */
 .gmv .age1{--x:#ff2038}.gmv .age2{--x:#f2475a}.gmv .age3{--x:#d0505f}.gmv .age4{--x:#a8565f}
@@ -258,9 +261,11 @@ body:not(.phone) .has-out :is(.gm-fg,.gm-bd){left:30%}
 body:not(.phone) .gm-stage .gm-of .gm-cut{filter:none}
 body:not(.phone) .gm-of .gm-x{left:33%;top:9%;width:34%;height:54%}
 body:not(.phone) .gm-stage .gm-x path{stroke-width:0.4rem}
-body:not(.phone) .gm-oc{right:0;top:0;bottom:0;left:52%;display:flex;flex-direction:column;align-items:flex-end;padding:0.5rem 0.65rem 0.4rem 0;background:linear-gradient(transparent 52%,#000000b3 82%);-webkit-mask:linear-gradient(90deg,transparent,#000 35%);mask:linear-gradient(90deg,transparent,#000 35%)}
+body:not(.phone) .gm-oc{z-index:1;isolation:isolate;right:0;top:0;bottom:0;left:52%;display:flex;flex-direction:column;align-items:flex-end;padding:0.5rem 0.65rem 0.4rem 0}
+/* the dark ground under his words fades in on a layer of its own: a mask on the box itself also faded the words, and ate the S of STAR OUT */
+body:not(.phone) .gm-oc::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(transparent 52%,#000000b3 82%);-webkit-mask:linear-gradient(90deg,transparent,#000 35%);mask:linear-gradient(90deg,transparent,#000 35%)}
 body:not(.phone) .gm-oc u{margin-top:auto}
-body:not(.phone) .gm-oc .gm-big{margin:auto 0 0.25rem;-webkit-mask:none}
+body:not(.phone) .gm-oc .gm-big{margin:auto 0 0.25rem}
 /* the tag takes the push down, so it rides on top of his name, not in the card's corner */
 body:not(.phone) .gm-oc .gm-big + u{margin-top:0}
 body:not(.phone) .gm-oc u{font-size:1.1rem}
@@ -297,7 +302,8 @@ body:not(.phone) .gm-rest{font-size:1.1rem}
   body:not(.phone) .gm-of .cc-hs{object-fit:cover}
   body:not(.phone) :is(.gm-of,.gm-ol) .gm-x{left:auto;right:0.2rem;top:0.2rem;width:0.9rem;height:0.9rem} /* a small mark in the picture's corner, off his face; inside the box, which is rounded and clips (review 12-25, 28) */
   body:not(.phone) .gm-stage .gm-of .gm-x path,body:not(.phone) .gm-ol .gm-x path{stroke-width:0.2rem}
-  body:not(.phone) .gm-oc{left:3.05rem;right:0.2rem;top:auto;bottom:0;height:var(--band);display:flex;flex-flow:row wrap;justify-content:flex-start;align-content:center;align-items:baseline;gap:0 0.25rem;padding:0;background:none;-webkit-mask:none;mask:none;text-align:left}
+  body:not(.phone) .gm-oc{left:3.05rem;right:0.2rem;top:auto;bottom:0;height:var(--band);display:flex;flex-flow:row wrap;justify-content:flex-start;align-content:center;align-items:baseline;gap:0 0.25rem;padding:0;text-align:left}
+  body:not(.phone) .gm-oc::before{content:none}
   body:not(.phone) .gm-oc>*{display:block}
   body:not(.phone) .gm-oc u{margin:0;font-size:1rem}
   body:not(.phone) .gm-oc b{font-size:min(1.15rem,calc(48cqw/var(--e)))}
@@ -314,7 +320,12 @@ body:not(.phone) .gm-rest{font-size:1.1rem}
   body:not(.phone) :is(.gm-bn,.gm-rm){order:var(--o,300);align-self:stretch;align-content:center;padding:0.5rem 0.6rem;border-radius:0.7rem;background:linear-gradient(#0000004d,#00000026)}
   body.light:not(.phone) :is(.gm-bn,.gm-rm){background:linear-gradient(#0000001a,#0000000d)}
   body:not(.phone) .gm-bn.top{align-self:stretch}
-  body:not(.phone) .gm-bt .gm-nn b{font-size:min(1.6rem,calc((100cqw - var(--f)*1.05 - 4.6rem)/var(--e)));line-height:1.8rem;overflow:visible;text-overflow:clip}
+  /* a bench man's minutes beside his first name, so his last name has the card's whole width and every bench name is one size ("DiVincenzo" was set smaller: R69) */
+  body:not(.phone) .gm-bn:not(.gm-ol){grid-template-columns:auto minmax(0,1fr)}
+  body:not(.phone) .gm-bn:not(.gm-ol) strong{position:absolute;right:0.6rem;top:0.5rem;display:flex;align-items:baseline;gap:0.2rem;font-size:1.9rem;line-height:1.6rem}
+  body:not(.phone) .gm-bn:not(.gm-ol) strong :is(s,i){font-size:0.95rem}
+  body:not(.phone) .gm-bn:not(.gm-ol) .gm-bt .gm-nn u{padding-right:4.2rem;line-height:1.6rem}
+  body:not(.phone) .gm-bt .gm-nn b{font-size:min(1.6rem,calc((100cqw - var(--f)*1.05 - 0.8rem)/var(--e)));line-height:1.8rem;overflow:visible;text-overflow:clip}
   body:not(.phone) .gm-ol .gm-nn b{font-size:min(1.6rem,calc((100cqw - var(--f)*1.05 - 2rem)/var(--e)))}
   body:not(.phone) .gm-bt .gm-nn u{font-size:1.05rem}
   body:not(.phone) .gm-ol em{white-space:nowrap}

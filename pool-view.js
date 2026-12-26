@@ -3,7 +3,7 @@
 // In: the men in the open mode's pool (no excluded man, no man Out tonight) and the Doubtful, at 0 minutes, until they are Out (Adam 12:42 PM 12-21). Out: only the excluded and Out men, where he puts a man back In.
 // All: everyone. In is the view every time the page opens (never remembered). The counts follow the open mode's picks (Cash or GPP), as the
 // rows do (board.js shown: his excludes plus the men not playing, excluded.js). Locked and Starred stay filters inside any view. Pure; tested in node.
-import { esc } from "./board-util.js?v=8ee5c77b97bd";
+import { esc } from "./board-util.js?v=ca5eaaab3a6a";
 
 export const POOL_VIEWS = Object.freeze(["in", "out", "all"]);
 export const DEFAULT_POOL_VIEW = "in";

@@ -189,7 +189,7 @@ body.light .top .lswnav button.on{color:#fff}
 #lineups .spadd button{background:none;border:1px solid var(--am);color:var(--am);font-size:0.6875rem;font-weight:800;padding:0.125rem 0.625rem}
 #lineups .lch button.sm{padding:0.125rem 0.4375rem}
 /* A card row: team logo first, the team's tint (.crow.tm), the slot box first in a fixed 34px column, a CORR chip on a game stack. */
-#lineups .crow.lead{grid-template-columns:1.5rem 1.0625rem minmax(0,1fr) 1rem 3rem 2rem 2.25rem;gap:0.125rem;padding:0.0625rem 0.125rem 0.0625rem 0.25rem;min-height:1.75rem}
+#lineups .crow.lead{grid-template-columns:1.75rem 1.0625rem minmax(0,1fr) 1rem 3rem 2rem 2.25rem;gap:0.125rem;padding:0.0625rem 0.125rem;min-height:1.75rem}
 #lineups .crow.lead .logo.sm,#lineups .crow.lead .chipx.sm{width:1.0625rem;height:1.0625rem}
 #lineups .crow.lead .swb{width:1rem;height:1.125rem}
 #lineups .crow.lead.tm{background-image:linear-gradient(90deg,color-mix(in srgb,var(--t1) 24%,transparent) 0,color-mix(in srgb,var(--t1) 10%,transparent) 45%,color-mix(in srgb,var(--t2) 6%,transparent) 100%)}
@@ -317,13 +317,13 @@ body:not(.phone) #lineups .lc .lt-title{flex-basis:100%} /* the buttons on their
 #lineups .crow.lead .sn1 .schip{margin-left:0.25rem}
 #lineups .crow.lead .gmx{margin-left:auto}
 #lineups .noown .crow.lead>.so,#lineups .noown .capt .cown{display:none}
-#lineups .noown .crow.lead{grid-template-columns:1.5rem 1.0625rem minmax(0,1fr) 1rem 3.25rem 2.5rem;column-gap:0.375rem} /* the room Comb% leaves goes to even gaps: the game and the swap mark touched */
+#lineups .noown .crow.lead{grid-template-columns:1.75rem 1.0625rem minmax(0,1fr) 1rem 3.25rem 2.5rem;column-gap:0.375rem} /* the room Comb% leaves goes to even gaps: the game and the swap mark touched */
 #lineups .crow.lead .gmx{width:3.4rem} /* "GSW 10:30" whole, clear of the swap mark */
 /* A desktop card's row is one line with the whole name: the dots, the game, the swap mark and the figures stand close so a tagged man's name has the room */
 @media (pointer:fine){
   /* the salary column holds "$12,000" whole and clear of the swap mark; the slot column holds "UTIL" inside its box (at 1.375rem it ran out: review 12-25, 34) */
-  #lineups .crow.lead{grid-template-columns:1.5rem 1.0625rem minmax(0,1fr) 0.875rem 3.1875rem 2rem 2.25rem;gap:0.0625rem}
-  #lineups .noown .crow.lead{grid-template-columns:1.5rem 1.0625rem minmax(0,1fr) 0.875rem 3.25rem 2.5rem}
+  #lineups .crow.lead{grid-template-columns:1.75rem 1.0625rem minmax(0,1fr) 0.875rem 3.125rem 2rem 2.25rem;gap:0.0625rem}
+  #lineups .noown .crow.lead{grid-template-columns:1.75rem 1.0625rem minmax(0,1fr) 0.875rem 3.25rem 2.5rem}
   #lineups .crow.lead .sn1{gap:0.0625rem}
   #lineups .crow.lead .sn1 .schip{margin-left:0.125rem}
   #lineups .crow.lead .swb{width:0.875rem}

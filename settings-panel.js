@@ -1,12 +1,12 @@
 // The optimizer panel's settings (panel.js draws them in its settings block): reading the typed settings into the
 // optimizer's settings, the per-viewer storage of what was typed, the team overrides read from storage, and the
 // ownership rules (GPP only; own-rules.js). Everything here is pure or touches browser storage only; the clicks live in panel.js.
-import { esc, tipMs, slateRefMs, logo } from "./board-util.js?v=8ee5c77b97bd";
-import { SLOTS, DEFAULT_COUNT, MAX_COUNT } from "./slots.js?v=8ee5c77b97bd";
-import { BUILD_ON } from "./floor.js?v=8ee5c77b97bd";
-import { readLimits, sentLimits, probeJson, ABSENT } from "./row-limits.js?v=8ee5c77b97bd";
-import { toRule, ruleWords, ruleChip, ownConflict, sameRule } from "./own-rules.js?v=8ee5c77b97bd";
-import { readLogic } from "./logic-rules.js?v=8ee5c77b97bd";
+import { esc, tipMs, slateRefMs, logo } from "./board-util.js?v=ca5eaaab3a6a";
+import { SLOTS, DEFAULT_COUNT, MAX_COUNT } from "./slots.js?v=ca5eaaab3a6a";
+import { BUILD_ON } from "./floor.js?v=ca5eaaab3a6a";
+import { readLimits, sentLimits, probeJson, ABSENT } from "./row-limits.js?v=ca5eaaab3a6a";
+import { toRule, ruleWords, ruleChip, ownConflict, sameRule } from "./own-rules.js?v=ca5eaaab3a6a";
+import { readLogic } from "./logic-rules.js?v=ca5eaaab3a6a";
 
 const N = SLOTS.length;
 // No min salary setting (Adam's ruling, 2026-10-29): an older stored minSalary is ignored because FIELDS leaves it out.
@@ -621,7 +621,7 @@ function limitsHtml(P, raw, overrides, teams, order, teamMax) {
       v = h ? h.text : (overrides[key]?.[side] ?? "");
     const o = overrides[key] ?? {},
       over = side === "min" && o.min != null && o.min > (o.max ?? (game ? N : teamMax));
-    const ph = game ? "—" : fallbackText(raw, side);
+    const ph = game ? "" : fallbackText(raw, side);
     const why = h?.msg ?? (over ? `The ${key} minimum is more than its maximum.` : "");
     return `<input data-tl="${esc(key)}" data-b="${side}" value="${esc(String(v))}" placeholder="${esc(ph)}" inputmode="numeric" autocomplete="off" aria-label="${esc(key)} ${side}"${why ? ` class="bad" title="${esc(why)}"` : ` title="${game ? `${esc(key)} ${side}: blank for no limit` : `${esc(key)} ${side}: blank uses the ${side === "min" ? "Min" : "Max"} per team`}"`}>`;
   };

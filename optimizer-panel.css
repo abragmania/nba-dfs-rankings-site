@@ -223,7 +223,9 @@ body{--fl:#6fd0ff;--flt:var(--fl)}body.light{--flt:#0a6b9c}
 .opt .tlc{display:inline-flex;align-items:center;gap:0.25rem}
 .opt .tlc .logo,.opt .tlc .chipx{width:var(--tll);height:var(--tll);flex:none}
 .opt .tlc b{width:var(--tlk);font-weight:700;color:var(--tx)}
-.opt .tlc u{width:0.75rem;text-decoration:none;text-align:center;color:var(--dim)}
+.opt .tlc u{width:1.875rem;text-decoration:none;text-align:center;color:var(--dim)}
+/* the game's own pair is named, as on the phone: a lone "@" said nothing */
+.opt .tlc.g u{font-size:0}.opt .tlr:not(.tlh) .tlc.g u::after{content:"Game";font-size:0.6875rem;font-weight:700;color:var(--mu)}
 .opt .tlc s{width:calc(var(--tll) + var(--tlk) + 0.25rem)}
 .opt .tlim .tlc input{width:var(--tlb);padding:0;text-align:center;font-size:0.75rem}
 /* where a game's pair wraps under its teams, the header's third "min max" wraps the same way: one line of header only, or it stood over nothing */

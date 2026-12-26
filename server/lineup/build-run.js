@@ -2,11 +2,11 @@
 // limits so it doesn't cut it off while it's thinking"). The worker posts each finished lineup as it goes; the server keeps
 // them on the job, so a Stop or the safety ceiling ends the thread and answers with the finished lineups only. A lineup still
 // being searched at that moment never reached the job, so it is dropped, never returned partly built.
-import { Worker } from "../../site/shim/worker-threads.js?v=8ee5c77b97bd";
-import { warn } from "../../site/shim/log.js?v=8ee5c77b97bd";
-import { readExposure, limitMisses } from "./exposure.js?v=8ee5c77b97bd";
-import { DEFAULT_COUNT } from "../../slots.js?v=8ee5c77b97bd";
-import { NO_STEP_LIMIT, logicReport } from "./optimize.js?v=8ee5c77b97bd";
+import { Worker } from "../../site/shim/worker-threads.js?v=ca5eaaab3a6a";
+import { warn } from "../../site/shim/log.js?v=ca5eaaab3a6a";
+import { readExposure, limitMisses } from "./exposure.js?v=ca5eaaab3a6a";
+import { DEFAULT_COUNT } from "../../slots.js?v=ca5eaaab3a6a";
+import { NO_STEP_LIMIT, logicReport } from "./optimize.js?v=ca5eaaab3a6a";
 
 /** The one hard limit on a build: a safety net for a search that would never end, not a limit a real build should meet. */
 export const OPTIMIZE_CEILING_MS = 10 * 60 * 1000;
