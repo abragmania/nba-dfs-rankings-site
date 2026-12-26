@@ -8,11 +8,11 @@
 // lineup that holds a spot is deleted the spot is emptied and what it held is kept under `last` ({ lineup_id, slots, assigned_at,
 // vacated_at, why }), nothing else keeps history. One lineup may hold several spots; a spot holds one lineup, so assigning moves
 // it. Pure file access and checks; the route is in server.js. Nothing else reads the file yet (the late swap screen will).
-import fs from "../../site/shim/fs.js?v=d9ca13bcefab";
-import path from "../../site/shim/path.js?v=d9ca13bcefab";
-import { dataRoot, hiddenIdAliases } from "./store.js?v=d9ca13bcefab";
-import { writeFileAtomic } from "../../site/shim/atomic.js?v=d9ca13bcefab";
-import { SLOTS } from "../../slots.js?v=d9ca13bcefab";
+import fs from "../../site/shim/fs.js?v=c79ac4434beb";
+import path from "../../site/shim/path.js?v=c79ac4434beb";
+import { dataRoot, hiddenIdAliases } from "./store.js?v=c79ac4434beb";
+import { writeFileAtomic } from "../../site/shim/atomic.js?v=c79ac4434beb";
+import { SLOTS } from "../../slots.js?v=c79ac4434beb";
 import {
   cleanSpotName,
   SPOT_NAME_MAX,
@@ -20,7 +20,7 @@ import {
   MAX_TOTAL_SPOTS,
   hasRoomFor,
   isCashSpot,
-} from "../../spot-name.js?v=d9ca13bcefab";
+} from "../../spot-name.js?v=c79ac4434beb";
 
 export { cleanSpotName, SPOT_NAME_MAX, MAX_SPOTS, MAX_TOTAL_SPOTS };
 const EMPTY = { lineup_id: null, slots: null, assigned_at: null };

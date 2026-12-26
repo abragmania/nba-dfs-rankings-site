@@ -1,5 +1,5 @@
 // The Console's click and key handling: the box commit, the row restore, the minute steps, the click handler and the undo and redo keys, moved out of console.js.
-import { calc } from "./console-model.js?v=d9ca13bcefab";
+import { calc } from "./console-model.js?v=c79ac4434beb";
 import {
   clearStanding,
   dropMark,
@@ -10,14 +10,14 @@ import {
   toggleOut,
   toggleStarter,
   undo,
-} from "./console-moves.js?v=d9ca13bcefab";
-import { PIN_MAX } from "./override-limits.js?v=d9ca13bcefab";
-import { stepMinutes } from "./min-step.js?v=d9ca13bcefab";
-import { keyOf } from "./console-engine.js?v=d9ca13bcefab";
-import { chartClick } from "./console-chart-ui.js?v=d9ca13bcefab";
-import { setPick } from "./console-picks.js?v=d9ca13bcefab";
-import { FILTER_KEY, dismissKey, writeStore, readDismissed } from "./console-store.js?v=d9ca13bcefab";
-import { afterBoard, render } from "./console.js?v=d9ca13bcefab";
+} from "./console-moves.js?v=c79ac4434beb";
+import { PIN_MAX } from "./override-limits.js?v=c79ac4434beb";
+import { stepMinutes } from "./min-step.js?v=c79ac4434beb";
+import { keyOf } from "./console-engine.js?v=c79ac4434beb";
+import { chartClick } from "./console-chart-ui.js?v=c79ac4434beb";
+import { setPick } from "./console-picks.js?v=c79ac4434beb";
+import { FILTER_KEY, dismissKey, writeStore, readDismissed } from "./console-store.js?v=c79ac4434beb";
+import { afterBoard, render } from "./console.js?v=c79ac4434beb";
 
 /** A typed minutes or DK/min box closed with a new number: it becomes his mark; an empty box drops the mark. A bad number is refused, said, and put back. */
 export function commitBox(c, inp) {
@@ -82,6 +82,10 @@ export function onClick(c, e) {
   if (d.teamGo) jumpTeam(c, d.teamGo);
   else if (d.goAll) {
     c.G.view = "all";
+    c.G.teamPages = false; // the phone's team bar starts folded each time the list is opened
+    render(c);
+  } else if (d.caPages) {
+    c.G.teamPages = !c.G.teamPages;
     render(c);
   } else if ("caFilter" in d) {
     c.G.newsTeam = d.caFilter;

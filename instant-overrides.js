@@ -3,10 +3,10 @@
 // (guessRow, the server's formulas in server/slate/overrides.js mergeOverrides), and goes to the server in order (board-saves.js). The server's answer
 // always wins: its rows replace the guess; a refused save puts back the last rows the server gave and says why. Nothing about what is saved changes.
 // Pure; tested in node (tests/instant_overrides.test.mjs, which also holds guessProjection to the server's effectiveProjection).
-import { isNum, round2, projAside } from "./figures.js?v=d9ca13bcefab";
-import { BUMP_STEP_PCT } from "./override-limits.js?v=d9ca13bcefab";
-import { hisProj, boardTyped } from "./board-util.js?v=d9ca13bcefab";
-import { bumpStepsOf, nextBumpSteps } from "./bump-control.js?v=d9ca13bcefab";
+import { isNum, round2, projAside } from "./figures.js?v=c79ac4434beb";
+import { BUMP_STEP_PCT } from "./override-limits.js?v=c79ac4434beb";
+import { hisProj, boardTyped } from "./board-util.js?v=c79ac4434beb";
+import { bumpStepsOf, nextBumpSteps } from "./bump-control.js?v=c79ac4434beb";
 
 /** The bumped projection as the server works it (overrides.js effectiveProjection: whole hundredths, a half rounding up); a missing figure stays missing. */
 export function guessProjection(fig, steps) {

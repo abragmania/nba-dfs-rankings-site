@@ -14,10 +14,10 @@ import {
   arrangeForLateSwap,
   checkLineup,
   isSalary,
-} from "../../slots.js?v=d9ca13bcefab";
-import { EPS, buildBound } from "./bound.js?v=d9ca13bcefab";
-import { readExposure, countLimits, limitStart, buildLimited } from "./exposure.js?v=d9ca13bcefab";
-import { fastLineup, checkFastLineup, jitter, seededRandom } from "./fast-search.js?v=d9ca13bcefab";
+} from "../../slots.js?v=c79ac4434beb";
+import { EPS, buildBound } from "./bound.js?v=c79ac4434beb";
+import { readExposure, countLimits, limitStart, buildLimited } from "./exposure.js?v=c79ac4434beb";
+import { fastLineup, checkFastLineup, jitter, seededRandom } from "./fast-search.js?v=c79ac4434beb";
 import {
   isNum,
   byIdOrder,
@@ -29,11 +29,11 @@ import {
   ruleFires,
   condRange,
   boostedTotal,
-} from "./exact-search.js?v=d9ca13bcefab"; // the exact search, split out
-import { outFor, OUT_WHY, UNKNOWN_WHY } from "../../figures.js?v=d9ca13bcefab";
-import { BUILD_ON } from "../../floor.js?v=d9ca13bcefab";
-import { readOwnRules, ruleCounts, ruleMet, ruleWords, noFigureNote, liftForHeld } from "../../own-rules.js?v=d9ca13bcefab";
-import { readLogic, LOGIC_MAX_RULES, LOGIC_MAX_DEPTH, LOGIC_MAX_TESTS } from "../../logic-rules.js?v=d9ca13bcefab";
+} from "./exact-search.js?v=c79ac4434beb"; // the exact search, split out
+import { outFor, OUT_WHY, UNKNOWN_WHY } from "../../figures.js?v=c79ac4434beb";
+import { BUILD_ON } from "../../floor.js?v=c79ac4434beb";
+import { readOwnRules, ruleCounts, ruleMet, ruleWords, noFigureNote, liftForHeld } from "../../own-rules.js?v=c79ac4434beb";
+import { readLogic, LOGIC_MAX_RULES, LOGIC_MAX_DEPTH, LOGIC_MAX_TESTS } from "../../logic-rules.js?v=c79ac4434beb";
 
 const N = SLOTS.length;
 /** The reasons a man not playing, or whose playing is not known, is in the skipped list: one copy in board/figures.js, which the page's skipped words read too (card-row.js skippedWords). */

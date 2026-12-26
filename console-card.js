@@ -1,19 +1,19 @@
 // The console's reach outside its own screen: the calls the player card (card-role.js), the lineup bar and the board's own cells
 // (board-marks.js) make to read and write the same work the console holds.
-import { fiveFrom, rolesFromEngine } from "./console-ours.js?v=d9ca13bcefab";
-import { callTimes, tierFive, withStanding } from "./console-tier.js?v=d9ca13bcefab";
-import { calc, plain } from "./console-model.js?v=d9ca13bcefab";
-import { keyOf, outsOf, teamFor } from "./console-engine.js?v=d9ca13bcefab";
-import * as M from "./console-moves.js?v=d9ca13bcefab";
-import { applyDirect } from "./console-applybox.js?v=d9ca13bcefab";
-import { marksOf, newsOwned } from "./console-marks.js?v=d9ca13bcefab";
-import { hashOf } from "./lineup-proposals.js?v=d9ca13bcefab";
-import { recentStarts } from "./board-marks.js?v=d9ca13bcefab";
-import { pickChoices, setPick } from "./console-picks.js?v=d9ca13bcefab";
-import { teamStarted } from "./console-tipped.js?v=d9ca13bcefab";
-import { chartModel } from "./console-chart.js?v=d9ca13bcefab";
-import { TEAM_NAMES } from "./console-depth.js?v=d9ca13bcefab";
-import { unsureLine } from "./five-fit.js?v=d9ca13bcefab";
+import { fiveFrom, rolesFromEngine } from "./console-ours.js?v=c79ac4434beb";
+import { callTimes, tierFive, withStanding } from "./console-tier.js?v=c79ac4434beb";
+import { calc, plain } from "./console-model.js?v=c79ac4434beb";
+import { keyOf, outsOf, teamFor } from "./console-engine.js?v=c79ac4434beb";
+import * as M from "./console-moves.js?v=c79ac4434beb";
+import { applyDirect } from "./console-applybox.js?v=c79ac4434beb";
+import { marksOf, newsOwned } from "./console-marks.js?v=c79ac4434beb";
+import { hashOf } from "./lineup-proposals.js?v=c79ac4434beb";
+import { recentStarts } from "./board-marks.js?v=c79ac4434beb";
+import { pickChoices, setPick } from "./console-picks.js?v=c79ac4434beb";
+import { teamStarted } from "./console-tipped.js?v=c79ac4434beb";
+import { chartModel } from "./console-chart.js?v=c79ac4434beb";
+import { TEAM_NAMES } from "./console-depth.js?v=c79ac4434beb";
+import { unsureLine } from "./five-fit.js?v=c79ac4434beb";
 
 /** A step with its send held: the moves of a proposal and of the player card are not sent by themselves. */
 const heldBy = (c, fn) => {

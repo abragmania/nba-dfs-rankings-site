@@ -1,10 +1,10 @@
 // The Console's "All teams" news page and the cleaned fact rows (Adam 2:58-3:25 PM 11-17: "on the all teams page, I just want a list of news -- with the option to filter by team"; the News tab is gone).
 // Pure strings, tested in node; console.js puts them on the page and owns the clicks (data-ca-filter, data-ca-dismiss, data-team-go, data-go-all). The facts are news-facts.js's, the data newsModel's:
 // no second source. Main view: the list and its team filter only; every count of what was folded, unusable or still being watched is one muted line at the foot (G62, G64). Look: console-all.css (ca-).
-import { esc, logo, nameOpen, outNameOpen } from "./board-util.js?v=d9ca13bcefab"; // no team logos on the filter chips: they were taken for the top-level team switcher (Adam 10:56 AM 12-02); each man's row carries his (R72, 12-25)
-import { CONFLICT_HOLD_MIN } from "./news-facts.js?v=d9ca13bcefab";
-import { timeLabel, noReadLine } from "./news-model.js?v=d9ca13bcefab";
-import { footNotes, splitLines } from "./foot-notes.js?v=d9ca13bcefab";
+import { esc, logo, nameOpen, outNameOpen } from "./board-util.js?v=c79ac4434beb"; // no team logos on the filter chips: they were taken for the top-level team switcher (Adam 10:56 AM 12-02); each man's row carries his (R72, 12-25)
+import { CONFLICT_HOLD_MIN } from "./news-facts.js?v=c79ac4434beb";
+import { timeLabel, noReadLine } from "./news-model.js?v=c79ac4434beb";
+import { footNotes, splitLines } from "./foot-notes.js?v=c79ac4434beb";
 
 const KIND_TITLE = {
   OUT: "Out",
@@ -143,8 +143,9 @@ export const teamsOf = (model, order = []) => {
 
 /**
  * The All teams page. V: newsView's answer { model, F, notes, problem }; filter: a team code or "" for all (a team that is not on the slate counts as all). The chip row is the filter; the list is the facts.
+ * pagesOpen: the team bar above is unfolded. The phone folds it behind the header's "Team pages" button (phone.css), so one team filter is in view and the news starts high; wider screens show the bar and no button.
  */
-export function landingHtml(V, filter = "", order = []) {
+export function landingHtml(V, filter = "", order = [], pagesOpen = false) {
   const teams = teamsOf(V.model, order),
     sel = teams.includes(filter) ? filter : "";
   const count = (t) => V.F.facts.filter((f) => f.team === t).length,
@@ -161,7 +162,7 @@ export function landingHtml(V, filter = "", order = []) {
     shown.map((f) => factRow(f)).join("") ||
     `<div class="ca-empty">${sel ? `No lineup news for ${esc(sel)} tonight.` : "No lineup news tonight."}</div>`;
   return (
-    `<section class="ca"><header class="ca-h"><h1>Tonight's lineup news</h1><span class="ca-n">newest first · ${sel ? `${esc(sel)} only · ` : ""}${plural(shown.length, "item")}</span></header>` +
+    `<section class="ca"><header class="ca-h"><h1>Tonight's lineup news</h1><span class="ca-n">newest first · ${sel ? `${esc(sel)} only · ` : ""}${plural(shown.length, "item")}</span><button type="button" class="ca-pages" data-ca-pages="1" aria-expanded="${pagesOpen}">Team pages</button></header>` +
     `<div class="ca-chips">${chips}</div><div class="ca-list">${rows}</div>${newsFootHtml(V, V.model.day)}</section>`
   );
 }
