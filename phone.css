@@ -353,7 +353,7 @@ body.phone #lineups .crow.lead{align-items:center}
 body.phone #lineups .crow.lead .sn{align-self:center}
 body.phone #lineups .crow.lead .gmx{flex:0 0 auto;order:-1;width:auto;margin-left:0;text-align:left;font-size:0.75rem;line-height:1.15}
 /* the four figures as an aligned group (Adam 2:13 PM 12-04): Sal, Proj, Val, Own in fixed columns after the swap button, under the card's one row of heads */
-body.phone #lineups .crow.lead{grid-template-columns:1.375rem 1.0625rem minmax(0,1fr) 1.375rem 2.875rem 2.25rem 2.25rem 2.625rem;column-gap:0.1875rem}
+body.phone #lineups .crow.lead{grid-template-columns:1.625rem 1.0625rem minmax(0,1fr) 1.375rem 2.875rem 2.25rem 2.25rem 2.625rem;column-gap:0.1875rem} /* the slot column holds "UTIL" inside its box (review 12-25, 34) */
 body.phone #lineups .crow.lead .st.in0{display:none} /* a plain In is every man's default: the word took the dot onto a third line; Out, Q and P still show */
 body.phone #lineups .crow.lead .sn1>.gmx.gmx{font-size:0.6875rem}
 body.phone #lineups .crow.lead :is(.ss,.sp,.sv,.so){display:flex;flex-direction:column;align-items:flex-end;justify-content:center;line-height:1.15;white-space:nowrap}

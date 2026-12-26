@@ -313,6 +313,16 @@ body:not(.phone) .top .themes[popover]{display:flex}
   body:not(.phone) .top .pngroup{flex:0 1 auto;min-width:7rem} /* its own width, so the status reads whole ("Up to date, pull…" was cut with room to spare at the right) */
   body:not(.phone) .top .pnsum{font-size:0.625rem}
   body:not(.phone) .top .pnstat .pnsum{font-size:0.5938rem;gap:0.25rem;padding:0.0625rem 0.1875rem} /* "Up to date, pulled 11:43 PM" whole beside the tabs, never dotted (sideways the header has the least room) */
+  /* his ownership in view (the review of 12-25: the list ended at Cons, Comb% off to the right): the first ownership column is held at the box's right edge until a sideways scroll brings it to
+     its own place; player-fit.js snapListBox sees it held at the right and ends the box so it stands right after a whole column. Opaque, so nothing slides under it. Upright the box has room for Min or
+     Comb%, not both (Min ends 2 px short of the room, Comb% is 42 px wide), so upright keeps Min until Adam picks. */
+  body:not(.phone) :is(#thead tr:last-child th,#tbody tr.team td).own:not(.own + .own){position:sticky;right:0;z-index:2;background-color:var(--p);box-shadow:inset 0.0625rem 0 var(--ln)}
+  body:not(.phone) #thead tr:last-child th.own:not(.own + .own){z-index:3;background-color:var(--p2)}
+  /* a dimmed row dims what is in it, not the cell, as the star and name cells do (board-cells.css) */
+  body:not(.phone) #tbody tr:is(.blk,.excl,.started) td.own:not(.own + .own){opacity:1}
+  body:not(.phone) #tbody tr.blk td.own:not(.own + .own)>*{opacity:0.42}
+  body:not(.phone) #tbody tr.started td.own:not(.own + .own)>*{opacity:0.55}
+  body:not(.phone) #tbody tr.excl td.own:not(.own + .own)>*{opacity:0.3}
 }
 
 /* An iPad either way up: Entries is one column, the file's drop box as tall as its words (stretched to the screen it was a 560 px box around five lines), the four steps two across */

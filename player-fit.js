@@ -5,8 +5,8 @@
 // list's (holdToShown), so a long Out man's name no longer widens the table; the Out and All views widen the Player column and the table by what their names
 // need (playerColPlan), so no name is ever clipped, and the In view goes back to the held widths.
 
-import { IPAD_QUERY } from "./columns.js?v=c6d7db1d7f36";
-import { fitList } from "./fit-names.js?v=c6d7db1d7f36";
+import { IPAD_QUERY } from "./columns.js?v=2bd692edbde0";
+import { fitList } from "./fit-names.js?v=2bd692edbde0";
 
 let held = null; // { table, i: Player column, last: last column, player: its held width (px), end: the last column's held width (px), width: the table's held width (px) }
 
@@ -130,12 +130,21 @@ export function snapListBox() {
     b = box.getBoundingClientRect(),
     lead = t.left + box.scrollLeft - b.left, // the box's left border and the table's place in it, at no sideways scroll
     tail = box.offsetWidth - box.clientLeft - box.clientWidth; // the right border (and a scroll bar, if one is drawn)
+  const heads = shownHeads(),
+    at = (th) => lead + th.getBoundingClientRect().right - t.left + tail;
+  // Where the CSS holds the first ownership column at the box's right edge (ui-sweep.css, a sideways iPad; the review of 12-25: no ownership in view), the box ends so it stands right after a
+  // whole column. It is sticky, so its own rectangle may already sit at the edge: where it would stand is the column before it plus its width.
+  const ownAt = heads.findIndex((th) => th.classList.contains("own")),
+    pinW =
+      ownAt > 0 && getComputedStyle(heads[ownAt]).right !== "auto" ? heads[ownAt].getBoundingClientRect().width : 0, // every head is sticky to the top; only the held one has a right
+    pinned = pinW > 0 && at(heads[ownAt - 1]) + pinW > room;
   let edge = 0;
-  for (const th of shownHeads()) {
-    const right = lead + th.getBoundingClientRect().right - t.left + tail;
-    if (right > room) break;
+  for (const th of heads) {
+    const right = at(th);
+    if (right + (pinned ? pinW : 0) > room) break;
     edge = right;
   }
+  if (edge > 0 && pinned) edge += pinW;
   if (edge > 0) work.style.setProperty("--listw", `${Math.ceil(edge)}px`);
   else work.style.removeProperty("--listw");
   fitRowNames();

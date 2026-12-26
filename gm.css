@@ -336,10 +336,11 @@ body:not(.phone) .gm-rest{font-size:1.1rem}
   body:not(.phone) .gm-below{grid-template-columns:repeat(6,minmax(0,1fr));--f:6rem}
   body:not(.phone) .gm-rm,body:not(.phone) .gm-gone{grid-column:span 3}
   body:not(.phone) .gm-nb{position:relative}
-  body:not(.phone) .gm-nb .gm-nn u{font-size:min(1.45rem,calc((100cqw - 4.4rem)/var(--fe)));line-height:1.6rem} /* a long first name stops short of his minutes ("Draymond" ran under them); the line keeps its height, so the last name never rises into them */
+  /* a long first name stops short of his minutes ("Draymond" ran under them); the line is as tall as the minutes' figure, so the last name starts under them (at 1.6rem "38 ▲3" sat on "Dosunmu": review 12-25, 27) */
+  body:not(.phone) .gm-nb .gm-nn u{font-size:min(1.45rem,calc((100cqw - 4.4rem)/var(--fe)));line-height:2.25rem}
   body:not(.phone) .gm-nb .gm-nn{grid-area:1/1/2/-1}
   body:not(.phone) .gm-nb .gm-nn b{font-size:min(2.4rem,calc((100cqw - 0.6rem)/var(--e)));line-height:2.6rem;overflow:visible;text-overflow:clip}
-  body:not(.phone) .gm-nb strong{position:absolute;right:0.65rem;top:0.55rem;display:flex;align-items:baseline;gap:0.2rem;font-size:1.9rem;line-height:1.6rem}
+  body:not(.phone) .gm-nb strong{position:absolute;right:0.65rem;top:0.1rem;display:flex;align-items:baseline;gap:0.2rem;font-size:1.9rem;line-height:1.6rem}
   body:not(.phone) .gm-nb strong s{font-size:0.95rem}
   body:not(.phone) .gm-nb .gm-gain{margin-top:0.3rem}
 }

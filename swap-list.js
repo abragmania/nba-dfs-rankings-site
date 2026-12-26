@@ -3,14 +3,14 @@
 // is in every build already), not Out, not started, has a salary and a projection, and the whole lineup passes slots.js
 // checkLineup (the one validator: positions, no twin, the $50,000 cap, two games). Ranked by projection. Pure: no DOM except
 // the markup strings, tested in node.
-import { esc, money, dec1, nameOpen } from "./board-util.js?v=c6d7db1d7f36";
-import { gameStampHtml } from "./card-row.js?v=c6d7db1d7f36";
-import { SLOTS, SALARY_CAP, checkLineup } from "./slots.js?v=c6d7db1d7f36";
-import { slateRefMs, startedSplit } from "./lateswap.js?v=c6d7db1d7f36";
-import { outFor } from "./figures.js?v=c6d7db1d7f36";
-import { isPending } from "./instant-pins.js?v=c6d7db1d7f36";
-import { isGuessed } from "./board-saves.js?v=c6d7db1d7f36";
-import { inMode, byIdInMode, marksUnknownIn } from "./mode-rows.js?v=c6d7db1d7f36";
+import { esc, money, dec1, nameOpen } from "./board-util.js?v=2bd692edbde0";
+import { gameStampHtml } from "./card-row.js?v=2bd692edbde0";
+import { SLOTS, SALARY_CAP, checkLineup } from "./slots.js?v=2bd692edbde0";
+import { slateRefMs, startedSplit } from "./lateswap.js?v=2bd692edbde0";
+import { outFor } from "./figures.js?v=2bd692edbde0";
+import { isPending } from "./instant-pins.js?v=2bd692edbde0";
+import { isGuessed } from "./board-saves.js?v=2bd692edbde0";
+import { inMode, byIdInMode, marksUnknownIn } from "./mode-rows.js?v=2bd692edbde0";
 
 export const SWAP_COUNT = 5;
 /** A man whose figures on show are a guess not yet answered: his typed minutes (instant-pins.js) or an override on its way (board-saves.js) (review 11-21 F6). */

@@ -34,6 +34,8 @@ body{--fl:#6fd0ff;--flt:var(--fl)}body.light{--flt:#0a6b9c}
 /* Late Optimize's section is long (8 slots, games, results under it): it scrolls with the page like the rest, never a sticky band that leaves a sliver for the results (walkthrough 12-14, fix 4). */
 .opt .lu:not(.wk){position:static}
 .opt:has(.lu:not(.wk))>.act{position:static}
+/* ...but on a desktop with the panel beside the list, the whole panel stays in view as the list scrolls (it scrolled off, Late optimize button and all, leaving a blank column: review 12-25, 44); a panel taller than the screen scrolls inside itself */
+@media (min-width:1831px){.opt:has(.lu:not(.wk)){position:sticky;top:0;align-self:start;max-height:100dvh;overflow-y:auto}}
 /* The working lineup is the main thing in the optimizer panel (Player list only; .wk is not on late swap's band): larger rows in fixed columns, an open slot as a dashed seat, the totals read at a glance. */
 .lu.wk{padding:0 1rem 0.875rem}
 .lu.wk .luh{padding:0.875rem 0 0.625rem;font-size:0.875rem}.lu.wk .luh>span:first-child{font-size:1.1875rem;font-weight:800;letter-spacing:0.0188rem}

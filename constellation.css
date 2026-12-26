@@ -212,6 +212,7 @@ body.cv-on #card[hidden]{display:none} /* on a phone the closed player card was 
 #constellation .cv-sg .pk>span,#constellation .cv-hov .pk>span{display:inline-block;white-space:nowrap} /* a line breaks between men, never between a man and his name or opponent */
 #constellation .lv td.c-name .logo{width:1.1rem;height:1.1rem;flex:none}
 @media (max-width:1100px){
+  #constellation{overflow-x:clip} /* a suggested finish sliding in from the right made the phone's page wider than the screen, and it panned sideways (seen at 390 wide, 12-25) */
   #constellation .lv thead{display:none}
   #constellation .lv table,#constellation .lv tbody{display:block}
   #constellation .lv tr{display:grid;grid-template-columns:repeat(4,auto) 1fr;gap:0.2rem 1.1rem;padding:0.6rem 0.2rem;border-bottom:1px solid color-mix(in srgb,var(--ln) 60%,transparent)}

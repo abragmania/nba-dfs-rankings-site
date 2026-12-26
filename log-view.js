@@ -1,7 +1,7 @@
 // The Log tab's pure half (Adam 6:05 PM 11-21: "simply logs every (projection-related) change made ... It's searchable and you can filter by team"): the filters, the search and the markup.
 // The lines come from GET /api/slate/<slate>/change-log (server/slate/change-log.js), newest first. Nothing here reads the page or the network; log-tab.js draws and listens.
-import { isNum } from "./is-num.js?v=c6d7db1d7f36";
-import { esc, logo } from "./board-util.js?v=c6d7db1d7f36";
+import { isNum } from "./is-num.js?v=2bd692edbde0";
+import { esc, logo } from "./board-util.js?v=2bd692edbde0";
 
 /** The By filter's choices, in order: key -> label. News holds the lineup check's flips too. */
 export const BY_FILTERS = Object.freeze([
