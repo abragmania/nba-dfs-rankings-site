@@ -1,7 +1,7 @@
 // The Log tab's pure half (Adam 6:05 PM 11-21: "simply logs every (projection-related) change made ... It's searchable and you can filter by team"): the filters, the search and the markup.
 // The lines come from GET /api/slate/<slate>/change-log (server/slate/change-log.js), newest first. Nothing here reads the page or the network; log-tab.js draws and listens.
-import { isNum } from "./is-num.js?v=3b2f889de24a";
-import { esc, logo } from "./board-util.js?v=3b2f889de24a";
+import { isNum } from "./is-num.js?v=8ee5c77b97bd";
+import { esc, logo } from "./board-util.js?v=8ee5c77b97bd";
 
 /** The By filter's choices, in order: key -> label. News holds the lineup check's flips too. */
 export const BY_FILTERS = Object.freeze([
@@ -282,15 +282,28 @@ function headHtml(e, ref) {
 const arrowHtml = (from, to, d) =>
   `<span class="lg-f">${esc(valueText(from))}</span><span class="lg-ar ${d}">→</span><span class="lg-to ${d}">${esc(valueText(to))}</span>`;
 
-/** One man's row under his event's heading; top: he moved most and his change is big. Pure. */
-function manHtml(m, top) {
+/**
+ * From → To and Move for a man with no projection or minutes line of his own (an In/Out or a role change alone): his minutes before and after where they
+ * moved, "no change" where they did not, "not logged" for a line from before they were kept. Pure.
+ */
+function ownMinutes(before, after) {
+  if (!isNum(before) || !isNum(after)) return { figs: "not logged", mv: "", dir: "" };
+  if (before === after) return { figs: "no change", mv: "0.0", dir: "" };
+  const line = { from: before, to: after };
+  return { figs: `<i>min</i> ${arrowHtml(before, after, dirOf(line))}`, mv: moveText(line), dir: dirOf(line) };
+}
+
+/** One man's row under his event's heading; top: he moved most and his change is big. team: whose logo stands by his name. Pure. */
+function manHtml(m, top, team = null) {
   const lead = m.figs[0],
     role = m.roles.find((r) => r.kind === "out_in") ?? m.roles[0],
     minLine = m.lines.find((r) => r.kind === "minutes"),
     shown = m.lines.find((r) => r.kind !== "minutes" && isNum(r.min_to)),
     before = shown ? shown.min_from : minLine?.from,
     after = shown ? shown.min_to : minLine?.to,
-    mv = lead ? moveText(lead) : "—";
+    own = lead ? null : ownMinutes(before, after),
+    mv = own ? own.mv : moveText(lead),
+    mvDir = own ? own.dir : mv === "—" ? "" : dirOf(lead);
   const what = m.roles.length ? m.roles.map((r) => arrowHtml(r.from, r.to, dirOf(r))).join(" ") : esc(whatWord(lead));
   const figs = m.figs
     .map((r) => `${r.mode ? `<i>${esc(r.mode)}</i> ` : ""}${arrowHtml(r.from, r.to, dirOf(r))}`)
@@ -300,9 +313,9 @@ function manHtml(m, top) {
     : esc(m.name ?? "—");
   const why = uniq(m.lines.map((r) => `${whatWord(r)}, ${byWord(r.by)}: ${r.why}`)).join("\n");
   return (
-    `<tr class="lg-man lg-${m.size}${top ? " lg-top" : ""}" title="${esc(why)}"><td></td><td></td><td class="lg-nm">${name}</td>` +
-    `<td class="lg-wh${role ? " lg-role" : ""}">${what}</td><td class="lg-ft">${figs || "—"}</td>` +
-    `<td class="lg-n">${esc(valueText(before))}</td><td class="lg-n">${esc(valueText(after))}</td><td class="lg-n lg-mv ${mv === "—" ? "" : dirOf(lead)}">${esc(mv)}</td></tr>`
+    `<tr class="lg-man lg-${m.size}${top ? " lg-top" : ""}" title="${esc(why)}"><td></td><td></td><td class="lg-nm">${team ? logo(team, "xs") : ""}${name}</td>` +
+    `<td class="lg-wh${role ? " lg-role" : ""}">${what}</td><td class="lg-ft">${own ? own.figs : figs}</td>` +
+    `<td class="lg-n">${esc(valueText(before))}</td><td class="lg-n">${esc(valueText(after))}</td><td class="lg-n lg-mv ${mvDir}">${esc(mv)}</td></tr>`
   );
 }
 
@@ -327,7 +340,7 @@ export function tableHtml(rows, ref = null, open = null, none = false) {
   const body = groupEvents(rows.slice(0, ROW_CAP))
     .map((e) => {
       const folded = open ? e.small : [],
-        row = (m) => manHtml(m, m === e.top && m.size === "big"),
+        row = (m) => manHtml(m, m === e.top && m.size === "big", e.team),
         opened = folded.length > 0 && open.has(e.key);
       return (
         headHtml(e, ref) +

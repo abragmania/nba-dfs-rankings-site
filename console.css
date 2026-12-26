@@ -162,6 +162,7 @@ body.console-on .games,body.console-on main.work,body.console-on #dropnote{displ
     .wrap{--wp:13.5rem;--cg:0.1875rem}
     .wrap.mk-m{--wm:7.75rem;--wp:11.75rem;--cg:0.125rem}.wrap.mk-d{--wd:7rem}
     .box{overflow-x:auto} /* a team with his marks on several columns scrolls inside its box rather than running off the screen */
+    .row>.who{flex-wrap:wrap;row-gap:0.125rem} /* a chip that does not fit beside the name takes its own line, never the salary's room */
   }
   @media (max-width:599px), (pointer:coarse) and (max-height:500px){ /* the stacked row is the phone view's (phone-model.js PHONE_QUERY) */
     .thead{flex-wrap:wrap}.logo.xl{width:2.75rem;height:2.75rem}.thead h1{font-size:1.25rem}
@@ -227,6 +228,13 @@ body.phone #console .nb-m .cs{align-items:center} /* a phone's card has them und
 /* Nothing here is cut: a man's name, position and chip hold one line in the Player column, which is sized for the slate's longest (the lead's render check, 11-17); a note runs to two lines before it is cut (its title holds the full text). */
 #console .nm{white-space:nowrap;overflow:visible;text-overflow:clip;line-height:1.2}
 #console .who{flex-wrap:nowrap;row-gap:0}
+/* his team's logo by each name, and on his depth chart chip beside his minutes, so it takes no room from the name */
+#console :is(.who,.onw) .logo.xs{flex:none;align-self:center;width:1rem;height:1rem;margin:0}
+#console .dc-mm .logo.xs{width:0.875rem;height:0.875rem;margin:0}
+/* Last 10 stands clear of the S button */
+#console .row>:nth-child(11){padding-right:0.25rem}
+/* beside the table, a depth chart column is as wide as its longest name, so every name holds one line at full size */
+@media (min-width:1301px){#console .dcols{grid-template-columns:repeat(5,minmax(max-content,1fr));overflow-x:auto}#console .dc-nn{display:block;white-space:nowrap}}
 #console .cn .sub2{white-space:normal;overflow:visible;text-overflow:clip}
 #console .cn .sub2.opp{margin-top:0.1875rem}
 #console .sn,#console .cn .lprow.le{white-space:normal}

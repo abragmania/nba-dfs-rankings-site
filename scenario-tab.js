@@ -3,8 +3,8 @@
 // Lineups and Console (board.js wires the button). It reads the Console's inputs and his saved work (GET /console) and his what-ifs (GET /whatifs); the numbers are whatif-model.js (the Console's
 // engine), the live arm word whatif-rule.js (the server's own rule). Nothing here writes the board: Save and Arm write data/slates/<slate>/whatifs.json only, and the news pass decides.
 // On the public site the same routes run in the visitor's browser and his saves stay there (site-src/static-api.js).
-import { esc } from "./board-util.js?v=3b2f889de24a";
-import { WAIT_LINE } from "./wait-fetch.js?v=3b2f889de24a";
+import { esc } from "./board-util.js?v=8ee5c77b97bd";
+import { WAIT_LINE } from "./wait-fetch.js?v=8ee5c77b97bd";
 import {
   boardTeam,
   runWhatIf,
@@ -14,11 +14,11 @@ import {
   whatifId,
   editCount,
   MAX_SITTERS,
-} from "./whatif-model.js?v=3b2f889de24a";
-import { teamVerdicts, feedOutsFor, fiveFor, teamTipped } from "./whatif-rule.js?v=3b2f889de24a";
-import { chipName } from "./console-model.js?v=3b2f889de24a";
-import { footNotes, splitLines, whyHtml } from "./foot-notes.js?v=3b2f889de24a";
-import { barHtml, savedHtml, summaryHtml, fullHtml, rippleHtml, footHtml, doubtsHtml } from "./scenario-view.js?v=3b2f889de24a";
+} from "./whatif-model.js?v=8ee5c77b97bd";
+import { teamVerdicts, feedOutsFor, fiveFor, teamTipped } from "./whatif-rule.js?v=8ee5c77b97bd";
+import { chipName } from "./console-model.js?v=8ee5c77b97bd";
+import { footNotes, splitLines, whyHtml } from "./foot-notes.js?v=8ee5c77b97bd";
+import { barHtml, savedHtml, summaryHtml, fullHtml, rippleHtml, footHtml, doubtsHtml } from "./scenario-view.js?v=8ee5c77b97bd";
 
 const ET = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
 const etTime = (iso) => {
@@ -176,7 +176,7 @@ function render(c) {
     engine = splitLines([said && `Engine, index 1: ${said}`]); // the engine's long note never stands on the page: the same "i", and the dropdown (counted there when it names something not read)
   footNotes.set("Scenario", [...rest, ...engine.rest], [...warn, ...engine.warn]);
   const body = G.outs.length
-    ? `${summaryHtml(G.team, res.summary).replace(/<\/div>$/, `${whyHtml([what, ...engine.warn, ...engine.rest].join(" "))}</div>`)}${G.view === "ripple" ? rippleHtml(res.rows) : fullHtml(res.rows)}`
+    ? `${summaryHtml(G.team, res.summary).replace(/<\/div>$/, `${whyHtml([what, ...engine.warn, ...engine.rest].join(" "))}</div>`)}${G.view === "ripple" ? rippleHtml(res.rows, G.team) : fullHtml(res.rows, G.team)}`
     : `<div class="sn-empty">Pick a man who sits, under WHAT IF, to see where his minutes and usage go.</div>${doubtsHtml(
         c.doubts(),
         teams.map((t) => t.code),

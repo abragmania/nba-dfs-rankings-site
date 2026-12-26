@@ -1,10 +1,10 @@
 // The Late Swap panel's export, file read, upload and name-mapping flow, moved out of lsw-main.js.
-import { scopeFor } from "./lsw-all.js?v=3b2f889de24a";
-import { onSite } from "./site-ro.js?v=3b2f889de24a";
-import { poolFor } from "./lsw-common.js?v=3b2f889de24a";
-import { planFill, fillWords } from "./fill-spots.js?v=3b2f889de24a";
-import { loadSavedNames, namesOf as cardNames } from "./saved-panel.js?v=3b2f889de24a";
-import { fresh, L, epoch, request, take, load, act, idsOfAlert, render, landing } from "./lsw-main.js?v=3b2f889de24a";
+import { scopeFor } from "./lsw-all.js?v=8ee5c77b97bd";
+import { onSite } from "./site-ro.js?v=8ee5c77b97bd";
+import { poolFor } from "./lsw-common.js?v=8ee5c77b97bd";
+import { planFill, fillWords } from "./fill-spots.js?v=8ee5c77b97bd";
+import { loadSavedNames, namesOf as cardNames } from "./saved-panel.js?v=8ee5c77b97bd";
+import { fresh, L, epoch, request, take, load, act, idsOfAlert, render, landing } from "./lsw-main.js?v=8ee5c77b97bd";
 
 // ---------- actions ----------
 const nameOk = (n) => typeof n === "string" && n.trim().length > 0 && n.trim().length <= 40;

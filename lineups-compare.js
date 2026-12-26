@@ -3,11 +3,11 @@
 // Pure: markup strings and a small state reducer; the panel draws it and routes clicks whose data-op is "cmp" into compareClick.
 // A lineup here is { key, name, mode, men } (men in slot order; a null or stale man makes every total that needs him a dash, RULES R1).
 // A figure the lineups do not carry shows a dash, never a stand-in. Cash only: the GPP items (stack, men under 5% / 10% own) are hidden.
-import { esc, logo, money, nameOpen } from "./board-util.js?v=3b2f889de24a";
-import { totals, shortName, OUT_TAG } from "./card-row.js?v=3b2f889de24a";
-import { gameStacks } from "./corr.js?v=3b2f889de24a";
-import { SLOTS, SALARY_CAP } from "./slots.js?v=3b2f889de24a";
-import { isNum as num } from "./is-num.js?v=3b2f889de24a";
+import { esc, logo, money, nameOpen } from "./board-util.js?v=8ee5c77b97bd";
+import { totals, shortName, OUT_TAG } from "./card-row.js?v=8ee5c77b97bd";
+import { gameStacks } from "./corr.js?v=8ee5c77b97bd";
+import { SLOTS, SALARY_CAP } from "./slots.js?v=8ee5c77b97bd";
+import { isNum as num } from "./is-num.js?v=8ee5c77b97bd";
 
 /** The view's state: sort column and direction, the lineups picked for head to head (keys), the highlighted lineup column (key). */
 export const freshCompare = () => ({ sort: "proj", dir: -1, picks: [], col: null });
@@ -67,13 +67,16 @@ export function lineupStats(l, top = null) {
     own: t.own,
     lo: lo ? { name: lo.name, v: lo.proj_own, id: lo.dk_id } : null,
     hi: hi ? { name: hi.name, v: hi.proj_own, id: hi.dk_id } : null,
+    loTeam: lo?.team ?? null,
+    hiTeam: hi?.team ?? null,
     u5: own ? own.filter((p) => p.proj_own < 5).length : null,
     u10: own ? own.filter((p) => p.proj_own < 10).length : null,
     // Questionable men by the same status the list's Q tags use (the official report and our feeds, server/minutes/inj-status.js); a man he put In or Out is his call, not counted.
     // It was null since R26 (Adam 10:36 AM 11-19) stopped reading the DraftKings file's Status column: that ruling retired the source, not the count.
+    // A null status is a man the board read and found nothing on, so he counts as not Questionable; a board whose statuses were never read carries none, and then there is no count.
     q:
-      men.length && men.every((p) => p && !p.stale && p.inj_status?.word)
-        ? men.filter((p) => !p.his && /^Questionable/i.test(p.inj_status.word)).length
+      men.length && men.every((p) => p && !p.stale && (p.inj_status === null || p.inj_status?.word))
+        ? men.filter((p) => !p.his && /^Questionable/i.test(p.inj_status?.word ?? "")).length
         : null,
     min: sumOf(men, "minutes"),
     value: t.projection != null && t.salary ? (t.projection / t.salary) * 1000 : null,
@@ -106,7 +109,7 @@ export const COLS = [
     label: "Lowest own man",
     text: true,
     v: (s) => s.lo?.v ?? null,
-    fmt: (v, s) => `${nameOpen(s.lo.name, s.lo.id)} <b>${v.toFixed(1)}%</b>`,
+    fmt: (v, s) => `${s.loTeam ? logo(s.loTeam, "xs") : ""}${nameOpen(s.lo.name, s.lo.id)} <b>${v.toFixed(1)}%</b>`,
     wide: true,
   },
   {
@@ -114,7 +117,7 @@ export const COLS = [
     label: "Highest own man",
     text: true,
     v: (s) => s.hi?.v ?? null,
-    fmt: (v, s) => `${nameOpen(s.hi.name, s.hi.id)} <b>${v.toFixed(1)}%</b>`,
+    fmt: (v, s) => `${s.hiTeam ? logo(s.hiTeam, "xs") : ""}${nameOpen(s.hi.name, s.hi.id)} <b>${v.toFixed(1)}%</b>`,
     wide: true,
   },
   { k: "u5", label: "Under 5% own", best: 1, gpp: true, v: (s) => s.u5, fmt: String },
@@ -377,7 +380,7 @@ export function compareHtml(lineups, state = freshCompare(), ctx = {}) {
   const picks = state.picks.filter((k) => lineups.some((l) => l.key === k)).length;
   // The grid and head to head sit side by side where the page is wide, so both are in view at once; narrower pages stack them.
   return (
-    `<div class="cp"><section><h3>Lineups against each other</h3><div class="cp-sub">Click a heading to sort, click it again to reverse. Tick two or more lineups for head to head; the best figure in a column is shaded when it tells the lineups apart.</div>${tableHtml(lineups, state, dash, gpp, out)}</section>` +
+    `<div class="cp"><section><h3>Lineups against each other</h3><div class="cp-sub"><span class="cp-wide">Click a heading to sort, click it again to reverse.</span><span class="cp-narrow">Tap a figure's name to sort, tap it again to reverse.</span> Tick two or more lineups for head to head; the best figure of a kind is shaded when it tells the lineups apart.</div>${tableHtml(lineups, state, dash, gpp, out)}</section>` +
     `<div class="cp-row"><section class="cp-gsec"><h3>Who is in which lineup</h3><div class="cp-sub">Men in every lineup are dimmed: they do not separate the lineups. C1, C2 are the Cash lineups and G1, G2 the GPP ones, in the order shown. Click a lineup number to highlight its column.</div>${gridHtml(lineups, state, dash, out)}</section>` +
     `<section class="cp-hsec"><h3>Head to head</h3><div class="cp-sub">${picks >= 2 ? `The ${picks} lineups ticked above.` : "The top-projected lineup and the next one that holds different men; tick lineups above to pick others."}${picks ? ` <button class="cp-clear" data-op="cmp" data-a="clear">Clear ticks</button>` : ""}</div>${h2hHtml(lineups, state, dash, out)}</section></div></div>`
   );

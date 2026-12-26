@@ -1,7 +1,7 @@
 // GM Mode's one or two sentences about a team tonight (Adam 1:15-3:17 PM 12-16), written from gm-model.js teamModel's facts: first what matters most (the big men out, the new ones first; a big man back or
 // Questionable), then what follows from it (who runs the point, who starts in his place). Each is only ever a plain reading of a fact on the cards under it, and says less rather than guess; a team with its
 // usual starters and nobody to name gets "The usual five." and nothing more. Pure.
-import { gameOut, ordinal, runsPoint, ROLE_GONE, SEATS } from "./gm-model.js?v=3b2f889de24a";
+import { gameOut, ordinal, runsPoint, ROLE_GONE, SEATS } from "./gm-model.js?v=8ee5c77b97bd";
 
 /** The longest sentence that keeps to one line beside the team's name. */
 export const LINE_MAX = 64;

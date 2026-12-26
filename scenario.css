@@ -87,5 +87,29 @@ body.phone #scenario :is(.sn-sel,.sn-chip,.sn-save,.sn-arm,.sn-st,.sn-x){min-hei
 body.phone #scenario .sn-x{min-width:2.75rem}
 /* a phone's Ripple view: the long head and the wide bar column pushed every figure off the screen */
 @media (max-width:599px){#scenario .sn-rip th.sn-nm{white-space:normal}#scenario .sn-rip td.sn-rb{min-width:4rem;padding-right:0.3rem}#scenario .sn-rip :is(th,td){padding-left:0.3rem;padding-right:0.3rem}}
-/* an upright iPad: the full table's columns close up so Value's Change is on the screen */
-@media (pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:899px){#scenario .sn-t :is(th,td),#scenario .sn-t td:first-child{padding-left:0.3rem;padding-right:0.3rem}}
+/* an upright iPad: the full table's columns and boxes close up so Value's Change is on the screen */
+@media (pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:899px){#scenario .sn-t :is(th,td),#scenario .sn-t td:first-child{padding-left:0.2rem;padding-right:0.2rem}#scenario .sn-t td.sn-e{padding-left:0.1rem;padding-right:0.1rem}#scenario .sn-in{width:2.5rem;padding-left:0.15rem;padding-right:0.15rem}}
+/* his team's logo by each name; the Player column stays put when the table scrolls sideways */
+#scenario .sn-t .logo{display:inline-block;width:1rem;height:1rem;vertical-align:-0.2rem;margin-right:0.3rem}
+#scenario .sn-short{display:none}
+#scenario .sn-t th.sn-nm,#scenario .sn-t td:first-child{position:sticky;left:0;z-index:1;background:var(--p);box-shadow:inset -1px 0 0 var(--ln)}
+#scenario .sn-t tr.out td:first-child{background:color-mix(in srgb,var(--rd) 7%,var(--p))}
+/* a wide screen: the panel sits centred and its table fills it, never stretched to the whole width */
+@media (min-width:1200px){#scenario .sn-panel{max-width:86rem;margin-left:auto;margin-right:auto}#scenario .sn-t{width:100%}}
+/* a phone: every figure column one width and the Player column takes what four of them leave, so a swipe stops on whole columns and none is sliced */
+@media (max-width:599px){
+  #scenario .sn-t{--w:3.375rem;--nm:calc(100vw - 1.5rem - 2px - 4 * var(--w))}
+  #scenario .sn-tw{scroll-snap-type:x mandatory;scroll-padding-left:calc(100vw - 1.5rem - 2px - 4 * 3.375rem)}
+  #scenario .sn-t thead tr:first-child th:not(.sn-nm){scroll-snap-align:start}
+  #scenario .sn-full{width:calc(var(--nm) + 16 * var(--w))}
+  #scenario .sn-rip{width:calc(var(--nm) + 9 * var(--w) + 4rem)}
+  #scenario .sn-t col.c-rb{width:4rem}
+  #scenario .sn-t col.c-nm{width:var(--nm)}
+  #scenario .sn-t col.c-n{width:var(--w)}
+  #scenario .sn-t :is(th,td),#scenario .sn-t td.sn-e{padding-left:0.05rem;padding-right:0.15rem;font-size:0.75rem}
+  #scenario .sn-t th.sn-nm,#scenario .sn-t td:first-child{padding-left:0.3rem;padding-right:0.2rem}
+  #scenario .sn-in{width:3rem;min-width:0;padding-left:0;padding-right:0.1rem}
+  #scenario .sn-long{display:none}
+  #scenario .sn-short{display:inline}
+  #scenario .sn-t .sn-pos{display:block;margin-left:1.3rem}
+}

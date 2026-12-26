@@ -3,7 +3,7 @@
 // lineup is kept per slate on the server and the settings by settings-panel.js. A stored choice is checked against the slate on
 // show: anything it no longer names falls back, so a sort on a column that has gone (the ceiling) can never come back. tryStore
 // holds every read and write in its try and catch: with no storage the page draws from the defaults. Pure; tested in node.
-import { noFilters } from "./filters.js?v=3b2f889de24a";
+import { noFilters } from "./filters.js?v=8ee5c77b97bd";
 
 const MODES = ["Cash", "GPP"];
 const PICK_FILTERS = ["locked", "excluded", "starred"];

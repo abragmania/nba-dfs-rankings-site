@@ -1,8 +1,8 @@
 // Late Optimize's seating of a lineup brought in (the switch, a card's Late swap, a saved lineup's Load), moved out of lateswap-panel.js at
 // this seam when it passed 600 lines (G19, 12-15). Pure: the clock and the board context are passed in. lateswap-panel.js re-exports them.
-import { slateRefMs, startedSplit } from "./lateswap.js?v=3b2f889de24a";
-import { gameMarks, startedOfGames, seatMarked } from "./late-optimize.js?v=3b2f889de24a";
-import { names } from "./lateswap-notes.js?v=3b2f889de24a";
+import { slateRefMs, startedSplit } from "./lateswap.js?v=8ee5c77b97bd";
+import { gameMarks, startedOfGames, seatMarked } from "./late-optimize.js?v=8ee5c77b97bd";
+import { names } from "./lateswap-notes.js?v=8ee5c77b97bd";
 
 /** The panel's words when Late swap on a card replaces marks he had for a different lineup (walkthrough 12-15, fault 4): "Replacing your
  *  marks for Flagg, Aldama, LeVert with this lineup." null when he had none, or every marked man is in the new lineup. Pure. */

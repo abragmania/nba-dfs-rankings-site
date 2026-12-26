@@ -1,9 +1,9 @@
 // DraftKings' salary table, on the right of its entries file: every man on the draft group, including one who has since left the
 // board. It supplies slate.departed, so such a man's tip can still be read. Pure: no DOM, no fs, no clock. A tip is only ever read
 // from his own Game Info; one that cannot be read stays null, and entry-state.js then treats him as untimed, failing closed.
-import { parseCsv } from "../lib/csv.js?v=3b2f889de24a";
-import { SLOTS, isSalary } from "../../slots.js?v=3b2f889de24a";
-import { ENTRY_COLUMNS } from "./entries-csv.js?v=3b2f889de24a";
+import { parseCsv } from "../lib/csv.js?v=8ee5c77b97bd";
+import { SLOTS, isSalary } from "../../slots.js?v=8ee5c77b97bd";
+import { ENTRY_COLUMNS } from "./entries-csv.js?v=8ee5c77b97bd";
 
 const REQUIRED = ["Name + ID", "Name", "ID", "Roster Position", "Salary", "Game Info", "TeamAbbrev"];
 const WIDTH = 64; // columns read per row; the table starts just after the 12 entry columns and has 9

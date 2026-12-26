@@ -2,26 +2,26 @@
 // tip; a team switcher with logos; then the Starters (the men starting, a position on every row), the Bench in rotation order and the men
 // Out, each row with his minutes, DK/min, projection, TwoGun's minutes and projection, the basis of his minutes, an S toggle and an Out toggle, and an undo chip on every
 // mark he made. A side column holds the team total and the notes (our minutes always feed the optimizer: no switch, Adam 10:36 AM 12-08). Pure strings, tested in node.
-import { isNum } from "./is-num.js?v=3b2f889de24a";
-import { oursUse } from "./console-ours.js?v=3b2f889de24a";
-import { footNotes, isWarning } from "./foot-notes.js?v=3b2f889de24a";
-import { valuePer1k } from "./figures.js?v=3b2f889de24a";
-import { recentOf, RECENT_GAMES } from "./minutes-plan.js?v=3b2f889de24a";
-import { esc, logo, nameOpen, consoleNameOpen, minutesFailedHtml, depthFaultHtml, mrChip } from "./board-util.js?v=3b2f889de24a";
-import { oursMissingNote } from "./console-scenario.js?v=3b2f889de24a";
-import { calc, outPinsNote } from "./console-model.js?v=3b2f889de24a";
-import { stepHtml } from "./min-step.js?v=3b2f889de24a";
-import { wholeMin, wholeText } from "./board-util.js?v=3b2f889de24a";
-import { whatifLoadHtml } from "./console-whatif.js?v=3b2f889de24a";
-import { keyOf, outsOf, RATE_USAGE_SHARE, adjShown } from "./console-engine.js?v=3b2f889de24a";
-import { basisText } from "./console-render.js?v=3b2f889de24a";
-import { marksOf, liveText } from "./console-marks.js?v=3b2f889de24a";
-import { syncWords } from "./console-auto.js?v=3b2f889de24a";
-import { nameChip, outNote, stripHtml } from "./console-news.js?v=3b2f889de24a";
-import { absenceRow } from "./absence-view.js?v=3b2f889de24a";
-import { chartModel, chartHtml, sourcesNote, isSourceNote } from "./console-chart.js?v=3b2f889de24a";
-import { impactOf, impactTag } from "./console-impact.js?v=3b2f889de24a";
-import { pickChoices, pickLineHtml } from "./console-picks.js?v=3b2f889de24a";
+import { isNum } from "./is-num.js?v=8ee5c77b97bd";
+import { oursUse } from "./console-ours.js?v=8ee5c77b97bd";
+import { footNotes, isWarning } from "./foot-notes.js?v=8ee5c77b97bd";
+import { valuePer1k } from "./figures.js?v=8ee5c77b97bd";
+import { recentOf, RECENT_GAMES } from "./minutes-plan.js?v=8ee5c77b97bd";
+import { esc, logo, nameOpen, consoleNameOpen, minutesFailedHtml, depthFaultHtml, mrChip } from "./board-util.js?v=8ee5c77b97bd";
+import { oursMissingNote } from "./console-scenario.js?v=8ee5c77b97bd";
+import { calc, outPinsNote } from "./console-model.js?v=8ee5c77b97bd";
+import { stepHtml } from "./min-step.js?v=8ee5c77b97bd";
+import { wholeMin, wholeText } from "./board-util.js?v=8ee5c77b97bd";
+import { whatifLoadHtml } from "./console-whatif.js?v=8ee5c77b97bd";
+import { keyOf, outsOf, RATE_USAGE_SHARE, adjShown } from "./console-engine.js?v=8ee5c77b97bd";
+import { basisText } from "./console-render.js?v=8ee5c77b97bd";
+import { marksOf, liveText } from "./console-marks.js?v=8ee5c77b97bd";
+import { syncWords } from "./console-auto.js?v=8ee5c77b97bd";
+import { nameChip, outNote, stripHtml } from "./console-news.js?v=8ee5c77b97bd";
+import { absenceRow } from "./absence-view.js?v=8ee5c77b97bd";
+import { chartModel, chartHtml, sourcesNote, isSourceNote } from "./console-chart.js?v=8ee5c77b97bd";
+import { impactOf, impactTag } from "./console-impact.js?v=8ee5c77b97bd";
+import { pickChoices, pickLineHtml } from "./console-picks.js?v=8ee5c77b97bd";
 
 export const TEAM_NAMES = {
   ATL: "Atlanta Hawks",
@@ -311,7 +311,7 @@ function manRow(team, r, T, S, mk, rank, N, vr) {
     : miss(r.missing.join(", ") || "no projection");
   return `<div class="row${mk ? " marked" : ""}" data-row="${esc(r.id)}">
 <span class="ps"${posHover(T, r.id)}>${esc(starter ? rank || pos0(p) || "—" : rank)}</span>
-<span class="who">${consoleNameOpen(p, p.name, "span", "nm")}<span class="pp">${esc(p.pos ?? "")}</span>${nameChip(N, p)}${mrChip(T.tier?.men?.[r.id]?.mr, "nwc nchip mrc")}${basisChips(b)}</span>
+<span class="who">${logo(team, "xs")}${consoleNameOpen(p, p.name, "span", "nm")}<span class="pp">${esc(p.pos ?? "")}</span>${nameChip(N, p)}${mrChip(T.tier?.men?.[r.id]?.mr, "nwc nchip mrc")}${basisChips(b)}</span>
 ${salCell(p)}${numBox(team, r, "m", mk?.a ? { ...mk.a, kind: "a" } : mk?.m)}${tgCell(p.tg_min, "minutes", "tgm")}${numBox(team, r, "d", mk?.d)}
 <span class="r">${proj}</span>${tgCell(p.tg_proj, "projection", "tgp")}${valCell(r, vr)}${avgCell(av.season, av.whySeason, av.nSeason, "avs")}${avgCell(av.last10, av.whyLast, av.nLast, "avl")}
 <span class="tgl"><button class="tg s${starter ? " on" : ""}" type="button" data-s="${esc(r.id)}" data-team="${esc(team)}"${hover(starter ? "Starting. Click to send him to the bench" : "Click to mark him a starter (S)")}>S</button><span class="cs">${rmark}</span></span>
@@ -336,7 +336,7 @@ function outRow(team, r, T, mk, N, pos = null) {
         ? `<span class="stag k-ch">News</span>${esc(mk.out.news)}`
         : `<span class="stag k-you">Yours</span>you marked him Out`; // an Out the lineup news made is the news's, not his
   const omark = mk?.out ? chip(team, r.id, "out", mk.out, "in") : "";
-  return `<div class="oline imp-r${imp.tier}" data-row="${esc(r.id)}" title="${esc(imp.why)}"><span class="ps">${esc(pos ?? (pos0(p) || "—"))}</span><span class="onw">${consoleNameOpen(p, p.name, "span", "onm")}${impactTag(imp, st)}</span>${outUsage(p)}
+  return `<div class="oline imp-r${imp.tier}" data-row="${esc(r.id)}" title="${esc(imp.why)}"><span class="ps">${esc(pos ?? (pos0(p) || "—"))}</span><span class="onw">${logo(team, "xs")}${consoleNameOpen(p, p.name, "span", "onm")}${impactTag(imp, st)}</span>${outUsage(p)}
 <span class="tgl"><button class="tg o on" type="button" data-out="${esc(r.id)}" data-team="${esc(team)}"${hover("Out. Click to bring him back in")}>Out</button><span class="cs">${omark}</span></span>
 ${outNote(N, p)}<div class="why">${src}${isNum(p.healthy) && p.healthy > 0 ? ` &middot; usual ${wholeText(p.healthy)} min` : ""}${absenceRow(p.absence)}</div></div>`;
 }

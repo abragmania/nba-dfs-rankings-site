@@ -1,12 +1,13 @@
 // The Scenario tab's markup (layout A of the 11-19 mock-ups, Adam's pick; his yes 12:42 PM 11-20): a top bar (team, what-if men, view, Arm, Save), the saved row, the one-line summary,
 // then the full table (Min, Usg, DK/min, Proj, Value: index 0, index 1 and the change) or the ripple view (only the men who change, biggest first, with a bar). Index 1's Min, Usg and DK/min are
 // boxes he types in. Notes, counts and the arm word sit at the foot only (G64). Pure: each builder takes what it draws and returns html. A missing figure is a dash with its reason, never 0 (R1).
-import { esc } from "./board-util.js?v=3b2f889de24a";
-import { isNum } from "./figures.js?v=3b2f889de24a";
-import { summaryText, rippleRows } from "./whatif-model.js?v=3b2f889de24a";
-import { questionNow, isQD } from "./cash-rank.js?v=3b2f889de24a";
-import { oddsLabel } from "./q-odds.js?v=3b2f889de24a";
-import { doubtfulNow } from "./figures.js?v=3b2f889de24a";
+import { esc, logo } from "./board-util.js?v=8ee5c77b97bd";
+import { shortName } from "./card-row.js?v=8ee5c77b97bd";
+import { isNum } from "./figures.js?v=8ee5c77b97bd";
+import { summaryText, rippleRows } from "./whatif-model.js?v=8ee5c77b97bd";
+import { questionNow, isQD } from "./cash-rank.js?v=8ee5c77b97bd";
+import { oddsLabel } from "./q-odds.js?v=8ee5c77b97bd";
+import { doubtfulNow } from "./figures.js?v=8ee5c77b97bd";
 
 const DASH = (why) => `<span class="sn-miss" title="${esc(why)}">—</span>`;
 const fx = (v, dp, why = "no figure") => (isNum(v) ? v.toFixed(dp) : DASH(why));
@@ -156,15 +157,32 @@ export function doubtsHtml(men, teams) {
 const groupHead = (name, groups, tail = "") =>
   `<tr><th class="sn-nm" rowspan="2">${name}</th>${tail ? "" : '<th rowspan="2">SAL</th>'}${groups.map((g) => `<th class="sep sn-grp" colspan="3">${g}</th>`).join("")}${tail}</tr><tr>${groups.map(() => `<th class="sep">Now</th><th>If out</th><th>Change</th>`).join("")}</tr>`;
 
-/** The full table: every man playing on either side. */
-export function fullHtml(rows) {
+/**
+ * The name cell of each row: his team's logo, his name and his position. A phone reads the short form (scenario.css shows one of the two), except for
+ * two men whose short forms read the same.
+ */
+function nameCells(rows, team) {
+  const shorts = rows.map((r) => shortName(r.name));
+  return (r) => {
+    const short = shortName(r.name),
+      phone = shorts.filter((s) => s === short).length > 1 ? r.name : short;
+    return `<td>${team ? logo(team, "xs") : ""}<span class="sn-long">${esc(r.name)}</span><span class="sn-short">${esc(phone)}</span>${posTag(r.pos)}</td>`;
+  };
+}
+/** The columns named, so a phone can give every figure column one width (scenario.css). */
+const colsHtml = (figures, sal, tail = "") =>
+  `<colgroup><col class="c-nm">${sal ? '<col class="c-n">' : ""}${'<col class="c-n">'.repeat(figures)}${tail}</colgroup>`;
+
+/** The full table: every man playing on either side. team: whose logo stands by each name. */
+export function fullHtml(rows, team = null) {
+  const nameTd = nameCells(rows, team);
   const head = groupHead("PLAYER", ["Minutes", "Usage", "DK/min", "Projection", "Value"]);
   const body = rows
     .map((r) => {
       if (r.sitting)
-        return `<tr class="out"><td>${esc(r.name)}${posTag(r.pos)}</td><td>${r.sal ? `$${r.sal.toLocaleString("en-US")}` : DASH("no salary")}</td><td class="sep">${fx(r.min0, 0)}</td><td>OUT</td>${deltaTd(r.dmin, 0)}<td class="sep">${fx(r.usg0, 1)}</td><td>—</td>${deltaTd(r.dusg, 1)}<td class="sep">${fx(r.rate0, 2)}</td><td>—</td><td class="sn-d"></td><td class="sep">${fx(r.proj0, 1)}</td><td>${fx(r.proj1, 1)}</td>${deltaTd(r.dproj, 1)}<td class="sep">${val(r.val0)}</td><td>—</td><td class="sn-d"></td></tr>`;
+        return `<tr class="out">${nameTd(r)}<td>${r.sal ? `$${r.sal.toLocaleString("en-US")}` : DASH("no salary")}</td><td class="sep">${fx(r.min0, 0)}</td><td>OUT</td>${deltaTd(r.dmin, 0)}<td class="sep">${fx(r.usg0, 1)}</td><td>OUT</td>${deltaTd(r.dusg, 1)}<td class="sep">${fx(r.rate0, 2)}</td><td>OUT</td><td class="sn-d"></td><td class="sep">${fx(r.proj0, 1)}</td><td>${fx(r.proj1, 1)}</td>${deltaTd(r.dproj, 1)}<td class="sep">${val(r.val0)}</td><td>OUT</td><td class="sn-d"></td></tr>`;
       return (
-        `<tr${r.set_aside ? ` title="${esc(`your typed minutes were set aside: the man moved across the starter line`)}"` : ""}><td>${esc(r.name)}${posTag(r.pos)}</td><td>${r.sal ? `$${r.sal.toLocaleString("en-US")}` : DASH("no salary")}</td>` +
+        `<tr${r.set_aside ? ` title="${esc(`your typed minutes were set aside: the man moved across the starter line`)}"` : ""}>${nameTd(r)}<td>${r.sal ? `$${r.sal.toLocaleString("en-US")}` : DASH("no salary")}</td>` +
         `<td class="sep">${fx(r.min0, 0)}</td>${box(r, "m", r.min1, 0)}${deltaTd(r.dmin, 0)}` + // minutes to the nearest whole minute (Adam 5:49 PM 12-14)
         `<td class="sep">${fx(r.usg0, 1)}</td>${box(r, "u", r.usg1, 1)}${deltaTd(r.dusg, 1)}` +
         `<td class="sep">${fx(r.rate0, 2)}</td>${box(r, "d", r.rate1, 2)}${deltaTd(r.drate, 2)}` +
@@ -173,12 +191,13 @@ export function fullHtml(rows) {
       );
     })
     .join("");
-  return `<div class="sn-tw"><table class="sn-t sn-full"><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
+  return `<div class="sn-tw"><table class="sn-t sn-full">${colsHtml(15, true)}<thead>${head}</thead><tbody>${body}</tbody></table></div>`;
 }
 
 /** The ripple view: only the men who change, biggest projection change first, Min, Usg and Proj with a bar each. */
-export function rippleHtml(rows) {
+export function rippleHtml(rows, team = null) {
   const list = rippleRows(rows),
+    nameTd = nameCells(list, team),
     top = Math.max(0.1, ...list.map((r) => Math.abs(r.dproj ?? 0)));
   const head = groupHead(
     "PLAYER (ONLY MEN WHO CHANGE, BY PROJECTION CHANGE)",
@@ -190,11 +209,11 @@ export function rippleHtml(rows) {
       const w = isNum(r.dproj) ? (Math.abs(r.dproj) / top) * 100 : 0,
         bar = `<td class="sn-rb"><i class="${(r.dproj ?? 0) < 0 ? "dn" : "up"}" style="width:${w.toFixed(1)}%"></i></td>`;
       const m1 = r.sitting ? "<td>OUT</td>" : box(r, "m", r.min1, 0),
-        u1 = r.sitting ? "<td>—</td>" : box(r, "u", r.usg1, 1);
-      return `<tr${r.sitting ? ' class="out"' : ""}><td>${esc(r.name)}${posTag(r.pos)}</td><td class="sep">${fx(r.min0, 0)}</td>${m1}${deltaTd(r.dmin, 0)}<td class="sep">${fx(r.usg0, 1)}</td>${u1}${deltaTd(r.dusg, 1)}<td class="sep">${fx(r.proj0, 1)}</td><td>${fx(r.proj1, 1)}</td>${deltaTd(r.dproj, 1)}${bar}</tr>`;
+        u1 = r.sitting ? "<td>OUT</td>" : box(r, "u", r.usg1, 1);
+      return `<tr${r.sitting ? ' class="out"' : ""}>${nameTd(r)}<td class="sep">${fx(r.min0, 0)}</td>${m1}${deltaTd(r.dmin, 0)}<td class="sep">${fx(r.usg0, 1)}</td>${u1}${deltaTd(r.dusg, 1)}<td class="sep">${fx(r.proj0, 1)}</td><td>${fx(r.proj1, 1)}</td>${deltaTd(r.dproj, 1)}${bar}</tr>`;
     })
     .join("");
-  return `<div class="sn-tw"><table class="sn-t sn-rip"><thead>${head}</thead><tbody>${body || '<tr><td colspan="11" class="sn-none">Nobody moves.</td></tr>'}</tbody></table></div>`;
+  return `<div class="sn-tw"><table class="sn-t sn-rip">${colsHtml(9, false, '<col class="c-rb">')}<thead>${head}</thead><tbody>${body || '<tr><td colspan="11" class="sn-none">Nobody moves.</td></tr>'}</tbody></table></div>`;
 }
 
 /** The foot: what the numbers are, the arm word, and every count of what could not be used (G62, G64). */

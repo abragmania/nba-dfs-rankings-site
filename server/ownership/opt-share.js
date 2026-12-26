@@ -2,9 +2,9 @@
 // (TwoGun's projections and DraftKings' salaries; the men our feeds have Out left out), the project's own optimizer (server/lineup/optimize.js, Cash: the exact best lineup under the
 // DraftKings classic slots and the $50,000 cap) is run OPT_RUNS times, each man's projection varied by normal noise with a spread of OPT_SD of it, from a fixed seed so the same board gives
 // the same shares; each man's share is the part of those lineups he is in. Pure (the clock is read only to report the time taken).
-import { optimize } from "../lineup/optimize.js?v=3b2f889de24a";
-import { seededRandom } from "../lineup/fast-search.js?v=3b2f889de24a";
-import { hashOf } from "../../lineup-proposals.js?v=3b2f889de24a";
+import { optimize } from "../lineup/optimize.js?v=8ee5c77b97bd";
+import { seededRandom } from "../lineup/fast-search.js?v=8ee5c77b97bd";
+import { hashOf } from "../../lineup-proposals.js?v=8ee5c77b97bd";
 
 export const OPT_RUNS = 200; // the lead 12-02: 200 (16 to 60 ms a lineup on the 12-02 slates alone: about 3 to 12 seconds a board)
 export const OPT_SD = 0.15;

@@ -1,14 +1,14 @@
 // The Console's lineup news (Adam approved the mock-up 11-09): one slim strip above the tables (the team's starting five and who said it, the three newest lineup-news entries, the
 // injury report) and, on every man, a small status chip after his name (nameChip; Adam 2:02 PM 11-17 retired the "Status and latest note" column). All of it is the News tab's own data and words: newsModel / teamModel and the page's FIVE_WORD, fiveSaid and
 // feedRowHtml, never a second copy. Pure strings, tested in node. A figure the read does not have is a dash or a plain "not read", never a stand-in. Look: console.css (#console .cn, .sn).
-import { esc, nameOpen, outNameOpen } from "./board-util.js?v=3b2f889de24a";
-import { plain } from "./console-model.js?v=3b2f889de24a";
-import { newsModel, statusChip, timeLabel, etDay } from "./news-model.js?v=3b2f889de24a";
-import { FIVE_WORD, fiveSaid } from "./news-page.js?v=3b2f889de24a";
-import { makeProposals } from "./lineup-proposals.js?v=3b2f889de24a";
-import { newsFacts } from "./news-facts.js?v=3b2f889de24a";
-import { factRow } from "./console-all.js?v=3b2f889de24a";
-import { isNum as num } from "./is-num.js?v=3b2f889de24a";
+import { esc, nameOpen, outNameOpen } from "./board-util.js?v=8ee5c77b97bd";
+import { plain } from "./console-model.js?v=8ee5c77b97bd";
+import { newsModel, statusChip, timeLabel, etDay } from "./news-model.js?v=8ee5c77b97bd";
+import { FIVE_WORD, fiveSaid } from "./news-page.js?v=8ee5c77b97bd";
+import { makeProposals } from "./lineup-proposals.js?v=8ee5c77b97bd";
+import { newsFacts } from "./news-facts.js?v=8ee5c77b97bd";
+import { factRow } from "./console-all.js?v=8ee5c77b97bd";
+import { isNum as num } from "./is-num.js?v=8ee5c77b97bd";
 
 const POS_ORDER = ["PG", "SG", "SF", "PF", "C", "G", "F"];
 const dash = '<span class="nwd">—</span>';
@@ -182,7 +182,7 @@ function feedSection(N) {
     N.feed.map((f) => factRow(f, { team: false, compact: true })).join("") ||
     `<div class="ann none">No lineup news for ${esc(N.team.code)}.</div>`;
   const fold = N.folded
-    ? `<div class="ca-fold">${N.folded} vague lineup-check note${N.folded === 1 ? "" : "s"} folded${N.checkedAt != null ? ` &middot; checked ${esc(timeLabel(N.checkedAt, { day: N.day }) ?? "")}` : ""}</div>`
+    ? `<div class="ca-fold">${N.folded} report${N.folded === 1 ? "" : "s"} with no detail left off${N.checkedAt != null ? ` &middot; last checked ${esc(timeLabel(N.checkedAt, { day: N.day }) ?? "")}` : ""}</div>`
     : "";
   return `<section class="ca-feed"><h3>Latest from the lineup news <em class="n">newest first</em><button class="lnk" type="button" data-go-all="1">All teams &rsaquo;</button></h3>${rows}${fold}</section>`;
 }
