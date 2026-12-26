@@ -1,10 +1,11 @@
 // The phone view's pure helpers (Adam picked phone design C, 3:01 PM 11-30): text and figures for a player row and the card's tiles,
 // the sort and position chips, and the Locked / Excluded chip lists. No DOM: tested in node (tests/phone_view.test.mjs). A missing figure is the board's
 // dash with its reason, never zero (RULES R1, G62); every action the phone's markup carries is the desktop's own data attribute (board.js click handler).
-import { esc, money, wholeText } from "./board-util.js?v=8ec93d6e29cf";
-import { COLUMNS } from "./columns.js?v=8ec93d6e29cf";
-import { dkTonight, noTonight, famOf } from "./player-table.js?v=8ec93d6e29cf";
-import { oppSort, paceCellInner, effectsOf, noEffects, pctText } from "./opp-view.js?v=8ec93d6e29cf";
+import { esc, money, wholeText } from "./board-util.js?v=b282a26498f7";
+import { COLUMNS } from "./columns.js?v=b282a26498f7";
+import { dkTonight, noTonight, famOf } from "./player-table.js?v=b282a26498f7";
+import { oppSort, paceCellInner, effectsOf, noEffects, pctText } from "./opp-view.js?v=b282a26498f7";
+import { isNum as num } from "./is-num.js?v=b282a26498f7";
 
 /** Under this width the board is the phone view (phone.js); at 600 and up nothing changes, except a touch screen under 500 px tall (a phone turned on its side, 844 x 390), which keeps the phone
  *  view and its bottom tabs (walk-through 12-01, item 3). An iPad either way up (820 x 1180, 1180 x 820) gets the desktop layout made to fit, not the phone view stretched (Adam 11:57 PM 12-24). */
@@ -36,7 +37,6 @@ export const POS_CHIPS = Object.freeze(["ALL", "PG", "SG", "SF", "PF", "C", "G",
 export const CHIP_MAX = 4;
 
 export const dashOf = (why) => `<span class="miss" title="${esc(why)}">—</span>`;
-const num = (v) => typeof v === "number" && Number.isFinite(v);
 /** A figure as the board writes it, or the dash with its reason. */
 export const fig = (v, f, why) => (num(v) ? esc(f(v)) : dashOf(why));
 export const projText = (p) => fig(p?.projection, (v) => v.toFixed(1), "no projection in this pull");

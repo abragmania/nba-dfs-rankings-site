@@ -1,7 +1,7 @@
 // The pull status's lines on the NBA's official lineups (Adam 9:05 AM 12-07, official lineups at once): which teams' official fives are confirmed or changed and when (Eastern), from the lineup
 // read itself (news/lineups/latest.json, key "nba"), so the app (server/pullnow/status.js) and the site (site-src/site-pull.js, from the published read) say the same; plus, on the app only, the
 // one-minute read's own state (server/pullnow/official-sync.js state.official): a read that failed or is paused, a write held off, a commit not made. Pure, DOM-free; drawn by pull-now.js.
-import { etStamp } from "./board-util.js?v=8ec93d6e29cf";
+import { etStamp } from "./board-util.js?v=b282a26498f7";
 
 export const OFFICIAL_SHOWN = 4; // teams named on the line; the rest are counted
 export const RUN_FRESH_MS = 10 * 60_000; // the read's own words are shown while this recent (the read stops at each tip)

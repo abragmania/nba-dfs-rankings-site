@@ -1,7 +1,7 @@
 // The one game-row check, shared by the server (its log cache) and the card (the server's answer), so a row the card
 // cannot draw is caught as a reasoned error and never reaches the table; plus the two calendar helpers both sides
 // share (month names, season labels), one copy each. Pure; no I/O.
-import { isoToEastern } from "./board-util.js?v=8ec93d6e29cf";
+import { isoToEastern } from "./board-util.js?v=b282a26498f7";
 const ET_DATE = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", month: "short", day: "numeric" });
 
 /** A fetch stamp for a footnote: "3:52 PM ET" when it is from today (`today` is "YYYY-MM-DD" Eastern), else "Oct 12, 3:52 PM ET". */

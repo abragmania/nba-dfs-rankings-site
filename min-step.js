@@ -2,9 +2,9 @@
 // (player-table.js), the console's Min box (console-depth.js) and the player card's Min box (card-role.js). The figure is shown as the
 // nearest whole minute (display only, the engine keeps its decimals); a press sends his typed-minutes edit with the shown whole number
 // minus or plus one, never below 0 and never above the console's own ceiling. Pure strings and numbers, tested in node. Look: min-step.css.
-import { PIN_MAX } from "./override-limits.js?v=8ec93d6e29cf";
-import { esc, wholeMin, wholeText } from "./board-util.js?v=8ec93d6e29cf";
-import { isPending } from "./instant-pins.js?v=8ec93d6e29cf";
+import { PIN_MAX } from "./override-limits.js?v=b282a26498f7";
+import { esc, wholeMin, wholeText } from "./board-util.js?v=b282a26498f7";
+import { isPending } from "./instant-pins.js?v=b282a26498f7";
 
 export { wholeMin, wholeText }; // one copy lives in board-util.js (Adam 5:49 PM 12-14)
 

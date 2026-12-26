@@ -3,15 +3,15 @@
 // Pure: markup strings and a small state reducer; the panel draws it and routes clicks whose data-op is "cmp" into compareClick.
 // A lineup here is { key, name, mode, men } (men in slot order; a null or stale man makes every total that needs him a dash, RULES R1).
 // A figure the lineups do not carry shows a dash, never a stand-in. Cash only: the GPP items (stack, men under 5% / 10% own) are hidden.
-import { esc, money, nameOpen } from "./board-util.js?v=8ec93d6e29cf";
-import { totals, shortName, OUT_TAG } from "./card-row.js?v=8ec93d6e29cf";
-import { gameStacks } from "./corr.js?v=8ec93d6e29cf";
-import { SLOTS, SALARY_CAP } from "./slots.js?v=8ec93d6e29cf";
+import { esc, money, nameOpen } from "./board-util.js?v=b282a26498f7";
+import { totals, shortName, OUT_TAG } from "./card-row.js?v=b282a26498f7";
+import { gameStacks } from "./corr.js?v=b282a26498f7";
+import { SLOTS, SALARY_CAP } from "./slots.js?v=b282a26498f7";
+import { isNum as num } from "./is-num.js?v=b282a26498f7";
 
 /** The view's state: sort column and direction, the lineups picked for head to head (keys), the highlighted lineup column (key). */
 export const freshCompare = () => ({ sort: "proj", dir: -1, picks: [], col: null });
 
-const num = (x) => typeof x === "number" && Number.isFinite(x);
 const live = (men) => men.filter((p) => p && !p.stale);
 const allHave = (men, f) => men.length > 0 && men.every((p) => p && !p.stale && p[f] != null);
 const sumOf = (men, f) =>

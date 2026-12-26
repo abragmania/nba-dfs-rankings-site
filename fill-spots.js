@@ -1,8 +1,8 @@
 // Entries tab 2, "Fill spots from saved lineups": every spot still on his uploaded lineup, or on none, takes a saved lineup in one click, in
 // place of one menu per spot. Pure: the plan and its words; the page sends each spot as its own menu would (lsw-upload-flow.js fillSpots).
-import { gppNumber } from "./assign-order.js?v=8ec93d6e29cf";
-import { isCashSpot } from "./spot-name.js?v=8ec93d6e29cf";
-import { isNum } from "./figures.js?v=8ec93d6e29cf";
+import { gppNumber } from "./assign-order.js?v=b282a26498f7";
+import { isCashSpot } from "./spot-name.js?v=b282a26498f7";
+import { isNum } from "./figures.js?v=b282a26498f7";
 
 /** The same eight men are one lineup, whatever their slots. "" for a spot with none. */
 const keyOf = (ids) => (ids.every((id) => id == null) ? "" : [...ids].sort().join("|"));

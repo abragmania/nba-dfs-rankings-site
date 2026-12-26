@@ -6,7 +6,7 @@
 //   step on the linear rate -> the double-double bonus per minute. A stat's effect is W[stat] x (adjusted - before) per minute, as adjustedLine has it.
 // A step that is not in this build of his rate is "off" (the row carries no factor for it: its setting was off when the figures were made), a factor the opponent's line lacks is "missing" with the rate's own note, never a 0 (G62).
 // (The league environment step was deleted, Adam 9:03 AM 12-10.) Pure; tests/rate_effects.test.mjs.
-import { isNum } from "./figures.js?v=8ec93d6e29cf";
+import { isNum } from "./figures.js?v=b282a26498f7";
 
 /** The opponent's parts, in the strip's order: scoring defense (def) first, then the stat factors (our-rate-opp.js OPP_KEYS). */
 export const OPP_PARTS = Object.freeze([

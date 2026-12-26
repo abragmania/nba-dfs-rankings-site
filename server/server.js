@@ -1,37 +1,37 @@
 // The NBA board server: static board page plus a small JSON API for slates, picks, the optimizer and saved lineups.
 // Listens on 127.0.0.1 only; PORT from the environment, default 8693. Run: node server/server.js
-import http from "../site/shim/http.js?v=8ec93d6e29cf";
-import { startStandingsWatch } from "../site/shim/app-only.js?v=8ec93d6e29cf";
-import { startUsageWarm } from "../site/shim/app-only.js?v=8ec93d6e29cf";
-import fs from "../site/shim/fs.js?v=8ec93d6e29cf";
-import crypto from "../site/shim/crypto.js?v=8ec93d6e29cf";
-import path from "../site/shim/path.js?v=8ec93d6e29cf";
-import { fileURLToPath, pathToFileURL } from "../site/shim/url.js?v=8ec93d6e29cf";
-import { routeModule, routeMods, loadRouteModules } from "./route-modules.js?v=8ec93d6e29cf";
-import { readNowSetting, optimizeErrorKind } from "./server-util.js?v=8ec93d6e29cf";
+import http from "../site/shim/http.js?v=b282a26498f7";
+import { startStandingsWatch } from "../site/shim/app-only.js?v=b282a26498f7";
+import { startUsageWarm } from "../site/shim/app-only.js?v=b282a26498f7";
+import fs from "../site/shim/fs.js?v=b282a26498f7";
+import crypto from "../site/shim/crypto.js?v=b282a26498f7";
+import path from "../site/shim/path.js?v=b282a26498f7";
+import { fileURLToPath, pathToFileURL } from "../site/shim/url.js?v=b282a26498f7";
+import { routeModule, routeMods, loadRouteModules } from "./route-modules.js?v=b282a26498f7";
+import { readNowSetting, optimizeErrorKind } from "./server-util.js?v=b282a26498f7";
 export { readNowSetting, optimizeErrorKind };
-import { refuseCrossSiteRead } from "./lib/origin.js?v=8ec93d6e29cf";
-import { info, warn, error, dataDir } from "../site/shim/log.js?v=8ec93d6e29cf";
-import { openLook, withLook } from "./lib/file-looks.js?v=8ec93d6e29cf";
-import { noteUse } from "./lib/last-use.js?v=8ec93d6e29cf";
-import { watchAct } from "./lib/his-act.js?v=8ec93d6e29cf";
-import { createOpenSaves, ENDING_PATH } from "./lib/open-saves.js?v=8ec93d6e29cf";
-import { checkLogQuery, getPlayerLog, PlayerLogError } from "../site/shim/app-only.js?v=8ec93d6e29cf";
-import { readBio, bioFor } from "./lib/bio-file.js?v=8ec93d6e29cf";
-import { logWithStarts } from "../site/shim/app-only.js?v=8ec93d6e29cf";
+import { refuseCrossSiteRead } from "./lib/origin.js?v=b282a26498f7";
+import { info, warn, error, dataDir } from "../site/shim/log.js?v=b282a26498f7";
+import { openLook, withLook } from "./lib/file-looks.js?v=b282a26498f7";
+import { noteUse } from "./lib/last-use.js?v=b282a26498f7";
+import { watchAct } from "./lib/his-act.js?v=b282a26498f7";
+import { createOpenSaves, ENDING_PATH } from "./lib/open-saves.js?v=b282a26498f7";
+import { checkLogQuery, getPlayerLog, PlayerLogError } from "../site/shim/app-only.js?v=b282a26498f7";
+import { readBio, bioFor } from "./lib/bio-file.js?v=b282a26498f7";
+import { logWithStarts } from "../site/shim/app-only.js?v=b282a26498f7";
 
 const warnedStarts = new Set(); // box-reading problems already logged, each distinct message once
-import { withSeasonFigures, seasonUsageTable } from "../site/shim/app-only.js?v=8ec93d6e29cf";
-import { OPTIMIZE_CEILING_MS, ANSWER_START_MS, ANSWER_KEEPALIVE_MS, createWarmWorker } from "./lineup/build-run.js?v=8ec93d6e29cf";
-import { handleOptimize, handleBuildProgress, handleBuildStop } from "./lineup/build-route.js?v=8ec93d6e29cf";
-import { handleCashShare } from "./lineup/cash-share-route.js?v=8ec93d6e29cf"; // the cash ranks' near-optimal lineups (Adam's question Q90, 12-08)
-import { handleGm } from "../site/shim/app-only.js?v=8ec93d6e29cf"; // GM Mode's missed games, comebacks and headshot ids
-import { handleNo } from "./lineup/no-list.js?v=8ec93d6e29cf";
-import { send, fail, readJson, openSlate, waitOutSync } from "./slate/http-helpers.js?v=8ec93d6e29cf";
-import { mergedFor, effectivePlayers, effectiveRows, withOurs, marksFoot } from "./slate/effective-players.js?v=8ec93d6e29cf";
+import { withSeasonFigures, seasonUsageTable } from "../site/shim/app-only.js?v=b282a26498f7";
+import { OPTIMIZE_CEILING_MS, ANSWER_START_MS, ANSWER_KEEPALIVE_MS, createWarmWorker } from "./lineup/build-run.js?v=b282a26498f7";
+import { handleOptimize, handleBuildProgress, handleBuildStop } from "./lineup/build-route.js?v=b282a26498f7";
+import { handleCashShare } from "./lineup/cash-share-route.js?v=b282a26498f7"; // the cash ranks' near-optimal lineups (Adam's question Q90, 12-08)
+import { handleGm } from "../site/shim/app-only.js?v=b282a26498f7"; // GM Mode's missed games, comebacks and headshot ids
+import { handleNo } from "./lineup/no-list.js?v=b282a26498f7";
+import { send, fail, readJson, openSlate, waitOutSync } from "./slate/http-helpers.js?v=b282a26498f7";
+import { mergedFor, effectivePlayers, effectiveRows, withOurs, marksFoot } from "./slate/effective-players.js?v=b282a26498f7";
 
-export { LATE_ONE_GAME_NOTE } from "./lineup/build-route.js?v=8ec93d6e29cf";
-export { mergedFor } from "./slate/effective-players.js?v=8ec93d6e29cf";
+export { LATE_ONE_GAME_NOTE } from "./lineup/build-route.js?v=b282a26498f7";
+export { mergedFor } from "./slate/effective-players.js?v=b282a26498f7";
 import {
   SLATE_NAME,
   MAX_SAVED,
@@ -56,9 +56,9 @@ import {
   saveWorking,
   leavingBody,
   leavingPicks,
-} from "./slate/store.js?v=8ec93d6e29cf";
-import { replacedWords } from "./slate/mode-file.js?v=8ec93d6e29cf";
-import { currentSlates } from "./slate/current-slate.js?v=8ec93d6e29cf";
+} from "./slate/store.js?v=b282a26498f7";
+import { replacedWords } from "./slate/mode-file.js?v=b282a26498f7";
+import { currentSlates } from "./slate/current-slate.js?v=b282a26498f7";
 import {
   readSpots,
   readSpotsShown,
@@ -68,12 +68,12 @@ import {
   applyLeaving,
   spotsHolding,
   vacateSpots,
-} from "./slate/spots.js?v=8ec93d6e29cf";
-import { readSaved } from "./slate/lateswap-store.js?v=8ec93d6e29cf";
-import { heldSpotNames } from "./lateswap/maps.js?v=8ec93d6e29cf";
-import { readBuilds, writeBuilds, checkBuildsBody, applyBuilds } from "./slate/builds.js?v=8ec93d6e29cf";
-import { handleLateMarks } from "./slate/late-marks.js?v=8ec93d6e29cf";
-import { handleOptSettings } from "./slate/opt-settings.js?v=8ec93d6e29cf";
+} from "./slate/spots.js?v=b282a26498f7";
+import { readSaved } from "./slate/lateswap-store.js?v=b282a26498f7";
+import { heldSpotNames } from "./lateswap/maps.js?v=b282a26498f7";
+import { readBuilds, writeBuilds, checkBuildsBody, applyBuilds } from "./slate/builds.js?v=b282a26498f7";
+import { handleLateMarks } from "./slate/late-marks.js?v=b282a26498f7";
+import { handleOptSettings } from "./slate/opt-settings.js?v=b282a26498f7";
 import {
   readOverrides,
   writeOverrides,
@@ -86,32 +86,32 @@ import {
   touchesMarks,
   NEEDS_MODE,
   overridesFile,
-} from "./slate/overrides.js?v=8ec93d6e29cf";
-import { copyAside, replaceUnreadable, markReplaced, replacedMarksWords, marksTrouble } from "./slate/mode-marks.js?v=8ec93d6e29cf";
-import { consoleHandler } from "./slate/console-route.js?v=8ec93d6e29cf";
-import { keptInputs } from "./slate/whatif-temp.js?v=8ec93d6e29cf";
-import { whatifHandler } from "./slate/whatif-route.js?v=8ec93d6e29cf";
-import { handleResend } from "./slate/resend-route.js?v=8ec93d6e29cf";
-import { depthHandler } from "./slate/depth-store.js?v=8ec93d6e29cf";
-import { minutesHandler, consoleBenchPlus } from "../site/shim/app-only.js?v=8ec93d6e29cf";
-import { withOurProjection, primeTotals, startSnapshotRefresh, makeEngineCache } from "../site/shim/app-only.js?v=8ec93d6e29cf";
-import { markHisEdits, keepTipRecords } from "../site/shim/app-only.js?v=8ec93d6e29cf";
-import { withMinutesLows, withMinutesSwing } from "../site/shim/app-only.js?v=8ec93d6e29cf"; // app only, as the engine above
-import { withNewMinutes } from "../site/shim/app-only.js?v=8ec93d6e29cf"; // app only: the New min column (question M-100)
-import { readNewsLineups } from "./slate/news-lineups.js?v=8ec93d6e29cf";
-import { withUsualMinutes } from "../site/shim/app-only.js?v=8ec93d6e29cf";
-import { withOurMinutes } from "./slate/our-minutes.js?v=8ec93d6e29cf";
-import { pullStamp, withPullMoves } from "../site/shim/pull-moves.js?v=8ec93d6e29cf";
-import { withRest } from "../site/shim/back-to-back.js?v=8ec93d6e29cf";
-import { withAbsence } from "../site/shim/absence.js?v=8ec93d6e29cf";
-import { withQFacts } from "../site/shim/q-facts.js?v=8ec93d6e29cf";
-import { withBoxFreshness, readBoxFreshness } from "../site/shim/site-data.js?v=8ec93d6e29cf";
-import { lateswapHandler } from "./slate/lateswap-route.js?v=8ec93d6e29cf";
-import { runAndLogOnChange, handleBoardCheck } from "../site/shim/site-data.js?v=8ec93d6e29cf";
-import { handleChangeLog } from "./slate/change-log.js?v=8ec93d6e29cf";
-import { watchWrite, boardDoor } from "./slate/change-log-hook.js?v=8ec93d6e29cf";
-import { withOurOwnership, withMainOwnership } from "./ownership/board-own.js?v=8ec93d6e29cf";
-import { refitOwnership } from "../site/shim/app-only.js?v=8ec93d6e29cf"; // app only (the site's stand-in is site-src/shim/app-only.js)
+} from "./slate/overrides.js?v=b282a26498f7";
+import { copyAside, replaceUnreadable, markReplaced, replacedMarksWords, marksTrouble } from "./slate/mode-marks.js?v=b282a26498f7";
+import { consoleHandler } from "./slate/console-route.js?v=b282a26498f7";
+import { keptInputs } from "./slate/whatif-temp.js?v=b282a26498f7";
+import { whatifHandler } from "./slate/whatif-route.js?v=b282a26498f7";
+import { handleResend } from "./slate/resend-route.js?v=b282a26498f7";
+import { depthHandler } from "./slate/depth-store.js?v=b282a26498f7";
+import { minutesHandler, consoleBenchPlus } from "../site/shim/app-only.js?v=b282a26498f7";
+import { withOurProjection, primeTotals, startSnapshotRefresh, makeEngineCache } from "../site/shim/app-only.js?v=b282a26498f7";
+import { markHisEdits, keepTipRecords } from "../site/shim/app-only.js?v=b282a26498f7";
+import { withMinutesLows, withMinutesSwing } from "../site/shim/app-only.js?v=b282a26498f7"; // app only, as the engine above
+import { withNewMinutes } from "../site/shim/app-only.js?v=b282a26498f7"; // app only: the New min column (question M-100)
+import { readNewsLineups } from "./slate/news-lineups.js?v=b282a26498f7";
+import { withUsualMinutes } from "../site/shim/app-only.js?v=b282a26498f7";
+import { withOurMinutes } from "./slate/our-minutes.js?v=b282a26498f7";
+import { pullStamp, withPullMoves } from "../site/shim/pull-moves.js?v=b282a26498f7";
+import { withRest } from "../site/shim/back-to-back.js?v=b282a26498f7";
+import { withAbsence } from "../site/shim/absence.js?v=b282a26498f7";
+import { withQFacts } from "../site/shim/q-facts.js?v=b282a26498f7";
+import { withBoxFreshness, readBoxFreshness } from "../site/shim/site-data.js?v=b282a26498f7";
+import { lateswapHandler } from "./slate/lateswap-route.js?v=b282a26498f7";
+import { runAndLogOnChange, handleBoardCheck } from "../site/shim/site-data.js?v=b282a26498f7";
+import { handleChangeLog } from "./slate/change-log.js?v=b282a26498f7";
+import { watchWrite, boardDoor } from "./slate/change-log-hook.js?v=b282a26498f7";
+import { withOurOwnership, withMainOwnership } from "./ownership/board-own.js?v=b282a26498f7";
+import { refitOwnership } from "../site/shim/app-only.js?v=b282a26498f7"; // app only (the site's stand-in is site-src/shim/app-only.js)
 
 const BOARD_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "board");
 // A kept build of 150 lineups measured about 36 KB on the 2026-11-07 slate; a bigger slate's skipped list can pass 64 KB, so the
@@ -987,7 +987,7 @@ export function makeServer({
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { beginSwap, warmBoard, warmWhenIdle, askRunning } = await import(
-    new URL("./warm-start.js?v=8ec93d6e29cf", import.meta.url).href
+    new URL("./warm-start.js?v=b282a26498f7", import.meta.url).href
   ); // by its address: the public site's build follows imports written as paths, and the site has no warm-up
   const swap = beginSwap(); // null unless the watcher started this process beside the old app; then nothing is written from here until it has the port
   const loaded = await loadRouteModules(); // refuse to start on a route file that will not load, before anything else starts

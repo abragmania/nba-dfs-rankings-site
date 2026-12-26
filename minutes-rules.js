@@ -9,10 +9,10 @@
 //  5. chartOrder: the position chart as he set it (the sources' consensus with his moves) decides the order: the five, then the bench by its place in the columns.
 // Rule R15 (a plain bench man never above the lowest starter) is retired on Adam's word, 10:54 AM 12-04; the replay counts how often the new rules put one there.
 // Pure, no file or environment reads: the Console page loads this file and runs the same rules in the browser.
-import { POSITIONS } from "./depth-cols.js?v=8ec93d6e29cf";
-import { TEAM_MINUTES } from "./team-minutes.js?v=8ec93d6e29cf";
-export { TEAM_MINUTES } from "./team-minutes.js?v=8ec93d6e29cf";
-import { isNum } from "./is-num.js?v=8ec93d6e29cf";
+import { POSITIONS } from "./depth-cols.js?v=b282a26498f7";
+import { TEAM_MINUTES } from "./team-minutes.js?v=b282a26498f7";
+export { TEAM_MINUTES } from "./team-minutes.js?v=b282a26498f7";
+import { isNum } from "./is-num.js?v=b282a26498f7";
 
 const r1 = (v) => Math.round(v * 10) / 10;
 /** The men who start. */

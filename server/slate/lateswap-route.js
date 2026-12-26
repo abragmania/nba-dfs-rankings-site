@@ -16,20 +16,20 @@
 // screen is behind (a pull or an action came in), so { stale: true, model } comes back and no file is made.
 // Writes go through openSlate (origin and JSON content type) and the slate and saved files are read only after the body has arrived, so
 // overlapping POSTs each apply onto the other's saved result. Every answer carries ms, the time the server spent on it.
-import { refuseCrossSiteRead } from "../lib/origin.js?v=8ec93d6e29cf";
-import { error } from "../../site/shim/log.js?v=8ec93d6e29cf";
-import { throwIfCodeFault } from "../lib/bad-input.js?v=8ec93d6e29cf"; // a kept upload that cannot be read is logged and shown blank; a fault in our code is thrown (lib/bad-input.js)
-import { SLATE_NAME, readLineups, readSlate, readPicks } from "./store.js?v=8ec93d6e29cf";
-import { hisProblem } from "./out-pool.js?v=8ec93d6e29cf";
-import { readSaved, writeSaved, saveUpload, saveExport, listUploads, readUpload } from "./lateswap-store.js?v=8ec93d6e29cf";
-import { readSpotsShown, applySpots, writeSpots } from "./spots.js?v=8ec93d6e29cf";
-import { applyOp, uploadText, syncSpots, exportFile, slateFor } from "../lateswap/screen-ops.js?v=8ec93d6e29cf";
-import { buildModel } from "../lateswap/screen-model.js?v=8ec93d6e29cf";
-import { readEntries } from "../lateswap/entries-csv.js?v=8ec93d6e29cf";
-import { suggestShell } from "../lateswap/shell.js?v=8ec93d6e29cf";
-import { topStamps } from "../../board-util.js?v=8ec93d6e29cf";
-import { figureAsOf } from "../../card.js?v=8ec93d6e29cf";
-import { readNoKind, LATE } from "../lineup/no-list.js?v=8ec93d6e29cf";
+import { refuseCrossSiteRead } from "../lib/origin.js?v=b282a26498f7";
+import { error } from "../../site/shim/log.js?v=b282a26498f7";
+import { throwIfCodeFault } from "../lib/bad-input.js?v=b282a26498f7"; // a kept upload that cannot be read is logged and shown blank; a fault in our code is thrown (lib/bad-input.js)
+import { SLATE_NAME, readLineups, readSlate, readPicks } from "./store.js?v=b282a26498f7";
+import { hisProblem } from "./out-pool.js?v=b282a26498f7";
+import { readSaved, writeSaved, saveUpload, saveExport, listUploads, readUpload } from "./lateswap-store.js?v=b282a26498f7";
+import { readSpotsShown, applySpots, writeSpots } from "./spots.js?v=b282a26498f7";
+import { applyOp, uploadText, syncSpots, exportFile, slateFor } from "../lateswap/screen-ops.js?v=b282a26498f7";
+import { buildModel } from "../lateswap/screen-model.js?v=b282a26498f7";
+import { readEntries } from "../lateswap/entries-csv.js?v=b282a26498f7";
+import { suggestShell } from "../lateswap/shell.js?v=b282a26498f7";
+import { topStamps } from "../../board-util.js?v=b282a26498f7";
+import { figureAsOf } from "../../card.js?v=b282a26498f7";
+import { readNoKind, LATE } from "../lineup/no-list.js?v=b282a26498f7";
 
 export const MAX_UPLOAD = 4 * 1024 * 1024; // an entries file is about 50 KB; the cap is a guard
 
