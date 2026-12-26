@@ -13,7 +13,7 @@ const WORDS = [
   [/^doubt/i, "Doubtful"],
   [/^probable$/i, "Probable"],
 ];
-import { isOut } from "./figures.js?v=301c884ae2ae";
+import { isOut } from "./figures.js?v=50d40b4fee68";
 const same = (a, b) =>
   String(a ?? "")
     .trim()

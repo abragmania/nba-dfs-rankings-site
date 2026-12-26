@@ -276,13 +276,16 @@ td:has(> .cedit){position:relative}
 .cundo{width:1rem;height:1rem;padding:0;border:1px solid color-mix(in srgb,var(--am) 70%,transparent);background:color-mix(in srgb,var(--am) 12%,transparent);color:var(--am);font:700 0.75rem/1 "Segoe UI",system-ui,sans-serif;display:inline-grid;place-items:center;border-radius:0.1875rem;vertical-align:middle}
 .cundo:hover{background:var(--am);color:#000}
 /* The S / B mark (board-marks.js starterChipHtml), told apart by shape, not by reading it (Adam 5:34 PM 12-25): S a solid badge, B a hollow one, one size; green confirmed, orange not. An unusual one's arrow stands beside the badge. */
-.schip{--rc:#f08a24;display:inline-flex;align-items:center;gap:0.125rem;margin-left:0.3rem;vertical-align:middle;flex-shrink:0;cursor:default;white-space:nowrap}
-.schip.confirmed{--rc:#3ccf7a}
-body.light .schip{--rc:#c25e00}
-body.light .schip.confirmed{--rc:#1a9e50}
-.schip>.rl{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:0.8125rem;height:0.8125rem;border:0.0625rem solid var(--rc);border-radius:0.1875rem;font:800 0.5625rem/1 "JetBrains Mono",monospace;letter-spacing:0}
-.schip.start>.rl{background:var(--rc);color:var(--bg)}
-.schip.bench>.rl{background:transparent;color:var(--rc)}
+/* S / B as a dot and a letter, no box: a solid dot for a starter, a hollow one for a bench man; gold until confirmed, mint once confirmed (Adam 12:45 and 3:16 PM 12-26) */
+.schip{--rc:#f2c94c;display:inline-flex;align-items:center;gap:0.125rem;margin-left:0.3rem;vertical-align:middle;flex-shrink:0;cursor:default;white-space:nowrap}
+.schip.confirmed{--rc:#34d399}
+body.light .schip{--rc:#a87b00}
+body.light .schip.confirmed{--rc:#0f9f6e}
+.schip>.rl{display:inline-flex;align-items:center;gap:0.1875rem;font:700 0.625rem/1 Inter,system-ui,sans-serif;letter-spacing:0;color:var(--rc)}
+.schip>.rl::before{content:"";width:0.4375rem;height:0.4375rem;border-radius:50%;box-sizing:border-box}
+.schip.start>.rl::before{background:var(--rc)}
+.schip.bench>.rl::before{border:0.09rem solid var(--rc)}
+.ch .schip>.rl{font-size:0.75rem}.ch .schip>.rl::before{width:0.5625rem;height:0.5625rem} /* a size up in the player card's heading */
 .schip>.ra{font-size:0.5625rem;line-height:1;color:var(--rc)}
 body.light .cedit.ctyped{background:#9a5b0018}
 /* The console's send, when anything is held back, waiting or unsent (board-marks.js syncHtml): one line above the list. */

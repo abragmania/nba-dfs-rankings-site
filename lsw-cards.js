@@ -16,9 +16,9 @@ import {
   manLabel,
   ICON_LOCK,
   outFlag,
-} from "./lsw-common.js?v=301c884ae2ae";
-import { logo } from "./board-util.js?v=301c884ae2ae";
-import { SALARY_CAP } from "./slots.js?v=301c884ae2ae";
+} from "./lsw-common.js?v=50d40b4fee68";
+import { logo } from "./board-util.js?v=50d40b4fee68";
+import { SALARY_CAP } from "./slots.js?v=50d40b4fee68";
 
 /** A spot's flag sentences as HTML. Two or more "entries disagree on <man>" sentences (one per man per slot) fold into one plain line with the
  *  men listed on a tap, so a spot whose entries hold different started men is never a wall of repeated text; other flags stay one line each. */

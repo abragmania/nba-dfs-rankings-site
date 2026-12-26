@@ -1,9 +1,9 @@
 // Screen 2, All entries (entries late swap): the blunt bar (pick a man, scope one spot or every spot holding him, Remove and re-optimize,
 // Remove and lock a backup, Undo all, restore a man removed by mistake), the spot filter, every spot's card, exposure by spot and
 // entries by spot. The bar only collects the request; the engine decides and the cards show its answer.
-import { esc, money, f1, spotColour, tint, feeText, outChip, ICON_LOCK, nameOpen, poolFor } from "./lsw-common.js?v=301c884ae2ae";
-import { spotCardHtml } from "./lsw-cards.js?v=301c884ae2ae";
-import { logo } from "./board-util.js?v=301c884ae2ae";
+import { esc, money, f1, spotColour, tint, feeText, outChip, ICON_LOCK, nameOpen, poolFor } from "./lsw-common.js?v=50d40b4fee68";
+import { spotCardHtml } from "./lsw-cards.js?v=50d40b4fee68";
+import { logo } from "./board-util.js?v=50d40b4fee68";
 
 /** Men in any spot's lineup: [{ man, spots: [name], entries }] sorted by name. */
 export function menInSpots(M) {
