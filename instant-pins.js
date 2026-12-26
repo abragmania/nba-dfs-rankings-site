@@ -6,7 +6,7 @@
 // longer on show is never written, and is counted in a toast (G62). Nothing about what is saved or how the engine computes changes.
 // A guess is laid on a copy of the server's row, never written into it (review 11-21 F4): board-saves.js keeps the one store of server rows for both instant layers.
 // The pure parts (guessFigures, settleOf, createPinLine) are tested in node; createInstantPins wires them to the board's rows (board-marks.js).
-import { isNum, tonightRate, valuePer1k } from "./figures.js?v=9f50b7717578";
+import { isNum, tonightRate, valuePer1k } from "./figures.js?v=6b753c418168";
 
 /** How long the line waits after the last press before the change goes to the console: quick presses are one save and one send. Short, so a typed number goes at once (Adam 12-23). */
 export const QUIET_MS = 150;

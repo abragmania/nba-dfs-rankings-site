@@ -1,7 +1,7 @@
 // What Adam is trying on the Cash ranks screen (Adam 1:59 PM 12-16): a list of { kind, id }, kinds "lock", "excl", "in" and "out", in the order he pressed them. It is temporary and this screen's alone:
 // the page holds it in memory (cash-view.js), nothing here is sent to a save, and no other tab reads it. A man is Out or he is not; Lock and Exclude shut each other out; In on a Questionable man says
 // he is playing. Pure ES module, no clock, no disk.
-import { isNum, outFor } from "./figures.js?v=9f50b7717578";
+import { isNum, outFor } from "./figures.js?v=6b753c418168";
 
 export const has = (list, kind, id) => list.some((c) => c.kind === kind && c.id === id);
 export const idsOf = (list, kind) => list.filter((c) => c.kind === kind).map((c) => c.id);

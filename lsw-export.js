@@ -1,8 +1,8 @@
 // Screen 4, Export (entries late swap): Export changed, Export all (only the changed ones edited), Export this spot, and several spots at
 // once. An entry that differs from its spot is simply corrected and shown as changed. A row that fails a real check (a started man, legality,
 // an unknown man) stays out of the file with its reason shown. Entries with no lineup are named: they are in no file.
-import { esc, money, f1, signed, spotColour, feeText, outFlag, outChip, livePicks, nameOpen } from "./lsw-common.js?v=9f50b7717578";
-import { logo } from "./board-util.js?v=9f50b7717578";
+import { esc, money, f1, signed, spotColour, feeText, outFlag, outChip, livePicks, nameOpen } from "./lsw-common.js?v=6b753c418168";
+import { logo } from "./board-util.js?v=6b753c418168";
 
 const delta = (moves) =>
   moves.every((m) => Number.isFinite(m.in?.proj) && Number.isFinite(m.out?.proj))
@@ -27,7 +27,7 @@ export function exportHtml(M, L) {
   const picked = livePicks(L.exportPick, M.spots);
   const order = new Map(M.spots.map((s, i) => [s.name, i]));
   const rows = M.entries
-    .filter((e) => e.changed || e.held)
+    .filter((e) => !e.noLineup && (e.changed || e.held)) // an entry on a spot with no lineup is in the Left out list below, not here
     .sort((a, b) => (order.get(a.spot) ?? 99) - (order.get(b.spot) ?? 99));
   const passes = rows.filter((e) => !e.held).length;
   const spotChanged = (n) => M.entries.filter((e) => e.spot === n && e.changed && !e.held).length;
@@ -65,7 +65,7 @@ ${
     : '<div class="rs dim">No entry differs from the upload.</div>'
 }</div>
 <div class="mapcol leftout"><div class="mh"><span class="t ${left.length ? "red" : ""}">Left out: no lineup assigned</span><span class="muted">${left.length} ${left.length === 1 ? "entry" : "entries"}, never edited or exported</span></div>
-${left.length ? `<div class="lo">${left.map((e) => `<span class="lc"><span>${esc(e.contestName)}</span> <b>${esc(e.entryId)}</b>${e.reservation ? ' <i class="muted">open reservation</i>' : ""}</span>`).join("")}</div>` : '<div class="rs dim">Every entry has a spot.</div>'}
+${left.length ? `<div class="lo">${left.map((e) => `<span class="lc"><span>${esc(e.contestName)}</span> <b>${esc(e.entryId)}</b>${e.reason ? ` <i class="muted">${esc(e.reason)}</i>` : ""}${e.reservation ? ' <i class="muted">open reservation</i>' : ""}</span>`).join("")}</div>` : '<div class="rs dim">Every entry has a spot.</div>'}
 <div class="fileline">File: ${esc(L.lastFile ?? "DKEntries_late_swap.csv")}, header Entry ID through UTIL · exported ${M.file.exportedAt ? esc(new Date(M.file.exportedAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })) + " ET" : "not yet"}</div></div>`;
 }
 export { money, feeText };

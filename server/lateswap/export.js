@@ -1,10 +1,10 @@
 // The upload files for DraftKings (entries late swap). Pure: no DOM, no fs, no clock. An entry's row holds its spot's lineup. A row
-// reaches a file only with all 8 slots filled, because a row with no lineup makes the DraftKings upload fail. An entry with no spot is
-// left out of every file and returned as data. entryStatus (entry-state.js) decides each row, the same call the screen draws from: one
+// reaches a file only with all 8 slots filled, because a row with no lineup makes the DraftKings upload fail. An entry with no spot, or on
+// a spot holding no lineup, is left out of every file and returned as data. entryStatus (entry-state.js) decides each row, the same call the screen draws from: one
 // held is left out, amber, with its reasons, and the rest still go. A row matching the entry's file row is its uploaded text.
-import { entryHoldings, lineupOf, spotNames } from "./maps.js?v=9f50b7717578";
-import { contextFor, entryStatus, outAlert } from "./entry-state.js?v=9f50b7717578";
-import { entryRow } from "./entries-csv.js?v=9f50b7717578";
+import { entryHoldings, lineupOf, spotNames } from "./maps.js?v=6b753c418168";
+import { contextFor, entryStatus, outAlert } from "./entry-state.js?v=6b753c418168";
+import { entryRow } from "./entries-csv.js?v=6b753c418168";
 
 function buildFile(state, args, includeUnchanged) {
   const { slate, nowMs, spots = null, hold = [] } = args ?? {};
@@ -38,6 +38,21 @@ function buildFile(state, args, includeUnchanged) {
     }
     if (spots && !spots.includes(spot)) continue;
     inScope.add(spot);
+    if (lineup.every((id) => id == null)) {
+      // the spot holds no lineup: there is nothing to edit, so the entry is left out like one with no spot, never run through the change
+      // checks (they would read every slot as an edit and repeat "must stay" for each started man). entryStatus holds any row with an
+      // empty slot, so no such row was ever written: this moves it between the lists only.
+      leftOut.push({
+        entryId: entry.entryId,
+        contestName: entry.contestName,
+        contestId: entry.contestId,
+        entryFee: entry.entryFee,
+        reservation: entry.uploaded.every((id) => id == null),
+        spot,
+        reason: `No lineup in ${spot}: left out, never edited or exported.`,
+      });
+      continue;
+    }
     if (hold.includes(spot)) {
       heldBack.push({
         entryId: entry.entryId,
@@ -86,8 +101,9 @@ function buildFile(state, args, includeUnchanged) {
 
 /** Entries whose spot's lineup differs from that entry's row in the file. args { slate, nowMs, spots?, hold? }: spots narrows it to those
  *  spots, so ["Cash"] is just Cash; hold names spots whose entries are held back whatever they hold (a lineup the Lineups tab took back). { ok, error, text, written, changed, unchanged: [], heldBack: [{ entryId, contestName, spot, amber,
- *  reasons }], leftOut: [{ entryId, contestName, contestId, entryFee, reservation }], alerts: [{ spot, alert }] }. text is null when no row
- *  can go. leftOut is every entry with no spot, in any export; written never counts it. alerts names the spots in this export holding a
+ *  reasons }], leftOut: [{ entryId, contestName, contestId, entryFee, reservation, spot?, reason? }], alerts: [{ spot, alert }] }. text is
+ *  null when no row can go. leftOut is every entry with no spot, in any export, and every entry in scope whose spot holds no lineup (spot
+ *  and reason set); written never counts it. alerts names the spots in this export holding a
  *  man who is gone from the board and has not started (outAlert); they do not stop a row. */
 export function exportChanged(state, args) {
   return buildFile(state, args, false);
