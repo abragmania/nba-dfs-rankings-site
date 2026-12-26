@@ -8,7 +8,7 @@
 // anyone else gives at the rate per minute this team's other bench men with a record give. Nobody gives more than the whole extra (a share is held between 0 and 1). A team with too few crowded nights, or
 // whose men tonight gave nothing on them, is fitted by the older rule (team-minutes.js fitTeam), and says so.
 // Pure, no file or environment reads (the page loads this file); tests/team_trim.test.mjs.
-import { CUT_OTHERS } from "./role-mean.js?v=c79ac4434beb";
+import { CUT_OTHERS } from "./role-mean.js?v=76036f91eedc";
 
 /** A man's, or a team's, crowded nights count from this many, the count every other cut keeps. */
 export const TRIM_GAMES = CUT_OTHERS;

@@ -2,12 +2,12 @@
 // value and ownership, which stays in sight while the card scrolls; then the exposure line (Comb%, the Min % and Max % boxes of row-limits.js, opened by cell-editor.js); then DK per minute, the one collapsible
 // section, ours, ending in Tonight's two rows, ours over TwoGun's, each against his season in percent, with the gap beside them (Adam 11:50 AM 12-24). The long explanations are hover titles. The Opponent row is followed by one cell per stat (opp-view.js oppChipsHtml), green when the defense is weak on it and
 // red when strong. DOM-free strings, tested in node; a missing figure is the board's dash with its reason, never zero and never another man's (RULES R1, G62).
-import { esc, wholeText, figSourceWord } from "./board-util.js?v=c79ac4434beb";
-import { minGapOf, gapTitle, dkTonight, noTonight } from "./player-table.js?v=c79ac4434beb";
-import { tgMin } from "./lineup-proposals.js?v=c79ac4434beb";
-import { isNum, valuePer1k, outFor, doubtfulNow } from "./figures.js?v=c79ac4434beb";
-import { buildRows, bigOutOf, effectsOf, oppChipsHtml, dkText, stepPcts, shade, pctText } from "./opp-view.js?v=c79ac4434beb";
-import { limitBoxHtml } from "./row-limits.js?v=c79ac4434beb";
+import { esc, wholeText, figSourceWord } from "./board-util.js?v=76036f91eedc";
+import { minGapOf, gapTitle, dkTonight, noTonight } from "./player-table.js?v=76036f91eedc";
+import { tgMin } from "./lineup-proposals.js?v=76036f91eedc";
+import { isNum, valuePer1k, outFor, doubtfulNow } from "./figures.js?v=76036f91eedc";
+import { buildRows, bigOutOf, effectsOf, oppChipsHtml, dkText, stepPcts, shade, pctText } from "./opp-view.js?v=76036f91eedc";
+import { limitBoxHtml } from "./row-limits.js?v=76036f91eedc";
 
 /** TwoGun's own projection: its tg_projection, or the board's projection when TwoGun's is the figure on show (never his typed number as TwoGun's). */
 export const tgProj = (p) =>

@@ -18,10 +18,16 @@ body.log-on .games,body.log-on main.work,body.log-on #dropnote,body.log-on #line
 /* The table is as wide as its columns (R38), never stretched across the panel. */
 #log .lg-t{border-collapse:collapse;width:74rem;table-layout:fixed;font-variant-numeric:tabular-nums}
 #log .lg-t .c-at{width:7.5rem}#log .lg-t .c-tm{width:6rem}#log .lg-t .c-nm{width:14rem}#log .lg-t .c-wh{width:14rem}#log .lg-t .c-ft{width:14rem}#log .lg-t .c-mb{width:6.5rem}#log .lg-t .c-ma{width:6.5rem}#log .lg-t .c-mv{width:5.5rem}
+/* An iPad either way up: the table ends where its box does (74rem left a blank column down the right sideways), the filters are tall enough to tap, the time stands clear of a big event's bar */
+@media (pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1399px){
+  body:not(.phone) #log .lg-t{width:100%}
+  body:not(.phone) #log :is(.lg-teams .tchip,.lg-by,.lg-search){min-height:2.75rem}
+  body:not(.phone) #log .lg-t :is(th,td):first-child{padding-left:0.75rem}
+}
 /* An upright iPad: the 74rem table ran past the screen and hid Min after and Move, so its columns close up to the width */
 @media (pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1023px){
-  body:not(.phone) #log .lg-t{width:100%}
-  body:not(.phone) #log .lg-t :is(th,td){padding-left:0.3rem;padding-right:0.3rem}
+  body:not(.phone) #log .lg-t :is(th,td):not(:first-child){padding-left:0.3rem;padding-right:0.3rem}
+  body:not(.phone) #log .lg-t td.lg-sm{font-size:0.75rem} /* a line of small moves wrapped for its last word */
   body:not(.phone) #log .lg-t .c-at{width:5rem}body:not(.phone) #log .lg-t .c-tm{width:3.75rem}body:not(.phone) #log .lg-t .c-nm{width:14rem}body:not(.phone) #log .lg-t .c-wh{width:8.25rem}body:not(.phone) #log .lg-t .c-ft{width:8rem}body:not(.phone) #log .lg-t .c-mb{width:5rem}body:not(.phone) #log .lg-t .c-ma{width:4.5rem}body:not(.phone) #log .lg-t .c-mv{width:3.5rem}
 }
 #log .lg-nm .logo{display:inline-block;width:1rem;height:1rem;vertical-align:-0.2rem;margin-right:0.35rem}

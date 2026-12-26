@@ -1,6 +1,6 @@
 // How many of his saves the app is in the middle of, so a planned restart never ends it during one (on 12-16 at 6:34 PM one did, and the page said his change had not reached the board). The restart
 // (tools/app_swap.mjs savesDone) asks POST /api/ending: the answer is the count, and the app is ended only on a zero. The app turns this on (server.js); the public site has no restart.
-import { refuseNonJsonPost } from "./origin.js?v=c79ac4434beb";
+import { refuseNonJsonPost } from "./origin.js?v=76036f91eedc";
 
 export const ENDING_PATH = "/api/ending";
 /** How long after a zero the app takes no new save: the watcher ends it at once and gives up after 3 s. If the app is still here then, it takes saves again. */

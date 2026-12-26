@@ -1,9 +1,9 @@
 // A visitor's own drags on the Console's depth chart, on the public site (my-minutes.js keeps them and works the team again). In the app the whole list of moves is saved on the standing chart and the engine
 // works the team from it; here only his difference from the published list is kept, and what the engine takes from the chart is read again from the moved chart by the same code (slate/chart-read.js).
 // Not read again here, as it is learned at publish from box scores the browser does not hold: the predictor's profile of each position, and the role-flip minutes' positions.
-import { chartCols } from "../depth-cols.js?v=c79ac4434beb";
-import { chartBackups, chartOrder, chartOrderOf } from "../server/slate/chart-read.js?v=c79ac4434beb";
-import { nameKey } from "../server/lib/names.js?v=c79ac4434beb";
+import { chartCols } from "../depth-cols.js?v=76036f91eedc";
+import { chartBackups, chartOrder, chartOrderOf } from "../server/slate/chart-read.js?v=76036f91eedc";
+import { nameKey } from "../server/lib/names.js?v=76036f91eedc";
 
 const same = (a, b) => a.pos === b.pos && a.after === b.after && a.before === b.before;
 /** What to keep after a send: the moves of `next` (his whole list) that are not as published. A man dragged back by Undo follows the published chart again. Pure. */

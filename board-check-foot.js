@@ -1,6 +1,6 @@
 // The board self-check at the foot of the Player list page (G65, G64): never in the main view. All clear is one quiet line; a failure is one plain line each, a conflict between sources its own named line.
 // What could not be checked or was left out (the note lines) stays in the API answer, never on the page (Adam 11-19). Pure strings (tested in node); board.js owns the element. The answer is slate.board_check (server/slate/board-check.js).
-import { esc, isoToEastern } from "./board-util.js?v=c79ac4434beb";
+import { esc, isoToEastern } from "./board-util.js?v=76036f91eedc";
 
 /** The self-check's failures told apart: { figures (do not follow from their inputs), names (men of a source not matched to the right man: board-check.js player_names) }. A name is no figure, so it never reads as one. Pure. */
 export function failCounts(bc) {

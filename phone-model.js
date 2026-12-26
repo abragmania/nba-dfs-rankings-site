@@ -1,11 +1,11 @@
 // The phone view's pure helpers (Adam picked phone design C, 3:01 PM 11-30): text and figures for a player row and the card's tiles,
 // the sort and position chips, and the Locked / Excluded chip lists. No DOM: tested in node (tests/phone_view.test.mjs). A missing figure is the board's
 // dash with its reason, never zero (RULES R1, G62); every action the phone's markup carries is the desktop's own data attribute (board.js click handler).
-import { esc, money, wholeText } from "./board-util.js?v=c79ac4434beb";
-import { COLUMNS } from "./columns.js?v=c79ac4434beb";
-import { dkTonight, noTonight, famOf } from "./player-table.js?v=c79ac4434beb";
-import { oppSort, paceCellInner, effectsOf, noEffects, pctText } from "./opp-view.js?v=c79ac4434beb";
-import { isNum as num } from "./is-num.js?v=c79ac4434beb";
+import { esc, money, wholeText } from "./board-util.js?v=76036f91eedc";
+import { COLUMNS } from "./columns.js?v=76036f91eedc";
+import { dkTonight, noTonight, famOf } from "./player-table.js?v=76036f91eedc";
+import { oppSort, paceCellInner, effectsOf, noEffects, pctText } from "./opp-view.js?v=76036f91eedc";
+import { isNum as num } from "./is-num.js?v=76036f91eedc";
 
 /** Under this width the board is the phone view (phone.js); at 600 and up nothing changes, except a touch screen under 500 px tall (a phone turned on its side, 844 x 390), which keeps the phone
  *  view and its bottom tabs (walk-through 12-01, item 3). An iPad either way up (820 x 1180, 1180 x 820) gets the desktop layout made to fit, not the phone view stretched (Adam 11:57 PM 12-24). */

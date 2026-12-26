@@ -1,10 +1,10 @@
 // The Console's "All teams" news page and the cleaned fact rows (Adam 2:58-3:25 PM 11-17: "on the all teams page, I just want a list of news -- with the option to filter by team"; the News tab is gone).
 // Pure strings, tested in node; console.js puts them on the page and owns the clicks (data-ca-filter, data-ca-dismiss, data-team-go, data-go-all). The facts are news-facts.js's, the data newsModel's:
 // no second source. Main view: the list and its team filter only; every count of what was folded, unusable or still being watched is one muted line at the foot (G62, G64). Look: console-all.css (ca-).
-import { esc, logo, nameOpen, outNameOpen } from "./board-util.js?v=c79ac4434beb"; // no team logos on the filter chips: they were taken for the top-level team switcher (Adam 10:56 AM 12-02); each man's row carries his (R72, 12-25)
-import { CONFLICT_HOLD_MIN } from "./news-facts.js?v=c79ac4434beb";
-import { timeLabel, noReadLine } from "./news-model.js?v=c79ac4434beb";
-import { footNotes, splitLines } from "./foot-notes.js?v=c79ac4434beb";
+import { esc, logo, nameOpen, outNameOpen } from "./board-util.js?v=76036f91eedc"; // no team logos on the filter chips: they were taken for the top-level team switcher (Adam 10:56 AM 12-02); each man's row carries his (R72, 12-25)
+import { CONFLICT_HOLD_MIN } from "./news-facts.js?v=76036f91eedc";
+import { timeLabel, noReadLine } from "./news-model.js?v=76036f91eedc";
+import { footNotes, splitLines } from "./foot-notes.js?v=76036f91eedc";
 
 const KIND_TITLE = {
   OUT: "Out",
@@ -70,9 +70,11 @@ export function factRow(f, { team = true, compact = false } = {}) {
       ? `<span class="ca-who${wide ? " ca-wide" : span ? " ca-span" : ""}"title="${esc(f.title ?? f.plain)}"><span class="ca-d">${esc(f.plain)}</span>${f.sides?.length ? `<span class="ca-sides">${f.sides.map((s) => `<span>${esc(s)}</span>`).join("")}</span>` : ""}</span>`
       : `<span class="ca-who${span ? " ca-span" : ""}" title="${esc(f.title ?? "")}">${manName(f)}${f.detail ? ` <span class="ca-d">${esc(f.detail)}</span>` : ""}</span>`;
   const tm = f.team
-    ? `<button type="button" class="ca-tm" data-team-go="${esc(f.team)}" title="Open ${esc(f.team)}'s console page"><b>${esc(f.team)}</b></button>`
+    ? `<button type="button" class="ca-tm" data-team-go="${esc(f.team)}" title="Open ${esc(f.team)}'s console page">${logo(f.team, "xs")}<b>${esc(f.team)}</b></button>`
     : '<span class="ca-tm ca-none">—</span>';
-  const time = `<time>${esc(f.time ?? "—")}</time>`;
+  // one time style down the list: another day's "8:12p" is written "8:12 PM", as today's rows are
+  const at = f.time?.replace(/(\d:\d{2})([ap])$/, (m, t, x) => `${t} ${x.toUpperCase()}M`);
+  const time = `<time>${esc(at ?? "—")}</time>`;
   if (compact)
     return `<div class="ca-row ca-c${f.conflict ? " ca-conf" : ""}" data-team="${esc(f.team ?? "")}">${time}${chip}${who}${f.conflict ? "" : minsHtml(f.mins)}<span class="ca-sub">${react}${chipsHtml(f.srcs)}</span></div>`;
   return `<div class="ca-row${f.conflict ? " ca-conf" : ""}" data-team="${esc(f.team ?? "")}">${time}${chip}${team ? tm : ""}${who}${wide ? "" : `${span ? "" : `${f.conflict ? "<span></span>" : minsHtml(f.mins)}<span class="ca-re">${react}</span>`}<span class="ca-srcs">${chipsHtml(f.srcs)}</span>`}</div>`;

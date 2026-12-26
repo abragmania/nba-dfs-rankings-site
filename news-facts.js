@@ -3,9 +3,9 @@
 // conflict rows; it fetches nothing. Rules: a card is one fact; the check's "+A -B" lines become START facts, the same fact from several sources one fact with a chip each; the vague notes
 // ("a man's status changed", "may-not-play list changed", "a new report") and the "Monster news: X new to Out" roll-up are folded into the fact they support (a source chip), never shown as lines of
 // their own; every fold is counted (G62) and the count is shown at the foot. A source conflict is a line only after it has held (conflictHold). Nothing here is dropped without a count.
-import { tgMin } from "./lineup-proposals.js?v=c79ac4434beb";
-import { timeLabel } from "./news-model.js?v=c79ac4434beb";
-import { wholeText } from "./board-util.js?v=c79ac4434beb";
+import { tgMin } from "./lineup-proposals.js?v=76036f91eedc";
+import { timeLabel } from "./news-model.js?v=76036f91eedc";
+import { wholeText } from "./board-util.js?v=76036f91eedc";
 
 const ms = (iso) => {
   const t = Date.parse(iso ?? "");
@@ -110,7 +110,7 @@ const OLD_DETAIL = /confirmed five changed: a man's details changed$/;
 function withSubject(part, team) {
   // a find saved before the official read learned to name the detail that moved (tools/lineups_nba_read.mjs changeText): the same five men, said plainly
   if (OLD_DETAIL.test(part))
-    part = part.replace(OLD_DETAIL, "confirmed five unchanged; a detail of a man's listing changed");
+    part = part.replace(OLD_DETAIL, "confirmed five unchanged; the NBA's file changed in a way it did not name");
   if (!team) return part;
   if (/^(now|no longer) confirmed$/.test(part)) return `${team} starting five ${part}`;
   const m = /^(?:NBA injury report: )?(submitted|not submitted yet|(\d+) (rows?) not read as a player)$/.exec(part);

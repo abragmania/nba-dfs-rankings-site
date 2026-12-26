@@ -1,21 +1,21 @@
 // Reads slates and reads/writes picks (locked and excluded players, per mode), the working lineup and saved lineups. Pure file access under the data root; no HTTP here.
 // Data root: NBADFS_DATA_DIR when set, else the repo's data/ folder (read on every call, as server/lib/log.js does).
-import fs from "../../site/shim/fs.js?v=c79ac4434beb";
-import path from "../../site/shim/path.js?v=c79ac4434beb";
-import { dataDir } from "../../site/shim/log.js?v=c79ac4434beb";
-import { writeFileAtomic } from "../../site/shim/atomic.js?v=c79ac4434beb";
-import { BadInputError, asBadInput } from "../lib/bad-input.js?v=c79ac4434beb";
-import { SLOTS, checkLineup, setKey, arrangeForLateSwap } from "../../slots.js?v=c79ac4434beb";
-import { BUILD_ON } from "../../floor.js?v=c79ac4434beb";
-import { slateRefMs } from "../../board-util.js?v=c79ac4434beb";
-import { noNamesOk, noOf, NO_NAMES_RULE } from "../../recent-builds.js?v=c79ac4434beb";
-import { TAG_MAX } from "../../saved-panel.js?v=c79ac4434beb";
-import { applyHis, joinRowMen, statusFree, outNames } from "./out-pool.js?v=c79ac4434beb";
-import { MODES as SPLIT_MODES, readModeFile, saveModeFile, modeTrouble, badBase } from "./mode-file.js?v=c79ac4434beb";
+import fs from "../../site/shim/fs.js?v=76036f91eedc";
+import path from "../../site/shim/path.js?v=76036f91eedc";
+import { dataDir } from "../../site/shim/log.js?v=76036f91eedc";
+import { writeFileAtomic } from "../../site/shim/atomic.js?v=76036f91eedc";
+import { BadInputError, asBadInput } from "../lib/bad-input.js?v=76036f91eedc";
+import { SLOTS, checkLineup, setKey, arrangeForLateSwap } from "../../slots.js?v=76036f91eedc";
+import { BUILD_ON } from "../../floor.js?v=76036f91eedc";
+import { slateRefMs } from "../../board-util.js?v=76036f91eedc";
+import { noNamesOk, noOf, NO_NAMES_RULE } from "../../recent-builds.js?v=76036f91eedc";
+import { TAG_MAX } from "../../saved-panel.js?v=76036f91eedc";
+import { applyHis, joinRowMen, statusFree, outNames } from "./out-pool.js?v=76036f91eedc";
+import { MODES as SPLIT_MODES, readModeFile, saveModeFile, modeTrouble, badBase } from "./mode-file.js?v=76036f91eedc";
 
 export const SLATE_NAME = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+$/;
-export { MAX_LOCKED } from "../../merge-saves.js?v=c79ac4434beb"; // one copy: the page caps a merged save with it too
-import { MAX_LOCKED, applySlotDiff, applyPickDiff, capLocks } from "../../merge-saves.js?v=c79ac4434beb";
+export { MAX_LOCKED } from "../../merge-saves.js?v=76036f91eedc"; // one copy: the page caps a merged save with it too
+import { MAX_LOCKED, applySlotDiff, applyPickDiff, capLocks } from "../../merge-saves.js?v=76036f91eedc";
 
 export const dataRoot = dataDir;
 
