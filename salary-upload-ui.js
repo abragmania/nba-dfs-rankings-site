@@ -2,7 +2,7 @@
 // (server/slate/salary-upload.js), whose plain answer is shown under the button: built (men, games), refused and why, or saved with TwoGun's board kept.
 // The app and the public site (Adam 10:21 AM 12-09: the site does all the app does): pull-now.js draws it in the app and on the site, whose runner takes the file instead of
 // the route (site-src/site-upload.js: checked with the app's reader, sent to GitHub, built by the cloud job). Nothing on the main view.
-import { esc } from "./board-util.js?v=23b115721437";
+import { esc } from "./board-util.js?v=71a8e977de82";
 
 export const UPLOAD_TITLE =
   "Save your DraftKings salary file (DKSalaries.csv) and build the night's slate from it when TwoGun's board is not up; a night with TwoGun's board keeps the board";

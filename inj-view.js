@@ -5,16 +5,16 @@
 // What a man's sitting moves (or, for a man out, what his absence gives), the order within a tier and never shown (Adam 2:57 PM 12-23: keep it basic), is worked by the what-if engine GM Mode's Sit button
 // uses (whatif-model.js runWhatIf), once for each man and each situation of his team: the answers are kept by the slate, the pull and the team's minutes, so a new pull or a changed five works them again and
 // a change of view works nothing. Nothing is worked while the screen is closed.
-import { questionNow } from "./cash-rank.js?v=23b115721437";
-import { oddsLabel, oddsHover } from "./q-odds.js?v=23b115721437";
-import { createHeads } from "./head-src.js?v=23b115721437";
-import { teamModel, whyOut } from "./gm-model.js?v=23b115721437";
-import { runWhatIf, emptyEdits } from "./whatif-model.js?v=23b115721437";
-import { teamStarted } from "./console-tipped.js?v=23b115721437";
-import { tipMs, slateRefMs } from "./board-util.js?v=23b115721437";
-import { injEntry, shiftOf, slateView, statusOf, weightOf, withLongOut, VIEWS } from "./inj-model.js?v=23b115721437";
-import { screenHtml, footHtml, ruleWords } from "./inj-cards.js?v=23b115721437";
-import { IPAD_QUERY } from "./columns.js?v=23b115721437";
+import { questionNow } from "./cash-rank.js?v=71a8e977de82";
+import { oddsLabel, oddsHover } from "./q-odds.js?v=71a8e977de82";
+import { createHeads } from "./head-src.js?v=71a8e977de82";
+import { teamModel, whyOut } from "./gm-model.js?v=71a8e977de82";
+import { runWhatIf, emptyEdits } from "./whatif-model.js?v=71a8e977de82";
+import { teamStarted } from "./console-tipped.js?v=71a8e977de82";
+import { tipMs, slateRefMs } from "./board-util.js?v=71a8e977de82";
+import { injEntry, shiftOf, slateView, statusOf, weightOf, withLongOut, VIEWS } from "./inj-model.js?v=71a8e977de82";
+import { screenHtml, footHtml, ruleWords } from "./inj-cards.js?v=71a8e977de82";
+import { IPAD_QUERY } from "./columns.js?v=71a8e977de82";
 
 const VIEW_KEY = "nbaboard.inj.view";
 const CACHE_MAX = 600;

@@ -4,15 +4,15 @@
 // The writer's own men go under its `by`; a teammate the engine moved after them is "engine" with the cause named; a man on a team the writer could not touch moved between logged steps and is
 // "engine" with that said. A man our engine could not judge (it failed, or a tipped team has no saved figures) is never diffed: his state is kept and the tab's foot says why (the review of 11-21).
 // A failed write warns and never fails the save (G62: kept and said at the foot). The GET route serves the newest lines first, a bad line skipped and counted, a repeat shown once and counted.
-import fs from "../../site/shim/fs.js?v=23b115721437";
-import path from "../../site/shim/path.js?v=23b115721437";
-import { dataDir, warn } from "../../site/shim/log.js?v=23b115721437";
-import { writeFileAtomic } from "../../site/shim/atomic.js?v=23b115721437";
-import { manOnTeam } from "../lib/on-team.js?v=23b115721437";
-import { refuseCrossSiteRead } from "../lib/origin.js?v=23b115721437";
-import { SLATE_NAME, readSlate } from "./store.js?v=23b115721437";
-import { readOverrides } from "./overrides.js?v=23b115721437";
-import { mergedFor } from "./effective-players.js?v=23b115721437";
+import fs from "../../site/shim/fs.js?v=71a8e977de82";
+import path from "../../site/shim/path.js?v=71a8e977de82";
+import { dataDir, warn } from "../../site/shim/log.js?v=71a8e977de82";
+import { writeFileAtomic } from "../../site/shim/atomic.js?v=71a8e977de82";
+import { manOnTeam } from "../lib/on-team.js?v=71a8e977de82";
+import { refuseCrossSiteRead } from "../lib/origin.js?v=71a8e977de82";
+import { SLATE_NAME, readSlate } from "./store.js?v=71a8e977de82";
+import { readOverrides } from "./overrides.js?v=71a8e977de82";
+import { mergedFor } from "./effective-players.js?v=71a8e977de82";
 
 export const LOG_FILE = "change-log.jsonl";
 export const STATE_FILE = "change-log-state.json";
