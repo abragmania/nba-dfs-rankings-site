@@ -1,6 +1,6 @@
 // The one check of a player card's ?name=&team= query (the log, bio and usage routes). Its own file, with no imports but the team list, so the public site's build
 // carries the real check: espn/espn.js, which re-exports it, is a stand-in there.
-import { isKnownTeam } from "../../teams.js?v=0757b9c5400c";
+import { isKnownTeam } from "../../teams.js?v=4e85d4414be2";
 
 /** Validates the route's query at the boundary. Returns { ok: true, name, team } or { ok: false, message }. The name is
  *  trimmed before it is checked; the team must be one of the 30 DraftKings codes (teams.js, the one list). */

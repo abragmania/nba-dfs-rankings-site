@@ -1,5 +1,5 @@
 // The one copy of three small checks shared by the page and the server: overrides, the console's engine, inputs and storing. Pure.
-import { isNum } from "./is-num.js?v=0757b9c5400c";
+import { isNum } from "./is-num.js?v=4e85d4414be2";
 
 export { isNum };
 /** A plain object: not null, not a list. */
