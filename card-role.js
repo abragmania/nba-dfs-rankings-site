@@ -2,16 +2,16 @@
 // same console work as the console's own controls (console-card.js); the Min box writes his minutes for tonight's board exactly as the Player list's stepper does (boardMinutes, Adam 12:56 PM 12-23),
 // so the board, the Cash ranks and GM Mode show it at once. Each other change goes to the board by itself, as the console's own changes do;
 // a change the send would hold back is taken back and said. Typed numbers are his: never scaled, never refused (0 to the pin limits). roleBoxHtml is DOM-free; cardRoles wires it.
-import { esc, figSourceWord, money } from "./board-util.js?v=9d8387b596a2";
-import { stepHtml, stepMinutes, wholeText, rateStepHtml, stepRate } from "./min-step.js?v=9d8387b596a2";
-import { ROLES, ROLE_LABEL, ROLE_SHORT } from "./console-roles.js?v=9d8387b596a2";
-import { PIN_MAX } from "./override-limits.js?v=9d8387b596a2";
-import { isNum, valuePer1k } from "./figures.js?v=9d8387b596a2";
-import { basisText, medianFlag } from "./console-render.js?v=9d8387b596a2";
-import { typedText } from "./console-model.js?v=9d8387b596a2";
-import { adjShown } from "./console-engine.js?v=9d8387b596a2";
-import { clearQueued, isPending, STUCK_MS } from "./instant-pins.js?v=9d8387b596a2";
-import { pickLineHtml } from "./console-picks.js?v=9d8387b596a2";
+import { esc, figSourceWord, money } from "./board-util.js?v=3b2f889de24a";
+import { stepHtml, stepMinutes, wholeText, rateStepHtml, stepRate } from "./min-step.js?v=3b2f889de24a";
+import { ROLES, ROLE_LABEL, ROLE_SHORT } from "./console-roles.js?v=3b2f889de24a";
+import { PIN_MAX } from "./override-limits.js?v=3b2f889de24a";
+import { isNum, valuePer1k } from "./figures.js?v=3b2f889de24a";
+import { basisText, medianFlag } from "./console-render.js?v=3b2f889de24a";
+import { typedText } from "./console-model.js?v=3b2f889de24a";
+import { adjShown } from "./console-engine.js?v=3b2f889de24a";
+import { clearQueued, isPending, STUCK_MS } from "./instant-pins.js?v=3b2f889de24a";
+import { pickLineHtml } from "./console-picks.js?v=3b2f889de24a";
 
 /**
  * His minutes for tonight's board, the one write the Player list's Min stepper makes (board-players.js stepRowMinutes: boardMarks.setPin, its undo chip: boardMarks.drop), for the card's Min box and the
@@ -124,7 +124,7 @@ export function roleBoxHtml(v, state = {}) {
   const boxOf = (k, val, text) => {
     const pinned = !r.out && (r.pinned[k] || (k === "m" && r.pinned.a));
     const minTitle = `Minutes, 0 to ${PIN_MAX.m}: what you type is kept as your adjustment on the model's figure, which then moves with the model. Empty clears it.`;
-    const input = `<input data-crk="${k}" inputmode="decimal" autocomplete="off" value="${r.out ? (k === "m" ? "OUT" : "") : isNum(val) ? text(val) : ""}" placeholder="${MISS}"${r.out ? " readonly" : ""} title="${esc(k === "m" ? minTitle : `DK points per minute, 0 to ${PIN_MAX.d}: typed numbers are kept as typed. Empty clears it.`)}">`;
+    const input = `<input data-crk="${k}" inputmode="decimal" autocomplete="off" value="${r.out ? "OUT" : isNum(val) ? text(val) : ""}" placeholder="${MISS}"${r.out ? " readonly" : ""} title="${esc(k === "m" ? minTitle : `DK points per minute, 0 to ${PIN_MAX.d}: typed numbers are kept as typed. Empty clears it.`)}">`;
     const adj =
       k === "m" && !r.out && r.pinned.a
         ? `<i class="madj" title="${esc(`Your adjustment on the model's ${isNum(r.min_model) ? wholeText(r.min_model) : "figure"}`)}">${esc(adjShown(r.min_model, r.adj))}</i>`

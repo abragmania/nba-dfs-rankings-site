@@ -161,7 +161,7 @@ body.light .optstrip .osseg button.on{color:#fff}
   body:not(.phone) #card .pbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:repeat(3,auto) 1fr;grid-auto-rows:max-content;align-content:start;padding:0.5rem 0} /* max-content: in a scrolling grid the game log's own box would otherwise be squeezed and its games cut */
   body:not(.phone) #card .pbody>*{grid-column:1 / -1;margin-bottom:0.5rem;min-width:0}
   body:not(.phone) #card .pbody>:is(.cvsb,.cexp,.psec,[data-cnews]){grid-column:1}
-  body:not(.phone) #card .pbody>.pbot{grid-column:2;grid-row:1 / span 4;border-left:1px solid var(--ln)}
+  body:not(.phone) #card .pbody>.pbot{grid-column:2;grid-row:1 / span 4;border-left:1px solid var(--ln);overflow:visible} /* a box that scrolls counts for no height here, so the chart's foot was cut */
   body:not(.phone) #card .sstscroll{width:auto}
   body:not(.phone) #card .pbot table.sst{width:100%}
   body:not(.phone) #card :is(.logscroll,.gsnote,.logwarn){max-width:none}

@@ -1,6 +1,6 @@
 // The optimizer's upper bound on what a search node can still score (pure ES module with relative imports only: the browser
 // will run the engine too). server/lineup/optimize.js reads ctx (its search context) and closes a node on these tables.
-import { SLOTS } from "../../slots.js?v=9d8387b596a2";
+import { SLOTS } from "../../slots.js?v=3b2f889de24a";
 
 const N = SLOTS.length;
 /** Totals within this count as equal: a lineup replaces the best only by beating it by more than EPS, and the ownership cap allows it too. */

@@ -8,16 +8,16 @@
 // The state (which player, which log) lives in createCardState and the markup in cardHtml, both DOM-free so the swap
 // rule is tested: opening a player shows Loading at once, and a log that arrives for a panel since closed or swapped is
 // dropped (its request is also aborted).
-import { esc, logo, ICON, statusBadge, focusSelector, restDot, wholeText, shortTime, topStamps } from "./board-util.js?v=9d8387b596a2";
-import { gamesProblem, usgCell, usgNote, fetchedAt, logThrough } from "./gamerow.js?v=9d8387b596a2";
-import { shortDay, absenceSpan } from "./absence-view.js?v=9d8387b596a2";
-import { createUsageState, usageHtml, chartModel, fetchUsageHttp, closeUsageHttp } from "./card-usage.js?v=9d8387b596a2";
-import { wireChart } from "./card-chart.js?v=9d8387b596a2";
-import { cardSourceHtml, newsHtml } from "./card-tiles.js?v=9d8387b596a2";
-import { cardFiguresHtml, SEC_DEFAULT, readSecOpen, writeSecOpen } from "./card-figures.js?v=9d8387b596a2";
-import { stripInfoHtml } from "./card-strip.js?v=9d8387b596a2";
-import { bioHtml } from "./card-bio.js?v=9d8387b596a2";
-import { cutHtml } from "./cash-cards.js?v=9d8387b596a2";
+import { esc, logo, ICON, statusBadge, focusSelector, restDot, wholeText, shortTime, topStamps } from "./board-util.js?v=3b2f889de24a";
+import { gamesProblem, usgCell, usgNote, fetchedAt, logThrough } from "./gamerow.js?v=3b2f889de24a";
+import { shortDay, absenceSpan } from "./absence-view.js?v=3b2f889de24a";
+import { createUsageState, usageHtml, chartModel, fetchUsageHttp, closeUsageHttp } from "./card-usage.js?v=3b2f889de24a";
+import { wireChart } from "./card-chart.js?v=3b2f889de24a";
+import { cardSourceHtml, newsHtml } from "./card-tiles.js?v=3b2f889de24a";
+import { cardFiguresHtml, SEC_DEFAULT, readSecOpen, writeSecOpen } from "./card-figures.js?v=3b2f889de24a";
+import { stripInfoHtml } from "./card-strip.js?v=3b2f889de24a";
+import { bioHtml } from "./card-bio.js?v=3b2f889de24a";
+import { cutHtml } from "./cash-cards.js?v=3b2f889de24a";
 
 // Why a game's Started cell is a dash (starts.js started_why); a dash is never blank, so a missing box never looks like a bench game. A log with no started field at all (an older baked file) is "unworked".
 const START_WHY = {
@@ -36,12 +36,21 @@ export function startsNoteText(games) {
   const none = count("nobox"),
     bad = count("damaged");
   if (!none && !bad) return "";
-  const parts = [
-    none ? `${none} with no box score on file` : "",
-    bad ? `${bad} whose box score cannot be read` : "",
-  ].filter(Boolean);
-  return `Started not shown for ${none + bad} game${none + bad === 1 ? "" : "s"}: ${parts.join(", ")}.`;
+  const say = (n, what) =>
+    n ? `${n} game${n === 1 ? " has" : "s have"} ${what}, so whether he started is blank.` : "";
+  return [say(none, "no box score yet"), say(bad, `${bad === 1 ? "a box score" : "box scores"} that cannot be read`)]
+    .filter(Boolean)
+    .join(" ");
 }
+/** The S cell's word when the box score cannot say whether he started. */
+const START_WORD = {
+  nobox: "no box",
+  notfound: "not in box",
+  dnp: "DNP",
+  damaged: "unread",
+  nostarter: "not said",
+  unworked: "unknown",
+};
 /** The header's second line (Adam 12:55 PM 12-23): his salary, then his team against the opponent (its logo between) and the tip in Eastern; a part the slate lacks is left out. */
 function matchupHtml(p) {
   const sal = Number.isFinite(p.salary) ? `<span class="csal">$${p.salary.toLocaleString("en-US")}</span>` : "";
@@ -247,19 +256,19 @@ export function cardHtml(
       `</div>`
     );
   };
-  // started: true -> a coloured S; false -> blank (came off the bench); anything else (null, or an old answer without it) -> a faint dash, never a blank, so a missing box never reads as a bench game.
+  // started: true -> a coloured S; false -> blank (came off the bench); anything else (null, or an old answer without it) -> a faint word, never a blank, so a missing box never reads as a bench game.
   const startCell = (g) =>
     g.started === true
       ? `<td class="gs on" title="Started (box score)">S</td>`
       : g.started === false
         ? `<td class="gs"></td>`
-        : `<td class="gs no" title="${START_WHY[startWhy(g)]}">–</td>`;
+        : `<td class="gs no" title="${START_WHY[startWhy(g)]}"><span class="nb">${START_WORD[startWhy(g)]}</span></td>`;
   const logTable = (games) =>
     `<table class="log"><thead><tr><th class="l">Date</th><th class="l">Opp</th><th class="l">Result</th><th class="gs" title="Started (box score)">S</th><th>Min</th><th>Pts</th><th>Reb</th><th>Ast</th><th>3PM</th><th>Stl</th><th>Blk</th><th>TO</th><th title="Usage rate, Basketball-Reference game log">USG%</th><th class="s">DK</th></tr></thead><tbody>` +
     games
       .map(
         (g) =>
-          `<tr><td class="d">${esc(shortDay(g.date))}</td><td class="o">${esc(g.home_away)} ${esc(g.opp)}</td><td class="r ${g.result === "W" ? "w" : "l"}">${esc(g.result)} ${esc(g.score)}</td>${startCell(g)}<td>${mins(g.min)}</td><td>${g.pts}</td><td>${g.reb}</td><td>${g.ast}</td><td>${g.fg3m}</td><td>${g.stl}</td><td>${g.blk}</td><td>${g.to}</td>${usgCell(g.date, usage, dash)}<td class="k">${g.dk.toFixed(2)}</td></tr>`,
+          `<tr><td class="d">${esc(shortDay(g.date))}</td><td class="o">${esc(g.home_away)} ${esc(g.opp)}</td><td class="r ${g.result === "W" ? "w" : "l"}">${esc(g.result)} ${esc(g.score)}</td>${startCell(g)}<td>${mins(g.min)}</td><td>${g.pts}</td><td>${g.reb}</td><td>${g.ast}</td><td>${g.fg3m}</td><td>${g.stl}</td><td>${g.blk}</td><td>${g.to}</td>${usgCell(g.date, usage)}<td class="k">${g.dk.toFixed(2)}</td></tr>`,
       )
       .join("") +
     `</tbody></table>`;

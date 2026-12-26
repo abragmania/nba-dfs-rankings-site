@@ -2,8 +2,8 @@
 // { dir: "min" | "max", side: "under" | "over", count, pct }: at least or at most `count` men strictly under (<) or strictly
 // over (>) `pct` percent projected owned (the man's proj_own: AB-Own% since Adam 2:23 PM 12-02, his typed Own % first, TwoGun's where AB-Own% is blank). Every rule binds at once and one man counts toward
 // each rule he meets. A man with no figure counts toward no rule, on either side of any line.
-import { isNum } from "./is-num.js?v=9d8387b596a2";
-import { SLOTS } from "./slots.js?v=9d8387b596a2";
+import { isNum } from "./is-num.js?v=3b2f889de24a";
+import { SLOTS } from "./slots.js?v=3b2f889de24a";
 
 const N = SLOTS.length;
 /** The most rules one build takes (the panel stops at four, settings-panel.js MAX_LOW_RULES). */

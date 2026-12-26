@@ -2,9 +2,9 @@
 // another page) is replayed: his moves since the record he last saw are laid on the newer record and saved again, silently, up to REPLAY_ROUNDS rounds. A move that no longer applies
 // (the man is off the team, Out now, a sixth starter) or a man changed both here and there is said in one line at the team's foot; no move is dropped without a word.
 // The three records are first rebased onto this Tonight (buildTeam), so their scenario keys compare. Pure; runs in the browser too (tests/console_replay.test.mjs).
-import { buildTeam, recordOf } from "./console-model.js?v=9d8387b596a2";
-import { keyOf, outsOf } from "./console-engine.js?v=9d8387b596a2";
-import { STARTERS } from "./console-roles.js?v=9d8387b596a2";
+import { buildTeam, recordOf } from "./console-model.js?v=3b2f889de24a";
+import { keyOf, outsOf } from "./console-engine.js?v=3b2f889de24a";
+import { STARTERS } from "./console-roles.js?v=3b2f889de24a";
 
 /** How many save-and-replay rounds a refused save makes before it waits for his next change, said at the foot. */
 export const REPLAY_ROUNDS = 3;

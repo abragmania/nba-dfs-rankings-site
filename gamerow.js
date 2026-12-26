@@ -1,7 +1,7 @@
 // The one game-row check, shared by the server (its log cache) and the card (the server's answer), so a row the card
 // cannot draw is caught as a reasoned error and never reaches the table; plus the two calendar helpers both sides
 // share (month names, season labels), one copy each. Pure; no I/O.
-import { isoToEastern } from "./board-util.js?v=9d8387b596a2";
+import { isoToEastern, esc } from "./board-util.js?v=3b2f889de24a";
 const ET_DATE = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", month: "short", day: "numeric" });
 
 /** A fetch stamp for a footnote: "3:52 PM ET" when it is from today (`today` is "YYYY-MM-DD" Eastern), else "Oct 12, 3:52 PM ET". */
@@ -49,21 +49,25 @@ export const gamesProblem = (games, opts) => {
 };
 
 /** A game-log row's USG% cell from the card's usage state (card-usage.js): the figure for that date (this season's from
- *  our saved box scores, server/usage/box_usage.js), "…" while it loads, or a dash with the reason (never zero). A game
- *  left out of season figures (the NBA Cup Final, which ESPN's log lists) keeps its row with a dash saying so.
- *  dash(title) is the board's dash. */
-export function usgCell(date, usage, dash) {
+ *  our saved box scores, server/usage/box_usage.js), "…" while it loads, or a word with the reason in its hover (never a
+ *  zero or a dash). A game left out of season figures (the NBA Cup Final, which ESPN's log lists) keeps its row saying so. */
+export function usgCell(date, usage) {
   const wait = '<td class="u" title="Loading usage">…</td>';
+  // A missing figure is said in a word, its reason in the hover, never a dash.
+  const word = (text, why) => `<td class="u"><span class="miss nb" title="${esc(why)}">${text}</span></td>`;
   const f = logFault(usage);
   if (f?.wait) return wait;
-  if (f) return `<td class="u">${dash(f.cell)}</td>`;
+  if (f) return word("none", f.cell);
   const v = usage.data.game_usage.value;
   const left = leftOut(v, date);
-  if (left) return `<td class="u">${dash(left.why)}</td>`;
+  if (left) return word("left out", left.why);
   const g = v.games.find((x) => x.date === date);
   const why = gameFault(g);
   if (why)
-    return `<td class="u">${dash(why === "blank" && g.why ? `no USG% for this game: ${g.why}` : gameWhy(v)[why])}</td>`;
+    return word(
+      why === "noRow" && fromBoxes(v) ? "no box" : "none",
+      why === "blank" && g.why ? `no USG% for this game: ${g.why}` : gameWhy(v)[why],
+    );
   return `<td class="u">${g.usg.toFixed(1)}</td>`;
 }
 
@@ -156,12 +160,12 @@ export function usgNote(games, usage) {
   if (fromBoxes(v)) {
     const through =
       noRow && v.through ? ` (box scores saved through ${ET_DATE.format(Date.parse(`${v.through}T12:00:00Z`))})` : "";
-    why =
-      noRow && blank
-        ? `no box score is saved yet for ${noRow} and ${blank} lack${blank === 1 ? "s" : ""} what USG% needs${through}`
-        : noRow
-          ? `no box score of ${one ? "that game" : "those games"} is saved yet${through}`
-          : `${one ? "that game's box score lacks" : "those games' box scores lack"} what USG% needs`;
+    const say = (n, single, many) => (n ? `${n} game${n === 1 ? ` ${single}` : `s ${many}`}` : "");
+    const parts = [
+      say(noRow, "has no box score yet", "have no box score yet"),
+      say(blank, "has a box score without what usage needs", "have box scores without what usage needs"),
+    ].filter(Boolean);
+    return `${parts.join(" and ")}, so ${faults.length === 1 ? "its" : "their"} usage is blank${through}.${unread}`;
   } else {
     const read = noRow && v.as_of ? fetchedAt(v.as_of, usage.data.today) : null;
     const seen = read ? ` (log read ${read})` : "";

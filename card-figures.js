@@ -2,12 +2,12 @@
 // value and ownership, which stays in sight while the card scrolls; then the exposure line (Comb%, the Min % and Max % boxes of row-limits.js, opened by cell-editor.js); then DK per minute, the one collapsible
 // section, ours, ending in Tonight's two rows, ours over TwoGun's, each against his season in percent, with the gap beside them (Adam 11:50 AM 12-24). The long explanations are hover titles. The Opponent row is followed by one cell per stat (opp-view.js oppChipsHtml), green when the defense is weak on it and
 // red when strong. DOM-free strings, tested in node; a missing figure is the board's dash with its reason, never zero and never another man's (RULES R1, G62).
-import { esc, wholeText, figSourceWord } from "./board-util.js?v=9d8387b596a2";
-import { minGapOf, gapTitle, dkTonight, noTonight } from "./player-table.js?v=9d8387b596a2";
-import { tgMin } from "./lineup-proposals.js?v=9d8387b596a2";
-import { isNum, valuePer1k } from "./figures.js?v=9d8387b596a2";
-import { buildRows, bigOutOf, effectsOf, oppChipsHtml, dkText, stepPcts, shade, pctText } from "./opp-view.js?v=9d8387b596a2";
-import { limitBoxHtml } from "./row-limits.js?v=9d8387b596a2";
+import { esc, wholeText, figSourceWord } from "./board-util.js?v=3b2f889de24a";
+import { minGapOf, gapTitle, dkTonight, noTonight } from "./player-table.js?v=3b2f889de24a";
+import { tgMin } from "./lineup-proposals.js?v=3b2f889de24a";
+import { isNum, valuePer1k, outFor, doubtfulNow } from "./figures.js?v=3b2f889de24a";
+import { buildRows, bigOutOf, effectsOf, oppChipsHtml, dkText, stepPcts, shade, pctText } from "./opp-view.js?v=3b2f889de24a";
+import { limitBoxHtml } from "./row-limits.js?v=3b2f889de24a";
 
 /** TwoGun's own projection: its tg_projection, or the board's projection when TwoGun's is the figure on show (never his typed number as TwoGun's). */
 export const tgProj = (p) =>
@@ -20,6 +20,10 @@ export function tgRate(p) {
   if (!isNum(m)) return { value: null, why: "no TwoGun minutes in this pull, so no TwoGun DK/min" };
   return m > 0 ? { value: pr / m, why: null } : { value: null, why: "on 0 TwoGun minutes, so no TwoGun DK/min" };
 }
+
+/** An Out man's missing figure is said in these words, never a dash: TwoGun gives him none and he has no usage tonight. */
+const OUT_WORDS = '<span class="cf-out">out tonight</span>';
+const outTonight = (p) => outFor(p, { engine: true }) && !doubtfulNow(p);
 
 /** Whether the DK per minute section is open (Adam 4:02 PM 12-10): open by default; his choice is kept in the browser's localStorage across cards and reloads. */
 export const SEC_DEFAULT = Object.freeze({ rate: true });
@@ -56,7 +60,7 @@ const row = ({ label, labelHtml = "", note = "", mark = "", ours, cls = "" }) =>
   `<tr${cls ? ` class="${cls}"` : ""}><td${note ? ` title="${esc(note)}"` : ""}>${labelHtml || esc(label)}${mark}</td><td>${ours}</td></tr>`;
 
 /** Tonight (Adam 11:50 AM 12-24): ours over TwoGun's, each against his season DK/min in percent, and the gap between the two beside them. The gap is ours minus TwoGun's, as the Diff row of the table above, taken from the figures as shown. ours and tg: { value, why }. */
-function tonightHtml({ name, note, ours, tg, season, seasonWhy, dash }) {
+function tonightHtml({ name, note, ours, tg, season, seasonWhy, dash, out }) {
   const sign = (n) => (n > 0 ? "up" : n < 0 ? "dn" : "dim");
   const vs = (f) => {
     if (f.value === null) return dash(f.why);
@@ -64,9 +68,11 @@ function tonightHtml({ name, note, ours, tg, season, seasonWhy, dash }) {
     const t = Math.round(((f.value - season) / season) * 1000);
     return `<span class="${sign(t)}">${pctText(t)}</span>`;
   };
-  const line = (cls, label, f) =>
-    `<span class="tn-n ${cls}">${label}</span><span class="tn-s">${vs(f)}</span><b class="tn-v ${cls}">${f.value === null ? dash(f.why) : f.value.toFixed(3)}</b>`;
-  let gap = `<div class="tn-gap even">${dash(ours.value === null ? ours.why : tg.why)}</div>`;
+  const line = (cls, label, f) => {
+    const gone = out && f.value === null;
+    return `<span class="tn-n ${cls}">${label}</span><span class="tn-s">${gone ? "" : vs(f)}</span><b class="tn-v ${cls}">${gone ? OUT_WORDS : f.value === null ? dash(f.why) : f.value.toFixed(3)}</b>`;
+  };
+  let gap = ""; // with either figure missing there is no gap to show, so no box
   if (ours.value !== null && tg.value !== null) {
     const k = Math.round(Number(ours.value.toFixed(3)) * 1000) - Math.round(Number(tg.value.toFixed(3)) * 1000);
     const [cls, said] = k > 0 ? ["us", `${name} higher`] : k < 0 ? ["tg", "TwoGun higher"] : ["even", "Even"];
@@ -152,9 +158,14 @@ function versusHtml(p, num, whose, rate) {
   const line = (cls, name, cell) =>
     `<tr class="${cls}"><th>${esc(name)}</th>${cols.map((c) => `<td>${cell(c)}</td>`).join("")}</tr>`;
   const warn = gap ? ` <i class="gapw" title="${esc(gapTitle(gap))}">⚠</i>` : "";
+  const out = outTonight(p);
+  const tgRow =
+    out && !cols.some((c) => isNum(c.b))
+      ? `<tr class="tg"><th>TwoGun</th><td colspan="${cols.length}">${OUT_WORDS}</td></tr>`
+      : line("tg", "TwoGun", (c) => (out && !isNum(c.b) ? "" : num(c.b, c.f, c.noTg)));
   return (
     `<table class="cvs"><thead><tr><th></th>${cols.map((c) => `<th title="${esc(c.tip)}">${c.h}</th>`).join("")}</tr></thead><tbody>` +
-    `${line("me", whose || "Ours", (c) => num(c.a, c.f, c.no))}${line("tg", "TwoGun", (c) => num(c.b, c.f, c.noTg))}${line("df", "Diff", (c) => diff(c) + (c.h === "Min" ? warn : ""))}</tbody></table>`
+    `${line("me", whose || "Ours", (c) => num(c.a, c.f, c.no))}${tgRow}${line("df", "Diff", (c) => diff(c) + (c.h === "Min" ? warn : ""))}</tbody></table>`
   );
 }
 
@@ -182,7 +193,9 @@ function rateRows(p, num, off, dash, big, whose) {
       ours: num(p.dk_per_min, (v) => v.toFixed(3), p.dk_per_min_note ?? "no DK points per minute from the server"),
     }),
   ];
-  for (const r of steps) {
+  const out = outTonight(p);
+  for (const step of steps) {
+    const r = out && step.key === "usage" && e.usage.state !== "on" ? { ...step, ours: OUT_WORDS } : step;
     rows.push(row({ ...r, cls: /^Past seasons/.test(r.label) ? "ckey" : (r.cls ?? "") }));
     if (/^Opponent/.test(r.label)) rows.push(`<tr class="cfx"><td colspan="2">${oppChipsHtml(p)}</td></tr>`);
   }
@@ -198,6 +211,7 @@ function rateRows(p, num, off, dash, big, whose) {
       season: p.dk_per_min,
       seasonWhy: p.dk_per_min_note ?? "no season DK/min to set it against",
       dash,
+      out,
     }),
   );
   return { rows, total: ours, tgv: tg.value };
@@ -213,7 +227,9 @@ function rateSummary(p, dash, rate) {
     fg("", rate.total === null ? dash("no DK/min tonight") : rate.total.toFixed(3)),
     eff("opp", s?.opp, none),
     eff("pace", s?.pace, s ? "pace is not in this build of his rate" : none),
-    eff("usage", s?.usage, s ? "no usage step in this build of his rate" : none),
+    outTonight(p) && !isNum(s?.usage)
+      ? fg("usage", OUT_WORDS)
+      : eff("usage", s?.usage, s ? "no usage step in this build of his rate" : none),
   ];
 }
 

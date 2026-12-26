@@ -5,9 +5,9 @@
 // fewer than SMALL games is a hollow dot. One crosshair and one tooltip cover both panels: it snaps to the nearest
 // period and follows the pointer (arrow keys move it when the chart has focus). Team changes are dotted verticals
 // labelled "to ATL". The model comes from card-usage.js; everything here but wireChart is pure and DOM-free.
-import { isNum } from "./is-num.js?v=9d8387b596a2";
-import { esc, remScale } from "./board-util.js?v=9d8387b596a2";
-import { IPAD_QUERY } from "./columns.js?v=9d8387b596a2";
+import { isNum } from "./is-num.js?v=3b2f889de24a";
+import { esc, remScale } from "./board-util.js?v=3b2f889de24a";
+import { IPAD_QUERY } from "./columns.js?v=3b2f889de24a";
 
 // ph: each panel's height. Low on purpose (Adam 12-25: the graphs were far too big): the chart is a modest band of the card.
 export const DIMS = { W: 606, L: 42, R: 106, top: 27, ph: 60, gap: 48 };
@@ -157,7 +157,15 @@ export function chartParts(model) {
   const narrow = globalThis.matchMedia?.("(max-width:599px)").matches;
   // an iPad's chart stands in half the card: drawn narrower too, so its words do not shrink into fine print
   const ipad = !narrow && globalThis.matchMedia?.(IPAD_QUERY).matches;
-  const { W, L, R, top, ph, gap } = narrow ? { ...DIMS, W: 366, R: 104 } : ipad ? { ...DIMS, W: 480, R: 130 } : DIMS; // R holds "his avg 29.9%" whole; at 92 its % was off the drawing
+  const { W, L, R, top, ph, gap } = narrow
+    ? { ...DIMS, W: 366, R: 104 }
+    : ipad
+      ? { ...DIMS, W: 480, R: 130, ph: 68, gap: 58 }
+      : DIMS; // R holds "his avg 29.9%" whole; at 92 its % was off the drawing
+  // An iPad prints the chart's words at 15 units (player-card.css), so its rows stand further apart: letter width, the end labels' pitch, the year under its axis, the team change under that and its row height.
+  const words = ipad
+    ? { ch: 9, end: 19, year: 22, move: 42, row: 19 }
+    : { ch: 7.3, end: 17, year: 17, move: 33, row: 15 };
   const P = model.points,
     n = P.length,
     x0 = L,
@@ -166,21 +174,22 @@ export function chartParts(model) {
   const X = (i) => (n === 1 ? (x0 + x1) / 2 : x0 + padX + (i * (x1 - x0 - 2 * padX)) / (n - 1));
   const xs = P.map((_, i) => X(i));
   const axisY = top + ph + gap + ph;
-  // Team-change labels: each on the first row where its words clear the one before (about 7 units a letter at .ue-mvt's size).
+  // Team-change labels: each on the first row where its words clear the one before (words.ch units a letter at .ue-mvt's size); a label near an edge is moved inside the drawing.
   const moves = (model.moves ?? []).map((m) => ({
     ...m,
     x: m.mid || m.index === 0 ? X(m.index) : (X(m.index - 1) + X(m.index)) / 2,
   }));
   const ends = [];
   for (const m of moves) {
-    const half = (`to ${m.team}${m.mid ? " (mid-season)" : ""}`.length * 7) / 2;
+    const half = (`to ${m.team}${m.mid ? " (mid-season)" : ""}`.length * words.ch) / 2;
+    m.tx = Math.min(W - half, Math.max(half, m.x));
     let row = 0;
-    while (row < ends.length && m.x - half < ends[row] + 6) row++;
+    while (row < ends.length && m.tx - half < ends[row] + 6) row++;
     m.row = row;
-    ends[row] = m.x + half;
+    ends[row] = m.tx + half;
   }
   const rows = ends.length;
-  const H = axisY + 24 + rows * 15 + 4;
+  const H = axisY + words.year + 7 + rows * words.row + 4;
   let s = "";
   const Ys = METRICS.map((m, k) => {
     const y0 = top + k * (ph + gap);
@@ -225,7 +234,7 @@ export function chartParts(model) {
         txt: `league ${(flat ? lg.find((v) => v !== null) : lg[lgi]).toFixed(m.dp)}${m.unit}`,
         cls: "ue-rl",
       });
-    spreadLabels(items, 17, y0 + 4, y0 + ph - 2);
+    spreadLabels(items, words.end, y0 + 4, y0 + ph - 2);
     for (const it of items) {
       if (Math.abs(it.ly - it.y) > 1.5)
         s += `<polyline points="${x1},${it.y.toFixed(1)} ${x1 + 4},${it.y.toFixed(1)} ${x1 + 7},${it.ly.toFixed(1)}" class="ue-lead"/>`;
@@ -234,18 +243,18 @@ export function chartParts(model) {
     return Y;
   });
   // Shared x axis: ticks, labels (thinned so none collide), team changes.
-  const widest = Math.max(...P.map((p) => String(p.tick).length)) * 7.3; // 12px monospace labels (board.css .ue-xl)
+  const widest = Math.max(...P.map((p) => String(p.tick).length)) * words.ch; // monospace labels (player-card.css .ue-xl)
   const show = tickEvery(n, n > 1 ? xs[1] - xs[0] : 999, widest);
   // Both panels get the same ticks and labels under their own axis line (the top one sits in the gap above the lower title).
   for (const ay of [top + ph, axisY])
     P.forEach((p, i) => {
       s += `<line x1="${xs[i].toFixed(1)}" x2="${xs[i].toFixed(1)}" y1="${ay}" y2="${ay + 4}" class="ue-base"/>`;
       if (show(i))
-        s += `<text x="${xs[i].toFixed(1)}" y="${ay + 17}" class="ue-xl" text-anchor="middle">${esc(p.tick)}</text>`;
+        s += `<text x="${xs[i].toFixed(1)}" y="${ay + words.year}" class="ue-xl" text-anchor="middle">${esc(p.tick)}</text>`;
     });
   for (const m of moves) {
     s += `<line x1="${m.x.toFixed(1)}" x2="${m.x.toFixed(1)}" y1="${top - 4}" y2="${axisY + 6}" class="ue-mv"/>`;
-    s += `<text x="${m.x.toFixed(1)}" y="${axisY + 33 + m.row * 15}" class="ue-mvt" text-anchor="middle">to ${esc(m.team)}${m.mid ? " (mid-season)" : ""}</text>`;
+    s += `<text x="${m.tx.toFixed(1)}" y="${axisY + words.move + m.row * words.row}" class="ue-mvt" text-anchor="middle">to ${esc(m.team)}${m.mid ? " (mid-season)" : ""}</text>`;
   }
   s += `<line class="ue-xh" x1="0" x2="0" y1="${top - 4}" y2="${axisY}" visibility="hidden"/>`;
   METRICS.forEach((m, k) => {
