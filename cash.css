@@ -311,7 +311,7 @@ body.phone .lv-row small{white-space:nowrap}
 body.phone #cashv .mstep{height:2.75rem}
 body.phone #cashv .mstep .msb{width:2.75rem}
 /* the position filters and each man's Lock, Exclude, In and Out at thumb size (review 12-25, 23) */
-body.phone .cashv :is(.ck-row,.ck-lock,.ck-sat) .ck-b{height:2.75rem}
+body.phone .cashv :is(.ck-row,.ck-hero,.ck-lock,.ck-sat) .ck-b{height:2.75rem}
 body.phone .cashv .ck-io .ck-b{min-width:2.75rem}
 body.phone .live .lv-over{min-height:2.75rem}
 body.phone.cash-on .fbar .tabs button{min-height:2.75rem;min-width:2.75rem}
@@ -335,6 +335,8 @@ body.phone.cash-on .fbar .tabs button{min-height:2.75rem;min-width:2.75rem}
   body:not(.phone) .cashv .ck-mid{display:flex;flex-direction:column;min-height:0}
   body:not(.phone) .cashv .ck-mid>.ck-bs{margin-top:auto}
   body:not(.phone) .cashv :is(.ck-row,.ck-hero) :is(.ck-note,.ck-odds){flex:none;margin-bottom:0}
+  /* a compact card's news line takes the whole width, as its buttons do, and stands clear of them (beside the photo it broke with room to spare and sat on Lock and Exclude) */
+  body:not(.phone) .cashv .ck-row .ck-mid>:is(.ck-note,.ck-odds){margin:0 0 0.5rem -4.25rem;text-wrap:pretty}
   body:not(.phone) .cashv .ck-row:is(:has(.ck-odds),:has(.ck-note)){height:auto;min-height:9.25rem} /* his Questionable reason and the news line wrap as on the desktop, the card growing: never cut with an ellipsis (R72) */
   /* tap-sized buttons */
   body:not(.phone) .cashv :is(.ck-row,.ck-lock,.ck-sat) .ck-b{height:2.75rem}

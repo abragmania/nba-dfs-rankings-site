@@ -4,16 +4,16 @@
 // What the rows do not carry (games missed, comebacks, headshots) is one small answer for the whole slate asked for when the tab is open (GET .../gm, server/slate/gm-route.js), so switching teams asks
 // nothing. Who gains if a Questionable man sits is worked for the team on show by the what-if engine the Scenario tab and the cash ranks use, and so is the screen's own what-if (Adam 11:00 AM 12-22):
 // any man flipped to sit or, when out, to play, the team redrawn from the engine's answer. That is held on this page alone, is never saved, and ends with the team, the pull or the tab.
-import { questionNow } from "./cash-rank.js?v=00151198ecf5";
-import { oddsLabel, oddsHover } from "./q-odds.js?v=00151198ecf5";
-import { createHeads } from "./head-src.js?v=00151198ecf5";
-import { teamModel, gainsIf, seatsIf, whatIfRows, newsScore, newsMark, onStage } from "./gm-model.js?v=00151198ecf5";
-import { gainWords, whatIfWords } from "./gm-words.js?v=00151198ecf5";
-import { pickerHtml, sceneHtml, footHtml } from "./gm-cards.js?v=00151198ecf5";
-import { runWhatIf, emptyEdits } from "./whatif-model.js?v=00151198ecf5";
-import { outFor } from "./figures.js?v=00151198ecf5";
-import { teamStarted } from "./console-tipped.js?v=00151198ecf5";
-import { tipMs, slateRefMs } from "./board-util.js?v=00151198ecf5";
+import { questionNow } from "./cash-rank.js?v=b95e9feb8eda";
+import { oddsLabel, oddsHover } from "./q-odds.js?v=b95e9feb8eda";
+import { createHeads } from "./head-src.js?v=b95e9feb8eda";
+import { teamModel, gainsIf, seatsIf, whatIfRows, newsScore, newsMark, onStage } from "./gm-model.js?v=b95e9feb8eda";
+import { gainWords, whatIfWords } from "./gm-words.js?v=b95e9feb8eda";
+import { pickerHtml, sceneHtml, footHtml } from "./gm-cards.js?v=b95e9feb8eda";
+import { runWhatIf, emptyEdits } from "./whatif-model.js?v=b95e9feb8eda";
+import { outFor } from "./figures.js?v=b95e9feb8eda";
+import { teamStarted } from "./console-tipped.js?v=b95e9feb8eda";
+import { tipMs, slateRefMs } from "./board-util.js?v=b95e9feb8eda";
 
 const named = (men, max = 8) =>
   `${men.slice(0, max).join(", ")}${men.length > max ? ` and ${men.length - max} more` : ""}`;
@@ -190,7 +190,13 @@ export function createGmView({
       box.className = cls;
       return box;
     });
+    bar.addEventListener("scroll", cueMore, { passive: true });
     Object.assign(held, { bar: "", scene: "", notes: "", pick: null });
+  }
+  /** Marks the sides of the picker's row that have games out of sight, so gm.css can fade those edges. */
+  function cueMore() {
+    bar.classList.toggle("more-l", bar.scrollLeft > 2);
+    bar.classList.toggle("more-r", bar.scrollLeft + bar.clientWidth < bar.scrollWidth - 2);
   }
   /** Lights the picked team; on a phone, where the row scrolls, its game is brought into sight, on opening too (gm.css snaps the row, so no pill is cut). */
   function lightPick(team) {
@@ -235,6 +241,7 @@ export function createGmView({
     if (held.notes !== html.notes) notes.innerHTML = held.notes = html.notes;
     held.pick = team;
     fit();
+    cueMore();
   }
   /** The scene takes the screen below the bar: its top is read from the page, so a banner above it takes its own room. */
   function fit() {

@@ -426,8 +426,9 @@ body.phone .gm-stage .gm-none{position:static;grid-area:1/1/-1/2}
 body.phone .gm-bd{position:static;grid-area:1/1/-1/2;z-index:2;align-self:end;justify-self:center;transform:none;width:max-content;max-width:100%;padding:0.1rem 0.5rem;border-radius:0.9rem;font-size:0.875rem;line-height:1.25;text-align:center;white-space:normal}
 body.phone .gm-nb .gm-nn{grid-area:2/2/3/-1}
 body.phone .gm-nb .gm-nn u{font-size:1.125rem}
-body.phone .gm-nb .gm-nn>span{gap:0.35rem}
-body.phone .gm-nb .gm-nn b{font-size:min(2.25rem,calc((100cqw - 9.3rem - var(--k)*0.62rem)/var(--e)));line-height:2.25rem} /* the room left covers his salary beside the chip too */
+body.phone .gm-nb .gm-nn>span{flex-wrap:wrap;gap:0 0.35rem}
+/* one size for every name, never set smaller to fit: the last name has the line to itself, his position and salary under it, and one too long for that wraps */
+body.phone .gm-nb .gm-nn b{flex:0 0 100%;min-width:0;font-size:1.875rem;line-height:2rem;white-space:normal;overflow-wrap:anywhere}
 body.phone .gm-nb .gm-sal{margin-left:0}
 body.phone .gm-nb .gm-dk{font-size:1rem;padding:0 0.3rem}
 body.phone .gm-nb strong{grid-area:3/2;justify-self:start;font-size:2.25rem}
@@ -457,9 +458,9 @@ body.phone .gm-bn.top{padding:0;border:0;column-gap:0.4rem;white-space:normal} /
 body.phone .gm-bn .gm-th{grid-area:1/1}
 body.phone .gm-bn .gm-bt{grid-area:1/2;font-size:1rem}
 body.phone .gm-bn:not(.gm-ol) .gm-nn u{contain:inline-size;font-size:0.9375rem;white-space:normal} /* his first name and label never push his minutes away from his salary */
-body.phone .gm-bn .gm-nn>span{gap:0.3rem}
-body.phone .gm-bn:not(.gm-ol) .gm-nn b{font-size:min(1.375rem,calc((100cqw - var(--f)*1.05 - 7.9rem - var(--mv,0rem) - var(--k)*0.52rem)/var(--e)));line-height:1.6rem}
-body.phone .gm-bn:has(strong i){--mv:1.7rem}
+body.phone .gm-bn .gm-nn>span{flex-wrap:wrap;gap:0 0.3rem}
+/* one size for every bench name too; position and salary go under a name with no room beside it */
+body.phone .gm-bn .gm-bt .gm-nn b{max-width:100%;min-width:0;font-size:1.375rem;line-height:1.6rem;white-space:normal;overflow-wrap:anywhere}
 body.phone .gm-bn .gm-sal{margin-left:0;font-size:0.8125rem}
 body.phone .gm-bn strong{grid-area:1/3;align-self:end;min-width:0;text-align:left;font-size:1.5rem;line-height:1.6rem}
 body.phone .gm-bn strong :is(s,i){display:inline;margin-left:0.15rem;font-size:0.9375rem}
@@ -469,12 +470,11 @@ body.phone .gmv .gm-ol>i.gm-d{grid-area:1/3;justify-self:start}
 body.phone .gm-bn .gm-flip{grid-area:1/4;justify-self:start;align-self:end}
 body.phone .gm-bn .gm-gain{grid-area:2/2/3/-1}
 /* a man who plays: Sit stands under his minutes, not beside them, where it ran past the card and "Season debut" broke in two */
-body.phone .gm-bn:not(.gm-ol){grid-template-columns:auto auto minmax(0,1fr);row-gap:0.25rem}
+body.phone .gm-bn:not(.gm-ol){grid-template-columns:auto minmax(0,1fr) auto;row-gap:0.25rem}
 body.phone .gm-bn:not(.gm-ol) :is(.gm-th,.gm-bt){grid-row:1/3}
 body.phone .gm-bn:not(.gm-ol) strong{align-self:end}
 body.phone .gm-bn:not(.gm-ol) .gm-flip{grid-area:2/3;align-self:start}
 body.phone .gm-bn:not(.gm-ol) .gm-gain{grid-row:3}
-body.phone .gm-bn:not(.gm-ol) .gm-nn b{font-size:min(1.375rem,calc((100cqw - var(--f)*1.05 - 5.6rem - var(--mv,0rem) - var(--k)*0.52rem)/var(--e)))}
 body.phone .gm-bt small{white-space:nowrap}
 body.phone .gm-rm{min-height:2.5rem;align-content:center} /* each quiet line's Sit has its own 40 px */
 body.phone .gm-bc:empty{padding-top:0;padding-bottom:0.25rem} /* no bench: still the card's bottom edge */
@@ -496,6 +496,11 @@ body.phone .gm-bc:empty{padding-top:0;padding-bottom:0.25rem} /* no bench: still
   body.phone .gm-col:is([style*="--i:0"],[style*="--i:1"],[style*="--i:2"]){grid-row:2}body.phone .gm-bc:is([style*="--i:0"],[style*="--i:1"],[style*="--i:2"]){grid-row:3}
   body.phone .gm-col:is([style*="--i:3"],[style*="--i:4"]){grid-row:4}body.phone .gm-bc:is([style*="--i:3"],[style*="--i:4"]){grid-row:5}
 }
+body.phone .gm-pk .mk{z-index:1;top:0.1rem} /* clear of the start time over the pair, which cut the dot */
+/* games out of sight to a side (gm-view.js marks the row): that edge fades, taking no room and no tap */
+body.phone .gm-bar.more-l::before,body.phone .gm-bar.more-r::after{content:"";position:sticky;z-index:6;flex:0 0 2rem;align-self:stretch;pointer-events:none}
+body.phone .gm-bar.more-l::before{left:0;margin-right:-2.5rem;background:linear-gradient(90deg,var(--bg) 15%,transparent)}
+body.phone .gm-bar.more-r::after{right:0;margin-left:-2.5rem;background:linear-gradient(270deg,var(--bg) 15%,transparent)}
 /* an iPhone: three games fill the swipe row exactly, none cut at either edge (the side rules stand where its padding did, so nothing shows through them) */
 @media (max-width:599px){
   body.phone .gm-bar{margin:0 calc(-1*var(--gut));padding-left:0;padding-right:0;border:0 solid var(--bg);border-width:0 var(--gut);scroll-snap-type:x mandatory}

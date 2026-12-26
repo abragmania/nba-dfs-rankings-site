@@ -221,6 +221,8 @@ body.cv-on #card[hidden]{display:none} /* on a phone the closed player card was 
 }
 /* a finger's size */
 @media (max-width:1100px),(pointer:coarse){#constellation .cv-btn{min-height:2.9rem;min-width:4rem}}
+/* an iPad's 13px root made 2.9rem only 38 px */
+@media (pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1399px){#constellation .cv-btn{min-height:3.125rem}}
 
 /* visual QA 12-11 */
 #constellation .cv-ln{display:flex;align-items:center;justify-content:center;gap:0.25rem;white-space:nowrap}#constellation .cv-ln .logo{width:0.95rem;height:0.95rem;flex:none}#constellation .cv-ln b{display:inline}

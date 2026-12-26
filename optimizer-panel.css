@@ -285,20 +285,25 @@ body.phone #opt .tlim .tlist{margin-top:0.25rem;gap:0.25rem}
 body.phone #opt .tlim .tlr{--tlb:2.5rem;--tll:1.375rem;--tlk:2.25rem;column-gap:1rem;padding:0;font-size:0.8125rem}
 body.phone #opt .tlim .tlc input{width:var(--tlb);height:2.5rem;font-size:0.9375rem;padding:0}
 body.phone #opt .tlim .tlh{font-size:0.6875rem}
-/* A narrow panel (the iPad's right-hand panel, about 300px): smaller touch boxes so both teams of a game keep one line; the game's pair goes under them. */
+/* A narrow panel under a finger (a phone, the iPad's card): a game is one line, never a second one holding only its own pair. Each team's code stands under its logo so the six boxes have the line's width, the
+   game's pair after a rule, named "Game" in the header. */
 .opt .tlist{container-type:inline-size}
-@container (max-width:21rem){
-  body.phone #opt .tlim .tlr{--tlb:2.125rem;--tll:1.125rem;--tlk:1.875rem;column-gap:0.625rem}
-  body.phone #opt .tlim .tlc input{height:2.25rem}
-}
-/* A phone has no room for the game's pair beside its teams: each game is one boxed block, its two teams on one line and its own pair under the first team's boxes, named "Game" (the "@" alone on a line read as a stray) */
 @container (max-width:26rem){
-  body.phone #opt .tlim .tlist{gap:0.375rem}
-  body.phone #opt .tlim .tlr{border:1px solid var(--ln);padding:0.375rem;row-gap:0.375rem}
-  body.phone #opt .tlim .tlh{border-color:transparent;padding-top:0;padding-bottom:0}
-  body.phone #opt .tlim .tlc.g{flex-basis:100%}
-  body.phone #opt .tlim .tlc.g u{width:calc(var(--tll) + var(--tlk) + 0.25rem);text-align:left;font-size:0}
-  body.phone #opt .tlim .tlc.g u::after{content:"Game";font-size:0.75rem;font-weight:700;color:var(--mu)}
+  @media (pointer:coarse),(max-width:599px){
+    body #opt .tlim .tlist{gap:0.375rem}
+    body #opt .tlim .tlist>.tlr.tlr{--tll:1.25rem;flex-wrap:nowrap;align-items:center;column-gap:0.1875rem;border:0;padding:0}
+    body #opt .tlim .tlist>.tlr>.tlc{display:grid;flex:1 1 2.125rem;min-width:0;grid-template-columns:1.75rem repeat(2,minmax(0,1fr));justify-items:center;align-content:center;gap:0 0.1875rem}
+    body #opt .tlim .tlist>.tlr>.tlc.g{flex:1 1 0.5rem;grid-template-columns:repeat(2,minmax(0,1fr));padding-left:0.25rem;border-left:1px solid var(--ln)}
+    body #opt .tlim .tlist .tlc :is(.logo,.chipx){grid-area:1/1;align-self:end}
+    body #opt .tlim .tlist .tlc b{grid-area:2/1;align-self:start;width:auto;font-size:0.625rem;line-height:1.2}
+    body #opt .tlim .tlist .tlc input{grid-row:1 / span 2;width:100%;min-width:0;height:2.5rem;padding:0}
+    body #opt .tlim .tlist .tlc.g u{display:none}
+    body #opt .tlim .tlist>.tlh.tlh{height:auto;font-size:0.625rem}
+    body #opt .tlim .tlist>.tlh .tlc :is(s,i){grid-row:2;width:auto}
+    body #opt .tlim .tlist>.tlh .tlc i{font-style:normal}
+    body #opt .tlim .tlist>.tlh .tlc.g u{display:block;grid-area:1/1/2/-1;width:auto;font-size:0}
+    body #opt .tlim .tlist>.tlh .tlc.g u::after{content:"Game";font-size:0.625rem;font-weight:700;color:var(--mu)}
+  }
 }
 /* The Rules section kept compact: the rule's name reads as text until touched, the team pickers are logo buttons, and every man listed carries his team's logo. */
 .opt .lgs input.lgnm{border-color:transparent;background:none;padding-left:0.125rem;font-weight:700}
@@ -313,15 +318,14 @@ body.phone #opt .tlim .tlh{font-size:0.6875rem}
 .opt .lgpick .logo,.opt .lgpick .chipx,.opt .lgs .ovc .logo,.opt .lgs .ovc .chipx{width:1rem;height:1rem;flex:none}
 .opt .lgs .ovc .logo,.opt .lgs .ovc .chipx{margin-right:0.25rem}
 body.phone #opt .tlim .tltop button{flex:none}
-/* An iPad either way up gets the desktop panel as a 23rem card (ui-sweep.css, the same query): the settings, Team limits and Rules at tap size, the grid's boxes kept small
-   enough that both teams and the game's pair stay on one line in the card. */
+/* An iPad either way up gets the desktop panel as a 23rem card (ui-sweep.css, the same query): the settings, Team limits and Rules at tap size (a game's one line of boxes is above). */
 @media (pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1399px){
   body:not(.phone) .opt .blkh{min-height:2.75rem;font-size:0.8125rem}
   body:not(.phone) .opt .set.row{gap:0.375rem 0.5rem;padding-left:0.75rem;padding-right:0.75rem}
   body:not(.phone) .opt .set.row input{height:2.25rem;font-size:0.9375rem}
   body:not(.phone) .opt .set.row .tlall{height:2.25rem}
-  body:not(.phone) .opt .tlr{--tlb:1.875rem;--tlk:1.625rem;column-gap:0.5rem}
-  body:not(.phone) .opt .tlim .tlc input{height:2.25rem;font-size:0.875rem}
+  body:not(.phone) #opt .tlim{padding-left:0.625rem;padding-right:0.625rem}
+  body:not(.phone) #opt .tlim .tlist .tlc input{height:3.125rem;font-size:0.9375rem} /* 40 px on the iPad's 13px root */
   body:not(.phone) .opt .tltop button{min-height:2.5rem}
   body:not(.phone) .opt :is(.lgsw,.lged,.lgnot,.lgadd button,.lgeb button,.lgx){min-height:2.5rem;min-width:2.5rem}
   body:not(.phone) .opt :is(.lge select,.lgs input){min-height:2.25rem}
@@ -384,8 +388,8 @@ body.phone #opt .lgt .logo,body.phone #opt .lgt .chipx{width:1.5rem;height:1.5re
 /* Cash has its Build on switch on the same line, so the count box and the gaps are tighter there than the plain count line's: the three fit the narrow panel. */
 body .opt .cntrow.bld{column-gap:0.5rem;padding-left:0.625rem;padding-right:0.625rem}
 body .opt .cntrow.bld label{gap:0.375rem}
-body .opt .cntrow.bld input{width:2.5rem}
-.opt .cntrow.bld>.gorun{flex:1;min-width:5rem}
+body .opt .cntrow.bld input{width:3rem;padding-left:0.25rem;padding-right:0.25rem} /* four digits */
+.opt .cntrow.bld>.gorun{flex:1;min-width:4.25rem}
 .opt .cntrow.bld>.gorun:has(.stop){flex-basis:100%} /* a running build's Build, Stop and count take their own line */
 .opt>.act{position:sticky;top:calc(var(--cnth,0rem) + var(--luh,0rem) - 0.25rem);z-index:2;margin:0;padding:0.5rem 1rem 0.5rem;background:var(--p);border-bottom:1px solid var(--ln)}
 .opt .gorun{display:flex;flex-wrap:wrap;gap:0.5rem}
