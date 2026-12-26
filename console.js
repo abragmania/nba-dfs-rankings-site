@@ -2,7 +2,7 @@
 // inputs route; his work saves to the slate's scenarios.json as he goes, and each change goes to the board and the optimizer by itself
 // (console-auto.js), so there is no Apply step. This file holds the shared state, drawing, loading and the screen's clicks and keys;
 // console-moves.js acts on the state.
-import { esc, isoToEastern, tipWhen, byTip } from "./board-util.js?v=f0f797c6d9a4";
+import { esc, isoToEastern, tipWhen, byTip } from "./board-util.js?v=4e85d4414be2";
 import {
   buildModel,
   buildTeam,
@@ -12,12 +12,12 @@ import {
   rolesText,
   savedBehind,
   typedText,
-} from "./console-model.js?v=f0f797c6d9a4";
-import { depthHtml } from "./console-depth.js?v=f0f797c6d9a4";
-import { readWhatifs, loadPicked } from "./console-whatif.js?v=f0f797c6d9a4";
-import { firstPlaying, jumpTeam, pushHist, saveDirty } from "./console-moves.js?v=f0f797c6d9a4";
-import { roleMarksFootHtml } from "./console-role-foot.js?v=f0f797c6d9a4";
-import { cardApi } from "./console-card.js?v=f0f797c6d9a4";
+} from "./console-model.js?v=4e85d4414be2";
+import { depthHtml } from "./console-depth.js?v=4e85d4414be2";
+import { readWhatifs, loadPicked } from "./console-whatif.js?v=4e85d4414be2";
+import { firstPlaying, jumpTeam, pushHist, saveDirty } from "./console-moves.js?v=4e85d4414be2";
+import { roleMarksFootHtml } from "./console-role-foot.js?v=4e85d4414be2";
+import { cardApi } from "./console-card.js?v=4e85d4414be2";
 import {
   createAutoApply,
   createPullReads,
@@ -29,16 +29,16 @@ import {
   resendChanged,
   resultSigs,
   sendFootText,
-} from "./console-auto.js?v=f0f797c6d9a4";
-import { landingHtml, teamBarOf, withAllChip } from "./console-all.js?v=f0f797c6d9a4";
-import { chartChange, wireChartDrag, showInjured } from "./console-chart-ui.js?v=f0f797c6d9a4";
-import { clearQueued } from "./instant-pins.js?v=f0f797c6d9a4";
-import { replayTeam, rebaseHistory, replayHistory, BESIDE } from "./console-replay.js?v=f0f797c6d9a4";
-import { footNotes, splitLines } from "./foot-notes.js?v=f0f797c6d9a4";
-import { keepInput, readNews, FILTER_KEY, readStore, newsOpt } from "./console-store.js?v=f0f797c6d9a4";
-import { commitBox, onClick, onKey } from "./console-input.js?v=f0f797c6d9a4";
-import { WAIT_LINE } from "./wait-fetch.js?v=f0f797c6d9a4";
-export { stepPin, undoKeyApplies } from "./console-input.js?v=f0f797c6d9a4";
+} from "./console-auto.js?v=4e85d4414be2";
+import { landingHtml, teamBarOf, withAllChip } from "./console-all.js?v=4e85d4414be2";
+import { chartChange, wireChartDrag, showInjured } from "./console-chart-ui.js?v=4e85d4414be2";
+import { clearQueued } from "./instant-pins.js?v=4e85d4414be2";
+import { replayTeam, rebaseHistory, replayHistory, BESIDE } from "./console-replay.js?v=4e85d4414be2";
+import { footNotes, splitLines } from "./foot-notes.js?v=4e85d4414be2";
+import { keepInput, readNews, FILTER_KEY, readStore, newsOpt } from "./console-store.js?v=4e85d4414be2";
+import { commitBox, onClick, onKey } from "./console-input.js?v=4e85d4414be2";
+import { WAIT_LINE } from "./wait-fetch.js?v=4e85d4414be2";
+export { stepPin, undoKeyApplies } from "./console-input.js?v=4e85d4414be2";
 
 /** A console write of his minutes or DK/min on a man: a board number for the same man and kind not yet sent is older and dropped first, and one being
  *  written now lands before this one (instant-pins.js clearQueued), so the console's is the last word (review 11-21 F10, as card-role.js does). */

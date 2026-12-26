@@ -2,12 +2,12 @@
 // value and ownership, which stays in sight while the card scrolls; then the exposure line (Comb%, the Min % and Max % boxes of row-limits.js, opened by cell-editor.js); then DK per minute, the one collapsible
 // section, ours, ending in Tonight's two rows, ours over TwoGun's, each against his season in percent, with the gap beside them (Adam 11:50 AM 12-24). The long explanations are hover titles. The Opponent row is followed by one cell per stat (opp-view.js oppChipsHtml), green when the defense is weak on it and
 // red when strong. DOM-free strings, tested in node; a missing figure is the board's dash with its reason, never zero and never another man's (RULES R1, G62).
-import { esc, wholeText, figSourceWord } from "./board-util.js?v=f0f797c6d9a4";
-import { minGapOf, gapTitle, dkTonight, noTonight } from "./player-table.js?v=f0f797c6d9a4";
-import { tgMin } from "./lineup-proposals.js?v=f0f797c6d9a4";
-import { isNum, valuePer1k, outFor, doubtfulNow } from "./figures.js?v=f0f797c6d9a4";
-import { buildRows, bigOutOf, effectsOf, oppChipsHtml, dkText, stepPcts, shade, pctText } from "./opp-view.js?v=f0f797c6d9a4";
-import { limitBoxHtml } from "./row-limits.js?v=f0f797c6d9a4";
+import { esc, wholeText, figSourceWord } from "./board-util.js?v=4e85d4414be2";
+import { minGapOf, gapTitle, dkTonight, noTonight } from "./player-table.js?v=4e85d4414be2";
+import { tgMin } from "./lineup-proposals.js?v=4e85d4414be2";
+import { isNum, valuePer1k, outFor, doubtfulNow } from "./figures.js?v=4e85d4414be2";
+import { buildRows, bigOutOf, effectsOf, oppChipsHtml, dkText, stepPcts, shade, pctText } from "./opp-view.js?v=4e85d4414be2";
+import { limitBoxHtml } from "./row-limits.js?v=4e85d4414be2";
 
 /** TwoGun's own projection: its tg_projection, or the board's projection when TwoGun's is the figure on show (never his typed number as TwoGun's). */
 export const tgProj = (p) =>
@@ -186,7 +186,7 @@ function rateRows(p, num, off, dash, big, whose) {
     tag = p.dk_per_min_tag
       ? `<sup title="${p.dk_per_min_tag === "LY" ? "last season's figure" : `${esc(p.dk_per_min_tag)} sample`}">${esc(p.dk_per_min_tag)}</sup>`
       : "";
-  // The double-double bonus takes no row of its own (Adam 6:42 PM 12-10): a tiny dim note on the Tonight row, and in its hover; the bonus sits inside the Past seasons + DD bonus row (Adam 5:20 PM 12-14), so the rows add up to Tonight.
+  // The double-double bonus takes no row of its own (Adam 6:42 PM 12-10): a tiny dim note on the Tonight row, and in its hover; the bonus sits inside the first build row (Past seasons, College start or plain DD bonus: opp-view.js BASE_WORDS; Adam 5:20 PM 12-14), so the rows add up to Tonight.
   const dd = e?.bonus?.state === "on" ? dkText(Math.round(e.bonus.dk * 1000)) : null;
   const build = buildRows(p, dash, big).filter((r) => r.key !== "bonus"),
     sum = e ? build.find((r) => r.cls === "csum") : null,
@@ -205,10 +205,11 @@ function rateRows(p, num, off, dash, big, whose) {
   const out = outTonight(p);
   for (const step of steps) {
     const r = out && step.key === "usage" && e.usage.state !== "on" ? { ...step, ours: OUT_WORDS } : step;
-    rows.push(row({ ...r, cls: /^Past seasons/.test(r.label) ? "ckey" : (r.cls ?? "") }));
+    rows.push(row({ ...r, cls: r.key === "base" ? "ckey" : (r.cls ?? "") }));
     if (/^Opponent/.test(r.label)) rows.push(`<tr class="cfx"><td colspan="2">${oppChipsHtml(p)}</td></tr>`);
   }
-  const note = `Tonight's DK/min: his projection ÷ his minutes${dd === null ? "" : `; the rows above add up to it (the double-double bonus ${dd} is inside Past seasons + DD bonus)`}; TwoGun's is his projection ÷ his minutes`;
+  const baseLabel = build.find((r) => r.key === "base")?.label ?? "the first row";
+  const note = `Tonight's DK/min: his projection ÷ his minutes${dd === null ? "" : `; the rows above add up to it (the double-double bonus ${dd} is inside ${baseLabel})`}; TwoGun's is his projection ÷ his minutes`;
   const ours = typed && Number.isFinite(sumNum) ? sumNum : (ton ?? (Number.isFinite(sumNum) ? sumNum : null));
   rows.push(
     tonightHtml({

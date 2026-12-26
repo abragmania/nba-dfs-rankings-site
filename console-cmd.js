@@ -1,8 +1,8 @@
 // The console's command box: text to { msg, run }. `run` is null when the text cannot be carried out, and msg says why. It reads the
 // model through `c` and acts only through the actions on `c`, so the page wires it up once and the tests can drive it.
-import { keyOf } from "./console-engine.js?v=f0f797c6d9a4";
-import { label, lastName, plain, savedFor } from "./console-model.js?v=f0f797c6d9a4";
-import { aOrAn } from "./figures.js?v=f0f797c6d9a4";
+import { keyOf } from "./console-engine.js?v=4e85d4414be2";
+import { label, lastName, plain, savedFor } from "./console-model.js?v=4e85d4414be2";
+import { aOrAn } from "./figures.js?v=4e85d4414be2";
 
 export const FN = { m: "min", u: "usg", d: "dk/min", p: "proj" };
 const FMAP = {

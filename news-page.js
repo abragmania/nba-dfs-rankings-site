@@ -1,11 +1,11 @@
 // The News tab's markup (news-model.js has the data; lineup-bar.js owns the clicks and the proposals' rows): the games in slate order, the two teams of a game side by side, each
 // team's five, bench and Out men, one line a man; and the sticky log on the right, newest first, filterable to a team. Pure strings, tested in node. Look: lineup-bar.css (nw-).
 // teamHtml, gamesHtml and logHtml take their model and return their HTML, so the Console can reuse them without a second copy.
-import { esc, logo, nameOpen, outNameOpen } from "./board-util.js?v=f0f797c6d9a4";
-import { teamColors } from "./teams.js?v=f0f797c6d9a4";
-import { timeLabel, noReadLine } from "./news-model.js?v=f0f797c6d9a4";
-import { footNotes, splitLines } from "./foot-notes.js?v=f0f797c6d9a4";
-import { isNum } from "./is-num.js?v=f0f797c6d9a4";
+import { esc, logo, nameOpen, outNameOpen } from "./board-util.js?v=4e85d4414be2";
+import { teamColors } from "./teams.js?v=4e85d4414be2";
+import { timeLabel, noReadLine } from "./news-model.js?v=4e85d4414be2";
+import { footNotes, splitLines } from "./foot-notes.js?v=4e85d4414be2";
+import { isNum } from "./is-num.js?v=4e85d4414be2";
 
 const dash = '<span class="nwd">—</span>';
 const f1 = (v) => (isNum(v) ? v.toFixed(1) : null);

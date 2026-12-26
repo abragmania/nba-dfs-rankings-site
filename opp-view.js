@@ -2,8 +2,8 @@
 // rows and the player card. Every figure is read from his rate's step effects (rate-effects.js, on the board row as our_rate.effects); a percent is a step's DK/min over his DK/min before
 // tonight's game (effects.before), so the parts and their net share one base. The net shown is the sum of the parts as shown (each rounded first), so the parts on screen add up to it.
 // A step his rate was made without says "not in build" ("n/a" in the narrow Pace cell), a factor with no figure is the dash with its reason, never a 0 (G62). Pure strings and one open-row set; tests/rate_effects.test.mjs.
-import { esc } from "./board-util.js?v=f0f797c6d9a4";
-import { OPP_PARTS } from "./rate-effects.js?v=f0f797c6d9a4";
+import { esc } from "./board-util.js?v=4e85d4414be2";
+import { OPP_PARTS } from "./rate-effects.js?v=4e85d4414be2";
 
 const LABEL = Object.fromEntries(OPP_PARTS);
 /** His step effects from the board row, or null. */
@@ -218,6 +218,30 @@ export function usageLabelHtml(x, usg = null, big = null) {
   return `Usage${fig ? ` <b class="cfug">${esc(fig)}</b>` : ""}${who ? `<span class="cfout">${esc(who)}</span>` : ""}`;
 }
 
+/** What his base rate holds besides this season, from the row's our_rate (minutes/board.js rateFacts): "college" (a rookie's college start), "season" (no past season and no college start: this season alone), else "past". Pure. */
+export function baseKind(o) {
+  if (o?.college === true) return "college";
+  return Array.isArray(o?.prior_seasons) && o.prior_seasons.length === 0 ? "season" : "past";
+}
+/** The first build row's words per baseKind. */
+export const BASE_WORDS = Object.freeze({
+  past: {
+    label: "Past seasons + DD bonus",
+    note: "this season's DK/min blended with his past seasons', his double-double bonus added, against this season's alone",
+    why: "his past seasons and double-double bonus against this season's DK/min alone",
+  },
+  college: {
+    label: "College start + DD bonus",
+    note: "this season's DK/min blended with his college start (counted only in his first NBA minutes), his double-double bonus added, against this season's alone",
+    why: "his college start and double-double bonus against this season's DK/min alone",
+  },
+  season: {
+    label: "DD bonus",
+    note: "this season's DK/min with his double-double bonus added, against this season's alone",
+    why: "his double-double bonus on this season's DK/min",
+  },
+});
+
 /** The card's DK/min build rows (card-figures.js): past seasons and the double-double bonus (his base with the bonus, against the card's Season row), opponent net with its factor list as a note, pace, usage boost, the third-year step, then the sum. */
 export function buildRows(p, dash, big = null) {
   const e = effectsOf(p);
@@ -248,17 +272,17 @@ export function buildRows(p, dash, big = null) {
   const base = thou(e.season) + (by.bonus?.state === "on" ? by.bonus.k : 0),
     hasSeason = typeof p.dk_per_min === "number" && Number.isFinite(p.dk_per_min),
     rk = hasSeason ? base - thou(p.dk_per_min) : 0;
-  const recent = hasSeason
-    ? {
-        label: "Past seasons + DD bonus",
-        note: "this season's DK/min blended with his past seasons', his double-double bonus added, against this season's alone",
-        ours: `${(base / 1000).toFixed(3)} ${fig({ state: "on", factor: null, k: rk, t: tenths(rk / 1000, p.dk_per_min), why: "his past seasons and double-double bonus against this season's DK/min alone" })}`,
-      }
-    : {
-        label: "Past seasons + DD bonus",
-        note: "this season's DK/min blended with his past seasons', his double-double bonus added, against this season's alone",
-        ours: `${(base / 1000).toFixed(3)} ${dash("no season DK/min to compare with, so his base rate is the starting line")}`,
-      };
+  // Named for what his base holds (Adam 4:40 PM 12-26): past seasons, a rookie's college start in his first NBA minutes, or neither (this season alone)
+  const kind = baseKind(p.our_rate),
+    { label, note, why } = BASE_WORDS[kind];
+  const recent = {
+    key: "base",
+    label,
+    note,
+    ours: hasSeason
+      ? `${(base / 1000).toFixed(3)} ${fig({ state: "on", factor: null, k: rk, t: tenths(rk / 1000, p.dk_per_min), why })}`
+      : `${(base / 1000).toFixed(3)} ${dash("no season DK/min to compare with, so his base rate is the starting line")}`,
+  };
   return [
     recent,
     { label: `Opponent${p.opponent ? ` (${p.opponent})` : ""}, net`, note: `factors: ${factors}`, ours: net },
