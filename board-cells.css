@@ -339,6 +339,8 @@ body:not(.phone) #tbody td.pl{padding-right:0.375rem}
 .cons{--k:var(--am);display:inline-grid;justify-items:center;width:2rem;font-size:0.8125rem;font-weight:600;line-height:1.05;color:var(--k)}
 .cons::after{content:"";width:100%;height:0.1875rem;margin-top:0.1875rem;border-radius:0.1rem;background:linear-gradient(90deg,var(--k) var(--f),color-mix(in srgb,var(--tx) 14%,transparent) var(--f))}
 .cons.hi{--k:var(--gr)}.cons.lo{--k:var(--rd)}
+/* no figure: a quiet word in the score's own width, its reason on hover and on a tap */
+button.nofig{border:0;background:none;padding:0;min-width:2rem;min-height:2rem;font:inherit;font-size:0.75rem;font-weight:400;color:var(--dim);text-decoration:underline dotted;text-underline-offset:0.1875rem;cursor:help}
 #tbody td.opp{padding-left:0.25rem;padding-right:0.25rem}
 /* a dimmed row dims these two with the rest: their own 0.85 above outranked the row's dim, so they stood out most (review 12-25, 47) */
 #tbody tr.blk td:is(.opp,.pace){opacity:.42}

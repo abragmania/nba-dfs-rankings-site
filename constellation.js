@@ -4,15 +4,15 @@
 // sortable table) is a small secondary toggle. The rail keeps the lineup, the running totals and the optimizer's own finishes (the Cash optimizer with the locked men hand-picked: POST /optimize handPicks, no second
 // optimizer). At the start the middle holds Top plays tonight as planets. The order is the cash ranks' (cash-rank.js: the share of the near-optimal lineups), never raw projection. A man who does not fit is a dim grey planet in his ranked place
 // with why: over by $X, no spot left for a C, or both (constellation-math.js). Wiring follows the Log tab (log-tab.js); Save writes the lineup the way the Lineups tab does (POST /lineups).
-import { SLOTS, SALARY_CAP } from "./slots.js?v=82188ec268ff";
-import { cashRanks, leaveOut } from "./cash-rank.js?v=82188ec268ff";
-import { createShareAsk } from "./cash-share.js?v=82188ec268ff";
-import { createHeads } from "./head-src.js?v=82188ec268ff";
-import { createOddsClock } from "./q-odds.js?v=82188ec268ff";
-import { withWhatif } from "./build-progress.js?v=82188ec268ff";
-import { changeWords } from "./whatif-layer.js?v=82188ec268ff";
-import { esc } from "./board-util.js?v=82188ec268ff";
-import { buildRows, bigOuts, teamSituation } from "./constellation-rows.js?v=82188ec268ff";
+import { SLOTS, SALARY_CAP } from "./slots.js?v=c5bb32660977";
+import { cashRanks, leaveOut } from "./cash-rank.js?v=c5bb32660977";
+import { createShareAsk } from "./cash-share.js?v=c5bb32660977";
+import { createHeads } from "./head-src.js?v=c5bb32660977";
+import { createOddsClock } from "./q-odds.js?v=c5bb32660977";
+import { withWhatif } from "./build-progress.js?v=c5bb32660977";
+import { changeWords } from "./whatif-layer.js?v=c5bb32660977";
+import { esc } from "./board-util.js?v=c5bb32660977";
+import { buildRows, bigOuts, teamSituation } from "./constellation-rows.js?v=c5bb32660977";
 import {
   EMPTY,
   applyFinish,
@@ -36,7 +36,7 @@ import {
   LIST_COLUMNS,
   colOf,
   fitsSlot,
-} from "./constellation-math.js?v=82188ec268ff";
+} from "./constellation-math.js?v=c5bb32660977";
 import {
   planetInner,
   previewInner,
@@ -51,8 +51,8 @@ import {
   reasonsHtml,
   lastName,
   K,
-} from "./constellation-view.js?v=82188ec268ff";
-import { keyed, tween, pulse, flyFrom, reduced } from "./constellation-dom.js?v=82188ec268ff";
+} from "./constellation-view.js?v=c5bb32660977";
+import { keyed, tween, pulse, flyFrom, reduced } from "./constellation-dom.js?v=c5bb32660977";
 
 const POS = {
   PG: [12.5, 18],

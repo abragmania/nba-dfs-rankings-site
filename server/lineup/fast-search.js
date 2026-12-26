@@ -3,10 +3,10 @@
 // no file; the same seed gives the same lineups. optimize.js hands its answer to the exact search as a starting best for a short
 // run, so an easy build still comes back proven best. Every lineup answers to every hard rule; checkFastLineup recounts it from
 // scratch before it leaves here. Cash never comes here.
-import { SLOTS } from "../../slots.js?v=82188ec268ff";
-import { EPS } from "./bound.js?v=82188ec268ff";
-import { ruleMet, ruleShort } from "../../own-rules.js?v=82188ec268ff";
-import { logicHolds, logicGap, boostDelta, boostCeiling } from "./exact-search.js?v=82188ec268ff";
+import { SLOTS } from "../../slots.js?v=c5bb32660977";
+import { EPS } from "./bound.js?v=c5bb32660977";
+import { ruleMet, ruleShort } from "../../own-rules.js?v=c5bb32660977";
+import { logicHolds, logicGap, boostDelta, boostCeiling } from "./exact-search.js?v=c5bb32660977";
 
 const N = SLOTS.length;
 const FULL = (1 << N) - 1;

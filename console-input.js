@@ -1,5 +1,5 @@
 // The Console's click and key handling: the box commit, the row restore, the minute steps, the click handler and the undo and redo keys, moved out of console.js.
-import { calc } from "./console-model.js?v=82188ec268ff";
+import { calc } from "./console-model.js?v=c5bb32660977";
 import {
   clearStanding,
   dropMark,
@@ -10,14 +10,14 @@ import {
   toggleOut,
   toggleStarter,
   undo,
-} from "./console-moves.js?v=82188ec268ff";
-import { PIN_MAX } from "./override-limits.js?v=82188ec268ff";
-import { stepMinutes } from "./min-step.js?v=82188ec268ff";
-import { keyOf } from "./console-engine.js?v=82188ec268ff";
-import { chartClick } from "./console-chart-ui.js?v=82188ec268ff";
-import { setPick } from "./console-picks.js?v=82188ec268ff";
-import { FILTER_KEY, dismissKey, writeStore, readDismissed } from "./console-store.js?v=82188ec268ff";
-import { afterBoard, render } from "./console.js?v=82188ec268ff";
+} from "./console-moves.js?v=c5bb32660977";
+import { PIN_MAX } from "./override-limits.js?v=c5bb32660977";
+import { stepMinutes } from "./min-step.js?v=c5bb32660977";
+import { keyOf } from "./console-engine.js?v=c5bb32660977";
+import { chartClick } from "./console-chart-ui.js?v=c5bb32660977";
+import { setPick } from "./console-picks.js?v=c5bb32660977";
+import { FILTER_KEY, dismissKey, writeStore, readDismissed } from "./console-store.js?v=c5bb32660977";
+import { afterBoard, render } from "./console.js?v=c5bb32660977";
 
 /** A typed minutes or DK/min box closed with a new number: it becomes his mark; an empty box drops the mark. A bad number is refused, said, and put back. */
 export function commitBox(c, inp) {

@@ -425,3 +425,21 @@ body:not(.phone) #lineups .lc .capt>span>b{font-size:0.8125rem}
   html body.phone #lineups .crow.lead .swb{width:1.25rem;position:relative}
   html body.phone #lineups .crow.lead .swb::after{content:"";position:absolute;inset:-0.5rem -0.125rem}
 }
+/* A phone held upright: the strip over the cards is drawn closer so the first man comes up the screen; every control stays */
+@media (max-width:599px){
+  html body.phone #lineups .lt-lx{margin:0 0 0.125rem}
+  html body.phone #lineups>.lt-lx button,html body.phone #lineups .lt-bar button,html body.phone #lineups .lt-bar input.lt-q,html body.phone #lineups .lt-acts button.lt-dl{min-height:2.5rem}
+  html body.phone #lineups .lt-bar{gap:0.125rem 0.375rem;margin-bottom:0.125rem}
+  /* the filter shares the Recently generated / Saved row, the kinds and views on the row under them */
+  html body.phone #lineups .lt-bar>*{order:2}
+  html body.phone #lineups .lt-bar>.lt-tabs:first-child{order:0}
+  html body.phone #lineups .lt-bar>.lt-q{order:1;flex:1 1 5rem;padding:0 0.1875rem}
+  html body.phone #lineups .lt-bar>.lt-tabs:first-child button{padding-left:0.4375rem;padding-right:0.4375rem}
+  html body.phone #lineups .lt-q::placeholder{font-size:0.6875rem}
+  html body.phone #lineups .lt-acts{margin-bottom:0.125rem}
+  /* a build's head: its title over its skipped count, Remove build beside the two */
+  html body.phone #lineups .lt-bh{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:0.5rem;row-gap:0;align-items:center;margin-bottom:0}
+  html body.phone #lineups .lt-bh>*{grid-column:1}
+  html body.phone #lineups .lt-bh>button{grid-column:2;grid-row:1 / span 2;margin:0}
+  html body.phone #lineups .lt-bh>.lt-bl{grid-column:1 / -1}
+}

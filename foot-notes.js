@@ -1,7 +1,7 @@
 // The tabs' explaining text (Adam 10:00 AM 12-01: "all the footer text and explanatory stuff is not going to be read, ever"): a tab draws only what he must act on (a warning,
 // kept short in the tab) and hands every other line here; the pull dropdown's Notes section (foot-sections.js, pull-now.js) shows them, counted by tab, so nothing is dropped (G62, G64).
 // An explanation tied to one figure is a tap-to-reveal "i" beside it (whyHtml), never a standing block. Pure strings plus one small registry (no browser needed to test it).
-import { esc } from "./board-util.js?v=82188ec268ff";
+import { esc } from "./board-util.js?v=c5bb32660977";
 
 /** Whether a line says something went wrong or was left out (G62): it stays visible in its tab. Everything else is background. Pure. */
 export const WARNING_RE =
@@ -48,10 +48,10 @@ function sayTitle(doc, el) {
   box.style.top = `${under + box.offsetHeight > root.clientHeight ? at.top - box.offsetHeight - 4 : under}px`;
 }
 
-/** One document click handler for every "i" (opens its line, closes any other) and every short tag under a name (says its full words). Called once by the page. */
+/** One document click handler for every "i" (opens its line, closes any other) and every short tag under a name or word standing for a figure (says its full words). Called once by the page. */
 export function installWhy(doc = globalThis.document) {
   doc?.addEventListener?.("click", (e) => {
-    const tag = e.target?.closest?.("button.smp");
+    const tag = e.target?.closest?.("button.smp,button.nofig");
     if (tag) sayTitle(doc, tag);
     const b = e.target?.closest?.("[data-why]");
     for (const l of doc.querySelectorAll?.(".whyline:not([hidden])") ?? [])

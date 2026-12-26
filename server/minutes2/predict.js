@@ -1,6 +1,6 @@
 // The separate minutes model's team step (Adam's yes to question M-98, 4:36 PM 12-23; kept apart from the live engine and wired into nothing): starters' figures by the rule
 // (features.js starterMinutes), the bench's from the learned model (gbm.js), then the position-need layer, then the team fitted to 240. Pure functions; tests/minutes2.test.mjs.
-import { affinity, TEAM_MINUTES } from "./features.js?v=82188ec268ff";
+import { affinity, TEAM_MINUTES } from "./features.js?v=c5bb32660977";
 
 export const NEED_TILT = 0.5; // how hard the layer leans: a bench man fully at the out men's spots gets up to half again his share before the fit; set once, not tuned on the backtest
 export const NEED_FLOOR = 10; // an out man counts toward the need at his spot when he averaged this many or more

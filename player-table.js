@@ -13,17 +13,17 @@ import {
   hisProj,
   hisMin,
   boardTyped,
-} from "./board-util.js?v=82188ec268ff";
-import { bumpControlHtml, bumpFigureHtml } from "./bump-control.js?v=82188ec268ff";
-import { rowPin } from "./lateswap-panel.js?v=82188ec268ff";
-import { oppCellInner, paceCellInner, oppStripHtml, oppSort, paceSort } from "./opp-view.js?v=82188ec268ff";
-import { tonightRate, isNum, projAside, doubtfulNow, outFor, valuePer1k } from "./figures.js?v=82188ec268ff";
-import { starterChipHtml, undoChipHtml, adjTagHtml } from "./board-marks.js?v=82188ec268ff";
-import { adjText } from "./console-engine.js?v=82188ec268ff";
-import { stepHtml, wholeText } from "./min-step.js?v=82188ec268ff";
-import { tgMin } from "./lineup-proposals.js?v=82188ec268ff";
-import { BACK_MISSED, BACK_PLAYED, FEW_GAMES, FEW_ROLE_GAMES, smallSampleOf } from "./small-sample.js?v=82188ec268ff";
-import { noCellHtml, noTagHtml } from "./no-picks.js?v=82188ec268ff";
+} from "./board-util.js?v=c5bb32660977";
+import { bumpControlHtml, bumpFigureHtml } from "./bump-control.js?v=c5bb32660977";
+import { rowPin } from "./lateswap-panel.js?v=c5bb32660977";
+import { oppCellInner, paceCellInner, oppStripHtml, oppSort, paceSort } from "./opp-view.js?v=c5bb32660977";
+import { tonightRate, isNum, projAside, doubtfulNow, outFor, valuePer1k } from "./figures.js?v=c5bb32660977";
+import { starterChipHtml, undoChipHtml, adjTagHtml } from "./board-marks.js?v=c5bb32660977";
+import { adjText } from "./console-engine.js?v=c5bb32660977";
+import { stepHtml, wholeText } from "./min-step.js?v=c5bb32660977";
+import { tgMin } from "./lineup-proposals.js?v=c5bb32660977";
+import { BACK_MISSED, BACK_PLAYED, FEW_GAMES, FEW_ROLE_GAMES, smallSampleOf } from "./small-sample.js?v=c5bb32660977";
+import { noCellHtml, noTagHtml } from "./no-picks.js?v=c5bb32660977";
 
 /**
  * The Value column's scale for tonight (Adam 5:27 PM 12-10: a smooth scale relative to the night, no top-N buckets). Pure; computed once per render over the whole slate.
@@ -508,7 +508,7 @@ function figCell(k, p, x) {
       : `<td class="${col.cls}">${dash(p.new_min_note ?? col.title)}</td>`;
   if (k === "min_swing")
     return v == null
-      ? `<td class="${col.cls}">${dash(p.min_swing_note ?? col.title)}</td>`
+      ? `<td class="${col.cls}"><button type="button" class="nofig" title="${esc(p.min_swing_note ?? col.title)}">none</button></td>` // a word, not a bare dash; a tap says why (foot-notes.js), a touch screen having no hover
       : consCell(v, col.cls, withWhy(p.min_swing_note ?? col.head));
   if (k === "opp") return `<td class="${col.cls}">${oppCellInner(p, Boolean(x.oppOpen?.(p.dk_id)), dash)}</td>`; // the toggle opens the breakdown under the row (rowEntries)
   if (k === "pace") return `<td class="${col.cls}">${paceCellInner(p, dash)}</td>`;

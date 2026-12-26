@@ -4,8 +4,8 @@
 // Only the side of a limit that changed is in it, null taking that side off; an ownership rule is added under its ruleKey, or null takes it off.
 // His logic rules (a set's `logic`, absent with none) are the one part sent whole: a change's `logic` list replaces the kept one.
 // So two windows setting different sides of one man's limits, or adding different rules, never undo each other. Pure: no DOM, no storage.
-import { ruleWords } from "./own-rules.js?v=82188ec268ff";
-import { MAX_LOW_RULES } from "./settings-panel.js?v=82188ec268ff";
+import { ruleWords } from "./own-rules.js?v=c5bb32660977";
+import { MAX_LOW_RULES } from "./settings-panel.js?v=c5bb32660977";
 
 const PAIRS = ["teams", "limits"];
 const OFF = { min: null, max: null };
