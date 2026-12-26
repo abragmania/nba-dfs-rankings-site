@@ -198,6 +198,7 @@ body.light .top .lswnav button.on{color:#fff}
 #lineups .capt:has(.fl){gap:0.25rem;font-size:0.625rem}#lineups .capt:has(.fl) span{padding:0;border:0} /* a Cash card's foot holds its floor too: five figures on one line, none cut */
 #lineups .lch{flex-wrap:wrap;gap:0.25rem 0.5rem}
 #lineups .lch button.sm{white-space:nowrap;font-size:0.625rem;padding:0.125rem 0.375rem}
+body:not(.phone) #lineups .lc .lt-title{flex-basis:100%} /* the buttons on their own line on every card: a long lineup number wrapped them on some cards and not their neighbours, and the rows stopped lining up */
 #lineups .lt-ex .ext .ex-n{font-size:0.625rem}
 #lineups .lt-ex .ext td.ex-f{padding-right:0.25rem}
 #lineups .lt-ex .ext .xf{padding:0 0.25rem;font-size:0.625rem}
@@ -333,6 +334,8 @@ body.light .top .lswnav button.on{color:#fff}
 #lineups .lt-ex .ext td.ex-f{padding-left:0.5rem}
 #lineups .lt-ex .ext .xf+.xf{margin-left:0.25rem}
 #lineups .lt-ownnote{margin:0.5rem 0.125rem;color:var(--dim);font-size:0.75rem}
+#lineups .cp-t td.tx:has(>.logo){white-space:nowrap}#lineups .cp-t td.tx>.logo{display:inline-block;width:1rem;height:1rem;vertical-align:-0.1875rem} /* his team's logo beside its code, on one line */
+#lineups .lt-notes em{font-style:normal;font-size:0.8125rem;color:var(--mu)}
 #lineups .lt-notes{margin-top:0.75rem;padding-top:0.5rem;border-top:1px solid var(--ln)} /* the foot starts clear of the cards' box: flush under it, it read as printed over the last row */
 /* An upright iPad (columns.js IPAD_QUERY, under 1024 wide): the exposure table above the lineups across the width, its columns spread evenly and only as tall as its rows, and the cards two across,
    each wider than the 1920 card, so every row reads as it does there (Adam 1:07 and 1:20 AM 12-25: three across overprinted, make them two across) */

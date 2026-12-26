@@ -1,7 +1,7 @@
 // The men of a lineup who have left the board, and the card's build time. A man who is Out is never warned about, counted or held back anywhere (Adam 2:59 PM 12-24: "mark the guy out, it's my issue"):
 // he carries the red name and OUT tag on his own row (card-row.js OUT_TAG) and nothing else. Pure: lists and words, tested in node.
-import { isoToEastern } from "./board-util.js?v=2bd692edbde0";
-import { outFor } from "./figures.js?v=2bd692edbde0";
+import { isoToEastern } from "./board-util.js?v=e6df9413eb7c";
+import { outFor } from "./figures.js?v=e6df9413eb7c";
 
 /** The men of a lineup who are off the board. A man who is Out (his row on the board, or a stub the slate's out list names: out) is not one. Each
  *  is { name, id }. men: slate players, or { dk_id, stale, name?, out? } stubs for a man who left the players (his name kept with

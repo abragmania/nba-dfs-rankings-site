@@ -3,11 +3,11 @@
 // Pure: markup strings and a small state reducer; the panel draws it and routes clicks whose data-op is "cmp" into compareClick.
 // A lineup here is { key, name, mode, men } (men in slot order; a null or stale man makes every total that needs him a dash, RULES R1).
 // A figure the lineups do not carry shows a dash, never a stand-in. Cash only: the GPP items (stack, men under 5% / 10% own) are hidden.
-import { esc, money, nameOpen } from "./board-util.js?v=2bd692edbde0";
-import { totals, shortName, OUT_TAG } from "./card-row.js?v=2bd692edbde0";
-import { gameStacks } from "./corr.js?v=2bd692edbde0";
-import { SLOTS, SALARY_CAP } from "./slots.js?v=2bd692edbde0";
-import { isNum as num } from "./is-num.js?v=2bd692edbde0";
+import { esc, logo, money, nameOpen } from "./board-util.js?v=e6df9413eb7c";
+import { totals, shortName, OUT_TAG } from "./card-row.js?v=e6df9413eb7c";
+import { gameStacks } from "./corr.js?v=e6df9413eb7c";
+import { SLOTS, SALARY_CAP } from "./slots.js?v=e6df9413eb7c";
+import { isNum as num } from "./is-num.js?v=e6df9413eb7c";
 
 /** The view's state: sort column and direction, the lineups picked for head to head (keys), the highlighted lineup column (key). */
 export const freshCompare = () => ({ sort: "proj", dir: -1, picks: [], col: null });
@@ -265,7 +265,7 @@ export function playerGrid(lineups) {
 
 // out: the dk_ids Out now by the board's own truth (lineups-tab.js passes them; Adam 8:01 PM 12-02): his name red with the OUT tag.
 const manCells = (p, dash, out = null, short = p.name) =>
-  `<td class="tx mn${out?.has(p.dk_id) ? " isout" : ""}">${nameOpen(p.name, p.dk_id).replace("<span", `<span data-short="${esc(short)}"`)}${out?.has(p.dk_id) ? OUT_TAG : ""}</td><td class="tx">${esc(p.team ?? "")}</td>` +
+  `<td class="tx mn${out?.has(p.dk_id) ? " isout" : ""}">${nameOpen(p.name, p.dk_id).replace("<span", `<span data-short="${esc(short)}"`)}${out?.has(p.dk_id) ? OUT_TAG : ""}</td><td class="tx">${p.team ? `${logo(p.team, "xs")} ` : ""}${esc(p.team ?? "")}</td>` +
   `<td class="n">${num(p.salary) ? money(p.salary) : dash("no salary for this man")}</td><td class="n">${num(p.projection) ? f1(p.projection) : dash("no projection for this man")}</td><td class="n">${num(p.proj_own) ? p.proj_own.toFixed(1) + "%" : dash("no projected ownership for this man")}</td>`;
 
 /** A phone's one form of every name in a list: the first name cut to an initial, a man whole only when another in the list would read the same. */

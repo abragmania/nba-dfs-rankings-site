@@ -1,6 +1,6 @@
 // The player card's bio line (Adam 12-21): 6'10" · 239 lb · 23 yo · UCLA · 2024 R2 #41 · 3rd season, from data/players/bio.json through /api/player-bio. DOM-free and tested.
 // A field nobody has is left out, never a dash or a guess; with nothing known there is no line. His age is worked out from his birth date on the day shown, so it is never stored.
-import { esc } from "./board-util.js?v=2bd692edbde0";
+import { esc } from "./board-util.js?v=e6df9413eb7c";
 
 const ordinal = (n) => `${n}${[11, 12, 13].includes(n % 100) ? "th" : ({ 1: "st", 2: "nd", 3: "rd" }[n % 10] ?? "th")}`;
 const isInt = (v) => Number.isInteger(v);

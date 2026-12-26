@@ -6,7 +6,7 @@
 // one night out); those graded and not kept (each slot's eligibility and thinness, projection bends, slate size times the share, the game total and spread, bends in the share, the salary
 // change) are named in the 12-03 builder report. Pure functions only; server/ownership/model-core.js prepareNight reads them by name (EXTRA_FEATURES), the board, the site and the fit alike.
 
-import { isNum } from "../../is-num.js?v=2bd692edbde0";
+import { isNum } from "../../is-num.js?v=e6df9413eb7c";
 
 export const PRIMARY = Object.freeze(["PG", "SG", "SF", "PF", "C"]); // the slots one position fills; G, F and UTIL are their unions
 const GAP_CLIP = 15; // fantasy points: a man with no cheaper option at a slot reads as this far ahead

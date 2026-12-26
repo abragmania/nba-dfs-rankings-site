@@ -37,9 +37,11 @@ body.light #console .ca-k-P,body.light #console .ca-k-IN,body.light #console .ca
 #console .ca-sides{display:flex;flex-direction:column;margin-top:0.125rem;color:var(--mu);font-size:0.8125rem}
 #console .ca-m{white-space:nowrap;text-align:right;color:var(--mu);font-size:0.8125rem}#console .ca-m b{color:var(--tx);font-size:0.9375rem}
 #console .ca-m.ca-none{color:var(--dim)}
+#console .ca-m small{display:block;font-size:0.625rem;line-height:1.1}
 #console .ca-re{display:flex;align-items:center;gap:0.5rem;font-size:0.8125rem;font-weight:700}
 #console .ca-ok{color:var(--gr);font-weight:700;font-size:0.8125rem}
 #console .ca-wait{color:var(--am);font-weight:700;font-size:0.8125rem}
+#console .ca-wait.ca-newer{color:var(--mu);font-weight:500} /* true of nearly every row after a morning pull: said quietly, the header carries the warning */
 #console .ca-call{display:inline-block;padding:0.0625rem 0.5rem;border:1px solid var(--am);border-radius:0.125rem;background:color-mix(in srgb,var(--am) 14%,transparent);color:var(--am);font-weight:800;font-size:0.75rem;white-space:nowrap}
 #console .ca-x{width:1.5rem;height:1.5rem;padding:0;background:none;border:1px solid var(--ln);border-radius:0.125rem;color:var(--mu);font-size:0.75rem}
 #console .ca-x:hover{border-color:var(--tx);color:var(--tx)}

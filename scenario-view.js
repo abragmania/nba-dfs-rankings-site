@@ -1,12 +1,12 @@
 // The Scenario tab's markup (layout A of the 11-19 mock-ups, Adam's pick; his yes 12:42 PM 11-20): a top bar (team, what-if men, view, Arm, Save), the saved row, the one-line summary,
 // then the full table (Min, Usg, DK/min, Proj, Value: index 0, index 1 and the change) or the ripple view (only the men who change, biggest first, with a bar). Index 1's Min, Usg and DK/min are
 // boxes he types in. Notes, counts and the arm word sit at the foot only (G64). Pure: each builder takes what it draws and returns html. A missing figure is a dash with its reason, never 0 (R1).
-import { esc } from "./board-util.js?v=2bd692edbde0";
-import { isNum } from "./figures.js?v=2bd692edbde0";
-import { summaryText, rippleRows } from "./whatif-model.js?v=2bd692edbde0";
-import { questionNow, isQD } from "./cash-rank.js?v=2bd692edbde0";
-import { oddsLabel } from "./q-odds.js?v=2bd692edbde0";
-import { doubtfulNow } from "./figures.js?v=2bd692edbde0";
+import { esc } from "./board-util.js?v=e6df9413eb7c";
+import { isNum } from "./figures.js?v=e6df9413eb7c";
+import { summaryText, rippleRows } from "./whatif-model.js?v=e6df9413eb7c";
+import { questionNow, isQD } from "./cash-rank.js?v=e6df9413eb7c";
+import { oddsLabel } from "./q-odds.js?v=e6df9413eb7c";
+import { doubtfulNow } from "./figures.js?v=e6df9413eb7c";
 
 const DASH = (why) => `<span class="sn-miss" title="${esc(why)}">—</span>`;
 const fx = (v, dp, why = "no figure") => (isNum(v) ? v.toFixed(dp) : DASH(why));
@@ -71,7 +71,7 @@ export function barHtml({
   const vw = (k, l) => `<button class="sn-chip${view === k ? " on" : ""}" data-sn="view" data-v="${k}">${l}</button>`;
   return (
     `<div class="sn-bar"><span class="sn-k">TEAM</span>${teamSel}<span class="sn-k">WHAT IF</span>${picks}${add}${outs.length ? startsHtml(starts, startMen, nameOf) : ""}<span class="sn-gap"></span><span class="sn-k">VIEW</span>${vw("ripple", "Ripple")}${vw("full", "Full table")}<span class="sn-grow"></span>` +
-    `<button class="sn-arm${armed ? " on" : ""}" data-sn="arm" title="Armed: when our feeds rule ${many ? "all of them" : "him"} Out${starts.length ? " and the confirmed five has its starters" : ""}, its numbers go on the board as your Console work; of several that fit, the one with the most conditions"${outs.length ? "" : " disabled"}><span class="sn-sw"></span>Arm: use if ${many ? "they're" : "he's"} ruled Out</button>` +
+    `<button class="sn-arm${armed ? " on" : ""}" data-sn="arm" title="Armed: when our feeds rule ${many ? "all of them" : "him"} Out${starts.length ? " and the confirmed five has its starters" : ""}, its numbers go on the board as your Console work; of several that fit, the one with the most conditions"${outs.length ? "" : " disabled"}><span class="sn-sw"></span>Use these numbers if ${many ? "they're" : "he's"} ruled Out</button>` +
     `<button class="sn-save" data-sn="save"${save.disabled ? " disabled" : ""} title="${esc(save.title ?? "")}">${esc(save.label)}</button></div>`
   );
 }
@@ -147,7 +147,7 @@ export function doubtsHtml(men, teams) {
       : m.sit
         ? ""
         : "Already at 0 minutes on the board, so there is nothing to sit";
-    return `<button class="sn-chip" data-sn="sit" data-team="${esc(m.team)}" data-id="${esc(m.id)}" title="${esc(why || `What if ${m.name} sits`)}"${why ? " disabled" : ""}>${esc(m.name)} <b>${esc(m.tag)}</b>${why && !m.sit ? '<span class="sn-none">at 0 min</span>' : ""}</button>`;
+    return `<button class="sn-chip" data-sn="sit" data-team="${esc(m.team)}" data-id="${esc(m.id)}" title="${esc(why || `What if ${m.name} sits`)}"${why ? " disabled" : ""}>${esc(m.name)} <b${/^Q\/P/.test(m.tag) ? ' class="q-p"' : /^(Q\/D|Doubtful)/.test(m.tag) ? ' class="q-d"' : ""}>${esc(m.tag)}</b>${why && !m.sit ? '<span class="sn-none">at 0 min</span>' : ""}</button>`;
   };
   return `<div class="sn-doubt"><span class="sn-k">QUESTIONABLE OR DOUBTFUL TONIGHT</span>${men.map(one).join("")}</div>`;
 }

@@ -2,10 +2,10 @@
 // them, what else is known about his minutes and status (ours against TwoGun's is the table under it, card-figures.js): where our minutes come from, his usual minutes and tonight's change, his last game's minutes and role
 // and his last 3 games' minutes average, his status tag, and whether his lineup spot is confirmed or expected. Small labels, bold values, explanations in hovers; DOM-free strings, tested in node.
 // A missing figure is the board's dash with its reason, never zero (RULES R1, G62).
-import { esc, wholeText, sgnMin, figSourceWord, statusBadge } from "./board-util.js?v=2bd692edbde0";
-import { minChg } from "./player-table.js?v=2bd692edbde0";
-import { isNum } from "./figures.js?v=2bd692edbde0";
-import { dcls } from "./console-model.js?v=2bd692edbde0";
+import { esc, wholeText, sgnMin, figSourceWord, statusBadge } from "./board-util.js?v=e6df9413eb7c";
+import { minChg } from "./player-table.js?v=e6df9413eb7c";
+import { isNum } from "./figures.js?v=e6df9413eb7c";
+import { dcls } from "./console-model.js?v=e6df9413eb7c";
 
 /** His recent minutes from the season's log (newest first): { last: { min, started }, avg3, n } or { why } when the log is not usable. Pure. */
 export function recentMinutes(log) {
@@ -32,7 +32,7 @@ export function stripInfoHtml(p, { dash, log = { state: "idle" }, chip = null, i
   const n = (v, why) => (isNum(v) ? wholeText(v) : dash(off ?? why));
   const rec = recentMinutes(log);
   const lastWord = rec.last
-    ? `${wholeText(rec.last.min)} ·${rec.last.started === true ? "started" : rec.last.started === false ? "bench" : dash("started or bench is not in this box score")}`
+    ? `${wholeText(rec.last.min)}${rec.last.started === true ? " ·started" : rec.last.started === false ? " ·bench" : ""}` // not in the box score: the minutes alone, counted under the game log
     : dash(rec.why);
   const badge = statusBadge(p, inj, settled);
   return [

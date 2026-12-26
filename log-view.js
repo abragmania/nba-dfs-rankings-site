@@ -1,14 +1,14 @@
 // The Log tab's pure half (Adam 6:05 PM 11-21: "simply logs every (projection-related) change made ... It's searchable and you can filter by team"): the filters, the search and the markup.
 // The lines come from GET /api/slate/<slate>/change-log (server/slate/change-log.js), newest first. Nothing here reads the page or the network; log-tab.js draws and listens.
-import { isNum } from "./is-num.js?v=2bd692edbde0";
-import { esc, logo } from "./board-util.js?v=2bd692edbde0";
+import { isNum } from "./is-num.js?v=e6df9413eb7c";
+import { esc, logo } from "./board-util.js?v=e6df9413eb7c";
 
 /** The By filter's choices, in order: key -> label. News holds the lineup check's flips too. */
 export const BY_FILTERS = Object.freeze([
   ["all", "All"],
   ["you", "You"],
   ["news", "News"],
-  ["engine", "Engine"],
+  ["engine", "Our model"],
   ["pull", "Pull"],
   ["console", "Console"],
 ]);
@@ -25,7 +25,7 @@ const BY_LABEL = {
   news: "News",
   "lineup check": "Lineup check",
   [OFFICIAL]: "NBA official lineup",
-  engine: "Engine",
+  engine: "Our model",
   pull: "Pull",
   console: "Console",
 };
@@ -257,7 +257,11 @@ const uniq = (list) => [...new Set(list)];
 const tagHtml = (by) =>
   `<span class="lg-tag b-${esc(String(by ?? "").replace(/\s+/g, "-"))}">${esc(byWord(by))}</span>`;
 /** The first clause of a why, for an event with no In/Out or role change to name. */
-const causeOf = (why) => String(why ?? "").split(/ \(|: /)[0];
+const causeOf = (why) =>
+  String(why ?? "")
+    .split(/ \(|: /)[0]
+    // the rows under it name the men; where he pressed stays in the hover
+    .replace(/^(your changes?) on the Player list or a player card's Min box$/, "$1");
 
 /** An event's heading: when, whose team, what happened (or the cause), and who wrote it as small tags; every why is in its hover. Pure. */
 function headHtml(e, ref) {

@@ -2,12 +2,12 @@
 // value and ownership, which stays in sight while the card scrolls; then the exposure line (Comb%, the Min % and Max % boxes of row-limits.js, opened by cell-editor.js); then DK per minute, the one collapsible
 // section, ours, ending in Tonight's two rows, ours over TwoGun's, each against his season in percent, with the gap beside them (Adam 11:50 AM 12-24). The long explanations are hover titles. The Opponent row is followed by one cell per stat (opp-view.js oppChipsHtml), green when the defense is weak on it and
 // red when strong. DOM-free strings, tested in node; a missing figure is the board's dash with its reason, never zero and never another man's (RULES R1, G62).
-import { esc, wholeText, figSourceWord } from "./board-util.js?v=2bd692edbde0";
-import { minGapOf, gapTitle, dkTonight, noTonight } from "./player-table.js?v=2bd692edbde0";
-import { tgMin } from "./lineup-proposals.js?v=2bd692edbde0";
-import { isNum, valuePer1k } from "./figures.js?v=2bd692edbde0";
-import { buildRows, bigOutOf, effectsOf, oppChipsHtml, dkText, stepPcts, shade, pctText } from "./opp-view.js?v=2bd692edbde0";
-import { limitBoxHtml } from "./row-limits.js?v=2bd692edbde0";
+import { esc, wholeText, figSourceWord } from "./board-util.js?v=e6df9413eb7c";
+import { minGapOf, gapTitle, dkTonight, noTonight } from "./player-table.js?v=e6df9413eb7c";
+import { tgMin } from "./lineup-proposals.js?v=e6df9413eb7c";
+import { isNum, valuePer1k } from "./figures.js?v=e6df9413eb7c";
+import { buildRows, bigOutOf, effectsOf, oppChipsHtml, dkText, stepPcts, shade, pctText } from "./opp-view.js?v=e6df9413eb7c";
+import { limitBoxHtml } from "./row-limits.js?v=e6df9413eb7c";
 
 /** TwoGun's own projection: its tg_projection, or the board's projection when TwoGun's is the figure on show (never his typed number as TwoGun's). */
 export const tgProj = (p) =>
@@ -176,6 +176,7 @@ function rateRows(p, num, off, dash, big, whose) {
   const rows = [
     row({
       label: "Season",
+      labelHtml: 'Season <small class="cf-nob">before double-double bonuses</small>', // the Seasons table's figure counts them
       cls: "ckey",
       mark: isNum(p.dk_per_min) ? tag : "",
       ours: num(p.dk_per_min, (v) => v.toFixed(3), p.dk_per_min_note ?? "no DK points per minute from the server"),

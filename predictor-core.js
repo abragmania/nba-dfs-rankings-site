@@ -5,17 +5,17 @@
 //     rise takes from a bench man is shared as the two have shared their minutes when both played (settleTogether).     6. minutes-moves.js: what moved him, in words.
 // Nothing reads who was out in a man's past games: every night is its own set of absences (Adam 5:27 PM 12-17). The five is always given. No salary enters it. Pure, no file or environment reads (the page loads
 // this file): the learner and the box reads are in server/minutes/minutes-predictor.js.
-import { isNum } from "./is-num.js?v=2bd692edbde0";
-import { NEAR_SPOT, STARTER_SHARE, byHisHand, rotationTonight, sitOut } from "./rotation-tonight.js?v=2bd692edbde0";
-import { TEAM_MINUTES, GAME_MAX, mostOf, ownFigures, settleTogether, starterMean } from "./team-minutes.js?v=2bd692edbde0";
-import { PLAYS_SPOT, SPOTS, SPOT_MIN, bigAndSmall, mainSpot, playsOf, posOverlap, spotsTonight } from "./team-spots.js?v=2bd692edbde0";
-import { FORCED_FLOOR, coverOf, freshShare, teamNeed, tierAt } from "./team-need.js?v=2bd692edbde0";
-import { movesOf, whyLine } from "./minutes-moves.js?v=2bd692edbde0";
-import { crowdedNights } from "./team-trim.js?v=2bd692edbde0";
-import { holdOf, rampReal } from "./return-ramp.js?v=2bd692edbde0";
-import { dressedFigure } from "./role-mean.js?v=2bd692edbde0";
-export { posOverlap } from "./team-spots.js?v=2bd692edbde0";
-export { profileToJson, profileFromJson, chartToJson, chartFromJson } from "./predictor-json.js?v=2bd692edbde0";
+import { isNum } from "./is-num.js?v=e6df9413eb7c";
+import { NEAR_SPOT, STARTER_SHARE, byHisHand, rotationTonight, sitOut } from "./rotation-tonight.js?v=e6df9413eb7c";
+import { TEAM_MINUTES, GAME_MAX, mostOf, ownFigures, settleTogether, starterMean } from "./team-minutes.js?v=e6df9413eb7c";
+import { PLAYS_SPOT, SPOTS, SPOT_MIN, bigAndSmall, mainSpot, playsOf, posOverlap, spotsTonight } from "./team-spots.js?v=e6df9413eb7c";
+import { FORCED_FLOOR, coverOf, freshShare, teamNeed, tierAt } from "./team-need.js?v=e6df9413eb7c";
+import { movesOf, whyLine } from "./minutes-moves.js?v=e6df9413eb7c";
+import { crowdedNights } from "./team-trim.js?v=e6df9413eb7c";
+import { holdOf, rampReal } from "./return-ramp.js?v=e6df9413eb7c";
+import { dressedFigure } from "./role-mean.js?v=e6df9413eb7c";
+export { posOverlap } from "./team-spots.js?v=e6df9413eb7c";
+export { profileToJson, profileFromJson, chartToJson, chartFromJson } from "./predictor-json.js?v=e6df9413eb7c";
 
 export const TEAM_MIN = TEAM_MINUTES;
 export const BENCH_SLOTS = 8;

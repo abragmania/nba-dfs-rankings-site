@@ -1,10 +1,10 @@
 // The live lineup beside the Cash ranks (Adam 1:47 PM 12-16), in the optimizer's place on that screen alone: the near-best Cash lineup the ranks like most with what he has pressed (cash-rank.js
 // rankedLineup), what changed against the untouched one, and the one button that keeps it. Pure strings, drawn by cash-view.js; the seating is the app's own (slots.js arrangeForLateSwap, the order a Build's lineups take).
-import { esc, money, ICON, oddsBadge, logo } from "./board-util.js?v=2bd692edbde0";
-import { isNum } from "./figures.js?v=2bd692edbde0";
-import { SLOTS, SALARY_CAP, arrangeForLateSwap, checkLineup, slotMask } from "./slots.js?v=2bd692edbde0";
-import { cutHtml, ONE_OF } from "./cash-cards.js?v=2bd692edbde0";
-import { tagsOf } from "./cash-temp.js?v=2bd692edbde0";
+import { esc, money, ICON, oddsBadge, logo } from "./board-util.js?v=e6df9413eb7c";
+import { isNum } from "./figures.js?v=e6df9413eb7c";
+import { SLOTS, SALARY_CAP, arrangeForLateSwap, checkLineup, slotMask } from "./slots.js?v=e6df9413eb7c";
+import { cutHtml, ONE_OF } from "./cash-cards.js?v=e6df9413eb7c";
+import { tagsOf } from "./cash-temp.js?v=e6df9413eb7c";
 
 const f1 = (v) => (isNum(v) ? v.toFixed(1) : "—");
 
@@ -153,6 +153,8 @@ export function liveHtml(s) {
       `<div class="lv-tot"><div><b>${f1(s.total)}</b>projected${d ? `<i class="${d > 0 ? "up" : "down"}" title="Against the lineup with nothing changed">${d > 0 ? "+" : "−"}${Math.abs(d).toFixed(1)}</i>` : ""}</div><div><b>${money(left)}</b>left</div></div>` +
       floorLine(s.floor, s.top) +
       nearLine(s.near) +
+      // its total differs from the optimizer's own first lineup (Constellation's Best fit): two pick rules
+      `<div class="lv-how">Picked by floor and the most-used men, not top projection.</div>` +
       (s.change.gone.length
         ? `<div class="lv-gone"><span>Dropped:</span> ${s.change.gone.map((id) => esc(s.nameOf(id))).join(", ")}</div>`
         : "")

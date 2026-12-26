@@ -1,5 +1,5 @@
 // The Pull now controller: createPullNow, which wires the button, the status poll, the upload and the panel, moved out of pull-now.js.
-import { postSalaryFile, pickCsv } from "./salary-upload-ui.js?v=2bd692edbde0";
+import { postSalaryFile, pickCsv } from "./salary-upload-ui.js?v=e6df9413eb7c";
 import {
   keepPanelInWindow,
   pullLine,
@@ -15,7 +15,7 @@ import {
   CALM,
   earlyLine,
   STATUS_POLL_MS,
-} from "./pull-now.js?v=2bd692edbde0";
+} from "./pull-now.js?v=e6df9413eb7c";
 
 export function createPullNow({
   doc = globalThis.document,

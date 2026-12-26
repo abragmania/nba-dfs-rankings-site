@@ -1,6 +1,6 @@
 // The Pull now freshness tag and its words: the age limits, the first tip, the age and pulled words and the freshness verdict, moved out of pull-now.js.
-import { esc, tipMs, etStamp } from "./board-util.js?v=2bd692edbde0";
-import { etClock, GOOD_RESULT, busyOf } from "./pull-now.js?v=2bd692edbde0";
+import { esc, tipMs, etStamp } from "./board-util.js?v=e6df9413eb7c";
+import { etClock, GOOD_RESULT, busyOf } from "./pull-now.js?v=e6df9413eb7c";
 
 // ---------- the freshness tag: one coloured word for "am I current?" (green / amber / red), beside the Pull now button ----------
 export const FRESH_WINDOW_MS = 2 * 3_600_000; // the age limits bite only in the 2 hours before the first tip (and after it)
@@ -213,7 +213,8 @@ export function freshnessOf(s) {
   if (!good && !unreadRun) return mk("red", "Last pull failed", "pull-failed", ageTitle);
   if (last.trouble?.includes("news")) return mk("red", "Lineup news not on the board", "news-failed", ageTitle);
   // The age is the last check's (a press that read every source counts, new board or not: rules repo 3:12 PM 12-25), so the words say checked, not pulled
-  if (inWindow && age > FRESH_RED_MS) return mk("red", `Old: checked ${ageWords(age)}`, "board-old");
+  if (inWindow && age > FRESH_RED_MS)
+    return mk("red", `Numbers ${ageWords(age).replace(/ ago$/, "")} old`, "board-old");
   const veryOld = oldFeeds(s, nowMs, FRESH_RED_MS + 1);
   if (veryOld.length) return mk("red", oldTag(veryOld), "source-old", ageTitle);
   const changes = st.light?.changes ?? [];

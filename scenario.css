@@ -28,6 +28,10 @@ body.scenario-on .games,body.scenario-on main.work,body.scenario-on #dropnote,bo
 #scenario .sn-sw::after{content:"";position:absolute;left:0.125rem;top:0.125rem;width:0.85rem;height:0.85rem;border-radius:50%;background:var(--mu)}
 #scenario .sn-arm.on .sn-sw{background:var(--am)}
 #scenario .sn-arm.on .sn-sw::after{left:1.125rem;background:var(--bg)}
+/* with no man picked there is nothing to switch: it never looks turned on */
+#scenario .sn-arm[disabled]{color:var(--mu)}
+#scenario .sn-arm[disabled] .sn-sw{background:var(--ln)}
+#scenario .sn-arm[disabled] .sn-sw::after{left:0.125rem;background:var(--mu)}
 #scenario .sn-save{border:1px solid var(--am);background:var(--am);color:var(--bg);padding:0.3rem 0.8rem;font-weight:600;font-size:0.8125rem}
 #scenario .sn-save[disabled]{background:var(--p2);color:var(--mu);border-color:var(--ln);cursor:default}
 #scenario .sn-sum{padding:0.6rem 0.9rem;border-bottom:1px solid var(--ln);background:var(--p2);font-size:0.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -58,7 +62,9 @@ body.scenario-on .games,body.scenario-on main.work,body.scenario-on #dropnote,bo
 #scenario .sn-rip td.sn-rb{min-width:14rem;padding-right:0.9rem}
 #scenario .sn-doubt{display:flex;flex-wrap:wrap;align-items:center;gap:0.5rem;padding:0 0.9rem 1.25rem}
 #scenario .sn-doubt .sn-k{flex:0 0 100%}
-#scenario .sn-doubt .sn-chip b{color:var(--am);margin-left:0.25rem}
+#scenario .sn-doubt .sn-chip b{color:var(--bl);margin-left:0.25rem}
+#scenario .sn-doubt .sn-chip b.q-p{color:var(--gr)}
+#scenario .sn-doubt .sn-chip b.q-d{color:var(--or)}
 #scenario .sn-doubt .sn-chip[disabled]{opacity:0.5;cursor:default}
 #scenario .sn-doubt .sn-none{margin-left:0.5rem}
 #scenario .sn-rb i{display:block;height:0.6rem;min-width:0.0625rem}
