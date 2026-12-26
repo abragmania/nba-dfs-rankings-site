@@ -14,14 +14,14 @@
 // route refuses it. Display only: the projection reaches the optimizer and the DK file through `proj`, and no build reads minutes.
 // `auto` lists, per section (proj, min), the men whose stored number a send wrote from news or the engine, not from his hand (Adam 11-12: only his
 // own numbers wear the marker and the reset). Absent means his; the figures are the same either way. A number he types (the overrides route) is his.
-import fs from "../../site/shim/fs.js?v=6b753c418168";
-import path from "../../site/shim/path.js?v=6b753c418168";
-import { dataDir } from "../../site/shim/log.js?v=6b753c418168";
-import { writeFileAtomic } from "../../site/shim/atomic.js?v=6b753c418168";
-import { BadInputError } from "../lib/bad-input.js?v=6b753c418168";
-import { keepSlatePrelock } from "./prelock-copy.js?v=6b753c418168";
-import { BUMP_STEP_PCT, BUMP_MAX_STEPS, PROJ_MAX, OWN_MAX } from "../../override-limits.js?v=6b753c418168";
-import { isNum, isPlain, round2, projAside, outFor } from "../../figures.js?v=6b753c418168";
+import fs from "../../site/shim/fs.js?v=a57bb0a09f03";
+import path from "../../site/shim/path.js?v=a57bb0a09f03";
+import { dataDir } from "../../site/shim/log.js?v=a57bb0a09f03";
+import { writeFileAtomic } from "../../site/shim/atomic.js?v=a57bb0a09f03";
+import { BadInputError } from "../lib/bad-input.js?v=a57bb0a09f03";
+import { keepSlatePrelock } from "./prelock-copy.js?v=a57bb0a09f03";
+import { BUMP_STEP_PCT, BUMP_MAX_STEPS, PROJ_MAX, OWN_MAX } from "../../override-limits.js?v=a57bb0a09f03";
+import { isNum, isPlain, round2, projAside, outFor } from "../../figures.js?v=a57bb0a09f03";
 import {
   MARK_MODES,
   badModes,
@@ -31,7 +31,7 @@ import {
   marksOf,
   marksOrNone,
   marksHolder,
-} from "./mode-marks.js?v=6b753c418168";
+} from "./mode-marks.js?v=a57bb0a09f03";
 
 // Thumbs (bump) and stars are kept per mode, the rest shared (Adam 1:24 PM 11-20; mode-marks.js holds the shape, the carry-over and the
 // unreadable-mode rule): the top-level bump and stars are GPP's, `modes.Cash` Cash's own. Every reader of a bump or a star names its mode:

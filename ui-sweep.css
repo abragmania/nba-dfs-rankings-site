@@ -78,6 +78,7 @@
   body #lsw .er.gh .gc2{grid-column:2}
   body #lsw .msg,body #lsw .newbar.red,body #lsw .alert{display:block;overflow-wrap:anywhere}
   body #lsw .msg button{float:right;margin-left:0.5rem}
+  body #lsw .msg{display:flow-root} /* a bar holding only its floated button (Dismiss these notes) keeps the button inside its border */
   body #lsw .result .rh{flex-wrap:wrap}
   body #lsw .agebox{flex-wrap:wrap}
 }

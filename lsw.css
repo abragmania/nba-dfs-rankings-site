@@ -47,6 +47,8 @@ body.lsw-on .vtabs button.on:not([data-lswtab]){background:none;color:var(--mu)}
 /* messages */
 #lsw .msg{display:flex;align-items:center;gap:0.625rem;padding:0.625rem 0.875rem;margin-bottom:0.625rem;border:1px solid var(--ln);font:600 0.8125rem "Space Grotesk"}
 #lsw .msg button{margin-left:auto;background:none;border:0;color:inherit}
+#lsw .lsnote summary{cursor:pointer}#lsw .lsnote div{padding-top:0.25rem;font-weight:500}
+@media (pointer:coarse){#lsw .lsnote summary{padding:0.75rem 0}}
 #lsw .msg.err{border-color:var(--rd2);background:#ff4d5e18;color:#ff9aa4}#lsw .msg.warn{border-color:var(--am);background:#ffb00014;color:var(--am)}#lsw .msg.ok{border-color:var(--gr);background:#39e58c12;color:var(--gr)}
 #lsw .result{border:1px solid var(--ln);background:var(--p);margin-bottom:0.625rem;padding:0.5rem 0.875rem}
 #lsw .result .rh{display:flex;gap:0.875rem;align-items:center;font:700 0.9375rem "Space Grotesk"}#lsw .result .rh button{margin-left:auto;background:none;border:0;color:var(--mu)}

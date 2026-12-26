@@ -3,8 +3,8 @@
 // 8 slots, then a blank column and DraftKings' instructions and salary table, which are ignored. Fields are parsed by the shared
 // server/lib/csv.js; rawColumns only keeps each column's original text, which that parser does not, because an unchanged entry
 // goes back out exactly as it came in.
-import { parseCsv } from "../lib/csv.js?v=6b753c418168";
-import { SLOTS } from "../../slots.js?v=6b753c418168";
+import { parseCsv } from "../lib/csv.js?v=a57bb0a09f03";
+import { SLOTS } from "../../slots.js?v=a57bb0a09f03";
 
 const META = ["Entry ID", "Contest Name", "Contest ID", "Entry Fee"];
 export const ENTRY_COLUMNS = [...META, ...SLOTS];

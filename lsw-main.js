@@ -3,22 +3,22 @@
 // here: every action is a request to the engine through the route, and the screen draws what comes back. The server reads the slate fresh on
 // every request, so a refreshed board shows here on the next one (the screen asks again every 20 seconds while it is open). A reply that
 // belongs to another slate, or is older than one already drawn, is thrown away.
-import { esc, money, outcomeLine, replyVerdict, tidyReasons, nameOpen, marksFootHtml } from "./lsw-common.js?v=6b753c418168";
-import { uploadHtml } from "./lsw-upload.js?v=6b753c418168";
-import { allHtml } from "./lsw-all.js?v=6b753c418168";
-import { spotHtml } from "./lsw-spot.js?v=6b753c418168";
-import { lineupName, entrySpotOptions, lineupOptions, entriesHtml, lineupsHtml, tabStatus } from "./lsw-maps.js?v=6b753c418168";
-import { exportHtml } from "./lsw-export.js?v=6b753c418168";
-import { gamesHtml } from "./lsw-games.js?v=6b753c418168";
-import { byLineupHtml, lateNoLine } from "./lsw-lineups.js?v=6b753c418168";
-import { datedStamp, slateRefMs, topStamps, tipMs, keepFocus } from "./board-util.js?v=6b753c418168";
-import { figureAsOf } from "./card.js?v=6b753c418168";
-import { showActive } from "./lineups-panel.js?v=6b753c418168";
-import { refillState } from "./settings-panel.js?v=6b753c418168";
-import { LATE } from "./no-picks.js?v=6b753c418168";
-import { guardedAct } from "./lsw-export-guard.js?v=6b753c418168";
-import { onClick, onChange, onInput } from "./lsw-events.js?v=6b753c418168";
-import { readFile, loadSaved } from "./lsw-upload-flow.js?v=6b753c418168";
+import { esc, money, outcomeLine, replyVerdict, tidyReasons, nameOpen, marksFootHtml } from "./lsw-common.js?v=a57bb0a09f03";
+import { uploadHtml } from "./lsw-upload.js?v=a57bb0a09f03";
+import { allHtml } from "./lsw-all.js?v=a57bb0a09f03";
+import { spotHtml } from "./lsw-spot.js?v=a57bb0a09f03";
+import { lineupName, entrySpotOptions, lineupOptions, entriesHtml, lineupsHtml, tabStatus } from "./lsw-maps.js?v=a57bb0a09f03";
+import { exportHtml } from "./lsw-export.js?v=a57bb0a09f03";
+import { gamesHtml } from "./lsw-games.js?v=a57bb0a09f03";
+import { byLineupHtml, lateNoLine } from "./lsw-lineups.js?v=a57bb0a09f03";
+import { datedStamp, slateRefMs, topStamps, tipMs, keepFocus } from "./board-util.js?v=a57bb0a09f03";
+import { figureAsOf } from "./card.js?v=a57bb0a09f03";
+import { showActive } from "./lineups-panel.js?v=a57bb0a09f03";
+import { refillState } from "./settings-panel.js?v=a57bb0a09f03";
+import { LATE } from "./no-picks.js?v=a57bb0a09f03";
+import { guardedAct } from "./lsw-export-guard.js?v=a57bb0a09f03";
+import { onClick, onChange, onInput } from "./lsw-events.js?v=a57bb0a09f03";
+import { readFile, loadSaved } from "./lsw-upload-flow.js?v=a57bb0a09f03";
 export {
   askSpot,
   doExport,
@@ -31,7 +31,7 @@ export {
   fillSpots,
   undoFillSpots,
   askGo,
-} from "./lsw-upload-flow.js?v=6b753c418168";
+} from "./lsw-upload-flow.js?v=a57bb0a09f03";
 
 const POLL_MS = 20000;
 export const $ = (id) => document.getElementById(id);
@@ -273,6 +273,13 @@ const savedNameOf = (id) => {
   return l ? lineupName(l, L) : `saved lineup ${id}`;
 };
 
+/** A note's words: its first line shows, and any further lines open under it on a click or tap. */
+export function noteHtml(note) {
+  const [first, ...more] = String(note).split("\n");
+  if (!more.length) return esc(first);
+  return `<details class="lsnote"><summary>${esc(first)}</summary>${more.map((n) => `<div>${esc(n)}</div>`).join("")}</details>`;
+}
+
 function bannerHtml() {
   const parts = [];
   if (L.msg)
@@ -287,10 +294,10 @@ function bannerHtml() {
         ? `${notes.length} spots now hold lineups from the Lineups tab`
         : `${notes.length} notes about the Lineups tab (${held} spots now hold lineups from it)`;
     parts.push(
-      `<div class="msg warn"><details><summary>${esc(words)}. Show the notes</summary>${notes.map((n) => `<div>${esc(n)}</div>`).join("")}</details><button data-lsw="dismissNotes">Dismiss</button></div>`,
+      `<div class="msg warn"><details><summary>${esc(words)}. Show the notes</summary>${notes.map((n) => `<div>${noteHtml(n)}</div>`).join("")}</details><button data-lsw="dismissNotes">Dismiss</button></div>`,
     );
   } else {
-    for (const n of notes) parts.push(`<div class="msg warn">${esc(n)}</div>`);
+    for (const n of notes) parts.push(`<div class="msg warn">${noteHtml(n)}</div>`);
     if (notes.length)
       parts.push(
         '<div class="msg warn"><button data-lsw="dismissNotes">Dismiss these notes about the Lineups tab</button></div>',
@@ -407,9 +414,13 @@ export function render() {
       ? `<div class="subtabs"><button class="${L.screen === "export" ? "" : "on"}" data-lsw="go" data-s="all">Swap</button><button class="${L.screen === "export" ? "on" : ""}" data-lsw="go" data-s="export">Export</button></div>`
       : "";
   const kept = drawnScreen === L.screen ? [...root.querySelectorAll(HELD_BOXES)].map((b) => b.scrollTop) : null;
+  const openNotes = [...root.querySelectorAll("details.lsnote[open] summary")].map((s) => s.textContent);
   keepFocus(root, () => {
     root.innerHTML = `${barHtml()}<div class="body${L.busy ? " busy" : ""}">${bannerHtml()}${sub}${body}${L.loaded && L.has ? marksFootHtml(L.M) : ""}</div>`;
   }); // the foot: a mode whose thumbs and stars could not be read (G62, G64)
+  root.querySelectorAll("details.lsnote").forEach((d) => {
+    d.open = openNotes.includes(d.querySelector("summary").textContent); // a redraw leaves an opened note open
+  });
   root.querySelectorAll(HELD_BOXES).forEach((b, i) => {
     if (!kept) showActive(b);
     else if (kept[i]) b.scrollTop = kept[i];
@@ -546,7 +557,7 @@ export function mountLateSwap(opts = {}) {
   if (root) return;
   const css = document.createElement("link");
   css.rel = "stylesheet";
-  css.href = "lsw.css?v=6b753c418168";
+  css.href = "lsw.css?v=a57bb0a09f03";
   document.head.append(css);
   root = document.createElement("section");
   root.id = "lsw";

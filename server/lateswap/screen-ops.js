@@ -16,7 +16,7 @@ import {
   restoreUsable,
   confirmOutMan,
   unusableIn,
-} from "./maps.js?v=6b753c418168";
+} from "./maps.js?v=a57bb0a09f03";
 import {
   removeAndReoptimize,
   removeAndLockBackup,
@@ -24,15 +24,15 @@ import {
   resetSpots,
   assignLineup,
   exposureByMode,
-} from "./actions.js?v=6b753c418168";
-import { spotOptions, pickOption, reoptimizeSpots } from "./reopt.js?v=6b753c418168";
-import { contextFor, nameOf, outAlert, frozenWhy, spotPins } from "./entry-state.js?v=6b753c418168";
-import { exportChanged, exportAll } from "./export.js?v=6b753c418168";
-import { mapFp } from "./screen-model.js?v=6b753c418168";
-import { dropLateLocks, landLateLocks, recordFor, settleLateLocks } from "./late-locks.js?v=6b753c418168";
-import { suggestShell, shellSummary } from "./shell.js?v=6b753c418168";
-import { LS_MODES, boardExcludes, excludesGap } from "./board-excludes.js?v=6b753c418168";
-import { SLOTS } from "../../slots.js?v=6b753c418168";
+} from "./actions.js?v=a57bb0a09f03";
+import { spotOptions, pickOption, reoptimizeSpots } from "./reopt.js?v=a57bb0a09f03";
+import { contextFor, nameOf, outAlert, frozenWhy, spotPins, spotBlocks, spotDisagreements } from "./entry-state.js?v=a57bb0a09f03";
+import { exportChanged, exportAll } from "./export.js?v=a57bb0a09f03";
+import { mapFp } from "./screen-model.js?v=a57bb0a09f03";
+import { dropLateLocks, landLateLocks, recordFor, settleLateLocks } from "./late-locks.js?v=a57bb0a09f03";
+import { suggestShell, shellSummary } from "./shell.js?v=a57bb0a09f03";
+import { LS_MODES, boardExcludes, excludesGap } from "./board-excludes.js?v=a57bb0a09f03";
+import { SLOTS } from "../../slots.js?v=a57bb0a09f03";
 const REFILLS = ["remove", "reoptimize", "options"]; // the ops that fill slots on their own and so need the board's excludes
 
 const refused = (saved, error) => ({ saved, outcomes: [], error });
@@ -99,6 +99,27 @@ function appliedNote(spot, row, o) {
   return `${spot} now holds saved lineup ${row.lineup_id} from the Lineups tab${moves ? ` (${moves})` : ""}.`;
 }
 
+/** The note for a lineup the engine refused. Entries that disagree on started men give one sentence per man per slot, a wall of text,
+ *  so that case is one short first line with a line per man under it (lsw-main.js folds everything after the first line). */
+function refusedNote(spot, row, why, state, ctx) {
+  const lead = `${spot}: saved lineup ${row.lineup_id}`;
+  const dis = spotDisagreements(state, spot, ctx);
+  const blocks = spotBlocks(state, spot, ctx);
+  if (!dis.length || why !== blocks.join(" ")) return `${lead} was not applied: ${why}`;
+  const entries = new Set(dis.flatMap((d) => [...d.holding, ...d.missing])).size,
+    slots = new Set(dis.map((d) => d.slot)).size;
+  const held = dis.every((d) => d.why === "his game has started") ? "whose games have started" : "who cannot be moved";
+  const others = blocks.filter((b) => !dis.some((d) => d.text === b));
+  return [
+    `${lead} not applied: its ${entries} entries hold different men ${held} (${slots} ${slots === 1 ? "slot" : "slots"}); split them into separate spots${others.length ? ", and see the other entry problems inside" : ""}.`,
+    ...dis.map(
+      (d) =>
+        `${d.name} at ${d.slot} (${d.why}): ${d.holding.join(", ")} hold him there, ${d.missing.join(", ")} do not.`,
+    ),
+    ...others,
+  ].join("\n");
+}
+
 /**
  * Applies spots.json's lineups that changed since the last time they were applied (the Lineups tab is live here): { saved, notes, pending }.
  * Nothing is confirmed here. A lineup holding a man who is Out or gone, or a man taken out of that spot earlier, is left unapplied and comes
@@ -158,7 +179,7 @@ export function syncSpots(saved, spotsFile, { slate, nowMs, dry = false, lineups
     spotSync[spot] = row.assigned_at;
     delete pendingSync[spot];
     if (it.kind === "refused") {
-      notes.push(`${spot}: saved lineup ${row.lineup_id} was not applied: ${it.why}`);
+      notes.push(refusedNote(spot, row, it.why, cur.state, probe.ctx));
       continue;
     }
     if (it.kind === "apply") {

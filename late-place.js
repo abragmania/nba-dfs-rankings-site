@@ -1,7 +1,7 @@
 // Where Late Optimize seats the men Adam marks (Adam 12:26 PM 12-19): a Started man holds exactly the spot Adam put him in; a Lock man is in
 // every lineup at whatever spot works, so the slot he is drawn in is only a seat, and he gives it up when a Started man or another Lock needs
 // it. A change is refused only when no seating of everybody exists, naming the men in the way. Pure ES module: no clock, page or network.
-import { SLOTS } from "./slots.js?v=6b753c418168";
+import { SLOTS } from "./slots.js?v=a57bb0a09f03";
 
 const plays = (p) => p?.roster_positions ?? [];
 
