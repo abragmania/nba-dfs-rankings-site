@@ -46,6 +46,10 @@ body.cash-on:not(.lineups-on,.console-on,.cv-on,.gm-on,.inj-on,.log-on,.lsw-on,.
 .ck-wm .chipx{display:none}
 body.light .ck-wm{opacity:.22}
 
+/* his team's logo on a card with no other one */
+.ck-tl{flex:none;display:inline-flex;align-items:center;vertical-align:middle;font-style:normal}
+.ck-tl .logo{width:1.25rem;height:1.25rem;object-fit:contain}
+.ck-tl .chipx{font-size:0.625rem}
 /* The badges at his name, in the colours the Player list gives them (board-util.js injBadge) */
 .ck-tags .st,.ck-ps .st{font-size:0.6875rem;height:1.0625rem;padding:0 0.3125rem;width:auto;border-radius:0.125rem}
 /* The S / B mark stands right after the position tag on every card (Adam, 12-25); the row's own gap parts them. */
@@ -128,7 +132,7 @@ body.light .ck-wm{opacity:.22}
 .ck-slim{display:flex;flex-wrap:wrap;align-items:center;gap:0.25rem 0.5rem;min-width:0;padding:0.3125rem 0.625rem;border:1px solid var(--am);border-radius:0.25rem;background:color-mix(in srgb,var(--am) 12%,var(--p));font-size:0.9375rem;font-weight:700}
 .ck-slim>b{padding:0.0625rem 0.375rem;border-radius:0.1875rem;background:var(--am);color:#000;font-size:0.75rem}
 /* line one is the lock's number and his whole name; the share and the minutes go under it, or a long name made the whole screen take initials */
-.ck-slim .ck-name{flex:1 1 calc(100% - 3rem)}
+.ck-slim .ck-name{flex:1 1 calc(100% - 5rem)}
 .ck-slim>span{margin-left:auto;color:var(--am)}
 
 /* The best other play: a big card */
@@ -138,6 +142,7 @@ body.light .ck-wm{opacity:.22}
 .ck-hero .ck-cut{position:absolute;left:0;bottom:0;width:8.5rem;height:6.125rem}
 .ck-hero .ck-tags{position:absolute;right:0.5rem;top:0.4375rem;display:flex;gap:0.25rem}
 .ck-hero .ck-sh{position:absolute;right:0.625rem;bottom:0.375rem;text-align:right}
+.ck-hero .ck-sh .ck-of{max-width:6.75em;margin-left:auto;white-space:normal;text-wrap:balance} /* two even lines, clear of his photo: on one line it ran over him */
 /* Every photo card has one form (12-25): the name alone on the first line, then position, S / B mark and salary (a compact row's: its badges and share of lineups) on the second */
 .ck-nm{min-width:0}
 .ck-sub{display:flex;align-items:center;gap:0.5rem;min-width:0;white-space:nowrap}
@@ -307,6 +312,8 @@ body.phone #cashv .mstep{height:2.75rem}
 body.phone #cashv .mstep .msb{width:2.75rem}
 /* the position filters and each man's Lock, Exclude, In and Out at thumb size (review 12-25, 23) */
 body.phone .cashv :is(.ck-row,.ck-lock,.ck-sat) .ck-b{height:2.75rem}
+body.phone .cashv .ck-io .ck-b{min-width:2.75rem}
+body.phone .live .lv-over{min-height:2.75rem}
 body.phone.cash-on .fbar .tabs button{min-height:2.75rem;min-width:2.75rem}
 @media (max-width:599px){body.phone #cashv .ck-big{gap:0.375rem}body.phone #cashv .ck-big b{font-size:1.25rem}body.phone #cashv .ck-big .mstep>.ck-mv{min-width:1.75rem;font-size:1.25rem}} /* the five figures stay on one line beside the wider stepper */
 
@@ -334,14 +341,22 @@ body.phone.cash-on .fbar .tabs button{min-height:2.75rem;min-width:2.75rem}
   body:not(.phone) .cashv .ck-row .ck-b{flex:1 1 auto;padding:0 0.375rem}
   body:not(.phone) .cashv .ck-row .ck-io{flex:2 1 0;margin-left:0}
   /* his minutes minus and plus at the four buttons' size, and a lock's five figures on one line, ownership never alone on a second */
-  body:not(.phone) #cashv :is(.ck-row,.ck-hero,.ck-lock) .mstep{height:2.5rem}
-  body:not(.phone) #cashv :is(.ck-row,.ck-hero,.ck-lock) .mstep .msb{width:1.5rem}
+  body:not(.phone) #cashv :is(.ck-row,.ck-hero,.ck-lock,.ck-slim) .mstep{height:2.75rem}
+  body:not(.phone) #cashv :is(.ck-row,.ck-hero,.ck-lock,.ck-slim) .mstep .msb{width:2.5rem}
+  body:not(.phone) .live .lv-over{min-height:2.75rem}
+  /* the four buttons take the card's whole width, under his photo too: beside it In and Out were slivers */
+  body:not(.phone) .cashv .ck-row .ck-mid>.ck-bs{margin-left:-4.25rem}
+  body:not(.phone) .cashv :is(.ck-row,.ck-lock,.ck-sat) .ck-io .ck-b{min-width:2.75rem}
+  body:not(.phone) .cashv .ck-row .ck-side .ck-cut{height:3rem}
   body:not(.phone) .cashv .ck-lock .ck-big{flex-wrap:nowrap;gap:0.25rem}
   body:not(.phone) .cashv .ck-lock .ck-big b{font-size:1.125rem}
   body:not(.phone) #cashv .ck-lock .ck-big .mstep>.ck-mv{min-width:1.5rem;font-size:1.125rem}
 }
 @media (pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1023px){
   body.cash-on:not(.phone):not(.fs-list) .work,body.cash-on.fs-list:not(.phone) .work{grid-template-columns:minmax(0,1fr) 19rem}
+  /* five positions two across: the fifth takes its whole row, its men two across, no blank half beside it */
+  body.cash-on:not(.phone) .cashv .ck-col:nth-child(5):last-child{grid-column:1 / -1}
+  body.cash-on:not(.phone) .cashv .ck-col:nth-child(5):last-child .ck-list{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (pointer:coarse) and (min-width:1024px) and (min-height:501px) and (max-width:1399px){
   body.cash-on:not(.phone) .cashv .ck-cols{grid-template-columns:repeat(3,minmax(0,1fr))}

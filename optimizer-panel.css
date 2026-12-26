@@ -133,6 +133,25 @@ body{--fl:#6fd0ff;--flt:var(--fl)}body.light{--flt:#0a6b9c}
   .lu.wk .cap .capt .of{font-size:0.625rem}
   .lu.wk .cap .capt .perop{margin-left:1.625rem}
 }
+/* Late Optimize's slot of a man whose game has started (his one mark is ×, up beside his name): "Started" takes the line under the name with his figures, so the row is two lines, and the figures stand apart */
+body:not(.phone) #opt .lu .crow.lslot:not(.open,.noctl,.stale):has(>.lsmk>[data-m="clear"]:only-child)>.sn.sn{display:contents}
+body:not(.phone) #opt .lu .crow.lslot:not(.open,.noctl,.stale):has(>.lsmk>[data-m="clear"]:only-child) .sn1{grid-row:1;grid-column:3 / -2;min-width:0}
+body:not(.phone) #opt .lu .crow.lslot:not(.open,.noctl,.stale):has(>.lsmk>[data-m="clear"]:only-child) .sn small{grid-row:2;grid-column:3}
+body:not(.phone) #opt .lu .crow.lslot:not(.empty)>.so{padding-left:0.25rem}
+.opt .lu:not(.wk) .capt{margin-top:0.625rem} /* the salary bar's glow ran into "Salary used" */
+/* Late Optimize's small controls on a touch screen: each reaches 40px */
+@media (pointer:coarse){
+  .opt .lohd button.why{position:relative}
+  .opt .lohd button.why::after{content:"";position:absolute;inset:-0.875rem}
+}
+@media (pointer:coarse) and (min-width:600px) and (min-height:501px){
+  body:not(.phone) #opt .lu .crow.lslot.open{min-height:1.875rem}
+  body:not(.phone) #opt .lu .crow.lslot .lsm{min-width:2.5rem;height:2.5rem;font-size:0.8125rem;position:relative}
+  body:not(.phone) #opt .lu .crow.lslot .lsm::after{content:"";position:absolute;inset:-0.3125rem}
+  body:not(.phone) #opt .lostep{width:2.75rem;min-height:2.75rem;font-size:1rem}
+  body:not(.phone) #opt .loclr{min-height:2.5rem}
+  body:not(.phone) #opt .loctl input{height:2.75rem}
+}
 /* A narrow panel (the 23rem iPad card, ui-sweep.css; the 1920 panel too): beside the four figures the matchup had about 4rem and read "In MIN…". It takes a line of its own under the name, the whole
    row's width, and the figures go under it; the row keeps its height (three short lines, no gap). */
 @container (max-width:28rem){

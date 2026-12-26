@@ -3,14 +3,14 @@
 // left for a C": constellation-math.js fitFor), the node's state classes the rest. Figures come from constellation-rows.js; the face is cash-cards.js's own; the S / B mark is board-marks.js's; the minutes-limit
 // chip and injury badge are board-util.js's; the per-stat opponent chips are opp-view.js's, shaded as on the player card (green a defense to target, red a tough one). A name or a face opens the player card
 // (data-dk-id: board.js's one handler); the + button locks him (data-cvlock).
-import { esc, money, questionBadge, mrChip, logo, nameOpen, wholeText } from "./board-util.js?v=76036f91eedc";
-import { oddsLabel, oddsLine, oddsHover } from "./q-odds.js?v=76036f91eedc";
-import { faceHtml } from "./cash-cards.js?v=76036f91eedc";
-import { LOCK_WORDS } from "./cash-rank.js?v=76036f91eedc";
-import { starterChipHtml, tonightChip } from "./board-marks.js?v=76036f91eedc";
-import { oppChipsHtml } from "./opp-view.js?v=76036f91eedc";
-import { SLOTS } from "./slots.js?v=76036f91eedc";
-import { colOf, TIER_NAMES } from "./constellation-math.js?v=76036f91eedc";
+import { esc, money, questionBadge, mrChip, logo, nameOpen, wholeText } from "./board-util.js?v=82188ec268ff";
+import { oddsLabel, oddsLine, oddsHover } from "./q-odds.js?v=82188ec268ff";
+import { faceHtml } from "./cash-cards.js?v=82188ec268ff";
+import { LOCK_WORDS } from "./cash-rank.js?v=82188ec268ff";
+import { starterChipHtml, tonightChip } from "./board-marks.js?v=82188ec268ff";
+import { oppChipsHtml } from "./opp-view.js?v=82188ec268ff";
+import { SLOTS } from "./slots.js?v=82188ec268ff";
+import { colOf, TIER_NAMES } from "./constellation-math.js?v=82188ec268ff";
 
 export const K = (n) => `$${(n / 1000).toFixed(1)}K`;
 const f1 = (v) => (Number.isFinite(v) ? v.toFixed(1) : "—");
@@ -27,6 +27,11 @@ export const lastName = (n) => {
   while (rest.length > 1 && SUFFIX.test(rest.at(-1))) rest.pop();
   return rest.join(" ") || String(n ?? "");
 }; // "Holland II" -> "Holland", "Carter Jr." -> "Carter" (visual QA 12-11, item 9)
+/** His whole name on two lines, first over the rest: one form of name across the screen, as the rail writes it (R72), in no more width than his surname took. */
+const twoLines = (n) =>
+  String(n ?? "")
+    .trim()
+    .replace(/\s+/, "\n");
 const initials = (n) =>
   String(n ?? "?")
     .trim()
@@ -78,10 +83,10 @@ const tagHtml = (r) =>
 export const planetInner = (r, src, d, tier = 0) =>
   `<div class="cv-drift" style="--d:${d.toFixed(2)}rem">${tier === 1 ? `<i class="cv-tier c">CORE</i>` : tier === 2 ? `<i class="cv-tier s">STRONG</i>` : ""}<div class="cv-pc"><span class="cv-pf">${faceOpen(r, src)}</span><b class="cv-pj">${f1(r.v.proj)}</b>${r.tag ? `<i class="cv-bolt" title="${esc(r.tag.text)}">⚡</i>` : ""}${r.q ? `<i class="cv-q${r.question ? ` ${oddsLabel(r.question.odds).lean}` : ""}" title="${esc(oddsHover(r.question?.odds) || r.q)}">${r.question ? esc(oddsLabel(r.question.odds).text) : "Q"}</i>` : ""}</div>` +
   `<button class="cv-plus" data-cvlock="${esc(r.id)}" title="Lock ${esc(r.p.name)} in" aria-label="Lock ${esc(r.p.name)} in">+</button>` +
-  `<div class="cv-lab"><div class="cv-ln">${logo(r.p.team)}${nameOpen(lastName(r.p.name), r.id, "b")}</div><span>${K(r.p.salary)} · ${esc(r.p.oppText ?? "")}</span><span class="rs"></span>${r.q ? `<button class="cv-sit" data-wiout="${esc(r.id)}" title="What if ${esc(r.p.name)} sits: his teammates' minutes and projections move (the temporary what-if layer, never saved)">if sits</button>` : ""}</div></div>`;
+  `<div class="cv-lab"><div class="cv-ln">${logo(r.p.team)}${nameOpen(twoLines(r.p.name), r.id, "b")}</div><span>${K(r.p.salary)} · ${esc(r.p.oppText ?? "")}</span><span class="rs"></span>${r.q ? `<button class="cv-sit" data-wiout="${esc(r.id)}" title="What if ${esc(r.p.name)} sits: his teammates' minutes and projections move (the temporary what-if layer, never saved)">if sits</button>` : ""}</div></div>`;
 /** A small preview planet on an unfocused star: his face, projection, name and salary; a click opens the star. */
 export const previewInner = (r, i, src) =>
-  `<div class="cv-drift"><div class="cv-pc"><span class="cv-n">${i + 1}</span><span class="cv-pa">${faceHtml(r.p, src)}</span><b>${f1(r.v.proj)}</b><i>PROJ</i></div><div class="cv-lab"><b>${esc(lastName(r.p.name))}</b><span>${K(r.p.salary)} · ${wholeText(r.v.min) ?? "—"}m</span></div></div>`;
+  `<div class="cv-drift"><div class="cv-pc"><span class="cv-n">${i + 1}</span><span class="cv-pa">${faceHtml(r.p, src)}</span><b>${f1(r.v.proj)}</b><i>PROJ</i></div><div class="cv-lab"><b>${esc(twoLines(r.p.name))}</b><span>${K(r.p.salary)} · ${wholeText(r.v.min) ?? "—"}m</span></div></div>`;
 
 /** The team strip (Adam 3:14 PM 12-11): who is out or hurt with his impact tier and games missed, who is back from a long absence and on which game of the ramp, the projected five. Circles, not a list. */
 export function teamStripHtml(team, s, src) {
@@ -168,10 +173,12 @@ export const colPickerHtml = (st, colsList) =>
 /** One star's inside: its slot, then his face, name, salary and projection when locked, else the average money an open slot has. */
 export function starInner(slot, r, avg, nMen, ghost, src) {
   if (r) {
-    const ln = lastName(r.p.name);
-    return `<span class="cv-sa">${faceHtml(r.p, src)}</span><div class="lab">${logo(r.p.team)}${slot}</div><div class="fn${ln.length > 9 ? " long" : ""}" title="${esc(r.p.name)} ${esc(r.p.oppText ?? "")}">${esc(ln)}</div><div class="fs"><b>${K(r.p.salary)}</b> · ${f1(r.v.proj)}</div>`;
+    const long = twoLines(r.p.name)
+      .split("\n")
+      .some((line) => line.length > 9);
+    return `<span class="cv-sa">${faceHtml(r.p, src)}</span><div class="lab">${logo(r.p.team)}${slot}</div><div class="fn${long ? " long" : ""}" title="${esc(r.p.name)} ${esc(r.p.oppText ?? "")}">${esc(twoLines(r.p.name))}</div><div class="fs"><b>${K(r.p.salary)}</b> · ${f1(r.v.proj)}</div>`;
   }
-  return `<div class="lab">${slot}</div><div class="fs"><b>${K(avg)}</b> avg</div>${ghost ? `<div class="gh" title="${esc(ghost.name)}">${esc(lastName(ghost.name))}?</div>` : `<div class="fs">${nMen} men</div>`}`;
+  return `<div class="lab">${slot}</div><div class="fs"><b>${K(avg)}</b> avg</div>${ghost ? `<div class="gh" title="${esc(ghost.name)}">${esc(twoLines(ghost.name))}?</div>` : `<div class="fs">${nMen} men</div>`}`;
 }
 
 /** The rail's lineup row: slot, his name (or open), salary, projection. */
@@ -183,7 +190,7 @@ export const finishInner = (f, byRow) => {
   // The lineup's floor beside its points: with Cash built on floor the fits are ranked by it, so a later fit can show more points. No figure where any man's floor is unknown.
   const floors = (f.men ?? []).map((m) => m.floor ?? byRow(m.dk_id)?.p.floor),
     floor = floors.length && floors.every(Number.isFinite) ? floors.reduce((t, v) => t + v, 0) : null;
-  return `<div class="t"><b>${esc(f.kind)}</b><span class="num">${f1(f.total)} pts</span><small>${floor === null ? "" : `floor ${f1(floor)} · `}${K(f.left)} left${f.shape ? ` · ${esc(f.shape)}` : ""}</small></div><div class="pk">${SLOTS.map(
+  return `<div class="t"><b>${esc(f.kind)}</b><span class="num">${f1(f.total)} pts</span><small>${floor === null ? "" : `floor ${f1(floor)} · `}${f.left === 0 ? "$0" : K(f.left)} left${f.shape && f.shape !== String(f.kind).toLowerCase() ? ` · ${esc(f.shape === "mixed" ? "mixed salaries" : f.shape)}` : ""}</small></div><div class="pk">${SLOTS.map(
     (s, i) =>
       f.seat[i]
         ? `<span><b>${s}</b>${logo(byRow(f.seat[i])?.p.team)}<span class="nm">${esc(byRow(f.seat[i])?.p.name ?? "?")}</span><small>${esc(byRow(f.seat[i])?.p.oppText ?? byRow(f.seat[i])?.p.opponent ?? "")}</small></span>`

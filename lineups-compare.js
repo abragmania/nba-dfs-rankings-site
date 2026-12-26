@@ -3,11 +3,11 @@
 // Pure: markup strings and a small state reducer; the panel draws it and routes clicks whose data-op is "cmp" into compareClick.
 // A lineup here is { key, name, mode, men } (men in slot order; a null or stale man makes every total that needs him a dash, RULES R1).
 // A figure the lineups do not carry shows a dash, never a stand-in. Cash only: the GPP items (stack, men under 5% / 10% own) are hidden.
-import { esc, logo, money, nameOpen } from "./board-util.js?v=76036f91eedc";
-import { totals, shortName, OUT_TAG } from "./card-row.js?v=76036f91eedc";
-import { gameStacks } from "./corr.js?v=76036f91eedc";
-import { SLOTS, SALARY_CAP } from "./slots.js?v=76036f91eedc";
-import { isNum as num } from "./is-num.js?v=76036f91eedc";
+import { esc, logo, money, nameOpen } from "./board-util.js?v=82188ec268ff";
+import { totals, shortName, OUT_TAG } from "./card-row.js?v=82188ec268ff";
+import { gameStacks } from "./corr.js?v=82188ec268ff";
+import { SLOTS, SALARY_CAP } from "./slots.js?v=82188ec268ff";
+import { isNum as num } from "./is-num.js?v=82188ec268ff";
 
 /** The view's state: sort column and direction, the lineups picked for head to head (keys), the highlighted lineup column (key). */
 export const freshCompare = () => ({ sort: "proj", dir: -1, picks: [], col: null });
@@ -379,8 +379,10 @@ export function compareHtml(lineups, state = freshCompare(), ctx = {}) {
   const gpp = hasGpp(lineups);
   const picks = state.picks.filter((k) => lineups.some((l) => l.key === k)).length;
   // The grid and head to head sit side by side where the page is wide, so both are in view at once; narrower pages stack them.
+  const how = `<span class="cp-wide">Click a heading to sort, click it again to reverse.</span><span class="cp-narrow">Tap a figure's name to sort, tap it again to reverse.</span> Tick two or more lineups for head to head; the best figure of a kind is shaded when it tells the lineups apart.`;
+  // A phone folds the how-to behind one tap (lineups-compare.css shows one of the two): four lines of it pushed the first lineup off the first screen.
   return (
-    `<div class="cp"><section><h3>Lineups against each other</h3><div class="cp-sub"><span class="cp-wide">Click a heading to sort, click it again to reverse.</span><span class="cp-narrow">Tap a figure's name to sort, tap it again to reverse.</span> Tick two or more lineups for head to head; the best figure of a kind is shaded when it tells the lineups apart.</div>${tableHtml(lineups, state, dash, gpp, out)}</section>` +
+    `<div class="cp"><section><h3>Lineups against each other</h3><div class="cp-sub cp-top">${how}</div><details class="cp-how"><summary>How to compare</summary><div class="cp-sub">${how}</div></details>${tableHtml(lineups, state, dash, gpp, out)}</section>` +
     `<div class="cp-row"><section class="cp-gsec"><h3>Who is in which lineup</h3><div class="cp-sub">Men in every lineup are dimmed: they do not separate the lineups. C1, C2 are the Cash lineups and G1, G2 the GPP ones, in the order shown. Click a lineup number to highlight its column.</div>${gridHtml(lineups, state, dash, out)}</section>` +
     `<section class="cp-hsec"><h3>Head to head</h3><div class="cp-sub">${picks >= 2 ? `The ${picks} lineups ticked above.` : "The top-projected lineup and the next one that holds different men; tick lineups above to pick others."}${picks ? ` <button class="cp-clear" data-op="cmp" data-a="clear">Clear ticks</button>` : ""}</div>${h2hHtml(lineups, state, dash, out)}</section></div></div>`
   );

@@ -1,18 +1,17 @@
 // The Lineups tab's controller (the markup is lineups-tab.js): draws the tab into the panel's second element, and handles its
 // clicks, its filter box, the swap on a built or a saved lineup, the spots and the downloads. The panel's own steps (render, the
 // CSV writer, the seat, late swap, the build notes) come in as `own`, so this file never imports panel.js back.
-import { keepFocus, remScale } from "./board-util.js?v=76036f91eedc";
-import { PHONE_QUERY } from "./phone-model.js?v=76036f91eedc";
-import { lineupRefusals, cardName } from "./card-row.js?v=76036f91eedc";
-import { nameForms } from "./fit-names.js?v=76036f91eedc";
-import { IPAD_QUERY } from "./columns.js?v=76036f91eedc";
-import { lineupsTabHtml, builtAtText, savedLabel } from "./lineups-tab.js?v=76036f91eedc";
-import { swapContext, swapContextFor, swapOptions, swapIds, useWait } from "./swap-list.js?v=76036f91eedc";
-import { cardSeat, compactRow, fromRecord, mergeBuilds, latePinsOf, pinAll } from "./recent-builds.js?v=76036f91eedc";
-import { byIdInMode } from "./mode-rows.js?v=76036f91eedc";
-import { oldCount, oldRefusal } from "./build-stamps.js?v=76036f91eedc";
-import { updateBuild } from "./lineups-send.js?v=76036f91eedc";
-import { sendKeptBuilds } from "./leave-saves.js?v=76036f91eedc";
+import { keepFocus, remScale } from "./board-util.js?v=82188ec268ff";
+import { PHONE_QUERY } from "./phone-model.js?v=82188ec268ff";
+import { lineupRefusals, shortName } from "./card-row.js?v=82188ec268ff";
+import { nameForms } from "./fit-names.js?v=82188ec268ff";
+import { lineupsTabHtml, builtAtText, savedLabel } from "./lineups-tab.js?v=82188ec268ff";
+import { swapContext, swapContextFor, swapOptions, swapIds, useWait } from "./swap-list.js?v=82188ec268ff";
+import { cardSeat, compactRow, fromRecord, mergeBuilds, latePinsOf, pinAll } from "./recent-builds.js?v=82188ec268ff";
+import { byIdInMode } from "./mode-rows.js?v=82188ec268ff";
+import { oldCount, oldRefusal } from "./build-stamps.js?v=82188ec268ff";
+import { updateBuild } from "./lineups-send.js?v=82188ec268ff";
+import { sendKeptBuilds } from "./leave-saves.js?v=82188ec268ff";
 export {
   keepBuild,
   updateBuild,
@@ -25,15 +24,21 @@ export {
   spotSet,
   saveSwapped,
   runOrder,
-} from "./lineups-send.js?v=76036f91eedc";
-export { tabClick, tabInput } from "./lineups-click.js?v=76036f91eedc";
+} from "./lineups-send.js?v=82188ec268ff";
+export { tabClick, tabInput } from "./lineups-click.js?v=82188ec268ff";
 
 /** An upright iPad (columns.js IPAD_QUERY, under 1024 wide). */
 const UPRIGHT_QUERY = "(pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1023px)";
 let turnHooked = false;
 
+/** The tab shows one name form on the whole screen, "N. Last" (R72): the exposure table, the starred strip and the filter chips say each man as the cards do. */
+export function shortenNames(el) {
+  for (const b of el.querySelectorAll?.(".exn .pn, .stc .pn, .lt-chip b") ?? [])
+    b.textContent = shortName(b.textContent);
+}
+
 /** On an upright iPad the exposure table's rows stand in two tables side by side, the first half of them (in their sorted order) on the left, the same columns in each; turned back, they are one table
- *  again. A name is whole in both where both fit the band, else every one is "N. Last" (fit-names.js). */
+ *  again. */
 export function splitExposure(el) {
   const box = el.querySelector?.(".lt-ex .exl");
   if (!box) return;
@@ -43,17 +48,12 @@ export function splitExposure(el) {
     one.tBodies[0].append(...two.tBodies[0].rows);
     two.remove();
   }
-  const names = [...one.querySelectorAll(".exn .pn")];
-  for (const b of names) b.dataset.fit ??= b.textContent;
-  for (const b of names) b.textContent = b.dataset.fit;
   const rows = [...one.tBodies[0].rows];
   if (!globalThis.matchMedia?.(UPRIGHT_QUERY).matches || rows.length < 2) return;
   const right = one.cloneNode(false);
   right.append(one.tHead.cloneNode(true), document.createElement("tbody"));
   right.tBodies[0].append(...rows.slice(Math.ceil(rows.length / 2)));
   one.after(right);
-  if (box.scrollWidth <= box.clientWidth) return;
-  for (const b of box.querySelectorAll(".exn .pn")) b.textContent = b.dataset.fit.replace(/^(\S)\S*\s+/, "$1. ");
 }
 
 /** Draws the tab (nothing when the page has no tab element, as in the panel's own tests). */
@@ -88,6 +88,7 @@ export function renderTab(X, c, own) {
       true,
     );
   }
+  shortenNames(el);
   splitExposure(el);
   sizeBoxes(el); // the split halves the table's height and moves the cards up: sized from where they stand now, not from where they stood (an upright iPad drew them cut short)
   if (!turnHooked && globalThis.matchMedia) {
@@ -237,9 +238,6 @@ export function keepScroll(el, same, draw) {
   });
 }
 
-/** The smaller sizes a phone's or iPad's card name takes, in turn, where even "N. Last" is too wide: a surname is never cut. */
-const NAME_REM = ["0.75rem", "0.6875rem", "0.625rem", "0.5625rem"];
-
 /** A row whose whole name does not fit shows the first name as an initial ("O. Okongwu"), so the last name and the chips always
  *  show; a row that fits keeps the whole name. Measured after the draw, in the browser only. Returns how many it shortened. Every
  *  name is measured before any is changed: a change between two measures makes the browser lay the page out again, which at 150
@@ -248,47 +246,22 @@ const NAME_REM = ["0.75rem", "0.6875rem", "0.625rem", "0.5625rem"];
 export function fitNames(el) {
   const all = [...(el.querySelectorAll?.(".crow .pn[data-short]") ?? [])];
   const whole = (b) => b.title.replace(/^Open (.*)'s card$/, "$1");
-  // A phone and an iPad: one form on every row, the whole name where all of them fit, else "N. Last"; a surname is never cut or dotted.
-  if (globalThis.matchMedia?.(PHONE_QUERY).matches) {
-    // the card draws data-ph on one line (phone.css)
-    for (const b of all) {
-      b.style.removeProperty("--phfs");
-      b.dataset.ph = whole(b);
-    }
-    if (!all.some((b) => isCut(b))) return 0;
-    for (const b of all) b.dataset.ph = b.dataset.short;
-    for (const b of all.filter((x) => isCut(x)))
-      for (const size of NAME_REM) {
-        b.style.setProperty("--phfs", size);
-        if (!isCut(b)) break;
-      }
-    return 0;
-  }
-  if (globalThis.matchMedia?.(IPAD_QUERY).matches) {
-    for (const b of all) {
-      b.style.fontSize = "";
-      b.textContent = whole(b);
-    }
-    if (!all.some((b) => isCut(b))) return 0;
-    for (const b of all) b.textContent = b.dataset.short;
-    shrinkNames(all); // the row stays one line: one still squeezed by his tags is drawn smaller
-    return all.length;
-  }
-  // The desktop's Lineups tab: one size and one line on every row (Adam 12-25), and one form for every card (R72): whole names where all of them are short enough and fit, else "N. Last" on every row.
-  // One still too wide takes a shorter form, and only one whose shortest form is too wide is drawn smaller, never cut.
+  // The Lineups tab, at every width: one size and one line on every row, and one form for every card, "N. Last", as the exposure table beside them says it (R72).
+  // One still too wide takes a shorter form, never smaller type. A phone's card draws data-ph on one line (phone.css).
   if (all[0]?.closest?.("#lineups")) {
-    for (const b of all) {
-      b.style.fontSize = "";
-      if (b.textContent !== whole(b)) b.textContent = whole(b);
-    }
-    if (all.some((b) => cardName(whole(b)) !== whole(b) || isCut(b)))
-      for (const b of all) b.textContent = b.dataset.short;
+    const phone = globalThis.matchMedia?.(PHONE_QUERY).matches;
+    const put = (b, form) => {
+      if (phone) b.dataset.ph = form;
+      else if (b.textContent !== form) b.textContent = form;
+    };
+    for (const b of all) put(b, b.dataset.short);
     for (const b of all.filter((x) => isCut(x)))
-      [b.dataset.short, ...nameForms(b.dataset.short).slice(1)].some((form) => {
-        b.textContent = form;
-        return !isCut(b);
-      });
-    shrinkNames(all);
+      nameForms(b.dataset.short)
+        .slice(1)
+        .some((form) => {
+          put(b, form);
+          return !isCut(b);
+        });
     return 0;
   }
   // Late Optimize's result rows are one list with one name form: whole where every one fits, else "N. Last" on every row
@@ -299,7 +272,13 @@ export function fitNames(el) {
   }
   if (late.some((b) => isCut(b))) {
     for (const b of late) b.textContent = b.dataset.short;
-    shrinkNames(late);
+    for (const b of late.filter((x) => isCut(x)))
+      nameForms(b.dataset.short)
+        .slice(1)
+        .some((form) => {
+          b.textContent = form;
+          return !isCut(b);
+        });
   }
   const names = all.filter((b) => !late.includes(b) && !nameForms(b.dataset.short).includes(b.textContent)); // already shortened: left alone
   const cut = names.filter((b) => isCut(b));
@@ -315,15 +294,6 @@ export function fitNames(el) {
     if (!fits) b.classList?.add("nwrap");
   }
   return cut.length;
-}
-
-/** Each name wider than its box is drawn smaller, half a pixel at a time, just until it fits (never under half the root size). */
-function shrinkNames(names) {
-  for (const b of names.filter((x) => isCut(x))) {
-    const root = parseFloat(getComputedStyle(document.documentElement).fontSize);
-    for (let px = parseFloat(getComputedStyle(b).fontSize) - 0.5; px >= root / 2 && isCut(b); px -= 0.5)
-      b.style.fontSize = `${(px / root).toFixed(4)}rem`;
-  }
 }
 
 /** True when the text of a name is wider than its box (the ellipsis is showing). scrollWidth is a whole number, so a name 0.4px too

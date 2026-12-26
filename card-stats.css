@@ -130,9 +130,9 @@ body:not(.phone) #card .ch .acts button:active,#card .ch .a-cn:active{transform:
 .card .cf-tbl td{position:relative;padding:0.125rem 0.5rem;color:var(--tx);font-weight:700;vertical-align:middle}
 .card .cf-tbl td:first-child{text-align:left;color:var(--mu);font-weight:400;padding-left:1.25rem;white-space:normal}
 .card .cf-tbl .cfug{color:var(--tx);font-weight:800;font-size:0.8125rem;margin-left:0.125rem}
-.card .cf-tbl .cfout{display:block;font-size:0.625rem;color:var(--dim);font-weight:400}
+.card .cf-tbl .cfout{display:block;font-size:0.75rem;color:var(--dim);font-weight:400}
 .card .cf-tbl td i.cfdd{color:var(--dim);font-size:0.5625rem;font-weight:400}
-.card .cf-tbl small.cfk{color:var(--dim);font-size:0.625rem;font-weight:400;margin-right:0.25rem}
+.card .cf-tbl small.cfk{color:var(--dim);font-size:0.75rem;font-weight:400;margin-right:0.25rem}
 .card .cf-tbl sup{font-size:0.5625rem;color:var(--dim);margin-left:0.1875rem;font-weight:500;vertical-align:baseline}
 .card .cf-tbl td i{font-style:normal;font-size:0.625rem;margin-left:0.25rem;font-weight:700}
 .card .cf-tbl i.up{color:color-mix(in srgb,var(--gr) 55%,var(--mu))}
@@ -199,7 +199,7 @@ body:not(.phone) #card .ch .acts button:active,#card .ch .a-cn:active{transform:
 body.phone #card .cstrip .cset .crb .mstep{height:3rem}
 body.phone #card .cstrip .cset .crb .mstep .msb{width:2.75rem}
 /* the phone: Min and DK/min stay side by side, his role stays beside the buttons where the name fits, and the three figures fit the panel */
-body.phone #card .cstrip .cset .crb .mstep input{width:3.25rem;font-size:1.25rem}
+body.phone #card .cstrip .cset .crb .mstep input{width:4rem;font-size:1.25rem} /* "1.88" stands clear of the minus and the plus */
 body.phone #card .cstrip .crole>.cset{padding-left:0.25rem;padding-right:0.25rem}
 body.phone #card .cset .cbx{column-gap:0.75rem}
 body.phone #card .crole .cget .cfg-p b{font-size:2rem}
@@ -221,3 +221,10 @@ body.phone #card .crole .cget .cfg-v b,body.phone #card .crole .cget .cfg-s b{fo
 .ox-n{color:var(--mu)}
 .oxk.ox-g1 i,.oxk.ox-g2 i,.oxk.ox-g3 i,.oxk.ox-r1 i,.oxk.ox-r2 i,.oxk.ox-r3 i{color:inherit;opacity:0.8}
 .card .cff.oxn b{color:inherit}
+/* a phone's DK per minute: the table is no wider than the screen. The rows start nearer the edge, the seven stat cells get the whole width, and the gap box takes its own line
+   under the two totals, so no total is pushed off (the look sweep of 12-26) */
+body.phone #card .cfig .cf-tbl td:first-child,body.phone #card .cfig .cf-tbl tr.tn td{padding-left:0.25rem;padding-right:0.25rem}
+body.phone #card .cfig .cf-tbl tr.cfx td{padding-left:0;padding-right:0}
+body.phone #card .cfig .tn-gap{grid-column:1 / -1;grid-row:4;flex-direction:row;align-items:baseline;gap:0.5rem;padding:0.25rem 0.5rem}
+/* the USG% column is not drawn on a phone (phone.css), so the note about it is not either */
+body.phone #card .logwarn{display:none}

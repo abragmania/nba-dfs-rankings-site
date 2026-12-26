@@ -353,7 +353,7 @@ body:not(.phone) #lineups .lc .lt-title{flex-basis:100%} /* the buttons on their
   #lineups .lt-ex .ext{font-size:0.6875rem}
   #lineups .lt-ex .ext :is(th,td){padding-left:0.125rem;padding-right:0.125rem}
   #lineups .lt-ex .ext :is(th,td):is(.ex-fig,.ex-own,.ex-f){padding-left:0.3125rem}
-  #lineups .lt-ex .ext td:nth-child(3){padding-right:0}
+  #lineups .lt-ex .ext td:nth-child(3){padding-right:0.375rem} /* "SG/SF" clear of the line before Comb% */
   #lineups .lt-ex .ext th:is(.ex-fig,.ex-own,.sortable){font-size:0.625rem}
   #lineups .lt-ex .ext .ex-n{font-size:0.5625rem}
   #lineups .lt-ex .ext .xf{padding:0 0.125rem;font-size:0.5625rem}
@@ -371,12 +371,57 @@ body:not(.phone) #lineups .lc .lt-title{flex-basis:100%} /* the buttons on their
 }
 /* A sideways iPad keeps the 1920 arrangement (.lt-body above: the exposure table at its own width, the cards beside it), two cards across at the 1920 card's width: at the iPad's 13 px root both fit in 1180 */
 @media (pointer:coarse) and (min-width:1024px) and (min-height:501px) and (max-width:1399px){
-  #lineups .lt-cards{grid-template-columns:repeat(2,minmax(0,25.25rem))}
+  #lineups .lt-cards{grid-template-columns:repeat(2,minmax(0,25.625rem))}
   #lineups .lt-ocards{grid-template-columns:repeat(2,minmax(0,1fr))}
   /* the exposure table's gaps drawn closer and the figures' columns narrower, so the name has its line: "S. Curry" was cut by his tag and dots */
   #lineups .lt-ex .ext :is(th,td):is(.ex-own,.ex-fig){padding-left:0.375rem}
   #lineups .lt-ex .ext td:nth-child(3){padding-right:0.25rem}
-  #lineups .crow.lead{grid-template-columns:1.625rem 1.125rem minmax(0,1fr) 1rem 3.125rem 2.125rem 2.625rem;column-gap:0.1875rem} /* "UTIL" inside its box, as on the desktop */
-  #lineups .noown .crow.lead{grid-template-columns:1.625rem 1.125rem minmax(0,1fr) 1rem 3.125rem 2.125rem}
+  #lineups .crow.lead{grid-template-columns:1.625rem 1.125rem minmax(0,1fr) 1rem 3rem 2rem 2.5rem;column-gap:0.125rem} /* "UTIL" inside its box, as on the desktop; the longest "N. Last" whole */
+  #lineups .noown .crow.lead{grid-template-columns:1.625rem 1.125rem minmax(0,1fr) 1rem 3rem 2rem}
   #lineups .crow.lead .gmx{width:3.875rem} /* "GSW 10:30" whole; it was cut to "GSW 10:3" */
+}
+/* A card's name stands clear of the team logo, the exposure table's name of the count and its heading, and each total is its label over its number, so five of them stand apart */
+body:not(.phone) #lineups .crow.lead>.sn{padding-left:0.25rem}
+body:not(.phone) #lineups .lt-ex .ext th:nth-child(2),body:not(.phone) #lineups .lt-ex .ext td.ex-name{padding-left:0.625rem}
+body:not(.phone) #lineups .lc .capt{font-size:0.625rem}
+body:not(.phone) #lineups .lc .capt>span{display:flex;flex-direction:column;align-items:center;gap:0.125rem;padding:0;border:0}
+body:not(.phone) #lineups .lc .capt>span>b{font-size:0.8125rem}
+/* A touch screen as wide as an iPad: controls a finger can press (at its 13px root, 3.125rem is 40px) */
+@media (pointer:coarse) and (min-width:600px) and (min-height:501px){
+  body:not(.phone) #lineups .lch button.sm{min-height:2.5rem;min-width:3.5rem;font-size:0.75rem}
+  body:not(.phone) #lineups .lt-selbar button.sm,body:not(.phone) #lineups .lt-pickall{min-height:2.5rem}
+  body:not(.phone) #lineups .lt-pickall input{width:1.25rem;height:1.25rem}
+  body:not(.phone) #lineups .lt-ex .ext .xf{min-height:2.25rem}
+  body:not(.phone) #lineups .lt-tickl{display:grid;place-items:center;flex:none;width:3.125rem;height:3.125rem;margin:-0.875rem}
+  body:not(.phone) #lineups .lt-tick{width:1.25rem;height:1.25rem}
+}
+/* An upright iPad: the exposure table is its own short box and the totals take one full row, so the cards start higher; the cards keep their own scroll box (Adam 11-07) */
+@media (pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1023px){
+  #lineups .lt-ex{max-height:min(18rem,30dvh)!important;overflow-y:auto}
+  body:not(.phone) #lineups .lt-ex .ext td.ex-name,body:not(.phone) #lineups .lt-ex .ext th:nth-child(2){padding-left:0.25rem} /* the two tables side by side fit 820 */
+  body:not(.phone) #lineups .lt-ex .ext .xf{padding:0 0.0625rem}
+  #lineups .lt-top{flex-direction:column;align-items:stretch;gap:0.375rem}
+  #lineups .lt-sum{display:flex;flex-wrap:nowrap}
+  #lineups .lt-sum div{flex:1 1 auto;padding:0.25rem 0.5rem}
+  #lineups .lt-acts{justify-content:flex-end}
+}
+/* The phone (html: over phone.css, which loads after this file). The top is drawn close so a whole lineup is on the first screen, and a card's columns leave the name its room at full size. */
+@media (max-width:899px), (pointer:coarse) and (max-height:500px){
+  html body.phone #lineups .lt-lx{margin-bottom:0.25rem}
+  html body.phone #lineups .lt-bar{gap:0.25rem 0.375rem;margin-bottom:0.25rem}
+  html body.phone #lineups .lt-q{width:auto;flex:1 1 7rem;min-width:0}
+  html body.phone #lineups .lt-acts{margin-bottom:0.25rem}
+  html body.phone #lineups .lt-acts .lt-dl{min-height:2.5rem}
+  html body.phone #lineups .lt-bh{padding:0;margin-top:0}
+  html body.phone #lineups .lc{padding-top:0.25rem}
+  html body.phone #lineups .lch{gap:0.25rem}
+  html body.phone #lineups .lc:not(.svc) .lt-title{gap:0.25rem}
+  html body.phone #lineups .lc:not(.svc) .lt-made{font-size:0.625rem;margin-left:0.125rem}
+  html body.phone #lineups .lc:not(.svc) .lch button.sm{min-height:2.5rem;min-width:2.5rem;padding:0 0.25rem;margin:0;font-size:0.625rem}
+  html body.phone #lineups .lt-q::placeholder{font-size:0.75rem} /* "Filter by player..." whole in its box beside More */
+  html body.phone #lineups .crow.lead,html body.phone #lineups .lt-colh{grid-template-columns:1.75rem 1.0625rem minmax(0,1fr) 1.25rem 2.875rem 2rem 2rem 2.5rem;column-gap:0.125rem}
+  html body.phone #lineups .crow.lead .sl{font-size:0.5625rem;letter-spacing:0} /* "UTIL" inside its box */
+  html body.phone #lineups .crow.lead .ss{font-size:0.6875rem} /* "$12,000" clear of the swap mark */
+  html body.phone #lineups .crow.lead .swb{width:1.25rem;position:relative}
+  html body.phone #lineups .crow.lead .swb::after{content:"";position:absolute;inset:-0.5rem -0.125rem}
 }

@@ -167,6 +167,8 @@ body.light .optstrip .osseg button.on{color:#fff}
   body:not(.phone) #card :is(.logscroll,.gsnote,.logwarn){max-width:none}
   body:not(.phone) #card :is(.psec,.two,.psrc){margin-left:0.5rem;margin-right:0.5rem}
   body:not(.phone) #card :is(.sec,.ue,.ue-tsrc){margin-left:0.5rem;margin-right:0.5rem;padding-left:0;padding-right:0}
+  body:not(.phone) #card .pbot .cf-nob{margin-left:0.5rem} /* under its heading, not on the divider */
+  body:not(.phone) #card .cflim .limb{width:max(3.25rem,40px);height:max(2.5rem,40px)} /* Min / Max exposure at a finger's size: the px floor is the touch target, the iPad's root being under 16px */
   body:not(.phone) #card .logscroll{margin-left:0.5rem;margin-right:0.5rem;max-height:none}
   body:not(.phone) #card .log{margin-left:0;margin-right:0;width:100%}
   body:not(.phone) #card .log :is(th,td){padding-left:0.1875rem;padding-right:0.1875rem}

@@ -3,11 +3,11 @@
 // he is important (inj-model.js weightOf): a Star new or uncertain as a large tile (his picture, his name, a bold status pill with his odds, his tier and injury), a Starter as a medium line, a Star out a
 // while as a quieter line, a Starter out a while fainter still, and Role players and Probables as small plain names several to a line. Every man opens his player card (data-dk-id) by
 // board.js's one click handler; the team's name opens GM Mode on it (data-card-gm).
-import { esc, logo } from "./board-util.js?v=76036f91eedc";
-import { nickname } from "./gm-cards.js?v=76036f91eedc";
-import { ordinal } from "./gm-model.js?v=76036f91eedc";
-import { NEW_OUT_GAMES } from "./inj-model.js?v=76036f91eedc";
-import { whyHtml as tapHtml } from "./foot-notes.js?v=76036f91eedc";
+import { esc, logo } from "./board-util.js?v=82188ec268ff";
+import { nickname } from "./gm-cards.js?v=82188ec268ff";
+import { ordinal } from "./gm-model.js?v=82188ec268ff";
+import { NEW_OUT_GAMES } from "./inj-model.js?v=82188ec268ff";
+import { whyHtml as tapHtml } from "./foot-notes.js?v=82188ec268ff";
 
 const PILL = { out: "OUT", doubtful: "DOUBTFUL", probable: "PROBABLE" };
 const SHORT = { out: "OUT", doubtful: "D", probable: "P" };
@@ -161,7 +161,7 @@ export function screenHtml(sv, games, view, x) {
     `<div class="ij-head"><div class="ij-say"><b>${esc(head)}</b><span>${esc(sub)}</span>${tapHtml(x.rule ?? "")}</div>${views}</div>` +
     `<div class="ij-grid">${shown.join("")}</div>` +
     (sv.strip.length
-      ? `<p class="ij-strip"><b>Stars out a while</b>${sv.strip.map((e) => `<span ${open(e)}>${esc(e.name)} <small>${esc(e.team)}, ${esc(outAge(e))}</small></span>`).join("")}</p>`
+      ? `<p class="ij-strip"><b>Stars out a while</b>${sv.strip.map((e) => `<span ${open(e)}>${logo(e.team, "xs")}${esc(e.name)} <small>${esc(e.team)},${esc(outAge(e))}</small></span>`).join("")}</p>`
       : "") +
     (quiet.length
       ? `<p class="ij-quiet"><b>${plural(quiet.length, "game", "games")} with no ${QUIET_WORDS[view] ?? "injuries"}</b> ${esc(quiet.join(" · "))}</p>`

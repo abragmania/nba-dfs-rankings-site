@@ -4,7 +4,7 @@
 // storage stays as an offline copy and the server copy wins, except over a change of his the server has not saved yet (`unsent`, money
 // review 12-15). On the public site the same route runs in the browser (site-src/shim/fs.js).
 // Pure helpers plus small storage and server steps; a stored record that cannot be used is counted and said (G62), never silently dropped.
-import { SLOTS } from "./slots.js?v=76036f91eedc";
+import { SLOTS } from "./slots.js?v=82188ec268ff";
 
 export const lateKey = (slate) => `nbaboard.late.${slate}`;
 const marksUrl = (slate) => `/api/slate/${encodeURIComponent(slate)}/late-marks`;

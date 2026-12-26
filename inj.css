@@ -102,6 +102,7 @@ body.inj-on .fbar{display:none}
 /* ---------- the Stars out a while, when the Stars view has too many for the cards: one line ---------- */
 .ij-strip{display:flex;flex-wrap:wrap;align-items:baseline;gap:0.2rem 1.2rem;margin:0.2rem 0 0;font-size:1rem;color:var(--soft)}
 .ij-strip b{color:var(--tx)}
+.ij-strip span>.logo{display:inline-block;margin-right:0.3rem;vertical-align:middle}
 .ij-strip small{color:var(--mu)}
 
 /* ---------- under the cards: the quiet games, then the foot (the rule, what could not be read) ---------- */

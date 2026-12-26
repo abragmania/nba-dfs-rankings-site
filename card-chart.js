@@ -5,9 +5,9 @@
 // fewer than SMALL games is a hollow dot. One crosshair and one tooltip cover both panels: it snaps to the nearest
 // period and follows the pointer (arrow keys move it when the chart has focus). Team changes are dotted verticals
 // labelled "to ATL". The model comes from card-usage.js; everything here but wireChart is pure and DOM-free.
-import { isNum } from "./is-num.js?v=76036f91eedc";
-import { esc, remScale } from "./board-util.js?v=76036f91eedc";
-import { IPAD_QUERY } from "./columns.js?v=76036f91eedc";
+import { isNum } from "./is-num.js?v=82188ec268ff";
+import { esc, remScale } from "./board-util.js?v=82188ec268ff";
+import { IPAD_QUERY } from "./columns.js?v=82188ec268ff";
 
 // ph: each panel's height. Low on purpose (Adam 12-25: the graphs were far too big): the chart is a modest band of the card.
 export const DIMS = { W: 606, L: 42, R: 106, top: 27, ph: 60, gap: 48 };
@@ -160,12 +160,12 @@ export function chartParts(model) {
   const { W, L, R, top, ph, gap } = narrow
     ? { ...DIMS, W: 366, R: 104 }
     : ipad
-      ? { ...DIMS, W: 480, R: 130, ph: 68, gap: 58 }
+      ? { ...DIMS, W: 480, R: 130, top: DIMS.top + 8, ph: 68, gap: 72 }
       : DIMS; // R holds "his avg 29.9%" whole; at 92 its % was off the drawing
   // An iPad prints the chart's words at 15 units (player-card.css), so its rows stand further apart: letter width, the end labels' pitch, the year under its axis, the team change under that and its row height.
   const words = ipad
-    ? { ch: 9, end: 19, year: 22, move: 42, row: 19 }
-    : { ch: 7.3, end: 17, year: 17, move: 33, row: 15 };
+    ? { ch: 9, end: 19, year: 22, move: 42, row: 19, title: 21 }
+    : { ch: 7.3, end: 17, year: 17, move: 33, row: 15, title: 13 };
   const P = model.points,
     n = P.length,
     x0 = L,
@@ -196,7 +196,7 @@ export function chartParts(model) {
     const vals = P.map((p) => (isNum(p[m.key]) ? p[m.key] : null)),
       lg = P.map((p) => (isNum(p[m.lg]) ? p[m.lg] : null));
     const avg = isNum(model.avg?.[m.key]) ? model.avg[m.key] : null;
-    s += `<text x="0" y="${y0 - 13}" class="ue-pt">${m.title}</text>`;
+    s += `<text x="0" y="${y0 - words.title}" class="ue-pt">${m.title}</text>`;
     const sc = niceScale([...vals, ...lg, avg], 3, { minSpan: m.minSpan, dp: m.dp }); // about 3 steps: the panel is low
     if (!sc || vals.every((v) => v === null)) {
       s += `<line x1="${x0}" x2="${x1}" y1="${y0 + ph}" y2="${y0 + ph}" class="ue-base"/><text x="${(x0 + x1) / 2}" y="${y0 + ph / 2}" class="ue-none" text-anchor="middle">No ${m.short} figures for this period</text>`;

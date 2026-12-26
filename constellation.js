@@ -4,15 +4,15 @@
 // sortable table) is a small secondary toggle. The rail keeps the lineup, the running totals and the optimizer's own finishes (the Cash optimizer with the locked men hand-picked: POST /optimize handPicks, no second
 // optimizer). At the start the middle holds Top plays tonight as planets. The order is the cash ranks' (cash-rank.js: the share of the near-optimal lineups), never raw projection. A man who does not fit is a dim grey planet in his ranked place
 // with why: over by $X, no spot left for a C, or both (constellation-math.js). Wiring follows the Log tab (log-tab.js); Save writes the lineup the way the Lineups tab does (POST /lineups).
-import { SLOTS, SALARY_CAP } from "./slots.js?v=76036f91eedc";
-import { cashRanks, leaveOut } from "./cash-rank.js?v=76036f91eedc";
-import { createShareAsk } from "./cash-share.js?v=76036f91eedc";
-import { createHeads } from "./head-src.js?v=76036f91eedc";
-import { createOddsClock } from "./q-odds.js?v=76036f91eedc";
-import { withWhatif } from "./build-progress.js?v=76036f91eedc";
-import { changeWords } from "./whatif-layer.js?v=76036f91eedc";
-import { esc } from "./board-util.js?v=76036f91eedc";
-import { buildRows, bigOuts, teamSituation } from "./constellation-rows.js?v=76036f91eedc";
+import { SLOTS, SALARY_CAP } from "./slots.js?v=82188ec268ff";
+import { cashRanks, leaveOut } from "./cash-rank.js?v=82188ec268ff";
+import { createShareAsk } from "./cash-share.js?v=82188ec268ff";
+import { createHeads } from "./head-src.js?v=82188ec268ff";
+import { createOddsClock } from "./q-odds.js?v=82188ec268ff";
+import { withWhatif } from "./build-progress.js?v=82188ec268ff";
+import { changeWords } from "./whatif-layer.js?v=82188ec268ff";
+import { esc } from "./board-util.js?v=82188ec268ff";
+import { buildRows, bigOuts, teamSituation } from "./constellation-rows.js?v=82188ec268ff";
 import {
   EMPTY,
   applyFinish,
@@ -36,7 +36,7 @@ import {
   LIST_COLUMNS,
   colOf,
   fitsSlot,
-} from "./constellation-math.js?v=76036f91eedc";
+} from "./constellation-math.js?v=82188ec268ff";
 import {
   planetInner,
   previewInner,
@@ -51,18 +51,18 @@ import {
   reasonsHtml,
   lastName,
   K,
-} from "./constellation-view.js?v=76036f91eedc";
-import { keyed, tween, pulse, flyFrom, reduced } from "./constellation-dom.js?v=76036f91eedc";
+} from "./constellation-view.js?v=82188ec268ff";
+import { keyed, tween, pulse, flyFrom, reduced } from "./constellation-dom.js?v=82188ec268ff";
 
 const POS = {
-  PG: [12.5, 25],
-  SG: [37.5, 25],
-  SF: [62.5, 25],
-  PF: [87.5, 25],
-  C: [87.5, 75],
-  G: [62.5, 75],
-  F: [37.5, 75],
-  UTIL: [12.5, 75],
+  PG: [12.5, 18],
+  SG: [37.5, 18],
+  SF: [62.5, 18],
+  PF: [87.5, 18],
+  C: [87.5, 82],
+  G: [62.5, 82],
+  F: [37.5, 82],
+  UTIL: [12.5, 82],
 };
 const TOP_ROW = new Set(["PG", "SG", "SF", "PF"]);
 const PD = [2.8, 2.5],
@@ -466,10 +466,11 @@ export function createConstellation(deps) {
           rs: "",
         });
       });
-    lay(core, 1, -3.8);
-    lay(strong, 2, 3.0);
-    $(".cv-tlab.c").style.left = `calc(50% + ${(-(core.length - 1) / 2) * 11 - 3.4}rem)`;
-    $(".cv-tlab.s").style.left = `calc(50% + ${(-(strong.length - 1) / 2) * 9.6 - 2.8}rem)`;
+    lay(core, 1, -4.2);
+    lay(strong, 2, 3.8); // the names are two lines
+    // --ts: how much larger the group is drawn where the stage has the room (constellation.css); the two words beside it move out with it
+    $(".cv-tlab.c").style.left = `calc(50% + ${(-(core.length - 1) / 2) * 11 - 3.4}rem * var(--ts, 1))`;
+    $(".cv-tlab.s").style.left = `calc(50% + ${(-(strong.length - 1) / 2) * 9.6 - 2.8}rem * var(--ts, 1))`;
     keyed($(".cv-topg"), items, { base: "cv-pl big", glide: false });
     const locks = x.locks.map((id) => rowOf(x, id)).filter(Boolean),
       lb = $("[data-cvlocks]");

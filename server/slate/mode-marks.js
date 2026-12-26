@@ -11,10 +11,10 @@
 // exactly as stored, except a thumb or star change in Cash, which first copies the whole file aside to <slate>/history/overrides-unreadable-
 // <stamp>.json (never lost) and then starts Cash empty, marked replaced until its next thumb or star change. A damaged top-level set is a
 // damaged file, unreadable whole, as any damaged shared part is (overrides.js readOverrides). Pure apart from copyAside.
-import fs from "../../site/shim/fs.js?v=76036f91eedc";
-import path from "../../site/shim/path.js?v=76036f91eedc";
-import { BUMP_MAX_STEPS } from "../../override-limits.js?v=76036f91eedc";
-import { throwIfCodeFault } from "../lib/bad-input.js?v=76036f91eedc";
+import fs from "../../site/shim/fs.js?v=82188ec268ff";
+import path from "../../site/shim/path.js?v=82188ec268ff";
+import { BUMP_MAX_STEPS } from "../../override-limits.js?v=82188ec268ff";
+import { throwIfCodeFault } from "../lib/bad-input.js?v=82188ec268ff";
 
 export const MARK_MODES = Object.freeze(["Cash", "GPP"]);
 const OWN = "Cash"; // the one mode with an entry of its own; GPP's set is the top level

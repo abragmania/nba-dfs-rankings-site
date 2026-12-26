@@ -2,13 +2,13 @@
 // slim gold lines, the best other play as a big card and the rest as compact rows, then "N more"; a man Adam sits here is struck out at the column's foot. Pure strings, drawn by cash-view.js and
 // tested in node. Every man carries the same four buttons, Lock, Exclude, In and Out (cash-temp.js): they change this screen alone, so they never use the Player list's data-lock and data-excl,
 // which save. A name is fitted to its place on the page, never cut (fit-names.js reads data-fit).
-import { esc, money, logo, ICON, questionBadge, wholeText } from "./board-util.js?v=76036f91eedc";
-import { isNum, valuePer1k } from "./figures.js?v=76036f91eedc";
-import { LOCK_WORDS, sharePct, shareWords } from "./cash-rank.js?v=76036f91eedc";
-import { floorPer1k } from "./floor.js?v=76036f91eedc";
-import { oddsLine, oddsHover } from "./q-odds.js?v=76036f91eedc";
-import { starterChipHtml, tonightChip } from "./board-marks.js?v=76036f91eedc";
-import { stepHtml } from "./min-step.js?v=76036f91eedc";
+import { esc, money, logo, ICON, questionBadge, wholeText } from "./board-util.js?v=82188ec268ff";
+import { isNum, valuePer1k } from "./figures.js?v=82188ec268ff";
+import { LOCK_WORDS, sharePct, shareWords } from "./cash-rank.js?v=82188ec268ff";
+import { floorPer1k } from "./floor.js?v=82188ec268ff";
+import { oddsLine, oddsHover } from "./q-odds.js?v=82188ec268ff";
+import { starterChipHtml, tonightChip } from "./board-marks.js?v=82188ec268ff";
+import { stepHtml } from "./min-step.js?v=82188ec268ff";
 
 /** How many men a column shows under its locks before "N more": the big card and these many rows. With a stage above, one row fewer. */
 export const SHOWN = Object.freeze({ plain: 5, stage: 4 });
@@ -43,6 +43,9 @@ export const cutHtml = (p, src) =>
 
 const nameHtml = (p, { last = false } = {}) =>
   `<button class="ck-name" data-dk-id="${esc(p.dk_id)}" data-fit="${esc(p.name)}"${last ? " data-fit-last" : ""} title="${esc([p.name, p.team, p.oppText].filter(Boolean).join(" "))}">${esc(p.name)}</button>`;
+
+/** His team's logo where the card shows no other one: a compact row, a lock's slim line, a man sat (a logo on every man, R72). Pure. */
+const teamHtml = (p) => `<i class="ck-tl" title="${esc(p.team)}">${logo(p.team)}</i>`;
 
 /** His DraftKings positions on the line under his name (Adam 2:53 PM 12-23: a man shown under SF may also fill SG or PF, so the column's share reads right). Pure. */
 const posHtml = (p) => (p.positions?.length ? `<span class="ck-pos">${esc(p.positions.join("/"))}</span>` : "");
@@ -178,17 +181,17 @@ export function rowHtml(e, notes, x) {
   const { r } = e,
     p = r.p;
   return (
-    `<article class="ck-row${marks(p, x)}" data-ckman="${esc(p.dk_id)}"${tint(p, x)}><div class="ck-side">${cutHtml(p, x.head(p))}<span>${sal(p)}</span><span class="ck-own" title="${esc(ownTitle(p))}"><b>${pct0(p.proj_own)}</b> own</span></div><div class="ck-mid"><div class="ck-nm">${nameHtml(p)}</div><div class="ck-sub">${posHtml(p)}${roleChip(p, x)}<i class="ck-tags">${badges(r, x)}</i><strong title="${esc(shareTitle(r, x.n ?? null))}">${r.score === null ? "…" : sharePct(r.score)}</strong></div>` +
+    `<article class="ck-row${marks(p, x)}" data-ckman="${esc(p.dk_id)}"${tint(p, x)}><div class="ck-side">${cutHtml(p, x.head(p))}<span>${sal(p)}</span><span class="ck-own" title="${esc(ownTitle(p))}"><b>${pct0(p.proj_own)}</b> own</span></div><div class="ck-mid"><div class="ck-nm">${nameHtml(p)}</div><div class="ck-sub">${teamHtml(p)}${posHtml(p)}${roleChip(p, x)}<i class="ck-tags">${badges(r, x)}</i><strong title="${esc(shareTitle(r, x.n ?? null))}">${r.score === null ? "…" : sharePct(r.score)}</strong></div>` +
     `<div class="ck-ln"><span><b>${f1(p.projection)}</b> proj</span><span title="${esc(p.floor_why ?? "")}"><b>${f1(p.floor)}</b> floor</span><span class="ck-mn">${minStepHtml(p)}</span></div><div class="ck-bar"><i style="width:${r.score === null ? 0 : Math.round(r.score * 1000) / 10}%"></i></div>` +
     `${oddsHtml(r.question?.odds)}${notes.length ? `<div class="ck-note" title="${esc(noteText(notes))}">${noteHtml(notes[0])}</div>` : ""}${buttonsHtml(r, x)}</div></article>`
   );
 }
 /** A lock in his own column: one slim gold line, his name opening his panel, his minutes stepper at its end. Pure. */
 export const slimHtml = (e) =>
-  `<div class="ck-slim"><b>L${e.lockNo}</b>${nameHtml(e.r.p)}<span>${sharePct(e.r.score)}</span>${minStepHtml(e.r.p)}</div>`;
+  `<div class="ck-slim"><b>L${e.lockNo}</b>${teamHtml(e.r.p)}${nameHtml(e.r.p)}<span>${sharePct(e.r.score)}</span>${minStepHtml(e.r.p)}</div>`;
 /** A man Adam sat on this screen: struck out where he was, In bringing him back. Pure. */
 export const satHtml = (p, x) =>
-  `<div class="ck-sat" data-ckman="${esc(p.dk_id)}">${cutHtml(p, x.head(p))}<div><s>${nameHtml(p)}</s><small>Out on this screen</small></div><span class="ck-io">${button("in", p, false)}${button("out", p, true)}</span></div>`;
+  `<div class="ck-sat" data-ckman="${esc(p.dk_id)}">${cutHtml(p, x.head(p))}<div><s>${nameHtml(p)}</s><small>${teamHtml(p)} Out on this screen</small></div><span class="ck-io">${button("in", p, false)}${button("out", p, true)}</span></div>`;
 
 const headHtml = (pos) => `<header><b>${esc(pos)}</b><span>${esc(POS_WORDS[pos] ?? "")}</span></header>`;
 /** A column before the shares are in: its heading alone, since men drawn now would stand in another order a moment later. Pure. */

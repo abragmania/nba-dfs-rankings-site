@@ -85,6 +85,7 @@ body.scenario-on .games,body.scenario-on main.work,body.scenario-on #dropnote,bo
 /* the phone view's controls at thumb size (review 12-25, 55) */
 body.phone #scenario :is(.sn-sel,.sn-chip,.sn-save,.sn-arm,.sn-st,.sn-x){min-height:2.75rem}
 body.phone #scenario .sn-x{min-width:2.75rem}
+body.phone #scenario .sn-chip{display:inline-flex;align-items:center;justify-content:center;gap:0.25rem} /* "Current board" is a label, not a button: its words stand in the middle like the others' */
 /* a phone's Ripple view: the long head and the wide bar column pushed every figure off the screen */
 @media (max-width:599px){#scenario .sn-rip th.sn-nm{white-space:normal}#scenario .sn-rip td.sn-rb{min-width:4rem;padding-right:0.3rem}#scenario .sn-rip :is(th,td){padding-left:0.3rem;padding-right:0.3rem}}
 /* an upright iPad: the full table's columns and boxes close up so Value's Change is on the screen */

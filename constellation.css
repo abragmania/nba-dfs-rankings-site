@@ -200,6 +200,28 @@ body.cv-on #card[hidden]{display:none} /* on a phone the closed player card was 
 }
 @media (prefers-reduced-motion:reduce){#constellation *,#constellation *::before,#constellation *::after{animation:none !important;transition:none !important}}
 
+/* a planet's and a star's name: first name over the rest */
+#constellation .cv-pl .cv-lab b,#constellation .cv-star .fn,#constellation .cv-star .gh{white-space:pre-line}
+/* Top plays fill the room between the two rows of stars, where the stage is tall enough */
+#constellation .cv-stage{container-type:size}
+#constellation .cv-top{top:22%;bottom:22%}
+#constellation .cv-topg{transform:scale(var(--ts,1))}
+#constellation .cv-tlab.c{top:calc(50% - 4.6rem * var(--ts,1))}#constellation .cv-tlab.s{top:calc(50% + 3.4rem * var(--ts,1))}
+@container (min-height:46rem){#constellation .cv-top{--ts:1.4}}
+/* the badges sit on the circle's rim, off his face; the bolt's mark reads on a dark ground */
+#constellation .cv-pl.big .cv-plus{left:calc(var(--d) / 2 - 0.2rem);top:calc(var(--d) / -2 - 0.7rem)}
+#constellation .cv-pl.big .cv-bolt{left:-0.75rem;top:-0.75rem;background:var(--bg);border-color:var(--am)}
+/* the rail scrolls: its foot fades, so a lineup never looks sliced, and the last one scrolls clear of the fade */
+@media (min-width:1101px){#constellation .cv-rail{padding-bottom:2.5rem;-webkit-mask-image:linear-gradient(#000 calc(100% - 2.5rem),transparent);mask-image:linear-gradient(#000 calc(100% - 2.5rem),transparent)}}
+/* an iPad upright: the lineup and the finishes two across, not a name and its opponent a screen apart */
+@media (min-width:600px) and (max-width:1100px){
+  #constellation .cv-ll{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,auto);grid-auto-flow:column}
+  #constellation .cv-fin{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #constellation .cv-sg{font-size:0.9rem}
+}
+/* a finger's size */
+@media (max-width:1100px),(pointer:coarse){#constellation .cv-btn{min-height:2.9rem;min-width:4rem}}
+
 /* visual QA 12-11 */
 #constellation .cv-ln{display:flex;align-items:center;justify-content:center;gap:0.25rem;white-space:nowrap}#constellation .cv-ln .logo{width:0.95rem;height:0.95rem;flex:none}#constellation .cv-ln b{display:inline}
 #constellation .tsm em{display:block}#constellation .tsm em.g{color:var(--dim)}#constellation .tsr{gap:0.6rem 0.5rem}

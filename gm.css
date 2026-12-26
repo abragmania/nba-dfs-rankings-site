@@ -36,7 +36,7 @@ body.gm-on .fbar{position:static;height:3.5rem;padding:0;background:none} /* the
 .gm-pk:hover .logo{opacity:1}
 .gm-pk.on{background:color-mix(in srgb,var(--c) 45%,var(--bg));box-shadow:inset 0 0 0 0.14rem color-mix(in srgb,var(--c) 60%,var(--tx))}
 .gm-pk.on .logo{opacity:1;transform:scale(1.1)}
-.gm-pk .mk{position:absolute;top:0.22rem;right:0.3rem;width:0.62rem;height:0.62rem;border-radius:50%;background:#ff2f46;box-shadow:0 0 0 0.14rem var(--bg)}
+.gm-pk .mk{position:absolute;top:-0.2rem;right:-0.1rem;width:0.62rem;height:0.62rem;border-radius:50%;background:#ff2f46;box-shadow:0 0 0 0.14rem var(--bg)}
 .gm-pk.mk-back .mk{background:var(--bk)}
 
 /* ---------- the scene ---------- */
@@ -308,10 +308,9 @@ body:not(.phone) .gm-rest{font-size:1.1rem}
   body:not(.phone) .gm-oc u{margin:0;font-size:1rem}
   body:not(.phone) .gm-oc b{font-size:min(1.15rem,calc(48cqw/var(--e)))}
   body:not(.phone) .gm-oc em{order:1;flex:0 0 100%;font-size:1rem;white-space:nowrap}
-  body:not(.phone) .gm-oc em.two{font-size:0.8125rem} /* the long reasons ("Knee · 28th game out") end inside the narrowest card */
   body:not(.phone) .gm-oc em.two span{display:inline}
   body:not(.phone) .gm-oc em.two span+span::before{content:" · "}
-  body:not(.phone) .gm-oc .gm-big{order:2;margin:0.1rem 0 0;font-size:0.75rem}
+  body:not(.phone) .gm-oc .gm-big{order:2;margin:0.3rem 0 0;font-size:0.75rem} /* clear of the reason above it */
 
   body:not(.phone) .gm-below{grid-template-columns:repeat(10,minmax(0,1fr));gap:0.6rem;margin-bottom:0;--f:4.4rem}
   body:not(.phone) .gm-bn{grid-column:span 2}
@@ -335,7 +334,8 @@ body:not(.phone) .gm-rest{font-size:1.1rem}
   body:not(.phone) .gm-rm:not(:has(em)){order:301}
   body:not(.phone) .gm-rm strong{order:2;margin-left:auto}
   body:not(.phone) .gm-rm em{order:1;margin:0 0 0 0.5rem;font-size:0.95rem;white-space:nowrap}
-  body:not(.phone) .gm-gone{order:400;grid-column:span 5;margin:0} /* two to a row, as the lines above them: one under another, the last ran off a sideways screen */
+  body:not(.phone) .gm-gone{order:400;grid-column:span 5;margin:0;align-content:center;padding:0.3rem 0.7rem;border-radius:0.7rem;background:linear-gradient(#0000004d,#00000026)} /* two to a row, as the lines above them: one under another, the last ran off a sideways screen; boxed as they are */
+  body.light:not(.phone) .gm-gone{background:linear-gradient(#0000001a,#0000000d)}
 }
 /* sideways the bench cells are narrower: a gain's line stays one line, and so do a card's position and salary */
 @media (pointer:coarse) and (min-width:1024px) and (min-height:501px) and (max-width:1399px){
@@ -345,6 +345,10 @@ body:not(.phone) .gm-rest{font-size:1.1rem}
 /* upright: the bench three across at its own height and the five taking all the rest; a starter's last name takes his card's whole width, his minutes beside his first name */
 @media (pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1023px){
   body:not(.phone) .gm-five{flex:1 1 0;max-height:none}
+  /* every reason one size: the long ones ("Knee · 28th game out") take two lines in the narrow card, not smaller type */
+  body:not(.phone) .gm-sc:has(.gm-of){--band:5.8rem}
+  body:not(.phone) .gm-oc em.two span{display:block}
+  body:not(.phone) .gm-oc em.two span+span::before{content:none}
   body:not(.phone) .gm-below{grid-template-columns:repeat(6,minmax(0,1fr));--f:6rem}
   body:not(.phone) .gm-rm,body:not(.phone) .gm-gone{grid-column:span 3}
   body:not(.phone) .gm-nb{position:relative}
@@ -492,5 +496,24 @@ body.phone .gm-bc:empty{padding-top:0;padding-bottom:0.25rem} /* no bench: still
   body.phone .gm-col:is([style*="--i:0"],[style*="--i:1"],[style*="--i:2"]){grid-row:2}body.phone .gm-bc:is([style*="--i:0"],[style*="--i:1"],[style*="--i:2"]){grid-row:3}
   body.phone .gm-col:is([style*="--i:3"],[style*="--i:4"]){grid-row:4}body.phone .gm-bc:is([style*="--i:3"],[style*="--i:4"]){grid-row:5}
 }
+/* an iPhone: three games fill the swipe row exactly, none cut at either edge (the side rules stand where its padding did, so nothing shows through them) */
+@media (max-width:599px){
+  body.phone .gm-bar{margin:0 calc(-1*var(--gut));padding-left:0;padding-right:0;border:0 solid var(--bg);border-width:0 var(--gut);scroll-snap-type:x mandatory}
+  body.phone .gm-pg{width:auto;flex:0 0 calc((100% - 1rem)/3);scroll-snap-align:start}
+  body.phone .gm-pk{width:auto}
+  /* the team's sentences take the whole width under a small logo and name, so the first position card stands higher */
+  body.phone .gm-say{display:contents}
+  body.phone .gm-tl{grid-area:1/1}
+  body.phone .gm-tl .logo{width:2.75rem;height:2.75rem}
+  body.phone .gm-tm{grid-area:1/2;justify-self:start}
+  body.phone .gm-say>:is(b,span),body.phone .gm-say>.gm-back{grid-column:1/-1}
+  body.phone .gm-sc header{gap:0.375rem 0.75rem;margin-bottom:0}
+}
+body.phone .gm-bd{font-size:0.8125rem;padding:0.1rem 0.3rem}
+/* "5th game back" stands under his face, never across it */
+body.phone .gm-col:has(.gm-bd) .gm-stage .gm-fg{align-self:start;height:4.5rem}
+/* a bench man's minutes and arrow end inside his card */
+body.phone .gm-bn:not(.gm-ol){column-gap:0.3rem}
+body.phone .gm-bn:not(.gm-ol) strong :is(s,i){margin-left:0.05rem}
 body.phone .gm-foot{flex-direction:column;padding:0.5rem 0;font-size:0.875rem}
 body.phone .gm-note{text-align:left}

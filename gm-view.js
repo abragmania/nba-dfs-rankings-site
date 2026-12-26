@@ -4,16 +4,16 @@
 // What the rows do not carry (games missed, comebacks, headshots) is one small answer for the whole slate asked for when the tab is open (GET .../gm, server/slate/gm-route.js), so switching teams asks
 // nothing. Who gains if a Questionable man sits is worked for the team on show by the what-if engine the Scenario tab and the cash ranks use, and so is the screen's own what-if (Adam 11:00 AM 12-22):
 // any man flipped to sit or, when out, to play, the team redrawn from the engine's answer. That is held on this page alone, is never saved, and ends with the team, the pull or the tab.
-import { questionNow } from "./cash-rank.js?v=76036f91eedc";
-import { oddsLabel, oddsHover } from "./q-odds.js?v=76036f91eedc";
-import { createHeads } from "./head-src.js?v=76036f91eedc";
-import { teamModel, gainsIf, seatsIf, whatIfRows, newsScore, newsMark, onStage } from "./gm-model.js?v=76036f91eedc";
-import { gainWords, whatIfWords } from "./gm-words.js?v=76036f91eedc";
-import { pickerHtml, sceneHtml, footHtml } from "./gm-cards.js?v=76036f91eedc";
-import { runWhatIf, emptyEdits } from "./whatif-model.js?v=76036f91eedc";
-import { outFor } from "./figures.js?v=76036f91eedc";
-import { teamStarted } from "./console-tipped.js?v=76036f91eedc";
-import { tipMs, slateRefMs } from "./board-util.js?v=76036f91eedc";
+import { questionNow } from "./cash-rank.js?v=82188ec268ff";
+import { oddsLabel, oddsHover } from "./q-odds.js?v=82188ec268ff";
+import { createHeads } from "./head-src.js?v=82188ec268ff";
+import { teamModel, gainsIf, seatsIf, whatIfRows, newsScore, newsMark, onStage } from "./gm-model.js?v=82188ec268ff";
+import { gainWords, whatIfWords } from "./gm-words.js?v=82188ec268ff";
+import { pickerHtml, sceneHtml, footHtml } from "./gm-cards.js?v=82188ec268ff";
+import { runWhatIf, emptyEdits } from "./whatif-model.js?v=82188ec268ff";
+import { outFor } from "./figures.js?v=82188ec268ff";
+import { teamStarted } from "./console-tipped.js?v=82188ec268ff";
+import { tipMs, slateRefMs } from "./board-util.js?v=82188ec268ff";
 
 const named = (men, max = 8) =>
   `${men.slice(0, max).join(", ")}${men.length > max ? ` and ${men.length - max} more` : ""}`;
@@ -192,13 +192,14 @@ export function createGmView({
     });
     Object.assign(held, { bar: "", scene: "", notes: "", pick: null });
   }
-  /** Lights the picked team; on a phone, where the row scrolls, a team picked later is brought into sight. The row opens at its start, so no pill is cut at the left edge. */
+  /** Lights the picked team; on a phone, where the row scrolls, its game is brought into sight, on opening too (gm.css snaps the row, so no pill is cut). */
   function lightPick(team) {
     for (const b of bar.querySelectorAll("[data-gm-team]")) light(b, b.dataset.gmTeam === team);
     const b = bar.querySelector(".on");
-    if (b && held.pick !== null && held.pick !== team && bar.scrollWidth > bar.clientWidth) {
-      const left = b.getBoundingClientRect().left - bar.getBoundingClientRect().left + bar.scrollLeft;
-      bar.scrollTo({ left: left - (bar.clientWidth - b.offsetWidth) / 2, behavior: "smooth" });
+    if (b && held.pick !== team && bar.scrollWidth > bar.clientWidth) {
+      const g = b.closest?.(".gm-pg") ?? b,
+        left = g.getBoundingClientRect().left - bar.getBoundingClientRect().left + bar.scrollLeft;
+      bar.scrollTo({ left: left - (bar.clientWidth - g.offsetWidth) / 2, behavior: "smooth" });
     }
   }
   function paint(html, team) {
