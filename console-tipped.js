@@ -2,8 +2,8 @@
 // minutes/snapshot.js markHisEdit); this answer is for what still turns on the tip (GM Mode, the what-if layer, the card's unsure line). The one tip rule (server/slate/slate-times.js teamCut, which
 // the server applies whole to the inputs' locked and open) on the inputs the page holds: the inputs' own word (whatif-rule.js teamTipped: locked and not open when they were read), or the team's own
 // game tip (teamCut's "tip", read the same way, board-util.js tipMs) passed by the page's clock since. Pure; runs in the browser, which is served server/board/ only, so slate-times.js is not imported here.
-import { teamTipped } from "./whatif-rule.js?v=d76758dd28dd";
-import { slateRefMs, tipMs } from "./board-util.js?v=d76758dd28dd";
+import { teamTipped } from "./whatif-rule.js?v=00151198ecf5";
+import { slateRefMs, tipMs } from "./board-util.js?v=00151198ecf5";
 
 /** Whether team `code`'s game has started at nowMs: the inputs' word, else its own tip passed (teamCut "tip"), else with no readable tip the slate's lock passed. False with no inputs. inputs: the console
  *  inputs ({ slate, locked, open, games }) or the board's slate.json read ({ slate: its name, games, lock }). Pure. */

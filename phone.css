@@ -352,7 +352,8 @@ body.phone #lineups .lt-cards:not(:has(.lt-bh ~ .lt-bh)) .lt-bdl{display:none}
   body.phone:not(.ph-lopt) #lineups .lt-selbar:not(:has(.lt-seln.on)){display:none}
 }
 /* a finger's 40px round a card's tick box, which keeps its look and its place */
-body.phone #lineups .lt-tickl{display:grid;place-items:center;flex:none;width:2.5rem;height:2.5rem;margin:-0.8125rem}
+body.phone #lineups .lt-tickl{display:grid;place-items:center;flex:none;width:2.5rem;height:2.5rem;margin:-0.8125rem;position:relative;z-index:1} /* over the title's words, which took a third of its width */
+body.phone #lineups .lt-tickl::after{content:"";position:absolute;inset:0 -0.25rem 0 0} /* the card's edge cuts its left side: the room is made up on the right */
 body.phone #lineups .crow .corr{display:none} /* the CORR game-stack chip (card-row.js, lineups.css .corr) is dropped on the phone and iPad: it took the name's room (Adam 1:51 PM 12-04, item 11) */
 body.phone #lineups .crow.lead{min-height:2.25rem}
 /* every card row alike (Adam 2:04 PM 12-04): the name on the first line, the game stamp ("@MIA 7:30pm") always on its own line under it, both left-aligned, the whole row centred against the slot, logo and figures */

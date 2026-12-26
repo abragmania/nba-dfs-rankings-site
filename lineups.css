@@ -383,9 +383,9 @@ body:not(.phone) #lineups .lc .lt-title{flex-basis:100%} /* the buttons on their
 /* A card's name stands clear of the team logo, the exposure table's name of the count and its heading, and each total is its label over its number, so five of them stand apart */
 body:not(.phone) #lineups .crow.lead>.sn{padding-left:0.25rem}
 body:not(.phone) #lineups .lt-ex .ext th:nth-child(2),body:not(.phone) #lineups .lt-ex .ext td.ex-name{padding-left:0.625rem}
-body:not(.phone) #lineups .lc .capt{font-size:0.625rem}
-body:not(.phone) #lineups .lc .capt>span{display:flex;flex-direction:column;align-items:center;gap:0.125rem;padding:0;border:0}
-body:not(.phone) #lineups .lc .capt>span>b{font-size:0.8125rem}
+#lineups .lc .capt{font-size:0.625rem}
+#lineups .lc .capt>span{display:flex;flex-direction:column;align-items:center;gap:0.125rem;padding:0;border:0}
+#lineups .lc .capt>span>b{font-size:0.8125rem}
 /* A touch screen as wide as an iPad: controls a finger can press (at its 13px root, 3.125rem is 40px) */
 @media (pointer:coarse) and (min-width:600px) and (min-height:501px){
   body:not(.phone) #lineups .lch button.sm{min-height:2.5rem;min-width:3.5rem;font-size:0.75rem}
@@ -422,8 +422,9 @@ body:not(.phone) #lineups .lc .capt>span>b{font-size:0.8125rem}
   html body.phone #lineups .crow.lead,html body.phone #lineups .lt-colh{grid-template-columns:1.75rem 1.0625rem minmax(0,1fr) 1.25rem 2.875rem 2rem 2rem 2.5rem;column-gap:0.125rem}
   html body.phone #lineups .crow.lead .sl{font-size:0.5625rem;letter-spacing:0} /* "UTIL" inside its box */
   html body.phone #lineups .crow.lead .ss{font-size:0.6875rem} /* "$12,000" clear of the swap mark */
-  html body.phone #lineups .crow.lead .swb{width:1.25rem;position:relative}
-  html body.phone #lineups .crow.lead .swb::after{content:"";position:absolute;inset:-0.5rem -0.125rem}
+  html body.phone #lineups .crow.lead .swb{width:1.25rem;position:relative;z-index:1}
+  html body.phone #lineups .crow.lead .swb::after{content:"";position:absolute;left:50%;top:50%;width:2.75rem;height:2.75rem;transform:translate(-50%,-50%)} /* a finger's room round the small arrow; only the name's empty end and the salary, neither a control, lie under it */
+  html body.phone #lineups .crow.lead>.sn{padding-left:0.25rem} /* the name stands clear of the team logo, as on the desktop */
 }
 /* A phone held upright: the strip over the cards is drawn closer so the first man comes up the screen; every control stays */
 @media (max-width:599px){
@@ -433,9 +434,9 @@ body:not(.phone) #lineups .lc .capt>span>b{font-size:0.8125rem}
   /* the filter shares the Recently generated / Saved row, the kinds and views on the row under them */
   html body.phone #lineups .lt-bar>*{order:2}
   html body.phone #lineups .lt-bar>.lt-tabs:first-child{order:0}
-  html body.phone #lineups .lt-bar>.lt-q{order:1;flex:1 1 5rem;padding:0 0.1875rem}
+  html body.phone #lineups .lt-bar>.lt-q{order:1;flex:1 1 5rem;padding:0 0.0625rem}
   html body.phone #lineups .lt-bar>.lt-tabs:first-child button{padding-left:0.4375rem;padding-right:0.4375rem}
-  html body.phone #lineups .lt-q::placeholder{font-size:0.6875rem}
+  html body.phone #lineups .lt-q::placeholder{font-size:0.625rem} /* whole beside a three-figure count */
   html body.phone #lineups .lt-acts{margin-bottom:0.125rem}
   /* a build's head: its title over its skipped count, Remove build beside the two */
   html body.phone #lineups .lt-bh{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:0.5rem;row-gap:0;align-items:center;margin-bottom:0}

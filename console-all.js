@@ -1,10 +1,10 @@
 // The Console's "All teams" news page and the cleaned fact rows (Adam 2:58-3:25 PM 11-17: "on the all teams page, I just want a list of news -- with the option to filter by team"; the News tab is gone).
 // Pure strings, tested in node; console.js puts them on the page and owns the clicks (data-ca-filter, data-ca-dismiss, data-team-go, data-go-all). The facts are news-facts.js's, the data newsModel's:
 // no second source. Main view: the list and its team filter only; every count of what was folded, unusable or still being watched is one muted line at the foot (G62, G64). Look: console-all.css (ca-).
-import { esc, logo, nameOpen, outNameOpen } from "./board-util.js?v=d76758dd28dd"; // no team logos on the filter chips: they were taken for the top-level team switcher (Adam 10:56 AM 12-02); each man's row carries his (R72, 12-25)
-import { CONFLICT_HOLD_MIN } from "./news-facts.js?v=d76758dd28dd";
-import { timeLabel, noReadLine } from "./news-model.js?v=d76758dd28dd";
-import { footNotes, splitLines } from "./foot-notes.js?v=d76758dd28dd";
+import { esc, logo, nameOpen, outNameOpen } from "./board-util.js?v=00151198ecf5"; // no team logos on the filter chips: they were taken for the top-level team switcher (Adam 10:56 AM 12-02); each man's row carries his (R72, 12-25)
+import { CONFLICT_HOLD_MIN } from "./news-facts.js?v=00151198ecf5";
+import { timeLabel, noReadLine } from "./news-model.js?v=00151198ecf5";
+import { footNotes, splitLines } from "./foot-notes.js?v=00151198ecf5";
 
 const KIND_TITLE = {
   OUT: "Out",
@@ -18,8 +18,8 @@ const KIND_TITLE = {
   INFO: "Note",
   CHECK: "The sources disagree",
 };
-/** A kind whose letter alone is not a tag he reads at a glance is written out (Q and D stay letters, as on the Player list). */
-const CHIP_WORD = { P: "Probable" };
+/** A kind whose letter alone is not a tag he reads at a glance is a short word in capitals, as the other tags are (Q and D stay letters, as on the Player list). */
+const CHIP_WORD = { P: "PROB" };
 const REACT = {
   applied: ["ca-ok", "✓ Applied", "TwoGun's board carries this report"],
   waiting: ["ca-wait", "⚠ TwoGun hasn't reacted", "No change in TwoGun's minutes since this report"],
