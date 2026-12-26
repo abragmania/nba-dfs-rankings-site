@@ -3,9 +3,9 @@
 // (slate/q-counts.js); a man the facts cannot place, or a group too small to say anything, shows that in words and no number. Whatever his odds, a Questionable man plays (Adam 6:14 PM 12-22): sitsByOdds
 // answers no for every man, and the odds only show on his tag and line. Pure ES module but for createOddsClock's
 // timer and the counts in use (useCounts): each view works the words from the facts on his row (slate/q-facts.js) and the time now, so they turn with the clock and with each new report.
-import { isNum } from "./figures.js?v=673595b2d1a1";
-import { etStamp } from "./board-util.js?v=673595b2d1a1";
-import { Q_ODDS } from "./q-odds-data.js?v=673595b2d1a1";
+import { isNum } from "./figures.js?v=f0f797c6d9a4";
+import { etStamp } from "./board-util.js?v=f0f797c6d9a4";
+import { Q_ODDS } from "./q-odds-data.js?v=f0f797c6d9a4";
 
 const HOUR = 3600e3;
 /** A tag put on less than this long before his tip is a new one: those men play less often. */

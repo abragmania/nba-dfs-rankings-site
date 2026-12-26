@@ -2,8 +2,8 @@
 // Build screen and the Players screen. At 600 px and up this file does nothing and builds nothing. It draws no second copy of any action: every tap is the desktop's own
 // control (board.js's click handler by data attribute, the panel's own Cash / GPP, count and Build buttons restyled by phone.css, the header's own tabs clicked for the
 // Lineups, Console and Log screens). The screens redraw from the board's own state when the optimizer panel or the player rows redraw (observers), never from a copy.
-import { PHONE_QUERY, tabPresses, morePresses } from "./phone-model.js?v=673595b2d1a1";
-import { tuneOpt, stepCount, tuneCard, drawBuild, drawPlayers } from "./phone-draw.js?v=673595b2d1a1";
+import { PHONE_QUERY, tabPresses, morePresses } from "./phone-model.js?v=f0f797c6d9a4";
+import { tuneOpt, stepCount, tuneCard, drawBuild, drawPlayers } from "./phone-draw.js?v=f0f797c6d9a4";
 
 // More (walk-through 12-04, item 1): Scenario and Entries had no button on a touch screen (the header's are hidden); More opens a small sheet over the bar whose buttons press those header controls.
 const TABS = [
@@ -74,7 +74,7 @@ export function createPhone(ctx) {
     const lo = $("lsBtn"),
       loOn = lo?.classList.contains("on"); // Late Optimize: the header's own switch (Adam 9:39 PM 12-08), hidden on a touch screen
     const looks = `<button type="button" data-ph-act="cash">Cash ranks</button><button type="button" data-ph-act="inj">Injuries</button>`; // the header's BOARD group, hidden on a touch screen (Adam 5:36 PM 12-23)
-    sheet.innerHTML = `${themes}${looks}${lo ? `<button type="button" data-ph-act="late" aria-pressed="${loOn}"${lo.disabled ? ` disabled title="${esc(lo.title ?? "")}"` : ""}>${loOn ? "Leave Late Optimize" : "Late Optimize"}</button>` : ""}${sn ? `<button type="button" data-ph-act="scenario">Scenario</button>` : ""}${$("cvBtn") ? `<button type="button" data-ph-act="constellation">Constellation</button>` : ""}<button type="button" data-ph-act="gm">GM Mode</button>${en ? `<button type="button" data-ph-act="entries">Entries</button>` : ""}`;
+    sheet.innerHTML = `${themes}${looks}${lo ? `<button type="button" data-ph-act="late" aria-pressed="${loOn}"${lo.disabled ? ` disabled title="${esc(lo.title ?? "")}"` : ""}>${loOn ? "Leave Late Optimize" : "Late Optimize"}</button>` : ""}${sn ? `<button type="button" data-ph-act="scenario">Scenario</button>` : ""}${$("cvBtn") ? `<button type="button" data-ph-act="constellation">Constellation</button>` : ""}<button type="button" data-ph-act="gm">GM Mode</button>${$("mwBtn") ? `<button type="button" data-ph-act="minutes">Minutes</button>` : ""}${en ? `<button type="button" data-ph-act="entries">Entries</button>` : ""}`;
   }
   // The pull status is the desktop's own header status (one source), shown by phone.css as one line under the slate picker on every tab (Adam 5:53 PM 12-05); tapping it opens its own panel.
   function act(a) {
@@ -90,7 +90,9 @@ export function createPhone(ctx) {
     } else if (a === "constellation" && !body.classList.contains("cv-on")) {
       for (const b of morePresses(tabNow())) click(HEADER[b]);
       click("#cvBtn");
-    } else if (a === "cash" || a === "inj")
+    } else if (a === "minutes")
+      click("#mwBtn"); // the header's own Minutes button opens the minutes page (TOOLS group, hidden on a touch screen)
+    else if (a === "cash" || a === "inj")
       click(`#top [data-bv="${a}"]`); // the header's own switch closes whatever covers the board first (board-switch.js)
     else if (a === "gm" && (!body.classList.contains("gm-on") || body.classList.contains("lsw-on"))) {
       if (tabNow() !== "build" && tabNow() !== "players") click('#top [data-view="list"]'); // GM Mode is a view of the list's own screen, so whatever covers it closes first

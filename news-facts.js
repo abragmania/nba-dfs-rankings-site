@@ -3,9 +3,9 @@
 // conflict rows; it fetches nothing. Rules: a card is one fact; the check's "+A -B" lines become START facts, the same fact from several sources one fact with a chip each; the vague notes
 // ("a man's status changed", "may-not-play list changed", "a new report") and the "Monster news: X new to Out" roll-up are folded into the fact they support (a source chip), never shown as lines of
 // their own; every fold is counted (G62) and the count is shown at the foot. A source conflict is a line only after it has held (conflictHold). Nothing here is dropped without a count.
-import { tgMin } from "./lineup-proposals.js?v=673595b2d1a1";
-import { timeLabel } from "./news-model.js?v=673595b2d1a1";
-import { wholeText } from "./board-util.js?v=673595b2d1a1";
+import { tgMin } from "./lineup-proposals.js?v=f0f797c6d9a4";
+import { timeLabel } from "./news-model.js?v=f0f797c6d9a4";
+import { wholeText } from "./board-util.js?v=f0f797c6d9a4";
 
 const ms = (iso) => {
   const t = Date.parse(iso ?? "");

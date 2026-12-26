@@ -1,6 +1,6 @@
 {
-  "publishedAt": "2026-12-26T21:03:34.758Z",
-  "sourceCommit": "0e63f67f62a89030a8a4be0230e41f8c59f3e5f7",
+  "publishedAt": "2026-12-26T21:09:26.066Z",
+  "sourceCommit": "3a0372cbf549504935da0791de99f8de7d0c3e56",
   "latest": {
     "slate": "2026-12-26-main",
     "players": 142,
@@ -51,5 +51,5 @@
       "status": "no_board_today"
     }
   },
-  "codeVersion": "673595b2d1a1"
+  "codeVersion": "f0f797c6d9a4"
 }
