@@ -1,5 +1,5 @@
 {
-  "publishedAt": "2026-12-26T02:15:55.205Z",
+  "publishedAt": "2026-12-26T02:17:52.653Z",
   "sourceCommit": "413b6d5a35dcf5b3fa34ae7747f961e4f43587c4",
   "latest": {
     "slate": "2026-12-25-main",
@@ -13,9 +13,9 @@
   "console_missing": [],
   "files_missing": [],
   "cards": {
-    "log": 34,
-    "usage": 130,
-    "kept": 179,
+    "log": 0,
+    "usage": 1,
+    "kept": 342,
     "none": 5
   },
   "pull_facts": {
