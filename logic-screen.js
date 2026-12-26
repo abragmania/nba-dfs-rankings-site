@@ -8,9 +8,9 @@
 //   effect:{ t: "atLeast" | "atMost" | "forbid" | "raise" | "cut", n, set }   (a raise or cut's n is its percent; stage 2, Adam 2:13 PM 12-24)
 // dir is "atLeast", "atMost", "exactly" or "between" (n to n2); counts are kept as typed text until the rule is saved. The relative sets (his teammates, his
 // opponents, a position on his team or the other team) are offered only to a raise or cut, and only once the IF part names a man. Pure but for the HTML strings.
-import { esc, logo } from "./board-util.js?v=50d40b4fee68";
-import { SLOTS } from "./slots.js?v=50d40b4fee68";
-import { blockHead } from "./settings-panel.js?v=50d40b4fee68";
+import { esc, logo } from "./board-util.js?v=7ca299d7844d";
+import { SLOTS } from "./slots.js?v=7ca299d7844d";
+import { blockHead } from "./settings-panel.js?v=7ca299d7844d";
 import {
   readLogic,
   LOGIC_MAX_RULES,
@@ -19,7 +19,7 @@ import {
   LOGIC_MAX_MEN,
   BOOST_MIN_PCT,
   BOOST_MAX_PCT,
-} from "./logic-rules.js?v=50d40b4fee68";
+} from "./logic-rules.js?v=7ca299d7844d";
 
 const N = SLOTS.length;
 /** How deep the editor lets groups of conditions nest (the root group is level 1); the engine's own cap (LOGIC_MAX_DEPTH) is checked at Save. */

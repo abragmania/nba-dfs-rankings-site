@@ -14,10 +14,10 @@ import {
   arrangeForLateSwap,
   checkLineup,
   isSalary,
-} from "../../slots.js?v=50d40b4fee68";
-import { EPS, buildBound } from "./bound.js?v=50d40b4fee68";
-import { readExposure, countLimits, limitStart, buildLimited } from "./exposure.js?v=50d40b4fee68";
-import { fastLineup, checkFastLineup, jitter, seededRandom } from "./fast-search.js?v=50d40b4fee68";
+} from "../../slots.js?v=7ca299d7844d";
+import { EPS, buildBound } from "./bound.js?v=7ca299d7844d";
+import { readExposure, countLimits, limitStart, buildLimited } from "./exposure.js?v=7ca299d7844d";
+import { fastLineup, checkFastLineup, jitter, seededRandom } from "./fast-search.js?v=7ca299d7844d";
 import {
   isNum,
   byIdOrder,
@@ -29,11 +29,11 @@ import {
   ruleFires,
   condRange,
   boostedTotal,
-} from "./exact-search.js?v=50d40b4fee68"; // the exact search, split out
-import { outFor, OUT_WHY, UNKNOWN_WHY } from "../../figures.js?v=50d40b4fee68";
-import { BUILD_ON } from "../../floor.js?v=50d40b4fee68";
-import { readOwnRules, ruleCounts, ruleMet, ruleWords, noFigureNote, liftForHeld } from "../../own-rules.js?v=50d40b4fee68";
-import { readLogic, LOGIC_MAX_RULES, LOGIC_MAX_DEPTH, LOGIC_MAX_TESTS } from "../../logic-rules.js?v=50d40b4fee68";
+} from "./exact-search.js?v=7ca299d7844d"; // the exact search, split out
+import { outFor, OUT_WHY, UNKNOWN_WHY } from "../../figures.js?v=7ca299d7844d";
+import { BUILD_ON } from "../../floor.js?v=7ca299d7844d";
+import { readOwnRules, ruleCounts, ruleMet, ruleWords, noFigureNote, liftForHeld } from "../../own-rules.js?v=7ca299d7844d";
+import { readLogic, LOGIC_MAX_RULES, LOGIC_MAX_DEPTH, LOGIC_MAX_TESTS } from "../../logic-rules.js?v=7ca299d7844d";
 
 const N = SLOTS.length;
 /** The reasons a man not playing, or whose playing is not known, is in the skipped list: one copy in board/figures.js, which the page's skipped words read too (card-row.js skippedWords). */
@@ -290,10 +290,96 @@ const listWords = (names) =>
   names.length < 3 ? names.join(" and ") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
 /**
+ * A rule with the men this run cannot use taken out of it (the shared design of 12-24, as approved 12-26): { rule, dropped (their ids, in the order met), off
+ * (why the whole rule is off, or null) }. unusable(id) is why a man cannot be used, or null. A set of named men loses only those men, since a man who cannot be
+ * used is never in a lineup and counts the same either way; an effect whose set is left with none is taken out and the others kept. The rule is off when a
+ * group's or a condition's set is left with none, when no effect is left, when a "his teammates" set is read from such a man, or when the condition needs such
+ * a man IN the lineup. A man the condition needs out of the lineup ("not in") is read as out, which he always is, and the
+ * condition is simplified around him. A limit left needing more men than its set still has is off too, so a trimmed rule never blocks the build by itself.
+ * Pure.
+ */
+function trimRule(rule, unusable) {
+  const dropped = [];
+  let off = null;
+  const drop = (id) => {
+    if (!dropped.includes(id)) dropped.push(id);
+  };
+  const whyOf = (ids) => listWords(ids.map(unusable));
+  // emptyOff: a set left with no men switches the rule off (a group's or a condition's); an effect's empty set is taken out by the caller instead.
+  const trimSet = (set, emptyOff = true) => {
+    if (set.rel) {
+      off ??= unusable(set.of);
+      return set;
+    }
+    if (!set.men) return set;
+    const gone = set.men.filter((id) => unusable(id));
+    if (!gone.length) return set;
+    gone.forEach(drop);
+    const men = set.men.filter((id) => !unusable(id));
+    if (!men.length && emptyOff) off ??= whyOf(gone);
+    return { men };
+  };
+  // A limit needing at least n of a set the trim left with fewer men could never be met.
+  const short = (was, set, n) => {
+    if (off || set === was || n <= set.men.length) return;
+    const left = set.men.length;
+    off = `${whyOf(was.men.filter((id) => unusable(id)))}, so only ${left} of its men ${left === 1 ? "is" : "are"} left where it needs at least ${n}`;
+  };
+  // neg: under an odd number of NOTs. A part that is now sure comes back as true or false and is folded into the parts around it.
+  const cond = (c, neg) => {
+    if (c.type === "has") {
+      const why = unusable(c.man);
+      if (!why) return c;
+      if (!neg) {
+        off ??= why;
+        return c;
+      }
+      drop(c.man);
+      return false;
+    }
+    if (c.type === "count") {
+      const set = trimSet(c.set);
+      return set === c.set ? c : { ...c, set };
+    }
+    if (c.type === "not") {
+      const of = cond(c.of, !neg);
+      return typeof of === "boolean" ? !of : { type: "not", of };
+    }
+    const and = c.type === "and";
+    const vals = c.of.map((x) => cond(x, neg));
+    if (vals.includes(!and)) return !and;
+    const parts = vals.filter((v) => v !== and);
+    return parts.length ? { type: c.type, of: parts } : and;
+  };
+  if (rule.kind === "group") {
+    const set = trimSet(rule.set);
+    short(rule.set, set, rule.min ?? 0);
+    return { rule: set === rule.set ? rule : { ...rule, set }, dropped, off };
+  }
+  let when = cond(rule.when, false);
+  if (when === false) off ??= `${whyOf(dropped)}, so its condition can never hold`;
+  // A condition now sure to hold: an AND of no parts, which every search reads as true.
+  if (when === true) when = { type: "and", of: [] };
+  // An effect whose named men all drop is taken out and the rest kept: a forbid, an at most or a raise on no one changes nothing, while an at least on no one
+  // can never be met and is caught by short. With no effect left the rule is off.
+  const emptied = [];
+  const then = [];
+  for (const e of rule.then) {
+    const set = trimSet(e.set, false);
+    if (e.type === "atLeast") short(e.set, set, e.n);
+    if (set.men && !set.men.length) emptied.push(...e.set.men);
+    else then.push(set === e.set ? e : { ...e, set });
+  }
+  if (!then.length) off ??= `${whyOf([...new Set(emptied)])}, so it has no effect left`;
+  return { rule: dropped.length ? { ...rule, when, then } : rule, dropped, off };
+}
+
+/**
  * The logic rules for this run, once the pool is known: { lx (the compiled rules in force for the searches, or null with none), state ({ rows, rules }, what
- * logicReport reads after the build), notes (sentences for the result's note) }, or null when he has no rules. A rule naming a man not usable in this run (not on the
- * slate, excluded, Out or missing a figure) or a team or game not on the slate is switched off by itself; a rule his held men already break is set aside, since his
- * locks win. Pure.
+ * logicReport reads after the build, the rules as they bound it), notes (sentences for the result's note) }, or null when he has no rules. A man not usable in
+ * this run (not on the slate, excluded, Out or missing a figure) is dropped from the rule's sets and the rule stays on for the rest, with a note (trimRule says
+ * when the whole rule is off instead); a rule naming a team or game not on the slate is switched off by itself; a rule his held men already break is set aside,
+ * since his locks win. Pure.
  */
 export function logicPlan(rules, { players, lockedMen, pool, skipped, exSet, held }) {
   if (!rules?.length) return null;
@@ -313,16 +399,19 @@ export function logicPlan(rules, { players, lockedMen, pool, skipped, exSet, hel
   };
   const { atoms, atomOf } = atomBook();
   const lockCount = (a) => lockedMen.filter(atoms[a].test).length;
+  const dropName = (id) => (byId.has(id) ? nameOf(id) : `player ${id}`);
   const rows = [],
     active = [],
-    notes = [];
+    notes = [],
+    inForce = [...rules];
   rules.forEach((rule, x) => {
     const row = { id: rule.id, name: rule.name, on: rule.on, state: rule.on ? "on" : "off", why: null, touched: null };
     rows.push(row);
     if (!rule.on) return;
     const named = logicNamed(rule);
+    const trim = trimRule(rule, unusable);
     const off =
-      named.men.map(unusable).find(Boolean) ??
+      trim.off ??
       named.teams.filter((t) => !teams.has(t)).map((t) => `${t} is not a team on this slate`)[0] ??
       named.games.filter((g) => !games.has(g)).map((g) => `${g} is not a game on this slate`)[0];
     if (off) {
@@ -331,7 +420,7 @@ export function logicPlan(rules, { players, lockedMen, pool, skipped, exSet, hel
       notes.push(`Rule ${ruleLabel(rule)} is off for this build: ${off}.`);
       return;
     }
-    const compiled = compileRule(rule, atomOf, x, byId);
+    const compiled = compileRule(trim.rule, atomOf, x, byId);
     // An if-then rule his held men break is set aside only when its condition is sure to hold around them (held men the low end, the open slots capped by
     // each set's pool the high end); otherwise it stays in force and the search keeps the condition false.
     const lockCnt = atoms.map((_, a) => lockCount(a));
@@ -354,13 +443,21 @@ export function logicPlan(rules, { players, lockedMen, pool, skipped, exSet, hel
       notes.push(`Rule ${ruleLabel(rule)} is set aside for this build, since your held men win over it: ${why}.`);
       return;
     }
+    if (trim.dropped.length) {
+      // logicReport recounts the rule as it bound this build, without the men dropped.
+      inForce[x] = trim.rule;
+      const names = listWords(trim.dropped.map(dropName));
+      const why = listWords(trim.dropped.map(unusable));
+      row.why = `Stays on without ${names}: ${why}.`;
+      notes.push(`Rule ${ruleLabel(rule)} stays on without ${names} for this build: ${why}.`);
+    }
     active.push(compiled);
   });
   // A rule's limits bind as in stage 1 (rules); its raises and cuts score the lineups it holds for (boosts, exact-search.js boostDelta). A rule may have both.
   const lx = active.length
     ? { atoms, rules: active.filter((r) => r.eff.length), boosts: active.filter((r) => r.sets.length) }
     : null;
-  return { lx, state: { rows, rules }, notes };
+  return { lx, state: { rows, rules: inForce }, notes };
 }
 
 /**

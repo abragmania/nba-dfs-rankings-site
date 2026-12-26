@@ -1,7 +1,7 @@
 // The check of Adam's optimizer logic rules (settings.logic), one copy for the engine (lineup/optimize.js imports and re-exports it), the app's kept
 // settings (slate/opt-settings.js) and the optimizer panel's Rules section (logic-screen.js), which refuses a rule with the same sentence before
 // anything is sent. It lives beside the page's files because the page can load only files from server/board. Pure: no DOM, no storage.
-import { SLOTS } from "./slots.js?v=50d40b4fee68";
+import { SLOTS } from "./slots.js?v=7ca299d7844d";
 
 const N = SLOTS.length;
 const isInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
@@ -30,8 +30,9 @@ const isPlain = (v) => v != null && typeof v === "object" && !Array.isArray(v);
  *   game, at that position when one is given.
  * Every count is a whole number from 0 to 8, a min and a max at least one of them given, never a min above its max. A field not named here is refused, and every
  * refusal is one plain sentence naming the rule.
- * In a build (optimize.js logicPlan): a rule naming a man who is Out, excluded, cannot be scored or is not on the slate, or a team or game not on it, is switched off by itself
- * with a note; a rule his locked, hand-picked or pinned men already break is set aside, since they win, with a note; when no lineup can meet the rules in force,
+ * In a build (optimize.js logicPlan): a man who is Out, excluded, cannot be scored or is not on the slate is dropped from a rule's sets, which stays on for the rest
+ * with a note, and the rule is switched off with a note when a set is left with none or its condition needs him in the lineup (optimize.js trimRule); a rule
+ * naming a team or game not on the slate is switched off by itself with a note; a rule his locked, hand-picked or pinned men already break is set aside, since they win, with a note; when no lineup can meet the rules in force,
  * the note names the rules that collide. result.logic then says, per rule, its state and how many lineups it touched (logicReport).
  */
 export const LOGIC_MAX_RULES = 40;
