@@ -1,6 +1,6 @@
 // The Pull now freshness tag and its words: the age limits, the first tip, the age and pulled words and the freshness verdict, moved out of pull-now.js.
-import { esc, tipMs, etStamp } from "./board-util.js?v=71a8e977de82";
-import { etClock, GOOD_RESULT, busyOf } from "./pull-now.js?v=71a8e977de82";
+import { esc, tipMs, etStamp } from "./board-util.js?v=9d8387b596a2";
+import { etClock, GOOD_RESULT, busyOf } from "./pull-now.js?v=9d8387b596a2";
 
 // ---------- the freshness tag: one coloured word for "am I current?" (green / amber / red), beside the Pull now button ----------
 export const FRESH_WINDOW_MS = 2 * 3_600_000; // the age limits bite only in the 2 hours before the first tip (and after it)
@@ -36,12 +36,12 @@ export function ageWords(ms) {
 
 const savedPullMs = (st) => (st?.sources ?? []).find((r) => r?.label === "Newest saved pull")?.atMs;
 
-/** " · pulled 11:14 AM": the newest saved pull's time (the status's "Newest saved pull" row), for the phone's collapsed bar in every state but green, whose words already carry a time; "" when none is known. Pure. */
+/** " · board 11:14 AM ET": the newest saved pull's time (TwoGun's board as last saved) (the status's "Newest saved pull" row), for the phone's collapsed bar in every state but green, whose words already carry a time; "" when none is known. Pure. */
 export function pulledWords(st, nowMs = Date.now()) {
   const ms = savedPullMs(st);
   if (!Number.isFinite(ms)) return "";
   const t = nowMs - ms >= 24 * 3_600_000 ? etStamp(ms) : etClock(ms); // keeps its "ET": the phone names the zone like every other time (walk-through 12-14, item 7)
-  return t ? ` · pulled ${t}` : "";
+  return t ? ` · board ${t}` : ""; // the newest saved TwoGun board, not the last check: a check that finds the board unchanged saves no new pull
 }
 
 /** "Pulling, 7 s", from the start of the pull that is running: this page's, this computer's or the cloud job's; "Pulling" when its start is not known. Pure. */
@@ -213,8 +213,7 @@ export function freshnessOf(s) {
   if (!good && !unreadRun) return mk("red", "Last pull failed", "pull-failed", ageTitle);
   if (last.trouble?.includes("news")) return mk("red", "Lineup news not on the board", "news-failed", ageTitle);
   // The age is the last check's (a press that read every source counts, new board or not: rules repo 3:12 PM 12-25), so the words say checked, not pulled
-  if (inWindow && age > FRESH_RED_MS)
-    return mk("red", `Numbers ${ageWords(age).replace(/ ago$/, "")} old`, "board-old");
+  if (inWindow && age > FRESH_RED_MS) return mk("red", `Checked ${ageWords(age)}`, "board-old"); // the last check's age; the phone adds TwoGun's board time after it (pulledWords), two events named apart (rules repo 9:36 PM 12-25)
   const veryOld = oldFeeds(s, nowMs, FRESH_RED_MS + 1);
   if (veryOld.length) return mk("red", oldTag(veryOld), "source-old", ageTitle);
   const changes = st.light?.changes ?? [];

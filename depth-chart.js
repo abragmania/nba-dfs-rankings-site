@@ -7,7 +7,7 @@
 //     bench: [keys in the rotation], oor: [keys out of it], injured: [keys], positions: { PG: [keys], SG, SF, PF, C } }
 // role: "bench_plus" | "bench" (what he is when he comes off the bench), "oor" or "injured".
 // A schema 1 file (every one before 12-15, and the copies old slates keep) also named five starters and their backups, typed by hand on 11-06: rosterOf reads it as this shape, those names dropped.
-import { isNum } from "./figures.js?v=71a8e977de82";
+import { isNum } from "./figures.js?v=9d8387b596a2";
 
 export const DEPTH_SCHEMA = 2;
 export const POSITIONS = ["PG", "SG", "SF", "PF", "C"];

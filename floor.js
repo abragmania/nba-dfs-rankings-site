@@ -2,7 +2,7 @@
 // minutes sit under his average night's, as a share. Predictable minutes are what it measures: no points swing, no bonus for starting, no weight set by hand. It is worked from the row as it
 // stands, so a typed number, a thumb, a role change, his Out and In and a what-if all move it at once. Nothing it gives goes back into a projection, the minutes, the ownership or GPP.
 // The drop is his own last nights in tonight's role (low_min, server/minutes/minutes-swing.js lowMinutes) weighed with men of his role and minutes. Pure: the page, the server and the public site run it.
-import { isNum, round2 } from "./figures.js?v=71a8e977de82";
+import { isNum, round2 } from "./figures.js?v=9d8387b596a2";
 
 /**
  * How far the worst one night in four falls under the average night, as a share, by role tonight and projected minutes: under 20, 20 to 24, 24 to 28, 28 and over.

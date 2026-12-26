@@ -1,7 +1,7 @@
 // The player panel's source line and News box (Adam's Layout A+C, 11-13); its figures table is card-figures.js (Adam 3:21 PM 12-09, direction A). DOM-free strings, tested in node.
 // Every figure is the board's own for him; a missing one is the board's dash with its reason, never zero and never another man's (RULES R1, G62).
-import { esc, hasHis, isoToEastern } from "./board-util.js?v=71a8e977de82";
-import { cardWord } from "./news-status.js?v=71a8e977de82";
+import { esc, hasHis, isoToEastern } from "./board-util.js?v=9d8387b596a2";
+import { cardWord } from "./news-status.js?v=9d8387b596a2";
 
 /** The source line at the foot of the panel: whose figures the Tonight tiles are, as of when, and whether his own changes are in them. */
 export function cardSourceHtml(p, figs, dash) {
