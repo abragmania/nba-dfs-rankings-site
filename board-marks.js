@@ -2,11 +2,11 @@
 // confirmed him or he is Adam's own pick, orange when only expected), and Adam's typed minutes and DK/min, which the board's Min and DK/m TON
 // cells show with an undo chip. Every write goes through the console (console-card.js), so the console stays the one place they are kept.
 // The pure parts are tested in node; createBoardMarks wires them to the page.
-import { esc, isoToEastern, slateRefMs } from "./board-util.js?v=511d13a6e41b";
-import { allStarted } from "./pull-now-fresh.js?v=511d13a6e41b";
-import { liveText } from "./console-marks.js?v=511d13a6e41b";
-import { adjText, adjShown } from "./console-engine.js?v=511d13a6e41b";
-import { syncWords } from "./console-auto.js?v=511d13a6e41b";
+import { esc, isoToEastern, slateRefMs } from "./board-util.js?v=9f95b61df855";
+import { allStarted } from "./pull-now-fresh.js?v=9f95b61df855";
+import { liveText } from "./console-marks.js?v=9f95b61df855";
+import { adjText, adjShown } from "./console-engine.js?v=9f95b61df855";
+import { syncWords } from "./console-auto.js?v=9f95b61df855";
 import {
   staleOf,
   withFreshness,
@@ -17,10 +17,10 @@ import {
   LINEUP_LABEL,
   confirmedVote,
   pagesInPlay,
-} from "./lineup-proposals.js?v=511d13a6e41b";
-import { newsRuling, newestStatusCards, statusEntries } from "./news-status.js?v=511d13a6e41b";
-import { createInstantPins } from "./instant-pins.js?v=511d13a6e41b";
-import { questionOf } from "./cash-rank.js?v=511d13a6e41b";
+} from "./lineup-proposals.js?v=9f95b61df855";
+import { newsRuling, newestStatusCards, statusEntries } from "./news-status.js?v=9f95b61df855";
+import { createInstantPins } from "./instant-pins.js?v=9f95b61df855";
+import { questionOf } from "./cash-rank.js?v=9f95b61df855";
 
 const okBlock = (b) => b?.state === "ok" && Array.isArray(b.men);
 const at = (iso) => (iso ? (isoToEastern(iso) ?? iso) : "time unknown");
@@ -174,7 +174,7 @@ export const usuallyStarts = (rec) => {
 };
 
 /**
- * The START / BENCH pill for one man (Adam 3:07 PM 12-10), or null for a man Out tonight. { role: "start" | "bench", state: "confirmed" | "expected", unusual, title }.
+ * The S / B chip for one man, or null for a man Out tonight. { role: "start" | "bench", state: "confirmed" | "expected", unusual, title }.
  * A starter: starterChip's own call. A bench man: confirmed when his team's five is confirmed, i.e. every man the console starts for the team is a confirmed starter
  * (the league's official five confirms alone); else expected. unusual (Adam 3:09 PM 12-10): a START for a man who usually does not start (3 of 10 or fewer), a BENCH for one who usually does
  * (7 of 10 or more; Adam 3:43 PM 12-10) (v.recent, recentStarts); also any man whose role tonight differs from his last game (v.recent.last); otherwise no arrow, the 7/3 rule never with fewer than 5 games. mates: the console's entries for his team's men ([ [id, v] ]).

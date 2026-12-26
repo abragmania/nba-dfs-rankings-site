@@ -544,7 +544,6 @@ body.phone .card table.log:not(.sst) :is(th,td):is(:nth-child(3),:nth-child(n+7)
 body.phone .card .cf-tbl tr.ckey td{font-size:1rem}
 body.phone .card .cf-tbl tr.ckey td:first-child{white-space:normal}
 body.phone .card .tn-v{font-size:1.25rem}
-body.phone .card .tn-gap b{font-size:1.0625rem}
 body.phone .card .cf-tbl tr.ckey td:first-child{font-size:0.8125rem}
 body.phone .card table.log{width:100%}
 body.phone .card .pbot .sstscroll{width:auto}body.phone .card .pbot table.sst{width:100%} /* the seasons table ends where the games table does */

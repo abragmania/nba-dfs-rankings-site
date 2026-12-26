@@ -4,16 +4,16 @@
 // dash with a title, never zero (RULES R1). The pure helpers (totals, dkCsv, lateSwapOrder, pageWindow) are tested in node.
 // The settings and ownership rules are in settings-panel.js, the saved lineups in saved-panel.js, late swap mode in
 // lateswap-panel.js, the working lineup (row and slot clicks, Build keeping the hand-picked men) in work-panel.js.
-import { esc, ICON, keepFocus } from "./board-util.js?v=511d13a6e41b";
-import { SLOTS, arrangeForLateSwap, checkLineup, setKey } from "./slots.js?v=511d13a6e41b";
-import { totals, capLine, cardRowHtml, skippedList, skippedWords, lineupRefusals } from "./card-row.js?v=511d13a6e41b";
-import { lsView, startSlots, forgetUnheld } from "./lateswap-panel.js?v=511d13a6e41b";
-import { lsLineupHtml, lsNotesHtml } from "./lateswap-notes.js?v=511d13a6e41b";
-import { oldRefusal, stateHtml } from "./build-stamps.js?v=511d13a6e41b";
-import { lsDownloadRefusal } from "./lateswap-run.js?v=511d13a6e41b";
-import { storeLate } from "./late-keep.js?v=511d13a6e41b";
-import { csvPick, menNames, csvLine } from "./late-optimize.js?v=511d13a6e41b";
-import { topCountHtml } from "./late-optimize-view.js?v=511d13a6e41b";
+import { esc, ICON, keepFocus } from "./board-util.js?v=9f95b61df855";
+import { SLOTS, arrangeForLateSwap, checkLineup, setKey } from "./slots.js?v=9f95b61df855";
+import { totals, capLine, cardRowHtml, skippedList, skippedWords, lineupRefusals } from "./card-row.js?v=9f95b61df855";
+import { lsView, startSlots, forgetUnheld } from "./lateswap-panel.js?v=9f95b61df855";
+import { lsLineupHtml, lsNotesHtml } from "./lateswap-notes.js?v=9f95b61df855";
+import { oldRefusal, stateHtml } from "./build-stamps.js?v=9f95b61df855";
+import { lsDownloadRefusal } from "./lateswap-run.js?v=9f95b61df855";
+import { storeLate } from "./late-keep.js?v=9f95b61df855";
+import { csvPick, menNames, csvLine } from "./late-optimize.js?v=9f95b61df855";
+import { topCountHtml } from "./late-optimize-view.js?v=9f95b61df855";
 import {
   readSettings,
   overridesKey,
@@ -28,21 +28,21 @@ import {
   applyAllMax,
   readOpenBlocks,
   limitsSummary,
-} from "./settings-panel.js?v=511d13a6e41b";
-import { pickedSaved, savedName } from "./saved-panel.js?v=511d13a6e41b";
-import { workView, loadSaved, saveIds, workLineupHtml } from "./work-panel.js?v=511d13a6e41b";
-import { sentLimits, limitCountHtml } from "./row-limits.js?v=511d13a6e41b";
-import { renderTab, readMarks, readSpotsFor, refit } from "./lineups-panel.js?v=511d13a6e41b";
-import { optChanged } from "./opt-store.js?v=511d13a6e41b";
-import { entriesOf } from "./lineups-tab.js?v=511d13a6e41b";
-import { heldOf, latePinsOf, pinAll, savedMen } from "./recent-builds.js?v=511d13a6e41b";
-import { excludedLine, noteLoad, stillLoaded } from "./late-load.js?v=511d13a6e41b";
-import { buildButtonsHtml } from "./build-progress.js?v=511d13a6e41b";
-import { toggleLateSwap } from "./panel-clicks.js?v=511d13a6e41b";
-import { rulesHtml } from "./logic-screen.js?v=511d13a6e41b";
-export { build } from "./panel-build.js?v=511d13a6e41b";
-export { onClick, onInput, setSlate, toggleLateSwap } from "./panel-clicks.js?v=511d13a6e41b";
-export { createPanel } from "./panel-create.js?v=511d13a6e41b";
+} from "./settings-panel.js?v=9f95b61df855";
+import { pickedSaved, savedName } from "./saved-panel.js?v=9f95b61df855";
+import { workView, loadSaved, saveIds, workLineupHtml } from "./work-panel.js?v=9f95b61df855";
+import { sentLimits, limitCountHtml } from "./row-limits.js?v=9f95b61df855";
+import { renderTab, readMarks, readSpotsFor, refit } from "./lineups-panel.js?v=9f95b61df855";
+import { optChanged } from "./opt-store.js?v=9f95b61df855";
+import { entriesOf } from "./lineups-tab.js?v=9f95b61df855";
+import { heldOf, latePinsOf, pinAll, savedMen } from "./recent-builds.js?v=9f95b61df855";
+import { excludedLine, noteLoad, stillLoaded } from "./late-load.js?v=9f95b61df855";
+import { buildButtonsHtml } from "./build-progress.js?v=9f95b61df855";
+import { toggleLateSwap } from "./panel-clicks.js?v=9f95b61df855";
+import { rulesHtml } from "./logic-screen.js?v=9f95b61df855";
+export { build } from "./panel-build.js?v=9f95b61df855";
+export { onClick, onInput, setSlate, toggleLateSwap } from "./panel-clicks.js?v=9f95b61df855";
+export { createPanel } from "./panel-create.js?v=9f95b61df855";
 
 export const N = SLOTS.length;
 export const MODES = ["Cash", "GPP"];

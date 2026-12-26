@@ -95,6 +95,7 @@ body:not(.phone) .gm-view{margin:0 calc(1.2vw - var(--gut));border-radius:0.9rem
 .gm-none{position:absolute;inset:auto 0 1rem;text-align:center;font-size:1.1rem;color:var(--mu)}
 /* what a starter is tonight: a light round him and the words across his chest */
 .gm-col.q .gm-fg{filter:none} /* no yellow halo round a Questionable man (Adam 10:55 AM 12-22): his label says it */
+.gm-col.q .gm-stage{border-radius:0.5rem;box-shadow:inset 0 0 0 0.16rem color-mix(in srgb,var(--am2) 55%,transparent)} /* a Questionable starter framed in the bench card's amber ring (Adam 12:26 PM 12-26) */
 .gm-col.back .gm-fg{filter:drop-shadow(0 0 0.5rem color-mix(in srgb,var(--bk) 60%,transparent))}
 .gm-col.back:is(.age1,.age2) .gm-fg{filter:drop-shadow(0 0 0.8rem var(--bk))}
 .gm-bd{position:absolute;bottom:0.5rem;left:50%;transform:translateX(-50%);padding:0.15rem 0.85rem;border-radius:2rem;font-size:1.2rem;font-weight:700;line-height:1.4;white-space:nowrap;color:#0a0a0c}

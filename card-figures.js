@@ -2,12 +2,12 @@
 // value and ownership, which stays in sight while the card scrolls; then the exposure line (Comb%, the Min % and Max % boxes of row-limits.js, opened by cell-editor.js); then DK per minute, the one collapsible
 // section, ours, ending in Tonight's two rows, ours over TwoGun's, each against his season in percent, with the gap beside them (Adam 11:50 AM 12-24). The long explanations are hover titles. The Opponent row is followed by one cell per stat (opp-view.js oppChipsHtml), green when the defense is weak on it and
 // red when strong. DOM-free strings, tested in node; a missing figure is the board's dash with its reason, never zero and never another man's (RULES R1, G62).
-import { esc, wholeText, figSourceWord } from "./board-util.js?v=511d13a6e41b";
-import { minGapOf, gapTitle, dkTonight, noTonight } from "./player-table.js?v=511d13a6e41b";
-import { tgMin } from "./lineup-proposals.js?v=511d13a6e41b";
-import { isNum, valuePer1k, outFor, doubtfulNow } from "./figures.js?v=511d13a6e41b";
-import { buildRows, bigOutOf, effectsOf, oppChipsHtml, dkText, stepPcts, shade, pctText } from "./opp-view.js?v=511d13a6e41b";
-import { limitBoxHtml } from "./row-limits.js?v=511d13a6e41b";
+import { esc, wholeText, figSourceWord } from "./board-util.js?v=9f95b61df855";
+import { minGapOf, gapTitle, dkTonight, noTonight } from "./player-table.js?v=9f95b61df855";
+import { tgMin } from "./lineup-proposals.js?v=9f95b61df855";
+import { isNum, valuePer1k, outFor, doubtfulNow } from "./figures.js?v=9f95b61df855";
+import { buildRows, bigOutOf, effectsOf, oppChipsHtml, dkText, stepPcts, shade, pctText } from "./opp-view.js?v=9f95b61df855";
+import { limitBoxHtml } from "./row-limits.js?v=9f95b61df855";
 
 /** TwoGun's own projection: its tg_projection, or the board's projection when TwoGun's is the figure on show (never his typed number as TwoGun's). */
 export const tgProj = (p) =>
@@ -72,17 +72,11 @@ function tonightHtml({ name, note, ours, tg, season, seasonWhy, dash, out }) {
     const gone = out && f.value === null;
     return `<span class="tn-n ${cls}">${label}</span><span class="tn-s">${gone ? "" : vs(f)}</span><b class="tn-v ${cls}">${gone ? OUT_WORDS : f.value === null ? dash(f.why) : f.value.toFixed(3)}</b>`;
   };
-  let gap = ""; // with either figure missing there is no gap to show, so no box
-  if (ours.value !== null && tg.value !== null) {
-    const k = Math.round(Number(ours.value.toFixed(3)) * 1000) - Math.round(Number(tg.value.toFixed(3)) * 1000);
-    const [cls, said] = k > 0 ? ["us", `${name} higher`] : k < 0 ? ["tg", "TwoGun higher"] : ["even", "Even"];
-    const share = ours.value > 0 ? `<span>${pctText(Math.round(k / ours.value))}</span>` : "";
-    gap = `<div class="tn-gap ${cls}" title="${name} minus TwoGun"><span>${said}</span><b>${dkText(k)}</b>${share}</div>`;
-  }
+  // no gap box between the two lines: Adam took it off the card (12:27 PM 12-26)
   return (
     `<tr class="tn"><td colspan="2"><div class="tn-grid"><span class="tn-h tn-n"${note ? ` title="${esc(note)}"` : ""}>Tonight</span><span></span><span class="tn-h" title="against his season DK/min">vs season</span><span class="tn-h">DK/min</span>` +
     // "Ours" here is the rates above added up, three places; the table's Ours row is the board's figure to two, so the two are labelled apart (rules repo 1:01 AM 12-26)
-    `${line("us", name === "Ours" ? "Ours, from his rates" : name, ours)}${line("tg", "TwoGun", tg)}${gap}</div></td></tr>`
+    `${line("us", name === "Ours" ? "Ours, from his rates" : name, ours)}${line("tg", "TwoGun", tg)}</div></td></tr>`
   );
 }
 

@@ -8,16 +8,17 @@
 // The state (which player, which log) lives in createCardState and the markup in cardHtml, both DOM-free so the swap
 // rule is tested: opening a player shows Loading at once, and a log that arrives for a panel since closed or swapped is
 // dropped (its request is also aborted).
-import { esc, logo, ICON, statusBadge, focusSelector, restDot, wholeText, shortTime, topStamps } from "./board-util.js?v=511d13a6e41b";
-import { gamesProblem, usgCell, usgNote, fetchedAt, logThrough } from "./gamerow.js?v=511d13a6e41b";
-import { shortDay, absenceSpan } from "./absence-view.js?v=511d13a6e41b";
-import { createUsageState, usageHtml, chartModel, fetchUsageHttp, closeUsageHttp } from "./card-usage.js?v=511d13a6e41b";
-import { wireChart } from "./card-chart.js?v=511d13a6e41b";
-import { cardSourceHtml, newsHtml } from "./card-tiles.js?v=511d13a6e41b";
-import { cardFiguresHtml, SEC_DEFAULT, readSecOpen, writeSecOpen } from "./card-figures.js?v=511d13a6e41b";
-import { stripInfoHtml } from "./card-strip.js?v=511d13a6e41b";
-import { bioHtml } from "./card-bio.js?v=511d13a6e41b";
-import { cutHtml } from "./cash-cards.js?v=511d13a6e41b";
+import { esc, logo, ICON, statusBadge, focusSelector, restDot, wholeText, shortTime, topStamps } from "./board-util.js?v=9f95b61df855";
+import { gamesProblem, usgCell, usgNote, fetchedAt, logThrough } from "./gamerow.js?v=9f95b61df855";
+import { shortDay, absenceSpan } from "./absence-view.js?v=9f95b61df855";
+import { createUsageState, usageHtml, chartModel, fetchUsageHttp, closeUsageHttp } from "./card-usage.js?v=9f95b61df855";
+import { wireChart } from "./card-chart.js?v=9f95b61df855";
+import { cardSourceHtml, newsHtml } from "./card-tiles.js?v=9f95b61df855";
+import { cardFiguresHtml, SEC_DEFAULT, readSecOpen, writeSecOpen } from "./card-figures.js?v=9f95b61df855";
+import { stripInfoHtml } from "./card-strip.js?v=9f95b61df855";
+import { bioHtml } from "./card-bio.js?v=9f95b61df855";
+import { cutHtml } from "./cash-cards.js?v=9f95b61df855";
+import { starterChipHtml, tonightChip } from "./board-marks.js?v=9f95b61df855";
 
 // Why a game's Started cell is a dash (starts.js started_why); a dash is never blank, so a missing box never looks like a bench game. A log with no started field at all (an older baked file) is "unworked".
 const START_WHY = {
@@ -248,7 +249,7 @@ export function cardHtml(
         ? ""
         : `<div class="acts"><button class="a-lk${lk ? " on" : ""}" data-lock="${esc(p.dk_id)}">${ICON.lock}${lk ? "Locked" : "Lock"}</button><button class="a-ex${ex ? " on" : ""}" data-excl="${esc(p.dk_id)}">${ICON.x}${ex ? "Excluded" : "Exclude"}</button><button class="a-cn" type="button" data-card-rule="${esc(p.dk_id)}" title="Close this card and start an optimizer rule with ${esc(p.name)} in it">+ Rule</button></div>`;
     return (
-      `<div class="ch" style="--t1:${c.t1};--t2:${c.t2}">${logo(p.team, "xl")}<div class="id"><div class="l1"><span class="nm2" title="${esc(p.name)}">${esc(p.name)}</span>${p.positions?.length ? `<span class="pos">${esc(p.positions.join("/"))}</span>` : ""}${restDot(p)}</div>` + // the START / BENCH pill left the header; his role is written beside the role buttons (Adam 5:34 PM 12-22) // direction A (Adam 3:20 PM 12-10): name, position tag, the list's START / BENCH pill
+      `<div class="ch" style="--t1:${c.t1};--t2:${c.t2}">${logo(p.team, "xl")}<div class="id"><div class="l1"><span class="nm2" title="${esc(p.name)}">${esc(p.name)}</span>${p.positions?.length ? `<span class="pos">${esc(p.positions.join("/"))}</span>` : ""}${starterChipHtml(chip ?? tonightChip(p))}${restDot(p)}</div>` + // name, position tag, then the list's S / B chip (Adam 12:29 PM 12-26)
       `<div class="l2">${matchupHtml(p)}${absenceSpan(p.absence)}</div></div>` + // price and matchup under his name, larger than his vitals (Adam 12:55 PM 12-23)
       bioHtml(bio) + // on the lines under his name (Adam 12-22); "" when nothing is known
       (p.team ? cutHtml(p, face) : "") + // his cut-out photo at the header's right; the team logo when there is none

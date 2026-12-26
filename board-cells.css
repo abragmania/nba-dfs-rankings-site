@@ -280,7 +280,7 @@ td:has(> .cedit){position:relative}
 .schip.confirmed{--rc:#3ccf7a}
 body.light .schip{--rc:#c25e00}
 body.light .schip.confirmed{--rc:#1a9e50}
-.schip>.rl{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:1.0625rem;height:1.0625rem;border:0.125rem solid var(--rc);border-radius:0.25rem;font:900 0.75rem/1 "JetBrains Mono",monospace;letter-spacing:0}
+.schip>.rl{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:0.8125rem;height:0.8125rem;border:0.0625rem solid var(--rc);border-radius:0.1875rem;font:800 0.5625rem/1 "JetBrains Mono",monospace;letter-spacing:0}
 .schip.start>.rl{background:var(--rc);color:var(--bg)}
 .schip.bench>.rl{background:transparent;color:var(--rc)}
 .schip>.ra{font-size:0.5625rem;line-height:1;color:var(--rc)}

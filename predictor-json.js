@@ -1,6 +1,6 @@
 // A learned team profile and a depth chart as plain JSON for the page (server/minutes/predictor-inputs.js writes them, minutes-plan.js reads them back), so the board and the Console work from the same
 // numbers. Pure.
-import { crowdedNights } from "./team-trim.js?v=511d13a6e41b";
+import { crowdedNights } from "./team-trim.js?v=9f95b61df855";
 
 /** The predictor's chart (server/minutes/predictor-chart.js) as plain JSON, and back. Pure. */
 export const chartToJson = (c) => (c ? { his: [...c.his], backup: [...c.backup] } : null);
