@@ -2,15 +2,15 @@
 // player list's rows): the heading with Clear, one line saying how it works, a started switch per game, the 8 slots (a Started man in his
 // spot, a Lock drawn where he fits, or open), the lineup count and Settings on/off, and the list of the lineups
 // Late optimize made. Pure strings, tested in node (tests/late_optimize.test.mjs).
-import { esc, ICON, money } from "./board-util.js?v=b282a26498f7";
-import { SLOTS } from "./slots.js?v=b282a26498f7";
-import { cardRowHtml, floorHtml, shortName, totals } from "./card-row.js?v=b282a26498f7";
-import { slotState, tabSlot, slotWords, resultWord, markOverLine } from "./late-optimize.js?v=b282a26498f7";
-import { nowTotal, withBuiltFigures } from "./build-stamps.js?v=b282a26498f7";
-import { builtOnOf, boostOf } from "./recent-builds.js?v=b282a26498f7";
-import { boostLineHtml } from "./logic-screen.js?v=b282a26498f7";
-import { buildOnHtml } from "./settings-panel.js?v=b282a26498f7";
-import { whyHtml } from "./foot-notes.js?v=b282a26498f7";
+import { esc, ICON, money } from "./board-util.js?v=c6d7db1d7f36";
+import { SLOTS } from "./slots.js?v=c6d7db1d7f36";
+import { cardRowHtml, floorHtml, shortName, totals } from "./card-row.js?v=c6d7db1d7f36";
+import { slotState, tabSlot, slotWords, resultWord, markOverLine } from "./late-optimize.js?v=c6d7db1d7f36";
+import { nowTotal, withBuiltFigures } from "./build-stamps.js?v=c6d7db1d7f36";
+import { builtOnOf, boostOf } from "./recent-builds.js?v=c6d7db1d7f36";
+import { boostLineHtml } from "./logic-screen.js?v=c6d7db1d7f36";
+import { buildOnHtml } from "./settings-panel.js?v=c6d7db1d7f36";
+import { whyHtml } from "./foot-notes.js?v=c6d7db1d7f36";
 
 /** The one line under the heading: how the section works, in plain words. */
 export const HOW =

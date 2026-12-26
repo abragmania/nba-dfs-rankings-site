@@ -2,16 +2,16 @@
 // same console work as the console's own controls (console-card.js); the Min box writes his minutes for tonight's board exactly as the Player list's stepper does (boardMinutes, Adam 12:56 PM 12-23),
 // so the board, the Cash ranks and GM Mode show it at once. Each other change goes to the board by itself, as the console's own changes do;
 // a change the send would hold back is taken back and said. Typed numbers are his: never scaled, never refused (0 to the pin limits). roleBoxHtml is DOM-free; cardRoles wires it.
-import { esc, figSourceWord, money } from "./board-util.js?v=b282a26498f7";
-import { stepHtml, stepMinutes, wholeText, rateStepHtml, stepRate } from "./min-step.js?v=b282a26498f7";
-import { ROLES, ROLE_LABEL, ROLE_SHORT } from "./console-roles.js?v=b282a26498f7";
-import { PIN_MAX } from "./override-limits.js?v=b282a26498f7";
-import { isNum, valuePer1k } from "./figures.js?v=b282a26498f7";
-import { basisText, medianFlag } from "./console-render.js?v=b282a26498f7";
-import { typedText } from "./console-model.js?v=b282a26498f7";
-import { adjShown } from "./console-engine.js?v=b282a26498f7";
-import { clearQueued, isPending, STUCK_MS } from "./instant-pins.js?v=b282a26498f7";
-import { pickLineHtml } from "./console-picks.js?v=b282a26498f7";
+import { esc, figSourceWord, money } from "./board-util.js?v=c6d7db1d7f36";
+import { stepHtml, stepMinutes, wholeText, rateStepHtml, stepRate } from "./min-step.js?v=c6d7db1d7f36";
+import { ROLES, ROLE_LABEL, ROLE_SHORT } from "./console-roles.js?v=c6d7db1d7f36";
+import { PIN_MAX } from "./override-limits.js?v=c6d7db1d7f36";
+import { isNum, valuePer1k } from "./figures.js?v=c6d7db1d7f36";
+import { basisText, medianFlag } from "./console-render.js?v=c6d7db1d7f36";
+import { typedText } from "./console-model.js?v=c6d7db1d7f36";
+import { adjShown } from "./console-engine.js?v=c6d7db1d7f36";
+import { clearQueued, isPending, STUCK_MS } from "./instant-pins.js?v=c6d7db1d7f36";
+import { pickLineHtml } from "./console-picks.js?v=c6d7db1d7f36";
 
 /**
  * His minutes for tonight's board, the one write the Player list's Min stepper makes (board-players.js stepRowMinutes: boardMarks.setPin, its undo chip: boardMarks.drop), for the card's Min box and the

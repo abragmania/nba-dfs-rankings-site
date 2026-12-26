@@ -4,7 +4,7 @@
 // A big's minutes never pay for a guard's, nor a guard's for a big's (team-spots.js bigAndSmall); wings and forwards trade freely.
 // A man's normal and how far he goes are means of his own games; a fill-in starter goes as far as this team's own starters at his spot have played. No number here says what anyone should play.
 // Pure, no file or environment reads (the page loads this file); tests/team_minutes.test.mjs.
-import { isNum } from "./is-num.js?v=b282a26498f7";
+import { isNum } from "./is-num.js?v=c6d7db1d7f36";
 import {
   SPOTS,
   SPOT_MIN,
@@ -18,10 +18,10 @@ import {
   slide,
   wayTo,
   wrongSize,
-} from "./team-spots.js?v=b282a26498f7";
+} from "./team-spots.js?v=c6d7db1d7f36";
 
-import { CUT_OTHERS } from "./role-mean.js?v=b282a26498f7";
-import { trimShares } from "./team-trim.js?v=b282a26498f7";
+import { CUT_OTHERS } from "./role-mean.js?v=c6d7db1d7f36";
+import { trimShares } from "./team-trim.js?v=c6d7db1d7f36";
 
 /** A team's minutes in a regulation game: five spots of a game each. */
 export const TEAM_MINUTES = SPOTS.length * SPOT_MIN;

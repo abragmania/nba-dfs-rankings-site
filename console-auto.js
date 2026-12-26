@@ -4,9 +4,10 @@
 // Only the teams he changed in this page's life, and teams the board already holds an Apply for, are sent: another team's old saved work
 // stays unsent and is named as one line until he next changes that team. What a send holds back (planNotesList) is shown as "partial",
 // never as up to date. Each takes the console's shared state `c`; c.auto is set only by createConsole, so the tests' fake consoles send nothing by themselves.
-import { keyOf } from "./console-engine.js?v=b282a26498f7";
-import { calc, hasPins } from "./console-model.js?v=b282a26498f7";
-import { saveDirty, seenOf, SYNC_WAIT_MS } from "./console-moves.js?v=b282a26498f7";
+import { keyOf } from "./console-engine.js?v=c6d7db1d7f36";
+import { calc, hasPins } from "./console-model.js?v=c6d7db1d7f36";
+import { saveDirty, seenOf, SYNC_WAIT_MS } from "./console-moves.js?v=c6d7db1d7f36";
+import { LOOK } from "./look.js?v=c6d7db1d7f36";
 
 const post = (c, body) =>
   c.api(`/api/slate/${encodeURIComponent(c.slate)}/console/apply`, {
@@ -445,6 +446,7 @@ export function createAutoApply(c, { refreshInputs, onState }) {
   const api = {
     /** A change was made: send it. `auto`: no click of his started it (a load, a pull, the lineup bar's news); a click among the changes waiting makes the send his. */
     kick(auto = false) {
+      if (LOOK && auto === true) return chain; // a look-only page (look.js) starts no send by itself; one he clicks is refused there, never sent
       queuedAuto = queuedAuto && auto === true;
       if (queued) return chain;
       queued = true;

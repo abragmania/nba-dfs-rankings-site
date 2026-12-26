@@ -1,7 +1,7 @@
 // Adam's edits on one team, pure (tests/minutes_engine.test.mjs): Out and back in, typed minutes and typed DK/min (tonight only), undo of one mark or of his last edit, and reset. The up and down moves (promote,
 // demote) and their undo are retired (12-15): there is one depth chart, and a drag on it on the Console is the one move. Every answer is a new record; nothing is written here. A refused edit throws MINUTES_REFUSED with the reason in plain words.
-import { isNum, round2 } from "../../figures.js?v=b282a26498f7";
-import { MinutesError, MIN_MAX, RATE_MAX, emptyTeamEdits } from "./store.js?v=b282a26498f7";
+import { isNum, round2 } from "../../figures.js?v=c6d7db1d7f36";
+import { MinutesError, MIN_MAX, RATE_MAX, emptyTeamEdits } from "./store.js?v=c6d7db1d7f36";
 
 export const RETIRED_MOVES = ["promote", "demote"];
 export const ACTIONS = ["out", "in", "minutes", "rate", "undo", "undo_last", "reset"];
