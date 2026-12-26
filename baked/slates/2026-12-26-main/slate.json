@@ -24,7 +24,7 @@
     "final_pre_lock": "pull.json final_pre_lock",
     "game": "board_row.json games[].game",
     "tip": "board_row.json games[].tip",
-    "line": "ESPN scoreboard odds (raw/2026-12-26T185015-0500/public/2026-12-26T185126-0500/espn_scoreboard.json; tipped games from the newest read before their tip: NOP@BKN raw/2026-12-26T175014-0500/public/2026-12-26T175014-0500): overUnder and pointSpread.home.close.line",
+    "line": "ESPN scoreboard odds (raw/2026-12-26T185015-0500/public/2026-12-26T185432-0500/espn_scoreboard.json; tipped games from the newest read before their tip: NOP@BKN raw/2026-12-26T175014-0500/public/2026-12-26T175014-0500, TOR@ORL raw/2026-12-26T185015-0500/public/2026-12-26T185126-0500): overUnder and pointSpread.home.close.line",
     "favourite": "worked out from ESPN's home spread",
     "spread": "worked out from ESPN's home spread",
     "total": "ESPN scoreboard odds overUnder",
@@ -52,9 +52,9 @@
     "on_report_but_playing": "board_row.json players[].status of the men on the board",
     "slate_list": "TwoGun's board (board_row.json): 107 men in the pool, 35 on the out list",
     "game_lines": "ESPN for 4 of 4 games",
-    "public_read": "raw/2026-12-26T185015-0500/public/2026-12-26T185126-0500",
+    "public_read": "raw/2026-12-26T185015-0500/public/2026-12-26T185432-0500",
     "fallback": null,
-    "public_note": "Men, ids, salaries, positions, games and tips: TwoGun's board (107 men, 4 games). Game lines: ESPN for 4 of 4 games. A game at or past its tip keeps ESPN's pre-game line from the newest read before its tip: NOP@BKN from raw/2026-12-26T175014-0500/public/2026-12-26T175014-0500. DraftKings is not read (Adam's order of 12-03)."
+    "public_note": "Men, ids, salaries, positions, games and tips: TwoGun's board (107 men, 4 games). Game lines: ESPN for 4 of 4 games. Games at or past their tip keep ESPN's pre-game line from the newest read before their tip: NOP@BKN from raw/2026-12-26T175014-0500/public/2026-12-26T175014-0500; TOR@ORL from raw/2026-12-26T185015-0500/public/2026-12-26T185126-0500. DraftKings is not read (Adam's order of 12-03)."
   },
   "games": [
     {"game":"NOP@BKN","away":"NOP","home":"BKN","tip":"Sat, Dec 26, 5:00 PM CT","line":"BKN −2.5, total 222.5","favourite":"BKN","spread":-2.5,"total":222.5,"implied":{"NOP":110,"BKN":112.5},"line_source":"espn","twogun":{"line":"BKN −2.5, total 222.5","favourite":"BKN","spread":-2.5,"total":222.5,"implied":{"NOP":110,"BKN":112.5}}},

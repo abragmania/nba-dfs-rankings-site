@@ -1,6 +1,6 @@
 {
-  "publishedAt": "2026-12-26T23:52:51.968Z",
-  "sourceCommit": "fb4a34729d0d96ab2964ea9b7f6d07bdc31e8139",
+  "publishedAt": "2026-12-26T23:54:40.320Z",
+  "sourceCommit": "59fb7ef13f35210cb926da3d615eeaf45a99eb04",
   "latest": {
     "slate": "2026-12-26-main",
     "players": 142,
@@ -14,26 +14,26 @@
   "files_missing": [],
   "cards": {
     "log": 0,
-    "usage": 91,
-    "kept": 191,
+    "usage": 3,
+    "kept": 279,
     "none": 2
   },
   "pull_facts": {
     "last_check": {
-      "checked_at": "2026-12-26T23:51:48.550Z",
+      "checked_at": "2026-12-26T23:54:52.266Z",
       "result": "unchanged",
       "slate": "2026-12-26-main",
       "board_updated": "Sat, Dec 26, 4:58 PM CT"
     },
     "public_reads": {
       "espn_lines": {
-        "ok_ms": 1798329086000,
+        "ok_ms": 1798329272000,
         "failed_ms": null,
         "fails": 0,
         "why": null
       },
       "espn_injuries": {
-        "ok_ms": 1798329086000,
+        "ok_ms": 1798329272000,
         "failed_ms": null,
         "fails": 0,
         "why": null
