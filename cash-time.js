@@ -1,8 +1,8 @@
 // The time line of the Cash ranks' live lineup (Adam 3:27 PM 12-16): one clock, the moment the lineup on show was last worked out or confirmed (a press, a check, a Re-run), and how long ago that was;
 // under it, apart, the age of the news, since a fresh lineup on old news is not current. Each turns amber when it is older than it should be. Pure; cash-view.js writes the words on the page once a second.
-import { etClock } from "./pull-now.js?v=ca5eaaab3a6a";
-import { ageWords } from "./pull-now-fresh.js?v=ca5eaaab3a6a";
-import { checkEvery } from "./check-clock.js?v=ca5eaaab3a6a";
+import { etClock } from "./pull-now.js?v=9f22e0803a7d";
+import { ageWords } from "./pull-now-fresh.js?v=9f22e0803a7d";
+import { checkEvery } from "./check-clock.js?v=9f22e0803a7d";
 
 /** The lineup is late once three checks in a row have not come (45 seconds; a page out of view checks less often, and at once when he looks at it again). */
 export const CHECKS_MISSED = 3;

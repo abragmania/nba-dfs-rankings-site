@@ -6,8 +6,8 @@
 //   his odds of playing (a Questionable man projected to sit, minutes/odds-sits.js) 2.5: over a projected five, which keeps a Questionable man by habit, and under a confirmed one, which ends it;
 //   within a rank the page order Monster, RotoWire, RotoGrinders breaks the tie (lineup-proposals.js: Monster wins a tie), by 0.1 a place.
 // A man Adam marked Out himself passes. A page's five is compared only while that page is fresh, as the engine does (its kept Outs stand in the engine); with no fresh page each Out man is named as not compared.
-import { nameKey } from "../lib/names.js?v=ca5eaaab3a6a";
-import { SAT_BY_ODDS } from "../../q-odds.js?v=ca5eaaab3a6a";
+import { nameKey } from "../lib/names.js?v=9f22e0803a7d";
+import { SAT_BY_ODDS } from "../../q-odds.js?v=9f22e0803a7d";
 import {
   LINEUP_KEYS,
   LINEUP_LABEL,
@@ -16,7 +16,7 @@ import {
   staleOf,
   withFreshness,
   blockFresh,
-} from "../../lineup-proposals.js?v=ca5eaaab3a6a";
+} from "../../lineup-proposals.js?v=9f22e0803a7d";
 
 export const CHECK = "hidden_by_lower_source";
 const RANK_OFFICIAL = 5,

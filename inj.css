@@ -60,7 +60,7 @@ body.inj-on .fbar{display:none}
 .st-out .ij-face .cc-hs,.st-doubtful .ij-face .cc-hs{filter:grayscale(0.85) brightness(0.8)}
 .ij-body{min-width:0}
 .ij-l1{display:flex;align-items:center;gap:0.6rem;min-width:0}
-.ij-big .ij-nm{min-width:0;overflow:hidden;font-size:1.55rem;font-weight:700;letter-spacing:-0.02em;line-height:1.2;white-space:nowrap;text-overflow:ellipsis}
+.ij-big .ij-nm{min-width:0;font-size:1.55rem;font-weight:700;letter-spacing:-0.02em;line-height:1.2;overflow-wrap:anywhere}
 .ij-pill{flex:none;padding:0.12rem 0.55rem;border-radius:0.35rem;font:800 0.95rem/1.25 "Space Grotesk",sans-serif;letter-spacing:0.03em;white-space:nowrap;color:#000;background:var(--dim)}
 .ij-pill.out{background:var(--rd)}.ij-pill.doubtful{background:var(--or)}
 .ij-pill.q,.ij-pill.lean-questionable{background:var(--bl)}.ij-pill.lean-probable{background:var(--gr)}.ij-pill.lean-doubtful{background:var(--or)}

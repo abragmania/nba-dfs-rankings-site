@@ -312,6 +312,8 @@ body:not(.phone) .top .themes[popover]{display:flex}
 }
 /* A sideways iPad (1024 to 1399 wide) */
 @media (pointer:coarse) and (min-width:1024px) and (min-height:501px) and (max-width:1399px){
+  /* the position buttons closer in, so Columns ends the row beside Full screen instead of dropping alone onto a row of its own */
+  body:not(.phone) .posrow .tabs button{padding:0 0.5rem}
   /* the working lineup's totals in the narrow panel: "Per open slot" ran into "Salary used" */
   body:not(.phone) .opt .lu.wk .cap .capt{column-gap:0.25rem;font-size:0.5625rem;letter-spacing:0}
   body:not(.phone) .opt .lu.wk .cap .capt b{font-size:1.125rem}

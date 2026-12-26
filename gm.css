@@ -192,7 +192,7 @@ body:not(.phone) .gm-bc:empty{background:none}
 /* set as a bench card is: his name, position and salary on one line, his minutes at the column's right edge under the others', his mark on a line of its own */
 .gm-rm{display:grid;grid-template-columns:minmax(0,auto) auto auto minmax(2.6rem,1fr);align-items:baseline;column-gap:0.5rem}
 .gm-rm+.gm-rm{margin-top:0.15rem}
-.gm-rm b{overflow:hidden;font-weight:600;color:var(--soft);text-overflow:ellipsis;white-space:nowrap}
+.gm-rm b{min-width:0;font-weight:600;color:var(--soft);overflow-wrap:anywhere}
 .gm-rm strong{justify-self:end;font-size:1.1rem;font-weight:600;white-space:nowrap}
 .gm-rm strong s{margin-left:0.2rem;font-size:0.8rem;font-weight:500;text-decoration:none}
 .gm-rm:hover b{text-decoration:underline;text-underline-offset:0.2rem}
@@ -235,7 +235,7 @@ body:not(.phone) .gm-below{margin-bottom:auto;--f:clamp(4.4rem,calc(8.2rem - var
 body:not(.phone) .gm-nb .gm-nn{grid-area:1/1}
 body:not(.phone) .gm-nb .gm-nn>span{flex-wrap:wrap;gap:0.1rem 0.5rem}
 body:not(.phone) .gm-nb .gm-nn u{font-size:1.45rem}
-body:not(.phone) .gm-nb .gm-nn b{flex:0 0 100%;font-size:clamp(1.7rem,calc((100cqw - 6.4rem)/var(--e)),2.9rem);line-height:3rem;overflow:hidden;text-overflow:ellipsis} /* never shrunk to fine print on a narrower window (Adam 11:18 AM 12-22: Shead's name); a long one past the floor is cut, not shrunk */
+body:not(.phone) .gm-nb .gm-nn b{flex:0 0 100%;min-width:0;font-size:clamp(1.7rem,calc((100cqw - 6.4rem)/var(--e)),2.9rem);line-height:3rem;white-space:normal;overflow-wrap:anywhere} /* never shrunk to fine print on a narrower window (Adam 11:18 AM 12-22: Shead's name); a long one past the floor takes a second line, never cut */
 body:not(.phone) .gm-nb .gm-dk{font-size:0.95rem}
 body:not(.phone) .gm-nb .gm-sal{margin-left:0;font-size:1.2rem}
 body:not(.phone) .gm-nb .gm-ps{display:none}
@@ -282,7 +282,7 @@ body:not(.phone) .gm-bt .gm-nn u{display:flex;flex-wrap:wrap;align-items:baselin
 body:not(.phone) .gm-bn .gm-bt u>*{margin:0}
 body:not(.phone) .gm-bn .gm-bt u>*::before{content:none}
 body:not(.phone) .gm-bt .gm-nn>span{flex-wrap:wrap;gap:0.15rem 0.5rem}
-body:not(.phone) .gm-bt .gm-nn b{flex:0 0 100%;min-width:0;font-size:clamp(1.4rem,calc((100cqw - var(--f)*1.05 - 5.4rem)/var(--e)),2rem);line-height:2.05rem;overflow:hidden;text-overflow:ellipsis} /* never shrunk to fine print (Corey Kispert at 1920, tracker TO DO 6): past the floor a long name is cut with an ellipsis, as the nameplate's is */
+body:not(.phone) .gm-bt .gm-nn b{flex:0 0 100%;min-width:0;font-size:clamp(1.4rem,calc((100cqw - var(--f)*1.05 - 5.4rem)/var(--e)),2rem);line-height:2.05rem;white-space:normal;overflow-wrap:anywhere} /* never shrunk to fine print (Corey Kispert at 1920): past the floor a long name takes a second line, as the nameplate's does */
 body:not(.phone) .gm-ol .gm-nn b{font-size:clamp(1.4rem,calc((100cqw - var(--f)*1.05 - 0.8rem)/var(--e)),2rem)}
 body:not(.phone) .gm-bt .gm-dk{font-size:0.85rem}
 body:not(.phone) .gm-bt .gm-sal{margin-left:0;font-size:1.05rem}

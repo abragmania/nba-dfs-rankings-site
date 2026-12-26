@@ -16,9 +16,9 @@ import {
   manLabel,
   ICON_LOCK,
   outFlag,
-} from "./lsw-common.js?v=ca5eaaab3a6a";
-import { logo } from "./board-util.js?v=ca5eaaab3a6a";
-import { SALARY_CAP } from "./slots.js?v=ca5eaaab3a6a";
+} from "./lsw-common.js?v=9f22e0803a7d";
+import { logo } from "./board-util.js?v=9f22e0803a7d";
+import { SALARY_CAP } from "./slots.js?v=9f22e0803a7d";
 
 /** One lineup row. opts: { swap: bool (a Swap button), selected: slot being swapped }. */
 export function slotRowHtml(spot, s, M, stacks, opts = {}) {
