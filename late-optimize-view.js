@@ -2,15 +2,15 @@
 // player list's rows): the heading with Clear, one line saying how it works, a started switch per game, the 8 slots (a Started man in his
 // spot, a Lock drawn where he fits, or open), the lineup count and Settings on/off, and the list of the lineups
 // Late optimize made. Pure strings, tested in node (tests/late_optimize.test.mjs).
-import { esc, ICON, money } from "./board-util.js?v=e6df9413eb7c";
-import { SLOTS } from "./slots.js?v=e6df9413eb7c";
-import { cardRowHtml, floorHtml, shortName, totals } from "./card-row.js?v=e6df9413eb7c";
-import { slotState, tabSlot, slotWords, resultWord, markOverLine } from "./late-optimize.js?v=e6df9413eb7c";
-import { nowTotal, withBuiltFigures } from "./build-stamps.js?v=e6df9413eb7c";
-import { builtOnOf, boostOf } from "./recent-builds.js?v=e6df9413eb7c";
-import { boostLineHtml } from "./logic-screen.js?v=e6df9413eb7c";
-import { buildOnHtml } from "./settings-panel.js?v=e6df9413eb7c";
-import { whyHtml } from "./foot-notes.js?v=e6df9413eb7c";
+import { esc, ICON, money } from "./board-util.js?v=d31d0f847650";
+import { SLOTS } from "./slots.js?v=d31d0f847650";
+import { cardRowHtml, floorHtml, shortName, totals } from "./card-row.js?v=d31d0f847650";
+import { slotState, tabSlot, slotWords, resultWord, markOverLine } from "./late-optimize.js?v=d31d0f847650";
+import { nowTotal, withBuiltFigures } from "./build-stamps.js?v=d31d0f847650";
+import { builtOnOf, boostOf } from "./recent-builds.js?v=d31d0f847650";
+import { boostLineHtml } from "./logic-screen.js?v=d31d0f847650";
+import { buildOnHtml } from "./settings-panel.js?v=d31d0f847650";
+import { whyHtml } from "./foot-notes.js?v=d31d0f847650";
 
 /** The one line under the heading: how the section works, in plain words. */
 export const HOW =
@@ -121,6 +121,7 @@ function slotRow(i, p, v, dash, colourOf) {
     cls: `lslot ${started ? "frz" : "pnd"}`,
     note: slotWords({ started, byHand, check }),
     noteOnly: true,
+    fit: true,
     attrs: ` title="${esc([why, p.oppText ? `${p.team} ${p.oppText}` : ""].filter(Boolean).join(" · "))}"`,
     ctl,
   });

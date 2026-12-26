@@ -1,9 +1,8 @@
 // Screen 1, Upload (entries late swap): drop or choose the DraftKings entries file, use the last upload, recent uploads. The file is kept on
 // disk by the server, so the screen says so and does not claim it stays in the tab. The board-age warning stays.
-import { esc } from "./lsw-common.js?v=e6df9413eb7c";
-import { shortTime } from "./board-util.js?v=e6df9413eb7c";
+import { esc } from "./lsw-common.js?v=d31d0f847650";
+import { shortTime } from "./board-util.js?v=d31d0f847650";
 
-const COLS = ["Entry ID", "Contest Name", "Contest ID", "Entry Fee", "PG", "SG", "SF", "PF", "C", "G", "F", "UTIL"];
 const STEPS = [
   [
     "Upload",
@@ -71,7 +70,6 @@ ${STEPS.map((s, i) => `<div class="step"><b>${i + 1}</b><div><h3>${s[0]}</h3><p>
 ${touch && !age ? "" : `<div class="agebox ${old ? "old" : ""}"><span>Board</span><b>${age ? esc(age.label) : L.boardMissing ? "no saved time" : "—"}</b><span>${age ? esc(said ?? `${age.minutes} min old`) : L.boardMissing ? "no board or salary time" : "age unknown"}</span></div>`}
 ${level === "ok" ? "" : `<div class="warn">Pull now before you fill or swap, or late news will not be in these numbers.</div>`}
 </aside>
-<section class="cols"><h4>What the app looks for in the file</h4><div class="colgrid">${COLS.map((c) => `<span>${esc(c)}</span>`).join("")}</div></section>
 <section class="recent"><h4>Recent uploads</h4>
 ${ups.length ? ups.map((u, i) => `<div class="ru"><b>${esc(stampET(u.at))}</b><span class="en">${u.entries ?? "—"} entries</span><span class="sp">${u.spots?.length ? `${u.spots.length} ${u.spots.length === 1 ? "spot" : "spots"}: ${esc(u.spots.join(", "))}` : "—"}</span><span class="nt${u.noteKind ? ` ${u.noteKind}` : ""}">${esc(u.note ?? "")}</span>${L.has && i > 0 ? '<span class="muted" title="An older file would put back what DraftKings held earlier">for looking</span>' : `<button class="ol" data-lsw="useUpload" data-file="${esc(u.file)}">Open</button>`}</div>`).join("") : '<div class="ru dim">No uploads yet for this slate.</div>'}
 </section></div>`;

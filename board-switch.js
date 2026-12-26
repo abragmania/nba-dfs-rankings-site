@@ -19,8 +19,12 @@ export function mountBoardSwitch({ top, body, sw }) {
   const press = (sel) => sw.querySelector(sel)?.click();
   let leaving = false; // the Player list press made on the way to Cash ranks or GM Mode must not close the screen about to be opened
 
+  // Late Optimize is a mode laid over the Player list with its own lit button: the Player list's gives way, one lit tab at a time (review 12-25, 45). The phone's tabs are its own.
+  const late = () => (!has("phone") ? top.querySelector("#lsBtn.on") : null);
+
   function sync() {
-    const lit = boardLit(has);
+    let lit = boardLit(has);
+    if (lit === "list" && late()) lit = null;
     for (const b of top.querySelectorAll('[data-view="list"],[data-bv]')) {
       const on = lit === (b.dataset.bv ?? "list");
       b.classList.toggle("on", on);
@@ -33,7 +37,9 @@ export function mountBoardSwitch({ top, body, sw }) {
     if (!b || leaving) return;
     const want = b.dataset.bv ?? "list";
     if (want === "list") {
-      if (has("cash-on")) press('[data-pv="list"]'); // the plain list is back; GM Mode and Injuries close through board.js's own handler
+      if (has("cash-on"))
+        press('[data-pv="list"]'); // the plain list is back; GM Mode and Injuries close through board.js's own handler
+      else if (boardLit(has) === "list") late()?.click(); // the Player list's button leaves Late Optimize
       return;
     }
     if (boardLit(has) === want) return;

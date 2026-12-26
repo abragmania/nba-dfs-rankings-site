@@ -3,11 +3,11 @@
 // he is important (inj-model.js weightOf): a Star new or uncertain as a large tile (his picture, his name, a bold status pill with his odds, his tier and injury), a Starter as a medium line, a Star out a
 // while as a quieter line, a Starter out a while fainter still, and Role players and Probables as small plain names several to a line. Every man opens his player card (data-dk-id) by
 // board.js's one click handler; the team's name opens GM Mode on it (data-card-gm).
-import { esc, logo } from "./board-util.js?v=e6df9413eb7c";
-import { nickname } from "./gm-cards.js?v=e6df9413eb7c";
-import { ordinal } from "./gm-model.js?v=e6df9413eb7c";
-import { NEW_OUT_GAMES } from "./inj-model.js?v=e6df9413eb7c";
-import { whyHtml as tapHtml } from "./foot-notes.js?v=e6df9413eb7c";
+import { esc, logo } from "./board-util.js?v=d31d0f847650";
+import { nickname } from "./gm-cards.js?v=d31d0f847650";
+import { ordinal } from "./gm-model.js?v=d31d0f847650";
+import { NEW_OUT_GAMES } from "./inj-model.js?v=d31d0f847650";
+import { whyHtml as tapHtml } from "./foot-notes.js?v=d31d0f847650";
 
 const PILL = { out: "OUT", doubtful: "DOUBTFUL", probable: "PROBABLE" };
 const SHORT = { out: "OUT", doubtful: "D", probable: "P" };
@@ -22,16 +22,17 @@ const whyHover = (e) => (e.status === "q" && e.odds?.hover ? ` title="${esc(e.od
 const TIER = { star: "Star", starter: "Starter", role: "Role" };
 
 /**
- * How long he has been out, said plainly (Adam 3:03 PM 12-23): an Out man "1st game out" to "4th game out", then "out 12 games"; a Questionable or Doubtful man who played his last game "played last
- * game", one who missed it "missed last game", "out 3 games"; "out all season", "games out not known"; "" for a Probable man. Pure.
+ * How long he has been out, said plainly (Adam 3:03 PM 12-23): an Out man "1st game out", "28th game out" (tonight counted); a Questionable or Doubtful man who played his last game "played last
+ * game", one who missed it "missed last game", "missed 3 games"; "out all season", "games out not known"; "" for a Probable man. Pure.
  */
 export function outAge(e) {
   if (e.status === "probable") return "";
   if (e.missed === null || e.missed === undefined) return "games out not known";
   if (e.playedYet === false) return "out all season";
   if (e.status !== "out")
-    return e.missed === 0 ? "played last game" : e.missed === 1 ? "missed last game" : `out ${e.missed} games`;
-  return e.missed <= NEW_OUT_GAMES ? `${ordinal(e.missed + 1)} game out` : `out ${e.missed} games`;
+    return e.missed === 0 ? "played last game" : e.missed === 1 ? "missed last game" : `missed ${e.missed} games`;
+  // one way of counting, GM Mode's too (gm-model.js outWords): tonight's game is counted
+  return `${ordinal(e.missed + 1)} game out`;
 }
 /** His line under the name: why and how long ("Knee · new tonight", "Ankle · out 12 games"). Pure. */
 export const whyWords = (e) => [e.why?.word, outAge(e)].filter(Boolean).join(" · ");
@@ -57,13 +58,13 @@ const whyHtml = (e) => (whyWords(e) ? `<span class="ij-why">${esc(whyWords(e))}<
 /** A Star new or uncertain: the large tile, his picture beside his name and pill, his tier and injury under them. */
 const bigHtml = (e, x) =>
   `<div class="ij-man ij-big st-${esc(e.status)}" ${open(e)}>${face(e, x)}` +
-  `<div class="ij-body"><div class="ij-l1"><b class="ij-nm">${esc(e.name)}</b>${pill(e)}</div><div class="ij-l2">${tierHtml(e)}${whyHtml(e)}</div></div></div>`;
+  `<div class="ij-body"><div class="ij-l1"><b class="ij-nm">${esc(e.name)}</b>${pill(e)}</div><div class="ij-l2">${x.noTier ? "" : tierHtml(e)}${whyHtml(e)}</div></div></div>`;
 /** A Starter new or uncertain: one medium line, no picture. */
 const midHtml = (e) =>
   `<div class="ij-man ij-mid st-${esc(e.status)}" ${open(e)}><b class="ij-nm">${esc(e.name)}</b>${pill(e)}${tierHtml(e)}${whyHtml(e)}</div>`;
 /** A man out a while, one step below his tier: a Star's a quiet line, a Starter's fainter still; his status a short muted tag. */
-const faintHtml = (e) =>
-  `<div class="ij-man ij-faint ij-w-${esc(e.weight)} st-${esc(e.status)}" ${open(e)}><b class="ij-nm">${esc(e.name)}</b><small class="ij-tag ${pillCls(e)}"${whyHover(e)}>${esc(tagWords(e))}</small>${tierHtml(e)}${whyHtml(e)}</div>`;
+const faintHtml = (e, x) =>
+  `<div class="ij-man ij-faint ij-w-${esc(e.weight)} st-${esc(e.status)}" ${open(e)}><b class="ij-nm">${esc(e.name)}</b><small class="ij-tag ${pillCls(e)}"${whyHover(e)}>${esc(tagWords(e))}</small>${x.noTier ? "" : tierHtml(e)}${whyHtml(e)}</div>`;
 /** Role players and Probables: small plain names several to a line, each with a short muted tag. */
 const smallLine = (list) =>
   list.length
@@ -80,9 +81,11 @@ function teamHtml(code, men, x) {
         .join("") +
       of("mid").map(midHtml).join("") +
       of("long")
-        .map((e) => (x.flat ? bigHtml(e, x) : faintHtml(e))) // an iPad draws a Star out a while as a full tile too: no card is a stub there
+        .map((e) => (x.flat ? bigHtml(e, x) : faintHtml(e, x))) // an iPad draws a Star out a while as a full tile too: no card is a stub there
         .join("") +
-      of("faint").map(faintHtml).join("") +
+      of("faint")
+        .map((e) => faintHtml(e, x))
+        .join("") +
       smallLine(of("small"));
   return (
     `<div class="ij-team" style="--c:${esc(x.colourOf(code).t1)}"><button type="button" class="ij-tm" data-card-gm="${esc(code)}" title="Open the ${esc(nickname(code))} in GM Mode">${logo(code)}<span>${esc(nickname(code))}</span></button>` +
@@ -122,7 +125,7 @@ export function headWords(counts, view) {
   if (view === "stars")
     return {
       head: stars,
-      sub: `${counts.stars} new or uncertain (Questionable, Doubtful, or out ${NEW_OUT_GAMES + 1} games or fewer)${long ? ` · ${long} out a while` : ""}`,
+      sub: `${counts.stars} new or uncertain${long ? ` · ${long} out a while` : ""}`, // what counts as new is behind the "i" (ruleWords)
     };
   return {
     head: stars,
@@ -137,6 +140,7 @@ export function headWords(counts, view) {
  * A game with nobody to show is left out and counted on the line under the cards; the Stars out a while that the Stars view moves off the cards are one line under that. Pure.
  */
 export function screenHtml(sv, games, view, x) {
+  x = { ...x, noTier: view === "stars" }; // every man shown is a Star there, so the mark on each says nothing
   const by = new Map();
   for (const e of sv.shown) by.set(e.team, [...(by.get(e.team) ?? []), e]);
   const shown = [],

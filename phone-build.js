@@ -1,10 +1,10 @@
 // The phone view's Build screen markup (phone design C): the Locked and Excl. chips with an x, and the note for hand-picked men. Built lineups are on the Lineups tab only
 // (Adam 3:55 PM 12-25); the panel's own "open Lineups" button stands under Build. Pure strings, tested in node; a chip's x is the desktop's own data-unpick (board.js, picks.unpick).
-import { esc, ICON } from "./board-util.js?v=e6df9413eb7c";
-import { pickChips, CHIP_MAX } from "./phone-model.js?v=e6df9413eb7c";
+import { esc, ICON, logo } from "./board-util.js?v=d31d0f847650";
+import { pickChips, CHIP_MAX } from "./phone-model.js?v=d31d0f847650";
 
 const chipHtml = (c, kind) =>
-  `<span class="ph-chip ${kind}"><b>${esc(c.name)}</b><button type="button" data-unpick="${esc(c.id)}" aria-label="Remove ${esc(c.name)} from ${kind === "lk" ? "Locked" : "Excluded"}" title="${kind === "lk" ? "Unlock" : "Un-exclude"} ${esc(c.name)}">${ICON.x}</button></span>`;
+  `<span class="ph-chip ${kind}">${logo(c.team, "sm")}<b>${esc(c.name)}</b><button type="button" data-unpick="${esc(c.id)}" aria-label="Remove ${esc(c.name)} from ${kind === "lk" ? "Locked" : "Excluded"}" title="${kind === "lk" ? "Unlock" : "Un-exclude"} ${esc(c.name)}">${ICON.x}</button></span>`;
 
 /** One chip row: its label, the chips, and "+N" (which opens the rest, data-ph-more). */
 function rowHtml(label, key, ids, byId, open) {
@@ -29,10 +29,10 @@ export function pickRowsHtml(picks, byId, open = {}) {
 /** The note when hand-picked men sit in the working lineup: Build keeps them in every lineup though this screen does not list them (G62). A Clear button is the panel's own (phone.js clicks it). */
 export const handNoteHtml = (n, names = []) => {
   if (!(n > 0)) return "";
-  // the men by name; the count only where a name cannot be read
+  // the men by name; the count only where a name cannot be read. They are not Locks (the Locked row above says none): the sentence says why they are kept all the same
   const who =
     names.length === n && names.every(Boolean)
-      ? `${names.map(esc).join(", ")} ${n === 1 ? "is" : "are"}`
-      : `${n} hand-picked ${n === 1 ? "man is" : "men are"}`;
-  return `<div class="ph-hand">${who} kept in every lineup. <button type="button" data-ph-clearwork>Clear</button></div>`;
+      ? `${names.map(esc).join(", ")} ${n === 1 ? "is" : "are"} in your working lineup`
+      : `${n} hand-picked ${n === 1 ? "man is" : "men are"} in your working lineup`;
+  return `<div class="ph-hand">${who}: Build keeps ${n === 1 ? "him" : "them"} in every lineup. <button type="button" data-ph-clearwork>Clear</button></div>`;
 };

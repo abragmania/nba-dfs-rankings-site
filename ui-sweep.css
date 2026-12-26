@@ -125,7 +125,11 @@ body.navy{--bg:#0a1330;--p:#101b3d;--p2:#16254f;--ln:#2a3b6e;--dim:#7886b3;--mu:
 
 /* finding 13: the phone More sheet carries the theme switch */
 #phMore .ph-themes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0.25rem}
-#phMore .ph-themes button{min-height:2.5rem;font-size:0.8125rem;text-align:center;padding:0 0.25rem}
+#phMore .ph-themes button{min-height:2.75rem;font-size:0.8125rem;text-align:center;padding:0 0.25rem}
+/* two choices, not one of four: Dark or Light, then Black or Navy, each pair closed up with a gap between them (review 12-25, 67) */
+#phMore .ph-themes{grid-template-columns:1fr 1fr 0.5rem 1fr 1fr;gap:0}
+#phMore .ph-themes button:nth-child(3){grid-column:4}
+#phMore .ph-themes button:nth-child(2n){border-left:0}
 #phMore .ph-themes button.on{background:var(--am);color:#000;border-color:var(--am)}
 
 /* finding 10: small labels legible; the Min % / Max % headers line up with their boxes */
@@ -221,7 +225,7 @@ body:not(.phone) .top .themes[popover]{display:flex}
   body:not(.phone) #fbar .tools #chips{flex-wrap:nowrap}
   body:not(.phone) #fbar .tools #search{flex:1 1 8rem;max-width:20rem}
   /* the list: its own box scrolls sideways under sticky titles; one row height, so rows never shift; the row buttons closer together, each a full row tall to tap */
-  body:not(.phone) .tbl{max-height:calc(100dvh - var(--fbarh,0rem) - 0.5rem)}
+  body:not(.phone) .tbl{max-height:calc(100dvh - var(--fbarh,0rem) - clamp(0.5rem,var(--tailh,0rem),8rem))}
   body:not(.phone) #tbody tr.team>td{height:2.625rem;padding-top:0;padding-bottom:0} /* 34 px, the desktop's row */
   body:not(.phone) #tbody .who{flex-wrap:nowrap;overflow:hidden}
   body:not(.phone) #tbody .who .st{width:auto;min-width:1rem;padding:0 0.1875rem;white-space:nowrap} /* "Q/Q 60%" was cut to "Q/" by its line's edge */
@@ -327,7 +331,7 @@ body:not(.phone) .top .themes[popover]{display:flex}
 
 /* An iPad either way up: Entries is one column, the file's drop box as tall as its words (stretched to the screen it was a 560 px box around five lines), the four steps two across */
 @media (pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1399px){
-  body:not(.phone) #lsw .up-grid{display:flex;flex-direction:column}
+  body:not(.phone) #lsw .up-grid{display:flex;flex-direction:column;align-items:stretch} /* every box the screen's width: at the grid's "start" each was as wide as its own words, a ragged right side (review 12-25, 43) */
   body:not(.phone) #lsw .up-grid>.drop{flex:none;min-height:0}
   body:not(.phone) #lsw .tabs3:not(:empty)~.body>.up-grid{min-height:0} /* opened from Files, under the steps and buttons, filling the screen left a box of blank taller than the screen */
   body:not(.phone) #lsw .how{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1.5rem}
@@ -335,8 +339,6 @@ body:not(.phone) .top .themes[popover]{display:flex}
   body:not(.phone) #lsw .step{align-items:center;padding:1.25rem 0}
   body:not(.phone) #lsw .step h3{font-size:1.375rem}
   body:not(.phone) #lsw .step p{font-size:0.9375rem;white-space:nowrap}
-  body:not(.phone) #lsw .colgrid{grid-template-columns:repeat(6,minmax(0,1fr));gap:0.5rem}
-  body:not(.phone) #lsw .colgrid span{padding:1rem 0.5rem;text-align:center;white-space:nowrap;font-size:0.9375rem}
 }
 
 /* finding 5: the late swap panel says it is the late swap mode; its footer figures are apart */

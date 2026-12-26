@@ -305,6 +305,9 @@ body.phone .lv-row small{white-space:nowrap}
 /* his minutes minus and plus at thumb size */
 body.phone #cashv .mstep{height:2.75rem}
 body.phone #cashv .mstep .msb{width:2.75rem}
+/* the position filters and each man's Lock, Exclude, In and Out at thumb size (review 12-25, 23) */
+body.phone .cashv :is(.ck-row,.ck-lock,.ck-sat) .ck-b{height:2.75rem}
+body.phone.cash-on .fbar .tabs button{min-height:2.75rem;min-width:2.75rem}
 @media (max-width:599px){body.phone #cashv .ck-big{gap:0.375rem}body.phone #cashv .ck-big b{font-size:1.25rem}body.phone #cashv .ck-big .mstep>.ck-mv{min-width:1.75rem;font-size:1.25rem}} /* the five figures stay on one line beside the wider stepper */
 
 /* An iPad either way up (columns.js IPAD_QUERY; the iPad review of 12-25): the 1920 arrangement, the live lineup in a column at the right, kept in view, and the ranked cards beside it two across,

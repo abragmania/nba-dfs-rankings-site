@@ -295,13 +295,14 @@ body:not(.phone) .gm-rest{font-size:1.1rem}
   body:not(.phone) .gm-stage .gm-bd{left:50%;bottom:calc(var(--band,0rem) + 0.4rem)}
   body:not(.phone) .gm-stage .gm-of{left:0.35rem;bottom:0.65rem;width:2.4rem;height:3rem;aspect-ratio:auto;transform:none}
   body:not(.phone) .gm-of .cc-hs{object-fit:cover}
-  body:not(.phone) :is(.gm-of,.gm-ol) .gm-x{left:auto;right:-0.15rem;top:-0.15rem;width:0.9rem;height:0.9rem} /* a small mark on the picture's corner, off his face */
+  body:not(.phone) :is(.gm-of,.gm-ol) .gm-x{left:auto;right:0.2rem;top:0.2rem;width:0.9rem;height:0.9rem} /* a small mark in the picture's corner, off his face; inside the box, which is rounded and clips (review 12-25, 28) */
   body:not(.phone) .gm-stage .gm-of .gm-x path,body:not(.phone) .gm-ol .gm-x path{stroke-width:0.2rem}
   body:not(.phone) .gm-oc{left:3.05rem;right:0.2rem;top:auto;bottom:0;height:var(--band);display:flex;flex-flow:row wrap;justify-content:flex-start;align-content:center;align-items:baseline;gap:0 0.25rem;padding:0;background:none;-webkit-mask:none;mask:none;text-align:left}
   body:not(.phone) .gm-oc>*{display:block}
   body:not(.phone) .gm-oc u{margin:0;font-size:1rem}
   body:not(.phone) .gm-oc b{font-size:min(1.15rem,calc(48cqw/var(--e)))}
   body:not(.phone) .gm-oc em{order:1;flex:0 0 100%;font-size:1rem;white-space:nowrap}
+  body:not(.phone) .gm-oc em.two{font-size:0.8125rem} /* the long reasons ("Knee · 28th game out") end inside the narrowest card */
   body:not(.phone) .gm-oc em.two span{display:inline}
   body:not(.phone) .gm-oc em.two span+span::before{content:" · "}
   body:not(.phone) .gm-oc .gm-big{order:2;margin:0.1rem 0 0;font-size:0.75rem}

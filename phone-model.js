@@ -1,11 +1,11 @@
 // The phone view's pure helpers (Adam picked phone design C, 3:01 PM 11-30): text and figures for a player row and the card's tiles,
 // the sort and position chips, and the Locked / Excluded chip lists. No DOM: tested in node (tests/phone_view.test.mjs). A missing figure is the board's
 // dash with its reason, never zero (RULES R1, G62); every action the phone's markup carries is the desktop's own data attribute (board.js click handler).
-import { esc, money, wholeText } from "./board-util.js?v=e6df9413eb7c";
-import { COLUMNS } from "./columns.js?v=e6df9413eb7c";
-import { dkTonight, noTonight, famOf } from "./player-table.js?v=e6df9413eb7c";
-import { oppSort, paceCellInner, effectsOf, noEffects, pctText } from "./opp-view.js?v=e6df9413eb7c";
-import { isNum as num } from "./is-num.js?v=e6df9413eb7c";
+import { esc, money, wholeText } from "./board-util.js?v=d31d0f847650";
+import { COLUMNS } from "./columns.js?v=d31d0f847650";
+import { dkTonight, noTonight, famOf } from "./player-table.js?v=d31d0f847650";
+import { oppSort, paceCellInner, effectsOf, noEffects, pctText } from "./opp-view.js?v=d31d0f847650";
+import { isNum as num } from "./is-num.js?v=d31d0f847650";
 
 /** Under this width the board is the phone view (phone.js); at 600 and up nothing changes, except a touch screen under 500 px tall (a phone turned on its side, 844 x 390), which keeps the phone
  *  view and its bottom tabs (walk-through 12-01, item 3). An iPad either way up (820 x 1180, 1180 x 820) gets the desktop layout made to fit, not the phone view stretched (Adam 11:57 PM 12-24). */
@@ -50,15 +50,6 @@ export const posOf = (p) => (Array.isArray(p?.positions) ? p.positions.join("/")
 
 /** "DET vs DEN" / "DET @ DEN": his team and the board's opponent words; "DET —" when the file has no opponent (never blank, G62). */
 export const matchupText = (p) => (p?.team ? `${p.team} ${p.oppText || "—"}` : "");
-/** The last-name form for a chip ("Cade Cunningham" -> "Cunningham", "Michael Porter Jr." -> "Porter Jr."). */
-export function chipName(name) {
-  const w = String(name ?? "")
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
-  return w.length < 2 ? (w[0] ?? "") : w.slice(1).join(" ");
-}
-
 /** The sort chip's state against the page's sort { key, dir }: lit, with an arrow (▼ = high to low, ▲ = low to high). */
 export function sortChip(sort, key) {
   const on = sort?.key === key;
@@ -70,7 +61,7 @@ export function pickChips(ids, byId, { open = false, max = CHIP_MAX } = {}) {
   const on = ids.filter((id) => byId.has(id));
   const list = open ? on : on.slice(0, max);
   return {
-    chips: list.map((id) => ({ id, name: chipName(byId.get(id).name) })),
+    chips: list.map((id) => ({ id, name: byId.get(id).name, team: byId.get(id).team })),
     more: on.length - list.length,
     gone: ids.length - on.length,
   };

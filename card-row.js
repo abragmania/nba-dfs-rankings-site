@@ -3,9 +3,9 @@
 // own roster-card row (wkRowHtml: Salary, Proj, Value, Own under a header row) and its own totals layout, over the same capLine.
 // A card row is the slot (boxed, first at the left, every path), the team logo, the name (it opens the player card), the injury letter, then Sal, Proj, Own.
 // A missing figure is the board's dash with a reason, never zero (RULES R1). Pure: no DOM, tested in node.
-import { esc, money, dec1, logo, statusBadge, restDot } from "./board-util.js?v=e6df9413eb7c";
-import { SALARY_CAP } from "./slots.js?v=e6df9413eb7c";
-import { outFor, OUT_WHY, UNKNOWN_WHY, valuePer1k } from "./figures.js?v=e6df9413eb7c";
+import { esc, money, dec1, logo, statusBadge, restDot } from "./board-util.js?v=d31d0f847650";
+import { SALARY_CAP } from "./slots.js?v=d31d0f847650";
+import { outFor, OUT_WHY, UNKNOWN_WHY, valuePer1k } from "./figures.js?v=d31d0f847650";
 /** A man's Value as the Player list shows it: his row's value, else projection per $1,000 (figures.js valuePer1k, the one copy). */
 const valueOf = (p) => (typeof p.value === "number" ? p.value : valuePer1k(p.projection, p.salary));
 
@@ -58,8 +58,8 @@ export function lineupRefusals(men, live) {
 }
 
 /** A player's name as the button that opens his card (board.js reads data-dk-id from any click). `cls` adds a class. */
-export const nameLink = (p, cls = "", short = "", text = null) =>
-  `<button class="pn${cls ? ` ${cls}` : ""}" data-dk-id="${esc(p.dk_id)}"${short ? ` data-short="${esc(short)}"` : ""} title="Open ${esc(p.name)}'s card">${esc(text ?? p.name)}</button>`;
+export const nameLink = (p, cls = "", short = "", text = null, fit = false) =>
+  `<button class="pn${cls ? ` ${cls}` : ""}" data-dk-id="${esc(p.dk_id)}"${short ? ` data-short="${esc(short)}"` : ""}${fit ? ` data-fit="${esc(p.name)}"` : ""}title="Open ${esc(p.name)}'s card">${esc(text ?? p.name)}</button>`;
 
 /** A Lineups card's name: the same rule on every card, by the name's length and never by the room a row happens to have (the room varied with the dots and the stack mark, so one
  *  card showed "Giannis Antet…" and the next "G. Antetokoun…"): a name over CARD_NAME_MAX letters shows its first name as an initial, the others whole (walk-through 12-14, item 3). */
@@ -198,6 +198,7 @@ export function cardRowHtml({
   out = false,
   dot = "",
   noteOnly = false, // the second line holds the note alone (Late Optimize's slots: beside the matchup its words were cut; the row's title has the matchup)
+  fit = false, // his whole name where the row has room, else "V. Wembanyama" (fit-names.js, run over the drawn panel)
 }) {
   if (wk) return wkRowHtml({ slot, p, dash, colourOf, cls, attrs, ctl, note, emptyLabel, when });
   if (out && p && !p.stale) cls = `${cls}${cls ? " " : ""}isout`;
@@ -224,7 +225,7 @@ export function cardRowHtml({
   return row(
     colourOf ? " tm" : "",
     teamAttr(p.team, colourOf),
-    `${logo(p.team, "sm")}<div class="sn"><div class="sn1">${logoLead ? nameLink(p, "", shortName(p.name), cardName(p.name)) : nameLink(p, "", shortName(p.name))}${out ? OUT_TAG : ""}${dot}${restDot(p)}${p.positions?.length ? `<span class="pos">${esc(p.positions.join("/"))}</span>` : ""}${out ? "" : logoLead ? statusBadge(p).replace(/>Q\/[QPD] /, ">Q ") : statusBadge(p)}${chip}${stamp}</div><small>${noteOnly ? esc(note) : `${esc(p.team)} ${matchup}${note ? ` · ${esc(note)}` : ""}`}</small></div>${ctlCell}` +
+    `${logo(p.team, "sm")}<div class="sn"><div class="sn1">${logoLead ? nameLink(p, "", shortName(p.name), cardName(p.name)) : nameLink(p, "", shortName(p.name), null, fit)}${out ? OUT_TAG : ""}${dot}${restDot(p)}${p.positions?.length ? `<span class="pos">${esc(p.positions.join("/"))}</span>` : ""}${out ? "" : logoLead ? statusBadge(p).replace(/>Q\/[QPD] /, ">Q ") : statusBadge(p)}${chip}${stamp}</div><small>${noteOnly ? esc(note) : `${esc(p.team)} ${matchup}${note ? ` · ${esc(note)}` : ""}`}</small></div>${ctlCell}` +
       fig("ss", "Sal", p.salary == null ? dash("no salary in this slate file") : money(p.salary)) +
       fig("sp", "Proj", p.projection == null ? dash("no projection in this pull") : p.projection.toFixed(1)) +
       (logoLead ? fig("sv", "Val", valueOf(p) == null ? dash("no value in this pull") : valueOf(p).toFixed(2)) : "") + // the Lineups card's Value (Adam 2:13 PM 12-04): shown on the phone and iPad only (phone.css), same figure and form as the Player list's Val

@@ -1,10 +1,10 @@
 // The Late Swap panel's click, change and input handlers, moved out of lsw-main.js.
-import { livePicks } from "./lsw-common.js?v=e6df9413eb7c";
-import { backupLabels, backupMode } from "./lsw-all.js?v=e6df9413eb7c";
-import { rangeBetween, numberInOrder, screenOrder, emptyRowIds, contestGroups } from "./lsw-maps.js?v=e6df9413eb7c";
-import { gameToggleBody } from "./lsw-games.js?v=e6df9413eb7c";
-import { byLineupClick, byLineupChange } from "./lsw-lineups.js?v=e6df9413eb7c";
-import { resetFlow } from "./lsw-reset.js?v=e6df9413eb7c";
+import { livePicks } from "./lsw-common.js?v=d31d0f847650";
+import { backupLabels, backupMode } from "./lsw-all.js?v=d31d0f847650";
+import { rangeBetween, numberInOrder, screenOrder, emptyRowIds, contestGroups } from "./lsw-maps.js?v=d31d0f847650";
+import { gameToggleBody } from "./lsw-games.js?v=d31d0f847650";
+import { byLineupClick, byLineupChange } from "./lsw-lineups.js?v=d31d0f847650";
+import { resetFlow } from "./lsw-reset.js?v=d31d0f847650";
 import {
   $,
   L,
@@ -28,7 +28,7 @@ import {
   fillSpots,
   undoFillSpots,
   askGo,
-} from "./lsw-main.js?v=e6df9413eb7c";
+} from "./lsw-main.js?v=d31d0f847650";
 
 export async function onClick(e) {
   const t = e.target.closest("[data-lsw]");

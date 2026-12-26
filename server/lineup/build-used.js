@@ -1,9 +1,9 @@
 // What a build read and when (landmines 3, 4 and 6, Adam 12-15): the times and the figures its answer carries, kept with the build so a later
 // look says what has changed (board/build-stamps.js), and the sentence naming a saved lock or exclude on a man no longer on the slate.
-import { readOverrides } from "../slate/overrides.js?v=e6df9413eb7c";
-import { modeWorking } from "../slate/store.js?v=e6df9413eb7c";
-import { readOptSettings } from "../slate/opt-settings.js?v=e6df9413eb7c";
-import { readNoKind, kindOf, LATE } from "./no-list.js?v=e6df9413eb7c";
+import { readOverrides } from "../slate/overrides.js?v=d31d0f847650";
+import { modeWorking } from "../slate/store.js?v=d31d0f847650";
+import { readOptSettings } from "../slate/opt-settings.js?v=d31d0f847650";
+import { readNoKind, kindOf, LATE } from "./no-list.js?v=d31d0f847650";
 
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 

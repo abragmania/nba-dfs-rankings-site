@@ -167,6 +167,7 @@ body.phone #opt .actnote .sk{min-height:2.75rem}
 .ph-pchips{display:flex;flex-wrap:wrap;gap:0.375rem;min-width:0}
 .ph-chip{display:inline-flex;align-items:center;gap:0.25rem;min-height:2.75rem;padding:0 0 0 0.625rem;border:1px solid var(--am);color:var(--am);font-size:0.8125rem;background:none;max-width:100%}
 .ph-chip b{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.ph-chip .logo{width:1.125rem;height:1.125rem;flex:none}
 .ph-chip button{display:grid;place-items:center;width:2.75rem;height:2.75rem;margin:0;padding:0;border:0;background:none;color:inherit}
 .ph-chip.ex{border-color:var(--rd);color:var(--rd);background:color-mix(in srgb,var(--rd) 8%,transparent)}
 .ph-chip.more{padding:0 0.75rem;cursor:pointer;color:var(--mu);border-color:var(--ln)}
@@ -233,15 +234,18 @@ body.phone #opt .actnote .sk{min-height:2.75rem}
 .ph-pos{flex:none;color:var(--am);font-weight:700;font-size:0.75rem}
 .ph-main .ph-sal{min-width:0}
 .ph-main .ph-l2{display:flex;align-items:center;gap:0.5rem}
+.ph-main .ph-l2 .logo{width:1.25rem;height:1.25rem;flex:none}.ph-main .ph-l2 .logo+.ph-tm{margin-left:-0.25rem} /* his team's logo beside its letters (review 12-25, 9) */
 .ph-main .ph-tm{margin-left:0;min-width:0;padding-left:0.4375rem}
 .ph-mk{display:inline-flex;align-items:center;gap:0.25rem;flex:none;color:var(--tx)}.ph-mk>*{margin-left:0}
 .ph-tip{color:var(--mu);font-size:0.75rem}
 .ph-l3{display:flex;gap:0.75rem;color:var(--mu);font-size:0.8125rem;white-space:nowrap}
 .ph-star,.ph-lock{display:grid;place-items:center;width:2.75rem;height:2.75rem;border:0;background:none;color:var(--mu);font-size:1.375rem;padding:0}
 .ph-star.on{color:var(--am)}
-.ph-lock{color:var(--mu)}.ph-lock.on{color:var(--gr)}
+.ph-lock{color:var(--mu)}.ph-lock.on{color:var(--gr);border-color:var(--gr)}
+.ph-lock{border:1px solid var(--ln)} /* a button by its shape, not a small grey mark at the row's edge (review 12-25, 10) */
+.ph-lock.on{border-color:var(--gr)}
 .ph-lock.ph-unex.on{color:var(--rd)} /* an excluded man's lit Exclude, red as the desktop row's */
-.ph-lock svg{width:1.125rem;height:1.125rem}
+.ph-lock svg{width:1.375rem;height:1.375rem}
 
 /* ---------- Lineups, Console and Log: the existing views, fitted to the width ---------- */
 body.phone #lineups,body.phone #console,body.phone #log{max-width:100%;overflow-x:auto}
@@ -312,9 +316,9 @@ body.phone :is(#lineups,#console,#log) :is(button,input):not(.pn,.nm,.ca-tm){min
 body.phone #lineups .crow.lead .pn{font-size:0.8125rem;white-space:nowrap;overflow:visible;text-overflow:clip;line-height:1.15;flex:1 1 100%;order:-2;text-align:left}
 body.phone #lineups .crow.lead .pn[data-short]{font-size:0}body.phone #lineups .crow.lead .pn[data-short]::before{content:attr(data-short);font-size:0.8125rem}
 body.phone #lineups .crow.lead .pn[data-ph]::before{content:attr(data-ph);font-size:var(--phfs,0.8125rem)}
-body.phone #lineups .crow.lead .sn1{flex-wrap:wrap;row-gap:0;column-gap:0.25rem;align-items:center}
+body.phone #lineups .crow.lead .sn1{flex-wrap:wrap;row-gap:0;column-gap:0.125rem;align-items:center} /* the gap and the game's size leave his starter mark on the game's line at its longest, "@ GSW 10:30" (review 12-25, 36) */
 body.phone #lineups .crow.lead .sn1>.pos{display:none}
-body.phone #lineups .crow.lead .schip{margin-left:0}
+body.phone #lineups .crow.lead .schip{margin-left:0;gap:0}
 body.phone #lineups .crow.lead .gmx .gat{display:inline;font-style:normal}
 /* one row of column heads a card, with what the dots mean, in place of a label on every man */
 body.phone #lineups .lt-colh{display:grid;grid-template-columns:1.375rem 1.0625rem minmax(0,1fr) 1.375rem 2.875rem 2.25rem 2.25rem 2.625rem;column-gap:0.1875rem;padding:0.25rem 0.125rem 0.125rem 0.25rem;color:var(--mu);font-size:0.625rem;font-weight:700;text-transform:uppercase;text-align:right;border-bottom:1px solid var(--ln)}
@@ -355,7 +359,7 @@ body.phone #lineups .crow.lead .gmx{flex:0 0 auto;order:-1;width:auto;margin-lef
 /* the four figures as an aligned group (Adam 2:13 PM 12-04): Sal, Proj, Val, Own in fixed columns after the swap button, under the card's one row of heads */
 body.phone #lineups .crow.lead{grid-template-columns:1.625rem 1.0625rem minmax(0,1fr) 1.375rem 2.875rem 2.25rem 2.25rem 2.625rem;column-gap:0.1875rem} /* the slot column holds "UTIL" inside its box (review 12-25, 34) */
 body.phone #lineups .crow.lead .st.in0{display:none} /* a plain In is every man's default: the word took the dot onto a third line; Out, Q and P still show */
-body.phone #lineups .crow.lead .sn1>.gmx.gmx{font-size:0.6875rem}
+body.phone #lineups .crow.lead .sn1>.gmx.gmx{font-size:0.625rem;letter-spacing:-0.01em}
 body.phone #lineups .crow.lead :is(.ss,.sp,.sv,.so){display:flex;flex-direction:column;align-items:flex-end;justify-content:center;line-height:1.15;white-space:nowrap}
 body.phone #lineups .crow.lead .sv{font-size:0.75rem;color:var(--tx)}
 body.phone #lineups .crow.lead .swb{width:1.5rem;height:1.5rem}

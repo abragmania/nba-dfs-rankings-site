@@ -1,11 +1,11 @@
 // The board page's filter, team chip, position tab and Out chip drawing and the full redraw, moved out of board.js.
-import { esc, logo, keepFocus, remScale } from "./board-util.js?v=e6df9413eb7c";
-import { gapChipHtml } from "./player-table.js?v=e6df9413eb7c";
-import { filtersOn, salaryRange, teamsOf } from "./filters.js?v=e6df9413eb7c";
-import { chipsHtml } from "./board-views.js?v=e6df9413eb7c";
-import { noChipHtml, LATE } from "./no-picks.js?v=e6df9413eb7c";
-import { renderBoxNote, renderTop, renderDropNote, renderGames, renderHead, renderRows } from "./board-render.js?v=e6df9413eb7c";
-import { $, TABS, S, shown, nameOf, noPicks, card, panel } from "./board.js?v=e6df9413eb7c";
+import { esc, logo, keepFocus, remScale } from "./board-util.js?v=d31d0f847650";
+import { gapChipHtml } from "./player-table.js?v=d31d0f847650";
+import { filtersOn, salaryRange, teamsOf } from "./filters.js?v=d31d0f847650";
+import { chipsHtml } from "./board-views.js?v=d31d0f847650";
+import { noChipHtml, LATE } from "./no-picks.js?v=d31d0f847650";
+import { renderBoxNote, renderTop, renderDropNote, renderGames, renderHead, renderRows } from "./board-render.js?v=d31d0f847650";
+import { $, TABS, S, shown, nameOf, noPicks, card, panel } from "./board.js?v=d31d0f847650";
 
 /** The table header sits under the filter bar, whose height follows its wrapped chips. The page's scroll padding is the tallest
  *  sticky stack over the table, the bar and header, so a table control taking the keyboard never lands under them (A15). The lineup
@@ -15,6 +15,14 @@ export function stickyHeights() {
     h = (el) => el?.getBoundingClientRect().height ?? 0,
     s = remScale();
   root.setProperty("--fbarh", `${$("fbar").offsetHeight}px`);
+  // What the page holds under the list. Where the list scrolls in its own box (narrow screens) the box is stuck under the bar only while its column lasts, so a box taller than the room less this was
+  // pushed up at the page's foot and its column heads went under the bar (review 12-25, 8).
+  const pool = document.querySelector(".pool");
+  if (pool)
+    root.setProperty(
+      "--tailh",
+      `${Math.max(0, Math.ceil(document.documentElement.scrollHeight - pool.getBoundingClientRect().bottom - window.scrollY))}px`,
+    );
   const first = document.querySelector("#thead tr:last-child th:first-child");
   root.setProperty(
     "--plleft",

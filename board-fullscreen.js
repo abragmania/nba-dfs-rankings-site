@@ -1,8 +1,8 @@
 // Full screen (Player list header): hides the optimizer panel so the table takes the width. Remembered per viewer; under 900 px
 // wide with nothing stored it starts on. Late Optimize (late swap) needs the panel, so the button and the hiding step aside then.
 // Moved out of board.js unchanged (file split, 11-17).
-import { fullScreenPref } from "./panel.js?v=e6df9413eb7c";
-import { IPAD_QUERY } from "./columns.js?v=e6df9413eb7c";
+import { fullScreenPref } from "./panel.js?v=d31d0f847650";
+import { IPAD_QUERY } from "./columns.js?v=d31d0f847650";
 
 const FS_KEY = "nbaboard.fullscreen";
 /** Makes the button, draws it once, and returns apply(), which draws it again. */

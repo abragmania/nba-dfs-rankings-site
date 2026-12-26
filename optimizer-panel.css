@@ -414,6 +414,14 @@ body .opt .cntrow.bld input{width:2.5rem}
    that still does not fit as an initial and last name (lineups-panel.js fitNames marks it .nwrap) wraps at its space, the row growing, never an ellipsis. */
 .lu .crow.lslot{grid-template-columns:2.5rem 1.5rem minmax(0,1fr) var(--ctl) 3.75rem 2.75rem 3.5rem;gap:0.375rem}
 .lu .crow.lslot.noctl{grid-template-columns:2.5rem 1.5rem minmax(0,1fr) 3.75rem 2.75rem 3.5rem}
+/* A filled slot gives the man's name the row's width on its first line, the switch and figures under it: beside them in one line there was room for his last name only (review 12-25, 48) */
+.lu .crow.lslot:not(.open,.noctl,.stale){grid-template-columns:2.5rem 1.5rem minmax(0,1fr) 3.75rem 2.75rem 3.5rem;row-gap:0.125rem}
+.lu .crow.lslot:not(.open,.noctl,.stale)>:is(.sl,:nth-child(2)){grid-row:1 / span 2}
+.lu .crow.lslot:not(.open,.noctl,.stale)>.sn{grid-row:1;grid-column:3 / -1}
+.lu .crow.lslot:not(.open,.noctl,.stale)>:is(.lsmk,.unpin){grid-row:2;grid-column:3;justify-self:start;justify-content:flex-start}
+.lu .crow.lslot:not(.open,.noctl,.stale)>.ss{grid-row:2;grid-column:4}
+.lu .crow.lslot:not(.open,.noctl,.stale)>.sp{grid-row:2;grid-column:5}
+.lu .crow.lslot:not(.open,.noctl,.stale)>.so{grid-row:2;grid-column:6}
 .opt .crow .sn1:has(.pn.nwrap){flex-wrap:wrap;row-gap:0}
 .opt .crow .pn.nwrap{flex:0 0 auto;max-width:100%;white-space:normal;overflow:visible;text-overflow:clip}
 /* Slot state words (Adam 7:06 PM 12-14): Started blue, Lock amber, shown on the row's second line; the small switch S / lock / x at its end. */

@@ -4,15 +4,15 @@
 // sortable table) is a small secondary toggle. The rail keeps the lineup, the running totals and the optimizer's own finishes (the Cash optimizer with the locked men hand-picked: POST /optimize handPicks, no second
 // optimizer). At the start the middle holds Top plays tonight as planets. The order is the cash ranks' (cash-rank.js: the share of the near-optimal lineups), never raw projection. A man who does not fit is a dim grey planet in his ranked place
 // with why: over by $X, no spot left for a C, or both (constellation-math.js). Wiring follows the Log tab (log-tab.js); Save writes the lineup the way the Lineups tab does (POST /lineups).
-import { SLOTS, SALARY_CAP } from "./slots.js?v=e6df9413eb7c";
-import { cashRanks, leaveOut } from "./cash-rank.js?v=e6df9413eb7c";
-import { createShareAsk } from "./cash-share.js?v=e6df9413eb7c";
-import { createHeads } from "./head-src.js?v=e6df9413eb7c";
-import { createOddsClock } from "./q-odds.js?v=e6df9413eb7c";
-import { withWhatif } from "./build-progress.js?v=e6df9413eb7c";
-import { changeWords } from "./whatif-layer.js?v=e6df9413eb7c";
-import { esc } from "./board-util.js?v=e6df9413eb7c";
-import { buildRows, bigOuts, teamSituation } from "./constellation-rows.js?v=e6df9413eb7c";
+import { SLOTS, SALARY_CAP } from "./slots.js?v=d31d0f847650";
+import { cashRanks, leaveOut } from "./cash-rank.js?v=d31d0f847650";
+import { createShareAsk } from "./cash-share.js?v=d31d0f847650";
+import { createHeads } from "./head-src.js?v=d31d0f847650";
+import { createOddsClock } from "./q-odds.js?v=d31d0f847650";
+import { withWhatif } from "./build-progress.js?v=d31d0f847650";
+import { changeWords } from "./whatif-layer.js?v=d31d0f847650";
+import { esc } from "./board-util.js?v=d31d0f847650";
+import { buildRows, bigOuts, teamSituation } from "./constellation-rows.js?v=d31d0f847650";
 import {
   EMPTY,
   applyFinish,
@@ -36,7 +36,7 @@ import {
   LIST_COLUMNS,
   colOf,
   fitsSlot,
-} from "./constellation-math.js?v=e6df9413eb7c";
+} from "./constellation-math.js?v=d31d0f847650";
 import {
   planetInner,
   previewInner,
@@ -51,8 +51,8 @@ import {
   reasonsHtml,
   lastName,
   K,
-} from "./constellation-view.js?v=e6df9413eb7c";
-import { keyed, tween, pulse, flyFrom, reduced } from "./constellation-dom.js?v=e6df9413eb7c";
+} from "./constellation-view.js?v=d31d0f847650";
+import { keyed, tween, pulse, flyFrom, reduced } from "./constellation-dom.js?v=d31d0f847650";
 
 const POS = {
   PG: [12.5, 25],
@@ -116,7 +116,7 @@ ${SLOTS.map((s) => `<div class="cv-sys" data-sys="${s}" style="--x:${POS[s][0]}%
 <div class="cv-top"><div class="cv-toph"><h2>Top plays tonight</h2><button class="cv-btn sm" data-cvlocks hidden>Start from locks</button><span class="cv-topn"></span></div><span class="cv-tlab c">CORE</span><span class="cv-tlab s">STRONG</span><div class="cv-topg"></div></div><div class="cv-detail" aria-hidden="true"></div></div></div>
 <aside class="cv-rail"><div class="cv-rh"><h2>Your lineup</h2><button class="cv-btn sm" data-cvreset>Reset</button></div><div class="cv-ll">${SLOTS.map((s) => `<div class="cv-lr" data-rrow="${s}" role="button" tabindex="0"></div>`).join("")}</div>
 <div class="cv-sum"><div><b data-t="proj">0.0</b>proj</div><div><b data-t="left">$50.0K</b>left</div><div><b data-t="val">—</b>avg value</div><div><b data-t="n">0/8</b>filled</div></div><div class="cv-wi" hidden></div><div class="cv-shape"></div><div class="cv-acts"><button class="cv-btn" data-cvfill disabled>Fill in this finish</button><button class="cv-btn go" data-cvsave disabled>Save lineup</button></div><div class="cv-hov"></div>
-<h2>Suggested finishes</h2><div class="cv-fin"></div><div class="cv-finnote"></div><div class="cv-foot"></div></aside>
+<h2 class="cv-fh">Suggested finishes</h2><div class="cv-fin"></div><div class="cv-finnote"></div><div class="cv-foot"></div></aside>
 <div class="cv-panel" aria-hidden="true"><div class="cv-scrim" data-cvclose></div><div class="cv-pbox" role="dialog" aria-label="The ranked list"><div class="ph"><span class="big"></span><span class="sub"></span><span class="sp"></span>
 <label class="cv-sortsel">Sort <select data-cvsortsel>${SORTS.map(([k, w]) => `<option value="${k}">${w}</option>`).join("")}</select></label><button class="cv-btn sm" data-cvdir title="Reverse the order"></button>
 <span class="colsw cv-colsw"><button class="cv-btn sm" data-cvcols aria-expanded="false">Columns</button><div class="colpop cv-colpop" hidden></div></span><span class="cv-seg" role="group" aria-label="Planets or list"><button data-cvview="planets">Planets</button><button data-cvview="list">List</button></span><button class="cv-btn sm" data-cvclose>Close (Esc)</button></div>
@@ -510,6 +510,8 @@ export function createConstellation(deps) {
       fresh = st.fin?.data?.for === sk,
       fins = t.n === 8 || !fresh ? [] : [...st.fin.data.top, ...(st.fin.data.stars ? [st.fin.data.stars] : [])];
     st.cg = Math.min(st.cg, Math.max(0, fins.length - 1));
+    // the Cash optimizer ranks its finishes by his Build on setting: said where the ranking shows, as floor and points can disagree
+    $(".cv-fh").textContent = deps.buildOn() === "floor" ? "Suggested finishes, ranked by floor" : "Suggested finishes";
     keyed(
       $(".cv-fin"),
       fins.map((f, i) => ({
