@@ -1,6 +1,6 @@
 // When the news under the board was last read well, for the Cash ranks' time line (cash-time.js). Pure; the app's check answer (server/slate/pull-moves.js) and the public site's
 // (site-src/shim/pull-moves.js) both use it.
-import { freshnessOf, LINEUP_KEYS } from "./lineup-proposals.js?v=71fdfb0c12c8";
+import { freshnessOf, LINEUP_KEYS } from "./lineup-proposals.js?v=33a186f80080";
 
 /**
  * The time in ms, or null when not known. Two kinds of news decide who plays, the lineup pages and Basketball Monster's player news, and the older of the two is the answer, so one kind that stopped being

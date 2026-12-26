@@ -18,13 +18,13 @@ import {
   confirmedVote,
   NO_STATUS,
   statusWords,
-} from "./lineup-proposals.js?v=71fdfb0c12c8";
-import { newsRuling, newestStatusCards, statusEntries, statusNote, cleanBody } from "./news-status.js?v=71fdfb0c12c8";
-import { isOut } from "./figures.js?v=71fdfb0c12c8";
-import { wholeText, slateRefMs } from "./board-util.js?v=71fdfb0c12c8";
-import { adjText } from "./console-engine.js?v=71fdfb0c12c8";
-import { allStarted } from "./pull-now-fresh.js?v=71fdfb0c12c8";
-import { isNum } from "./is-num.js?v=71fdfb0c12c8";
+} from "./lineup-proposals.js?v=33a186f80080";
+import { newsRuling, newestStatusCards, statusEntries, statusNote, cleanBody } from "./news-status.js?v=33a186f80080";
+import { isOut } from "./figures.js?v=33a186f80080";
+import { wholeText, slateRefMs } from "./board-util.js?v=33a186f80080";
+import { adjText } from "./console-engine.js?v=33a186f80080";
+import { allStarted } from "./pull-now-fresh.js?v=33a186f80080";
+import { isNum } from "./is-num.js?v=33a186f80080";
 
 const stampMs = (s) => {
   const m = /^(\d{4}-\d{2}-\d{2})T(\d{2})(\d{2})(\d{2})([+-]\d{2})(\d{2})$/.exec(String(s ?? ""));
@@ -133,7 +133,7 @@ const moveText = (x, f = (v) => v.toFixed(1)) =>
 /**
  * The log's entries from the lineup read's Monster cards: [{ at (ms or null), time (its label), kind, team, text, effect, flag, src, id }], newest first, a card with no time last.
  * `effect` says what the report did, in plain words with arrows and icons (`effectTitle` is its hover), and only where the pulls can say it: the pulls compared are pull_changes.prev and .pull. A report between them is followed by TwoGun's move of
- * his minutes, else "TwoGun hasn't moved him yet"; one after the newest pull is "Newer than your last pull"; one older than the earlier pull makes no claim. `text` leads with Out / START / Questionable ...; `title` is the card's whole words. `flag` (amber,
+ * his minutes, else "TwoGun hasn't moved him yet"; one after the newest pull is "Newer than TwoGun's board"; one older than the earlier pull makes no claim. `text` leads with Out / START / Questionable ...; `title` is the card's whole words. `flag` (amber,
  * "TwoGun has not reacted yet") is true for the last two kinds that have news to show: a report between the pulls with no move, a report after the newest pull, and a report that a man on
  * the Out list is back (any card but an Out) newer than the earlier pull. Without a pull comparison nothing is flagged. Ours does not count: only TwoGun's move does.
  */
@@ -164,8 +164,9 @@ export function feedEntries({ cards, players, pullChanges, day = null }) {
           "TwoGun's minutes for him now; this report is older than the pulls compared, so no change is claimed";
       } // older than the pulls compared, or no comparison: no claim
       else if (at > pc.now) {
-        effect = "🕒 Newer than your last pull — press Pull now";
-        effectTitle = `Reported after the ${t(pc.now)} pull, so it is not in the numbers yet${mins0 ? `; TwoGun has him at ${mins0}` : ""}`;
+        // the pulls compared are the saved copies of TwoGun's board: a check that finds the board unchanged saves none, so this is TwoGun's board's time, not the header's last check
+        effect = "🕒 Newer than TwoGun's board";
+        effectTitle = `Reported after TwoGun's board of ${t(pc.now)}, so TwoGun's numbers do not carry it yet${mins0 ? `; TwoGun has him at ${mins0}` : ""}`;
         flag = true;
         react = "newer";
       } else if (mv?.min) {

@@ -8,16 +8,16 @@
 // The state (which player, which log) lives in createCardState and the markup in cardHtml, both DOM-free so the swap
 // rule is tested: opening a player shows Loading at once, and a log that arrives for a panel since closed or swapped is
 // dropped (its request is also aborted).
-import { esc, logo, ICON, statusBadge, focusSelector, restDot, wholeText, shortTime, topStamps } from "./board-util.js?v=71fdfb0c12c8";
-import { gamesProblem, usgCell, usgNote, fetchedAt, logThrough } from "./gamerow.js?v=71fdfb0c12c8";
-import { shortDay, absenceSpan } from "./absence-view.js?v=71fdfb0c12c8";
-import { createUsageState, usageHtml, chartModel, fetchUsageHttp, closeUsageHttp } from "./card-usage.js?v=71fdfb0c12c8";
-import { wireChart } from "./card-chart.js?v=71fdfb0c12c8";
-import { cardSourceHtml, newsHtml } from "./card-tiles.js?v=71fdfb0c12c8";
-import { cardFiguresHtml, SEC_DEFAULT, readSecOpen, writeSecOpen } from "./card-figures.js?v=71fdfb0c12c8";
-import { stripInfoHtml } from "./card-strip.js?v=71fdfb0c12c8";
-import { bioHtml } from "./card-bio.js?v=71fdfb0c12c8";
-import { cutHtml } from "./cash-cards.js?v=71fdfb0c12c8";
+import { esc, logo, ICON, statusBadge, focusSelector, restDot, wholeText, shortTime, topStamps } from "./board-util.js?v=33a186f80080";
+import { gamesProblem, usgCell, usgNote, fetchedAt, logThrough } from "./gamerow.js?v=33a186f80080";
+import { shortDay, absenceSpan } from "./absence-view.js?v=33a186f80080";
+import { createUsageState, usageHtml, chartModel, fetchUsageHttp, closeUsageHttp } from "./card-usage.js?v=33a186f80080";
+import { wireChart } from "./card-chart.js?v=33a186f80080";
+import { cardSourceHtml, newsHtml } from "./card-tiles.js?v=33a186f80080";
+import { cardFiguresHtml, SEC_DEFAULT, readSecOpen, writeSecOpen } from "./card-figures.js?v=33a186f80080";
+import { stripInfoHtml } from "./card-strip.js?v=33a186f80080";
+import { bioHtml } from "./card-bio.js?v=33a186f80080";
+import { cutHtml } from "./cash-cards.js?v=33a186f80080";
 
 // Why a game's Started cell is a dash (starts.js started_why); a dash is never blank, so a missing box never looks like a bench game. A log with no started field at all (an older baked file) is "unworked".
 const START_WHY = {
@@ -32,15 +32,20 @@ const startWhy = (g) => (g.started === undefined ? "unworked" : START_WHY[g.star
 
 /** The one line under the log when the Started column lacks games the box scores should have given: how many have no box and how many boxes cannot be read (the rest, a man not in a box or a DNP, are the box's own word). "" when none. */
 export function startsNoteText(games) {
-  const count = (why) => games.filter((g) => g.started === null && g.started_why === why).length;
-  const none = count("nobox"),
-    bad = count("damaged");
-  if (!none && !bad) return "";
-  const say = (n, what) =>
-    n ? `${n} game${n === 1 ? " has" : "s have"} ${what}, so whether he started is blank.` : "";
-  return [say(none, "no box score yet"), say(bad, `${bad === 1 ? "a box score" : "box scores"} that cannot be read`)]
-    .filter(Boolean)
-    .join(" ");
+  // Each count names the S column's own word and the dates, so it matches the rows he sees; the USG% note under it counts that column's games, which can differ (a box found for usage that the S join could not match)
+  const of = (why) => games.filter((g) => g.started === null && g.started_why === why);
+  const none = of("nobox"),
+    bad = of("damaged");
+  if (!none.length && !bad.length) return "";
+  const days = (list) => {
+    const d = list.map((g) => shortDay(g.date));
+    return d.length > 4 ? `${d.slice(0, 4).join(", ")} and ${d.length - 4} more` : d.join(", ");
+  };
+  const say = (list, why) =>
+    list.length
+      ? `S reads "${START_WORD[why]}" for ${list.length} game${list.length === 1 ? "" : "s"} (${days(list)}): ${why === "nobox" ? `no box score of ${list.length === 1 ? "it" : "them"} was found` : `${list.length === 1 ? "its box score" : "their box scores"} cannot be read`}, so whether he started is not known.`
+      : "";
+  return [say(none, "nobox"), say(bad, "damaged")].filter(Boolean).join(" ");
 }
 /** The S cell's word when the box score cannot say whether he started. */
 const START_WORD = {

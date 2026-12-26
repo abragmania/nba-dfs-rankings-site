@@ -31,6 +31,10 @@ body.light #console .ca-k-P,body.light #console .ca-k-IN,body.light #console .ca
 #console .ca-none{color:var(--dim)}
 #console .ca-who{min-width:0;overflow-wrap:anywhere}
 #console .ca-who b{font-weight:700}
+#console .ca-man{display:inline-flex;align-items:center;gap:0.375rem;vertical-align:middle;max-width:100%}
+#console .ca-man .logo.xs{flex:none;margin:0}
+#console .ca-nm{cursor:pointer}
+#console .ca-nm:hover{text-decoration:underline}
 #console .ca-who.ca-wide{grid-column:span 4}
 #console .ca-who.ca-span{grid-column:span 3}
 #console .ca-d{color:var(--mu)}

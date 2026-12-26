@@ -2,16 +2,17 @@
 // same console work as the console's own controls (console-card.js); the Min box writes his minutes for tonight's board exactly as the Player list's stepper does (boardMinutes, Adam 12:56 PM 12-23),
 // so the board, the Cash ranks and GM Mode show it at once. Each other change goes to the board by itself, as the console's own changes do;
 // a change the send would hold back is taken back and said. Typed numbers are his: never scaled, never refused (0 to the pin limits). roleBoxHtml is DOM-free; cardRoles wires it.
-import { esc, figSourceWord, money } from "./board-util.js?v=71fdfb0c12c8";
-import { stepHtml, stepMinutes, wholeText, rateStepHtml, stepRate } from "./min-step.js?v=71fdfb0c12c8";
-import { ROLES, ROLE_LABEL, ROLE_SHORT } from "./console-roles.js?v=71fdfb0c12c8";
-import { PIN_MAX } from "./override-limits.js?v=71fdfb0c12c8";
-import { isNum, valuePer1k } from "./figures.js?v=71fdfb0c12c8";
-import { basisText, medianFlag } from "./console-render.js?v=71fdfb0c12c8";
-import { typedText } from "./console-model.js?v=71fdfb0c12c8";
-import { adjShown } from "./console-engine.js?v=71fdfb0c12c8";
-import { clearQueued, isPending, STUCK_MS } from "./instant-pins.js?v=71fdfb0c12c8";
-import { pickLineHtml } from "./console-picks.js?v=71fdfb0c12c8";
+import { esc, figSourceWord, money } from "./board-util.js?v=33a186f80080";
+import { stepHtml, stepMinutes, wholeText, rateStepHtml, stepRate } from "./min-step.js?v=33a186f80080";
+import { ROLES, ROLE_LABEL, ROLE_SHORT } from "./console-roles.js?v=33a186f80080";
+import { PIN_MAX } from "./override-limits.js?v=33a186f80080";
+import { isNum, valuePer1k } from "./figures.js?v=33a186f80080";
+import { basisText, medianFlag } from "./console-render.js?v=33a186f80080";
+import { typedText } from "./console-model.js?v=33a186f80080";
+import { adjShown } from "./console-engine.js?v=33a186f80080";
+import { clearQueued, isPending, STUCK_MS } from "./instant-pins.js?v=33a186f80080";
+import { pickLineHtml } from "./console-picks.js?v=33a186f80080";
+import { boardFigures } from "./card-figures.js?v=33a186f80080";
 
 /**
  * His minutes for tonight's board, the one write the Player list's Min stepper makes (board-players.js stepRowMinutes: boardMarks.setPin, its undo chip: boardMarks.drop), for the card's Min box and the
@@ -78,17 +79,34 @@ const afterBoard = (id, k, fn) => {
   return going ? going.then(fn) : fn();
 };
 
-const f1 = (v) => (Math.round(v * 10) / 10).toFixed(1);
+const f1 = (v) => v.toFixed(1); // the Player list's and the Ours row's own rounding, so 34.65 reads the same in all three
 const MISS = "—";
 
 /**
- * The three figures the eye goes to beside the Min and DK/min boxes (Adam 12-21): the projection, his value as a multiple (projection per $1,000, figures.js
- * valuePer1k) and his salary. No salary, no value; a salary known only as text shows as text. man: the header's man or the console's.
+ * The DK/min his box shows and steps from: the number he typed when he typed one (his, never reworked), else the board's own DK/min (its projection over its minutes, the Ours row's), else the
+ * console's. r: the console's row for him; board: his board row or null. Pure.
  */
-export function figGroup(r, proj, man) {
+export function rateShown(r, board) {
+  if (r.pinned?.d || !board) return r.rate;
+  const own = boardFigures(board).rate;
+  return isNum(own) ? own : r.rate;
+}
+
+/**
+ * The three figures the eye goes to beside the Min and DK/min boxes (Adam 12-21): the projection, his value as a multiple (projection per $1,000, figures.js
+ * valuePer1k) and his salary. No salary, no value; a salary known only as text shows as text. man: the header's man or the console's. value: the board's value for him (card-figures.js
+ * boardFigures, the Ours row's) when the card has his board row, else left out and worked from the console's projection.
+ */
+export function figGroup(r, proj, man, value) {
   const sal = Number.isInteger(man?.salary) && man.salary > 0 ? man.salary : null;
   const salText = sal !== null ? money(sal) : (man?.salary_text ?? null);
-  const val = r.out ? null : valuePer1k(isNum(r.proj) ? r.proj : null, sal);
+  const val = r.out
+    ? null
+    : value !== undefined
+      ? isNum(value)
+        ? value
+        : null
+      : valuePer1k(isNum(r.proj) ? r.proj : null, sal);
   const pin = r.pinned.m || r.pinned.a || r.pinned.d || r.pinned.r ? " pin" : "";
   const fig = (cls, label, text, title) =>
     `<span class="cfg ${cls}${pin && cls === "cfg-p" ? pin : ""}"${title ? ` title="${esc(title)}"` : ""}><i>${label}</i><b>${esc(text)}</b></span>`;
@@ -132,7 +150,9 @@ export function roleBoxHtml(v, state = {}) {
     return `<span class="crb${pinned ? " pin" : ""}"><span class="crl">${k === "m" ? "Min" : "DK/min"}</span>${k === "m" ? stepHtml(input, v.id, v.team, r.out || !isNum(val)) : rateStepHtml(input, r.out || !isNum(val))}${adj}${pinned ? `<button type="button" class="x" data-crx="${k}"${tip(k === "m" ? "Clear your adjustment: back on the model's minutes" : "Clear what you typed")}>clear</button>` : ""}</span>`;
   };
   const minShown = isNum(state.boardMin) ? state.boardMin : r.min; // the board's minutes, the figure his Min box writes (boardMinutes)
-  const proj = r.out ? "0.0" : isNum(r.proj) ? f1(r.proj) : MISS;
+  const b = state.board; // the header's own figures, so a console figure that differs says so
+  const own = b ? boardFigures(b) : null; // the board's projection, value and DK/min, the ones the Ours row and the Player list show
+  const proj = r.out ? "0.0" : own ? (isNum(own.proj) ? f1(own.proj) : MISS) : isNum(r.proj) ? f1(r.proj) : MISS;
   const moves = v.moves.length
     ? `<div class="crm">To keep five starters: ${v.moves.map((m) => `${esc(m.name)} ${esc(ROLE_LABEL[m.from])} to ${esc(ROLE_LABEL[m.to])}`).join(", ")}. Ctrl+Z in the console undoes it.</div>`
     : "";
@@ -141,7 +161,6 @@ export function roleBoxHtml(v, state = {}) {
   const notes = state.notes?.length
     ? `<ul class="crn">${state.notes.map((n) => `<li><b>${esc(n.team)}</b> ${esc(n.text)}</li>`).join("")}</ul>`
     : "";
-  const b = state.board; // the header's own figures, so a console figure that differs says so
   const word = b ? figSourceWord(b, "min") : "";
   const differs =
     b && isNum(b.minutes) && isNum(r.min) && !r.out && !isPending(v.id) && wholeText(b.minutes) !== wholeText(r.min); // minutes show whole (Adam 5:49 PM 12-14), so two figures that read the same are not "different"; not while his number is on its way
@@ -150,8 +169,8 @@ export function roleBoxHtml(v, state = {}) {
     : "";
   return (
     // Two panels (Adam 12-22): what he sets, and what he gets for it; the card's information line joins the second (card-stats.css)
-    `${head}<div class="cset"><span class="chd">You set</span><div class="csegr">${seg}<span class="crname ${r.out ? "out" : esc(r.role ?? "")}">${esc(r.out ? ROLE_LABEL.out : (ROLE_LABEL[r.role] ?? ""))}</span></div><div class="cbx">${boxOf("m", minShown, wholeText)}${boxOf("d", r.rate, (x) => x.toFixed(2))}</div></div>` +
-    `<div class="cget"><span class="chd">You get</span>${figGroup(r, proj, b ?? p)}${medianFlag(r)}</div>${pickLineHtml(v.team, v.id, v.pick, { attr: "data-crpick", label: "His Starter mark replaces" })}` +
+    `${head}<div class="cset"><span class="chd">You set</span><div class="csegr">${seg}<span class="crname ${r.out ? "out" : esc(r.role ?? "")}">${esc(r.out ? ROLE_LABEL.out : (ROLE_LABEL[r.role] ?? ""))}</span></div><div class="cbx">${boxOf("m", minShown, wholeText)}${boxOf("d", rateShown(r, b), (x) => x.toFixed(2))}</div></div>` +
+    `<div class="cget"><span class="chd">You get</span>${figGroup(r, proj, b ?? p, own ? own.value : undefined)}${medianFlag(r)}</div>${pickLineHtml(v.team, v.id, v.pick, { attr: "data-crpick", label: "His Starter mark replaces" })}` +
     `${differ}${moves}${err}` +
     `<div class="crr"><span class="crsaid">${state.busy ? "Sending to the board…" : esc(landedText(v, state.landed) ?? state.said ?? "")}</span></div>${refusal}${notes}`
   );
@@ -297,7 +316,7 @@ export function cardRoles({ api, slate, toast, minutes }) {
       } // whom his Starter mark replaces (console-picks.js)
       if (step && !step.disabled) return writeMinutes({ step: Number(step.dataset.mstep) });
       if (dstep && !dstep.disabled) {
-        const n = stepRate(view.row.rate, Number(dstep.dataset.dstep));
+        const n = stepRate(rateShown(view.row, p), Number(dstep.dataset.dstep)); // from the number in the box
         if (n === null) return toast("There is no DK/min figure to step from; type his DK/min.", "err");
         fresh();
         last = { id: view.id, k: "d", n };

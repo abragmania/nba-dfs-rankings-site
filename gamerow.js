@@ -1,7 +1,7 @@
 // The one game-row check, shared by the server (its log cache) and the card (the server's answer), so a row the card
 // cannot draw is caught as a reasoned error and never reaches the table; plus the two calendar helpers both sides
 // share (month names, season labels), one copy each. Pure; no I/O.
-import { isoToEastern, esc } from "./board-util.js?v=71fdfb0c12c8";
+import { isoToEastern, esc } from "./board-util.js?v=33a186f80080";
 const ET_DATE = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", month: "short", day: "numeric" });
 
 /** A fetch stamp for a footnote: "3:52 PM ET" when it is from today (`today` is "YYYY-MM-DD" Eastern), else "Oct 12, 3:52 PM ET". */
@@ -165,7 +165,7 @@ export function usgNote(games, usage) {
       say(noRow, "has no box score yet", "have no box score yet"),
       say(blank, "has a box score without what usage needs", "have box scores without what usage needs"),
     ].filter(Boolean);
-    return `${parts.join(" and ")}, so ${faults.length === 1 ? "its" : "their"} usage is blank${through}.${unread}`;
+    return `${parts.join(" and ")}, so ${faults.length === 1 ? "its" : "their"} USG% is blank${through}.${unread}`; // names its column: the S column's own note counts that column's games
   } else {
     const read = noRow && v.as_of ? fetchedAt(v.as_of, usage.data.today) : null;
     const seen = read ? ` (log read ${read})` : "";

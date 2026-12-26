@@ -1,10 +1,10 @@
 // The Console's "All teams" news page and the cleaned fact rows (Adam 2:58-3:25 PM 11-17: "on the all teams page, I just want a list of news -- with the option to filter by team"; the News tab is gone).
 // Pure strings, tested in node; console.js puts them on the page and owns the clicks (data-ca-filter, data-ca-dismiss, data-team-go, data-go-all). The facts are news-facts.js's, the data newsModel's:
 // no second source. Main view: the list and its team filter only; every count of what was folded, unusable or still being watched is one muted line at the foot (G62, G64). Look: console-all.css (ca-).
-import { esc } from "./board-util.js?v=71fdfb0c12c8"; // no team logos on the news page's rows and filter chips: they were taken for the top-level team switcher (Adam 10:56 AM 12-02)
-import { CONFLICT_HOLD_MIN } from "./news-facts.js?v=71fdfb0c12c8";
-import { timeLabel, noReadLine } from "./news-model.js?v=71fdfb0c12c8";
-import { footNotes, splitLines } from "./foot-notes.js?v=71fdfb0c12c8";
+import { esc, logo, nameOpen, outNameOpen } from "./board-util.js?v=33a186f80080"; // no team logos on the filter chips: they were taken for the top-level team switcher (Adam 10:56 AM 12-02); each man's row carries his (R72, 12-25)
+import { CONFLICT_HOLD_MIN } from "./news-facts.js?v=33a186f80080";
+import { timeLabel, noReadLine } from "./news-model.js?v=33a186f80080";
+import { footNotes, splitLines } from "./foot-notes.js?v=33a186f80080";
 
 const KIND_TITLE = {
   OUT: "Out",
@@ -18,13 +18,15 @@ const KIND_TITLE = {
   INFO: "Note",
   CHECK: "The sources disagree",
 };
+/** A kind whose letter alone is not a tag he reads at a glance is written out (Q and D stay letters, as on the Player list). */
+const CHIP_WORD = { P: "Probable" };
 const REACT = {
   applied: ["ca-ok", "✓ Applied", "TwoGun's board carries this report"],
   waiting: ["ca-wait", "⚠ TwoGun hasn't reacted", "No change in TwoGun's minutes since this report"],
   newer: [
     "ca-wait ca-newer",
-    "🕒 Newer than your last pull",
-    "Reported after your last pull, so it is not in the numbers yet: press Pull now",
+    "🕒 Newer than TwoGun's board",
+    "Reported after the newest saved copy of TwoGun's board (a check that finds his board unchanged saves none), so TwoGun's numbers do not carry it yet",
   ],
 };
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -37,12 +39,23 @@ const minsHtml = (m) =>
 const chipsHtml = (srcs) => (srcs.length ? srcs.map((s) => `<span class="ca-src">${esc(s)}</span>`).join("") : "");
 
 /**
+ * A row's name: a man's carries his team's logo and opens his player card, as the Player list's does (board.js reads data-dk-id, or data-out-name and data-out-team for a man with no id on the
+ * fact); a team's line ("Five confirmed", "DEN lineup") stays plain words. Pure.
+ */
+export function manName(f) {
+  const text = f.name ?? (f.team ? `${f.team} lineup` : "");
+  if (!f.name || f.five || !f.team) return `<b>${esc(text)}</b>`;
+  const open = f.man != null ? nameOpen(f.name, f.man, "b", "ca-nm") : outNameOpen(f.name, f.team, "b", "ca-nm");
+  return `<span class="ca-man">${logo(f.team, "xs")}${open}</span>`;
+}
+
+/**
  * One fact as a row. opts: { team: true on the landing (a team cell that opens that team's page), compact: true in a team's own strip (two lines, no team cell) }.
  * A source conflict ("Your call") carries the page's hide X (data-ca-dismiss), the one resolve control the lineup news has.
  */
 export function factRow(f, { team = true, compact = false } = {}) {
   const k = f.kind,
-    chip = `<span class="ca-k ca-k-${esc(k)}" title="${esc(KIND_TITLE[k] ?? k)}">${esc(k === "CHECK" ? "CHECK" : k)}</span>`;
+    chip = `<span class="ca-k ca-k-${esc(k)}" title="${esc(KIND_TITLE[k] ?? k)}">${esc(CHIP_WORD[k] ?? k)}</span>`;
   const react = f.conflict
     ? `<span class="ca-call" title="Two sources disagree and have for ${CONFLICT_HOLD_MIN} minutes or more: nothing is applied until you decide">Your call</span><button type="button" class="ca-x" data-ca-dismiss="${esc(f.conflict.id)}" data-ca-sig="${esc(f.conflict.signature)}" title="Hide this until a source changes">&#10005;</button>`
     : f.react && REACT[f.react]
@@ -55,7 +68,7 @@ export function factRow(f, { team = true, compact = false } = {}) {
   const who =
     f.plain != null
       ? `<span class="ca-who${wide ? " ca-wide" : span ? " ca-span" : ""}"title="${esc(f.title ?? f.plain)}"><span class="ca-d">${esc(f.plain)}</span>${f.sides?.length ? `<span class="ca-sides">${f.sides.map((s) => `<span>${esc(s)}</span>`).join("")}</span>` : ""}</span>`
-      : `<span class="ca-who${span ? " ca-span" : ""}" title="${esc(f.title ?? "")}"><b>${esc(f.name ?? (f.team ? `${f.team} lineup` : ""))}</b>${f.detail ? ` <span class="ca-d">${esc(f.detail)}</span>` : ""}</span>`;
+      : `<span class="ca-who${span ? " ca-span" : ""}" title="${esc(f.title ?? "")}">${manName(f)}${f.detail ? ` <span class="ca-d">${esc(f.detail)}</span>` : ""}</span>`;
   const tm = f.team
     ? `<button type="button" class="ca-tm" data-team-go="${esc(f.team)}" title="Open ${esc(f.team)}'s console page"><b>${esc(f.team)}</b></button>`
     : '<span class="ca-tm ca-none">—</span>';

@@ -3,9 +3,9 @@
 // conflict rows; it fetches nothing. Rules: a card is one fact; the check's "+A -B" lines become START facts, the same fact from several sources one fact with a chip each; the vague notes
 // ("a man's status changed", "may-not-play list changed", "a new report") and the "Monster news: X new to Out" roll-up are folded into the fact they support (a source chip), never shown as lines of
 // their own; every fold is counted (G62) and the count is shown at the foot. A source conflict is a line only after it has held (conflictHold). Nothing here is dropped without a count.
-import { tgMin } from "./lineup-proposals.js?v=71fdfb0c12c8";
-import { timeLabel } from "./news-model.js?v=71fdfb0c12c8";
-import { wholeText } from "./board-util.js?v=71fdfb0c12c8";
+import { tgMin } from "./lineup-proposals.js?v=33a186f80080";
+import { timeLabel } from "./news-model.js?v=33a186f80080";
+import { wholeText } from "./board-util.js?v=33a186f80080";
 
 const ms = (iso) => {
   const t = Date.parse(iso ?? "");
@@ -105,8 +105,12 @@ const SCRATCHED = /^(.+) scratched at \d{1,2}:\d{2} [AP]M\b/; // a man scratched
 const WHOLE = /^NBA official: |five now listed: |, not five$/;
 /** A find's parts, one change each; "A newly listed, Out" (report-sync.js) is one change. */
 const partsOf = (body) => (WHOLE.test(body) ? [body] : body.split(/(?<! newly listed), /));
+const OLD_DETAIL = /confirmed five changed: a man's details changed$/;
 /** A part with no subject of its own says whose it is. */
 function withSubject(part, team) {
+  // a find saved before the official read learned to name the detail that moved (tools/lineups_nba_read.mjs changeText): the same five men, said plainly
+  if (OLD_DETAIL.test(part))
+    part = part.replace(OLD_DETAIL, "confirmed five unchanged; a detail of a man's listing changed");
   if (!team) return part;
   if (/^(now|no longer) confirmed$/.test(part)) return `${team} starting five ${part}`;
   const m = /^(?:NBA injury report: )?(submitted|not submitted yet|(\d+) (rows?) not read as a player)$/.exec(part);
@@ -396,6 +400,7 @@ function oneEach(facts, folded) {
           team,
           kind: "START",
           name: "Five confirmed",
+          five: true, // a team's line, not a man's: no logo or card link on it (console-all.js manName)
           detail: nba?.[2] ?? null,
           plain: null,
           srcs: nba ? ["NBA"] : [...f.srcs],

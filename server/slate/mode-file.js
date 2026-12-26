@@ -5,10 +5,10 @@
 // Each mode is judged on its own (review 11-20): a mode that cannot be read is unreadable alone and the other mode stands; a file that is not
 // JSON leaves both unreadable. Nothing unreadable is ever read as empty: the caller refuses what needs it (a build, a re-fill). A save keeps
 // every readable mode as stored, copies a file holding an unreadable mode aside first, and marks each mode it had to empty `replaced`.
-import fs from "../../site/shim/fs.js?v=71fdfb0c12c8";
-import path from "../../site/shim/path.js?v=71fdfb0c12c8";
-import { writeFileAtomic } from "../../site/shim/atomic.js?v=71fdfb0c12c8";
-import { throwIfCodeFault } from "../lib/bad-input.js?v=71fdfb0c12c8";
+import fs from "../../site/shim/fs.js?v=33a186f80080";
+import path from "../../site/shim/path.js?v=33a186f80080";
+import { writeFileAtomic } from "../../site/shim/atomic.js?v=33a186f80080";
+import { throwIfCodeFault } from "../lib/bad-input.js?v=33a186f80080";
 
 export const MODES = Object.freeze(["Cash", "GPP"]);
 const plain = (v) => v !== null && typeof v === "object" && !Array.isArray(v);

@@ -2,12 +2,12 @@
 // value and ownership, which stays in sight while the card scrolls; then the exposure line (Comb%, the Min % and Max % boxes of row-limits.js, opened by cell-editor.js); then DK per minute, the one collapsible
 // section, ours, ending in Tonight's two rows, ours over TwoGun's, each against his season in percent, with the gap beside them (Adam 11:50 AM 12-24). The long explanations are hover titles. The Opponent row is followed by one cell per stat (opp-view.js oppChipsHtml), green when the defense is weak on it and
 // red when strong. DOM-free strings, tested in node; a missing figure is the board's dash with its reason, never zero and never another man's (RULES R1, G62).
-import { esc, wholeText, figSourceWord } from "./board-util.js?v=71fdfb0c12c8";
-import { minGapOf, gapTitle, dkTonight, noTonight } from "./player-table.js?v=71fdfb0c12c8";
-import { tgMin } from "./lineup-proposals.js?v=71fdfb0c12c8";
-import { isNum, valuePer1k, outFor, doubtfulNow } from "./figures.js?v=71fdfb0c12c8";
-import { buildRows, bigOutOf, effectsOf, oppChipsHtml, dkText, stepPcts, shade, pctText } from "./opp-view.js?v=71fdfb0c12c8";
-import { limitBoxHtml } from "./row-limits.js?v=71fdfb0c12c8";
+import { esc, wholeText, figSourceWord } from "./board-util.js?v=33a186f80080";
+import { minGapOf, gapTitle, dkTonight, noTonight } from "./player-table.js?v=33a186f80080";
+import { tgMin } from "./lineup-proposals.js?v=33a186f80080";
+import { isNum, valuePer1k, outFor, doubtfulNow } from "./figures.js?v=33a186f80080";
+import { buildRows, bigOutOf, effectsOf, oppChipsHtml, dkText, stepPcts, shade, pctText } from "./opp-view.js?v=33a186f80080";
+import { limitBoxHtml } from "./row-limits.js?v=33a186f80080";
 
 /** TwoGun's own projection: its tg_projection, or the board's projection when TwoGun's is the figure on show (never his typed number as TwoGun's). */
 export const tgProj = (p) =>
@@ -85,8 +85,22 @@ function tonightHtml({ name, note, ours, tg, season, seasonWhy, dash, out }) {
   );
 }
 
+/**
+ * The board's own DK/min, projection and value for one man, as the Player list and the card's Ours row show them: the one place the card's You get block reads them too, so the two never disagree
+ * (the Console's scenario works a started team's DK/min again from its own usage shares, while the board keeps them as they stood at tip). Missing figures are null. Pure.
+ */
+export function boardFigures(p) {
+  const proj = isNum(p?.projection) ? p.projection : null;
+  return {
+    rate: p ? dkTonight(p) : null,
+    proj,
+    value: isNum(p?.value) ? p.value : valuePer1k(proj, p?.salary),
+  };
+}
+
 /** The table at the top: the board's row (Yours, Ours or TwoGun, whose figure it is) over TwoGun's over the difference, five figures wide. */
 function versusHtml(p, num, whose, rate) {
+  const own = boardFigures(p);
   const b = p.ours ?? {},
     how = [
       b.basis ? `basis: ${b.basis}` : "",
@@ -113,7 +127,7 @@ function versusHtml(p, num, whose, rate) {
     {
       h: "DK/min",
       tip: "Projection ÷ minutes",
-      a: dkTonight(p) ?? rate.total,
+      a: own.rate ?? rate.total,
       b: rate.tgv,
       f: f2,
       no: noTonight(p),
@@ -122,7 +136,7 @@ function versusHtml(p, num, whose, rate) {
     {
       h: "Proj",
       tip: "Projection",
-      a: p.projection,
+      a: own.proj,
       b: tgProj(p),
       f: f1,
       no: p.proj_note ?? "no projection in this pull",
@@ -131,7 +145,7 @@ function versusHtml(p, num, whose, rate) {
     {
       h: "Value",
       tip: "Projection per $1,000 of salary",
-      a: isNum(p.value) ? p.value : valuePer1k(p.projection, p.salary),
+      a: own.value,
       b: valuePer1k(tgProj(p), p.salary),
       f: fx,
       no: "no projection or salary, so no value",
