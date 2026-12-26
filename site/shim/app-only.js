@@ -1,9 +1,9 @@
 // Stands in on the public site for the app modules that read outside sites, raw pulls or standings files (tools/publish.mjs names which).
 // server.js imports them, and never reaches them here: the stand-in answers the card routes from baked files, the app's watchers are
 // never started, and buildInputs reads the console's inputs that were baked at publish.
-import fs from "./fs.js?v=c5bb32660977";
-import { dataDir } from "./log.js?v=c5bb32660977";
-import { laidInputs } from "../my-minutes.js?v=c5bb32660977";
+import fs from "./fs.js?v=d76758dd28dd";
+import { dataDir } from "./log.js?v=d76758dd28dd";
+import { laidInputs } from "../my-minutes.js?v=d76758dd28dd";
 
 const never = (what) => () => {
   throw new Error(`${what} runs only in the app on the computer.`);
@@ -11,7 +11,6 @@ const never = (what) => () => {
 
 export const startStandingsWatch = never("The standings watcher");
 export const startUsageWarm = never("The usage warm-up");
-export const checkLogQuery = never("The player log lookup");
 export const getPlayerLog = never("The player log lookup");
 export class PlayerLogError extends Error {}
 export const withSeasonFigures = never("The season figures reader");

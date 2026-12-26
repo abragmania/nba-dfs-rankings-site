@@ -4,9 +4,9 @@
 // OWN list, "Late" (Adam 5:28 PM 11-19: "I want the no OPTION in those scenarios, don't just carry a player 'no' over"): in late swap
 // the button, tint and chip ("NO · late swap") work on it, and the build lists stay apart. The lists are the server's (lineup/no-list.js,
 // beside his picks); saves go one at a time, in order, as the picks do. The markup helpers are pure and tested in node; createNoPicks wires the saves.
-import { esc } from "./board-util.js?v=c5bb32660977";
-import { listDiff, applyListDiff, joinListDiffs, SAVE_ROUNDS } from "./merge-saves.js?v=c5bb32660977";
-import { createUnsaved, inGroups } from "./leave-saves.js?v=c5bb32660977";
+import { esc } from "./board-util.js?v=d76758dd28dd";
+import { listDiff, applyListDiff, joinListDiffs, SAVE_ROUNDS } from "./merge-saves.js?v=d76758dd28dd";
+import { createUnsaved, inGroups } from "./leave-saves.js?v=d76758dd28dd";
 
 export const NO_MODES = Object.freeze(["Cash", "GPP"]);
 export const LATE = "Late";
