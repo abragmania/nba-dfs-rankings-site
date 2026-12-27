@@ -2,8 +2,8 @@
 // rows and the player card. Every figure is read from his rate's step effects (rate-effects.js, on the board row as our_rate.effects); a percent is a step's DK/min over his DK/min before
 // tonight's game (effects.before), so the parts and their net share one base. The net shown is the sum of the parts as shown (each rounded first), so the parts on screen add up to it.
 // A step his rate was made without says "not in build" ("n/a" in the narrow Pace cell), a factor with no figure is the dash with its reason, never a 0 (G62). Pure strings and one open-row set; tests/rate_effects.test.mjs.
-import { esc } from "./board-util.js?v=4e85d4414be2";
-import { OPP_PARTS } from "./rate-effects.js?v=4e85d4414be2";
+import { esc } from "./board-util.js?v=62edbba82386";
+import { OPP_PARTS } from "./rate-effects.js?v=62edbba82386";
 
 const LABEL = Object.fromEntries(OPP_PARTS);
 /** His step effects from the board row, or null. */
@@ -232,7 +232,7 @@ export const BASE_WORDS = Object.freeze({
   },
   college: {
     label: "College start + DD bonus",
-    note: "this season's DK/min blended with his college start (counted only in his first NBA minutes), his double-double bonus added, against this season's alone",
+    note: "this season's DK/min blended with his college start (fading out over his first NBA minutes), his double-double bonus added, against this season's alone",
     why: "his college start and double-double bonus against this season's DK/min alone",
   },
   season: {

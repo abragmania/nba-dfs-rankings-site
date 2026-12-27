@@ -1,9 +1,9 @@
 // The minutes page (/minutes; Adam's yes 12-26): pick a team and a man and see what drives tonight's minutes, each either/or the code asked and what it added. Its data is read from the board's own routes
 // on every load, and again when a pull or a lineup read moves the slate's stamp, so the public site (site-src/static-api.js answers the same routes) shows it too. board/minutes-why.js makes the data.
-import { whyData, gamesOf } from "./minutes-why.js?v=4e85d4414be2";
-import { pickSlate } from "./slate-refresh.js?v=4e85d4414be2";
-import { teamColors } from "./teams.js?v=4e85d4414be2";
-import { logo } from "./board-util.js?v=4e85d4414be2";
+import { whyData, gamesOf } from "./minutes-why.js?v=62edbba82386";
+import { pickSlate } from "./slate-refresh.js?v=62edbba82386";
+import { teamColors } from "./teams.js?v=62edbba82386";
+import { logo } from "./board-util.js?v=62edbba82386";
 
 const $ = (i) => document.getElementById(i),
   E = (s) =>
