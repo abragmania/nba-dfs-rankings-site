@@ -3,10 +3,10 @@
 // Min, Usg and DK/min edits into the team's working scenario as his own Console clicks (setRole, setPin: one Undo step). Like every Console change it is saved and sent by itself
 // (console-auto.js: the Console has no Apply step). Being his own Console work, it then wins over any armed what-if on the team (whatif-rule.js hisWork); loading the very what-if in use, whose
 // numbers it repeats, is told apart by the team record's his_at moving past the time it went on (whatif-rule.js hisSince: its numbers are then his and nothing of it is taken off).
-import { esc } from "./board-util.js?v=77fb791ca073";
-import { calc } from "./console-model.js?v=77fb791ca073";
-import { histMark, foldHistory, setRole, setPin, setMinutes, clearPin, modelMinutes } from "./console-moves.js?v=77fb791ca073";
-import { keyOf } from "./console-engine.js?v=77fb791ca073";
+import { esc } from "./board-util.js?v=6ebb8ee9b8a1";
+import { calc } from "./console-model.js?v=6ebb8ee9b8a1";
+import { histMark, foldHistory, setRole, setPin, setMinutes, clearPin, modelMinutes } from "./console-moves.js?v=6ebb8ee9b8a1";
+import { keyOf } from "./console-engine.js?v=6ebb8ee9b8a1";
 
 /** Reads the slate's what-ifs onto the console (c.whatifs); a failed read is kept as c.whatifsErr and shown on the picker, never as an empty list. Never rejects. */
 export async function readWhatifs(c) {
