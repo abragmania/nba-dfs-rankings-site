@@ -1,9 +1,9 @@
 // Stands in on the public site for the app modules that read outside sites, raw pulls or standings files (tools/publish.mjs names which).
 // server.js imports them, and never reaches them here: the stand-in answers the card routes from baked files, the app's watchers are
 // never started, and buildInputs reads the console's inputs that were baked at publish.
-import fs from "./fs.js?v=6ebb8ee9b8a1";
-import { dataDir } from "./log.js?v=6ebb8ee9b8a1";
-import { laidInputs } from "../my-minutes.js?v=6ebb8ee9b8a1";
+import fs from "./fs.js?v=af78673046f0";
+import { dataDir } from "./log.js?v=af78673046f0";
+import { laidInputs } from "../my-minutes.js?v=af78673046f0";
 
 const never = (what) => () => {
   throw new Error(`${what} runs only in the app on the computer.`);

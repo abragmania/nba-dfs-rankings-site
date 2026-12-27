@@ -9,8 +9,8 @@
 // Until the server's copy has been read (P.workReady), nothing may change the working lineup: a click then would save
 // over the copy not yet read. Clicks are refused with a toast, Build waits too, and the next panel click retries the read.
 //
-import { esc, isoToEastern, tipWhen } from "./board-util.js?v=6ebb8ee9b8a1";
-import { SLOTS, SALARY_CAP, checkLineup } from "./slots.js?v=6ebb8ee9b8a1";
+import { esc, isoToEastern, tipWhen } from "./board-util.js?v=af78673046f0";
+import { SLOTS, SALARY_CAP, checkLineup } from "./slots.js?v=af78673046f0";
 import {
   emptyWork,
   handIds,
@@ -21,13 +21,13 @@ import {
   workFrom,
   cleanWork,
   lockedMsg,
-} from "./worklineup.js?v=6ebb8ee9b8a1";
-import { rowBlocks } from "./row-block.js?v=6ebb8ee9b8a1";
-import { illegalTag } from "./saved-panel.js?v=6ebb8ee9b8a1";
-import { nameLinks, totals, totalValue } from "./card-row.js?v=6ebb8ee9b8a1";
-import { CONFIRM } from "./confirm.js?v=6ebb8ee9b8a1";
-import { slotDiff, applySlotDiff, joinSlotDiffs, slotClashLine, SAVE_ROUNDS } from "./merge-saves.js?v=6ebb8ee9b8a1";
-import { createUnsaved, inGroups } from "./leave-saves.js?v=6ebb8ee9b8a1";
+} from "./worklineup.js?v=af78673046f0";
+import { rowBlocks } from "./row-block.js?v=af78673046f0";
+import { illegalTag } from "./saved-panel.js?v=af78673046f0";
+import { nameLinks, totals, totalValue } from "./card-row.js?v=af78673046f0";
+import { CONFIRM } from "./confirm.js?v=af78673046f0";
+import { slotDiff, applySlotDiff, joinSlotDiffs, slotClashLine, SAVE_ROUNDS } from "./merge-saves.js?v=af78673046f0";
+import { createUnsaved, inGroups } from "./leave-saves.js?v=af78673046f0";
 
 const N = SLOTS.length;
 export const NOT_LOADED = "The working lineup has not loaded yet";
@@ -521,10 +521,11 @@ export function workLineupHtml(P, c, { slotRow, capLine, dash }) {
       when,
     }),
   );
+  // Two halves of four slots, one under the other beside the list; side by side where the panel lies over the list (optimizer-panel.css .wks, Adam 11:58 PM 12-26: not so wide, taller)
   const heads = `<div class="wkh"><span>Slot</span><span class="wkhp">Player</span><span>Salary</span><span>Proj</span><span>Value</span><span>Comb%</span><span></span></div>`;
   const perOpen = perOpenSlot(P.workReady, v.men, v.unplaced);
   return (
-    `<div class="luh"><span>${title}</span><span class="luhr">${right}${clear}</span></div>${heads}${rows.join("")}` +
+    `<div class="luh"><span>${title}</span><span class="luhr">${right}${clear}</span></div><div class="wks">${heads}${rows.slice(0, N / 2).join("")}</div><div class="wks">${heads}${rows.slice(N / 2).join("")}</div>` +
     capLine(v.men.filter(Boolean), {
       dash,
       unknown: !P.workReady,

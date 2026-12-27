@@ -14,11 +14,11 @@ import {
   arrangeForLateSwap,
   checkLineup,
   isSalary,
-} from "../../slots.js?v=6ebb8ee9b8a1";
-import { EPS, buildBound } from "./bound.js?v=6ebb8ee9b8a1";
-import { readExposure, countLimits, limitStart, buildLimited } from "./exposure.js?v=6ebb8ee9b8a1";
-import { fastLineup, checkFastLineup, jitter, seededRandom } from "./fast-search.js?v=6ebb8ee9b8a1";
-import { findCollision, collisionWords, ruleLabel, listWords } from "./collisions.js?v=6ebb8ee9b8a1";
+} from "../../slots.js?v=af78673046f0";
+import { EPS, buildBound } from "./bound.js?v=af78673046f0";
+import { readExposure, countLimits, limitStart, buildLimited } from "./exposure.js?v=af78673046f0";
+import { fastLineup, checkFastLineup, jitter, seededRandom } from "./fast-search.js?v=af78673046f0";
+import { findCollision, collisionWords, ruleLabel, listWords } from "./collisions.js?v=af78673046f0";
 import {
   isNum,
   byIdOrder,
@@ -30,11 +30,11 @@ import {
   ruleFires,
   condRange,
   boostedTotal,
-} from "./exact-search.js?v=6ebb8ee9b8a1"; // the exact search, split out
-import { outFor, OUT_WHY, UNKNOWN_WHY } from "../../figures.js?v=6ebb8ee9b8a1";
-import { BUILD_ON } from "../../floor.js?v=6ebb8ee9b8a1";
-import { readOwnRules, ruleCounts, ruleMet, ruleWords, noFigureNote, liftForHeld } from "../../own-rules.js?v=6ebb8ee9b8a1";
-import { readLogic, LOGIC_MAX_RULES, LOGIC_MAX_DEPTH, LOGIC_MAX_TESTS } from "../../logic-rules.js?v=6ebb8ee9b8a1";
+} from "./exact-search.js?v=af78673046f0"; // the exact search, split out
+import { outFor, OUT_WHY, UNKNOWN_WHY } from "../../figures.js?v=af78673046f0";
+import { BUILD_ON } from "../../floor.js?v=af78673046f0";
+import { readOwnRules, ruleCounts, ruleMet, ruleWords, noFigureNote, liftForHeld } from "../../own-rules.js?v=af78673046f0";
+import { readLogic, LOGIC_MAX_RULES, LOGIC_MAX_DEPTH, LOGIC_MAX_TESTS } from "../../logic-rules.js?v=af78673046f0";
 
 const N = SLOTS.length;
 /** The reasons a man not playing, or whose playing is not known, is in the skipped list: one copy in board/figures.js, which the page's skipped words read too (card-row.js skippedWords). */
