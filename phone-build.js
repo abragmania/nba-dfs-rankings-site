@@ -1,7 +1,7 @@
 // The phone view's Build screen markup (phone design C): the Locked and Excl. chips with an x, and the note for hand-picked men. Built lineups are on the Lineups tab only
 // (Adam 3:55 PM 12-25); the panel's own "open Lineups" button stands under Build. Pure strings, tested in node; a chip's x is the desktop's own data-unpick (board.js, picks.unpick).
-import { esc, ICON, logo } from "./board-util.js?v=2aabf037dc92";
-import { pickChips, CHIP_MAX } from "./phone-model.js?v=2aabf037dc92";
+import { esc, ICON, logo } from "./board-util.js?v=254d2f047c20";
+import { pickChips, CHIP_MAX } from "./phone-model.js?v=254d2f047c20";
 
 const chipHtml = (c, kind) =>
   `<span class="ph-chip ${kind}">${logo(c.team, "sm")}<b>${esc(c.name)}</b><button type="button" data-unpick="${esc(c.id)}" aria-label="Remove ${esc(c.name)} from ${kind === "lk" ? "Locked" : "Excluded"}" title="${kind === "lk" ? "Unlock" : "Un-exclude"} ${esc(c.name)}">${ICON.x}</button></span>`;

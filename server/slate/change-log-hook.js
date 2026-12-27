@@ -2,9 +2,9 @@
 // a POST that answered 200 on one of these routes is logged on the turn after its answer is written, from the body readJson kept (http-helpers.js); on a slate with no state yet the board is read
 // just before the handler runs, so his first change is logged too. The app wires it through makeServer's changeLog; the public site puts the same door on its own answers with
 // its own door, logging into the visitor's browser (site-src/static-api.js siteDoor); the tests that do not ask for it log nothing.
-import { listSlates, SLATE_NAME } from "./store.js?v=2aabf037dc92";
-import { recordBoard, snapshotIfNew } from "./change-log.js?v=2aabf037dc92";
-import { warn } from "../../site/shim/log.js?v=2aabf037dc92";
+import { listSlates, SLATE_NAME } from "./store.js?v=254d2f047c20";
+import { recordBoard, snapshotIfNew } from "./change-log.js?v=254d2f047c20";
+import { warn } from "../../site/shim/log.js?v=254d2f047c20";
 
 const MODE = (b) => (b?.mode === "Cash" || b?.mode === "GPP" ? ` (${b.mode})` : "");
 const val = (v) =>

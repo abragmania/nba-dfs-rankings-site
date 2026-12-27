@@ -2,10 +2,10 @@
 // he really plays. No projection, value or ownership anywhere; his salary is shown small beside his positions (Adam 6:35 PM 12-17); his DraftKings positions are a label alone. Everything is read as the board has it: tonight's minutes and roles are the board's, the
 // seats are the Console's own (console-tier.js seatsOf), Questionable is the board's current reading (the caller's), and the games missed and comebacks are counted from the boxes (slate/gm-route.js).
 // Pure: no page, clock or network. The sentences are gm-words.js, the markup gm-cards.js.
-import { isNum, outFor } from "./figures.js?v=2aabf037dc92";
-import { pageChart, seatsOf } from "./console-tier.js?v=2aabf037dc92";
-import { recentStarts, usuallyStarts } from "./board-marks.js?v=2aabf037dc92";
-import { SAT_BY_ODDS } from "./q-odds.js?v=2aabf037dc92";
+import { isNum, outFor } from "./figures.js?v=254d2f047c20";
+import { pageChart, seatsOf } from "./console-tier.js?v=254d2f047c20";
+import { recentStarts, usuallyStarts } from "./board-marks.js?v=254d2f047c20";
+import { SAT_BY_ODDS } from "./q-odds.js?v=254d2f047c20";
 
 export const SEATS = ["PG", "SG", "SF", "PF", "C"];
 /** How big a player he is: his usual minutes times his usual DraftKings points a minute, the cuts of sizes 1 (a star) to 4 (a role player); below the last he is not named when out. */
@@ -27,6 +27,12 @@ export const sizeOf = (weight) => {
   const i = SIZE_CUTS.findIndex((cut) => weight >= cut);
   return i < 0 ? SIZE_CUTS.length + 1 : i + 1;
 };
+/**
+ * His size with the one star rule GM Mode and Injuries share (Adam 1:06 PM 12-27): a star (1) is one of the league's top 30 by DraftKings points a game (tier, the /gm answer's: slate/inj-tiers.js), and
+ * nobody else is, whatever his own figures say. ranked: whether tonight's tiers were read at all; when they were not, his own figures decide. Pure.
+ */
+export const sizeWith = (weight, tier, ranked) =>
+  !ranked ? sizeOf(weight) : tier === "star" ? 1 : Math.max(2, sizeOf(weight));
 /** 1 (new tonight) to 4 (old), from tonight's game number; one with no count is old. Pure. */
 export const ageOf = (n) => {
   const i = isNum(n) ? AGE_CUTS.findIndex((cut) => n <= cut) : -1;
@@ -152,7 +158,7 @@ const missedAsStarter = (m) => m.out && (m.usualRole === "starter" || (m.lastSta
  * means the same every night, where the board's own column is TwoGun's healthy minutes on a night his board is up, a 2 for a man who has played 15 a game), or undefined. In a what-if (whatIfRows) flip is
  * "sits" or "plays" for a man he has flipped, and before is what he is tonight, { min, starter }: delta is then the change the flips make, and the arrow against his usual is left off. Pure.
  */
-function manOf(p, { fact, question, chart, flip = null, before = null }) {
+function manOf(p, { fact, question, chart, tier = null, ranked = false, flip = null, before = null }) {
   const out = outFor(p, { engine: true }),
     count = missedOf(p, fact),
     min = Math.round(p.minutes ?? 0),
@@ -174,7 +180,7 @@ function manOf(p, { fact, question, chart, flip = null, before = null }) {
     delta, // what-if minutes less tonight's, any size; 0 outside a what-if
     usual: own ?? null,
     weight,
-    size: sizeOf(weight),
+    size: sizeWith(weight, tier, ranked),
     out,
     doubtful: out && (/^doubtful/i.test(status) || p.nba_status === "Doubtful"),
     q: !out && question,
@@ -282,19 +288,22 @@ function tradeSeats(list) {
 /**
  * One team tonight: { code, b2b, five: [{ seat, man | null }], outs: { seat: [men] }, bench: { seat: [men] }, rest: { seat: [men] } (the healthy men with no bench card, most minutes first), gone: { seat: [men] } (the men out who are not named, so that every man can be flipped), men (every man with a card), usualFive (the five are the usual starters: true, false or null),
  * benched (usual starters who come off the bench tonight), names (every man of the team by his id, as a sentence says him), chart (whether the Console's chart seated them), changing (a man ruled out still has a starter's role: his Out is in and the new five is not yet) }. players: the team's board rows; work: the Console's { T, S } for the team, or null;
- * facts: the /gm answer's men; questionOf(p) -> true while he is Questionable now; flips (id -> "sits" or "plays") and tonight (id -> { min, starter }) in a what-if, players then whatIfRows'. Pure.
+ * facts: the /gm answer's men; tiers: its league tiers by id (sizeWith); questionOf(p) -> true while he is Questionable now; flips (id -> "sits" or "plays") and tonight (id -> { min, starter }) in a what-if, players then whatIfRows'. Pure.
  */
 export function teamModel(
   code,
   players,
-  { work = null, facts = {}, questionOf = () => false, flips = null, tonight = null } = {},
+  { work = null, facts = {}, tiers = {}, questionOf = () => false, flips = null, tonight = null } = {},
 ) {
   const tier = work?.T?.tier?.missing ? null : (work?.T?.tier ?? null),
+    ranked = Object.keys(tiers).length > 0,
     men = players.map((p) =>
       manOf(p, {
         fact: facts[String(p.dk_id)] ?? null,
         question: questionOf(p),
         chart: tier?.men?.[String(p.dk_id)],
+        tier: tiers[String(p.dk_id)]?.tier ?? null,
+        ranked,
         flip: flips?.get(String(p.dk_id)) ?? null,
         before: tonight?.get(String(p.dk_id)) ?? null,
       }),
