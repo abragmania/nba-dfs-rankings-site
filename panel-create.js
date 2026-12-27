@@ -1,7 +1,7 @@
 // The optimizer panel's factory: createPanel, which holds the panel's state and returns its api, moved out of panel.js.
-import { lsView, lsPin, lsOut, lsLock } from "./lateswap-panel.js?v=2b29854e8487";
-import { buildOnNow, loadRaw, perModeOverrides } from "./settings-panel.js?v=2b29854e8487";
-import { readSaved, savedNameKey, savedNameBlur } from "./saved-panel.js?v=2b29854e8487";
+import { lsView, lsPin, lsOut, lsLock } from "./lateswap-panel.js?v=7925665ba7db";
+import { buildOnNow, loadRaw, perModeOverrides } from "./settings-panel.js?v=7925665ba7db";
+import { readSaved, savedNameKey, savedNameBlur } from "./saved-panel.js?v=7925665ba7db";
 import {
   shownIds,
   rowClick,
@@ -12,18 +12,17 @@ import {
   otherModeAfterRoster,
   perModeWork,
   useCash,
-} from "./work-panel.js?v=2b29854e8487";
-import { rememberSlots } from "./lateswap.js?v=2b29854e8487";
-import { limitOutcome, withLimit, perModeLimits, limitsSaved, saveLimits } from "./row-limits.js?v=2b29854e8487";
-import { tabClick, tabInput } from "./lineups-panel.js?v=2b29854e8487";
-import { freshLt, entriesOf, tabBadgeText } from "./lineups-tab.js?v=2b29854e8487";
-import { DEFAULT_EXPOSURE_SORT } from "./view-memory.js?v=2b29854e8487";
-import { freshOpt, optChanged, optSync } from "./opt-store.js?v=2b29854e8487";
-import { askConfirm } from "./confirm.js?v=2b29854e8487";
-import { pressSettle } from "./press-settle.js?v=2b29854e8487";
-import { MODES, render, own, LX_KEY, onClick, onInput, setSlate, toggleLateSwap } from "./panel.js?v=2b29854e8487";
-import { endPick, pickMan, pickSpot, ruleFor } from "./panel-clicks.js?v=2b29854e8487";
-import { setsKey } from "./rule-sets-ui.js?v=2b29854e8487";
+} from "./work-panel.js?v=7925665ba7db";
+import { rememberSlots } from "./lateswap.js?v=7925665ba7db";
+import { limitOutcome, withLimit, perModeLimits, limitsSaved, saveLimits } from "./row-limits.js?v=7925665ba7db";
+import { tabClick, tabInput } from "./lineups-panel.js?v=7925665ba7db";
+import { freshLt, entriesOf, tabBadgeText } from "./lineups-tab.js?v=7925665ba7db";
+import { DEFAULT_EXPOSURE_SORT } from "./view-memory.js?v=7925665ba7db";
+import { freshOpt, optChanged, optSync } from "./opt-store.js?v=7925665ba7db";
+import { askConfirm } from "./confirm.js?v=7925665ba7db";
+import { pressSettle } from "./press-settle.js?v=7925665ba7db";
+import { MODES, render, own, LX_KEY, onClick, onInput, setSlate, toggleLateSwap } from "./panel.js?v=7925665ba7db";
+import { endPick, pickMan, pickSpot, ruleFor } from "./panel-clicks.js?v=7925665ba7db";
 
 /**
  * The panel's wiring. deps: el, api, toast, tryStore, dash, ctx() → { name, byId, players, picks, settled() }, and
@@ -102,10 +101,6 @@ export function createPanel({
     lgSh: null, // the rule whose share of the lineups he is typing (panel-clicks.js openShare)
     lgMsg: null,
     pick: null, // the player box of the Rules now taking men from the Player list (panel-clicks.js)
-    rs: null, // his saved rule sets as the app answered them for this slate, and their line's own state (rule-sets-ui.js)
-    rsPick: null,
-    rsForm: null,
-    rsNote: null,
     ls: null,
     expSort: { ...DEFAULT_EXPOSURE_SORT },
     expPos: "All",
@@ -175,10 +170,7 @@ export function createPanel({
     });
     lineupsEl.addEventListener("focusout", (e) => savedNameBlur(X, e, own));
   }
-  el.addEventListener("keydown", (e) => {
-    savedNameKey(X, e, own);
-    setsKey(X, e, render);
-  });
+  el.addEventListener("keydown", (e) => savedNameKey(X, e, own));
   if (typeof document !== "undefined")
     document.addEventListener?.("keydown", (e) => {
       if (e.key === "Escape") endPick(X); // wherever the keyboard is: he may have pressed a row last

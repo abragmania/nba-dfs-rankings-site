@@ -1,7 +1,7 @@
 // The optimizer panel's click, input, slate-change and late-swap handlers with the low-rule helpers, moved out of panel.js.
-import { enterLateSwap, lsInput, refresh, runClock, lsClick, lsReplace } from "./lateswap-panel.js?v=2b29854e8487";
-import { loadLate, keepNote, fetchLate, holdLate, waitLate, markSeated } from "./late-keep.js?v=2b29854e8487";
-import { clearLoad, readLoad } from "./late-load.js?v=2b29854e8487";
+import { enterLateSwap, lsInput, refresh, runClock, lsClick, lsReplace } from "./lateswap-panel.js?v=7925665ba7db";
+import { loadLate, keepNote, fetchLate, holdLate, waitLate, markSeated } from "./late-keep.js?v=7925665ba7db";
+import { clearLoad, readLoad } from "./late-load.js?v=7925665ba7db";
 import {
   readRaw,
   pinRaw,
@@ -12,8 +12,8 @@ import {
   saveLogicStore,
   readOpenBlocks,
   toggleOpenBlock,
-} from "./settings-panel.js?v=2b29854e8487";
-import { readLogic } from "./logic-rules.js?v=2b29854e8487";
+} from "./settings-panel.js?v=7925665ba7db";
+import { readLogic } from "./logic-rules.js?v=7925665ba7db";
 import {
   blankDraft,
   ruleToDraft,
@@ -46,17 +46,16 @@ import {
   quickAdded,
   quickBox,
   draftBox,
-} from "./logic-screen.js?v=2b29854e8487";
-import { forgetFailedRead, noteOnSite, setsClick, setsInput } from "./rule-sets-ui.js?v=2b29854e8487";
-import { savedClick, readSaved, retrySaved, loadSavedNames, savedNameInput } from "./saved-panel.js?v=2b29854e8487";
-import { slotClick, readWork, retryWork, freshWork, clearLineup } from "./work-panel.js?v=2b29854e8487";
-import { readLimitsByMode, perModeLimits } from "./row-limits.js?v=2b29854e8487";
-import { freshOpt, optChanged, retireShared } from "./opt-store.js?v=2b29854e8487";
-import { ruleKey, textOf } from "./opt-change.js?v=2b29854e8487";
-import { nextExposureSort } from "./lineups-list.js?v=2b29854e8487";
-import { tabClick, readSpotsFor, retrySpots, readBuildsFor, retryBuilds } from "./lineups-panel.js?v=2b29854e8487";
-import { freshLt } from "./lineups-tab.js?v=2b29854e8487";
-import { stopBuild, abandonBuild } from "./build-progress.js?v=2b29854e8487";
+} from "./logic-screen.js?v=7925665ba7db";
+import { savedClick, readSaved, retrySaved, loadSavedNames, savedNameInput } from "./saved-panel.js?v=7925665ba7db";
+import { slotClick, readWork, retryWork, freshWork, clearLineup } from "./work-panel.js?v=7925665ba7db";
+import { readLimitsByMode, perModeLimits } from "./row-limits.js?v=7925665ba7db";
+import { freshOpt, optChanged, retireShared } from "./opt-store.js?v=7925665ba7db";
+import { ruleKey, textOf } from "./opt-change.js?v=7925665ba7db";
+import { nextExposureSort } from "./lineups-list.js?v=7925665ba7db";
+import { tabClick, readSpotsFor, retrySpots, readBuildsFor, retryBuilds } from "./lineups-panel.js?v=7925665ba7db";
+import { freshLt } from "./lineups-tab.js?v=7925665ba7db";
+import { stopBuild, abandonBuild } from "./build-progress.js?v=7925665ba7db";
 import {
   N,
   MODES,
@@ -71,7 +70,7 @@ import {
   typeLimit,
   applyAll,
   removeOverride,
-} from "./panel.js?v=2b29854e8487";
+} from "./panel.js?v=7925665ba7db";
 
 export function onClick(X, e) {
   if (!X.P.ls) retryWork(X, own); // any panel click retries a working-lineup read that has not succeeded (work-panel.js)
@@ -97,13 +96,11 @@ export function onClick(X, e) {
   if (P.ls && lsClick(X, d, own)) return;
   if (savedClick(X, d, own)) return; // save, load and delete (saved-panel.js)
   if (tabClick(X, d, own)) return; // the Lineups tab's own clicks (lineups-panel.js)
-  if (setsClick(X, d.op, setLogic, render)) return; // his saved rule sets (rule-sets-ui.js)
   switch (d.op) {
     case "setopen":
       return set({ setOpen: !P.setOpen });
     // Team limits or Rules opened or closed in place, kept in this browser (settings-panel.js toggleOpenBlock).
     case "blk":
-      if (d.k === "lg") forgetFailedRead(P); // saved sets that could not be read are asked for again
       return set({ blkOpen: toggleOpenBlock(X.tryStore, P.blkOpen ?? readOpenBlocks(X.tryStore), d.k) });
     // The newest build per mode (recent-builds.js); the board's mode picks which build and saved lineups the Lineups tab lists, and which working lineup shows (work-panel.js perModeWork, Adam 11-14/11-20: Cash and GPP keep separate lineups).
     case "mode":
@@ -332,10 +329,8 @@ export function setLogic(X, list, { redraw = true } = {}) {
   P.logicByMode = { ...P.logicByMode, [mode]: list };
   if (P.logicBad?.[mode]) P.logicBad = Object.fromEntries(Object.entries(P.logicBad).filter(([m]) => m !== mode)); // a list saved whole replaces one that could not be read
   P.lgMsg = null;
-  P.rsNote = null; // what the last loaded set left out, said until his next change
   saveLogicStore(X.tryStore, X.ctx().name, mode, list);
   optChanged(X, mode, { logic: list, logicBase: base });
-  noteOnSite(X, mode, list);
   if (redraw) render(X);
   else markBad(X);
   return true;
@@ -498,7 +493,6 @@ function firstManSpot(d) {
 
 export function onInput(X, e) {
   if (savedNameInput(X, e.target) || lsInput(X, e.target)) return; // lsInput: Late Optimize's own Lineups box
-  if (setsInput(X.P, e.target)) return; // a rule set's name, or the set chosen (rule-sets-ui.js)
   const { tl, b, lr, lge, lgq, lgname, lgshare, qr, qrq } = e.target.dataset ?? {};
   if (lgshare != null) return typeShare(X, lgshare, e.target.value);
   // Quick rules: a choice redraws; a typed count or percent keeps its caret and only its form's sentence follows.
@@ -577,9 +571,6 @@ export function setSlate(X, name, view = null) {
     lgMsg: null,
     qr: null, // the quick forms name this slate's men; a new slate starts them afresh
     pick: null,
-    rs: null, // his saved sets, put on this slate: asked again for each (rule-sets-ui.js)
-    rsForm: null,
-    rsNote: null,
     rawBad,
     optBad: [],
     results: {},

@@ -12,9 +12,9 @@
 // dir is "atLeast", "atMost", "exactly" or "between" (n to n2); counts, prices and percents are kept as typed text until the rule is saved. The relative sets (his
 // teammates, his opponents, a position on his team or the other team) are offered to the THEN part, and only once the IF part names a man. Ownership is offered in
 // GPP only (V.gpp). Pure but for the HTML strings.
-import { esc, logo } from "./board-util.js?v=2b29854e8487";
-import { SLOTS, SALARY_CAP } from "./slots.js?v=2b29854e8487";
-import { blockHead } from "./settings-panel.js?v=2b29854e8487";
+import { esc, logo } from "./board-util.js?v=7925665ba7db";
+import { SLOTS, SALARY_CAP } from "./slots.js?v=7925665ba7db";
+import { blockHead } from "./settings-panel.js?v=7925665ba7db";
 import {
   readLogic,
   LOGIC_MAX_RULES,
@@ -30,7 +30,7 @@ import {
   SHARE_MIN_PCT,
   SHARE_MAX_PCT,
   EXPO_MAX_PCT,
-} from "./logic-rules.js?v=2b29854e8487";
+} from "./logic-rules.js?v=7925665ba7db";
 
 const N = SLOTS.length;
 /** How deep the editor lets groups of conditions nest (the root group is level 1); the engine's own cap (LOGIC_MAX_DEPTH) is checked at Save. */
@@ -1170,7 +1170,7 @@ export function editorHtml(ed, V) {
  * The Rules section, under the Team and game limits. V: { open (the block stands open), list (the mode's rules), bad (the saved list could not be read: the sentence, or null),
  * ed (the open editor, or null), msg (why a change was not saved, or null), rows (the last build's result.logic, or null), built (its lineup count),
  * nameOf, players, teams, games, gpp (the mode is GPP: ownership is offered), sh (the share box he pressed open on a rule, { id, text }, or null), pick (the player box taking men
- * from the Player list, or null: searchHtml), sets (the saved sets' lines, HTML) }.
+ * from the Player list, or null: searchHtml) }.
  */
 export function rulesHtml(V) {
   const byId = new Map((V.rows ?? []).map((r) => [r.id, r]));
@@ -1204,7 +1204,6 @@ export function rulesHtml(V) {
       : "") +
     quickHtml(V) +
     rows +
-    (V.sets ?? "") + // his saved sets and the earlier slate's rules (rule-sets-ui.js setsHtml)
     (V.msg ? `<div class="tlmsg">${esc(V.msg)}</div>` : "") +
     (V.ed
       ? editorHtml(V.ed, V)

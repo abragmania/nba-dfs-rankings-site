@@ -2,11 +2,11 @@
 // confirmed him or he is Adam's own pick, orange when only expected), and Adam's typed minutes and DK/min, which the board's Min and DK/m TON
 // cells show with an undo chip. Every write goes through the console (console-card.js), so the console stays the one place they are kept.
 // The pure parts are tested in node; createBoardMarks wires them to the page.
-import { esc, isoToEastern, slateRefMs } from "./board-util.js?v=2b29854e8487";
-import { allStarted } from "./pull-now-fresh.js?v=2b29854e8487";
-import { liveText } from "./console-marks.js?v=2b29854e8487";
-import { adjText, adjShown } from "./console-engine.js?v=2b29854e8487";
-import { syncWords } from "./console-auto.js?v=2b29854e8487";
+import { esc, isoToEastern, slateRefMs } from "./board-util.js?v=7925665ba7db";
+import { allStarted } from "./pull-now-fresh.js?v=7925665ba7db";
+import { liveText } from "./console-marks.js?v=7925665ba7db";
+import { adjText, adjShown } from "./console-engine.js?v=7925665ba7db";
+import { syncWords } from "./console-auto.js?v=7925665ba7db";
 import {
   staleOf,
   withFreshness,
@@ -17,10 +17,10 @@ import {
   LINEUP_LABEL,
   confirmedVote,
   pagesInPlay,
-} from "./lineup-proposals.js?v=2b29854e8487";
-import { newsRuling, newestStatusCards, statusEntries } from "./news-status.js?v=2b29854e8487";
-import { createInstantPins } from "./instant-pins.js?v=2b29854e8487";
-import { questionOf } from "./cash-rank.js?v=2b29854e8487";
+} from "./lineup-proposals.js?v=7925665ba7db";
+import { newsRuling, newestStatusCards, statusEntries } from "./news-status.js?v=7925665ba7db";
+import { createInstantPins } from "./instant-pins.js?v=7925665ba7db";
+import { questionOf } from "./cash-rank.js?v=7925665ba7db";
 
 const okBlock = (b) => b?.state === "ok" && Array.isArray(b.men);
 const at = (iso) => (iso ? (isoToEastern(iso) ?? iso) : "time unknown");

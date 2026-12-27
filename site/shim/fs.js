@@ -4,10 +4,9 @@
 // this page's life and the page is told once (onKeepFailure). A kept file that is not JSON counts as no file, and is removed.
 const PREFIX = "nbadfs.site:";
 const KEPT =
-  /^\/data\/(cache\/(picks|working|lineups|spots|builds|lateswap|late-marks|rule-sets)\/[^/]+\.json|cache\/lateswap\/[^/]+\.uploads\/[^/]+|slates\/[^/]+\/(overrides|scenarios|whatifs|my-minutes)\.json|mine\/slates\/[^/]+\/change-log(\.jsonl|-state\.json|-publish\.json))$/; // whatifs: a visitor's own saved what-ifs (the Scenario tab) stay in his browser; my-minutes: his own role marks, In and typed minutes (../my-minutes.js); mine/: the Log tab's lines of his own changes, the app's change log under its own root (../static-api.js)
+  /^\/data\/(cache\/(picks|working|lineups|spots|builds|lateswap|late-marks)\/[^/]+\.json|cache\/lateswap\/[^/]+\.uploads\/[^/]+|slates\/[^/]+\/(overrides|scenarios|whatifs|my-minutes)\.json|mine\/slates\/[^/]+\/change-log(\.jsonl|-state\.json|-publish\.json))$/; // whatifs: a visitor's own saved what-ifs (the Scenario tab) stay in his browser; my-minutes: his own role marks, In and typed minutes (../my-minutes.js); mine/: the Log tab's lines of his own changes, the app's change log under its own root (../static-api.js)
 // A late swap upload is DraftKings' entries CSV, kept byte for byte, and the change log is one JSON text per line: the kept files that are not one JSON text.
-// The saved rule sets are JSON, but one that cannot be read is said by its own reader (server/slate/rule-sets.js) and never dropped here.
-const NOT_JSON = /(\.uploads\/[^/]+|\.jsonl|\/rule-sets\/sets\.json)$/;
+const NOT_JSON = /(\.uploads\/[^/]+|\.jsonl)$/;
 const memory = new Map();
 let keepFailed = () => {};
 
