@@ -13,17 +13,17 @@ import {
   hisProj,
   hisMin,
   boardTyped,
-} from "./board-util.js?v=62edbba82386";
-import { bumpControlHtml, bumpFigureHtml } from "./bump-control.js?v=62edbba82386";
-import { rowPin } from "./lateswap-panel.js?v=62edbba82386";
-import { oppCellInner, paceCellInner, oppStripHtml, oppSort, paceSort } from "./opp-view.js?v=62edbba82386";
-import { tonightRate, isNum, projAside, doubtfulNow, outFor, valuePer1k } from "./figures.js?v=62edbba82386";
-import { starterChipHtml, undoChipHtml, adjTagHtml } from "./board-marks.js?v=62edbba82386";
-import { adjText } from "./console-engine.js?v=62edbba82386";
-import { stepHtml, wholeText } from "./min-step.js?v=62edbba82386";
-import { tgMin } from "./lineup-proposals.js?v=62edbba82386";
-import { BACK_MISSED, BACK_PLAYED, FEW_GAMES, FEW_ROLE_GAMES, smallSampleOf } from "./small-sample.js?v=62edbba82386";
-import { noCellHtml, noTagHtml } from "./no-picks.js?v=62edbba82386";
+} from "./board-util.js?v=77fb791ca073";
+import { bumpControlHtml, bumpFigureHtml } from "./bump-control.js?v=77fb791ca073";
+import { rowPin } from "./lateswap-panel.js?v=77fb791ca073";
+import { oppCellInner, paceCellInner, oppStripHtml, oppSort, paceSort } from "./opp-view.js?v=77fb791ca073";
+import { tonightRate, isNum, projAside, doubtfulNow, outFor, valuePer1k } from "./figures.js?v=77fb791ca073";
+import { starterChipHtml, undoChipHtml, adjTagHtml } from "./board-marks.js?v=77fb791ca073";
+import { adjText } from "./console-engine.js?v=77fb791ca073";
+import { stepHtml, wholeText } from "./min-step.js?v=77fb791ca073";
+import { tgMin } from "./lineup-proposals.js?v=77fb791ca073";
+import { BACK_MISSED, BACK_PLAYED, FEW_GAMES, FEW_ROLE_GAMES, smallSampleOf } from "./small-sample.js?v=77fb791ca073";
+import { noCellHtml, noTagHtml } from "./no-picks.js?v=77fb791ca073";
 
 /**
  * The Value column's scale for tonight (Adam 5:27 PM 12-10: a smooth scale relative to the night, no top-N buckets). Pure; computed once per render over the whole slate.
@@ -311,6 +311,8 @@ export function checkOf(p) {
     : [];
   return [...gap, ...smallSampleOf(p)];
 }
+/** His position before his game under his name: drawn only on an upright iPad with the Optimizer beside the list, where the Pos column gives its room to Comb% (ui-sweep.css); hidden elsewhere. */
+const posUnder = (p) => (posText(p) ? `<span class="l2p">${esc(posText(p))} · </span>` : "");
 /**
  * The line under a man's name: his game and tip (html), and for a thin record the first reason, short, every one in full on its hover and on a tap (foot-notes.js). The game stands in its own
  * span so the note can take what room the line has left without ever widening the column (board-cells.css).
@@ -581,7 +583,7 @@ export function rowHtml(p, keys, x) {
       case "star":
         return `<td class="ctl"><button class="fav${p.starred ? " on" : ""}" data-star="${id}" title="${p.starred ? "Unstar" : "Star"}">${p.starred ? "★" : "☆"}</button></td>`;
       case "name":
-        return `<td class="pl"><div class="who">${logo(p.team)}<div class="nm"><div class="l1"><button class="name" data-dk-id="${id}">${esc(p.name)}</button>${noTagHtml(no, Boolean(L))}${starterChipHtml(x.mark?.chip)}${restDot(p)}${statusBadge(p, x.mark?.inj, x.mark?.settled)}</div><div class="l2">${underName(p, `${esc(p.team)} ${p.oppText ? esc(p.oppText) : dash("no opponent in this slate file")} · ${p.tip ? esc(x.when(p.tip)) : dash("no tip time in this slate file")}`)}</div></div>${tools}</div></td>`;
+        return `<td class="pl"><div class="who">${logo(p.team)}<div class="nm"><div class="l1"><button class="name" data-dk-id="${id}">${esc(p.name)}</button>${noTagHtml(no, Boolean(L))}${starterChipHtml(x.mark?.chip)}${restDot(p)}${statusBadge(p, x.mark?.inj, x.mark?.settled)}</div><div class="l2">${underName(p, `${posUnder(p)}${esc(p.team)} ${p.oppText ? esc(p.oppText) : dash("no opponent in this slate file")} · ${p.tip ? esc(x.when(p.tip)) : dash("no tip time in this slate file")}`)}</div></div>${tools}</div></td>`;
       case "thumbs":
         return `<td class="bmp">${bumpControlHtml(p)}</td>`;
       // Late Optimize: the lock is the mode's own (rowPin: any spot, or a Started man's at the position tab's slot); a Build lock is still set from the player card.

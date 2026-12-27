@@ -5,8 +5,8 @@
 // list's (holdToShown), so a long Out man's name no longer widens the table; the Out and All views widen the Player column and the table by what their names
 // need (playerColPlan), so no name is ever clipped, and the In view goes back to the held widths.
 
-import { IPAD_QUERY } from "./columns.js?v=62edbba82386";
-import { fitList } from "./fit-names.js?v=62edbba82386";
+import { IPAD_QUERY } from "./columns.js?v=77fb791ca073";
+import { fitList } from "./fit-names.js?v=77fb791ca073";
 
 let held = null; // { table, i: Player column, last: last column, player: its held width (px), end: the last column's held width (px), width: the table's held width (px) }
 
@@ -92,7 +92,8 @@ function neededWidth(table, i) {
 }
 
 /** The least the Optimizer keeps beside the list on an iPad when the list's box is cut to a column edge (snapListBox), in rem: its working lineup and built cards still read. */
-const PANEL_MIN_REM = 21;
+const PANEL_MIN_REM = 21,
+  PANEL_MIN_UPRIGHT_REM = 20.5; // upright it gives half a rem, so Min and Comb% both stand in the list (Adam 11:36 PM 12-26)
 let snapHooked = false,
   fontHooked = false;
 
@@ -125,7 +126,8 @@ export function snapListBox() {
   if (posrow) posrow.style.marginRight = "";
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16,
     gap = parseFloat(getComputedStyle(work).columnGap) || 0,
-    room = work.clientWidth - gap - PANEL_MIN_REM * rem;
+    panel = globalThis.matchMedia("(max-width:1023px)").matches ? PANEL_MIN_UPRIGHT_REM : PANEL_MIN_REM,
+    room = work.clientWidth - gap - panel * rem;
   const t = table.getBoundingClientRect(),
     b = box.getBoundingClientRect(),
     lead = t.left + box.scrollLeft - b.left, // the box's left border and the table's place in it, at no sideways scroll

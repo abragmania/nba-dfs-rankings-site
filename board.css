@@ -123,6 +123,7 @@ td.pl{text-align:left;padding-left:0.375rem;padding-right:0.75rem}
 .l2{font-size:0.6875rem;line-height:0.8125rem;color:color-mix(in srgb,var(--tx) 74%,var(--p));margin-top:0} /* brighter than the old dim grey, still under the name (Adam 7:13 PM 12-17) */
 /* The Player column is as wide as the longest name with its chips: a long matchup or "moved since the pull" line wraps inside that width instead of stretching the column (it pushed Salary far from the names). */
 #tbody td.pl .l2{white-space:nowrap}
+.l2 .l2p{display:none} /* his position under his name: an upright iPad only (ui-sweep.css) */
 /* Figure columns: one even gap everywhere (the same padding both sides, no minimum width); the season figures add room for the LY/1g/2g marker (below). 0.375rem (was 0.5rem) since the
    AB-Own% column (Adam 9:58 AM 12-02): the table keeps its room beside the optimizer's 26.5rem at 1920 and 2560; the sort arrow still hangs inside the two paddings (0.75rem). */
 td.num,th.num{padding-left:0.3125rem;padding-right:0.3125rem} /* 0.3125rem (12-05): with every Season figure filled the table was 29px past its box at 1920 and cut Max % */
