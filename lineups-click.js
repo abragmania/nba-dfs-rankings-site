@@ -1,10 +1,20 @@
 // The Lineups tab's click and input handlers: tabClick and tabInput, moved out of lineups-panel.js.
-import { viewModel, SORTS, KINDS, nextLtSort, nextManFilter, pickedOf, nextPick } from "./lineups-tab.js?v=ae9eaa5f4008";
-import { asked, saveBatch, savedCall, savedClick, savedNameInput, TAG_MAX } from "./saved-panel.js?v=ae9eaa5f4008";
-import { cleanSpotName } from "./spot-name.js?v=ae9eaa5f4008";
-import { compareClick, freshCompare } from "./lineups-compare.js?v=ae9eaa5f4008";
-import { builtOnOf, withoutLineup, effMode, heldOf, latePinsOf, savedMen } from "./recent-builds.js?v=ae9eaa5f4008";
-import { oldCount, oldRefusal } from "./build-stamps.js?v=ae9eaa5f4008";
+import {
+  viewModel,
+  SORTS,
+  KINDS,
+  nextLtSort,
+  nextManFilter,
+  pickedOf,
+  nextPick,
+  CARD_CAP,
+  CARD_STEP,
+} from "./lineups-tab.js?v=2b29854e8487";
+import { asked, saveBatch, savedCall, savedClick, savedNameInput, TAG_MAX } from "./saved-panel.js?v=2b29854e8487";
+import { cleanSpotName } from "./spot-name.js?v=2b29854e8487";
+import { compareClick, freshCompare } from "./lineups-compare.js?v=2b29854e8487";
+import { builtOnOf, withoutLineup, effMode, heldOf, latePinsOf, savedMen } from "./recent-builds.js?v=2b29854e8487";
+import { oldCount, oldRefusal } from "./build-stamps.js?v=2b29854e8487";
 import {
   buildOf,
   download,
@@ -17,7 +27,7 @@ import {
   spotSet,
   saveSwapped,
   runOrder,
-} from "./lineups-panel.js?v=ae9eaa5f4008";
+} from "./lineups-panel.js?v=2b29854e8487";
 
 /** The tab's seat with a Late run's pins passed through (viewModel), so a file or a save reads the card as drawn (fault 1, 12-15). */
 const seatWith = (own) => (men, pins) => own.lateSwapSeat(men, pins);
@@ -232,10 +242,10 @@ export function tabClick(X, d, own) {
     case "assignorder":
       runOrder(X, own);
       return true;
-    case "ltall":
-      P.lt.all = true;
+    case "ltmore":
+      P.lt.drawn += CARD_STEP;
       redraw();
-      return true; // "Show all N": every card of the list is drawn (CARD_CAP, lineups-tab.js)
+      return true; // Show more: the next cards of each list are drawn (cardsToDraw, lineups-tab.js)
     case "orderreplace":
       P.lt.replace = !P.lt.replace;
       redraw();
@@ -318,14 +328,14 @@ export function tabClick(X, d, own) {
       redraw();
       return true;
     case "ltview":
-      P.lt = { ...P.lt, view: d.v, men: [], without: [], all: false, sel: [], anchor: null, hold: null };
+      P.lt = { ...P.lt, view: d.v, men: [], without: [], drawn: CARD_CAP, sel: [], anchor: null, hold: null };
       P.swap = null;
       redraw();
       return true;
     case "ltkind":
       if (!KINDS.includes(d.k)) return true;
       // The men filters belong to the lineups of one kind, as to one tab, and an open swap to a card that may no longer be drawn.
-      P.lt = { ...P.lt, kind: d.k, men: [], without: [], all: false, sel: [], anchor: null, hold: null };
+      P.lt = { ...P.lt, kind: d.k, men: [], without: [], drawn: CARD_CAP, sel: [], anchor: null, hold: null };
       P.swap = null;
       redraw();
       return true;

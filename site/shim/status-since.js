@@ -1,7 +1,7 @@
 // The browser's stand-in for server/slate/status-since.js: the raw pulls are never published, so each man's "TwoGun status last changed" time was worked out at publish time (site-src/bake.mjs) and is laid on the slate
 // by shim/pull-moves.js. withStatusSince therefore returns the slate as it is; readStatusSince gives the same baked times (slates/<slate>/pull-moves.json, status_since) to the lineup read's card-status step.
-import fs from "./fs.js?v=ae9eaa5f4008";
-import { dataDir } from "./log.js?v=ae9eaa5f4008";
+import fs from "./fs.js?v=2b29854e8487";
+import { dataDir } from "./log.js?v=2b29854e8487";
 
 export const withStatusSince = (slate, input) => input;
 

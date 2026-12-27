@@ -4,12 +4,12 @@
 // field, Filter, sort, swap buttons and download, plus the mode filter. Everything here is pure (markup strings and lists);
 // panel.js draws it and handles its clicks. A card row is the shared one (card-row.js) with the team logo leading, the team's
 // tint, the slot as small muted text and a CORR chip on a game stack (corr.js).
-import { esc } from "./board-util.js?v=ae9eaa5f4008";
-import { totals } from "./card-row.js?v=ae9eaa5f4008";
-import { builtOnOf, effMode } from "./recent-builds.js?v=ae9eaa5f4008";
-import { savedLetterOf } from "./saved-panel.js?v=ae9eaa5f4008";
-import { MAX_SPOTS } from "./spot-name.js?v=ae9eaa5f4008";
-import { offBoardMen, offBoardLabel } from "./out-flags.js?v=ae9eaa5f4008";
+import { esc } from "./board-util.js?v=2b29854e8487";
+import { totals } from "./card-row.js?v=2b29854e8487";
+import { builtOnOf, effMode } from "./recent-builds.js?v=2b29854e8487";
+import { savedLetterOf } from "./saved-panel.js?v=2b29854e8487";
+import { MAX_SPOTS } from "./spot-name.js?v=2b29854e8487";
+import { offBoardMen, offBoardLabel } from "./out-flags.js?v=2b29854e8487";
 export {
   summaryCells,
   noLineHtml,
@@ -25,7 +25,7 @@ export {
   lockedInEveryText,
   kindOf,
   kindCounts,
-} from "./lineups-tab-view.js?v=ae9eaa5f4008";
+} from "./lineups-tab-view.js?v=2b29854e8487";
 
 /** The kinds the Lineups tab switches between; "Other" holds a saved lineup of no known mode so none is ever hidden (it has a button only when it holds some). */
 export const KINDS = ["Cash", "GPP", "Late", "Other"];
@@ -85,6 +85,10 @@ export function sortInForce(lt, kind, builds, view = "build") {
 /** The arrow on the sort in force: up is low to high, down is high to low (Projection, Floor and Salary start down, Ownership starts up). */
 export const sortArrow = (key, rev) => ((key === "own" || key === "label") !== !!rev ? "▲" : "▼");
 
+/** How many lineup cards of each list the tab draws first (150 cards of eight rows made the tab slow and long), and how many more each Show more adds. */
+export const CARD_CAP = 20;
+export const CARD_STEP = 40;
+
 /** The tab's own state: view null means "this build when there is one, else saved". */
 export const freshLt = () => ({
   view: null,
@@ -98,25 +102,22 @@ export const freshLt = () => ({
   spot: "All",
   replace: false,
   openOther: [],
-  all: false, // "Show all N": the cards drawn past the first CARD_CAP (Adam, walk-through 12-14)
+  drawn: CARD_CAP, // how many cards of each list are drawn; Show more raises it (cardsToDraw)
   sel: [], // the ticked cards' keys (Adam 12-23); cleared when the view or kind changes
   anchor: null, // the last tick clicked, where a Shift-click range starts
   tag: "All", // the label filter on Saved: "All", "None" or a label
   tagText: "", // what is typed in the bar's label box
 });
 
-/** How many lineup cards the tab draws before "Show all N" (150 cards of eight rows made the tab slow and long). */
-export const CARD_CAP = 20;
-/** The cards to draw: the first CARD_CAP lineups of each build (of the saved list as one), or all once "Show all" is pressed, so a small Cash or Late build is never
- *  hidden behind a 150-lineup one. `hidden` is how many wait behind the button. Pure. */
-export function cardsToDraw(shown, all) {
-  if (all) return { draw: shown, hidden: 0 };
+/** The cards to draw: the first `cap` lineups of each build (of the saved list as one), so a small Cash or Late build is never hidden behind a 150-lineup one. `hidden` is how
+ *  many wait behind Show more; every total, count, save and download still reads the whole list. Pure. */
+export function cardsToDraw(shown, cap = CARD_CAP) {
   const seen = new Map();
   const draw = shown.filter((e) => {
     const k = e.bid ?? "saved",
       n = seen.get(k) ?? 0;
     seen.set(k, n + 1);
-    return n < CARD_CAP;
+    return n < cap;
   });
   return { draw, hidden: shown.length - draw.length };
 }

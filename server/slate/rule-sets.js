@@ -6,19 +6,19 @@
 // saved work is carried between his computers by folder (shared-inputs.js SHARED_FILES, saved-follow.js).
 // The app reads an earlier slate's rules from that slate's own optimizer settings (opt-settings.js). On the public site this same code runs in the browser, where a visitor's rules are kept
 // outside any file and an old slate's men are not published: its page sends each changed list as a "note", kept in last.json for its newest NOTED slates.
-import fs from "../../site/shim/fs.js?v=ae9eaa5f4008";
-import path from "../../site/shim/path.js?v=ae9eaa5f4008";
-import { dataRoot, readSlate, SLATE_NAME } from "./store.js?v=ae9eaa5f4008";
-import { MODES, laterThan } from "./mode-file.js?v=ae9eaa5f4008";
-import { readOptSettings } from "./opt-settings.js?v=ae9eaa5f4008";
-import { send, fail, readJson, openSlate } from "./http-helpers.js?v=ae9eaa5f4008";
-import { writeFileAtomic } from "../../site/shim/atomic.js?v=ae9eaa5f4008";
-import { readAliasBook } from "../lib/aliases.js?v=ae9eaa5f4008";
-import { throwIfCodeFault } from "../lib/bad-input.js?v=ae9eaa5f4008";
-import { error } from "../../site/shim/log.js?v=ae9eaa5f4008";
-import { readLogic } from "../../logic-rules.js?v=ae9eaa5f4008";
-import { centralToMs, slateRefMs } from "../../board-util.js?v=ae9eaa5f4008";
-import { textOf } from "../../opt-change.js?v=ae9eaa5f4008";
+import fs from "../../site/shim/fs.js?v=2b29854e8487";
+import path from "../../site/shim/path.js?v=2b29854e8487";
+import { dataRoot, readSlate, SLATE_NAME } from "./store.js?v=2b29854e8487";
+import { MODES, laterThan } from "./mode-file.js?v=2b29854e8487";
+import { readOptSettings } from "./opt-settings.js?v=2b29854e8487";
+import { send, fail, readJson, openSlate } from "./http-helpers.js?v=2b29854e8487";
+import { writeFileAtomic } from "../../site/shim/atomic.js?v=2b29854e8487";
+import { readAliasBook } from "../lib/aliases.js?v=2b29854e8487";
+import { throwIfCodeFault } from "../lib/bad-input.js?v=2b29854e8487";
+import { error } from "../../site/shim/log.js?v=2b29854e8487";
+import { readLogic } from "../../logic-rules.js?v=2b29854e8487";
+import { centralToMs, slateRefMs } from "../../board-util.js?v=2b29854e8487";
+import { textOf } from "../../opt-change.js?v=2b29854e8487";
 import {
   RULE_SETS_MAX,
   SET_NAME_MAX,
@@ -29,7 +29,7 @@ import {
   parseRuleSets,
   setName,
   slateMen,
-} from "./rule-men.js?v=ae9eaa5f4008";
+} from "./rule-men.js?v=2b29854e8487";
 
 const REL = "cache/rule-sets/sets.json";
 const setsFile = () => path.join(dataRoot(), "cache", "rule-sets", "sets.json");

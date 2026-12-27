@@ -3,9 +3,9 @@
 //   { rules: the list as logic-rules.js readLogic takes it, men: { dk_id: { name, team, pos, espn? } } }
 // espn is his ESPN id, the lasting one (minutes/espn-ids.js espnIdsOf); a man without one is known by his name and team through the one identity resolver (lib/identity.js). A man who had
 // already left his slate when the pack was made has a null name and matches nobody. fitPack puts a pack on another slate: the one matching both ways of carrying use. Pure.
-import { nameKey } from "../lib/names.js?v=ae9eaa5f4008";
-import { resolveIn } from "../lib/identity.js?v=ae9eaa5f4008";
-import { readLogic } from "../../logic-rules.js?v=ae9eaa5f4008";
+import { nameKey } from "../lib/names.js?v=2b29854e8487";
+import { resolveIn } from "../lib/identity.js?v=2b29854e8487";
+import { readLogic } from "../../logic-rules.js?v=2b29854e8487";
 
 export const RULE_SETS_MAX = 40;
 export const SET_NAME_MAX = 40;

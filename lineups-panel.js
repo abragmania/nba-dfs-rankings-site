@@ -1,17 +1,17 @@
 // The Lineups tab's controller (the markup is lineups-tab.js): draws the tab into the panel's second element, and handles its
 // clicks, its filter box, the swap on a built or a saved lineup, the spots and the downloads. The panel's own steps (render, the
 // CSV writer, the seat, late swap, the build notes) come in as `own`, so this file never imports panel.js back.
-import { keepFocus, remScale } from "./board-util.js?v=ae9eaa5f4008";
-import { PHONE_QUERY } from "./phone-model.js?v=ae9eaa5f4008";
-import { lineupRefusals, shortName } from "./card-row.js?v=ae9eaa5f4008";
-import { nameForms } from "./fit-names.js?v=ae9eaa5f4008";
-import { lineupsTabHtml, builtAtText, savedLabel } from "./lineups-tab.js?v=ae9eaa5f4008";
-import { swapContext, swapContextFor, swapOptions, swapIds, useWait } from "./swap-list.js?v=ae9eaa5f4008";
-import { cardSeat, compactRow, fromRecord, mergeBuilds, latePinsOf, pinAll } from "./recent-builds.js?v=ae9eaa5f4008";
-import { byIdInMode } from "./mode-rows.js?v=ae9eaa5f4008";
-import { oldCount, oldRefusal } from "./build-stamps.js?v=ae9eaa5f4008";
-import { updateBuild } from "./lineups-send.js?v=ae9eaa5f4008";
-import { sendKeptBuilds } from "./leave-saves.js?v=ae9eaa5f4008";
+import { keepFocus, remScale } from "./board-util.js?v=2b29854e8487";
+import { PHONE_QUERY } from "./phone-model.js?v=2b29854e8487";
+import { lineupRefusals, shortName } from "./card-row.js?v=2b29854e8487";
+import { nameForms } from "./fit-names.js?v=2b29854e8487";
+import { lineupsTabHtml, builtAtText, savedLabel } from "./lineups-tab.js?v=2b29854e8487";
+import { swapContext, swapContextFor, swapOptions, swapIds, useWait } from "./swap-list.js?v=2b29854e8487";
+import { cardSeat, compactRow, fromRecord, mergeBuilds, latePinsOf, pinAll } from "./recent-builds.js?v=2b29854e8487";
+import { byIdInMode } from "./mode-rows.js?v=2b29854e8487";
+import { oldCount, oldRefusal } from "./build-stamps.js?v=2b29854e8487";
+import { updateBuild } from "./lineups-send.js?v=2b29854e8487";
+import { sendKeptBuilds } from "./leave-saves.js?v=2b29854e8487";
 export {
   keepBuild,
   updateBuild,
@@ -24,8 +24,8 @@ export {
   spotSet,
   saveSwapped,
   runOrder,
-} from "./lineups-send.js?v=ae9eaa5f4008";
-export { tabClick, tabInput } from "./lineups-click.js?v=ae9eaa5f4008";
+} from "./lineups-send.js?v=2b29854e8487";
+export { tabClick, tabInput } from "./lineups-click.js?v=2b29854e8487";
 
 /** An upright iPad (columns.js IPAD_QUERY, under 1024 wide). */
 const UPRIGHT_QUERY = "(pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1023px)";
@@ -56,10 +56,11 @@ export function splitExposure(el) {
   one.after(right);
 }
 
-/** Draws the tab (nothing when the page has no tab element, as in the panel's own tests). */
+/** Draws the tab (nothing when the page has no tab element, as in the panel's own tests). A tab that is not on show is not drawn: every star, lock and NO on the Player list redrew its cards unseen,
+ *  and opening the tab draws it (board-nav.js setView). */
 export function renderTab(X, c, own) {
   const el = X.lel;
-  if (!el) return;
+  if (!el || el.hidden) return;
   const seat = (men, pins) => own.lateSwapSeat(men, pins); // pins: a Late run's Started and Lock men (lineups-tab-view.js viewModel)
   const key = `${X.P.lt?.view ?? ""}|${X.P.lt?.kind ?? ""}|${X.P.lt?.show ?? "cards"}`; // the same list as last time: its boxes keep their place
   // The boxes are sized before their scroll is put back: a box with no height limit yet has nothing to scroll.

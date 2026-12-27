@@ -1,11 +1,11 @@
 // The board page's filter, team chip, position tab and Out chip drawing and the full redraw, moved out of board.js.
-import { esc, logo, keepFocus, remScale } from "./board-util.js?v=ae9eaa5f4008";
-import { gapChipHtml } from "./player-table.js?v=ae9eaa5f4008";
-import { filtersOn, salaryRange, teamsOf } from "./filters.js?v=ae9eaa5f4008";
-import { chipsHtml } from "./board-views.js?v=ae9eaa5f4008";
-import { noChipHtml, LATE } from "./no-picks.js?v=ae9eaa5f4008";
-import { renderBoxNote, renderTop, renderDropNote, renderGames, renderHead, renderRows } from "./board-render.js?v=ae9eaa5f4008";
-import { $, TABS, S, shown, nameOf, noPicks, card, panel } from "./board.js?v=ae9eaa5f4008";
+import { esc, logo, keepFocus, remScale } from "./board-util.js?v=2b29854e8487";
+import { gapChipHtml } from "./player-table.js?v=2b29854e8487";
+import { filtersOn, salaryRange, teamsOf } from "./filters.js?v=2b29854e8487";
+import { chipsHtml } from "./board-views.js?v=2b29854e8487";
+import { noChipHtml, LATE } from "./no-picks.js?v=2b29854e8487";
+import { renderBoxNote, renderTop, renderDropNote, renderGames, renderHead, renderRows } from "./board-render.js?v=2b29854e8487";
+import { $, TABS, S, shown, nameOf, noPicks, card, panel } from "./board.js?v=2b29854e8487";
 
 /** The table header sits under the filter bar, whose height follows its wrapped chips. The page's scroll padding is the tallest
  *  sticky stack over the table, the bar and header, so a table control taking the keyboard never lands under them (A15). The lineup
@@ -14,23 +14,28 @@ export function stickyHeights() {
   const root = document.documentElement.style,
     h = (el) => el?.getBoundingClientRect().height ?? 0,
     s = remScale();
-  root.setProperty("--fbarh", `${$("fbar").offsetHeight}px`);
+  // Every measure is read before any is set: a variable set on the root restyles the whole page, so a read after a write paid that again each time.
+  const fbarh = $("fbar").offsetHeight;
   // What the page holds under the list. Where the list scrolls in its own box (narrow screens) the box is stuck under the bar only while its column lasts, so a box taller than the room less this was
   // pushed up at the page's foot and its column heads went under the bar (review 12-25, 8).
   const pool = document.querySelector(".pool");
-  if (pool)
-    root.setProperty(
-      "--tailh",
-      `${Math.max(0, Math.ceil(document.documentElement.scrollHeight - pool.getBoundingClientRect().bottom - window.scrollY))}px`,
-    );
+  const tailh = pool
+    ? Math.max(
+        0,
+        Math.ceil(document.documentElement.scrollHeight - pool.getBoundingClientRect().bottom - window.scrollY),
+      )
+    : null;
   const first = document.querySelector("#thead tr:last-child th:first-child");
-  root.setProperty(
-    "--plleft",
-    `${first?.classList.contains("ctl") ? Math.ceil(first.getBoundingClientRect().width) : 0}px`,
-  );
-  root.setProperty("--cnth", `${Math.floor(h(document.querySelector("#opt .cntrow.bld")))}px`); // the Lineups and Build line, stuck at the top: the band sticks under it
-  root.setProperty("--luh", `${Math.ceil(h(document.querySelector("#opt .lu"))) + 4 * s}px`);
-  root.scrollPaddingTop = `${Math.ceil(h($("fbar")) + h($("thead"))) + 4 * s}px`;
+  const plleft = first?.classList.contains("ctl") ? Math.ceil(first.getBoundingClientRect().width) : 0;
+  const cnth = Math.floor(h(document.querySelector("#opt .cntrow.bld"))); // the Lineups and Build line, stuck at the top: the band sticks under it
+  const luh = Math.ceil(h(document.querySelector("#opt .lu"))) + 4 * s;
+  const padding = Math.ceil(h($("fbar")) + h($("thead"))) + 4 * s;
+  root.setProperty("--fbarh", `${fbarh}px`);
+  if (tailh !== null) root.setProperty("--tailh", `${tailh}px`);
+  root.setProperty("--plleft", `${plleft}px`);
+  root.setProperty("--cnth", `${cnth}px`);
+  root.setProperty("--luh", `${luh}px`);
+  root.scrollPaddingTop = `${padding}px`;
 }
 /** Sets every filter and the boxes that show them; the caller redraws. */
 export function setFilters(f) {

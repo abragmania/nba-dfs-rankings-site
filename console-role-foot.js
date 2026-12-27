@@ -1,9 +1,9 @@
 // The team's standing role marks at the foot of its Console tab (the review of 11-18; G64: foot text, no new element in the main view): each mark's man, role and date with a Clear button that
 // returns him to the rule (console-moves.js clearStanding, through Undo), and a count of tonight's per-night role marks in the scenario on show that override a standing one. Pure; tests in
 // tests/depth_chart_minutes_*.test.mjs.
-import { esc } from "./board-util.js?v=ae9eaa5f4008";
-import { keyOf } from "./console-engine.js?v=ae9eaa5f4008";
-import { pickChoices } from "./console-picks.js?v=ae9eaa5f4008";
+import { esc } from "./board-util.js?v=2b29854e8487";
+import { keyOf } from "./console-engine.js?v=2b29854e8487";
+import { pickChoices } from "./console-picks.js?v=2b29854e8487";
 
 const WORD = { starter: "Starter", bench_plus: "Bench+", bench: "Bench" };
 const dateOf = (at) =>

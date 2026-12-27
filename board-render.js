@@ -1,14 +1,14 @@
 // The board page's drawing of the header, games strip, Player list head and rows, moved out of board.js.
-import { keepFocus } from "./board-util.js?v=ae9eaa5f4008";
-import { inPoolView } from "./pool-view.js?v=ae9eaa5f4008";
-import { fitGameStrip } from "./games-fit.js?v=ae9eaa5f4008";
-import { fitPlayerCol } from "./player-fit.js?v=ae9eaa5f4008";
-import { sortNote } from "./columns.js?v=ae9eaa5f4008";
-import { valueScale, floorValue, headHtml, rowEntries, comparePlayers, minSourceOf } from "./player-table.js?v=ae9eaa5f4008";
-import { filterPlayers } from "./filters.js?v=ae9eaa5f4008";
-import { oppOpen } from "./opp-view.js?v=ae9eaa5f4008";
-import { topHtml, gamesHtml, headTitle as viewHeadTitle, pillLocked } from "./board-views.js?v=ae9eaa5f4008";
-import { renderSources } from "./board-load.js?v=ae9eaa5f4008";
+import { keepFocus } from "./board-util.js?v=2b29854e8487";
+import { inPoolView } from "./pool-view.js?v=2b29854e8487";
+import { fitGameStrip } from "./games-fit.js?v=2b29854e8487";
+import { fitPlayerCol } from "./player-fit.js?v=2b29854e8487";
+import { sortNote } from "./columns.js?v=2b29854e8487";
+import { valueScale, floorValue, headHtml, rowEntries, comparePlayers, minSourceOf } from "./player-table.js?v=2b29854e8487";
+import { filterPlayers } from "./filters.js?v=2b29854e8487";
+import { oppOpen } from "./opp-view.js?v=2b29854e8487";
+import { topHtml, gamesHtml, headTitle as viewHeadTitle, pillLocked } from "./board-views.js?v=2b29854e8487";
+import { renderSources } from "./board-load.js?v=2b29854e8487";
 import {
   $,
   colourOf,
@@ -36,7 +36,7 @@ import {
   renderFilterMarks,
   renderChips,
   editors,
-} from "./board.js?v=ae9eaa5f4008";
+} from "./board.js?v=2b29854e8487";
 
 // ---------- header ----------
 export const renderBoxNote = () => renderSources(); // the box score line lives under Sources and pull times nothing at the top; a box-score change only redraws that list (the site, with no box freshness, shows none)
@@ -113,7 +113,6 @@ export function renderRows() {
   rememberView();
   gm.draw(); // GM Mode follows the rows as they do the board: news, lineups, pulls and his own marks
   injv.draw(); // and so does Injuries
-  stickyHeights();
   $("cnt").textContent = `${rows.length} player${rows.length === 1 ? "" : "s"}${sortNote(keys, S.sort)}`;
   // A keyboard user keeps his place, and an open box what he typed: the rows redraw on every pick, save and answer from the server, only the rows whose markup changed (row-patch.js).
   const x = {
@@ -144,5 +143,6 @@ export function renderRows() {
       ),
     ),
   );
+  stickyHeights(); // after the rows: measured before them, the browser laid the page out once for this and again for the rows
   fitPlayerCol(); // the Player column to the widest name on show (player-fit.js)
 }

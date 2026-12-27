@@ -1,13 +1,13 @@
 // The Scenario tab's markup (layout A of the 11-19 mock-ups, Adam's pick; his yes 12:42 PM 11-20): a top bar (team, what-if men, view, Arm, Save), the saved row, the one-line summary,
 // then the full table (Min, Usg, DK/min, Proj, Value: index 0, index 1 and the change) or the ripple view (only the men who change, biggest first, with a bar). Index 1's Min, Usg and DK/min are
 // boxes he types in. Notes, counts and the arm word sit at the foot only (G64). Pure: each builder takes what it draws and returns html. A missing figure is a dash with its reason, never 0 (R1).
-import { esc, logo } from "./board-util.js?v=ae9eaa5f4008";
-import { shortName } from "./card-row.js?v=ae9eaa5f4008";
-import { isNum } from "./figures.js?v=ae9eaa5f4008";
-import { summaryText, rippleRows } from "./whatif-model.js?v=ae9eaa5f4008";
-import { questionNow, isQD } from "./cash-rank.js?v=ae9eaa5f4008";
-import { oddsLabel } from "./q-odds.js?v=ae9eaa5f4008";
-import { doubtfulNow } from "./figures.js?v=ae9eaa5f4008";
+import { esc, logo } from "./board-util.js?v=2b29854e8487";
+import { shortName } from "./card-row.js?v=2b29854e8487";
+import { isNum } from "./figures.js?v=2b29854e8487";
+import { summaryText, rippleRows } from "./whatif-model.js?v=2b29854e8487";
+import { questionNow, isQD } from "./cash-rank.js?v=2b29854e8487";
+import { oddsLabel } from "./q-odds.js?v=2b29854e8487";
+import { doubtfulNow } from "./figures.js?v=2b29854e8487";
 
 const DASH = (why) => `<span class="sn-miss" title="${esc(why)}">—</span>`;
 const fx = (v, dp, why = "no figure") => (isNum(v) ? v.toFixed(dp) : DASH(why));

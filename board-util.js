@@ -1,8 +1,8 @@
 // Small helpers shared by the board page and the optimizer panel.
-import { isKnownTeam } from "./teams.js?v=ae9eaa5f4008";
-import { isQD, questionNow } from "./cash-rank.js?v=ae9eaa5f4008";
-import { oddsLabel, oddsHover } from "./q-odds.js?v=ae9eaa5f4008";
-import { doubtfulNow } from "./figures.js?v=ae9eaa5f4008";
+import { isKnownTeam } from "./teams.js?v=2b29854e8487";
+import { isQD, questionNow } from "./cash-rank.js?v=2b29854e8487";
+import { oddsLabel, oddsHover } from "./q-odds.js?v=2b29854e8487";
+import { doubtfulNow } from "./figures.js?v=2b29854e8487";
 
 /** G71: real pixels in one design pixel (1/16 rem): 1 at a 16px root (1920 wide), 1.333 at 2560. For the few JS offsets and limits written in design pixels; 1 outside a browser. */
 export const remScale = () =>
@@ -371,14 +371,23 @@ const statusBadgeBase = (p, inj) =>
               withWhen(p.ours.marks?.status?.text ?? "not playing tonight on our own injury feeds", p.inj_status?.at),
             )
           : statusWordBadge(p.inj_status)) + minutesChips(p);
+// Made once: every row and card asks for this, and a date formatter built on each call was the largest script cost of a redraw.
+const WHEN = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/New_York",
+  month: "numeric",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+});
 /** "12/24, 3:15 PM ET" for an ISO time; null without one. */
 const whenWords = (iso) => {
   const t = Date.parse(iso ?? "");
-  return Number.isFinite(t)
-    ? `${new Date(t).toLocaleString("en-US", { timeZone: "America/New_York", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })} ET`
-    : null;
+  return Number.isFinite(t) ? `${WHEN.format(t)} ET` : null;
 };
-const withWhen = (text, iso) => (whenWords(iso) ? `${text}, ${whenWords(iso)}` : text);
+const withWhen = (text, iso) => {
+  const when = whenWords(iso);
+  return when ? `${text}, ${when}` : text;
+};
 /** The tag for every man the badges above leave without one (server/minutes/inj-status.js: each man always has a status, with its source and time): Probable, a Questionable no Q chip took, or
  *  In, which is a small dim tag, since most men are In (R38: minor items small and dim). Nothing for a row made before the status was carried. */
 export const statusWordBadge = (s) => {
