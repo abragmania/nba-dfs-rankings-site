@@ -1,10 +1,10 @@
 // Our depth chart on the console's team page (Adam 11-17, layout B, his third sketch, "yes" at 2:32 PM): five columns PG, SG, SF, PF and C, the starter on top, each man a chip with a drag handle, his name,
 // his minutes, his depth tag (S, 2nd, 3rd) and a B+ mark for a Bench+ man; under it the selected man's bar (up, down, position, Bench+) and the bench order the chart gives. The chart is the engine's own
 // (console-tier.js pageChart: the payload's seed with his moves, the five seated one a position), so what it shows is what the minutes use. On the public site it is read-only (no handles, no bar). Pure strings, tested in node.
-import { isNum } from "./is-num.js?v=ad4866132d9a";
-import { esc, logo, wholeText } from "./board-util.js?v=ad4866132d9a";
-import { impactOf, outImpact, TIER_WORD } from "./console-impact.js?v=ad4866132d9a";
-import { pageChart, chartView } from "./console-tier.js?v=ad4866132d9a";
+import { isNum } from "./is-num.js?v=d35d037c5df1";
+import { esc, logo, wholeText } from "./board-util.js?v=d35d037c5df1";
+import { impactOf, outImpact, TIER_WORD } from "./console-impact.js?v=d35d037c5df1";
+import { pageChart, chartView } from "./console-tier.js?v=d35d037c5df1";
 import {
   POSITIONS,
   depthPlaces,
@@ -14,7 +14,7 @@ import {
   tonightCols,
   shortSource,
   plainWhy,
-} from "./depth-cols.js?v=ad4866132d9a";
+} from "./depth-cols.js?v=d35d037c5df1";
 
 const FILL_NOTE = /Our chart had no healthy man at /;
 

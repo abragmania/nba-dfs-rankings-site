@@ -3,11 +3,11 @@
 // build's search, which it ends only on a certain answer (earlyClash), so it never changes a lineup. DraftKings' rules, the
 // salary cap, his held men and his excludes are never among the settings. Pure and browser-safe: every limit on its work is a count, never a clock, so the
 // same build always names the same settings.
-import { SLOTS, slotMask } from "../../slots.js?v=ad4866132d9a";
-import { ownHits, ruleMet, ruleWords } from "../../own-rules.js?v=ad4866132d9a";
-import { EPS, buildBound } from "./bound.js?v=ad4866132d9a";
-import { fastLineup, checkFastLineup, seededRandom } from "./fast-search.js?v=ad4866132d9a";
-import { isNum, buildContext, baseState, byIdOrder, canFinish, ruleHolds, solve } from "./exact-search.js?v=ad4866132d9a";
+import { SLOTS, slotMask } from "../../slots.js?v=d35d037c5df1";
+import { ownHits, ruleMet, ruleWords } from "../../own-rules.js?v=d35d037c5df1";
+import { EPS, buildBound } from "./bound.js?v=d35d037c5df1";
+import { fastLineup, checkFastLineup, seededRandom } from "./fast-search.js?v=d35d037c5df1";
+import { isNum, buildContext, baseState, byIdOrder, canFinish, ruleHolds, solve } from "./exact-search.js?v=d35d037c5df1";
 
 const N = SLOTS.length;
 /** The exact search's steps one look may take, and all the looks of one build together, and the most looks: past them the answer is worded "may be". */
@@ -103,8 +103,17 @@ function looseSettings(s, typedRules) {
   return items;
 }
 
-/** The sets of men a compiled rule reads, by their places in lx.atoms. */
-function atomsIn(rule) {
+/**
+ * A lineup meeting every setting and rule of s around the held men, as a list of its men, false when there is shown to be none, or null when the look ran out of steps: how
+ * share.js learns which shared rules one lineup can hold together. Its work is bounded in Cash too.
+ */
+export function lineupMeeting({ pool, lockedMen, mode, s }) {
+  const items = looseSettings(s, s.ownRules);
+  return looker({ pool, widePool: pool, lockedMen, mode, s, items })(items);
+}
+
+/** The sets of men a compiled rule reads, by their places in lx.atoms (its raises and cuts apart, which never decide whether a lineup exists). */
+export function atomsIn(rule) {
   const out = new Set(rule.eff.map((e) => e.a));
   const walk = (c) => {
     if (c.op === "cnt") out.add(c.a);

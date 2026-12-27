@@ -3,9 +3,9 @@
 //   { rules: the list as logic-rules.js readLogic takes it, men: { dk_id: { name, team, pos, espn? } } }
 // espn is his ESPN id, the lasting one (minutes/espn-ids.js espnIdsOf); a man without one is known by his name and team through the one identity resolver (lib/identity.js). A man who had
 // already left his slate when the pack was made has a null name and matches nobody. fitPack puts a pack on another slate: the one matching both ways of carrying use. Pure.
-import { nameKey } from "../lib/names.js?v=ad4866132d9a";
-import { resolveIn } from "../lib/identity.js?v=ad4866132d9a";
-import { readLogic } from "../../logic-rules.js?v=ad4866132d9a";
+import { nameKey } from "../lib/names.js?v=d35d037c5df1";
+import { resolveIn } from "../lib/identity.js?v=d35d037c5df1";
+import { readLogic } from "../../logic-rules.js?v=d35d037c5df1";
 
 export const RULE_SETS_MAX = 40;
 export const SET_NAME_MAX = 40;
@@ -23,11 +23,12 @@ function condSets(c, out = []) {
   else c.of.forEach((x) => condSets(x, out));
   return out;
 }
-/** Every set a rule names, the men of a relative set ("his teammates") as the one man it is read from. */
-const setsOf = (rule) =>
-  (rule.kind === "group" ? [rule.set] : [...condSets(rule.when), ...rule.then.map((e) => e.set)]).map((s) =>
-    s.rel ? { men: [s.of] } : s,
-  );
+/** Every set a rule names, the men of a relative set ("his teammates") as the one man it is read from; a stack names none. */
+function setsOf(rule) {
+  if (rule.kind === "group" || rule.kind === "expo") return [rule.set];
+  if (rule.kind !== "if") return [];
+  return [...condSets(rule.when), ...rule.then.map((e) => e.set)].map((s) => (s.rel ? { men: [s.of] } : s));
+}
 
 /** The dk_ids a checked rule list names, each once, in the order met. */
 export const menIn = (rules) => [...new Set(rules.flatMap((r) => setsOf(r).flatMap((s) => s.men ?? [])))];
@@ -163,7 +164,10 @@ export function matchMen(men, slate, alias = null) {
   return out;
 }
 
-/** One rule on this slate: { rule, dropped: [old ids] } or { why }. at: matchMen's answer. */
+/**
+ * One rule on this slate: { rule, dropped: [old ids] } or { why }. at: matchMen's answer. A max exposure ("expo") is matched as a group is; a stack goes as it is unless its team is not here; all
+ * else a rule carries (its share of the lineups) goes with it.
+ */
 function fitRule(rule, at, slate) {
   const dropped = [];
   let why = null;
@@ -195,14 +199,15 @@ function fitRule(rule, at, slate) {
     if (c.type === "count") return { ...c, set: fitSet(c.set, c.min ?? 0) };
     return c.type === "not" ? { ...c, of: cond(c.of) } : { ...c, of: c.of.map(cond) };
   };
-  const out =
-    rule.kind === "group"
-      ? { ...rule, set: fitSet(rule.set, rule.min ?? 0) }
-      : {
-          ...rule,
-          when: cond(rule.when),
-          then: rule.then.map((e) => ({ ...e, set: fitSet(e.set, e.type === "atLeast" ? e.n : 0) })),
-        };
+  let out = rule;
+  if (rule.kind === "group" || rule.kind === "expo") out = { ...rule, set: fitSet(rule.set, rule.min ?? 0) };
+  else if (rule.kind === "if")
+    out = {
+      ...rule,
+      when: cond(rule.when),
+      then: rule.then.map((e) => ({ ...e, set: fitSet(e.set, e.type === "atLeast" ? e.n : 0) })),
+    };
+  else if (rule.team && !slate.teams.has(rule.team)) no(`${rule.team} is not on this slate`);
   if (why) return { why };
   const chk = readLogic([out]);
   return chk.error ? { why: chk.error } : { rule: out, dropped };

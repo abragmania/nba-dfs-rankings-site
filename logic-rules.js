@@ -1,7 +1,7 @@
 // The check of Adam's optimizer logic rules (settings.logic), one copy for the engine (lineup/optimize.js imports and re-exports it), the app's kept
 // settings (slate/opt-settings.js) and the optimizer panel's Rules section (logic-screen.js), which refuses a rule with the same sentence before
 // anything is sent. It lives beside the page's files because the page can load only files from server/board. Pure: no DOM, no storage.
-import { SLOTS, SALARY_CAP } from "./slots.js?v=ad4866132d9a";
+import { SLOTS, SALARY_CAP } from "./slots.js?v=d35d037c5df1";
 
 const N = SLOTS.length;
 const isInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
@@ -17,6 +17,10 @@ const isPlain = (v) => v != null && typeof v === "object" && !Array.isArray(v);
  *   { id, name, on, kind: "stack", n, back, team? }
  *       a game stack with its bring-back (Adam 11:45 PM 12-26): in every lineup, for each team (or only `team`) with n or more men in it, at least `back` men are from
  *       its opponent that night. n is 2 to 7, back 1 to 6, together at most 8. It asks for no stack: a lineup where no team reaches n meets it.
+ *   { id, name, on, kind: "expo", set: SET, n, max }
+ *       a limit over the build (Adam 11:45 PM 12-26): at most max percent of its lineups, rounded down, hold n or more men of SET. n is 1 to 8, max a whole number 0 to 99.
+ * share: a group, if or stack rule may also carry share, a whole number 1 to 99: the rule holds in at least that percent of the build's lineups, rounded to the nearest whole
+ *   lineup and never under 1, spread through the build; the others are free of it, and its raises and cuts score only the lineups asked. Absent, it binds every lineup.
  * id: text of 1 to 40 characters, unique in the list. name: text of at most 80 characters. on: true or false; an off rule is kept and never read by a search.
  * SET: { men: [dk_id, ...] } (1 to 30 named men), or one or more of { team: "BOS", game: "BOS@NYK", position: "PG", salaryMin: 7000, salaryMax: 4000, ownUnder: 5,
  *   ownOver: 30 }, the men matching every one given.
@@ -42,7 +46,9 @@ const isPlain = (v) => v != null && typeof v === "object" && !Array.isArray(v);
  * naming a team or game not on the slate is switched off by itself with a note; a rule his locked, hand-picked or pinned men already break is set aside, since they win, with a note; when no lineup can meet the rules in force,
  * the note names the rules that collide. A stack leaves out a team with no opponent on the slate, and one his held men already stack with no room left for its
  * bring-back, and stays on for the other teams with a note; it is off or set aside when none is left. result.logic then says, per rule, its state and how many
- * lineups it touched (logicReport).
+ * lineups it touched (logicReport), or for a shared rule and an expo limit how many lineups against how many asked or allowed. A shared rule never
+ * ends a build, even of one lineup: the lineups that cannot hold it are made without it, the rules earlier in his list first served, and the note says how many it is in
+ * (lineup/share.js).
  */
 export const LOGIC_MAX_RULES = 40;
 export const LOGIC_MAX_DEPTH = 6;
@@ -51,10 +57,15 @@ export const LOGIC_MAX_EFFECTS = 10,
   LOGIC_MAX_PARTS = 10,
   LOGIC_MAX_MEN = 30;
 const LOGIC_RULE_KEYS = {
-  group: ["id", "name", "on", "kind", "set", "min", "max"],
-  if: ["id", "name", "on", "kind", "when", "then"],
-  stack: ["id", "name", "on", "kind", "n", "back", "team"],
+  group: ["id", "name", "on", "kind", "share", "set", "min", "max"],
+  if: ["id", "name", "on", "kind", "share", "when", "then"],
+  stack: ["id", "name", "on", "kind", "share", "n", "back", "team"],
+  expo: ["id", "name", "on", "kind", "set", "n", "max"],
 };
+/** The least and most percent of a build's lineups a shared rule can be asked to hold in, and the most an expo limit can allow. */
+export const SHARE_MIN_PCT = 1,
+  SHARE_MAX_PCT = 99,
+  EXPO_MAX_PCT = 99;
 /** The least and most men a stack's n and its bring-back can be. */
 export const STACK_MIN_N = 2,
   STACK_MAX_N = 7,
@@ -195,6 +206,16 @@ function logicStackProblem(rule) {
     : null;
 }
 
+/** Why a limit over the build's lineups cannot be used, or null. */
+function logicExpoProblem(rule) {
+  const why = logicSetProblem(rule.set);
+  if (why) return why;
+  if (!isInt(rule.n, 1, N)) return `a limit over the lineups needs n, a whole number of men from 1 to ${N}.`;
+  return isInt(rule.max, 0, EXPO_MAX_PCT)
+    ? null
+    : `a limit over the lineups needs max, a whole percent of them from 0 to ${EXPO_MAX_PCT}.`;
+}
+
 /** Why one rule cannot be used, or null; ids collects the ids seen so far. */
 function logicRuleProblem(rule, x, ids) {
   const at = `Logic rule ${x + 1}`;
@@ -206,12 +227,15 @@ function logicRuleProblem(rule, x, ids) {
   if (typeof rule.name !== "string" || rule.name.length > 80) return `${at} needs a name of at most 80 characters.`;
   const label = `Logic rule ${x + 1} (${shortText(rule.name || rule.id)})`;
   if (typeof rule.on !== "boolean") return `${label} needs "on" set to true or false.`;
-  if (!Object.hasOwn(LOGIC_RULE_KEYS, rule.kind)) return `${label} must be of kind "group", "if" or "stack".`;
+  if (!Object.hasOwn(LOGIC_RULE_KEYS, rule.kind)) return `${label} must be of kind "group", "if", "stack" or "expo".`;
   const extra = extraKey(rule, LOGIC_RULE_KEYS[rule.kind]);
-  if (extra) return `${label} has a field a ${rule.kind} rule does not take: ${shortText(extra)}.`;
-  if (rule.kind === "stack") {
-    const stackWhy = logicStackProblem(rule);
-    return stackWhy ? `${label}: ${stackWhy}` : null;
+  if (extra)
+    return `${label} has a field ${rule.kind === "expo" ? "an" : "a"} ${rule.kind} rule does not take: ${shortText(extra)}.`;
+  if (Object.hasOwn(rule, "share") && !isInt(rule.share, SHARE_MIN_PCT, SHARE_MAX_PCT))
+    return `${label}: its share must be a whole percent of the lineups from ${SHARE_MIN_PCT} to ${SHARE_MAX_PCT}; leave it out for every lineup.`;
+  if (rule.kind === "stack" || rule.kind === "expo") {
+    const shapeWhy = rule.kind === "stack" ? logicStackProblem(rule) : logicExpoProblem(rule);
+    return shapeWhy ? `${label}: ${shapeWhy}` : null;
   }
   const why =
     rule.kind === "group"

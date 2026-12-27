@@ -2,11 +2,11 @@
 // limits so it doesn't cut it off while it's thinking"). The worker posts each finished lineup as it goes; the server keeps
 // them on the job, so a Stop or the safety ceiling ends the thread and answers with the finished lineups only. A lineup still
 // being searched at that moment never reached the job, so it is dropped, never returned partly built.
-import { Worker } from "../../site/shim/worker-threads.js?v=ad4866132d9a";
-import { warn } from "../../site/shim/log.js?v=ad4866132d9a";
-import { readExposure, limitMisses } from "./exposure.js?v=ad4866132d9a";
-import { DEFAULT_COUNT } from "../../slots.js?v=ad4866132d9a";
-import { NO_STEP_LIMIT, logicReport } from "./optimize.js?v=ad4866132d9a";
+import { Worker } from "../../site/shim/worker-threads.js?v=d35d037c5df1";
+import { warn } from "../../site/shim/log.js?v=d35d037c5df1";
+import { readExposure, limitMisses } from "./exposure.js?v=d35d037c5df1";
+import { DEFAULT_COUNT } from "../../slots.js?v=d35d037c5df1";
+import { NO_STEP_LIMIT, logicReport, ruleMisses } from "./optimize.js?v=d35d037c5df1";
 
 /** The one hard limit on a build: a safety net for a search that would never end, not a limit a real build should meet. */
 export const OPTIMIZE_CEILING_MS = 10 * 60 * 1000;
@@ -142,17 +142,24 @@ export function partialResult(reason, job, asked, ceilingMs, args = {}) {
     : job.lineups;
   const open = gpp && !(args.settings?.variancePct > 0) ? job.lineups.filter((l) => !l.proven).length : 0;
   const openNote = open ? `${open} of ${done} lineups are the best found, not proven best.` : "";
+  const logic = job.logic ? logicReport(job.logic, lineups) : null; // his logic rules on the lineups that finished
+  const missed = logic ? ruleMisses(job.logic, logic, done) : ""; // and what those lineups are short of his shared rules and limits over the build
   const base = {
     lineups,
     skipped: job.skipped,
-    note: openNote || null,
+    note: [openNote, missed].filter(Boolean).join(" ") || null,
     error: null,
-    ...(job.logic ? { logic: logicReport(job.logic, lineups) } : {}), // his logic rules on the lineups that finished
+    ...(logic ? { logic } : {}),
   };
   if (done >= of) return base; // the last lineup had just come in: the batch is whole
   const exposure = readExposure(args.settings?.exposure).exposure ?? {};
   const name = (id) => (args.players ?? []).find((p) => p.dk_id === id)?.name ?? id;
-  const note = [partialNote(reason, done, of, ceilingMs), openNote, limitMisses(exposure, of, job.lineups, name)]
+  const note = [
+    partialNote(reason, done, of, ceilingMs),
+    openNote,
+    limitMisses(exposure, of, job.lineups, name),
+    missed,
+  ]
     .filter(Boolean)
     .join(" ");
   return { ...base, note, partial: { reason, done, of, missing: of - done } };

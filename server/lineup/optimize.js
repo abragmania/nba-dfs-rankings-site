@@ -14,11 +14,12 @@ import {
   arrangeForLateSwap,
   checkLineup,
   isSalary,
-} from "../../slots.js?v=ad4866132d9a";
-import { EPS, buildBound } from "./bound.js?v=ad4866132d9a";
-import { readExposure, countLimits, limitStart, buildLimited } from "./exposure.js?v=ad4866132d9a";
-import { fastLineup, checkFastLineup, jitter, seededRandom } from "./fast-search.js?v=ad4866132d9a";
-import { findCollision, collisionWords, ruleLabel, listWords } from "./collisions.js?v=ad4866132d9a";
+} from "../../slots.js?v=d35d037c5df1";
+import { EPS, buildBound } from "./bound.js?v=d35d037c5df1";
+import { readExposure, countLimits, limitStart, buildLimited } from "./exposure.js?v=d35d037c5df1";
+import { buildShared, shareCount, limitCount } from "./share.js?v=d35d037c5df1";
+import { fastLineup, checkFastLineup, jitter, seededRandom } from "./fast-search.js?v=d35d037c5df1";
+import { findCollision, collisionWords, ruleLabel, listWords, lineupMeeting, atomsIn } from "./collisions.js?v=d35d037c5df1";
 import {
   isNum,
   byIdOrder,
@@ -30,9 +31,9 @@ import {
   ruleFires,
   condRange,
   boostedTotal,
-} from "./exact-search.js?v=ad4866132d9a"; // the exact search, split out
-import { outFor, OUT_WHY, UNKNOWN_WHY } from "../../figures.js?v=ad4866132d9a";
-import { BUILD_ON } from "../../floor.js?v=ad4866132d9a";
+} from "./exact-search.js?v=d35d037c5df1"; // the exact search, split out
+import { outFor, OUT_WHY, UNKNOWN_WHY } from "../../figures.js?v=d35d037c5df1";
+import { BUILD_ON } from "../../floor.js?v=d35d037c5df1";
 import {
   readOwnRules,
   ruleCounts,
@@ -41,8 +42,8 @@ import {
   noFigureNote,
   liftForHeld,
   ownHits,
-} from "../../own-rules.js?v=ad4866132d9a";
-import { readLogic, LOGIC_MAX_RULES, LOGIC_MAX_DEPTH, LOGIC_MAX_TESTS } from "../../logic-rules.js?v=ad4866132d9a";
+} from "../../own-rules.js?v=d35d037c5df1";
+import { readLogic, LOGIC_MAX_RULES, LOGIC_MAX_DEPTH, LOGIC_MAX_TESTS } from "../../logic-rules.js?v=d35d037c5df1";
 
 const N = SLOTS.length;
 /** The reasons a man not playing, or whose playing is not known, is in the skipped list: one copy in board/figures.js, which the page's skipped words read too (card-row.js skippedWords). */
@@ -256,9 +257,23 @@ const settleRule = (rule, who) =>
 
 /**
  * One settled rule as exact-search.js reads it: { x (its place in his list), id, cond, eff, sets, fresh, stack? }. eff are its limits; sets its raises and cuts, [{ a, f }]
- * with f the factor; fresh marks the shapes the bound prices and an exact build starts from a seed for (exact-search.js logicRows).
+ * with f the factor; fresh marks the shapes the bound prices and an exact build starts from a seed for (exact-search.js logicRows). An expo limit reads as the rule it puts
+ * on a lineup once no more may reach n, at most n - 1 of its men.
  */
 function compileRule(rule, atomOf, x) {
+  if (rule.kind === "expo")
+    return {
+      x,
+      id: rule.id,
+      cond: null,
+      eff: [{ a: atomOf(rule.set), min: 0, max: rule.n - 1 }],
+      sets: [],
+      fresh: true,
+    };
+  if (rule.share != null) {
+    const { share, ...whole } = rule;
+    return { ...compileRule(whole, atomOf, x), fresh: true };
+  }
   if (rule.kind === "stack")
     return {
       x,
@@ -320,7 +335,7 @@ function logicNamed(rule) {
     else c.of.forEach(walk);
   };
   if (rule.kind === "stack") addSet({ team: rule.team });
-  else if (rule.kind === "group") addSet(rule.set);
+  else if (rule.kind === "group" || rule.kind === "expo") addSet(rule.set);
   else {
     walk(rule.when);
     rule.then.forEach((e) => addSet(e.set));
@@ -441,7 +456,7 @@ function trimRule(rule, unusable) {
     const parts = vals.filter((v) => v !== and);
     return parts.length ? { type: c.type, of: parts } : and;
   };
-  if (rule.kind === "group") {
+  if (rule.kind === "group" || rule.kind === "expo") {
     const set = trimSet(rule.set);
     short(rule.set, set, rule.min ?? 0);
     return { rule: set === rule.set ? rule : { ...rule, set }, dropped, off };
@@ -473,9 +488,11 @@ const OWN_RULE_OFF = "it reads projected ownership, which only GPP builds use";
  * this run (not on the slate, excluded, Out or missing a figure) is dropped from the rule's sets and the rule stays on for the rest, with a note (trimRule says
  * when the whole rule is off instead); a rule naming a team or game not on the slate is switched off by itself; a rule his held men already break is set aside,
  * since his locks win. In Cash (mode) a rule that reads projected ownership is switched off by itself; ownRules lists the rules in force that read it. A stack leaves
- * out the teams stackFor names and stays on for the others. Pure.
+ * out the teams stackFor names and stays on for the others. count: the lineups asked, which a shared rule and an expo limit are counted on; oneByOne: each lineup is a
+ * choice for one entry of many (a late swap re-fill), so every one holds the shared rules and none reaches an expo limit: true of the entries together then too. With such rules
+ * in force lx also has shared and expos (runLimited), and their rows asked or most. Pure.
  */
-export function logicPlan(rules, { players, lockedMen, pool, skipped, exSet, held, mode }) {
+export function logicPlan(rules, { players, lockedMen, pool, skipped, exSet, held, mode, count, oneByOne = false }) {
   if (!rules?.length) return null;
   const byId = new Map(players.map((p) => [p.dk_id, p]));
   const usable = new Set([...lockedMen, ...pool].map((p) => p.dk_id));
@@ -497,6 +514,8 @@ export function logicPlan(rules, { players, lockedMen, pool, skipped, exSet, hel
   const opps = opponentsOf(players);
   const rows = [],
     active = [],
+    shared = [],
+    expos = [],
     notes = [],
     inForce = [...rules],
     ownRules = [];
@@ -537,9 +556,11 @@ export function logicPlan(rules, { players, lockedMen, pool, skipped, exSet, hel
       const men = over ? lockedMen.filter(atoms[over.a].test).map((p) => p.name ?? p.dk_id) : [];
       const why = stack?.heldWon
         ? listWords(stack.gone.map((g) => g.why))
-        : over
-          ? `${listWords(men)} ${men.length === 1 ? "is" : "are"} ${held} and the rule ${over.max === 0 ? "forbids" : `allows at most ${over.max} of`} ${men.length === 1 ? "him" : "them"}`
-          : `the ${N} ${held} men break it`;
+        : over && rule.kind === "expo"
+          ? `${listWords(men)} ${men.length === 1 ? "is" : "are"} ${held}, so every lineup holds ${rule.n} or more of its men, where it allows that in at most ${rule.max}% of them`
+          : over
+            ? `${listWords(men)} ${men.length === 1 ? "is" : "are"} ${held} and the rule ${over.max === 0 ? "forbids" : `allows at most ${over.max} of`} ${men.length === 1 ? "him" : "them"}`
+            : `the ${N} ${held} men break it`;
       row.state = "held_won";
       row.why = why.charAt(0).toUpperCase() + why.slice(1) + ".";
       notes.push(`Rule ${ruleLabel(rule)} is set aside for this build, since your held men win over it: ${why}.`);
@@ -554,19 +575,57 @@ export function logicPlan(rules, { players, lockedMen, pool, skipped, exSet, hel
       row.why = `Stays on without ${names}: ${why}.`;
       notes.push(`Rule ${ruleLabel(rule)} stays on without ${names} for this build: ${why}.`);
     }
-    active.push(compiled);
+    if (rule.kind === "expo") {
+      row.most = oneByOne ? 0 : limitCount(count, rule.max);
+      if (row.most === 0 && rule.max > 0 && !oneByOne)
+        notes.push(
+          `Rule ${ruleLabel(rule)}: ${rule.max}% of ${count} lineup${count === 1 ? "" : "s"} allows 0, so none holds ${rule.n} or more of its men.`,
+        );
+      expos.push({ ...compiled, most: row.most, label: ruleLabel(rule) });
+    } else if (rule.share != null) {
+      row.asked = oneByOne ? count : shareCount(count, rule.share);
+      shared.push({
+        ...compiled,
+        want: row.asked,
+        scores: compiled.sets.length > 0,
+        scoresOnly: !compiled.eff.length && !compiled.stack,
+      });
+    } else active.push(compiled);
   });
+  const counted = shared.length > 0 || expos.length > 0;
   // A rule's limits bind as in stage 1 (rules); its raises and cuts score the lineups it holds for (boosts, exact-search.js boostDelta). A rule may have both.
-  const lx = active.length
-    ? { atoms, rules: active.filter((r) => r.eff.length || r.stack), boosts: active.filter((r) => r.sets.length) }
-    : null;
-  return { lx, state: { rows, rules: inForce }, notes, ownRules };
+  const lx =
+    active.length || counted
+      ? {
+          atoms,
+          rules: active.filter((r) => r.eff.length || r.stack),
+          boosts: active.filter((r) => r.sets.length),
+          ...(counted ? { shared, expos } : {}),
+        }
+      : null;
+  return { lx, state: { rows, rules: inForce, ...(counted ? { count, oneByOne } : {}) }, notes, ownRules };
+}
+
+/** The rules one lineup of a build with shared rules or expo limits is searched under: those of every lineup, the shared ones it must hold (on) and the limits it must stay under (shut); null with none. */
+function rulesUnder(lx, on, shut) {
+  const byPlace = (a, b) => a.x - b.x;
+  const rules = [...lx.rules, ...on.filter((r) => r.eff.length || r.stack), ...shut].sort(byPlace),
+    boosts = [...lx.boosts, ...on.filter((r) => r.sets.length)].sort(byPlace);
+  if (!rules.length && !boosts.length) return null;
+  // The sets only other rules read count nobody here: the fast search keeps men in different sets apart, which is work for nothing.
+  const read = new Set([
+    ...rules.flatMap(atomsIn),
+    ...boosts.flatMap((r) => [...atomsIn({ ...r, eff: [] }), ...r.sets.map((e) => e.a)]),
+  ]);
+  return { atoms: lx.atoms.map((atom, a) => (read.has(a) ? atom : { ...atom, test: () => false })), rules, boosts };
 }
 
 /**
  * Per rule after a build (or the lineups a stopped build finished: build-run.js partialResult): its row from logicPlan with touched, how many of these lineups it
  * touched, for a rule in force. An if-then rule touches a lineup its condition holds for; a stack one where a team it binds has n men or more; a group limit one whose count sits at its min or its max. A rule in
- * force that touched none says so in `words`. Null with no rules. Pure.
+ * force that touched none says so in `words`. A shared rule's row has held, the lineups that hold it (that scored it, for one that raises or cuts: lineup.share_rules), beside
+ * asked, and short when that is fewer; an expo limit's has reached, the lineups with n or more of its men, beside most. Either's touched is that count and its words say it.
+ * Null with no rules. Pure.
  */
 export function logicReport(state, lineups) {
   if (!state) return null;
@@ -576,6 +635,20 @@ export function logicReport(state, lineups) {
   return state.rows.map((row, x) => {
     const rule = compiled[x];
     if (!rule) return { ...row };
+    const of = `${lineups.length} lineup${lineups.length === 1 ? "" : "s"}`;
+    if (row.most != null) {
+      const reached = counts.filter((cnt) => cnt[rule.eff[0].a] > rule.eff[0].max).length;
+      const words = `${reached} of ${of} hold${reached === 1 ? "s" : ""} ${state.rules[x].n} or more of its men (at most ${row.most} allowed).`;
+      return { ...row, touched: reached, reached, words };
+    }
+    if (row.asked != null) {
+      const scores = rule.sets.length > 0;
+      const held = scores
+        ? lineups.filter((l) => l.share_rules?.includes(row.id)).length
+        : counts.filter((cnt) => ruleHolds(rule, cnt)).length;
+      const words = `${scores ? "Scored" : "Held in"} ${held} of ${of} (${row.asked} asked).`;
+      return { ...row, touched: held, held, short: held < row.asked, words };
+    }
     const touched = counts.filter((cnt) => {
       if (rule.cond || rule.stack) return ruleFires(rule, cnt);
       const e = rule.eff[0],
@@ -584,6 +657,32 @@ export function logicReport(state, lineups) {
     }).length;
     return { ...row, touched, ...(touched ? {} : { words: "It touched no lineup in this build." }) };
   });
+}
+
+/**
+ * What fell short of his shared rules and expo limits, as sentences for the note; "" when nothing did, with no such rule, or with no lineup made (the note then says why). rows:
+ * logicReport's, of `made` lineups. A limit counts as passed when its share of the lineups that came back is over it, as a Max % does in a short batch (exposure.js limitMisses).
+ */
+export function ruleMisses(state, rows, made) {
+  if (!state?.count || !made) return "";
+  return rows
+    .flatMap((row, x) => {
+      const rule = state.rules[x];
+      if (row.short)
+        return state.oneByOne
+          ? [
+              `Rule ${ruleLabel(rule)} is in ${row.held} of this entry's ${made} fill${made === 1 ? "" : "s"}: no other was found that holds it.`,
+            ]
+          : [
+              `Rule ${ruleLabel(rule)} is in ${row.held} of the ${row.asked} lineup${row.asked === 1 ? "" : "s"} asked.`,
+            ];
+      return row.most != null && (row.reached / made) * 100 > rule.max
+        ? [
+            `Rule ${ruleLabel(rule)}: ${row.reached} of these ${made} lineup${made === 1 ? "" : "s"} hold${row.reached === 1 ? "s" : ""} ${rule.n} or more of its men, over its ${rule.max}%.`,
+          ]
+        : [];
+    })
+    .join(" ");
 }
 
 /** " around the men you hold (A, B)" in a Late Optimize run that holds men, "" in any other. */
@@ -1043,8 +1142,10 @@ export function preparePool(players, mode, s, lockSet, exSet) {
  * 2:58 PM ET 2026-10-29: "that doesn't mean he HAS to be locked in at SG ... He can play either position").
  * late (build-route.js, a Late Optimize run): `locked` are his Lock men of that run, at any slot around the pins, so a refusal names the men held
  * and an at-most ownership rule they already break is held to what they hold, as for pinned men.
+ * oneEntry (lateswap/actions.js runFill, a spot's re-fill on the Entries screen, with pins or none): the lineups are choices for one entry, not a build, so his shared rules and
+ * expo limits are read on each of them (logicPlan, oneByOne).
  * settings.logic (Adam's logic rules, the shape in the comment above readLogic): every lineup meets every rule in force, in Cash and GPP, every search path
- * (exposure limits and late swap's fills included). With rules the result carries `logic`, one row per rule (logicReport), and its note names each rule
+ * (exposure limits and late swap's fills included); a rule with a share holds in that many of them and an expo limit counts them (share.js). With rules the result carries `logic`, one row per rule (logicReport), and its note names each rule
  * switched off or set aside. When no lineup can be built the note names those of his settings that collide, rules or limits (collisions.js).
  * onProgress (the server's worker, lineup/build-run.js): called with { done: 0, of, skipped, logic? } once the search starts, then with
  * { done, of, lineup } as each lineup finishes. It changes nothing about the search or its result.
@@ -1061,6 +1162,7 @@ export function optimize({
   random = Math.random,
   seed = null,
   late = false,
+  oneEntry = false,
 }) {
   if (mode !== "Cash" && mode !== "GPP") return fail([], 'Mode must be "Cash" or "GPP".');
   if (seed !== null && !isSeed(seed)) return fail([], `The seed must be a whole number from 0 to ${MAX_SEED}.`);
@@ -1090,6 +1192,7 @@ export function optimize({
   if (handProblem) return fail([], handProblem);
   s.hand = handPicked.length > 0;
   s.late = late === true;
+  s.oneEntry = oneEntry === true;
   const lockIds = new Set([...locked, ...handPicked]);
   const result = runSearch(players, mode, s, lockIds, exSet, refMs, onProgress);
   // A man Out who is held anyway (locked, hand-picked or pinned) is his own choice and is honoured with no note (Adam 2:59 PM 12-24: no warnings about Out men in lineups).
@@ -1122,7 +1225,9 @@ export function optimize({
       if (!hit.sure) rows[x].collides_maybe = true;
     }
     result.logic = rows;
-    if (s.logicNotes.length) result.note = [result.note, ...s.logicNotes].filter(Boolean).join(" ");
+    const missed = ruleMisses(s.logicState, rows, result.lineups.length);
+    if (missed || s.logicWhy || s.logicNotes.length)
+      result.note = [result.note, missed, s.logicWhy, ...s.logicNotes].filter(Boolean).join(" ");
   }
   if (s.usable && !result.error) {
     // One sentence for his ownership rules and the logic rules that read ownership alike. Last: the foot of the result.
@@ -1141,15 +1246,17 @@ const stepsNote = (s, r, found) =>
 /**
  * The search a build under Min % and Max % uses (exposure.js): the men `held` count as locked for this one lineup and the men
  * in `out` leave the pool. A cut counts every man the new lineup is sure to share with an earlier one, since who is held changes
- * from lineup to lineup. Dropping men keeps the pool's order, so ties break as they do without limits.
+ * from lineup to lineup. Dropping men keeps the pool's order, so ties break as they do without limits. under ({ key, s }, ruleChoices): the settings one lineup is
+ * searched with when the rules in force change from lineup to lineup too; without it, the build's own.
  */
-function limitedSearch(lockedMen, pool, mode, s) {
+function limitedSearch(lockedMen, pool, mode, build) {
   const byId = new Map(pool.map((p) => [p.dk_id, p]));
   const contexts = new Map();
   const noLineup = new Set(); // fast build: held and out sets shown to have no lineup; the lineups built only tighten, so none stays none
-  const keyOf = (held, out) => JSON.stringify([[...held].sort(), [...out].sort()]);
-  const contextFor = (held, out) => {
-    const key = keyOf(held, out);
+  const keyOf = (held, out, under) => JSON.stringify([[...held].sort(), [...out].sort(), under?.key]);
+  const contextFor = (held, out, under) => {
+    const key = keyOf(held, out, under),
+      s = under?.s ?? build;
     if (contexts.has(key)) return contexts.get(key);
     const men = [...lockedMen, ...held.map((id) => byId.get(id))];
     const left = pool.filter((p) => !out.has(p.dk_id) && !held.includes(p.dk_id));
@@ -1163,9 +1270,10 @@ function limitedSearch(lockedMen, pool, mode, s) {
     contexts.set(key, ctx);
     return ctx;
   };
-  return (held, out, built, firstFit) => {
-    if (noLineup.has(keyOf(held, out))) return { ids: null, proven: true };
-    const ctx = contextFor(held, out);
+  return (held, out, built, firstFit, under = null) => {
+    const s = under?.s ?? build;
+    if (noLineup.has(keyOf(held, out, under))) return { ids: null, proven: true };
+    const ctx = contextFor(held, out, under);
     if (!ctx) return { ids: null, proven: true };
     const sure = ctx.lockedMen.map((p) => p.dk_id);
     const room = built.map((ids) => N - s.minUnique - sure.filter((id) => ids.includes(id)).length);
@@ -1177,12 +1285,68 @@ function limitedSearch(lockedMen, pool, mode, s) {
     const ids = set && [...sure, ...set.map((i) => ctx.sorted[i].dk_id)];
     if (!s.fast) return { ids, proven };
     if (!firstFit) s.fastRun.lastProven = proven;
-    if (!ids && proven) noLineup.add(keyOf(held, out));
+    if (!ids && proven) noLineup.add(keyOf(held, out, under));
     return { ids, proven: Boolean(ids) || proven }; // a fast lineup not proven best is still a lineup: the batch goes on
   };
 }
 
-/** A build with a Min % or Max % that binds: the start checks, then the batch (exposure.js). */
+/** The settings of a build with shared rules or expo limits by the ones a lineup is asked: (on, shut) -> { key, s }, one copy of s per choice, holding rulesUnder and the lineup share.js's look found. */
+function ruleChoices(s) {
+  const made = new Map();
+  return (on, shut) => {
+    const key = [on, shut].map((list) => list.map((r) => r.x).sort((a, b) => a - b)).join("|");
+    if (!made.has(key)) made.set(key, { key, s: { ...s, lx: rulesUnder(s.lx, on, shut), metLineup: null } });
+    return made.get(key);
+  };
+}
+
+/** What buildShared (share.js) asks of the optimizer: whether a lineup exists, the best one, and what a lineup's men do to each rule. choice: ruleChoices of this build. */
+function sharedParts({ lockedMen, pool }, mode, s, choice, search) {
+  const byId = new Map([...lockedMen, ...pool].map((p) => [p.dk_id, p]));
+  const counted = new WeakMap(); // a lineup's men of each set: every rule asks, over and over
+  const countsOf = (ids) => {
+    if (!counted.has(ids)) {
+      const men = ids.map((id) => byId.get(id));
+      counted.set(
+        ids,
+        s.lx.atoms.map((atom) => men.filter(atom.test).length),
+      );
+    }
+    return counted.get(ids);
+  };
+  return {
+    shares: s.lx.shared,
+    expos: s.lx.expos,
+    search: (held, out, built, on, shut) => {
+      const r = search(held, out, built, false, choice(on, shut));
+      return { ...r, best: s.fast ? s.fastRun.lastProven : r.proven }; // read now: a later look for another lineup overwrites it
+    },
+    exists: (held, out, on, shut) => {
+      const under = choice(on, shut).s,
+        men = [...lockedMen, ...held.map((id) => byId.get(id))],
+        left = pool.filter((p) => !out.has(p.dk_id) && !held.includes(p.dk_id));
+      if (startProblem(men, left, under)) return false;
+      const found = lineupMeeting({ pool: left, lockedMen: men, mode, s: under });
+      if (found) under.metLineup = found;
+      return found && found.map((p) => p.dk_id);
+    },
+    holds: (rule, ids) => ruleHolds(rule, countsOf(ids)),
+    reaches: (limit, ids) => countsOf(ids)[limit.eff[0].a] > limit.eff[0].max,
+  };
+}
+
+/** Why the shared rules in none of a build's lineups are in none, as the collision notes word it (collisions.js): each with the rules of every lineup; "" when nothing can be named. */
+function sharedWhy(run, mode, s, choice, lineups) {
+  const rows = logicReport(s.logicState, lineups);
+  const always = s.lx.expos.filter((e) => e.most === 0);
+  return s.lx.shared
+    .filter((rule) => rows[rule.x].held === 0)
+    .map((rule) => collideNote(run, mode, { ...choice([rule], always).s }))
+    .filter(Boolean)
+    .join(" ");
+}
+
+/** A build with a Min % or Max % that binds, or with shared rules or expo limits: the start checks, then the batch (exposure.js, share.js). */
 function runLimited(limits, players, { lockedMen, pool, skipped, lockSet }, mode, s, exSet, refMs, onProgress) {
   const byId = new Map(players.map((p) => [p.dk_id, p]));
   const usable = new Set(pool.map((p) => p.dk_id));
@@ -1203,34 +1367,51 @@ function runLimited(limits, players, { lockedMen, pool, skipped, lockSet }, mode
   const lineups = [];
   onProgress?.(startProgress(s, skipped));
   const run = { players, lockSet, exSet, lockedMen, pool };
-  const clash = earlyClash(run, mode, s);
+  const choice = s.lx?.shared ? ruleChoices(s) : null;
+  // What binds every lineup, and so can leave none: a limit that allows none among them, never a shared rule, even one asked of them all.
+  const whole = choice
+    ? choice(
+        [],
+        s.lx.expos.filter((e) => e.most === 0),
+      ).s
+    : s;
+  const clashOf = (find) => {
+    const words = find(whole);
+    if (words) s.logicCollide = whole.logicCollide;
+    return words;
+  };
+  const clash = clashOf((all) => earlyClash(run, mode, all));
   if (clash) return { lineups, skipped, note: clash, error: null };
-  const addLineup = (ids, proven) => {
-    lineups.push(
-      lineupOf(
-        ids.map((id) => byId.get(id)),
-        s.fast ? s.fastRun.lastProven : proven,
-        refMs,
-        s.pinned,
-        s.lx,
-        s.buildOn,
-      ),
+  const addLineup = (ids, proven, on = null) => {
+    const lineup = lineupOf(
+      ids.map((id) => byId.get(id)),
+      s.fast && !on ? s.fastRun.lastProven : proven, // a build with shared rules hands in the lineup's own (sharedParts)
+      refMs,
+      s.pinned,
+      on ? rulesUnder(s.lx, on, []) : s.lx,
+      s.buildOn,
     );
+    if (on) lineup.share_rules = on.map((rule) => rule.id); // the shared rules it was built under: a stopped build counts a raise's lineups by it
+    lineups.push(lineup);
     onProgress?.({ done: lineups.length, of: s.count, lineup: lineups.at(-1) });
   };
-  const note = buildLimited({
+  const search = limitedSearch(lockedMen, pool, mode, s);
+  const batch = {
     exposure: s.exposure,
     count: s.count,
     limits,
-    search: limitedSearch(lockedMen, pool, mode, s),
+    search,
     addLineup,
     nameOf,
     stepsNote: (r, found) => (s.fast ? fastStopNote(r) : stepsNote(s, r, found)),
-    carryOn: s.fast,
-  });
-  // Not known here whether his settings or a Min % or Max % left none, so the look at all of them is made.
-  const collide = lineups.length ? null : collideNote(run, mode, s);
-  return { lineups, skipped, note: collide ?? (s.fast ? finishFast(lineups, s, note) : note), error: null };
+  };
+  const made = choice
+    ? buildShared({ ...batch, ...sharedParts(run, mode, s, choice, search) })
+    : { note: buildLimited({ ...batch, carryOn: s.fast }), noneSure: false };
+  if (choice && lineups.length) s.logicWhy = sharedWhy(run, mode, s, choice, lineups);
+  // Without noneSure it is not known here whether his settings or a Min % or Max % left none, so the look at all of them is made.
+  const collide = lineups.length ? null : clashOf((all) => collideNote(run, mode, all, { noneSure: made.noneSure }));
+  return { lineups, skipped, note: collide ?? (s.fast ? finishFast(lineups, s, made.note) : made.note), error: null };
 }
 
 /** The progress message as the search starts; it carries the logic rules' state when he has rules, so a stopped build can still report them (build-run.js). */
@@ -1249,7 +1430,17 @@ function runSearch(players, mode, s, lockIds, exSet, refMs, onProgress) {
   s.usable = [...lockedMen, ...pool]; // the men an ownership rule could count, for the no-figure note
   s.typedRules = s.ownRules; // as he wrote them, for the words of a collision: late swap may lift a count below
   if (latePinned(s) || s.late) ({ rules: s.ownRules, note: s.liftNote } = liftForHeld(s.ownRules, lockedMen)); // late swap: a broken at most is held, not refused
-  const plan = logicPlan(s.logic, { players, lockedMen, pool, skipped, exSet, held: heldWord(s), mode });
+  const plan = logicPlan(s.logic, {
+    players,
+    lockedMen,
+    pool,
+    skipped,
+    exSet,
+    held: heldWord(s),
+    mode,
+    count: s.count,
+    oneByOne: s.oneEntry,
+  });
   s.logicOwnRules = plan?.ownRules ?? [];
   s.lx = plan?.lx ?? null; // exact-search.js buildContext reads it; null leaves every search as it was
   s.logicState = plan?.state ?? null;
@@ -1275,7 +1466,7 @@ function runSearch(players, mode, s, lockIds, exSet, refMs, onProgress) {
   const problem = startProblem(lockedMen, pool, s);
   if (problem) return done([], problem);
   const limits = countLimits(s.exposure, s.count);
-  if (limits.size) return runLimited(limits, players, prep, mode, s, exSet, refMs, onProgress);
+  if (limits.size || s.lx?.shared) return runLimited(limits, players, prep, mode, s, exSet, refMs, onProgress);
 
   onProgress?.(startProgress(s, skipped));
   const run = { players, ...prep, exSet };

@@ -1,7 +1,7 @@
 // The optimizer panel's click, input, slate-change and late-swap handlers with the low-rule helpers, moved out of panel.js.
-import { enterLateSwap, lsInput, refresh, runClock, lsClick, lsReplace } from "./lateswap-panel.js?v=ad4866132d9a";
-import { loadLate, keepNote, fetchLate, holdLate, waitLate, markSeated } from "./late-keep.js?v=ad4866132d9a";
-import { clearLoad, readLoad } from "./late-load.js?v=ad4866132d9a";
+import { enterLateSwap, lsInput, refresh, runClock, lsClick, lsReplace } from "./lateswap-panel.js?v=d35d037c5df1";
+import { loadLate, keepNote, fetchLate, holdLate, waitLate, markSeated } from "./late-keep.js?v=d35d037c5df1";
+import { clearLoad, readLoad } from "./late-load.js?v=d35d037c5df1";
 import {
   readRaw,
   pinRaw,
@@ -12,8 +12,8 @@ import {
   saveLogicStore,
   readOpenBlocks,
   toggleOpenBlock,
-} from "./settings-panel.js?v=ad4866132d9a";
-import { readLogic } from "./logic-rules.js?v=ad4866132d9a";
+} from "./settings-panel.js?v=d35d037c5df1";
+import { readLogic } from "./logic-rules.js?v=d35d037c5df1";
 import {
   blankDraft,
   ruleToDraft,
@@ -27,7 +27,13 @@ import {
   addMan,
   dropMan,
   ruleSentence,
+  canEdit,
+  readShare,
+  ruleWith,
+  draftWith,
   blankQuick,
+  quickKind,
+  quickShow,
   quickRule,
   quickSay,
   quickSet,
@@ -40,17 +46,17 @@ import {
   quickAdded,
   quickBox,
   draftBox,
-} from "./logic-screen.js?v=ad4866132d9a";
-import { forgetFailedRead, noteOnSite, setsClick, setsInput } from "./rule-sets-ui.js?v=ad4866132d9a";
-import { savedClick, readSaved, retrySaved, loadSavedNames, savedNameInput } from "./saved-panel.js?v=ad4866132d9a";
-import { slotClick, readWork, retryWork, freshWork, clearLineup } from "./work-panel.js?v=ad4866132d9a";
-import { readLimitsByMode, perModeLimits } from "./row-limits.js?v=ad4866132d9a";
-import { freshOpt, optChanged, retireShared } from "./opt-store.js?v=ad4866132d9a";
-import { ruleKey, textOf } from "./opt-change.js?v=ad4866132d9a";
-import { nextExposureSort } from "./lineups-list.js?v=ad4866132d9a";
-import { tabClick, readSpotsFor, retrySpots, readBuildsFor, retryBuilds } from "./lineups-panel.js?v=ad4866132d9a";
-import { freshLt } from "./lineups-tab.js?v=ad4866132d9a";
-import { stopBuild, abandonBuild } from "./build-progress.js?v=ad4866132d9a";
+} from "./logic-screen.js?v=d35d037c5df1";
+import { forgetFailedRead, noteOnSite, setsClick, setsInput } from "./rule-sets-ui.js?v=d35d037c5df1";
+import { savedClick, readSaved, retrySaved, loadSavedNames, savedNameInput } from "./saved-panel.js?v=d35d037c5df1";
+import { slotClick, readWork, retryWork, freshWork, clearLineup } from "./work-panel.js?v=d35d037c5df1";
+import { readLimitsByMode, perModeLimits } from "./row-limits.js?v=d35d037c5df1";
+import { freshOpt, optChanged, retireShared } from "./opt-store.js?v=d35d037c5df1";
+import { ruleKey, textOf } from "./opt-change.js?v=d35d037c5df1";
+import { nextExposureSort } from "./lineups-list.js?v=d35d037c5df1";
+import { tabClick, readSpotsFor, retrySpots, readBuildsFor, retryBuilds } from "./lineups-panel.js?v=d35d037c5df1";
+import { freshLt } from "./lineups-tab.js?v=d35d037c5df1";
+import { stopBuild, abandonBuild } from "./build-progress.js?v=d35d037c5df1";
 import {
   N,
   MODES,
@@ -65,7 +71,7 @@ import {
   typeLimit,
   applyAll,
   removeOverride,
-} from "./panel.js?v=ad4866132d9a";
+} from "./panel.js?v=d35d037c5df1";
 
 export function onClick(X, e) {
   if (!X.P.ls) retryWork(X, own); // any panel click retries a working-lineup read that has not succeeded (work-panel.js)
@@ -82,6 +88,7 @@ export function onClick(X, e) {
   const { P } = X,
     d = t.dataset,
     res = P.results[P.mode];
+  P.lgSh = null; // a rule's share box left blank or unread closes with the next press
   const set = (patch) => {
     Object.assign(P, patch);
     render(X);
@@ -158,23 +165,21 @@ export function onClick(X, e) {
     }
     // The Rules section (logic-screen.js): his rules per mode, the editor as a sentence of choices.
     case "lgnew":
-      return openRule(X, blankDraft(d.k === "if" ? "if" : "group", logicList(P)), null);
+      return openRule(X, blankDraft(d.k === "if" || d.k === "stack" ? d.k : "group", logicList(P)), null);
     case "lgedit": {
       const rule = logicList(P).find((r) => r.id === d.id);
-      return rule ? openRule(X, ruleToDraft(rule), rule.id) : undefined;
+      return rule && canEdit(rule) ? openRule(X, ruleToDraft(rule), rule.id) : undefined;
     }
+    case "lgshare":
+      return openShare(X, d.id ?? null);
     case "lgcancel":
       P.lgEd = null;
       return render(X);
     case "lgsave":
       return saveRule(X);
     case "lgon": {
-      const list = logicList(P);
-      if (!list.some((r) => r.id === d.id)) return;
-      return setLogic(
-        X,
-        list.map((r) => (r.id === d.id ? { ...r, on: !r.on } : r)),
-      );
+      const rule = logicList(P).find((r) => r.id === d.id);
+      return rule ? patchRule(X, d.id, { on: !rule.on }) : undefined;
     }
     case "lgdel":
       return deleteRule(X, d.id);
@@ -198,7 +203,9 @@ export function onClick(X, e) {
       return editRule(X, (dr) => editDraft(dr, d.p, d.v));
     case "lgmanx":
       return editRule(X, (dr) => dropMan(dr, d.p, d.id));
-    // Quick rules (logic-screen.js quickHtml): the two short forms, saved through the long editor's own draft.
+    // Quick rules (logic-screen.js quickHtml): the short forms, one on show, saved through the long editor's own draft.
+    case "qrtab":
+      return quick(X, (q) => quickShow(q, d.k));
     case "qrstep":
       return quick(X, (q) => quickStep(q, d.p, +d.v));
     case "qrman":
@@ -210,7 +217,7 @@ export function onClick(X, e) {
     case "qrlinex":
       return quick(X, (q) => quickDropLine(q, +d.p));
     case "qradd":
-      return saveQuick(X, d.k === "if" ? "if" : "group");
+      return saveQuick(X, d.k === "if" || d.k === "stack" ? d.k : "group");
     case "varsw":
       P.raw.GPP.varOn = d.v;
       saveRaw(X.tryStore, "GPP", P.raw.GPP, X.ctx().name);
@@ -334,6 +341,42 @@ export function setLogic(X, list, { redraw = true } = {}) {
   return true;
 }
 
+/** One saved rule's name, on or share changed (a share of null: all lineups), kept; the open editor's draft of that rule takes the change too, so its Save never puts the old one back. */
+function patchRule(X, id, patch, opts) {
+  const { P } = X,
+    ed = P.lgEd;
+  const kept = setLogic(
+    X,
+    logicList(P).map((r) => (r.id === id ? ruleWith(r, patch) : r)),
+    opts,
+  );
+  if (kept && ed && ed === P.lgEd && ed.mode === P.mode && ed.editId === id) {
+    ed.draft = draftWith(ed.draft, patch);
+    if (opts?.redraw !== false) render(X);
+  }
+  return kept;
+}
+
+/** "in all lineups" pressed, on a saved rule (id) or in the open editor (null): the box for its percent of the lineups opens with the caret in it. */
+function openShare(X, id) {
+  if (id == null) editRule(X, (dr) => editDraft(dr, "share", ""));
+  else {
+    X.P.lgSh = { mode: X.P.mode, id, text: "" };
+    render(X);
+  }
+  const boxes = [...(X.el.querySelectorAll?.(id == null ? '[data-lge="share"]' : "[data-lgshare]") ?? [])];
+  boxes.find((b) => id == null || b.dataset.lgshare === id)?.focus?.();
+}
+
+/** A saved rule's percent of the lineups as he types it: one that reads is kept (blank is all), another is said under the rule and changes nothing. */
+function typeShare(X, id, text) {
+  const { P } = X;
+  if (!logicList(P).some((r) => r.id === id)) return;
+  P.lgSh = { mode: P.mode, id, text };
+  const out = readShare(text);
+  if (out.msg || !patchRule(X, id, { share: out.share })) render(X);
+}
+
 /** The editor opened on a draft: editId, the id of the rule it edits (null: a new rule). */
 function openRule(X, draft, editId) {
   X.P.setOpen = true;
@@ -381,7 +424,7 @@ function saveQuick(X, kind) {
   const { P } = X,
     qr = P.qr ?? blankQuick(),
     list = logicList(P);
-  const out = quickRule(kind, qr, list);
+  const out = quickRule(kind, qr, list, Date.now(), P.mode);
   const put = out.msg ? out : putRule(list, null, out.rule);
   if (put.msg) {
     P.qr = { ...qr, msg: put.msg, msgKind: kind, done: null };
@@ -413,7 +456,7 @@ async function deleteRule(X, id) {
 }
 
 /** "+ Rule" on a player's card: with a rule open in the long editor in this mode, he joins its first set of players (a has condition still empty takes him
- *  first); else the Build settings open on the Rules block's quick forms with him in the form last used, the group form ("at most 1 of") unless the IF form was (Adam 2:32 to
+ *  first); else the Build settings open on the Rules block's quick forms with him in the form on show, the group form ("at most 1 of") unless the IF form is (Adam 2:32 to
  *  2:34 PM 12-26). */
 export function ruleFor(X, id) {
   const { P } = X;
@@ -434,7 +477,8 @@ export function ruleFor(X, id) {
   X.el.querySelector?.(".qrs")?.scrollIntoView?.({ block: "nearest" });
 }
 
-/** The path of the open draft's first place a man can go: an empty "is in" condition, else the first set of players. Null when it has none. */
+/** The path of the open draft's first place a man can go: an empty "is in" condition, else the first set of players (a max exposure's too, a group draft). Null when it
+ *  has none, as a stack never has. */
 function firstManSpot(d) {
   const spots = [];
   const walk = (c, path) => {
@@ -442,6 +486,7 @@ function firstManSpot(d) {
     else if (c.t === "count" && c.set.by === "men") spots.push([1, `${path}.set`]);
     else if (c.of) c.of.forEach((x, i) => walk(x, `${path}.of.${i}`));
   };
+  if (d.kind === "stack") return null;
   if (d.kind === "group") return d.set.by === "men" ? "set" : null;
   walk(d.when, "when");
   d.then.forEach((e, i) => {
@@ -454,12 +499,13 @@ function firstManSpot(d) {
 export function onInput(X, e) {
   if (savedNameInput(X, e.target) || lsInput(X, e.target)) return; // lsInput: Late Optimize's own Lineups box
   if (setsInput(X.P, e.target)) return; // a rule set's name, or the set chosen (rule-sets-ui.js)
-  const { tl, b, lr, lge, lgq, lgname, qr, qrq } = e.target.dataset ?? {};
+  const { tl, b, lr, lge, lgq, lgname, lgshare, qr, qrq } = e.target.dataset ?? {};
+  if (lgshare != null) return typeShare(X, lgshare, e.target.value);
   // Quick rules: a choice redraws; a typed count or percent keeps its caret and only its form's sentence follows.
   if (qr != null) {
     X.P.qr = quickSet(X.P.qr ?? blankQuick(), qr, e.target.value);
     if (e.target.tagName === "SELECT") return render(X);
-    const kind = qr.startsWith("iff") ? "if" : "group",
+    const kind = quickKind(qr),
       say = X.el.querySelector?.(`[data-qrsay="${kind}"]`);
     if (say) say.textContent = quickSay(kind, X.P.qr, quickName(X));
     return;
@@ -482,13 +528,8 @@ export function onInput(X, e) {
     return render(X); // the men matching what is typed, under the box
   }
   if (lgname != null) {
-    const list = logicList(X.P);
-    if (!list.some((r) => r.id === lgname)) return;
-    setLogic(
-      X,
-      list.map((r) => (r.id === lgname ? { ...r, name: e.target.value.slice(0, 80) } : r)),
-      { redraw: false },
-    );
+    if (logicList(X.P).some((r) => r.id === lgname))
+      patchRule(X, lgname, { name: e.target.value.slice(0, 80) }, { redraw: false });
     return;
   }
   if (tl && (b === "min" || b === "max")) return typeLimit(X, tl, b, e.target.value, e.target);
@@ -532,6 +573,7 @@ export function setSlate(X, name, view = null) {
     logicByMode: logicRead.byMode,
     logicBad: logicRead.bad,
     lgEd: null,
+    lgSh: null, // the rule whose share box he pressed open: { mode, id, text }
     lgMsg: null,
     qr: null, // the quick forms name this slate's men; a new slate starts them afresh
     pick: null,

@@ -1,13 +1,13 @@
 // What the Late swap screen draws (entries late swap), assembled from the engine's own views. Pure: no DOM, no fs, no clock (nowMs is
 // passed in). Nothing here decides anything: spotView, entryRows, movesBetween and the two exports say what is changed, held and
 // left out; this only shapes their answers, with each man's figures, for the page.
-import { SLOTS } from "../../slots.js?v=ad4866132d9a";
-import { tipMs } from "../../board-util.js?v=ad4866132d9a";
-import { slateRefMs } from "../../lateswap.js?v=ad4866132d9a";
-import { sameLineup, spotNames, spotEntries, lineupOf } from "./maps.js?v=ad4866132d9a";
-import { contextFor, spotView, entryRows, movesBetween, nameOf, slotsDiffering, isBoardOut } from "./entry-state.js?v=ad4866132d9a";
-import { exportChanged, exportAll } from "./export.js?v=ad4866132d9a";
-import { manFor, marksNotesOf, LS_MODES } from "./board-excludes.js?v=ad4866132d9a";
+import { SLOTS } from "../../slots.js?v=d35d037c5df1";
+import { tipMs } from "../../board-util.js?v=d35d037c5df1";
+import { slateRefMs } from "../../lateswap.js?v=d35d037c5df1";
+import { sameLineup, spotNames, spotEntries, lineupOf } from "./maps.js?v=d35d037c5df1";
+import { contextFor, spotView, entryRows, movesBetween, nameOf, slotsDiffering, isBoardOut } from "./entry-state.js?v=d35d037c5df1";
+import { exportChanged, exportAll } from "./export.js?v=d35d037c5df1";
+import { manFor, marksNotesOf, LS_MODES } from "./board-excludes.js?v=d35d037c5df1";
 
 const fee = (e) => {
   const n = Number(String(e.entryFee).replace(/[$,\s]/g, ""));

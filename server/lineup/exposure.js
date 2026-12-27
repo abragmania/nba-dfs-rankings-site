@@ -54,8 +54,11 @@ export function limitStart(limits, count, { nameOf, held, why }) {
  * Packs the men owed lineups (needs: [{ id, need }]) into the `left` lineups, as late as they fit. fits(ids) answers whether one
  * lineup can hold those men: true, false, or null when the search ran out of steps. Returns { now } (the men this lineup must
  * hold), or { stuck } (the men who cannot all be placed, with gaveUp when the budget ended it), or { unknown: true }.
+ * shared (share.js, a build with shared rules or limits over the lineups; its needs are men and rules alike): { accept(bins), budget }: a full packing counts only when
+ * accept says so, and the answer then carries bins, the whole packing, beside now.
  */
-export function planHolds(needs, left, fits) {
+export function planHolds(needs, left, fits, shared = null) {
+  const budget = shared?.budget ?? PLAN_BUDGET;
   const men = [...needs].sort((a, b) => b.need - a.need || (a.id < b.id ? -1 : 1));
   const bins = Array.from({ length: left }, () => []);
   const known = new Map();
@@ -68,7 +71,7 @@ export function planHolds(needs, left, fits) {
     return known.get(key);
   };
   const place = (m) => {
-    if (m === men.length) return true;
+    if (m === men.length) return shared ? shared.accept(bins) : true;
     deepest = Math.max(deepest, m);
     const pick = (need, from) => {
       if (need === 0) return place(m + 1);
@@ -77,7 +80,7 @@ export function planHolds(needs, left, fits) {
         const key = [...bins[b]].sort().join();
         if (tried.has(key)) continue;
         tried.add(key);
-        if (++steps > PLAN_BUDGET) return false;
+        if (++steps > budget) return false;
         const ok = fit([...bins[b], men[m].id]);
         if (ok === null) {
           unknown = true;
@@ -87,15 +90,15 @@ export function planHolds(needs, left, fits) {
         bins[b].push(men[m].id);
         if (pick(need - 1, b - 1)) return true;
         bins[b].pop();
-        if (unknown || steps > PLAN_BUDGET) return false;
+        if (unknown || steps > budget) return false;
       }
       return false;
     };
     return pick(men[m].need, left - 1);
   };
-  if (place(0)) return { now: bins[0] };
+  if (place(0)) return { now: bins[0], ...(shared ? { bins } : {}) };
   if (unknown) return { unknown: true };
-  return { stuck: men.slice(0, deepest + 1).map((x) => x.id), gaveUp: steps > PLAN_BUDGET };
+  return { stuck: men.slice(0, deepest + 1).map((x) => x.id), gaveUp: steps > budget };
 }
 
 const countedOn = (count) => `Min % and Max % were counted on the ${count} asked`;
@@ -134,7 +137,7 @@ export function zeroMaxNote(exposure, count, nameOf = (id) => id) {
 }
 
 /** The sentence when the plan cannot place the men owed lineups (every man still short is named); `done` lineups are already built. */
-function stuckNote(short, done, count, nameOf, misses) {
+export function stuckNote(short, done, count, nameOf, misses) {
   const left = count - done,
     names = short.map(nameOf).join(", ");
   const first = done ? `Only ${done} of ${count} lineups could be built. ` : "";

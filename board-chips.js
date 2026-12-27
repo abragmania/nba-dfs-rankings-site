@@ -1,11 +1,11 @@
 // The board page's filter, team chip, position tab and Out chip drawing and the full redraw, moved out of board.js.
-import { esc, logo, keepFocus, remScale } from "./board-util.js?v=ad4866132d9a";
-import { gapChipHtml } from "./player-table.js?v=ad4866132d9a";
-import { filtersOn, salaryRange, teamsOf } from "./filters.js?v=ad4866132d9a";
-import { chipsHtml } from "./board-views.js?v=ad4866132d9a";
-import { noChipHtml, LATE } from "./no-picks.js?v=ad4866132d9a";
-import { renderBoxNote, renderTop, renderDropNote, renderGames, renderHead, renderRows } from "./board-render.js?v=ad4866132d9a";
-import { $, TABS, S, shown, nameOf, noPicks, card, panel } from "./board.js?v=ad4866132d9a";
+import { esc, logo, keepFocus, remScale } from "./board-util.js?v=d35d037c5df1";
+import { gapChipHtml } from "./player-table.js?v=d35d037c5df1";
+import { filtersOn, salaryRange, teamsOf } from "./filters.js?v=d35d037c5df1";
+import { chipsHtml } from "./board-views.js?v=d35d037c5df1";
+import { noChipHtml, LATE } from "./no-picks.js?v=d35d037c5df1";
+import { renderBoxNote, renderTop, renderDropNote, renderGames, renderHead, renderRows } from "./board-render.js?v=d35d037c5df1";
+import { $, TABS, S, shown, nameOf, noPicks, card, panel } from "./board.js?v=d35d037c5df1";
 
 /** The table header sits under the filter bar, whose height follows its wrapped chips. The page's scroll padding is the tallest
  *  sticky stack over the table, the bar and header, so a table control taking the keyboard never lands under them (A15). The lineup
