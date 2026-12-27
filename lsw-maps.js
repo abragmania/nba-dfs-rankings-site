@@ -3,11 +3,11 @@
 // with Fill and Number in order, one-step undo, and the single-row picker for single changes. Lineups: one row per spot with its lineup, its
 // eight men on one line, a picker of saved lineups and the Out alert. An entry with no spot is red: "No lineup assigned"; it is never edited
 // or exported.
-import { esc, money, f1, spotColour, outFlag, outChip, nameOpen, poolFor } from "./lsw-common.js?v=cbb330fab0b7";
-import { logo } from "./board-util.js?v=cbb330fab0b7";
-import { savedLabel } from "./lineups-tab.js?v=cbb330fab0b7";
-import { gppNumber } from "./assign-order.js?v=cbb330fab0b7";
-import { MAX_SPOTS, isCashSpot } from "./spot-name.js?v=cbb330fab0b7";
+import { esc, money, f1, spotColour, outFlag, outChip, nameOpen, poolFor } from "./lsw-common.js?v=c064f8c0061b";
+import { logo } from "./board-util.js?v=c064f8c0061b";
+import { savedLabel } from "./lineups-tab.js?v=c064f8c0061b";
+import { gppNumber } from "./assign-order.js?v=c064f8c0061b";
+import { MAX_SPOTS, isCashSpot } from "./spot-name.js?v=c064f8c0061b";
 
 /** A saved lineup by the name the Lineups tab gives it (the name Adam typed, else Lineup A, B, C by its place saved); L.svNames are read in lsw-main.js. */
 export const lineupName = (l, L) => savedLabel(l, L.svNames, L.saved);

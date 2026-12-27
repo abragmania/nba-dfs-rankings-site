@@ -2,7 +2,7 @@
 // row with its shared figures on top (GPP's thumbs and stars applied, the mode a reader that names none works on) and `modes`: for Cash and GPP the
 // fields a thumb or a star moves, as that mode's merge gives them. The page shows a row in the mode on show (inMode); an Entries re-fill scores a
 // spot in its own mode the same way. Pure: the page and the server load it.
-import { withFloor } from "./floor.js?v=cbb330fab0b7";
+import { withFloor } from "./floor.js?v=c064f8c0061b";
 
 export const ROW_MODES = Object.freeze(["Cash", "GPP"]);
 /** The row fields a thumb or a star changes (server/slate/overrides.js mergeOverrides): what each mode's part holds. */

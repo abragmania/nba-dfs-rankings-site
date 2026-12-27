@@ -3,14 +3,14 @@
 // left for a C": constellation-math.js fitFor), the node's state classes the rest. Figures come from constellation-rows.js; the face is cash-cards.js's own; the S / B mark is board-marks.js's; the minutes-limit
 // chip and injury badge are board-util.js's; the per-stat opponent chips are opp-view.js's, shaded as on the player card (green a defense to target, red a tough one). A name or a face opens the player card
 // (data-dk-id: board.js's one handler); the + button locks him (data-cvlock).
-import { esc, money, questionBadge, mrChip, logo, nameOpen, wholeText } from "./board-util.js?v=cbb330fab0b7";
-import { oddsLabel, oddsLine, oddsHover } from "./q-odds.js?v=cbb330fab0b7";
-import { faceHtml } from "./cash-cards.js?v=cbb330fab0b7";
-import { LOCK_WORDS } from "./cash-rank.js?v=cbb330fab0b7";
-import { starterChipHtml, tonightChip } from "./board-marks.js?v=cbb330fab0b7";
-import { oppChipsHtml } from "./opp-view.js?v=cbb330fab0b7";
-import { SLOTS } from "./slots.js?v=cbb330fab0b7";
-import { colOf, TIER_NAMES } from "./constellation-math.js?v=cbb330fab0b7";
+import { esc, money, questionBadge, mrChip, logo, nameOpen, wholeText } from "./board-util.js?v=c064f8c0061b";
+import { oddsLabel, oddsLine, oddsHover } from "./q-odds.js?v=c064f8c0061b";
+import { faceHtml } from "./cash-cards.js?v=c064f8c0061b";
+import { LOCK_WORDS } from "./cash-rank.js?v=c064f8c0061b";
+import { starterChipHtml, tonightChip } from "./board-marks.js?v=c064f8c0061b";
+import { oppChipsHtml } from "./opp-view.js?v=c064f8c0061b";
+import { SLOTS } from "./slots.js?v=c064f8c0061b";
+import { colOf, TIER_NAMES } from "./constellation-math.js?v=c064f8c0061b";
 
 export const K = (n) => `$${(n / 1000).toFixed(1)}K`;
 const f1 = (v) => (Number.isFinite(v) ? v.toFixed(1) : "—");

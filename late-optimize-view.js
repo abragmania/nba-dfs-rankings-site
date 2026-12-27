@@ -2,15 +2,15 @@
 // player list's rows): the heading with Clear, one line saying how it works, a started switch per game, the 8 slots (a Started man in his
 // spot, a Lock drawn where he fits, or open), the lineup count and Settings on/off, and the list of the lineups
 // Late optimize made. Pure strings, tested in node (tests/late_optimize.test.mjs).
-import { esc, ICON, money } from "./board-util.js?v=cbb330fab0b7";
-import { SLOTS } from "./slots.js?v=cbb330fab0b7";
-import { cardRowHtml, floorHtml, shortName, totals } from "./card-row.js?v=cbb330fab0b7";
-import { slotState, tabSlot, slotWords, resultWord, markOverLine } from "./late-optimize.js?v=cbb330fab0b7";
-import { nowTotal, withBuiltFigures } from "./build-stamps.js?v=cbb330fab0b7";
-import { builtOnOf, boostOf } from "./recent-builds.js?v=cbb330fab0b7";
-import { boostLineHtml } from "./logic-screen.js?v=cbb330fab0b7";
-import { buildOnHtml } from "./settings-panel.js?v=cbb330fab0b7";
-import { whyHtml } from "./foot-notes.js?v=cbb330fab0b7";
+import { esc, ICON, money } from "./board-util.js?v=c064f8c0061b";
+import { SLOTS } from "./slots.js?v=c064f8c0061b";
+import { cardRowHtml, floorHtml, shortName, totals } from "./card-row.js?v=c064f8c0061b";
+import { slotState, tabSlot, slotWords, resultWord, markOverLine } from "./late-optimize.js?v=c064f8c0061b";
+import { nowTotal, withBuiltFigures } from "./build-stamps.js?v=c064f8c0061b";
+import { builtOnOf, boostOf } from "./recent-builds.js?v=c064f8c0061b";
+import { boostLineHtml } from "./logic-screen.js?v=c064f8c0061b";
+import { buildOnHtml } from "./settings-panel.js?v=c064f8c0061b";
+import { whyHtml } from "./foot-notes.js?v=c064f8c0061b";
 
 /** The one line under the heading: how the section works, in plain words. */
 export const HOW =
@@ -127,19 +127,6 @@ function slotRow(i, p, v, dash, colourOf) {
   });
 }
 
-/** The line naming the men whose game started while they were Locks, so their spot was never Adam's choice; "" with none. */
-export function checkHtml(v) {
-  const men = SLOTS.flatMap((slot, i) =>
-    v.check?.has(i) && v.men[i] && !v.men[i].gone ? [[v.men[i].name, slot]] : [],
-  );
-  if (!men.length) return "";
-  const text =
-    men.length === 1
-      ? `${men[0][0]}'s game started: check that ${men[0][1]} is his DraftKings spot.`
-      : `Games started: check that these are their DraftKings spots: ${men.map(([n, slot]) => `${n} ${slot}`).join(", ")}.`;
-  return `<div class="lotip" role="status">${esc(text)} Press S if right; if not, press his lock on the right position tab.</div>`;
-}
-
 /** The started switch per game: a pressed game's men leave the pool for open slots (a man of it in the slots is Started, in that spot). */
 export function gamesHtml(v) {
   const one = (g) => {
@@ -176,7 +163,7 @@ export function sectionHtml(P, c, v, { dash, capLine, asOf, phone = false, lead 
   const key = `<div class="lokey"><span class="k frz" title="His game has started, or you pressed S: he stays in this spot in every lineup">Started, this spot</span><span class="k pnd" title="He is in every lineup, wherever he fits best; the slot is only where he is drawn">Lock, any spot</span><span class="k" title="Late optimize fills it">Open</span></div>`;
   // lead: the mode's message, drawn over the slots on the phone, where under the panel it was a screen below them (walkthrough 12-24)
   return (
-    `${head}${key}${gamesHtml(v)}${lead}${checkHtml(v)}${SLOTS.map((_, i) => slotRow(i, v.men[i], v, dash, c.colourOf)).join("")}` +
+    `${head}${key}${gamesHtml(v)}${lead}${SLOTS.map((_, i) => slotRow(i, v.men[i], v, dash, c.colourOf)).join("")}` +
     capLine(filled, { dash, cash: P.mode === "Cash" }) +
     controlsHtml(P.lsCount ?? 5, P.ls.plain === true, P.lsCountBad ?? null, buildOnHtml(P))
   );
