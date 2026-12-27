@@ -12,13 +12,13 @@
 // in the data repo (the key then also needs Contents read and write there), the cloud job started with salary_upload=<its path> and followed as above.
 // With the pull relay set (relay-pull.js RELAY_ADDRESS, handed in by site.js) a press, an upload and the status go through it and no key is ever asked for; the key and all that is
 // said of it above are then only the way back when the relay is silent and this browser still keeps one. The site repo is public, so its files are read with no key.
-import { adoptFresh } from "./static-api.js?v=42263d6d4577";
-import { poolRowWhy, hasDkId } from "../server/slate/out-pool.js?v=42263d6d4577";
-import { pullLine, buildSources, etStamp, cloudState, newestDone, publishedChanges } from "../pull-now.js?v=42263d6d4577";
-import { isSalarySlate } from "../pull-causes.js?v=42263d6d4577";
-import { feedsOf, feedRows } from "../pull-now-fresh.js?v=42263d6d4577";
-import { officialLine } from "../official-line.js?v=42263d6d4577";
-import { deployOutcome, deployRunsUrl } from "../deploy-outcome.js?v=42263d6d4577";
+import { adoptFresh } from "./static-api.js?v=55d8fccf5a51";
+import { poolRowWhy, hasDkId } from "../server/slate/out-pool.js?v=55d8fccf5a51";
+import { pullLine, buildSources, etStamp, cloudState, newestDone, publishedChanges } from "../pull-now.js?v=55d8fccf5a51";
+import { isSalarySlate } from "../pull-causes.js?v=55d8fccf5a51";
+import { feedsOf, feedRows } from "../pull-now-fresh.js?v=55d8fccf5a51";
+import { officialLine } from "../official-line.js?v=55d8fccf5a51";
+import { deployOutcome, deployRunsUrl } from "../deploy-outcome.js?v=55d8fccf5a51";
 import {
   readChosen,
   sendChosen,
@@ -27,8 +27,8 @@ import {
   sentFirst,
   randomTag,
   UPLOAD_ASK,
-} from "./site-upload.js?v=42263d6d4577"; // the site's Upload salary file rides this runner (Adam 10:21 AM 12-09)
-import { createRelayPull, asGitHubRun, asJobs } from "./relay-pull.js?v=42263d6d4577";
+} from "./site-upload.js?v=55d8fccf5a51"; // the site's Upload salary file rides this runner (Adam 10:21 AM 12-09)
+import { createRelayPull, asGitHubRun, asJobs } from "./relay-pull.js?v=55d8fccf5a51";
 
 export const DATA_REPO = "abragmania/NBADFSRankings";
 export const SITE_REPO = "abragmania/nba-dfs-rankings-site";
@@ -135,7 +135,7 @@ import {
   siteCaughtUp,
   runJobsNeeded,
   cloudEntries as siteCloudEntries,
-} from "../cloud-run.js?v=42263d6d4577";
+} from "../cloud-run.js?v=55d8fccf5a51";
 export { runVerdict, NOT_PUBLISHED, notPublishedWhy, siteCaughtUp, runJobsNeeded, siteCloudEntries };
 
 /**
@@ -760,6 +760,7 @@ export function createSitePull({
     return takePublished(key, after, sha, pinWhy, theRun, badJobs);
   }
 
+  let taken = null; // the meta of the newest publish a press here took: its files are on show, so the status goes by its times until Pages serves it or a later one
   /**
    * The slate to take: the one on show, or the publish's newest when that is a later day (the board then switches to it, so it needs its files). Every file is read at the commit `sha` (null: main, said).
    * A taken publish also answers `last` (pressLast: the chip's new pull at once) and `follow` (its publish time and site commit, for follow below).
@@ -786,6 +787,7 @@ export function createSitePull({
         pinWhy,
       });
       adopt(files);
+      taken = newerMeta(taken, after);
       const f = figuresOf(
         files[`slates/${slate}/slate.json`],
         files[`slates/${slate}/pull-moves.json`],
@@ -933,6 +935,10 @@ export function createSitePull({
       meta = await jsonOf(metaUrl, { cache: "no-cache" });
     } catch (e) {
       metaWhy = `the site's baked/meta.json could not be read (${e.message})`;
+    }
+    if (taken && newerMeta(meta, taken) === taken) {
+      meta = taken;
+      metaWhy = null;
     }
     let running = {
         local: null,
