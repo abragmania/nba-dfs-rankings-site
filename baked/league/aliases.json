@@ -394,6 +394,38 @@
    "how": "pull: another source's spelling",
    "evidence": "2026-12-21-main: DraftKings Moritz Wagner (BKN) is RotoGrinders' lineups' Moe Wagner by his team and position (C; nobody else of that last name on BKN)",
    "at": "2026-12-21"
+  },
+  {
+   "bbr_id": "trentga02",
+   "names": [
+    "Gary Trent Jr."
+   ],
+   "teams": [
+    "POR"
+   ],
+   "box_teams": [
+    "POR"
+   ],
+   "learned": true,
+   "how": "pull: traded",
+   "evidence": "2026-12-27-main: DraftKings Gary Trent Jr. (POR) joined Basketball-Reference's Gary Trent Jr. (MIL, trentga02) by the resolver's traded step",
+   "at": "2026-12-27"
+  },
+  {
+   "bbr_id": "nnajize01",
+   "names": [
+    "Zeke Nnaji"
+   ],
+   "teams": [
+    "LAC"
+   ],
+   "box_teams": [
+    "LAC"
+   ],
+   "learned": true,
+   "how": "pull: traded",
+   "evidence": "2026-12-27-main: DraftKings Zeke Nnaji (LAC) joined Basketball-Reference's Zeke Nnaji (DEN, nnajize01) by the resolver's traded step",
+   "at": "2026-12-27"
   }
  ],
  "open": [],

@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "source": "ESPN team rosters and athlete pages",
- "as_of": "2026-12-25T12:35:40.892Z",
+ "as_of": "2026-12-27T18:30:01.446Z",
  "men": {
   "1966": {
    "name": "LeBron James",
@@ -2009,7 +2009,7 @@
   },
   "4277843": {
    "name": "Gary Trent Jr.",
-   "team": "MIL",
+   "team": "POR",
    "height_in": 77,
    "weight_lb": 204,
    "dob": "1999-01-18",
@@ -4412,7 +4412,8 @@
    "dob": "2003-05-09",
    "college": "Utah",
    "country": "USA",
-   "draft": null
+   "draft": null,
+   "seasons": 2
   },
   "4600663": {
    "name": "Zach Edey",
