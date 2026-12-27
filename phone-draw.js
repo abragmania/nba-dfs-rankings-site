@@ -1,16 +1,16 @@
 // The phone view's DOM steps, apart from its controller (phone.js): the optimizer panel's own controls made thumb size, the Build and Players screens drawn from the
 // board's own state, and the card's tiles. Each takes the board's handles (ctx) and draws only when its markup changed. No second copy of any action (phone.js header).
-import { esc } from "./board-util.js?v=04bebbafdb13";
-import { filterWords, SORT_CHIPS, gameLine } from "./phone-model.js?v=04bebbafdb13";
-import { pickRowsHtml, handNoteHtml } from "./phone-build.js?v=04bebbafdb13";
-import { fitList } from "./fit-names.js?v=04bebbafdb13";
-import { chipsRowHtml, filterLineHtml, listHtml, countLine } from "./phone-players.js?v=04bebbafdb13";
-import { valueScale, gapChipHtml } from "./player-table.js?v=04bebbafdb13";
-import { poolCounts } from "./pool-view.js?v=04bebbafdb13";
+import { esc } from "./board-util.js?v=ae9eaa5f4008";
+import { filterWords, SORT_CHIPS, gameLine } from "./phone-model.js?v=ae9eaa5f4008";
+import { pickRowsHtml, handNoteHtml } from "./phone-build.js?v=ae9eaa5f4008";
+import { fitList } from "./fit-names.js?v=ae9eaa5f4008";
+import { chipsRowHtml, filterLineHtml, listHtml, countLine } from "./phone-players.js?v=ae9eaa5f4008";
+import { valueScale, gapChipHtml } from "./player-table.js?v=ae9eaa5f4008";
+import { poolCounts } from "./pool-view.js?v=ae9eaa5f4008";
 
 const $ = (id) => document.getElementById(id);
 
-/** The panel's Lineups box gets − and + and its Build button reads "Build lineups"; the panel redraws these on every render, so this runs after each. */
+/** The panel's Lineups box gets − and +, and its Build button says "Building..." at once; the panel redraws these on every render, so this runs after each. */
 export function tuneOpt() {
   const lab = $("opt")?.querySelector(".cntrow label");
   if (lab && !lab.querySelector(".ph-step")) {
@@ -25,15 +25,12 @@ export function tuneOpt() {
   }
   const g = $("opt")?.querySelector(".golabel");
   // a build under way says so at once (walkthrough 12-24: nothing visible happened for the second before the panel's first progress read)
-  if (g && g.closest("button")?.disabled && /^Build( lineups)?$/.test(g.textContent.trim())) {
+  if (g && g.closest("button")?.disabled && g.textContent.trim() === "Build") {
     g.textContent = "Building...";
     return;
   }
-  // "Build lineups", or "Build" under 420 px where the row (with its 44 px targets) has no room for more; while a build runs the panel's own count text is there, untouched
-  if (g && /^Build( lineups)?$/.test(g.textContent.trim()))
-    g.textContent = window.matchMedia("(max-width:419px)").matches ? "Build" : "Build lineups";
   // Late Optimize's button beside its count (fault 8, 12-15): "Optimize" where "Late optimize" would be cut; the section above says Late Optimize
-  else if (g && /^(Late optimize|Optimize)$/.test(g.textContent.trim()))
+  if (g && /^(Late optimize|Optimize)$/.test(g.textContent.trim()))
     g.textContent = window.matchMedia("(max-width:419px)").matches ? "Optimize" : "Late optimize";
 }
 
