@@ -35,7 +35,7 @@ body{--fl:#6fd0ff;--flt:var(--fl)}body.light{--flt:#0a6b9c}
 .opt .lu:not(.wk){position:static}
 .opt:has(.lu:not(.wk))>.act{position:static}
 /* ...but on a desktop with the panel beside the list, the whole panel stays in view as the list scrolls (it scrolled off, Late optimize button and all, leaving a blank column: review 12-25, 44); a panel taller than the screen scrolls inside itself */
-@media (min-width:1831px){.opt:has(.lu:not(.wk)){position:sticky;top:0;align-self:start;max-height:100dvh;overflow-y:auto}}
+@media (min-width:1831px),(pointer:fine) and (min-width:1180px){.opt:has(.lu:not(.wk)){position:sticky;top:0;align-self:start;max-height:100dvh;overflow-y:auto}}
 /* The working lineup is the main thing in the optimizer panel (Player list only; .wk is not on late swap's band): larger rows in fixed columns, an open slot as a dashed seat, the totals read at a glance. */
 .lu.wk{padding:0 1rem 0.875rem}
 .lu.wk .luh{padding:0.875rem 0 0.625rem;font-size:0.875rem}.lu.wk .luh>span:first-child{font-size:1.1875rem;font-weight:800;letter-spacing:0.0188rem}
@@ -634,13 +634,34 @@ tr.started td.ctl.ls{opacity:1}tr.started td.ctl.ls button{visibility:visible}
 /* One scale for the whole page on a wide screen: header, games strip, table and optimizer grow together; every box keeps its natural width. */
 /* No page zoom: the type is set in real pixels so a very large monitor shows a dense page (the board's JS reads body zoom as 1). */
 /* The page fits a laptop width (standard A15): the panel's column gives way first (.work), then it goes over the table, where its band has no table beside it to stay with. */
-@media (max-width:1830px){.work{grid-template-columns:minmax(0,1fr)}.pool{grid-column:1;grid-row:2}.opt{grid-column:1;grid-row:1;align-self:start}.lu{position:static}}
+@media (max-width:1179px),(pointer:coarse) and (max-width:1830px){.work{grid-template-columns:minmax(0,1fr)}.pool{grid-column:1;grid-row:2}.opt{grid-column:1;grid-row:1;align-self:start}.lu{position:static}}
 /* The slots are never wider than they need, and taller (Adam 11:58 PM 12-26: "cells are too wide and not tall enough"). Beside the list the panel is 26rem. */
-@media (min-width:1831px){body:not(.phone):not(.cash-on):not(.gm-on):not(.inj-on):not(.fs-list) .work{grid-template-columns:minmax(0,1fr) 26rem}.lu.wk{padding-left:0.75rem;padding-right:0.75rem}.lu.wk .luh{gap:0.5rem}.opt .lu.wk .clr{padding:0.1875rem 0.5rem}}
+@media (min-width:1831px),(pointer:fine) and (min-width:1180px){body:not(.phone):not(.cash-on):not(.gm-on):not(.inj-on):not(.fs-list) .work{grid-template-columns:minmax(0,1fr) 26rem}.lu.wk{padding-left:0.75rem;padding-right:0.75rem}.lu.wk .luh{gap:0.5rem}.opt .lu.wk .clr{padding:0.1875rem 0.5rem}}
 body:not(.phone) #opt .lu:not(.wk) .crow.lslot:not(.open){min-height:4.25rem;align-content:center}
-body:not(.phone) #opt .lu:not(.wk) .crow.lslot.open{min-height:3.25rem}
-/* Over the list (a window of 1830 or less, by mouse) the lineup is still one column of eight (a lineup is never laid out any other way: Adam 11:10 AM 12-27), its totals beside it; Late Optimize the same. */
-@media (pointer:fine) and (min-width:900px) and (max-width:1830px){
+body:not(.phone) #opt .lu:not(.wk) .crow.lslot.open{min-height:3.25rem;grid-template-columns:2.5rem 1.5rem minmax(0,1fr)} /* an open slot has no figures: "Open" takes their room */
+/* A mouse window of 1180 to 1830: the panel stands at the list's right as on a wide screen (over the list it left half its width blank and no player in view: the rules repo 11:44 AM 12-27). The list keeps
+   every column: its spacing closes up, then it scrolls sideways inside its own box with the name and Comb% held in view (board-cells.css, ui-sweep.css). */
+@media (pointer:fine) and (min-width:1180px) and (max-width:1830px){
+  body:not(.phone):not(.fs-list) .work{gap:0.625rem}
+  body:not(.phone):not(.fs-list) .tbl :is(#thead th,#tbody td):not(.ctl):not(.bmp){padding-left:0.1875rem;padding-right:0.1875rem}
+  body:not(.phone):not(.cash-on):not(.gm-on):not(.inj-on):not(.fs-list) .work{grid-template-columns:minmax(0,1fr) 24rem}
+  body:not(.phone) .lu.wk .luh{gap:0.375rem}
+  body:not(.phone) .lu.wk .luh>span:first-child{font-size:1rem;letter-spacing:0}
+  body:not(.phone) .lu.wk .luh .luhr{font-size:0.6875rem}
+  body:not(.phone) .opt .lu.wk .clr{margin-left:0.375rem;padding:0.1875rem 0.375rem;font-size:0.6875rem}
+  body:not(.phone) .pool{min-width:0;max-width:100%}
+  /* spare width is shared by the figures, not given whole to TG% */
+  body:not(.phone) :is(#thead tr:last-child,#tbody tr.team)>:last-child{width:auto}
+  body:not(.phone) :is(#thead tr:last-child,#tbody tr.team)>:is(.ctl,.bmp,.pl){width:1%}
+}
+@media (pointer:fine) and (min-width:1180px) and (max-width:1499px){
+  body:not(.phone):not(.cash-on):not(.gm-on):not(.inj-on):not(.fs-list) .work{grid-template-columns:minmax(0,1fr) 22rem}
+  body:not(.phone) .opt .lu:not(.wk) .capt .ofcap{display:none} /* "Salary left" ran past the edge */
+  /* the list ends on a column's edge, never through a figure (player-fit.js snapListBox) */
+  body:not(.phone):not(.cash-on):not(.gm-on):not(.inj-on):not(.fs-list) .work[style*="--listw"]{grid-template-columns:var(--listw) minmax(0,1fr)}
+}
+/* Over the list (a window under 1180, by mouse) the lineup is still one column of eight (a lineup is never laid out any other way: Adam 11:10 AM 12-27), its totals beside it; Late Optimize the same. */
+@media (pointer:fine) and (min-width:900px) and (max-width:1179px){
   body:not(.phone) .opt .lu.wk{display:grid;grid-template-columns:minmax(0,26rem) minmax(0,24rem);column-gap:1.5rem;align-items:start}
   body:not(.phone) .opt .lu.wk>*{grid-column:1 / -1}
   body:not(.phone) .opt .lu.wk>.wks{grid-column:1}

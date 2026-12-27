@@ -1,38 +1,18 @@
-// The Log tab's pure half (Adam 6:05 PM 11-21: "simply logs every (projection-related) change made ... It's searchable and you can filter by team"): the filters, the search and the markup.
+// The Log tab's pure half (Adam 6:05 PM 11-21: "simply logs every (projection-related) change made ... It's searchable and you can filter by team"; 12-27: one line a player, where he began and where he
+// is now): the grouping, the filters, the search and the markup.
 // The lines come from GET /api/slate/<slate>/change-log (server/slate/change-log.js), newest first. Nothing here reads the page or the network; log-tab.js draws and listens.
-import { isNum } from "./is-num.js?v=c064f8c0061b";
-import { esc, logo } from "./board-util.js?v=c064f8c0061b";
+import { isNum } from "./is-num.js?v=2aabf037dc92";
+import { esc, logo } from "./board-util.js?v=2aabf037dc92";
 
-/** The By filter's choices, in order: key -> label. News holds the lineup check's flips too. */
+/** The By filter's choices, in order: key -> label. */
 export const BY_FILTERS = Object.freeze([
   ["all", "All"],
   ["you", "You"],
-  ["news", "News"],
-  ["engine", "Our model"],
-  ["pull", "Pull"],
-  ["console", "Console"],
 ]);
-const OFFICIAL = "the NBA's official lineup read"; // server/slate/change-log.js OFFICIAL_LINEUP_BY (this page module never loads server code; tests/change_log.test.mjs holds them equal)
-const BY_OF = {
-  you: ["you"],
-  news: ["news", "lineup check", OFFICIAL],
-  engine: ["engine"],
-  pull: ["pull"],
-  console: ["console"],
-};
-const BY_LABEL = {
-  you: "You",
-  news: "News",
-  "lineup check": "Lineup check",
-  [OFFICIAL]: "NBA official lineup",
-  engine: "Our model",
-  pull: "Pull",
-  console: "Console",
-};
 const KIND_WORD = { out_in: "In / Out", role: "Role", minutes: "Minutes", projection: "Projection", thumb: "Thumb" };
-/** The most rows drawn at once; the rest are counted at the foot (G62) and a search or filter narrows them. */
+/** The most player lines drawn at once; the rest are counted at the foot (G62) and a search or filter narrows them. */
 export const ROW_CAP = 1500;
-/** A change's size (Adam 11:35 AM 11-30: "highlight the ones where something major changes vs these tiny/minor changes"): big at or past these, small under SMALL_MOVE on both. */
+/** A move's size (Adam 11:35 AM 11-30: "highlight the ones where something major changes vs these tiny/minor changes"): big at or past these, small under SMALL_MOVE on both. */
 export const BIG_MINUTES = 3.0; // minutes: big on its own
 export const BIG_MINUTES_FLOOR = 2.0; // minutes: big when also BIG_MINUTES_SHARE of the from
 export const BIG_MINUTES_SHARE = 0.2; // of the minutes' from
@@ -40,13 +20,13 @@ export const BIG_POINTS = 3.0; // DK points of projection: big on its own
 export const BIG_POINTS_FLOOR = 1.5; // DK points: big when also BIG_POINTS_SHARE of the from
 export const BIG_POINTS_SHARE = 0.1; // of the projection's from
 export const SMALL_MOVE = 1.0; // minutes and DK points
+/** The most other men a reason names; the rest are counted on it ("and 2 more"). */
+export const REASON_MEN = 3;
 
 /** What changed, in words: "Projection (GPP)". Pure. */
 export const whatWord = (r) => `${KIND_WORD[r.kind] ?? r.kind}${r.mode ? ` (${r.mode})` : ""}`;
 /** A from or to value as shown: a number to one decimal, a word as it is, a missing one as an em dash. Pure. */
 export const valueText = (v) => (typeof v === "number" ? v.toFixed(1) : v == null || v === "" ? "—" : String(v));
-/** The writer as shown. Pure. */
-export const byWord = (by) => BY_LABEL[by] ?? String(by ?? "");
 
 const ET_TIME = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
 const ET_DAY = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short" });
@@ -55,13 +35,13 @@ const ET_DATE = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" 
 export function timeText(iso, refIso = null) {
   const ms = Date.parse(iso ?? "");
   if (!Number.isFinite(ms)) return "—";
-  const t = ET_TIME.format(ms).replace(/[  ]/g, " ");
+  const t = ET_TIME.format(ms).replace(/[  ]/g, " ");
   const ref = Date.parse(refIso ?? "");
   return Number.isFinite(ref) && ET_DATE.format(ms) !== ET_DATE.format(ref) ? `${ET_DAY.format(ms)} ${t}` : t;
 }
 
 const diff = (a, b) => (isNum(a) && isNum(b) ? Math.round((b - a) * 100) / 100 : null); // to the hundredth, so a 3.0 move is 3.0 and not 2.9999
-/** The line's own move, to one decimal with its sign ("+0.4", "−1.8", "0.0"); "—" for In/Out, role or a missing figure. Pure. */
+/** A move from `from` to `to`, to one decimal with its sign ("+0.4", "−1.8", "0.0"); "—" for In/Out, role or a missing figure. Pure. */
 export function moveText(r) {
   const d = diff(r?.from, r?.to);
   return d === null ? "—" : d > 0 ? `+${d.toFixed(1)}` : d < 0 ? `−${(-d).toFixed(1)}` : "0.0";
@@ -91,132 +71,262 @@ export function changeSize(r) {
   return (p === null || p < SMALL_MOVE) && (m === null || m < SMALL_MOVE) ? "small" : "normal";
 }
 
-/** The words a search looks through for one line: what each column shows and the why. Pure. */
-const haystack = (r) =>
+const uniq = (list) => [...new Set(list)];
+const isMark = (r) => r.kind === "start" || r.kind === "roster";
+const isRole = (r) => r.kind === "out_in" || r.kind === "role";
+const isPoints = (r) => r.kind === "projection" || r.kind === "thumb";
+/** A change Adam made himself: his board and card edits, and a Console send or reverse he pressed ("your ..."; an automatic send is not his). Pure. */
+const isYours = (r) => r.by === "you" || (r.by === "console" && /^your /.test(r.why ?? ""));
+const idOf = (r) => r.dk_id ?? r.name ?? null;
+
+/** First to current: the `from` of the earliest pair that has one and the `to` of the latest that has one; null where never recorded. pairs oldest first. Pure. */
+const span = (pairs) => ({
+  first: pairs.find((p) => isNum(p.from))?.from ?? null,
+  now: pairs.findLast((p) => isNum(p.to))?.to ?? null,
+});
+/** A row's minutes before and after: a minutes line's own figures, else the ones logged beside it. Pure. */
+const minutesOf = (r) =>
+  r.kind === "minutes"
+    ? { from: isNum(r.from) ? r.from : r.min_from, to: isNum(r.to) ? r.to : r.min_to }
+    : { from: r.min_from, to: r.min_to };
+
+/**
+ * His projection, first to current, as [{ mode, first, now }]: one entry with mode null when Cash and GPP never parted (or ended alike from the same start); otherwise one a mode that was
+ * recorded, each its own run of the lines for both and the lines for it alone. rows oldest first. Pure.
+ */
+function projectionOf(rows) {
+  const points = rows.filter(isPoints);
+  if (!points.length) return [];
+  if (!points.some((r) => r.mode)) return [{ mode: null, ...span(points) }];
+  const runs = ["Cash", "GPP"]
+    .map((mode) => [mode, points.filter((r) => !r.mode || r.mode === mode)])
+    .filter(([, list]) => list.length)
+    .map(([mode, list]) => ({ mode, ...span(list) }));
+  const [a, b] = runs;
+  return b && a.first === b.first && a.now === b.now ? [{ ...a, mode: null }] : runs;
+}
+
+const lastName = (name) => {
+  const parts = String(name ?? "").split(" ");
+  const tail = /^(Jr\.?|Sr\.?|II|III|IV|V)$/.test(parts.at(-1)) ? 2 : 1;
+  return parts.slice(-tail).join(" ");
+};
+const otherWord = (r) =>
+  r.kind === "out_in"
+    ? r.to === "Out"
+      ? "out"
+      : r.to === "In"
+        ? "in"
+        : String(r.to)
+    : r.to === "starter"
+      ? "starts"
+      : r.to === "bench"
+        ? "to the bench"
+        : `to ${valueText(r.to)}`;
+const ownWord = (r) =>
+  r.to === "starter"
+    ? "Starting"
+    : r.kind === "role"
+      ? `To ${r.to === "bench" ? "the bench" : valueText(r.to)}`
+      : String(r.to);
+
+const ROLE_RANK = { bench: 0, "B+": 1, starter: 2 };
+/** Which way a man's news moves his teammates' figures: 1 (he went Out or down the rotation: they rise), -1 (back In or up it: they fall), 0 (neither can be said). Pure. */
+const lift = (r) => {
+  if (r.kind === "out_in") return r.to === "Out" ? 1 : r.to === "In" ? -1 : 0;
+  if (r.from in ROLE_RANK && r.to in ROLE_RANK) return Math.sign(ROLE_RANK[r.from] - ROLE_RANK[r.to]);
+  return r.to === "bench" ? 1 : r.to === "starter" ? -1 : 0;
+};
+
+/**
+ * For each moment and team, the men who went In or Out or changed role (In/Out says it when both did), the one whose projection moved most first: Map "at|team" -> [{ id, name, word }]. Pure.
+ */
+function statusNews(rows) {
+  const events = new Map();
+  for (const r of rows) {
+    if (idOf(r) === null) continue;
+    const key = `${r.at}|${r.team ?? ""}`;
+    if (!events.has(key)) events.set(key, new Map());
+    const men = events.get(key);
+    if (!men.has(idOf(r))) men.set(idOf(r), { id: idOf(r), name: r.name ?? r.dk_id, role: null, far: 0 });
+    const m = men.get(idOf(r));
+    if (isRole(r) && (!m.role || r.kind === "out_in")) m.role = r;
+    if (isPoints(r)) m.far = Math.max(m.far, Math.abs(diff(r.from, r.to) ?? 0));
+  }
+  return new Map(
+    [...events].map(([key, men]) => [
+      key,
+      [...men.values()]
+        .filter((m) => m.role)
+        .sort((a, b) => b.far - a.far)
+        .map((m) => ({ id: m.id, name: m.name, word: otherWord(m.role), lift: lift(m.role) })),
+    ]),
+  );
+}
+
+/** Other men's news as words: at most REASON_MEN named (by last name, in full when two share one), those with the same news together: "Awaka, Sellers, Hawkins out and 2 more". Pure. */
+function othersWords(others) {
+  if (!others.length) return "";
+  const short = (m) =>
+    others.filter((o) => lastName(o.name) === lastName(m.name)).length > 1 ? m.name : lastName(m.name);
+  const named = others.slice(0, REASON_MEN),
+    more = others.length - named.length;
+  const groups = uniq(named.map((m) => m.word)).map((word) => {
+    const men = named.filter((m) => m.word === word);
+    return `${men.map(short).join(", ")} ${word === "starts" && men.length > 1 ? "start" : word}`;
+  });
+  return `${groups.join(", ")}${more > 0 ? ` and ${more} more` : ""}`;
+}
+
+/** One moment's own move: its projection lines' (of `mode` where it has any), else its minutes'. Pure. */
+function stepOf(points, min, mode) {
+  const ofMode = points.filter((r) => !mode || !r.mode || r.mode === mode),
+    s = span(ofMode.length ? ofMode : points);
+  return diff(s.first, s.now) ?? diff(min.from, min.to) ?? 0;
+}
+
+/**
+ * One moment of one man: what changed and why, only when the why is about a player: "your change" for Adam's own; else his own change of status or role (`own`), then other men's of his team at
+ * that moment whose news would move him the way he moved (`others`); else "". `names` holds those men's full names, for the search. rows: his lines of that moment; mode: the run his line is
+ * judged by. Pure.
+ */
+function changeOf(rows, news, mode) {
+  const minLine = rows.find((r) => r.kind === "minutes"),
+    pick = (side) => (minLine ? [minLine, ...rows] : rows).map((r) => minutesOf(r)[side]).find(isNum) ?? null;
+  const points = rows.filter(isPoints),
+    min = { from: pick("from"), to: pick("to") },
+    step = stepOf(points, min, mode),
+    yours = rows.some(isYours),
+    status = rows.find((r) => r.kind === "out_in") ?? rows.find((r) => r.kind === "role"),
+    own = status ? ownWord(status) : "";
+  const named = yours
+    ? []
+    : (news ?? []).filter((m) => m.id !== idOf(rows[0]) && m.lift !== 0 && m.lift === Math.sign(step));
+  const others = othersWords(named);
+  return {
+    at: rows[0].at,
+    roles: rows.filter(isRole),
+    points,
+    min,
+    step,
+    yours,
+    own,
+    others,
+    reason: yours ? "your change" : [own, others].filter(Boolean).join("; "),
+    names: named.map((m) => m.name),
+  };
+}
+
+/** A man Out or back In with no figure that moved: his status, first to current, stands where the figures would; else null. Pure. */
+const bareStatus = (rows, points, min) => {
+  const list = rows.filter((r) => r.kind === "out_in");
+  return !points && list.length && !diff(min.first, min.now) ? { from: list[0].from, to: list.at(-1).to } : null;
+};
+
+/**
+ * The closed line's reason: the one that moved him most in the direction the whole line moved (net, by the run `lead`), the steps that share a reason added up, so five small edits of Adam's
+ * outweigh one larger step; "" when the steps that name no player moved him most. A line that ended where it began takes his
+ * own latest change of status or role, else "". Pure.
+ */
+function lineReason(changes, net) {
+  if (!net) return changes.findLast((c) => c.own)?.own ?? "";
+  const total = new Map();
+  for (const c of changes)
+    if (Math.sign(c.step) === Math.sign(net)) total.set(c.reason, (total.get(c.reason) ?? 0) + Math.abs(c.step));
+  return [...total].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
+}
+
+/** The words a search looks through for one player's line: what it and his opened changes show, and the full names of the men his reasons name. Pure. */
+const haystack = (line, rows) =>
   [
-    r.name,
-    r.team,
-    whatWord(r),
-    valueText(r.from),
-    valueText(r.to),
-    valueText(r.min_from),
-    valueText(r.min_to),
-    moveText(r),
-    moveText(r).replace("−", "-"),
-    byWord(r.by),
-    r.by,
-    r.why,
+    line.name,
+    line.team,
+    ...line.changes.flatMap((c) => [c.reason, ...c.names]),
+    ...rows.flatMap((r) => [
+      whatWord(r),
+      valueText(r.from),
+      valueText(r.to),
+      valueText(r.min_from),
+      valueText(r.min_to),
+      moveText(r),
+      moveText(r).replace("−", "-"),
+    ]),
+    ...line.proj.flatMap((p) => {
+      const move = moveText({ from: p.first, to: p.now });
+      return [valueText(p.first), valueText(p.now), move, move.replace("−", "-")];
+    }),
   ]
     .join(" ")
     .toLowerCase();
 
 /**
- * The change lines a view shows: rows (newest first) with the start markers left out, then the team filter (a Set of team codes; empty: every team), the By filter (BY_FILTERS key) and the search
- * (every word must be found in the player, team, what changed, the values, the writer or the why). Order kept. Pure.
+ * One line a player (team and id; an update that names no player keeps a line of its own), the latest change first, then the larger projection move: { key, team, name, dk_id, at, proj
+ * (projectionOf), min ({ first, now }), status (bareStatus), reason (lineReason), big, changes (oldest first: changeOf) }. The start and roster lines are the foot's. Filters: the team chips (a Set of codes;
+ * empty: every team), By ("you": only Adam's changes to him, first to last) and the search (every word somewhere in his line). Grouped before any cap. Pure.
  */
-export function filterRows(rows, { q = "", teams = new Set(), by = "all" } = {}) {
-  const words = String(q ?? "")
-      .toLowerCase()
-      .split(/\s+/)
-      .filter(Boolean),
-    allowed = by === "all" ? null : new Set(BY_OF[by] ?? [by]);
-  return (rows ?? []).filter(
-    (r) =>
-      r.kind !== "start" &&
-      r.kind !== "roster" &&
-      (!teams.size || teams.has(r.team)) &&
-      (!allowed || allowed.has(r.by)) &&
-      (!words.length || words.every((w) => haystack(r).includes(w))),
-  );
-}
-
-/** One line a man per change: his minutes line goes when his projection line of the same moment is there, as that line already shows his minutes before and after. Order kept. Pure. */
-export function oneLineEach(rows) {
-  const key = (r) => `${r.at}|${r.dk_id ?? r.name}`,
-    shown = new Set(rows.filter((r) => r.kind === "projection" && isNum(r.min_to)).map(key));
-  return rows.filter((r) => r.kind !== "minutes" || !shown.has(key(r)));
-}
-
-const isRole = (r) => r.kind === "out_in" || r.kind === "role";
-const SIZE_RANK = { small: 0, normal: 1, big: 2 };
-
-/**
- * One man's lines of one event as one row: { name, dk_id, lines, roles (In/Out and role lines), figs (the lines whose figures the row shows: projection or thumb, else minutes), size (the biggest of his lines),
- * proj and min (how far his projection and minutes moved, absolute; 0 with none) }. Pure.
- */
-function manOf(lines) {
-  const roles = lines.filter(isRole),
-    others = lines.filter((r) => !isRole(r)),
-    points = others.filter((r) => r.kind !== "minutes"),
-    figs = points.length ? points : others;
-  const far = (from, to) => Math.abs(diff(from, to) ?? 0);
-  return {
-    name: lines[0].name,
-    dk_id: lines[0].dk_id,
-    lines,
-    roles,
-    figs,
-    size: lines.map(changeSize).reduce((a, b) => (SIZE_RANK[b] > SIZE_RANK[a] ? b : a)),
-    proj: Math.max(0, ...points.map((r) => far(r.from, r.to))),
-    min: Math.max(0, ...lines.map((r) => (r.kind === "minutes" ? far(r.from, r.to) : far(r.min_from, r.min_to)))),
-  };
-}
-
-/**
- * The change lines as events, one for each moment and team, order kept (newest first): { key, at, team, lines, men (one row a man, the largest projection move first, then the largest minutes move),
- * top (the man who moved most), size (the biggest of its men), small (the men folded into one line: two or more whose every move is small; his own changes never fold) }. Pure.
- */
-export function groupEvents(rows) {
-  const events = new Map();
-  for (const r of rows) {
-    const key = `${r.at}|${r.team ?? ""}`;
-    if (!events.has(key)) events.set(key, { key, at: r.at, team: r.team, lines: [] });
-    events.get(key).lines.push(r);
+export function playerLines(rows, { q = "", teams = new Set(), by = "all" } = {}) {
+  const chrono = (rows ?? [])
+    .filter((r) => !isMark(r))
+    .reverse()
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  const news = statusNews(chrono);
+  const men = new Map();
+  for (const r of chrono) {
+    if ((teams.size && !teams.has(r.team)) || (by === "you" && !isYours(r))) continue;
+    const key = `${r.team ?? ""}|${idOf(r) ?? `at ${r.at}`}`;
+    if (!men.has(key)) men.set(key, []);
+    men.get(key).push(r);
   }
-  return [...events.values()].map((e) => {
-    const byMan = new Map();
-    for (const r of e.lines) {
-      const k = r.dk_id ?? r.name;
-      byMan.set(k, [...(byMan.get(k) ?? []), r]);
-    }
-    // by the projection's move; a man with no projection line (an In/Out on its own) by his minutes'
-    const far = (m) => m.proj || m.min;
-    const men = [...byMan.values()].map(manOf).sort((a, b) => far(b) - far(a) || b.min - a.min);
-    const little = men.filter((m) => m.size === "small" && m.lines.every((r) => r.by !== "you"));
-    return {
-      ...e,
-      men,
-      top: men[0],
-      size: men.map((m) => m.size).reduce((a, b) => (SIZE_RANK[b] > SIZE_RANK[a] ? b : a)),
-      small: little.length < 2 ? [] : little,
-    };
-  });
+  const words = String(q ?? "")
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean);
+  const far = (line) => Math.max(0, ...line.proj.map((p) => Math.abs(diff(p.first, p.now) ?? 0)));
+  return [...men]
+    .reverse() // a tie keeps the log's own order
+    .map(([key, list]) => {
+      const last = list.at(-1),
+        proj = projectionOf(list),
+        min = span(list.map(minutesOf));
+      const moved = (p) => diff(p.first, p.now) ?? 0,
+        lead = [...proj].sort((a, b) => Math.abs(moved(b)) - Math.abs(moved(a)))[0];
+      const changes = uniq(list.map((r) => r.at)).map((at) =>
+        changeOf(
+          list.filter((r) => r.at === at),
+          news.get(`${at}|${list[0].team ?? ""}`),
+          lead?.mode,
+        ),
+      );
+      const big =
+        list.some(isRole) ||
+        [...proj, { first: null, now: null }].some(
+          (p) =>
+            changeSize({ kind: "projection", from: p.first, to: p.now, min_from: min.first, min_to: min.now }) ===
+            "big",
+        );
+      const line = {
+        key,
+        team: last.team,
+        name: last.name ?? last.dk_id ?? null,
+        dk_id: last.dk_id ?? null,
+        at: last.at,
+        proj,
+        min,
+        status: bareStatus(list, proj.length, min),
+        reason: lineReason(changes, lead ? moved(lead) : (diff(min.first, min.now) ?? 0)),
+        big,
+        changes,
+      };
+      return { line, list };
+    })
+    .filter(({ line, list }) => {
+      if (!words.length) return true;
+      const hay = haystack(line, list);
+      return words.every((w) => hay.includes(w));
+    })
+    .map(({ line }) => line)
+    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at) || far(b) - far(a));
 }
-
-/** What happened to whom, for an event's heading: "Saddiq Bey to B+" style, one item a man whose In/Out or role changed (In/Out says it when both did). Pure. */
-export function headlineItems(e) {
-  return e.men.flatMap((m) => {
-    const r = m.roles.find((x) => x.kind === "out_in") ?? m.roles[0];
-    if (!r) return [];
-    const word =
-      r.kind === "out_in"
-        ? r.to === "Out"
-          ? "out"
-          : r.to === "In"
-            ? "in"
-            : String(r.to)
-        : r.to === "starter"
-          ? "starts"
-          : r.to === "bench"
-            ? "to the bench"
-            : `to ${valueText(r.to)}`;
-    return [`${m.name} ${word}`];
-  });
-}
-/** The most names a heading spells out; the rest are counted on it and listed in its hover (their rows are under it). */
-export const HEADLINE_MEN = 3;
-/** The same for the men named on a shared line of small moves. */
-export const SMALL_NAMED = 4;
 
 /** The teams the chips offer: the slate's (its board), then any a line names that the board does not, sorted. Pure. */
 export function chipTeams(slateTeams, rows) {
@@ -225,21 +335,19 @@ export function chipTeams(slateTeams, rows) {
   return [...out].sort();
 }
 
-/** The direction of a numeric move, for its colour: "up", "dn" or "". Pure. */
-const dirOf = (r) =>
-  typeof r.from === "number" && typeof r.to === "number"
-    ? r.to > r.from
+/** The direction of a move, for its colour: "up", "dn" or "". Pure. */
+const dirOf = (from, to) =>
+  typeof from === "number" && typeof to === "number"
+    ? to > from
       ? "up"
-      : r.to < r.from
+      : to < from
         ? "dn"
         : ""
-    : r.kind === "out_in"
-      ? r.to === "Out"
-        ? "dn"
-        : r.to === "In"
-          ? "up"
-          : ""
-      : "";
+    : to === "Out"
+      ? "dn"
+      : to === "In"
+        ? "up"
+        : "";
 
 /** The top bar: search, team chips with logos (All first), the By filter. Pure. */
 export function barHtml({ q = "", teams = [], on = new Set(), by = "all" }) {
@@ -253,117 +361,81 @@ export function barHtml({ q = "", teams = [], on = new Set(), by = "all" }) {
   );
 }
 
-const uniq = (list) => [...new Set(list)];
-const tagHtml = (by) =>
-  `<span class="lg-tag b-${esc(String(by ?? "").replace(/\s+/g, "-"))}">${esc(byWord(by))}</span>`;
-/** The first clause of a why, for an event with no In/Out or role change to name. */
-const causeOf = (why) =>
-  String(why ?? "")
-    .split(/ \(|: /)[0]
-    // the rows under it name the men; where he pressed stays in the hover
-    .replace(/^your (change)(s?) on the Player list or a player card's Min box$/, "Minutes $1$2")
-    .replace(/^your Console send$/, "Changes from the Console")
-    .replace(/^your change/, "Change");
+const arrowHtml = (from, to) => {
+  const d = dirOf(from, to);
+  return `<span class="lg-f">${esc(valueText(from))}</span><span class="lg-ar ${d}">→</span><span class="lg-to ${d}">${esc(valueText(to))}</span>`;
+};
+const figureHtml = (from, to) => (from === null && to === null ? "—" : arrowHtml(from, to));
+const moveHtml = (from, to) => `<span class="${dirOf(from, to)}">${esc(moveText({ from, to }))}</span>`;
+const modeHtml = (mode, html) => `<span class="lg-md">${mode ? `<i>${esc(mode)}</i> ` : ""}${html}</span>`;
 
-/** An event's heading: when, whose team, what happened (or the cause), and who wrote it as small tags; every why is in its hover. Pure. */
-function headHtml(e, ref) {
-  const items = headlineItems(e),
-    more = items.length - HEADLINE_MEN,
-    said = items.length
-      ? `${items.slice(0, HEADLINE_MEN).join(", ")}${more > 0 ? ` and ${more} more` : ""}`
-      : causeOf(e.lines[0].why),
-    why = uniq([items.join(", "), ...e.lines.map((r) => `${byWord(r.by)}: ${r.why}`)].filter(Boolean)).join("\n");
+/** The seven cells of a row: time, team, player, why, projection, minutes, move. `runs` are [{ mode, from, to }]; `status` (bareStatus) stands for them, with no move. Pure. */
+const cellsHtml = ({ at, team, who, why, runs, min, status }) =>
+  `<td class="lg-at">${at}</td><td class="lg-tm">${team}</td><td class="lg-nm">${who}</td><td class="lg-why">${esc(why)}</td>` +
+  `<td class="lg-pj">${status ? arrowHtml(status.from, status.to) : runs.length ? runs.map((p) => modeHtml(p.mode, figureHtml(p.from, p.to))).join("") : "—"}</td>` +
+  `<td class="lg-mn">${figureHtml(min.from, min.to)}</td>` +
+  `<td class="lg-n lg-mv">${status ? "" : runs.length ? runs.map((p) => moveHtml(p.from, p.to)).join(" / ") : "—"}</td>`;
+
+/** An opened change's reason: what his status or role went from and to, then "your change" or the other men it came of. Pure. */
+const changeWords = (c) =>
+  [...c.roles.map((r) => `${valueText(r.from)} to ${valueText(r.to)}`), c.yours ? "your change" : c.others]
+    .filter(Boolean)
+    .join("; ");
+
+/** One player's line, and under it each of his changes when it is open. Pure. */
+function lineHtml(line, ref, open) {
+  const { name, dk_id, team } = line;
+  const nm = dk_id
+    ? `<span class="nm" role="button" tabindex="0" data-dk-id="${esc(dk_id)}">${esc(name)}</span>`
+    : esc(name ?? "—");
+  const top =
+    `<tr class="lg-man${line.big ? " lg-big" : ""}${open ? " open" : ""}" data-lgline="${esc(line.key)}" tabindex="0" aria-expanded="${open}">` +
+    `${cellsHtml({
+      at: `<span class="lg-car">${open ? "▾" : "▸"}</span>${esc(timeText(line.at, ref))}`,
+      team: team ? `${logo(team, "xs")}<b>${esc(team)}</b>` : "—",
+      who: nm,
+      why: line.reason,
+      runs: line.proj.map((p) => ({ mode: p.mode, from: p.first, to: p.now })),
+      min: { from: line.min.first, to: line.min.now },
+      status: line.status,
+    })}</tr>`;
+  if (!open) return top;
   return (
-    `<tr class="lg-eh lg-${e.size}" title="${esc(why)}"><td class="lg-at">${esc(timeText(e.at, ref))}</td><td class="lg-tm">${e.team ? `${logo(e.team, "xs")}<b>${esc(e.team)}</b>` : "—"}</td>` +
-    `<td class="lg-hl" colspan="6"><span class="lg-said">${esc(said)}</span>${uniq(e.lines.map((r) => r.by))
-      .map(tagHtml)
-      .join("")}</td></tr>`
+    top +
+    line.changes
+      .map((c) => {
+        const status = bareStatus(c.roles, c.points.length, { first: c.min.from, now: c.min.to });
+        return `<tr class="lg-chg">${cellsHtml({
+          at: esc(timeText(c.at, ref)),
+          team: "",
+          who: c.points.some((r) => r.kind === "thumb") ? "Thumb" : "",
+          why: changeWords(c),
+          runs: c.points,
+          min: c.min,
+          status,
+        })}</tr>`;
+      })
+      .join("")
   );
 }
 
-const arrowHtml = (from, to, d) =>
-  `<span class="lg-f">${esc(valueText(from))}</span><span class="lg-ar ${d}">→</span><span class="lg-to ${d}">${esc(valueText(to))}</span>`;
-
-/**
- * From → To and Move for a man with no projection or minutes line of his own (an In/Out or a role change alone): his minutes before and after where they
- * moved, "no change" where they did not, "not logged" for a line from before they were kept. Pure.
- */
-function ownMinutes(before, after) {
-  if (!isNum(before) || !isNum(after)) return { figs: "not logged", mv: "", dir: "" };
-  if (before === after) return { figs: "no change", mv: "0.0", dir: "" };
-  const line = { from: before, to: after };
-  return { figs: `<i>min</i> ${arrowHtml(before, after, dirOf(line))}`, mv: moveText(line), dir: dirOf(line) };
-}
-
-/** One man's row under his event's heading; top: he moved most and his change is big. team: whose logo stands by his name. Pure. */
-function manHtml(m, top, team = null) {
-  const lead = m.figs[0],
-    role = m.roles.find((r) => r.kind === "out_in") ?? m.roles[0],
-    minLine = m.lines.find((r) => r.kind === "minutes"),
-    shown = m.lines.find((r) => r.kind !== "minutes" && isNum(r.min_to)),
-    before = shown ? shown.min_from : minLine?.from,
-    after = shown ? shown.min_to : minLine?.to,
-    own = lead ? null : ownMinutes(before, after),
-    mv = own ? own.mv : moveText(lead),
-    mvDir = own ? own.dir : mv === "—" ? "" : dirOf(lead);
-  const what = m.roles.length ? m.roles.map((r) => arrowHtml(r.from, r.to, dirOf(r))).join(" ") : esc(whatWord(lead));
-  const figs = m.figs
-    .map((r) => `${r.mode ? `<i>${esc(r.mode)}</i> ` : ""}${arrowHtml(r.from, r.to, dirOf(r))}`)
-    .join(" ");
-  const name = m.dk_id
-    ? `<span class="nm" role="button" tabindex="0" data-dk-id="${esc(m.dk_id)}">${esc(m.name ?? m.dk_id)}</span>`
-    : esc(m.name ?? "—");
-  const why = uniq(m.lines.map((r) => `${whatWord(r)}, ${byWord(r.by)}: ${r.why}`)).join("\n");
-  return (
-    `<tr class="lg-man lg-${m.size}${top ? " lg-top" : ""}" title="${esc(why)}"><td></td><td></td><td class="lg-nm">${team ? logo(team, "xs") : ""}${name}</td>` +
-    `<td class="lg-wh${role ? " lg-role" : ""}">${what}</td><td class="lg-ft">${own ? own.figs : figs}</td>` +
-    `<td class="lg-n">${esc(valueText(before))}</td><td class="lg-n">${esc(valueText(after))}</td><td class="lg-n lg-mv ${mvDir}">${esc(mv)}</td></tr>`
-  );
-}
-
-/** The line an event's small movers share: how many, and who with how much; a click opens it. Pure. */
-function foldHtml(e, open) {
-  const each = e.small.map((m) => `${m.name} ${m.figs[0] ? moveText(m.figs[0]) : "—"}`),
-    who = each.join(", "),
-    more = each.length - SMALL_NAMED,
-    named = `${each.slice(0, SMALL_NAMED).join(", ")}${more > 0 ? ` and ${more} more` : ""}`; // counted, never cut off; the hover names all
-  return (
-    `<tr class="lg-fold${open ? " open" : ""}" data-lgfold="${esc(e.key)}" title="${open ? "Hide" : "Show"} the small moves: ${esc(who)}"><td></td><td></td>` +
-    `<td class="lg-sm" colspan="6"><span class="lg-car">${open ? "▾" : "▸"}</span>${e.small.length} small moves<span class="lg-who">${esc(named)}</span></td></tr>`
-  );
-}
-
-/**
- * The table of changes (at most ROW_CAP lines): one heading an event (groupEvents) with one row a man under it. Its small movers share one line unless the event's key is in `open`; with `open` null
- * (a search) every man has his row. ref: the newest line's time, so an older day's event carries its weekday. Pure.
- */
-export function tableHtml(rows, ref = null, open = null, none = false) {
-  if (!rows.length) return `<div class="lg-empty">${none ? "No changes yet." : "No change matches."}</div>`;
-  const body = groupEvents(rows.slice(0, ROW_CAP))
-    .map((e) => {
-      const folded = open ? e.small : [],
-        row = (m) => manHtml(m, m === e.top && m.size === "big", e.team),
-        opened = folded.length > 0 && open.has(e.key);
-      return (
-        headHtml(e, ref) +
-        e.men
-          .filter((m) => !folded.includes(m))
-          .map(row)
-          .join("") +
-        (folded.length ? foldHtml(e, opened) : "") +
-        (opened ? folded.map(row).join("") : "")
-      );
-    })
+/** The table: one line a player (playerLines), at most ROW_CAP of them; a line whose key is in `open` has its changes under it. ref: the newest line's time, so an older day's line carries its weekday. Pure. */
+export function tableHtml(lines, ref = null, open = new Set(), none = false) {
+  if (!lines.length) return `<div class="lg-empty">${none ? "No changes yet." : "No change matches."}</div>`;
+  const body = lines
+    .slice(0, ROW_CAP)
+    .map((line) => lineHtml(line, ref, open.has(line.key)))
     .join("");
+  const two = lines.some((l) => l.proj.length > 1);
   return (
-    `<table class="lg-t"><colgroup><col class="c-at"><col class="c-tm"><col class="c-nm"><col class="c-wh"><col class="c-ft"><col class="c-mb"><col class="c-ma"><col class="c-mv"></colgroup>` +
-    `<thead><tr><th>Time (ET)</th><th>Team</th><th>Player</th><th>What changed</th><th>From → To</th><th class="lg-n">Min before</th><th class="lg-n">Min after</th><th class="lg-n">Move</th></tr></thead><tbody>${body}</tbody></table>`
+    `<table class="lg-t${two ? " two" : ""}"><colgroup><col class="c-at"><col class="c-tm"><col class="c-nm"><col class="c-why"><col class="c-pj"><col class="c-mn"><col class="c-mv"></colgroup>` +
+    `<thead><tr><th>Time (ET)</th><th>Team</th><th>Player</th><th>Why</th><th>Projection</th><th>Minutes</th><th class="lg-n">Move</th></tr></thead><tbody>${body}</tbody></table>`
   );
 }
 
 /**
- * The foot's lines (G64): rows shown of all, what was not drawn, older lines the answer left in the file, bad and repeated lines, when logging began, men new to the log or gone from the board
- * (`marks`: the start and roster lines, oldest first), and the last problem the app kept. Pure.
+ * The foot's lines (G64): player lines shown of all, what was not drawn, older changes the answer left in the file (`sent`: how many it carried), bad and repeated lines, when logging began, men new
+ * to the log or gone from the board (`marks`: the start and roster lines, oldest first), and the last problem the app kept. Pure.
  */
 export function footLines({
   shown,
@@ -371,18 +443,19 @@ export function footLines({
   bad = 0,
   repeats = 0,
   older = 0,
+  sent = 0,
   marks = [],
   state = "ok",
   writeProblem = null,
 }) {
-  const lines = [`${shown} of ${total} change${total === 1 ? "" : "s"} shown.`];
+  const lines = [`${shown} of ${total} player${total === 1 ? "" : "s"} shown.`];
   if (shown > ROW_CAP)
     lines.push(
-      `Only the newest ${ROW_CAP} are drawn; ${shown - ROW_CAP} more match. Search or pick a team to see them.`,
+      `Only the ${ROW_CAP} changed most recently are drawn; ${shown - ROW_CAP} more match. Search or pick a team to see them.`,
     );
   if (older)
     lines.push(
-      `${older} older line${older === 1 ? " is" : "s are"} in the log file but not sent to this page (it carries the newest ${total - older}).`,
+      `${older} older line${older === 1 ? " is" : "s are"} in the log file but not sent to this page (it carries the newest ${sent}), so a first figure here is the first among those.`,
     );
   if (bad)
     lines.push(
@@ -398,12 +471,12 @@ export function footLines({
     lines.push(`${timeText(s.at)} ET: ${cap(s.why)}.`);
   if (writeProblem) lines.push(`${timeText(writeProblem.at)} ET: ${cap(writeProblem.why)}.`);
   lines.push(
-    "Logged: each change to a man's minutes, projection (Cash and GPP where they differ), In or Out and role, by the step that made it; a move under 0.1 is not logged.",
+    "Logged: each change to a man's minutes, projection (Cash and GPP where they differ), In or Out and role; a move under 0.1 is not logged.",
   );
   const n = (v) => v.toFixed(1);
   const pct = (v) => `${Math.round(v * 100)}%`;
   lines.push(
-    `Highlighted: the heading of an update that holds a big change, and under it the man who moved most if his change is big. A big change is In or Out, a role change, minutes moved ${n(BIG_MINUTES)} or more, or ${n(BIG_MINUTES_FLOOR)} or more and ${pct(BIG_MINUTES_SHARE)} or more; or the projection moved ${n(BIG_POINTS)} DK points or more, or ${n(BIG_POINTS_FLOOR)} or more and ${pct(BIG_POINTS_SHARE)} or more. Small moves (the projection moved under ${n(SMALL_MOVE)} point and the minutes under ${n(SMALL_MOVE)}) are muted, and those of one update share one line: click it to see each. Point at a heading or a row to read why. Min before and Min after are his minutes logged before the change and on the board after it; a line logged before those columns existed shows — in both.`,
+    `Highlighted: the bar marks a player who went In or Out or changed role, or whose minutes moved ${n(BIG_MINUTES)} or more (or ${n(BIG_MINUTES_FLOOR)} or more and ${pct(BIG_MINUTES_SHARE)} or more), or whose projection moved ${n(BIG_POINTS)} DK points or more (or ${n(BIG_POINTS_FLOOR)} or more and ${pct(BIG_POINTS_SHARE)} or more), first figure to current. Click a line to see each of his changes. A figure never logged shows —.`,
   );
   return lines;
 }

@@ -2,8 +2,8 @@
 // bringing the rules of the newest earlier slate that has some. The app matches the men (server/slate/rule-sets.js, GET and POST /api/slate/<slate>/rule-sets) and answers with each set already
 // put on this slate, so nothing here guesses a man. The panel's state: P.rs { slate, doc (the answer, or null), err } , P.rsPick (the set chosen), P.rsForm ({ name, msg } while a name is
 // typed), P.rsNote ({ mode, text }: what a load left out). setLogic, the one door to a mode's rules, is handed in by panel-clicks.js.
-import { esc } from "./board-util.js?v=c064f8c0061b";
-import { freshOpt } from "./opt-store.js?v=c064f8c0061b";
+import { esc } from "./board-util.js?v=2aabf037dc92";
+import { freshOpt } from "./opt-store.js?v=2aabf037dc92";
 
 const url = (slate) => `/api/slate/${encodeURIComponent(slate)}/rule-sets`;
 const NAME_MAX = 40; // the app's own limit (slate/rule-men.js SET_NAME_MAX)

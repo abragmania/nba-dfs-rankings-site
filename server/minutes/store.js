@@ -4,15 +4,15 @@
 //                                          schema 1 file, which also held an order of its own, reads as its calls alone (callsOf); the version a save replaces is kept under data/minutes/charts/history/
 //   data/slates/<slate>/minutes-edits.json tonight's edits per team: typed minutes (min), typed DK/min (rate), his Out and back-in marks, and the log undo reads
 //   data/minutes/settings.json             { projection: "ours" | "twogun" }: which projection the board, Val and the optimizer read; no file is "ours"
-import fs from "../../site/shim/fs.js?v=c064f8c0061b";
-import path from "../../site/shim/path.js?v=c064f8c0061b";
-import { dataDir, warn } from "../../site/shim/log.js?v=c064f8c0061b";
-import { writeFileAtomic } from "../../site/shim/atomic.js?v=c064f8c0061b";
-import { isPlain } from "../../figures.js?v=c064f8c0061b";
-import { MIN_MAX, RATE_MAX, badTeamEdits, badEditsFile } from "../slate/edits-shape.js?v=c064f8c0061b";
-import { badMoves } from "../../depth-cols.js?v=c064f8c0061b";
-import { badRoleMarks, pickWhy, withoutPick } from "../../role-marks.js?v=c064f8c0061b";
-import { BadInputError } from "../lib/bad-input.js?v=c064f8c0061b";
+import fs from "../../site/shim/fs.js?v=2aabf037dc92";
+import path from "../../site/shim/path.js?v=2aabf037dc92";
+import { dataDir, warn } from "../../site/shim/log.js?v=2aabf037dc92";
+import { writeFileAtomic } from "../../site/shim/atomic.js?v=2aabf037dc92";
+import { isPlain } from "../../figures.js?v=2aabf037dc92";
+import { MIN_MAX, RATE_MAX, badTeamEdits, badEditsFile } from "../slate/edits-shape.js?v=2aabf037dc92";
+import { badMoves } from "../../depth-cols.js?v=2aabf037dc92";
+import { badRoleMarks, pickWhy, withoutPick } from "../../role-marks.js?v=2aabf037dc92";
+import { BadInputError } from "../lib/bad-input.js?v=2aabf037dc92";
 
 export { MIN_MAX, RATE_MAX, badTeamEdits }; // the one check of the edits file lives in slate/edits-shape.js (the public site reads it too)
 const TEAM = /^[A-Z]{2,4}$/,

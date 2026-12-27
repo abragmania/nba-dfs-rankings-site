@@ -1,24 +1,25 @@
-// The Log tab (Adam 6:05 PM 11-21): every projection-related change on the slate, newest first, with a search, team chips and a By filter. Its own tab right after Scenario (board.js wires the
+// The Log tab (Adam 6:05 PM 11-21): every projection-related change on the slate, one line a player, latest change first, with a search, team chips and a By filter. Its own tab right after Scenario (board.js wires the
 // button and ?view=log). It reads GET /api/slate/<slate>/change-log (server/slate/change-log.js) on show, on a slate change and after each new pull; the markup and filters are log-view.js.
 // Nothing here writes. On the public site the same route answers from the baked log (site-src/static-api.js).
-import { esc } from "./board-util.js?v=c064f8c0061b";
-import { WAIT_LINE } from "./wait-fetch.js?v=c064f8c0061b";
-import { barHtml, tableHtml, footHtml, footLines, filterRows, oneLineEach, chipTeams } from "./log-view.js?v=c064f8c0061b";
-import { footNotes, splitLines, whyHtml } from "./foot-notes.js?v=c064f8c0061b";
+import { esc } from "./board-util.js?v=2aabf037dc92";
+import { WAIT_LINE } from "./wait-fetch.js?v=2aabf037dc92";
+import { barHtml, tableHtml, footHtml, footLines, playerLines, chipTeams } from "./log-view.js?v=2aabf037dc92";
+import { footNotes, splitLines, whyHtml } from "./foot-notes.js?v=2aabf037dc92";
 
 /** Draws the table and foot for the filters on show; the bar is drawn once per load, so the search box keeps its focus. */
 function drawBody(c) {
   const all = c.data?.rows ?? [],
-    rows = oneLineEach(filterRows(all, { q: c.q, teams: c.on, by: c.by })),
+    lines = playerLines(all, { q: c.q, teams: c.on, by: c.by }),
+    every = playerLines(all), // with no filter on: none means nothing has happened yet, which is not a filter hiding every line
     d = c.data ?? {};
-  const total = oneLineEach(filterRows(all)).length + (d.older ?? 0); // with no filter on: 0 means nothing has happened yet, which is not a filter hiding every row
-  c.el.querySelector(".lg-body").innerHTML = tableHtml(rows, rows[0]?.at ?? null, c.q.trim() ? null : c.open, !total); // a search shows every match, small ones too
+  c.el.querySelector(".lg-body").innerHTML = tableHtml(lines, every[0]?.at ?? null, c.open, !every.length && !d.older);
   const [shown, ...more] = footLines({
-    shown: rows.length,
-    total,
+    shown: lines.length,
+    total: every.length,
     bad: d.bad ?? 0,
     repeats: d.repeats ?? 0,
     older: d.older ?? 0,
+    sent: all.length,
     marks: all.filter((r) => r.kind === "start" || r.kind === "roster"),
     state: d.state,
     writeProblem: d.write_problem ?? null,
@@ -95,6 +96,19 @@ export function createLogTab({ el, api, teams = () => [], onToggle = () => {} })
     by: "all",
     open: new Set(),
   };
+  /** Opens or shuts one player's line; the redraw keeps the keyboard on it. */
+  const flip = (line) => {
+    const key = line.dataset.lgline,
+      focused = document.activeElement === line;
+    if (!c.open.delete(key)) c.open.add(key);
+    drawBody(c);
+    if (focused) [...el.querySelectorAll("[data-lgline]")].find((r) => r.dataset.lgline === key)?.focus();
+  };
+  el.addEventListener("keydown", (e) => {
+    if ((e.key !== "Enter" && e.key !== " ") || !e.target.matches?.("[data-lgline]")) return; // the name in it opens his card
+    e.preventDefault();
+    flip(e.target);
+  });
   el.addEventListener("input", (e) => {
     if (e.target.id === "lgSearch") {
       c.q = e.target.value;
@@ -108,10 +122,9 @@ export function createLogTab({ el, api, teams = () => [], onToggle = () => {} })
       load(c);
       return;
     }
-    const fold = e.target.closest("[data-lgfold]")?.dataset.lgfold;
-    if (fold) {
-      if (!c.open.delete(fold)) c.open.add(fold);
-      drawBody(c);
+    const line = e.target.closest("[data-lgline]");
+    if (line) {
+      if (!e.target.closest("[data-dk-id]")) flip(line);
       return;
     }
     const t = e.target.closest("[data-lgteam],[data-lgby]");
@@ -146,6 +159,7 @@ export function createLogTab({ el, api, teams = () => [], onToggle = () => {} })
       if (slate === c.slate) return;
       Object.assign(c, { slate, data: null, err: null });
       c.on.clear();
+      c.open.clear();
       if (c.shown) {
         render(c);
         load(c);

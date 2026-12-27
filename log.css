@@ -16,46 +16,34 @@ body.log-on .games,body.log-on main.work,body.log-on #dropnote,body.log-on #line
 #log .lg-by:last-child{border-right:0}
 #log .lg-by.on{background:var(--am);color:#000}
 /* The table is as wide as its columns (R38), never stretched across the panel. */
-#log .lg-t{border-collapse:collapse;width:74rem;table-layout:fixed;font-variant-numeric:tabular-nums}
-#log .lg-t .c-at{width:7.5rem}#log .lg-t .c-tm{width:6rem}#log .lg-t .c-nm{width:14rem}#log .lg-t .c-wh{width:14rem}#log .lg-t .c-ft{width:14rem}#log .lg-t .c-mb{width:6.5rem}#log .lg-t .c-ma{width:6.5rem}#log .lg-t .c-mv{width:5.5rem}
-/* An iPad either way up: the table ends where its box does (74rem left a blank column down the right sideways), the filters are tall enough to tap, the time stands clear of a big event's bar */
+#log .lg-t{border-collapse:collapse;width:84rem;table-layout:fixed;font-variant-numeric:tabular-nums}
+#log .lg-t .c-at{width:7rem}#log .lg-t .c-tm{width:4.5rem}#log .lg-t .c-nm{width:14.5rem}#log .lg-t .c-why{width:34.5rem}#log .lg-t .c-pj{width:10rem}#log .lg-t .c-mn{width:8.5rem}#log .lg-t .c-mv{width:5rem}
+/* a line with Cash and GPP apart shows both: room for them beside the longest reason */
+#log .lg-t.two{width:96rem}#log .lg-t.two .c-pj{width:17.5rem}#log .lg-t.two .c-mv{width:9.5rem}
+/* An iPad either way up: the table ends where its box does, its columns close up to the width (a long cell takes a second line), the filters are tall enough to tap, the time stands clear of the bar */
 @media (pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1399px){
   body:not(.phone) #log .lg-t{width:100%}
   body:not(.phone) #log :is(.lg-teams .tchip,.lg-by,.lg-search){min-height:2.75rem}
+  body:not(.phone) #log .lg-t :is(th,td){padding-left:0.3rem;padding-right:0.3rem;white-space:normal}
   body:not(.phone) #log .lg-t :is(th,td):first-child{padding-left:0.75rem}
+  body:not(.phone) #log .lg-t .c-at{width:12%}body:not(.phone) #log .lg-t .c-tm{width:8%}body:not(.phone) #log .lg-t .c-nm{width:18%}body:not(.phone) #log .lg-t .c-why{width:24%}body:not(.phone) #log .lg-t .c-pj{width:18%}body:not(.phone) #log .lg-t .c-mn{width:13%}body:not(.phone) #log .lg-t .c-mv{width:7%}
 }
-/* An upright iPad: the 74rem table ran past the screen and hid Min after and Move, so its columns close up to the width */
-@media (pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1023px){
-  body:not(.phone) #log .lg-t :is(th,td):not(:first-child){padding-left:0.3rem;padding-right:0.3rem}
-  body:not(.phone) #log .lg-t td.lg-sm{font-size:0.75rem} /* a line of small moves wrapped for its last word */
-  body:not(.phone) #log .lg-t .c-at{width:5rem}body:not(.phone) #log .lg-t .c-tm{width:3.75rem}body:not(.phone) #log .lg-t .c-nm{width:14rem}body:not(.phone) #log .lg-t .c-wh{width:8.25rem}body:not(.phone) #log .lg-t .c-ft{width:8rem}body:not(.phone) #log .lg-t .c-mb{width:5rem}body:not(.phone) #log .lg-t .c-ma{width:4.5rem}body:not(.phone) #log .lg-t .c-mv{width:3.5rem}
-}
-#log .lg-nm .logo{display:inline-block;width:1rem;height:1rem;vertical-align:-0.2rem;margin-right:0.35rem}
 /* a wide screen: the panel sits centred and its table fills it, never stretched to the whole width */
-@media (min-width:1200px){#log .lg-panel{max-width:86rem;margin-left:auto;margin-right:auto}#log .lg-panel .lg-t{width:100%}}
+@media (min-width:1200px){#log .lg-panel{max-width:86rem;margin-left:auto;margin-right:auto}#log .lg-panel .lg-t{width:100%}#log .lg-panel:has(.lg-t.two){max-width:96rem}}
 #log .lg-t th{color:var(--mu);font-weight:400;text-align:left;padding:0.4rem 0.6rem;border-bottom:1px solid var(--ln);font-size:0.6875rem;letter-spacing:0.03em;white-space:nowrap;position:sticky;top:0;z-index:1;background:var(--p)}
 #log .lg-t td{text-align:left;padding:0.3rem 0.6rem;border-bottom:1px solid color-mix(in srgb,var(--ln) 60%,transparent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:0.8125rem}
 #log .lg-t .lg-n{text-align:right}
 #log .lg-mv{font-weight:600}
-/* One heading an event, one row a man under it. A change's size (log-view.js changeSize, Adam 11:35 AM 11-30): only a big event's heading and its largest mover are tinted; small rows are muted
-   (lower contrast, nothing hidden); --am is each theme's own amber (R9). */
-#log .lg-t tbody tr.lg-man td{border-bottom:0}
-#log .lg-t tbody tr.lg-eh td{border-top:1px solid var(--ln);background:var(--p2);padding-top:0.45rem;padding-bottom:0.45rem}
-#log .lg-t tbody tr.lg-eh.lg-big td,#log .lg-t tbody tr.lg-man.lg-top td{background:color-mix(in srgb,var(--am) 13%,transparent)}
-#log .lg-t tbody tr.lg-eh.lg-big td:first-child{box-shadow:inset 0.25rem 0 0 var(--am)}
-#log .lg-said{font-weight:700;margin-right:0.75rem}
-#log .lg-hl .lg-tag{margin-right:0.375rem}
-#log .lg-t td.lg-hl{white-space:normal;overflow:visible} /* the last tag was cut to an ellipsis where the table is narrow: it takes a second line */
-#log .lg-sm{text-wrap:balance}
-#log .lg-t tbody tr.lg-man.lg-small td{opacity:0.58}
-#log .lg-t tbody tr.lg-fold{cursor:pointer}
-#log .lg-t tbody tr.lg-fold td{color:var(--mu);border-bottom:0}
-#log .lg-fold .lg-car{display:inline-block;width:1.1rem;color:var(--am)}
-#log .lg-who{margin-left:0.75rem}
-#log .lg-t td.lg-sm{white-space:normal} /* every small move named: the line runs on to a second one where the table is narrow, never cut */
-#log .lg-ft i,#log .lg-wh i{font-style:normal;color:var(--mu)}
-#log .lg-role .lg-ar{margin:0 0.25rem}
-#log .lg-t tbody tr.lg-man:hover td,#log .lg-t tbody tr.lg-fold:hover td{background:var(--p2)}
+/* One line a player, his changes under it when open. The bar marks a big move (log-view.js changeSize); --am is each theme's own amber (R9). */
+#log .lg-t tbody tr.lg-man{cursor:pointer}
+#log .lg-t tbody tr.lg-man.lg-big td:first-child{box-shadow:inset 0.25rem 0 0 var(--am)}
+#log .lg-t tbody tr.lg-man:focus-visible{outline:1px solid var(--am);outline-offset:-1px}
+#log .lg-t tbody tr.lg-man:hover td,#log .lg-t tbody tr.lg-man.open td{background:var(--p2)}
+#log .lg-t tbody tr.lg-chg td{background:color-mix(in srgb,var(--p2) 45%,transparent);color:var(--mu)}
+#log .lg-car{display:inline-block;width:1.1rem;color:var(--am)}
+#log .lg-chg .lg-at{padding-left:1.7rem}
+#log .lg-md i{font-style:normal;color:var(--mu)}
+#log .lg-md + .lg-md{margin-left:0.75rem}
 #log .lg-at{color:var(--mu)}
 #log .lg-tm .logo{display:inline-block;vertical-align:-0.2rem;margin-right:0.35rem}
 #log .lg-tm b{font-weight:600}
@@ -65,11 +53,5 @@ body.log-on .games,body.log-on main.work,body.log-on #dropnote,body.log-on #line
 #log .lg-ar{margin:0 0.4rem;color:var(--dim)}
 #log .up{color:var(--gr)}
 #log .dn{color:var(--rd)}
-#log .lg-tag{display:inline-block;padding:0.05rem 0.45rem;border:1px solid var(--ln);font-size:0.6875rem;font-weight:600;letter-spacing:0.02em}
-#log .b-you{color:var(--am);border-color:color-mix(in srgb,var(--am) 55%,transparent)}
-#log .b-news,#log .b-lineup-check{color:var(--bl);border-color:color-mix(in srgb,var(--bl) 55%,transparent)}
-#log .b-console{color:var(--mrc);border-color:color-mix(in srgb,var(--mrc) 55%,transparent)}
-#log .b-pull{color:var(--gr);border-color:color-mix(in srgb,var(--gr) 55%,transparent)}
-#log .b-engine{color:var(--mu)}
 #log .lg-foot{color:var(--mu);font-size:0.6875rem;padding:0.5rem 0.9rem;line-height:1.55;border-top:1px solid var(--ln)}
 #log .lg-empty{padding:1.25rem 0.9rem;color:var(--mu)}

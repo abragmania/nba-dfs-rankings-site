@@ -102,7 +102,7 @@ body.light .ck-wm{opacity:.22}
 /* Three or four locks share the row: the man stands at the top with his share beside him, his words under. */
 @container (max-width:34rem){
 .ck-in{height:auto;min-height:26rem;display:flex;flex-direction:column;background:linear-gradient(170deg,color-mix(in srgb,var(--c) 58%,var(--p)),color-mix(in srgb,var(--c) 8%,var(--p2)) 45%,color-mix(in srgb,var(--am) 14%,var(--p)))}
-.ck-lock .ck-wm{left:auto;right:-2rem;top:-1rem;width:15rem;height:15rem}
+.ck-lock .ck-wm{left:30%;right:auto;top:-1rem;width:15rem;height:15rem} /* between his picture and his share: at the right its lettering ran through the percent */
 .ck-lock .ck-cut{position:relative;left:auto;width:11rem;height:13.25rem;margin:0 0 0 -0.75rem} /* his photo starts under "Must play" (at 11.75rem the words lay on his hair: review 12-25, 19) */
 .ck-lock .ck-cut .cc-hs{height:10rem}
 .ck-lb{position:static;flex:1;margin:0;padding:0.5rem 0.875rem 0.75rem;border-top:1px solid color-mix(in srgb,var(--am) 35%,transparent);background:color-mix(in srgb,var(--p) 62%,transparent)}

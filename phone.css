@@ -464,23 +464,23 @@ body.phone #console .ca-list .ca-row:not(.ca-c){min-width:0;grid-template-column
 body.phone #console .ca-row .ca-tm{justify-self:start}
 body.phone #console .ca-list .ca-row:not(.ca-c)>:is(.ca-who,.ca-m,.ca-re,.ca-srcs){grid-column:1 / -1;text-align:left;justify-content:flex-start}
 body.phone #console .ca-row .ca-m.ca-none,body.phone #console .ca-row .ca-re:empty{display:none}
-/* Log: a heading (time, team, then what happened), and under it a man's row of two lines, name, what changed and move, then from to */
+/* Log: a player's line in three, time, name and move, then projection and minutes, then why; an opened change lies the same way */
 body.phone #log .lg-panel{overflow-x:visible}
 body.phone #log .lg-t,body.phone #log .lg-t tbody{display:block;width:100%}
 body.phone #log .lg-t thead,body.phone #log .lg-t colgroup{display:none}
 body.phone #log .lg-t tbody tr{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:0.125rem 0.625rem;align-items:baseline;padding:0.5rem 0.625rem;border-bottom:1px solid var(--ln)}
 body.phone #log .lg-t td{display:block;padding:0;border:0;white-space:normal;overflow:visible;text-overflow:clip;min-width:0}
-body.phone #log .lg-t td.lg-n:not(.lg-mv){display:none}
-body.phone #log .lg-t td:empty{display:none}
-body.phone #log .lg-t td.lg-hl{grid-column:1 / -1;grid-row:2}
-body.phone #log .lg-t td.lg-nm{grid-column:1 / span 2;grid-row:1}
-body.phone #log .lg-t td.lg-wh{grid-column:3;grid-row:1;color:var(--tx)}
-body.phone #log .lg-t td.lg-ft{grid-column:1 / span 3;grid-row:2}
+body.phone #log .lg-t td:empty,body.phone #log .lg-t td.lg-tm{display:none} /* the logo by the name carries the team */
+body.phone #log .lg-t td.lg-at{grid-column:1;grid-row:1;padding:0}
+body.phone #log .lg-t td.lg-nm{grid-column:2 / span 2;grid-row:1}
 body.phone #log .lg-t td.lg-mv{grid-column:4;grid-row:1}
-body.phone #log .lg-t td.lg-sm{grid-column:1 / -1}
-body.phone #log .lg-fold .lg-car{width:0.8rem}
-body.phone #log .lg-t tbody tr.lg-eh td:first-child{box-shadow:none}
-body.phone #log .lg-t tbody tr.lg-eh td{border:0;padding:0} /* the heading's line is the row's: a cell's own drew short strokes over the time and team */
+body.phone #log .lg-t td.lg-pj{grid-column:1 / span 3;grid-row:2}
+body.phone #log .lg-t td.lg-mn{grid-column:4;grid-row:2;text-align:right}
+body.phone #log .lg-t td.lg-why{grid-column:1 / -1;grid-row:3}
+body.phone #log .lg-car{width:0.8rem}
+body.phone #log .lg-t tbody tr[class] td{background:none} /* a tinted cell in the grid read as a box */
+body.phone #log .lg-t tbody tr.lg-man.lg-big{box-shadow:inset 0.25rem 0 0 var(--am)}
+body.phone #log .lg-t tbody tr.lg-man.lg-big td:first-child{box-shadow:none}
 body.phone :is(#lineups,#console,#log) button.why{min-width:2.75rem} /* the i stays round at thumb size */
 body.phone #log .lg-t tbody tr.lg-eh{background:var(--p2)}
 /* "By" and its six buttons on one line under the teams (the word stood on a line of its own) */

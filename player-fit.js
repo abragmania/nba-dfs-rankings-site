@@ -5,8 +5,11 @@
 // list's (holdToShown), so a long Out man's name no longer widens the table; the Out and All views widen the Player column and the table by what their names
 // need (playerColPlan), so no name is ever clipped, and the In view goes back to the held widths.
 
-import { IPAD_QUERY } from "./columns.js?v=c064f8c0061b";
-import { fitList } from "./fit-names.js?v=c064f8c0061b";
+import { IPAD_QUERY } from "./columns.js?v=2aabf037dc92";
+import { fitList } from "./fit-names.js?v=2aabf037dc92";
+
+/** A mouse window with the Optimizer beside the list, which may be too narrow for every column (optimizer-panel.css). */
+const BESIDE_QUERY = "(pointer:fine) and (min-width:1180px) and (max-width:1830px)";
 
 let held = null; // { table, i: Player column, last: last column, player: its held width (px), end: the last column's held width (px), width: the table's held width (px) }
 
@@ -113,11 +116,14 @@ export function snapListBox() {
     globalThis.matchMedia(IPAD_QUERY).addEventListener?.("change", () => requestAnimationFrame(snapListBox)); // turning the iPad: the room beside the list changes
   }
   const posrow = document.querySelector(".posrow");
-  if (!globalThis.matchMedia?.(IPAD_QUERY).matches || !box.offsetParent) {
+  const ipad = globalThis.matchMedia?.(IPAD_QUERY).matches,
+    beside = !ipad && globalThis.matchMedia?.(BESIDE_QUERY).matches && !document.body.classList.contains("fs-list");
+  if (beside) work.style.removeProperty("--listw"); // measured at the CSS grid's own width
+  if (!(ipad || (beside && table.offsetWidth > box.clientWidth + 1)) || !box.offsetParent) {
     work.style.removeProperty("--listw");
     // On a wide window the table can run a few pixels past its column (nothing clips it there): the row of teams, positions and the table's buttons ends where the table does.
     const over =
-      box.offsetParent && globalThis.matchMedia?.("(min-width:1301px)").matches
+      box.offsetParent && globalThis.matchMedia?.("(min-width:1831px)").matches
         ? Math.max(0, table.getBoundingClientRect().right - box.getBoundingClientRect().right)
         : 0;
     if (posrow) posrow.style.marginRight = over ? `${-over}px` : "";
@@ -127,7 +133,7 @@ export function snapListBox() {
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16,
     gap = parseFloat(getComputedStyle(work).columnGap) || 0,
     panel = globalThis.matchMedia("(max-width:1023px)").matches ? PANEL_MIN_UPRIGHT_REM : PANEL_MIN_REM,
-    room = work.clientWidth - gap - panel * rem;
+    room = beside ? box.offsetWidth : work.clientWidth - gap - panel * rem;
   const t = table.getBoundingClientRect(),
     b = box.getBoundingClientRect(),
     lead = t.left + box.scrollLeft - b.left, // the box's left border and the table's place in it, at no sideways scroll

@@ -209,13 +209,15 @@ body.fs-list #thead tr th:last-child,body.fs-list #tbody tr.team td:last-child{w
 body.fs-list :is(#thead tr:last-child,#tbody tr.team) :is(.ctl,.bmp,.pl){width:1%} /* the buttons and the name stay together; the figures share the room evenly */
 body.fs-list :is(#thead tr:last-child,#tbody tr.team) .own{width:auto}
 @media (max-width:1300px){
+  .tools,.chips,.top .stamps,.top{flex-wrap:wrap}
+  .colsw{margin-left:0}
+  .cnt{min-width:0;margin-left:0}
+}
+@media (max-width:1830px){
   .work,.pool{min-width:0;max-width:100%}
   .tbl{position:sticky;top:var(--fbarh,0rem);overflow:auto;max-height:calc(100dvh - var(--fbarh,0rem) - clamp(0.75rem,var(--tailh,0rem),8rem))}
   #thead th{top:0}
   #thead tr.bandrow~tr th{top:calc(var(--bandh) - 0.0625rem)}
-  .tools,.chips,.top .stamps,.top{flex-wrap:wrap}
-  .colsw{margin-left:0}
-  .cnt{min-width:0;margin-left:0}
   /* Sideways scroll keeps the star and the name in view (--plleft is the star column's width, set by board.js). */
   #tbody td.pl,#thead th.pl{position:sticky;left:var(--plleft,0rem);z-index:1}
   #tbody td.pl{background-color:var(--p)}#thead th.pl{background-color:var(--p2);z-index:3}
