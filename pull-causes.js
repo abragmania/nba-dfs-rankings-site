@@ -1,14 +1,14 @@
 // What the pull dropdown says to Adam, and what stays in its closed Details. The one choice of it: SHOWN is the short list of causes he sees, each put there on purpose because he can feel it on the board or
 // has to act on it; anything else the app has to say (a new message too) is Details by default, whole and in its own words (pull-now.js detailsHtml). The app, the phone and the public site draw from here.
 // Pure; tested in tests/pull_causes.test.mjs.
-import { etStamp } from "./board-util.js?v=254d2f047c20";
-import { flagsOf } from "./foot-sections.js?v=254d2f047c20";
-import { footSectionsOf, problemListOf } from "./pull-now.js?v=254d2f047c20";
-import { freshnessOf, twogunMiss, unreadFeeds, oldFeeds } from "./pull-now-fresh.js?v=254d2f047c20";
+import { etStamp } from "./board-util.js?v=390ef95675c8";
+import { flagsOf } from "./foot-sections.js?v=390ef95675c8";
+import { footSectionsOf, problemListOf } from "./pull-now.js?v=390ef95675c8";
+import { freshnessOf, twogunMiss, unreadFeeds, oldFeeds } from "./pull-now-fresh.js?v=390ef95675c8";
 
 /**
  * The short list: cause -> { tone, clears }. tone "bad" is a red line and turns the badge's dot red; "quiet" is a plain line and never does. clears: what ends the line. The sentences are in causesOf.
- * TwoGun's own line is quiet: the board runs without it. Only a board of its that could not be read at the last pull is asked for once more, as any other source is (source-unread; Adam 12-21).
+ * TwoGun's own line is quiet: the board runs without it. A source the last pull could not read is named with its last good copy, quiet too: a source that is down never turns the header red by itself (Adam 12-27).
  * night: still shown once every game has started; the others ask for what no longer matters then, so they are Details only.
  */
 export const SHOWN = Object.freeze({
@@ -18,7 +18,7 @@ export const SHOWN = Object.freeze({
   "news-failed": { tone: "bad", clears: "a pull that puts the lineup news on the board" },
   "board-old": { tone: "bad", clears: "a pull" },
   "source-old": { tone: "bad", clears: "a pull that reads the source" },
-  "source-unread": { tone: "bad", clears: "the next pull, whether or not it reads the source" },
+  "source-unread": { tone: "quiet", clears: "a pull that reads the source" },
   "twogun-moved": { tone: "bad", clears: "a pull" },
   "site-lineups": { tone: "bad", clears: "a publish that has the men Out" },
   "site-behind": { tone: "bad", night: true, clears: "a later publish of the site" },
@@ -61,7 +61,8 @@ function twogunText(st) {
   if (st?.slateFromSalary) {
     if ((light?.changes ?? []).some((c) => c?.source === "twogun"))
       return "TwoGun has posted its board. Press Pull now to use it.";
-    return failed || signIn
+    if (signIn) return "TwoGun needs a new sign-in. Running on your salary file."; // only he can renew it
+    return failed
       ? "TwoGun could not be read. Running on your salary file."
       : "TwoGun has no board tonight. Running on your salary file.";
   }

@@ -3,13 +3,13 @@
 // brought new numbers, `reload` is the board's own in-page refresh (slate-refresh.js createRefresher().tick): never a page reload, his typed
 // numbers, picks, tab, console work and scroll stay. The header is redrawn whole (board.js renderTop), so the button and the line are drawn from
 // this module's state each time; the line's box is always there, its width fixed, so nothing moves when its words change.
-import { esc, shortTime, twogunStamp, etStamp } from "./board-util.js?v=254d2f047c20";
-import { sourcesSection, sectionsHtml, problemsOf, htmlSection } from "./foot-sections.js?v=254d2f047c20";
-import { uploadBlockHtml } from "./salary-upload-ui.js?v=254d2f047c20"; // the dropdown's Upload salary file (Adam 1:18 PM 12-04), on the site too (Adam 10:21 AM 12-09)
-import { pulledWords, freshnessOf, dayHtml, AUTO_NOT_RUN } from "./pull-now-fresh.js?v=254d2f047c20";
-import { badgeView } from "./pull-now-badge.js?v=254d2f047c20";
-import { shownOf, nextPullWords } from "./pull-causes.js?v=254d2f047c20";
-export { badgeView, publishedChanges } from "./pull-now-badge.js?v=254d2f047c20";
+import { esc, shortTime, twogunStamp, etStamp } from "./board-util.js?v=390ef95675c8";
+import { sourcesSection, sectionsHtml, problemsOf, htmlSection } from "./foot-sections.js?v=390ef95675c8";
+import { uploadBlockHtml } from "./salary-upload-ui.js?v=390ef95675c8"; // the dropdown's Upload salary file (Adam 1:18 PM 12-04), on the site too (Adam 10:21 AM 12-09)
+import { pulledWords, freshnessOf, dayHtml, AUTO_NOT_RUN, SIGN_IN } from "./pull-now-fresh.js?v=390ef95675c8";
+import { badgeView } from "./pull-now-badge.js?v=390ef95675c8";
+import { shownOf, nextPullWords } from "./pull-causes.js?v=390ef95675c8";
+export { badgeView, publishedChanges } from "./pull-now-badge.js?v=390ef95675c8";
 export {
   FRESH_WINDOW_MS,
   FRESH_AMBER_MS,
@@ -20,8 +20,8 @@ export {
   ageWords,
   pulledWords,
   freshnessOf,
-} from "./pull-now-fresh.js?v=254d2f047c20";
-export { createPullNow } from "./pull-now-run.js?v=254d2f047c20";
+} from "./pull-now-fresh.js?v=390ef95675c8";
+export { createPullNow } from "./pull-now-run.js?v=390ef95675c8";
 
 /** An open pull panel stays inside the window (walk-through 12-04, item 9): the panel opens leftward from the chip's right edge, so when the header wraps and the Pull now group lands at the left it ran off the left edge. Measured after each draw and moved sideways by the shortfall. Only a real browser measures (a stand-in document has no layout). */
 export function keepPanelInWindow(doc, margin = 8) {
@@ -107,6 +107,9 @@ export function pullLine(r) {
     ? `; also saved ${r.others.map((o) => `${o.slate}${o.board ? ` (board ${boardShort(o.board)})` : ""}`).join(", ")}`
     : "";
   const saved = savedClauses(r?.saved);
+  // TwoGun alone could not be read (core.js onlyMissed): the press is good for the rest, and says which copy of TwoGun's board stands. A board it has up that was not taken is said with its reason.
+  if (r?.only === "twogun")
+    return `Checked ${r.at ?? "(time missing)"}: the other sources were read. ${r.refused ? "TwoGun's new board was not taken" : "TwoGun was not read"} (${SIGN_IN.test(r.why ?? "") ? "it needs a new sign-in" : (bare(r.why) ?? "no reason was given")})${board ? `; its numbers here are from ${board}` : ""}${others}${saved}.${tail}`;
   switch (r?.state) {
     case "pulled": {
       const players = Number.isInteger(r.players) ? plural(r.players, "player", "players") : "player count missing";
@@ -207,9 +210,12 @@ export function newestTime(text, field) {
   return best;
 }
 
-export const GOOD_RESULT = new Set(["pulled", "unchanged", "older", "no_board"]);
+/** The result of a check that read the other sources but not TwoGun, as the check record and the automatic pulls keep it (route.js saveCheck, auto-pull.js): a good check, TwoGun's part missing. */
+export const CHECK_READ = "read";
+export const GOOD_RESULT = new Set(["pulled", "unchanged", "older", "no_board", CHECK_READ]);
 export const resultWords = (r) =>
   ({
+    [CHECK_READ]: "the rest read, TwoGun not",
     pulled: "new board",
     unchanged: "no new board",
     older: "no new board",
@@ -221,6 +227,8 @@ export const resultWords = (r) =>
     busy: "unknown",
     unknown: "unknown",
   })[r] ?? "unknown";
+/** A last pull's result, CHECK_READ when TwoGun's part alone was missed (last.only). Pure. */
+const resultOf = (last) => (last?.only === "twogun" ? CHECK_READ : last?.result);
 /** " · automatic" for a pull the app ran by itself (server/pullnow/auto-pull.js), else "". Pure. */
 export const autoWords = (last) => (last?.auto ? " · automatic" : "");
 // a computer's own label is never shown (Adam 2:05 PM 12-25): a pull made on either computer reads "this computer"
@@ -359,6 +367,27 @@ export function busyOf(s) {
   return { busy: why.length > 0, why: why.join("; ") };
 }
 
+/**
+ * The Pull now button as it stands: { text, title, disabled }. In the app it is never off (Adam 12-27): a press while a pull runs joins it, and a pull in the cloud is no reason to wait. The public
+ * site (s.site) cannot join a run yet, so its button waits as before. Pure.
+ */
+export function buttonView(s) {
+  const b = busyOf(s),
+    idle = s.siteTitle ?? "Pull TwoGun's board now, rebuild the slate and save it";
+  if (s.site)
+    return {
+      text: s.running ? buttonText(s) : b.busy ? "Pulling…" : "Pull now",
+      title: s.running ? "A pull is running" : b.busy ? `A pull is running: ${b.why}` : idle,
+      disabled: b.busy,
+    };
+  const here = s.running || Boolean(s.status?.running?.local);
+  return {
+    text: s.running ? buttonText(s) : here ? "Pulling…" : "Pull now",
+    title: here ? "A pull is running. Press to pull again as soon as it ends" : idle,
+    disabled: false,
+  };
+}
+
 /** The last pull in full, for the Details (what Adam sees is freshnessOf's short status): { summary, title, cls }. Pure. */
 export function statusView(s) {
   const st = s.status,
@@ -366,14 +395,14 @@ export function statusView(s) {
   const cloudUnknown = st?.running?.cloud === "unknown";
   const tail = cloudUnknown ? " · cloud status unknown" : "";
   const title = [
-    b.busy ? `Don't press: ${b.why}` : null,
+    b.busy ? `Pulling: ${b.why}` : null,
     cloudUnknown ? `Cloud status unknown: ${st.running.cloudWhy ?? "GitHub could not be read"}` : null,
     st?.last?.why ? `Last pull: ${st.last.why}` : null,
     st?.last?.hook?.length ? `Publish hook: ${st.last.hook.join("; ")}` : null,
   ]
     .filter(Boolean)
     .join(". ");
-  if (b.busy) return { summary: `Pulling… don't press (${b.why})`, title, cls: "busy" };
+  if (b.busy) return { summary: `Pulling… (${b.why})`, title, cls: "busy" };
   if (!st)
     return s.statusErr
       ? { summary: `Pull status unknown (${s.statusErr})`, title: s.statusErr, cls: "unk" }
@@ -385,9 +414,9 @@ export function statusView(s) {
       cls: "unk",
     };
   return {
-    summary: `Last pull ${etStamp(st.last.atMs) ?? "at an unknown time"} · ${whereWords(st.last.where)}${autoWords(st.last)} · ${resultWords(st.last.result)}${tail}`,
+    summary: `Last pull ${etStamp(st.last.atMs) ?? "at an unknown time"} · ${whereWords(st.last.where)}${autoWords(st.last)} · ${resultWords(resultOf(st.last))}${tail}`,
     title,
-    cls: s.statusErr || !GOOD_RESULT.has(st.last.result) ? "unk" : "",
+    cls: s.statusErr || !GOOD_RESULT.has(resultOf(st.last)) ? "unk" : "",
   }; // the dim dot: the read failed, or the last pull failed or its outcome is unknown
 }
 
@@ -423,6 +452,7 @@ export function problemListOf(s) {
   const out = problemsOf(footSectionsOf(s)),
     f = freshnessOf({ ...s, allStarted: false });
   if (f.level === "red" || f.level === "amber") out.push(f.text);
+  if (f.note) out.push(f.note); // a source the last pull could not read
   out.push(...(s.status?.staleInputs ?? []).filter((t) => typeof t === "string" && t)); // inputs past their refresh window (slate/input-ages.js; Adam 8:12 PM 12-14)
   return out;
 }
@@ -446,7 +476,7 @@ function panelHtml(s) {
     f = freshnessOf(s);
   const out = [
     '<button type="button" class="pnx" data-pn-toggle aria-label="Close"></button>', // shown on the phone only, its words drawn by phone.css, so the panel's own text stays what it says
-    `<div class="pnnow ${f.cls}"><i class="pndot"></i><span>${dayHtml(f.text)}</span></div>`,
+    `<div class="pnnow ${f.cls}"><i class="pndot"></i><span>${dayHtml(f.text)}${noteHtml(f)}</span></div>`,
     ...shownOf(s).map(
       (c) => `<div class="pnsay ${c.tone}"${c.tone === "bad" ? ' role="alert"' : ""}>${esc(c.text)}</div>`,
     ),
@@ -454,7 +484,7 @@ function panelHtml(s) {
     s.actions?.length
       ? `<div class="pnacts">${s.actions.map((a, i) => `<button type="button" class="pnact" data-pn-action="${i}">${esc(a.label)}</button>`).join("")}</div>`
       : "", // the site's, on its key
-    uploadBlockHtml(s.upload, { app: s.app, pulling: s.running }), // his DraftKings salary file (salary-upload-ui.js): the app, and the site through its runner; it never waits on the status read
+    uploadBlockHtml(s.upload, { app: s.app, pulling: Boolean(s.site && s.running) }), // his DraftKings salary file (salary-upload-ui.js): the app takes it while a pull runs and builds it after; the site, through its runner, waits; it never waits on the status read
     `<button type="button" class="pndet" data-pn-sec="details" aria-expanded="${open}">Details for the lead</button>`,
     open ? `<div class="pndetb">${detailsHtml(s)}</div>` : "",
   ];
@@ -477,7 +507,7 @@ function detailsHtml(s) {
   out.push(
     st.last
       ? kv("When", dayHtml(etStamp(st.last.atMs) ?? "unknown")) +
-          kv("Result", esc(resultWords(st.last.result))) +
+          kv("Result", esc(resultWords(resultOf(st.last)))) +
           (st.last.why ? kv("Note", esc(st.last.why), "pnmiss") : "") +
           (st.last.hook?.length ? kv("Publish hook", esc(st.last.hook.join("; "))) : "")
       : kv("When", "unknown", "pnmiss"),
@@ -593,6 +623,15 @@ function detailsHtml(s) {
   ); // the auto-save of his board inputs: the last save or why it is off (server/pullnow/autosave-core.js autosaveLine; Adam 5:36 PM 12-03, G62)
   more.push(
     htmlSection(
+      "salary",
+      "Last salary file's save",
+      st.upload?.line
+        ? [`<div class="pnread">${esc(`${st.upload.line} (${etClock(st.upload.atMs) ?? "at an unknown time"})`)}</div>`]
+        : [],
+    ),
+  ); // whether his uploaded file reached GitHub: the upload's own answer no longer waits for it (server/slate/salary-upload.js)
+  more.push(
+    htmlSection(
       "press",
       "This page's last press",
       s.line ? [`<div class="pnlast">${esc(s.line)}</div>`] : [],
@@ -629,12 +668,16 @@ function dotHtml(s) {
   return `<i class="pnwarn ${n ? "bad" : "ok"}" title="${title}"></i>`;
 }
 
+/** What the last pull could not read, beside its time and in amber whatever the pill's own colour (its amber class is drawn red): "TwoGun: 11:52 AM copy, new read failed"; "" with nothing missed. Pure. */
+const noteHtml = (f) =>
+  f.note ? ` <span class="pnsrc" style="display:block;font-size:0.88em;color:var(--am)">${dayHtml(f.note)}</span>` : "";
+
 /** The status summary line and, when open, its panel. Always drawn (its box is reserved), so a header redraw keeps it. Pure. */
 export function statHtml(s) {
   const f = freshnessOf(s),
     v = { summary: f.text, title: f.title, cls: f.cls },
     at = f.level === "green" ? "" : pulledWords(s.status, s.nowMs || Date.now()); // at: shown on the phone only (phone.css .pnat)
-  return `<span id="pullNowStat" class="pnstat${v.cls ? ` ${v.cls}` : ""}"><button type="button" class="pnsum" data-pn-toggle aria-expanded="${s.open ? "true" : "false"}"${v.title ? ` title="${esc(v.title)}"` : ""}><i class="pndot"></i><span class="pnsumtext">${dayHtml(v.summary)}${at ? `<span class="pnat">${esc(at)}</span>` : ""}</span>${dotHtml(s)}<span class="pncaret"></span></button>${s.open ? panelHtml(s) : ""}</span>`;
+  return `<span id="pullNowStat" class="pnstat${v.cls ? ` ${v.cls}` : ""}"><button type="button" class="pnsum" data-pn-toggle aria-expanded="${s.open ? "true" : "false"}"${v.title ? ` title="${esc(v.title)}"` : ""}><i class="pndot"></i><span class="pnsumtext">${dayHtml(v.summary)}${noteHtml(f)}${at ? `<span class="pnat">${esc(at)}</span>` : ""}</span>${dotHtml(s)}<span class="pncaret"></span></button>${s.open ? panelHtml(s) : ""}</span>`;
 }
 
 /** The Pull now button's extra class from the tag: " fa" (amber outline) or " fr" (red outline), else "". Pure. */
@@ -645,14 +688,8 @@ const btnTone = (s) => {
 
 /** The button and its status and line for the header, from the module's state, so a header redraw keeps all three. Pure. */
 export function pullNowHtml(s) {
-  const b = busyOf(s);
-  const title = s.running
-    ? "A pull is running"
-    : b.busy
-      ? `Don't press: ${b.why}`
-      : (s.siteTitle ?? "Pull TwoGun's board now, rebuild the slate and save it");
-  const text = s.running ? buttonText(s) : b.busy ? "Pulling…" : "Pull now";
-  return `<span class="pngroup"><button id="pullNowBtn" class="lsw pullnow${btnTone(s)}" title="${esc(title)}"${b.busy ? " disabled" : ""}>${esc(text)}</button><span class="pnbox">${statHtml(s)}${lineHtml(s)}</span></span>`;
+  const b = buttonView(s);
+  return `<span class="pngroup"><button id="pullNowBtn" class="lsw pullnow${btnTone(s)}" title="${esc(b.title)}"${b.disabled ? " disabled" : ""}>${esc(b.text)}</button><span class="pnbox">${statHtml(s)}${lineHtml(s)}</span></span>`;
 }
 
 /** Which published read a light answer is from: the slate and the read's time. Pure. */
@@ -668,22 +705,24 @@ export function lineHtml(s) {
       ? null
       : badgeView(s.status?.light); // heldLight: the site's press keeps its result line until the next slate or publish; with every game started nothing asks for a pull
   if (badge)
-    return `<span id="pullNowLine" class="pnline pnhasbadge" role="status" aria-live="polite"><button type="button" id="pullNowBadge" class="pnbadge" title="${esc(badge.title)}"${busyOf(s).busy ? " disabled" : ""}>${esc(badge.text)}</button>${actions}</span>`;
+    return `<span id="pullNowLine" class="pnline pnhasbadge" role="status" aria-live="polite"><button type="button" id="pullNowBadge" class="pnbadge" title="${esc(badge.title)}"${buttonView(s).disabled ? " disabled" : ""}>${esc(badge.text)}</button>${actions}</span>`;
   return `<span id="pullNowLine" class="pnline${s.lineCls ? ` ${s.lineCls}` : ""}" role="status" aria-live="polite"${s.line ? ` title="${esc(s.line)}"` : ""}><span class="pntext">${esc(s.line ?? "")}</span>${actions}</span>`;
 }
 
 /** Whether the board should take the new numbers in place: only when the run says new numbers landed. Pure. */
 export const shouldReload = (r) =>
-  r?.state === "pulled" || Boolean(r?.news?.applied?.length || r?.news?.reversed?.length); // news that moved a number on an unchanged board reaches the page too
+  r?.state === "pulled" || r?.only === "twogun" || Boolean(r?.news?.applied?.length || r?.news?.reversed?.length); // the other sources read without TwoGun may have moved the lines and the injuries; news that moved a number on an unchanged board reaches the page too
 /** The status with a press's own entry (the site's run result `last`, site-pull.js pressLast) as its last pull until a status read has one as new (Adam 3:56 PM 12-07: the chip kept the earlier pull). Pure. */
 export const withPressLast = (status, last) =>
   !status || !Number.isFinite(last?.atMs) || (Number.isFinite(status.last?.atMs) && status.last.atMs >= last.atMs)
     ? status
     : { ...status, last };
 export const CALM = new Set(["pulled", "unchanged", "older", "no_board", "saved"]); // the line's plain colour; anything else is red
-/** The press's first words when the status says no TwoGun sign-in is saved here (status.js signIn): the run still reads the injury report and the lineup pages, which need none. */
+/** The class of a press's line: plain for a good press, one that missed TwoGun alone included; red for the rest. Pure. */
+export const lineTone = (r) => (CALM.has(r?.state) || r?.only === "twogun" ? "" : "bad");
+/** The press's first words when the status says no TwoGun sign-in is saved here (status.js signIn): the run still reads every other source, which needs none. */
 export const NO_SIGN_IN_LINE =
-  "Not pulled: no TwoGun sign-in is saved on this machine. Still reading the injury report and lineup news…";
+  "TwoGun needs a new sign-in, so it is not read. Reading the game lines, injuries and lineups…";
 /** The press's words before its answer: NO_SIGN_IN_LINE only on the app (no runner) when the status says no sign-in is saved (a press always runs, Adam 12-25); else null. Pure. */
 export const earlyLine = (status, runner = null) => (!runner && status?.signIn === false ? NO_SIGN_IN_LINE : null);
 

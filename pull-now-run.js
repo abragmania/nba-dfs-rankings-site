@@ -1,9 +1,9 @@
 // The Pull now controller: createPullNow, which wires the button, the status poll, the upload and the panel, moved out of pull-now.js.
-import { postSalaryFile, pickCsv } from "./salary-upload-ui.js?v=254d2f047c20";
+import { postSalaryFile, pickCsv } from "./salary-upload-ui.js?v=390ef95675c8";
 import {
   keepPanelInWindow,
   pullLine,
-  buttonText,
+  buttonView,
   busyOf,
   freshnessOf,
   statHtml,
@@ -12,10 +12,12 @@ import {
   lineHtml,
   shouldReload,
   withPressLast,
-  CALM,
+  lineTone,
   earlyLine,
   STATUS_POLL_MS,
-} from "./pull-now.js?v=254d2f047c20";
+} from "./pull-now.js?v=390ef95675c8";
+
+const MORE_PRESSES = 3; // presses sent to the app beside the one running: each is a request the browser holds open, and it holds only six to one app
 
 export function createPullNow({
   doc = globalThis.document,
@@ -45,14 +47,16 @@ export function createPullNow({
     foot: [],
     footExtra: [],
     app: !runner || runner.upload === true,
+    site: Boolean(runner),
     upload: null,
-  }; // app: the salary upload is drawn: the app's route, or the site's runner that takes the file (site-src/site-upload.js; Adam 10:21 AM 12-09)
+  }; // site: the public site's runner, which cannot join a run yet, so its button waits (pull-now.js buttonView). app: the salary upload is drawn: the app's route, or the site's runner that takes the file (site-src/site-upload.js; Adam 10:21 AM 12-09)
   let timer = null,
     polling = null,
     lastPollMs = -Infinity,
     lastLineHtml = null,
     lastFoot = "",
     presses = 0;
+  const more = []; // presses made while one runs, already sent to the app, which joins them (server/pullnow/press.js): their answers are shown after the one before
   const tick = () => {
     s.nowMs = now();
     s.firstTipMs = firstTipMs?.() ?? null;
@@ -62,17 +66,13 @@ export function createPullNow({
     tick();
     const btn = doc?.getElementById("pullNowBtn");
     if (!btn) return;
-    const b = busyOf(s),
+    const b = buttonView(s),
       level = freshnessOf(s).level;
     btn.classList?.toggle("fa", level === "amber");
     btn.classList?.toggle("fr", level === "red");
-    btn.textContent = s.running ? buttonText(s) : b.busy ? "Pulling…" : "Pull now";
-    btn.disabled = b.busy;
-    btn.title = s.running
-      ? "A pull is running"
-      : b.busy
-        ? `Don't press: ${b.why}`
-        : (s.siteTitle ?? "Pull TwoGun's board now, rebuild the slate and save it");
+    btn.textContent = b.text;
+    btn.disabled = b.disabled;
+    btn.title = b.title;
     if (s.running)
       for (const el of doc.querySelectorAll?.("#pullNowStat .pnsumtext, #pullNowStat .pnnow span") ?? [])
         el.textContent = freshnessOf(s).text; // the seconds of "Pulling, 7 s" move with the button's
@@ -153,13 +153,18 @@ export function createPullNow({
   };
   async function press({ file = null } = {}) {
     // file: the site's upload, which rides the site runner's press (site-src/site-pull.js run({ upload }))
-    if (s.running || busyOf(s).busy) return;
+    if (s.site && (s.running || busyOf(s).busy)) return;
+    if (s.running) {
+      // the app takes the press at once: it joins the pull that runs, or one fresh pull follows it when that one had begun reading before this press
+      if (more.length < MORE_PRESSES) more.push(appRun());
+      return;
+    }
     s.running = true;
     s.startedMs = now();
     s.label = file ? "Uploading…" : (runner?.label ?? "Pulling…");
     drawStat(); // the summary says "Pulling…" from the press, not from the next status read
     const early = earlyLine(s.status, runner);
-    if (early) show(early, "bad"); // said at once, not after the run's other reads (walk-through 12-01, item 5); the run's own line replaces it
+    if (early) show(early); // said at once, not after the run's other reads (walk-through 12-01, item 5); the run's own line replaces it
     timer = every?.(draw, 1000) ?? null;
     let result;
     try {
@@ -173,6 +178,14 @@ export function createPullNow({
             ...(file ? { upload: file } : {}),
           })
         : await appRun();
+      while (more.length) {
+        // each answer is shown as it comes, the button still counting, then the next press's: the same words again when it had joined the pull just shown
+        const next = more.shift();
+        show(result.line, lineTone(result));
+        s.startedMs = now();
+        if (shouldReload(result)) await reload?.();
+        result = await next;
+      }
     } catch (e) {
       result = { state: "failed", line: pullLine({ state: "failed", why: e.message }) };
     } finally {
@@ -185,10 +198,10 @@ export function createPullNow({
           running: {
             ...s.status.running,
             local: null,
-            cloud: s.status.running.cloud === "running" ? "idle" : s.status.running.cloud,
+            cloud: s.site && s.status.running.cloud === "running" ? "idle" : s.status.running.cloud,
           },
-        }; // this run is over; the read below says what else runs
-      drawStat(); // the summary's "Pulling… don't press" ends with the answer, not at the next status read (walk-through 12-01, item 5)
+        }; // this run is over (the cloud's only on the site, whose press it is); the read below says what else runs
+      drawStat(); // the summary's "Pulling" ends with the answer, not at the next status read (walk-through 12-01, item 5)
     }
     const mine = ++presses;
     s.pressLast = result?.last ?? null; // the site's press names its new pull (site-pull.js pressLast): the chip shows it at once and no status read takes it back (withPressLast)
@@ -197,8 +210,8 @@ export function createPullNow({
     s.lineOnly = result.only ?? null; // "twogun": all but TwoGun was read, which is no failed pull (pull-now-fresh.js pressFailed)
     s.lineFile = Boolean(file); // an upload's answer is said under its own button
     s.lineKind = result.state; // when and of what kind this press's words were: a later good pull (or, for "saved", a publish) ends their red (freshnessOf)
-    if (file) s.upload = { busy: false, line: result.line, cls: CALM.has(result.state) ? "" : "bad" }; // the upload's answer under its button too
-    show(result.line, CALM.has(result.state) ? "" : "bad", runner?.actions?.(result) ?? []);
+    if (file) s.upload = { busy: false, line: result.line, cls: lineTone(result) }; // the upload's answer under its button too
+    show(result.line, lineTone(result), runner?.actions?.(result) ?? []);
     drawStat();
     if (shouldReload(result)) await reload?.();
     if (pollMs) await poll(true);
@@ -240,7 +253,12 @@ export function createPullNow({
       s.upload = { busy: true, line: `Uploading ${file.name}…`, cls: "" };
       return press({ file });
     }
-    s.upload = { busy: true, line: `Uploading ${file.name}…`, cls: "" };
+    const waits = s.running || Boolean(s.status?.running?.local); // the app takes the file now and builds it when the pull ends (server/slate/salary-upload.js)
+    s.upload = {
+      busy: true,
+      line: waits ? `Waiting for the pull to end, then building from ${file.name}…` : `Uploading ${file.name}…`,
+      cls: "",
+    };
     drawStat();
     const r = await postSalaryFile(file, fetchImpl);
     s.upload = { busy: false, line: r.line, cls: r.cls };
@@ -255,7 +273,7 @@ export function createPullNow({
       return;
     } // the badge is Pull now: the same function and the same lock
     if (e.target?.closest?.("[data-pn-upload]")) {
-      if (s.app && !s.upload?.busy && !s.running) pickCsv(doc, upload);
+      if (s.app && !s.upload?.busy && !(s.site && s.running)) pickCsv(doc, upload);
       return;
     }
     if (e.target?.closest?.("[data-pn-toggle]")) {

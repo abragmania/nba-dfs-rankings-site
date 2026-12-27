@@ -1,6 +1,6 @@
 // The Pull now freshness tag and its words: the age limits, the first tip, the age and pulled words and the freshness verdict, moved out of pull-now.js.
-import { esc, tipMs, etStamp } from "./board-util.js?v=254d2f047c20";
-import { etClock, GOOD_RESULT, busyOf } from "./pull-now.js?v=254d2f047c20";
+import { esc, tipMs, etStamp } from "./board-util.js?v=390ef95675c8";
+import { etClock, GOOD_RESULT, busyOf, CHECK_READ } from "./pull-now.js?v=390ef95675c8";
 
 // ---------- the freshness tag: one coloured word for "am I current?" (green / amber / red), beside the Pull now button ----------
 export const FRESH_WINDOW_MS = 2 * 3_600_000; // the age limits bite only in the 2 hours before the first tip (and after it)
@@ -72,7 +72,7 @@ const FEEDS = {
   bbm: { group: "Injuries", name: "Basketball Monster's injuries" },
   twogun: { group: "TwoGun", name: "TwoGun's board" },
 };
-const SIGN_IN = /refused the saved sign-in|no TwoGun sign-in is saved|sign-in is now unknown/i;
+export const SIGN_IN = /refused the saved sign-in|no TwoGun sign-in is saved|sign-in is now unknown/i;
 
 /**
  * The status's `feeds`: [{ id, okMs, failMs, fails }], okMs its last good read, fails the reads that failed in a row since, failMs the newest of them. reads: publish_facts.mjs public_reads (ESPN's,
@@ -119,7 +119,7 @@ export function twogunMiss(st) {
     light = st?.light ?? null,
     looks = (light?.unknown ?? []).filter((u) => u?.source === "TwoGun board"),
     readSince = light?.atMs > last?.atMs && !light.site && !looks.length,
-    failed = last?.only === "twogun" && !readSince,
+    failed = (last?.only === "twogun" || last?.result === CHECK_READ) && !readSince, // CHECK_READ: the same, as the check record says it (the site, the other computer)
     refused = last?.refused === true && last?.result === "failed" && !readSince;
   return {
     failed,
@@ -129,31 +129,47 @@ export function twogunMiss(st) {
 }
 
 /**
- * The sources the last pull could not read, each with FEEDS' words: after the first failure only, as pulling again retries it once; one that fails again is left to the age limits. A night that
- * stands on his salary file never asks for TwoGun. Pure.
+ * The sources the last pull could not read, each with FEEDS' words, for as long as they fail: a source that is down never turns the button or the header red (Adam 12-27), so it is named with its last
+ * good copy instead (unreadNote). A night that stands on his salary file never asks for TwoGun. Pure.
  */
 export function unreadFeeds(st) {
   const feeds = st?.feeds ?? [],
     miss = twogunMiss(st),
     tg = feeds.find((f) => f.id === "twogun");
-  const out = feeds.filter((f) => f.id !== "twogun" && f.fails === 1);
-  if (miss.failed && !miss.signIn && !miss.refused && !st.slateFromSalary && (tg?.fails ?? 1) <= 1)
+  const out = feeds.filter((f) => f.id !== "twogun" && f.fails >= 1);
+  if (miss.failed && !miss.signIn && !miss.refused && !st.slateFromSalary)
     out.push({ id: "twogun", okMs: tg?.okMs ?? null, failMs: st.last.atMs });
   return out.map((f) => ({ ...f, ...FEEDS[f.id] }));
 }
 
-/** The sources last read `ms` or longer ago, inside the 2 hours before the first tip, though a later pull ran; one never read has no age. Pure. */
+/** The sources last read `ms` or longer ago, inside the 2 hours before the first tip, though no later pull failed to read them (one that did is unreadFeeds'); one never read has no age. Pure. */
 export function oldFeeds(s, nowMs, ms = FRESH_AMBER_MS) {
   if (!Number.isFinite(s.firstTipMs) || nowMs < s.firstTipMs - FRESH_WINDOW_MS) return [];
   return (s.status?.feeds ?? [])
-    .filter((f) => f.id !== "twogun" && Number.isFinite(f.okMs) && nowMs - f.okMs >= ms)
+    .filter((f) => f.id !== "twogun" && !f.fails && Number.isFinite(f.okMs) && nowMs - f.okMs >= ms)
     .map((f) => ({ ...f, ...FEEDS[f.id] }));
 }
 
 const groupsOf = (feeds) => [...new Set(feeds.map((f) => f.group))];
-/** "Game lines not read, pull again", "2 sources not read, pull again". Pure. */
-const unreadTag = (feeds) =>
-  `${groupsOf(feeds).length === 1 ? feeds[0].group : `${groupsOf(feeds).length} sources`} not read, pull again`;
+const copyOf = (at) => (at ? `${at.replace(/ ET$/, "")} copy` : "no copy yet");
+/**
+ * What the last pull could not read, in the few words that stand beside its time, so a pull that is good overall never hides an old source: "TwoGun: 11:52 AM copy, new read failed". TwoGun's copy is
+ * the saved board by its own time, another source's the last good read. TwoGun first, one source named and the rest counted (the dropdown names each). Null when all were read. Pure.
+ */
+export function unreadNote(st, nowMs) {
+  const miss = twogunMiss(st),
+    out = [];
+  if (miss.failed || miss.signIn || miss.refused)
+    out.push(
+      `TwoGun: ${copyOf(boardWords(st, nowMs))}, ${miss.signIn ? "needs a new sign-in" : miss.refused ? "new board not taken" : "new read failed"}`,
+    );
+  const others = unreadFeeds(st).filter((f) => f.id !== "twogun");
+  for (const g of groupsOf(others)) {
+    const oldest = others.filter((f) => f.group === g).sort((a, b) => (a.okMs ?? 0) - (b.okMs ?? 0))[0];
+    out.push(`${g}: ${copyOf(Number.isFinite(oldest.okMs) ? etClock(oldest.okMs) : null)}, new read failed`);
+  }
+  return out.length ? `${out[0]}${out.length > 1 ? `, and ${out.length - 1} more not read` : ""}` : null;
+}
 /** "Injuries old, pull now", "Game lines, injuries old, pull now". Pure. */
 const oldTag = (feeds) => `${groupsOf(feeds).join(", ").replace(", I", ", i")} old, pull now`;
 
@@ -173,26 +189,29 @@ function startedTag(s, last) {
 /**
  * The freshness tag from the pull status: { level: "green" | "amber" | "red" | "busy" | "unk", text, title, cls, cause }. One short plain status; cause names the line the dropdown says it in (pull-causes.js),
  * absent when nothing is wrong. Red: the page cut off from the app, a pull that failed (not one that missed only TwoGun: last.only), lineup news that did not reach the board, a publish the site did not take, or
- * a last pull over 60 min old inside the 2 hours before the first tip (firstTipMs, null = no age limit). Amber: TwoGun's board changed since the pull, the published lineup read has men Out the board plays (the
- * site), or one source could not be read at the last pull (unreadFeeds). A pull or a source read 30 to 60 min old is green; over 60 min in that window it is red (oldFeeds). "unk": no pull on record, or a cloud run whose result has not been read (its time alone is said). Green otherwise, a night without TwoGun included.
+ * a last pull over 60 min old inside the 2 hours before the first tip (firstTipMs, null = no age limit). Amber: TwoGun's board changed since the pull, or the published lineup read has men Out the board
+ * plays (the site). A source the last pull could not read changes no colour: note carries its words (unreadNote), drawn in amber beside the text. A pull or a source read 30 to 60 min old is green; over 60 min in that window it is red (oldFeeds). "unk": no pull on record, or a cloud run whose result has not been read (its time alone is said). Green otherwise, a night without TwoGun included.
  * s.nowMs is the clock; s.allStarted (allStarted's answer) ends the age and every pull worry: startedTag. Pure.
  */
 export function freshnessOf(s) {
   const st = s.status,
     last = st?.last ?? null,
     nowMs = Number.isFinite(s.nowMs) && s.nowMs > 0 ? s.nowMs : Date.now();
+  let note = null;
   const mk = (level, text, cause = null, title = null) => ({
     level,
     text,
-    title: [text, title].filter(Boolean).join(". "),
+    title: [text, note, title].filter(Boolean).join(". "),
     cls: level === "busy" || level === "unk" ? level : level ? `f${level}` : "",
     ...(cause ? { cause } : {}),
+    ...(note ? { note } : {}),
   });
   if (!s.running && s.statusErr && (!st || nowMs - st.readAtMs > LOST_MS))
     return mk("red", "Not connected", "page-lost");
   if (busyOf(s).busy) return mk("busy", busyText(s, nowMs));
   if (!st) return { ...mk("unk", "Checking…"), cls: "" };
   if (s.allStarted) return mk(...startedTag(s, last));
+  note = unreadNote(st, nowMs);
   if (!last) return pressFailed(s, {}) ? mk("red", "Last pull failed", "pull-failed") : mk("unk", "No pull yet");
   const age = Math.max(0, nowMs - last.atMs),
     when =
@@ -224,9 +243,8 @@ export function freshnessOf(s) {
     return mk("amber", "TwoGun changed since your pull", "twogun-moved", changes.map((c) => c.text).join(", "));
   // A check, or a source read, 30 to 60 minutes old is not a fault: the amber pill is drawn red (12-14), and red is only a failed check or none for over an hour near tip (rules repo 4:14 PM 12-25).
   // The update cycle reads ESPN about every 40 minutes, so a 30-minute line turned the header red once a cycle (and longer on the site, a publish behind); a source over an hour old is still red above.
-  const unread = unreadFeeds(st);
-  if (unread.length) return mk("amber", unreadTag(unread), "source-unread", ageTitle);
-  const board = boardWords(st, nowMs);
+  if (unreadFeeds(st).length && !unreadRun) return mk("green", `Checked ${when}`, "source-unread", ageTitle);
+  const board = note?.startsWith("TwoGun") ? null : boardWords(st, nowMs); // its time is in the note then
   return unreadRun
     ? mk("unk", `Last pull ${when}`, null, ageTitle)
     : mk("green", `Checked ${when}${board ? ` · board ${board}` : ""}`, null, ageTitle); // "Checked 2:44 PM · board 11:48 AM ET": the check, then TwoGun's own board time
