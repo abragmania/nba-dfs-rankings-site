@@ -1,8 +1,8 @@
 // Screen 4, Export (entries late swap): Export changed, Export all (only the changed ones edited), Export this spot, and several spots at
 // once. An entry that differs from its spot is simply corrected and shown as changed. A row that fails a real check (a started man, legality,
 // an unknown man) stays out of the file with its reason shown. Entries with no lineup are named: they are in no file.
-import { esc, money, f1, signed, spotColour, feeText, outFlag, outChip, livePicks, nameOpen } from "./lsw-common.js?v=7925665ba7db";
-import { logo } from "./board-util.js?v=7925665ba7db";
+import { esc, money, f1, signed, spotColour, feeText, outFlag, outChip, livePicks, nameOpen } from "./lsw-common.js?v=42263d6d4577";
+import { logo } from "./board-util.js?v=42263d6d4577";
 
 const delta = (moves) =>
   moves.every((m) => Number.isFinite(m.in?.proj) && Number.isFinite(m.out?.proj))

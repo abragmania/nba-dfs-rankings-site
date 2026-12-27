@@ -1,9 +1,9 @@
 // The minutes page (/minutes; Adam's yes 12-26): pick a team and a man and see what drives tonight's minutes, each either/or the code asked and what it added. Its data is read from the board's own routes
 // on every load, and again when a pull or a lineup read moves the slate's stamp, so the public site (site-src/static-api.js answers the same routes) shows it too. board/minutes-why.js makes the data.
-import { whyData, gamesOf } from "./minutes-why.js?v=7925665ba7db";
-import { pickSlate } from "./slate-refresh.js?v=7925665ba7db";
-import { teamColors } from "./teams.js?v=7925665ba7db";
-import { logo } from "./board-util.js?v=7925665ba7db";
+import { whyData, gamesOf } from "./minutes-why.js?v=42263d6d4577";
+import { pickSlate } from "./slate-refresh.js?v=42263d6d4577";
+import { teamColors } from "./teams.js?v=42263d6d4577";
+import { logo } from "./board-util.js?v=42263d6d4577";
 
 const $ = (i) => document.getElementById(i),
   E = (s) =>
@@ -94,19 +94,12 @@ function draw() {
           .join("")}</div>`,
     )
     .join("");
-  const df = team.sum - team.target,
-    open = team.outs.filter((o) => o.open),
+  const open = team.outs.filter((o) => o.open),
     none = team.outs.filter((o) => !o.open);
   $("mwBandBox").hidden = false;
   $("mwBand").innerHTML =
     `<div class="mw-row"><h2>${logo(team.code)}${E(team.code)} vs ${logo(team.opp)}${E(team.opp)}</h2><span>${E(team.game)}</span></div>` +
-    `<p class="mw-facts">The model starts with <b>${team.counted} men</b> who could play. Their own numbers add up to <b>${f(team.sum)}</b>, so the model ${
-      df > 0.05
-        ? `has to <b class="dn">cut ${f(df)}</b>`
-        : df < -0.05
-          ? `has to <b class="up">add ${f(-df)}</b>`
-          : "changes nothing"
-    }.</p>` +
+    `<p class="mw-facts">The model starts with <b>${team.counted} men</b> who could play. ${E(team.facts).replace(/\d+\.\d/g, "<b>$&</b>")}</p>` +
     (team.outs.length
       ? `<div class="mw-outs">${open.map((o) => `<span>${E(o.n)} out, leaves ${f(o.u)}</span>`).join("")}${none
           .map((o) => `<span><s>${E(o.n)}</s> out, changes nothing</span>`)

@@ -14,10 +14,10 @@
 //  8. starter_under_bench: a starter nothing holds is not under a bench man of his own team at his spot, nor left short of his room while one took open minutes there (checkStarters).
 //  The role checks of 12-02 (bench_above_starter, start_cap, role_floor) went with the tier engine and rule R15 (retired 12-04, the minutes rebuild: the predictor plus RULES.md R20-R24 set no role
 //  floor or bench order), so nothing of the plan is judged against them.
-import { isNum, round2 } from "../../figures.js?v=7925665ba7db";
-import { effectiveProjection, PROJ_TOL, MIN_TOL } from "./overrides.js?v=7925665ba7db";
-import { marksOrNone } from "./mode-marks.js?v=7925665ba7db";
-import { checkHiddenByLowerSource } from "./board-check-sources.js?v=7925665ba7db";
+import { isNum, round2 } from "../../figures.js?v=42263d6d4577";
+import { effectiveProjection, PROJ_TOL, MIN_TOL } from "./overrides.js?v=42263d6d4577";
+import { marksOrNone } from "./mode-marks.js?v=42263d6d4577";
+import { checkHiddenByLowerSource } from "./board-check-sources.js?v=42263d6d4577";
 
 export { PROJ_TOL, MIN_TOL }; // one copy, in overrides.js (the board's own stale test uses them too)
 export const TEAM_MINUTES = 240; // regulation; overtime is never counted (the engine's box minutes are overtime-scaled to 240)
@@ -201,7 +201,9 @@ function checkStarters(players, c) {
   const men = players.filter(
     (p) => p.ours && p.ours.playing !== false && isNum(p.ours.minutes) && p.ours.spot && !his(p.ours),
   );
-  for (const p of men.filter((x) => x.ours.tier === "starter" && !x.ours.held)) {
+  // a starter at his own high is no failure under a bench man: his number is his own games' and nobody else's
+  const judged = (o) => o.tier === "starter" && !o.held && o.moves?.[0]?.own_high !== true;
+  for (const p of men.filter((x) => judged(x.ours))) {
     const o = p.ours,
       bench = men.filter((x) => x.team === p.team && x.ours.tier !== "starter" && x.ours.spot === o.spot),
       over = bench
@@ -315,7 +317,8 @@ function playsOf(p, slate) {
 
 /**
  * Check 5's decision for a team whose shown total is off TEAM_MINUTES by more than TEAM_TOL (Adam 10:16 AM 12-04: his own minutes and marks are not an alert).
- * m: the Console's team figures for the team, { without } (the "Without your marks" total) or { problem }, or null when no source of them is wired. Pure.
+ * m: the Console's team figures for the team, { without (the "Without your marks" total), rose (the minutes that run's own starters stand over the fit to 240, part of its total by the model's own rule: his marks
+ * can put other men in the five on show, whose rise says nothing of it) } or { problem }, or null when no source of them is wired. Pure.
  * Returns { kind: "fail" } (the team is off even without his marks, or no source is wired: as before), { kind: "unknown", why } (G62: said as unchecked) or { kind: "exempt", add, without, line }.
  */
 export function teamMarksVerdict(team, sum, m) {
@@ -325,7 +328,7 @@ export function teamMarksVerdict(team, sum, m) {
       kind: "unknown",
       why: `${team}'s total is ${f1(sum)} minutes, not ${TEAM_MINUTES}, and what his marks add could not be worked out (${m.problem ?? "the Console's figure for the team is missing"})`,
     };
-  if (Math.abs(m.without - TEAM_MINUTES) > TEAM_TOL) return { kind: "fail" };
+  if (Math.abs(m.without - (m.rose ?? 0) - TEAM_MINUTES) > TEAM_TOL) return { kind: "fail" };
   const add = sum - m.without;
   return {
     kind: "exempt",
@@ -335,17 +338,23 @@ export function teamMarksVerdict(team, sum, m) {
   };
 }
 
-/** Check 5: each team's playing minutes, as shown, add to 240 within TEAM_TOL; a team off only by his own marks is left out, named (c.marksOf: team -> { without } | { problem }, asked only for a team off 240). */
+/** What a starter stands over the team's fit to 240, under it when negative (predictor-core.js startersOwn: he stands at his own high whatever the fit gave him; Adam 12-27). */
+const starterRise = (p) => p.ours?.moves?.[0]?.over_fit ?? 0;
+
+/** Check 5: each team's playing minutes, as shown, add to 240 and what its starters stand over it (starterRise), within TEAM_TOL; a team off only by his own marks is left out, named (c.marksOf: team -> { without } | { problem }, asked only for a team off 240). */
 function checkTeams(players, slate, c) {
   const teams = new Map();
   for (const p of players) {
-    const t = teams.get(p.team) ?? { sum: 0, missing: [] },
+    const t = teams.get(p.team) ?? { sum: 0, rose: 0, missing: [] },
       plays = playsOf(p, slate);
     if (plays === null || (plays && !isNum(p.minutes))) t.missing.push(p.name);
-    else if (plays) t.sum += p.minutes;
-    else if (isNum(p.ours?.late_scratch?.minutes)) {
+    else if (plays) {
+      t.sum += p.minutes;
+      if (slate.proj_source === "ours") t.rose += starterRise(p);
+    } else if (isNum(p.ours?.late_scratch?.minutes)) {
       // scratched after his team's start: nobody takes his minutes, so the team is checked with them in
       t.sum += p.ours.late_scratch.minutes;
+      t.rose += starterRise(p);
       c.ex.add(
         "team_240",
         "a man scratched after his team's start, whose minutes nobody takes, is counted as he stood",
@@ -363,7 +372,7 @@ function checkTeams(players, slate, c) {
       );
       continue;
     }
-    if (Math.abs(t.sum - TEAM_MINUTES) <= TEAM_TOL) continue;
+    if (Math.abs(t.sum - t.rose - TEAM_MINUTES) <= TEAM_TOL) continue;
     const v = teamMarksVerdict(team, t.sum, c.marksOf ? c.marksOf(team) : null);
     if (v.kind === "exempt") {
       c.ex.add("team_240", v.line);
@@ -379,8 +388,8 @@ function checkTeams(players, slate, c) {
       name: null,
       team,
       shown: round2(t.sum),
-      expected: TEAM_MINUTES,
-      why: `${team}'s playing men add to ${f1(t.sum)} minutes, not ${TEAM_MINUTES} (allowed: within ${TEAM_TOL})`,
+      expected: round2(TEAM_MINUTES + t.rose),
+      why: `${team}'s playing men add to ${f1(t.sum)} minutes, not ${f1(TEAM_MINUTES + t.rose).replace(/\.0$/, "")}${t.rose > 0 ? ` (${TEAM_MINUTES} and the ${f1(t.rose)} its starters stand over it)` : ""} (allowed: within ${TEAM_TOL})`,
     });
   }
 }

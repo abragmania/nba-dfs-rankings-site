@@ -1,8 +1,9 @@
 // What moved each man's minutes, in order, and his why line: first his spot and who is available (what he claims, what was open or too many), then what moved him as a man (his return, a limit, Adam's own number).
 // The moves add up to his minutes, and the figures printed on the line add up to the minutes printed. Pure, no file or environment reads (the page loads this file); tests/team_minutes.test.mjs.
-import { SPOTS, mainSpot } from "./team-spots.js?v=7925665ba7db";
-import { TEAM_MINUTES } from "./team-minutes.js?v=7925665ba7db";
-import { rampWords } from "./return-ramp.js?v=7925665ba7db";
+import { SPOTS, mainSpot } from "./team-spots.js?v=42263d6d4577";
+import { TEAM_MINUTES } from "./team-minutes.js?v=42263d6d4577";
+import { rampWords } from "./return-ramp.js?v=42263d6d4577";
+import { NEED_SAY, towardNeed } from "./role-mean.js?v=42263d6d4577";
 
 const plural = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
 const listWords = (a) => (a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a.at(-1)}`);
@@ -67,7 +68,7 @@ function openWords(at, open, up, min, standIn, took) {
  * One man's moves: [{ step, delta, words }], the deltas adding to his minutes. min: his minutes; f: ownFigures'; seat: rotation-tonight.js's; seatWhy: its words; spot: where he starts, or null; plays: team-spots.js
  * playsOf's; at: where he claims; hold: return-ramp.js holdOf's, or null; limit: { v, kind ("restriction" | "limit") } or null; fixed: Adam's own usual for him, or null; claim: what he claimed; open: the minutes open at
  * each spot; upper: how far he goes tonight; asked: what the team's men came to before the fit; usual: the same before anyone starting in went up; now: his minutes at each spot in the end; shared: what he then took back or gave back (team-minutes.js settleTogether's, each with the other man's name), on top of min.
- * id: his id; trim: settle's (who gave the team's extra by its own crowded nights), or null; nameOf: an id's name. Pure.
+ * id: his id; trim: settle's (who gave the team's extra by its own crowded nights), or null; own: predictor-core.js startersOwn's for a starter with no start of his own this season, or null; nameOf: an id's name. Pure.
  */
 export function movesOf({
   min,
@@ -92,13 +93,18 @@ export function movesOf({
   flowWords = "",
   id = null,
   trim = null,
+  own: start = null,
   nameOf = String,
 }) {
+  const none = start
+    ? `${f.of && f.of !== "team" ? "his first start this season" : "he has no games of his own this season"}, so his number is what the team needs from him`
+    : "";
   const moves = [
     {
       step: "normal",
       delta: f.v,
-      words: `base ${f.v.toFixed(1)} min (${[normalWords(f, man, seat === "five"), spotWords(spot, plays), seat === "none" ? "" : seatWhy].filter(Boolean).join("; ")})`,
+      words: `base ${f.v.toFixed(1)} min (${[none, normalWords(f, man, seat === "five"), spotWords(spot, plays), seat === "none" ? "" : seatWhy].filter(Boolean).join("; ")})`,
+      ...(start ? { over_fit: start.over_fit } : {}),
     },
   ];
   // under two thousandths is the rounding of the sums, no move of his
@@ -121,7 +127,7 @@ export function movesOf({
       "open",
       rest,
       seat === "five" && f.fillIn && min <= upper + 0.05
-        ? `a starter's minutes at ${spot} come before the bench's, up to ${upper.toFixed(1)}, what the regular starters beside him play or the starters at his spot do, whichever is less${over > 0.05 ? (trim?.team ? "; then he gives some back with the bench men of his size to fit 240" : "; then he gives the same part as the bench to fit 240") : ""}`
+        ? `a starter's minutes at ${spot} come before the bench's, up to ${upper.toFixed(1)}, what the regular starters beside him play or the starters at his spot do, whichever is less${over > 0.05 && !start ? (trim?.team ? "; then he gives some back with the bench men of his size to fit 240" : "; then he gives the same part as the bench to fit 240") : ""}`
         : openWords(
             at,
             open,
@@ -145,9 +151,9 @@ export function movesOf({
         ? "more men at his spot than minutes there: the bench men at it give together"
         : trim?.team
           ? asked - usual > 0.05
-            ? "a man starting in for another went up, paid by him and the bench men of his size, never a big for a guard or a guard for a big"
+            ? "a man starting in for another went up, paid by the bench men of his size, never a big for a guard or a guard for a big"
             : "more men at his spot than minutes there: the bench men at it give together"
-          : `${adds}: the usual starters and Bench+ men keep theirs, a stand-in starter and the other bench men give to fit 240, never a big for a guard or a guard for a big${trim?.why ? ` (${trim.why}, so not read from its own games)` : ""}`,
+          : `${adds}: the starters and Bench+ men keep theirs, the other bench men give, never a big for a guard or a guard for a big${trim?.why ? ` (${trim.why}, so not read from its own games)` : ""}`,
     );
   if (!plan) return moves;
   for (const s of shared) add("together", s.delta, sharedWords(s));
@@ -157,6 +163,38 @@ export function movesOf({
     own = claim - flow;
   if (hold) add("hold", eased - f.v, rampWords(hold));
   if (own < eased - 1e-9 && limit) add("limit", own - eased, limitWords(limit));
+  return moves;
+}
+
+/**
+ * The moves of a starter at his own high (predictor-core.js startersOwn): what he typically reaches by his own games, the part of the way up to what the team needs from him when that is more, then the return
+ * ramp and a limit. own: startersOwn's for him; spot, plays, limit: movesOf's. The first move carries `own_high` and `over_fit` (startersOwn's), what the team's total stands off 240 by (slate/board-check.js). Pure.
+ */
+export function starterMoves({ own, spot, plays, limit }) {
+  const { v, n, big, over, left } = own.high,
+    games = big
+      ? `${plural(big, "night")} off the bench${over === null ? "" : ` over his ${over.toFixed(1)} average there`}`
+      : plural(n, "normal start"),
+    share = NEED_SAY,
+    lifted = own.need === null ? v : towardNeed(v, own.need),
+    eased = own.hold?.to ?? lifted,
+    moves = [
+      {
+        step: "normal",
+        delta: v,
+        words: `base ${v.toFixed(1)} min (what he typically reaches, the high end of his own ${games} this season${left ? `, ${left}` : ""}; ${spotWords(spot, plays)})`,
+        own_high: true,
+        over_fit: own.over_fit,
+      },
+    ];
+  if (lifted > v)
+    moves.push({
+      step: "starter_high",
+      delta: lifted - v,
+      words: `${share === 1 - share ? "halfway" : `${Math.round(share * 100)}% of the way`} from his own ${v.toFixed(1)} to the ${own.need.toFixed(1)} the team needs from him`,
+    });
+  if (own.hold) moves.push({ step: "hold", delta: eased - lifted, words: rampWords(own.hold) });
+  if (limit && own.to < eased - 1e-9) moves.push({ step: "limit", delta: own.to - eased, words: limitWords(limit) });
   return moves;
 }
 

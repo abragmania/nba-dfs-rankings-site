@@ -1,8 +1,8 @@
 // Every step and every set number that can move a player's projected minutes, in the order the code runs, in words anyone can read. Each value is the constant the code itself uses, imported and never typed again, and
 // tests/minutes_steps.test.mjs fails when the code on the path holds a number this list lacks.
 // It reads nothing when run, but it imports constants from server/minutes, server/slate and server/overrides, which the browser is not served: a page shows it through a server answer, never by loading this file.
-import { SPOT_MIN, OVERLAP, PLAYS_SPOT, STAND_FAR } from "./team-spots.js?v=7925665ba7db";
-import { TEAM_MINUTES, GAME_MAX, TOGETHER_MIN, TOGETHER_SAY, SHARE_STEP } from "./team-minutes.js?v=7925665ba7db";
+import { SPOT_MIN, OVERLAP, PLAYS_SPOT, STAND_FAR } from "./team-spots.js?v=42263d6d4577";
+import { TEAM_MINUTES, GAME_MAX, TOGETHER_MIN, TOGETHER_SAY, SHARE_STEP } from "./team-minutes.js?v=42263d6d4577";
 import {
   BLOWOUT_MIN,
   ROLE_DECAY,
@@ -14,8 +14,11 @@ import {
   SHORT_START_SHARE,
   DRESSED_SHORT,
   DRESSED_LONG,
-} from "./role-mean.js?v=7925665ba7db";
-import { MIN_GAP, K_MAX, MOST, OWN_SAY, PAUSE_SHARE, RAMP_TABLE, COMEBACK_MIN } from "./return-ramp.js?v=7925665ba7db";
+  REGULAR_STARTS,
+  HIGH_SHARE,
+  NEED_SAY,
+} from "./role-mean.js?v=42263d6d4577";
+import { MIN_GAP, K_MAX, MOST, OWN_SAY, PAUSE_SHARE, RAMP_TABLE, COMEBACK_MIN } from "./return-ramp.js?v=42263d6d4577";
 import {
   REGULAR_MIN as REGULAR_BY_MINUTES,
   STEADY_GAMES,
@@ -25,7 +28,7 @@ import {
   REAL_MIN,
   REGULAR_OUT as REGULAR_OUT_SIT,
   JUST_BENCHED_GAMES,
-} from "./rotation-tonight.js?v=7925665ba7db";
+} from "./rotation-tonight.js?v=42263d6d4577";
 import {
   REGULAR_MIN as REGULAR_OUT,
   FEW_STARTS,
@@ -35,7 +38,7 @@ import {
   DEMOTED_GAMES,
   DEMOTED_SHARE,
   BENCH_PLUS_PLAYS,
-} from "./predictor-core.js?v=7925665ba7db";
+} from "./predictor-core.js?v=42263d6d4577";
 import {
   FLOW_BENCH,
   FLOW_FIVE,
@@ -47,10 +50,10 @@ import {
   FORCED_FLOOR,
   NEED_MIN,
   TOSS_UP,
-} from "./team-need.js?v=7925665ba7db";
-import { GATE } from "./rotation-gate.js?v=7925665ba7db";
-import { IDLE_GAMES, IDLE_MOST, TOKEN_MIN, IDLE_OUTS, BACK_MIN, BACK_GAMES } from "./idle-bench.js?v=7925665ba7db";
-import { BENCH_PLUS_MEAN, BENCH_PLUS_MIN_GAMES, BENCH_PLUS_LAST, BENCH_PLUS_FADE } from "./bench-plus-rule.js?v=7925665ba7db";
+} from "./team-need.js?v=42263d6d4577";
+import { GATE } from "./rotation-gate.js?v=42263d6d4577";
+import { IDLE_GAMES, IDLE_MOST, TOKEN_MIN, IDLE_OUTS, BACK_MIN, BACK_GAMES } from "./idle-bench.js?v=42263d6d4577";
+import { BENCH_PLUS_MEAN, BENCH_PLUS_MIN_GAMES, BENCH_PLUS_LAST, BENCH_PLUS_FADE } from "./bench-plus-rule.js?v=42263d6d4577";
 import {
   LATE_TAG_MS,
   FAR_MS,
@@ -61,11 +64,11 @@ import {
   LONG_GAMES,
   NO_COUNTS,
   PULL,
-} from "./q-odds.js?v=7925665ba7db";
-import { FIVE } from "./minutes-rules.js?v=7925665ba7db";
-import { TRIM_GAMES, TRIM_EXCESS } from "./team-trim.js?v=7925665ba7db";
-import { STALE_MIN, PAGES_AGREE } from "./lineup-proposals.js?v=7925665ba7db";
-import { PLAYS_THERE, SHARED_COLUMN } from "./depth-cols.js?v=7925665ba7db";
+} from "./q-odds.js?v=42263d6d4577";
+import { FIVE } from "./minutes-rules.js?v=42263d6d4577";
+import { TRIM_GAMES, TRIM_EXCESS } from "./team-trim.js?v=42263d6d4577";
+import { STALE_MIN, PAGES_AGREE } from "./lineup-proposals.js?v=42263d6d4577";
+import { PLAYS_THERE, SHARED_COLUMN } from "./depth-cols.js?v=42263d6d4577";
 import {
   SIZE,
   CLOSE,
@@ -77,22 +80,22 @@ import {
   BIG_GUARD,
   PLAYS,
   FAR_SPOTS,
-} from "./five-fit.js?v=7925665ba7db";
-import { MR_DEFAULT_CAP, MIN_CAP, MAX_CAP } from "./minutes-restriction.js?v=7925665ba7db";
-import { PIN_MAX } from "./override-limits.js?v=7925665ba7db";
-import { RECENCY_PRIOR, COACH_USED_MIN } from "../minutes/minutes-predictor.js?v=7925665ba7db";
-import { GONE, LAST_START, MIN_GAMES } from "../minutes/usual-role.js?v=7925665ba7db";
-import { STARTERS } from "../minutes/rotation-util.js?v=7925665ba7db";
-import { OFF_BOARD_RULE } from "../minutes/off-board.js?v=7925665ba7db";
-import { PASS_MIN } from "../minutes/depth-view.js?v=7925665ba7db";
-import { LISTED_FIRST, SHARE_POINTS, SHARE_SEEN, SOURCE_VOTE, SOURCE_LISTING } from "../minutes/pos-consensus.js?v=7925665ba7db";
-import { AFTER_TIP_GRACE_MS } from "../minutes/snapshot.js?v=7925665ba7db";
-import { SHARE_MIN } from "../slate/pbp-positions.js?v=7925665ba7db";
-import { TAG_LIFE_MS } from "../slate/q-facts.js?v=7925665ba7db";
-import { BUILD } from "../slate/depth-build.js?v=7925665ba7db";
-import { MIN_MAX } from "../slate/edits-shape.js?v=7925665ba7db";
-import { RANGES } from "../overrides/store.js?v=7925665ba7db";
-import { REGULATION_MINUTES, OT_PERIOD_MINUTES } from "../../tools/minutes_lookback_core.mjs?v=7925665ba7db";
+} from "./five-fit.js?v=42263d6d4577";
+import { MR_DEFAULT_CAP, MIN_CAP, MAX_CAP } from "./minutes-restriction.js?v=42263d6d4577";
+import { PIN_MAX } from "./override-limits.js?v=42263d6d4577";
+import { RECENCY_PRIOR, COACH_USED_MIN } from "../minutes/minutes-predictor.js?v=42263d6d4577";
+import { GONE, LAST_START, MIN_GAMES } from "../minutes/usual-role.js?v=42263d6d4577";
+import { STARTERS } from "../minutes/rotation-util.js?v=42263d6d4577";
+import { OFF_BOARD_RULE } from "../minutes/off-board.js?v=42263d6d4577";
+import { PASS_MIN } from "../minutes/depth-view.js?v=42263d6d4577";
+import { LISTED_FIRST, SHARE_POINTS, SHARE_SEEN, SOURCE_VOTE, SOURCE_LISTING } from "../minutes/pos-consensus.js?v=42263d6d4577";
+import { AFTER_TIP_GRACE_MS } from "../minutes/snapshot.js?v=42263d6d4577";
+import { SHARE_MIN } from "../slate/pbp-positions.js?v=42263d6d4577";
+import { TAG_LIFE_MS } from "../slate/q-facts.js?v=42263d6d4577";
+import { BUILD } from "../slate/depth-build.js?v=42263d6d4577";
+import { MIN_MAX } from "../slate/edits-shape.js?v=42263d6d4577";
+import { RANGES } from "../overrides/store.js?v=42263d6d4577";
+import { REGULATION_MINUTES, OT_PERIOD_MINUTES } from "../../tools/minutes_lookback_core.mjs?v=42263d6d4577";
 
 const HOUR_MS = 3600e3;
 const hours = (ms) => `${ms / HOUR_MS} hours`;
@@ -232,7 +235,13 @@ export const STEPS = Object.freeze([
     "too_many",
     "the team",
     "Too many minutes for one game",
-    `Everybody's own average holds nights when a teammate was away, so a team's averages often add to more than 240, and someone starting for a player who is out going up adds more. What the averages alone are over is taken the way this team has played its own crowded nights this season: the nights the usual minutes of the players who played added to more than the game had. Each player gives what he gave per minute over on those nights, starters and Bench+ players too, and never more than the whole extra; a night he left hurt is no part of it. A player with fewer than ${TRIM_GAMES} such nights of his own, or whose nights add up to under ${TRIM_EXCESS} minutes over: a starter keeps his usual, anyone else gives at the rate per minute this team's bench players give. A team with fewer than ${TRIM_GAMES} crowded nights, or whose players tonight gave nothing on them, keeps the usual starters and the Bench+ players whole and takes it off the other bench players, the same share each. What someone went up by for starting is paid by that player, never under their own usual, and by the other bench players, the same share each, but a big never pays for a guard or a guard for a big. What those players cannot give, the one starting does not get. Bench+ players give only when that is not enough. If one spot is still too full, some first slide to a spot with room, one they play or the one next to it, never two over. What is still too many comes off the bench players there together, each by the minutes they have, so no one player carries it. Starters lose minutes last.`,
+    `Everybody's own average holds nights when a teammate was away, so a team's averages often add to more than 240, and someone starting for a player who is out going up adds more. What the averages alone are over is taken the way this team has played its own crowded nights this season: the nights the usual minutes of the players who played added to more than the game had. Each player gives what he gave per minute over on those nights, starters and Bench+ players too, and never more than the whole extra; a night he left hurt is no part of it. A player with fewer than ${TRIM_GAMES} such nights of his own, or whose nights add up to under ${TRIM_EXCESS} minutes over: a starter keeps his usual, anyone else gives at the rate per minute this team's bench players give. A team with fewer than ${TRIM_GAMES} crowded nights, or whose players tonight gave nothing on them, keeps the usual starters and the Bench+ players whole and takes it off the other bench players, the same share each. What someone went up by for starting is paid by that player, never under their own usual, and by the other bench players, the same share each, but a big never pays for a guard or a guard for a big. What those players cannot give, the one starting does not get. Bench+ players give only when that is not enough. If one spot is still too full, some first slide to a spot with room, one they play or the one next to it, never two over. What is still too many comes off the bench players there together, each by the minutes they have, so no one player carries it. Whatever this takes off a starter he gets back in the next step, so in the end only the bench gives.`,
+  ),
+  step(
+    "starter_high",
+    "his games",
+    "Starters near their high",
+    `Everyone starting tonight stands at what he typically reaches in his own games. When the team needs more from him than that, which is the figure the other steps give him before anything is taken off for too many minutes, he goes ${NEED_SAY * 100}% of the way up to it; when it needs less he is never brought down. With ${REGULAR_STARTS} or more normal starts this season it is read from those starts: he has played under it in ${HIGH_SHARE * 100}% of them, every start counting the same, blowouts and nights cut short left out. With fewer, it is the higher of two read the same way: his few starts, even one, and his bigger nights off the bench, the ones above his own bench average. A starter with no start of his own this season has nothing of that kind to read, so he keeps what the team needs from him, uncut, and his line says so. A return from injury still eases a starter in, and a restriction or cap still holds him. The bench keeps what the other steps give, so the team may add to more or less than 240.`,
   ),
   step(
     "open",
@@ -1256,6 +1265,30 @@ export const NUMBERS = Object.freeze([
     "flat",
     "minutes",
     `Their record together has ${TOGETHER_SAY * 100}% of the say. The other half is who starts tonight.`,
+  ),
+  num(
+    "starter_high",
+    board("role-mean.js:REGULAR_STARTS"),
+    REGULAR_STARTS,
+    "flat",
+    "minutes",
+    `A player with ${REGULAR_STARTS} or more normal starts this season is a regular starter and is read from his starts alone; with fewer, his bigger nights off the bench decide when they come higher than his starts.`,
+  ),
+  num(
+    "starter_high",
+    board("role-mean.js:HIGH_SHARE"),
+    HIGH_SHARE,
+    "flat",
+    "minutes",
+    `What a starter typically reaches: he has played under it in ${HIGH_SHARE * 100}% of the games of his own it is read from.`,
+  ),
+  num(
+    "starter_high",
+    board("role-mean.js:NEED_SAY"),
+    NEED_SAY,
+    "flat",
+    "minutes",
+    `When the team needs more from a starter than he typically reaches, he goes ${NEED_SAY * 100}% of the way from his own figure up to it.`,
   ),
   num(
     "too_many",

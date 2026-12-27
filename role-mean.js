@@ -133,6 +133,51 @@ export function normalFigure(games, before = null) {
       .join("; "),
   };
 }
+/** A man with this many normal starts this season is a regular starter; with fewer he is a spot starter, whose few starts say little of how far he goes (Adam 12-27). */
+export const REGULAR_STARTS = 5;
+/** What a starter typically reaches: he has played under it in this share of the games it is read from. */
+export const HIGH_SHARE = 0.75;
+/** How far a starter goes from his own high toward what the team needs from him tonight, when that is more: 0 keeps him at his own, 1 gives him all of it (Adam 3:36 PM 12-27: halfway). */
+export const NEED_SAY = 0.5;
+/** A starter's own high, lifted NEED_SAY of the way to what the team needs from him when that is more, never down. Pure. */
+export const towardNeed = (high, need) => (need > high ? high + NEED_SAY * (need - high) : high);
+/**
+ * What a man typically reaches when he starts, by his own games alone, never a position's, a teammate's or the league's figure (Adam 12-27): { v (the HIGH_SHARE percentile, every game counting the same), n (the
+ * normal starts it is read from, 0 when it is his bench nights), big (the bench nights it is read from, 0 when it is his starts), over (the bench average those nights are above, or null), left (normalFigure's words for the games left out) }, or null with no start
+ * this season: his bench nights say nothing of how far he goes as a starter (Adam 3:35 PM 12-27). A regular starter (REGULAR_STARTS normal starts) is read from his normal starts. A spot starter gets the higher of two: his few starts, even one, and his bigger nights off the bench, those above
+ * his own bench average (all of them when none is). The two are never pooled: a dozen bench nights would outvote three starts (Luke Kornet, started for 29, 23 and 22, came out at 17.8). games: every game he
+ * played this season, any team, oldest first; before: normalGames'. Pure.
+ */
+export function starterHigh(games, before = null) {
+  const inRole = (starter) => (games ?? []).filter((g) => Boolean(g.starter) === starter),
+    role = (starter) => normalGames(inRole(starter), before).kept.map((g) => g.min),
+    leftOf = (starter) => normalFigure(inRole(starter), before)?.left ?? "",
+    starts = role(true),
+    bench = starts.length < REGULAR_STARTS ? role(false) : [],
+    over = bench.length ? meanOf(bench) : null,
+    bigger = bench.filter((m) => m > over + 1e-9),
+    byStarts = highOf(starts),
+    byBench = highOf(bigger.length ? bigger : bench);
+  if (byStarts === null) return null;
+  return byStarts >= (byBench ?? 0)
+    ? { v: byStarts, n: starts.length, big: 0, over: null, left: leftOf(true) }
+    : {
+        v: byBench,
+        n: 0,
+        big: bigger.length || bench.length,
+        over: bigger.length ? r3(over) : null,
+        left: leftOf(false),
+      };
+}
+/** The HIGH_SHARE percentile of these minutes, between two games where it falls between them; null with none. Pure. */
+function highOf(minutes) {
+  const mins = [...minutes].sort((a, b) => a - b);
+  if (!mins.length) return null;
+  const at = HIGH_SHARE * (mins.length - 1),
+    low = Math.floor(at),
+    next = mins[Math.min(low + 1, mins.length - 1)];
+  return r3(mins[low] + (at - low) * (next - mins[low]));
+}
 /** normalFigure's two figures with his recent games leading, counted in his games, not days (a man who sat a week has no new games): each kept game back counts ROLE_DECAY as much as the one after it, the
  *  weighting that already says who usually starts, so his last four games carry about half of it. Only for a plain bench or fringe man, whose usual follows his recent run; a usual starter's or a Bench+ man's
  *  never does (Adam 5:20 and 5:27 PM 12-21). Pure. */

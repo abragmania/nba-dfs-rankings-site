@@ -1,9 +1,9 @@
 // The minutes plan's note words: the plan's notes and the close-game note (minutes-plan.js).
-import { r1 } from "./minutes-plan.js?v=7925665ba7db";
+import { r1 } from "./minutes-plan.js?v=42263d6d4577";
 
 /** One Out man's note: the minutes he plays in his usual role, open tonight at his spots (rule 3). sp: minutes-plan.js runPredictor's split. */
 const outNote = (sp) =>
-  `${sp.out} Out: his ${r1(sp.total)} minutes are open tonight; the men playing are fitted to 240 without him (rule 3)`;
+  `${sp.out} Out: his ${r1(sp.total)} minutes are open tonight to the men who play his spots (rule 3)`;
 
 /** The men whose figure is not from games for this team, or who have none, in the team's notes. */
 function menNotes(men, byId) {
@@ -23,7 +23,7 @@ function menNotes(men, byId) {
     );
   if (none.length)
     notes.push(
-      `No figure of ours, so the team is fitted to 240 without ${none.length === 1 ? "him" : "them"} and its total is not worked: ${none.join(", ")}`,
+      `No figure of ours, so the team's minutes are worked without ${none.length === 1 ? "him" : "them"} and its total is not worked: ${none.join(", ")}`,
     );
   return notes;
 }
@@ -54,7 +54,7 @@ function runNotes(n, nameOf) {
     );
   if (n.ramp.size)
     notes.push(
-      `Return ramp (Adam 10:00 PM 12-10): ${[...n.ramp].map(([k, h]) => `${nameOf(k)} back from ${h.missed} games out, game ${h.k}, ${Math.round(h.share * 100)}% of his usual (${r1(h.from)} to ${r1(h.to)})`).join("; ")}; the minutes he gives up are open to his teammates`,
+      `Return ramp (Adam 10:00 PM 12-10): ${[...n.ramp].map(([k, h]) => `${nameOf(k)} back from ${h.missed} games out, game ${h.k}, ${Math.round(h.share * 100)}% of ${h.own ? "his own high" : "his usual"} (${r1(h.from)} to ${r1(h.to)})`).join("; ")}; the minutes he gives up are open to his teammates`,
     );
   return notes;
 }
@@ -73,7 +73,7 @@ export function planNotes({ P, men, byId, short, nameOf }) {
   const ran = !P.missing && !P.empty;
   if (ran) notes.push(...P.split.filter((sp) => sp.total >= 0.05).map(outNote));
   notes.push(...menNotes(men, byId));
-  if (short >= 0.05) notes.push(`This team is short of 240 by ${r1(short)}: nobody can take more`);
+  if (short >= 0.05) notes.push(`This team is short of 240 by ${r1(short)}: nobody on the bench can take more`);
   if (ran) notes.push(...runNotes(P.notes, nameOf));
   return notes;
 }

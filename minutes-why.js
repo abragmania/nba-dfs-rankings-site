@@ -1,11 +1,11 @@
 // The minutes page's data (Adam's yes 12-26: the page follows the app by itself). It runs the board's own minutes calculation on the Console's inputs (console-tier.js tierScenario, as
 // server/minutes/one-plan.js scenarioOf does) and words each man's moves as the either/or questions the code asked, with what each added. Nothing here works out a minute of its own: the steps are
 // the plan's moves and their running sum. Pure, no file or environment reads (the page loads this file); tests/minutes_why.test.mjs.
-import { tierScenario } from "./console-tier.js?v=7925665ba7db";
-import { teamFor } from "./console-engine.js?v=7925665ba7db";
-import { boardNews } from "./role-marks.js?v=7925665ba7db";
-import { ROLE_DECAY } from "./role-mean.js?v=7925665ba7db";
-import { isNum } from "./is-num.js?v=7925665ba7db";
+import { tierScenario } from "./console-tier.js?v=42263d6d4577";
+import { teamFor } from "./console-engine.js?v=42263d6d4577";
+import { boardNews } from "./role-marks.js?v=42263d6d4577";
+import { ROLE_DECAY } from "./role-mean.js?v=42263d6d4577";
+import { isNum } from "./is-num.js?v=42263d6d4577";
 
 const SHOWN_GAMES = 22;
 /** A change this small is the rounding of the sums. */
@@ -20,6 +20,12 @@ const baseWords = (words) => /^base -?[\d.]+ min \((.*)\)$/s.exec(words ?? "")?.
 
 /** Which figure his base is: the question, its answers and the one taken. F: predictor-core.js's figure (ownFigures' with seat). Pure. */
 function baseQuestion(F) {
+  if (F.high)
+    return {
+      q: "What does he typically reach in his own games?",
+      o: ["The high end of his starts", "The high end of his bigger bench nights"],
+      on: F.high.big ? 1 : 0,
+    };
   if (F.seat === "five") {
     const on = F.spot ? 1 : F.fillIn ? 2 : F.of === "s" || F.of === "all" ? 0 : F.of === "team" ? 1 : 3;
     return {
@@ -65,6 +71,15 @@ export function stepsOf(e, { calc, live, typed = null, outs = 0 } = {}) {
     add(Q.q, Q.o, Q.on, sentence(baseWords(base.words)), base.delta);
     steps.at(-1).delta = null;
   }
+  // a starter at his own high: the Out men's minutes reach him as part of what the team needs from him, never as a step of their own
+  if (F?.high)
+    add(
+      "Does the team need more from him than that?",
+      ["No", "Yes, so he goes part of the way there"],
+      has(moves, "starter_high") ? 1 : 0,
+      moveWords(moves, "starter_high").join(" "),
+      moveSum(moves, "starter_high"),
+    );
   if (seat && !starts)
     add(
       "Is he in tonight's rotation?",
@@ -76,7 +91,7 @@ export function stepsOf(e, { calc, live, typed = null, outs = 0 } = {}) {
   if (has(moves, "own"))
     add("Did you set his usual minutes?", ["No", "Yes"], 1, moveWords(moves, "own").join(" "), moveSum(moves, "own"));
   if (playing) {
-    if (outs || has(moves, "need"))
+    if (!F?.high && (outs || has(moves, "need")))
       add(
         "Do the minutes of the men out reach him?",
         ["No", "Yes"],
@@ -162,7 +177,18 @@ export function gamesOf(rows, F, code) {
   };
   const played = all.filter((g) => !g.sat),
     here = (g) => g.team === code;
-  if (F?.of === "s") {
+  if (F?.high) {
+    // a starter's own high (role-mean.js starterHigh): his starts, or with few of them his bench nights over his bench average when those come higher, each counting the same
+    const bench = F.high.big > 0,
+      list = leftOut(
+        played.filter((g) => g.started !== bench),
+        bench ? "b" : "s",
+      );
+    counted(
+      list.filter((g) => !bench || F.high.over === null || g.min > F.high.over),
+      () => 1,
+    );
+  } else if (F?.of === "s") {
     const list = leftOut(
       played.filter((g) => g.started),
       "s",
@@ -186,6 +212,37 @@ export function gamesOf(rows, F, code) {
     counted(use, () => 1);
   }
   return all.slice(-SHOWN_GAMES).map(({ out: _out, ...g }) => g);
+}
+
+/**
+ * The team's line at the top of the page: { shown (the total of the figures on show), starters (the five's part of it), words }. The team is never cut to a total: the starters stand at their own high and only the
+ * bench gives (predictor-core.js startersOwn), so the line says what each came to. What the bench gave is what its men claimed less what the plan left them, his own typed numbers no part of it. men: teamOf's. Pure.
+ */
+export function teamFacts(men) {
+  const of = (list, k) => sum(list.map((m) => m[k] ?? 0)),
+    five = men.filter((m) => m.starts),
+    bench = men.filter((m) => !m.starts),
+    shown = of(men, "live"),
+    starters = of(five, "live"),
+    gave = of(bench, "claim") - of(bench, "auto"),
+    // a team worked without its men's games has no highs to stand at
+    own = five.some((m) => m.figure?.high),
+    first = five.some((m) => m.figure?.fillIn && !m.figure.high);
+  return {
+    shown,
+    starters,
+    words: [
+      `The team shows ${shown.toFixed(1)} minutes tonight.`,
+      own
+        ? `The starters stand at their own upside, ${starters.toFixed(1)} together${first ? ", a man on his first start at what the team needs from him" : ""}.`
+        : `The starters have ${starters.toFixed(1)} together.`,
+      gave > MOVED
+        ? `The bench gave ${gave.toFixed(1)}.`
+        : gave < -MOVED
+          ? `The bench took on ${(-gave).toFixed(1)} more.`
+          : "The bench keeps its own minutes.",
+    ].join(" "),
+  };
 }
 
 /** One team's run of the board's calculation: console-tier.js tierScenario on the Console's inputs for tonight's scenario (one-plan.js scenarioOf's own arguments). */
@@ -234,6 +291,7 @@ function teamOf(input, players, game) {
           starts: res.five.includes(m.id),
           live,
           claim: e?.computed ?? null,
+          auto: e?.auto ?? null,
           rotation: e?.figure?.seat === "five" || e?.figure?.seat === "rotation",
           figure: e?.figure ?? null,
           flag: e?.flag?.text ?? "",
@@ -249,8 +307,7 @@ function teamOf(input, players, game) {
     game: game?.game ?? `${input.home ? input.opp : code}@${input.home ? code : input.opp}`,
     tip: game?.tip ?? null,
     counted: rotation.length,
-    sum: sum(rotation.map((m) => m.claim ?? 0)),
-    target: 240,
+    facts: teamFacts(men).words,
     outs,
     men,
     notes: res.notes,
