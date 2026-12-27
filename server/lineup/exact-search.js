@@ -2,10 +2,10 @@
 // branch and bound itself, and the logic rules' tests (12-24). Split from optimize.js.
 // Pure (no file or network access) and browser-safe: the public site runs it (site-src/opt-worker.js). Cash and GPP both maximize total projection; the
 // feed's ceiling is never read (optimizer standard A21); a man missing a figure never reaches the pool, so none is scored as zero (RULES R1).
-import { isNum } from "../../is-num.js?v=1fa5371f1249";
-import { SLOTS, slotMask, pinnedMask } from "../../slots.js?v=1fa5371f1249";
-import { EPS, BOUND_SLACK, WIDTH, SLOT_BITS, REACH_MAX, extendReach } from "./bound.js?v=1fa5371f1249";
-import { ruleTables, ruleCounts, ruleMet, ruleReachable } from "../../own-rules.js?v=1fa5371f1249";
+import { isNum } from "../../is-num.js?v=ad4866132d9a";
+import { SLOTS, slotMask, pinnedMask } from "../../slots.js?v=ad4866132d9a";
+import { EPS, BOUND_SLACK, WIDTH, SLOT_BITS, REACH_MAX, extendReach } from "./bound.js?v=ad4866132d9a";
+import { ruleTables, ruleCounts, ruleMet, ruleReachable } from "../../own-rules.js?v=ad4866132d9a";
 
 const N = SLOTS.length;
 /** Shared with optimize.js, which imports them from here (one copy of each helper). */
@@ -45,11 +45,71 @@ function sumFirst(arr, i, k) {
 
 /*
  * The logic rules (Adam's if-then order, 2:13 PM 12-24): optimize.js readLogic checks them and logicPlan compiles the ones in force into s.lx =
- * { atoms: [{ key, test(man) }], rules: [{ x, cond, eff }] }. An atom is one set of men; cond is null for a group limit (it binds every lineup) or a
+ * { atoms: [{ key, test(man) }], rules: [{ x, cond, eff, fresh }] } (fresh: logicRows below). An atom is one set of men; cond is null for a group limit (it binds every lineup) or a
  * test tree of { op: "cnt", a, min, max } (at least min and at most max men of atom a), { op: "and" | "or", of: [tree] } and { op: "not", of: tree };
  * eff is a list of { a, min, max }. A lineup is legal only when, for every rule, its cond is false or every eff holds. Each test reads only how many
  * men of each atom the lineup holds, so the searches keep those counts as they go. With no rule in force s.lx is null and no search reads any of this.
+ * A game stack is one rule too, with no cond and no eff but stack: { n, back, pairs, ts, os }, pairs[p] a team and its opponent, ts[p] and os[p] their atoms, one place per team it
+ * binds: a team with n or more men needs back of its opponent. Kept as one rule because each man is in his own team's atom alone, however many teams it binds.
  */
+
+/** How many men of their opponents the teams at n or more still need, over all of them; the teams share no man, so the needs add up. */
+export function stackOwed({ n, back, ts, os }, cnt) {
+  let owed = 0;
+  for (let p = 0; p < ts.length; p++) if (cnt[ts[p]] >= n && cnt[os[p]] < back) owed += back - cnt[os[p]];
+  return owed;
+}
+
+/**
+ * A stack as the search reads it node by node: each team it names once (at[u] its atom), its places a (a team) and b (its opponent), and his team limits, since they
+ * push a stack: hard[u] the men the team must have, soft[u] the men it must have once it has any (Team min). limitsOf(team) gives those two.
+ */
+function stackPlan({ n, back, pairs, ts, os }, limitsOf) {
+  const at = [...new Set([...ts, ...os])];
+  const limits = at.map((atom) =>
+    limitsOf(ts.includes(atom) ? pairs[ts.indexOf(atom)][0] : pairs[os.indexOf(atom)][1]),
+  );
+  return {
+    n,
+    back,
+    at,
+    a: ts.map((atom) => at.indexOf(atom)),
+    b: os.map((atom) => at.indexOf(atom)),
+    hard: limits.map((x) => x.hard),
+    soft: limits.map((x) => x.soft),
+    least: new Int32Array(at.length),
+  };
+}
+
+/**
+ * False when the k men left from pool index i on cannot finish the stack: each team's least final count (what it has, its team limits, and the bring-back of an opponent sure
+ * to reach n) is worked out, and the men still missing, over teams that share none, must be there and fit in k. A valid cut, so the search stays exact.
+ */
+function stackReachable({ n, back, at, a, b, hard, soft, least }, cnt, suf, i, k) {
+  for (let u = 0; u < at.length; u++) {
+    const c = cnt[at[u]];
+    least[u] = c > 0 ? Math.max(c, soft[u], hard[u]) : hard[u];
+  }
+  for (let moved = true; moved;) {
+    moved = false;
+    for (let p = 0; p < a.length; p++) {
+      if (least[a[p]] < n) continue;
+      const need = Math.max(back, soft[b[p]]);
+      if (least[b[p]] < need) {
+        least[b[p]] = need;
+        moved = true;
+      }
+    }
+  }
+  let owed = 0;
+  for (let u = 0; u < at.length; u++) {
+    const need = least[u] - cnt[at[u]];
+    if (need <= 0) continue;
+    if (need > suf[at[u]][i]) return false;
+    owed += need;
+  }
+  return owed <= k;
+}
 
 /** The per-run tables of the rules in force: which atoms each pool man is in, how many of each atom remain from each pool index on, and the held men's counts. */
 function logicTables(lx, sorted, lockedMen) {
@@ -66,6 +126,83 @@ function logicTables(lx, sorted, lockedMen) {
   return { rules: lx.rules, atoms: lx.atoms, atomsOf, suf, lockA };
 }
 
+/**
+ * The rules in force as limits the bound can price (bound.js limitRows), rows coef*x <= rhs over who is picked, each true of every lineup that meets the rules. Without
+ * them the bound knows only the cap and the team limits, and a rule that costs points leaves it a gap the search must walk. Made only when a rule in force has a shape marked
+ * fresh (compileRule: salary and ownership sets, his teammates or opponents in a limit, stacks), then for every rule: a build with the older shapes alone is searched
+ * exactly as before, so one under a step limit keeps its lineups.
+ * limitsOf(team): the team's limits, as in stackPlan. open: the spots the held men leave.
+ */
+function logicRows({ rules, atomsOf, suf, lockA }, limitsOf, open) {
+  const rows = [];
+  // terms: [atom, weight] pairs; the held men's share moves to the right side.
+  const add = (terms, most) =>
+    rows.push({
+      coef: Float64Array.from(atomsOf, (list) => terms.reduce((t, [a, w]) => t + (list.includes(a) ? w : 0), 0)),
+      rhs: terms.reduce((t, [a, w]) => t - w * lockA[a], most),
+    });
+  const sure = (rule) => !rule.stack && (!rule.cond || condRange(rule.cond, lockA, suf, 0, open) === 1);
+  for (const rule of rules) {
+    if (rule.stack) continue;
+    const c = rule.cond;
+    if (sure(rule)) {
+      for (const e of rule.eff) {
+        if (e.min > 0) add([[e.a, -1]], -e.min);
+        if (e.max < N) add([[e.a, 1]], e.max);
+      }
+    } else if (c.op === "cnt" && c.min === 1 && c.max === N && suf[c.a][0] === 1) {
+      // "If he is in": his being picked is 0 or 1, so the limit is written as binding by that much.
+      for (const e of rule.eff) {
+        const most = Math.min(N, lockA[e.a] + suf[e.a][0]);
+        if (e.min > 0)
+          add(
+            [
+              [c.a, e.min],
+              [e.a, -1],
+            ],
+            0,
+          );
+        if (e.max < most)
+          add(
+            [
+              [c.a, most - e.max],
+              [e.a, 1],
+            ],
+            most,
+          );
+      }
+    }
+  }
+  for (const { stack } of rules) {
+    if (!stack) continue;
+    const { n, pairs, ts, os } = stack;
+    ts.forEach((t, p) => {
+      const mine = limitsOf(pairs[p][0]),
+        back = Math.max(stack.back, limitsOf(pairs[p][1]).soft);
+      // The fewest men of the team any lineup holds: at n or more, its bring-back is owed in every lineup.
+      const floor = Math.max(
+        lockA[t],
+        lockA[t] > 0 ? mine.soft : 0,
+        mine.hard,
+        ...rules.filter(sure).flatMap((r) => r.eff.filter((e) => e.a === t).map((e) => e.min)),
+      );
+      // The most men of the team with too few of its opponent: none when Team min alone takes it to n.
+      const alone = mine.soft >= n ? 0 : n - 1;
+      if (floor >= n) add([[os[p], -1]], -back);
+      // Otherwise the line through (0 of the opponent, alone of the team) and (back, N - back), which every lineup meeting the stack is on or under.
+      else
+        add(
+          [
+            [t, 1],
+            [os[p], -Math.max(0, (N - back - alone) / back)],
+          ],
+          alone,
+        );
+    });
+  }
+  return rows;
+}
+
 /** True when the test tree c holds for a lineup with cnt[a] men of each atom. */
 function condNow(c, cnt) {
   if (c.op === "cnt") return cnt[c.a] >= c.min && cnt[c.a] <= c.max;
@@ -74,11 +211,13 @@ function condNow(c, cnt) {
   return !condNow(c.of, cnt);
 }
 
-/** True when the rule's test tree holds (always, for a group limit): the rule then bound this lineup. */
-export const ruleFires = (rule, cnt) => !rule.cond || condNow(rule.cond, cnt);
+/** True when the rule's test tree holds (always, for a group limit; a team at n or more, for a stack): the rule then bound this lineup. */
+export const ruleFires = (rule, cnt) =>
+  rule.stack ? rule.stack.ts.some((a) => cnt[a] >= rule.stack.n) : !rule.cond || condNow(rule.cond, cnt);
 
 /** True when one compiled rule holds for a full lineup with cnt[a] men of each atom. */
 export function ruleHolds(rule, cnt) {
+  if (rule.stack) return stackOwed(rule.stack, cnt) === 0;
   if (rule.cond && !condNow(rule.cond, cnt)) return true;
   for (const e of rule.eff) if (cnt[e.a] < e.min || cnt[e.a] > e.max) return false;
   return true;
@@ -181,6 +320,7 @@ export function logicGap(rules, cnt) {
     const rule = rules[r];
     if (ruleHolds(rule, cnt)) continue;
     v += 1;
+    if (rule.stack) v += stackOwed(rule.stack, cnt);
     for (const e of rule.eff) v += Math.max(0, e.min - cnt[e.a]) + Math.max(0, cnt[e.a] - e.max);
   }
   return v;
@@ -213,6 +353,10 @@ export function condRange(c, cnt, suf, i, k) {
 export function logicReachable(lx, cnt, i, k) {
   for (let r = 0; r < lx.rules.length; r++) {
     const rule = lx.rules[r];
+    if (rule.stack) {
+      if (!stackReachable(lx.stacks[r], cnt, lx.suf, i, k)) return false;
+      continue;
+    }
     if (rule.cond && condRange(rule.cond, cnt, lx.suf, i, k) !== 1) continue;
     for (const e of rule.eff) {
       const lo = cnt[e.a];
@@ -265,6 +409,12 @@ export function buildContext(pool, lockedMen, mode, s) {
     gIdx,
   };
   ctx.lx = s.lx ? logicTables(s.lx, sorted, lockedMen) : null;
+  ctx.logicRows = [];
+  if (s.lx?.rules.some((rule) => rule.fresh)) {
+    const limitsOf = (t) => ({ hard: ctx.hardMin[tIdx.get(t)] ?? 0, soft: ctx.softMin[tIdx.get(t)] ?? 0 });
+    ctx.lx.stacks = s.lx.rules.map((rule) => (rule.stack ? stackPlan(rule.stack, limitsOf) : null));
+    ctx.logicRows = logicRows(ctx.lx, limitsOf, N - lockedMen.length);
+  }
   // With raises or cuts in force the bound reads each man at the most a raise can make him (bound.js), so it never closes a node a raise could win: still exact.
   ctx.bx = s.lx ? boostTables(s.lx, sorted, lockedMen, obj) : null;
   ctx.boundVal = ctx.bx ? Float64Array.from(ctx.val, (v, i) => boostCeiling(ctx.bx.manOf[i], v)) : ctx.val;
@@ -370,11 +520,22 @@ export function canFinish(ctx, s, st, i, k, salary, ow) {
  * The men are tried in pool order, and a lineup replaces the best only by beating it by more than EPS, so among equal
  * scores the first in that order wins. A bound only closes a node holding no such lineup, so it never changes the pick.
  * firstFit ends the search at the first legal lineup: only whether one exists is being asked.
- * seed (the fast GPP build) is a legal lineup, pool indexes, to start from as the best so far.
+ * seed (the fast GPP build, and an exact build under the newer logic rules) is a legal lineup, pool indexes, to start from as the best so far. seedUnder starts the best
+ * that much below its score, so of the lineups tying it the first in pool order still wins, as in a search with no seed.
  * near (the cash ranks' near-optimal lineups, nearCollector below; Adam's question Q90, 12-08): every legal lineup scoring at least near.floor is handed to near.add
  * instead of only the best being kept, and a node is closed only when no completion can reach near.floor (the same bound tables, so still exact). set is then null.
  */
-export function solve(ctx, s, cuts, maxShared, firstFit = false, seed = null, maxSteps = s.maxSteps, near = null) {
+export function solve(
+  ctx,
+  s,
+  cuts,
+  maxShared,
+  firstFit = false,
+  seed = null,
+  maxSteps = s.maxSteps,
+  near = null,
+  seedUnder = 0,
+) {
   const { n, val, sal, own, mask, team, game, hit } = ctx;
   const L = ctx.lockedMen.length;
   const st = baseState(ctx);
@@ -397,6 +558,7 @@ export function solve(ctx, s, cuts, maxShared, firstFit = false, seed = null, ma
       for (const i of seed) for (const a of atomsOf[i]) cnt[a]++;
       best += boostDelta(bt, cnt, seed, val);
     }
+    best -= seedUnder;
     bestSet = [...seed];
   }
   // Per depth: the slot sets the men so far can fill (none left means they cannot all be seated), and each table's constant plus their weights.

@@ -1,8 +1,8 @@
 // The Player list's Lock, Exclude and the panel's un-pick clicks, moved out of board.js (file split, 11-20) with the In / Out / All switch's toast
 // (Adam 11-20): a man his click takes out of the view on show leaves the list at once, and a short toast says where he went (pool-view.js movedWord).
 // Nothing about what is saved changes: the picks still go through board-saves.js savePicks, the open mode's lists only.
-import { autoExcluded, excludeClick } from "./excluded.js?v=1fa5371f1249";
-import { movedWord } from "./pool-view.js?v=1fa5371f1249";
+import { autoExcluded, excludeClick } from "./excluded.js?v=ad4866132d9a";
+import { movedWord } from "./pool-view.js?v=ad4866132d9a";
 
 /** deps: { S, api, toast, livePicks(), shown(), savePicks(next), panel, loadSlate(name) }; S.poolView is the view on show. */
 export function createPickClicks({ S, api, toast, livePicks, shown, savePicks, panel, loadSlate }) {

@@ -3,11 +3,11 @@
 // build's search, which it ends only on a certain answer (earlyClash), so it never changes a lineup. DraftKings' rules, the
 // salary cap, his held men and his excludes are never among the settings. Pure and browser-safe: every limit on its work is a count, never a clock, so the
 // same build always names the same settings.
-import { SLOTS, slotMask } from "../../slots.js?v=1fa5371f1249";
-import { ownHits, ruleMet, ruleWords } from "../../own-rules.js?v=1fa5371f1249";
-import { EPS, buildBound } from "./bound.js?v=1fa5371f1249";
-import { fastLineup, checkFastLineup, seededRandom } from "./fast-search.js?v=1fa5371f1249";
-import { isNum, buildContext, baseState, byIdOrder, canFinish, ruleHolds, solve } from "./exact-search.js?v=1fa5371f1249";
+import { SLOTS, slotMask } from "../../slots.js?v=ad4866132d9a";
+import { ownHits, ruleMet, ruleWords } from "../../own-rules.js?v=ad4866132d9a";
+import { EPS, buildBound } from "./bound.js?v=ad4866132d9a";
+import { fastLineup, checkFastLineup, seededRandom } from "./fast-search.js?v=ad4866132d9a";
+import { isNum, buildContext, baseState, byIdOrder, canFinish, ruleHolds, solve } from "./exact-search.js?v=ad4866132d9a";
 
 const N = SLOTS.length;
 /** The exact search's steps one look may take, and all the looks of one build together, and the most looks: past them the answer is worded "may be". */
@@ -112,6 +112,7 @@ function atomsIn(rule) {
     else c.of.forEach(walk);
   };
   if (rule.cond) walk(rule.cond);
+  for (const a of [...(rule.stack?.ts ?? []), ...(rule.stack?.os ?? [])]) out.add(a);
   return [...out];
 }
 
@@ -275,13 +276,26 @@ const keyOf = (places) => [...places].sort((a, b) => a - b).join();
  * not, the looks ran out first, and `named` is the likeliest set: every lineup found breaks one of them.
  * Each look asks about the fewest settings that no lineup found so far meets; it ends at the first such set shown to have none. So a look carries only
  * a few limits, which is what keeps a proof short. noneSure: the build itself showed that no lineup meets every setting; without it the first look is at all of them, so
- * a build that can make a lineup is answered null at once.
+ * a build that can make a lineup is answered null at once. onLineup is handed a lineup that meets every setting, when a look finds one: its men, held men in.
  */
-export function findCollision({ pool, widePool = pool, lockedMen, mode, s, typedRules = s.ownRules, noneSure }) {
+export function findCollision({
+  pool,
+  widePool = pool,
+  lockedMen,
+  mode,
+  s,
+  typedRules = s.ownRules,
+  noneSure,
+  onLineup = null,
+}) {
   const items = looseSettings(s, typedRules);
   if (!items.length) return null;
   const look = looker({ pool, widePool, lockedMen, mode, s, items });
-  if (!noneSure && look(items)) return null;
+  const whole = noneSure ? null : look(items);
+  if (whole) {
+    onLineup?.(whole);
+    return null;
+  }
   const broken = [], // per lineup found, the places of the settings it breaks
     tried = new Set(); // the sets whose look ran out of steps
   let guess = null;
@@ -298,7 +312,10 @@ export function findCollision({ pool, widePool = pool, lockedMen, mode, s, typed
       continue;
     }
     const breaks = items.flatMap((x, i) => (x.met(found) ? [] : [i]));
-    if (!breaks.length) return null; // a lineup meets every setting after all
+    if (!breaks.length) {
+      onLineup?.(found);
+      return null; // a lineup meets every setting after all
+    }
     // A look that contradicts itself is no ground for naming anything; it must not fail the build either, since a Cash build makes this check before its search.
     if (breaks.some((i) => places.includes(i))) return null;
     broken.push(breaks);

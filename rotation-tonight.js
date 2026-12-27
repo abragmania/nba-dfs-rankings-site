@@ -3,11 +3,11 @@
 // The usual rotation is the men with the most minutes of their own among those who pass the rotation test, the Out men included; each Out man in it opens a place, and an Out man outside it changes nobody.
 // A man long Out is judged like the rest, by the games he was available for and the minutes he played in them, so he keeps his place in it however long he is away.
 // Pure, no file or environment reads (the page loads this file); tests/minutes_rotation.test.mjs.
-import { gateWords } from "./rotation-gate.js?v=1fa5371f1249";
-import { ROTATION_MIN } from "./gm-model.js?v=1fa5371f1249";
-import { IDLE_GAMES, IDLE_MOST, IDLE_OUTS, backIn, idleWords } from "./idle-bench.js?v=1fa5371f1249";
-import { DRESSED_SHORT } from "./role-mean.js?v=1fa5371f1249";
-import { comebackBar, rampReal } from "./return-ramp.js?v=1fa5371f1249";
+import { gateWords } from "./rotation-gate.js?v=ad4866132d9a";
+import { ROTATION_MIN } from "./gm-model.js?v=ad4866132d9a";
+import { IDLE_GAMES, IDLE_MOST, IDLE_OUTS, backIn, idleWords } from "./idle-bench.js?v=ad4866132d9a";
+import { DRESSED_SHORT } from "./role-mean.js?v=ad4866132d9a";
+import { comebackBar, rampReal } from "./return-ramp.js?v=ad4866132d9a";
 
 /**
  * A man the idle and sit holds pass by as coming back from injury, only when he normally plays COMEBACK_MIN or more before it (return-ramp.js comebackBar; Adam 8:50 AM 12-24, question M-109): one the ramp table

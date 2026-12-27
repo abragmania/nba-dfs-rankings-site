@@ -1,7 +1,7 @@
 // The check of Adam's optimizer logic rules (settings.logic), one copy for the engine (lineup/optimize.js imports and re-exports it), the app's kept
 // settings (slate/opt-settings.js) and the optimizer panel's Rules section (logic-screen.js), which refuses a rule with the same sentence before
 // anything is sent. It lives beside the page's files because the page can load only files from server/board. Pure: no DOM, no storage.
-import { SLOTS } from "./slots.js?v=1fa5371f1249";
+import { SLOTS, SALARY_CAP } from "./slots.js?v=ad4866132d9a";
 
 const N = SLOTS.length;
 const isInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
@@ -14,26 +14,35 @@ const isPlain = (v) => v != null && typeof v === "object" && !Array.isArray(v);
  *       at least min and at most max men of SET in every lineup; min equal to max is "exactly".
  *   { id, name, on, kind: "if", when: COND, then: [EFFECT, ...] }
  *       in every lineup where COND holds, every EFFECT holds.
+ *   { id, name, on, kind: "stack", n, back, team? }
+ *       a game stack with its bring-back (Adam 11:45 PM 12-26): in every lineup, for each team (or only `team`) with n or more men in it, at least `back` men are from
+ *       its opponent that night. n is 2 to 7, back 1 to 6, together at most 8. It asks for no stack: a lineup where no team reaches n meets it.
  * id: text of 1 to 40 characters, unique in the list. name: text of at most 80 characters. on: true or false; an off rule is kept and never read by a search.
- * SET: { men: [dk_id, ...] } (1 to 30 named men), or one or more of { team: "BOS", game: "BOS@NYK", position: "PG" }, the men matching every one given.
+ * SET: { men: [dk_id, ...] } (1 to 30 named men), or one or more of { team: "BOS", game: "BOS@NYK", position: "PG", salaryMin: 7000, salaryMax: 4000, ownUnder: 5,
+ *   ownOver: 30 }, the men matching every one given.
  *   A man is at a position when it is among his DraftKings roster positions (PG, SG, SF, PF, C, G, F, UTIL), so { team, position } is a position on a team.
+ *   salaryMin and salaryMax are whole dollars and a man at exactly the figure counts. ownUnder and ownOver are percents of projected ownership, strictly under and
+ *   strictly over, as in his ownership rules (own-rules.js ownHits): a man with no projected ownership is in neither. Ownership is GPP only, so a rule reading it
+ *   anywhere is switched off by itself in Cash with a note.
  * COND: { type: "has", man: dk_id }                    he is in the lineup;
  *     | { type: "count", set: SET, min?, max? }        at least min and at most max men of SET are in it (a team's or a game's set: that team or game has so many men in it);
  *     | { type: "and", of: [COND, ...] } | { type: "or", of: [COND, ...] }   1 to 10 parts;
  *     | { type: "not", of: COND }.
  *   A rule's condition is at most LOGIC_MAX_DEPTH levels deep and has at most LOGIC_MAX_TESTS parts in all.
- * EFFECT (1 to 10 a rule): { type: "atLeast", set: SET, n: 1-8 } | { type: "atMost", set: SET, n: 0-8 } | { type: "forbid", set: SET }
+ * EFFECT (1 to 10 a rule): { type: "atLeast", set: SET | REL, n: 1-8 } | { type: "atMost", set: SET | REL, n: 0-8 } | { type: "forbid", set: SET | REL }
  *     | { type: "boost", set: SET | REL, pct }   stage 2: in a lineup where the condition holds, the men of the set who are in it score their projection
  *       raised (pct above 0) or cut (below 0) by pct percent, pct a number from BOOST_MIN_PCT to BOOST_MAX_PCT and not 0. Only the optimizer's scoring of that
  *       lineup changes: published projections, ranks and the player list never do. Raises and cuts on one man multiply; his adjusted projection is never below 0.
- * REL (boost effects only): { rel: "teammates" | "opponents", of: dk_id, position? }, the named man's teammates (never himself) or the men of the other team in his
+ * REL (effects only, never a group's or a condition's set): { rel: "teammates" | "opponents", of: dk_id, position? }, the named man's teammates (never himself) or the men of the other team in his
  *   game, at that position when one is given.
  * Every count is a whole number from 0 to 8, a min and a max at least one of them given, never a min above its max. A field not named here is refused, and every
  * refusal is one plain sentence naming the rule.
  * In a build (optimize.js logicPlan): a man who is Out, excluded, cannot be scored or is not on the slate is dropped from a rule's sets, which stays on for the rest
  * with a note, and the rule is switched off with a note when a set is left with none or its condition needs him in the lineup (optimize.js trimRule); a rule
  * naming a team or game not on the slate is switched off by itself with a note; a rule his locked, hand-picked or pinned men already break is set aside, since they win, with a note; when no lineup can meet the rules in force,
- * the note names the rules that collide. result.logic then says, per rule, its state and how many lineups it touched (logicReport).
+ * the note names the rules that collide. A stack leaves out a team with no opponent on the slate, and one his held men already stack with no room left for its
+ * bring-back, and stays on for the other teams with a note; it is off or set aside when none is left. result.logic then says, per rule, its state and how many
+ * lineups it touched (logicReport).
  */
 export const LOGIC_MAX_RULES = 40;
 export const LOGIC_MAX_DEPTH = 6;
@@ -44,7 +53,13 @@ export const LOGIC_MAX_EFFECTS = 10,
 const LOGIC_RULE_KEYS = {
   group: ["id", "name", "on", "kind", "set", "min", "max"],
   if: ["id", "name", "on", "kind", "when", "then"],
+  stack: ["id", "name", "on", "kind", "n", "back", "team"],
 };
+/** The least and most men a stack's n and its bring-back can be. */
+export const STACK_MIN_N = 2,
+  STACK_MAX_N = 7,
+  STACK_MIN_BACK = 1,
+  STACK_MAX_BACK = 6;
 const LOGIC_COND_KEYS = {
   has: ["type", "man"],
   count: ["type", "set", "min", "max"],
@@ -61,32 +76,51 @@ const LOGIC_EFFECT_KEYS = {
 /** The range of a raise or cut, in percent: a cut can take a man to 0, a raise can treble him. */
 export const BOOST_MIN_PCT = -100;
 export const BOOST_MAX_PCT = 200;
-/** The relative sets a raise or cut can name, read from the man it names. */
+/** The relative sets an effect can name, read from the man it names. */
 export const BOOST_REL = ["teammates", "opponents"];
 const isDkId = (v) => typeof v === "string" && /^\d{1,12}$/.test(v);
 const shortText = (v) => JSON.stringify(String(v).slice(0, 40));
 const extraKey = (o, allowed) => Object.keys(o).find((k) => !allowed.includes(k));
 
+const isTeam = (v) => typeof v === "string" && /^[A-Z]{2,4}$/.test(v);
+const isPct = (v) => typeof v === "number" && v >= 0 && v <= 100;
+
+/** Why a set's salary or ownership range cannot be used, or null. */
+function logicFigureProblem(set) {
+  for (const k of ["salaryMin", "salaryMax"])
+    if (Object.hasOwn(set, k) && !isInt(set[k], 0, SALARY_CAP))
+      return `a set's ${k} must be a whole number of dollars from 0 to ${SALARY_CAP}.`;
+  if (set.salaryMin > set.salaryMax)
+    return `a set's lowest salary ($${set.salaryMin}) is above its highest ($${set.salaryMax}).`;
+  for (const k of ["ownUnder", "ownOver"])
+    if (Object.hasOwn(set, k) && !isPct(set[k])) return `a set's ${k} must be a percent from 0 to 100.`;
+  return set.ownOver >= set.ownUnder
+    ? `no man is both over ${set.ownOver}% and under ${set.ownUnder}% owned, as a set asks.`
+    : null;
+}
+
 /** Why a set cannot be used, or null. */
 function logicSetProblem(set) {
-  if (!isPlain(set)) return "a set must be an object of named men, or of a team, a game or a position.";
+  if (!isPlain(set))
+    return "a set must be an object of named men, or of a team, a game, a position, a salary or an ownership.";
   if (Object.hasOwn(set, "men")) {
-    if (Object.keys(set).length !== 1) return "a set of named men takes no team, game or position as well.";
+    if (Object.keys(set).length !== 1)
+      return "a set of named men takes no team, game or position as well, and no salary or ownership.";
     const men = set.men;
     if (!Array.isArray(men) || !men.length || men.length > LOGIC_MAX_MEN || !men.every(isDkId))
       return `a set of named men must list 1 to ${LOGIC_MAX_MEN} DraftKings ids.`;
     return new Set(men).size === men.length ? null : "a set names the same man twice.";
   }
-  const extra = extraKey(set, ["team", "game", "position"]);
+  const extra = extraKey(set, ["team", "game", "position", "salaryMin", "salaryMax", "ownUnder", "ownOver"]);
   if (extra) return `a set has a field it does not take: ${shortText(extra)}.`;
-  if (!Object.keys(set).length) return "a set needs named men, or a team, a game or a position.";
-  if (set.team != null && !(typeof set.team === "string" && /^[A-Z]{2,4}$/.test(set.team)))
-    return `a set's team ${shortText(set.team)} is not a team code.`;
+  if (!Object.keys(set).length)
+    return "a set needs named men, or a team, a game, a position, a salary or an ownership.";
+  if (set.team != null && !isTeam(set.team)) return `a set's team ${shortText(set.team)} is not a team code.`;
   if (set.game != null && !(typeof set.game === "string" && /^[A-Z]{2,4}@[A-Z]{2,4}$/.test(set.game)))
     return `a set's game ${shortText(set.game)} is not a game such as BOS@NYK.`;
   if (set.position != null && !SLOTS.includes(set.position))
     return `a set's position ${shortText(set.position)} is not one of ${SLOTS.join(", ")}.`;
-  return null;
+  return logicFigureProblem(set);
 }
 
 /** Why a { min?, max? } count cannot be used, or null. */
@@ -120,7 +154,7 @@ function logicCondProblem(c, depth, tests) {
   return null;
 }
 
-/** Why a relative set (a raise or cut's "his teammates" or "his opponents") cannot be used, or null. */
+/** Why a relative set (an effect's "his teammates" or "his opponents") cannot be used, or null. */
 function logicRelProblem(set) {
   const extra = extraKey(set, ["rel", "of", "position"]);
   if (extra) return `a set of his teammates or opponents has a field it does not take: ${shortText(extra)}.`;
@@ -144,9 +178,21 @@ function logicEffectProblem(e) {
     if (typeof e.pct !== "number" || !Number.isFinite(e.pct) || e.pct < BOOST_MIN_PCT || e.pct > BOOST_MAX_PCT)
       return `a raise or cut needs a percent from ${BOOST_MIN_PCT} to ${BOOST_MAX_PCT}.`;
     if (e.pct === 0) return "a raise or cut of 0% changes nothing; give it a percent.";
-    if (isPlain(e.set) && Object.hasOwn(e.set, "rel")) return logicRelProblem(e.set);
   }
-  return logicSetProblem(e.set);
+  return isPlain(e.set) && Object.hasOwn(e.set, "rel") ? logicRelProblem(e.set) : logicSetProblem(e.set);
+}
+
+/** Why a stack's figures cannot be used, or null. */
+function logicStackProblem(rule) {
+  if (!isInt(rule.n, STACK_MIN_N, STACK_MAX_N))
+    return `a stack needs n, a whole number of men from one team from ${STACK_MIN_N} to ${STACK_MAX_N}.`;
+  if (!isInt(rule.back, STACK_MIN_BACK, STACK_MAX_BACK))
+    return `a stack needs back, a whole number of men from the opponent from ${STACK_MIN_BACK} to ${STACK_MAX_BACK}.`;
+  if (rule.n + rule.back > N)
+    return `a stack of ${rule.n} with ${rule.back} from the opponent needs ${rule.n + rule.back} men; a lineup holds ${N}.`;
+  return Object.hasOwn(rule, "team") && !isTeam(rule.team)
+    ? `a stack's team ${shortText(rule.team)} is not a team code.`
+    : null;
 }
 
 /** Why one rule cannot be used, or null; ids collects the ids seen so far. */
@@ -160,9 +206,13 @@ function logicRuleProblem(rule, x, ids) {
   if (typeof rule.name !== "string" || rule.name.length > 80) return `${at} needs a name of at most 80 characters.`;
   const label = `Logic rule ${x + 1} (${shortText(rule.name || rule.id)})`;
   if (typeof rule.on !== "boolean") return `${label} needs "on" set to true or false.`;
-  if (!Object.hasOwn(LOGIC_RULE_KEYS, rule.kind)) return `${label} must be of kind "group" or "if".`;
+  if (!Object.hasOwn(LOGIC_RULE_KEYS, rule.kind)) return `${label} must be of kind "group", "if" or "stack".`;
   const extra = extraKey(rule, LOGIC_RULE_KEYS[rule.kind]);
   if (extra) return `${label} has a field a ${rule.kind} rule does not take: ${shortText(extra)}.`;
+  if (rule.kind === "stack") {
+    const stackWhy = logicStackProblem(rule);
+    return stackWhy ? `${label}: ${stackWhy}` : null;
+  }
   const why =
     rule.kind === "group"
       ? (logicSetProblem(rule.set) ?? logicRangeProblem(rule))
