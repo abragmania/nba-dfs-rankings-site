@@ -1,7 +1,7 @@
 // The optimizer panel's factory: createPanel, which holds the panel's state and returns its api, moved out of panel.js.
-import { lsView, lsPin, lsOut, lsLock } from "./lateswap-panel.js?v=af78673046f0";
-import { buildOnNow, loadRaw, perModeOverrides } from "./settings-panel.js?v=af78673046f0";
-import { readSaved, savedNameKey, savedNameBlur } from "./saved-panel.js?v=af78673046f0";
+import { lsView, lsPin, lsOut, lsLock } from "./lateswap-panel.js?v=1fa5371f1249";
+import { buildOnNow, loadRaw, perModeOverrides } from "./settings-panel.js?v=1fa5371f1249";
+import { readSaved, savedNameKey, savedNameBlur } from "./saved-panel.js?v=1fa5371f1249";
 import {
   shownIds,
   rowClick,
@@ -12,17 +12,18 @@ import {
   otherModeAfterRoster,
   perModeWork,
   useCash,
-} from "./work-panel.js?v=af78673046f0";
-import { rememberSlots } from "./lateswap.js?v=af78673046f0";
-import { limitOutcome, withLimit, perModeLimits, limitsSaved, saveLimits } from "./row-limits.js?v=af78673046f0";
-import { tabClick, tabInput } from "./lineups-panel.js?v=af78673046f0";
-import { freshLt, entriesOf, tabBadgeText } from "./lineups-tab.js?v=af78673046f0";
-import { DEFAULT_EXPOSURE_SORT } from "./view-memory.js?v=af78673046f0";
-import { freshOpt, optChanged, optSync } from "./opt-store.js?v=af78673046f0";
-import { askConfirm } from "./confirm.js?v=af78673046f0";
-import { pressSettle } from "./press-settle.js?v=af78673046f0";
-import { MODES, render, own, LX_KEY, onClick, onInput, setSlate, toggleLateSwap } from "./panel.js?v=af78673046f0";
-import { ruleFor } from "./panel-clicks.js?v=af78673046f0";
+} from "./work-panel.js?v=1fa5371f1249";
+import { rememberSlots } from "./lateswap.js?v=1fa5371f1249";
+import { limitOutcome, withLimit, perModeLimits, limitsSaved, saveLimits } from "./row-limits.js?v=1fa5371f1249";
+import { tabClick, tabInput } from "./lineups-panel.js?v=1fa5371f1249";
+import { freshLt, entriesOf, tabBadgeText } from "./lineups-tab.js?v=1fa5371f1249";
+import { DEFAULT_EXPOSURE_SORT } from "./view-memory.js?v=1fa5371f1249";
+import { freshOpt, optChanged, optSync } from "./opt-store.js?v=1fa5371f1249";
+import { askConfirm } from "./confirm.js?v=1fa5371f1249";
+import { pressSettle } from "./press-settle.js?v=1fa5371f1249";
+import { MODES, render, own, LX_KEY, onClick, onInput, setSlate, toggleLateSwap } from "./panel.js?v=1fa5371f1249";
+import { endPick, pickMan, pickSpot, ruleFor } from "./panel-clicks.js?v=1fa5371f1249";
+import { setsKey } from "./rule-sets-ui.js?v=1fa5371f1249";
 
 /**
  * The panel's wiring. deps: el, api, toast, tryStore, dash, ctx() → { name, byId, players, picks, settled() }, and
@@ -99,6 +100,11 @@ export function createPanel({
     logicBad: {},
     lgEd: null,
     lgMsg: null,
+    pick: null, // the player box of the Rules now taking men from the Player list (panel-clicks.js)
+    rs: null, // his saved rule sets as the app answered them for this slate, and their line's own state (rule-sets-ui.js)
+    rsPick: null,
+    rsForm: null,
+    rsNote: null,
     ls: null,
     expSort: { ...DEFAULT_EXPOSURE_SORT },
     expPos: "All",
@@ -168,7 +174,14 @@ export function createPanel({
     });
     lineupsEl.addEventListener("focusout", (e) => savedNameBlur(X, e, own));
   }
-  el.addEventListener("keydown", (e) => savedNameKey(X, e, own));
+  el.addEventListener("keydown", (e) => {
+    savedNameKey(X, e, own);
+    setsKey(X, e, render);
+  });
+  if (typeof document !== "undefined")
+    document.addEventListener?.("keydown", (e) => {
+      if (e.key === "Escape") endPick(X); // wherever the keyboard is: he may have pressed a row last
+    });
   el.addEventListener("focusout", (e) => savedNameBlur(X, e, own));
   return {
     render: () => render(X),
@@ -191,6 +204,8 @@ export function createPanel({
       render(X);
       onLateSwap();
     }, // Late Optimize: a Lock at any spot, or a Started man at the position tab's slot (lateswap-panel.js lsLock)
+    picking: () => pickSpot(X) !== null, // a player box of the Rules is taking men: board.js sends a row press to pickMan instead of rowClick
+    pickMan: (id) => pickMan(X, id),
     dropMan: (id) => dropMan(X, id, own),
     useCash: (ids) => useCash(X, ids, own), // the Cash ranks' live lineup into the Cash working lineup
     toggleLateSwap: () => toggleLateSwap(X),

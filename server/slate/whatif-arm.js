@@ -4,8 +4,8 @@
 // its own pins off. The send that follows (resend.js sendHeld: planApply + writeApply, the Console's Apply path and record) writes the record and the numbers together, puts both back if it
 // fails, and the two travel together in scenarios.json (finding 2). Each team is judged on a copy of its work, put back whole if its step throws (finding 8), so a what-if fault never stops
 // the news's own Outs. The words go to whatif-status.json once the send is through, and the pass's note carries those that changed (G62). Nothing here awaits.
-import { keyOf } from "../../console-engine.js?v=af78673046f0";
-import { buildModel } from "../../console-model.js?v=af78673046f0";
+import { keyOf } from "../../console-engine.js?v=1fa5371f1249";
+import { buildModel } from "../../console-model.js?v=1fa5371f1249";
 import {
   teamVerdicts,
   feedOutsFor,
@@ -14,16 +14,16 @@ import {
   putOnPins,
   takeOffPins,
   followPins,
-} from "../../whatif-rule.js?v=af78673046f0";
-import { readWhatifs, teamWhatifs, readStatus, writeStatus } from "./whatifs.js?v=af78673046f0";
-import { readSlate } from "./store.js?v=af78673046f0";
-import { buildInputs } from "../../site/shim/app-only.js?v=af78673046f0";
-import { readScenarios } from "./scenarios.js?v=af78673046f0";
-import { throwIfCodeFault } from "../lib/bad-input.js?v=af78673046f0"; // a what-ifs or scenarios file that cannot be read is named; a fault in our code is thrown
-import { readOverrides } from "./overrides.js?v=af78673046f0";
-import { basePlayers } from "./base-players.js?v=af78673046f0";
-import { withOurProjection } from "../../site/shim/app-only.js?v=af78673046f0";
-import { sendHeld, mayResend, clockFrom, writeResend, writeNewsMarker, usageWhy, LOCKED_WHY } from "./resend.js?v=af78673046f0";
+} from "../../whatif-rule.js?v=1fa5371f1249";
+import { readWhatifs, teamWhatifs, readStatus, writeStatus } from "./whatifs.js?v=1fa5371f1249";
+import { readSlate } from "./store.js?v=1fa5371f1249";
+import { buildInputs } from "../../site/shim/app-only.js?v=1fa5371f1249";
+import { readScenarios } from "./scenarios.js?v=1fa5371f1249";
+import { throwIfCodeFault } from "../lib/bad-input.js?v=1fa5371f1249"; // a what-ifs or scenarios file that cannot be read is named; a fault in our code is thrown
+import { readOverrides } from "./overrides.js?v=1fa5371f1249";
+import { basePlayers } from "./base-players.js?v=1fa5371f1249";
+import { withOurProjection } from "../../site/shim/app-only.js?v=1fa5371f1249";
+import { sendHeld, mayResend, clockFrom, writeResend, writeNewsMarker, usageWhy, LOCKED_WHY } from "./resend.js?v=1fa5371f1249";
 
 const LOUD = new Set([
   "apply",

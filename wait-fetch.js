@@ -17,7 +17,7 @@ export const WAIT_LINE = "The app is restarting, this loads by itself.";
 // expect), so a repeat is refused and the page reads again: picks, NO, working lineup, scenarios, the Console's send, role marks, Assign in order. A saved lineup is never stored twice (store.js addLineups).
 // Not here: late swap's actions (an undo sent twice would undo two), the salary upload, Pull now, a build.
 const RESENT = [
-  /^\/api\/slate\/[^/]+\/(picks|no|working|overrides|lineups|spots|builds|opt-settings|late-marks|scenarios|console\/apply)$/,
+  /^\/api\/slate\/[^/]+\/(picks|no|working|overrides|lineups|spots|builds|opt-settings|rule-sets|late-marks|scenarios|console\/apply)$/,
   /^\/api\/slate\/[^/]+\/whatifs(\/arm|\/delete)?$/,
   /^\/api\/minutes\/[^/]+\/team\/[A-Z]{2,4}$/,
 ];

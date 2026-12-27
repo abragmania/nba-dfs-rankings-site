@@ -1,7 +1,7 @@
 // The optimizer panel's click, input, slate-change and late-swap handlers with the low-rule helpers, moved out of panel.js.
-import { enterLateSwap, lsInput, refresh, runClock, lsClick, lsReplace } from "./lateswap-panel.js?v=af78673046f0";
-import { loadLate, keepNote, fetchLate, holdLate, waitLate, markSeated } from "./late-keep.js?v=af78673046f0";
-import { clearLoad, readLoad } from "./late-load.js?v=af78673046f0";
+import { enterLateSwap, lsInput, refresh, runClock, lsClick, lsReplace } from "./lateswap-panel.js?v=1fa5371f1249";
+import { loadLate, keepNote, fetchLate, holdLate, waitLate, markSeated } from "./late-keep.js?v=1fa5371f1249";
+import { clearLoad, readLoad } from "./late-load.js?v=1fa5371f1249";
 import {
   readRaw,
   pinRaw,
@@ -12,8 +12,8 @@ import {
   saveLogicStore,
   readOpenBlocks,
   toggleOpenBlock,
-} from "./settings-panel.js?v=af78673046f0";
-import { readLogic } from "./logic-rules.js?v=af78673046f0";
+} from "./settings-panel.js?v=1fa5371f1249";
+import { readLogic } from "./logic-rules.js?v=1fa5371f1249";
 import {
   blankDraft,
   ruleToDraft,
@@ -38,16 +38,19 @@ import {
   quickDropLine,
   quickCardMan,
   quickAdded,
-} from "./logic-screen.js?v=af78673046f0";
-import { savedClick, readSaved, retrySaved, loadSavedNames, savedNameInput } from "./saved-panel.js?v=af78673046f0";
-import { slotClick, readWork, retryWork, freshWork, clearLineup } from "./work-panel.js?v=af78673046f0";
-import { readLimitsByMode, perModeLimits } from "./row-limits.js?v=af78673046f0";
-import { freshOpt, optChanged, retireShared } from "./opt-store.js?v=af78673046f0";
-import { ruleKey, textOf } from "./opt-change.js?v=af78673046f0";
-import { nextExposureSort } from "./lineups-list.js?v=af78673046f0";
-import { tabClick, readSpotsFor, retrySpots, readBuildsFor, retryBuilds } from "./lineups-panel.js?v=af78673046f0";
-import { freshLt } from "./lineups-tab.js?v=af78673046f0";
-import { stopBuild, abandonBuild } from "./build-progress.js?v=af78673046f0";
+  quickBox,
+  draftBox,
+} from "./logic-screen.js?v=1fa5371f1249";
+import { forgetFailedRead, noteOnSite, setsClick, setsInput } from "./rule-sets-ui.js?v=1fa5371f1249";
+import { savedClick, readSaved, retrySaved, loadSavedNames, savedNameInput } from "./saved-panel.js?v=1fa5371f1249";
+import { slotClick, readWork, retryWork, freshWork, clearLineup } from "./work-panel.js?v=1fa5371f1249";
+import { readLimitsByMode, perModeLimits } from "./row-limits.js?v=1fa5371f1249";
+import { freshOpt, optChanged, retireShared } from "./opt-store.js?v=1fa5371f1249";
+import { ruleKey, textOf } from "./opt-change.js?v=1fa5371f1249";
+import { nextExposureSort } from "./lineups-list.js?v=1fa5371f1249";
+import { tabClick, readSpotsFor, retrySpots, readBuildsFor, retryBuilds } from "./lineups-panel.js?v=1fa5371f1249";
+import { freshLt } from "./lineups-tab.js?v=1fa5371f1249";
+import { stopBuild, abandonBuild } from "./build-progress.js?v=1fa5371f1249";
 import {
   N,
   MODES,
@@ -62,15 +65,18 @@ import {
   typeLimit,
   applyAll,
   removeOverride,
-} from "./panel.js?v=af78673046f0";
+} from "./panel.js?v=1fa5371f1249";
 
 export function onClick(X, e) {
   if (!X.P.ls) retryWork(X, own); // any panel click retries a working-lineup read that has not succeeded (work-panel.js)
   retrySaved(X, own); // and a saved-list read that failed
   retrySpots(X, own); // and a spots read that failed
   retryBuilds(X, own); // and a read of the recently generated builds
+  const box = e.target.closest("[data-qrq],[data-lgq]")?.dataset;
+  if (box?.qrq != null || box?.lgq != null) return pressBox(X, box);
   const t = e.target.closest("[data-op]");
   if (!t || t.disabled) return;
+  if (X.P.pick && !PICK_KEEPS.has(t.dataset.op)) endPick(X);
   const nm = e.target.closest("[data-dk-id],[data-out-name]");
   if (nm && nm !== t && t.contains?.(nm)) return; // a man's name inside a row or card opens his card (board.js) and never fires the row's own action
   const { P } = X,
@@ -84,11 +90,13 @@ export function onClick(X, e) {
   if (P.ls && lsClick(X, d, own)) return;
   if (savedClick(X, d, own)) return; // save, load and delete (saved-panel.js)
   if (tabClick(X, d, own)) return; // the Lineups tab's own clicks (lineups-panel.js)
+  if (setsClick(X, d.op, setLogic, render)) return; // his saved rule sets (rule-sets-ui.js)
   switch (d.op) {
     case "setopen":
       return set({ setOpen: !P.setOpen });
     // Team limits or Rules opened or closed in place, kept in this browser (settings-panel.js toggleOpenBlock).
     case "blk":
+      if (d.k === "lg") forgetFailedRead(P); // saved sets that could not be read are asked for again
       return set({ blkOpen: toggleOpenBlock(X.tryStore, P.blkOpen ?? readOpenBlocks(X.tryStore), d.k) });
     // The newest build per mode (recent-builds.js); the board's mode picks which build and saved lineups the Lineups tab lists, and which working lineup shows (work-panel.js perModeWork, Adam 11-14/11-20: Cash and GPP keep separate lineups).
     case "mode":
@@ -217,6 +225,52 @@ export function onClick(X, e) {
   }
 }
 
+// ---------- a player box of the Rules taking men from the Player list (Adam 11:45 PM 12-26) ----------
+// P.pick: { q: the box's attribute ("data-qrq" a quick form's, "data-lgq" the long editor's), path } of the box he last pressed, or null. While it is on, a press on a man's row puts him in
+// that box (board.js, pickMan) and does nothing to the working lineup. It ends on Esc, a second press on the box, any other button of the panel, or the block closing or leaving the screen.
+
+/** The presses that leave it on: the box's own men, and the counts beside it. */
+const PICK_KEEPS = new Set(["qrman", "qrmanx", "lgmanadd", "lgmanx", "qrstep"]);
+
+/** Taken off and drawn; nothing when it was not on. */
+export function endPick(X) {
+  if (!X.P.pick) return;
+  X.P.pick = null;
+  render(X);
+}
+
+/** A press on a player box: it takes men from the list, or stops when it was the one doing so. The phone never shows the list and the Optimizer together, so nothing changes there. */
+function pressBox(X, d) {
+  if (globalThis.document?.body?.classList?.contains("phone")) return;
+  const at = d.qrq != null ? { q: "data-qrq", path: d.qrq } : { q: "data-lgq", path: d.lgq },
+    was = X.P.pick;
+  X.P.pick = was?.q === at.q && was.path === at.path ? null : at;
+  render(X);
+}
+
+/** The box taking men now: { q, path, many, used } (logic-screen.js quickBox, draftBox); null when none is, or it is not on the screen (the block shut, the panel hidden, its man already in). */
+export function pickSpot(X) {
+  const { P } = X,
+    at = P.pick;
+  if (!at || !P.setOpen || P.blkOpen?.lg !== true) return null;
+  const ed = P.lgEd?.mode === P.mode ? P.lgEd : null;
+  const box = at.q === "data-qrq" ? quickBox(P.qr ?? blankQuick(), at.path) : ed ? draftBox(ed.draft, at.path) : null;
+  if (!box) return null;
+  const el = X.el.querySelector?.(`[${at.q}="${at.path}"]`);
+  return el?.getClientRects && !el.getClientRects().length ? null : { ...at, ...box };
+}
+
+/** A man's row pressed while a box is taking men: he goes in it; a box for one man is then done, one for several goes on. */
+export function pickMan(X, id) {
+  const spot = pickSpot(X);
+  if (!spot || !X.ctx().byId.has(id)) return;
+  if (spot.used.includes(id)) return X.toast(`${quickName(X)(id)} is in this rule already.`);
+  if (!spot.many) X.P.pick = null;
+  if (spot.q === "data-qrq") return quick(X, (q) => quickPick(q, spot.path, id));
+  X.P.lgEd.q = null;
+  editRule(X, (dr) => addMan(dr, spot.path, id));
+}
+
 /** rules: the list now; change: the one rule added or taken off, all the app is sent (opt-change.js). */
 function setLowRules(X, rules, change) {
   X.P.raw.GPP.lowRules = rules;
@@ -271,8 +325,10 @@ export function setLogic(X, list, { redraw = true } = {}) {
   P.logicByMode = { ...P.logicByMode, [mode]: list };
   if (P.logicBad?.[mode]) P.logicBad = Object.fromEntries(Object.entries(P.logicBad).filter(([m]) => m !== mode)); // a list saved whole replaces one that could not be read
   P.lgMsg = null;
+  P.rsNote = null; // what the last loaded set left out, said until his next change
   saveLogicStore(X.tryStore, X.ctx().name, mode, list);
   optChanged(X, mode, { logic: list, logicBase: base });
+  noteOnSite(X, mode, list);
   if (redraw) render(X);
   else markBad(X);
   return true;
@@ -361,6 +417,7 @@ async function deleteRule(X, id) {
  *  2:34 PM 12-26). */
 export function ruleFor(X, id) {
   const { P } = X;
+  P.pick = null;
   if (P.lgEd?.mode === P.mode) {
     const path = firstManSpot(P.lgEd.draft);
     if (path == null) {
@@ -396,6 +453,7 @@ function firstManSpot(d) {
 
 export function onInput(X, e) {
   if (savedNameInput(X, e.target) || lsInput(X, e.target)) return; // lsInput: Late Optimize's own Lineups box
+  if (setsInput(X.P, e.target)) return; // a rule set's name, or the set chosen (rule-sets-ui.js)
   const { tl, b, lr, lge, lgq, lgname, qr, qrq } = e.target.dataset ?? {};
   // Quick rules: a choice redraws; a typed count or percent keeps its caret and only its form's sentence follows.
   if (qr != null) {
@@ -476,6 +534,10 @@ export function setSlate(X, name, view = null) {
     lgEd: null,
     lgMsg: null,
     qr: null, // the quick forms name this slate's men; a new slate starts them afresh
+    pick: null,
+    rs: null, // his saved sets, put on this slate: asked again for each (rule-sets-ui.js)
+    rsForm: null,
+    rsNote: null,
     rawBad,
     optBad: [],
     results: {},
@@ -585,6 +647,7 @@ export async function toggleLateSwap(X, idx = null, from = null, late = null) {
     X.toast("A build is running; switch late swap after it finishes.");
     return;
   }
+  X.P.pick = null; // a row press in Late Optimize is the row's lock again, never a man for a rule (review 12-27)
   X.P.swap = null; // Late swap has its own lineup block; an open swap would come back stale
   const chosen = idx != null || from != null; // Late swap on a lineup: that lineup, never a switch off (walkthrough 12-15, fault 4)
   if (X.P.ls && chosen && X.P.ls.slate === X.ctx().name)

@@ -9,7 +9,7 @@ export const ACT_MS = 15_000;
 
 /** The routes that save his marks, lineups, minutes and Console changes. A build counts from its press: the lineups it leaves are his work. */
 const HIS_ROUTES = [
-  /^\/api\/slate\/[^/]+\/(picks|no|lineups|spots|builds|working|late-marks|opt-settings|overrides|optimize)$/,
+  /^\/api\/slate\/[^/]+\/(picks|no|lineups|spots|builds|working|late-marks|opt-settings|rule-sets|overrides|optimize)$/,
   /^\/api\/slate\/[^/]+\/(console|scenarios|console\/apply|console\/reverse)$/,
   /^\/api\/slate\/[^/]+\/whatifs(\/arm|\/delete)?$/,
   /^\/api\/minutes\/(settings|[^/]+\/snapshot|[^/]+\/team\/[A-Z]{2,4})$/,

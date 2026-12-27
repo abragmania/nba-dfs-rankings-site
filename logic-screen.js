@@ -8,9 +8,9 @@
 //   effect:{ t: "atLeast" | "atMost" | "forbid" | "raise" | "cut", n, set }   (a raise or cut's n is its percent; stage 2, Adam 2:13 PM 12-24)
 // dir is "atLeast", "atMost", "exactly" or "between" (n to n2); counts are kept as typed text until the rule is saved. The relative sets (his teammates, his
 // opponents, a position on his team or the other team) are offered only to a raise or cut, and only once the IF part names a man. Pure but for the HTML strings.
-import { esc, logo } from "./board-util.js?v=af78673046f0";
-import { SLOTS } from "./slots.js?v=af78673046f0";
-import { blockHead } from "./settings-panel.js?v=af78673046f0";
+import { esc, logo } from "./board-util.js?v=1fa5371f1249";
+import { SLOTS } from "./slots.js?v=1fa5371f1249";
+import { blockHead } from "./settings-panel.js?v=1fa5371f1249";
 import {
   readLogic,
   LOGIC_MAX_RULES,
@@ -19,7 +19,7 @@ import {
   LOGIC_MAX_MEN,
   BOOST_MIN_PCT,
   BOOST_MAX_PCT,
-} from "./logic-rules.js?v=af78673046f0";
+} from "./logic-rules.js?v=1fa5371f1249";
 
 const N = SLOTS.length;
 /** How deep the editor lets groups of conditions nest (the root group is level 1); the engine's own cap (LOGIC_MAX_DEPTH) is checked at Save. */
@@ -121,13 +121,16 @@ const signedPct = (pct) => `${pct > 0 ? "+" : "−"}${pctWords(pct)}%`;
 
 /**
  * A rule of one of the two quick shapes as its short sentence (Adam 2:32 to 2:34 PM 12-26), else null: a group of named men reads as ruleSentence does
- * ("At most 1 of Devin Booker and Jamal Murray"); "if he is in, raise or cut named men" reads "If Cooper Flagg is in: Devin Booker −10%, Jalen Johnson +10%".
+ * ("At most 1 of Devin Booker and Jamal Murray"); "if he is in, raise or cut named men" reads "If Cooper Flagg is in: Devin Booker −10%, Jalen Johnson +10%",
+ * and with him not in, "If Cooper Flagg is NOT in: Devin Booker +10%".
  */
 export function shortSentence(rule, nameOf) {
   if (rule.kind === "group") return rule.set?.men ? ruleSentence(rule, nameOf) : null;
-  if (rule.when?.type !== "has" || !rule.then?.every((e) => e.type === "boost" && e.set?.men)) return null;
+  const not = rule.when?.type === "not",
+    has = not ? rule.when.of : rule.when;
+  if (has?.type !== "has" || !rule.then?.every((e) => e.type === "boost" && e.set?.men)) return null;
   const name = plainName(nameOf);
-  return `If ${name(rule.when.man)} is in: ${rule.then.map((e) => `${listWords(e.set.men.map(name))} ${signedPct(e.pct)}`).join(", ")}`;
+  return `If ${name(has.man)} is ${not ? "NOT in" : "in"}: ${rule.then.map((e) => `${listWords(e.set.men.map(name))} ${signedPct(e.pct)}`).join(", ")}`;
 }
 
 // ---------- drafts: the editor's state, to the rule and back ----------
@@ -426,8 +429,8 @@ export function manMatches(players, text, picked = [], max = 8) {
 
 // ---------- the quick forms (Adam 2:32 to 2:34 PM 12-26) ----------
 // Two rules said in three quick steps, each saved as the very rule the long editor would make (through its own draft and draftToRule):
-//   group: "At most / at least / exactly [N] of [these men]", N 1 to start;  if: "If [man] is in: [cut or raise] [man] by [pct]%", one line or more.
-// The state (P.qr, kept for the visit): { last: "group" | "if" (the form a card's + Rule fills), group: { dir, n, men }, iff: { man, fx: [{ t, n, man }] },
+//   group: "At most / at least / exactly [N] of [these men]", N 1 to start;  if: "If [man] is in (or is NOT in): [cut or raise] [man] by [pct]%", one line or more.
+// The state (P.qr, kept for the visit): { last: "group" | "if" (the form a card's + Rule fills), group: { dir, n, men }, iff: { man, not, fx: [{ t, n, man }] },
 // q: { path, text } (a name being typed), msg and msgKind (why that form's Add was refused), done: { kind, rule } (the rule just added, read back) }. Counts and percents are kept
 // as typed text until Add.
 
@@ -436,7 +439,7 @@ export const QUICK_PCT_STEP = 5;
 const QUICK_DIRS = DIRS.slice(0, 3);
 const blankQuickGroup = () => ({ dir: "atMost", n: "1", men: [] });
 const blankQuickLine = () => ({ t: "cut", n: "", man: "" });
-const blankQuickIf = () => ({ man: "", fx: [blankQuickLine()] });
+const blankQuickIf = () => ({ man: "", not: false, fx: [blankQuickLine()] });
 export const blankQuick = () => ({
   last: "group",
   group: blankQuickGroup(),
@@ -453,10 +456,10 @@ export function quickGroupDraft(g, list, now = Date.now()) {
   return { ...blankDraft("group", list, null, now), dir: g.dir, n: g.n, set: blankSet("men", g.men) };
 }
 
-/** The quick IF form as the long editor's if-then draft: "he is in" as its one condition, each line a raise or cut of that one man. */
+/** The quick IF form as the long editor's if-then draft: "he is in" or "is not in" as its one condition, each line a raise or cut of that one man. */
 export function quickIfDraft(f, list, now = Date.now()) {
   return {
-    ...blankDraft("if", list, f.man || null, now),
+    ...editDraft(blankDraft("if", list, f.man || null, now), "when.of.0.not", f.not === true),
     then: f.fx.map((x) => ({
       t: x.t === "raise" ? "raise" : "cut",
       n: x.n,
@@ -504,11 +507,11 @@ export function quickSay(kind, qr, nameOf) {
   const lines = f.fx
     .filter((x) => x.man && typedNum(x.n, true))
     .map((x) => `${name(x.man)} ${x.t === "raise" ? "+" : "−"}${typedNum(x.n, true)}%`);
-  return `If ${name(f.man)} is in${lines.length ? `: ${lines.join(", ")}` : ""}`;
+  return `If ${name(f.man)} is ${f.not ? "NOT in" : "in"}${lines.length ? `: ${lines.join(", ")}` : ""}`;
 }
 
 // The only places the page may write in the quick forms (the path comes from the markup): a field path, and a place a man is picked or taken off.
-const QUICK_FIELD = /^(group\.(dir|n)|iff\.fx\.\d\.(t|n))$/;
+const QUICK_FIELD = /^(group\.(dir|n)|iff\.not|iff\.fx\.\d\.(t|n))$/;
 const QUICK_MAN = /^(group|iff|iff\.fx\.\d)$/;
 /** A line path's line, when it is one the form has. */
 const quickLine = (qr, path) => {
@@ -516,10 +519,12 @@ const quickLine = (qr, path) => {
   return m ? (qr.iff.fx[+m[1]] ?? null) : null;
 };
 
-/** The form with one typed or chosen value at path ("group.dir", "group.n", "iff.fx.0.t", "iff.fx.0.n"): any other path, a line it lacks, or a
- *  direction or kind it does not offer leaves the form as it was. A copy. */
+/** The form with one typed or chosen value at path ("group.dir", "group.n", "iff.not": "1" for NOT in, "iff.fx.0.t", "iff.fx.0.n"): any other path, a line it
+ *  lacks, or a direction or kind it does not offer leaves the form as it was. A copy. */
 export function quickSet(qr, path, value) {
   if (!QUICK_FIELD.test(path)) return qr;
+  if (path === "iff.not")
+    return { ...qr, iff: { ...qr.iff, not: String(value ?? "") === "1" }, last: "if", msg: null, done: null };
   if (path.startsWith("iff") && !quickLine(qr, path)) return qr;
   const v = String(value ?? "");
   if (path === "group.dir" && !QUICK_DIRS.some((x) => x[0] === v)) return qr;
@@ -613,6 +618,20 @@ export function quickCardMan(qr, id) {
   return quickPick(next, `iff.fx.${at}`, id);
 }
 
+/** What the player box at path of a quick form takes from a press on a row: { many: it goes on taking men, used: the men it cannot take }; null when it takes none. */
+export function quickBox(qr, path) {
+  if (path === "group") return qr.group.men.length < LOGIC_MAX_MEN ? { many: true, used: [] } : null;
+  const at = path === "iff" ? qr.iff : QUICK_MAN.test(path) ? quickLine(qr, path) : null;
+  return at && !at.man ? { many: false, used: [qr.iff.man, ...qr.iff.fx.map((x) => x.man)].filter(Boolean) } : null;
+}
+
+/** The same for a player box of the long editor's draft: a set of players, or an "is in the lineup" condition with no man yet. */
+export function draftBox(d, path) {
+  const at = draftAt(d, path);
+  if (at?.t === "has") return at.man ? null : { many: false, used: [] };
+  return at?.by === "men" && at.men.length < LOGIC_MAX_MEN ? { many: true, used: [] } : null;
+}
+
 /** After Add: that form starts afresh (the group at "at most 1" again), the other is kept, and the rule just added is read back. */
 export function quickAdded(qr, kind, rule) {
   return {
@@ -637,12 +656,17 @@ export function resultWords(row, rows, built) {
   if (row.state === "held_won")
     return { cls: "warn", text: `Set aside in the last build, your held men won: ${row.why}` };
   if (row.collides) {
-    const others = rows.filter((r) => r.collides && r.id !== row.id).map((r) => `"${r.name || r.id}"`);
+    // The other rules, and the limits as the build's note words them (collisions.js); collides_maybe: the check ran out before it was certain.
+    const others = [
+      ...rows.filter((r) => r.collides && r.id !== row.id).map((r) => `"${r.name || r.id}"`),
+      ...(row.collides_with ?? []),
+    ];
+    const none = row.collides_maybe ? "no lineup was found that meets" : "no lineup could meet";
     return {
       cls: "err",
       text: others.length
-        ? `Collides with ${listWords(others)}: no lineup could meet them together.`
-        : "No lineup could meet it with these settings.",
+        ? `${row.collides_maybe ? "May collide" : "Collides"} with ${listWords(others)}: ${none} them together.`
+        : `${cap(none)} it with these settings.`,
     };
   }
   if (!built) return { cls: "", text: "The last build made no lineups." };
@@ -694,9 +718,17 @@ const xBtn = (op, attrs, title) =>
 
 /**
  * The search box adding men at path, with the men matching what is typed under it. ed: what holds the typed text (ed.q = { path, text }); the long editor's
- * box by default, the quick forms' with their own attribute and click (quickHtml).
+ * box by default, the quick forms' with their own attribute and click (quickHtml). V.pick: the box now taking men from the Player list ({ q: its attribute, path },
+ * panel-clicks.js pickSpot), outlined and saying so.
  */
-function searchHtml(path, ed, V, picked, { qAttr = "data-lgq", op = "lgmanadd", ph = "Add a player" } = {}) {
+function searchHtml(
+  path,
+  ed,
+  V,
+  picked,
+  { qAttr = "data-lgq", op = "lgmanadd", ph = "Add a player", onPh = "tap a player or type" } = {},
+) {
+  const on = V.pick?.q === qAttr && V.pick.path === path;
   const q = ed.q?.path === path ? ed.q.text : "";
   const hits = q ? manMatches(V.players, q, picked) : [];
   const list = hits.length
@@ -704,7 +736,7 @@ function searchHtml(path, ed, V, picked, { qAttr = "data-lgq", op = "lgmanadd", 
     : q
       ? `<div class="lgpick"><span>No player on this slate by that name.</span></div>`
       : "";
-  return `<span class="lgq"><input ${qAttr}="${path}" value="${esc(q)}" placeholder="${esc(ph)}" autocomplete="off" aria-label="Find a player">${list}</span>`;
+  return `<span class="lgq${on ? " pick" : ""}"><input ${qAttr}="${path}" value="${esc(q)}" placeholder="${esc(on ? onPh : ph)}"${on ? ' title="Press a player in the list to add him. Esc, or press here again, to stop"' : ""} autocomplete="off" aria-label="Find a player">${list}</span>`;
 }
 
 const chip = (path, id, V, op = "lgmanx") =>
@@ -826,7 +858,7 @@ export function editorHtml(ed, V) {
 /**
  * The Rules section, under the Team and game limits. V: { open (the block stands open), list (the mode's rules), bad (the saved list could not be read: the sentence, or null),
  * ed (the open editor, or null), msg (why a change was not saved, or null), rows (the last build's result.logic, or null), built (its lineup count),
- * nameOf, players, teams, games }.
+ * nameOf, players, teams, games, pick (the player box taking men from the Player list, or null: searchHtml), sets (the saved sets' lines, HTML) }.
  */
 export function rulesHtml(V) {
   const byId = new Map((V.rows ?? []).map((r) => [r.id, r]));
@@ -854,6 +886,7 @@ export function rulesHtml(V) {
       : "") +
     quickHtml(V) +
     rows +
+    (V.sets ?? "") + // his saved sets and the earlier slate's rules (rule-sets-ui.js setsHtml)
     (V.msg ? `<div class="tlmsg">${esc(V.msg)}</div>` : "") +
     (V.ed
       ? editorHtml(V.ed, V)
@@ -898,7 +931,7 @@ export function quickHtml(V) {
   const lineMan = (path, man) =>
     man
       ? `<button class="ovc qrpk" data-op="qrmanx" data-p="${path}" data-id="${esc(man)}" title="${esc(`Tap to pick another player in place of ${V.nameOf(man)}, or to take the line out with its ×`)}">${V.teamOf?.(man) ? logo(V.teamOf(man), "xs") : ""}<span class="qrnm" data-fit="${esc(V.nameOf(man))}">${esc(V.nameOf(man))}</span></button>`
-      : searchHtml(path, qr, V, taken, { ...quick, ph: "Player" });
+      : searchHtml(path, qr, V, taken, { ...quick, ph: "Player", onPh: "tap or type" }); // short: the line keeps to one row
   const lines = f.fx
     .map(
       (x, i) =>
@@ -913,7 +946,13 @@ export function quickHtml(V) {
     .join("");
   const more =
     f.fx.length < LOGIC_MAX_EFFECTS ? `<div class="lgadd"><button data-op="qrline">+ cut or raise</button></div>` : "";
-  const ifForm = `<div class="qrf"><div class="lgline"><span class="lgkw">IF</span>${pickMan("iff", f.man, "Player")}<span>is in:</span></div><div class="qrlns">${lines}</div>${more}${end("if")}</div>`;
+  const ifForm = `<div class="qrf"><div class="lgline"><span class="lgkw">IF</span>${pickMan("iff", f.man, "Player")}<select data-qr="iff.not" aria-label="In or not in the lineup">${opt(
+    [
+      ["", "is in:"],
+      ["1", "is NOT in:"],
+    ],
+    f.not ? "1" : "",
+  )}</select></div><div class="qrlns">${lines}</div>${more}${end("if")}</div>`;
   return `<div class="qrs">${groupForm}${ifForm}</div>`;
 }
 
