@@ -2,10 +2,10 @@
 // branch and bound itself, and the logic rules' tests (12-24). Split from optimize.js.
 // Pure (no file or network access) and browser-safe: the public site runs it (site-src/opt-worker.js). Cash and GPP both maximize total projection; the
 // feed's ceiling is never read (optimizer standard A21); a man missing a figure never reaches the pool, so none is scored as zero (RULES R1).
-import { isNum } from "../../is-num.js?v=929e99df4582";
-import { SLOTS, slotMask, pinnedMask } from "../../slots.js?v=929e99df4582";
-import { EPS, BOUND_SLACK, WIDTH, SLOT_BITS, REACH_MAX, extendReach } from "./bound.js?v=929e99df4582";
-import { ruleTables, ruleCounts, ruleMet, ruleReachable } from "../../own-rules.js?v=929e99df4582";
+import { isNum } from "../../is-num.js?v=aef5ebc5a38a";
+import { SLOTS, slotMask, pinnedMask } from "../../slots.js?v=aef5ebc5a38a";
+import { EPS, BOUND_SLACK, WIDTH, SLOT_BITS, REACH_MAX, extendReach } from "./bound.js?v=aef5ebc5a38a";
+import { ruleTables, ruleCounts, ruleMet, ruleReachable } from "../../own-rules.js?v=aef5ebc5a38a";
 
 const N = SLOTS.length;
 /** Shared with optimize.js, which imports them from here (one copy of each helper). */

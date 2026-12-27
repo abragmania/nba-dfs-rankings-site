@@ -343,7 +343,7 @@ body:not(.phone) .top .themes[popover]{display:flex}
 /* A sideways iPad (1024 to 1399 wide) */
 @media (pointer:coarse) and (min-width:1024px) and (min-height:501px) and (max-width:1399px){
   /* the position buttons closer in, so Columns ends the row beside Full screen instead of dropping alone onto a row of its own */
-  body:not(.phone) .posrow .tabs button{padding:0 0.5rem}
+  body:not(.phone) .posrow .tabs button{padding:0 0.375rem}
   /* the working lineup's totals in the narrow panel: "Per open slot" ran into "Salary used" */
   body:not(.phone) .opt .lu.wk .cap .capt{column-gap:0.625rem;font-size:0.5625rem;letter-spacing:0}
   body:not(.phone) .opt .lu.wk .cap .capt>span+span{padding-left:0;border-left:0}
@@ -399,9 +399,9 @@ body:not(.phone) .top .themes[popover]{display:flex}
   body:not(.phone) .opt .seg button,body:not(.phone) .opt .setop,body:not(.phone) .opt .luhr .clr,body:not(.phone) .opt .act .ol{min-height:2.5rem}
   body:not(.phone) .opt .lgs button:not(.x):not(.lgx){min-height:2.5rem}
   body:not(.phone) #console .teams .tm,body:not(.phone) #console .ca-chip{height:auto;min-height:2.75rem}
-  body:not(.phone) #scenario .sn-bar :is(select,button),body:not(.phone) .sn-panel .sn-bar :is(select,button){min-height:2.75rem}
+  body:not(.phone) #scenario .sn-bar :is(select,button),body:not(.phone) .sn-panel :is(select,button){min-height:2.75rem}
   body:not(.phone) .top .pngroup .pullnow{min-height:2.75rem}
-  body:not(.phone) .card .pbot .tgl button,body:not(.phone) .card .ue-tog button{min-height:2.5rem}
+  body:not(.phone) .card .ue-seg button{min-height:2.5rem}
   body:not(.phone) .opt .gorun .go{min-height:2.75rem}
 }
 /* The upright iPad's Lineups: Save all and Download stand at the end of the Sort row, not on a row of their own, and the exposure list ends after a whole row, so the first cards sit higher */
@@ -412,6 +412,19 @@ body:not(.phone) .top .themes[popover]{display:flex}
   body:not(.phone) #lineups .lt-ex .ext .xf{font-size:0.5625rem;letter-spacing:-0.03em}
   body:not(.phone) .gm-nb .gm-nn u{font-size:1.2rem;letter-spacing:-0.02em} /* "Desmond" clear of his minutes */
   body:not(.phone) #lineups .lt-ex{max-height:16.375rem!important}
+}
+/* Full screen and Columns stand at the end of the salary row above, which has the room: with a NO box beside the teams they dropped to a row of their own */
+@media (pointer:coarse) and (min-width:800px) and (min-height:501px) and (max-width:1399px){
+  body:not(.phone):not(.cash-on):not(.gm-on):not(.inj-on) .posrow{position:relative}
+  body:not(.phone):not(.cash-on):not(.gm-on):not(.inj-on) .posrow>.colsw{position:absolute;right:0;bottom:calc(100% + 0.1875rem);margin:0}
+  body:not(.phone):not(.cash-on):not(.gm-on):not(.inj-on) .posrow>#fsBtn{position:absolute;right:4.875rem;bottom:calc(100% + 0.1875rem);margin:0}
+  body:not(.phone):not(.cash-on) .posrow #teamChips{display:contents}
+  body:not(.phone):not(.cash-on) .posrow #teamChips>*{min-height:2.75rem}
+  /* the teams that do not fit beside a NO box share their row with the positions */
+  body:not(.phone) #cashv .ck-lock .ck-wm{left:30%;right:auto} /* the logo's lettering ran through his share */
+  body:not(.phone) .card .cfx .oxk{font-size:0.8125rem}
+  body:not(.phone) .card .cfx .oxk i{font-size:0.6875rem}
+  body:not(.phone) #cashv .ck-row{height:auto;min-height:9.25rem} /* a card as tall as what it holds: at a set height its buttons sat on its edge */
 }
 /* finding 5: the late swap panel says it is the late swap mode; its footer figures are apart */
 .opt .lsmode{margin:0.375rem 0 0.125rem;padding:0.25rem 0.5rem;border:1px solid var(--am);color:var(--am);font-size:0.75rem;font-weight:700}
@@ -441,7 +454,7 @@ body:not(.phone) .top .themes[popover]{display:flex}
   body:not(.phone) #tbody .l2:has(>span){white-space:normal}
   body:not(.phone) #tbody .l2>span{white-space:nowrap}
   body:not(.phone) #opt .teams:has(input[data-f="varPct"]){flex-wrap:wrap} /* "% on all players" ran past the panel */
-  body:not(.phone) #constellation .cv-toph{top:0.875rem} /* "Top plays tonight" clear of the circles above it, sideways */
+  body:not(.phone) #constellation .cv-toph{top:1.375rem} /* "Top plays tonight" clear of the circles above it, sideways */
   /* a system's bar: its sentence on a line of its own under the buttons; squeezed between them it broke into three */
   body:not(.phone) #constellation .cv-fbar{flex-wrap:wrap;row-gap:0.25rem;justify-content:flex-end}
   body:not(.phone) #constellation .cv-fbar .fsub{order:9;flex-basis:100%}

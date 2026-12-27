@@ -3,14 +3,14 @@
 // data/slates/contest_types.json only, a cash contest never read), read by the board on each build (server/ownership/board-own.js).
 // The file is checked here at the boundary: a fit that fails its check is a named problem, never a guess. The public site carries the same fit (site-src/bake.mjs publicFitFile),
 // without the machine's file list, so both read one model and show one number.
-import fs from "../../site/shim/fs.js?v=929e99df4582";
-import { isNum } from "../../is-num.js?v=929e99df4582";
-import path from "../../site/shim/path.js?v=929e99df4582";
-import { dataDir } from "../../site/shim/log.js?v=929e99df4582";
-import { SOLO_MODELS, SOLO_OLD, soloModelOf } from "./model-core.js?v=929e99df4582";
-import { readPast } from "./past.js?v=929e99df4582";
-import { ceilingUsable } from "./guards.js?v=929e99df4582";
-import { PAST_OWN_FEATURES, checkPastOwn, pastOwnFor } from "./past-own.js?v=929e99df4582";
+import fs from "../../site/shim/fs.js?v=aef5ebc5a38a";
+import { isNum } from "../../is-num.js?v=aef5ebc5a38a";
+import path from "../../site/shim/path.js?v=aef5ebc5a38a";
+import { dataDir } from "../../site/shim/log.js?v=aef5ebc5a38a";
+import { SOLO_MODELS, SOLO_OLD, soloModelOf } from "./model-core.js?v=aef5ebc5a38a";
+import { readPast } from "./past.js?v=aef5ebc5a38a";
+import { ceilingUsable } from "./guards.js?v=aef5ebc5a38a";
+import { PAST_OWN_FEATURES, checkPastOwn, pastOwnFor } from "./past-own.js?v=aef5ebc5a38a";
 
 // 2: the model reads the optimal-lineup share and carries a fallback without it (the lead 12-02); 3: the field's average lineup spend (Adam 3:37 PM 12-02); 4: AB%'s part alone, Comb%
 // being the average of AB% and TG% with no model of its own (Adam 3:11 PM 12-05)

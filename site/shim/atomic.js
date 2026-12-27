@@ -1,4 +1,4 @@
 // server/lib/atomic.js for the public site: one storage write is whole by itself, so there is no temp file to rename.
-import fs from "./fs.js?v=929e99df4582";
+import fs from "./fs.js?v=aef5ebc5a38a";
 
 export const writeFileAtomic = (file, data) => fs.writeFileSync(file, data);

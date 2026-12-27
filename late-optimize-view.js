@@ -2,15 +2,15 @@
 // player list's rows): the heading with Clear, one line saying how it works, a started switch per game, the 8 slots (a Started man in his
 // spot, a Lock drawn where he fits, or open), the lineup count and Settings on/off, and the list of the lineups
 // Late optimize made. Pure strings, tested in node (tests/late_optimize.test.mjs).
-import { esc, ICON, money } from "./board-util.js?v=929e99df4582";
-import { SLOTS } from "./slots.js?v=929e99df4582";
-import { cardRowHtml, floorHtml, shortName, totals } from "./card-row.js?v=929e99df4582";
-import { slotState, tabSlot, slotWords, resultWord, markOverLine } from "./late-optimize.js?v=929e99df4582";
-import { nowTotal, withBuiltFigures } from "./build-stamps.js?v=929e99df4582";
-import { builtOnOf, boostOf } from "./recent-builds.js?v=929e99df4582";
-import { boostLineHtml } from "./logic-screen.js?v=929e99df4582";
-import { buildOnHtml } from "./settings-panel.js?v=929e99df4582";
-import { whyHtml } from "./foot-notes.js?v=929e99df4582";
+import { esc, ICON, money } from "./board-util.js?v=aef5ebc5a38a";
+import { SLOTS } from "./slots.js?v=aef5ebc5a38a";
+import { cardRowHtml, floorHtml, shortName, totals } from "./card-row.js?v=aef5ebc5a38a";
+import { slotState, tabSlot, slotWords, resultWord, markOverLine } from "./late-optimize.js?v=aef5ebc5a38a";
+import { nowTotal, withBuiltFigures } from "./build-stamps.js?v=aef5ebc5a38a";
+import { builtOnOf, boostOf } from "./recent-builds.js?v=aef5ebc5a38a";
+import { boostLineHtml } from "./logic-screen.js?v=aef5ebc5a38a";
+import { buildOnHtml } from "./settings-panel.js?v=aef5ebc5a38a";
+import { whyHtml } from "./foot-notes.js?v=aef5ebc5a38a";
 
 /** The one line under the heading: how the section works, in plain words. */
 export const HOW =
@@ -130,7 +130,7 @@ function slotRow(i, p, v, dash, colourOf) {
 /** The line naming the men whose game started while they were Locks, so their spot was never Adam's choice; "" with none. */
 export function checkHtml(v) {
   const men = SLOTS.flatMap((slot, i) =>
-    v.check?.has(i) && v.men[i] && !v.men[i].gone ? [[shortName(v.men[i].name), slot]] : [],
+    v.check?.has(i) && v.men[i] && !v.men[i].gone ? [[v.men[i].name, slot]] : [],
   );
   if (!men.length) return "";
   const text =

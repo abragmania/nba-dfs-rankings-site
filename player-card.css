@@ -100,7 +100,6 @@ body.light .optstrip .osseg button.on{color:#fff}
 .ue-lgd{display:flex;gap:1rem;align-items:center;color:var(--mu);font-size:0.6875rem;margin-bottom:0.25rem;white-space:nowrap}
 .ue-lgd span{display:flex;align-items:center}.ue-lgd svg{margin-right:0.3125rem}
 .ue-chart{position:relative}
-.ue-chart+*{margin-top:0.75rem} /* the next chart's title stood right under this one's years */
 .ue-svg{display:block;overflow:visible;outline:none}
 .ue-svg text{font-family:"JetBrains Mono",Consolas,monospace}
 /* G71 exception: text inside the chart SVG is sized in the SVG's own units (viewBox 606 wide, scaled by the box), so these stay px; the box already grows with the root. */

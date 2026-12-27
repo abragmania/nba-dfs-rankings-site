@@ -2,10 +2,10 @@
 // he really plays. No projection, value or ownership anywhere; his salary is shown small beside his positions (Adam 6:35 PM 12-17); his DraftKings positions are a label alone. Everything is read as the board has it: tonight's minutes and roles are the board's, the
 // seats are the Console's own (console-tier.js seatsOf), Questionable is the board's current reading (the caller's), and the games missed and comebacks are counted from the boxes (slate/gm-route.js).
 // Pure: no page, clock or network. The sentences are gm-words.js, the markup gm-cards.js.
-import { isNum, outFor } from "./figures.js?v=929e99df4582";
-import { pageChart, seatsOf } from "./console-tier.js?v=929e99df4582";
-import { recentStarts, usuallyStarts } from "./board-marks.js?v=929e99df4582";
-import { SAT_BY_ODDS } from "./q-odds.js?v=929e99df4582";
+import { isNum, outFor } from "./figures.js?v=aef5ebc5a38a";
+import { pageChart, seatsOf } from "./console-tier.js?v=aef5ebc5a38a";
+import { recentStarts, usuallyStarts } from "./board-marks.js?v=aef5ebc5a38a";
+import { SAT_BY_ODDS } from "./q-odds.js?v=aef5ebc5a38a";
 
 export const SEATS = ["PG", "SG", "SF", "PF", "C"];
 /** How big a player he is: his usual minutes times his usual DraftKings points a minute, the cuts of sizes 1 (a star) to 4 (a role player); below the last he is not named when out. */
@@ -50,6 +50,7 @@ export function splitName(name) {
 // the report's and the news's words to the one or two a card has room for; the first part named in the reason is his
 const PARTS = [
   [/high ankle/i, "High ankle"],
+  [/pectoral/i, "Pectoral"],
   [/ankle/i, "Ankle"],
   [/achilles/i, "Achilles"],
   [/\bacl\b/i, "ACL"],

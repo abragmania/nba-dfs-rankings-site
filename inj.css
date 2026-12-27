@@ -108,7 +108,7 @@ body.inj-on .fbar{display:none}
 /* ---------- under the cards: the quiet games, then the foot (the rule, what could not be read) ---------- */
 .ij-quiet{margin:1rem 0 0;font-size:1rem;color:var(--mu)}
 .ij-quiet b{margin-right:0.6rem;color:var(--soft)}
-.ij-qg{display:inline-flex;align-items:center;gap:0.25rem;margin-right:1rem;white-space:nowrap}
+.ij-qg{vertical-align:bottom;display:inline-flex;align-items:center;gap:0.25rem;margin-right:1rem;white-space:nowrap}
 .ij-foot{margin-top:1.4rem;padding-top:0.6rem;border-top:0.06rem solid var(--ln);font-size:0.9rem;line-height:1.4;color:var(--mu)}
 .ij-foot p{margin:0 0 0.3rem}
 .ij-foot:empty{display:none}

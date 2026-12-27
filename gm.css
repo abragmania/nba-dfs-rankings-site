@@ -352,6 +352,7 @@ body:not(.phone) .gm-rest{font-size:1.1rem}
   body:not(.phone) .gm-oc em.two span{display:block}
   body:not(.phone) .gm-oc em.two span+span::before{content:none}
   body:not(.phone) .gm-below{grid-template-columns:repeat(6,minmax(0,1fr));--f:6rem}
+  body:not(.phone) .gm-below[data-n="4"] .gm-bn{grid-column:span 3} /* four stand two and two, never one alone */
   body:not(.phone) .gm-rm,body:not(.phone) .gm-gone{grid-column:span 3}
   body:not(.phone) .gm-nb{position:relative}
   /* a long first name stops short of his minutes ("Draymond" ran under them); the line is as tall as the minutes' figure, so the last name starts under them (at 1.6rem "38 ▲3" sat on "Dosunmu": review 12-25, 27) */
@@ -508,6 +509,8 @@ body.phone .gm-bar.more-r::after{right:0;margin-left:-2.5rem;background:linear-g
   body.phone .gm-bar{margin:0 calc(-1*var(--gut));padding-left:0;padding-right:0;border:0 solid var(--bg);border-width:0 var(--gut);scroll-snap-type:x mandatory}
   body.phone .gm-pg{width:auto;flex:0 0 calc((100% - 1rem)/3);scroll-snap-align:start}
   body.phone .gm-pk{width:auto}
+  body.phone .gm-bar:not(:has(.gm-pg:nth-of-type(5))) .gm-pg{flex:1 1 0;min-width:0} /* four games or fewer: all in view */
+  body.phone .gm-bar:not(:has(.gm-pg:nth-of-type(5))){gap:0.375rem}
   /* the team's sentences take the whole width under a small logo and name, so the first position card stands higher */
   body.phone .gm-say{display:contents}
   body.phone .gm-tl{grid-area:1/1}

@@ -113,7 +113,7 @@ body:not(.phone) #card .ch .acts button:active,#card .ch .a-cn:active{transform:
 .card .cfd{border-bottom:1px solid var(--ln)}
 .card .cfd>summary{display:flex;align-items:center;gap:0.625rem;cursor:pointer;list-style:none;padding:0.1875rem 0;user-select:none}
 .card .cfd>summary::-webkit-details-marker{display:none}
-.card .cfd>summary::before{content:"▸";color:var(--dim);font-size:0.625rem;width:0.625rem}
+.card .cfd>summary::before{content:"▸";color:var(--mu);font-size:0.9375rem;line-height:1;width:0.75rem}
 .card .cfd[open]>summary::before{content:"▾"}
 .card .cfbar{flex:none;display:inline-block;width:0.1875rem;height:0.8125rem;background:var(--am);border-radius:0.125rem}
 .card .cfl{font-size:0.75rem;color:var(--am);text-transform:uppercase;letter-spacing:0.0625rem;font-weight:800;white-space:nowrap}

@@ -354,7 +354,10 @@ body.phone #lineups .swt small{display:block;color:var(--mu);white-space:normal;
 body.phone #lineups .swt td.swl{width:auto;max-width:6.5rem}
 body.phone #lineups .swt .gmx .gat{font-style:normal}
 /* the controls, compact: the filter across the width, the sort and spot chips tight, the picked-lineup buttons only once a lineup is picked (Select all and Delete all stay) */
-body.phone #lineups .lt-q{width:100%;flex:1 1 100%}
+body.phone #lineups .lt-q{width:100%;flex:1 1 100%;padding-left:0.5rem}
+body.phone #lineups .lt-q::placeholder{letter-spacing:-0.04em}
+body.phone #lineups .lt-tickl input{width:1.0625rem;height:1.0625rem;margin-right:0.25rem}
+html body.phone #lineups .lt-bar input.lt-q.lt-q{padding-left:0.5rem;font-size:0.6875rem}
 body.phone #lineups .lt-bar{gap:0.375rem 0.5rem}
 body.phone #lineups .lt-kinds button{padding:0.375rem 0.75rem;font-size:0.875rem}
 body.phone #lineups .lt-sort{gap:0.1875rem}
@@ -387,7 +390,8 @@ body.phone #lineups .crow.lead .st.in0{display:none} /* a plain In is every man'
 body.phone #lineups .crow.lead .sn1>.gmx.gmx{font-size:0.625rem;letter-spacing:-0.01em}
 body.phone #lineups .crow.lead :is(.ss,.sp,.sv,.so){display:flex;flex-direction:column;align-items:flex-end;justify-content:center;line-height:1.15;white-space:nowrap}
 body.phone #lineups .crow.lead .sv{font-size:0.75rem;color:var(--tx)}
-body.phone #lineups .crow.lead .swb{width:1.5rem;height:1.5rem}
+body.phone #lineups .crow.lead .swb{width:1.5rem;height:1.5rem;position:relative}
+body.phone #lineups .crow.lead .swb::after{content:"";position:absolute;inset:0 -0.625rem}
 body.phone .top .pnsum{min-height:2.75rem}
 /* Console: a row is two lines, time, tag and team first, then the news wrapped under them */
 body.phone #console .ca-list{overflow-x:visible}
@@ -601,7 +605,8 @@ body.phone .toast{bottom:calc(4.75rem + env(safe-area-inset-bottom));z-index:40}
   .ph-l3 .madj{margin:0 0.125rem} /* the change stands clear of his minutes */
   /* a changed man's line carries his revert too: the "min" word steps aside so the stepper stays on the line */
   .ph-ox{column-gap:0.375rem}
-  .ph-ox:has(>.ph-un) .ph-mlab{min-width:1.75rem;text-align:center;font-size:0}
+  .ph-ox .ph-mlab{min-width:1.75rem;text-align:center;font-size:0} /* the same on every row, with his revert or without: "Min" is said above */
+  .ph-ox .ph-mlab:not(:has(b))::after{content:"—";font-size:1rem}
   .ph-l3>span:last-child{order:1}.ph-l3>span:nth-child(3),.ph-l3>.ph-tg{order:2}
   /* In / Out / All and the Check chip share a row */
   .ph-chips{grid-template-columns:minmax(0,1fr) auto}

@@ -459,6 +459,8 @@ body.phone #opt .rsnote{font-size:0.8125rem}
 /* The full editor: a small link under the rules, and the new rule's kind picked in its head. */
 .opt .lgfl{padding:0.25rem 0 0.125rem}
 .opt .lgfull,.opt .lgk{background:none;border:0;padding:0;color:var(--mu);font-size:0.6875rem;text-decoration:underline;cursor:pointer}
+.opt .lgfl{width:max-content;margin-top:-1.625rem} /* on Add rule's line, at its left */
+@media (pointer:coarse){body:not(.phone) .opt .lgfl{margin-top:-2.75rem}body.phone .opt .lgfl{margin-top:0}}
 .opt .lgfull:hover,.opt .lgk:hover{color:var(--am)}
 .opt .lgfull:disabled{color:var(--dim);cursor:not-allowed}
 .opt .lgk{margin-left:0.5rem;font-size:0.75rem}

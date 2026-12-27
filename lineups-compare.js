@@ -3,11 +3,11 @@
 // Pure: markup strings and a small state reducer; the panel draws it and routes clicks whose data-op is "cmp" into compareClick.
 // A lineup here is { key, name, mode, men } (men in slot order; a null or stale man makes every total that needs him a dash, RULES R1).
 // A figure the lineups do not carry shows a dash, never a stand-in. Cash only: the GPP items (stack, men under 5% / 10% own) are hidden.
-import { esc, logo, money, nameOpen } from "./board-util.js?v=929e99df4582";
-import { totals, shortName, OUT_TAG } from "./card-row.js?v=929e99df4582";
-import { gameStacks } from "./corr.js?v=929e99df4582";
-import { SLOTS, SALARY_CAP } from "./slots.js?v=929e99df4582";
-import { isNum as num } from "./is-num.js?v=929e99df4582";
+import { esc, logo, money, nameOpen } from "./board-util.js?v=aef5ebc5a38a";
+import { totals, shortName, OUT_TAG } from "./card-row.js?v=aef5ebc5a38a";
+import { gameStacks } from "./corr.js?v=aef5ebc5a38a";
+import { SLOTS, SALARY_CAP } from "./slots.js?v=aef5ebc5a38a";
+import { isNum as num } from "./is-num.js?v=aef5ebc5a38a";
 
 /** The view's state: sort column and direction, the lineups picked for head to head (keys), the highlighted lineup column (key). */
 export const freshCompare = () => ({ sort: "proj", dir: -1, picks: [], col: null });

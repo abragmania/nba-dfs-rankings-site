@@ -236,6 +236,9 @@ body.cv-on #card[hidden]{display:none} /* on a phone the closed player card was 
 #constellation .cv-hov .pk>span{display:inline-block;white-space:nowrap} /* a line breaks between men, never between a man and his name or opponent */
 /* a finish is a lineup: one man a row, slot, logo, whole name, opponent */
 #constellation .cv-sg .pk{display:grid;gap:0.1rem}
+/* an upright iPad: the suggested finishes side by side, so a man and his opponent are read together */
+@media (pointer:coarse) and (min-width:744px) and (min-height:501px) and (max-width:1100px){body:not(.phone) #constellation :has(>.cv-sg){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0.5rem;align-items:start}body:not(.phone) #constellation :has(>.cv-sg)>:not(.cv-sg){grid-column:1 / -1}}
+@media (min-width:1101px) and (max-height:1100px){#constellation .cv-ll{gap:0.0625rem;padding-top:0.25rem;padding-bottom:0.25rem}#constellation .cv-lr{padding-top:0.125rem;padding-bottom:0.125rem}#constellation .cv-shape:empty{display:none}#constellation .cv-rail{padding-bottom:1rem;-webkit-mask-image:linear-gradient(#000 calc(100% - 1rem),transparent);mask-image:linear-gradient(#000 calc(100% - 1rem),transparent)}}
 #constellation .cv-sg .pk>span{display:grid;grid-template-columns:2.4rem 1rem minmax(0,1fr) auto;gap:0.35rem;align-items:center;white-space:nowrap}
 #constellation .cv-sg .pk .logo{width:0.95rem;height:0.95rem;margin:0}
 #constellation .lv td.c-name .logo{width:1.1rem;height:1.1rem;flex:none}
