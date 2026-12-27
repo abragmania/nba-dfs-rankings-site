@@ -1,14 +1,15 @@
 // What the pull dropdown says to Adam, and what stays in its closed Details. The one choice of it: SHOWN is the short list of causes he sees, each put there on purpose because he can feel it on the board or
 // has to act on it; anything else the app has to say (a new message too) is Details by default, whole and in its own words (pull-now.js detailsHtml). The app, the phone and the public site draw from here.
 // Pure; tested in tests/pull_causes.test.mjs.
-import { etStamp } from "./board-util.js?v=add2a475fa9d";
-import { flagsOf } from "./foot-sections.js?v=add2a475fa9d";
-import { footSectionsOf, problemListOf } from "./pull-now.js?v=add2a475fa9d";
-import { freshnessOf, twogunMiss, unreadFeeds, oldFeeds } from "./pull-now-fresh.js?v=add2a475fa9d";
+import { etStamp } from "./board-util.js?v=04bebbafdb13";
+import { flagsOf } from "./foot-sections.js?v=04bebbafdb13";
+import { footSectionsOf, problemListOf } from "./pull-now.js?v=04bebbafdb13";
+import { freshnessOf, twogunMiss, unreadFeeds, oldFeeds } from "./pull-now-fresh.js?v=04bebbafdb13";
 
 /**
  * The short list: cause -> { tone, clears }. tone "bad" is a red line and turns the badge's dot red; "quiet" is a plain line and never does. clears: what ends the line. The sentences are in causesOf.
  * TwoGun's own line is quiet: the board runs without it. A source the last pull could not read is named with its last good copy, quiet too: a source that is down never turns the header red by itself (Adam 12-27).
+ * A save to GitHub is not among them: it retries itself, and one that has failed for an hour is a line of the Details (pull-now.js; Adam 12-27).
  * night: still shown once every game has started; the others ask for what no longer matters then, so they are Details only.
  */
 export const SHOWN = Object.freeze({
@@ -24,7 +25,6 @@ export const SHOWN = Object.freeze({
   "site-behind": { tone: "bad", night: true, clears: "a later publish of the site" },
   "report-old": { tone: "bad", clears: "a newer injury report, read by a pull or the light check" },
   "lineups-unread": { tone: "bad", clears: "one lineup page read again" },
-  "marks-unsaved": { tone: "bad", night: true, clears: "an auto-save or a pull that reaches GitHub" },
   "our-minutes": { tone: "bad", clears: "a pull that works our minutes out" },
   "no-projection": { tone: "bad", clears: "a projection he types, or a DK/min of ours for the man" },
   twogun: { tone: "quiet", clears: "TwoGun's board read by a pull" },
@@ -119,9 +119,6 @@ export function causesOf(s) {
   const down = (st?.light?.down ?? []).find((d) => d?.source === "lineups" && nowMs - d.sinceMs >= UNREAD_MS);
   if (down)
     add("lineups-unread", `No lineup page could be read since ${clock(down.sinceMs)}, so starting fives may be old.`);
-  const unsaved = st?.autosave?.unsavedMs;
-  if (Number.isFinite(unsaved))
-    add("marks-unsaved", `Your marks and minutes from ${clock(unsaved)} are not saved to GitHub. Press Pull now.`);
   const flags = flagsOf(footSectionsOf(s)),
     who = (cause) => flags.filter((f) => f.cause === cause).flatMap((f) => f.who ?? []);
   if (flags.some((f) => f.cause === "our-minutes"))

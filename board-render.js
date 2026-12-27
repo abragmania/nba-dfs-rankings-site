@@ -1,14 +1,14 @@
 // The board page's drawing of the header, games strip, Player list head and rows, moved out of board.js.
-import { keepFocus } from "./board-util.js?v=add2a475fa9d";
-import { inPoolView } from "./pool-view.js?v=add2a475fa9d";
-import { fitGameStrip } from "./games-fit.js?v=add2a475fa9d";
-import { fitPlayerCol } from "./player-fit.js?v=add2a475fa9d";
-import { sortNote } from "./columns.js?v=add2a475fa9d";
-import { valueScale, floorValue, headHtml, rowEntries, comparePlayers, minSourceOf } from "./player-table.js?v=add2a475fa9d";
-import { filterPlayers } from "./filters.js?v=add2a475fa9d";
-import { oppOpen } from "./opp-view.js?v=add2a475fa9d";
-import { topHtml, gamesHtml, headTitle as viewHeadTitle, pillLocked } from "./board-views.js?v=add2a475fa9d";
-import { renderSources } from "./board-load.js?v=add2a475fa9d";
+import { keepFocus } from "./board-util.js?v=04bebbafdb13";
+import { inPoolView } from "./pool-view.js?v=04bebbafdb13";
+import { fitGameStrip } from "./games-fit.js?v=04bebbafdb13";
+import { fitPlayerCol } from "./player-fit.js?v=04bebbafdb13";
+import { sortNote } from "./columns.js?v=04bebbafdb13";
+import { valueScale, floorValue, headHtml, rowEntries, comparePlayers, minSourceOf } from "./player-table.js?v=04bebbafdb13";
+import { filterPlayers } from "./filters.js?v=04bebbafdb13";
+import { oppOpen } from "./opp-view.js?v=04bebbafdb13";
+import { topHtml, gamesHtml, headTitle as viewHeadTitle, pillLocked } from "./board-views.js?v=04bebbafdb13";
+import { renderSources } from "./board-load.js?v=04bebbafdb13";
 import {
   $,
   colourOf,
@@ -36,7 +36,7 @@ import {
   renderFilterMarks,
   renderChips,
   editors,
-} from "./board.js?v=add2a475fa9d";
+} from "./board.js?v=04bebbafdb13";
 
 // ---------- header ----------
 export const renderBoxNote = () => renderSources(); // the box score line lives under Sources and pull times nothing at the top; a box-score change only redraws that list (the site, with no box freshness, shows none)

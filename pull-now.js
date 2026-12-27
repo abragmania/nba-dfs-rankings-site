@@ -3,13 +3,13 @@
 // brought new numbers, `reload` is the board's own in-page refresh (slate-refresh.js createRefresher().tick): never a page reload, his typed
 // numbers, picks, tab, console work and scroll stay. The header is redrawn whole (board.js renderTop), so the button and the line are drawn from
 // this module's state each time; the line's box is always there, its width fixed, so nothing moves when its words change.
-import { esc, shortTime, twogunStamp, etStamp } from "./board-util.js?v=add2a475fa9d";
-import { sourcesSection, sectionsHtml, problemsOf, htmlSection } from "./foot-sections.js?v=add2a475fa9d";
-import { uploadBlockHtml } from "./salary-upload-ui.js?v=add2a475fa9d"; // the dropdown's Upload salary file (Adam 1:18 PM 12-04), on the site too (Adam 10:21 AM 12-09)
-import { pulledWords, freshnessOf, dayHtml, AUTO_NOT_RUN, SIGN_IN } from "./pull-now-fresh.js?v=add2a475fa9d";
-import { badgeView } from "./pull-now-badge.js?v=add2a475fa9d";
-import { shownOf, nextPullWords } from "./pull-causes.js?v=add2a475fa9d";
-export { badgeView, publishedChanges } from "./pull-now-badge.js?v=add2a475fa9d";
+import { esc, shortTime, twogunStamp, etStamp } from "./board-util.js?v=04bebbafdb13";
+import { sourcesSection, sectionsHtml, problemsOf, htmlSection } from "./foot-sections.js?v=04bebbafdb13";
+import { uploadBlockHtml } from "./salary-upload-ui.js?v=04bebbafdb13"; // the dropdown's Upload salary file (Adam 1:18 PM 12-04), on the site too (Adam 10:21 AM 12-09)
+import { pulledWords, freshnessOf, dayHtml, AUTO_NOT_RUN, SIGN_IN } from "./pull-now-fresh.js?v=04bebbafdb13";
+import { badgeView } from "./pull-now-badge.js?v=04bebbafdb13";
+import { shownOf, nextPullWords } from "./pull-causes.js?v=04bebbafdb13";
+export { badgeView, publishedChanges } from "./pull-now-badge.js?v=04bebbafdb13";
 export {
   FRESH_WINDOW_MS,
   FRESH_AMBER_MS,
@@ -20,8 +20,8 @@ export {
   ageWords,
   pulledWords,
   freshnessOf,
-} from "./pull-now-fresh.js?v=add2a475fa9d";
-export { createPullNow } from "./pull-now-run.js?v=add2a475fa9d";
+} from "./pull-now-fresh.js?v=04bebbafdb13";
+export { createPullNow } from "./pull-now-run.js?v=04bebbafdb13";
 
 /** An open pull panel stays inside the window (walk-through 12-04, item 9): the panel opens leftward from the chip's right edge, so when the header wraps and the Pull now group lands at the left it ran off the left edge. Measured after each draw and moved sideways by the shortfall. Only a real browser measures (a stand-in document has no layout). */
 export function keepPanelInWindow(doc, margin = 8) {
@@ -67,6 +67,7 @@ const listed = (a, n = 3) => `${a.slice(0, n).join(", ")}${a.length > n ? ` and 
 function savedClauses(saved) {
   if (!saved) return "";
   if (saved.state === "none") return saved.note ? `; ${bare(saved.note)}` : ""; // nothing to commit, but a sync that kept or merged files both sides changed still says so (G62)
+  if (saved.state === "waiting") return saved.note ? `; ${bare(saved.note)}` : ""; // not on GitHub yet, and retried until it is: nothing for him to know or do (Adam 12-27)
   if (saved.state === "saving") return "; saving to GitHub now, its outcome in the pull status"; // the board is shown first; the commit and push follow (server/pullnow/press.js; Adam's yes to Q79, 2:13 PM 12-07)
   const out = [];
   if (saved.state === "local") out.push(`saved on this computer, not pushed: ${bare(saved.why)}`);
@@ -523,6 +524,11 @@ function detailsHtml(s) {
           (st.last.hook?.length ? kv("Publish hook", esc(st.last.hook.join("; "))) : "")
       : kv("When", "unknown", "pnmiss"),
   );
+  if (Number.isFinite(st.unsavedMs))
+    // a save to GitHub is nobody's to act on while it retries: one plain line, and only once it has failed for an hour (Adam 12-27)
+    out.push(
+      `<div class="pnread">Not saved to GitHub since ${dayHtml(etStamp(st.unsavedMs) ?? "an unknown time")}; the app keeps trying.</div>`,
+    );
   if (st.last)
     more.push(
       htmlSection(
@@ -720,9 +726,11 @@ export function lineHtml(s) {
   return `<span id="pullNowLine" class="pnline${s.lineCls ? ` ${s.lineCls}` : ""}" role="status" aria-live="polite"${s.line ? ` title="${esc(s.line)}"` : ""}><span class="pntext">${esc(s.line ?? "")}</span>${actions}</span>`;
 }
 
-/** Whether the board should take the new numbers in place: only when the run says new numbers landed. Pure. */
-export const shouldReload = (r) =>
-  r?.state === "pulled" || r?.only === "twogun" || Boolean(r?.news?.applied?.length || r?.news?.reversed?.length); // the other sources read without TwoGun may have moved the lines and the injuries; news that moved a number on an unchanged board reaches the page too
+/**
+ * Whether the page looks for new numbers at once after a press: after every one that was not a failure, as the slate is also built again from newer game lines or injuries when TwoGun's board stands
+ * unchanged, and after a failed one whose news moved a number. The look itself draws only what moved. Pure.
+ */
+export const shouldReload = (r) => lineTone(r) === "" || Boolean(r?.news?.applied?.length || r?.news?.reversed?.length);
 /** The status with a press's own entry (the site's run result `last`, site-pull.js pressLast) as its last pull until a status read has one as new (Adam 3:56 PM 12-07: the chip kept the earlier pull). Pure. */
 export const withPressLast = (status, last) =>
   !status || !Number.isFinite(last?.atMs) || (Number.isFinite(status.last?.atMs) && status.last.atMs >= last.atMs)
