@@ -1,16 +1,18 @@
 // The public site's page script, loaded before board.js: sends the page's /api calls to the browser stand-in, adds the time this copy
 // was published to the header's stamps, says so when this browser will not keep a visitor's changes, and gives the Pull now button its GitHub runner.
-import { installApi } from "./static-api.js?v=390ef95675c8";
-import { onKeepFailure } from "./shim/fs.js?v=390ef95675c8";
-import { createSitePull, askPanel } from "./site-pull.js?v=390ef95675c8";
-import { watchCode } from "./fresh-code.js?v=390ef95675c8";
+import { installApi } from "./static-api.js?v=a6ed3bf8c788";
+import { onKeepFailure } from "./shim/fs.js?v=a6ed3bf8c788";
+import { createSitePull, askPanel } from "./site-pull.js?v=a6ed3bf8c788";
+import { siteRelay } from "./relay-pull.js?v=a6ed3bf8c788";
+import { watchCode } from "./fresh-code.js?v=a6ed3bf8c788";
 
 // first, so a page reused from the cache after a publish moves onto the new one before it draws (fresh-code.js)
 watchCode({ moduleUrl: import.meta.url, metaUrl: new URL("../baked/meta.json", import.meta.url).href });
 installApi();
 document.documentElement.classList.add("is-site");
-// The header's Pull now runs the cloud job through GitHub here (site-pull.js); board.js reads this before it draws the header.
+// The header's Pull now runs the cloud job here (site-pull.js), through the pull relay when its address is set; board.js reads this before it draws the header.
 globalThis.nbadfsSitePull = createSitePull({
+  relay: siteRelay(),
   ask: askPanel(document),
   slateOnShow: () => document.getElementById("slateSel")?.value || new URLSearchParams(location.search).get("slate"),
 });
@@ -63,4 +65,14 @@ onKeepFailure(() => {
   document.body.append(el);
 });
 
+// The visit is noted once per opening, after the header is drawn (or 30 seconds, should it never be), so it takes nothing from the page's own loading.
+function noteWhenDrawn(tries = 0) {
+  if (!document.getElementById("pullNowBtn") && tries < 60) {
+    setTimeout(noteWhenDrawn, 500, tries + 1);
+    return;
+  }
+  globalThis.nbadfsSitePull.noteVisit?.();
+}
+
 readMeta();
+noteWhenDrawn();

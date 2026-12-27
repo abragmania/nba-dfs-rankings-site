@@ -10,13 +10,15 @@
 // place through its own refresh. Once a dispatch is sent, no GitHub error is called a failure: the job may be running. Pure parts tested in node.
 // The dropdown's Upload salary file runs through the same press (run({ upload }), site-src/site-upload.js; Adam 10:21 AM 12-09): the file checked here with the app's reader, put
 // in the data repo (the key then also needs Contents read and write there), the cloud job started with salary_upload=<its path> and followed as above.
-import { adoptFresh } from "./static-api.js?v=390ef95675c8";
-import { poolRowWhy, hasDkId } from "../server/slate/out-pool.js?v=390ef95675c8";
-import { pullLine, buildSources, etStamp, cloudState, newestDone, publishedChanges } from "../pull-now.js?v=390ef95675c8";
-import { isSalarySlate } from "../pull-causes.js?v=390ef95675c8";
-import { feedsOf, feedRows } from "../pull-now-fresh.js?v=390ef95675c8";
-import { officialLine } from "../official-line.js?v=390ef95675c8";
-import { deployOutcome, deployRunsUrl } from "../deploy-outcome.js?v=390ef95675c8";
+// With the pull relay set (relay-pull.js RELAY_ADDRESS, handed in by site.js) a press, an upload and the status go through it and no key is ever asked for; the key and all that is
+// said of it above are then only the way back when the relay is silent and this browser still keeps one. The site repo is public, so its files are read with no key.
+import { adoptFresh } from "./static-api.js?v=a6ed3bf8c788";
+import { poolRowWhy, hasDkId } from "../server/slate/out-pool.js?v=a6ed3bf8c788";
+import { pullLine, buildSources, etStamp, cloudState, newestDone, publishedChanges } from "../pull-now.js?v=a6ed3bf8c788";
+import { isSalarySlate } from "../pull-causes.js?v=a6ed3bf8c788";
+import { feedsOf, feedRows } from "../pull-now-fresh.js?v=a6ed3bf8c788";
+import { officialLine } from "../official-line.js?v=a6ed3bf8c788";
+import { deployOutcome, deployRunsUrl } from "../deploy-outcome.js?v=a6ed3bf8c788";
 import {
   readChosen,
   sendChosen,
@@ -25,7 +27,8 @@ import {
   sentFirst,
   randomTag,
   UPLOAD_ASK,
-} from "./site-upload.js?v=390ef95675c8"; // the site's Upload salary file rides this runner (Adam 10:21 AM 12-09)
+} from "./site-upload.js?v=a6ed3bf8c788"; // the site's Upload salary file rides this runner (Adam 10:21 AM 12-09)
+import { createRelayPull, asGitHubRun, asJobs } from "./relay-pull.js?v=a6ed3bf8c788";
 
 export const DATA_REPO = "abragmania/NBADFSRankings";
 export const SITE_REPO = "abragmania/nba-dfs-rankings-site";
@@ -37,6 +40,9 @@ export const POLL_ERRORS = 3; // GitHub errors in a row while following a run be
 export const JOBS_RETRY_MS = 2 * 60_000; // a run's steps that could not be read are not asked for again by the status sooner than this
 export const STORE_KEY = "nbadfs.githubKey";
 const API = "https://api.github.com";
+const RAW = "https://raw.githubusercontent.com"; // the public site repo's files with no key: not counted against the 60 answers an hour the API gives a browser without one
+const READ_LIMIT_MS = 30_000; // a file read with no key ends after this, so a dead connection cannot hold a press
+const HEAD_HOLD_MS = 5 * 60_000; // after GitHub refused the newest commit to a browser with no key, how long it is not asked again
 const CHECK_ACTIONS = "check Actions on GitHub before pressing again";
 
 // ---------- the key, in this browser only ----------
@@ -109,6 +115,17 @@ export function pickRun(runs, knownIds) {
   );
 }
 
+/** What a run was started for, from its steps: "upload" or "pull", or null while it has not reached the steps that tell (the step "salary upload" is skipped on a pull, "pull" on an upload). Pure. */
+export function runKind(jobs) {
+  const steps = (jobs ?? []).flatMap((j) => j?.steps ?? []);
+  const reached = (name) =>
+    steps.find((s) => s?.name === name && (s.status === "in_progress" || s.status === "completed"));
+  const upload = reached("salary upload"),
+    pull = reached("pull");
+  if (upload) return upload.conclusion === "skipped" ? "pull" : "upload";
+  return pull && pull.conclusion !== "skipped" ? "pull" : null;
+}
+
 // A finished run's result (runVerdict, notPublishedWhy, siteCaughtUp, runJobsNeeded, siteCloudEntries) is one copy with the app's status: server/board/cloud-run.js.
 import {
   runVerdict,
@@ -118,7 +135,7 @@ import {
   siteCaughtUp,
   runJobsNeeded,
   cloudEntries as siteCloudEntries,
-} from "../cloud-run.js?v=390ef95675c8";
+} from "../cloud-run.js?v=a6ed3bf8c788";
 export { runVerdict, NOT_PUBLISHED, notPublishedWhy, siteCaughtUp, runJobsNeeded, siteCloudEntries };
 
 /**
@@ -346,6 +363,7 @@ export function landStep({ wantMs, metaMs = NaN, deploy = null, tries, maxTries 
   return { done: false, state: "waiting", words: "" };
 }
 
+const PAGES = "the copy this site serves"; // siteFile's ref for it; never a branch or a commit
 const metaUrl = new URL("../baked/meta.json", import.meta.url).href;
 const etNow = (ms) =>
   new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" })
@@ -354,7 +372,8 @@ const etNow = (ms) =>
 
 /**
  * The site's runner for createPullNow. deps: { fetchImpl, store, now, sleep, slateOnShow() (the ?slate= the board is showing), ask(promptText)
- * (resolves the pasted key or null), adopt(files) (static-api.js adoptFresh), tag() (an upload's 8 hex characters; tests) }.
+ * (resolves the pasted key or null), adopt(files) (static-api.js adoptFresh), tag() (an upload's 8 hex characters; tests), relay (relay-pull.js siteRelay's client, or null: every press
+ * then goes to GitHub with the key) }.
  */
 export function createSitePull({
   fetchImpl = (...a) => fetch(...a),
@@ -365,6 +384,7 @@ export function createSitePull({
   ask,
   adopt = adoptFresh,
   tag = randomTag,
+  relay = null,
 } = {}) {
   const gh = async (key, url, init = {}) => {
     const r = await fetchImpl(url, {
@@ -387,7 +407,22 @@ export function createSitePull({
     }
     return r;
   };
+  /** A public address read with no key: the answer, or null for a 404. Throws on anything else. */
+  const openRead = async (url, init = {}) => {
+    const r = await fetchImpl(url, { cache: "no-store", signal: AbortSignal.timeout(READ_LIMIT_MS), ...init });
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error(`GitHub answered ${r.status}`);
+    return r;
+  };
+  /** A baked file's text at `ref`, or null when there is none. With no key (null) from the public repo's raw address, or for the ref PAGES the copy this site serves. */
   const siteFile = async (key, rel, ref = "main") => {
+    if (key === null) {
+      const open =
+        ref === PAGES
+          ? await openRead(new URL(`../baked/${rel}`, import.meta.url).href, { cache: "no-cache" })
+          : await openRead(`${RAW}/${SITE_REPO}/${ref}/baked/${rel}`);
+      return open ? open.text() : null;
+    }
     const r = await gh(key, `${API}/repos/${SITE_REPO}/contents/baked/${rel}?ref=${encodeURIComponent(ref)}`, {
       headers: { Accept: "application/vnd.github.raw+json" },
     }).catch((e) => {
@@ -406,14 +441,40 @@ export function createSitePull({
   };
   /** The site repo's newest commit, so a press reads its meta and every file at that one commit (a cloud push between two reads cannot mix pulls). Throws when it cannot be read. */
   const siteHead = async (key) => {
-    const sha = (
-      await (
-        await gh(key, `${API}/repos/${SITE_REPO}/commits/main`, { headers: { Accept: "application/vnd.github.sha" } })
-      ).text()
-    ).trim();
+    const url = `${API}/repos/${SITE_REPO}/commits/main`,
+      headers = { Accept: "application/vnd.github.sha" };
+    const r = key === null ? await openRead(url, { headers }) : await gh(key, url, { headers });
+    const sha = ((await r?.text()) ?? "").trim();
     if (!/^[0-9a-f]{40}$/.test(sha))
       throw new Error("GitHub's answer for the site's newest commit was not a commit id");
     return sha;
+  };
+  let headHeldTo = -Infinity;
+  /**
+   * The newest publish a browser with no key can read: { meta, ref (where its files are read), sha, pinWhy }, or null. The site repo at its newest commit; when GitHub will not say which that is
+   * (or quick: not asked), the later of its main branch, which GitHub's cache holds up to 5 minutes, and the copy this site serves. Never throws.
+   */
+  const lookOpen = async ({ quick = false } = {}) => {
+    let pinWhy = "the site's newest commit was not read";
+    if (!quick && now() >= headHeldTo) {
+      try {
+        const sha = await siteHead(null),
+          meta = await siteMeta(null, sha);
+        if (meta) return { meta, ref: sha, sha, pinWhy: null };
+      } catch (e) {
+        headHeldTo = now() + HEAD_HOLD_MS;
+        pinWhy = `the site's newest commit could not be read: ${e.message}`;
+      }
+    }
+    const read = (ref) =>
+      siteMeta(null, ref).catch((e) => {
+        console.warn(`The site's publish time could not be read from ${ref} (${e.message}).`);
+        return null;
+      });
+    const [main, pages] = await Promise.all([read("main"), read(PAGES)]);
+    const meta = newerMeta(pages, main);
+    if (!meta) return null;
+    return { meta, ref: meta === main ? "main" : PAGES, sha: null, pinWhy };
   };
   const runsUrl = `${API}/repos/${DATA_REPO}/actions/workflows/${WORKFLOW}/runs?event=workflow_dispatch&per_page=10`;
   const listRuns = async (key) => (await (await gh(key, runsUrl)).json())?.workflow_runs ?? [];
@@ -428,6 +489,7 @@ export function createSitePull({
     if (id === null || id === undefined) return { jobs: null, jobsWhy: "GitHub's run list gave the run no id" };
     const k = `${id}@${doneStamp ?? ""}`;
     if (jobsKept.has(k)) return { jobs: jobsKept.get(k), jobsWhy: null };
+    if (key === null) return { jobs: null, jobsWhy: "GitHub did not give the run's steps" }; // the relay gives them with the run, or says it could not
     const failed = jobsFailed.get(k);
     if (!fresh && failed && now() - failed.atMs < JOBS_RETRY_MS) return { jobs: null, jobsWhy: failed.why };
     const fail = (why) => {
@@ -456,7 +518,7 @@ export function createSitePull({
     if (held && (held.done || now() - held.atMs < JOBS_RETRY_MS)) return held.meta;
     let meta = held?.meta ?? null;
     try {
-      meta = (await siteMeta(key)) ?? meta;
+      meta = (key === null ? (await lookOpen())?.meta : await siteMeta(key)) ?? meta;
     } catch (e) {
       console.warn(`The site repo's meta could not be read for the pull status (${e.message}); Pages' copy is used.`);
     }
@@ -475,6 +537,7 @@ export function createSitePull({
       chosen = await readChosen(upload);
       if (!chosen.ok) return { state: "failed", line: chosen.line };
     }
+    if (relayPull) return relayPull.press({ progress, file: upload, chosen });
     let key = store.get();
     if (!key) {
       key = await ask?.(
@@ -490,8 +553,13 @@ export function createSitePull({
       key = key.trim();
       if (!store.set(key)) progress?.("This browser will not keep the key; it is used for this press only.");
     }
+    return pressWith(key, { progress, chosen });
+  }
+
+  /** The press with a key. sinceMs, notId: a run of this press may have been started already, by the relay (startedSince). */
+  async function pressWith(key, { progress, chosen, sinceMs = null, notId = null }) {
     lastKeyProblem = false;
-    const out = await pressRun(key, { progress, chosen });
+    const out = await pressRun(key, { progress, chosen, sinceMs, notId });
     if (!out.sent) return out.result;
     if (!out.ran) return sentFirst(out.result, out.sent, !out.notStarted);
     const { jobs, jobsWhy } = await runJobs(key, out.ran.runId, Date.parse(out.ran.theRun?.updated_at), {
@@ -500,21 +568,48 @@ export function createSitePull({
     return uploadResult(out.result, uploadOutcome(jobs), { readWhy: jobsWhy, at: etNow(now()) });
   }
 
+  /**
+   * The run by hand created since sinceMs that is of this press's kind (a pull, or an upload's), newest first, or null: the relay may have started it before it went silent. A run that has not
+   * reached the steps that tell the two apart is waited for, then taken for a pull. notId: a run known to be an earlier press's. Throws when GitHub cannot be read.
+   */
+  async function startedSince(key, { sinceMs, notId, upload }) {
+    for (let i = 0; ; i++) {
+      const found = (await listRuns(key))
+        .filter((r) => r?.event === "workflow_dispatch" && r.id !== notId && Date.parse(r.created_at) >= sinceMs)
+        .sort((a, b) => b.id - a.id);
+      let unsure = null;
+      for (const r of found) {
+        const jobs = (await (await gh(key, `${API}/repos/${DATA_REPO}/actions/runs/${r.id}/jobs`)).json())?.jobs;
+        const kind = runKind(jobs);
+        if (kind === (upload ? "upload" : "pull")) return r.id;
+        if (kind === null) unsure ??= r.id;
+      }
+      if (unsure === null) return null;
+      if (i >= FIND_AFTER_ERROR_MS / POLL_MS) return upload ? null : unsure;
+      await sleep(POLL_MS);
+    }
+  }
+
   /** The press after the key: { result, sent (the upload's path once in the data repo, else null), ran ({ runId, theRun } once the run ended), notStarted (the dispatch was refused) }. */
-  async function pressRun(key, { progress, chosen }) {
+  async function pressRun(key, { progress, chosen, sinceMs, notId }) {
     let sent = null;
     const done = (result, extra = {}) => ({ result, sent, ran: null, notStarted: false, ...extra });
     const started = now();
     // ---- before the dispatch: any error here means nothing was started ----
-    let before, known;
+    let before,
+      known,
+      runId = null;
     try {
       before = await siteMeta(key).catch(() => null);
       known = (await listRuns(key)).map((r) => r.id);
+      if (sinceMs !== null) runId = await startedSince(key, { sinceMs, notId, upload: Boolean(chosen) });
     } catch (e) {
       lastKeyProblem = Boolean(e.keyProblem);
       return done({ state: "failed", line: pullLine({ state: "failed", why: e.message }) });
     }
-    if (chosen) {
+    const going = runId !== null; // this press's run was started already: nothing more is sent
+    if (going && chosen) sent = "the data repo";
+    if (chosen && !going) {
       // the checked file into the data repo, where the cloud job takes it (site-upload.js sendChosen)
       progress?.("Sending your salary file to GitHub…", "Uploading…");
       const put = (url, init) =>
@@ -528,9 +623,8 @@ export function createSitePull({
       progress?.(s.line, "Starting…");
     }
     const d = dispatchRequest(key, sent ? { salary_upload: sent } : {});
-    let runId = null;
     try {
-      await gh(key, d.url, d.init);
+      if (!going) await gh(key, d.url, d.init);
     } catch (e) {
       if (e.keyProblem) {
         lastKeyProblem = true;
@@ -670,17 +764,25 @@ export function createSitePull({
    * The slate to take: the one on show, or the publish's newest when that is a later day (the board then switches to it, so it needs its files). Every file is read at the commit `sha` (null: main, said).
    * A taken publish also answers `last` (pressLast: the chip's new pull at once) and `follow` (its publish time and site commit, for follow below).
    */
-  async function takePublished(key, after, sha = null, pinWhy = null, theRun = null, badJobs = null) {
+  async function takePublished(
+    key,
+    after,
+    sha = null,
+    pinWhy = null,
+    theRun = null,
+    badJobs = null,
+    ref = sha ?? "main",
+  ) {
     const shown = slateOnShow?.() || null,
       latest = typeof after?.latest?.slate === "string" ? after.latest.slate : null;
     const slate = latest && (!shown || latest > shown) ? latest : shown;
     const rels = slate ? [...slateFiles(slate), "slates.json"] : [];
     try {
       if (!slate) throw new Error("no slate is on show");
-      const texts = await Promise.all(rels.map((rel) => siteFile(key, rel, sha ?? "main")));
+      const texts = await Promise.all(rels.map((rel) => siteFile(key, rel, ref)));
       if (!texts[0]) throw new Error(`the site has no slate.json for ${slate}`);
       const { take: files, note } = pressTake(slate, Object.fromEntries(rels.map((rel, i) => [rel, texts[i]])), {
-        pinned: Boolean(sha),
+        pinned: Boolean(sha) || ref === PAGES, // Pages serves one publish whole
         pinWhy,
       });
       adopt(files);
@@ -747,6 +849,15 @@ export function createSitePull({
     const f = result?.follow,
       wantMs = Date.parse(f?.publishedAt ?? "");
     if (!f) return null;
+    if (f.watch) {
+      // the relay's run had no end to show yet (relay-pull.js): followed on here, and what it brings is taken as any press's
+      const mine = () => !hooks.mine || hooks.mine();
+      const end = await f.watch(mine);
+      if (!end || !mine()) return null;
+      if (end.state === "pulled") await hooks.live?.();
+      hooks.say?.(end.line);
+      return end;
+    }
     for (let tries = 1; ; tries++) {
       await sleep(LAND_POLL_MS);
       if (hooks.mine && !hooks.mine()) return null;
@@ -772,7 +883,7 @@ export function createSitePull({
 
   /** The line's controls after a run: replace the key after a refusal, and forget it. Each returns the line's new words. */
   function actions() {
-    if (!store.get()) return [];
+    if (relayPull || !store.get()) return []; // through the relay nothing is said of keys
     const forget = {
       label: "Forget key",
       run: () => {
@@ -814,7 +925,7 @@ export function createSitePull({
    * (pull_facts, written at publish: no read of the data repo, which the key cannot do), and with a key the cloud job's runs. Never throws.
    */
   async function status() {
-    const key = store.get(),
+    const key = relayPull ? null : store.get(),
       nowMs = now();
     let meta = null,
       metaWhy = null;
@@ -837,6 +948,16 @@ export function createSitePull({
       } catch (e) {
         running = { local: null, cloud: "unknown", cloudWhy: e.message };
       }
+    }
+    if (relayPull) {
+      const newest = await relayPull.newestRun();
+      if (newest.ok) {
+        const runs = newest.run ? [runShape(asGitHubRun(newest.run))] : []; // the newest alone: the cloud runs one at a time
+        running = { local: null, ...cloudState(runs, nowMs), joins: true }; // joins: a press joins it or follows it, so the button stays on (pull-now.js siteWaits)
+        cloudRun = newestDone(runs);
+        if (cloudRun && !newest.run.steps_why)
+          jobsKept.set(`${cloudRun.id}@${cloudRun.doneMs}`, asJobs(newest.run.steps)); // its steps came with it
+      } else running = { local: null, cloud: "unknown", cloudWhy: newest.why };
     }
     if (freshMetaNeeded({ run: cloudRun, publishedMs: Date.parse(meta?.publishedAt) })) {
       // Pages may still serve the publish before this run's: the site repo's own copy says (12-01)
@@ -944,8 +1065,40 @@ export function createSitePull({
     }; // publishedMs: a press's red ends once the site publishes after it (pull-now.js freshnessOf)
   }
 
+  // The relay's press, with this module's way of reading the published site and its old way in (relay-pull.js); null: every press goes to GitHub with the key, as before.
+  const relayPull =
+    relay &&
+    createRelayPull({
+      relay,
+      now,
+      sleep,
+      site: {
+        look: lookOpen,
+        published: (before, after, runStartedAt) => siteVerdict({ before, after, runStartedAt }) === "published",
+        early: (before, after, runStartedAt) => publishedEarly({ before, after, runStartedAt }),
+        take: async (look, relayRun, jobs) => {
+          const theRun = relayRun && asGitHubRun(relayRun);
+          const out = await takePublished(null, look.meta, look.sha, look.pinWhy, theRun, jobs, look.ref);
+          if (out.state === "pulled" && theRun)
+            metaKept.set(metaKey(theRun.id, Date.parse(theRun.updated_at)), {
+              meta: look.meta,
+              atMs: now(),
+              done: Date.parse(look.meta.publishedAt) >= Date.parse(theRun.created_at),
+            }); // the status after the press reads this publish, not Pages' older copy
+          return out;
+        },
+      },
+      oldWay: async ({ progress, lead, ...rest }) => {
+        const key = store.get();
+        if (!key) return null;
+        progress?.(`${lead}; using the key kept in this browser…`, "Cloud pull…");
+        return pressWith(key, { progress, ...rest });
+      },
+    });
+
   return {
     run,
+    ...(relayPull ? { noteVisit: relayPull.noteVisit } : {}),
     actions,
     status,
     follow,

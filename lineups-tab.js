@@ -4,12 +4,12 @@
 // field, Filter, sort, swap buttons and download, plus the mode filter. Everything here is pure (markup strings and lists);
 // panel.js draws it and handles its clicks. A card row is the shared one (card-row.js) with the team logo leading, the team's
 // tint, the slot as small muted text and a CORR chip on a game stack (corr.js).
-import { esc } from "./board-util.js?v=390ef95675c8";
-import { totals } from "./card-row.js?v=390ef95675c8";
-import { builtOnOf, effMode } from "./recent-builds.js?v=390ef95675c8";
-import { savedLetterOf } from "./saved-panel.js?v=390ef95675c8";
-import { MAX_SPOTS } from "./spot-name.js?v=390ef95675c8";
-import { offBoardMen, offBoardLabel } from "./out-flags.js?v=390ef95675c8";
+import { esc } from "./board-util.js?v=a6ed3bf8c788";
+import { totals } from "./card-row.js?v=a6ed3bf8c788";
+import { builtOnOf, effMode } from "./recent-builds.js?v=a6ed3bf8c788";
+import { savedLetterOf } from "./saved-panel.js?v=a6ed3bf8c788";
+import { MAX_SPOTS } from "./spot-name.js?v=a6ed3bf8c788";
+import { offBoardMen, offBoardLabel } from "./out-flags.js?v=a6ed3bf8c788";
 export {
   summaryCells,
   noLineHtml,
@@ -25,7 +25,7 @@ export {
   lockedInEveryText,
   kindOf,
   kindCounts,
-} from "./lineups-tab-view.js?v=390ef95675c8";
+} from "./lineups-tab-view.js?v=a6ed3bf8c788";
 
 /** The kinds the Lineups tab switches between; "Other" holds a saved lineup of no known mode so none is ever hidden (it has a button only when it holds some). */
 export const KINDS = ["Cash", "GPP", "Late", "Other"];

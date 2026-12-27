@@ -1,9 +1,10 @@
 // The Pull now controller: createPullNow, which wires the button, the status poll, the upload and the panel, moved out of pull-now.js.
-import { postSalaryFile, pickCsv } from "./salary-upload-ui.js?v=390ef95675c8";
+import { postSalaryFile, pickCsv } from "./salary-upload-ui.js?v=a6ed3bf8c788";
 import {
   keepPanelInWindow,
   pullLine,
   buttonView,
+  siteWaits,
   busyOf,
   freshnessOf,
   statHtml,
@@ -15,7 +16,7 @@ import {
   lineTone,
   earlyLine,
   STATUS_POLL_MS,
-} from "./pull-now.js?v=390ef95675c8";
+} from "./pull-now.js?v=a6ed3bf8c788";
 
 const MORE_PRESSES = 3; // presses sent to the app beside the one running: each is a request the browser holds open, and it holds only six to one app
 
@@ -49,7 +50,7 @@ export function createPullNow({
     app: !runner || runner.upload === true,
     site: Boolean(runner),
     upload: null,
-  }; // site: the public site's runner, which cannot join a run yet, so its button waits (pull-now.js buttonView). app: the salary upload is drawn: the app's route, or the site's runner that takes the file (site-src/site-upload.js; Adam 10:21 AM 12-09)
+  }; // site: the public site's runner, whose button may wait (pull-now.js siteWaits). app: the salary upload is drawn: the app's route, or the site's runner that takes the file (site-src/site-upload.js; Adam 10:21 AM 12-09)
   let timer = null,
     polling = null,
     lastPollMs = -Infinity,
@@ -153,7 +154,7 @@ export function createPullNow({
   };
   async function press({ file = null } = {}) {
     // file: the site's upload, which rides the site runner's press (site-src/site-pull.js run({ upload }))
-    if (s.site && (s.running || busyOf(s).busy)) return;
+    if (s.site && siteWaits(s)) return;
     if (s.running) {
       // the app takes the press at once: it joins the pull that runs, or one fresh pull follows it when that one had begun reading before this press
       if (more.length < MORE_PRESSES) more.push(appRun());
@@ -244,9 +245,8 @@ export function createPullNow({
   async function upload(file) {
     if (runner) {
       // the site: checked, sent to GitHub and built by the cloud job, followed as a press (site-src/site-upload.js)
-      const b = busyOf(s);
-      if (b.busy) {
-        s.upload = { busy: false, line: `Not sent: ${b.why}; upload when it ends.`, cls: "bad" };
+      if (siteWaits(s)) {
+        s.upload = { busy: false, line: `Not sent: ${busyOf(s).why}; upload when it ends.`, cls: "bad" };
         drawStat();
         return null;
       }

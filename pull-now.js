@@ -3,13 +3,13 @@
 // brought new numbers, `reload` is the board's own in-page refresh (slate-refresh.js createRefresher().tick): never a page reload, his typed
 // numbers, picks, tab, console work and scroll stay. The header is redrawn whole (board.js renderTop), so the button and the line are drawn from
 // this module's state each time; the line's box is always there, its width fixed, so nothing moves when its words change.
-import { esc, shortTime, twogunStamp, etStamp } from "./board-util.js?v=390ef95675c8";
-import { sourcesSection, sectionsHtml, problemsOf, htmlSection } from "./foot-sections.js?v=390ef95675c8";
-import { uploadBlockHtml } from "./salary-upload-ui.js?v=390ef95675c8"; // the dropdown's Upload salary file (Adam 1:18 PM 12-04), on the site too (Adam 10:21 AM 12-09)
-import { pulledWords, freshnessOf, dayHtml, AUTO_NOT_RUN, SIGN_IN } from "./pull-now-fresh.js?v=390ef95675c8";
-import { badgeView } from "./pull-now-badge.js?v=390ef95675c8";
-import { shownOf, nextPullWords } from "./pull-causes.js?v=390ef95675c8";
-export { badgeView, publishedChanges } from "./pull-now-badge.js?v=390ef95675c8";
+import { esc, shortTime, twogunStamp, etStamp } from "./board-util.js?v=a6ed3bf8c788";
+import { sourcesSection, sectionsHtml, problemsOf, htmlSection } from "./foot-sections.js?v=a6ed3bf8c788";
+import { uploadBlockHtml } from "./salary-upload-ui.js?v=a6ed3bf8c788"; // the dropdown's Upload salary file (Adam 1:18 PM 12-04), on the site too (Adam 10:21 AM 12-09)
+import { pulledWords, freshnessOf, dayHtml, AUTO_NOT_RUN, SIGN_IN } from "./pull-now-fresh.js?v=a6ed3bf8c788";
+import { badgeView } from "./pull-now-badge.js?v=a6ed3bf8c788";
+import { shownOf, nextPullWords } from "./pull-causes.js?v=a6ed3bf8c788";
+export { badgeView, publishedChanges } from "./pull-now-badge.js?v=a6ed3bf8c788";
 export {
   FRESH_WINDOW_MS,
   FRESH_AMBER_MS,
@@ -20,8 +20,8 @@ export {
   ageWords,
   pulledWords,
   freshnessOf,
-} from "./pull-now-fresh.js?v=390ef95675c8";
-export { createPullNow } from "./pull-now-run.js?v=390ef95675c8";
+} from "./pull-now-fresh.js?v=a6ed3bf8c788";
+export { createPullNow } from "./pull-now-run.js?v=a6ed3bf8c788";
 
 /** An open pull panel stays inside the window (walk-through 12-04, item 9): the panel opens leftward from the chip's right edge, so when the header wraps and the Pull now group lands at the left it ran off the left edge. Measured after each draw and moved sideways by the shortfall. Only a real browser measures (a stand-in document has no layout). */
 export function keepPanelInWindow(doc, margin = 8) {
@@ -367,19 +367,30 @@ export function busyOf(s) {
   return { busy: why.length > 0, why: why.join("; ") };
 }
 
+/** Whether the public site's button waits: while its own press runs, and while the cloud runs unless its status says a press joins that run (joins: site-pull.js, through the relay). Pure. */
+export const siteWaits = (s) => Boolean(s.running) || (busyOf(s).busy && !s.status?.running?.joins);
+
 /**
  * The Pull now button as it stands: { text, title, disabled }. In the app it is never off (Adam 12-27): a press while a pull runs joins it, and a pull in the cloud is no reason to wait. The public
- * site (s.site) cannot join a run yet, so its button waits as before. Pure.
+ * site's (s.site) waits as siteWaits says. Pure.
  */
 export function buttonView(s) {
   const b = busyOf(s),
     idle = s.siteTitle ?? "Pull TwoGun's board now, rebuild the slate and save it";
-  if (s.site)
+  if (s.site) {
+    const waits = siteWaits(s);
     return {
-      text: s.running ? buttonText(s) : b.busy ? "Pulling…" : "Pull now",
-      title: s.running ? "A pull is running" : b.busy ? `A pull is running: ${b.why}` : idle,
-      disabled: b.busy,
+      text: s.running ? buttonText(s) : waits ? "Pulling…" : "Pull now",
+      title: s.running
+        ? "A pull is running"
+        : waits
+          ? `A pull is running: ${b.why}`
+          : b.busy
+            ? "A pull is running. Press to get its numbers, or fresh ones after it"
+            : idle,
+      disabled: waits,
     };
+  }
   const here = s.running || Boolean(s.status?.running?.local);
   return {
     text: s.running ? buttonText(s) : here ? "Pulling…" : "Pull now",
