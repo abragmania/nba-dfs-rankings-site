@@ -3,8 +3,8 @@
 // of the box folder from end to end. The looks of the files the last load asked about can be made beforehand, all at once and off the server's one thread (openLook). A look lasts for its one run and
 // is never carried to the next request, so a changed file is seen by the first request after the change.
 // recordReads (server/minutes/engine-cache.js) is told of every look made here, held or not, so an answer it keeps still knows every file it was made from.
-import fs from "../../site/shim/fs.js?v=d35d037c5df1";
-import path from "../../site/shim/path.js?v=d35d037c5df1";
+import fs from "../../site/shim/fs.js?v=a6c21561fa1b";
+import path from "../../site/shim/path.js?v=a6c21561fa1b";
 
 let look = null; // path -> { stat } or { error }, while a look is open
 let watcher = null; // recordReads' ear: { note(kind, path, answer, re), part(reader, arg), settled(file, save), statSync, readdirSync } (the last two: the unwatched fs calls)
@@ -38,6 +38,15 @@ export function takenPart(
 
 /** A run's own save of `file` that leaves its answer as a fresh run would give it, so the answer may be kept once the save has landed. save() may throw: the run is then not kept. */
 export const settledSave = (file, save) => (watcher?.settled ? watcher.settled(file, save) : save());
+
+/**
+ * The disk's own folder listing and file look, for housekeeping in a folder the run itself fills (lib/kept-derived.js pruning): never noted as something the answer was made from. Noted, the next kept
+ * file of the same run would make the answer look out of date, and every such run was made twice.
+ */
+export const unwatched = {
+  readdirSync: (p) => (watcher?.readdirSync ?? fs.readdirSync)(p),
+  statSync: (p) => (watcher?.statSync ?? fs.statSync)(p),
+};
 
 function ask(p) {
   try {

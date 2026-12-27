@@ -14,12 +14,12 @@ import {
   arrangeForLateSwap,
   checkLineup,
   isSalary,
-} from "../../slots.js?v=d35d037c5df1";
-import { EPS, buildBound } from "./bound.js?v=d35d037c5df1";
-import { readExposure, countLimits, limitStart, buildLimited } from "./exposure.js?v=d35d037c5df1";
-import { buildShared, shareCount, limitCount } from "./share.js?v=d35d037c5df1";
-import { fastLineup, checkFastLineup, jitter, seededRandom } from "./fast-search.js?v=d35d037c5df1";
-import { findCollision, collisionWords, ruleLabel, listWords, lineupMeeting, atomsIn } from "./collisions.js?v=d35d037c5df1";
+} from "../../slots.js?v=a6c21561fa1b";
+import { EPS, buildBound } from "./bound.js?v=a6c21561fa1b";
+import { readExposure, countLimits, limitStart, buildLimited } from "./exposure.js?v=a6c21561fa1b";
+import { buildShared, shareCount, limitCount } from "./share.js?v=a6c21561fa1b";
+import { fastLineup, checkFastLineup, jitter, seededRandom } from "./fast-search.js?v=a6c21561fa1b";
+import { findCollision, collisionWords, ruleLabel, listWords, lineupMeeting, atomsIn } from "./collisions.js?v=a6c21561fa1b";
 import {
   isNum,
   byIdOrder,
@@ -31,9 +31,9 @@ import {
   ruleFires,
   condRange,
   boostedTotal,
-} from "./exact-search.js?v=d35d037c5df1"; // the exact search, split out
-import { outFor, OUT_WHY, UNKNOWN_WHY } from "../../figures.js?v=d35d037c5df1";
-import { BUILD_ON } from "../../floor.js?v=d35d037c5df1";
+} from "./exact-search.js?v=a6c21561fa1b"; // the exact search, split out
+import { outFor, OUT_WHY, UNKNOWN_WHY } from "../../figures.js?v=a6c21561fa1b";
+import { BUILD_ON } from "../../floor.js?v=a6c21561fa1b";
 import {
   readOwnRules,
   ruleCounts,
@@ -42,8 +42,8 @@ import {
   noFigureNote,
   liftForHeld,
   ownHits,
-} from "../../own-rules.js?v=d35d037c5df1";
-import { readLogic, LOGIC_MAX_RULES, LOGIC_MAX_DEPTH, LOGIC_MAX_TESTS } from "../../logic-rules.js?v=d35d037c5df1";
+} from "../../own-rules.js?v=a6c21561fa1b";
+import { readLogic, LOGIC_MAX_RULES, LOGIC_MAX_DEPTH, LOGIC_MAX_TESTS } from "../../logic-rules.js?v=a6c21561fa1b";
 
 const N = SLOTS.length;
 /** The reasons a man not playing, or whose playing is not known, is in the skipped list: one copy in board/figures.js, which the page's skipped words read too (card-row.js skippedWords). */
