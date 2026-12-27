@@ -4,16 +4,16 @@
 // What the rows do not carry (games missed, comebacks, headshots) is one small answer for the whole slate asked for when the tab is open (GET .../gm, server/slate/gm-route.js), so switching teams asks
 // nothing. Who gains if a Questionable man sits is worked for the team on show by the what-if engine the Scenario tab and the cash ranks use, and so is the screen's own what-if (Adam 11:00 AM 12-22):
 // any man flipped to sit or, when out, to play, the team redrawn from the engine's answer. That is held on this page alone, is never saved, and ends with the team, the pull or the tab.
-import { questionNow } from "./cash-rank.js?v=a6c21561fa1b";
-import { oddsLabel, oddsHover } from "./q-odds.js?v=a6c21561fa1b";
-import { createHeads } from "./head-src.js?v=a6c21561fa1b";
-import { teamModel, gainsIf, seatsIf, whatIfRows, newsScore, newsMark, onStage } from "./gm-model.js?v=a6c21561fa1b";
-import { gainWords, whatIfWords } from "./gm-words.js?v=a6c21561fa1b";
-import { pickerHtml, sceneHtml, footHtml } from "./gm-cards.js?v=a6c21561fa1b";
-import { runWhatIf, emptyEdits } from "./whatif-model.js?v=a6c21561fa1b";
-import { outFor } from "./figures.js?v=a6c21561fa1b";
-import { teamStarted } from "./console-tipped.js?v=a6c21561fa1b";
-import { tipMs, slateRefMs } from "./board-util.js?v=a6c21561fa1b";
+import { questionNow } from "./cash-rank.js?v=929e99df4582";
+import { oddsLabel, oddsHover } from "./q-odds.js?v=929e99df4582";
+import { createHeads } from "./head-src.js?v=929e99df4582";
+import { teamModel, gainsIf, seatsIf, whatIfRows, newsScore, newsMark, onStage } from "./gm-model.js?v=929e99df4582";
+import { gainWords, whatIfWords } from "./gm-words.js?v=929e99df4582";
+import { pickerHtml, sceneHtml, footHtml } from "./gm-cards.js?v=929e99df4582";
+import { runWhatIf, emptyEdits } from "./whatif-model.js?v=929e99df4582";
+import { outFor } from "./figures.js?v=929e99df4582";
+import { teamStarted } from "./console-tipped.js?v=929e99df4582";
+import { tipMs, slateRefMs } from "./board-util.js?v=929e99df4582";
 
 const named = (men, max = 8) =>
   `${men.slice(0, max).join(", ")}${men.length > max ? ` and ${men.length - max} more` : ""}`;
@@ -327,7 +327,8 @@ export function createGmView({
       flips: can ? flips : null,
       whatif: wi?.words ?? null,
     };
-    const marks = Object.fromEntries([...teams].map(([c, m]) => [c, newsMark(m)]));
+    const marks = Object.fromEntries([...teams].map(([c, m]) => [c, newsMark(m)])),
+      b2b = new Set([...teams].flatMap(([c, m]) => (m.b2b ? [c] : [])));
     paint(
       {
         bar: pickerHtml(
@@ -337,6 +338,7 @@ export function createGmView({
           })),
           marks,
           x,
+          b2b,
         ),
         scene: sceneHtml(t, g ? { code: home ? g.away : g.home, home, tip: when(g.tip) } : null, x),
         notes: footHtml(
@@ -353,6 +355,7 @@ export function createGmView({
           ],
           marks,
           Boolean(wi?.t),
+          b2b,
         ),
       },
       pick,

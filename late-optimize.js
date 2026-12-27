@@ -2,9 +2,9 @@
 // game (a game whose tip has passed is marked by default, his mark rules). A Started man stays in his spot; a Lock is in every lineup at
 // whatever spot works (Adam 12:26 PM 12-19); Late optimize fills the rest from games not marked started. Where the men are seated is
 // late-place.js. Pure ES module (the browser and the server both load it): the clock is always passed in, never read here.
-import { tipMs } from "./board-util.js?v=a6c21561fa1b";
-import { SLOTS } from "./slots.js?v=a6c21561fa1b";
-import { takeOut } from "./late-place.js?v=a6c21561fa1b";
+import { tipMs } from "./board-util.js?v=929e99df4582";
+import { SLOTS } from "./slots.js?v=929e99df4582";
+import { takeOut } from "./late-place.js?v=929e99df4582";
 
 /**
  * Each game on the slate and whether it counts as started: every game whose tip is at or before nowMs has; before its tip, Adam's mark
@@ -101,11 +101,11 @@ export function markSlot(ls, idx, mode) {
   return { slots: keep.slots, userPins: keep.userPins, handStarted: mode === "started" ? [...hand, id] : hand };
 }
 
-/** What a slot says about its man: "Started" (his game has), "Started (you)" (his hand mark), "Check his spot" (he was a Lock when his game
+/** What a slot says about its man: "Started" (his game has), "Started (you)" (his hand mark), "Check spot" (he was a Lock when his game
  *  started, so the slot is only where he was drawn) or "Lock, any spot". Pure. */
 export function slotWords({ started, byHand, check }) {
   if (started && byHand) return "Started (you)";
-  if (started && check) return "Check his spot";
+  if (started && check) return "Check spot";
   return started ? "Started" : "Lock, any spot";
 }
 

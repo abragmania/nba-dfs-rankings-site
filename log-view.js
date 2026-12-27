@@ -1,7 +1,7 @@
 // The Log tab's pure half (Adam 6:05 PM 11-21: "simply logs every (projection-related) change made ... It's searchable and you can filter by team"): the filters, the search and the markup.
 // The lines come from GET /api/slate/<slate>/change-log (server/slate/change-log.js), newest first. Nothing here reads the page or the network; log-tab.js draws and listens.
-import { isNum } from "./is-num.js?v=a6c21561fa1b";
-import { esc, logo } from "./board-util.js?v=a6c21561fa1b";
+import { isNum } from "./is-num.js?v=929e99df4582";
+import { esc, logo } from "./board-util.js?v=929e99df4582";
 
 /** The By filter's choices, in order: key -> label. News holds the lineup check's flips too. */
 export const BY_FILTERS = Object.freeze([
@@ -261,7 +261,9 @@ const causeOf = (why) =>
   String(why ?? "")
     .split(/ \(|: /)[0]
     // the rows under it name the men; where he pressed stays in the hover
-    .replace(/^(your changes?) on the Player list or a player card's Min box$/, "$1");
+    .replace(/^your (change)(s?)(?: on the Player list or a player card's Min box)?$/, "Minutes $1$2")
+    .replace(/^your Console send$/, "Changes from the Console")
+    .replace(/^your change/, "Change");
 
 /** An event's heading: when, whose team, what happened (or the cause), and who wrote it as small tags; every why is in its hover. Pure. */
 function headHtml(e, ref) {

@@ -3,11 +3,11 @@
 // he is important (inj-model.js weightOf): a Star new or uncertain as a large tile (his picture, his name, a bold status pill with his odds, his tier and injury), a Starter as a medium line, a Star out a
 // while as a quieter line, a Starter out a while fainter still, and Role players and Probables as small plain names several to a line. Every man opens his player card (data-dk-id) by
 // board.js's one click handler; the team's name opens GM Mode on it (data-card-gm).
-import { esc, logo } from "./board-util.js?v=a6c21561fa1b";
-import { nickname } from "./gm-cards.js?v=a6c21561fa1b";
-import { ordinal } from "./gm-model.js?v=a6c21561fa1b";
-import { NEW_OUT_GAMES } from "./inj-model.js?v=a6c21561fa1b";
-import { whyHtml as tapHtml } from "./foot-notes.js?v=a6c21561fa1b";
+import { esc, logo } from "./board-util.js?v=929e99df4582";
+import { nickname } from "./gm-cards.js?v=929e99df4582";
+import { ordinal } from "./gm-model.js?v=929e99df4582";
+import { NEW_OUT_GAMES } from "./inj-model.js?v=929e99df4582";
+import { whyHtml as tapHtml } from "./foot-notes.js?v=929e99df4582";
 
 const PILL = { out: "OUT", doubtful: "DOUBTFUL", probable: "PROBABLE" };
 const SHORT = { out: "OUT", doubtful: "D", probable: "P" };
@@ -148,7 +148,7 @@ export function screenHtml(sv, games, view, x) {
   for (const { g, tip } of games) {
     const men = { away: by.get(g.away) ?? [], home: by.get(g.home) ?? [] };
     if (men.away.length || men.home.length) shown.push(gameHtml(g, tip, men, x));
-    else quiet.push(`${g.away} @ ${g.home}`);
+    else quiet.push([g.away, g.home]);
   }
   const { head, sub } = headWords(sv.counts, view),
     views = `<div class="ij-views" role="group" aria-label="Which injuries">${Object.entries(VIEW_WORDS)
@@ -164,7 +164,7 @@ export function screenHtml(sv, games, view, x) {
       ? `<p class="ij-strip"><b>Stars out a while</b>${sv.strip.map((e) => `<span ${open(e)}>${logo(e.team, "xs")}${esc(e.name)} <small>${esc(e.team)},${esc(outAge(e))}</small></span>`).join("")}</p>`
       : "") +
     (quiet.length
-      ? `<p class="ij-quiet"><b>${plural(quiet.length, "game", "games")} with no ${QUIET_WORDS[view] ?? "injuries"}</b> ${esc(quiet.join(" · "))}</p>`
+      ? `<p class="ij-quiet"><b>${plural(quiet.length, "game", "games")} with no ${QUIET_WORDS[view] ?? "injuries"}</b> ${quiet.map(([a, h]) => `<span class="ij-qg">${logo(a, "xs")}${esc(a)} @ ${logo(h, "xs")}${esc(h)}</span>`).join("")}</p>`
       : "")
   );
 }

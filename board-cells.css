@@ -159,7 +159,7 @@ tr.inl:hover td{background-color:#ffb00014}
 /* A man who cannot go in now (row-block.js, standard A18): greyed, no pick on a click, the reason on hover; his figures still read, and his name and row controls still work. */
 tr.blk{cursor:not-allowed}
 tr.blk td{opacity:.42}tr.blk td.ctl,tr.blk td.bmp{opacity:.75}
-tr.blk .logo{filter:grayscale(1)}
+tr.blk:not(.locked) .logo{filter:grayscale(1)} /* a man he locked keeps his team's colours */
 tr.team.blk:hover td{background-color:transparent}
 /* A locked man is a pick, not a disabled row: no dimming (an excluded man stays at 30%). */
 tr.blk.locked:not(.excl) td,tr.blk.locked:not(.excl) td.ctl,tr.blk.locked:not(.excl) td.bmp,tr.blk.locked:not(.excl) td.lim{opacity:1}

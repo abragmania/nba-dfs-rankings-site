@@ -3,9 +3,9 @@
 // own roster-card row (wkRowHtml: Salary, Proj, Value, Own under a header row) and its own totals layout, over the same capLine.
 // A card row is the slot (boxed, first at the left, every path), the team logo, the name (it opens the player card), the injury letter, then Sal, Proj, Own.
 // A missing figure is the board's dash with a reason, never zero (RULES R1). Pure: no DOM, tested in node.
-import { esc, money, dec1, logo, statusBadge, restDot } from "./board-util.js?v=a6c21561fa1b";
-import { SALARY_CAP } from "./slots.js?v=a6c21561fa1b";
-import { outFor, OUT_WHY, UNKNOWN_WHY, valuePer1k } from "./figures.js?v=a6c21561fa1b";
+import { esc, money, dec1, logo, statusBadge, restDot } from "./board-util.js?v=929e99df4582";
+import { SALARY_CAP } from "./slots.js?v=929e99df4582";
+import { outFor, OUT_WHY, UNKNOWN_WHY, valuePer1k } from "./figures.js?v=929e99df4582";
 /** A man's Value as the Player list shows it: his row's value, else projection per $1,000 (figures.js valuePer1k, the one copy). */
 const valueOf = (p) => (typeof p.value === "number" ? p.value : valuePer1k(p.projection, p.salary));
 
@@ -267,7 +267,7 @@ export function capLine(
   const parts = [
     short
       ? `<span>Salary <b>${known ? money(t.salary) : dash(why)}</b></span>`
-      : `<span>Salary used <b>${known ? money(t.salary) : dash(why)}</b>${valueTot === undefined ? ` / ${money(SALARY_CAP)}` : `<em class="of">of ${money(SALARY_CAP)}</em>`}</span>`, // the working lineup (valueTot given) sets the cap as its own quiet line
+      : `<span>Salary used <b>${known ? money(t.salary) : dash(why)}</b>${valueTot === undefined ? `<i class="ofcap"> / ${money(SALARY_CAP)}</i>` : `<em class="of">of ${money(SALARY_CAP)}</em>`}</span>`, // the working lineup (valueTot given) sets the cap as its own quiet line
     over
       ? `<span class="overcap">${short ? "Left" : "Salary left"} <b>−${money(used - SALARY_CAP)}</b></span>`
       : `<span>${short ? "Left" : "Salary left"} <b>${known ? money(SALARY_CAP - used) : dash(why)}</b></span>`,

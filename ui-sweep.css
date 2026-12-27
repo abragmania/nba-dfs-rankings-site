@@ -121,7 +121,7 @@ body.phone .ph-l3 b.ph-ed,.ph-l3 b.ph-ed{color:var(--am)}
 .card .logscroll .log td.r{white-space:nowrap}
 
 /* the Lineups count holds one width, so the nav groups stay put when it shortens or grows after a build */
-@media (min-width:1400px){body:not(.phone) .top button[data-view="lineups"]>b{display:inline-block;min-width:6.25rem;text-align:center}}
+@media (min-width:1400px){body:not(.phone) .top button[data-view="lineups"]>b{display:inline-block;min-width:2rem;text-align:center}}
 
 /* A Late Optimize slot's remove "x" stands at the end of the man's own line, never on a line by itself (both ids-and-classes weights: the phone's and the iPad's slot rules place it below) */
 #opt .lu .crow.lslot:not(.open,.noctl,.stale)>.lsmk.lsmk.lsmk:has(>[data-m="clear"]:only-child){grid-row:1;grid-column:-2 / -1;justify-self:end;align-self:start}
@@ -299,8 +299,22 @@ body:not(.phone) .top .themes[popover]{display:flex}
   /* the Player column a little narrower, so the list's box can end after Val with the Optimizer at its full 21rem beside it (player-fit.js snapListBox) */
   body:not(.phone) #tbody td.pl,body:not(.phone) #thead th.pl{width:14.5rem;max-width:14.5rem}
   /* the totals in that narrower column: "Per open slot" ran into "Salary used" */
-  body:not(.phone) .opt .lu.wk .cap .capt{column-gap:0.25rem;font-size:0.5625rem;letter-spacing:0}
+  body:not(.phone) .opt .lu.wk .cap .capt{column-gap:0.625rem;font-size:0.5625rem;letter-spacing:0}
+  body:not(.phone) .opt .lu.wk .cap .capt>span+span{padding-left:0;border-left:0}
   body:not(.phone) .opt .lu.wk .cap .capt b{font-size:1.125rem}
+  /* Late Optimize in that column: the key on one line, "Started" over its games so the four stand on one row, the totals two and two (the cap itself is left out), Clear and Settings inside the edge */
+  body:not(.phone) .opt .lokey{gap:0.5rem;font-size:0.625rem;white-space:nowrap}
+  body:not(.phone) .opt .logames{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+  body:not(.phone) .opt .logames>:not(.lg){grid-column:1 / -1}
+  body:not(.phone) .opt .logames .lg{padding:0;white-space:nowrap;letter-spacing:-0.02em}
+  body:not(.phone) .opt .lu:not(.wk) .capt .ofcap{display:none}
+  body:not(.phone) .opt .lohd,body:not(.phone) .opt .lohd .lor{gap:0.25rem;white-space:nowrap}
+  body:not(.phone) .opt .loctl{gap:0.375rem}
+  body:not(.phone) #opt .lu .crow.lslot.lslot:not(.open,.noctl,.stale):has(>.lsmk){grid-template-columns:2.125rem 1.375rem minmax(0,1fr) auto auto auto;column-gap:0.3125rem}
+  body:not(.phone) #opt .lu .crow.lslot.lslot:not(.open,.noctl,.stale):has(>.lsmk)>.so.so{padding-left:0;min-width:2.625rem}
+  body:not(.phone) #opt .lu .crow.lslot.lslot:not(.open,.noctl,.stale):has(>.lsmk)>.sp{min-width:2.375rem}
+  body:not(.phone) .opt .loctl label{gap:0.25rem}
+  body:not(.phone) #opt .loctl .lostep{width:2.5rem}
   /* the working lineup's columns closer together in the narrower Optimizer: the lock ran past the row's right edge */
   body:not(.phone) .opt .lu.wk :is(.wkh,.wkr){column-gap:0.125rem}
   /* the Log: every team chip in view, and its table as wide as the screen */
@@ -331,7 +345,8 @@ body:not(.phone) .top .themes[popover]{display:flex}
   /* the position buttons closer in, so Columns ends the row beside Full screen instead of dropping alone onto a row of its own */
   body:not(.phone) .posrow .tabs button{padding:0 0.5rem}
   /* the working lineup's totals in the narrow panel: "Per open slot" ran into "Salary used" */
-  body:not(.phone) .opt .lu.wk .cap .capt{column-gap:0.25rem;font-size:0.5625rem;letter-spacing:0}
+  body:not(.phone) .opt .lu.wk .cap .capt{column-gap:0.625rem;font-size:0.5625rem;letter-spacing:0}
+  body:not(.phone) .opt .lu.wk .cap .capt>span+span{padding-left:0;border-left:0}
   body:not(.phone) .opt .lu.wk .cap .capt b{font-size:1.125rem}
   /* Pull now and its status on the header's first row, beside the tabs */
   body:not(.phone) .top{flex-wrap:nowrap;column-gap:0.25rem}
@@ -372,10 +387,36 @@ body:not(.phone) .top .themes[popover]{display:flex}
   body:not(.phone) #lsw .step p{font-size:0.9375rem;white-space:nowrap}
 }
 
+/* An iPad's small controls, tall enough for a finger; where the drawing should stay small the tap area reaches past it */
+@media (pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1399px){
+  body:not(.phone) #lineups :is(.lt-tabs,.lt-sort,.expos) button,body:not(.phone) #lineups :is(.lt-acts,.lt-bh,.lt-more) button{min-height:2.75rem}
+  body:not(.phone) #lineups .ex-f .xf{min-width:2rem;padding:0 0.0625rem;min-height:2.5rem}
+  body:not(.phone) #lineups :is(.lt-pickall,.lt-tickl) input{width:1.5rem;height:1.5rem}
+  body:not(.phone) #lineups .crow.lead .swb,body:not(.phone) .lu.wk .wkr .lkd,body:not(.phone) .lu.wk .wkr .lkb,body:not(.phone) #gmv .gm-flip,body:not(.phone) .noclr,body:not(.phone) .nox{position:relative}
+  body:not(.phone) #lineups .crow.lead .swb::after,body:not(.phone) .lu.wk .wkr .lkd::after,body:not(.phone) .lu.wk .wkr .lkb::after,body:not(.phone) .noclr::after,body:not(.phone) .nox::after{content:"";position:absolute;inset:-0.625rem}
+  body:not(.phone) #gmv .gm-flip{position:absolute}
+  body:not(.phone) #gmv .gm-flip::after{content:"";position:absolute;inset:-0.75rem -0.5rem}
+  body:not(.phone) .opt .seg button,body:not(.phone) .opt .setop,body:not(.phone) .opt .luhr .clr,body:not(.phone) .opt .act .ol{min-height:2.5rem}
+  body:not(.phone) .opt .lgs button:not(.x):not(.lgx){min-height:2.5rem}
+  body:not(.phone) #console .teams .tm,body:not(.phone) #console .ca-chip{height:auto;min-height:2.75rem}
+  body:not(.phone) #scenario .sn-bar :is(select,button),body:not(.phone) .sn-panel .sn-bar :is(select,button){min-height:2.75rem}
+  body:not(.phone) .top .pngroup .pullnow{min-height:2.75rem}
+  body:not(.phone) .card .pbot .tgl button,body:not(.phone) .card .ue-tog button{min-height:2.5rem}
+  body:not(.phone) .opt .gorun .go{min-height:2.75rem}
+}
+/* The upright iPad's Lineups: Save all and Download stand at the end of the Sort row, not on a row of their own, and the exposure list ends after a whole row, so the first cards sit higher */
+@media (pointer:coarse) and (min-width:800px) and (min-height:501px) and (max-width:1023px){
+  body:not(.phone) #lineups .lt-top{position:relative}
+  body:not(.phone) #lineups .lt-acts{position:absolute;right:0;top:calc(100% + 4.0625rem)}
+  body:not(.phone) #lineups .lt-ex .ext td.ex-f{padding-left:0;padding-right:0.125rem}
+  body:not(.phone) #lineups .lt-ex .ext .xf{font-size:0.5625rem;letter-spacing:-0.03em}
+  body:not(.phone) .gm-nb .gm-nn u{font-size:1.2rem;letter-spacing:-0.02em} /* "Desmond" clear of his minutes */
+  body:not(.phone) #lineups .lt-ex{max-height:16.375rem!important}
+}
 /* finding 5: the late swap panel says it is the late swap mode; its footer figures are apart */
 .opt .lsmode{margin:0.375rem 0 0.125rem;padding:0.25rem 0.5rem;border:1px solid var(--am);color:var(--am);font-size:0.75rem;font-weight:700}
 .opt .capt{display:flex;flex-wrap:wrap;gap:0.25rem 1.25rem}
-.opt .capt>span+span{padding-left:1.25rem;border-left:1px solid var(--ln)}
+.opt .lu.wk .capt>span+span{padding-left:1.25rem;border-left:1px solid var(--ln)}
 .opt .lslot .nm,.opt .lslot .l1{min-width:0}
 
 /* An iPad either way up: what its narrow columns cut */

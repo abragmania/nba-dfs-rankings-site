@@ -206,8 +206,8 @@ body:not(.phone) #lineups .lc .lt-title{flex-basis:100%} /* the buttons on their
 #lineups .swt .pos,#lineups .swt small{display:none}
 #lineups .swt td.swl{white-space:normal}
 #lineups .crow.lead .sn small,#lineups .crow.lead i,#lineups .crow.lead .pos{display:none}
-#lineups .crow.lead .b2bdot{display:inline-block;width:0.5625rem;height:0.5625rem;margin:0} /* the back-to-back moon is an <i>: the rule above hides the others, not this (Adam 11-14) */
-#lineups .crow.lead .sl{font-size:0.6563rem;padding:0.0625rem 0}
+#lineups .crow.lead .b2bdot{display:inline-block;width:0.5625rem;height:0.5625rem;margin:0 0 0 0.1875rem} /* the back-to-back moon is an <i>: the rule above hides the others, not this (Adam 11-14) */
+#lineups .crow.lead .sl{font-size:0.6563rem;padding:0.0625rem 0;letter-spacing:-0.04em}
 /* The game stamp (card-row.js gameStampHtml, Adam 11-18): the opponent and the tip, right-aligned in the name cell before the swap icon. It takes
    the salary's own face and colour (board.css .ss: Space Grotesk, --mu), so it reads with the salary and own %. A started game's time is dimmed. */
 #lineups .crow.lead .gmx{order:9;margin-left:0;width:3.25rem;text-align:right;flex-shrink:0;font-family:"Space Grotesk",sans-serif;font-size:0.6875rem;font-weight:600;color:var(--mu);white-space:nowrap}
@@ -318,11 +318,11 @@ body:not(.phone) #lineups .lc .lt-title{flex-basis:100%} /* the buttons on their
 #lineups .crow.lead .gmx{margin-left:auto}
 #lineups .noown .crow.lead>.so,#lineups .noown .capt .cown{display:none}
 #lineups .noown .crow.lead{grid-template-columns:1.75rem 1.0625rem minmax(0,1fr) 1rem 3.25rem 2.5rem;column-gap:0.375rem} /* the room Comb% leaves goes to even gaps: the game and the swap mark touched */
-#lineups .crow.lead .gmx{width:3.6rem} /* "GSW 10:30" whole, clear of the swap mark */
+body:not(.phone) #lineups .crow.lead .gmx{width:auto;padding-left:0.25rem} /* "GSW 10:30" whole, clear of the swap mark */
 /* A desktop card's row is one line with the whole name: the dots, the game, the swap mark and the figures stand close so a tagged man's name has the room */
 @media (pointer:fine){
   /* the salary column holds "$12,000" whole and clear of the swap mark; the slot column holds "UTIL" inside its box (at 1.375rem it ran out: review 12-25, 34) */
-  #lineups .crow.lead{grid-template-columns:1.625rem 1.0625rem minmax(0,1fr) 0.875rem 3.125rem 2rem 2.25rem;gap:0.0625rem}
+  #lineups .crow.lead{grid-template-columns:1.625rem 1.0625rem minmax(0,1fr) 0.875rem 3.125rem 2.1875rem 2.625rem;gap:0.0625rem}
   #lineups .noown .crow.lead{grid-template-columns:1.625rem 1.0625rem minmax(0,1fr) 0.875rem 3.25rem 2.5rem}
   /* a gap before each figure, out of the room between the name and the game: the swap mark, salary, points and Comb% ran together */
   #lineups .crow.lead>.ss{margin-left:0.125rem}

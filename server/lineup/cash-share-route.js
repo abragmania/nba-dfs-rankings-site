@@ -7,17 +7,17 @@
 // Its own slot, never the Build's (opts.build): a share run never blocks or 409s a Build, and a Build never blocks it. Runs are by key (shareRun): the same board's asks share one run; a newer
 // board's ask stops the page's older run (409 SUPERSEDED, the page asks again), never the lock-time read's. Answers are kept by the hash of what the search read (the last CACHE_KEEP), so an ask
 // on an unchanged board answers at once without a search. body.at_lock: the lock-time read (cash-prelock.js), whose run nothing stops.
-import crypto from "../../site/shim/crypto.js?v=a6c21561fa1b";
-import { info, error } from "../../site/shim/log.js?v=a6c21561fa1b";
-import { send, fail, readJson, openSlate } from "../slate/http-helpers.js?v=a6c21561fa1b";
-import { hisProblem } from "../slate/out-pool.js?v=a6c21561fa1b";
-import { effectivePlayers } from "../slate/effective-players.js?v=a6c21561fa1b";
-import { layeredForBuild, keptInputs } from "../slate/whatif-temp.js?v=a6c21561fa1b";
-import { runInWorker, createWarmWorker } from "./build-run.js?v=a6c21561fa1b";
-import { withLook } from "../lib/file-looks.js?v=a6c21561fa1b";
-import { refuseCrossSiteRead } from "../lib/origin.js?v=a6c21561fa1b";
-import { personIndex, personIds, serveHead, refreshPlayerList, HEAD_URL } from "./cash-heads.js?v=a6c21561fa1b";
-import { readAliasBook } from "../lib/aliases.js?v=a6c21561fa1b";
+import crypto from "../../site/shim/crypto.js?v=929e99df4582";
+import { info, error } from "../../site/shim/log.js?v=929e99df4582";
+import { send, fail, readJson, openSlate } from "../slate/http-helpers.js?v=929e99df4582";
+import { hisProblem } from "../slate/out-pool.js?v=929e99df4582";
+import { effectivePlayers } from "../slate/effective-players.js?v=929e99df4582";
+import { layeredForBuild, keptInputs } from "../slate/whatif-temp.js?v=929e99df4582";
+import { runInWorker, createWarmWorker } from "./build-run.js?v=929e99df4582";
+import { withLook } from "../lib/file-looks.js?v=929e99df4582";
+import { refuseCrossSiteRead } from "../lib/origin.js?v=929e99df4582";
+import { personIndex, personIds, serveHead, refreshPlayerList, HEAD_URL } from "./cash-heads.js?v=929e99df4582";
+import { readAliasBook } from "../lib/aliases.js?v=929e99df4582";
 
 /** The longest one share run may take before it is stopped and said (a main slate measured about 0.1 s; a safety net, not a target). */
 export const SHARE_CEILING_MS = 60_000;
@@ -57,7 +57,7 @@ function keptAnswer(slot, key) {
 }
 
 /** The module the worker loads (the public site's worker imports it itself: site-src/opt-worker.js). */
-const NEAR_URL = new URL("./near-optimal.js?v=a6c21561fa1b", import.meta.url).href;
+const NEAR_URL = new URL("./near-optimal.js?v=929e99df4582", import.meta.url).href;
 
 /**
  * What makes a press on the Cash ranks answer at once, in the app alone (opts.ourProjection is the engine's keeper there, opts.optimizer its warm build worker; the tests and the public site have neither):

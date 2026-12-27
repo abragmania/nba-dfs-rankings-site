@@ -1,10 +1,10 @@
 // The Console's "All teams" news page and the cleaned fact rows (Adam 2:58-3:25 PM 11-17: "on the all teams page, I just want a list of news -- with the option to filter by team"; the News tab is gone).
 // Pure strings, tested in node; console.js puts them on the page and owns the clicks (data-ca-filter, data-ca-dismiss, data-team-go, data-go-all). The facts are news-facts.js's, the data newsModel's:
 // no second source. Main view: the list and its team filter only; every count of what was folded, unusable or still being watched is one muted line at the foot (G62, G64). Look: console-all.css (ca-).
-import { esc, logo, nameOpen, outNameOpen } from "./board-util.js?v=a6c21561fa1b"; // no team logos on the filter chips: they were taken for the top-level team switcher (Adam 10:56 AM 12-02); each man's row carries his (R72, 12-25)
-import { CONFLICT_HOLD_MIN } from "./news-facts.js?v=a6c21561fa1b";
-import { timeLabel, noReadLine } from "./news-model.js?v=a6c21561fa1b";
-import { footNotes, splitLines } from "./foot-notes.js?v=a6c21561fa1b";
+import { esc, logo, nameOpen, outNameOpen } from "./board-util.js?v=929e99df4582"; // no team logos on the filter chips: they were taken for the top-level team switcher (Adam 10:56 AM 12-02); each man's row carries his (R72, 12-25)
+import { CONFLICT_HOLD_MIN } from "./news-facts.js?v=929e99df4582";
+import { timeLabel, noReadLine } from "./news-model.js?v=929e99df4582";
+import { footNotes, splitLines } from "./foot-notes.js?v=929e99df4582";
 
 const KIND_TITLE = {
   OUT: "Out",
@@ -49,6 +49,17 @@ export function manName(f) {
   return `<span class="ca-man">${logo(f.team, "xs")}${open}</span>`;
 }
 
+/** A report note's man and what changed ("NBA injury report: Tobi Lawal Doubtful to Out", "Pat Spencer newly listed, Out"), or null for a note about anything else. */
+const NOTED =
+  /^(?:NBA injury report: )?(.+?) ((?:Out|Doubtful|Questionable|Probable|Available) to (?:Out|Doubtful|Questionable|Probable|Available)|newly listed, \S.*)$/;
+/** A note's words: a man's note names him as every other row does (his logo, his name bold), and the source, which only the first of a report's notes carried, stays in the hover. */
+function noteHtml(f) {
+  const m = f.team && !f.five ? NOTED.exec(f.plain) : null;
+  return m
+    ? `<span class="ca-man">${logo(f.team, "xs")}${outNameOpen(m[1], f.team, "b", "ca-nm")}</span> <span class="ca-d">${esc(m[2])}</span>`
+    : `<span class="ca-d">${esc(f.plain)}</span>`;
+}
+
 /**
  * One fact as a row. opts: { team: true on the landing (a team cell that opens that team's page), compact: true in a team's own strip (two lines, no team cell) }.
  * A source conflict ("Your call") carries the page's hide X (data-ca-dismiss), the one resolve control the lineup news has.
@@ -67,7 +78,7 @@ export function factRow(f, { team = true, compact = false } = {}) {
   const span = !compact && !wide && !f.conflict && !f.react && !f.mins;
   const who =
     f.plain != null
-      ? `<span class="ca-who${wide ? " ca-wide" : span ? " ca-span" : ""}"title="${esc(f.title ?? f.plain)}"><span class="ca-d">${esc(f.plain)}</span>${f.sides?.length ? `<span class="ca-sides">${f.sides.map((s) => `<span>${esc(s)}</span>`).join("")}</span>` : ""}</span>`
+      ? `<span class="ca-who${wide ? " ca-wide" : span ? " ca-span" : ""}" title="${esc(f.title ?? f.plain)}">${noteHtml(f)}${f.sides?.length ? `<span class="ca-sides">${f.sides.map((s) => `<span>${esc(s)}</span>`).join("")}</span>` : ""}</span>`
       : `<span class="ca-who${span ? " ca-span" : ""}" title="${esc(f.title ?? "")}">${manName(f)}${f.detail ? ` <span class="ca-d">${esc(f.detail)}</span>` : ""}</span>`;
   const tm = f.team
     ? `<button type="button" class="ca-tm" data-team-go="${esc(f.team)}" title="Open ${esc(f.team)}'s console page">${logo(f.team, "xs")}<b>${esc(f.team)}</b></button>`

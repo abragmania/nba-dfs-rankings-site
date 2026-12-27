@@ -2,10 +2,10 @@
 // as pairs of team logos, and under it one team as a scene: its sentence beside its logo, the five at their positions as the largest thing on the page, a man out standing crossed out behind his
 // replacement with his name over him, the Questionable marked with who gains, the bench under the position it plays. Every man opens his player card (data-dk-id) and the team's logo and name its Console
 // page (data-card-console), both by board.js's one click handler; a team in the picker or the opponent in the head is data-gm-team, taken by gm-view.js.
-import { esc, logo, restDot } from "./board-util.js?v=a6c21561fa1b";
-import { TEAM_NAMES } from "./console-depth.js?v=a6c21561fa1b";
-import { SEATS, ageOf, backWords, gameOut, onStage, outWords, BACK_FAR } from "./gm-model.js?v=a6c21561fa1b";
-import { teamSentences, splitGains } from "./gm-words.js?v=a6c21561fa1b";
+import { esc, logo, restDot } from "./board-util.js?v=929e99df4582";
+import { TEAM_NAMES } from "./console-depth.js?v=929e99df4582";
+import { SEATS, ageOf, backWords, gameOut, onStage, outWords, BACK_FAR } from "./gm-model.js?v=929e99df4582";
+import { teamSentences, splitGains } from "./gm-words.js?v=929e99df4582";
 
 /** "Suns", "Trail Blazers": the team's name as it is said. Pure. */
 export const nickname = (code) => {
@@ -83,11 +83,11 @@ function labelOf(m) {
 const stateCls = (m) => (m.state === "back" ? `back age${ageOf(m.back.game)}` : (m.state ?? ""));
 
 // ---------- the picker ----------
-/** The row of tonight's games, in tip order, each a pair of team buttons. games: [{ teams: [away, home] }]; marks: code -> "out" | "back" | null. The team on show is lit by gm-view.js, so a press changes no markup. */
-export function pickerHtml(games, marks, x) {
+/** The row of tonight's games, in tip order, each a pair of team buttons. games: [{ teams: [away, home] }]; marks: code -> "out" | "back" | null; b2b: the teams on the second night in a row. The team on show is lit by gm-view.js, so a press changes no markup. */
+export function pickerHtml(games, marks, x, b2b = new Set()) {
   const btn = (code) =>
     `<button type="button" class="gm-pk${marks[code] ? ` mk-${marks[code]}` : ""}" data-gm-team="${esc(code)}" style="--c:${esc(x.colourOf(code).t1)}" aria-pressed="false" ` +
-    `title="${esc(TEAM_NAMES[code] ?? code)}${marks[code] === "out" ? ": a man is out new tonight" : marks[code] === "back" ? ": a man is back tonight" : ""}">${logo(code)}<b>${esc(code)}</b>${marks[code] ? `<i class="mk"></i>` : ""}</button>`;
+    `title="${esc(TEAM_NAMES[code] ?? code)}${marks[code] === "out" ? ": a man is out new tonight" : marks[code] === "back" ? ": a man is back tonight" : ""}">${logo(code)}<b>${esc(code)}</b>${b2b.has(code) ? `<i class="b2bdot b2b2"></i>` : ""}${marks[code] ? `<i class="mk"></i>` : ""}</button>`;
   // the start time sits small between the two teams (Adam 5:27 PM 12-23)
   return games
     .map(
@@ -271,10 +271,10 @@ export function sceneHtml(t, opp, x) {
 }
 
 /** The last line of the screen: what the marks mean (the blue dot only on a night one is in the row), and beside it what could not be read or counted of the team on show. It has its own room, so it covers nobody. marks: the picker's; whatif: the minutes marks are then the flips'. Pure. */
-export const footHtml = (lines, marks, whatif = false) =>
+export const footHtml = (lines, marks, whatif = false, b2b = new Set()) =>
   `<p class="gm-key"><span><i class="mk"></i>new out tonight</span>` +
   (Object.values(marks).includes("back") ? `<span><i class="mk bk"></i>back tonight</span>` : "") +
-  `<span><i class="b2bdot b2b2"></i>second night in a row</span>` +
+  (b2b.size ? `<span><i class="b2bdot b2b2"></i>second night in a row</span>` : "") +
   (whatif
     ? `<span><i class="gm-d plus">+</i><i class="gm-d minus">−</i>minutes the what-if moves</span></p>`
     : `<span><i class="up">▲</i><i class="dn">▼</i>minutes against his usual</span></p>`) +
