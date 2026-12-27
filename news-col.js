@@ -1,8 +1,8 @@
 // The News column right of the Player list's filter rows (Adam picked mock-up A, 12-24): the slate's change log as short lines, newest first (news-lines.js),
 // read with the Log tab's GET at a slate load and after each new pull. It also moves Full screen and Columns to the second row, which the column's layout
 // needs. The phone view has its own strip of the same lines, made here and placed by phone.js. The app and the public site alike. Read only.
-import { esc, logo } from "./board-util.js?v=a6ed3bf8c788";
-import { newsLines, shortName } from "./news-lines.js?v=a6ed3bf8c788";
+import { esc, logo } from "./board-util.js?v=add2a475fa9d";
+import { newsLines, shortName } from "./news-lines.js?v=add2a475fa9d";
 
 const TIME = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
 const tone = (to) => (to === "Out" ? "nw-out" : to === "In" ? "nw-in" : "nw-oth");
@@ -117,6 +117,9 @@ export function createNewsCol({ api, colourOf }) {
   const $ = (id) => document.getElementById(id);
   // Full screen and Columns are the table's controls: they end the row just above it, at its right edge (Adam 2:30 PM 12-25)
   $("fbar").querySelector(".posrow").append($("fsBtn"), $("colsBtn").closest(".colsw"));
+  // By mouse the positions lead the salary row: after the teams, Check's count and the NO box slid them about at every click (Adam 2:58 PM 12-27). By touch they stay with the teams.
+  if (globalThis.matchMedia?.("(hover:hover) and (pointer:fine)").matches)
+    $("fbar").querySelector(".fil").prepend($("tabs"));
   const col = document.createElement("div");
   col.id = "newsCol";
   col.innerHTML = `<button type="button" class="nw-h" aria-expanded="false">News</button><div class="nw-list" tabindex="0" aria-label="News"></div>`;

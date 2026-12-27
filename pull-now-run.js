@@ -1,5 +1,5 @@
 // The Pull now controller: createPullNow, which wires the button, the status poll, the upload and the panel, moved out of pull-now.js.
-import { postSalaryFile, pickCsv } from "./salary-upload-ui.js?v=a6ed3bf8c788";
+import { postSalaryFile, pickCsv } from "./salary-upload-ui.js?v=add2a475fa9d";
 import {
   keepPanelInWindow,
   pullLine,
@@ -16,7 +16,7 @@ import {
   lineTone,
   earlyLine,
   STATUS_POLL_MS,
-} from "./pull-now.js?v=a6ed3bf8c788";
+} from "./pull-now.js?v=add2a475fa9d";
 
 const MORE_PRESSES = 3; // presses sent to the app beside the one running: each is a request the browser holds open, and it holds only six to one app
 

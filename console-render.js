@@ -1,7 +1,7 @@
 // The console's HTML: the team table with its compare block, slate sweep and side readout. There is no picker bar or Apply box: each change sends itself (console-auto.js).
 // Strings only; console.js puts them on the page. A missing figure is the one mark saying why, never zero.
-import { esc, isoToEastern, consoleNameOpen, minutesFailedHtml, depthFaultHtml, wholeText } from "./board-util.js?v=a6ed3bf8c788";
-import { keyOf, outsOf, handoutShares, teamFor, TEAM_USAGE, adjText } from "./console-engine.js?v=a6ed3bf8c788";
+import { esc, isoToEastern, consoleNameOpen, minutesFailedHtml, depthFaultHtml, wholeText } from "./board-util.js?v=add2a475fa9d";
+import { keyOf, outsOf, handoutShares, teamFor, TEAM_USAGE, adjText } from "./console-engine.js?v=add2a475fa9d";
 import {
   calc,
   chipName,
@@ -18,11 +18,11 @@ import {
   tonightUsg,
   usualMin,
   usualProj,
-} from "./console-model.js?v=a6ed3bf8c788";
-import { FN, fmtv } from "./console-cmd.js?v=a6ed3bf8c788";
-import { isNum as num } from "./figures.js?v=a6ed3bf8c788";
-import { ROLES, ROLE_LABEL, ROLE_SHORT } from "./console-roles.js?v=a6ed3bf8c788";
-import { whyHtml } from "./foot-notes.js?v=a6ed3bf8c788";
+} from "./console-model.js?v=add2a475fa9d";
+import { FN, fmtv } from "./console-cmd.js?v=add2a475fa9d";
+import { isNum as num } from "./figures.js?v=add2a475fa9d";
+import { ROLES, ROLE_LABEL, ROLE_SHORT } from "./console-roles.js?v=add2a475fa9d";
+import { whyHtml } from "./foot-notes.js?v=add2a475fa9d";
 
 export const COLS = ["m", "u", "d", "p"];
 export const MISS = "—";

@@ -69,9 +69,9 @@ td.proj,td.own{position:relative}
 #clearF:disabled{opacity:.45;cursor:default}
 /* The team chips and then the position tabs share one line, the tabs kept small so every team fits (Adam 2:29 PM 12-25); the chips wrap only when they must. */
 .posrow{display:flex;align-items:center;gap:0.625rem;margin-bottom:0.3125rem;width:0;min-width:100%}
-.posrow .tabs{flex:none}
+.fbar .tabs{flex:none}
 .fbar .tools>.chips:first-child{margin-left:0;padding-left:0;border-left:0} /* the divider stood between the tabs and these chips; with the tabs moved down it led the row alone */
-.posrow .tabs button{padding:0.1875rem 0.4375rem;font-size:0.75rem;min-height:1.625rem}
+.fbar .tabs button{padding:0.1875rem 0.4375rem;font-size:0.75rem;min-height:1.625rem}
 .tchips{display:flex;flex-wrap:wrap;gap:0.125rem;flex:0 1 auto;min-width:0}
 .tchip{display:inline-flex;align-items:center;gap:0.1875rem;padding:0.0625rem 0.25rem 0.0625rem 0.125rem;font-size:0.6875rem;min-height:1.375rem}
 .tchip.on{background:var(--am);border-color:var(--am);color:#000}
