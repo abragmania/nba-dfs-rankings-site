@@ -2,17 +2,18 @@
 // is worked here but a team the predictor cannot run for, whose men take their depth chart's usual through the same step (team-minutes.js settle). The board's engine (server/minutes/one-plan.js) and the Console
 // (console-tier.js tierScenario, in the browser) both run this one function, so a man's minutes are the same on both. A man with no figure at all is missing, named; never a stand-in (R1).
 // Pure; tests/minutes_rules.test.mjs.
-import { predictTeamMinutes, profileFromJson, chartFromJson } from "./predictor-core.js?v=8f2c63674bca";
-import { settle, GAME_MAX } from "./team-minutes.js?v=8f2c63674bca";
-import { claimsAt, playsOf } from "./team-spots.js?v=8f2c63674bca";
-import { movesOf, whyLine as movesLine } from "./minutes-moves.js?v=8f2c63674bca";
-import { byImportance } from "./rotation-tonight.js?v=8f2c63674bca";
-import { benchPlusBy } from "./bench-plus-rule.js?v=8f2c63674bca";
-import { gapNotes, BOARD_MEMBERS } from "./predictor-foot.js?v=8f2c63674bca";
-import { rampOf } from "./return-ramp.js?v=8f2c63674bca";
-import { idleOf } from "./idle-bench.js?v=8f2c63674bca";
-import { planNotes } from "./minutes-plan-notes.js?v=8f2c63674bca";
-import { isNum } from "./is-num.js?v=8f2c63674bca";
+import { predictTeamMinutes, profileFromJson, chartFromJson } from "./predictor-core.js?v=e31615b01e75";
+import { settle, GAME_MAX } from "./team-minutes.js?v=e31615b01e75";
+import { claimsAt, playsOf } from "./team-spots.js?v=e31615b01e75";
+import { movesOf, whyLine as movesLine } from "./minutes-moves.js?v=e31615b01e75";
+import { byImportance } from "./rotation-tonight.js?v=e31615b01e75";
+import { benchPlusBy } from "./bench-plus-rule.js?v=e31615b01e75";
+import { gapNotes, BOARD_MEMBERS } from "./predictor-foot.js?v=e31615b01e75";
+import { rampOf } from "./return-ramp.js?v=e31615b01e75";
+import { idleOf } from "./idle-bench.js?v=e31615b01e75";
+import { planNotes } from "./minutes-plan-notes.js?v=e31615b01e75";
+import { noGamesWhy, secondLacks, secondMinutes } from "./second-minutes.js?v=e31615b01e75";
+import { isNum } from "./is-num.js?v=e31615b01e75";
 
 export const r1 = (v) => Math.round(v * 10) / 10;
 export const signed = (v) => `${v > 0 ? "+" : "−"}${r1(Math.abs(v))}`;
@@ -86,11 +87,12 @@ function setOn(m, tier) {
 
 /**
  * The predictor run for the team: { byId: Map id -> projectTeam's row, known: Set of the ids it has games for, carried: Map id -> { team, games }, split (its Out men, each by name), gaps, notes, empty } or
- * { missing }. pred: predictor-inputs.js's team input; playing: ids; five: ids; set: Map id -> { usual, cap, restriction }; marks: { id: role }; his: the ids the idle-bench rule leaves alone. Pure.
+ * { missing }. pred: predictor-inputs.js's team input; playing: ids; five: ids; set: Map id -> { usual, cap, restriction }; marks: { id: role }; his: the ids the idle-bench rule leaves alone; second: the second model's
+ * team pack (tier-core.js T.second), half of each man's minutes; null: inputs saved before there was one, the main model alone. Pure.
  */
 export function runPredictor(
   pred,
-  { playing, five, set = new Map(), marks = {}, his = new Set(), numbered = [], nameOf },
+  { playing, five, set = new Map(), marks = {}, his = new Set(), numbered = [], second = null, nameOf },
 ) {
   if (!pred || pred.missing) return { missing: pred?.missing ?? "no predictor input was made" };
   const profile = profileFromJson(pred.profile),
@@ -124,6 +126,8 @@ export function runPredictor(
     listed: new Set(pred.listed_tonight ?? []), // on tonight's injury report
     order: pred.order ?? null, // the depth chart's order, for the next men into a short rotation
     board: on, // a man off the board who plays holds his seat, and the 240 is shown over the men on it
+    second: secondMinutes(second, { five, playing }),
+    lacks: secondLacks(second),
     nameOf,
   });
   const man = (id) => profile.byId.get(idOf.get(id)) ?? null,
@@ -281,11 +285,12 @@ function whyLine(m, r, source, P) {
   ].join("; ");
 }
 
-/** One man's entry: { tier, auto (his minutes), computed (what he claims before the open minutes), ceiling, computed_ceiling, normal, upper, moves, spot, fill_in, held (projectTeam's), why, source, flag, restriction, used, skipped, minutes_gate, models, label, ... }. */
+/** One man's entry: { tier, auto (his minutes), main_minutes (the main model's alone, before the blend and before any drag), blend ({ main, second, held }, or null), computed (what he claims before the open minutes), ceiling, computed_ceiling, normal, upper, moves, spot, fill_in, held (projectTeam's), why, source, flag, restriction, used, skipped, minutes_gate, models, label, ... }. */
 function entryOf(m, tier, s, r, P) {
   const ran = !P.missing && !P.empty,
     source = !isNum(r?.min) ? "none" : s.usual !== null ? "override" : ran ? "predictor" : "chart",
     auto = source === "none" ? null : r.min,
+    main = source === "none" ? null : (r.main ?? auto),
     none = {
       kind: m.lid ? "no_figure" : "not_matched",
       twogun: m.tg ?? null,
@@ -302,6 +307,8 @@ function entryOf(m, tier, s, r, P) {
   return {
     tier,
     auto,
+    main_minutes: main,
+    blend: r?.blend ?? null,
     computed: source === "override" ? r.own : (r?.computed ?? null),
     ceiling: r?.cap ?? null,
     computed_ceiling: r?.cap ?? null,
@@ -323,7 +330,7 @@ function entryOf(m, tier, s, r, P) {
     used: s.used,
     skipped: s.skipped,
     minutes_gate: s.gate,
-    models: { predictor: ran && P.known.has(m.id) ? (source === "override" ? r.plain : auto) : null },
+    models: { predictor: ran && P.known.has(m.id) ? (source === "override" ? r.plain : main) : null },
     blend_used: null,
     label: {
       kind: source,
@@ -335,18 +342,35 @@ function entryOf(m, tier, s, r, P) {
   };
 }
 
+/** The men the main model gives minutes whom the second one has no figure for, so theirs are the main model's alone: [{ name, why }]. For a team the second model is used on. Pure. */
+function mainAlone(men, byId, second) {
+  const lacks = secondLacks(second);
+  return men
+    .filter((m) => byId.get(m.id).blend?.second === null)
+    .map((m) => ({ name: m.name, why: noGamesWhy(lacks.get(m.id)) }));
+}
+
 /**
- * The plan: { byId: Map id -> entryOf's, notes, total (null when a man has no figure), pot: { gap, given }, blend (the foot's summary: { members, lacking, predictor_missing, predictor_gaps }) }. men: the Console's plan
- * men ([{ id, key, name, tg, mr, ov, chart_usual, lid, tier_force }]); rowsOf(id) -> [{ min, started, date }]; five: Set of ids; pred: the predictor's team input; marks: { id: role }. A typed
+ * The plan: { byId: Map id -> entryOf's, notes, total (null when a man has no figure), pot: { gap, given }, blend (the foot's summary: { members, lacking: { predictor: [names], second: mainAlone's }, predictor_missing, predictor_gaps, second_used, second_missing }) }. men: the Console's plan
+ * men ([{ id, key, name, tg, mr, ov, chart_usual, lid, tier_force }]); rowsOf(id) -> [{ min, started, date }]; five: Set of ids; pred: the predictor's team input; second: the second model's (runPredictor); marks: { id: role }. A typed
  * number goes on after the plan (minutes-rules.js hisNumber); typed: the ids of the men with one, whom no drag on the chart moves, nor a man with a standing minutes override in force. Pure.
  */
-export function minutesPlan({ men, rowsOf, five, pred, marks = {}, typed = [], nameOf: nameOf0 = null }) {
+export function minutesPlan({
+  men,
+  rowsOf,
+  five,
+  pred,
+  second = null,
+  marks = {},
+  typed = [],
+  nameOf: nameOf0 = null,
+}) {
   const names = new Map(men.map((m) => [m.id, m.name])),
     nameOf = (k) => names.get(k) ?? nameOf0?.(k) ?? String(k).replace(/^out:/, ""),
     tiers = new Map(men.map((m) => [m.id, tierOf(m, five.has(m.id), rowsOf(m.id))])),
     sets = new Map(men.map((m) => [m.id, setOn(m, tiers.get(m.id))]));
   const P = runPredictor(pred, {
-    ...{ five, marks, nameOf },
+    ...{ five, marks, second, nameOf },
     playing: men.map((m) => m.id),
     set: new Map([...sets].map(([id, s]) => [id, { usual: s.usual, cap: s.limit, restriction: s.mr?.cap ?? null }])),
     his: hisFigures(men, five),
@@ -356,7 +380,8 @@ export function minutesPlan({ men, rowsOf, five, pred, marks = {}, typed = [], n
     byRow = C ? C.byId : P.byId,
     short = C ? C.short : P.notes.short;
   const byId = new Map(men.map((m) => [m.id, entryOf(m, tiers.get(m.id), sets.get(m.id), byRow.get(m.id), P)])),
-    figs = [...byId.values()].map((e) => e.auto);
+    figs = [...byId.values()].map((e) => e.auto),
+    halves = Boolean(second && !second.missing && !C); // half of each man's minutes is the second model's
   return {
     byId,
     notes: [...planNotes({ P, men, byId, short, nameOf }), ...(P.missing ? [] : gapNotes(P.gaps))],
@@ -365,9 +390,14 @@ export function minutesPlan({ men, rowsOf, five, pred, marks = {}, typed = [], n
     pot: { gap: 0, given: 0 }, // no Out man's minutes are handed to anyone by name: they are open minutes at his spots
     blend: {
       members: [...BOARD_MEMBERS],
-      lacking: { predictor: P.missing ? [] : men.filter((m) => !P.known.has(m.id)).map((m) => m.name) },
+      lacking: {
+        predictor: P.missing ? [] : men.filter((m) => !P.known.has(m.id)).map((m) => m.name),
+        second: halves ? mainAlone(men, byId, second) : [],
+      },
       predictor_missing: P.missing ?? null,
       predictor_gaps: P.missing ? null : P.gaps,
+      second_used: halves,
+      second_missing: second?.missing ?? null, // why that model could not be used at all; null with no word of it (inputs saved before there was one)
     },
   };
 }

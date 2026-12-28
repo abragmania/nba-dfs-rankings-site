@@ -60,7 +60,7 @@ export function gapNotes(gaps) {
 }
 
 /**
- * The slate's minutes summary in one object for the board's foot (G62, G64): { members, teams, predictor_missing: [{ team, why }], lacking: { predictor: count }, predictor_gaps } from each team's
+ * The slate's minutes summary in one object for the board's foot (G62, G64): { members, teams, predictor_missing: [{ team, why }], lacking: { predictor: count, second: [{ team, name, why }], the men whose minutes are the main model's alone }, predictor_gaps, second_used (how many teams' minutes are half the second model's), second_missing: [{ team, why }] } from each team's
  * view.blend (minutes-plan.js; [[team, blend or null]]); null when no team has one. The old blend's other members, its moved and none counts and its ignored models went 12-04 (Adam 2:42 PM 12-04). Pure.
  */
 export function blendSummary(teamBlends) {
@@ -68,6 +68,7 @@ export function blendSummary(teamBlends) {
   if (!on.length) return null;
   const lacking = {
     predictor: on.reduce((s, [, b]) => s + (b.predictor_missing ? 0 : (b.lacking?.predictor?.length ?? 0)), 0),
+    second: on.flatMap(([team, b]) => (b.lacking?.second ?? []).map((m) => ({ team, ...m }))),
   };
   const ran = on.filter(([, b]) => !b.predictor_missing && b.predictor_gaps),
     g = (f) => ran.map(([t, b]) => [t, b.predictor_gaps[f]]);
@@ -96,7 +97,28 @@ export function blendSummary(teamBlends) {
       .map(([team, b]) => ({ team, why: b.predictor_missing })),
     lacking,
     predictor_gaps,
+    second_used: on.filter(([, b]) => b.second_used).length,
+    second_missing: on.filter(([, b]) => b.second_missing).map(([team, b]) => ({ team, why: b.second_missing })),
   };
+}
+
+/** The teams whose minutes are the main model's alone because the second model could not be used, one line for each reason; [] with none. Pure. */
+function secondWords({ second_missing: none = [], teams }) {
+  return [...new Set(none.map((n) => n.why))].map((why) => {
+    const of = none.filter((n) => n.why === why).map((n) => n.team);
+    return of.length === teams
+      ? `the second model could not be used (${why}), so every man's minutes are our main model's alone`
+      : `the second model could not be used for ${of.join(", ")} (${why}), so those teams' minutes are our main model's alone`;
+  });
+}
+
+/** The men the second model has no figure for, by name with the reason, on the teams it is used for; [] with none (and for a summary published before they were kept). Pure. */
+function aloneWords(men = []) {
+  if (!men.length) return [];
+  const named = men.map((m) => `${m.name} of ${m.team} (${m.why})`);
+  return [
+    `the second model has no figure for ${menWord(men.length)}, so ${men.length === 1 ? "his" : "their"} minutes are our main model's alone: ${listWords(named)}`,
+  ];
 }
 
 /** The foot's words for the summary: what the minutes are, then who lacks a model, what the predictor ran short of and how many men a rule moved (the teams' notes name the men); "" with none. Pure. */
@@ -104,6 +126,8 @@ export function blendFootText(s) {
   if (!s) return "";
   const pg = s.predictor_gaps ?? {};
   const gaps = [
+    ...secondWords(s),
+    ...aloneWords(s.lacking.second),
     ...(s.predictor_missing.length
       ? [
           `the predictor could not run for ${s.predictor_missing.map((p) => p.team).join(", ")}, so those teams' men take their depth chart's usual where it has one`,
@@ -149,5 +173,5 @@ export function blendFootText(s) {
       : []),
   ];
   // the team first, then each man inside it (Adam 1:16 to 1:36 PM 12-21)
-  return `Our minutes: ${TEAM} a team, 48 at each spot; each man claims his own normal and the open minutes go to the men who play the spot, the bench there before the usual starters; the starters then stand near their own high, so a team may show over ${TEAM}${gaps.length ? `; ${gaps.join("; ")}` : ""}`;
+  return `Our minutes: ${TEAM} a team, 48 at each spot; each man claims his own normal and the open minutes go to the men who play the spot, the bench there before the usual starters; the starters then stand near their own high, so a team may show over ${TEAM}${s.second_used ? "; then half of each man's minutes is the second model's" : ""}${gaps.length ? `; ${gaps.join("; ")}` : ""}`;
 }

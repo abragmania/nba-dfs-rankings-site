@@ -1,7 +1,7 @@
 // The player table's columns (optimizer standard A1, A17): the standard's order, and Adam's own ticks and order, remembered
 // per optimizer mode (Cash, GPP) in browser storage, a per-viewer convenience. The state helpers are pure and tested in node;
 // columnsControl wires the Columns button and its list, whose listeners sit on the list's own element so they survive a redraw.
-import { esc, keepFocus, remScale } from "./board-util.js?v=8f2c63674bca";
+import { esc, keepFocus, remScale } from "./board-util.js?v=e31615b01e75";
 
 // The player column is always on: a row with no name cannot be read.
 export const COLUMNS = [
@@ -21,7 +21,9 @@ export const COLUMNS = [
   { key: "floor", label: "Floor" },
   { key: "floor_value", label: "Floor val" },
   { key: "minutes", label: "Min" },
-  { key: "new_min", label: "New min" }, // the separate learned minutes model's figure, view only, nothing reads it (Adam 4:48 PM 12-23, question M-100; minutes2/board-figure.js); a remembered state gets it after Min by cleanColumns
+  // The two minutes models Min is the average of, each alone and read-only: Min 1 the main model (ours.main_minutes), Min 2 the second (minutes2/board-figure.js)
+  { key: "main_min", label: "Min 1" },
+  { key: "new_min", label: "Min 2" },
   { key: "dk_tonight", label: "DK/min Tonight" },
   { key: "min_swing", label: "Cons" }, // how much his minutes swing, beside DK/min, read-only (Adam 3:34 and 3:36 PM 12-17; minutes/minutes-swing.js)
   { key: "opp", label: "Opp" },
@@ -39,12 +41,13 @@ const STANDARD = COLUMNS.map((c) => c.key);
 
 /** The remembered state's version. 8 (Adam 2:23 PM 12-02): Own % is AB-Own%, and TG Own% (TwoGun's) takes AB-Own%'s place after it; 7 (Adam 9:58 AM 12-02): AB-Own% after Own %, so it shows for him; 6 (Adam 2:29 PM 11-18): Pos before Salary, then Proj, Value, Min, DK/min, Own %, TG Min, and Chg removed; 5 (Adam 4:34 PM 11-17): Proj, Min, DK/min, Value, Own %, TG Min; 4 (Adam, 11-13): the five controls first, then Player, the limits last; 3 (11-09) put projections, stats, then controls. A state from before the current version takes the standard's
  *  order once (its ticks kept, so what he hid stays hidden) and can be reordered from the Columns list afterwards. 2 (11-07) put Min and DK/m TON beside Val. */
-export const COLUMNS_VERSION = 13; // 13 (Adam 12:27 to 12:44 PM 12-18): Floor and Floor val after Val, shown once, and the season DK/min out of the default view (an older state has it unticked once); his order and other ticks kept. 12 (Adam 3:36 PM 12-17): Cons after DK/min, shown once, his order and other ticks kept. 11 (Adam 2:10 PM 12-10): TG% back after AB%, shown once (a saved hidden list from before cannot hide it), his order and other ticks kept. 10(Adam 3:21 PM 12-09, direction A): Opp and Pace after DK/min, six columns moved to the card; the standard's order once, his ticks kept. 9 (Adam 2:07 PM 12-05): Comb%, AB% and TG% shown once
+export const COLUMNS_VERSION = 14; // 14: Min 1 and Min 2 after Min, shown once, his order and other ticks kept. 13 (Adam 12:27 to 12:44 PM 12-18): Floor and Floor val after Val, shown once, and the season DK/min out of the default view (an older state has it unticked once); his order and other ticks kept. 12 (Adam 3:36 PM 12-17): Cons after DK/min, shown once, his order and other ticks kept. 11 (Adam 2:10 PM 12-10): TG% back after AB%, shown once (a saved hidden list from before cannot hide it), his order and other ticks kept. 10(Adam 3:21 PM 12-09, direction A): Opp and Pace after DK/min, six columns moved to the card; the standard's order once, his ticks kept. 9 (Adam 2:07 PM 12-05): Comb%, AB% and TG% shown once
 const BESIDE_VAL = ["minutes", "dk_tonight"];
 /** The ownership columns a state from before version 9 shows once (Comb% and AB%; TG% left in version 10 and came back after AB% in version 11, shown once: TG_ONCE). */
 export const OWN_TRIO = Object.freeze(["proj_own", "solo_own"]);
 const TG_ONCE = "tg_own"; // a state from before version 11 shows it once (Adam 2:10 PM 12-10)
 const SWING_ONCE = "min_swing"; // a state from before version 12 shows it once (Adam 3:36 PM 12-17)
+const MODELS_ONCE = ["main_min", "new_min"]; // a state from before version 14 shows both once
 /** The columns the standard view leaves out: ticked off in the default, and in a state from before version 13 once (it stays on the Columns list to tick back). */
 export const OFF_BY_DEFAULT = Object.freeze(["dk_per_min"]);
 const REORDER_BEFORE = 10; // a state older than this takes the standard's order once (versions 2 to 9)
@@ -67,7 +70,8 @@ export function cleanColumns(saved) {
   const showBeside = !(saved.v >= 2),
     showOwn = !(saved.v >= 9),
     showTg = !(saved.v >= 11),
-    showSwing = !(saved.v >= 12);
+    showSwing = !(saved.v >= 12),
+    showModels = !(saved.v >= 14);
   const kept = Array.isArray(saved.hidden)
     ? [...new Set(saved.hidden)].filter(
         (k) =>
@@ -76,7 +80,8 @@ export function cleanColumns(saved) {
           !(showBeside && BESIDE_VAL.includes(k)) &&
           !(showOwn && OWN_TRIO.includes(k)) &&
           !(showTg && k === TG_ONCE) &&
-          !(showSwing && k === SWING_ONCE),
+          !(showSwing && k === SWING_ONCE) &&
+          !(showModels && MODELS_ONCE.includes(k)),
       )
     : [];
   const hidden = saved.v >= 13 ? kept : [...new Set([...kept, ...OFF_BY_DEFAULT])]; // version 13 takes the season DK/min off once; a later tick of it stays

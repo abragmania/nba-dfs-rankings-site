@@ -1,10 +1,11 @@
 // One team's figures from the separate minutes model (Adam's yes to question M-98, 4:36 PM 12-23), shared by the backtest (tools/minutes2_backtest.mjs) and the Player list's view-only
 // New min column (board-figure.js, Adam 4:48 PM 12-23, question M-100): starters by the rule, the bench by the learned model, the position layer when asked, then the fit to 240.
-import fs from "../../site/shim/fs.js?v=8f2c63674bca";
-import path from "../../site/shim/path.js?v=8f2c63674bca";
-import { manForm, starterMinutes, spotMinutes, teamContext, benchRow, spotsOf } from "./features.js?v=8f2c63674bca";
-import { fitGbm, predictGbm } from "./gbm.js?v=8f2c63674bca";
-import { needTilt, fitTeam } from "./predict.js?v=8f2c63674bca";
+import fs from "../../site/shim/fs.js?v=e31615b01e75";
+import path from "../../site/shim/path.js?v=e31615b01e75";
+import { manForm, starterMinutes, spotMinutes, spotsOf } from "./features.js?v=e31615b01e75";
+import { fitGbm } from "./gbm.js?v=e31615b01e75";
+import { needTilt } from "./predict.js?v=e31615b01e75";
+import { secondFigures } from "../../second-minutes.js?v=e31615b01e75";
 
 export const MIN_TRAIN_ROWS = 200; // fewer bench rows than this before a night and no model is fitted for it
 
@@ -60,39 +61,29 @@ export function slatePositions(slatesDir) {
 }
 
 /**
+ * What is fixed for the night of each man, whoever starts and whoever is out: the man with `form` (features.js manForm) and `start`, what he gets if he starts. men: [{ bbr (or null), spots }]; the rest:
+ * teamFigures'. Pure.
+ */
+export function manFigures({ team, night, men, idx, spotOf, fallback }) {
+  return men.map((m) => {
+    const form = manForm(m.bbr ? idx.men.get(m.bbr) : undefined, night);
+    return {
+      ...m,
+      form,
+      start: starterMinutes(form.starts, spotMinutes(idx.teams.get(team), night, m.spots, spotOf, fallback)),
+    };
+  });
+}
+
+/**
  * One team's minutes. men: [{ key, bbr (or null), spots, starter, playing }] (the five and who is out as given); idx: features.js indexSeason; spotOf: bbr -> spots; fallback: the spot figure with no
  * team history; model: modelFor's model. Returns Map key -> minutes: the fitted figure for a man playing, 0 for a man out. Pure.
  */
-export function teamFigures({ team, night, men, idx, spotOf, fallback, model, layer = false }) {
-  const withForm = men.map((m) => ({ ...m, form: manForm(m.bbr ? idx.men.get(m.bbr) : undefined, night) }));
-  const starters = withForm.filter((m) => m.playing && m.starter),
-    bench = withForm.filter((m) => m.playing && !m.starter),
-    outs = withForm.filter((m) => !m.playing);
-  const sFig = starters.map((m) => ({
-    key: m.key,
-    minutes: starterMinutes(m.form.starts, spotMinutes(idx.teams.get(team), night, m.spots, spotOf, fallback)),
-  }));
-  const ctx = teamContext(
-    sFig.map((x) => x.minutes),
-    bench.map((m) => m.form),
-    outs.map((m) => m.form),
-  );
-  const bFig = bench.map((m) => ({
-    key: m.key,
-    spots: m.spots,
-    minutes: Math.max(0, predictGbm(model, benchRow(m.form, ctx))),
-  }));
-  const fit = fitTeam(
-    sFig,
-    layer
-      ? needTilt(
-          bFig,
-          outs.map((m) => ({ minutes: m.form.avg10, spots: m.spots })),
-        )
-      : bFig,
-  );
-  const out = new Map();
-  for (const x of [...fit.starters, ...fit.bench]) out.set(x.key, x.minutes);
-  for (const m of outs) out.set(m.key, 0);
-  return out;
+export function teamFigures({ model, layer = false, ...rest }) {
+  const lean = (bench, outs) =>
+    needTilt(
+      bench,
+      outs.map((m) => ({ minutes: m.form.avg10, spots: m.spots })),
+    );
+  return secondFigures(manFigures(rest), model, layer ? lean : null);
 }

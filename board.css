@@ -272,8 +272,8 @@ td.gp.own.alt{color:var(--tx);font-weight:500}
 #thead th.own.alt,#tbody td.own.alt{min-width:2.375rem}
 #thead th.pace,#tbody td.pace{min-width:2.875rem}
 #thead th.mswing,#tbody td.mswing{min-width:3rem}
-#tbody td.newmin{color:var(--mu)} /* New min (question M-100): view only, so quieter */
-#thead th.opp,#tbody td.opp{min-width:3.75rem} /* "-12.3% ·" holds in it (Adam 5:20 PM 12-23: room for New min) */
+#tbody td.minone{color:var(--mu)} /* Min 1 and Min 2, the two models Min is the average of: view only, so quieter */
+#thead th.opp,#tbody td.opp{min-width:3.75rem} /* "-12.3% ·" holds in it (Adam 5:20 PM 12-23: room for Min 2) */
 #thead th.ton,#tbody td.ton{min-width:4.25rem} /* the figure, its arrow slot, and a rate he typed carries its undo mark beside the figure */
 #thead th.proj,#tbody td.proj{min-width:3.25rem}
 #thead th.floor,#tbody td.floor,#thead th.fval,#tbody td.fval{min-width:3rem}

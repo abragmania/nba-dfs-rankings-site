@@ -6,15 +6,15 @@
 //                                          from before 12-28 refuses a drag with a field it does not know, and passes over a part of the file it does not know. In memory each drag carries its own (joinClaims)
 //   data/slates/<slate>/minutes-edits.json tonight's edits per team: typed minutes (min), typed DK/min (rate), his Out and back-in marks, and the log undo reads
 //   data/minutes/settings.json             { projection: "ours" | "twogun" }: which projection the board, Val and the optimizer read; no file is "ours"
-import fs from "../../site/shim/fs.js?v=8f2c63674bca";
-import path from "../../site/shim/path.js?v=8f2c63674bca";
-import { dataDir, warn } from "../../site/shim/log.js?v=8f2c63674bca";
-import { writeFileAtomic } from "../../site/shim/atomic.js?v=8f2c63674bca";
-import { isPlain } from "../../figures.js?v=8f2c63674bca";
-import { MIN_MAX, RATE_MAX, badTeamEdits, badEditsFile } from "../slate/edits-shape.js?v=8f2c63674bca";
-import { badMoves } from "../../depth-cols.js?v=8f2c63674bca";
-import { badRoleMarks, pickWhy, withoutPick } from "../../role-marks.js?v=8f2c63674bca";
-import { BadInputError } from "../lib/bad-input.js?v=8f2c63674bca";
+import fs from "../../site/shim/fs.js?v=e31615b01e75";
+import path from "../../site/shim/path.js?v=e31615b01e75";
+import { dataDir, warn } from "../../site/shim/log.js?v=e31615b01e75";
+import { writeFileAtomic } from "../../site/shim/atomic.js?v=e31615b01e75";
+import { isPlain } from "../../figures.js?v=e31615b01e75";
+import { MIN_MAX, RATE_MAX, badTeamEdits, badEditsFile } from "../slate/edits-shape.js?v=e31615b01e75";
+import { badMoves } from "../../depth-cols.js?v=e31615b01e75";
+import { badRoleMarks, pickWhy, withoutPick } from "../../role-marks.js?v=e31615b01e75";
+import { BadInputError } from "../lib/bad-input.js?v=e31615b01e75";
 
 export { MIN_MAX, RATE_MAX, badTeamEdits }; // the one check of the edits file lives in slate/edits-shape.js (the public site reads it too)
 const TEAM = /^[A-Z]{2,4}$/,

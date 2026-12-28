@@ -4,12 +4,12 @@
 // so the site's browser loads it as it is (tools/publish.mjs modulePlan). RULES.md R2: TwoGun's board is the slate, his salary file the fallback for a night it is not up.
 // The file: DraftKings' own columns (Position, Name + ID, Name, ID, Roster Position, Salary, Game Info, TeamAbbrev; AvgPointsPerGame and Status are never read, R26). A missing
 // column refuses the file, naming it. A row that cannot be used is left out, counted and named with why (G62); more than half the rows unusable refuses the file, naming the count.
-import { parseCsv } from "../lib/csv.js?v=8f2c63674bca";
-import { isKnownTeam } from "../../teams.js?v=8f2c63674bca";
-import { SLOTS } from "../../slots.js?v=8f2c63674bca";
-import { tipMs, slateRefMs, centralText } from "../../board-util.js?v=8f2c63674bca";
-import { readGameInfo } from "../lateswap/salary-table.js?v=8f2c63674bca";
-import { SLATE_KEY } from "./slate-times.js?v=8f2c63674bca";
+import { parseCsv } from "../lib/csv.js?v=e31615b01e75";
+import { isKnownTeam } from "../../teams.js?v=e31615b01e75";
+import { SLOTS } from "../../slots.js?v=e31615b01e75";
+import { tipMs, slateRefMs, centralText } from "../../board-util.js?v=e31615b01e75";
+import { readGameInfo } from "../lateswap/salary-table.js?v=e31615b01e75";
+import { SLATE_KEY } from "./slate-times.js?v=e31615b01e75";
 
 /** The salary file inside a raw pull folder. Its one copy (tools/raw_pulls.mjs and tools/salary_slate.mjs re-export it). */
 export const SALARY_FILE = "dk_salaries.csv";

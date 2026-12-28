@@ -1,11 +1,11 @@
 // The minutes page's data (Adam's yes 12-26: the page follows the app by itself). It runs the board's own minutes calculation on the Console's inputs (console-tier.js tierScenario, as
 // server/minutes/one-plan.js scenarioOf does) and words each man's moves as the either/or questions the code asked, with what each added. Nothing here works out a minute of its own: the steps are
 // the plan's moves and their running sum. Pure, no file or environment reads (the page loads this file); tests/minutes_why.test.mjs.
-import { tierScenario } from "./console-tier.js?v=8f2c63674bca";
-import { teamFor } from "./console-engine.js?v=8f2c63674bca";
-import { boardNews } from "./role-marks.js?v=8f2c63674bca";
-import { ROLE_DECAY } from "./role-mean.js?v=8f2c63674bca";
-import { isNum } from "./is-num.js?v=8f2c63674bca";
+import { tierScenario } from "./console-tier.js?v=e31615b01e75";
+import { teamFor } from "./console-engine.js?v=e31615b01e75";
+import { boardNews } from "./role-marks.js?v=e31615b01e75";
+import { ROLE_DECAY } from "./role-mean.js?v=e31615b01e75";
+import { isNum } from "./is-num.js?v=e31615b01e75";
 
 const SHOWN_GAMES = 22;
 /** A change this small is the rounding of the sums. */
@@ -48,7 +48,7 @@ const moveSum = (moves, step) => sum(moves.filter((m) => m.step === step).map((m
 const has = (moves, step) => moves.some((m) => m.step === step);
 
 /**
- * One man's steps: [{ q, o (the answers), on (the one taken), why, delta (minutes it added, null for a question that moves none), to (his minutes after it) }]. e: the plan's entry (moves, figure);
+ * One man's steps: [{ q, o (the answers), on (the one taken), why, delta (minutes it added, null for a question that moves none), to (his minutes after it) }]. e: the plan's entry (moves, figure, blend);
  * calc: the minutes after his typed number or override; live: the board's figure; typed: "typed" | "override" | null; team: { outs (men whose minutes are open) }. The deltas add to `live`. Pure.
  */
 export function stepsOf(e, { calc, live, typed = null, outs = 0 } = {}) {
@@ -130,7 +130,16 @@ export function stepsOf(e, { calc, live, typed = null, outs = 0 } = {}) {
         moveSum(moves, "together"),
       );
   }
-  // asked of a man outside the rotation too: a drag can give him minutes
+  // asked of a man outside the rotation too: open minutes can reach him, and those are blended as anyone's
+  if (has(moves, "blend"))
+    add(
+      "Does the second model have a figure for him?",
+      ["Yes, so half and half", "No, ours stands"],
+      isNum(e.blend?.second) ? 0 : 1,
+      moveWords(moves, "blend").join(" "),
+      moveSum(moves, "blend"),
+    );
+  // and a drag can give him minutes
   if (has(moves, "drag"))
     add(
       "Did you rank him against a teammate on the depth chart?",
@@ -225,7 +234,8 @@ export function gamesOf(rows, F, code) {
 
 /**
  * The team's line at the top of the page: { shown (the total of the figures on show), starters (the five's part of it), words }. The team is never cut to a total: the starters stand at their own high and only the
- * bench gives (predictor-core.js startersOwn), so the line says what each came to. What the bench gave is what its men claimed less what the plan left them, his own typed numbers no part of it. men: teamOf's. Pure.
+ * bench gives (predictor-core.js startersOwn), so the line says what each came to. What the bench gave is what its men claimed less what the plan left them, his own typed numbers no part of it. With the second model's
+ * half in the figures (m.second: he has one) both are true of the main model alone (m.main), and are said so. men: teamOf's. Pure.
  */
 export function teamFacts(men) {
   const of = (list, k) => sum(list.map((m) => m[k] ?? 0)),
@@ -233,23 +243,28 @@ export function teamFacts(men) {
     bench = men.filter((m) => !m.starts),
     shown = of(men, "live"),
     starters = of(five, "live"),
-    gave = of(bench, "claim") - of(bench, "auto"),
+    halves = men.some((m) => m.second),
+    gave = of(bench, "claim") - of(bench, halves ? "main" : "auto"),
     // a team worked without its men's games has no highs to stand at
     own = five.some((m) => m.figure?.high),
-    first = five.some((m) => m.figure?.fillIn && !m.figure.high);
+    first = five.some((m) => m.figure?.fillIn && !m.figure.high),
+    five0 = (halves ? of(five, "main") : starters).toFixed(1),
+    stand = own
+      ? `he starters stand at their own upside, ${five0} together${first ? ", a man on his first start at what the team needs from him" : ""}.`
+      : `he starters have ${five0} together.`;
   return {
     shown,
     starters,
     words: [
-      `The team shows ${shown.toFixed(1)} minutes tonight.`,
-      own
-        ? `The starters stand at their own upside, ${starters.toFixed(1)} together${first ? ", a man on his first start at what the team needs from him" : ""}.`
-        : `The starters have ${starters.toFixed(1)} together.`,
+      `The team shows ${shown.toFixed(1)} minutes tonight${halves ? ", half our main model and half the second" : ""}.`,
+      ...(halves
+        ? [`The starters have ${starters.toFixed(1)} together.`, `In our main model alone t${stand}`]
+        : [`T${stand}`]),
       gave > MOVED
-        ? `The bench gave ${gave.toFixed(1)}.`
+        ? `The bench gave ${gave.toFixed(1)}${halves ? " there" : ""}.`
         : gave < -MOVED
-          ? `The bench took on ${(-gave).toFixed(1)} more.`
-          : "The bench keeps its own minutes.",
+          ? `The bench took on ${(-gave).toFixed(1)} more${halves ? " there" : ""}.`
+          : `The bench keeps its own minutes${halves ? " there" : ""}.`,
     ].join(" "),
   };
 }
@@ -301,6 +316,8 @@ function teamOf(input, players, game) {
           live,
           claim: e?.computed ?? null,
           auto: e?.auto ?? null,
+          main: e?.main_minutes ?? null,
+          second: isNum(e?.blend?.second),
           rotation: e?.figure?.seat === "five" || e?.figure?.seat === "rotation",
           figure: e?.figure ?? null,
           flag: e?.flag?.text ?? "",

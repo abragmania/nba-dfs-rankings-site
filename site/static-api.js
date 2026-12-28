@@ -5,19 +5,19 @@
 // here they answer from the card files baked at publish. A role mark, an In and typed minutes, which the app sends to its minutes engine, are
 // answered and kept here too (my-minutes.js). Each change of the visitor's is logged for the Log tab by the app's own change log, in this browser (siteDoor).
 // Nothing leaves the browser except the reads of baked/.
-import "./shim/globals.js?v=8f2c63674bca";
-import { makeServer } from "../server/server.js?v=8f2c63674bca";
-import { nameKey } from "../server/lib/names.js?v=8f2c63674bca";
-import fs, { seed, dropKept, dropKeptWhere, peek, setLayer } from "./shim/fs.js?v=8f2c63674bca";
-import { setBaseline, setRoster, layeredPath, encode, decode, migrate } from "./layers.js?v=8f2c63674bca";
-import { applyOursDoc, baselineFiles } from "./site-doc.js?v=8f2c63674bca";
-import { siteDoc } from "./shim/site-data.js?v=8f2c63674bca";
-import { answerMinutes, layEdits, workedAgain, worksAgain } from "./my-minutes.js?v=8f2c63674bca";
-import { armAndSend } from "../server/slate/whatif-arm.js?v=8f2c63674bca";
-import { readWhatifs } from "../server/slate/whatifs.js?v=8f2c63674bca";
-import { watchWrite } from "../server/slate/change-log-hook.js?v=8f2c63674bca";
-import { LOG_FILE, STATE_FILE, recordBoard, snapshotIfNew } from "../server/slate/change-log.js?v=8f2c63674bca";
-import { newMinutesOf, layNewMinutes, menSignature, stateOfPack } from "../server/minutes2/new-min-of.js?v=8f2c63674bca";
+import "./shim/globals.js?v=e31615b01e75";
+import { makeServer } from "../server/server.js?v=e31615b01e75";
+import { nameKey } from "../server/lib/names.js?v=e31615b01e75";
+import fs, { seed, dropKept, dropKeptWhere, peek, setLayer } from "./shim/fs.js?v=e31615b01e75";
+import { setBaseline, setRoster, layeredPath, encode, decode, migrate } from "./layers.js?v=e31615b01e75";
+import { applyOursDoc, baselineFiles } from "./site-doc.js?v=e31615b01e75";
+import { siteDoc } from "./shim/site-data.js?v=e31615b01e75";
+import { answerMinutes, layEdits, workedAgain, worksAgain } from "./my-minutes.js?v=e31615b01e75";
+import { armAndSend } from "../server/slate/whatif-arm.js?v=e31615b01e75";
+import { readWhatifs } from "../server/slate/whatifs.js?v=e31615b01e75";
+import { watchWrite } from "../server/slate/change-log-hook.js?v=e31615b01e75";
+import { LOG_FILE, STATE_FILE, recordBoard, snapshotIfNew } from "../server/slate/change-log.js?v=e31615b01e75";
+import { newMinutesOf, layNewMinutes, bakedNewMin, menSignature, stateOfPack } from "../server/minutes2/new-min-of.js?v=e31615b01e75";
 
 const DATA = "/data/slates";
 const JSON_TYPE = { "content-type": "application/json; charset=utf-8" };
@@ -578,25 +578,13 @@ function siteNewMinutes(slate, slateData) {
   }
   return layNewMinutes(slateData, held.of);
 }
-/**
- * The New min column's figures as baked with the slate (site.json new_minutes), for when they cannot be worked here (why). A man the visitor has Out takes 0 and a man he has playing whose baked
- * figure is 0 is blank, as the app never gives a playing man 0 from an Out and never a figure to an Out man; every hover says the figure does not follow his changes and why.
- */
+/** The New min column's figures as baked with the slate (site.json new_minutes), for when they cannot be worked here (why): each man's by new-min-of.js bakedNewMin. */
 function bakedNewMinutes(slate, slateData, why) {
   const of = siteDoc(slate)?.new_minutes;
   if (!of) return layNewMinutes(slateData, new Map(), why); // none baked either: every man blank, with the reason
-  const tail = `worked when the site was published, so it does not follow changes made here (${why})`;
   return {
     ...slateData,
-    players: slateData.players.map((p) => {
-      const b = of[String(p.dk_id)];
-      if (!b) return { ...p, new_min: null, new_min_note: `No figure: it was not published with this slate (${why})` };
-      if (p.ours?.playing === false && typeof b.new_min === "number")
-        return { ...p, new_min: 0, new_min_note: `${b.new_min_note}; out on this board; ${tail}` };
-      if (p.ours?.playing === true && b.new_min === 0)
-        return { ...p, new_min: null, new_min_note: `No figure: he was out when the site was published (${why})` };
-      return { ...p, new_min: b.new_min, new_min_note: `${b.new_min_note}; ${tail}` };
-    }),
+    players: slateData.players.map((p) => ({ ...p, ...bakedNewMin(of[String(p.dk_id)], p.ours?.playing, why) })),
   };
 }
 let usageSlate = null; // the slate whose Console inputs the request in hand loaded

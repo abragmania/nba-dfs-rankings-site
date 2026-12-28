@@ -13,17 +13,17 @@ import {
   hisProj,
   hisMin,
   boardTyped,
-} from "./board-util.js?v=8f2c63674bca";
-import { bumpControlHtml, bumpFigureHtml } from "./bump-control.js?v=8f2c63674bca";
-import { rowPin } from "./lateswap-panel.js?v=8f2c63674bca";
-import { oppCellInner, paceCellInner, oppStripHtml, oppSort, paceSort } from "./opp-view.js?v=8f2c63674bca";
-import { tonightRate, isNum, projAside, doubtfulNow, outFor, valuePer1k } from "./figures.js?v=8f2c63674bca";
-import { starterChipHtml, undoChipHtml, adjTagHtml } from "./board-marks.js?v=8f2c63674bca";
-import { adjText } from "./console-engine.js?v=8f2c63674bca";
-import { stepHtml, wholeText } from "./min-step.js?v=8f2c63674bca";
-import { tgMin } from "./lineup-proposals.js?v=8f2c63674bca";
-import { BACK_MISSED, BACK_PLAYED, FEW_GAMES, FEW_ROLE_GAMES, smallSampleOf } from "./small-sample.js?v=8f2c63674bca";
-import { noCellHtml, noTagHtml } from "./no-picks.js?v=8f2c63674bca";
+} from "./board-util.js?v=e31615b01e75";
+import { bumpControlHtml, bumpFigureHtml } from "./bump-control.js?v=e31615b01e75";
+import { rowPin } from "./lateswap-panel.js?v=e31615b01e75";
+import { oppCellInner, paceCellInner, oppStripHtml, oppSort, paceSort } from "./opp-view.js?v=e31615b01e75";
+import { tonightRate, isNum, projAside, doubtfulNow, outFor, valuePer1k } from "./figures.js?v=e31615b01e75";
+import { starterChipHtml, undoChipHtml, adjTagHtml } from "./board-marks.js?v=e31615b01e75";
+import { adjText } from "./console-engine.js?v=e31615b01e75";
+import { stepHtml, wholeText } from "./min-step.js?v=e31615b01e75";
+import { tgMin } from "./lineup-proposals.js?v=e31615b01e75";
+import { BACK_MISSED, BACK_PLAYED, FEW_GAMES, FEW_ROLE_GAMES, smallSampleOf } from "./small-sample.js?v=e31615b01e75";
+import { noCellHtml, noTagHtml } from "./no-picks.js?v=e31615b01e75";
 
 /**
  * The Value column's scale for tonight (Adam 5:27 PM 12-10: a smooth scale relative to the night, no top-N buckets). Pure; computed once per render over the whole slate.
@@ -84,15 +84,23 @@ export const FIG_COLS = {
     label: "Min",
     cls: "num",
     title: "no minutes in this pull",
-    head: "Minutes: tonight's minutes on this board (click a figure to type your own)",
+    head: "Minutes: tonight's minutes on this board, the average of Min 1 and Min 2 (click a figure to type your own)",
   },
-  // New min (Adam 4:48 PM 12-23, question M-100): the server's new_min and new_min_note (minutes2/board-figure.js); read-only, nothing else reads it
+  // Min 1 and Min 2: the two minutes models, each alone and read-only, that Min is the average of (minutes-blend.js). Min 1 is the plan's own main_minutes (minutes/board.js puts it on ours); Min 2 the server's
+  // new_min and new_min_note (minutes2/board-figure.js), a field no calculation reads: its half of Min comes through the plan
+  main_min: {
+    key: "main_min",
+    label: "Min 1",
+    cls: "num minone",
+    title: "no figure from the main minutes model",
+    head: "Min 1: our main minutes model alone. Min is the average of Min 1 and Min 2, then your own changes",
+  },
   new_min: {
     key: "new_min",
-    label: "New min",
-    cls: "num newmin",
-    title: "no figure from the separate minutes model",
-    head: "New min: the separate learned minutes model, view only; nothing uses it",
+    label: "Min 2",
+    cls: "num minone",
+    title: "no figure from the second minutes model",
+    head: "Min 2: the second minutes model alone. Min is the average of Min 1 and Min 2, then your own changes",
   },
   // This season's figures from Basketball-Reference, attached by the server (usage/board_figures.js); each player's
   // *_note says why a figure is missing, and *_tag marks last season's figure ("LY") or a 1-2 game sample ("1g", "2g").
@@ -197,6 +205,7 @@ const FAM = {
   solo_own: "p",
   tg_own: "p",
   minutes: "p",
+  main_min: "p",
   new_min: "p",
   dk_tonight: "p",
   min_swing: "p",
@@ -216,6 +225,7 @@ const RUN = {
   floor: "floor",
   floor_value: "floor",
   minutes: "min",
+  main_min: "min",
   new_min: "min",
   dk_tonight: "rate",
   min_swing: "rate",
@@ -368,7 +378,9 @@ export const sortValue = (p, key) =>
           ? oppSort(p)
           : key === "pace"
             ? paceSort(p)
-            : p[key];
+            : key === "main_min"
+              ? p.ours?.main_minutes
+              : p[key];
 /** The Proj cell's hover under our minutes engine: why his figure is missing, or ours against TwoGun's; null on TwoGun's own figures. */
 export function projTitle(p) {
   if (p.proj_note) return p.proj_note;
@@ -503,6 +515,12 @@ function figCell(k, p, x) {
     return v == null
       ? `<td class="${col.cls}"><span class="v">${dash(k === "tg_own" ? col.title : (p.solo_own_note ?? col.title))}</span></td>`
       : `<td class="${col.cls}" title="${esc(withWhy(why))}"><span class="v">${v.toFixed(1)}%</span></td>`;
+  }
+  if (k === "main_min") {
+    const m = p.ours?.main_minutes;
+    return isNum(m)
+      ? `<td class="${col.cls}" title="${esc(withWhy(col.head))}"><span class="v">${m.toFixed(1)}</span></td>`
+      : `<td class="${col.cls}">${dash(col.title)}</td>`;
   }
   if (k === "new_min")
     return isNum(v)

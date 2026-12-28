@@ -54,7 +54,7 @@ export function smallSampleOf(p, tag = false) {
   if (s.here < FEW_GAMES) why.push(tag ? count(s.here, `${p.team} game`) : `${count(s.here, "game")} with ${p.team}`);
   if (s.back && s.back.since < BACK_PLAYED) {
     const { since, missed } = s.back;
-    const short = since ? `missed ${missed} · ${count(since, "game")} back` : `missed last ${missed}`;
+    const short = since ? `back ${count(since, "game")}` : `missed last ${missed}`;
     why.push(tag ? short : `${count(since, "game")} since missing ${missed}`);
   }
   const starting = p.role_tonight === "starter",

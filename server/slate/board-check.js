@@ -7,17 +7,18 @@
 //     that raised cap (ours.raised_ceiling) instead, counted and named as left out of it (G62). Exempt only typed minutes (marks.minutes by "you", undo true) and a standing minutes override in use (ours.standing_min).
 //  3. stored_override: a number a send wrote (listed in auto.proj / auto.min) must equal what the engine computes now; Adam's own number passes. A man Out has his stored minutes set aside, said.
 //  4. hidden_by_lower_source / conflict: board-check-sources.js.
-//  5. team_240: each team's playing minutes, as shown, add to TEAM_MINUTES within TEAM_TOL. A team off only by his own marks (the Console's "Without your marks" total is within TEAM_TOL) is exempt, named with what they add (Adam 10:16 AM 12-04); marksOf supplies it (board-check-marks.js).
+//  5. team_240: each team's playing minutes, as shown, add to TEAM_MINUTES and what its men stand off the fit by their own steps (minutes-blend.js offFit), within TEAM_TOL. A team off only by his own marks (the Console's "Without your marks" total is within TEAM_TOL) is exempt, named with what they add (Adam 10:16 AM 12-04); marksOf supplies it (board-check-marks.js).
 //  6. opponent_factors: on a slate with games, every team's DK/min carries tonight's opponent (checkOpponent); the teams that do not are one failure naming them.
 //  7. player_names: every source's men on tonight's teams are matched to the right man (names-check.js; Adam 3:11 PM 12-16). A man who cannot be matched, or two claiming one row, is a failure with his team and
 //     the source; he is settled by one line in data/players/aliases.json.
 //  8. starter_under_bench: a starter nothing holds is not under a bench man of his own team at his spot, nor left short of his room while one took open minutes there (checkStarters).
 //  The role checks of 12-02 (bench_above_starter, start_cap, role_floor) went with the tier engine and rule R15 (retired 12-04, the minutes rebuild: the predictor plus RULES.md R20-R24 set no role
 //  floor or bench order), so nothing of the plan is judged against them.
-import { isNum, round2 } from "../../figures.js?v=8f2c63674bca";
-import { effectiveProjection, PROJ_TOL, MIN_TOL } from "./overrides.js?v=8f2c63674bca";
-import { marksOrNone } from "./mode-marks.js?v=8f2c63674bca";
-import { checkHiddenByLowerSource } from "./board-check-sources.js?v=8f2c63674bca";
+import { isNum, round2 } from "../../figures.js?v=e31615b01e75";
+import { effectiveProjection, PROJ_TOL, MIN_TOL } from "./overrides.js?v=e31615b01e75";
+import { marksOrNone } from "./mode-marks.js?v=e31615b01e75";
+import { blendMove, offFit } from "../../minutes-blend.js?v=e31615b01e75";
+import { checkHiddenByLowerSource } from "./board-check-sources.js?v=e31615b01e75";
 
 export { PROJ_TOL, MIN_TOL }; // one copy, in overrides.js (the board's own stale test uses them too)
 export const TEAM_MINUTES = 240; // regulation; overtime is never counted (the engine's box minutes are overtime-scaled to 240)
@@ -183,18 +184,19 @@ function checkCeiling(players, c) {
   }
 }
 
-/** The step that put a starter where he is: the move that took most off him, else his own normal, the first one. */
+/** The step that put a starter where he is before the second model's half: the move that took most off him, else his own normal, the first one. */
 const stepOf = (moves) => {
   const down = (moves ?? [])
     .slice(1)
-    .filter((m) => m.delta < 0)
+    .filter((m) => m.delta < 0 && m.step !== "blend")
     .sort((a, b) => a.delta - b.delta)[0];
   return (down ?? moves?.[0])?.words ?? "no step is on file for him";
 };
 
 /**
  * Check 8: a starter nothing holds (no return ramp, limit or number of Adam's) is not under a bench man of his own team at his spot, and a fill-in starter is not left short of how far he goes while a bench man at his spot
- * took open minutes. Judged by his own team's men alone, never by a set figure. A man on a view saved before the spots were kept is not judged.
+ * took open minutes. Judged by his own team's men alone, never by a set figure, and on every man's minutes before the second model's half: that half follows none of these rules, so a man it alone puts over or under
+ * another is no fault. A man on a view saved before the spots were kept is not judged.
  */
 function checkStarters(players, c) {
   const his = (o) => o.standing_min === true || o.marks?.minutes?.by === "you" || o.held === "own";
@@ -203,16 +205,19 @@ function checkStarters(players, c) {
   );
   // a starter at his own high is no failure under a bench man: his number is his own games' and nobody else's
   const judged = (o) => o.tier === "starter" && !o.held && o.moves?.[0]?.own_high !== true;
+  const before = (o) => o.minutes - offFit(o.moves).half,
+    halfWords = (...list) => (list.some((o) => offFit(o.moves).half !== 0) ? " before the second model's half" : "");
   for (const p of men.filter((x) => judged(x.ours))) {
     const o = p.ours,
+      had = before(o),
+      // how far he goes by the main model: the second model's half may stand past it
+      upper = blendMove(o.moves)?.reach ?? o.upper,
       bench = men.filter((x) => x.team === p.team && x.ours.tier !== "starter" && x.ours.spot === o.spot),
-      over = bench
-        .filter((x) => x.ours.minutes > o.minutes + MIN_TOL)
-        .sort((a, b) => b.ours.minutes - a.ours.minutes)[0],
+      over = bench.filter((x) => before(x.ours) > had + MIN_TOL).sort((a, b) => before(b.ours) - before(a.ours))[0],
       // what he gave back to a bench man by their games together is no room left open
       gave = (o.moves ?? []).filter((m) => m.step === "together").reduce((s, m) => s - m.delta, 0),
       took =
-        o.fill_in && o.minutes + gave < o.upper - MIN_TOL
+        o.fill_in && had + gave < upper - MIN_TOL
           ? bench.find((x) => (x.ours.moves ?? []).some((m) => m.step === "open" && m.delta > MIN_TOL))
           : null;
     if (over)
@@ -220,9 +225,9 @@ function checkStarters(players, c) {
         fail(
           "starter_under_bench",
           p,
-          o.minutes,
-          over.ours.minutes,
-          `${p.name} starts at ${o.spot} with ${f1(o.minutes)} minutes, under ${over.name}'s ${f1(over.ours.minutes)} off the bench there: ${stepOf(o.moves)}`,
+          round2(had),
+          round2(before(over.ours)),
+          `${p.name} starts at ${o.spot} with ${f1(had)} minutes${halfWords(o, over.ours)}, under ${over.name}'s ${f1(before(over.ours))} off the bench there: ${stepOf(o.moves)}`,
         ),
       );
     else if (took)
@@ -230,9 +235,9 @@ function checkStarters(players, c) {
         fail(
           "starter_under_bench",
           p,
-          o.minutes,
-          o.upper,
-          `${p.name} starts at ${o.spot} with ${f1(o.minutes)} minutes and room up to ${f1(o.upper)}, but ${took.name} took open minutes there off the bench: ${stepOf(o.moves)}`,
+          round2(had),
+          upper,
+          `${p.name} starts at ${o.spot} with ${f1(had)} minutes${halfWords(o)} and room up to ${f1(upper)}, but ${took.name} took open minutes there off the bench: ${stepOf(o.moves)}`,
         ),
       );
   }
@@ -317,8 +322,8 @@ function playsOf(p, slate) {
 
 /**
  * Check 5's decision for a team whose shown total is off TEAM_MINUTES by more than TEAM_TOL (Adam 10:16 AM 12-04: his own minutes and marks are not an alert).
- * m: the Console's team figures for the team, { without (the "Without your marks" total), rose (the minutes that run's own starters stand over the fit to 240, part of its total by the model's own rule: his marks
- * can put other men in the five on show, whose rise says nothing of it) } or { problem }, or null when no source of them is wired. Pure.
+ * m: the Console's team figures for the team, { without (the "Without your marks" total), rose (the minutes that run's own men stand off the fit to 240, the starters at their highs and the second model's half,
+ * part of its total by the model's own rule: his marks can put other men in the five on show, whose rise says nothing of it) } or { problem }, or null when no source of them is wired. Pure.
  * Returns { kind: "fail" } (the team is off even without his marks, or no source is wired: as before), { kind: "unknown", why } (G62: said as unchecked) or { kind: "exempt", add, without, line }.
  */
 export function teamMarksVerdict(team, sum, m) {
@@ -338,23 +343,33 @@ export function teamMarksVerdict(team, sum, m) {
   };
 }
 
-/** What a starter stands over the team's fit to 240, under it when negative (predictor-core.js startersOwn: he stands at his own high whatever the fit gave him; Adam 12-27). */
-const starterRise = (p) => p.ours?.moves?.[0]?.over_fit ?? 0;
+/** Puts on a team what a man of it stands off the fit to 240 by his own steps (minutes-blend.js offFit). */
+function addOff(t, p) {
+  const { rose, half } = offFit(p.ours?.moves);
+  t.rose += rose;
+  t.half += half;
+}
 
-/** Check 5: each team's playing minutes, as shown, add to 240 and what its starters stand over it (starterRise), within TEAM_TOL; a team off only by his own marks is left out, named (c.marksOf: team -> { without } | { problem }, asked only for a team off 240). */
+/** What a team's men should add to beside the 240, in words: what its starters stand over it and the second model's half; "" with neither. */
+function expectedWords({ rose, half }) {
+  const by = f1(Math.abs(half));
+  return `${rose > 0 ? ` and the ${f1(rose)} its starters stand over it` : ""}${by === "0.0" ? "" : half > 0 ? `, plus the ${by} the second model's half adds` : `, less the ${by} the second model's half takes off`}`;
+}
+
+/** Check 5: each team's playing minutes, as shown, add to 240 and what its men stand off it (addOff), within TEAM_TOL; a team off only by his own marks is left out, named (c.marksOf: team -> { without } | { problem }, asked only for a team off 240). */
 function checkTeams(players, slate, c) {
   const teams = new Map();
   for (const p of players) {
-    const t = teams.get(p.team) ?? { sum: 0, rose: 0, missing: [] },
+    const t = teams.get(p.team) ?? { sum: 0, rose: 0, half: 0, missing: [] },
       plays = playsOf(p, slate);
     if (plays === null || (plays && !isNum(p.minutes))) t.missing.push(p.name);
     else if (plays) {
       t.sum += p.minutes;
-      if (slate.proj_source === "ours") t.rose += starterRise(p);
+      if (slate.proj_source === "ours") addOff(t, p);
     } else if (isNum(p.ours?.late_scratch?.minutes)) {
       // scratched after his team's start: nobody takes his minutes, so the team is checked with them in
       t.sum += p.ours.late_scratch.minutes;
-      t.rose += starterRise(p);
+      addOff(t, p);
       c.ex.add(
         "team_240",
         "a man scratched after his team's start, whose minutes nobody takes, is counted as he stood",
@@ -372,7 +387,9 @@ function checkTeams(players, slate, c) {
       );
       continue;
     }
-    if (Math.abs(t.sum - t.rose - TEAM_MINUTES) <= TEAM_TOL) continue;
+    const expected = TEAM_MINUTES + t.rose + t.half,
+      steps = expectedWords(t);
+    if (Math.abs(t.sum - expected) <= TEAM_TOL) continue;
     const v = teamMarksVerdict(team, t.sum, c.marksOf ? c.marksOf(team) : null);
     if (v.kind === "exempt") {
       c.ex.add("team_240", v.line);
@@ -388,8 +405,8 @@ function checkTeams(players, slate, c) {
       name: null,
       team,
       shown: round2(t.sum),
-      expected: round2(TEAM_MINUTES + t.rose),
-      why: `${team}'s playing men add to ${f1(t.sum)} minutes, not ${f1(TEAM_MINUTES + t.rose).replace(/\.0$/, "")}${t.rose > 0 ? ` (${TEAM_MINUTES} and the ${f1(t.rose)} its starters stand over it)` : ""} (allowed: within ${TEAM_TOL})`,
+      expected: round2(expected),
+      why: `${team}'s playing men add to ${f1(t.sum)} minutes, not ${f1(expected).replace(/\.0$/, "")}${steps ? ` (${TEAM_MINUTES}${steps})` : ""} (allowed: within ${TEAM_TOL})`,
     });
   }
 }

@@ -12,13 +12,13 @@
 // in the data repo (the key then also needs Contents read and write there), the cloud job started with salary_upload=<its path> and followed as above.
 // With the pull relay set (relay-pull.js RELAY_ADDRESS, handed in by site.js) a press, an upload and the status go through it and no key is ever asked for; the key and all that is
 // said of it above are then only the way back when the relay is silent and this browser still keeps one. The site repo is public, so its files are read with no key.
-import { adoptFresh } from "./static-api.js?v=8f2c63674bca";
-import { poolRowWhy, hasDkId } from "../server/slate/out-pool.js?v=8f2c63674bca";
-import { pullLine, buildSources, etStamp, cloudState, newestDone, publishedChanges } from "../pull-now.js?v=8f2c63674bca";
-import { isSalarySlate } from "../pull-causes.js?v=8f2c63674bca";
-import { feedsOf, feedRows } from "../pull-now-fresh.js?v=8f2c63674bca";
-import { officialLine } from "../official-line.js?v=8f2c63674bca";
-import { deployOutcome, deployRunsUrl } from "../deploy-outcome.js?v=8f2c63674bca";
+import { adoptFresh } from "./static-api.js?v=e31615b01e75";
+import { poolRowWhy, hasDkId } from "../server/slate/out-pool.js?v=e31615b01e75";
+import { pullLine, buildSources, etStamp, cloudState, newestDone, publishedChanges } from "../pull-now.js?v=e31615b01e75";
+import { isSalarySlate } from "../pull-causes.js?v=e31615b01e75";
+import { feedsOf, feedRows } from "../pull-now-fresh.js?v=e31615b01e75";
+import { officialLine } from "../official-line.js?v=e31615b01e75";
+import { deployOutcome, deployRunsUrl } from "../deploy-outcome.js?v=e31615b01e75";
 import {
   readChosen,
   sendChosen,
@@ -27,8 +27,8 @@ import {
   sentFirst,
   randomTag,
   UPLOAD_ASK,
-} from "./site-upload.js?v=8f2c63674bca"; // the site's Upload salary file rides this runner (Adam 10:21 AM 12-09)
-import { createRelayPull, asGitHubRun, asJobs } from "./relay-pull.js?v=8f2c63674bca";
+} from "./site-upload.js?v=e31615b01e75"; // the site's Upload salary file rides this runner (Adam 10:21 AM 12-09)
+import { createRelayPull, asGitHubRun, asJobs } from "./relay-pull.js?v=e31615b01e75";
 
 export const DATA_REPO = "abragmania/NBADFSRankings";
 export const SITE_REPO = "abragmania/nba-dfs-rankings-site";
@@ -135,7 +135,7 @@ import {
   siteCaughtUp,
   runJobsNeeded,
   cloudEntries as siteCloudEntries,
-} from "../cloud-run.js?v=8f2c63674bca";
+} from "../cloud-run.js?v=e31615b01e75";
 export { runVerdict, NOT_PUBLISHED, notPublishedWhy, siteCaughtUp, runJobsNeeded, siteCloudEntries };
 
 /**

@@ -5,18 +5,19 @@
 //     rise takes from a bench man is shared as the two have shared their minutes when both played (settleTogether).     6. minutes-moves.js: what moved him, in words.
 // Nothing reads who was out in a man's past games: every night is its own set of absences (Adam 5:27 PM 12-17). The five is always given. No salary enters it. Pure, no file or environment reads (the page loads
 // this file): the learner and the box reads are in server/minutes/minutes-predictor.js.
-import { isNum } from "./is-num.js?v=8f2c63674bca";
-import { NEAR_SPOT, STARTER_SHARE, byHisHand, rotationTonight, sitOut } from "./rotation-tonight.js?v=8f2c63674bca";
-import { TEAM_MINUTES, GAME_MAX, mostOf, ownFigures, settleTogether, starterMean } from "./team-minutes.js?v=8f2c63674bca";
-import { PLAYS_SPOT, SPOTS, SPOT_MIN, bigAndSmall, mainSpot, playsOf, posOverlap, spotsTonight } from "./team-spots.js?v=8f2c63674bca";
-import { FORCED_FLOOR, coverOf, freshShare, teamNeed, tierAt } from "./team-need.js?v=8f2c63674bca";
-import { movesOf, starterMoves, whyLine } from "./minutes-moves.js?v=8f2c63674bca";
-import { benchClaims } from "./bench-claims.js?v=8f2c63674bca";
-import { crowdedNights } from "./team-trim.js?v=8f2c63674bca";
-import { holdOf, rampReal } from "./return-ramp.js?v=8f2c63674bca";
-import { dressedFigure, towardNeed } from "./role-mean.js?v=8f2c63674bca";
-export { posOverlap } from "./team-spots.js?v=8f2c63674bca";
-export { profileToJson, profileFromJson, chartToJson, chartFromJson } from "./predictor-json.js?v=8f2c63674bca";
+import { isNum } from "./is-num.js?v=e31615b01e75";
+import { NEAR_SPOT, STARTER_SHARE, byHisHand, rotationTonight, sitOut } from "./rotation-tonight.js?v=e31615b01e75";
+import { TEAM_MINUTES, GAME_MAX, mostOf, ownFigures, settleTogether, starterMean } from "./team-minutes.js?v=e31615b01e75";
+import { PLAYS_SPOT, SPOTS, SPOT_MIN, bigAndSmall, mainSpot, playsOf, posOverlap, spotsTonight } from "./team-spots.js?v=e31615b01e75";
+import { FORCED_FLOOR, coverOf, freshShare, teamNeed, tierAt } from "./team-need.js?v=e31615b01e75";
+import { movesOf, starterMoves, whyLine } from "./minutes-moves.js?v=e31615b01e75";
+import { benchClaims } from "./bench-claims.js?v=e31615b01e75";
+import { blendTeam, withBlend } from "./minutes-blend.js?v=e31615b01e75";
+import { crowdedNights } from "./team-trim.js?v=e31615b01e75";
+import { holdOf, rampReal } from "./return-ramp.js?v=e31615b01e75";
+import { dressedFigure, towardNeed } from "./role-mean.js?v=e31615b01e75";
+export { posOverlap } from "./team-spots.js?v=e31615b01e75";
+export { profileToJson, profileFromJson, chartToJson, chartFromJson } from "./predictor-json.js?v=e31615b01e75";
 
 export const TEAM_MIN = TEAM_MINUTES;
 export const BENCH_SLOTS = 8;
@@ -54,13 +55,14 @@ function benchFigure(man, long) {
 }
 
 /**
- * The team's projected rows: [{ bbr_id, min, slot ("starter" | "bench" | "out"), seat, spot (where he starts, or where he plays most), own (his normal by his own games and role, or Adam's usual for him), plain (the same
+ * The team's projected rows: [{ bbr_id, min, main (the main model's own, before the second model's half and any drag), slot ("starter" | "bench" | "out"), seat, spot (where he starts, or where he plays most), own (his normal by his own games and role, or Adam's usual for him), plain (the same
  * without that), normal, upper (his normal and how far he goes, as eased in and limited tonight), computed (what he claims), part (0: no man is handed an Out man's minutes by name), cap (the most he can be given), fill_in
  * (he starts and is not a usual starter), held (what holds him: "ramp" | "restriction" | "limit" | "own" | null), moves ([{ step, delta, words }] adding to min), number (what the learner holds his real minutes against), why }] with
  * `notes`. opts: starters (the five), out (Set), roster, pos (Map id -> position), spots (Map id -> { spot: share of his minutes there this season }; none for a man: his position alone), chart ({ his, backup }),
  * forceRole (Map id -> "bp" | "b", his Bench+ or Bench mark), ramp (return-ramp.js rampOf), order (predictor-chart.js chartOrder), listed (Set: on tonight's injury report), idle (idle-bench.js idleOf), set (Map id ->
  * { usual, cap, restriction }: Adam's overrides in force and a news restriction), numbered (Set: the men whose minutes are his own number, put on after this run, so no drag moves them), board (Set of the ids the
- * 240 is shown over; none: everyone playing), nameOf (id -> his name, for the words). Each null where the caller has none. Pure.
+ * 240 is shown over; none: everyone playing), second (Map id -> the second model's minutes, second-minutes.js secondMinutes: each man's minutes are then half of each, minutes-blend.js, and a man it blended or has no
+ * figure for carries `blend` { main, second, held } on his row; null: the main model alone), lacks (Map id -> why the second model has no games of his, second-minutes.js secondLacks), nameOf (id -> his name, for the words). Each null where the caller has none. Pure.
  */
 export function projectTeam(
   profile,
@@ -79,6 +81,8 @@ export function projectTeam(
     set = new Map(),
     numbered = new Set(),
     board = null,
+    second = null,
+    lacks = new Map(),
     nameOf = String,
   } = {},
 ) {
@@ -147,12 +151,20 @@ export function projectTeam(
     starts = startersOwn(men, S);
   // the bench's words name who gave the extra: never a starter, who gave nothing in the end
   if (S.trim?.by) S.trim = { ...S.trim, by: new Map([...S.trim.by].filter(([id]) => !starts.has(id))) };
+  // then half of each man's minutes is the second model's; starts and S.first keep the main model's own, which its words add up to
+  const blend = blendTeam(men, S.min, starts, second, lacks);
   // last, his drags on the bench: what changes hands passes between the men of a drag alone (bench-claims.js); S.first keeps the minutes before it
-  const claimed = benchClaims(men, S.min, { over: order?.over ?? [], numbered, line: order?.ids ?? [], nameOf });
+  const claimed = benchClaims(men, blend.min, { over: order?.over ?? [], numbered, line: order?.ids ?? [], nameOf });
   S.min = claimed.min;
   S.passed = claimed.passed;
-  const rows = roster.map((id) => rowOf(id, men.get(id), { profile, seats, S, nameOf, own: starts.get(id) ?? null }));
-  rows.notes = notesOf({ profile, seats, S, men, pos, healthy, usual, unneeded, starts });
+  const rows = roster.map((id) =>
+    rowOf(id, men.get(id), {
+      ...{ profile, seats, S, nameOf },
+      own: starts.get(id) ?? null,
+      blend: blend.by.get(id) ?? null,
+    }),
+  );
+  rows.notes = notesOf({ profile, seats, S, men, pos, healthy, usual, unneeded, starts, blend });
   return rows;
 }
 
@@ -485,17 +497,19 @@ function manOf(profile, id, { seat, spot, plays, set, ramp, mates, kept, top, id
   };
 }
 
-/** One row of the answer; a man playing but off the board holds what he claims, outside the 240. */
-function rowOf(id, m, { profile, seats, S, nameOf, own = null }) {
+/** One row of the answer; a man playing but off the board holds what he claims, outside the 240. own: startersOwn's for him; blend: minutes-blend.js blendOf's; each null with none. */
+function rowOf(id, m, { profile, seats, S, nameOf, own = null, blend = null }) {
   if (!m) return { bbr_id: id, min: 0, slot: "out", why: "out tonight" };
   const most = Math.min(GAME_MAX, m.limit ?? GAME_MAX),
     plan = m.fixed || m.seat === "five" || m.seat === "rotation",
     claim = S.claim.get(id) ?? (plan ? Math.min(m.normal, most) : 0),
-    min = own?.to ?? S.min.get(id) ?? claim,
+    min = (own ? (blend?.to ?? own.to) : S.min.get(id)) ?? claim,
     // a starter at his own high: the figures beside his minutes are his own too, never the fit's
     high = own?.high ?? null,
     dragged = own ? [] : (S.passed?.get(id) ?? []),
-    upper = high ? min : Math.max(claim, Math.min(m.upper, mostOf(m)), own?.to ?? 0, dragged.length ? min : 0),
+    // how far he goes by the main model, which its words speak of; the blend and a drag may take his minutes past it
+    ownUpper = high ? own.to : Math.max(claim, Math.min(m.upper, mostOf(m)), own?.to ?? 0),
+    upper = high ? min : blend || dragged.length ? Math.max(ownUpper, min) : ownUpper,
     // a man the settled team gave nothing has no spots of his own there: his drag's minutes stand where he plays
     spotted = Object.values(S.x?.get(id) ?? {}).some((v) => v > 0) ? S.x.get(id) : dragged.length ? m.at : {},
     shared = own ? [] : (S.shared.get(id) ?? []).map((s) => ({ ...s, name: nameOf(s.other) })),
@@ -516,7 +530,7 @@ function rowOf(id, m, { profile, seats, S, nameOf, own = null }) {
       fixed: m.own,
       claim,
       open: S.open,
-      upper,
+      upper: blend ? ownUpper : upper,
       asked: S.asked,
       flow: m.need && plan ? Math.max(0, claim - Math.min(m.base, most)) : 0,
       flowWords: m.needWords ?? "",
@@ -526,11 +540,12 @@ function rowOf(id, m, { profile, seats, S, nameOf, own = null }) {
       trim: S.trim ?? null,
       nameOf,
     },
-    moves = high ? starterMoves(line) : movesOf(line);
+    moves = withBlend(high ? starterMoves(line) : movesOf(line), blend, !high && upper > ownUpper ? ownUpper : null);
   return {
     ...{
       bbr_id: id,
       min,
+      main: line.min,
       slot: m.seat === "five" ? "starter" : "bench",
       seat: m.seat,
       spot: m.spot ?? mainSpot(m.plays),
@@ -544,6 +559,7 @@ function rowOf(id, m, { profile, seats, S, nameOf, own = null }) {
     ...{ normal: high ? min : Math.min(m.normal, most), upper },
     ...{ fill_in: m.seat === "five" && !high && m.f.fillIn, held: heldBy(m) },
     ...{ number: high ? min : Math.max(claim, min), moves, why: S.min.has(id) ? whyLine(moves, min) : "" },
+    ...(blend ? { blend: { main: blend.main, second: blend.second, held: blend.held } } : {}),
     figure: {
       ...(high ? { v: high.v, of: high.big ? "b" : "s", high } : m.f),
       seat: m.seat,
@@ -566,18 +582,20 @@ function atSpots(at, min) {
 }
 const heldBy = (m) => (m.fixed ? "own" : m.limitBy ? m.limitBy.kind : m.hold ? "ramp" : null);
 
-/** What the run says of the team, by box-score id, for the plan's notes, each number as it is shown: starts (startersOwn's) are where the five really stand. */
-function notesOf({ profile, seats, S, men, pos, healthy, usual, unneeded, starts }) {
+/** What the run says of the team, by box-score id, for the plan's notes: starts (startersOwn's) are where the main model has the five, blend (blendTeam's) what the second model's half then moved. */
+function notesOf({ profile, seats, S, men, pos, healthy, usual, unneeded, starts, blend }) {
   const outs = seats.freed,
     placed = [...healthy, ...outs].filter((id) => profile.byId.has(id) || healthy.includes(id)),
     on = [...men].filter(([id]) => S.min.has(id)),
-    rose = [...starts.values()].reduce((s, o) => s + o.over_fit, 0),
+    // what nobody could take, once the starters stand off the fit
+    open = S.short - [...starts.values()].reduce((s, o) => s + o.over_fit, 0),
+    half = [...blend.by.values()].reduce((s, b) => s + b.to - b.main, 0),
     // own: the ramp eased his own high, not the normal the team was fitted on
     rampOn = (id, m) => (starts.get(id)?.high ? { ...starts.get(id).hold, own: true } : m.hold);
   return {
     posMissing: pos.size ? placed.filter((id) => !pos.has(id)) : [],
-    // what nobody could take, as the total shown has it: the starters stand off the fit
-    short: S.short > 0 ? Math.max(0, r3(S.short - rose)) : 0,
+    // a team the main model leaves short is said short by its shown total, the second model's half in it; one that half alone takes under 240 is not short of men
+    short: S.short > 0 && open >= 0.05 ? Math.max(0, r3(open - half)) : 0,
     fresh: on
       .filter(([, m]) => m.seat === "five" && m.f.fillIn && !m.high)
       .map(([id, m]) => [id, { spot: m.spot, upper: starts.get(id)?.to ?? m.upper }]),
@@ -605,12 +623,24 @@ function notesOf({ profile, seats, S, men, pos, healthy, usual, unneeded, starts
 }
 
 /**
- * One team's minutes with the men by key. men: [{ key, id }]; five: keys of the five; out: Set of keys not playing; forceRole, set: Maps by key; board: Set of keys; the rest: projectTeam's, by box-score id. Returns
+ * One team's minutes with the men by key. men: [{ key, id }]; five: keys of the five; out: Set of keys not playing; forceRole, set, second, lacks: Maps by key; board: Set of keys; the rest: projectTeam's, by box-score id. Returns
  * { byKey: Map key -> projectTeam's row with `minutes`, notes: projectTeam's with each id as its key }. nameOf: a key's name. Pure.
  */
 export function predictTeamMinutes(
   profile,
-  { men, five, out, forceRole = null, set = null, numbered = [], board = null, nameOf = String, ...rest },
+  {
+    men,
+    five,
+    out,
+    forceRole = null,
+    set = null,
+    numbered = [],
+    board = null,
+    second = null,
+    lacks = null,
+    nameOf = String,
+    ...rest
+  },
 ) {
   const idOf = new Map(men.map((m) => [m.key, m.id])),
     keyOf = new Map(men.map((m) => [m.id, m.key])),
@@ -625,6 +655,8 @@ export function predictTeamMinutes(
     set: byIdOf(set),
     numbered: new Set(idsOf(numbered)),
     board: board ? new Set(idsOf(board)) : null,
+    second: second ? byIdOf(second) : null,
+    lacks: byIdOf(lacks),
     nameOf: (id) => nameOf(keyOf.get(id)),
   });
   const n = rows.notes,

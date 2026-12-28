@@ -4,25 +4,26 @@
 // The usage table is not needed for minutes, so it is passed as not loaded (the table is async; the check is not).
 // In the app the inputs come from the server's one keeper (whatif-temp.js keptInputs, under USAGE_MINUTES_ONLY): reading them was about 1 s of every board load with a team off 240, and they are
 // read again as soon as any file they were made from changes; the scenarios file is read here on every check, so his latest marks always count.
-import { throwIfCodeFault } from "../lib/bad-input.js?v=8f2c63674bca";
-import { readScenarios } from "./scenarios.js?v=8f2c63674bca";
-import { readSlate } from "./store.js?v=8f2c63674bca";
-import { buildInputs } from "../../site/shim/app-only.js?v=8f2c63674bca";
-import { USAGE_MINUTES_ONLY } from "./whatif-temp.js?v=8f2c63674bca";
-import { buildModel, calc } from "../../console-model.js?v=8f2c63674bca";
-import { keyOf, teamFor } from "../../console-engine.js?v=8f2c63674bca";
-import { tierScenario, tierUse } from "../../console-tier.js?v=8f2c63674bca";
+import { throwIfCodeFault } from "../lib/bad-input.js?v=e31615b01e75";
+import { readScenarios } from "./scenarios.js?v=e31615b01e75";
+import { readSlate } from "./store.js?v=e31615b01e75";
+import { buildInputs } from "../../site/shim/app-only.js?v=e31615b01e75";
+import { USAGE_MINUTES_ONLY } from "./whatif-temp.js?v=e31615b01e75";
+import { buildModel, calc } from "../../console-model.js?v=e31615b01e75";
+import { keyOf, teamFor } from "../../console-engine.js?v=e31615b01e75";
+import { tierScenario, tierUse } from "../../console-tier.js?v=e31615b01e75";
+import { offFit } from "../../minutes-blend.js?v=e31615b01e75";
 
-/** What the starters of the run without his marks stand over the team's fit to 240 (predictor-core.js startersOwn's over_fit, on each one's first move): that run's own, as his marks can put other men in the five on
+/** What the men of the run without his marks stand off the team's fit to 240 (minutes-blend.js offFit: the starters at their own highs, then the second model's half): that run's own, as his marks can put other men in the five on
  *  show. The same calculation calc's minutes come from (console-ours.js oursFor), asked for its plan. 0 for a team our minutes cannot be worked for. Pure. */
 function roseOf(T, S) {
   const team = { ...teamFor(T, S), scenario_key: keyOf(T.tonight) };
   if (!tierUse(team).ok) return 0;
   const { plan } = tierScenario(team, new Set(T.tonight), {}, {}, false, null, { full: true });
-  return [...plan.byId.values()].reduce((sum, e) => sum + (e.moves[0]?.over_fit ?? 0), 0);
+  return [...plan.byId.values()].map((e) => offFit(e.moves)).reduce((sum, o) => sum + o.rose + o.half, 0);
 }
 
-/** Returns marksOf(team) for checkBoard: { without (the Console's total without his marks), rose (what that run's own starters stand over the fit to 240, part of it) }, or { problem } saying why it could not be worked out (G62). Reads once, on the first team asked.
+/** Returns marksOf(team) for checkBoard: { without (the Console's total without his marks), rose (what that run's own men stand off the fit to 240, part of it: roseOf) }, or { problem } saying why it could not be worked out (G62). Reads once, on the first team asked.
  *  inp: the minutes engine's full read of this slate at nowMs a caller already made, used in place of a second one; null reads here. inputsOf: buildInputs, or the app's kept
  *  inputs (keptInputs), called as buildInputs is. On the public site buildInputs is the baked inputs with the visitor's own typed minutes, In and role marks laid on (site-src/shim/app-only.js),
  *  and this runs in the browser (site-src/shim/site-data.js). */

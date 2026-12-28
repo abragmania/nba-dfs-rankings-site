@@ -6,10 +6,12 @@
 //   out     on the Inactive list, a Not With Team or Did Not Dress line, or a Did Not Play line while the day's report had him at any status but Available (rule R42: a hurt man's DNP is
 //           not the coach's). An out game is not one of his games at all.
 // Minutes only, never DK points. No age and no back-to-back input (Adam dropped it).
-import fs from "../../site/shim/fs.js?v=8f2c63674bca";
-import path from "../../site/shim/path.js?v=8f2c63674bca";
-import { nameKey } from "../lib/names.js?v=8f2c63674bca";
-import { injuredStatus } from "../../site/shim/absence.js?v=8f2c63674bca";
+import fs from "../../site/shim/fs.js?v=e31615b01e75";
+import path from "../../site/shim/path.js?v=e31615b01e75";
+import { nameKey } from "../lib/names.js?v=e31615b01e75";
+import { injuredStatus } from "../../site/shim/absence.js?v=e31615b01e75";
+import { teamContext, benchRow } from "../../second-minutes.js?v=e31615b01e75";
+export { teamContext, benchRow, ROTATION } from "../../second-minutes.js?v=e31615b01e75";
 
 export const LINE = ["PG", "SG", "SF", "PF", "C"];
 export const RECENT = 10; // a man's recent form: his last this-many games he was available for
@@ -17,8 +19,6 @@ export const STARTS_KEPT = 15; // the starts a starter's own figure weighs, newe
 export const START_HALF = 5; // a start this many starts back weighs half the newest
 export const START_PRIOR = 0.5; // the team's figure at his spot counts as this much of one start, so a few starts of his own already decide his figure
 export const SPOT_GAMES = 15; // the team's recent games read for its starters' minutes at a spot
-export const ROTATION = 15; // an out man averaging this or more is a rotation man out
-export const TEAM_MINUTES = 240;
 
 export const FEATURES = Object.freeze([
   "avg10", // his minutes per available game, last 10 (a coach's DNP counts 0)
@@ -245,39 +245,6 @@ export function spotMinutes(teamGames, date, mySpots, spotOf, fallback) {
     if (near.length) return mean(near.map((s) => s.min));
   }
   return starters.length ? mean(starters.map((s) => s.min)) : fallback;
-}
-
-/** The team's side of tonight: { left, out_min, out_rot, supply } from its starters' figures, its available bench men's forms and its out men's forms. */
-export function teamContext(starterFigures, benchForms, outForms) {
-  return {
-    left: TEAM_MINUTES - starterFigures.reduce((a, v) => a + v, 0),
-    out_min: outForms.reduce((a, f) => a + f.avg10, 0),
-    out_rot: outForms.filter((f) => f.avg10 >= ROTATION).length,
-    supply: benchForms.reduce((a, f) => a + f.avg10, 0),
-  };
-}
-
-/** One bench man's row for the model, in FEATURES order. */
-export function benchRow(form, ctx) {
-  const naive = ctx.supply > 0 ? (ctx.left * form.avg10) / ctx.supply : 0;
-  return [
-    form.avg10,
-    form.bench10,
-    form.play_share,
-    form.play10_share,
-    form.trend,
-    form.since_dnp,
-    form.season,
-    form.games,
-    form.start_share,
-    form.last,
-    form.out_streak,
-    ctx.left,
-    ctx.out_min,
-    ctx.out_rot,
-    ctx.supply,
-    naive,
-  ];
 }
 
 /**

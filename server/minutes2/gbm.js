@@ -3,6 +3,8 @@
 // minutes his team has left tonight) without the hand-built cross terms a linear model would need, and the leaf floor keeps a tree from chasing one odd night. Splits are searched on
 // quantile bins of each feature (histogram boosting): one fit over a season's bench rows takes about half a second, over four seasons' (64k rows) about 3.5 s, nearly all of it the histogram
 // sums, which keep the plain row order so the model is the same to the last bit as the first version's (tests/minutes2.test.mjs). Pure: no reads, no clock, no randomness.
+// The figure a fitted model gives for a row is predictGbm, in server/board/second-minutes.js, which the browser runs too.
+export { predictGbm } from "../../second-minutes.js?v=e31615b01e75";
 
 export const GBM_DEFAULTS = Object.freeze({ trees: 250, depth: 3, rate: 0.05, minLeaf: 25, bins: 32 });
 
@@ -93,11 +95,6 @@ function grow(g, r, idx, lo, hi, tmp, depth, pred, opt) {
   return { f: best.f, thr: cuts[best.f][best.b], left, right };
 }
 
-function walk(node, x) {
-  while (node.leaf === undefined) node = x[node.f] <= node.thr ? node.left : node.right;
-  return node.leaf;
-}
-
 /** Fits the model: X an array of equal-length numeric rows, y their targets. Returns { base, trees, width }. Throws on empty or ragged input or a non-finite value (a fault upstream, never silently zeroed). */
 export function fitGbm(X, y, options = {}) {
   const opt = { ...GBM_DEFAULTS, ...options };
@@ -135,12 +132,4 @@ export function fitGbm(X, y, options = {}) {
     trees.push(grow(g, r, idx, 0, n, tmp, opt.depth, pred, opt));
   }
   return { base, trees, width };
-}
-
-/** The model's figure for one row. */
-export function predictGbm(model, x) {
-  if (x.length !== model.width) throw new Error(`predictGbm: ${x.length} features, the model takes ${model.width}`);
-  let v = model.base;
-  for (const t of model.trees) v += walk(t, x);
-  return v;
 }
