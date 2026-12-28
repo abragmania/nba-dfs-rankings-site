@@ -4,10 +4,10 @@
 // Only the teams he changed in this page's life, and teams the board already holds an Apply for, are sent: another team's old saved work
 // stays unsent and is named as one line until he next changes that team. What a send holds back (planNotesList) is shown as "partial",
 // never as up to date. Each takes the console's shared state `c`; c.auto is set only by createConsole, so the tests' fake consoles send nothing by themselves.
-import { keyOf } from "./console-engine.js?v=1d17dc07efd5";
-import { calc, hasPins } from "./console-model.js?v=1d17dc07efd5";
-import { saveDirty, seenOf, SYNC_WAIT_MS } from "./console-moves.js?v=1d17dc07efd5";
-import { LOOK } from "./look.js?v=1d17dc07efd5";
+import { keyOf } from "./console-engine.js?v=bd2c68273f1d";
+import { calc, hasPins } from "./console-model.js?v=bd2c68273f1d";
+import { saveDirty, seenOf, SYNC_WAIT_MS } from "./console-moves.js?v=bd2c68273f1d";
+import { LOOK } from "./look.js?v=bd2c68273f1d";
 
 const post = (c, body) =>
   c.api(`/api/slate/${encodeURIComponent(c.slate)}/console/apply`, {

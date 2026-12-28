@@ -149,5 +149,5 @@ export function blendFootText(s) {
       : []),
   ];
   // the team first, then each man inside it (Adam 1:16 to 1:36 PM 12-21)
-  return `Our minutes: ${TEAM} a team, 48 at each spot; each man claims his own normal and the open minutes go to the men who play the spot, the starters first${gaps.length ? `; ${gaps.join("; ")}` : ""}`;
+  return `Our minutes: ${TEAM} a team, 48 at each spot; each man claims his own normal and the open minutes go to the men who play the spot, the bench there before the usual starters; the starters then stand near their own high, so a team may show over ${TEAM}${gaps.length ? `; ${gaps.join("; ")}` : ""}`;
 }

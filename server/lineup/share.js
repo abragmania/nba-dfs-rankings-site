@@ -2,7 +2,7 @@
 // or more men of a set. Pure: optimize.js hands in its search. Who is owed where is one packing of the men owed lineups (Min %, exposure.js) and the rules owed
 // lineups into the lineups left, so two rules no lineup can hold together get lineups of their own. A rule's lineups are spread through the build; a man
 // is still held as late as he can be. A lineup that meets a rule with nobody asking counts for it. Every lineup is the best one left under what it is asked.
-import { planHolds, limitMisses, stuckNote } from "./exposure.js?v=1d17dc07efd5";
+import { planHolds, limitMisses, stuckNote } from "./exposure.js?v=bd2c68273f1d";
 
 const PLAN_STEPS = 2000; // packing steps on top of two for each lineup owed
 

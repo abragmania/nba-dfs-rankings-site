@@ -1,8 +1,8 @@
 // Every step and every set number that can move a player's projected minutes, in the order the code runs, in words anyone can read. Each value is the constant the code itself uses, imported and never typed again, and
 // tests/minutes_steps.test.mjs fails when the code on the path holds a number this list lacks.
 // It reads nothing when run, but it imports constants from server/minutes, server/slate and server/overrides, which the browser is not served: a page shows it through a server answer, never by loading this file.
-import { SPOT_MIN, OVERLAP, PLAYS_SPOT, STAND_FAR } from "./team-spots.js?v=1d17dc07efd5";
-import { TEAM_MINUTES, GAME_MAX, TOGETHER_MIN, TOGETHER_SAY, SHARE_STEP } from "./team-minutes.js?v=1d17dc07efd5";
+import { SPOT_MIN, OVERLAP, PLAYS_SPOT, STAND_FAR } from "./team-spots.js?v=bd2c68273f1d";
+import { TEAM_MINUTES, GAME_MAX, TOGETHER_MIN, TOGETHER_SAY, SHARE_STEP } from "./team-minutes.js?v=bd2c68273f1d";
 import {
   BLOWOUT_MIN,
   ROLE_DECAY,
@@ -17,8 +17,8 @@ import {
   REGULAR_STARTS,
   HIGH_SHARE,
   NEED_SAY,
-} from "./role-mean.js?v=1d17dc07efd5";
-import { MIN_GAP, K_MAX, MOST, OWN_SAY, PAUSE_SHARE, RAMP_TABLE, COMEBACK_MIN } from "./return-ramp.js?v=1d17dc07efd5";
+} from "./role-mean.js?v=bd2c68273f1d";
+import { MIN_GAP, K_MAX, MOST, OWN_SAY, PAUSE_SHARE, RAMP_TABLE, COMEBACK_MIN } from "./return-ramp.js?v=bd2c68273f1d";
 import {
   REGULAR_MIN as REGULAR_BY_MINUTES,
   STEADY_GAMES,
@@ -28,7 +28,7 @@ import {
   REAL_MIN,
   REGULAR_OUT as REGULAR_OUT_SIT,
   JUST_BENCHED_GAMES,
-} from "./rotation-tonight.js?v=1d17dc07efd5";
+} from "./rotation-tonight.js?v=bd2c68273f1d";
 import {
   REGULAR_MIN as REGULAR_OUT,
   FEW_STARTS,
@@ -38,7 +38,7 @@ import {
   DEMOTED_GAMES,
   DEMOTED_SHARE,
   BENCH_PLUS_PLAYS,
-} from "./predictor-core.js?v=1d17dc07efd5";
+} from "./predictor-core.js?v=bd2c68273f1d";
 import {
   FLOW_BENCH,
   FLOW_FIVE,
@@ -50,10 +50,10 @@ import {
   FORCED_FLOOR,
   NEED_MIN,
   TOSS_UP,
-} from "./team-need.js?v=1d17dc07efd5";
-import { GATE } from "./rotation-gate.js?v=1d17dc07efd5";
-import { IDLE_GAMES, IDLE_MOST, TOKEN_MIN, IDLE_OUTS, BACK_MIN, BACK_GAMES } from "./idle-bench.js?v=1d17dc07efd5";
-import { BENCH_PLUS_MEAN, BENCH_PLUS_MIN_GAMES, BENCH_PLUS_LAST, BENCH_PLUS_FADE } from "./bench-plus-rule.js?v=1d17dc07efd5";
+} from "./team-need.js?v=bd2c68273f1d";
+import { GATE } from "./rotation-gate.js?v=bd2c68273f1d";
+import { IDLE_GAMES, IDLE_MOST, TOKEN_MIN, IDLE_OUTS, BACK_MIN, BACK_GAMES } from "./idle-bench.js?v=bd2c68273f1d";
+import { BENCH_PLUS_MEAN, BENCH_PLUS_MIN_GAMES, BENCH_PLUS_LAST, BENCH_PLUS_FADE } from "./bench-plus-rule.js?v=bd2c68273f1d";
 import {
   LATE_TAG_MS,
   FAR_MS,
@@ -64,11 +64,11 @@ import {
   LONG_GAMES,
   NO_COUNTS,
   PULL,
-} from "./q-odds.js?v=1d17dc07efd5";
-import { FIVE } from "./minutes-rules.js?v=1d17dc07efd5";
-import { TRIM_GAMES, TRIM_EXCESS } from "./team-trim.js?v=1d17dc07efd5";
-import { STALE_MIN, PAGES_AGREE } from "./lineup-proposals.js?v=1d17dc07efd5";
-import { PLAYS_THERE, SHARED_COLUMN } from "./depth-cols.js?v=1d17dc07efd5";
+} from "./q-odds.js?v=bd2c68273f1d";
+import { FIVE } from "./minutes-rules.js?v=bd2c68273f1d";
+import { TRIM_GAMES, TRIM_EXCESS } from "./team-trim.js?v=bd2c68273f1d";
+import { STALE_MIN, PAGES_AGREE } from "./lineup-proposals.js?v=bd2c68273f1d";
+import { PLAYS_THERE, SHARED_COLUMN } from "./depth-cols.js?v=bd2c68273f1d";
 import {
   SIZE,
   CLOSE,
@@ -80,22 +80,22 @@ import {
   BIG_GUARD,
   PLAYS,
   FAR_SPOTS,
-} from "./five-fit.js?v=1d17dc07efd5";
-import { MR_DEFAULT_CAP, MIN_CAP, MAX_CAP } from "./minutes-restriction.js?v=1d17dc07efd5";
-import { PIN_MAX } from "./override-limits.js?v=1d17dc07efd5";
-import { RECENCY_PRIOR, COACH_USED_MIN } from "../minutes/minutes-predictor.js?v=1d17dc07efd5";
-import { GONE, LAST_START, MIN_GAMES } from "../minutes/usual-role.js?v=1d17dc07efd5";
-import { STARTERS } from "../minutes/rotation-util.js?v=1d17dc07efd5";
-import { OFF_BOARD_RULE } from "../minutes/off-board.js?v=1d17dc07efd5";
-import { PASS_MIN } from "../minutes/depth-view.js?v=1d17dc07efd5";
-import { LISTED_FIRST, SHARE_POINTS, SHARE_SEEN, SOURCE_VOTE, SOURCE_LISTING } from "../minutes/pos-consensus.js?v=1d17dc07efd5";
-import { AFTER_TIP_GRACE_MS } from "../minutes/snapshot.js?v=1d17dc07efd5";
-import { SHARE_MIN } from "../slate/pbp-positions.js?v=1d17dc07efd5";
-import { TAG_LIFE_MS } from "../slate/q-facts.js?v=1d17dc07efd5";
-import { BUILD } from "../slate/depth-build.js?v=1d17dc07efd5";
-import { MIN_MAX } from "../slate/edits-shape.js?v=1d17dc07efd5";
-import { RANGES } from "../overrides/store.js?v=1d17dc07efd5";
-import { REGULATION_MINUTES, OT_PERIOD_MINUTES } from "../../tools/minutes_lookback_core.mjs?v=1d17dc07efd5";
+} from "./five-fit.js?v=bd2c68273f1d";
+import { MR_DEFAULT_CAP, MIN_CAP, MAX_CAP } from "./minutes-restriction.js?v=bd2c68273f1d";
+import { PIN_MAX } from "./override-limits.js?v=bd2c68273f1d";
+import { RECENCY_PRIOR, COACH_USED_MIN } from "../minutes/minutes-predictor.js?v=bd2c68273f1d";
+import { GONE, LAST_START, MIN_GAMES } from "../minutes/usual-role.js?v=bd2c68273f1d";
+import { STARTERS } from "../minutes/rotation-util.js?v=bd2c68273f1d";
+import { OFF_BOARD_RULE } from "../minutes/off-board.js?v=bd2c68273f1d";
+import { PASS_MIN } from "../minutes/depth-view.js?v=bd2c68273f1d";
+import { LISTED_FIRST, SHARE_POINTS, SHARE_SEEN, SOURCE_VOTE, SOURCE_LISTING } from "../minutes/pos-consensus.js?v=bd2c68273f1d";
+import { AFTER_TIP_GRACE_MS } from "../minutes/snapshot.js?v=bd2c68273f1d";
+import { SHARE_MIN } from "../slate/pbp-positions.js?v=bd2c68273f1d";
+import { TAG_LIFE_MS } from "../slate/q-facts.js?v=bd2c68273f1d";
+import { BUILD } from "../slate/depth-build.js?v=bd2c68273f1d";
+import { MIN_MAX } from "../slate/edits-shape.js?v=bd2c68273f1d";
+import { RANGES } from "../overrides/store.js?v=bd2c68273f1d";
+import { REGULATION_MINUTES, OT_PERIOD_MINUTES } from "../../tools/minutes_lookback_core.mjs?v=bd2c68273f1d";
 
 const HOUR_MS = 3600e3;
 const hours = (ms) => `${ms / HOUR_MS} hours`;
@@ -223,7 +223,7 @@ export const STEPS = Object.freeze([
     "fill_in",
     "the team",
     "Someone starting who usually does not",
-    "Someone who has started this season gets a starter's minutes, never a mix with their bench games: what this team's starters at that spot have averaged, or their own starts when they have enough of them and those are higher. A player who mostly plays well under a starter's minutes gets a little less of the spot's figure; their own starts are never cut. Someone with no start yet begins at their own normal and goes up first, before the bench. They can go as high as this team's starters at that spot have averaged, or as high as the usual starters beside them average, whichever is lower. They can always reach their own high. With no games this season, that starters' figure is their normal too.",
+    "Someone who has started this season gets a starter's minutes, never a mix with their bench games: what this team's starters at that spot have averaged, or their own starts when they have enough of them and those are higher. A player who mostly plays well under a starter's minutes gets a little less of the spot's figure, and of their own starts while they have only a few. Someone with no start yet begins at their own normal and goes up first, before the bench. They can go as high as this team's starters at that spot have averaged, or as high as the usual starters beside them average, whichever is lower. They can always reach their own high. With no games this season, that starters' figure is their normal too.",
   ),
   step(
     "need",
@@ -247,7 +247,7 @@ export const STEPS = Object.freeze([
     "open",
     "the team",
     "Open minutes at a spot",
-    "Only players who play that spot get its open minutes. The starters there go up to their high first, by how much room each has. Then the bench players there, one at a time, the first in the order first. If the spot is still open, someone starting there who usually does not goes on to a regular starter's minutes. Then players still under their high whose own spot is full get more: the others there who also play the open spot move over to it. Only then do the bench players at the open spot go past their high, never past the starter they share the spot with. Then come players this coach has not been using lately. Only when nobody who plays the spot can take more do players from the next spot over, and last anyone but a guard for a big's spot or a big for a guard's.",
+    "Only players who play that spot get its open minutes. Someone starting there who usually does not goes up first. Then the bench players there, one at a time, the first in the order first, each up to his high. The usual starters there come after them. If the spot is still open, someone starting there who usually does not goes on to a regular starter's minutes. Then players still under their high whose own spot is full get more: the others there who also play the open spot move over to it. Only then do the bench players at the open spot go past their high, never past the starter they share the spot with. Then come players this coach has not been using lately. Only when nobody who plays the spot can take more do players from the next spot over, and last anyone but a guard for a big's spot or a big for a guard's.",
   ),
   step(
     "past_high",
@@ -271,7 +271,7 @@ export const STEPS = Object.freeze([
     "typed",
     "your word",
     "Minutes you type",
-    "The number you type is that player's minutes. Nobody else moves for it, so the team can add to more or less than a full game.",
+    "The number you type is kept as your change to the model's number for that player: when the news moves the model, his minutes move with it. Nobody else moves for it, so the team can add to more or less than a full game.",
   ),
   step(
     "tip",

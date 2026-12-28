@@ -13,17 +13,17 @@ import {
   hisProj,
   hisMin,
   boardTyped,
-} from "./board-util.js?v=1d17dc07efd5";
-import { bumpControlHtml, bumpFigureHtml } from "./bump-control.js?v=1d17dc07efd5";
-import { rowPin } from "./lateswap-panel.js?v=1d17dc07efd5";
-import { oppCellInner, paceCellInner, oppStripHtml, oppSort, paceSort } from "./opp-view.js?v=1d17dc07efd5";
-import { tonightRate, isNum, projAside, doubtfulNow, outFor, valuePer1k } from "./figures.js?v=1d17dc07efd5";
-import { starterChipHtml, undoChipHtml, adjTagHtml } from "./board-marks.js?v=1d17dc07efd5";
-import { adjText } from "./console-engine.js?v=1d17dc07efd5";
-import { stepHtml, wholeText } from "./min-step.js?v=1d17dc07efd5";
-import { tgMin } from "./lineup-proposals.js?v=1d17dc07efd5";
-import { BACK_MISSED, BACK_PLAYED, FEW_GAMES, FEW_ROLE_GAMES, smallSampleOf } from "./small-sample.js?v=1d17dc07efd5";
-import { noCellHtml, noTagHtml } from "./no-picks.js?v=1d17dc07efd5";
+} from "./board-util.js?v=bd2c68273f1d";
+import { bumpControlHtml, bumpFigureHtml } from "./bump-control.js?v=bd2c68273f1d";
+import { rowPin } from "./lateswap-panel.js?v=bd2c68273f1d";
+import { oppCellInner, paceCellInner, oppStripHtml, oppSort, paceSort } from "./opp-view.js?v=bd2c68273f1d";
+import { tonightRate, isNum, projAside, doubtfulNow, outFor, valuePer1k } from "./figures.js?v=bd2c68273f1d";
+import { starterChipHtml, undoChipHtml, adjTagHtml } from "./board-marks.js?v=bd2c68273f1d";
+import { adjText } from "./console-engine.js?v=bd2c68273f1d";
+import { stepHtml, wholeText } from "./min-step.js?v=bd2c68273f1d";
+import { tgMin } from "./lineup-proposals.js?v=bd2c68273f1d";
+import { BACK_MISSED, BACK_PLAYED, FEW_GAMES, FEW_ROLE_GAMES, smallSampleOf } from "./small-sample.js?v=bd2c68273f1d";
+import { noCellHtml, noTagHtml } from "./no-picks.js?v=bd2c68273f1d";
 
 /**
  * The Value column's scale for tonight (Adam 5:27 PM 12-10: a smooth scale relative to the night, no top-N buckets). Pure; computed once per render over the whole slate.
@@ -167,7 +167,7 @@ export const FIG_COLS = {
     label: "Comb%",
     cls: "num own",
     title: "no projected ownership in this pull",
-    head: "Comb%: our projected ownership combined with TwoGun's (a mix of TwoGun's and our model, TwoGun's weight set by the daily grade, fit on past contests' actual ownership, then fitted to what real lineups hold); TwoGun's where ours is blank. The optimizer's ownership rules and totals read it (click a figure to type your own)",
+    head: "Comb%: the plain average of AB% and TG%, blank for a man missing either. The optimizer's ownership rules and totals read it (click a figure to type your own)",
   },
   // Adam 1:10 PM 12-03 ("AB-Own-Solo% is without [TwoGun]"): our model alone on our own projection and the game lines, read-only; the optimizer keeps reading Comb%
   solo_own: {
