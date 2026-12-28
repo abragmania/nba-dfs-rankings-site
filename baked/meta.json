@@ -1,5 +1,5 @@
 {
-  "publishedAt": "2026-12-28T18:06:52.460Z",
+  "publishedAt": "2026-12-28T22:05:42.801Z",
   "sourceCommit": "fcece424dce17eb23b8cbb61dec7fb020fe1a901",
   "latest": {
     "slate": "2026-12-28-main",
@@ -14,8 +14,8 @@
   "files_missing": [],
   "cards": {
     "log": 0,
-    "usage": 0,
-    "kept": 278,
+    "usage": 136,
+    "kept": 142,
     "none": 0
   },
   "pull_facts": {
@@ -41,11 +41,7 @@
     },
     "slate": "2026-12-28-main",
     "bbm_checked_at": "2026-12-28T18:04:17.000Z",
-    "nba_edition": {
-      "label": "1:00 PM",
-      "published_at": "2026-12-28T18:00:04.000Z",
-      "seen_at": "2026-12-28T18:04:17.000Z"
-    },
+    "nba_edition": null,
     "last_read": {
       "read_at": "2026-12-27T23:42:22.455Z",
       "status": "pulled"
