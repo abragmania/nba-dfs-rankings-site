@@ -530,6 +530,8 @@ body.phone .card .psec,body.phone .card .two,body.phone .card .psrc{margin:0 0.7
 body.phone .card .logscroll,body.phone .card .psec{overflow-x:auto}
 /* the middle: the figures table (card-figures.js) a little larger to read and tap, its Min % and Max % boxes thumb size; News before the console's explanation */
 body.phone .card .cf-tbl{font-size:0.8125rem}
+body.phone .card .cfx .oxk{padding:0.25rem 0;font-size:0.8125rem}
+body.phone .card .cfx .oxk i{font-size:0.6875rem;letter-spacing:-0.02em} /* "Scoring" still fits a seventh of a 360 px screen */
 body.phone .card .cvsb{position:static;padding:0.5rem 0.75rem}
 body.phone .card .cvs th,body.phone .card .cvs td{padding:0.125rem 0.1875rem}
 body.phone .card .cvs .me td,body.phone .card .cvs .tg td{font-size:0.9375rem}

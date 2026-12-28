@@ -1,8 +1,8 @@
 // Re-optimizing by lineup (entries late swap, Adam 11-18): the best few fills for one spot's lineup around its started men, and the pick of
 // one of them, which replaces that lineup in every spot holding it; and re-optimizing chosen spots with no removal needed, with a Min % for
 // men who must now be in many entries. Pure: no DOM, no fs; the only clock is the Min % planning's time guard, passed in (clock).
-import { SLOTS } from "../../slots.js?v=71e13a9cb004";
-import { lineupOf, spotEntries, spotNames, sameLineup, unusableIn } from "./maps.js?v=71e13a9cb004";
+import { SLOTS } from "../../slots.js?v=703722e08eb3";
+import { lineupOf, spotEntries, spotNames, sameLineup, unusableIn } from "./maps.js?v=703722e08eb3";
 import {
   contextFor,
   nameOf,
@@ -16,7 +16,7 @@ import {
   outAlert,
   spotPins,
   isBoardOut,
-} from "./entry-state.js?v=71e13a9cb004";
+} from "./entry-state.js?v=703722e08eb3";
 import {
   refused,
   keptFill,
@@ -37,9 +37,9 @@ import {
   confirmFirst,
   holds,
   fillScore,
-} from "./actions.js?v=71e13a9cb004";
-import { planMinimum, PLAN_MAX_MS, minEntries } from "./min-pct.js?v=71e13a9cb004";
-import { excludedOk, excludedFor, spotModeOf, manFor, marksGap } from "./board-excludes.js?v=71e13a9cb004";
+} from "./actions.js?v=703722e08eb3";
+import { planMinimum, PLAN_MAX_MS, minEntries } from "./min-pct.js?v=703722e08eb3";
+import { excludedOk, excludedFor, spotModeOf, manFor, marksGap } from "./board-excludes.js?v=703722e08eb3";
 
 export const MAX_OPTIONS = 10;
 const isIds = (a) => Array.isArray(a) && a.every((id) => typeof id === "string");

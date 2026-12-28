@@ -15,11 +15,11 @@ import {
   outChip,
   nameOpen,
   poolFor,
-} from "./lsw-common.js?v=71e13a9cb004";
-import { slotRowHtml, stackChips, delta, flagsHtml } from "./lsw-cards.js?v=71e13a9cb004";
-import { corrOn } from "./corr.js?v=71e13a9cb004";
-import { logo, shortTime } from "./board-util.js?v=71e13a9cb004";
-import { SALARY_CAP } from "./slots.js?v=71e13a9cb004";
+} from "./lsw-common.js?v=703722e08eb3";
+import { slotRowHtml, stackChips, delta, flagsHtml } from "./lsw-cards.js?v=703722e08eb3";
+import { corrOn } from "./corr.js?v=703722e08eb3";
+import { logo, shortTime } from "./board-util.js?v=703722e08eb3";
+import { SALARY_CAP } from "./slots.js?v=703722e08eb3";
 
 /** One held entry's reasons: one or two stay as a line; more (one per man) fold into one line with the reasons on a tap. */
 function heldHtml(reasons) {
