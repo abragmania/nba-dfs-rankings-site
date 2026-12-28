@@ -1,14 +1,14 @@
 // The board page's drawing of the header, games strip, Player list head and rows, moved out of board.js.
-import { keepFocus } from "./board-util.js?v=f593808dce39";
-import { inPoolView } from "./pool-view.js?v=f593808dce39";
-import { fitGameStrip } from "./games-fit.js?v=f593808dce39";
-import { fitPlayerCol } from "./player-fit.js?v=f593808dce39";
-import { sortNote } from "./columns.js?v=f593808dce39";
-import { valueScale, floorValue, headHtml, rowEntries, comparePlayers, minSourceOf } from "./player-table.js?v=f593808dce39";
-import { filterPlayers } from "./filters.js?v=f593808dce39";
-import { oppOpen } from "./opp-view.js?v=f593808dce39";
-import { topHtml, gamesHtml, headTitle as viewHeadTitle, pillLocked } from "./board-views.js?v=f593808dce39";
-import { renderSources } from "./board-load.js?v=f593808dce39";
+import { keepFocus } from "./board-util.js?v=7c57d26743bb";
+import { inPoolView } from "./pool-view.js?v=7c57d26743bb";
+import { fitGameStrip } from "./games-fit.js?v=7c57d26743bb";
+import { fitPlayerCol } from "./player-fit.js?v=7c57d26743bb";
+import { sortNote } from "./columns.js?v=7c57d26743bb";
+import { valueScale, floorValue, headHtml, rowEntries, comparePlayers, minSourceOf } from "./player-table.js?v=7c57d26743bb";
+import { filterPlayers } from "./filters.js?v=7c57d26743bb";
+import { oppOpen } from "./opp-view.js?v=7c57d26743bb";
+import { topHtml, gamesHtml, headTitle as viewHeadTitle, pillLocked } from "./board-views.js?v=7c57d26743bb";
+import { renderSources } from "./board-load.js?v=7c57d26743bb";
 import {
   $,
   colourOf,
@@ -24,6 +24,7 @@ import {
   scenarioConsole,
   boardMarks,
   scenarioTab,
+  minutesTab,
   logTab,
   cv,
   gm,
@@ -36,7 +37,7 @@ import {
   renderFilterMarks,
   renderChips,
   editors,
-} from "./board.js?v=f593808dce39";
+} from "./board.js?v=7c57d26743bb";
 
 // ---------- header ----------
 export const renderBoxNote = () => renderSources(); // the box score line lives under Sources and pull times nothing at the top; a box-score change only redraws that list (the site, with no box freshness, shows none)
@@ -51,6 +52,7 @@ export function renderTop() {
     news: S.news,
     consoleOn: scenarioConsole.isOn(),
     scenarioOn: scenarioTab.isOn(),
+    minutesOn: minutesTab.isOn(),
     logOn: logTab.isOn(),
     cvOn: cv.isOn(),
     panel,

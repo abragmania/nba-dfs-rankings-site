@@ -1,15 +1,15 @@
 // The board page's slate loading and redraw after a pull: the load, the roster settle, the fresh-box apply, the held-redraw flush and the update and sources lines, moved out of board.js.
-import { paletteOf } from "./teams.js?v=f593808dce39";
-import { assignColours } from "./colours.js?v=f593808dce39";
-import { sourceRows } from "./sources-panel.js?v=f593808dce39";
-import { warnFootHtml } from "./board-check-foot.js?v=f593808dce39";
-import { footSections } from "./foot-sections.js?v=f593808dce39";
-import { footNotes } from "./foot-notes.js?v=f593808dce39";
-import { keepFocus } from "./board-util.js?v=f593808dce39";
-import { useCounts } from "./q-odds.js?v=f593808dce39";
-import { withoutOldFilter } from "./pool-view.js?v=f593808dce39";
-import { SORT_KEYS } from "./player-table.js?v=f593808dce39";
-import { boxNote, absenceNote } from "./box-note.js?v=f593808dce39";
+import { paletteOf } from "./teams.js?v=7c57d26743bb";
+import { assignColours } from "./colours.js?v=7c57d26743bb";
+import { sourceRows } from "./sources-panel.js?v=7c57d26743bb";
+import { warnFootHtml } from "./board-check-foot.js?v=7c57d26743bb";
+import { footSections } from "./foot-sections.js?v=7c57d26743bb";
+import { footNotes } from "./foot-notes.js?v=7c57d26743bb";
+import { keepFocus } from "./board-util.js?v=7c57d26743bb";
+import { useCounts } from "./q-odds.js?v=7c57d26743bb";
+import { withoutOldFilter } from "./pool-view.js?v=7c57d26743bb";
+import { SORT_KEYS } from "./player-table.js?v=7c57d26743bb";
+import { boxNote, absenceNote } from "./box-note.js?v=7c57d26743bb";
 import {
   applyHeld,
   mergeFresh,
@@ -19,13 +19,13 @@ import {
   rememberRows,
   rosterCleanup,
   statusLine,
-} from "./slate-refresh.js?v=f593808dce39";
-import { pressSettle } from "./press-settle.js?v=f593808dce39";
-import { teamsOf } from "./filters.js?v=f593808dce39";
-import { loadView } from "./view-memory.js?v=f593808dce39";
-import { picksByMode, footOf } from "./board-saves.js?v=f593808dce39";
-import { combineSettled } from "./no-picks.js?v=f593808dce39";
-import { waitToBuild } from "./build-progress.js?v=f593808dce39";
+} from "./slate-refresh.js?v=7c57d26743bb";
+import { pressSettle } from "./press-settle.js?v=7c57d26743bb";
+import { teamsOf } from "./filters.js?v=7c57d26743bb";
+import { loadView } from "./view-memory.js?v=7c57d26743bb";
+import { picksByMode, footOf } from "./board-saves.js?v=7c57d26743bb";
+import { combineSettled } from "./no-picks.js?v=7c57d26743bb";
+import { waitToBuild } from "./build-progress.js?v=7c57d26743bb";
 import {
   $,
   TABS,
@@ -46,6 +46,7 @@ import {
   boardMarks,
   lineupBar,
   scenarioTab,
+  minutesTab,
   logTab,
   newsCol,
   cv,
@@ -65,7 +66,7 @@ import {
   renderAll,
   picks,
   editors,
-} from "./board.js?v=f593808dce39";
+} from "./board.js?v=7c57d26743bb";
 
 export let loadGen = 0,
   loadsOpen = 0; // the newest load wins: an older one that comes back late is dropped; no refresh check runs while one is in flight
@@ -145,6 +146,7 @@ async function loadSlateNow(name, slates, gen) {
   panel.setSlate(name, view);
   scenarioConsole.setSlate(name);
   scenarioTab.setSlate(name);
+  minutesTab.setSlate(name);
   logTab.setSlate(name);
   newsCol.setSlate(name);
   cv.setSlate(name);
@@ -302,6 +304,7 @@ export function applyFresh(slate) {
     .catch((e) => toast(`The console could not check the new pull: ${e.message}`, "err"))
     .then(() => lineupBar.refresh()); // the console has the new pull, so its line stops asking to reopen it; his marks are sent over the new pull with no click (console.js onPull)
   scenarioTab.refresh();
+  minutesTab.refresh();
   logTab.refresh();
   newsCol.refresh();
   cv.refresh();

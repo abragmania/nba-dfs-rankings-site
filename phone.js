@@ -2,8 +2,8 @@
 // Build screen and the Players screen. At 600 px and up this file does nothing and builds nothing. It draws no second copy of any action: every tap is the desktop's own
 // control (board.js's click handler by data attribute, the panel's own Cash / GPP, count and Build buttons restyled by phone.css, the header's own tabs clicked for the
 // Lineups, Console and Log screens). The screens redraw from the board's own state when the optimizer panel or the player rows redraw (observers), never from a copy.
-import { PHONE_QUERY, tabPresses, morePresses } from "./phone-model.js?v=f593808dce39";
-import { tuneOpt, stepCount, tuneCard, drawBuild, drawPlayers } from "./phone-draw.js?v=f593808dce39";
+import { PHONE_QUERY, tabPresses, morePresses } from "./phone-model.js?v=7c57d26743bb";
+import { tuneOpt, stepCount, tuneCard, drawBuild, drawPlayers } from "./phone-draw.js?v=7c57d26743bb";
 
 // More (walk-through 12-04, item 1): Scenario and Entries had no button on a touch screen (the header's are hidden); More opens a small sheet over the bar whose buttons press those header controls.
 const TABS = [
@@ -44,7 +44,11 @@ export function createPhone(ctx) {
     const c = body.classList;
     return c.contains("log-on")
       ? "log"
-      : c.contains("inj-on") || c.contains("cv-on") || c.contains("lsw-on") || c.contains("scenario-on")
+      : c.contains("inj-on") ||
+          c.contains("cv-on") ||
+          c.contains("lsw-on") ||
+          c.contains("scenario-on") ||
+          c.contains("minutes-on")
         ? "more"
         : c.contains("gm-on")
           ? "gm"
@@ -91,9 +95,10 @@ export function createPhone(ctx) {
     } else if (a === "constellation" && !body.classList.contains("cv-on")) {
       for (const b of morePresses(tabNow())) click(HEADER[b]);
       click("#cvBtn");
-    } else if (a === "minutes")
-      click("#mwBtn"); // the header's own Minutes button opens the minutes page (TOOLS group, hidden on a touch screen)
-    else if (a === "cash" || a === "inj")
+    } else if (a === "minutes" && !body.classList.contains("minutes-on")) {
+      for (const b of morePresses(tabNow())) click(HEADER[b]);
+      click("#mwBtn");
+    } else if (a === "cash" || a === "inj")
       click(`#top [data-bv="${a}"]`); // the header's own switch closes whatever covers the board first (board-switch.js)
     else if (a === "gm" && (!body.classList.contains("gm-on") || body.classList.contains("lsw-on"))) {
       if (tabNow() !== "build" && tabNow() !== "players") click('#top [data-view="list"]'); // GM Mode is a view of the list's own screen, so whatever covers it closes first

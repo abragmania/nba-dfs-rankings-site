@@ -4,12 +4,12 @@
 // and the layer lives only in the page. The public site runs this in the visitor's browser on its baked inputs (site-src/shim/app-only.js buildInputs).
 // What the app keeps between asks is the Console's inputs alone (keptInputs, 12-16: reading them was 0.75 s of every press of Out), never the men sitting or an answer. The Console's own save, preview
 // and read are answered from the same kept inputs (console-route.js inputsFor and sendSaved, through the server's one keeper).
-import { buildInputs } from "../../site/shim/app-only.js?v=f593808dce39";
-import { readScenarios } from "./scenarios.js?v=f593808dce39";
-import { USAGE_OFF } from "./console-route.js?v=f593808dce39";
-import { makeEngineCache } from "../../site/shim/app-only.js?v=f593808dce39";
-import { throwIfCodeFault } from "../lib/bad-input.js?v=f593808dce39";
-import { checkLayer, layerOverlay, applyOverlay, changeWords } from "../../whatif-layer.js?v=f593808dce39";
+import { buildInputs } from "../../site/shim/app-only.js?v=7c57d26743bb";
+import { readScenarios } from "./scenarios.js?v=7c57d26743bb";
+import { USAGE_OFF } from "./console-route.js?v=7c57d26743bb";
+import { makeEngineCache } from "../../site/shim/app-only.js?v=7c57d26743bb";
+import { throwIfCodeFault } from "../lib/bad-input.js?v=7c57d26743bb";
+import { checkLayer, layerOverlay, applyOverlay, changeWords } from "../../whatif-layer.js?v=7c57d26743bb";
 
 /** The one line a build made under a what-if carries in its note: "Built on a what-if, not the real board: Maxey out; George out." Pure. */
 export const whatifBuildLine = (words, problems = []) =>

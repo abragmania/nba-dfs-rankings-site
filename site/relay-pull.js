@@ -1,10 +1,10 @@
 // The public site's Pull now and salary upload through the pull relay (relay/README.md), so any device can press with no key. site-pull.js uses this in place of its own GitHub calls
 // when RELAY_ADDRESS is set; what the published site is read with, and the old way with a key, stay there and are handed in. A press starts a run or joins the one going, follows it for
 // as long as the page is open, and takes the newest published numbers it can reach. The device's id is a proof: it stays inside relay-client.js and never reaches a line or a log.
-import { createRelay } from "./relay-client.js?v=f593808dce39";
-import { pullLine, etStamp, etClock } from "../pull-now.js?v=f593808dce39";
-import { runVerdict, onlyPullFailed, notPublishedWhy, PUBLISH_STEP } from "../cloud-run.js?v=f593808dce39";
-import { uploadOutcome, uploadResult } from "./site-upload.js?v=f593808dce39";
+import { createRelay } from "./relay-client.js?v=7c57d26743bb";
+import { pullLine, etStamp, etClock } from "../pull-now.js?v=7c57d26743bb";
+import { runVerdict, onlyPullFailed, notPublishedWhy, PUBLISH_STEP } from "../cloud-run.js?v=7c57d26743bb";
+import { uploadOutcome, uploadResult } from "./site-upload.js?v=7c57d26743bb";
 
 /** The relay's address, with no path ("https://dfs-pull-relay.<name>.workers.dev"). The one place it is set; empty: the site pulls as it did before the relay. */
 export const RELAY_ADDRESS = "";

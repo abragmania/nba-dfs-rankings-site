@@ -3,7 +3,7 @@
 // exactly one header button while the board is up and none while another tab is.
 
 /** Body classes of the tabs that cover the board. */
-const COVERS = ["lineups-on", "console-on", "scenario-on", "log-on", "cv-on", "lsw-on"];
+const COVERS = ["lineups-on", "console-on", "scenario-on", "minutes-on", "log-on", "cv-on", "lsw-on"];
 
 /** Which BOARD button is lit for these body classes ("list", "cash", "gm" or "inj"), or null when another tab covers the board. Pure. */
 export function boardLit(has) {

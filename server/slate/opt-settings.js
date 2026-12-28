@@ -5,16 +5,16 @@
 // readLogic checks it here too), laid whole by a change that names it. The page (board/opt-store.js) sends what changed, never the whole set, and the change is laid
 // on the file as it is then, so two windows never undo each other. It travels with his other saved work (shared-inputs.js). The public site does
 // not use it: a visitor's settings stay in his browser. A body that cannot be used is refused whole with its reason (G62).
-import path from "../../site/shim/path.js?v=f593808dce39";
-import { dataRoot } from "./store.js?v=f593808dce39";
-import { MODES, readModeFile, saveModeFile, replacedWords } from "./mode-file.js?v=f593808dce39";
-import { error } from "../../site/shim/log.js?v=f593808dce39";
-import { SLOTS } from "../../slots.js?v=f593808dce39";
-import { BUILD_ON } from "../../floor.js?v=f593808dce39";
-import { RAW_FIELDS, MAX_LOW_RULES, panelRule } from "../../settings-panel.js?v=f593808dce39";
-import { clashesOf, clashWords, isRuleKey, layChange, ruleKey } from "../../opt-change.js?v=f593808dce39";
-import { send, fail, readJson, openSlate } from "./http-helpers.js?v=f593808dce39";
-import { readLogic } from "../lineup/optimize.js?v=f593808dce39";
+import path from "../../site/shim/path.js?v=7c57d26743bb";
+import { dataRoot } from "./store.js?v=7c57d26743bb";
+import { MODES, readModeFile, saveModeFile, replacedWords } from "./mode-file.js?v=7c57d26743bb";
+import { error } from "../../site/shim/log.js?v=7c57d26743bb";
+import { SLOTS } from "../../slots.js?v=7c57d26743bb";
+import { BUILD_ON } from "../../floor.js?v=7c57d26743bb";
+import { RAW_FIELDS, MAX_LOW_RULES, panelRule } from "../../settings-panel.js?v=7c57d26743bb";
+import { clashesOf, clashWords, isRuleKey, layChange, ruleKey } from "../../opt-change.js?v=7c57d26743bb";
+import { send, fail, readJson, openSlate } from "./http-helpers.js?v=7c57d26743bb";
+import { readLogic } from "../lineup/optimize.js?v=7c57d26743bb";
 
 const MAX_LIMITS = 600,
   MAX_TEAMS = 80,
