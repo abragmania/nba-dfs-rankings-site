@@ -3,16 +3,16 @@
 // started his last game, and his usual TwoGun projection over the earlier slates (data/slates/<slate>/slate.json). Only what is dated before the
 // slate's day is read, so a night's past never holds its own results. Read from the committed files alone, so the app, the fit and the public site's publish see the same figures (the
 // site carries the slate's table baked with its fit: fit-file.js bakedFit, site-src/static-api.js). A man found under a name two players share is left without a past, counted.
-import fs from "../../site/shim/fs.js?v=31cf5a78f218";
-import { isNum } from "../../is-num.js?v=31cf5a78f218";
-import path from "../../site/shim/path.js?v=31cf5a78f218";
+import fs from "../../site/shim/fs.js?v=8f2c63674bca";
+import { isNum } from "../../is-num.js?v=8f2c63674bca";
+import path from "../../site/shim/path.js?v=8f2c63674bca";
 // The stored boxes are read here, not through server/boxes/box-index.js: that file's checks import Node modules a browser cannot load, and this file rides in the public site's copy
 // (where it never reads a box: the site's table is baked).
-import { nameKey } from "../lib/names.js?v=31cf5a78f218";
-import { indexPool, claimedOf, teamKeys } from "../lib/identity.js?v=31cf5a78f218";
-import { readAliasBook } from "../lib/aliases.js?v=31cf5a78f218"; // its file reads go through the site's fs shim
-import { readMoves, boxListings } from "../lib/moves.js?v=31cf5a78f218";
-import { dataDir } from "../../site/shim/log.js?v=31cf5a78f218";
+import { nameKey } from "../lib/names.js?v=8f2c63674bca";
+import { indexPool, claimedOf, teamKeys } from "../lib/identity.js?v=8f2c63674bca";
+import { readAliasBook } from "../lib/aliases.js?v=8f2c63674bca"; // its file reads go through the site's fs shim
+import { readMoves, boxListings } from "../lib/moves.js?v=8f2c63674bca";
+import { dataDir } from "../../site/shim/log.js?v=8f2c63674bca";
 
 export const PAST_SLATES = 8; // the earlier slates read for his usual projection
 export const USUAL_OF = 5; // his usual projection: the median of his last this-many earlier slates
