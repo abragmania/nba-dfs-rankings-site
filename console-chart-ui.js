@@ -1,14 +1,18 @@
 // The depth chart's clicks and drags on the console page (console-chart.js draws it; Adam 11-17, "i can move guys to any position I want"): click a man to select him; the bar's arrows move him one place
 // in his column, its picker gives him another position at the same depth, its B+ makes him Bench+ tonight (an engine role mark, console-moves.js setRole); drag a man by his handle within a column or into
-// another one. Every move is one history step (Undo and Redo), runs the minutes again at once and is saved to the standing chart (console-moves.js depthMove). The public site's chart is read-only.
-import { calc } from "./console-model.js?v=d329cf547c83";
-import { chartModel } from "./console-chart.js?v=d329cf547c83";
-import { depthMove, setRole } from "./console-moves.js?v=d329cf547c83";
-import { moveAt, stepMove, posMove, POSITIONS } from "./depth-cols.js?v=d329cf547c83";
-import { pageChart, chartView } from "./console-tier.js?v=d329cf547c83";
-import { anchorTop } from "./five-fit.js?v=d329cf547c83";
+// another one. Every move is one history step (Undo and Redo), runs the minutes again at once and is saved to the standing chart (console-moves.js depthMove); so is putting a moved man back (depthPutBack). On
+// the public site the same moves stay in the visitor's own browser (site-src/my-minutes.js).
+import { calc } from "./console-model.js?v=71e13a9cb004";
+import { chartModel, publishedMoves } from "./console-chart.js?v=71e13a9cb004";
+import { depthMove, depthPutBack, setRole } from "./console-moves.js?v=71e13a9cb004";
+import { addMove, moveAt, stepMove, posMove, withClaims, POSITIONS } from "./depth-cols.js?v=71e13a9cb004";
+import { pageChart, chartView } from "./console-tier.js?v=71e13a9cb004";
+import { anchorTop } from "./five-fit.js?v=71e13a9cb004";
+import { wholeMin } from "./board-util.js?v=71e13a9cb004";
+import { isNum } from "./is-num.js?v=71e13a9cb004";
 
-/** The team's chart now, a man's key and name in it, and standing(move), which makes a move to the top of a column stand at the top (five-fit.js anchorTop): { cm, keyOf(id), nameOf(id), standing } or null. */
+/** The team's chart now, a man's key and name in it, the move a man (key) carries, and standing(move), which makes a move to the top of a column stand at the top (five-fit.js anchorTop) and has it carry what it
+ *  claims (depth-cols.js withClaims): { cm, keyOf(id), nameOf(id), moveOf(key), standing } or null. */
 export function chartNow(c, team) {
   const T = c.model?.TEAMS[team],
     S = c.model?.ST[team];
@@ -17,10 +21,24 @@ export function chartNow(c, team) {
     cm = chartModel(T, S, rows);
   if (!cm) return null;
   const on = { tier: T.tier, depth_moves: S.depth_moves, men: T.men },
-    ids = rows.filter((r) => !r.out && r.role !== "oor" && T.tier.men[r.id]).map((r) => r.id);
+    ids = rows.filter((r) => !r.out && r.role !== "oor" && T.tier.men[r.id]).map((r) => r.id),
+    moves = S.depth_moves ?? T.tier.depth.moves ?? [],
+    moveOf = (key) => moves.find((m) => m.key === key) ?? null;
   return {
     cm,
-    standing: (mv) => anchorTop(mv, chartView(on, pageChart(on, ids, null, { standing: true }), ids).view), // his new move joins every move he has saved, so it is anchored on all of them
+    moveOf,
+    standing: (mv) => {
+      if (!mv) return mv;
+      // his new move joins every move he has saved, so it is anchored on all of them; what it claims is read off the chart he sees, before the anchor
+      const kept = anchorTop(mv, chartView(on, pageChart(on, ids, null, { standing: true }), ids).view),
+        after = pageChart({ ...on, depth_moves: addMove(moves, kept) }, null, null, { standing: true });
+      const { over, under } = withClaims(mv, cm.view, {
+        old: moveOf(mv.key),
+        standing: after.cols[mv.pos],
+        inPlace: claimsInPlace({ cm, moveOf }, mv.pos, cm.view[mv.pos].indexOf(mv.key)),
+      });
+      return { ...kept, over, under };
+    },
     keyOf: (id) => T.tier.men[id]?.key ?? null,
     nameOf: (id) => T.byId[id]?.name ?? T.tier.men[id]?.name ?? id,
   };
@@ -61,6 +79,21 @@ export function chartClick(c, e) {
         ? calc(c.model.TEAMS[team], c.model.ST[team], c.model.ST[team].outs).rows.find((r) => r.id === id)
         : null;
     if (row && row.role !== "starter") setRole(c, team, id, row.role === "bench_plus" ? "bench" : "bench_plus");
+    return true;
+  }
+  if (btn?.dataset.dback) {
+    e.stopPropagation?.(); // the button sits in his chip, whose click opens his card (board.js)
+    const { team, id } = btn.dataset,
+      ch = chartNow(c, team),
+      key = ch?.keyOf(id);
+    if (key)
+      depthPutBack(
+        c,
+        team,
+        key,
+        `${ch.nameOf(id)} put back`,
+        publishedMoves(c.model.TEAMS[team])?.find((m) => m.key === key),
+      );
     return true;
   }
   if (btn?.dataset.dstep) {
@@ -110,6 +143,19 @@ function dropIndex(col, y, id) {
   });
   return { index: i < 0 ? chips.length : i, before: i < 0 ? null : chips[i] };
 }
+const LEAST_TRAVEL = 8; // pixels: a press that slides less than this was a click, not a drag
+/** Whether a man dropped where he stood says something: the man right below him shows more minutes, and he is not yet over that man by his own move. ch: chartNow's; index: his place in the column, under 0 when he is not in it. Pure. */
+export function claimsInPlace(ch, pos, index) {
+  if (index < 0) return false;
+  const [him, below] = ch.cm.cols.find((x) => x.pos === pos).men.slice(index, index + 2);
+  return Boolean(
+    below &&
+    isNum(him.min) &&
+    isNum(below.min) &&
+    wholeMin(below.min) > wholeMin(him.min) &&
+    !ch.moveOf(him.key)?.over?.includes(below.key),
+  );
+}
 const clearMarks = (el) => {
   for (const x of el.querySelectorAll(".dropb, .drope, .dragging")) x.classList.remove("dropb", "drope", "dragging");
 };
@@ -119,7 +165,7 @@ export function wireChartDrag(c, el) {
   el.addEventListener("dragstart", (e) => {
     const chip = e.target.closest?.("[data-dchip]");
     if (!chip) return;
-    c.drag = { team: chip.dataset.team, id: chip.dataset.dchip };
+    c.drag = { team: chip.dataset.team, id: chip.dataset.dchip, x: e.clientX, y: e.clientY };
     e.dataTransfer.effectAllowed = "move";
     e.dataTransfer.setData("text/plain", chip.dataset.dchip);
     chip.classList.add("dragging");
@@ -140,14 +186,17 @@ export function wireChartDrag(c, el) {
     clearMarks(el);
     if (!drag || !col || !POSITIONS.includes(col.dataset.dcol)) return;
     e.preventDefault();
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < LEAST_TRAVEL) return;
     const ch = chartNow(c, drag.team);
     if (!ch) return;
     const pos = col.dataset.dcol,
       key = ch.keyOf(drag.id),
       { index } = dropIndex(col, e.clientY, drag.id),
       mv = ch.standing(moveAt(ch.cm.view, key, pos, index, at()));
-    const from = ch.cm.posOf(drag.id);
-    if (from === pos && ch.cm.view[pos].indexOf(key) === index && !ch.cm.unsure.some((u) => u.key === key)) return; // dropped where he stood: nothing, but for a man the Problems line names, whom it settles there
+    const from = ch.cm.posOf(drag.id),
+      inPlace = from === pos && ch.cm.view[pos].indexOf(key) === index;
+    // dropped where he stood: nothing, but for a man the Problems line names, whom it settles there, and a man with fewer minutes than the one below him, whom it puts first
+    if (inPlace && !ch.cm.unsure.some((u) => u.key === key) && !claimsInPlace(ch, pos, index)) return;
     c.G.chartSel = drag.id;
     depthMove(
       c,

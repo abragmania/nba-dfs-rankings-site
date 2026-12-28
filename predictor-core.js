@@ -5,17 +5,18 @@
 //     rise takes from a bench man is shared as the two have shared their minutes when both played (settleTogether).     6. minutes-moves.js: what moved him, in words.
 // Nothing reads who was out in a man's past games: every night is its own set of absences (Adam 5:27 PM 12-17). The five is always given. No salary enters it. Pure, no file or environment reads (the page loads
 // this file): the learner and the box reads are in server/minutes/minutes-predictor.js.
-import { isNum } from "./is-num.js?v=d329cf547c83";
-import { NEAR_SPOT, STARTER_SHARE, byHisHand, rotationTonight, sitOut } from "./rotation-tonight.js?v=d329cf547c83";
-import { TEAM_MINUTES, GAME_MAX, mostOf, ownFigures, settleTogether, starterMean } from "./team-minutes.js?v=d329cf547c83";
-import { PLAYS_SPOT, SPOTS, SPOT_MIN, bigAndSmall, mainSpot, playsOf, posOverlap, spotsTonight } from "./team-spots.js?v=d329cf547c83";
-import { FORCED_FLOOR, coverOf, freshShare, teamNeed, tierAt } from "./team-need.js?v=d329cf547c83";
-import { movesOf, starterMoves, whyLine } from "./minutes-moves.js?v=d329cf547c83";
-import { crowdedNights } from "./team-trim.js?v=d329cf547c83";
-import { holdOf, rampReal } from "./return-ramp.js?v=d329cf547c83";
-import { dressedFigure, towardNeed } from "./role-mean.js?v=d329cf547c83";
-export { posOverlap } from "./team-spots.js?v=d329cf547c83";
-export { profileToJson, profileFromJson, chartToJson, chartFromJson } from "./predictor-json.js?v=d329cf547c83";
+import { isNum } from "./is-num.js?v=71e13a9cb004";
+import { NEAR_SPOT, STARTER_SHARE, byHisHand, rotationTonight, sitOut } from "./rotation-tonight.js?v=71e13a9cb004";
+import { TEAM_MINUTES, GAME_MAX, mostOf, ownFigures, settleTogether, starterMean } from "./team-minutes.js?v=71e13a9cb004";
+import { PLAYS_SPOT, SPOTS, SPOT_MIN, bigAndSmall, mainSpot, playsOf, posOverlap, spotsTonight } from "./team-spots.js?v=71e13a9cb004";
+import { FORCED_FLOOR, coverOf, freshShare, teamNeed, tierAt } from "./team-need.js?v=71e13a9cb004";
+import { movesOf, starterMoves, whyLine } from "./minutes-moves.js?v=71e13a9cb004";
+import { benchClaims } from "./bench-claims.js?v=71e13a9cb004";
+import { crowdedNights } from "./team-trim.js?v=71e13a9cb004";
+import { holdOf, rampReal } from "./return-ramp.js?v=71e13a9cb004";
+import { dressedFigure, towardNeed } from "./role-mean.js?v=71e13a9cb004";
+export { posOverlap } from "./team-spots.js?v=71e13a9cb004";
+export { profileToJson, profileFromJson, chartToJson, chartFromJson } from "./predictor-json.js?v=71e13a9cb004";
 
 export const TEAM_MIN = TEAM_MINUTES;
 export const BENCH_SLOTS = 8;
@@ -23,7 +24,7 @@ export const BENCH_SLOTS = 8;
 export const REGULAR_MIN = 25;
 
 /** What a man plays in the role he usually has, by his own games: the one figure that ranks the rotation and that his absence frees. Pure. */
-const usualMinutes = (profile, id) => {
+export const usualMinutes = (profile, id) => {
   const usual = profile.usual.has(id),
     long = longFigure(profile, id);
   // a bench man is ranked, and frees, what his usual is (Adam 11:21 AM 12-22): his dressed games over his bench figure
@@ -58,8 +59,8 @@ function benchFigure(man, long) {
  * (he starts and is not a usual starter), held (what holds him: "ramp" | "restriction" | "limit" | "own" | null), moves ([{ step, delta, words }] adding to min), number (what the learner holds his real minutes against), why }] with
  * `notes`. opts: starters (the five), out (Set), roster, pos (Map id -> position), spots (Map id -> { spot: share of his minutes there this season }; none for a man: his position alone), chart ({ his, backup }),
  * forceRole (Map id -> "bp" | "b", his Bench+ or Bench mark), ramp (return-ramp.js rampOf), order (predictor-chart.js chartOrder), listed (Set: on tonight's injury report), idle (idle-bench.js idleOf), set (Map id ->
- * { usual, cap, restriction }: Adam's overrides in force and a news restriction), board (Set of the ids the 240 is shown over; none: everyone playing), nameOf (id -> his name, for the words). Each null where the caller has
- * none. Pure.
+ * { usual, cap, restriction }: Adam's overrides in force and a news restriction), numbered (Set: the men whose minutes are his own number, put on after this run, so no drag moves them), board (Set of the ids the
+ * 240 is shown over; none: everyone playing), nameOf (id -> his name, for the words). Each null where the caller has none. Pure.
  */
 export function projectTeam(
   profile,
@@ -76,6 +77,7 @@ export function projectTeam(
     idle = null,
     ramp = null,
     set = new Map(),
+    numbered = new Set(),
     board = null,
     nameOf = String,
   } = {},
@@ -145,6 +147,10 @@ export function projectTeam(
     starts = startersOwn(men, S);
   // the bench's words name who gave the extra: never a starter, who gave nothing in the end
   if (S.trim?.by) S.trim = { ...S.trim, by: new Map([...S.trim.by].filter(([id]) => !starts.has(id))) };
+  // last, his drags on the bench: what changes hands passes between the men of a drag alone (bench-claims.js); S.first keeps the minutes before it
+  const claimed = benchClaims(men, S.min, { over: order?.over ?? [], numbered, line: order?.ids ?? [], nameOf });
+  S.min = claimed.min;
+  S.passed = claimed.passed;
   const rows = roster.map((id) => rowOf(id, men.get(id), { profile, seats, S, nameOf, own: starts.get(id) ?? null }));
   rows.notes = notesOf({ profile, seats, S, men, pos, healthy, usual, unneeded, starts });
   return rows;
@@ -457,6 +463,8 @@ function manOf(profile, id, { seat, spot, plays, set, ramp, mates, kept, top, id
       f,
       hold,
       high,
+      // his good night off the bench, for his drags alone (bench-claims.js); null when he has none, undefined on figures saved before it was read
+      benchHigh: figsOf ? figsOf.bHigh : null,
       // his own high is eased only while the ramp still eases his normal (startersOwn)
       ramp: hold ? ramp.get(id) : null,
       // no start of his own this season, and none only for want of a read (figures saved before the highs were read have no high at all)
@@ -486,12 +494,16 @@ function rowOf(id, m, { profile, seats, S, nameOf, own = null }) {
     min = own?.to ?? S.min.get(id) ?? claim,
     // a starter at his own high: the figures beside his minutes are his own too, never the fit's
     high = own?.high ?? null,
-    upper = high ? min : Math.max(claim, Math.min(m.upper, mostOf(m)), own?.to ?? 0),
+    dragged = own ? [] : (S.passed?.get(id) ?? []),
+    upper = high ? min : Math.max(claim, Math.min(m.upper, mostOf(m)), own?.to ?? 0, dragged.length ? min : 0),
+    // a man the settled team gave nothing has no spots of his own there: his drag's minutes stand where he plays
+    spotted = Object.values(S.x?.get(id) ?? {}).some((v) => v > 0) ? S.x.get(id) : dragged.length ? m.at : {},
     shared = own ? [] : (S.shared.get(id) ?? []).map((s) => ({ ...s, name: nameOf(s.other) })),
     line = {
       min: own?.to ?? S.first.get(id) ?? claim,
       own,
       shared,
+      dragged,
       f: m.f,
       man: profile.byId.get(id),
       seat: m.seat,
@@ -528,7 +540,7 @@ function rowOf(id, m, { profile, seats, S, nameOf, own = null }) {
       computed: high ? min : claim,
       cap: most,
     },
-    ...{ minutes_at: atSpots(S.x?.get(id), min) }, // his minutes by position tonight
+    ...{ minutes_at: atSpots(spotted, min) }, // his minutes by position tonight
     ...{ normal: high ? min : Math.min(m.normal, most), upper },
     ...{ fill_in: m.seat === "five" && !high && m.f.fillIn, held: heldBy(m) },
     ...{ number: high ? min : Math.max(claim, min), moves, why: S.min.has(id) ? whyLine(moves, min) : "" },
@@ -572,12 +584,17 @@ function notesOf({ profile, seats, S, men, pos, healthy, usual, unneeded, starts
     ramp: [...men]
       .filter(([id, m]) => (starts.get(id)?.high ? starts.get(id).hold : m.hold))
       .map(([id, m]) => [id, rampOn(id, m)]),
-    restedIds: healthy.filter((id) => seats.seat.get(id) === "none" && !unneeded.includes(id)),
+    // a man his drag gave minutes is not one held at none
+    restedIds: healthy.filter(
+      (id) => seats.seat.get(id) === "none" && !unneeded.includes(id) && !(S.passed.has(id) && S.min.get(id) > 0),
+    ),
     unneededIds: unneeded,
     unmovedIds: seats.unmoved.filter((id) => profile.byId.has(id)),
-    // the men of the rotation the claims over 240 leave with nothing
+    // the men of the rotation the claims over 240 leave with nothing; one a drag left there has it on his own line
     zeroIds: on
-      .filter(([id, m]) => m.seat === "rotation" && S.claim.get(id) >= 0.05 && S.min.get(id) < 0.05)
+      .filter(
+        ([id, m]) => m.seat === "rotation" && !S.passed.has(id) && S.claim.get(id) >= 0.05 && S.min.get(id) < 0.05,
+      )
       .map(([id]) => id),
     // each Out man whose place opens tonight and the minutes he plays in his usual role: open minutes, handed to nobody by name
     outs: outs.map((u) => ({ u, total: Math.max(0, usual(u)) })),
@@ -593,7 +610,7 @@ function notesOf({ profile, seats, S, men, pos, healthy, usual, unneeded, starts
  */
 export function predictTeamMinutes(
   profile,
-  { men, five, out, forceRole = null, set = null, board = null, nameOf = String, ...rest },
+  { men, five, out, forceRole = null, set = null, numbered = [], board = null, nameOf = String, ...rest },
 ) {
   const idOf = new Map(men.map((m) => [m.key, m.id])),
     keyOf = new Map(men.map((m) => [m.id, m.key])),
@@ -606,6 +623,7 @@ export function predictTeamMinutes(
     roster: men.map((m) => m.id),
     forceRole: forceRole ? byIdOf(forceRole) : null,
     set: byIdOf(set),
+    numbered: new Set(idsOf(numbered)),
     board: board ? new Set(idsOf(board)) : null,
     nameOf: (id) => nameOf(keyOf.get(id)),
   });

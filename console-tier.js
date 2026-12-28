@@ -6,9 +6,9 @@
 // Roles: Starter (the five), Bench+ (his mark, else Adam's 20-over-5 rule), Bench; Out of rotation is his mark (0 minutes, like Out).
 // Typed minutes (Adam 1:33 PM 11-17): the plan is worked as if nothing were typed, then a typed man's figure, or a standing minutes override in force, is replaced by his number; nobody else moves for
 // it, so the team may come to more or less than 240, said plainly (minutes-rules.js hisNumber).
-import { pickFive, hisNumber, chartOrder } from "./minutes-rules.js?v=d329cf547c83";
-import { minutesPlan, ovMinutesIn, ROLE_OF_TIER } from "./minutes-plan.js?v=d329cf547c83";
-import { marksNote, newsFlips, newsFlipTimes, newerThanFive, newsHeldNote, newsOverNote } from "./role-marks.js?v=d329cf547c83";
+import { pickFive, hisNumber, chartOrder } from "./minutes-rules.js?v=71e13a9cb004";
+import { minutesPlan, ovMinutesIn, ROLE_OF_TIER } from "./minutes-plan.js?v=71e13a9cb004";
+import { marksNote, newsFlips, newsFlipTimes, newerThanFive, newsHeldNote, newsOverNote } from "./role-marks.js?v=71e13a9cb004";
 import {
   chartCols,
   tonightCols,
@@ -18,9 +18,9 @@ import {
   balanceFive,
   shortFiveFill,
   splitAtTip,
-} from "./depth-cols.js?v=d329cf547c83";
-import { factsOf } from "./five-fit.js?v=d329cf547c83";
-import { isNum } from "./is-num.js?v=d329cf547c83";
+} from "./depth-cols.js?v=71e13a9cb004";
+import { factsOf } from "./five-fit.js?v=71e13a9cb004";
+import { isNum } from "./is-num.js?v=71e13a9cb004";
 
 /** The team's depth chart on the page (Adam 11-17): the payload's seed with his moves (the page's own live list, team.depth_moves, else the saved one); null without one. ids: tonight's men (no empty
  *  column, the lead 11-17); five (ids): seated one a position (balanceFive), as the Console shows them and the minutes read them (seatsOf). A move made after the team's tip is not read (tier-core.js
@@ -317,8 +317,10 @@ export function tierScenario(team, outSet, flips = {}, typed = {}, edits = false
     notes.push(
       `${noInputs.length} ${noInputs.length === 1 ? "man has" : "men have"} no minutes inputs, so no figure of ours: ${noInputs.map((id) => team.men.find((p) => p.id === id).name).join(", ")}`,
     );
-  const men = planMenOf(T, order, five, mark);
+  const men = planMenOf(T, order, five, mark),
+    typedIn = new Map(Object.entries(typedNow).filter(([id, v]) => playing.includes(id) && isNum(v)));
   const plan = minutesPlan({
+    typed: [...typedIn.keys()],
     men,
     rowsOf: (id) => rowsOf(T, id),
     five,
@@ -329,7 +331,6 @@ export function tierScenario(team, outSet, flips = {}, typed = {}, edits = false
   const cv = ch ? chartView(team, pageChart(team, order), order) : null;
   plan.order = chartOrder({ five: [...five], view: cv?.view ?? null, idOf: cv?.idOf ?? new Map(), rest: order }); // rule 5: the chart sets the order
   const pv = pageVerdicts(team, [...block], order);
-  const typedIn = new Map(Object.entries(typedNow).filter(([id, v]) => playing.includes(id) && isNum(v)));
   for (const n of [heldNote0, overNote]) if (n) notes.push(n);
   const ovIn = new Map(
     order.map((id) => [id, ovMinutesIn(T.men[id].ov?.minutes, plan.byId.get(id))]).filter(([, v]) => v !== null),

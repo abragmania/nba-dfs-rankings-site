@@ -1,9 +1,9 @@
 // What moved each man's minutes, in order, and his why line: first his spot and who is available (what he claims, what was open or too many), then what moved him as a man (his return, a limit, Adam's own number).
 // The moves add up to his minutes, and the figures printed on the line add up to the minutes printed. Pure, no file or environment reads (the page loads this file); tests/team_minutes.test.mjs.
-import { SPOTS, mainSpot } from "./team-spots.js?v=d329cf547c83";
-import { TEAM_MINUTES } from "./team-minutes.js?v=d329cf547c83";
-import { rampWords } from "./return-ramp.js?v=d329cf547c83";
-import { NEED_SAY, towardNeed } from "./role-mean.js?v=d329cf547c83";
+import { SPOTS, mainSpot } from "./team-spots.js?v=71e13a9cb004";
+import { TEAM_MINUTES } from "./team-minutes.js?v=71e13a9cb004";
+import { rampWords } from "./return-ramp.js?v=71e13a9cb004";
+import { NEED_SAY, towardNeed } from "./role-mean.js?v=71e13a9cb004";
 
 const plural = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
 const listWords = (a) => (a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a.at(-1)}`);
@@ -68,7 +68,7 @@ function openWords(at, open, up, min, standIn, took) {
  * One man's moves: [{ step, delta, words }], the deltas adding to his minutes. min: his minutes; f: ownFigures'; seat: rotation-tonight.js's; seatWhy: its words; spot: where he starts, or null; plays: team-spots.js
  * playsOf's; at: where he claims; hold: return-ramp.js holdOf's, or null; limit: { v, kind ("restriction" | "limit") } or null; fixed: Adam's own usual for him, or null; claim: what he claimed; open: the minutes open at
  * each spot; upper: how far he goes tonight; asked: what the team's men came to before the fit; usual: the same before anyone starting in went up; now: his minutes at each spot in the end; shared: what he then took back or gave back (team-minutes.js settleTogether's, each with the other man's name), on top of min.
- * id: his id; trim: settle's (who gave the team's extra by its own crowded nights), or null; own: predictor-core.js startersOwn's for a starter with no start of his own this season, or null; nameOf: an id's name. Pure.
+ * dragged: what Adam's drags on the bench then passed to or from him (bench-claims.js benchClaims' passed), last of all. id: his id; trim: settle's (who gave the team's extra by its own crowded nights), or null; own: predictor-core.js startersOwn's for a starter with no start of his own this season, or null; nameOf: an id's name. Pure.
  */
 export function movesOf({
   min,
@@ -89,6 +89,7 @@ export function movesOf({
   usual = 0,
   now = {},
   shared = [],
+  dragged = [],
   flow = 0,
   flowWords = "",
   id = null,
@@ -108,11 +109,12 @@ export function movesOf({
     },
   ];
   // under two thousandths is the rounding of the sums, no move of his
-  const add = (step, delta, words) => (Math.abs(delta) > 0.002 ? moves.push({ step, delta, words }) : 0);
+  const add = (step, delta, words) => (Math.abs(delta) > 0.002 ? moves.push({ step, delta, words }) : 0),
+    drags = dragged.map((d) => ({ step: "drag", ...d }));
   if (fixed !== null) {
     add("own", fixed - f.v, `your standing usual override, ${tenth(fixed)}`);
     if (limit) add("limit", min - fixed, limitWords(limit));
-    return moves;
+    return [...moves, ...drags];
   }
   const plan = seat === "five" || seat === "rotation";
   const got = min - (plan ? claim : 0),
@@ -155,7 +157,7 @@ export function movesOf({
             : "more men at his spot than minutes there: the bench men at it give together"
           : `${adds}: the starters and Bench+ men keep theirs, the other bench men give, never a big for a guard or a guard for a big${trim?.why ? ` (${trim.why}, so not read from its own games)` : ""}`,
     );
-  if (!plan) return moves;
+  if (!plan) return [...moves, ...drags];
   for (const s of shared) add("together", s.delta, sharedWords(s));
   // the Out men's minutes that flowed to him (predictor-core.js flowOuts) are part of his claim: said on their own, and his own figure is the rest of it
   add("need", flow, flowWords);
@@ -163,7 +165,7 @@ export function movesOf({
     own = claim - flow;
   if (hold) add("hold", eased - f.v, rampWords(hold));
   if (own < eased - 1e-9 && limit) add("limit", own - eased, limitWords(limit));
-  return moves;
+  return [...moves, ...drags];
 }
 
 /**
@@ -225,7 +227,8 @@ export function whyLine(moves, min) {
     d = shown.map((m) => tenth(m.delta)),
     off = tenth(tenth(min) - d.reduce((s, v) => s + v, 0));
   if (off) {
-    const rest = d.map((v, i) => [Math.abs(v), i]).slice(1),
+    // a note says why nothing moved, so no tenth is ever put on it
+    const rest = d.map((v, i) => [Math.abs(v), i]).filter(([, i]) => i > 0 && !shown[i].note),
       to = rest.length ? rest.sort((a, b) => b[0] - a[0])[0][1] : 0;
     d[to] = tenth(d[to] + off);
   }
@@ -235,7 +238,9 @@ export function whyLine(moves, min) {
         ? m.words.replace(/^base -?[\d.]+/, `base ${d[0].toFixed(1)}`)
         : d[i]
           ? `${d[i] > 0 ? "+" : ""}${d[i].toFixed(1)}${m.words.startsWith("to ") || m.words.startsWith("on ") ? " " : ": "}${m.words}`
-          : "",
+          : m.note
+            ? m.words
+            : "",
     )
     .filter(Boolean)
     .join(", ");

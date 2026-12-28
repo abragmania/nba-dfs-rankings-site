@@ -2,10 +2,10 @@
 // as pairs of team logos, and under it one team as a scene: its sentence beside its logo, the five at their positions as the largest thing on the page, a man out standing crossed out behind his
 // replacement with his name over him, the Questionable marked with who gains, the bench under the position it plays. Every man opens his player card (data-dk-id) and the team's logo and name its Console
 // page (data-card-console), both by board.js's one click handler; a team in the picker or the opponent in the head is data-gm-team, taken by gm-view.js.
-import { esc, logo, restDot } from "./board-util.js?v=d329cf547c83";
-import { TEAM_NAMES } from "./console-depth.js?v=d329cf547c83";
-import { SEATS, ageOf, backWords, gameOut, onStage, outWords, BACK_FAR } from "./gm-model.js?v=d329cf547c83";
-import { teamSentences, splitGains } from "./gm-words.js?v=d329cf547c83";
+import { esc, logo, restDot } from "./board-util.js?v=71e13a9cb004";
+import { TEAM_NAMES } from "./console-depth.js?v=71e13a9cb004";
+import { SEATS, ageOf, backWords, gameOut, onStage, ordinal, outWords, BACK_FAR } from "./gm-model.js?v=71e13a9cb004";
+import { teamSentences, splitGains } from "./gm-words.js?v=71e13a9cb004";
 
 /** "Suns", "Trail Blazers": the team's name as it is said. Pure. */
 export const nickname = (code) => {
@@ -83,6 +83,12 @@ function labelOf(m) {
 const stateCls = (m) => (m.state === "back" ? `back age${ageOf(m.back.game)}` : (m.state ?? ""));
 
 // ---------- the picker ----------
+/** His number on the team when everyone is healthy, small and muted (Adam 10:41 AM 12-28); "" for a usual starter and a man not ranked. */
+const numberTag = (m) =>
+  m.number
+    ? `<span class="gm-num" title="${ordinal(m.number)} on the team when everyone is healthy">#${m.number}</span>`
+    : "";
+
 /** The row of tonight's games, in tip order, each a pair of team buttons. games: [{ teams: [away, home] }]; marks: code -> "out" | "back" | null; b2b: the teams on the second night in a row. The team on show is lit by gm-view.js, so a press changes no markup. */
 export function pickerHtml(games, marks, x, b2b = new Set()) {
   const btn = (code) =>
@@ -122,7 +128,7 @@ function whyHtml(o) {
 /** A man out on the stage: crossed out, sized by how big he is and coloured by how new it is; and his name and why over his head, drawn last so no replacement's hair covers it. */
 const outFigure = (o, x) => `<span class="gm-of" ${open(o)}>${cut(o, x, "", true)}${CROSS}</span>`;
 const outCaption = (o) =>
-  `<span class="gm-oc" data-dk-id="${esc(o.id)}" ${wide(o)}>${bigTag(o)}<u>${esc(o.first)}</u><b>${esc(o.last)}</b>${whyHtml(o)}${deltaHtml(o)}</span>`;
+  `<span class="gm-oc" data-dk-id="${esc(o.id)}" ${wide(o)}>${bigTag(o)}<u>${esc(o.first)}${numberTag(o)}</u><b>${esc(o.last)}</b>${whyHtml(o)}${deltaHtml(o)}</span>`;
 
 /** One seat's picture: the man out behind his replacement, the replacement in front. */
 function stageHtml({ man: m, seat }, out, x) {
@@ -139,7 +145,7 @@ function starterColumn(s, outs, x, i, marks) {
   const m = s.man;
   return (
     `<div class="gm-col ${m ? stateCls(m) : "none"}" style="--i:${i}" ${m ? open(m) : ""}>${stageHtml(s, standsOut(outs), x)}` +
-    `<div class="gm-nb">${m ? name(m) : ""}${m?.dk.includes(s.seat) ? "" : `<span class="gm-ps">${s.seat}</span>`}${m ? minutes(m) : ""}${m ? markLine(marks.get(m.id)) : ""}</div></div>`
+    `<div class="gm-nb">${m ? name(m) : ""}${m?.dk.includes(s.seat) ? "" : `<span class="gm-ps">${s.seat}</span>`}${m ? minutes(m) : ""}${m ? markLine(marks.get(m.id)) : ""}</div>${m ? numberTag(m) : ""}</div>`
   );
 }
 
@@ -155,7 +161,7 @@ const outLine = (m, x, row) => {
     beside = m.first.length + words.length + (gameOut(m) === 1 ? 5 : 0) <= OUT_LINE_MAX;
   return (
     `<div class="gm-bn gm-ol age${ageOf(gameOut(m))} ${row}" style="--o:200" ${open(m)}><span class="gm-th">${cut(m, x)}${CROSS}</span><div class="gm-bt">` +
-    `<span class="gm-nn" ${wide(m)}><u>${esc(m.first)}${beside ? ` ${why}` : ""}</u><span><b>${esc(m.last)}</b></span></span>${beside ? "" : why}</div>${deltaHtml(m)}${flipBtn(m, x)}</div>`
+    `<span class="gm-nn" ${wide(m)}><u>${esc(m.first)}${beside ? ` ${why}` : ""}</u><span><b>${esc(m.last)}</b></span></span>${beside ? "" : why}</div>${numberTag(m)}${deltaHtml(m)}${flipBtn(m, x)}</div>`
   );
 };
 
@@ -170,7 +176,7 @@ const markLine = (list) =>
 
 // --o: his place in the rotation, most minutes first, where the bench is one grid (gm.css, an iPad)
 const benchMan = (m, x, row, marks) =>
-  `<div class="gm-bn ${stateCls(m)} ${row}" style="--o:${100 - (m.min ?? 0)}" ${open(m)}><span class="gm-th">${cut(m, x)}</span><div class="gm-bt">${name(m, labelOf(m))}</div>${minutes(m)}${markLine(marks.get(m.id))}${flipBtn(m, x)}</div>`;
+  `<div class="gm-bn ${stateCls(m)} ${row}" style="--o:${100 - (m.min ?? 0)}" ${open(m)}><span class="gm-th">${cut(m, x)}</span><div class="gm-bt">${name(m, labelOf(m))}</div>${minutes(m)}${markLine(marks.get(m.id))}${numberTag(m)}${flipBtn(m, x)}</div>`;
 
 /**
  * The marks of the team: Map man id -> [{ sitter, at } | { sitter, more }], one for each Questionable man whose sitting gains him a start or GAIN_MIN minutes, put on that man wherever he is shown: a starter's nameplate, a bench card or a quiet line.
@@ -216,9 +222,10 @@ function oneEach(list) {
 /** The men with no card at one position (Adam 5:28 and 5:33 PM 12-18): quiet lines under its last card, a man with a mark first, then the most minutes; no picture, his name opens his card. gone: the men out who are not named, their names run on under them, so that every man can be flipped. */
 function restLines(list, gone, marks, x) {
   const one = (m) =>
-    `<span class="gm-rm" ${open(m)}><b>${esc(m.name)}</b><i>${esc(chipOf(m))}</i><i>${esc(priceOf(m))}</i><strong>${m.min}<s>min</s>${deltaHtml(m)}</strong>${flipBtn(m, x)}` +
+    `<span class="gm-rm" ${open(m)}><b>${esc(m.name)}</b><i>${esc(chipOf(m))}</i><i>${esc(priceOf(m))}</i><strong>${numberTag(m)}${m.min}<s>min</s>${deltaHtml(m)}</strong>${flipBtn(m, x)}` +
     `${marks.has(m.id) ? `<em>${esc(marks.get(m.id).map(markWords).join(", "))}</em>` : ""}</span>`;
-  const off = (m) => `<span class="gm-gm" ${open(m)}><b>${esc(m.name)}</b>${deltaHtml(m)}${flipBtn(m, x)}</span>`;
+  const off = (m) =>
+    `<span class="gm-gm" ${open(m)}><b>${esc(m.name)}</b>${numberTag(m)}${deltaHtml(m)}${flipBtn(m, x)}</span>`;
   const first = [...list].sort((a, b) => Number(marks.has(b.id)) - Number(marks.has(a.id)));
   if (!first.length && !gone.length) return "";
   return `<span class="gm-rest">${first.map(one).join("")}${gone.length ? `<span class="gm-gone"><i>Out</i>${gone.map(off).join("")}</span>` : ""}</span>`;

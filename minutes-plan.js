@@ -2,17 +2,17 @@
 // is worked here but a team the predictor cannot run for, whose men take their depth chart's usual through the same step (team-minutes.js settle). The board's engine (server/minutes/one-plan.js) and the Console
 // (console-tier.js tierScenario, in the browser) both run this one function, so a man's minutes are the same on both. A man with no figure at all is missing, named; never a stand-in (R1).
 // Pure; tests/minutes_rules.test.mjs.
-import { predictTeamMinutes, profileFromJson, chartFromJson } from "./predictor-core.js?v=d329cf547c83";
-import { settle, GAME_MAX } from "./team-minutes.js?v=d329cf547c83";
-import { claimsAt, playsOf } from "./team-spots.js?v=d329cf547c83";
-import { movesOf, whyLine as movesLine } from "./minutes-moves.js?v=d329cf547c83";
-import { byImportance } from "./rotation-tonight.js?v=d329cf547c83";
-import { benchPlusBy } from "./bench-plus-rule.js?v=d329cf547c83";
-import { gapNotes, BOARD_MEMBERS } from "./predictor-foot.js?v=d329cf547c83";
-import { rampOf } from "./return-ramp.js?v=d329cf547c83";
-import { idleOf } from "./idle-bench.js?v=d329cf547c83";
-import { planNotes } from "./minutes-plan-notes.js?v=d329cf547c83";
-import { isNum } from "./is-num.js?v=d329cf547c83";
+import { predictTeamMinutes, profileFromJson, chartFromJson } from "./predictor-core.js?v=71e13a9cb004";
+import { settle, GAME_MAX } from "./team-minutes.js?v=71e13a9cb004";
+import { claimsAt, playsOf } from "./team-spots.js?v=71e13a9cb004";
+import { movesOf, whyLine as movesLine } from "./minutes-moves.js?v=71e13a9cb004";
+import { byImportance } from "./rotation-tonight.js?v=71e13a9cb004";
+import { benchPlusBy } from "./bench-plus-rule.js?v=71e13a9cb004";
+import { gapNotes, BOARD_MEMBERS } from "./predictor-foot.js?v=71e13a9cb004";
+import { rampOf } from "./return-ramp.js?v=71e13a9cb004";
+import { idleOf } from "./idle-bench.js?v=71e13a9cb004";
+import { planNotes } from "./minutes-plan-notes.js?v=71e13a9cb004";
+import { isNum } from "./is-num.js?v=71e13a9cb004";
 
 export const r1 = (v) => Math.round(v * 10) / 10;
 export const signed = (v) => `${v > 0 ? "+" : "−"}${r1(Math.abs(v))}`;
@@ -88,7 +88,10 @@ function setOn(m, tier) {
  * The predictor run for the team: { byId: Map id -> projectTeam's row, known: Set of the ids it has games for, carried: Map id -> { team, games }, split (its Out men, each by name), gaps, notes, empty } or
  * { missing }. pred: predictor-inputs.js's team input; playing: ids; five: ids; set: Map id -> { usual, cap, restriction }; marks: { id: role }; his: the ids the idle-bench rule leaves alone. Pure.
  */
-export function runPredictor(pred, { playing, five, set = new Map(), marks = {}, his = new Set(), nameOf }) {
+export function runPredictor(
+  pred,
+  { playing, five, set = new Map(), marks = {}, his = new Set(), numbered = [], nameOf },
+) {
   if (!pred || pred.missing) return { missing: pred?.missing ?? "no predictor input was made" };
   const profile = profileFromJson(pred.profile),
     men = [...profile.byId.values()],
@@ -111,6 +114,7 @@ export function runPredictor(pred, { playing, five, set = new Map(), marks = {},
     five: [...five],
     out,
     set,
+    numbered,
     pos: new Map(pred.pos ?? []),
     spots: new Map(pred.spots ?? []), // where each man has really played this season, as shares
     chart: chartFromJson(pred.chart ?? null),
@@ -334,9 +338,9 @@ function entryOf(m, tier, s, r, P) {
 /**
  * The plan: { byId: Map id -> entryOf's, notes, total (null when a man has no figure), pot: { gap, given }, blend (the foot's summary: { members, lacking, predictor_missing, predictor_gaps }) }. men: the Console's plan
  * men ([{ id, key, name, tg, mr, ov, chart_usual, lid, tier_force }]); rowsOf(id) -> [{ min, started, date }]; five: Set of ids; pred: the predictor's team input; marks: { id: role }. A typed
- * number goes on after the plan (minutes-rules.js hisNumber). Pure.
+ * number goes on after the plan (minutes-rules.js hisNumber); typed: the ids of the men with one, whom no drag on the chart moves, nor a man with a standing minutes override in force. Pure.
  */
-export function minutesPlan({ men, rowsOf, five, pred, marks = {}, nameOf: nameOf0 = null }) {
+export function minutesPlan({ men, rowsOf, five, pred, marks = {}, typed = [], nameOf: nameOf0 = null }) {
   const names = new Map(men.map((m) => [m.id, m.name])),
     nameOf = (k) => names.get(k) ?? nameOf0?.(k) ?? String(k).replace(/^out:/, ""),
     tiers = new Map(men.map((m) => [m.id, tierOf(m, five.has(m.id), rowsOf(m.id))])),
@@ -346,6 +350,7 @@ export function minutesPlan({ men, rowsOf, five, pred, marks = {}, nameOf: nameO
     playing: men.map((m) => m.id),
     set: new Map([...sets].map(([id, s]) => [id, { usual: s.usual, cap: s.limit, restriction: s.mr?.cap ?? null }])),
     his: hisFigures(men, five),
+    numbered: [...typed, ...[...sets].filter(([, s]) => s.gate?.ok === true).map(([id]) => id)],
   });
   const C = P.missing || P.empty ? chartPlan(men, tiers, sets) : null,
     byRow = C ? C.byId : P.byId,

@@ -1,7 +1,7 @@
 // What is read off the one depth chart once his moves are on it: the chart read across, and the minutes predictor's starter backups and order. Pure, and apart from the engine's own modules, so the
 // public site works the same from a chart moved in the browser (site-src/my-depth.js) as the app's engine does from the saved one (server/minutes/depth-view.js, predictor-chart.js).
-import { POSITIONS } from "../../depth-cols.js?v=d329cf547c83";
-import { nameKey } from "../lib/names.js?v=d329cf547c83";
+import { POSITIONS, claimPairs, reaches } from "../../depth-cols.js?v=71e13a9cb004";
+import { nameKey } from "../lib/names.js?v=71e13a9cb004";
 
 /** The chart read across, the Minutes page's order: every column's first man (PG to C), then every second man, and on, then the men with no position, then `rest` (keys) the chart does not hold. Pure. */
 export function chartOrderOf(chart, rest = []) {
@@ -61,6 +61,27 @@ export function chartOrder(depth, board, men) {
         col.slice(0, i).some((over) => !moved.has(over) && was.indexOf(over) > was.indexOf(key)),
     );
   });
+  // over, only when there are any: what his drags claim, [the man he put on top, the man under him], for the minutes the two compete for (board/bench-claims.js) and the bench's numbers (board/bench-order.js).
+  // A move says so itself (depth-cols.js claimPairs), whatever the sources do later. A move saved without its claims (before 12-28) claims the pairs it turned: in the sources' own column the other way round,
+  // or a man he brought into this column over those below him; a man it only left above or below another is no pair here
+  const claims = claimPairs(depth.base.moves),
+    says = new Set((depth.base.moves ?? []).filter((m) => m.over || m.under).map((m) => m.key)),
+    bare = (key) => moved.has(key) && !says.has(key);
+  const turnedPairs = Object.entries(depth.base.cols).flatMap(([pos, col]) => {
+    const was = depth.seed?.[pos] ?? [],
+      turned = (a, b) =>
+        was.includes(a) ? was.includes(b) && was.indexOf(a) > was.indexOf(b) : moved.has(a) && depth.seed !== undefined;
+    return col.flatMap((a, i) =>
+      col
+        .slice(i + 1)
+        .filter((b) => (bare(a) || bare(b)) && turned(a, b))
+        .map((b) => [a, b]),
+    );
+  });
+  const known = ([a, b]) => claims.some(([x, y]) => x === a && y === b);
+  const over = [...claims, ...turnedPairs.filter((p) => !known(p) && !reaches(claims, p[1], p[0]))]
+    .map(([a, b]) => [idOf(a), idOf(b)])
+    .filter(([a, b]) => a && b);
   const ids = lowered.map(idOf).filter(Boolean);
   // cols: each position's own column, top down, for who is in line at a spot (board/team-need.js): the order read across holds almost everyone
   const cols = Object.fromEntries(
@@ -72,5 +93,6 @@ export function chartOrder(depth, board, men) {
     up,
     down,
     ...(ids.length ? { lowered: ids } : {}),
+    ...(over.length ? { over } : {}),
   };
 }

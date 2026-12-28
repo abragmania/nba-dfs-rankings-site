@@ -130,6 +130,8 @@ body.console-on .games,body.console-on main.work,body.console-on #dropnote{displ
   .dc[draggable=true]{cursor:grab}
   .dc.dc-st{border-color:color-mix(in srgb,var(--gr) 45%,transparent);background:color-mix(in srgb,var(--gr) 7%,var(--p2))}
   .dc.dc-sel{outline:0.125rem solid var(--am);outline-offset:1px}
+  .dc.dc-his{grid-template-columns:0.875rem minmax(0,1fr) auto auto;box-shadow:inset 0.1875rem 0 0 var(--pin)} /* a man carrying a move of his: a quiet edge in the colour of his marks, and the way back at the right */
+  .dc .dc-rv{grid-column:4;grid-row:1/3;height:1.375rem;padding:0 0.3125rem;margin-left:0.125rem;cursor:pointer}
   .dc.dragging{opacity:0.45}
   .dc.dropb{box-shadow:0 -0.1875rem 0 var(--am)}
   .dcol.drope{box-shadow:inset 0 -0.1875rem 0 var(--am)}
@@ -172,6 +174,7 @@ body.console-on .games,body.console-on main.work,body.console-on #dropnote{displ
     .row>.nb-m{grid-area:m}.row>.nb-d{grid-area:d}.row>.tgm{grid-area:tgm;justify-content:flex-start;box-shadow:none}.row>.tgp{grid-area:tgp}
     .row>.tgl:nth-last-child(2){grid-area:s}.row>.tgl:last-child{grid-area:o}
     input.fin,.tg{height:2.25rem}
+    .dc .dc-rv{width:2.75rem;height:2.75rem;justify-content:center} /* the way back on a moved man, wide enough for a thumb */
   }
 }
 /* The lineup news (console-news.js): the strip above the tables, the status chip after a man's name and the Out list's notes. The News tab's own classes (nwc, lpkind, nwat, k-*) are reused, scoped here. */

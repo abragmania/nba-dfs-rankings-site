@@ -1,11 +1,11 @@
 // The minutes page's data (Adam's yes 12-26: the page follows the app by itself). It runs the board's own minutes calculation on the Console's inputs (console-tier.js tierScenario, as
 // server/minutes/one-plan.js scenarioOf does) and words each man's moves as the either/or questions the code asked, with what each added. Nothing here works out a minute of its own: the steps are
 // the plan's moves and their running sum. Pure, no file or environment reads (the page loads this file); tests/minutes_why.test.mjs.
-import { tierScenario } from "./console-tier.js?v=d329cf547c83";
-import { teamFor } from "./console-engine.js?v=d329cf547c83";
-import { boardNews } from "./role-marks.js?v=d329cf547c83";
-import { ROLE_DECAY } from "./role-mean.js?v=d329cf547c83";
-import { isNum } from "./is-num.js?v=d329cf547c83";
+import { tierScenario } from "./console-tier.js?v=71e13a9cb004";
+import { teamFor } from "./console-engine.js?v=71e13a9cb004";
+import { boardNews } from "./role-marks.js?v=71e13a9cb004";
+import { ROLE_DECAY } from "./role-mean.js?v=71e13a9cb004";
+import { isNum } from "./is-num.js?v=71e13a9cb004";
 
 const SHOWN_GAMES = 22;
 /** A change this small is the rounding of the sums. */
@@ -130,6 +130,15 @@ export function stepsOf(e, { calc, live, typed = null, outs = 0 } = {}) {
         moveSum(moves, "together"),
       );
   }
+  // asked of a man outside the rotation too: a drag can give him minutes
+  if (has(moves, "drag"))
+    add(
+      "Did you rank him against a teammate on the depth chart?",
+      ["No", "Yes"],
+      1,
+      moveWords(moves, "drag").join(" "),
+      moveSum(moves, "drag"),
+    );
   const auto = at ?? 0;
   if (typed && isNum(calc) && Math.abs(calc - auto) > MOVED)
     add(

@@ -2,17 +2,19 @@
 //   data/minutes/charts/<TEAM>.json        Adam's own calls on the team's one depth chart, and nothing else (schema 2, 12-15): depth_moves (his drags by position, Adam 11-17), role_marks (his Starter, Bench+
 //                                          and Bench marks, Adam 10:25 AM 11-18) and the names of the men they name. The chart itself is worked out on every read (depth-view.js), so no order is stored. A
 //                                          schema 1 file, which also held an order of its own, reads as its calls alone (callsOf); the version a save replaces is kept under data/minutes/charts/history/
+//                                          move_claims holds what each drag claims, { <key>: { at (its drag's), over, under } } (depth-cols.js withClaims), beside the drags and not in them: a copy of the app
+//                                          from before 12-28 refuses a drag with a field it does not know, and passes over a part of the file it does not know. In memory each drag carries its own (joinClaims)
 //   data/slates/<slate>/minutes-edits.json tonight's edits per team: typed minutes (min), typed DK/min (rate), his Out and back-in marks, and the log undo reads
 //   data/minutes/settings.json             { projection: "ours" | "twogun" }: which projection the board, Val and the optimizer read; no file is "ours"
-import fs from "../../site/shim/fs.js?v=d329cf547c83";
-import path from "../../site/shim/path.js?v=d329cf547c83";
-import { dataDir, warn } from "../../site/shim/log.js?v=d329cf547c83";
-import { writeFileAtomic } from "../../site/shim/atomic.js?v=d329cf547c83";
-import { isPlain } from "../../figures.js?v=d329cf547c83";
-import { MIN_MAX, RATE_MAX, badTeamEdits, badEditsFile } from "../slate/edits-shape.js?v=d329cf547c83";
-import { badMoves } from "../../depth-cols.js?v=d329cf547c83";
-import { badRoleMarks, pickWhy, withoutPick } from "../../role-marks.js?v=d329cf547c83";
-import { BadInputError } from "../lib/bad-input.js?v=d329cf547c83";
+import fs from "../../site/shim/fs.js?v=71e13a9cb004";
+import path from "../../site/shim/path.js?v=71e13a9cb004";
+import { dataDir, warn } from "../../site/shim/log.js?v=71e13a9cb004";
+import { writeFileAtomic } from "../../site/shim/atomic.js?v=71e13a9cb004";
+import { isPlain } from "../../figures.js?v=71e13a9cb004";
+import { MIN_MAX, RATE_MAX, badTeamEdits, badEditsFile } from "../slate/edits-shape.js?v=71e13a9cb004";
+import { badMoves } from "../../depth-cols.js?v=71e13a9cb004";
+import { badRoleMarks, pickWhy, withoutPick } from "../../role-marks.js?v=71e13a9cb004";
+import { BadInputError } from "../lib/bad-input.js?v=71e13a9cb004";
 
 export { MIN_MAX, RATE_MAX, badTeamEdits }; // the one check of the edits file lives in slate/edits-shape.js (the public site reads it too)
 const TEAM = /^[A-Z]{2,4}$/,
@@ -44,6 +46,8 @@ export function badChart(c, team) {
     if (why) return `its depth-chart moves are not well formed: ${why}`;
     if (c.depth_moves.some((m) => !c.men[m.key])) return "a depth-chart move names a man not in men";
   }
+  if (c.move_claims !== undefined && !isPlain(c.move_claims))
+    return "what its depth-chart moves claim is not an object";
   if (c.role_marks !== undefined) {
     // Adam 10:25 AM 11-18: his standing role marks (server/board/role-marks.js), each naming a man of this chart
     const why = badRoleMarks(c.role_marks);
@@ -53,8 +57,36 @@ export function badChart(c, team) {
   return null;
 }
 
+/** A file as read, with what each drag claims put back on it, by the man and the drag's own time. A claim whose drag is not in the file is left out and logged. Checked after, by badChart. */
+function joinClaims(c, team) {
+  if (!isPlain(c) || !isPlain(c.move_claims) || !Array.isArray(c.depth_moves)) return c;
+  const alone = new Set(Object.keys(c.move_claims));
+  const depth_moves = c.depth_moves.map((m) => {
+    const said = isPlain(m) && Object.hasOwn(c.move_claims, m.key) ? c.move_claims[m.key] : null;
+    if (!isPlain(said) || said.at !== m.at) return m;
+    alone.delete(m.key);
+    return {
+      ...m,
+      ...(said.over === undefined ? {} : { over: said.over }),
+      ...(said.under === undefined ? {} : { under: said.under }),
+    };
+  });
+  if (alone.size)
+    warn("claims in the depth-chart file match no drag in it and were left out", { team, men: [...alone].join(", ") });
+  return { ...c, depth_moves };
+}
+/** The file's shape of his calls: what the drags claim beside them, under move_claims, and only when there is any. Pure. */
+function splitClaims(calls) {
+  const claims = calls.depth_moves
+    .filter((m) => m.over || m.under)
+    .map(({ key, at, over = [], under = [] }) => [key, { at, over, under }]);
+  if (!claims.length) return calls;
+  const depth_moves = calls.depth_moves.map(({ over: _over, under: _under, ...m }) => m);
+  return { ...calls, depth_moves, move_claims: Object.fromEntries(claims) };
+}
+
 /**
- * His calls on a team's depth chart, as the file holds them: { schema, team, men (only those a call names), depth_moves, role_marks, his_at?, updated_at? }. c: a file of either schema, or a chart in memory
+ * His calls on a team's depth chart, as the app holds them in memory (the file keeps a drag's claims beside it: splitClaims): { schema, team, men (only those a call names), depth_moves, role_marks, his_at?, updated_at? }. c: a file of either schema, or a chart in memory
  * (engine.js chartFor's). An old file's base order is dropped (the one chart is worked out on every read); its up and down moves held for one night each and are retired, so they are dropped too. Pure.
  */
 export function callsOf(c) {
@@ -62,7 +94,7 @@ export function callsOf(c) {
     role_marks = c.role_marks ?? [];
   const named = new Set(
     [
-      ...depth_moves.flatMap((m) => [m.key, m.after, m.before]),
+      ...depth_moves.flatMap((m) => [m.key, m.after, m.before, ...(m.over ?? []), ...(m.under ?? [])]),
       ...role_marks.flatMap((m) => [m.key, m.replaces]),
     ].filter(Boolean),
   ); // the man a Starter mark was picked to replace included (the review of 11-21, money)
@@ -83,7 +115,7 @@ export function callsOf(c) {
 
 /**
  * His calls put on the depth file's own keys: a man his call saved under another spelling (herbjones) whom the file now holds (herbertjones, the same Basketball-Reference id) is one man, so the call names
- * the file's key in key, after, before and replaces. keysOn(callMen, fileMen): the key to use for a key; onKeys(call, to): one drag or mark so named. Two calls that become one man's: his newest stands. Pure.
+ * the file's key in key, after, before, over, under and replaces. keysOn(callMen, fileMen): the key to use for a key; onKeys(call, to): one drag or mark so named. Two calls that become one man's: his newest stands. Pure.
  */
 export function keysOn(callMen, fileMen) {
   const byId = new Map(
@@ -101,6 +133,14 @@ export function onKeys(call, to) {
   const out = { ...call, key: to(call.key) };
   for (const f of ["after", "before"])
     if (typeof call[f] === "string") out[f] = to(call[f]) === out.key && call[f] !== call.key ? null : to(call[f]); // beside his own other spelling: beside nobody
+  const said = new Set([out.key]); // never himself, and a man of two spellings once
+  for (const f of ["over", "under"])
+    if (Array.isArray(call[f]))
+      out[f] = call[f].map(to).filter((k) => {
+        const first = !said.has(k);
+        said.add(k);
+        return first;
+      });
   if (call.replaces === undefined) return out;
   return to(call.replaces) === out.key && call.replaces !== call.key
     ? withoutPick(out)
@@ -147,8 +187,9 @@ function readJsonFile(file, what) {
 /** His calls on the team's depth chart (callsOf), or null when none were ever saved. */
 export function readStandingChart(team, root = dataDir()) {
   if (!TEAM.test(team)) throw new MinutesError("MINUTES_BAD_TEAM", "A team code looks like ATL.");
-  const c = readJsonFile(chartFile(team, root), `The file of your depth-chart moves and marks for ${team}`);
-  if (c === null) return null;
+  const file = readJsonFile(chartFile(team, root), `The file of your depth-chart moves and marks for ${team}`);
+  if (file === null) return null;
+  const c = joinClaims(file, team);
   // the review of 11-18: a role mark naming a man no longer in the chart's men is dropped on read, never failing the team; the dropped keys ride on the chart (not enumerable, so never saved back) for the team's note
   let dropped = [];
   if (Array.isArray(c.role_marks) && isPlain(c.men)) {
@@ -196,6 +237,7 @@ export function rawCalls(team, root = dataDir()) {
     };
   }
   if (!isPlain(c)) return { problem: "the chart file is not a JSON object" };
+  c = joinClaims(c, team);
   const part = (v, what) =>
     v === undefined ? { list: null } : Array.isArray(v) ? { list: v } : { problem: `its ${what} are not a list` };
   return {
@@ -228,7 +270,7 @@ export function writeStandingChart(team, chart, at, root = dataDir()) {
       path.join(chartsDir(root), "history", `${team}-${at.replace(/[:.]/g, "-")}.json`),
       fs.readFileSync(file, "utf8"),
     );
-  writeFileAtomic(file, JSON.stringify(out, null, 1) + "\n");
+  writeFileAtomic(file, JSON.stringify(splitClaims(out), null, 1) + "\n");
   return out;
 }
 

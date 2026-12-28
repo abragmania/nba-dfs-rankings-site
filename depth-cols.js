@@ -5,7 +5,9 @@
 // { key, pos, after, before, at } puts the man in column `pos` directly below `after` (null: at the top) or, when `after` is not in that column, directly above `before` (null: at the bottom). His
 // moves are standing (they carry to later nights) and win over every source; only his newest move per man is kept (addMove), so the list never grows past the team's men.
 // The order of the bench on every page is the chart read across (minutes-rules.js chartOrder).
-import { POSITIONS, UNLISTED, bestFive, factsOf, factsFromList, unsureOf } from "./five-fit.js?v=d329cf547c83";
+// A move also says what it claims (withClaims): `over`, the men he was put over, and `under`, the men put over him. What a drag says of the minutes is read from these (claimPairs), not from where the
+// sources have the men, so it stands when they change their order. A move saved before 12-28 has neither field.
+import { POSITIONS, UNLISTED, bestFive, factsOf, factsFromList, unsureOf } from "./five-fit.js?v=71e13a9cb004";
 export { POSITIONS };
 
 const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
@@ -36,10 +38,18 @@ export function badMove(m) {
     if (!(m[k] === null || (typeof m[k] === "string" && KEY.test(m[k]) && m[k] !== m.key)))
       return `a move's ${k} must be another man or null`;
   if (!ISO.test(m.at ?? "")) return "a move has no time";
-  if (Object.keys(m).some((k) => !["key", "pos", "after", "before", "at"].includes(k)))
+  for (const k of ["over", "under"])
+    if (m[k] !== undefined && !goodClaim(m[k], m.key)) return `a move's ${k} must be a list of other men, each once`;
+  if (m.over?.some((k) => m.under?.includes(k))) return "a move puts a man both over and under another";
+  if (Object.keys(m).some((k) => !["key", "pos", "after", "before", "at", "over", "under"].includes(k)))
     return "a move carries a field it should not";
   return null;
 }
+const goodClaim = (list, key) =>
+  Array.isArray(list) &&
+  list.length <= MOVES_MAX &&
+  list.every((k) => typeof k === "string" && KEY.test(k) && k !== key) &&
+  new Set(list).size === list.length;
 /** Null when `list` is a well-formed moves list, else why. */
 export function badMoves(list) {
   if (!Array.isArray(list)) return "the moves must be a list";
@@ -73,12 +83,13 @@ export const emptySeed = () => ({ ...Object.fromEntries(POSITIONS.map((p) => [p,
 
 /**
  * The whole chart: the seed with the moves replayed in order. Returns { cols: { PG: [keys], ... }, none: [keys with no position], posOf: Map key -> position (null: none), moved: Set of keys his moves
- * placed, bad: [{ key, why }] the moves skipped as not well formed }. A man a move names who is not in the seed is placed all the same (he may be on another night's list). Pure.
+ * placed, moves: the moves replayed, bad: [{ key, why }] the moves skipped as not well formed }. A man a move names who is not in the seed is placed all the same (he may be on another night's list). Pure.
  */
 export function chartCols(seed, moves = []) {
   const cols = Object.fromEntries(POSITIONS.map((p) => [p, [...(seed?.[p] ?? [])]]));
   let none = [...(seed?.none ?? [])];
   const moved = new Set(),
+    made = [],
     bad = [];
   for (const m of moves ?? []) {
     const why = badMove(m);
@@ -94,11 +105,12 @@ export function chartCols(seed, moves = []) {
     const at = a >= 0 ? a + 1 : b >= 0 ? b : m.after === null ? 0 : col.length; // below the man above him, else above the man below him, else the top (he was put at the top) or the bottom
     col.splice(at, 0, m.key);
     moved.add(m.key);
+    made.push(m);
   }
   const posOf = new Map();
   for (const p of POSITIONS) for (const k of cols[p]) posOf.set(k, p);
   for (const k of none) posOf.set(k, null);
-  return { cols, none, posOf, moved, bad };
+  return { cols, none, posOf, moved, moves: made, bad };
 }
 
 /** This many of the pages' starters in one column: one of them is the first to fill a column nobody plays tonight. */
@@ -387,3 +399,66 @@ export function posMove(view, key, pos, at) {
 
 /** The moves list with `move` as his newest (his older move dropped). */
 export const addMove = (moves, move) => [...(moves ?? []).filter((m) => m.key !== move.key), move];
+
+/**
+ * `move` with what it claims: over, the men it puts him over, and under, the men it puts over him. Up his own column: over the men he passed. Down it: under the men he passed, and over nobody new. Dropped where
+ * he stood: over the man right below him, but nobody new when that man shows no more minutes than he does (inPlace false: the drop only settles his position). From another column, or from no position: over everyone below him. Of his older move's claims, the men still below or above him are kept.
+ * view: tonight's columns as shown when he made it, himself still in his old place; old: his move before this one, or null; standing: his new column on the standing chart with this move on it, which says
+ * where a man not in tonight's view is. Pure.
+ */
+export function withClaims(move, view, { old = null, standing = [], inPlace = true } = {}) {
+  const { key, pos, after } = move,
+    col = (view[pos] ?? []).filter((k) => k !== key),
+    i = after === null ? 0 : col.indexOf(after) + 1,
+    was = (view[pos] ?? []).indexOf(key),
+    passed =
+      was < 0
+        ? { over: col.slice(i) }
+        : i < was
+          ? { over: col.slice(i, was) }
+          : i > was
+            ? { under: col.slice(was, i) }
+            : { over: inPlace ? col.slice(i, i + 1) : [] };
+  const side = (k) => {
+    if (col.includes(k)) return col.indexOf(k) < i ? "under" : "over";
+    return standing.includes(k) ? (standing.indexOf(k) < standing.indexOf(key) ? "under" : "over") : null; // null: no longer in his column
+  };
+  const claim = (f) => [...new Set([...(passed[f] ?? []), ...(old?.[f] ?? []).filter((k) => side(k) === f)])];
+  return { ...move, over: claim("over"), under: claim("under") };
+}
+
+/** Whether the pairs lead from one man down to another, straight or through others. pairs: [[over, under]]. Pure. */
+export const reaches = (pairs, from, to, seen = new Set()) =>
+  pairs.some(([a, b]) => a === from && (b === to || (!seen.has(b) && reaches(pairs, b, to, seen.add(b)))));
+
+/**
+ * The pairs his moves claim, [[the man over, the man under]] by key. The newest move speaks first, and a claim that contradicts one already taken, straight or through others, is left out. A claim ends when a
+ * later move of his put the other man in another column. A move without the fields claims nothing here. Pure.
+ */
+export function claimPairs(moves) {
+  const ms = (m) => Date.parse(m.at),
+    newest = (moves ?? [])
+      .filter((m) => m.over || m.under)
+      .reverse()
+      .sort((a, b) => ms(b) - ms(a)),
+    taken = [];
+  for (const m of newest) {
+    const gone = (k) => moves.some((x) => x.key === k && x.pos !== m.pos && ms(x) > ms(m));
+    const said = [...(m.over ?? []).map((k) => [k, m.key, k]), ...(m.under ?? []).map((k) => [k, k, m.key])];
+    for (const [other, a, b] of said)
+      if (!gone(other) && !reaches(taken, b, a) && !taken.some(([x, y]) => x === a && y === b)) taken.push([a, b]);
+  }
+  return taken;
+}
+
+/** Whether two moves of a man say the same, their times aside. Pure. */
+export const sameMove = (a, b) =>
+  ["pos", "after", "before", "over", "under"].every(
+    (f) => JSON.stringify(a[f] ?? null) === JSON.stringify(b[f] ?? null),
+  );
+
+/** The list with his move on a man taken back; `instead`: the move the man goes back to (the public site's published one), in its own place in time, or null. Pure. */
+export function dropMove(moves, key, instead = null) {
+  const rest = (moves ?? []).filter((m) => m.key !== key);
+  return instead ? [...rest, instead].sort((a, b) => Date.parse(a.at) - Date.parse(b.at)) : rest;
+}

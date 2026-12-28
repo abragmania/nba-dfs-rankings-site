@@ -1,5 +1,5 @@
 // The console's moves on his work: history and ripple, saving, pins, roles, who is out, hand-outs. Each takes the console's shared state `c`.
-import { keyOf, adjText } from "./console-engine.js?v=d329cf547c83";
+import { keyOf, adjText } from "./console-engine.js?v=71e13a9cb004";
 import {
   calc,
   canonRecord,
@@ -13,16 +13,16 @@ import {
   rolesText,
   sgn,
   textSig,
-} from "./console-model.js?v=d329cf547c83";
-import { createUnsaved, inGroups } from "./leave-saves.js?v=d329cf547c83";
-import { REPLAY_ROUNDS } from "./console-replay.js?v=d329cf547c83";
-import { FN, fmtv } from "./console-cmd.js?v=d329cf547c83";
-import { COLS } from "./console-render.js?v=d329cf547c83";
-import { PIN_MAX } from "./override-limits.js?v=d329cf547c83";
-import { EMPTY_RECORD } from "./figures.js?v=d329cf547c83";
-import { alignNews, endNewsOuts, marksOf } from "./console-marks.js?v=d329cf547c83";
-import { addMove } from "./depth-cols.js?v=d329cf547c83";
-import { toggleOut, setRole, clearStanding } from "./console-edits.js?v=d329cf547c83";
+} from "./console-model.js?v=71e13a9cb004";
+import { createUnsaved, inGroups } from "./leave-saves.js?v=71e13a9cb004";
+import { REPLAY_ROUNDS } from "./console-replay.js?v=71e13a9cb004";
+import { FN, fmtv } from "./console-cmd.js?v=71e13a9cb004";
+import { COLS } from "./console-render.js?v=71e13a9cb004";
+import { PIN_MAX } from "./override-limits.js?v=71e13a9cb004";
+import { EMPTY_RECORD } from "./figures.js?v=71e13a9cb004";
+import { alignNews, endNewsOuts, marksOf } from "./console-marks.js?v=71e13a9cb004";
+import { addMove, dropMove } from "./depth-cols.js?v=71e13a9cb004";
+import { toggleOut, setRole, clearStanding } from "./console-edits.js?v=71e13a9cb004";
 export {
   setNews,
   undoNews,
@@ -46,7 +46,7 @@ export {
   saveCombo,
   clearCombo,
   comboUsageGains,
-} from "./console-edits.js?v=d329cf547c83";
+} from "./console-edits.js?v=71e13a9cb004";
 
 const THR = { m: 0.05, u: 0.05, d: 0.004, p: 0.05 };
 const EMPTY_RECORD_TEXT = JSON.stringify(EMPTY_RECORD());
@@ -469,6 +469,16 @@ export function depthMove(c, t, move, text) {
   if (!move || !S) return false;
   mutate(c, `${t} ${text}`, () => {
     S.depth_moves = addMove(S.depth_moves ?? c.model.TEAMS[t].tier?.depth?.moves ?? [], move);
+  });
+  return true;
+}
+/** His move on a man taken back, one history step like the move itself. instead: the move the man goes back to (depth-cols.js dropMove), or null. False when he carries none. */
+export function depthPutBack(c, t, key, text, instead = null) {
+  const S = c.model.ST[t],
+    moves = S?.depth_moves ?? c.model.TEAMS[t]?.tier?.depth?.moves ?? [];
+  if (!S || !moves.some((m) => m.key === key)) return false;
+  mutate(c, `${t} ${text}`, () => {
+    S.depth_moves = dropMove(moves, key, instead);
   });
   return true;
 }

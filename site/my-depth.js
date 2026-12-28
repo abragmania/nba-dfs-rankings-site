@@ -1,15 +1,14 @@
 // A visitor's own drags on the Console's depth chart, on the public site (my-minutes.js keeps them and works the team again). In the app the whole list of moves is saved on the standing chart and the engine
 // works the team from it; here only his difference from the published list is kept, and what the engine takes from the chart is read again from the moved chart by the same code (slate/chart-read.js).
 // Not read again here, as it is learned at publish from box scores the browser does not hold: the predictor's profile of each position, and the role-flip minutes' positions.
-import { chartCols } from "../depth-cols.js?v=d329cf547c83";
-import { chartBackups, chartOrder, chartOrderOf } from "../server/slate/chart-read.js?v=d329cf547c83";
-import { nameKey } from "../server/lib/names.js?v=d329cf547c83";
+import { chartCols, sameMove } from "../depth-cols.js?v=71e13a9cb004";
+import { chartBackups, chartOrder, chartOrderOf } from "../server/slate/chart-read.js?v=71e13a9cb004";
+import { nameKey } from "../server/lib/names.js?v=71e13a9cb004";
 
-const same = (a, b) => a.pos === b.pos && a.after === b.after && a.before === b.before;
 /** What to keep after a send: the moves of `next` (his whole list) that are not as published. A man dragged back by Undo follows the published chart again. Pure. */
 export function diffMoves(next, published) {
   const pub = new Map((published ?? []).map((m) => [m.key, m]));
-  return next.filter((m) => !pub.has(m.key) || !same(m, pub.get(m.key)));
+  return next.filter((m) => !pub.has(m.key) || !sameMove(m, pub.get(m.key)));
 }
 /** The moves in force: his own man by man, every other man as published, replayed in the order they were made (the chart replays them one by one). Pure. */
 export function mergeMoves(published, mine) {
@@ -19,13 +18,14 @@ export function mergeMoves(published, mine) {
   return [...pub.filter((m) => !his.has(m.key)), ...mine].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 }
 
-/** A team of the Console's inputs with `moves` as its chart's: the list the page shows and drags, tonight's order, and the predictor's order, backups and moved men's positions. Changes the team. */
+/** A team of the Console's inputs with `moves` as its chart's: the list the page shows and drags (`published` beside it: Adam's own list, which tells the visitor's moves from his, server/board/console-chart.js
+ *  publishedMoves), tonight's order, and the predictor's order, backups and moved men's positions. Changes the team. */
 export function layDepth(t, moves) {
   const tier = t.tier,
     D = tier.depth;
   // every move counts: in the app his own drag after the tip moves the cut past it (minutes/predictor-inputs.js movesBefore)
   const { moves_before: _cut, ...rest } = D;
-  tier.depth = { ...rest, moves };
+  tier.depth = { ...rest, moves, published: D.moves ?? [] };
   const base = chartCols(D.seed, moves),
     keyOf = (id) => tier.men[id]?.key ?? null;
 

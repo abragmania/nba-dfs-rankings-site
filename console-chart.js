@@ -1,10 +1,11 @@
 // Our depth chart on the console's team page (Adam 11-17, layout B, his third sketch, "yes" at 2:32 PM): five columns PG, SG, SF, PF and C, the starter on top, each man a chip with a drag handle, his name,
 // his minutes, his depth tag (S, 2nd, 3rd) and a B+ mark for a Bench+ man; under it the selected man's bar (up, down, position, Bench+) and the bench order the chart gives. The chart is the engine's own
-// (console-tier.js pageChart: the payload's seed with his moves, the five seated one a position), so what it shows is what the minutes use. On the public site it is read-only (no handles, no bar). Pure strings, tested in node.
-import { isNum } from "./is-num.js?v=d329cf547c83";
-import { esc, logo, wholeText } from "./board-util.js?v=d329cf547c83";
-import { impactOf, outImpact, TIER_WORD } from "./console-impact.js?v=d329cf547c83";
-import { pageChart, chartView } from "./console-tier.js?v=d329cf547c83";
+// (console-tier.js pageChart: the payload's seed with his moves, the five seated one a position), so what it shows is what the minutes use. A man carrying a move of his has a coloured edge and a button that puts
+// him back (12-28). On the public site a visitor drags his own copy; a move Adam published shows there with the edge and no button. Pure strings, tested in node.
+import { isNum } from "./is-num.js?v=71e13a9cb004";
+import { esc, logo, wholeText } from "./board-util.js?v=71e13a9cb004";
+import { impactOf, outImpact, TIER_WORD } from "./console-impact.js?v=71e13a9cb004";
+import { pageChart, chartView } from "./console-tier.js?v=71e13a9cb004";
 import {
   POSITIONS,
   depthPlaces,
@@ -14,7 +15,8 @@ import {
   tonightCols,
   shortSource,
   plainWhy,
-} from "./depth-cols.js?v=d329cf547c83";
+  sameMove,
+} from "./depth-cols.js?v=71e13a9cb004";
 
 const FILL_NOTE = /Our chart had no healthy man at /;
 
@@ -27,9 +29,24 @@ const lastName = (n) => {
   return w.at(-1) ?? "";
 };
 
+/** Adam's moves as published, on the public site (site-src/my-depth.js layDepth keeps them beside a visitor's own; until he makes one the list is Adam's); null in the app, where every move is his to take back. */
+export const publishedMoves = (T) =>
+  globalThis.nbadfsSitePull ? (T.tier?.depth?.published ?? T.tier?.depth?.moves ?? []) : null;
+/** The move a man carries: null for none, else { back: whether it can be put back here, words }. move: his move or undefined; published: publishedMoves'. Pure. */
+export function moveMark(move, published) {
+  if (!move) return null;
+  const adams = published?.find((m) => m.key === move.key);
+  if (adams && sameMove(adams, move)) return { back: false, words: "Adam moved him here" };
+  return {
+    back: true,
+    words: "You moved him here",
+    title: adams ? "Put him back where Adam has him" : "Put him back where the sources have him",
+  };
+}
+
 /**
  * The chart for team T on his work S: { cols: [{ pos, men, sum }], none: [men], bench: [men in the engine's bench order], posOf(id) -> position or null, view, sources, notes } or null when the inputs carry no
- * chart (an older payload). A man: { id, key, name (last name, or full when two share it), min, tag, starter, bplus, words (the sources' votes) }. rows: console-model.js calc rows.
+ * chart (an older payload). A man: { id, key, name (last name, or full when two share it), min, tag, starter, bplus, move (moveMark's), words (the sources' votes) }. rows: console-model.js calc rows.
  */
 export function chartModel(T, S, rows) {
   const team = { tier: T.tier, depth_moves: S.depth_moves, men: T.men },
@@ -51,6 +68,8 @@ export function chartModel(T, S, rows) {
     five = new Set(playing.filter((r) => r.role === "starter").map((r) => T.tier.men[r.id].key)),
     places = depthPlaces(view, five);
   const D = T.tier.depth,
+    moves = S.depth_moves ?? D.moves ?? [],
+    published = publishedMoves(T),
     manOf = (k) => {
       const id = idOf.get(k),
         r = byId.get(id),
@@ -64,6 +83,10 @@ export function chartModel(T, S, rows) {
         tag: places.get(k)?.tag ?? "",
         starter: five.has(k),
         bplus: r?.role === "bench_plus",
+        move: moveMark(
+          moves.find((m) => m.key === k),
+          published,
+        ),
         words: D.votes?.[k]?.words ?? "no position source names him",
       };
     };
@@ -210,9 +233,14 @@ export const cardAttrs = (code, m) =>
 function chip(code, m, sel, ro) {
   if (m.absent)
     return `<div class="dc dc-out dc-ro dc-i${m.impact.tier}"${cardAttrs(code, m)} data-dout="${esc(m.key)}" data-team="${esc(code)}" title="${esc(`${m.full}: ${m.words}. ${m.impact.why}. Shown on the healthy chart only; he is not in tonight's minutes`)}"><span class="dc-nn">${esc(m.name)}</span><span class="dc-tag">${TIER_WORD[m.impact.tier] || "OUT"}</span><span class="dc-mm">${logo(code, "xs")}out${m.normal ? ` <i class="dc-ns">starter</i>` : ""}</span></div>`;
-  const cls = `dc${m.starter ? " dc-st" : ""}${m.id === sel ? " dc-sel" : ""}${ro ? " dc-ro" : ""}`; // every class here is dc-: the board's own .st, .sel and .on must not reach the chart
-  const handle = ro ? "" : `<span class="dc-gr" aria-hidden="true">&#10303;</span>`;
-  return `<div class="${cls}"${ro ? "" : ` draggable="true" tabindex="0"`} ${cardAttrs(code, m)} data-dchip="${esc(m.id)}" data-team="${esc(code)}" title="${esc(`${m.full}: ${m.words}${ro ? ". Click for his card" : ". Click for his card, or drag him to move him"}`)}">${handle}<span class="dc-nn">${esc(m.name)}</span><span class="dc-tag">${esc(m.tag)}</span><span class="dc-mm">${logo(code, "xs")}${wholeText(m.min) ?? "—"} min${m.bplus ? ` <i class="dc-bp dc-on">B+</i>` : ""}</span>${m.forName ? `<span class="dc-for">for ${esc(lastName(m.forName))}</span>` : ""}</div>`;
+  const cls = `dc${m.starter ? " dc-st" : ""}${m.id === sel ? " dc-sel" : ""}${ro ? " dc-ro" : ""}${m.move ? " dc-his" : ""}`; // every class here is dc-: the board's own .st, .sel and .on must not reach the chart
+  const handle = ro ? "" : `<span class="dc-gr" aria-hidden="true">&#10303;</span>`,
+    moved = m.move ? `. ${m.move.words}` : "",
+    back =
+      m.move?.back && !ro
+        ? `<button class="rv dc-rv" type="button" data-dback="1" data-team="${esc(code)}" data-id="${esc(m.id)}" title="${esc(m.move.title)}" aria-label="${esc(`${m.full}: ${m.move.title}`)}">&#8634;</button>`
+        : "";
+  return `<div class="${cls}"${ro ? "" : ` draggable="true" tabindex="0"`} ${cardAttrs(code, m)} data-dchip="${esc(m.id)}" data-team="${esc(code)}" title="${esc(`${m.full}: ${m.words}${moved}${ro ? ". Click for his card" : ". Click for his card, or drag him to move him"}`)}">${handle}<span class="dc-nn">${esc(m.name)}</span><span class="dc-tag">${esc(m.tag)}</span><span class="dc-mm">${logo(code, "xs")}${wholeText(m.min) ?? "—"} min${m.bplus ? ` <i class="dc-bp dc-on">B+</i>` : ""}</span>${m.forName ? `<span class="dc-for">for ${esc(lastName(m.forName))}</span>` : ""}${back}</div>`;
 }
 
 /** The selected man's bar: his name, up and down, his position and the Bench+ toggle. */

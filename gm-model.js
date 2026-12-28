@@ -2,10 +2,12 @@
 // he really plays. No projection, value or ownership anywhere; his salary is shown small beside his positions (Adam 6:35 PM 12-17); his DraftKings positions are a label alone. Everything is read as the board has it: tonight's minutes and roles are the board's, the
 // seats are the Console's own (console-tier.js seatsOf), Questionable is the board's current reading (the caller's), and the games missed and comebacks are counted from the boxes (slate/gm-route.js).
 // Pure: no page, clock or network. The sentences are gm-words.js, the markup gm-cards.js.
-import { isNum, outFor } from "./figures.js?v=d329cf547c83";
-import { pageChart, seatsOf } from "./console-tier.js?v=d329cf547c83";
-import { recentStarts, usuallyStarts } from "./board-marks.js?v=d329cf547c83";
-import { SAT_BY_ODDS } from "./q-odds.js?v=d329cf547c83";
+import { isNum, outFor } from "./figures.js?v=71e13a9cb004";
+import { pageChart, seatsOf } from "./console-tier.js?v=71e13a9cb004";
+import { recentStarts, usuallyStarts } from "./board-marks.js?v=71e13a9cb004";
+import { SAT_BY_ODDS } from "./q-odds.js?v=71e13a9cb004";
+import { teamOrder } from "./bench-order.js?v=71e13a9cb004";
+import { profileFromJson } from "./predictor-json.js?v=71e13a9cb004";
 
 export const SEATS = ["PG", "SG", "SF", "PF", "C"];
 /** How big a player he is: his usual minutes times his usual DraftKings points a minute, the cuts of sizes 1 (a star) to 4 (a role player); below the last he is not named when out. */
@@ -236,6 +238,26 @@ export const onStage = (m) => m.out && (m.missing || m.size === 1 || (isNum(m.us
 
 // ---------- one team ----------
 /**
+ * Each man's number on the team when everyone is healthy (bench-order.js teamOrder; Adam 10:41 AM 12-28): { numbers: Map card id -> 6 and on (none for a usual starter), unranked: [card ids of bench men with
+ * no minutes to rank them by] }. P: the Console's predictor inputs for the team (predictorPart's answer), or null; its men's keys are the cards' ids. Pure.
+ */
+export function teamNumbers(P) {
+  const numbers = new Map(),
+    unranked = [];
+  if (!P?.profile || !P.men) return { numbers, unranked };
+  const card = new Map(P.men.map((m) => [m.id, String(m.key)]));
+  for (const o of teamOrder(profileFromJson(P.profile), {
+    roster: P.men.map((m) => m.id),
+    order: P.order ?? null,
+    last: P.no_profile ?? [],
+  })) {
+    if (o.number !== null) numbers.set(card.get(o.id), o.number);
+    else if (!o.starter) unranked.push(card.get(o.id));
+  }
+  return { numbers, unranked };
+}
+
+/**
  * Whether he is one of the team's usual starters: true, false, or null when not known. The app's one answer (role_usual, the Player list's own), and his own starts for a man it does not know, or for one who
  * has been starting while no usual starter is out or on the bench (unseated): starts he made for another team, or for a man who now sits behind him, do not make him one. Pure.
  */
@@ -313,6 +335,8 @@ export function teamModel(
     unseated = benched.length > 0 || outs.some((m) => m.usualRole === "starter" || m.size < SIZE_CUTS.length);
   for (const m of men) m.regular = regularOf(m, unseated);
   for (const m of men) m.state = stateOf(m);
+  const { numbers, unranked } = teamNumbers(tier?.predictor ?? null);
+  for (const m of men) m.number = numbers.get(m.id) ?? null;
   // a last name two men share is said with the first; men who neither play nor matter do not count against the others
   const counts = (m) => m.min > 0 || m.size <= SIZE_CUTS.length;
   for (const m of men) {
@@ -389,6 +413,7 @@ export function teamModel(
     men: [...five, ...outs, ...bench.filter((m) => !m.starter)],
     usualFive: known.every((r) => r === true) ? true : known.some((r) => r === false) ? false : null,
     benched,
+    unranked: men.filter((m) => unranked.includes(m.id)).map((m) => m.name),
     names: Object.fromEntries(men.map((m) => [m.id, m.say])),
     chart: chart !== null,
     changing: players.some((p) => p.role_tonight === "starter" && outFor(p, { engine: true })),

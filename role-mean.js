@@ -169,6 +169,14 @@ export function starterHigh(games, before = null) {
         left: leftOf(false),
       };
 }
+/** A night off the bench this long says something of how far a bench man goes; a shorter one is the end of a decided game, or a try (Adam's yes of 12-28, question M-121). */
+export const BENCH_NIGHT_MIN = 8;
+/**
+ * A bench man's good night: the HIGH_SHARE percentile of his own games off the bench this season, any team's, of BENCH_NIGHT_MIN minutes or more, each counting the same; null with none. How far a man Adam moves
+ * up the bench has first call on its minutes (bench-claims.js). games: starterHigh's. Pure.
+ */
+export const benchHigh = (games) =>
+  highOf((games ?? []).filter((g) => !g.starter && g.min >= BENCH_NIGHT_MIN).map((g) => g.min));
 /** The HIGH_SHARE percentile of these minutes, between two games where it falls between them; null with none. Pure. */
 function highOf(minutes) {
   const mins = [...minutes].sort((a, b) => a - b);
