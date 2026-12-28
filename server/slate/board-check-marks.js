@@ -4,14 +4,14 @@
 // The usage table is not needed for minutes, so it is passed as not loaded (the table is async; the check is not).
 // In the app the inputs come from the server's one keeper (whatif-temp.js keptInputs, under USAGE_MINUTES_ONLY): reading them was about 1 s of every board load with a team off 240, and they are
 // read again as soon as any file they were made from changes; the scenarios file is read here on every check, so his latest marks always count.
-import { throwIfCodeFault } from "../lib/bad-input.js?v=5c2f6d3c695f";
-import { readScenarios } from "./scenarios.js?v=5c2f6d3c695f";
-import { readSlate } from "./store.js?v=5c2f6d3c695f";
-import { buildInputs } from "../../site/shim/app-only.js?v=5c2f6d3c695f";
-import { USAGE_MINUTES_ONLY } from "./whatif-temp.js?v=5c2f6d3c695f";
-import { buildModel, calc } from "../../console-model.js?v=5c2f6d3c695f";
-import { keyOf, teamFor } from "../../console-engine.js?v=5c2f6d3c695f";
-import { tierScenario, tierUse } from "../../console-tier.js?v=5c2f6d3c695f";
+import { throwIfCodeFault } from "../lib/bad-input.js?v=f593808dce39";
+import { readScenarios } from "./scenarios.js?v=f593808dce39";
+import { readSlate } from "./store.js?v=f593808dce39";
+import { buildInputs } from "../../site/shim/app-only.js?v=f593808dce39";
+import { USAGE_MINUTES_ONLY } from "./whatif-temp.js?v=f593808dce39";
+import { buildModel, calc } from "../../console-model.js?v=f593808dce39";
+import { keyOf, teamFor } from "../../console-engine.js?v=f593808dce39";
+import { tierScenario, tierUse } from "../../console-tier.js?v=f593808dce39";
 
 /** What the starters of the run without his marks stand over the team's fit to 240 (predictor-core.js startersOwn's over_fit, on each one's first move): that run's own, as his marks can put other men in the five on
  *  show. The same calculation calc's minutes come from (console-ours.js oursFor), asked for its plan. 0 for a team our minutes cannot be worked for. Pure. */

@@ -1,19 +1,21 @@
-// The phone view (Adam picked design C, 3:01 PM 11-30): under 600 px wide the board is a bottom tab bar (Build, Players, Lineups, Console, Log) over a compact top, the
+// The phone view (Adam picked design C, 3:01 PM 11-30): under 600 px wide the board is a bottom tab bar (Players, Lineups, Build, GM, Cash, More) over a compact top, the
 // Build screen and the Players screen. At 600 px and up this file does nothing and builds nothing. It draws no second copy of any action: every tap is the desktop's own
 // control (board.js's click handler by data attribute, the panel's own Cash / GPP, count and Build buttons restyled by phone.css, the header's own tabs clicked for the
 // Lineups, Console and Log screens). The screens redraw from the board's own state when the optimizer panel or the player rows redraw (observers), never from a copy.
-import { PHONE_QUERY, tabPresses, morePresses } from "./phone-model.js?v=5c2f6d3c695f";
-import { tuneOpt, stepCount, tuneCard, drawBuild, drawPlayers } from "./phone-draw.js?v=5c2f6d3c695f";
+import { PHONE_QUERY, tabPresses, morePresses } from "./phone-model.js?v=f593808dce39";
+import { tuneOpt, stepCount, tuneCard, drawBuild, drawPlayers } from "./phone-draw.js?v=f593808dce39";
 
 // More (walk-through 12-04, item 1): Scenario and Entries had no button on a touch screen (the header's are hidden); More opens a small sheet over the bar whose buttons press those header controls.
 const TABS = [
-  ["build", "Build", "⚙"],
   ["players", "Players", "☰"],
   ["lineups", "Lineups", "▤"],
-  ["console", "Console", "▣"],
-  ["log", "Log", "▥"],
+  ["build", "Build", "⚙"],
+  ["gm", "GM", "◉"],
+  ["cash", "Cash", "$"],
   ["more", "More", "⋯"],
 ];
+/** The bar's own tabs; every other screen is reached from More and lights it (Adam 10:45 to 10:50 AM 12-28: the player list and Lineups first, GM Mode and Cash ranks next, the Console with the rest). */
+const barTab = (t) => (TABS.some(([k]) => k === t) ? t : "more");
 
 /** The header's own buttons a tab press clicks (phone-model.js tabPresses names them). */
 const HEADER = {
@@ -42,19 +44,17 @@ export function createPhone(ctx) {
     const c = body.classList;
     return c.contains("log-on")
       ? "log"
-      : c.contains("gm-on") ||
-          c.contains("inj-on") ||
-          c.contains("cv-on") ||
-          c.contains("lsw-on") ||
-          c.contains("scenario-on")
+      : c.contains("inj-on") || c.contains("cv-on") || c.contains("lsw-on") || c.contains("scenario-on")
         ? "more"
-        : c.contains("console-on")
-          ? "console"
-          : c.contains("lineups-on")
-            ? "lineups"
-            : c.contains("cash-on") // Cash ranks stays set behind the other tabs, so it is asked last
-              ? "more"
-              : sub;
+        : c.contains("gm-on")
+          ? "gm"
+          : c.contains("console-on")
+            ? "console"
+            : c.contains("lineups-on")
+              ? "lineups"
+              : c.contains("cash-on") // Cash ranks stays set behind the other tabs, so it is asked last
+                ? "cash"
+                : sub;
   }
   let moreOpen = false;
   const esc = (s) =>
@@ -73,8 +73,8 @@ export function createPhone(ctx) {
     const themes = `<div class="ph-themes" role="group" aria-label="Theme">${tb("data-shade", "dark", "Dark", !lt)}${tb("data-shade", "light", "Light", lt)}${tb("data-theme", "black", "Black", !lt && !nv)}${tb("data-theme", "navy", "Navy", !lt && nv)}</div>`; // finding 13: the header's theme switch is hidden on a touch screen, so it lives here
     const lo = $("lsBtn"),
       loOn = lo?.classList.contains("on"); // Late Optimize: the header's own switch (Adam 9:39 PM 12-08), hidden on a touch screen
-    const looks = `<button type="button" data-ph-act="cash">Cash ranks</button><button type="button" data-ph-act="inj">Injuries</button>`; // the header's BOARD group, hidden on a touch screen (Adam 5:36 PM 12-23)
-    sheet.innerHTML = `${themes}${looks}${lo ? `<button type="button" data-ph-act="late" aria-pressed="${loOn}"${lo.disabled ? ` disabled title="${esc(lo.title ?? "")}"` : ""}>${loOn ? "Leave Late Optimize" : "Late Optimize"}</button>` : ""}${sn ? `<button type="button" data-ph-act="scenario">Scenario</button>` : ""}${$("cvBtn") ? `<button type="button" data-ph-act="constellation">Constellation</button>` : ""}<button type="button" data-ph-act="gm">GM Mode</button>${$("mwBtn") ? `<button type="button" data-ph-act="minutes">Minutes</button>` : ""}${en ? `<button type="button" data-ph-act="entries">Entries</button>` : ""}`;
+    const looks = `<button type="button" data-ph-act="console">Console</button><button type="button" data-ph-act="log">Log</button><button type="button" data-ph-act="inj">Injuries</button>`; // the header's BOARD group, hidden on a touch screen (Adam 5:36 PM 12-23)
+    sheet.innerHTML = `${themes}${looks}${lo ? `<button type="button" data-ph-act="late" aria-pressed="${loOn}"${lo.disabled ? ` disabled title="${esc(lo.title ?? "")}"` : ""}>${loOn ? "Leave Late Optimize" : "Late Optimize"}</button>` : ""}${sn ? `<button type="button" data-ph-act="scenario">Scenario</button>` : ""}${$("cvBtn") ? `<button type="button" data-ph-act="constellation">Constellation</button>` : ""}${$("mwBtn") ? `<button type="button" data-ph-act="minutes">Minutes</button>` : ""}${en ? `<button type="button" data-ph-act="entries">Entries</button>` : ""}`;
   }
   // The pull status is the desktop's own header status (one source), shown by phone.css as one line under the slate picker on every tab (Adam 5:53 PM 12-05); tapping it opens its own panel.
   function act(a) {
@@ -84,6 +84,7 @@ export function createPhone(ctx) {
       sub = "build";
       click("#lsBtn");
     } // its section is on the Build screen
+    else if (a === "console" || a === "log") for (const b of tabPresses(tabNow(), a)) click(HEADER[b]);
     else if (a === "scenario" && !body.classList.contains("scenario-on")) {
       for (const b of morePresses(tabNow())) click(HEADER[b]); // the Lineups or the Console under it closes first
       click("#snBtn");
@@ -119,7 +120,7 @@ export function createPhone(ctx) {
     setCls("ph-build", t === "build");
     setCls("ph-players", t === "players");
     for (const b of $("phTabs").children) {
-      const on = moreOpen ? b.dataset.phTab === "more" : b.dataset.phTab === t;
+      const on = b.dataset.phTab === (moreOpen ? "more" : barTab(t));
       b.classList.toggle("on", on);
       b.setAttribute("aria-current", on ? "page" : "false");
     }
@@ -137,6 +138,11 @@ export function createPhone(ctx) {
     if (moreOpen) {
       moreOpen = false;
       drawMore();
+    }
+    if (tab === "gm" || tab === "cash") {
+      if (cur === tab) window.scrollTo(0, 0);
+      else act(tab);
+      return;
     }
     if (tab === "build" || tab === "players") {
       sub = tab;

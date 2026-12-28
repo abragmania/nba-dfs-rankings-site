@@ -1,11 +1,11 @@
 // The Console's edit moves after the pins and depth: the news, Out, role, starter and standing moves and the scenario, share and combo moves, moved out of console-moves.js.
-import { keyOf, outsOf, usageStart, teamFor } from "./console-engine.js?v=5c2f6d3c695f";
-import { calc, hasPins, label, moveStamps, pinsOf, savedFor } from "./console-model.js?v=5c2f6d3c695f";
-import { FN } from "./console-cmd.js?v=5c2f6d3c695f";
-import { roleMove, ROLE_LABEL, swapStarterMove } from "./console-roles.js?v=5c2f6d3c695f";
-import { manAsLeft, stillAsLeft } from "./console-marks.js?v=5c2f6d3c695f";
-import { MARK_ROLES } from "./role-marks.js?v=5c2f6d3c695f";
-import { saveDirty, mutate, nameOf, clearFlip } from "./console-moves.js?v=5c2f6d3c695f";
+import { keyOf, outsOf, usageStart, teamFor } from "./console-engine.js?v=f593808dce39";
+import { calc, hasPins, label, moveStamps, pinsOf, savedFor } from "./console-model.js?v=f593808dce39";
+import { FN } from "./console-cmd.js?v=f593808dce39";
+import { roleMove, ROLE_LABEL, swapStarterMove } from "./console-roles.js?v=f593808dce39";
+import { manAsLeft, stillAsLeft } from "./console-marks.js?v=f593808dce39";
+import { MARK_ROLES } from "./role-marks.js?v=f593808dce39";
+import { saveDirty, mutate, nameOf, clearFlip } from "./console-moves.js?v=f593808dce39";
 
 /** One lineup-news entry saved on its team (lineup-bar.js). Not a history step: undo and redo never touch the news record. */
 export function setNews(c, t, key, entry) {

@@ -49,7 +49,7 @@ body.phone .top .pnpanel .pnx{display:block;position:absolute;top:0.5rem;right:0
 body.phone .syncnote.err,body.phone .syncnote.warn{padding:0.25rem 0;border:0;background:none;font-size:0.6875rem} /* the lineup news notice: a small line at the foot too (item 5) */
 
 /* ---------- the bottom tab bar ---------- */
-body.phone #phTabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:14;background:var(--p);border-top:0.125rem solid var(--am);padding-bottom:env(safe-area-inset-bottom)}
+body.phone #phTabs{display:grid;grid-template-columns:repeat(2,minmax(0,1.45fr)) repeat(4,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:14;background:var(--p);border-top:0.125rem solid var(--am);padding-bottom:env(safe-area-inset-bottom)}
 #phTabs button{min-height:3.5rem;border:0;background:none;color:var(--mu);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.0625rem;font:600 0.75rem "JetBrains Mono",monospace;padding:0.25rem 0}
 #phTabs button span{max-width:100%;overflow:hidden;text-overflow:clip}
 /* the More sheet: Scenario and Entries, over the bar's right end */

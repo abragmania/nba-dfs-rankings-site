@@ -6,9 +6,9 @@
 // Roles: Starter (the five), Bench+ (his mark, else Adam's 20-over-5 rule), Bench; Out of rotation is his mark (0 minutes, like Out).
 // Typed minutes (Adam 1:33 PM 11-17): the plan is worked as if nothing were typed, then a typed man's figure, or a standing minutes override in force, is replaced by his number; nobody else moves for
 // it, so the team may come to more or less than 240, said plainly (minutes-rules.js hisNumber).
-import { pickFive, hisNumber, chartOrder } from "./minutes-rules.js?v=5c2f6d3c695f";
-import { minutesPlan, ovMinutesIn, ROLE_OF_TIER } from "./minutes-plan.js?v=5c2f6d3c695f";
-import { marksNote, newsFlips, newsFlipTimes, newerThanFive, newsHeldNote, newsOverNote } from "./role-marks.js?v=5c2f6d3c695f";
+import { pickFive, hisNumber, chartOrder } from "./minutes-rules.js?v=f593808dce39";
+import { minutesPlan, ovMinutesIn, ROLE_OF_TIER } from "./minutes-plan.js?v=f593808dce39";
+import { marksNote, newsFlips, newsFlipTimes, newerThanFive, newsHeldNote, newsOverNote } from "./role-marks.js?v=f593808dce39";
 import {
   chartCols,
   tonightCols,
@@ -18,9 +18,9 @@ import {
   balanceFive,
   shortFiveFill,
   splitAtTip,
-} from "./depth-cols.js?v=5c2f6d3c695f";
-import { factsOf } from "./five-fit.js?v=5c2f6d3c695f";
-import { isNum } from "./is-num.js?v=5c2f6d3c695f";
+} from "./depth-cols.js?v=f593808dce39";
+import { factsOf } from "./five-fit.js?v=f593808dce39";
+import { isNum } from "./is-num.js?v=f593808dce39";
 
 /** The team's depth chart on the page (Adam 11-17): the payload's seed with his moves (the page's own live list, team.depth_moves, else the saved one); null without one. ids: tonight's men (no empty
  *  column, the lead 11-17); five (ids): seated one a position (balanceFive), as the Console shows them and the minutes read them (seatsOf). A move made after the team's tip is not read (tier-core.js

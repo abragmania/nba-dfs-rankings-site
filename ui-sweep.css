@@ -549,3 +549,28 @@ body.phone #lineups .lt-tick{width:1.375rem;height:1.375rem}
 html body.phone #lineups .lt-bar input.lt-q.lt-q{font-size:0.75rem}
 html body.phone #lineups .lt-acts{flex-direction:row}
 html body.phone #lineups .lt-acts button.lt-dl,html body.phone #lineups .lt-acts button{white-space:nowrap;font-size:0.6875rem;letter-spacing:-0.04em;flex:1 1 auto;padding-left:0.375rem;padding-right:0.375rem}
+
+/* ---- the top bar (Adam 10:45 AM 12-28): Player list and Lineups large and by themselves, GM Mode and Cash ranks next, the tools quiet; on a computer only (10:49 AM) ---- */
+@media (pointer:fine){
+  body:not(.phone) .top .tmain{justify-content:center;align-self:stretch}
+  body:not(.phone) .top .tmain .vtabs{border:0;border-radius:0;background:none;overflow:visible;gap:0.375rem;flex:1 1 auto;flex-wrap:nowrap}
+  body:not(.phone) .top .tgrp.tmain .vtabs button{flex:none;display:inline-flex;flex-direction:row;align-items:center;justify-content:center;gap:0.5rem;min-width:7.5rem;min-height:2.75rem;padding:0 1rem;font-size:1.0625rem;border:2px solid var(--am);border-radius:0.5rem;background:var(--p2)}
+  body:not(.phone) .top .tgrp.tmain .vtabs button.on{background:var(--am)}
+  body:not(.phone) .top .tgrp.tmain .vtabs button:not(.on):hover{background:var(--ln)}
+  body:not(.phone) .top .tmain .vtabs button>b{font-size:0.875rem}
+  body:not(.phone) .top .tgrp:not(.tmain) .vtabs{border:1px solid var(--ln)}
+  body:not(.phone) .top .tgrp:not(.tmain) .vtabs button{border-right:1px solid var(--ln)}
+  body:not(.phone) .top .tgrp:not(.tmain) .vtabs button:last-child{border-right:0}
+  body:not(.phone) .top .tgrp:not(.tmain) .vtabs button:not(.on):not([data-bv="gm"]):not([data-bv="cash"]):not(#csBtn){color:var(--mu);font-weight:600}
+}
+/* the phone's bar: Players and Lineups larger than the rest */
+#phTabs button:is([data-ph-tab="players"],[data-ph-tab="lineups"]){font-size:0.9375rem;font-weight:800;border-right:1px solid var(--ln)}
+#phTabs button:is([data-ph-tab="players"],[data-ph-tab="lineups"]):not(.on){color:var(--tx);background:var(--p2)}
+/* the desktop's top bar: what the two large buttons take is given back, so the pull status keeps its one line */
+@media (pointer:fine){
+  body:not(.phone) .top .tgrp.tmain .vtabs button{min-width:6.5rem;padding:0 0.75rem}
+  body:not(.phone) .top .vtabs #csBtn{min-width:0}
+  body:not(.phone) .top .tgrp:not(.tmain) .vtabs button{padding-left:0.375rem;padding-right:0.375rem}
+  body:not(.phone) .top .tgrp:not(.tmain) .vtabs button:not([data-bv="gm"]):not([data-bv="cash"]):not(#csBtn){font-size:0.75rem}
+  body:not(.phone) .top .tgrp .vtabs button:is([data-bv="gm"],[data-bv="cash"]){font-size:0.875rem}
+}

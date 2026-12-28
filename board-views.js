@@ -1,13 +1,13 @@
 // The board page's markup builders: each takes what it draws and returns html; board.js puts it on the page. Moved out of board.js
 // unchanged (file split, 11-17). Every figure is read as given; a missing one is shown as an em dash with a title, never zero.
-import { tiers, notes } from "./highlight.js?v=5c2f6d3c695f";
-import { esc, logo, isoToEastern, ICON, topStamps, byTip } from "./board-util.js?v=5c2f6d3c695f";
-import { badgeHtml, noMinutesTeams } from "./sources-panel.js?v=5c2f6d3c695f";
-import { hasResettable } from "./player-table.js?v=5c2f6d3c695f";
-import { borderStyle } from "./game-borders.js?v=5c2f6d3c695f";
-import { themeHtml } from "./theme.js?v=5c2f6d3c695f";
-import { poolSwitchHtml, poolCounts, DEFAULT_POOL_VIEW } from "./pool-view.js?v=5c2f6d3c695f";
-import { PAST_SLATE_WORDS } from "./slate-refresh.js?v=5c2f6d3c695f"; // a past slate opened by its address: named in the menu, never shown as another night (Adam 1:20 PM 12-01)
+import { tiers, notes } from "./highlight.js?v=f593808dce39";
+import { esc, logo, isoToEastern, ICON, topStamps, byTip } from "./board-util.js?v=f593808dce39";
+import { badgeHtml, noMinutesTeams } from "./sources-panel.js?v=f593808dce39";
+import { hasResettable } from "./player-table.js?v=f593808dce39";
+import { borderStyle } from "./game-borders.js?v=f593808dce39";
+import { themeHtml } from "./theme.js?v=f593808dce39";
+import { poolSwitchHtml, poolCounts, DEFAULT_POOL_VIEW } from "./pool-view.js?v=f593808dce39";
+import { PAST_SLATE_WORDS } from "./slate-refresh.js?v=f593808dce39"; // a past slate opened by its address: named in the menu, never shown as another night (Adam 1:20 PM 12-01)
 
 export function slateLabel(name) {
   const m = name.match(/^(\d{4})-(\d{2})-(\d{2})-(.+)$/);
@@ -19,6 +19,8 @@ export function slateLabel(name) {
 /** One header group: a small caption over a segmented control, so the header reads as three short groups instead of one long string of buttons. */
 const group = (caption, buttons) =>
   `<div class="tgrp"><span class="tcap">${caption}</span><span class="vtabs">${buttons}</span></div>`;
+/** The two screens Adam lives in, apart from the rest and larger (Adam 10:45 AM 12-28). */
+const mainTabs = (buttons) => `<div class="tgrp tmain"><span class="vtabs">${buttons}</span></div>`;
 
 /** The time now in Eastern, to the second, for the header's clock (Adam 12:51 PM 12-21). ms: an instant, now when not given. */
 export const clockNow = (ms = Date.now()) =>
@@ -57,8 +59,9 @@ export function topHtml({
   });
   return `<div class="brand"><span class="mk"></span>NBA_BOARD<small>dk classic</small></div>
 ${slateHtml(slates, name, s)}<span class="tclock" id="topClock" title="Eastern time now">${clockNow()}</span>
-${group("Board", `<button data-view="list" class="${view === "lineups" || consoleOn || scenarioOn || logOn || cvOn ? "" : "on"}">Player list</button><button data-bv="cash" aria-pressed="false">Cash ranks</button><button data-bv="gm" aria-pressed="false">GM Mode</button><button data-bv="inj" aria-pressed="false">Injuries</button>`)}
-${group("Lineups", `<button data-view="lineups" class="${view === "lineups" && !consoleOn && !scenarioOn && !logOn && !cvOn ? "on" : ""}">Lineups${panel.tabBadge?.() ? ` <b>${esc(panel.tabBadge())}</b>` : ""}</button><button data-lswtab="1">Entries</button><button id="lsBtn" class="lsw${panel.lateSwap() ? " on" : ""}" title="${panel.lateSwap() ? "Leave Late Optimize" : "Late Optimize: put your started men in their spots, lock the men you want in every lineup, and fill the rest from games not started"}"${panel.running() ? " disabled" : ""}>${ICON.lock} Late Optimize</button>`)}
+${mainTabs(`<button data-view="list" class="${view === "lineups" || consoleOn || scenarioOn || logOn || cvOn ? "" : "on"}">Player list</button><button data-view="lineups" class="${view === "lineups" && !consoleOn && !scenarioOn && !logOn && !cvOn ? "on" : ""}">Lineups${panel.tabBadge?.() ? ` <b>${esc(panel.tabBadge())}</b>` : ""}</button>`)}
+${group("Board", `<button data-bv="gm" aria-pressed="false">GM Mode</button><button data-bv="cash" aria-pressed="false">Cash ranks</button><button data-bv="inj" aria-pressed="false">Injuries</button>`)}
+${group("Lineups", `<button data-lswtab="1">Entries</button><button id="lsBtn" class="lsw${panel.lateSwap() ? " on" : ""}" title="${panel.lateSwap() ? "Leave Late Optimize" : "Late Optimize: put your started men in their spots, lock the men you want in every lineup, and fill the rest from games not started"}"${panel.running() ? " disabled" : ""}>${ICON.lock} Late Optimize</button>`)}
 ${group("Tools", `<button id="csBtn" class="${consoleOn ? "on" : ""}${news?.need ? " need" : ""}" title="${news?.need ? "Lineup news that needs your look (open the Console: All teams)" : consoleOn ? "Back to the board" : "Scenario console: minutes and usage when men sit, and tonight's lineup news"}">Console${news?.n ? ` <b>${news.n}</b>` : ""}</button>${scenarioOn === undefined ? "" : `<button id="snBtn" class="${scenarioOn ? "on" : ""}" title="${scenarioOn ? "Back to the board" : "What if a man sits: where his minutes and usage go in our engine, with your edits saved and armed"}">Scenario</button>`}${cvOn === undefined ? "" : `<button id="cvBtn" class="${cvOn ? "on" : ""}" title="${cvOn ? "Back to the board" : "Build a cash lineup by hand: eight stars, the best men for each, the optimizer's finishes"}">Constellation</button>`}${logOn === undefined ? "" : `<button id="lgBtn" class="${logOn ? "on" : ""}" title="${logOn ? "Back to the board" : "Every change to a man's projection, minutes, In or Out and role on this slate, and who made it"}">Log</button>`}<button id="mwBtn" title="What drives each man's minutes tonight">Minutes</button>`)}
 ${badges ? `<div class="stamps">${badges}</div>` : ""}
 ${pullNow.html()}

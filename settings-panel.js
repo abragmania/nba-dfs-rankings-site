@@ -1,12 +1,12 @@
 // The optimizer panel's settings (panel.js draws them in its settings block): reading the typed settings into the
 // optimizer's settings, the per-viewer storage of what was typed, the team overrides read from storage, and the
 // ownership rules (GPP only; own-rules.js). Everything here is pure or touches browser storage only; the clicks live in panel.js.
-import { esc, tipMs, slateRefMs, logo } from "./board-util.js?v=5c2f6d3c695f";
-import { SLOTS, DEFAULT_COUNT, MAX_COUNT } from "./slots.js?v=5c2f6d3c695f";
-import { BUILD_ON } from "./floor.js?v=5c2f6d3c695f";
-import { readLimits, sentLimits, probeJson, ABSENT } from "./row-limits.js?v=5c2f6d3c695f";
-import { toRule, ruleWords, ruleChip, ownConflict, sameRule } from "./own-rules.js?v=5c2f6d3c695f";
-import { readLogic } from "./logic-rules.js?v=5c2f6d3c695f";
+import { esc, tipMs, slateRefMs, logo } from "./board-util.js?v=f593808dce39";
+import { SLOTS, DEFAULT_COUNT, MAX_COUNT } from "./slots.js?v=f593808dce39";
+import { BUILD_ON } from "./floor.js?v=f593808dce39";
+import { readLimits, sentLimits, probeJson, ABSENT } from "./row-limits.js?v=f593808dce39";
+import { toRule, ruleWords, ruleChip, ownConflict, sameRule } from "./own-rules.js?v=f593808dce39";
+import { readLogic } from "./logic-rules.js?v=f593808dce39";
 
 const N = SLOTS.length;
 // No min salary setting (Adam's ruling, 2026-10-29): an older stored minSalary is ignored because FIELDS leaves it out.
