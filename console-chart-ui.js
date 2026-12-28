@@ -2,14 +2,14 @@
 // in his column, its picker gives him another position at the same depth, its B+ makes him Bench+ tonight (an engine role mark, console-moves.js setRole); drag a man by his handle within a column or into
 // another one. Every move is one history step (Undo and Redo), runs the minutes again at once and is saved to the standing chart (console-moves.js depthMove); so is putting a moved man back (depthPutBack). On
 // the public site the same moves stay in the visitor's own browser (site-src/my-minutes.js).
-import { calc } from "./console-model.js?v=8f2c63674bca";
-import { chartModel, publishedMoves } from "./console-chart.js?v=8f2c63674bca";
-import { depthMove, depthPutBack, setRole } from "./console-moves.js?v=8f2c63674bca";
-import { addMove, moveAt, stepMove, posMove, withClaims, POSITIONS } from "./depth-cols.js?v=8f2c63674bca";
-import { pageChart, chartView } from "./console-tier.js?v=8f2c63674bca";
-import { anchorTop } from "./five-fit.js?v=8f2c63674bca";
-import { wholeMin } from "./board-util.js?v=8f2c63674bca";
-import { isNum } from "./is-num.js?v=8f2c63674bca";
+import { calc } from "./console-model.js?v=31cf5a78f218";
+import { chartModel, publishedMoves } from "./console-chart.js?v=31cf5a78f218";
+import { depthMove, depthPutBack, setRole } from "./console-moves.js?v=31cf5a78f218";
+import { addMove, moveAt, stepMove, posMove, withClaims, POSITIONS } from "./depth-cols.js?v=31cf5a78f218";
+import { pageChart, chartView } from "./console-tier.js?v=31cf5a78f218";
+import { anchorTop } from "./five-fit.js?v=31cf5a78f218";
+import { wholeMin } from "./board-util.js?v=31cf5a78f218";
+import { isNum } from "./is-num.js?v=31cf5a78f218";
 
 /** The team's chart now, a man's key and name in it, the move a man (key) carries, and standing(move), which makes a move to the top of a column stand at the top (five-fit.js anchorTop) and has it carry what it
  *  claims (depth-cols.js withClaims): { cm, keyOf(id), nameOf(id), moveOf(key), standing } or null. */
