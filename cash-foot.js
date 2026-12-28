@@ -1,9 +1,9 @@
 // The Cash ranks' foot: what a lock and the score are, tonight's counts, and every man not ranked with why. Moved out of cash-cards.js when the cards were rebuilt (12-16). Pure strings, drawn by
 // cash-view.js; the record at lock reads sourceLines (server/slate/cash-prelock.js).
-import { esc, wholeText } from "./board-util.js?v=55d8fccf5a51";
-import { isNum } from "./figures.js?v=55d8fccf5a51";
-import { LOCK_WORDS, MIN_MINUTES, SCORE_WORDS, lockNeed } from "./cash-rank.js?v=55d8fccf5a51";
-import { floorByGroup } from "./floor.js?v=55d8fccf5a51";
+import { esc, wholeText } from "./board-util.js?v=1d17dc07efd5";
+import { isNum } from "./figures.js?v=1d17dc07efd5";
+import { LOCK_WORDS, MIN_MINUTES, SCORE_WORDS, lockNeed } from "./cash-rank.js?v=1d17dc07efd5";
+import { floorByGroup } from "./floor.js?v=1d17dc07efd5";
 
 const men = (n) => `${n} m${n === 1 ? "an" : "en"}`;
 /** The men a foot line counts, each named (G62: every board man is ranked or named with why; 12-07's record only counted them): ": A 14.8, B 14.2", "" with none. Pure. */
@@ -72,7 +72,7 @@ export function scoreWords(res, { shareError = null } = {}) {
     rule = B.length
       ? ` (${B.map((b, i) => (i === B.length - 1 ? `${P(b.pct)} on fewer games` : `${P(b.pct)} on ${b.games}${i ? `-${B[i - 1].games - 1}` : " or more"} games`)).join(", ")})`
       : "";
-  const base = `${SCORE_WORDS} Near-optimal: every distinct lineup within the night's band of the best lineup's floor${rule}, from the app's Cash optimizer (Questionable men in when their odds of playing are 50% or more, Doubtful men left out), at most ${(nr?.cap ?? 10000).toLocaleString("en-US")} of them. A Questionable man under 50% to play is projected to sit, so he is in no lineup; over it, his odds change neither his score nor his rank.`;
+  const base = `${SCORE_WORDS} Near-optimal: every distinct lineup within the night's band of the best lineup's floor${rule}, from the app's Cash optimizer (Questionable men in, Doubtful men left out), at most ${(nr?.cap ?? 10000).toLocaleString("en-US")} of them. A Questionable man counts as playing whatever his odds, which change neither his score nor his rank; Exclude leaves him out.`;
   if (shareError)
     return {
       text: `${base} They could not be worked out (${shareError}), so no man has a score and there are no locks.`,

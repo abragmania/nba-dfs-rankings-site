@@ -12,10 +12,10 @@
 // most floor for his salary, then the higher floor. Salary, the cap, the slots and position scarcity are the optimizer's. The points for value, for starting and against a cheaper man (12-10 to 12-18)
 // are gone, and the ranks use floors whatever the Cash optimizer is set to build on.
 // THE LOCK: a man in 90% or more of those lineups (LOCK_SHARE), at most LOCK_MAX, the highest share first. The record at lock also keeps, for the report only, the men in EVERY one of them (EVERY_SHARE).
-import { isNum, outFor } from "./figures.js?v=55d8fccf5a51";
-import { floorPer1k } from "./floor.js?v=55d8fccf5a51";
-import { unpackSets } from "./near-sets.js?v=55d8fccf5a51";
-import { qOdds } from "./q-odds.js?v=55d8fccf5a51";
+import { isNum, outFor } from "./figures.js?v=1d17dc07efd5";
+import { floorPer1k } from "./floor.js?v=1d17dc07efd5";
+import { unpackSets } from "./near-sets.js?v=1d17dc07efd5";
+import { qOdds } from "./q-odds.js?v=1d17dc07efd5";
 
 export const MIN_MINUTES = 15; // a man projected under this is not a cash play unless the near-optimal lineups use him; the rest are named at the foot (G62)
 export const LOCK_MAX = 4; // Adam 10:45 AM 12-08: at most 4 locks
@@ -46,7 +46,7 @@ export function questionOf(p, injWord) {
 }
 
 /**
- * The same tag with what the ranks say of it: { question, settled }. question: questionOf's answer with `odds` (q-odds.js qOdds: how often men tagged like this play; never in a score, and under half the time he is not on the ranks at all),
+ * The same tag with what the ranks say of it: { question, settled }. question: questionOf's answer with `odds` (q-odds.js qOdds: how often men tagged like this play; never in a score or a rank),
  * or null. settled: the source ("news" or "NBA report") of a tag a confirmed start has ended, so his card drops that source's Q too; null with none. note: the news card's words, the reason when
  * the report gives none; nowMs: the time the odds are read at (none asked for without it). Pure.
  */
