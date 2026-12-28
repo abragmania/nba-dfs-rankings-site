@@ -4,14 +4,14 @@
 // our engine has not playing; then the lineup-math step (constrain.js) on the field's spend from contest results, every night (Adam 12-05, item 6). Nothing of TwoGun's is read: no
 // ownership, projection, minutes, starter flag, Out list or game line of his (Adam 12-05, item 2; no starter flag of any source since item 3). A man playing with no projection of
 // ours is not modelled and named at the foot (G62). The optimizer reads Comb%, the plain average of this column and TG% (Adam 3:11 PM 12-05, live.js combOwn). Pure.
-import { prepareNight, predictDetail, TOTAL, CAP } from "./model-core.js?v=703722e08eb3";
-import { absentOf, lineOf, spreadUnknown } from "./features.js?v=703722e08eb3";
-import { pastRow } from "./past.js?v=703722e08eb3";
-import { PAST_OWN_FEATURES, SAID_MIN_NIGHTS, pastOwnInputs, manKey } from "./past-own.js?v=703722e08eb3";
-import { shareKey } from "./opt-share.js?v=703722e08eb3";
-import { constrainOwnership, SOLO_TILT } from "./constrain.js?v=703722e08eb3";
-import { outFor } from "../../figures.js?v=703722e08eb3";
-import { isNum } from "../../is-num.js?v=703722e08eb3";
+import { prepareNight, predictDetail, TOTAL, CAP } from "./model-core.js?v=8f2c63674bca";
+import { absentOf, lineOf, spreadUnknown } from "./features.js?v=8f2c63674bca";
+import { pastRow } from "./past.js?v=8f2c63674bca";
+import { PAST_OWN_FEATURES, SAID_MIN_NIGHTS, pastOwnInputs, manKey } from "./past-own.js?v=8f2c63674bca";
+import { shareKey } from "./opt-share.js?v=8f2c63674bca";
+import { constrainOwnership, SOLO_TILT } from "./constrain.js?v=8f2c63674bca";
+import { outFor } from "../../figures.js?v=8f2c63674bca";
+import { isNum } from "../../is-num.js?v=8f2c63674bca";
 
 const r2 = (v) => Math.round(v * 100) / 100;
 const f1 = (v) => `${v.toFixed(1)}%`;
