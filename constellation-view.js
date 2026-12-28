@@ -3,16 +3,18 @@
 // left for a C": constellation-math.js fitFor), the node's state classes the rest. Figures come from constellation-rows.js; the face is cash-cards.js's own; the S / B mark is board-marks.js's; the minutes-limit
 // chip and injury badge are board-util.js's; the per-stat opponent chips are opp-view.js's, shaded as on the player card (green a defense to target, red a tough one). A name or a face opens the player card
 // (data-dk-id: board.js's one handler); the + button locks him (data-cvlock).
-import { esc, money, questionBadge, mrChip, logo, nameOpen, wholeText } from "./board-util.js?v=bd2c68273f1d";
-import { oddsLabel, oddsLine, oddsHover } from "./q-odds.js?v=bd2c68273f1d";
-import { faceHtml } from "./cash-cards.js?v=bd2c68273f1d";
-import { LOCK_WORDS } from "./cash-rank.js?v=bd2c68273f1d";
-import { starterChipHtml, tonightChip } from "./board-marks.js?v=bd2c68273f1d";
-import { oppChipsHtml } from "./opp-view.js?v=bd2c68273f1d";
-import { SLOTS } from "./slots.js?v=bd2c68273f1d";
-import { colOf, TIER_NAMES } from "./constellation-math.js?v=bd2c68273f1d";
+import { esc, money, questionBadge, mrChip, logo, nameOpen, wholeText } from "./board-util.js?v=5c2f6d3c695f";
+import { oddsLabel, oddsLine, oddsHover } from "./q-odds.js?v=5c2f6d3c695f";
+import { faceHtml } from "./cash-cards.js?v=5c2f6d3c695f";
+import { LOCK_WORDS } from "./cash-rank.js?v=5c2f6d3c695f";
+import { starterChipHtml, tonightChip } from "./board-marks.js?v=5c2f6d3c695f";
+import { oppChipsHtml } from "./opp-view.js?v=5c2f6d3c695f";
+import { SLOTS } from "./slots.js?v=5c2f6d3c695f";
+import { colOf, TIER_NAMES } from "./constellation-math.js?v=5c2f6d3c695f";
 
 export const K = (n) => `$${(n / 1000).toFixed(1)}K`;
+/** Money left: whole dollars under a thousand ("$100", not "$0.1K"), else K's form. Pure. */
+export const leftText = (n) => (Math.abs(n) < 1000 ? `${n < 0 ? "-" : ""}$${Math.abs(Math.round(n))}` : K(n));
 const f1 = (v) => (Number.isFinite(v) ? v.toFixed(1) : "—");
 const posText = (p) => (p.positions ?? []).join("/");
 const dash = (t) => `<span class="cv-dash" title="${esc(t)}">—</span>`;
@@ -190,7 +192,7 @@ export const finishInner = (f, byRow) => {
   // The lineup's floor beside its points: with Cash built on floor the fits are ranked by it, so a later fit can show more points. No figure where any man's floor is unknown.
   const floors = (f.men ?? []).map((m) => m.floor ?? byRow(m.dk_id)?.p.floor),
     floor = floors.length && floors.every(Number.isFinite) ? floors.reduce((t, v) => t + v, 0) : null;
-  return `<div class="t"><b>${esc(f.kind)}</b><span class="num">${f1(f.total)} pts</span><small>${floor === null ? "" : `floor ${f1(floor)} · `}${f.left === 0 ? "$0" : K(f.left)} left${f.shape && f.shape !== String(f.kind).toLowerCase() ? ` · ${esc(f.shape === "mixed" ? "mixed salaries" : f.shape)}` : ""}</small></div><div class="pk">${SLOTS.map(
+  return `<div class="t"><b>${esc(f.kind)}</b><span class="num">${f1(f.total)} pts</span><small>${floor === null ? "" : `floor ${f1(floor)} · `}${leftText(f.left)} left${f.shape && f.shape !== String(f.kind).toLowerCase() ? ` · ${esc(f.shape === "mixed" ? "mixed salaries" : f.shape)}` : ""}</small></div><div class="pk">${SLOTS.map(
     (s, i) =>
       f.seat[i]
         ? `<span><b>${s}</b>${logo(byRow(f.seat[i])?.p.team)}<span class="nm">${esc(byRow(f.seat[i])?.p.name ?? "?")}</span><small>${esc(byRow(f.seat[i])?.p.oppText ?? byRow(f.seat[i])?.p.opponent ?? "")}</small></span>`

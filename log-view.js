@@ -1,8 +1,8 @@
 // The Log tab's pure half (Adam 6:05 PM 11-21: "simply logs every (projection-related) change made ... It's searchable and you can filter by team"; 12-27: one line a player, where he began and where he
 // is now): the grouping, the filters, the search and the markup.
 // The lines come from GET /api/slate/<slate>/change-log (server/slate/change-log.js), newest first. Nothing here reads the page or the network; log-tab.js draws and listens.
-import { isNum } from "./is-num.js?v=bd2c68273f1d";
-import { esc, logo } from "./board-util.js?v=bd2c68273f1d";
+import { isNum } from "./is-num.js?v=5c2f6d3c695f";
+import { esc, logo } from "./board-util.js?v=5c2f6d3c695f";
 
 /** The By filter's choices, in order: key -> label. */
 export const BY_FILTERS = Object.freeze([
@@ -111,6 +111,8 @@ const lastName = (name) => {
   const tail = /^(Jr\.?|Sr\.?|II|III|IV|V)$/.test(parts.at(-1)) ? 2 : 1;
   return parts.slice(-tail).join(" ");
 };
+/** A role as the app's screens write it: "B+" is Bench+. Pure. */
+const roleText = (v) => (v === "B+" ? "Bench+" : valueText(v));
 const otherWord = (r) =>
   r.kind === "out_in"
     ? r.to === "Out"
@@ -122,12 +124,14 @@ const otherWord = (r) =>
       ? "starts"
       : r.to === "bench"
         ? "to the bench"
-        : `to ${valueText(r.to)}`;
+        : r.from === "starter"
+          ? "to the bench" // a starter who lost his place, whatever bench role he fell to
+          : `to ${roleText(r.to)}`;
 const ownWord = (r) =>
   r.to === "starter"
     ? "Starting"
     : r.kind === "role"
-      ? `To ${r.to === "bench" ? "the bench" : valueText(r.to)}`
+      ? `To ${r.to === "bench" || r.from === "starter" ? "the bench" : roleText(r.to)}`
       : String(r.to);
 
 const ROLE_RANK = { bench: 0, "B+": 1, starter: 2 };

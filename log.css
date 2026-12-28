@@ -17,7 +17,7 @@ body.log-on .games,body.log-on main.work,body.log-on #dropnote,body.log-on #line
 #log .lg-by.on{background:var(--am);color:#000}
 /* The table is as wide as its columns (R38), never stretched across the panel. */
 #log .lg-t{border-collapse:collapse;width:84rem;table-layout:fixed;font-variant-numeric:tabular-nums}
-#log .lg-t .c-at{width:7rem}#log .lg-t .c-tm{width:4.5rem}#log .lg-t .c-nm{width:14.5rem}#log .lg-t .c-why{width:34.5rem}#log .lg-t .c-pj{width:10rem}#log .lg-t .c-mn{width:8.5rem}#log .lg-t .c-mv{width:5rem}
+#log .lg-t .c-at{width:7rem}#log .lg-t .c-tm{width:4.5rem}#log .lg-t .c-nm{width:14.5rem}#log .lg-t .c-why{width:26.5rem}#log .lg-t .c-pj{width:10rem}#log .lg-t .c-mn{width:8.5rem}#log .lg-t .c-mv{width:5rem}
 /* a line with Cash and GPP apart shows both: room for them beside the longest reason */
 #log .lg-t.two{width:96rem}#log .lg-t.two .c-pj{width:17.5rem}#log .lg-t.two .c-mv{width:9.5rem}
 /* An iPad either way up: the table ends where its box does, its columns close up to the width (a long cell takes a second line), the filters are tall enough to tap, the time stands clear of the bar */
@@ -29,7 +29,7 @@ body.log-on .games,body.log-on main.work,body.log-on #dropnote,body.log-on #line
   body:not(.phone) #log .lg-t .c-at{width:12%}body:not(.phone) #log .lg-t .c-tm{width:8%}body:not(.phone) #log .lg-t .c-nm{width:18%}body:not(.phone) #log .lg-t .c-why{width:24%}body:not(.phone) #log .lg-t .c-pj{width:18%}body:not(.phone) #log .lg-t .c-mn{width:13%}body:not(.phone) #log .lg-t .c-mv{width:7%}
 }
 /* a wide screen: the panel sits centred and its table fills it, never stretched to the whole width */
-@media (min-width:1200px){#log .lg-panel{max-width:86rem;margin-left:auto;margin-right:auto}#log .lg-panel .lg-t{width:100%}#log .lg-panel:has(.lg-t.two){max-width:96rem}}
+@media (min-width:1200px){#log .lg-panel{max-width:78rem;margin-left:auto;margin-right:auto}#log .lg-panel .lg-t{width:100%}#log .lg-panel:has(.lg-t.two){max-width:96rem}}
 #log .lg-t th{color:var(--mu);font-weight:400;text-align:left;padding:0.4rem 0.6rem;border-bottom:1px solid var(--ln);font-size:0.6875rem;letter-spacing:0.03em;white-space:nowrap;position:sticky;top:0;z-index:1;background:var(--p)}
 #log .lg-t td{text-align:left;padding:0.3rem 0.6rem;border-bottom:1px solid color-mix(in srgb,var(--ln) 60%,transparent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:0.8125rem}
 #log .lg-t .lg-n{text-align:right}

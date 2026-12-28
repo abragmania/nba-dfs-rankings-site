@@ -4,15 +4,15 @@
 // sortable table) is a small secondary toggle. The rail keeps the lineup, the running totals and the optimizer's own finishes (the Cash optimizer with the locked men hand-picked: POST /optimize handPicks, no second
 // optimizer). At the start the middle holds Top plays tonight as planets. The order is the cash ranks' (cash-rank.js: the share of the near-optimal lineups), never raw projection. A man who does not fit is a dim grey planet in his ranked place
 // with why: over by $X, no spot left for a C, or both (constellation-math.js). Wiring follows the Log tab (log-tab.js); Save writes the lineup the way the Lineups tab does (POST /lineups).
-import { SLOTS, SALARY_CAP } from "./slots.js?v=bd2c68273f1d";
-import { cashRanks, leaveOut } from "./cash-rank.js?v=bd2c68273f1d";
-import { createShareAsk } from "./cash-share.js?v=bd2c68273f1d";
-import { createHeads } from "./head-src.js?v=bd2c68273f1d";
-import { createOddsClock } from "./q-odds.js?v=bd2c68273f1d";
-import { withWhatif } from "./build-progress.js?v=bd2c68273f1d";
-import { changeWords } from "./whatif-layer.js?v=bd2c68273f1d";
-import { esc } from "./board-util.js?v=bd2c68273f1d";
-import { buildRows, bigOuts, teamSituation } from "./constellation-rows.js?v=bd2c68273f1d";
+import { SLOTS, SALARY_CAP } from "./slots.js?v=5c2f6d3c695f";
+import { cashRanks, leaveOut } from "./cash-rank.js?v=5c2f6d3c695f";
+import { createShareAsk } from "./cash-share.js?v=5c2f6d3c695f";
+import { createHeads } from "./head-src.js?v=5c2f6d3c695f";
+import { createOddsClock } from "./q-odds.js?v=5c2f6d3c695f";
+import { withWhatif } from "./build-progress.js?v=5c2f6d3c695f";
+import { changeWords } from "./whatif-layer.js?v=5c2f6d3c695f";
+import { esc } from "./board-util.js?v=5c2f6d3c695f";
+import { buildRows, bigOuts, teamSituation } from "./constellation-rows.js?v=5c2f6d3c695f";
 import {
   EMPTY,
   applyFinish,
@@ -36,7 +36,7 @@ import {
   LIST_COLUMNS,
   colOf,
   fitsSlot,
-} from "./constellation-math.js?v=bd2c68273f1d";
+} from "./constellation-math.js?v=5c2f6d3c695f";
 import {
   planetInner,
   previewInner,
@@ -51,8 +51,9 @@ import {
   reasonsHtml,
   lastName,
   K,
-} from "./constellation-view.js?v=bd2c68273f1d";
-import { keyed, tween, pulse, flyFrom, reduced } from "./constellation-dom.js?v=bd2c68273f1d";
+  leftText,
+} from "./constellation-view.js?v=5c2f6d3c695f";
+import { keyed, tween, pulse, flyFrom, reduced } from "./constellation-dom.js?v=5c2f6d3c695f";
 
 const POS = {
   PG: [12.5, 18],
@@ -499,7 +500,7 @@ export function createConstellation(deps) {
       n.classList.toggle("f", Boolean(r));
     });
     tween($('[data-t="proj"]'), t.proj, (v) => v.toFixed(1));
-    tween($('[data-t="left"]'), t.left, K);
+    tween($('[data-t="left"]'), t.left, leftText);
     tween($('[data-t="val"]'), t.value, (v) => v.toFixed(2));
     $('[data-t="val"]').parentElement.hidden = t.value == null; // no man in, no value: the figure is left out, never a dash
     $('[data-t="left"]').classList.toggle("bad", t.left < 0);

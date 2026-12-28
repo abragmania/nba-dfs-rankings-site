@@ -2,15 +2,15 @@
 // player list's rows): the heading with Clear, one line saying how it works, a started switch per game, the 8 slots (a Started man in his
 // spot, a Lock drawn where he fits, or open), the lineup count and Settings on/off, and the list of the lineups
 // Late optimize made. Pure strings, tested in node (tests/late_optimize.test.mjs).
-import { esc, ICON, money } from "./board-util.js?v=bd2c68273f1d";
-import { SLOTS } from "./slots.js?v=bd2c68273f1d";
-import { cardRowHtml, floorHtml, shortName, totals } from "./card-row.js?v=bd2c68273f1d";
-import { slotState, tabSlot, slotWords, resultWord, markOverLine } from "./late-optimize.js?v=bd2c68273f1d";
-import { nowTotal, withBuiltFigures } from "./build-stamps.js?v=bd2c68273f1d";
-import { builtOnOf, boostOf } from "./recent-builds.js?v=bd2c68273f1d";
-import { boostLineHtml } from "./logic-screen.js?v=bd2c68273f1d";
-import { buildOnHtml } from "./settings-panel.js?v=bd2c68273f1d";
-import { whyHtml } from "./foot-notes.js?v=bd2c68273f1d";
+import { esc, ICON, logo, money } from "./board-util.js?v=5c2f6d3c695f";
+import { SLOTS } from "./slots.js?v=5c2f6d3c695f";
+import { cardRowHtml, floorHtml, shortName, totals } from "./card-row.js?v=5c2f6d3c695f";
+import { slotState, tabSlot, slotWords, resultWord, markOverLine } from "./late-optimize.js?v=5c2f6d3c695f";
+import { nowTotal, withBuiltFigures } from "./build-stamps.js?v=5c2f6d3c695f";
+import { builtOnOf, boostOf } from "./recent-builds.js?v=5c2f6d3c695f";
+import { boostLineHtml } from "./logic-screen.js?v=5c2f6d3c695f";
+import { buildOnHtml } from "./settings-panel.js?v=5c2f6d3c695f";
+import { whyHtml } from "./foot-notes.js?v=5c2f6d3c695f";
 
 /** The one line under the heading: how the section works, in plain words. */
 export const HOW =
@@ -127,13 +127,20 @@ function slotRow(i, p, v, dash, colourOf) {
   });
 }
 
+/** "ATL@SAS" with each team's logo before its code. Pure. */
+const gameLabel = (game) =>
+  String(game)
+    .split("@")
+    .map((t) => `${logo(t, "xs")}${esc(t)}`)
+    .join("@");
+
 /** The started switch per game: a pressed game's men leave the pool for open slots (a man of it in the slots is Started, in that spot). */
 export function gamesHtml(v) {
   const one = (g) => {
     const title = g.tipped
       ? "Its game has tipped: its men in your slots stay in their spots, and no other is added"
       : `${g.started ? "Marked started: its men in your slots stay in their spots, and no other is added" : "Not started: its men can fill open slots, and its Locks can take any spot"}${g.byHim ? " (your mark)" : g.tipKnown ? " (by its tip time)" : " (no tip time: marked started until you change it)"}. Press to change.`;
-    return `<button class="lg${g.started ? " on" : ""}" data-op="lsgame" data-g="${esc(g.game)}" aria-pressed="${g.started}" title="${title}">${g.started ? "✓ " : ""}${esc(g.game)}</button>`;
+    return `<button class="lg${g.started ? " on" : ""}" data-op="lsgame" data-g="${esc(g.game)}" aria-pressed="${g.started}" title="${title}">${g.started ? "✓ " : ""}${gameLabel(g.game)}</button>`;
   };
   const over = markOverLine(v.games);
   return `<div class="logames"><span>Started</span>${(v.games ?? []).map(one).join("")}</div>${over ? `<div class="lotip" role="status">${esc(over)}</div>` : ""}`;

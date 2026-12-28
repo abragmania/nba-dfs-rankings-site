@@ -343,7 +343,7 @@ body:not(.phone) .top .themes[popover]{display:flex}
 /* A sideways iPad (1024 to 1399 wide) */
 @media (pointer:coarse) and (min-width:1024px) and (min-height:501px) and (max-width:1399px){
   /* the position buttons closer in, so Columns ends the row beside Full screen instead of dropping alone onto a row of its own */
-  body:not(.phone) .posrow .tabs button{padding:0 0.375rem}
+  body:not(.phone) .posrow .tabs button{padding:0 0.375rem;min-width:1.9375rem}
   /* the working lineup's totals in the narrow panel: "Per open slot" ran into "Salary used" */
   body:not(.phone) .opt .lu.wk .cap .capt{column-gap:0.625rem;font-size:0.5625rem;letter-spacing:0}
   body:not(.phone) .opt .lu.wk .cap .capt>span+span{padding-left:0;border-left:0}
@@ -460,3 +460,92 @@ body:not(.phone) .top .themes[popover]{display:flex}
   body:not(.phone) #constellation .cv-fbar .fsub{order:9;flex-basis:100%}
 }
 
+/* Adam's small-screen list of 12-28: the upright iPad's Player list, its filters in the order Cash ranks has them. Row by row: the counts; Search, both salaries and Clear filters; Check and the
+   teams, the NO box on a line of its own when a man is marked NO; the positions with Full screen and Columns at the end. */
+@media (pointer:coarse) and (min-width:800px) and (min-height:501px) and (max-width:1023px){
+  body:not(.phone):not(.cash-on):not(.gm-on):not(.inj-on) #fbar{display:flex;flex-wrap:wrap;align-items:center;gap:0.3125rem 0.5rem}
+  body:not(.phone):not(.cash-on):not(.gm-on):not(.inj-on) #fbar :is(.tools,.fil){display:contents}
+  body:not(.phone):not(.cash-on):not(.gm-on):not(.inj-on) #fbar .tools #chips{order:1;flex:0 1 auto}
+  body:not(.phone):not(.cash-on):not(.gm-on):not(.inj-on) #fbar #cnt{order:2;flex:1 0 auto;text-align:right;white-space:nowrap}
+  body:not(.phone):not(.cash-on):not(.gm-on):not(.inj-on) #fbar .tools #search{order:3;flex:1 1 7rem;min-width:0;max-width:none}
+  body:not(.phone):not(.cash-on):not(.gm-on):not(.inj-on) #fbar .fil>:is(label,#clearF){order:4;flex:none;margin:0}
+  body:not(.phone):not(.cash-on):not(.gm-on):not(.inj-on) #fbar .posrow{order:5;flex:0 0 100%;margin:0}
+  body:not(.phone):not(.cash-on):not(.gm-on):not(.inj-on) #fbar #newsCol{order:6;flex:0 0 100%;margin-top:0;min-width:0}
+  body:not(.phone):not(.cash-on):not(.gm-on):not(.inj-on) .posrow>:is(#fsBtn,.colsw){position:static}
+  body:not(.phone):not(.cash-on):not(.gm-on):not(.inj-on) .posrow>#fsBtn{margin-left:auto}
+  body:not(.phone):not(.cash-on):not(.gm-on):not(.inj-on) .posrow .nochip{order:9;margin:0}
+  body:not(.phone):not(.cash-on):not(.gm-on):not(.inj-on) .posrow:has(.nochip)::after{content:"";order:8;flex:0 0 100%;height:0;margin-bottom:-0.3125rem}
+  /* the app's own tab groups (one tab more than the site's) on one row */
+  body:not(.phone) .top .tgrp .vtabs button,body:not(.phone) .top .lsw{padding:0 0.4375rem}
+}
+/* the upright iPad's Lineups: the exposure table folds to its heading line */
+@media (pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1023px){
+  body:not(.phone) #lineups .lt-exh{display:flex;align-items:center;height:2.75rem;padding:0 0.75rem;cursor:pointer;color:var(--mu)}
+  body:not(.phone) #lineups .lt-exh::before{content:"▸";color:var(--am);margin-right:0.375rem}
+  body:not(.phone) #lineups .lt-ex.exopen .lt-exh::before{content:"▾"}
+  body:not(.phone) #lineups .lt-ex:not(.exopen) .exl{display:none}
+  /* the Log: one line a player, the room given to the names and the reasons, none to blank beside the figures */
+  body:not(.phone) #log .lg-t:not(.two) .c-at{width:11%}body:not(.phone) #log .lg-t:not(.two) .c-tm{width:8%}body:not(.phone) #log .lg-t:not(.two) .c-nm{width:22%}body:not(.phone) #log .lg-t:not(.two) .c-why{width:28.5%}body:not(.phone) #log .lg-t:not(.two) :is(.c-pj,.c-mn){width:12%}body:not(.phone) #log .lg-t:not(.two) .c-mv{width:6.5%}
+  body:not(.phone) #log .lg-t:not(.two) td{font-size:0.75rem}
+  body:not(.phone) #log .lg-t:not(.two) td:not(.lg-why){white-space:nowrap}
+  body:not(.phone) #log .lg-t:not(.two) .lg-ar{margin:0 0.1875rem}
+}
+/* The phone's Log: two lines a player. The first is his logo, his name, his projection and the move; the second the time, the reason and his minutes. */
+body.phone #log .lg-t tbody tr{grid-template-columns:1.125rem 2.75rem minmax(0,1fr) auto 2.625rem;gap:0.0625rem 0.3125rem;padding:0.4375rem 0.375rem 0.4375rem 0.5rem;align-items:center}
+body.phone #log .lg-t td{font-size:0.75rem}
+body.phone #log .lg-t td.lg-tm{display:block;grid-column:1;grid-row:1}
+body.phone #log .lg-t td.lg-tm b{display:none}
+body.phone #log .lg-t td.lg-tm .logo{margin:0}
+body.phone #log .lg-t td.lg-nm{grid-column:2 / span 2;grid-row:1}
+body.phone #log .lg-t td.lg-pj{grid-column:4;grid-row:1;text-align:right;white-space:nowrap}
+body.phone #log .lg-t td.lg-mv{grid-column:5;grid-row:1}
+body.phone #log .lg-t td.lg-at{grid-column:1 / span 2;grid-row:2;white-space:nowrap;font-size:0.6875rem}
+body.phone #log .lg-t td.lg-why{grid-column:3;grid-row:2;font-family:"Space Grotesk",sans-serif}
+body.phone #log .lg-t td.lg-mn::after{content:"min";position:absolute;left:calc(100% + 0.3125rem);top:0.125rem;color:var(--mu);font-size:0.625rem}
+body.phone #log .lg-t td.lg-mn{grid-column:4;grid-row:2;white-space:nowrap;text-align:right;position:relative}
+body.phone #log .lg-bar>.lg-search{order:1;flex:1 1 0;width:auto;min-width:0}
+body.phone #log .lg-bar>.lg-k{display:none}
+body.phone #log .lg-bar>.lg-bys{order:2}
+body.phone #log .lg-bar>.lg-teams{order:3;flex-basis:100%}
+body.phone #log .lg-ar{margin:0 0.1875rem}
+body.phone #log .lg-car{width:0.6875rem}
+/* the phone's Build settings: Apply all ends the line of the four boxes it copies from */
+body.phone #opt .set.row{flex-wrap:nowrap;gap:0.375rem;align-items:flex-end}
+body.phone #opt .set.row label{flex:1 1 0;min-width:max-content;font-size:0.75rem}
+body.phone #opt .set.row input,body.phone #opt .set.row .f-maxTotalOwn input{width:0;min-width:100%;padding:0 0.375rem}
+body.phone #opt .set.row .tlall{flex:none;height:2.5rem;padding:0 0.4375rem;font-size:0.75rem}
+
+/* ---- the look sweep of 12-28 ---- */
+/* totals with no man in: the label alone, no dash */
+.opt .capt span:has(>b>.miss:only-child){visibility:hidden}
+/* Late Optimize's started games: each team's logo, three across, so no row is ragged */
+.opt .logames{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important}
+body.phone .opt .logames{grid-template-columns:repeat(2,minmax(0,1fr))!important} /* a pressed one carries a tick too: three across cut its letters */
+.opt .logames>span{grid-column:1 / -1}
+.opt .logames .lg{display:inline-flex;align-items:center;justify-content:center;gap:0.1875rem;white-space:nowrap}
+.opt .logames .logo.xs{width:0.875rem;height:0.875rem;margin:0}
+@media (pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1399px){
+  body:not(.phone) .opt .logames .lg{min-height:2.75rem}
+  /* boxes he types in, as tall as the buttons beside them */
+  body:not(.phone) #fbar :is(#search,#minSal,#maxSal){min-height:2.75rem!important}
+  body:not(.phone) #lineups .lt-q{height:2.75rem}
+  body:not(.phone) .opt :is(input[data-f="count"],input[data-f="varPct"]){min-height:2.5rem}
+  body:not(.phone) #lineups .lt-order input[type=checkbox]{width:1.5rem;height:1.5rem}
+  body:not(.phone) #scenario .sn-chip{min-height:2.75rem;display:inline-flex;align-items:center}
+  body.cash-on:not(.phone) #fbar .tabs button{min-width:2.75rem}
+  /* the rules' own links and + rule look like the buttons they are */
+  body:not(.phone) .opt :is(.ov,.lgfull){min-height:2.25rem;padding:0 0.625rem;border:1px solid var(--ln);text-decoration:none}
+  body:not(.phone) .opt .lu.wk .wkh .wkhp{padding-left:0.1875rem;letter-spacing:0}
+  body:not(.phone) .opt .lu.wk .wkr.empty .sl{letter-spacing:-0.04em;font-size:0.6875rem}
+}
+/* the upright iPad: Save all and Download stand on the Sort row only where that row is there to hold them (the built cards); over Compare and Saved they lay on the words */
+@media (pointer:coarse) and (min-width:800px) and (min-height:501px) and (max-width:1023px){
+  body:not(.phone) #lineups:not(:has(.lt-body .lt-exh)) .lt-acts,body:not(.phone) #lineups:has(.lt-order) .lt-acts{position:static}
+  body:not(.phone) #fbar .tabs button{min-width:2.25rem}
+  body:not(.phone) #console .ca-list .ca-row:not(.ca-c){grid-template-columns:5.5rem 3.75rem 4.25rem minmax(0,1fr) 5rem 6.5rem 9.5rem}
+}
+body.phone #opt :is(.ov,.lgfull){min-height:2.5rem;padding:0 0.75rem;border:1px solid var(--ln);text-decoration:none}
+body.phone #lineups .lt-tick{width:1.375rem;height:1.375rem}
+html body.phone #lineups .lt-bar input.lt-q.lt-q{font-size:0.75rem}
+html body.phone #lineups .lt-acts{flex-direction:row}
+html body.phone #lineups .lt-acts button.lt-dl,html body.phone #lineups .lt-acts button{white-space:nowrap;font-size:0.6875rem;letter-spacing:-0.04em;flex:1 1 auto;padding-left:0.375rem;padding-right:0.375rem}

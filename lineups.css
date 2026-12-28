@@ -79,7 +79,7 @@ body.light .top .lswnav button.on{color:#fff}
 #lineups .lt-empty{padding:1.875rem;color:var(--dim);font-size:0.8125rem}
 #lineups .lt-body{display:grid;grid-template-columns:minmax(30rem,max-content) minmax(0,1fr);gap:0.5rem;align-items:start}
 #lineups .lt-ex{border:1px solid var(--ln);background:var(--p);padding:0.5rem 0}
-#lineups .lt-exh{padding:0.125rem 1rem 0.5rem;font-size:0.6563rem;letter-spacing:0.05rem;text-transform:uppercase;color:var(--dim)}
+#lineups .lt-exh{display:block;width:100%;border:0;background:none;text-align:left;font-family:inherit;cursor:default;padding:0.125rem 1rem 0.5rem;font-size:0.6563rem;letter-spacing:0.05rem;text-transform:uppercase;color:var(--dim)}
 #lineups .lt-ex .sec{display:none}
 #lineups .lt-ex .exl{padding:0 0.5rem 0.25rem}
 #lineups .lt-ex .ext th:nth-child(4),#lineups .lt-ex .ext td:nth-child(4){display:none}
@@ -444,3 +444,8 @@ body:not(.phone) #lineups .lt-ex .ext th:nth-child(2),body:not(.phone) #lineups 
   html body.phone #lineups .lt-bh>button{grid-column:2;grid-row:1 / span 2;margin:0}
   html body.phone #lineups .lt-bh>.lt-bl{grid-column:1 / -1}
 }
+/* the 12-28 sweep: the game-stack dot stands clear of the name, UTIL has room in its box, the exposure box ends after its last row, a lone Download stands at the right */
+#lineups .crow.lead .corr{margin-left:0.1875rem}
+body:not(.phone) #lineups .crow.lead .sl{font-size:0.5625rem;letter-spacing:-0.03em}
+body:not(.phone) #lineups .lt-ex{min-height:0;align-self:start}
+#lineups .lt-acts{margin-left:auto}

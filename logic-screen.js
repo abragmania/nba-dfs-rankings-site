@@ -12,9 +12,9 @@
 // dir is "atLeast", "atMost", "exactly" or "between" (n to n2); counts, prices and percents are kept as typed text until the rule is saved. The relative sets (his
 // teammates, his opponents, a position on his team or the other team) are offered to the THEN part, and only once the IF part names a man. Ownership is offered in
 // GPP only (V.gpp). Pure but for the HTML strings.
-import { esc, logo } from "./board-util.js?v=bd2c68273f1d";
-import { SLOTS, SALARY_CAP } from "./slots.js?v=bd2c68273f1d";
-import { blockHead } from "./settings-panel.js?v=bd2c68273f1d";
+import { esc, logo } from "./board-util.js?v=5c2f6d3c695f";
+import { SLOTS, SALARY_CAP } from "./slots.js?v=5c2f6d3c695f";
+import { blockHead } from "./settings-panel.js?v=5c2f6d3c695f";
 import {
   readLogic,
   LOGIC_MAX_RULES,
@@ -30,7 +30,7 @@ import {
   SHARE_MIN_PCT,
   SHARE_MAX_PCT,
   EXPO_MAX_PCT,
-} from "./logic-rules.js?v=bd2c68273f1d";
+} from "./logic-rules.js?v=5c2f6d3c695f";
 
 const N = SLOTS.length;
 /** How deep the editor lets groups of conditions nest (the root group is level 1); the engine's own cap (LOGIC_MAX_DEPTH) is checked at Save. */

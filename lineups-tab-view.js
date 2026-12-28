@@ -1,10 +1,10 @@
 // The Lineups tab's drawing: the summary cells, the lineup cards, the compare, the build head, the view model and the whole tab html, moved out of lineups-tab.js.
-import { esc, money, isoToEastern, nameOpen, slateRefMs, shortTime } from "./board-util.js?v=bd2c68273f1d";
-import { SLOTS } from "./slots.js?v=bd2c68273f1d";
-import { OUT_WHY } from "./figures.js?v=bd2c68273f1d";
-import { starterChipHtml } from "./board-marks.js?v=bd2c68273f1d";
-import { cardRowHtml, capLine, lineupTag, isOutNow, gameStampHtml } from "./card-row.js?v=bd2c68273f1d";
-import { chipStacks, gameCountOf } from "./corr.js?v=bd2c68273f1d";
+import { esc, money, isoToEastern, nameOpen, slateRefMs, shortTime } from "./board-util.js?v=5c2f6d3c695f";
+import { SLOTS } from "./slots.js?v=5c2f6d3c695f";
+import { OUT_WHY } from "./figures.js?v=5c2f6d3c695f";
+import { starterChipHtml } from "./board-marks.js?v=5c2f6d3c695f";
+import { cardRowHtml, capLine, lineupTag, isOutNow, gameStampHtml } from "./card-row.js?v=5c2f6d3c695f";
+import { chipStacks, gameCountOf } from "./corr.js?v=5c2f6d3c695f";
 import {
   exposureRows,
   exposureHtml,
@@ -14,18 +14,18 @@ import {
   savedKey,
   savedKeys,
   builtFigures,
-} from "./lineups-list.js?v=bd2c68273f1d";
-import { swapButtonHtml, swapPanelHtml, swapOptions, lineupStarted, swapContext } from "./swap-list.js?v=bd2c68273f1d";
-import { buildMessage } from "./build-progress.js?v=bd2c68273f1d";
-import { compareHtml, freshCompare } from "./lineups-compare.js?v=bd2c68273f1d";
-import { NAME_MAX, savedLetterOf, TAG_MAX } from "./saved-panel.js?v=bd2c68273f1d";
-import { HINT } from "./cell-editor.js?v=bd2c68273f1d";
-import { byIdInMode } from "./mode-rows.js?v=bd2c68273f1d";
-import { builtOnOf, cardSeat, heldOf, lateSavedKeys, isSavedLate } from "./recent-builds.js?v=bd2c68273f1d";
-import { nowTotal, oldLine, stateHtml, timesText } from "./build-stamps.js?v=bd2c68273f1d";
-import { lateHeldText } from "./late-optimize.js?v=bd2c68273f1d";
-import { liveMenOf, madeText } from "./out-flags.js?v=bd2c68273f1d";
-import { boostLineHtml } from "./logic-screen.js?v=bd2c68273f1d";
+} from "./lineups-list.js?v=5c2f6d3c695f";
+import { swapButtonHtml, swapPanelHtml, swapOptions, lineupStarted, swapContext } from "./swap-list.js?v=5c2f6d3c695f";
+import { buildMessage } from "./build-progress.js?v=5c2f6d3c695f";
+import { compareHtml, freshCompare } from "./lineups-compare.js?v=5c2f6d3c695f";
+import { NAME_MAX, savedLetterOf, TAG_MAX } from "./saved-panel.js?v=5c2f6d3c695f";
+import { HINT } from "./cell-editor.js?v=5c2f6d3c695f";
+import { byIdInMode } from "./mode-rows.js?v=5c2f6d3c695f";
+import { builtOnOf, cardSeat, heldOf, lateSavedKeys, isSavedLate } from "./recent-builds.js?v=5c2f6d3c695f";
+import { nowTotal, oldLine, stateHtml, timesText } from "./build-stamps.js?v=5c2f6d3c695f";
+import { lateHeldText } from "./late-optimize.js?v=5c2f6d3c695f";
+import { liveMenOf, madeText } from "./out-flags.js?v=5c2f6d3c695f";
+import { boostLineHtml } from "./logic-screen.js?v=5c2f6d3c695f";
 import {
   sortsFor,
   sortInForce,
@@ -54,7 +54,7 @@ import {
   tagsOf,
   byTag,
   pickedOf,
-} from "./lineups-tab.js?v=bd2c68273f1d";
+} from "./lineups-tab.js?v=5c2f6d3c695f";
 
 /** The word a lineup carries for its mode: Cash, GPP, or Late for a Late Optimize lineup (a built one from a Late run, a saved one saved from one). */
 export const modeLabel = (e) =>
@@ -66,7 +66,7 @@ export const kindOf = (e) => (KINDS.includes(modeLabel(e)) ? modeLabel(e) : "Oth
 export const kindCounts = (list) =>
   Object.fromEntries(KINDS.map((k) => [k, list.filter((e) => kindOf(e) === k).length]));
 
-export { lateSavedKeys } from "./recent-builds.js?v=bd2c68273f1d"; // moved there with isSavedLate (file split at a seam, 12-15)
+export { lateSavedKeys } from "./recent-builds.js?v=5c2f6d3c695f"; // moved there with isSavedLate (file split at a seam, 12-15)
 
 /**
  * Whether a built card reads "Saved ✓": its mode and men are saved. A Late run's card asks more (12-15, money): the saved copy must also have its
@@ -778,7 +778,7 @@ export function lineupsTabHtml(P, c, { dash, seat, swapCtx, swapCtxOf = null, no
           : `<div class="lt-body"><div class="lt-cards">${none}</div></div>`);
     } else {
       body =
-        `${chips}${selBarHtml({ view, shown, P, tags, isSaved: savedSet })}<div class="lt-body"><div class="lt-ex${shown.length && shown.every((e) => noOwnership(e.men)) ? " noown" : ""}"><div class="lt-exh" title="Exposure · ${view === "build" ? "recently generated" : "saved"} · ${counted}">Exposure · ${view === "build" ? "recently generated" : "saved"} · ${counted}</div>${ex}</div>` +
+        `${chips}${selBarHtml({ view, shown, P, tags, isSaved: savedSet })}<div class="lt-body"><div class="lt-ex${shown.length && shown.every((e) => noOwnership(e.men)) ? " noown" : ""}${P.exOpen ? " exopen" : ""}"><button type="button" class="lt-exh" data-op="exfold" aria-expanded="${P.exOpen === true}" title="Exposure · ${view === "build" ? "recently generated" : "saved"} · ${counted}">Exposure · ${view === "build" ? "recently generated" : "saved"} · ${counted}</button>${ex}</div>` +
         `<div class="lt-cards">${shown.length ? cards : none}</div></div>`;
     }
   }

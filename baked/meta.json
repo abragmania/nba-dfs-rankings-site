@@ -1,6 +1,6 @@
 {
-  "publishedAt": "2026-12-28T15:45:58.587Z",
-  "sourceCommit": "626b2661f3aac4767b550dd58452c01c16040326",
+  "publishedAt": "2026-12-28T15:47:57.588Z",
+  "sourceCommit": "a9792ea80106973cdd17fcfd66dadd1d3198cb65",
   "latest": {
     "slate": "2026-12-28-main",
     "players": 139,
@@ -51,5 +51,5 @@
       "status": "pulled"
     }
   },
-  "codeVersion": "bd2c68273f1d"
+  "codeVersion": "5c2f6d3c695f"
 }

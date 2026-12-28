@@ -527,3 +527,14 @@ body.phone .gm-bn:not(.gm-ol){column-gap:0.3rem}
 body.phone .gm-bn:not(.gm-ol) strong :is(s,i){margin-left:0.05rem}
 body.phone .gm-foot{flex-direction:column;padding:0.5rem 0;font-size:0.875rem}
 body.phone .gm-note{text-align:left}
+/* the 12-28 sweep: the moon clear of its button's edge and of the next team's logo */
+.gm-pk .b2bdot{margin-left:0;width:0.6rem;height:0.6rem;flex:none}
+body:not(.phone) .gm-pk{gap:0.3rem}
+@media (pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1023px){
+  body:not(.phone) .gm-pk{gap:0.15rem;padding:0 0.15rem}
+  body:not(.phone) .gm-pk .logo{width:1.6rem;height:1.6rem}
+  body:not(.phone) .gm-pk b{font-size:0.85rem}
+  body:not(.phone) .gm-pk .b2bdot{width:0.5rem;height:0.5rem}
+  body:not(.phone) .gm-sc:has(.gm-oc em.two):has(.gm-big){--band:7.4rem} /* a long reason and the tag under it, both whole */
+}
+body.phone .gm-pk .b2bdot{position:absolute;left:0.125rem;top:0.125rem;width:0.5rem;height:0.5rem}
