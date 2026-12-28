@@ -24,7 +24,7 @@
     "final_pre_lock": "pull.json final_pre_lock",
     "game": "board_row.json games[].game",
     "tip": "board_row.json games[].tip",
-    "line": "ESPN scoreboard odds (raw/2026-12-27T185014-0500/public/2026-12-27T195016-0500/espn_scoreboard.json; tipped games from the newest read before their tip: ATL@SAS raw/2026-12-27T185014-0500/public/2026-12-27T185014-0500, POR@DET raw/2026-12-27T185014-0500/public/2026-12-27T185014-0500): overUnder and pointSpread.home.close.line",
+    "line": "ESPN scoreboard odds (raw/2026-12-27T185014-0500/public/2026-12-27T202016-0500/espn_scoreboard.json; tipped games from the newest read before their tip: ATL@SAS raw/2026-12-27T185014-0500/public/2026-12-27T185014-0500, POR@DET raw/2026-12-27T185014-0500/public/2026-12-27T185014-0500, IND@DEN raw/2026-12-27T185014-0500/public/2026-12-27T195016-0500): overUnder and pointSpread.home.close.line",
     "favourite": "worked out from ESPN's home spread",
     "spread": "worked out from ESPN's home spread",
     "total": "ESPN scoreboard odds overUnder",
@@ -52,15 +52,15 @@
     "on_report_but_playing": "board_row.json players[].status of the men on the board",
     "slate_list": "TwoGun's board (board_row.json): 154 men in the pool, 58 on the out list",
     "game_lines": "ESPN for 6 of 6 games",
-    "public_read": "raw/2026-12-27T185014-0500/public/2026-12-27T195016-0500",
+    "public_read": "raw/2026-12-27T185014-0500/public/2026-12-27T202016-0500",
     "fallback": null,
-    "public_note": "Men, ids, salaries, positions, games and tips: TwoGun's board (154 men, 6 games). Game lines: ESPN for 6 of 6 games. Games at or past their tip keep ESPN's pre-game line from the newest read before their tip: ATL@SAS, POR@DET from raw/2026-12-27T185014-0500/public/2026-12-27T185014-0500. DraftKings is not read (Adam's order of 12-03)."
+    "public_note": "Men, ids, salaries, positions, games and tips: TwoGun's board (154 men, 6 games). Game lines: ESPN for 6 of 6 games. Games at or past their tip keep ESPN's pre-game line from the newest read before their tip: ATL@SAS, POR@DET from raw/2026-12-27T185014-0500/public/2026-12-27T185014-0500; IND@DEN from raw/2026-12-27T185014-0500/public/2026-12-27T195016-0500. DraftKings is not read (Adam's order of 12-03)."
   },
   "games": [
     {"game":"ATL@SAS","away":"ATL","home":"SAS","tip":"Sun, Dec 27, 6:00 PM CT","line":"SAS −5.5, total 218.5","favourite":"SAS","spread":-5.5,"total":218.5,"implied":{"ATL":106.5,"SAS":112},"line_source":"espn","twogun":{"line":"SAS −5.5, total 218.5","favourite":"SAS","spread":-5.5,"total":218.5,"implied":{"ATL":106.5,"SAS":112}}},
     {"game":"POR@DET","away":"POR","home":"DET","tip":"Sun, Dec 27, 6:00 PM CT","line":"DET −1.5, total 219.5","favourite":"DET","spread":-1.5,"total":219.5,"implied":{"POR":109,"DET":110.5},"line_source":"espn","twogun":{"line":"DET −1.5, total 219.5","favourite":"DET","spread":-1.5,"total":219.5,"implied":{"POR":109,"DET":110.5}}},
     {"game":"IND@DEN","away":"IND","home":"DEN","tip":"Sun, Dec 27, 7:00 PM CT","line":"DEN −12.5, total 231.5","favourite":"DEN","spread":-12.5,"total":231.5,"implied":{"IND":109.5,"DEN":122},"line_source":"espn","twogun":{"line":"DEN −12.5, total 231.5","favourite":"DEN","spread":-12.5,"total":231.5,"implied":{"IND":109.5,"DEN":122}}},
-    {"game":"MIN@GSW","away":"MIN","home":"GSW","tip":"Sun, Dec 27, 7:30 PM CT","line":"GSW −1.5, total 230.5","favourite":"GSW","spread":-1.5,"total":230.5,"implied":{"MIN":114.5,"GSW":116},"line_source":"espn","twogun":{"line":"GSW −1.5, total 229.5","favourite":"GSW","spread":-1.5,"total":229.5,"implied":{"MIN":114,"GSW":115.5}}},
+    {"game":"MIN@GSW","away":"MIN","home":"GSW","tip":"Sun, Dec 27, 7:30 PM CT","line":"GSW −1.5, total 229.5","favourite":"GSW","spread":-1.5,"total":229.5,"implied":{"MIN":114,"GSW":115.5},"line_source":"espn","twogun":{"line":"GSW −1.5, total 229.5","favourite":"GSW","spread":-1.5,"total":229.5,"implied":{"MIN":114,"GSW":115.5}}},
     {"game":"MEM@LAL","away":"MEM","home":"LAL","tip":"Sun, Dec 27, 8:00 PM CT","line":"MEM −1.5, total 220.5","favourite":"MEM","spread":-1.5,"total":220.5,"implied":{"MEM":111,"LAL":109.5},"line_source":"espn","twogun":{"line":"LAL −2.5, total 222.5","favourite":"LAL","spread":-2.5,"total":222.5,"implied":{"MEM":110,"LAL":112.5}}},
     {"game":"PHI@LAC","away":"PHI","home":"LAC","tip":"Sun, Dec 27, 8:00 PM CT","line":"PHI −10.5, total 220.5","favourite":"PHI","spread":-10.5,"total":220.5,"implied":{"PHI":115.5,"LAC":105},"line_source":"espn","twogun":{"line":"PHI −9.5, total 219.5","favourite":"PHI","spread":-9.5,"total":219.5,"implied":{"PHI":114.5,"LAC":105}}}
   ],
@@ -293,7 +293,6 @@
   ],
   "conflicts": [
     {"player":"Johnny Furphy","field":"unknown out status","values":{"twogun_row":"QUESTIONABLE"}},
-    {"player":null,"field":"TwoGun differs: MIN@GSW total","values":{"ESPN":230.5,"board_row.json":229.5}},
     {"player":null,"field":"TwoGun differs: MEM@LAL total","values":{"ESPN":220.5,"board_row.json":222.5}},
     {"player":null,"field":"TwoGun differs: MEM@LAL LAL spread","values":{"ESPN":1.5,"board_row.json":-2.5}},
     {"player":null,"field":"TwoGun differs: PHI@LAC total","values":{"ESPN":220.5,"board_row.json":219.5}},
