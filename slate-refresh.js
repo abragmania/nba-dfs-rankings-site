@@ -1,9 +1,9 @@
 // The board's own refresh: a light check of the slate's pull stamp every 15 seconds while the page is in view (once a minute when it is not), the slate fetched only when the stamp changes, and figures updated in place. Never a page reload.
 // The decisions here are pure and tested in node; createRefresher takes everything it touches as arguments, and board.js owns the drawing.
-import { isoToEastern } from "./board-util.js?v=5db7120ea1ef";
-import { pullTime } from "./console-render.js?v=5db7120ea1ef";
-import { cleanWork } from "./worklineup.js?v=5db7120ea1ef";
-import { goneSlots } from "./lateswap.js?v=5db7120ea1ef";
+import { isoToEastern } from "./board-util.js?v=87f585dc470d";
+import { pullTime } from "./console-render.js?v=87f585dc470d";
+import { cleanWork } from "./worklineup.js?v=87f585dc470d";
+import { goneSlots } from "./lateswap.js?v=87f585dc470d";
 
 /** Between two checks of a page out of view; check-clock.js has the shorter time of one in view. */
 export const CHECK_MS = 60_000;

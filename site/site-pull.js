@@ -1,7 +1,7 @@
 // The public site's Pull now: the board's button (server/board/pull-now.js) runs this instead of the app's POST /api/pull-now. It starts the
 // cloud job (.github/workflows/cloud-pull.yml, quick: pull, slate, news, save, publish) through GitHub's API with a fine-grained key Adam
 // pastes once (Actions read and write on abragmania/NBADFSRankings only), kept in this browser's localStorage and sent only to api.github.com
-// in a header, never in an address and never logged. It follows the run every 5 seconds for up to 15 minutes. Whether a press's run published is read
+// in a header, never in an address and never logged. It follows the run every 5 seconds for up to 15 minutes, then says it is waiting and looks on slowly. Whether a press's run published is read
 // from the site repo's baked/meta.json (published after the run started, from a new commit), never from a step's conclusion. The status block's result
 // for a finished run its read does not cover (server/board/cloud-run.js, shared with the app) takes the reason a run's steps name for not publishing, and
 // calls a run published only when its steps claim it AND the site's meta shows a publish at or after the run's start (the publish step runs with
@@ -12,13 +12,13 @@
 // in the data repo (the key then also needs Contents read and write there), the cloud job started with salary_upload=<its path> and followed as above.
 // With the pull relay set (relay-pull.js RELAY_ADDRESS, handed in by site.js) a press, an upload and the status go through it and no key is ever asked for; the key and all that is
 // said of it above are then only the way back when the relay is silent and this browser still keeps one. The site repo is public, so its files are read with no key.
-import { adoptFresh } from "./static-api.js?v=5db7120ea1ef";
-import { poolRowWhy, hasDkId } from "../server/slate/out-pool.js?v=5db7120ea1ef";
-import { pullLine, buildSources, etStamp, cloudState, newestDone, publishedChanges } from "../pull-now.js?v=5db7120ea1ef";
-import { isSalarySlate } from "../pull-causes.js?v=5db7120ea1ef";
-import { feedsOf, feedRows, lookReadMs } from "../pull-now-fresh.js?v=5db7120ea1ef";
-import { officialLine } from "../official-line.js?v=5db7120ea1ef";
-import { deployOutcome, deployRunsUrl } from "../deploy-outcome.js?v=5db7120ea1ef";
+import { adoptFresh } from "./static-api.js?v=87f585dc470d";
+import { poolRowWhy, hasDkId } from "../server/slate/out-pool.js?v=87f585dc470d";
+import { pullLine, buildSources, etStamp, cloudState, newestDone, publishedChanges } from "../pull-now.js?v=87f585dc470d";
+import { isSalarySlate } from "../pull-causes.js?v=87f585dc470d";
+import { feedsOf, feedRows, lookReadMs } from "../pull-now-fresh.js?v=87f585dc470d";
+import { officialLine } from "../official-line.js?v=87f585dc470d";
+import { deployOutcome, deployRunsUrl } from "../deploy-outcome.js?v=87f585dc470d";
 import {
   readChosen,
   sendChosen,
@@ -27,8 +27,18 @@ import {
   sentFirst,
   randomTag,
   UPLOAD_ASK,
-} from "./site-upload.js?v=5db7120ea1ef"; // the site's Upload salary file rides this runner (Adam 10:21 AM 12-09)
-import { createRelayPull, asGitHubRun, asJobs } from "./relay-pull.js?v=5db7120ea1ef";
+} from "./site-upload.js?v=87f585dc470d"; // the site's Upload salary file rides this runner (Adam 10:21 AM 12-09)
+import {
+  createRelayPull,
+  asGitHubRun,
+  asJobs,
+  rest,
+  watchPaceMs,
+  watchPublish,
+  newestPublishMs,
+  sayMissed,
+  LATE,
+} from "./relay-pull.js?v=87f585dc470d";
 
 export const DATA_REPO = "abragmania/NBADFSRankings";
 export const SITE_REPO = "abragmania/nba-dfs-rankings-site";
@@ -36,7 +46,8 @@ export const WORKFLOW = "cloud-pull.yml";
 export const POLL_MS = 5_000,
   MAX_MS = 15 * 60_000;
 export const FIND_AFTER_ERROR_MS = 60_000; // after a dispatch error that may still have started a run, how long the runs list is watched for it
-export const POLL_ERRORS = 3; // GitHub errors in a row while following a run before the answer is "unknown"
+export const POLL_ERRORS = 3; // GitHub errors in a row while following a run before the page says it is waiting and looks on slowly
+const WAITING = "Still waiting for the cloud pull. This page keeps looking and shows the new numbers when they land.";
 export const JOBS_RETRY_MS = 2 * 60_000; // a run's steps that could not be read are not asked for again by the status sooner than this
 export const STORE_KEY = "nbadfs.githubKey";
 const API = "https://api.github.com";
@@ -135,7 +146,7 @@ import {
   siteCaughtUp,
   runJobsNeeded,
   cloudEntries as siteCloudEntries,
-} from "../cloud-run.js?v=5db7120ea1ef";
+} from "../cloud-run.js?v=87f585dc470d";
 export { runVerdict, NOT_PUBLISHED, notPublishedWhy, siteCaughtUp, runJobsNeeded, siteCloudEntries };
 
 /**
@@ -385,6 +396,7 @@ export function createSitePull({
   adopt = adoptFresh,
   tag = randomTag,
   relay = null,
+  hidden = () => globalThis.document?.visibilityState === "hidden",
 } = {}) {
   const gh = async (key, url, init = {}) => {
     const r = await fetchImpl(url, {
@@ -476,6 +488,11 @@ export function createSitePull({
     if (!meta) return null;
     return { meta, ref: meta === main ? "main" : PAGES, sha: null, pinWhy };
   };
+  /** lookOpen, but never a publish older than the one already taken. */
+  const lookNewer = async (opts) => {
+    const look = await lookOpen(opts);
+    return look && taken && newerMeta(look.meta, taken) === taken ? null : look;
+  };
   const runsUrl = `${API}/repos/${DATA_REPO}/actions/workflows/${WORKFLOW}/runs?event=workflow_dispatch&per_page=10`;
   const listRuns = async (key) => (await (await gh(key, runsUrl)).json())?.workflow_runs ?? [];
   let lastKeyProblem = false;
@@ -559,13 +576,30 @@ export function createSitePull({
   /** The press with a key. sinceMs, notId: a run of this press may have been started already, by the relay (startedSince). */
   async function pressWith(key, { progress, chosen, sinceMs = null, notId = null }) {
     lastKeyProblem = false;
-    const out = await pressRun(key, { progress, chosen, sinceMs, notId });
-    if (!out.sent) return out.result;
-    if (!out.ran) return sentFirst(out.result, out.sent, !out.notStarted);
-    const { jobs, jobsWhy } = await runJobs(key, out.ran.runId, Date.parse(out.ran.theRun?.updated_at), {
-      fresh: true,
-    }); // read once per run (runJobs keeps it)
-    return uploadResult(out.result, uploadOutcome(jobs), { readWhy: jobsWhy, at: etNow(now()) });
+    return answerOf(key, await pressRun(key, { progress, chosen, sinceMs, notId }));
+  }
+
+  /** pressRun's outcome as the press's answer: an ended run's steps say what it did not read, and an upload's own answer. */
+  async function answerOf(key, out) {
+    if (!out.ran) return out.sent ? sentFirst(out.result, out.sent, !out.notStarted) : out.result;
+    const { runId, theRun } = out.ran;
+    let jobs = null,
+      jobsWhy = null;
+    if (theRun?.status === "completed")
+      ({ jobs, jobsWhy } = await runJobs(key, runId, Date.parse(theRun.updated_at), { fresh: true }));
+    // read once per run (runJobs keeps it)
+    else {
+      // taken before the run ended (publishedEarly): its steps so far, not kept
+      try {
+        jobs = (await (await gh(key, `${API}/repos/${DATA_REPO}/actions/runs/${runId}/jobs`)).json())?.jobs ?? null;
+      } catch (e) {
+        console.warn(`The run's steps could not be read (${e.message}).`);
+      }
+    }
+    const result = out.sent
+      ? uploadResult(out.result, uploadOutcome(jobs), { readWhy: jobsWhy, at: etNow(now()) })
+      : out.result;
+    return sayMissed(result, jobs, out.only);
   }
 
   /**
@@ -590,7 +624,7 @@ export function createSitePull({
     }
   }
 
-  /** The press after the key: { result, sent (the upload's path once in the data repo, else null), ran ({ runId, theRun } once the run ended), notStarted (the dispatch was refused) }. */
+  /** The press after the key: { result, sent (the upload's path once in the data repo, else null), ran ({ runId, theRun } once the run ended), only (TwoGun's step alone failed), notStarted (the dispatch was refused) }. */
   async function pressRun(key, { progress, chosen, sinceMs, notId }) {
     let sent = null;
     const done = (result, extra = {}) => ({ result, sent, ran: null, notStarted: false, ...extra });
@@ -649,48 +683,61 @@ export function createSitePull({
         : "Cloud pull asked for; waiting for GitHub to start it…",
       "Starting…",
     );
-    const f = await followRun(key, { runId, known, started, progress, before: sent ? null : before }); // an upload's answer is read from the run's steps once it has ended
-    if (f.result) return done(f.result);
-    const ran = { runId: f.runId, theRun: f.theRun };
-    if (!f.verdict.ok && onlyPullFailed(f.jobs)) {
-      // TwoGun alone was not read: the run went on to the news, the save and the publish, so its numbers are taken as any run's
-      const out = await afterSuccess(key, before, f.theRun, f.runId, f.jobs);
-      return done({ ...out, only: "twogun", line: `${out.line} TwoGun's board was not read.` }, { ran });
-    }
-    if (!f.verdict.ok)
-      return done(
-        { state: "failed", line: pullLine({ state: "failed", at: etNow(now()), why: `cloud pull: ${f.verdict.why}` }) },
-        { ran },
-      );
-    return done(await afterSuccess(key, before, f.theRun, f.runId), { ran });
+    const at = { runId, known, started, before: sent ? null : before, errors: 0, waitedBehind: false }; // an upload's answer is read from the run's steps once it has ended
+    const ended = async (f) => {
+      const ran = { runId: f.runId, theRun: f.theRun };
+      if (!f.verdict.ok && onlyPullFailed(f.jobs)) {
+        // TwoGun alone was not read: the run went on to the news, the save and the publish, so its numbers are taken as any run's
+        return done(await afterSuccess(key, before, f.theRun, f.runId, f.jobs), { ran, only: true });
+      }
+      if (!f.verdict.ok)
+        return done(
+          {
+            state: "failed",
+            line: pullLine({ state: "failed", at: etNow(now()), why: `cloud pull: ${f.verdict.why}` }),
+          },
+          { ran },
+        );
+      return done(await afterSuccess(key, before, f.theRun, f.runId), { ran });
+    };
+    const f = await followRun(key, at, { progress });
+    if (!f.waiting) return ended(f);
+    const watch = async (mine) => {
+      const end = await followRun(key, at, { alive: mine });
+      return end && answerOf(key, await ended(end));
+    };
+    return done({ state: "saved", line: WAITING, follow: { watch } }); // a calm line: nothing failed
   }
 
   /**
    * Follows the started run every POLL_MS for up to MAX_MS: { verdict, theRun, runId } once it ended, or once the site shows its publish (publishedEarly; `before` the site's meta before the
-   * press, null: wait for the end), or { result } (unknown, said) when it cannot be followed to its end.
+   * press, null: wait for the end), or { waiting: true } when it has not ended by then or GitHub stops answering. With alive (the watch after that) it looks on slowly, never gives up, looks at
+   * nothing while the page is hidden, and answers null once alive() ends it. at: { runId, known, started, before, errors, waitedBehind }, kept between the two.
    */
-  async function followRun(key, { runId: id, known, started, progress, before = null }) {
-    // ---- a few GitHub errors in a row are tolerated, then the answer is "unknown" ----
-    let runId = id,
-      theRun = null,
-      errors = 0;
-    let waitedBehind = false; // held behind another cloud run, whose publish and read could pass for this one's: then only the run's end counts
-    while (now() - started < MAX_MS) {
-      await sleep(POLL_MS);
+  async function followRun(key, at, { progress, alive = null }) {
+    const { known, started, before } = at,
+      watchFromMs = now();
+    at.errors = 0;
+    while (alive || now() - started < MAX_MS) {
+      if (alive) {
+        await rest(watchPaceMs(now() - watchFromMs), { sleep, hidden, alive });
+        if (!alive()) return null;
+      } else await sleep(POLL_MS);
       const secs = Math.round((now() - started) / 1000);
       try {
-        if (runId === null) {
-          runId = pickRun(await listRuns(key), known)?.id ?? null;
-          if (runId === null) {
+        if (at.runId === null) {
+          at.runId = pickRun(await listRuns(key), known)?.id ?? null;
+          if (at.runId === null) {
             progress?.(`Cloud pull asked for ${secs} s ago; GitHub has not started it yet…`, "Starting…");
-            errors = 0;
+            at.errors = 0;
             continue;
           }
         }
-        theRun = await (await gh(key, `${API}/repos/${DATA_REPO}/actions/runs/${runId}`)).json();
-        errors = 0;
-        waitedBehind ||= theRun.status === "pending" || theRun.status === "waiting";
-        if (theRun.status === "in_progress" && before && !waitedBehind) {
+        const runId = at.runId,
+          theRun = await (await gh(key, `${API}/repos/${DATA_REPO}/actions/runs/${runId}`)).json();
+        at.errors = 0;
+        at.waitedBehind ||= theRun.status === "pending" || theRun.status === "waiting";
+        if (theRun.status === "in_progress" && before && !at.waitedBehind) {
           const after = await siteMeta(key).catch((e) => {
             console.warn(
               `The site repo's meta could not be read while the run is followed (${e.message}); the run is followed on.`,
@@ -714,20 +761,12 @@ export function createSitePull({
                 ?.jobs ?? []);
         return { verdict: runVerdict(theRun, jobs), jobs, theRun, runId };
       } catch (e) {
-        errors += 1;
-        if (errors >= POLL_ERRORS)
-          return {
-            result: unknown(
-              `GitHub stopped answering while the cloud pull was followed (${e.message}); it may still finish, and the site then updates by itself; ${CHECK_ACTIONS}`,
-            ),
-          };
+        at.errors += 1;
+        console.warn(`The cloud run could not be read (${e.message}); it is looked at again.`);
+        if (!alive && at.errors >= POLL_ERRORS) return { waiting: true };
       }
     }
-    return {
-      result: unknown(
-        `the cloud pull had not finished after ${MAX_MS / 60_000} minutes; it may still finish, and the site then updates by itself`,
-      ),
-    };
+    return { waiting: true };
   }
 
   /** The run succeeded: did it publish? Judged by the site repo's meta, never a step's conclusion; then the published slate is taken in place, or the run's step names say why the site was not updated. */
@@ -754,7 +793,20 @@ export function createSitePull({
       // the run's own step names say why the site was not updated (notPublishedWhy); what could not be read is said (pressSiteWhy)
       const { jobs, jobsWhy } = await runJobs(key, runId, Date.parse(theRun?.updated_at), { fresh: true });
       const w = pressSiteWhy({ jobs, jobsWhy, site, metaWhy });
-      return { state: "saved", line: savedLine(etNow(now()), w.why, w.readWhy) };
+      const line = savedLine(etNow(now()), w.why, w.readWhy);
+      if (/already matches$/.test(w.why ?? "")) return { state: "saved", line }; // nothing changed: no publish to wait for
+      const startedAt = theRun?.run_started_at ?? theRun?.created_at;
+      const watch = (mine) =>
+        watchPublish(
+          {
+            since: newestPublishMs(before, after),
+            look: lookNewer,
+            published: (meta) => siteVerdict({ before, after: meta, runStartedAt: startedAt }) === "published",
+            take: (look) => takePublished(null, look.meta, look.sha, look.pinWhy, theRun, badJobs, look.ref),
+          },
+          { now, sleep, hidden, alive: mine },
+        );
+      return { state: "saved", line: `${line} ${LATE}`, follow: { watch } };
     }
     metaKept.set(metaKey(runId, Date.parse(theRun?.updated_at)), { meta: after, atMs: now(), done: true }); // the status after the press reads this publish, not Pages' older copy (freshMetaNeeded)
     return takePublished(key, after, sha, pinWhy, theRun, badJobs);
@@ -857,8 +909,8 @@ export function createSitePull({
       const end = await f.watch(mine);
       if (!end || !mine()) return null;
       if (end.state === "pulled") await hooks.live?.();
-      hooks.say?.(end.line);
-      return end;
+      hooks.say?.(end.line, end); // in place of the waiting line
+      return end.follow?.watch ? follow(end, hooks) : end; // saved but not on the site yet: watched on
     }
     for (let tries = 1; ; tries++) {
       await sleep(LAND_POLL_MS);
@@ -1080,8 +1132,9 @@ export function createSitePull({
       relay,
       now,
       sleep,
+      hidden,
       site: {
-        look: lookOpen,
+        look: lookNewer,
         published: (before, after, runStartedAt) => siteVerdict({ before, after, runStartedAt }) === "published",
         early: (before, after, runStartedAt) => publishedEarly({ before, after, runStartedAt }),
         take: async (look, relayRun, jobs) => {

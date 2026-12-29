@@ -3,11 +3,11 @@
 // he is important (inj-model.js weightOf): a Star new or uncertain as a large tile (his picture, his name, a bold status pill with his odds, his tier and injury), a Starter as a medium line, a Star out a
 // while as a quieter line, a Starter out a while fainter still, and Role players and Probables as small plain names several to a line. Every man opens his player card (data-dk-id) by
 // board.js's one click handler; the team's name opens GM Mode on it (data-card-gm).
-import { esc, logo } from "./board-util.js?v=5db7120ea1ef";
-import { nickname } from "./gm-cards.js?v=5db7120ea1ef";
-import { ordinal } from "./gm-model.js?v=5db7120ea1ef";
-import { NEW_OUT_GAMES } from "./inj-model.js?v=5db7120ea1ef";
-import { whyHtml as tapHtml } from "./foot-notes.js?v=5db7120ea1ef";
+import { esc, logo } from "./board-util.js?v=87f585dc470d";
+import { nickname } from "./gm-cards.js?v=87f585dc470d";
+import { ordinal } from "./gm-model.js?v=87f585dc470d";
+import { NEW_OUT_GAMES } from "./inj-model.js?v=87f585dc470d";
+import { whyHtml as tapHtml } from "./foot-notes.js?v=87f585dc470d";
 
 const PILL = { out: "OUT", doubtful: "DOUBTFUL", probable: "PROBABLE" };
 const SHORT = { out: "OUT", doubtful: "D", probable: "P" };

@@ -21,6 +21,27 @@ export const NOT_PUBLISHED = "Site not published — ";
 /** The cloud job's publish step (.github/workflows/cloud-pull.yml): it exits 0 only after a push, or after deciding not to publish, which then names its reason in the NOT_PUBLISHED step. */
 export const PUBLISH_STEP = "publish the site";
 const ranSteps = (jobs) => (jobs ?? []).flatMap((j) => j?.steps ?? []).filter((s) => s?.conclusion !== "skipped");
+/** The prefix of the cloud job's step that names what a run could not read (.github/workflows/cloud-pull.yml, before "publish the site"). */
+export const NOT_READ = "Not read — ";
+
+/** The sources a run says it did not read, from its step's name, or null (no such step, or GitHub left the name unexpanded). The one reader of that step. Pure. */
+export function notReadWhy(jobs) {
+  const step = ranSteps(jobs).find((s) => typeof s?.name === "string" && s.name.startsWith(NOT_READ));
+  const what = step ? step.name.slice(NOT_READ.length).trim() : "";
+  return what && !what.includes("${{") ? what.replace(/\.+$/, "") : null;
+}
+
+/** A run's status entry with what the run did not read on it: its words in why, TwoGun's part as "only" unless the entry already says worse. Pure. */
+function withMissed(entry, missed) {
+  if (!missed) return entry;
+  const twogun = /twogun/i.test(missed) && ["pulled", "unchanged", "older", "finished"].includes(entry.result);
+  return {
+    ...entry,
+    ...(twogun ? { result: "failed", only: "twogun" } : {}),
+    missed,
+    why: [entry.why, `not read: ${missed}`].filter(Boolean).join("; "),
+  };
+}
 
 /**
  * Why a finished run did not update the site, from its jobs' step names (G62: the refusal reaches the pull line, not only the run log): the NOT_PUBLISHED step's reason, the missing site key,
@@ -70,10 +91,9 @@ const readWithin = (run, read) =>
   read.readMs >= run.createdMs &&
   read.readMs <= run.doneMs;
 
-/** Whether the status needs the newest finished run's steps to state its result: a failed run (to name its step), or one the published read does not cover. Pure. */
-export function runJobsNeeded({ run = null, read = null, publishedMs = NaN } = {}) {
-  if (!run || !Number.isFinite(run.doneMs) || siteCaughtUp(run, publishedMs)) return false;
-  return run.conclusion !== "success" || !readWithin(run, read);
+/** Whether the status needs the newest finished run's steps to state its result: any run the site has not published since, as a run that succeeded can still have missed sources (notReadWhy). Pure. */
+export function runJobsNeeded({ run = null, publishedMs = NaN } = {}) {
+  return Boolean(run) && Number.isFinite(run.doneMs) && !siteCaughtUp(run, publishedMs);
 }
 
 /** Whether the run's TwoGun step ("pull") is the only one that failed: the workflow goes on after it, so the news, the save and the publish ran without TwoGun. false when the steps were not read. Pure. */
@@ -98,7 +118,7 @@ const readResult = (status) =>
  * steps claim a publish (runPublished) AND the site's own publish time is at or after the run's start (two independent proofs; its read is not on this computer yet),
  * or unknown saying what could not be read, that the site shows no publish since the run started, or that it named no reason (a publish in its window with no claim
  * from the run may be another machine's, so it proves nothing). publishedWhy: why the site's publish time is not known, when it is not. The read is its own entry
- * unless the run's entry carries it. A run whose "pull" step alone failed missed only TwoGun (onlyPullFailed): its entry says so (only: "twogun"), or "no_board" when its read found none.
+ * unless the run's entry carries it. The run's entry also carries what its "Not read" step names (withMissed). A run whose "pull" step alone failed missed only TwoGun (onlyPullFailed): its entry says so (only: "twogun"), or "no_board" when its read found none.
  * [{ atMs, where, result, why?, only? }]. Pure.
  */
 export function cloudEntries({
@@ -151,6 +171,7 @@ export function cloudEntries({
         result: "unknown",
         why: "the run gave no reason for the site not updating, and the site's newest read is not from this run",
       });
+    out[0] = withMissed(out[0], notReadWhy(jobs));
   }
   if (!carried && read && Number.isFinite(read.readMs))
     out.push({ atMs: read.readMs, where: "cloud", ...(read.status ? readResult(read.status) : { result: "unknown" }) });

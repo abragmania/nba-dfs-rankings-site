@@ -1,5 +1,5 @@
 // The Pull now controller: createPullNow, which wires the button, the status poll, the upload and the panel, moved out of pull-now.js.
-import { postSalaryFile, pickCsv } from "./salary-upload-ui.js?v=5db7120ea1ef";
+import { postSalaryFile, pickCsv } from "./salary-upload-ui.js?v=87f585dc470d";
 import {
   keepPanelInWindow,
   pullLine,
@@ -17,7 +17,7 @@ import {
   lineTone,
   earlyLine,
   STATUS_POLL_MS,
-} from "./pull-now.js?v=5db7120ea1ef";
+} from "./pull-now.js?v=87f585dc470d";
 
 const MORE_PRESSES = 3; // presses sent to the app beside the one running: each is a request the browser holds open, and it holds only six to one app
 
@@ -163,6 +163,7 @@ export function createPullNow({
       if (more.length < MORE_PRESSES) more.push(appRun());
       return;
     }
+    const mine = ++presses; // counted from its start: a new press ends the site's watch of an earlier one
     s.running = true;
     s.startedMs = now();
     s.label = file ? "Uploading…" : (runner?.label ?? "Pulling…");
@@ -207,7 +208,6 @@ export function createPullNow({
         }; // this run is over (the cloud's only on the site, whose press it is); the read below says what else runs
       drawStat(); // the summary's "Pulling" ends with the answer, not at the next status read (walk-through 12-01, item 5)
     }
-    const mine = ++presses;
     s.pressLast = result?.last ?? null; // the site's press names its new pull (site-pull.js pressLast): the chip shows it at once and no status read takes it back (withPressLast)
     if (s.pressLast) s.status = withPressLast(s.status ?? {}, s.pressLast);
     s.lineAtMs = now();
@@ -225,11 +225,23 @@ export function createPullNow({
     } // the site's badge cannot clear by itself, so the press's result stays until the published read moves
     // The site's press then watches for its publish on Pages, capped (site-pull.js follow): once served the page takes it and the line says "New numbers live.", else why not (Adam 3:56 PM 12-07).
     if (runner?.follow && result?.follow) {
-      const say = (w) => {
-        if (w && presses === mine) {
-          show(`${s.line} ${w}`, s.lineCls, s.actions);
-          drawStat();
+      const say = (w, end = null) => {
+        if (!w || presses !== mine) return;
+        if (!end) show(`${s.line} ${w}`, s.lineCls, s.actions);
+        else {
+          // what a watch brought: it stands in place of the line that said it was waiting
+          s.lineAtMs = now();
+          s.lineKind = end.state;
+          s.lineOnly = end.only ?? null;
+          if (end.last) {
+            s.pressLast = end.last;
+            s.status = withPressLast(s.status ?? {}, end.last);
+          }
+          if (s.lineFile) s.upload = { busy: false, line: w, cls: lineTone(end) };
+          show(w, lineTone(end), runner.actions?.(end) ?? []);
+          s.heldLight = lightKey(s);
         }
+        drawStat();
       };
       runner
         .follow(result, {

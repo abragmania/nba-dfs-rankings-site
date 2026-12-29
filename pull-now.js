@@ -3,13 +3,13 @@
 // brought new numbers, `reload` is the board's own in-page refresh (slate-refresh.js createRefresher().tick): never a page reload, his typed
 // numbers, picks, tab, console work and scroll stay. The header is redrawn whole (board.js renderTop), so the button and the line are drawn from
 // this module's state each time; the line's box is always there, its width fixed, so nothing moves when its words change.
-import { esc, shortTime, twogunStamp, etStamp } from "./board-util.js?v=5db7120ea1ef";
-import { sourcesSection, sectionsHtml, problemsOf, htmlSection } from "./foot-sections.js?v=5db7120ea1ef";
-import { uploadBlockHtml } from "./salary-upload-ui.js?v=5db7120ea1ef"; // the dropdown's Upload salary file (Adam 1:18 PM 12-04), on the site too (Adam 10:21 AM 12-09)
-import { freshnessOf, headerView, dayHtml, AUTO_NOT_RUN, SIGN_IN } from "./pull-now-fresh.js?v=5db7120ea1ef";
-import { badgeView } from "./pull-now-badge.js?v=5db7120ea1ef";
-import { shownOf, nextPullWords } from "./pull-causes.js?v=5db7120ea1ef";
-export { badgeView, publishedChanges } from "./pull-now-badge.js?v=5db7120ea1ef";
+import { esc, shortTime, twogunStamp, etStamp } from "./board-util.js?v=87f585dc470d";
+import { sourcesSection, sectionsHtml, problemsOf, htmlSection } from "./foot-sections.js?v=87f585dc470d";
+import { uploadBlockHtml } from "./salary-upload-ui.js?v=87f585dc470d"; // the dropdown's Upload salary file (Adam 1:18 PM 12-04), on the site too (Adam 10:21 AM 12-09)
+import { freshnessOf, headerView, dayHtml, AUTO_NOT_RUN, SIGN_IN } from "./pull-now-fresh.js?v=87f585dc470d";
+import { badgeView } from "./pull-now-badge.js?v=87f585dc470d";
+import { shownOf, nextPullWords } from "./pull-causes.js?v=87f585dc470d";
+export { badgeView, publishedChanges } from "./pull-now-badge.js?v=87f585dc470d";
 export {
   FRESH_WINDOW_MS,
   FRESH_AMBER_MS,
@@ -19,8 +19,8 @@ export {
   allStarted,
   ageWords,
   freshnessOf,
-} from "./pull-now-fresh.js?v=5db7120ea1ef";
-export { createPullNow } from "./pull-now-run.js?v=5db7120ea1ef";
+} from "./pull-now-fresh.js?v=87f585dc470d";
+export { createPullNow } from "./pull-now-run.js?v=87f585dc470d";
 
 /** An open pull panel stays inside the window (walk-through 12-04, item 9): the panel opens leftward from the chip's right edge, so when the header wraps and the Pull now group lands at the left it ran off the left edge. Measured after each draw and moved sideways by the shortfall. Only a real browser measures (a stand-in document has no layout). */
 export function keepPanelInWindow(doc, margin = 8) {
@@ -446,8 +446,14 @@ export function autoPullRows(a, kv) {
 }
 
 /** Every dropdown section from the module's state: Sources first (the status read's per-source rows, plus the page's own Lock, Projection and Numbers), then what the page handed in (setFoot). Pure. */
-export const footSectionsOf = (s) =>
-  [sourcesSection(s.status?.sources, s.footExtra ?? []), ...(s.foot ?? [])].filter(Boolean);
+export const footSectionsOf = (s) => {
+  const missed = s.status?.last?.missed, // what the newest cloud run did not read (cloud-run.js)
+    extra = [
+      ...(missed ? missed.split(", ").map((what) => [what, "not read by the last cloud run", true]) : []),
+      ...(s.footExtra ?? []),
+    ];
+  return [sourcesSection(s.status?.sources, extra), ...(s.foot ?? [])].filter(Boolean);
+};
 
 /**
  * Everything flagged, in each source's own words, for the block that opens the Details: what the sections tagged as a problem at their source (foot-sections.js problemsOf), then the freshness tag's words when

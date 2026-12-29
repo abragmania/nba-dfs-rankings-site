@@ -1,10 +1,10 @@
 // The public site's Pull now and salary upload through the pull relay (relay/README.md), so any device can press with no key. site-pull.js uses this in place of its own GitHub calls
 // when RELAY_ADDRESS is set; what the published site is read with, and the old way with a key, stay there and are handed in. A press starts a run or joins the one going, follows it for
 // as long as the page is open, and takes the newest published numbers it can reach. The device's id is a proof: it stays inside relay-client.js and never reaches a line or a log.
-import { createRelay } from "./relay-client.js?v=5db7120ea1ef";
-import { pullLine, etStamp, etClock } from "../pull-now.js?v=5db7120ea1ef";
-import { runVerdict, onlyPullFailed, notPublishedWhy, PUBLISH_STEP } from "../cloud-run.js?v=5db7120ea1ef";
-import { uploadOutcome, uploadResult } from "./site-upload.js?v=5db7120ea1ef";
+import { createRelay } from "./relay-client.js?v=87f585dc470d";
+import { pullLine, etStamp, etClock } from "../pull-now.js?v=87f585dc470d";
+import { runVerdict, onlyPullFailed, notPublishedWhy, notReadWhy, PUBLISH_STEP } from "../cloud-run.js?v=87f585dc470d";
+import { uploadOutcome, uploadResult } from "./site-upload.js?v=87f585dc470d";
 
 /** The relay's address, with no path ("https://dfs-pull-relay.<name>.workers.dev"). The one place it is set; empty: the site pulls as it did before the relay. */
 export const RELAY_ADDRESS = "https://dfs-pull-relay.abragmania.workers.dev";
@@ -29,12 +29,78 @@ const IDLE_MS = 2 * MINUTE,
   OPEN_MS = 10 * SECOND; // how often the status asks the relay: every open page spends the one GitHub key's allowance
 const STATUS_BACK_MS = 24 * 60 * MINUTE;
 const AGAIN = "Press Pull now to try again.";
+export const LATE = "This page shows the new ones when they land.";
 
 const iso = (ms) => new Date(ms).toISOString();
 
 /** How long to wait before the next look at a run followed for this long. Pure. */
 export const paceMs = (followedMs) =>
   followedMs < 3 * MINUTE ? 5 * SECOND : followedMs < 15 * MINUTE ? 15 * SECOND : MINUTE;
+
+/** How long between looks once the page has said it is waiting. Pure. */
+export const watchPaceMs = (watchedMs) => (watchedMs < 15 * MINUTE ? MINUTE : 5 * MINUTE);
+
+/** One wait of a watch: a hidden page looks at nothing, so it waits on until it is shown again. */
+export async function rest(ms, { sleep, hidden, alive }) {
+  await sleep(ms);
+  while (alive() && hidden()) await sleep(ms);
+}
+
+/**
+ * Looks at the site, slowly, for a publish after `since` that published() counts as the run's or later, and takes it: the answer, or null once alive() ends it. look({ quick }) and take(look) are the
+ * caller's own readers. Both presses' watch for a publish that had not landed.
+ */
+export async function watchPublish({ since, look, published, take }, { now, sleep, hidden, alive }) {
+  const fromMs = now(),
+    newer = (l) => l && Date.parse(l.meta?.publishedAt ?? "") > since && published(l.meta);
+  for (;;) {
+    await rest(watchPaceMs(now() - fromMs), { sleep, hidden, alive });
+    if (!alive()) return null;
+    let seen = await look({ quick: true }); // spends none of GitHub's hourly answers
+    if (!newer(seen) || !alive()) continue;
+    const pinned = await look({ quick: false }); // one commit for every file, when GitHub will say which
+    if (newer(pinned)) seen = pinned;
+    if (!alive()) return null;
+    const out = await take(seen);
+    if (out.state !== "pulled") continue;
+    const when = etClock(Date.parse(seen.meta.publishedAt));
+    return {
+      ...out,
+      line: `The new numbers${when ? ` from ${when}` : ""} are on the site and shown here.${out.note ? ` ${out.note}` : ""}`,
+    };
+  }
+}
+
+/** The newest publish time among the metas given: what a watch must beat. Pure. */
+export const newestPublishMs = (...metas) =>
+  Math.max(-Infinity, ...metas.map((m) => Date.parse(m?.publishedAt ?? "")).filter(Number.isFinite));
+
+/** The answer with what its run did not read said after it, also after whatever its watch brings later. only: TwoGun's step alone failed. Pure but for the watch. */
+export function sayMissed(out, jobs, only = false) {
+  const missed = notReadWhy(jobs);
+  const said = [
+    only && !/twogun/i.test(missed ?? "") ? "TwoGun's board was not read." : null,
+    missed ? `Not read this time: ${missed}.` : null,
+  ].filter(Boolean);
+  const good = out.state !== "failed" && out.state !== "unknown",
+    mark = only || (good && /twogun/i.test(missed ?? "")) ? { only: "twogun" } : {};
+  if (!said.length) return { ...out, ...mark };
+  const add = (a) => ({ ...a, ...mark, line: `${a.line} ${said.join(" ")}` });
+  const watch = out.follow?.watch;
+  return add(
+    watch
+      ? {
+          ...out,
+          follow: {
+            watch: async (mine) => {
+              const end = await watch(mine);
+              return end && add(end);
+            },
+          },
+        }
+      : out,
+  );
+}
 
 /** The relay's run in the shape GitHub gives one, which every reader of a run here takes. Pure. */
 export const asGitHubRun = (run) => ({
@@ -104,12 +170,12 @@ export function siteRelay(address = RELAY_ADDRESS, { fetchImpl = (...a) => globa
 }
 
 /**
- * deps: { relay (siteRelay's), now, sleep, site, oldWay }.
+ * deps: { relay (siteRelay's), now, sleep, hidden() (the page is not on screen), site, oldWay }.
  * site: { look({ quick }) the newest publish that can be read ({ meta, ... } or null; quick: spends none of GitHub's hourly answers), take(look, run, jobs) its numbers taken in place (site-pull.js
  * takePublished's answer), published(before, meta, startedAt), early(before, meta, startedAt) }.
  * oldWay({ progress, chosen, sinceMs, notId, lead }): the press with the key kept in this browser, or null when none is kept.
  */
-export function createRelayPull({ relay, now, sleep, site, oldWay }) {
+export function createRelayPull({ relay, now, sleep, hidden = () => false, site, oldWay }) {
   let held = null; // the newest run as last read, for the status: { ok, atMs, run, why }
   const at = () => etClock(now()) ?? "an unknown time";
 
@@ -153,7 +219,11 @@ export function createRelayPull({ relay, now, sleep, site, oldWay }) {
       return look && site.early(st.before, look.meta, turn.run?.started_at ?? iso(st.pressMs)) ? look : null;
     };
     for (let first = turn.joined; alive(); first = false) {
-      if (!first) await sleep(paceMs(now() - st.fromMs));
+      if (!first) {
+        const ms = paceMs(now() - st.fromMs);
+        await (background ? rest(ms, { sleep, hidden, alive }) : sleep(ms));
+        if (!alive()) break;
+      }
       const secs = Math.round((now() - st.pressMs) / SECOND);
       const r = await relay.readRun(APP, id === null ? { since: turn.since } : { id });
       if (!alive()) break;
@@ -205,15 +275,30 @@ export function createRelayPull({ relay, now, sleep, site, oldWay }) {
     return null;
   }
 
+  /** The watch for a publish newer than any of `metas`, as an answer's follow. */
+  const watchFor = (st, run, jobs, ...metas) => ({
+    watch: (mine) =>
+      watchPublish(
+        {
+          since: newestPublishMs(...metas),
+          look: site.look,
+          published: (meta) => site.published(st.before, meta, run.started_at),
+          take: (look) => site.take(look, run, jobs),
+        },
+        { now, sleep, hidden, alive: mine },
+      ),
+  });
+
   /** The newest published numbers taken although this run's own are not on the site, and what is not there said. */
-  function notThere(out, look, why, tail = AGAIN) {
+  function notThere(out, look, why, follow) {
     const ms = Date.parse(look.meta?.publishedAt ?? ""),
       when = now() - ms < 12 * 60 * MINUTE ? etClock(ms) : etStamp(ms);
     const { last: _last, follow: _follow, ...rest } = out; // both speak of a publish of this run's
     return {
       ...rest,
       notPublished: true,
-      line: `Saved at ${at()}, but not on the site yet: ${plain(why)}. The site's newest numbers${when ? `, from ${when},` : ""} are shown. ${tail}`,
+      follow,
+      line: `Saved at ${at()}, but not on the site yet: ${plain(why)}. The site's newest numbers${when ? `, from ${when},` : ""} are shown. ${LATE}`,
     };
   }
 
@@ -243,16 +328,16 @@ export function createRelayPull({ relay, now, sleep, site, oldWay }) {
         const { last: _last, follow: _follow, ...rest } = out;
         return { ...rest, line: `Checked ${at()}: nothing changed, the site already has the newest numbers.` };
       }
-      return notThere(out, look, named);
+      return notThere(out, look, named, watchFor(st, run, jobs, look.meta, st.before));
     }
     if (newest) {
       const out = await site.take(newest, run, jobs);
       const why = named ?? "this page cannot see them there";
-      if (out.state === "pulled")
-        return notThere(out, newest, why, named ? AGAIN : "The new ones show by themselves once they are there.");
+      if (out.state === "pulled") return notThere(out, newest, why, watchFor(st, run, jobs, newest.meta, st.before));
     }
     return {
       state: "saved",
+      follow: watchFor(st, run, jobs, st.before),
       line: `Saved at ${at()}${named ? `, but not on the site yet: ${plain(named)}` : ""}. The site's numbers could not be read here just now; the page takes them by itself when they can be.`,
     };
   }
@@ -270,14 +355,13 @@ export function createRelayPull({ relay, now, sleep, site, oldWay }) {
         line: `${pullLine({ state: "failed", at: at(), why })}${st.upload ? "" : ` ${AGAIN}`}`,
       };
     } else out = await landed(got, st, progress);
-    if (only) out = { ...out, only: "twogun", line: `${out.line} TwoGun's board was not read.` };
-    if (!st.upload) return out;
+    if (!st.upload) return sayMissed(out, jobs, only);
     // the file's own answer leads; "The site shows it" only when the site does
     const said = uploadResult({ ...out, state: out.notPublished ? "saved" : out.state }, uploadOutcome(jobs), {
       readWhy: run.steps_why ?? null,
       at: at(),
     });
-    return said.state === "saved" ? { ...said, state: out.state } : said;
+    return sayMissed(said.state === "saved" ? { ...said, state: out.state } : said, jobs, only);
   }
 
   /** No run came of the press: the old way when a key is kept here, else the numbers of the pull before it if there was one, else one plain line. */
