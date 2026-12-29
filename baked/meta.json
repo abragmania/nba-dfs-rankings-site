@@ -1,6 +1,6 @@
 {
-  "publishedAt": "2026-12-29T01:18:51.940Z",
-  "sourceCommit": "e3b7305b2057dfb5b6d34fae6ecbf8ab07aba7b1",
+  "publishedAt": "2026-12-29T01:25:06.951Z",
+  "sourceCommit": "5a664f8aad7039d9cc58f6ab9566d4a50cc27cce",
   "latest": {
     "slate": "2026-12-28-main",
     "players": 139,
@@ -20,20 +20,20 @@
   },
   "pull_facts": {
     "last_check": {
-      "checked_at": "2026-12-29T01:15:23.952Z",
+      "checked_at": "2026-12-29T01:22:08.581Z",
       "result": "unchanged",
       "slate": "2026-12-28-main",
       "board_updated": "Mon, Dec 28, 6:18 PM CT"
     },
     "public_reads": {
       "espn_lines": {
-        "ok_ms": 1798506908000,
+        "ok_ms": 1798507314000,
         "failed_ms": null,
         "fails": 0,
         "why": null
       },
       "espn_injuries": {
-        "ok_ms": 1798506908000,
+        "ok_ms": 1798507314000,
         "failed_ms": null,
         "fails": 0,
         "why": null
