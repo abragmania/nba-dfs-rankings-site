@@ -125,6 +125,11 @@ body:not(.phone) #card .cfd{max-width:none} /* the line has the column; the open
 body:not(.phone) #card .cf-tbl{max-width:26rem}
 body:not(.phone) #card .cfs{white-space:nowrap;margin-left:0.625rem;font-size:0.9375rem;color:var(--tx)}
 .card .cfd[open]>summary .cfs{display:none}
+/* an upright iPad's card is two narrow columns: the shut line ran past its own into the divider */
+@media (pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1023px){
+  body:not(.phone) #card .cfd>summary{gap:0.375rem}
+  body:not(.phone) #card .cfs{margin-left:0;font-size:0.8125rem}
+}
 .card .cf-tbl{width:100%;border-collapse:collapse;font-size:0.75rem;font-variant-numeric:tabular-nums;margin-bottom:0.25rem}
 .card .cf-tbl th,.card .cf-tbl td{height:auto;text-align:right;white-space:nowrap}
 .card .cf-tbl td{position:relative;padding:0.125rem 0.5rem;color:var(--tx);font-weight:700;vertical-align:middle}

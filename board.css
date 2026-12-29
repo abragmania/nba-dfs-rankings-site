@@ -183,22 +183,12 @@ td.gp.val{font-weight:500;color:color-mix(in srgb,var(--tx) 88%,var(--p))}
 .top .pnstat{position:relative;display:block;min-height:1.35em}
 .top .pnsum{display:inline-flex;align-items:center;gap:0.375rem;max-width:100%;width:auto;min-height:1.35em;padding:0;border:0;background:none;font:inherit;color:var(--mu);text-align:left;cursor:pointer;white-space:nowrap}
 .top .pnsum:hover{color:var(--tx)}
-.top .pnsumtext{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .top .pncaret{flex:none;width:0;height:0;border-left:0.25rem solid transparent;border-right:0.25rem solid transparent;border-top:0.3125rem solid var(--mu)}
 .top .pnsum[aria-expanded="true"] .pncaret{border-top:0;border-bottom:0.3125rem solid var(--mu)}
 .top .pndot{flex:none;width:0.4375rem;height:0.4375rem;border-radius:50%;background:var(--gr)}
 .top .pnstat.unk .pndot{background:var(--dim)}
-.top .pnstat.busy .pnsum{color:var(--am);font-weight:700}
-.top .pnstat.busy .pndot{background:var(--am);animation:pnpulse 1.2s ease-in-out infinite}
-/* The freshness tag (pull-now.js freshnessOf): the summary as one coloured pill, green current / amber press Pull now / red stale or a failed step; the button takes the amber or red outline (fa / fr). */
-.top .pnstat.fgreen .pnsum,.top .pnstat.famber .pnsum,.top .pnstat.fred .pnsum{padding:0.0625rem 0.5rem;font-weight:700;border:1px solid var(--tg);background:color-mix(in srgb,var(--tg) 14%,transparent);color:var(--tg)}
-.top .pnstat.fgreen{--tg:var(--gr)}.top .pnstat.famber{--tg:var(--rd)}.top .pnstat.fred{--tg:var(--rd)}
-.top .pnstat.fgreen .pndot,.top .pnstat.famber .pndot,.top .pnstat.fred .pndot{background:var(--tg)}
-.top .pnstat.fgreen .pncaret,.top .pnstat.famber .pncaret,.top .pnstat.fred .pncaret{border-top-color:var(--tg)}
-.top .pnstat.fgreen .pnsum[aria-expanded="true"] .pncaret,.top .pnstat.famber .pnsum[aria-expanded="true"] .pncaret,.top .pnstat.fred .pnsum[aria-expanded="true"] .pncaret{border-bottom-color:var(--tg)}
-.top .pnstat.fgreen .pnsum:hover,.top .pnstat.famber .pnsum:hover,.top .pnstat.fred .pnsum:hover{color:var(--tg);background:color-mix(in srgb,var(--tg) 24%,transparent)}
-.top .pullnow.fa{border-color:var(--rd);color:var(--rd)} /* a stale board reads red, never amber (Adam 12-14) */
-.top .pullnow.fr{border-color:var(--rd);color:var(--rd)}
+.top .pnstat.busy .pndot{animation:pnpulse 1.2s ease-in-out infinite}
+.top .pnstat.famber .pndot,.top .pnstat.fred .pndot{background:var(--rd)} /* a stale board reads red, never amber */
 @keyframes pnpulse{50%{opacity:.25}}
 @media (prefers-reduced-motion:reduce){.top .pnstat.busy .pndot{animation:none}}
 .top .pnpanel{position:absolute;left:0;top:calc(100% + 0.25rem);z-index:20;width:max-content;min-width:100%;max-width:min(35rem,90vw);background:var(--p2);border:1px solid var(--ln);padding:0.5rem 0.75rem;white-space:normal;font-size:0.7188rem;box-shadow:0 0.75rem 2.5rem #000c}
@@ -216,23 +206,17 @@ td.gp.val{font-weight:500;color:color-mix(in srgb,var(--tx) 88%,var(--p))}
 /* With the player panel open the header has less than the panel's width to work with, so it takes the 1920 forms at every width above the phone layout: tighter gaps and segments, the Pull now group stacked, a shorter slate box. */
 @media (min-width:901px) and (pointer:coarse) and (max-width:1399px){body.card-docked .top{gap:0.375rem}body.card-docked .top .stamps span{padding:0.25rem 0.3125rem}body.card-docked .top .themes button{padding:0.25rem 0.25rem}body.card-docked .top .vtabs button{padding:0.25rem 0.3125rem}body.card-docked .top .lsw{padding:0.25rem 0.4375rem}body.card-docked .top .brand small{display:none}body.card-docked .top select.slate{max-width:8.125rem}body.card-docked .top .pngroup{width:16rem}body.card-docked .search{width:6rem;padding:0.25rem 0.375rem}body.card-docked .tools{gap:0.375rem}body.card-docked .cnt{margin-left:0;min-width:0}body.card-docked #chips .chip{white-space:nowrap;padding:0.25rem 0.375rem}body.card-docked .tabs button{padding:0.25rem 0.375rem}}
 /* G96: on a desktop the player panel floats over the list, so the header and table keep their no-panel sizes; only the tablet squeeze above stays. */
-/* A failed or unknown pull line (.pnline.bad) and a red freshness summary (.pnstat.fred) are read whole at every desktop width: they wrap, never ellipsis, in a box that grows into the empty header space (34rem, 44rem on a wide screen). Normal lines keep the compact form. */
-/* Desktop and laptop (900 px and up, Adam 10:14 AM 12-01: "the pull button moves around the screen, it should stay on the top line"): Pull now and its status chip sit in one fixed place on the top line at one
-   fixed width, whatever the pull is doing. A long state takes a second line under the button, never an ellipsis (12-24); the long result line and the badge are not drawn here, they are the dropdown's
-   "This page's last press" and its chip. A red or amber state changes colour only, never the box. */
+/* Desktop and laptop (900 px and up, Adam 10:14 AM 12-01: "the pull button moves around the screen, it should stay on the top line"): Pull now and its status sit in one fixed place on the top line. The long
+   result line and the badge are not drawn here, they are the dropdown's "This page's last press" and its chip. A red or amber state changes colour only, never the box. */
 @media (min-width:1600px){.top{flex-wrap:nowrap}.top>*:not(.pngroup){flex-shrink:0}} /* Pull now never drops to a second line on the desktop (2560) or laptop (1920): only its box shrinks, its words wrap; the tabs never shrink (Adam 10:30 AM 12-14) */
 /* the problem badges, with the public site's "Published" stamp, stand one over another: side by side they pushed the pull status past a 1920 window */
 @media (min-width:1600px){.top>.stamps{flex-direction:column}.top>.stamps span{padding-top:0;padding-bottom:0;border-right:0;font-size:0.6875rem;line-height:1.25}}
 @media (min-width:901px){
   .top .pngroup{flex:0 1 23rem;min-width:9rem;flex-direction:column;align-items:flex-start;gap:0.0625rem} /* right after the header's last control, not pushed to the right edge (Adam 11:45 AM 12-01) */
   .top .pnbox{width:100%;max-width:none;min-width:0;flex:none}
-  .top .pnstat,.top .pnbox:has(.pnstat[class*=" f"]){width:100%;max-width:none}
   .top .pnsum{max-width:100%;min-width:0;white-space:normal}
-  .top .pnsumtext{flex:1 1 auto;min-width:0;overflow:visible;text-overflow:clip;white-space:normal;text-wrap:balance;line-height:1.2} /* a long state takes a second line, never an ellipsis */
   .top .pnline{display:none}
   .top .pnpanel{left:auto;right:0;max-width:min(35rem,calc(100vw - 2rem))} /* opens leftward from the chip's right edge: never past the window's edge */
-  .top .pullnow{width:auto;min-width:9.5ch;align-self:flex-start;padding:0.125rem 0.5rem;font-size:0.6875rem;min-height:0}
-  .top .pnstat .pnsum{padding:0.0625rem 0.5rem;border:1px solid transparent} /* every state has the same box, so the header never changes height while a pull runs */
 }
 /* At 1920 and 2560 (the same header in rem) the pull status needs its words whole: the tabs sit a little closer (site and app, past slate included). */
 @media (min-width:901px) and (max-width:2640px){
@@ -240,25 +224,22 @@ td.gp.val{font-weight:500;color:color-mix(in srgb,var(--tx) 88%,var(--p))}
 }
 /* "Games started, pulled 10:20 PM" was about 20 px short of one line at 1920 and 2560: the header's groups close up */
 @media (min-width:1600px) and (max-width:2640px){body:not(.phone) .top{column-gap:0.5rem}}
-@media (min-width:2641px){.top .pngroup{flex-direction:row;align-items:center;width:30rem;gap:0.5rem}.top .pullnow{width:auto;min-width:9.5ch;flex:none;align-self:center;padding:0.1875rem 0.625rem;font-size:0.75rem}.top .pnbox{width:auto;flex:1 1 0}}
-/* The desktop header's freshness line (pull-now.js freshHtml): a dot, the numbers' time over the news time (one line past 2640), then the gold Pull now at the right end. The phone and the iPad keep pnsumtext and their own boxes. */
-.top .pnfresh{display:none}
+@media (min-width:2641px){.top .pngroup{flex-direction:row;align-items:center;width:30rem;gap:0.5rem}.top .pnbox{width:auto;flex:1 1 0}}
+/* The header's freshness line (pull-now.js freshHtml), at every size: a dot, the numbers' time over the news time (one line past 2640), and the gold Pull now. The doubled .top is weight, so the pill-free
+   line and the gold button stand over the width rules above. */
+body .top.top .pnstat .pnsum,body .top.top .pnstat .pnsum:hover{gap:0.4375rem;padding:0;border:0;background:none;color:var(--tx);font-weight:500}
+body .top.top .pnfresh{display:flex;flex-direction:column;line-height:1.2;white-space:nowrap;text-align:left}
+body .top.top .pnfresh b{font-weight:800}
+body .top.top .pnfnote{color:var(--am)}
+body .top.top .pnstat.fred .pnfresh,body .top.top .pnstat.famber .pnfresh{color:var(--rd)}
+body .top.top .pnstat.fred .pnfresh>span:first-child,body .top.top .pnstat.famber .pnfresh>span:first-child{font-weight:800}
+body .top.top .pnwarn.ok,body .top.top .pnstat.fred .pnwarn,body .top.top .pnstat.famber .pnwarn{display:none} /* one dot: a second, red, only for a problem the words do not already say */
+body .top.top .pullnow{order:1;align-self:center;flex:none;width:auto;min-width:10ch;min-height:2.125rem;padding:0 0.875rem;font-size:0.75rem;font-weight:700;background:var(--am);border:1px solid var(--am);color:#000}
+body.light .top.top .pullnow{color:#fff}
+body .top.top .pullnow.pnbusy,body.light .top.top .pullnow.pnbusy,body .top.top .pullnow:disabled,body.light .top.top .pullnow:disabled{background:var(--ln);border-color:var(--ln);color:var(--mu);opacity:1}
 @media (min-width:901px) and (pointer:fine),(min-width:1400px){
   body:not(.phone) .top .pngroup{flex:0 1 auto;width:auto;min-width:0;flex-direction:row;align-items:center;gap:0.625rem;margin-left:auto}
   body:not(.phone) .top .pnbox{order:0;width:auto;flex:0 1 auto}
-  body:not(.phone) .top .pnstat,body:not(.phone) .top .pnbox:has(.pnstat[class*=" f"]){width:auto}
-  body:not(.phone) .top .pnstat .pnsum,body:not(.phone) .top .pnstat .pnsum:hover{gap:0.4375rem;padding:0;border:0;background:none;color:var(--tx);font-weight:500}
-  body:not(.phone) .top .pnsumtext{display:none}
-  body:not(.phone) .top .pnfresh{display:flex;flex-direction:column;line-height:1.2;white-space:nowrap;text-align:left}
-  body:not(.phone) .top .pnfresh b{font-weight:800}
-  body:not(.phone) .top .pnfnote{color:var(--am)}
-  body:not(.phone) .top .pnstat.fred .pnfresh,body:not(.phone) .top .pnstat.famber .pnfresh{color:var(--rd)}
-  body:not(.phone) .top .pnstat.fred .pnfresh>span:first-child,body:not(.phone) .top .pnstat.famber .pnfresh>span:first-child{font-weight:800}
-  body:not(.phone) .top .pnstat.busy .pndot{background:var(--gr)}
-  body:not(.phone) .top .pnwarn.ok,body:not(.phone) .top .pnstat.fred .pnwarn,body:not(.phone) .top .pnstat.famber .pnwarn{display:none} /* one dot: a second, red, only for a problem the words do not already say */
-  body:not(.phone) .top .pullnow{order:1;align-self:center;flex:none;width:auto;min-width:10ch;min-height:2.125rem;padding:0 0.875rem;font-size:0.75rem;font-weight:700;background:var(--am);border:1px solid var(--am);color:#000}
-  body.light:not(.phone) .top .pullnow{color:#fff}
-  body:not(.phone) .top .pullnow.pnbusy,body:not(.phone) .top .pullnow:disabled{background:var(--ln);border-color:var(--ln);color:var(--mu);opacity:1}
 }
 @media (min-width:2641px){
   body:not(.phone) .top .pnfresh{flex-direction:row;gap:0.375rem}
@@ -270,7 +251,6 @@ td.gp.val{font-weight:500;color:color-mix(in srgb,var(--tx) 88%,var(--p))}
   .top .pnbox{order:1;flex:0 0 100%;width:100%}
   .top .pnline{display:none} /* as on the desktop: the press's long line is in the Details, its buttons in the panel */
   .top .pnsum{min-height:2.25rem;white-space:normal}
-  .top .pnsumtext{overflow:visible;text-overflow:clip}
   .top .pnpanel{max-width:100%;width:100%}
   .top .pnbox{width:100%;max-width:none}
   .top .pnwd{display:none}

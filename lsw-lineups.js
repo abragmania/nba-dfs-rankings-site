@@ -2,12 +2,12 @@
 // here are the two lists (Take out of every lineup, Put in at least), one card per lineup, a lineup opened full width with its five best
 // options, and the export foot. Nothing is decided here: every click is a request to the engine through the route (ops lists, keepMen,
 // options, pickOption, reoptimize), and the cards draw what comes back.
-import { esc, money, f1, signed, outChip, ICON_LOCK, nameOpen, poolFor } from "./lsw-common.js?v=9a81e614b40f";
-import { logo } from "./board-util.js?v=9a81e614b40f";
-import { SLOTS } from "./slots.js?v=9a81e614b40f";
-import { gppNumber } from "./assign-order.js?v=9a81e614b40f";
-import { noChipHtml, noTagHtml, LATE } from "./no-picks.js?v=9a81e614b40f";
-import { boostLineHtml } from "./logic-screen.js?v=9a81e614b40f";
+import { esc, money, f1, signed, outChip, ICON_LOCK, nameOpen, poolFor } from "./lsw-common.js?v=5db7120ea1ef";
+import { logo } from "./board-util.js?v=5db7120ea1ef";
+import { SLOTS } from "./slots.js?v=5db7120ea1ef";
+import { gppNumber } from "./assign-order.js?v=5db7120ea1ef";
+import { noChipHtml, noTagHtml, LATE } from "./no-picks.js?v=5db7120ea1ef";
+import { boostLineHtml } from "./logic-screen.js?v=5db7120ea1ef";
 
 const sameIds = (a, b) => a.length === b.length && a.every((id, i) => id === b[i]);
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;

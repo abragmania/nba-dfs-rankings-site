@@ -3,13 +3,13 @@
 // brought new numbers, `reload` is the board's own in-page refresh (slate-refresh.js createRefresher().tick): never a page reload, his typed
 // numbers, picks, tab, console work and scroll stay. The header is redrawn whole (board.js renderTop), so the button and the line are drawn from
 // this module's state each time; the line's box is always there, its width fixed, so nothing moves when its words change.
-import { esc, shortTime, twogunStamp, etStamp } from "./board-util.js?v=9a81e614b40f";
-import { sourcesSection, sectionsHtml, problemsOf, htmlSection } from "./foot-sections.js?v=9a81e614b40f";
-import { uploadBlockHtml } from "./salary-upload-ui.js?v=9a81e614b40f"; // the dropdown's Upload salary file (Adam 1:18 PM 12-04), on the site too (Adam 10:21 AM 12-09)
-import { pulledWords, freshnessOf, headerView, dayHtml, AUTO_NOT_RUN, SIGN_IN } from "./pull-now-fresh.js?v=9a81e614b40f";
-import { badgeView } from "./pull-now-badge.js?v=9a81e614b40f";
-import { shownOf, nextPullWords } from "./pull-causes.js?v=9a81e614b40f";
-export { badgeView, publishedChanges } from "./pull-now-badge.js?v=9a81e614b40f";
+import { esc, shortTime, twogunStamp, etStamp } from "./board-util.js?v=5db7120ea1ef";
+import { sourcesSection, sectionsHtml, problemsOf, htmlSection } from "./foot-sections.js?v=5db7120ea1ef";
+import { uploadBlockHtml } from "./salary-upload-ui.js?v=5db7120ea1ef"; // the dropdown's Upload salary file (Adam 1:18 PM 12-04), on the site too (Adam 10:21 AM 12-09)
+import { freshnessOf, headerView, dayHtml, AUTO_NOT_RUN, SIGN_IN } from "./pull-now-fresh.js?v=5db7120ea1ef";
+import { badgeView } from "./pull-now-badge.js?v=5db7120ea1ef";
+import { shownOf, nextPullWords } from "./pull-causes.js?v=5db7120ea1ef";
+export { badgeView, publishedChanges } from "./pull-now-badge.js?v=5db7120ea1ef";
 export {
   FRESH_WINDOW_MS,
   FRESH_AMBER_MS,
@@ -18,10 +18,9 @@ export {
   firstTipOf,
   allStarted,
   ageWords,
-  pulledWords,
   freshnessOf,
-} from "./pull-now-fresh.js?v=9a81e614b40f";
-export { createPullNow } from "./pull-now-run.js?v=9a81e614b40f";
+} from "./pull-now-fresh.js?v=5db7120ea1ef";
+export { createPullNow } from "./pull-now-run.js?v=5db7120ea1ef";
 
 /** An open pull panel stays inside the window (walk-through 12-04, item 9): the panel opens leftward from the chip's right edge, so when the header wraps and the Pull now group lands at the left it ran off the left edge. Measured after each draw and moved sideways by the shortfall. Only a real browser measures (a stand-in document has no layout). */
 export function keepPanelInWindow(doc, margin = 8) {
@@ -297,7 +296,7 @@ export function buildSources({
     row("TwoGun board", twogunStamp(a.board_updated, refMs)),
     row("TwoGun injuries", twogunStamp(a.injury_report, refMs)),
     row("Projected ownership", hasOwn ? twogunStamp(ownRaw, refMs) : null, null),
-    { ...row("Newest saved pull", etStamp(Date.parse(a.pull_started))), atMs: Date.parse(a.pull_started) }, // atMs: the phone's collapsed bar says "pulled 11:14 AM" from it (pulledWords)
+    { ...row("Newest saved pull", etStamp(Date.parse(a.pull_started))), atMs: Date.parse(a.pull_started) }, // atMs: the header's Numbers time when the last pull did not go well (numbersMsOf)
   ];
   // Phase 2 (Adam's public-sources order, go 11-30): slate.json's sentence when a part fell back to TwoGun (DraftKings' or ESPN's read not usable), else its note on men on one side only.
   const pub = [slate?.sources?.fallback, slate?.sources?.public_note].find((t) => typeof t === "string" && t);
@@ -679,11 +678,11 @@ function dotHtml(s) {
   return `<i class="pnwarn ${n ? "bad" : "ok"}" title="${title}"></i>`;
 }
 
-/** What the last pull could not read, beside its time and in amber whatever the pill's own colour (its amber class is drawn red): "TwoGun: 11:52 AM copy, new read failed"; "" with nothing missed. Pure. */
+/** In the dropdown's headline, what the last pull could not read, beside its time and in amber: "TwoGun: 11:52 AM copy, new read failed"; "" with nothing missed. Pure. */
 const noteHtml = (f) =>
   f.note ? ` <span class="pnsrc" style="display:block;font-size:0.88em;color:var(--am)">${dayHtml(f.note)}</span>` : "";
 
-/** The desktop header's line (board.css shows it there in place of pnsumtext, which the phone and the iPad keep): headerView's parts, then the unread source in amber. Pure. */
+/** The header's line at every size: headerView's parts, then the unread source in amber. Pure. */
 export function freshHtml(s) {
   const { parts, note } = headerView(s);
   const spans = parts.map((p) => `<span>${esc(p.say)}${p.time ? ` <b>${esc(p.time)}</b>` : ""}</span>`);
@@ -693,10 +692,9 @@ export function freshHtml(s) {
 
 /** The status summary line and, when open, its panel. Always drawn (its box is reserved), so a header redraw keeps it. Pure. */
 export function statHtml(s) {
-  const f = freshnessOf(s),
-    v = { summary: f.text, title: f.title, cls: f.cls },
-    at = f.level === "green" ? "" : pulledWords(s.status, s.nowMs || Date.now()); // at: shown on the phone only (phone.css .pnat)
-  return `<span id="pullNowStat" class="pnstat${v.cls ? ` ${v.cls}` : ""}"><button type="button" class="pnsum" data-pn-toggle aria-expanded="${s.open ? "true" : "false"}"${v.title ? ` title="${esc(v.title)}"` : ""}><i class="pndot"></i><span class="pnsumtext">${dayHtml(v.summary)}${noteHtml(f)}${at ? `<span class="pnat">${esc(at)}</span>` : ""}</span><span class="pnfresh">${freshHtml(s)}</span>${dotHtml(s)}<span class="pncaret"></span></button>${s.open ? panelHtml(s) : ""}</span>`;
+  const f = freshnessOf(s);
+  // pnsumtext is never shown: the upload screen reads the verdict's words from it (lsw-upload.js)
+  return `<span id="pullNowStat" class="pnstat${f.cls ? ` ${f.cls}` : ""}"><button type="button" class="pnsum" data-pn-toggle aria-expanded="${s.open ? "true" : "false"}"${f.title ? ` title="${esc(f.title)}"` : ""}><i class="pndot"></i><span class="pnsumtext" hidden>${dayHtml(f.text)}</span><span class="pnfresh">${freshHtml(s)}</span>${dotHtml(s)}<span class="pncaret"></span></button>${s.open ? panelHtml(s) : ""}</span>`;
 }
 
 /** The Pull now button's extra class from the tag: " fa" (amber outline) or " fr" (red outline), else "". Pure. */

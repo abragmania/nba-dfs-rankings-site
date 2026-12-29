@@ -1,14 +1,14 @@
 // The phone view's Players screen and card tiles markup (phone design C): a search box, wrapping groups of sort, position and In / Out chips, and rows of three
 // lines (name, position and salary; team bar, matchup and tip; Proj, Min, Own, Val) with the star and the lock at the right, and Opp and Pace under them. Pure strings, tested in node.
 // Every control is the desktop's own data attribute: data-sort, data-tab, data-pview, data-star, data-lock, data-dk-id (board.js click handler).
-import { esc, ICON, hisMin, restDot, statusBadge, logo } from "./board-util.js?v=9a81e614b40f";
-import { undoChipHtml, starterChipHtml, adjTagHtml } from "./board-marks.js?v=9a81e614b40f";
-import { noTagHtml } from "./no-picks.js?v=9a81e614b40f";
-import { valueLook } from "./player-table.js?v=9a81e614b40f";
-import { POOL_VIEWS } from "./pool-view.js?v=9a81e614b40f";
-import { doubtfulNow } from "./figures.js?v=9a81e614b40f";
-import { lockButton } from "./late-optimize-view.js?v=9a81e614b40f";
-import { stepHtml, wholeText } from "./min-step.js?v=9a81e614b40f";
+import { esc, ICON, hisMin, restDot, statusBadge, logo } from "./board-util.js?v=5db7120ea1ef";
+import { undoChipHtml, starterChipHtml, adjTagHtml } from "./board-marks.js?v=5db7120ea1ef";
+import { noTagHtml } from "./no-picks.js?v=5db7120ea1ef";
+import { valueLook } from "./player-table.js?v=5db7120ea1ef";
+import { POOL_VIEWS } from "./pool-view.js?v=5db7120ea1ef";
+import { doubtfulNow } from "./figures.js?v=5db7120ea1ef";
+import { lockButton } from "./late-optimize-view.js?v=5db7120ea1ef";
+import { stepHtml, wholeText } from "./min-step.js?v=5db7120ea1ef";
 import {
   SORT_CHIPS,
   POS_CHIPS,
@@ -24,8 +24,8 @@ import {
   valText,
   cardTiles,
   dashOf,
-} from "./phone-model.js?v=9a81e614b40f";
-import { phoneOppHtml, oppOpen } from "./opp-view.js?v=9a81e614b40f";
+} from "./phone-model.js?v=5db7120ea1ef";
+import { phoneOppHtml, oppOpen } from "./opp-view.js?v=5db7120ea1ef";
 
 const WORD = { in: "In", out: "Out", all: "All" };
 
@@ -58,9 +58,32 @@ export const filterLineHtml = (words) =>
 /** The marks the desktop row has beside his name, at the end of the phone row's second line: his S / B mark, back-to-back moon and status label. mark: board-marks.js of(id), or nothing. */
 const marksHtml = (p, mark) => `${starterChipHtml(mark?.chip)}${restDot(p)}${statusBadge(p, mark?.inj, mark?.settled)}`;
 
-/** The end of the Opp line: the desktop's own minutes minus and plus (a button cannot sit inside the row's own button, so they are not beside the figure), and before them, when his minutes
- *  are his (his adjustment, or an older typed number), the desktop's revert chip. mark: board-marks.js of(id), or nothing. */
+/** The two minutes models Min is the average of, each alone to one decimal and labelled (the desktop's Min 1 and Min 2 columns); "" with neither, a dash with its reason for the one missing.
+ *  cls: which of the row's two places this copy stands in (phone.css shows one by width). Pure. */
+function modelsHtml(p, cls) {
+  const models = [
+    ["M1", p.ours?.main_minutes, "Min 1: our main minutes model alone", "no figure from the main minutes model"],
+    [
+      "M2",
+      p.new_min,
+      p.new_min_note ?? "Min 2: the second minutes model alone",
+      p.new_min_note ?? "no figure from the second minutes model",
+    ],
+  ];
+  if (!models.some(([, v]) => typeof v === "number")) return "";
+  return `<small class="ph-mm ${cls}">${models
+    .map(([label, v, title, none]) =>
+      typeof v === "number"
+        ? `<span title="${esc(title)}">${label} <i>${v.toFixed(1)}</i></span>`
+        : `<span title="${esc(none)}">${label} <i>—</i></span>`,
+    )
+    .join("")}</small>`;
+}
+
+/** The end of the Opp line: the two minutes models, then the desktop's own minutes minus and plus (a button cannot sit inside the row's own button, so they are not beside the figure), and before
+ *  the plus and minus, when his minutes are his (his adjustment, or an older typed number), the desktop's revert chip. mark: board-marks.js of(id), or nothing. */
 const minutesEndHtml = (p, mark) =>
+  modelsHtml(p, "ph-mmx") +
   (mark?.a || mark?.m
     ? undoChipHtml(p.dk_id, mark.a ? "a" : "m", mark.a ?? mark.m).replace('class="cundo"', 'class="cundo ph-un"')
     : "") +
@@ -91,7 +114,7 @@ export function playerRowHtml(p, x) {
     `<div class="ph-pr${lk ? " lk" : ""}${ex ? " ex" : ""}${doubtfulNow(p) ? " dbt" : ""}" style="--t1:${c.t1}">` +
     `<button type="button" class="ph-main" data-dk-id="${id}"><span class="ph-l1"><b class="ph-nm">${esc(p.name)}</b><span class="ph-pos">${noTagHtml(Boolean(x.no?.has(p.dk_id)), Boolean(x.L))} ${esc(posOf(p))}</span><span class="ph-sal">${salText(p)}</span></span>` +
     `<span class="ph-l2">${p.team ? logo(p.team, "sm") : ""}<span class="ph-tm">${p.team ? esc(matchupText(p)) : mu}</span><span class="ph-tip">tip ${tip}</span><span class="ph-mk">${marksHtml(p, x.marks?.(p.dk_id))}</span></span>` +
-    `<span class="ph-l3"><span>Proj <b>${projText(p)}</b></span><span>Min <b${hisMin(p) ? ' class="ph-ed" title="Minutes set in the console"' : ""}>${minText(p)}</b>${adjTagHtml(x.marks?.(p.dk_id)?.a)} ${typeof p.new_min === "number" ? `<small class="ph-nmin" title="${esc(p.new_min_note ?? "the separate minutes model's figure (the desktop's New min column)")}">new ${p.new_min.toFixed(1)}</small>` : ""}</span><span>Comb% <b>${ownText(p)}</b></span><span class="ph-tg ph-so">AB% <b>${soloOwnText(p)}</b></span><span class="ph-tg">TG% <b>${tgOwnText(p)}</b></span><span>Val <b class="val${valueLook(x.vscale, p).cls}"${valueLook(x.vscale, p).style}${valueLook(x.vscale, p).tip ? ` title="${esc(valueLook(x.vscale, p).tip)}"` : ""}>${valText(p)}</b></span></span></button>` + // TG% back beside AB% (Adam 2:10 PM 12-10)
+    `<span class="ph-l3"><span>Proj <b>${projText(p)}</b></span><span>Min <b${hisMin(p) ? ' class="ph-ed" title="Minutes set in the console"' : ""}>${minText(p)}</b>${adjTagHtml(x.marks?.(p.dk_id)?.a)} ${modelsHtml(p, "ph-mml")}</span><span>Comb% <b>${ownText(p)}</b></span><span class="ph-tg ph-so">AB% <b>${soloOwnText(p)}</b></span><span class="ph-tg">TG% <b>${tgOwnText(p)}</b></span><span>Val <b class="val${valueLook(x.vscale, p).cls}"${valueLook(x.vscale, p).style}${valueLook(x.vscale, p).tip ? ` title="${esc(valueLook(x.vscale, p).tip)}"` : ""}>${valText(p)}</b></span></span></button>` + // TG% back beside AB% (Adam 2:10 PM 12-10)
     `<button type="button" class="ph-star${p.starred ? " on" : ""}" data-star="${id}" aria-label="${p.starred ? "Unstar" : "Star"} ${esc(p.name)}">${p.starred ? "★" : "☆"}</button>` +
     `${lockCell}${phoneOppHtml(p, (x.oppOpen ?? oppOpen)(p.dk_id), dashOf, minutesEndHtml(p, x.marks?.(p.dk_id)))}</div>`
   ); // Opp and Pace under him; a tap on Opp opens the breakdown as a two-column grid (opp-view.js)

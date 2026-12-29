@@ -3,14 +3,14 @@
 // left for a C": constellation-math.js fitFor), the node's state classes the rest. Figures come from constellation-rows.js; the face is cash-cards.js's own; the S / B mark is board-marks.js's; the minutes-limit
 // chip and injury badge are board-util.js's; the per-stat opponent chips are opp-view.js's, shaded as on the player card (green a defense to target, red a tough one). A name or a face opens the player card
 // (data-dk-id: board.js's one handler); the + button locks him (data-cvlock).
-import { esc, money, questionBadge, mrChip, logo, nameOpen, wholeText } from "./board-util.js?v=9a81e614b40f";
-import { oddsLabel, oddsLine, oddsHover } from "./q-odds.js?v=9a81e614b40f";
-import { faceHtml } from "./cash-cards.js?v=9a81e614b40f";
-import { LOCK_WORDS } from "./cash-rank.js?v=9a81e614b40f";
-import { starterChipHtml, tonightChip } from "./board-marks.js?v=9a81e614b40f";
-import { oppChipsHtml } from "./opp-view.js?v=9a81e614b40f";
-import { SLOTS } from "./slots.js?v=9a81e614b40f";
-import { colOf, TIER_NAMES } from "./constellation-math.js?v=9a81e614b40f";
+import { esc, money, questionBadge, mrChip, logo, nameOpen, wholeText } from "./board-util.js?v=5db7120ea1ef";
+import { oddsLabel, oddsLine, oddsHover } from "./q-odds.js?v=5db7120ea1ef";
+import { faceHtml } from "./cash-cards.js?v=5db7120ea1ef";
+import { LOCK_WORDS } from "./cash-rank.js?v=5db7120ea1ef";
+import { starterChipHtml, tonightChip } from "./board-marks.js?v=5db7120ea1ef";
+import { oppChipsHtml } from "./opp-view.js?v=5db7120ea1ef";
+import { SLOTS } from "./slots.js?v=5db7120ea1ef";
+import { colOf, TIER_NAMES } from "./constellation-math.js?v=5db7120ea1ef";
 
 export const K = (n) => `$${(n / 1000).toFixed(1)}K`;
 /** Money left: whole dollars under a thousand ("$100", not "$0.1K"), else K's form. Pure. */
@@ -187,9 +187,9 @@ export function starInner(slot, r, nMen, ghost, src) {
 
 /** The rail's lineup row: slot, his name (or open), salary, projection. rep: an open slot after the first, whose average repeats it (hidden on the desktop). */
 export const railRow = (slot, r, avg, ghost, rep = false) =>
-  `<span class="lab">${slot}</span>${r ? `<span class="who">${logo(r.p.team)}${esc(r.p.name)} <small>${esc(r.p.oppText ?? "")}</small></span><b>${K(r.p.salary)}</b><span class="pp">${f1(r.v.proj)}</span>` : ghost ? `<span class="who g" title="A finish's pick, not locked">${logo(ghost.team)}<i>${esc(ghost.name)}</i> <small>${esc(ghost.opponent ?? "")}</small></span><b class="g">${K(ghost.salary)}</b><span class="pp g">${f1(ghost.projection)}</span>` : `<span class="who e">open</span><b class="e${rep ? " rep" : ""}">${K(avg)} avg</b><span class="pp"></span>`}`;
+  `<span class="lab">${slot}</span>${r ? `<span class="who">${logo(r.p.team)}<span data-fit="${esc(r.p.name)}">${esc(r.p.name)}</span> <small>${esc(r.p.oppText ?? "")}</small></span><b>${K(r.p.salary)}</b><span class="pp">${f1(r.v.proj)}</span>` : ghost ? `<span class="who g" title="A finish's pick, not locked">${logo(ghost.team)}<i data-fit="${esc(ghost.name)}">${esc(ghost.name)}</i> <small>${esc(ghost.opponent ?? "")}</small></span><b class="g">${K(ghost.salary)}</b><span class="pp g">${f1(ghost.projection)}</span>` : `<span class="who e">open</span><b class="e${rep ? " rep" : ""}">${K(avg)} avg</b><span class="pp"></span>`}`;
 
-/** A finish's card: its name, total projection and money left, then who goes in which slot. The salary and projection on a row, and the shape left to a hover, are the desktop's (constellation.css). */
+/** A finish's card: its name, total projection and money left, then who goes in which slot. The shape is left to a hover (constellation.css). */
 export const finishInner = (f, byRow) => {
   // The lineup's floor beside its points: with Cash built on floor the fits are ranked by it, so a later fit can show more points. No figure where any man's floor is unknown.
   const floors = (f.men ?? []).map((m) => m.floor ?? byRow(m.dk_id)?.p.floor),

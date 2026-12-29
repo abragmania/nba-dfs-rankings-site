@@ -1,9 +1,9 @@
 // The card's bio file (data/players/bio.json, written by slate/bio-refresh.js) and the one question the card asks of it: what is known of this man on this team. Read by the app's own
 // /api/player-bio route and, as a baked copy, by the public site's. A man is found through the one identity resolver (lib/on-team.js), on his own team only, so no name is matched here.
-import fs from "../../site/shim/fs.js?v=9a81e614b40f";
-import path from "../../site/shim/path.js?v=9a81e614b40f";
-import { dataDir, warn } from "../../site/shim/log.js?v=9a81e614b40f";
-import { manOnTeam } from "./on-team.js?v=9a81e614b40f";
+import fs from "../../site/shim/fs.js?v=5db7120ea1ef";
+import path from "../../site/shim/path.js?v=5db7120ea1ef";
+import { dataDir, warn } from "../../site/shim/log.js?v=5db7120ea1ef";
+import { manOnTeam } from "./on-team.js?v=5db7120ea1ef";
 
 export const BIO_SCHEMA = 1;
 export const bioFile = (root = dataDir()) => path.join(root, "players", "bio.json");

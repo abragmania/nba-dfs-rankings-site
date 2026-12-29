@@ -105,6 +105,8 @@ body.cv-on #card[hidden]{display:none} /* on a phone the closed player card was 
 #constellation .cv-btn{font:inherit;font-size:0.75rem;font-weight:700;color:var(--tx);background:var(--p2);border:1px solid var(--ln);border-radius:0.4rem;padding:0.3rem 0.8rem;cursor:pointer;transition:border-color 0.15s,opacity 0.2s}
 #constellation .cv-btn:hover:not(:disabled){border-color:var(--am)}#constellation .cv-btn:disabled{opacity:0.4;cursor:default}
 #constellation .cv-btn.sm{font-size:0.68rem;padding:0.15rem 0.55rem;font-weight:600}#constellation .cv-btn.go:not(:disabled){background:var(--am);color:#1a1000;border-color:var(--am)}
+body.light #constellation :is(.cv-plus,.cv-q,.cv-tier.c,.cv-tp.t1,.cv-btn.go:not(:disabled),.cv-seg button.on){color:#fff}/* the Light theme's amber, blue and green are dark: white words on them */
+#constellation .cv-pc:has(.cv-q)+.cv-plus{margin-left:0.4rem}/* clear of the Q tag on a small planet */
 #constellation .cv-seg{display:inline-flex;border:1px solid var(--ln);border-radius:0.4rem;overflow:hidden}#constellation .cv-seg button{font:inherit;font-size:0.68rem;font-weight:700;color:var(--mu);background:var(--p2);border:0;padding:0.15rem 0.6rem;cursor:pointer}#constellation .cv-seg button.on{background:var(--am);color:#1a1000}
 /* the floating detail card, beside a hovered planet */
 #constellation .cv-detail{position:absolute;width:20rem;z-index:40;background:var(--p);border:1px solid color-mix(in srgb,var(--am) 55%,var(--ln));border-radius:0.8rem;padding:0.7rem 0.85rem;box-shadow:0 1rem 2.4rem #000a;display:flex;flex-direction:column;gap:0.35rem;font-size:0.7rem;opacity:0;visibility:hidden;pointer-events:none;transform:translateY(0.3rem) scale(0.97);transition:opacity 0.15s,transform 0.15s,visibility 0s 0.15s}
@@ -198,6 +200,11 @@ body.cv-on #card[hidden]{display:none} /* on a phone the closed player card was 
   #constellation .cv-lr{padding:0.5rem 0.5rem;font-size:0.9rem}#constellation .cv-sum{flex-wrap:wrap;gap:0.5rem 1rem}
   #constellation .cv-colpop{position:fixed;left:0.5rem;right:0.5rem;top:4rem;width:auto}
 }
+/* a phone's lineup row: the name is its own box, so fit-names.js can measure it and shorten every row's alike rather than cut one */
+@media (max-width:599px){
+  #constellation .cv-lr .who{display:flex;align-items:center}
+  #constellation .cv-lr .who [data-fit]{min-width:0;overflow:hidden;white-space:nowrap}
+}
 @media (prefers-reduced-motion:reduce){#constellation *,#constellation *::before,#constellation *::after{animation:none !important;transition:none !important}}
 
 /* a planet's and a star's name: first name over the rest */
@@ -233,12 +240,7 @@ body.cv-on #card[hidden]{display:none} /* on a phone the closed player card was 
 #constellation .cv-fin{grid-template-columns:minmax(0,1fr)} /* a card never wider than the rail */
 #constellation .cv-sg .t{flex-wrap:wrap;white-space:nowrap;min-width:0;row-gap:0} /* floor, money left and shape take a line of their own where they do not fit beside the points, never cut */
 #constellation .cv-hov .pk>span{display:inline-block;white-space:nowrap} /* a line breaks between men, never between a man and his name or opponent */
-/* a finish is a lineup: one man a row, slot, logo, whole name, opponent */
-#constellation .cv-sg .pk{display:grid;gap:0.1rem}
 @media (min-width:1101px) and (max-height:1100px){#constellation .cv-ll{gap:0.0625rem;padding-top:0.25rem;padding-bottom:0.25rem}#constellation .cv-lr{padding-top:0.125rem;padding-bottom:0.125rem}#constellation .cv-shape:empty{display:none}#constellation .cv-rail{padding-bottom:1rem;-webkit-mask-image:linear-gradient(#000 calc(100% - 1rem),transparent);mask-image:linear-gradient(#000 calc(100% - 1rem),transparent)}}
-#constellation .cv-sg .pk>span{display:grid;grid-template-columns:2.4rem 1rem minmax(0,1fr) auto;gap:0.35rem;align-items:center;white-space:nowrap}
-#constellation .cv-sg .pk .logo{width:0.95rem;height:0.95rem;margin:0}
-@media (min-width:600px) and (max-width:1100px){#constellation .cv-sg .pk>span{grid-template-columns:2.4rem 1rem 13rem auto;justify-content:start}} /* full-width finishes: his opponent beside his name, not a screen away */
 #constellation .lv td.c-name .logo{width:1.1rem;height:1.1rem;flex:none}
 @media (max-width:1100px){
   #constellation{overflow-x:clip} /* a suggested finish sliding in from the right made the phone's page wider than the screen, and it panned sideways (seen at 390 wide, 12-25) */
@@ -264,15 +266,35 @@ body.cv-on #card[hidden]{display:none} /* on a phone the closed player card was 
   #constellation .cv-rail>.cv-fin{grid-column:2;grid-row:2 / span 8}
   #constellation .cv-ll{max-width:none}
   #constellation .cv-fin{grid-template-columns:minmax(0,1fr)}
-  #constellation .cv-sg .pk>span{grid-template-columns:2.4rem 1rem minmax(0,1fr) auto;justify-content:stretch}
-  #constellation .cv-sg .pk small{font-size:0.8rem}
 }
 /* a finish's floor, money left and shape always on a line of their own: some stood beside the points and some dropped, two shapes in one list */
 #constellation .cv-sg .t small{flex-basis:100%}
 #constellation .cv-toph{top:1.5rem}
 /* the lineup's totals, buttons and hover box stand as one column beside it on the desktop, and are the rail's own items below that */
 #constellation .cv-side{display:contents}
-#constellation .cv-sg .pk :is(.sal,.pj){display:none}#constellation .cv-sg .pk i,#constellation .cv-sg .pk em{font-style:normal}
+/* a suggested finish is a lineup card at every size: name and points large, floor and money left on one line, one man a row */
+#constellation .cv-sg{padding:0.8rem;min-width:0}
+#constellation .cv-sg .t{column-gap:0.5rem}
+#constellation .cv-sg .t .num{font-size:1.25rem}
+#constellation .cv-sg .t small{font-size:0.8rem}
+#constellation .cv-sg .shp{display:none}
+#constellation .cv-sg .pk{margin-top:0.4rem}
+#constellation .cv-sg .pk>span{display:grid;grid-template-columns:2rem 1.3rem minmax(0,1fr) auto;column-gap:0.4rem;align-items:center;padding:0.4rem 0;border-top:1px solid var(--ln)}
+#constellation .cv-sg .pk b{grid-column:1;grid-row:1;font-size:0.78rem}
+#constellation .cv-sg .pk :is(.logo,.chipx){grid-column:2;grid-row:1;width:1.3rem;height:1.3rem;margin:0}
+#constellation .cv-sg .pk .nm{grid-column:3;grid-row:1;font-size:0.95rem;font-weight:700;color:var(--tx);overflow-wrap:anywhere}
+#constellation .cv-sg .pk small{grid-column:3;grid-row:2;font-size:0.8rem;white-space:nowrap}
+#constellation .cv-sg .pk .pj{grid-column:4;grid-row:1 / span 2;text-align:right;font-size:1.05rem;font-weight:700;color:var(--am);font-variant-numeric:tabular-nums}
+#constellation .cv-sg .pk i,#constellation .cv-sg .pk em{font-style:normal}
+/* an iPad sideways keeps the map with a narrow rail beside it: Your lineup's names whole (the cards carry the opponents), rows and the planets' + a finger's size */
+@media (min-width:1101px) and (max-width:1399px){
+  #constellation .cv-lr .who small{display:none}
+  #constellation .cv-lr{grid-template-columns:2.6rem minmax(0,1fr) auto 2.6rem}
+}
+@media (pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1399px){
+  #constellation .cv-lr{min-height:3.4rem;box-sizing:border-box;align-items:center}
+  #constellation .cv-plus:not(.sm)::after{content:"";position:absolute;inset:-0.9rem}
+}
 /* a planet's name keeps its two lines: a hyphenated surname made a third that ran into the planet under it */
 @media (min-width:1101px){
   #constellation .cv-pl.big .cv-ln b,#constellation .cv-star .fn{white-space:pre}
@@ -287,20 +309,7 @@ body.cv-on #card[hidden]{display:none} /* on a phone the closed player card was 
   #constellation .cv-side{display:flex;flex-direction:column;gap:0.55rem;min-width:0}
   #constellation .cv-lr b.rep{visibility:hidden}
   #constellation .cv-fin{grid-template-columns:repeat(3,minmax(0,1fr));gap:0.6rem}
-  #constellation .cv-sg{padding:0.8rem;min-width:0}
-  #constellation .cv-sg .t{column-gap:0.5rem}
-  #constellation .cv-sg .t .num{font-size:1.25rem}
-  #constellation .cv-sg .t small{font-size:0.8rem}
-  #constellation .cv-sg .shp{display:none}
-  #constellation .cv-sg .pk{display:block;margin-top:0.4rem}
-  #constellation .cv-sg .pk>span{grid-template-columns:2rem 1.3rem minmax(0,1fr) auto;column-gap:0.4rem;row-gap:0;white-space:normal;padding:0.4rem 0;border-top:1px solid var(--ln)}
-  #constellation .cv-sg .pk b{grid-column:1;grid-row:1;font-size:0.78rem}
-  #constellation .cv-sg .pk :is(.logo,.chipx){grid-column:2;grid-row:1;width:1.3rem;height:1.3rem}
-  #constellation .cv-sg .pk .nm{grid-column:3;grid-row:1;font-size:0.95rem;font-weight:700;color:var(--tx);overflow-wrap:anywhere}
-  #constellation .cv-sg .pk .nm.long{font-size:0.82rem}
-  #constellation .cv-sg .pk small{grid-column:3;grid-row:2;font-size:0.8rem;white-space:nowrap}
-  #constellation .cv-sg .pk .sal{display:inline}
-  #constellation .cv-sg .pk .pj{display:block;grid-column:4;grid-row:1 / span 2;text-align:right;font-size:1.05rem;font-weight:700;color:var(--am);font-variant-numeric:tabular-nums}
+  #constellation .cv-sg .pk .nm.long{font-size:0.82rem} /* only the narrow three-across cards need it */
   /* the list is wider than the map: it lies over the map and Your lineup, and leaves the totals and the hover box in view */
   #constellation .cv-panel{right:calc(28% - 0.3rem)}
   /* with it open the lineup cards step out of the way: it would cut the middle one in half */

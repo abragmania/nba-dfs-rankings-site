@@ -158,7 +158,7 @@ body.light .optstrip .osseg button.on{color:#fff}
   body:not(.phone) #card .ch .chb .close{order:9;margin-left:auto}
   body:not(.phone) #card :is(.ue-pt,.ue-tk,.ue-xl,.ue-rl,.ue-now,.ue-mvt){font-size:15px} /* the chart's own units (G71 exception above): half a card wide, its labels would be fine print */
   /* his figures, DK per minute and news at the left, the seasons table and the charts at the right, then this season's games across the whole card: in two columns the long log left the lower right empty (Adam 12-25) */
-  body:not(.phone) #card .pbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:repeat(3,auto) 1fr;grid-auto-rows:max-content;align-content:start;padding:0.5rem 0} /* max-content: in a scrolling grid the game log's own box would otherwise be squeezed and its games cut */
+  body:not(.phone) #card .pbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:repeat(3,auto) minmax(min-content,1fr);grid-auto-rows:max-content;align-content:start;padding:0.5rem 0} /* minmax(min-content,1fr): a plain 1fr shrinks to nothing under the charts beside it, and they ran over the games. max-content: in a scrolling grid the game log's own box would otherwise be squeezed and its games cut */
   body:not(.phone) #card .pbody>*{grid-column:1 / -1;margin-bottom:0.5rem;min-width:0}
   body:not(.phone) #card .pbody>:is(.cvsb,.cexp,.psec,[data-cnews]){grid-column:1}
   body:not(.phone) #card .pbody>.pbot{grid-column:2;grid-row:1 / span 4;border-left:1px solid var(--ln);overflow:visible} /* a box that scrolls counts for no height here, so the chart's foot was cut */

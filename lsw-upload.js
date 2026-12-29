@@ -1,7 +1,7 @@
 // Screen 1, Upload (entries late swap): drop or choose the DraftKings entries file, use the last upload, recent uploads. The file is kept on
 // disk by the server, so the screen says so and does not claim it stays in the tab. The board-age warning stays.
-import { esc } from "./lsw-common.js?v=9a81e614b40f";
-import { shortTime } from "./board-util.js?v=9a81e614b40f";
+import { esc } from "./lsw-common.js?v=5db7120ea1ef";
+import { shortTime } from "./board-util.js?v=5db7120ea1ef";
 
 const STEPS = [
   [
@@ -47,7 +47,7 @@ export function uploadHtml(L) {
   const head = globalThis.document?.getElementById?.("pullNowStat"),
     level = head?.classList.contains("fred") ? "red" : head?.classList.contains("famber") ? "amber" : "ok",
     sumEl = head?.querySelector(".pnsumtext"),
-    said = // its own words only, not the phone's "pulled" time the header hides inside it
+    said = // the verdict's own words; the header keeps them hidden for this screen (pull-now.js statHtml)
       [...(sumEl?.childNodes ?? [])]
         .filter((n) => n.nodeType === 3)
         .map((n) => n.textContent)
