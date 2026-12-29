@@ -1,5 +1,5 @@
 {
-  "publishedAt": "2026-12-29T20:14:58.016Z",
+  "publishedAt": "2026-12-29T20:17:02.757Z",
   "sourceCommit": "747081e25b452c3cc0d7b2c4a787b379c21c30fc",
   "latest": {
     "slate": "2026-12-29-main",
@@ -14,8 +14,8 @@
   "files_missing": [],
   "cards": {
     "log": 0,
-    "usage": 0,
-    "kept": 619,
+    "usage": 5,
+    "kept": 614,
     "none": 13
   },
   "pull_facts": {
@@ -57,5 +57,5 @@
     "league-dk-2026": "2026-11-14T20:39:43.204Z",
     "league-2026": "2026-11-14T20:39:43.204Z"
   },
-  "codeVersion": "c280fd60e9d1"
+  "codeVersion": "87f585dc470d"
 }

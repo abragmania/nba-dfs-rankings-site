@@ -4,15 +4,15 @@
 // The usage table is not needed for minutes, so it is passed as not loaded (the table is async; the check is not).
 // In the app the inputs come from the server's one keeper (whatif-temp.js keptInputs, under USAGE_MINUTES_ONLY): reading them was about 1 s of every board load with a team off 240, and they are
 // read again as soon as any file they were made from changes; the scenarios file is read here on every check, so his latest marks always count.
-import { throwIfCodeFault } from "../lib/bad-input.js?v=c280fd60e9d1";
-import { readScenarios } from "./scenarios.js?v=c280fd60e9d1";
-import { readSlate } from "./store.js?v=c280fd60e9d1";
-import { buildInputs } from "../../site/shim/app-only.js?v=c280fd60e9d1";
-import { USAGE_MINUTES_ONLY } from "./whatif-temp.js?v=c280fd60e9d1";
-import { buildModel, calc } from "../../console-model.js?v=c280fd60e9d1";
-import { keyOf, teamFor } from "../../console-engine.js?v=c280fd60e9d1";
-import { tierScenario, tierUse } from "../../console-tier.js?v=c280fd60e9d1";
-import { offFit } from "../../minutes-blend.js?v=c280fd60e9d1";
+import { throwIfCodeFault } from "../lib/bad-input.js?v=87f585dc470d";
+import { readScenarios } from "./scenarios.js?v=87f585dc470d";
+import { readSlate } from "./store.js?v=87f585dc470d";
+import { buildInputs } from "../../site/shim/app-only.js?v=87f585dc470d";
+import { USAGE_MINUTES_ONLY } from "./whatif-temp.js?v=87f585dc470d";
+import { buildModel, calc } from "../../console-model.js?v=87f585dc470d";
+import { keyOf, teamFor } from "../../console-engine.js?v=87f585dc470d";
+import { tierScenario, tierUse } from "../../console-tier.js?v=87f585dc470d";
+import { offFit } from "../../minutes-blend.js?v=87f585dc470d";
 
 /** What the men of the run without his marks stand off the team's fit to 240 (minutes-blend.js offFit: the starters at their own highs, then the second model's half): that run's own, as his marks can put other men in the five on
  *  show. The same calculation calc's minutes come from (console-ours.js oursFor), asked for its plan. 0 for a team our minutes cannot be worked for. Pure. */
