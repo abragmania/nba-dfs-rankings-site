@@ -24,7 +24,7 @@
     "final_pre_lock": "pull.json final_pre_lock",
     "game": "board_row.json games[].game",
     "tip": "board_row.json games[].tip",
-    "line": "ESPN scoreboard odds (raw/2026-12-28T192033-0500/public/2026-12-28T192033-0500/espn_scoreboard.json): overUnder and pointSpread.home.close.line",
+    "line": "ESPN scoreboard odds (raw/2026-12-28T192033-0500/public/2026-12-28T194608-0500/espn_scoreboard.json; tipped games from the newest read before their tip: NOP@TOR raw/2026-12-28T192033-0500/public/2026-12-28T192033-0500): overUnder and pointSpread.home.close.line",
     "favourite": "worked out from ESPN's home spread",
     "spread": "worked out from ESPN's home spread",
     "total": "ESPN scoreboard odds overUnder",
@@ -52,14 +52,14 @@
     "on_report_but_playing": "board_row.json players[].status of the men on the board",
     "slate_list": "TwoGun's board (board_row.json): 108 men in the pool, 31 on the out list",
     "game_lines": "ESPN for 4 of 4 games",
-    "public_read": "raw/2026-12-28T192033-0500/public/2026-12-28T192033-0500",
+    "public_read": "raw/2026-12-28T192033-0500/public/2026-12-28T194608-0500",
     "fallback": null,
-    "public_note": "Men, ids, salaries, positions, games and tips: TwoGun's board (108 men, 4 games). Game lines: ESPN for 4 of 4 games. DraftKings is not read (Adam's order of 12-03)."
+    "public_note": "Men, ids, salaries, positions, games and tips: TwoGun's board (108 men, 4 games). Game lines: ESPN for 4 of 4 games. A game at or past its tip keeps ESPN's pre-game line from the newest read before its tip: NOP@TOR from raw/2026-12-28T192033-0500/public/2026-12-28T192033-0500. DraftKings is not read (Adam's order of 12-03)."
   },
   "games": [
     {"game":"NOP@TOR","away":"NOP","home":"TOR","tip":"Mon, Dec 28, 6:30 PM CT","line":"TOR −4.5, total 223.5","favourite":"TOR","spread":-4.5,"total":223.5,"implied":{"NOP":109.5,"TOR":114},"line_source":"espn","twogun":{"line":"TOR −4.5, total 223.5","favourite":"TOR","spread":-4.5,"total":223.5,"implied":{"NOP":109.5,"TOR":114}}},
     {"game":"CLE@BOS","away":"CLE","home":"BOS","tip":"Mon, Dec 28, 7:00 PM CT","line":"BOS −9.5, total 221.5","favourite":"BOS","spread":-9.5,"total":221.5,"implied":{"CLE":106,"BOS":115.5},"line_source":"espn","twogun":{"line":"BOS −9.5, total 221.5","favourite":"BOS","spread":-9.5,"total":221.5,"implied":{"CLE":106,"BOS":115.5}}},
-    {"game":"GSW@PHX","away":"GSW","home":"PHX","tip":"Mon, Dec 28, 8:00 PM CT","line":"PHX −9.5, total 220.5","favourite":"PHX","spread":-9.5,"total":220.5,"implied":{"GSW":105.5,"PHX":115},"line_source":"espn","twogun":{"line":"PHX −9.5, total 220.5","favourite":"PHX","spread":-9.5,"total":220.5,"implied":{"GSW":105.5,"PHX":115}}},
+    {"game":"GSW@PHX","away":"GSW","home":"PHX","tip":"Mon, Dec 28, 8:00 PM CT","line":"PHX −8.5, total 220.5","favourite":"PHX","spread":-8.5,"total":220.5,"implied":{"GSW":106,"PHX":114.5},"line_source":"espn","twogun":{"line":"PHX −9.5, total 220.5","favourite":"PHX","spread":-9.5,"total":220.5,"implied":{"GSW":105.5,"PHX":115}}},
     {"game":"MIN@DEN","away":"MIN","home":"DEN","tip":"Mon, Dec 28, 9:30 PM CT","line":"DEN −6.5, total 230.5","favourite":"DEN","spread":-6.5,"total":230.5,"implied":{"MIN":112,"DEN":118.5},"line_source":"espn","twogun":{"line":"DEN −6.5, total 230.5","favourite":"DEN","spread":-6.5,"total":230.5,"implied":{"MIN":112,"DEN":118.5}}}
   ],
   "players": [
@@ -211,6 +211,8 @@
     "Dillon Mitchell (BOS $3K): Available — projected as playing",
     "Amari Williams (BOS $3K): Available — projected as playing"
   ],
-  "conflicts": [],
+  "conflicts": [
+    {"player":null,"field":"TwoGun differs: GSW@PHX PHX spread","values":{"ESPN":-8.5,"board_row.json":-9.5}}
+  ],
   "missing": []
 }
