@@ -3,8 +3,8 @@
 // record (slate/store.js) lands on a spot, those men start out locked there through the screen's own per-man lock (saved.keptMen, the
 // padlock), and he can unlock any of them. saved.lateLocks remembers which locks came this way, { spot: [dk_id] }, so they go with the
 // lineup that brought them; his own padlocks are left as they are. Pure: no fs, no clock.
-import { lineupOf, sameLineup, unusableIn } from "./maps.js?v=55c6a6b738ce";
-import { nameOf } from "./entry-state.js?v=55c6a6b738ce";
+import { lineupOf, sameLineup, unusableIn } from "./maps.js?v=2ded971445ca";
+import { nameOf } from "./entry-state.js?v=2ded971445ca";
 
 /** The `late` record of the saved lineup a spots.json row names, or null: none saved, none kept, or the row's men sit in other slots. */
 export function recordFor(lineups, row) {
