@@ -1,12 +1,12 @@
 // The New min column's figures from a fitted model and the board as it stands (board-figure.js has the header: what the column is and what it reads), split from board-figure.js so the public
 // site's browser runs the very same code on the board as a visitor has changed it (site-src/static-api.js; the site must do everything the app does, Adam's yes 5:21 PM 12-24). Nothing here reads
 // a file: board-figure.js fits the model from the stored boxes, and the site gets the night's fit pack (packOf) baked with the slate and turned back into the same state here (stateOfPack).
-import { isNum } from "../../is-num.js?v=87f585dc470d";
-import { nameKey } from "../lib/names.js?v=87f585dc470d";
-import { rosterOf, joinMan } from "../boxes/box-names.js?v=87f585dc470d";
-import { spotsOf } from "./features.js?v=87f585dc470d";
-import { manFigures, teamFigures } from "./team.js?v=87f585dc470d";
-import { formRow, modelStands, noGamesWords } from "../../second-minutes.js?v=87f585dc470d";
+import { isNum } from "../../is-num.js?v=c280fd60e9d1";
+import { nameKey } from "../lib/names.js?v=c280fd60e9d1";
+import { rosterOf, joinMan } from "../boxes/box-names.js?v=c280fd60e9d1";
+import { spotsOf } from "./features.js?v=c280fd60e9d1";
+import { manFigures, teamFigures } from "./team.js?v=c280fd60e9d1";
+import { formRow, modelStands, noGamesWords } from "../../second-minutes.js?v=c280fd60e9d1";
 
 const MODEL_ALONE = "the second minutes model alone";
 export const NEW_MIN_WORDS = `${MODEL_ALONE}; Min is the average of Min 1 and Min 2, then your own changes`;

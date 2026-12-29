@@ -6,12 +6,12 @@
 //   out     on the Inactive list, a Not With Team or Did Not Dress line, or a Did Not Play line while the day's report had him at any status but Available (rule R42: a hurt man's DNP is
 //           not the coach's). An out game is not one of his games at all.
 // Minutes only, never DK points. No age and no back-to-back input (Adam dropped it).
-import fs from "../../site/shim/fs.js?v=87f585dc470d";
-import path from "../../site/shim/path.js?v=87f585dc470d";
-import { nameKey } from "../lib/names.js?v=87f585dc470d";
-import { injuredStatus } from "../../site/shim/absence.js?v=87f585dc470d";
-import { teamContext, benchRow } from "../../second-minutes.js?v=87f585dc470d";
-export { teamContext, benchRow, ROTATION } from "../../second-minutes.js?v=87f585dc470d";
+import fs from "../../site/shim/fs.js?v=c280fd60e9d1";
+import path from "../../site/shim/path.js?v=c280fd60e9d1";
+import { nameKey } from "../lib/names.js?v=c280fd60e9d1";
+import { injuredStatus } from "../../site/shim/absence.js?v=c280fd60e9d1";
+import { teamContext, benchRow } from "../../second-minutes.js?v=c280fd60e9d1";
+export { teamContext, benchRow, ROTATION } from "../../second-minutes.js?v=c280fd60e9d1";
 
 export const LINE = ["PG", "SG", "SF", "PF", "C"];
 export const RECENT = 10; // a man's recent form: his last this-many games he was available for
