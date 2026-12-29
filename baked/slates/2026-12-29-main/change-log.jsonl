@@ -136,3 +136,5 @@
 {"at":"2026-12-29T23:26:07.542Z","team":"MIL","dk_id":"45529962","name":"Ousmane Dieng","kind":"projection","from":20.58,"to":24.62,"min_from":23.43,"min_to":28,"by":"you","why":"your change on the Player list or a player card's Min box"}
 {"at":"2026-12-29T23:26:38.432Z","team":"LAC","dk_id":"45529769","name":"Aaron Gordon","kind":"minutes","from":28.97,"to":30,"min_from":28.97,"min_to":30,"by":"you","why":"your change on the Player list or a player card's Min box"}
 {"at":"2026-12-29T23:26:38.432Z","team":"LAC","dk_id":"45529769","name":"Aaron Gordon","kind":"projection","from":26.1,"to":27.11,"min_from":28.97,"min_to":30,"by":"you","why":"your change on the Player list or a player card's Min box"}
+{"at":"2026-12-29T23:27:01.814Z","team":"LAC","dk_id":"45529769","name":"Aaron Gordon","kind":"minutes","from":30,"to":32,"min_from":30,"min_to":32,"by":"you","why":"your change on the Player list or a player card's Min box"}
+{"at":"2026-12-29T23:27:01.814Z","team":"LAC","dk_id":"45529769","name":"Aaron Gordon","kind":"projection","from":27.11,"to":28.92,"min_from":30,"min_to":32,"by":"you","why":"your change on the Player list or a player card's Min box"}
