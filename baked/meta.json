@@ -1,6 +1,6 @@
 {
-  "publishedAt": "2026-12-29T13:26:51.159Z",
-  "sourceCommit": "eceb6fdf794589a58026a0bb57bc758f5734d727",
+  "publishedAt": "2026-12-29T13:28:48.821Z",
+  "sourceCommit": "7ed8ce5f1cc369047cb7dbdc15bc88da71013e4a",
   "latest": {
     "slate": "2026-12-29-main",
     "players": 316,
@@ -13,10 +13,10 @@
   "console_missing": [],
   "files_missing": [],
   "cards": {
-    "log": 179,
+    "log": 142,
     "usage": 0,
-    "kept": 0,
-    "none": 453
+    "kept": 145,
+    "none": 345
   },
   "pull_facts": {
     "last_check": {
@@ -27,13 +27,13 @@
     },
     "public_reads": {
       "espn_lines": {
-        "ok_ms": 1798550745000,
+        "ok_ms": 1798550899000,
         "failed_ms": null,
         "fails": 0,
         "why": null
       },
       "espn_injuries": {
-        "ok_ms": 1798550745000,
+        "ok_ms": 1798550899000,
         "failed_ms": null,
         "fails": 0,
         "why": null
@@ -47,8 +47,8 @@
       "seen_at": "2026-12-29T13:26:16.000Z"
     },
     "last_read": {
-      "read_at": "2026-12-29T13:25:45.416Z",
-      "status": "pulled"
+      "read_at": "2026-12-29T13:28:19.507Z",
+      "status": "unchanged"
     }
   },
   "season_tables": {
