@@ -1,11 +1,12 @@
 // The Lineups tab's sending and ordering of builds and spots: the build send and keep, the spot send, the order plan and assignment, the spot set, the swap save and run, moved out of lineups-panel.js.
-import { viewModel, offBoardMen, offBoardLabel, savedLabel, heldSpots, outNamesOfCtx } from "./lineups-tab.js?v=87f585dc470d";
-import { savedCall } from "./saved-panel.js?v=87f585dc470d";
-import { planInOrder, orderSummary } from "./assign-order.js?v=87f585dc470d";
-import { effMode, heldOf, keepRecent, pinAll, toRecord } from "./recent-builds.js?v=87f585dc470d";
-import { inTime } from "./late-keep.js?v=87f585dc470d";
-import { createUnsaved, inGroups, keepForNextOpen } from "./leave-saves.js?v=87f585dc470d";
-import { labelOf, noPicks, readBuildsFor, REPLACED } from "./lineups-panel.js?v=87f585dc470d";
+import { viewModel, offBoardMen, offBoardLabel, savedLabel, heldSpots, outNamesOfCtx } from "./lineups-tab.js?v=642513c7d423";
+import { savedCall } from "./saved-panel.js?v=642513c7d423";
+import { planInOrder, orderSummary } from "./assign-order.js?v=642513c7d423";
+import { effMode, heldOf, keepRecent, pinAll, toRecord } from "./recent-builds.js?v=642513c7d423";
+import { markBuilt } from "./new-lineups.js?v=642513c7d423";
+import { inTime } from "./late-keep.js?v=642513c7d423";
+import { createUnsaved, inGroups, keepForNextOpen } from "./leave-saves.js?v=642513c7d423";
+import { labelOf, noPicks, readBuildsFor, REPLACED } from "./lineups-panel.js?v=642513c7d423";
 
 /**
  * What goes for the builds when the page closes with writes not yet answered (leave-saves.js): the last write of each build, the newest first. A build that a newer one of its own mode has replaced is
@@ -85,6 +86,7 @@ function sendBuild(X, slate, body, own) {
  *  11-07, 11-12, 11-14): the other mode's build stays. It never touches the saved lineups: only Save does (savedClick). */
 export function keepBuild(X, b, own) {
   X.P.builds = keepRecent([b, ...(X.P.builds ?? []).filter((x) => x.id !== b.id)]);
+  if (b.lineups?.length) markBuilt(b.id); // NEW on the Lineups button until he opens the page
   if (X.P.lt) X.P.lt = { ...X.P.lt, kind: null, men: [], without: [] }; // the tab goes to the kind just built (resolveKind: the newest build's); the men of the old kind do not carry over
   sendBuild(X, X.ctx().name, { put: toRecord(b) }, own);
 }

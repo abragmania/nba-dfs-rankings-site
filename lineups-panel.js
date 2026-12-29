@@ -1,17 +1,18 @@
 // The Lineups tab's controller (the markup is lineups-tab.js): draws the tab into the panel's second element, and handles its
 // clicks, its filter box, the swap on a built or a saved lineup, the spots and the downloads. The panel's own steps (render, the
 // CSV writer, the seat, late swap, the build notes) come in as `own`, so this file never imports panel.js back.
-import { keepFocus, remScale } from "./board-util.js?v=87f585dc470d";
-import { PHONE_QUERY } from "./phone-model.js?v=87f585dc470d";
-import { lineupRefusals, shortName } from "./card-row.js?v=87f585dc470d";
-import { nameForms } from "./fit-names.js?v=87f585dc470d";
-import { lineupsTabHtml, builtAtText, savedLabel } from "./lineups-tab.js?v=87f585dc470d";
-import { swapContext, swapContextFor, swapOptions, swapIds, useWait } from "./swap-list.js?v=87f585dc470d";
-import { cardSeat, compactRow, fromRecord, mergeBuilds, latePinsOf, pinAll } from "./recent-builds.js?v=87f585dc470d";
-import { byIdInMode } from "./mode-rows.js?v=87f585dc470d";
-import { oldCount, oldRefusal } from "./build-stamps.js?v=87f585dc470d";
-import { updateBuild } from "./lineups-send.js?v=87f585dc470d";
-import { sendKeptBuilds } from "./leave-saves.js?v=87f585dc470d";
+import { keepFocus, remScale } from "./board-util.js?v=642513c7d423";
+import { PHONE_QUERY } from "./phone-model.js?v=642513c7d423";
+import { lineupRefusals, shortName } from "./card-row.js?v=642513c7d423";
+import { nameForms } from "./fit-names.js?v=642513c7d423";
+import { lineupsTabHtml, builtAtText, savedLabel } from "./lineups-tab.js?v=642513c7d423";
+import { swapContext, swapContextFor, swapOptions, swapIds, useWait } from "./swap-list.js?v=642513c7d423";
+import { cardSeat, compactRow, fromRecord, mergeBuilds, latePinsOf, pinAll } from "./recent-builds.js?v=642513c7d423";
+import { byIdInMode } from "./mode-rows.js?v=642513c7d423";
+import { markSeen } from "./new-lineups.js?v=642513c7d423";
+import { oldCount, oldRefusal } from "./build-stamps.js?v=642513c7d423";
+import { updateBuild } from "./lineups-send.js?v=642513c7d423";
+import { sendKeptBuilds } from "./leave-saves.js?v=642513c7d423";
 export {
   keepBuild,
   updateBuild,
@@ -24,8 +25,8 @@ export {
   spotSet,
   saveSwapped,
   runOrder,
-} from "./lineups-send.js?v=87f585dc470d";
-export { tabClick, tabInput } from "./lineups-click.js?v=87f585dc470d";
+} from "./lineups-send.js?v=642513c7d423";
+export { tabClick, tabInput } from "./lineups-click.js?v=642513c7d423";
 
 /** An upright iPad (columns.js IPAD_QUERY, under 1024 wide). */
 const UPRIGHT_QUERY = "(pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1023px)";
@@ -61,6 +62,7 @@ export function splitExposure(el) {
 export function renderTab(X, c, own) {
   const el = X.lel;
   if (!el || el.hidden) return;
+  markSeen(X.P.builds); // he has the page open: the button's NEW goes (panel.js render redraws it)
   const seat = (men, pins) => own.lateSwapSeat(men, pins); // pins: a Late run's Started and Lock men (lineups-tab-view.js viewModel)
   const key = `${X.P.lt?.view ?? ""}|${X.P.lt?.kind ?? ""}|${X.P.lt?.show ?? "cards"}`; // the same list as last time: its boxes keep their place
   // The boxes are sized before their scroll is put back: a box with no height limit yet has nothing to scroll.

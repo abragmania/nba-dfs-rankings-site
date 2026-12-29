@@ -3,9 +3,9 @@
 // lineup's id, its slots as loaded (a swap on the card included), the men's names, its Started and Lock men and the time. It is kept in this
 // browser so a reload or a slate change between the Load and the switch does not lose it, and it is cleared once Late Optimize has seated
 // anything on the slate: from then on his marks are the newer act. Small storage steps and pure helpers; tested in node.
-import { SLOTS } from "./slots.js?v=87f585dc470d";
-import { heldOf, savedMen } from "./recent-builds.js?v=87f585dc470d";
-import { names as namesOf } from "./lateswap-notes.js?v=87f585dc470d";
+import { SLOTS } from "./slots.js?v=642513c7d423";
+import { heldOf, savedMen } from "./recent-builds.js?v=642513c7d423";
+import { names as namesOf } from "./lateswap-notes.js?v=642513c7d423";
 
 const loadKey = (slate) => `nbaboard.late.load.${slate}`;
 const isList = (v, ok) => Array.isArray(v) && v.length === SLOTS.length && v.every(ok);

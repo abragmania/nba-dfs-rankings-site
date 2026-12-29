@@ -16,7 +16,7 @@ import {
   suffixesDiffer,
   suffixOf,
   NICKNAME_GROUPS,
-} from "./names.js?v=87f585dc470d";
+} from "./names.js?v=642513c7d423";
 
 const POS_INDEX = {
   PG: [0],

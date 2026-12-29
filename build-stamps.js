@@ -5,14 +5,14 @@
 // own lists at the click. It is stored with the build (slate/builds.js), so a reload or another computer still says what changed. Only a
 // real change is a line: a pull that moves no shown figure says nothing (R12). `failed` ({ at, why }) marks a build whose mode was built
 // again and made no lineups: its lineups stay to read, and no download or save of them goes out until a build works. Pure: no DOM, no storage.
-import { esc } from "./board-util.js?v=87f585dc470d";
-import { shortName, isOutNow, totals } from "./card-row.js?v=87f585dc470d";
-import { byIdInMode } from "./mode-rows.js?v=87f585dc470d";
-import { picksMoved, limitsMoved, oversMoved } from "./slate-refresh.js?v=87f585dc470d";
-import { workKey } from "./worklineup.js?v=87f585dc470d";
-import { sentLimits } from "./row-limits.js?v=87f585dc470d";
-import { builtOnOf, effMode } from "./recent-builds.js?v=87f585dc470d";
-import { clockText } from "./out-flags.js?v=87f585dc470d";
+import { esc } from "./board-util.js?v=642513c7d423";
+import { shortName, isOutNow, totals } from "./card-row.js?v=642513c7d423";
+import { byIdInMode } from "./mode-rows.js?v=642513c7d423";
+import { picksMoved, limitsMoved, oversMoved } from "./slate-refresh.js?v=642513c7d423";
+import { workKey } from "./worklineup.js?v=642513c7d423";
+import { sentLimits } from "./row-limits.js?v=642513c7d423";
+import { builtOnOf, effMode } from "./recent-builds.js?v=642513c7d423";
+import { clockText } from "./out-flags.js?v=642513c7d423";
 
 /** The board's rows in `mode`: as they are when it is the mode on show. */
 export const rowsIn = (c, mode) =>

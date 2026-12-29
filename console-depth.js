@@ -2,26 +2,26 @@
 // tip; a team switcher with logos; then the Starters (the men starting, a position on every row), the Bench in rotation order and the men
 // Out, each row with his minutes, DK/min, projection, TwoGun's minutes and projection, the basis of his minutes, an S toggle and an Out toggle, and an undo chip on every
 // mark he made. A side column holds the team total and the notes (our minutes always feed the optimizer: no switch, Adam 10:36 AM 12-08). Pure strings, tested in node.
-import { isNum } from "./is-num.js?v=87f585dc470d";
-import { oursUse } from "./console-ours.js?v=87f585dc470d";
-import { footNotes, isWarning } from "./foot-notes.js?v=87f585dc470d";
-import { valuePer1k } from "./figures.js?v=87f585dc470d";
-import { recentOf, RECENT_GAMES } from "./minutes-plan.js?v=87f585dc470d";
-import { esc, logo, nameOpen, consoleNameOpen, minutesFailedHtml, depthFaultHtml, mrChip } from "./board-util.js?v=87f585dc470d";
-import { oursMissingNote } from "./console-scenario.js?v=87f585dc470d";
-import { calc, outPinsNote } from "./console-model.js?v=87f585dc470d";
-import { stepHtml } from "./min-step.js?v=87f585dc470d";
-import { wholeMin, wholeText } from "./board-util.js?v=87f585dc470d";
-import { whatifLoadHtml } from "./console-whatif.js?v=87f585dc470d";
-import { keyOf, outsOf, RATE_USAGE_SHARE, adjShown } from "./console-engine.js?v=87f585dc470d";
-import { basisText } from "./console-render.js?v=87f585dc470d";
-import { marksOf, liveText } from "./console-marks.js?v=87f585dc470d";
-import { syncWords } from "./console-auto.js?v=87f585dc470d";
-import { nameChip, outNote, stripHtml } from "./console-news.js?v=87f585dc470d";
-import { absenceRow } from "./absence-view.js?v=87f585dc470d";
-import { chartModel, chartHtml, sourcesNote, isSourceNote } from "./console-chart.js?v=87f585dc470d";
-import { impactOf, impactTag } from "./console-impact.js?v=87f585dc470d";
-import { pickChoices, pickLineHtml } from "./console-picks.js?v=87f585dc470d";
+import { isNum } from "./is-num.js?v=642513c7d423";
+import { oursUse } from "./console-ours.js?v=642513c7d423";
+import { footNotes, isWarning } from "./foot-notes.js?v=642513c7d423";
+import { valuePer1k } from "./figures.js?v=642513c7d423";
+import { recentOf, RECENT_GAMES } from "./minutes-plan.js?v=642513c7d423";
+import { esc, logo, nameOpen, consoleNameOpen, minutesFailedHtml, depthFaultHtml, mrChip } from "./board-util.js?v=642513c7d423";
+import { oursMissingNote } from "./console-scenario.js?v=642513c7d423";
+import { calc, outPinsNote } from "./console-model.js?v=642513c7d423";
+import { stepHtml } from "./min-step.js?v=642513c7d423";
+import { wholeMin, wholeText } from "./board-util.js?v=642513c7d423";
+import { whatifLoadHtml } from "./console-whatif.js?v=642513c7d423";
+import { keyOf, outsOf, RATE_USAGE_SHARE, adjShown } from "./console-engine.js?v=642513c7d423";
+import { basisText } from "./console-render.js?v=642513c7d423";
+import { marksOf, liveText } from "./console-marks.js?v=642513c7d423";
+import { syncWords } from "./console-auto.js?v=642513c7d423";
+import { nameChip, outNote, stripHtml } from "./console-news.js?v=642513c7d423";
+import { absenceRow } from "./absence-view.js?v=642513c7d423";
+import { chartModel, chartHtml, sourcesNote, isSourceNote } from "./console-chart.js?v=642513c7d423";
+import { impactOf, impactTag } from "./console-impact.js?v=642513c7d423";
+import { pickChoices, pickLineHtml } from "./console-picks.js?v=642513c7d423";
 
 export const TEAM_NAMES = {
   ATL: "Atlanta Hawks",

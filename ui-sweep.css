@@ -120,8 +120,10 @@ body.phone .ph-l3 b.ph-ed,.ph-l3 b.ph-ed{color:var(--am)}
 .card .logscroll .log th,.card .logscroll .log td{padding-left:0.25rem;padding-right:0.25rem}
 .card .logscroll .log td.r{white-space:nowrap}
 
-/* the Lineups count holds one width, so the nav groups stay put when it shortens or grows after a build */
-@media (min-width:1400px){body:not(.phone) .top button[data-view="lineups"]>b{display:inline-block;min-width:2rem;text-align:center}}
+/* the Lineups button keeps room for its NEW, so the nav groups stay put when a build brings it or opening the page takes it */
+.top button[data-view="lineups"]>.new-mark{display:inline-block;margin-left:0.125rem;padding:0 0.25rem;border-radius:0.1875rem;font-size:0.75rem;background:var(--am);color:#000;font-weight:800;line-height:1.3}
+body.light .top button[data-view="lineups"]>.new-mark{color:#fff}
+@media (min-width:1400px){body:not(.phone) .top .tgrp.tmain .vtabs button[data-view="lineups"]{min-width:9rem}}
 
 /* A Late Optimize slot's remove "x" stands at the end of the man's own line, never on a line by itself (both ids-and-classes weights: the phone's and the iPad's slot rules place it below) */
 #opt .lu .crow.lslot:not(.open,.noctl,.stale)>.lsmk.lsmk.lsmk:has(>[data-m="clear"]:only-child){grid-row:1;grid-column:-2 / -1;justify-self:end;align-self:start}

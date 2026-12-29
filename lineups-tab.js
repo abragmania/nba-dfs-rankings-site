@@ -4,12 +4,12 @@
 // field, Filter, sort, swap buttons and download, plus the mode filter. Everything here is pure (markup strings and lists);
 // panel.js draws it and handles its clicks. A card row is the shared one (card-row.js) with the team logo leading, the team's
 // tint, the slot as small muted text and a CORR chip on a game stack (corr.js).
-import { esc } from "./board-util.js?v=87f585dc470d";
-import { totals } from "./card-row.js?v=87f585dc470d";
-import { builtOnOf, effMode } from "./recent-builds.js?v=87f585dc470d";
-import { savedLetterOf } from "./saved-panel.js?v=87f585dc470d";
-import { MAX_SPOTS } from "./spot-name.js?v=87f585dc470d";
-import { offBoardMen, offBoardLabel } from "./out-flags.js?v=87f585dc470d";
+import { esc } from "./board-util.js?v=642513c7d423";
+import { totals } from "./card-row.js?v=642513c7d423";
+import { builtOnOf, effMode } from "./recent-builds.js?v=642513c7d423";
+import { savedLetterOf } from "./saved-panel.js?v=642513c7d423";
+import { MAX_SPOTS } from "./spot-name.js?v=642513c7d423";
+import { offBoardMen, offBoardLabel } from "./out-flags.js?v=642513c7d423";
 export {
   summaryCells,
   noLineHtml,
@@ -25,7 +25,7 @@ export {
   lockedInEveryText,
   kindOf,
   kindCounts,
-} from "./lineups-tab-view.js?v=87f585dc470d";
+} from "./lineups-tab-view.js?v=642513c7d423";
 
 /** The kinds the Lineups tab switches between; "Other" holds a saved lineup of no known mode so none is ever hidden (it has a button only when it holds some). */
 export const KINDS = ["Cash", "GPP", "Late", "Other"];
@@ -48,10 +48,6 @@ export function emptyKindLine(kind, here, what = "") {
   const others = KINDS.filter((k) => k !== kind && here[k] > 0).map((k) => `${k} has ${here[k]}`);
   return others.length ? `No ${what}${kind} lineups. ${others.join(", ")}.` : "";
 }
-
-/** The Lineups tab's badge: "155 · 3 saved", the built ones a bare number (Adam 4:47 PM 12-15); one part alone when the other is none; "" with neither. Pure. */
-export const tabBadgeText = (built, saved) =>
-  [built > 0 ? `${built}` : "", saved > 0 ? `${saved} saved` : ""].filter(Boolean).join(" · ");
 
 export const SORTS = [
   ["proj", "Projection", "Most projected points first"],
