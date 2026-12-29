@@ -2,8 +2,8 @@
 // Build screen and the Players screen. At 600 px and up this file does nothing and builds nothing. It draws no second copy of any action: every tap is the desktop's own
 // control (board.js's click handler by data attribute, the panel's own Cash / GPP, count and Build buttons restyled by phone.css, the header's own tabs clicked for the
 // Lineups, Console and Log screens). The screens redraw from the board's own state when the optimizer panel or the player rows redraw (observers), never from a copy.
-import { PHONE_QUERY, tabPresses, morePresses } from "./phone-model.js?v=642513c7d423";
-import { tuneOpt, stepCount, tuneCard, drawBuild, drawPlayers } from "./phone-draw.js?v=642513c7d423";
+import { PHONE_QUERY, tabPresses, morePresses } from "./phone-model.js?v=4ad6c98543b3";
+import { tuneOpt, stepCount, tuneCard, drawBuild, drawPlayers } from "./phone-draw.js?v=4ad6c98543b3";
 
 // More (walk-through 12-04, item 1): Scenario and Entries had no button on a touch screen (the header's are hidden); More opens a small sheet over the bar whose buttons press those header controls.
 const TABS = [
@@ -129,6 +129,7 @@ export function createPhone(ctx) {
       b.classList.toggle("on", on);
       b.setAttribute("aria-current", on ? "page" : "false");
     }
+    setCls("ph-new", !!ctx.panel.newLineups?.()); // the Lineups button says NEW as the header's own does (new-lineups.js)
   }
   /** A tab press is the header's own control clicked, so every close, redraw and remembered place is the desktop's own. */
   function go(tab) {
@@ -205,7 +206,7 @@ export function createPhone(ctx) {
     nav.setAttribute("aria-label", "Board screens");
     nav.innerHTML = TABS.map(
       ([k, label, icon]) =>
-        `<button type="button" data-ph-tab="${k}"><i aria-hidden="true">${icon}</i><span>${label}</span></button>`,
+        `<button type="button" data-ph-tab="${k}"><i aria-hidden="true">${icon}</i><span>${label}</span>${k === "lineups" ? '<b class="new-mark">NEW</b>' : ""}</button>`,
     ).join("");
     body.append(nav);
     const watch = (el, opts) =>

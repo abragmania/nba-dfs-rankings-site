@@ -56,6 +56,11 @@ body.phone #phWhy:not([hidden]){display:block;position:fixed;left:0.5rem;right:0
 body.phone #phMore:not([hidden]){display:grid;gap:0.5rem;position:fixed;right:0.5rem;bottom:calc(4rem + env(safe-area-inset-bottom));z-index:15;width:min(20rem,calc(100% - 1rem));max-height:60dvh;overflow-y:auto;padding:0.5rem;background:var(--p);border:0.125rem solid var(--am)}
 #phMore button{min-height:2.75rem;border:1px solid var(--ln);background:var(--p2,var(--p));color:var(--tx);font:700 0.9375rem "JetBrains Mono",monospace;text-align:left;padding:0 0.75rem}
 #phTabs button i{font-style:normal;font-size:1.125rem;line-height:1}
+/* NEW on the bar's Lineups button: laid over its corner, so nothing in the bar moves */
+#phTabs button[data-ph-tab="lineups"]{position:relative}
+#phTabs .new-mark{display:none;position:absolute;top:0.25rem;left:calc(50% + 0.625rem);padding:0 0.25rem;border-radius:0.1875rem;font-size:0.75rem;font-weight:800;line-height:1.3;background:var(--am);color:#000}
+body.ph-new #phTabs button:not(.on) .new-mark{display:block}
+body.light #phTabs .new-mark{color:#fff}
 #phTabs button.on{background:var(--am);color:#000}body.light #phTabs button.on,body.light .ph-c.on{color:#fff}/* Light's amber is dark: white words on it */
 
 /* ---------- the Build screen: the optimizer panel's own Cash / GPP, Lineups box and Build button in one row ---------- */
