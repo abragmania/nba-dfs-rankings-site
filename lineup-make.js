@@ -26,7 +26,7 @@ import {
   checkRow,
   isAuto,
   autoPlan,
-} from "./lineup-proposals.js?v=2ded971445ca";
+} from "./lineup-proposals.js?v=9a81e614b40f";
 
 /**
  * { proposals, conflicts, stale }. `latest`: latest.json; `players`: the slate's rows (dk_id, name, minutes, base_minutes); `view`: see the top; `nowMs`: the clock.

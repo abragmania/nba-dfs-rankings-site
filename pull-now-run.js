@@ -1,5 +1,5 @@
 // The Pull now controller: createPullNow, which wires the button, the status poll, the upload and the panel, moved out of pull-now.js.
-import { postSalaryFile, pickCsv } from "./salary-upload-ui.js?v=2ded971445ca";
+import { postSalaryFile, pickCsv } from "./salary-upload-ui.js?v=9a81e614b40f";
 import {
   keepPanelInWindow,
   pullLine,
@@ -8,6 +8,7 @@ import {
   busyOf,
   freshnessOf,
   statHtml,
+  freshHtml,
   pullNowHtml,
   lightKey,
   lineHtml,
@@ -16,7 +17,7 @@ import {
   lineTone,
   earlyLine,
   STATUS_POLL_MS,
-} from "./pull-now.js?v=2ded971445ca";
+} from "./pull-now.js?v=9a81e614b40f";
 
 const MORE_PRESSES = 3; // presses sent to the app beside the one running: each is a request the browser holds open, and it holds only six to one app
 
@@ -71,12 +72,14 @@ export function createPullNow({
       level = freshnessOf(s).level;
     btn.classList?.toggle("fa", level === "amber");
     btn.classList?.toggle("fr", level === "red");
+    btn.classList?.toggle("pnbusy", level === "busy");
     btn.textContent = b.text;
     btn.disabled = b.disabled;
     btn.title = b.title;
-    if (s.running)
-      for (const el of doc.querySelectorAll?.("#pullNowStat .pnsumtext, #pullNowStat .pnnow span") ?? [])
-        el.textContent = freshnessOf(s).text; // the seconds of "Pulling, 7 s" move with the button's
+    if (!s.running) return;
+    for (const el of doc.querySelectorAll?.("#pullNowStat .pnsumtext, #pullNowStat .pnnow span") ?? [])
+      el.textContent = freshnessOf(s).text; // the seconds of "Pulling, 7 s", counted each second
+    for (const el of doc.querySelectorAll?.("#pullNowStat .pnfresh") ?? []) el.innerHTML = freshHtml(s);
   };
   const drawStat = () => {
     tick();

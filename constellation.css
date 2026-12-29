@@ -98,7 +98,7 @@ body.cv-on #card[hidden]{display:none} /* on a phone the closed player card was 
 #constellation .cv-pl.t3 .cv-pc{opacity:0.78}#constellation .cv-pl.t3 .cv-lab b{font-size:0.64rem;color:var(--mu)}
 #constellation .cv-pl.t1.off .cv-pc{border-color:var(--dim);box-shadow:none}
 #constellation .cv-tlab{position:absolute;left:1%;transform:translateX(-100%);text-align:right;font-size:0.58rem;letter-spacing:0.16em;color:var(--am);writing-mode:horizontal-tb;white-space:nowrap}
-#constellation .cv-tlab.c{top:calc(50% - 4.2rem)}#constellation .cv-tlab.s{top:calc(50% + 2.6rem);color:var(--mu)}#constellation .cv-top.nostrong .cv-tlab.s{display:none}
+#constellation .cv-tlab.c{top:calc(50% - 4.2rem)}#constellation .cv-tlab.s{top:calc(50% + 2.6rem);color:var(--mu)}#constellation .cv-top.nostrong .cv-tlab.s,#constellation .cv-top.nocore .cv-tlab.c{display:none}
 #constellation .cv-tp{font-size:0.62rem;font-weight:800;letter-spacing:0.06em;border-radius:1rem;padding:0.05rem 0.5rem;border:1px solid var(--ln);color:var(--mu)}
 #constellation .cv-tp.t1{background:var(--am);color:#1a1000;border-color:var(--am)}#constellation .cv-tp.t2{color:var(--am);border-color:var(--am)}
 #constellation .cv-lk{font-size:0.5rem;font-weight:800;letter-spacing:0.06em;color:var(--gr);border:1px solid var(--gr);border-radius:0.5rem;padding:0 0.25rem;background:var(--p)}
@@ -207,7 +207,6 @@ body.cv-on #card[hidden]{display:none} /* on a phone the closed player card was 
 #constellation .cv-top{top:22%;bottom:22%}
 #constellation .cv-topg{transform:scale(var(--ts,1))}
 #constellation .cv-tlab.c{top:calc(50% - 4.6rem * var(--ts,1))}#constellation .cv-tlab.s{top:calc(50% + 3.4rem * var(--ts,1))}
-@container (min-height:46rem){#constellation .cv-top{--ts:1.4}}
 /* the badges sit on the circle's rim, off his face; the bolt's mark reads on a dark ground */
 #constellation .cv-pl.big .cv-plus{left:calc(var(--d) / 2 - 0.2rem);top:calc(var(--d) / -2 - 0.7rem)}
 #constellation .cv-pl.big .cv-bolt{left:-0.75rem;top:-0.75rem;background:var(--bg);border-color:var(--am)}
@@ -260,7 +259,7 @@ body.cv-on #card[hidden]{display:none} /* on a phone the closed player card was 
 /* An upright iPad: Your lineup and all that belongs to it at the left, the suggested finishes at its right in one column, one under another (Adam's list of 12-28) */
 @media (min-width:600px) and (max-width:1100px){
   #constellation .cv-rail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:repeat(8,auto) 1fr;column-gap:1rem;align-items:start}
-  #constellation .cv-rail>*{grid-column:1}
+  #constellation .cv-rail>*,#constellation .cv-side>*{grid-column:1}
   #constellation .cv-rail>.cv-fh{grid-column:2;grid-row:1;align-self:center;margin:0}
   #constellation .cv-rail>.cv-fin{grid-column:2;grid-row:2 / span 8}
   #constellation .cv-ll{max-width:none}
@@ -271,3 +270,46 @@ body.cv-on #card[hidden]{display:none} /* on a phone the closed player card was 
 /* a finish's floor, money left and shape always on a line of their own: some stood beside the points and some dropped, two shapes in one list */
 #constellation .cv-sg .t small{flex-basis:100%}
 #constellation .cv-toph{top:1.5rem}
+/* the lineup's totals, buttons and hover box stand as one column beside it on the desktop, and are the rail's own items below that */
+#constellation .cv-side{display:contents}
+#constellation .cv-sg .pk :is(.sal,.pj){display:none}#constellation .cv-sg .pk i,#constellation .cv-sg .pk em{font-style:normal}
+/* a planet's name keeps its two lines: a hyphenated surname made a third that ran into the planet under it */
+@media (min-width:1101px){
+  #constellation .cv-pl.big .cv-ln b,#constellation .cv-star .fn{white-space:pre}
+  #constellation .cv-star.full .fn.huge{font-size:0.5rem}
+}
+/* The desktop (1400 and wider; the iPad keeps its own layout): the map at 44% of the width; at its right Your lineup beside its totals, and under both the three suggested finishes side by side as lineup cards */
+@media (min-width:1400px){
+  #constellation .cv{grid-template-columns:44% minmax(0,1fr);gap:1.25rem}
+  #constellation .cv-rail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:start;column-gap:0.6rem;row-gap:0.55rem;overflow-x:hidden}
+  #constellation .cv-rail>:is(.cv-rh,.cv-fh,.cv-fin,.cv-finnote,.cv-foot){grid-column:1 / -1}
+  #constellation .cv-ll{align-self:start}
+  #constellation .cv-side{display:flex;flex-direction:column;gap:0.55rem;min-width:0}
+  #constellation .cv-lr b.rep{visibility:hidden}
+  #constellation .cv-fin{grid-template-columns:repeat(3,minmax(0,1fr));gap:0.6rem}
+  #constellation .cv-sg{padding:0.8rem;min-width:0}
+  #constellation .cv-sg .t{column-gap:0.5rem}
+  #constellation .cv-sg .t .num{font-size:1.25rem}
+  #constellation .cv-sg .t small{font-size:0.8rem}
+  #constellation .cv-sg .shp{display:none}
+  #constellation .cv-sg .pk{display:block;margin-top:0.4rem}
+  #constellation .cv-sg .pk>span{grid-template-columns:2rem 1.3rem minmax(0,1fr) auto;column-gap:0.4rem;row-gap:0;white-space:normal;padding:0.4rem 0;border-top:1px solid var(--ln)}
+  #constellation .cv-sg .pk b{grid-column:1;grid-row:1;font-size:0.78rem}
+  #constellation .cv-sg .pk :is(.logo,.chipx){grid-column:2;grid-row:1;width:1.3rem;height:1.3rem}
+  #constellation .cv-sg .pk .nm{grid-column:3;grid-row:1;font-size:0.95rem;font-weight:700;color:var(--tx);overflow-wrap:anywhere}
+  #constellation .cv-sg .pk .nm.long{font-size:0.82rem}
+  #constellation .cv-sg .pk small{grid-column:3;grid-row:2;font-size:0.8rem;white-space:nowrap}
+  #constellation .cv-sg .pk .sal{display:inline}
+  #constellation .cv-sg .pk .pj{display:block;grid-column:4;grid-row:1 / span 2;text-align:right;font-size:1.05rem;font-weight:700;color:var(--am);font-variant-numeric:tabular-nums}
+  /* the list is wider than the map: it lies over the map and Your lineup, and leaves the totals and the hover box in view */
+  #constellation .cv-panel{right:calc(28% - 0.3rem)}
+  /* with it open the lineup cards step out of the way: it would cut the middle one in half */
+  #constellation .cv:has(.cv-panel.open) :is(.cv-fh,.cv-fin,.cv-finnote){visibility:hidden}
+  #constellation .ph{gap:0.5rem}#constellation .ph .sub{font-size:0.7rem}
+  #constellation .cv-pbox [data-c="role"] .st{margin-left:0.35rem}#constellation .cv-pbox .cv-pace{margin-left:0.35rem}
+  /* an open star's bar takes the title's place, its sentence on a line of its own */
+  #constellation .cv-bar:has(.cv-fbar:not([hidden])) h1{display:none}
+  #constellation .cv-fbar{flex-wrap:wrap;row-gap:0.2rem;justify-content:flex-end}
+  #constellation .cv-fbar .big{margin-right:auto}
+  #constellation .cv-fbar .fsub{order:9;flex-basis:100%}
+}

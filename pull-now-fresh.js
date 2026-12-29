@@ -1,6 +1,6 @@
 // The Pull now freshness tag and its words: the age limits, the first tip, the age and pulled words and the freshness verdict, moved out of pull-now.js.
-import { esc, tipMs, etStamp } from "./board-util.js?v=2ded971445ca";
-import { etClock, GOOD_RESULT, busyOf, CHECK_READ } from "./pull-now.js?v=2ded971445ca";
+import { esc, tipMs, etStamp } from "./board-util.js?v=9a81e614b40f";
+import { etClock, GOOD_RESULT, busyOf, CHECK_READ } from "./pull-now.js?v=9a81e614b40f";
 
 // ---------- the freshness tag: one coloured word for "am I current?" (green / amber / red), beside the Pull now button ----------
 export const FRESH_WINDOW_MS = 2 * 3_600_000; // the age limits bite only in the 2 hours before the first tip (and after it)
@@ -170,6 +170,100 @@ export function unreadNote(st, nowMs) {
   }
   return out.length ? `${out[0]}${out.length > 1 ? `, and ${out.length - 1} more not read` : ""}` : null;
 }
+/** The same in the fewest words, for the desktop header: "TwoGun 11:52 AM copy", "TwoGun needs sign-in +1"; the title and the dropdown keep the full sentence. Null when all were read. Pure. */
+export function unreadShort(st, nowMs) {
+  const miss = twogunMiss(st),
+    out = [];
+  if (miss.failed || miss.signIn || miss.refused)
+    out.push(miss.signIn ? "TwoGun needs sign-in" : `TwoGun ${copyOf(boardWords(st, nowMs))}`);
+  const others = unreadFeeds(st).filter((f) => f.id !== "twogun");
+  for (const g of groupsOf(others)) {
+    const oldest = others.filter((f) => f.group === g).sort((a, b) => (a.okMs ?? 0) - (b.okMs ?? 0))[0];
+    out.push(`${g} ${copyOf(Number.isFinite(oldest.okMs) ? etClock(oldest.okMs) : null)}`);
+  }
+  return out.length ? `${out[0]}${out.length > 1 ? ` +${out.length - 1}` : ""}` : null;
+}
+
+// ---------- the desktop header's line: when the numbers are from and when the news is from ----------
+/** The newest good read among the lineup pages' looks ({ source: { ok_at } }, server/slate/lineup-look.js), or null. Pure. */
+export function lookReadMs(look) {
+  const at = Object.values(look ?? {})
+    .map((v) => Date.parse(v?.ok_at ?? ""))
+    .filter(Number.isFinite);
+  return at.length ? Math.max(...at) : null;
+}
+
+const NEWS_SOURCES = ["NBA injury report", "Basketball Monster news", "Lineup pages"]; // light.js LABELS, TwoGun apart
+/** Whether a light check read the lineups or injuries: one of its three news sources with nothing unread; on the site, the published lineup read. Pure. */
+function lightReadNews(light) {
+  const unread = new Set((light.unknown ?? []).map((u) => u?.source));
+  if (light.site) return !unread.size;
+  return !unread.has("Light check") && NEWS_SOURCES.some((source) => !unread.has(source));
+}
+
+/**
+ * The newest moment the lineup and injury news was really read: the lineup check's (status lineupReadMs), the light check's when it read them, the last good pull's when its news reached the board.
+ * The NBA's official-five read is left out, so the time may be a little older than the truth, never newer. Null when none is known. Pure.
+ */
+export function newsMsOf(st) {
+  const last = st?.last ?? null,
+    light = st?.light ?? null;
+  const pullRead =
+    last && goodPull(last) && !last.trouble?.includes("news") && !/lineup news was not applied/i.test(last.why ?? "");
+  const at = [st?.lineupReadMs, light && lightReadNews(light) ? light.atMs : null, pullRead ? last.atMs : null].filter(
+    Number.isFinite,
+  );
+  return at.length ? Math.max(...at) : null;
+}
+
+/** The numbers' time: the last pull that went well, else the newest saved pull. Null when neither is known. Pure. */
+export function numbersMsOf(st) {
+  const ms = st?.last && goodPull(st.last) ? st.last.atMs : savedPullMs(st);
+  return Number.isFinite(ms) ? ms : null;
+}
+
+/** A header time in Eastern: "10:35 PM" today, "Nov 6, 10:35 PM" from another day, "unknown" with none. Pure. */
+function headerTime(ms, nowMs) {
+  const full = ms === null ? null : etStamp(ms);
+  if (!full) return "unknown";
+  const day = (t) => etStamp(t).replace(/, [^,]+$/, "");
+  return (day(ms) === day(nowMs) ? etClock(ms) : full.replace(/^[^,]+, /, "")).replace(/ ET$/, "");
+}
+
+/** What is wrong, in the header's few words, by freshnessOf's cause; a cause not here says freshnessOf's own words. */
+const WRONG = {
+  "pull-failed": "Last pull failed",
+  "site-key": "Last pull failed",
+  "news-failed": "Lineup news not applied",
+  "twogun-moved": "TwoGun changed its board",
+  "site-lineups": "Board plays an Out man",
+};
+
+/**
+ * The desktop header's words from freshnessOf's verdict: { parts: [{ say, time? }], note }. Two parts stack (one line where there is room). Calm: the numbers' time and the news time. Red: what is wrong,
+ * then the numbers' time. note: a source the last pull could not read, in short. Pure.
+ */
+export function headerView(s) {
+  const f = freshnessOf(s),
+    st = s.status ?? null,
+    nowMs = Number.isFinite(s.nowMs) && s.nowMs > 0 ? s.nowMs : Date.now(),
+    numbers = { say: "Numbers", time: headerTime(numbersMsOf(st), nowMs) },
+    news = { say: "News", time: headerTime(newsMsOf(st), nowMs) },
+    note = f.note ? unreadShort(st, nowMs) : null;
+  const view = (...parts) => ({ parts, note });
+  if (f.level === "busy") return view({ say: f.text.replace(/^Pulling/, "Pulling now") });
+  if (f.level === "red" || f.level === "amber") {
+    const mins = st?.last ? Math.floor((nowMs - st.last.atMs) / 60_000) : 0,
+      age = mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)} h${mins % 60 ? ` ${mins % 60} min` : ""}`;
+    const say = f.cause === "board-old" ? `No pull in ${age}` : (WRONG[f.cause] ?? f.text.replace(/, pull now$/, ""));
+    return view({ say }, numbers);
+  }
+  if (!st) return view({ say: f.text });
+  if (s.allStarted) return view({ say: "Games started" }, numbers);
+  if (!st.last) return view({ say: "No pull yet" }, news);
+  return view(numbers, news);
+}
+
 /** "Injuries old, pull now", "Game lines, injuries old, pull now". Pure. */
 const oldTag = (feeds) => `${groupsOf(feeds).join(", ").replace(", I", ", i")} old, pull now`;
 

@@ -4,8 +4,8 @@
 // A lineup is 8 entries in SLOTS order, each a dk_id or null (as worklineup.js keeps the working lineup). A man FITS when some open slot can take him (moving the locked men between the slots
 // they may fill, the way DraftKings' own flex assignment does) AND what is left of the cap after him still pays the cheapest possible fill of the other open slots from the real pool
 // (cheapestFill: a real assignment of distinct men, never a flat figure). A man who does not fit says why: "no spot left for a C" (slots), "over by $X" (cap), or both (G62: never silent).
-import { SLOTS, SALARY_CAP, slotMask, assign } from "./slots.js?v=2ded971445ca";
-import { isNum } from "./figures.js?v=2ded971445ca";
+import { SLOTS, SALARY_CAP, slotMask, assign } from "./slots.js?v=9a81e614b40f";
+import { isNum } from "./figures.js?v=9a81e614b40f";
 
 /** A lineup's total projection: the sum of its men's, or null when any man's projection is unknown (R1: unknown is never 0, so a total missing a man is not a total). Pure. */
 export const lineupTotal = (men) =>
@@ -157,9 +157,12 @@ export function shapeOf(men) {
   return studs >= 2 && floor <= SCRUB ? "stars and scrubs" : floor >= BALANCED_FLOOR ? "balanced" : "mixed";
 }
 
-/** The optimizer's ask for the finishes: the Cash optimizer with the locked men hand-picked (server/lineup/build-route.js handPicks). count: lineups to read, so a stars-and-scrubs finish can be chosen among them.
+/** How many finishes are shown, and so asked of the optimizer. */
+export const FINISHES = 3;
+
+/** The optimizer's ask for the finishes: the Cash optimizer with the locked men hand-picked (server/lineup/build-route.js handPicks). count: lineups to read.
  *  buildOn: the Cash optimizer's own Build on setting ("projection" or "floor"), null when it cannot be used. */
-export const finishRequest = (slots, count = 25, buildOn = null) => ({
+export const finishRequest = (slots, count = FINISHES, buildOn = null) => ({
   mode: "Cash",
   settings: { count, ...(buildOn ? { buildOn } : {}) },
   handPicks: [...slots],
@@ -167,7 +170,7 @@ export const finishRequest = (slots, count = 25, buildOn = null) => ({
 }); // holdSlots: the route holds each locked man in his own star (build-route.js), so every lineup back can be applied
 
 /**
- * The finishes out of the optimizer's lineups (best first, each { slots: 8 men }): the first 3, and the best one with the stars-and-scrubs shape (null when none of them has it). Each finish carries
+ * The finishes out of the optimizer's lineups (best first, each { slots: 8 men }): the first 3. Each finish carries
  * its men seated in the OPEN stars (the locked men stay where he put them: slots.js assign with them pinned) as `seat` (8 ids, open stars only) and its total projection and salary left. Pure.
  */
 export function pickFinishes(lineups, { slots, byId }) {
@@ -203,9 +206,52 @@ export function pickFinishes(lineups, { slots, byId }) {
       : null;
   };
   const ok = (lineups ?? []).filter((l) => seatOf(l));
-  const top = ok.slice(0, 3).map((l, i) => made(l, ["Best fit", "Second fit", "Third fit"][i]));
-  const stars = ok.find((l) => shapeOf((l.slots ?? []).filter(Boolean)) === "stars and scrubs");
-  return { top, stars: stars ? made(stars, "Stars and scrubs") : null, for: key, came: (lineups ?? []).length }; // for: the lineup these were made for; came: how many the optimizer gave back (so "none fit" can say how many and why)
+  const top = ok.slice(0, FINISHES).map((l, i) => made(l, ["Best fit", "Second fit", "Third fit"][i]));
+  return { top, for: key, came: (lineups ?? []).length }; // for: the lineup these were made for; came: how many the optimizer gave back (so "none fit" can say how many and why)
+}
+
+/**
+ * Moves boxes apart until none overlaps another or a fixed one, each kept inside a frame centred on 0, 0. A box: { x, y, hw, up, down }: its anchor, its half width and how far it reaches above and below.
+ * Returns new boxes in the same order; the fixed ones never move. A push blocked by the frame is made on the other axis. Pure.
+ */
+export function spreadBoxes(boxes, { halfW, halfH, fixed = [], rounds = 400 }) {
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const inside = (b) => {
+    b.x = clamp(b.x, -halfW + b.hw, halfW - b.hw);
+    b.y = clamp(b.y, -halfH + b.up, halfH - b.down);
+  };
+  const out = boxes.map((b) => ({ ...b }));
+  out.forEach(inside);
+  const span = (a, b) => ({
+    x: Math.min(a.x + a.hw, b.x + b.hw) - Math.max(a.x - a.hw, b.x - b.hw),
+    y: Math.min(a.y + a.down, b.y + b.down) - Math.max(a.y - a.up, b.y - b.up),
+  });
+  const mid = (b, axis) => (axis === "x" ? b.x : b.y + (b.down - b.up) / 2);
+  const part = (a, b, pinned) => {
+    const o = span(a, b);
+    if (o.x <= 0.01 || o.y <= 0.01) return false;
+    for (const axis of o.x < o.y ? ["x", "y"] : ["y", "x"]) {
+      const was = [a.x, a.y, b.x, b.y],
+        d = (mid(a, axis) >= mid(b, axis) ? 1 : -1) * o[axis] * (pinned ? 1 : 0.5);
+      a[axis] += d;
+      inside(a);
+      if (!pinned) {
+        b[axis] -= d;
+        inside(b);
+      }
+      if ([a.x, a.y, b.x, b.y].some((v, k) => Math.abs(v - was[k]) > 0.001)) break;
+    }
+    return true;
+  };
+  for (let n = 0; n < rounds; n++) {
+    let moved = false;
+    for (let i = 0; i < out.length; i++) {
+      for (let j = i + 1; j < out.length; j++) moved = part(out[i], out[j], false) || moved;
+      for (const f of fixed) moved = part(out[i], f, true) || moved;
+    }
+    if (!moved) break;
+  }
+  return out;
 }
 
 /**

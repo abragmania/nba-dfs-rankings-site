@@ -1,7 +1,7 @@
 // A row's Min % and Max % boxes (optimizer standard B10): what a typed number does, the browser's copy per slate (the viewer's
 // own inputs, as the team limits are) and what a build sends. The build counts them (server/lineup/exposure.js). Pure apart from
 // the storage call handed in; tested in node.
-import { esc } from "./board-util.js?v=2ded971445ca";
+import { esc } from "./board-util.js?v=9a81e614b40f";
 
 const WORD = { min: "Min %", max: "Max %" };
 const isPct = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 100;

@@ -3,13 +3,13 @@
 // brought new numbers, `reload` is the board's own in-page refresh (slate-refresh.js createRefresher().tick): never a page reload, his typed
 // numbers, picks, tab, console work and scroll stay. The header is redrawn whole (board.js renderTop), so the button and the line are drawn from
 // this module's state each time; the line's box is always there, its width fixed, so nothing moves when its words change.
-import { esc, shortTime, twogunStamp, etStamp } from "./board-util.js?v=2ded971445ca";
-import { sourcesSection, sectionsHtml, problemsOf, htmlSection } from "./foot-sections.js?v=2ded971445ca";
-import { uploadBlockHtml } from "./salary-upload-ui.js?v=2ded971445ca"; // the dropdown's Upload salary file (Adam 1:18 PM 12-04), on the site too (Adam 10:21 AM 12-09)
-import { pulledWords, freshnessOf, dayHtml, AUTO_NOT_RUN, SIGN_IN } from "./pull-now-fresh.js?v=2ded971445ca";
-import { badgeView } from "./pull-now-badge.js?v=2ded971445ca";
-import { shownOf, nextPullWords } from "./pull-causes.js?v=2ded971445ca";
-export { badgeView, publishedChanges } from "./pull-now-badge.js?v=2ded971445ca";
+import { esc, shortTime, twogunStamp, etStamp } from "./board-util.js?v=9a81e614b40f";
+import { sourcesSection, sectionsHtml, problemsOf, htmlSection } from "./foot-sections.js?v=9a81e614b40f";
+import { uploadBlockHtml } from "./salary-upload-ui.js?v=9a81e614b40f"; // the dropdown's Upload salary file (Adam 1:18 PM 12-04), on the site too (Adam 10:21 AM 12-09)
+import { pulledWords, freshnessOf, headerView, dayHtml, AUTO_NOT_RUN, SIGN_IN } from "./pull-now-fresh.js?v=9a81e614b40f";
+import { badgeView } from "./pull-now-badge.js?v=9a81e614b40f";
+import { shownOf, nextPullWords } from "./pull-causes.js?v=9a81e614b40f";
+export { badgeView, publishedChanges } from "./pull-now-badge.js?v=9a81e614b40f";
 export {
   FRESH_WINDOW_MS,
   FRESH_AMBER_MS,
@@ -20,8 +20,8 @@ export {
   ageWords,
   pulledWords,
   freshnessOf,
-} from "./pull-now-fresh.js?v=2ded971445ca";
-export { createPullNow } from "./pull-now-run.js?v=2ded971445ca";
+} from "./pull-now-fresh.js?v=9a81e614b40f";
+export { createPullNow } from "./pull-now-run.js?v=9a81e614b40f";
 
 /** An open pull panel stays inside the window (walk-through 12-04, item 9): the panel opens leftward from the chip's right edge, so when the header wraps and the Pull now group lands at the left it ran off the left edge. Measured after each draw and moved sideways by the shortfall. Only a real browser measures (a stand-in document has no layout). */
 export function keepPanelInWindow(doc, margin = 8) {
@@ -137,11 +137,10 @@ export function pullLine(r) {
   }
 }
 
-/** The button's own words: idle, or running with the seconds so far. Pure. */
-export function buttonText({ running, startedMs, nowMs, label = "Pulling…" }) {
+/** The button's own words: idle or running; the seconds are the status line's to count. Pure. */
+export function buttonText({ running, label }) {
   if (!running) return "Pull now";
-  const s = Math.max(0, Math.floor((nowMs - startedMs) / 1000));
-  return `${label} ${s} s`;
+  return label === "Uploading…" ? label : "Pulling…";
 }
 
 // ---------- the pull status: the most recent pull, each source's newest update, and whether a pull is running anywhere ----------
@@ -684,12 +683,20 @@ function dotHtml(s) {
 const noteHtml = (f) =>
   f.note ? ` <span class="pnsrc" style="display:block;font-size:0.88em;color:var(--am)">${dayHtml(f.note)}</span>` : "";
 
+/** The desktop header's line (board.css shows it there in place of pnsumtext, which the phone and the iPad keep): headerView's parts, then the unread source in amber. Pure. */
+export function freshHtml(s) {
+  const { parts, note } = headerView(s);
+  const spans = parts.map((p) => `<span>${esc(p.say)}${p.time ? ` <b>${esc(p.time)}</b>` : ""}</span>`);
+  if (note) spans.push(`<span class="pnfnote">${esc(note)}</span>`);
+  return spans.join("");
+}
+
 /** The status summary line and, when open, its panel. Always drawn (its box is reserved), so a header redraw keeps it. Pure. */
 export function statHtml(s) {
   const f = freshnessOf(s),
     v = { summary: f.text, title: f.title, cls: f.cls },
     at = f.level === "green" ? "" : pulledWords(s.status, s.nowMs || Date.now()); // at: shown on the phone only (phone.css .pnat)
-  return `<span id="pullNowStat" class="pnstat${v.cls ? ` ${v.cls}` : ""}"><button type="button" class="pnsum" data-pn-toggle aria-expanded="${s.open ? "true" : "false"}"${v.title ? ` title="${esc(v.title)}"` : ""}><i class="pndot"></i><span class="pnsumtext">${dayHtml(v.summary)}${noteHtml(f)}${at ? `<span class="pnat">${esc(at)}</span>` : ""}</span>${dotHtml(s)}<span class="pncaret"></span></button>${s.open ? panelHtml(s) : ""}</span>`;
+  return `<span id="pullNowStat" class="pnstat${v.cls ? ` ${v.cls}` : ""}"><button type="button" class="pnsum" data-pn-toggle aria-expanded="${s.open ? "true" : "false"}"${v.title ? ` title="${esc(v.title)}"` : ""}><i class="pndot"></i><span class="pnsumtext">${dayHtml(v.summary)}${noteHtml(f)}${at ? `<span class="pnat">${esc(at)}</span>` : ""}</span><span class="pnfresh">${freshHtml(s)}</span>${dotHtml(s)}<span class="pncaret"></span></button>${s.open ? panelHtml(s) : ""}</span>`;
 }
 
 /** The Pull now button's extra class from the tag: " fa" (amber outline) or " fr" (red outline), else "". Pure. */
@@ -700,8 +707,9 @@ const btnTone = (s) => {
 
 /** The button and its status and line for the header, from the module's state, so a header redraw keeps all three. Pure. */
 export function pullNowHtml(s) {
-  const b = buttonView(s);
-  return `<span class="pngroup"><button id="pullNowBtn" class="lsw pullnow${btnTone(s)}" title="${esc(b.title)}"${b.disabled ? " disabled" : ""}>${esc(b.text)}</button><span class="pnbox">${statHtml(s)}${lineHtml(s)}</span></span>`;
+  const b = buttonView(s),
+    busy = freshnessOf(s).level === "busy" ? " pnbusy" : "";
+  return `<span class="pngroup"><button id="pullNowBtn" class="lsw pullnow${btnTone(s)}${busy}" title="${esc(b.title)}"${b.disabled ? " disabled" : ""}>${esc(b.text)}</button><span class="pnbox">${statHtml(s)}${lineHtml(s)}</span></span>`;
 }
 
 /** Which published read a light answer is from: the slate and the read's time. Pure. */

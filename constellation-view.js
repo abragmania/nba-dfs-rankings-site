@@ -3,14 +3,14 @@
 // left for a C": constellation-math.js fitFor), the node's state classes the rest. Figures come from constellation-rows.js; the face is cash-cards.js's own; the S / B mark is board-marks.js's; the minutes-limit
 // chip and injury badge are board-util.js's; the per-stat opponent chips are opp-view.js's, shaded as on the player card (green a defense to target, red a tough one). A name or a face opens the player card
 // (data-dk-id: board.js's one handler); the + button locks him (data-cvlock).
-import { esc, money, questionBadge, mrChip, logo, nameOpen, wholeText } from "./board-util.js?v=2ded971445ca";
-import { oddsLabel, oddsLine, oddsHover } from "./q-odds.js?v=2ded971445ca";
-import { faceHtml } from "./cash-cards.js?v=2ded971445ca";
-import { LOCK_WORDS } from "./cash-rank.js?v=2ded971445ca";
-import { starterChipHtml, tonightChip } from "./board-marks.js?v=2ded971445ca";
-import { oppChipsHtml } from "./opp-view.js?v=2ded971445ca";
-import { SLOTS } from "./slots.js?v=2ded971445ca";
-import { colOf, TIER_NAMES } from "./constellation-math.js?v=2ded971445ca";
+import { esc, money, questionBadge, mrChip, logo, nameOpen, wholeText } from "./board-util.js?v=9a81e614b40f";
+import { oddsLabel, oddsLine, oddsHover } from "./q-odds.js?v=9a81e614b40f";
+import { faceHtml } from "./cash-cards.js?v=9a81e614b40f";
+import { LOCK_WORDS } from "./cash-rank.js?v=9a81e614b40f";
+import { starterChipHtml, tonightChip } from "./board-marks.js?v=9a81e614b40f";
+import { oppChipsHtml } from "./opp-view.js?v=9a81e614b40f";
+import { SLOTS } from "./slots.js?v=9a81e614b40f";
+import { colOf, TIER_NAMES } from "./constellation-math.js?v=9a81e614b40f";
 
 export const K = (n) => `$${(n / 1000).toFixed(1)}K`;
 /** Money left: whole dollars under a thousand ("$100", not "$0.1K"), else K's form. Pure. */
@@ -172,32 +172,37 @@ export const headHtml = (keys, sort) =>
 export const colPickerHtml = (st, colsList) =>
   `<ul class="cv-collist">${colsList.map((c, i) => `<li class="colrow"><label><input type="checkbox" data-cvtick="${c.key}"${st.hidden.includes(c.key) ? "" : " checked"}${c.required ? " disabled" : ""}> ${esc(c.label)}</label><span><button data-cvstep="${c.key}" data-d="-1"${i === 0 ? " disabled" : ""} aria-label="Move ${esc(c.label)} up">▲</button><button data-cvstep="${c.key}" data-d="1"${i === colsList.length - 1 ? " disabled" : ""} aria-label="Move ${esc(c.label)} down">▼</button></span></li>`).join("")}</ul><button class="cv-reset" data-cvcolreset>Reset columns</button>`;
 
-/** One star's inside: its slot, then his face, name, salary and projection when locked, else the average money an open slot has. */
-export function starInner(slot, r, avg, nMen, ghost, src) {
+/** One star's inside: its slot, then his face, name, salary and projection when locked, else how many men can fill it. */
+export function starInner(slot, r, nMen, ghost, src) {
   if (r) {
-    const long = twoLines(r.p.name)
-      .split("\n")
-      .some((line) => line.length > 9);
-    return `<span class="cv-sa">${faceHtml(r.p, src)}</span><div class="lab">${logo(r.p.team)}${slot}</div><div class="fn${long ? " long" : ""}" title="${esc(r.p.name)} ${esc(r.p.oppText ?? "")}">${esc(twoLines(r.p.name))}</div><div class="fs"><b>${K(r.p.salary)}</b> · ${f1(r.v.proj)}</div>`;
+    const most = Math.max(
+      ...twoLines(r.p.name)
+        .split("\n")
+        .map((line) => line.length),
+    );
+    return `<span class="cv-sa">${faceHtml(r.p, src)}</span><div class="lab">${logo(r.p.team)}${slot}</div><div class="fn${most > 9 ? " long" : ""}${most > 14 ? " huge" : ""}" title="${esc(r.p.name)} ${esc(r.p.oppText ?? "")}">${esc(twoLines(r.p.name))}</div><div class="fs"><b>${K(r.p.salary)}</b> · ${f1(r.v.proj)}</div>`;
   }
-  return `<div class="lab">${slot}</div><div class="fs"><b>${K(avg)}</b> avg</div>${ghost ? `<div class="gh" title="${esc(ghost.name)}">${esc(twoLines(ghost.name))}?</div>` : `<div class="fs">${nMen} men</div>`}`;
+  return `<div class="lab">${slot}</div>${ghost ? `<div class="gh" title="${esc(ghost.name)}">${esc(twoLines(ghost.name))}?</div>` : `<div class="fs">${nMen} men</div>`}`;
 }
 
-/** The rail's lineup row: slot, his name (or open), salary, projection. */
-export const railRow = (slot, r, avg, ghost) =>
-  `<span class="lab">${slot}</span>${r ? `<span class="who">${logo(r.p.team)}${esc(r.p.name)} <small>${esc(r.p.oppText ?? "")}</small></span><b>${K(r.p.salary)}</b><span class="pp">${f1(r.v.proj)}</span>` : ghost ? `<span class="who g" title="A finish's pick, not locked">${logo(ghost.team)}<i>${esc(ghost.name)}</i> <small>${esc(ghost.opponent ?? "")}</small></span><b class="g">${K(ghost.salary)}</b><span class="pp g">${f1(ghost.projection)}</span>` : `<span class="who e">open</span><b class="e">${K(avg)} avg</b><span class="pp"></span>`}`;
+/** The rail's lineup row: slot, his name (or open), salary, projection. rep: an open slot after the first, whose average repeats it (hidden on the desktop). */
+export const railRow = (slot, r, avg, ghost, rep = false) =>
+  `<span class="lab">${slot}</span>${r ? `<span class="who">${logo(r.p.team)}${esc(r.p.name)} <small>${esc(r.p.oppText ?? "")}</small></span><b>${K(r.p.salary)}</b><span class="pp">${f1(r.v.proj)}</span>` : ghost ? `<span class="who g" title="A finish's pick, not locked">${logo(ghost.team)}<i>${esc(ghost.name)}</i> <small>${esc(ghost.opponent ?? "")}</small></span><b class="g">${K(ghost.salary)}</b><span class="pp g">${f1(ghost.projection)}</span>` : `<span class="who e">open</span><b class="e${rep ? " rep" : ""}">${K(avg)} avg</b><span class="pp"></span>`}`;
 
-/** A finish's card: its name, total projection and money left, then who goes in which slot. */
+/** A finish's card: its name, total projection and money left, then who goes in which slot. The salary and projection on a row, and the shape left to a hover, are the desktop's (constellation.css). */
 export const finishInner = (f, byRow) => {
   // The lineup's floor beside its points: with Cash built on floor the fits are ranked by it, so a later fit can show more points. No figure where any man's floor is unknown.
   const floors = (f.men ?? []).map((m) => m.floor ?? byRow(m.dk_id)?.p.floor),
     floor = floors.length && floors.every(Number.isFinite) ? floors.reduce((t, v) => t + v, 0) : null;
-  return `<div class="t"><b>${esc(f.kind)}</b><span class="num">${f1(f.total)} pts</span><small>${floor === null ? "" : `floor ${f1(floor)} · `}${leftText(f.left)} left${f.shape && f.shape !== String(f.kind).toLowerCase() ? ` · ${esc(f.shape === "mixed" ? "mixed salaries" : f.shape)}` : ""}</small></div><div class="pk">${SLOTS.map(
-    (s, i) =>
-      f.seat[i]
-        ? `<span><b>${s}</b>${logo(byRow(f.seat[i])?.p.team)}<span class="nm">${esc(byRow(f.seat[i])?.p.name ?? "?")}</span><small>${esc(byRow(f.seat[i])?.p.oppText ?? byRow(f.seat[i])?.p.opponent ?? "")}</small></span>`
-        : "",
-  )
-    .filter(Boolean)
-    .join("")}</div>`;
+  const shape = f.shape ? esc(f.shape === "mixed" ? "mixed salaries" : f.shape) : "";
+  const row = (slot, id) => {
+    const r = byRow(id),
+      p = r?.p,
+      name = p?.name ?? "?",
+      sal = Number.isFinite(p?.salary) ? money(p.salary) : "—";
+    return `<span><b>${slot}</b>${logo(p?.team)}<span class="nm${name.length > 19 ? " long" : ""}">${esc(name)}</span><small><i class="sal">${sal} · </i>${esc(p?.oppText ?? p?.opponent ?? "")}</small><em class="pj">${f1(r?.v?.proj ?? p?.projection)}</em></span>`;
+  };
+  return `<div class="t"${shape ? ` title="${shape}"` : ""}><b>${esc(f.kind)}</b><span class="num">${f1(f.total)} pts</span><small>${floor === null ? "" : `floor ${f1(floor)} · `}${leftText(f.left)} left${shape ? `<span class="shp"> · ${shape}</span>` : ""}</small></div><div class="pk">${SLOTS.map(
+    (s, i) => (f.seat[i] ? row(s, f.seat[i]) : ""),
+  ).join("")}</div>`;
 };

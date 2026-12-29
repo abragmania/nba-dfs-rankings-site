@@ -1,13 +1,13 @@
 // The player card's figures (Adam 1:11 PM 12-20: "look up and see my vs twoguns mins and other stuff"): one small table, his row over TwoGun's over the difference, for minutes, DK per minute, projection,
-// value and ownership, which stays in sight while the card scrolls; then the exposure line (Comb%, the Min % and Max % boxes of row-limits.js, opened by cell-editor.js); then DK per minute, the one collapsible
-// section, ours, ending in Tonight's two rows, ours over TwoGun's, each against his season in percent, with the gap beside them (Adam 11:50 AM 12-24). The long explanations are hover titles. The Opponent row is followed by one cell per stat (opp-view.js oppChipsHtml), green when the defense is weak on it and
+// value and ownership, which stays in sight while the card scrolls; then the exposure line (the Min % and Max % boxes of row-limits.js, opened by cell-editor.js; Comb% is in You get, card-role.js); then DK per minute,
+// the one collapsible section, folded to one line (tonight's figure and how far it stands from his season's), ours, ending in Tonight's two rows, ours over TwoGun's, each against his season in percent, with the gap beside them (Adam 11:50 AM 12-24). The long explanations are hover titles. The Opponent row is followed by one cell per stat (opp-view.js oppChipsHtml), green when the defense is weak on it and
 // red when strong. DOM-free strings, tested in node; a missing figure is the board's dash with its reason, never zero and never another man's (RULES R1, G62).
-import { esc, wholeText, figSourceWord } from "./board-util.js?v=2ded971445ca";
-import { minGapOf, gapTitle, dkTonight, noTonight } from "./player-table.js?v=2ded971445ca";
-import { tgMin } from "./lineup-proposals.js?v=2ded971445ca";
-import { isNum, valuePer1k, outFor, doubtfulNow } from "./figures.js?v=2ded971445ca";
-import { buildRows, bigOutOf, effectsOf, oppChipsHtml, dkText, stepPcts, shade, pctText } from "./opp-view.js?v=2ded971445ca";
-import { limitBoxHtml } from "./row-limits.js?v=2ded971445ca";
+import { esc, wholeText, figSourceWord } from "./board-util.js?v=9a81e614b40f";
+import { minGapOf, gapTitle, dkTonight, noTonight } from "./player-table.js?v=9a81e614b40f";
+import { tgMin } from "./lineup-proposals.js?v=9a81e614b40f";
+import { isNum, valuePer1k, outFor, doubtfulNow } from "./figures.js?v=9a81e614b40f";
+import { buildRows, bigOutOf, effectsOf, oppChipsHtml, dkText, pctText } from "./opp-view.js?v=9a81e614b40f";
+import { limitBoxHtml } from "./row-limits.js?v=9a81e614b40f";
 
 /** TwoGun's own projection: its tg_projection, or the board's projection when TwoGun's is the figure on show (never his typed number as TwoGun's). */
 export const tgProj = (p) =>
@@ -25,9 +25,10 @@ export function tgRate(p) {
 const OUT_WORDS = '<span class="cf-out">out tonight</span>';
 const outTonight = (p) => outFor(p, { engine: true }) && !doubtfulNow(p);
 
-/** Whether the DK per minute section is open (Adam 4:02 PM 12-10): open by default; his choice is kept in the browser's localStorage across cards and reloads. */
-export const SEC_DEFAULT = Object.freeze({ rate: true });
-export const SEC_KEY = "nbadfs.card.sections";
+/** Whether the DK per minute section is open: folded by default; his choice is kept in the browser's localStorage across cards and reloads. */
+export const SEC_DEFAULT = Object.freeze({ rate: false });
+// A new key: while the section was open by default, drawing a card saved "open" by itself (the browser fires `toggle` for a section drawn open), so an "open" under the old key was never his choice.
+export const SEC_KEY = "nbadfs.card.sections.2";
 /** The open/closed choice from a storage (localStorage or a stand-in): the default for any section it does not hold as true or false; an unreadable value is the default, never a throw. */
 export function readSecOpen(storage) {
   let saved = null;
@@ -49,12 +50,9 @@ export function writeSecOpen(storage, key, open) {
   return next;
 }
 
-/** The collapsible section: its summary line (accent bar, name, the key figures when shut), then its rows. */
-const section = (key, name, figs, rows, open) =>
-  `<details class="cfd" data-sec="${key}"${open ? " open" : ""}><summary><i class="cfbar"></i><span class="cfl">${esc(name)}</span><span class="cfs">${figs}</span></summary><table class="cf-tbl"><tbody>${rows.join("")}</tbody></table></details>`;
-/** A summary figure: label and bold value (value is html). */
-const fg = (label, v, cls = "") =>
-  `<span class="cff${cls ? ` ${cls}` : ""}">${label ? `<i>${label}</i> ` : ""}<b>${v}</b></span>`;
+/** The collapsible section: its summary line (accent bar, name, one line when shut), then its rows. */
+const section = (key, name, line, rows, open) =>
+  `<details class="cfd" data-sec="${key}"${open ? " open" : ""}><summary><i class="cfbar"></i><span class="cfl">${esc(name)}</span><span class="cfs">${line}</span></summary><table class="cf-tbl"><tbody>${rows.join("")}</tbody></table></details>`;
 /** One figure row: label (its explanation is the hover title, never a line under it) and our figure (html, already escaped or the dash). mark: html after the label (the season figure's sample tag). */
 const row = ({ label, labelHtml = "", note = "", mark = "", ours, cls = "" }) =>
   `<tr${cls ? ` class="${cls}"` : ""}><td${note ? ` title="${esc(note)}"` : ""}>${labelHtml || esc(label)}${mark}</td><td>${ours}</td></tr>`;
@@ -227,29 +225,27 @@ function rateRows(p, num, off, dash, big, whose) {
   return { rows, total: ours, tgv: tg.value };
 }
 
-/** The shut section's line (Adam 4:02 PM 12-10): its key figures, a missing one the board's dash with its reason, the step effects shaded like the stat cells. */
-function rateSummary(p, dash, rate) {
-  const s = stepPcts(p),
-    none = "no DK/min build of ours for him";
-  const eff = (label, t, why) =>
-    t === null || t === undefined ? fg(label, dash(why)) : fg(label, pctText(t), `oxn ${shade(t)}`);
-  return [
-    fg("", rate.total === null ? dash("no DK/min tonight") : rate.total.toFixed(3)),
-    eff("opp", s?.opp, none),
-    eff("pace", s?.pace, s ? "pace is not in this build of his rate" : none),
-    outTonight(p) && !isNum(s?.usage)
-      ? fg("usage", OUT_WORDS)
-      : eff("usage", s?.usage, s ? "no usage step in this build of his rate" : none),
-  ];
+/** The shut section's one line: tonight's DK/min as the board shows it (the DK/min box's and the list's figure; else our build's, `total`), and how far it stands from his season's, to the tenth of a percent. */
+function rateSummary(p, dash, total, off) {
+  const board = dkTonight(p);
+  if (board === null && outTonight(p)) return OUT_WORDS;
+  const v = board ?? total;
+  if (v === null) return `${dash(off ?? noTonight(p))} tonight`;
+  const tonight = `<b>${v.toFixed(2)}</b> tonight`;
+  if (!(p.dk_per_min > 0))
+    return `${tonight}, <span title="${esc(p.dk_per_min_note ?? "no season DK/min to set it against")}">no season figure to compare</span>`;
+  const t = Math.round(((v - p.dk_per_min) / p.dk_per_min) * 1000);
+  if (t === 0) return `${tonight}, level with his season`;
+  return `${tonight}, <b class="${t > 0 ? "up" : "dn"}">${t > 0 ? "up" : "down"} ${(Math.abs(t) / 10).toFixed(1)}%</b> from his season`;
 }
 
-/** The line under the table: Comb%, then the Min % and Max % boxes (this mode's; none for a man off the slate's pool). */
+/** The line under the table: the Min % and Max % boxes (this mode's; none for a man off the slate's pool). */
 function exposureHtml(p, num, limits) {
   const boxes =
     p.dk_id == null
       ? num(null, String, "he is on the Out list, not in this slate's player pool")
       : `<span class="cflim">${limitBoxHtml("min", p.dk_id, limits)}<i>/</i>${limitBoxHtml("max", p.dk_id, limits)}</span>`;
-  return `<div class="cexp"><span>Comb% <b>${num(p.proj_own, (v) => `${v.toFixed(1)}%`, "no projected ownership in this pull")}</b></span><span title="share of this mode's lineups; click a box to type a percent">Min / Max exposure ${boxes}</span></div>`;
+  return `<div class="cexp"><span title="share of this mode's lineups; click a box to type a percent">Min / Max exposure ${boxes}</span></div>`;
 }
 
 /** The card's figures: the table, the exposure line and the DK per minute section. ctx: { dash(title), limits (dk_id -> { min, max }: the mode in force, row-limits.js), open ({ rate }: default SEC_DEFAULT) }. */
@@ -262,6 +258,6 @@ export function cardFiguresHtml(p, { dash, limits = {}, open = SEC_DEFAULT, mate
     o = { ...SEC_DEFAULT, ...open };
   return (
     `<div class="cvsb">${versusHtml(p, num, whose, rate)}</div>${exposureHtml(p, num, limits)}` +
-    `<div class="psec cfig">${section("rate", "DK per minute", rateSummary(p, dash, rate).join(`<span class="cfdot">·</span>`), rate.rows, o.rate)}</div>`
+    `<div class="psec cfig">${section("rate", "DK per minute", rateSummary(p, dash, rate.total, off), rate.rows, o.rate)}</div>`
   );
 }

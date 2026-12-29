@@ -1,6 +1,6 @@
 {
-  "publishedAt": "2026-12-29T16:32:03.684Z",
-  "sourceCommit": "83def395285b3d52d94c6380c2e3bc2df3fd29b8",
+  "publishedAt": "2026-12-29T16:52:03.385Z",
+  "sourceCommit": "28a5766d24d29d25adb3369b8f5c721e090eaa14",
   "latest": {
     "slate": "2026-12-29-main",
     "players": 316,
@@ -57,5 +57,5 @@
     "league-dk-2026": "2026-11-14T20:39:43.204Z",
     "league-2026": "2026-11-14T20:39:43.204Z"
   },
-  "codeVersion": "2ded971445ca"
+  "codeVersion": "9a81e614b40f"
 }

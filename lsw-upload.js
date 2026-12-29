@@ -1,7 +1,7 @@
 // Screen 1, Upload (entries late swap): drop or choose the DraftKings entries file, use the last upload, recent uploads. The file is kept on
 // disk by the server, so the screen says so and does not claim it stays in the tab. The board-age warning stays.
-import { esc } from "./lsw-common.js?v=2ded971445ca";
-import { shortTime } from "./board-util.js?v=2ded971445ca";
+import { esc } from "./lsw-common.js?v=9a81e614b40f";
+import { shortTime } from "./board-util.js?v=9a81e614b40f";
 
 const STEPS = [
   [

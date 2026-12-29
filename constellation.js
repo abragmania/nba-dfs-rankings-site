@@ -4,15 +4,15 @@
 // sortable table) is a small secondary toggle. The rail keeps the lineup, the running totals and the optimizer's own finishes (the Cash optimizer with the locked men hand-picked: POST /optimize handPicks, no second
 // optimizer). At the start the middle holds Top plays tonight as planets. The order is the cash ranks' (cash-rank.js: the share of the near-optimal lineups), never raw projection. A man who does not fit is a dim grey planet in his ranked place
 // with why: over by $X, no spot left for a C, or both (constellation-math.js). Wiring follows the Log tab (log-tab.js); Save writes the lineup the way the Lineups tab does (POST /lineups).
-import { SLOTS, SALARY_CAP } from "./slots.js?v=2ded971445ca";
-import { cashRanks, leaveOut } from "./cash-rank.js?v=2ded971445ca";
-import { createShareAsk } from "./cash-share.js?v=2ded971445ca";
-import { createHeads } from "./head-src.js?v=2ded971445ca";
-import { createOddsClock } from "./q-odds.js?v=2ded971445ca";
-import { withWhatif } from "./build-progress.js?v=2ded971445ca";
-import { changeWords } from "./whatif-layer.js?v=2ded971445ca";
-import { esc } from "./board-util.js?v=2ded971445ca";
-import { buildRows, bigOuts, teamSituation } from "./constellation-rows.js?v=2ded971445ca";
+import { SLOTS, SALARY_CAP } from "./slots.js?v=9a81e614b40f";
+import { cashRanks, leaveOut } from "./cash-rank.js?v=9a81e614b40f";
+import { createShareAsk } from "./cash-share.js?v=9a81e614b40f";
+import { createHeads } from "./head-src.js?v=9a81e614b40f";
+import { createOddsClock } from "./q-odds.js?v=9a81e614b40f";
+import { withWhatif } from "./build-progress.js?v=9a81e614b40f";
+import { changeWords } from "./whatif-layer.js?v=9a81e614b40f";
+import { esc } from "./board-util.js?v=9a81e614b40f";
+import { buildRows, bigOuts, teamSituation } from "./constellation-rows.js?v=9a81e614b40f";
 import {
   EMPTY,
   applyFinish,
@@ -26,6 +26,8 @@ import {
   menOf,
   finishRequest,
   pickFinishes,
+  FINISHES,
+  spreadBoxes,
   sortRows,
   tierPool,
   parseCols,
@@ -36,7 +38,7 @@ import {
   LIST_COLUMNS,
   colOf,
   fitsSlot,
-} from "./constellation-math.js?v=2ded971445ca";
+} from "./constellation-math.js?v=9a81e614b40f";
 import {
   planetInner,
   previewInner,
@@ -52,8 +54,8 @@ import {
   lastName,
   K,
   leftText,
-} from "./constellation-view.js?v=2ded971445ca";
-import { keyed, tween, pulse, flyFrom, reduced } from "./constellation-dom.js?v=2ded971445ca";
+} from "./constellation-view.js?v=9a81e614b40f";
+import { keyed, tween, pulse, flyFrom, reduced } from "./constellation-dom.js?v=9a81e614b40f";
 
 const POS = {
   PG: [12.5, 18],
@@ -73,8 +75,8 @@ const PD = [2.8, 2.5],
     ["#d9b46a", "#8a6212", 0.5],
     ["#bfa070", "#6a4e12", 0.3],
   ],
-  PX = [-3.4, 3.4],
-  PY = [6.9, 7.5];
+  PX = [-3, 3],
+  PY = { top: [6.9, 7.5], bottom: [9, 9.6] }; // under a top star, over a bottom one (further: the preview's name stands between it and the star's face)
 // the fan: rings of planets around the focused star, best first from the top, clockwise (rem; rx wider than ry, the stage being wide)
 const RING = {
     1: { rx: 10, ry: 6.3, w: "CORE" },
@@ -88,6 +90,18 @@ const ringAt = (n, R, k, off = 0.5) => {
   const a = ((-90 + (360 / n) * (k + off)) * Math.PI) / 180;
   return [R.rx * Math.cos(a), R.ry * Math.sin(a)];
 }; // n planets evenly round a ring, none at the top where its label sits
+/** The room a fanned planet takes (rem) from its circle's centre: the circle and its tier word above; the name on two lines, the salary, the reasons he does not fit and "if sits" below. */
+const planetBox = (x, y, d, r, fit) => {
+  const reasons = fit.ok && !fit.noSpot ? 0 : (fit.noSpot ? 1 : 0) + (fit.over > 0 ? 1 : 0),
+    longest = Math.max(...r.p.name.split(/\s+(.*)/).map((w) => w.length));
+  return {
+    x,
+    y,
+    hw: Math.max(d / 2 + 1.6, (longest * 0.46 + 1.3) / 2, fit.noSpot ? 4.4 : 0), // the + reaches past the circle's side
+    up: d / 2 + 1.4,
+    down: d / 2 + 4.3 + 1.1 * reasons + (r.q ? 1.2 : 0),
+  };
+};
 const TOP_N = [8, 8, 8, 8]; // Top plays tonight: Core and Strong only, at most 8, gone from four slots filled
 const SORTS = [
   ["cash", "Cash score"],
@@ -116,7 +130,7 @@ const SHELL = `<div class="cv"><div class="cv-main"><div class="cv-bar"><h1>LINE
 ${SLOTS.map((s) => `<div class="cv-sys" data-sys="${s}" style="--x:${POS[s][0]}%;--y:${POS[s][1]}%"><div class="cv-rings" data-rings="${s}"></div><div class="cv-orbit" data-orbit="${s}"></div><div class="cv-fan" data-fan="${s}"></div><div class="cv-star" data-cvstar="${s}" role="button" tabindex="0"></div></div>`).join("")}
 <div class="cv-top"><div class="cv-toph"><h2>Top plays tonight</h2><button class="cv-btn sm" data-cvlocks hidden>Start from locks</button><span class="cv-topn"></span></div><span class="cv-tlab c">CORE</span><span class="cv-tlab s">STRONG</span><div class="cv-topg"></div></div><div class="cv-detail" aria-hidden="true"></div></div></div>
 <aside class="cv-rail"><div class="cv-rh"><h2>Your lineup</h2><button class="cv-btn sm" data-cvreset>Reset</button></div><div class="cv-ll">${SLOTS.map((s) => `<div class="cv-lr" data-rrow="${s}" role="button" tabindex="0"></div>`).join("")}</div>
-<div class="cv-sum"><div><b data-t="proj">0.0</b>proj</div><div><b data-t="left">$50.0K</b>left</div><div><b data-t="val">—</b>avg value</div><div><b data-t="n">0/8</b>filled</div></div><div class="cv-wi" hidden></div><div class="cv-shape"></div><div class="cv-acts"><button class="cv-btn" data-cvfill disabled>Fill in this finish</button><button class="cv-btn go" data-cvsave disabled>Save lineup</button></div><div class="cv-hov"></div>
+<div class="cv-side"><div class="cv-sum"><div><b data-t="proj">0.0</b>proj</div><div><b data-t="left">$50.0K</b>left</div><div><b data-t="val">—</b>avg value</div><div><b data-t="n">0/8</b>filled</div></div><div class="cv-wi" hidden></div><div class="cv-shape"></div><div class="cv-acts"><button class="cv-btn" data-cvfill disabled>Fill in this finish</button><button class="cv-btn go" data-cvsave disabled>Save lineup</button></div><div class="cv-hov"></div></div>
 <h2 class="cv-fh">Suggested finishes</h2><div class="cv-fin"></div><div class="cv-finnote"></div><div class="cv-foot"></div></aside>
 <div class="cv-panel" aria-hidden="true"><div class="cv-scrim" data-cvclose></div><div class="cv-pbox" role="dialog" aria-label="The ranked list"><div class="ph"><span class="big"></span><span class="sub"></span><span class="sp"></span>
 <label class="cv-sortsel">Sort <select data-cvsortsel>${SORTS.map(([k, w]) => `<option value="${k}">${w}</option>`).join("")}</select></label><button class="cv-btn sm" data-cvdir title="Reverse the order"></button>
@@ -312,6 +326,7 @@ export function createConstellation(deps) {
     const fin = ghostFinish(),
       ghost = st.focus || !fin || !st.cgPicked ? null : fin; // a finish's names show on the stars and in the rail only once he has picked that finish (3:30 PM 12-11: nobody twice on screen)
     if (!lastSlot()) st.pickedLast = null; // his pick on the last slot holds only until the number of open slots changes
+    renderFocusBar(x); // first too: an open star's bar is taller than the title's, and the fan is laid out in the stage it leaves
     renderStage(x, t, ghost);
     renderTop(x, t);
     scheduleFinishes(x, t); // before the rail draws: the finishes shown are always for the lineup on show (code review 12-11, item 1)
@@ -347,7 +362,7 @@ export function createConstellation(deps) {
         g = ghost?.seat[i] ? ghost.men.find((m) => m.dk_id === ghost.seat[i]) : null,
         sys = $(`[data-sys="${s}"]`);
       sys.classList.toggle("foc", s === st.focus);
-      const html = starInner(s, r, t.avgOpen, r ? 0 : eligible(s).length, g, r ? x.src(r) : null);
+      const html = starInner(s, r, r ? 0 : eligible(s).length, g, r ? x.src(r) : null);
       if (star._h !== html) {
         star.innerHTML = html;
         star._h = html;
@@ -361,14 +376,14 @@ export function createConstellation(deps) {
       const prev = [],
         fan = [];
       if (!r && plan.get(s)) {
-        const sg = TOP_ROW.has(s) ? -1 : 1;
+        const top = TOP_ROW.has(s); // toward the middle of the stage, where there is room: outward they ran off a 947 high window
         plan.get(s).forEach((c, k) => {
           const [c1, c2, gl] = PCOL[k];
           prev.push({
             key: `${s}:${c.id}`,
             inner: previewInner(c, k, x.src(c)),
             cls: c.tag ? "lit" : "",
-            style: `left:${PX[k]}rem;top:${sg * PY[k]}rem;--d:${PD[k]}rem;--c1:${c1};--c2:${c2};--g:${gl}rem;--k:${k}`,
+            style: `left:${PX[k]}rem;top:${top ? PY.top[k] : -PY.bottom[k]}rem;--d:${PD[k]}rem;--c1:${c1};--c2:${c2};--g:${gl}rem;--k:${k}`,
             attrs: { "data-pfocus": s, "data-pl": c.id },
             rs: "",
           });
@@ -389,30 +404,57 @@ export function createConstellation(deps) {
             ? ranked.slice(8)
             : pool.filter((c) => tiers.get(c.id) === 3 || (tiers.get(c.id) === 2 && !fits.get(c.id).ok));
         st.moreN = rest.length;
+        // the rings are drawn to the stage: in from the sides where it is narrow, a little taller where it has the height
+        const stage = $(".cv-stage"),
+          halfW = stage.clientWidth / remPx() / 2,
+          halfH = stage.clientHeight / remPx() / 2,
+          kx = Math.min(1, (halfW - 4.2) / RING[3].rx),
+          ky = Math.min(1.15, (halfH - 6) / RING[3].ry),
+          R = (tier) => ({ rx: RING[tier].rx * kx, ry: RING[tier].ry * ky }),
+          seats = [];
         const put = (list, tier, k0 = 0) =>
           list.forEach((c, k) => {
-            const [px, py] = ringAt(list.length, RING[tier], k, tier === 2 ? 0.25 : 0.5), // Strong is staggered a quarter step from Core: no two planets or labels meet at the bottom (visual QA 12-11, item 3)
-              [c1, c2, gl] = TCOL[tier],
-              f = fits.get(c.id),
+            const [px, py] = ringAt(list.length, R(tier), k, tier === 2 ? 0.25 : 0.5), // Strong is staggered a quarter step from Core: no two planets or labels meet at the bottom (visual QA 12-11, item 3)
               d = last
                 ? sizeByProj(ranked, c, TSIZE[tier][0], TSIZE[tier][1])
                 : sizeOf(x, c, TSIZE[tier][0], TSIZE[tier][1]);
-            fan.push({
-              key: `${s}:${c.id}`,
-              inner: planetInner(c, x.src(c), d, last ? 0 : tier), // Core and Strong are the cash ranks' words: not on the last slot's men, who go by projection
-              cls: `${f.ok ? "" : "off"}${c.tag ? " lit" : ""} t${tier} b${tier === 3 ? 2 : 0}`.trim(),
-              rs: reasonsHtml(f),
-              style: `left:${px.toFixed(2)}rem;top:${py.toFixed(2)}rem;--dx:${px.toFixed(2)}rem;--dy:${py.toFixed(2)}rem;--c1:${c1};--c2:${c2};--g:${gl}rem;--k:${(k + k0) % 5}`,
-              attrs: { "data-pl": c.id, "data-slot": s },
-            });
+            seats.push({ c, tier, d, k: (k + k0) % 5, box: planetBox(px, py, d, c, fits.get(c.id)) });
           });
         put(core, 1);
         put(strong, 2);
         const shown = st.more ? rest.slice(0, FALLBACK_SHOWN) : [];
         put(shown, 3);
-        const ring = (tier, n, word) =>
+        // no two planets' room may meet, nor the open star's in the middle, nor a ring's word at its top
+        const word = (tier, n) => (n ? [{ x: 0, y: -R(tier).ry, hw: tier === 3 ? 3.8 : 2.4, up: 0.6, down: 0.6 }] : []),
+          placed = spreadBoxes(
+            seats.map((q) => q.box),
+            {
+              halfW: halfW - 0.3,
+              halfH: halfH - 0.3,
+              fixed: [
+                { x: 0, y: 0, hw: 4.1, up: 4.1, down: 4.1 },
+                ...word(1, core.length),
+                ...word(2, strong.length),
+                ...word(3, shown.length),
+              ],
+            },
+          );
+        seats.forEach(({ c, tier, d, k }, i) => {
+          const { x: px, y: py } = placed[i],
+            [c1, c2, gl] = TCOL[tier],
+            f = fits.get(c.id);
+          fan.push({
+            key: `${s}:${c.id}`,
+            inner: planetInner(c, x.src(c), d, last ? 0 : tier), // Core and Strong are the cash ranks' words: not on the last slot's men, who go by projection
+            cls: `${f.ok ? "" : "off"}${c.tag ? " lit" : ""} t${tier} b${tier === 3 ? 2 : 0}`.trim(),
+            rs: reasonsHtml(f),
+            style: `left:${px.toFixed(2)}rem;top:${py.toFixed(2)}rem;--dx:${px.toFixed(2)}rem;--dy:${py.toFixed(2)}rem;--c1:${c1};--c2:${c2};--g:${gl}rem;--k:${k}`,
+            attrs: { "data-pl": c.id, "data-slot": s },
+          });
+        });
+        const ring = (tier, n, text) =>
           n
-            ? `<div class="cv-ring t${tier}" style="left:${-RING[tier].rx}rem;top:${-RING[tier].ry}rem;width:${2 * RING[tier].rx}rem;height:${2 * RING[tier].ry}rem"><span>${word}</span></div>`
+            ? `<div class="cv-ring t${tier}" style="left:${-R(tier).rx}rem;top:${-R(tier).ry}rem;width:${2 * R(tier).rx}rem;height:${2 * R(tier).ry}rem"><span>${text}</span></div>`
             : "";
         rings =
           ring(1, core.length, last ? "MOST POINTS" : "CORE") +
@@ -453,6 +495,8 @@ export function createConstellation(deps) {
     const core = rowOf2(1),
       strong = rowOf2(2).slice(0, Math.max(0, n - core.length));
     box.classList.toggle("nostrong", !strong.length);
+    box.classList.toggle("nocore", !core.length);
+    if (n && !core.length && !strong.length) box.classList.add("gone"); // no Top play fits what is left: no heading over an empty middle
     const lay = (list, tier, py) =>
       list.forEach((r, j) => {
         const px = (j - (list.length - 1) / 2) * (tier === 1 ? 11 : 9.6),
@@ -469,7 +513,19 @@ export function createConstellation(deps) {
       });
     lay(core, 1, -4.2);
     lay(strong, 2, 3.8); // the names are two lines
-    // --ts: how much larger the group is drawn where the stage has the room (constellation.css); the two words beside it move out with it
+    // --ts: how much larger or smaller the group is drawn so it fills the stage it has and stays inside it (its planets, their names and the word at their left); the two words beside it move out with it
+    const stage = $(".cv-stage"),
+      half = stage.clientWidth / remPx() / 2,
+      reach = Math.max((core.length - 1) * 5.5, (strong.length - 1) * 4.8, 0);
+    if (half > 0)
+      box.style.setProperty(
+        "--ts",
+        Math.min(
+          stage.clientHeight / remPx() >= 46 ? 1.2 : 1,
+          (half - 4.1) / (reach + 3.4),
+          (half - 0.3) / (reach + 4),
+        ).toFixed(3),
+      );
     $(".cv-tlab.c").style.left = `calc(50% + ${(-(core.length - 1) / 2) * 11 - 3.4}rem * var(--ts, 1))`;
     $(".cv-tlab.s").style.left = `calc(50% + ${(-(strong.length - 1) / 2) * 9.6 - 2.8}rem * var(--ts, 1))`;
     keyed($(".cv-topg"), items, { base: "cv-pl big", glide: false });
@@ -487,12 +543,13 @@ export function createConstellation(deps) {
 
   // ---- the rail ----
   function renderRail(x, t, ghost) {
+    const firstOpen = st.slots.findIndex((id) => !id);
     SLOTS.forEach((s, i) => {
       const id = st.slots[i],
         r = id ? rowOf(x, id) : null,
         g = !r && ghost?.seat[i] ? ghost.men.find((m) => m.dk_id === ghost.seat[i]) : null,
         n = $(`[data-rrow="${s}"]`),
-        html = railRow(s, r, t.avgOpen, g);
+        html = railRow(s, r, t.avgOpen, g, i !== firstOpen);
       if (n._h !== html) {
         n.innerHTML = html;
         n._h = html;
@@ -511,7 +568,7 @@ export function createConstellation(deps) {
       t.n < 2 ? "" : `Shape: ${shape}${shape === "mixed" ? " (not yet stars and scrubs, not balanced)" : ""}`;
     const sk = st.slots.join("."),
       fresh = st.fin?.data?.for === sk,
-      fins = t.n === 8 || !fresh ? [] : [...st.fin.data.top, ...(st.fin.data.stars ? [st.fin.data.stars] : [])];
+      fins = t.n === 8 || !fresh ? [] : st.fin.data.top;
     st.cg = Math.min(st.cg, Math.max(0, fins.length - 1));
     // the Cash optimizer ranks its finishes by his Build on setting: said where the ranking shows, as floor and points can disagree
     $(".cv-fh").textContent = deps.buildOn() === "floor" ? "Suggested finishes, ranked by floor" : "Suggested finishes";
@@ -577,8 +634,7 @@ export function createConstellation(deps) {
   const ghostFinish = () => {
     const f = st.fin?.data;
     if (!f || f.for !== st.slots.join(".")) return null;
-    const all = [...f.top, ...(f.stars ? [f.stars] : [])];
-    return all[Math.min(st.cg, all.length - 1)] ?? null;
+    return f.top[Math.min(st.cg, f.top.length - 1)] ?? null;
   };
 
   // ---- focus: the bar above the stage, and the secondary list ----
@@ -745,7 +801,7 @@ export function createConstellation(deps) {
           const slots = [...st.slots],
             byId = M?.pmap ?? new Map();
           try {
-            const out = await optimize(slots, 40);
+            const out = await optimize(slots, FINISHES);
             if (st.finKey !== key) return;
             st.fin = {
               busy: false,

@@ -28,13 +28,14 @@
 .card .cstrip .chd{flex:0 0 100%;align-self:stretch;text-align:center;padding:0.4375rem 0 0.3125rem;border-bottom:1px solid var(--ln);font-size:0.625rem;font-weight:700;letter-spacing:0.125rem;text-transform:uppercase;color:var(--mu)}
 .card .cstrip .cset .chd{flex:none} /* a column: a full basis would be its whole height */
 .card .cstrip .cbx{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:0.5rem 1.25rem}
-/* the figures he gets: three equal columns, the labels on one line and the numbers on one baseline */
-#card .crole .cget .crf{flex:0 0 100%;align-self:center;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto auto;row-gap:0.375rem;column-gap:0.5rem}
+/* the figures he gets: four columns (the projection's a little wider), the labels on one line and the numbers on one baseline */
+#card .crole .cget .crf{flex:0 0 100%;align-self:center;display:grid;grid-template-columns:minmax(0,1.25fr) repeat(3,minmax(0,1fr));grid-template-rows:auto auto;row-gap:0.375rem;column-gap:0.375rem}
+#card .crole .cget .cfg b.miss{color:var(--dim)}
 #card .crole .cget .cfg{display:grid;grid-row:span 2;grid-template-rows:subgrid;justify-items:center;align-items:baseline;line-height:1}
 #card .crole .cget .cfg i{font-size:0.625rem;letter-spacing:0.075rem;color:var(--mu)}
 #card .crole .cget .cfg b{line-height:1}
 #card .crole .cget .cfg-p b{font-size:2.25rem}
-#card .crole .cget .cfg-v b,#card .crole .cget .cfg-s b{font-size:1.5rem}
+#card .crole .cget .cfg-v b{font-size:1.35rem}
 /* where the minutes come from and what he has played: one small label over each value, in equal columns */
 .card .cstrip:has(.cset) .cinfo .ci{display:flex;flex-direction:column;align-items:center;gap:0.1875rem;white-space:nowrap}
 .card .cstrip:has(.cset) .cinfo .ci:empty{display:none} /* the injury tag's place with no tag: no column of its own */
@@ -106,7 +107,6 @@ body:not(.phone) #card .ch .acts button:active,#card .ch .a-cn:active{transform:
 .card .cvs .up{color:var(--gr)}.card .cvs .dn{color:var(--rd)}.card .cvs .dim{color:var(--mu)}.card .cvs .gapw{color:var(--am);font-style:normal}
 .card .cexp{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:0.25rem 1.5rem;font-size:0.75rem;color:var(--mu)}
 .card .cexp>span{display:inline-flex;align-items:center;gap:0.5rem}
-.card .cexp b{color:var(--tx);font-weight:800}
 /* the DK per minute section */
 .card .cfig{display:flex;flex-direction:column;align-items:flex-start;gap:0.375rem}
 .card .cfd{width:100%;max-width:26rem} /* narrower than the table above it: each label sits close to its figure on a wide screen (Adam 11:50 AM 12-24) */
@@ -117,13 +117,13 @@ body:not(.phone) #card .ch .acts button:active,#card .ch .a-cn:active{transform:
 .card .cfd[open]>summary::before{content:"▾"}
 .card .cfbar{flex:none;display:inline-block;width:0.1875rem;height:0.8125rem;background:var(--am);border-radius:0.125rem}
 .card .cfl{font-size:0.75rem;color:var(--am);text-transform:uppercase;letter-spacing:0.0625rem;font-weight:800;white-space:nowrap}
-.card .cfs{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 0.375rem;margin-left:0.25rem;font-size:0.75rem;color:var(--mu);font-variant-numeric:tabular-nums}
-.card .cff i{font-style:normal;font-size:0.625rem;color:var(--dim);text-transform:uppercase}
-.card .cff b{color:var(--tx);font-weight:800}
-.card .cff b i{text-transform:none}
-.card .cff b .up,.card .cff b .dn{font-style:normal}
-.card .cff b .up{color:var(--gr)}.card .cff b .dn{color:var(--rd)}
-.card .cfdot{color:var(--dim)}
+.card .cfs{margin-left:0.25rem;font-size:0.75rem;color:var(--mu);font-variant-numeric:tabular-nums}
+/* the shut section's one line: tonight's figure and how far it stands from his season's */
+.card .cfs b{color:var(--tx);font-weight:800}
+.card .cfs b.up{color:var(--gr)}.card .cfs b.dn{color:var(--rd)}
+body:not(.phone) #card .cfd{max-width:none} /* the line has the column; the opened table keeps its own width */
+body:not(.phone) #card .cf-tbl{max-width:26rem}
+body:not(.phone) #card .cfs{white-space:nowrap;margin-left:0.625rem;font-size:0.9375rem;color:var(--tx)}
 .card .cfd[open]>summary .cfs{display:none}
 .card .cf-tbl{width:100%;border-collapse:collapse;font-size:0.75rem;font-variant-numeric:tabular-nums;margin-bottom:0.25rem}
 .card .cf-tbl th,.card .cf-tbl td{height:auto;text-align:right;white-space:nowrap}
@@ -200,7 +200,7 @@ body.phone #card .cstrip .cset .crb .mstep input{width:4rem;font-size:1.25rem} /
 body.phone #card .cstrip .crole>.cset{padding-left:0.25rem;padding-right:0.25rem}
 body.phone #card .cset .cbx{column-gap:0.75rem}
 body.phone #card .crole .cget .cfg-p b{font-size:2rem}
-body.phone #card .crole .cget .cfg-v b,body.phone #card .crole .cget .cfg-s b{font-size:1.25rem}
+body.phone #card .crole .cget .cfg-v b{font-size:1.25rem}
 /* the opponent's seven stats as one even row of cells, the stat's name over its effect */
 .card .cfx .oxc{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0.125rem}
 .card .cfx .oxk{flex-direction:column;align-items:center;gap:0;padding:0.125rem 0;font-size:0.6875rem;white-space:nowrap}
@@ -217,7 +217,6 @@ body.phone #card .crole .cget .cfg-v b,body.phone #card .crole .cget .cfg-s b{fo
 .ox-r1{background:color-mix(in srgb,var(--rd) 14%,transparent);color:var(--rd)}.ox-r2{background:color-mix(in srgb,var(--rd) 28%,transparent);color:var(--rd)}.ox-r3{background:color-mix(in srgb,var(--rd) 46%,transparent);color:#fff}
 .ox-n{color:var(--mu)}
 .oxk.ox-g1 i,.oxk.ox-g2 i,.oxk.ox-g3 i,.oxk.ox-r1 i,.oxk.ox-r2 i,.oxk.ox-r3 i{color:inherit;opacity:0.8}
-.card .cff.oxn b{color:inherit}
 /* a phone's DK per minute: the table is no wider than the screen. The rows start nearer the edge, the seven stat cells get the whole width, and the gap box takes its own line
    under the two totals, so no total is pushed off (the look sweep of 12-26) */
 body.phone #card .cfig .cf-tbl td:first-child,body.phone #card .cfig .cf-tbl tr.tn td{padding-left:0.25rem;padding-right:0.25rem}

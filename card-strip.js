@@ -1,11 +1,11 @@
 // The player card's control strip (Adam 4:02-4:03 PM 12-10): right under the header and never collapsed, the role buttons and minutes boxes (card-role.js draws them into the slot) and, packed beside
-// them, what else is known about his minutes and status (ours against TwoGun's is the table under it, card-figures.js): where our minutes come from, his usual minutes and tonight's change, his last game's minutes and role
-// and his last 3 games' minutes average, his status tag, and whether his lineup spot is confirmed or expected. Small labels, bold values, explanations in hovers; DOM-free strings, tested in node.
+// them, what else is known about his minutes and status (ours against TwoGun's is the table under it, card-figures.js): our two minutes models (the list's Min 1 and Min 2), his usual minutes and tonight's change,
+// his last game's minutes and role and his last 3 games' minutes average, his status tag, and whether his lineup spot is confirmed or expected. Small labels, bold values, explanations in hovers; DOM-free strings, tested in node.
 // A missing figure is the board's dash with its reason, never zero (RULES R1, G62).
-import { esc, wholeText, sgnMin, figSourceWord, statusBadge } from "./board-util.js?v=2ded971445ca";
-import { minChg } from "./player-table.js?v=2ded971445ca";
-import { isNum } from "./figures.js?v=2ded971445ca";
-import { dcls } from "./console-model.js?v=2ded971445ca";
+import { esc, wholeText, sgnMin, figSourceWord, statusBadge } from "./board-util.js?v=9a81e614b40f";
+import { minChg, FIG_COLS } from "./player-table.js?v=9a81e614b40f";
+import { isNum } from "./figures.js?v=9a81e614b40f";
+import { dcls } from "./console-model.js?v=9a81e614b40f";
 
 /** His recent minutes from the season's log (newest first): { last: { min, started }, avg3, n } or { why } when the log is not usable. Pure. */
 export function recentMinutes(log) {
@@ -35,8 +35,18 @@ export function stripInfoHtml(p, { dash, log = { state: "idle" }, chip = null, i
     ? `${wholeText(rec.last.min)}${typeof rec.last.started === "boolean" ? ` <small class="cirole">${rec.last.started ? "started" : "bench"}</small>` : ""}` // not in the box score: the minutes alone, counted under the game log
     : dash(rec.why);
   const badge = statusBadge(p, inj, settled);
+  // The Player list's Min 1 and Min 2 (player-table.js figCell): the same fields, to the tenth, each with the list's words
+  const model = (label, key, v, note, title) =>
+    c(label, isNum(v) ? v.toFixed(1) : dash(off ?? note ?? FIG_COLS[key].title), title);
   return [
-    src ? c("from", esc(src), `Whose minutes the board shows: ${src}`) : "",
+    model(
+      "min 1",
+      "main_min",
+      p.ours?.main_minutes,
+      null,
+      `${FIG_COLS.main_min.head}${src ? `. The minutes the board shows are: ${src}` : ""}`,
+    ),
+    model("min 2", "new_min", p.new_min, p.new_min_note, p.new_min_note ?? FIG_COLS.new_min.head),
     c(
       "usual",
       `${n(p.min_usual, p.min_usual_note ?? "no usual minutes for him in this slate")}${chg !== null && isNum(p.min_usual) ? ` <i class="${dcls(chg)}">${sgnMin(chg)}</i>` : ""}`,

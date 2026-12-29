@@ -2,17 +2,18 @@
 // same console work as the console's own controls (console-card.js); the Min box writes his minutes for tonight's board exactly as the Player list's stepper does (boardMinutes, Adam 12:56 PM 12-23),
 // so the board, the Cash ranks and GM Mode show it at once. Each other change goes to the board by itself, as the console's own changes do;
 // a change the send would hold back is taken back and said. Typed numbers are his: never scaled, never refused (0 to the pin limits). roleBoxHtml is DOM-free; cardRoles wires it.
-import { esc, figSourceWord, money } from "./board-util.js?v=2ded971445ca";
-import { stepHtml, stepMinutes, wholeText, rateStepHtml, stepRate } from "./min-step.js?v=2ded971445ca";
-import { ROLES, ROLE_LABEL, ROLE_SHORT } from "./console-roles.js?v=2ded971445ca";
-import { PIN_MAX } from "./override-limits.js?v=2ded971445ca";
-import { isNum, valuePer1k } from "./figures.js?v=2ded971445ca";
-import { basisText, medianFlag } from "./console-render.js?v=2ded971445ca";
-import { typedText } from "./console-model.js?v=2ded971445ca";
-import { adjShown } from "./console-engine.js?v=2ded971445ca";
-import { clearQueued, isPending, STUCK_MS } from "./instant-pins.js?v=2ded971445ca";
-import { pickLineHtml } from "./console-picks.js?v=2ded971445ca";
-import { boardFigures } from "./card-figures.js?v=2ded971445ca";
+import { esc, figSourceWord } from "./board-util.js?v=9a81e614b40f";
+import { stepHtml, stepMinutes, wholeText, rateStepHtml, stepRate } from "./min-step.js?v=9a81e614b40f";
+import { ROLES, ROLE_LABEL, ROLE_SHORT } from "./console-roles.js?v=9a81e614b40f";
+import { PIN_MAX } from "./override-limits.js?v=9a81e614b40f";
+import { isNum, valuePer1k } from "./figures.js?v=9a81e614b40f";
+import { basisText, medianFlag } from "./console-render.js?v=9a81e614b40f";
+import { typedText } from "./console-model.js?v=9a81e614b40f";
+import { adjShown } from "./console-engine.js?v=9a81e614b40f";
+import { clearQueued, isPending, STUCK_MS } from "./instant-pins.js?v=9a81e614b40f";
+import { pickLineHtml } from "./console-picks.js?v=9a81e614b40f";
+import { boardFigures } from "./card-figures.js?v=9a81e614b40f";
+import { FIG_COLS } from "./player-table.js?v=9a81e614b40f";
 
 /**
  * His minutes for tonight's board, the one write the Player list's Min stepper makes (board-players.js stepRowMinutes: boardMarks.setPin, its undo chip: boardMarks.drop), for the card's Min box and the
@@ -93,13 +94,12 @@ export function rateShown(r, board) {
 }
 
 /**
- * The three figures the eye goes to beside the Min and DK/min boxes (Adam 12-21): the projection, his value as a multiple (projection per $1,000, figures.js
- * valuePer1k) and his salary. No salary, no value; a salary known only as text shows as text. man: the header's man or the console's. value: the board's value for him (card-figures.js
- * boardFigures, the Ours row's) when the card has his board row, else left out and worked from the console's projection.
+ * The four figures the eye goes to beside the Min and DK/min boxes: the projection, his value as a multiple (projection per $1,000, figures.js valuePer1k), his floor and his Comb%.
+ * man: the header's man or the console's (his salary works the value). value: the board's value for him (card-figures.js boardFigures, the Ours row's) when the card has his board row, else left out and
+ * worked from the console's projection. board: his row as the Player list draws it (his floor, floor_why, proj_own and our_own_note are the list's own figures, in the mode on show); null with none.
  */
-export function figGroup(r, proj, man, value) {
+export function figGroup(r, proj, man, value, board = null) {
   const sal = Number.isInteger(man?.salary) && man.salary > 0 ? man.salary : null;
-  const salText = sal !== null ? money(sal) : (man?.salary_text ?? null);
   const val = r.out
     ? null
     : value !== undefined
@@ -108,12 +108,38 @@ export function figGroup(r, proj, man, value) {
         : null
       : valuePer1k(isNum(r.proj) ? r.proj : null, sal);
   const pin = r.pinned.m || r.pinned.a || r.pinned.d || r.pinned.r ? " pin" : "";
+  // a missing figure is the board's dash with its reason in the hover, never zero
   const fig = (cls, label, text, title) =>
-    `<span class="cfg ${cls}${pin && cls === "cfg-p" ? pin : ""}"${title ? ` title="${esc(title)}"` : ""}><i>${label}</i><b>${esc(text)}</b></span>`;
+    `<span class="cfg ${cls}${pin && cls === "cfg-p" ? pin : ""}"${title ? ` title="${esc(title)}"` : ""}><i>${label}</i><b${text === MISS ? ' class="miss"' : ""}>${esc(text)}</b></span>`;
+  const off =
+    man?.dk_id === null || board?.dk_id === null ? "he is on the Out list, not in this slate's player pool" : null;
+  const floor = isNum(board?.floor) ? board.floor.toFixed(1) : MISS;
+  const own = isNum(board?.proj_own) ? `${board.proj_own.toFixed(1)}%` : MISS;
+  const ownWhy =
+    own === MISS
+      ? (off ?? board?.our_own_note ?? FIG_COLS.proj_own.title)
+      : board.ovr?.proj_own != null
+        ? "Comb%: your number"
+        : (board.our_own_note ?? "Comb%: projected ownership, the average of AB% and TG%");
   return (
-    `<span class="crf">${fig("cfg-p", "Proj", proj, `Projection = minutes × DK per minute. Minutes come from: ${basisText(r)}`)}` +
-    (val === null ? "" : fig("cfg-v", "Value", `${val.toFixed(2)}x`, "Projection per $1,000 of salary")) +
-    (salText ? fig("cfg-s", "Salary", salText, "DraftKings salary") : "") +
+    `<span class="crf">${fig("cfg-p", "Proj", proj, proj === MISS ? (off ?? board?.proj_note ?? "no projection in this pull") : `Projection = minutes × DK per minute. Minutes come from: ${basisText(r)}`)}` +
+    fig(
+      "cfg-v",
+      "Value",
+      val === null ? MISS : `${val.toFixed(2)}x`,
+      val !== null
+        ? "Projection per $1,000 of salary"
+        : r.out
+          ? "he is Out, so no value"
+          : (off ?? "no projection or salary, so no value"),
+    ) +
+    fig(
+      "cfg-v cfg-fl",
+      "Floor",
+      floor,
+      floor === MISS ? (off ?? (board?.floor_why || FIG_COLS.floor.title)) : board.floor_why,
+    ) +
+    fig("cfg-v cfg-own", "Comb%", own, ownWhy) +
     `</span>`
   );
 }
@@ -170,7 +196,7 @@ export function roleBoxHtml(v, state = {}) {
   return (
     // Two panels (Adam 12-22): what he sets, and what he gets for it; the card's information line joins the second (card-stats.css)
     `${head}<div class="cset"><span class="chd">You set</span><div class="csegr">${seg}<span class="crname ${r.out ? "out" : esc(r.role ?? "")}">${esc(r.out ? ROLE_LABEL.out : (ROLE_LABEL[r.role] ?? ""))}</span></div><div class="cbx">${boxOf("m", minShown, wholeText)}${boxOf("d", rateShown(r, b), (x) => x.toFixed(2))}</div></div>` +
-    `<div class="cget"><span class="chd">You get</span>${figGroup(r, proj, b ?? p, own ? own.value : undefined)}${medianFlag(r)}</div>${pickLineHtml(v.team, v.id, v.pick, { attr: "data-crpick", label: "His Starter mark replaces" })}` +
+    `<div class="cget"><span class="chd">You get</span>${figGroup(r, proj, b ?? p, own ? own.value : undefined, b)}${medianFlag(r)}</div>${pickLineHtml(v.team, v.id, v.pick, { attr: "data-crpick", label: "His Starter mark replaces" })}` +
     `${differ}${moves}${err}` +
     `<div class="crr"><span class="crsaid">${state.busy ? "Sending to the board…" : esc(landedText(v, state.landed) ?? state.said ?? "")}</span></div>${refusal}${notes}`
   );
