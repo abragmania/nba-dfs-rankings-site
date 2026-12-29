@@ -1,6 +1,6 @@
 {
-  "publishedAt": "2026-12-29T23:41:07.218Z",
-  "sourceCommit": "15a0b19d00189ec4ee3eab9baccea69e270feeca",
+  "publishedAt": "2026-12-29T23:43:22.998Z",
+  "sourceCommit": "65566886f7cf308bc26dcef130e3f667be6dce41",
   "latest": {
     "slate": "2026-12-29-main",
     "players": 316,
@@ -20,10 +20,10 @@
   },
   "pull_facts": {
     "last_check": {
-      "checked_at": "2026-12-29T23:37:10.915Z",
+      "checked_at": "2026-12-29T23:42:05.336Z",
       "result": "pulled",
       "slate": "2026-12-29-main",
-      "board_updated": "Tue, Dec 29, 5:33 PM CT"
+      "board_updated": "Tue, Dec 29, 5:38 PM CT"
     },
     "public_reads": {
       "espn_lines": {
