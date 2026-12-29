@@ -1,21 +1,21 @@
 // Reads slates and reads/writes picks (locked and excluded players, per mode), the working lineup and saved lineups. Pure file access under the data root; no HTTP here.
 // Data root: NBADFS_DATA_DIR when set, else the repo's data/ folder (read on every call, as server/lib/log.js does).
-import fs from "../../site/shim/fs.js?v=e31615b01e75";
-import path from "../../site/shim/path.js?v=e31615b01e75";
-import { dataDir } from "../../site/shim/log.js?v=e31615b01e75";
-import { writeFileAtomic } from "../../site/shim/atomic.js?v=e31615b01e75";
-import { BadInputError, asBadInput } from "../lib/bad-input.js?v=e31615b01e75";
-import { SLOTS, checkLineup, setKey, arrangeForLateSwap } from "../../slots.js?v=e31615b01e75";
-import { BUILD_ON } from "../../floor.js?v=e31615b01e75";
-import { slateRefMs } from "../../board-util.js?v=e31615b01e75";
-import { noNamesOk, noOf, NO_NAMES_RULE } from "../../recent-builds.js?v=e31615b01e75";
-import { TAG_MAX } from "../../saved-panel.js?v=e31615b01e75";
-import { applyHis, joinRowMen, statusFree, outNames } from "./out-pool.js?v=e31615b01e75";
-import { MODES as SPLIT_MODES, readModeFile, saveModeFile, modeTrouble, badBase } from "./mode-file.js?v=e31615b01e75";
+import fs from "../../site/shim/fs.js?v=2ded971445ca";
+import path from "../../site/shim/path.js?v=2ded971445ca";
+import { dataDir } from "../../site/shim/log.js?v=2ded971445ca";
+import { writeFileAtomic } from "../../site/shim/atomic.js?v=2ded971445ca";
+import { BadInputError, asBadInput } from "../lib/bad-input.js?v=2ded971445ca";
+import { SLOTS, checkLineup, setKey, arrangeForLateSwap } from "../../slots.js?v=2ded971445ca";
+import { BUILD_ON } from "../../floor.js?v=2ded971445ca";
+import { slateRefMs } from "../../board-util.js?v=2ded971445ca";
+import { noNamesOk, noOf, NO_NAMES_RULE } from "../../recent-builds.js?v=2ded971445ca";
+import { TAG_MAX } from "../../saved-panel.js?v=2ded971445ca";
+import { applyHis, joinRowMen, statusFree, outNames } from "./out-pool.js?v=2ded971445ca";
+import { MODES as SPLIT_MODES, readModeFile, saveModeFile, modeTrouble, badBase, laterThan } from "./mode-file.js?v=2ded971445ca";
 
 export const SLATE_NAME = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+$/;
-export { MAX_LOCKED } from "../../merge-saves.js?v=e31615b01e75"; // one copy: the page caps a merged save with it too
-import { MAX_LOCKED, applySlotDiff, applyPickDiff, capLocks } from "../../merge-saves.js?v=e31615b01e75";
+export { MAX_LOCKED } from "../../merge-saves.js?v=2ded971445ca"; // one copy: the page caps a merged save with it too
+import { MAX_LOCKED, applySlotDiff, applyPickDiff, capLocks } from "../../merge-saves.js?v=2ded971445ca";
 
 export const dataRoot = dataDir;
 
@@ -408,6 +408,8 @@ export function saveWorking(slate, mode, slots, base = undefined) {
 // `slots` is the lineup slot for slot, as the page shows it, its DK file and its spots write it, and Late swap starts from it: nothing re-seats
 // it after the save. `late` is { started, lock } (dk_ids) for a lineup saved from a Late Optimize run, null for any other; a lineup saved
 // before 12-15 has no `late` at all: whether it came from a Late run is then unknown, never guessed here.
+// The file's `removed` ({ a lineup's identity: when he deleted it }) is there only once he has deleted one, and only for lineups not saved again since: with it a merge with his other computer's
+// file knows a deleted lineup from one never there (saved-merge.js).
 export const MAX_SAVED = 1000; // per slate (shown lineups, copies in an older file not counted); room for two full builds of 500 (slots.js MAX_COUNT)
 const LABEL_MAX = 40; // the name box's own limit (board/saved-panel.js NAME_MAX; a test holds the two to each other)
 export { TAG_MAX }; // a label put on many lineups at once is a short chip on each card (Adam 12-23); its one copy is the page's label box limit
@@ -417,11 +419,24 @@ const lineupsFile = (slate) => path.join(dataRoot(), "cache", "lineups", `${slat
 /** The saved file as stored, or an empty one. An unreadable file throws (the request becomes a 500), never an empty list. */
 function readLineupsFile(slate) {
   const file = lineupsFile(slate);
-  if (!fs.existsSync(file)) return { lineups: [], next_id: 1 };
+  if (!fs.existsSync(file)) return { lineups: [], next_id: 1, removed: {} };
   const saved = readJson(file);
   if (!saved || !Array.isArray(saved.lineups)) throw new Error(`cache/lineups/${slate}.json has no lineups list`);
   const top = Math.max(0, ...saved.lineups.map((l) => Number(l.id)).filter(Number.isInteger));
-  return { lineups: saved.lineups, next_id: Math.max(Number.isInteger(saved.next_id) ? saved.next_id : 1, top + 1) };
+  return {
+    lineups: saved.lineups,
+    next_id: Math.max(Number.isInteger(saved.next_id) ? saved.next_id : 1, top + 1),
+    removed: saved.removed && typeof saved.removed === "object" && !Array.isArray(saved.removed) ? saved.removed : {},
+  };
+}
+/** Writes the saved file whole, a deletion on record left out once its lineup is saved again. */
+function writeLineupsFile(slate, { next_id, lineups, removed }) {
+  const here = new Set(lineups.filter((l) => Array.isArray(l.slots)).map(identity)),
+    off = Object.entries(removed).filter(([k]) => !here.has(k));
+  writeFileAtomic(
+    lineupsFile(slate),
+    `${JSON.stringify({ slate, next_id, lineups, ...(off.length ? { removed: Object.fromEntries(off) } : {}) }, null, 1)}\n`,
+  );
 }
 
 /** A Late lineup's Started and Lock men checked against its slots: { value: { started, lock } } or { problem }. Each is a list of men of
@@ -662,7 +677,8 @@ export function addLineups(slate, items, slateData, { spots = null } = {}) {
       const id = String(file.next_id + done.saved);
       at.set(identity(it), lineups.length);
       fresh.add(id);
-      lineups.push({ id, mode: it.mode, slots, names, saved_at: now, late: it.late ?? null, ...fromBuild(it) });
+      const saved_at = laterThan(now, file.removed[identity(it)]); // after its own deletion, whichever computer's clock that was made by
+      lineups.push({ id, mode: it.mode, slots, names, saved_at, late: it.late ?? null, ...fromBuild(it) });
       done.saved += 1;
       continue;
     }
@@ -682,10 +698,7 @@ export function addLineups(slate, items, slateData, { spots = null } = {}) {
   const room = Math.max(0, MAX_SAVED - dedupeSaved(file.lineups).length);
   if (done.saved > room) return { over: true, room };
   if (done.saved || done.updated.length || done.recorded.length)
-    writeFileAtomic(
-      lineupsFile(slate),
-      JSON.stringify({ slate, next_id: file.next_id + done.saved, lineups }, null, 1) + "\n",
-    );
+    writeLineupsFile(slate, { ...file, next_id: file.next_id + done.saved, lineups });
   return { ...readLineups(slate, slateData), ...done };
 }
 
@@ -755,8 +768,7 @@ export function nameLineups(slate, names, slateData, { first = false } = {}) {
     return { ...l, label: names[id], label_at: at };
   });
   if (!known) return null;
-  if (moved)
-    writeFileAtomic(lineupsFile(slate), JSON.stringify({ slate, next_id: file.next_id, lineups }, null, 1) + "\n");
+  if (moved) writeLineupsFile(slate, { ...file, lineups });
   return readLineups(slate, slateData);
 }
 
@@ -786,8 +798,14 @@ export function removeLineups(slate, ids, slateData) {
     found = want.filter((id) => known.has(id));
   if (!found.length) return null;
   const gone = new Set(idsRemovedWithAll(slate, found));
-  const lineups = file.lineups.filter((l) => !gone.has(String(l.id)));
-  writeFileAtomic(lineupsFile(slate), JSON.stringify({ slate, next_id: file.next_id, lineups }, null, 1) + "\n");
+  const lineups = file.lineups.filter((l) => !gone.has(String(l.id))),
+    now = new Date().toISOString(),
+    removed = { ...file.removed };
+  // later than anything on the lineup itself, so a clock that is behind the other computer's never makes the deletion the older of the two
+  for (const l of file.lineups)
+    if (gone.has(String(l.id)) && Array.isArray(l.slots))
+      removed[identity(l)] = [l.saved_at, l.label_at, l.tag_at].reduce(laterThan, removed[identity(l)] ?? now);
+  writeLineupsFile(slate, { ...file, lineups, removed });
   return { ...readLineups(slate, slateData), removed: found.length, missing };
 }
 
@@ -812,8 +830,7 @@ export function tagLineups(slate, ids, text, slateData) {
     return { ...l, tag: text, tag_at: at };
   });
   if (!seen.size) return null;
-  if (tagged)
-    writeFileAtomic(lineupsFile(slate), JSON.stringify({ slate, next_id: file.next_id, lineups }, null, 1) + "\n");
+  if (tagged) writeLineupsFile(slate, { ...file, lineups });
   return { ...readLineups(slate, slateData), tagged, missing: [...want].filter((id) => !seen.has(id)) };
 }
 
@@ -834,7 +851,6 @@ export function moveToTop(slate, ids, slateData) {
     ...file.lineups.filter((l) => going.has(String(l.id))),
   ];
   const same = lineups.every((l, i) => l === file.lineups[i]);
-  if (!same)
-    writeFileAtomic(lineupsFile(slate), JSON.stringify({ slate, next_id: file.next_id, lineups }, null, 1) + "\n");
+  if (!same) writeLineupsFile(slate, { ...file, lineups });
   return { ...readLineups(slate, slateData), moved: found.length, missing: want.filter((id) => !known.has(id)) };
 }

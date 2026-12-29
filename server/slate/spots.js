@@ -1,6 +1,6 @@
 // Lineup spots (Adam, 2026-11-04): his contest entries map to spots (Cash, GPP #1, GPP #2 and up), and each spot holds exactly one
-// saved lineup. This file is spots -> lineups, per slate, in data/cache/spots/<slate>.json (beside the saved lineups; it stays on
-// this machine, never on GitHub):
+// saved lineup. This file is spots -> lineups, per slate, in data/cache/spots/<slate>.json (beside the saved lineups; sent to
+// GitHub with his saved work, as data/shared/spots/<slate>.json: saved-follow.js):
 //   { slate, spots: { "<name>": { lineup_id, slots, assigned_at, last? } } }
 // `slots` are the 8 DraftKings ids in slot order (PG SG SF PF C G F UTIL), exactly as the saved lineup keeps them and as the DK
 // file is written, copied from the saved lineup when the spot is assigned, so the spot still knows its lineup after the saved one
@@ -8,11 +8,11 @@
 // lineup that holds a spot is deleted the spot is emptied and what it held is kept under `last` ({ lineup_id, slots, assigned_at,
 // vacated_at, why }), nothing else keeps history. One lineup may hold several spots; a spot holds one lineup, so assigning moves
 // it. Pure file access and checks; the route is in server.js. Nothing else reads the file yet (the late swap screen will).
-import fs from "../../site/shim/fs.js?v=e31615b01e75";
-import path from "../../site/shim/path.js?v=e31615b01e75";
-import { dataRoot, hiddenIdAliases } from "./store.js?v=e31615b01e75";
-import { writeFileAtomic } from "../../site/shim/atomic.js?v=e31615b01e75";
-import { SLOTS } from "../../slots.js?v=e31615b01e75";
+import fs from "../../site/shim/fs.js?v=2ded971445ca";
+import path from "../../site/shim/path.js?v=2ded971445ca";
+import { dataRoot, hiddenIdAliases } from "./store.js?v=2ded971445ca";
+import { writeFileAtomic } from "../../site/shim/atomic.js?v=2ded971445ca";
+import { SLOTS } from "../../slots.js?v=2ded971445ca";
 import {
   cleanSpotName,
   SPOT_NAME_MAX,
@@ -20,7 +20,7 @@ import {
   MAX_TOTAL_SPOTS,
   hasRoomFor,
   isCashSpot,
-} from "../../spot-name.js?v=e31615b01e75";
+} from "../../spot-name.js?v=2ded971445ca";
 
 export { cleanSpotName, SPOT_NAME_MAX, MAX_SPOTS, MAX_TOTAL_SPOTS };
 const EMPTY = { lineup_id: null, slots: null, assigned_at: null };

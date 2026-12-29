@@ -5,13 +5,13 @@
 // problem said; it never stops a read.
 // The pull's learn step marks what it writes `learned`: it only ever adds to its own entries, never to one a person made. A person takes a wrong entry out by writing "off": true in it: it then joins
 // nobody, and the learn step never stores that spelling for that man again (deleting it would let the next pull learn it back).
-import fs from "../../site/shim/fs.js?v=e31615b01e75";
-import path from "../../site/shim/path.js?v=e31615b01e75";
-import { fileURLToPath } from "../../site/shim/url.js?v=e31615b01e75";
-import { dataDir } from "../../site/shim/log.js?v=e31615b01e75";
-import { identityKey, sameSuffix, suffixOf } from "./names.js?v=e31615b01e75";
-import { writeFileAtomic } from "../../site/shim/atomic.js?v=e31615b01e75";
-import { statOnce } from "./file-looks.js?v=e31615b01e75";
+import fs from "../../site/shim/fs.js?v=2ded971445ca";
+import path from "../../site/shim/path.js?v=2ded971445ca";
+import { fileURLToPath } from "../../site/shim/url.js?v=2ded971445ca";
+import { dataDir } from "../../site/shim/log.js?v=2ded971445ca";
+import { identityKey, sameSuffix, suffixOf } from "./names.js?v=2ded971445ca";
+import { writeFileAtomic } from "../../site/shim/atomic.js?v=2ded971445ca";
+import { statOnce } from "./file-looks.js?v=2ded971445ca";
 
 export const ALIAS_FILE = path.join("players", "aliases.json");
 const ID = /^[a-z][a-z0-9.'-]{2,15}$/;
@@ -247,6 +247,95 @@ export function mergeEntries(entries, additions) {
   return { men, added, refused };
 }
 
+const inOrder = (x, y) => (x < y ? -1 : x > y ? 1 : 0);
+const byAge = (x, y) =>
+  inOrder(String(x.at ?? ""), String(y.at ?? "")) || inOrder(JSON.stringify(x), JSON.stringify(y));
+/** Two entries' words as one: the longer when it holds the other, else both. */
+const bothWords = (x, y) => (!x || y?.includes(x) ? y : !y || x.includes(y) ? x : `${x}; ${y}`);
+/** A book's entries by what each is about: its man, the teams it is held to and whether the pull or a person wrote it. */
+function entriesByMan(men) {
+  const out = new Map();
+  for (const e of men) {
+    const about = entryProblem(e)
+      ? JSON.stringify(e)
+      : `${e.bbr_id ?? `no man: ${e.names.map(identityKey).sort().join(",")}`}|${formOf(e)}|${e.learned === true}`;
+    let n = 1;
+    while (out.has(`${about}#${n}`)) n++;
+    out.set(`${about}#${n}`, e);
+  }
+  return out;
+}
+/** One entry changed on either computer, as { one, more }: the spellings and evidence of both; one a person marked off stays off, and what the other holds beside it is kept as an entry of its own (more). */
+function mergeEntry(x, y) {
+  const [a, b] = [x, y].sort((p, q) => q.names.length - p.names.length || byAge(p, q)); // the fuller one first, so a merge met again changes nothing
+  if (JSON.stringify(a) === JSON.stringify(b)) return { one: a, more: [] };
+  if (Boolean(a.off) !== Boolean(b.off)) {
+    const [off, on] = a.off ? [a, b] : [b, a],
+      left = withoutOff(on, [off]);
+    return { one: off, more: left ? [left] : [] };
+  }
+  const one = { ...a };
+  for (const [k, v] of Object.entries(b)) if (!Object.hasOwn(one, k)) one[k] = v;
+  one.names = [...new Set([...a.names, ...b.names])];
+  for (const k of ["how", "evidence"]) if (a[k] || b[k]) one[k] = bothWords(a[k], b[k]);
+  return { one, more: [] };
+}
+/**
+ * The books of both computers ({ men, open, learn } as stored), each changed since the other had it, made into one entry by entry; the same two give the same book whichever is named first. The longer
+ * book's order stands, the rest after it. What the pull learned on one side only goes in by the rules a pull stores it by (mergeEntries): a man learned on both is there once, and a match whose spelling another
+ * man holds is listed under `open`. { doc, refused } or null when either is not a book. Pure.
+ */
+export function mergeAliasBooks(x, y) {
+  if (!Array.isArray(x?.men) || !Array.isArray(y?.men)) return null;
+  const [a, b] = [x, y].sort((p, q) => q.men.length - p.men.length || inOrder(JSON.stringify(p), JSON.stringify(q))),
+    A = entriesByMan(a.men),
+    B = entriesByMan(b.men),
+    base = [],
+    fresh = [];
+  for (const [k, e] of A) {
+    if (!B.has(k)) {
+      fresh.push(e);
+      continue;
+    }
+    const { one, more } = mergeEntry(e, B.get(k));
+    base.push(one);
+    fresh.push(...more);
+  }
+  for (const [k, e] of B) if (!A.has(k)) fresh.push(e);
+  fresh.sort(byAge);
+  const learned = fresh.filter((e) => e.learned && !e.off && !entryProblem(e));
+  base.push(...fresh.filter((e) => !learned.includes(e)));
+  const m = mergeEntries(
+    base.filter((e) => !entryProblem(e)),
+    learned,
+  );
+  let at = 0;
+  const all = base.map((e) => (entryProblem(e) ? e : m.men[at++])); // an entry that cannot be read is kept, for the board check to name
+  all.push(...m.men.slice(at));
+  const place = new Map([...A.keys()].map((k, i) => [k, i])),
+    men = [...entriesByMan(all)]
+      .sort(([p], [q]) => (place.get(p) ?? A.size) - (place.get(q) ?? A.size))
+      .map(([, e]) => e);
+  const lists = [a.open, b.open].map((l) => (Array.isArray(l) ? l : [])),
+    asked = (o) => `${o?.name}|${o?.why}`,
+    there = new Set(lists[1].map(asked)),
+    both = lists[0].filter((o) => there.has(asked(o)));
+  const others = [
+    ...lists.flat(),
+    ...m.refused.map((r) => ({
+      name: r.names[0],
+      names: r.names,
+      team: r.box_teams?.[0] ?? r.teams?.[0] ?? null,
+      slate: null,
+      why: `not stored: ${r.why}`,
+    })),
+  ].sort((p, q) => inOrder(JSON.stringify(p), JSON.stringify(q)));
+  const said = new Set(),
+    open = [...both, ...others].filter((o) => !said.has(asked(o)) && said.add(asked(o)));
+  const learn = [a.learn, b.learn].filter(Boolean).sort(byAge).at(-1) ?? null; // a failed step is never hidden by the other computer's good one; the next step that runs clears it
+  return { doc: { men, open, learn }, refused: m.refused.length };
+}
+
 /**
  * What the board's self-check names about the book (board-check.js, G62): { problem, conflicts: [words], open: [{ name, why }], learn: { slate, at, problem } | null }: a file problem, spellings
  * two men claim, the men left in question, and the pull's last learn step when it failed (kept in the book; held in this process when even the book could not be written).
@@ -288,10 +377,8 @@ export function noteLearn(status, root = dataDir()) {
   }
 }
 
-/** Writes the book (whole, through a temporary file). doc: { men, open, learn? (the pull's last failed learn step) }. */
-export function writeAliasBook(doc, root = dataDir()) {
-  const file = path.join(root, ALIAS_FILE);
-  fs.mkdirSync(path.dirname(file), { recursive: true });
+/** The book's text as its file holds it. doc: { men, open, learn? (the pull's last failed learn step) }. Pure. */
+export function aliasBookFile(doc) {
   const body = {
     schema: 1,
     about:
@@ -300,6 +387,12 @@ export function writeAliasBook(doc, root = dataDir()) {
     open: doc.open ?? [],
     learn: doc.learn ?? null,
   };
-  writeFileAtomic(file, `${JSON.stringify(body, null, 1)}\n`);
+  return `${JSON.stringify(body, null, 1)}\n`;
+}
+/** Writes the book (whole, through a temporary file). doc: aliasBookFile's. */
+export function writeAliasBook(doc, root = dataDir()) {
+  const file = path.join(root, ALIAS_FILE);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  writeFileAtomic(file, aliasBookFile(doc));
   cache.file = null;
 }

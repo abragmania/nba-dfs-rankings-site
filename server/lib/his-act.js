@@ -1,7 +1,7 @@
-// Which writes are Adam's own clicks, told where the page's request is received (the lead, 12-16: with both apps left open, the first thing he himself changes on the computer that is not active
-// makes it take over; pullnow/act-follow.js acts on it). A page writes by itself too (a build that ends, the Console's send after a pull, a browser's older settings going up), so each POST the
-// page makes says how long ago he last pressed a key or a button in it (board/act-stamp.js), and only one within ACT_MS of that counts. The app's own writes, a file that came down from GitHub
-// and a tool's request carry no such word, so none of them ever counts: the two computers cannot take over from each other in turn.
+// Which writes are Adam's own clicks, told where the page's request is received: the public site's publish follows his changes alone (pullnow/route.js hisActed, pullnow/autosave-run.js). A page
+// writes by itself too (a build that ends, the Console's send after a pull, a browser's older settings going up), so each POST the page makes says how long ago he last pressed a key or a button in
+// it (board/act-stamp.js), and only one within ACT_MS of that counts. The app's own writes, a file that came down from GitHub and a tool's request carry no such word, so none of them ever counts:
+// a file that comes down here never sends the site out again.
 
 export const ACT_HEADER = "x-his-act";
 /** How long after his last press a save is still his: the page's own wait before a save and its three tries while GitHub's data comes down, and no more. */

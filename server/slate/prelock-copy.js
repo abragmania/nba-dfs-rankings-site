@@ -1,12 +1,12 @@
 // The records as they stood at lock, for the back-tests (R5; Adam 11-18: the lineup check, the news apply and the resend go on after lock for every team whose game has not tipped, so the live files
 // change after lock). Before the first write at or after lock, a file whose own stamp is from before lock is copied byte for byte beside it (news/lineups/prelock.json, a slate's prelock-scenarios.json and
 // prelock-overrides.json), once, never overwritten. The back-tests read the copy when the live file was written at or after lock (readAtLock). One copy of the rule: tools/lineups_read.mjs uses keepPrelockCopy.
-import fs from "../../site/shim/fs.js?v=e31615b01e75";
-import path from "../../site/shim/path.js?v=e31615b01e75";
-import { dataDir, warn } from "../../site/shim/log.js?v=e31615b01e75";
-import { writeFileAtomic } from "../../site/shim/atomic.js?v=e31615b01e75";
-import { throwIfCodeFault } from "../lib/bad-input.js?v=e31615b01e75";
-import { slateRefMs, tipMs } from "../../board-util.js?v=e31615b01e75";
+import fs from "../../site/shim/fs.js?v=2ded971445ca";
+import path from "../../site/shim/path.js?v=2ded971445ca";
+import { dataDir, warn } from "../../site/shim/log.js?v=2ded971445ca";
+import { writeFileAtomic } from "../../site/shim/atomic.js?v=2ded971445ca";
+import { throwIfCodeFault } from "../lib/bad-input.js?v=2ded971445ca";
+import { slateRefMs, tipMs } from "../../board-util.js?v=2ded971445ca";
 
 /** The copy's file name beside a live file: "scenarios.json" -> "prelock-scenarios.json". */
 export const prelockName = (name) => `prelock-${name}`;
@@ -104,7 +104,9 @@ export function keepSlatePrelockFrom(slate, name, candidates, { nowMs = Date.now
   }
 }
 
-/** The write-once copies (a bring-down never replaces one: resolve.js keeps this computer's when it has one). */
+/** The two records the app makes of its own board at lock (slate/cash-prelock.js): of two computers' copies the one with the earlier time of its own (`at`) stands (resolve.js). */
+export const LOCK_RECORD_PATH = /^data\/slates\/[^/]+\/prelock-(cash-ranks|board)\.json$/;
+/** The write-once copies (a bring-down never replaces one: resolve.js keeps this computer's when it has one, but for the two records above). */
 export const PRELOCK_PATH =
   /^data\/slates\/[^/]+\/(prelock-(scenarios|overrides|cash-ranks|board)\.json|news\/lineups\/prelock\.json)$/; // cash-ranks and board: slate/cash-prelock.js (Adam 2:15 PM 12-07; the board's figures at lock, 12-08)
 

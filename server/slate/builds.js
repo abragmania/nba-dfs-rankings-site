@@ -1,7 +1,7 @@
 // The latest build of each mode (Adam, 2026-11-07: "the only lineups that should save are the ones I press Save on"; 11-12: "not keep any
 // except the ones I saved"; 11-14, his yes 11-19 and 11-20: Cash and GPP keep separate lineups): a slate keeps only the last Cash build and
 // the last GPP build, a new build replacing only its own mode's, so a reload or a restart still shows them. Per slate, in
-// data/cache/builds/<slate>.json (beside the saved lineups and the spots; it stays on this machine, never on GitHub):
+// data/cache/builds/<slate>.json (beside the saved lineups and the spots; sent to GitHub with his saved work, as data/shared/builds/<slate>.json: saved-follow.js):
 //   { slate, builds: [ { id, mode, built_at, lineups: [{ ids: [8 dk ids in slot order], boost? }], rows: { dk_id: row }, skipped, note,
 //                        partial, stamps, minutes_file, rerun } ] }   (one build per mode at most; an older file may hold more, and only the newest of each mode is read)
 // `rerun` (null on a build made before 11-21) is the build answer's seed, mode, full settings, picks and players' hash (checkRerun), so the build can be made again;
@@ -14,15 +14,15 @@
 // is answerable, except minutes typed after the last snapshot, which are in no file.
 // `rows` are the men the build answered with (one row per man however many lineups hold him), so a card keeps drawing the figures
 // it was built with. Saved lineups are another file and are never touched here. Pure file access and checks; the route is in server.js.
-import fs from "../../site/shim/fs.js?v=e31615b01e75";
-import path from "../../site/shim/path.js?v=e31615b01e75";
-import { dataRoot } from "./store.js?v=e31615b01e75";
-import { writeFileAtomic } from "../../site/shim/atomic.js?v=e31615b01e75";
-import { SLOTS, MAX_COUNT } from "../../slots.js?v=e31615b01e75";
-import { BUILD_ON } from "../../floor.js?v=e31615b01e75";
-import * as log from "../../site/shim/log.js?v=e31615b01e75";
+import fs from "../../site/shim/fs.js?v=2ded971445ca";
+import path from "../../site/shim/path.js?v=2ded971445ca";
+import { dataRoot } from "./store.js?v=2ded971445ca";
+import { writeFileAtomic } from "../../site/shim/atomic.js?v=2ded971445ca";
+import { SLOTS, MAX_COUNT } from "../../slots.js?v=2ded971445ca";
+import { BUILD_ON } from "../../floor.js?v=2ded971445ca";
+import * as log from "../../site/shim/log.js?v=2ded971445ca";
 
-import { ROW_KEYS, KEEP_BUILDS, keepRecent, noNamesOk, noOf, NO_NAMES_RULE } from "../../recent-builds.js?v=e31615b01e75";
+import { ROW_KEYS, KEEP_BUILDS, keepRecent, noNamesOk, noOf, NO_NAMES_RULE } from "../../recent-builds.js?v=2ded971445ca";
 
 export { KEEP_BUILDS };
 export const MAX_LINEUPS_PER_BUILD = MAX_COUNT;
