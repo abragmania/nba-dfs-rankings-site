@@ -5,9 +5,9 @@
 // (2 s, so a piece shows soon after it lands), at most MAX_POLLS times (the same 150 s window as before 12-22's 6 s x 25);
 // a failed read is asked for again, at most MAX_RETRIES times. A missing figure is a dash with its reason,
 // never zero and never another season's or player's figure. DOM-free except fetchUsageHttp.
-import { esc, wholeText } from "./board-util.js?v=593ecc9f548e";
-import { chartParts, isNum, SMALL } from "./card-chart.js?v=593ecc9f548e";
-import { MONTHS, seasonLabel, fetchedAt } from "./gamerow.js?v=593ecc9f548e";
+import { esc, wholeText } from "./board-util.js?v=7a84b685dd42";
+import { chartParts, isNum, SMALL } from "./card-chart.js?v=7a84b685dd42";
+import { MONTHS, seasonLabel, fetchedAt } from "./gamerow.js?v=7a84b685dd42";
 
 export const POLL_MS = 2000;
 export const MAX_POLLS = 75;

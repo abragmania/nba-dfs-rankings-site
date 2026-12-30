@@ -3,22 +3,20 @@
 // The usual rotation is the men with the most minutes of their own among those who pass the rotation test, the Out men included; each Out man in it opens a place, and an Out man outside it changes nobody.
 // A man long Out is judged like the rest, by the games he was available for and the minutes he played in them, so he keeps his place in it however long he is away.
 // Pure, no file or environment reads (the page loads this file); tests/minutes_rotation.test.mjs.
-import { gateWords } from "./rotation-gate.js?v=593ecc9f548e";
-import { ROTATION_MIN } from "./gm-model.js?v=593ecc9f548e";
-import { IDLE_GAMES, IDLE_MOST, IDLE_OUTS, backIn, idleWords } from "./idle-bench.js?v=593ecc9f548e";
-import { DRESSED_SHORT } from "./role-mean.js?v=593ecc9f548e";
-import { comebackBar, rampReal } from "./return-ramp.js?v=593ecc9f548e";
+import { gateWords } from "./rotation-gate.js?v=7a84b685dd42";
+import { ROTATION_MIN } from "./gm-model.js?v=7a84b685dd42";
+import { IDLE_GAMES, IDLE_MOST, IDLE_OUTS, backIn, idleWords } from "./idle-bench.js?v=7a84b685dd42";
+import { DRESSED_SHORT } from "./role-mean.js?v=7a84b685dd42";
+import { rampReal } from "./return-ramp.js?v=7a84b685dd42";
 
 /**
- * A man the idle and sit holds pass by as coming back from injury, only when he normally plays COMEBACK_MIN or more before it (return-ramp.js comebackBar; Adam 8:50 AM 12-24, question M-109): one the ramp table
- * still cuts (as before), or one in his comeback (n.ramp, return-ramp.js rampOf: his ten games back) with a real role by the ramp's own test (rampReal; Adam 8:33 AM 12-24, question M-107), so a two-way or G
- * League man off the inactive list is held as anyone is once the table is done with him, and a man under the bar is held as any bench man is. Pure.
+ * A man the idle and sit holds pass by as coming back from injury: one in his comeback (n.ramp, return-ramp.js rampOf: his ten games back) who passes the ramp's own test (rampReal; Adam 8:33 AM 12-24, question
+ * M-107): he normally plays COMEBACK_MIN or more (Adam 8:50 AM 12-24, question M-109) and is in tonight's five or not failing the rotation test. A man back from injury who is not in the rotation is held as any
+ * other man outside it is, also while the ramp table still cuts him (Adam 10:42 AM 12-30, question M-125). Pure.
  */
 const inComeback = (profile, n, id) => {
   if (!n.ramp?.has(id)) return false;
-  const man = profile.byId.get(id),
-    normal = n.usual(id);
-  return ((n.ramp.get(id)?.share ?? 1) < 1 && comebackBar(man, normal)) || rampReal(man, n.five.has(id), normal);
+  return rampReal(profile.byId.get(id), n.five.has(id), n.usual(id));
 };
 
 /** A regular: a usual starter, or this many minutes a game here. */
