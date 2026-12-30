@@ -363,6 +363,14 @@ body:not(.phone) .top .themes[popover]{display:flex}
   body:not(.phone) .top .pnstat .pnsum{gap:0.25rem}
   body:not(.phone) .top .pnfresh>span{white-space:normal}
   body:not(.phone) .top .pnfresh b{white-space:nowrap}
+  /* a day with two slates: the menu and a warning badge together pushed the theme button, the status and Pull now off the right edge. The badge takes two lines, the clock and the menu close up, the tabs lose
+     the room they hold for a count, and the name leaves its gold mark alone */
+  body:not(.phone) .top>.stamps>span{white-space:normal;max-width:8.25rem;padding:0.125rem 0.25rem;font-size:0.6563rem;line-height:1.2}
+  body:not(.phone) .top .tclock{font-size:0.8125rem;padding:0.25rem 0.125rem}
+  body:not(.phone) .top select.slate{font-size:0.8125rem;padding:0 0.125rem}
+  body:not(.phone) .top .vtabs #csBtn{min-width:4rem}
+  body:not(.phone) .top .vtabs [data-view="lineups"]{min-width:4.25rem}
+  body:not(.phone) .top:has(select.slate) .brand{font-size:0}
 }
 /* An iPad either way up, and a mouse window with the panel beside the list: the Player list */
 @media (pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1399px),(pointer:fine) and (min-width:1280px) and (max-width:1830px){
@@ -402,7 +410,7 @@ body:not(.phone) .top .themes[popover]{display:flex}
   body:not(.phone) .opt .lgs button:not(.x):not(.lgx){min-height:2.5rem}
   body:not(.phone) #console .teams .tm,body:not(.phone) #console .ca-chip{height:auto;min-height:2.75rem}
   body:not(.phone) #scenario .sn-bar :is(select,button),body:not(.phone) .sn-panel :is(select,button){min-height:2.75rem}
-  body:not(.phone) .top .pngroup .pullnow{min-height:2.75rem}
+  body:not(.phone) .top .pngroup .pullnow,body:not(.phone) .top select.slate{min-height:2.75rem}
   body:not(.phone) .card .ue-seg button{min-height:2.5rem}
   body:not(.phone) .opt .gorun .go{min-height:2.75rem}
 }

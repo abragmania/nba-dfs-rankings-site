@@ -1,14 +1,30 @@
 // A slate's lock and tips, and the one tip rule (Adam 11-18: each team takes late news until its own game tips). Pure, and under server/ so the site's browser modules (server/slate/resend.js)
 // load it as it is; tools/board_day.mjs re-exports it for the tools.
-import { tipMs, slateRefMs } from "../../board-util.js?v=85ff800f6c07";
+import { tipMs, slateRefMs } from "../../board-util.js?v=a9e5fb884b9a";
 
 /** The key of the one slate a night this app keeps, DraftKings' main Classic slate (`<date>-main`). Its one copy, here so the site's salary-file check names the slate as
  *  the app does (server/slate/salary-file.js; Adam 10:21 AM 12-09); tools/board_day.mjs re-exports it for the tools. */
 export const SLATE_KEY = "main";
+export const LATE_KEY = "late"; // the key of a day's later slate, as a TwoGun pull names it (tools/twogun_row.mjs)
 const MAIN_SLATE = new RegExp(`^\\d{4}-\\d{2}-\\d{2}-${SLATE_KEY}$`);
 /** Whether a slate folder's name is a day's main slate. A later slate of the day (`<date>-late`) holds games and men the main one holds too, so whatever learns from or scores past nights
  *  takes the main slates only, or it would count a night twice. Pure. */
 export const isMainSlate = (name) => MAIN_SLATE.test(String(name));
+
+/**
+ * The key of the slate one pull of the day reads and builds, and the only one: the slate named by the caller when it is one of the day's; else the next of them to lock (the main slate until it
+ * locks, then the late one), and with every one locked the last to lock. An early slate (early, early2 and so on) is active only when named, because the main slate is his until it locks. A day
+ * with one slate, or a main slate whose lock does not read, is the main slate's. slates: [{ key, lockMs (null when it does not read) }]; named: a key, or null. Pure.
+ */
+export function activeSlate(slates, nowMs, named = null) {
+  if (named && slates.some((s) => s.key === named)) return named;
+  const main = slates.find((s) => s.key === SLATE_KEY);
+  if (main && !Number.isFinite(main.lockMs)) return SLATE_KEY;
+  const byLock = slates
+    .filter((s) => Number.isFinite(s.lockMs) && !s.key.startsWith("early"))
+    .sort((a, b) => a.lockMs - b.lockMs);
+  return (byLock.find((s) => nowMs < s.lockMs) ?? byLock.at(-1))?.key ?? SLATE_KEY;
+}
 
 /** A parsed slate.json's lock and latest game tip in milliseconds, each null on its own when unreadable (a lock with no tips keeps the lock). Pure. */
 export function slateTimes(slate, refMs) {

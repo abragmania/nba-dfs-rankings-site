@@ -5,19 +5,20 @@
 // here they answer from the card files baked at publish. A role mark, an In and typed minutes, which the app sends to its minutes engine, are
 // answered and kept here too (my-minutes.js). Each change of the visitor's is logged for the Log tab by the app's own change log, in this browser (siteDoor).
 // Nothing leaves the browser except the reads of baked/.
-import "./shim/globals.js?v=85ff800f6c07";
-import { makeServer } from "../server/server.js?v=85ff800f6c07";
-import { nameKey } from "../server/lib/names.js?v=85ff800f6c07";
-import fs, { seed, dropKept, dropKeptWhere, peek, setLayer } from "./shim/fs.js?v=85ff800f6c07";
-import { setBaseline, setRoster, layeredPath, encode, decode, migrate } from "./layers.js?v=85ff800f6c07";
-import { applyOursDoc, baselineFiles } from "./site-doc.js?v=85ff800f6c07";
-import { siteDoc } from "./shim/site-data.js?v=85ff800f6c07";
-import { answerMinutes, layEdits, workedAgain, worksAgain } from "./my-minutes.js?v=85ff800f6c07";
-import { armAndSend } from "../server/slate/whatif-arm.js?v=85ff800f6c07";
-import { readWhatifs } from "../server/slate/whatifs.js?v=85ff800f6c07";
-import { watchWrite } from "../server/slate/change-log-hook.js?v=85ff800f6c07";
-import { LOG_FILE, STATE_FILE, recordBoard, snapshotIfNew } from "../server/slate/change-log.js?v=85ff800f6c07";
-import { newMinutesOf, layNewMinutes, bakedNewMin, menSignature, stateOfPack } from "../server/minutes2/new-min-of.js?v=85ff800f6c07";
+import "./shim/globals.js?v=a9e5fb884b9a";
+import { makeServer } from "../server/server.js?v=a9e5fb884b9a";
+import { nameKey } from "../server/lib/names.js?v=a9e5fb884b9a";
+import fs, { seed, dropKept, dropKeptWhere, peek, setLayer } from "./shim/fs.js?v=a9e5fb884b9a";
+import { setBaseline, setRoster, layeredPath, encode, decode, migrate } from "./layers.js?v=a9e5fb884b9a";
+import { applyOursDoc, baselineFiles } from "./site-doc.js?v=a9e5fb884b9a";
+import { siteDoc } from "./shim/site-data.js?v=a9e5fb884b9a";
+import { answerMinutes, layEdits, workedAgain, worksAgain } from "./my-minutes.js?v=a9e5fb884b9a";
+import { armAndSend } from "../server/slate/whatif-arm.js?v=a9e5fb884b9a";
+import { readWhatifs } from "../server/slate/whatifs.js?v=a9e5fb884b9a";
+import { watchWrite } from "../server/slate/change-log-hook.js?v=a9e5fb884b9a";
+import { LOG_FILE, STATE_FILE, recordBoard, snapshotIfNew } from "../server/slate/change-log.js?v=a9e5fb884b9a";
+import { siteMenu } from "../server/slate/current-slate.js?v=a9e5fb884b9a";
+import { newMinutesOf, layNewMinutes, bakedNewMin, menSignature, stateOfPack } from "../server/minutes2/new-min-of.js?v=a9e5fb884b9a";
 
 const DATA = "/data/slates";
 const JSON_TYPE = { "content-type": "application/json; charset=utf-8" };
@@ -90,17 +91,29 @@ const SLATE_FILES = [
   "ownership-fit.json",
   "new-min-pack.json",
 ];
+const FIT_FILE = "/data/cache/ownership/fit.json";
+const fitTexts = new Map(); // slate -> its baked fit
+let fitLaid = null; // { slate, text } of the fit in FIT_FILE now
 /**
- * Our ownership model's fit as baked with the slate (site-src/bake.mjs), put where the app's read of it looks (server/ownership/fit-file.js fitPath): the AB-Own% column is the app's own step on it. None baked: none here either, as on a machine with no fit.
+ * Puts the slate's own fit where the app reads it: one file for every slate, so it is laid at the start of each board's work (bakedOurs), which then runs to its end without a pause. Laid when a slate
+ * was loaded instead, a day's two slates read at once worked AB% on each other's fit.
+ */
+function layFit(slate) {
+  const text = fitTexts.get(slate) ?? null;
+  if (fitLaid?.slate === slate && fitLaid.text === text) return;
+  if (text !== null) seed(FIT_FILE, text);
+  else dropKept(FIT_FILE);
+  fitLaid = { slate, text };
+}
+/**
+ * Our ownership model's fit as baked with the slate (site-src/bake.mjs), put where the app's read of it looks (server/ownership/fit-file.js fitPath) by layFit: the AB-Own% column is the app's own step on it. None baked: none here either, as on a machine with no fit.
  * The board's optimal-lineup share rides inside it (fit-file.js bakedFit) and goes where the app's read of it looks (fit-file.js sharePath), so the site's board reads the share the app's read.
  */
 const ownFitOf = (slate) =>
   loadOnce(`slates/${slate}/ownership-fit.json`, () => readBaked(`slates/${slate}/ownership-fit.json`)).then((text) => {
-    const file = "/data/cache/ownership/fit.json",
-      shareFile = `/data/cache/ownership/shares/${slate}.json`,
+    const shareFile = `/data/cache/ownership/shares/${slate}.json`,
       failedFile = `/data/cache/ownership/shares/${slate}.failed.json`;
-    if (text !== null) seed(file, text);
-    else dropKept(file);
+    fitTexts.set(slate, text);
     let baked = null;
     try {
       baked = text === null ? null : JSON.parse(text);
@@ -237,7 +250,10 @@ export function keepAdopted(slate, pagesText) {
   if (!adopted.has(rel)) return pagesText;
   const mine = adopted.get(rel);
   if (pagesText !== null && (pagesText === mine || atLeastAsNew(pagesText, mine))) {
-    for (const f of SLATE_FILES) adopted.delete(`slates/${slate}/${f}`);
+    for (const f of SLATE_FILES) {
+      adopted.delete(`slates/${slate}/${f}`);
+      if (f !== "pull-moves.json") once.delete(`slates/${slate}/${f}`); // Pages has the publish now: a slate taken while off screen is read whole from it, never from older files held here
+    }
     return pagesText;
   }
   return mine;
@@ -294,19 +310,28 @@ async function readPublish() {
   if (!read) warnPublish("does not read (baked/meta.json has no commit or publish time)");
   return read;
 }
-/** Takes a publish read (nextPublish) and lets the slate's files go when it is new; an adopted file (site Pull now) is newer than Pages and stands. */
-function takePublish(slate, read, stampOk) {
+/** Takes a publish read (nextPublish) and lets the files of every slate in hand go when it is new (a day can have two, and the one he is not looking at is read again when he goes back to it); an adopted file (site Pull now) is newer than Pages and stands. */
+function takePublish(read, stampOk) {
   const n = nextPublish(pubHeld, read, stampOk);
-  if (n.letGo && slate && !adopted.has(`slates/${slate}/pull-moves.json`))
-    for (const f of SLATE_FILES) if (f !== "pull-moves.json") once.delete(`slates/${slate}/${f}`);
+  if (n.letGo)
+    for (const rel of [...once.keys()]) {
+      const m = /^slates\/([^/]+)\/(.+)$/.exec(rel);
+      if (
+        m &&
+        m[2] !== "pull-moves.json" &&
+        SLATE_FILES.includes(m[2]) &&
+        !adopted.has(`slates/${m[1]}/pull-moves.json`)
+      )
+        once.delete(rel);
+    }
   pubHeld = n.held;
   if (pubHeld) seed(PUBLISH_FILE, JSON.stringify({ publish: pubHeld.key }));
 }
 /** The publish of the files about to be read, taken once before the slate's first files (never later than them, so a publish landing in between is found by the next check). */
-const firstPublish = (slate) =>
+const firstPublish = () =>
   pubHeld == null
     ? loadOnce("meta.json", async () => {
-        takePublish(slate, await readPublish(), true);
+        takePublish(await readPublish(), true);
         return pubHeld?.key ?? null;
       })
     : null;
@@ -322,7 +347,7 @@ async function freshStamp(slate) {
   const text = keepAdopted(slate, await readBaked(rel));
   if (text === null) return null;
   const held = once.has(rel) ? await once.get(rel).catch(() => null) : null;
-  takePublish(slate, pub, held === null || atLeastAsNew(text, held));
+  takePublish(pub, held === null || atLeastAsNew(text, held));
   if (held !== null && held !== text) {
     if (!atLeastAsNew(text, held)) return held; // older than what the board shows: keep what is held
     for (const f of SLATE_FILES) once.delete(`slates/${slate}/${f}`);
@@ -332,17 +357,24 @@ async function freshStamp(slate) {
   return text;
 }
 
-const newestIn = (text) => {
+const namesIn = (text) => {
   try {
     const l = JSON.parse(text)?.slates;
-    return Array.isArray(l) && l.length ? l.map((x) => String(x.slate)).reduce((a, b) => (b > a ? b : a)) : "";
+    return Array.isArray(l) ? l.map((x) => String(x.slate)).sort() : [];
   } catch {
-    return "";
+    return [];
   }
 };
+/** Whether Pages' slate list is behind the one a press took: an older newest slate, or the same day's without a slate the press brought (its late one). Pure. */
+export function listBehind(pages, mine) {
+  const a = namesIn(pages),
+    b = namesIn(mine),
+    newest = (l) => l.at(-1) ?? "";
+  return newest(a) < newest(b) || (newest(a) === newest(b) && b.some((s) => !a.includes(s)));
+}
 /**
- * The slate list, read afresh on every ask so the board's once-a-minute check sees a slate published after the page opened (the new day's). A list adopted
- * by Pull now stands until Pages' list reaches the same newest slate or a later one; a Pages list that is missing or unreadable keeps what is held.
+ * The slate list, read afresh on every ask so the board's once-a-minute check sees a slate published after the page opened (the new day's, or the day's late one). A list adopted
+ * by Pull now stands until Pages' list has caught up with it (listBehind); a Pages list that is missing or unreadable keeps what is held.
  */
 async function freshSlates() {
   const rel = "slates.json",
@@ -350,7 +382,7 @@ async function freshSlates() {
   const pages = await readBaked(rel);
   if (adopted.has(rel)) {
     const mine = adopted.get(rel);
-    if (pages === null || newestIn(pages) < newestIn(mine)) return mine;
+    if (pages === null || listBehind(pages, mine)) return mine;
     adopted.delete(rel);
   }
   if (pages === null) return once.has(rel) ? once.get(rel) : null;
@@ -433,7 +465,6 @@ const siteDoor = {
 const sitsMen = (body) => typeof body === "string" && body.includes('"whatif"');
 /** The published files a request needs, in memory before the app's handler reads them. */
 async function loadFor(pathname, requestBody = null) {
-  if (pathname === "/api/slates") return freshSlates();
   const m = /^\/api\/(?:slate|board-check)\/([^/]+)(\/.*)?$/.exec(pathname);
   if (!m) return null;
   let slate;
@@ -445,7 +476,7 @@ async function loadFor(pathname, requestBody = null) {
   if (!/^[a-z0-9-]+$/.test(slate)) return null;
   if (m[2] === "/pull-stamp") return freshStamp(slate);
   if (m[2] === "/news-lineups") return freshLineups(slate);
-  await firstPublish(slate); // the publish these files come from, read before them
+  await firstPublish(); // the publish these files come from, read before them
   if (m[2] === "/change-log")
     return Promise.all([seedBaked(`slates/${slate}/slate.json`, `${DATA}/${slate}/slate.json`), freshChangeLog(slate)]); // the route answers only for a slate on the site
   const jobs = [
@@ -505,7 +536,10 @@ async function judgeWhatifs(slate) {
 }
 
 /** The app's ourProjection hook (server/server.js withOurs): our engine's figures as baked at publish, the teams this visitor changed worked again on top (my-minutes.js); with none baked, TwoGun's numbers, marked on every man and in the slate's proj_problem. */
-const bakedOurs = (slate, slateData) => workedAgain(slate, applyOursDoc(slateData, siteDoc(slate)));
+const bakedOurs = (slate, slateData) => {
+  layFit(slate);
+  return workedAgain(slate, applyOursDoc(slateData, siteDoc(slate)));
+};
 
 // The parity check (tools/site_parity.mjs loadSite) sets this before loading, so the site and the app copy answer at one shared reference time and an age in minutes cannot tick between them; a visitor never sets it, so the site reads the real clock.
 const PARITY_NOW = Number.isFinite(globalThis.NBADFS_PARITY_NOW_MS) ? globalThis.NBADFS_PARITY_NOW_MS : null;
@@ -748,6 +782,12 @@ async function whyGamesAnswer(slate) {
     : new Response(text, { status: 200, headers: JSON_TYPE });
 }
 
+/** The slate menu's list (the app's /api/slates): the baked one, with which of a day's two slates is active now (current-slate.js siteMenu). The app's own route asks its day rules for that, which stay on the computer. */
+async function slatesAnswer() {
+  const text = await freshSlates();
+  return answer(200, { slates: siteMenu(text === null ? [] : JSON.parse(text)?.slates, PARITY_NOW ?? Date.now()) });
+}
+
 /** Answers one /api request as the app would, as a Response; throws AbortError when the signal fires, as fetch does. */
 export async function apiFetch(path, init = {}) {
   const url = new URL(path, "http://127.0.0.1");
@@ -771,6 +811,7 @@ export async function apiFetch(path, init = {}) {
         502,
         "His usage figures are not on the public site yet.",
       );
+    if (method === "GET" && url.pathname === "/api/slates") return await slatesAnswer();
     const gm = method === "GET" ? /^\/api\/slate\/([a-z0-9-]+)\/gm$/.exec(url.pathname) : null;
     if (gm) return await gmAnswer(gm[1]);
     const why = method === "GET" ? /^\/api\/slate\/([a-z0-9-]+)\/why-games$/.exec(url.pathname) : null;

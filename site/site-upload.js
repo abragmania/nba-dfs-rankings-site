@@ -9,7 +9,7 @@
 //      app's upload does (the board still wins), reads ESPN and the NBA report, commits and publishes; the run is followed as Pull now follows one;
 //   4. the answer is the app's own sentence, read from the name of the workflow step that carries it (uploadOutcome), then whether the site shows it.
 // Pure parts tested in node (tests/site_upload.test.mjs); every GitHub answer there is a fake.
-import { checkSalaryFile, fileProblem, uploadPath, SalaryFileError, MAX_UPLOAD } from "../server/slate/salary-file.js?v=85ff800f6c07";
+import { checkSalaryFile, fileProblem, uploadPath, SalaryFileError, MAX_UPLOAD } from "../server/slate/salary-file.js?v=a9e5fb884b9a";
 
 /** The permission a key needs for the upload, as GitHub's fine-grained key page names it. */
 export const CONTENTS_PERMISSION = "Contents: Read and write";
@@ -56,16 +56,28 @@ export function putRefusal(status, message = "") {
 
 /**
  * Step 1: the chosen file checked in the browser before anything is asked or sent. file: the browser's File. { ok: true, bytes, checked, name } or { ok: false, line } naming
- * what is wrong (the reader's own words). Never throws.
+ * what is wrong (the reader's own words). mainOf(slate): the text of that main slate's published slate.json, or null when the site has none: it tells a late slate's file from the main one's, by the
+ * app's own test (checkSalaryFile). Only the words shown here rest on it: the cloud job makes the same test on the saved main slate before it saves anything. Never throws.
  */
-export async function readChosen(file) {
+export async function readChosen(file, mainOf = async () => null) {
   const problem = fileProblem(file);
   if (problem) return { ok: false, line: problem };
   try {
     const bytes = new Uint8Array(await file.arrayBuffer());
     if (bytes.length > MAX_UPLOAD)
       return { ok: false, line: "Not saved: the file is over 1 MB; a DraftKings salary file is about 10 KB." };
-    return { ok: true, bytes, checked: checkSalaryFile(textOf(bytes)), name: file.name };
+    const text = textOf(bytes);
+    let checked = checkSalaryFile(text); // a wrong file is refused before the main slate is read
+    let main = null;
+    try {
+      main = JSON.parse(await mainOf(checked.slate));
+    } catch (e) {
+      console.warn(
+        `The main slate could not be read to tell which slate the file is for (${e.message}); the cloud job tells it.`,
+      );
+    }
+    if (Array.isArray(main?.players) && Array.isArray(main?.games)) checked = checkSalaryFile(text, main);
+    return { ok: true, bytes, checked, name: file.name };
   } catch (e) {
     if (e instanceof SalaryFileError) return { ok: false, line: `Not saved: ${bare(e.message)}.` };
     return { ok: false, line: `Not saved: the browser could not read the file (${bare(e?.message ?? e)}).` };

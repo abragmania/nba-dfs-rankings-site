@@ -1,8 +1,8 @@
 // The pull dropdown's sources: one line per source Adam would name, current or behind, with its own Refresh button. The same rows tell the app which source to read by itself (server/pullnow/source-refresh.js),
 // so what the panel calls behind and what the app reads are one answer. Pure, DOM-free; drawn by pull-now.js, on the public site without the buttons (its only read is its own Pull now).
-import { esc } from "./board-util.js?v=85ff800f6c07";
-import { busyOf } from "./pull-now.js?v=85ff800f6c07";
-import { FRESH_WINDOW_MS, FRESH_AMBER_MS, goodPull, headerTime, needsSignIn, twogunMiss } from "./pull-now-fresh.js?v=85ff800f6c07";
+import { esc } from "./board-util.js?v=a9e5fb884b9a";
+import { busyOf } from "./pull-now.js?v=a9e5fb884b9a";
+import { FRESH_WINDOW_MS, FRESH_AMBER_MS, goodPull, headerTime, needsSignIn, twogunMiss } from "./pull-now-fresh.js?v=a9e5fb884b9a";
 
 /** id: what POST /api/pull-now/source takes. feeds: the source's own ids in the status's `feeds` (feedsOf). stamp: the status row that carries the time of its last check. */
 export const SOURCES = Object.freeze([
@@ -115,6 +115,11 @@ export function sourceRows(s) {
       continue;
     }
     if (s.allStarted) {
+      if (id === "twogun" && st.slateFromSalary) {
+        // the saved pull's time is the salary file's, not a read of TwoGun
+        row("none", st.last?.result === "no_board" ? "no board up" : "not read for this slate");
+        continue;
+      }
       if (time) row("current", time);
       continue;
     }

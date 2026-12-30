@@ -1,5 +1,5 @@
 // The Pull now controller: createPullNow, which wires the button, the status poll, the upload and the panel, moved out of pull-now.js.
-import { postSalaryFile, pickCsv } from "./salary-upload-ui.js?v=85ff800f6c07";
+import { postSalaryFile, pickCsv } from "./salary-upload-ui.js?v=a9e5fb884b9a";
 import {
   keepPanelInWindow,
   pullLine,
@@ -16,7 +16,7 @@ import {
   lineTone,
   earlyLine,
   STATUS_POLL_MS,
-} from "./pull-now.js?v=85ff800f6c07";
+} from "./pull-now.js?v=a9e5fb884b9a";
 
 const READING_MS = 2_000; // while a source is being read the status is asked for this often, so the row's "reading" ends with the read
 const MORE_PRESSES = 3; // presses sent to the app beside the one running: each is a request the browser holds open, and it holds only six to one app
@@ -61,8 +61,11 @@ export function createPullNow({
     lastFoot = "",
     presses = 0,
     watching = null, // the quick status reads while a source is being read
-    lineSlate = null; // the slate on show at the last press, whose result the line is
+    lineSlate = null, // the slate on show at the last press, whose result the line is
+    statusSlate = null; // the slate the held status is about
   const slateShown = () => shown?.()?.name ?? null;
+  /** Whether he has switched from `slate`, on a day with two, to the other one. */
+  const left = (slate) => Boolean(slate && slateShown() && slate !== slateShown());
   const more = []; // presses made while one runs, already sent to the app, which joins them (server/pullnow/press.js): their answers are shown after the one before
   const tick = () => {
     s.nowMs = now();
@@ -109,7 +112,12 @@ export function createPullNow({
   };
   /** One status read: paced by pollMs unless forced, skipped while the page is hidden. A failed read keeps the earlier answer and says so. */
   function poll(force = false) {
-    if (!s.running && s.line && lineSlate && slateShown() && lineSlate !== slateShown()) show(""); // the last press was for the slate he left
+    if (!s.running && s.line && left(lineSlate)) show(""); // the last press was for the slate he left
+    if (s.status && left(statusSlate)) {
+      s.status = null; // its times are the other slate's: "Checking…" until this one's are read
+      statusSlate = null;
+      drawStat();
+    }
     if (polling) return polling; // a read in flight answers every caller
     if (doc?.visibilityState === "hidden") return Promise.resolve();
     if (!force && now() - lastPollMs < Math.max(0, pollMs - 500)) return Promise.resolve();
@@ -122,7 +130,8 @@ export function createPullNow({
           asked = slateShown();
           read = await (runner?.status ? runner.status() : appStatus());
         } while (asked !== slateShown()); // he switched slates while it was read: the answer is about the one he left
-        s.status = withPressLast(read, s.pressLast);
+        s.status = withPressLast(read, left(lineSlate) ? null : s.pressLast); // a press for the other slate says nothing of this one's times
+        statusSlate = asked;
         s.statusErr = null;
       } catch (e) {
         s.statusErr = e?.message ?? "no answer";

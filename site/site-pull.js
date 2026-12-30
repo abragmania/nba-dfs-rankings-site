@@ -12,13 +12,16 @@
 // in the data repo (the key then also needs Contents read and write there), the cloud job started with salary_upload=<its path> and followed as above.
 // With the pull relay set (relay-pull.js RELAY_ADDRESS, handed in by site.js) a press, an upload and the status go through it and no key is ever asked for; the key and all that is
 // said of it above are then only the way back when the relay is silent and this browser still keeps one. The site repo is public, so its files are read with no key.
-import { adoptFresh } from "./static-api.js?v=85ff800f6c07";
-import { poolRowWhy, hasDkId } from "../server/slate/out-pool.js?v=85ff800f6c07";
-import { pullLine, buildSources, etStamp, cloudState, newestDone, publishedChanges } from "../pull-now.js?v=85ff800f6c07";
-import { isSalarySlate } from "../pull-causes.js?v=85ff800f6c07";
-import { feedsOf, feedRows, lookReadMs } from "../pull-now-fresh.js?v=85ff800f6c07";
-import { officialLine } from "../official-line.js?v=85ff800f6c07";
-import { deployOutcome, deployRunsUrl } from "../deploy-outcome.js?v=85ff800f6c07";
+import { adoptFresh } from "./static-api.js?v=a9e5fb884b9a";
+import { poolRowWhy, hasDkId } from "../server/slate/out-pool.js?v=a9e5fb884b9a";
+import { pullLine, buildSources, etStamp, cloudState, newestDone, publishedChanges } from "../pull-now.js?v=a9e5fb884b9a";
+import { isSalarySlate } from "../pull-causes.js?v=a9e5fb884b9a";
+import { feedsOf, feedRows, goodPull, lookReadMs } from "../pull-now-fresh.js?v=a9e5fb884b9a";
+import { slateLabel } from "../board-views.js?v=a9e5fb884b9a";
+import { siteMenu } from "../server/slate/current-slate.js?v=a9e5fb884b9a";
+import { isMainSlate } from "../server/slate/slate-times.js?v=a9e5fb884b9a";
+import { officialLine } from "../official-line.js?v=a9e5fb884b9a";
+import { deployOutcome, deployRunsUrl } from "../deploy-outcome.js?v=a9e5fb884b9a";
 import {
   readChosen,
   sendChosen,
@@ -27,7 +30,7 @@ import {
   sentFirst,
   randomTag,
   UPLOAD_ASK,
-} from "./site-upload.js?v=85ff800f6c07"; // the site's Upload salary file rides this runner (Adam 10:21 AM 12-09)
+} from "./site-upload.js?v=a9e5fb884b9a"; // the site's Upload salary file rides this runner (Adam 10:21 AM 12-09)
 import {
   createRelayPull,
   asGitHubRun,
@@ -38,7 +41,7 @@ import {
   newestPublishMs,
   sayMissed,
   LATE,
-} from "./relay-pull.js?v=85ff800f6c07";
+} from "./relay-pull.js?v=a9e5fb884b9a";
 
 export const DATA_REPO = "abragmania/NBADFSRankings";
 export const SITE_REPO = "abragmania/nba-dfs-rankings-site";
@@ -146,7 +149,7 @@ import {
   siteCaughtUp,
   runJobsNeeded,
   cloudEntries as siteCloudEntries,
-} from "../cloud-run.js?v=85ff800f6c07";
+} from "../cloud-run.js?v=a9e5fb884b9a";
 export { runVerdict, NOT_PUBLISHED, notPublishedWhy, siteCaughtUp, runJobsNeeded, siteCloudEntries };
 
 /**
@@ -194,6 +197,34 @@ const lastReadOf = (r) => ({
 
 /** A TwoGun read the cloud job records as good (tools/cloud_cycle.mjs PULL_OK, less "skipped", which read nothing). */
 const READ_OK = new Set(["pulled", "unchanged", "older"]);
+
+/** The slates a baked slates.json lists, [] when it does not read as one. Pure. */
+export function slatesIn(text) {
+  try {
+    const list = JSON.parse(text)?.slates;
+    return Array.isArray(list) ? list.filter((s) => typeof s?.slate === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * The day's other slate when the cloud's read at `ms` was of that one and not of `slate` (the job reads the active slate alone: main until it locks, then the late one), else null. Null also for a
+ * day with one slate, or a list that lacks a lock: nothing then says which was read. Pure.
+ */
+export function readElsewhere(menu, slate, ms) {
+  if (!Number.isFinite(ms) || menu.length < 2 || !menu.every((s) => Number.isFinite(s.lock_ms))) return null;
+  const list = siteMenu(menu, ms),
+    read = list.find((s) => s.active)?.slate ?? null;
+  return list.some((s) => s.slate === slate) && read !== slate ? read : null;
+}
+
+/** The status's cloud entries without the good reads of the day's other slate: they say nothing of when this one was read. A failure is of the job, so it stays. Pure. */
+export function entriesFor(entries, { menu, slate, run = null, read = null }) {
+  const during = run && read?.readMs >= run.createdMs && read.readMs <= run.doneMs;
+  const readAt = (e) => (e.atMs !== run?.doneMs ? e.atMs : during ? read.readMs : run.createdMs);
+  return entries.filter((e) => e.result === "failed" || !goodPull(e) || !readElsewhere(menu, slate, readAt(e)));
+}
 
 /**
  * Whether the site already shows a still-running run's publish, so the press need not wait for the run to end (its parity check follows the push; Adam 7:21 PM 12-23). Only when the meta
@@ -307,14 +338,21 @@ function pullOfFile(rel, text) {
  * required (the caller refuses without it). texts: rel -> text or null. Returns { take: rel -> text, note: string or null }. Pure.
  */
 export function pressTake(slate, texts, { pinned = true, pinWhy = null } = {}) {
-  const want = pullOfFile(`slates/${slate}/slate.json`, texts[`slates/${slate}/slate.json`]);
+  const slateText = texts[`slates/${slate}/slate.json`],
+    want = pullOfFile(`slates/${slate}/slate.json`, slateText);
+  let fromFile = false; // a slate built from the salary file has no board row, so its publish holds no row-men.json
+  try {
+    fromFile = isSalarySlate(JSON.parse(slateText));
+  } catch {
+    fromFile = false;
+  }
   const take = {},
     missing = [],
     other = [];
   for (const [rel, text] of Object.entries(texts)) {
     const name = rel.replace(`slates/${slate}/`, "");
     if (text === null || text === undefined) {
-      missing.push(name);
+      if (!(fromFile && name === "row-men.json")) missing.push(name);
       continue;
     }
     const pull = pullOfFile(rel, text);
@@ -348,10 +386,10 @@ export const DEPLOY_READ_EVERY = 4; // every 4th check also reads the site commi
  * The status entry a press that published stands for, so the chip shows the new pull at once: the newest of the new slate's pull time and the run's own entry (cloud-run.js
  * cloudEntries, from the run and its read when that read is in the publish). Entries that need more reads (unknown) are left to the status. Null with none. Pure.
  */
-export function pressLast({ slatePulledMs = NaN, run = null, read = null, jobs = null } = {}) {
+export function pressLast({ slatePulledMs = NaN, run = null, read = null, jobs = null, menu = [], slate = null } = {}) {
   const found = Number.isFinite(slatePulledMs) ? [{ atMs: slatePulledMs, where: null, result: "pulled" }] : [];
   found.push(
-    ...siteCloudEntries({ run, read, publishedMs: NaN, jobs }).filter(
+    ...entriesFor(siteCloudEntries({ run, read, publishedMs: NaN, jobs }), { menu, slate, run, read }).filter(
       (e) => e.result !== "unknown" && (e.result !== "failed" || e.only),
     ),
   );
@@ -558,7 +596,7 @@ export function createSitePull({
     let chosen = null;
     if (upload) {
       progress?.("Checking your salary file…", "Uploading…");
-      chosen = await readChosen(upload);
+      chosen = await readChosen(upload, (main) => siteFile(null, `slates/${main}/slate.json`, PAGES));
       if (!chosen.ok) return { state: "failed", line: chosen.line };
     }
     if (relayPull) return relayPull.press({ progress, file: upload, chosen });
@@ -819,9 +857,27 @@ export function createSitePull({
     return takePublished(key, after, sha, pinWhy, theRun, badJobs);
   }
 
+  let takenMenu = []; // the slate list of that publish, for a day whose late slate Pages does not list yet
+  /**
+   * The day's other slate, taken from the same publish so it opens on that publish too: { files, note }, or { why } with nothing of it taken. Never throws: the slate on show does not wait on it.
+   */
+  const takeOther = async (key, slate, ref) => {
+    try {
+      const rels = slateFiles(slate),
+        texts = await Promise.all(rels.map((rel) => siteFile(key, rel, ref)));
+      if (!texts[0]) throw new Error(`the site has no slate.json for ${slate}`);
+      JSON.parse(texts[0]);
+      const { take, note } = pressTake(slate, Object.fromEntries(rels.map((rel, i) => [rel, texts[i]])));
+      adopt(take);
+      return { files: take, note };
+    } catch (e) {
+      return { why: e.message };
+    }
+  };
   let taken = null; // the meta of the newest publish a press here took: its files are on show, so the status goes by its times until Pages serves it or a later one
   /**
    * The slate to take: the one on show, or the publish's newest when that is a later day (the board then switches to it, so it needs its files). Every file is read at the commit `sha` (null: main, said).
+   * On a day with two slates the other one's files are taken with it; when the run read that one, the line says so and gives its figures.
    * A taken publish also answers `last` (pressLast: the chip's new pull at once) and `follow` (its publish time and site commit, for follow below).
    */
   async function takePublished(
@@ -835,7 +891,7 @@ export function createSitePull({
   ) {
     const shown = slateOnShow?.() || null,
       latest = typeof after?.latest?.slate === "string" ? after.latest.slate : null;
-    const slate = latest && (!shown || latest > shown) ? latest : shown;
+    const slate = latest && (!shown || latest.slice(0, 10) > shown.slice(0, 10)) ? latest : shown; // by day: the publish's newest is the main slate, and the day's late one stays on show
     const rels = slate ? [...slateFiles(slate), "slates.json"] : [];
     try {
       if (!slate) throw new Error("no slate is on show");
@@ -845,32 +901,69 @@ export function createSitePull({
         pinned: Boolean(sha) || ref === PAGES, // Pages serves one publish whole
         pinWhy,
       });
+      const menu = slatesIn(files["slates.json"]),
+        day = menu.length === 2 && menu.some((s) => s.slate === slate) ? menu : [], // a list that is missing or odd: this slate alone
+        other = day.find((s) => s.slate !== slate)?.slate ?? null,
+        its = other && (await takeOther(key, other, ref)),
+        kind = other && `${other.slice(11)} slate`;
+      if (its?.why && !isMainSlate(other))
+        files["slates.json"] = JSON.stringify({ slates: day.filter((s) => s.slate !== other) }); // listed only once it can open
+      const said = [
+        note,
+        its?.why
+          ? `The ${kind}'s new numbers could not be read here (${its.why}); they arrive within minutes.`
+          : its?.note && `On the ${kind}: ${its.note}`,
+      ]
+        .filter(Boolean)
+        .join(" ");
       adopt(files);
       taken = newerMeta(taken, after);
-      const f = figuresOf(
-        files[`slates/${slate}/slate.json`],
-        files[`slates/${slate}/pull-moves.json`],
-        files[`slates/${slate}/row-men.json`],
-      );
+      takenMenu = menu;
+      const read = lastReadOf(after?.pull_facts?.last_read),
+        readMs = Number.isFinite(read.readMs) ? read.readMs : now(),
+        elsewhere = read.status === "failed" ? null : readElsewhere(day, slate, readMs);
+      const figures = (name, from) =>
+        pullLine({
+          state: "pulled",
+          at: etNow(now()),
+          ...figuresOf(
+            from[`slates/${name}/slate.json`],
+            from[`slates/${name}/pull-moves.json`],
+            from[`slates/${name}/row-men.json`],
+          ),
+          saved: { state: "pushed" },
+        });
+      const line = elsewhere
+        ? [
+            `The ${kind} was read, not this one: the main slate has ${isMainSlate(elsewhere) ? "not locked yet" : "locked"}.`,
+            its.why
+              ? null
+              : `${figures(elsewhere, its.files)} Choose ${slateLabel(elsewhere).replace(/^\w+, /, "")} in the slate menu to see it.`,
+          ]
+            .filter(Boolean)
+            .join(" ")
+        : figures(slate, files);
       let pulledMs = NaN;
       try {
         pulledMs = Date.parse(JSON.parse(files[`slates/${slate}/slate.json`])?.as_of?.pull_started ?? "");
       } catch {
         pulledMs = NaN;
-      } // read above already (figuresOf); unreadable: the run's own entry stands alone
+      } // read above already (figures); unreadable: the run's own entry stands alone
       const last = pressLast({
         slatePulledMs: pulledMs,
         run: theRun ? runShape(theRun) : null,
-        read: lastReadOf(after?.pull_facts?.last_read),
+        read,
         jobs: badJobs,
+        menu: day,
+        slate,
       });
       return {
         state: "pulled",
-        line: `${pullLine({ state: "pulled", at: etNow(now()), ...f, saved: { state: "pushed" } })}${note ? ` ${note}` : ""}`,
-        ...(note ? { note } : {}),
+        line: `${line}${said ? ` ${said}` : ""}`,
+        ...(said ? { note: said } : {}),
         ...(last ? { last } : {}),
         follow: { publishedAt: after?.publishedAt ?? null, sha },
-      }; // note alone too: an upload's line leads with its own words (site-upload.js uploadResult)
+      }; // note alone too: an upload's line leads with its own words (site-upload.js uploadResult), and which slate the run read is no part of it: an upload reads none
     } catch (e) {
       return {
         state: "saved",
@@ -1031,13 +1124,12 @@ export function createSitePull({
         metaWhy = null;
       }
     }
-    const name = slateOnShow?.() || meta?.latest?.slate || null;
-    const [slate, list] = await Promise.all([
-      name ? jsonOf(`/api/slate/${encodeURIComponent(name)}`).catch(() => null) : null,
-      jsonOf("/api/slates").catch(() => null),
-    ]);
+    const list = await jsonOf("/api/slates").catch(() => null);
+    const name = slateOnShow?.() || list?.slates?.find((e) => e?.active)?.slate || meta?.latest?.slate || null; // before the board is up: the slate it opens on
+    const slate = name ? await jsonOf(`/api/slate/${encodeURIComponent(name)}`).catch(() => null) : null;
     const entry = list?.slates?.find((e) => e?.slate === name) ?? null;
-    const facts = meta?.pull_facts && typeof meta.pull_facts === "object" ? meta.pull_facts : null;
+    const own = meta?.others?.find((o) => o?.slate === name)?.pull_facts ?? meta?.pull_facts; // the day's late slate has its own times (tools/publish.mjs)
+    const facts = own && typeof own === "object" ? own : null;
     const ed = facts?.nba_edition ?? null;
     const factsFit = facts && (!name || facts.slate === name);
     const noNews = factsFit
@@ -1063,8 +1155,22 @@ export function createSitePull({
     if (!Number.isNaN(savedMs)) found.push({ atMs: savedMs, where: null, result: "pulled" }); // a saved pull is a new board; this site cannot tell where it ran
     // The app's last press, baked at publish (publish_facts.mjs last_check): a press that read every source and found no new board saves no pull folder, yet it is the site's latest check
     // as it is the app's (rules repo 3:12 PM 12-25), its result as the press had it (a failed check stays red)
-    const checkMs = Date.parse(facts?.last_check?.checked_at ?? "");
-    if (!Number.isNaN(checkMs) && typeof facts.last_check.result === "string")
+    // On a day with two slates a good check or read counts for the slate it read alone, by each slate's lock in the published list; a failed one is of the job and stays on both
+    const listed =
+      list?.slates?.length > 1
+        ? await jsonOf(new URL("../baked/slates.json", import.meta.url).href, { cache: "no-cache" }).catch(() => null)
+        : null;
+    const pagesMenu = slatesIn(JSON.stringify(listed)),
+      menu = pagesMenu.length > 1 ? pagesMenu : takenMenu;
+    const check = facts?.last_check,
+      checkMs = Date.parse(check?.checked_at ?? "");
+    const otherCheck =
+      menu.length > 1 &&
+      check?.result !== "failed" &&
+      goodPull(check) &&
+      typeof check.slate === "string" &&
+      check.slate !== name;
+    if (!Number.isNaN(checkMs) && typeof check.result === "string" && !otherCheck)
       found.push({ atMs: checkMs, where: "app", result: facts.last_check.result });
     const pub = Date.parse(meta?.publishedAt);
     const lastRead = lastReadOf(facts?.last_read);
@@ -1073,7 +1179,10 @@ export function createSitePull({
         ? await runJobs(key, cloudRun.id ?? null, cloudRun.doneMs)
         : { jobs: null, jobsWhy: null }; // the run's own reason, never "unknown" for a run that named one
     found.push(
-      ...siteCloudEntries({ run: cloudRun, read: lastRead, publishedMs: pub, publishedWhy: metaWhy, ...steps }),
+      ...entriesFor(
+        siteCloudEntries({ run: cloudRun, read: lastRead, publishedMs: pub, publishedWhy: metaWhy, ...steps }),
+        { menu, slate: name, run: cloudRun, read: lastRead },
+      ),
     );
     const sources = buildSources({
       slateName: name,
