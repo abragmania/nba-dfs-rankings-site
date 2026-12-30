@@ -288,7 +288,10 @@ body.light .schip.confirmed{--rc:#0f9f6e}
 .schip.start>.rl::before{background:var(--rc)}
 .schip.bench>.rl::before{border:0.09rem solid var(--rc)}
 .ch .schip>.rl{font-size:0.75rem}.ch .schip>.rl::before{width:0.5625rem;height:0.5625rem} /* a size up in the player card's heading */
-.schip>.ra{font-size:0.5625rem;line-height:1;color:var(--rc)}
+/* up or down from his usual role: a solid badge of its own, green up and red down whatever the S or B beside it says, so the change is seen first (Adam 3:23 PM 12-30) */
+.schip>.ra{display:inline-grid;place-items:center;width:0.8125rem;height:0.8125rem;margin-right:0.0625rem;border-radius:0.1875rem;background:var(--gr);color:#000;font-size:0.5rem;line-height:1}
+.schip.bench>.ra{background:var(--rd);color:#fff}
+.ch .schip>.ra{width:1rem;height:1rem;font-size:0.625rem}
 body.light .cedit.ctyped{background:#9a5b0018}
 /* The console's send, when anything is held back, waiting or unsent (board-marks.js syncHtml): one line above the list. */
 .syncnote{margin:0 0 0.625rem;padding:0.375rem 0.625rem;border:1px solid color-mix(in srgb,var(--am) 45%,transparent);color:var(--am);font-size:0.75rem;display:flex;flex-wrap:wrap;gap:0.25rem 0.875rem}

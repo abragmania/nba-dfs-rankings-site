@@ -1,9 +1,9 @@
 // The board page's slate-list sync, the check-all and the Pull now button, moved out of board.js.
-import { slateRefMs } from "./board-util.js?v=3747a303509f";
-import { followNewest } from "./slate-refresh.js?v=3747a303509f";
-import { createPullNow, firstTipOf, allStarted } from "./pull-now.js?v=3747a303509f";
-import { loadsOpen, loadSlate, renderUpdLine, drawTop, formHasFocus } from "./board-load.js?v=3747a303509f";
-import { S, api, panel, scenarioConsole, refresher, boardMarks } from "./board.js?v=3747a303509f";
+import { slateRefMs } from "./board-util.js?v=024758a55451";
+import { followNewest } from "./slate-refresh.js?v=024758a55451";
+import { createPullNow, firstTipOf, allStarted } from "./pull-now.js?v=024758a55451";
+import { loadsOpen, loadSlate, renderUpdLine, drawTop, formHasFocus } from "./board-load.js?v=024758a55451";
+import { S, api, panel, scenarioConsole, refresher, boardMarks } from "./board.js?v=024758a55451";
 
 /** Re-reads the slate list: a slate that appeared joins the menu, and the board moves to it when he was on the previous newest (slate-refresh.js followNewest); an older pick stays. */
 let syncing = false;

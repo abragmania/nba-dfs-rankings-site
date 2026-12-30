@@ -2,11 +2,12 @@
 // confirmed him or he is Adam's own pick, orange when only expected), and Adam's typed minutes and DK/min, which the board's Min and DK/m TON
 // cells show with an undo chip. Every write goes through the console (console-card.js), so the console stays the one place they are kept.
 // The pure parts are tested in node; createBoardMarks wires them to the page.
-import { esc, isoToEastern, slateRefMs } from "./board-util.js?v=3747a303509f";
-import { allStarted } from "./pull-now-fresh.js?v=3747a303509f";
-import { liveText } from "./console-marks.js?v=3747a303509f";
-import { adjText, adjShown } from "./console-engine.js?v=3747a303509f";
-import { syncWords } from "./console-auto.js?v=3747a303509f";
+import { confirmedSince } from "./confirmed-since.js?v=024758a55451";
+import { esc, isoToEastern, slateRefMs } from "./board-util.js?v=024758a55451";
+import { allStarted } from "./pull-now-fresh.js?v=024758a55451";
+import { liveText } from "./console-marks.js?v=024758a55451";
+import { adjText, adjShown } from "./console-engine.js?v=024758a55451";
+import { syncWords } from "./console-auto.js?v=024758a55451";
 import {
   staleOf,
   withFreshness,
@@ -17,11 +18,11 @@ import {
   LINEUP_LABEL,
   confirmedVote,
   pagesInPlay,
-} from "./lineup-proposals.js?v=3747a303509f";
-import { newsRuling, newestStatusCards, statusEntries } from "./news-status.js?v=3747a303509f";
-import { createInstantPins } from "./instant-pins.js?v=3747a303509f";
-import { serverRowOf } from "./board-saves.js?v=3747a303509f";
-import { questionOf } from "./cash-rank.js?v=3747a303509f";
+} from "./lineup-proposals.js?v=024758a55451";
+import { newsRuling, newestStatusCards, statusEntries } from "./news-status.js?v=024758a55451";
+import { createInstantPins } from "./instant-pins.js?v=024758a55451";
+import { serverRowOf } from "./board-saves.js?v=024758a55451";
+import { questionOf } from "./cash-rank.js?v=024758a55451";
 
 const okBlock = (b) => b?.state === "ok" && Array.isArray(b.men);
 const at = (iso) => (iso ? (isoToEastern(iso) ?? iso) : "time unknown");
@@ -475,6 +476,11 @@ export function createBoardMarks({
     synced() {
       note();
       instant.check();
+    },
+    /** When a lineup source first confirmed him in the five, in ms, or null (five-alert.js). */
+    sureMs(id) {
+      const p = manOf(id);
+      return p ? confirmedSince(latest, p.team, p.dk_id) : null;
     },
     /** Whether a confirmed start has settled his Questionable tag, for the cash ranks (startSettles). */
     settled(id) {

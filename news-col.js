@@ -1,9 +1,9 @@
 // The News column right of the Player list's filter rows (Adam picked mock-up A, 12-24): the slate's change log as short lines, newest first (news-lines.js),
 // read with the Log tab's GET at a slate load and after each new pull. It also moves Full screen and Columns to the second row, which the column's layout
 // needs. The phone view has its own strip of the same lines, made here and placed by phone.js. The app and the public site alike. Read only.
-import { esc, logo } from "./board-util.js?v=3747a303509f";
-import { starterChipHtml } from "./board-marks.js?v=3747a303509f";
-import { newsLines, shortName } from "./news-lines.js?v=3747a303509f";
+import { esc, logo } from "./board-util.js?v=024758a55451";
+import { starterChipHtml } from "./board-marks.js?v=024758a55451";
+import { newsLines, shortName } from "./news-lines.js?v=024758a55451";
 
 const TIME = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
 const tone = (to) => (to === "Out" ? "nw-out" : to === "In" ? "nw-in" : "nw-oth");
@@ -134,8 +134,8 @@ function phoneStrip() {
   return strip;
 }
 
-/** deps: { api (the board's fetch helper), colourOf, chipOf(dk_id) → his start or bench mark now, or null }. Returns { setSlate(slate), refresh(), marks() }. */
-export function createNewsCol({ api, colourOf, chipOf = () => null }) {
+/** deps: { api (the board's fetch helper), colourOf, chipOf(dk_id) → his start or bench mark now, or null, onRows(slate, rows) (each read's rows, for five-alert.js) }. Returns { setSlate(slate), refresh(), marks() }. */
+export function createNewsCol({ api, colourOf, chipOf = () => null, onRows = () => {} }) {
   const $ = (id) => document.getElementById(id);
   // Full screen and Columns are the table's controls: they end the row just above it, at its right edge (Adam 2:30 PM 12-25)
   $("fbar").querySelector(".posrow").append($("fsBtn"), $("colsBtn").closest(".colsw"));
@@ -183,6 +183,7 @@ export function createNewsCol({ api, colourOf, chipOf = () => null }) {
     try {
       const d = await api(`/api/slate/${encodeURIComponent(name)}/change-log`);
       if (mine !== gen) return;
+      onRows(name, d.rows);
       const lines = newsLines(d.rows, colourOf);
       if (!lines.length) return say("No news yet");
       const older = d.older ? `<div class="nw-mu">Older changes are on the Log tab</div>` : "";
@@ -196,6 +197,7 @@ export function createNewsCol({ api, colourOf, chipOf = () => null }) {
     setSlate(name) {
       if (name === slate) return;
       slate = name;
+      onRows(name, []);
       say("Loading...");
       for (const list of lists) list.scrollTop = 0;
       load();

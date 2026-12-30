@@ -595,3 +595,28 @@ body:not(.phone) .opt .setop:hover{border-color:var(--am)}
   body:not(.phone) .top>.stamps{order:3}
   body:not(.phone) .top>.themes{order:4}
 }
+
+/* A confirmed five that is not the one we had: a card under the top row that stays at the top of the window until he presses Got it (five-alert.js; Adam 2:55 and 3:22 PM 12-30). */
+.fivealert{position:sticky;top:0;z-index:40;display:grid;gap:0.375rem;margin-top:0.5rem}
+.fivealert[hidden]{display:none}
+.fa-row{display:flex;align-items:center;gap:0.5rem 1.25rem;padding:0.5rem 0.875rem;border:1px solid color-mix(in srgb,var(--tc) 55%,var(--ln));border-left:0.3125rem solid var(--rd);border-radius:0.625rem;background:linear-gradient(90deg,color-mix(in srgb,var(--tc) 34%,var(--p2)),var(--p2) 46%);box-shadow:0 0.5rem 1.5rem #0009;color:var(--tx);font-family:"Space Grotesk",sans-serif}
+.fa-h{display:grid;gap:0.125rem;white-space:nowrap}
+.fa-h>b{font-size:1.0625rem}
+.fa-h>small{font-size:0.75rem;color:color-mix(in srgb,var(--tx) 72%,transparent)}
+.fa-men{display:flex;flex-wrap:wrap;gap:0.5rem 2rem;flex:1 1 auto;min-width:0;padding-left:1.25rem;border-left:1px solid var(--ln)}
+.fa-g{display:flex;flex-wrap:wrap;align-items:center;gap:0.5rem 1.25rem}
+.fa-l{font-size:0.8125rem;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:var(--gr)}
+.fa-g.out .fa-l{color:var(--rd)}
+.fa-m{display:flex;align-items:center;gap:0.625rem;white-space:nowrap}
+.fa-m .cc-face{position:relative;display:grid;place-items:center;flex:none;width:2.75rem;height:2.75rem;border-radius:50%;overflow:hidden;background:var(--p);box-shadow:0 0 0 2px var(--rd)}
+.fa-m.in .cc-face{box-shadow:0 0 0 2px var(--gr)}
+.fa-m .cc-hs{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 15%;background:var(--p)}
+.fa-nm{padding:0;border:0;background:none;color:inherit;font:inherit;font-size:0.9375rem;font-weight:700;cursor:pointer}
+.fa-nm:hover{text-decoration:underline}
+.fa-figs{display:flex;align-items:center;gap:0.75rem;margin-top:0.125rem;font-size:0.8125rem;font-variant-numeric:tabular-nums}
+.fa-fig i{font-style:normal;color:var(--mu)}
+.fa-held{padding:0.0625rem 0.4375rem;border-radius:1rem;background:color-mix(in srgb,var(--tx) 10%,transparent);font-size:0.75rem}
+.fa-held.hot{background:color-mix(in srgb,var(--am) 22%,transparent);color:var(--am);font-weight:700}
+.fa-ok{flex:none;min-height:2.125rem;padding:0 1.125rem;border:1px solid color-mix(in srgb,var(--tx) 45%,transparent);border-radius:0.5rem;background:color-mix(in srgb,var(--tx) 10%,transparent);color:var(--tx);font:inherit;font-weight:700;cursor:pointer}
+.fa-ok:hover{border-color:var(--am);background:color-mix(in srgb,var(--am) 20%,transparent)}
+@media (max-width:899px){.fa-row{flex-wrap:wrap}.fa-h{flex:1 1 0}.fa-men{order:3;flex:1 0 100%;padding:0.5rem 0 0;border-left:0;border-top:1px solid var(--ln)}.fa-ok{min-height:2.75rem}.fa-h{min-width:0;white-space:normal}.fa-g,.fa-m,.fa-m>div{flex:1 1 100%;min-width:0}.fa-m>.cc-face{flex:none}.fa-m>div{flex:1 1 0;white-space:normal}.fa-figs{flex-wrap:wrap;gap:0.125rem 0.75rem;white-space:nowrap}}

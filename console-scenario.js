@@ -1,9 +1,9 @@
 // The Console engine's usage figures and the what-if scenario run: the usage start and rate, the implicit flips, the calls and the scenario itself, moved out of console-engine.js.
-import { isNum } from "./figures.js?v=3747a303509f";
-import { FLIP_ROLES, liveFlips, resolveRoles } from "./console-roles.js?v=3747a303509f";
-import { oursUse, rolesFromEngine, oursFor, chartUsualNote } from "./console-ours.js?v=3747a303509f";
-import { withStanding, shareRuns } from "./console-tier.js?v=3747a303509f";
-import { scenarioRates } from "./usage-rate.js?v=3747a303509f";
+import { isNum } from "./figures.js?v=024758a55451";
+import { FLIP_ROLES, liveFlips, resolveRoles } from "./console-roles.js?v=024758a55451";
+import { oursUse, rolesFromEngine, oursFor, chartUsualNote } from "./console-ours.js?v=024758a55451";
+import { withStanding, shareRuns } from "./console-tier.js?v=024758a55451";
+import { scenarioRates } from "./usage-rate.js?v=024758a55451";
 import {
   TEAM_USAGE,
   TOTAL_ROUNDING,
@@ -20,7 +20,7 @@ import {
   tgTonightOf,
   minutesFor,
   handoutNote,
-} from "./console-engine.js?v=3747a303509f";
+} from "./console-engine.js?v=024758a55451";
 
 /** Everything a scenario takes from his work on a team (teamFor's own list of it) with its Outs and pins, as one text: on one unchanged team, the same text is the same scenario. */
 const workText = (rec, outs, pins) => JSON.stringify([outs, pins, teamFor({}, rec)]);

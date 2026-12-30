@@ -1,7 +1,7 @@
 // The optimizer panel's factory: createPanel, which holds the panel's state and returns its api, moved out of panel.js.
-import { lsView, lsPin, lsOut, lsLock } from "./lateswap-panel.js?v=3747a303509f";
-import { buildOnNow, loadRaw, perModeOverrides } from "./settings-panel.js?v=3747a303509f";
-import { readSaved, savedNameKey, savedNameBlur } from "./saved-panel.js?v=3747a303509f";
+import { lsView, lsPin, lsOut, lsLock } from "./lateswap-panel.js?v=024758a55451";
+import { buildOnNow, loadRaw, perModeOverrides } from "./settings-panel.js?v=024758a55451";
+import { readSaved, savedNameKey, savedNameBlur } from "./saved-panel.js?v=024758a55451";
 import {
   shownIds,
   rowClick,
@@ -12,18 +12,18 @@ import {
   otherModeAfterRoster,
   perModeWork,
   useCash,
-} from "./work-panel.js?v=3747a303509f";
-import { rememberSlots } from "./lateswap.js?v=3747a303509f";
-import { limitOutcome, withLimit, perModeLimits, limitsSaved, saveLimits } from "./row-limits.js?v=3747a303509f";
-import { tabClick, tabInput } from "./lineups-panel.js?v=3747a303509f";
-import { freshLt, entriesOf } from "./lineups-tab.js?v=3747a303509f";
-import { hasNew } from "./new-lineups.js?v=3747a303509f";
-import { DEFAULT_EXPOSURE_SORT } from "./view-memory.js?v=3747a303509f";
-import { freshOpt, optChanged, optSync } from "./opt-store.js?v=3747a303509f";
-import { askConfirm } from "./confirm.js?v=3747a303509f";
-import { pressSettle } from "./press-settle.js?v=3747a303509f";
-import { MODES, render, own, LX_KEY, onClick, onInput, setSlate, toggleLateSwap } from "./panel.js?v=3747a303509f";
-import { endPick, pickMan, pickSpot, ruleFor } from "./panel-clicks.js?v=3747a303509f";
+} from "./work-panel.js?v=024758a55451";
+import { rememberSlots } from "./lateswap.js?v=024758a55451";
+import { limitOutcome, withLimit, perModeLimits, limitsSaved, saveLimits } from "./row-limits.js?v=024758a55451";
+import { tabClick, tabInput } from "./lineups-panel.js?v=024758a55451";
+import { freshLt, entriesOf } from "./lineups-tab.js?v=024758a55451";
+import { hasNew } from "./new-lineups.js?v=024758a55451";
+import { DEFAULT_EXPOSURE_SORT } from "./view-memory.js?v=024758a55451";
+import { freshOpt, optChanged, optSync } from "./opt-store.js?v=024758a55451";
+import { askConfirm } from "./confirm.js?v=024758a55451";
+import { pressSettle } from "./press-settle.js?v=024758a55451";
+import { MODES, render, own, LX_KEY, onClick, onInput, setSlate, toggleLateSwap } from "./panel.js?v=024758a55451";
+import { endPick, pickMan, pickSpot, ruleFor } from "./panel-clicks.js?v=024758a55451";
 
 /**
  * The panel's wiring. deps: el, api, toast, tryStore, dash, ctx() → { name, byId, players, picks, settled() }, and
@@ -185,6 +185,11 @@ export function createPanel({
       setSlate(X, name, view);
       if (P.mode !== was) onMode(P.mode);
     },
+    /** How many of his saved lineups hold a man: { n, of }, or null with none saved (five-alert.js). */
+    held: (id) =>
+      P.saved?.length
+        ? { n: P.saved.filter((l) => l.slots?.some((x) => String(x) === String(id))).length, of: P.saved.length }
+        : null,
     memory: () => ({ mode: P.mode, expSort: P.expSort, expPos: P.expPos }),
     mode: () => P.mode,
     cashBuildOn: () => buildOnNow({ mode: "Cash", raw: P.raw }), // the Cash optimizer's Build on, whatever mode is on show: the Constellation tab's finishes work on it too
