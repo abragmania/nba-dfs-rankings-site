@@ -1,7 +1,7 @@
 // The optimizer panel's factory: createPanel, which holds the panel's state and returns its api, moved out of panel.js.
-import { lsView, lsPin, lsOut, lsLock } from "./lateswap-panel.js?v=a9e5fb884b9a";
-import { buildOnNow, loadRaw, perModeOverrides } from "./settings-panel.js?v=a9e5fb884b9a";
-import { readSaved, savedNameKey, savedNameBlur } from "./saved-panel.js?v=a9e5fb884b9a";
+import { lsView, lsPin, lsOut, lsLock } from "./lateswap-panel.js?v=c05aa6d49200";
+import { buildOnNow, loadRaw, perModeOverrides } from "./settings-panel.js?v=c05aa6d49200";
+import { readSaved, savedNameKey, savedNameBlur } from "./saved-panel.js?v=c05aa6d49200";
 import {
   shownIds,
   rowClick,
@@ -12,18 +12,18 @@ import {
   otherModeAfterRoster,
   perModeWork,
   useCash,
-} from "./work-panel.js?v=a9e5fb884b9a";
-import { rememberSlots } from "./lateswap.js?v=a9e5fb884b9a";
-import { limitOutcome, withLimit, perModeLimits, limitsSaved, saveLimits } from "./row-limits.js?v=a9e5fb884b9a";
-import { tabClick, tabInput } from "./lineups-panel.js?v=a9e5fb884b9a";
-import { freshLt, entriesOf } from "./lineups-tab.js?v=a9e5fb884b9a";
-import { hasNew } from "./new-lineups.js?v=a9e5fb884b9a";
-import { DEFAULT_EXPOSURE_SORT } from "./view-memory.js?v=a9e5fb884b9a";
-import { freshOpt, optChanged, optSync } from "./opt-store.js?v=a9e5fb884b9a";
-import { askConfirm } from "./confirm.js?v=a9e5fb884b9a";
-import { pressSettle } from "./press-settle.js?v=a9e5fb884b9a";
-import { MODES, render, own, LX_KEY, onClick, onInput, setSlate, toggleLateSwap } from "./panel.js?v=a9e5fb884b9a";
-import { endPick, pickMan, pickSpot, ruleFor } from "./panel-clicks.js?v=a9e5fb884b9a";
+} from "./work-panel.js?v=c05aa6d49200";
+import { rememberSlots } from "./lateswap.js?v=c05aa6d49200";
+import { limitOutcome, withLimit, perModeLimits, limitsSaved, saveLimits } from "./row-limits.js?v=c05aa6d49200";
+import { tabClick, tabInput } from "./lineups-panel.js?v=c05aa6d49200";
+import { freshLt, entriesOf } from "./lineups-tab.js?v=c05aa6d49200";
+import { hasNew } from "./new-lineups.js?v=c05aa6d49200";
+import { DEFAULT_EXPOSURE_SORT } from "./view-memory.js?v=c05aa6d49200";
+import { freshOpt, optChanged, optSync } from "./opt-store.js?v=c05aa6d49200";
+import { askConfirm } from "./confirm.js?v=c05aa6d49200";
+import { pressSettle } from "./press-settle.js?v=c05aa6d49200";
+import { MODES, render, own, LX_KEY, onClick, onInput, setSlate, toggleLateSwap } from "./panel.js?v=c05aa6d49200";
+import { endPick, pickMan, pickSpot, ruleFor } from "./panel-clicks.js?v=c05aa6d49200";
 
 /**
  * The panel's wiring. deps: el, api, toast, tryStore, dash, ctx() → { name, byId, players, picks, settled() }, and

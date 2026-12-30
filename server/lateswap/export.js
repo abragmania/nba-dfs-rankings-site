@@ -2,9 +2,9 @@
 // reaches a file only with all 8 slots filled, because a row with no lineup makes the DraftKings upload fail. An entry with no spot, or on
 // a spot holding no lineup, is left out of every file and returned as data. entryStatus (entry-state.js) decides each row, the same call the screen draws from: one
 // held is left out, amber, with its reasons, and the rest still go. A row matching the entry's file row is its uploaded text.
-import { entryHoldings, lineupOf, spotNames } from "./maps.js?v=a9e5fb884b9a";
-import { contextFor, entryStatus, outAlert } from "./entry-state.js?v=a9e5fb884b9a";
-import { entryRow } from "./entries-csv.js?v=a9e5fb884b9a";
+import { entryHoldings, lineupOf, spotNames } from "./maps.js?v=c05aa6d49200";
+import { contextFor, entryStatus, outAlert } from "./entry-state.js?v=c05aa6d49200";
+import { entryRow } from "./entries-csv.js?v=c05aa6d49200";
 
 function buildFile(state, args, includeUnchanged) {
   const { slate, nowMs, spots = null, hold = [] } = args ?? {};
@@ -107,6 +107,26 @@ function buildFile(state, args, includeUnchanged) {
  *  man who is gone from the board and has not started (outAlert); they do not stop a row. */
 export function exportChanged(state, args) {
   return buildFile(state, args, false);
+}
+
+const UPLOAD_TIME = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/New_York",
+  month: "short",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+});
+const countOf = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+/** The upload file's name, "UPLOAD Dec 29 7-23pm - 3 lineups, 6 entries.csv": Eastern time, and what `made` (an export's result, from this
+ *  same state) wrote. A lineup is a spot name with a row in the file. Null when nothing was written. */
+export function uploadFileName(state, made, nowMs) {
+  const written = [...(made?.changed ?? []), ...(made?.unchanged ?? [])];
+  if (!made?.text || !written.length) return null;
+  const at = Object.fromEntries(UPLOAD_TIME.formatToParts(new Date(nowMs)).map((p) => [p.type, p.value]));
+  const lineups = new Set(written.map((id) => state.entrySpots[id])).size;
+  const when = `${at.month} ${at.day} ${at.hour}-${at.minute}${at.dayPeriod.toLowerCase()}`;
+  return `UPLOAD ${when} - ${countOf(lineups, "lineup", "lineups")}, ${countOf(written.length, "entry", "entries")}.csv`;
 }
 
 /** Every assigned entry, with only the changed ones edited; same args and result, unchanged naming the rows written as uploaded. An

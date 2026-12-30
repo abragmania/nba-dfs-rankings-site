@@ -16,7 +16,7 @@ import {
   restoreUsable,
   confirmOutMan,
   unusableIn,
-} from "./maps.js?v=a9e5fb884b9a";
+} from "./maps.js?v=c05aa6d49200";
 import {
   removeAndReoptimize,
   removeAndLockBackup,
@@ -24,15 +24,15 @@ import {
   resetSpots,
   assignLineup,
   exposureByMode,
-} from "./actions.js?v=a9e5fb884b9a";
-import { spotOptions, pickOption, reoptimizeSpots } from "./reopt.js?v=a9e5fb884b9a";
-import { contextFor, nameOf, outAlert, frozenWhy, spotPins, spotBlocks, spotDisagreements } from "./entry-state.js?v=a9e5fb884b9a";
-import { exportChanged, exportAll } from "./export.js?v=a9e5fb884b9a";
-import { mapFp } from "./screen-model.js?v=a9e5fb884b9a";
-import { dropLateLocks, landLateLocks, recordFor, settleLateLocks } from "./late-locks.js?v=a9e5fb884b9a";
-import { suggestShell, shellSummary } from "./shell.js?v=a9e5fb884b9a";
-import { LS_MODES, boardExcludes, excludesGap } from "./board-excludes.js?v=a9e5fb884b9a";
-import { SLOTS } from "../../slots.js?v=a9e5fb884b9a";
+} from "./actions.js?v=c05aa6d49200";
+import { spotOptions, pickOption, reoptimizeSpots } from "./reopt.js?v=c05aa6d49200";
+import { contextFor, nameOf, outAlert, frozenWhy, spotPins, spotBlocks, spotDisagreements } from "./entry-state.js?v=c05aa6d49200";
+import { exportChanged, exportAll } from "./export.js?v=c05aa6d49200";
+import { mapFp } from "./screen-model.js?v=c05aa6d49200";
+import { dropLateLocks, landLateLocks, recordFor, settleLateLocks } from "./late-locks.js?v=c05aa6d49200";
+import { suggestShell, shellSummary } from "./shell.js?v=c05aa6d49200";
+import { LS_MODES, boardExcludes, excludesGap } from "./board-excludes.js?v=c05aa6d49200";
+import { SLOTS } from "../../slots.js?v=c05aa6d49200";
 const REFILLS = ["remove", "reoptimize", "options"]; // the ops that fill slots on their own and so need the board's excludes
 
 const refused = (saved, error) => ({ saved, outcomes: [], error });
@@ -455,14 +455,16 @@ function reassignAll(saved, body, args) {
 const MODES = ["Cash", "GPP"];
 // Settings a re-fill of one spot has no use for: it builds one lineup around the entry's frozen men.
 const NOT_FOR_REFILL = ["count", "minUnique", "pinned", "exposure", "variancePct"]; // variance is random: a repeated action must give the same lineup
+const NOT_FOR_ROLL = ["count", "pinned", "exposure"];
 
 /**
  * What the board holds that a re-optimize must honour (RULES R4): the excluded men per mode (the saved picks, args.picks), the settings of each mode
  * (body.settings = { Cash: {...}, GPP: {...} }, the optimizer panel's team and game limits, logic rules, ownership rules, max total ownership) and the
  * Max % across the set, each mode's own (body.exposure = { Cash, GPP }; one flat set is GPP's). Returns the engine's { excluded: { Cash, GPP } (each spot reads its mode's), settingsByMode, exposure, notes }; whatever it cannot apply or was not
  * given is named in notes, which the engine puts on every spot it re-fills. A Min % does not apply across a set of entries (actions.js refuses it), so it is dropped and named.
+ * roll: for new lineups rolled on the Entries page (reopt.js rollLineup), which use his Min unique and variance, so both are kept.
  */
-function boardState(body, picks, state, slate, nowMs, gamesOff = [], lateNo = null, keptMen = {}) {
+function boardState(body, picks, state, slate, nowMs, gamesOff = [], lateNo = null, keptMen = {}, roll = false) {
   const notes = [];
   // His excludes per mode (board-excludes.js, Adam 11-20): each spot's re-fill honours its own mode's; the late swap NO men join both.
   const fromBoard = boardExcludes(picks),
@@ -510,11 +512,12 @@ function boardState(body, picks, state, slate, nowMs, gamesOff = [], lateNo = nu
         notes.push(`The board's ${m} settings could not be read, so ${m} spots used none of them.`);
         continue;
       }
-      if (one.minUnique > 1)
+      if (one.minUnique > 1 && !roll)
         notes.push(`Min unique ${one.minUnique} (${m}) was not applied: a re-fill builds one lineup.`);
-      if (one.variancePct > 0)
+      if (one.variancePct > 0 && !roll)
         notes.push(`Variance ±${one.variancePct}% (${m}) was not applied: a re-fill repeats exactly.`);
-      const kept = Object.fromEntries(Object.entries(one).filter(([k]) => !NOT_FOR_REFILL.includes(k)));
+      const unused = roll ? NOT_FOR_ROLL : NOT_FOR_REFILL;
+      const kept = Object.fromEntries(Object.entries(one).filter(([k]) => !unused.includes(k)));
       if (ctx) {
         for (const [key, set, word] of [
           ["teamOverrides", teams, "team"],
@@ -572,6 +575,18 @@ function boardState(body, picks, state, slate, nowMs, gamesOff = [], lateNo = nu
     notes,
     noIds: no.ids,
     lateNo: no.summary,
+  };
+}
+
+/**
+ * What the board holds for a roll or a Confirm on the Entries page (draft.js planRolls and confirmDraft, their `board`): boardState's answer with his Min unique and variance
+ * kept, and gap, why no lineup may be rolled now (his excludes cannot be read), or null. body: { settings, settingsBad?, settingsRefuse?, exposure }, as a re-fill sends them.
+ */
+export function rollBoard(saved, body, { slate, nowMs, picks = null, lateNo = null }) {
+  const { excludedGames = [], keptMen = {} } = saved;
+  return {
+    ...boardState(body, picks, saved.state, slate, nowMs, excludedGames, lateNo, keptMen, true),
+    gap: excludesGap(picks),
   };
 }
 

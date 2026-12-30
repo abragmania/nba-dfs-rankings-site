@@ -3,22 +3,22 @@
 // here: every action is a request to the engine through the route, and the screen draws what comes back. The server reads the slate fresh on
 // every request, so a refreshed board shows here on the next one (the screen asks again every 20 seconds while it is open). A reply that
 // belongs to another slate, or is older than one already drawn, is thrown away.
-import { esc, money, outcomeLine, replyVerdict, tidyReasons, nameOpen, marksFootHtml } from "./lsw-common.js?v=a9e5fb884b9a";
-import { uploadHtml } from "./lsw-upload.js?v=a9e5fb884b9a";
-import { allHtml } from "./lsw-all.js?v=a9e5fb884b9a";
-import { spotHtml } from "./lsw-spot.js?v=a9e5fb884b9a";
-import { lineupName, entrySpotOptions, lineupOptions, entriesHtml, lineupsHtml, tabStatus } from "./lsw-maps.js?v=a9e5fb884b9a";
-import { exportHtml } from "./lsw-export.js?v=a9e5fb884b9a";
-import { gamesHtml } from "./lsw-games.js?v=a9e5fb884b9a";
-import { byLineupHtml, lateNoLine } from "./lsw-lineups.js?v=a9e5fb884b9a";
-import { datedStamp, slateRefMs, topStamps, tipMs, keepFocus } from "./board-util.js?v=a9e5fb884b9a";
-import { figureAsOf } from "./card.js?v=a9e5fb884b9a";
-import { showActive } from "./lineups-panel.js?v=a9e5fb884b9a";
-import { refillState } from "./settings-panel.js?v=a9e5fb884b9a";
-import { LATE } from "./no-picks.js?v=a9e5fb884b9a";
-import { guardedAct } from "./lsw-export-guard.js?v=a9e5fb884b9a";
-import { onClick, onChange, onInput } from "./lsw-events.js?v=a9e5fb884b9a";
-import { readFile, loadSaved } from "./lsw-upload-flow.js?v=a9e5fb884b9a";
+import { esc, money, outcomeLine, replyVerdict, tidyReasons, nameOpen, marksFootHtml } from "./lsw-common.js?v=c05aa6d49200";
+import { uploadHtml } from "./lsw-upload.js?v=c05aa6d49200";
+import { allHtml } from "./lsw-all.js?v=c05aa6d49200";
+import { spotHtml } from "./lsw-spot.js?v=c05aa6d49200";
+import { lineupName, entrySpotOptions, lineupOptions, entriesHtml, lineupsHtml, tabStatus } from "./lsw-maps.js?v=c05aa6d49200";
+import { exportHtml } from "./lsw-export.js?v=c05aa6d49200";
+import { gamesHtml } from "./lsw-games.js?v=c05aa6d49200";
+import { byLineupHtml, lateNoLine } from "./lsw-lineups.js?v=c05aa6d49200";
+import { datedStamp, slateRefMs, topStamps, tipMs, keepFocus } from "./board-util.js?v=c05aa6d49200";
+import { figureAsOf } from "./card.js?v=c05aa6d49200";
+import { showActive } from "./lineups-panel.js?v=c05aa6d49200";
+import { refillState } from "./settings-panel.js?v=c05aa6d49200";
+import { LATE } from "./no-picks.js?v=c05aa6d49200";
+import { guardedAct } from "./lsw-export-guard.js?v=c05aa6d49200";
+import { onClick, onChange, onInput } from "./lsw-events.js?v=c05aa6d49200";
+import { readFile, loadSaved } from "./lsw-upload-flow.js?v=c05aa6d49200";
 export {
   askSpot,
   doExport,
@@ -31,7 +31,7 @@ export {
   fillSpots,
   undoFillSpots,
   askGo,
-} from "./lsw-upload-flow.js?v=a9e5fb884b9a";
+} from "./lsw-upload-flow.js?v=c05aa6d49200";
 
 const POLL_MS = 20000;
 export const $ = (id) => document.getElementById(id);
@@ -558,7 +558,7 @@ export function mountLateSwap(opts = {}) {
   if (root) return;
   const css = document.createElement("link");
   css.rel = "stylesheet";
-  css.href = "lsw.css?v=a9e5fb884b9a";
+  css.href = "lsw.css?v=c05aa6d49200";
   document.head.append(css);
   root = document.createElement("section");
   root.id = "lsw";
@@ -638,7 +638,7 @@ export function mountLateSwap(opts = {}) {
   // The tab lives in the page's header, which the board redraws; it is put back each time, and any other view's own buttons close this one.
   document.addEventListener("click", (e) => {
     if (e.target.closest("[data-lswtab]")) return setOpen(true); // the tab already on show stays on show (the other tabs are the way out)
-    if (open && e.target.closest("[data-view],[data-lsw-list],#csBtn,#lsBtn,#lgBtn,#snBtn,#cvBtn,#mwBtn"))
+    if (open && e.target.closest("[data-view],[data-lsw-list],[data-entab],#csBtn,#lsBtn,#lgBtn,#snBtn,#cvBtn,#mwBtn"))
       setOpen(false); // the Log, Scenario and Constellation too: their screens are not hidden by this one's, so both showed (walkthrough 12-24)
   });
   const top = $("top");

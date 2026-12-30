@@ -1,15 +1,15 @@
 // What the Late swap screen draws (entries late swap), assembled from the engine's own views. Pure: no DOM, no fs, no clock (nowMs is
 // passed in). Nothing here decides anything: spotView, entryRows, movesBetween and the two exports say what is changed, held and
 // left out; this only shapes their answers, with each man's figures, for the page.
-import { SLOTS } from "../../slots.js?v=a9e5fb884b9a";
-import { tipMs } from "../../board-util.js?v=a9e5fb884b9a";
-import { slateRefMs } from "../../lateswap.js?v=a9e5fb884b9a";
-import { sameLineup, spotNames, spotEntries, lineupOf } from "./maps.js?v=a9e5fb884b9a";
-import { contextFor, spotView, entryRows, movesBetween, nameOf, slotsDiffering, isBoardOut } from "./entry-state.js?v=a9e5fb884b9a";
-import { exportChanged, exportAll } from "./export.js?v=a9e5fb884b9a";
-import { manFor, marksNotesOf, LS_MODES } from "./board-excludes.js?v=a9e5fb884b9a";
+import { SLOTS } from "../../slots.js?v=c05aa6d49200";
+import { tipMs } from "../../board-util.js?v=c05aa6d49200";
+import { slateRefMs } from "../../lateswap.js?v=c05aa6d49200";
+import { sameLineup, spotNames, spotEntries, lineupOf } from "./maps.js?v=c05aa6d49200";
+import { contextFor, spotView, entryRows, movesBetween, nameOf, slotsDiffering, isBoardOut } from "./entry-state.js?v=c05aa6d49200";
+import { exportChanged, exportAll } from "./export.js?v=c05aa6d49200";
+import { manFor, marksNotesOf, LS_MODES } from "./board-excludes.js?v=c05aa6d49200";
 
-const fee = (e) => {
+export const fee = (e) => {
   const n = Number(String(e.entryFee).replace(/[$,\s]/g, ""));
   return Number.isFinite(n) ? n : null;
 };
@@ -60,7 +60,7 @@ const exportSummary = (r) => ({
 });
 
 /** The source label of a spot's lineup: what the screen says under the card. */
-function sourceOf(state, spot, fromFile) {
+export function sourceOf(state, spot, fromFile) {
   const row = Object.hasOwn(state.spots, spot) ? state.spots[spot] : null;
   if (!row || row.lineup.every((id) => id == null)) return { label: "No lineup yet", kind: "none" };
   if (row.atUpload && sameLineup(row.lineup, row.atUpload)) return { label: "From your upload", kind: "upload" };
@@ -214,7 +214,7 @@ export function fingerprint(model) {
   );
 }
 
-function hashText(text) {
+export function hashText(text) {
   let h = 5381;
   for (let i = 0; i < text.length; i++) h = ((h * 33) ^ text.charCodeAt(i)) >>> 0;
   return h.toString(36);

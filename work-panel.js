@@ -9,8 +9,8 @@
 // Until the server's copy has been read (P.workReady), nothing may change the working lineup: a click then would save
 // over the copy not yet read. Clicks are refused with a toast, Build waits too, and the next panel click retries the read.
 //
-import { esc, isoToEastern, tipWhen } from "./board-util.js?v=a9e5fb884b9a";
-import { SLOTS, SALARY_CAP, checkLineup } from "./slots.js?v=a9e5fb884b9a";
+import { esc, isoToEastern, tipWhen } from "./board-util.js?v=c05aa6d49200";
+import { SLOTS, SALARY_CAP, checkLineup } from "./slots.js?v=c05aa6d49200";
 import {
   emptyWork,
   handIds,
@@ -21,13 +21,13 @@ import {
   workFrom,
   cleanWork,
   lockedMsg,
-} from "./worklineup.js?v=a9e5fb884b9a";
-import { rowBlocks } from "./row-block.js?v=a9e5fb884b9a";
-import { illegalTag } from "./saved-panel.js?v=a9e5fb884b9a";
-import { nameLinks, totals, totalValue } from "./card-row.js?v=a9e5fb884b9a";
-import { CONFIRM } from "./confirm.js?v=a9e5fb884b9a";
-import { slotDiff, applySlotDiff, joinSlotDiffs, slotClashLine, SAVE_ROUNDS } from "./merge-saves.js?v=a9e5fb884b9a";
-import { createUnsaved, inGroups } from "./leave-saves.js?v=a9e5fb884b9a";
+} from "./worklineup.js?v=c05aa6d49200";
+import { rowBlocks } from "./row-block.js?v=c05aa6d49200";
+import { illegalTag } from "./saved-panel.js?v=c05aa6d49200";
+import { nameLinks, totals, totalValue } from "./card-row.js?v=c05aa6d49200";
+import { CONFIRM } from "./confirm.js?v=c05aa6d49200";
+import { slotDiff, applySlotDiff, joinSlotDiffs, slotClashLine, SAVE_ROUNDS } from "./merge-saves.js?v=c05aa6d49200";
+import { createUnsaved, inGroups } from "./leave-saves.js?v=c05aa6d49200";
 
 const N = SLOTS.length;
 export const NOT_LOADED = "The working lineup has not loaded yet";

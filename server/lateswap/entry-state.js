@@ -1,12 +1,12 @@
 // Entries and spots checked against the slate and a passed-in now (entries late swap). Pure: no DOM, no fs, no clock.
 // An entry's uploaded lineup is what DraftKings holds, so it, not the spot's edited lineup, says which men are frozen and where.
-import { SLOTS, SALARY_CAP, checkLineup } from "../../slots.js?v=a9e5fb884b9a";
-import { slateRefMs, startedSplit, pinsOf } from "../../lateswap.js?v=a9e5fb884b9a";
-import { lineupOf, spotEntries, modeFromName } from "./maps.js?v=a9e5fb884b9a";
-import { departedFrom } from "./salary-table.js?v=a9e5fb884b9a";
-import { outFor } from "../../figures.js?v=a9e5fb884b9a";
-import { manFor } from "./board-excludes.js?v=a9e5fb884b9a";
-import { firstKey, lastKey } from "../lib/names.js?v=a9e5fb884b9a";
+import { SLOTS, SALARY_CAP, checkLineup } from "../../slots.js?v=c05aa6d49200";
+import { slateRefMs, startedSplit, pinsOf } from "../../lateswap.js?v=c05aa6d49200";
+import { lineupOf, spotEntries, modeFromName } from "./maps.js?v=c05aa6d49200";
+import { departedFrom } from "./salary-table.js?v=c05aa6d49200";
+import { outFor } from "../../figures.js?v=c05aa6d49200";
+import { manFor } from "./board-excludes.js?v=c05aa6d49200";
+import { firstKey, lastKey } from "../lib/names.js?v=c05aa6d49200";
 
 /**
  * The slate read at nowMs; { ctx } or { error }. slate = { name: "2026-11-04-main", players, departed? }. players is the newest
@@ -62,16 +62,30 @@ export function outAlert(lineup, ctx) {
   return men.length ? { kind: "out", men, text: men.map((m) => m.text).join(" ") } : null;
 }
 
+const lastRead = new WeakMap(); // slate object -> { nowMs, name, players, count, departed, fileMen, read }
 /** slateContext for this state: refuses a slate other than the one the state was made for. ctx.fileTable: DraftKings' own men from the
- *  uploaded file by id, which every written row is checked against (tableProblems); null when the stored file has none. */
+ *  uploaded file by id, which every written row is checked against (tableProblems); null when the stored file has none. One read is kept for
+ *  each slate object and handed to every caller with the same men, file and time (a roll of 150 names asks thousands of times), so nobody
+ *  may change what it holds. */
 export function contextFor(state, slate, nowMs) {
   if (slate?.name !== state.slate)
     return {
       error: `These entries are for ${state.slate}; the slate given is ${JSON.stringify(slate?.name ?? null)}.`,
     };
+  const key = {
+      nowMs,
+      name: slate.name,
+      players: slate.players,
+      count: slate.players?.length,
+      departed: slate.departed,
+      fileMen: state.fileMen,
+    },
+    was = lastRead.get(slate);
+  if (was && Object.keys(key).every((k) => Object.is(was[k], key[k]))) return was.read;
   const departed = slate.departed ?? (Array.isArray(slate.players) ? departedFrom(state.fileMen, slate.players) : []);
   const read = slateContext({ ...slate, departed }, nowMs);
   if (read.ctx) read.ctx.fileTable = state.fileMen?.length ? new Map(state.fileMen.map((p) => [p.dk_id, p])) : null;
+  lastRead.set(slate, { ...key, read });
   return read;
 }
 

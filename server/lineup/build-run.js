@@ -2,11 +2,11 @@
 // limits so it doesn't cut it off while it's thinking"). The worker posts each finished lineup as it goes; the server keeps
 // them on the job, so a Stop or the safety ceiling ends the thread and answers with the finished lineups only. A lineup still
 // being searched at that moment never reached the job, so it is dropped, never returned partly built.
-import { Worker } from "../../site/shim/worker-threads.js?v=a9e5fb884b9a";
-import { warn } from "../../site/shim/log.js?v=a9e5fb884b9a";
-import { readExposure, limitMisses } from "./exposure.js?v=a9e5fb884b9a";
-import { DEFAULT_COUNT } from "../../slots.js?v=a9e5fb884b9a";
-import { NO_STEP_LIMIT, logicReport, ruleMisses } from "./optimize.js?v=a9e5fb884b9a";
+import { Worker } from "../../site/shim/worker-threads.js?v=c05aa6d49200";
+import { warn } from "../../site/shim/log.js?v=c05aa6d49200";
+import { readExposure, limitMisses } from "./exposure.js?v=c05aa6d49200";
+import { DEFAULT_COUNT } from "../../slots.js?v=c05aa6d49200";
+import { NO_STEP_LIMIT, logicReport, ruleMisses } from "./optimize.js?v=c05aa6d49200";
 
 /** The one hard limit on a build: a safety net for a search that would never end, not a limit a real build should meet. */
 export const OPTIMIZE_CEILING_MS = 10 * 60 * 1000;
@@ -270,9 +270,18 @@ export function runOptimize({ url, args, job, timeoutMs, gone, onEnd, setTimer =
  * Runs one named export of the module at `url` on `args` in the optimizer's worker (WORKER_SRC, fn), outside the Build's job and slot: the cash ranks' near-optimal lineups (lineup/cash-share-route.js).
  * Resolves { result } or { cancelled: true } (gone aborted, or stop() called); rejects when the run throws or passes timeoutMs. Returns { done (the promise), stop() }. pool: a warm worker of the
  * caller's own (createWarmWorker), or null for a thread of this run's own, which a run also starts when the warm one is busy; a warm worker that answered is given back, one that was stopped, failed or
- * passed its limit is ended and replaced, never reused.
+ * passed its limit is ended and replaced, never reused. onProgress: called with each progress the run posts, until it ends.
  */
-export function runInWorker({ url, fn, args, timeoutMs, gone = null, setTimer = setTimeout, pool = null }) {
+export function runInWorker({
+  url,
+  fn,
+  args,
+  timeoutMs,
+  gone = null,
+  setTimer = setTimeout,
+  pool = null,
+  onProgress = null,
+}) {
   let stop = () => {};
   const done = new Promise((resolve, reject) => {
     if (gone?.aborted) return resolve({ cancelled: true });
@@ -313,6 +322,7 @@ export function runInWorker({ url, fn, args, timeoutMs, gone = null, setTimer = 
       [
         "message",
         (m) => {
+          if (m.progress && !settled) onProgress?.(m.progress);
           if (m.progress || m.ready) return;
           if (m.ok) finish(resolve, { result: m.result }, true);
           else finish(reject, new Error(m.message));

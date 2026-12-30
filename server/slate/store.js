@@ -1,21 +1,21 @@
 // Reads slates and reads/writes picks (locked and excluded players, per mode), the working lineup and saved lineups. Pure file access under the data root; no HTTP here.
 // Data root: NBADFS_DATA_DIR when set, else the repo's data/ folder (read on every call, as server/lib/log.js does).
-import fs from "../../site/shim/fs.js?v=a9e5fb884b9a";
-import path from "../../site/shim/path.js?v=a9e5fb884b9a";
-import { dataDir } from "../../site/shim/log.js?v=a9e5fb884b9a";
-import { writeFileAtomic } from "../../site/shim/atomic.js?v=a9e5fb884b9a";
-import { BadInputError, asBadInput } from "../lib/bad-input.js?v=a9e5fb884b9a";
-import { SLOTS, checkLineup, setKey, arrangeForLateSwap } from "../../slots.js?v=a9e5fb884b9a";
-import { BUILD_ON } from "../../floor.js?v=a9e5fb884b9a";
-import { slateRefMs } from "../../board-util.js?v=a9e5fb884b9a";
-import { noNamesOk, noOf, NO_NAMES_RULE } from "../../recent-builds.js?v=a9e5fb884b9a";
-import { TAG_MAX } from "../../saved-panel.js?v=a9e5fb884b9a";
-import { applyHis, joinRowMen, statusFree, outNames } from "./out-pool.js?v=a9e5fb884b9a";
-import { MODES as SPLIT_MODES, readModeFile, saveModeFile, modeTrouble, badBase, laterThan } from "./mode-file.js?v=a9e5fb884b9a";
+import fs from "../../site/shim/fs.js?v=c05aa6d49200";
+import path from "../../site/shim/path.js?v=c05aa6d49200";
+import { dataDir } from "../../site/shim/log.js?v=c05aa6d49200";
+import { writeFileAtomic } from "../../site/shim/atomic.js?v=c05aa6d49200";
+import { BadInputError, asBadInput } from "../lib/bad-input.js?v=c05aa6d49200";
+import { SLOTS, checkLineup, setKey, arrangeForLateSwap } from "../../slots.js?v=c05aa6d49200";
+import { BUILD_ON } from "../../floor.js?v=c05aa6d49200";
+import { slateRefMs } from "../../board-util.js?v=c05aa6d49200";
+import { noNamesOk, noOf, NO_NAMES_RULE } from "../../recent-builds.js?v=c05aa6d49200";
+import { TAG_MAX } from "../../saved-panel.js?v=c05aa6d49200";
+import { applyHis, joinRowMen, statusFree, outNames } from "./out-pool.js?v=c05aa6d49200";
+import { MODES as SPLIT_MODES, readModeFile, saveModeFile, modeTrouble, badBase, laterThan } from "./mode-file.js?v=c05aa6d49200";
 
 export const SLATE_NAME = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+$/;
-export { MAX_LOCKED } from "../../merge-saves.js?v=a9e5fb884b9a"; // one copy: the page caps a merged save with it too
-import { MAX_LOCKED, applySlotDiff, applyPickDiff, capLocks } from "../../merge-saves.js?v=a9e5fb884b9a";
+export { MAX_LOCKED } from "../../merge-saves.js?v=c05aa6d49200"; // one copy: the page caps a merged save with it too
+import { MAX_LOCKED, applySlotDiff, applyPickDiff, capLocks } from "../../merge-saves.js?v=c05aa6d49200";
 
 export const dataRoot = dataDir;
 
@@ -648,7 +648,7 @@ function seated(slate, slots, byPlayer, pinned = null) {
  * Saves checked lineups [{ slots, mode }] in one read-and-write with nothing awaited in between, so two overlapping saves cannot
  * both land: a lineup whose mode and men equal one already saved (or earlier in this call) is never stored twice (Adam 11-09). Each saved one is
  * stored in late-swap order. A Late lineup (it.late) whose men are already saved brings its own slots and record to that copy (lateOnCopy, 12-15):
- * any other repeat is skipped. `spots`: Map of saved id -> the spots holding it (spots.js spotsHolding); null when they are not known, and no
+ * any other repeat is skipped. asIs: the slots are kept as given (an entry's lineup, entries-places.js); nameOf(id): the name of a man off the slate. `spots`: Map of saved id -> the spots holding it (spots.js spotsHolding); null when they are not known, and no
  * saved copy's slots are then changed. Answers { lineups: the list as readLineups gives it, saved, already, updated: [id], recorded: [id],
  * kept: [{ id, spots }] }, each item counted in one of them; { over: true, room } when the new ones would take the slate past MAX_SAVED
  * (nothing is written), room being how many more would fit.
@@ -670,9 +670,9 @@ export function addLineups(slate, items, slateData, { spots = null } = {}) {
       done.already += 1;
       continue;
     }
-    const slots = seated(slate, it.slots, byPlayer, it.pinned ?? null);
+    const slots = it.asIs ? [...it.slots] : seated(slate, it.slots, byPlayer, it.pinned ?? null);
     // The men's names are kept with the lineup: a man who is Out leaves the slate's players, and his name is all that is left to say who he was.
-    const names = slots.map((id) => byPlayer.get(id)?.name ?? null);
+    const names = slots.map((id) => byPlayer.get(id)?.name ?? it.nameOf?.(id) ?? null);
     if (i === undefined) {
       const id = String(file.next_id + done.saved);
       at.set(identity(it), lineups.length);

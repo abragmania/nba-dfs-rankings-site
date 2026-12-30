@@ -4,16 +4,16 @@
 // dash with a title, never zero (RULES R1). The pure helpers (totals, dkCsv, lateSwapOrder, pageWindow) are tested in node.
 // The settings and ownership rules are in settings-panel.js, the saved lineups in saved-panel.js, late swap mode in
 // lateswap-panel.js, the working lineup (row and slot clicks, Build keeping the hand-picked men) in work-panel.js.
-import { esc, ICON, keepFocus } from "./board-util.js?v=a9e5fb884b9a";
-import { SLOTS, arrangeForLateSwap, checkLineup, setKey } from "./slots.js?v=a9e5fb884b9a";
-import { totals, capLine, cardRowHtml, skippedList, skippedWords, lineupRefusals } from "./card-row.js?v=a9e5fb884b9a";
-import { lsView, startSlots, forgetUnheld } from "./lateswap-panel.js?v=a9e5fb884b9a";
-import { lsLineupHtml, lsNotesHtml } from "./lateswap-notes.js?v=a9e5fb884b9a";
-import { oldRefusal, stateHtml } from "./build-stamps.js?v=a9e5fb884b9a";
-import { lsDownloadRefusal } from "./lateswap-run.js?v=a9e5fb884b9a";
-import { storeLate } from "./late-keep.js?v=a9e5fb884b9a";
-import { csvPick, menNames, csvLine } from "./late-optimize.js?v=a9e5fb884b9a";
-import { topCountHtml } from "./late-optimize-view.js?v=a9e5fb884b9a";
+import { esc, ICON, keepFocus } from "./board-util.js?v=c05aa6d49200";
+import { SLOTS, arrangeForLateSwap, checkLineup, setKey } from "./slots.js?v=c05aa6d49200";
+import { totals, capLine, cardRowHtml, skippedList, skippedWords, lineupRefusals } from "./card-row.js?v=c05aa6d49200";
+import { lsView, startSlots, forgetUnheld } from "./lateswap-panel.js?v=c05aa6d49200";
+import { lsLineupHtml, lsNotesHtml } from "./lateswap-notes.js?v=c05aa6d49200";
+import { oldRefusal, stateHtml } from "./build-stamps.js?v=c05aa6d49200";
+import { lsDownloadRefusal } from "./lateswap-run.js?v=c05aa6d49200";
+import { storeLate } from "./late-keep.js?v=c05aa6d49200";
+import { csvPick, menNames, csvLine } from "./late-optimize.js?v=c05aa6d49200";
+import { topCountHtml } from "./late-optimize-view.js?v=c05aa6d49200";
 import {
   readSettings,
   overridesKey,
@@ -28,23 +28,23 @@ import {
   applyAllMax,
   readOpenBlocks,
   limitsSummary,
-} from "./settings-panel.js?v=a9e5fb884b9a";
-import { pickedSaved, savedName } from "./saved-panel.js?v=a9e5fb884b9a";
-import { workView, loadSaved, saveIds, workLineupHtml } from "./work-panel.js?v=a9e5fb884b9a";
-import { sentLimits, limitCountHtml } from "./row-limits.js?v=a9e5fb884b9a";
-import { renderTab, readMarks, readSpotsFor, refit } from "./lineups-panel.js?v=a9e5fb884b9a";
-import { optChanged } from "./opt-store.js?v=a9e5fb884b9a";
-import { entriesOf } from "./lineups-tab.js?v=a9e5fb884b9a";
-import { heldOf, latePinsOf, pinAll, savedMen } from "./recent-builds.js?v=a9e5fb884b9a";
-import { hasNew } from "./new-lineups.js?v=a9e5fb884b9a";
-import { excludedLine, noteLoad, stillLoaded } from "./late-load.js?v=a9e5fb884b9a";
-import { buildButtonsHtml } from "./build-progress.js?v=a9e5fb884b9a";
-import { toggleLateSwap } from "./panel-clicks.js?v=a9e5fb884b9a";
-import { rulesHtml } from "./logic-screen.js?v=a9e5fb884b9a";
-import { fitList } from "./fit-names.js?v=a9e5fb884b9a";
-export { build } from "./panel-build.js?v=a9e5fb884b9a";
-export { onClick, onInput, setSlate, toggleLateSwap } from "./panel-clicks.js?v=a9e5fb884b9a";
-export { createPanel } from "./panel-create.js?v=a9e5fb884b9a";
+} from "./settings-panel.js?v=c05aa6d49200";
+import { pickedSaved, savedName } from "./saved-panel.js?v=c05aa6d49200";
+import { workView, loadSaved, saveIds, workLineupHtml } from "./work-panel.js?v=c05aa6d49200";
+import { sentLimits, limitCountHtml } from "./row-limits.js?v=c05aa6d49200";
+import { lineupsFile, renderTab, readMarks, readSpotsFor, refit } from "./lineups-panel.js?v=c05aa6d49200";
+import { optChanged } from "./opt-store.js?v=c05aa6d49200";
+import { entriesOf } from "./lineups-tab.js?v=c05aa6d49200";
+import { heldOf, latePinsOf, pinAll, savedMen } from "./recent-builds.js?v=c05aa6d49200";
+import { hasNew } from "./new-lineups.js?v=c05aa6d49200";
+import { excludedLine, noteLoad, stillLoaded } from "./late-load.js?v=c05aa6d49200";
+import { buildButtonsHtml } from "./build-progress.js?v=c05aa6d49200";
+import { toggleLateSwap } from "./panel-clicks.js?v=c05aa6d49200";
+import { rulesHtml } from "./logic-screen.js?v=c05aa6d49200";
+import { fitList } from "./fit-names.js?v=c05aa6d49200";
+export { build } from "./panel-build.js?v=c05aa6d49200";
+export { onClick, onInput, setSlate, toggleLateSwap } from "./panel-clicks.js?v=c05aa6d49200";
+export { createPanel } from "./panel-create.js?v=c05aa6d49200";
 
 export const N = SLOTS.length;
 export const MODES = ["Cash", "GPP"];
@@ -284,10 +284,13 @@ export async function postBuild(X, body, watch) {
 /** Late Optimize's DK file buttons (walkthrough 12-14, fix 5): the selected lineup, and all of them when there is more than one. */
 function csvButtonsHtml(res) {
   const n = res?.lineups.length ?? 0,
+    why = "Not for entries: the lineups alone, with no entry ids",
     off = !n || res.failed ? " disabled" : ""; // lineups a later run failed to replace are in no file (landmine 1, 12-15); their line says why
   const all =
-    n > 1 ? `<button class="ol csvall" data-op="csv" data-which="all"${off}>Download all ${n} lineups</button>` : "";
-  return `<button class="ol" data-op="csv" data-which="sel"${off}>Download DK CSV${n ? ` (lineup ${(res.idx ?? 0) + 1})` : ""}</button>${all}`;
+    n > 1
+      ? `<button class="ol csvall" data-op="csv" data-which="all"${off} title="${why}">Download lineups only (all ${n})</button>`
+      : "";
+  return `<button class="ol" data-op="csv" data-which="sel"${off} title="${why}">Download lineups only${n > 1 ? ` (lineup ${(res.idx ?? 0) + 1})` : ""}</button>${all}`;
 }
 
 export function render(X) {
@@ -457,7 +460,7 @@ export async function download(X, which = "sel") {
   );
   if (!out.ok) return X.toast(`DK file not written. ${out.problems[0]}`, "err");
   const one = pick.nums.length === 1 ? `-lineup${pick.nums[0]}` : `-${pick.lineups.length}lineups`;
-  const file = `${c.name}-${X.P.mode}${ls ? "-lateswap" : ""}${one}.csv`;
+  const file = lineupsFile(`${c.name}-${X.P.mode}${ls ? "-lateswap" : ""}${one}`);
   saveFile(out.text, file);
   if (ls) {
     ls.csvNote = csvLine(pick, (l) => menNames(l, c.byId), file);
@@ -496,7 +499,7 @@ function downloadSaved(X) {
     { pinsOf: (i) => pinAll(picked[i].slots) },
   );
   if (!out.ok) return X.toast(`DK file not written. ${out.problems[0]}`, "err");
-  saveFile(out.text, `${c.name}-saved-${picked.length}lineups.csv`);
+  saveFile(out.text, lineupsFile(`${c.name}-saved-${picked.length}lineups`));
 }
 
 // Browser storage holds this browser's own copy of the viewer's typed settings and team limits, never a figure; the app keeps them for every

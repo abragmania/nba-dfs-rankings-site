@@ -9,12 +9,12 @@ import {
   nextPick,
   CARD_CAP,
   CARD_STEP,
-} from "./lineups-tab.js?v=a9e5fb884b9a";
-import { asked, saveBatch, savedCall, savedClick, savedNameInput, TAG_MAX } from "./saved-panel.js?v=a9e5fb884b9a";
-import { cleanSpotName } from "./spot-name.js?v=a9e5fb884b9a";
-import { compareClick, freshCompare } from "./lineups-compare.js?v=a9e5fb884b9a";
-import { builtOnOf, withoutLineup, effMode, heldOf, latePinsOf, savedMen } from "./recent-builds.js?v=a9e5fb884b9a";
-import { oldCount, oldRefusal } from "./build-stamps.js?v=a9e5fb884b9a";
+} from "./lineups-tab.js?v=c05aa6d49200";
+import { asked, saveBatch, savedCall, savedClick, savedNameInput, TAG_MAX } from "./saved-panel.js?v=c05aa6d49200";
+import { cleanSpotName } from "./spot-name.js?v=c05aa6d49200";
+import { compareClick, freshCompare } from "./lineups-compare.js?v=c05aa6d49200";
+import { builtOnOf, withoutLineup, effMode, heldOf, latePinsOf, savedMen } from "./recent-builds.js?v=c05aa6d49200";
+import { oldCount, oldRefusal } from "./build-stamps.js?v=c05aa6d49200";
 import {
   buildOf,
   download,
@@ -27,7 +27,7 @@ import {
   spotSet,
   saveSwapped,
   runOrder,
-} from "./lineups-panel.js?v=a9e5fb884b9a";
+} from "./lineups-panel.js?v=c05aa6d49200";
 
 /** The tab's seat with a Late run's pins passed through (viewModel), so a file or a save reads the card as drawn (fault 1, 12-15). */
 const seatWith = (own) => (men, pins) => own.lateSwapSeat(men, pins);

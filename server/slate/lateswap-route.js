@@ -11,40 +11,32 @@
 //        After an export later than the entries file, resetEntries, reassignAll and every lineup or map op (screen-ops.js LINEUP_OPS:
 //        remove, reoptimize, pickOption, swap, reset, undoSpot, undoAll, unfill, setLineup, syncConfirm, assign, mapSet, autoFill, acceptProposals)
 //        are refused unless afterExport is that export's stamp (the model's file.exportedAt), and every Lineups-tab lineup waits as pending.
+// The Entries page asks the same address with ?page=entries (GET) or page: "entries" (POST): entries-route.js answers it, with operations and a
+// payload of its own.
 // Answers: 200 with the model for everything the engine decided (refused: "words" when it would not, confirms when it asks about an Out or
 // gone man); an HTTP error only when something failed. An export carries the fingerprint of what the page drew; another one now means the
 // screen is behind (a pull or an action came in), so { stale: true, model } comes back and no file is made.
 // Writes go through openSlate (origin and JSON content type) and the slate and saved files are read only after the body has arrived, so
 // overlapping POSTs each apply onto the other's saved result. Every answer carries ms, the time the server spent on it.
-import { refuseCrossSiteRead } from "../lib/origin.js?v=a9e5fb884b9a";
-import { error } from "../../site/shim/log.js?v=a9e5fb884b9a";
-import { throwIfCodeFault } from "../lib/bad-input.js?v=a9e5fb884b9a"; // a kept upload that cannot be read is logged and shown blank; a fault in our code is thrown (lib/bad-input.js)
-import { SLATE_NAME, listSlates, readLineups, readSlate, readPicks } from "./store.js?v=a9e5fb884b9a";
-import { hisProblem } from "./out-pool.js?v=a9e5fb884b9a";
-import { readSaved, writeSaved, saveUpload, saveExport, listUploads, readUpload } from "./lateswap-store.js?v=a9e5fb884b9a";
-import { readSpotsShown, applySpots, writeSpots } from "./spots.js?v=a9e5fb884b9a";
-import { applyOp, uploadText, syncSpots, exportFile, slateFor } from "../lateswap/screen-ops.js?v=a9e5fb884b9a";
-import { buildModel } from "../lateswap/screen-model.js?v=a9e5fb884b9a";
-import { readEntries } from "../lateswap/entries-csv.js?v=a9e5fb884b9a";
-import { readSalaryTable } from "../lateswap/salary-table.js?v=a9e5fb884b9a";
-import { suggestShell } from "../lateswap/shell.js?v=a9e5fb884b9a";
-import { topStamps } from "../../board-util.js?v=a9e5fb884b9a";
-import { figureAsOf } from "../../card.js?v=a9e5fb884b9a";
-import { readNoKind, LATE } from "../lineup/no-list.js?v=a9e5fb884b9a";
+import { refuseCrossSiteRead } from "../lib/origin.js?v=c05aa6d49200";
+import { error } from "../../site/shim/log.js?v=c05aa6d49200";
+import { throwIfCodeFault } from "../lib/bad-input.js?v=c05aa6d49200"; // a kept upload that cannot be read is logged and shown blank; a fault in our code is thrown (lib/bad-input.js)
+import { SLATE_NAME, readSlate, readPicks } from "./store.js?v=c05aa6d49200";
+import { hisProblem } from "./out-pool.js?v=c05aa6d49200";
+import { readSaved, writeSaved, saveUpload, saveExport, listUploads, readUpload } from "./lateswap-store.js?v=c05aa6d49200";
+import { readSpotsShown, applySpots, writeSpots } from "./spots.js?v=c05aa6d49200";
+import { BOOT, heldSpots, landing, mergeNotes, nextRevision, otherSlateWords, slateNow } from "./lateswap-shared.js?v=c05aa6d49200";
+import { entriesPage, entriesProgress } from "./entries-route.js?v=c05aa6d49200";
+import { applyOp, uploadText, syncSpots, exportFile } from "../lateswap/screen-ops.js?v=c05aa6d49200";
+import { noteExport } from "../lateswap/confirm-upload.js?v=c05aa6d49200";
+import { buildModel } from "../lateswap/screen-model.js?v=c05aa6d49200";
+import { readEntries } from "../lateswap/entries-csv.js?v=c05aa6d49200";
+import { suggestShell } from "../lateswap/shell.js?v=c05aa6d49200";
+import { topStamps } from "../../board-util.js?v=c05aa6d49200";
+import { figureAsOf } from "../../card.js?v=c05aa6d49200";
+import { readNoKind, LATE } from "../lineup/no-list.js?v=c05aa6d49200";
 
 export const MAX_UPLOAD = 4 * 1024 * 1024; // an entries file is about 50 KB; the cap is a guard
-
-/** The Lineups tab's spots that hold a lineup, { name: { lineup_id, slots, assigned_at } }: its own code (spots.js) reads them, an emptied spot
- *  ({ lineup_id: null }) holds none. An unreadable file throws, never an empty map. */
-const heldSpots = (slate) =>
-  Object.fromEntries(Object.entries(readSpotsShown(slate).spots).filter(([, r]) => r.lineup_id !== null));
-
-/** The saved lineups when a spot's lineup is about to land here (a row not applied yet, or an op that names a lineup): a Late one's Started and
- *  Lock men are locked with it (lateswap/late-locks.js). Nothing is read otherwise. An unreadable file throws: a lineup never lands without its locks unsaid. */
-function landing(slate, slateData, saved, spotsFile, op = null) {
-  const waits = Object.entries(spotsFile).some(([n, r]) => saved?.spotSync?.[n] !== r.assigned_at);
-  return waits || op === "setLineup" || op === "syncConfirm" ? readLineups(slate, slateData).lineups : [];
-}
 
 /** Gives a spot a saved lineup through the Lineups tab's own rules and file code; the engine has already had Adam's go-ahead for any Out or
  *  gone man, so the off-the-board confirmation is given. Returns the stamp, or { fail } with the refusal. */
@@ -54,21 +46,11 @@ function giveSpotLineup(slate, spot, lineupId, lineups) {
   writeSpots(slate, w.spots);
   return { stamp: w.spots[spot].assigned_at };
 }
-const BOOT = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`; // this server start: the count below begins again at 1 with each, and the page must know
-let revision = 0; // counts the answers in the order the server made them (one request is handled whole at a time), so the page can tell a newer state from an older one
 
 /** The route for /api/slate/<slate>/lateswap, or null for another path. */
 export function lateswapHandler(p) {
   const m = p.match(/^\/api\/slate\/([^/]+)\/lateswap$/);
   return m ? { handler: handle, encodedSlate: m[1] } : null;
-}
-
-/** The one place the screen reads the slate: the newest pull's effective players (overrides applied), its Out list as the file has it and
- *  its games. A refreshed board shows here on the next request. Returns the slate or null after answering 500. */
-function slateNow(res, ctx, name, slateData) {
-  const players = ctx.effectivePlayers(res, name, slateData);
-  if (!players) return null;
-  return { ...slateFor(name, players, slateData.out ?? []), games: slateData.games ?? [] };
 }
 
 /** The kept uploads for the Upload screen: entries, the spots that file's lineups would make (the engine's own proposal), and a note. */
@@ -150,7 +132,7 @@ function respond(res, ctx, slate, slateData, saved, extra, t0) {
     has: true,
     model,
     ...rest,
-    rev: ++revision,
+    rev: nextRevision(),
     boot: BOOT,
     injected: ctx.injected ?? false,
     ms: Date.now() - t0,
@@ -161,8 +143,6 @@ const hhmm = (ms) =>
   new Date(ms)
     .toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "America/New_York" })
     .replace(":", "");
-const mergeNotes = (saved, notes) =>
-  notes.length ? { ...saved, syncNotes: [...new Set([...(saved.syncNotes ?? []), ...notes])] } : saved;
 
 async function handle(req, res, slate, ctx) {
   const t0 = Date.now();
@@ -172,6 +152,9 @@ async function handle(req, res, slate, ctx) {
     const refused = refuseCrossSiteRead(req.headers);
     if (refused) return ctx.fail(res, refused.status, refused.code, refused.message);
   }
+  const query = new URL(req.url, "http://127.0.0.1").searchParams;
+  if (req.method === "GET" && query.get("page") === "entries" && query.get("progress") === "1")
+    return entriesProgress(res, ctx, slate); // asked every second or so while lineups roll, so the slate is not read
   let slateData = ctx.openSlate(req, res, slate, "Entries");
   if (!slateData) return;
   let body = null;
@@ -183,6 +166,8 @@ async function handle(req, res, slate, ctx) {
       return ctx.fail(res, 400, "BAD_LATESWAP", "Body must be a JSON object.");
     slateData = readSlate(slate) ?? slateData; // the pull may have changed while the body arrived: from here on nothing awaits
   }
+  if (body ? body.page === "entries" : query.get("page") === "entries")
+    return entriesPage(res, ctx, slate, slateData, body, t0);
   try {
     const file = readSaved(slate);
     if (!file.ok) return ctx.fail(res, 500, "LATESWAP_STATE", file.error);
@@ -195,7 +180,7 @@ async function handle(req, res, slate, ctx) {
         slate,
         uploads: uploadsView(slate),
         nowMs: ctx.now(),
-        rev: ++revision,
+        rev: nextRevision(),
         boot: BOOT,
         ms: Date.now() - t0,
       });
@@ -367,7 +352,13 @@ function exportOp(res, ctx, slate, slateData, saved, body, { sl, nowMs, dirty, e
     hold: (extra.pendingSpots ?? []).filter((p) => p.takenBack).map((p) => p.spot),
   });
   if (!r.ok) return ctx.fail(res, 400, "BAD_EXPORT", r.error);
-  if (r.text) writeSaved(slate, { ...saved, exportedAt: new Date(nowMs).toISOString() });
+  // Kept as the file waiting for "It went through" on the Entries page, so a press there never confirms an older one.
+  if (r.text)
+    writeSaved(slate, {
+      ...saved,
+      state: noteExport(saved.state, r, nowMs).state,
+      exportedAt: new Date(nowMs).toISOString(),
+    });
   else if (dirty) writeSaved(slate, saved);
   const names = (list) => list.map((x) => ({ entryId: x.entryId, contestName: x.contestName }));
   const fileName = `DKEntries_late_swap_${slate}_${body.kind}${body.spots ? `_${body.spots.length}spots` : ""}_${hhmm(nowMs)}ET.csv`;
@@ -394,23 +385,6 @@ function exportOp(res, ctx, slate, slateData, saved, body, { sl, nowMs, dirty, e
     },
     ms: Date.now() - t0,
   });
-}
-
-/** For a file refused because none of its men is on this slate: the sentence naming the day's other slate that has them (a man's DraftKings id differs by slate), or null when none does. */
-function otherSlateWords(slate, text, refusal) {
-  if (!refusal.startsWith("No man in this file is on the slate")) return null;
-  const ids = new Set((readSalaryTable(text).men ?? []).map((p) => p.dk_id));
-  try {
-    for (const { slate: name } of listSlates()) {
-      if (name === slate || !SLATE_NAME.test(name) || name.slice(0, 11) !== slate.slice(0, 11)) continue;
-      if (readSlate(name)?.players.some((p) => ids.has(p.dk_id)))
-        return `These entries are for the ${name.slice(11)} slate. Choose it in the slate menu and drop the file again.`;
-    }
-  } catch (e) {
-    throwIfCodeFault(e); // another slate that cannot be read leaves the plain refusal standing
-    error("late swap: the day's other slates could not be read", { slate, error: e.message });
-  }
-  return null;
 }
 
 function upload(res, ctx, slate, slateData, saved, body, t0) {

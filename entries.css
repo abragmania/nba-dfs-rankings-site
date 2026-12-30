@@ -1,0 +1,296 @@
+/* The Entries page (entries-main.js). Cash is green and GPP amber, a chosen name is filled, and the one thing to do next is the filled button (.go).
+   The lineup's rows are the Lineups cards' own (card-row.js; the team tint is lineups.css), laid out narrower here. */
+body.ent-on :is(.games,main.work,#dropnote,#console,#lineups,#news){display:none!important}
+body.ent-on .vtabs button.on:not([data-entab]){background:none;color:var(--mu)} /* the board's own tab is not the one on show */
+#entries{--on:#111;padding:0.75rem 0 2rem;font-family:"Space Grotesk",sans-serif;color:var(--tx)}
+body.light #entries{--on:#fff}
+#entries[hidden]{display:none}
+#entries.over{outline:0.1875rem dashed var(--am);outline-offset:0.25rem}
+#entries button{font:700 0.8125rem "JetBrains Mono",monospace;cursor:pointer;white-space:nowrap}
+#entries button:focus-visible{outline:0.125rem solid var(--tx);outline-offset:0.125rem}
+#entries .busy{opacity:.5;cursor:progress}
+#entries .en-btn{background:var(--p2);color:var(--tx);border:1px solid color-mix(in srgb,var(--mu) 45%,transparent);padding:0.375rem 0.75rem}
+#entries .en-btn:hover:not(:disabled){border-color:var(--am)}
+#entries .en-btn.ol{background:none;border-color:var(--am);color:var(--am)}
+#entries .en-btn.go{background:var(--am);border-color:var(--am);color:var(--on)}
+#entries .en-btn:disabled{border-color:var(--ln);color:var(--mu);cursor:default}
+#entries .en-lead{color:var(--mu);font:500 0.8125rem "JetBrains Mono",monospace;white-space:nowrap}
+#entries .en-n{text-align:right;font-variant-numeric:tabular-nums}
+
+/* the header strip */
+.en-strip{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:0.875rem;padding:0.375rem 0;margin-bottom:0.5rem;background:var(--bg);white-space:nowrap;font:500 0.8125rem "JetBrains Mono",monospace;color:var(--mu)}
+.en-strip b{color:var(--tx)}
+.en-strip .en-lock b{color:var(--am)}
+.en-strip .en-miss{color:var(--am);font-weight:700}
+.en-gap{flex:1}
+#entries .en-old{background:none;border:0;padding:0;color:var(--mu);font:500 0.75rem "Space Grotesk",sans-serif;text-decoration:underline}
+#entries .en-old:hover{color:var(--tx)}
+#entries .en-dl{font-size:0.9375rem;padding:0.625rem 1.125rem}
+.en-took{display:flex;align-items:center;justify-content:flex-end;gap:0.875rem;margin-bottom:0.625rem;font-size:0.9375rem;white-space:nowrap}
+.en-took span{color:var(--mu);font:500 0.75rem "JetBrains Mono",monospace}
+
+.en-switch{display:flex;border:1px solid color-mix(in srgb,var(--mu) 45%,transparent)}
+#entries .en-tab{background:none;border:0;padding:0.5rem 0.875rem;color:var(--mu);font:700 0.9375rem "Space Grotesk",sans-serif}
+#entries .en-tab+.en-tab{border-left:1px solid color-mix(in srgb,var(--mu) 45%,transparent)}
+#entries .en-tab:hover{color:var(--tx)}
+#entries .en-tab.on{color:var(--tx);background:var(--p2);box-shadow:inset 0 -0.1875rem 0 var(--am)}
+#entries .en-tab.go{background:var(--am);color:var(--on)}
+
+/* his men who are Out: one quiet line */
+.en-outs{display:flex;align-items:center;gap:0.5rem;margin-bottom:0.5rem;white-space:nowrap}
+#entries .en-outs button{display:flex;align-items:center;gap:0.375rem;padding:0.1875rem 0.5rem;border:1px solid var(--ln);background:none;color:var(--tx);font:600 0.8125rem "Space Grotesk",sans-serif}
+#entries .en-outs button:hover{border-color:var(--am)}
+#entries .en-outs b{color:var(--mu);font:600 0.8125rem "JetBrains Mono",monospace}
+#entries :is(.en-outs,.en-men,.en-man) .logo.sm{width:1.125rem;height:1.125rem}
+
+/* messages */
+.en-note{display:flex;align-items:flex-start;gap:0.75rem;margin-bottom:0.625rem;padding:0.5rem 0.75rem;border:1px solid var(--am);background:color-mix(in srgb,var(--am) 9%,transparent);font:600 0.8125rem/1.45 "Space Grotesk",sans-serif}
+.en-note.ok{border-color:var(--gr);background:color-mix(in srgb,var(--gr) 9%,transparent)}
+.en-note.err{border-color:var(--rd);background:color-mix(in srgb,var(--rd) 11%,transparent)}
+.en-said{flex:1;min-width:0}
+.en-said summary{cursor:pointer;color:var(--mu)}
+#entries .en-x{background:none;border:0;padding:0 0.25rem;color:var(--mu);font-size:1.125rem;line-height:1.2}
+#entries .en-x:hover{color:var(--tx)}
+
+/* the two panels and the lineup beside them */
+.en-places{display:flex;align-items:flex-start;gap:1.25rem}
+.en-panel{flex:none;border:1px solid var(--ln);background:var(--p);padding:0.875rem 1rem 1rem}
+.en-panel .en-note{width:0;min-width:100%;box-sizing:border-box} /* a long sentence folds inside the panel and never widens it */
+.en-panel>header{display:flex;align-items:center;gap:0.75rem;min-height:2rem;margin-bottom:0.625rem;white-space:nowrap}
+.en-panel h2{margin:0;font:700 1.125rem "Space Grotesk",sans-serif}
+.en-step{display:grid;place-items:center;width:1.625rem;height:1.625rem;border-radius:50%;border:1px solid var(--mu);color:var(--mu);font:700 0.875rem "Space Grotesk",sans-serif}
+.en-step.on{background:var(--am);border-color:var(--am);color:var(--on)}
+.en-done{font:700 0.8125rem "JetBrains Mono",monospace;color:var(--am)}
+.en-done.ok{color:var(--gr)}
+#entries .en-chip{min-width:4.25rem;padding:0.25rem 0.3125rem;border:1px solid;font-size:0.75rem;text-align:center}
+#entries .en-chip.gpp{color:var(--am);border-color:color-mix(in srgb,var(--am) 38%,transparent);background:color-mix(in srgb,var(--am) 10%,transparent)}
+#entries .en-chip.cash{color:var(--gr);border-color:color-mix(in srgb,var(--gr) 45%,transparent);background:color-mix(in srgb,var(--gr) 10%,transparent)}
+#entries .en-chip.none{color:var(--am);border:1px dashed var(--am);background:none}
+#entries .en-chip.new{border-style:dashed;background:none}
+#entries .en-chip:hover{border-color:var(--tx)}
+#entries .en-chip.gpp.on{background:var(--am);border-color:var(--am);color:var(--on)}
+#entries .en-chip.cash.on{background:var(--gr);border-color:var(--gr);color:var(--on)}
+
+/* panel 1 */
+.en-one{min-width:53.25rem} /* as wide with no name given yet as with all of them, so the other panel does not move at the first press */
+.en-one .en-cons{grid-template-columns:max-content max-content max-content 1fr}
+.en-pick{display:flex;align-items:center;gap:0.375rem;margin-bottom:0.375rem}
+.en-pick .en-lead:first-child{margin-right:0.375rem}
+.en-pick .en-lead:last-child{margin-left:0.375rem}
+#entries .en-page{background:none;border:0;padding:0 0.25rem;color:var(--tx);font-size:1.25rem;line-height:1}
+#entries .en-page:disabled{color:var(--ln);cursor:default}
+.en-cons{display:grid;grid-template-columns:max-content max-content max-content max-content;column-gap:0.75rem}
+#entries .en-group{grid-column:1 / -1;display:flex;justify-content:space-between;padding:0.75rem 0 0.375rem;border:0;border-bottom:1px solid var(--ln);background:none;color:var(--am);text-align:left}
+#entries .en-group{align-items:center}
+.en-group span{padding:0.1875rem 0.625rem;border:1px solid color-mix(in srgb,var(--mu) 45%,transparent);background:var(--p2);color:var(--tx)}
+#entries .en-group:hover span{border-color:var(--am)}
+.en-con{grid-column:1 / -1;display:grid;grid-template-columns:subgrid;align-items:center;padding:0.3125rem 0;border-bottom:1px solid var(--ln)}
+.en-con:last-child{border-bottom:0}
+#entries .en-cname{background:none;border:0;padding:0.25rem 0;color:var(--tx);font:600 0.9375rem "Space Grotesk",sans-serif;text-align:left}
+#entries .en-cname:hover{color:var(--am);text-decoration:underline}
+.en-fee{text-align:right;color:var(--mu);font:500 0.875rem "JetBrains Mono",monospace}
+.en-chips{display:grid;grid-template-columns:repeat(5,max-content);gap:0.25rem}
+.en-runs{display:flex;flex-direction:column;gap:0.25rem;justify-self:end}
+.en-con.wide .en-chips{grid-row:2;grid-column:1 / -1;grid-template-columns:repeat(auto-fill,4.375rem);padding-top:0.375rem;width:0;min-width:100%}
+.en-con.wide .en-runs{grid-column:3 / -1;flex-direction:row;justify-self:start}
+
+/* panel 2 */
+.en-twins{margin:0 0 0.5rem;color:var(--am);font:600 0.8125rem "Space Grotesk",sans-serif;width:0;min-width:100%}
+.en-rows{display:grid;grid-template-columns:repeat(7,max-content);column-gap:0.75rem;font:600 0.875rem "JetBrains Mono",monospace}
+.en-row{grid-column:1 / -1;display:grid;grid-template-columns:subgrid;align-items:center;padding:0.25rem 0.5rem;border-bottom:1px solid var(--ln);cursor:pointer;white-space:nowrap}
+.en-row:hover,.en-row.on{background:color-mix(in srgb,var(--am) 11%,transparent)}
+.en-row.idle>:not(button){opacity:.55}
+.en-row.en-head{cursor:default;background:none;padding-top:0;color:var(--mu);font-weight:500;font-size:0.75rem}
+.en-row.en-head:last-child{display:none} /* no names yet, so no columns to name */
+.en-lu.none{color:var(--am)}
+.en-list{grid-column:1 / -1;max-height:26rem;overflow-y:auto;display:grid;grid-template-columns:max-content max-content 1fr max-content max-content;column-gap:1rem;align-content:start;padding:0.25rem 0.5rem;border:1px solid var(--am);border-top:0;background:var(--p2)}
+.en-list p{grid-column:1 / -1;margin:0.5rem 0;font:600 0.8125rem/1.45 "Space Grotesk",sans-serif;width:0;min-width:100%}
+.en-list .en-why{color:var(--am)}
+#entries .en-opt{grid-column:1 / -1;display:grid;grid-template-columns:subgrid;align-items:center;padding:0.4375rem 0.375rem;border:0;border-bottom:1px solid var(--ln);background:none;color:var(--tx);text-align:left;font-weight:600}
+#entries .en-opt:hover{background:color-mix(in srgb,var(--am) 14%,transparent)}
+#entries .en-opt[aria-disabled]{cursor:default;color:var(--mu)}
+#entries .en-opt.here{color:var(--gr)}
+.en-opt em{grid-column:1 / -1;font:500 0.75rem/1.4 "Space Grotesk",sans-serif;white-space:normal;width:0;min-width:100%}
+.en-tag,.en-where{color:var(--mu);font-weight:500;font-size:0.75rem}
+
+/* the lineup at the side */
+.en-side{position:sticky;top:3.75rem;flex:none;width:17.5rem}
+.en-card{border:0.125rem solid var(--am);background:var(--p);padding:0.5rem 0.625rem}
+.en-card.cash{border-color:var(--gr)}
+.en-card>header{display:flex;align-items:baseline;justify-content:space-between;gap:0.5rem;white-space:nowrap}
+.en-card>header b{font:700 1.125rem "Space Grotesk",sans-serif;color:var(--am)}
+.en-card.cash>header b{color:var(--gr)}
+.en-card>header span,.en-card footer{color:var(--mu);font:500 0.8125rem "JetBrains Mono",monospace}
+.en-plays{display:grid;margin:0.125rem 0 0.375rem;color:var(--mu);font:500 0.6875rem/1.4 "Space Grotesk",sans-serif;white-space:nowrap}
+.en-card footer{display:flex;justify-content:space-between;padding-top:0.375rem}
+.en-card footer b{color:var(--tx);margin-right:0.625rem}
+.en-card .crow.lead{grid-template-columns:2rem 1.25rem minmax(0,1fr) 2.25rem;gap:0.375rem;min-height:1.5rem;padding:0.0625rem 0.375rem 0.0625rem 0.5rem;margin-bottom:0.125rem;border-bottom:0}
+.en-card .crow.lead :is(small,i:not(.b2bdot),.pos,.ss,.sv,.so){display:none}
+.en-card .crow.lead>.ss,.en-card .crow.lead>.so{display:none}
+.en-card .crow .sl{border:0;padding:0;color:var(--mu);font-size:0.6875rem;font-weight:600;text-align:left}
+.en-card .crow .logo.sm,.en-card .crow .chipx.sm{width:1.125rem;height:1.125rem}
+.en-card .crow .sn b{font-weight:600;font-size:0.8125rem;white-space:nowrap}
+#entries .en-card .crow .pn{background:none;border:0;padding:0;color:var(--tx);font:600 0.875rem "Space Grotesk",sans-serif}
+#entries .en-card .crow .pn:hover{color:var(--am);text-decoration:underline}
+#entries .en-card .crow.isout .pn{color:var(--rd)}
+.en-card .crow .sp{text-align:right;color:var(--tx);font:600 0.8125rem "JetBrains Mono",monospace}
+#entries .en-card .crow .pn[data-short]{font-size:0}
+#entries .en-card .crow .pn[data-short]::before{content:attr(data-short);font-size:0.875rem} /* "K. Wagler" on every row: whole names do not all fit */
+#entries .en-card .crow.long .pn[data-short]::before{font-size:0.75rem}
+.en-card .crow .sn1{display:flex;align-items:center;flex-wrap:nowrap}
+.en-lk{display:grid;margin-left:auto;padding-left:0.25rem;color:var(--mu)}
+#entries .en-card .crow.started{background-image:repeating-linear-gradient(135deg,color-mix(in srgb,var(--tx) 13%,transparent) 0 0.25rem,color-mix(in srgb,var(--tx) 6%,transparent) 0.25rem 0.5rem)}
+#entries .en-card .crow.started :is(.pn,.sp){opacity:.75}
+#entries .en-card .crow.came{box-shadow:inset 0.1875rem 0 var(--t1,transparent),inset 0 0 0 1px var(--gr)} /* a new man keeps his team's stripe and tint */
+#entries .en-card .crow.came .pn{color:var(--gr)}
+#entries .en-card .crow.again{box-shadow:inset 0.1875rem 0 var(--t1,transparent),inset 0 0 0 1px var(--am)} /* the man this lineup must be rolled again for */
+#entries .en-card .crow.again :is(.pn,.sp){color:var(--am)}
+/* with the padlock's column the other columns give way a little. OUT always stands right after the name; a long name beside it is drawn smaller */
+.en-card.pads .crow.lead{grid-template-columns:1.75rem 1.125rem minmax(0,1fr) 1.125rem 2.125rem;gap:0.3125rem}
+#entries .en-card .crow.isout.long .pn[data-short]::before,#entries .en-card:not(.pads) .crow.started.long .pn[data-short]::before{font-size:0.625rem}
+.en-card .crow.isout.long .otag{margin-left:0.125rem;padding:0 0.125rem}
+.en-card.pads .en-lk{margin:0;padding:0;justify-items:center}
+
+/* the list */
+.en-bar{position:sticky;top:3.375rem;z-index:4;padding-bottom:0.625rem;background:var(--bg)}
+.en-barrow{display:flex;align-items:center;gap:0.875rem;white-space:nowrap}
+.en-bar .en-note{margin:0.5rem 0 0}
+.en-bar .en-lead b{color:var(--tx)}
+#entries .en-man{display:flex;align-items:center;gap:0.375rem;font-size:0.9375rem;padding:0.4375rem 0.75rem}
+.en-find{position:relative}
+#entries .en-find input{width:17rem;box-sizing:border-box;padding:0.5rem 0.75rem;border:1px solid color-mix(in srgb,var(--mu) 45%,transparent);background:var(--p2);color:var(--tx);font:600 0.9375rem "Space Grotesk",sans-serif}
+#entries .en-find input:focus{outline:0;border-color:var(--am)}
+.en-men{position:absolute;top:100%;left:0;z-index:6;min-width:100%;max-height:26rem;overflow-y:auto;box-sizing:border-box;border:1px solid var(--am);background:var(--p2)}
+.en-men[hidden]{display:none}
+.en-men p{margin:0;padding:0.625rem 0.75rem}
+#entries .en-men button{display:flex;align-items:center;justify-content:space-between;gap:1.5rem;width:100%;padding:0.375rem 0.75rem;border:0;border-bottom:1px solid var(--ln);background:none;color:var(--tx);font:600 0.875rem "Space Grotesk",sans-serif}
+#entries .en-men button:hover{background:color-mix(in srgb,var(--am) 14%,transparent)}
+.en-men button span:first-child{display:flex;align-items:center;gap:0.375rem}
+.en-men button .otag{margin-left:0}
+#entries .en-men b{color:var(--mu);font:600 0.8125rem "JetBrains Mono",monospace}
+.en-cards{display:grid;grid-template-columns:repeat(auto-fill,18.25rem);gap:0.75rem}
+.en-cards>.en-card{content-visibility:auto;contain-intrinsic-size:auto 18.25rem auto 16rem} /* only the cards on show are laid out and drawn: with 150 of them every press waited on the rest */
+.en-card.pick{cursor:pointer;border-color:var(--ln)}
+.en-card.pick:hover{border-color:color-mix(in srgb,var(--am) 55%,transparent)}
+.en-card.pick.on{border-color:var(--am)}
+.en-card.cash.pick.on{border-color:var(--gr)}
+.en-card.pick.held{cursor:default}
+.en-card.pick>header{align-items:center;justify-content:flex-start}
+.en-card.pick>header>span{margin-left:auto}
+.en-card.pick .en-note{margin:0.25rem 0 0.375rem;padding:0.375rem 0.5rem;white-space:normal}
+#entries .en-box{display:grid;place-items:center;width:1.25rem;height:1.25rem;padding:0;border:0.125rem solid var(--mu);background:none;color:var(--on);font-size:0.875rem;line-height:1}
+#entries .en-card.on .en-box{background:var(--am);border-color:var(--am)}
+#entries .en-card.cash.on .en-box{background:var(--gr);border-color:var(--gr)}
+#entries .en-card.held .en-box{border-color:transparent;color:var(--mu)}
+
+/* the new lineups: their own header strip, a card a lineup, five to choose from, and the question before they replace what he has */
+.en-rolls h2,.en-title{margin:0;font:700 1.125rem "Space Grotesk",sans-serif;color:var(--tx)}
+.en-title{margin-bottom:0.625rem}
+:is(.en-rolls,.en-taken) .en-man .logo.sm{width:1.125rem;height:1.125rem}
+#entries :is(.en-rolls,.en-taken) .en-man{font-size:0.8125rem;padding:0.3125rem 0.625rem}
+#entries .en-add input{width:9rem;padding:0.375rem 0.625rem;font-size:0.8125rem}
+.en-var{display:flex;align-items:center;gap:0.375rem}
+#entries .en-var input{width:3rem;box-sizing:border-box;padding:0.375rem 0.5rem;border:1px solid color-mix(in srgb,var(--mu) 45%,transparent);background:var(--p2);color:var(--tx);font:700 0.8125rem "JetBrains Mono",monospace;text-align:right}
+#entries .en-var input:focus{outline:0;border-color:var(--am)}
+.en-run{min-width:6rem;box-sizing:border-box;padding:0.4375rem 0.75rem;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+.en-run.go{background:var(--am);color:var(--on)}
+.en-rules{position:relative}
+.en-rulebox{position:absolute;top:calc(100% + 0.375rem);left:0;width:max-content;max-width:34rem;box-sizing:border-box;padding:0.75rem 1rem;border:1px solid var(--am);background:var(--p2);color:var(--tx);font:600 0.875rem/1.6 "Space Grotesk",sans-serif;white-space:normal}
+.en-rulebox h3{margin:0.375rem 0 0;color:var(--am);font-size:0.875rem}
+.en-rulebox p{margin:0.5rem 0 0;color:var(--mu);font-size:0.75rem}
+.en-rollcards{grid-auto-flow:row dense}
+.en-card.roll{border-color:var(--ln);display:flex;flex-direction:column}
+.en-card.roll.kept{border-color:var(--gr)}
+.en-card.roll.open{border-color:var(--am)}
+.en-card.roll.cash.open{border-color:var(--gr)}
+.en-card.roll>footer{margin-top:auto} /* cards of a row with a message and without end on one line */
+.en-card.roll.wait>.crow{opacity:.45}
+.en-card.roll>header{align-items:center;margin-bottom:0.25rem}
+.en-card.roll>header>span{display:flex;align-items:center;gap:0.625rem}
+.en-card.roll .en-note{margin:0.25rem 0 0.375rem;padding:0.375rem 0.5rem;white-space:normal}
+.en-ver{display:flex;align-items:center;gap:0.125rem}
+.en-card>header .en-ver b{min-width:2.5rem;color:var(--tx);font:700 0.8125rem "JetBrains Mono",monospace;text-align:center}
+.en-broke{margin:0 0 0.25rem;text-wrap:balance;font:600 0.75rem/1.35 "Space Grotesk",sans-serif;color:var(--am)}
+.en-acts{display:flex;gap:0.375rem;padding-top:0.5rem}
+#entries .en-card .en-acts .en-btn{padding:0.3125rem 0.5rem}
+#entries .en-btn.picked{background:none;border-color:var(--gr);color:var(--gr)}
+#entries .en-pad{display:grid;place-items:center;width:1.125rem;height:1.125rem;padding:0;border:1px solid color-mix(in srgb,var(--mu) 45%,transparent);background:none;color:var(--mu)}
+#entries .en-pad:hover:not(:disabled){border-color:var(--am);color:var(--am)}
+#entries .en-pad.on{border-color:var(--am);color:var(--am);background:color-mix(in srgb,var(--am) 22%,transparent)}
+#entries .en-pad:disabled{cursor:default}
+.en-five{grid-column:1 / -1;justify-self:start;padding:0.75rem 0.875rem 0.875rem;border:0.125rem solid var(--am);background:var(--p)}
+.en-five.cash{border-color:var(--gr)}
+.en-five>header{display:flex;align-items:center;gap:0.75rem;margin-bottom:0.625rem;white-space:nowrap}
+.en-five>header b{font:700 1.125rem "Space Grotesk",sans-serif;color:var(--am)}
+.en-five.cash>header b{color:var(--gr)}
+.en-choices{display:grid;grid-template-columns:repeat(5,18.25rem);gap:0.75rem;min-height:8rem}
+.en-card.choice{border-color:var(--ln);display:flex;flex-direction:column}
+.en-card.choice>header b{color:var(--mu);font-size:0.875rem}
+.en-card.choice>footer{margin-top:auto}
+.en-card.choice.kept{border-color:var(--gr)}
+.en-veil{position:fixed;inset:0;z-index:40;display:grid;place-items:start center;padding-top:13rem;background:rgb(0 0 0/.72)}
+.en-question{width:max-content;min-width:34rem;max-width:46rem;box-sizing:border-box;padding:1.75rem 2.125rem;border:0.125rem solid var(--am);background:var(--p);font:600 1rem/1.6 "Space Grotesk",sans-serif}
+.en-question h2{margin:0 0 0.5rem;font:700 1.5rem "Space Grotesk",sans-serif}
+.en-question p{margin:0;font-size:1rem}
+.en-question .en-dim{color:var(--mu)}
+.en-question .en-acts{gap:0.875rem;padding-top:1.125rem}
+
+/* one lineup by itself: the men he builds around, every man of the slate, and the lineups to pick from */
+#entries .en-open{padding:0.125rem 0.5rem;font-size:0.75rem}
+.en-onestrip h2{margin:0;font:700 1.25rem "Space Grotesk",sans-serif;color:var(--am)}
+.en-onestrip.cash h2{color:var(--gr)}
+.en-one1{display:flex;align-items:flex-start;gap:1rem}
+.en-card.one{flex:none;width:22.5rem;box-sizing:border-box;border:1px solid var(--ln);padding:0.75rem 0.875rem 0.875rem}
+.en-card.one>header{margin-bottom:0.375rem}
+.en-card.one>header b{color:var(--tx)}
+.en-card.one .crow.lead{grid-template-columns:2rem 1.25rem minmax(0,1fr) 3.125rem 2.25rem;min-height:1.875rem}
+.en-card.one .crow.off>:not(.en-two){opacity:.4}
+:is(.en-card,.en-pr) .en-two{display:flex;gap:0.25rem} /* the padlock and the ×; panel 2 is an .en-two of its own */
+#entries .en-two .en-pad{width:1.4375rem;height:1.4375rem}
+#entries .en-two .en-pad.on{background:color-mix(in srgb,var(--am) 30%,transparent)}
+#entries .en-two .en-pad.no:hover:not(:disabled){border-color:var(--rd);color:var(--rd)}
+#entries .en-two .en-pad.no.on{border-color:var(--rd);color:var(--rd);background:color-mix(in srgb,var(--rd) 25%,transparent)}
+.en-room{display:flex;justify-content:space-between;padding:0.5rem 0;color:var(--mu);font:500 0.75rem "JetBrains Mono",monospace;white-space:nowrap}
+.en-room b{color:var(--tx)}
+.en-room .en-over,.en-room .en-over b{color:var(--rd)}
+.en-card.one h3{margin:0.375rem 0 0.25rem;color:var(--mu);font:600 0.8125rem "Space Grotesk",sans-serif}
+.en-other{display:flex;align-items:center;justify-content:space-between;padding:0.125rem 0.375rem 0.125rem 0.5rem;font:600 0.875rem "Space Grotesk",sans-serif;white-space:nowrap}
+.en-other>span:first-child{display:flex;align-items:center;gap:0.375rem}
+#entries :is(.en-other,.en-pr) .logo.sm{width:1.125rem;height:1.125rem}
+.en-how{align-items:center;gap:0.75rem}
+#entries .en-card.one .en-acts .en-dl{padding:0.5rem 1.25rem}
+#entries .en-card.one .en-acts{align-items:center}
+.en-pool{flex:none;width:32rem;box-sizing:border-box;padding:0.75rem 0.5rem 0.5rem 0.875rem;border:1px solid var(--ln);background:var(--p)}
+#entries .en-pool>input{width:calc(100% - 0.375rem);box-sizing:border-box;padding:0.5rem 0.75rem;border:1px solid color-mix(in srgb,var(--mu) 45%,transparent);background:var(--p2);color:var(--tx);font:600 0.9375rem "Space Grotesk",sans-serif}
+#entries .en-pool>input:focus{outline:0;border-color:var(--am)}
+.en-poss{display:flex;margin:0.5rem 0}
+#entries .en-pos{padding:0.3125rem 0.625rem;border:1px solid color-mix(in srgb,var(--mu) 45%,transparent);background:none;color:var(--tx)}
+#entries .en-pos+.en-pos{border-left:0}
+#entries .en-pos:hover{color:var(--am)}
+#entries .en-pos.on{color:var(--am);box-shadow:inset 0 -0.1875rem 0 var(--am);background:var(--p2)}
+.en-prs{height:calc(100vh - 15rem);min-height:20rem;overflow-y:auto;scrollbar-gutter:stable;scrollbar-width:thin}
+.en-pr{display:grid;grid-template-columns:3.125rem minmax(0,1fr) 3rem 3.75rem 2.5rem 2.5rem;column-gap:0.5rem;align-items:center;min-height:1.875rem;border-bottom:1px solid var(--ln);white-space:nowrap;font:500 0.8125rem "JetBrains Mono",monospace;color:var(--mu)}
+.en-pr b{color:var(--tx);font-weight:600;text-align:right}
+.en-pr.en-head{position:sticky;top:0;z-index:1;min-height:1.5rem;background:var(--p);font-size:0.75rem}
+.en-pr.en-head span:nth-child(n+4){text-align:right}
+.en-who{display:flex;align-items:center;gap:0.375rem;min-width:0}
+#entries .en-pr .pn{border:0;padding:0;background:none;color:var(--tx);font:600 0.875rem "Space Grotesk",sans-serif}
+#entries .en-pr .pn:hover{color:var(--am);text-decoration:underline}
+#entries .en-pr.isout .pn{color:var(--rd)}
+#entries .en-pr .en-who .pn{min-width:0;overflow:hidden;text-overflow:ellipsis} /* a long name gives way, the OUT tag stays whole beside it */
+.en-pr .otag{flex:none;margin-left:0}
+.en-pr.in{background:color-mix(in srgb,var(--am) 12%,transparent)}
+.en-pr:is(.off,.started)>:not(.en-two){opacity:.45}
+.en-pr .en-lk{margin:0;padding:0;justify-items:start}
+.en-pool .en-note{margin-right:0.375rem}
+.en-found{flex:1;min-width:0}
+.en-found>header{display:flex;align-items:baseline;gap:0.75rem;margin-bottom:0.5rem}
+.en-found h2{margin:0;font:700 1.125rem "Space Grotesk",sans-serif}
+
+/* before there is a file */
+.en-drop{display:grid;justify-items:center;align-content:center;gap:1.125rem;width:46rem;height:20rem;margin:3rem auto 1.5rem;border:0.1875rem dashed var(--am);background:var(--p)}
+.en-drop h2{margin:0;font:700 1.625rem "Space Grotesk",sans-serif}
+#entries .en-drop .en-btn{font-size:1.125rem;padding:0.875rem 2.25rem}
+.en-drop p{margin:0;color:var(--mu);font-size:0.9375rem}
+.en-drop+.en-old{display:block;margin:0 auto}
+.en-foot{margin-top:1.25rem;color:var(--mu);font-size:0.75rem}

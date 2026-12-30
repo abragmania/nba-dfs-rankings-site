@@ -1,18 +1,18 @@
 // The Lineups tab's controller (the markup is lineups-tab.js): draws the tab into the panel's second element, and handles its
 // clicks, its filter box, the swap on a built or a saved lineup, the spots and the downloads. The panel's own steps (render, the
 // CSV writer, the seat, late swap, the build notes) come in as `own`, so this file never imports panel.js back.
-import { keepFocus, remScale } from "./board-util.js?v=a9e5fb884b9a";
-import { PHONE_QUERY } from "./phone-model.js?v=a9e5fb884b9a";
-import { lineupRefusals, shortName } from "./card-row.js?v=a9e5fb884b9a";
-import { nameForms } from "./fit-names.js?v=a9e5fb884b9a";
-import { lineupsTabHtml, builtAtText, savedLabel } from "./lineups-tab.js?v=a9e5fb884b9a";
-import { swapContext, swapContextFor, swapOptions, swapIds, useWait } from "./swap-list.js?v=a9e5fb884b9a";
-import { cardSeat, compactRow, fromRecord, mergeBuilds, latePinsOf, pinAll } from "./recent-builds.js?v=a9e5fb884b9a";
-import { byIdInMode } from "./mode-rows.js?v=a9e5fb884b9a";
-import { markSeen } from "./new-lineups.js?v=a9e5fb884b9a";
-import { oldCount, oldRefusal } from "./build-stamps.js?v=a9e5fb884b9a";
-import { updateBuild } from "./lineups-send.js?v=a9e5fb884b9a";
-import { sendKeptBuilds } from "./leave-saves.js?v=a9e5fb884b9a";
+import { keepFocus, remScale } from "./board-util.js?v=c05aa6d49200";
+import { PHONE_QUERY } from "./phone-model.js?v=c05aa6d49200";
+import { lineupRefusals, shortName } from "./card-row.js?v=c05aa6d49200";
+import { nameForms } from "./fit-names.js?v=c05aa6d49200";
+import { lineupsTabHtml, builtAtText, savedLabel } from "./lineups-tab.js?v=c05aa6d49200";
+import { swapContext, swapContextFor, swapOptions, swapIds, useWait } from "./swap-list.js?v=c05aa6d49200";
+import { cardSeat, compactRow, fromRecord, mergeBuilds, latePinsOf, pinAll } from "./recent-builds.js?v=c05aa6d49200";
+import { byIdInMode } from "./mode-rows.js?v=c05aa6d49200";
+import { markSeen } from "./new-lineups.js?v=c05aa6d49200";
+import { oldCount, oldRefusal } from "./build-stamps.js?v=c05aa6d49200";
+import { updateBuild } from "./lineups-send.js?v=c05aa6d49200";
+import { sendKeptBuilds } from "./leave-saves.js?v=c05aa6d49200";
 export {
   keepBuild,
   updateBuild,
@@ -25,8 +25,8 @@ export {
   spotSet,
   saveSwapped,
   runOrder,
-} from "./lineups-send.js?v=a9e5fb884b9a";
-export { tabClick, tabInput } from "./lineups-click.js?v=a9e5fb884b9a";
+} from "./lineups-send.js?v=c05aa6d49200";
+export { tabClick, tabInput } from "./lineups-click.js?v=c05aa6d49200";
 
 /** An upright iPad (columns.js IPAD_QUERY, under 1024 wide). */
 const UPRIGHT_QUERY = "(pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1023px)";
@@ -343,6 +343,9 @@ export const labelOf = (X, e) =>
     ? savedLabel(e.l, X.P.svNames, X.P.saved)
     : `${e?.mode} build of ${builtAtText(e?.builtAt)}, Lineup ${e?.n}`;
 
+/** The name of a file that holds lineups with no entry ids: its first words keep it from being taken for the file that changes his entries. */
+export const lineupsFile = (what) => `NOT FOR ENTRIES, lineups only ${what}.csv`;
+
 export function download(X, given, own) {
   const c = X.ctx();
   // Lineups a later build of their mode failed to replace are in no file until one works (Adam 12-15, landmine 1): they are left out and
@@ -390,7 +393,7 @@ export function download(X, given, own) {
       `DK file not written. ${out.problems[0].replace(/^Lineup (\d+):/, (m, n) => `${labelOf(X, entries[+n - 1])}:`)}`,
       "err",
     );
-  own.saveFile(out.text, `${c.name}-${part}-${entries.length}lineups.csv`);
+  own.saveFile(out.text, lineupsFile(`${c.name}-${part}-${entries.length}lineups`));
   if (old.length)
     X.toast(
       `${entries.length} ${entries.length === 1 ? "lineup" : "lineups"} written; ${oldCount(old)} left out, from before your last change.`,

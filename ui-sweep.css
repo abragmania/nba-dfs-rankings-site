@@ -584,3 +584,13 @@ html body.phone #lineups .lt-acts button.lt-dl,html body.phone #lineups .lt-acts
   body:not(.phone) .top .tgrp:not(.tmain) .vtabs button:not([data-bv="gm"]):not([data-bv="cash"]):not(#csBtn){font-size:0.75rem}
   body:not(.phone) .top .tgrp .vtabs button:is([data-bv="gm"],[data-bv="cash"]){font-size:0.875rem}
 }
+/* a warning badge in the header: it stands on two lines and the row closes up a little, so the pull status keeps its words clear of Pull now; without a badge nothing here applies */
+@media (pointer:fine) and (min-width:1600px) and (max-width:2640px){
+  body:not(.phone) .top:has(>.stamps .pbadge){column-gap:0.25rem}
+  body:not(.phone) .top:has(>.stamps .pbadge)>.stamps .pbadge{max-width:7.75rem;white-space:normal;text-wrap:balance;color:var(--rd)}
+  body:not(.phone) .top:has(>.stamps .pbadge) .brand{font-size:0.9375rem}
+  body:not(.phone) .top:has(>.stamps .pbadge) .themes button{padding-left:0.25rem;padding-right:0.25rem}
+  body:not(.phone) .top:has(>.stamps .pbadge) .tgrp.tmain .vtabs button[data-view="lineups"]{min-width:8rem}
+  body:not(.phone) .top:has(>.stamps .pbadge)>.pngroup{gap:0.375rem}
+  body:not(.phone) .top:has(>.stamps .pbadge) .pnfresh>span{white-space:normal}
+}

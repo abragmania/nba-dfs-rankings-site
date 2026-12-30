@@ -1,9 +1,9 @@
 // The Minutes screen (Adam's yes 12-26; a screen of the app since 12-28): pick a team and a man and see what drives tonight's minutes, each either/or the code asked and what it added. Its own screen
 // beside Scenario and Log (board.js wires the button and ?view=minutes). It reads the board's own routes on show, on a slate change and after each pull the app takes in, so the public site
 // (site-src/static-api.js answers the same routes) shows it too. board/minutes-why.js makes the data. Nothing here writes.
-import { whyData, gamesOf } from "./minutes-why.js?v=a9e5fb884b9a";
-import { esc, logo, money } from "./board-util.js?v=a9e5fb884b9a";
-import { WAIT_LINE } from "./wait-fetch.js?v=a9e5fb884b9a";
+import { whyData, gamesOf } from "./minutes-why.js?v=c05aa6d49200";
+import { esc, logo, money } from "./board-util.js?v=c05aa6d49200";
+import { WAIT_LINE } from "./wait-fetch.js?v=c05aa6d49200";
 
 /** Where the list and the man's panel stand one over the other (minutes.css). */
 const STACKED = "(max-width:899px)";

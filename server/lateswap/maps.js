@@ -2,10 +2,10 @@
 // Map 1, entrySpots: Entry ID -> spot name, or null for unassigned. Map 2, spots: spot name -> { lineup, atUpload, proven }.
 // Changing one never changes the other, and an entry's lineup is always its spot's lineup. entries holds each row as read from
 // the file: its uploaded lineup is what DraftKings holds. A spot named in map 1 with no row in map 2 has an empty lineup.
-import { SLOTS } from "../../slots.js?v=a9e5fb884b9a";
-import { readEntries, ENTRY_COLUMNS } from "./entries-csv.js?v=a9e5fb884b9a";
-import { readSalaryTable } from "./salary-table.js?v=a9e5fb884b9a";
-import { isCashContest } from "./shell.js?v=a9e5fb884b9a";
+import { SLOTS } from "../../slots.js?v=c05aa6d49200";
+import { readEntries, ENTRY_COLUMNS } from "./entries-csv.js?v=c05aa6d49200";
+import { readSalaryTable } from "./salary-table.js?v=c05aa6d49200";
+import { isCashContest } from "./shell.js?v=c05aa6d49200";
 
 const VERSION = 1;
 const META_COLUMNS = ENTRY_COLUMNS.length - SLOTS.length;
@@ -166,6 +166,26 @@ function matchSpot(state, lineup) {
   );
 }
 
+/** The spots map with atUpload of the spots named read again from what their entries hold at DraftKings now: { spots, atUploadUnknown:
+ *  [{ spot, reason }] }. Blank entries are ignored; a spot whose entries hold different lineups gets null and the reason. */
+export function settleAtUpload(state, names) {
+  const spots = { ...state.spots },
+    atUploadUnknown = [];
+  for (const spot of names) {
+    const row = spots[spot],
+      members = spotEntries(state, spot).filter((e) => !isBlank(e.uploaded));
+    if (!members.length) continue; // nobody in this file says what the spot held
+    if (members.every((e) => sameLineup(e.uploaded, members[0].uploaded))) {
+      spots[spot] = { ...row, atUpload: [...members[0].uploaded], atUploadWhy: null };
+      continue;
+    }
+    const reason = `${spot}: its entries in this file hold different lineups, so what each held at upload is not known.`;
+    spots[spot] = { ...row, atUpload: null, atUploadWhy: reason };
+    atUploadUnknown.push({ spot, reason });
+  }
+  return { spots, atUploadUnknown };
+}
+
 /**
  * The entries file uploaded again: { ok: true, state, report } or { ok: false, error }. Every known Entry ID keeps its spot and takes
  * its uploaded lineup from the new file, which is what DraftKings now holds. A new entry is unassigned, with a proposal when its lineup
@@ -223,22 +243,9 @@ export function reuploadEntries(state, text, slate) {
     proposals,
     gone: [...state.gone.filter((g) => !inFile.has(g.entryId)), ...left],
   };
-  const spots = {},
-    atUploadUnknown = [];
-  for (const [spot, row] of Object.entries(state.spots)) {
-    const members = spotEntries(next, spot).filter((e) => !isBlank(e.uploaded));
-    if (!members.length) {
-      spots[spot] = row;
-      continue;
-    } // nobody in this file says what the spot held
-    if (members.every((e) => sameLineup(e.uploaded, members[0].uploaded))) {
-      spots[spot] = { ...row, atUpload: [...members[0].uploaded], atUploadWhy: null };
-      continue;
-    }
-    const reason = `${spot}: its entries in this file hold different lineups, so what each held at upload is not known.`;
-    spots[spot] = { ...row, atUpload: null, atUploadWhy: reason };
-    atUploadUnknown.push({ spot, reason });
-  }
+  delete next.pendingUpload; // the fresh file says what DraftKings holds, so an export still waiting for "It went through" is settled
+  delete next.unsureRows; // and so are the rows of older ones
+  const { spots, atUploadUnknown } = settleAtUpload(next, Object.keys(state.spots));
   const report = {
     kept: read.entries.filter((e) => known.has(e.entryId)).map((e) => e.entryId),
     added,
@@ -438,6 +445,18 @@ const spotOk = (r) =>
   duplicateOk(r.duplicate) &&
   isTexts(r.confirmedOut);
 
+/** The export waiting for "It went through" (confirm-upload.js). Optional: a state saved before it existed has none. */
+const pendingOk = (p) => p === undefined || (isPlain(p) && isText(p.text) && isText(p.madeAt));
+/** Rows of older exports nobody has confirmed (confirm-upload.js noteExport). Optional too. */
+const unsureOk = (u) =>
+  u === undefined ||
+  (isPlain(u) && Object.values(u).every((v) => isLineup(v) || (Array.isArray(v) && v.length > 0 && v.every(isLineup))));
+/** One entry's rows in older exports nobody has confirmed, oldest first: [[8 dk_ids]]. A state saved before the list held one row alone. */
+export function unsureRowsOf(state, entryId) {
+  const kept = Object.hasOwn(state.unsureRows ?? {}, entryId) ? state.unsureRows[entryId] : [];
+  return kept.length && !Array.isArray(kept[0]) ? [kept] : kept;
+}
+
 /** What is wrong with a stored state, as a sentence, or null. */
 function stateProblem(s) {
   if (!isPlain(s)) return "The stored state is not an object.";
@@ -460,6 +479,8 @@ function stateProblem(s) {
   if (!Object.values(s.entrySpots).every(orNull))
     return "The stored entries-to-spots map holds a value that is not a spot name.";
   if (!Object.values(s.proposals).every(isText)) return "The stored proposals hold a value that is not a spot name.";
+  if (!pendingOk(s.pendingUpload)) return "The stored copy of the last exported file is not readable.";
+  if (!unsureOk(s.unsureRows)) return "The stored rows of earlier exported files are not readable.";
   if (!s.gone.every(goneOk)) return "The stored list of entries gone from the file is not readable.";
   const badMan = s.fileMen.find((p) => !manOk(p));
   if (badMan !== undefined)

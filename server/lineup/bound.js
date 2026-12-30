@@ -1,6 +1,6 @@
 // The optimizer's upper bound on what a search node can still score (pure ES module with relative imports only: the browser
 // will run the engine too). server/lineup/optimize.js reads ctx (its search context) and closes a node on these tables.
-import { SLOTS } from "../../slots.js?v=a9e5fb884b9a";
+import { SLOTS } from "../../slots.js?v=c05aa6d49200";
 
 const N = SLOTS.length;
 /** Totals within this count as equal: a lineup replaces the best only by beating it by more than EPS, and the ownership cap allows it too. */
@@ -162,7 +162,32 @@ function bestMultipliers(ctx, rows, start, F) {
  * One table per pair of scales on the best salary and ownership multipliers, since a node's best pair moves with what it has left.
  */
 export function buildBound(ctx, s, start) {
-  const rows = limitRows(ctx, s, start);
+  const rows = limitRows(ctx, s, start),
+    key = boundKey(ctx, s, start, rows),
+    at = kept.findIndex((k) => k.key.length === key.length && k.key.every((v, i) => v === key[i])),
+    [hit] = at < 0 ? [{ key, bound: tablesFor(ctx, s, start, rows) }] : kept.splice(at, 1);
+  kept.unshift(hit);
+  kept.length = Math.min(kept.length, KEPT_BOUNDS);
+  return hit.bound;
+}
+
+/** The last bounds built, newest first: the lineups of one roll (lateswap/draft.js) mostly search the same men under the same limits, and building the bound is most of
+ *  each search. Nothing writes to a bound once built, so one may serve many searches. */
+const kept = [];
+const KEPT_BOUNDS = 4; // each is a few MB
+
+/** Everything tablesFor reads, as numbers in a fixed order: equal keys give the same bound. */
+function boundKey(ctx, s, start, rows) {
+  const out = [ctx.n, s.maxTotalOwn != null ? 1 : 0, start.boundBase ?? start.base, start.reach.length, rows.length];
+  for (const list of [start.reach, ctx.mask, ctx.boundVal ?? ctx.val]) for (const v of list) out.push(v);
+  for (const row of rows) {
+    out.push(row.rhs, row.size);
+    for (const c of row.coef) out.push(c);
+  }
+  return Float64Array.from(out);
+}
+
+function tablesFor(ctx, s, start, rows) {
   const work = new Float64Array((ctx.n + 1) * WIDTH);
   const best = bestMultipliers(ctx, rows, start, work);
   const tables = [],

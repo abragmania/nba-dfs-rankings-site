@@ -3,18 +3,21 @@
 // table's men are in the state) and lateswap/<slate>.uploads/ (every uploaded entries file byte for byte, never overwritten). Which lineup a
 // spot holds is the Lineups tab's own file and code (spots.js): this file does not read or write it. Pure file access; the route is
 // lateswap-route.js.
-import fs from "../../site/shim/fs.js?v=a9e5fb884b9a";
-import path from "../../site/shim/path.js?v=a9e5fb884b9a";
-import { dataRoot } from "./store.js?v=a9e5fb884b9a";
-import { writeFileAtomic } from "../../site/shim/atomic.js?v=a9e5fb884b9a";
-import { serializeState, restoreState } from "../lateswap/maps.js?v=a9e5fb884b9a";
+import fs from "../../site/shim/fs.js?v=c05aa6d49200";
+import path from "../../site/shim/path.js?v=c05aa6d49200";
+import { dataRoot } from "./store.js?v=c05aa6d49200";
+import { writeFileAtomic } from "../../site/shim/atomic.js?v=c05aa6d49200";
+import { serializeState, restoreState } from "../lateswap/maps.js?v=c05aa6d49200";
+import { draftReadable } from "../lateswap/draft.js?v=c05aa6d49200";
 
 const dir = () => path.join(dataRoot(), "cache", "lateswap");
 const stateFile = (slate) => path.join(dir(), `${slate}.json`);
 const uploadsDir = (slate) => path.join(dir(), `${slate}.uploads`);
 const VERSION = 1;
+const DRAFT_LOST =
+  "The new lineups you had not confirmed could not be read, so they were dropped. Your entries hold the lineups they held before.";
 
-/** The saved screen state: { ok: true, saved: null | { state, uploadName, uploadedAt, exportedAt, spotSync } } or { ok: false, error }. An
+/** The saved screen state: { ok: true, saved: null | { state, uploadName, uploadedAt, exportedAt, spotSync, draft } } or { ok: false, error }. An
  *  unreadable file is an error, never an empty state. */
 export function readSaved(slate) {
   const file = stateFile(slate);
@@ -33,6 +36,9 @@ export function readSaved(slate) {
     return { ok: false, error: `The saved late swap state is for ${r.state.slate}, not ${slate}.` };
   const choices = screenChoices(w);
   if (choices.error) return { ok: false, error: choices.error };
+  // New lineups he had not confirmed (lateswap/draft.js). None in an older file; one that cannot be read is dropped and said, since it changed nothing yet.
+  const draftLost = w.draft != null && !draftReadable(w.draft);
+  const syncNotes = Array.isArray(w.syncNotes) ? w.syncNotes : [];
   return {
     ok: true,
     saved: {
@@ -42,7 +48,8 @@ export function readSaved(slate) {
       exportedAt: w.exportedAt ?? null,
       spotSync: w.spotSync ?? {},
       pendingSync: w.pendingSync ?? {},
-      syncNotes: Array.isArray(w.syncNotes) ? w.syncNotes : [],
+      syncNotes: draftLost ? [...syncNotes, DRAFT_LOST] : syncNotes,
+      draft: draftLost ? null : (w.draft ?? null),
       ...choices,
     },
   };
@@ -90,14 +97,15 @@ export function writeSaved(slate, saved) {
     lateLocks: saved.lateLocks ?? {},
     takeOut: saved.takeOut ?? [],
     atLeast: saved.atLeast ?? {},
+    draft: saved.draft ?? null,
     stateText: serializeState(saved.state),
   };
   writeFileAtomic(stateFile(slate), JSON.stringify(w) + "\n");
 }
 
-const safeName = (s) =>
+const safeName = (s, not = /[^A-Za-z0-9._-]+/g) =>
   String(s ?? "upload")
-    .replace(/[^A-Za-z0-9._-]+/g, "_")
+    .replace(not, "_")
     .slice(0, 60) || "upload";
 
 /** Keeps an uploaded file byte for byte under a stamp that is never reused; returns { file, at }. */
@@ -125,7 +133,7 @@ export function saveUpload(slate, text, name, nowMs = Date.now()) {
 export function saveExport(slate, text, fileName) {
   const dirPath = path.resolve(dir(), `${slate}.exports`);
   fs.mkdirSync(dirPath, { recursive: true });
-  const base = safeName(fileName).replace(/\.csv$/i, "");
+  const base = safeName(fileName, /[^A-Za-z0-9 ,._-]+/g).replace(/\.csv$/i, ""); // "UPLOAD Dec 29 7-23pm - 3 lineups, 6 entries" keeps its spaces and comma
   let file = path.join(dirPath, `${base}.csv`);
   for (let n = 2; fs.existsSync(file); n++) file = path.join(dirPath, `${base}_${n}.csv`);
   writeFileAtomic(file, text);

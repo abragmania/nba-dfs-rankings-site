@@ -14,12 +14,12 @@ import {
   arrangeForLateSwap,
   checkLineup,
   isSalary,
-} from "../../slots.js?v=a9e5fb884b9a";
-import { EPS, buildBound } from "./bound.js?v=a9e5fb884b9a";
-import { readExposure, countLimits, limitStart, buildLimited } from "./exposure.js?v=a9e5fb884b9a";
-import { buildShared, shareCount, limitCount } from "./share.js?v=a9e5fb884b9a";
-import { fastLineup, checkFastLineup, jitter, seededRandom } from "./fast-search.js?v=a9e5fb884b9a";
-import { findCollision, collisionWords, ruleLabel, listWords, lineupMeeting, atomsIn } from "./collisions.js?v=a9e5fb884b9a";
+} from "../../slots.js?v=c05aa6d49200";
+import { EPS, buildBound } from "./bound.js?v=c05aa6d49200";
+import { readExposure, countLimits, limitStart, buildLimited } from "./exposure.js?v=c05aa6d49200";
+import { buildShared, shareCount, limitCount } from "./share.js?v=c05aa6d49200";
+import { fastLineup, checkFastLineup, jitter, seededRandom } from "./fast-search.js?v=c05aa6d49200";
+import { findCollision, collisionWords, ruleLabel, listWords, lineupMeeting, atomsIn } from "./collisions.js?v=c05aa6d49200";
 import {
   isNum,
   byIdOrder,
@@ -31,9 +31,9 @@ import {
   ruleFires,
   condRange,
   boostedTotal,
-} from "./exact-search.js?v=a9e5fb884b9a"; // the exact search, split out
-import { outFor, OUT_WHY, UNKNOWN_WHY } from "../../figures.js?v=a9e5fb884b9a";
-import { BUILD_ON } from "../../floor.js?v=a9e5fb884b9a";
+} from "./exact-search.js?v=c05aa6d49200"; // the exact search, split out
+import { outFor, OUT_WHY, UNKNOWN_WHY } from "../../figures.js?v=c05aa6d49200";
+import { BUILD_ON } from "../../floor.js?v=c05aa6d49200";
 import {
   readOwnRules,
   ruleCounts,
@@ -42,8 +42,8 @@ import {
   noFigureNote,
   liftForHeld,
   ownHits,
-} from "../../own-rules.js?v=a9e5fb884b9a";
-import { readLogic, LOGIC_MAX_RULES, LOGIC_MAX_DEPTH, LOGIC_MAX_TESTS } from "../../logic-rules.js?v=a9e5fb884b9a";
+} from "../../own-rules.js?v=c05aa6d49200";
+import { readLogic, LOGIC_MAX_RULES, LOGIC_MAX_DEPTH, LOGIC_MAX_TESTS } from "../../logic-rules.js?v=c05aa6d49200";
 
 const N = SLOTS.length;
 /** The reasons a man not playing, or whose playing is not known, is in the skipped list: one copy in board/figures.js, which the page's skipped words read too (card-row.js skippedWords). */
@@ -712,6 +712,10 @@ function collideNote(
     xs: hit.named.filter((x) => x.kind === "rule").map((x) => x.key.x),
     limits: hit.named.filter((x) => x.kind !== "rule").map((x) => x.words),
     sure: hit.sure,
+    named: hit.named.map(({ kind, key }) => ({
+      kind,
+      key: kind === "rule" ? key.x : kind === "own" ? s.ownRules.indexOf(key) : key,
+    })),
   };
   return collisionWords(hit, aroundHeld(s, lockedMen));
 }
@@ -1144,6 +1148,11 @@ export function preparePool(players, mode, s, lockSet, exSet) {
  * and an at-most ownership rule they already break is held to what they hold, as for pinned men.
  * oneEntry (lateswap/actions.js runFill, a spot's re-fill on the Entries screen, with pins or none): the lineups are choices for one entry, not a build, so his shared rules and
  * expo limits are read on each of them (logicPlan, oneByOne).
+ * avoid ([[dk_id]], lineups made elsewhere): every lineup of this run also differs from each of them by minUnique, held men counted as between the run's own lineups. One that shares
+ * so many held men that minUnique cannot be reached must share no other man; when all the held men are one of them there is no lineup. A run given avoid (an empty list too) that
+ * makes no lineup also returns collision when his settings are the cause: the smallest set of them that leaves none, [{ kind, key }] (collisions.js; key a rule's place in
+ * his list; never named on a guess, when the check ran out of looks). Left out, nothing changes.
+ * avoidSame ([[dk_id]]): lineups this run must not repeat; one man different is enough, whatever minUnique says.
  * settings.logic (Adam's logic rules, the shape in the comment above readLogic): every lineup meets every rule in force, in Cash and GPP, every search path
  * (exposure limits and late swap's fills included); a rule with a share holds in that many of them and an expo limit counts them (share.js). With rules the result carries `logic`, one row per rule (logicReport), and its note names each rule
  * switched off or set aside. When no lineup can be built the note names those of his settings that collide, rules or limits (collisions.js).
@@ -1163,6 +1172,8 @@ export function optimize({
   seed = null,
   late = false,
   oneEntry = false,
+  avoid = null,
+  avoidSame = [],
 }) {
   if (mode !== "Cash" && mode !== "GPP") return fail([], 'Mode must be "Cash" or "GPP".');
   if (seed !== null && !isSeed(seed)) return fail([], `The seed must be a whole number from 0 to ${MAX_SEED}.`);
@@ -1174,6 +1185,9 @@ export function optimize({
   if (!strings(locked)) return fail([], "Locked must be a list of DraftKings ids.");
   if (!strings(excluded)) return fail([], "Excluded must be a list of DraftKings ids.");
   if (!strings(handPicked)) return fail([], "Hand-picked men must be a list of DraftKings ids.");
+  const lineupLists = (v) => Array.isArray(v) && v.every((ids) => strings(ids) && ids.length <= N);
+  if ((avoid !== null && !lineupLists(avoid)) || !lineupLists(avoidSame))
+    return fail([], `Lineups to avoid must be lists of at most ${N} DraftKings ids.`);
   const onSlate = (f) => new Set(players.map((p) => p[f]).filter((v) => v != null));
   const read = readSettings(mode, settings, onSlate("team"), onSlate("game"));
   if (read.error) return fail([], read.error);
@@ -1193,6 +1207,9 @@ export function optimize({
   s.hand = handPicked.length > 0;
   s.late = late === true;
   s.oneEntry = oneEntry === true;
+  // The same eight men in other slots, or twice in the list, are one lineup to avoid.
+  const cut = (least) => (ids) => [[...ids].sort().join("|"), { ids: new Set(ids), least }];
+  s.avoid = [...new Map([...avoidSame.map(cut(1)), ...(avoid ?? []).map(cut(s.minUnique))]).values()];
   const lockIds = new Set([...locked, ...handPicked]);
   const result = runSearch(players, mode, s, lockIds, exSet, refMs, onProgress);
   // A man Out who is held anyway (locked, hand-picked or pinned) is his own choice and is honoured with no note (Adam 2:59 PM 12-24: no warnings about Out men in lineups).
@@ -1215,6 +1232,7 @@ export function optimize({
     ]
       .filter(Boolean)
       .join(" ");
+  if (avoid !== null && s.logicCollide?.sure && !result.lineups.length) result.collision = s.logicCollide.named;
   // His logic rules: each switched off or set aside is named in the note, never dropped silently; result.logic holds each rule's state and the lineups it touched.
   if (s.logicState && !result.error) {
     const rows = logicReport(s.logicState, result.lineups);
@@ -1244,6 +1262,29 @@ const stepsNote = (s, r, found) =>
     : `Search stopped after ${s.maxSteps.toLocaleString("en-US")} steps before finding lineup ${r + 1}.`;
 
 /**
+ * The lineups to avoid as cuts for one search: { cuts, room }, the pool men of each and how many of them a lineup may hold; null when the held men are all of one of them, so
+ * no lineup can differ. A cut no lineup could break is left out.
+ */
+function avoidCuts(s, lockedMen, index) {
+  const cuts = [],
+    room = [];
+  for (const { ids, least } of s.avoid) {
+    const held = lockedMen.filter((p) => ids.has(p.dk_id)).length;
+    if (held === N) return null;
+    const open = [...ids].map((id) => index.get(id)).filter((i) => i != null);
+    const most = Math.max(0, N - least - held);
+    if (open.length <= most) continue;
+    cuts.push(new Set(open));
+    room.push(most);
+  }
+  return { cuts, room };
+}
+
+/** The note when nothing differs enough from the lineups to avoid. */
+const avoidNote = (s) =>
+  `No lineup differs by at least ${s.minUnique} player${s.minUnique === 1 ? "" : "s"} from each of the ${s.avoid.length} lineup${s.avoid.length === 1 ? "" : "s"} to avoid under these settings.`;
+
+/**
  * The search a build under Min % and Max % uses (exposure.js): the men `held` count as locked for this one lineup and the men
  * in `out` leave the pool. A cut counts every man the new lineup is sure to share with an earlier one, since who is held changes
  * from lineup to lineup. Dropping men keeps the pool's order, so ties break as they do without limits. under ({ key, s }, ruleChoices): the settings one lineup is
@@ -1265,6 +1306,7 @@ function limitedSearch(lockedMen, pool, mode, build) {
       ctx = buildContext(left, men, mode, s);
       if (!s.fast) ctx.bound = buildBound(ctx, s, baseState(ctx));
       ctx.index = new Map(ctx.sorted.map((p, i) => [p.dk_id, i]));
+      ctx.avoid = avoidCuts(s, men, ctx.index);
     }
     if (contexts.size >= 16) contexts.clear(); // each holds its bound tables: only the latest few are ever asked again
     contexts.set(key, ctx);
@@ -1274,11 +1316,13 @@ function limitedSearch(lockedMen, pool, mode, build) {
     const s = under?.s ?? build;
     if (noLineup.has(keyOf(held, out, under))) return { ids: null, proven: true };
     const ctx = contextFor(held, out, under);
-    if (!ctx) return { ids: null, proven: true };
+    if (!ctx?.avoid) return { ids: null, proven: true };
     const sure = ctx.lockedMen.map((p) => p.dk_id);
     const room = built.map((ids) => N - s.minUnique - sure.filter((id) => ids.includes(id)).length);
     if (room.some((x) => x < 0)) return { ids: null, proven: true }; // the men held already match that lineup too closely
     const cuts = built.map((ids) => new Set(ids.map((id) => ctx.index.get(id)).filter((i) => i != null)));
+    cuts.unshift(...ctx.avoid.cuts);
+    room.unshift(...ctx.avoid.room);
     const { set, proven } = s.fast
       ? fastSearch(ctx, s, cuts, room, firstFit)
       : exactSearch(ctx, s, cuts, room, firstFit);
@@ -1410,7 +1454,9 @@ function runLimited(limits, players, { lockedMen, pool, skipped, lockSet }, mode
     : { note: buildLimited({ ...batch, carryOn: s.fast }), noneSure: false };
   if (choice && lineups.length) s.logicWhy = sharedWhy(run, mode, s, choice, lineups);
   // Without noneSure it is not known here whether his settings or a Min % or Max % left none, so the look at all of them is made.
-  const collide = lineups.length ? null : clashOf((all) => collideNote(run, mode, all, { noneSure: made.noneSure }));
+  const collide = lineups.length
+    ? null
+    : clashOf((all) => collideNote(run, mode, all, { noneSure: made.noneSure && !s.avoid.length }));
   return { lineups, skipped, note: collide ?? (s.fast ? finishFast(lineups, s, made.note) : made.note), error: null };
 }
 
@@ -1475,15 +1521,18 @@ function runSearch(players, mode, s, lockIds, exSet, refMs, onProgress) {
   const ctx = buildContext(pool, lockedMen, mode, s);
   if (!s.fast) ctx.bound = buildBound(ctx, s, baseState(ctx));
   const maxShared = N - s.minUnique - lockedMen.length;
+  const before = s.avoid.length ? avoidCuts(s, lockedMen, new Map(ctx.sorted.map((p, i) => [p.dk_id, i]))) : null;
+  if (s.avoid.length && !before) return done([], avoidNote(s));
   const lineups = [],
-    cuts = [];
+    cuts = before ? before.cuts : [],
+    room = before ? before.room : []; // per cut, the pool men a new lineup may share with it
   let note = null;
   for (let r = 0; r < s.count; r++) {
     if (r > 0 && maxShared < 0) {
       note = `With ${lockedMen.length} players ${heldWord(s)}, no lineup can differ by ${s.minUnique} players from lineup 1.`;
       break;
     }
-    const shares = cuts.map(() => maxShared);
+    const shares = [...room];
     let { set, proven } = s.fast ? fastSearch(ctx, s, cuts, shares) : exactSearch(ctx, s, cuts, shares);
     let collide = null;
     if (s.fast && r === 0 && !set && !proven) {
@@ -1493,6 +1542,7 @@ function runSearch(players, mode, s, lockIds, exSet, refMs, onProgress) {
     }
     if (set) {
       cuts.push(new Set(set));
+      room.push(maxShared);
       lineups.push(
         lineupOf([...lockedMen, ...set.map((i) => ctx.sorted[i])], proven, refMs, s.pinned, s.lx, s.buildOn),
       );
@@ -1508,13 +1558,15 @@ function runSearch(players, mode, s, lockIds, exSet, refMs, onProgress) {
     }
     if (!set) {
       const words = gameLimitWords(s);
-      if (r === 0) collide = collideNote(run, mode, s, { noneSure: true });
+      if (r === 0) collide = collideNote(run, mode, s, { noneSure: !s.avoid.length }); // with lineups to avoid, they may be the cause and not his settings
       note =
         collide ??
         (r === 0
-          ? words
-            ? `No lineup meets these settings with these game limits: ${words}.`
-            : `No lineup meets these settings${aroundHeld(s, lockedMen)}.`
+          ? s.avoid.length
+            ? avoidNote(s)
+            : words
+              ? `No lineup meets these settings with these game limits: ${words}.`
+              : `No lineup meets these settings${aroundHeld(s, lockedMen)}.`
           : `No other lineup differs by at least ${s.minUnique} player${s.minUnique === 1 ? "" : "s"} from ${r === 1 ? "lineup 1" : `each of lineups 1–${r}`} under these settings.`);
       break;
     }

@@ -3,12 +3,12 @@
 // scope, { spot, entryIds, status: "changed" | "unchanged" | "flagged" | "confirm", reason, amber, moves, proven, notes, duplicate, alert }. amber means no legal
 // fill came back, a lineup assigned to the spot disagrees with a started man (his exact slot always wins), or the spot is blocked: its
 // entries disagree on a started man, or one holds a man or slot that cannot be read. A flagged spot is left as it was. error (a sentence) means the action could not start and nothing changed.
-import { SLOTS } from "../../slots.js?v=a9e5fb884b9a";
-import { MAX_SPOTS } from "../../spot-name.js?v=a9e5fb884b9a";
-import { leftOut } from "../../lateswap.js?v=a9e5fb884b9a";
-import { optimize } from "../lineup/optimize.js?v=a9e5fb884b9a";
-import { readExposure, countLimits } from "../lineup/exposure.js?v=a9e5fb884b9a";
-import { lineupOf, spotEntries, spotNames, sameLineup, cleanName, unusableIn, modeFromName } from "./maps.js?v=a9e5fb884b9a";
+import { SLOTS } from "../../slots.js?v=c05aa6d49200";
+import { MAX_SPOTS } from "../../spot-name.js?v=c05aa6d49200";
+import { leftOut } from "../../lateswap.js?v=c05aa6d49200";
+import { optimize } from "../lineup/optimize.js?v=c05aa6d49200";
+import { readExposure, countLimits } from "../lineup/exposure.js?v=c05aa6d49200";
+import { lineupOf, spotEntries, spotNames, sameLineup, cleanName, unusableIn, modeFromName } from "./maps.js?v=c05aa6d49200";
 import {
   contextFor,
   nameOf,
@@ -23,10 +23,10 @@ import {
   movesBetween,
   outAlert,
   isBoardOut,
-} from "./entry-state.js?v=a9e5fb884b9a";
-import { LS_MODES, excludedOk, excludedFor, spotModeOf, manFor, marksGap } from "./board-excludes.js?v=a9e5fb884b9a";
-import { inMode } from "../../mode-rows.js?v=a9e5fb884b9a";
-import { boostOf } from "../../recent-builds.js?v=a9e5fb884b9a";
+} from "./entry-state.js?v=c05aa6d49200";
+import { LS_MODES, excludedOk, excludedFor, spotModeOf, manFor, marksGap } from "./board-excludes.js?v=c05aa6d49200";
+import { inMode } from "../../mode-rows.js?v=c05aa6d49200";
+import { boostOf } from "../../recent-builds.js?v=c05aa6d49200";
 
 export const refused = (state, error) => ({ state, outcomes: [], error });
 const idsOf = (state, spot) => spotEntries(state, spot).map((e) => e.entryId);
@@ -184,27 +184,29 @@ export function maxNotes(barred, limit, ctx) {
   return notes;
 }
 
-/** The men this spot's entries would carry past their Max: a Set of dk_ids, by the spot's own mode's limits over that mode's entries. Every
- *  other spot counts with its lineup now, except a spot that will re-fill later in this action (pending): only its frozen men and the men
- *  this action locks into it (heldLater: spot -> ids) are sure, and the rest of its lineup is about to be decided. alsoHere: other spots
- *  taking this same lineup (a picked option, reopt.js); their entries count as this spot's. */
-export function atLimit(limits, state, spot, pending, ctx, heldLater = null, alsoHere = []) {
+/** How many of his mode's entries hold a man once this spot does: { entries, sure }. Every other spot counts with its lineup now, except a
+ *  spot that will re-fill later in this action (pending): only its frozen men and the men this action locks into it (heldLater: spot -> ids)
+ *  are sure, and the rest of its lineup is about to be decided, so then the count is the least it can be and sure is false. alsoHere: other
+ *  spots taking this same lineup (a picked option, reopt.js); their entries count as this spot's. */
+export function entriesWith(id, limits, state, spot, pending, ctx, heldLater = null, alsoHere = []) {
   const own = limits.of(spot),
-    same = (s) => limits.of(s) === own;
-  const mine = [spot, ...alsoHere.filter(same)],
-    out = new Set(),
-    here = mine.reduce((t, s) => t + spotEntries(state, s).length, 0);
-  for (const [id, most] of own.maxOf) {
-    const counts = (s) =>
-      pending.includes(s)
-        ? id in spotPins(state, s, ctx) || (heldLater?.get(s) ?? []).includes(id)
-        : lineupOf(state, s).includes(id);
-    const elsewhere = spotNames(state)
-      .filter((s) => !mine.includes(s) && same(s) && counts(s))
-      .reduce((t, s) => t + spotEntries(state, s).length, 0);
-    if (elsewhere + here > most) out.add(id);
-  }
-  return out;
+    same = (s) => limits.of(s) === own,
+    mine = [spot, ...alsoHere.filter(same)];
+  const counts = (s) =>
+    pending.includes(s)
+      ? id in spotPins(state, s, ctx) || (heldLater?.get(s) ?? []).includes(id)
+      : lineupOf(state, s).includes(id);
+  const entries = spotNames(state)
+    .filter((s) => mine.includes(s) || (same(s) && counts(s)))
+    .reduce((t, s) => t + spotEntries(state, s).length, 0);
+  return { entries, sure: !pending.some((s) => same(s) && !mine.includes(s)) };
+}
+
+/** The men this spot's entries would carry past their Max: a Set of dk_ids, by the spot's own mode's limits over that mode's entries
+ *  (counted by entriesWith, which has the same last arguments). */
+export function atLimit(limits, state, spot, pending, ctx, heldLater = null, alsoHere = []) {
+  const over = ([id, most]) => entriesWith(id, limits, state, spot, pending, ctx, heldLater, alsoHere).entries > most;
+  return new Set([...limits.of(spot).maxOf].filter(over).map(([id]) => id));
 }
 
 /** Each man past a Max of his once the action is done: [{ dk_id, name, entries, most, spots, mode? }] (mode "Cash" for his Cash one). Frozen men and
@@ -230,7 +232,7 @@ export function overMax(limits, state, ctx) {
 }
 
 /**
- * Calls optimize() for this spot, best first; { lineups: [{ ids, proven, arranged, adjusted?, boost? }], note } or { why, proven }. A throw from its last guards
+ * Calls optimize() for this spot, best first; { lineups: [{ ids, proven, arranged, adjusted?, boost? }], note } or { why, proven, refused? }. A throw from its last guards
  * is a flag. Under his raises and cuts (logic rules) a lineup also carries adjusted, the total the search chose it on, and boost ({ adjusted, rules: names },
  * recent-builds.js boostOf), which the re-fill's outcome and options rows show. Its lineups are choices for one entry (oneEntry), said here since before the first tip no pin tells.
  */
@@ -241,9 +243,13 @@ export function runFill(args) {
   } catch (e) {
     return { why: e.message, proven: null };
   }
-  if (r.error) return { why: r.error, proven: null };
+  if (r.error) return { why: r.error, proven: null, refused: true }; // it could not start: no setting of his to blame
   if (!r.lineups.length)
-    return { why: r.note ?? "No legal lineup came back.", proven: r.note?.startsWith("Search stopped") ? false : null };
+    return {
+      why: r.note ?? "No legal lineup came back.",
+      proven: r.note?.startsWith("Search stopped") ? false : null,
+      ...(r.collision ? { collision: r.collision } : {}), // a roll's: the settings that leave none (optimize avoid)
+    };
   return {
     lineups: r.lineups.map((l) => {
       const boost = boostOf(l, r.logic);
@@ -315,7 +321,8 @@ function fillAvoiding(args, taken) {
  * stays, notAddable }. Frozen men are pinned to the slots their entries hold them in; nobody in `out` or `overLimit` is added; lock: men
  * who must be in it, in any open slot. games: the games Adam excluded on the Entries screen, whose men are never added (a frozen or
  * locked man stays). keep: the men Adam locked into this spot; one whose game has not started stays in the lineup, in any slot he can play
- * (question C-18, Adam's yes of 12-19: only a started man is held in a slot, and he is frozen already).
+ * (question C-18, Adam's yes of 12-19: only a started man is held in a slot, and he is frozen already). seed, avoid and avoidSame: optimize()'s own, for
+ * a roll (reopt.js rollLineup).
  */
 export function fillArgs(
   state,
@@ -330,6 +337,9 @@ export function fillArgs(
     settingsByMode = null,
     overLimit = new Set(),
     games = new Set(),
+    seed = null,
+    avoid = null,
+    avoidSame = [],
   },
 ) {
   const pinned = spotPins(state, spot, ctx),
@@ -370,6 +380,9 @@ export function fillArgs(
       locked: lock,
       excluded: excludedList,
       refMs: ctx.refMs,
+      seed,
+      avoid,
+      avoidSame,
     },
   };
 }
