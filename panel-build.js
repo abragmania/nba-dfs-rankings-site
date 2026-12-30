@@ -1,16 +1,15 @@
 // The optimizer panel's Build: the ready check, the build, the end notice and the late-swap build, moved out of panel.js.
-import { lsBuild } from "./lateswap-run.js?v=9c3113cace98";
-import { readSettings, logicRefusal } from "./settings-panel.js?v=9c3113cace98";
-import { retryWork, buildHand, workUnreadableWhy, NOT_LOADED } from "./work-panel.js?v=9c3113cace98";
-import { limitsRefusal, sentLimits } from "./row-limits.js?v=9c3113cace98";
-import { freshOpt, optRefusal } from "./opt-store.js?v=9c3113cace98";
-import { frozenMen } from "./lineups-list.js?v=9c3113cace98";
-import { keepBuild, markOld } from "./lineups-panel.js?v=9c3113cace98";
-import { newBuild } from "./recent-builds.js?v=9c3113cace98";
-import { markSeen } from "./new-lineups.js?v=9c3113cace98";
-import { keysOf, figuresDiffer, rowsIn } from "./build-stamps.js?v=9c3113cace98";
-import { watchBuild, endWatch, showWait, waitToBuild } from "./build-progress.js?v=9c3113cace98";
-import { postBuild, render, own, liveOf, limOf, markBad, logicOf } from "./panel.js?v=9c3113cace98";
+import { lsBuild } from "./lateswap-run.js?v=4ad6c98543b3";
+import { readSettings, logicRefusal } from "./settings-panel.js?v=4ad6c98543b3";
+import { retryWork, buildHand, workUnreadableWhy, NOT_LOADED } from "./work-panel.js?v=4ad6c98543b3";
+import { limitsRefusal, sentLimits } from "./row-limits.js?v=4ad6c98543b3";
+import { freshOpt, optRefusal } from "./opt-store.js?v=4ad6c98543b3";
+import { frozenMen } from "./lineups-list.js?v=4ad6c98543b3";
+import { keepBuild, markOld } from "./lineups-panel.js?v=4ad6c98543b3";
+import { newBuild } from "./recent-builds.js?v=4ad6c98543b3";
+import { keysOf, figuresDiffer, rowsIn } from "./build-stamps.js?v=4ad6c98543b3";
+import { watchBuild, endWatch, showWait, waitToBuild } from "./build-progress.js?v=4ad6c98543b3";
+import { postBuild, render, own, liveOf, limOf, markBad, logicOf } from "./panel.js?v=4ad6c98543b3";
 
 const NOT_REACHED = "your change has not reached the board yet.";
 
@@ -43,8 +42,6 @@ async function readyToBuild(X, watch) {
  *  Adam 12-15). The public site, with no app copy, builds at once. A mode, slate or Late switch during the ask stops it, said. An app that could
  *  not be asked does not stop it: the build goes on with this screen's settings and its note says so (money review 12-15, fault 1). */
 export async function build(X) {
-  markSeen(X.P.builds); // a press of Build takes NEW off at once; the new lineups bring it back (Adam 6:38 PM 12-29)
-  X.onTabs?.();
   const { P } = X;
   if (!X.opt?.api) return buildNow(X);
   if (P.optAsking) return;
