@@ -1,10 +1,10 @@
 // The Entries page's two panels and the lineup beside them, as HTML. Panel 1 says which contests each name plays and never moves a lineup;
 // panel 2 says which lineup each name has and never moves an entry. ui is the page's own state (entries-main.js E). Every button carries
 // data-a, what it does (entries-acts.js), and data-v, what it does it to.
-import { esc } from "./lsw-common.js?v=68d30c13e618";
-import { gppNumber } from "./assign-order.js?v=68d30c13e618";
-import { isCashSpot } from "./spot-name.js?v=68d30c13e618";
-import { cardHtml, kindOf as kind, num } from "./entries-cards.js?v=68d30c13e618";
+import { esc } from "./lsw-common.js?v=3747a303509f";
+import { gppNumber } from "./assign-order.js?v=3747a303509f";
+import { isCashSpot } from "./spot-name.js?v=3747a303509f";
+import { cardHtml, kindOf as kind, num } from "./entries-cards.js?v=3747a303509f";
 import {
   cash,
   cashInGpp,
@@ -16,8 +16,8 @@ import {
   priceGroups,
   sameMen,
   shortNames,
-} from "./entries-plan.js?v=68d30c13e618";
-import { noteHtml, notesAt } from "./entries-notes.js?v=68d30c13e618";
+} from "./entries-plan.js?v=3747a303509f";
+import { noteHtml, notesAt } from "./entries-notes.js?v=3747a303509f";
 
 const WIDE = 10; // a contest with more entries than this has them under its name, across the panel
 const PICK = 5; // the GPP names shown at once to choose from

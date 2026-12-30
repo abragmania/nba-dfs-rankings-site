@@ -1,8 +1,8 @@
 // The board page's scenario, Console and view switches: the scenario toggle, the Minutes toggle, the Console open and close and the view set, moved out of board.js.
-import { pullOf } from "./slate-refresh.js?v=68d30c13e618";
-import { renderUpdLine } from "./board-load.js?v=68d30c13e618";
-import { renderTop } from "./board-render.js?v=68d30c13e618";
-import { $, S, scenarioConsole, scenarioTab, minutesTab, logTab, cv, panel, fixTableWidth } from "./board.js?v=68d30c13e618";
+import { pullOf } from "./slate-refresh.js?v=3747a303509f";
+import { renderUpdLine } from "./board-load.js?v=3747a303509f";
+import { renderTop } from "./board-render.js?v=3747a303509f";
+import { $, S, scenarioConsole, scenarioTab, minutesTab, logTab, cv, panel, fixTableWidth } from "./board.js?v=3747a303509f";
 
 /** Shows the Minutes screen or the board, as setScenario does the Scenario tab; closing a closed screen does nothing. */
 export function setMinutes(open) {

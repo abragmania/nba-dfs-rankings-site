@@ -14,17 +14,17 @@ import {
   hisMin,
   boardTyped,
   tipMs,
-} from "./board-util.js?v=68d30c13e618";
-import { bumpControlHtml, bumpFigureHtml } from "./bump-control.js?v=68d30c13e618";
-import { rowPin } from "./lateswap-panel.js?v=68d30c13e618";
-import { oppCellInner, paceCellInner, oppStripHtml, oppSort, paceSort } from "./opp-view.js?v=68d30c13e618";
-import { tonightRate, isNum, projAside, doubtfulNow, outFor, valuePer1k } from "./figures.js?v=68d30c13e618";
-import { starterChipHtml, undoChipHtml, adjTagHtml } from "./board-marks.js?v=68d30c13e618";
-import { adjText } from "./console-engine.js?v=68d30c13e618";
-import { stepHtml, wholeText } from "./min-step.js?v=68d30c13e618";
-import { tgMin } from "./lineup-proposals.js?v=68d30c13e618";
-import { BACK_MISSED, BACK_PLAYED, FEW_GAMES, FEW_ROLE_GAMES, smallSampleOf } from "./small-sample.js?v=68d30c13e618";
-import { noCellHtml, noTagHtml } from "./no-picks.js?v=68d30c13e618";
+} from "./board-util.js?v=3747a303509f";
+import { bumpControlHtml, bumpFigureHtml } from "./bump-control.js?v=3747a303509f";
+import { rowPin } from "./lateswap-panel.js?v=3747a303509f";
+import { oppCellInner, paceCellInner, oppStripHtml, oppSort, paceSort } from "./opp-view.js?v=3747a303509f";
+import { tonightRate, isNum, projAside, doubtfulNow, outFor, valuePer1k } from "./figures.js?v=3747a303509f";
+import { starterChipHtml, undoChipHtml } from "./board-marks.js?v=3747a303509f";
+import { adjText, adjShown } from "./console-engine.js?v=3747a303509f";
+import { stepHtml, wholeChange, wholeText } from "./min-step.js?v=3747a303509f";
+import { tgMin } from "./lineup-proposals.js?v=3747a303509f";
+import { BACK_MISSED, BACK_PLAYED, FEW_GAMES, FEW_ROLE_GAMES, smallSampleOf } from "./small-sample.js?v=3747a303509f";
+import { noCellHtml, noTagHtml } from "./no-picks.js?v=3747a303509f";
 
 /**
  * The Value column's scale for tonight (Adam 5:27 PM 12-10: a smooth scale relative to the night, no top-N buckets). Pure; computed once per render over the whole slate.
@@ -563,7 +563,7 @@ function figCell(k, p, x) {
           : "Click to type his minutes; Proj = Min × DK/min";
     const gap = checkGapOf(p),
       warn = gap ? `<i class="gapw" title="${esc(gapTitle(gap))}">⚠</i>` : "";
-    return `<td class="${col.cls}"><span class="cu">${mk ? undoChipHtml(p.dk_id, adj ? "a" : "m", mk) : ""}</span>${stepHtml(`<span class="cedit${used ? " ctyped" : applied ? " min-typed" : ""}" data-edit="cmin" data-id="${esc(p.dk_id)}" title="${esc(withWhy(hover))}">${v == null ? shown : wholeText(v)}</span>`, p.dk_id, p.team, v == null)}${warn}${adjTagHtml(adj)}</td>`; // the gap mark sits right of the stepper, his adjustment under it and the undo chip left of it, each hung out of the flow (board-cells.css), so the stepper stays centred with or without them
+    return `<td class="${col.cls}"><span class="cu">${mk ? undoChipHtml(p.dk_id, adj ? "a" : "m", mk) : ""}</span>${stepHtml(`<span class="cedit${used ? " ctyped" : applied ? " min-typed" : ""}" data-edit="cmin" data-id="${esc(p.dk_id)}" title="${esc(withWhy(hover))}">${v == null ? shown : wholeText(v)}</span>`, p.dk_id, p.team, v == null, wholeChange(adj ? adjShown(adj.live, adj.v) : ""))}${warn}</td>`; // his change stands in the plus's or the minus's place; the gap mark sits right of the stepper and the undo chip left of it, each hung out of the flow (board-cells.css), so the stepper stays centred with or without them
   }
   return `<td class="${col.cls}">${shown}</td>`;
 }

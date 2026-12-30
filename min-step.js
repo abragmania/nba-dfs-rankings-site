@@ -2,9 +2,9 @@
 // (player-table.js), the console's Min box (console-depth.js) and the player card's Min box (card-role.js). The figure is shown as the
 // nearest whole minute (display only, the engine keeps its decimals); a press sends his typed-minutes edit with the shown whole number
 // minus or plus one, never below 0 and never above the console's own ceiling. Pure strings and numbers, tested in node. Look: min-step.css.
-import { PIN_MAX } from "./override-limits.js?v=68d30c13e618";
-import { esc, wholeMin, wholeText } from "./board-util.js?v=68d30c13e618";
-import { isPending } from "./instant-pins.js?v=68d30c13e618";
+import { PIN_MAX } from "./override-limits.js?v=3747a303509f";
+import { esc, wholeMin, wholeText } from "./board-util.js?v=3747a303509f";
+import { isPending } from "./instant-pins.js?v=3747a303509f";
 
 export { wholeMin, wholeText }; // one copy lives in board-util.js (Adam 5:49 PM 12-14)
 
@@ -28,12 +28,17 @@ export function rateStepHtml(inner, off = false) {
   return `<span class="mstep">${b(true)}${inner}${b(false)}</span>`;
 }
 
-/** One button. data-mstep is -1 or 1; data-id and data-team say whose minutes. */
-export function stepButtonHtml(dir, id, team = "", off = false) {
-  const down = dir < 0;
-  return `<button class="msb" type="button" data-mstep="${down ? -1 : 1}" data-id="${esc(id)}" data-team="${esc(team)}" title="${down ? "One minute less" : "One minute more"}" aria-label="${down ? "One minute less" : "One minute more"}"${off ? " disabled" : ""}>${down ? "&minus;" : "+"}</button>`;
+/** His change as whole minutes for the button's face: "+3", "−2"; "" where it is under a whole minute on the screen, so a decimal never stands there (Adam 3:11 PM 12-30). shown: adjShown's words. */
+export const wholeChange = (shown) => (/^[+−][1-9]\d*$/.test(shown ?? "") ? shown : "");
+
+/** One button. data-mstep is -1 or 1; data-id and data-team say whose minutes. by: how far he has moved the man that way ("+3", "−2"), shown in the sign's place (Adam 3:07 PM 12-30); "" leaves the sign. */
+export function stepButtonHtml(dir, id, team = "", off = false, by = "") {
+  const down = dir < 0,
+    what = down ? "One minute less" : "One minute more",
+    title = by ? `You moved him ${down ? "down" : "up"} ${by.slice(1)}. ${what}` : what;
+  return `<button class="msb${by ? ` by ${down ? "dn" : "up"}` : ""}" type="button" data-mstep="${down ? -1 : 1}" data-id="${esc(id)}" data-team="${esc(team)}" title="${esc(title)}" aria-label="${esc(title)}"${off ? " disabled" : ""}>${by ? esc(by) : down ? "&minus;" : "+"}</button>`;
 }
 
 /** The figure (already drawn HTML) between its two buttons; "pend" while his number is shown before the server's answer (instant-pins.js; min-step.css dims it and his row's Proj and Value). */
-export const stepHtml = (inner, id, team = "", off = false) =>
-  `<span class="mstep${isPending(id) ? " pend" : ""}">${stepButtonHtml(-1, id, team, off)}${inner}${stepButtonHtml(1, id, team, off)}</span>`;
+export const stepHtml = (inner, id, team = "", off = false, by = "") =>
+  `<span class="mstep${isPending(id) ? " pend" : ""}">${stepButtonHtml(-1, id, team, off, by.startsWith("−") ? by : "")}${inner}${stepButtonHtml(1, id, team, off, by.startsWith("+") ? by : "")}</span>`;
