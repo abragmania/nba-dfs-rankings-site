@@ -1,12 +1,12 @@
 // The Lineups tab's sending and ordering of builds and spots: the build send and keep, the spot send, the order plan and assignment, the spot set, the swap save and run, moved out of lineups-panel.js.
-import { viewModel, offBoardMen, offBoardLabel, savedLabel, heldSpots, outNamesOfCtx } from "./lineups-tab.js?v=68bba914020c";
-import { savedCall } from "./saved-panel.js?v=68bba914020c";
-import { planInOrder, orderSummary } from "./assign-order.js?v=68bba914020c";
-import { effMode, heldOf, keepRecent, pinAll, toRecord } from "./recent-builds.js?v=68bba914020c";
-import { markBuilt } from "./new-lineups.js?v=68bba914020c";
-import { inTime } from "./late-keep.js?v=68bba914020c";
-import { createUnsaved, inGroups, keepForNextOpen, keepSpotsForNextOpen, sendKeptSpots } from "./leave-saves.js?v=68bba914020c";
-import { labelOf, noPicks, readBuildsFor, REPLACED } from "./lineups-panel.js?v=68bba914020c";
+import { viewModel, offBoardMen, offBoardLabel, savedLabel, heldSpots, outNamesOfCtx } from "./lineups-tab.js?v=99a4bf66b2f6";
+import { savedCall } from "./saved-panel.js?v=99a4bf66b2f6";
+import { planInOrder, orderSummary } from "./assign-order.js?v=99a4bf66b2f6";
+import { effMode, heldOf, keepRecent, pinAll, toRecord } from "./recent-builds.js?v=99a4bf66b2f6";
+import { markBuilt } from "./new-lineups.js?v=99a4bf66b2f6";
+import { inTime } from "./late-keep.js?v=99a4bf66b2f6";
+import { createUnsaved, inGroups, keepForNextOpen, keepSpotsForNextOpen, sendKeptSpots } from "./leave-saves.js?v=99a4bf66b2f6";
+import { labelOf, noPicks, readBuildsFor, REPLACED } from "./lineups-panel.js?v=99a4bf66b2f6";
 
 /**
  * What goes for the builds when the page closes with writes not yet answered (leave-saves.js): the last write of each build, the newest first. A build that a newer one of its own mode has replaced is

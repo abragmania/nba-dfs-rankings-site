@@ -1,7 +1,7 @@
 // What the Entries page works out for itself from the server's answer (entries-model.js): the contests by price, which name each entry of a
 // contest would get, what the Download button says and what is left to do. Pure: no page, no clock, nothing saved.
-import { gppNumber } from "./assign-order.js?v=68bba914020c";
-import { isCashSpot } from "./spot-name.js?v=68bba914020c";
+import { gppNumber } from "./assign-order.js?v=99a4bf66b2f6";
+import { isCashSpot } from "./spot-name.js?v=99a4bf66b2f6";
 
 export const plural = (n, one, many = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 /** Money with cents only when there are any: "$18", "$84.10", "$0.50". */
@@ -38,6 +38,10 @@ export function shortNames(contests) {
 
 /** One GPP name after another over a contest's entries, from number `first`: the pairs nameEntries takes. */
 export const spread = (contest, first = 1) => contest.entries.map((e, i) => [e.entryId, `GPP #${first + i}`]);
+
+/** Every contest at one press: each GPP contest from GPP #1 up, one name an entry, and the cash contests all to Cash. */
+export const spreadAll = (contests) =>
+  contests.flatMap((c) => (c.cash ? c.entries.map((e) => [e.entryId, "Cash"]) : spread(c)));
 
 /** Every name there is, Cash first and numbers in order, with the next GPP name that is not used yet. */
 export function nameList(M) {
@@ -113,28 +117,100 @@ export function menHeld(M) {
     .sort((a, b) => b.n - a.n || String(a.man.name).localeCompare(String(b.man.name), "en"));
 }
 
-/** The names the list shows: all of them, or those whose lineup holds the man. */
-export const listed = (M, man = null) => (man == null ? M.names : M.names.filter((n) => n.lineup?.includes(man)));
+// The list's filter, read off the page's state (ui): filter = [{ id, how: "with" | "without", take?, name? }], words = null, a label he
+// gave ({ kind: "tag", text }) or what he typed ({ kind: "find", text }); saved, savedLike and labelOf find a lineup's label and name.
+
+export const plain = (s) =>
+  String(s ?? "")
+    .normalize("NFD")
+    .replace(/[^\p{L}\p{N} ]/gu, "")
+    .toLowerCase();
+
+/** The label and the name of the saved lineup a name's lineup came from, "" where there is none. */
+export function savedInfo(n, ui) {
+  const id = n.source?.lineupId ?? n.lineupId ?? ui.savedLike?.(n.lineup) ?? null,
+    l = id == null ? null : ui.saved?.find((x) => String(x.id) === String(id));
+  return { tag: l?.tag ?? "", name: l ? ui.labelOf(id) : "" };
+}
+
+/** Whether a name answers to the words. A number typed to its end does not match a longer one: "GPP #1" is not "GPP #12". */
+function answers(n, ui, words) {
+  const info = savedInfo(n, ui);
+  if (words.kind === "tag") return info.tag === words.text;
+  const q = plain(words.text).trim(),
+    re = new RegExp(/\d$/.test(q) ? `${q}(?!\\d)` : q);
+  return [n.name, info.tag, info.name].some((s) => re.test(plain(s)));
+}
+
+/** The names the list shows: those that hold every With man and no Without man, and answer to the words. */
+export function listed(M, ui = {}) {
+  const { filter = [], words = null } = ui;
+  return M.names.filter(
+    (n) =>
+      filter.every((f) => Boolean(n.lineup?.includes(f.id)) === (f.how === "with")) &&
+      (!words || answers(n, ui, words)),
+  );
+}
+
+/**
+ * What Re-optimize does with each man filtered: does = "keep" (locked in), "take" (taken out), "exclude" (a Without man) or null, with fixed
+ * saying why he cannot be changed. A With man alone is taken out (somebody is ruled out), any other is kept, and his switch (take) says
+ * otherwise. A man who is Out is never locked; one whose game has started, or who left the slate, is neither locked nor taken out.
+ */
+export function menPlan(M, ui = {}) {
+  const { filter = [], words = null } = ui,
+    alone = filter.length === 1 && !words;
+  return filter.map((f) => {
+    const found = M.men[f.id],
+      man = found ?? { dk_id: f.id, name: f.name ?? f.id, missing: true },
+      row = { id: f.id, how: f.how, man };
+    if (f.how === "without") return { ...row, does: "exclude" };
+    if (man.started) return { ...row, does: null, fixed: "started" };
+    if (man.missing) return { ...row, does: null, fixed: "gone" };
+    if (man.out || man.gone) return { ...row, does: "take", fixed: "out" };
+    return { ...row, does: (f.take ?? alone) ? "take" : "keep" };
+  });
+}
 
 /** Why a lineup cannot be re-optimized now, or null. */
 export const heldWhy = (n) =>
   n.block ?? (n.fixed?.length === 8 ? "Every man in it has started, so nothing can change." : null);
 
 /** Of the names shown, those that can change now, and those of them he selected: nothing unseen or held is ever in either. */
-export function selection(M, man, sel) {
-  const free = listed(M, man).filter((n) => !heldWhy(n));
+export function selection(M, ui, sel) {
+  const free = listed(M, ui).filter((n) => !heldWhy(n));
   return { free, picked: free.filter((n) => sel.has(n.name)) };
 }
 
-export const reoptLabel = (n) => (n ? `Re-optimize ${n.toLocaleString("en-US")}` : "Re-optimize");
+const lastName = (name) => {
+  const parts = String(name).trim().split(/\s+/);
+  return parts.slice(1).join(" ") || parts[0];
+};
 
-/** What Re-optimize sends: the selected names, and the man he filtered by, to be taken out unless his game has started or he left the slate (nobody not on it can be named, or picked). */
-export function reoptOp(M, man, sel) {
-  const m = man == null ? null : M.men[man];
+/** The Re-optimize button's words: how many, and what becomes of the men filtered (menPlan); counts past two men. */
+export function reoptLabel(n, plan = []) {
+  if (!n) return "Re-optimize";
+  const base = `Re-optimize ${n.toLocaleString("en-US")}`,
+    keep = plan.filter((p) => p.does === "keep"),
+    no = plan.filter((p) => p.does === "take" || p.does === "exclude");
+  if (plan.length === 1 && no[0]?.does === "take") return `${base} without ${lastName(no[0].man.name)}`;
+  const parts =
+    keep.length + no.length > 2
+      ? [keep.length ? `keep ${keep.length}` : null, no.length ? `no ${no.length}` : null]
+      : [...keep.map((p) => `keep ${lastName(p.man.name)}`), ...no.map((p) => `no ${lastName(p.man.name)}`)];
+  return [base, ...parts.filter(Boolean)].join(", ");
+}
+
+/** What Re-optimize sends: the selected names, and the men to take out, lock in and leave out of every one of them (menPlan). */
+export function reoptOp(M, ui, sel) {
+  const plan = menPlan(M, ui),
+    ids = (does) => plan.filter((p) => p.does === does).map((p) => p.id);
   return {
     op: "draftStart",
-    names: selection(M, man, sel).picked.map((n) => n.name),
-    takeOut: !m || m.started || m.missing ? [] : [man],
+    names: selection(M, ui, sel).picked.map((n) => n.name),
+    takeOut: ids("take"),
+    locks: ids("keep"),
+    excludes: ids("exclude"),
   };
 }
 
@@ -159,14 +235,15 @@ export function firstView(M, through = false) {
 }
 
 /**
- * The one bright button: "reopt" (lineups are selected), "all" (he filtered by a man and selected none yet), "draft" (lineups being re-optimized
+ * The one bright button: "reopt" (lineups are selected), "all" (he filtered and selected none yet), "draft" (lineups being re-optimized
  * wait; not those Confirm left over, each of which has its why), else nextStep's.
  */
-export function brightOf(M, { view = "places", man = null, sel = new Set(), sent = true, kept } = {}) {
+export function brightOf(M, ui = {}) {
+  const { view = "places", sel = new Set(), sent = true, kept } = ui;
   if (view === "list") {
-    const { free, picked } = selection(M, man, sel);
+    const { free, picked } = selection(M, ui, sel);
     if (picked.length) return "reopt";
-    if (man != null && free.length) return "all";
+    if ((ui.filter?.length || ui.words) && free.length) return "all";
   }
   if (M.draft?.names.some((n) => !n.why) && !isUntouched(M)) return "draft";
   return nextStep(M, { sent, kept });

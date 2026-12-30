@@ -1,22 +1,25 @@
-// The Entries page's list of lineups: a card a lineup, found by a man in it, selected by a click, and one button that re-optimizes the selected
-// ones. Also the switch between the page's views and the line of his men who are Out.
+// The Entries page's list of lineups: a card a lineup, found by the men with and without and by a label or name, selected by a click (Shift for
+// a run of them), and one button that re-optimizes the selected ones. Also the switch between the page's views and the line of his men who are Out.
 // ui is the page's own state (entries-main.js E). Every button carries data-a, what it does (entries-acts.js), and data-v, what it does it to.
-import { esc, isOutMan } from "./lsw-common.js?v=68bba914020c";
-import { ICON, logo } from "./board-util.js?v=68bba914020c";
-import { OUT_TAG, shortName } from "./card-row.js?v=68bba914020c";
-import { cardHtml, kindOf } from "./entries-cards.js?v=68bba914020c";
-import { noteHtml, notesAt } from "./entries-notes.js?v=68bba914020c";
+import { esc, isOutMan } from "./lsw-common.js?v=99a4bf66b2f6";
+import { ICON, logo } from "./board-util.js?v=99a4bf66b2f6";
+import { OUT_TAG, shortName } from "./card-row.js?v=99a4bf66b2f6";
+import { cardHtml, kindOf } from "./entries-cards.js?v=99a4bf66b2f6";
+import { noteHtml, notesAt } from "./entries-notes.js?v=99a4bf66b2f6";
 import {
   cashInGpp,
   heldWhy,
   listed,
   menHeld,
+  menPlan,
+  plain,
   playsOf,
   plural,
   reoptLabel,
+  savedInfo,
   selection,
   shortNames,
-} from "./entries-plan.js?v=68bba914020c";
+} from "./entries-plan.js?v=99a4bf66b2f6";
 
 const SUB = 46; // letters of contest names that fit on one line of a card
 const OUTS = 8; // the men the Out line names
@@ -38,45 +41,79 @@ export function outLineHtml(M) {
     .slice(0, OUTS)
     .map(
       ({ man, n }) =>
-        `<button data-a="man" data-v="${esc(man.dk_id)}" title="Show ${n === 1 ? "the lineup" : `the ${n} lineups`} with ${esc(man.name)}">${man.team ? logo(man.team, "sm") : ""}${esc(shortName(man.name))} <b>${n}</b></button>`,
+        `<button data-a="only" data-v="${esc(man.dk_id)}" title="Show ${n === 1 ? "the lineup" : `the ${n} lineups`} with ${esc(man.name)}">${man.team ? logo(man.team, "sm") : ""}${esc(shortName(man.name))} <b>${n}</b></button>`,
     )
     .join(
       "",
     )}${outs.length > OUTS ? `<span class="en-lead">and ${outs.length - OUTS} more under Find a man</span>` : ""}</div>`;
 }
 
-const plain = (s) =>
-  String(s ?? "")
-    .normalize("NFD")
-    .replace(/[^\p{L}\p{N} ]/gu, "")
-    .toLowerCase();
+/** The labels on his lineups, each with how many carry it, most first. */
+function labelsHeld(M, ui) {
+  const n = new Map();
+  for (const x of M.names) {
+    const { tag } = savedInfo(x, ui);
+    if (tag) n.set(tag, (n.get(tag) ?? 0) + 1);
+  }
+  return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "en", { numeric: true }));
+}
 
-/** The men to choose from under the box, by what he has typed. */
+/** What is under the box, by what he has typed: his labels, the men (with, or Without), and every lineup whose name or label has the words. */
 export function menHtml(M, ui) {
   const want = plain(ui.find).trim(),
-    men = menHeld(M).filter((x) => plain(x.man.name).includes(want));
-  return men.length
-    ? men
-        .map(
-          ({ man, n }) =>
-            `<button data-a="man" data-v="${esc(man.dk_id)}"><span>${manWords(man)}</span><b>${plural(n, "lineup")}</b></button>`,
-        )
-        .join("")
-    : `<p class="en-lead">No man by that name in your lineups</p>`;
+    taken = new Set((ui.filter ?? []).map((f) => f.id)),
+    labels = labelsHeld(M, ui).filter(([tag]) => plain(tag).includes(want)),
+    men = menHeld(M).filter((x) => !taken.has(x.man.dk_id) && plain(x.man.name).includes(want)),
+    named = want ? listed(M, { ...ui, filter: [], words: { kind: "find", text: ui.find } }).length : 0;
+  const rows = [
+    ...labels.map(
+      ([tag, n]) =>
+        `<button data-a="tag" data-v="${esc(tag)}"><span><i class="en-lbl">${esc(tag)}</i></span><b>${plural(n, "lineup")}</b></button>`,
+    ),
+    ...men.map(
+      ({ man, n }) =>
+        `<div class="en-manrow"><button data-a="man" data-v="${esc(man.dk_id)}"><span>${manWords(man)}</span><b>${plural(n, "lineup")}</b></button><button class="en-wo" data-a="without" data-v="${esc(man.dk_id)}" title="Show the lineups without ${esc(man.name)}">Without</button></div>`,
+    ),
+    named
+      ? `<button data-a="word" data-v="${esc(ui.find.trim())}"><span>Names and labels with “${esc(ui.find.trim())}”</span><b>${plural(named, "lineup")}</b></button>`
+      : "",
+  ].join("");
+  return rows || `<p class="en-lead">Nothing by that name in your lineups</p>`;
+}
+
+/** A man filtered, with what Re-optimize does with him. A With man has a switch, unless there is nothing to choose. */
+function pillHtml({ id, how, man, does, fixed }) {
+  const x = `<button class="en-x" data-a="unman" data-v="${esc(id)}" title="Take ${esc(man.name)} out of the filter" aria-label="Take ${esc(man.name)} out of the filter">×</button>`;
+  if (how === "without")
+    return `<span class="en-pill wo"><em>Without</em><span class="en-who">${manWords(man)}</span>${x}</span>`;
+  const side = (a, words, on) =>
+    `<button class="en-side2${on ? " on" : ""}" data-a="${a}" data-v="${esc(id)}" aria-pressed="${on}"${fixed ? " disabled" : ""}>${words}</button>`;
+  const say =
+    fixed === "started"
+      ? `<em>started, so he stays</em>`
+      : fixed === "gone"
+        ? `<em>not on this slate</em>`
+        : `<span class="en-switch2">${side("keepman", "Keep", does === "keep")}${side("takeman", "Take out", does === "take")}</span>`;
+  return `<span class="en-pill"><span class="en-who">${manWords(man)}</span>${say}${x}</span>`;
 }
 
 function barHtml(M, ui, next, names) {
-  const { free, picked } = selection(M, ui.man, ui.sel),
-    man = ui.man == null ? null : (M.men[ui.man] ?? { dk_id: ui.man, name: ui.man }),
+  const { free, picked } = selection(M, ui, ui.sel),
+    plan = menPlan(M, ui),
     all = free.length > 0 && picked.length === free.length,
     stuck = names.length - free.length;
-  const find = man
-    ? `<button class="en-btn ol en-man" data-a="unman" title="Show every lineup again">${manWords(man)} <span aria-hidden="true">×</span></button><span class="en-lead"><b>${names.length}</b> ${names.length === 1 ? "lineup has" : "lineups have"} him${man.started ? ". His game has started, so he stays" : ""}</span>`
-    : `<div class="en-find"><input type="text" data-find="1" placeholder="Find a man" aria-label="Find a man in your lineups" autocomplete="off" spellcheck="false" value="${esc(ui.find)}"><div class="en-men" id="enMen" data-keep="men"${ui.finding ? "" : " hidden"}>${ui.finding ? menHtml(M, ui) : ""}</div></div><span class="en-lead"><b>${names.length}</b> ${names.length === 1 ? "lineup" : "lineups"}</span>`;
+  const words = ui.words
+    ? `<span class="en-pill"><span class="en-who">${ui.words.kind === "tag" ? `<i class="en-lbl">${esc(ui.words.text)}</i>` : `“${esc(ui.words.text)}”`}</span><button class="en-x" data-a="unword" title="Take this out of the filter" aria-label="Take this out of the filter">×</button></span>`
+    : "";
+  const count =
+    plan.length || ui.words
+      ? `<b>${names.length}</b> of ${plural(M.names.length, "lineup")}`
+      : `<b>${names.length}</b> ${names.length === 1 ? "lineup" : "lineups"}`;
+  const find = `<div class="en-find"><input type="text" data-find="1" placeholder="Find a man or label" aria-label="Find a man, a label or a name in your lineups" autocomplete="off" spellcheck="false" value="${esc(ui.find)}"><div class="en-men" id="enMen" data-keep="men"${ui.finding ? "" : " hidden"}>${ui.finding ? menHtml(M, ui) : ""}</div></div>${plan.map(pillHtml).join("")}${words}<span class="en-lead">${count}</span>`;
   const label = all
     ? `✓ ${free.length === 1 ? "Selected" : `All ${free.length} selected`}`
     : `Select all${free.length ? ` ${free.length}` : ""}`;
-  return `<div class="en-bar"><div class="en-barrow">${find}<button class="en-btn${next === "all" ? " go" : " ol"}${all ? " all" : ""}" data-a="all" aria-pressed="${all}"${free.length ? "" : " disabled"}>${label}</button>${stuck ? `<span class="en-lead">${stuck} cannot change now</span>` : ""}<span class="en-gap"></span><button class="en-btn en-dl${next === "reopt" ? " go" : ""}" data-a="reopt"${picked.length ? "" : " disabled"}>${reoptLabel(picked.length)}</button></div>${notesAt(M, ui, "list").map(noteHtml).join("")}</div>`;
+  return `<div class="en-bar"><div class="en-barrow">${find}<button class="en-btn${next === "all" ? " go" : " ol"}${all ? " all" : ""}" data-a="all" aria-pressed="${all}"${free.length ? "" : " disabled"}>${label}</button>${stuck ? `<span class="en-lead">${stuck} cannot change now</span>` : ""}<span class="en-gap"></span><button class="en-btn en-dl${next === "reopt" ? " go" : ""}" data-a="reopt"${picked.length ? "" : " disabled"}>${esc(reoptLabel(picked.length, plan))}</button></div>${notesAt(M, ui, "list").map(noteHtml).join("")}</div>`;
 }
 
 /** The contests a lineup plays on one line: as many as fit, then how many more; the button's hint has them all. */
@@ -95,13 +132,14 @@ function playsLine(contests, short) {
 
 /** The list: the bar, then a card a lineup. A click anywhere on a card selects it; one that cannot change says why on the card. */
 export function listView(M, ui, next) {
-  const names = listed(M, ui.man),
+  const names = listed(M, ui),
     short = shortNames(M.contests),
     open = cashInGpp(M, ui.kept);
   const card = (n) => {
     const { contests, count } = playsOf(M, n.name, open),
       why = heldWhy(n),
-      on = !why && ui.sel.has(n.name);
+      on = !why && ui.sel.has(n.name),
+      { tag } = savedInfo(n, ui);
     return cardHtml(
       {
         title: n.name,
@@ -112,7 +150,7 @@ export function listView(M, ui, next) {
         salary: n.salary,
         fixed: n.fixed,
         lead: `<button class="en-box" role="checkbox" aria-checked="${on}" aria-label="Select ${esc(n.name)}" data-a="pick" data-v="${esc(n.name)}">${why ? ICON.lock : on ? "✓" : ""}</button>`,
-        right: plural(count, "entry", "entries"),
+        right: `${tag ? `<i class="en-lbl" title="${esc(tag)}">${esc(tag)}</i> ` : ""}${plural(count, "entry", "entries")}`,
         sub: `${playsLine(contests, short)}${notesAt(M, ui, `card:${n.name}`).map(noteHtml).join("")}`,
         foot: why
           ? ""
@@ -123,5 +161,5 @@ export function listView(M, ui, next) {
       ui,
     );
   };
-  return `${barHtml(M, ui, next, names)}<div class="en-cards" data-parts="list">${names.map(card).join("")}</div>${names.length ? "" : `<p class="en-lead">${ui.man == null ? "No lineups yet" : "None of your lineups has him now"}</p>`}`;
+  return `${barHtml(M, ui, next, names)}<div class="en-cards" data-parts="list">${names.map(card).join("")}</div>${names.length ? "" : `<p class="en-lead">${M.names.length ? "None of your lineups matches" : "No lineups yet"}</p>`}`;
 }
