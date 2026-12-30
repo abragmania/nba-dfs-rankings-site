@@ -1,10 +1,10 @@
 {
-  "publishedAt": "2026-12-30T21:47:01.279Z",
-  "sourceCommit": "6c3f066c572ee7e2cbc3bac46199c1efd6eaaa35",
+  "publishedAt": "2026-12-30T22:08:08.991Z",
+  "sourceCommit": "c9b63d7b02f7e10e84b145d15a227fbc80a45c52",
   "latest": {
     "slate": "2026-12-30-main",
     "players": 176,
-    "pulled_at": "2026-12-30T16:46:02-05:00"
+    "pulled_at": "2026-12-30T17:07:46-05:00"
   },
   "slates": [
     "2026-12-30-main"
@@ -27,27 +27,27 @@
     },
     "public_reads": {
       "espn_lines": {
-        "ok_ms": 1798667162000,
+        "ok_ms": 1798668466000,
         "failed_ms": null,
         "fails": 0,
         "why": null
       },
       "espn_injuries": {
-        "ok_ms": 1798667162000,
+        "ok_ms": 1798668466000,
         "failed_ms": null,
         "fails": 0,
         "why": null
       }
     },
     "slate": "2026-12-30-main",
-    "bbm_checked_at": "2026-12-30T21:46:02.000Z",
+    "bbm_checked_at": "2026-12-30T22:07:54.000Z",
     "nba_edition": {
-      "label": "11:45 AM",
-      "published_at": "2026-12-30T16:45:04.000Z",
-      "seen_at": "2026-12-30T16:57:43.000Z"
+      "label": "5:00 PM",
+      "published_at": "2026-12-30T22:00:04.000Z",
+      "seen_at": "2026-12-30T22:07:54.000Z"
     },
     "last_read": {
-      "read_at": "2026-12-30T16:57:33.372Z",
+      "read_at": "2026-12-30T22:07:46.411Z",
       "status": "pulled"
     }
   },
@@ -57,5 +57,5 @@
     "league-dk-2026": "2026-11-14T20:39:43.204Z",
     "league-2026": "2026-11-14T20:39:43.204Z"
   },
-  "codeVersion": "dda6e0ce46cf"
+  "codeVersion": "69bcfa991263"
 }
