@@ -1,10 +1,10 @@
 // The board page's player apply and edit helpers: the override key, the apply of players, the self-check refresh and the row minute step, moved out of board.js.
-import { stepMinutes } from "./min-step.js?v=4ad6c98543b3";
-import { takeAnswer, overrideKey } from "./slate-refresh.js?v=4ad6c98543b3";
-import { loadSlate, renderSources } from "./board-load.js?v=4ad6c98543b3";
-import { renderRows } from "./board-render.js?v=4ad6c98543b3";
-import { renderPick } from "./board-chips.js?v=4ad6c98543b3";
-import { S, toast, api, saves, boardMarks, lineupBar } from "./board.js?v=4ad6c98543b3";
+import { stepMinutes } from "./min-step.js?v=9c3113cace98";
+import { takeAnswer, overrideKey } from "./slate-refresh.js?v=9c3113cace98";
+import { loadSlate, renderSources } from "./board-load.js?v=9c3113cace98";
+import { renderRows } from "./board-render.js?v=9c3113cace98";
+import { renderPick } from "./board-chips.js?v=9c3113cace98";
+import { S, toast, api, saves, boardMarks, lineupBar } from "./board.js?v=9c3113cace98";
 
 /** The figures a build scores from Adam's overrides, as one string: the panel compares it before and after a build to say
  *  "built before your last projection or ownership change" (stars leave it unchanged). */
@@ -45,24 +45,33 @@ export function applyPlayers(players) {
   lineupBar.redraw(); // the News tab shows his applied minutes at once (it reads S.players, which this just updated)
   refreshCheck();
 }
-let checkTimer = null;
-/** The foot's self-check follows a save or a console apply (G65): asked again a moment after the last one, on the site too, whose slate carries the check run in the browser (site-src/shim/site-data.js). */
+let checkDue = false;
+/**
+ * The self-check shows only in the pull dropdown's Details, and running it holds the whole app for 4 to 10 seconds (measured 10:05 PM 12-29). So a save or a console apply only marks it due, and it is asked
+ * again when Details is open or opened; every pull and every slate read brings a new one anyway. It used to run 1.2 seconds after each change, and his next change waited behind it.
+ */
 function refreshCheck() {
-  clearTimeout(checkTimer);
-  if (!S.slate?.board_check) return;
-  checkTimer = setTimeout(async () => {
-    const name = S.name;
-    try {
-      const bc = await api(`/api/board-check/${encodeURIComponent(name)}`);
-      if (name === S.name && S.slate) {
-        S.slate = { ...S.slate, board_check: bc };
-        renderSources();
-      }
-    } catch (e) {
-      console.warn("The board self-check could not be refreshed:", e.message);
-    }
-  }, 1200);
+  checkDue = Boolean(S.slate?.board_check);
 }
+/** Details opened: the check is asked again when his changes have made the one on show old. On the site too, whose slate carries the check run in the browser (site-src/shim/site-data.js). */
+async function askCheck() {
+  if (!checkDue || !S.slate?.board_check) return;
+  checkDue = false;
+  const name = S.name;
+  try {
+    const bc = await api(`/api/board-check/${encodeURIComponent(name)}`);
+    if (name === S.name && S.slate) {
+      S.slate = { ...S.slate, board_check: bc };
+      renderSources();
+    }
+  } catch (e) {
+    checkDue = true;
+    console.warn("The board self-check could not be refreshed:", e.message);
+  }
+}
+globalThis.document?.addEventListener?.("click", (e) => {
+  if (e.target?.closest?.('[data-pn-sec="details"]')) askCheck();
+});
 /** A - or + press in a Min cell: the shown whole minute moved by one, kept as his typed minutes like a typed number (boardMarks.setPin, the same path as the Min box). */
 export function stepRowMinutes(id, dir) {
   const p = S.byId.get(id),
