@@ -150,10 +150,22 @@ body.light #entries{--on:#fff}
 
 /* the list */
 .en-bar{position:sticky;top:3.375rem;z-index:4;padding-bottom:0.625rem;background:var(--bg)}
-.en-barrow{display:flex;align-items:center;gap:0.875rem;white-space:nowrap}
+.en-barrow{display:flex;flex-wrap:wrap;align-items:center;gap:0.5rem 0.875rem;white-space:nowrap}
 .en-bar .en-note{margin:0.5rem 0 0}
 .en-bar .en-lead b{color:var(--tx)}
 #entries .en-man{display:flex;align-items:center;gap:0.375rem;font-size:0.9375rem;padding:0.4375rem 0.75rem}
+/* the filter's chips: a man with (and what Re-optimize does with him), a man without (red, struck through), a label or words */
+.en-pill{display:inline-flex;align-items:center;gap:0.5rem;padding:0.1875rem 0.25rem 0.1875rem 0.625rem;border:1px solid var(--am);background:var(--p);font:600 0.875rem "Space Grotesk",sans-serif}
+.en-pill .en-who .logo.sm{width:1.125rem;height:1.125rem}
+.en-pill em{font-style:normal;font-size:0.75rem;color:var(--mu)}
+.en-pill.wo{border-color:var(--rd)}
+.en-pill.wo em{color:var(--rd)}
+.en-pill.wo .en-who{color:var(--rd);text-decoration:line-through}
+.en-switch2{display:flex;border:1px solid color-mix(in srgb,var(--mu) 45%,transparent)}
+#entries .en-side2{padding:0.1875rem 0.5rem;border:0;background:none;color:var(--mu);font-size:0.75rem}
+#entries .en-side2.on{background:var(--am);color:var(--on)}
+#entries .en-side2:disabled{cursor:default}
+.en-lbl{padding:0.0625rem 0.375rem;border:1px solid color-mix(in srgb,var(--mu) 45%,transparent);color:var(--tx);font:600 0.6875rem "Space Grotesk",sans-serif;font-style:normal}
 .en-find{position:relative}
 #entries .en-find input{width:17rem;box-sizing:border-box;padding:0.5rem 0.75rem;border:1px solid color-mix(in srgb,var(--mu) 45%,transparent);background:var(--p2);color:var(--tx);font:600 0.9375rem "Space Grotesk",sans-serif}
 #entries .en-find input:focus{outline:0;border-color:var(--am)}
@@ -162,6 +174,13 @@ body.light #entries{--on:#fff}
 .en-men p{margin:0;padding:0.625rem 0.75rem}
 #entries .en-men button{display:flex;align-items:center;justify-content:space-between;gap:1.5rem;width:100%;padding:0.375rem 0.75rem;border:0;border-bottom:1px solid var(--ln);background:none;color:var(--tx);font:600 0.875rem "Space Grotesk",sans-serif}
 #entries .en-men button:hover{background:color-mix(in srgb,var(--am) 14%,transparent)}
+/* on a card a long label gives way with dots (its hint has it whole); the box, the name and the entries keep their room */
+#entries .en-card>header>:is(.en-box,b){flex:none}
+#entries .en-card>header>span:has(.en-lbl){display:flex;flex:1 1 0;min-width:0;align-items:baseline;justify-content:space-between;gap:0.5rem}#entries .en-card>header .en-lbl{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.en-manrow{display:flex;align-items:stretch}
+#entries .en-manrow>button:first-child{flex:1;min-width:0}
+#entries .en-manrow>.en-wo{width:auto;border-left:1px solid var(--ln);color:var(--mu);font-size:0.75rem}
+#entries .en-manrow>.en-wo:hover{color:var(--rd)}
 .en-men button span:first-child{display:flex;align-items:center;gap:0.375rem}
 .en-men button .otag{margin-left:0}
 #entries .en-men b{color:var(--mu);font:600 0.8125rem "JetBrains Mono",monospace}
@@ -384,7 +403,9 @@ body.phone #entries .en-find{flex:1 1 9rem}
 body.phone #entries .en-find input{width:100%}
 body.phone #entries .en-men{min-width:0;width:calc(100vw - 1.5rem);max-height:45dvh}
 body.phone #entries .en-men button{min-height:2.75rem;font-size:0.9375rem}
-body.phone #entries .en-barrow>.en-man{flex:1 1 9rem;justify-content:center}
+body.phone #entries .en-pill{flex-wrap:wrap;max-width:100%}
+body.phone #entries :is(.en-side2,.en-pill .en-x){min-height:2.75rem}
+body.phone #entries .en-pill .en-x{min-width:2.75rem}
 body.phone #entries .en-barrow>[data-a="all"]{flex:0 1 auto}
 body.phone #entries .en-barrow>.en-lead{order:1;font-size:0.75rem}
 body.phone #entries .en-cards{grid-template-columns:repeat(auto-fill,minmax(min(20rem,100%),1fr))}
@@ -460,6 +481,7 @@ body.phone #entries .en-pr .pn{min-height:1.75rem;font-size:0.9375rem}
   body:not(.phone) #entries :is(.en-btn,.en-tab,.en-group,.en-old,.en-x,.en-chip,.en-page,.en-cname,.en-pos,.en-outs button,.en-men button,input){min-height:2.75rem}
   body:not(.phone) #entries :is(.en-page,.en-x){min-width:2.75rem}
   body:not(.phone) #entries input{font-size:16px} /* under it an iPad zooms the page in on a tap */
+  body:not(.phone) #entries .en-side2{min-height:2.75rem}
   body:not(.phone) #entries .en-strip{flex-wrap:wrap;gap:0.5rem 0.875rem}
   body:not(.phone) #entries .en-strip::before{content:"";order:3;flex:1 1 100%;height:0;margin-bottom:-0.5rem}
   body:not(.phone) #entries .en-strip>*{order:4}
