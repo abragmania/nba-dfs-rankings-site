@@ -1,7 +1,7 @@
 // The men whose figures rest on too little, for the Check chip (Adam 3:02 and 3:04 PM 12-24): he looks at them himself; nothing is changed. gamesSeen counts a man's box score games
 // (server/minutes/board.js puts the answer on his row as games_seen); smallSampleOf applies the cut-offs. No imports, pure: the page, the server and the public site run it.
 
-/** Fewer games than this on record this season, or with his team, is too few. */
+/** Fewer games than this on record this season, for any team, is too few. A trade is no reason of its own: his role comes with him (Adam 1:13 PM 12-30). */
 export const FEW_GAMES = 5;
 /** Tonight's role (starting or off the bench) resting on this many games or fewer is too few. */
 export const FEW_ROLE_GAMES = 2;
@@ -51,7 +51,6 @@ export function smallSampleOf(p, tag = false) {
   if (s.unmatched) return [tag ? "no box scores" : "box scores not matched to him"];
   if (s.season < FEW_GAMES) return [`${count(s.season, "game")} ${tag ? "played" : "on record"}`];
   const why = [];
-  if (s.here < FEW_GAMES) why.push(tag ? count(s.here, `${p.team} game`) : `${count(s.here, "game")} with ${p.team}`);
   if (s.back && s.back.since < BACK_PLAYED) {
     const { since, missed } = s.back;
     const short = since ? `back ${count(since, "game")}` : `missed last ${missed}`;

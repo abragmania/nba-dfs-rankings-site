@@ -2,7 +2,7 @@
 // and the Cash ranks' Out button in the browser (console-scenario.js), which is served server/board/ only (Adam 1:29 PM 12-16: a what-if gives the numbers the board would give if that man really
 // were Out or In). The model and its rulings are told at the head of server/minutes/our-rate-usage.js and our-rate.js; here is only its arithmetic. Pure, no file reads, no DraftKings salary or
 // position. Tests: tests/minutes_usage_boost.test.mjs (the factor), tests/minutes_our_rate.test.mjs (the line), tests/whatif_usage.test.mjs (the Console's side against the board's).
-import { isNum, round2 } from "./figures.js?v=24eac2766f8a";
+import { isNum, round2 } from "./figures.js?v=feaba7574f7b";
 
 /**
  * The men's usage shares from each one's league usage percent (usg_pct), his minutes and who is out: usg (his share of the team's Tonight, or what a man out comes back with) and usg_usual, else why not
@@ -37,7 +37,7 @@ const names = (list) => list.map((m) => m.name).join(", ");
 
 /**
  * The team's usage factor tonight: { factor, team_normal, team_tonight, outs: [names], note, missing }.
- * men: the men playing [{ name, minutes (tonight's), per_team_game (his season minutes for the team per team game: 0 with none, null when the team's games could not be read), upm (or null), why (no upm: the reason) }];
+ * men: the men playing [{ name, minutes (tonight's), per_team_game (his season minutes for the team per team game: 0 with none, null when the team's games could not be read), upm (or null), why (no upm: the reason), role (he brings a defined role from another team: minutes/predictor-carry.js movedRole) }];
  * outs: tonight's Out men, the same shape (minutes not read).
  */
 export function usageFactor(men, outs = []) {
@@ -46,7 +46,10 @@ export function usageFactor(men, outs = []) {
     on = men.filter((m) => isNum(m.minutes) && m.minutes > 0);
   // fresh: a known 0 (no games for the team); null (the team's games could not be read) is no figure at all
   const unrated = [...men, ...outs].filter((m) => !rated(m) && (on.includes(m) || w(m) > 0)),
-    fresh = on.filter((m) => rated(m) && m.per_team_game === 0);
+    newHere = on.filter((m) => rated(m) && m.per_team_game === 0),
+    // a man who brings a defined role changes the team: its normal is the team before he came, and only tonight has him in it (Adam 1:13 and 1:37 PM 12-30). Each man's own usage times his minutes, nothing of who played with whom
+    came = newHere.filter((m) => m.role === true),
+    fresh = newHere.filter((m) => m.role !== true);
   // a man with no rate of his own is left out of the team's sums, counted and named (Adam 1:19 PM 12-05)
   const notes = [
     unrated.length
@@ -54,6 +57,9 @@ export function usageFactor(men, outs = []) {
       : null,
     fresh.length
       ? `no season minutes for the team, so counted in its normal at his minutes tonight (neutral to the factor): ${names(fresh)}`
+      : null,
+    came.length
+      ? `new to the team with a role of his own, so its normal is the team before he came and tonight has him in it: ${names(came)}`
       : null,
   ].filter(Boolean);
   const base = {
@@ -63,7 +69,7 @@ export function usageFactor(men, outs = []) {
     outs: outs.map((o) => o.name),
     note: notes.join("; ") || null,
   };
-  // a man new to the team weighs in the normal at his minutes tonight, so a new trade at any usage moves nobody's factor by himself (the review of 11-19)
+  // a man new to the team with no role of his own weighs in the normal at his minutes tonight, so he moves nobody's factor by himself (the review of 11-19)
   const normal = per240([...[...men, ...outs].filter((m) => rated(m) && w(m) > 0), ...fresh], (m) =>
     fresh.includes(m) ? m.minutes : w(m),
   );

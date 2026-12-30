@@ -1,9 +1,9 @@
 // What moved each man's minutes, in order, and his why line: first his spot and who is available (what he claims, what was open or too many), then what moved him as a man (his return, a limit, Adam's own number).
 // The moves add up to his minutes, and the figures printed on the line add up to the minutes printed. Pure, no file or environment reads (the page loads this file); tests/team_minutes.test.mjs.
-import { SPOTS, mainSpot } from "./team-spots.js?v=24eac2766f8a";
-import { TEAM_MINUTES } from "./team-minutes.js?v=24eac2766f8a";
-import { rampWords } from "./return-ramp.js?v=24eac2766f8a";
-import { NEED_SAY, towardNeed } from "./role-mean.js?v=24eac2766f8a";
+import { SPOTS, mainSpot } from "./team-spots.js?v=feaba7574f7b";
+import { TEAM_MINUTES } from "./team-minutes.js?v=feaba7574f7b";
+import { rampWords } from "./return-ramp.js?v=feaba7574f7b";
+import { NEED_SAY, towardNeed } from "./role-mean.js?v=feaba7574f7b";
 
 const plural = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
 const listWords = (a) => (a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a.at(-1)}`);
@@ -11,6 +11,11 @@ const tenth = (v) => Number(v.toFixed(1));
 
 /** What his normal is made of. f: team-minutes.js ownFigures'; man: his profile entry, or null. */
 function normalWords(f, man, starter) {
+  if (f.moved && f.of === "b") {
+    // the role he brought from another team, his games here taking over (minutes/predictor-carry.js movedRole)
+    const { from, starter: started, old, n, here, own } = f.moved;
+    return `his ${started ? "starter's" : "season's"} figure from ${from}, ${old.toFixed(1)} over ${plural(n, started ? "start" : "game")}${started ? "" : " off the bench"}, ${here ? `with his ${plural(here, "game")} here (${own.toFixed(1)}) in it` : "none here in it yet"}`;
+  }
   const from = man?.carried ? ` for ${man.carried}, none here yet` : "";
   if (!f.of) return `no games for this team`;
   if (f.of === "team") return `no games this season: what this team's starters at his spot play`;
@@ -143,7 +148,7 @@ export function movesOf({
     add(
       "too_many",
       -trimmed,
-      `${adds}: trimmed the way this team has played its ${plural(trim.games, "crowded night")}: ${trimList(trim, nameOf)}${trim.rate?.has(id) ? "; too few of them his own, so he gives at the rate the team's bench gives" : ""}`,
+      `${adds}: trimmed the way this team has played its ${plural(trim.games, "crowded night")}: ${trimList(trim, nameOf)}${trim.rate?.has(id) ? "; too few of them his own, so he gives at the rate the team's bench gives" : trim.regular?.has(id) ? "; none of them his own yet, so he gives at the rate the team's regulars give" : ""}`,
     );
   if (rest < 0)
     add(

@@ -6,6 +6,9 @@ export const BLOWOUT_MIN = 20;
 
 /** How the usual five weighs a man's games: each one further back weighs this much of the one after it, as the rotation gate weighs its games (rotation-gate.js GATE.decay). */
 export const ROLE_DECAY = 0.85;
+/** The games that weigh as much as the figure they are blended with: a man's own in a role beside his team's figure (slate/role-figures.js), and a traded man's for his new team beside his season's
+ *  figure from before (minutes/predictor-carry.js movedRole). */
+export const FEW_K = 6;
 /** The recency-weighted mean of values listed oldest first: the newest weighs 1, each one before it ROLE_DECAY of the next; null with none. Pure. */
 export function decayMean(mins, k = ROLE_DECAY) {
   let s = 0,

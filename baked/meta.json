@@ -1,6 +1,6 @@
 {
-  "publishedAt": "2026-12-30T18:49:44.223Z",
-  "sourceCommit": "400122380531a6491216c5bc77c87d50532ddc30",
+  "publishedAt": "2026-12-30T18:56:03.062Z",
+  "sourceCommit": "4b1339534e6eb8fb9beb3c88a312f3dd8213c11d",
   "latest": {
     "slate": "2026-12-30-main",
     "players": 176,
@@ -20,10 +20,10 @@
   },
   "pull_facts": {
     "last_check": {
-      "checked_at": "2026-12-30T18:34:20.750Z",
+      "checked_at": "2026-12-30T18:49:57.064Z",
       "result": "pulled",
       "slate": "2026-12-30-main",
-      "board_updated": "Wed, Dec 30, 12:18 PM CT"
+      "board_updated": "Wed, Dec 30, 12:40 PM CT"
     },
     "public_reads": {
       "espn_lines": {
@@ -57,5 +57,5 @@
     "league-dk-2026": "2026-11-14T20:39:43.204Z",
     "league-2026": "2026-11-14T20:39:43.204Z"
   },
-  "codeVersion": "24eac2766f8a"
+  "codeVersion": "feaba7574f7b"
 }

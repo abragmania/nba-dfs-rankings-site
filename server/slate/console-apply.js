@@ -1,14 +1,14 @@
 // Sending each team's on-screen scenario to the one overrides path (typed projections), and taking it back. Pure: the route reads and
 // writes the files. A plan is worked out on the server from the saved work and the posted scenario keys, so preview and Apply are the same sums.
-import crypto from "../../site/shim/crypto.js?v=24eac2766f8a";
-import { keyOf, outsOf, scenario, teamFor, emptyPins } from "../../console-engine.js?v=24eac2766f8a";
-import { hasPins, label, pinsSame, tableName } from "../../console-model.js?v=24eac2766f8a";
-import { effectiveProjection, mergeOverrides, MIN_TOL } from "./overrides.js?v=24eac2766f8a";
-import { bumpIn } from "./mode-marks.js?v=24eac2766f8a";
-import { PROJ_MAX } from "../../override-limits.js?v=24eac2766f8a";
-import { isNum, isPlain, round2, tonightRate } from "../../figures.js?v=24eac2766f8a";
-import { validKey, heldTeams } from "./scenarios.js?v=24eac2766f8a";
-import { newsOwned } from "../../console-marks.js?v=24eac2766f8a";
+import crypto from "../../site/shim/crypto.js?v=feaba7574f7b";
+import { keyOf, outsOf, scenario, teamFor, emptyPins } from "../../console-engine.js?v=feaba7574f7b";
+import { hasPins, label, pinsSame, tableName } from "../../console-model.js?v=feaba7574f7b";
+import { effectiveProjection, mergeOverrides, MIN_TOL } from "./overrides.js?v=feaba7574f7b";
+import { bumpIn } from "./mode-marks.js?v=feaba7574f7b";
+import { PROJ_MAX } from "../../override-limits.js?v=feaba7574f7b";
+import { isNum, isPlain, round2, tonightRate } from "../../figures.js?v=feaba7574f7b";
+import { validKey, heldTeams } from "./scenarios.js?v=feaba7574f7b";
+import { newsOwned } from "../../console-marks.js?v=feaba7574f7b";
 
 /** Why no send goes out while the projection setting cannot be read (buildInputs gives source_default "unknown"): the board is blank then, so nothing is sent onto it. Null otherwise. */
 export const SOURCE_UNKNOWN_WHY =

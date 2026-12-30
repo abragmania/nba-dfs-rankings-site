@@ -3,11 +3,11 @@
 // The usual rotation is the men with the most minutes of their own among those who pass the rotation test, the Out men included; each Out man in it opens a place, and an Out man outside it changes nobody.
 // A man long Out is judged like the rest, by the games he was available for and the minutes he played in them, so he keeps his place in it however long he is away.
 // Pure, no file or environment reads (the page loads this file); tests/minutes_rotation.test.mjs.
-import { gateWords } from "./rotation-gate.js?v=24eac2766f8a";
-import { ROTATION_MIN } from "./gm-model.js?v=24eac2766f8a";
-import { IDLE_GAMES, IDLE_MOST, IDLE_OUTS, backIn, idleWords } from "./idle-bench.js?v=24eac2766f8a";
-import { DRESSED_SHORT } from "./role-mean.js?v=24eac2766f8a";
-import { rampReal } from "./return-ramp.js?v=24eac2766f8a";
+import { gateWords } from "./rotation-gate.js?v=feaba7574f7b";
+import { ROTATION_MIN } from "./gm-model.js?v=feaba7574f7b";
+import { IDLE_GAMES, IDLE_MOST, IDLE_OUTS, backIn, idleWords } from "./idle-bench.js?v=feaba7574f7b";
+import { DRESSED_SHORT } from "./role-mean.js?v=feaba7574f7b";
+import { rampReal } from "./return-ramp.js?v=feaba7574f7b";
 
 /**
  * A man the idle and sit holds pass by as coming back from injury: one in his comeback (n.ramp, return-ramp.js rampOf: his ten games back) who passes the ramp's own test (rampReal; Adam 8:33 AM 12-24, question
@@ -48,7 +48,7 @@ export const ROTATION_EXTRA = 1;
  */
 export function playedShare(profile, id) {
   const m = profile?.byId?.get(id);
-  if (!m) return 1;
+  if (!m || newWithRole(m)) return 1; // a man new here with a role: this coach's first sits say nothing of his place yet
   if (!m.carried && Number.isFinite(m.wGames) && Number.isFinite(m.wBenched) && m.wGames + m.wBenched > 0)
     return m.wGames / (m.wGames + m.wBenched);
   const g = m.games ?? 0,
@@ -84,6 +84,12 @@ export const justBenched = (profile, id) => {
   );
 };
 
+/**
+ * Whether a man brought a defined role from another team and has not yet been dressed DRESSED_SHORT games since his first one here (minutes/predictor-carry.js movedRole; Adam 1:13 PM 12-30: he is in the rotation at
+ * once). No sit, idle night or rotation test says anything of his place until then. man: the profile's entry. Pure.
+ */
+export const newWithRole = (man) => Boolean(man?.moved) && man.moved.played < DRESSED_SHORT;
+
 /** The men Adam has put in himself: marked Bench or Bench+, or dragged up the chart. Pure. */
 export function byHisHand({ marked = null, order = null } = {}) {
   const lowered = new Set(order?.lowered ?? []);
@@ -95,7 +101,7 @@ export function byHisHand({ marked = null, order = null } = {}) {
 
 /**
  * Whether a healthy sit says nothing of a man's place, for R42 and R46 alike: he is on tonight's injury report (listed), Adam marked him Bench or Bench+ (marked) or dragged him up the chart (order), or he is a
- * Bench+ man, a usual starter, a starter just sent to the bench (justBenched), or a man the coach has been playing (recentRole; Adam 1:50 PM 12-22, M-91: a sit or two after a real run lower his figure, never his place). A man dragged down his own column
+ * Bench+ man, a usual starter, a starter just sent to the bench (justBenched), a man new here with a role of his own (newWithRole), or a man the coach has been playing (recentRole; Adam 1:50 PM 12-22, M-91: a sit or two after a real run lower his figure, never his place). A man dragged down his own column
  * still stands over the men below him, so the chart names him in order.lowered and he is not taken for one dragged up. Pure.
  */
 export function sitsSayNothing(profile, { listed = null, marked = null, order = null } = {}) {
@@ -107,6 +113,7 @@ export function sitsSayNothing(profile, { listed = null, marked = null, order = 
       profile.byId.get(id)?.bench_plus === true ||
       profile.usual?.has(id) ||
       justBenched(profile, id) ||
+      newWithRole(profile.byId.get(id)) ||
       recentRole(profile.byId.get(id)),
     );
 }
@@ -145,7 +152,12 @@ function judged(profile, n) {
     // a man in the five, one carried from another team and one with too few games to judge all pass; so does one the coach has been playing, whatever older games the test's ten still read (Alijah Martin,
     // Toronto 11-11: 16.7 a game over his last games dressed, 3 of his last 10 at 10+, put behind a 7-minute man at the Out man's spot)
     passes: (id) =>
-      n.five.has(id) || !m(id) || Boolean(m(id).carried) || m(id).gate?.rotation !== false || recentRole(m(id)),
+      n.five.has(id) ||
+      !m(id) ||
+      Boolean(m(id).carried) ||
+      newWithRole(m(id)) ||
+      m(id).gate?.rotation !== false ||
+      recentRole(m(id)),
     sat: (id) => satLast.has(id),
     kept: (id) => Boolean(n.his?.has(id)) && !n.five.has(id),
     // may be in the rotation at all: n.able (predictor-core.js ableOf: his long figure too, so five straight sits rank him last but never shut a needed man out), else what he usually plays over 0
@@ -220,7 +232,11 @@ export function byImportance(ids, { seatOf, plus, worth }) {
  * team he came from, stands with the Bench+ men: the bench man of the moment is never ahead of him for being called one. So does a man who plays every night (everyNight). Returns { order: the ids, plus: Set of the rotation's men who stand with the Bench+ men }. Pure.
  */
 function orderTonight(profile, seat, n, j) {
-  const starts = (id) => profile.usual?.has(id) || profile.byId.get(id)?.startShare > STARTER_SHARE,
+  // a man who brought a regular's minutes from another team stands with them too, for as long as his figure is a regular's
+  const starts = (id) =>
+      profile.usual?.has(id) ||
+      profile.byId.get(id)?.startShare > STARTER_SHARE ||
+      (profile.byId.get(id)?.moved?.v ?? 0) >= REGULAR_MIN,
     plus = (id) =>
       n.marked?.get(id) === "bp" ||
       (n.marked?.get(id) !== "b" &&

@@ -5,19 +5,19 @@
 //     rise takes from a bench man is shared as the two have shared their minutes when both played (settleTogether).     6. minutes-moves.js: what moved him, in words.
 // Nothing reads who was out in a man's past games: every night is its own set of absences (Adam 5:27 PM 12-17). The five is always given. No salary enters it. Pure, no file or environment reads (the page loads
 // this file): the learner and the box reads are in server/minutes/minutes-predictor.js.
-import { isNum } from "./is-num.js?v=24eac2766f8a";
-import { NEAR_SPOT, STARTER_SHARE, byHisHand, rotationTonight, sitOut } from "./rotation-tonight.js?v=24eac2766f8a";
-import { TEAM_MINUTES, GAME_MAX, mostOf, ownFigures, settleTogether, starterMean } from "./team-minutes.js?v=24eac2766f8a";
-import { PLAYS_SPOT, SPOTS, SPOT_MIN, bigAndSmall, mainSpot, playsOf, posOverlap, spotsTonight } from "./team-spots.js?v=24eac2766f8a";
-import { FORCED_FLOOR, coverOf, freshShare, teamNeed, tierAt } from "./team-need.js?v=24eac2766f8a";
-import { movesOf, starterMoves, whyLine } from "./minutes-moves.js?v=24eac2766f8a";
-import { benchClaims } from "./bench-claims.js?v=24eac2766f8a";
-import { blendTeam, withBlend } from "./minutes-blend.js?v=24eac2766f8a";
-import { crowdedNights } from "./team-trim.js?v=24eac2766f8a";
-import { holdOf, rampReal } from "./return-ramp.js?v=24eac2766f8a";
-import { dressedFigure, towardNeed } from "./role-mean.js?v=24eac2766f8a";
-export { posOverlap } from "./team-spots.js?v=24eac2766f8a";
-export { profileToJson, profileFromJson, chartToJson, chartFromJson } from "./predictor-json.js?v=24eac2766f8a";
+import { isNum } from "./is-num.js?v=feaba7574f7b";
+import { NEAR_SPOT, STARTER_SHARE, byHisHand, newWithRole, rotationTonight, sitOut } from "./rotation-tonight.js?v=feaba7574f7b";
+import { TEAM_MINUTES, GAME_MAX, mostOf, ownFigures, settleTogether, starterMean } from "./team-minutes.js?v=feaba7574f7b";
+import { PLAYS_SPOT, SPOTS, SPOT_MIN, bigAndSmall, mainSpot, playsOf, posOverlap, spotsTonight } from "./team-spots.js?v=feaba7574f7b";
+import { FORCED_FLOOR, coverOf, freshShare, teamNeed, tierAt } from "./team-need.js?v=feaba7574f7b";
+import { movesOf, starterMoves, whyLine } from "./minutes-moves.js?v=feaba7574f7b";
+import { benchClaims } from "./bench-claims.js?v=feaba7574f7b";
+import { blendTeam, withBlend } from "./minutes-blend.js?v=feaba7574f7b";
+import { crowdedNights } from "./team-trim.js?v=feaba7574f7b";
+import { holdOf, rampReal } from "./return-ramp.js?v=feaba7574f7b";
+import { FEW_K, dressedFigure, towardNeed } from "./role-mean.js?v=feaba7574f7b";
+export { posOverlap } from "./team-spots.js?v=feaba7574f7b";
+export { profileToJson, profileFromJson, chartToJson, chartFromJson } from "./predictor-json.js?v=feaba7574f7b";
 
 export const TEAM_MIN = TEAM_MINUTES;
 export const BENCH_SLOTS = 8;
@@ -48,9 +48,9 @@ function longFigure(profile, id) {
 const ableOf = (profile, set, usual) => (id) =>
   isNum(set.get(id)?.usual) ? set.get(id).usual > 0 : usual(id) > 0 || longFigure(profile, id).v > 0;
 
-/** A bench man's figure: his last games dressed here (role-mean.js dressedFigure) in place of `long`, his figure from his bench games; a man come from another team (no games dressed here) keeps `long`. Pure. */
+/** A bench man's figure: his last games dressed here (role-mean.js dressedFigure) in place of `long`, his figure from his bench games; a man come from another team keeps `long`, the role he brought having his games here in it already. Pure. */
 function benchFigure(man, long) {
-  const d = man && !man.carried ? dressedFigure(man.dressed, long) : null;
+  const d = man && !man.carried && !man.moved ? dressedFigure(man.dressed, long) : null;
   return d ? { ...long, ...d } : long;
 }
 
@@ -267,13 +267,14 @@ export const BENCH_PLUS_PLAYS = 23.6;
 
 /**
  * Whether a man off tonight's five is a starter just sent to the bench with too few bench games here to go by (Adam 11:21 AM 12-24: "he's a fucking bench guy ... he should be getting BENCH minutes"):
- * a usual starter, or one who started most of his games here, with fewer than DEMOTED_GAMES bench games for this team. Pure.
+ * a usual starter, or one who started most of his games here, with fewer than DEMOTED_GAMES bench games for this team. Never a man who only changed teams (moved): this coach has taken no place from him. Pure.
  */
 const demoted = (profile, id) => {
   const man = profile.byId.get(id),
     figs = man?.figs;
   return (
     Boolean(figs?.s) &&
+    !man.moved &&
     (profile.usual?.has(id) === true || (man.startShare ?? 0) > STARTER_SHARE) &&
     (figs.b?.n ?? 0) < DEMOTED_GAMES
   );
@@ -485,7 +486,11 @@ function manOf(profile, id, { seat, spot, plays, set, ramp, mates, kept, top, id
       limitBy: limit,
     },
     ...{
-      next: seat === "rotation" && man?.gate?.rotation === false,
+      next: seat === "rotation" && man?.gate?.rotation === false && !newWithRole(man),
+      // a regular from another team: with no crowded nights of his own here he gives as the team's regulars do (team-trim.js)
+      regular: !starter && top === true && Boolean(man?.moved),
+      // a starter there is a starter here: he keeps his usual as the starters do, until his games here lead his figure (predictor-carry.js movedRole) and say what this coach makes of him
+      brought: man?.moved?.starter === true && man.moved.here < FEW_K,
       reach: fixed ? null : seat === "rotation" ? asStarter : starter && !usual && isNum(mates) ? mates * share : null,
       normal: fixed ? his.usual : f.v * share,
       upper: fixed ? his.usual : f.up * share,

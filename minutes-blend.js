@@ -1,8 +1,8 @@
 // Half our main minutes model, half the second one, for every man the main model has playing (Adam's yes to question M-123, 12-28). Who plays is the main model's alone; what holds a man there (a return from
 // injury, a minutes restriction, Adam's own cap or usual) still holds him here. The team is not fitted to 240 again after it. The second model's figures are second-minutes.js secondMinutes'; the step runs inside
 // the one calculation (predictor-core.js projectTeam). Pure, no file or environment reads (the page loads this file); tests/minutes_blend.test.mjs.
-import { isNum } from "./is-num.js?v=24eac2766f8a";
-import { noGamesWords } from "./second-minutes.js?v=24eac2766f8a";
+import { isNum } from "./is-num.js?v=feaba7574f7b";
+import { noGamesWords } from "./second-minutes.js?v=feaba7574f7b";
 
 /** How much the second model's figure counts; the rest is the main model's. The words below say "half": change them with it. */
 export const SECOND_SAY = 0.5;
@@ -28,6 +28,15 @@ export function blendOf(m, main, second, lacks = NO_FIGURE) {
       to: main,
       held: null,
       words: `${lacks}, so his minutes are ours alone`,
+    };
+  // the second model reads the seat alone: a man who was a starter on another team and comes off this bench would be given a bench man's minutes by it (Adam 1:31 PM 12-30: he gets a starter's)
+  if (m.brought && m.seat !== "five")
+    return {
+      main,
+      second,
+      to: main,
+      held: null,
+      words: `the second model (${second.toFixed(1)}) goes by his seat on the bench here, and he comes as a starter, so his minutes are ours alone`,
     };
   const half = r3((1 - SECOND_SAY) * main + SECOND_SAY * second),
     limit = m.limitBy,

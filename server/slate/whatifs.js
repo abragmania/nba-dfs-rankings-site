@@ -4,16 +4,16 @@
 // pull } }] }. Any number may be armed; a team keeps its record (empty list, stamp) when its last what-if goes, so the per-team merge of two computers' copies (pullnow/resolve.js mergeEdits) never
 // brings a dropped one back. What the server did with them is not here: the one in use rides on the team's scenarios.json record beside its pins (scenarios.js whatif_used), and the server's last
 // words per what-if are the derived whatif-status.json. A file that cannot be read, is not JSON or fails its check throws WHATIFS_UNREADABLE and is never treated as empty; only no file is empty.
-import fs from "../../site/shim/fs.js?v=24eac2766f8a";
-import path from "../../site/shim/path.js?v=24eac2766f8a";
-import { dataDir, warn } from "../../site/shim/log.js?v=24eac2766f8a";
-import { writeFileAtomic } from "../../site/shim/atomic.js?v=24eac2766f8a";
-import { BadInputError } from "../lib/bad-input.js?v=24eac2766f8a";
-import { isNum, isPlain } from "../../figures.js?v=24eac2766f8a";
-import { PIN_MAX } from "../../override-limits.js?v=24eac2766f8a";
-import { badTypedStamp } from "../../typed-stamp.js?v=24eac2766f8a";
-import { EDIT_KINDS, MAX_SITTERS, whatifId } from "../../whatif-model.js?v=24eac2766f8a";
-import { ARM_STATES } from "../../whatif-rule.js?v=24eac2766f8a";
+import fs from "../../site/shim/fs.js?v=feaba7574f7b";
+import path from "../../site/shim/path.js?v=feaba7574f7b";
+import { dataDir, warn } from "../../site/shim/log.js?v=feaba7574f7b";
+import { writeFileAtomic } from "../../site/shim/atomic.js?v=feaba7574f7b";
+import { BadInputError } from "../lib/bad-input.js?v=feaba7574f7b";
+import { isNum, isPlain } from "../../figures.js?v=feaba7574f7b";
+import { PIN_MAX } from "../../override-limits.js?v=feaba7574f7b";
+import { badTypedStamp } from "../../typed-stamp.js?v=feaba7574f7b";
+import { EDIT_KINDS, MAX_SITTERS, whatifId } from "../../whatif-model.js?v=feaba7574f7b";
+import { ARM_STATES } from "../../whatif-rule.js?v=feaba7574f7b";
 
 export const WHATIFS_SCHEMA = 1;
 const MAX_PER_TEAM = 20;

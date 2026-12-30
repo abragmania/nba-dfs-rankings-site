@@ -5,10 +5,11 @@
 // across the crowded nights he played (a least-squares slope, so a night barely over says little); tonight's extra is split over tonight's men by those shares.
 // A night a man left hurt says nothing of who gives on a crowded team: his own minutes that night are left out of his record and of the night's extra (minutes-predictor.js reads the box's hurt mark).
 // A man with too few crowded nights of his own (TRIM_GAMES), or whose crowded nights carry too little extra to read his share from (TRIM_EXCESS): a starter keeps his usual, as the starter rules give him;
+// a regular come from another team gives at the rate of this team's men of his size (a usual of CUT_USUAL or more), and with none of those keeps his usual too;
 // anyone else gives at the rate per minute this team's other bench men with a record give. Nobody gives more than the whole extra (a share is held between 0 and 1). A team with too few crowded nights, or
 // whose men tonight gave nothing on them, is fitted by the older rule (team-minutes.js fitTeam), and says so.
 // Pure, no file or environment reads (the page loads this file); tests/team_trim.test.mjs.
-import { CUT_OTHERS } from "./role-mean.js?v=24eac2766f8a";
+import { CUT_OTHERS, CUT_USUAL } from "./role-mean.js?v=feaba7574f7b";
 
 /** A man's, or a team's, crowded nights count from this many, the count every other cut keeps. */
 export const TRIM_GAMES = CUT_OTHERS;
@@ -63,7 +64,7 @@ export function crowdedNights(together, hurt = null) {
 
 /**
  * Tonight's extra split by the team's record. crowd: crowdedNights'; men: [{ id, has (his minutes now), floor (the least he keeps), starter (a starter by the starter rules: keeps his usual without a record
- * of his own) }]; extra: the minutes to take off. Returns { by: Map id -> minutes he gives, own: Set (ids given by their own record), rate: Set (ids given at the team's bench rate), left (what nobody could
+ * of his own), regular (a regular come from another team: gives as the men here with a usual of CUT_USUAL or more do) }]; extra: the minutes to take off. Returns { by: Map id -> minutes he gives, own: Set (ids given by their own record), rate: Set (ids given at the team's bench rate), regular: Set (ids given at the rate of its men of CUT_USUAL or more), left (what nobody could
  * give), games } or { team: false, why } when the team's own record cannot say. Pure.
  */
 export function trimShares(crowd, men, extra) {
@@ -83,8 +84,12 @@ export function trimShares(crowd, men, extra) {
       return group.length && u > 0 ? sumOf(group.map((m) => shareUsed(ownOf(m)))) / u : null;
     },
     rate = rateOf(withOwn.filter((m) => !m.starter)) ?? rateOf(withOwn) ?? 0,
+    regularRate = rateOf(withOwn.filter((m) => ownOf(m).usual >= CUT_USUAL)) ?? 0,
     weight = new Map(
-      men.map((m) => [m.id, ownOf(m) ? shareUsed(ownOf(m)) : m.starter ? 0 : rate * Math.max(0, m.has)]),
+      men.map((m) => [
+        m.id,
+        ownOf(m) ? shareUsed(ownOf(m)) : m.starter ? 0 : (m.regular ? regularRate : rate) * Math.max(0, m.has),
+      ]),
     );
   if (!(sumOf([...weight.values()]) > EPS))
     return { team: false, why: "this team's men tonight gave nothing on its crowded nights" };
@@ -108,7 +113,8 @@ export function trimShares(crowd, men, extra) {
     games: crowd.games,
     by,
     own: new Set(withOwn.map((m) => m.id)),
-    rate: new Set(men.filter((m) => !ownOf(m) && !m.starter && weight.get(m.id) > EPS).map((m) => m.id)),
+    rate: new Set(men.filter((m) => !ownOf(m) && !m.starter && !m.regular && weight.get(m.id) > EPS).map((m) => m.id)),
+    regular: new Set(men.filter((m) => !ownOf(m) && m.regular && weight.get(m.id) > EPS).map((m) => m.id)),
     left: Math.max(0, left),
   };
 }
