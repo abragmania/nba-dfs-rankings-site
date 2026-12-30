@@ -5,9 +5,9 @@
 // together, the starters there about 10%, the men at the spots beside it about 25%, the rest of the team about 30%; nobody takes all of them. A recent figure only orders men at a genuine toss-up.
 // All of it comes out of the room the team's own claims leave of 240 (roomOf): the flow says who gets the Out men's minutes, never adds minutes the team's fitting must then take off men it did not touch.
 // Pure, no file or environment reads (the page loads this file); tests/team_need.test.mjs.
-import { isNum } from "./is-num.js?v=feaba7574f7b";
-import { SPOTS, SPOT_MIN, EPS, PLAYS_SPOT, mainSpot, nextTo, wrongSize } from "./team-spots.js?v=feaba7574f7b";
-import { DRESSED_SHORT } from "./role-mean.js?v=feaba7574f7b";
+import { isNum } from "./is-num.js?v=1e7ce2e426d5";
+import { SPOTS, SPOT_MIN, EPS, PLAYS_SPOT, mainSpot, nextTo, wrongSize } from "./team-spots.js?v=1e7ce2e426d5";
+import { DRESSED_SHORT } from "./role-mean.js?v=1e7ce2e426d5";
 
 /** A spot under this share of a man's minutes is a few garbage minutes, not one he covers (rounds to 0% in his hover). The one copy: pos-consensus.js reads it. */
 export const SHARE_SEEN = 0.005;
@@ -116,6 +116,15 @@ export function riseOf(minutes, blocked) {
 }
 
 /**
+ * riseOf for one man, at `minutes` of his own. A starter from another team on this bench (predictor-core.js manOf's brought) already stands at a starter's minutes, not at a backup's the rise was measured on, so the
+ * flow takes him as open minutes do: to his own high and no further (WAS 12-30: Draymond Green's 27 went to 37). What he cannot take goes on down the line. Pure.
+ */
+function riseFor(m, minutes, blocked) {
+  const rise = riseOf(minutes, blocked);
+  return m.brought ? { ...rise, cap: Math.min(rise.cap, Math.max(0, m.upper - minutes)) } : rise;
+}
+
+/**
  * The Out men's minutes by spot still to flow, less what each stand-in starter rises by at the spot he takes (he takes his starter's minutes first, as far as standInTop), the whole scaled down to `room`
  * (roomOf) when it is more. outs: [{ minutes, hole, cover }]; of: "minutes" (what is still to flow) or "hole" (what he plays, however long he has been away). Pure.
  */
@@ -139,7 +148,7 @@ function groupsAt(s, { men, coverBy, line, have, blocked }) {
   const real = (r) => r.m.seat === "rotation" && r.m.normal >= FORCED_FLOOR,
     // only the man directly below the Out man at his own spot was held down by him (code review 12-22): the first of the line whose main spot it is
     below = line.find((r) => r.tier === 0)?.m.id,
-    rise = (r, minutes) => riseOf(minutes, blocked && r.m.id === below),
+    rise = (r, minutes) => riseFor(r.m, minutes, blocked && r.m.id === below),
     rot = line
       .map((r, i) => ({ ...r, i }))
       .filter(real)
@@ -242,7 +251,7 @@ function rowsAt(s, g, coverBy) {
     // the men whose main spot it is before the men who have only played it (Cain, 16% of his minutes at power forward, behind Vucevic, whose main spot it is)
     line: [g.bench.filter((r) => r.tier === 0).map(row), g.bench.filter((r) => r.tier !== 0).map(row)],
     five: g.five.map((m) => ({ id: m.id, w: (coverBy(m.id)?.[s] ?? 0) * m.normal, cap: riseOf(m.normal, false).cap })),
-    beside: g.beside.map((m) => ({ id: m.id, ...riseOf(m.normal, false) })),
+    beside: g.beside.map((m) => ({ id: m.id, ...riseFor(m, m.normal, false) })),
   };
 }
 
