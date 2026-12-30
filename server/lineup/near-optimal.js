@@ -11,11 +11,11 @@ import {
   playUnknown,
   OUT_WHY,
   UNKNOWN_WHY,
-} from "./optimize.js?v=69bcfa991263";
-import { buildContext, baseState, solve, nearCollector, isNum } from "./exact-search.js?v=69bcfa991263";
-import { buildBound } from "./bound.js?v=69bcfa991263";
-import { SLOTS, slotMask, assign } from "../../slots.js?v=69bcfa991263";
-import { packSets } from "../../near-sets.js?v=69bcfa991263";
+} from "./optimize.js?v=dda6e0ce46cf";
+import { buildContext, baseState, solve, nearCollector, isNum } from "./exact-search.js?v=dda6e0ce46cf";
+import { buildBound } from "./bound.js?v=dda6e0ce46cf";
+import { SLOTS, slotMask, assign } from "../../slots.js?v=dda6e0ce46cf";
+import { packSets } from "../../near-sets.js?v=dda6e0ce46cf";
 
 /** The five base positions a cash lineup must fill (Adam 11:25 AM 12-08: each man's column is the one the lineups use him at). */
 export const BASE = Object.freeze(["PG", "SG", "SF", "PF", "C"]);

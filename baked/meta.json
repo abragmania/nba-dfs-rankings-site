@@ -1,5 +1,5 @@
 {
-  "publishedAt": "2026-12-30T22:08:08.991Z",
+  "publishedAt": "2026-12-30T23:33:34.356Z",
   "sourceCommit": "c9b63d7b02f7e10e84b145d15a227fbc80a45c52",
   "latest": {
     "slate": "2026-12-30-main",
@@ -57,5 +57,5 @@
     "league-dk-2026": "2026-11-14T20:39:43.204Z",
     "league-2026": "2026-11-14T20:39:43.204Z"
   },
-  "codeVersion": "69bcfa991263"
+  "codeVersion": "dda6e0ce46cf"
 }

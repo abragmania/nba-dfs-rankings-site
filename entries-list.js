@@ -1,12 +1,12 @@
 // The Entries page's list of lineups: a card a lineup, found by the men with and without and by a label or name, selected by a click (Shift for
 // a run of them), and one button that re-optimizes the selected ones. Also the switch between the page's views and the line of his men who are Out.
 // ui is the page's own state (entries-main.js E). Every button carries data-a, what it does (entries-acts.js), and data-v, what it does it to.
-import { esc, isOutMan } from "./lsw-common.js?v=69bcfa991263";
-import { ICON, logo } from "./board-util.js?v=69bcfa991263";
-import { OUT_TAG, shortName } from "./card-row.js?v=69bcfa991263";
-import { cardHtml, kindOf } from "./entries-cards.js?v=69bcfa991263";
-import { noteHtml, notesAt } from "./entries-notes.js?v=69bcfa991263";
-import { settingsButton, settingsChanges } from "./entries-reo-settings.js?v=69bcfa991263";
+import { esc, isOutMan } from "./lsw-common.js?v=dda6e0ce46cf";
+import { ICON, logo } from "./board-util.js?v=dda6e0ce46cf";
+import { OUT_TAG, shortName } from "./card-row.js?v=dda6e0ce46cf";
+import { cardHtml, kindOf } from "./entries-cards.js?v=dda6e0ce46cf";
+import { noteHtml, notesAt } from "./entries-notes.js?v=dda6e0ce46cf";
+import { settingsButton, settingsChanges } from "./entries-reo-settings.js?v=dda6e0ce46cf";
 import {
   cashInGpp,
   heldWhy,
@@ -21,7 +21,7 @@ import {
   savedInfo,
   selection,
   shortNames,
-} from "./entries-plan.js?v=69bcfa991263";
+} from "./entries-plan.js?v=dda6e0ce46cf";
 
 const SUB = 46; // letters of contest names that fit on one line of a card
 const OUTS = 8; // the men the Out line names

@@ -5,17 +5,17 @@
 // His saved work, so: the file as it stood is copied whole into the slate folder before the one write; a team is converted only when every man's minutes on every one of its scenarios come out the
 // same after as before (to the thousandth), else the team is left exactly as it was; a number that cannot be converted (the man Out in that scenario, or no model figure for him) stays a typed
 // number, still read as typed, and is named in the record and the log (G62). Nothing is dropped.
-import fs from "../../site/shim/fs.js?v=69bcfa991263";
-import path from "../../site/shim/path.js?v=69bcfa991263";
-import { info, warn } from "../../site/shim/log.js?v=69bcfa991263";
-import { writeFileAtomic } from "../../site/shim/atomic.js?v=69bcfa991263";
-import { isNum } from "../../figures.js?v=69bcfa991263";
-import { outsOf, scenario, teamFor, ADJUST_CAP as adjustCap } from "../../console-engine.js?v=69bcfa991263";
-import { oursUse } from "../../console-ours.js?v=69bcfa991263";
-import { callTimes, flipWins } from "../../console-tier.js?v=69bcfa991263";
-import { liveFlips } from "../../console-roles.js?v=69bcfa991263";
-import { badTypedStamp } from "../../typed-stamp.js?v=69bcfa991263";
-import { readScenarios, writeScenarios, scenariosFile } from "./scenarios.js?v=69bcfa991263";
+import fs from "../../site/shim/fs.js?v=dda6e0ce46cf";
+import path from "../../site/shim/path.js?v=dda6e0ce46cf";
+import { info, warn } from "../../site/shim/log.js?v=dda6e0ce46cf";
+import { writeFileAtomic } from "../../site/shim/atomic.js?v=dda6e0ce46cf";
+import { isNum } from "../../figures.js?v=dda6e0ce46cf";
+import { outsOf, scenario, teamFor, ADJUST_CAP as adjustCap } from "../../console-engine.js?v=dda6e0ce46cf";
+import { oursUse } from "../../console-ours.js?v=dda6e0ce46cf";
+import { callTimes, flipWins } from "../../console-tier.js?v=dda6e0ce46cf";
+import { liveFlips } from "../../console-roles.js?v=dda6e0ce46cf";
+import { badTypedStamp } from "../../typed-stamp.js?v=dda6e0ce46cf";
+import { readScenarios, writeScenarios, scenariosFile } from "./scenarios.js?v=dda6e0ce46cf";
 
 const SAME = 0.001; // minutes: stored to thousandths, so a figure this close is the same figure
 
