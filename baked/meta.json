@@ -1,6 +1,6 @@
 {
-  "publishedAt": "2026-12-30T05:11:04.046Z",
-  "sourceCommit": "f96ef2051cc79f48672dd6e982fee4fc04501a99",
+  "publishedAt": "2026-12-30T05:17:30.916Z",
+  "sourceCommit": "c58d1a916642a340a5d03bc51fc39af7f467ceb4",
   "latest": {
     "slate": "2026-12-29-main",
     "players": 316,
@@ -13,9 +13,9 @@
   "console_missing": [],
   "files_missing": [],
   "cards": {
-    "log": 294,
-    "usage": 238,
-    "kept": 87,
+    "log": 0,
+    "usage": 3,
+    "kept": 616,
     "none": 13
   },
   "pull_facts": {
@@ -57,5 +57,5 @@
     "league-dk-2026": "2026-11-14T20:39:43.204Z",
     "league-2026": "2026-11-14T20:39:43.204Z"
   },
-  "codeVersion": "d075b20821cb"
+  "codeVersion": "512d7f8b3916"
 }

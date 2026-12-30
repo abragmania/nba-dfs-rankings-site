@@ -16,7 +16,7 @@ import {
   restoreUsable,
   confirmOutMan,
   unusableIn,
-} from "./maps.js?v=d075b20821cb";
+} from "./maps.js?v=512d7f8b3916";
 import {
   removeAndReoptimize,
   removeAndLockBackup,
@@ -24,15 +24,15 @@ import {
   resetSpots,
   assignLineup,
   exposureByMode,
-} from "./actions.js?v=d075b20821cb";
-import { spotOptions, pickOption, reoptimizeSpots } from "./reopt.js?v=d075b20821cb";
-import { contextFor, nameOf, outAlert, frozenWhy, spotPins, spotBlocks, spotDisagreements } from "./entry-state.js?v=d075b20821cb";
-import { exportChanged, exportAll } from "./export.js?v=d075b20821cb";
-import { mapFp } from "./screen-model.js?v=d075b20821cb";
-import { dropLateLocks, landLateLocks, recordFor, settleLateLocks } from "./late-locks.js?v=d075b20821cb";
-import { suggestShell, shellSummary } from "./shell.js?v=d075b20821cb";
-import { LS_MODES, boardExcludes, excludesGap } from "./board-excludes.js?v=d075b20821cb";
-import { SLOTS } from "../../slots.js?v=d075b20821cb";
+} from "./actions.js?v=512d7f8b3916";
+import { spotOptions, pickOption, reoptimizeSpots } from "./reopt.js?v=512d7f8b3916";
+import { contextFor, nameOf, outAlert, frozenWhy, spotPins, spotBlocks, spotDisagreements } from "./entry-state.js?v=512d7f8b3916";
+import { exportChanged, exportAll } from "./export.js?v=512d7f8b3916";
+import { mapFp } from "./screen-model.js?v=512d7f8b3916";
+import { dropLateLocks, landLateLocks, recordFor, settleLateLocks } from "./late-locks.js?v=512d7f8b3916";
+import { suggestShell, shellSummary } from "./shell.js?v=512d7f8b3916";
+import { LS_MODES, boardExcludes, excludesGap } from "./board-excludes.js?v=512d7f8b3916";
+import { SLOTS } from "../../slots.js?v=512d7f8b3916";
 const REFILLS = ["remove", "reoptimize", "options"]; // the ops that fill slots on their own and so need the board's excludes
 
 const refused = (saved, error) => ({ saved, outcomes: [], error });

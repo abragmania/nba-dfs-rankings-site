@@ -1,6 +1,6 @@
 // The Pull now freshness tag and its words: the age limits, the first tip, the age and pulled words and the freshness verdict, moved out of pull-now.js.
-import { esc, tipMs, etStamp } from "./board-util.js?v=d075b20821cb";
-import { etClock, GOOD_RESULT, busyOf, CHECK_READ } from "./pull-now.js?v=d075b20821cb";
+import { esc, tipMs, etStamp } from "./board-util.js?v=512d7f8b3916";
+import { etClock, GOOD_RESULT, busyOf, CHECK_READ } from "./pull-now.js?v=512d7f8b3916";
 
 // ---------- the freshness tag: one coloured word for "am I current?" (green / amber / red), beside the Pull now button ----------
 export const FRESH_WINDOW_MS = 2 * 3_600_000; // the age limits bite only in the 2 hours before the first tip (and after it)
@@ -214,12 +214,13 @@ export function numbersMsOf(st) {
   return Number.isFinite(ms) ? ms : null;
 }
 
-/** A header time in Eastern: "10:35 PM" today, "Nov 6, 10:35 PM" from another day, "unknown" with none. Pure. */
+/** A header time in Eastern: "10:35 PM" today or inside 12 hours, "Nov 6, 10:35 PM" from another day, "unknown" with none. Pure. */
 function headerTime(ms, nowMs) {
   const full = ms === null ? null : etStamp(ms);
   if (!full) return "unknown";
   const day = (t) => etStamp(t).replace(/, [^,]+$/, "");
-  return (day(ms) === day(nowMs) ? etClock(ms) : full.replace(/^[^,]+, /, "")).replace(/ ET$/, "");
+  const lately = nowMs - ms < 12 * 3_600_000; // after midnight last night's time stands alone: with its date it ran under Pull now at 1920
+  return (day(ms) === day(nowMs) || lately ? etClock(ms) : full.replace(/^[^,]+, /, "")).replace(/ ET$/, "");
 }
 
 /** What is wrong, in the header's few words, by freshnessOf's cause; a cause not here says freshnessOf's own words. */
