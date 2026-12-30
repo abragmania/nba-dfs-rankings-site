@@ -7,17 +7,19 @@
 //              picks; since: how many versions it had; landed: the five are here
 //   touched    name -> menSign before his first padlock press since its last roll; last: the lineup of that press
 //   refused    name -> why Confirm refused it
-//   confirming the question is open; variance: what he typed, null for his own setting; rulesOpen
+//   confirming the question is open; variance: what he typed, null for his own setting
+//   reo        the settings for this re-optimize (entries-reo-settings.js); reoSigned: their sign at the last roll of all
 //   done       after Confirm: { was: name -> the lineup it had, men: the payload's as he confirmed, taken: name -> the men he took out of it, names,
 //              foot: [what is only good to know] }
-import { esc } from "./lsw-common.js?v=024758a55451";
-import { ICON, logo } from "./board-util.js?v=024758a55451";
-import { shortName } from "./card-row.js?v=024758a55451";
-import { cardHtml, kindOf } from "./entries-cards.js?v=024758a55451";
-import { noteHtml, notesAt } from "./entries-notes.js?v=024758a55451";
-import { cashInGpp, heldWhy, playsOf, plural } from "./entries-plan.js?v=024758a55451";
-import { ruleSentence } from "./logic-screen.js?v=024758a55451";
-import { ruleWords } from "./own-rules.js?v=024758a55451";
+import { esc } from "./lsw-common.js?v=dda6e0ce46cf";
+import { ICON, logo } from "./board-util.js?v=dda6e0ce46cf";
+import { shortName } from "./card-row.js?v=dda6e0ce46cf";
+import { cardHtml, kindOf } from "./entries-cards.js?v=dda6e0ce46cf";
+import { noteHtml, notesAt } from "./entries-notes.js?v=dda6e0ce46cf";
+import { cashInGpp, heldWhy, playsOf, plural } from "./entries-plan.js?v=dda6e0ce46cf";
+import { ruleSentence } from "./logic-screen.js?v=dda6e0ce46cf";
+import { ruleWords } from "./own-rules.js?v=dda6e0ce46cf";
+import { emptyReo, reoSign, settingsButton } from "./entries-reo-settings.js?v=dda6e0ce46cf";
 
 export const FIVE = 5; // the lineups one press of See 5 asks for
 const CHIPS = 9; // the men taken out that their line names before "and 2 more"
@@ -150,6 +152,7 @@ export function rollsBright(M, ui) {
   if (asking(M, ui)) return "yes";
   if (ui.notes?.rolls?.buttons?.length) return "asked";
   if (isRolling(M, ui)) return "run";
+  if (settingsStale(M, ui)) return "rollAll";
   const due = toRoll(M, ui);
   if (due.includes(ui.last)) return `roll:${ui.last}`;
   if (due.length === 1) return `roll:${due[0]}`;
@@ -187,33 +190,74 @@ export function varianceOf(text) {
 const people = (n) => plural(n, "man", "men");
 const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** His Build settings that a roll of this mode follows, one sentence each. state: settings-panel.js refillState. manName: a man's name from his id. */
-export function ruleLines(state, mode, manName) {
+/**
+ * His Build settings that a roll of this mode follows: [{ key, text, drop }]. state: settings-panel.js refillState. manName: a man's name from
+ * his id. drop(settings, exposure) sets that one setting back to no limit on the objects it is given; a line with no drop only says something.
+ */
+export function ruleItems(state, mode, manName) {
   const s = state.settings?.[mode] ?? {},
-    lines = [];
-  if (state.settingsRefuse?.[mode]) return [state.settingsRefuse[mode]];
-  if (s.minUnique > 1) lines.push(`Each lineup differs from the others by at least ${people(s.minUnique)}`);
-  if (s.teamMin > 1) lines.push(`At least ${people(s.teamMin)} from any team it uses`);
-  if (s.teamMax < 8) lines.push(`At most ${people(s.teamMax)} from one team`);
+    items = [],
+    add = (key, text, drop) => items.push({ key, text, drop });
+  if (state.settingsRefuse?.[mode]) return [{ key: "refuse", text: state.settingsRefuse[mode] }];
+  const cap = s.teamMax;
+  if (s.minUnique > 1)
+    add("unique", `Each lineup differs from the others by at least ${people(s.minUnique)}`, (t) => (t.minUnique = 1));
+  if (s.teamMin > 1) add("teamMin", `At least ${people(s.teamMin)} from any team it uses`, (t) => (t.teamMin = 0));
+  if (s.teamMax < 8)
+    add("teamMax", `At most ${people(s.teamMax)} from one team`, (t) => {
+      t.teamMax = 8;
+      // "Apply all" writes the same number as every team's own max, which this line stands for
+      for (const [at, o] of Object.entries(t.teamOverrides ?? {})) {
+        if (o.max === cap) delete o.max;
+        if (o.min == null && o.max == null) delete t.teamOverrides[at];
+      }
+    });
   const limits = new Map(); // the same limit on many teams is one line
   for (const [at, o] of Object.entries({ ...s.teamOverrides, ...s.gameOverrides })) {
-    const same = s.teamOverrides?.[at] === o && o.max === s.teamMax, // says no more than the general limit does
-      parts = [o.min > 0 ? `at least ${o.min}` : "", o.max != null && !same ? `at most ${o.max}` : ""].filter(Boolean);
-    if (parts.length) limits.set(parts.join(", "), [...(limits.get(parts.join(", ")) ?? []), at]);
+    const team = s.teamOverrides?.[at] === o,
+      same = team && o.max === s.teamMax, // says no more than the general limit does
+      min = o.min > 0 ? `at least ${o.min}` : "",
+      max = o.max != null && !same ? `at most ${o.max}` : "",
+      words = [min, max].filter(Boolean).join(", ");
+    if (!words) continue;
+    const line = limits.get(words) ?? { at: [], sides: [] };
+    line.at.push(at);
+    line.sides.push({ at, key: team ? "teamOverrides" : "gameOverrides", min, max });
+    limits.set(words, line);
   }
-  for (const [words, at] of limits) lines.push(`${at.join(", ")}: ${words}${at.length > 1 ? " each" : ""}`);
-  if (s.maxTotalOwn != null) lines.push(`At most ${s.maxTotalOwn}% owned, all eight added up`);
-  for (const r of s.lowOwned ?? []) lines.push(capital(ruleWords(r)));
-  for (const r of s.logic ?? []) if (r.on) lines.push(ruleSentence(r, manName));
+  for (const [words, { at, sides }] of limits)
+    add(`limit:${words}:${at.join()}`, `${at.join(", ")}: ${words}${at.length > 1 ? " each" : ""}`, (t) => {
+      for (const side of sides) {
+        const o = t[side.key]?.[side.at];
+        if (!o) continue;
+        if (side.min) delete o.min;
+        if (side.max) delete o.max;
+        if (o.min == null && o.max == null) delete t[side.key][side.at];
+      }
+    });
+  if (s.maxTotalOwn != null)
+    add("own", `At most ${s.maxTotalOwn}% owned, all eight added up`, (t) => delete t.maxTotalOwn);
+  for (const r of s.lowOwned ?? [])
+    add(`own:${ruleWords(r)}`, capital(ruleWords(r)), (t) => (t.lowOwned = t.lowOwned.filter((x) => x !== r)));
+  for (const r of s.logic ?? [])
+    if (r.on) add(`logic:${JSON.stringify(r)}`, ruleSentence(r, manName), () => (r.on = false));
   for (const [id, lim] of Object.entries(state.exposure?.[mode] ?? {}))
-    if (lim.max != null) lines.push(`${manName(id)} in at most ${lim.max}% of lineups`);
+    if (lim.max != null)
+      add(`max:${id}`, `${manName(id)} in at most ${lim.max}% of lineups`, (_, exposure) => {
+        delete exposure[id].max;
+        if (exposure[id].min == null) delete exposure[id];
+      });
   const bad = [...new Set(state.settingsBad?.[mode] ?? [])];
   if (bad.length)
-    lines.push(
+    add(
+      "bad",
       `${plural(bad.length, "setting")} could not be read and ${bad.length === 1 ? "is" : "are"} not followed`,
     );
-  return lines;
+  return items;
 }
+
+/** The same, the sentences alone. */
+export const ruleLines = (state, mode, manName) => ruleItems(state, mode, manName).map((i) => i.text);
 
 // ---------- the header ----------
 const manButton = (M, id, extra = "") => {
@@ -243,26 +287,23 @@ export function takeOutMenHtml(M, ui) {
 const modesOf = (M) =>
   ["Cash", "GPP"].filter((mode) => M.draft.names.some((d) => kindOf(d.name) === mode.toLowerCase()));
 
-const nameFor = (M, ui) => (id) => M.men[id]?.name ?? ui.rowOf(id).name ?? GONE_MAN;
+export const nameFor = (M, ui) => (id) => M.men[id]?.name ?? ui.rowOf(id).name ?? GONE_MAN;
 
-function rulesHtml(M, ui, modes) {
-  if (!ui.rulesOpen) return "";
-  const manName = nameFor(M, ui),
-    state = ui.rulesOf();
-  const part = (mode) => {
-    const lines = ruleLines(state, mode, manName);
-    return `${modes.length > 1 ? `<h3>${mode}</h3>` : ""}${lines.length ? lines.map((l) => `<div>${esc(l)}</div>`).join("") : `<div>None set for ${mode}</div>`}`;
-  };
-  return `<div class="en-rulebox">${modes.map(part).join("")}<p>Change them under Build on your Lineups page.</p></div>`;
-}
+/** The settings for this re-optimize changed since the last roll of all, and a roll of all would make something of it. */
+export const settingsStale = (M, ui) =>
+  ui.reo != null &&
+  reoSign(ui.reo) !== (ui.reoSigned ?? reoSign(emptyReo())) &&
+  M.draft.names.some((d) => d.versions.length) &&
+  M.draft.names.some((d) => {
+    const n = nameOf(M, d.name);
+    return n && !d.picked && !heldWhy(n);
+  });
 
-/** What a roll follows besides the men: the variance box (GPP only) and My rules, which opens his Build settings in words. */
+/** What a roll follows besides the men: the variance box (GPP only) and the settings for this re-optimize. */
 export const varianceHtml = (ui, modes) =>
   modes.includes("GPP")
     ? `<label class="en-lead en-var" title="How far each man's projection is moved at random for a new GPP lineup; 0 for the best by projection">Variance <input type="text" inputmode="decimal" data-variance="1" value="${esc(ui.varianceText())}" autocomplete="off"> %</label>`
     : "";
-export const rulesButton = (M, ui, modes) =>
-  `<div class="en-rules"><button class="en-btn" data-a="rules" aria-expanded="${ui.rulesOpen === true}">My rules ▾</button>${rulesHtml(M, ui, modes)}</div>`;
 
 /** How far a roll is, with its Stop. */
 export const runHtml = (M, ui, bright) =>
@@ -274,7 +315,7 @@ function headHtml(M, ui, bright) {
     out = outOf(M),
     due = toRoll(M, ui),
     count = toReplace(M, ui).length,
-    some = due.length > 1 && !rollsAll(M, due);
+    some = due.length > 1 && !rollsAll(M, due) && !settingsStale(M, ui);
   const go = (what) => (bright === what ? " go" : " ol");
   const chips = out
     .slice(0, CHIPS)
@@ -293,7 +334,7 @@ function headHtml(M, ui, bright) {
     out.length > 1
       ? `<div class="en-outs en-taken"><span class="en-lead">Taken out</span>${chips}${more > 0 ? `<span class="en-lead">and ${more} more</span>` : ""}</div>`
       : ""; // one stands in the strip; more have a line of their own, so the strip never runs past the screen
-  return `<div class="en-strip en-rolls"><button class="en-btn" data-a="view" data-v="list">‹ Back</button><h2>Re-optimize ${plural(M.draft.names.length, "lineup")}</h2><span class="en-lead">Take out</span>${out.length === 1 ? chips : ""}<div class="en-find en-add"><input type="text" data-find="1" placeholder="${out.length ? "Another man" : "A man"}" aria-label="Take a man out of these lineups" autocomplete="off" spellcheck="false" value="${esc(ui.find)}"${off}><div class="en-men" id="enMen" data-keep="men"${ui.finding ? "" : " hidden"}>${ui.finding ? takeOutMenHtml(M, ui) : ""}</div></div>${varianceHtml(ui, modesOf(M))}${rulesButton(M, ui, modesOf(M))}${again}<button class="en-btn${bright === "discard" ? " go" : ""}" data-a="discard">Discard</button><span class="en-gap"></span>${ui.lockHtml()}<button class="en-btn en-dl${go("confirm")}" data-a="ask"${count && !rolling ? "" : " disabled"}>${confirmLabel(count)}</button></div>${line}`;
+  return `<div class="en-strip en-rolls"><button class="en-btn" data-a="view" data-v="list">‹ Back</button><h2>Re-optimize ${plural(M.draft.names.length, "lineup")}</h2><span class="en-lead">Take out</span>${out.length === 1 ? chips : ""}<div class="en-find en-add"><input type="text" data-find="1" placeholder="${out.length ? "Another man" : "A man"}" aria-label="Take a man out of these lineups" autocomplete="off" spellcheck="false" value="${esc(ui.find)}"${off}><div class="en-men" id="enMen" data-keep="men"${ui.finding ? "" : " hidden"}>${ui.finding ? takeOutMenHtml(M, ui) : ""}</div></div>${varianceHtml(ui, modesOf(M))}${settingsButton(M, ui, modesOf(M))}${again}<button class="en-btn${bright === "discard" ? " go" : ""}" data-a="discard">Discard</button><span class="en-gap"></span>${ui.lockHtml()}<button class="en-btn en-dl${go("confirm")}" data-a="ask"${count && !rolling ? "" : " disabled"}>${confirmLabel(count)}</button></div>${line}`;
 }
 
 // ---------- the cards ----------
@@ -510,7 +551,12 @@ export function toldHtml(M, ui) {
   ]
     .map((n) => ({ ...n, key: `still:${M.draft.rolls}:${n.lines.join("|")}` }))
     .filter((n) => !ui.closed.has(n.key));
-  const said = [...notesAt(M, ui, "top").filter((n) => n.key.startsWith("said:")), ...notesAt(M, ui, "rolls"), ...told];
+  const said = [
+    ...notesAt(M, ui, "top").filter((n) => n.key.startsWith("said:")),
+    ...notesAt(M, ui, "started"), // what could not be set as the lineups were opened: a roll's own answer does not take it away
+    ...notesAt(M, ui, "rolls"),
+    ...told,
+  ];
   return said.map(noteHtml).join("");
 }
 

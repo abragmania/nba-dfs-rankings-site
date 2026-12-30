@@ -2,20 +2,21 @@
 // asks the server (lateswap?page=entries, server/slate/entries-route.js), draws the header strip and the view under it, and opens and closes
 // the page. The two panels are entries-places.js, the presses entries-acts.js, the messages entries-notes.js, the sums entries-plan.js,
 // the new lineups entries-reopt.js and their presses entries-reopt-acts.js.
-import { esc, replyVerdict } from "./lsw-common.js?v=024758a55451";
-import { keepFocus } from "./board-util.js?v=024758a55451";
-import { loadSavedNames, namesOf, savedLetterOf } from "./saved-panel.js?v=024758a55451";
-import { brightOf, cash, countdown, countsOf, downloadLabel, fileSign, firstView, plural } from "./entries-plan.js?v=024758a55451";
-import { contestsPanel, lineupsPanel, sideHtml } from "./entries-places.js?v=024758a55451";
-import { listView, menHtml, outLineHtml, switchHtml } from "./entries-list.js?v=024758a55451";
-import { changedView, rollsBright, rollsView, runWords, takeOutMenHtml } from "./entries-reopt.js?v=024758a55451";
-import { landed } from "./entries-reopt-acts.js?v=024758a55451";
-import { oneBright, oneView, poolRowsHtml } from "./entries-one.js?v=024758a55451";
-import { freshPool } from "./entries-one-acts.js?v=024758a55451";
-import { loadRaw, logicKey, refillState } from "./settings-panel.js?v=024758a55451";
-import { noteHtml, notesAt } from "./entries-notes.js?v=024758a55451";
-import { onAct, openText } from "./entries-acts.js?v=024758a55451";
-import { patch } from "./entries-patch.js?v=024758a55451";
+import { esc, replyVerdict } from "./lsw-common.js?v=dda6e0ce46cf";
+import { keepFocus } from "./board-util.js?v=dda6e0ce46cf";
+import { loadSavedNames, namesOf, savedLetterOf } from "./saved-panel.js?v=dda6e0ce46cf";
+import { brightOf, cash, countdown, countsOf, downloadLabel, fileSign, firstView, plural } from "./entries-plan.js?v=dda6e0ce46cf";
+import { contestsPanel, lineupsPanel, sideHtml } from "./entries-places.js?v=dda6e0ce46cf";
+import { listView, menHtml, outLineHtml, switchHtml } from "./entries-list.js?v=dda6e0ce46cf";
+import { changedView, isRolling, rollsBright, rollsView, runWords, takeOutMenHtml } from "./entries-reopt.js?v=dda6e0ce46cf";
+import { landed, readReoPool, reoTyped } from "./entries-reopt-acts.js?v=dda6e0ce46cf";
+import { reoMenHtml } from "./entries-reo-settings.js?v=dda6e0ce46cf";
+import { oneBright, oneView, poolRowsHtml } from "./entries-one.js?v=dda6e0ce46cf";
+import { freshPool } from "./entries-one-acts.js?v=dda6e0ce46cf";
+import { loadRaw, logicKey, refillState } from "./settings-panel.js?v=dda6e0ce46cf";
+import { noteHtml, notesAt } from "./entries-notes.js?v=dda6e0ce46cf";
+import { onAct, openText } from "./entries-acts.js?v=dda6e0ce46cf";
+import { patch } from "./entries-patch.js?v=dda6e0ce46cf";
 
 const POLL_MS = 20000;
 const RUN_MS = 500; // how often a roll under way is asked how far it is
@@ -57,8 +58,22 @@ export const keep = () =>
     localStorage.setItem(keptKey(E.slate), JSON.stringify({ through: E.through, cash: [...E.kept] })),
   );
 
+const reoKey = (slate) => `nbaboard.entries.reo.${slate}`;
+/** The settings for this re-optimize a reload of this tab keeps, and the sign of those the last roll of all was made with. */
+const keptReo = (slate) => {
+  const was = (slate && opts.tryStore?.(() => JSON.parse(sessionStorage.getItem(reoKey(slate)) ?? "null"))) || {};
+  const list = (v) => (Array.isArray(v) ? v : []);
+  return { reo: { men: list(was.men), limits: list(was.limits), off: list(was.off) }, reoSigned: was.signed ?? null };
+};
+export const keepReo = () =>
+  opts.tryStore?.(() => sessionStorage.setItem(reoKey(E.slate), JSON.stringify({ ...E.reo, signed: E.reoSigned })));
+
 const fresh = (slate = null, was = {}) => ({
   slate,
+  ...keptReo(slate), // the settings for this re-optimize (entries-reo-settings.js)
+  reoOpen: false,
+  reoFind: "",
+  reoPool: null, // { sign, men, failed }: every man of the slate, read when the panel is first opened
   view: null, // null until there is a file: firstView then says which
   through: was.through === true, // a file of this slate has gone through
   kept: new Set(was.cash), // the GPP entries he put in Cash himself
@@ -94,7 +109,6 @@ const fresh = (slate = null, was = {}) => ({
   last: null,
   confirming: false,
   variance: null,
-  rulesOpen: false,
   done: null,
   one: null, // the lineup opened by itself: entries-one.js
 });
@@ -171,6 +185,7 @@ function take(j) {
   E.M = j.has ? j.model : null;
   if (ran && E.M?.draft && !E.M.run?.running) setTimeout(landed, 0, E);
   if (E.view === "one" && E.M?.draft) setTimeout(freshPool, 0, E);
+  if (E.reoOpen && E.M) setTimeout(readReoPool, 0, E);
 }
 
 export async function load() {
@@ -312,7 +327,7 @@ export function draw(always = false) {
   }
   ui(); // the filter reads the saved lineups through the helpers
   if (E.M) {
-    E.view ??= firstView(E.M, E.through);
+    E.view ??= firstView(E.M, E.through, E.reo);
     if (E.view === "rolls" && !E.M.draft) E.view = "list"; // discarded or confirmed, here or in another window
     if (E.view === "changed" && !E.done) E.view = "list";
     if (E.view === "one" && !E.M.draft?.names.some((d) => d.name === E.one?.name))
@@ -515,6 +530,11 @@ export function mountEntries(given) {
   });
   root.addEventListener("input", (e) => {
     if (e.target.dataset.variance) E.variance = e.target.value;
+    if (e.target.dataset.reolim || e.target.dataset.reoadd) reoTyped(E, e.target);
+    if (e.target.dataset.reoseek) {
+      E.reoFind = e.target.value;
+      $("enReoMen").innerHTML = reoMenHtml(ui(), E.view !== "list" && isRolling(E.M, E));
+    }
     if (e.target.dataset.seek && E.one) {
       E.one.find = e.target.value;
       $("enPool").innerHTML = poolRowsHtml(E.M, ui());
@@ -524,6 +544,11 @@ export function mountEntries(given) {
     drawMen(true);
   });
   root.addEventListener("keydown", (e) => {
+    if (e.target.dataset.reoseek && e.key === "Escape" && E.reoFind) {
+      e.stopPropagation(); // the first press empties the search, the next closes the panel
+      E.reoFind = e.target.value = "";
+      $("enReoMen").innerHTML = "";
+    }
     if (!e.target.dataset.find) return;
     if (e.key === "Escape") drawMen(false);
     if (e.key === "Enter") {
@@ -533,13 +558,13 @@ export function mountEntries(given) {
     }
   });
   document.addEventListener("keydown", (e) => {
-    if (!open || e.key !== "Escape" || !(E.confirming || E.rulesOpen)) return;
-    E.confirming = E.rulesOpen = false;
+    if (!open || e.key !== "Escape" || !(E.confirming || E.reoOpen)) return;
+    E.confirming = E.reoOpen = false;
     draw(true);
   });
   document.addEventListener("click", (e) => {
-    if (E.rulesOpen && e.target.isConnected && !e.target.closest(".en-rules")) {
-      E.rulesOpen = false;
+    if (E.reoOpen && e.target.isConnected && !e.target.closest(".en-reo")) {
+      E.reoOpen = false;
       draw(true);
     }
     if (E.finding && !e.target.closest(".en-find")) drawMen(false);

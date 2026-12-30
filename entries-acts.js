@@ -1,9 +1,9 @@
 // What each press on the Entries page does (the buttons' data-a). act (entries-main.js) sends one op after another and says the answer beside
 // the button; choosing a name, paging and closing a message are the page's own and ask the server nothing.
-import { act, draw, keep, load, setView } from "./entries-main.js?v=024758a55451";
-import { gppNumber } from "./assign-order.js?v=024758a55451";
-import { isCashSpot } from "./spot-name.js?v=024758a55451";
-import { nextPick } from "./lineups-tab.js?v=024758a55451";
+import { act, draw, keep, load, setView } from "./entries-main.js?v=dda6e0ce46cf";
+import { gppNumber } from "./assign-order.js?v=dda6e0ce46cf";
+import { isCashSpot } from "./spot-name.js?v=dda6e0ce46cf";
+import { nextPick } from "./lineups-tab.js?v=dda6e0ce46cf";
 import {
   cashInGpp,
   countsOf,
@@ -19,10 +19,10 @@ import {
   selection,
   spread,
   spreadAll,
-} from "./entries-plan.js?v=024758a55451";
-import { onSite } from "./site-ro.js?v=024758a55451";
-import { ROLL_ACTS, freshRolls, rollAll } from "./entries-reopt-acts.js?v=024758a55451";
-import { ONE_ACTS } from "./entries-one-acts.js?v=024758a55451";
+} from "./entries-plan.js?v=dda6e0ce46cf";
+import { onSite } from "./site-ro.js?v=dda6e0ce46cf";
+import { ROLL_ACTS, freshRolls, rollAll } from "./entries-reopt-acts.js?v=dda6e0ce46cf";
+import { ONE_ACTS } from "./entries-one-acts.js?v=dda6e0ce46cf";
 
 function saveFile(text, name) {
   const a = document.createElement("a");
@@ -120,7 +120,7 @@ function reoptimize(E, el, replace) {
       freshRolls(E);
       setView("rolls");
       rollAll(E, null);
-      return { at: "rolls", kind: "warn" };
+      return { at: "started", kind: "warn" };
     },
   );
 }
@@ -213,7 +213,7 @@ const ACTS = {
   },
   reopt(E, el) {
     const d = E.M.draft;
-    if (!d || isUntouched(E.M)) return reoptimize(E, el, d != null);
+    if (!d || isUntouched(E.M, E.reo)) return reoptimize(E, el, d != null);
     const n = selection(E.M, E, E.sel).picked.length;
     E.notes.list = {
       kind: "warn",

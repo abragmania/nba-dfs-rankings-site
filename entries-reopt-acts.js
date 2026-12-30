@@ -1,11 +1,12 @@
 // What each press among the Entries page's new lineups does (the buttons' data-a in entries-reopt.js). A roll reads his Build settings as they
 // are when its turn comes and only sends them: nothing here changes a setting, a lock or a limit of his board.
-import { act, draw, setView } from "./entries-main.js?v=024758a55451";
-import { download } from "./entries-acts.js?v=024758a55451";
-import { refillState } from "./settings-panel.js?v=024758a55451";
-import { FIVE, menSign, outOf, showingOf, toReplace, toRoll, varianceOf } from "./entries-reopt.js?v=024758a55451";
-import { plural } from "./entries-plan.js?v=024758a55451";
-import { shortName } from "./card-row.js?v=024758a55451";
+import { act, draw, keepReo, setView } from "./entries-main.js?v=dda6e0ce46cf";
+import { applyReo, emptyReo, reoSign } from "./entries-reo-settings.js?v=dda6e0ce46cf";
+import { download } from "./entries-acts.js?v=dda6e0ce46cf";
+import { refillState } from "./settings-panel.js?v=dda6e0ce46cf";
+import { FIVE, menSign, outOf, showingOf, toReplace, toRoll, varianceOf } from "./entries-reopt.js?v=dda6e0ce46cf";
+import { plural } from "./entries-plan.js?v=dda6e0ce46cf";
+import { shortName } from "./card-row.js?v=dda6e0ce46cf";
 
 const draftName = (E, name) => E.M?.draft?.names.find((d) => d.name === name) ?? null;
 const cardAt = (name) => `card:${name}`;
@@ -13,7 +14,7 @@ const manName = (E, id) => shortName(E.M.men[id]?.name ?? "this man");
 
 /** What a roll follows of his board: his Build settings and limits as the Lineups page has them, with the variance of this screen. */
 function rulesNow(E, variance) {
-  const r = refillState(E.tryStore, E.slate);
+  const r = applyReo(refillState(E.tryStore, E.slate), E.reo); // the settings for this re-optimize lie over a copy of his
   if (variance) r.settings.GPP.variancePct = variance;
   else delete r.settings.GPP.variancePct;
   return { ...r, variance: variance > 0 };
@@ -42,15 +43,21 @@ function send(E, el, op, body = {}) {
   if (name !== null) delete E.notes[at];
   E.rolling = { name, of: name === null ? E.M.draft.names.filter((d) => !d.picked).length : 1 };
   draw(true);
-  let said = null;
+  let said = null,
+    signed = null;
   return act(
     el,
     at,
     async () => {
       said = await E.settle();
+      signed = reoSign(E.reo);
       return { op, ...body, ...rulesNow(E, varianceOf(E.varianceText()) ?? variance) }; // read again: the wait can bring in newer settings of his
     },
     (j) => {
+      if (!j.refused && name === null) {
+        E.reoSigned = signed;
+        keepReo();
+      }
       if (!j.refused) clearsMen(E, name === null ? E.M.draft.names.map((d) => d.name) : [name]);
       return said ? { lines: [said], kind: "warn" } : {};
     },
@@ -136,10 +143,13 @@ function show(E, el, name, version, pick) {
 function startOver(E, el, takeOut) {
   const names = E.M.draft.names.map((d) => d.name),
     since = outOf(E.M).filter((id) => !E.M.draft.takeOut.includes(id));
+  const locks = (E.reo?.men ?? [])
+    .filter((m) => m.on && m.as === "lock" && !takeOut.includes(m.id) && !since.includes(m.id))
+    .map((m) => m.id);
   act(
     el,
     "rolls",
-    () => ({ op: "draftStart", names, takeOut, excludes: since, replace: true }),
+    () => ({ op: "draftStart", names, takeOut, locks, excludes: since, replace: true }),
     (j) => {
       if (j.refused) return {};
       freshRolls(E);
@@ -159,10 +169,111 @@ export function freshRolls(E) {
     refused: new Map(),
     last: null,
     confirming: false,
-    rulesOpen: false,
+    reoOpen: false,
+    reoFind: "",
   });
-  for (const at of Object.keys(E.notes)) if (at === "rolls" || at.startsWith("card:")) delete E.notes[at];
+  for (const at of Object.keys(E.notes))
+    if (at === "rolls" || at === "started" || at.startsWith("card:")) delete E.notes[at];
 }
+
+// ---------- the settings for this re-optimize (entries-reo-settings.js) ----------
+/** Reads every man of the slate for the panel, when what it has is for another pull or a game has started since. */
+export function readReoPool(E) {
+  const name = E.M?.draft?.names[0]?.name ?? E.M?.names[0]?.name;
+  if (name === undefined) return;
+  const sign = JSON.stringify([E.M.pull, E.M.boardStamp, E.M.games.filter((g) => g.started).length]);
+  if (E.reoPool?.sign === sign) return;
+  const pool = (E.reoPool = { sign, men: E.reoPool?.men ?? null });
+  act(null, "reopool", { op: "pool", name }, (j) => {
+    if (j.pool) pool.men = j.pool.men;
+  }).then(() => {
+    if (!pool.men) pool.failed = true;
+    draw(true);
+  });
+}
+
+/**
+ * Keeps and shows a change to the settings. Among the new lineups a man goes to every one of them at once: men is [[id, "lock" | "exclude" | null]].
+ * From the list they go with Re-optimize.
+ */
+function reoChanged(E, men = []) {
+  keepReo();
+  draw(true);
+  if (E.view === "list" || !E.M?.draft) return;
+  const lines = []; // each answer replaces the one before, so what was refused is carried on
+  for (const [man, as] of men) {
+    const before = [...lines];
+    act(null, "rolls", { op: "draftMan", name: null, man, as }, (j) => {
+      lines.push(...[j.refused, ...(j.said ?? [])].filter(Boolean));
+      E.last = null;
+      return { lines: before, kind: "warn" };
+    });
+  }
+}
+
+function reoAdd(E, id, as) {
+  const m = E.reoPool.men.find((x) => x.dk_id === id),
+    row = { id, name: m.name, team: m.team, as, on: true };
+  E.reo.men = [...E.reo.men.filter((x) => x.id !== id), row];
+  E.reoFind = "";
+  reoChanged(E, [[id, as]]);
+}
+
+const reoRow = (E, el) =>
+  el.dataset.n === "man"
+    ? E.reo.men.find((m) => m.id === el.dataset.v)
+    : E.reo.limits.find((r) => r.at === el.dataset.v);
+
+/** A box of the panel he typed in, or the team or game he picked. */
+export function reoTyped(E, el) {
+  if (el.dataset.reolim) {
+    E.reo.limits.find((r) => r.at === el.dataset.reolim)[el.dataset.side] = el.value;
+  } else {
+    const [kind, at] = el.value.split(":");
+    if (!at || E.reo.limits.some((r) => r.at === at)) return;
+    E.reo.limits.push({ at, kind, min: "", max: "", on: true });
+  }
+  reoChanged(E);
+}
+
+const REO_ACTS = {
+  reo(E) {
+    E.reoOpen = !E.reoOpen;
+    E.reoFind = "";
+    draw(true);
+    if (E.reoOpen) readReoPool(E);
+  },
+  reoLock: (E, el) => reoAdd(E, el.dataset.v, "lock"),
+  reoOut: (E, el) => reoAdd(E, el.dataset.v, "exclude"),
+  reoSwitch(E, el) {
+    const row = reoRow(E, el);
+    row.on = !row.on;
+    reoChanged(E, el.dataset.n === "man" ? [[row.id, row.on ? row.as : null]] : []);
+  },
+  reoRemove(E, el) {
+    const row = reoRow(E, el),
+      man = el.dataset.n === "man";
+    if (man) E.reo.men = E.reo.men.filter((m) => m !== row);
+    else E.reo.limits = E.reo.limits.filter((r) => r !== row);
+    reoChanged(E, man && row.on ? [[row.id, null]] : []);
+  },
+  reoRule(E, el) {
+    const key = el.dataset.v;
+    E.reo.off = E.reo.off.includes(key) ? E.reo.off.filter((k) => k !== key) : [...E.reo.off, key];
+    reoChanged(E);
+  },
+  reoAll(E) {
+    const on = ![...E.reo.men, ...E.reo.limits].some((r) => r.on),
+      men = E.reo.men.filter((m) => m.on !== on).map((m) => [m.id, on ? m.as : null]);
+    for (const row of [...E.reo.men, ...E.reo.limits]) row.on = on;
+    reoChanged(E, men);
+  },
+  reoClear(E) {
+    const men = E.reo.men.filter((m) => m.on).map((m) => [m.id, null]);
+    E.reo = emptyReo();
+    reoChanged(E, men);
+  },
+};
 
 /** Locks a man in one lineup or leaves him out of it, or takes that off again where it is on already. as: "lock" or "exclude". */
 export function setMan(E, el, as) {
@@ -287,7 +398,12 @@ export const ROLL_ACTS = {
   },
   putBack(E, el) {
     const man = el.dataset.v;
-    if (!E.M.draft.takeOut.includes(man)) return act(el, "rolls", { op: "draftMan", name: null, man, as: null });
+    if (!E.M.draft.takeOut.includes(man)) {
+      const row = E.reo.men.find((m) => m.id === man && m.as === "exclude");
+      if (row) row.on = false; // let in again, so the settings no longer leave him out
+      keepReo();
+      return act(el, "rolls", { op: "draftMan", name: null, man, as: null });
+    }
     E.notes.rolls = {
       kind: "warn",
       lines: [
@@ -306,10 +422,7 @@ export const ROLL_ACTS = {
       el,
       E.M.draft.takeOut.filter((id) => id !== el.dataset.v),
     ),
-  rules(E) {
-    E.rulesOpen = !E.rulesOpen;
-    draw(true);
-  },
+  ...REO_ACTS,
   discard(E, el) {
     if (!E.M.draft.names.some((d) => d.versions.length)) return discard(E, el);
     E.notes.rolls = {

@@ -1,7 +1,7 @@
 // What the Entries page works out for itself from the server's answer (entries-model.js): the contests by price, which name each entry of a
 // contest would get, what the Download button says and what is left to do. Pure: no page, no clock, nothing saved.
-import { gppNumber } from "./assign-order.js?v=024758a55451";
-import { isCashSpot } from "./spot-name.js?v=024758a55451";
+import { gppNumber } from "./assign-order.js?v=dda6e0ce46cf";
+import { isCashSpot } from "./spot-name.js?v=dda6e0ce46cf";
 
 export const plural = (n, one, many = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 /** Money with cents only when there are any: "$18", "$84.10", "$0.50". */
@@ -187,23 +187,40 @@ const lastName = (name) => {
   return parts.slice(1).join(" ") || parts[0];
 };
 
-/** The Re-optimize button's words: how many, and what becomes of the men filtered (menPlan); counts past two men. */
-export function reoptLabel(n, plan = []) {
+/** The men switched on in the settings for this re-optimize (entries-reo-settings.js). */
+const setMen = (ui) => (ui.reo?.men ?? []).filter((m) => m.on);
+
+/** What becomes of each man, filtered or set for this re-optimize; his setting wins over what the filter would do with the same man. */
+export function reoptPlan(M, ui = {}) {
+  const mine = setMen(ui),
+    set = new Set(mine.map((m) => m.id));
+  return [
+    ...menPlan(M, ui).filter((p) => !set.has(p.id)),
+    ...mine.map((m) => ({ id: m.id, does: m.as === "lock" ? "keep" : "exclude", man: { name: m.name } })),
+  ];
+}
+
+/** The Re-optimize button's words: how many, what becomes of the men (reoptPlan; counts past two) and how many other settings are on. */
+export function reoptLabel(n, plan = [], settings = 0) {
   if (!n) return "Re-optimize";
-  const base = `Re-optimize ${n.toLocaleString("en-US")}`,
-    keep = plan.filter((p) => p.does === "keep"),
+  const keep = plan.filter((p) => p.does === "keep");
+  let base = `Re-optimize ${n.toLocaleString("en-US")}`,
     no = plan.filter((p) => p.does === "take" || p.does === "exclude");
-  if (plan.length === 1 && no[0]?.does === "take") return `${base} without ${lastName(no[0].man.name)}`;
+  if (no.length === 1 && no[0].does === "take") {
+    base += ` without ${lastName(no[0].man.name)}`;
+    no = [];
+  }
   const parts =
     keep.length + no.length > 2
       ? [keep.length ? `keep ${keep.length}` : null, no.length ? `no ${no.length}` : null]
       : [...keep.map((p) => `keep ${lastName(p.man.name)}`), ...no.map((p) => `no ${lastName(p.man.name)}`)];
-  return [base, ...parts.filter(Boolean)].join(", ");
+  const words = [base, ...parts.filter(Boolean)].join(", ");
+  return settings ? `${words} with ${plural(settings, "setting")}` : words;
 }
 
-/** What Re-optimize sends: the selected names, and the men to take out, lock in and leave out of every one of them (menPlan). */
+/** What Re-optimize sends: the selected names, and the men to take out, lock in and leave out of every one of them (reoptPlan). */
 export function reoptOp(M, ui, sel) {
-  const plan = menPlan(M, ui),
+  const plan = reoptPlan(M, ui),
     ids = (does) => plan.filter((p) => p.does === does).map((p) => p.id);
   return {
     op: "draftStart",
@@ -214,22 +231,28 @@ export function reoptOp(M, ui, sel) {
   };
 }
 
-/** Whether nothing was done yet to the lineups being re-optimized, so they can be let go without asking him. */
-export const isUntouched = (M) =>
-  M.draft.takeOut.length === 0 &&
-  M.draft.names.every(
-    (d) =>
-      !d.versions.length &&
-      !d.picked &&
-      !d.why &&
-      !d.heldBest &&
-      !d.excludes.length &&
-      d.locks.every((id) => M.names.find((n) => n.name === d.name)?.locks?.includes(id)),
+/** Whether nothing was done yet to the lineups being re-optimized, so they can be let go without asking him. reo: men it sets are no work of his there. */
+export function isUntouched(M, reo = null) {
+  const set = (as) => new Set((reo?.men ?? []).filter((m) => m.on && m.as === as).map((m) => m.id)),
+    locks = set("lock"),
+    excludes = set("exclude");
+  return (
+    M.draft.takeOut.length === 0 &&
+    M.draft.names.every(
+      (d) =>
+        !d.versions.length &&
+        !d.picked &&
+        !d.why &&
+        !d.heldBest &&
+        d.excludes.every((id) => excludes.has(id)) &&
+        d.locks.every((id) => locks.has(id) || M.names.find((n) => n.name === d.name)?.locks?.includes(id)),
+    )
   );
+}
 
 /** Which view opens first: a waiting draft's, else the contests while an entry has no name, else the lineups once a game has started or a file has gone through. */
-export function firstView(M, through = false) {
-  if (M.draft && !isUntouched(M)) return "rolls";
+export function firstView(M, through = false, reo = null) {
+  if (M.draft && !isUntouched(M, reo)) return "rolls";
   if (countsOf(M).noName) return "places";
   return through || M.games.some((g) => g.started) ? "list" : "places";
 }
@@ -245,7 +268,7 @@ export function brightOf(M, ui = {}) {
     if (picked.length) return "reopt";
     if ((ui.filter?.length || ui.words) && free.length) return "all";
   }
-  if (M.draft?.names.some((n) => !n.why) && !isUntouched(M)) return "draft";
+  if (M.draft?.names.some((n) => !n.why) && !isUntouched(M, ui.reo)) return "draft";
   return nextStep(M, { sent, kept });
 }
 

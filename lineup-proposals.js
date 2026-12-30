@@ -16,9 +16,9 @@
 // His Starter, Bench+ and Bench marks carry their time (view marks.standing), and the newer of the mark and the five wins: one made before the sources' five was read (fiveSinceMs) gives way to it.
 // A proposal built from a name matched only nearly (match "near") on an Out has `nearApply` (no Apply); when the read is over 90 minutes old, or
 // of unknown age, every proposal has `noApply` and `stale` says so.
-import { isNum } from "./is-num.js?v=024758a55451";
-import { wholeText } from "./board-util.js?v=024758a55451";
-export { makeProposals } from "./lineup-make.js?v=024758a55451";
+import { isNum } from "./is-num.js?v=dda6e0ce46cf";
+import { wholeText } from "./board-util.js?v=dda6e0ce46cf";
+export { makeProposals } from "./lineup-make.js?v=dda6e0ce46cf";
 /** A source's words on a man are cut to this many characters, so no proposal grows past what the saved record holds. */
 const DETAIL_MAX = 160;
 /** The lineup pages, in the order they are named and the order that breaks a tie (Monster first). One copy; the other modules import it. */

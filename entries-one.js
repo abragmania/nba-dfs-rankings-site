@@ -5,13 +5,14 @@
 //   name   the lineup; from: "list" or "rolls", where Back goes
 //   men    every man of the slate as the server's pool gives them, null until it is here; sign: what they were read for
 //   pos    the position shown, null for all; find: what is typed in the search box
-import { esc, isOutMan } from "./lsw-common.js?v=024758a55451";
-import { ICON, logo, money, statusBadge } from "./board-util.js?v=024758a55451";
-import { OUT_TAG, nameLink, shortName } from "./card-row.js?v=024758a55451";
-import { SALARY_CAP } from "./slots.js?v=024758a55451";
-import { cardHtml, kindOf } from "./entries-cards.js?v=024758a55451";
-import { cash, cashInGpp, heldWhy, playsOf, plural, shortNames } from "./entries-plan.js?v=024758a55451";
-import { noteHtml, notesAt } from "./entries-notes.js?v=024758a55451";
+import { esc, isOutMan } from "./lsw-common.js?v=dda6e0ce46cf";
+import { ICON, logo, money, statusBadge } from "./board-util.js?v=dda6e0ce46cf";
+import { OUT_TAG, nameLink, shortName } from "./card-row.js?v=dda6e0ce46cf";
+import { SALARY_CAP } from "./slots.js?v=dda6e0ce46cf";
+import { cardHtml, kindOf } from "./entries-cards.js?v=dda6e0ce46cf";
+import { cash, cashInGpp, heldWhy, playsOf, plural, shortNames } from "./entries-plan.js?v=dda6e0ce46cf";
+import { noteHtml, notesAt } from "./entries-notes.js?v=dda6e0ce46cf";
+import { settingsButton } from "./entries-reo-settings.js?v=dda6e0ce46cf";
 import {
   FIVE,
   GONE_MAN,
@@ -25,7 +26,6 @@ import {
   isRolling,
   isTouched,
   nameOf,
-  rulesButton,
   runHtml,
   shortOf,
   showingOf,
@@ -33,7 +33,7 @@ import {
   toldHtml,
   varianceHtml,
   whyAgain,
-} from "./entries-reopt.js?v=024758a55451";
+} from "./entries-reopt.js?v=dda6e0ce46cf";
 
 const POSITIONS = ["PG", "SG", "SF", "PF", "C", "G", "F"];
 const SUB = 60; // letters of contest names that stand in the strip
@@ -156,7 +156,7 @@ function lineupHtml(M, ui, d, men, bright) {
       right: at == null ? "The lineup you have now" : `Choice ${at + 1}`,
       sub: `${againHtml(again)}${brokenHtml(v)}`,
       foot: v ? `<span title="${esc(goneNames(M, gone))}">${gone.length} out</span>` : "",
-      after: `<div class="en-room">${figure("Locked", room.locked)}${figure("Open", room.open)}${room.spend < 0 ? `<span class="en-over">Over the cap by <b>${cash(-room.spend)}</b></span>` : `${figure("To spend", cash(room.spend))}${figure("Each", cash(room.each))}`}</div>${otherMen(M, ui, d, lineup, men)}<div class="en-acts en-how">${varianceHtml(ui, modes)}${rulesButton(M, ui, modes)}</div><div class="en-acts">${roll}<button class="en-btn" data-a="clearMen" data-v="${esc(d.name)}" title="Let go every man you locked or left out here"${off || !set ? " disabled" : ""}>Clear locks</button></div>`,
+      after: `<div class="en-room">${figure("Locked", room.locked)}${figure("Open", room.open)}${room.spend < 0 ? `<span class="en-over">Over the cap by <b>${cash(-room.spend)}</b></span>` : `${figure("To spend", cash(room.spend))}${figure("Each", cash(room.each))}`}</div>${otherMen(M, ui, d, lineup, men)}<div class="en-acts en-how">${varianceHtml(ui, modes)}${ui.reo ? settingsButton(M, ui, modes) : ""}</div><div class="en-acts">${roll}<button class="en-btn" data-a="clearMen" data-v="${esc(d.name)}" title="Let go every man you locked or left out here"${off || !set ? " disabled" : ""}>Clear locks</button></div>`,
       cls: "one",
     },
     ui,

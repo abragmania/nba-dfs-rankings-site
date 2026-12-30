@@ -1,11 +1,12 @@
 // The Entries page's list of lineups: a card a lineup, found by the men with and without and by a label or name, selected by a click (Shift for
 // a run of them), and one button that re-optimizes the selected ones. Also the switch between the page's views and the line of his men who are Out.
 // ui is the page's own state (entries-main.js E). Every button carries data-a, what it does (entries-acts.js), and data-v, what it does it to.
-import { esc, isOutMan } from "./lsw-common.js?v=024758a55451";
-import { ICON, logo } from "./board-util.js?v=024758a55451";
-import { OUT_TAG, shortName } from "./card-row.js?v=024758a55451";
-import { cardHtml, kindOf } from "./entries-cards.js?v=024758a55451";
-import { noteHtml, notesAt } from "./entries-notes.js?v=024758a55451";
+import { esc, isOutMan } from "./lsw-common.js?v=dda6e0ce46cf";
+import { ICON, logo } from "./board-util.js?v=dda6e0ce46cf";
+import { OUT_TAG, shortName } from "./card-row.js?v=dda6e0ce46cf";
+import { cardHtml, kindOf } from "./entries-cards.js?v=dda6e0ce46cf";
+import { noteHtml, notesAt } from "./entries-notes.js?v=dda6e0ce46cf";
+import { settingsButton, settingsChanges } from "./entries-reo-settings.js?v=dda6e0ce46cf";
 import {
   cashInGpp,
   heldWhy,
@@ -16,10 +17,11 @@ import {
   playsOf,
   plural,
   reoptLabel,
+  reoptPlan,
   savedInfo,
   selection,
   shortNames,
-} from "./entries-plan.js?v=024758a55451";
+} from "./entries-plan.js?v=dda6e0ce46cf";
 
 const SUB = 46; // letters of contest names that fit on one line of a card
 const OUTS = 8; // the men the Out line names
@@ -113,7 +115,10 @@ function barHtml(M, ui, next, names) {
   const label = all
     ? `✓ ${free.length === 1 ? "Selected" : `All ${free.length} selected`}`
     : `Select all${free.length ? ` ${free.length}` : ""}`;
-  return `<div class="en-bar"><div class="en-barrow">${find}<button class="en-btn${next === "all" ? " go" : " ol"}${all ? " all" : ""}" data-a="all" aria-pressed="${all}"${free.length ? "" : " disabled"}>${label}</button>${stuck ? `<span class="en-lead">${stuck} cannot change now</span>` : ""}<span class="en-gap"></span><button class="en-btn en-dl${next === "reopt" ? " go" : ""}" data-a="reopt"${picked.length ? "" : " disabled"}>${esc(reoptLabel(picked.length, plan))}</button></div>${notesAt(M, ui, "list").map(noteHtml).join("")}</div>`;
+  const kinds = new Set((picked.length ? picked : M.names).map((n) => kindOf(n.name))),
+    modes = ["Cash", "GPP"].filter((m) => kinds.has(m.toLowerCase())),
+    settings = ui.reo ? settingsButton(M, ui, modes) : "";
+  return `<div class="en-bar"><div class="en-barrow">${find}<button class="en-btn${next === "all" ? " go" : " ol"}${all ? " all" : ""}" data-a="all" aria-pressed="${all}"${free.length ? "" : " disabled"}>${label}</button>${stuck ? `<span class="en-lead">${stuck} cannot change now</span>` : ""}<span class="en-gap"></span>${settings}<button class="en-btn en-dl${next === "reopt" ? " go" : ""}" data-a="reopt"${picked.length ? "" : " disabled"}>${esc(reoptLabel(picked.length, reoptPlan(M, ui), settingsChanges(ui)))}</button></div>${notesAt(M, ui, "list").map(noteHtml).join("")}</div>`;
 }
 
 /** The contests a lineup plays on one line: as many as fit, then how many more; the button's hint has them all. */

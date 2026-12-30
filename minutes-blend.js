@@ -1,8 +1,8 @@
 // Half our main minutes model, half the second one, for every man the main model has playing (Adam's yes to question M-123, 12-28). Who plays is the main model's alone; what holds a man there (a return from
 // injury, a minutes restriction, Adam's own cap or usual) still holds him here. The team is not fitted to 240 again after it. The second model's figures are second-minutes.js secondMinutes'; the step runs inside
 // the one calculation (predictor-core.js projectTeam). Pure, no file or environment reads (the page loads this file); tests/minutes_blend.test.mjs.
-import { isNum } from "./is-num.js?v=024758a55451";
-import { noGamesWords } from "./second-minutes.js?v=024758a55451";
+import { isNum } from "./is-num.js?v=dda6e0ce46cf";
+import { noGamesWords } from "./second-minutes.js?v=dda6e0ce46cf";
 
 /** How much the second model's figure counts; the rest is the main model's. The words below say "half": change them with it. */
 export const SECOND_SAY = 0.5;

@@ -1,10 +1,11 @@
 // What the presses of the one-lineup screen do (the buttons' data-a in entries-one.js): opening a lineup by itself, going back, the list of
 // players. The server keeps one set of new lineups at a time, so a lineup opened from the list is one of its own, let go again untouched.
-import { act, draw, setView } from "./entries-main.js?v=024758a55451";
-import { heldWhy, isUntouched, plural } from "./entries-plan.js?v=024758a55451";
-import { kindOf } from "./entries-cards.js?v=024758a55451";
-import { menSign } from "./entries-reopt.js?v=024758a55451";
-import { findFive, freshRolls } from "./entries-reopt-acts.js?v=024758a55451";
+import { act, draw, keepReo, setView } from "./entries-main.js?v=dda6e0ce46cf";
+import { heldWhy, isUntouched, plural, reoptOp } from "./entries-plan.js?v=dda6e0ce46cf";
+import { reoSign } from "./entries-reo-settings.js?v=dda6e0ce46cf";
+import { kindOf } from "./entries-cards.js?v=dda6e0ce46cf";
+import { menSign } from "./entries-reopt.js?v=dda6e0ce46cf";
+import { findFive, freshRolls } from "./entries-reopt-acts.js?v=dda6e0ce46cf";
 
 /** What the list of players was read for; another pull, a new board or a game that starts makes it old. */
 const signOf = (E) =>
@@ -39,12 +40,18 @@ function start(E, el, name) {
   act(
     el,
     "list",
-    () => ({ op: "draftStart", names: [name], replace: E.M.draft != null }),
+    () => {
+      // the filter is not this press's: only the men set for this re-optimize go with it
+      const { locks, excludes } = reoptOp(E.M, { reo: E.reo }, new Set());
+      return { op: "draftStart", names: [name], locks, excludes, replace: E.M.draft != null };
+    },
     (j) => {
       if (j.refused || !j.model.draft) return {};
       E.sel.clear();
       E.done = null;
       freshRolls(E);
+      E.reoSigned = reoSign(E.reo);
+      keepReo();
       show(E, name, "list");
       return { at: `card:${name}`, kind: "warn" };
     },
@@ -71,7 +78,7 @@ export const ONE_ACTS = {
     }
     const d = E.M.draft;
     if (d?.names.some((x) => x.name === name)) return show(E, name, "list");
-    if (!d || isUntouched(E.M)) return start(E, el, name);
+    if (!d || isUntouched(E.M, E.reo)) return start(E, el, name);
     E.notes.list = {
       kind: "warn",
       lines: [
@@ -87,7 +94,7 @@ export const ONE_ACTS = {
   openOver: (E, el) => start(E, el, el.dataset.v),
   oneOf: (E, el) => show(E, el.dataset.v, E.one.from),
   oneBack(E, el) {
-    if (E.one.from !== "list" || !isUntouched(E.M) || E.rolling || E.M.run?.running) return leave(E);
+    if (E.one.from !== "list" || !isUntouched(E.M, E.reo) || E.rolling || E.M.run?.running) return leave(E);
     act(el, "list", { op: "draftDiscard" }, (j) => {
       if (j.refused) return {};
       freshRolls(E);
