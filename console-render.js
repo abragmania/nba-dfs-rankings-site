@@ -1,7 +1,7 @@
 // The console's HTML: the team table with its compare block, slate sweep and side readout. There is no picker bar or Apply box: each change sends itself (console-auto.js).
 // Strings only; console.js puts them on the page. A missing figure is the one mark saying why, never zero.
-import { esc, isoToEastern, consoleNameOpen, minutesFailedHtml, depthFaultHtml, wholeText } from "./board-util.js?v=1e7ce2e426d5";
-import { keyOf, outsOf, handoutShares, teamFor, TEAM_USAGE, adjText } from "./console-engine.js?v=1e7ce2e426d5";
+import { esc, isoToEastern, consoleNameOpen, minutesFailedHtml, depthFaultHtml, wholeText } from "./board-util.js?v=39d04319b672";
+import { keyOf, outsOf, handoutShares, teamFor, TEAM_USAGE, adjText } from "./console-engine.js?v=39d04319b672";
 import {
   calc,
   chipName,
@@ -18,11 +18,11 @@ import {
   tonightUsg,
   usualMin,
   usualProj,
-} from "./console-model.js?v=1e7ce2e426d5";
-import { FN, fmtv } from "./console-cmd.js?v=1e7ce2e426d5";
-import { isNum as num } from "./figures.js?v=1e7ce2e426d5";
-import { ROLES, ROLE_LABEL, ROLE_SHORT } from "./console-roles.js?v=1e7ce2e426d5";
-import { whyHtml } from "./foot-notes.js?v=1e7ce2e426d5";
+} from "./console-model.js?v=39d04319b672";
+import { FN, fmtv } from "./console-cmd.js?v=39d04319b672";
+import { isNum as num } from "./figures.js?v=39d04319b672";
+import { ROLES, ROLE_LABEL, ROLE_SHORT } from "./console-roles.js?v=39d04319b672";
+import { whyHtml } from "./foot-notes.js?v=39d04319b672";
 
 export const COLS = ["m", "u", "d", "p"];
 export const MISS = "—";
@@ -378,7 +378,8 @@ export function sideHtml(model, G, colourOf) {
     )
     .join("");
   const line1 = `TwoGun tonight ${tgMinHtml(p)}, <b>${num(p.tg_proj) ? p.tg_proj.toFixed(2) : MISS}</b> pts`;
-  const line2 = `season USG <b>${num(p.usg_pct) ? `${f1(p.usg_pct)}%` : MISS}</b> · row cap <b>${num(p.cap) ? wholeText(p.cap) : MISS}</b>`;
+  const seasonUsg = p.usg_season ?? p.usg_pct; // usg_season: only on a man traded this season, whose usg_pct is his usage for this team
+  const line2 = `season USG <b>${num(seasonUsg) ? `${f1(seasonUsg)}%` : MISS}</b> · row cap <b>${num(p.cap) ? wholeText(p.cap) : MISS}</b>`;
   const last = p.season
     ? `2025-26 <b>${num(p.season.mpg) ? wholeText(p.season.mpg) : MISS}</b> MPG, started <b>${num(p.season.st) ? Math.round(p.season.st * 100) : MISS}%</b> of ${p.season.g} games${p.season.team === "TOT" ? " (traded)" : p.season.team !== f.team ? ` (${esc(p.season.team)})` : ""}`
     : "2025-26: no row";
