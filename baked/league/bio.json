@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "source": "ESPN team rosters and athlete pages",
- "as_of": "2026-12-27T18:30:01.446Z",
+ "as_of": "2026-12-30T15:01:03.832Z",
  "men": {
   "1966": {
    "name": "LeBron James",
@@ -319,7 +319,7 @@
   },
   "6589": {
    "name": "Draymond Green",
-   "team": "GSW",
+   "team": "WAS",
    "height_in": 78,
    "weight_lb": 230,
    "dob": "1990-03-04",
@@ -895,7 +895,7 @@
   },
   "3102531": {
    "name": "Kristaps Porzingis",
-   "team": "GSW",
+   "team": "WAS",
    "height_in": 86,
    "weight_lb": 240,
    "dob": "1995-08-02",
@@ -3379,7 +3379,7 @@
   },
   "4432171": {
    "name": "Moses Moody",
-   "team": "GSW",
+   "team": "WAS",
    "height_in": 77,
    "weight_lb": 211,
    "dob": "2002-05-31",
@@ -4135,6 +4135,17 @@
     "round": 2,
     "pick": 37
    }
+  },
+  "4590360": {
+   "name": "Chucky Hepburn",
+   "team": "UTA",
+   "height_in": 72,
+   "weight_lb": 193,
+   "dob": "2003-02-09",
+   "college": "Louisville",
+   "country": "USA",
+   "seasons": 2,
+   "draft": null
   },
   "4591725": {
    "name": "Ryan Rollins",

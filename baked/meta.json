@@ -1,50 +1,50 @@
 {
-  "publishedAt": "2026-12-30T13:42:45.754Z",
-  "sourceCommit": "812291365880b1b28d48e1985fafdccff7418e74",
+  "publishedAt": "2026-12-30T15:11:14.524Z",
+  "sourceCommit": "7117971b5904c9623cc4d9cfc85d53151dfd1a46",
   "latest": {
-    "slate": "2026-12-29-main",
-    "players": 316,
-    "pulled_at": "2026-12-29T19:50:25-05:00"
+    "slate": "2026-12-30-main",
+    "players": 176,
+    "pulled_at": "2026-12-30T10:00:43-05:00"
   },
   "slates": [
-    "2026-12-29-main"
+    "2026-12-30-main"
   ],
   "skipped": [],
   "console_missing": [],
   "files_missing": [],
   "cards": {
-    "log": 201,
-    "usage": 310,
-    "kept": 108,
-    "none": 13
+    "log": 141,
+    "usage": 173,
+    "kept": 34,
+    "none": 4
   },
   "pull_facts": {
     "last_check": {
-      "checked_at": "2026-12-30T03:22:33.338Z",
+      "checked_at": "2026-12-30T15:10:51.806Z",
       "result": "unchanged",
-      "slate": "2026-12-29-main",
-      "board_updated": "Tue, Dec 29, 5:50 PM CT"
+      "slate": "2026-12-30-main",
+      "board_updated": "Wed, Dec 30, 7:40 AM CT"
     },
     "public_reads": {
       "espn_lines": {
-        "ok_ms": 1798600870000,
+        "ok_ms": 1798643438000,
         "failed_ms": null,
         "fails": 0,
         "why": null
       },
       "espn_injuries": {
-        "ok_ms": 1798600870000,
+        "ok_ms": 1798643438000,
         "failed_ms": null,
         "fails": 0,
         "why": null
       }
     },
-    "slate": "2026-12-29-main",
-    "bbm_checked_at": "2026-12-30T03:26:15.000Z",
+    "slate": "2026-12-30-main",
+    "bbm_checked_at": "2026-12-30T15:00:43.000Z",
     "nba_edition": {
-      "label": "8:15 AM",
-      "published_at": "2026-12-29T13:15:04.000Z",
-      "seen_at": "2026-12-29T13:26:16.000Z"
+      "label": "10:00 AM",
+      "published_at": "2026-12-30T15:00:04.000Z",
+      "seen_at": "2026-12-30T15:00:43.000Z"
     },
     "last_read": {
       "read_at": "2026-12-29T20:14:27.681Z",
@@ -52,8 +52,8 @@
     }
   },
   "season_tables": {
-    "league-dk-2027": "2026-12-30T13:40:52.380Z",
-    "league-2027": "2026-12-30T13:40:52.380Z",
+    "league-dk-2027": "2026-12-30T15:00:57.911Z",
+    "league-2027": "2026-12-30T15:00:57.911Z",
     "league-dk-2026": "2026-11-14T20:39:43.204Z",
     "league-2026": "2026-11-14T20:39:43.204Z"
   },
