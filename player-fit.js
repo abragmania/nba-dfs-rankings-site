@@ -5,8 +5,8 @@
 // list's (holdToShown), so a long Out man's name no longer widens the table; the Out and All views widen the Player column and the table by what their names
 // need (playerColPlan), so no name is ever clipped, and the In view goes back to the held widths.
 
-import { IPAD_QUERY } from "./columns.js?v=bffb2e516b68";
-import { fitList } from "./fit-names.js?v=bffb2e516b68";
+import { IPAD_QUERY } from "./columns.js?v=773825960bdc";
+import { fitList } from "./fit-names.js?v=773825960bdc";
 
 /** A mouse window with the Optimizer beside the list, which may be too narrow for every column (optimizer-panel.css). */
 const BESIDE_QUERY = "(pointer:fine) and (min-width:1180px) and (max-width:1830px)";

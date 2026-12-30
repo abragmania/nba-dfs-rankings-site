@@ -3,8 +3,8 @@
 // Lineups and Console (board.js wires the button). It reads the Console's inputs and his saved work (GET /console) and his what-ifs (GET /whatifs); the numbers are whatif-model.js (the Console's
 // engine), the live arm word whatif-rule.js (the server's own rule). Nothing here writes the board: Save and Arm write data/slates/<slate>/whatifs.json only, and the news pass decides.
 // On the public site the same routes run in the visitor's browser and his saves stay there (site-src/static-api.js).
-import { esc } from "./board-util.js?v=bffb2e516b68";
-import { WAIT_LINE } from "./wait-fetch.js?v=bffb2e516b68";
+import { esc } from "./board-util.js?v=773825960bdc";
+import { WAIT_LINE } from "./wait-fetch.js?v=773825960bdc";
 import {
   boardTeam,
   runWhatIf,
@@ -14,11 +14,11 @@ import {
   whatifId,
   editCount,
   MAX_SITTERS,
-} from "./whatif-model.js?v=bffb2e516b68";
-import { teamVerdicts, feedOutsFor, fiveFor, teamTipped } from "./whatif-rule.js?v=bffb2e516b68";
-import { chipName } from "./console-model.js?v=bffb2e516b68";
-import { footNotes, splitLines, whyHtml } from "./foot-notes.js?v=bffb2e516b68";
-import { barHtml, savedHtml, summaryHtml, fullHtml, rippleHtml, footHtml, doubtsHtml } from "./scenario-view.js?v=bffb2e516b68";
+} from "./whatif-model.js?v=773825960bdc";
+import { teamVerdicts, feedOutsFor, fiveFor, teamTipped } from "./whatif-rule.js?v=773825960bdc";
+import { chipName } from "./console-model.js?v=773825960bdc";
+import { footNotes, splitLines, whyHtml } from "./foot-notes.js?v=773825960bdc";
+import { barHtml, savedHtml, summaryHtml, fullHtml, rippleHtml, footHtml, doubtsHtml } from "./scenario-view.js?v=773825960bdc";
 
 const ET = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
 const etTime = (iso) => {
