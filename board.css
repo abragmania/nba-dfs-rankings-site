@@ -230,7 +230,6 @@ td.gp.val{font-weight:500;color:color-mix(in srgb,var(--tx) 88%,var(--p))}
 body .top.top .pnstat .pnsum,body .top.top .pnstat .pnsum:hover{gap:0.4375rem;padding:0;border:0;background:none;color:var(--tx);font-weight:500}
 body .top.top .pnfresh{display:flex;flex-direction:column;line-height:1.2;white-space:nowrap;text-align:left}
 body .top.top .pnfresh b{font-weight:800}
-body .top.top .pnfnote{color:var(--am)}
 body .top.top .pnstat.fred .pnfresh,body .top.top .pnstat.famber .pnfresh{color:var(--rd)}
 body .top.top .pnstat.fred .pnfresh>span:first-child,body .top.top .pnstat.famber .pnfresh>span:first-child{font-weight:800}
 body .top.top .pnwarn.ok,body .top.top .pnstat.fred .pnwarn,body .top.top .pnstat.famber .pnwarn{display:none} /* one dot: a second, red, only for a problem the words do not already say */
@@ -324,7 +323,20 @@ tr.excl td{opacity:.3}tr.excl.isout.isdoubt td{opacity:.7} /* no name is ever st
 .top .pnpanel .pnup:hover:not(:disabled){border-color:var(--tx);color:var(--tx)}
 .top .pnpanel .pnup:disabled{opacity:.6;cursor:progress}
 .top .pnpanel .pnupline.bad{color:var(--rd)}
-/* What the dropdown says to him (pull-causes.js): one plain line a cause, red only for a problem; everything else behind one closed line at the bottom. */
+/* The sources (pull-sources.js): a dot, the name, its time or what is wrong, and Refresh, in columns; amber for one that is behind, red only for a sign-in only he can renew. */
+.top .pnsrcs{display:grid;grid-template-columns:auto max-content minmax(max-content,1fr) auto;column-gap:0.5rem;row-gap:0.1875rem;align-items:center;padding:0.125rem 0 0.375rem;margin-bottom:0.25rem;border-bottom:1px solid var(--ln);white-space:nowrap}
+.top .pnsrcs.pnplain{grid-template-columns:auto max-content minmax(max-content,1fr)}
+.top .pnsrcrow{display:contents}
+.top .pnsrcrow i{width:0.4375rem;height:0.4375rem;border-radius:50%;background:var(--dim)}
+.top .pnsrcrow span{color:var(--mu)}
+.top .pnsrcrow b{font-weight:600;color:var(--tx)}
+.top .pnsrcrow.current i{background:var(--gr)}
+.top .pnsrcrow:is(.behind,.failed,.reading) i{background:var(--am)}
+.top .pnsrcrow:is(.behind,.failed,.reading) b{color:var(--am)}
+.top .pnsrcrow.signin i{background:var(--rd)}
+.top .pnsrcrow.signin b{color:var(--rd)}
+.top .pnsrcrow.none b{color:var(--dim)}
+/* What the dropdown says to him (pull-causes.js): one plain line a cause,red only for a problem; everything else behind one closed line at the bottom. */
 .top .pnsay{padding:0.125rem 0;line-height:1.4;color:var(--mu)}
 .top .pnsay.bad{color:var(--rd);font-weight:600}
 .top .pnnow{display:flex;align-items:center;gap:0.375rem;padding:0.125rem 0;font-weight:700;color:var(--tg,var(--mu))}

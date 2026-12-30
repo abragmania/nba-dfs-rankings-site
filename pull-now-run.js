@@ -1,5 +1,5 @@
 // The Pull now controller: createPullNow, which wires the button, the status poll, the upload and the panel, moved out of pull-now.js.
-import { postSalaryFile, pickCsv } from "./salary-upload-ui.js?v=38e4b702f865";
+import { postSalaryFile, pickCsv } from "./salary-upload-ui.js?v=4c9076169ec5";
 import {
   keepPanelInWindow,
   pullLine,
@@ -10,15 +10,15 @@ import {
   statHtml,
   freshHtml,
   pullNowHtml,
-  lightKey,
   lineHtml,
   shouldReload,
   withPressLast,
   lineTone,
   earlyLine,
   STATUS_POLL_MS,
-} from "./pull-now.js?v=38e4b702f865";
+} from "./pull-now.js?v=4c9076169ec5";
 
+const READING_MS = 2_000; // while a source is being read the status is asked for this often, so the row's "reading" ends with the read
 const MORE_PRESSES = 3; // presses sent to the app beside the one running: each is a request the browser holds open, and it holds only six to one app
 
 export function createPullNow({
@@ -43,6 +43,7 @@ export function createPullNow({
     line: "",
     lineCls: "",
     actions: [],
+    asked: {}, // the sources whose Refresh he pressed and no status has taken up yet: { id: true } (pull-sources.js)
     status: null,
     statusErr: null,
     open: false,
@@ -59,6 +60,7 @@ export function createPullNow({
     lastLineHtml = null,
     lastFoot = "",
     presses = 0,
+    watching = null, // the quick status reads while a source is being read
     lineSlate = null; // the slate on show at the last press, whose result the line is
   const slateShown = () => shown?.()?.name ?? null;
   const more = []; // presses made while one runs, already sent to the app, which joins them (server/pullnow/press.js): their answers are shown after the one before
@@ -73,7 +75,6 @@ export function createPullNow({
     if (!btn) return;
     const b = buttonView(s),
       level = freshnessOf(s).level;
-    btn.classList?.toggle("fa", level === "amber");
     btn.classList?.toggle("fr", level === "red");
     btn.classList?.toggle("pnbusy", level === "busy");
     btn.textContent = b.text;
@@ -129,8 +130,47 @@ export function createPullNow({
         polling = null;
       }
       drawStat();
+      watchReads();
     })();
     return polling;
+  }
+  const reading = () => Object.values(s.status?.refresh ?? {}).some((r) => r?.reading);
+  /** While the app reads a source, on his press or by itself, the status is read every READING_MS; when it ends the page looks for new numbers. */
+  function watchReads() {
+    if (watching !== null || !reading()) return;
+    watching =
+      every?.(async () => {
+        await poll(true);
+        if (reading() || watching === null) return;
+        stop?.(watching);
+        watching = null;
+        await reload?.();
+      }, READING_MS) ?? null;
+  }
+  /** Refresh beside one source: "reading" from the press, then what the status says of it. */
+  async function refreshSource(id) {
+    if (s.site || s.asked[id]) return;
+    s.asked[id] = true;
+    drawStat();
+    const at = shown?.();
+    let why = null;
+    try {
+      const r = await fetchImpl("/api/pull-now/source", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ source: id, ...(at?.pullable ? { slate: at.name } : {}) }),
+      });
+      if (!r.ok) why = `the app answered ${r.status}`;
+    } catch (e) {
+      why = `no answer from the app (${e.message})`;
+    }
+    if (polling) await polling; // one begun before the press knows nothing of it
+    if (!why) await poll(true);
+    delete s.asked[id];
+    if (why && s.status?.refresh)
+      s.status.refresh[id] = { ...s.status.refresh[id], reading: false, failMs: now(), why };
+    drawStat();
+    if (!why && !reading()) await reload?.(); // read already
   }
   const show = (text, cls = "", actions = []) => {
     s.line = text ?? "";
@@ -230,10 +270,6 @@ export function createPullNow({
     drawStat();
     if (shouldReload(result)) await reload?.();
     if (pollMs) await poll(true);
-    if (runner) {
-      s.heldLight = lightKey(s);
-      drawStat();
-    } // the site's badge cannot clear by itself, so the press's result stays until the published read moves
     // The site's press then watches for its publish on Pages, capped (site-pull.js follow): once served the page takes it and the line says "New numbers live.", else why not (Adam 3:56 PM 12-07).
     if (runner?.follow && result?.follow) {
       const say = (w, end = null) => {
@@ -250,7 +286,6 @@ export function createPullNow({
           }
           if (s.lineFile) s.upload = { busy: false, line: w, cls: lineTone(end) };
           show(w, lineTone(end), runner.actions?.(end) ?? []);
-          s.heldLight = lightKey(s);
         }
         drawStat();
       };
@@ -300,6 +335,11 @@ export function createPullNow({
     } // the badge is Pull now: the same function and the same lock
     if (e.target?.closest?.("[data-pn-upload]")) {
       if (s.app && !s.upload?.busy && !(s.site && s.running)) pickCsv(doc, upload);
+      return;
+    }
+    const source = e.target?.closest?.("[data-pn-source]")?.dataset?.pnSource;
+    if (source) {
+      refreshSource(source);
       return;
     }
     if (e.target?.closest?.("[data-pn-toggle]")) {

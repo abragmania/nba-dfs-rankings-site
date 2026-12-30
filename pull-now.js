@@ -3,24 +3,24 @@
 // brought new numbers, `reload` is the board's own in-page refresh (slate-refresh.js createRefresher().tick): never a page reload, his typed
 // numbers, picks, tab, console work and scroll stay. The header is redrawn whole (board.js renderTop), so the button and the line are drawn from
 // this module's state each time; the line's box is always there, its width fixed, so nothing moves when its words change.
-import { esc, shortTime, twogunStamp, etStamp } from "./board-util.js?v=38e4b702f865";
-import { sourcesSection, sectionsHtml, problemsOf, htmlSection } from "./foot-sections.js?v=38e4b702f865";
-import { uploadBlockHtml } from "./salary-upload-ui.js?v=38e4b702f865"; // the dropdown's Upload salary file (Adam 1:18 PM 12-04), on the site too (Adam 10:21 AM 12-09)
-import { freshnessOf, headerView, dayHtml, AUTO_NOT_RUN, SIGN_IN } from "./pull-now-fresh.js?v=38e4b702f865";
-import { badgeView } from "./pull-now-badge.js?v=38e4b702f865";
-import { shownOf, nextPullWords } from "./pull-causes.js?v=38e4b702f865";
-export { badgeView, publishedChanges } from "./pull-now-badge.js?v=38e4b702f865";
+import { esc, shortTime, twogunStamp, etStamp } from "./board-util.js?v=4c9076169ec5";
+import { sourcesSection, sectionsHtml, problemsOf, htmlSection } from "./foot-sections.js?v=4c9076169ec5";
+import { uploadBlockHtml } from "./salary-upload-ui.js?v=4c9076169ec5"; // the dropdown's Upload salary file (Adam 1:18 PM 12-04), on the site too (Adam 10:21 AM 12-09)
+import { freshnessOf, headerView, dayHtml, AUTO_NOT_RUN, SIGN_IN } from "./pull-now-fresh.js?v=4c9076169ec5";
+import { badgeView } from "./pull-now-badge.js?v=4c9076169ec5";
+import { shownOf, nextPullWords } from "./pull-causes.js?v=4c9076169ec5";
+import { sourcesHtml, sourceProblems } from "./pull-sources.js?v=4c9076169ec5";
+export { badgeView, publishedChanges } from "./pull-now-badge.js?v=4c9076169ec5";
 export {
   FRESH_WINDOW_MS,
   FRESH_AMBER_MS,
   PRESS_SKEW_MS,
-  FRESH_RED_MS,
   firstTipOf,
   allStarted,
   ageWords,
   freshnessOf,
-} from "./pull-now-fresh.js?v=38e4b702f865";
-export { createPullNow } from "./pull-now-run.js?v=38e4b702f865";
+} from "./pull-now-fresh.js?v=4c9076169ec5";
+export { createPullNow } from "./pull-now-run.js?v=4c9076169ec5";
 
 /** An open pull panel stays inside the window (walk-through 12-04, item 9): the panel opens leftward from the chip's right edge, so when the header wraps and the Pull now group lands at the left it ran off the left edge. Measured after each draw and moved sideways by the shortfall. Only a real browser measures (a stand-in document has no layout). */
 export function keepPanelInWindow(doc, margin = 8) {
@@ -307,11 +307,14 @@ export function buildSources({
   const news = (label, text, miss) => row(label, text, text ? null : (noNews ?? miss));
   const ed = nba?.edition;
   rows.push(
-    news(
-      "Basketball Monster checked",
-      bbm?.checkedMs ? etStamp(bbm.checkedMs) : null,
-      "unknown (no saved check for this slate)",
-    ),
+    {
+      ...news(
+        "Basketball Monster checked",
+        bbm?.checkedMs ? etStamp(bbm.checkedMs) : null,
+        "unknown (no saved check for this slate)",
+      ),
+      atMs: bbm?.checkedMs, // the source's own line (pull-sources.js), as the NBA report's below
+    },
     news(
       "Basketball Monster last change",
       bbm?.changedMs ? etStamp(bbm.changedMs) : null,
@@ -322,11 +325,14 @@ export function buildSources({
       ed ? `${ed.label ? `${ed.label} edition` : `edition published ${etClock(ed.publishedMs)}`}` : null,
       "unknown (no saved report edition for this slate)",
     ),
-    news(
-      "NBA report checked",
-      nba?.checkedMs ? etStamp(nba.checkedMs) : null,
-      "unknown (no saved report check for this slate)",
-    ),
+    {
+      ...news(
+        "NBA report checked",
+        nba?.checkedMs ? etStamp(nba.checkedMs) : null,
+        "unknown (no saved report check for this slate)",
+      ),
+      atMs: nba?.checkedMs,
+    },
   );
   if (entry) {
     const covered = new Set(["TwoGun database row", "projected ownership (database row)"]);
@@ -457,14 +463,14 @@ export const footSectionsOf = (s) => {
 
 /**
  * Everything flagged, in each source's own words, for the block that opens the Details: what the sections tagged as a problem at their source (foot-sections.js problemsOf), then the freshness tag's words when
- * it is red or amber, then the inputs past their window. Which of it Adam sees, and in what words, is pull-causes.js's alone. Pure.
+ * it is red, then each source that is not current (pull-sources.js), then the inputs past their window. Which of it Adam sees, and in what words, is pull-causes.js's alone. Pure.
  * The tag is asked as if games were still to start: the Details keep the raw line of a failed or old pull all night, for the lead.
  */
 export function problemListOf(s) {
   const out = problemsOf(footSectionsOf(s)),
     f = freshnessOf({ ...s, allStarted: false });
-  if (f.level === "red" || f.level === "amber") out.push(f.text);
-  if (f.note) out.push(f.note); // a source the last pull could not read
+  if (f.level === "red") out.push(f.text);
+  out.push(...sourceProblems({ ...s, allStarted: false }));
   out.push(...(s.status?.staleInputs ?? []).filter((t) => typeof t === "string" && t)); // inputs past their refresh window (slate/input-ages.js; Adam 8:12 PM 12-14)
   return out;
 }
@@ -488,7 +494,8 @@ function panelHtml(s) {
     f = freshnessOf(s);
   const out = [
     '<button type="button" class="pnx" data-pn-toggle aria-label="Close"></button>', // shown on the phone only, its words drawn by phone.css, so the panel's own text stays what it says
-    `<div class="pnnow ${f.cls}"><i class="pndot"></i><span>${dayHtml(f.text)}${noteHtml(f)}</span></div>`,
+    `<div class="pnnow ${f.cls}"><i class="pndot"></i><span>${dayHtml(f.text)}</span></div>`,
+    sourcesHtml(s), // each source current or behind (pull-sources.js)
     ...shownOf(s).map(
       (c) => `<div class="pnsay ${c.tone}"${c.tone === "bad" ? ' role="alert"' : ""}>${esc(c.text)}</div>`,
     ),
@@ -684,17 +691,11 @@ function dotHtml(s) {
   return `<i class="pnwarn ${n ? "bad" : "ok"}" title="${title}"></i>`;
 }
 
-/** In the dropdown's headline, what the last pull could not read, beside its time and in amber: "TwoGun: 11:52 AM copy, new read failed"; "" with nothing missed. Pure. */
-const noteHtml = (f) =>
-  f.note ? ` <span class="pnsrc" style="display:block;font-size:0.88em;color:var(--am)">${dayHtml(f.note)}</span>` : "";
-
-/** The header's line at every size: headerView's parts, then the unread source in amber. Pure. */
-export function freshHtml(s) {
-  const { parts, note } = headerView(s);
-  const spans = parts.map((p) => `<span>${esc(p.say)}${p.time ? ` <b>${esc(p.time)}</b>` : ""}</span>`);
-  if (note) spans.push(`<span class="pnfnote">${esc(note)}</span>`);
-  return spans.join("");
-}
+/** The header's line at every size: headerView's parts. Pure. */
+export const freshHtml = (s) =>
+  headerView(s)
+    .parts.map((p) => `<span>${esc(p.say)}${p.time ? ` <b>${esc(p.time)}</b>` : ""}</span>`)
+    .join("");
 
 /** The status summary line and, when open, its panel. Always drawn (its box is reserved), so a header redraw keeps it. Pure. */
 export function statHtml(s) {
@@ -703,11 +704,8 @@ export function statHtml(s) {
   return `<span id="pullNowStat" class="pnstat${f.cls ? ` ${f.cls}` : ""}"><button type="button" class="pnsum" data-pn-toggle aria-expanded="${s.open ? "true" : "false"}"${f.title ? ` title="${esc(f.title)}"` : ""}><i class="pndot"></i><span class="pnsumtext" hidden>${dayHtml(f.text)}</span><span class="pnfresh">${freshHtml(s)}</span>${dotHtml(s)}<span class="pncaret"></span></button>${s.open ? panelHtml(s) : ""}</span>`;
 }
 
-/** The Pull now button's extra class from the tag: " fa" (amber outline) or " fr" (red outline), else "". Pure. */
-const btnTone = (s) => {
-  const l = freshnessOf(s).level;
-  return l === "amber" ? " fa" : l === "red" ? " fr" : "";
-};
+/** The Pull now button's extra class from the tag: " fr" (red outline), else "". Pure. */
+const btnTone = (s) => (freshnessOf(s).level === "red" ? " fr" : "");
 
 /** The button and its status and line for the header, from the module's state, so a header redraw keeps all three. Pure. */
 export function pullNowHtml(s) {
@@ -716,18 +714,16 @@ export function pullNowHtml(s) {
   return `<span class="pngroup"><button id="pullNowBtn" class="lsw pullnow${btnTone(s)}${busy}" title="${esc(b.title)}"${b.disabled ? " disabled" : ""}>${esc(b.text)}</button><span class="pnbox">${statHtml(s)}${lineHtml(s)}</span></span>`;
 }
 
-/** Which published read a light answer is from: the slate and the read's time. Pure. */
-export const lightKey = (s) => `${s.status?.slate ?? ""}|${s.status?.light?.atMs ?? ""}`;
+/** The light check's answer as the badge says it: TwoGun moves its board all night and the app pulls it by itself, so its changes are the dropdown's alone, and so is all of the public site's. Pure. */
+const badgeLight = (light) =>
+  !light || light.site ? null : { ...light, changes: (light.changes ?? []).filter((c) => c?.source !== "twogun") };
 
 /** The line's box alone: always present, empty until a run ends; the site's key controls sit at its end. The light check's badge takes the same place, so nothing else moves, except that a failed press keeps its words and the badge is hidden while a pull runs. Pure. */
 export function lineHtml(s) {
   const actions = (s.actions ?? [])
     .map((a, i) => `<button type="button" class="pnact" data-pn-action="${i}">${esc(a.label)}</button>`)
     .join("");
-  const badge =
-    s.running || s.allStarted || s.lineCls === "bad" || (s.heldLight != null && s.heldLight === lightKey(s))
-      ? null
-      : badgeView(s.status?.light); // heldLight: the site's press keeps its result line until the next slate or publish; with every game started nothing asks for a pull
+  const badge = s.running || s.allStarted || s.lineCls === "bad" ? null : badgeView(badgeLight(s.status?.light)); // with every game started nothing asks for a pull
   if (badge)
     return `<span id="pullNowLine" class="pnline pnhasbadge" role="status" aria-live="polite"><button type="button" id="pullNowBadge" class="pnbadge" title="${esc(badge.title)}"${buttonView(s).disabled ? " disabled" : ""}>${esc(badge.text)}</button>${actions}</span>`;
   return `<span id="pullNowLine" class="pnline${s.lineCls ? ` ${s.lineCls}` : ""}" role="status" aria-live="polite"${s.line ? ` title="${esc(s.line)}"` : ""}><span class="pntext">${esc(s.line ?? "")}</span>${actions}</span>`;
