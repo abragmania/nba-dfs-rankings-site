@@ -5,10 +5,10 @@
 // What he presses on a man, Lock, Exclude, In or Out, is a list in this page's memory and nothing else (cash-temp.js): no other tab reads it, no press saves anything, and leaving the screen and
 // coming back keeps it until Start over, another slate or a reload. The one thing that saves is Use as my working lineup, through the panel's own path.
 // The search is asked of the server only when what it reads changes (cash-share.js), in two steps: the untouched board, which the changes are compared with, then the same board with his changes.
-import { cashRanks, rankedLineup, leaveOut, questionOf, questionNow } from "./cash-rank.js?v=a88ab51aba71";
-import { createShareAsk } from "./cash-share.js?v=a88ab51aba71";
-import { cashContext, screenNotes } from "./cash-notes.js?v=a88ab51aba71";
-import { placeByPosition, COLUMNS } from "./cash-place.js?v=a88ab51aba71";
+import { cashRanks, rankedLineup, leaveOut, questionOf, questionNow } from "./cash-rank.js?v=5590d42824dc";
+import { createShareAsk } from "./cash-share.js?v=5590d42824dc";
+import { cashContext, screenNotes } from "./cash-notes.js?v=5590d42824dc";
+import { placeByPosition, COLUMNS } from "./cash-place.js?v=5590d42824dc";
 import {
   stageHtml,
   mustHtml,
@@ -25,21 +25,21 @@ import {
   quietColumnHtml,
   SHOWN,
   noteText,
-} from "./cash-cards.js?v=a88ab51aba71";
-import { IPAD_QUERY } from "./columns.js?v=a88ab51aba71";
-import { footHtml } from "./cash-foot.js?v=a88ab51aba71";
-import { liveHtml, seatedLineup, breaksList, spotProblem } from "./cash-live.js?v=a88ab51aba71";
-import { press, has, idsOf, changesSearch, settle, savedNotHere, bringSaved, lineupChange } from "./cash-temp.js?v=a88ab51aba71";
-import { createWhatifLayer } from "./whatif-page.js?v=a88ab51aba71";
-import { MAX_LAYER } from "./whatif-layer.js?v=a88ab51aba71";
-import { timeWords, keptWords, OUT_OF_REACH } from "./cash-time.js?v=a88ab51aba71";
-import { tipSpan } from "./check-clock.js?v=a88ab51aba71";
-import { inMode } from "./mode-rows.js?v=a88ab51aba71";
-import { filterPlayers } from "./filters.js?v=a88ab51aba71";
-import { fitMen, fitNames } from "./fit-names.js?v=a88ab51aba71";
-import { keepFocus, slateRefMs, remScale } from "./board-util.js?v=a88ab51aba71";
-import { createHeads } from "./head-src.js?v=a88ab51aba71";
-import { createOddsClock } from "./q-odds.js?v=a88ab51aba71";
+} from "./cash-cards.js?v=5590d42824dc";
+import { IPAD_QUERY } from "./columns.js?v=5590d42824dc";
+import { footHtml } from "./cash-foot.js?v=5590d42824dc";
+import { liveHtml, seatedLineup, breaksList, spotProblem } from "./cash-live.js?v=5590d42824dc";
+import { press, has, idsOf, changesSearch, settle, savedNotHere, bringSaved, lineupChange } from "./cash-temp.js?v=5590d42824dc";
+import { createWhatifLayer } from "./whatif-page.js?v=5590d42824dc";
+import { MAX_LAYER } from "./whatif-layer.js?v=5590d42824dc";
+import { timeWords, keptWords, OUT_OF_REACH } from "./cash-time.js?v=5590d42824dc";
+import { tipSpan } from "./check-clock.js?v=5590d42824dc";
+import { inMode } from "./mode-rows.js?v=5590d42824dc";
+import { filterPlayers } from "./filters.js?v=5590d42824dc";
+import { fitMen, fitNames } from "./fit-names.js?v=5590d42824dc";
+import { keepFocus, slateRefMs, remScale } from "./board-util.js?v=5590d42824dc";
+import { createHeads } from "./head-src.js?v=5590d42824dc";
+import { createOddsClock } from "./q-odds.js?v=5590d42824dc";
 
 const TAB_COLUMNS = { ALL: COLUMNS, UTIL: COLUMNS, G: ["PG", "SG"], F: ["SF", "PF"] };
 /** The columns a position chip shows, and whether each is shown whole. Pure. */
@@ -48,6 +48,19 @@ export const columnsFor = (tab, open) =>
     pos: k,
     open: COLUMNS.includes(tab) || open.has(k),
   }));
+
+/** A phone or an upright tablet has no room for five columns: a bar of positions stands on top and one is on show at a time, so PF and C are one press away, never a scroll (Adam 11:27 AM 12-30). */
+const ONE_QUERY = "(max-width:1023px)";
+/** The cards' width, px, under which five columns take slim cards (cash.css, the container rule of the same width). */
+const SLIM_PX = 1200;
+/** The bar's buttons: the phone's first is the best lineup, which has no room beside the cards there. Pure. */
+export const jumpList = (phone) => [...(phone ? ["LINEUP"] : []), ...COLUMNS];
+/** What the bar has on show: his press, else its first. Pure. */
+export const jumpAt = (phone, pressed) => (jumpList(phone).includes(pressed) ? pressed : jumpList(phone)[0]);
+const jumpHtml = (phone, at) =>
+  `<nav class="ck-jump" aria-label="Positions">${jumpList(phone)
+    .map((k) => `<button data-ckjump="${k}" aria-pressed="${k === at}">${k === "LINEUP" ? "Lineup" : k}</button>`)
+    .join("")}</nav>`;
 
 /** How long the time line says a Re-run changed nothing. */
 const SAME_MS = 10_000;
@@ -398,18 +411,25 @@ export function createCashView({
       .filter((e) => e && kept(e)); // best first
     const sat = sitting.map((id) => cashRows().byId.get(id)).filter(Boolean),
       columnOf = (p) => st.column.get(String(p.dk_id)) ?? COLUMNS.find((k) => p.positions?.includes(k)),
-      shown = columnsFor(S.tab, st.open);
-    // An iPad draws every play as the same compact card (no bigger one heading a column), and says a teammate's "X OUT" line once for a team, on its first card
-    const flat = globalThis.matchMedia?.(IPAD_QUERY).matches === true,
+      phone = globalThis.document?.body?.classList?.contains?.("phone") === true,
+      one = phone || globalThis.matchMedia?.(ONE_QUERY).matches === true,
+      at = one ? jumpAt(phone, st.jump) : null,
+      shown = at && at !== "LINEUP" ? [{ pos: at, open: st.open.has(at) }] : at ? [] : columnsFor(S.tab, st.open);
+    if (globalThis.document?.body?.dataset) {
+      if (at) document.body.dataset.ckjump = at === "LINEUP" ? "lineup" : "pos";
+      else delete document.body.dataset.ckjump;
+    }
+    // An iPad and a narrow window draw every play as the same compact card (no bigger one heading a column), and says a teammate's "X OUT" line once for a team, on its first card
+    const flat =
+        globalThis.matchMedia?.(IPAD_QUERY).matches === true || (el.clientWidth > 0 && el.clientWidth <= SLIM_PX),
       said = new Set();
     // a phone draws a lock as two lines above the best lineup, its card behind the arrow
-    const phone = globalThis.document?.body?.classList?.contains?.("phone") === true,
-      lockCard = (e) =>
-        !phone
-          ? stageCardHtml(e, notesOf(e), x)
-          : st.wide.has(String(e.r.p.dk_id))
-            ? mustOpenHtml(e, notesOf(e), x)
-            : mustHtml(e, x);
+    const lockCard = (e) =>
+      !phone
+        ? stageCardHtml(e, notesOf(e), x)
+        : st.wide.has(String(e.r.p.dk_id))
+          ? mustOpenHtml(e, notesOf(e), x)
+          : mustHtml(e, x);
     const cardNotes = (e) =>
       notesOf(e).filter((n) => {
         const text = noteText([n]),
@@ -443,7 +463,7 @@ export function createCashView({
     const down = got.error && OUT_OF_REACH.test(got.error) ? "the app could not be reached" : got.error;
     paintDeck(
       !quiet,
-      `${quiet ? "" : stageHtml(locks, lockCard)}<div class="ck-cols" style="--cols:${shown.length}">${cols.join("")}</div>` +
+      `${at ? jumpHtml(phone, at) : ""}${quiet ? "" : stageHtml(locks, lockCard)}<div class="ck-cols" style="--cols:${shown.length}">${cols.join("")}</div>` +
         footHtml(res, {
           open: st.notes,
           report: S.slate.nba_report ?? null,
@@ -612,16 +632,20 @@ export function createCashView({
   }
   function onPress(e, from) {
     const t = e.target.closest(
-      "[data-ck],[data-ckall],[data-ckwide],[data-ckover],[data-ckbring],[data-ckuse],[data-ckrerun]",
+      "[data-ck],[data-ckall],[data-ckjump],[data-ckwide],[data-ckover],[data-ckbring],[data-ckuse],[data-ckrerun]",
     );
     if (!t || t.disabled) return;
     st.from = from;
-    const { ck, man, ckall, ckwide } = t.dataset;
+    const { ck, man, ckall, ckwide, ckjump } = t.dataset;
     if (ck) {
       const next = press(st.list, ck, man, { questionable: questionable(man) }),
         unlocked = ck === "out" && has(st.list, "lock", man) && has(next, "out", man);
       if (idsOf(next, "out").length > MAX_LAYER) toast(`At most ${MAX_LAYER} men can be out on this screen at once.`);
       else change(next, unlocked ? [`${nameOf(man)} was locked; he is out, so the lock is off.`] : []);
+    } else if (ckjump) {
+      st.jump = ckjump;
+      draw();
+      window.scrollTo(0, 0);
     } else if (ckall) {
       if (!st.open.delete(ckall)) st.open.add(ckall);
       draw();

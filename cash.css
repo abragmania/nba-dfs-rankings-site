@@ -126,7 +126,6 @@ body.light .ck-wm{opacity:.22}
 .ck-none{padding:0.5rem 0.25rem;font-size:0.8125rem;color:var(--dim)}
 .ck-more{display:block;margin:0.5rem auto 0;padding:0.1875rem 0.75rem;border:0;background:none;font-size:0.875rem;color:var(--mu)}
 .ck-more:hover{color:var(--am)}
-@container (max-width:71.9rem){.ck-cols{grid-template-columns:repeat(auto-fill,minmax(15rem,1fr))}}
 
 /* A lock in his own column */
 .ck-slim{display:flex;flex-wrap:wrap;align-items:center;gap:0.25rem 0.5rem;min-width:0;padding:0.3125rem 0.625rem;border:1px solid var(--am);border-radius:0.25rem;background:color-mix(in srgb,var(--am) 12%,var(--p));font-size:0.9375rem;font-weight:700}
@@ -350,7 +349,6 @@ body.phone.cash-on .fbar .tabs button{min-height:2.75rem;min-width:2.75rem}
   body.cash-on:not(.phone) .live .lv-row{grid-template-columns:1.875rem 3rem minmax(0,1fr) auto;gap:0.375rem;padding-right:0.375rem}
   body.cash-on:not(.phone) .live .lv-row small{white-space:nowrap}
   body.cash-on:not(.phone) .live :is(.lv-tot,.lv-time){flex-wrap:wrap;column-gap:0.625rem}
-  body.cash-on:not(.phone) .cashv .ck-cols{grid-template-columns:repeat(2,minmax(0,1fr))}
   body.cash-on:not(.phone) .cashv .ck-stage[style*="--n:1"]{width:auto} /* one lock takes the cards' whole width, not 60% of it with an empty strip beside */
   /* one card size: every play is the compact card at one height (cash-view.js), its buttons at its foot and each news line on one line, whole on hover */
   body:not(.phone) .cashv .ck-row{grid-template-columns:3.75rem minmax(0,1fr);height:9.25rem;padding:0.5rem 0.625rem}
@@ -380,13 +378,58 @@ body.phone.cash-on .fbar .tabs button{min-height:2.75rem;min-width:2.75rem}
 }
 @media (pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1023px){
   body.cash-on:not(.phone):not(.fs-list) .work,body.cash-on.fs-list:not(.phone) .work{grid-template-columns:minmax(0,1fr) 19rem}
-  /* five positions two across: the fifth takes its whole row, its men two across, no blank half beside it */
-  body.cash-on:not(.phone) .cashv .ck-col:nth-child(5):last-child{grid-column:1 / -1}
-  body.cash-on:not(.phone) .cashv .ck-col:nth-child(5):last-child .ck-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+  /* one position on show, its men two across */
+  body.cash-on:not(.phone) .cashv .ck-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* Five positions side by side at every desktop width and on a sideways iPad, never one under another (Adam 11:27 AM 12-30). Where the columns are narrow the cards are slim (cash-view.js draws no big one):
+   photo, price and ownership in a strip, then the name, his share, the figures beside the stepper, and the four buttons on one line, Lock as its padlock */
+@container (max-width:1200px){
+  body:not(.phone):not([data-ckjump]) .cashv .ck-cols{gap:0.375rem}
+  body:not(.phone):not([data-ckjump]) .cashv .ck-list{grid-template-columns:minmax(0,1fr)}
+  body:not(.phone):not([data-ckjump]) .cashv .ck-col header b{font-size:1.75rem}
+  body:not(.phone):not([data-ckjump]) .cashv .ck-row{display:flex;flex-direction:column;gap:0.1875rem;height:auto;min-height:0;padding:0.375rem}
+  body:not(.phone):not([data-ckjump]) .cashv .ck-row .ck-side{display:flex;align-items:center;gap:0.375rem}
+  body:not(.phone):not([data-ckjump]) .cashv .ck-row .ck-side .ck-cut{width:2.75rem;height:2.25rem}
+  body:not(.phone):not([data-ckjump]) .cashv .ck-row .ck-own{margin-left:auto}
+  body:not(.phone):not([data-ckjump]) .cashv .ck-row .ck-sub{gap:0.25rem}
+  body:not(.phone):not([data-ckjump]) .cashv .ck-row .ck-sub:has(.st) :is(.logo,.chipx){display:none} /* a tagged man's share stays inside his card */
+  body:not(.phone):not([data-ckjump]) .cashv .ck-row .ck-ln{display:grid;grid-template-columns:auto minmax(0,1fr);justify-content:stretch;gap:0 0.375rem;margin-top:0.125rem}
+  body:not(.phone):not([data-ckjump]) .cashv .ck-row .ck-ln>span:nth-child(2){grid-row:2}
+  body:not(.phone):not([data-ckjump]) .cashv .ck-row .ck-ln .ck-mn{grid-column:2;grid-row:1 / 3;justify-self:end}
+  body:not(.phone):not([data-ckjump]) #cashv .ck-row .ck-ln .mstep{height:1.625rem}
+  body:not(.phone):not([data-ckjump]) #cashv .ck-row .ck-ln .mstep .msb{width:1.5rem}
+  body:not(.phone):not([data-ckjump]) .cashv .ck-row .ck-mid>.ck-bs{margin:0.125rem 0 0}
+  body:not(.phone):not([data-ckjump]) .cashv .ck-row .ck-b{min-width:0;padding:0 0.125rem;font-size:0.6875rem}
+  body:not(.phone):not([data-ckjump]) .cashv .ck-row .ck-b.lock{flex:0 0 1.75rem;font-size:0;gap:0}
+  body:not(.phone):not([data-ckjump]) .cashv .ck-row .ck-b.excl{flex:1 1 auto}
+  body:not(.phone):not([data-ckjump]) .cashv .ck-row .ck-io{flex:1 1 40%;margin:0}
+  body:not(.phone):not([data-ckjump]) .cashv .ck-row .ck-io .ck-b{flex:1 1 0;min-width:0}
+  body:not(.phone):not([data-ckjump]) .cashv .ck-row .ck-mid>:is(.ck-note,.ck-odds){margin:0}
 }
 @media (pointer:coarse) and (min-width:1024px) and (min-height:501px) and (max-width:1399px){
-  body.cash-on:not(.phone) .cashv .ck-cols{grid-template-columns:repeat(3,minmax(0,1fr))}
+  body.cash-on:not(.phone):not(.fs-list) .work,body.cash-on.fs-list:not(.phone) .work{grid-template-columns:minmax(0,1fr) 19rem}
+  body:not(.phone):not([data-ckjump]) #cashv .ck-row .ck-ln .mstep{height:2.5rem}
+  body:not(.phone):not([data-ckjump]) #cashv .ck-row .ck-ln .mstep .msb{width:2rem}
+  body:not(.phone):not([data-ckjump]) .cashv .ck-row .ck-b.lock{flex-basis:2.25rem}
 }
+/* a tag or mark in the slim lineup stands over his projection, never on his name or salary */
+@media (pointer:coarse) and (min-width:600px) and (min-height:501px) and (max-width:1399px){
+  body.cash-on:not(.phone) .live .lv-row:has(.lv-marks>*){grid-template-rows:auto auto;align-content:center;row-gap:0}
+  body.cash-on:not(.phone) .live .lv-row:has(.lv-marks>*)>:not(.lv-marks,strong){grid-row:1 / 3}
+  body.cash-on:not(.phone) .live .lv-row:has(.lv-marks>*)>.lv-marks{grid-column:4;grid-row:1;justify-self:end}
+  body.cash-on:not(.phone) .live .lv-row:has(.lv-marks>*)>strong{grid-column:4;grid-row:2;line-height:1.1}
+}
+
+/* The bar of positions on a phone and an upright iPad (cash-view.js jumpHtml): it stays on top as the page scrolls */
+.ck-jump{position:sticky;top:0;z-index:6;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;margin-bottom:0.5rem;border:1px solid var(--am);background:var(--bg)}
+.ck-jump button{min-width:0;min-height:2.75rem;padding:0;border:0;border-right:1px solid var(--ln);background:none;font-size:1.0625rem;font-weight:700;color:var(--tx)}
+.ck-jump button[aria-pressed="true"]{background:var(--am);color:#000}
+@media (max-width:1023px){body.cash-on:not(.lineups-on,.console-on,.cv-on,.ent-on,.gm-on,.inj-on,.log-on,.lsw-on,.minutes-on,.scenario-on) .fbar .posrow{display:none}}
+body.phone.cash-on main.work .ck-jump{order:-3;margin:0}
+body.phone.cash-on[data-ckjump] main.work{row-gap:0.375rem}
+body.phone .ck-jump button:first-child{font-size:0.875rem}
+body.phone.cash-on[data-ckjump="lineup"] main.work :is(.fbar,.ck-cols){display:none}
+body.phone.cash-on[data-ckjump="pos"] main.work :is(.live,.ck-stage){display:none}
 
 body.light .ck-lock{box-shadow:0 0 1.25rem color-mix(in srgb,var(--am) 35%,transparent)}
 body.light :is(.ck-tag,.ck-slim>b,.ck-b.lock.on,.lv-use,.lv-row em){color:#fff}
