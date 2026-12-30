@@ -4,9 +4,9 @@
 // four-game night names only its best game); his opponent among the night's most or least generous at what he does, judged stat by stat (the app has no defence-by-position figures): the most
 // generous a plus, the least a caution. Direction matters: an opponent that turns it over the most means steals for him (a plus); an opponent that forces the most turnovers is a caution, never a
 // plus (that figure, forced_tov, is not on the board yet: no such note is made until it is). Pure: the page draws the parts, each { t (text), tone: null | "out" | "q" | "caution" }.
-// Adam 11:35 AM 12-08: the order is by significance. A key teammate Out or Doubtful (high-usage and/or at his position) leads, in the injury colour ("Jaylen Brown OUT: more usage for him"); a
+// Adam 11:35 AM 12-08: the order is by significance. A key teammate Out or Doubtful (high-usage and/or at his position) leads, in the injury colour ("Jaylen Brown OUT: usage up 5%, +0.04 DK/min (+3.4%)"); a
 // Questionable teammate stays but quiet (plain muted text, no colour) and comes last, because many Questionable men play.
-import { isNum, outFor } from "./figures.js?v=5590d42824dc";
+import { isNum, outFor } from "./figures.js?v=68bba914020c";
 
 /** A teammate who matters: a usual starter or 25+ minutes a game (Adam 1:25-1:30 PM 12-07). */
 export const MATTERS_MIN = 25;
@@ -113,23 +113,25 @@ export function keyMates(p, mates, injOf = () => null) {
     .slice(0, 2);
 }
 
+/** What teammates out add to his minutes, whole and from 1 up: "+3 min"; null with less, or with a figure missing. */
+const minWords = (p) => {
+  const d = isNum(p.minutes) && isNum(p.min_usual) ? Math.round(p.minutes - p.min_usual) : 0;
+  return d >= 1 ? `+${d} min` : null;
+};
 /**
- * How much more usage, from the board's own usage lift on his DK/min (our_rate.effects.usage: the team factor, and the DK/min it adds times his minutes),
- * e.g. "usage up 5%, +0.9 DK points"; a bare "more usage for him" told him nothing he did not know (Adam 5:33 PM 12-25). With no lift on file, the plain words.
+ * How much more usage, from the board's own usage lift (our_rate.effects.usage): the team factor, then what it adds to his DK/min, raw and as a share of his DK/min without it, e.g.
+ * "usage up 10%, +0.07 DK/min (+6.6%)" (Adam 11:38 AM 12-30). null with no lift the figures show: a bare "more usage for him" told him nothing and stood on men whose usage had not moved.
  */
 function usageWords(p) {
   const u = p?.our_rate?.effects?.usage,
-    min = p?.ours?.minutes;
-  if (u?.state !== "on" || !isNum(u.factor) || !isNum(u.dk) || !isNum(min) || u.factor <= 1)
-    return "more usage for him";
-  const pct = Math.round((u.factor - 1) * 100),
-    pts = Math.round(u.dk * min * 10) / 10;
-  return `usage up ${pct < 1 ? "under 1" : pct}%, ${pts >= 0 ? "+" : ""}${pts.toFixed(1)} DK points`;
+    base = isNum(p?.dk_per_min) && isNum(u?.dk) ? p.dk_per_min - u.dk : 0;
+  if (u?.state !== "on" || !isNum(u.factor) || u.factor < 1.005 || base <= 0 || u.dk < 0.005) return null;
+  return `usage up ${Math.round((u.factor - 1) * 100)}%, +${u.dk.toFixed(2)} DK/min (+${((u.dk / base) * 100).toFixed(1)}%)`;
 }
 
 /**
- * The lead note (Adam 11:35 AM 12-08): a key teammate Out or Doubtful, his name and word in the injury colour, then what it means for him: he starts in his place, else more usage for him (a
- * high-usage man), else more minutes at his spot. e.g. "Jaylen Brown OUT: more usage for him". null with none. forMan: the man he starts for (outsNote's pick), so that fact is said here once.
+ * The lead note (Adam 11:35 AM 12-08): a key teammate Out or Doubtful, his name and word in the injury colour, then what it means for him: he starts in his place, else what his usage gains (a
+ * high-usage man out), and the minutes over his usual, always as figures. null when no figure moved. forMan: the man he starts for (outsNote's pick), so that fact is said here once.
  */
 function keyNote(p, keys, forMan, injOf, nameOf = (q) => q.name) {
   if (!keys.length) return null;
@@ -141,17 +143,13 @@ function keyNote(p, keys, forMan, injOf, nameOf = (q) => q.name) {
         ...(i ? [{ t: " and ", tone: null }] : []),
         { t: `${nameOf(q)} ${word(q)}`, tone: "out" },
       ]);
-  const why =
-    forMan && keys.includes(forMan)
-      ? keys.length > 1
-        ? `starts for ${last(forMan)}`
-        : "starts in his place"
-      : keys.some((q) => isNum(q.usage) && q.usage >= HIGH_USAGE)
-        ? usageWords(p)
-        : minutesUp(p)
-          ? "more minutes at his spot"
-          : null; // a position mate out who has not raised his minutes changes nothing that matters (Adam 5:49 PM 12-14)
-  if (why === null) return null;
+  const starts = forMan && keys.includes(forMan),
+    more = minutesUp(p) ? minWords(p) : null; // a position mate out who has not raised his minutes changes nothing that matters (Adam 5:49 PM 12-14)
+  const facts = starts
+    ? [keys.length > 1 ? `starts for ${last(forMan)}` : "starts in his place", minWords(p)]
+    : [keys.some((q) => isNum(q.usage) && q.usage >= HIGH_USAGE) ? usageWords(p) : null, more];
+  const why = facts.filter(Boolean).join(", ");
+  if (!why) return null;
   return { kind: "key_out", parts: [...parts, { t: `: ${why}`, tone: null }] };
 }
 
@@ -185,7 +183,9 @@ function outsNote(p, mates, skip = []) {
         { t: " (out)", tone: null },
       ]
     : [];
-  return outPart.length || forPart.length ? { kind: "outs", parts: [...outPart, ...forPart] } : null;
+  const gain = minWords(p),
+    gainPart = gain ? [{ t: `${forPart.length ? ", " : ": "}${gain}`, tone: null }] : [];
+  return outPart.length || forPart.length ? { kind: "outs", parts: [...outPart, ...forPart, ...gainPart] } : null;
 }
 
 /** A questionable teammate whose status decides his role, or null. A teammate whose tag a confirmed start has settled (settledOf) is not questionable any more. */

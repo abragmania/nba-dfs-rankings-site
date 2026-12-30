@@ -12,16 +12,16 @@
 // in the data repo (the key then also needs Contents read and write there), the cloud job started with salary_upload=<its path> and followed as above.
 // With the pull relay set (relay-pull.js RELAY_ADDRESS, handed in by site.js) a press, an upload and the status go through it and no key is ever asked for; the key and all that is
 // said of it above are then only the way back when the relay is silent and this browser still keeps one. The site repo is public, so its files are read with no key.
-import { adoptFresh } from "./static-api.js?v=5590d42824dc";
-import { poolRowWhy, hasDkId } from "../server/slate/out-pool.js?v=5590d42824dc";
-import { pullLine, buildSources, etStamp, cloudState, newestDone, publishedChanges } from "../pull-now.js?v=5590d42824dc";
-import { isSalarySlate } from "../pull-causes.js?v=5590d42824dc";
-import { feedsOf, feedRows, goodPull, lookReadMs } from "../pull-now-fresh.js?v=5590d42824dc";
-import { slateLabel } from "../board-views.js?v=5590d42824dc";
-import { siteMenu } from "../server/slate/current-slate.js?v=5590d42824dc";
-import { isMainSlate } from "../server/slate/slate-times.js?v=5590d42824dc";
-import { officialLine } from "../official-line.js?v=5590d42824dc";
-import { deployOutcome, deployRunsUrl } from "../deploy-outcome.js?v=5590d42824dc";
+import { adoptFresh } from "./static-api.js?v=68bba914020c";
+import { poolRowWhy, hasDkId } from "../server/slate/out-pool.js?v=68bba914020c";
+import { pullLine, buildSources, etStamp, cloudState, newestDone, publishedChanges } from "../pull-now.js?v=68bba914020c";
+import { isSalarySlate } from "../pull-causes.js?v=68bba914020c";
+import { feedsOf, feedRows, goodPull, lookReadMs } from "../pull-now-fresh.js?v=68bba914020c";
+import { slateLabel } from "../board-views.js?v=68bba914020c";
+import { siteMenu } from "../server/slate/current-slate.js?v=68bba914020c";
+import { isMainSlate } from "../server/slate/slate-times.js?v=68bba914020c";
+import { officialLine } from "../official-line.js?v=68bba914020c";
+import { deployOutcome, deployRunsUrl } from "../deploy-outcome.js?v=68bba914020c";
 import {
   readChosen,
   sendChosen,
@@ -30,7 +30,7 @@ import {
   sentFirst,
   randomTag,
   UPLOAD_ASK,
-} from "./site-upload.js?v=5590d42824dc"; // the site's Upload salary file rides this runner (Adam 10:21 AM 12-09)
+} from "./site-upload.js?v=68bba914020c"; // the site's Upload salary file rides this runner (Adam 10:21 AM 12-09)
 import {
   createRelayPull,
   asGitHubRun,
@@ -41,7 +41,7 @@ import {
   newestPublishMs,
   sayMissed,
   LATE,
-} from "./relay-pull.js?v=5590d42824dc";
+} from "./relay-pull.js?v=68bba914020c";
 
 export const DATA_REPO = "abragmania/NBADFSRankings";
 export const SITE_REPO = "abragmania/nba-dfs-rankings-site";
@@ -149,7 +149,7 @@ import {
   siteCaughtUp,
   runJobsNeeded,
   cloudEntries as siteCloudEntries,
-} from "../cloud-run.js?v=5590d42824dc";
+} from "../cloud-run.js?v=68bba914020c";
 export { runVerdict, NOT_PUBLISHED, notPublishedWhy, siteCaughtUp, runJobsNeeded, siteCloudEntries };
 
 /**
