@@ -1,11 +1,12 @@
 // One team's figures from the separate minutes model (Adam's yes to question M-98, 4:36 PM 12-23), shared by the backtest (tools/minutes2_backtest.mjs) and the Player list's view-only
 // New min column (board-figure.js, Adam 4:48 PM 12-23, question M-100): starters by the rule, the bench by the learned model, the position layer when asked, then the fit to 240.
-import fs from "../../site/shim/fs.js?v=9c3113cace98";
-import path from "../../site/shim/path.js?v=9c3113cace98";
-import { manForm, starterMinutes, spotMinutes, spotsOf } from "./features.js?v=9c3113cace98";
-import { fitGbm } from "./gbm.js?v=9c3113cace98";
-import { needTilt } from "./predict.js?v=9c3113cace98";
-import { secondFigures } from "../../second-minutes.js?v=9c3113cace98";
+import fs from "../../site/shim/fs.js?v=d075b20821cb";
+import path from "../../site/shim/path.js?v=d075b20821cb";
+import { manForm, starterMinutes, spotMinutes, spotsOf } from "./features.js?v=d075b20821cb";
+import { fitGbm } from "./gbm.js?v=d075b20821cb";
+import { needTilt } from "./predict.js?v=d075b20821cb";
+import { secondFigures } from "../../second-minutes.js?v=d075b20821cb";
+import { isMainSlate } from "../slate/slate-times.js?v=d075b20821cb";
 
 export const MIN_TRAIN_ROWS = 200; // fewer bench rows than this before a night and no model is fitted for it
 
@@ -32,14 +33,14 @@ export function leagueStarterMinutes(games, night) {
 }
 
 /**
- * DraftKings' positions joined to box-score ids through each slate's boxscore.json (dk_id with bbr_id) and slate.json (dk_id with positions): Map bbr -> spots. Also lists the slates that have a
+ * DraftKings' positions joined to box-score ids through each main slate's boxscore.json (dk_id with bbr_id) and slate.json (dk_id with positions): Map bbr -> spots. Also lists the slates that have a
  * boxscore.json. A slate whose files cannot be read is named in `skipped`.
  */
 export function slatePositions(slatesDir) {
   const spotByBbr = new Map(),
     withBox = [],
     skipped = [];
-  for (const s of fs.existsSync(slatesDir) ? fs.readdirSync(slatesDir).sort() : []) {
+  for (const s of fs.existsSync(slatesDir) ? fs.readdirSync(slatesDir).filter(isMainSlate).sort() : []) {
     const dir = path.join(slatesDir, s),
       boxFile = path.join(dir, "boxscore.json"),
       slateFile = path.join(dir, "slate.json");

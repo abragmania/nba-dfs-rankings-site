@@ -1,10 +1,14 @@
 // A slate's lock and tips, and the one tip rule (Adam 11-18: each team takes late news until its own game tips). Pure, and under server/ so the site's browser modules (server/slate/resend.js)
 // load it as it is; tools/board_day.mjs re-exports it for the tools.
-import { tipMs, slateRefMs } from "../../board-util.js?v=9c3113cace98";
+import { tipMs, slateRefMs } from "../../board-util.js?v=d075b20821cb";
 
 /** The key of the one slate a night this app keeps, DraftKings' main Classic slate (`<date>-main`). Its one copy, here so the site's salary-file check names the slate as
  *  the app does (server/slate/salary-file.js; Adam 10:21 AM 12-09); tools/board_day.mjs re-exports it for the tools. */
 export const SLATE_KEY = "main";
+const MAIN_SLATE = new RegExp(`^\\d{4}-\\d{2}-\\d{2}-${SLATE_KEY}$`);
+/** Whether a slate folder's name is a day's main slate. A later slate of the day (`<date>-late`) holds games and men the main one holds too, so whatever learns from or scores past nights
+ *  takes the main slates only, or it would count a night twice. Pure. */
+export const isMainSlate = (name) => MAIN_SLATE.test(String(name));
 
 /** A parsed slate.json's lock and latest game tip in milliseconds, each null on its own when unreadable (a lock with no tips keeps the lock). Pure. */
 export function slateTimes(slate, refMs) {

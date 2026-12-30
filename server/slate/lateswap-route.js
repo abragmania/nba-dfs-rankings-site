@@ -16,20 +16,21 @@
 // screen is behind (a pull or an action came in), so { stale: true, model } comes back and no file is made.
 // Writes go through openSlate (origin and JSON content type) and the slate and saved files are read only after the body has arrived, so
 // overlapping POSTs each apply onto the other's saved result. Every answer carries ms, the time the server spent on it.
-import { refuseCrossSiteRead } from "../lib/origin.js?v=9c3113cace98";
-import { error } from "../../site/shim/log.js?v=9c3113cace98";
-import { throwIfCodeFault } from "../lib/bad-input.js?v=9c3113cace98"; // a kept upload that cannot be read is logged and shown blank; a fault in our code is thrown (lib/bad-input.js)
-import { SLATE_NAME, readLineups, readSlate, readPicks } from "./store.js?v=9c3113cace98";
-import { hisProblem } from "./out-pool.js?v=9c3113cace98";
-import { readSaved, writeSaved, saveUpload, saveExport, listUploads, readUpload } from "./lateswap-store.js?v=9c3113cace98";
-import { readSpotsShown, applySpots, writeSpots } from "./spots.js?v=9c3113cace98";
-import { applyOp, uploadText, syncSpots, exportFile, slateFor } from "../lateswap/screen-ops.js?v=9c3113cace98";
-import { buildModel } from "../lateswap/screen-model.js?v=9c3113cace98";
-import { readEntries } from "../lateswap/entries-csv.js?v=9c3113cace98";
-import { suggestShell } from "../lateswap/shell.js?v=9c3113cace98";
-import { topStamps } from "../../board-util.js?v=9c3113cace98";
-import { figureAsOf } from "../../card.js?v=9c3113cace98";
-import { readNoKind, LATE } from "../lineup/no-list.js?v=9c3113cace98";
+import { refuseCrossSiteRead } from "../lib/origin.js?v=d075b20821cb";
+import { error } from "../../site/shim/log.js?v=d075b20821cb";
+import { throwIfCodeFault } from "../lib/bad-input.js?v=d075b20821cb"; // a kept upload that cannot be read is logged and shown blank; a fault in our code is thrown (lib/bad-input.js)
+import { SLATE_NAME, listSlates, readLineups, readSlate, readPicks } from "./store.js?v=d075b20821cb";
+import { hisProblem } from "./out-pool.js?v=d075b20821cb";
+import { readSaved, writeSaved, saveUpload, saveExport, listUploads, readUpload } from "./lateswap-store.js?v=d075b20821cb";
+import { readSpotsShown, applySpots, writeSpots } from "./spots.js?v=d075b20821cb";
+import { applyOp, uploadText, syncSpots, exportFile, slateFor } from "../lateswap/screen-ops.js?v=d075b20821cb";
+import { buildModel } from "../lateswap/screen-model.js?v=d075b20821cb";
+import { readEntries } from "../lateswap/entries-csv.js?v=d075b20821cb";
+import { readSalaryTable } from "../lateswap/salary-table.js?v=d075b20821cb";
+import { suggestShell } from "../lateswap/shell.js?v=d075b20821cb";
+import { topStamps } from "../../board-util.js?v=d075b20821cb";
+import { figureAsOf } from "../../card.js?v=d075b20821cb";
+import { readNoKind, LATE } from "../lineup/no-list.js?v=d075b20821cb";
 
 export const MAX_UPLOAD = 4 * 1024 * 1024; // an entries file is about 50 KB; the cap is a guard
 
@@ -395,6 +396,23 @@ function exportOp(res, ctx, slate, slateData, saved, body, { sl, nowMs, dirty, e
   });
 }
 
+/** For a file refused because none of its men is on this slate: the sentence naming the day's other slate that has them (a man's DraftKings id differs by slate), or null when none does. */
+function otherSlateWords(slate, text, refusal) {
+  if (!refusal.startsWith("No man in this file is on the slate")) return null;
+  const ids = new Set((readSalaryTable(text).men ?? []).map((p) => p.dk_id));
+  try {
+    for (const { slate: name } of listSlates()) {
+      if (name === slate || !SLATE_NAME.test(name) || name.slice(0, 11) !== slate.slice(0, 11)) continue;
+      if (readSlate(name)?.players.some((p) => ids.has(p.dk_id)))
+        return `These entries are for the ${name.slice(11)} slate. Choose it in the slate menu and drop the file again.`;
+    }
+  } catch (e) {
+    throwIfCodeFault(e); // another slate that cannot be read leaves the plain refusal standing
+    error("late swap: the day's other slates could not be read", { slate, error: e.message });
+  }
+  return null;
+}
+
 function upload(res, ctx, slate, slateData, saved, body, t0) {
   let text = body.text,
     name = typeof body.fileName === "string" ? body.fileName : null;
@@ -423,13 +441,14 @@ function upload(res, ctx, slate, slateData, saved, body, t0) {
   const sl0 = slateNow(res, ctx, slate, slateData);
   if (!sl0) return;
   const r = uploadText(saved, text, sl0, name, new Date(ctx.now()).toISOString());
-  if (r.error)
+  const refused = r.error && (otherSlateWords(slate, text, r.error) ?? r.error);
+  if (refused)
     return saved
-      ? respond(res, ctx, slate, slateData, saved, { refused: r.error }, t0)
+      ? respond(res, ctx, slate, slateData, saved, { refused }, t0)
       : ctx.send(res, 200, {
           has: false,
           slate,
-          refused: r.error,
+          refused,
           uploads: uploadsView(slate),
           nowMs: ctx.now(),
           ms: Date.now() - t0,

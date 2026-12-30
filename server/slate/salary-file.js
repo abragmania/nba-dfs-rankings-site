@@ -4,12 +4,12 @@
 // so the site's browser loads it as it is (tools/publish.mjs modulePlan). RULES.md R2: TwoGun's board is the slate, his salary file the fallback for a night it is not up.
 // The file: DraftKings' own columns (Position, Name + ID, Name, ID, Roster Position, Salary, Game Info, TeamAbbrev; AvgPointsPerGame and Status are never read, R26). A missing
 // column refuses the file, naming it. A row that cannot be used is left out, counted and named with why (G62); more than half the rows unusable refuses the file, naming the count.
-import { parseCsv } from "../lib/csv.js?v=9c3113cace98";
-import { isKnownTeam } from "../../teams.js?v=9c3113cace98";
-import { SLOTS } from "../../slots.js?v=9c3113cace98";
-import { tipMs, slateRefMs, centralText } from "../../board-util.js?v=9c3113cace98";
-import { readGameInfo } from "../lateswap/salary-table.js?v=9c3113cace98";
-import { SLATE_KEY } from "./slate-times.js?v=9c3113cace98";
+import { parseCsv } from "../lib/csv.js?v=d075b20821cb";
+import { isKnownTeam } from "../../teams.js?v=d075b20821cb";
+import { SLOTS } from "../../slots.js?v=d075b20821cb";
+import { tipMs, slateRefMs, centralText } from "../../board-util.js?v=d075b20821cb";
+import { readGameInfo } from "../lateswap/salary-table.js?v=d075b20821cb";
+import { SLATE_KEY } from "./slate-times.js?v=d075b20821cb";
 
 /** The salary file inside a raw pull folder. Its one copy (tools/raw_pulls.mjs and tools/salary_slate.mjs re-export it). */
 export const SALARY_FILE = "dk_salaries.csv";
@@ -28,6 +28,7 @@ export const SALARY_COLUMNS = [
 /** The largest file taken, in the app and on the site alike: a real DraftKings salary file is about 10 KB. */
 export const MAX_UPLOAD = 1024 * 1024;
 const POSITIONS = ["PG", "SG", "SF", "PF", "C"];
+const LATE_KEY = "late"; // the key of a day's later slate, as a TwoGun pull names it (tools/twogun_row.mjs)
 const SALARY_MAX = 50_000;
 const EMPTY = {
   minutes: null,
@@ -129,12 +130,12 @@ export function salaryFileDate(text) {
       `${SALARY_FILE}: its games are on ${count.size} dates (${[...count]
         .sort()
         .map(([d, n]) => `${d}: ${n} rows`)
-        .join(", ")}); a salary file is one night's main slate`,
+        .join(", ")}); a salary file is one night's slate`,
     );
   return [...count.keys()][0];
 }
 
-/** The file's men for the slate `slate` ("<date>-main"): { players, skipped: [why] }. Throws SalaryFileError on a missing column, a file with no men, or more than half its rows unusable. */
+/** The file's men for the slate `slate` ("<date>-main" or "<date>-late"): { players, skipped: [why] }. Throws SalaryFileError on a missing column, a file with no men, or more than half its rows unusable. */
 export function readSalaryFile(text, slate) {
   const { rows } = parsed(text);
   const date = slate.slice(0, 10),
@@ -161,12 +162,53 @@ export function readSalaryFile(text, slate) {
   return { players, skipped };
 }
 
-/** The whole check of the file's text, as the app's upload and the site make it: { date, slate, men, games, skipped: [why] }. Throws SalaryFileError when it cannot be used. */
-export function checkSalaryFile(text) {
+/** The earliest readable tip of rows that carry one, in ms, or null when none reads. Pure. */
+function firstTip(rows, ref) {
+  const tips = rows.map((r) => (typeof r?.tip === "string" ? tipMs(r.tip, ref) : null)).filter(Number.isFinite);
+  return tips.length ? Math.min(...tips) : null;
+}
+
+/**
+ * Whether a file's men are the day's late slate, not its main one. DraftKings gives a man another id on each slate, so most of the file's ids on the main slate is the main slate's file, whatever its
+ * games and times are now (a postponed first game leaves it fewer games and a later start). None there, fewer games than the main slate and a later first one is the late slate's. Anything else is
+ * refused. main: the main slate's slate.json object; with no ids on it the games and times alone decide. Throws SalaryFileError when the file is neither slate's, or has fewer games and the times that
+ * would settle it do not read: a guess of main would replace the main slate's games. Pure.
+ */
+function isLateFile(players, games, main, ref) {
+  const ids = new Set((main.players ?? []).map((p) => String(p.dk_id ?? "")).filter((id) => /^\d+$/.test(id))),
+    on = players.filter((p) => ids.has(p.dk_id)).length;
+  if (on * 2 > players.length) return false;
+  const late = on === 0 && startsLater(players, games, main, ref);
+  if (ids.size && !late)
+    refuse(
+      `the file matches neither the main slate nor a late one: ${on} of its ${players.length} men have the main slate's DraftKings ids, and a late slate's file has none of them, fewer games and a later start`,
+    );
+  return late;
+}
+
+/** Whether a file has fewer games than the main slate, the first of them later than the main slate's first. Throws when the times that would settle it do not read. Pure. */
+function startsLater(players, games, main, ref) {
+  if (games >= new Set(main.games.map((g) => g.game)).size) return false;
+  const first = firstTip(players, ref),
+    mainFirst = firstTip(main.games, ref);
+  if (first === null || mainFirst === null)
+    refuse(
+      "the file has fewer games than the main slate and the start times cannot be read, so its slate is not clear",
+    );
+  return first > mainFirst;
+}
+
+/**
+ * The whole check of the file's text, as the app's upload and the site make it: { date, slate, men, games, skipped: [why] }. main: the main slate of the file's date (its slate.json object), which
+ * tells a late slate's file from the main one's (isLateFile); without it the file is the main slate's. Throws SalaryFileError when it cannot be used.
+ */
+export function checkSalaryFile(text, main = null) {
   const date = salaryFileDate(text),
     slate = `${date}-${SLATE_KEY}`;
-  const { players, skipped } = readSalaryFile(text, slate);
-  return { date, slate, men: players.length, games: new Set(players.map((p) => p.game)).size, skipped };
+  const { players, skipped } = readSalaryFile(text, slate),
+    games = new Set(players.map((p) => p.game)).size;
+  const late = main !== null && isLateFile(players, games, main, slateRefMs(slate));
+  return { date, slate: late ? `${date}-${LATE_KEY}` : slate, men: players.length, games, skipped };
 }
 
 /**

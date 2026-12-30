@@ -14,7 +14,7 @@ body{margin:0;background:var(--bg);color:var(--tx);font:0.8438rem/1.35 "JetBrain
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
 .top{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:0.75rem;padding:0.5rem 0 0.5rem;border-bottom:1px solid var(--ln);white-space:nowrap}
-@media (max-width:2640px){.top{gap:0.375rem 0.5rem}.top .stamps span{padding:0.25rem 0.3125rem}.top .themes button{padding:0.25rem 0.375rem}.top .vtabs button{padding:0.25rem 0.5rem}.top .brand small{display:none}.top select.slate{max-width:11.875rem}}
+@media (max-width:2640px){.top{gap:0.375rem 0.5rem}.top .stamps span{padding:0.25rem 0.3125rem}.top .themes button{padding:0.25rem 0.375rem}.top .vtabs button{padding:0.25rem 0.5rem}.top .brand small{display:none}.top select.slate{padding:0.25rem;max-width:11.875rem}}
 .top .slate.one{background:none;border:0;padding:0.25rem 0.25rem 0.25rem 0.5rem}
 .top .slcap{display:block;font-size:0.5625rem;font-weight:700;letter-spacing:0.09em;text-transform:uppercase;color:var(--mu);line-height:1} /* "Slate" over the date, taking no width: the date stands beside the live clock */
 .top .tclock{font-weight:700;font-size:1rem;color:var(--am);font-variant-numeric:tabular-nums;padding:0.25rem 0.5rem 0.25rem 0.25rem}

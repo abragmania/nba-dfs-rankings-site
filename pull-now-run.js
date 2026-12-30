@@ -1,5 +1,5 @@
 // The Pull now controller: createPullNow, which wires the button, the status poll, the upload and the panel, moved out of pull-now.js.
-import { postSalaryFile, pickCsv } from "./salary-upload-ui.js?v=9c3113cace98";
+import { postSalaryFile, pickCsv } from "./salary-upload-ui.js?v=d075b20821cb";
 import {
   keepPanelInWindow,
   pullLine,
@@ -17,7 +17,7 @@ import {
   lineTone,
   earlyLine,
   STATUS_POLL_MS,
-} from "./pull-now.js?v=9c3113cace98";
+} from "./pull-now.js?v=d075b20821cb";
 
 const MORE_PRESSES = 3; // presses sent to the app beside the one running: each is a request the browser holds open, and it holds only six to one app
 
@@ -32,6 +32,7 @@ export function createPullNow({
   pollMs = doc === globalThis.document ? STATUS_POLL_MS : 0,
   firstTipMs = null,
   started = null, // (nowMs) -> whether every game has started (pull-now-fresh.js allStarted over the board's men)
+  shown = null, // () -> { name, pullable } of the slate on show when the day has more than one, else null: the status and the press are then about that slate
 } = {}) {
   const s = {
     running: false,
@@ -57,7 +58,9 @@ export function createPullNow({
     lastPollMs = -Infinity,
     lastLineHtml = null,
     lastFoot = "",
-    presses = 0;
+    presses = 0,
+    lineSlate = null; // the slate on show at the last press, whose result the line is
+  const slateShown = () => shown?.()?.name ?? null;
   const more = []; // presses made while one runs, already sent to the app, which joins them (server/pullnow/press.js): their answers are shown after the one before
   const tick = () => {
     s.nowMs = now();
@@ -95,7 +98,7 @@ export function createPullNow({
     keepPanelInWindow(doc);
   };
   const appStatus = async () => {
-    const slate = new URLSearchParams(globalThis.location?.search ?? "").get("slate");
+    const slate = slateShown() ?? new URLSearchParams(globalThis.location?.search ?? "").get("slate");
     const r = await fetchImpl(`/api/pull-status${slate ? `?slate=${encodeURIComponent(slate)}` : ""}`, {
       cache: "no-store",
     });
@@ -105,6 +108,7 @@ export function createPullNow({
   };
   /** One status read: paced by pollMs unless forced, skipped while the page is hidden. A failed read keeps the earlier answer and says so. */
   function poll(force = false) {
+    if (!s.running && s.line && lineSlate && slateShown() && lineSlate !== slateShown()) show(""); // the last press was for the slate he left
     if (polling) return polling; // a read in flight answers every caller
     if (doc?.visibilityState === "hidden") return Promise.resolve();
     if (!force && now() - lastPollMs < Math.max(0, pollMs - 500)) return Promise.resolve();
@@ -112,7 +116,12 @@ export function createPullNow({
     polling = (async () => {
       await null; // so the assignment below always lands before this ends
       try {
-        s.status = withPressLast(await (runner?.status ? runner.status() : appStatus()), s.pressLast);
+        let asked, read;
+        do {
+          asked = slateShown();
+          read = await (runner?.status ? runner.status() : appStatus());
+        } while (asked !== slateShown()); // he switched slates while it was read: the answer is about the one he left
+        s.status = withPressLast(read, s.pressLast);
         s.statusErr = null;
       } catch (e) {
         s.statusErr = e?.message ?? "no answer";
@@ -139,11 +148,12 @@ export function createPullNow({
     } // a stand-in element (the tests)
   };
   const appRun = async () => {
+    const at = shown?.();
     try {
       const r = await fetchImpl("/api/pull-now", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: "{}",
+        body: JSON.stringify(at?.pullable ? { slate: at.name } : {}),
       });
       const body = await r.json().catch(() => null);
       if (body?.line) return body;
@@ -158,6 +168,7 @@ export function createPullNow({
   async function press({ file = null } = {}) {
     // file: the site's upload, which rides the site runner's press (site-src/site-pull.js run({ upload }))
     if (s.site && siteWaits(s)) return;
+    lineSlate = slateShown();
     if (s.running) {
       // the app takes the press at once: it joins the pull that runs, or one fresh pull follows it when that one had begun reading before this press
       if (more.length < MORE_PRESSES) more.push(appRun());

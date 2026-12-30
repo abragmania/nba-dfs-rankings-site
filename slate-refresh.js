@@ -1,9 +1,9 @@
 // The board's own refresh: a light check of the slate's pull stamp every 15 seconds while the page is in view (once a minute when it is not), the slate fetched only when the stamp changes, and figures updated in place. Never a page reload.
 // The decisions here are pure and tested in node; createRefresher takes everything it touches as arguments, and board.js owns the drawing.
-import { isoToEastern } from "./board-util.js?v=9c3113cace98";
-import { pullTime } from "./console-render.js?v=9c3113cace98";
-import { cleanWork } from "./worklineup.js?v=9c3113cace98";
-import { goneSlots } from "./lateswap.js?v=9c3113cace98";
+import { isoToEastern } from "./board-util.js?v=d075b20821cb";
+import { pullTime } from "./console-render.js?v=d075b20821cb";
+import { cleanWork } from "./worklineup.js?v=d075b20821cb";
+import { goneSlots } from "./lateswap.js?v=d075b20821cb";
 
 /** Between two checks of a page out of view; check-clock.js has the shorter time of one in view. */
 export const CHECK_MS = 60_000;
@@ -14,23 +14,26 @@ export const CATCH_UP_MS = 8000;
 export const newestSlate = (slates) =>
   Array.isArray(slates) && slates.length ? slates.map((x) => String(x.slate)).reduce((a, b) => (b > a ? b : a)) : null;
 
+/** The slate a plain address opens: the one the app marks active (a day with a main and a late slate), else the newest. Pure. */
+export const defaultSlate = (slates) => slates?.find((s) => s.active)?.slate ?? newestSlate(slates);
+
 const SLATE_NAME = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+$/;
 /**
- * The slate to open: the one a `?slate=` names, else the newest. The menu offers the current slate only (Adam 1:20 PM 12-01), so a past slate is opened by its address alone and
+ * The slate to open: the one a `?slate=` names, else defaultSlate's. The menu offers the current day only (Adam 1:20 PM 12-01), so a past slate is opened by its address alone and
  * is never swapped for another night: any well-formed name is opened, and one that does not exist fails with the app's own "No such slate." (review 12-01, round 2). Pure.
  */
 export const pickSlate = (slates, want) =>
   slates.some((x) => x.slate === want) || (typeof want === "string" && SLATE_NAME.test(want))
     ? want
-    : newestSlate(slates);
+    : defaultSlate(slates);
 
 /** The words the slate menu gives a slate it no longer lists (a past slate opened by its address). */
 export const PAST_SLATE_WORDS = "a past slate, no longer in the menu";
 
-/** The address bar's query for the slate on show: no `?slate=` for the newest (a refresh on a later day opens that day's), `?slate=` for an older one; the console view rides along. Pure. */
+/** The address bar's query for the slate on show: no `?slate=` for the one a plain address opens (a refresh on a later day opens that day's), `?slate=` for any other; the console view rides along. Pure. */
 export function slateQuery(name, slates, consoleOn = false, path = "/") {
   const q = new URLSearchParams();
-  if (name !== newestSlate(slates)) q.set("slate", name);
+  if (name !== defaultSlate(slates)) q.set("slate", name);
   if (consoleOn) q.set("view", "console");
   const s = q.toString();
   return s ? `?${s}` : path;

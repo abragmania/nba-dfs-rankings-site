@@ -1,13 +1,13 @@
 // The board page's markup builders: each takes what it draws and returns html; board.js puts it on the page. Moved out of board.js
 // unchanged (file split, 11-17). Every figure is read as given; a missing one is shown as an em dash with a title, never zero.
-import { tiers, notes } from "./highlight.js?v=9c3113cace98";
-import { esc, logo, isoToEastern, ICON, topStamps, byTip } from "./board-util.js?v=9c3113cace98";
-import { badgeHtml, noMinutesTeams } from "./sources-panel.js?v=9c3113cace98";
-import { hasResettable } from "./player-table.js?v=9c3113cace98";
-import { borderStyle } from "./game-borders.js?v=9c3113cace98";
-import { themeHtml } from "./theme.js?v=9c3113cace98";
-import { poolSwitchHtml, poolCounts, DEFAULT_POOL_VIEW } from "./pool-view.js?v=9c3113cace98";
-import { PAST_SLATE_WORDS } from "./slate-refresh.js?v=9c3113cace98"; // a past slate opened by its address: named in the menu, never shown as another night (Adam 1:20 PM 12-01)
+import { tiers, notes } from "./highlight.js?v=d075b20821cb";
+import { esc, logo, isoToEastern, ICON, topStamps, byTip } from "./board-util.js?v=d075b20821cb";
+import { badgeHtml, noMinutesTeams } from "./sources-panel.js?v=d075b20821cb";
+import { hasResettable } from "./player-table.js?v=d075b20821cb";
+import { borderStyle } from "./game-borders.js?v=d075b20821cb";
+import { themeHtml } from "./theme.js?v=d075b20821cb";
+import { poolSwitchHtml, poolCounts, DEFAULT_POOL_VIEW } from "./pool-view.js?v=d075b20821cb";
+import { PAST_SLATE_WORDS } from "./slate-refresh.js?v=d075b20821cb"; // a past slate opened by its address: named in the menu, never shown as another night (Adam 1:20 PM 12-01)
 
 export function slateLabel(name) {
   const m = name.match(/^(\d{4})-(\d{2})-(\d{2})-(.+)$/);
@@ -27,11 +27,11 @@ export const clockNow = (ms = Date.now()) =>
   `${new Date(ms).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit", timeZone: "America/New_York" })} ET`;
 
 /** The slate on show: its date as plain words when it is the only one there is (Adam 12:51 PM 12-21), else the menu. The hidden box keeps its name where the page reads it (#slateSel).
- *  The date on show is called the slate's: it stands beside the live clock, and after midnight read as today's (12-26). */
+ *  The date on show is called the slate's: it stands beside the live clock, and after midnight read as today's (12-26). With two slates the menu says which one, main or late: with no weekday, so the top bar still fits. */
 function slateHtml(slates, name, s) {
   if (slates.length === 1 && slates[0].slate === name)
     return `<span class="slate one"><span class="slcap">Slate</span> ${esc(slateLabel(name).replace(/ · Main$/, ""))}</span><input type="hidden" id="slateSel" value="${esc(name)}">`;
-  return `<select class="slate" id="slateSel">${slates.some((x) => x.slate === name) ? "" : `<option value="${esc(name)}" selected>Slate ${esc(slateLabel(name).replace(/ · Main$/, ""))} · ${s.games.length} game${s.games.length === 1 ? "" : "s"} · ${PAST_SLATE_WORDS}</option>`}${slates.map((x) => `<option value="${esc(x.slate)}"${x.slate === name ? " selected" : ""}>${x.slate === name ? `Slate ${esc(slateLabel(x.slate).replace(/ · Main$/, ""))}` : esc(slateLabel(x.slate))}${x.slate === name ? ` · ${s.games.length} game${s.games.length === 1 ? "" : "s"}` : ""}</option>`).join("")}</select>`;
+  return `<select class="slate" id="slateSel">${slates.some((x) => x.slate === name) ? "" : `<option value="${esc(name)}" selected>Slate ${esc(slateLabel(name).replace(/ · Main$/, ""))} · ${s.games.length} game${s.games.length === 1 ? "" : "s"} · ${PAST_SLATE_WORDS}</option>`}${slates.map((x) => `<option value="${esc(x.slate)}"${x.slate === name ? " selected" : ""}>${esc(slateLabel(x.slate).replace(/^\w+, /, ""))}</option>`).join("")}</select>`;
 }
 
 /** The header: slate and clock, the Board, Lineups and Tools groups, problem badges, Pull now and theme. `panel` and `pullNow` are the page's own. */
