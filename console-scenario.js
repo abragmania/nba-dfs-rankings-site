@@ -1,9 +1,9 @@
 // The Console engine's usage figures and the what-if scenario run: the usage start and rate, the implicit flips, the calls and the scenario itself, moved out of console-engine.js.
-import { isNum } from "./figures.js?v=773825960bdc";
-import { FLIP_ROLES, liveFlips, resolveRoles } from "./console-roles.js?v=773825960bdc";
-import { oursUse, rolesFromEngine, oursFor, chartUsualNote } from "./console-ours.js?v=773825960bdc";
-import { withStanding } from "./console-tier.js?v=773825960bdc";
-import { scenarioRates } from "./usage-rate.js?v=773825960bdc";
+import { isNum } from "./figures.js?v=38e4b702f865";
+import { FLIP_ROLES, liveFlips, resolveRoles } from "./console-roles.js?v=38e4b702f865";
+import { oursUse, rolesFromEngine, oursFor, chartUsualNote } from "./console-ours.js?v=38e4b702f865";
+import { withStanding, shareRuns } from "./console-tier.js?v=38e4b702f865";
+import { scenarioRates } from "./usage-rate.js?v=38e4b702f865";
 import {
   TEAM_USAGE,
   TOTAL_ROUNDING,
@@ -19,7 +19,7 @@ import {
   tgTonightOf,
   minutesFor,
   handoutNote,
-} from "./console-engine.js?v=773825960bdc";
+} from "./console-engine.js?v=38e4b702f865";
 
 /** Why the usage total misses 100, with the fix; null when it is on it or no man has a figure. Only typed usage can miss: the fit places the rest. */
 function usageMiss(total) {
@@ -268,7 +268,7 @@ export const oursMissingNote = (why) =>
  * for is null. usg_why: why typed usage misses 100, with the fix; null when nothing is wrong. Nothing here refuses Apply.
  */
 export function scenario(team0, outs = [], pins = emptyPins()) {
-  const team = { ...team0, scenario_key: keyOf(outs) }; // the scenario whose pins and stamps these are (console-tier.js callTimes)
+  const team = shareRuns({ ...team0, scenario_key: keyOf(outs) }); // the scenario whose pins and stamps these are (console-tier.js callTimes); its own object, so its runs are shared
   const known = new Set(team.men.map((p) => p.id));
   const outSet = new Set(outs.filter((id) => known.has(id))),
     tonightSet = new Set(team.tonight ?? []);

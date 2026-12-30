@@ -6,9 +6,9 @@
 // Roles: Starter (the five), Bench+ (his mark, else Adam's 20-over-5 rule), Bench; Out of rotation is his mark (0 minutes, like Out).
 // Typed minutes (Adam 1:33 PM 11-17): the plan is worked as if nothing were typed, then a typed man's figure, or a standing minutes override in force, is replaced by his number; nobody else moves for
 // it, so the team may come to more or less than 240, said plainly (minutes-rules.js hisNumber).
-import { pickFive, hisNumber, chartOrder } from "./minutes-rules.js?v=773825960bdc";
-import { minutesPlan, ovMinutesIn, ROLE_OF_TIER } from "./minutes-plan.js?v=773825960bdc";
-import { marksNote, newsFlips, newsFlipTimes, newerThanFive, newsHeldNote, newsOverNote } from "./role-marks.js?v=773825960bdc";
+import { pickFive, hisNumber, chartOrder } from "./minutes-rules.js?v=38e4b702f865";
+import { minutesPlan, ovMinutesIn, ROLE_OF_TIER } from "./minutes-plan.js?v=38e4b702f865";
+import { marksNote, newsFlips, newsFlipTimes, newerThanFive, newsHeldNote, newsOverNote } from "./role-marks.js?v=38e4b702f865";
 import {
   chartCols,
   tonightCols,
@@ -18,9 +18,9 @@ import {
   balanceFive,
   shortFiveFill,
   splitAtTip,
-} from "./depth-cols.js?v=773825960bdc";
-import { factsOf } from "./five-fit.js?v=773825960bdc";
-import { isNum } from "./is-num.js?v=773825960bdc";
+} from "./depth-cols.js?v=38e4b702f865";
+import { factsOf } from "./five-fit.js?v=38e4b702f865";
+import { isNum } from "./is-num.js?v=38e4b702f865";
 
 /** The team's depth chart on the page (Adam 11-17): the payload's seed with his moves (the page's own live list, team.depth_moves, else the saved one); null without one. ids: tonight's men (no empty
  *  column, the lead 11-17); five (ids): seated one a position (balanceFive), as the Console shows them and the minutes read them (seatsOf). A move made after the team's tip is not read (tier-core.js
@@ -281,6 +281,15 @@ const planMenOf = (T, order, five, mark) =>
     };
   });
 
+/** The team objects whose runs are shared, each -> its runs by what they were worked from (shareRuns). */
+const sharedRuns = new WeakMap();
+/** One Console scenario asks for the same run up to four times (its roles, its minutes, the figures without his edits): on this team object each is worked once. Only for an object made for one scenario and
+ *  dropped with it (console-scenario.js scenario), never the page's own team, which his edits change in place. The runs' answers are only read. Returns the team. */
+export function shareRuns(team) {
+  sharedRuns.set(team, new Map());
+  return team;
+}
+
 /**
  * One scenario: { minutes: { id: { min, basis (the why line), median: false, tier, flag, label } }, roles: { id: role }, five: [ids], notes, total_note, tier_of }. outSet: the scenario's Outs; flips:
  * { id: role } (his marks); typed: { id: minutes } (each replaces that man's figure; nobody else moves). With `edits` false his flips and typed minutes are ignored, the lineup news's flips still count;
@@ -299,6 +308,18 @@ export function tierScenario(team, outSet, flips = {}, typed = {}, edits = false
     mark = withStanding(team, edits ? flips : byNews),
     page = Object.fromEntries(Object.entries(T.minutes_page?.typed ?? {}).filter(([id]) => !block.has(id))),
     typedNow = { ...page, ...(edits ? typed : {}) };
+  // everything below reads the arguments through these alone; block is in typedNow already, and past it only opts.full reads it
+  const runs = opts.full ? undefined : sharedRuns.get(team),
+    runKey = runs
+      ? JSON.stringify([
+          [...outSet],
+          Object.entries(edits ? flips : byNews),
+          Object.entries(byNews),
+          Object.entries(typedNow),
+          q12.dropped.map((id) => [id, nRoles[id]]),
+        ])
+      : null;
+  if (runs?.has(runKey)) return runs.get(runKey);
   const known = (id) => Object.hasOwn(T.men, id),
     notes = [];
   const heldNote0 = timeHeldNote(team, edits ? flips : byNews),
@@ -414,5 +435,6 @@ export function tierScenario(team, outSet, flips = {}, typed = {}, edits = false
     total_note: his.note ?? plan.notes.find((n) => /short of 240|not worked|rose to 48/.test(n)) ?? null,
     tier_of: ROLE_OF_TIER,
   };
+  runs?.set(runKey, out);
   return opts.full ? { ...out, plan, men, typed: pv, five_kind: base.kind } : out;
 }

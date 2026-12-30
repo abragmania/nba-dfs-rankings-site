@@ -1,8 +1,8 @@
 // Small helpers shared by the board page and the optimizer panel.
-import { isKnownTeam } from "./teams.js?v=773825960bdc";
-import { isQD, questionNow } from "./cash-rank.js?v=773825960bdc";
-import { oddsLabel, oddsHover } from "./q-odds.js?v=773825960bdc";
-import { doubtfulNow } from "./figures.js?v=773825960bdc";
+import { isKnownTeam } from "./teams.js?v=38e4b702f865";
+import { isQD, questionNow } from "./cash-rank.js?v=38e4b702f865";
+import { oddsLabel, oddsHover } from "./q-odds.js?v=38e4b702f865";
+import { doubtfulNow } from "./figures.js?v=38e4b702f865";
 
 /** G71: real pixels in one design pixel (1/16 rem): 1 at a 16px root (1920 wide), 1.333 at 2560. For the few JS offsets and limits written in design pixels; 1 outside a browser. */
 export const remScale = () =>
