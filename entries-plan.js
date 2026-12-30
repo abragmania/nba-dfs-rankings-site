@@ -1,7 +1,7 @@
 // What the Entries page works out for itself from the server's answer (entries-model.js): the contests by price, which name each entry of a
 // contest would get, what the Download button says and what is left to do. Pure: no page, no clock, nothing saved.
-import { gppNumber } from "./assign-order.js?v=c461315c98b6";
-import { isCashSpot } from "./spot-name.js?v=c461315c98b6";
+import { gppNumber } from "./assign-order.js?v=43091dec631d";
+import { isCashSpot } from "./spot-name.js?v=43091dec631d";
 
 export const plural = (n, one, many = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 /** Money with cents only when there are any: "$18", "$84.10", "$0.50". */

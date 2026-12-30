@@ -1,42 +1,63 @@
 // The News column right of the Player list's filter rows (Adam picked mock-up A, 12-24): the slate's change log as short lines, newest first (news-lines.js),
 // read with the Log tab's GET at a slate load and after each new pull. It also moves Full screen and Columns to the second row, which the column's layout
 // needs. The phone view has its own strip of the same lines, made here and placed by phone.js. The app and the public site alike. Read only.
-import { esc, logo } from "./board-util.js?v=c461315c98b6";
-import { newsLines, shortName } from "./news-lines.js?v=c461315c98b6";
+import { esc, logo } from "./board-util.js?v=43091dec631d";
+import { starterChipHtml } from "./board-marks.js?v=43091dec631d";
+import { newsLines, shortName } from "./news-lines.js?v=43091dec631d";
 
 const TIME = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
 const tone = (to) => (to === "Out" ? "nw-out" : to === "In" ? "nw-in" : "nw-oth");
 
-// One line per item, bare: last names, status before→after, "starts" / "bench", then the minutes moves with their unit (Adam 1:12 PM 12-24: one line, quick, with units)
-const ROLE_SHORT = { "to bench": "bench" };
-function manHtml(m) {
-  const status = m.to
-    ? ` <span class="nw-mu">${esc(m.from)}→</span><b class="${tone(m.to)}">${esc(String(m.to).toUpperCase())}</b>`
-    : "";
-  const role = m.role ? ` <b class="nw-oth">${esc(ROLE_SHORT[m.role] ?? m.role)}</b>` : "";
-  return `<span class="nw-who">${esc(shortName(m.name))}</span>${status}${role}`;
+// One line per item, bare (Adam 1:12 PM 12-24): who is OUT, who is IN, then who gains or loses by it, in minutes. Never "In→OUT", and a start or a benching is the
+// player list's own mark (orange until the five is confirmed, green after), never a word (Adam 2:46 PM 12-30).
+const MARK = { starts: "start", "to bench": "bench" };
+const moveBy = (n) => (n ? ` ${n > 0 ? "+" : "−"}${Math.abs(n)}` : "");
+/** His S or B mark: the one his row carries now while it says the same role, else the news's own, orange unless the league's five said it. */
+function markHtml(m, l, chipOf) {
+  const role = MARK[m.role];
+  if (!role) return m.role ? ` <b class="nw-oth">${esc(m.role)}</b>` : "";
+  const now = chipOf(m.dk_id);
+  return starterChipHtml(
+    now?.role === role
+      ? now
+      : {
+          role,
+          state: l.confirmed ? "confirmed" : "expected",
+          unusual: true,
+          title: role === "start" ? "Moved into the five by this news" : "Moved to the bench by this news",
+        },
+  );
 }
-
-function lineHtml(l) {
-  const ins = l.men.filter((m) => l.confirmed && !m.to),
-    rest = l.men.filter((m) => !ins.includes(m));
-  // each man and each minutes move is its own span, so a line too wide for the column loses whole ones, never part of a name (trimLines)
-  const item = (html, sep, cls = "") => `<span class="nw-i${cls}">${sep}${html}</span>`;
-  const starters = ins.length
-    ? `${ins.map((m, i) => item(esc(shortName(m.name)), i ? ", " : ": ", " nw-s")).join("")}<span class="nw-st"> start</span>`
+// Each man is its own span, so a line too wide for the column loses whole ones, never part of a name (trimLines); a group's tail (OUT, IN) goes with its last man.
+const group = (names, tail = "") =>
+  names.length
+    ? `<span class="nw-g">${names.map((h, i) => `<span class="nw-i">${i ? ", " : ""}${h}</span>`).join("")}${tail}</span>`
     : "";
-  const five = l.confirmed ? `<span class="nw-who">five set</span>${starters}` : "";
-  const men = five + rest.map((m, i) => item(manHtml(m), five || i ? ", " : "")).join("");
-  const moves = l.fallout
-    .slice(0, 2)
-    .map(
-      (f, i) =>
-        `<span class="nw-m">${i ? ", " : ""}${esc(f.name)} ${f.min > 0 ? "+" : "−"}${Math.abs(f.min)} min</span>`,
-    )
-    .join("");
-  const fx = moves ? `<span class="nw-fx"> <span class="nw-mu">→</span> ${moves}</span>` : "";
+const who = (m) => `<span class="nw-who">${esc(shortName(m.name))}</span>`;
+
+export function lineHtml(l, chipOf = () => null) {
+  const to = [...new Set(l.men.filter((m) => m.to).map((m) => m.to))].sort((a, b) => (b === "Out") - (a === "Out"));
+  const status = to.map((t) =>
+    group(
+      l.men
+        .filter((m) => m.to === t)
+        .map((m) => who(m) + markHtml(m, l, chipOf) + (t === "Out" || !m.min ? "" : `${moveBy(m.min)} min`)),
+      ` <b class="${tone(t)}">${esc(String(t).toUpperCase())}</b>`,
+    ),
+  );
+  const moved = [
+    ...l.men.filter((m) => !m.to).map((m) => ({ min: m.min, html: who(m) + markHtml(m, l, chipOf) + moveBy(m.min) })),
+    ...l.fallout.map((f) => ({ min: f.min, html: esc(f.name) + moveBy(f.min) })),
+  ].sort((a, b) => Math.abs(b.min) - Math.abs(a.min)); // the biggest move first, so a cut line loses the smallest; "min" is said once, after the last
+  const head = status.join(", "),
+    fx = moved.length
+      ? `<span class="nw-fx">${head ? ' <span class="nw-mu">→</span> ' : ""}${group(
+          moved.map((m) => m.html),
+          moved.some((m) => m.min) ? " min" : "",
+        )}</span>`
+      : "";
   // the team's logo leads the line, as it does every man's row on this page (Adam 11:57 PM 12-24, "I see very few logos"); the phone's strip hides it (phone view unchanged)
-  const body = `${logo(l.team, "xs nw-lg")}<b style="color:${esc(l.colour)}">${esc(l.team)}</b> ${men}${fx}`;
+  const body = `${logo(l.team, "xs nw-lg")}<b style="color:${esc(l.colour)}">${esc(l.team)}</b> ${head}${fx || head ? fx : "five set"}`;
   return `<div class="nw-row"><span class="nw-t">${TIME.format(new Date(l.at)).replace(/\s?[AP]M$/, "")}</span><div class="nw-b"><span class="nw-line">${body}<span class="nw-more" hidden></span></span></div></div>`;
 }
 
@@ -47,22 +68,21 @@ function trimLines(list) {
     const line = b.querySelector(".nw-line"),
       more = line.querySelector(".nw-more"),
       fx = line.querySelector(".nw-fx"),
-      start = line.querySelector(".nw-st"),
-      items = [...line.querySelectorAll(".nw-i, .nw-m")];
-    for (const el of [...items, fx, start]) if (el) el.hidden = false;
+      groups = [...line.querySelectorAll(".nw-g")],
+      items = [...line.querySelectorAll(".nw-i")];
+    for (const el of [...items, ...groups, fx]) if (el) el.hidden = false;
     more.hidden = true;
     more.textContent = "";
     b.title = line.textContent;
     b.classList.remove("nw-cut");
     if (!list.clientWidth || b.classList.contains("nw-full")) continue; // not on screen: measured when it is (the size observer)
     const over = () => line.getBoundingClientRect().width > b.getBoundingClientRect().width + 0.5,
-      shown = (sel) => [...line.querySelectorAll(sel)].some((el) => !el.hidden);
+      empty = (el) => [...el.querySelectorAll(".nw-i")].every((i) => i.hidden);
     let hidden = 0;
-    // moves come after the men in the line, so from the end back is the order they go
+    // the minutes come after the Outs in the line, so from the end back is the order they go
     for (let i = items.length - 1; i >= 0 && over(); i--) {
       items[i].hidden = true;
-      if (fx) fx.hidden = !shown(".nw-m");
-      if (start) start.hidden = !shown(".nw-s"); // "start" goes with the last starter's name
+      for (const el of [...groups, fx]) if (el) el.hidden = empty(el);
       more.textContent = ` +${++hidden} more`;
       more.hidden = false;
       b.classList.add("nw-cut");
@@ -112,8 +132,8 @@ function phoneStrip() {
   return strip;
 }
 
-/** deps: { api (the board's fetch helper), colourOf }. Returns { setSlate(slate), refresh() }. */
-export function createNewsCol({ api, colourOf }) {
+/** deps: { api (the board's fetch helper), colourOf, chipOf(dk_id) → his start or bench mark now, or null }. Returns { setSlate(slate), refresh(), marks() }. */
+export function createNewsCol({ api, colourOf, chipOf = () => null }) {
   const $ = (id) => document.getElementById(id);
   // Full screen and Columns are the table's controls: they end the row just above it, at its right edge (Adam 2:30 PM 12-25)
   $("fbar").querySelector(".posrow").append($("fsBtn"), $("colsBtn").closest(".colsw"));
@@ -132,7 +152,10 @@ export function createNewsCol({ api, colourOf }) {
     if (!open) closed(col);
   });
   const lists = [col, phoneStrip()].map((el) => el.querySelector(".nw-list"));
+  let drawn = null;
   const show = (html) => {
+    if (html === drawn) return; // the same lines: one he opened stays open
+    drawn = html;
     for (const list of lists) {
       list.innerHTML = html;
       trimLines(list);
@@ -145,8 +168,12 @@ export function createNewsCol({ api, colourOf }) {
   }
   document.fonts?.addEventListener?.("loadingdone", () => lists.forEach(trimLines));
   let slate = null,
-    gen = 0;
-  const say = (words) => show(`<div class="nw-mu">${esc(words)}</div>`);
+    gen = 0,
+    draw = null; // the lines on show, drawn again when a mark changes
+  const say = (words) => {
+    draw = null;
+    show(`<div class="nw-mu">${esc(words)}</div>`);
+  };
   async function load() {
     const name = slate,
       mine = ++gen;
@@ -157,7 +184,8 @@ export function createNewsCol({ api, colourOf }) {
       const lines = newsLines(d.rows, colourOf);
       if (!lines.length) return say("No news yet");
       const older = d.older ? `<div class="nw-mu">Older changes are on the Log tab</div>` : "";
-      show(lines.map(lineHtml).join("") + older);
+      draw = () => show(lines.map((l) => lineHtml(l, chipOf)).join("") + older);
+      draw();
     } catch (e) {
       if (mine === gen) say(`News could not load: ${e.message}`);
     }
@@ -171,5 +199,6 @@ export function createNewsCol({ api, colourOf }) {
       load();
     },
     refresh: load,
+    marks: () => draw?.(),
   };
 }

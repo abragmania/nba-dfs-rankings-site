@@ -35,7 +35,7 @@ function falloutOf(line, ids, minutes) {
 
 /**
  * rows: the GET's rows, newest first. colourOf(team) → { t1 }. Returns newest first:
- * [{ at, team, colour, confirmed, men: [{ name, from?, to?, role? }], fallout: [{ name, min }] }].
+ * [{ at, team, colour, confirmed, men: [{ dk_id, name, from?, to?, role?, min }], fallout: [{ name, min }] }]. A man's min: the whole minutes the news moved him by, 0 when it is not known.
  * confirmed: the official lineup read changed two or more roles on the team at once; its line names the new starters only, beside any In or Out.
  */
 export function newsLines(rows, colourOf) {
@@ -56,7 +56,9 @@ export function newsLines(rows, colourOf) {
       const men = new Map(),
         inOrder = [...g.rows].reverse(); // the GET turns one stamp's lines back to front
       for (const r of inOrder) {
-        const m = men.get(r.dk_id) ?? { name: r.name };
+        const m = men.get(r.dk_id) ?? { dk_id: r.dk_id, name: r.name, min: 0 };
+        if (!m.min && Number.isFinite(r.min_from) && Number.isFinite(r.min_to))
+          m.min = Math.round(r.min_to - r.min_from); // both of a man's rows carry the same two figures
         if (r.kind === "out_in") Object.assign(m, { from: r.from, to: r.to });
         else m.role = roleWord(r);
         men.set(r.dk_id, m);

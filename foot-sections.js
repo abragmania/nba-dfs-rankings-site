@@ -1,10 +1,10 @@
 // The pull dropdown's background sections (Adam 10:00 AM 12-01, his yes to the draft): Sources, Board checks, Box scores, Site build, Notes. Each is one line with a green or amber
 // dot until tapped (G64: explanations and counts leave the main view; G62: every count and every reason is still here, none dropped). Pure (tested in node, tests/foot_dropdown.test.mjs);
 // pull-now.js draws them and board.js hands in the facts. A section: { key, name, amber, summary, rows: [{ k, v, bad, small }] }.
-import { checkFootLines, failCounts, hisPoolLines, oldCheckWords, outPoolCountLine } from "./board-check-foot.js?v=c461315c98b6";
-import { isWarning } from "./foot-notes.js?v=c461315c98b6";
-import { esc, warningText } from "./board-util.js?v=c461315c98b6";
-import { isNum, outFor } from "./figures.js?v=c461315c98b6";
+import { checkFootLines, failCounts, hisPoolLines, oldCheckWords, outPoolCountLine } from "./board-check-foot.js?v=43091dec631d";
+import { isWarning } from "./foot-notes.js?v=43091dec631d";
+import { esc, warningText } from "./board-util.js?v=43091dec631d";
+import { isNum, outFor } from "./figures.js?v=43091dec631d";
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const section = (key, name, amber, summary, rows) => ({ key, name, amber: Boolean(amber), summary, rows });
@@ -169,7 +169,7 @@ export const ownNotes = (own) =>
     [own?.solo_line, own?.solo_warn],
   ]
     .filter(([line]) => line)
-    .map(([line, warn]) => ({ tab: "Player list", warn: warn ? [line] : [], rest: warn ? [] : [line] }));
+    .map(([line, warn]) => ({ tab: "Optimizer", warn: warn ? [line] : [], rest: warn ? [] : [line] }));
 
 /** Positions: the starters the app is unsure where to put, one line a team (console-card.js positionLines), each a problem for the Problems block (Adam 1:45 PM 12-15). Null with none. */
 export const positionsSection = (lines) =>

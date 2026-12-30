@@ -98,7 +98,7 @@ body:not(.phone):not(.cash-on):not(.gm-on):not(.inj-on) #fbar{
 }
 .nw-h{font-size:0.625rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--mu);margin-bottom:0.25rem}
 .nw-list{flex:1 1 0;min-height:0;max-height:7.75em;overflow-y:auto;scrollbar-width:thin;line-height:1.55}
-.nw-row{display:grid;grid-template-columns:4.75em minmax(0,1fr);column-gap:0.5rem}
+.nw-row{display:grid;grid-template-columns:3em minmax(0,1fr);column-gap:0.5rem}
 .nw-t{color:var(--mu);font-variant-numeric:tabular-nums;white-space:nowrap}
 .nw-who{font-weight:600}
 .nw-mu{color:var(--mu)}

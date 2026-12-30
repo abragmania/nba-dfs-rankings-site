@@ -18,13 +18,13 @@ import {
   confirmedVote,
   NO_STATUS,
   statusWords,
-} from "./lineup-proposals.js?v=c461315c98b6";
-import { newsRuling, newestStatusCards, statusEntries, statusNote, cleanBody } from "./news-status.js?v=c461315c98b6";
-import { isOut } from "./figures.js?v=c461315c98b6";
-import { wholeText, slateRefMs } from "./board-util.js?v=c461315c98b6";
-import { adjText } from "./console-engine.js?v=c461315c98b6";
-import { allStarted } from "./pull-now-fresh.js?v=c461315c98b6";
-import { isNum } from "./is-num.js?v=c461315c98b6";
+} from "./lineup-proposals.js?v=43091dec631d";
+import { newsRuling, newestStatusCards, statusEntries, statusNote, cleanBody } from "./news-status.js?v=43091dec631d";
+import { isOut } from "./figures.js?v=43091dec631d";
+import { wholeText, slateRefMs } from "./board-util.js?v=43091dec631d";
+import { adjText } from "./console-engine.js?v=43091dec631d";
+import { allStarted } from "./pull-now-fresh.js?v=43091dec631d";
+import { isNum } from "./is-num.js?v=43091dec631d";
 
 const stampMs = (s) => {
   const m = /^(\d{4}-\d{2}-\d{2})T(\d{2})(\d{2})(\d{2})([+-]\d{2})(\d{2})$/.exec(String(s ?? ""));

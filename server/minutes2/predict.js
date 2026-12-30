@@ -1,7 +1,7 @@
 // The separate minutes model's position-need layer (Adam's yes to question M-98, 4:36 PM 12-23), which only the backtests ask for. The rest of its team step, the fit to 240 among it, is in
 // server/board/second-minutes.js, which the browser runs too. Pure functions; tests/minutes2.test.mjs.
-import { affinity } from "./features.js?v=c461315c98b6";
-export { fitTeam, BENCH_STRETCH, BENCH_MAX, STARTER_MAX } from "../../second-minutes.js?v=c461315c98b6";
+import { affinity } from "./features.js?v=43091dec631d";
+export { fitTeam, BENCH_STRETCH, BENCH_MAX, STARTER_MAX } from "../../second-minutes.js?v=43091dec631d";
 
 export const NEED_TILT = 0.5; // how hard the layer leans: a bench man fully at the out men's spots gets up to half again his share before the fit; set once, not tuned on the backtest
 export const NEED_FLOOR = 10; // an out man counts toward the need at his spot when he averaged this many or more

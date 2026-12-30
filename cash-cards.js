@@ -2,13 +2,13 @@
 // slim gold lines, the best other play as a big card and the rest as compact rows, then "N more"; a man Adam sits here is struck out at the column's foot. Pure strings, drawn by cash-view.js and
 // tested in node. Every man carries the same four buttons, Lock, Exclude, In and Out (cash-temp.js): they change this screen alone, so they never use the Player list's data-lock and data-excl,
 // which save. A name is fitted to its place on the page, never cut (fit-names.js reads data-fit).
-import { esc, money, logo, ICON, questionBadge, wholeText } from "./board-util.js?v=c461315c98b6";
-import { isNum, valuePer1k } from "./figures.js?v=c461315c98b6";
-import { LOCK_WORDS, sharePct, shareWords } from "./cash-rank.js?v=c461315c98b6";
-import { floorPer1k } from "./floor.js?v=c461315c98b6";
-import { oddsLine, oddsHover } from "./q-odds.js?v=c461315c98b6";
-import { starterChipHtml, tonightChip } from "./board-marks.js?v=c461315c98b6";
-import { stepHtml } from "./min-step.js?v=c461315c98b6";
+import { esc, money, logo, ICON, questionBadge, wholeText } from "./board-util.js?v=43091dec631d";
+import { isNum, valuePer1k } from "./figures.js?v=43091dec631d";
+import { LOCK_WORDS, sharePct, shareWords } from "./cash-rank.js?v=43091dec631d";
+import { floorPer1k } from "./floor.js?v=43091dec631d";
+import { oddsLine, oddsHover } from "./q-odds.js?v=43091dec631d";
+import { starterChipHtml, tonightChip } from "./board-marks.js?v=43091dec631d";
+import { stepHtml } from "./min-step.js?v=43091dec631d";
 
 /** How many men a column shows under its locks before "N more": the big card and these many rows. With a stage above, one row fewer. */
 export const SHOWN = Object.freeze({ plain: 5, stage: 4 });
@@ -69,10 +69,10 @@ export function minStepHtml(p) {
   const brought = p.whatif?.in === true,
     moved = brought || (isNum(p.whatif?.dmin) && Math.round(p.whatif.dmin) !== 0),
     title = brought
-      ? "Brought in by this screen's In; set his minutes on the Player list"
+      ? "Brought in by this screen's In; set his minutes on the Optimizer tab"
       : moved
-        ? "Moved by this screen's Outs; set his minutes on the Player list"
-        : "His minutes tonight; a press moves them by one on the board, as on the Player list";
+        ? "Moved by this screen's Outs; set his minutes on the Optimizer tab"
+        : "His minutes tonight; a press moves them by one on the board, as on the Optimizer tab";
   return stepHtml(
     `<b class="ck-mv" title="${esc(title)}">${wholeText(p.minutes) ?? "—"}</b>`,
     p.dk_id,
