@@ -3,11 +3,11 @@
 // build's search, which it ends only on a certain answer (earlyClash), so it never changes a lineup. DraftKings' rules, the
 // salary cap, his held men and his excludes are never among the settings. Pure and browser-safe: every limit on its work is a count, never a clock, so the
 // same build always names the same settings.
-import { SLOTS, slotMask } from "../../slots.js?v=39d04319b672";
-import { ownHits, ruleMet, ruleWords } from "../../own-rules.js?v=39d04319b672";
-import { EPS, buildBound } from "./bound.js?v=39d04319b672";
-import { fastLineup, checkFastLineup, seededRandom } from "./fast-search.js?v=39d04319b672";
-import { isNum, buildContext, baseState, byIdOrder, canFinish, ruleHolds, solve } from "./exact-search.js?v=39d04319b672";
+import { SLOTS, slotMask } from "../../slots.js?v=1e7ce2e426d5";
+import { ownHits, ruleMet, ruleWords } from "../../own-rules.js?v=1e7ce2e426d5";
+import { EPS, buildBound } from "./bound.js?v=1e7ce2e426d5";
+import { fastLineup, checkFastLineup, seededRandom } from "./fast-search.js?v=1e7ce2e426d5";
+import { isNum, buildContext, baseState, byIdOrder, canFinish, ruleHolds, solve } from "./exact-search.js?v=1e7ce2e426d5";
 
 const N = SLOTS.length;
 /** The exact search's steps one look may take, and all the looks of one build together, and the most looks: past them the answer is worded "may be". */
