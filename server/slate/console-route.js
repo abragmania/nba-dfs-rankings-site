@@ -1,26 +1,28 @@
 // The scenario console's routes, called from server.js with its shared helpers:
 //   GET  /api/slate/<slate>/console          the inputs and his saved work
-//   POST /api/slate/<slate>/scenarios        { team, record, base?, seen? } saves one team's work; a base (his_at) or seen (the record's sig) that no longer matches the disk is refused
+//   POST /api/slate/<slate>/scenarios        { team, record, base?, seen?, ask? } saves one team's work (ask: the page's preview, answered with the save; planAfterSave); a base (his_at) or seen (the record's sig) that no longer matches the disk is refused
 //   POST /api/slate/<slate>/console/apply    { scenarios, teams?, preview: true } what Apply would change, nothing written (teams: only those are planned);
 //                                            { scenarios, basis, file_base?, seen? } sends each team's on-screen scenario; a basis, file_base or seen that no longer matches is refused
 //   POST /api/slate/<slate>/console/reverse  { preview: true } what a reverse would restore; {} restores only what Apply set
 // Writes go through openSlate (origin and content type, as the overrides route) and read the files only after the body has arrived,
 // so overlapping POSTs each apply onto the other's saved result. Like the overrides route they carry no lock check: late swap builds
 // read the overrides after the main lock.
-import { refuseCrossSiteRead } from "../lib/origin.js?v=39d04319b672";
-import { error, info, warn } from "../../site/shim/log.js?v=39d04319b672";
-import { waitOutSync } from "./http-helpers.js?v=39d04319b672";
-import { badBase } from "./mode-file.js?v=39d04319b672";
-import { throwIfCodeFault } from "../lib/bad-input.js?v=39d04319b672";
-import { resendHeld } from "./resend.js?v=39d04319b672";
-import { SLATE_NAME, readSlate } from "./store.js?v=39d04319b672";
-import { buildInputs } from "../../site/shim/app-only.js?v=39d04319b672";
-import { readScenarios, writeScenarios, checkTeamBody } from "./scenarios.js?v=39d04319b672";
-import { migrateTypedMinutes, typedKeptLine } from "./min-adjust.js?v=39d04319b672";
-import { planApply, applyRecord, reverseChanges, checkKeys, checkTeams, sourceRefusal } from "./console-apply.js?v=39d04319b672";
-import { readOverrides, writeOverrides, applyChanges, mergeOverrides } from "./overrides.js?v=39d04319b672";
-import { basePlayers } from "./base-players.js?v=39d04319b672";
-import { recordSig } from "../../console-model.js?v=39d04319b672";
+import path from "../../site/shim/path.js?v=c461315c98b6";
+import { refuseCrossSiteRead } from "../lib/origin.js?v=c461315c98b6";
+import { dataDir, error, info, warn } from "../../site/shim/log.js?v=c461315c98b6";
+import { forgetUnder, openLook, sharedLook, withSharedLook } from "../lib/file-looks.js?v=c461315c98b6";
+import { waitOutSync } from "./http-helpers.js?v=c461315c98b6";
+import { badBase } from "./mode-file.js?v=c461315c98b6";
+import { throwIfCodeFault } from "../lib/bad-input.js?v=c461315c98b6";
+import { resendHeld } from "./resend.js?v=c461315c98b6";
+import { SLATE_NAME, readSlate } from "./store.js?v=c461315c98b6";
+import { buildInputs } from "../../site/shim/app-only.js?v=c461315c98b6";
+import { readScenarios, writeScenarios, checkTeamBody } from "./scenarios.js?v=c461315c98b6";
+import { migrateTypedMinutes, typedKeptLine } from "./min-adjust.js?v=c461315c98b6";
+import { planApply, applyRecord, reverseChanges, checkKeys, checkTeams, sourceRefusal } from "./console-apply.js?v=c461315c98b6";
+import { readOverrides, writeOverrides, applyChanges, mergeOverrides } from "./overrides.js?v=c461315c98b6";
+import { basePlayers } from "./base-players.js?v=c461315c98b6";
+import { recordSig } from "../../console-model.js?v=c461315c98b6";
 
 export const USAGE_OFF = { state: "off", message: "The usage table is not connected on this server." };
 
@@ -319,10 +321,10 @@ async function handleSave(req, res, slate, ctx) {
       if (await sendSaved(slate, checked.team, ctx, { latest })) hisEdit(ctx, slate, his); // the handler ends with it, so a planned restart waits for what it writes (lib/open-saves.js); a failure is logged there
       return;
     }
-    const sent = await sendSaved(slate, checked.team, ctx, { latest });
+    const sent = await sendSaved(slate, checked.team, ctx, { latest, ask: read.body.ask });
     const edited = hisEdit(ctx, slate, his);
-    // a started team made again: the send's rows came before it, so the page reads the board afresh (its own preview that follows) rather than take them
-    const rows = sent && !edited.marked.length ? { players: sent.players, applied: sent.applied } : {};
+    // a started team made again, or one that could not be: the send's rows and preview came before it, so the page reads the board afresh (its own preview that follows) rather than take them
+    const rows = !sent || edited.marked.length ? {} : edited.said.edit_notes ? { ...sent, preview: undefined } : sent;
     ctx.send(res, 200, { ...answer, ...rows, ...edited.said });
   } catch (e) {
     if (!answerFileError(res, ctx, slate, e)) throw e;
@@ -334,7 +336,7 @@ async function handleSave(req, res, slate, ctx) {
  * write, so a reload that outruns the page's own preview-and-send never leaves the board on the old figure. Waits while GitHub's data comes down and when the usage table is not ready (the page's
  * own send stays the path then); a failure is logged, never thrown (the page's send follows). Each outcome is logged with its elapsed ms.
  * Returns { players, applied } after a send that went (Adam 12-02, a send took about 5 s: the save's answer carries the board's rows as this send left them, built synchronously after its write on the
- * same engine read), else null. The inputs and the board's base share one engine read (console-inputs.js buildInputs keep), so the send runs the engine once.
+ * same engine read), else null. ask: the preview the page would post next (console-auto.js sendAsk); when it finds nothing left to send, `preview` is its answer and the page posts none (planAfterSave). The inputs and the board's base share one engine read (console-inputs.js buildInputs keep), so the send runs the engine once.
  */
 export const sendsAfterSave = (body, ctx) => body?.auto !== true && ctx?.sendAfterSave === true; // his own click only, and only in the app (server.js sendAfterSave)
 export async function sendSaved(
@@ -348,6 +350,8 @@ export async function sendSaved(
     read = readSlate,
     held = heldView,
     latest = () => true,
+    ask = null,
+    after = planAfterSave,
     log = { info, error },
   } = {},
 ) {
@@ -355,7 +359,8 @@ export async function sendSaved(
   const t0 = Date.now(),
     tick = () => new Promise((r) => setImmediate(r));
   let r;
-  let ours = null;
+  let ours = null,
+    preview = null;
   try {
     if ((await ctx.syncBusy?.()) ?? null) {
       log.info("his save: the server's send skipped while GitHub's data comes down; the page's own send follows", {
@@ -364,8 +369,10 @@ export async function sendSaved(
       });
       return null;
     }
-    const usage = await usageState(ctx),
-      nowMs = ctx.now(),
+    const usage = await usageState(ctx);
+    // each of the season's files behind the figures is looked at once for the whole send, off this thread: the inputs, the base and the plan after the write each asked for all of them again
+    const look = sharedLook(await openLook());
+    const nowMs = ctx.now(),
       slateData = read(slate);
     if (!slateData || usage?.state !== "ready") {
       log.info("his save: the server's send waits for the page's", {
@@ -389,12 +396,12 @@ export async function sendSaved(
     // whole send; scenarios and overrides are read only in the last step (resendHeld), synchronous from that read to its write as before
     await tick();
     const keep = {},
-      inputs = build(slate, slateData, { usage, nowMs, keep });
+      inputs = withSharedLook(look, () => build(slate, slateData, { usage, nowMs, keep }));
     await tick();
     const ourPlayers = ctx.ourPlayers
       ? (s, d, o) => (ours = ctx.ourPlayers(s, d, keep.inp ? { nowMs, inp: keep.inp } : o))
       : undefined; // the base on the inputs' engine read, kept for the answer's rows
-    const prepared = { inputs, base: base(slate, slateData, nowMs, ourPlayers) };
+    const prepared = { inputs, base: withSharedLook(look, () => base(slate, slateData, nowMs, ourPlayers)) };
     await tick();
     if (newer()) return null; // nothing awaits from this check to the send's write
     r = send(slate, { usage, nowMs, ourPlayers: ctx.ourPlayers, only: [team], prepared });
@@ -404,6 +411,11 @@ export async function sendSaved(
       why: r.note,
       ms: Date.now() - t0,
     });
+    if (r.status === "ok" && ask)
+      preview = () => {
+        forgetUnder(look, path.join(dataDir(), "slates", slate)); // the send wrote in the slate's folder: those files are looked at again
+        return withSharedLook(look, () => after(slate, ask, ctx, { slateData, usage, nowMs, build }));
+      };
   } catch (e) {
     log.error("his save: the server's send failed; the page's own send follows", {
       slate,
@@ -415,10 +427,20 @@ export async function sendSaved(
   }
   if (r?.status !== "ok") return null;
   // nothing awaits between the send's write and these reads, so the rows are the ones it left
-  const players = rowsOn(ctx, slate, ours, "his save's answer");
+  let asked = null;
+  try {
+    asked = preview && latest() ? preview() : null; // latest: the record on disk is still the one saved, not one the send rebased on a new Tonight
+  } catch (e) {
+    log.error("his save: sent, but what is left to send could not be told; the page's own preview follows", {
+      slate,
+      team,
+      message: e.message,
+    });
+  }
+  const players = rowsOn(ctx, slate, asked?.ours ?? ours, "his save's answer");
   if (!players) return null;
   try {
-    return { players, applied: held(slate) };
+    return { players, applied: held(slate), ...(asked ? { preview: asked.plan } : {}) };
   } catch (e) {
     log.error("his save: sent, but the Apply record could not be read for the answer", {
       slate,
@@ -428,6 +450,32 @@ export async function sendSaved(
     return null;
   }
 }
+/**
+ * The page's own preview, worked right after the server's send on what it left on disk: { plan (publicPlan), ours (the board's figures it was worked on) } when the page's inputs are this server's and
+ * nothing is left to send for any team it asks about; null otherwise (a newer pull, another setting, a team still to go, an `ask` not well formed), and the page previews and sends itself. The inputs
+ * and figures are asked for again as a preview's are, because the send can move what the engine reads (his Out on a team the board was not held for); unmoved, the kept ones answer.
+ */
+export function planAfterSave(slate, ask, ctx, { slateData, usage, nowMs, build }) {
+  const keep = {},
+    inputs = build(slate, slateData, { usage, nowMs, keep });
+  if (sourceRefusal(inputs)) return null;
+  if (
+    ask.source_default !== (inputs.source_default ?? null) ||
+    ask.pull !== inputs.basis.pull ||
+    ask.tier !== (inputs.basis.tier ?? null)
+  )
+    return null;
+  const checked = checkKeys(ask.scenarios, inputs),
+    teams = checkTeams(ask.teams, inputs);
+  if (!checked.ok || !teams.ok || !teams.only) return null;
+  const ours = oursOn(ctx, slate, slateData, keep, nowMs),
+    { players } = basePlayers(slate, slateData, nowMs, ctx.ourPlayers ? () => ours : undefined);
+  const plan = planApply(inputs, readScenarios(slate), readOverrides(slate), players, checked.keys, teams.only);
+  return idlePlan(plan) ? { plan: publicPlan(plan), ours } : null;
+}
+/** Whether a plan leaves nothing to send. Pure. */
+const idlePlan = (plan) => !plan.changes.length && !plan.min_moves && !plan.flag_moves && !plan.holds;
+
 /** The slate's Apply record as the page reads it (appliedView), from the files now. */
 const heldView = (slate) => appliedView(readScenarios(slate).applied, readOverrides(slate));
 
@@ -498,8 +546,7 @@ async function handleApply(req, res, slate, ctx) {
     if (read.body.preview === true) {
       // a preview with nothing to send is the page's last word on this send (console-auto.js previewAndSend): it carries the board's rows, so the board shows what the server's own send after his
       // save, or a chart move, already changed (Adam 12-02); a preview that leads to a send carries none (the send's answer does)
-      const idle = !plan.changes.length && !plan.min_moves && !plan.flag_moves && !plan.holds,
-        rows = idle ? rowsOn(ctx, slate, ours, "an idle preview") : null;
+      const rows = idlePlan(plan) ? rowsOn(ctx, slate, ours, "an idle preview") : null;
       return ctx.send(res, 200, { ...publicPlan(plan), usage: inputs.usage, ...(rows ? { players: rows } : {}) });
     }
     if (inputs.usage.state === "loading")

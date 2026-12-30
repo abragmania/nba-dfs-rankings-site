@@ -1,9 +1,9 @@
 // A list of moves on the depth chart laid on a team's minutes inputs in the browser, so the minutes follow a drag without waiting for the server: the Console lays Adam's own list the moment he moves a man
 // (layCharts), and the public site a visitor's (site-src/my-minutes.js). What the engine takes from the chart is read again from the moved chart by the engine's own code (chart-read.js).
 // Not read again here, as it is learned from box scores the browser does not hold: the predictor's profile of each position, and the role-flip minutes' positions. In the app the server's next read brings them.
-import { chartCols } from "./depth-cols.js?v=39d04319b672";
-import { chartBackups, chartOrder, chartOrderOf } from "./chart-read.js?v=39d04319b672";
-import { nameKey } from "./name-key.js?v=39d04319b672";
+import { chartCols } from "./depth-cols.js?v=c461315c98b6";
+import { chartBackups, chartOrder, chartOrderOf } from "./chart-read.js?v=c461315c98b6";
+import { nameKey } from "./name-key.js?v=c461315c98b6";
 
 /** A team of the Console's inputs with `moves` as its chart's: the list the page shows and drags (`published` beside it: the list as published, which tells a visitor's moves from Adam's on the site,
  *  console-chart.js publishedMoves), tonight's order, and the predictor's order, backups and positions. A man whose move is taken back plays where he did before it (the predictor's `unmoved`).

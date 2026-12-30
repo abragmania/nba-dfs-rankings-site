@@ -1,16 +1,16 @@
 // The slate's players as the board, the optimizer and the console build them: our projections or TwoGun's, Adam's overrides on top.
 // Moved out of server/server.js unchanged (file split, 11-17); one copy.
-import { error, warn } from "../../site/shim/log.js?v=39d04319b672";
-import { throwIfCodeFault } from "../lib/bad-input.js?v=39d04319b672";
-import { readScenarios, heldTeams } from "./scenarios.js?v=39d04319b672";
-import { withInFigures } from "./out-pool.js?v=39d04319b672";
-import { readOverrides, mergeOverrides } from "./overrides.js?v=39d04319b672";
-import { MARK_MODES, marksOrNone, marksTrouble } from "./mode-marks.js?v=39d04319b672";
-import { withModes } from "../../mode-rows.js?v=39d04319b672";
-import { withFloor } from "../../floor.js?v=39d04319b672";
-import { withLook } from "../lib/file-looks.js?v=39d04319b672";
-import { fail } from "./http-helpers.js?v=39d04319b672";
-import { withMainOwnership } from "../ownership/board-own.js?v=39d04319b672";
+import { error, warn } from "../../site/shim/log.js?v=c461315c98b6";
+import { throwIfCodeFault } from "../lib/bad-input.js?v=c461315c98b6";
+import { readScenarios, heldTeams } from "./scenarios.js?v=c461315c98b6";
+import { withInFigures } from "./out-pool.js?v=c461315c98b6";
+import { readOverrides, mergeOverrides } from "./overrides.js?v=c461315c98b6";
+import { MARK_MODES, marksOrNone, marksTrouble } from "./mode-marks.js?v=c461315c98b6";
+import { withModes } from "../../mode-rows.js?v=c461315c98b6";
+import { withFloor } from "../../floor.js?v=c461315c98b6";
+import { withLook } from "../lib/file-looks.js?v=c461315c98b6";
+import { fail } from "./http-helpers.js?v=c461315c98b6";
+import { withMainOwnership } from "../ownership/board-own.js?v=c461315c98b6";
 
 /** The teams the board is held for, for mergeOverrides' guard on the teams it is not (R4); null when the scenarios file cannot be read, so no comparison is made (the board foot names held numbers a resend did not refresh). */
 function heldFor(slate) {
@@ -88,10 +88,14 @@ export function effectiveRows(slate, slateData, opts = null, mode = null) {
 }
 
 /** The slate with our minutes engine's figures (server/minutes/board.js) when the server has it wired (opts.ourProjection; the app does, the tests and the site do not); otherwise as built.
- *  read: { nowMs, inp } of a request that read the engine already (console-route.js: one engine read per Console request, Adam 12-02); without it the engine reads at opts.now(). */
+ *  read: { nowMs, inp } of a request that read the engine already (console-route.js: one engine read per Console request, Adam 12-02); without its inp the engine reads for itself at the request's nowMs, and with no read at opts.now(). */
 export function withOurs(slate, slateData, opts, read = null) {
   const ours = opts?.ourProjection
-    ? opts.ourProjection(slate, slateData, read?.inp ? { nowMs: read.nowMs, inp: read.inp } : { nowMs: opts.now() })
+    ? opts.ourProjection(
+        slate,
+        slateData,
+        read?.inp ? { nowMs: read.nowMs, inp: read.inp } : { nowMs: read?.nowMs ?? opts.now() },
+      )
     : slateData;
   return opts?.minutesLows ? opts.minutesLows(slate, ours) : ours; // each man's own worst nights in minutes, what his floor is made from (board/floor.js), from here so every reader's rows carry the same
 }

@@ -1,9 +1,9 @@
 // His own marks on a team (Adam, 11-07) and what each man would be without one: his minutes adjustment (a; an older file's typed minutes, m), typed DK/min (d), a role he set (r: S, or
 // a starter sent to the bench) and an Out or back-in he set against TwoGun's list (out). Each mark's undo chip drops it and the man goes back
 // to what the app has live; `live` is that figure, for the chip's hover. Pure, no page: the console and the board both read it.
-import { keyOf, outsOf } from "./console-engine.js?v=39d04319b672";
-import { calc } from "./console-model.js?v=39d04319b672";
-import { newsFlips, newsFlipTimes } from "./role-marks.js?v=39d04319b672";
+import { keyOf, outsOf } from "./console-engine.js?v=c461315c98b6";
+import { calcKept } from "./console-model.js?v=c461315c98b6";
+import { newsFlips, newsFlipTimes } from "./role-marks.js?v=c461315c98b6";
 
 /** The work with one pin taken off the scenario on show. */
 function without(S, k, id) {
@@ -12,7 +12,7 @@ function without(S, k, id) {
   if (pins[k]) delete pins[k][id];
   return { ...S, pins: { ...S.pins, [key]: pins } };
 }
-const rowOf = (T, S, id) => calc(T, S, S.outs).rows.find((r) => r.id === id) ?? null;
+const rowOf = (T, S, id) => calcKept(T, S, S.outs).rows.find((r) => r.id === id) ?? null;
 
 /** The men marksOf gives a mark, a Set of ids, without working any figure: the team switcher asks it of every team on each draw. */
 export function markedMen(T, S) {

@@ -1,6 +1,6 @@
 // The console's state for one slate: the teams from the inputs route, his saved work per team (ST) and the calculations on them,
 // through console-engine.js. No page here, so the tests can run it in node.
-import { keyOf, outsOf, emptyPins, scenario, teamFor } from "./console-engine.js?v=39d04319b672";
+import { keyOf, outsOf, emptyPins, scenario, scenarioKept, teamFor } from "./console-engine.js?v=c461315c98b6";
 
 const SUFFIX = /^(jr\.?|sr\.?|ii|iii|iv|v)$/i;
 /** His last name, a generational suffix aside. */
@@ -313,6 +313,14 @@ export function pinsOf(S, key) {
 export function calc(T, S, outs) {
   const key = keyOf(outs);
   const res = scenario(teamFor(T, S), outs, S.pins[key] ?? emptyPins());
+  return { ...res, rows: res.rows.map((r) => ({ ...r, p: T.byId[r.id] })) };
+}
+
+const keptCalcs = new WeakMap(); // a team of the page's model -> its scenarios as worked; a new read of the inputs or a chart move makes a new team (refreshTeams, depth-lay.js withMoves)
+/** calc for a reader that goes over every team after each change of his (the board's marks, the lineup view, a send's compare): only a team whose work or inputs moved is worked again. */
+export function calcKept(T, S, outs) {
+  if (!keptCalcs.has(T)) keptCalcs.set(T, new Map());
+  const res = scenarioKept(keptCalcs.get(T), T, S, outs, S.pins[keyOf(outs)] ?? emptyPins());
   return { ...res, rows: res.rows.map((r) => ({ ...r, p: T.byId[r.id] })) };
 }
 

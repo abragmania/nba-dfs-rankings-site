@@ -1,9 +1,9 @@
 // What each press on the Entries page does (the buttons' data-a). act (entries-main.js) sends one op after another and says the answer beside
 // the button; choosing a name, paging and closing a message are the page's own and ask the server nothing.
-import { act, draw, keep, load, setView } from "./entries-main.js?v=39d04319b672";
-import { gppNumber } from "./assign-order.js?v=39d04319b672";
-import { isCashSpot } from "./spot-name.js?v=39d04319b672";
-import { nextPick } from "./lineups-tab.js?v=39d04319b672";
+import { act, draw, keep, load, setView } from "./entries-main.js?v=c461315c98b6";
+import { gppNumber } from "./assign-order.js?v=c461315c98b6";
+import { isCashSpot } from "./spot-name.js?v=c461315c98b6";
+import { nextPick } from "./lineups-tab.js?v=c461315c98b6";
 import {
   cashInGpp,
   countsOf,
@@ -19,10 +19,10 @@ import {
   selection,
   spread,
   spreadAll,
-} from "./entries-plan.js?v=39d04319b672";
-import { onSite } from "./site-ro.js?v=39d04319b672";
-import { ROLL_ACTS, freshRolls, rollAll } from "./entries-reopt-acts.js?v=39d04319b672";
-import { ONE_ACTS } from "./entries-one-acts.js?v=39d04319b672";
+} from "./entries-plan.js?v=c461315c98b6";
+import { onSite } from "./site-ro.js?v=c461315c98b6";
+import { ROLL_ACTS, freshRolls, rollAll } from "./entries-reopt-acts.js?v=c461315c98b6";
+import { ONE_ACTS } from "./entries-one-acts.js?v=c461315c98b6";
 
 function saveFile(text, name) {
   const a = document.createElement("a");

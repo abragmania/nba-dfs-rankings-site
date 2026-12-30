@@ -3,8 +3,8 @@
 // of the box folder from end to end. The looks of the files the last load asked about can be made beforehand, all at once and off the server's one thread (openLook). A look lasts for its one run and
 // is never carried to the next request, so a changed file is seen by the first request after the change.
 // recordReads (server/minutes/engine-cache.js) is told of every look made here, held or not, so an answer it keeps still knows every file it was made from.
-import fs from "../../site/shim/fs.js?v=39d04319b672";
-import path from "../../site/shim/path.js?v=39d04319b672";
+import fs from "../../site/shim/fs.js?v=c461315c98b6";
+import path from "../../site/shim/path.js?v=c461315c98b6";
 
 let look = null; // path -> { stat } or { error }, while a look is open
 let watcher = null; // recordReads' ear: { note(kind, path, answer, re), part(reader, arg), settled(file, save), statSync, readdirSync } (the last two: the unwatched fs calls)
@@ -115,8 +115,24 @@ export async function openLook(files = lastAsked) {
  * open look fn runs on that one. fn must not rewrite a file it reads through statOnce: it would not see its own change.
  */
 export function withLook(held, fn) {
+  return withSharedLook(sharedLook(held), fn);
+}
+
+/**
+ * One look for a request whose work is done in several runs with other requests answered between them (his save: console-route.js sendSaved), so its second run does not ask the disk again for what
+ * the first one asked. It holds the files as they stood when first asked for, as one long run would. What the request itself writes must be let go of before the next run (forgetUnder).
+ */
+export const sharedLook = (held = null) => ({ held: new Map(held ?? []), asked: new Set(), memo: new Map() });
+/** Lets go of every file of a shared look under the folder dir, and of everything worked out from its files: the next run looks at them again. */
+export function forgetUnder(shared, dir) {
+  const under = path.resolve(dir) + path.sep;
+  for (const p of shared.held.keys()) if (p.startsWith(under)) shared.held.delete(p);
+  shared.memo.clear();
+}
+/** withLook on a shared look (sharedLook). Inside an open look fn runs on that one. */
+export function withSharedLook(shared, fn) {
   if (look) return fn();
-  look = { held: new Map(held ?? []), asked: new Set(), memo: new Map() };
+  look = shared;
   try {
     return fn();
   } finally {

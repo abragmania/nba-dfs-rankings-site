@@ -1,5 +1,5 @@
 // The console's moves on his work: history and ripple, saving, pins, roles, who is out, hand-outs. Each takes the console's shared state `c`.
-import { keyOf, adjText } from "./console-engine.js?v=39d04319b672";
+import { keyOf, adjText } from "./console-engine.js?v=c461315c98b6";
 import {
   calc,
   canonRecord,
@@ -13,17 +13,18 @@ import {
   rolesText,
   sgn,
   textSig,
-} from "./console-model.js?v=39d04319b672";
-import { createUnsaved, inGroups } from "./leave-saves.js?v=39d04319b672";
-import { REPLAY_ROUNDS } from "./console-replay.js?v=39d04319b672";
-import { FN, fmtv } from "./console-cmd.js?v=39d04319b672";
-import { COLS } from "./console-render.js?v=39d04319b672";
-import { PIN_MAX } from "./override-limits.js?v=39d04319b672";
-import { EMPTY_RECORD } from "./figures.js?v=39d04319b672";
-import { alignNews, endNewsOuts, marksOf } from "./console-marks.js?v=39d04319b672";
-import { addMove, dropMove } from "./depth-cols.js?v=39d04319b672";
-import { layCharts } from "./depth-lay.js?v=39d04319b672";
-import { toggleOut, setRole, clearStanding } from "./console-edits.js?v=39d04319b672";
+} from "./console-model.js?v=c461315c98b6";
+import { createUnsaved, inGroups } from "./leave-saves.js?v=c461315c98b6";
+import { REPLAY_ROUNDS } from "./console-replay.js?v=c461315c98b6";
+import { FN, fmtv } from "./console-cmd.js?v=c461315c98b6";
+import { COLS } from "./console-render.js?v=c461315c98b6";
+import { PIN_MAX } from "./override-limits.js?v=c461315c98b6";
+import { EMPTY_RECORD } from "./figures.js?v=c461315c98b6";
+import { alignNews, endNewsOuts, marksOf } from "./console-marks.js?v=c461315c98b6";
+import { addMove, dropMove } from "./depth-cols.js?v=c461315c98b6";
+import { layCharts } from "./depth-lay.js?v=c461315c98b6";
+import { sendAsk, sendTeams } from "./console-auto.js?v=c461315c98b6";
+import { toggleOut, setRole, clearStanding } from "./console-edits.js?v=c461315c98b6";
 export {
   setNews,
   undoNews,
@@ -47,7 +48,7 @@ export {
   saveCombo,
   clearCombo,
   comboUsageGains,
-} from "./console-edits.js?v=39d04319b672";
+} from "./console-edits.js?v=c461315c98b6";
 
 const THR = { m: 0.05, u: 0.05, d: 0.004, p: 0.05 };
 const EMPTY_RECORD_TEXT = JSON.stringify(EMPTY_RECORD());
@@ -249,6 +250,7 @@ export function saveDirty(c, auto = c.autoMove === true) {
     if (text === (c.lastSaved[code] ?? EMPTY_RECORD_TEXT)) continue;
     c.lastSaved[code] = text;
     c.saveGen = (c.saveGen ?? 0) + 1; // a save of his own is under way: a read of the server's records during it is not comparable (console.js refresh)
+    const gen = c.saveGen;
     const answered = onLeaveLine(c, {
       kind: "team",
       slate: name,
@@ -261,6 +263,9 @@ export function saveDirty(c, auto = c.autoMove === true) {
     const from = [...(c.sendFrom ?? [])].sort(); // where his changes in it were made, for the Log (the app's server sends the save to the board itself: change-log-hook.js)
     c.saveQueue = c.saveQueue.then(async () => {
       try {
+        // the last save queued asks what the page's preview would ask, so its answer can stand for that preview (console-auto.js sentWithSave)
+        const inputs = c.inputs,
+          ask = !auto && gen === c.saveGen && name === c.slate && inputs?.basis ? sendAsk(c, sendTeams(c)) : null;
         const out = await c.api(`/api/slate/${encodeURIComponent(name)}/scenarios`, {
           method: "POST",
           headers: { "content-type": "application/json" },
@@ -272,6 +277,7 @@ export function saveDirty(c, auto = c.autoMove === true) {
             ...(auto ? { auto: true } : {}),
             ...(from.length ? { from } : {}),
             ...(c.lastSaved[code] !== text ? { more: true } : {}),
+            ...(ask ? { ask } : {}),
           }),
         }); // more: a newer save of the team is queued behind this one, so the server sends that one, not this (console-route.js handleSave)
         (c.serverSeen ??= {})[code] = canonRecord(JSON.parse(text)); // what the server holds for the team is now what this page wrote
@@ -282,6 +288,8 @@ export function saveDirty(c, auto = c.autoMove === true) {
         }
         if (Array.isArray(out?.players) && name === c.slate) {
           if (out.applied !== undefined) c.applied = out.applied;
+          if (ask && out.preview && c.planOver !== gen)
+            c.savedPlan = { gen, inputs, ask: JSON.stringify(ask), plan: out.preview };
           c.onPlayers?.(out.players);
         } // the server sent his save before answering (console-route.js sendSaved): the board shows it now (Adam 12-02)
         if (c.saveErrs[code] && name === c.slate) {
@@ -335,6 +343,16 @@ export function saveDirty(c, auto = c.autoMove === true) {
   }
 }
 
+/** The saves of a step of his. One that leaves nothing to save asks the server nothing, so the answer kept from an earlier save says nothing of what has moved since (a number typed on the Player list):
+ *  it goes, and the send that follows asks for itself (console-auto.js sentWithSave). */
+function saveStep(c) {
+  const gen = c.saveGen;
+  saveDirty(c);
+  if (c.saveGen !== gen) return;
+  c.savedPlan = null;
+  c.planOver = gen; // and the answer of a save still under way, made before this step, is not kept either (saveDirty)
+}
+
 export function mutate(c, text, fn) {
   const before = c.on === false ? null : vals(c, [c.G.cur]), // the figures before, for the Console's ripple; not read while the Console is not on show (nothing there to ripple)
     was = states(c);
@@ -354,7 +372,7 @@ export function mutate(c, text, fn) {
   c.G.editing = false;
   c.render();
   if (before) ripple(c, before);
-  saveDirty(c);
+  saveStep(c);
   saveDepth(c); // queued with the saves, so the send below reads the saved chart
   saveRoles(c); // and his role marks, the same way
   kick(c); // the change goes to the board by itself (console-auto.js)
@@ -542,7 +560,7 @@ export function restore(c, i) {
   G.roleMoves = null;
   c.render();
   ripple(c, before);
-  saveDirty(c);
+  saveStep(c);
   saveDepth(c); // Undo and Redo carry his depth-chart moves back to the chart file
   saveRoles(c); // and his role marks
   kick(c);

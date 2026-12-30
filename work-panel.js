@@ -9,8 +9,8 @@
 // Until the server's copy has been read (P.workReady), nothing may change the working lineup: a click then would save
 // over the copy not yet read. Clicks are refused with a toast, Build waits too, and the next panel click retries the read.
 //
-import { esc, isoToEastern, tipWhen } from "./board-util.js?v=39d04319b672";
-import { SLOTS, SALARY_CAP, checkLineup } from "./slots.js?v=39d04319b672";
+import { esc, isoToEastern, tipWhen } from "./board-util.js?v=c461315c98b6";
+import { SLOTS, SALARY_CAP, checkLineup } from "./slots.js?v=c461315c98b6";
 import {
   emptyWork,
   handIds,
@@ -21,13 +21,13 @@ import {
   workFrom,
   cleanWork,
   lockedMsg,
-} from "./worklineup.js?v=39d04319b672";
-import { rowBlocks } from "./row-block.js?v=39d04319b672";
-import { illegalTag } from "./saved-panel.js?v=39d04319b672";
-import { nameLinks, totals, totalValue } from "./card-row.js?v=39d04319b672";
-import { CONFIRM } from "./confirm.js?v=39d04319b672";
-import { slotDiff, applySlotDiff, joinSlotDiffs, slotClashLine, SAVE_ROUNDS } from "./merge-saves.js?v=39d04319b672";
-import { createUnsaved, inGroups } from "./leave-saves.js?v=39d04319b672";
+} from "./worklineup.js?v=c461315c98b6";
+import { rowBlocks } from "./row-block.js?v=c461315c98b6";
+import { illegalTag } from "./saved-panel.js?v=c461315c98b6";
+import { nameLinks, totals, totalValue } from "./card-row.js?v=c461315c98b6";
+import { CONFIRM } from "./confirm.js?v=c461315c98b6";
+import { slotDiff, applySlotDiff, joinSlotDiffs, slotClashLine, SAVE_ROUNDS } from "./merge-saves.js?v=c461315c98b6";
+import { createUnsaved, inGroups } from "./leave-saves.js?v=c461315c98b6";
 
 const N = SLOTS.length;
 export const NOT_LOADED = "The working lineup has not loaded yet";
@@ -164,7 +164,16 @@ export function blockedRows(X) {
     c = X.ctx();
   if (P.ls || !P.workReady || !c.name) return null;
   const slots = P.work;
-  const key = JSON.stringify([c.name, slots, c.picks.locked, c.picks.excluded, c.ovKey, c.refreshGen ?? 0]); // a new pull moves salaries and figures the override key no longer sees
+  // what row-block.js reads of each man, and no more: his minutes, his ownership or the size of his projection greys nobody, and working it out again on every number he typed held the page
+  const men = c.players.map((p) => [
+    p.dk_id,
+    p.name,
+    p.salary,
+    p.roster_positions,
+    p.positions,
+    typeof p.projection === "number",
+  ]);
+  const key = JSON.stringify([c.name, slots, c.picks.locked, c.picks.excluded, men]);
   if (P.blocked?.key !== key)
     P.blocked = {
       key,

@@ -1,9 +1,9 @@
 // The Console engine's usage figures and the what-if scenario run: the usage start and rate, the implicit flips, the calls and the scenario itself, moved out of console-engine.js.
-import { isNum } from "./figures.js?v=39d04319b672";
-import { FLIP_ROLES, liveFlips, resolveRoles } from "./console-roles.js?v=39d04319b672";
-import { oursUse, rolesFromEngine, oursFor, chartUsualNote } from "./console-ours.js?v=39d04319b672";
-import { withStanding, shareRuns } from "./console-tier.js?v=39d04319b672";
-import { scenarioRates } from "./usage-rate.js?v=39d04319b672";
+import { isNum } from "./figures.js?v=c461315c98b6";
+import { FLIP_ROLES, liveFlips, resolveRoles } from "./console-roles.js?v=c461315c98b6";
+import { oursUse, rolesFromEngine, oursFor, chartUsualNote } from "./console-ours.js?v=c461315c98b6";
+import { withStanding, shareRuns } from "./console-tier.js?v=c461315c98b6";
+import { scenarioRates } from "./usage-rate.js?v=c461315c98b6";
 import {
   TEAM_USAGE,
   TOTAL_ROUNDING,
@@ -12,6 +12,7 @@ import {
   LOW_MINUTES,
   own,
   keyOf,
+  teamFor,
   emptyPins,
   sharesAmong,
   fitKind,
@@ -19,7 +20,35 @@ import {
   tgTonightOf,
   minutesFor,
   handoutNote,
-} from "./console-engine.js?v=39d04319b672";
+} from "./console-engine.js?v=c461315c98b6";
+
+/** Everything a scenario takes from his work on a team (teamFor's own list of it) with its Outs and pins, as one text: on one unchanged team, the same text is the same scenario. */
+const workText = (rec, outs, pins) => JSON.stringify([outs, pins, teamFor({}, rec)]);
+/** Scenarios kept at once for one team or one read of the inputs, about 20 KB each; past it all are dropped and made again as they are asked for. */
+const KEPT_MAX = 150;
+/**
+ * scenario() on his work `rec` over the team `t`, worked once for the same team, Outs, pins and work while `kept` (a Map) stands. The caller answers for `kept`: it must go when anything of the team
+ * does (console-model.js calcKept, minutes/engine-cache.js). The answer is shared, so it is only read.
+ */
+export function scenarioKept(kept, t, rec, outs, pins) {
+  if (!kept) return scenario(teamFor(t, rec), outs, pins);
+  const key = `${t.code}|${workText(rec, outs, pins)}`;
+  let res = kept.get(key);
+  if (!res) {
+    res = scenario(teamFor(t, rec), outs, pins);
+    if (kept.size >= KEPT_MAX) kept.clear();
+    kept.set(key, res);
+  }
+  return res;
+}
+const works = new WeakMap(); // an answer of the Console's inputs -> the scenarios worked on that read of them
+/** Names the Map of scenarios an answer of the inputs shares with every other copy of the same kept read (minutes/engine-cache.js). */
+export const shareWork = (inputs, kept) => {
+  if (inputs && typeof inputs === "object") works.set(inputs, kept);
+  return inputs;
+};
+/** That Map, or null for inputs nobody keeps (each scenario is then worked as asked). */
+export const workOf = (inputs) => works.get(inputs) ?? null;
 
 /** Why the usage total misses 100, with the fix; null when it is on it or no man has a figure. Only typed usage can miss: the fit places the rest. */
 function usageMiss(total) {

@@ -1,13 +1,13 @@
 // Every console change reaches the board and the optimizer by itself (Adam, 11-07): no Apply step. After each change the work is saved,
 // then the same preview and send the old Apply made run in the background, one at a time; a change made while one runs is sent after it,
-// once. The board's figures come only from the server's answer (overrides.json), so the board has one source of truth.
+// once. In the app the server sends his change with its save, and an answer that says nothing is left to send stands for the preview (sentWithSave). The board's figures come only from the server's answer (overrides.json), so the board has one source of truth.
 // Only the teams he changed in this page's life, and teams the board already holds an Apply for, are sent: another team's old saved work
 // stays unsent and is named as one line until he next changes that team. What a send holds back (planNotesList) is shown as "partial",
 // never as up to date. Each takes the console's shared state `c`; c.auto is set only by createConsole, so the tests' fake consoles send nothing by themselves.
-import { keyOf } from "./console-engine.js?v=39d04319b672";
-import { calc, hasPins } from "./console-model.js?v=39d04319b672";
-import { saveDirty, seenOf, SYNC_WAIT_MS } from "./console-moves.js?v=39d04319b672";
-import { LOOK } from "./look.js?v=39d04319b672";
+import { keyOf } from "./console-engine.js?v=c461315c98b6";
+import { calcKept, hasPins } from "./console-model.js?v=c461315c98b6";
+import { saveDirty, seenOf, SYNC_WAIT_MS } from "./console-moves.js?v=c461315c98b6";
+import { LOOK } from "./look.js?v=c461315c98b6";
 
 const post = (c, body) =>
   c.api(`/api/slate/${encodeURIComponent(c.slate)}/console/apply`, {
@@ -130,7 +130,7 @@ export function resultSigs(c) {
       code,
       JSON.stringify([
         keyOf(S.outs),
-        calc(c.model.TEAMS[code], S, S.outs).rows.map((r) => [r.id, r3(r.min), r3(r.proj)]),
+        calcKept(c.model.TEAMS[code], S, S.outs).rows.map((r) => [r.id, r3(r.min), r3(r.proj)]),
       ]),
     ]),
   );
@@ -203,6 +203,36 @@ async function savedFirst(c, auto) {
   if (failed.length) throw new Error(`not sent, because your last change is not saved. ${failed.join(" ")}`);
 }
 
+/** What a preview asks for `teams`: each one's scenario on show, and the inputs the page's figures were made on. The preview posts it, and a save carries it as `ask` (console-moves.js saveDirty), so the
+ *  server answers with the save what the preview would have been told. */
+export const sendAsk = (c, teams) => ({
+  scenarios: Object.fromEntries(teams.map((t) => [t, keyOf(c.model.ST[t].outs)])),
+  teams,
+  pull: c.inputs.basis.pull,
+  tier: c.inputs.basis.tier ?? null,
+  source_default: c.inputs.source_default ?? null,
+});
+
+/** Every save queued has landed (a team's work, a chart, role marks), those he made while this waited included; stops when the slate changes. Throws as savedFirst does. */
+async function allSaved(c, slate) {
+  let queued;
+  do {
+    queued = c.saveQueue;
+    await savedFirst(c, false);
+  } while (slate === c.slate && c.saveQueue !== queued);
+}
+
+/**
+ * The preview the server answered with his last save (c.savedPlan, console-moves.js saveDirty; console-route.js planAfterSave), when it is this send's preview word for word: made after that save's
+ * send found nothing left to send, for the same teams, scenarios and inputs, with no save, read of the inputs, refused save or chart move since. Null otherwise, and the page previews and sends itself.
+ */
+export function sentWithSave(c, teams) {
+  const s = c.savedPlan;
+  if (!s || s.gen !== c.saveGen || s.inputs !== c.inputs || c.conflicted?.size) return null;
+  if (c.chartSaved !== undefined && c.chartSaved !== (c.chartRead ?? 0)) return null;
+  return s.ask === JSON.stringify(sendAsk(c, teams)) ? s.plan : null;
+}
+
 /**
  * One preview and send for `teams`, the keys taken each round (after his saves) and used for that round's preview and send. A write landing between a preview and its send (CONSOLE_MOVED: his own next click's save, the lineup news,
  * another page's send) saves what is his, previews again on the fresh numbers and sends, silently, up to MOVED_ROUNDS rounds within MOVED_CAP_MS; past that it throws CONSOLE_MOVED with
@@ -215,15 +245,10 @@ export async function previewAndSend(c, teams, check = null, auto = false, clock
   for (let round = 1; ; round++) {
     await savedFirst(c, auto); // round 2 on: a click of his made while the last round ran is saved before the numbers are read again
     if (slate !== c.slate) return null;
-    const keys = Object.fromEntries(teams.map((t) => [t, keyOf(c.model.ST[t].outs)])); // taken each round, after his saves: a round's preview and send carry the same keys
     // auto: no click of his started this send (a load, a pull, the lineup bar's news), so the server carries his_at; file_base: the scenarios file's his_at as this page last saw it.
     const from = [...(c.sendFrom ?? [])].sort(); // where the changes it carries were made (console-moves.js mutate), for the Log's words (change-log-hook.js)
     const body = {
-      scenarios: keys,
-      teams,
-      pull: c.inputs.basis.pull,
-      tier: c.inputs.basis.tier ?? null,
-      source_default: c.inputs.source_default ?? null,
+      ...sendAsk(c, teams), // taken each round, after his saves: a round's preview and send carry the same scenarios
       ...(auto ? { auto: true } : {}),
       ...(from.length ? { from } : {}),
     };
@@ -389,10 +414,24 @@ export function createAutoApply(c, { refreshInputs, onState }) {
         return null;
       }
     }
-    let res;
+    let res,
+      told = null;
     try {
+      if (!check && !auto) {
+        // his own change: the server sends it with the save, so once his saves have landed there is nothing to ask when the last one's answer already says how the board stands
+        await allSaved(c, slate);
+        if (slate !== c.slate) {
+          keepDropped(c, slate, teams);
+          return null;
+        }
+        teams = teamsOf();
+        told = sentWithSave(c, teams);
+      }
       try {
-        res = await previewAndSend(c, teams, check, auto);
+        if (told) {
+          res = { plan: told, out: null };
+          c.sendFrom?.clear(); // the save named where the changes were made
+        } else res = await previewAndSend(c, teams, check, auto);
       } catch (e) {
         if (e.code !== "CONSOLE_OLD_PULL" && e.code !== "CHANGED_ELSEWHERE") throw e; // a pull landed, or the disk's work moved (the other computer's came down): read again, which takes that work, and send once more from it
         await refreshInputs();
@@ -410,7 +449,8 @@ export function createAutoApply(c, { refreshInputs, onState }) {
       if (c.movedCycles?.slate === slate) c.movedCycles = null; // a send went through: the next capped one waits the first wait again
       if (c.movedRetry?.slate === slate) for (const t of teams) c.movedRetry.direct.delete(t); // this send carried a card team the timer was to send
     }
-    if (slate === c.slate) settle(res, teams, was);
+    if (slate === c.slate)
+      settle(res, teams, told ? new Set(c.pending) : was); // told: a change made while this waited has landed with its own save too
     else keepDropped(c, slate, teams); // dropped by the switch (previewAndSend answers null): kept, never lost without a word
     return res;
   }
